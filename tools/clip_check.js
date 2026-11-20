@@ -76,6 +76,7 @@ const MEASURE_SRC = `(() => {
   const CELL = 0.1, key = (x, y, z) => (Math.floor(x / CELL) + 512) * 1048576 + (Math.floor(y / CELL) + 512) * 1024 + (Math.floor(z / CELL) + 512);
   function wallGrid(name) {
     const W = { name, x: [], n: [], ring: [], grid: new Map() };
+    W.tris = vertTris(name, name === 'gullet' ? G.gullet.geometry : name === 'stomach' ? G.stomach.geometry : G.funnel.geometry);
     const add = (x, y, z, nx, ny, nz, ring) => { const i = W.x.length / 3; W.x.push(x, y, z); W.n.push(nx, ny, nz); W.ring.push(ring); const k = key(x, y, z); let l = W.grid.get(k); if (!l) W.grid.set(k, l = []); l.push(i); };
     if (name === 'gullet') {
       const g = G.gullet, a = g.geometry.attributes.position.array, n = g.geometry.attributes.normal.array, Cs = g.userData.centers;
@@ -94,7 +95,81 @@ const MEASURE_SRC = `(() => {
         let nx = n[o], ny = n[o + 1], nz = n[o + 2]; if (-a[o] * nx - a[o + 2] * nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
         add(x, y, z, nx, ny, nz, 0); }
     }
+    const gp = G.pitGroup.position, Cs = G.gullet.userData.centers;
+    W.flip = W.name === 'gullet' ? (VT.gulletFlip ??= windingFlip(W, (a) => { const c = Cs[W.ring[a]]; return [c.x, c.y, c.z]; }))
+      : W.name === 'stomach' ? (VT.stomachFlip ??= windingFlip(W, () => [G.stomach.position.x, G.stomach.position.y, G.stomach.position.z]))
+      : (VT.funnelFlip ??= windingFlip(W, (a) => [gp.x, W.x[a * 3 + 1], gp.z]));
     return W;
+  }
+  // triangles round each vertex (index buffers are static: built once per wall)
+  const VT = {};
+  function vertTris(name, geo) {
+    if (VT[name]) return VT[name];
+    const P = geo.attributes.position.array, n = geo.attributes.position.count, canon = new Uint32Array(n), seen = new Map();
+    for (let i = 0; i < n; i++) { const k = Math.round(P[i * 3] * 1e5) + ',' + Math.round(P[i * 3 + 1] * 1e5) + ',' + Math.round(P[i * 3 + 2] * 1e5); if (!seen.has(k)) seen.set(k, i); canon[i] = seen.get(k); }   // seam twins and poles welded
+    const idx = Uint32Array.from(geo.index.array, (v) => canon[v]), cnt = new Uint32Array(n + 1);
+    for (let i = 0; i < idx.length; i++) cnt[idx[i] + 1]++;
+    for (let i = 0; i < n; i++) cnt[i + 1] += cnt[i];
+    const fill = cnt.slice(), list = new Uint32Array(idx.length);
+    for (let i = 0; i < idx.length; i++) list[fill[idx[i]]++] = (i / 3) | 0;
+    return (VT[name] = { idx, start: cnt, list, canon });
+  }
+  const _q = [0, 0, 0];
+  let _feat = 0;   // which feature of the triangle the closest point is on: 0 face, 1/2/3 vertex a/b/c, 4 edge ab, 5 edge ac, 6 edge bc
+  function closestOnTri(px, py, pz, ax, ay, az, bx, by, bz, cx, cy, cz) {     // Ericson, Real-Time Collision Detection 5.1.5
+    const abx = bx - ax, aby = by - ay, abz = bz - az, acx = cx - ax, acy = cy - ay, acz = cz - az, apx = px - ax, apy = py - ay, apz = pz - az;
+    const d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz; if (d1 <= 0 && d2 <= 0) { _q[0] = ax; _q[1] = ay; _q[2] = az; _feat = 1; return; }
+    const bpx = px - bx, bpy = py - by, bpz = pz - bz, d3 = abx * bpx + aby * bpy + abz * bpz, d4 = acx * bpx + acy * bpy + acz * bpz; if (d3 >= 0 && d4 <= d3) { _q[0] = bx; _q[1] = by; _q[2] = bz; _feat = 2; return; }
+    const vc = d1 * d4 - d3 * d2; if (vc <= 0 && d1 >= 0 && d3 <= 0) { const v = d1 / (d1 - d3); _q[0] = ax + abx * v; _q[1] = ay + aby * v; _q[2] = az + abz * v; _feat = 4; return; }
+    const cpx = px - cx, cpy = py - cy, cpz = pz - cz, d5 = abx * cpx + aby * cpy + abz * cpz, d6 = acx * cpx + acy * cpy + acz * cpz; if (d6 >= 0 && d5 <= d6) { _q[0] = cx; _q[1] = cy; _q[2] = cz; _feat = 3; return; }
+    const vb = d5 * d2 - d1 * d6; if (vb <= 0 && d2 >= 0 && d6 <= 0) { const w = d2 / (d2 - d6); _q[0] = ax + acx * w; _q[1] = ay + acy * w; _q[2] = az + acz * w; _feat = 5; return; }
+    const va = d3 * d6 - d5 * d4; if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const w = (d4 - d3) / ((d4 - d3) + (d5 - d6)); _q[0] = bx + (cx - bx) * w; _q[1] = by + (cy - by) * w; _q[2] = bz + (cz - bz) * w; _feat = 6; return; }
+    const den = 1 / (va + vb + vc), v = vb * den, w = vc * den; _q[0] = ax + abx * v + acx * w; _q[1] = ay + aby * v + acy * w; _q[2] = az + abz * v + acz * w; _feat = 0;
+  }
+  const faceN = (W, f, out) => { const X = W.x, I = W.tris.idx, a = I[f * 3], b = I[f * 3 + 1], c = I[f * 3 + 2];
+    const e1x = X[b * 3] - X[a * 3], e1y = X[b * 3 + 1] - X[a * 3 + 1], e1z = X[b * 3 + 2] - X[a * 3 + 2], e2x = X[c * 3] - X[a * 3], e2y = X[c * 3 + 1] - X[a * 3 + 1], e2z = X[c * 3 + 2] - X[a * 3 + 2];
+    out[0] = e1y * e2z - e1z * e2y; out[1] = e1z * e2x - e1x * e2z; out[2] = e1x * e2y - e1y * e2x; const l = Math.hypot(out[0], out[1], out[2]); if (l < 1e-12) return 0; out[0] /= l; out[1] /= l; out[2] /= l; return l; };
+  const _fn = [0, 0, 0], _pn = [0, 0, 0];
+  /* the mesh winding is consistent; which way it faces (into the cavity or out) is settled once per wall by a vote */
+  function windingFlip(W, centre) {
+    let vote = 0; const I = W.tris.idx, X = W.x;
+    for (let f = 0; f < I.length / 3; f += 7) { if (!faceN(W, f, _fn)) continue; const a = I[f * 3], c = centre(a); vote += Math.sign((c[0] - X[a * 3]) * _fn[0] + (c[1] - X[a * 3 + 1]) * _fn[1] + (c[2] - X[a * 3 + 2]) * _fn[2]); }
+    return vote >= 0 ? 1 : -1;
+  }
+  /* signed distance from p to the wall (+ inside, toward the cavity): the closest point on the triangles round the given vertices,
+     signed with the angle-weighted pseudo-normal of the feature it lies on (face, edge or vertex), so concave creases and steps sign right */
+  function triSD(W, ks, x, y, z) {
+    const T = W.tris, X = W.x, I = T.idx; let bd = 1e9, bf = -1, bfeat = 0, qx = 0, qy = 0, qz = 0;
+    for (const k0 of ks) { const k = T.canon[k0]; for (let q = T.start[k]; q < T.start[k + 1]; q++) {
+      const f = T.list[q], a = I[f * 3], b = I[f * 3 + 1], c = I[f * 3 + 2];
+      closestOnTri(x, y, z, X[a * 3], X[a * 3 + 1], X[a * 3 + 2], X[b * 3], X[b * 3 + 1], X[b * 3 + 2], X[c * 3], X[c * 3 + 1], X[c * 3 + 2]);
+      const d = Math.hypot(x - _q[0], y - _q[1], z - _q[2]); if (d < bd) { bd = d; bf = f; bfeat = _feat; qx = _q[0]; qy = _q[1]; qz = _q[2]; }
+    } }
+    if (bf < 0) return 1e9;
+    _pn[0] = _pn[1] = _pn[2] = 0;
+    const fa = I[bf * 3], fb = I[bf * 3 + 1], fc = I[bf * 3 + 2];
+    if (bfeat === 0) { faceN(W, bf, _pn); }
+    else if (bfeat >= 4) {                                                   // edge: the faces on both sides of it
+      const u = bfeat === 4 ? fa : bfeat === 5 ? fa : fb, v = bfeat === 4 ? fb : fc;
+      for (let q = T.start[u]; q < T.start[u + 1]; q++) { const f = T.list[q]; if (I[f * 3] !== v && I[f * 3 + 1] !== v && I[f * 3 + 2] !== v) continue; if (faceN(W, f, _fn)) { _pn[0] += _fn[0]; _pn[1] += _fn[1]; _pn[2] += _fn[2]; } }
+    } else {                                                                 // vertex: every face round it, weighted by its angle there
+      const u = bfeat === 1 ? fa : bfeat === 2 ? fb : fc;
+      for (let q = T.start[u]; q < T.start[u + 1]; q++) { const f = T.list[q]; if (!faceN(W, f, _fn)) continue;
+        const o = [I[f * 3], I[f * 3 + 1], I[f * 3 + 2]].filter((w) => w !== u); if (o.length !== 2) continue;
+        const ax = X[o[0] * 3] - X[u * 3], ay = X[o[0] * 3 + 1] - X[u * 3 + 1], az = X[o[0] * 3 + 2] - X[u * 3 + 2], bx = X[o[1] * 3] - X[u * 3], by = X[o[1] * 3 + 1] - X[u * 3 + 1], bz = X[o[1] * 3 + 2] - X[u * 3 + 2];
+        const ang = Math.acos(Math.max(-1, Math.min(1, (ax * bx + ay * by + az * bz) / ((Math.hypot(ax, ay, az) * Math.hypot(bx, by, bz)) || 1))));
+        _pn[0] += ang * _fn[0]; _pn[1] += ang * _fn[1]; _pn[2] += ang * _fn[2]; }
+    }
+    const side = ((x - qx) * _pn[0] + (y - qy) * _pn[1] + (z - qz) * _pn[2]) * W.flip;
+    return side >= 0 ? bd : -bd;
+  }
+  function nearestK(W, x, y, z, K) {
+    const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), cz = Math.floor(z / CELL), best = [], bd = [];
+    for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) for (let dz = -2; dz <= 2; dz++) {
+      const l = W.grid.get((cx + dx + 512) * 1048576 + (cy + dy + 512) * 1024 + (cz + dz + 512)); if (!l) continue;
+      for (const i of l) { const ex = W.x[i * 3] - x, ey = W.x[i * 3 + 1] - y, ez = W.x[i * 3 + 2] - z, d2 = ex * ex + ey * ey + ez * ez;
+        if (best.length < K || d2 < bd[best.length - 1]) { let j = Math.min(best.length, K - 1); while (j > 0 && bd[j - 1] > d2) { bd[j] = bd[j - 1]; best[j] = best[j - 1]; j--; } bd[j] = d2; best[j] = i; if (best.length > K) { best.length = K; bd.length = K; } } } }
+    return best;
   }
   function nearest(W, x, y, z) {
     const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), cz = Math.floor(z / CELL); let best = -1, bd = 1e9;
@@ -124,10 +199,11 @@ const MEASURE_SRC = `(() => {
           if (ring <= 1 || ring >= G.GUL_SEG - 1) { const e = ring <= 1 ? 0 : curve.length - 1, e2 = ring <= 1 ? 1 : curve.length - 2, c = curve[e], c2 = curve[e2];
             const tx = c.x - c2.x, ty = c.y - c2.y, tz = c.z - c2.z; if ((x - c.x) * tx + (y - c.y) * ty + (z - c.z) * tz > -0.01) continue; }
         }
-        if (W.name === 'funnel' && y < -3.6) continue;
-        const d = (x - vx) * nx + (y - vy) * ny + (z - vz) * nz;
+        if (W.name === 'funnel' && y < -3.5) continue;                 // its open bottom rim: the gullet's business
+        let d = (x - vx) * nx + (y - vy) * ny + (z - vz) * nz;
+        if (d < 0.06) d = triSD(W, nearestK(W, x, y, z, 4), x, y, z);     // near or past the wall: measure against its triangles
         const q = r.walls[W.name]; if (d < q.min) { q.min = d; q.part = N[i]; }
-        if (d < r.min) { r.min = d; r.wall = W.name; r.part = N[i]; r.dbg = [x, y, z, vx, vy, vz, nx, ny, nz]; }
+        if (d < r.min) { r.min = d; r.wall = W.name; r.part = N[i]; r.dbg = { p: [x, y, z], v: [vx, vy, vz], k, ring: W.ring[k], n: [nx, ny, nz], q: _q.slice(), bodySD: C.sd ? C.sd(x, y, z) : null }; }
         if (d < 0) out = true;
       }
       if (out) r.nOut++;

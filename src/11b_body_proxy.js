@@ -47,7 +47,7 @@ const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], 
   D.forEach((d, i) => { BP.r[i] = d[7]; BP.part[i] = d[8]; BP.cl[i] = d[9]; });
   for (let k = 0; k <= 6; k++) { let i0 = BP.n, i1 = 0; D.forEach((d, i) => { if (d[9] === k) { i0 = Math.min(i0, i); i1 = Math.max(i1, i + 1); } }); BP.clusters.push({ c: new V(), R: 0, i0, i1 }); }
 }
-const _bpv = new V();
+const _bpv = new V(), WALL_SLACK = 0.2;   // a wall only goes round parts of her that start within its rest shape + this
 function updateBodyProxy() {
   char.updateMatrixWorld(true);
   const A = BP.a, B = BP.b, box = BP.box; box[0] = box[1] = box[2] = 1e9; box[3] = box[4] = box[5] = -1e9;
@@ -216,6 +216,13 @@ function herContain(tt) {
   if (escapeAt !== null || tt < T_IN - 0.3 || tt > T_BLACK + 0.2 || !char.visible) return;
   char.updateMatrixWorld(true);
   const ci = (...names) => names.map((nm) => BP.part.indexOf(nm));
+  for (let it = 0; it < 3; it++) {                                        // her trunk and head: shift all of her back in (the squeeze can't move her bones)
+    updateBodyProxy(); let worst = 0;
+    for (const i of ci("hipsL", "hipsR", "chestL", "chestR", "neck", "head", "muzzle")) for (const E of [BP.a, BP.b]) {
+      const d = gutDepth(E[i * 3], E[i * 3 + 1], E[i * 3 + 2], tt) - BP.r[i] - 0.012; if (d < worst) { worst = d; _hn0.copy(GD.n); } }
+    if (worst >= 0) break;
+    char.position.addScaledVector(_hn0, 0.004 - worst); char.updateMatrixWorld(true);
+  }
   for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { swingIn(A.sh, ci("upperArm" + s, "foreArm" + s, "hand" + s), tt, 1.2); swingIn(A.el, ci("hand" + s, "thumb" + s), tt, 1.2); }
   for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { swingIn(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0); swingIn(L.kn, ci("shin" + s, "foot" + s), tt, 1.2); swingIn(L.ft, ci("foot" + s), tt, 0.8); }
   R.tail.forEach((b, i) => swingIn(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8));
@@ -233,5 +240,5 @@ window.__clip = {
     pitAnim(tt); gutAnim(tt, 0); scene.updateMatrixWorld(true);
   },
   get: () => ({ char, R, BP, gulletCurve, STO, STO_R, STO_TOP, gullet, stomach, funnel: pitGroup.userData.funnel, pitGroup, cam, GUL_SEG, GUL_RAD, STO_W, STO_H, FUN_SEG, throatRing, cardiaRing }),
-  proxy: () => updateBodyProxy(),
+  proxy: () => updateBodyProxy(), sd: (x, y, z) => bodySD(x, y, z),
 };

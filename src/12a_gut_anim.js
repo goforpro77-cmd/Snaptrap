@@ -18,13 +18,13 @@ function gutAnim(t, real) {
   const clench = sm(T_CLENCH, T_CLENCH + 1.4, t), flood = sm(T_FLOOD, T_FLOOD + 1, t) * (1 - sm(T_STILL + 0.5, T_BLACK, t));
   const gbeat = mawBeat(t, 1.4 - 0.6 * sm(T_CLENCH, T_STILL, t)) * (epilogue ? 0.3 : 1);
   fleshU.uBeat.value = gbeat; fleshU.uHunger.value = epilogue ? 0.2 : 0.55 + 0.45 * Math.max(sq, clench);
-  const body = !epilogue && char.visible && t < T_BLACK + 0.2 ? updateHerBody() : null, cp = cam.position;
+  const body = char.visible && t < T_BLACK + 0.2 ? updateHerBody() : null, cp = cam.position;
   // the gullet: waves travel down it, the ring just above her squeezes hardest, the big squeeze clamps the whole tube around her;
   // its rings bunch and its folds deepen where it contracts, and where she is it closes over her shape
   if (t < T_FALL + 0.6) {
     const pos = gullet.geometry.attributes.position, arr = pos.array, base = gullet.userData.base, C = gullet.userData.centers, RG = gullet.userData.ring, FD = gullet.userData.fold;
     const col = gullet.geometry.attributes.color, ca = col.array;
-    const hugW = 0.15 + 0.55 * hug + 0.4 * sq, near = body && t >= T_GULP - 0.2, box = near ? updateBodyProxy().box : null;
+    const hugW = 0.15 + 0.55 * hug + 0.4 * sq, near = body && t >= T_IN - 0.3, box = near ? updateBodyProxy().box : null;
     const PM = gullet.userData.pm || (gullet.userData.pm = new Float32Array(RG.length)), PQ = gullet.userData.pq || (gullet.userData.pq = new Float32Array(RG.length));
     let r0 = 1e9, r1 = -1;
     for (let i = 0; i <= GUL_SEG; i++) {
@@ -44,7 +44,7 @@ function gutAnim(t, real) {
         if (cling_ && x > box[0] - 0.3 && y > box[1] - 0.3 && z > box[2] - 0.3 && x < box[3] + 0.3 && y < box[4] + 0.3 && z < box[5] + 0.3) { _cl.set(x, y, z); bodyHug(_cl, hugW, 0.3, GUL_MG); x = _cl.x; y = _cl.y; z = _cl.z; }
         if (ringNear) {                                                    // the wall goes out past every part of her on its ray from the centre line
           const dx = x - c.x, dy = y - c.y, dz = z - c.z, rho = Math.hypot(dx, dy, dz);
-          if (rho > 1e-4) { const e = bodyRayExit(c.x, c.y, c.z, dx / rho, dy / rho, dz / rho, GUL_MG, Math.hypot(base[o] - c.x, base[o + 1] - c.y, base[o + 2] - c.z) + 0.06); if (e > rho) push = e - rho; }
+          if (rho > 1e-4) { const e = bodyRayExit(c.x, c.y, c.z, dx / rho, dy / rho, dz / rho, GUL_MG, Math.hypot(base[o] - c.x, base[o + 1] - c.y, base[o + 2] - c.z) + WALL_SLACK); if (e > rho) push = e - rho; }
         }
         PM[vi] = push; if (push > 0) { r0 = Math.min(r0, i); r1 = i; }
         arr[o] = x; arr[o + 1] = y; arr[o + 2] = z;
@@ -58,6 +58,10 @@ function gutAnim(t, real) {
         for (let j = 0; j <= GUL_RAD; j++) { const vi = i * (GUL_RAD + 1) + j, m = PM[vi]; if (!(m > 0)) continue; const o = vi * 3;
           const dx = arr[o] - c.x, dy = arr[o + 1] - c.y, dz = arr[o + 2] - c.z, f = m / (Math.hypot(dx, dy, dz) || 1);
           arr[o] += dx * f; arr[o + 1] += dy * f; arr[o + 2] += dz * f; } }
+    }
+    if (near) for (let i = 0; i < arr.length; i += 3) {                    // and anything still inside her goes out along her own normal
+      if (!(arr[i] > box[0] - GUL_MG && arr[i + 1] > box[1] - GUL_MG && arr[i + 2] > box[2] - GUL_MG && arr[i] < box[3] + GUL_MG && arr[i + 1] < box[4] + GUL_MG && arr[i + 2] < box[5] + GUL_MG)) continue;
+      _cl.set(arr[i], arr[i + 1], arr[i + 2]); if (bodyPushOut(_cl, GUL_MG) > 0) { arr[i] = _cl.x; arr[i + 1] = _cl.y; arr[i + 2] = _cl.z; }
     }
     pos.needsUpdate = true; col.needsUpdate = true; gullet.geometry.computeVertexNormals(); weldNormals(gullet.geometry, gullet.userData.seams);
   }
@@ -87,7 +91,7 @@ function gutAnim(t, real) {
       const ex = wx - cp.x, ey = wy - cp.y, ez = wz - cp.z, dc = Math.hypot(ex, ey, ez); if (dc < 0.28) { const f = 0.28 / (dc || 1e-3); wx = cp.x + ex * f; wy = cp.y + ey * f; wz = cp.z + ez * f; }
       let push = 0;
       if (near) { const dx = wx - STO.x, dy = wy - STO.y, dz = wz - STO.z, rho = Math.hypot(dx, dy, dz);        // out past every part of her on its ray from the centre
-        if (rho < reachMax && rho > 1e-4) { const e = bodyRayExit(STO.x, STO.y, STO.z, dx / rho, dy / rho, dz / rho, STO_MG, Math.hypot(x * sc.x, y * sc.y, z * sc.z) + 0.06); if (e > rho) push = e - rho; } }
+        if (rho < reachMax && rho > 1e-4) { const e = bodyRayExit(STO.x, STO.y, STO.z, dx / rho, dy / rho, dz / rho, STO_MG, Math.hypot(x * sc.x, y * sc.y, z * sc.z) + WALL_SLACK); if (e > rho) push = e - rho; } }
       PM[i] = push; if (push > 0) { const row = Math.floor(i / (STO_W + 1)); r0 = Math.min(r0, row); r1 = Math.max(r1, row); }
       WS[o] = wx; WS[o + 1] = wy; WS[o + 2] = wz;
       const crest = Math.sqrt(RU[i]), inw = 1 - k - ra * RU[i];                   // crests of the rugae light, the creases between them dark; where a band squeezes in, it flushes
@@ -97,6 +101,10 @@ function gutAnim(t, real) {
       spreadPush(PM, PQ, STO_H + 1, STO_W + 1, STO_W + 1, 1, r0 - 3, r1 + 3, 3);
       for (let i = Math.max(0, r0 - 3) * (STO_W + 1); i < Math.min(STO_H + 1, r1 + 4) * (STO_W + 1); i++) { const m = PM[i]; if (!(m > 0)) continue; const o = i * 3;
         const dx = WS[o] - STO.x, dy = WS[o + 1] - STO.y, dz = WS[o + 2] - STO.z, f = m / (Math.hypot(dx, dy, dz) || 1); WS[o] += dx * f; WS[o + 1] += dy * f; WS[o + 2] += dz * f; }
+    }
+    if (near) for (let o = 0; o < nv * 3; o += 3) {                        // and anything still inside her goes out along her own normal
+      if (!(WS[o] > box[0] - STO_MG && WS[o + 1] > box[1] - STO_MG && WS[o + 2] > box[2] - STO_MG && WS[o] < box[3] + STO_MG && WS[o + 1] < box[4] + STO_MG && WS[o + 2] < box[5] + STO_MG)) continue;
+      _cl.set(WS[o], WS[o + 1], WS[o + 2]); if (bodyPushOut(_cl, STO_MG) > 0) { WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; }
     }
     for (let i = 0; i < nv; i++) { const o = i * 3; arr[o] = (WS[o] - STO.x) / sc.x; arr[o + 1] = (WS[o + 1] - STO.y) / sc.y; arr[o + 2] = (WS[o + 2] - STO.z) / sc.z; }
     pos.needsUpdate = true; stomach.geometry.attributes.color.needsUpdate = true; stomach.geometry.computeVertexNormals(); weldNormals(stomach.geometry, stomach.userData.seams);
