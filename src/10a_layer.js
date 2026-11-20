@@ -101,7 +101,7 @@ function feetLayer(P, t) {
   }
   if (t < T_TRIP + 0.14) {                                                 // the run, the vault
     const g = runGait(), F2 = [0, 1].map((i) => gaitFoot(g, i, t));
-    const vault = sm(T_LOG - 0.3, T_LOG - 0.17, t) * (1 - sm(T_LOG + 0.12, T_LOG + 0.28, t)), w = (1 - vault) * (1 - sm(T_TRIP - 0.04, T_TRIP + 0.14, t));
+    const vault = sm(T_LOG - 0.26, T_LOG - 0.08, t) * (1 - sm(T_LOG + 0.06, T_LOG + 0.3, t)), w = (1 - vault) * (1 - sm(T_TRIP - 0.04, T_TRIP + 0.14, t));
     F2.forEach((f, i) => setFoot(P, i, f, w)); hipReach(P, F2, 0.05, w);
   }
 }
