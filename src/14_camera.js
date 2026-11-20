@@ -180,8 +180,9 @@ function followDefaultDir(t, T) {                                       // where
   const h = STO.clone().sub(T).setY(0).addScaledVector(away, 0.5).addScaledVector(side, 0.45);                    // out toward the middle of the chamber, three-quarters behind her
   return h.normalize().multiplyScalar(0.92).add(new V(0, 0.38, 0)).normalize();                                   // a little above her, under the dome
 }
-function pushOutOfHer(c, gap) {
-  for (let k = 0; k < 2; k++) for (const b of herBodyPts) { const d = c.distanceTo(b.p), m = b.r + gap; if (d < m && d > 1e-4) c.sub(b.p).multiplyScalar(m / d).add(b.p); }
+function pushOutOfHer(c, gap) {                 // keep the lens off her: the calibrated capsule proxy (11b), rebuilt if stale (~0.02 ms)
+  if (BP.t !== t) updateBodyProxy();
+  bodyPushOut(c, gap);
 }
 function followGoal(t, T) {
   const r = orbit.r, gut = followInGut(t);
