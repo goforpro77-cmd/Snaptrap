@@ -238,6 +238,7 @@ function frame(now) {
   flyCam(dt);
   if (S.cam === "fixed" && fixedCam) { cam.position.fromArray(fixedCam[0]); cam.lookAt(new V().fromArray(fixedCam[1])); }
   else if (S.cam === "cine") { const [pos, look] = shotAt(t, P); cam.position.copy(pos); cam.lookAt(look); }
+  else if (orbit.follow) followCam(dt);
   else { const o = orbit; cam.position.set(o.target.x + o.r * Math.sin(o.phi) * Math.sin(o.theta), o.target.y + o.r * Math.cos(o.phi), o.target.z + o.r * Math.sin(o.phi) * Math.cos(o.theta)); cam.lookAt(o.target); }
   // director mode: hold on every cut
   if (S.mode === "director" && S.cam === "cine") {
@@ -344,5 +345,9 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 window.__st = { setT: (v) => { setT(v); playing = false; }, S, setFree, start: startGame, setMode, escapeNow: (at) => { setT(at); t = at; triggerEscape(); playing = false; }, get meter() { return meter; }, get t() { return t; }, get branch() { return branch; }, play: (on) => { playing = on; }, camAt: (p, l) => { S.cam = "fixed"; fixedCam = [p, l]; }, her: () => char.position.toArray(), style: (s) => applyStyle(s), sky: (s) => { S.sky = s; }, cine: () => { S.cam = "cine"; fixedCam = null; }, hands: () => [wp(R.armL.hand).toArray(), wp(R.armR.hand).toArray()] };
+// test hooks: follow mode as the button drives it, and the closure's camera-relevant internals for tools/cam_survey.js
+window.__st.follow = (on) => { if (on) { if (S.cam !== "free") setFree(true); if (!orbit.follow) setFollow(true); } else setFree(false); };
+window.__st.dbg = { THREE, scene, cam, renderer, char, R, wp, pose, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH,
+  T: { T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };
 $("b-cine").onclick = () => { setFree(false); };
 $("b-follow").onclick = () => { if (S.cam !== "free") setFree(true); setFollow(!orbit.follow); if (!playing && t < endT()) togglePlay(); };
