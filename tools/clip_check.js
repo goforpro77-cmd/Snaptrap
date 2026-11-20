@@ -35,7 +35,11 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--quiet') opt.quiet = true; e
     for (const [w, v] of Object.entries(r.walls)) { const q = per[w] || (per[w] = { min: 1e9, t: null, part: null, steps: 0 }); if (v.min < -tol) q.steps++; if (v.min < q.min) Object.assign(q, { min: v.min, t: r.t, part: v.part }); }
     if (!opt.quiet && (bad || Math.round(r.t * 100) % 50 === 0)) console.log(`t=${r.t.toFixed(2)}  min ${(r.min * 1000).toFixed(1)} mm  ${r.wall || ''} ${r.part || ''}  out ${r.nOut}  ` + Object.entries(r.walls).map(([w, v]) => `${w}:${(v.min * 1000).toFixed(1)}`).join(' ') + (r.lobe < 0 ? `  lobe ${(r.lobe * 1000).toFixed(1)}` : ''));
   }
+  const lobeBad = rows.filter((r) => r.lobe < -tol), lw = rows.reduce((m, r) => (r.lobe < m.lobe ? r : m), { lobe: 1e9 });
+  const ms = rows.map((r) => r.ms).sort((a, b) => a - b), avg = ms.reduce((a, b) => a + b, 0) / ms.length;
   console.log(`\nsteps ${rows.length}, steps with penetration > ${tol * 1000} mm: ${nBad}`);
+  console.log(`sphincter lobes: steps with her inside a lobe ${lobeBad.length}, worst ${lw.lobe < 1e9 ? (lw.lobe * 1000).toFixed(1) + ' mm at t=' + lw.t + ' (' + lw.lobePart + ')' : 'none'}`);
+  console.log(`step cost (pose + creature pass, headless): avg ${avg.toFixed(2)} ms, p90 ${ms[Math.floor(ms.length * 0.9)].toFixed(2)} ms`);
   console.log(`worst: ${(worst.d * 1000).toFixed(1)} mm at t=${worst.t} (${worst.wall}, ${worst.part})`);
   for (const [w, q] of Object.entries(per)) console.log(`  ${w.padEnd(8)} worst ${(q.min * 1000).toFixed(1)} mm at t=${q.t} (${q.part}), bad steps ${q.steps}`);
   if (opt.json) fs.writeFileSync(opt.json, JSON.stringify(rows));
@@ -198,9 +202,10 @@ const MEASURE_SRC = `(() => {
     const n = rc.intersectObject(W.mesh, false).length; W.mesh.material.side = side;
     return n % 2 === 1;
   }
+  const _inv = new THREE.Matrix4(), _l = new V();
   window.__measure = (tt) => {
-    C.step(tt);
-    const r = { t: tt, min: 1e9, wall: null, part: null, nOut: 0, walls: {}, lobe: 1e9 };
+    const t0 = performance.now(); C.step(tt); const ms = performance.now() - t0;
+    const r = { t: tt, min: 1e9, wall: null, part: null, nOut: 0, walls: {}, lobe: 1e9, lobePart: null, ms, cpu: C.cpu ? C.cpu() : null };
     if (!G.char.visible) return r;
     const walls = [];
     if (G.funnel.visible && G.pitGroup.visible && tt < 22.0) walls.push(wallGrid('funnel'));
@@ -208,27 +213,47 @@ const MEASURE_SRC = `(() => {
     if (G.stomach.visible) walls.push(wallGrid('stomach'));
     const { P, N } = bodyVerts();
     for (const W of walls) { r.walls[W.name] = { min: 1e9, part: null }; const m = W.name === 'gullet' ? G.gullet : W.name === 'stomach' ? G.stomach : G.funnel; m.geometry.computeBoundingSphere(); W.mesh = m; }
+    const cand = walls.map(() => []);
     for (let i = 0; i < P.length / 3; i++) {
-      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; let out = false;
-      for (const W of walls) {
-        const k = nearest(W, x, y, z); if (k < 0) continue;
-        const vx = W.x[k * 3], vy = W.x[k * 3 + 1], vz = W.x[k * 3 + 2], nx = W.n[k * 3], ny = W.n[k * 3 + 1], nz = W.n[k * 3 + 2];
+      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+      walls.forEach((W, wi) => {
+        const k = nearest(W, x, y, z); if (k < 0) return;
+        const vx = W.x[k * 3], vy = W.x[k * 3 + 1], vz = W.x[k * 3 + 2];
         if (W.name === 'gullet') {                                   // past either open end of the tube: not this wall's business
           const ring = W.ring[k];
           if (ring <= 1 || ring >= G.GUL_SEG - 1) { const e = ring <= 1 ? 0 : curve.length - 1, e2 = ring <= 1 ? 1 : curve.length - 2, c = curve[e], c2 = curve[e2];
-            const tx = c.x - c2.x, ty = c.y - c2.y, tz = c.z - c2.z; if ((x - c.x) * tx + (y - c.y) * ty + (z - c.z) * tz > -0.01) continue; }
+            const tx = c.x - c2.x, ty = c.y - c2.y, tz = c.z - c2.z; if ((x - c.x) * tx + (y - c.y) * ty + (z - c.z) * tz > -0.01) return; }
         }
-        if (W.name === 'funnel' && y < -3.5) continue;                 // its open bottom rim: the gullet's business
-        let d = (x - vx) * nx + (y - vy) * ny + (z - vz) * nz;
-        if (d < 0.06) d = triSD(W, nearestK(W, x, y, z, 12), x, y, z);    // near or past the wall: measure against its triangles
-        if (d < 0 && !outside(W, x, y, z)) d = 0;                          // the sign of a closest point can lie in a fold: a ray from inside the cavity decides
-        if (d < 0 && walls.some((W2) => W2 !== W && insideOther(W2, x, y, z))) d = 0;   // out of this one but inside the next (the throat, the cardia): fine
-        const q = r.walls[W.name]; if (d < q.min) { q.min = d; q.part = N[i]; }
-        if (d < r.min) { r.min = d; r.wall = W.name; r.part = N[i]; r.dbg = { p: [x, y, z], v: [vx, vy, vz], k, ring: W.ring[k], n: [nx, ny, nz], q: _q.slice(), bodySD: C.sd ? C.sd(x, y, z) : null }; }
-        if (d < 0) out = true;
-      }
-      if (out) r.nOut++;
+        if (W.name === 'funnel' && y < -3.5) return;                 // its open bottom rim: the gullet's business
+        let d = (x - vx) * W.n[k * 3] + (y - vy) * W.n[k * 3 + 1] + (z - vz) * W.n[k * 3 + 2];
+        if (d < 0.06) d = triSD(W, nearestK(W, x, y, z, 12), x, y, z);  // near or past the wall: measure against its triangles
+        const q = r.walls[W.name]; if (d >= 0 && d < q.min) { q.min = d; q.part = N[i]; }
+        if (d < 0) cand[wi].push([d, i]);
+      });
     }
+    // candidates that look outside: worst first, confirmed by ray parity from inside the cavity (the sign of a closest point can lie in a
+    // fold) and excused when inside the next stretch of the passage (the throat, the cardia). Up to 150 checked per wall per step.
+    const outSet = new Set();
+    walls.forEach((W, wi) => {
+      const L = cand[wi].sort((u, v) => u[0] - v[0]); let checked = 0, conf = 0;
+      for (const [d, i] of L) {
+        if (checked++ >= 150) break;
+        const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+        if (!outside(W, x, y, z) || walls.some((W2) => W2 !== W && insideOther(W2, x, y, z))) continue;
+        conf++; outSet.add(i);
+        const q = r.walls[W.name]; if (d < q.min) { q.min = d; q.part = N[i]; }
+        if (d < r.min) { r.min = d; r.wall = W.name; r.part = N[i]; r.dbg = { p: [x, y, z], bodySD: C.sd ? C.sd(x, y, z) : null }; }
+      }
+      r.walls[W.name].cand = L.length; r.walls[W.name].conf = conf;
+    });
+    r.nOut = outSet.size;
+    for (const W of walls) if (r.walls[W.name].min < r.min) { r.min = r.walls[W.name].min; r.wall = W.name; r.part = r.walls[W.name].part; }
+    // the two sphincters: her vertices inside a lobe (a scaled sphere): depth ~ (1 - |local|) * smallest semi-axis
+    for (const ring of [G.throatRing, G.cardiaRing]) { if (!ring.visible) continue;
+      for (const m of ring.children) { m.updateMatrixWorld(true); _inv.copy(m.matrixWorld).invert(); const smin = Math.min(m.scale.x, m.scale.y, m.scale.z) * 0.9;
+        const c = new V().setFromMatrixPosition(m.matrixWorld), R0 = Math.max(m.scale.x, m.scale.y, m.scale.z) * 1.15;
+        for (let i = 0; i < P.length / 3; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; if (Math.abs(x - c.x) > R0 || Math.abs(y - c.y) > R0 || Math.abs(z - c.z) > R0) continue;
+          _l.set(x, y, z).applyMatrix4(_inv); const L = _l.length(); if (L < 0.9) { const d = -(0.9 - L) * smin; if (d < r.lobe) { r.lobe = d; r.lobePart = N[i]; } } } } }
     return r;
   };
 })()`;

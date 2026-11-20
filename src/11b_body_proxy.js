@@ -239,6 +239,6 @@ window.__clip = {
     if (withCam) { const [p, l] = shotAt(tt, P); cam.position.copy(p); cam.lookAt(l); }
     pitAnim(tt); gutAnim(tt, 0); scene.updateMatrixWorld(true);
   },
-  get: () => ({ char, R, BP, gulletCurve, STO, STO_R, STO_TOP, gullet, stomach, funnel: pitGroup.userData.funnel, pitGroup, cam, GUL_SEG, GUL_RAD, STO_W, STO_H, FUN_SEG, throatRing, cardiaRing }),
+  get: () => ({ char, R, BP, herS, gulletUp, away, side, gulletCurve, STO, STO_R, STO_TOP, gullet, stomach, funnel: pitGroup.userData.funnel, pitGroup, cam, GUL_SEG, GUL_RAD, STO_W, STO_H, FUN_SEG, throatRing, cardiaRing }),
   proxy: () => updateBodyProxy(), sd: (x, y, z) => bodySD(x, y, z),
 };

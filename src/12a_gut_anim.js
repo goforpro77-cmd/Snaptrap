@@ -106,8 +106,8 @@ function gutAnim(t, real) {
       if (doCling && wx > box[0] - 0.5 && wy > box[1] - 0.5 && wz > box[2] - 0.5 && wx < box[3] + 0.5 && wy < box[4] + 0.5 && wz < box[5] + 0.5) { _cl.set(wx, wy, wz); bodyHug(_cl, hugW, 0.5, STO_MG); wx = _cl.x; wy = _cl.y; wz = _cl.z; }
       const ex = wx - cp.x, ey = wy - cp.y, ez = wz - cp.z, dc = Math.hypot(ex, ey, ez); if (dc < 0.28) { const f = 0.28 / (dc || 1e-3); wx = cp.x + ex * f; wy = cp.y + ey * f; wz = cp.z + ez * f; }
       let push = 0;
-      if (near) { const dx = wx - STO.x, dy = wy - STO.y, dz = wz - STO.z, rho = Math.hypot(dx, dy, dz);        // out past every part of her on its ray from the centre
-        if (rho < reachMax && rho > 1e-4) { const e = bodyRayExit(STO.x, STO.y, STO.z, dx / rho, dy / rho, dz / rho, STO_MG, (nw > 0 ? Math.max(rho, Math.hypot(x * sc.x, y * sc.y, z * sc.z)) : Math.hypot(x * sc.x, y * sc.y, z * sc.z)) + WALL_SLACK); if (e > rho) push = e - rho; } }
+      if (near) { const oy = STO.y + nw * (wy - STO.y), dx = wx - STO.x, dy = wy - oy, dz = wz - STO.z, rho = Math.hypot(dx, dy, dz);   // out past every part of her on its ray from the centre (level, up the neck)
+        if ((rho < reachMax || nw > 0) && rho > 1e-4) { const e = bodyRayExit(STO.x, oy, STO.z, dx / rho, dy / rho, dz / rho, STO_MG, (nw > 0 ? Math.max(rho, Math.hypot(x * sc.x, y * sc.y, z * sc.z)) : Math.hypot(x * sc.x, y * sc.y, z * sc.z)) + WALL_SLACK); if (e > rho) push = e - rho; } }
       PM[i] = push; if (push > 0) { const row = Math.floor(i / (STO_W + 1)); r0 = Math.min(r0, row); r1 = Math.max(r1, row); }
       WS[o] = wx; WS[o + 1] = wy; WS[o + 2] = wz;
       const crest = Math.sqrt(RU[i]), inw = 1 - k - ra * RU[i];                   // crests of the rugae light, the creases between them dark; where a band squeezes in, it flushes
@@ -116,7 +116,7 @@ function gutAnim(t, real) {
     if (r1 >= 0) {                                                         // spread the push into a bulge round her
       spreadPush(PM, PQ, STO_H + 1, STO_W + 1, STO_W + 1, 1, r0 - 3, r1 + 3, 3);
       for (let i = Math.max(0, r0 - 3) * (STO_W + 1); i < Math.min(STO_H + 1, r1 + 4) * (STO_W + 1); i++) { const m = PM[i]; if (!(m > 0)) continue; const o = i * 3;
-        const dx = WS[o] - STO.x, dy = WS[o + 1] - STO.y, dz = WS[o + 2] - STO.z, f = m / (Math.hypot(dx, dy, dz) || 1); WS[o] += dx * f; WS[o + 1] += dy * f; WS[o + 2] += dz * f; }
+        const dx = WS[o] - STO.x, dy = (WS[o + 1] - STO.y) * (1 - NW[i]), dz = WS[o + 2] - STO.z, f = m / (Math.hypot(dx, dy, dz) || 1); WS[o] += dx * f; WS[o + 1] += dy * f; WS[o + 2] += dz * f; }
     }
     if (near) for (let o = 0; o < nv * 3; o += 3) {                        // and anything still inside her goes out along her own normal
       if (!(WS[o] > box[0] - STO_MG && WS[o + 1] > box[1] - STO_MG && WS[o + 2] > box[2] - STO_MG && WS[o] < box[3] + STO_MG && WS[o + 1] < box[4] + STO_MG && WS[o + 2] < box[5] + STO_MG)) continue;
