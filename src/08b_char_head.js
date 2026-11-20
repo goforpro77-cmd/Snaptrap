@@ -6,7 +6,7 @@ const muzW = (x, y, z) => Math.exp(-((y + 0.37) ** 2) / 0.05 - (x * x) / 0.075) 
 function headShape(x, y, z) {
   let px = x, py = y, pz = z;
   const m = muzW(x, y, z);
-  pz += 0.38 * m; py += 0.02 * m;
+  pz += 0.33 * m; py += 0.02 * m;
   pz -= 0.12 * Math.pow(Math.abs(x), 2) * Math.max(0, z) * sm(-0.6, 0.2, y);
   const low = Math.max(0, -y);
   px *= 1 - 0.34 * Math.pow(low, 1.4) * (0.55 + 0.45 * Math.max(0, z));                                         // jaw narrows to a small chin
