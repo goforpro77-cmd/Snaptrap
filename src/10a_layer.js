@@ -133,6 +133,7 @@ function handLayer(P, t) {
     const hint = sd.clone().multiplyScalar(i ? 0.8 : -0.8).add(new V(0, 0.9, 0)).addScaledVector(fw, -0.3);
     const ex = i ? P.ikR : P.ikL, ew = ex ? ex.w : 0, ik = { p, w: w * (1 - ew), hint };
     if (ex && ew > 0) ik.p = p.clone().lerp(ex.p, ew), ik.w = Math.max(w, ew), ik.hint = ex.hint;
+    ik.p = ik.p.clone(); ik.p.y = Math.max(ik.p.y, logTop(ik.p.x, ik.p.z, 0.03) + 0.03);
     if (i) P.ikR = ik; else P.ikL = ik;
   }
 }
@@ -204,9 +205,33 @@ function blendJumps(P, t) {
     addDelta(P, d, 1 - sm(e2, e2 + 0.3, t));
   }
 }
+/* ---- the log: she is hauled feet-first back over the log she vaulted. Her body rides up over it (hips, then a tilt as the chest and
+   head bump across), the legs lift over it first; the clawing hands catch on its top. LOG_R / logTop(x, z) are also the rope + prop collider. ---- */
+const LOG_R = 0.205, LOG_HALF = 1.3;
+function logTop(x, z, extra = 0, soft = 0) {                                          // smoothed: a body being dragged rides up the side, it doesn't teleport onto it
+  const dx = x - LOG.x, dz = z - LOG.z, s = dx * away.x + dz * away.z, l = dx * side.x + dz * side.z, w = LOG_R + extra + 0.12 + soft;
+  if (Math.abs(l) > LOG_HALF + 0.05 || Math.abs(s) > w) return 0;
+  return (0.2 + LOG_R) * (1 - sm(0, w, Math.abs(s))) * (1 - sm(LOG_HALF - 0.1, LOG_HALF + 0.05, Math.abs(l)));
+}
+const _logSamp = [[-0.86, 0.05, 0.06, 0.25], [-0.43, 0.07, 0.09, 0.25], [0, 0.12, 0.2, 0.05], [0.4, 0.14, 0.2, 0.1], [0.72, 0.1, 0.25, 0.1]];   // along the body (+ = toward her head), radius, rest height, extra softening
+function logLayer(P, t) {
+  if (t < T_TRIP + 0.3 || t >= T_EDGE + 0.3 || (escapeAt !== null && t >= escapeAt + 0.4)) return;
+  const fw = fwdOf(P.yaw), sd = rightOf(P.yaw), L = _logSamp.map(([o, r, y0, soft]) => {
+    let m = 0; for (const lat of [-0.12, 0, 0.12]) { const x = P.hip.x + fw.x * o + sd.x * lat, z = P.hip.z + fw.z * o + sd.z * lat; m = Math.max(m, logTop(x, z, r, soft)); }
+    return Math.max(0, m + r - y0); });
+  if (Math.max(...L) <= 0) return;
+  const [lf, lk, lh, lc, lhd] = L, smax = (a, b, k = 0.06) => { const h = clamp(0.5 + 0.5 * (a - b) / k, 0, 1); return lerp(b, a, h) + k * h * (1 - h); };
+  const Lh = smax(lh, smax(0.55 * lc, 0.45 * lk));
+  const mF = smax((lc - Lh) / 0.4, (lhd - Lh) / 0.72, 0.15), mB = smax((lk - Lh) / 0.43, (lf - Lh) / 0.86, 0.15);
+  P.hip.y += Lh; P.pitch -= clamp(Math.atan(mF) * 0.8, -0.6, 0.6);         // chest up over the log (or down off it): the head end rises
+  const leg = clamp(Math.atan(mB) + 0.8 * Math.atan(mF), -0.7, 0.6);       // legs follow the log, not the torso tilt (undo the pitch change, then lie along the bump)
+  P.lHip += leg; P.rHip += leg;
+  const kf = Math.max(0, (lf - (Lh + mB * 0.86)) / 0.43); P.lKnee += 0.7 * Math.atan(kf); P.rKnee += 0.7 * Math.atan(kf);
+  P.spine -= 0.25 * Math.atan(Math.max(0, mF));
+}
 function pose(t) {
   const P = poseRaw(t);
-  blendJumps(P, t);
+  blendJumps(P, t); logLayer(P, t);
   feetLayer(P, t); handLayer(P, t); lifeLayer(P, t); lookLayer(P, t);
   const r = Math.hypot(P.hip.x - PIT.x, P.hip.z - PIT.z); P.ground = r > RIM + 0.2 && P.hip.y > 0;
   return P;

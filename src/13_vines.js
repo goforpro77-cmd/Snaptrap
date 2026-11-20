@@ -26,7 +26,7 @@ function groundH(x, z) {
   const r = Math.hypot(x - PIT.x, z - PIT.z), dl = r - LIP_R;
   let h = r >= RIM - 0.02 ? 0 : funnelYAt(r);
   if (Math.abs(dl) < LIP_TUBE) h = Math.max(h, LIP_Y0 + Math.sqrt(LIP_TUBE * LIP_TUBE - dl * dl));
-  return h;
+  return Math.max(h, logTop(x, z));
 }
 function collidePoint(R3, k, rr, caps) {
   let x = R3.p[k * 3], y = R3.p[k * 3 + 1], z = R3.p[k * 3 + 2];
@@ -37,6 +37,9 @@ function collidePoint(R3, k, rr, caps) {
   const r2 = Math.hypot(x - PIT.x, z - PIT.z) || 1e-6;
   if (r2 > RIM + 0.02) { if (y < rr) { y = rr; const ox = R3.o[k * 3], oz = R3.o[k * 3 + 2]; R3.o[k * 3] = lerp(ox, x, 0.35); R3.o[k * 3 + 2] = lerp(oz, z, 0.35); } }   // floor + friction
   else if (y < 0.05) { const fr = funnelR(Math.max(y, -3.6)) - rr; if (r2 > fr) { x = PIT.x + (x - PIT.x) / r2 * fr; z = PIT.z + (z - PIT.z) / r2 * fr; } }   // the funnel wall
+  { const dx2 = x - LOG.x, dz2 = z - LOG.z, l = dx2 * side.x + dz2 * side.z;           // the log: a cylinder across the drag line
+    if (Math.abs(l) < LOG_HALF) { const s = dx2 * away.x + dz2 * away.z, ey = y - 0.2, d = Math.hypot(s, ey), m = LOG_R + rr;
+      if (d < m && d > 1e-6) { const s2 = s / d * m; x += away.x * (s2 - s); z += away.z * (s2 - s); y = 0.2 + ey / d * m; } } }
   if (caps && !R3.skipCap[k]) for (const c of caps) {
     const abx = c[3] - c[0], aby = c[4] - c[1], abz = c[5] - c[2], l2 = abx * abx + aby * aby + abz * abz || 1e-6;
     const u = clamp(((x - c[0]) * abx + (y - c[1]) * aby + (z - c[2]) * abz) / l2, 0, 1);
