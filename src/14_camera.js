@@ -216,7 +216,7 @@ function followCam(dt) {
   }
   if (FC.snap || seek) { FC.p.copy(goal); FC.v.set(0, 0, 0); FC.look.copy(T); FC.snap = false; }
   else { spring3(FC.p, FC.v, goal, gut ? 9 : 24, dt); FC.look.lerp(T, 1 - Math.exp(-(gut ? 12 : 30) * dt)); }
-  if (gut) { if (gutClear(FC.p, t) < -0.05) { gutProject(FC.p, t, FC.p); FC.v.multiplyScalar(0.5); } }
+  if (gut) { if (gutClear(FC.p, t) < -0.05) { gutProject(FC.p, t, FC.p); FC.v.multiplyScalar(0.5); } pushOutOfHer(FC.p, 0.08); }
   else { const g = groundH(FC.p.x, FC.p.z) + 0.12; if (FC.p.y < g) FC.p.y = g; }
   const upW = fr === "tube" ? tubeFrame(herS(t)).gu.add(new V(0, 0.5, 0)).normalize() : new V(0, 1, 0);   // straight down the throat has no world up
   FC.up.lerp(upW, seek ? 1 : 1 - Math.exp(-6 * dt)).normalize();
@@ -241,7 +241,7 @@ function flyCam(dt) {
   v.normalize().multiplyScalar(dt * (keys.ShiftLeft || keys.ShiftRight ? 7 : 2.4) * (0.5 + 0.5 * Math.min(orbit.r, 4) / 4));
   (orbit.follow ? orbit.offset : orbit.target).add(v);
 }
-function setFollow(on) { orbit.follow = on; if (on) { orbit.offset.copy(FOLLOW_OFS); orbit.r = 3.4; orbit.phi = 1.22; orbit.theta = char.rotation.y + Math.PI * 0.78; FC.snap = true; FC.frame = ""; }   // a three-quarter view from behind her shoulder; drag to orbit from there
+function setFollow(on) { orbit.follow = on; if (on) { orbit.offset.copy(FOLLOW_OFS); orbit.r = 3.4; orbit.phi = 1.22; orbit.theta = char.rotation.y + Math.PI * 0.78; FC.snap = true; FC.frame = ""; FC.gut = false; }   // a three-quarter view from behind her shoulder; drag to orbit from there
   else { const d = cam.position.clone().sub(orbit.target), l = d.length() || 1; orbit.r = clamp(l, 0.25, 18); orbit.theta = Math.atan2(d.x, d.z); orbit.phi = Math.acos(clamp(d.y / l, -1, 1)); }   // let go where the follow cam was
   const bf = document.getElementById("b-follow"); if (bf) bf.setAttribute("aria-pressed", on); toast(on ? "FOLLOWING HER · F TO RELEASE" : "FREE CAMERA"); }
 function setFree(on) {
