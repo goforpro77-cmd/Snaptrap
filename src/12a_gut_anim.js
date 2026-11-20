@@ -23,6 +23,7 @@ function gutAnim(t, real) {
   // its rings bunch and its folds deepen where it contracts, and where she is it closes over her shape
   if (t < T_FALL + 0.6) {
     const pos = gullet.geometry.attributes.position, arr = pos.array, base = gullet.userData.base, C = gullet.userData.centers, RG = gullet.userData.ring, FD = gullet.userData.fold;
+    const col = gullet.geometry.attributes.color, ca = col.array;
     const hugW = 0.15 + 0.55 * hug + 0.4 * sq, near = body && t >= T_GULP - 0.2, box = near ? bodyBox(body, 0.3) : null;
     for (let i = 0; i <= GUL_SEG; i++) {
       const u = i / GUL_SEG, c = C[i];
@@ -40,9 +41,11 @@ function gutAnim(t, real) {
         let x = c.x + (base[o] - c.x) * kk, y = c.y + (base[o + 1] - c.y) * kk, z = c.z + (base[o + 2] - c.z) * kk;
         if (cling_ && inBox(box, x, y, z)) { cling(x, y, z, body, hugW, 0.3, _cl); x = _cl.x; y = _cl.y; z = _cl.z; }
         arr[o] = x; arr[o + 1] = y; arr[o + 2] = z;
+        const sh = Math.min(1.08, 0.38 + 0.3 * RG[vi] + (0.22 + 0.55 * contr) * FD[vi]) * (1 - 0.35 * contr * (1 - FD[vi]));   // crests lit, creases dark, deeper as it squeezes
+        ca[o] = sh; ca[o + 1] = sh * (0.92 + 0.08 * FD[vi]); ca[o + 2] = sh;
       }
     }
-    pos.needsUpdate = true; gullet.geometry.computeVertexNormals(); weldNormals(gullet.geometry, gullet.userData.seams);
+    pos.needsUpdate = true; col.needsUpdate = true; gullet.geometry.computeVertexNormals(); weldNormals(gullet.geometry, gullet.userData.seams);
   }
   // the stomach: it breathes, its rugae fold deeper as it tightens, contraction bands roll down it, it flinches where she hits it,
   // rolls when the blade goes in, then clenches and closes round her
@@ -51,6 +54,7 @@ function gutAnim(t, real) {
     stomach.scale.set(STO_R.x * k0, sy0, STO_R.z * k0);
     const hit = (T_POUND + 0.1 <= t && t < T_STAB - 0.5) ? Math.pow(Math.max(0, Math.sin(t * 13 - 1.2)), 6) : 0;
     const stabW = pulse(T_STAB, 1.6, t), pos = stomach.geometry.attributes.position, arr = pos.array, base = stomach.userData.base, uv = stomach.userData.uv, RU = stomach.userData.ruga;
+    const ca = stomach.geometry.attributes.color.array;
     const wd = away.clone().negate(), sc = stomach.scale, slow = epilogue ? 0.4 : 1;
     const breath = Math.sin(t * 1.15 * slow), ra = 0.035 + 0.06 * clench + 0.012 * (0.5 + 0.5 * breath) + 0.015 * gbeat;
     const hugW = 0.1 + 0.55 * clench * (1 - sm(T_STILL, T_BLACK, t)), doCling = body && t > T_FALL, box = doCling ? bodyBox(body, 0.5) : null;
@@ -64,8 +68,11 @@ function gutAnim(t, real) {
       let wx = STO.x + x * k * sc.x, wy = STO.y + y * k * sc.y, wz = STO.z + z * k * sc.z;
       if (doCling && inBox(box, wx, wy, wz)) { cling(wx, wy, wz, body, hugW, 0.5, _cl); wx = _cl.x; wy = _cl.y; wz = _cl.z; }
       const ex = wx - cp.x, ey = wy - cp.y, ez = wz - cp.z, dc = Math.hypot(ex, ey, ez); if (dc < 0.28) { const f = 0.28 / (dc || 1e-3); wx = cp.x + ex * f; wy = cp.y + ey * f; wz = cp.z + ez * f; }
-      arr[o] = (wx - STO.x) / sc.x; arr[o + 1] = (wy - STO.y) / sc.y; arr[o + 2] = (wz - STO.z) / sc.z; }
-    pos.needsUpdate = true; stomach.geometry.computeVertexNormals(); weldNormals(stomach.geometry, stomach.userData.seams);
+      arr[o] = (wx - STO.x) / sc.x; arr[o + 1] = (wy - STO.y) / sc.y; arr[o + 2] = (wz - STO.z) / sc.z;
+      const crest = Math.sqrt(RU[i]), inw = 1 - k - ra * RU[i];                   // crests of the rugae light, the creases between them dark; where a band squeezes in, it flushes
+      const sh = clamp((0.36 + 0.06 * clench) + (0.62 + 0.25 * clench) * crest + 1.6 * inw, 0.22, 1.12) * (0.75 + 0.25 * sm(0.05, 0.3, lat));
+      ca[o] = sh; ca[o + 1] = sh * (0.94 - 0.06 * crest); ca[o + 2] = sh * (0.96 - 0.04 * crest); }
+    pos.needsUpdate = true; stomach.geometry.attributes.color.needsUpdate = true; stomach.geometry.computeVertexNormals(); weldNormals(stomach.geometry, stomach.userData.seams);
   }
   // the pool: it climbs the chamber, it carries rings from where she moves, where she lands, where she grabs, and where bubbles burst
   {
@@ -107,10 +114,10 @@ function gutAnim(t, real) {
   setSphincter(cardiaRing, sm(T_SPHINCTER - 0.1, T_SPHINCTER + 0.45, t) * (1 - sm(T_FALL + 0.3, T_FALL + 0.9, t)), 0.2);
   // light: something down here glows, and it beats
   const on1 = Math.max(sm(T_IN - 0.25, T_IN + 0.5, t) * fade, 0.7 * sm(T_BONES, T_BONES + 0.9, t) * (1 - sm(T_BONES_END - 0.5, T_BONES_END, t)));
-  gutLight.intensity = (1.6 + 0.7 * gbeat) * on1; gutLight2.intensity = (0.8 + 0.4 * gbeat) * on1 * sm(T_FALL - 0.5, T_FALL, t);
+  gutLight.intensity = (1.3 + 0.6 * gbeat) * on1; gutLight2.intensity = (0.55 + 0.25 * gbeat) * on1 * sm(T_FALL - 0.5, T_FALL, t);
   if (t < T_GULP) gutLight.position.copy(PIT).setY(-2.6);
   else if (inTube) gutLight.position.copy(gulletCurve.getPointAt(clamp(s + 0.12, 0, 1))).addScaledVector(gulletUp(s), 0.1);
-  else gutLight.position.copy(STO).add(new V(0, 0.55, 0));
-  gutLight2.position.copy(STO).addScaledVector(away, 0.6).add(new V(0, 0.05, 0));
+  else gutLight.position.copy(STO).add(new V(0, 0.62, 0)).addScaledVector(side, 0.4);     // off-centre and high, so it grazes the folds
+  gutLight2.position.copy(STO).addScaledVector(away, 0.25).setY(poolYAt(t) + 0.1);        // the acid's own sickly up-light
   updateStrands(t);
 }

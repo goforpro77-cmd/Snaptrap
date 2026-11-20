@@ -137,22 +137,19 @@ const gulletTex = canvasTex(256, 256, (g, w, h) => {        // one ring per tile
   mucus(g, r, w, h, 160, false);
 });
 gulletTex.repeat.set(NRG, 2);
+const stoVeinLines = (() => { const r = rnd(1701), lines = []; for (let i = 0; i < 9; i++) veinWalk(r, r() * 1024, r() * 512, r() * 6.3, 180 + r() * 140, 1.6 + r() * 1.6, 3, lines); return lines; })();
 const stomachTex2 = canvasTex(1024, 512, (g, w, h) => {
   const lo = [44, 8, 20], hi = [164, 58, 66], stain = [84, 74, 26], sheen = [255, 210, 200];
   paintField(g, w, h, (u, v, o) => {
     const rg = stoRuga(u, v), rg2 = stoRuga(u - 0.004, v), n = fbm(u, v, 8, 6, 81, 3), lat = Math.abs(v - 0.5) * 2;
-    mixc(o, lo, hi, 0.2 + 0.45 * n + 0.45 * rg - 0.3 * Math.max(0, rg2 - rg) * 3);
+    mixc(o, lo, hi, 0.08 + 0.42 * n + 0.62 * rg - 1.6 * Math.max(0, rg2 - rg));
     mixc(o, o.slice(), stain, sm(0.5, 0.75, fbm(u, v, 6, 4, 85, 2)) * sm(0.55, 0.3, v) * 0.45);   // acid-bleached low on the walls
     mixc(o, o.slice(), sheen, 0.25 * Math.pow(rg, 3) * n); const k = 1 - 0.35 * sm(0.75, 1, lat); o[0] *= k; o[1] *= k; o[2] *= k;
   });
-  const r = rnd(1701), lines = []; for (let i = 0; i < 18; i++) veinWalk(r, r() * w, r() * h, r() * 6.3, 200 + r() * 140, 3 + r() * 2, 3, lines);
-  raisedVeins(g, lines, w, h, 2, "rgba(20,0,20,.5)", "rgba(84,22,80,.85)", "rgba(240,170,220,.3)");
-  mucus(g, r, w, h, 500, true);
+  raisedVeins(g, stoVeinLines, w, h, 2, "rgba(26,0,14,.42)", "rgba(66,12,36,.55)", "rgba(230,150,170,.16)");
+  mucus(g, rnd(1702), w, h, 500, true);
 });
-const stomachVein = canvasTex(1024, 512, (g, w, h) => {
-  const r = rnd(1701), lines = []; for (let i = 0; i < 18; i++) veinWalk(r, r() * w, r() * h, r() * 6.3, 200 + r() * 140, 3 + r() * 2, 3, lines);
-  maskVeins(g, w, h, lines, 2, 1.5);
-});
+const stomachVein = canvasTex(1024, 512, (g, w, h) => maskVeins(g, w, h, stoVeinLines, 2, 1.2));
 const poolTex = canvasTex(256, 256, (g, w, h) => {
   paintField(g, w, h, (u, v, o) => { const n = fbm(u, v, 6, 6, 91, 4), f = sm(0.55, 0.8, n); o[0] = 120 + 120 * f; o[1] = 130 + 110 * f; o[2] = 70 + 90 * f; });
   const r = rnd(1801); for (let i = 0; i < 300; i++) { g.strokeStyle = `rgba(255,255,220,${0.15 + r() * 0.3})`; g.lineWidth = 0.8; g.beginPath(); g.arc(r() * w, r() * h, 1 + r() * 4, 0, 7); g.stroke(); }

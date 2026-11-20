@@ -11,21 +11,25 @@ const gulletCurve = new THREE.CatmullRomCurve3([
   PIT.clone().setY(-3.55), PIT.clone().setY(-4.3).addScaledVector(away, -0.22), PIT.clone().setY(-5.0).addScaledVector(away, -1.1),
   PIT.clone().setY(-5.6).addScaledVector(away, -2.2), STO_TOP.clone().add(new V(0, 0.3, 0)),
 ], false, "catmullrom", 0.5);
-const gutMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gulletTex, side: THREE.DoubleSide, specular: 0x140c0e, shininess: 80 }),
-  { vein: veinMaskTiled, rep: [1 / 3, 1], veinCol: 0xff3a50, veinBase: 0.05, wave: -6, waveK: 6, rimCol: 0x901c30, rim: 0.35 });
+const gutMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gulletTex, vertexColors: true, side: THREE.DoubleSide, specular: 0x100a0a, shininess: 120 }),
+  { vein: veinMaskTiled, rep: [1 / 3, 1], veinCol: 0xb02838, veinBase: 0.03, wave: -6, waveK: 6, rimCol: 0x701628, rim: 0.3 });
 const GUL_SEG = 120, GUL_RAD = 28, GUL_R = 0.4;
 const gullet = new THREE.Mesh(new THREE.TubeGeometry(gulletCurve, GUL_SEG, GUL_R, GUL_RAD, false), gutMat);
 gullet.receiveShadow = true; gullet.frustumCulled = false; scene.add(gullet);
 gullet.userData.base = Float32Array.from(gullet.geometry.attributes.position.array);
 gullet.userData.centers = []; for (let i = 0; i <= GUL_SEG; i++) gullet.userData.centers.push(gulletCurve.getPointAt(i / GUL_SEG));
 gullet.userData.seams = seamGroups(gullet.geometry);
-const stomachMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x7e6464, map: stomachTex2, side: THREE.DoubleSide, specular: 0x1c1212, shininess: 100 }),
-  { vein: stomachVein, veinCol: 0xb02830, veinBase: 0.05, wave: 3, waveK: 10, rimCol: 0x801a28, rim: 0.25 });
+gullet.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(gullet.geometry.attributes.position.count * 3).fill(1), 3));
+// vertex colours carry the folds' shading (deep in the creases, bright on the crests), updated as the walls move, so the
+// rugae read even under the light from the middle of the chamber that hits every wall head-on
+const stomachMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a6c6a, map: stomachTex2, vertexColors: true, side: THREE.DoubleSide, specular: 0x0e0808, shininess: 140 }),
+  { vein: stomachVein, veinCol: 0x7a1c26, veinBase: 0.03, wave: 3, waveK: 10, rimCol: 0x5a1220, rim: 0.3 });
 const STO_W = 80, STO_H = 56;
 const stomach = new THREE.Mesh(new THREE.SphereGeometry(1, STO_W, STO_H), stomachMat);
 stomach.position.copy(STO); stomach.scale.copy(STO_R); stomach.receiveShadow = true; stomach.frustumCulled = false; scene.add(stomach);
 stomach.userData.base = Float32Array.from(stomach.geometry.attributes.position.array);
 stomach.userData.uv = stomach.geometry.attributes.uv.array; stomach.userData.seams = seamGroups(stomach.geometry);
+stomach.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(stomach.geometry.attributes.position.count * 3).fill(1), 3));
 const gutStuff = joint(scene, STO.x, 0, STO.z);                               // everything that sits in the stomach, in stomach-relative coordinates (y absolute)
 // the pool: a polar grid fine enough to carry ripples, acid-yellow with scum
 const POOL_RINGS = 26, POOL_SEGS = 72;
@@ -86,6 +90,6 @@ function setSphincter(g, open, bulb) { g.children.forEach((m) => { const rr = le
 const MACH_REST = STO.clone().addScaledVector(away, -0.42).addScaledVector(side, 0.42).setY(POOL_Y0 + 0.02);
 const STAB_PT = STO.clone().addScaledVector(away, -1.02).addScaledVector(side, -0.12).setY(POOL_Y0 + 0.82);
 const gutLight = new THREE.PointLight(0xff7a58, 0, 8, 1.25); scene.add(gutLight);
-const gutLight2 = new THREE.PointLight(0xff9a70, 0, 4, 1.4); scene.add(gutLight2);
+const gutLight2 = new THREE.PointLight(0xd0b860, 0, 3.2, 1.5); scene.add(gutLight2);
 gullet.visible = stomach.visible = gutStuff.visible = throatRing.visible = cardiaRing.visible = false;
 const inGut = (t) => escapeAt === null && t > T_SNAP + 0.05 && t < T_AFTER;

@@ -49,7 +49,7 @@ function buildStrands() {
   const uv = stomach.userData.uv, pick = (lon, lat) => Math.round((1 - lat) * STO_H) * (STO_W + 1) + Math.round(lon * STO_W);
   for (let k = 0; k < 18; k++) { const lon = r(), lat = 0.62 + 0.22 * r(), dl = (0.025 + 0.03 * r()) * (r() < 0.5 ? 1 : -1), dt = (r() - 0.5) * 0.06;
     const ia = pick(lon, lat), ib = pick(clamp(lon + dl, 0, 1), lat + dt); if (ia === ib || !uv) continue;
-    addStrand("sto", stoAnchor(ia), stoAnchor(ib), { slack: 1.35 + 0.4 * r(), snap: 1.7, r0: 0.01 + 0.006 * r(), col: mucus, always: k % 4 === 3 }); }
+    addStrand("sto", stoAnchor(ia), stoAnchor(ib), { slack: 1.35 + 0.4 * r(), snap: 1.7, r0: 0.006 + 0.004 * r(), col: mucus, always: k % 6 === 5 }); }
   // geometry: rings of STR_S verts per node, plus two bridge rings that close the gap when the strand is whole
   const n = strands.length, P = new Float32Array(n * STR_RINGS * STR_S * 3), N = new Float32Array(P.length), C = new Float32Array(P.length), I = [];
   for (let s = 0; s < n; s++) {
@@ -59,7 +59,7 @@ function buildStrands() {
     seg(2 * STR_H, 2 * STR_H + 1);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.BufferAttribute(N, 3)); g.setAttribute("color", new THREE.BufferAttribute(C, 3)); g.setIndex(I);
-  strandMesh = new THREE.Mesh(g, new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x2a1410, specular: 0xffffff, shininess: 150 }));
+  strandMesh = new THREE.Mesh(g, new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x3a2018, specular: 0xffffff, shininess: 150, transparent: true, opacity: 0.88 }));
   strandMesh.frustumCulled = false; scene.add(strandMesh);
   petals.forEach((p, i) => p.userData.bones.forEach((bn, k) => (bn.rotation.x = save[i][k + 1])));
   pitGroup.updateMatrixWorld(true);
