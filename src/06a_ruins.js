@@ -5,8 +5,8 @@ const MS = {
   brick: envMat({ color: 0xc4bcc8, map: brickTex, tri: 0.25, moss: 0.55, low: 0.4, mossCol: 0x58703a }),
   stone: envMat({ color: 0xbcb4c0, map: stoneTex, tri: 0.55, moss: 0.75, low: 0.35, mossCol: 0x5c7438 }),
   glyph: envMat({ color: 0xc8c0cc, map: glyphTex, moss: 0.3, low: 0.2 }),
-  dark: new THREE.MeshLambertMaterial({ color: 0x0a0709 }),
-  fang: envMat({ color: 0xd8d0c0, map: stoneTex, tri: 1.4, moss: 0.25, low: 0.2 }),
+  dark: new THREE.MeshBasicMaterial({ color: 0x030203 }),
+  fang: envMat({ color: 0xf0e8d6, map: stoneTex, tri: 1.4, moss: 0.25, low: 0.2 }),
   ember: new THREE.MeshBasicMaterial({ color: 0xff5a3a }),
 };
 const ENV_PLANTERS = [];                                                  // [x, y, z, spread]: ledges and cracks the jungle chunk plants into
@@ -78,12 +78,15 @@ const ENV_VINE_EDGES = [];                                                // [x,
   fb("brick", 0, 2.6, -2.2, 9.5, 5.6, 4.0);                                // the shrine block behind the face
   for (let k = 0; k < 3; k++) fb("brick", 0, 5.6 + k * 0.55, -2.2 - k * 0.2, 8.6 - k * 1.6, 0.6, 3.6 - k * 0.4, 0, 0, 0, 0.95);   // roof steps
   fb("stone", 0, 0.15, 0.3, 10.5, 0.5, 2.0, 0, 0, 0, 0.9);                // plinth
+  fb("stone", 0, 3.25, 0.05, 7.0, 3.5, 0.4, 0, 0, 0, 0.9);                 // the dressed face slab (open below for the mouth)
+  fb("stone", -2.85, 0.65, 0.05, 1.3, 1.7, 0.4, 0, 0, 0, 0.9); fb("stone", 2.85, 0.65, 0.05, 1.3, 1.7, 0.4, 0, 0, 0, 0.9);
   fb("stone", 0, 5.15, 0.05, 7.4, 1.1, 0.7, 0, 0, 0, 1.0);                 // headdress band
   fb("stone", -2.9, 5.85, 0.0, 1.4, 1.2, 0.6, 0, 0, 0.2); fb("stone", 2.9, 5.85, 0.0, 1.4, 1.2, 0.6, 0, 0, -0.2); fb("stone", 0, 6.0, 0.0, 1.6, 1.4, 0.6);
   fb("stone", -1.65, 4.05, 0.25, 2.3, 0.55, 0.9, 0, 0, -0.32); fb("stone", 1.65, 4.05, 0.25, 2.3, 0.55, 0.9, 0, 0, 0.32);   // scowling brows
   for (const sx of [-1.6, 1.6]) {                                          // eye sockets with a dull ember deep inside
-    fb("stone", sx, 3.35, 0.05, 1.9, 1.05, 0.6, 0, 0, 0, 1.0);
-    fb("stone", sx, 3.35, 0.12, 1.25, 0.6, 0.6, 0, 0, 0, 0.12);
+    fb("stone", sx, 3.35, 0.0, 1.3, 0.65, 0.6, 0, 0, 0, 0.06);             // the dark hollow, recessed
+    fb("stone", sx, 3.75, 0.3, 1.9, 0.25, 0.6, 0, 0, 0, 1.0); fb("stone", sx, 2.95, 0.3, 1.9, 0.25, 0.6, 0, 0, 0, 0.95);   // the rim, standing proud
+    fb("stone", sx - 0.82, 3.35, 0.3, 0.26, 0.65, 0.6, 0, 0, 0, 0.97); fb("stone", sx + 0.82, 3.35, 0.3, 0.26, 0.65, 0.6, 0, 0, 0, 0.97);
   }
   fb("stone", 0, 2.75, 0.55, 1.1, 1.9, 1.0, 0.12);                         // nose
   fb("stone", -0.35, 1.95, 0.85, 0.32, 0.25, 0.4, 0, 0, 0, 0.15); fb("stone", 0.35, 1.95, 0.85, 0.32, 0.25, 0.4, 0, 0, 0, 0.15);
@@ -92,15 +95,36 @@ const ENV_VINE_EDGES = [];                                                // [x,
   fb("stone", 0, -0.05, 0.6, 4.8, 0.4, 1.2, 0, 0, 0, 1.02);                // lower lip / threshold
   fb("stone", -2.4, 0.75, 0.55, 0.45, 1.6, 1.1); fb("stone", 2.4, 0.75, 0.55, 0.45, 1.6, 1.1);
   const mouth = new THREE.Mesh(new THREE.BoxGeometry(4.3 * S_, 1.55 * S_, 0.3 * S_), MS.dark); mouth.applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0.72 * S_, 0.08 * S_).premultiply(fc)); scene.add(mouth);
-  const throatGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.6 * S_, 0.9 * S_), new THREE.MeshBasicMaterial({ color: 0x4a1210, transparent: true, opacity: 0.35, depthWrite: false }));
-  throatGlow.applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0.55 * S_, 0.25 * S_).premultiply(fc)); noOutline.add(throatGlow);
-  for (const sx of [-1.6, 1.6]) { const em = new THREE.Mesh(new THREE.SphereGeometry(0.13 * S_, 8, 6), MS.ember); em.position.set(sx * S_, 3.35 * S_, 0.45 * S_).applyMatrix4(fc); noOutline.add(em); }
+  // a faint warm breath deep in the throat: a soft radial glow, not a lit panel
+  const throatGlow = new THREE.Mesh(new THREE.PlaneGeometry(3.4 * S_, 1.3 * S_), new THREE.MeshBasicMaterial({ map: mistTex, color: 0x6a2410, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+  throatGlow.applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0.5 * S_, 0.26 * S_).premultiply(fc)); noOutline.add(throatGlow);
+  for (const sx of [-1.6, 1.6]) { const em = new THREE.Mesh(new THREE.SphereGeometry(0.1 * S_, 8, 6), MS.ember); em.position.set(sx * S_, 3.33 * S_, 0.36 * S_).applyMatrix4(fc); noOutline.add(em);
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(0.9 * S_, 0.6 * S_), new THREE.MeshBasicMaterial({ map: mistTex, color: 0xff6a30, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+    halo.position.set(sx * S_, 3.35 * S_, 0.5 * S_).applyMatrix4(fc); halo.quaternion.setFromRotationMatrix(fc); noOutline.add(halo); }
+  // carving detail: stepped brow ridge, flared nostrils, cheek scroll plates, chin, tusk sockets, ear-spool discs, a glyph band on the headdress
+  fb("stone", 0, 4.55, 0.35, 1.2, 0.5, 0.8, 0, 0, 0, 0.95);               // brow keystone between the eyes
+  for (const sx of [-1, 1]) {
+    fb("stone", sx * 0.62, 2.0, 0.78, 0.5, 0.42, 0.6, 0, 0, sx * 0.25, 0.98);   // nostril flares
+    fb("stone", sx * 1.6, 2.6, 0.25, 1.7, 0.3, 0.75, 0, 0, sx * 0.12, 0.9);    // lower lids / cheekbones
+    fb("stone", sx * 2.95, 3.95, 0.2, 1.2, 0.35, 0.8, 0, 0, sx * -0.3, 0.92);  // outer brow curl
+    fb("stone", sx * 2.6, 1.35, 0.45, 0.9, 0.9, 0.8, 0, 0, sx * 0.2, 1.0);     // the corners of the snarl
+    fb("stone", sx * 3.9, 3.2, 0.72, 0.8, 0.8, 0.12, 0, 0, Math.PI / 4, 0.75); // ear-spool discs
+    fb("stone", sx * 3.9, 3.2, 0.8, 0.32, 0.32, 0.1, 0, 0, Math.PI / 4, 0.12);
+    fb("stone", sx * 3.9, 1.8, 0.3, 0.5, 1.6, 0.6, 0, 0, 0, 0.88);            // ear pendants
+  }
+  fb("stone", 0, -0.55, 0.45, 3.2, 0.6, 1.0, 0, 0, 0, 0.92);              // chin step
+  fb("stone", 0, 3.62, 0.75, 0.75, 0.3, 0.5, 0, 0, 0, 1.0);                // bridge of the nose
+  for (let k = 0; k < 2; k++) {                                           // glyph bands across the headdress and the plinth
+    const wseg = (k ? 10.0 : 7.0) * S_, pl = new THREE.Mesh(new THREE.PlaneGeometry(wseg, (k ? 0.42 : 0.7) * S_), MS.glyph);
+    const g = pl.geometry.attributes.uv; for (let v = 0; v < g.count; v++) g.setX(v, g.getX(v) * wseg / 1.6);
+    pl.applyMatrix4(new THREE.Matrix4().makeTranslation(0, (k ? 0.15 : 5.15) * S_, (k ? 1.31 : 0.41) * S_).premultiply(fc)); pl.receiveShadow = true; scene.add(pl);
+  }
   // fangs: two great upper canines, a row of lesser teeth, lower tusks pointing up
   const fangs = [];
   const fang = (x, y, z, len, rad, down) => { const m = new THREE.Matrix4().compose(new V(x * S_, y * S_, z * S_), new THREE.Quaternion().setFromEuler(new THREE.Euler(down ? Math.PI : 0, 0, 0)), new V(rad * S_, len * S_, rad * S_)); m.premultiply(fc); fangs.push(m); };
-  fang(-1.45, 0.92, 0.75, 1.15, 0.32, true); fang(1.45, 0.92, 0.75, 1.15, 0.32, true);
-  for (const x of [-0.85, -0.3, 0.3, 0.85]) fang(x, 1.1, 0.78, 0.55, 0.17, true);
-  for (const x of [-1.9, -0.6, 0.6, 1.9]) fang(x, 0.45, 0.8, x * x > 3 ? 0.85 : 0.5, x * x > 3 ? 0.26 : 0.16, false);
+  fang(-1.45, 0.82, 0.8, 1.45, 0.36, true); fang(1.45, 0.82, 0.8, 1.45, 0.36, true);
+  for (const x of [-0.95, -0.48, 0, 0.48, 0.95]) fang(x, 1.08, 0.82, x ? 0.6 : 0.45, 0.17, true);
+  for (const x of [-1.9, -1.2, -0.45, 0.45, 1.2, 1.9]) fang(x, 0.3, 0.84, x * x > 3 ? 1.05 : 0.5, x * x > 3 ? 0.28 : 0.15, false);
   const fim = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 5), MS.fang, fangs.length); fangs.forEach((m, i) => fim.setMatrixAt(i, m)); fim.receiveShadow = true; scene.add(fim);
   ENV_PLANTERS.push([...new V(-4.4, 5.75, -1).applyMatrix4(fc).toArray(), 1.4], [...new V(4.2, 6.3, -2.5).applyMatrix4(fc).toArray(), 1.2], [...new V(-5.6, 0.1, 0.9).applyMatrix4(fc).toArray(), 1.4], [...new V(5.8, 0.1, 0.6).applyMatrix4(fc).toArray(), 1.4]);
   for (let k = 0; k < 7; k++) ENV_VINE_EDGES.push([...new V((-4 + k * 1.3) * S_, 5.7 * S_, 0.45 * S_).applyMatrix4(fc).toArray(), 0.8 + r() * 2.6]);
