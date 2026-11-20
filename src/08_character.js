@@ -211,7 +211,7 @@ const mkBone = (parent, x, y, z, name = "") => { const b = new THREE.Bone(); b.n
   }
   R.tail = []; { let p = R.pelvis; for (let i = 0; i < 8; i++) { p = mkBone(p, 0, i ? -0.072 : -0.01, i ? 0 : -0.1, "tail"); R.tail.push(p); } }
   // face: jaw (R.mouth), lids, brows, pupils, ears; hair locks; shirt front panels (R.coatF / R.coatB); bandana tails
-  R.mouth = mkBone(R.head, 0, 0.088, 0.012, "jaw");
+  R.mouth = mkBone(R.head, 0, 0.082, -0.035, "jaw");   // pivot behind the mouth, by the hinge of the jaw, so it drops rather than swings back
   R.pupils = []; R.lids = []; R.brows = []; R.ears = [];
   R.hair = [];
   R.coatF = mkBone(R.spine, -0.1, 0.16, 0.1, "shirtL"); R.coatB = mkBone(R.spine, 0.1, 0.16, 0.1, "shirtR");

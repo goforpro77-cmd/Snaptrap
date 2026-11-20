@@ -6,7 +6,7 @@ const muzW = (x, y, z) => Math.exp(-((y + 0.37) ** 2) / 0.05 - (x * x) / 0.075) 
 function headShape(x, y, z) {
   let px = x, py = y, pz = z;
   const m = muzW(x, y, z);
-  pz += 0.44 * m; py += 0.02 * m;
+  pz += 0.38 * m; py += 0.02 * m;
   pz -= 0.12 * Math.pow(Math.abs(x), 2) * Math.max(0, z) * sm(-0.6, 0.2, y);
   const low = Math.max(0, -y);
   px *= 1 - 0.34 * Math.pow(low, 1.4) * (0.55 + 0.45 * Math.max(0, z));                                         // jaw narrows to a small chin
@@ -26,7 +26,7 @@ function headNrm(d) { const e = 0.01, a = new V(1, 0, 0); if (Math.abs(d.x) > 0.
   const n = new V().crossVectors(headShape(q1.x, q1.y, q1.z).sub(p0), headShape(q2.x, q2.y, q2.z).sub(p0)).normalize(); if (n.dot(d) < 0) n.negate(); return n; }
 
 /* the painted head: base orange, cream muzzle/cheeks/throat, cream around the eyes, dark lip line, whisker dots, cheek spots */
-const HEAD_ROWS = 48, HEAD_COLS = 64, LIP_ROW = 31, MOUTH_W = 0.17;
+const HEAD_ROWS = 48, HEAD_COLS = 56, LIP_ROW = 31, MOUTH_W = 0.17;
 const lipY0 = Math.cos(LIP_ROW / HEAD_ROWS * Math.PI), lipY1 = Math.cos((LIP_ROW + 1) / HEAD_ROWS * Math.PI);
 function headColor(x, y, z) {
   const O = [244, 148, 44], C = [252, 238, 210], D = [52, 32, 18], K = [22, 12, 8];
@@ -63,6 +63,10 @@ TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createIm
   for (let iy = 0; iy <= HEAD_ROWS; iy++) { const v = iy / HEAD_ROWS, th = v * Math.PI;
     for (let ix = 0; ix <= HEAD_COLS; ix++) { const u = ix / HEAD_COLS, ph = u * Math.PI * 2;
       const d = new V(-Math.cos(ph) * Math.sin(th), Math.cos(th), Math.sin(ph) * Math.sin(th)); D.push(d); P.push(HC.clone().add(headShape(d.x, d.y, d.z))); } }
+  // close the lips at rest: the rows either side of the cut meet (leaving a hair-line), so only the jaw opens the mouth
+  for (let ix = 0; ix <= HEAD_COLS; ix++) { const i0 = LIP_ROW * cols + ix, i1 = i0 + cols, d = D[i0];
+    const k = 0.92 * sm(MOUTH_W + 0.03, MOUTH_W - 0.02, Math.abs(d.x)) * sm(0.38, 0.5, d.z); if (k <= 0) continue;
+    const mid = P[i0].clone().lerp(P[i1], 0.55); P[i0].lerp(mid, k); P[i1].lerp(mid, k); }
   const N = P.map(() => new V());
   const cut = (iy, ix) => { if (iy !== LIP_ROW) return false; const d0 = D[iy * cols + ix], d1 = D[iy * cols + ix + 1]; return d0.z > 0.45 && d1.z > 0.45 && Math.abs(d0.x) < MOUTH_W && Math.abs(d1.x) < MOUTH_W; };
   const tris = [];
@@ -84,11 +88,11 @@ TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createIm
   // inside the mouth: a dark pocket (top on the head, bottom on the jaw), a tongue, two small fangs above and two below
   const mc = hpt(0, -0.45, 0.89, -0.026);
   addGeo("skin", "mouth", new THREE.SphereGeometry(1, 16, 12), M4(mc.x, mc.y, mc.z, 0, 0, 0, 0.017, 0.024, 0.022), (p) => { const j = sm(mc.y + 0.006, mc.y - 0.006, p.y); return [[R.head, 1 - j], [R.mouth, j]]; });
-  addGeo("skin", "fluff", new THREE.SphereGeometry(1, 12, 8), M4(mc.x, mc.y - 0.01, mc.z + 0.006, 0.2, 0, 0, 0.011, 0.005, 0.017), [[R.mouth, 1]], { col: hexRGB(0xc06060) });
+  addGeo("skin", "fluff", new THREE.SphereGeometry(1, 12, 8), M4(mc.x, mc.y - 0.012, mc.z - 0.002, 0.2, 0, 0, 0.011, 0.005, 0.016), [[R.mouth, 1]], { col: hexRGB(0xc06060) });
   for (const s of [-1, 1]) {
-    const up = hpt(s * 0.085, lipY0 + 0.012, 0.9, -0.0055), lo = hpt(s * 0.1, lipY1 - 0.045, 0.88, -0.008);
+    const up = hpt(s * 0.1, lipY0 + 0.006, 0.9, -0.0045), lo = hpt(s * 0.11, lipY1 - 0.06, 0.88, -0.009);
     addGeo("skin", "fluff", new THREE.ConeGeometry(0.0028, 0.0095, 6), M4(up.x, up.y - 0.004, up.z, 0.15, 0, Math.PI), [[R.head, 1]], { col: hexRGB(0xfaf4e6) });
-    addGeo("skin", "fluff", new THREE.ConeGeometry(0.0026, 0.007, 6), M4(lo.x, lo.y + 0.003, lo.z, -0.1, 0, 0), [[R.mouth, 1]], { col: hexRGB(0xfaf4e6) });
+    addGeo("skin", "fluff", new THREE.ConeGeometry(0.0026, 0.007, 6), M4(lo.x, lo.y - 0.001, lo.z, -0.1, 0, 0), [[R.mouth, 1]], { col: hexRGB(0xfaf4e6) });
   }
   // nose: a small inverted triangle at the top of the muzzle
   { const np = hpt(0, -0.25, 0.97, 0.002); addGeo("skin", "fluff", new THREE.SphereGeometry(1, 10, 8), M4(np.x, np.y, np.z, -0.35, 0, 0, 0.012, 0.0075, 0.007), [[R.head, 1]], { col: hexRGB(0x3a2018), shape: (p) => { p.x *= 1 - 0.45 * (1 - (p.y + 1) / 2); } }); }
@@ -148,8 +152,8 @@ TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createIm
     char.updateMatrixWorld(true);
     const em = new THREE.Matrix4().multiplyMatrices(e.matrixWorld, M4(0, 0, 0, -0.08, s * 0.32, -s * 0.2));
     const H = 0.17;
-    addGeo("skin", "fluff", earGeo(0.052, H, 0.014, 28, earCol), em, [[e, 1]]);
-    addGeo("skin", "fluff", earGeo(0.037, H * 0.8, 0.007, 20, null), new THREE.Matrix4().multiplyMatrices(em, M4(0, 0.01, 0.012)), [[e, 1]], { col: hexRGB(0xf3d8c6) });
+    addGeo("skin", "fluff", earGeo(0.052, H, 0.014, 22, earCol), em, [[e, 1]]);
+    addGeo("skin", "fluff", earGeo(0.037, H * 0.8, 0.007, 16, null), new THREE.Matrix4().multiplyMatrices(em, M4(0, 0.01, 0.012)), [[e, 1]], { col: hexRGB(0xf3d8c6) });
     for (const [x, y, ang, len] of [[0, 0.012, 0.1, 0.05], [-0.012, 0.01, 0.4, 0.04], [0.012, 0.01, -0.4, 0.04], [-0.006, 0.03, 0.25, 0.04], [0.006, 0.03, -0.25, 0.04]]) {
       addGeo("skin", "fluff", new THREE.ConeGeometry(0.0065, len, 5), new THREE.Matrix4().multiplyMatrices(em, M4(x, y + len / 2, 0.016, 0.25, 0, ang, 1, 1, 0.5)), [[e, 1]], { col: [1, 1, 1] }); }
   }
@@ -158,7 +162,7 @@ TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createIm
   { const HB = (x, y, z, name) => { const b = mkBone(R.head, 0, 0, 0, name); b.position.copy(hpt(x, y, z).sub(bpos(R.head))); return b; };
     R.hair.push(HB(0, 0.62, 0.78, "bangs"), HB(-0.78, 0.25, 0.45, "lockL"), HB(0.78, 0.25, 0.45, "lockR"), HB(0, 0.2, -0.95, "nape"));
     R.hair.forEach((h, i) => { h.userData.i = i; }); char.updateMatrixWorld(true);
-    const capG = new THREE.SphereGeometry(1, 40, 28);
+    const capG = new THREE.SphereGeometry(1, 32, 22);
     const inHair = (d) => { const line = lerp(0.48, -0.55, sm(0.45, -0.5, d.z)) - 0.1 * sm(0.55, 0.85, Math.abs(d.x)) * sm(-0.2, 0.4, d.z); return d.y > line; };
     addGeo("skin", "hair", capG, M4(HC.x, HC.y, HC.z), [[R.head, 1]], { shape: (p) => { const d = p.clone().normalize(); const k = inHair(d) ? 1.075 + 0.02 * Math.sin(d.x * 23) * Math.sin(d.z * 19) : 0.9; p.copy(headShape(d.x, d.y, d.z).multiplyScalar(k)); },
       col: (p) => { const d = p.clone().sub(HC).normalize(); return d.y < 0 ? [0.88, 0.8, 0.7] : [1, 1, 1]; } });
@@ -168,26 +172,26 @@ TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createIm
       loft("skin", "hair", { n: 9, seg: 6, capE: 1, capLen: 0.5,
         ring: (t) => { const d = a.clone().lerp(b, t).normalize(); const p = HC.clone().add(headShape(d.x, d.y, d.z).multiplyScalar(k0)).addScaledVector(headNrm(d), 0.002 + lift * t * t); return { c: p, rx: Math.max(0.0007, wid * Math.pow(1 - t, 0.7)), rz: Math.max(0.0005, thick * (1 - 0.6 * t)), e: 2.4 }; },
         ref: headNrm(a.clone().lerp(b, 0.5).normalize()), w: (p) => { const t = clamp(p.clone().sub(HC).normalize().angleTo(a) / Math.max(1e-3, a.angleTo(b)), 0, 1); const k = bone ? 0.85 * sm(0.1, 0.9, t) : 0; return [[R.head, 1 - k], [bone || R.head, k]]; },
-        col: (p) => [1, 1, 1], uv: (t, u) => [u, t] });
+        col: (p) => { const t = clamp(p.clone().sub(HC).normalize().angleTo(a) / Math.max(1e-3, a.angleTo(b)), 0, 1); return mixc([0.8, 0.68, 0.52], [1.04, 1.0, 0.92], sm(0, 0.8, t)); }, uv: (t, u) => [u, t] });
     };
     const [bangs, lockL, lockR, nape] = R.hair;
     // bangs: choppy, uneven lengths, the middle ones reaching the brows
-    [[-0.42, 0.33, 0.012], [-0.3, 0.29, 0.013], [-0.17, 0.27, 0.014], [-0.05, 0.24, 0.013], [0.07, 0.27, 0.014], [0.19, 0.25, 0.013], [0.31, 0.3, 0.013], [0.43, 0.34, 0.011], [-0.11, 0.3, 0.01], [0.13, 0.31, 0.01]]
-      .forEach(([x, y, w]) => strand([x * 0.8, 0.82, 0.5], [x * 1.12, y + 0.1, 0.95], w * 1.25, 0.0042, 0.006, bangs, 1.09));
+    [[-0.44, 0.34, 0.017], [-0.29, 0.27, 0.02], [-0.13, 0.25, 0.021], [0.02, 0.22, 0.02], [0.16, 0.27, 0.021], [0.31, 0.26, 0.019], [0.45, 0.35, 0.016], [-0.21, 0.33, 0.014], [0.09, 0.32, 0.014], [0.38, 0.31, 0.013]]
+      .forEach(([x, y, w]) => strand([x * 0.8, 0.82, 0.5], [x * 1.12, y + 0.1, 0.95], w * 1.3, 0.0055, 0.008, bangs, 1.09));
     for (const [s, lk] of [[-1, lockL], [1, lockR]]) {
       [[0.55, 0.6, 0.35, 0.86, -0.42, 0.42, 0.012], [0.7, 0.5, 0.2, 0.93, -0.3, 0.25, 0.012], [0.62, 0.62, 0.45, 0.76, -0.5, 0.52, 0.01], [0.8, 0.4, 0.0, 0.97, -0.15, 0.0, 0.011]]
-        .forEach(([x0, y0, z0, x1, y1, z1, w]) => strand([s * x0, y0, z0], [s * x1, y1, z1], w * 1.2, 0.0045, 0.012, lk, 1.08));
+        .forEach(([x0, y0, z0, x1, y1, z1, w]) => strand([s * x0, y0, z0], [s * x1, y1, z1], w * 1.7, 0.0055, 0.014, lk, 1.08));
     }
-    for (let i = 0; i < 9; i++) { const x = lerp(-0.75, 0.75, i / 8), z = -Math.sqrt(Math.max(0.05, 1 - x * x)); strand([x * 0.7, 0.55, z * 0.8], [x * 1.05, -0.62 + 0.08 * Math.abs(Math.sin(i * 2.3)), z * 0.95], 0.014, 0.0045, 0.022, nape, 1.07); }
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; strand([0.1 * Math.cos(a), 1, 0.1 * Math.sin(a)], [0.55 * Math.cos(a + 0.5), 0.75, 0.55 * Math.sin(a + 0.5) - 0.1], 0.016, 0.0045, 0.014, null, 1.07); }   // the crown, seen once the hat is gone
+    for (let i = 0; i < 9; i++) { const x = lerp(-0.75, 0.75, i / 8), z = -Math.sqrt(Math.max(0.05, 1 - x * x)); strand([x * 0.7, 0.55, z * 0.8], [x * 1.05, -0.62 + 0.1 * Math.abs(Math.sin(i * 2.3)), z * 0.95], 0.024, 0.0055, 0.024, nape, 1.07); }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; strand([0.1 * Math.cos(a), 1, 0.1 * Math.sin(a)], [0.55 * Math.cos(a + 0.5), 0.75, 0.55 * Math.sin(a + 0.5) - 0.1], 0.024, 0.0055, 0.016, null, 1.07); }   // the crown, seen once the hat is gone
   }
 
   /* ---- hat: brown felt, wide brim, dark band, aviator goggles strapped round the crown. A static mesh on its own anchor so it can come off ---- */
   R.hatAnchor = joint(R.head, 0, 0.18, -0.016); R.hatAnchor.rotation.x = -0.26;
   R.hat = new THREE.Group(); R.hatAnchor.add(R.hat);
   const T = R.hat;
-  const crownR = (y) => [lerp(0.108, 0.094, y / 0.075), lerp(0.1, 0.087, y / 0.075)];
-  loft(T, "felt", { n: 10, seg: 40, capE: 4, capLen: 0.25, ring: (s) => { const y = s * 0.072, [rx, rz] = crownR(y); return { c: new V(0, y, 0), rx, rz, e: 2.2 }; },
+  const crownR = (y) => [lerp(0.108, 0.09, y / 0.09), lerp(0.1, 0.083, y / 0.09)];
+  loft(T, "felt", { n: 10, seg: 40, capE: 4, capLen: 0.25, ring: (s) => { const y = s * 0.088, [rx, rz] = crownR(y); return { c: new V(0, y, 0), rx, rz, e: 2.2 }; },
     bump: (p, d, s, a, cap) => (cap ? 0 : -0.008 * sm(0.5, 1, s) * gauss((Math.abs(p.x) - 0.04) ** 2, 0.0006) * Math.max(0, d.z)) - (cap ? 0.012 * gauss(p.x * p.x, 0.0012) : 0),
     col: () => [1, 1, 1], uv: (s, a, len) => [a * 3, len * 4], w: () => [] });
   loft(T, "leather", { n: 3, seg: 40, ring: (s) => { const y = 0.004 + 0.02 * s, [rx, rz] = crownR(y); return { c: new V(0, y, 0), rx: rx + 0.002, rz: rz + 0.002, e: 2.2 }; }, col: () => [0.55, 0.5, 0.46], uv: (s, a) => [a * 4, s * 0.3], w: () => [] });

@@ -4,8 +4,8 @@ const FUR_O = [0.97, 0.58, 0.17], FUR_C = [0.99, 0.93, 0.8];
 const mixc = (a, b, f) => [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)];
 /* torso cross-section by height (char space; pelvis at 0, spine bone .15, neck bone .58): [y, rx, front, back, cz] */
 const torsoP = profile([
-  [-0.125, 0.07, 0.05, 0.05, 0.0], [-0.09, 0.122, 0.074, 0.088, -0.006], [-0.04, 0.146, 0.084, 0.1, -0.012], [0.02, 0.15, 0.086, 0.098, -0.008],
-  [0.09, 0.142, 0.084, 0.086, 0.0], [0.15, 0.124, 0.078, 0.074, 0.0], [0.21, 0.114, 0.075, 0.07, 0.002], [0.27, 0.12, 0.08, 0.072, 0.004],
+  [-0.125, 0.07, 0.05, 0.05, 0.0], [-0.09, 0.122, 0.074, 0.088, -0.006], [-0.04, 0.154, 0.084, 0.102, -0.012], [0.02, 0.157, 0.086, 0.1, -0.008],
+  [0.09, 0.145, 0.084, 0.086, 0.0], [0.15, 0.124, 0.078, 0.074, 0.0], [0.21, 0.114, 0.075, 0.07, 0.002], [0.27, 0.12, 0.08, 0.072, 0.004],
   [0.33, 0.134, 0.088, 0.078, 0.004], [0.39, 0.146, 0.094, 0.084, 0.002], [0.45, 0.152, 0.09, 0.086, 0.0], [0.5, 0.15, 0.078, 0.084, -0.006],
   [0.54, 0.122, 0.064, 0.072, -0.012], [0.575, 0.082, 0.054, 0.058, -0.01], [0.61, 0.056, 0.05, 0.052, -0.006]]);
 const TORSO_E = 2.35;
@@ -39,9 +39,9 @@ function torsoW(p) {
 }
 /* legs: [dy below the hip joint, side, front, back, inward shift, cz] */
 const legP = profile([
-  [0.09, 0.078, 0.078, 0.082, 0, -0.004], [0.0, 0.08, 0.08, 0.086, 0.0, -0.004], [-0.08, 0.077, 0.077, 0.079, 0.003, 0.0], [-0.18, 0.069, 0.07, 0.067, 0.007, 0.004],
-  [-0.29, 0.059, 0.061, 0.055, 0.012, 0.004], [-0.37, 0.051, 0.053, 0.047, 0.014, 0.003], [-0.42, 0.048, 0.053, 0.046, 0.015, 0.004], [-0.47, 0.047, 0.048, 0.049, 0.014, 0.0],
-  [-0.55, 0.05, 0.046, 0.06, 0.012, -0.006], [-0.64, 0.044, 0.041, 0.049, 0.01, -0.004], [-0.74, 0.034, 0.033, 0.036, 0.008, -0.002], [-0.84, 0.031, 0.031, 0.034, 0.006, 0.0], [-0.88, 0.031, 0.032, 0.034, 0.006, 0.0]]);
+  [0.09, 0.084, 0.082, 0.088, 0.004, -0.004], [0.0, 0.088, 0.085, 0.092, 0.006, -0.004], [-0.08, 0.086, 0.083, 0.086, 0.007, 0.0], [-0.18, 0.078, 0.077, 0.074, 0.009, 0.004],
+  [-0.29, 0.066, 0.066, 0.061, 0.012, 0.004], [-0.37, 0.056, 0.057, 0.052, 0.014, 0.003], [-0.42, 0.051, 0.055, 0.049, 0.015, 0.004], [-0.47, 0.05, 0.05, 0.053, 0.014, 0.0],
+  [-0.55, 0.054, 0.049, 0.065, 0.012, -0.007], [-0.64, 0.047, 0.043, 0.053, 0.01, -0.005], [-0.74, 0.036, 0.034, 0.038, 0.008, -0.002], [-0.84, 0.032, 0.032, 0.035, 0.006, 0.0], [-0.88, 0.032, 0.033, 0.035, 0.006, 0.0]]);
 const HIP_Y = -0.04;
 function legRing(L, y, inflate = 0) { const [, rs, rf, rb, inw, cz] = legP(y - HIP_Y); return { c: new V(L.s * (0.088 - inw), y, cz), rx: rs + inflate, rz: rf + inflate, rzB: rb + inflate, e: 2.1 }; }
 function legW(L, y) {
@@ -53,9 +53,9 @@ const legBump = (L) => (p, d, s, a, cap) => {   // kneecap and a soft inner-knee
 };
 /* arms: [dy below the shoulder joint, side, front, back] */
 const armP = profile([
-  [0.05, 0.03, 0.033, 0.033], [0.03, 0.04, 0.044, 0.044], [0.0, 0.043, 0.046, 0.045], [-0.06, 0.041, 0.043, 0.042], [-0.13, 0.04, 0.042, 0.039],
-  [-0.21, 0.036, 0.035, 0.035], [-0.27, 0.032, 0.031, 0.033], [-0.32, 0.034, 0.034, 0.033], [-0.39, 0.031, 0.031, 0.029], [-0.46, 0.025, 0.029, 0.027],
-  [-0.53, 0.019, 0.027, 0.025], [-0.55, 0.018, 0.027, 0.025]]);
+  [0.05, 0.032, 0.035, 0.035], [0.03, 0.043, 0.047, 0.047], [0.0, 0.047, 0.05, 0.049], [-0.06, 0.045, 0.047, 0.046], [-0.13, 0.043, 0.045, 0.042],
+  [-0.21, 0.038, 0.037, 0.037], [-0.27, 0.034, 0.033, 0.035], [-0.32, 0.037, 0.037, 0.035], [-0.39, 0.033, 0.033, 0.031], [-0.46, 0.026, 0.03, 0.028],
+  [-0.53, 0.02, 0.028, 0.026], [-0.55, 0.019, 0.028, 0.026]]);
 const SH_Y = 0.5;
 function armRing(A, y, inflate = 0) { const [, rs, rf, rb] = armP(y - SH_Y); return { c: new V(A.s * (0.19 - 0.012 * sm(-0.2, 0.0, y - SH_Y)), y, 0), rx: rs + inflate, rz: rf + inflate, rzB: rb + inflate, e: 2.05 }; }
 function armW(A, y) {
@@ -67,7 +67,7 @@ const vLoft = (y0, y1) => (s) => lerp(y0, y1, s);
 {
   /* ---- torso (fur), with belly/throat cream ---- */
   const ty = vLoft(-0.125, 0.615);
-  loft("skin", "fur", { n: 44, seg: 36, capS: 3, ring: (s) => torsoRing(ty(s)), bump: (p, d) => torsoBump(p, d, false), w: torsoW,
+  loft("skin", "fur", { n: 40, seg: 32, capS: 3, ring: (s) => torsoRing(ty(s)), bump: (p, d) => torsoBump(p, d, false), w: torsoW,
     col: (p) => mixc(FUR_O, FUR_C, 0.55 * sm(0.07, 0.0, Math.abs(p.x)) * Math.max(0, p.z / 0.08) * sm(0.02, 0.1, p.y) * (1 - sm(0.3, 0.36, p.y)) + 0.9 * sm(0.52, 0.58, p.y) * Math.max(0, p.z / 0.05)),
     uv: (s, a, len) => [a * 3, len * 3 / 0.95] });
   /* ---- neck: slender, cream throat ---- */
@@ -77,13 +77,13 @@ const vLoft = (y0, y1) => (s) => lerp(y0, y1, s);
 
   for (const L of [R.legL, R.legR]) {
     const ly = vLoft(0.05, -0.885);
-    loft("skin", "fur", { n: 48, seg: 24, capE: 2, ring: (s) => legRing(L, ly(s)), bump: legBump(L), w: (p) => legW(L, p.y),
+    loft("skin", "fur", { n: 40, seg: 22, capE: 2, ring: (s) => legRing(L, ly(s)), bump: legBump(L), w: (p) => legW(L, p.y),
       col: (p) => mixc(FUR_O, FUR_C, 0.42 * sm(0.0, 0.05, -L.s * (p.x - L.s * 0.078)) * sm(-0.35, -0.05, p.y)),
       uv: (s, a, len) => [a * 2, len * 2 / 0.5] });
   }
   for (const A of [R.armL, R.armR]) {
     const ay = vLoft(SH_Y + 0.055, SH_Y - 0.55);
-    loft("skin", "fur", { n: 38, seg: 20, capS: 3, ring: (s) => armRing(A, ay(s)), w: (p) => armW(A, p.y),
+    loft("skin", "fur", { n: 34, seg: 18, capS: 3, capLen: 0.45, ring: (s) => armRing(A, ay(s)), w: (p) => armW(A, p.y),
       bump: (p, d) => 0.004 * gauss((p.y - SH_Y + 0.13) ** 2, 0.002) * Math.max(0, d.z),
       col: (p) => mixc(FUR_O, FUR_C, 0.3 * sm(0.0, 0.03, -A.s * (p.x - A.s * 0.19)) * sm(-0.0, 0.2, SH_Y - p.y)),
       uv: (s, a, len) => [a, len * 1 / 0.3] });
@@ -165,9 +165,9 @@ const vLoft = (y0, y1) => (s) => lerp(y0, y1, s);
     // collar: a band that stands round the neck and rolls over, opening to the lapels at the front
     const cn = 6, cb = B.n;
     for (let i = 0; i < cn; i++) { const s = i / (cn - 1), g = shirtGap(SY1) + 0.25 * s, a0 = Math.PI / 2 + g / 2, a1 = Math.PI / 2 - g / 2 + Math.PI * 2;
-      for (let j = 0; j <= seg; j++) { const u = j / seg, a = lerp(a0, a1, u), y = SY1 - 0.008 + 0.03 * Math.sin(s * Math.PI * 0.85) - 0.02 * s * s, base0 = torsoPt(SY1 - 0.005, a, shirtInfl(SY1));
+      for (let j = 0; j <= seg; j++) { const u = j / seg, a = lerp(a0, a1, u), y = SY1 - 0.008 + 0.018 * Math.sin(s * Math.PI * 0.85) - 0.022 * s * s, base0 = torsoPt(SY1 - 0.005, a, shirtInfl(SY1));
         const out = new V(Math.cos(a), 0, Math.sin(a)), front = Math.max(0, Math.sin(a));
-        const p = base0.clone().setY(y - 0.012 * front * s).addScaledVector(out, 0.004 + 0.028 * s * s + 0.012 * front * s);
+        const p = base0.clone().setY(y - 0.012 * front * s).addScaledVector(out, 0.003 + 0.022 * s * s + 0.01 * front * s);
         pushVert(B, p, out.clone().add(new V(0, 0.6 * (1 - s), 0)).normalize(), 0.5 + 0.5 * u, 0.5 * s, torsoW(p)); } }
     for (let i = 0; i < cn - 1; i++) for (let j = 0; j < seg; j++) { const q0 = cb + i * cols + j, q1 = q0 + cols; B.idx.push(q0, q0 + 1, q1, q0 + 1, q1 + 1, q1); }
     // lapels: the front edges folded back on themselves from the collar down to the second button
@@ -177,8 +177,8 @@ const vLoft = (y0, y1) => (s) => lerp(y0, y1, s);
       for (let i = 0; i < 5; i++) for (let k = 0; k < 2; k++) { const q0 = lb + i * 3 + k, q1 = q0 + 3; B.idx.push(q0, q0 + 1, q1, q0 + 1, q1 + 1, q1); } }
   }
   for (const A of [R.armL, R.armR]) {   // short sleeves with a rolled cuff
-    const ay = vLoft(SH_Y + 0.045, SH_Y - 0.115);
-    loft("skin", "shirt", { n: 12, seg: 26, capS: 3, capLen: 0.9, ring: (s) => { const r = armRing(A, ay(s), 0.008 + 0.004 * s + 0.002 * sm(0.3, 0, s)); return r; },
+    const ay = vLoft(SH_Y + 0.05, SH_Y - 0.115);
+    loft("skin", "shirt", { n: 12, seg: 26, capS: 3, capLen: 0.8, ring: (s) => { const r = armRing(A, ay(s), 0.01 + 0.003 * s); return r; },
       w: (p) => armW(A, p.y), uv: (s, a) => [0.5 * a, 0.5 * (1 - s) * 0.85] });
     const cy = vLoft(SH_Y - 0.092, SH_Y - 0.135);
     loft("skin", "shirt", { n: 5, seg: 26, ring: (s) => armRing(A, cy(s), 0.016 + 0.005 * Math.sin(s * Math.PI)), w: (p) => armW(A, p.y), uv: (s, a) => [0.5 * a, 0.02 + 0.06 * s] });

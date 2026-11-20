@@ -109,10 +109,11 @@
       if (B.target === "packStraps") (R.packStraps = R.packStraps || []).push(m);
     } else { g.computeBoundingSphere(); m = new THREE.Mesh(g, cmat(B.mat, false)); B.target.add(m); }
     // she casts shadows but doesn't receive them: the lantern's tiny shadow map and the moon's grazing angles only put acne on cloth and fur
-    m.castShadow = !(B.mat === "glint" || B.mat === "mouth" || B.mat === "eye"); m.receiveShadow = true;
+    m.castShadow = !(B.mat === "glint" || B.mat === "mouth" || B.mat === "eye"); m.receiveShadow = false;
     m.material.shadowSide = THREE.BackSide;
     R.meshes.push(m);
   }
   R.stats = { tris, meshes: R.meshes.length, bones: BONES.length }; window.__charStats = R.stats;
   GBUF.clear();
 }
+window.__charDbg = { char, R, scene };   // look-dev hook (scratch scripts add lights / pose her in a neutral stance)
