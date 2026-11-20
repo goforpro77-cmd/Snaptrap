@@ -44,7 +44,7 @@ window.__probe = (() => {
   function grab(W, H) { d.renderer.setRenderTarget(rt); d.renderer.setClearColor(0x000000, 1); d.renderer.clear(); d.renderer.render(d.scene, d.cam); d.renderer.readRenderTargetPixels(rt, 0, 0, W, H, buf); d.renderer.setRenderTarget(null); return buf.slice(); }
   function candidates(t, mode) {
     const T = d.T, P = d.pose(t), her = d.char.position.clone(), head = d.wp(d.R.head), chest = her.clone().lerp(head, 0.45), list = [];
-    const sh = d.shotAt(t, P); list.push({ name: 'SHOT', p: sh[0].clone(), l: sh[1].clone() });
+    const sh = d.shotAt(t, P); list.push({ name: 'SHOT', p: sh[0].clone(), l: sh[1].clone(), u: sh[2] ? sh[2].clone() : null });
     if (mode === 'shots') return { list, her, head, chest };
     const inTube = t >= T.T_GULP + 0.35 && t < T.T_FALL;
     if (inTube) {
@@ -68,7 +68,7 @@ window.__probe = (() => {
   }
   function measure(t, c, W, H, extra) {
     const cam = d.cam, real = performance.now() / 1000;
-    cam.position.copy(c.p); cam.up.set(0, 1, 0); cam.lookAt(c.l); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    cam.position.copy(c.p); if (c.u) cam.up.copy(c.u); else cam.up.set(0, 1, 0); cam.lookAt(c.l); cam.up.set(0, 1, 0); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
     if (d.inGut(t)) d.gutAnim(t, real);                     // the walls open round this lens as they would in play
     d.scene.updateMatrixWorld(true);
     const col = grab(W, H);

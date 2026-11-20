@@ -237,7 +237,7 @@ function frame(now) {
 
   flyCam(dt);
   if (S.cam === "fixed" && fixedCam) { cam.position.fromArray(fixedCam[0]); cam.lookAt(new V().fromArray(fixedCam[1])); }
-  else if (S.cam === "cine") { const [pos, look] = shotAt(t, P); cam.position.copy(pos); cam.lookAt(look); }
+  else if (S.cam === "cine") { const [pos, look, upv] = shotAt(t, P); cam.position.copy(pos); if (upv) cam.up.copy(upv); cam.lookAt(look); cam.up.set(0, 1, 0); }
   else if (orbit.follow) followCam(dt);
   else { const o = orbit; cam.position.set(o.target.x + o.r * Math.sin(o.phi) * Math.sin(o.theta), o.target.y + o.r * Math.cos(o.phi), o.target.z + o.r * Math.sin(o.phi) * Math.cos(o.theta)); cam.lookAt(o.target); }
   // director mode: hold on every cut
