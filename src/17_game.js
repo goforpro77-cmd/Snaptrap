@@ -159,7 +159,46 @@ function fireCues(t0, t1) {
 }
 
 /* ---------- frame ---------- */
+// styles whose post pass reads the normal buffer: 1-bit, comic, handheld 4-tone, thermal, blueprint (blueprint always draws edges)
+function styleNeedsNormals() { const id = STYLES[S.style].id; return id === 10 || ([0, 3, 6, 9].includes(id) && post.uniforms.edges.value > 0.5); }
+function flyKeysDown() { return typeof keys !== "undefined" && keys && Object.values(keys).some(Boolean); }
+function setQuality(pref, level) {
+  Q.pref = pref; Q.level = level || (pref === "auto" ? "medium" : pref); Q.since = performance.now(); Q.acc = Q.n = 0;
+  const lampSh = Q.level === "high";                              // the lantern's cube shadow is six extra scene draws: High only
+  if (lampLight.castShadow !== lampSh) { lampLight.castShadow = lampSh; scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => m.needsUpdate = true); }); }
+  const big = Q.level === "high" ? 2048 : 1024;                  // the sun/moon shadow map
+  if (moon.shadow.mapSize.x !== big) { moon.shadow.mapSize.set(big, big); if (moon.shadow.map) { moon.shadow.map.dispose(); moon.shadow.map = null; } }
+  document.querySelectorAll("[data-quality]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.quality === pref));
+  $("o-quality").textContent = pref === "auto" ? `Auto (${Q.level})` : pref[0].toUpperCase() + pref.slice(1);
+  makeTargets(); renderer.shadowMap.needsUpdate = true;
+  if (pref === "auto" && Q.level === "low") toast("QUALITY: LOW (AUTO) · SETTINGS TO CHANGE");
+}
+document.querySelectorAll("[data-quality]").forEach((b) => b.onclick = () => { setQuality(b.dataset.quality); try { localStorage.setItem("snaptrap-quality", b.dataset.quality); } catch (e) {} });
+{ let q = "auto"; try { q = localStorage.getItem("snaptrap-quality") || "auto"; } catch (e) {} if (!["auto", "low", "high"].includes(q)) q = "auto"; setQuality(q); }
+
+/* the lantern's shadow is a six-face cube map: only things near her route (and she herself) are drawn into it */
+{
+  lampLight.shadow.camera.layers.set(1);
+  const route = [W0, W1, GEAR, K, S2, PIT], c = new V(), seg = new THREE.Line3(), q = new V();
+  const near = (p) => { let d = Infinity; for (let i = 0; i < route.length - 1; i++) { seg.set(route[i], route[i + 1]); seg.closestPointToPoint(p, true, q); d = Math.min(d, q.distanceTo(p)); } return d; };
+  scene.updateMatrixWorld(true);
+  char.traverse((o) => { if (o.isMesh) o.layers.enable(1); });
+  scene.traverse((o) => {
+    if (!o.isMesh || !o.castShadow || (o.layers.mask & 2) || o.isInstancedMesh) return;
+    const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingSphere) return;
+    c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); const r = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis();
+    if (r < 2 && near(c) < 2 + r) o.layers.enable(1);
+  });
+}
 function frame(now) {
+  // frame cap: 30 fps on low quality and while paused (nothing moves but the ambience)
+  const capMs = (Q.level === "low" || (!playing && !dragging && !flyKeysDown())) ? 31 : 0;
+  if (capMs && now - Q.lastDrawn < capMs) { requestAnimationFrame(frame); return; }
+  if (Q.lastDrawn && playing && Q.pref === "auto" && Q.level !== "low" && !document.hidden) {        // auto: sample real frame times while playing
+    const ft = now - Q.lastDrawn; if (ft < 250) { Q.acc += ft; Q.n++; }
+    if (Q.n >= 90) { if (Q.acc / Q.n > 26 && now - Q.since > 3000) setQuality("auto", "low"); Q.acc = 0; Q.n = 0; }
+  }
+  Q.lastDrawn = now; Q.frameN++;
   const dt = Math.min(0.05, (now - lastReal) / 1000); lastReal = now;
   const real = now / 1000;
   if (playing) {
@@ -245,13 +284,15 @@ function frame(now) {
   if (!reduceMotion && escapeAt === null) { for (const [t0, len, amt] of [[T_POP, 0.1, 0.2], [T_TOOTH, 0.08, 0.3], [T_BURST, 0.12, 0.25], [T_BITEHIT, 0.06, 0.2], [T_WHIP + 0.08, 0.05, 0.12], [T_GULP, 0.1, 0.2], [T_STAB, 0.08, 0.3]]) if (t >= t0 && t < t0 + len) flash = Math.max(flash, amt * (1 - (t - t0) / len)); }
   post.uniforms.fade.value = fade; post.uniforms.flash.value = flash;
 
-  renderer.shadowMap.needsUpdate = true;
+  if (Q.frameN % (Q.level === "high" ? 1 : Q.level === "medium" ? 2 : 3) === 0) renderer.shadowMap.needsUpdate = true;   // shadows refresh at 60/30/20 Hz
   post.uniforms.time.value = real;
   renderer.setClearColor(clearCol, 1); renderer.setRenderTarget(rtColor); renderer.render(scene, cam);
-  scene.overrideMaterial = normalMat; renderer.setClearColor(0x8080ff, 1); noOutline.visible = false;
-  const fogSave = scene.fog; scene.fog = null;
-  renderer.setRenderTarget(rtNormal); renderer.render(scene, cam);
-  scene.fog = fogSave; scene.overrideMaterial = null; noOutline.visible = true;
+  if (styleNeedsNormals()) {                                     // the normal pass only feeds the outline styles: skip a whole scene draw otherwise
+    scene.overrideMaterial = normalMat; renderer.setClearColor(0x8080ff, 1); noOutline.visible = false;
+    const fogSave = scene.fog; scene.fog = null;
+    renderer.setRenderTarget(rtNormal); renderer.render(scene, cam);
+    scene.fog = fogSave; scene.overrideMaterial = null; noOutline.visible = true;
+  }
   renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(rtOver); renderer.render(overlay, cam);
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
 

@@ -14,7 +14,7 @@ moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
 Object.assign(moon.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 });
 moon.shadow.bias = -0.0015; scene.add(moon);
 const lampLight = new THREE.PointLight(0xffd29a, 1.2, 9, 1.4);
-lampLight.castShadow = true; lampLight.shadow.mapSize.set(256, 256); lampLight.shadow.bias = -0.004; lampLight.shadow.camera.near = 0.1;
+lampLight.castShadow = true; lampLight.shadow.mapSize.set(256, 256); lampLight.shadow.bias = -0.004; lampLight.shadow.camera.near = 0.1; lampLight.shadow.camera.far = 6;   // shadow cube only draws what the light can reach
 lantern.add(lampLight);
 const pitGlow = new THREE.PointLight(0xff8a6a, 0.6, 6, 1.4); pitGlow.position.copy(PIT).setY(-1.8); scene.add(pitGlow);
 const herLight = new THREE.PointLight(0xffb088, 0, 2.6, 1.6); scene.add(herLight);

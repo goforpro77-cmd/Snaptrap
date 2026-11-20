@@ -149,7 +149,7 @@ const post = new THREE.ShaderMaterial({
 function makeTargets() {
   [rtColor, rtNormal, rtOver].forEach((r) => r && r.dispose());
   const st = STYLES[S.style];
-  const div = st.pixW ? innerWidth / st.pixW : st.pix || S.pixel;
+  const div = (st.pixW ? innerWidth / st.pixW : st.pix || S.pixel) * (!st.pixW && Q.level === "low" ? 1.5 : 1);
   const w = Math.max(1, Math.floor(innerWidth / div)), h = Math.max(1, Math.floor(innerHeight / div));
   const filt = st.filter === "linear" ? { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false } : nearest;
   rtColor = new THREE.WebGLRenderTarget(w, h, filt);
