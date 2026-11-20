@@ -101,7 +101,7 @@ TX.leather = (() => { const W = 256, [c, g] = cnv(W, W), r = rnd(14);
   return c; })();
 /* boots: left half = shaft (front at u=.25 of the loft -> x=64 here), right half = foot (top at u=.25) */
 TX.boot = (() => { const W = 512, H = 256, [c, g] = cnv(W, H), r = rnd(15);
-  g.fillStyle = "#7a4e2c"; g.fillRect(0, 0, W, H); strokes(g, W, H, 900, ["rgba(30,15,5,.25)", "rgba(170,120,80,.2)"], 6, 1.4, r, 0, 6);
+  g.fillStyle = "#5e3a20"; g.fillRect(0, 0, W, H); strokes(g, W, H, 900, ["rgba(30,15,5,.25)", "rgba(170,120,80,.2)"], 6, 1.4, r, 0, 6);
   grime(g, W, H, r, 30, "rgba(40,25,10,.25)", 26); grime(g, W, H, r, 16, "rgba(200,170,130,.18)", 20);
   const laces = (cx, y0, y1, w) => { g.fillStyle = "rgba(30,16,6,.6)"; g.fillRect(cx - w * 0.6, y0, w * 1.2, y1 - y0);
     g.strokeStyle = "#d9c09a"; g.lineWidth = 4; for (let y = y0 + 6; y < y1 - 8; y += 18) { g.beginPath(); g.moveTo(cx - w, y); g.lineTo(cx + w, y + 18); g.moveTo(cx + w, y); g.lineTo(cx - w, y + 18); g.stroke(); }
@@ -114,7 +114,7 @@ TX.boot = (() => { const W = 512, H = 256, [c, g] = cnv(W, H), r = rnd(15);
 TX.sock = (() => { const W = 64, H = 64, [c, g] = cnv(W, H); g.fillStyle = "#f4f1ea"; g.fillRect(0, 0, W, H);
   for (let x = 0; x < W; x += 4) { g.fillStyle = "rgba(150,140,120,.25)"; g.fillRect(x, 0, 1.5, H); } return c; })();
 TX.bandana = (() => { const W = 256, [c, g] = cnv(W, W), r = rnd(21);
-  g.fillStyle = "#b8302a"; g.fillRect(0, 0, W, W);
+  g.fillStyle = "#a8221e"; g.fillRect(0, 0, W, W);
   for (let i = 0; i < 60; i++) { const x = r() * W, y = r() * W, s = 4 + r() * 6;
     wrapDraw(W, W, x, y, 14, (px, py) => { g.strokeStyle = "rgba(255,235,220,.75)"; g.lineWidth = 1.4; g.beginPath(); g.arc(px, py, s, r() * 6, r() * 6 + 4); g.stroke(); g.fillStyle = "rgba(255,235,220,.8)"; g.beginPath(); g.arc(px + s * 0.4, py, 1.6, 0, 7); g.fill(); }); }
   strokes(g, W, W, 200, ["rgba(90,10,10,.22)"], 30, 3, r, 0.5, 0.8);
@@ -166,7 +166,7 @@ const MATDEF = {
   metal:   { color: 0xffffff, phong: 90, emissive: 0x202020, vc: true },   // buckles (silver) and goggle rims (brass), tinted per vertex
   lens:    { color: 0x2a3a40, phong: 120, emissive: 0x0a1418 },
   boot:    { map: () => TX.boot },
-  bootCuff:{ map: () => TX.leather, color: 0x9a7048 },
+  bootCuff:{ map: () => TX.leather, color: 0x7a5434 },
   sock:    { map: () => TX.sock },
   bandana: { map: () => TX.bandana, side: THREE.DoubleSide },
   felt:    { map: () => TX.felt, vc: true, side: THREE.DoubleSide },

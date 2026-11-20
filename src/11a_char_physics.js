@@ -41,25 +41,30 @@ function secondaryMotion(tt, main, P) {
   SEC.lastT = tt;
   for (const c of SEC.chains) {
     const n = c.bones.length;
-    if (reset || !c.ok) { secTargets(c, c.T1); for (let i = 0; i <= n; i++) { c.X[i].copy(c.T1[i]); c.Xp[i].copy(c.T1[i]); c.T0[i].copy(c.T1[i]); if (i) c.len[i] = c.T1[i].distanceTo(c.T1[i - 1]); } c.ok = true; continue; }
+    if (reset || !c.ok) {   // seek: snap to the pose, then pre-roll half a second against the still pose so sag and settle are already there
+      secTargets(c, c.T1); for (let i = 0; i <= n; i++) { c.X[i].copy(c.T1[i]); c.Xp[i].copy(c.T1[i]); c.T0[i].copy(c.T1[i]); if (i) c.len[i] = c.T1[i].distanceTo(c.T1[i - 1]); }
+      c.ok = true; secStep(c, 60, SEC_DT); continue; }
     for (let i = 0; i <= n; i++) c.T0[i].copy(c.T1[i]);
     secTargets(c, c.T1); for (let i = 1; i <= n; i++) c.len[i] = c.T1[i].distanceTo(c.T1[i - 1]);
-    const steps = Math.min(30, Math.max(1, Math.round(dt / SEC_DT))), h = dt / steps, g2 = h * h;
-    for (let k = 1; k <= steps; k++) {
-      const a = k / steps;
-      c.X[0].lerpVectors(c.T0[0], c.T1[0], a);
-      for (let i = 1; i <= n; i++) {
-        const x = c.X[i], tgt = _sv.lerpVectors(c.T0[i], c.T1[i], a), st = 1 - Math.pow(1 - c.stiff[Math.min(i - 1, c.stiff.length - 1)], h / SEC_DT);
-        const vx = (x.x - c.Xp[i].x) * (1 - c.damp), vy = (x.y - c.Xp[i].y) * (1 - c.damp), vz = (x.z - c.Xp[i].z) * (1 - c.damp);
-        c.Xp[i].copy(x); x.x += vx; x.y += vy - c.grav * g2; x.z += vz;
-        x.lerp(tgt, st);
-      }
-      for (let i = 1; i <= n; i++) { const d = _sv2.subVectors(c.X[i], c.X[i - 1]), l = d.length() || 1e-6; c.X[i].copy(c.X[i - 1]).addScaledVector(d, c.len[i] / l); }
-    }
+    const steps = Math.min(30, Math.max(1, Math.round(dt / SEC_DT))); secStep(c, steps, dt / steps);
     // a runaway (huge teleport, NaN) never survives: snap back to the pose
     if (!c.X.every((x, i) => Number.isFinite(x.x) && x.distanceTo(c.T1[i]) < 0.6)) { for (let i = 0; i <= n; i++) { c.X[i].copy(c.T1[i]); c.Xp[i].copy(c.T1[i]); } }
   }
   secSolve(); secApply();
+}
+function secStep(c, steps, h) {
+  const n = c.bones.length, g2 = h * h;
+  for (let k = 1; k <= steps; k++) {
+    const a = k / steps;
+    c.X[0].lerpVectors(c.T0[0], c.T1[0], a);
+    for (let i = 1; i <= n; i++) {
+      const x = c.X[i], tgt = _sv.lerpVectors(c.T0[i], c.T1[i], a), st = 1 - Math.pow(1 - c.stiff[Math.min(i - 1, c.stiff.length - 1)], h / SEC_DT);
+      const vx = (x.x - c.Xp[i].x) * (1 - c.damp), vy = (x.y - c.Xp[i].y) * (1 - c.damp), vz = (x.z - c.Xp[i].z) * (1 - c.damp);
+      c.Xp[i].copy(x); x.x += vx; x.y += vy - c.grav * g2; x.z += vz;
+      x.lerp(tgt, st);
+    }
+    for (let i = 1; i <= n; i++) { const d = _sv2.subVectors(c.X[i], c.X[i - 1]), l = d.length() || 1e-6; c.X[i].copy(c.X[i - 1]).addScaledVector(d, c.len[i] / l); }
+  }
 }
 /* swing each bone so it points at its simulated child particle; keep the result as local quaternions */
 function secSolve() {
