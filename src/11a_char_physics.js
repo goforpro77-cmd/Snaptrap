@@ -1,0 +1,120 @@
+/* ---------- secondary motion: verlet chains that chase the analytic pose ----------
+   Each chain is a run of bones (or a single bone) with a tip point. Its particles are pulled toward where the analytic pose
+   puts them, carry their own momentum, sag under gravity and keep their lengths; the bones are then swung (no twist) to aim
+   at the simulated particles. Fixed 1/120 s steps from the scene-time delta. On a seek (|dt| > .25 s or time going back)
+   every chain snaps to the analytic pose, so scrubbing is always stable; paused frames re-apply the last solution. */
+const __sceneT = () => t;                                                     // the frame's scene time (17_game)
+const secIsMain = (tt) => { try { return tt === __sceneT(); } catch (e) { return false; } };
+const SEC = { lastT: null, chains: [] };
+const _sq = new THREE.Quaternion(), _sq2 = new THREE.Quaternion(), _sv = new V(), _sv2 = new V();
+function secChain(bones, tipLocal, o) {
+  const n = bones.length;
+  const c = { bones, tipLocal, stiff: o.stiff, damp: o.damp || 0.06, grav: o.grav || 0, maxAng: o.maxAng || 1.1, X: [], Xp: [], T0: [], T1: [], len: [], out: bones.map(() => new THREE.Quaternion()), ok: false };
+  for (let i = 0; i <= n; i++) { c.X.push(new V()); c.Xp.push(new V()); c.T0.push(new V()); c.T1.push(new V()); c.len.push(0); }
+  SEC.chains.push(c); return c;
+}
+function secTargets(c, dst) {
+  const n = c.bones.length;
+  for (let i = 0; i < n; i++) c.bones[i].getWorldPosition(dst[i]);
+  dst[n].copy(c.tipLocal).applyMatrix4(c.bones[n - 1].matrixWorld);
+}
+{
+  const s3 = (a) => new V(...a);
+  secChain(R.tail, s3([0, -0.07, 0]), { stiff: [0.2, 0.17, 0.14, 0.11, 0.09, 0.075, 0.065, 0.055, 0.05], damp: 0.045, grav: 1.2, maxAng: 0.9 });
+  R.ears.forEach((e) => secChain([e], new V(0, 0.13, 0).applyEuler(new THREE.Euler(-0.08, e.userData.s * 0.32, -e.userData.s * 0.2)), { stiff: [0.3], damp: 0.12, grav: 0.4, maxAng: 0.5 }));
+  R.hair.forEach((h, i) => secChain([h], [s3([0, -0.035, 0.012]), s3([0, -0.05, 0]), s3([0, -0.05, 0]), s3([0, -0.05, -0.012])][i], { stiff: [0.1], damp: 0.08, grav: 3, maxAng: 0.6 }));
+  R.bandanaTails.forEach((b) => secChain([b], s3([0, -0.045, 0]), { stiff: [0.05], damp: 0.05, grav: 6, maxAng: 1.2 }));
+  secChain([R.pouch], s3([0, -0.08, 0.025]), { stiff: [0.09], damp: 0.07, grav: 4, maxAng: 0.7 });
+  secChain([R.strapTab], s3([0, -0.05, 0]), { stiff: [0.05], damp: 0.05, grav: 6, maxAng: 1.0 });
+  for (const b of [R.coatF, R.coatB]) secChain([b], s3([0, -0.06, 0.015]), { stiff: [0.14], damp: 0.08, grav: 2, maxAng: 0.6 });
+  secChain([R.hatAnchor], s3([0, 0.12, 0]), { stiff: [0.4], damp: 0.14, grav: 0, maxAng: 0.25 });
+  secChain([R.packAnchor], s3([0, -0.3, -0.06]), { stiff: [0.18], damp: 0.08, grav: 2.5, maxAng: 0.45 });
+}
+/* bones only the springs move: their analytic pose is their rest pose, restored before every solve so the springs never chase themselves */
+const SEC_REST = [R.hatAnchor, R.packAnchor, R.pouch, R.strapTab, ...R.bandanaTails]; SEC_REST.forEach((b) => { b.userData.rest0 = b.quaternion.clone(); });
+const SEC_DT = 1 / 120, SEC_G = new V(0, -1, 0);
+function secondaryMotion(tt, main, P) {
+  if (!main) return;                                               // a prop caching another moment's pose: analytic only
+  const dt = SEC.lastT === null ? 1e9 : tt - SEC.lastT;
+  const reset = !(dt >= 0 && dt <= 0.25) || reduceMotion;
+  if (dt === 0 && !reset) { secApply(); return; }                  // same frame applied again (props re-pose): reuse the solution
+  SEC.lastT = tt;
+  for (const c of SEC.chains) {
+    const n = c.bones.length;
+    if (reset || !c.ok) {   // seek: snap to the pose, then pre-roll half a second against the still pose so sag and settle are already there
+      secTargets(c, c.T1); for (let i = 0; i <= n; i++) { c.X[i].copy(c.T1[i]); c.Xp[i].copy(c.T1[i]); c.T0[i].copy(c.T1[i]); if (i) c.len[i] = c.T1[i].distanceTo(c.T1[i - 1]); }
+      c.ok = true; secStep(c, 60, SEC_DT); continue; }
+    for (let i = 0; i <= n; i++) c.T0[i].copy(c.T1[i]);
+    secTargets(c, c.T1); for (let i = 1; i <= n; i++) c.len[i] = c.T1[i].distanceTo(c.T1[i - 1]);
+    const steps = Math.min(30, Math.max(1, Math.round(dt / SEC_DT))); secStep(c, steps, dt / steps);
+    // a runaway (huge teleport, NaN) never survives: snap back to the pose
+    if (!c.X.every((x, i) => Number.isFinite(x.x) && x.distanceTo(c.T1[i]) < 0.6)) { for (let i = 0; i <= n; i++) { c.X[i].copy(c.T1[i]); c.Xp[i].copy(c.T1[i]); } }
+  }
+  secSolve(); secApply();
+}
+function secStep(c, steps, h) {
+  const n = c.bones.length, g2 = h * h;
+  for (let k = 1; k <= steps; k++) {
+    const a = k / steps;
+    c.X[0].lerpVectors(c.T0[0], c.T1[0], a);
+    for (let i = 1; i <= n; i++) {
+      const x = c.X[i], tgt = _sv.lerpVectors(c.T0[i], c.T1[i], a), st = 1 - Math.pow(1 - c.stiff[Math.min(i - 1, c.stiff.length - 1)], h / SEC_DT);
+      const vx = (x.x - c.Xp[i].x) * (1 - c.damp), vy = (x.y - c.Xp[i].y) * (1 - c.damp), vz = (x.z - c.Xp[i].z) * (1 - c.damp);
+      c.Xp[i].copy(x); x.x += vx; x.y += vy - c.grav * g2; x.z += vz;
+      x.lerp(tgt, st);
+    }
+    for (let i = 1; i <= n; i++) { const d = _sv2.subVectors(c.X[i], c.X[i - 1]), l = d.length() || 1e-6; c.X[i].copy(c.X[i - 1]).addScaledVector(d, c.len[i] / l); }
+  }
+}
+/* swing each bone so it points at its simulated child particle; keep the result as local quaternions */
+function secSolve() {
+  for (const c of SEC.chains) {
+    const n = c.bones.length; let parentQ = null;
+    for (let i = 0; i < n; i++) {
+      const b = c.bones[i], qa = b.getWorldQuaternion(new THREE.Quaternion());
+      const da = c.T1[i + 1].clone().sub(c.T1[i]).normalize(), ds = c.X[i + 1].clone().sub(c.X[i]).normalize();
+      _sq.setFromUnitVectors(da, ds); const ang = 2 * Math.acos(clamp(_sq.w, -1, 1)); if (ang > c.maxAng) _sq.slerp(new THREE.Quaternion(), 1 - c.maxAng / ang);
+      const qw = _sq.clone().multiply(qa);
+      const pq = i === 0 || !parentQ ? b.parent.getWorldQuaternion(new THREE.Quaternion()) : parentQ;
+      c.out[i].copy(pq.clone().invert().multiply(qw)); parentQ = qw;
+    }
+  }
+}
+function secApply() { for (const c of SEC.chains) if (c.ok) c.bones.forEach((b, i) => b.quaternion.copy(c.out[i])); char.updateMatrixWorld(true); }
+
+/* ---------- lost props: the hat is knocked off at the trip and left on the ground; the pack is torn away at the lip ---------- */
+const T_HATOFF = T_TRIP + 0.12, T_PACKOFF = T_EDGE + 0.05;
+const LOST = { hat0: null, pack0: null };
+const hatLost = (tt) => tt >= T_HATOFF && (escapeAt === null || escapeAt > T_HATOFF);
+const packLost = (tt) => tt >= T_PACKOFF && (escapeAt === null || escapeAt > T_PACKOFF);
+function lostPropsPrep(tt) {   // cache where the hat / pack were (world) at the moment they came off: the analytic pose at that instant
+  if ((hatLost(tt) && !LOST.hat0) || (packLost(tt) && !LOST.pack0)) {
+    if (R.hat.parent !== R.hatAnchor) { R.hatAnchor.add(R.hat); R.hat.position.set(0, 0, 0); R.hat.quaternion.identity(); }
+    if (R.pack.parent !== R.packAnchor) { R.packAnchor.add(R.pack); R.pack.position.set(0, 0, 0); R.pack.quaternion.identity(); }
+    if (hatLost(tt) && !LOST.hat0) { applyPoseCore(poseBase(T_HATOFF), T_HATOFF); char.updateMatrixWorld(true); LOST.hat0 = R.hat.matrixWorld.clone(); }
+    if (packLost(tt) && !LOST.pack0) { applyPoseCore(poseBase(T_PACKOFF), T_PACKOFF); char.updateMatrixWorld(true); LOST.pack0 = R.pack.matrixWorld.clone(); }
+  }
+}
+function placeLost(obj, M0, tau, v0, rest, restQ, flight) {
+  const p0 = new V(), q0 = new THREE.Quaternion(), s0 = new V(); M0.decompose(p0, q0, s0);
+  if (obj.parent !== scene) scene.add(obj);
+  const g = 9.81;
+  // ballistic toward the rest point; the flight time is fixed so it always lands exactly there
+  const u = clamp(tau / flight, 0, 1), p = p0.clone().lerp(rest, u); p.y = lerp(p0.y, rest.y, u) + v0 * flight * u * (1 - u) - 0 * g;
+  const q = q0.clone().slerp(restQ, easeOut(u)); if (u < 1) q.multiply(_sq2.setFromAxisAngle(new V(1, 0.3, 0.2).normalize(), Math.sin(u * Math.PI) * 2.2));
+  const settle = tau > flight ? Math.exp(-(tau - flight) * 9) * Math.sin((tau - flight) * 30) * 0.06 : 0;
+  q.multiply(_sq2.setFromAxisAngle(new V(1, 0, 0), settle));
+  obj.position.copy(p); obj.quaternion.copy(q); obj.scale.set(1, 1, 1);
+}
+function lostPropsAt(tt) {
+  if (hatLost(tt) && LOST.hat0) {
+    const rest = S2.clone().addScaledVector(away, 0.95).addScaledVector(side, 0.55).setY(0.02);
+    placeLost(R.hat, LOST.hat0, tt - T_HATOFF, 1.6, rest, new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, awayYaw + 2.1, 0.06, "YXZ")), 0.55);
+  } else if (R.hat.parent !== R.hatAnchor) { R.hatAnchor.add(R.hat); R.hat.position.set(0, 0, 0); R.hat.quaternion.identity(); }
+  if (packLost(tt) && LOST.pack0) {
+    const restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 - 0.1, awayYaw + 0.7, 0, "YXZ"));
+    const rest = PIT.clone().addScaledVector(away, RIM + 0.4).addScaledVector(side, 0.75).setY(0.085).sub(new V(0, -0.175, -0.085).applyQuaternion(restQ));
+    placeLost(R.pack, LOST.pack0, tt - T_PACKOFF, 0.9, rest, restQ, 0.45);
+  } else if (R.pack.parent !== R.packAnchor) { R.packAnchor.add(R.pack); R.pack.position.set(0, 0, 0); R.pack.quaternion.identity(); }
+  (R.packStraps || []).forEach((m) => { m.visible = !packLost(tt); });
+}
