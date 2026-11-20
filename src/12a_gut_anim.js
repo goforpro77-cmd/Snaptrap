@@ -163,6 +163,7 @@ function gutAnim(t, real) {
   }
   setSphincter(throatRing, sm(T_GULP - 0.15, T_GULP + 0.3, t) * (1 - sm(T_GULP + 1.2, T_GULP + 1.8, t)), 0.19);
   setSphincter(cardiaRing, sm(T_SPHINCTER - 0.1, T_SPHINCTER + 0.45, t) * (1 - sm(T_FALL + 0.3, T_FALL + 0.9, t)), 0.2);
+  if (body) { lobesAvoid(throatRing, 0.012); lobesAvoid(cardiaRing, 0.012); }   // the lobes give way round her (11b)
   // light: something down here glows, and it beats
   const on1 = Math.max(sm(T_IN - 0.25, T_IN + 0.5, t) * fade, 0.7 * sm(T_BONES, T_BONES + 0.9, t) * (1 - sm(T_BONES_END - 0.5, T_BONES_END, t)));
   gutLight.intensity = (1.3 + 0.6 * gbeat) * on1; gutLight2.intensity = (0.55 + 0.25 * gbeat) * on1 * sm(T_FALL - 0.5, T_FALL, t);

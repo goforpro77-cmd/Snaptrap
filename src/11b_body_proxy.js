@@ -168,13 +168,16 @@ function spreadPush(m, req, rows, rs, cols, cs, r0, r1, iters) {
    and the stomach, at rest shape less its folds (negative: outside); the inward direction is left in GD.n.
    herContain(tt): after the frame's pose, swing any limb, the tail, an ear or a lock that pokes out of that space back in, root to tip,
    about its own joint (a pure function of the current pose, so seek-safe). pitAnim calls it first thing in the creature pass. */
-const GD = { n: new V() }, GUL_IN = GUL_R * (1 - 0.105), CARDIA_R = 0.44;
+const GD = { n: new V() }, THROAT_FLOOR = -3.36, GUL_IN = GUL_R * (1 - 0.105), CARDIA_R = 0.44;
 function gutDepth(x, y, z, tt) {
   let best = -1e9, nx = 0, ny = 0, nz = 0;
+  const shut = tt < T_GULP - 0.1;                                         // the throat is shut under the funnel until the gulp: a floor
   if (tt < T_GULP + 1.2 && y > -3.62 && y < 0) {                         // the bottom of the funnel
-    const dx = x - PIT.x, dz = z - PIT.z, h = Math.hypot(dx, dz) || 1e-6, d = funnelR(y) - 0.07 - h;
+    const dx = x - PIT.x, dz = z - PIT.z, h = Math.hypot(dx, dz) || 1e-6; let d = funnelR(y) - 0.07 - h;
     if (d > best) { best = d; nx = -dx / h; ny = 0; nz = -dz / h; }
+    if (shut && y - THROAT_FLOOR < best) { best = y - THROAT_FLOOR; nx = 0; ny = 1; nz = 0; }
   }
+  if (shut) { GD.n.set(nx, ny, nz); return best; }
   { const Cs = gullet.userData.centers, n = Cs.length; let k = 0, kd = 1e9;   // the gullet: nearest point of its centre line (open at both ends)
     for (let i = 0; i < n; i += 4) { const c = Cs[i], d2 = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d2 < kd) { kd = d2; k = i; } }
     for (let i = Math.max(0, k - 4); i <= Math.min(n - 1, k + 4); i++) { const c = Cs[i], d2 = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d2 < kd) { kd = d2; k = i; } }
@@ -229,6 +232,32 @@ function herContain(tt) {
   R.ears.forEach((e) => swingIn(e, ci(e.userData.s < 0 ? "earL" : "earR"), tt, 0.8));
   R.hair.forEach((h, i) => swingIn(h, ci("hair" + i), tt, 0.8));
   updateBodyProxy();
+}
+
+/* ---------- the sphincters' lobes give way: each lobe (a scaled sphere in its ring, local x pointing out from the ring's axis) slides out
+   along its spoke until no capsule of her is inside it (+ margin). Called after setSphincter, so it is a pure function of the pose. ---------- */
+function lobesAvoid(g, margin) {
+  if (BP.t === null) return;
+  const gp = g.position, b = BP.box; if (gp.x < b[0] - 0.7 || gp.x > b[3] + 0.7 || gp.y < b[1] - 0.4 || gp.y > b[4] + 0.4 || gp.z < b[2] - 0.7 || gp.z > b[5] + 0.7) return;
+  for (const m of g.children) {
+    const a = m.userData.a, ux = Math.cos(a), uz = Math.sin(a), sx = m.scale.x, sy = m.scale.y, sz = m.scale.z;
+    for (let it = 0; it < 3; it++) {
+      const cx = gp.x + m.position.x, cy = gp.y + m.position.y, cz = gp.z + m.position.z; let need = 0;
+      for (const C of BP.clusters) { if (Math.hypot(C.c.x - cx, C.c.y - cy, C.c.z - cz) > C.R + Math.max(sx, sy, sz) * 1.15 + margin) continue;
+        for (let i = C.i0; i < C.i1; i++) {
+          // the capsule axis in the lobe's unit-sphere frame: closest point to the centre
+          const o = i * 3, toL = (x, y, z) => [((x - cx) * ux + (z - cz) * uz) / sx, (y - cy) / sy, (-(x - cx) * uz + (z - cz) * ux) / sz];
+          const A = toL(BP.a[o], BP.a[o + 1], BP.a[o + 2]), B = toL(BP.b[o], BP.b[o + 1], BP.b[o + 2]);
+          const ex = B[0] - A[0], ey = B[1] - A[1], ez = B[2] - A[2], h = clamp(-(A[0] * ex + A[1] * ey + A[2] * ez) / ((ex * ex + ey * ey + ez * ez) || 1e-9), 0, 1);
+          const qx = A[0] + ex * h, qy = A[1] + ey * h, qz = A[2] + ez * h, dl = Math.hypot(qx, qy, qz) || 1e-6;
+          const wx = qx * sx, wy = qy * sy, wz = qz * sz, dw = Math.hypot(wx, wy, wz), surf = dw / dl;   // world distance from the centre along that bearing, and to the surface there
+          const gap = dw - surf * 1.12 - BP.r[i] - margin;                     // (the lobes bulge ~12% past the unit sphere)
+          if (gap < 0) need = Math.max(need, -gap / Math.max(0.35, -qx / dl));   // the spoke has to carry the lobe this far out
+        } }
+      if (need <= 1e-4) break;
+      m.position.x += ux * need; m.position.z += uz * need;
+    }
+  }
 }
 
 /* ---------- test hook (tools/clip_check.js): step the swallow at a scene time and hand over what the clip check measures ---------- */
