@@ -76,7 +76,7 @@ function gulNear(p) {                                                     // nea
   for (let j = bi - 1; j <= bi; j++) { if (j < 0 || j >= GC_N) continue; _ga.subVectors(gcPts[j + 1], gcPts[j]); const u = clamp(_gb.subVectors(p, gcPts[j]).dot(_ga) / _ga.lengthSq(), 0, 1); const d = _gq.copy(gcPts[j]).addScaledVector(_ga, u).distanceTo(p); if (d < best) { best = d; bs = (j + u) / GC_N; } }
   return { s: bs, d: best };
 }
-const gutOpen = (t) => t >= T_GULP - 0.05;                                // the throat ring has parted: funnel and gullet are one space
+const gutOpen = (t) => t >= T_GULP - 0.05 && t < T_FALL + 0.4;              // the throat ring has parted: funnel and gullet are one space (until she is out the bottom of it)
 const stoShape = (t) => { const c = sm(T_CLENCH, T_CLENCH + 1.4, t), k = 0.8 * (1 - 0.2 * c); return new V(STO_R.x * k, STO_R.y * (1 - 0.12 * c) * 0.8, STO_R.z * k); };
 function clFunnel(p, t) { const r = Math.hypot(p.x - PIT.x, p.z - PIT.z); return Math.min(funnelR(clamp(p.y, -3.62, 0)) - FUN_M - r, p.y - (gutOpen(t) ? -3.8 : -3.35), LID_Y - p.y); }
 function clStomach(p, t) { const R3 = stoShape(t), q = Math.hypot((p.x - STO.x) / R3.x, (p.y - STO.y) / R3.y, (p.z - STO.z) / R3.z); return Math.min((1 - q) * R3.y, p.y - poolYAt(t) - 0.12); }
@@ -155,7 +155,7 @@ const _fsa = new V();
 function spring3(p, v, goal, w, dt) { const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n; for (let i = 0; i < n; i++) { _fsa.subVectors(goal, p).multiplyScalar(w * w).addScaledVector(v, -2 * w); v.addScaledVector(_fsa, h); p.addScaledVector(v, h); } }
 const tubeFrame = (s) => { const tn = gulletCurve.getTangentAt(clamp(s, 0, 1)), gu = gulletUp(s), bn = new V().crossVectors(tn, gu).normalize(); return { tn, gu, bn }; };
 const followInGut = (t) => escapeAt === null && inGut(t);
-const followFrame = (t) => (followInGut(t) && t >= T_GULP + 0.35 && t < T_FALL + 0.12 ? "tube" : "world");
+const followFrame = (t) => (!followInGut(t) ? "world" : t < T_GULP + 0.35 ? "funnel" : t < T_FALL + 0.12 ? "tube" : "stomach");
 function followTarget(t) {
   if (!followInGut(t)) return char.position.clone().add(orbit.offset);
   const c = char.position.clone().lerp(wp(R.head), 0.45).add(orbit.offset).sub(FOLLOW_OFS);
@@ -168,8 +168,8 @@ function setFollowAngles(fr, d, t) {                                    // d: un
 }
 function followDefaultDir(t, T) {                                       // where a good follow sits when she is inside (the survey's winners per beat)
   if (t < T_GULP + 0.35) return away.clone().multiplyScalar(0.55).add(new V(0, 0.83, 0)).normalize();          // above her face in the funnel, looking down the slope at her
-  const h = STO.clone().sub(T).setY(0); if (h.lengthSq() < 1e-4) h.copy(away);
-  return h.normalize().multiplyScalar(0.8).add(new V(0, 0.6, 0)).normalize();                                     // from the middle of the chamber, a little above her
+  const h = STO.clone().sub(T).setY(0).addScaledVector(away, 0.5).addScaledVector(side, 0.45);                    // out toward the middle of the chamber, three-quarters behind her
+  return h.normalize().multiplyScalar(0.92).add(new V(0, 0.38, 0)).normalize();                                   // a little above her, under the dome
 }
 function pushOutOfHer(c, gap) {
   for (let k = 0; k < 2; k++) for (const b of herBodyPts) { const d = c.distanceTo(b.p), m = b.r + gap; if (d < m && d > 1e-4) c.sub(b.p).multiplyScalar(m / d).add(b.p); }
@@ -203,14 +203,14 @@ function followCam(dt) {
   const T = followTarget(t), fr = followFrame(t);
   orbit.target.copy(T);
   if (fr !== FC.frame) {                                                 // a new frame: re-express where the lens is now so nothing jumps; fresh starts take the default
-    if (FC.frame !== "" && !FC.snap && !seek && FC.p.distanceTo(T) > 1e-3) setFollowAngles(fr, FC.p.clone().sub(T).normalize(), t);
+    if (fr !== "stomach" && FC.frame !== "" && !FC.snap && !seek && FC.p.distanceTo(T) > 1e-3) setFollowAngles(fr, FC.p.clone().sub(T).normalize(), t);
     else if (fr === "tube") { orbit.phi = 0.62; orbit.theta = 0; orbit.r = Math.min(orbit.r, 1.15); }   // trailing her, up the tube over her face, looking down it past her
-    else if (gut) setFollowAngles(fr, followDefaultDir(t, T), t);
+    else if (gut) { setFollowAngles(fr, followDefaultDir(t, T), t); if (fr === "stomach") orbit.r = Math.min(Math.max(orbit.r, 1.0), 1.3); }   // she drops into the chamber: the lens swings out into it (sprung, so it glides)
     FC.frame = fr;
   }
   const goal = followGoal(t, T);
   // gentle auto-frame: inside the creature, if the walls have pulled the lens right in on her and nobody is steering, ease toward a clear angle
-  if (gut && fr === "world" && performance.now() - FC.dragAt > 2500 && goal.distanceTo(T) < 0.5 * orbit.r) {
+  if (fr === "stomach" && performance.now() - FC.dragAt > 2500 && goal.distanceTo(T) < 0.5 * orbit.r) {
     const d = followDefaultDir(t, T), th = Math.atan2(d.x, d.z), ph = Math.acos(d.y), k = 1 - Math.exp(-1.2 * dt);
     orbit.theta += Math.atan2(Math.sin(th - orbit.theta), Math.cos(th - orbit.theta)) * k; orbit.phi += (ph - orbit.phi) * k;
   }
