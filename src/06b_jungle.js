@@ -68,22 +68,23 @@ MJ.canopy.flatShading = true;
   for (const [x, y, z, s] of ENV_PLANTERS) { (r() < 0.55 ? plantersB : plantersF).push([x, y, z, r() * 6, s * (0.8 + r() * 0.6), pick(GREENS)]); }
   scatter2(bushGeo, MJ.leaf, plantersB, { colors: true, r: 0.6 }); scatter2(fernGeo, MJ.leaf, plantersF, { colors: true, r: 0.5 });
 
-  /* --- ground clutter: grass tufts, leaf litter, pebbles, little pink flowers --- */
+  /* --- ground clutter: grass tufts, leaf litter, pebbles, little pink flowers ---
+     (kept out of the outline pass: hundreds of tiny silhouettes would turn the ink styles into noise) */
   const tufts = []; for (let i = 0; i < 1400 && tufts.length < 700; i++) { const a = r() * 6.3, rad = 2.0 + Math.pow(r(), 0.7) * 14, x = CLEAR_C.x + Math.cos(a) * rad, z = CLEAR_C.z + Math.sin(a) * rad; const p = new V(x, 0, z);
     if (p.distanceTo(PIT) < RIM + 2.4 || segD2(p, W_ENTRY, W1) < 0.55 || segD2(p, PIT, F.clone().addScaledVector(away, 1.2)) < 0.7 || segD2(p, W1, G1) < 0.6) continue;
     tufts.push([x, 0, z, r() * 6, 0.7 + r() * 0.9, [0x9ab86a, 0x88a858, 0xaab070, 0x7a9a50][i % 4]]); }
-  scatter(tuftGeo, MJ.grass, tufts, { colors: true, r: 0.35, cy: 0.15, cast: false });
+  scatter(tuftGeo, MJ.grass, tufts, { colors: true, r: 0.35, cy: 0.15, cast: false, parent: noOutline });
   const litter = []; for (let i = 0; i < 900 && litter.length < 420; i++) { const a = r() * 6.3, rad = 1.0 + r() * 13, x = CLEAR_C.x + Math.cos(a) * rad, z = CLEAR_C.z + Math.sin(a) * rad; if (new V(x, 0, z).distanceTo(PIT) < RIM + 2.3) continue;
     litter.push([x, 0.012 + r() * 0.01, z, r() * 6, 0.8 + r() * 0.9, [0x9a6a32, 0xb07a3a, 0x7a5a2a, 0x8a8a3a, 0x6a4a2a, 0xc09048][i % 6], (r() - 0.5) * 0.3, (r() - 0.5) * 0.3]); }
-  scatter(litterGeo, MJ.clutter, litter, { colors: true, block: false, cast: false });
+  scatter(litterGeo, MJ.clutter, litter, { colors: true, block: false, cast: false, parent: noOutline });
   const pebbles = []; for (let i = 0; i < 600 && pebbles.length < 180; i++) { const a = r() * 6.3, rad = 2.5 + r() * 12, x = CLEAR_C.x + Math.cos(a) * rad, z = CLEAR_C.z + Math.sin(a) * rad; if (envKeepOut(x, z, -0.6)) continue;
     pebbles.push([x, 0.01, z, r() * 6, 0.04 + r() * 0.09, null, r() * 3, r() * 3, (0.04 + r() * 0.09) * 0.6]); }
-  scatter(new THREE.DodecahedronGeometry(1, 0), MJ.pebble, pebbles, { block: false, cast: false });
+  scatter(new THREE.DodecahedronGeometry(1, 0), MJ.pebble, pebbles, { block: false, cast: false, parent: noOutline });
   const flowers = []; for (let i = 0; i < 400 && flowers.length < 90; i++) { const a = r() * 6.3, rad = 5 + r() * 10, x = CLEAR_C.x + Math.cos(a) * rad, z = CLEAR_C.z + Math.sin(a) * rad; if (envKeepOut(x, z, 0.2)) continue; flowers.push([x, 0, z, r() * 6, 0.8 + r() * 0.8, [0xe86a9a, 0xf0a0c0, 0xe8d070, 0xd85a7a][i % 4]]); }
-  scatter(flowerGeo, MJ.grass, flowers, { colors: true, r: 0.2, cy: 0.1, cast: false });
+  scatter(flowerGeo, MJ.grass, flowers, { colors: true, r: 0.2, cy: 0.1, cast: false, parent: noOutline });
   // moss mounds where stones meet earth
   const mounds = ringPick(40, 5, 14, 0.4).map(([x, z]) => [x, -0.05, z, r() * 6, 0.3 + r() * 0.5, pick([0x5a7a34, 0x4e6e30, 0x6a8a3a]), 0, 0, 0.12 + r() * 0.1]);
-  scatter(clumpGeo, MJ.canopy, mounds, { colors: true, block: false, cast: false });
+  scatter(clumpGeo, MJ.canopy, mounds, { colors: true, block: false, cast: false, parent: noOutline });
 
   /* --- palms: leaning ringed trunks, drooping crowns --- */
   const palms = [[at(10.5, -9.5), 9.5, 0.25], [at(14, 15.5), 11, -0.3], [at(4.5, 13.5), 8.5, 0.2], [at(-7.5, -10), 9, 0.35], [at(-13.5, 2.5), 10.5, -0.2], [at(-10.5, 13.5), 8, 0.3],

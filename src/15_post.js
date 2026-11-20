@@ -38,7 +38,8 @@ const post = new THREE.ShaderMaterial({
       float de = max(abs(dl + dr - 2.0 * dc), abs(du + dd - 2.0 * dc)) / dc;
       vec3 nc = texture2D(tNormal, uv).xyz * 2.0 - 1.0, nr = texture2D(tNormal, uv + vec2(px.x, 0.0)).xyz * 2.0 - 1.0, nu = texture2D(tNormal, uv + vec2(0.0, px.y)).xyz * 2.0 - 1.0;
       float ne = max(1.0 - dot(nc, nr), 1.0 - dot(nc, nu));
-      return (de > 0.09 || ne > 0.45) ? 1.0 : 0.0;
+      float far = smoothstep(4.0, edgeFar, dc);                         // creases thin out with distance so far foliage doesn't turn to noise
+      return (de > 0.09 + 0.08 * far || ne > 0.45 + 0.5 * far) ? 1.0 : 0.0;
     }
     float dith(vec2 p){ return mode < 0.5 ? bayer8(p) : mode < 1.5 ? ign(p) : bayer4(p); }
     void main(){
