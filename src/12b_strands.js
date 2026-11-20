@@ -1,0 +1,132 @@
+/* ---------- sap and drool: verlet strands between moving parts of the creature that sag, stretch thin, snap and recoil,
+   and join up again when the parts come back together. Stepped at a fixed dt from scene-time deltas; on a seek (|Δt| > 0.25 s,
+   or t going backwards) every strand is re-laid analytically (a sagging parabola, or two hanging halves if it is past
+   breaking) and pre-rolled so it settles within the frame. One merged mesh, a 4-sided tube per strand. ---------- */
+const STR_H = 6, STR_S = 4, STR_DT = 1 / 90, STR_RINGS = 2 * STR_H + 2;
+const strands = [];
+let strandMesh = null, strandLastT = null;
+const _sa = new V(), _sb = new V(), _sp = new V();
+function addStrand(set, A, B, o = {}) { strands.push({ set, A, B, L0: o.L0 || 0, slack: o.slack || 1.2, snap: o.snap || 1.9, r0: o.r0 || 0.01, col: o.col || [0.95, 0.78, 0.74], always: !!o.always, broken: false,
+  p: new Float32Array(STR_H * 6), q: new Float32Array(STR_H * 6), a0: new V(), b0: new V(), a1: new V(), b1: new V(), vis: true, i: strands.length }); }
+const petalAnchor = (i, u, v, inner) => { const z = v * PETAL_LEN, k = z < PB_Z[1] ? 0 : z < PB_Z[2] ? 1 : z < PB_Z[3] ? 2 : 3, bone = petals[i].userData.bones[k];
+  const lp = petalPoint(u, v, inner); lp.z -= PB_Z[k]; lp.y += inner ? -0.005 : 0.005; return (out) => out.copy(lp).applyMatrix4(bone.matrixWorld); };
+const lobeAnchor = (ring, i) => (out) => { const m = ring.children[i % ring.children.length]; return out.set(m.position.x * 0.7, -0.03, m.position.z * 0.7).applyMatrix4(ring.matrixWorld); };
+const stoAnchor = (vi) => (out) => { const a = stomach.geometry.attributes.position; return out.set(a.getX(vi), a.getY(vi), a.getZ(vi)).applyMatrix4(stomach.matrixWorld); };
+const SETS = {
+  maw: (t) => !inGut(t) || t < T_IN - 0.2,
+  throat: (t) => inGut(t) && t > T_IN - 0.4 && t < T_GULP + 2,
+  cardia: (t) => inGut(t) && t > T_SQUEEZE + 1 && t < T_FALL + 1.2,
+  sto: (t) => inGut(t) && t > T_SPHINCTER - 0.6,
+};
+function buildStrands() {
+  const sap = [0.5, 0.56, 0.3], drool = [0.95, 0.8, 0.78], mucus = [0.92, 0.86, 0.6];
+  // 1. the petals' undersides are glued to the earth: the roar tears them free in strings
+  const save = petals.map((p) => [p.rotation.x, ...p.userData.bones.map((b) => b.rotation.x)]);
+  petals.forEach((p) => { p.rotation.x = -2.78; p.userData.bones.forEach((b) => (b.rotation.x = 0)); });
+  pitGroup.updateMatrixWorld(true);
+  const r = rnd(909);
+  petals.forEach((p, i) => {
+    for (const [u, v] of [[-0.45 + 0.2 * r(), 0.55 + 0.1 * r()], [0.35 + 0.2 * r(), 0.8 + 0.08 * r()], [(r() - 0.5) * 0.3, 0.35 + 0.1 * r()]]) {
+      const A = petalAnchor(i, u, v, false), g = A(new V()).setY(0.0), gx = g.x, gz = g.z, rr = Math.hypot(gx - PIT.x, gz - PIT.z);
+      const G = (out) => { const uu = clamp((rr - RIM) / 2.2, 0, 1); return out.set(gx, 0.012 + (pitGroup.userData.heave || 0) * Math.pow(1 - uu, 2), gz); };
+      addStrand("maw", A, G, { slack: 1.12, snap: 1.75, r0: 0.008, col: sap });
+    }
+  });
+  petals.forEach((p, i) => p.rotation.x = save[i][0]);
+  // 2. drool from the lip and the gums to the teeth below, and from the first row to the second
+  const tips0 = teethRings[0].userData.tips, tips5 = teethRings[5].userData.tips, far = (a) => Math.abs(Math.atan2(Math.sin(a - herAz), Math.cos(a - herAz))) > 0.55;
+  tips0.forEach((tp, k) => { if (k % 2 || !far(tp.a)) return; const a = tp.a + (r() - 0.5) * 0.15, rad = RIM - 0.07;
+    addStrand("maw", (out) => { const s = pitGroup.userData.gum.scale.x; return out.set(Math.cos(a) * rad * s, -0.06, Math.sin(a) * rad * s).applyMatrix4(pitGroup.matrixWorld); }, (out) => out.copy(tp.p).applyMatrix4(teethRings[0].matrixWorld), { slack: 1.3 + 0.3 * r(), snap: 2.4, r0: 0.012 + 0.006 * r(), col: drool }); });
+  tips0.forEach((tp, k) => { if (k % 3 || !far(tp.a)) return; let best = null, bd = 9; for (const t5 of tips5) { const d = Math.abs(Math.atan2(Math.sin(t5.a - tp.a), Math.cos(t5.a - tp.a))); if (d < bd) { bd = d; best = t5; } } if (!best) return;
+    addStrand("maw", (out) => out.copy(tp.p).applyMatrix4(teethRings[0].matrixWorld), (out) => out.copy(best.p).applyMatrix4(teethRings[5].matrixWorld), { slack: 1.25, snap: 2.2, r0: 0.01, col: drool }); });
+  // 3. from each petal's wet inner face down to the gums
+  petals.forEach((p, i) => { const a = herAz + ((i + 0.5) / PETALS) * Math.PI * 2, s = i % 2 ? 1 : -1;
+    addStrand("maw", petalAnchor(i, 0.35 * s, 0.16, true), (out) => out.set(Math.cos(a + s * 0.05) * (RIM - 0.04), -0.02, Math.sin(a + s * 0.05) * (RIM - 0.04)).applyMatrix4(pitGroup.matrixWorld), { slack: 1.15, snap: 2.6, r0: 0.013, col: drool }); });
+  // 4. across the throat and the second mouth: they part when it opens
+  for (let i = 0; i < 6; i++) addStrand("throat", lobeAnchor(throatRing, i * 2), lobeAnchor(throatRing, i * 2 + 4 + (i % 2)), { slack: 1.25, snap: 1.8, r0: 0.012, col: mucus });
+  for (let i = 0; i < 6; i++) addStrand("cardia", lobeAnchor(cardiaRing, i * 2), lobeAnchor(cardiaRing, i * 2 + 5), { slack: 1.25, snap: 1.8, r0: 0.012, col: mucus });
+  // 5. the stomach's ceiling: webs between the folds, and drips
+  const uv = stomach.userData.uv, pick = (lon, lat) => Math.round((1 - lat) * STO_H) * (STO_W + 1) + Math.round(lon * STO_W);
+  for (let k = 0; k < 18; k++) { const lon = r(), lat = 0.62 + 0.22 * r(), dl = (0.025 + 0.03 * r()) * (r() < 0.5 ? 1 : -1), dt = (r() - 0.5) * 0.06;
+    const ia = pick(lon, lat), ib = pick(clamp(lon + dl, 0, 1), lat + dt); if (ia === ib || !uv) continue;
+    addStrand("sto", stoAnchor(ia), stoAnchor(ib), { slack: 1.35 + 0.4 * r(), snap: 1.7, r0: 0.006 + 0.004 * r(), col: mucus, always: k % 6 === 5 }); }
+  // geometry: rings of STR_S verts per node, plus two bridge rings that close the gap when the strand is whole
+  const n = strands.length, P = new Float32Array(n * STR_RINGS * STR_S * 3), N = new Float32Array(P.length), C = new Float32Array(P.length), I = [];
+  for (let s = 0; s < n; s++) {
+    const b = s * STR_RINGS * STR_S; for (let k = 0; k < STR_RINGS * STR_S; k++) C.set(strands[s].col, (b + k) * 3);
+    const seg = (r0, r1) => { for (let j = 0; j < STR_S; j++) { const a = b + r0 * STR_S + j, bb = b + r0 * STR_S + (j + 1) % STR_S, c = b + r1 * STR_S + j, d = b + r1 * STR_S + (j + 1) % STR_S; I.push(a, c, bb, bb, c, d); } };
+    for (let k = 0; k < STR_H - 1; k++) { seg(k, k + 1); seg(STR_H + k, STR_H + k + 1); }
+    seg(2 * STR_H, 2 * STR_H + 1);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.BufferAttribute(N, 3)); g.setAttribute("color", new THREE.BufferAttribute(C, 3)); g.setIndex(I);
+  strandMesh = new THREE.Mesh(g, new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x3a2018, specular: 0xffffff, shininess: 150, transparent: true, opacity: 0.88 }));
+  strandMesh.frustumCulled = false; scene.add(strandMesh);
+  petals.forEach((p, i) => p.userData.bones.forEach((bn, k) => (bn.rotation.x = save[i][k + 1])));
+  pitGroup.updateMatrixWorld(true);
+  strands.forEach((s) => { s.A(_sa); s.B(_sb); if (!s.L0) s.L0 = _sa.distanceTo(_sb) * s.slack; });
+}
+// lay a strand out from scratch: a sagging parabola, or two halves hanging from their anchors
+function layStrand(s, A, B) {
+  const c = A.distanceTo(B), seg = s.L0 / (2 * STR_H - 1);
+  s.broken = s.always || c > s.L0 * Math.min(1.4, s.snap * 0.8);
+  for (let k = 0; k < 2 * STR_H; k++) {
+    if (s.broken) { const fromA = k < STR_H, kk = fromA ? k : 2 * STR_H - 1 - k, o = fromA ? A : B; _sp.copy(o).add(new V(0, -kk * seg * 0.85, 0)); }
+    else { const u = k / (2 * STR_H - 1), sag = Math.sqrt(Math.max(0, 3 * c * (s.L0 - c) / 8)); _sp.copy(A).lerp(B, u).y -= sag * 4 * u * (1 - u); }
+    s.p[k * 3] = s.q[k * 3] = _sp.x; s.p[k * 3 + 1] = s.q[k * 3 + 1] = _sp.y; s.p[k * 3 + 2] = s.q[k * 3 + 2] = _sp.z;
+  }
+}
+function stepStrand(s, A, B, dt) {
+  const p = s.p, q = s.q, n = 2 * STR_H, g = 3.2 * dt * dt, seg = s.L0 / (n - 1);
+  for (let k = 1; k < n - 1; k++) { const o = k * 3; for (let c = 0; c < 3; c++) { const v = (p[o + c] - q[o + c]) * 0.965; q[o + c] = p[o + c]; p[o + c] += v; } p[o + 1] -= g; }
+  for (let it = 0; it < 4; it++) {
+    p[0] = A.x; p[1] = A.y; p[2] = A.z; const e = (n - 1) * 3; p[e] = B.x; p[e + 1] = B.y; p[e + 2] = B.z;
+    for (let k = 0; k < n - 1; k++) {
+      if (s.broken && k === STR_H - 1) continue;
+      const o = k * 3, o2 = o + 3, dx = p[o2] - p[o], dy = p[o2 + 1] - p[o + 1], dz = p[o2 + 2] - p[o + 2], d = Math.hypot(dx, dy, dz) || 1e-6;
+      const f = (d - seg) / d * 0.5 * 0.55, wa = k === 0 ? 0 : 1, wb = k + 1 === n - 1 ? 0 : 1, sw = wa + wb || 1;
+      p[o] += dx * f * 2 * wa / sw; p[o + 1] += dy * f * 2 * wa / sw; p[o + 2] += dz * f * 2 * wa / sw;
+      p[o2] -= dx * f * 2 * wb / sw; p[o2 + 1] -= dy * f * 2 * wb / sw; p[o2 + 2] -= dz * f * 2 * wb / sw;
+    }
+  }
+  const c = A.distanceTo(B);
+  if (!s.broken && c > s.L0 * s.snap) s.broken = true;                       // stretched past bearing: it snaps
+  else if (s.broken && !s.always && c < s.L0 * 1.02) s.broken = false;      // the parts meet again: it rejoins
+}
+const _rt = new V(), _rn = new V(), _rb = new V(), _sUp = new V(0, 1, 0), _sX = new V(1, 0, 0);
+function writeStrand(s) {
+  const P = strandMesh.geometry.attributes.position.array, N = strandMesh.geometry.attributes.normal.array, base = s.i * STR_RINGS * STR_S, n = 2 * STR_H, p = s.p;
+  const c = Math.hypot(p[(n - 1) * 3] - p[0], p[(n - 1) * 3 + 1] - p[1], p[(n - 1) * 3 + 2] - p[2]), thin = clamp(Math.sqrt(s.L0 / Math.max(c, 1e-3)), 0.45, 1.2);
+  const ring = (slot, k, rad) => {
+    const o = k * 3, a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3;
+    _rt.set(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]); if (_rt.lengthSq() < 1e-10) _rt.set(0, 1, 0); _rt.normalize();
+    _rn.crossVectors(_rt, Math.abs(_rt.y) > 0.9 ? _sX : _sUp).normalize(); _rb.crossVectors(_rt, _rn);
+    for (let j = 0; j < STR_S; j++) { const ph = (j / STR_S) * Math.PI * 2, cx = Math.cos(ph), cy = Math.sin(ph), vi = (base + slot * STR_S + j) * 3;
+      const nx = _rn.x * cx + _rb.x * cy, ny = _rn.y * cx + _rb.y * cy, nz = _rn.z * cx + _rb.z * cy;
+      P[vi] = p[o] + nx * rad; P[vi + 1] = p[o + 1] + ny * rad; P[vi + 2] = p[o + 2] + nz * rad; N[vi] = nx; N[vi + 1] = ny; N[vi + 2] = nz; }
+  };
+  for (let k = 0; k < n; k++) {
+    const fromEnd = Math.min(k, n - 1 - k) / (STR_H - 1);                  // 0 at an anchor, 1 at the middle
+    let rad = s.r0 * (s.broken ? lerp(1.1, 0.5, Math.pow(fromEnd, 0.7)) + (fromEnd > 0.99 ? 0.25 : 0) : lerp(1.3, 0.55 * thin, Math.pow(fromEnd, 0.6)));
+    if (!s.vis) rad = 0;
+    ring(k, k, rad);
+  }
+  if (s.broken || !s.vis) { for (const slot of [n, n + 1]) for (let j = 0; j < STR_S; j++) { const vi = (base + slot * STR_S + j) * 3; P[vi] = p[0]; P[vi + 1] = p[1]; P[vi + 2] = p[2]; } }
+  else { ring(n, STR_H - 1, s.r0 * 0.55 * thin); ring(n + 1, STR_H, s.r0 * 0.55 * thin); }
+}
+function updateStrands(t) {
+  if (!strandMesh) buildStrands();
+  pitGroup.updateMatrixWorld(true); throatRing.updateMatrixWorld(true); cardiaRing.updateMatrixWorld(true); stomach.updateMatrixWorld(true);
+  const seek = strandLastT === null || t < strandLastT - 1e-6 || t - strandLastT > 0.25, dT = seek ? 0 : t - strandLastT; strandLastT = t;
+  const steps = seek ? 0 : Math.min(8, Math.round(dT / STR_DT)), dt = steps ? dT / steps : 0;
+  for (const s of strands) {
+    const vis = SETS[s.set](t), fresh = seek || (vis && !s.vis); s.vis = vis;
+    if (!vis) { if (fresh || s.wasVis !== false) writeStrand(s); s.wasVis = false; continue; }
+    s.wasVis = true;
+    s.A(s.a1); s.B(s.b1);
+    if (fresh) { layStrand(s, s.a1, s.b1); for (let k = 0; k < 45; k++) stepStrand(s, s.a1, s.b1, 1 / 60); }
+    else for (let k = 1; k <= steps; k++) { const u = k / steps; _sa.copy(s.a0).lerp(s.a1, u); _sb.copy(s.b0).lerp(s.b1, u); stepStrand(s, _sa, _sb, dt); }
+    s.a0.copy(s.a1); s.b0.copy(s.b1);
+    writeStrand(s);
+  }
+  strandMesh.geometry.attributes.position.needsUpdate = true; strandMesh.geometry.attributes.normal.needsUpdate = true;
+}
