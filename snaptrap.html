@@ -326,7 +326,7 @@ const STYLES = {
 };
 const PALETTES = { sepia: ["#2c2117", "#efe2c6"], cyan: ["#333319", "#e5ffff"], mac: ["#1b1b1b", "#f1efe4"], amber: ["#211000", "#ffb21e"], green: ["#06170b", "#46ff74"], blood: ["#1a0606", "#f0d6c8"], bone: ["#0b0b0b", "#e9dfc4"], moss: ["#10190e", "#c9d9a0"] };
 const DIFF = { easy: { gain: 0.1, drain: 0.06, deep: 1 }, normal: { gain: 0.07, drain: 0.1, deep: 1 }, hard: { gain: 0.045, drain: 0.16, deep: 1 }, nightmare: { gain: 0.0, drain: 0.3, deep: 0 } };
-const S = { staging: "clear", clutter: "lean", impact: true, style: "obra", sky: "moon", fog: 0.06, exposure: 1.25, pixel: 3, speed: 1, cam: "cine", mode: "play", diff: "normal", hand: 1, sound: true, vol: 0.7, lbx: true, hud: true };
+const S = { staging: "clear", clutter: "lean", impact: true, style: "ps1", sky: "moon", fog: 0.06, exposure: 1.25, pixel: 3, speed: 1, cam: "cine", mode: "play", diff: "normal", hand: 1, sound: true, vol: 0.7, lbx: true, hud: true };
 
 /* ---------- branch state: taken | escaped | clawed ---------- */
 let escapeAt = null, branch = "taken", meter = 0;
@@ -1921,7 +1921,7 @@ const inGut = (t) => escapeAt === null && t > T_SNAP + 0.05 && t < T_AFTER;
    11_apply_pose.js  pose -> rig; 11a_char_physics.js springs / verlet chains and lost props
    Every visible part is generated into a handful of merged meshes (one per material), skinned to the rig,
    so the whole character is ~25 draw calls. Hat and backpack are separate static meshes so they can come off. */
-const CC = { fur: 0xe8a040, cream: 0xfaf0dc, dark: 0x2a1a10, spot: 0x3b2416 };
+const CC = { fur: 0xd8862a, cream: 0xfaf0dc, dark: 0x2a1a10, spot: 0x3b2416 };
 const cnv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; };
 /* draw fn at (x, y) and at every wrapped copy, so tiled textures have no seams */
 const wrapDraw = (W, H, x, y, r, fn) => { for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) if (x + ox > -r && x + ox < W + r && y + oy > -r && y + oy < H + r) fn(x + ox, y + oy); };
@@ -1953,7 +1953,7 @@ TX.fur = (() => { const W = 512, [c, g] = cnv(W, W), r = rnd(31);
   return c; })();
 /* tail: v runs base -> tip. Orange with dark rings, cream underside, a dark tip */
 TX.tail = (() => { const W = 128, H = 512, [c, g] = cnv(W, H), r = rnd(7);
-  const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, "#e8a040"); gr.addColorStop(0.5, "#eeb052"); gr.addColorStop(0.62, "#f6dcb0"); gr.addColorStop(0.75, "#fbefd6"); gr.addColorStop(0.88, "#f6dcb0"); gr.addColorStop(1, "#e8a040");
+  const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, "#d8862a"); gr.addColorStop(0.5, "#e29a3c"); gr.addColorStop(0.62, "#f6dcb0"); gr.addColorStop(0.75, "#fbefd6"); gr.addColorStop(0.88, "#f6dcb0"); gr.addColorStop(1, "#e8a040");
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
   const bands = [0.30, 0.47, 0.62, 0.75]; g.fillStyle = "#33200f";
   const band = (v0, v1) => { for (let x = 0; x < W; x += 2) { const j0 = (r() - 0.5) * 10, j1 = (r() - 0.5) * 10; g.fillRect(x, (1 - v1) * H + j1, 2, (v1 - v0) * H + j0 - j1); } };
@@ -2016,7 +2016,7 @@ TX.leather = (() => { const W = 256, [c, g] = cnv(W, W), r = rnd(14);
   return c; })();
 /* boots: left half = shaft (front at u=.25 of the loft -> x=64 here), right half = foot (top at u=.25) */
 TX.boot = (() => { const W = 512, H = 256, [c, g] = cnv(W, H), r = rnd(15);
-  g.fillStyle = "#5e3a20"; g.fillRect(0, 0, W, H); strokes(g, W, H, 900, ["rgba(30,15,5,.25)", "rgba(170,120,80,.2)"], 6, 1.4, r, 0, 6);
+  g.fillStyle = "#4a2c18"; g.fillRect(0, 0, W, H); strokes(g, W, H, 900, ["rgba(30,15,5,.25)", "rgba(170,120,80,.2)"], 6, 1.4, r, 0, 6);
   grime(g, W, H, r, 30, "rgba(40,25,10,.25)", 26); grime(g, W, H, r, 16, "rgba(200,170,130,.18)", 20);
   const laces = (cx, y0, y1, w) => { g.fillStyle = "rgba(30,16,6,.6)"; g.fillRect(cx - w * 0.6, y0, w * 1.2, y1 - y0);
     g.strokeStyle = "#d9c09a"; g.lineWidth = 4; for (let y = y0 + 6; y < y1 - 8; y += 18) { g.beginPath(); g.moveTo(cx - w, y); g.lineTo(cx + w, y + 18); g.moveTo(cx + w, y); g.lineTo(cx - w, y + 18); g.stroke(); }
@@ -2072,9 +2072,9 @@ const MATDEF = {
   glint:   { basic: 0xffffff },
   mouth:   { color: 0x2a0a08, side: THREE.BackSide },
   hair:    { map: () => TX.hair, vc: true, side: THREE.DoubleSide, emissive: 0x1a1406 },
-  shirt:   { map: () => TX.shirt, side: THREE.DoubleSide },
+  shirt:   { map: () => TX.shirt, color: 0xcfb48a, side: THREE.DoubleSide },
   top:     { color: 0x3a2618, vc: true },
-  shorts:  { map: () => TX.shorts, side: THREE.DoubleSide },
+  shorts:  { map: () => TX.shorts, color: 0xc9ad84, side: THREE.DoubleSide },
   strap:   { map: () => TX.strap },
   leather: { map: () => TX.leather, color: 0x6e4428, vc: true },
   glove:   { map: () => TX.leather, color: 0x4e301c },
@@ -2262,7 +2262,7 @@ function armIK(A, target, hint) {
 /* ===== 08a_char_body.js ===== */
 /* ---------- body: fur lofts on the rig, then the clothes as offset lofts that share the body's weights ---------- */
 const SILVER = [0.78, 0.78, 0.75], BRASS = [0.69, 0.54, 0.25];
-const FUR_O = [0.97, 0.58, 0.17], FUR_C = [0.99, 0.93, 0.8];
+const FUR_O = [0.9, 0.46, 0.1], FUR_C = [0.99, 0.93, 0.8];
 const cMixc = (a, b, f) => [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)];
 /* torso cross-section by height (char space; pelvis at 0, spine bone .15, neck bone .58): [y, rx, front, back, cz] */
 const torsoP = profile([
@@ -2501,7 +2501,7 @@ function headNrm(d) { const e = 0.01, a = new V(1, 0, 0); if (Math.abs(d.x) > 0.
 const HEAD_ROWS = 48, HEAD_COLS = 56, LIP_ROW = 31, MOUTH_W = 0.17;
 const lipY0 = Math.cos(LIP_ROW / HEAD_ROWS * Math.PI), lipY1 = Math.cos((LIP_ROW + 1) / HEAD_ROWS * Math.PI);
 function headColor(x, y, z) {
-  const O = [244, 148, 44], C = [252, 238, 210], D = [52, 32, 18], K = [22, 12, 8];
+  const O = [228, 130, 36], C = [252, 238, 210], D = [52, 32, 18], K = [22, 12, 8];
   const front = Math.max(0, z), m = muzW(x, y, z);
   let col = O;
   const h = Math.sin(x * 91.3 + y * 47.1 + z * 13.7) * 43758.5; const n = h - Math.floor(h);
@@ -4629,7 +4629,7 @@ function shotList(t, P) {
     ["Under", T_STILL - 0.05, () => [her.clone().addScaledVector(away, -0.35).addScaledVector(side, 0.45).add(up(0.3)), wp(R.head).add(up(0.02))], 0.08],
     ["Later: the chamber, flooded", T_BONES, () => [STO.clone().addScaledVector(away, 0.95 - 0.45 * sm(T_BONES, T_BONES_END, t)).addScaledVector(side, 0.35 - 0.1 * sm(T_BONES, T_BONES_END, t)).setY(poolYAt(t) + 0.3 - 0.08 * sm(T_BONES, T_BONES_END, t)), bones.position.clone().add(up(0.12))], 0.08],
     ["Aftermath: the lantern", T_AFTER, () => [lantern.position.clone().addScaledVector(side, 1.3 - 0.25 * sm(T_AFTER, T_AFTER + 2.8, t)).addScaledVector(away, 0.6).add(up(0.3)), lantern.position.clone().add(up(0.05))], 0.08],
-    ["Aftermath: wide, it waits", T_AFTER + 1.6, () => [PIT.clone().addScaledVector(away, 5.6).addScaledVector(side, -2.0 + 0.08 * (t - T_AFTER)).add(up(2.9)), PIT.clone().add(up(-0.2))], 0.08],
+    ["Aftermath: wide, it waits", T_AFTER + 1.6, () => [PIT.clone().addScaledVector(away, 5.6).addScaledVector(side, -2.0 + 0.08 * (t - T_AFTER)).add(up(2.9)), PIT.clone().addScaledVector(away, -1.6).add(up(0.85))], 0.08],   // the pit low in frame, the ruins behind it
   ];
 }
 function gulletCam(t, ds, her) {
@@ -5139,8 +5139,8 @@ $("tqBtn").addEventListener("pointerdown", (e) => { e.preventDefault(); slashTry
 function resize() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); makeTargets(); }
 addEventListener("resize", resize);
 if (innerWidth < 760) $("knobs").open = false;
-let st0 = "obra"; try { st0 = localStorage.getItem("snaptrap-style") || "obra"; } catch (e) {}
-if (!STYLES[st0]) st0 = "obra";
+let st0 = "ps1"; try { st0 = localStorage.getItem("snaptrap-style") || "ps1"; } catch (e) {}
+if (!STYLES[st0]) st0 = "ps1";
 resize();
 applyStyle(st0);
 showTitle();
@@ -5209,7 +5209,8 @@ function frame(now) {
   else { const o = orbit; cam.position.set(o.target.x + o.r * Math.sin(o.phi) * Math.sin(o.theta), o.target.y + o.r * Math.cos(o.phi), o.target.z + o.r * Math.sin(o.phi) * Math.cos(o.theta)); cam.lookAt(o.target); }
   // director mode: hold on every cut
   if (S.mode === "director" && S.cam === "cine") {
-    const si = shotIndex(t, P), shots = shotList(t, P);
+    const si = shotIndex(t, P); let shots = shotList(t, P);
+    if (S.staging === "clear") { shots = shots.filter((s) => ESSENTIAL.has(s[0])); const bi = shots.findIndex((s) => s[0] === "The bite"); shots.splice(bi, 0, ["Shadow play: the fight at the lip", T_HANG - 0.15]); }   // the same list shotIndex counts in
     if (si !== lastShot) { if (lastShot !== -1 && playing) { playing = false; $("play").textContent = "Play"; } lastShot = si; }
     $("slateNo").textContent = `SHOT ${String(si + 1).padStart(2, "0")} · ${t.toFixed(2)}s`; $("slateName").textContent = shots[si][0];
     [...$("shots").children].forEach((b, i) => b.setAttribute("aria-pressed", i === si));

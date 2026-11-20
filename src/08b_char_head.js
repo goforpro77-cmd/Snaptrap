@@ -29,7 +29,7 @@ function headNrm(d) { const e = 0.01, a = new V(1, 0, 0); if (Math.abs(d.x) > 0.
 const HEAD_ROWS = 48, HEAD_COLS = 56, LIP_ROW = 31, MOUTH_W = 0.17;
 const lipY0 = Math.cos(LIP_ROW / HEAD_ROWS * Math.PI), lipY1 = Math.cos((LIP_ROW + 1) / HEAD_ROWS * Math.PI);
 function headColor(x, y, z) {
-  const O = [244, 148, 44], C = [252, 238, 210], D = [52, 32, 18], K = [22, 12, 8];
+  const O = [228, 130, 36], C = [252, 238, 210], D = [52, 32, 18], K = [22, 12, 8];
   const front = Math.max(0, z), m = muzW(x, y, z);
   let col = O;
   const h = Math.sin(x * 91.3 + y * 47.1 + z * 13.7) * 43758.5; const n = h - Math.floor(h);

@@ -7,16 +7,16 @@ All `src/NN*.js` chunks are concatenated in filename order into ONE closure (`((
 top-level `const` in one chunk is visible to every later chunk. New chunks may be added with a letter
 suffix to slot between existing ones (e.g. `08a_physics.js` runs after `08_character.js`).
 
-| chunk | what | owner during the rebuild |
+| chunk | what | area |
 |---|---|---|
 | 00_page.html | markup, CSS, UI panels | shared, minimal edits only (say what you changed) |
 | 01_core.js | helpers, timeline `T_*`, styles, barks, branch state | frozen |
 | 02_layout.js | world layout: PIT, LOG, ANCHOR, path, `side`/`away` | frozen (positions drive every pose and shot) |
 | 03_audio.js | procedural audio | frozen |
-| 04_textures.js, 05_renderer.js, 06_environment.js, 15_post.js, 16_sky.js | ground, foliage, ruins, sky, lights, post | environment agent |
-| 07_maw.js, 12_maw_anim.js | the pit maw, throat, gullet, stomach + their animation | creature agent |
-| 08_character.js, 11_apply_pose.js | the serval explorer: rig, mesh, face, secondary motion | character agent |
-| 09_props.js, 10_pose.js, 13_vines.js | props, pose keyframes, vines, particles | animation agent |
+| 04_textures.js, 04a_env_textures.js, 05_renderer.js, 06_environment.js, 06a_ruins.js, 06b_jungle.js, 06c_vista.js, 15_post.js, 16_sky.js | ground, foliage, temple ruins and stone face, waterfall vista, dusk sky, lights, post | environment |
+| 07_maw.js, 07a_gut.js, 12_maw_anim.js, 12a_gut_anim.js, 12b_strands.js | the pit maw, throat, gullet, stomach, their soft-body animation, sap strands | creature |
+| 08_character.js, 08a_char_body.js, 08b_char_head.js, 08c_char_gear.js, 11_apply_pose.js, 11a_char_physics.js | the serval explorer: rig, textures, body, head, gear, spring physics | character |
+| 09_props.js, 10_pose.js, 10a_layer.js, 13_vines.js | props, pose keyframes, foot/hand/look layer + leg IK, verlet vines, particles | animation |
 | 14_camera.js, 17_game.js | shots, game loop, HUD | lead |
 
 ## Rules that keep the pieces fitting
@@ -44,3 +44,8 @@ node tools/shoot.js --html /path/to/scratch/build.html --out /path/to/scratch/sh
 `--cam "x,y,z:lx,ly,lz"` fixes the camera; `--style` is any key of `STYLES` (color, ps1, obra, …); `--sky` any sky mode.
 The page exposes `window.__st` (setT, start, style, sky, camAt, cine, escapeNow, …) for scripted checks.
 Headless rendering is SwiftShader: slow (single-digit fps) but pixel-correct.
+
+## Gotcha: one shared closure
+
+Two chunks declaring the same top-level name is a SyntaxError that kills the whole page. Run
+`node tools/check_names.js src` (needs `npm i acorn`) after adding helpers.

@@ -40,7 +40,7 @@ const STYLES = {
 };
 const PALETTES = { sepia: ["#2c2117", "#efe2c6"], cyan: ["#333319", "#e5ffff"], mac: ["#1b1b1b", "#f1efe4"], amber: ["#211000", "#ffb21e"], green: ["#06170b", "#46ff74"], blood: ["#1a0606", "#f0d6c8"], bone: ["#0b0b0b", "#e9dfc4"], moss: ["#10190e", "#c9d9a0"] };
 const DIFF = { easy: { gain: 0.1, drain: 0.06, deep: 1 }, normal: { gain: 0.07, drain: 0.1, deep: 1 }, hard: { gain: 0.045, drain: 0.16, deep: 1 }, nightmare: { gain: 0.0, drain: 0.3, deep: 0 } };
-const S = { staging: "clear", clutter: "lean", impact: true, style: "obra", sky: "moon", fog: 0.06, exposure: 1.25, pixel: 3, speed: 1, cam: "cine", mode: "play", diff: "normal", hand: 1, sound: true, vol: 0.7, lbx: true, hud: true };
+const S = { staging: "clear", clutter: "lean", impact: true, style: "ps1", sky: "moon", fog: 0.06, exposure: 1.25, pixel: 3, speed: 1, cam: "cine", mode: "play", diff: "normal", hand: 1, sound: true, vol: 0.7, lbx: true, hud: true };
 
 /* ---------- branch state: taken | escaped | clawed ---------- */
 let escapeAt = null, branch = "taken", meter = 0;

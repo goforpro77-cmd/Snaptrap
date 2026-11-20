@@ -1,6 +1,6 @@
 /* ---------- body: fur lofts on the rig, then the clothes as offset lofts that share the body's weights ---------- */
 const SILVER = [0.78, 0.78, 0.75], BRASS = [0.69, 0.54, 0.25];
-const FUR_O = [0.97, 0.58, 0.17], FUR_C = [0.99, 0.93, 0.8];
+const FUR_O = [0.9, 0.46, 0.1], FUR_C = [0.99, 0.93, 0.8];
 const cMixc = (a, b, f) => [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)];
 /* torso cross-section by height (char space; pelvis at 0, spine bone .15, neck bone .58): [y, rx, front, back, cz] */
 const torsoP = profile([

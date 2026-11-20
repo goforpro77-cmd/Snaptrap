@@ -6,7 +6,7 @@
    11_apply_pose.js  pose -> rig; 11a_char_physics.js springs / verlet chains and lost props
    Every visible part is generated into a handful of merged meshes (one per material), skinned to the rig,
    so the whole character is ~25 draw calls. Hat and backpack are separate static meshes so they can come off. */
-const CC = { fur: 0xe8a040, cream: 0xfaf0dc, dark: 0x2a1a10, spot: 0x3b2416 };
+const CC = { fur: 0xd8862a, cream: 0xfaf0dc, dark: 0x2a1a10, spot: 0x3b2416 };
 const cnv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; };
 /* draw fn at (x, y) and at every wrapped copy, so tiled textures have no seams */
 const wrapDraw = (W, H, x, y, r, fn) => { for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) if (x + ox > -r && x + ox < W + r && y + oy > -r && y + oy < H + r) fn(x + ox, y + oy); };
@@ -38,7 +38,7 @@ TX.fur = (() => { const W = 512, [c, g] = cnv(W, W), r = rnd(31);
   return c; })();
 /* tail: v runs base -> tip. Orange with dark rings, cream underside, a dark tip */
 TX.tail = (() => { const W = 128, H = 512, [c, g] = cnv(W, H), r = rnd(7);
-  const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, "#e8a040"); gr.addColorStop(0.5, "#eeb052"); gr.addColorStop(0.62, "#f6dcb0"); gr.addColorStop(0.75, "#fbefd6"); gr.addColorStop(0.88, "#f6dcb0"); gr.addColorStop(1, "#e8a040");
+  const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, "#d8862a"); gr.addColorStop(0.5, "#e29a3c"); gr.addColorStop(0.62, "#f6dcb0"); gr.addColorStop(0.75, "#fbefd6"); gr.addColorStop(0.88, "#f6dcb0"); gr.addColorStop(1, "#e8a040");
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
   const bands = [0.30, 0.47, 0.62, 0.75]; g.fillStyle = "#33200f";
   const band = (v0, v1) => { for (let x = 0; x < W; x += 2) { const j0 = (r() - 0.5) * 10, j1 = (r() - 0.5) * 10; g.fillRect(x, (1 - v1) * H + j1, 2, (v1 - v0) * H + j0 - j1); } };
@@ -101,7 +101,7 @@ TX.leather = (() => { const W = 256, [c, g] = cnv(W, W), r = rnd(14);
   return c; })();
 /* boots: left half = shaft (front at u=.25 of the loft -> x=64 here), right half = foot (top at u=.25) */
 TX.boot = (() => { const W = 512, H = 256, [c, g] = cnv(W, H), r = rnd(15);
-  g.fillStyle = "#5e3a20"; g.fillRect(0, 0, W, H); strokes(g, W, H, 900, ["rgba(30,15,5,.25)", "rgba(170,120,80,.2)"], 6, 1.4, r, 0, 6);
+  g.fillStyle = "#4a2c18"; g.fillRect(0, 0, W, H); strokes(g, W, H, 900, ["rgba(30,15,5,.25)", "rgba(170,120,80,.2)"], 6, 1.4, r, 0, 6);
   grime(g, W, H, r, 30, "rgba(40,25,10,.25)", 26); grime(g, W, H, r, 16, "rgba(200,170,130,.18)", 20);
   const laces = (cx, y0, y1, w) => { g.fillStyle = "rgba(30,16,6,.6)"; g.fillRect(cx - w * 0.6, y0, w * 1.2, y1 - y0);
     g.strokeStyle = "#d9c09a"; g.lineWidth = 4; for (let y = y0 + 6; y < y1 - 8; y += 18) { g.beginPath(); g.moveTo(cx - w, y); g.lineTo(cx + w, y + 18); g.moveTo(cx + w, y); g.lineTo(cx - w, y + 18); g.stroke(); }
@@ -157,9 +157,9 @@ const MATDEF = {
   glint:   { basic: 0xffffff },
   mouth:   { color: 0x2a0a08, side: THREE.BackSide },
   hair:    { map: () => TX.hair, vc: true, side: THREE.DoubleSide, emissive: 0x1a1406 },
-  shirt:   { map: () => TX.shirt, side: THREE.DoubleSide },
+  shirt:   { map: () => TX.shirt, color: 0xcfb48a, side: THREE.DoubleSide },
   top:     { color: 0x3a2618, vc: true },
-  shorts:  { map: () => TX.shorts, side: THREE.DoubleSide },
+  shorts:  { map: () => TX.shorts, color: 0xc9ad84, side: THREE.DoubleSide },
   strap:   { map: () => TX.strap },
   leather: { map: () => TX.leather, color: 0x6e4428, vc: true },
   glove:   { map: () => TX.leather, color: 0x4e301c },

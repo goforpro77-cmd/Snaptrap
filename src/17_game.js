@@ -132,8 +132,8 @@ $("tqBtn").addEventListener("pointerdown", (e) => { e.preventDefault(); slashTry
 function resize() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); makeTargets(); }
 addEventListener("resize", resize);
 if (innerWidth < 760) $("knobs").open = false;
-let st0 = "obra"; try { st0 = localStorage.getItem("snaptrap-style") || "obra"; } catch (e) {}
-if (!STYLES[st0]) st0 = "obra";
+let st0 = "ps1"; try { st0 = localStorage.getItem("snaptrap-style") || "ps1"; } catch (e) {}
+if (!STYLES[st0]) st0 = "ps1";
 resize();
 applyStyle(st0);
 showTitle();
@@ -202,7 +202,8 @@ function frame(now) {
   else { const o = orbit; cam.position.set(o.target.x + o.r * Math.sin(o.phi) * Math.sin(o.theta), o.target.y + o.r * Math.cos(o.phi), o.target.z + o.r * Math.sin(o.phi) * Math.cos(o.theta)); cam.lookAt(o.target); }
   // director mode: hold on every cut
   if (S.mode === "director" && S.cam === "cine") {
-    const si = shotIndex(t, P), shots = shotList(t, P);
+    const si = shotIndex(t, P); let shots = shotList(t, P);
+    if (S.staging === "clear") { shots = shots.filter((s) => ESSENTIAL.has(s[0])); const bi = shots.findIndex((s) => s[0] === "The bite"); shots.splice(bi, 0, ["Shadow play: the fight at the lip", T_HANG - 0.15]); }   // the same list shotIndex counts in
     if (si !== lastShot) { if (lastShot !== -1 && playing) { playing = false; $("play").textContent = "Play"; } lastShot = si; }
     $("slateNo").textContent = `SHOT ${String(si + 1).padStart(2, "0")} · ${t.toFixed(2)}s`; $("slateName").textContent = shots[si][0];
     [...$("shots").children].forEach((b, i) => b.setAttribute("aria-pressed", i === si));
