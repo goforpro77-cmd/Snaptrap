@@ -57,7 +57,10 @@ const creepYaw = (t) => lerp(gearYaw, plantYaw, sm(T_SEE - 0.1, T_SEE + 0.5, t))
 const creepGait = () => creepGait.g || (creepGait.g = { t0: CREEP_T0, Tc: CREEP_TC, sw: 0.4, hipAt: creepHip, yawAt: creepYaw, width: 0.1, lift: 0.07, roll: 0.6,
   start: pinsAt(T_GEAR + 0.9), tStart: T_SEE + 0.3, end: pinsAt(T_KNEEL + 0.6), tEnd: T_KNEEL - 0.12 });
 const runGait = () => runGait.g || (runGait.g = { t0: RUN_T0, Tc: RUN_TC, sw: 0.6, hipAt: fleeHip, yawAt: () => awayYaw, width: 0.075, lift: 0.17,
-  start: Object.assign(pinsAt(T_FLEE - 0.001).map((p) => p.clone()), { yaw: awayYaw }), tStart: T_FLEE + 0.02 });
+  start: scramblePins(), tStart: T_FLEE + 0.02 });
+/* scrambling up: she scoots her feet in toward her hips (staggered, the push-off foot back) and drives up off them into the first stride */
+function scramblePins() { if (scramblePins.r) return scramblePins.r; const P = poseBase(T_SCRAMBLE + 0.3), r = rightOf(P.yaw), f = fwdOf(P.yaw), fk = pinsAt(T_SCRAMBLE - 0.3);
+  return (scramblePins.r = Object.assign([-1, 1].map((sg, i) => P.hip.clone().addScaledVector(r, sg * 0.12).addScaledVector(f, sg < 0 ? 0.06 : -0.12).lerp(fk[i], 0.35).setY(FOOT_Y)), { yaw: P.yaw })); }
 let _escG = null, _escGk = null;
 const escGait = () => { const k = escapeAt + branch; if (_escGk !== k) { _escGk = k; const A2 = escA2();
   _escG = { t0: escapeAt + 1.4, Tc: RUN_TC, sw: 0.6, hipAt: (tt) => escRunHip(A2, tt - escapeAt - 1.4), yawAt: () => awayYaw, width: 0.075, lift: 0.16, tStart: escapeAt + 1.42 };
@@ -95,8 +98,12 @@ function feetLayer(P, t) {
   if (t < T_FLEE + 0.2) {                                                  // thrown off her feet, then scrambling up into the run
     const w = 1 - sm(T_BURST, T_BURST + 0.15, t), pins = pinsAt(T_KNEEL + 0.6);
     if (w > 0) pins.forEach((p, i) => setFoot(P, i, { p, yaw: pins.yaw }, w, 0));
-    const wr = sm(T_SCRAMBLE + 0.15, T_FLEE + 0.02, t);
-    if (wr > 0) { const g = runGait(), F2 = [0, 1].map((i) => gaitFoot(g, i, Math.max(t, T_FLEE))); F2.forEach((f, i) => setFoot(P, i, f, wr)); hipReach(P, F2, 0.05, sm(T_FLEE, T_FLEE + 0.2, t)); }
+    const wr = sm(T_SCRAMBLE - 0.32, T_SCRAMBLE - 0.12, t);
+    if (wr > 0) { const g = runGait(), F2 = [0, 1].map((i) => gaitFoot(g, i, Math.max(t, T_FLEE)));
+      F2.forEach((f, i) => { const u = sm(T_SCRAMBLE - 0.3 + 0.08 * i, T_SCRAMBLE + 0.18 + 0.08 * i, t), fk = pinsAt(T_SCRAMBLE - 0.3)[i];
+        if (u < 1) f.p = fk.clone().lerp(f.p, u).add(new V(0, 0.12 * Math.sin(Math.PI * u), 0));
+        setFoot(P, i, f, wr, sm(T_SCRAMBLE - 0.1, T_SCRAMBLE + 0.2, t)); });
+      hipReach(P, F2, 0.05, sm(T_SCRAMBLE + 0.25, T_SCRAMBLE + 0.4, t)); }
     return;
   }
   if (t < T_TRIP + 0.14) {                                                 // the run, the vault
