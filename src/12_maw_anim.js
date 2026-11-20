@@ -18,8 +18,9 @@ function mawAngle(t) {
 }
 // lub-dub: the heart of the thing, faster as it gets hungry
 function mawBeat(t, rate) { const ph = t * rate; return Math.pow(Math.max(0, Math.sin(ph * 2 * Math.PI)), 12) + 0.55 * Math.pow(Math.max(0, Math.sin(ph * 2 * Math.PI - 0.9)), 14); }
-const PETAL_LAG = [0, 0.04, 0.08, 0.12];
+const PETAL_LAG = [0, 0.04, 0.08, 0.12], FUN_MG = 0.026;
 function pitAnim(t) {
+  herContain(t);                                                           // Act IV: nothing of her pokes out of the throat, gullet or stomach (11b)
   const SN = snapT(), tw = pulse(T_TWITCH, 0.6, t);
   let quiver = sm(T_BURST - 0.1, T_BURST + 0.2, t) * (t < SN ? 1 : 0) + tw * 2;
   if (escapeAt === null && t > T_POP && t < T_POP + 0.6) quiver += 3.5 * Math.exp(-(t - T_POP) * 7);
@@ -53,13 +54,29 @@ function pitAnim(t) {
   const inPit = escapeAt === null ? t >= T_EDGE && t < T_GULP + 0.6 : t >= T_EDGE && t < escapeAt + 0.6;
   const hugW = inPit ? (0.3 + 0.35 * quiver * 0.2 + 0.4 * sm(T_POP, T_DEEP, t) + 0.3 * sm(T_IN - 0.3, T_IN + 0.6, t)) * (escapeAt !== null ? 1 - sm(escapeAt, escapeAt + 0.5, t) : 1) : 0;
   let body = null, box = null;
-  if (hugW > 0) { body = updateHerBody().map((b) => ({ p: b.p.clone().sub(PIT), r: b.r + 0.02 })); box = bodyBox(body, 0.45); }
+  const swallow = escapeAt === null && t >= T_IN - 0.5;                       // Act IV: the walls clamp to her proxy (11b) and bulge round her
+  if (hugW > 0 && !swallow) { body = updateHerBody().map((b) => ({ p: b.p.clone().sub(PIT), r: b.r + 0.02 })); box = bodyBox(body, 0.45); }
+  if (hugW > 0 && swallow) { box = updateBodyProxy().box; box = [box[0] - PIT.x - 0.45, box[1] - 0.45, box[2] - PIT.z - 0.45, box[3] - PIT.x + 0.45, box[4] + 0.45, box[5] - PIT.z + 0.45]; }
   const skipFunnel = escapeAt === null && t > T_GULP + 1.5 && t < T_AFTER;   // the camera is down the gullet: nobody sees the funnel
+  const np = fn.userData.np, PM = fn.userData.pm || (fn.userData.pm = new Float32Array(pos.count)), PQ = fn.userData.pq || (fn.userData.pq = new Float32Array(pos.count));
+  let r0 = 1e9, r1 = -1;
     if (!skipFunnel) for (let i = 0; i < pos.count; i++) {
     const o = i * 3, y = base[o + 1], rowK = wave(y);
     let x = base[o] * rowK, z = base[o + 2] * rowK;
     if (body && inBox(box, x, y, z)) { cling(x, y, z, body, hugW, 0.45, _cl); arr[o] = _cl.x; arr[o + 1] = _cl.y; arr[o + 2] = _cl.z; }
+    else if (swallow && box && inBox(box, x, y, z)) {
+      _cl.set(x + PIT.x, y, z + PIT.z); bodyHug(_cl, hugW, 0.45, FUN_MG);
+      let push = 0; const dx = _cl.x - PIT.x, dz = _cl.z - PIT.z, rho = Math.hypot(dx, dz);   // horizontal rays out from the axis
+      if (rho > 1e-4) { const e = bodyRayExit(PIT.x, _cl.y, PIT.z, dx / rho, 0, dz / rho, FUN_MG, Math.hypot(base[o], base[o + 2]) + 0.06); if (e > rho) push = e - rho; }
+      PM[i] = push; if (push > 0) { r0 = Math.min(r0, i % np); r1 = Math.max(r1, i % np); }
+      arr[o] = _cl.x - PIT.x; arr[o + 1] = _cl.y; arr[o + 2] = _cl.z - PIT.z; continue;
+    }
     else { arr[o] = x; arr[o + 1] = y; arr[o + 2] = z; }
+    PM[i] = 0;
+  }
+  if (!skipFunnel && r1 >= 0) {                                               // spread the push into a bulge round her
+    spreadPush(PM, PQ, np, 1, FUN_SEG + 1, np, r0 - 3, r1 + 3, 3);
+    for (let i = 0; i <= FUN_SEG; i++) for (let j = Math.max(0, r0 - 3); j <= Math.min(np - 1, r1 + 3); j++) { const vi = i * np + j, m = PM[vi]; if (!(m > 0)) continue; const o = vi * 3, rr = Math.hypot(arr[o], arr[o + 2]) || 1; arr[o] *= 1 + m / rr; arr[o + 2] *= 1 + m / rr; }
   }
   if (!skipFunnel) { pos.needsUpdate = true; fn.geometry.computeVertexNormals(); weldNormals(fn.geometry, fn.userData.seams); }
   teethRings.forEach((r, i) => { const k = wave(r.userData.y); r.scale.set(k, 1, k); r.rotation.y = 0.05 * Math.sin(t * 0.6 + i) * (i < 2 || i === 5 ? 0 : 1); });

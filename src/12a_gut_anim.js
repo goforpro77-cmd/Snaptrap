@@ -7,7 +7,7 @@
 { const uv = stomach.userData.uv, n = uv.length / 2, ruga = new Float32Array(n);
   for (let i = 0; i < n; i++) { const lon = uv[i * 2], lat = uv[i * 2 + 1]; ruga[i] = stoRuga(lon, lat) * sm(0.04, 0.2, lat) * (1 - sm(0.82, 0.97, lat)); }
   stomach.userData.ruga = ruga; }
-const _w = new V();
+const _w = new V(), GUL_MG = 0.024, STO_MG = 0.036;   // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in)
 function gutAnim(t, real) {
   const on = inGut(t), epilogue = on && t >= T_BLACK;
   gullet.visible = stomach.visible = gutStuff.visible = throatRing.visible = cardiaRing.visible = mawLid.visible = on;
@@ -18,13 +18,15 @@ function gutAnim(t, real) {
   const clench = sm(T_CLENCH, T_CLENCH + 1.4, t), flood = sm(T_FLOOD, T_FLOOD + 1, t) * (1 - sm(T_STILL + 0.5, T_BLACK, t));
   const gbeat = mawBeat(t, 1.4 - 0.6 * sm(T_CLENCH, T_STILL, t)) * (epilogue ? 0.3 : 1);
   fleshU.uBeat.value = gbeat; fleshU.uHunger.value = epilogue ? 0.2 : 0.55 + 0.45 * Math.max(sq, clench);
-  const body = !epilogue && t < T_STILL + 0.6 ? updateHerBody() : null, cp = cam.position;
+  const body = !epilogue && char.visible && t < T_BLACK + 0.2 ? updateHerBody() : null, cp = cam.position;
   // the gullet: waves travel down it, the ring just above her squeezes hardest, the big squeeze clamps the whole tube around her;
   // its rings bunch and its folds deepen where it contracts, and where she is it closes over her shape
   if (t < T_FALL + 0.6) {
     const pos = gullet.geometry.attributes.position, arr = pos.array, base = gullet.userData.base, C = gullet.userData.centers, RG = gullet.userData.ring, FD = gullet.userData.fold;
     const col = gullet.geometry.attributes.color, ca = col.array;
-    const hugW = 0.15 + 0.55 * hug + 0.4 * sq, near = body && t >= T_GULP - 0.2, box = near ? bodyBox(body, 0.3) : null;
+    const hugW = 0.15 + 0.55 * hug + 0.4 * sq, near = body && t >= T_GULP - 0.2, box = near ? updateBodyProxy().box : null;
+    const PM = gullet.userData.pm || (gullet.userData.pm = new Float32Array(RG.length)), PQ = gullet.userData.pq || (gullet.userData.pq = new Float32Array(RG.length));
+    let r0 = 1e9, r1 = -1;
     for (let i = 0; i <= GUL_SEG; i++) {
       const u = i / GUL_SEG, c = C[i];
       let k = 1 - 0.07 * Math.sin(u * 38 + t * 1.5) - 0.04 * Math.sin(u * 90 - t * 3);
@@ -35,15 +37,27 @@ function gutAnim(t, real) {
       k -= 0.03 * gbeat * Math.exp(-Math.pow((u - s) / 0.3, 2));
       k = Math.max(0.36, k);
       const dc = c.distanceTo(cp); if (dc < 0.45) k = Math.max(k, Math.min(1, (dc + 0.16) / GUL_R));   // never close over the lens
-      const contr = 1 - k, cling_ = near && Math.abs(u - s) < 0.3;
+      const contr = 1 - k, cling_ = near && Math.abs(u - s) < 0.3, ringNear = near && bodyNear(c.x, c.y, c.z, GUL_MG) < GUL_R + 0.08;
       for (let j = 0; j <= GUL_RAD; j++) {
         const vi = i * (GUL_RAD + 1) + j, o = vi * 3, kk = k * (1 - 0.075 * RG[vi] - (0.03 + 0.16 * contr) * FD[vi]);
-        let x = c.x + (base[o] - c.x) * kk, y = c.y + (base[o + 1] - c.y) * kk, z = c.z + (base[o + 2] - c.z) * kk;
-        if (cling_ && inBox(box, x, y, z)) { cling(x, y, z, body, hugW, 0.3, _cl); x = _cl.x; y = _cl.y; z = _cl.z; }
+        let x = c.x + (base[o] - c.x) * kk, y = c.y + (base[o + 1] - c.y) * kk, z = c.z + (base[o + 2] - c.z) * kk, push = 0;
+        if (cling_ && x > box[0] - 0.3 && y > box[1] - 0.3 && z > box[2] - 0.3 && x < box[3] + 0.3 && y < box[4] + 0.3 && z < box[5] + 0.3) { _cl.set(x, y, z); bodyHug(_cl, hugW, 0.3, GUL_MG); x = _cl.x; y = _cl.y; z = _cl.z; }
+        if (ringNear) {                                                    // the wall goes out past every part of her on its ray from the centre line
+          const dx = x - c.x, dy = y - c.y, dz = z - c.z, rho = Math.hypot(dx, dy, dz);
+          if (rho > 1e-4) { const e = bodyRayExit(c.x, c.y, c.z, dx / rho, dy / rho, dz / rho, GUL_MG, Math.hypot(base[o] - c.x, base[o + 1] - c.y, base[o + 2] - c.z) + 0.06); if (e > rho) push = e - rho; }
+        }
+        PM[vi] = push; if (push > 0) { r0 = Math.min(r0, i); r1 = i; }
         arr[o] = x; arr[o + 1] = y; arr[o + 2] = z;
         const sh = Math.min(1.08, 0.38 + 0.3 * RG[vi] + (0.22 + 0.55 * contr) * FD[vi]) * (1 - 0.35 * contr * (1 - FD[vi]));   // crests lit, creases dark, deeper as it squeezes
         ca[o] = sh; ca[o + 1] = sh * (0.92 + 0.08 * FD[vi]); ca[o + 2] = sh;
       }
+    }
+    if (r1 >= 0) {                                                         // the push spreads into the flesh round it: a bulge, not a tent
+      spreadPush(PM, PQ, GUL_SEG + 1, GUL_RAD + 1, GUL_RAD + 1, 1, r0 - 3, r1 + 3, 3);
+      for (let i = Math.max(0, r0 - 3); i <= Math.min(GUL_SEG, r1 + 3); i++) { const c = C[i];
+        for (let j = 0; j <= GUL_RAD; j++) { const vi = i * (GUL_RAD + 1) + j, m = PM[vi]; if (!(m > 0)) continue; const o = vi * 3;
+          const dx = arr[o] - c.x, dy = arr[o + 1] - c.y, dz = arr[o + 2] - c.z, f = m / (Math.hypot(dx, dy, dz) || 1);
+          arr[o] += dx * f; arr[o + 1] += dy * f; arr[o + 2] += dz * f; } }
     }
     pos.needsUpdate = true; col.needsUpdate = true; gullet.geometry.computeVertexNormals(); weldNormals(gullet.geometry, gullet.userData.seams);
   }
@@ -57,7 +71,10 @@ function gutAnim(t, real) {
     const ca = stomach.geometry.attributes.color.array;
     const wd = away.clone().negate(), sc = stomach.scale, slow = epilogue ? 0.4 : 1;
     const breath = Math.sin(t * 1.15 * slow), ra = 0.035 + 0.06 * clench + 0.012 * (0.5 + 0.5 * breath) + 0.015 * gbeat;
-    const hugW = 0.1 + 0.55 * clench * (1 - sm(T_STILL, T_BLACK, t)), doCling = body && t > T_FALL, box = doCling ? bodyBox(body, 0.5) : null;
+    const hugW = 0.1 + 0.55 * clench * (1 - sm(T_STILL, T_BLACK, t)), doCling = body && t > T_FALL, near = body && t > T_SPHINCTER - 0.3, box = near ? updateBodyProxy().box : null;
+    const reachMax = near ? bodyReach(STO.x, STO.y, STO.z, STO_MG) : 0, nv = pos.count;
+    const PM = stomach.userData.pm || (stomach.userData.pm = new Float32Array(nv)), PQ = stomach.userData.pq || (stomach.userData.pq = new Float32Array(nv)), WS = stomach.userData.ws || (stomach.userData.ws = new Float32Array(nv * 3));
+    let r0 = 1e9, r1 = -1;
     for (let i = 0; i < pos.count; i++) { const o = i * 3, x = base[o], y = base[o + 1], z = base[o + 2], lat = uv[i * 2 + 1];
       const facing = Math.max(0, x * wd.x + z * wd.z);
       let k = 1 + 0.025 * Math.sin(y * 7 + t * 2.1 * slow) + 0.02 * Math.sin(x * 9 - t * 3.3 * slow) + 0.022 * breath * Math.sin(lat * 3.1 - t * 0.6);
@@ -66,12 +83,22 @@ function gutAnim(t, real) {
       k -= 0.05 * clench * Math.abs(Math.sin(y * 6 + x * 4 + t * 1.3));
       k -= 0.055 * clench * Math.pow(Math.max(0, Math.sin(lat * Math.PI * 3 + t * 2.4)), 3);     // contraction bands rolling down the walls
       let wx = STO.x + x * k * sc.x, wy = STO.y + y * k * sc.y, wz = STO.z + z * k * sc.z;
-      if (doCling && inBox(box, wx, wy, wz)) { cling(wx, wy, wz, body, hugW, 0.5, _cl); wx = _cl.x; wy = _cl.y; wz = _cl.z; }
+      if (doCling && wx > box[0] - 0.5 && wy > box[1] - 0.5 && wz > box[2] - 0.5 && wx < box[3] + 0.5 && wy < box[4] + 0.5 && wz < box[5] + 0.5) { _cl.set(wx, wy, wz); bodyHug(_cl, hugW, 0.5, STO_MG); wx = _cl.x; wy = _cl.y; wz = _cl.z; }
       const ex = wx - cp.x, ey = wy - cp.y, ez = wz - cp.z, dc = Math.hypot(ex, ey, ez); if (dc < 0.28) { const f = 0.28 / (dc || 1e-3); wx = cp.x + ex * f; wy = cp.y + ey * f; wz = cp.z + ez * f; }
-      arr[o] = (wx - STO.x) / sc.x; arr[o + 1] = (wy - STO.y) / sc.y; arr[o + 2] = (wz - STO.z) / sc.z;
+      let push = 0;
+      if (near) { const dx = wx - STO.x, dy = wy - STO.y, dz = wz - STO.z, rho = Math.hypot(dx, dy, dz);        // out past every part of her on its ray from the centre
+        if (rho < reachMax && rho > 1e-4) { const e = bodyRayExit(STO.x, STO.y, STO.z, dx / rho, dy / rho, dz / rho, STO_MG, Math.hypot(x * sc.x, y * sc.y, z * sc.z) + 0.06); if (e > rho) push = e - rho; } }
+      PM[i] = push; if (push > 0) { const row = Math.floor(i / (STO_W + 1)); r0 = Math.min(r0, row); r1 = Math.max(r1, row); }
+      WS[o] = wx; WS[o + 1] = wy; WS[o + 2] = wz;
       const crest = Math.sqrt(RU[i]), inw = 1 - k - ra * RU[i];                   // crests of the rugae light, the creases between them dark; where a band squeezes in, it flushes
       const sh = clamp((0.3 + 0.06 * clench) + (0.95 + 0.25 * clench) * crest + 1.6 * inw, 0.18, 1.4) * (0.75 + 0.25 * sm(0.05, 0.3, lat));
       ca[o] = sh; ca[o + 1] = sh * (0.94 - 0.06 * crest); ca[o + 2] = sh * (0.96 - 0.04 * crest); }
+    if (r1 >= 0) {                                                         // spread the push into a bulge round her
+      spreadPush(PM, PQ, STO_H + 1, STO_W + 1, STO_W + 1, 1, r0 - 3, r1 + 3, 3);
+      for (let i = Math.max(0, r0 - 3) * (STO_W + 1); i < Math.min(STO_H + 1, r1 + 4) * (STO_W + 1); i++) { const m = PM[i]; if (!(m > 0)) continue; const o = i * 3;
+        const dx = WS[o] - STO.x, dy = WS[o + 1] - STO.y, dz = WS[o + 2] - STO.z, f = m / (Math.hypot(dx, dy, dz) || 1); WS[o] += dx * f; WS[o + 1] += dy * f; WS[o + 2] += dz * f; }
+    }
+    for (let i = 0; i < nv; i++) { const o = i * 3; arr[o] = (WS[o] - STO.x) / sc.x; arr[o + 1] = (WS[o + 1] - STO.y) / sc.y; arr[o + 2] = (WS[o + 2] - STO.z) / sc.z; }
     pos.needsUpdate = true; stomach.geometry.attributes.color.needsUpdate = true; stomach.geometry.computeVertexNormals(); weldNormals(stomach.geometry, stomach.userData.seams);
   }
   // the pool: it climbs the chamber, it carries rings from where she moves, where she lands, where she grabs, and where bubbles burst
