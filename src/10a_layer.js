@@ -1,0 +1,294 @@
+/* ---------- the performance layer: planted feet, hand contacts, gaze, breath, struggle noise, seamless segment joins ----------
+   pose(t) = poseRaw(t) (the keyed segments in 10_pose.js) → blendJumps → animLayer. Still a pure function of scene time.
+   New P fields (all optional; 11_apply_pose.js may ignore them, legIKPass below consumes them after applyPose):
+     P.spineY, P.spineZ    spine yaw / side-bend relative to the pelvis (shoulders counter-rotating the hips)
+     P.ikFootL, P.ikFootR  { p: world ankle (foot-bone origin) target, w: 0..1, hint: world knee direction,
+                             yaw, pitch: world foot orientation (pitch > 0 toes down), flat: 0..1 how much of that orientation to take }
+     P.ground              true while she stands on the clearing floor: legIKPass keeps soles out of the dirt */
+const FOOT_Y = 0.059, LEG_UP = 0.42, LEG_LO = 0.42, LEG_MAX = 0.83, _Y = new V(0, 1, 0);
+const rightOf = (yaw) => new V(Math.cos(yaw), 0, -Math.sin(yaw)), fwdOf = (yaw) => new V(Math.sin(yaw), 0, Math.cos(yaw));
+const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const _eu = new THREE.Euler(0, 0, 0, "YXZ"), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
+const bodyQ = (P, q = new THREE.Quaternion()) => q.setFromEuler(_eu.set(P.pitch, P.yaw, P.roll, "YXZ"));
+/* forward kinematics of a leg straight from P (no rig): i = 0 left, 1 right */
+function fkLeg(P, i) {
+  const q = bodyQ(P).multiply(_qa.setFromAxisAngle(_Y, P.twist || 0));
+  const hipJ = new V((i ? 1 : -1) * 0.088, -0.04, 0).applyQuaternion(q).add(P.hip);
+  q.multiply(_qb.setFromAxisAngle(new V(1, 0, 0), i ? P.rHip : P.lHip));
+  const knee = new V(0, -LEG_UP, 0).applyQuaternion(q).add(hipJ);
+  q.multiply(_qb.setFromAxisAngle(new V(1, 0, 0), i ? P.rKnee : P.lKnee));
+  return { hipJ, knee, ankle: new V(0, -LEG_LO, 0).applyQuaternion(q).add(knee) };
+}
+/* feet pinned where a keyed pose puts them (cached: the keyed pose is a pure function of time) */
+const _pinC = new Map();
+function pinsAt(tRef) {
+  if (_pinC.has(tRef)) return _pinC.get(tRef);
+  const P = poseBase(tRef), r = [0, 1].map((i) => { const a = fkLeg(P, i).ankle; a.y = Math.max(a.y, FOOT_Y); return a; });
+  r.yaw = P.yaw; _pinC.set(tRef, r); return r;
+}
+/* ---- stepping: heel strikes on a clock, each foot planted exactly where the hips will pass over it at mid-stance ----
+   g: { t0 (a left heel strike), Tc (cycle = two steps), sw (swing fraction), hipAt(t), yawAt(t), width, lift, roll (heel/toe roll scale),
+        start: [pL, pR] + tStart (feet stay here until the hips move), end: [pL, pR] + tEnd (feet end here) } */
+function toePivot(p, yaw, th) { const f = fwdOf(yaw), c = Math.cos(th), s = Math.sin(th); return p.clone().addScaledVector(f, 0.16 + (-0.16 * c + 0.059 * s)).setY(p.y - FOOT_Y + 0.16 * s + 0.059 * c); }
+function heelPivot(p, yaw, th) { const f = fwdOf(yaw), c = Math.cos(-th), s = Math.sin(-th); return p.clone().addScaledVector(f, -0.07 + (0.07 * c - 0.059 * s)).setY(p.y - FOOT_Y + 0.07 * s + 0.059 * c); }
+function gaitFoot(g, i, t) {
+  const off = i * 0.5, c = (t - g.t0) / g.Tc + g.sw - off, n = Math.floor(c), f = c - n;
+  const plant = (k) => {
+    const tm = g.t0 + (k + (1 + g.sw) / 2 - g.sw + off) * g.Tc;
+    if (g.start && g.t0 + (k + off) * g.Tc < g.tStart) return { p: g.start[i].clone(), yaw: g.start.yaw };
+    if (g.end && tm > g.tEnd) return { p: g.end[i].clone(), yaw: g.end.yaw };
+    const yaw = g.yawAt(tm); return { p: g.hipAt(tm).addScaledVector(rightOf(yaw), (i ? 1 : -1) * g.width).setY(FOOT_Y), yaw };
+  };
+  const ra = (A, B) => clamp(A.p.distanceTo(B.p) / 0.4, 0, 1) * (g.roll ?? 1);
+  const TOE = 0.55, HEEL = -0.28;
+  if (f < g.sw) {                                                          // swing: toe-off → heel strike, lifted over the ground
+    const A = plant(n - 1), B = plant(n), q = f / g.sw, e = q * q * q * (q * (q * 6 - 15) + 10), k = ra(A, B);
+    const a0 = toePivot(A.p, A.yaw, TOE * k), a1 = heelPivot(B.p, B.yaw, HEEL * k), p = a0.lerp(a1, e);
+    p.y += g.lift * k * Math.sin(Math.PI * Math.pow(q, 0.8));
+    return { p, yaw: A.yaw + wrapA(B.yaw - A.yaw) * e, pitch: lerp(TOE, HEEL, sm(0.1, 0.85, q)) * k, swing: 1 - Math.abs(2 * q - 1) };
+  }
+  const B = plant(n), q = (f - g.sw) / (1 - g.sw), kin = ra(plant(n - 1), B), kout = ra(B, plant(n + 1));
+  const pitch = HEEL * kin * (1 - sm(0, 0.22, q)) + TOE * kout * sm(0.62, 1, q);
+  return { p: pitch < 0 ? heelPivot(B.p, B.yaw, pitch) : toePivot(B.p, B.yaw, pitch), yaw: B.yaw, pitch, swing: 0 };
+}
+const walkGait = () => walkGait.g || (walkGait.g = { t0: WALK_T0, Tc: WALK_TC, sw: 0.38, hipAt: walkHip, yawAt: () => Math.atan2(WALK_DIR.x, WALK_DIR.z), width: 0.095, lift: 0.1,
+  end: Object.assign([-1, 1].map((s) => G1.clone().addScaledVector(rightOf(Math.atan2(WALK_DIR.x, WALK_DIR.z)), s * 0.11).setY(FOOT_Y)), { yaw: Math.atan2(WALK_DIR.x, WALK_DIR.z) }), tEnd: WALK_TS - 0.12 });
+const creepYaw = (t) => lerp(gearYaw, plantYaw, sm(T_SEE - 0.1, T_SEE + 0.5, t));
+const creepGait = () => creepGait.g || (creepGait.g = { t0: CREEP_T0, Tc: CREEP_TC, sw: 0.4, hipAt: creepHip, yawAt: creepYaw, width: 0.1, lift: 0.07, roll: 0.6,
+  start: pinsAt(T_GEAR + 0.9), tStart: T_SEE + 0.3, end: pinsAt(T_KNEEL + 0.6), tEnd: T_KNEEL - 0.12 });
+const runGait = () => runGait.g || (runGait.g = { t0: RUN_T0, Tc: RUN_TC, sw: 0.6, hipAt: fleeHip, yawAt: () => awayYaw, width: 0.075, lift: 0.17,
+  start: scramblePins(), tStart: T_FLEE + 0.02 });
+/* scrambling up: she scoots her feet in toward her hips (staggered, the push-off foot back) and drives up off them into the first stride */
+function scramblePins() { if (scramblePins.r) return scramblePins.r; const P = poseBase(T_SCRAMBLE + 0.3), r = rightOf(P.yaw), f = fwdOf(P.yaw), fk = pinsAt(T_SCRAMBLE - 0.3);
+  return (scramblePins.r = Object.assign([-1, 1].map((sg, i) => P.hip.clone().addScaledVector(r, sg * 0.12).addScaledVector(f, sg < 0 ? 0.06 : -0.12).lerp(fk[i], 0.35).setY(FOOT_Y)), { yaw: P.yaw })); }
+let _escG = null, _escGk = null;
+const escGait = () => { const k = escapeAt + branch; if (_escGk !== k) { _escGk = k; const A2 = escA2();
+  _escG = { t0: escapeAt + 1.4, Tc: RUN_TC, sw: 0.6, hipAt: (tt) => escRunHip(A2, tt - escapeAt - 1.4), yawAt: () => awayYaw, width: 0.075, lift: 0.16, tStart: escapeAt + 1.42 };
+  _escG.start = Object.assign([-1, 1].map((sg) => A2.clone().addScaledVector(away, -0.12 + 0.1 * sg).addScaledVector(rightOf(awayYaw), sg * 0.1).setY(FOOT_Y)), { yaw: awayYaw });   // she comes up onto her feet under her hips
+  const endH = escRunHip(A2, 2.6); _escG.end = Object.assign([-1, 1].map((s) => endH.clone().addScaledVector(rightOf(awayYaw), s * 0.11).setY(FOOT_Y)), { yaw: awayYaw }); _escG.tEnd = escapeAt + 1.4 + 2.2; }
+  return _escG; };
+function setFoot(P, i, f, w, flat = 1) { const ik = { p: f.p, w, hint: fwdOf(P.yaw), yaw: f.yaw, pitch: f.pitch || 0, flat }; if (i) P.ikFootR = ik; else P.ikFootL = ik; }
+/* the hips can only be as high as the planted legs reach: this is what makes the walk bob and settle into each step */
+function hipReach(P, feet, k = 0.035, wt = 1) {
+  const r = rightOf(P.yaw); let m = Infinity;
+  feet.forEach((f, i) => { if (!f) return; const hj = P.hip.clone().addScaledVector(r, (i ? 1 : -1) * 0.088); const d = Math.hypot(hj.x - f.p.x, hj.z - f.p.z);
+    if (d > LEG_MAX * 0.97) return;                                        // a foot she is already stepping off: no hold on the hips
+    m = Math.min(m, f.p.y + 0.04 + Math.sqrt(Math.max(0, LEG_MAX * LEG_MAX - d * d))); });
+  if (m === Infinity) return;
+  const a = P.hip.y, h = clamp(0.5 + 0.5 * (m - a) / k, 0, 1); P.hip.y = lerp(a, lerp(m, a, h) - k * h * (1 - h), wt);   // smooth min
+}
+function feetLayer(P, t) {
+  if (escapeAt !== null && t >= escapeAt) {
+    const tau = t - escapeAt;
+    if (branch === "escaped" && tau >= 1.2) { const w = sm(1.2, 1.45, tau), g = escGait(), F2 = [0, 1].map((i) => gaitFoot(g, i, Math.max(t, escapeAt + 1.4))); F2.forEach((f, i) => setFoot(P, i, f, w)); hipReach(P, F2, 0.05, w); }
+    return;
+  }
+  if (t < T_GEAR + 0.6) {                                                  // the walk in, then a settling step into the crouch by the pack
+    const g = walkGait(), F2 = [0, 1].map((i) => gaitFoot(g, i, t));
+    if (t > T_GEAR - 0.1) { const pins = pinsAt(T_GEAR + 0.9);
+      F2.forEach((f, i) => { const u = sm(T_GEAR - 0.05 + 0.18 * i, T_GEAR + 0.28 + 0.18 * i, t); f.p = f.p.clone().lerp(pins[i], u); f.p.y += 0.07 * Math.sin(Math.PI * u); f.yaw = lerp(f.yaw, pins.yaw, u); f.pitch *= 1 - u; f.flat = 1 - u; }); }
+    F2.forEach((f, i) => setFoot(P, i, f, 1, f.flat ?? 1)); hipReach(P, F2, 0.035, 1 - sm(T_GEAR - 0.15, T_GEAR + 0.05, t));
+    return;
+  }
+  if (t < T_SEE + 0.2) { const pins = pinsAt(T_GEAR + 0.9); pins.forEach((p, i) => setFoot(P, i, { p, yaw: pins.yaw }, 1, 0)); return; }
+  if (t < T_BURST) {                                                       // up, turn, creep to the hole, kneel
+    const g = creepGait(), F2 = [0, 1].map((i) => gaitFoot(g, i, t)); const flat = sm(T_SEE + 0.2, T_SEE + 0.5, t) * (1 - sm(T_KNEEL - 0.15, T_KNEEL + 0.3, t));
+    F2.forEach((f, i) => setFoot(P, i, f, 1, flat)); hipReach(P, F2, 0.035, sm(T_SEE + 0.3, T_SEE + 0.6, t) * (1 - sm(T_KNEEL - 0.2, T_KNEEL, t))); return;
+  }
+  if (t < T_FLEE + 0.2) {                                                  // thrown off her feet, then scrambling up into the run
+    const w = 1 - sm(T_BURST, T_BURST + 0.15, t), pins = pinsAt(T_KNEEL + 0.6);
+    if (w > 0) pins.forEach((p, i) => setFoot(P, i, { p, yaw: pins.yaw }, w, 0));
+    const wr = sm(T_SCRAMBLE - 0.32, T_SCRAMBLE - 0.12, t);
+    if (wr > 0) { const g = runGait(), F2 = [0, 1].map((i) => gaitFoot(g, i, Math.max(t, T_FLEE)));
+      F2.forEach((f, i) => { const u = sm(T_SCRAMBLE - 0.3 + 0.08 * i, T_SCRAMBLE + 0.18 + 0.08 * i, t), fk = pinsAt(T_SCRAMBLE - 0.3)[i];
+        if (u < 1) f.p = fk.clone().lerp(f.p, u).add(new V(0, 0.12 * Math.sin(Math.PI * u), 0));
+        setFoot(P, i, f, wr, sm(T_SCRAMBLE - 0.1, T_SCRAMBLE + 0.2, t)); });
+      hipReach(P, F2, 0.05, sm(T_SCRAMBLE + 0.25, T_SCRAMBLE + 0.4, t)); }
+    return;
+  }
+  if (t < T_TRIP + 0.14) {                                                 // the run, the vault
+    const g = runGait(), F2 = [0, 1].map((i) => gaitFoot(g, i, t));
+    const vault = sm(T_LOG - 0.26, T_LOG - 0.08, t) * (1 - sm(T_LOG + 0.06, T_LOG + 0.3, t)), w = (1 - vault) * (1 - sm(T_TRIP - 0.04, T_TRIP + 0.14, t));
+    F2.forEach((f, i) => setFoot(P, i, f, w)); hipReach(P, F2, 0.05, w);
+  }
+}
+/* ---- hands: brace the fall, then claw at the dirt as she is hauled backwards (each hand digs in, is dragged, tears free and reaches again) ---- */
+const CLAW_T0 = T_TRIP + 0.62, CLAW_TC = 0.5;
+function clawHand(i, t) {
+  const off = i * 0.5, c = (t - CLAW_T0) / CLAW_TC - off, n = Math.floor(c), f = c - n, fw = fwdOf(awayYaw), sd = rightOf(awayYaw);
+  const plantAt = (k) => { const tp = CLAW_T0 + (k + off) * CLAW_TC, h = groundHip(Math.max(tp, T_TRIP + 0.45));
+    const p = h.addScaledVector(fw, 0.98 + 0.08 * hash(k, 70 + i)).addScaledVector(sd, (i ? 1 : -1) * (0.24 + 0.06 * hash(k, 72 + i)));
+    const r = Math.hypot(p.x - PIT.x, p.z - PIT.z); if (r < RIM + 0.12) p.sub(PIT).setY(0).multiplyScalar((RIM + 0.12) / r).add(PIT);
+    return { p: p.setY(0.035), tp }; };
+  const drag = (k, tt) => { const A = plantAt(k); return A.p.clone().add(groundHip(tt).sub(groundHip(A.tp)).multiplyScalar(0.82)).setY(0.03); };
+  if (f < 0.62) return drag(n, t);                                         // dug in, dragged: the furrow
+  const q = (f - 0.62) / 0.38, a = drag(n, CLAW_T0 + (n + off + 0.62) * CLAW_TC), b = plantAt(n + 1).p, e = sm(0, 1, q);
+  return a.lerp(b, e).add(new V(0, 0.16 * Math.sin(Math.PI * q), 0));
+}
+function handLayer(P, t) {
+  let fade = 1;
+  if (escapeAt !== null && t >= escapeAt) { fade = 1 - sm(escapeAt, escapeAt + 0.25, t); if (fade <= 0) return; t = escapeAt; }
+  if (t < T_TRIP + 0.25 || t > T_HANG) return;
+  const brace = sm(T_TRIP + 0.3, T_TRIP + 0.43, t) * (1 - sm(T_TRIP + 0.62, T_TRIP + 0.85, t)), claw = sm(T_TRIP + 0.55, T_TRIP + 0.75, t) * (1 - sm(T_HANG - 0.35, T_HANG - 0.1, t));
+  const h = groundHip(T_TRIP + 0.45), fw = fwdOf(awayYaw), sd = rightOf(awayYaw);
+  const sw = sm(T_SLASH - 0.45, T_SLASH - 0.3, t) * (1 - sm(T_SLASH + 0.15, T_SLASH + 0.4, t)), wrist = sm(T_WRIST - 0.05, T_WRIST + 0.05, t) * (1 - sm(T_ANCHOR - 0.35, T_ANCHOR - 0.2, t));
+  for (const i of [0, 1]) {
+    let w = Math.max(brace, claw) * fade; if (i === 0) w *= (1 - sw) * (1 - wrist);
+    if (w <= 0) continue;
+    const bp = h.clone().addScaledVector(fw, 0.82).addScaledVector(sd, (i ? 1 : -1) * 0.3).setY(0.03);
+    const p = claw > 0 ? clawHand(i, t).lerp(bp, brace / Math.max(brace + claw, 1e-3)) : bp;
+    const hint = sd.clone().multiplyScalar(i ? 0.8 : -0.8).add(new V(0, 0.9, 0)).addScaledVector(fw, -0.3);
+    const ex = i ? P.ikR : P.ikL, ew = ex ? ex.w : 0, ik = { p, w: w * (1 - ew), hint };
+    if (ex && ew > 0) ik.p = p.clone().lerp(ex.p, ew), ik.w = Math.max(w, ew), ik.hint = ex.hint;
+    ik.p = ik.p.clone(); ik.p.y = Math.max(ik.p.y, logTop(ik.p.x, ik.p.z, 0.03) + 0.03);
+    if (i) P.ikR = ik; else P.ikL = ik;
+  }
+}
+/* ---- gaze: she looks at what matters, the head leading and the shoulders following a little ---- */
+const POI = () => POI.l || (POI.l = [
+  [-1, 0, 2.5, 2.8, (t) => walkHip(t).addScaledVector(WALK_DIR, 4).addScaledVector(rightOf(walkYaw), 1.4 * fbm(t * 0.35, 81)).setY(1.1 + 0.4 * fbm(t * 0.3, 82)), 0.55],
+  [T_SWIPE1 - 0.35, T_SWIPE1 - 0.15, T_SWIPE1 + 0.2, T_SWIPE1 + 0.45, (t) => walkHip(T_SWIPE1).addScaledVector(WALK_DIR, 0.9).addScaledVector(rightOf(walkYaw), -0.35).setY(0.7), 0.8],
+  [T_SWIPE2 - 0.35, T_SWIPE2 - 0.15, T_SWIPE2 + 0.2, T_SWIPE2 + 0.45, (t) => walkHip(T_SWIPE2).addScaledVector(WALK_DIR, 0.9).addScaledVector(rightOf(walkYaw), -0.35).setY(0.7), 0.8],
+  [T_GEAR - 0.1, T_GEAR + 0.3, T_SEE - 0.45, T_SEE - 0.25, () => GEAR.clone().setY(0.12), 0.9],
+  [T_SEE - 0.4, T_SEE - 0.15, T_KNEEL + 0.2, T_KNEEL + 0.5, () => PIT.clone().addScaledVector(away, 0.8).setY(0.05), 0.85],
+  [T_KNEEL + 0.3, T_KNEEL + 0.6, T_BURST - 0.05, T_BURST + 0.02, () => PIT.clone().addScaledVector(away, RIM - 0.1).setY(0.0), 0.8],
+  [T_BURST + 0.02, T_BURST + 0.1, T_SCRAMBLE + 0.15, T_FLEE - 0.05, () => PIT.clone().setY(1.3), 0.9],
+  [T_FLEE + 0.04, T_FLEE + 0.13, T_FLEE + 0.26, T_FLEE + 0.36, () => PIT.clone().setY(0.6), 0.85],   // a glance back over her shoulder
+  [T_WRIST - 0.1, T_WRIST + 0.05, T_WRIST + 0.3, T_WRIST + 0.5, (t) => groundHip(t).addScaledVector(fwdOf(awayYaw), 1.2).addScaledVector(rightOf(awayYaw), -0.25).setY(0.1), 0.6],
+  [T_ANCHOR - 0.35, T_ANCHOR - 0.2, T_ANCHOR + 0.25, T_ANCHOR + 0.45, () => ANCHOR.clone(), 0.7],
+  [T_YANK + 0.0, T_YANK + 0.12, T_TOOTH + 0.1, T_TOOTH + 0.25, () => TOOTH_PT.clone(), 0.75],
+]);
+const _lq = new THREE.Quaternion(), _lq2 = new THREE.Quaternion(), _lE = new THREE.Euler();
+function lookLayer(P, t) {
+  if (escapeAt !== null && t >= escapeAt) return;
+  for (const [a, b, c, d, fn, wMax] of POI()) {
+    let w = sm(a, b, t) * (1 - sm(c, d, t)) * wMax; if (w <= 0) continue;
+    const tgt = fn(t), q = bodyQ(P, _lq).multiply(_lq2.setFromAxisAngle(_Y, P.twist || 0));
+    const qs = _lq2.setFromEuler(_lE.set(P.spine, P.spineY || 0, P.spineZ || 0)); q.multiply(qs);
+    const head = new V(0, 0.15, 0).applyQuaternion(bodyQ(P, new THREE.Quaternion()).multiply(new THREE.Quaternion().setFromAxisAngle(_Y, P.twist || 0))).add(P.hip).add(new V(0, 0.57, 0).applyQuaternion(q));
+    const dl = tgt.sub(head).normalize().applyQuaternion(q.invert());
+    let yaw = Math.atan2(dl.x, dl.z), pitch = Math.atan2(-dl.y, Math.hypot(dl.x, dl.z));
+    const wb = w * (1 - sm(2.1, 2.7, Math.abs(yaw)));                    // straight behind her: don't flip-flop, just let go
+    const over = clamp(Math.abs(yaw) - 0.9, 0, 0.7) * Math.sign(yaw); yaw = clamp(yaw, -0.9, 0.9); pitch = clamp(pitch, -0.6, 0.75);
+    w = wb; P.headY = lerp(P.headY, yaw, w); P.headX = lerp(P.headX, pitch, w * 0.8); P.spineY = (P.spineY || 0) + 0.6 * over * w;
+  }
+}
+/* ---- breath and struggle: never a loop. Calm breathing at rest, panting when spent, layered noise on everything when she fights ---- */
+function lifeLayer(P, t) {
+  const ex = clamp(Math.max(P.flail, 0.7 * P.fear), 0, 1), br = lerp(Math.sin(t * 1.9), Math.sin(t * 8.5), ex);
+  P.spine += 0.022 * br * (1 + ex); P.headX -= 0.014 * br; P.lSh[1] += 0.012 * br; P.rSh[1] -= 0.012 * br;
+  if (ex > 0.5) P.mouth = Math.max(P.mouth, 0.25 * (ex - 0.5) * 2 * (0.5 + 0.5 * br));
+  const a = clamp(P.flail, 0, 1.2) * clamp(P.fear, 0, 1), calm = 1 - clamp(P.fear * 2, 0, 1);
+  const N = (f, s) => fbm(t * f, s);
+  P.lSh[0] += 0.16 * a * N(3.1, 101); P.lSh[1] += 0.08 * a * N(2.7, 102); P.rSh[0] += 0.16 * a * N(3.3, 103); P.rSh[1] += 0.08 * a * N(2.9, 104);
+  P.lEl = Math.min(-0.02, P.lEl + 0.22 * a * N(3.7, 105)); P.rEl = Math.min(-0.02, P.rEl + 0.22 * a * N(3.5, 106));
+  P.lHip += 0.1 * a * N(2.4, 107); P.rHip += 0.1 * a * N(2.6, 108); P.lKnee = Math.max(0, P.lKnee + 0.14 * a * N(2.8, 109)); P.rKnee = Math.max(0, P.rKnee + 0.14 * a * N(3.0, 110));
+  P.headY += 0.1 * a * N(1.9, 111) + 0.04 * calm * N(0.45, 112); P.headX += 0.06 * a * N(2.2, 113) + 0.025 * calm * N(0.5, 114); P.headZ += 0.05 * a * N(1.7, 115) + 0.03 * calm * N(0.4, 116);
+  P.spine += 0.04 * a * N(1.6, 117); P.spineZ = (P.spineZ || 0) + 0.05 * a * N(1.3, 118);
+}
+/* ---- seamless joins: a jump between two keyed segments is measured once and decays away after the boundary (inertial blending) ---- */
+const JOINS = [T_WALK, T_SEE, T_KNEEL, T_BURST, T_FLEE, T_TRIP, T_PRONE, T_EDGE, T_HANG, T_IN - 0.4, T_GULP + 0.45, T_FALL], JOIN_W = 0.2;
+const NUMF = ["pitch", "yaw", "roll", "spine", "spineY", "spineZ", "headX", "headY", "headZ", "ear", "fear", "mouth", "squint", "lEl", "rEl", "lHip", "rHip", "lKnee", "rKnee", "tailBase", "flail", "twist", "crouchKnee"];
+const _joinC = new Map();
+function poseDelta(A, B) { const d = { hip: A.hip.clone().sub(B.hip), lSh: [A.lSh[0] - B.lSh[0], A.lSh[1] - B.lSh[1]], rSh: [A.rSh[0] - B.rSh[0], A.rSh[1] - B.rSh[1]] };
+  for (const k of NUMF) d[k] = k === "yaw" ? wrapA((A[k] || 0) - (B[k] || 0)) : (A[k] || 0) - (B[k] || 0); return d; }
+function addDelta(P, d, w) { P.hip.addScaledVector(d.hip, w); P.lSh = [P.lSh[0] + d.lSh[0] * w, P.lSh[1] + d.lSh[1] * w]; P.rSh = [P.rSh[0] + d.rSh[0] * w, P.rSh[1] + d.rSh[1] * w]; for (const k of NUMF) P[k] = (P[k] || 0) + d[k] * w; }
+function blendJumps(P, t) {
+  const esc = escapeAt !== null;
+  for (const Tb of JOINS) {
+    if (t < Tb || t >= Tb + JOIN_W || (esc && Tb >= escapeAt)) continue;
+    let d = _joinC.get(Tb); if (!d) { d = poseDelta(poseBase(Tb - 1e-4), poseBase(Tb + 1e-4)); _joinC.set(Tb, d); }
+    addDelta(P, d, 1 - sm(Tb, Tb + JOIN_W, t));
+  }
+  if (esc && t >= escapeAt && t < escapeAt + JOIN_W) {
+    const key = "esc" + escapeAt + branch; let d = _joinC.get(key);
+    if (!d) { d = poseDelta(poseBase(escapeAt), poseRaw(escapeAt + 1e-4)); _joinC.set(key, d); }
+    addDelta(P, d, 1 - sm(escapeAt, escapeAt + JOIN_W, t));
+  }
+  const e2 = esc ? escapeAt + 1.4 : -1;                                    // escaped: the scramble up into the run
+  if (esc && branch === "escaped" && t >= e2 && t < e2 + 0.3) {
+    const key = "esc2" + escapeAt; let d = _joinC.get(key);
+    if (!d) { d = poseDelta(poseRaw(e2 - 1e-4), poseRaw(e2 + 1e-4)); _joinC.set(key, d); }
+    addDelta(P, d, 1 - sm(e2, e2 + 0.3, t));
+  }
+}
+/* ---- the log: she is hauled feet-first back over the log she vaulted. Her body rides up over it (hips, then a tilt as the chest and
+   head bump across), the legs lift over it first; the clawing hands catch on its top. LOG_R / logTop(x, z) are also the rope + prop collider. ---- */
+const LOG_R = 0.205, LOG_HALF = 1.3;
+function logTop(x, z, extra = 0, soft = 0) {                                          // smoothed: a body being dragged rides up the side, it doesn't teleport onto it
+  const dx = x - LOG.x, dz = z - LOG.z, s = dx * away.x + dz * away.z, l = dx * side.x + dz * side.z, w = LOG_R + extra + 0.12 + soft;
+  if (Math.abs(l) > LOG_HALF + 0.05 || Math.abs(s) > w) return 0;
+  return (0.2 + LOG_R) * (1 - sm(0, w, Math.abs(s))) * (1 - sm(LOG_HALF - 0.1, LOG_HALF + 0.05, Math.abs(l)));
+}
+const _logSamp = [[-0.86, 0.05, 0.06, 0.25], [-0.43, 0.07, 0.09, 0.25], [0, 0.12, 0.2, 0.05], [0.4, 0.14, 0.2, 0.1], [0.72, 0.1, 0.25, 0.1]];   // along the body (+ = toward her head), radius, rest height, extra softening
+function logLayer(P, t) {
+  if (t < T_TRIP + 0.3 || t >= T_EDGE + 0.3 || (escapeAt !== null && t >= escapeAt + 0.4)) return;
+  const fw = fwdOf(P.yaw), sd = rightOf(P.yaw), L = _logSamp.map(([o, r, y0, soft]) => {
+    let m = 0; for (const lat of [-0.12, 0, 0.12]) { const x = P.hip.x + fw.x * o + sd.x * lat, z = P.hip.z + fw.z * o + sd.z * lat; m = Math.max(m, logTop(x, z, r, soft)); }
+    return Math.max(0, m + r - y0); });
+  if (Math.max(...L) <= 0) return;
+  const [lf, lk, lh, lc, lhd] = L, smax = (a, b, k = 0.06) => { const h = clamp(0.5 + 0.5 * (a - b) / k, 0, 1); return lerp(b, a, h) + k * h * (1 - h); };
+  const Lh = smax(lh, smax(0.55 * lc, 0.45 * lk));
+  const mF = smax((lc - Lh) / 0.4, (lhd - Lh) / 0.72, 0.15), mB = smax((lk - Lh) / 0.43, (lf - Lh) / 0.86, 0.15);
+  P.hip.y += Lh; P.pitch -= clamp(Math.atan(mF) * 0.8, -0.6, 0.6);         // chest up over the log (or down off it): the head end rises
+  const leg = clamp(Math.atan(mB) + 0.8 * Math.atan(mF), -0.7, 0.6);       // legs follow the log, not the torso tilt (undo the pitch change, then lie along the bump)
+  P.lHip += leg; P.rHip += leg;
+  const kf = Math.max(0, (lf - (Lh + mB * 0.86)) / 0.43); P.lKnee += 0.7 * Math.atan(kf); P.rKnee += 0.7 * Math.atan(kf);
+  P.spine -= 0.25 * Math.atan(Math.max(0, mF));
+}
+function pose(t) {
+  const P = poseRaw(t);
+  blendJumps(P, t); logLayer(P, t);
+  feetLayer(P, t); handLayer(P, t); lifeLayer(P, t); lookLayer(P, t);
+  const r = Math.hypot(P.hip.x - PIT.x, P.hip.z - PIT.z); P.ground = r > RIM + 0.2 && P.hip.y > 0;
+  return P;
+}
+/* ---------- legIKPass(P, t): the rig post-pass. Runs right after applyPose (13_vines.js wraps applyPose so nothing else has to call it).
+   Two-bone analytic leg IK (mirrors armIK), foot orientation, spine counter-rotation, and a ground clamp so soles never sink into the dirt. ---------- */
+const _lkA = new V(), _lkB = new V(), _lkM = new THREE.Matrix4(), _lkQ = new THREE.Quaternion(), _lkP = new THREE.Quaternion();
+function legIK(L, target, hint) {
+  L.hp.rotation.set(0, 0, 0); L.kn.rotation.set(0, 0, 0); L.hp.updateWorldMatrix(true, false);
+  const hp = L.hp.getWorldPosition(_lkA), d = _lkB.copy(target).sub(hp);
+  const D = clamp(d.length(), 0.05, LEG_UP + LEG_LO - 0.004); d.normalize();
+  const alpha = Math.acos(clamp((LEG_UP * LEG_UP + D * D - LEG_LO * LEG_LO) / (2 * LEG_UP * D), -1, 1));
+  const bend = Math.PI - Math.acos(clamp((LEG_UP * LEG_UP + LEG_LO * LEG_LO - D * D) / (2 * LEG_UP * LEG_LO), -1, 1));
+  const fp = hint.clone().addScaledVector(d, -hint.dot(d)); if (fp.lengthSq() < 1e-6) fp.set(0, 0, 1).addScaledVector(d, -d.z); fp.normalize();
+  const u = d.clone().multiplyScalar(Math.cos(alpha)).addScaledVector(fp, Math.sin(alpha));
+  const Z = fp.clone().multiplyScalar(Math.cos(alpha)).addScaledVector(d, -Math.sin(alpha)), Y = u.negate(), X = new V().crossVectors(Y, Z);
+  _lkM.makeBasis(X, Y, Z); _lkQ.setFromRotationMatrix(_lkM);
+  L.hp.parent.getWorldQuaternion(_lkP); L.hp.quaternion.copy(_lkP.invert().multiply(_lkQ));
+  L.kn.rotation.set(bend, 0, 0);
+}
+const _ftQ = new THREE.Quaternion(), _ftP = new THREE.Quaternion(), _ftE = new THREE.Euler(0, 0, 0, "YXZ");
+function footOrient(L, yaw, pitch, w) {
+  if (w <= 0) return; L.kn.updateWorldMatrix(true, false); L.kn.getWorldQuaternion(_ftP);
+  _ftQ.setFromEuler(_ftE.set(pitch, yaw, 0, "YXZ")); _ftQ.premultiply(_ftP.invert());
+  L.ft.quaternion.slerp(_ftQ, w);
+}
+const _sole = [new V(0, -0.059, 0.16), new V(0, -0.059, -0.07)];
+/* animPrePass(P): before applyPose, so its arm IK already sees the counter-rotated spine (applyPose only writes spine.rotation.x) */
+function animPrePass(P) { R.spine.rotation.y = P.spineY || 0; R.spine.rotation.z = P.spineZ || 0; }
+function legIKPass(P, t) {
+  animPrePass(P);
+  const legs = [R.legL, R.legR];
+  for (const L of legs) { L.hp.rotation.set(L.hp.rotation.x, 0, 0); L.kn.rotation.set(L.kn.rotation.x, 0, 0); L.ft.rotation.set(L.ft.rotation.x, 0, 0); }   // drop last frame's IK twist: FK is x-only
+  char.updateMatrixWorld(true);
+  legs.forEach((L, i) => {
+    const ik = i ? P.ikFootR : P.ikFootL;
+    if (ik && ik.w > 0) {
+      const q0 = L.hp.quaternion.clone(), k0 = L.kn.rotation.x, f0 = L.ft.quaternion.clone();
+      legIK(L, ik.p, ik.hint || fwdOf(P.yaw));
+      L.hp.quaternion.slerp(q0, 1 - ik.w); L.kn.rotation.x = lerp(k0, L.kn.rotation.x, ik.w); L.ft.quaternion.copy(f0);
+      footOrient(L, ik.yaw ?? P.yaw, ik.pitch || 0, (ik.flat ?? 1) * ik.w);
+    }
+    if (!P.ground) return;
+    L.ft.updateWorldMatrix(true, false);
+    const a = L.ft.getWorldPosition(new V());
+    if (Math.hypot(a.x - PIT.x, a.z - PIT.z) < RIM + 0.15) return;
+    if (a.y < FOOT_Y - 0.004) { a.y = FOOT_Y; const f0 = L.ft.quaternion.clone(); legIK(L, a, fwdOf(P.yaw).add(new V(0, 0.2, 0))); L.ft.quaternion.copy(f0); L.ft.updateWorldMatrix(true, false); }
+    for (const s of _sole) {                                               // tip the foot so neither toe nor heel is under the ground
+      const p = s.clone().applyMatrix4(L.ft.matrixWorld); if (p.y >= 0) continue;
+      L.ft.rotateX((s.z > 0 ? -1 : 1) * Math.asin(clamp(-p.y / Math.abs(s.z), 0, 0.9))); L.ft.updateWorldMatrix(true, false);
+    }
+  });
+}

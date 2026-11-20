@@ -1,61 +1,100 @@
+/* ---------- animation toolkit ----------
+   spr(a, d, t, z)   damped-spring step 0→1 starting at a, first crossing 1 at a+d, then overshooting and settling (z: 0.3 bouncy … 0.8 firm)
+   kick(a, d, t, z)  a transient that springs out and back (jolts, whiplash, flinches)
+   windup(a, lead, t) anticipation: swells before a big move at a and is gone just after it
+   fbm(x, seed)      smooth non-repeating noise in about [-1, 1] (struggles never loop) */
+const vnoise = (x, s) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return lerp(hash(i, s), hash(i + 1, s), u) * 2 - 1; };
+const fbm = (x, s) => 0.62 * vnoise(x, s) + 0.27 * vnoise(x * 2.13 + 5.7, s + 11) + 0.11 * vnoise(x * 4.41 + 1.3, s + 23);
+function spr(a, d, t, z = 0.45) {
+  const tau = t - a; if (tau <= 0) return 0;
+  const q = Math.sqrt(1 - z * z), w = (Math.PI - Math.atan(q / z)) / (q * d), wd = w * q;
+  return 1 - Math.exp(-z * w * tau) * (Math.cos(wd * tau) + (z / q) * Math.sin(wd * tau));
+}
+const kick = (a, d, t, z = 0.35) => spr(a, d, t, z) - spr(a + d * 0.7, d * 1.4, t, 0.7);
+const windup = (a, lead, t) => sm(a - lead, a - lead * 0.15, t) * (1 - sm(a - lead * 0.15, a + lead * 0.4, t));
+/* hip paths shared by the keyed pose and the stepping feet (so planted feet land exactly where the hips pass) */
+const WALK_DIR = G1.clone().sub(W0).setY(0).normalize(), WALK_D = Math.hypot(G1.x - W0.x, G1.z - W0.z), WALK_T1 = 3.0, WALK_TS = 4.0, WALK_V = 2 * WALK_D / (WALK_T1 + WALK_TS);
+const walkS = (t) => t <= WALK_T1 ? WALK_V * Math.max(0, t) : t >= WALK_TS ? WALK_D : WALK_V * WALK_T1 + WALK_V * (t - WALK_T1) - WALK_V * (t - WALK_T1) ** 2 / (2 * (WALK_TS - WALK_T1));
+const walkHip = (t) => W0.clone().addScaledVector(WALK_DIR, walkS(t)).setY(0);
+const creepHip = (t) => new V().lerpVectors(G1, K, easeOut(sm(T_SEE + 0.4, T_KNEEL, t))).setY(0);
+const FLEE_FROM = KB.clone().addScaledVector(away, 0.5);
+// the run accelerates out of the scramble so that she is AT the log on T_LOG (a cubic d(τ) = aτ³ + bτ² + cτ through the log and the trip mark)
+const FLEE_D = Math.hypot(S2.x - FLEE_FROM.x, S2.z - FLEE_FROM.z), FLEE_DLOG = (LOG.clone().sub(FLEE_FROM)).dot(away), FLEE_C = 0.3;
+const FLEE_AB = (() => { const t1 = T_LOG - T_FLEE, t2 = T_TRIP - T_FLEE, r1 = FLEE_DLOG - FLEE_C * t1, r2 = FLEE_D - FLEE_C * t2, det = t1 ** 3 * t2 ** 2 - t2 ** 3 * t1 ** 2;
+  return [(r1 * t2 ** 2 - r2 * t1 ** 2) / det, (t1 ** 3 * r2 - t2 ** 3 * r1) / det]; })();
+const fleeDist = (t) => { const x = clamp(t - T_FLEE, 0, T_TRIP - T_FLEE); return FLEE_AB[0] * x ** 3 + FLEE_AB[1] * x * x + FLEE_C * x; };
+const fleeHip = (t) => FLEE_FROM.clone().addScaledVector(S2.clone().sub(FLEE_FROM).setY(0).normalize(), fleeDist(t)).setY(0);
+// trip + drag: where her hips are on the ground (hauled in surges, never a steady slide)
+const groundHip = (t) => { if (t < T_PRONE) return new V().lerpVectors(S2, F, easeOut((t - T_TRIP) / (T_PRONE - T_TRIP))).setY(0);
+  const u = clamp((t - T_PRONE) / (T_EDGE - T_PRONE), 0, 1); return new V().lerpVectors(F, D, clamp(easeIn(u) + 0.045 * fbm(t * 3.1, 41) * Math.sin(Math.PI * u), 0, 1)).setY(0); };
+// gait clocks: heel strikes line up with the footstep cues in 17_game.js (walk every 0.3 s from 0.45, creep every 0.35 s from T_SEE+0.5, run every 0.2 s from T_FLEE+0.1)
+const WALK_T0 = 0.45, WALK_TC = 0.6, CREEP_T0 = T_SEE + 0.5, CREEP_TC = 0.7, RUN_T0 = T_FLEE + 0.1, RUN_TC = 0.4;
+const walkPh = (t) => 2 * Math.PI * (t - WALK_T0) / WALK_TC + Math.PI / 2;     // sin(ph) = 1 at a left heel strike (left leg forward)
+
 /* ---------- pose: everything is a pure function of scene time ---------- */
 function basePose() {
   return { hip: new V(), yaw: walkYaw, pitch: 0, roll: 0, spine: 0, headX: 0, headY: 0, headZ: 0, ear: 0, fear: 0, mouth: 0, squint: 0,
-    lSh: [0, 0.08], rSh: [0, -0.08], lEl: -0.15, rEl: -0.15, lHip: 0, rHip: 0, lKnee: 0, rKnee: 0, tailBase: 0.9, flail: 0, twist: 0, ikL: null, ikR: null, ikW: 0, crouchKnee: 0 };
+    lSh: [0, 0.08], rSh: [0, -0.08], lEl: -0.15, rEl: -0.15, lHip: 0, rHip: 0, lKnee: 0, rKnee: 0, tailBase: 0.9, flail: 0, twist: 0, ikL: null, ikR: null, ikW: 0, crouchKnee: 0,
+    spineY: 0, spineZ: 0, ikFootL: null, ikFootR: null, ground: true };
 }
 function poseBase(t) {
   const P = basePose();
   if (t < T_WALK) {                                                        // Act I: pushing in through the ferns, lantern up, machete swinging
-    const u = easeOut(t / T_WALK), a = 1 - sm(T_WALK - 0.5, T_WALK, t), ph = t * 7.2;
-    P.hip.lerpVectors(W0, G1, u); P.hip.y = 0.93 + 0.025 * a * Math.abs(Math.sin(ph));
+    const a = 1 - sm(WALK_T1 + 0.3, WALK_TS + 0.05, t), ph = walkPh(t);
+    P.hip.copy(walkHip(t)); P.hip.y = 0.93;                                // height comes from the planted feet (gaitLayer)
     P.lHip = -0.45 * a * Math.sin(ph); P.rHip = 0.45 * a * Math.sin(ph);
     P.lKnee = a * 0.75 * Math.max(0, Math.sin(ph + 1.3)); P.rKnee = a * 0.75 * Math.max(0, -Math.sin(ph + 1.3));
-    P.roll = 0.045 * a * Math.sin(ph); P.twist = 0.14 * a * Math.sin(ph);                      // hips carry the walk
-    P.lSh[0] = 0.35 * a * Math.sin(ph) - 0.3; P.lEl = -0.6; P.rSh[0] = -0.55; P.rEl = -0.85;
-    for (const ts of [T_SWIPE1, T_SWIPE2]) { const w = sm(ts - 0.35, ts - 0.08, t) * (1 - sm(ts + 0.05, ts + 0.35, t)), st = sm(ts - 0.1, ts, t); P.lSh[0] = lerp(P.lSh[0], lerp(-2.2, 0.3, st), w); P.lSh[1] = lerp(P.lSh[1], 0.45, w); P.lEl = lerp(P.lEl, lerp(-1.0, -0.1, st), w); P.spine = lerp(P.spine, 0.12 * st, w); }
-    P.yaw = Math.atan2(G1.x - W0.x, G1.z - W0.z);
+    P.roll = 0.04 * a * Math.sin(ph); P.twist = 0.15 * a * Math.sin(ph); P.spineY = -0.11 * a * Math.sin(ph);   // hips carry the walk, shoulders counter
+    P.hip.addScaledVector(new V(WALK_DIR.z, 0, -WALK_DIR.x), 0.028 * a * Math.cos(ph));                      // weight rides over the stance foot
+    P.pitch = 0.06 * a + 0.025 * a * Math.cos(2 * ph);                                                       // leaning into the ferns, a dip on each plant
+    P.lSh[0] = 0.32 * a * Math.sin(ph - 0.25) - 0.3; P.lEl = -0.6 - 0.12 * a * Math.max(0, -Math.sin(ph)); P.rSh[0] = -0.55 + 0.04 * a * Math.sin(ph); P.rEl = -0.85;
+    for (const ts of [T_SWIPE1, T_SWIPE2]) {                                // the machete: wind up across the body, hack, follow through and recover
+      const w = sm(ts - 0.38, ts - 0.12, t) * (1 - sm(ts + 0.1, ts + 0.42, t)), st = spr(ts - 0.11, 0.1, t, 0.5);
+      P.lSh[0] = lerp(P.lSh[0], lerp(-2.25, 0.35, st), w); P.lSh[1] = lerp(P.lSh[1], lerp(0.55, 0.3, st), w); P.lEl = lerp(P.lEl, lerp(-1.05, -0.1, st), w);
+      P.spine = lerp(P.spine, -0.05 + 0.17 * st, w); P.spineY = lerp(P.spineY, lerp(-0.32, 0.28, st), w); P.headX += 0.08 * w * st;
+    }
+    P.yaw = Math.atan2(WALK_DIR.x, WALK_DIR.z);
     const look = sm(2.6, 3.0, t) * (1 - sm(3.8, 4.2, t));
     P.headY = look * 0.6 * Math.sin((t - 2.6) * 3.5); P.headX = 0.12 * look; P.ear = 0.4 * look;
   }
   if (t >= T_WALK && t < T_SEE) {                                          // the last camp: crouch, lantern low, read the pack
-    const c = sm(T_GEAR, T_GEAR + 0.6, t);
+    const c = spr(T_GEAR, 0.5, t, 0.62);
     P.hip.copy(G1); P.hip.y = lerp(0.93, 0.5, c); P.yaw = lerp(Math.atan2(G1.x - W0.x, G1.z - W0.z), gearYaw, c);
     P.lKnee = 1.6 * c; P.rKnee = 2.2 * c; P.lHip = -1.4 * c; P.rHip = -0.9 * c; P.crouchKnee = c; P.pitch = 0.35 * c;
     P.rSh = [lerp(-0.55, -0.9, c), -0.25]; P.rEl = lerp(-0.85, -0.6, c); P.lSh = [-0.3 - 0.5 * c, 0.3]; P.lEl = -0.6;
-    P.headX = 0.45 * c; P.headY = 0.25 * Math.sin((t - T_GEAR) * 2.2) * c; P.ear = 0.7 * c; P.tailBase = 0.9 + 0.3 * c;
+    P.headX = 0.45 * c; P.headY = 0.25 * fbm((t - T_GEAR) * 0.9, 3) * c; P.spine = 0.08 * c; P.ear = 0.7 * c; P.tailBase = 0.9 + 0.3 * c;
   }
   if (t >= T_SEE && t < T_KNEEL) {                                         // …what's that? stand, turn, creep toward the hole
-    const s = sm(T_SEE, T_SEE + 0.45, t), w = sm(T_SEE + 0.4, T_KNEEL, t), ph = t * 5.4, a = s * (1 - sm(T_KNEEL - 0.3, T_KNEEL, t));
-    P.hip.lerpVectors(G1, K, easeOut(w)); P.hip.y = lerp(0.5, 0.9, s) + 0.02 * a * Math.abs(Math.sin(ph));
+    const s = spr(T_SEE, 0.45, t, 0.7), ph = 2 * Math.PI * (t - CREEP_T0) / CREEP_TC + Math.PI / 2, a = s * (1 - sm(T_KNEEL - 0.3, T_KNEEL, t));
+    P.hip.copy(creepHip(t)); P.hip.y = lerp(0.5, 0.9, s);
     P.yaw = lerp(gearYaw, plantYaw, sm(T_SEE - 0.1, T_SEE + 0.5, t));
     P.lKnee = lerp(1.6, 0.6 * a * Math.max(0, Math.sin(ph + 1.3)), s); P.rKnee = lerp(2.2, 0.6 * a * Math.max(0, -Math.sin(ph + 1.3)), s); P.crouchKnee = 1 - s;
     P.lHip = lerp(-1.4, -0.3 * a * Math.sin(ph), s); P.rHip = lerp(-0.9, 0.3 * a * Math.sin(ph), s); P.pitch = lerp(0.35, 0.18, s);
-    P.rSh = [-1.05, -0.2]; P.rEl = -0.5; P.lSh = [-0.5, 0.35]; P.lEl = -1.0;
+    P.rSh = [-1.05, -0.2]; P.rEl = -0.5; P.lSh = [-0.5 + 0.06 * a * Math.sin(ph), 0.35]; P.lEl = -1.0; P.twist = 0.08 * a * Math.sin(ph); P.spineY = -0.06 * a * Math.sin(ph);
     P.headX = lerp(0.45, 0.3, s); P.headY = lerp(0.5, 0, sm(T_SEE - 0.15, T_SEE + 0.3, t)); P.ear = 0.9; P.tailBase = 1.2;
   }
   if (t >= T_KNEEL && t < T_BURST) {                                       // kneel at the rim, lower the lantern, poke the lip with the machete; it twitches
-    const k = sm(T_KNEEL, T_KNEEL + 0.5, t), pk = sm(T_POKE - 0.3, T_POKE, t) * (1 - sm(T_TWITCH + 0.25, T_TWITCH + 0.5, t)), fr = sm(T_TWITCH, T_TWITCH + 0.12, t);
+    const k = sm(T_KNEEL, T_KNEEL + 0.5, t), pk = sm(T_POKE - 0.3, T_POKE, t) * (1 - sm(T_TWITCH + 0.25, T_TWITCH + 0.5, t)), fr = spr(T_TWITCH, 0.09, t, 0.32) * (1 - 0.35 * sm(T_TWITCH + 0.5, T_BURST - 0.1, t));
     P.hip.copy(K); P.hip.y = lerp(0.9, 0.52, k); P.yaw = plantYaw; P.pitch = 0.3 * k + 0.25 * pk - 0.2 * fr;
     P.rKnee = 2.3 * k; P.rHip = -0.6 * k; P.lKnee = 1.7 * k; P.lHip = -1.5 * k; P.crouchKnee = k;
     P.rSh = [lerp(-1.05, -1.3, k) + 0.2 * fr, -0.25]; P.rEl = -0.4;
     P.lSh = [lerp(-0.5, lerp(-1.55, -1.0, fr), pk), 0.25]; P.lEl = lerp(-1.0, -0.15, pk);
-    P.headX = 0.55 - 0.3 * fr; P.ear = lerp(1, -1, fr); P.fear = 0.25 * fr; P.tailBase = 1.2 + 0.4 * fr; P.spine = 0.15 * pk;
+    P.headX = 0.55 - 0.3 * fr - 0.25 * kick(T_TWITCH, 0.07, t); P.ear = lerp(1, -1, Math.min(1, fr)); P.fear = 0.25 * fr; P.tailBase = 1.2 + 0.4 * fr; P.spine = 0.15 * pk;
   }
   if (t >= T_BURST && t < T_FLEE) {                                        // Act II: thrown back onto her tail, scramble up
-    const b = sm(T_BURST, T_BURST + 0.22, t), s = sm(T_SCRAMBLE, T_FLEE, t);
-    P.hip.lerpVectors(K, KB, easeOut(b)); P.hip.addScaledVector(away, 0.5 * s); P.hip.y = lerp(lerp(0.52, 0.26, b), 0.88, s);
-    P.yaw = lerp(plantYaw, awayYaw, sm(T_SCRAMBLE + 0.1, T_FLEE, t)); P.pitch = lerp(lerp(0.3, -0.55, b), 0.35, s); P.roll = 0.15 * Math.sin(t * 20) * (1 - s);
+    const b = spr(T_BURST, 0.2, t, 0.42), s = spr(T_SCRAMBLE, 0.38, t, 0.6), whip = kick(T_BURST, 0.08, t, 0.3);
+    P.hip.lerpVectors(K, KB, b); P.hip.addScaledVector(away, 0.5 * s); P.hip.y = lerp(lerp(0.52, 0.26, b), 0.88, s);
+    P.yaw = lerp(plantYaw, awayYaw, sm(T_SCRAMBLE + 0.1, T_FLEE, t)); P.pitch = lerp(lerp(0.3, -0.55, b), 0.35, s); P.roll = 0.15 * fbm(t * 9, 31) * (1 - Math.min(1, s));
     P.rKnee = lerp(2.3, 0.9, b) * (1 - s) + 0.8 * s; P.lKnee = lerp(1.7, 0.6, b) * (1 - s) + 0.5 * s; P.rHip = lerp(-0.6, -1.5, b) * (1 - s) - 0.6 * s; P.lHip = lerp(-1.5, -1.2, b) * (1 - s) - 0.2 * s;
     P.rSh = [lerp(-1.3, 1.6, b) * (1 - s) - 0.7 * s, -0.5]; P.lSh = [lerp(-1.0, 1.4, b) * (1 - s) - 0.6 * s, 0.5]; P.rEl = P.lEl = -0.3;
-    P.headX = -0.2 * b; P.ear = -1; P.fear = 1; P.mouth = 1 - 0.5 * s; P.flail = 0.6; P.tailBase = 1.8;
+    P.headX = -0.2 * b - 0.45 * whip; P.spine = -0.25 * whip; P.ear = -1; P.fear = 1; P.mouth = 1 - 0.5 * s; P.flail = 0.6; P.tailBase = 1.8;
   }
   if (t >= T_FLEE && t < T_TRIP) {                                         // the run: duck the whip, vault the log
-    const u = (t - T_FLEE) / (T_TRIP - T_FLEE), ph = (t - T_FLEE) * 15;
-    const from = KB.clone().addScaledVector(away, 0.5);
-    P.hip.lerpVectors(from, S2, u); P.hip.y = 0.9 + 0.03 * Math.abs(Math.sin(ph));
+    const ph = 2 * Math.PI * (t - RUN_T0) / RUN_TC + Math.PI / 2;
+    P.hip.copy(fleeHip(t)); P.hip.y = 0.92 + 0.035 * Math.max(0, -Math.cos(2 * ph));   // airborne between strides
     P.yaw = awayYaw; P.pitch = 0.28; P.ear = -1; P.fear = 1; P.mouth = 0.4;
     P.lHip = -0.85 * Math.sin(ph); P.rHip = 0.85 * Math.sin(ph); P.lKnee = 1.05 * Math.max(0, Math.sin(ph + 1.2)); P.rKnee = 1.05 * Math.max(0, -Math.sin(ph + 1.2));
-    P.lSh[0] = 0.8 * Math.sin(ph); P.rSh[0] = -0.8 * Math.sin(ph); P.lEl = P.rEl = -1.3;
+    P.lSh[0] = 0.8 * Math.sin(ph); P.rSh[0] = -0.8 * Math.sin(ph); P.lEl = P.rEl = -1.3; P.twist = 0.18 * Math.sin(ph); P.spineY = -0.16 * Math.sin(ph); P.roll = 0.04 * Math.sin(ph);
     const duck = sm(T_WHIP - 0.12, T_WHIP, t) * (1 - sm(T_WHIP + 0.1, T_WHIP + 0.3, t));
     P.pitch += 0.45 * duck; P.headX = -0.5 * duck; P.hip.y -= 0.14 * duck; P.lKnee += 0.4 * duck; P.rKnee += 0.4 * duck;
     const v = sm(T_LOG - 0.22, T_LOG - 0.05, t) * (1 - sm(T_LOG + 0.08, T_LOG + 0.3, t));
@@ -63,44 +102,48 @@ function poseBase(t) {
     P.lSh[0] = lerp(P.lSh[0], -1.3, v); P.rSh[0] = lerp(P.rSh[0], -1.4, v); P.lSh[1] = lerp(P.lSh[1], 0.5, v); P.rSh[1] = lerp(P.rSh[1], -0.5, v); P.pitch += 0.3 * v;
     const land = sm(T_LOG + 0.08, T_LOG + 0.18, t) * (1 - sm(T_LOG + 0.25, T_LOG + 0.4, t)); P.hip.y -= 0.08 * land; P.spine = 0.15 * land;
   }
-  if (t >= T_TRIP && t < T_PRONE) {                                        // yanked, falls forward onto her face
-    const u = sm(T_TRIP, T_PRONE, t);
-    P.hip.lerpVectors(S2, F, easeOut((t - T_TRIP) / (T_PRONE - T_TRIP))); P.hip.y = lerp(0.9, 0.2, easeIn(u * 1.1));
-    P.yaw = awayYaw; P.pitch = lerp(0.28, 1.42, easeIn(u)); P.ear = -1; P.fear = 1; P.mouth = 1;
-    P.lSh = [lerp(0, -2.7, u), 0.2]; P.rSh = [lerp(0, -2.6, u), -0.2]; P.lEl = P.rEl = -0.3;
-    P.lHip = P.rHip = 0.15 * (1 - u); P.lKnee = 0.5 * (1 - u); P.rKnee = 0.4 * (1 - u); P.headX = -0.6 * u; P.squint = 0.6 * u;
+  if (t >= T_TRIP && t < T_PRONE) {                                        // caught mid-stride: the ankle is yanked from under her, she pitches forward, throws her hands out and slams down
+    const u = sm(T_TRIP, T_PRONE, t), yk = spr(T_TRIP, 0.1, t, 0.4), hit = T_TRIP + 0.45, imp = kick(hit, 0.07, t, 0.3), flat = sm(T_TRIP + 0.22, T_PRONE, t);
+    const ph0 = 2 * Math.PI * (T_TRIP - RUN_T0) / RUN_TC + Math.PI / 2, lH0 = -0.85 * Math.sin(ph0);
+    P.hip.copy(groundHip(t)); P.hip.y = lerp(0.9, 0.2, easeIn(u * 1.1)) + 0.035 * imp;
+    P.yaw = awayYaw + 0.08 * yk * (1 - flat); P.pitch = lerp(0.28, 1.42, easeIn(u)) + 0.22 * yk * (1 - flat) - 0.06 * imp; P.roll = -0.12 * yk * (1 - flat); P.ear = -1; P.fear = 1; P.mouth = 1;
+    const brace = spr(T_TRIP + 0.06, 0.28, t, 0.5);
+    P.lSh = [lerp(0.8 * Math.sin(ph0), -2.65, brace), 0.25 + 0.15 * imp]; P.rSh = [lerp(-0.8 * Math.sin(ph0), -2.55, brace), -0.25 - 0.15 * imp];
+    P.lEl = -0.3 - 0.55 * imp; P.rEl = -0.3 - 0.55 * imp;
+    P.lHip = lerp(lerp(lH0, 0.75, yk), 0.08, flat); P.rHip = lerp(lerp(-lH0, -0.7, sm(T_TRIP, T_TRIP + 0.2, t)), 0.1, flat);   // the caught leg goes back, the free one stabs forward for a step that never comes
+    P.lKnee = lerp(lerp(0.4, 0.1, yk), 0.15, flat); P.rKnee = lerp(0.9, 0.3, flat);
+    P.headX = -0.6 * u - 0.35 * imp; P.spine = -0.12 * yk * (1 - flat) + 0.12 * imp; P.squint = 0.6 * u + 0.4 * imp; P.flail = 0.6;
   }
   if (t >= T_PRONE && t < T_EDGE) {                                        // dragged back toward the pit, clawing furrows; the slash; the wrist vine; the waist vine
     const u = (t - T_PRONE) / (T_EDGE - T_PRONE);
-    const prog = clamp(easeIn(u) + 0.04 * Math.sin(u * 30) * (1 - u), 0, 1);
-    P.hip.lerpVectors(F, D, prog); P.hip.y = 0.2 + 0.02 * Math.sin(t * 20);
-    P.yaw = awayYaw + 0.12 * Math.sin(t * 5); P.pitch = 1.42; P.roll = 0.1 * Math.sin(t * 7); P.ear = -1; P.fear = 1; P.mouth = 0.6 + 0.3 * Math.sin(t * 9);
+    P.hip.copy(groundHip(t)); P.hip.y = 0.2 + 0.015 * fbm(t * 8, 42);
+    P.yaw = awayYaw + 0.12 * fbm(t * 1.7, 43); P.pitch = 1.42; P.roll = 0.11 * fbm(t * 2.3, 44); P.ear = -1; P.fear = 1; P.mouth = 0.6 + 0.35 * fbm(t * 3.3, 45);
     const c = t * 9;
     P.lSh = [-2.7 + 0.5 * Math.sin(c), 0.25]; P.rSh = [-2.7 + 0.5 * Math.sin(c + Math.PI), -0.25];
     P.lEl = -0.3 - 0.6 * Math.max(0, Math.sin(c + 0.8)); P.rEl = -0.3 - 0.6 * Math.max(0, -Math.sin(c + 0.8));
-    P.lHip = 0.1 + 0.12 * Math.sin(t * 14); P.rHip = 0.1 - 0.12 * Math.sin(t * 14); P.lKnee = 0.25 + 0.25 * Math.sin(t * 14 + 1); P.rKnee = 0.25 - 0.25 * Math.sin(t * 14 + 1);
-    P.headX = -0.7; P.headY = 0.25 * Math.sin(t * 3); P.spine = -0.15; P.flail = 0.6;
-    const sw = sm(T_SLASH - 0.4, T_SLASH - 0.15, t) * (1 - sm(T_SLASH + 0.2, T_SLASH + 0.45, t)), strike = sm(T_SLASH - 0.12, T_SLASH, t);
+    P.lHip = 0.1 + 0.16 * fbm(t * 4.6, 46); P.rHip = 0.1 + 0.16 * fbm(t * 4.3, 47); P.lKnee = 0.3 + 0.3 * fbm(t * 5.1, 48); P.rKnee = 0.3 + 0.3 * fbm(t * 4.9, 49);   // kicking against the vine
+    P.headX = -0.7; P.headY = 0.3 * fbm(t * 1.3, 50); P.spine = -0.15; P.flail = 0.6;
+    const sw = sm(T_SLASH - 0.4, T_SLASH - 0.15, t) * (1 - sm(T_SLASH + 0.2, T_SLASH + 0.45, t)), strike = spr(T_SLASH - 0.12, 0.12, t, 0.5);
     P.twist = 1.15 * sw; P.spine = lerp(P.spine, -0.55, sw); P.headX = lerp(P.headX, -0.2, sw); P.headY = lerp(P.headY, 0, sw);
     P.lSh = [lerp(P.lSh[0], lerp(-2.4, 0.5, strike), sw), lerp(P.lSh[1], 0.4, sw)]; P.lEl = lerp(P.lEl, lerp(-1.2, -0.15, strike), sw);
     P.lKnee = lerp(P.lKnee, 0.7, sw); P.lHip = lerp(P.lHip, -0.3, sw); P.squint = 0.5 * strike * sw;
-    const wr = sm(T_WRIST, T_WRIST + 0.15, t);                            // the wrist vine hauls her machete arm straight out ahead of her
+    const wr = Math.min(spr(T_WRIST, 0.12, t, 0.38), 1.12), jw = kick(T_WRIST, 0.07, t); P.hip.addScaledVector(away, -0.07 * jw); P.pitch -= 0.08 * jw;                            // the wrist vine hauls her machete arm straight out ahead of her
     P.lSh = [lerp(P.lSh[0], -3.0 + 0.1 * Math.sin(t * 17), wr), lerp(P.lSh[1], 0.25, wr)]; P.lEl = lerp(P.lEl, -0.1, wr); P.headY = lerp(P.headY, -0.3, wr); P.mouth = lerp(P.mouth, 1, wr);
-    const ws = sm(T_WAIST, T_WAIST + 0.2, t); P.hip.y += 0.06 * ws; P.pitch -= 0.15 * ws; P.spine = lerp(P.spine, 0.2, ws); P.flail += 0.3 * ws;
+    const ws = spr(T_WAIST, 0.16, t, 0.4), jt = kick(T_WAIST, 0.08, t); P.hip.addScaledVector(away, -0.09 * jt); P.hip.y += 0.06 * ws + 0.04 * jt; P.headX -= 0.3 * jt; P.pitch -= 0.15 * ws; P.spine = lerp(P.spine, 0.2, ws); P.flail += 0.3 * ws;
   }
   if (t >= T_EDGE) {                                                       // Act III: over the lip and the fight in the maw
     const u = sm(T_EDGE, T_HANG, t);
     const p0 = D.clone().setY(0.2), p1 = PIT.clone().addScaledVector(away, 1.85).setY(0.2), p2 = PIT.clone().addScaledVector(away, 1.35).setY(-0.15);
     const q = 1 - u;
     P.hip.copy(p0.multiplyScalar(q * q * q)).addScaledVector(p1, 3 * q * q * u).addScaledVector(p2, 3 * q * u * u).addScaledVector(H1, u * u * u);
-    const reach = sm(T_ANCHOR - 0.25, T_ANCHOR, t), pull = sm(T_ANCHOR, T_ANCHOR + 0.45, t), pop = sm(T_POP, T_DEEP, t), haul = sm(T_DEEP + 0.1, T_HAUL, t);
-    const yank = sm(T_YANK - 0.12, T_YANK, t), tooth = sm(T_TOOTH, T_TOOTH + 0.15, t), bite = sm(T_BITE, T_BITE + 0.2, t), bitten = sm(T_BITEHIT + 0.15, T_BITEHIT + 0.35, t);
-    const lunge = sm(T_LUNGE, T_LUNGE + 0.25, t), fin = sm(T_SNAP - 0.1, T_SNAP + 0.02, t);
-    let depth = -0.42; depth = lerp(depth, -0.2, pull); depth = lerp(depth, -0.88, pop); depth = lerp(depth, -0.52, haul); depth = lerp(depth, -0.95, yank); depth = lerp(depth, -1.12, tooth); depth = lerp(depth, -1.0, bitten); depth = lerp(depth, -0.64, lunge); depth = lerp(depth, -2.1, fin);
+    const reach = sm(T_ANCHOR - 0.25, T_ANCHOR, t), pull = sm(T_ANCHOR, T_ANCHOR + 0.45, t), pop = spr(T_POP, 0.17, t, 0.42), haul = sm(T_DEEP + 0.1, T_HAUL, t);
+    const yank = spr(T_YANK - 0.12, 0.12, t, 0.4), tooth = sm(T_TOOTH, T_TOOTH + 0.15, t), bite = sm(T_BITE, T_BITE + 0.2, t), bitten = sm(T_BITEHIT + 0.15, T_BITEHIT + 0.35, t);
+    const lunge = spr(T_LUNGE, 0.25, t, 0.55), gather = windup(T_LUNGE, 0.3, t), fin = sm(T_SNAP - 0.1, T_SNAP + 0.02, t);
+    let depth = -0.42; depth = lerp(depth, -0.2, pull); depth = lerp(depth, -0.88, pop); depth = lerp(depth, -0.52, haul); depth = lerp(depth, -0.95, yank); depth = lerp(depth, -1.12, tooth); depth = lerp(depth, -1.0, bitten); depth = lerp(depth, -0.64, lunge); depth -= 0.07 * gather; depth = lerp(depth, -2.1, fin);
     if (t >= T_HANG) P.hip.set(PIT.x, depth, PIT.z).addScaledVector(away, funnelR(Math.max(depth, -1.6)) - 0.18);
     const deep = Math.max(pop, haul, yank) * (1 - lunge), w = t * 10, k = 1 + 0.8 * deep;
-    P.hip.addScaledVector(side, 0.03 * Math.sin(t * 6) * k + 0.05 * Math.sin(t * 13) * yank * (1 - tooth));
-    P.yaw = awayYaw + 0.1 * Math.sin(t * 3.5) * k; P.roll = 0.12 * Math.sin(t * 6) * k; P.ear = -1; P.fear = 1;
+    P.hip.addScaledVector(side, 0.035 * fbm(t * 2.2, 61) * k + 0.05 * fbm(t * 6.5, 62) * Math.min(1, yank) * (1 - tooth));
+    P.yaw = awayYaw + 0.1 * fbm(t * 1.4, 63) * k; P.roll = 0.12 * fbm(t * 2.1, 64) * k; P.ear = -1; P.fear = 1;
     let pitch = lerp(1.42, 0.42, u); pitch = lerp(pitch, 0.62, pop); pitch = lerp(pitch, 0.78, haul); pitch = lerp(pitch, 0.4, yank); pitch = lerp(pitch, 0.75, bite); pitch = lerp(pitch, 0.3, lunge); pitch = lerp(pitch, 0.1, fin); P.pitch = pitch;
     let lSh = [lerp(-2.7, -1.75, u) + 0.2 * k * Math.sin(w), lerp(0.38, 1.0, u)], rSh = [lerp(-2.7, -1.75, u) + 0.2 * k * Math.sin(w + 2.1), lerp(-0.38, -1.0, u)];
     let lEl = -0.55 - 0.3 * Math.max(0, Math.sin(w + 1)), rEl = -0.55 - 0.3 * Math.max(0, Math.sin(w + 3));
@@ -126,14 +169,14 @@ function poseBase(t) {
     if (haulIK > 0) { P.ikL = { p: GRIP_IN_L, w: haulIK, hint: hintOut(-1) }; P.ikR = { p: GRIP_IN_R, w: haulIK, hint: hintOut(1) }; }
     if (toothIK > 0) P.ikR = { p: TOOTH_PT.clone().add(new V(0, 0.12, 0)), w: toothIK, hint: hintOut(1) };
     if (lungeIK > 0) { P.ikL = { p: GRIP_L, w: lungeIK, hint: hintOut(-1) }; P.ikR = { p: GRIP_R, w: lungeIK, hint: hintOut(1) }; }
-    const kick = Math.sin(t * 11);
-    P.lHip = lerp(lerp(0.1, -0.25, u) + 0.35 * Math.sin(t * 9) * u, -0.9 + 0.3 * kick, deep); P.rHip = lerp(lerp(0.1, -0.25, u) - 0.35 * Math.sin(t * 9) * u, -0.9 - 0.3 * kick, deep);
-    P.lKnee = lerp(0.3 + 0.3 * Math.max(0, Math.sin(t * 9)), 1.2 + 0.3 * Math.max(0, kick), deep); P.rKnee = lerp(0.3 + 0.3 * Math.max(0, -Math.sin(t * 9)), 1.2 + 0.3 * Math.max(0, -kick), deep);
+    const kk = fbm(t * 4.2, 65), kr = fbm(t * 4.0, 66);
+    P.lHip = lerp(lerp(0.1, -0.25, u) + 0.35 * Math.sin(t * 9) * u, -0.9 + 0.35 * kk, deep); P.rHip = lerp(lerp(0.1, -0.25, u) - 0.35 * Math.sin(t * 9) * u, -0.9 + 0.35 * kr, deep);
+    P.lKnee = lerp(0.3 + 0.3 * Math.max(0, Math.sin(t * 9)), 1.2 + 0.35 * Math.max(0, kk), deep); P.rKnee = lerp(0.3 + 0.3 * Math.max(0, -Math.sin(t * 9)), 1.2 + 0.35 * Math.max(0, kr), deep);
     P.lHip = lerp(P.lHip, -0.5 + 0.25 * Math.sin(t * 12), lunge); P.rHip = lerp(P.rHip, -0.4 - 0.25 * Math.sin(t * 12), lunge); P.lKnee = lerp(P.lKnee, 0.8, lunge); P.rKnee = lerp(P.rKnee, 0.9, lunge);
     P.lHip = lerp(P.lHip, -0.3, fin); P.rHip = lerp(P.rHip, -0.2, fin); P.lKnee = lerp(P.lKnee, 0.4, fin); P.rKnee = lerp(P.rKnee, 0.3, fin);
     P.spine = lerp(0.08 * Math.sin(t * 7) * k, -0.18, deep); P.headX = lerp(lerp(-0.7, -0.8, u), -0.95, deep);
     P.headX = lerp(P.headX, 0.55, bite * (1 - bitten)); P.headZ = 0.35 * Math.sin(t * 9) * bite * (1 - bitten) * sm(T_BITEHIT - 0.02, T_BITEHIT, t);   // the bite: head down, shaking the vine like prey
-    P.headX = lerp(P.headX, -1.05, lunge); P.headX = lerp(P.headX, -0.5, fin); P.headY = 0.3 * Math.sin(t * 4) * (1 - fin) * (1 - lunge);
+    P.headX = lerp(P.headX, -1.05, lunge) + 0.25 * gather; P.spine += 0.15 * gather; P.headX = lerp(P.headX, -0.5, fin); P.headY = 0.3 * Math.sin(t * 4) * (1 - fin) * (1 - lunge);
     P.mouth = lerp(0.7 + 0.3 * Math.sin(t * 8), 1, pop); P.mouth = lerp(P.mouth, 1, bite); P.mouth = lerp(P.mouth, 0.35, bitten); P.mouth = lerp(P.mouth, 0.9, lunge * 0.5 + fin);
     P.squint = 0.4 * pop * (1 - haul) + 0.9 * sm(T_BITEHIT, T_BITEHIT + 0.05, t) * (1 - bitten) + 0.3 * fin;
     P.flail = 0.8 + 0.2 * deep; P.tailBase = 1.9;
@@ -195,7 +238,7 @@ function swallowPose(P, t) {
   P.hip.copy(top).lerp(landP, fall); P.hip.y = lerp(top.y, landP.y, fall * fall); P.hip.lerp(wallP, crawl);
   const Qf = {}; orientAlong(Qf, dTop, true);
   const kneelYaw = awayYaw + Math.PI;
-  P.pitch = lerp(Qf.pitch, 0.85, sm(0.2, 1, fall)); P.yaw = lerp(Qf.yaw, kneelYaw, fall); P.roll = 0.3 * Math.sin(t * 6) * (1 - land);
+  P.pitch = lerp(Qf.pitch, 0.85, sm(0.2, 1, fall)); P.yaw = Qf.yaw + Math.atan2(Math.sin(kneelYaw - Qf.yaw), Math.cos(kneelYaw - Qf.yaw)) * fall; P.roll = 0.3 * Math.sin(t * 6) * (1 - land);
   P.pitch = lerp(P.pitch, 0.25, crawl); P.pitch = lerp(P.pitch, 0.1, pound);
   P.lHip = lerp(-0.1, -1.45, fall); P.rHip = lerp(-0.1, -1.35, fall); P.lKnee = lerp(0.2, 2.0, fall); P.rKnee = lerp(0.2, 2.05, fall);
   P.lHip = lerp(P.lHip, -1.6, crawl); P.rHip = lerp(P.rHip, -1.55, crawl); P.lKnee = lerp(P.lKnee, 2.25, crawl); P.rKnee = lerp(P.rKnee, 2.2, crawl);
@@ -217,7 +260,8 @@ function swallowPose(P, t) {
     P.rSh = [lerp(P.rSh[0], -1.4, grab), lerp(P.rSh[1], -0.5, grab)]; P.rEl = lerp(P.rEl, -0.3, grab);
   }
   if (stab > 0) {                                                          // the stab: everything she has, into the wall; the wall takes the blade and keeps it
-    P.ikL = { p: STAB_PT.clone().addScaledVector(away, 0.28 + 0.12 * stuck), w: stab * (1 - sm(T_CLENCH + 0.2, T_CLENCH + 1.0, t)), hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.3) };
+    const g0 = P.ikL; P.ikL = { p: STAB_PT.clone().addScaledVector(away, 0.28 + 0.12 * stuck), w: stab * (1 - sm(T_CLENCH + 0.2, T_CLENCH + 1.0, t)), hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.3) };
+    if (g0 && g0.w > 0) { P.ikL.p = g0.p.clone().lerp(P.ikL.p, P.ikL.w / (P.ikL.w + g0.w)); P.ikL.w = Math.max(g0.w, P.ikL.w); }   // from the grab straight into the stab, no drop
     P.pitch = lerp(P.pitch, 0.35, stab); P.spine = lerp(P.spine, 0.25, stab); P.headX = lerp(P.headX, -0.3, stab); P.mouth = lerp(P.mouth, 1, stab); P.squint = lerp(P.squint, 0.8, stab * (1 - stuck));
     P.rSh = [lerp(P.rSh[0], -1.7, stab), lerp(P.rSh[1], -0.5, stab)]; P.rEl = lerp(P.rEl, -0.5, stab);
     P.hip.y -= 0.06 * stab;
@@ -245,15 +289,18 @@ function swallowPose(P, t) {
     }
   }
 }
-/* branches: escaped (kick free before the lip) / clawed out (over the lip from inside the maw) */
-function pose(t) {
+let _escA1 = null, _escA1k = null;
+const escA1 = () => { if (_escA1k !== escapeAt) { const h = poseBase(escapeAt).hip; _escA1k = escapeAt; _escA1 = PIT.clone().addScaledVector(away, Math.max(RIM + 0.75, Math.hypot(h.x - PIT.x, h.z - PIT.z) + 0.35)).setY(0.22); } return _escA1.clone(); };
+const escA2 = () => escA1().addScaledVector(away, 0.45).setY(0.91);
+const escRunHip = (A2, r) => { const x = clamp(r - 1.2, 0, 1); return A2.clone().addScaledVector(away, 3.0 * clamp(r, 0, 1.2) + 3.0 * (x - x * x / 2)).setY(0); };
+/* branches: escaped (kick free before the lip) / clawed out (over the lip from inside the maw). poseRaw is the keyed performance; pose() (10a) layers feet, hands, gaze, breath and noise on it */
+function poseRaw(t) {
   if (escapeAt === null || t < escapeAt) return poseBase(t);
   const P0 = poseBase(escapeAt), P = poseBase(escapeAt), tau = t - escapeAt;
   P.ikL = P.ikR = null; P.twist = 0;
   if (branch === "escaped") {
-    const d0 = Math.hypot(P0.hip.x - PIT.x, P0.hip.z - PIT.z);
-    const A1 = PIT.clone().addScaledVector(away, Math.max(RIM + 0.75, d0 + 0.35)).setY(0.22);
-    const A2 = A1.clone().addScaledVector(away, 0.45).setY(0.91);
+    const A1 = escA1();
+    const A2 = escA2();
     const u1 = sm(0, 0.75, tau), u2 = sm(0.75, 1.4, tau);
     P.ear = -1 + 1.3 * sm(4.2, 5.0, tau); P.fear = 1 - sm(3.5, 5, tau); P.mouth = 1 - 0.6 * sm(2.5, 4, tau);
     if (tau < 1.4) {
@@ -266,10 +313,10 @@ function pose(t) {
       P.lKnee = 0.4 + 0.6 * u2; P.rKnee = 0.4 + 0.3 * Math.max(0, Math.sin(tau * 14));
       P.headX = lerp(-0.7, 0, u2); P.headY = 0; P.spine = -0.1; P.flail = 1 - 0.5 * u2;
     } else {
-      const r = tau - 1.4, x = clamp(r - 1.2, 0, 1);
-      const dist = 3.0 * Math.min(r, 1.2) + 3.0 * (x - x * x / 2);
-      const runAmt = 1 - sm(1.9, 2.4, r), ph = r * 15;
-      P.hip.copy(A2).addScaledVector(away, dist); P.hip.y = 0.9 + 0.035 * runAmt * Math.abs(Math.sin(ph)) - 0.04 * (1 - runAmt);
+      const r = tau - 1.4;
+      const runAmt = 1 - sm(1.9, 2.4, r), ph = 2 * Math.PI * r / RUN_TC + Math.PI / 2;
+      P.hip.copy(escRunHip(A2, r)); P.hip.y = 0.92 + 0.035 * runAmt * Math.max(0, -Math.cos(2 * ph)) - 0.04 * (1 - runAmt);
+      P.twist = 0.16 * runAmt * Math.sin(ph); P.spineY = -0.14 * runAmt * Math.sin(ph);
       const look = sm(2.5, 3.2, r);
       P.yaw = lerp(awayYaw, plantYaw, look); P.pitch = 0.3 * runAmt + 0.12 * (1 - runAmt) * (1 - look); P.roll = 0;
       P.lHip = -0.85 * runAmt * Math.sin(ph); P.rHip = 0.85 * runAmt * Math.sin(ph);

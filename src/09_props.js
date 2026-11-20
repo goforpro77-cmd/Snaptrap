@@ -45,6 +45,22 @@ const ash = new THREE.Points(ashGeo, new THREE.PointsMaterial({ color: 0xffffff,
 const BIRD_N = 26, birdPos = new Float32Array(BIRD_N * 6), birdGeo = new THREE.BufferGeometry(); birdGeo.setAttribute("position", new THREE.BufferAttribute(birdPos, 3));
 const birds = new THREE.LineSegments(birdGeo, new THREE.LineBasicMaterial({ color: 0xffffff })); birds.frustumCulled = false; overlay.add(birds);
 const THORN_N = 22;
+/* rope meshes: a fixed-topology tapered tube whose vertices are rewritten from the verlet points each frame (no geometry rebuilds) */
+const ROPE_RAD = 8;
+function ropeTube(rings, mat) {
+  const g = new THREE.BufferGeometry(), n = rings * (ROPE_RAD + 1), idx = [], uv = new Float32Array(n * 2);
+  for (let i = 0; i < rings; i++) for (let a = 0; a <= ROPE_RAD; a++) { const k = i * (ROPE_RAD + 1) + a; uv[k * 2] = a / ROPE_RAD; uv[k * 2 + 1] = i / (rings - 1) * 6; }
+  for (let i = 0; i < rings - 1; i++) for (let a = 0; a < ROPE_RAD; a++) { const p0 = i * (ROPE_RAD + 1) + a, q0 = p0 + ROPE_RAD + 1; idx.push(p0, q0, p0 + 1, p0 + 1, q0, q0 + 1); }
+  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, mat); m.castShadow = true; m.frustumCulled = false; m.visible = false; m.userData.rings = rings; scene.add(m); return m;
+}
+const leafGeo = (() => { const g = new THREE.CircleGeometry(1, 7); const p = g.attributes.position;   // a pointed leaf, cupped along its midrib
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXYZ(i, x * 0.38 * (1 - 0.35 * y), y, 0.18 * x * x); } g.translate(0, 1, 0); g.computeVertexNormals(); return g; })();
+const VLEAF_N = 7;
+const vineLeaves = new THREE.InstancedMesh(leafGeo, new THREE.MeshLambertMaterial({ color: 0x5f7d38, side: THREE.DoubleSide }), 6 * VLEAF_N + 5);
+vineLeaves.castShadow = true; vineLeaves.frustumCulled = false; scene.add(vineLeaves);
 const vines = [
   { root: PIT.clone().addScaledVector(away, 1.15).addScaledVector(side, 0.45).setY(-0.7), t0: T_BURST, t1: T_TRIP + 0.05, tgt: "ankleL", r: 0.05, coil: 0.075, cutAt: T_SLASH, miss: true },
   { root: PIT.clone().addScaledVector(away, 1.15).addScaledVector(side, -0.45).setY(-0.7), t0: T_BURST + 0.15, t1: T_TRIP + 0.12, tgt: "ankleR", r: 0.05, coil: 0.075 },
@@ -52,10 +68,12 @@ const vines = [
   { root: PIT.clone().addScaledVector(away, 1.05).setY(-1.0), t0: T_WAIST - 0.45, t1: T_WAIST, tgt: "waist", r: 0.06, coil: 0.2 },
   { root: PIT.clone().addScaledVector(away, 0.95).addScaledVector(side, 0.3).setY(-0.9), t0: T_EDGE - 0.25, t1: T_EDGE + 0.15, tgt: "chest", r: 0.055, coil: 0.22, cutAt: T_BITEHIT + 0.2 },
   { root: PIT.clone().addScaledVector(away, 0.6).addScaledVector(side, 0.9).setY(-1.6), t0: T_BITE - 0.35, t1: T_BITE, tgt: "neck", r: 0.04, coil: 0.09, cutAt: T_BITEHIT + 0.2 },
-].map((v, i) => { const m = new THREE.Mesh(new THREE.BufferGeometry(), M.vine); m.castShadow = true; m.frustumCulled = false; scene.add(m);
-  const im = new THREE.InstancedMesh(new THREE.ConeGeometry(0.016, 0.07, 4), M.tooth, THORN_N); im.castShadow = true; im.frustumCulled = false; scene.add(im); return { ...v, mesh: m, thorns: im, i }; });
+].map((v, i) => {
+  const im = new THREE.InstancedMesh(new THREE.ConeGeometry(0.016, 0.07, 4), M.tooth, THORN_N); im.castShadow = true; im.frustumCulled = false; scene.add(im);
+  return { ...v, mesh: ropeTube(72, M.vine), stub: ropeTube(24, M.vine), thorns: im, i };
+});
 // the whip that misses: a vine that cracks past her head and smacks the log
-const whipVine = new THREE.Mesh(new THREE.BufferGeometry(), M.vine); whipVine.castShadow = true; whipVine.frustumCulled = false; whipVine.visible = false; scene.add(whipVine);
+const whipVine = ropeTube(48, M.vine);
 // claw furrows in the dirt along the drag line, and scrape marks on the lip
 const furrows = [];
 { const mat = lam(0x3a3020);
@@ -76,13 +94,35 @@ function placeThorns(v, curve, shown) {
   }
   v.thorns.instanceMatrix.needsUpdate = true;
 }
+let herAtEscape = null, _slashPt = null, _sceneT = 0;
+function slashPt() { if (!_slashPt) { const h = poseBase(T_SLASH).hip; _slashPt = h.clone().addScaledVector(away, -0.75).setY(0.12); } return _slashPt; }
+/* ballistics with linear air drag k, closed form: x(τ) = x0 + v/k (1 − e^−kτ), y(τ) = y0 + (vy + g/k)/k (1 − e^−kτ) − (g/k) τ.
+   flight(): up to `bounces` bounces on the clearing floor (restitution e, friction mu), then rests; over the pit hole it just keeps falling.
+   Pure in τ (no state), so scrubbing is free. Returns true once it has come to rest. */
+function flight(o, v, tau, k, g, e, mu, bounces, floor, out) {
+  let px = o.x, py = o.y, pz = o.z, vx = v.x, vy = v.y, vz = v.z, t0 = 0;
+  const Y = (y0, vy0, tt) => y0 + (vy0 + g / k) / k * (1 - Math.exp(-k * tt)) - g / k * tt;
+  const ex = (tt) => (1 - Math.exp(-k * tt)) / k;
+  for (let b = 0; b <= bounces; b++) {
+    const tr = tau - t0, ta = vy > 0 ? Math.log((vy + g / k) / (g / k)) / k : 0;
+    let hi = (py - floor + (Math.max(vy, 0) + g / k) / k) * k / g + 0.05, th = -1;
+    if (py >= floor - 1e-4 && Y(py, vy, hi) <= floor) { let lo = ta; for (let it = 0; it < 16; it++) { const m = (lo + hi) / 2; if (Y(py, vy, m) > floor) lo = m; else hi = m; } th = hi; }
+    const hx = th > 0 ? px + vx * ex(th) : 0, hz = th > 0 ? pz + vz * ex(th) : 0;
+    const overHole = th > 0 && Math.hypot(hx - PIT.x, hz - PIT.z) < RIM - 0.05;
+    if (th < 0 || overHole || th >= tr) { out.set(px + vx * ex(tr), Y(py, vy, tr), pz + vz * ex(tr)); return false; }
+    if (b === bounces) { out.set(hx, floor, hz); return true; }
+    const d = Math.exp(-k * th); px = hx; pz = hz; py = floor;
+    vx *= d * mu; vz *= d * mu; vy = -((vy + g / k) * d - g / k) * e; t0 += th;
+  }
+  return false;
+}
 const DUST_N = 520, dustPos = new Float32Array(DUST_N * 3);
 const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
 const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false }));
 dust.frustumCulled = false; overlay.add(dust);
-let herAtEscape = null, _slashPt = null;
-function slashPt() { if (!_slashPt) { const h = poseBase(T_SLASH).hip; _slashPt = h.clone().addScaledVector(away, -0.75).setY(0.12); } return _slashPt; }
+let _bl = null, _blK = null;
 function burstList() {
+  const key = escapeAt + branch; if (_blK === key) return _bl;
   const L = [
     { t0: T_POKE, o: K.clone().addScaledVector(away, -0.55).setY(0.12), n: 14, up: [0.3, 0.9], out: 0.4, seed: 21 },
     { t0: T_BURST - 0.05, o: PIT.clone().addScaledVector(away, RIM + 0.05).setY(0.1), n: 90, up: [2, 4.6], out: 1.5, seed: 1 },
@@ -98,34 +138,85 @@ function burstList() {
     { t0: T_BITEHIT + 0.03, o: BITE_PT.clone().add(new V(0, 0.1, 0)), n: 50, up: [0.8, 2.2], out: 1.2, seed: 13 },
     { t0: T_LUNGE + 0.1, o: PIT.clone().addScaledVector(away, RIM).setY(0.14), n: 24, up: [0.5, 1.3], out: 0.7, seed: 14 },
   ];
-  if (escapeAt === null) { L.push({ t0: T_SNAP, o: PIT.clone().setY(0.3), n: 120, up: [1.5, 4.2], out: 2.4, seed: 3 }); }
-  else { L.push({ t0: escapeAt, o: herAtEscape || PIT.clone().addScaledVector(away, RIM), n: 60, up: [1.5, 3.5], out: 1.8, seed: 4 }); L.push({ t0: snapT(), o: PIT.clone().setY(0.3), n: 90, up: [1.5, 4.2], out: 2.4, seed: 5 }); }
-  return L;
+  // footfalls in the run kick up dirt; each clawed hold in the drag throws a spray out of the furrow
+  for (let k = 0; k < 6; k++) { const ts = RUN_T0 + k * RUN_TC / 2; if (ts > T_TRIP) break; const f = gaitFoot(runGait(), k % 2, ts + 0.01).p; L.push({ t0: ts, o: f.setY(0.04), n: 6, up: [0.3, 0.9], out: 0.5, seed: 30 + k }); }
+  for (let k = 0; k < 8; k++) for (const i of [0, 1]) { const ts = CLAW_T0 + (k + i * 0.5 + 0.55) * CLAW_TC; if (ts > T_EDGE + 0.3) continue; L.push({ t0: ts, o: clawHand(i, ts).setY(0.04), n: 5, up: [0.4, 1.1], out: 0.55, seed: 40 + k * 2 + i, back: true }); }
+  if (escapeAt === null) L.push({ t0: T_SNAP, o: PIT.clone().setY(0.3), n: 120, up: [1.5, 4.2], out: 2.4, seed: 3 });
+  else {
+    for (let i = L.length - 1; i >= 0; i--) if (L[i].t0 > escapeAt) L.splice(i, 1);
+    L.push({ t0: escapeAt, o: herAtEscape || PIT.clone().addScaledVector(away, RIM), n: 60, up: [1.5, 3.5], out: 1.8, seed: 4 }); L.push({ t0: snapT(), o: PIT.clone().setY(0.3), n: 90, up: [1.5, 4.2], out: 2.4, seed: 5 });
+    if (branch === "escaped") for (let k = 0; k < 8; k++) { const ts = escapeAt + 1.4 + k * RUN_TC / 2; L.push({ t0: ts, o: gaitFoot(escGait(), k % 2, ts + 0.01).p.setY(0.04), n: 5, up: [0.3, 0.9], out: 0.5, seed: 60 + k }); }
+  }
+  _blK = key; _bl = L; return L;
 }
+const _dv = new V(), _dp = new V();
 function updateDust(t) {
+  _sceneT = t;
   let slot = 0;
   const lean = S.clutter === "lean" ? 0.5 : 1;
-  for (const b of burstList()) for (let i = 0; i < b.n * lean && slot < DUST_N; i++, slot++) {
-    const tau = t - b.t0;
-    if (tau < 0 || tau > 1.8) { dustPos[slot * 3 + 1] = -50; continue; }
-    const a = hash(i, b.seed) * Math.PI * 2, sp = b.out * (0.3 + hash(i, b.seed + 9) * 0.7), vy = lerp(b.up[0], b.up[1], hash(i, b.seed + 17));
-    const x = b.o.x + Math.cos(a) * sp * tau, z = b.o.z + Math.sin(a) * sp * tau; let y = b.o.y + vy * tau - 4.9 * tau * tau;
-    if (y < 0.02) y = 0.02;
-    dustPos[slot * 3] = x; dustPos[slot * 3 + 1] = y; dustPos[slot * 3 + 2] = z;
+  for (const b of burstList()) for (let i = 0; i < Math.ceil(b.n * lean) && slot < DUST_N; i++, slot++) {
+    const tau = t - b.t0, life = 1.4 + 0.9 * hash(i, b.seed + 31);
+    if (tau < 0 || tau > life) { dustPos[slot * 3 + 1] = -50; continue; }
+    const a = hash(i, b.seed) * Math.PI * 2, sp = b.out * (0.3 + hash(i, b.seed + 9) * 0.7) * 1.6, vy = lerp(b.up[0], b.up[1], hash(i, b.seed + 17)) * 1.15;
+    _dv.set(Math.cos(a) * sp, vy, Math.sin(a) * sp); if (b.back) _dv.addScaledVector(away, -0.8);
+    flight(b.o, _dv, tau, 2.4, 9.81, 0.28, 0.45, 2, 0.02, _dp);
+    dustPos[slot * 3] = _dp.x; dustPos[slot * 3 + 1] = _dp.y - 0.05 * sm(life - 0.35, life, tau); dustPos[slot * 3 + 2] = _dp.z;   // settles into the dirt
   }
   for (; slot < DUST_N; slot++) dustPos[slot * 3 + 1] = -50;
   dustGeo.attributes.position.needsUpdate = true;
+  updateLeaves(t);
 }
+/* leaves: kicked out of the ferns as she walks and hacks, blown off by the roar, slapped off by the whip. They flutter down (heavy drag,
+   a slow sway and spin) and lie where they land. Pure in scene time. */
+const LEAF_N = 64, kickLeaves = new THREE.InstancedMesh(leafGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), LEAF_N);
+kickLeaves.castShadow = true; kickLeaves.frustumCulled = false; scene.add(kickLeaves);
+{ const c = new THREE.Color(); for (let i = 0; i < LEAF_N; i++) { c.setHSL(0.17 + 0.12 * hash(i, 5), 0.45 + 0.2 * hash(i, 6), 0.22 + 0.14 * hash(i, 7)); kickLeaves.setColorAt(i, c); } kickLeaves.instanceColor.needsUpdate = true; }
+let _ll = null, _llK = null;
+function leafList() {
+  const key = escapeAt + branch; if (_llK === key) return _ll;
+  const L = [], wr = rightOf(Math.atan2(WALK_DIR.x, WALK_DIR.z));
+  for (let k = 0; k < 12; k++) { const ts = WALK_T0 + k * WALK_TC / 2; L.push({ t0: ts, o: gaitFoot(walkGait(), k % 2, ts + 0.01).p.setY(0.12), n: k % 3 === 0 ? 2 : 1, up: [0.6, 1.1], out: 0.5, dir: WALK_DIR, seed: 200 + k }); }
+  for (const ts of [T_SWIPE1, T_SWIPE2]) L.push({ t0: ts, o: walkHip(ts).addScaledVector(WALK_DIR, 0.8).addScaledVector(wr, -0.4).setY(0.6), n: 5, up: [0.6, 1.6], out: 1.4, dir: wr.clone().negate(), seed: 220 + ts });
+  L.push({ t0: T_BURST, o: PIT.clone().addScaledVector(away, RIM + 0.5).setY(0.15), n: 12, up: [1.8, 3.2], out: 2.6, ring: true, seed: 230 });
+  L.push({ t0: T_WHIP + 0.06, o: LOG.clone().addScaledVector(side, 0.5).setY(0.42), n: 6, up: [0.8, 1.6], out: 1.0, seed: 240 });
+  L.push({ t0: T_TRIP + 0.46, o: F.clone().setY(0.08), n: 5, up: [0.6, 1.2], out: 0.8, seed: 250 });
+  L.push({ t0: T_SLASH, o: slashPt().clone(), n: 4, up: [0.8, 1.5], out: 0.7, seed: 260 });
+  if (escapeAt === null) L.push({ t0: T_SNAP, o: PIT.clone().setY(0.4), n: 8, up: [2, 3.5], out: 1.6, ring: true, seed: 270 });
+  _llK = key; _ll = L.filter((b) => escapeAt === null || b.t0 <= escapeAt); return _ll;
+}
+const _lm = new THREE.Matrix4(), _lq3 = new THREE.Quaternion(), _le = new THREE.Euler(), _ls = new V(), _lv = new V(), _lp = new V(), _hide = new THREE.Matrix4().makeScale(0, 0, 0);
+function updateLeaves(t) {
+  let slot = 0;
+  for (const b of leafList()) for (let i = 0; i < b.n && slot < LEAF_N; i++, slot++) {
+    const tau = t - b.t0, h = (j) => hash(i + 1, b.seed + j);
+    if (tau < 0 || tau > 30) { kickLeaves.setMatrixAt(slot, _hide); continue; }
+    const a = h(1) * Math.PI * 2, sp = b.out * (0.4 + 0.6 * h(2));
+    _lv.set(Math.cos(a) * sp * 0.6, lerp(b.up[0], b.up[1], h(3)), Math.sin(a) * sp * 0.6); if (b.dir) _lv.addScaledVector(b.dir, sp * 0.8);
+    let o = b.o;
+    if (b.ring) { o = b.o.clone().sub(PIT).setY(0); if (o.lengthSq() < 0.01) o.set(0.3, 0, 0); o.applyAxisAngle(_Y, (h(9) - 0.5) * 2.4); _lv.addScaledVector(o.clone().normalize(), sp); o.add(PIT).setY(b.o.y); }
+    const landed = flight(o, _lv, tau, 3.2, 2.6, 0, 0, 0, 0.012, _lp);
+    const sway = landed ? 0 : 0.14 * (1 - Math.exp(-2 * tau));
+    _lp.x += sway * Math.sin(tau * (4 + 2 * h(4)) + h(5) * 6); _lp.z += sway * Math.cos(tau * (3.5 + 2 * h(6)) + h(7) * 6);
+    if (landed) _le.set(-Math.PI / 2 + 0.1 * (h(8) - 0.5), h(9) * 6.28, 0); else _le.set(tau * (3 + 4 * h(10)), tau * (2 + 3 * h(11)) + h(9) * 6.28, 0.9 * Math.sin(tau * 5 + h(12) * 6));
+    const sc = 0.035 + 0.025 * h(13); _ls.set(sc, sc * 1.1, sc);
+    kickLeaves.setMatrixAt(slot, _lm.compose(_lp, _lq3.setFromEuler(_le), _ls));
+  }
+  for (; slot < LEAF_N; slot++) kickLeaves.setMatrixAt(slot, _hide);
+  kickLeaves.instanceMatrix.needsUpdate = true;
+}
+/* spores: drifting on a slow turbulent flow (independent noise per axis, never looping), rising through the clearing; the roar blows them out */
 const SPORE_N = 150, sporePos = new Float32Array(SPORE_N * 3);
 const sporeGeo = new THREE.BufferGeometry(); sporeGeo.setAttribute("position", new THREE.BufferAttribute(sporePos, 3));
 const spores = new THREE.Points(sporeGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1, sizeAttenuation: false }));
 spores.frustumCulled = false; overlay.add(spores);
 function updateSpores(real) {
+  const t = _sceneT, gust = (escapeAt === null || escapeAt > T_BURST ? 1 : 0) * sm(T_BURST, T_BURST + 0.5, t) * (1 - sm(T_BURST + 1.5, T_BURST + 5, t));
   for (let i = 0; i < SPORE_N; i++) {
-    const a = hash(i, 40) * Math.PI * 2, r = Math.sqrt(hash(i, 41)) * 3.2, h = (hash(i, 42) * 4 + real * (0.15 + 0.15 * hash(i, 43))) % 4;
-    sporePos[i * 3] = PIT.x + Math.cos(a + real * 0.05) * r * (0.4 + h * 0.2) + 0.15 * Math.sin(real * 0.7 + i);
-    sporePos[i * 3 + 1] = h - 0.6;
-    sporePos[i * 3 + 2] = PIT.z + Math.sin(a + real * 0.05) * r * (0.4 + h * 0.2) + 0.15 * Math.cos(real * 0.6 + i);
+    const a = hash(i, 40) * Math.PI * 2, r = Math.sqrt(hash(i, 41)) * 3.2, h = (hash(i, 42) * 4 + real * (0.12 + 0.12 * hash(i, 43))) % 4;
+    const rr = r * (0.4 + h * 0.2) * (1 + 0.8 * gust), aa = a + real * 0.05 + 0.25 * fbm(real * 0.11, 400 + i);
+    sporePos[i * 3] = PIT.x + Math.cos(aa) * rr + 0.32 * fbm(real * 0.23 + i * 0.37, 300 + i);
+    sporePos[i * 3 + 1] = h - 0.6 + 0.18 * fbm(real * 0.31, 600 + i) + 0.9 * gust * hash(i, 44);
+    sporePos[i * 3 + 2] = PIT.z + Math.sin(aa) * rr + 0.32 * fbm(real * 0.21 + i * 0.41, 500 + i);
   }
   sporeGeo.attributes.position.needsUpdate = true;
 }
