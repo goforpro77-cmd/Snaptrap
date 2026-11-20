@@ -1,0 +1,36 @@
+/* random seeks forwards/backwards + escape branches; checks for NaN / runaway values in her(), hands(), ankles, ropes */
+const { chromium } = require('playwright');
+const path = require('path');
+const html = process.argv[2], VENDOR = process.argv[3];
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const p = await b.newPage({ viewport: { width: 320, height: 200 } });
+  await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: VENDOR, contentType: 'text/javascript' }));
+  await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
+  const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + (e.stack || e)));
+  await p.goto('file://' + path.resolve(html), { timeout: 300000 }); await p.waitForTimeout(1200);
+  await p.evaluate(() => window.__st.start('director'));
+  const check = async (label) => {
+    const r = await p.evaluate(() => { const s = window.__st, A = window.__anim; const v = [...s.her(), ...s.hands().flat(), ...A.ankles().flat()]; const ropes = A.ropes().flat();
+      return { bad: v.some((x) => !isFinite(x)) || ropes.some((x) => !isFinite(x) || Math.abs(x) > 200), her: s.her(), maxRope: Math.max(...ropes.map(Math.abs)) }; });
+    if (r.bad) errs.push(label + ' BAD ' + JSON.stringify(r));
+    return r;
+  };
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 60; i++) {
+    const t = +(rnd() * 46).toFixed(3); await p.evaluate((t) => window.__st.setT(t), t);
+    await p.waitForTimeout(40); await check('seek ' + t);
+    // play a short burst
+    if (i % 6 === 0) { await p.evaluate(() => window.__st.play(true)); await p.waitForTimeout(400); await p.evaluate(() => window.__st.play(false)); await check('play after ' + t); }
+  }
+  for (const [at, br] of [[11.7, 'slash'], [13.0, 'wrist'], [15.2, 'lip'], [16.6, 'yank'], [17.6, 'bite']]) {
+    await p.evaluate((at) => window.__st.escapeNow(at), at);
+    const b1 = await p.evaluate(() => window.__st.branch);
+    for (const d of [0.05, 0.3, 0.8, 1.5, 2.5, 4, 0.2, 6]) { await p.evaluate((x) => window.__st.setT(x), at + d); await p.waitForTimeout(40); await check(`escape@${at}+${d}`); }
+    await p.evaluate(() => window.__st.play(true)); await p.waitForTimeout(800); await p.evaluate(() => window.__st.play(false)); const r = await check('esc play');
+    console.log('escape', at, 'branch', b1, 'her', r.her.map((x) => x.toFixed(2)).join(','));
+    await p.evaluate(() => window.__st.start('director'));
+  }
+  await b.close();
+  console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 30).join('\n') : 'seek test OK');
+})();
