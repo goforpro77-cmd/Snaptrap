@@ -207,13 +207,16 @@ function swallowPose(P, t) {
     P.pitch = lerp(P0p, Q.pitch, slide); P.yaw = lerp(P0y, Q.yaw, slide); P.roll = 0.08 * Math.sin(t * 7) * slide;
     const c = t * 6;
     P.lSh = [lerp(-3.05, -2.3 + 0.3 * Math.sin(c), slide), lerp(0.3, 0.7, slide)]; P.rSh = [lerp(-3.05, -2.3 + 0.3 * Math.sin(c + 2), slide), lerp(-0.3, -0.7, slide)]; P.lEl = P.rEl = lerp(-0.1, -0.9, slide);
-    P.lHip = lerp(-0.3, -0.6 + 0.2 * Math.sin(t * 5), slide); P.rHip = lerp(-0.2, -0.45 - 0.2 * Math.sin(t * 5), slide); P.lKnee = lerp(0.4, 0.9, slide); P.rKnee = lerp(0.3, 0.7, slide);
+    // knees drawn up: the bottom of the funnel is too narrow for her legs straight (they would run into the far wall)
+    P.lHip = lerp(-0.3, -1.05 + 0.2 * Math.sin(t * 5), slide); P.rHip = lerp(-0.2, -0.9 - 0.2 * Math.sin(t * 5), slide); P.lKnee = lerp(0.4, 1.7, slide); P.rKnee = lerp(0.3, 1.5, slide);
+    P.tailBase = lerp(1.6, 0.5, slide);                                     // the tail tucked down along her legs, not into the wall behind her
     P.headX = lerp(-0.5, -0.35, slide); P.headY = 0.25 * Math.sin(t * 1.7) * slide; P.mouth = lerp(0.9, 0.45 + 0.25 * Math.sin(t * 5), slide); P.squint = 0.3 * (1 - slide); P.spine = -0.1 * slide;
     if (gulp > 0) {                                                        // the gulp: the throat parts and she drops into it, feet first, arms flying up
       const pt = gulletCurve.getPointAt(Math.max(s, 0.02)); const Q2 = {}; orientAlong(Q2, gulletCurve.getTangentAt(0.04).negate(), true);
       P.hip.lerp(pt, gulp); P.pitch = lerp(P.pitch, Q2.pitch, gulp); P.yaw = lerp(P.yaw, Q2.yaw, gulp);
       P.lSh = [lerp(P.lSh[0], -2.9, gulp), lerp(P.lSh[1], 0.5, gulp)]; P.rSh = [lerp(P.rSh[0], -2.9, gulp), lerp(P.rSh[1], -0.5, gulp)]; P.lEl = lerp(P.lEl, -0.2, gulp); P.rEl = lerp(P.rEl, -0.2, gulp);
       P.mouth = lerp(P.mouth, 1, gulp); P.headX = lerp(P.headX, -0.8, gulp); P.lKnee = lerp(P.lKnee, 0.2, gulp); P.rKnee = lerp(P.rKnee, 0.2, gulp);
+      P.lHip = lerp(P.lHip, -0.2, gulp); P.rHip = lerp(P.rHip, -0.2, gulp); P.tailBase = lerp(P.tailBase, 0.35, gulp);
     }
     return;
   }
@@ -226,6 +229,7 @@ function swallowPose(P, t) {
     P.lHip = -0.2 + 0.18 * kick; P.rHip = -0.2 - 0.18 * kick; P.lKnee = 0.25 + 0.3 * Math.max(0, kick); P.rKnee = 0.25 + 0.3 * Math.max(0, -kick);
     P.spine = -0.12 - 0.1 * sq; P.headX = -0.55 + 0.15 * Math.sin(t * 3) - 0.25 * sq; P.headY = 0.3 * Math.sin(t * 2.3); P.headZ = 0.1 * Math.sin(t * 6) * sq;
     P.mouth = 0.5 + 0.5 * Math.abs(Math.sin(t * 5.5)); P.mouth = lerp(P.mouth, 0.15, sq); P.squint = 0.85 * sq + 0.2 * Math.max(0, Math.sin(t * 5));
+    P.tailBase = 0.35;                                                      // the tail trails down the tube along her legs
     const shove = sm(T_SQUEEZE + 0.55, T_SQUEEZE + 0.8, t);
     P.lSh[0] = lerp(P.lSh[0], -1.1, shove * 0.5); P.rSh[0] = lerp(P.rSh[0], -1.1, shove * 0.5);
     return;
@@ -240,6 +244,7 @@ function swallowPose(P, t) {
   const kneelYaw = awayYaw + Math.PI;
   P.pitch = lerp(Qf.pitch, 0.85, sm(0.2, 1, fall)); P.yaw = Qf.yaw + Math.atan2(Math.sin(kneelYaw - Qf.yaw), Math.cos(kneelYaw - Qf.yaw)) * fall; P.roll = 0.3 * Math.sin(t * 6) * (1 - land);
   P.pitch = lerp(P.pitch, 0.25, crawl); P.pitch = lerp(P.pitch, 0.1, pound);
+  P.tailBase = lerp(0.35, 1.6, fall);
   P.lHip = lerp(-0.1, -1.45, fall); P.rHip = lerp(-0.1, -1.35, fall); P.lKnee = lerp(0.2, 2.0, fall); P.rKnee = lerp(0.2, 2.05, fall);
   P.lHip = lerp(P.lHip, -1.6, crawl); P.rHip = lerp(P.rHip, -1.55, crawl); P.lKnee = lerp(P.lKnee, 2.25, crawl); P.rKnee = lerp(P.rKnee, 2.2, crawl);
   const cr = t * 9, crawlAmt = crawl * (1 - sm(T_POUND - 0.1, T_POUND, t));

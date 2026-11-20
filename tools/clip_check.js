@@ -40,6 +40,8 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--quiet') opt.quiet = true; e
   console.log(`\nsteps ${rows.length}, steps with penetration > ${tol * 1000} mm: ${nBad}`);
   console.log(`sphincter lobes: steps with her inside a lobe ${lobeBad.length}, worst ${lw.lobe < 1e9 ? (lw.lobe * 1000).toFixed(1) + ' mm at t=' + lw.t + ' (' + lw.lobePart + ')' : 'none'}`);
   console.log(`step cost (pose + creature pass, headless): avg ${avg.toFixed(2)} ms, p90 ${ms[Math.floor(ms.length * 0.9)].toFixed(2)} ms`);
+  const cp = rows.filter((r) => r.cpu); if (cp.length) { const av = (k) => (cp.reduce((a, r) => a + r.cpu[k], 0) / cp.length).toFixed(2), mx = (k) => Math.max(...cp.map((r) => r.cpu[k])).toFixed(2);
+    console.log(`  containment avg ${av('contain')} ms (max ${mx('contain')}), pitAnim avg ${av('pit')} ms (max ${mx('pit')}), gutAnim avg ${av('gut')} ms (max ${mx('gut')})`); }
   console.log(`worst: ${(worst.d * 1000).toFixed(1)} mm at t=${worst.t} (${worst.wall}, ${worst.part})`);
   for (const [w, q] of Object.entries(per)) console.log(`  ${w.padEnd(8)} worst ${(q.min * 1000).toFixed(1)} mm at t=${q.t} (${q.part}), bad steps ${q.steps}`);
   if (opt.json) fs.writeFileSync(opt.json, JSON.stringify(rows));
