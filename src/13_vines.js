@@ -327,4 +327,5 @@ function toothAt(t) {
    If the lead wires it explicitly instead (animPrePass(P); applyPose(P, t); legIKPass(P, t)), this wrapper is harmless: both passes are idempotent. ---------- */
 try { const _applyPose0 = applyPose; applyPose = function (P, t) { animPrePass(P); _applyPose0(P, t); legIKPass(P, t); }; }
 catch (e) { console.warn("legIKPass not hooked; call legIKPass(P, t) after applyPose(P, t)", e); }
-window.__anim = { pose, poseRaw, poseBase, fkLeg, gaitFoot, walkGait, runGait, legIKPass, ropes: () => vines.map((v) => Array.from(v.rope.p)), groundH, ankles: () => [wp(R.legL.ft).toArray(), wp(R.legR.ft).toArray()] };
+window.__anim = { pose, poseRaw, poseBase, fkLeg, gaitFoot, walkGait, runGait, legIKPass, ropes: () => vines.map((v) => Array.from(v.rope.p)), groundH, ankles: () => [wp(R.legL.ft).toArray(), wp(R.legR.ft).toArray()],
+  at: (tt) => { const P = pose(tt); applyPose(P, tt); char.updateMatrixWorld(true); return { her: char.position.toArray(), ft: [wp(R.legL.ft).toArray(), wp(R.legR.ft).toArray()], toe: [R.legL.ft.localToWorld(new V(0, -0.059, 0.16)).toArray(), R.legR.ft.localToWorld(new V(0, -0.059, 0.16)).toArray()], hands: [wp(R.armL.hand).toArray(), wp(R.armR.hand).toArray()], ik: [P.ikFootL && P.ikFootL.w, P.ikFootR && P.ikFootR.w] }; } };
