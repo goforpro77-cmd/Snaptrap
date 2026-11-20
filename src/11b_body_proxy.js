@@ -1,22 +1,26 @@
 /* ---------- her body proxy: capsules round the rig's bones (world space), for the flesh walls and the camera ----------
    API (all world space; cheap enough to call every frame):
-     updateBodyProxy() -> BP    rebuild from the bones' current matrixWorld. Call after the frame's applyPose (the gut and pit
-                                animations call it themselves; anything later in the frame, e.g. the camera, can just read BP).
-     BP.n                       number of capsules; capsule i runs from BP.a[3i..] to BP.b[3i..] with radius BP.r[i]
-                                (mesh radius + ~5 mm skin margin, calibrated against the skinned mesh by tools/clip_check.js)
-     BP.part[i]                 its name ("hipsL", "chestR", "neck", "head", "muzzle", "earL", "hair0".., "upperArmL", "foreArmL",
-                                "handL", "thumbL", "pouch", "thighL", "shinL", "footL" (boot), "tail0".."tail7"; R = right)
-     BP.cl[i], BP.clusters[k]   bounding spheres per body part group: { c: V, R, i0, i1 } covering capsules i0..i1-1
-                                (0 torso, 1 head with ears and hair, 2/3 arms L/R, 4/5 legs L/R, 6 tail)
+     updateBodyProxy() -> BP    rebuild from the bones' current matrixWorld (~0.02 ms). The creature pass calls it after the frame's
+                                pose and after herContain, so anything later in the frame (the camera) can just read BP; call it
+                                yourself if you read it before pitAnim, or for a pose applied outside the frame.
+     BP.n                       number of capsules (35); capsule i runs from BP.a[3i..] to BP.b[3i..] with radius BP.r[i]
+                                (covers every vertex of the skinned mesh mapped to it, calibrated over the swallow; walls add their margin)
+     BP.part[i]                 its name: hipsL/R, chestL/R, pouch, neck, head, muzzle, earL/R, hair0..3, upperArmL/R, foreArmL/R,
+                                handL/R (palm to middle fingertip, follows the curl), thumbL/R, thighL/R, shinL/R, footL/R (boot), tail0..7
+     BP.cl[i], BP.clusters[k]   bounding spheres per group: { c: V, R, i0, i1 } over capsules i0..i1-1
+                                (0 torso, 1 head with ears and hair, 2/3 arms L/R, 4/5 legs L/R, 6 tail); BP.cc / BP.m are flat copies
      BP.box                     [minx, miny, minz, maxx, maxy, maxz] of the whole proxy
      BP.t                       the scene time it was last built for (null before the first build)
      bodySD(x, y, z) -> m       signed distance to the proxy surface (negative inside her)
      bodyPushOut(p: V, margin)  move p (in place) to outside every capsule + margin; returns how far it moved
-     bodyRayExit(ox, oy, oz, dx, dy, dz, margin) -> t
-                                along the unit ray O + tD, the farthest point where it leaves any capsule (inflated by margin), 0 if none.
-                                A wall vertex at O + ρD with ρ < t has some of her beyond it along that ray: it must move out to t.
-     bodyHug / spreadPush       the flesh-wall helpers the funnel, gullet and stomach use (below)
-     gutInterior(x, y, z, out)  her containment in the unsqueezed throat / gullet / stomach (11b, used by the pose post-pass) */
+     bodyRayExit(ox, oy, oz, dx, dy, dz, margin, maxEntry?, from?) -> t
+                                along the unit ray O + tD, the farthest point where it leaves any capsule (inflated by margin) that it
+                                enters before maxEntry; exits nearer than `from` are ignored (returns <= from then). A wall vertex at
+                                O + ρD with ρ < t has some of her beyond it along that ray: it must move out to t.
+     bodyHug, spreadPush, capsAcrossPlane, bodyRayExitList   the flesh-wall helpers the funnel, gullet and stomach use
+     gutDepth(x, y, z, t)       how far a point is inside the throat / gullet / cardia / stomach at rest shape (GD.n: inward)
+     herContain(t)              the pose post-pass that keeps all of her inside (pitAnim calls it first)
+     lobesAvoid(ring, margin)   the sphincter lobes slide out of her way (gutAnim, after setSphincter) */
 const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], box: [0, 0, 0, 0, 0, 0], t: null, defs: [] };
 {
   const D = [];   // [bone, ax, ay, az, bx, by, bz, r, part, cluster, boneB (b is in its frame; default bone)]
