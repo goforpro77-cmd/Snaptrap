@@ -110,7 +110,7 @@ function gutAnim(t, real) {
       const ex = wx - cp.x, ey = wy - cp.y, ez = wz - cp.z, dc = Math.hypot(ex, ey, ez); if (dc < 0.28) { const f = 0.28 / (dc || 1e-3); wx = cp.x + ex * f; wy = cp.y + ey * f; wz = cp.z + ez * f; }
       let push = 0;
       if (near) { const oy = STO.y + nw * (wy - STO.y), dx = wx - STO.x, dy = wy - oy, dz = wz - STO.z, rho = hyp3(dx, dy, dz);   // out past every part of her on its ray from the centre (level, up the neck)
-        if ((rho < reachMax || nw > 0) && rho > 1e-4) { const e = bodyRayExit(STO.x, oy, STO.z, dx / rho, dy / rho, dz / rho, STO_MG, (nw > 0 ? Math.max(rho, hyp3(x * sc.x, y * sc.y, z * sc.z)) : hyp3(x * sc.x, y * sc.y, z * sc.z)) + WALL_SLACK, rho); if (e > rho) push = e - rho; } }
+        if ((rho < reachMax || nw > 0) && rho > 1e-4) { const e = bodyRayExit(STO.x, oy, STO.z, dx / rho, dy / rho, dz / rho, STO_MG + 0.03 * nw, (nw > 0 ? Math.max(rho, hyp3(x * sc.x, y * sc.y, z * sc.z)) : hyp3(x * sc.x, y * sc.y, z * sc.z)) + WALL_SLACK, rho); if (e > rho) push = e - rho; } }
       PM[i] = push; if (push > 0) { const row = Math.floor(i / (STO_W + 1)); r0 = Math.min(r0, row); r1 = Math.max(r1, row); }
       WS[o] = wx; WS[o + 1] = wy; WS[o + 2] = wz;
       const crest = Math.sqrt(RU[i]), inw = 1 - k - ra * RU[i];                   // crests of the rugae light, the creases between them dark; where a band squeezes in, it flushes
@@ -123,7 +123,7 @@ function gutAnim(t, real) {
     }
     if (near) for (let o = 0; o < nv * 3; o += 3) {                        // and anything still inside her goes out along her own normal
       if (!(WS[o] > box[0] - STO_MG && WS[o + 1] > box[1] - STO_MG && WS[o + 2] > box[2] - STO_MG && WS[o] < box[3] + STO_MG && WS[o + 1] < box[4] + STO_MG && WS[o + 2] < box[5] + STO_MG)) continue;
-      _cl.set(WS[o], WS[o + 1], WS[o + 2]); if (bodyPushOut(_cl, STO_MG) > 0) { WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; }
+      _cl.set(WS[o], WS[o + 1], WS[o + 2]); if (bodyPushOut(_cl, STO_MG + 0.03 * NW[o / 3]) > 0) { WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; }   // (the neck's rows are sparse: more room)
     }
     for (let i = 0; i < nv; i++) { const o = i * 3; arr[o] = (WS[o] - STO.x) / sc.x; arr[o + 1] = (WS[o + 1] - STO.y) / sc.y; arr[o + 2] = (WS[o + 2] - STO.z) / sc.z; }
     pos.needsUpdate = true; stomach.geometry.attributes.color.needsUpdate = true; stomach.geometry.computeVertexNormals(); weldNormals(stomach.geometry, stomach.userData.seams);
