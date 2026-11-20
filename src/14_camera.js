@@ -52,7 +52,7 @@ function shotList(t, P) {
     ["The walls close in", T_CLENCH + 0.1, () => [STO.clone().addScaledVector(away, 0.8 - 0.25 * sm(T_CLENCH, T_FLOOD, t)).addScaledVector(side, 0.3).add(up(0.25)), her.clone().add(up(0.3))], 0.08],
     ["The acid rises (wide)", T_FLOOD - 0.3, () => [STO.clone().addScaledVector(away, 0.68 - 0.15 * sm(T_FLOOD, T_STILL, t)).addScaledVector(side, -0.3).setY(poolYAt(t) + 0.32), her.clone().setY(Math.max(her.y + 0.35, poolYAt(t) + 0.1))], 0.08],
     ["Chin up (at the surface)", T_FLOOD + 1.3, () => [her.clone().addScaledVector(away, 0.5).addScaledVector(side, 0.3).setY(poolYAt(t) + 0.12), wp(R.head).add(up(0.02))], 0.08],
-    ["The surface closes (from above)", T_STILL - 0.9, () => [her.clone().addScaledVector(away, 0.55).addScaledVector(side, -0.2).setY(Math.max(poolYAt(t) + 0.38, STO.y + 0.4)), wp(R.head)], 0.08],
+    ["The surface closes (from above)", T_STILL - 0.9, () => [STO.clone().addScaledVector(away, 0.25).addScaledVector(side, -0.2).setY(Math.max(poolYAt(t) + 0.3, STO.y + 0.5)), wp(R.head)], 0.08],
     ["Under", T_STILL - 0.05, () => [her.clone().addScaledVector(away, -0.35).addScaledVector(side, 0.45).add(up(0.3)), wp(R.head).add(up(0.02))], 0.08],
     ["Later: the chamber, flooded", T_BONES, () => [STO.clone().addScaledVector(away, 0.95 - 0.45 * sm(T_BONES, T_BONES_END, t)).addScaledVector(side, 0.35 - 0.1 * sm(T_BONES, T_BONES_END, t)).setY(poolYAt(t) + 0.3 - 0.08 * sm(T_BONES, T_BONES_END, t)), bones.position.clone().add(up(0.12))], 0.08],
     ["Aftermath: the lantern", T_AFTER, () => [lantern.position.clone().addScaledVector(side, 1.3 - 0.25 * sm(T_AFTER, T_AFTER + 2.8, t)).addScaledVector(away, 0.6).add(up(0.3)), lantern.position.clone().add(up(0.05))], 0.08],
