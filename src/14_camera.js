@@ -164,7 +164,7 @@ const _fsa = new V();
 function spring3(p, v, goal, w, dt) { const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n; for (let i = 0; i < n; i++) { _fsa.subVectors(goal, p).multiplyScalar(w * w).addScaledVector(v, -2 * w); v.addScaledVector(_fsa, h); p.addScaledVector(v, h); } }
 const tubeFrame = (s) => { const tn = gulletCurve.getTangentAt(clamp(s, 0, 1)), gu = gulletUp(s), bn = new V().crossVectors(tn, gu).normalize(); return { tn, gu, bn }; };
 const followInGut = (t) => escapeAt === null && inGut(t);
-const followFrame = (t) => (!followInGut(t) ? "world" : t < T_GULP + 0.35 ? "funnel" : t < T_FALL + 0.12 ? "tube" : "stomach");
+const followFrame = (t) => (!followInGut(t) ? "world" : t < T_GULP + 0.35 ? "funnel" : t < T_FALL + 0.3 ? "tube" : "stomach");
 function followTarget(t) {
   if (!followInGut(t)) return char.position.clone().add(orbit.offset);
   const c = char.position.clone().lerp(wp(R.head), 0.45).add(orbit.offset).sub(FOLLOW_OFS);
@@ -219,6 +219,8 @@ function followCam(dt) {
   }
   const goal = followGoal(t, T);
   // gentle auto-frame: inside the creature, if the walls have pulled the lens right in on her and nobody is steering, ease toward a clear angle
+  // and in the gullet a lens left beside her (dragged side-on, where the tube leaves no room) drifts back to trailing her or meeting her
+  if (fr === "tube" && performance.now() - FC.dragAt > 1500 && Math.abs(Math.cos(orbit.phi)) < 0.55) { const c = Math.cos(orbit.phi); orbit.phi += ((c >= 0 ? 0.6 : Math.PI - 0.75) - orbit.phi) * (1 - Math.exp(-1.5 * dt)); }
   if (fr === "stomach" && performance.now() - FC.dragAt > 2500 && goal.distanceTo(T) < 0.5 * orbit.r) {
     const d = followDefaultDir(t, T), th = Math.atan2(d.x, d.z), ph = Math.acos(d.y), k = 1 - Math.exp(-1.2 * dt);
     orbit.theta += Math.atan2(Math.sin(th - orbit.theta), Math.cos(th - orbit.theta)) * k; orbit.phi += (ph - orbit.phi) * k;
