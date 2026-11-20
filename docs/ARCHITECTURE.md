@@ -49,6 +49,12 @@ Headless rendering is SwiftShader: slow (single-digit fps) but pixel-correct.
 Act IV collisions: `node tools/clip_check.js --html build.html [--t0 19.3 --t1 34 --dt 0.05]` steps the swallow and reports how far any
 vertex of her pokes out of the funnel, gullet or stomach walls (and into the sphincter lobes); `--at t1,t2` dumps single steps.
 
+Camera checks: `node tools/cam_survey.js --html build.html --out DIR --label x [--shots-only] [--sheets] [--follow]` scores the
+directed shot (and, without `--shots-only`, a ring of candidate lenses round her) every 0.25 s by her visibility (mask render),
+frame fill, head visibility, exposure and free-space clearance, writes a per-shot CSV and per-beat contact sheets.
+`node tools/follow_shots.js --html build.html --out DIR --stills "21,24" --strip "20.4,26,12"` checks "Follow her".
+Inside the creature `gutClear`/`gutProject` (14_camera.js) describe the space a lens may occupy (funnel, gullet core, chamber above the pool).
+
 ## Gotcha: one shared closure
 
 Two chunks declaring the same top-level name is a SyntaxError that kills the whole page. Run

@@ -32,22 +32,25 @@ function shotList(t, P) {
     ["Her eyes: the sky closes", T_POV - 0.25, () => [PIT.clone().addScaledVector(away, 0.95).addScaledVector(side, -0.1).add(up(-0.35)), her.clone().add(up(0.62))], 0.08],
     ["POV: the sky closes", T_POV, () => [wp(R.head).add(up(0.08)).addScaledVector(away, -0.1), wp(R.head).add(up(6)).addScaledVector(away, -0.9).addScaledVector(side, -0.6)], 0.08],
     ["SNAP", T_SNAP - 0.08, () => [PIT.clone().addScaledVector(away, 3.6).addScaledVector(side, -0.9).add(up(2.3)), PIT.clone().add(up(0.1))], 0.08],
-    // Act IV
-    ["Inside: the jaws shut", T_IN - 0.05, () => [PIT.clone().addScaledVector(away, -0.5).addScaledVector(side, 0.4).add(up(-1.45)), her.clone().add(up(0.25))], 0.08],
-    ["The throat opens (from above)", T_GULP - 0.55, () => [PIT.clone().addScaledVector(away, 0.3).addScaledVector(side, -0.25).add(up(-2.0 - 0.3 * sm(T_GULP, T_GULP + 0.5, t))), PIT.clone().add(up(-3.5))], 0.08],
-    ["Down the gullet (ahead of her)", T_GULP + 0.55, () => gulletCam(t, 0.2, her), 0.08],
-    ["The squeeze (behind her)", T_SQUEEZE - 0.5, () => gulletCam(t, -0.17, her), 0.08],
-    ["Her face: the ring closes", T_SQUEEZE + 0.3, () => [wp(R.head).addScaledVector(gulletUp(herS(t)), 0.3).addScaledVector(gulletCurve.getTangentAt(herS(t)), -0.42).addScaledVector(side, 0.1), wp(R.head).add(up(0.02))], 0.08],
-    ["Shoved on", T_SQUEEZE + 1.25, () => gulletCam(t, 0.22, her), 0.08],
-    ["The second mouth (from the stomach)", T_SPHINCTER - 0.35, () => [STO.clone().addScaledVector(away, 0.5).addScaledVector(side, -0.35).add(up(-0.2)), STO_TOP.clone()], 0.08],
-    ["The drop", T_FALL + 0.06, () => [STO.clone().addScaledVector(side, 1.0).addScaledVector(away, 0.35).add(up(0.05)), her.clone().add(up(0.2))], 0.08],
+    // Act IV: inside, every shot keeps her in frame and in clear sight (tools/cam_survey.js scores them); down the gullet the shots live in the
+    // tube's own frame (tubeShot), rolled so her face reads upright, and cut between trailing her and meeting her as the walls work her down
+    ["Inside: the jaws shut", T_IN - 0.05, () => [gutSafe(her.clone().addScaledVector(away, -0.2).addScaledVector(side, -0.4).add(up(0.95)), t), her.clone().addScaledVector(away, 0.32).add(up(0.3))], 0.08],   // over her face (she is on her back, head up the slope) as she slides down the throat in the dark
+    ["The throat opens (from above)", T_GULP - 0.55, () => { const th = PIT.clone().setY(-3.05).addScaledVector(away, 0.2), dive = sm(T_GULP + 0.05, T_GULP + 0.5, t);
+      return [gutSafe(th.clone().addScaledVector(away, 0.05).addScaledVector(side, 0.12).add(up(1.05)).lerp(PIT.clone().setY(-2.5).addScaledVector(away, 0.05), dive), t), her.clone().addScaledVector(away, 0.3 * (1 - dive)).add(up(0.3 - 0.25 * dive))]; }, 0.08],   // straight down on her face on the shut ring; when it parts the lens dives after her
+    ["Down the gullet (trailing her)", T_GULP + 0.55, () => tubeShot(t, 1.55, 0.12, 0, 0.45, true), 0.08],
+    ["The squeeze (behind her)", T_SQUEEZE - 0.5, () => tubeShot(t, 1.35 - 0.15 * sm(T_SQUEEZE - 0.5, T_SQUEEZE + 0.3, t), 0.06, 0.1, 0.7, true), 0.08],   // closer, off the axis, creeping in as the ring clamps
+    ["Her face: the ring closes", T_SQUEEZE + 0.3, () => tubeShot(t, 1.12, 0.16, 0.04, 0.74, true), 0.08],
+    ["Shoved on", T_SQUEEZE + 1.25, () => tubeShot(t, -1.05, 0.2, 0, 0.35, false), 0.08],   // the shove turns the lens round: she comes at us feet first
+    ["Her face: the second mouth", T_SPHINCTER - 0.1, () => tubeShot(t, 1.3, 0.12, 0, 0.62, true), 0.08],
+    ["The second mouth (from the stomach)", T_SPHINCTER + 0.65, () => [STO.clone().addScaledVector(away, 0.1).addScaledVector(side, 0.5).add(up(0.1)), STO_TOP.clone().add(up(0.05)).lerp(her, 0.5)], 0.08],   // low in the chamber, up through the open ring as she is pushed through
+    ["The drop", T_FALL + 0.15, () => [STO.clone().addScaledVector(away, -0.45).addScaledVector(side, 0.75).add(up(-0.3 + 0.1 * sm(T_FALL, T_SPLASH, t))), her.clone().add(up(0.1))], 0.25],   // the same lens tilts down with her into the pool
     ["The pool", T_SPLASH + 0.3, () => [her.clone().addScaledVector(side, 0.8).addScaledVector(away, 0.4).setY(poolYAt(t) + 0.32), her.clone().add(up(0.3))], 0.08],
-    ["Wide: where she is", T_POUND - 0.5, () => [STO.clone().addScaledVector(away, 0.95).addScaledVector(side, 0.5).add(up(0.4)), her.clone().add(up(0.3))], 0.08],
+    ["Wide: where she is", T_POUND - 0.5, () => [STO.clone().addScaledVector(away, 0.82).addScaledVector(side, 0.42).add(up(0.38)), her.clone().add(up(0.3))], 0.08],
     ["Pounding (over her shoulder)", T_POUND + 0.35, () => [her.clone().addScaledVector(away, 0.75).addScaledVector(side, -0.45).add(up(0.7)), her.clone().addScaledVector(away, -0.55).add(up(0.55))], 0.08],
-    ["The machete", T_STAB - 0.6, () => [MACH_REST.clone().addScaledVector(side, 0.5).addScaledVector(away, 0.45).add(up(0.3)), MACH_REST.clone().add(up(0.1)).lerp(her.clone().add(up(0.4)), 0.35)], 0.08],
-    ["The stab: it feels that", T_STAB - 0.05, () => [her.clone().addScaledVector(side, 0.85).addScaledVector(away, 0.25).add(up(0.45)), her.clone().addScaledVector(away, -0.4).add(up(0.5))], 0.08],
+    ["The machete", T_STAB - 0.6, () => [MACH_REST.clone().addScaledVector(side, 0.5).addScaledVector(away, 0.45).add(up(0.38)), MACH_REST.clone().add(up(0.1)).lerp(her.clone().add(up(0.45)), 0.5)], 0.08],
+    ["The stab: it feels that", T_STAB - 0.05, () => [her.clone().addScaledVector(side, 0.62).addScaledVector(away, 0.55).add(up(0.45)), her.clone().addScaledVector(away, -0.45).add(up(0.45))], 0.08],
     ["The walls close in", T_CLENCH + 0.1, () => [STO.clone().addScaledVector(away, 0.8 - 0.25 * sm(T_CLENCH, T_FLOOD, t)).addScaledVector(side, 0.3).add(up(0.25)), her.clone().add(up(0.3))], 0.08],
-    ["The acid rises (wide)", T_FLOOD - 0.3, () => [STO.clone().addScaledVector(away, 0.85 - 0.2 * sm(T_FLOOD, T_STILL, t)).addScaledVector(side, -0.35).setY(poolYAt(t) + 0.32), her.clone().setY(Math.max(her.y + 0.35, poolYAt(t) + 0.1))], 0.08],
+    ["The acid rises (wide)", T_FLOOD - 0.3, () => [STO.clone().addScaledVector(away, 0.68 - 0.15 * sm(T_FLOOD, T_STILL, t)).addScaledVector(side, -0.3).setY(poolYAt(t) + 0.32), her.clone().setY(Math.max(her.y + 0.35, poolYAt(t) + 0.1))], 0.08],
     ["Chin up (at the surface)", T_FLOOD + 1.3, () => [her.clone().addScaledVector(away, 0.5).addScaledVector(side, 0.3).setY(poolYAt(t) + 0.12), wp(R.head).add(up(0.02))], 0.08],
     ["The surface closes (from above)", T_STILL - 0.9, () => [STO.clone().addScaledVector(away, 0.25).addScaledVector(side, -0.2).setY(Math.max(poolYAt(t) + 0.3, STO.y + 0.5)), wp(R.head)], 0.08],
     ["Under", T_STILL - 0.05, () => [her.clone().addScaledVector(away, -0.35).addScaledVector(side, 0.45).add(up(0.3)), wp(R.head).add(up(0.02))], 0.08],
@@ -56,13 +59,55 @@ function shotList(t, P) {
     ["Aftermath: wide, it waits", T_AFTER + 1.6, () => [PIT.clone().addScaledVector(away, 5.6).addScaledVector(side, -2.0 + 0.08 * (t - T_AFTER)).add(up(2.9)), PIT.clone().addScaledVector(away, -1.6).add(up(0.85))], 0.08],   // the pit low in frame, the ruins behind it
   ];
 }
-function gulletCam(t, ds, her) {
-  const s = herS(t), sc = clamp(s + ds, 0.02, 0.98), pos = gulletCurve.getPointAt(sc).addScaledVector(gulletUp(sc), 0.12);
-  const tn = gulletCurve.getTangentAt(s);
-  const look = ds > 0 ? her.clone().addScaledVector(tn, -0.25) : wp(R.head).addScaledVector(tn, 0.05);
-  return [pos, look];
+/* a shot in the gullet's own frame: `along` metres up the tube from her (negative: down it, past her feet), u toward the side her face is on,
+   b across; it looks at her body `lookUp` metres from the hip toward her head. flip rolls the lens so her face reads upright from behind her head. */
+function tubeShot(t, along, u, b, lookUp, flip) {
+  const s = herS(t), sc = s - along / GC_LEN, f = tubeFrame(sc), pos = gcAt(sc, new V());
+  if (sc < 0) pos.addScaledVector(f.tn, sc * GC_LEN); else if (sc > 1) pos.addScaledVector(f.tn, (sc - 1) * GC_LEN);
+  pos.addScaledVector(f.gu, u).addScaledVector(f.bn, b);
+  const g = tubeFrame(s), look = gcAt(s, new V()).addScaledVector(g.gu, 0.03).addScaledVector(g.tn, -lookUp);
+  return [gutSafe(pos, t), look, g.gu.clone().multiplyScalar(flip ? -1 : 1).add(new V(0, flip ? -0.15 : 0.35, 0)).normalize()];
 }
-const ESSENTIAL = new Set(["The acid rises (wide)", "Chin up (at the surface)", "The surface closes (from above)", "Under", "Later: the chamber, flooded", "Inside: the jaws shut", "The throat opens (from above)", "Down the gullet (ahead of her)", "The squeeze (behind her)", "Her face: the ring closes", "Shoved on", "The second mouth (from the stomach)", "The drop", "The pool", "Wide: where she is", "Pounding (over her shoulder)", "The machete", "The stab: it feels that", "The walls close in", "Her eyes: the light goes", "Through the ferns", "Wide: the clearing", "The last camp", "Her face: what's that?", "Creeping to the hole", "The poke (over her shoulder)", "It twitches (from the hole)", "ROAR", "The run (tracking)", "The whip (from behind)", "The log", "Trip", "Dragged (ground level)", "The slash", "Wide: toward the lip", "Over the lip (from above)", "The bite", "POV: the sky closes", "SNAP", "Aftermath: the lantern", "Aftermath: wide, it waits"]);
+const gutSafe = (p, t) => (inGut(t) ? gutProject(p, t, p) : p);           // a directed lens inside her never ends up in a wall
+/* ---------- the creature's insides as space a camera may occupy: analytic and cheap, no raycasts ----------
+   gutClear(p, t): signed clearance in metres, > 0 where the lens is safe, < 0 in a wall, under the ground, or outside the creature once she is in it.
+   gutProject(p, t, out): the nearest safe point. Margins lean on 12a_gut_anim, which opens any gullet ring within 0.45 m of the lens to the
+   lens's distance + 0.16 and pushes stomach wall vertices 0.28 m clear of it, so near the axis / inside the chamber the walls never reach the lens. */
+const GC_N = 96, gcPts = Array.from({ length: GC_N + 1 }, (_, i) => gulletCurve.getPointAt(i / GC_N)), GC_LEN = gulletCurve.getLength();
+const GUL_FREE = 0.26, FUN_M = 0.15, LID_Y = -0.18;
+const _ga = new V(), _gb = new V(), _gq = new V(), _gf = new V();
+const gcAt = (s, out) => { const x = clamp(s, 0, 1) * GC_N, i = Math.min(GC_N - 1, Math.floor(x)); return out.copy(gcPts[i]).lerp(gcPts[i + 1], x - i); };
+function gulNear(p) {                                                     // nearest station on the gullet: s (arc fraction), d (distance)
+  let bi = 0, bd = 1e9; for (let i = 0; i <= GC_N; i++) { const d = gcPts[i].distanceToSquared(p); if (d < bd) { bd = d; bi = i; } }
+  let bs = bi / GC_N, best = Math.sqrt(bd);
+  for (let j = bi - 1; j <= bi; j++) { if (j < 0 || j >= GC_N) continue; _ga.subVectors(gcPts[j + 1], gcPts[j]); const u = clamp(_gb.subVectors(p, gcPts[j]).dot(_ga) / _ga.lengthSq(), 0, 1); const d = _gq.copy(gcPts[j]).addScaledVector(_ga, u).distanceTo(p); if (d < best) { best = d; bs = (j + u) / GC_N; } }
+  return { s: bs, d: best };
+}
+const gutOpen = (t) => t >= T_GULP - 0.05 && t < T_FALL + 0.4;              // the throat ring has parted: funnel and gullet are one space (until she is out the bottom of it)
+const stoShape = (t) => { const c = sm(T_CLENCH, T_CLENCH + 1.4, t), k = 0.8 * (1 - 0.2 * c); return new V(STO_R.x * k, STO_R.y * (1 - 0.12 * c) * 0.8, STO_R.z * k); };
+function clFunnel(p, t) { const r = Math.hypot(p.x - PIT.x, p.z - PIT.z); return Math.min(funnelR(clamp(p.y, -3.62, 0)) - FUN_M - r, p.y - (gutOpen(t) ? -3.8 : -3.35), LID_Y - p.y); }
+function clStomach(p, t) { const R3 = stoShape(t), q = Math.hypot((p.x - STO.x) / R3.x, (p.y - STO.y) / R3.y, (p.z - STO.z) / R3.z); return Math.min((1 - q) * R3.y, p.y - poolYAt(t) - 0.12); }
+function gutClear(p, t) {
+  if (!inGut(t)) return p.y - groundH(p.x, p.z) - 0.15;
+  let c = Math.max(clFunnel(p, t), clStomach(p, t));
+  if (gutOpen(t)) c = Math.max(c, GUL_FREE - gulNear(p).d);
+  return c;
+}
+function gutProject(p, t, out) {
+  out = out || new V(); if (gutClear(p, t) >= 0) return out.copy(p);
+  if (!inGut(t)) return out.copy(p).setY(groundH(p.x, p.z) + 0.15);
+  const cands = [];
+  { const y = clamp(p.y, gutOpen(t) ? -3.78 : -3.33, LID_Y - 0.01), dx = p.x - PIT.x, dz = p.z - PIT.z, r = Math.hypot(dx, dz) || 1e-6, rr = Math.min(r, Math.max(0, funnelR(clamp(y, -3.62, 0)) - FUN_M - 0.01));
+    cands.push(new V(PIT.x + dx / r * rr, y, PIT.z + dz / r * rr)); }
+  { const R3 = stoShape(t), v = new V((p.x - STO.x) / R3.x, (p.y - STO.y) / R3.y, (p.z - STO.z) / R3.z), q = v.length(), k = q > 0.97 ? 0.97 / q : 1;
+    const c = new V(STO.x + v.x * k * R3.x, STO.y + v.y * k * R3.y, STO.z + v.z * k * R3.z); c.y = Math.max(c.y, poolYAt(t) + 0.13); cands.push(c); }
+  if (gutOpen(t)) { const n = gulNear(p), c = gcAt(n.s, new V()), d = p.clone().sub(c), l = d.length(); cands.push(l > GUL_FREE - 0.01 ? c.addScaledVector(d, (GUL_FREE - 0.01) / l) : p.clone()); }
+  let best = cands[0], bd = 1e9; for (const c of cands) { const d = c.distanceToSquared(p); if (d < bd && gutClear(c, t) > -0.02) { bd = d; best = c; } }
+  return out.copy(best);
+}
+/* the farthest fraction of a→b the lens can travel without leaving free space (tol: how far into the margins it may cut) */
+function freeAlong(a, b, t, tol = 0, n = 14) { for (let i = 1; i <= n; i++) { _gf.copy(a).lerp(b, i / n); if (gutClear(_gf, t) < -tol) return (i - 1) / n; } return 1; }
+const ESSENTIAL = new Set(["The acid rises (wide)", "Chin up (at the surface)", "The surface closes (from above)", "Under", "Later: the chamber, flooded", "Inside: the jaws shut", "The throat opens (from above)", "Down the gullet (trailing her)", "The squeeze (behind her)", "Her face: the ring closes", "Shoved on", "Her face: the second mouth", "The second mouth (from the stomach)", "The drop", "The pool", "Wide: where she is", "Pounding (over her shoulder)", "The machete", "The stab: it feels that", "The walls close in", "Her eyes: the light goes", "Through the ferns", "Wide: the clearing", "The last camp", "Her face: what's that?", "Creeping to the hole", "The poke (over her shoulder)", "It twitches (from the hole)", "ROAR", "The run (tracking)", "The whip (from behind)", "The log", "Trip", "Dragged (ground level)", "The slash", "Wide: toward the lip", "Over the lip (from above)", "The bite", "POV: the sky closes", "SNAP", "Aftermath: the lantern", "Aftermath: wide, it waits"]);
 /* shadow play: one held take across the whole fight at the lip. Camera inside the petal crown, across the hole from her, a hair above the rim,
    drifting down as she is dragged deeper, so she is always a dark cutout against the lit throat and every pull reads as a change of silhouette. */
 function shadowTake(t, her) {
@@ -86,7 +131,9 @@ function shotBase(t, P) {
   const u = sm(tb - blendLen, tb, t);
   if (u <= 0) return a;
   const b = shots[i + 1][2]();
-  return [lerp3(a[0], b[0], u), lerp3(a[1], b[1], u)];
+  if (!a[2] && !b[2]) return [lerp3(a[0], b[0], u), lerp3(a[1], b[1], u)];
+  const ua = a[2] || new V(0, 1, 0), ub = b[2] || new V(0, 1, 0), uu = lerp3(ua, ub, u);   // a rolled lens (tubeShot) blends its up too
+  return [lerp3(a[0], b[0], u), lerp3(a[1], b[1], u), uu.lengthSq() > 0.01 ? uu.normalize() : ub.clone()];
 }
 function shotIndex(t, P) { let shots = shotList(t, P); if (S.staging === "clear") { shots = shots.filter((s) => ESSENTIAL.has(s[0])); const i = shots.findIndex((s) => s[0] === "The bite"); shots.splice(i, 0, ["Shadow play: the fight at the lip", T_HANG - 0.15, null, 0.08]); } let i = 0; while (i < shots.length - 1 && t >= shots[i + 1][1]) i++; return i; }
 function shotAt(t, P) {
@@ -106,6 +153,92 @@ function shotAt(t, P) {
   const u = sm(escapeAt, escapeAt + 0.7, t);
   return [a[0].clone().lerp(pos, u), a[1].clone().lerp(look, u)];
 }
+/* ---------- follow her: an orbit round her that knows the creature's insides ----------
+   Outside: the orbit as before, held above the ground. Inside, the orbit centre is her chest. Down the gullet the orbit angles live in the
+   tube's own frame (phi 0 = up the tube behind her head, pi = down it past her feet, theta = round the tube), so the lens bends with the gullet
+   and following her down reads as a trailing shot. The wanted spot is projected into free space (sliding along the wall), pulled in toward her
+   until she is in clear sight, and the lens rides a critically damped spring; a final projection keeps the spring from cutting a corner. */
+const FOLLOW_OFS = new V(0, 0.45, 0);
+const FC = { p: new V(), v: new V(), look: new V(), up: new V(0, 1, 0), frame: "", lastT: -1, gut: false, snap: true, dragAt: -1e9 };
+const _fsa = new V();
+function spring3(p, v, goal, w, dt) { const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n; for (let i = 0; i < n; i++) { _fsa.subVectors(goal, p).multiplyScalar(w * w).addScaledVector(v, -2 * w); v.addScaledVector(_fsa, h); p.addScaledVector(v, h); } }
+const tubeFrame = (s) => { const tn = gulletCurve.getTangentAt(clamp(s, 0, 1)), gu = gulletUp(s), bn = new V().crossVectors(tn, gu).normalize(); return { tn, gu, bn }; };
+const followInGut = (t) => escapeAt === null && inGut(t);
+const followFrame = (t) => (!followInGut(t) ? "world" : t < T_GULP + 0.35 ? "funnel" : t < T_FALL + 0.12 ? "tube" : "stomach");
+function followTarget(t) {
+  if (!followInGut(t)) return char.position.clone().add(orbit.offset);
+  const c = char.position.clone().lerp(wp(R.head), 0.45).add(orbit.offset).sub(FOLLOW_OFS);
+  if (t >= T_GULP + 0.35 && t < T_FALL) c.addScaledVector(gulletUp(herS(t)), 0.06);
+  return gutProject(c, t, c);
+}
+function setFollowAngles(fr, d, t) {                                    // d: unit direction from her to the lens
+  if (fr === "tube") { const f = tubeFrame(herS(t)); orbit.phi = clamp(Math.acos(clamp(-d.dot(f.tn), -1, 1)), 0.05, 3.09); orbit.theta = Math.atan2(d.dot(f.bn), d.dot(f.gu)); }
+  else { orbit.phi = clamp(Math.acos(clamp(d.y, -1, 1)), 0.05, 3.09); orbit.theta = Math.atan2(d.x, d.z); }
+}
+function followDefaultDir(t, T) {                                       // where a good follow sits when she is inside (the survey's winners per beat)
+  if (t < T_GULP + 0.35) return away.clone().multiplyScalar(0.55).add(new V(0, 0.83, 0)).normalize();          // above her face in the funnel, looking down the slope at her
+  const h = STO.clone().sub(T).setY(0).addScaledVector(away, 0.5).addScaledVector(side, 0.45);                    // out toward the middle of the chamber, three-quarters behind her
+  return h.normalize().multiplyScalar(0.92).add(new V(0, 0.38, 0)).normalize();                                   // a little above her, under the dome
+}
+function pushOutOfHer(c, gap) {
+  for (let k = 0; k < 2; k++) for (const b of herBodyPts) { const d = c.distanceTo(b.p), m = b.r + gap; if (d < m && d > 1e-4) c.sub(b.p).multiplyScalar(m / d).add(b.p); }
+}
+function followGoal(t, T) {
+  const r = orbit.r, gut = followInGut(t);
+  if (FC.frame === "tube") {
+    const s = herS(t); let best = null;
+    for (const k of [1, 0.8, 0.62, 0.46, 0.32]) {                        // the trailing distance shrinks until she is in clear sight round the bend
+      // ahead of her (cos phi < 0) the distance counts from her feet, not her hip, so meeting her is not a lens full of boots
+      const cph = Math.cos(orbit.phi), along = r * k * cph + 0.6 * Math.min(0, cph), sc = s - along / GC_LEN, rad = Math.min(r * k * Math.sin(orbit.phi), GUL_FREE - 0.04);
+      const g = tubeFrame(sc), c = gcAt(sc, new V());
+      if (sc < 0) c.addScaledVector(g.tn, sc * GC_LEN); else if (sc > 1) c.addScaledVector(g.tn, (sc - 1) * GC_LEN);
+      c.addScaledVector(g.gu, rad * Math.cos(orbit.theta)).addScaledVector(g.bn, rad * Math.sin(orbit.theta));
+      pushOutOfHer(c, 0.12); gutProject(c, t, c);
+      best = c; if (freeAlong(T, c, t, 0.08) >= 1) break;
+    }
+    return best;
+  }
+  const dir = new V(Math.sin(orbit.phi) * Math.sin(orbit.theta), Math.cos(orbit.phi), Math.sin(orbit.phi) * Math.cos(orbit.theta));
+  const c = T.clone().addScaledVector(dir, r);
+  if (!gut) { const g = groundH(c.x, c.z) + 0.15; if (c.y < g) c.y = g; return c; }   // outside: as before, but never under the ground
+  gutProject(c, t, c);                                                   // slide along the wall
+  const u = freeAlong(T, c, t, 0.04, 16); if (u < 1) c.copy(T).lerp(c, Math.max(0, u - 0.05));   // pull in until nothing is between us
+  pushOutOfHer(c, 0.15);
+  return c;
+}
+function followCam(dt) {
+  const gut = followInGut(t), seek = FC.lastT < 0 || Math.abs(t - FC.lastT) > 0.25 || t < FC.lastT - 1e-4;
+  if (gut && !FC.gut) orbit.r = Math.min(orbit.r, 1.15);                // swallowed: come in close
+  FC.gut = gut;
+  const T = followTarget(t), fr = followFrame(t);
+  orbit.target.copy(T);
+  if (fr !== FC.frame) {                                                 // a new frame: re-express where the lens is now so nothing jumps; fresh starts take the default
+    if (fr !== "stomach" && FC.frame !== "" && !FC.snap && !seek && FC.p.distanceTo(T) > 1e-3) setFollowAngles(fr, FC.p.clone().sub(T).normalize(), t);
+    else if (fr === "tube") { orbit.phi = 0.6; orbit.theta = 0; orbit.r = 1.15; }   // trailing her, up the tube over her face, looking down it past her
+    else if (gut) { setFollowAngles(fr, followDefaultDir(t, T), t); if (fr === "stomach") orbit.r = Math.min(Math.max(orbit.r, 1.0), 1.3); }   // she drops into the chamber: the lens swings out into it (sprung, so it glides)
+    FC.frame = fr;
+  }
+  const goal = followGoal(t, T);
+  // gentle auto-frame: inside the creature, if the walls have pulled the lens right in on her and nobody is steering, ease toward a clear angle
+  // and in the gullet a lens left beside her (dragged side-on, where the tube leaves no room) drifts back to trailing her or meeting her
+  if (fr === "tube" && performance.now() - FC.dragAt > 1500 && Math.abs(Math.cos(orbit.phi)) < 0.8) { const c = Math.cos(orbit.phi); orbit.phi += ((c >= 0 ? 0.6 : Math.PI - 0.6) - orbit.phi) * (1 - Math.exp(-1.5 * dt)); }
+  if (fr === "stomach" && performance.now() - FC.dragAt > 2500 && goal.distanceTo(T) < 0.5 * orbit.r) {
+    const d = followDefaultDir(t, T), th = Math.atan2(d.x, d.z), ph = Math.acos(d.y), k = 1 - Math.exp(-1.2 * dt);
+    orbit.theta += Math.atan2(Math.sin(th - orbit.theta), Math.cos(th - orbit.theta)) * k; orbit.phi += (ph - orbit.phi) * k;
+  }
+  if (FC.snap || seek) { FC.p.copy(goal); FC.v.set(0, 0, 0); FC.look.copy(T); FC.snap = false; }
+  else { spring3(FC.p, FC.v, goal, gut ? 9 : 24, dt); FC.look.lerp(T, 1 - Math.exp(-(gut ? 12 : 30) * dt)); }
+  if (gut) { if (gutClear(FC.p, t) < -0.05) { gutProject(FC.p, t, FC.p); FC.v.multiplyScalar(0.5); } pushOutOfHer(FC.p, 0.08); }
+  else { const g = groundH(FC.p.x, FC.p.z) + 0.12; if (FC.p.y < g) FC.p.y = g; }
+  const behind = Math.cos(orbit.phi) > 0, upW = fr === "tube" ? tubeFrame(herS(t)).gu.multiplyScalar(behind ? -1 : 1).add(new V(0, behind ? -0.15 : 0.35, 0)).normalize() : new V(0, 1, 0);   // straight down the throat has no world up; from behind her head the lens rolls so her face reads upright, as tubeShot does
+  {                                                                       // roll toward the wanted up about the view axis (a straight lerp can pass through zero on a half-turn)
+    const vd = FC.look.clone().sub(FC.p).normalize(), a0 = FC.up.clone().addScaledVector(vd, -FC.up.dot(vd)), a1 = upW.clone().addScaledVector(vd, -upW.dot(vd));
+    if (seek || a0.lengthSq() < 1e-4 || a1.lengthSq() < 1e-4) FC.up.copy(upW);
+    else { a0.normalize(); a1.normalize(); FC.up.copy(a0).applyAxisAngle(vd, Math.atan2(new V().crossVectors(a0, a1).dot(vd), a0.dot(a1)) * (1 - Math.exp(-5 * dt))); }
+  }
+  cam.position.copy(FC.p); cam.up.copy(FC.up); cam.lookAt(FC.look); cam.up.set(0, 1, 0);
+  FC.lastT = t;
+}
 const orbit = { target: PIT.clone().addScaledVector(away, 1.6).setY(0.5), theta: 0, phi: 1.2, r: 7, follow: false, offset: new V(0, 0.3, 0) };
 /* fly: WASD moves the orbit target along the view (W dives wherever you're looking), Q/E down/up, Shift is fast, F follows her. No collision: go through anything. */
 const keys = {};
@@ -124,7 +257,8 @@ function flyCam(dt) {
   v.normalize().multiplyScalar(dt * (keys.ShiftLeft || keys.ShiftRight ? 7 : 2.4) * (0.5 + 0.5 * Math.min(orbit.r, 4) / 4));
   (orbit.follow ? orbit.offset : orbit.target).add(v);
 }
-function setFollow(on) { orbit.follow = on; if (on) { orbit.offset.set(0, 0.45, 0); orbit.r = 3.4; orbit.phi = 1.22; orbit.theta = char.rotation.y + Math.PI * 0.78; }   // a three-quarter view from behind her shoulder; drag to orbit from there
+function setFollow(on) { orbit.follow = on; if (on) { orbit.offset.copy(FOLLOW_OFS); orbit.r = 3.4; orbit.phi = 1.22; orbit.theta = char.rotation.y + Math.PI * 0.78; FC.snap = true; FC.frame = ""; FC.gut = false; }   // a three-quarter view from behind her shoulder; drag to orbit from there
+  else { const d = cam.position.clone().sub(orbit.target), l = d.length() || 1; orbit.r = clamp(l, 0.25, 18); orbit.theta = Math.atan2(d.x, d.z); orbit.phi = Math.acos(clamp(d.y / l, -1, 1)); }   // let go where the follow cam was
   const bf = document.getElementById("b-follow"); if (bf) bf.setAttribute("aria-pressed", on); toast(on ? "FOLLOWING HER · F TO RELEASE" : "FREE CAMERA"); }
 function setFree(on) {
   if (on && S.cam !== "free") { const look = shotAt(t, pose(t))[1]; orbit.target.copy(look); }
@@ -139,10 +273,10 @@ canvas.addEventListener("pointermove", (e) => {
   if (!dragging) return;
   const dx = e.clientX - dragging.x, dy = e.clientY - dragging.y; dragging.moved += Math.abs(dx) + Math.abs(dy);
   if (dragging.moved > 6 && S.cam !== "free") setFree(true);
-  if (S.cam === "free") { orbit.theta -= dx * 0.006; orbit.phi = clamp(orbit.phi - dy * 0.006, 0.05, 3.09); }
+  if (S.cam === "free") { orbit.theta -= dx * 0.006; orbit.phi = clamp(orbit.phi - dy * 0.006, 0.05, 3.09); FC.dragAt = performance.now(); }
   dragging.x = e.clientX; dragging.y = e.clientY;
 });
 const endDrag = (e) => { if (dragging && dragging.moved <= 6 && qteActive(t) && playing) mash(); dragging = null; };
 canvas.addEventListener("pointerup", endDrag); canvas.addEventListener("pointercancel", () => { dragging = null; });
-canvas.addEventListener("wheel", (e) => { e.preventDefault(); if (S.cam !== "free") setFree(true); orbit.r = clamp(orbit.r * Math.exp(e.deltaY * 0.001), 0.25, 18); }, { passive: false });
+canvas.addEventListener("wheel", (e) => { e.preventDefault(); if (S.cam !== "free") setFree(true); FC.dragAt = performance.now(); orbit.r = clamp(orbit.r * Math.exp(e.deltaY * 0.001), 0.25, 18); }, { passive: false });
 
