@@ -59,7 +59,7 @@ const throatTex = canvasTex(512, 1024, (g, w, h) => {
     o[0] *= k; o[1] *= k; o[2] *= k; mixc(o, o.slice(), sheen, 0.1 * rib * (0.6 + 0.4 * n2) + 0.04 * pl * pl);
     for (let i = 0; i < 3; i++) o[i] = clamp(o[i], 0, 255);
   });
-  raisedVeins(g, throatVeinLines, w, h, true, "rgba(30,4,30,.55)", "rgba(92,24,84,.9)", "rgba(230,150,200,.35)");
+  raisedVeins(g, throatVeinLines, w, h, true, "rgba(30,4,24,.5)", "rgba(74,16,52,.75)", "rgba(230,150,190,.16)");
   mucus(g, rnd(1202), w, h, 380, true);
 });
 throatTex.repeat.set(FUN_TILE, 1);
@@ -162,11 +162,11 @@ const fleshU = { uTime: { value: 0 }, uBeat: { value: 0 }, uHunger: { value: 0 }
 const FLESH_FRAG = `
   { vec2 vuv = vUv * uVeinRep; float vm = texture2D(uVein, vuv).r;
     float trav = pow(0.5 + 0.5 * sin(vuv.y * uWaveK + uTime * uWave), 4.0);
-    totalEmissiveRadiance += uVeinCol * vm * (uVeinBase + uHunger * (0.1 + 0.5 * uBeat) * (0.35 + 0.65 * trav));
+    totalEmissiveRadiance += uVeinCol * vm * (uVeinBase + uHunger * (0.06 + 0.34 * uBeat) * (0.3 + 0.7 * trav));
     float fr = 1.0 - abs(dot(normal, normalize(vViewPosition)));
     totalEmissiveRadiance += uRimCol * uRim * fr * fr * fr * (0.8 + 0.5 * uBeat * uHunger);
     float dg = clamp((vFlW.y - uGlowY.x) / (uGlowY.y - uGlowY.x), 0.0, 1.0); dg = dg * dg * (3.0 - 2.0 * dg);
-    totalEmissiveRadiance += uGlowCol * dg * (0.55 + 0.9 * uBeat); }`;
+    totalEmissiveRadiance += uGlowCol * dg * (0.4 + 0.6 * uBeat); }`;
 function chainShader(mat, key, patch) {
   let extra = null, extraKey = null;
   Object.defineProperty(mat, "onBeforeCompile", { configurable: true, get: () => (sh, r) => { patch(sh); if (extra) extra(sh, r); }, set: (f) => { extra = f; } });
@@ -248,15 +248,15 @@ const FUN_SEG = 84, FUN_ROWS = 64;
   }
   geo.computeVertexNormals();
   const funnelMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x685252, map: throatTex, side: THREE.BackSide, specular: 0x0c0708, shininess: 60 }),
-    { vein: throatVein, veinCol: 0xff2a50, veinBase: 0.06, wave: -5.5, waveK: 9, rimCol: 0x801a28, rim: 0.3, glowCol: 0x9a2a0e, glowY: [-1.2, -3.6] });
+    { vein: throatVein, veinCol: 0xc02040, veinBase: 0.05, wave: -5.5, waveK: 9, rimCol: 0x801a28, rim: 0.3, glowCol: 0x9a2a0e, glowY: [-1.2, -3.6] });
   const funnel = new THREE.Mesh(geo, funnelMat);
   funnel.receiveShadow = true; pitGroup.add(funnel);
   funnel.userData.base = Float32Array.from(p.array); funnel.userData.seams = seamGroups(geo); funnel.userData.np = np;
-  pitGroup.userData.funnel = funnel;
+  pitGroup.userData.funnel = funnel; funnel.userData.glow0 = funnelMat.userData.flesh.uGlowCol.value.clone();
 }
 /* -- the lip: a thick lumpy wet ring, and inside it a ridge of gums studded with nodules -- */
 const lipMat = fleshify(new THREE.MeshPhongMaterial({ color: 0xb0a0a0, map: lipTex2, specular: 0x2c1a1a, shininess: 80 }), { vein: veinMaskTiled, rep: [8, 1], veinCol: 0xff3050, veinBase: 0.03, wave: 3, waveK: 6, rimCol: 0xc04050, rim: 0.25 });
-const gumMat = fleshify(new THREE.MeshPhongMaterial({ color: 0xffffff, map: gumTex, specular: 0x382020, shininess: 90 }), { vein: veinMaskTiled, rep: [6, 1], veinCol: 0xff3050, veinBase: 0.04, rimCol: 0xd04050, rim: 0.35 });
+const gumMat = fleshify(new THREE.MeshPhongMaterial({ color: 0xd4bcbc, map: gumTex, specular: 0x382020, shininess: 90 }), { vein: veinMaskTiled, rep: [6, 1], veinCol: 0xff3050, veinBase: 0.04, rimCol: 0xd04050, rim: 0.35 });
 function lumpyTorus(R0, tube, segT, segR, seed, amp) {
   const geo = new THREE.TorusGeometry(R0, tube, segT, segR), p = geo.attributes.position, c = new V(), o = new V();
   for (let i = 0; i < p.count; i++) {
