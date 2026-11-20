@@ -1,0 +1,216 @@
+/* ---------- head: a sculpted sphere (muzzle, cheekbones, brow, eye sockets) with a real jaw, painted in sphere space ---------- */
+MATDEF.fluff = { color: 0xffffff, vc: true };
+const HC = bpos(R.head).add(new V(0, 0.106, 0.008));                      // head centre, bind pose (char space)
+const HSX = 0.105, HSY = 0.11, HSZ = 0.107;
+const muzW = (x, y, z) => Math.exp(-((y + 0.37) ** 2) / 0.05 - (x * x) / 0.075) * Math.pow(Math.max(0, z), 2);
+function headShape(x, y, z) {
+  let px = x, py = y, pz = z;
+  const m = muzW(x, y, z);
+  pz += 0.44 * m; py += 0.02 * m;
+  pz -= 0.12 * Math.pow(Math.abs(x), 2) * Math.max(0, z) * sm(-0.6, 0.2, y);
+  const low = Math.max(0, -y);
+  px *= 1 - 0.34 * Math.pow(low, 1.4) * (0.55 + 0.45 * Math.max(0, z));                                         // jaw narrows to a small chin
+  if (y < -0.5) pz -= 0.3 * (-0.5 - y) * Math.max(0, z) * (1 - m);
+  for (const s of [-1, 1]) px += s * 0.08 * Math.exp(-((y + 0.12) ** 2) / 0.05) * Math.pow(Math.max(0, s * x), 2) * Math.max(0, z + 0.3);   // cheekbones
+  pz += 0.05 * Math.exp(-((y - 0.28) ** 2) / 0.012 - (x * x) / 0.25) * Math.max(0, z);                          // brow ridge
+  for (const s of [-1, 1]) pz -= 0.06 * Math.exp(-((x - s * 0.345) ** 2) / 0.03 - ((y - 0.12) ** 2) / 0.02) * Math.max(0, z);   // eye sockets
+  pz -= 0.03 * Math.exp(-((y + 0.2) ** 2) / 0.01 - (x * x) / 0.01) * Math.max(0, z) * 0;                       // (reserved)
+  if (z < 0) pz *= 1.07;
+  if (y > 0.3) py *= 1 + 0.04 * (y - 0.3);
+  return new V(px * HSX, py * HSY, pz * HSZ);
+}
+const hpt = (x, y, z, off = 0) => { const d = new V(x, y, z).normalize(); const p = headShape(d.x, d.y, d.z), n = headNrm(d); return HC.clone().add(p).addScaledVector(n, off); };
+function headNrm(d) { const e = 0.01, a = new V(1, 0, 0); if (Math.abs(d.x) > 0.9) a.set(0, 1, 0);
+  const t1 = new V().crossVectors(d, a).normalize(), t2 = new V().crossVectors(d, t1).normalize();
+  const p0 = headShape(d.x, d.y, d.z), q1 = d.clone().addScaledVector(t1, e).normalize(), q2 = d.clone().addScaledVector(t2, e).normalize();
+  const n = new V().crossVectors(headShape(q1.x, q1.y, q1.z).sub(p0), headShape(q2.x, q2.y, q2.z).sub(p0)).normalize(); if (n.dot(d) < 0) n.negate(); return n; }
+
+/* the painted head: base orange, cream muzzle/cheeks/throat, cream around the eyes, dark lip line, whisker dots, cheek spots */
+const HEAD_ROWS = 48, HEAD_COLS = 64, LIP_ROW = 31, MOUTH_W = 0.17;
+const lipY0 = Math.cos(LIP_ROW / HEAD_ROWS * Math.PI), lipY1 = Math.cos((LIP_ROW + 1) / HEAD_ROWS * Math.PI);
+function headColor(x, y, z) {
+  const O = [244, 148, 44], C = [252, 238, 210], D = [52, 32, 18], K = [22, 12, 8];
+  const front = Math.max(0, z), m = muzW(x, y, z);
+  let col = O;
+  const h = Math.sin(x * 91.3 + y * 47.1 + z * 13.7) * 43758.5; const n = h - Math.floor(h);
+  // cream: muzzle, lower face, chin and throat
+  let cr = sm(0.25, 0.55, m) + sm(-0.3, -0.48, y) * sm(0.2, 0.5, z) * sm(0.55, 0.3, Math.abs(x)) + sm(-0.6, -0.85, y);
+  for (const s of [-1, 1]) cr += 0.55 * Math.exp(-(((x - s * 0.36) ** 2) / 0.014 + ((y + 0.02) ** 2) / 0.006)) * front;           // pale mask round the eyes
+  cr = clamp(cr, 0, 1); col = col.map((v, i) => lerp(v, C[i], cr));
+  // dark marks: forehead stripes, a line from the eye down the cheek, spots on the cheeks and the back of the head
+  if (front > 0.4 && y > 0.36 && y < 0.9) for (const k of [-0.16, -0.055, 0.055, 0.16]) if (Math.abs(x - k * (1 - (y - 0.36) * 0.5)) < 0.022) col = D;
+  for (const s of [-1, 1]) { const t = clamp((0.0 - y) / 0.3, 0, 1); const lx = s * lerp(0.47, 0.6, t), ly = lerp(-0.02, -0.28, t); if (y < 0.0 && y > -0.3 && Math.hypot(x - lx, y - ly) < 0.024 && z > 0) col = D; }
+  for (const s of [-1, 1]) for (const [cx, cy, r] of [[0.66, -0.12, 0.04], [0.74, 0.02, 0.035], [0.62, -0.3, 0.03], [0.8, -0.2, 0.03]]) if (Math.hypot(s * x - cx, y - cy) < r && z > -0.1) col = D;
+  if (z < 0.1 && y < 0.55 && y > -0.7) for (const k of [-0.24, -0.08, 0.08, 0.24]) if (Math.abs(x - k) < 0.04 + 0.01 * Math.sin(y * 9)) col = D;
+  if (z < -0.2 && Math.sin(x * 17 + 1.3) * Math.sin(y * 15) * Math.sin(z * 13 + 0.7) > 0.5) col = D;
+  // whisker pads: rows of dots on the muzzle
+  if (front > 0.6) for (const s of [-1, 1]) for (const [dx, dy] of [[0.07, -0.33], [0.11, -0.32], [0.14, -0.36], [0.09, -0.37], [0.12, -0.4]]) if (Math.hypot(x - s * dx, y - dy) < 0.012) col = D;
+  // the philtrum and the lip line (the band between LIP_ROW and the next is cut open for the mouth; paint it dark for the corners)
+  if (front > 0.5 && Math.abs(x) < 0.012 && y < -0.3 && y > lipY0) col = D;
+  if (front > 0.4 && y < lipY0 + 0.012 && y > lipY1 - 0.01 && Math.abs(x) < MOUTH_W + 0.05) col = K;
+  if (front > 0.4) for (const s of [-1, 1]) if (Math.hypot(x - s * (MOUTH_W + 0.05), y - (lipY0 + 0.025)) < 0.018) col = K;   // corners turn up a touch
+  return col.map((v) => clamp(v * (0.93 + 0.12 * n), 0, 255));
+}
+TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createImageData(W, H);
+  for (let py = 0; py < H; py++) { const th = ((py + 0.5) / H) * Math.PI, st = Math.sin(th), ct = Math.cos(th);
+    for (let px = 0; px < W; px++) { const ph = ((px + 0.5) / W) * Math.PI * 2, col = headColor(-Math.cos(ph) * st, ct, Math.sin(ph) * st), o = (py * W + px) * 4;
+      img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255; } }
+  g.putImageData(img, 0, 0); const r = rnd(41); strokes(g, W, H, 3000, ["rgba(255,250,235,.12)", "rgba(80,40,10,.08)"], 6, 1, r, 0, 0.4); return c; })();
+
+{
+  /* ---- head mesh: UV sphere deformed by headShape, the lip band cut open, the lower jaw weighted to R.mouth ---- */
+  const B = gbuf("skin", "head"), base = B.n, cols = HEAD_COLS + 1, P = [], D = [];
+  for (let iy = 0; iy <= HEAD_ROWS; iy++) { const v = iy / HEAD_ROWS, th = v * Math.PI;
+    for (let ix = 0; ix <= HEAD_COLS; ix++) { const u = ix / HEAD_COLS, ph = u * Math.PI * 2;
+      const d = new V(-Math.cos(ph) * Math.sin(th), Math.cos(th), Math.sin(ph) * Math.sin(th)); D.push(d); P.push(HC.clone().add(headShape(d.x, d.y, d.z))); } }
+  const N = P.map(() => new V());
+  const cut = (iy, ix) => { if (iy !== LIP_ROW) return false; const d0 = D[iy * cols + ix], d1 = D[iy * cols + ix + 1]; return d0.z > 0.45 && d1.z > 0.45 && Math.abs(d0.x) < MOUTH_W && Math.abs(d1.x) < MOUTH_W; };
+  const tris = [];
+  for (let iy = 0; iy < HEAD_ROWS; iy++) for (let ix = 0; ix < HEAD_COLS; ix++) {
+    if (cut(iy, ix)) continue;
+    const a = iy * cols + ix + 1, b = iy * cols + ix, c = (iy + 1) * cols + ix, d = (iy + 1) * cols + ix + 1;
+    if (iy !== 0) tris.push([a, b, d]); if (iy !== HEAD_ROWS - 1) tris.push([b, c, d]);
+  }
+  for (const [a, b, c] of tris) { const n = new V().crossVectors(P[b].clone().sub(P[a]), P[c].clone().sub(P[a])); N[a].add(n); N[b].add(n); N[c].add(n); }
+  // weld the seam and the poles so the normals don't crease
+  const key = (p) => `${Math.round(p.x * 1e4)},${Math.round(p.y * 1e4)},${Math.round(p.z * 1e4)}`, acc = new Map();
+  P.forEach((p, i) => { const k = key(p); acc.set(k, (acc.get(k) || new V()).add(N[i])); }); P.forEach((p, i) => N[i].copy(acc.get(key(p))).normalize());
+  for (let i = 0; i < P.length; i++) { const d = D[i], iy = Math.floor(i / cols), ix = i % cols;
+    const below = iy > LIP_ROW ? 1 : 0, soft = sm(lipY0 + 0.1, lipY0 - 0.16, d.y), sharp = sm(MOUTH_W + 0.08, MOUTH_W - 0.01, Math.abs(d.x)) * sm(0.3, 0.6, d.z);
+    let jw = lerp(soft, below, sharp) * sm(-0.45, 0.2, d.z) * (1 - 0.35 * sm(-0.75, -0.95, d.y));
+    pushVert(B, P[i], N[i], ix / HEAD_COLS, 1 - iy / HEAD_ROWS, [[R.head, 1 - jw], [R.mouth, jw]]); }
+  for (const [a, b, c] of tris) B.idx.push(base + a, base + b, base + c);
+
+  // inside the mouth: a dark pocket (top on the head, bottom on the jaw), a tongue, two small fangs above and two below
+  const mc = hpt(0, -0.45, 0.89, -0.026);
+  addGeo("skin", "mouth", new THREE.SphereGeometry(1, 16, 12), M4(mc.x, mc.y, mc.z, 0, 0, 0, 0.017, 0.024, 0.022), (p) => { const j = sm(mc.y + 0.006, mc.y - 0.006, p.y); return [[R.head, 1 - j], [R.mouth, j]]; });
+  addGeo("skin", "fluff", new THREE.SphereGeometry(1, 12, 8), M4(mc.x, mc.y - 0.01, mc.z + 0.006, 0.2, 0, 0, 0.011, 0.005, 0.017), [[R.mouth, 1]], { col: hexRGB(0xc06060) });
+  for (const s of [-1, 1]) {
+    const up = hpt(s * 0.085, lipY0 + 0.012, 0.9, -0.0055), lo = hpt(s * 0.1, lipY1 - 0.045, 0.88, -0.008);
+    addGeo("skin", "fluff", new THREE.ConeGeometry(0.0028, 0.0095, 6), M4(up.x, up.y - 0.004, up.z, 0.15, 0, Math.PI), [[R.head, 1]], { col: hexRGB(0xfaf4e6) });
+    addGeo("skin", "fluff", new THREE.ConeGeometry(0.0026, 0.007, 6), M4(lo.x, lo.y + 0.003, lo.z, -0.1, 0, 0), [[R.mouth, 1]], { col: hexRGB(0xfaf4e6) });
+  }
+  // nose: a small inverted triangle at the top of the muzzle
+  { const np = hpt(0, -0.25, 0.97, 0.002); addGeo("skin", "fluff", new THREE.SphereGeometry(1, 10, 8), M4(np.x, np.y, np.z, -0.35, 0, 0, 0.012, 0.0075, 0.007), [[R.head, 1]], { col: hexRGB(0x3a2018), shape: (p) => { p.x *= 1 - 0.45 * (1 - (p.y + 1) / 2); } }); }
+
+  /* ---- eyes: big amber irises under a heavy lid line; pupils that blow wide with fear; lids that drop for the squint ---- */
+  for (const s of [-1, 1]) {
+    const dir = new V(s * 0.345, 0.12, 0.93).normalize(), E = hpt(dir.x, dir.y, dir.z, 0.0012);
+    const zA = headNrm(dir).lerp(new V(s * 0.25, 0, 1).normalize(), 0.55).normalize(), xA = new V(0, 1, 0).cross(zA).normalize(), yA = new V().crossVectors(zA, xA);
+    const eq = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xA, yA, zA)).multiply(new THREE.Quaternion().setFromAxisAngle(new V(0, 0, 1), s * 0.12));
+    const EM = (lx, ly, lz, sx, sy, sz) => new THREE.Matrix4().compose(E.clone().add(new V(lx, ly, lz).applyQuaternion(eq)), eq, new V(sx, sy, sz));
+    const EW = 0.0305, EH = 0.025;
+    addGeo("skin", "eye", new THREE.SphereGeometry(1, 20, 14), EM(0, 0, -0.0045, EW, EH, 0.0062), [[R.head, 1]], { uvPos: (p) => [0.5 + 0.5 * p.x * 1.25, 0.5 + 0.5 * p.y] });
+    const pu = mkBone(R.head, 0, 0, 0, "pupil"); pu.position.copy(E.clone().add(new V(0, -0.001, 0.0016).applyQuaternion(eq)).sub(bpos(R.head))); pu.quaternion.copy(eq); R.pupils.push(pu);
+    char.updateMatrixWorld(true);
+    addGeo("skin", "dark", new THREE.SphereGeometry(1, 12, 8), new THREE.Matrix4().multiplyMatrices(pu.matrixWorld, M4(0, 0, 0, 0, 0, 0, 0.006, 0.0098, 0.0016)), [[pu, 1]], { col: hexRGB(0x080404) });
+    addGeo("skin", "glint", new THREE.SphereGeometry(1, 8, 6), EM(-s * 0.006, 0.0065, 0.0024, 0.0032, 0.0032, 0.001), [[R.head, 1]]);
+    addGeo("skin", "glint", new THREE.SphereGeometry(1, 6, 4), EM(s * 0.005, -0.005, 0.0022, 0.0015, 0.0015, 0.0008), [[R.head, 1]]);
+    // the upper lid: a cap over the top of the eye on its own bone, a thick liner along its rim with a wing at the outer corner
+    const lid = mkBone(R.head, 0, 0, 0, "lid"); lid.position.copy(E.clone().sub(bpos(R.head))); lid.quaternion.copy(eq); lid.userData.rest = eq.clone(); lid.userData.s = s; R.lids.push(lid);
+    char.updateMatrixWorld(true);
+    const TH = 1.15, LW = EW * 1.08, LH = EH * 1.1, LD = 0.0078;
+    addGeo("skin", "fluff", new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, TH), new THREE.Matrix4().multiplyMatrices(lid.matrixWorld, M4(0, 0, -0.0042, 0, 0, 0, LW, LH, LD)), [[lid, 1]], { col: hexRGB(0xf09434) });
+    const rimY = Math.cos(TH) * LH, rimR = Math.sin(TH);
+    const rimPt = (t) => { const a = lerp(0.05, Math.PI - 0.05, t); return new V(Math.cos(a) * LW * rimR, rimY, Math.sin(a) * LD * rimR - 0.0042); };   // front half of the rim
+    const lm = lid.matrixWorld.clone();
+    loft("skin", "dark", { col: () => hexRGB(0x0e0806), n: 16, seg: 6, capS: 1, capE: 1, ring: (t) => { const p = rimPt(t); const outer = s > 0 ? t < 0.5 : t > 0.5; const w = 0.0011 + 0.0012 * Math.sin(t * Math.PI) + (outer ? 0.0007 * Math.abs(t - 0.5) * 2 : 0); return { c: p.applyMatrix4(lm), rx: w, rz: w * 0.8 }; }, w: () => [[lid, 1]], uv: () => [0, 0] });
+    // wing: from the outer corner, up and out
+    const oc = rimPt(s > 0 ? 0 : 1), wingT = new V(s * 0.009, 0.0045, -0.003);
+    loft("skin", "dark", { col: () => hexRGB(0x0e0806), n: 6, seg: 6, capE: 1, ring: (t) => ({ c: oc.clone().addScaledVector(wingT, t).applyMatrix4(lm), rx: 0.0013 * (1 - 0.8 * t), rz: 0.001 }), w: () => [[lid, 1]], uv: () => [0, 0] });
+    // lower liner: a thin dark line under the eye on the head
+    loft("skin", "dark", { col: () => hexRGB(0x0e0806), n: 10, seg: 5, capS: 1, capE: 1, ring: (t) => { const a = lerp(Math.PI + 0.35, Math.PI * 2 - 0.35, t); return { c: E.clone().add(new V(Math.cos(a) * EW * 0.98, Math.sin(a) * EH * 0.95, 0.0035).applyQuaternion(eq)), rx: 0.0006, rz: 0.0005 }; }, w: () => [[R.head, 1]], uv: () => [0, 0] });
+    // brow: a thick dark stroke on its own bone, angled down toward the nose for the scowl
+    const bc = hpt(s * 0.33, 0.37, 0.88, 0.0025), brow = mkBone(R.head, 0, 0, 0, "brow"); brow.position.copy(bc.clone().sub(bpos(R.head))); brow.userData.s = s; R.brows.push(brow);
+    char.updateMatrixWorld(true);
+    loft("skin", "dark", { col: () => hexRGB(0x5a3214), n: 10, seg: 6, capS: 2, capE: 2, ring: (t) => { const x = lerp(0.13, 0.52, t), y = 0.34 + 0.07 * t - 0.035 * t * t; const p = hpt(s * x, y, 0.88, 0.003); return { c: p, rx: 0.0034 * (1 - 0.55 * t) + 0.0008, rz: 0.0018 }; }, ref: new V(0, 0, 1), w: () => [[brow, 1]], uv: () => [0, 0] });
+  }
+
+  /* ---- cheek fluff: tufts flaring out below the cheekbones ---- */
+  const tuftLoft = (mat, p0, dir, len, wid, thick, bend, wts, colA, colB, ref) => {
+    loft("skin", mat, { n: 7, seg: 6, capE: 1, ref: ref || new V(0, 0, 1), ring: (t) => ({ c: p0.clone().addScaledVector(dir, len * t).add(new V(0, -bend * t * t, 0)), rx: Math.max(0.0006, wid * Math.pow(1 - t, 0.9)), rz: Math.max(0.0005, thick * (1 - t)) }),
+      w: (p) => wts(p.distanceTo(p0) / len), col: colA ? (p) => mixc(colA, colB, clamp(p.distanceTo(p0) / len, 0, 1)) : null, uv: (t, a) => [a, t] });
+  };
+  for (const s of [-1, 1]) for (const [y, ox, len, wd] of [[-0.12, 0.0, 0.042, 0.016], [-0.27, 0.12, 0.04, 0.015], [-0.42, 0.25, 0.03, 0.012], [-0.2, 0.3, 0.035, 0.013]]) {
+    const d = new V(s * 0.9, y, 0.42).normalize(), p0 = hpt(d.x, d.y, d.z, -0.004), out = headNrm(d).add(new V(0, -0.25 - ox, -0.1)).normalize();
+    tuftLoft("fluff", p0, out, len, wd, 0.004, 0.006, () => [[R.head, 1]], FUR_O, FUR_C, new V(0, 1, 0));
+  }
+
+  /* ---- ears: tall serval ears, dark backs with a pale spot, orange rims, pale insides with white tufts ---- */
+  const earGeo = (W, H, Dp, segs, colf) => { const g = new THREE.SphereGeometry(1, segs, 20), p = g.attributes.position, cols = [];
+    for (let k = 0; k < p.count; k++) { const x = p.getX(k), y = p.getY(k), z = p.getZ(k), v = (y + 1) / 2;
+      const taper = Math.pow(1 - Math.pow(v, 1.7), 0.75) * (0.85 + 0.15 * Math.sin(v * Math.PI));
+      p.setXYZ(k, x * W * taper, v * H, z * Dp * (0.4 + 0.6 * taper) + Dp * 1.4 * x * x * taper); cols.push(...(colf ? colf(x, v, z) : [1, 1, 1])); }
+    g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3)); weldNormals(g); return g; };
+  const earCol = (x, v, z) => { if (v > 0.84) return hexRGB(0x2a1a10); if (z < -0.15) return Math.hypot(x / 0.45, (v - 0.42) / 0.13) < 1 ? FUR_C : hexRGB(0x3a2416); if (Math.abs(x) > 0.55 && v > 0.5) return hexRGB(0x4a2c18); return FUR_O; };
+  for (const s of [-1, 1]) {
+    const bp = hpt(s * 0.58, 0.74, -0.1, -0.014), e = mkBone(R.head, 0, 0, 0, "ear"); e.position.copy(bp.clone().sub(bpos(R.head))); e.userData.s = s; R.ears.push(e);
+    char.updateMatrixWorld(true);
+    const em = new THREE.Matrix4().multiplyMatrices(e.matrixWorld, M4(0, 0, 0, -0.08, s * 0.32, -s * 0.2));
+    const H = 0.17;
+    addGeo("skin", "fluff", earGeo(0.052, H, 0.014, 28, earCol), em, [[e, 1]]);
+    addGeo("skin", "fluff", earGeo(0.037, H * 0.8, 0.007, 20, null), new THREE.Matrix4().multiplyMatrices(em, M4(0, 0.01, 0.012)), [[e, 1]], { col: hexRGB(0xf3d8c6) });
+    for (const [x, y, ang, len] of [[0, 0.012, 0.1, 0.05], [-0.012, 0.01, 0.4, 0.04], [0.012, 0.01, -0.4, 0.04], [-0.006, 0.03, 0.25, 0.04], [0.006, 0.03, -0.25, 0.04]]) {
+      addGeo("skin", "fluff", new THREE.ConeGeometry(0.0065, len, 5), new THREE.Matrix4().multiplyMatrices(em, M4(x, y + len / 2, 0.016, 0.25, 0, ang, 1, 1, 0.5)), [[e, 1]], { col: [1, 1, 1] }); }
+  }
+
+  /* ---- hair: short choppy blonde. A cap over the skull, choppy bangs, locks framing the face, spiky nape ---- */
+  { const HB = (x, y, z, name) => { const b = mkBone(R.head, 0, 0, 0, name); b.position.copy(hpt(x, y, z).sub(bpos(R.head))); return b; };
+    R.hair.push(HB(0, 0.62, 0.78, "bangs"), HB(-0.78, 0.25, 0.45, "lockL"), HB(0.78, 0.25, 0.45, "lockR"), HB(0, 0.2, -0.95, "nape"));
+    R.hair.forEach((h, i) => { h.userData.i = i; }); char.updateMatrixWorld(true);
+    const capG = new THREE.SphereGeometry(1, 40, 28);
+    const inHair = (d) => { const line = lerp(0.48, -0.55, sm(0.45, -0.5, d.z)) - 0.1 * sm(0.55, 0.85, Math.abs(d.x)) * sm(-0.2, 0.4, d.z); return d.y > line; };
+    addGeo("skin", "hair", capG, M4(HC.x, HC.y, HC.z), [[R.head, 1]], { shape: (p) => { const d = p.clone().normalize(); const k = inHair(d) ? 1.075 + 0.02 * Math.sin(d.x * 23) * Math.sin(d.z * 19) : 0.9; p.copy(headShape(d.x, d.y, d.z).multiplyScalar(k)); },
+      col: (p) => { const d = p.clone().sub(HC).normalize(); return d.y < 0 ? [0.88, 0.8, 0.7] : [1, 1, 1]; } });
+    // a strand that follows the scalp from root to tip, then lifts off at the end
+    const strand = (r0, r1, wid, thick, lift, bone, k0 = 1.07) => {
+      const a = new V(...r0).normalize(), b = new V(...r1).normalize();
+      loft("skin", "hair", { n: 9, seg: 6, capE: 1, capLen: 0.5,
+        ring: (t) => { const d = a.clone().lerp(b, t).normalize(); const p = HC.clone().add(headShape(d.x, d.y, d.z).multiplyScalar(k0)).addScaledVector(headNrm(d), 0.002 + lift * t * t); return { c: p, rx: Math.max(0.0007, wid * Math.pow(1 - t, 0.7)), rz: Math.max(0.0005, thick * (1 - 0.6 * t)), e: 2.4 }; },
+        ref: headNrm(a.clone().lerp(b, 0.5).normalize()), w: (p) => { const t = clamp(p.clone().sub(HC).normalize().angleTo(a) / Math.max(1e-3, a.angleTo(b)), 0, 1); const k = bone ? 0.85 * sm(0.1, 0.9, t) : 0; return [[R.head, 1 - k], [bone || R.head, k]]; },
+        col: (p) => [1, 1, 1], uv: (t, u) => [u, t] });
+    };
+    const [bangs, lockL, lockR, nape] = R.hair;
+    // bangs: choppy, uneven lengths, the middle ones reaching the brows
+    [[-0.42, 0.33, 0.012], [-0.3, 0.29, 0.013], [-0.17, 0.27, 0.014], [-0.05, 0.24, 0.013], [0.07, 0.27, 0.014], [0.19, 0.25, 0.013], [0.31, 0.3, 0.013], [0.43, 0.34, 0.011], [-0.11, 0.3, 0.01], [0.13, 0.31, 0.01]]
+      .forEach(([x, y, w]) => strand([x * 0.8, 0.82, 0.5], [x * 1.12, y + 0.1, 0.95], w * 1.25, 0.0042, 0.006, bangs, 1.09));
+    for (const [s, lk] of [[-1, lockL], [1, lockR]]) {
+      [[0.55, 0.6, 0.35, 0.86, -0.42, 0.42, 0.012], [0.7, 0.5, 0.2, 0.93, -0.3, 0.25, 0.012], [0.62, 0.62, 0.45, 0.76, -0.5, 0.52, 0.01], [0.8, 0.4, 0.0, 0.97, -0.15, 0.0, 0.011]]
+        .forEach(([x0, y0, z0, x1, y1, z1, w]) => strand([s * x0, y0, z0], [s * x1, y1, z1], w * 1.2, 0.0045, 0.012, lk, 1.08));
+    }
+    for (let i = 0; i < 9; i++) { const x = lerp(-0.75, 0.75, i / 8), z = -Math.sqrt(Math.max(0.05, 1 - x * x)); strand([x * 0.7, 0.55, z * 0.8], [x * 1.05, -0.62 + 0.08 * Math.abs(Math.sin(i * 2.3)), z * 0.95], 0.014, 0.0045, 0.022, nape, 1.07); }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; strand([0.1 * Math.cos(a), 1, 0.1 * Math.sin(a)], [0.55 * Math.cos(a + 0.5), 0.75, 0.55 * Math.sin(a + 0.5) - 0.1], 0.016, 0.0045, 0.014, null, 1.07); }   // the crown, seen once the hat is gone
+  }
+
+  /* ---- hat: brown felt, wide brim, dark band, aviator goggles strapped round the crown. A static mesh on its own anchor so it can come off ---- */
+  R.hatAnchor = joint(R.head, 0, 0.18, -0.016); R.hatAnchor.rotation.x = -0.26;
+  R.hat = new THREE.Group(); R.hatAnchor.add(R.hat);
+  const T = R.hat;
+  const crownR = (y) => [lerp(0.108, 0.094, y / 0.075), lerp(0.1, 0.087, y / 0.075)];
+  loft(T, "felt", { n: 10, seg: 40, capE: 4, capLen: 0.25, ring: (s) => { const y = s * 0.072, [rx, rz] = crownR(y); return { c: new V(0, y, 0), rx, rz, e: 2.2 }; },
+    bump: (p, d, s, a, cap) => (cap ? 0 : -0.008 * sm(0.5, 1, s) * gauss((Math.abs(p.x) - 0.04) ** 2, 0.0006) * Math.max(0, d.z)) - (cap ? 0.012 * gauss(p.x * p.x, 0.0012) : 0),
+    col: () => [1, 1, 1], uv: (s, a, len) => [a * 3, len * 4], w: () => [] });
+  loft(T, "leather", { n: 3, seg: 40, ring: (s) => { const y = 0.004 + 0.02 * s, [rx, rz] = crownR(y); return { c: new V(0, y, 0), rx: rx + 0.002, rz: rz + 0.002, e: 2.2 }; }, col: () => [0.55, 0.5, 0.46], uv: (s, a) => [a * 4, s * 0.3], w: () => [] });
+  { // brim: an oval annulus, the front and back dipping, the sides turned up a touch, a rolled edge
+    const B2 = gbuf(T, "felt"), b0 = B2.n, segB = 48, rad = 7;
+    const brimPt = (a, f) => { const [r0x, r0z] = crownR(0), R1x = 0.205, R1z = 0.195, rx = lerp(r0x, R1x, f), rz = lerp(r0z, R1z, f);
+      const y = -0.004 * f - 0.016 * f * f * Math.pow(Math.abs(Math.sin(a)), 2) + 0.012 * f * f * Math.pow(Math.cos(a), 2); return new V(Math.cos(a) * rx, y, Math.sin(a) * rz); };
+    for (let i = 0; i <= rad; i++) for (let j = 0; j <= segB; j++) { const a = j / segB * Math.PI * 2, f = i / rad, p = brimPt(a, f);
+      const n = new V().crossVectors(brimPt(a + 0.01, f).sub(p), brimPt(a, Math.min(1, f + 0.01)).sub(brimPt(a, Math.max(0, f - 0.01)))).normalize(); if (n.y < 0) n.negate();
+      pushVert(B2, p, n, Math.cos(a) * f * 0.5 + 0.5, Math.sin(a) * f * 0.5 + 0.5, [], [0.92, 0.92, 0.92]); }
+    for (let i = 0; i < rad; i++) for (let j = 0; j < segB; j++) { const q0 = b0 + i * (segB + 1) + j, q1 = q0 + segB + 1; B2.idx.push(q0, q1, q0 + 1, q0 + 1, q1, q1 + 1); }
+    loft(T, "felt", { n: 49, seg: 6, ring: (s) => ({ c: brimPt(s * Math.PI * 2, 1), rx: 0.004, rz: 0.004 }), ref: new V(0, 1, 0), col: () => [0.8, 0.8, 0.8], uv: (s, a) => [s * 8, a], w: () => [] });
+  }
+  // goggles: a strap round the crown above the band, two brass-rimmed lenses resting on the front of the crown
+  loft(T, "strap", { n: 3, seg: 40, ring: (s) => { const y = 0.03 + 0.016 * s, [rx, rz] = crownR(y); return { c: new V(0, y, 0), rx: rx + 0.004, rz: rz + 0.004, e: 2.2 }; }, uv: (s, a) => [s, a * 6], w: () => [] });
+  for (const s of [-1, 1]) {
+    const gp = new V(s * 0.034, 0.042, crownR(0.04)[1] + 0.012), q = [-0.25, s * 0.32, 0];
+    const gm = M4(gp.x, gp.y, gp.z, q[0], q[1], q[2]);
+    const rot = (m, rx) => new THREE.Matrix4().multiplyMatrices(m, M4(0, 0, 0, rx, 0, 0));
+    addGeo(T, "leather", new THREE.CylinderGeometry(0.022, 0.024, 0.016, 18), rot(gm, Math.PI / 2), [], { col: [0.4, 0.36, 0.33] });
+    addGeo(T, "metal", new THREE.TorusGeometry(0.0205, 0.0042, 8, 22), new THREE.Matrix4().multiplyMatrices(gm, M4(0, 0, 0.009)), [], { col: BRASS });
+    addGeo(T, "lens", new THREE.CylinderGeometry(0.0185, 0.0185, 0.003, 20), new THREE.Matrix4().multiplyMatrices(gm, M4(0, 0, 0.008, Math.PI / 2, 0, 0)), []);
+    addGeo(T, "glint", new THREE.CircleGeometry(0.0045, 8), new THREE.Matrix4().multiplyMatrices(gm, M4(-0.007, 0.007, 0.0102)), []);
+  }
+  addGeo(T, "metal", new THREE.CylinderGeometry(0.003, 0.003, 0.03, 6), M4(0, 0.042, crownR(0.04)[1] + 0.014, 0, 0, Math.PI / 2), [], { col: BRASS });
+}
