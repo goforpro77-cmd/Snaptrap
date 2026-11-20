@@ -294,14 +294,14 @@ function loft(target, mat, o) {
 /* add a THREE primitive geometry, transformed by matrix m, with weights wf(p) (or a fixed weight list).
    opt.shape(p) reshapes local positions (opt.recalc recomputes + welds normals afterwards), opt.uvPos(p0) maps UVs from the
    original local position, opt.col is an rgb or fn(p); a geometry "color" attribute is used when present. */
-function weldNormals(g) {
+function cWeldNormals(g) {
   g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal, acc = new Map(), k = (i) => `${Math.round(p.getX(i) * 1e5)},${Math.round(p.getY(i) * 1e5)},${Math.round(p.getZ(i) * 1e5)}`;
   for (let i = 0; i < p.count; i++) { const kk = k(i), v = acc.get(kk) || new V(); v.x += n.getX(i); v.y += n.getY(i); v.z += n.getZ(i); acc.set(kk, v); }
   for (let i = 0; i < p.count; i++) { const v = acc.get(k(i)).clone().normalize(); n.setXYZ(i, v.x, v.y, v.z); }
 }
 function addGeo(target, mat, geo, m, wf, opt = {}) {
   let g = geo; const p0 = geo.attributes.position;
-  if (opt.shape) { g = geo.clone(); const pa = g.attributes.position; for (let i = 0; i < pa.count; i++) { const p = new V(pa.getX(i), pa.getY(i), pa.getZ(i)); opt.shape(p); pa.setXYZ(i, p.x, p.y, p.z); } if (opt.recalc !== false) weldNormals(g); }
+  if (opt.shape) { g = geo.clone(); const pa = g.attributes.position; for (let i = 0; i < pa.count; i++) { const p = new V(pa.getX(i), pa.getY(i), pa.getZ(i)); opt.shape(p); pa.setXYZ(i, p.x, p.y, p.z); } if (opt.recalc !== false) cWeldNormals(g); }
   const pos = g.attributes.position, nrm = g.attributes.normal, uv = g.attributes.uv, gc = g.attributes.color;
   const B = gbuf(target, mat), base = B.n, nm = new THREE.Matrix3().getNormalMatrix(m);
   for (let i = 0; i < pos.count; i++) {

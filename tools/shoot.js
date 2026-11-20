@@ -16,14 +16,14 @@ if (!ts.length) ts.push('2', '6', '11', '15', '17.5', '22');
   const p = await b.newPage({ viewport: { width: W, height: H } });
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: path.join(__dirname, 'vendor/three-r128.min.js'), contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
-  const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + (e.stack || e))); p.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED|ERR_ABORTED/.test(m.text())) errs.push('console: ' + m.text()); });
-  await p.goto('file://' + path.resolve(opt.html)); await p.waitForTimeout(1500);
+  const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + String(e.stack || e).slice(0, 1500))); p.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED|ERR_ABORTED/.test(m.text())) errs.push('console: ' + m.text()); });
+  const tLoad = Date.now(); await p.goto('file://' + path.resolve(opt.html), { timeout: 300000 }); console.log('load ms: ' + (Date.now() - tLoad)); await p.waitForTimeout(1500);
   await p.evaluate(`(() => { const s = window.__st; s.start('director'); s.style(${JSON.stringify(opt.style)}); ${opt.sky ? `s.sky(${JSON.stringify(opt.sky)});` : ''} document.querySelectorAll('details.panel').forEach((d) => d.open = false); })()`).catch((e) => errs.push('setup: ' + e));
   const files = [];
   for (const t of ts) {
     await p.evaluate(`(() => { const s = window.__st; s.setT(${t}); ${opt.cam ? `s.camAt(${JSON.stringify(opt.cam.split(':')[0].split(',').map(Number))}, ${JSON.stringify(opt.cam.split(':')[1].split(',').map(Number))});` : ''} })()`).catch((e) => errs.push('setT: ' + e));
     await p.waitForTimeout(600);
-    const f = path.join(opt.out, `${opt.prefix}_${t}.png`); await p.screenshot({ path: f }); files.push(f);
+    const f = path.join(opt.out, `${opt.prefix}_${t}.png`); await p.screenshot({ path: f, timeout: 120000 }); files.push(f);
   }
   const fps = await p.evaluate(() => new Promise((res) => { let n = 0; const t0 = performance.now(); const f = () => { if (++n < 20) requestAnimationFrame(f); else res(1000 * n / (performance.now() - t0)); }; requestAnimationFrame(f); }));
   await b.close();

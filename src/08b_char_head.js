@@ -133,7 +133,7 @@ TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createIm
   /* ---- cheek fluff: tufts flaring out below the cheekbones ---- */
   const tuftLoft = (mat, p0, dir, len, wid, thick, bend, wts, colA, colB, ref) => {
     loft("skin", mat, { n: 7, seg: 6, capE: 1, ref: ref || new V(0, 0, 1), ring: (t) => ({ c: p0.clone().addScaledVector(dir, len * t).add(new V(0, -bend * t * t, 0)), rx: Math.max(0.0006, wid * Math.pow(1 - t, 0.9)), rz: Math.max(0.0005, thick * (1 - t)) }),
-      w: (p) => wts(p.distanceTo(p0) / len), col: colA ? (p) => mixc(colA, colB, clamp(p.distanceTo(p0) / len, 0, 1)) : null, uv: (t, a) => [a, t] });
+      w: (p) => wts(p.distanceTo(p0) / len), col: colA ? (p) => cMixc(colA, colB, clamp(p.distanceTo(p0) / len, 0, 1)) : null, uv: (t, a) => [a, t] });
   };
   for (const s of [-1, 1]) for (const [y, ox, len, wd] of [[-0.12, 0.0, 0.042, 0.016], [-0.27, 0.12, 0.04, 0.015], [-0.42, 0.25, 0.03, 0.012], [-0.2, 0.3, 0.035, 0.013]]) {
     const d = new V(s * 0.9, y, 0.42).normalize(), p0 = hpt(d.x, d.y, d.z, -0.004), out = headNrm(d).add(new V(0, -0.25 - ox, -0.1)).normalize();
@@ -145,7 +145,7 @@ TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createIm
     for (let k = 0; k < p.count; k++) { const x = p.getX(k), y = p.getY(k), z = p.getZ(k), v = (y + 1) / 2;
       const taper = Math.pow(1 - Math.pow(v, 1.7), 0.75) * (0.85 + 0.15 * Math.sin(v * Math.PI));
       p.setXYZ(k, x * W * taper, v * H, z * Dp * (0.4 + 0.6 * taper) + Dp * 1.4 * x * x * taper); cols.push(...(colf ? colf(x, v, z) : [1, 1, 1])); }
-    g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3)); weldNormals(g); return g; };
+    g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3)); cWeldNormals(g); return g; };
   const earCol = (x, v, z) => { if (v > 0.84) return hexRGB(0x2a1a10); if (z < -0.15) return Math.hypot(x / 0.45, (v - 0.42) / 0.13) < 1 ? FUR_C : hexRGB(0x3a2416); if (Math.abs(x) > 0.55 && v > 0.5) return hexRGB(0x4a2c18); return FUR_O; };
   for (const s of [-1, 1]) {
     const bp = hpt(s * 0.58, 0.74, -0.1, -0.014), e = mkBone(R.head, 0, 0, 0, "ear"); e.position.copy(bp.clone().sub(bpos(R.head))); e.userData.s = s; R.ears.push(e);
@@ -172,7 +172,7 @@ TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createIm
       loft("skin", "hair", { n: 9, seg: 6, capE: 1, capLen: 0.5,
         ring: (t) => { const d = a.clone().lerp(b, t).normalize(); const p = HC.clone().add(headShape(d.x, d.y, d.z).multiplyScalar(k0)).addScaledVector(headNrm(d), 0.002 + lift * t * t); return { c: p, rx: Math.max(0.0007, wid * Math.pow(1 - t, 0.7)), rz: Math.max(0.0005, thick * (1 - 0.6 * t)), e: 2.4 }; },
         ref: headNrm(a.clone().lerp(b, 0.5).normalize()), w: (p) => { const t = clamp(p.clone().sub(HC).normalize().angleTo(a) / Math.max(1e-3, a.angleTo(b)), 0, 1); const k = bone ? 0.85 * sm(0.1, 0.9, t) : 0; return [[R.head, 1 - k], [bone || R.head, k]]; },
-        col: (p) => { const t = clamp(p.clone().sub(HC).normalize().angleTo(a) / Math.max(1e-3, a.angleTo(b)), 0, 1); return mixc([0.8, 0.68, 0.52], [1.04, 1.0, 0.92], sm(0, 0.8, t)); }, uv: (t, u) => [u, t] });
+        col: (p) => { const t = clamp(p.clone().sub(HC).normalize().angleTo(a) / Math.max(1e-3, a.angleTo(b)), 0, 1); return cMixc([0.8, 0.68, 0.52], [1.04, 1.0, 0.92], sm(0, 0.8, t)); }, uv: (t, u) => [u, t] });
     };
     const [bangs, lockL, lockR, nape] = R.hair;
     // bangs: choppy, uneven lengths, the middle ones reaching the brows

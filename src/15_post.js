@@ -165,7 +165,8 @@ function setSnap(on) {
   const seen = new Set();
   // chain onto any onBeforeCompile the material already had (wind, triplanar, moss...), and keep its cache key distinct
   const touch = (m) => { if (!m || seen.has(m) || m.isShaderMaterial) return; seen.add(m);
-    if (!m.userData.snapBase) { const base = m.onBeforeCompile, key0 = m.customProgramCacheKey(); m.userData.snapBase = { base, key0 }; }
+    if (!m.userData.snapBase) { const desc = Object.getOwnPropertyDescriptor(m, "onBeforeCompile");   // chainShader-style materials compose their own hook on assignment: don't wrap it twice
+      const base = desc && desc.set ? () => {} : m.onBeforeCompile, key0 = m.customProgramCacheKey(); m.userData.snapBase = { base, key0 }; }
     const { base, key0 } = m.userData.snapBase;
     m.onBeforeCompile = (sh, r) => { base.call(m, sh, r); if (on) sh.vertexShader = sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>" + SNAP_GLSL); };
     m.customProgramCacheKey = () => key0 + (on ? "|ps1" : "");

@@ -1,7 +1,7 @@
 /* ---------- body: fur lofts on the rig, then the clothes as offset lofts that share the body's weights ---------- */
 const SILVER = [0.78, 0.78, 0.75], BRASS = [0.69, 0.54, 0.25];
 const FUR_O = [0.97, 0.58, 0.17], FUR_C = [0.99, 0.93, 0.8];
-const mixc = (a, b, f) => [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)];
+const cMixc = (a, b, f) => [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)];
 /* torso cross-section by height (char space; pelvis at 0, spine bone .15, neck bone .58): [y, rx, front, back, cz] */
 const torsoP = profile([
   [-0.125, 0.07, 0.05, 0.05, 0.0], [-0.09, 0.122, 0.074, 0.088, -0.006], [-0.04, 0.154, 0.084, 0.102, -0.012], [0.02, 0.157, 0.086, 0.1, -0.008],
@@ -68,24 +68,24 @@ const vLoft = (y0, y1) => (s) => lerp(y0, y1, s);
   /* ---- torso (fur), with belly/throat cream ---- */
   const ty = vLoft(-0.125, 0.615);
   loft("skin", "fur", { n: 40, seg: 32, capS: 3, ring: (s) => torsoRing(ty(s)), bump: (p, d) => torsoBump(p, d, false), w: torsoW,
-    col: (p) => mixc(FUR_O, FUR_C, 0.55 * sm(0.07, 0.0, Math.abs(p.x)) * Math.max(0, p.z / 0.08) * sm(0.02, 0.1, p.y) * (1 - sm(0.3, 0.36, p.y)) + 0.9 * sm(0.52, 0.58, p.y) * Math.max(0, p.z / 0.05)),
+    col: (p) => cMixc(FUR_O, FUR_C, 0.55 * sm(0.07, 0.0, Math.abs(p.x)) * Math.max(0, p.z / 0.08) * sm(0.02, 0.1, p.y) * (1 - sm(0.3, 0.36, p.y)) + 0.9 * sm(0.52, 0.58, p.y) * Math.max(0, p.z / 0.05)),
     uv: (s, a, len) => [a * 3, len * 3 / 0.95] });
   /* ---- neck: slender, cream throat ---- */
   loft("skin", "fur", { n: 12, seg: 24, ring: (s) => { const y = lerp(0.54, 0.72, s); return { c: new V(0, y, lerp(-0.006, 0.0, s)), rx: lerp(0.06, 0.05, sm(0, 0.4, s)), rz: lerp(0.052, 0.05, s), rzB: 0.05, e: 2 }; },
     w: (p) => { const g = sm(0.55, 0.62, p.y), h = sm(0.64, 0.7, p.y); return [[R.spine, 1 - g], [R.neck, g * (1 - h)], [R.head, g * h]]; },
-    col: (p) => mixc(FUR_O, FUR_C, sm(0.0, 0.035, p.z)), uv: (s, a, len) => [a * 2, len * 6] });
+    col: (p) => cMixc(FUR_O, FUR_C, sm(0.0, 0.035, p.z)), uv: (s, a, len) => [a * 2, len * 6] });
 
   for (const L of [R.legL, R.legR]) {
     const ly = vLoft(0.05, -0.885);
     loft("skin", "fur", { n: 40, seg: 22, capE: 2, ring: (s) => legRing(L, ly(s)), bump: legBump(L), w: (p) => legW(L, p.y),
-      col: (p) => mixc(FUR_O, FUR_C, 0.42 * sm(0.0, 0.05, -L.s * (p.x - L.s * 0.078)) * sm(-0.35, -0.05, p.y)),
+      col: (p) => cMixc(FUR_O, FUR_C, 0.42 * sm(0.0, 0.05, -L.s * (p.x - L.s * 0.078)) * sm(-0.35, -0.05, p.y)),
       uv: (s, a, len) => [a * 2, len * 2 / 0.5] });
   }
   for (const A of [R.armL, R.armR]) {
     const ay = vLoft(SH_Y + 0.055, SH_Y - 0.55);
     loft("skin", "fur", { n: 34, seg: 18, capS: 3, capLen: 0.45, ring: (s) => armRing(A, ay(s)), w: (p) => armW(A, p.y),
       bump: (p, d) => 0.004 * gauss((p.y - SH_Y + 0.13) ** 2, 0.002) * Math.max(0, d.z),
-      col: (p) => mixc(FUR_O, FUR_C, 0.3 * sm(0.0, 0.03, -A.s * (p.x - A.s * 0.19)) * sm(-0.0, 0.2, SH_Y - p.y)),
+      col: (p) => cMixc(FUR_O, FUR_C, 0.3 * sm(0.0, 0.03, -A.s * (p.x - A.s * 0.19)) * sm(-0.0, 0.2, SH_Y - p.y)),
       uv: (s, a, len) => [a, len * 1 / 0.3] });
   }
 
