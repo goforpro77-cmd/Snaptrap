@@ -184,7 +184,7 @@ const MEASURE_SRC = `(() => {
       for (const i of l) { const ex = W.x[i * 3] - x, ey = W.x[i * 3 + 1] - y, ez = W.x[i * 3 + 2] - z, d2 = ex * ex + ey * ey + ez * ez; if (d2 < bd) { bd = d2; best = i; } } }
     return best;
   }
-  const curve = G.gullet.userData.centers, rc = new THREE.Raycaster(), _o = new V(), _p = new V();
+  const curve = G.gullet.userData.centers, rc = new THREE.Raycaster(), _o = new V(), _p = new V(), JIT = [new V(0, 0, 0), new V(0.013, 0.007, -0.004), new V(-0.006, 0.011, 0.009)];
   /* parity: from a point surely inside the cavity (the gullet's centre line, the chamber's centre, the funnel's axis), an odd number of
      wall crossings on the way to p puts p outside */
   function insideOther(W, x, y, z) {                                     // inside W's own stretch of the passage
@@ -194,15 +194,18 @@ const MEASURE_SRC = `(() => {
     return !outside(W, x, y, z);
   }
   function outside(W, x, y, z) {
-    _p.set(x, y, z);
+    _p.set(x, y, z); outside.depth = 1e9;
     if (W.name === 'stomach') _o.copy(G.STO);
     else if (W.name === 'funnel') _o.set(G.pitGroup.position.x, y, G.pitGroup.position.z);
     else { let bd = 1e9; for (const c of curve) { const d = c.distanceToSquared(_p); if (d < bd) { bd = d; _o.copy(c); } } }
-    const L = _p.distanceTo(_o); if (L < 1e-6) return false;
-    rc.set(_o, _p.clone().sub(_o).normalize()); rc.far = L;
-    const side = W.mesh.material.side; W.mesh.material.side = THREE.DoubleSide;
-    const n = rc.intersectObject(W.mesh, false).length; W.mesh.material.side = side;
-    return n % 2 === 1;
+    const side = W.mesh.material.side; W.mesh.material.side = THREE.DoubleSide; let votes = 0;
+    for (const j of JIT) {                                                 // three slightly different origins, majority: a ray through an edge counts twice
+      const o = _o.clone().add(j), L = _p.distanceTo(o); if (L < 1e-6) continue;
+      rc.set(o, _p.clone().sub(o).normalize()); rc.far = L; const hits = rc.intersectObject(W.mesh, false);
+      if (hits.length % 2 === 1) { votes++; outside.depth = Math.min(outside.depth, L - hits[hits.length - 1].distance); }   // how far past the last crossing
+    }
+    W.mesh.material.side = side;
+    return votes >= 2;
   }
   const _inv = new THREE.Matrix4(), _l = new V();
   window.__measure = (tt) => {
@@ -238,11 +241,14 @@ const MEASURE_SRC = `(() => {
     const outSet = new Set();
     walls.forEach((W, wi) => {
       const L = cand[wi].sort((u, v) => u[0] - v[0]); let checked = 0, conf = 0;
-      for (const [d, i] of L) {
+      for (let [d, i] of L) {
         if (checked++ >= 150) break;
         const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
-        if (!outside(W, x, y, z) || walls.some((W2) => W2 !== W && insideOther(W2, x, y, z))) continue;
-        conf++; outSet.add(i);
+        if (!outside(W, x, y, z)) continue;
+        const dd = Math.max(d, -outside.depth);                         // no deeper than the distance back to where its ray crossed the wall
+        if (walls.some((W2) => W2 !== W && insideOther(W2, x, y, z))) continue;
+        if (dd >= -1e-4) continue;
+        d = dd; conf++; outSet.add(i);
         const q = r.walls[W.name]; if (d < q.min) { q.min = d; q.part = N[i]; }
         if (d < r.min) { r.min = d; r.wall = W.name; r.part = N[i]; r.dbg = { p: [x, y, z], bodySD: C.sd ? C.sd(x, y, z) : null }; }
       }
