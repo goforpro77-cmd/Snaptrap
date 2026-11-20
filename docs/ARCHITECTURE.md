@@ -42,12 +42,12 @@ suffix to slot between existing ones (e.g. `08a_physics.js` runs after `08_chara
 python3 tools/build.py --out /path/to/scratch/build.html
 node tools/shoot.js --html /path/to/scratch/build.html --out /path/to/scratch/shots --prefix x --style color --sheet 2 6 11 15 17.5 22 27
 ```
-Act IV collisions: `node tools/clip_check.js --html build.html [--t0 19.3 --t1 34 --dt 0.05]` steps the swallow and reports how far any
-vertex of her pokes out of the funnel, gullet or stomach walls (and into the sphincter lobes); `--at t1,t2` dumps single steps.
-
 `--cam "x,y,z:lx,ly,lz"` fixes the camera; `--style` is any key of `STYLES` (color, ps1, obra, …); `--sky` any sky mode.
 The page exposes `window.__st` (setT, start, style, sky, camAt, cine, escapeNow, …) for scripted checks.
 Headless rendering is SwiftShader: slow (single-digit fps) but pixel-correct.
+
+Act IV collisions: `node tools/clip_check.js --html build.html [--t0 19.3 --t1 34 --dt 0.05]` steps the swallow and reports how far any
+vertex of her pokes out of the funnel, gullet or stomach walls (and into the sphincter lobes); `--at t1,t2` dumps single steps.
 
 ## Gotcha: one shared closure
 
