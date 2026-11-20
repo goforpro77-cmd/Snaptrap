@@ -213,7 +213,7 @@ function followCam(dt) {
   orbit.target.copy(T);
   if (fr !== FC.frame) {                                                 // a new frame: re-express where the lens is now so nothing jumps; fresh starts take the default
     if (fr !== "stomach" && FC.frame !== "" && !FC.snap && !seek && FC.p.distanceTo(T) > 1e-3) setFollowAngles(fr, FC.p.clone().sub(T).normalize(), t);
-    else if (fr === "tube") { orbit.phi = 0.62; orbit.theta = 0; orbit.r = Math.min(orbit.r, 1.15); }   // trailing her, up the tube over her face, looking down it past her
+    else if (fr === "tube") { orbit.phi = 0.35; orbit.theta = 0; orbit.r = 1.4; }   // trailing her, up the tube just over her face, looking down it past her (the directed shots found this the clearest)
     else if (gut) { setFollowAngles(fr, followDefaultDir(t, T), t); if (fr === "stomach") orbit.r = Math.min(Math.max(orbit.r, 1.0), 1.3); }   // she drops into the chamber: the lens swings out into it (sprung, so it glides)
     FC.frame = fr;
   }
@@ -227,8 +227,12 @@ function followCam(dt) {
   else { spring3(FC.p, FC.v, goal, gut ? 9 : 24, dt); FC.look.lerp(T, 1 - Math.exp(-(gut ? 12 : 30) * dt)); }
   if (gut) { if (gutClear(FC.p, t) < -0.05) { gutProject(FC.p, t, FC.p); FC.v.multiplyScalar(0.5); } pushOutOfHer(FC.p, 0.08); }
   else { const g = groundH(FC.p.x, FC.p.z) + 0.12; if (FC.p.y < g) FC.p.y = g; }
-  const upW = fr === "tube" ? tubeFrame(herS(t)).gu.add(new V(0, 0.5, 0)).normalize() : new V(0, 1, 0);   // straight down the throat has no world up
-  FC.up.lerp(upW, seek ? 1 : 1 - Math.exp(-6 * dt)).normalize();
+  const behind = Math.cos(orbit.phi) > 0, upW = fr === "tube" ? tubeFrame(herS(t)).gu.multiplyScalar(behind ? -1 : 1).add(new V(0, behind ? -0.15 : 0.35, 0)).normalize() : new V(0, 1, 0);   // straight down the throat has no world up; from behind her head the lens rolls so her face reads upright, as tubeShot does
+  {                                                                       // roll toward the wanted up about the view axis (a straight lerp can pass through zero on a half-turn)
+    const vd = FC.look.clone().sub(FC.p).normalize(), a0 = FC.up.clone().addScaledVector(vd, -FC.up.dot(vd)), a1 = upW.clone().addScaledVector(vd, -upW.dot(vd));
+    if (seek || a0.lengthSq() < 1e-4 || a1.lengthSq() < 1e-4) FC.up.copy(upW);
+    else { a0.normalize(); a1.normalize(); FC.up.copy(a0).applyAxisAngle(vd, Math.atan2(new V().crossVectors(a0, a1).dot(vd), a0.dot(a1)) * (1 - Math.exp(-5 * dt))); }
+  }
   cam.position.copy(FC.p); cam.up.copy(FC.up); cam.lookAt(FC.look); cam.up.set(0, 1, 0);
   FC.lastT = t;
 }
