@@ -1,0 +1,304 @@
+/* ---------- game state, modes, UI ---------- */
+let fixedCam = null;
+let t = 0, playing = false, lastReal = performance.now(), cardShownAt = null, lastT = -1, deaths = 0, attractTimer = null, chapterShownAt = -1, lastShot = -1, uiHidden = false;
+try { deaths = +localStorage.getItem("snaptrap-deaths") || 0; } catch (e) {}
+const toast = (msg) => { const el = $("toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 1400); };
+function setT(v) {
+  if (escapeAt !== null && v < escapeAt) { escapeAt = null; branch = "taken"; }
+  if (v < QTE0) meter = 0;
+  t = clamp(v, 0, endT()); lastT = t; if (t < cardT()) cardShownAt = null; chapterShownAt = -1; lastShot = -1;
+}
+function restart() { escapeAt = null; branch = "taken"; meter = 0; Object.assign(stats, { mash: 0, peak: 0, cuts: 0, slashHit: null, bites: 0 }); grabTooth.userData.drop = null; setT(0); playing = true; $("play").textContent = "Pause"; $("stats").classList.remove("show"); }
+function togglePlay() { if (t >= endT()) { restart(); return; } playing = !playing; $("play").textContent = playing ? "Pause" : "Play"; }
+function setMode(m) {
+  S.mode = m;
+  document.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === m));
+  $("director").hidden = m !== "director"; $("slate").hidden = m !== "director"; $("photo").hidden = m !== "photo"; $("coin").hidden = m !== "attract";
+  document.body.classList.toggle("nohud", m === "photo" || !S.hud);
+  if (m === "photo") { playing = false; $("play").textContent = "Play"; setFree(true); }
+  if (m === "attract") { if (!playing) restart(); }
+  if (m === "play" && !uiHidden) document.body.classList.remove("clean");
+}
+function startGame(mode) {
+  AU.start(); $("title").classList.add("hide"); if (document.activeElement) document.activeElement.blur(); setMode(mode || "play");
+  if (mode === "photo") { setT(T_HANG + 0.1); playing = false; setFree(true); return; }
+  restart(); if (mode === "director") { playing = true; }
+}
+function showTitle() { playing = false; $("play").textContent = "Play"; $("title").classList.remove("hide"); $("card").classList.remove("show"); $("deaths").textContent = deaths ? `TAKEN ${deaths} TIME${deaths === 1 ? "" : "S"}` : "THE PIT HAS NOT EATEN TODAY"; setMode("play"); }
+$("start").onclick = () => startGame("play"); $("t-attract").onclick = () => startGame("attract"); $("t-director").onclick = () => startGame("director"); $("t-photo").onclick = () => startGame("photo");
+$("play").onclick = togglePlay; $("restart").onclick = restart; $("cont").onclick = () => { AU.fire("ui"); restart(); }; $("cardTitleBtn").onclick = showTitle;
+$("speed").onchange = (e) => { S.speed = +e.target.value; };
+$("scrub").addEventListener("input", (e) => { setT((+e.target.value / 1000) * endT()); playing = false; $("play").textContent = "Play"; });
+$("c-cine").onclick = () => setFree(false); $("c-free").onclick = () => setFree(true);
+document.querySelectorAll("[data-staging]").forEach((b) => b.onclick = () => { S.staging = b.dataset.staging; document.querySelectorAll("[data-staging]").forEach((x) => x.setAttribute("aria-pressed", x === b)); buildShotList(); savePrefs(); });
+document.querySelectorAll("[data-clutter]").forEach((b) => b.onclick = () => { S.clutter = b.dataset.clutter; document.querySelectorAll("[data-clutter]").forEach((x) => x.setAttribute("aria-pressed", x === b)); savePrefs(); });
+$("impact").onchange = (e) => { S.impact = e.target.checked; savePrefs(); };
+document.querySelectorAll("[data-sky]").forEach((b) => b.onclick = () => { S.sky = b.dataset.sky; document.querySelectorAll("[data-sky]").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
+document.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => { AU.start(); setMode(b.dataset.mode); if (b.dataset.mode !== "photo" && !playing && t < endT()) { playing = true; $("play").textContent = "Pause"; } });
+$("diff").onchange = (e) => { S.diff = e.target.value; };
+const bindRange = (id, key, fmt, after) => { const el = $(id), out = $("o-" + id); const upd = () => { S[key] = +el.value; out.textContent = fmt(S[key]); after && after(); }; el.addEventListener("input", upd); upd(); };
+bindRange("fog", "fog", (v) => v.toFixed(3), () => { scene.fog.density = S.fog; post.uniforms.edgeFar.value = S.fog > 0.005 ? 2.6 / S.fog : 60; });
+bindRange("exp", "exposure", (v) => v.toFixed(2) + "×", () => { post.uniforms.exposure.value = S.exposure; });
+bindRange("pix", "pixel", (v) => v + " px", () => { if (rtColor) makeTargets(); });
+bindRange("hand", "hand", (v) => v.toFixed(1) + "×");
+bindRange("vol", "vol", (v) => Math.round(v * 100) + "%");
+$("snd").onchange = (e) => { S.sound = e.target.checked; if (S.sound) AU.start(); };
+$("lbx").onchange = (e) => { S.lbx = e.target.checked; };
+$("hud").onchange = (e) => { S.hud = e.target.checked; document.body.classList.toggle("nohud", S.mode === "photo" || !S.hud); };
+$("style").onchange = (e) => { applyStyle(e.target.value); try { localStorage.setItem("snaptrap-style", e.target.value); } catch (er) {} };
+$("dither").onchange = (e) => { post.uniforms.mode.value = +e.target.value; };
+$("edges").onchange = (e) => { post.uniforms.edges.value = e.target.checked ? 1 : 0; };
+function applyPalette(name) {
+  const [d, l] = PALETTES[name];
+  post.uniforms.cDark.value.set(d); post.uniforms.cLight.value.set(l);
+  document.documentElement.style.setProperty("--ink", d); document.documentElement.style.setProperty("--paper", l);
+  try { localStorage.setItem("snaptrap-palette", name); } catch (e) {}
+}
+const PREF = (() => { try { return JSON.parse(localStorage.getItem("snaptrap-prefs") || "{}"); } catch (e) { return {}; } })();
+const savePrefs = () => { try { localStorage.setItem("snaptrap-prefs", JSON.stringify({ staging: S.staging, clutter: S.clutter, impact: S.impact, sky: S.sky, diff: S.diff, sound: S.sound, vol: S.vol, lbx: S.lbx, hud: S.hud, hand: S.hand, dither: +$("dither").value, edges: $("edges").checked, pixel: S.pixel })); } catch (e) {} };
+if (PREF.sky && document.querySelector(`[data-sky="${PREF.sky}"]`)) { S.sky = PREF.sky; document.querySelectorAll("[data-sky]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.sky === PREF.sky)); }
+if (PREF.staging === "classic" || PREF.staging === "clear") { S.staging = PREF.staging; document.querySelectorAll("[data-staging]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.staging === S.staging)); buildShotList(); }
+if (PREF.clutter === "lean" || PREF.clutter === "full") { S.clutter = PREF.clutter; document.querySelectorAll("[data-clutter]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.clutter === S.clutter)); }
+if (typeof PREF.impact === "boolean") { S.impact = PREF.impact; $("impact").checked = PREF.impact; }
+if (PREF.diff && DIFF[PREF.diff]) { S.diff = PREF.diff; $("diff").value = PREF.diff; }
+if (typeof PREF.sound === "boolean") { S.sound = PREF.sound; $("snd").checked = PREF.sound; }
+if (typeof PREF.vol === "number") { $("vol").value = PREF.vol; $("vol").dispatchEvent(new Event("input")); }
+if (typeof PREF.hand === "number") { $("hand").value = PREF.hand; $("hand").dispatchEvent(new Event("input")); }
+if (typeof PREF.pixel === "number") { $("pix").value = PREF.pixel; $("pix").dispatchEvent(new Event("input")); }
+if (typeof PREF.lbx === "boolean") { S.lbx = PREF.lbx; $("lbx").checked = PREF.lbx; }
+if (typeof PREF.hud === "boolean") { S.hud = PREF.hud; $("hud").checked = PREF.hud; document.body.classList.toggle("nohud", !S.hud); }
+if (typeof PREF.dither === "number") { $("dither").value = PREF.dither; post.uniforms.mode.value = PREF.dither; }
+if (typeof PREF.edges === "boolean") { $("edges").checked = PREF.edges; post.uniforms.edges.value = PREF.edges ? 1 : 0; }
+$("knobs").addEventListener("change", savePrefs); $("knobs").addEventListener("click", (e) => { if (e.target.closest("[data-sky]")) setTimeout(savePrefs, 0); });
+let pal = "sepia"; try { pal = localStorage.getItem("snaptrap-palette") || "sepia"; } catch (e) {}
+if (!PALETTES[pal]) pal = "sepia";
+$("palette").value = pal; applyPalette(pal);
+$("palette").onchange = (e) => applyPalette(e.target.value);
+CHAPTERS.forEach(([t0, n, name]) => { const b = document.createElement("button"); b.textContent = n; b.title = name; b.onclick = () => { setT(t0); playing = true; $("play").textContent = "Pause"; }; $("chapters").appendChild(b); });
+function buildShotList() { $("shots").innerHTML = ""; let list = shotList(0, basePose()); if (S.staging === "clear") { list = list.filter((s) => ESSENTIAL.has(s[0])); const i = list.findIndex((s) => s[0] === "The bite"); list.splice(i, 0, ["Shadow play: the fight at the lip", T_HANG - 0.15]); } list.forEach(([name, t0], i) => { const b = document.createElement("button"); b.innerHTML = `<span>${String(i + 1).padStart(2, "0")}</span> ${name} <span>${t0.toFixed(1)}s</span>`; b.onclick = () => { setT(t0 + 0.01); playing = false; $("play").textContent = "Play"; setFree(false); lastShot = i; }; $("shots").appendChild(b); }); }
+buildShotList();
+$("ph-snap").onclick = async () => {
+  const name = `snaptrap-${S.style}-${t.toFixed(1)}s.png`;
+  const blob = await new Promise((res) => canvas.toBlob(res, "image/png"));
+  const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
+  if (dl) { try { await dl.save({ filename: name, data: blob }); toast("SAVED"); } catch (e) { if (e && e.code !== "declined") toast("SAVE UNAVAILABLE"); } return; }
+  const a = document.createElement("a"); a.download = name; a.href = URL.createObjectURL(blob); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast("SAVED");
+};
+$("ph-ui").onclick = () => { uiHidden = !uiHidden; document.body.classList.toggle("clean", uiHidden); $("ph-ui").textContent = uiHidden ? "SHOW UI" : "HIDE UI"; };
+$("ph-exit").onclick = () => { uiHidden = false; document.body.classList.remove("clean"); setMode("play"); setFree(false); };
+document.addEventListener("click", (e) => { const b = e.target.closest("button, summary"); if (b && b.id !== "mash" && b.id !== "tqBtn") b.blur(); });
+canvas.addEventListener("pointerdown", () => { if (S.mode === "attract") showTitle(); });
+addEventListener("keyup", (e) => { keys[e.code] = false; });
+addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+addEventListener("keydown", (e) => {
+  if (S.mode === "attract" && !$("title").classList.contains("hide")) return;
+  if (S.mode === "attract") { showTitle(); return; }
+  const tg = e.target.tagName; if (tg === "INPUT" || tg === "SELECT" || tg === "BUTTON" || tg === "SUMMARY") return;
+  if (!$("title").classList.contains("hide")) { if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); startGame("play"); } return; }
+  if (e.code === "Space") { e.preventDefault(); if (qteActive(t) && playing) mash(); else if (tqActive(t) && playing) slashTry(); else togglePlay(); }
+  if (e.code === "KeyP") togglePlay();
+  if (e.code === "KeyE") { if (tqActive(t) && playing) slashTry(); else if (qteActive(t) && playing) mash(); }
+  if (e.code === "KeyR") restart();
+  if (e.code === "Enter" && t < T_BURST - 0.6) skipIntro();
+  if (e.code === "KeyH") { uiHidden = !uiHidden; document.body.classList.toggle("clean", uiHidden); }
+  if (FLY[e.code] || e.code === "ShiftLeft" || e.code === "ShiftRight") { keys[e.code] = true; if (FLY[e.code]) e.preventDefault(); }
+  if (e.code === "KeyF") { if (S.cam !== "free") setFree(true); setFollow(!orbit.follow); }
+  if (e.code === "BracketRight") { const n = CHAPTERS.find((c) => c[0] > t + 0.01); setT(n ? n[0] : 0); }
+  if (e.code === "BracketLeft") { const p = [...CHAPTERS].reverse().find((c) => c[0] < t - 0.5); setT(p ? p[0] : 0); }
+});
+function skipIntro() { if (t >= T_BURST - 0.6) return; setT(T_BURST - 0.55); playing = true; $("play").textContent = "Pause"; AU.fire("ui"); }
+$("skip").onclick = skipIntro;
+function mash() {
+  if (!qteActive(t) || !playing) return;
+  const d = DIFF[S.diff];
+  meter = Math.min(1, meter + d.gain); stats.mash++; stats.peak = Math.max(stats.peak, meter);
+  const q = $("qte"); q.classList.remove("hit"); void q.offsetWidth; q.classList.add("hit"); AU.fire("mash", meter);
+  if (meter >= 1 && (t < T_HANG || d.deep)) triggerEscape();
+}
+function triggerEscape() {
+  escapeAt = t; branch = t < T_EDGE ? "escaped" : "clawed"; herAtEscape = char.position.clone().setY(0.1);
+  AU.fire("shriek"); AU.fire("rip"); setTimeout(() => AU.fire("shut"), 600);
+}
+let tqState = null;
+function slashTry() {
+  if (!tqActive(t) || tqState) return;
+  const u = (t - (T_SLASH - 0.55)) / 0.53;
+  if (u > 0.72) { tqState = "good"; stats.slashHit = true; meter = Math.min(1, meter + 0.3); stats.peak = Math.max(stats.peak, meter); toast("CLEAN CUT  +30% GRIP"); AU.fire("ui"); }
+  else { tqState = "bad"; stats.slashHit = false; toast("TOO EARLY"); }
+  $("tq").classList.add(tqState);
+}
+$("mash").addEventListener("pointerdown", (e) => { e.preventDefault(); mash(); });
+$("tqBtn").addEventListener("pointerdown", (e) => { e.preventDefault(); slashTry(); });
+function resize() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); makeTargets(); }
+addEventListener("resize", resize);
+if (innerWidth < 760) $("knobs").open = false;
+let st0 = "obra"; try { st0 = localStorage.getItem("snaptrap-style") || "obra"; } catch (e) {}
+if (!STYLES[st0]) st0 = "obra";
+resize();
+applyStyle(st0);
+showTitle();
+
+/* ---------- sound cues: fired when scene time crosses them while playing ---------- */
+const CUES = [
+  [0.45, "step"], [0.75, "step"], [1.05, "step"], [T_SWIPE1, "swipe"], [1.65, "step"], [1.95, "step"], [2.25, "step"], [T_SWIPE2, "swipe"], [2.85, "step"], [3.15, "step"], [3.45, "step"], [3.75, "step"],
+  [T_GEAR + 0.2, "step", true], [T_SEE + 0.5, "step", true], [T_SEE + 0.85, "step", true], [T_SEE + 1.2, "step", true], [T_POKE, "poke"], [T_TWITCH, "twitch"],
+  [T_BURST - 0.02, "roar"], [T_BURST + 0.1, "birds"], [T_BURST + 0.2, "thud", 0.4], [T_SCRAMBLE + 0.1, "drag", 0.3], [T_FLEE + 0.1, "step"], [T_FLEE + 0.3, "step"], [T_FLEE + 0.5, "step"], [T_WHIP, "whip"], [T_WHIP + 0.08, "crack"], [T_FLEE + 0.9, "step"],
+  [T_LOG + 0.2, "thud", 0.35], [T_TRIP, "coil"], [T_TRIP + 0.45, "thud", 0.6], [T_PRONE + 0.1, "drag", 0.8], [T_PRONE + 0.9, "drag", 0.7], [T_SLASH, "slash"], [T_SLASH + 0.03, "squelch", 0.5], [T_WRIST - 0.2, "coil"], [T_WRIST, "squelch", 0.3], [T_WAIST - 0.25, "coil"], [T_WAIST + 0.1, "thud", 0.4],
+  [T_EDGE + 0.3, "drag", 0.9], [T_HANG, "thud", 0.5], [T_ANCHOR - 0.2, "rip"], [T_ANCHOR, "anchor"], [T_POP, "pop"], [T_POP + 0.5, "squelch", 0.4], [T_HAUL - 0.1, "claws"], [T_YANK, "thud", 0.7], [T_YANK + 0.05, "squelch", 0.5], [T_TOOTH, "snapTooth"],
+  [T_BITE - 0.3, "coil"], [T_BITEHIT, "bite"], [T_BITEHIT + 0.2, "squelch", 0.6], [T_LUNGE, "claws"], [T_LUNGE + 0.3, "claws"], [T_SNAP - 0.05, "shut"],
+  [T_IN + 0.2, "gurgle"], [T_IN + 0.9, "drag", 0.6], [T_GULP - 0.3, "coil"], [T_GULP, "gulp"], [T_GULP + 0.6, "peristalsis", 0.4], [T_GULP + 1.2, "peristalsis", 0.45], [T_SQUEEZE - 0.1, "peristalsis", 0.7], [T_SQUEEZE + 0.2, "squelch", 0.5], [T_SQUEEZE + 0.6, "gulp"],
+  [T_SQUEEZE + 1.2, "peristalsis", 0.45], [T_SQUEEZE + 1.7, "gurgle"], [T_SPHINCTER - 0.2, "coil"], [T_SPHINCTER + 0.3, "squelch", 0.6], [T_FALL, "pop"], [T_SPLASH, "splash"], [T_SPLASH + 0.6, "gurgle"],
+  [T_POUND + 0.1, "pound"], [T_POUND + 0.58, "pound"], [T_POUND + 1.06, "pound"], [T_POUND + 1.3, "gurgle"], [T_STAB - 0.4, "splash"], [T_STAB, "stab"], [T_STAB + 0.15, "roar"], [T_CLENCH, "clench"], [T_CLENCH + 1.2, "gurgle"], [T_FLOOD, "fizz"], [T_FLOOD + 0.4, "gurgle"], [T_FLOOD + 1.1, "splash"], [T_FLOOD + 1.5, "fizz"], [T_FLOOD + 1.9, "splash"], [T_STILL - 0.3, "splash"], [T_STILL + 0.2, "gurgle"], [T_STILL + 1.0, "fizz"],
+  [T_BONES + 0.4, "fizz"], [T_BONES + 1.8, "gurgle"], [T_BONES + 3.0, "fizz"],
+  [T_AFTER + 0.3, "settle"], [T_AFTER + 1.6, "gutter"], [T_CARD + 0.3, "gameover"],
+];
+const ESC_CUES = { escaped: [[1.4, "step"], [1.6, "step"], [1.8, "step"], [2.0, "step"], [2.2, "step"], [2.4, "step"], [4.2, "win"]], clawed: [[0.1, "claws"], [0.8, "thud", 0.6], [1.2, "drag", 0.5], [2.0, "thud", 0.4], [4.2, "win"]] };
+function fireCues(t0, t1) {
+  if (escapeAt === null) { for (const [ct, fx, arg] of CUES) if (ct > t0 && ct <= t1) AU.fire(fx, arg); if (S.sky === "storm") for (const s of STRIKES) if (s > t0 && s <= t1) AU.fire("thunder"); }
+  else { for (const [ct, fx, arg] of CUES) if (ct > t0 && ct <= t1 && ct < escapeAt) AU.fire(fx, arg); for (const [ct, fx, arg] of ESC_CUES[branch]) { const a = ct + escapeAt; if (a > t0 && a <= t1) AU.fire(fx, arg); } }
+}
+
+/* ---------- frame ---------- */
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastReal) / 1000); lastReal = now;
+  const real = now / 1000;
+  if (playing) {
+    const sdt = dt * S.speed * slowAt(t);
+    if (qteActive(t)) meter = Math.max(0, meter - DIFF[S.diff].drain * sdt);
+    const t0 = t; t += sdt; if (t >= endT()) { t = endT(); playing = false; $("play").textContent = "Replay"; if (S.mode === "attract") { attractTimer = attractTimer || setTimeout(() => { attractTimer = null; const keys = Object.keys(STYLES); applyStyle(keys[Math.floor(Math.random() * keys.length)]); restart(); }, 2200); } }
+    fireCues(t0, t);
+  }
+  if (tqActive(t)) { const u = (t - (T_SLASH - 0.55)) / 0.53; $("tq").hidden = false; $("tq").style.setProperty("--tq", (1 + 0.9 * (1 - u)).toFixed(3)); if (u > 0.72 && !tqState) $("tq").classList.add("good"); }
+  else { if (!$("tq").hidden) { $("tq").hidden = true; } if (t < T_SLASH - 0.6 || t > T_SLASH) { $("tq").classList.remove("good", "bad"); tqState = null; } }
+
+  const P = pose(t);
+  applyPose(P, t);
+  char.visible = escapeAt !== null || t < T_SNAP + 0.085 || (t >= T_SNAP + 0.3 && t < T_BLACK + 0.2);
+  pitAnim(t); gutAnim(t, real);
+  const lean = S.clutter === "lean";
+  pitGroup.userData.nodules.visible = !lean; spores.visible = !lean || t < T_EDGE; teethRings[3].visible = teethRings[4].visible = !lean;
+  const imp = impactAt(t); post.uniforms.invert.value = imp > 0 ? 1 : 0; $("impact-fx").classList.toggle("on", imp > 0);
+  scene.updateMatrixWorld(true);
+  updateVines(t, vineTargets());
+  lanternAt(t); macheteAt(t); toothAt(t);
+  updateAmbient(t, real);
+  applySky(t, real);
+  updateDust(t); updateSpores(real); updateBirds(t);
+
+  if (rain.visible) {
+    const c = cam.position;
+    for (let i = 0; i < RAIN_N; i++) { const s = rainSeed[i]; const y = ((s[1] - real * 13) % 10 + 10) % 10; const x = c.x + s[0], z = c.z + s[2]; rainPos.set([x, y, z, x + 0.06, y + 0.38, z + 0.02], i * 6); }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
+  if (ash.visible) {
+    const c = cam.position;
+    for (let i = 0; i < ASH_N; i++) { const y = ((hash(i, 90) * 10 - real * (0.35 + 0.4 * hash(i, 91))) % 10 + 10) % 10; ashPos[i * 3] = c.x + hash(i, 92) * 20 - 10 + 0.4 * Math.sin(real * 0.8 + i); ashPos[i * 3 + 1] = y; ashPos[i * 3 + 2] = c.z + hash(i, 93) * 20 - 10 + 0.4 * Math.cos(real * 0.7 + i); }
+    ashGeo.attributes.position.needsUpdate = true;
+  }
+
+  flyCam(dt);
+  if (S.cam === "fixed" && fixedCam) { cam.position.fromArray(fixedCam[0]); cam.lookAt(new V().fromArray(fixedCam[1])); }
+  else if (S.cam === "cine") { const [pos, look] = shotAt(t, P); cam.position.copy(pos); cam.lookAt(look); }
+  else { const o = orbit; cam.position.set(o.target.x + o.r * Math.sin(o.phi) * Math.sin(o.theta), o.target.y + o.r * Math.cos(o.phi), o.target.z + o.r * Math.sin(o.phi) * Math.cos(o.theta)); cam.lookAt(o.target); }
+  // director mode: hold on every cut
+  if (S.mode === "director" && S.cam === "cine") {
+    const si = shotIndex(t, P), shots = shotList(t, P);
+    if (si !== lastShot) { if (lastShot !== -1 && playing) { playing = false; $("play").textContent = "Play"; } lastShot = si; }
+    $("slateNo").textContent = `SHOT ${String(si + 1).padStart(2, "0")} · ${t.toFixed(2)}s`; $("slateName").textContent = shots[si][0];
+    [...$("shots").children].forEach((b, i) => b.setAttribute("aria-pressed", i === si));
+  }
+  if (!reduceMotion) {
+    let a = 0;
+    const kick = (t0, amp, k) => { if (t > t0 && t < t0 + 0.8) a = Math.max(a, amp * Math.exp(-(t - t0) * k)); };
+    kick(snapT(), 0.16, 6); kick(T_BURST, 0.12, 6); kick(T_TRIP + 0.45, 0.06, 8); kick(T_WHIP + 0.08, 0.05, 9); kick(T_LOG + 0.2, 0.03, 9); if (escapeAt !== null) kick(escapeAt, 0.09, 6);
+    const pre = (x) => escapeAt === null || escapeAt > x;
+    if (pre(T_POP)) { kick(T_GULP, 0.08, 7); kick(T_SPLASH, 0.05, 8); kick(T_STAB, 0.09, 6); kick(T_CLENCH, 0.05, 3); for (let i = 0; i < 3; i++) kick(T_POUND + 0.1 + i * 0.48, 0.03, 10); }
+    if (pre(T_POP)) kick(T_POP, 0.09, 7); if (pre(T_YANK)) kick(T_YANK, 0.07, 8); if (pre(T_TOOTH)) kick(T_TOOTH, 0.06, 9); if (pre(T_BITEHIT)) kick(T_BITEHIT, 0.07, 8); if (pre(T_LUNGE)) kick(T_LUNGE + 0.1, 0.04, 9);
+    post.uniforms.shock.value = Math.min(1, a * 7);
+    const danger = escapeAt === null ? sm(T_TRIP, T_EDGE, t) * (t < T_SNAP ? 1 : 0) : 0;
+    a = (a + 0.006 + 0.012 * danger) * S.hand;
+    cam.position.add(new V(Math.sin(real * 91) * a, Math.sin(real * 77 + 1) * a, Math.sin(real * 63 + 2) * a));
+    if (S.cam === "cine") {
+      const dutch = 0.15 * sm(T_POP, T_DEEP, t) * (1 - sm(T_SNAP + 0.05, T_SNAP + 0.3, t)) * (escapeAt === null ? 1 : 1 - sm(escapeAt, escapeAt + 0.6, t));
+      cam.rotateZ(dutch * (t < T_HAUL - 0.05 ? 1 : t < T_YANK + 0.25 ? -0.7 : t < T_POV ? 0.5 : 0.9) + 0.6 * sm(T_POV, T_POV + 0.2, t) * (1 - sm(T_SNAP, T_SNAP + 0.1, t)) * (escapeAt === null ? 1 : 0));
+    }
+  } else post.uniforms.shock.value = 0;
+
+  // fade: flashes on the hits, white-out and black at the snap, a dim fade-up for the aftermath, a still behind the card
+  let fade = 1, flash = 0;
+  const beatV = Math.pow(Math.max(0, Math.sin(t * 2 * Math.PI * 1.35)), 10) * (escapeAt === null ? sm(T_POP, T_DEEP, t) * (1 - sm(T_SNAP, T_SNAP + 0.2, t)) : 0);
+  const gutBeat = escapeAt === null ? Math.pow(Math.max(0, Math.sin(t * 2 * Math.PI * 1.4)), 8) * sm(T_IN, T_IN + 1, t) * (1 - sm(T_STILL - 0.5, T_STILL + 0.5, t)) : 0;
+  post.uniforms.vigAmt.value = 0.45 + 0.35 * (escapeAt === null ? sm(T_TRIP, T_HANG, t) * (1 - sm(T_AFTER, T_AFTER + 1, t)) : 1 - sm(escapeAt, escapeAt + 2, t)) + 0.14 * beatV + 0.25 * sm(T_POV, T_SNAP, t) * (escapeAt === null ? 1 : 0) + 0.1 * gutBeat + 0.2 * (escapeAt === null ? sm(T_CLENCH, T_STILL, t) * (1 - sm(T_BLACK, T_AFTER, t)) : 0) + 0.15 * (escapeAt === null ? sm(T_BONES, T_BONES + 1, t) * (1 - sm(T_BONES_END, T_AFTER, t)) : 0);
+  post.uniforms.pulseU.value = Math.max(beatV, 0.6 * gutBeat);
+  if (escapeAt !== null) {
+    if (t >= snapT()) flash = reduceMotion ? 0 : Math.max(0, 1 - (t - snapT()) / 0.1) * 0.35;
+    fade = 1 - 0.5 * sm(cardT(), cardT() + 1.2, t);
+  } else if (t >= T_SNAP) {
+    flash = reduceMotion ? 0 : Math.max(0, 1 - (t - T_SNAP) / 0.12) * 0.85;
+    fade = 1 - sm(T_SNAP + 0.1, T_BLACK0, t);
+    fade = Math.max(fade, 0.9 * sm(T_IN - 0.25, T_IN + 0.6, t) * (1 - sm(T_BLACK - 1.1, T_BLACK, t)));
+    fade = Math.max(fade, 0.75 * sm(T_BONES, T_BONES + 1.0, t) * (1 - sm(T_BONES_END - 0.7, T_BONES_END, t)));
+    fade = Math.max(fade, 0.92 * sm(T_AFTER, T_AFTER + 0.5, t));
+    fade *= 1 - 0.55 * sm(T_CARD - 0.3, T_CARD + 0.9, t);
+  }
+  if (!reduceMotion && escapeAt === null) { for (const [t0, len, amt] of [[T_POP, 0.1, 0.2], [T_TOOTH, 0.08, 0.3], [T_BURST, 0.12, 0.25], [T_BITEHIT, 0.06, 0.2], [T_WHIP + 0.08, 0.05, 0.12], [T_GULP, 0.1, 0.2], [T_STAB, 0.08, 0.3]]) if (t >= t0 && t < t0 + len) flash = Math.max(flash, amt * (1 - (t - t0) / len)); }
+  post.uniforms.fade.value = fade; post.uniforms.flash.value = flash;
+
+  renderer.shadowMap.needsUpdate = true;
+  post.uniforms.time.value = real;
+  renderer.setClearColor(clearCol, 1); renderer.setRenderTarget(rtColor); renderer.render(scene, cam);
+  scene.overrideMaterial = normalMat; renderer.setClearColor(0x8080ff, 1); noOutline.visible = false;
+  const fogSave = scene.fog; scene.fog = null;
+  renderer.setRenderTarget(rtNormal); renderer.render(scene, cam);
+  scene.fog = fogSave; scene.overrideMaterial = null; noOutline.visible = true;
+  renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(rtOver); renderer.render(overlay, cam);
+  renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+
+  // audio beds
+  const hunt = escapeAt === null ? sm(T_TRIP, T_EDGE, t) * (1 - sm(T_SNAP, T_SNAP + 0.3, t)) : sm(T_TRIP, T_EDGE, Math.min(t, escapeAt)) * (1 - sm(escapeAt, escapeAt + 1.5, t));
+  AU.update(dt, { crickets: (t < T_TWITCH ? 1 : escapeAt !== null ? sm(escapeAt + 3, escapeAt + 6, t) : sm(T_AFTER + 1, T_AFTER + 3, t)) * (S.sky === "storm" ? 0.3 : 1), drone: Math.max(sm(T_TWITCH, T_BURST, t) * (escapeAt === null ? 1 - sm(T_AFTER, T_AFTER + 1.5, t) : 1 - sm(escapeAt, escapeAt + 1, t)), escapeAt === null ? 1.3 * sm(T_IN - 0.3, T_IN + 0.5, t) * (1 - sm(T_STILL, T_BLACK, t)) + 0.6 * sm(T_BONES, T_BONES + 1, t) * (1 - sm(T_BONES_END, T_AFTER, t)) : 0), wind: S.sky === "storm" ? 1 : 0.3, heartRate: 70 + 80 * hunt + 30 * (escapeAt === null ? sm(T_POP, T_SNAP, t) : 0) + (escapeAt === null ? 84 * sm(T_IN, T_IN + 1, t) - 100 * sm(T_CLENCH, T_STILL - 0.3, t) : 0), heartAmt: playing ? Math.max(hunt, escapeAt === null ? Math.max(sm(T_HANG, T_SNAP, t) * (1 - sm(T_SNAP, T_SNAP + 0.2, t)), sm(T_IN, T_IN + 1, t) * (1 - sm(T_STILL - 0.6, T_STILL + 0.1, t))) : 0) : 0 });
+
+  // card + stats
+  const show = t >= cardT();
+  $("card").classList.toggle("show", show);
+  $("card").classList.toggle("win", escapeAt !== null);
+  if (show) {
+    if (cardShownAt === null) { cardShownAt = real; if (escapeAt === null) { deaths++; try { localStorage.setItem("snaptrap-deaths", deaths); } catch (e) {} } }
+    if (escapeAt !== null) { $("cardTitle").textContent = branch === "clawed" ? "YOU ESCAPED" : "YOU ESCAPED"; $("cd").textContent = branch === "clawed" ? "BY YOUR FINGERNAILS" : "THE PIT GOES HUNGRY"; $("cont").textContent = "PLAY AGAIN"; }
+    else { $("cardTitle").textContent = "GAME OVER"; const left = Math.max(0, 9 - Math.floor(real - cardShownAt)); $("cd").textContent = left > 0 ? `CONTINUE? ${left}` : "PRESS CONTINUE"; $("cont").textContent = "CONTINUE"; }
+    if (t >= statsT() && !$("stats").classList.contains("show")) {
+      const survived = escapeAt === null ? (T_SNAP - T_BURST) : (escapeAt - T_BURST);
+      const rows = [["<span class=head>RUN REPORT</span>", ""], ["Survived", `${survived.toFixed(2)} s`], ["Outcome", escapeAt === null ? "Swallowed whole, digested" : branch === "clawed" ? "Clawed out of the maw" : "Broke free on the run"],
+        ["Vines cut", String(1 + (escapeAt === null || escapeAt > T_BITEHIT ? 1 : 0))], ["Slash timing", stats.slashHit === null ? "missed" : stats.slashHit ? "clean" : "early"], ["Mash presses", String(stats.mash)], ["Peak grip", `${Math.round(stats.peak * 100)}%`], ["Difficulty", S.diff], ["Total times taken", String(deaths)]];
+      $("stats").innerHTML = rows.map(([k, v]) => v === "" ? k : `<span>${k}</span><b>${v}</b>`).join(""); $("stats").classList.add("show");
+    }
+  } else $("stats").classList.remove("show");
+  // HUD: letterbox, chapter, grip, struggle meter, barks
+  const lbA = escapeAt === null ? sm(T_TRIP, T_TRIP + 0.4, t) * (1 - sm(T_CARD - 0.6, T_CARD, t)) + 0.6 * sm(T_AFTER, T_AFTER + 0.5, t) * (1 - sm(T_CARD - 0.6, T_CARD, t)) : sm(T_TRIP, T_TRIP + 0.4, t) * (1 - sm(escapeAt + 1.2, escapeAt + 2.0, t));
+  const lb = S.lbx ? Math.min(1, lbA) : 0;
+  document.documentElement.style.setProperty("--lb", (lb * 9).toFixed(2) + "vh");
+  let ch = null; for (const c of CHAPTERS) if (t >= c[0] && t < c[0] + 1.4 && (escapeAt === null || c[0] < escapeAt)) ch = c;
+  if (ch && ch[0] !== chapterShownAt) { $("chNum").textContent = ch[1] ? `ACT ${ch[1]}` : ""; $("chName").textContent = ch[2]; chapterShownAt = ch[0]; }
+  $("chapter").classList.toggle("show", !!ch && S.mode !== "attract");
+  const gripOn = t >= T_TRIP && t < cardT() && (escapeAt === null ? t < T_SNAP + 0.1 : t < escapeAt + 1.5);
+  $("grip").hidden = !gripOn;
+  if (gripOn) { const g = escapeAt === null ? clamp(1 - Math.pow(sm(T_TRIP, T_SNAP - 0.1, t), 0.8) + 0.25 * meter, 0, 1) : 1; $("gripFill").style.width = (g * 100).toFixed(0) + "%"; $("gripPct").textContent = Math.round(g * 100); $("grip").classList.toggle("low", g < 0.3); }
+  const qa = qteActive(t) && S.mode !== "attract" && S.mode !== "photo";
+  $("qte").hidden = !qa;
+  if (qa) { $("qfill").style.width = (meter * 100).toFixed(1) + "%"; $("qte").classList.toggle("danger", t > T_EDGE + 0.6); $("qlabel").textContent = t < T_EDGE ? "BREAK FREE" : t < T_LUNGE ? "CLIMB" : "HOLD ON"; }
+  let bark = "";
+  if (escapeAt === null) { for (const [a, b, s] of BARKS) if (t >= a && t < b) bark = s; }
+  else { for (const [a, b, s] of BARKS) if (t >= a && t < b && t < escapeAt) bark = s; for (const [a, b, s] of (branch === "clawed" ? CLAW_BARKS : ESC_BARKS)) if (t - escapeAt >= a && t - escapeAt < b) bark = s; }
+  if ($("bark").textContent !== bark) $("bark").textContent = bark;
+  $("bark").hidden = !bark || S.mode === "attract"; $("bark").classList.toggle("loud", /[A-Z]{3,}/.test(bark) && !/…/.test(bark));
+  if (S.style === "vhs") { const sec = Math.floor(t * 1) + 4417; $("rectime").textContent = `${String(Math.floor(sec / 3600)).padStart(2, "0")}:${String(Math.floor(sec / 60) % 60).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`; }
+  $("skip").hidden = !(deaths > 0 && playing && t > 0.5 && t < T_BURST - 0.8 && S.mode === "play");
+  // a small jolt in the hand on the big hits, where the device supports it
+  if (playing && navigator.vibrate && !reduceMotion) { for (const [t0, ms] of [[T_BURST, 60], [T_TRIP + 0.45, 30], [T_POP, 40], [T_TOOTH, 25], [T_BITEHIT, 30], [snapT(), 90], [T_GULP, 50], [T_STAB, 40]]) if (lastT < t0 && t >= t0) { try { navigator.vibrate(ms); } catch (e) {} } }
+  lastT = t;
+  $("tread").textContent = `${t.toFixed(1)} / ${endT().toFixed(0)} s`;
+  if (document.activeElement !== $("scrub")) $("scrub").value = Math.round((t / endT()) * 1000);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__st = { setT: (v) => { setT(v); playing = false; }, S, setFree, start: startGame, setMode, escapeNow: (at) => { setT(at); t = at; triggerEscape(); playing = false; }, get meter() { return meter; }, get t() { return t; }, get branch() { return branch; }, play: (on) => { playing = on; }, camAt: (p, l) => { S.cam = "fixed"; fixedCam = [p, l]; }, her: () => char.position.toArray(), style: (s) => applyStyle(s), sky: (s) => { S.sky = s; }, cine: () => { S.cam = "cine"; fixedCam = null; }, hands: () => [wp(R.armL.hand).toArray(), wp(R.armR.hand).toArray()] };

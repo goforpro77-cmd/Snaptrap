@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Snaptrap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Silkscreen&display=swap">
+<style>
+/* Snaptrap II — full-bleed dithered scene. UI is ink-on-paper, square, no gradients. */
+:root {
+  --ink: #2c2117;
+  --paper: #efe2c6;
+  --font-ui: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --font-display: "Silkscreen", "IBM Plex Mono", ui-monospace, monospace;
+  --gap: 12px;
+  --lb: 0vh;
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ink); color: var(--paper); font-family: var(--font-ui); font-size: 12px; }
+canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+canvas#view:active { cursor: grabbing; }
+[hidden] { display: none !important; }
+button, select { font: inherit; color: var(--paper); background: var(--ink); border: 1px solid var(--paper); border-radius: 0; padding: 4px 8px; cursor: pointer; }
+select { padding: 3px 4px; max-width: 100%; }
+button:hover, button[aria-pressed=true] { background: var(--paper); color: var(--ink); }
+:focus-visible { outline: 1px dashed var(--paper); outline-offset: 2px; }
+.panel { position: fixed; z-index: 5; background: var(--ink); color: var(--paper); border: 1px solid var(--paper); box-shadow: 3px 3px 0 var(--paper); }
+.panel > summary { list-style: none; cursor: pointer; font: 400 11px/1 var(--font-display); letter-spacing: .08em; text-transform: uppercase; padding: 9px 10px; display: flex; justify-content: space-between; gap: 12px; user-select: none; }
+.panel > summary::-webkit-details-marker { display: none; }
+.panel > summary::after { content: "[+]"; }
+.panel[open] > summary::after { content: "[−]"; }
+.panel[open] > summary { border-bottom: 1px solid var(--paper); }
+.panel .body { padding: 10px; display: grid; gap: 10px; }
+#knobs { left: calc(var(--gap) + env(safe-area-inset-left, 0px)); top: calc(var(--gap) + env(safe-area-inset-top, 0px)); width: 256px; max-height: calc(100% - 120px); overflow: auto; }
+#knobs h4 { margin: 4px 0 0; font: 400 10px var(--font-display); letter-spacing: .14em; text-transform: uppercase; opacity: .7; border-bottom: 1px dashed var(--paper); padding-bottom: 3px; }
+.ctl { display: grid; gap: 4px; }
+.ctl label { display: flex; justify-content: space-between; gap: 8px; }
+.ctl output { font-weight: 600; font-variant-numeric: tabular-nums; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.seg button { padding: 4px 2px; font-size: 11px; }
+.seg button + button { border-left: 0; }
+.check { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.hint { opacity: .75; line-height: 1.5; margin: 0; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; background: transparent; margin: 0; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 1px; background: var(--paper); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 13px; background: var(--paper); border: 0; margin-top: -6px; }
+input[type=range]::-moz-range-track { height: 1px; background: var(--paper); }
+input[type=range]::-moz-range-thumb { width: 9px; height: 13px; background: var(--paper); border: 0; border-radius: 0; }
+input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 12px; height: 12px; border: 1px solid var(--paper); margin: 0; display: grid; place-content: center; }
+input[type=checkbox]:checked::before { content: ""; width: 6px; height: 6px; background: var(--paper); }
+
+#bar { left: 50%; transform: translateX(-50%); bottom: calc(var(--gap) + env(safe-area-inset-bottom, 0px)); width: min(720px, calc(100% - 24px)); display: flex; gap: 8px; align-items: center; padding: 8px; flex-wrap: wrap; }
+#bar .scrub { flex: 1 1 160px; min-width: 0; display: grid; gap: 2px; }
+#tread { font-variant-numeric: tabular-nums; }
+#chapters { display: flex; gap: 4px; flex-wrap: wrap; }
+#chapters button { padding: 3px 6px; font: 400 10px var(--font-display); }
+
+/* letterbox, chapter ribbon, subtitles, prompts */
+#letterbox i { position: fixed; left: 0; right: 0; height: var(--lb); background: #000; z-index: 3; pointer-events: none; transition: height .25s linear; }
+#letterbox i:first-child { top: 0; } #letterbox i:last-child { bottom: 0; }
+#chapter { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); top: calc(var(--lb) + 26px + env(safe-area-inset-top, 0px)); font: 400 clamp(13px, 2.4vw, 20px) var(--font-display); letter-spacing: .22em; text-align: center; color: var(--paper); text-shadow: 2px 2px 0 var(--ink); opacity: 0; transition: opacity .6s steps(5); pointer-events: none; white-space: nowrap; }
+#chapter small { display: block; font-size: .55em; letter-spacing: .3em; opacity: .8; margin-bottom: 4px; }
+#chapter.show { opacity: 1; }
+#bark { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(var(--lb) + 150px + env(safe-area-inset-bottom, 0px)); margin: 0; padding: 4px 10px; background: var(--ink); color: var(--paper); font: 600 15px var(--font-ui); letter-spacing: .02em; max-width: calc(100% - 32px); text-align: center; pointer-events: none; }
+#bark.loud { font-size: 19px; letter-spacing: .06em; animation: shake .12s steps(2) infinite; }
+@keyframes shake { 50% { transform: translateX(calc(-50% + 2px)); } }
+#qte { position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); display: grid; justify-items: center; gap: 6px; width: min(340px, calc(100% - 32px)); }
+#qte .qlabel { font: 400 13px var(--font-display); letter-spacing: .2em; background: var(--ink); padding: 2px 8px; }
+#qte .qbar { width: 100%; height: 14px; border: 1px solid var(--paper); background: var(--ink); padding: 2px; box-sizing: border-box; }
+#qte .qbar b { display: block; height: 100%; width: 0; background: var(--paper); }
+#qte button { font: 400 13px var(--font-display); letter-spacing: .1em; padding: 10px 16px; background: var(--paper); color: var(--ink); animation: urge .5s steps(2) infinite; touch-action: manipulation; }
+#qte button kbd { font: inherit; border: 1px solid var(--ink); padding: 0 4px; }
+#qte.hit .qbar { animation: hit .12s; }
+#qte.danger .qlabel { animation: urge .3s steps(2) infinite; }
+body.clear #qte { left: auto; right: calc(var(--gap) + env(safe-area-inset-right, 0px)); transform: none; width: min(260px, 40vw); }
+body.clear #bark { bottom: calc(var(--lb) + 92px + env(safe-area-inset-bottom, 0px)); }
+#tq { position: fixed; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; pointer-events: none; }
+#tq .ring { width: 140px; height: 140px; border: 3px solid var(--paper); border-radius: 50%; display: grid; place-items: center; box-sizing: border-box; transform: scale(var(--tq, 1)); opacity: .9; }
+#tq .core { position: absolute; width: 72px; height: 72px; border: 2px dashed var(--paper); border-radius: 50%; }
+#tq .lbl { font: 400 14px var(--font-display); letter-spacing: .18em; background: var(--ink); padding: 4px 10px; pointer-events: auto; cursor: pointer; }
+#tq.good .ring { border-color: #fff; background: var(--paper); }
+#tq.bad .ring { border-style: dotted; opacity: .4; }
+#grip { position: fixed; z-index: 4; left: calc(var(--gap) + env(safe-area-inset-left, 0px)); bottom: calc(var(--lb) + 74px + env(safe-area-inset-bottom, 0px)); width: 150px; display: grid; gap: 3px; pointer-events: none; }
+#grip .lbl { font: 400 10px var(--font-display); letter-spacing: .2em; display: flex; justify-content: space-between; }
+#grip .bar { height: 8px; border: 1px solid var(--paper); padding: 1px; }
+#grip .bar b { display: block; height: 100%; background: var(--paper); transition: width .15s linear; }
+#grip.low .lbl { animation: urge .25s steps(2) infinite; }
+@keyframes urge { 50% { background: var(--ink); color: var(--paper); } }
+@keyframes hit { 50% { transform: scale(1.04); } }
+
+/* cards */
+#card { position: fixed; inset: 0; z-index: 7; display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity .9s steps(6); }
+#card.show { opacity: 1; }
+#card .inner { display: grid; justify-items: center; gap: 18px; text-align: center; padding-inline: 16px; }
+#card h1 { margin: 0; font: 400 clamp(40px, 10vw, 124px)/0.9 var(--font-display); letter-spacing: .04em; color: var(--paper); text-shadow: 4px 4px 0 var(--ink), -1px -1px 0 var(--ink); animation: beat 1.25s infinite; }
+#card.win h1 { animation: none; }
+#card .sub { font: 400 14px var(--font-display); letter-spacing: .14em; background: var(--ink); padding: 4px 10px; border: 1px solid var(--paper); font-variant-numeric: tabular-nums; }
+#card .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+#card button { pointer-events: auto; font: 400 13px var(--font-display); letter-spacing: .12em; padding: 8px 18px; }
+#stats { pointer-events: auto; display: grid; grid-template-columns: auto auto; gap: 4px 18px; text-align: left; background: var(--ink); border: 1px solid var(--paper); padding: 10px 14px; font-size: 12px; opacity: 0; transition: opacity .5s steps(4); }
+#stats.show { opacity: 1; }
+#stats b { text-align: right; font-variant-numeric: tabular-nums; }
+#stats .head { grid-column: 1 / -1; font: 400 10px var(--font-display); letter-spacing: .2em; opacity: .7; border-bottom: 1px dashed var(--paper); padding-bottom: 3px; margin-bottom: 2px; }
+@keyframes beat { 0%, 100% { transform: scale(1); } 10% { transform: scale(1.06); } 22% { transform: scale(1); } 32% { transform: scale(1.035); } 44% { transform: scale(1); } }
+
+#title { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; background: rgba(0,0,0,.35); transition: opacity .5s steps(5); }
+#title.hide { opacity: 0; pointer-events: none; }
+#title .inner { display: grid; justify-items: center; gap: 14px; text-align: center; padding: 20px; }
+#title h1 { margin: 0; font: 400 clamp(48px, 13vw, 150px)/0.85 var(--font-display); letter-spacing: .02em; text-shadow: 5px 5px 0 var(--ink), -1px -1px 0 var(--ink); }
+#title .tag { font: 400 12px var(--font-display); letter-spacing: .3em; background: var(--ink); padding: 4px 10px; }
+#title .press { font: 400 16px var(--font-display); letter-spacing: .2em; margin-top: 14px; animation: urge 1s steps(2) infinite; padding: 8px 14px; border: 1px solid var(--paper); cursor: pointer; }
+#title .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+#title .deaths { font-size: 11px; opacity: .8; letter-spacing: .1em; }
+#title .creds { font-size: 10px; opacity: .55; max-width: 420px; line-height: 1.6; }
+#coin { position: fixed; z-index: 8; left: 50%; bottom: calc(var(--lb) + 40px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); font: 400 18px var(--font-display); letter-spacing: .3em; background: var(--ink); padding: 6px 14px; animation: urge .8s steps(2) infinite; pointer-events: none; }
+
+/* director + photo */
+#director { right: calc(var(--gap) + env(safe-area-inset-right, 0px)); top: calc(var(--gap) + env(safe-area-inset-top, 0px)); width: 250px; max-height: calc(100% - 120px); overflow: auto; }
+#shots { display: grid; gap: 2px; }
+#shots button { text-align: left; padding: 4px 6px; font-size: 11px; display: flex; justify-content: space-between; gap: 6px; }
+#shots button span { opacity: .6; font-variant-numeric: tabular-nums; }
+#slate { position: fixed; z-index: 4; left: calc(var(--gap) + env(safe-area-inset-left, 0px)); bottom: calc(var(--lb) + 100px + env(safe-area-inset-bottom, 0px)); font: 400 11px var(--font-display); letter-spacing: .12em; background: var(--ink); padding: 4px 8px; border: 1px solid var(--paper); pointer-events: none; }
+#slate b { display: block; font-size: 14px; }
+#photo { position: fixed; z-index: 6; right: calc(var(--gap) + env(safe-area-inset-right, 0px)); bottom: calc(var(--gap) + env(safe-area-inset-bottom, 0px)); display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+#photo button { font: 400 11px var(--font-display); letter-spacing: .1em; padding: 8px 12px; }
+#rec { display: none; position: fixed; z-index: 4; right: calc(20px + env(safe-area-inset-right, 0px)); top: calc(var(--lb) + 18px + env(safe-area-inset-top, 0px)); font: 400 18px var(--font-display); color: #f2f2f2; text-shadow: 2px 2px 0 #000; letter-spacing: .08em; line-height: 1.2; }
+#rec .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #e33; animation: urge 1s steps(2) infinite; }
+body[data-style="vhs"] #rec { display: block; }
+body.clean #knobs, body.clean #bar, body.clean #director, body.clean #grip, body.clean #slate, body.clean #qte, body.clean #tq { display: none !important; }
+body.nohud #grip, body.nohud #chapter, body.nohud #bark { display: none !important; }
+#skip { position: fixed; z-index: 6; right: calc(var(--gap) + env(safe-area-inset-right, 0px)); top: calc(var(--lb) + 14px + env(safe-area-inset-top, 0px)); font: 400 11px var(--font-display); letter-spacing: .12em; padding: 8px 12px; opacity: .85; }
+body.clean #skip { display: none !important; }
+#impact-fx { position: fixed; inset: -20vmax; z-index: 2; pointer-events: none; opacity: 0; background: repeating-conic-gradient(from 0deg at 50% 50%, transparent 0deg 7deg, var(--paper) 7deg 8.2deg); mask: radial-gradient(circle at 50% 50%, transparent 24%, #000 62%); -webkit-mask: radial-gradient(circle at 50% 50%, transparent 24%, #000 62%); mix-blend-mode: difference; }
+#impact-fx.on { opacity: .9; }
+#toast { position: fixed; z-index: 9; left: 50%; top: 14px; transform: translateX(-50%); background: var(--paper); color: var(--ink); font: 400 11px var(--font-display); letter-spacing: .12em; padding: 6px 12px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+#toast.show { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { #card h1, #qte button, #qte.danger .qlabel, #title .press, #coin, #bark.loud, #grip.low .lbl { animation: none; } #card, #title { transition: none; } }
+@media (max-width: 760px) { #knobs { width: auto; max-width: calc(100% - 24px); } #director { width: min(250px, calc(100% - 24px)); top: auto; bottom: 110px; max-height: 40vh; } #grip { width: 110px; } }
+</style>
+
+<canvas id="view" aria-label="Animated scene: a serval explorer is caught by a carnivorous pit in a jungle clearing. Drag to look around."></canvas>
+
+<div id="title">
+  <div class="inner">
+    <h1>SNAPTRAP</h1>
+    <div class="tag">A GAME OVER IN FOUR ACTS</div>
+    <div class="deaths" id="deaths"></div>
+    <button class="press" id="start" type="button">PRESS START</button>
+    <div class="row">
+      <button id="t-attract" type="button">Attract loop</button>
+      <button id="t-director" type="button">Director's cut</button>
+      <button id="t-photo" type="button">Photo mode</button>
+    </div>
+    <p class="creds">Mash SPACE or tap to break free. Hit E (or tap the ring) when the slash prompt appears. Drag to look around; WASD to fly, F to follow her. Sound is procedural; use headphones.</p>
+  </div>
+</div>
+<div id="coin" hidden>INSERT COIN</div>
+
+<div id="card" aria-live="polite">
+  <div class="inner">
+    <h1 id="cardTitle">GAME OVER</h1>
+    <div class="sub" id="cd">CONTINUE? 9</div>
+    <div id="stats"></div>
+    <div class="row"><button id="cont">CONTINUE</button><button id="cardTitleBtn">TITLE</button></div>
+  </div>
+</div>
+
+<div id="letterbox" aria-hidden="true"><i></i><i></i></div>
+<div id="chapter" aria-hidden="true"><small id="chNum"></small><span id="chName"></span></div>
+<p id="bark" hidden></p>
+<div id="rec" aria-hidden="true"><span class="dot"></span> REC <b id="rectime">00:00:00</b><br><small>CAM 2 · NIGHT</small></div>
+<div id="grip" hidden><div class="lbl"><span>GRIP</span><span id="gripPct">100</span></div><div class="bar"><b id="gripFill"></b></div></div>
+<div id="qte" hidden>
+  <div class="qlabel" id="qlabel">BREAK FREE</div>
+  <div class="qbar"><b id="qfill"></b></div>
+  <button id="mash" type="button">MASH <kbd>SPACE</kbd> OR TAP</button>
+</div>
+<div id="tq" hidden><div class="ring"></div><div class="core"></div><button class="lbl" id="tqBtn" type="button">SLASH · E</button></div>
+<div id="slate" hidden><span id="slateNo">SHOT 01</span><b id="slateName">—</b></div>
+<div id="impact-fx" aria-hidden="true"></div>
+<div id="toast"></div>
+<button id="skip" type="button" hidden>SKIP INTRO · ENTER</button>
+
+<details id="knobs" class="panel">
+  <summary>Snaptrap</summary>
+  <div class="body">
+    <h4>Mode</h4>
+    <div class="ctl"><div class="seg" role="group" aria-label="Mode">
+      <button data-mode="play" aria-pressed="true">Play</button>
+      <button data-mode="director" aria-pressed="false">Director</button>
+      <button data-mode="photo" aria-pressed="false">Photo</button>
+      <button data-mode="attract" aria-pressed="false">Attract</button>
+    </div></div>
+    <div class="ctl"><label for="diff">Difficulty</label>
+      <select id="diff"><option value="easy">Easy — she usually makes it</option><option value="normal" selected>Normal</option><option value="hard">Hard — the pit is hungry</option><option value="nightmare">Nightmare — no escape</option></select></div>
+    <h4>Clarity</h4>
+    <div class="ctl"><span>Staging</span><div class="seg" role="group" aria-label="Staging">
+      <button data-staging="clear" aria-pressed="true">Shadow play</button>
+      <button data-staging="classic" aria-pressed="false">Classic cuts</button>
+    </div></div>
+    <div class="ctl"><span>Clutter</span><div class="seg" role="group" aria-label="Clutter">
+      <button data-clutter="lean" aria-pressed="true">Lean</button>
+      <button data-clutter="full" aria-pressed="false">Full</button>
+    </div></div>
+    <label class="check"><input type="checkbox" id="impact" checked> Impact frames (hit-stop)</label>
+    <h4>Look</h4>
+    <div class="ctl"><label for="style">Style</label>
+      <select id="style">
+        <option value="obra">1-bit ledger (Obra Dinn)</option>
+        <option value="gameboy">Handheld 4-tone</option>
+        <option value="color">Moonlit colour</option>
+        <option value="crt">CRT arcade</option>
+        <option value="ps1">PS1</option>
+        <option value="comic">Ink &amp; halftone</option>
+        <option value="riso">Riso two-ink</option>
+        <option value="noir">Silhouette noir</option>
+        <option value="thermal">Thermal scope</option>
+        <option value="blueprint">Blueprint</option>
+        <option value="vhs">Found footage</option>
+      </select></div>
+    <div class="ctl"><label for="palette">Palette</label>
+      <select id="palette">
+        <option value="sepia">Ship's log</option>
+        <option value="cyan">Cyan 5151</option>
+        <option value="mac">Mac paper</option>
+        <option value="amber">Amber CRT</option>
+        <option value="green">Green phosphor</option>
+        <option value="blood">Crimson</option>
+        <option value="bone">Bone &amp; tar</option>
+        <option value="moss">Moss</option>
+      </select></div>
+    <div class="ctl"><label for="dither">Dither</label>
+      <select id="dither"><option value="0">Bayer 8×8</option><option value="1">Gradient noise</option><option value="2">Bayer 4×4 (coarse)</option></select></div>
+    <div class="ctl"><label for="pix">Pixel size <output id="o-pix"></output></label><input type="range" id="pix" min="1" max="6" step="1" value="3"></div>
+    <label class="check"><input type="checkbox" id="edges" checked> Outlines</label>
+    <h4>World</h4>
+    <div class="ctl"><span>Sky</span>
+      <div class="seg" role="group" aria-label="Sky">
+        <button data-sky="moon" aria-pressed="true">Moon</button>
+        <button data-sky="overcast" aria-pressed="false">Overcast</button>
+        <button data-sky="storm" aria-pressed="false">Storm</button>
+        <button data-sky="ash" aria-pressed="false">Ashfall</button>
+      </div></div>
+    <div class="ctl"><label for="fog">Fog <output id="o-fog"></output></label><input type="range" id="fog" min="0" max="0.2" step="0.005" value="0.06"></div>
+    <div class="ctl"><label for="exp">Exposure <output id="o-exp"></output></label><input type="range" id="exp" min="0.5" max="2.2" step="0.05" value="1.25"></div>
+    <div class="ctl"><label for="hand">Handheld <output id="o-hand"></output></label><input type="range" id="hand" min="0" max="2" step="0.1" value="1"></div>
+    <h4>Camera &amp; HUD</h4>
+    <div class="ctl"><div class="seg" role="group" aria-label="Camera mode">
+      <button id="c-cine" aria-pressed="true">Cinematic</button>
+      <button id="c-free" aria-pressed="false">Free orbit</button>
+    </div></div>
+    <label class="check"><input type="checkbox" id="lbx" checked> Letterbox</label>
+    <label class="check"><input type="checkbox" id="hud" checked> HUD (grip, chapter, barks)</label>
+    <label class="check"><input type="checkbox" id="snd" checked> Sound</label>
+    <div class="ctl"><label for="vol">Volume <output id="o-vol"></output></label><input type="range" id="vol" min="0" max="1" step="0.05" value="0.7"></div>
+    <p class="hint">Drag to orbit (switches to free camera), scroll to zoom. <b>WASD</b> flies the camera (W goes where you're looking, straight through walls), <b>Q</b>/<b>E</b> down/up, <b>Shift</b> fast, <b>F</b> follows her. <b>Space</b> plays or pauses, <b>R</b> restarts, <b>H</b> hides the UI, <b>[</b> <b>]</b> step chapters.</p>
+  </div>
+</details>
+
+<details id="director" class="panel" hidden open>
+  <summary>Shot list</summary>
+  <div class="body"><div id="shots"></div><p class="hint">Click a shot to jump to it. Director mode pauses on each cut; press Space to roll.</p></div>
+</details>
+<div id="photo" hidden>
+  <button id="ph-snap" type="button">SAVE PNG</button>
+  <button id="ph-ui" type="button">HIDE UI</button>
+  <button id="ph-exit" type="button">EXIT PHOTO</button>
+</div>
+
+<div id="bar" class="panel">
+  <button id="play">Pause</button>
+  <button id="restart">Restart</button>
+  <div class="scrub">
+    <label for="scrub" id="tread">0.0 s</label>
+    <input type="range" id="scrub" min="0" max="1000" step="1" value="0">
+  </div>
+  <label for="speed">Speed
+    <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+  </label>
+  <div id="chapters"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>

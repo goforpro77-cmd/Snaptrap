@@ -1,0 +1,88 @@
+"use strict";
+const $ = (id) => document.getElementById(id);
+const V = THREE.Vector3;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const sm = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+const lerp = (a, b, u) => a + (b - a) * u;
+const easeOut = (u) => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
+const easeIn = (u) => Math.pow(clamp(u, 0, 1), 2.4);
+const pulse = (t0, len, t) => (t > t0 && t < t0 + len) ? Math.exp(-(t - t0) / len * 4) : 0;
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const hash = (i, s) => { const x = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); };
+function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+/* ---------- timeline (scene seconds, game-over path) ----------
+   Act I  THE CLEARING   walk in, the last camp, the hole, the poke
+   Act II THE HUNT       roar, run, whip, log, trip, drag, slash, wrist, waist, the lip
+   Act III THE MAW       hang, anchor, pop, haul, yank, fang, bite, lunge, the sky closes
+   Act IV  THE SWALLOW   inside, the throat, the gullet, the squeeze, the second mouth, the stomach, the pool, the pounding, the machete, the clench, the dark, aftermath */
+const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T_KNEEL = 7.2, T_POKE = 8.0, T_TWITCH = 8.15,
+      T_BURST = 9.0, T_SCRAMBLE = 9.4, T_FLEE = 9.8, T_WHIP = 10.2, T_LOG = 10.5, T_TRIP = 10.9, T_PRONE = 11.5,
+      T_SLASH = 12.3, T_WRIST = 12.8, T_WAIST = 13.1, T_EDGE = 13.6, T_HANG = 14.5, T_ANCHOR = 14.8, T_POP = 15.6, T_DEEP = 15.8,
+      T_HAUL = 16.25, T_YANK = 16.5, T_TOOTH = 16.9, T_BITE = 17.3, T_BITEHIT = 17.5, T_LUNGE = 17.8, T_POV = 18.2, T_SNAP = 18.75,
+      T_BLACK0 = 18.95,
+      // Act IV THE SWALLOW: inside the shut maw, the throat opens, the gullet works her down, the second mouth, the stomach, the pool, the pounding, the machete, the clench, the dark
+      T_IN = 19.35, T_GULP = 20.5, T_SQUEEZE = 22.3, T_SPHINCTER = 24.3, T_FALL = 25.1, T_SPLASH = 25.45, T_POUND = 26.4, T_STAB = 28.0, T_CLENCH = 29.3, T_FLOOD = 30.5, T_STILL = 33.0,
+      T_BLACK = 34.0, T_BONES = 34.8, T_BONES_END = 38.4, T_AFTER = 39.0, T_CARD = 42.0, T_STATS = 44.0, T_END = 48.4;
+const CHAPTERS = [[0, "I", "THE CLEARING"], [T_BURST, "II", "THE HUNT"], [T_EDGE, "III", "THE MAW"], [T_IN, "IV", "THE SWALLOW"], [T_BONES + 0.3, "", "LATER"]];
+const STYLES = {
+  obra:      { id: 0,  fog: 0x000000, filter: "nearest" },
+  gameboy:   { id: 6,  fog: 0x000000, filter: "nearest", pixW: 240 },
+  color:     { id: 1,  fog: 0x0a0f16, filter: "linear", pix: 1 },
+  crt:       { id: 7,  fog: 0x06080c, filter: "linear", pixW: 480 },
+  ps1:       { id: 2,  fog: 0x18221e, filter: "nearest", pixW: 320, snap: true },
+  comic:     { id: 3,  fog: 0x1c2430, filter: "linear", pix: 1.25 },
+  riso:      { id: 8,  fog: 0x101010, filter: "linear", pix: 1.5 },
+  noir:      { id: 4,  fog: 0x202020, filter: "linear", pix: 1.5 },
+  thermal:   { id: 9,  fog: 0x000000, filter: "linear", pix: 2 },
+  blueprint: { id: 10, fog: 0x0a1a3a, filter: "nearest", pix: 2 },
+  vhs:       { id: 5,  fog: 0x05080a, filter: "linear", pix: 2 },
+};
+const PALETTES = { sepia: ["#2c2117", "#efe2c6"], cyan: ["#333319", "#e5ffff"], mac: ["#1b1b1b", "#f1efe4"], amber: ["#211000", "#ffb21e"], green: ["#06170b", "#46ff74"], blood: ["#1a0606", "#f0d6c8"], bone: ["#0b0b0b", "#e9dfc4"], moss: ["#10190e", "#c9d9a0"] };
+const DIFF = { easy: { gain: 0.1, drain: 0.06, deep: 1 }, normal: { gain: 0.07, drain: 0.1, deep: 1 }, hard: { gain: 0.045, drain: 0.16, deep: 1 }, nightmare: { gain: 0.0, drain: 0.3, deep: 0 } };
+const S = { staging: "clear", clutter: "lean", impact: true, style: "obra", sky: "moon", fog: 0.06, exposure: 1.25, pixel: 3, speed: 1, cam: "cine", mode: "play", diff: "normal", hand: 1, sound: true, vol: 0.7, lbx: true, hud: true };
+
+/* ---------- branch state: taken | escaped | clawed ---------- */
+let escapeAt = null, branch = "taken", meter = 0;
+const stats = { mash: 0, peak: 0, cuts: 0, slashHit: null, bites: 0 };
+const QTE0 = T_TRIP + 0.3, QTE1 = T_SNAP - 0.08;
+const snapT = () => (escapeAt !== null ? escapeAt + 0.65 : T_SNAP);
+const cardT = () => (escapeAt !== null ? escapeAt + 4.2 : T_CARD);
+const statsT = () => cardT() + 2.0;
+const endT = () => (escapeAt !== null ? escapeAt + 9.0 : T_END);
+const qteActive = (t) => escapeAt === null && t >= QTE0 && t < QTE1;
+const tqActive = (t) => escapeAt === null && t >= T_SLASH - 0.55 && t < T_SLASH - 0.02;
+const IMPACTS = [T_BURST, T_TRIP + 0.45, T_SLASH, T_POP, T_TOOTH, T_BITEHIT, T_SNAP, T_GULP, T_STAB];
+const impactAt = (t) => { if (!S.impact || reduceMotion) return 0; for (const t0 of IMPACTS) { if (escapeAt !== null && t0 > escapeAt) continue; if (t >= t0 && t < t0 + 0.085) return 1 - (t - t0) / 0.085; } if (escapeAt !== null && t >= escapeAt && t < escapeAt + 0.085) return 1 - (t - escapeAt) / 0.085; return 0; };
+function slowAt(t) {
+  if (impactAt(t) > 0) return 0.06;                                     // hit-stop: the frame holds on the blow
+  if (escapeAt !== null) return t >= escapeAt && t < escapeAt + 0.35 ? 0.35 : 1;
+  if (t >= T_SNAP - 0.35 && t < T_SNAP + 0.12) return 0.3;
+  if (t >= T_GULP && t < T_GULP + 0.22) return 0.4;
+  if (t >= T_FALL + 0.15 && t < T_SPLASH) return 0.5;
+  if (t >= T_STAB && t < T_STAB + 0.14) return 0.3;
+  if (t >= T_POV && t < T_POV + 0.3) return 0.45;
+  if (t >= T_POP - 0.04 && t < T_POP + 0.2) return 0.3;
+  if (t >= T_TOOTH && t < T_TOOTH + 0.12) return 0.18;
+  if (t >= T_BITEHIT - 0.02 && t < T_BITEHIT + 0.14) return 0.25;
+  if (t >= T_WHIP && t < T_WHIP + 0.14) return 0.3;
+  if (t >= T_TRIP + 0.05 && t < T_TRIP + 0.3) return 0.55;
+  if (t >= T_BURST && t < T_BURST + 0.15) return 0.4;
+  return 1;
+}
+const BARKS = [
+  [0.9, 1.9, "…ugh. Everything here has thorns."], [3.1, 3.7, "Hello?"], [4.8, 5.7, "…somebody camped here."], [6.0, 6.7, "…what's that?"],
+  [7.5, 8.0, "…is that a bone?"], [8.3, 8.9, "…it's warm."], [9.02, 9.5, "AH—"], [9.8, 10.3, "GO GO GO—"], [10.95, 11.5, "No—!"],
+  [11.7, 12.15, "Get— OFF—"], [12.32, 12.7, "HA!"], [12.85, 13.3, "My arm— let GO—"], [13.4, 14.1, "No, no, no, no—"], [14.5, 14.9, "Hold on… HOLD ON—"],
+  [14.95, 15.5, "Come ON—"], [15.62, 16.0, "NO—"], [16.25, 16.6, "Not like this— not like THIS—"], [16.92, 17.25, "I can't— I CAN'T—"],
+  [17.52, 17.78, "*RRGH*"], [17.85, 18.2, "Please—"], [18.3, 18.72, "…no…"],
+  [T_IN + 0.3, T_IN + 0.95, "…it's dark. It's— why is it so warm—"], [T_GULP - 0.45, T_GULP - 0.02, "What's under me— what's UNDER ME—"], [T_GULP + 0.15, T_GULP + 0.7, "NO— NO NO NO—"],
+  [T_SQUEEZE - 0.25, T_SQUEEZE + 0.3, "I can't— I can't breathe—"], [T_SQUEEZE + 0.55, T_SQUEEZE + 0.85, "*hhk—*"], [T_SQUEEZE + 1.4, T_SQUEEZE + 1.9, "…it's moving me. It's MOVING me—"],
+  [T_SPHINCTER - 0.1, T_SPHINCTER + 0.6, "…oh no. Oh no, what is that—"], [T_SPLASH + 0.45, T_SPLASH + 0.95, "*cough* …no. No no no no."],
+  [T_POUND + 0.2, T_POUND + 0.9, "LET ME OUT— LET ME OUT—"], [T_POUND + 1.0, T_POUND + 1.4, "SOMEBODY—"], [T_STAB - 0.5, T_STAB - 0.1, "…my machete—"], [T_STAB + 0.1, T_STAB + 0.6, "DIE— just DIE—"],
+  [T_CLENCH + 0.5, T_CLENCH + 1.2, "…it's getting tighter…"], [T_FLOOD + 0.1, T_FLOOD + 0.7, "What— it's wet— it's RISING—"], [T_FLOOD + 0.9, T_FLOOD + 1.4, "It BURNS— it burns, it—"],
+  [T_FLOOD + 1.7, T_FLOOD + 2.1, "*gasp*— please— PLEASE—"], [T_STILL - 0.65, T_STILL - 0.25, "…somebody…"], [T_STILL - 0.2, T_STILL + 0.15, "*glk—*"],
+];
+const ESC_BARKS = [[0.15, 0.9, "GET OFF!"], [4.0, 5.2, "…not today."], [6.4, 7.6, "…not today."]];
+const CLAW_BARKS = [[0.1, 0.8, "RRAAGH—"], [1.5, 2.2, "…ha…"], [3.1, 4.3, "…ha. …ha ha…"], [5.5, 7.0, "…I'm keeping the tooth."]];
+

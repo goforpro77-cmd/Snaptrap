@@ -1,0 +1,46 @@
+# Snaptrap source layout
+
+`snaptrap.html` is the shipped page: one self-contained file, three.js r128 from cdnjs, everything else procedural.
+It is **generated**: edit `src/`, then run `python3 tools/build.py`.
+
+All `src/NN*.js` chunks are concatenated in filename order into ONE closure (`(() => { ... })()`), so a
+top-level `const` in one chunk is visible to every later chunk. New chunks may be added with a letter
+suffix to slot between existing ones (e.g. `08a_physics.js` runs after `08_character.js`).
+
+| chunk | what | owner during the rebuild |
+|---|---|---|
+| 00_page.html | markup, CSS, UI panels | shared, minimal edits only (say what you changed) |
+| 01_core.js | helpers, timeline `T_*`, styles, barks, branch state | frozen |
+| 02_layout.js | world layout: PIT, LOG, ANCHOR, path, `side`/`away` | frozen (positions drive every pose and shot) |
+| 03_audio.js | procedural audio | frozen |
+| 04_textures.js, 05_renderer.js, 06_environment.js, 15_post.js, 16_sky.js | ground, foliage, ruins, sky, lights, post | environment agent |
+| 07_maw.js, 12_maw_anim.js | the pit maw, throat, gullet, stomach + their animation | creature agent |
+| 08_character.js, 11_apply_pose.js | the serval explorer: rig, mesh, face, secondary motion | character agent |
+| 09_props.js, 10_pose.js, 13_vines.js | props, pose keyframes, vines, particles | animation agent |
+| 14_camera.js, 17_game.js | shots, game loop, HUD | lead |
+
+## Rules that keep the pieces fitting
+
+* **Time is the source of truth.** `pose(t)` and every `*Anim(t)` are pure functions of scene time so the
+  timeline can be scrubbed, restarted and stepped by chapter. Anything simulated (springs, verlet ropes,
+  particles) must (a) step with a fixed dt from the frame's real/scene delta, and (b) on a seek
+  (|Δt| > 0.25 s or t went backwards) reset and pre-roll from the analytic pose so it settles within one frame.
+* **The rig is an interface.** Other chunks read `R.pelvis R.spine R.neck R.head R.armL/R.armR {sh,el,hand}
+  R.legL/R.legR {hp,kn,ft,ankle} R.tail[] R.hair[] R.ears[] R.pupils R.lids R.mouth R.claws R.coatF R.coatB R.rag R.bandana`,
+  and the pose object `P` fields listed in `11_apply_pose.js`. Keep those names and their meaning
+  (bone lengths `ARM_UP`/`ARM_LO`, leg 0.42/0.42, hip height) unless you update every caller.
+* **Layout is frozen.** Nothing new may sit on her path from the camp to the pit, on the drag line, in the
+  pit, or between the camera and her in the named shots (`14_camera.js`).
+* **Budget.** It must still run smoothly on a mid laptop GPU: prefer InstancedMesh / merged geometry,
+  canvas textures ≤ 1024², no per-frame geometry rebuilds of big meshes (update attributes or use vertex shaders).
+* **No external assets.** Everything is generated in code. Only three r128 from cdnjs.
+
+## Testing the look
+
+```
+python3 tools/build.py --out /path/to/scratch/build.html
+node tools/shoot.js --html /path/to/scratch/build.html --out /path/to/scratch/shots --prefix x --style color --sheet 2 6 11 15 17.5 22 27
+```
+`--cam "x,y,z:lx,ly,lz"` fixes the camera; `--style` is any key of `STYLES` (color, ps1, obra, …); `--sky` any sky mode.
+The page exposes `window.__st` (setT, start, style, sky, camAt, cine, escapeNow, …) for scripted checks.
+Headless rendering is SwiftShader: slow (single-digit fps) but pixel-correct.
