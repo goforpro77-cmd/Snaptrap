@@ -70,7 +70,7 @@ function gutAnim(t, real) {
       const ex = wx - cp.x, ey = wy - cp.y, ez = wz - cp.z, dc = Math.hypot(ex, ey, ez); if (dc < 0.28) { const f = 0.28 / (dc || 1e-3); wx = cp.x + ex * f; wy = cp.y + ey * f; wz = cp.z + ez * f; }
       arr[o] = (wx - STO.x) / sc.x; arr[o + 1] = (wy - STO.y) / sc.y; arr[o + 2] = (wz - STO.z) / sc.z;
       const crest = Math.sqrt(RU[i]), inw = 1 - k - ra * RU[i];                   // crests of the rugae light, the creases between them dark; where a band squeezes in, it flushes
-      const sh = clamp((0.36 + 0.06 * clench) + (0.62 + 0.25 * clench) * crest + 1.6 * inw, 0.22, 1.12) * (0.75 + 0.25 * sm(0.05, 0.3, lat));
+      const sh = clamp((0.3 + 0.06 * clench) + (0.95 + 0.25 * clench) * crest + 1.6 * inw, 0.18, 1.4) * (0.75 + 0.25 * sm(0.05, 0.3, lat));
       ca[o] = sh; ca[o + 1] = sh * (0.94 - 0.06 * crest); ca[o + 2] = sh * (0.96 - 0.04 * crest); }
     pos.needsUpdate = true; stomach.geometry.attributes.color.needsUpdate = true; stomach.geometry.computeVertexNormals(); weldNormals(stomach.geometry, stomach.userData.seams);
   }

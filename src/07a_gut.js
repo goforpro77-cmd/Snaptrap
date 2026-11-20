@@ -22,7 +22,7 @@ gullet.userData.seams = seamGroups(gullet.geometry);
 gullet.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(gullet.geometry.attributes.position.count * 3).fill(1), 3));
 // vertex colours carry the folds' shading (deep in the creases, bright on the crests), updated as the walls move, so the
 // rugae read even under the light from the middle of the chamber that hits every wall head-on
-const stomachMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a6c6a, map: stomachTex2, vertexColors: true, side: THREE.DoubleSide, specular: 0x0e0808, shininess: 140 }),
+const stomachMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x987472, map: stomachTex2, vertexColors: true, side: THREE.DoubleSide, specular: 0x0e0808, shininess: 140 }),
   { vein: stomachVein, veinCol: 0x7a1c26, veinBase: 0.03, wave: 3, waveK: 10, rimCol: 0x5a1220, rim: 0.3 });
 const STO_W = 80, STO_H = 56;
 const stomach = new THREE.Mesh(new THREE.SphereGeometry(1, STO_W, STO_H), stomachMat);
