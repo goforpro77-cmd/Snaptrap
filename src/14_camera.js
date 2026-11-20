@@ -34,16 +34,16 @@ function shotList(t, P) {
     ["SNAP", T_SNAP - 0.08, () => [PIT.clone().addScaledVector(away, 3.6).addScaledVector(side, -0.9).add(up(2.3)), PIT.clone().add(up(0.1))], 0.08],
     // Act IV: inside, every shot keeps her in frame and in clear sight (tools/cam_survey.js scores them); down the gullet the shots live in the
     // tube's own frame (tubeShot), rolled so her face reads upright, and cut between trailing her and meeting her as the walls work her down
-    ["Inside: the jaws shut", T_IN - 0.05, () => [gutSafe(her.clone().addScaledVector(away, -0.75).addScaledVector(side, -0.45).add(up(0.75)), t), her.clone().add(up(0.12))], 0.08],   // above her face as she slides down the throat in the dark
+    ["Inside: the jaws shut", T_IN - 0.05, () => [gutSafe(her.clone().addScaledVector(away, -0.2).addScaledVector(side, -0.4).add(up(0.95)), t), her.clone().addScaledVector(away, 0.32).add(up(0.3))], 0.08],   // over her face (she is on her back, head up the slope) as she slides down the throat in the dark
     ["The throat opens (from above)", T_GULP - 0.55, () => { const th = PIT.clone().setY(-3.05).addScaledVector(away, 0.2), dive = sm(T_GULP + 0.05, T_GULP + 0.5, t);
-      return [th.clone().addScaledVector(away, -0.55).add(up(0.95)).lerp(PIT.clone().setY(-2.85).addScaledVector(away, 0.04), dive), her.clone().add(up(0.15 - 0.1 * dive))]; }, 0.08],   // over her on the shut ring; when it parts the lens dives after her
-    ["Down the gullet (trailing her)", T_GULP + 0.55, () => tubeShot(t, 1.15, 0.1, 0, 0.3, true), 0.08],
-    ["The squeeze (behind her)", T_SQUEEZE - 0.5, () => tubeShot(t, 0.78 - 0.12 * sm(T_SQUEEZE - 0.5, T_SQUEEZE + 0.3, t), 0.05, 0.15, 0.45, true), 0.08],   // closer, off the axis, creeping in as the ring clamps
-    ["Her face: the ring closes", T_SQUEEZE + 0.3, () => tubeShot(t, 0.98, 0.2, 0.06, 0.6, true), 0.08],
+      return [gutSafe(th.clone().addScaledVector(away, 0.05).addScaledVector(side, 0.12).add(up(1.05)).lerp(PIT.clone().setY(-2.5).addScaledVector(away, 0.05), dive), t), her.clone().addScaledVector(away, 0.3 * (1 - dive)).add(up(0.3 - 0.25 * dive))]; }, 0.08],   // straight down on her face on the shut ring; when it parts the lens dives after her
+    ["Down the gullet (trailing her)", T_GULP + 0.55, () => tubeShot(t, 1.55, 0.12, 0, 0.45, true), 0.08],
+    ["The squeeze (behind her)", T_SQUEEZE - 0.5, () => tubeShot(t, 1.35 - 0.15 * sm(T_SQUEEZE - 0.5, T_SQUEEZE + 0.3, t), 0.06, 0.1, 0.7, true), 0.08],   // closer, off the axis, creeping in as the ring clamps
+    ["Her face: the ring closes", T_SQUEEZE + 0.3, () => tubeShot(t, 1.12, 0.16, 0.04, 0.74, true), 0.08],
     ["Shoved on", T_SQUEEZE + 1.25, () => tubeShot(t, -1.05, 0.2, 0, 0.35, false), 0.08],   // the shove turns the lens round: she comes at us feet first
-    ["Her face: the second mouth", T_SPHINCTER - 0.1, () => tubeShot(t, 1.1, 0.2, 0, 0.55, true), 0.08],
-    ["The second mouth (from the stomach)", T_SPHINCTER + 0.45, () => [STO.clone().addScaledVector(away, -0.45).addScaledVector(side, 0.75).add(up(-0.3)), STO_TOP.clone().lerp(her, 0.7).add(up(-0.15))], 0.08],   // low in the chamber, up through the open ring as she is pushed through
-    ["The drop", T_FALL + 0.06, () => [STO.clone().addScaledVector(away, -0.45).addScaledVector(side, 0.75).add(up(-0.3 + 0.1 * sm(T_FALL, T_SPLASH, t))), her.clone().add(up(0.1))], 0.25],   // the same lens tilts down with her into the pool
+    ["Her face: the second mouth", T_SPHINCTER - 0.1, () => tubeShot(t, 1.3, 0.12, 0, 0.62, true), 0.08],
+    ["The second mouth (from the stomach)", T_SPHINCTER + 0.65, () => [STO.clone().addScaledVector(away, 0.1).addScaledVector(side, 0.5).add(up(0.1)), STO_TOP.clone().add(up(0.05)).lerp(her, 0.5)], 0.08],   // low in the chamber, up through the open ring as she is pushed through
+    ["The drop", T_FALL + 0.15, () => [STO.clone().addScaledVector(away, -0.45).addScaledVector(side, 0.75).add(up(-0.3 + 0.1 * sm(T_FALL, T_SPLASH, t))), her.clone().add(up(0.1))], 0.25],   // the same lens tilts down with her into the pool
     ["The pool", T_SPLASH + 0.3, () => [her.clone().addScaledVector(side, 0.8).addScaledVector(away, 0.4).setY(poolYAt(t) + 0.32), her.clone().add(up(0.3))], 0.08],
     ["Wide: where she is", T_POUND - 0.5, () => [STO.clone().addScaledVector(away, 0.82).addScaledVector(side, 0.42).add(up(0.38)), her.clone().add(up(0.3))], 0.08],
     ["Pounding (over her shoulder)", T_POUND + 0.35, () => [her.clone().addScaledVector(away, 0.75).addScaledVector(side, -0.45).add(up(0.7)), her.clone().addScaledVector(away, -0.55).add(up(0.55))], 0.08],
