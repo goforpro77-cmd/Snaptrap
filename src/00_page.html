@@ -53,6 +53,9 @@ input[type=checkbox]:checked::before { content: ""; width: 6px; height: 6px; bac
 #tread { font-variant-numeric: tabular-nums; }
 #chapters { display: flex; gap: 4px; flex-wrap: wrap; }
 #chapters button { padding: 3px 6px; font: 400 10px var(--font-display); }
+#bar .camseg { display: flex; }
+#bar .camseg button + button { border-left: 0; }
+#bar .camseg button { padding: 6px 10px; }
 
 /* letterbox, chapter ribbon, subtitles, prompts */
 #letterbox i { position: fixed; left: 0; right: 0; height: var(--lb); background: #000; z-index: 3; pointer-events: none; transition: height .25s linear; }
@@ -278,6 +281,10 @@ body.clean #skip { display: none !important; }
     <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
   </label>
   <div id="chapters"></div>
+  <div class="camseg" role="group" aria-label="Camera">
+    <button id="b-cine" type="button" aria-pressed="true" title="Directed camera shots">Shots</button>
+    <button id="b-follow" type="button" aria-pressed="false" title="Camera follows her; drag to orbit (F)">Follow her</button>
+  </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

@@ -53,6 +53,9 @@ input[type=checkbox]:checked::before { content: ""; width: 6px; height: 6px; bac
 #tread { font-variant-numeric: tabular-nums; }
 #chapters { display: flex; gap: 4px; flex-wrap: wrap; }
 #chapters button { padding: 3px 6px; font: 400 10px var(--font-display); }
+#bar .camseg { display: flex; }
+#bar .camseg button + button { border-left: 0; }
+#bar .camseg button { padding: 6px 10px; }
 
 /* letterbox, chapter ribbon, subtitles, prompts */
 #letterbox i { position: fixed; left: 0; right: 0; height: var(--lb); background: #000; z-index: 3; pointer-events: none; transition: height .25s linear; }
@@ -278,6 +281,10 @@ body.clean #skip { display: none !important; }
     <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
   </label>
   <div id="chapters"></div>
+  <div class="camseg" role="group" aria-label="Camera">
+    <button id="b-cine" type="button" aria-pressed="true" title="Directed camera shots">Shots</button>
+    <button id="b-follow" type="button" aria-pressed="false" title="Camera follows her; drag to orbit (F)">Follow her</button>
+  </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -4700,10 +4707,12 @@ function flyCam(dt) {
   v.normalize().multiplyScalar(dt * (keys.ShiftLeft || keys.ShiftRight ? 7 : 2.4) * (0.5 + 0.5 * Math.min(orbit.r, 4) / 4));
   (orbit.follow ? orbit.offset : orbit.target).add(v);
 }
-function setFollow(on) { orbit.follow = on; if (on) { orbit.offset.copy(orbit.target).sub(char.position); if (orbit.offset.length() > 3) orbit.offset.set(0, 0.3, 0); } toast(on ? "FOLLOWING HER · F TO RELEASE" : "FREE CAMERA"); }
+function setFollow(on) { orbit.follow = on; if (on) { orbit.offset.set(0, 0.45, 0); orbit.r = 3.4; orbit.phi = 1.22; orbit.theta = char.rotation.y + Math.PI * 0.78; }   // a three-quarter view from behind her shoulder; drag to orbit from there
+  const bf = document.getElementById("b-follow"); if (bf) bf.setAttribute("aria-pressed", on); toast(on ? "FOLLOWING HER · F TO RELEASE" : "FREE CAMERA"); }
 function setFree(on) {
   if (on && S.cam !== "free") { const look = shotAt(t, pose(t))[1]; orbit.target.copy(look); }
-  S.cam = on ? "free" : "cine";
+  S.cam = on ? "free" : "cine"; if (!on && orbit.follow) setFollow(false);
+  const bc = document.getElementById("b-cine"); if (bc) bc.setAttribute("aria-pressed", !on);
   $("c-cine").setAttribute("aria-pressed", !on); $("c-free").setAttribute("aria-pressed", on);
   if (on) { const d = cam.position.clone().sub(orbit.target); orbit.r = clamp(d.length(), 0.25, 18); orbit.theta = Math.atan2(d.x, d.z); orbit.phi = Math.acos(clamp(d.y / orbit.r, -1, 1)); }
 }
@@ -5310,6 +5319,8 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 window.__st = { setT: (v) => { setT(v); playing = false; }, S, setFree, start: startGame, setMode, escapeNow: (at) => { setT(at); t = at; triggerEscape(); playing = false; }, get meter() { return meter; }, get t() { return t; }, get branch() { return branch; }, play: (on) => { playing = on; }, camAt: (p, l) => { S.cam = "fixed"; fixedCam = [p, l]; }, her: () => char.position.toArray(), style: (s) => applyStyle(s), sky: (s) => { S.sky = s; }, cine: () => { S.cam = "cine"; fixedCam = null; }, hands: () => [wp(R.armL.hand).toArray(), wp(R.armR.hand).toArray()] };
+$("b-cine").onclick = () => { setFree(false); };
+$("b-follow").onclick = () => { if (S.cam !== "free") setFree(true); setFollow(!orbit.follow); if (!playing && t < endT()) togglePlay(); };
 })();
 </script>
 

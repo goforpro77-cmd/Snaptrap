@@ -124,10 +124,12 @@ function flyCam(dt) {
   v.normalize().multiplyScalar(dt * (keys.ShiftLeft || keys.ShiftRight ? 7 : 2.4) * (0.5 + 0.5 * Math.min(orbit.r, 4) / 4));
   (orbit.follow ? orbit.offset : orbit.target).add(v);
 }
-function setFollow(on) { orbit.follow = on; if (on) { orbit.offset.copy(orbit.target).sub(char.position); if (orbit.offset.length() > 3) orbit.offset.set(0, 0.3, 0); } toast(on ? "FOLLOWING HER · F TO RELEASE" : "FREE CAMERA"); }
+function setFollow(on) { orbit.follow = on; if (on) { orbit.offset.set(0, 0.45, 0); orbit.r = 3.4; orbit.phi = 1.22; orbit.theta = char.rotation.y + Math.PI * 0.78; }   // a three-quarter view from behind her shoulder; drag to orbit from there
+  const bf = document.getElementById("b-follow"); if (bf) bf.setAttribute("aria-pressed", on); toast(on ? "FOLLOWING HER · F TO RELEASE" : "FREE CAMERA"); }
 function setFree(on) {
   if (on && S.cam !== "free") { const look = shotAt(t, pose(t))[1]; orbit.target.copy(look); }
-  S.cam = on ? "free" : "cine";
+  S.cam = on ? "free" : "cine"; if (!on && orbit.follow) setFollow(false);
+  const bc = document.getElementById("b-cine"); if (bc) bc.setAttribute("aria-pressed", !on);
   $("c-cine").setAttribute("aria-pressed", !on); $("c-free").setAttribute("aria-pressed", on);
   if (on) { const d = cam.position.clone().sub(orbit.target); orbit.r = clamp(d.length(), 0.25, 18); orbit.theta = Math.atan2(d.x, d.z); orbit.phi = Math.acos(clamp(d.y / orbit.r, -1, 1)); }
 }
