@@ -45,6 +45,12 @@ node tools/shoot.js --html /path/to/scratch/build.html --out /path/to/scratch/sh
 The page exposes `window.__st` (setT, start, style, sky, camAt, cine, escapeNow, …) for scripted checks.
 Headless rendering is SwiftShader: slow (single-digit fps) but pixel-correct.
 
+Camera checks: `node tools/cam_survey.js --html build.html --out DIR --label x [--shots-only] [--sheets] [--follow]` scores the
+directed shot (and, without `--shots-only`, a ring of candidate lenses round her) every 0.25 s by her visibility (mask render),
+frame fill, head visibility, exposure and free-space clearance, writes a per-shot CSV and per-beat contact sheets.
+`node tools/follow_shots.js --html build.html --out DIR --stills "21,24" --strip "20.4,26,12"` checks "Follow her".
+Inside the creature `gutClear`/`gutProject` (14_camera.js) describe the space a lens may occupy (funnel, gullet core, chamber above the pool).
+
 ## Gotcha: one shared closure
 
 Two chunks declaring the same top-level name is a SyntaxError that kills the whole page. Run

@@ -213,7 +213,7 @@ function followCam(dt) {
   orbit.target.copy(T);
   if (fr !== FC.frame) {                                                 // a new frame: re-express where the lens is now so nothing jumps; fresh starts take the default
     if (fr !== "stomach" && FC.frame !== "" && !FC.snap && !seek && FC.p.distanceTo(T) > 1e-3) setFollowAngles(fr, FC.p.clone().sub(T).normalize(), t);
-    else if (fr === "tube") { orbit.phi = 0.35; orbit.theta = 0; orbit.r = 1.4; }   // trailing her, up the tube just over her face, looking down it past her (the directed shots found this the clearest)
+    else if (fr === "tube") { orbit.phi = 0.6; orbit.theta = 0; orbit.r = 1.15; }   // trailing her, up the tube over her face, looking down it past her
     else if (gut) { setFollowAngles(fr, followDefaultDir(t, T), t); if (fr === "stomach") orbit.r = Math.min(Math.max(orbit.r, 1.0), 1.3); }   // she drops into the chamber: the lens swings out into it (sprung, so it glides)
     FC.frame = fr;
   }
