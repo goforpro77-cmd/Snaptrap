@@ -188,7 +188,8 @@ function followGoal(t, T) {
   if (FC.frame === "tube") {
     const s = herS(t); let best = null;
     for (const k of [1, 0.8, 0.62, 0.46, 0.32]) {                        // the trailing distance shrinks until she is in clear sight round the bend
-      const along = r * k * Math.cos(orbit.phi), sc = s - along / GC_LEN, rad = Math.min(r * k * Math.sin(orbit.phi), GUL_FREE - 0.04);
+      // ahead of her (cos phi < 0) the distance counts from her feet, not her hip, so meeting her is not a lens full of boots
+      const cph = Math.cos(orbit.phi), along = r * k * cph + 0.6 * Math.min(0, cph), sc = s - along / GC_LEN, rad = Math.min(r * k * Math.sin(orbit.phi), GUL_FREE - 0.04);
       const g = tubeFrame(sc), c = gcAt(sc, new V());
       if (sc < 0) c.addScaledVector(g.tn, sc * GC_LEN); else if (sc > 1) c.addScaledVector(g.tn, (sc - 1) * GC_LEN);
       c.addScaledVector(g.gu, rad * Math.cos(orbit.theta)).addScaledVector(g.bn, rad * Math.sin(orbit.theta));
