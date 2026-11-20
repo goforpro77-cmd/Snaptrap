@@ -178,7 +178,26 @@ const MEASURE_SRC = `(() => {
       for (const i of l) { const ex = W.x[i * 3] - x, ey = W.x[i * 3 + 1] - y, ez = W.x[i * 3 + 2] - z, d2 = ex * ex + ey * ey + ez * ez; if (d2 < bd) { bd = d2; best = i; } } }
     return best;
   }
-  const curve = G.gullet.userData.centers;
+  const curve = G.gullet.userData.centers, rc = new THREE.Raycaster(), _o = new V(), _p = new V();
+  /* parity: from a point surely inside the cavity (the gullet's centre line, the chamber's centre, the funnel's axis), an odd number of
+     wall crossings on the way to p puts p outside */
+  function insideOther(W, x, y, z) {                                     // inside W's own stretch of the passage
+    if (W.name === 'funnel') { if (y < -3.5 || y > 0) return false; }
+    else if (W.name === 'gullet') { let bi = 0, bd = 1e9; curve.forEach((c, i) => { const d = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d < bd) { bd = d; bi = i; } }); if (bi === 0 || bi === curve.length - 1) return false; }
+    else if (!(y < G.STO.y + 0.95 || Math.hypot(x - G.STO.x, z - G.STO.z) < 0.42)) return false;
+    return !outside(W, x, y, z);
+  }
+  function outside(W, x, y, z) {
+    _p.set(x, y, z);
+    if (W.name === 'stomach') _o.copy(G.STO);
+    else if (W.name === 'funnel') _o.set(G.pitGroup.position.x, y, G.pitGroup.position.z);
+    else { let bd = 1e9; for (const c of curve) { const d = c.distanceToSquared(_p); if (d < bd) { bd = d; _o.copy(c); } } }
+    const L = _p.distanceTo(_o); if (L < 1e-6) return false;
+    rc.set(_o, _p.clone().sub(_o).normalize()); rc.far = L;
+    const side = W.mesh.material.side; W.mesh.material.side = THREE.DoubleSide;
+    const n = rc.intersectObject(W.mesh, false).length; W.mesh.material.side = side;
+    return n % 2 === 1;
+  }
   window.__measure = (tt) => {
     C.step(tt);
     const r = { t: tt, min: 1e9, wall: null, part: null, nOut: 0, walls: {}, lobe: 1e9 };
@@ -188,7 +207,7 @@ const MEASURE_SRC = `(() => {
     if (G.gullet.visible) walls.push(wallGrid('gullet'));
     if (G.stomach.visible) walls.push(wallGrid('stomach'));
     const { P, N } = bodyVerts();
-    for (const W of walls) r.walls[W.name] = { min: 1e9, part: null };
+    for (const W of walls) { r.walls[W.name] = { min: 1e9, part: null }; const m = W.name === 'gullet' ? G.gullet : W.name === 'stomach' ? G.stomach : G.funnel; m.geometry.computeBoundingSphere(); W.mesh = m; }
     for (let i = 0; i < P.length / 3; i++) {
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; let out = false;
       for (const W of walls) {
@@ -201,7 +220,9 @@ const MEASURE_SRC = `(() => {
         }
         if (W.name === 'funnel' && y < -3.5) continue;                 // its open bottom rim: the gullet's business
         let d = (x - vx) * nx + (y - vy) * ny + (z - vz) * nz;
-        if (d < 0.06) d = triSD(W, nearestK(W, x, y, z, 4), x, y, z);     // near or past the wall: measure against its triangles
+        if (d < 0.06) d = triSD(W, nearestK(W, x, y, z, 12), x, y, z);    // near or past the wall: measure against its triangles
+        if (d < 0 && !outside(W, x, y, z)) d = 0;                          // the sign of a closest point can lie in a fold: a ray from inside the cavity decides
+        if (d < 0 && walls.some((W2) => W2 !== W && insideOther(W2, x, y, z))) d = 0;   // out of this one but inside the next (the throat, the cardia): fine
         const q = r.walls[W.name]; if (d < q.min) { q.min = d; q.part = N[i]; }
         if (d < r.min) { r.min = d; r.wall = W.name; r.part = N[i]; r.dbg = { p: [x, y, z], v: [vx, vy, vz], k, ring: W.ring[k], n: [nx, ny, nz], q: _q.slice(), bodySD: C.sd ? C.sd(x, y, z) : null }; }
         if (d < 0) out = true;

@@ -6,7 +6,22 @@
   gullet.userData.ring = ring; gullet.userData.fold = fold; void C; }
 { const uv = stomach.userData.uv, n = uv.length / 2, ruga = new Float32Array(n);
   for (let i = 0; i < n; i++) { const lon = uv[i * 2], lat = uv[i * 2 + 1]; ruga[i] = stoRuga(lon, lat) * sm(0.04, 0.2, lat) * (1 - sm(0.82, 0.97, lat)); }
-  stomach.userData.ruga = ruga; }
+  stomach.userData.ruga = ruga;
+  // the cardia: the cap of the chamber above the second mouth is drawn up into a short neck that meets the gullet's open end, so
+  // there is a way through (and she never has to pass through a closed dome). Each cap vertex blends toward the point of the gullet's
+  // end ring (rest shape) at the same bearing round the chamber's axis; the top rows sit on the ring.
+  const gb = gullet.userData.base, ring = [];
+  for (let j = 0; j < GUL_RAD; j++) { const o = (GUL_SEG * (GUL_RAD + 1) + j) * 3; ring.push([gb[o] - STO.x, gb[o + 1] - STO.y, gb[o + 2] - STO.z]); }
+  const az = ring.map((q) => Math.atan2(q[2], q[0])), base = stomach.userData.base, w = new Float32Array(n), tgt = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const lat = uv[i * 2 + 1]; w[i] = sm(0.86, 0.975, lat); if (!w[i]) continue;
+    const phi = Math.atan2(base[i * 3 + 2] * STO_R.z, base[i * 3] * STO_R.x);
+    let best = 0, bd = 1e9; for (let j = 0; j < GUL_RAD; j++) { let d = Math.abs(((phi - az[j] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); if (d < bd) { bd = d; best = j; } }
+    const j0 = best, d0 = ((phi - az[j0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI, j1 = (j0 + (d0 * (((az[(j0 + 1) % GUL_RAD] - az[j0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) > 0 ? 1 : GUL_RAD - 1)) % GUL_RAD;
+    const span = Math.abs(((az[j1] - az[j0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) || 1, f = clamp(Math.abs(d0) / span, 0, 1);
+    for (let k = 0; k < 3; k++) tgt[i * 3 + k] = lerp(ring[j0][k], ring[j1][k], f);
+  }
+  stomach.userData.neckW = w; stomach.userData.neckP = tgt; }
 const _w = new V(), GUL_MG = 0.024, STO_MG = 0.036;   // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in)
 function gutAnim(t, real) {
   const on = inGut(t), epilogue = on && t >= T_BLACK;
@@ -76,7 +91,7 @@ function gutAnim(t, real) {
     const wd = away.clone().negate(), sc = stomach.scale, slow = epilogue ? 0.4 : 1;
     const breath = Math.sin(t * 1.15 * slow), ra = 0.035 + 0.06 * clench + 0.012 * (0.5 + 0.5 * breath) + 0.015 * gbeat;
     const hugW = 0.1 + 0.55 * clench * (1 - sm(T_STILL, T_BLACK, t)), doCling = body && t > T_FALL, near = body && t > T_SPHINCTER - 0.3, box = near ? updateBodyProxy().box : null;
-    const reachMax = near ? bodyReach(STO.x, STO.y, STO.z, STO_MG) : 0, nv = pos.count;
+    const NW = stomach.userData.neckW, NP = stomach.userData.neckP, reachMax = near ? bodyReach(STO.x, STO.y, STO.z, STO_MG) : 0, nv = pos.count;
     const PM = stomach.userData.pm || (stomach.userData.pm = new Float32Array(nv)), PQ = stomach.userData.pq || (stomach.userData.pq = new Float32Array(nv)), WS = stomach.userData.ws || (stomach.userData.ws = new Float32Array(nv * 3));
     let r0 = 1e9, r1 = -1;
     for (let i = 0; i < pos.count; i++) { const o = i * 3, x = base[o], y = base[o + 1], z = base[o + 2], lat = uv[i * 2 + 1];
@@ -87,11 +102,12 @@ function gutAnim(t, real) {
       k -= 0.05 * clench * Math.abs(Math.sin(y * 6 + x * 4 + t * 1.3));
       k -= 0.055 * clench * Math.pow(Math.max(0, Math.sin(lat * Math.PI * 3 + t * 2.4)), 3);     // contraction bands rolling down the walls
       let wx = STO.x + x * k * sc.x, wy = STO.y + y * k * sc.y, wz = STO.z + z * k * sc.z;
+      const nw = NW[i]; if (nw > 0) { wx = lerp(wx, STO.x + NP[i * 3], nw); wy = lerp(wy, STO.y + NP[i * 3 + 1], nw); wz = lerp(wz, STO.z + NP[i * 3 + 2], nw); }
       if (doCling && wx > box[0] - 0.5 && wy > box[1] - 0.5 && wz > box[2] - 0.5 && wx < box[3] + 0.5 && wy < box[4] + 0.5 && wz < box[5] + 0.5) { _cl.set(wx, wy, wz); bodyHug(_cl, hugW, 0.5, STO_MG); wx = _cl.x; wy = _cl.y; wz = _cl.z; }
       const ex = wx - cp.x, ey = wy - cp.y, ez = wz - cp.z, dc = Math.hypot(ex, ey, ez); if (dc < 0.28) { const f = 0.28 / (dc || 1e-3); wx = cp.x + ex * f; wy = cp.y + ey * f; wz = cp.z + ez * f; }
       let push = 0;
       if (near) { const dx = wx - STO.x, dy = wy - STO.y, dz = wz - STO.z, rho = Math.hypot(dx, dy, dz);        // out past every part of her on its ray from the centre
-        if (rho < reachMax && rho > 1e-4) { const e = bodyRayExit(STO.x, STO.y, STO.z, dx / rho, dy / rho, dz / rho, STO_MG, Math.hypot(x * sc.x, y * sc.y, z * sc.z) + WALL_SLACK); if (e > rho) push = e - rho; } }
+        if (rho < reachMax && rho > 1e-4) { const e = bodyRayExit(STO.x, STO.y, STO.z, dx / rho, dy / rho, dz / rho, STO_MG, (nw > 0 ? Math.max(rho, Math.hypot(x * sc.x, y * sc.y, z * sc.z)) : Math.hypot(x * sc.x, y * sc.y, z * sc.z)) + WALL_SLACK); if (e > rho) push = e - rho; } }
       PM[i] = push; if (push > 0) { const row = Math.floor(i / (STO_W + 1)); r0 = Math.min(r0, row); r1 = Math.max(r1, row); }
       WS[o] = wx; WS[o + 1] = wy; WS[o + 2] = wz;
       const crest = Math.sqrt(RU[i]), inw = 1 - k - ra * RU[i];                   // crests of the rugae light, the creases between them dark; where a band squeezes in, it flushes
