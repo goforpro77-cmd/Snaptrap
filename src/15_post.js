@@ -21,6 +21,15 @@ const post = new THREE.ShaderMaterial({
     float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
     float lin(float d){ float z = d * 2.0 - 1.0; return 2.0 * cNear * cFar / (cFar + cNear - z * (cFar - cNear)); }
     vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+    // colour grade for the colour looks: richer saturation, a gentle S-curve, violet shadows and warm highlights (dusk film)
+    vec3 grade(vec3 c, float k){
+      float l = dot(c, vec3(0.299, 0.587, 0.114));
+      c = mix(vec3(l), c, 1.0 + 0.32 * k);
+      c = mix(c, c * c * (3.0 - 2.0 * c), 0.4 * k);
+      c += vec3(0.02, 0.0, 0.045) * (1.0 - smoothstep(0.0, 0.45, l)) * k;
+      c *= mix(vec3(1.0), vec3(1.05, 1.0, 0.93), smoothstep(0.45, 1.0, l) * k);
+      return clamp(c, 0.0, 1.0);
+    }
     float edgeAt(vec2 uv, vec2 px){
       float dc = lin(texture2D(tDepth, uv).r);
       if (dc >= edgeFar) return 0.0;
@@ -29,7 +38,8 @@ const post = new THREE.ShaderMaterial({
       float de = max(abs(dl + dr - 2.0 * dc), abs(du + dd - 2.0 * dc)) / dc;
       vec3 nc = texture2D(tNormal, uv).xyz * 2.0 - 1.0, nr = texture2D(tNormal, uv + vec2(px.x, 0.0)).xyz * 2.0 - 1.0, nu = texture2D(tNormal, uv + vec2(0.0, px.y)).xyz * 2.0 - 1.0;
       float ne = max(1.0 - dot(nc, nr), 1.0 - dot(nc, nu));
-      return (de > 0.09 || ne > 0.45) ? 1.0 : 0.0;
+      float far = smoothstep(4.0, edgeFar, dc);                         // creases thin out with distance so far foliage doesn't turn to noise
+      return (de > 0.09 + 0.08 * far || ne > 0.45 + 0.5 * far) ? 1.0 : 0.0;
     }
     float dith(vec2 p){ return mode < 0.5 ? bayer8(p) : mode < 1.5 ? ign(p) : bayer4(p); }
     void main(){
@@ -87,9 +97,10 @@ const post = new THREE.ShaderMaterial({
       if (o.a > 0.5) col = mix(col, vec3(0.95, 0.92, 0.85), 0.75);
       float l = dot(col, vec3(0.299, 0.587, 0.114));
       if (style < 1.5) {
-        col = aces(col * 1.15);
-      } else if (style < 2.5) {
-        col = floor(col * 31.0 + bayer4(p)) / 31.0;
+        col = grade(aces(col * 1.12), 1.0);
+      } else if (style < 2.5) {                                            // ps1: graded, then 15-bit-ish colour with a coarse ordered dither
+        col = grade(aces(col * 1.18), 1.25);
+        col = floor(col * 15.0 + bayer4(p) * 0.95) / 15.0;
       } else if (style < 3.5) {
         col *= 1.55; l *= 1.55;
         vec3 hue = col / max(l, 0.03);
@@ -152,9 +163,12 @@ function makeTargets() {
 const SNAP_GLSL = "\ngl_Position.xy = floor(gl_Position.xy / gl_Position.w * vec2(160.0, 120.0) + 0.5) / vec2(160.0, 120.0) * gl_Position.w;";
 function setSnap(on) {
   const seen = new Set();
-  const touch = (m) => { if (!m || seen.has(m)) return; seen.add(m);
-    m.onBeforeCompile = on ? (sh) => { sh.vertexShader = sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>" + SNAP_GLSL); } : () => {};
-    m.customProgramCacheKey = on ? () => "ps1" : () => "";
+  // chain onto any onBeforeCompile the material already had (wind, triplanar, moss...), and keep its cache key distinct
+  const touch = (m) => { if (!m || seen.has(m) || m.isShaderMaterial) return; seen.add(m);
+    if (!m.userData.snapBase) { const base = m.onBeforeCompile, key0 = m.customProgramCacheKey(); m.userData.snapBase = { base, key0 }; }
+    const { base, key0 } = m.userData.snapBase;
+    m.onBeforeCompile = (sh, r) => { base.call(m, sh, r); if (on) sh.vertexShader = sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>" + SNAP_GLSL); };
+    m.customProgramCacheKey = () => key0 + (on ? "|ps1" : "");
     m.needsUpdate = true; };
   [scene, overlay].forEach((sc) => sc.traverse((o) => { if (o.material) [].concat(o.material).forEach(touch); }));
   touch(normalMat);
