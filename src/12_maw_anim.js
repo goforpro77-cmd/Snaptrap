@@ -66,8 +66,8 @@ function pitAnim(t) {
     if (body && inBox(box, x, y, z)) { cling(x, y, z, body, hugW, 0.45, _cl); arr[o] = _cl.x; arr[o + 1] = _cl.y; arr[o + 2] = _cl.z; }
     else if (swallow && box && inBox(box, x, y, z)) {
       _cl.set(x + PIT.x, y, z + PIT.z); if (hugW > 0) bodyHug(_cl, hugW, 0.45, FUN_MG);
-      let push = 0; const dx = _cl.x - PIT.x, dz = _cl.z - PIT.z, rho = Math.hypot(dx, dz);   // horizontal rays out from the axis
-      if (rho > 1e-4) { const e = bodyRayExit(PIT.x, _cl.y, PIT.z, dx / rho, 0, dz / rho, FUN_MG, Math.hypot(base[o], base[o + 2]) + WALL_SLACK); if (e > rho) push = e - rho; }
+      let push = 0; const dx = _cl.x - PIT.x, dz = _cl.z - PIT.z, rho = Math.sqrt(dx * dx + dz * dz);   // horizontal rays out from the axis
+      if (rho > 1e-4 && _cl.y > BP.box[1] - FUN_MG && _cl.y < BP.box[4] + FUN_MG) { const e = bodyRayExit(PIT.x, _cl.y, PIT.z, dx / rho, 0, dz / rho, FUN_MG, Math.hypot(base[o], base[o + 2]) + WALL_SLACK, rho); if (e > rho) push = e - rho; }
       PM[i] = push; if (push > 0) { r0 = Math.min(r0, i % np); r1 = Math.max(r1, i % np); }
       arr[o] = _cl.x - PIT.x; arr[o + 1] = _cl.y; arr[o + 2] = _cl.z - PIT.z; continue;
     }
@@ -79,7 +79,7 @@ function pitAnim(t) {
     for (let i = 0; i <= FUN_SEG; i++) for (let j = Math.max(0, r0 - 3); j <= Math.min(np - 1, r1 + 3); j++) { const vi = i * np + j, m = PM[vi]; if (!(m > 0)) continue; const o = vi * 3, rr = Math.hypot(arr[o], arr[o + 2]) || 1; arr[o] *= 1 + m / rr; arr[o + 2] *= 1 + m / rr; }
   }
   if (!skipFunnel && swallow && box) for (let i = 0; i < pos.count; i++) {   // and last, anything still inside her (a shelf she lies on) goes out along her own normal
-    const o = i * 3; if (!inBox(box, arr[o], arr[o + 1], arr[o + 2])) continue;
+    const o = i * 3, bb = BP.box; if (!(arr[o] + PIT.x > bb[0] - FUN_MG && arr[o] + PIT.x < bb[3] + FUN_MG && arr[o + 1] > bb[1] - FUN_MG && arr[o + 1] < bb[4] + FUN_MG && arr[o + 2] + PIT.z > bb[2] - FUN_MG && arr[o + 2] + PIT.z < bb[5] + FUN_MG)) continue;
     _cl.set(arr[o] + PIT.x, arr[o + 1], arr[o + 2] + PIT.z); if (bodyPushOut(_cl, FUN_MG) > 0) { arr[o] = _cl.x - PIT.x; arr[o + 1] = _cl.y; arr[o + 2] = _cl.z - PIT.z; }
   }
   if (!skipFunnel) { pos.needsUpdate = true; fn.geometry.computeVertexNormals(); weldNormals(fn.geometry, fn.userData.seams); }

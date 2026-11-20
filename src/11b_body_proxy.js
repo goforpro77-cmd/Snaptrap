@@ -46,7 +46,9 @@ const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], 
   BP.defs = D; BP.n = D.length; BP.a = new Float32Array(BP.n * 3); BP.b = new Float32Array(BP.n * 3); BP.r = new Float32Array(BP.n); BP.cl = new Uint8Array(BP.n);
   D.forEach((d, i) => { BP.r[i] = d[7]; BP.part[i] = d[8]; BP.cl[i] = d[9]; });
   for (let k = 0; k <= 6; k++) { let i0 = BP.n, i1 = 0; D.forEach((d, i) => { if (d[9] === k) { i0 = Math.min(i0, i); i1 = Math.max(i1, i + 1); } }); BP.clusters.push({ c: new V(), R: 0, i0, i1 }); }
+  BP.cc = new Float32Array(BP.clusters.length * 4); BP.m = new Float32Array(BP.n * 4); BP.ci0 = BP.clusters.map((C) => C.i0); BP.ci1 = BP.clusters.map((C) => C.i1); BP.nc = BP.clusters.length;
 }
+const hyp3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
 const _bpv = new V(), WALL_SLACK = 0.2;   // a wall only goes round parts of her that start within its rest shape + this
 function updateBodyProxy() {
   char.updateMatrixWorld(true);
@@ -65,6 +67,10 @@ function updateBodyProxy() {
     for (let i = C.i0; i < C.i1; i++) R0 = Math.max(R0, _bpv.fromArray(A, i * 3).distanceTo(C.c) + BP.r[i], _bpv.fromArray(B, i * 3).distanceTo(C.c) + BP.r[i]);
     C.R = R0;
   }
+  const CC = BP.cc, M = BP.m;                                             // flat copies for the hot loops: cluster spheres, capsule mid + bound
+  BP.clusters.forEach((C, k) => { CC[k * 4] = C.c.x; CC[k * 4 + 1] = C.c.y; CC[k * 4 + 2] = C.c.z; CC[k * 4 + 3] = C.R; });
+  for (let i = 0, o = 0; i < BP.n; i++, o += 3) { const hx = (B[o] - A[o]) / 2, hy = (B[o + 1] - A[o + 1]) / 2, hz = (B[o + 2] - A[o + 2]) / 2;
+    M[i * 4] = A[o] + hx; M[i * 4 + 1] = A[o + 1] + hy; M[i * 4 + 2] = A[o + 2] + hz; M[i * 4 + 3] = Math.sqrt(hx * hx + hy * hy + hz * hz) + BP.r[i]; }
   try { BP.t = t; } catch (e) { BP.t = null; }
   return BP;
 }
@@ -72,10 +78,13 @@ function updateBodyProxy() {
 const _bpq = new V();
 function capAxisDist(i, x, y, z) {
   const A = BP.a, B = BP.b, o = i * 3, ax = A[o], ay = A[o + 1], az = A[o + 2], bx = B[o] - ax, by = B[o + 1] - ay, bz = B[o + 2] - az;
-  const px = x - ax, py = y - ay, pz = z - az, bb = bx * bx + by * by + bz * bz, h = bb > 1e-12 ? clamp((px * bx + py * by + pz * bz) / bb, 0, 1) : 0;
-  _bpq.set(ax + bx * h, ay + by * h, az + bz * h);
-  return Math.hypot(x - _bpq.x, y - _bpq.y, z - _bpq.z);
+  const px = x - ax, py = y - ay, pz = z - az, bb = bx * bx + by * by + bz * bz; let h = bb > 1e-12 ? (px * bx + py * by + pz * bz) / bb : 0; h = h < 0 ? 0 : h > 1 ? 1 : h;
+  const qx = ax + bx * h, qy = ay + by * h, qz = az + bz * h; _bpq.x = qx; _bpq.y = qy; _bpq.z = qz;
+  return Math.sqrt((x - qx) * (x - qx) + (y - qy) * (y - qy) + (z - qz) * (z - qz));
 }
+/* is (x,y,z) within `pad` of capsule i's bounding sphere? */
+const capNear = (i, x, y, z, pad) => { const M = BP.m, o = i * 4, dx = x - M[o], dy = y - M[o + 1], dz = z - M[o + 2], R0 = M[o + 3] + pad; return dx * dx + dy * dy + dz * dz < R0 * R0; };
+const clNear = (k, x, y, z, pad) => { const C = BP.cc, o = k * 4, dx = x - C[o], dy = y - C[o + 1], dz = z - C[o + 2], R0 = C[o + 3] + pad; return dx * dx + dy * dy + dz * dz < R0 * R0; };
 function bodySD(x, y, z) {
   let m = 1e9;
   for (const C of BP.clusters) { const dc = Math.hypot(x - C.c.x, y - C.c.y, z - C.c.z) - C.R; if (dc > m) continue;
@@ -86,10 +95,11 @@ function bodyPushOut(p, margin) {
   let moved = 0;
   for (let it = 0; it < 3; it++) {
     let any = false;
-    for (const C of BP.clusters) { if (p.distanceTo(C.c) > C.R + margin) continue;
-      for (let i = C.i0; i < C.i1; i++) { const R0 = BP.r[i] + margin, d = capAxisDist(i, p.x, p.y, p.z); if (d >= R0) continue;
-        const k = d > 1e-6 ? R0 / d : 0; if (!k) continue; const nx = _bpq.x + (p.x - _bpq.x) * k, ny = _bpq.y + (p.y - _bpq.y) * k, nz = _bpq.z + (p.z - _bpq.z) * k;
-        moved += Math.hypot(nx - p.x, ny - p.y, nz - p.z); p.set(nx, ny, nz); any = true; } }
+    for (let k = 0; k < BP.nc; k++) { if (!clNear(k, p.x, p.y, p.z, margin)) continue;
+      for (let i = BP.ci0[k]; i < BP.ci1[k]; i++) { if (!capNear(i, p.x, p.y, p.z, margin)) continue;
+        const R0 = BP.r[i] + margin, d = capAxisDist(i, p.x, p.y, p.z); if (d >= R0 || d < 1e-6) continue;
+        const f = R0 / d, nx = _bpq.x + (p.x - _bpq.x) * f, ny = _bpq.y + (p.y - _bpq.y) * f, nz = _bpq.z + (p.z - _bpq.z) * f;
+        moved += R0 - d; p.x = nx; p.y = ny; p.z = nz; any = true; } }
     if (!any) break;
   }
   return moved;
@@ -116,13 +126,36 @@ function capRayExit(i, ox, oy, oz, dx, dy, dz, R0) {
 }
 /* the farthest exit along the ray of every capsule (inflated by margin) that the ray enters before maxEntry (a part of her wholly
    beyond maxEntry is outside the wall's rest shape: the pose post-pass keeps her in, the wall does not chase it) */
-function bodyRayExit(ox, oy, oz, dx, dy, dz, margin, maxEntry = 1e9) {
-  let best = 0;
-  for (const C of BP.clusters) {
-    const cx = C.c.x - ox, cy = C.c.y - oy, cz = C.c.z - oz, along = cx * dx + cy * dy + cz * dz, R0 = C.R + margin;
+function bodyRayExit(ox, oy, oz, dx, dy, dz, margin, maxEntry = 1e9, from = 0) {   // exits nearer than `from` are of no interest (returns <= from then)
+  let best = from; const CC = BP.cc, M = BP.m;
+  for (let k = 0; k < BP.nc; k++) {
+    const cx = CC[k * 4] - ox, cy = CC[k * 4 + 1] - oy, cz = CC[k * 4 + 2] - oz, along = cx * dx + cy * dy + cz * dz, R0 = CC[k * 4 + 3] + margin;
     if (along + R0 <= best || along - R0 > maxEntry) continue;               // all of it nearer than what we have, or all of it beyond
-    const perp2 = cx * cx + cy * cy + cz * cz - along * along; if (perp2 > R0 * R0) continue;
-    for (let i = C.i0; i < C.i1; i++) { const e = capRayExit(i, ox, oy, oz, dx, dy, dz, BP.r[i] + margin); if (e > best && _bpE.v < maxEntry) best = e; }
+    if (cx * cx + cy * cy + cz * cz - along * along > R0 * R0) continue;     // the ray passes wide of the group
+    for (let i = BP.ci0[k]; i < BP.ci1[k]; i++) {
+      const mx = M[i * 4] - ox, my = M[i * 4 + 1] - oy, mz = M[i * 4 + 2] - oz, al = mx * dx + my * dy + mz * dz, R1 = M[i * 4 + 3] + margin;
+      if (al + R1 <= best || mx * mx + my * my + mz * mz - al * al > R1 * R1) continue;
+      const e = capRayExit(i, ox, oy, oz, dx, dy, dz, BP.r[i] + margin); if (e > best && _bpE.v < maxEntry) best = e;
+    }
+  }
+  return best;
+}
+/* the same for a short list of capsules (those that cross the plane a wall ring lies in: rays in that plane can only meet those) */
+const BP_LIST = new Int32Array(64);
+function capsAcrossPlane(px, py, pz, nx, ny, nz, pad) {
+  let n = 0; const A = BP.a, B = BP.b;
+  for (let i = 0, o = 0; i < BP.n; i++, o += 3) {
+    const da = (A[o] - px) * nx + (A[o + 1] - py) * ny + (A[o + 2] - pz) * nz, db = (B[o] - px) * nx + (B[o + 1] - py) * ny + (B[o + 2] - pz) * nz, R0 = BP.r[i] + pad;
+    if (Math.min(da, db) <= R0 && Math.max(da, db) >= -R0) BP_LIST[n++] = i;
+  }
+  return n;
+}
+function bodyRayExitList(n, ox, oy, oz, dx, dy, dz, margin, maxEntry, from = 0) {
+  let best = from; const M = BP.m;
+  for (let k = 0; k < n; k++) { const i = BP_LIST[k];
+    const mx = M[i * 4] - ox, my = M[i * 4 + 1] - oy, mz = M[i * 4 + 2] - oz, al = mx * dx + my * dy + mz * dz, R1 = M[i * 4 + 3] + margin;
+    if (al + R1 <= best || mx * mx + my * my + mz * mz - al * al > R1 * R1) continue;
+    const e = capRayExit(i, ox, oy, oz, dx, dy, dz, BP.r[i] + margin); if (e > best && _bpE.v < maxEntry) best = e;
   }
   return best;
 }
@@ -136,9 +169,11 @@ function bodyReach(ox, oy, oz, margin) { let m = 0; for (const C of BP.clusters)
    moves out past every capsule that ray cuts (+ margin): wallPush[vi] = how far. spreadPush() spreads those pushes over the
    neighbouring vertices (max-preserving blur), so the wall reads as flesh bulging round her rather than tenting on single vertices. */
 function bodyHug(p, w, reach, margin) {
-  let best = 1e9, bi = -1;
-  for (const C of BP.clusters) { if (p.distanceTo(C.c) > C.R + margin + reach) continue;
-    for (let i = C.i0; i < C.i1; i++) { const d = capAxisDist(i, p.x, p.y, p.z) - BP.r[i] - margin; if (d < best) { best = d; bi = i; } } }
+  let best = reach, bi = -1; const M = BP.m, x = p.x, y = p.y, z = p.z;
+  for (let k = 0; k < BP.nc; k++) { if (!clNear(k, x, y, z, margin + best)) continue;
+    for (let i = BP.ci0[k]; i < BP.ci1[k]; i++) {
+      const o = i * 4, ex = x - M[o], ey = y - M[o + 1], ez = z - M[o + 2], R0 = M[o + 3] + margin + best; if (ex * ex + ey * ey + ez * ez >= R0 * R0) continue;   // can't beat the best so far
+      const d = capAxisDist(i, x, y, z) - BP.r[i] - margin; if (d < best) { best = d; bi = i; } } }
   if (bi < 0 || best <= 0 || best >= reach) return 0;
   const d = capAxisDist(bi, p.x, p.y, p.z), f = 1 - best / reach, m = w * best * f * f;   // toward the axis, by a share of the gap
   p.x += (_bpq.x - p.x) / d * m; p.y += (_bpq.y - p.y) / d * m; p.z += (_bpq.z - p.z) / d * m;
@@ -266,8 +301,8 @@ window.__clip = {
     window.__st.setT(tt);
     const P = pose(tt); applyPose(P, tt);
     if (withCam) { const [p, l] = shotAt(tt, P); cam.position.copy(p); cam.lookAt(l); }
-    const T = performance.now(); herContain(tt); const T1 = performance.now(); pitAnim(tt); const T2 = performance.now(); gutAnim(tt, 0); const T3 = performance.now();
-    window.__clip.ms = { contain: T1 - T, pit: T2 - T1, gut: T3 - T2 };
+    const T1 = performance.now(); pitAnim(tt); const T2 = performance.now(); gutAnim(tt, 0); const T3 = performance.now();
+    window.__clip.ms = { pit: T2 - T1, gut: T3 - T2 };
     scene.updateMatrixWorld(true);
   },
   cpu: () => window.__clip.ms,
