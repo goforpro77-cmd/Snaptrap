@@ -56,10 +56,10 @@ function ropeTube(rings, mat) {
   g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
   const m = new THREE.Mesh(g, mat); m.castShadow = true; m.frustumCulled = false; m.visible = false; m.userData.rings = rings; scene.add(m); return m;
 }
-const leafGeo = (() => { const g = new THREE.CircleGeometry(1, 7); const p = g.attributes.position;   // a pointed leaf, cupped along its midrib
+const propLeafGeo = (() => { const g = new THREE.CircleGeometry(1, 7); const p = g.attributes.position;   // a pointed leaf, cupped along its midrib
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXYZ(i, x * 0.38 * (1 - 0.35 * y), y, 0.18 * x * x); } g.translate(0, 1, 0); g.computeVertexNormals(); return g; })();
 const VLEAF_N = 7;
-const vineLeaves = new THREE.InstancedMesh(leafGeo, new THREE.MeshLambertMaterial({ color: 0x5f7d38, side: THREE.DoubleSide }), 6 * VLEAF_N + 5);
+const vineLeaves = new THREE.InstancedMesh(propLeafGeo, new THREE.MeshLambertMaterial({ color: 0x5f7d38, side: THREE.DoubleSide }), 6 * VLEAF_N + 5);
 vineLeaves.castShadow = true; vineLeaves.frustumCulled = false; scene.add(vineLeaves);
 const vines = [
   { root: PIT.clone().addScaledVector(away, 1.15).addScaledVector(side, 0.45).setY(-0.7), t0: T_BURST, t1: T_TRIP + 0.05, tgt: "ankleL", r: 0.05, coil: 0.075, cutAt: T_SLASH, miss: true },
@@ -168,7 +168,7 @@ function updateDust(t) {
 }
 /* leaves: kicked out of the ferns as she walks and hacks, blown off by the roar, slapped off by the whip. They flutter down (heavy drag,
    a slow sway and spin) and lie where they land. Pure in scene time. */
-const LEAF_N = 64, kickLeaves = new THREE.InstancedMesh(leafGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), LEAF_N);
+const LEAF_N = 64, kickLeaves = new THREE.InstancedMesh(propLeafGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), LEAF_N);
 kickLeaves.castShadow = true; kickLeaves.frustumCulled = false; scene.add(kickLeaves);
 { const c = new THREE.Color(); for (let i = 0; i < LEAF_N; i++) { c.setHSL(0.17 + 0.12 * hash(i, 5), 0.45 + 0.2 * hash(i, 6), 0.22 + 0.14 * hash(i, 7)); kickLeaves.setColorAt(i, c); } kickLeaves.instanceColor.needsUpdate = true; }
 let _ll = null, _llK = null;
@@ -213,10 +213,10 @@ function updateSpores(real) {
   const t = _sceneT, gust = (escapeAt === null || escapeAt > T_BURST ? 1 : 0) * sm(T_BURST, T_BURST + 0.5, t) * (1 - sm(T_BURST + 1.5, T_BURST + 5, t));
   for (let i = 0; i < SPORE_N; i++) {
     const a = hash(i, 40) * Math.PI * 2, r = Math.sqrt(hash(i, 41)) * 3.2, h = (hash(i, 42) * 4 + real * (0.12 + 0.12 * hash(i, 43))) % 4;
-    const rr = r * (0.4 + h * 0.2) * (1 + 0.8 * gust), aa = a + real * 0.05 + 0.25 * fbm(real * 0.11, 400 + i);
-    sporePos[i * 3] = PIT.x + Math.cos(aa) * rr + 0.32 * fbm(real * 0.23 + i * 0.37, 300 + i);
-    sporePos[i * 3 + 1] = h - 0.6 + 0.18 * fbm(real * 0.31, 600 + i) + 0.9 * gust * hash(i, 44);
-    sporePos[i * 3 + 2] = PIT.z + Math.sin(aa) * rr + 0.32 * fbm(real * 0.21 + i * 0.41, 500 + i);
+    const rr = r * (0.4 + h * 0.2) * (1 + 0.8 * gust), aa = a + real * 0.05 + 0.25 * afbm(real * 0.11, 400 + i);
+    sporePos[i * 3] = PIT.x + Math.cos(aa) * rr + 0.32 * afbm(real * 0.23 + i * 0.37, 300 + i);
+    sporePos[i * 3 + 1] = h - 0.6 + 0.18 * afbm(real * 0.31, 600 + i) + 0.9 * gust * hash(i, 44);
+    sporePos[i * 3 + 2] = PIT.z + Math.sin(aa) * rr + 0.32 * afbm(real * 0.21 + i * 0.41, 500 + i);
   }
   sporeGeo.attributes.position.needsUpdate = true;
 }

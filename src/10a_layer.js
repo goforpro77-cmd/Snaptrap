@@ -8,11 +8,11 @@
 const FOOT_Y = 0.059, LEG_UP = 0.42, LEG_LO = 0.42, LEG_MAX = 0.83, _Y = new V(0, 1, 0);
 const rightOf = (yaw) => new V(Math.cos(yaw), 0, -Math.sin(yaw)), fwdOf = (yaw) => new V(Math.sin(yaw), 0, Math.cos(yaw));
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const _eu = new THREE.Euler(0, 0, 0, "YXZ"), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
+const _eu = new THREE.Euler(0, 0, 0, "YXZ"), _lqa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
 const bodyQ = (P, q = new THREE.Quaternion()) => q.setFromEuler(_eu.set(P.pitch, P.yaw, P.roll, "YXZ"));
 /* forward kinematics of a leg straight from P (no rig): i = 0 left, 1 right */
 function fkLeg(P, i) {
-  const q = bodyQ(P).multiply(_qa.setFromAxisAngle(_Y, P.twist || 0));
+  const q = bodyQ(P).multiply(_lqa.setFromAxisAngle(_Y, P.twist || 0));
   const hipJ = new V((i ? 1 : -1) * 0.088, -0.04, 0).applyQuaternion(q).add(P.hip);
   q.multiply(_qb.setFromAxisAngle(new V(1, 0, 0), i ? P.rHip : P.lHip));
   const knee = new V(0, -LEG_UP, 0).applyQuaternion(q).add(hipJ);
@@ -146,7 +146,7 @@ function handLayer(P, t) {
 }
 /* ---- gaze: she looks at what matters, the head leading and the shoulders following a little ---- */
 const POI = () => POI.l || (POI.l = [
-  [-1, 0, 2.5, 2.8, (t) => walkHip(t).addScaledVector(WALK_DIR, 4).addScaledVector(rightOf(walkYaw), 1.4 * fbm(t * 0.35, 81)).setY(1.1 + 0.4 * fbm(t * 0.3, 82)), 0.55],
+  [-1, 0, 2.5, 2.8, (t) => walkHip(t).addScaledVector(WALK_DIR, 4).addScaledVector(rightOf(walkYaw), 1.4 * afbm(t * 0.35, 81)).setY(1.1 + 0.4 * afbm(t * 0.3, 82)), 0.55],
   [T_SWIPE1 - 0.35, T_SWIPE1 - 0.15, T_SWIPE1 + 0.2, T_SWIPE1 + 0.45, (t) => walkHip(T_SWIPE1).addScaledVector(WALK_DIR, 0.9).addScaledVector(rightOf(walkYaw), -0.35).setY(0.7), 0.8],
   [T_SWIPE2 - 0.35, T_SWIPE2 - 0.15, T_SWIPE2 + 0.2, T_SWIPE2 + 0.45, (t) => walkHip(T_SWIPE2).addScaledVector(WALK_DIR, 0.9).addScaledVector(rightOf(walkYaw), -0.35).setY(0.7), 0.8],
   [T_GEAR - 0.1, T_GEAR + 0.3, T_SEE - 0.45, T_SEE - 0.25, () => GEAR.clone().setY(0.12), 0.9],
@@ -179,7 +179,7 @@ function lifeLayer(P, t) {
   P.spine += 0.022 * br * (1 + ex); P.headX -= 0.014 * br; P.lSh[1] += 0.012 * br; P.rSh[1] -= 0.012 * br;
   if (ex > 0.5) P.mouth = Math.max(P.mouth, 0.25 * (ex - 0.5) * 2 * (0.5 + 0.5 * br));
   const a = clamp(P.flail, 0, 1.2) * clamp(P.fear, 0, 1), calm = 1 - clamp(P.fear * 2, 0, 1);
-  const N = (f, s) => fbm(t * f, s);
+  const N = (f, s) => afbm(t * f, s);
   P.lSh[0] += 0.16 * a * N(3.1, 101); P.lSh[1] += 0.08 * a * N(2.7, 102); P.rSh[0] += 0.16 * a * N(3.3, 103); P.rSh[1] += 0.08 * a * N(2.9, 104);
   P.lEl = Math.min(-0.02, P.lEl + 0.22 * a * N(3.7, 105)); P.rEl = Math.min(-0.02, P.rEl + 0.22 * a * N(3.5, 106));
   P.lHip += 0.1 * a * N(2.4, 107); P.rHip += 0.1 * a * N(2.6, 108); P.lKnee = Math.max(0, P.lKnee + 0.14 * a * N(2.8, 109)); P.rKnee = Math.max(0, P.rKnee + 0.14 * a * N(3.0, 110));

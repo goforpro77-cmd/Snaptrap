@@ -18,7 +18,7 @@ function makeRope(n) { return { n, p: new Float32Array(n * 3), o: new Float32Arr
 vines.forEach((v) => { v.rope = makeRope(ROPE_N); });
 whipVine.userData.rope = makeRope(22);
 let ropeT = null, ropeAcc = 0, ropeKey = "";
-const _ra = new V(), _rb = new V(), _rc = new V(), _rd = new V();
+const _ra = new V(), _vrb = new V(), _rc = new V(), _rd = new V();
 const LIP_R = RIM + 0.05, LIP_Y0 = 0.03, LIP_TUBE = 0.11;
 const funnelYAt = (r) => { for (let i = 0; i < PROF.length - 1; i++) { const [r0, y0] = PROF[i], [r1, y1] = PROF[i + 1]; if (r >= r0 && r <= r1) return lerp(y0, y1, (r - r0) / (r1 - r0)); } return r < PROF[0][0] ? PROF[0][1] : 0; };
 /* the ground as a height field: the clearing floor, the lip ring, the inside of the funnel */
@@ -156,9 +156,9 @@ function writeTube(mesh, R3, i0, i1, rad, sampler) {
   const c = mesh.userData.c || (mesh.userData.c = Array.from({ length: rings }, () => new V())), tg = mesh.userData.tg || (mesh.userData.tg = Array.from({ length: rings }, () => new V()));
   for (let j = 0; j < rings; j++) {
     const s = j / (rings - 1) * (m - 1), seg = Math.min(Math.floor(s), m - 2), f = s - seg, k = i0 + Math.max(seg, 0);
-    P(k - 1, _ra); P(k, _rb); P(k + 1, _rc); P(k + 2, _rd);
+    P(k - 1, _ra); P(k, _vrb); P(k + 1, _rc); P(k + 2, _rd);
     const f2 = f * f, f3 = f2 * f;                                         // uniform Catmull-Rom
-    c[j].set(0, 0, 0).addScaledVector(_ra, -0.5 * f3 + f2 - 0.5 * f).addScaledVector(_rb, 1.5 * f3 - 2.5 * f2 + 1).addScaledVector(_rc, -1.5 * f3 + 2 * f2 + 0.5 * f).addScaledVector(_rd, 0.5 * f3 - 0.5 * f2);
+    c[j].set(0, 0, 0).addScaledVector(_ra, -0.5 * f3 + f2 - 0.5 * f).addScaledVector(_vrb, 1.5 * f3 - 2.5 * f2 + 1).addScaledVector(_rc, -1.5 * f3 + 2 * f2 + 0.5 * f).addScaledVector(_rd, 0.5 * f3 - 0.5 * f2);
   }
   for (let j = 0; j < rings; j++) { tg[j].subVectors(c[Math.min(rings - 1, j + 1)], c[Math.max(0, j - 1)]); if (tg[j].lengthSq() < 1e-10) tg[j].set(0, 1, 0); tg[j].normalize(); }
   const nn = new V().crossVectors(tg[0], Math.abs(tg[0].y) < 0.9 ? _Y : new V(1, 0, 0)).normalize(), bb = new V();
