@@ -84,8 +84,9 @@ function applySky(t, real) {
   scene.fog.color.copy(_fogTmp); if (typeof clearCol !== "undefined") clearCol.copy(_fogTmp);
   scene.fog.density = S.fog * (dusk && !inkLook ? lerp(DUSK.fogMul, 1, inside) : 1);
   post.uniforms.edgeFar.value = Math.min(S.fog > 0.005 ? 2.6 / S.fog : 60, inkLook ? 13 : 18);   // no outlines on the far clutter
-  if (dusk) { VISTA.hazeCol.value.copy(DUSK.haze); VISTA.lightCol.value.set(0xffa080); VISTA.dim.value = 1; }
-  else { VISTA.hazeCol.value.set(stFog).multiplyScalar(1.4); VISTA.lightCol.value.set(m === "ash" ? 0xff5a2a : 0x3a4a6a); VISTA.dim.value = m === "ash" ? 0.6 : 0.35; }
+  // the night looks: the hills are only a slightly darker band in the fog (the post lifts the fog colour a lot, so stay close to it)
+  if (dusk) { VISTA.hazeCol.value.copy(DUSK.haze); VISTA.lightCol.value.set(0xffa080); VISTA.dim.value = 1; VISTA.hazeMin.value = 0; }
+  else { VISTA.hazeCol.value.set(stFog); VISTA.lightCol.value.set(m === "ash" ? 0x4a1a0a : 0x05080c); VISTA.dim.value = 0.85; VISTA.hazeMin.value = 0.93; }
   mistMat.color.set(dusk ? 0x8a80a8 : 0x9aa6b8); mistMat.opacity = dusk ? 0.22 : 0.55;
   waterfall.wMat.uniforms.light.value.set(dusk ? 0xffd8e8 : 0x8a9ab8); waterfall.wMat.uniforms.dim.value = dusk ? 1 : 0.5;
 }

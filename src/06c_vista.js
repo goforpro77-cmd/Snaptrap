@@ -1,7 +1,7 @@
 /* ---------- the vista: rising jungle floor, a treeline, layered misty hills, a cliff with a waterfall, light shafts ----------
    Far layers are unlit ShaderMaterials with their own haze (fog off), tinted per sky mode by applySky through VISTA.
    They live in noOutline so the outline pass never draws edges along the horizon. */
-const VISTA = { hazeCol: { value: new THREE.Color(0x8a6aa8) }, lightCol: { value: new THREE.Color(0xffb090) }, dim: { value: 1 }, time: ENVU.uTime };
+const VISTA = { hazeCol: { value: new THREE.Color(0x8a6aa8) }, lightCol: { value: new THREE.Color(0xffb090) }, dim: { value: 1 }, hazeMin: { value: 0 }, time: ENVU.uTime };
 const vistaGroup = new THREE.Group(); noOutline.add(vistaGroup);
 {
   const r = rnd(840);
@@ -21,16 +21,16 @@ const vistaGroup = new THREE.Group(); noOutline.add(vistaGroup);
 }
 /* --- skyline layers: a near treeline, three rows of hills, far mountains; each a ring strip with a bumpy crest --- */
 const vistaMat = (base, top, haze, fogBottom) => new THREE.ShaderMaterial({
-  uniforms: { hazeCol: VISTA.hazeCol, lightCol: VISTA.lightCol, dim: VISTA.dim, cBase: { value: new THREE.Color(base) }, cTop: { value: new THREE.Color(top) }, haze: { value: haze }, fogB: { value: fogBottom } },
+  uniforms: { hazeCol: VISTA.hazeCol, lightCol: VISTA.lightCol, dim: VISTA.dim, hazeMin: VISTA.hazeMin, cBase: { value: new THREE.Color(base) }, cTop: { value: new THREE.Color(top) }, haze: { value: haze }, fogB: { value: fogBottom } },
   vertexShader: `attribute float crest; varying float vC; varying vec3 vW; void main(){ vC = crest; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: `uniform vec3 hazeCol; uniform vec3 lightCol; uniform float dim; uniform vec3 cBase; uniform vec3 cTop; uniform float haze; uniform float fogB; varying float vC; varying vec3 vW;
+  fragmentShader: `uniform vec3 hazeCol; uniform vec3 lightCol; uniform float dim; uniform float hazeMin; uniform vec3 cBase; uniform vec3 cTop; uniform float haze; uniform float fogB; varying float vC; varying vec3 vW;
     float h(vec2 p){ return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
     void main(){
       float tex = h(vW.xz * 0.6 + vW.y * 1.3) * 0.12 + h(vW.xz * 0.15 + vW.y * 0.4) * 0.1;
       vec3 c = mix(cBase, cTop, smoothstep(0.0, 1.0, vC)) * (0.9 + tex);
       c += lightCol * 0.12 * smoothstep(0.8, 1.0, vC);                  // the crest catches the last light
       float mist = haze + (1.0 - haze) * fogB * (1.0 - smoothstep(0.0, 0.55, vC));
-      gl_FragColor = vec4(mix(c, hazeCol, clamp(mist, 0.0, 1.0)) * dim, 1.0);
+      gl_FragColor = vec4(mix(c, hazeCol, clamp(max(mist, hazeMin), 0.0, 1.0)) * dim, 1.0);
     }`,
   fog: false, depthWrite: true,
 });
