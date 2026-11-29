@@ -12,7 +12,7 @@ suffix to slot between existing ones (e.g. `08a_physics.js` runs after `08_chara
 | 00_page.html | markup, CSS, UI panels | shared, minimal edits only (say what you changed) |
 | 01_core.js | helpers, timeline `T_*`, styles, barks, branch state | frozen |
 | 02_layout.js | world layout: PIT, LOG, ANCHOR, path, `side`/`away` | frozen (positions drive every pose and shot) |
-| 03_audio.js | procedural audio | frozen |
+| 03_audio.js | procedural audio (one-shot effects, beds driven by her panic and the stomach) | lead |
 | 04_textures.js, 04a_env_textures.js, 05_renderer.js, 06_environment.js, 06a_ruins.js, 06b_jungle.js, 06c_vista.js, 15_post.js, 16_sky.js | ground, foliage, temple ruins and stone face, waterfall vista, dusk sky, lights, post | environment |
 | 03z_ps1_paint.js, 05z_ps1_world.js, 16a_ps1_finish.js | the PS1 set: palette texture painter (`ps1Tex`, `PT.*`), the low-poly world builders (`ps1Ground/Ruins/Jungle/Vista/Waterfall/Sky`), the scene-wide finish pass + `window.__ps1` tunables | environment |
 | 07_maw.js, 07a_gut.js, 12_maw_anim.js, 12a_gut_anim.js, 12b_strands.js | the pit maw, throat, gullet, stomach, their soft-body animation, sap strands | creature |
@@ -58,6 +58,24 @@ directed shot (and, without `--shots-only`, a ring of candidate lenses round her
 frame fill, head visibility, exposure and free-space clearance, writes a per-shot CSV and per-beat contact sheets.
 `node tools/follow_shots.js --html build.html --out DIR --stills "21,24" --strip "20.4,26,12"` checks "Follow her".
 Inside the creature `gutClear`/`gutProject` (14_camera.js) describe the space a lens may occupy (funnel, gullet core, chamber above the pool).
+`node tools/cam_lens.js --html build.html [--models ps1] [--t0 0 --t1 34 --dt 0.05] [--rows] [--follow]` is the numeric lens check: it steps the directed
+camera one whole frame at a time (`window.__st.stepTo(t)`, so each sample is what the first frame after a cut shows) and reports, per shot, the
+lens's distance to her body proxy, the nearest drawn tentacle ring, the nearest gullet / stomach vertex and the pool, plus how much of her face
+is toward the lens; `--follow` plays "Follow her" forward instead. Exit code 2 when a frame is under the thresholds.
+
+**Shots** (14_camera.js): `shotList(t, P)` rows are `[name, start, () => [lens, look, up?], blend]`; a blend of 0.1 s or less is a hard cut.
+`stagedShots` filters by staging (`ESSENTIAL` for "clear", everything but `CLEAR_ONLY` otherwise) and is the one list the director's slate, the
+shot buttons and `shotIndex` share. Reaction beats are shot from in front of her (`headW()`, `face()`); `pitPt(a, s, y)` / `stoCam(a, s, y, t)` place a
+lens in the pit's / the stomach's own frame (toward her camp, across, up), the stomach ones through `gutSafe`. The stomach lenses sit low,
+in the gaps between the tentacle roots (`TN_DIRS`): move a root and re-run cam_lens. `grabPush` adds a brief push-in at each hold.
+**Frame order** (17_game.js `frameBody`): pose -> `placeCam(P)` -> `pitAnim` / `gutAnim` (+ tentacles) -> ... -> `placeCam(P)` again (or the follow
+camera) -> shake -> render. The walls and tentacles keep clear of `cam.position`, so the lens has to be this frame's before they run.
+
+**Audio** (03_audio.js, cues and beds in 17_game.js): one-shots are `FX.*`, fired from `CUES` as scene time crosses them (the stomach fight's come
+from `TNB`, the crushing waves from the clench's 1.15 s period); `AU.update(dt, {...})` drives the beds every frame: heart and breath from
+`panic` (pose fear / flail, `FACE.tear`, `FACE.pupil`), the stomach's churn from `gutS.clench` / `gutS.crush`, the acid's hiss from the pool,
+a tension tone across the stomach section, and a low-pass over everything as she goes under. `window.__st.audio.selfTest()` runs every effect
+and returns what threw (`fire()` swallows errors); `.probe()` reads the bed levels.
 
 ## Gotcha: one shared closure
 
