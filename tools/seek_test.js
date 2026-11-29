@@ -7,6 +7,7 @@ const html = process.argv[2], VENDOR = process.argv[3];
   const p = await b.newPage({ viewport: { width: 320, height: 200 } });
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: VENDOR, contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
+  if (process.argv[4]) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, process.argv[4]);   // optional third argument: ps1 | detailed
   const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + (e.stack || e)));
   await p.goto('file://' + path.resolve(html), { timeout: 300000 }); await p.waitForTimeout(1200);
   await p.evaluate(() => window.__st.start('director'));

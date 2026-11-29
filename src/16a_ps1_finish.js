@@ -6,7 +6,7 @@
    The shader side (snap, affine mapping, fog bands) is compiled in by setSnap / ps1Shader in 15_post.js.
    window.__ps1 tunes all of it live; window.__r is the renderer (renderer.info for draw-call / triangle counts). */
 window.__r = renderer; window.__pt = PT;
-const PS1 = { affine: PS1U.uPs1Aff.value, snapX: 160, snapY: 120, fogBands: PS1U.uPs1Fog.value, jitter: 0, levels: 31, dither: 1, shadows: !LOOK.ps1, blob: 0.5 };
+const PS1 = { affine: PS1U.uPs1Aff.value, snapX: 160, snapY: 120, fogBands: PS1U.uPs1Fog.value, jitter: 0, levels: 31, dither: 1, shadows: !LOOK.ps1, blob: 0.62 };
 function ps1Set(o) {
   Object.assign(PS1, o || {});
   PS1U.uPs1Aff.value = PS1.affine; PS1U.uPs1Snap.value.set(PS1.snapX, PS1.snapY); PS1U.uPs1Fog.value = PS1.fogBands; PS1U.uPs1Tex.value = PS1.jitter;
@@ -35,8 +35,8 @@ if (LOOK.ps1) {
     const gone = escapeAt === null ? t > T_SNAP - 0.2 && t < T_AFTER : false, overMaw = Math.hypot(_bp.x - PIT.x, _bp.z - PIT.z) < RIM + 0.15;
     blob.visible = !PS1.shadows && !gone && !overMaw && _bp.y > -0.2 && char.visible !== false;
     if (!blob.visible) return;
-    const gh = groundH(_bp.x, _bp.z), hgt = Math.max(0, _bp.y - gh), s = 0.95 + 0.35 * Math.min(hgt, 1.5);
-    blob.position.set(_bp.x, gh + 0.025, _bp.z); blob.scale.set(s, s, 1); blob.material.opacity = PS1.blob * (1 - 0.35 * Math.min(1, hgt / 1.6));
+    const gh = groundH(_bp.x, _bp.z), hgt = Math.max(0, _bp.y - gh - 0.95), s = 0.9 + 0.4 * Math.min(hgt, 1.5);   // hgt: how far she is off the ground (hips stand at ~0.95)
+    blob.position.set(_bp.x, gh + 0.025, _bp.z); blob.scale.set(s, s, 1); blob.material.opacity = PS1.blob * (1 - 0.5 * Math.min(1, hgt / 1.2));
   });
 }
 ps1Set();

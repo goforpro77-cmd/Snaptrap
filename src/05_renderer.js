@@ -81,8 +81,12 @@ function envMat(o) {
    vertex-shader wind as envMat. No fragment extras: what moss and grime there is, is painted or baked. */
 function p1Mat(o = {}) {
   const m = new THREE.MeshLambertMaterial({ color: o.color !== undefined ? o.color : 0xffffff, map: o.map || null, vertexColors: o.vcol !== false, side: o.side || THREE.FrontSide, alphaTest: o.cut ? 0.5 : 0, emissive: o.emissive || 0x000000 });
-  if (o.wind) {
+  m.userData.envKey = "p1";
+  const both = o.side === THREE.DoubleSide;                                // cards are lit the same from either side (their normals point up): no dark backs
+  if (o.wind || both) {
     m.onBeforeCompile = (sh) => {
+      if (both) { sh.vertexShader = "#undef DOUBLE_SIDED\n" + sh.vertexShader; sh.fragmentShader = "#undef DOUBLE_SIDED\n" + sh.fragmentShader; }
+      if (!o.wind) return;
       sh.uniforms.uTime = ENVU.uTime; sh.uniforms.uGust = ENVU.uGust; sh.uniforms.uWind = { value: o.wind };
       sh.vertexShader = "uniform float uTime; uniform float uGust; uniform float uWind;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
         { vec3 ip = modelMatrix[3].xyz;
@@ -95,7 +99,7 @@ function p1Mat(o = {}) {
           float sw = sin(uTime * 1.6 + ph) * 0.6 + sin(uTime * 2.7 + ph * 1.7 + position.x * 0.8) * 0.4;
           transformed.x += sw * k; transformed.z += cos(uTime * 1.2 + ph * 1.3) * 0.5 * k; }`);
     };
-    m.customProgramCacheKey = () => "p1wind:" + (o.hang ? 1 : 0);
+    m.customProgramCacheKey = () => "p1:" + (o.wind ? (o.hang ? 2 : 1) : 0) + (both ? "d" : "");
   }
   return m;
 }

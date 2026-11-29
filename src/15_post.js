@@ -169,7 +169,7 @@ function makeTargets() {
                                     optional texel jitter (uPs1Tex = texture size to quantise UVs to; 0 = off).
    All of it is uniform-driven, so window.__ps1.set({ affine, snap, fogBands, jitter, levels, dither }) tunes it live.
    Opt out per material: material.userData.noPs1 = true (no affine / fog bands), material.userData.noSnap = true (no vertex snap). */
-const PS1U = { uPs1Snap: { value: new THREE.Vector2(160, 120) }, uPs1Aff: { value: 0.85 }, uPs1Fog: { value: 14 }, uPs1Tex: { value: 0 } };
+const PS1U = { uPs1Snap: { value: new THREE.Vector2(160, 120) }, uPs1Aff: { value: 0.75 }, uPs1Fog: { value: 14 }, uPs1Tex: { value: 0 } };
 const PS1_FOG_GLSL = `
 #ifdef USE_FOG
   #ifdef FOG_EXP2

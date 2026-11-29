@@ -27,7 +27,7 @@ function p1Bake(P, n, o = {}) {
   const tint = o.tint !== undefined ? o.tint : 1, nz = efbmJS(P.x * 0.45 + P.y * 0.3, P.z * 0.45 + P.y * 0.3), y = P.y - (o.y0 || 0);
   let c = p1sc([1, 1, 1], tint * lerp(o.ao !== undefined ? o.ao : 0.6, 1, sm(0, 1.7, y + (nz - 0.5) * 0.8)));
   if (tint < 0.4) return c;
-  if (n.y < 0.7) { const f = n.x * P1_SUN.x + n.z * P1_SUN.z; c = f < -0.1 ? [c[0] * 0.9, c[1] * 0.9, c[2] * 1.06] : f > 0.3 ? [c[0] * 1.12, c[1] * 1.03, c[2] * 0.9] : c; }
+  if (n.y < 0.7) { const f = n.x * P1_SUN.x + n.z * P1_SUN.z; c = f < -0.1 ? [c[0] * 0.94, c[1] * 0.9, c[2] * 1.0] : f > 0.3 ? [c[0] * 1.12, c[1] * 1.03, c[2] * 0.9] : c; }
   const mk = o.moss !== undefined ? o.moss : 1, moss = (n.y > 0.7 ? sm(0.36, 0.62, nz) * 0.8 : sm(1.4, 0, y + (nz - 0.5) * 1.6) * 0.6) * mk;
   return moss > 0 ? p1mx(c, p1sc(P1_MOSS, 1.05 * Math.max(c[0], c[2])), clamp(moss, 0, 1)) : c;
 }
@@ -173,21 +173,21 @@ function ps1Ruins() {
   /* --- the great face: a shrine wall carved as a head, its mouth a fanged doorway --- */
   const faceC = at(12.8, 8.8), fc = p1Frame(faceC, p1FaceYaw(faceC, CLEAR_C.clone().addScaledVector(away, -1.5))), S_ = 1.4;
   const fb = (G, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, tint = 1, o = {}) => p1Box(G, fc, x * S_, y * S_, z * S_, sx * S_, sy * S_, sz * S_, { rx, ry, rz, tint, cell: 3, tex: G === GB ? 3.5 : 2.4, ao: 0.62, foot: sz > 1.5, ...o });
-  fb(GB, 0, 2.6, -2.2, 9.5, 5.6, 4.0);                                     // the shrine block behind the face
+  fb(GB, 0, 2.6, -2.2, 9.5, 5.6, 4.0, 0, 0, 0, 0.86);                      // the shrine block behind the face
   for (let k = 0; k < 3; k++) fb(GB, 0, 5.6 + k * 0.55, -2.2 - k * 0.2, 8.6 - k * 1.6, 0.6, 3.6 - k * 0.4, 0, 0, 0, 0.96, { ao: 1 });
   fb(GS, 0, 0.15, 0.3, 10.5, 0.5, 2.0, 0, 0, 0, 0.92, { foot: true });     // plinth
-  fb(GS, 0, 3.25, 0.05, 7.0, 3.5, 0.4, 0, 0, 0, 0.9);                      // the dressed face slab (open below for the mouth)
+  fb(GS, 0, 3.25, 0.05, 7.0, 3.5, 0.4, 0, 0, 0, 0.72, { moss: 0.5 });      // the dressed face slab (open below for the mouth): darker, so the carving stands off it
   fb(GS, -2.85, 0.65, 0.05, 1.3, 1.7, 0.4, 0, 0, 0, 0.9); fb(GS, 2.85, 0.65, 0.05, 1.3, 1.7, 0.4, 0, 0, 0, 0.9);
   fb(GS, 0, 5.15, 0.05, 7.4, 1.1, 0.7, 0, 0, 0, 1.0);                      // headdress band
   fb(GS, -2.9, 5.85, 0.0, 1.4, 1.2, 0.6, 0, 0, 0.2); fb(GS, 2.9, 5.85, 0.0, 1.4, 1.2, 0.6, 0, 0, -0.2); fb(GS, 0, 6.0, 0.0, 1.6, 1.4, 0.6);
-  fb(GS, -1.65, 4.05, 0.25, 2.3, 0.55, 0.9, 0, 0, -0.32, 1.06); fb(GS, 1.65, 4.05, 0.25, 2.3, 0.55, 0.9, 0, 0, 0.32, 1.06);   // scowling brows
+  fb(GS, -1.65, 4.05, 0.25, 2.3, 0.55, 0.9, 0, 0, -0.32, 1.16, { moss: 0.4 }); fb(GS, 1.65, 4.05, 0.25, 2.3, 0.55, 0.9, 0, 0, 0.32, 1.16, { moss: 0.4 });   // scowling brows
   for (const sx of [-1.6, 1.6]) {                                          // eye sockets: a dark hollow, a proud rim, an ember deep inside
-    fb(GS, sx, 3.35, 0.0, 1.3, 0.65, 0.6, 0, 0, 0, 0.07);
+    fb(GS, sx, 3.35, 0.02, 1.5, 0.72, 0.6, 0, 0, 0, 0.07);
     fb(GS, sx, 2.95, 0.3, 1.9, 0.25, 0.6, 0, 0, 0, 0.95);
     fb(GS, sx - 0.82, 3.35, 0.3, 0.26, 0.65, 0.6, 0, 0, 0, 0.97); fb(GS, sx + 0.82, 3.35, 0.3, 0.26, 0.65, 0.6, 0, 0, 0, 0.97);
     unlit(fc, sx * S_, 3.33 * S_, 0.33 * S_, 0.24 * S_, 0.2 * S_, [1.0, 0.36, 0.2]);
   }
-  fb(GS, 0, 2.75, 0.55, 1.1, 1.9, 1.0, 0.12, 0, 0, 1.04);                  // nose
+  fb(GS, 0, 2.75, 0.55, 1.1, 1.9, 1.0, 0.12, 0, 0, 1.14, { moss: 0.3 });   // nose
   fb(GS, 0, 3.62, 0.75, 0.75, 0.3, 0.5); fb(GS, 0, 4.55, 0.35, 1.2, 0.5, 0.8, 0, 0, 0, 0.95);
   for (const sx of [-1, 1]) {
     fb(GS, sx * 0.35, 1.95, 0.85, 0.32, 0.25, 0.4, 0, 0, 0, 0.15);         // nostrils
@@ -285,7 +285,7 @@ function ps1Jungle() {
   const tuftGeo = proto((G) => { for (let k = 0; k < 2; k++) p1Card(G, mat4(0, 0, 0, 0.12, k * Math.PI / 2 + 0.3, 0), 0.5, 0.42, p1uv("grass"), 1, 0, [0.7, 0.75, 0.66], [1.1, 1.12, 1.0]); });
   const flowerGeo = proto((G) => { for (let k = 0; k < 2; k++) p1Card(G, mat4(0, 0, 0, 0, k * Math.PI / 2, 0), 0.3, 0.3, p1uv("flower"), 1, 0, [0.9, 0.9, 0.9], [1.15, 1.15, 1.15]); });
   const weedGeo = proto((G) => { for (let k = 0; k < 2; k++) p1Card(G, mat4(0, 0, 0, 0, k * Math.PI / 2 + 0.5, 0), 0.4, 0.4, p1uv("weed"), 1, 0, [0.7, 0.72, 0.68], L); });
-  const crownGeo = proto((G) => { for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2 + (k % 2) * 0.3; p1Card(G, mat4(0, 0, 0, 0.75 + (k % 3) * 0.22, a, 0), 1.25, 3.0 + (k % 3) * 0.4, p1uv("palm"), 3, 0.85 + (k % 2) * 0.25, [0.62, 0.64, 0.56], [1.12, 1.1, 0.96]); }
+  const crownGeo = proto((G) => { for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2 + (k % 2) * 0.3; p1Card(G, mat4(0, 0, 0, 0.75 + (k % 3) * 0.22, a, 0), 1.25, 3.0 + (k % 3) * 0.4, p1uv("palm"), 3, 0.85 + (k % 2) * 0.25, [0.56, 0.6, 0.52], [0.96, 1.0, 0.86]); }
     p1Prism(G, mat4(0, -0.35, 0), 0.2, 0.3, 0.45, 5, { uRep: 0.2, tex: 9, col: () => [0.45, 0.36, 0.2] }); });
   const clumpGeo = proto((G) => {                                          // a canopy mass: a flat-shaded 20-face lump with a wall-of-leaves texture, dark underneath
     const ico = new THREE.IcosahedronGeometry(1, 0), p = ico.attributes.position, A = new V(), B = new V(), C = new V(), n = new V(), tu = new V(), tv = new V();
@@ -369,7 +369,7 @@ function ps1Skyline(rad, y0, hBase, hVar, freq, rep, seed, base, top, haze, fogB
     uniforms: { hazeCol: VISTA.hazeCol, lightCol: VISTA.lightCol, dim: VISTA.dim, hazeMin: VISTA.hazeMin, cBase: { value: new THREE.Color(base) }, cTop: { value: new THREE.Color(top) }, map: { value: PT.hills } },
     vertexShader: `attribute float hz; varying vec2 vUv; varying float vH; void main(){ vUv = uv; vH = hz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `uniform sampler2D map; uniform vec3 hazeCol; uniform vec3 lightCol; uniform float dim; uniform float hazeMin; uniform vec3 cBase; uniform vec3 cTop; varying vec2 vUv; varying float vH;
-      void main(){ vec4 t = texture2D(map, vUv); if (t.a < 0.5) discard; vec3 c = mix(cBase, cTop, vUv.y) * (0.55 + 0.75 * t.r) + lightCol * 0.14 * smoothstep(0.78, 0.95, t.r);
+      void main(){ vec4 t = texture2D(map, vUv); if (t.a < 0.5) discard; vec3 c = mix(cBase, cTop, vUv.y) * (0.5 + 0.62 * t.r) + lightCol * 0.08 * smoothstep(0.78, 0.95, t.r);
         gl_FragColor = vec4(mix(c, hazeCol, clamp(max(vH, hazeMin), 0.0, 1.0)) * dim, 1.0); }`,
     fog: false, side: THREE.DoubleSide }));
   m.frustumCulled = false; vistaGroup.add(m); return m;
@@ -421,8 +421,8 @@ function ps1Sky(U, sunDir) {
     if (e < 0) c = p1mx(c, [hor[0] * 0.55 + 0.12, hor[1] * 0.55 + 0.08, hor[2] * 0.55 + 0.16], sm(0, -0.25, e));
     const glow = Math.pow(sd, 6) * sm(0.55, -0.05, e); c = [c[0] + sun[0] * (0.55 * glow + 0.9 * Math.pow(sd, 60)), c[1] + sun[1] * (0.55 * glow + 0.9 * Math.pow(sd, 60)), c[2] + sun[2] * (0.55 * glow + 0.9 * Math.pow(sd, 60))];
     // clouds: long painted streaks, pink where they face the sun, violet away, a bright underlit rim
-    const cl = p1Noise(u, v * 0.9 + u / 9, 7, 9, 201) * 0.6 + p1Noise(u, v * 0.9 + u / 9, 18, 18, 203) * 0.4, cov = sm(0.5, 0.64, cl) * sm(0.02, 0.14, e) * (1 - sm(0.6, 0.95, e));
-    const below = p1Noise(u, (v + 2.5 / 128) * 0.9 + u / 9, 7, 9, 201) * 0.6 + p1Noise(u, (v + 2.5 / 128) * 0.9 + u / 9, 18, 18, 203) * 0.4;
+    const cl = p1Noise(u, v * 0.9 + u / 7, 6, 14, 201) * 0.6 + p1Noise(u, v * 0.9 + u / 7, 14, 28, 203) * 0.4, cov = sm(0.53, 0.65, cl) * sm(0.02, 0.14, e) * (1 - sm(0.6, 0.95, e));
+    const below = p1Noise(u, (v + 2.5 / 128) * 0.9 + u / 7, 6, 14, 201) * 0.6 + p1Noise(u, (v + 2.5 / 128) * 0.9 + u / 7, 14, 28, 203) * 0.4;
     let cc = p1mx(cDark, cLit, clamp(0.25 + 0.75 * Math.pow(sd, 1.5) + 0.3 * (1 - e), 0, 1)); if (below < cl - 0.035) cc = [cc[0] * 1.2 + sun[0] * 0.25 * Math.pow(sd, 2), cc[1] * 1.15 + sun[1] * 0.25 * Math.pow(sd, 2), cc[2] * 1.1];
     c = p1mx(c, cc, cov);
     c = p1mx(c, p1sc(hor, 1.05), sm(0.07, 0.0, Math.abs(e - 0.05 - 0.02 * Math.sin(az * 6))) * 0.35);

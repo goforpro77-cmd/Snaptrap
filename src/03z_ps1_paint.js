@@ -115,7 +115,7 @@ function p1Foliage(name, u, v, x, y) {                                     // u 
     const n = name === "bush" ? 7 : 11, rr = Math.hypot(du / 0.49, (v - 0.46) / 0.5) + 0.16 * (p1Noise(u, v, 6, 6, 61) - 0.5) + (v < 0.12 ? (0.12 - v) * 3 : 0);
     const [d, id, bx, by] = p1Cell(u, v, n, name === "bush" ? 31 : 37);
     if (rr > 1 || (d > 0.52 && rr > 0.72)) return T;
-    const dark = name === "bush" ? 0x234a22 : 0x1c3c20, hi = name === "bush" ? [0x4e8a34, 0x66a23e, 0x3e7430, 0x7cb04a] : [0x356a2c, 0x467c32, 0x2c5a28, 0x5a9038];
+    const dark = name === "bush" ? 0x234a22 : 0x1c3c20, hi = name === "bush" ? [0x3f7a30, 0x559238, 0x34682c, 0x6aa040] : [0x356a2c, 0x467c32, 0x2c5a28, 0x5a9038];
     if (d > 0.52) { const c = p1hx(dark); return [c[0], c[1], c[2], 1]; }
     let c = p1hx(hi[id % 4]); c = p1sc(c, 0.72 + 0.5 * v);
     c = p1sc(c, 1 + 0.5 * clamp(-(bx * 0.7 - by * 0.7), -0.4, 0.5));                        // each leaf lit from the upper left (by runs down)
@@ -166,11 +166,11 @@ const P1_PAINT = {
     if (id2 % 3 === 0 && d2 < 0.2) { c = p1hx([0x8a8478, 0x9a9088, 0x6e6a60][id2 % 3 + (id2 % 2)] || 0x8a8478); c = p1sc(c, 1 - 1.6 * (cx2 * 0.7 + cy2 * 0.7)); } else if (id2 % 3 === 0 && Math.hypot(cx2 - 0.05, cy2 - 0.07) < 0.24) c = p1sc(c, 0.6);
     return c;
   }, { pal: 20 }),
-  brick: () => ps1Tex(128, 128, p1Blocks(128, 128, 4, [[0, 44, 84], [20, 58, 100], [8, 50, 92], [30, 70, 110]], { cols: [0x8a8494, 0x98928a, 0x7c7888, 0xa29c92, 0x868a82, 0x908894], joint: 2 }), { pal: 20 }),
+  brick: () => ps1Tex(128, 128, p1Blocks(128, 128, 4, [[0, 44, 84], [20, 58, 100], [8, 50, 92], [30, 70, 110]], { cols: [0x7e7684, 0x8c8478, 0x70697a, 0x968c7e, 0x7a7c72, 0x847a80], joint: 2 }), { pal: 20 }),
   stone: () => ps1Tex(64, 64, (x, y, u, v) => {                            // weathered slab: mottle, lichen, a wandering hairline crack, pits
-    let c = p1mx(p1hx(0x77727e), p1hx(0xa8a29a), p1Fbm(u, v, 4, 51));
+    let c = p1mx(p1hx(0x6c6672), p1hx(0x9c9488), p1Fbm(u, v, 4, 51));
     if (p1Fbm(u, v, 6, 57) > 0.62) c = p1mx(c, p1hx(p1h2(x, y, 8) > 0.5 ? 0x8a9460 : 0x6e8048), 0.6);
-    if (Math.abs(p1Noise(u, v, 3, 3, 63) - 0.5) < 0.018) c = p1sc(c, 0.52); else if (Math.abs(p1Noise(u + 1 / 64, v + 1 / 64, 3, 3, 63) - 0.5) < 0.018) c = p1sc(c, 1.15);
+    if (Math.abs(p1Noise(u, v, 2, 2, 63) - 0.36) < 0.011) c = p1sc(c, 0.52); else if (Math.abs(p1Noise(u + 1 / 64, v + 1 / 64, 2, 2, 63) - 0.36) < 0.011) c = p1sc(c, 1.15);
     const sp = p1h2(x, y, 19); if (sp < 0.05) c = p1sc(c, 0.7); else if (sp > 0.95) c = p1sc(c, 1.14);
     return c;
   }, { pal: 14 }),
