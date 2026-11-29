@@ -332,7 +332,12 @@ function tnDraw(T, mesh, RG, k0, k1, suck0) {
   }
   // last: whatever is still not clear at its size (pinned between her and the wall, a span caught across a limb in a yank) is squeezed thin there
   { const M = tnDraw.m, r0 = k0 === 0 ? 3 * TN_SUB + 1 : 0, GP = tnDraw.g;
-    for (let j = 0; j < NR; j++) GP[j] = j >= r0 ? tnWallGap(C, j * 3) / 1.45 - 0.002 : 1;
+    for (let j = 0; j < NR; j++) { if (j < r0) { GP[j] = 1; continue; }
+      let g = tnWallGap(C, j * 3);
+      if (g < 0.006) { const o = j * 3, dx = C[o] - STO.x, dy = C[o + 1] - STO.y, dz = C[o + 2] - STO.z, rho = Math.sqrt(dx * dx + dy * dy + dz * dz);   // pinned against the wall: just inside it where it really is, as a thread
+        const g2 = tnWallAt(dx / rho, dy / rho, dz / rho, _tw) - rho; if (g2 < 0.006) { const f = (rho - (0.006 - g2)) / rho; C[o] = STO.x + dx * f; C[o + 1] = STO.y + dy * f; C[o + 2] = STO.z + dz * f; }
+        GP[j] = 0.0005; TC[j] = 1; continue; }
+      GP[j] = g / 1.8 - 0.004; }
     for (let j = 0; j < NR; j++) for (let h = 0; h < 2; h++) {
       if (h && j === NR - 1) continue;
       const o = j * 3, need = h ? Math.max(RR[j], RR[j + 1]) : RR[j]; let fit = h ? Math.min(GP[j], GP[j + 1]) : GP[j];
@@ -438,5 +443,6 @@ window.__tent = {
           if (j < RG.n - 1) out.push((RG.c[o] + RG.c[o + 3]) / 2, (RG.c[o + 1] + RG.c[o + 4]) / 2, (RG.c[o + 2] + RG.c[o + 5]) / 2, (RG.r[j] + RG.r[j + 1]) / 2, fl, T.i); } } }
     return out; },
   points: () => tents.filter((T) => T.on).map((T) => Array.from(T.p)),
+  wallGap: (x, y, z) => { tnDraw.m[0] = x; tnDraw.m[1] = y; tnDraw.m[2] = z; return tnWallGap(tnDraw.m, 0); },
 };
 setTimeout(() => { try { const r0 = window.__anim.ropes; window.__anim.ropes = () => r0().concat(window.__tent.points()); } catch (e) {} }, 0);
