@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Camera survey: for scene times across Act IV (or any span), score the directed shot and a ring of candidate cameras around her.
    usage: node tools/cam_survey.js [--html build.html] [--out DIR] [--label before] [--t0 17.5] [--t1 39] [--step 0.25]
-                                   [--size 160x100] [--style ps1] [--times "20,21.5"] [--shots-only] [--sheets] [--top 3] [--follow]
+                                   [--size 160x100] [--style ps1] [--times "20,21.5"] [--shots-only] [--sheets] [--top 3] [--follow] [--models ps1|detailed]
    Per candidate, in the page (window.__st.dbg):
      - the gut walls are re-deformed for that lens (12a_gut_anim opens round the camera), then three small renders:
        colour (exposure: mean / clipped / dark, and her own mean luminance), a mask (her white, everything else black, DoubleSide),
@@ -24,7 +24,9 @@ const PAGE = String.raw`
 window.__probe = (() => {
   const d = window.__st.dbg, THREE = d.THREE, V = THREE.Vector3;
   const mats = { white: new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), whiteS: new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, skinning: true }),
-    black: new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide }), blackS: new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide, skinning: true }) };
+    black: new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide }), blackS: new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide, skinning: true }),
+    // r128 keeps one program per material: instanced meshes with and without instance colours each need their own
+    blackI: new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide }), blackIC: new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide }) };
   let rt = null, buf = null, W0 = 0, H0 = 0;
   const underHer = (o) => { for (let q = o; q; q = q.parent) if (q === d.char) return true; return false; };
   const ghost = (m) => m && (m.blending === THREE.AdditiveBlending || (m.transparent && m.opacity < 0.6));
@@ -36,7 +38,7 @@ window.__probe = (() => {
       if (o.isMesh || o.isSkinnedMesh || o.isInstancedMesh) {
         if (her) { saved.push([o, o.material, o.visible]); o.material = o.isSkinnedMesh ? mats.whiteS : mats.white; }
         else if (mode === 'alone' || ghost(Array.isArray(o.material) ? o.material[0] : o.material)) { saved.push([o, o.material, o.visible]); o.visible = false; }
-        else { saved.push([o, o.material, o.visible]); o.material = o.isSkinnedMesh ? mats.blackS : mats.black; }
+        else { saved.push([o, o.material, o.visible]); o.material = o.isSkinnedMesh ? mats.blackS : o.isInstancedMesh ? (o.instanceColor ? mats.blackIC : mats.blackI) : mats.black; }
       } else if (o.isPoints || o.isLine || o.isSprite) { saved.push([o, o.material, o.visible]); o.visible = false; }
     });
     return () => { for (const [o, m, v] of saved) { o.material = m; o.visible = v; } };
@@ -134,6 +136,7 @@ function score(m, t, T) {
   const p = await b.newPage({ viewport: { width: SW, height: SH } });
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: path.join(__dirname, 'vendor/three-r128.min.js'), contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
+  if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
   const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + String(e.stack || e).slice(0, 800)));
   await p.goto('file://' + path.resolve(opt.html), { timeout: 300000 }); await p.waitForTimeout(1500);
   await p.evaluate(`(() => { const s = window.__st; s.start('director'); s.style(${JSON.stringify(opt.style)}); document.querySelectorAll('details.panel').forEach((d) => d.open = false); document.body.classList.add('clean'); })()`);

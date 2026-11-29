@@ -83,7 +83,7 @@ if (!LOOK.ps1) {
     col: (p) => cMixc(FUR_O, FUR_C, sm(0.0, 0.035, p.z)), uv: (s, a, len) => [a * 2, len * 6] });
 
   for (const L of [R.legL, R.legR]) {
-    const ly = vLoft(0.05, -0.885);
+    const ly = vLoft(-0.005, -0.885);   // starts inside the shorts' leg (the head of the thigh used to reach y 0.05 and poke through the seat panel at the hip pockets)
     loft("skin", "fur", { n: 40, seg: 22, capE: 2, ring: (s) => legRing(L, ly(s)), bump: legBump(L), w: (p) => legW(L, p.y),
       col: (p) => cMixc(FUR_O, FUR_C, 0.42 * sm(0.0, 0.05, -L.s * (p.x - L.s * 0.078)) * sm(-0.35, -0.05, p.y)),
       uv: (s, a, len) => [a * 2, len * 2 / 0.5] });
@@ -201,9 +201,9 @@ if (!LOOK.ps1) {
     loft("skin", "shorts", { n: 20, seg: 40, capS: 2, ring: (s) => torsoRing(sy2(s), 0.011 + 0.004 * sm(0.3, 0, s)), bump: (p, d) => torsoBump(p, d, true), w: torsoW,
       uv: (s, a) => [a, 0.5 + 0.5 * clamp(s, 0, 1)] });
     for (const L of [R.legL, R.legR]) {
-      const ly = vLoft(0.0, -0.165), outer = (p) => sm(0.0, 0.045, L.s * (p.x - L.s * 0.082));
+      const ly = vLoft(0.012, -0.165), outer = (p) => sm(0.0, 0.045, L.s * (p.x - L.s * 0.082));
       wtag("shorts", (p) => 0.85 * outer(p) * sm(-0.118, -0.165, p.y), 0);
-      loft("skin", "shorts", { n: 10, seg: 30, ring: (s) => legRing(L, ly(s), 0.009 + 0.003 * s), w: (p) => legW(L, p.y), uv: (s, a) => [a, 0.42 * (1 - s) + 0.06] });
+      loft("skin", "shorts", { n: 11, seg: 30, capS: 2, ring: (s) => legRing(L, ly(s), 0.009 + 0.003 * s), w: (p) => legW(L, p.y), uv: (s, a) => [a, 0.42 * (1 - s) + 0.06] });   // capped above the top of the leg's fur: the thigh turns with the leg bone and the seat panel with the pelvis, so the leg's own cloth covers its head
       const cy = vLoft(-0.14, -0.178); wtag("shorts", (p) => 0.95 * outer(p), 0);
       loft("skin", "shorts", { n: 5, seg: 30, ring: (s) => legRing(L, cy(s), 0.0145 + 0.005 * Math.sin(s * Math.PI)), w: (p) => legW(L, p.y), uv: (s, a) => [a, 0.01 + 0.07 * s] });
     }
