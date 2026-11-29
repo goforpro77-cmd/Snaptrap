@@ -104,3 +104,10 @@ the materials: affine texture mapping, fog in bands, nearest-filtered small text
   A material shared between an `InstancedMesh` with instance colours and one without breaks in r128 (one program per material):
   give each its own (`foliage` / `foliageM`).
 * `tools/shoot.js --models ps1|detailed` and `node tools/seek_test.js build.html three.js ps1` select the set (localStorage `snaptrap-models`).
+
+**Creature soft body** (07b_softbody.js; goals in 12_maw_anim.js / 12a_gut_anim.js). Funnel, gullet and stomach are mass-spring cages
+(one radial stretch per node, sprung to story goals, neighbour-coupled, volume pressure, held off her by the body proxy), skinned onto a
+fine grid that is clamped out past her per vertex; petals are sprung torsional chains. Seek-safe (reset + pre-roll). The low-poly build
+(`LOOK.ps1`) shows every 2nd vertex of the fine grid and uses small nearest-filtered textures; `GUL_SEG/GUL_RAD/STO_W/STO_H/FUN_SEG`
+are the SHOWN resolutions. For anchoring things on the stomach wall: `stoWallAt(dir, t, out)` / `stoWallNormal(dir, t, out)` (dir: unit V
+from STO; call after gutAnim; normal points into the chamber); see the top of 07b. `node tools/flesh_strip.js` shoots a stepped frame strip.

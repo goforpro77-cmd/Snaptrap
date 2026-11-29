@@ -2155,7 +2155,27 @@ VISTA.shafts = 1;
 /* ===== 07_maw.js ===== */
 /* ---------- the pit maw ----------
    paint (canvases ≤ 1024², painted once at load), the flesh shader (pulsing veins, wet translucent rim, glow from the throat),
-   the funnel throat with ribs and pleats, the wet lip and gums, rows of curved teeth, the skinned petals. */
+   the funnel throat with ribs and pleats, the wet lip and gums, rows of curved teeth, the skinned petals.
+   Two builds, chosen once at load by LOOK.ps1: the detailed creature, and a low-poly one with small painted textures (nearest
+   filter, 15-bit colour). Same scene-graph handles, same rig, same soft-body physics (07b_softbody.js) on both. */
+const MAW_LO = LOOK.ps1;
+/* a creature texture: as painted, or (low-poly build) the same painting boiled down to a small nearest-filtered tile */
+function fleshTex(w, h, draw, mask) {
+  if (!MAW_LO) return canvasTex(w, h, draw);
+  let c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h);
+  const d = Math.max(w, h) >= 1024 ? 8 : 4, tw = Math.max(16, w / d), th = Math.max(16, h / d);
+  while (c.width > tw || c.height > th) {                                   // halve step by step: a clean box filter
+    const n = document.createElement("canvas"); n.width = Math.max(tw, c.width >> 1); n.height = Math.max(th, c.height >> 1);
+    const g = n.getContext("2d"); g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, n.width, n.height); c = n;
+  }
+  if (!mask) {                                                              // 5 bits a channel, ordered dither
+    const g = c.getContext("2d"), img = g.getImageData(0, 0, c.width, c.height), a = img.data, B = [0, 4, 6, 2];
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) { const o = (y * c.width + x) * 4, b = B[(y & 1) * 2 + (x & 1)] - 3; for (let k = 0; k < 3; k++) a[o + k] = clamp(Math.round((a[o + k] + b) / 8) * 8, 0, 255); }
+    g.putImageData(img, 0, 0);
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  return t;
+}
 
 /* -- paint helpers: integer hash, tiling value noise, per-pixel fields, branching veins -- */
 const ihash = (x, y, s) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -2204,7 +2224,7 @@ const stoRuga = (lon, lat) => Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * lon * 
 
 /* -- textures -- */
 const throatVeinLines = (() => { const r = rnd(1201), lines = []; for (let i = 0; i < 16; i++) veinWalk(r, r() * 512, -20 + r() * 1024 * 0.4, Math.PI / 2 + (r() - 0.5) * 0.5, 260 + r() * 240, 4 + r() * 3, 3, lines); return lines; })();
-const throatTex = canvasTex(512, 1024, (g, w, h) => {
+const throatTex = fleshTex(512, 1024, (g, w, h) => {
   const deep = [34, 6, 18], mid = [112, 26, 46], hiC = [178, 74, 84], lipC = [196, 104, 108], sheen = [255, 196, 196];
   paintField(g, w, h, (u, v, o) => {
     mixc(o, deep, mid, v * 1.9); if (v > 0.5) mixc(o, mid, hiC, (v - 0.5) * 2.3); if (v > 0.93) mixc(o, o.slice(), lipC, (v - 0.93) * 14);
@@ -2218,8 +2238,8 @@ const throatTex = canvasTex(512, 1024, (g, w, h) => {
   mucus(g, rnd(1202), w, h, 380, true);
 });
 throatTex.repeat.set(FUN_TILE, 1);
-const throatVein = canvasTex(512, 1024, (g, w, h) => maskVeins(g, w, h, throatVeinLines, true, 1.4));
-const lipTex2 = canvasTex(1024, 128, (g, w, h) => {
+const throatVein = fleshTex(512, 1024, (g, w, h) => maskVeins(g, w, h, throatVeinLines, true, 1.4), true);
+const lipTex2 = fleshTex(1024, 128, (g, w, h) => {
   const a = [96, 22, 38], b = [176, 72, 86], hi = [244, 176, 176];
   paintField(g, w, h, (u, v, o) => {
     const n = fbm(u, v, 48, 4, 31, 3), m = fbm(u, v, 160, 8, 37, 2), bump = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * u * 61 + 3 * n), 4);
@@ -2228,7 +2248,7 @@ const lipTex2 = canvasTex(1024, 128, (g, w, h) => {
   });
   mucus(g, rnd(1301), w, h, 420, false);
 });
-const gumTex = canvasTex(512, 64, (g, w, h) => {
+const gumTex = fleshTex(512, 64, (g, w, h) => {
   const a = [70, 12, 28], b = [150, 48, 66], hi = [250, 190, 190];
   paintField(g, w, h, (u, v, o) => { const n = fbm(u, v, 40, 4, 41, 3); mixc(o, a, b, n); mixc(o, o.slice(), hi, 0.4 * Math.pow(fbm(u, v, 120, 8, 43, 2), 4)); });
   mucus(g, rnd(1302), w, h, 160, false);
@@ -2246,7 +2266,7 @@ function petalVeins(seed) {                         // the midrib and the latera
   return lines;
 }
 const petalVeinLines = petalVeins(1401);
-const petalOutTex = canvasTex(PET_U, PET_V, (g, w, h) => {
+const petalOutTex = fleshTex(PET_U, PET_V, (g, w, h) => {
   const base = [58, 30, 28], mid = [66, 92, 40], tip = [118, 128, 54], edge = [128, 40, 40], spot = [40, 14, 30];
   paintField(g, w, h, (u, v, o) => {
     mixc(o, base, mid, v * 2.2); if (v > 0.45) mixc(o, mid, tip, (v - 0.45) * 1.8);
@@ -2258,7 +2278,7 @@ const petalOutTex = canvasTex(PET_U, PET_V, (g, w, h) => {
   const r = rnd(1402); for (let i = 0; i < 180; i++) { g.fillStyle = `rgba(20,6,16,${0.25 + r() * 0.4})`; g.beginPath(); g.arc(r() * w, r() * h, 0.8 + r() * 2.6, 0, 7); g.fill(); }
   mucus(g, r, w, h, 120, false);
 });
-const petalInTex = canvasTex(PET_U, PET_V, (g, w, h) => {
+const petalInTex = fleshTex(PET_U, PET_V, (g, w, h) => {
   const base = [44, 4, 14], mid = [118, 12, 30], edge = [176, 70, 72];
   paintField(g, w, h, (u, v, o) => {
     mixc(o, base, mid, sm(0, 0.5, v)); const e = Math.abs(u - 0.5) * 2; mixc(o, o.slice(), edge, sm(0.78, 0.98, e));
@@ -2274,13 +2294,13 @@ const petalInTex = canvasTex(PET_U, PET_V, (g, w, h) => {
   }
   mucus(g, r, w, h, 260, true);
 });
-const petalOutVein = canvasTex(PET_U, PET_V, (g, w, h) => maskVeins(g, w, h, petalVeinLines, false, 1.3));
-const veinMaskTiled = canvasTex(512, 512, (g, w, h) => {   // a general vein mask (tiles both ways)
+const petalOutVein = fleshTex(PET_U, PET_V, (g, w, h) => maskVeins(g, w, h, petalVeinLines, false, 1.3), true);
+const veinMaskTiled = fleshTex(512, 512, (g, w, h) => {   // a general vein mask (tiles both ways)
   const r = rnd(1501), lines = [];
   for (let i = 0; i < 14; i++) veinWalk(r, r() * w, r() * h, r() * 6.3, 200 + r() * 160, 3 + r() * 3, 3, lines);
   maskVeins(g, w, h, lines, 2, 1.5);
-});
-const gulletTex = canvasTex(256, 256, (g, w, h) => {        // one ring per tile across u, half the folds per tile around v
+}, true);
+const gulletTex = fleshTex(256, 256, (g, w, h) => {        // one ring per tile across u, half the folds per tile around v
   const lo = [60, 12, 28], hi = [176, 64, 78], sheen = [255, 200, 200];
   paintField(g, w, h, (u, v, o) => {
     const ring = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * u), 5), groove = Math.max(0, Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * (u - 0.06)), 5) - ring);
@@ -2293,7 +2313,7 @@ const gulletTex = canvasTex(256, 256, (g, w, h) => {        // one ring per tile
 });
 gulletTex.repeat.set(NRG, 2);
 const stoVeinLines = (() => { const r = rnd(1701), lines = []; for (let i = 0; i < 9; i++) veinWalk(r, r() * 1024, r() * 512, r() * 6.3, 180 + r() * 140, 1.6 + r() * 1.6, 3, lines); return lines; })();
-const stomachTex2 = canvasTex(1024, 512, (g, w, h) => {
+const stomachTex2 = fleshTex(1024, 512, (g, w, h) => {
   const lo = [44, 8, 20], hi = [164, 58, 66], stain = [84, 74, 26], sheen = [255, 210, 200];
   paintField(g, w, h, (u, v, o) => {
     const rg = stoRuga(u, v), rg2 = stoRuga(u - 0.004, v), n = fbm(u, v, 8, 6, 81, 3), lat = Math.abs(v - 0.5) * 2;
@@ -2304,8 +2324,8 @@ const stomachTex2 = canvasTex(1024, 512, (g, w, h) => {
   raisedVeins(g, stoVeinLines, w, h, 2, "rgba(26,0,14,.42)", "rgba(66,12,36,.55)", "rgba(230,150,170,.16)");
   mucus(g, rnd(1702), w, h, 500, true);
 });
-const stomachVein = canvasTex(1024, 512, (g, w, h) => maskVeins(g, w, h, stoVeinLines, 2, 1.2));
-const poolTex = canvasTex(256, 256, (g, w, h) => {
+const stomachVein = fleshTex(1024, 512, (g, w, h) => maskVeins(g, w, h, stoVeinLines, 2, 1.2), true);
+const poolTex = fleshTex(256, 256, (g, w, h) => {
   paintField(g, w, h, (u, v, o) => { const n = fbm(u, v, 6, 6, 91, 4), f = sm(0.55, 0.8, n); o[0] = 120 + 120 * f; o[1] = 130 + 110 * f; o[2] = 70 + 90 * f; });
   const r = rnd(1801); for (let i = 0; i < 300; i++) { g.strokeStyle = `rgba(255,255,220,${0.15 + r() * 0.3})`; g.lineWidth = 0.8; g.beginPath(); g.arc(r() * w, r() * h, 1 + r() * 4, 0, 7); g.stroke(); }
 });
@@ -2351,6 +2371,45 @@ function weldNormals(geo, groups) {
   const n = geo.attributes.normal.array;
   for (const g of groups) { let x = 0, y = 0, z = 0; for (const i of g) { x += n[i * 3]; y += n[i * 3 + 1]; z += n[i * 3 + 2]; } const l = Math.hypot(x, y, z) || 1; for (const i of g) { n[i * 3] = x / l; n[i * 3 + 1] = y / l; n[i * 3 + 2] = z / l; } }
 }
+/* -- vertex grids. The flesh walls (funnel, gullet, stomach) are (rows x cols) grids whose last column is the seam twin of the
+      first; vertex (r, c) sits at index r * rs + c * cs. The physics and the collision with her run on the `fine` grid; the low-poly
+      build shows every sub-th vertex of it (sbDecimate), the detailed build shows all of it. -- */
+function sbDecimate(geo, rowsF, colsF, rsF, csF, sub) {
+  if (sub === 1) return geo;
+  const rows = (rowsF - 1) / sub + 1, cols = (colsF - 1) / sub + 1, rs = rsF === 1 ? 1 : cols, cs = csF === 1 ? 1 : rows, n = rows * cols;
+  const P0 = geo.attributes.position.array, U0 = geo.attributes.uv.array, N0 = geo.attributes.normal.array, P = new Float32Array(n * 3), U = new Float32Array(n * 2), I = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const v = r * rs + c * cs, f = r * sub * rsF + c * sub * csF; P.set(P0.subarray(f * 3, f * 3 + 3), v * 3); U.set(U0.subarray(f * 2, f * 2 + 2), v * 2); }
+  // winding as the generator's: compare one cell's face normal with its vertex normal
+  const r0 = rowsF >> 1, a = r0 * rsF, b = a + csF, c = a + rsF, e1 = [P0[c * 3] - P0[a * 3], P0[c * 3 + 1] - P0[a * 3 + 1], P0[c * 3 + 2] - P0[a * 3 + 2]], e2 = [P0[b * 3] - P0[a * 3], P0[b * 3 + 1] - P0[a * 3 + 1], P0[b * 3 + 2] - P0[a * 3 + 2]];
+  const fn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], flip = fn[0] * N0[a * 3] + fn[1] * N0[a * 3 + 1] + fn[2] * N0[a * 3 + 2] < 0;
+  for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols - 1; c++) { const A = r * rs + c * cs, B = A + cs, C = A + rs, D = C + cs; if (flip) I.push(A, B, C, B, D, C); else I.push(A, C, B, B, C, D); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("uv", new THREE.BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+  return g;
+}
+/* smooth normals for a grid mesh straight from its neighbours (central differences; the seam wraps): a fraction of the cost of
+   computeVertexNormals + welding. sign: +1 / -1 so they face as the generator's did (sbNormalSign). */
+function sbGridNormals(P, N, rows, cols, rs, cs, sign) {
+  for (let r = 0; r < rows; r++) {
+    const ru = (r > 0 ? r - 1 : r) * rs, rd = (r < rows - 1 ? r + 1 : r) * rs, rb = r * rs;
+    for (let c = 0; c < cols - 1; c++) {
+      const cl = (c === 0 ? cols - 2 : c - 1) * cs, cr = (c + 1) * cs, cc = c * cs, a = (rb + cr) * 3, b = (rb + cl) * 3, d = (rd + cc) * 3, e = (ru + cc) * 3;
+      const ax = P[a] - P[b], ay = P[a + 1] - P[b + 1], az = P[a + 2] - P[b + 2], bx = P[d] - P[e], by = P[d + 1] - P[e + 1], bz = P[d + 2] - P[e + 2];
+      let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = Math.sqrt(nx * nx + ny * ny + nz * nz), o = (rb + cc) * 3;
+      if (l > 1e-12) { const f = sign / l; N[o] = nx * f; N[o + 1] = ny * f; N[o + 2] = nz * f; } else N[o] = N[o + 1] = N[o + 2] = 0;
+    }
+  }
+  for (const r of [0, rows - 1]) {                                          // a pole (the whole row is one point): the mean of the row next to it
+    if (N[r * rs * 3] || N[r * rs * 3 + 1] || N[r * rs * 3 + 2]) continue;
+    const q = (r === 0 ? 1 : rows - 2) * rs; let x = 0, y = 0, z = 0;
+    for (let c = 0; c < cols - 1; c++) { const o = (q + c * cs) * 3; x += N[o]; y += N[o + 1]; z += N[o + 2]; }
+    const l = Math.hypot(x, y, z) || 1; for (let c = 0; c < cols - 1; c++) { const o = (r * rs + c * cs) * 3; N[o] = x / l; N[o + 1] = y / l; N[o + 2] = z / l; }
+  }
+  for (let r = 0; r < rows; r++) { const o = (r * rs + (cols - 1) * cs) * 3, q = r * rs * 3; N[o] = N[q]; N[o + 1] = N[q + 1]; N[o + 2] = N[q + 2]; }
+}
+function sbNormalSign(geo, rows, cols, rs, cs) {
+  const P = geo.attributes.position.array, N0 = Float32Array.from(geo.attributes.normal.array), N = new Float32Array(N0.length); sbGridNormals(P, N, rows, cols, rs, cs, 1);
+  let d = 0; for (let i = 0; i < N.length; i++) d += N[i] * N0[i]; return d >= 0 ? 1 : -1;
+}
 /* her body as spheres around the rig's bones (world space): the walls cling to these and never pass through them */
 const HER_BODY = [["pelvis", 0, 0.02, 0, 0.16], ["spine", 0, 0.16, 0, 0.17], ["neck", 0, -0.12, 0, 0.16], ["head", 0, 0.1, 0.02, 0.13], ["el", "L", 0, 0, 0.065], ["el", "R", 0, 0, 0.065],
   ["hand", "L", 0, -0.04, 0.06], ["hand", "R", 0, -0.04, 0.06], ["kn", "L", 0, 0, 0.085], ["kn", "R", 0, 0, 0.085], ["ft", "L", 0, -0.05, 0.075], ["ft", "R", 0, -0.05, 0.075]];
@@ -2382,31 +2441,32 @@ function cling(x, y, z, pts, w, reach, out) {
 const pitGroup = joint(scene, PIT.x, 0, PIT.z);
 const PROF = [[0.4, -3.62], [0.42, -3.3], [0.5, -3.0], [0.72, -2.3], [1.1, -1.6], [1.38, -1.0], [1.53, -0.5], [1.6, 0.0]];
 const funnelR = (y) => { for (let i = 0; i < PROF.length - 1; i++) { const [r0, y0] = PROF[i], [r1, y1] = PROF[i + 1]; if (y >= y0 && y <= y1) return lerp(r0, r1, (y - y0) / (y1 - y0)); } return RIM; };
-const FUN_SEG = 84, FUN_ROWS = 64;
+const FUN_SUB = MAW_LO ? 2 : 1, FUN_SEG = MAW_LO ? 24 : 72, FUN_ROWS = MAW_LO ? 16 : 52, FUN_SEGF = FUN_SEG * FUN_SUB, FUN_ROWSF = FUN_ROWS * FUN_SUB;   // shown / fine (physics) resolution
 {
   const pts = [];                 // sampled from the same piecewise profile the poses use, softened at the joints
-  for (let j = 0; j <= FUN_ROWS; j++) {
-    const y = lerp(-3.62, 0.05, j / FUN_ROWS);
+  for (let j = 0; j <= FUN_ROWSF; j++) {
+    const y = lerp(-3.62, 0.05, j / FUN_ROWSF);
     const fr = (yy) => (yy > 0 ? lerp(1.6, 1.66, yy / 0.05) : funnelR(yy));
     let r = fr(y); if (y < -0.12 && y > -3.5) r = 0.5 * r + 0.25 * fr(y - 0.08) + 0.25 * fr(y + 0.08);
     pts.push(new THREE.Vector2(r, y));
   }
   const phi0 = Math.atan2(-away.x, -away.z);                      // the seam sits on the far side from her
-  const geo = new THREE.LatheGeometry(pts, FUN_SEG, phi0);
-  const p = geo.attributes.position, np = pts.length;
+  const fine = new THREE.LatheGeometry(pts, FUN_SEGF, phi0), geo0 = fine;
+  const p = fine.attributes.position, np = pts.length, sculpt = MAW_LO ? 0.45 : 1;                  // (the low-poly build leaves most of the ribs to the paint)
   for (let idx = 0; idx < p.count; idx++) {
-    const i = Math.floor(idx / np), j = idx % np, u = i / FUN_SEG, v = j / (np - 1);
+    const i = Math.floor(idx / np), j = idx % np, u = i / FUN_SEGF, v = j / (np - 1);
     const rib = funRib(v) * sm(0.03, 0.12, v) * (1 - sm(0.86, 0.95, v)), pl = funPleat(u % 1, v) * (1 - sm(0.85, 0.97, v)) * (1 + 1.5 * sm(0.15, 0, v));
     const lump = (fbm(u % 1, v, 10, 12, 21, 2) - 0.5) * 0.05 * (1 - sm(0.9, 1, v));
-    const r = Math.hypot(p.getX(idx), p.getZ(idx)), dr = -(0.055 * rib + 0.03 * pl) + lump, k = Math.max(0.2, (r + dr) / r);
+    const r = Math.hypot(p.getX(idx), p.getZ(idx)), dr = (-(0.055 * rib + 0.03 * pl) + lump) * sculpt, k = Math.max(0.2, (r + dr) / r);
     p.setXYZ(idx, p.getX(idx) * k, p.getY(idx), p.getZ(idx) * k);
   }
-  geo.computeVertexNormals();
+  fine.computeVertexNormals();
+  const geo = sbDecimate(fine, np, FUN_SEGF + 1, 1, np, FUN_SUB);
   const funnelMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x685252, map: throatTex, side: THREE.BackSide, specular: 0x0c0708, shininess: 60 }),
     { vein: throatVein, veinCol: 0xc02040, veinBase: 0.05, wave: -5.5, waveK: 9, rimCol: 0x801a28, rim: 0.3, glowCol: 0x9a2a0e, glowY: [-1.2, -3.6] });
   const funnel = new THREE.Mesh(geo, funnelMat);
   funnel.receiveShadow = true; pitGroup.add(funnel);
-  funnel.userData.base = Float32Array.from(p.array); funnel.userData.seams = seamGroups(geo); funnel.userData.np = np;
+  funnel.userData.base = Float32Array.from(p.array); funnel.userData.np = np; funnel.userData.phi0 = phi0; funnel.userData.nsign = sbNormalSign(geo0, np, FUN_SEGF + 1, 1, np);   // base: the fine grid, at rest
   pitGroup.userData.funnel = funnel; funnel.userData.glow0 = funnelMat.userData.flesh.uGlowCol.value.clone();
 }
 /* -- the lip: a thick lumpy wet ring, and inside it a ridge of gums studded with nodules -- */
@@ -2422,14 +2482,14 @@ function lumpyTorus(R0, tube, segT, segR, seed, amp) {
   geo.computeVertexNormals(); weldNormals(geo, seamGroups(geo)); return geo;
 }
 {
-  const lip = new THREE.Mesh(lumpyTorus(RIM + 0.05, 0.12, 16, 160, 101, 0.22), lipMat);
+  const lip = new THREE.Mesh(MAW_LO ? lumpyTorus(RIM + 0.05, 0.12, 5, 24, 101, 0.1) : lumpyTorus(RIM + 0.05, 0.12, 16, 160, 101, 0.22), lipMat);
   lip.rotation.x = Math.PI / 2; lip.position.y = 0.03; lip.receiveShadow = true; lip.castShadow = true; pitGroup.add(lip);
-  const gum = new THREE.Mesh(lumpyTorus(RIM - 0.08, 0.075, 12, 140, 107, 0.35), gumMat);
+  const gum = new THREE.Mesh(MAW_LO ? lumpyTorus(RIM - 0.08, 0.075, 4, 24, 107, 0.15) : lumpyTorus(RIM - 0.08, 0.075, 12, 140, 107, 0.35), gumMat);
   gum.rotation.x = Math.PI / 2; gum.position.y = -0.1; gum.receiveShadow = true; pitGroup.add(gum);
   pitGroup.userData.lip = lip; pitGroup.userData.gum = gum;
   // gum nodules: a ring of wet knuckles, bunched between the teeth
   const r = rnd(202), nod = joint(pitGroup); pitGroup.userData.nodules = nod;
-  const N = 70, im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), gumMat, N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+  const N = MAW_LO ? 28 : 70, im = new THREE.InstancedMesh(MAW_LO ? new THREE.SphereGeometry(1, 5, 3) : new THREE.SphereGeometry(1, 10, 8), gumMat, N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
   for (let i = 0; i < N; i++) {
     const a = (i / N) * Math.PI * 2 + r() * 0.06, s = 0.03 + r() * 0.05 * (r() < 0.2 ? 1.8 : 1), y = -0.06 - r() * 0.2, rr = funnelR(y) - 0.07 - r() * 0.04;
     q.setFromEuler(new THREE.Euler(r() * 0.4, -a, r() * 0.4));
@@ -2439,7 +2499,7 @@ function lumpyTorus(R0, tube, segT, segR, seed, amp) {
 }
 /* -- teeth: rows of curved, blade-flattened fangs of varied size and hook, enamel stained toward the gum -- */
 const toothMat = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x4a4440, shininess: 70 });
-function toothGeo(len, rad, curve, flat = 0.62, seg = 8, rs = 7) {
+function toothGeo(len, rad, curve, flat = 0.62, seg = MAW_LO ? 3 : 8, rs = MAW_LO ? 3 : 7) {
   const P = [], C = [], I = [], c = new V(), gumC = [0.5, 0.16, 0.2], mid = [0.86, 0.74, 0.52], tip = [1, 0.97, 0.9];
   let th = 0;
   for (let i = 0; i <= seg; i++) {
@@ -2494,7 +2554,7 @@ const petalGeo = (() => {
   const P = [], UV = [], SI = [], SW = [], C = [], G = [[], [], []];
   const skin = (z) => { let k = 0; while (k < PB_Z.length - 1 && z > PB_Z[k + 1]) k++; if (k === PB_Z.length - 1) return [k, 0, 1, 0]; const w = (z - PB_Z[k]) / (PB_Z[k + 1] - PB_Z[k]); return [k, k + 1, 1 - w, w]; };
   const add = (x, y, z, u, v, col, zs = z) => { P.push(x, y, z); UV.push(u, v); const s = skin(zs); SI.push(s[0], s[1], 0, 0); SW.push(s[2], s[3], 0, 0); C.push(...(col || [1, 1, 1])); return P.length / 3 - 1; };
-  const NU = 18, NV = 30, q = new V(), grid = [[], []];
+  const NU = MAW_LO ? 4 : 18, NV = MAW_LO ? 8 : 30, q = new V(), grid = [[], []];
   for (let f = 0; f < 2; f++) for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const u = -1 + 2 * i / NU, v = j / NV; petalPoint(u, v, f === 1, q); grid[f].push(add(q.x, q.y, q.z, (u + 1) / 2, v)); }
   const at = (f, i, j) => grid[f][j * (NU + 1) + i];
   for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
@@ -2512,14 +2572,14 @@ const petalGeo = (() => {
     for (let k = 0; k < p.count; k++) { pv.set(p.getX(k), p.getY(k), p.getZ(k)).applyMatrix4(m4); add(pv.x, pv.y, pv.z, 0.5, 0.5, [c.getX(k), c.getY(k), c.getZ(k)], pos.z); }
     const ix = geo.index.array; for (let k = 0; k < ix.length; k++) G[2].push(base + ix[k]);
   };
-  for (let k = 0; k < 13; k++) for (const s of [-1, 1]) {                            // marginal spines: out, forward and hooked toward the inner face, so shut petals interlock
+  for (let k = 0; k < 13; k++) for (const s of [-1, 1]) {   if (MAW_LO && k % 2) continue;   // marginal spines: out, forward and hooked toward the inner face, so shut petals interlock
     const v = 0.2 + k * 0.058 + (r() - 0.5) * 0.02, pos = petalPoint(s * 0.97, v, false, new V()); pos.y = petalMid(s, v);
     const dir = new V(s, -0.45 - 0.2 * r(), 0.35 + 0.3 * v).normalize(), L = (0.12 + 0.16 * Math.sin(Math.PI * v) + 0.05 * r()) * (k % 3 === 1 ? 1.25 : 1);
     spine(TOOTH_V[k % 2 ? 1 : 3], pos, dir, new V(0, -1, 0.3), L, 0.55 + 0.2 * r());
   }
-  for (let k = 0; k < 6; k++) { const v = 0.16 + k * 0.12, pos = petalPoint(0, v, false, new V()); spine(TOOTH_V[0], pos.addScaledVector(new V(0, 1, 0), -0.005), new V(0, 1, 0.7), new V(0, 0, 1), 0.07 + 0.03 * Math.sin(Math.PI * v), 0.9); }
-  for (let k = 0; k < 5; k++) for (const s of [-1, 1]) { const v = 0.3 + k * 0.12, u = s * 0.5, pos = petalPoint(u, v, false, new V()); spine(TOOTH_V[2], pos, new V(s * 0.4, 1, 0.5), new V(0, 0, 1), 0.05 + 0.02 * r(), 0.9); }
-  for (const [u, v] of [[-0.25, 0.42], [0.25, 0.42], [0, 0.58], [-0.18, 0.7], [0.18, 0.7]]) { const pos = petalPoint(u, v, true, new V()); spine(TOOTH_V[2], pos, new V(0, -1, 0.15), new V(0, 0, 1), 0.09, 0.35); }   // trigger hairs
+  for (let k = 0; k < 6; k += MAW_LO ? 2 : 1) { const v = 0.16 + k * 0.12, pos = petalPoint(0, v, false, new V()); spine(TOOTH_V[0], pos.addScaledVector(new V(0, 1, 0), -0.005), new V(0, 1, 0.7), new V(0, 0, 1), 0.07 + 0.03 * Math.sin(Math.PI * v), 0.9); }
+  for (let k = 0; k < (MAW_LO ? 0 : 5); k++) for (const s of [-1, 1]) { const v = 0.3 + k * 0.12, u = s * 0.5, pos = petalPoint(u, v, false, new V()); spine(TOOTH_V[2], pos, new V(s * 0.4, 1, 0.5), new V(0, 0, 1), 0.05 + 0.02 * r(), 0.9); }
+  for (const [u, v] of MAW_LO ? [[0, 0.58]] : [[-0.25, 0.42], [0.25, 0.42], [0, 0.58], [-0.18, 0.7], [0.18, 0.7]]) { const pos = petalPoint(u, v, true, new V()); spine(TOOTH_V[2], pos, new V(0, -1, 0.15), new V(0, 0, 1), 0.09, 0.35); }   // trigger hairs
   { const pos = petalPoint(0, 0.975, false, new V()); pos.y = petalMid(0, 0.975); spine(TOOTH_V[1], pos, new V(0, -0.15, 1), new V(0, -1, 0), 0.44, 0.9); }   // the tip fang
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3));
@@ -2569,26 +2629,29 @@ const gulletCurve = new THREE.CatmullRomCurve3([
 ], false, "catmullrom", 0.5);
 const gutMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gulletTex, vertexColors: true, side: THREE.DoubleSide, specular: 0x100a0a, shininess: 120 }),
   { vein: veinMaskTiled, rep: [1 / 3, 1], veinCol: 0xb02838, veinBase: 0.03, wave: -6, waveK: 6, rimCol: 0x701628, rim: 0.3 });
-const GUL_SEG = 120, GUL_RAD = 28, GUL_R = 0.4;
-const gullet = new THREE.Mesh(new THREE.TubeGeometry(gulletCurve, GUL_SEG, GUL_R, GUL_RAD, false), gutMat);
+// shown resolution (GUL_SEG x GUL_RAD, STO_W x STO_H) and the fine grid the physics and her collision run on (x GUT_SUB); see 07_maw.js
+const GUT_SUB = MAW_LO ? 2 : 1, GUL_SEG = MAW_LO ? 36 : 96, GUL_RAD = MAW_LO ? 10 : 24, GUL_R = 0.4, GUL_SEGF = GUL_SEG * GUT_SUB, GUL_RADF = GUL_RAD * GUT_SUB;
+const gulletFine = new THREE.TubeGeometry(gulletCurve, GUL_SEGF, GUL_R, GUL_RADF, false);
+const gullet = new THREE.Mesh(sbDecimate(gulletFine, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1, GUT_SUB), gutMat);
 gullet.receiveShadow = true; gullet.frustumCulled = false; scene.add(gullet);
-gullet.userData.base = Float32Array.from(gullet.geometry.attributes.position.array);
-gullet.userData.centers = []; for (let i = 0; i <= GUL_SEG; i++) gullet.userData.centers.push(gulletCurve.getPointAt(i / GUL_SEG));
-gullet.userData.seams = seamGroups(gullet.geometry);
+gullet.userData.base = Float32Array.from(gulletFine.attributes.position.array);                     // the fine grid, at rest
+gullet.userData.nsign = sbNormalSign(gulletFine, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1);
+gullet.userData.centers = []; for (let i = 0; i <= GUL_SEG; i++) gullet.userData.centers.push(gulletCurve.getPointAt(i / GUL_SEG));   // per shown ring
 gullet.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(gullet.geometry.attributes.position.count * 3).fill(1), 3));
 // vertex colours carry the folds' shading (deep in the creases, bright on the crests), updated as the walls move, so the
 // rugae read even under the light from the middle of the chamber that hits every wall head-on
 const stomachMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x987472, map: stomachTex2, vertexColors: true, side: THREE.DoubleSide, specular: 0x0e0808, shininess: 140 }),
   { vein: stomachVein, veinCol: 0x7a1c26, veinBase: 0.03, wave: 3, waveK: 10, rimCol: 0x5a1220, rim: 0.3 });
-const STO_W = 80, STO_H = 56;
-const stomach = new THREE.Mesh(new THREE.SphereGeometry(1, STO_W, STO_H), stomachMat);
+const STO_W = MAW_LO ? 28 : 64, STO_H = MAW_LO ? 18 : 42, STO_WF = STO_W * GUT_SUB, STO_HF = STO_H * GUT_SUB;
+const stomachFine = new THREE.SphereGeometry(1, STO_WF, STO_HF);
+const stomach = new THREE.Mesh(sbDecimate(stomachFine, STO_HF + 1, STO_WF + 1, STO_WF + 1, 1, GUT_SUB), stomachMat);
 stomach.position.copy(STO); stomach.scale.copy(STO_R); stomach.receiveShadow = true; stomach.frustumCulled = false; scene.add(stomach);
-stomach.userData.base = Float32Array.from(stomach.geometry.attributes.position.array);
-stomach.userData.uv = stomach.geometry.attributes.uv.array; stomach.userData.seams = seamGroups(stomach.geometry);
+stomach.userData.base = Float32Array.from(stomachFine.attributes.position.array);                   // the fine grid (unit sphere), at rest
+stomach.userData.uv = Float32Array.from(stomachFine.attributes.uv.array); stomach.userData.nsign = sbNormalSign(stomachFine, STO_HF + 1, STO_WF + 1, STO_WF + 1, 1);
 stomach.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(stomach.geometry.attributes.position.count * 3).fill(1), 3));
 const gutStuff = joint(scene, STO.x, 0, STO.z);                               // everything that sits in the stomach, in stomach-relative coordinates (y absolute)
 // the pool: a polar grid fine enough to carry ripples, acid-yellow with scum
-const POOL_RINGS = 26, POOL_SEGS = 72;
+const POOL_RINGS = MAW_LO ? 6 : 22, POOL_SEGS = MAW_LO ? 16 : 64;
 const pool = (() => {
   const P = [0, 0, 0], UV = [0.5, 0.5], I = [];
   for (let i = 1; i <= POOL_RINGS; i++) for (let j = 0; j < POOL_SEGS; j++) { const r = Math.pow(i / POOL_RINGS, 0.85), a = (j / POOL_SEGS) * Math.PI * 2; P.push(Math.cos(a) * r, Math.sin(a) * r, 0); UV.push(0.5 + 0.5 * Math.cos(a) * r, 0.5 + 0.5 * Math.sin(a) * r); }
@@ -2599,7 +2662,7 @@ const pool = (() => {
   return new THREE.Mesh(g, new THREE.MeshPhongMaterial({ color: 0x5a6020, map: poolTex, emissive: 0x141c04, specular: 0xffffe0, shininess: 120, side: THREE.DoubleSide, transparent: true, opacity: 0.84, depthWrite: false }));
 })();
 pool.renderOrder = 2;
-pool.rotation.x = -Math.PI / 2; pool.scale.set(1.3, 1.1, 1); pool.position.y = POOL_Y0; gutStuff.add(pool);
+pool.rotation.x = -Math.PI / 2; pool.position.y = POOL_Y0; pool.frustumCulled = false; gutStuff.add(pool);   // (its rim is laid along the stomach wall every frame: 12a)
 pool.userData.base = Float32Array.from(pool.geometry.attributes.position.array);
 { // what it has kept: a skull, ribs, a boot, a canteen, a hat brim, a coil of rope; the last camper is down here
   const boneM = lam(0xd8d0b8), r = rnd(404);
@@ -2616,7 +2679,7 @@ pool.userData.base = Float32Array.from(pool.geometry.attributes.position.array);
 const BUB_N = 90, bubPos = new Float32Array(BUB_N * 3), bubGeo = new THREE.BufferGeometry(); bubGeo.setAttribute("position", new THREE.BufferAttribute(bubPos, 3));
 const bubbles = new THREE.Points(bubGeo, new THREE.PointsMaterial({ color: 0xfff8d0, size: 2.5, sizeAttenuation: false })); bubbles.frustumCulled = false; bubbles.visible = false; noOutline.add(bubbles);
 const DOME_N = 34;
-const domes = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhongMaterial({ color: 0xc8c070, emissive: 0x202808, specular: 0xffffff, shininess: 200, transparent: true, opacity: 0.7, depthWrite: false }), DOME_N);
+const domes = new THREE.InstancedMesh(MAW_LO ? new THREE.SphereGeometry(1, 5, 2, 0, Math.PI * 2, 0, Math.PI / 2) : new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhongMaterial({ color: 0xc8c070, emissive: 0x202808, specular: 0xffffff, shininess: 200, transparent: true, opacity: 0.7, depthWrite: false }), DOME_N);
 domes.frustumCulled = false; domes.visible = false; domes.renderOrder = 3; noOutline.add(domes);
 // what is left of her: a skeleton on its side in the flooded chamber, her boots still on it, the belt and the thigh strap, the tie out of the hair
 const bones = joint(scene, 0, 0, 0); bones.visible = false;
@@ -2637,7 +2700,7 @@ const bones = joint(scene, 0, 0, 0); bones.visible = false;
   bm(new THREE.TorusGeometry(0.03, 0.01, 6, 16), -0.2, 0.025, 0.75, Math.PI / 2, 0, 0, lam(0x8f2e26));                           // the hair tie
 }
 // two sphincters: the throat under the funnel and the second mouth at the top of the stomach. Rings of puckered gum lobes that part.
-const lobeGeo = (() => { const g = new THREE.SphereGeometry(1, 16, 12), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.12 * Math.sin(z * 9) * (1 - Math.abs(y)) - 0.1 * Math.max(0, -x); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); return g; })();
+const lobeGeo = (() => { const g = MAW_LO ? new THREE.SphereGeometry(1, 6, 4) : new THREE.SphereGeometry(1, 16, 12), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.12 * Math.sin(z * 9) * (1 - Math.abs(y)) - 0.1 * Math.max(0, -x); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); return g; })();
 function sphincter(center, n, bulb) { const g = joint(scene, center.x, center.y, center.z); g.userData.r0 = 0; const lipM = gumMat;
   for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; const m = new THREE.Mesh(lobeGeo, lipM); m.scale.set(bulb, bulb * 0.6, bulb * 1.25); m.rotation.y = -a; m.userData.a = a; m.castShadow = true; g.add(m); } return g; }
 const throatRing = sphincter(PIT.clone().setY(-3.5), 12, 0.19), cardiaRing = sphincter(STO_TOP, 13, 0.2);
@@ -2649,6 +2712,230 @@ const gutLight = new THREE.PointLight(0xff7a58, 0, 8, 1.25); scene.add(gutLight)
 const gutLight2 = new THREE.PointLight(0xd0b860, 0, 3.2, 1.5); scene.add(gutLight2);
 gullet.visible = stomach.visible = gutStuff.visible = throatRing.visible = cardiaRing.visible = false;
 const inGut = (t) => escapeAt === null && t > T_SNAP + 0.05 && t < T_AFTER;
+/* ===== 07b_softbody.js ===== */
+/* ---------- the creature's soft body: mass-spring flesh on low-res control cages, skinned onto the visible walls ----------
+   FOR OTHER CHUNKS (the stomach tentacles anchor their roots with these):
+
+     stoWallAt(dir, t, out) -> out      dir: unit V pointing out from STO (world axes); t: scene time; out: V (world).
+                                        The point of the stomach's inner wall whose rest bearing from STO is dir, where the simulated
+                                        surface has it this frame (breathing, crushing waves, the clench, the bulge round her, the
+                                        jiggle). It is the same material point from frame to frame, so a root planted there rides the
+                                        flesh; it lies within a few cm of where the ray STO + s*dir meets the wall.
+     stoWallNormal(dir, t, out) -> out  the unit normal of the wall there, pointing INTO the chamber.
+
+   Both read the surface gutAnim(t) left behind, so call them after gutAnim in the frame (17_game runs pitAnim, gutAnim, then the
+   rest). Before the stomach has been simulated for a time near t (page load, a seek not yet stepped, outside inGut) they fall back
+   to the analytic wall (the ellipsoid at its clench for t), so they are always safe to call. Cost: ~0.2 µs a call. dir need not
+   be exactly unit. Avoid the top cap (dir.y > 0.85: the cardia neck) and expect the pool below poolYAt(t).
+   STO_WALL.t is the scene time the surface was last simulated for (null: never).
+
+   HOW IT WORKS. Each wall (funnel, gullet, stomach) is a grid of spokes out from its axis / centre. A coarse cage of nodes
+   (sbCage, ~200 per wall) carries one degree of freedom each, the radial stretch k of its spoke (1 = rest), and is a mass-spring
+   lattice: every node is sprung to its story goal (peristaltic waves, the gulp, the squeeze, the crushing waves of the clench,
+   breathing, flinches: all of them goals / pressures, never positions), coupled to its four neighbours (so a shove travels through
+   the flesh as a wave and rings down), under a volume pressure (flesh pushed out here pulls it in around: it squeezes back), damped,
+   and unilaterally constrained by her body: a node cannot be nearer the axis than the capsules of her proxy (11b) reach in its
+   patch. Semi-implicit Euler at a fixed ~1/60 s from the scene-time delta; on a seek (|dt| > 0.25 s or time going backwards)
+   the cage is reset to its goal half a second earlier and pre-rolled to t against her current pose (sbAdvance), so scrubbing lands
+   in the same jiggle as playing through. The fine wall grid is then skinned from the cage (separable cubic B-spline of k, two
+   passes), sculpted with the folds (which buckle deeper where the cage is compressed), and last, per fine vertex, clamped out
+   past every part of her on its own spoke (the hard no-clip guarantee the clip check measures), the clamp spread into a bulge.
+   The petals are chains of torsional springs with inertial coupling (sbPetals): the hinge is servoed to the story angle against
+   a hard stop, each bone further out is thrown by the acceleration of the ones before it: lag, whip, ring-out. ---------- */
+const SB_H = 1 / 60, SB_MAXSTEPS = 12;
+const _sbck = { seek: false, steps: 0, h: 0 };
+function sbClock(o, t) {
+  const seek = o.lastT === null || o.lastT === undefined || t < o.lastT - 1e-6 || t - o.lastT > 0.25, dT = seek ? 0 : t - o.lastT; o.lastT = t;
+  const steps = seek || dT < 1e-5 ? 0 : Math.min(SB_MAXSTEPS, Math.max(1, Math.round(dT / SB_H)));
+  _sbck.seek = seek; _sbck.steps = steps; _sbck.h = steps ? dT / steps : 0; return _sbck;
+}
+/* a scalar on a spring (lip, sphincters): follows its target with weight, overshoots, settles. Seek: snaps to the target. */
+function sbSpring(w, zeta) { return { x: 0, v: 0, tg: 0, lastT: null, w, zeta }; }
+function sbSpringTo(s, t, target) {
+  const ck = sbClock(s, t);
+  if (ck.seek) { s.x = s.tg = target; s.v = 0; return s.x; }
+  const t0 = s.tg, damp = Math.exp(-2 * s.zeta * s.w * ck.h);
+  for (let i = 1; i <= ck.steps; i++) { const g = t0 + (target - t0) * (i / ck.steps); s.v = (s.v + s.w * s.w * (g - s.x) * ck.h) * damp; s.x += s.v * ck.h; }
+  if (ck.steps) s.tg = target;
+  return s.x;
+}
+
+/* -- the cage: CR rows x CC columns of nodes (columns wrap), state k (radial stretch) and its rate v -- */
+function sbCage(CR, CC, o) {
+  const n = CR * CC, f1 = () => new Float32Array(n).fill(1);
+  return Object.assign({ CR, CC, n, k: f1(), v: new Float32Array(n), g0: f1(), g1: f1(), u: new Float32Array(n), need: new Float32Array(n), pin: new Float32Array(n),
+    rm: new Float32Array(CR), pr: new Float32Array(CR), w2: 256, zeta: 0.2, c2: 400, kv: 150, win: 3, kmin: 0.25, kmax: 1.5 }, o);
+}
+/* steps of h: goals blend from g0 (last frame's) to g1 (this frame's) across them */
+function sbStep(C, steps, h) {
+  const CR = C.CR, CC = C.CC, n = C.n, k = C.k, v = C.v, g0 = C.g0, g1 = C.g1, u = C.u, need = C.need, pin = C.pin, rm = C.rm, pr = C.pr, w2 = C.w2, c2 = C.c2, win = C.win;
+  const damp = Math.exp(-2 * C.zeta * Math.sqrt(w2) * h);
+  for (let s = 1; s <= steps; s++) {
+    const a = s / steps;
+    for (let r = 0, i = 0; r < CR; r++) { let m = 0; for (let c = 0; c < CC; c++, i++) { const uu = k[i] - (g0[i] + (g1[i] - g0[i]) * a); u[i] = uu; m += uu; } rm[r] = m / CC; }
+    if (win >= CR) { let m = 0; for (let r = 0; r < CR; r++) m += rm[r]; pr.fill(m / CR); }             // volume: the mean stretch over a window of rows
+    else for (let r = 0; r < CR; r++) { let m = 0, q = 0; for (let j = Math.max(0, r - win); j <= Math.min(CR - 1, r + win); j++) { m += rm[j]; q++; } pr[r] = m / q; }
+    for (let r = 0, i = 0; r < CR; r++) {
+      const up = r > 0 ? -CC : 0, dn = r < CR - 1 ? CC : 0, P = C.kv * pr[r];
+      for (let c = 0; c < CC; c++, i++) {
+        const l = c === 0 ? i + CC - 1 : i - 1, rr = c === CC - 1 ? i - CC + 1 : i + 1, uu = u[i];
+        v[i] = (v[i] + (-w2 * uu + c2 * (0.25 * (u[l] + u[rr] + u[i + up] + u[i + dn]) - uu) - P) * h) * damp;
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      let x = k[i] + v[i] * h; const nd = need[i];
+      if (x < nd) { x = nd; if (v[i] < 0) v[i] = 0; }                                                    // her body: the flesh rests on it, inelastic
+      if (x < C.kmin) { x = C.kmin; if (v[i] < 0) v[i] = 0; } else if (x > C.kmax) { x = C.kmax; if (v[i] > 0) v[i] = 0; }
+      const p = pin[i]; if (p > 0) { x += (g0[i] + (g1[i] - g0[i]) * a - x) * p; v[i] *= 1 - p; }      // where the wall is sewn to something rigid
+      k[i] = x;
+    }
+  }
+}
+/* -- a wall: the mesh, its fine grid (rowsF x colsF, strides rsF / csF), the shown grid (every sub-th vertex), and the cage -- */
+function sbBspline(x, taps, wts, o, n, wrap) {
+  const i0 = Math.floor(x), t = x - i0, t2 = t * t, t3 = t2 * t, w = [(1 - 3 * t + 3 * t2 - t3) / 6, (3 * t3 - 6 * t2 + 4) / 6, (-3 * t3 + 3 * t2 + 3 * t + 1) / 6, t3 / 6];
+  for (let a = 0; a < 4; a++) { const q = i0 - 1 + a; taps[o + a] = wrap ? ((q % n) + n) % n : Math.max(0, Math.min(n - 1, q)); wts[o + a] = w[a]; }
+}
+function sbWall(mesh, rowsF, colsF, rsF, csF, sub, CR, CC, o) {
+  const nF = rowsF * colsF, rows = (rowsF - 1) / sub + 1, cols = (colsF - 1) / sub + 1, rs = rsF === 1 ? 1 : cols, cs = csF === 1 ? 1 : rows, nc = CR * CC;
+  const W = { mesh, rowsF, colsF, rsF, csF, nF, sub, rows, cols, rs, cs, n: rows * cols, base: mesh.userData.base, nsign: mesh.userData.nsign, lastT: null,
+    WS: new Float32Array(nF * 3), PM: new Float32Array(nF), PQ: new Float32Array(nF), KF: new Float32Array(nF).fill(1), cage: sbCage(CR, CC, o), tmp: new Float32Array(CR * colsF),
+    colTap: new Int32Array(colsF * 4), colW: new Float32Array(colsF * 4), rowTap: new Int32Array(rowsF * 4), rowW: new Float32Array(rowsF * 4),
+    nodeRow: new Int32Array(rowsF), nodeCol: new Int32Array(colsF), nMax: new Float32Array(nc), nSum: new Float32Array(nc), nCnt: new Float32Array(nc) };
+  for (let j = 0; j < colsF; j++) { const x = (j / (colsF - 1)) * CC; sbBspline(x, W.colTap, W.colW, j * 4, CC, true); W.nodeCol[j] = Math.round(x) % CC; }
+  for (let i = 0; i < rowsF; i++) { const y = (i / (rowsF - 1)) * (CR - 1); sbBspline(y, W.rowTap, W.rowW, i * 4, CR, false); W.nodeRow[i] = Math.round(y); }
+  mesh.userData.wall = W;
+  return W;
+}
+/* cage k -> KF on the fine grid */
+function sbInterp(W) {
+  const C = W.cage, k = C.k, CC = C.CC, CR = C.CR, tmp = W.tmp, KF = W.KF, colsF = W.colsF, rowsF = W.rowsF, rsF = W.rsF, csF = W.csF, cT = W.colTap, cW = W.colW, rT = W.rowTap, rW = W.rowW;
+  for (let r = 0; r < CR; r++) { const b = r * CC, t0 = r * colsF; for (let j = 0, o = 0; j < colsF; j++, o += 4) tmp[t0 + j] = cW[o] * k[b + cT[o]] + cW[o + 1] * k[b + cT[o + 1]] + cW[o + 2] * k[b + cT[o + 2]] + cW[o + 3] * k[b + cT[o + 3]]; }
+  for (let i = 0; i < rowsF; i++) {
+    const o = i * 4, a0 = rT[o] * colsF, a1 = rT[o + 1] * colsF, a2 = rT[o + 2] * colsF, a3 = rT[o + 3] * colsF, w0 = rW[o], w1 = rW[o + 1], w2 = rW[o + 2], w3 = rW[o + 3], b = i * rsF;
+    for (let j = 0; j < colsF; j++) KF[b + j * csF] = w0 * tmp[a0 + j] + w1 * tmp[a1 + j] + w2 * tmp[a2 + j] + w3 * tmp[a3 + j];
+  }
+}
+/* what her body asks of the cage: per node, between the mean and the largest stretch its patch of fine vertices needs to clear her */
+function sbNeedEnd(W, mix) {
+  const C = W.cage, nd = C.need, mx = W.nMax, sm_ = W.nSum, ct = W.nCnt;
+  for (let i = 0; i < C.n; i++) { if (ct[i] > 0) { const m = sm_[i] / ct[i]; nd[i] = Math.min(C.kmax, m + (mx[i] - m) * mix); } else nd[i] = 0; mx[i] = sm_[i] = ct[i] = 0; }
+}
+/* the clamp-out PM (how far each fine vertex must move out along its spoke), spread into the flesh round it. Detailed build: a
+   max-preserving blur (11b spreadPush). Low-poly build: the largest ask within one shown cell each way, so that the big triangles
+   between shown vertices clear whatever of her lies between their spokes. Returns the first and last row touched in W.sr. */
+function sbSpread(W, r0, r1) {
+  const sub = W.sub, rowsF = W.rowsF, colsF = W.colsF, rsF = W.rsF, csF = W.csF, PM = W.PM, PQ = W.PQ;
+  if (sub === 1) { r0 = Math.max(0, r0 - 3); r1 = Math.min(rowsF - 1, r1 + 3); spreadPush(PM, PQ, rowsF, rsF, colsF, csF, r0, r1, 3); W.sr0 = r0; W.sr1 = r1; return; }
+  const a = Math.max(0, r0 - sub), b = Math.min(rowsF - 1, r1 + sub), per = colsF - 1;
+  for (let r = Math.max(0, r0); r <= Math.min(rowsF - 1, r1); r++) for (let c = 0; c < per; c++) { let m = 0; for (let d = -sub; d <= sub; d++) { const q = PM[r * rsF + ((c + d + per) % per) * csF]; if (q > m) m = q; } PQ[r * rsF + c * csF] = m; }
+  for (let r = a; r <= b; r++) for (let c = 0; c < per; c++) { let m = 0; for (let d = -sub; d <= sub; d++) { const q = r + d; if (q < r0 || q > r1 || q < 0 || q >= rowsF) continue; const x = PQ[q * rsF + c * csF]; if (x > m) m = x; } PM[r * rsF + c * csF] = m; }
+  for (let r = a; r <= b; r++) PM[r * rsF + per * csF] = PM[r * rsF];
+  W.sr0 = a; W.sr1 = b;
+}
+/* run a wall's cage up to scene time t. goals(tt, g): the story goal of every node at time tt. pass(t, write): the fine-grid pass
+   (skin, sculpt, clamp round her; it also leaves what her body asks of the cage for the next step); write = false is the dry run
+   a seek needs to learn her shape before the pre-roll. */
+function sbAdvance(W, t, goals, pass) {
+  const C = W.cage, ck = sbClock(W, t), steps = ck.steps, h = ck.h;
+  if (ck.seek) {
+    goals(t - 0.5, C.g1); C.g0.set(C.g1); C.k.set(C.g1); C.v.fill(0); C.need.fill(0);
+    sbInterp(W); pass(t, false);
+    for (let q = 1; q <= 5; q++) { C.g0.set(C.g1); goals(t - 0.5 + 0.1 * q, C.g1); sbStep(C, 6, 1 / 60); }
+  } else if (steps) { C.g0.set(C.g1); goals(t, C.g1); sbStep(C, steps, h); }
+  sbInterp(W); pass(t, true);
+}
+/* fine grid -> the shown mesh: positions (through toLocal: the mesh's own frame), grid normals */
+function sbShow(W, ox, oy, oz, sx, sy, sz) {
+  const geo = W.mesh.geometry, P = geo.attributes.position.array, WS = W.WS, sub = W.sub, rows = W.rows, cols = W.cols, rs = W.rs, cs = W.cs, rsF = W.rsF * sub, csF = W.csF * sub;
+  const ix = 1 / sx, iy = 1 / sy, iz = 1 / sz;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const o = (r * rs + c * cs) * 3, f = (r * rsF + c * csF) * 3; P[o] = (WS[f] - ox) * ix; P[o + 1] = (WS[f + 1] - oy) * iy; P[o + 2] = (WS[f + 2] - oz) * iz; }
+  sbGridNormals(P, geo.attributes.normal.array, rows, cols, rs, cs, W.nsign);
+  geo.attributes.position.needsUpdate = true; geo.attributes.normal.needsUpdate = true;
+}
+
+/* -- the petals: per petal a hinge and three bones, torsional springs thrown by the acceleration of what they hang from -- */
+const PET_W = [55, 30, 24, 18], PET_Z = [0.42, 0.2, 0.16, 0.13], PET_G = [0, 0.85, 0.9, 0.95], PET_STOP = -0.1, PET_DT = 1 / 120;
+const petalSim = { lastT: null, a: new Float32Array(PETALS * 4), w: new Float32Array(PETALS * 4), tg: new Float32Array(4) };
+/* targets(i, tt, out[4]): the hinge angle the story wants (2.78 open .. ~0 shut) and each bone's rest curl */
+function sbPetalStep(tt, h, targets) {
+  const A = petalSim.a, Wv = petalSim.w, tg = petalSim.tg;
+  for (let i = 0; i < PETALS; i++) {
+    const o = i * 4; targets(i, tt, tg);
+    let acc = PET_W[0] * PET_W[0] * (tg[0] - A[o]) - 2 * PET_Z[0] * PET_W[0] * Wv[o], w0 = Wv[o] + acc * h, a0 = A[o] + w0 * h;
+    if (a0 < PET_STOP) { a0 = PET_STOP; if (w0 < 0) w0 = -0.3 * w0; }                                   // the jaws meet: a hard stop, a little bounce
+    else if (a0 > 2.84) { a0 = 2.84; if (w0 > 0) w0 = -0.2 * w0; }                                       // flat on the ground
+    let par = -(w0 - Wv[o]) / h; if (par > 500) par = 500; else if (par < -500) par = -500;              // what the hinge did, as the bones feel it (rotation.x = -a)
+    Wv[o] = w0; A[o] = a0;
+    for (let k = 1; k < 4; k++) {
+      const q = o + k, ak = PET_W[k] * PET_W[k] * (tg[k] - A[q]) - 2 * PET_Z[k] * PET_W[k] * Wv[q] - PET_G[k] * par;
+      const wk = Wv[q] + ak * h; let bk = A[q] + wk * h;
+      if (bk > 0.85) bk = 0.85; else if (bk < -0.85) bk = -0.85;
+      par += (wk - Wv[q]) / h * 0.6; if (par > 500) par = 500; else if (par < -500) par = -500;
+      Wv[q] = wk; A[q] = bk;
+    }
+  }
+}
+function sbPetals(t, targets) {
+  const ck = sbClock(petalSim, t), A = petalSim.a, tg = petalSim.tg;
+  if (ck.seek) {
+    for (let i = 0; i < PETALS; i++) { targets(i, t - 0.6, tg); for (let k = 0; k < 4; k++) A[i * 4 + k] = tg[k]; }
+    petalSim.w.fill(0);
+    for (let q = 1; q <= 72; q++) sbPetalStep(t - 0.6 + q * PET_DT, PET_DT, targets);
+  } else if (ck.steps) { const n = ck.steps * 2, h = ck.h / 2, t0 = t - ck.steps * ck.h; for (let q = 1; q <= n; q++) sbPetalStep(t0 + q * h, h, targets); }
+  return A;
+}
+
+/* -- the walls -- */
+const funWall = sbWall(pitGroup.userData.funnel, FUN_ROWSF + 1, FUN_SEGF + 1, 1, FUN_ROWSF + 1, FUN_SUB, 12, 14, { w2: 16 * 16, zeta: 0.2, c2: 420, kv: 120, win: 3, kmin: 0.3, kmax: 1.35 });
+const gulWall = sbWall(gullet, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1, GUT_SUB, 32, 8, { w2: 18 * 18, zeta: 0.22, c2: 520, kv: 230, win: 3, kmin: 0.3, kmax: 1.25 });
+const stoWall = sbWall(stomach, STO_HF + 1, STO_WF + 1, STO_WF + 1, 1, GUT_SUB, 13, 20, { w2: 12 * 12, zeta: 0.16, c2: 300, kv: 290, win: 99, kmin: 0.35, kmax: 1.4 });
+{ const b = stomach.userData.base, WS = stoWall.WS; for (let i = 0; i < stoWall.nF; i++) { WS[i * 3] = STO.x + b[i * 3] * STO_R.x; WS[i * 3 + 1] = STO.y + b[i * 3 + 1] * STO_R.y; WS[i * 3 + 2] = STO.z + b[i * 3 + 2] * STO_R.z; } }
+
+/* -- the stomach wall for other chunks (see the top of this file) -- */
+const STO_WALL = { t: null }, _swP = [new V(), new V(), new V(), new V(), new V()], _swA = new V(), _swB = new V();
+const stoClenchAt = (t) => sm(T_CLENCH, T_CLENCH + 1.4, t);
+/* the fine-grid coordinates (fx: column, fy: row) of the rest bearing dir */
+function stoParam(dx, dy, dz, o) {
+  const s = stomach.scale, bx = dx / s.x, by = dy / s.y, bz = dz / s.z, l = Math.sqrt(bx * bx + by * by + bz * bz) || 1;
+  let u = Math.atan2(bz, -bx) / (2 * Math.PI); if (u < 0) u += 1;
+  o.x = u * STO_WF; o.y = Math.acos(clamp(by / l, -1, 1)) / Math.PI * STO_HF; return o;
+}
+function stoSample(fx, fy, out) {
+  const WS = stoWall.WS, cols = STO_WF + 1; fy = clamp(fy, 0, STO_HF); fx = ((fx % STO_WF) + STO_WF) % STO_WF;
+  const i0 = Math.min(STO_HF - 1, Math.floor(fy)), j0 = Math.min(STO_WF - 1, Math.floor(fx)), ty = fy - i0, tx = fx - j0, a = (i0 * cols + j0) * 3, b = a + 3, c = a + cols * 3, d = c + 3;
+  const w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
+  return out.set(WS[a] * w00 + WS[b] * w10 + WS[c] * w01 + WS[d] * w11, WS[a + 1] * w00 + WS[b + 1] * w10 + WS[c + 1] * w01 + WS[d + 1] * w11, WS[a + 2] * w00 + WS[b + 2] * w10 + WS[c + 2] * w01 + WS[d + 2] * w11);
+}
+const _swQ = { x: 0, y: 0 };
+function stoWallAt(dir, t, out) {
+  if (STO_WALL.t === null || Math.abs(t - STO_WALL.t) > 0.3) {             // not simulated for this time: the analytic chamber
+    const c = stoClenchAt(t), ax = STO_R.x * (1 - 0.2 * c), ay = STO_R.y * (1 - 0.12 * c), az = STO_R.z * (1 - 0.2 * c), f = 1 / (Math.sqrt((dir.x / ax) ** 2 + (dir.y / ay) ** 2 + (dir.z / az) ** 2) || 1);
+    return out.set(STO.x + dir.x * f, STO.y + dir.y * f, STO.z + dir.z * f);
+  }
+  stoParam(dir.x, dir.y, dir.z, _swQ); return stoSample(_swQ.x, _swQ.y, out);
+}
+function stoWallNormal(dir, t, out) {
+  if (STO_WALL.t === null || Math.abs(t - STO_WALL.t) > 0.3) {
+    const c = stoClenchAt(t), ax = STO_R.x * (1 - 0.2 * c), ay = STO_R.y * (1 - 0.12 * c), az = STO_R.z * (1 - 0.2 * c), f = 1 / (Math.sqrt((dir.x / ax) ** 2 + (dir.y / ay) ** 2 + (dir.z / az) ** 2) || 1);
+    return out.set(-dir.x * f / (ax * ax), -dir.y * f / (ay * ay), -dir.z * f / (az * az)).normalize();
+  }
+  stoParam(dir.x, dir.y, dir.z, _swQ); const fx = _swQ.x, fy = clamp(_swQ.y, 1.2, STO_HF - 1.2);
+  stoSample(fx + 1, fy, _swP[0]); stoSample(fx - 1, fy, _swP[1]); stoSample(fx, fy + 1, _swP[2]); stoSample(fx, fy - 1, _swP[3]); stoSample(fx, fy, _swP[4]);
+  out.crossVectors(_swA.subVectors(_swP[0], _swP[1]), _swB.subVectors(_swP[2], _swP[3]));
+  if (out.lengthSq() < 1e-14) out.copy(STO).sub(_swP[4]);
+  out.normalize(); if (out.dot(_swA.copy(STO).sub(_swP[4])) < 0) out.negate();
+  return out;
+}
+/* the wall's distance from the chamber's axis at height y on the bearing (ux, uz) (unit, horizontal): for the pool's rim, the flotsam */
+function stoWallRadiusAtY(ux, uz, y, t) {
+  const s = stomach.scale; let yy = clamp((y - STO.y) / s.y, -0.97, 0.97), R = 0;
+  for (let it = 0; it < 3; it++) {                                           // the wall is not where the ellipsoid says: correct the latitude twice
+    const h = Math.sqrt(1 - yy * yy), dx = ux * h * s.x, dz = uz * h * s.z; _swA.set(dx, yy * s.y, dz).normalize(); stoWallAt(_swA, t, _swB);
+    R = Math.hypot(_swB.x - STO.x, _swB.z - STO.z); if (it < 2) yy = clamp(yy + (y - _swB.y) / s.y, -0.97, 0.97);
+  }
+  return R;
+}
 /* ===== 08_character.js ===== */
 /* ---------- the explorer: an anthropomorphic serval in safari kit, one skinned rig ----------
    08_character.js   palette, painted canvas textures, materials, the rig (bones), the mesh builder, arm IK
@@ -4945,8 +5232,10 @@ window.__clip = {
   proxy: () => updateBodyProxy(), sd: (x, y, z) => bodySD(x, y, z),
 };
 /* ===== 12_maw_anim.js ===== */
-/* ---------- pit maw animation: petals (with follow-through), lip, throat ripple and cling, heartbeat glow, heaving earth ---------- */
-// the petals' hinge angle: 2.78 lies open on the ground, ~0 is shut. A pure function of t, so a petal can sample its own past (lag).
+/* ---------- pit maw animation: petals, lip, the throat's soft walls, heartbeat glow, heaving earth ----------
+   The story here is goals and pressures; the motion is the soft body's (07b_softbody.js): the petals are sprung chains servoed to
+   mawAngle, the lip a sprung ring, the funnel a mass-spring cage that her body pushes out and that squeezes back. */
+// the petals' hinge angle the story asks for: 2.78 lies open on the ground, ~0 is shut. A pure function of t (each petal follows it a beat late).
 function mawAngle(t) {
   let a = 2.78 + 0.03 * Math.sin(t * 1.2);
   const tw = pulse(T_TWITCH, 0.6, t);                                      // the poke: petals twitch, settle
@@ -4958,79 +5247,125 @@ function mawAngle(t) {
   const SN = snapT(), aPre = a;
   if (t >= SN) {
     const d = t - SN;
-    a = d < 0.11 ? lerp(aPre, -0.06, easeIn(d / 0.11)) : -0.06 + 0.05 * Math.exp(-d * 7) * Math.sin(d * 45);
+    a = d < 0.09 ? lerp(aPre, -0.07, easeIn(d / 0.09)) : -0.07;            // the slam: the bounce and the ring-out are the springs' own
     if (escapeAt === null) a = lerp(a, 2.78, sm(T_AFTER + 0.6, T_AFTER + 2.6, t));   // aftermath: the petals lie back down to wait
   }
   return a;
 }
 // lub-dub: the heart of the thing, faster as it gets hungry
 function mawBeat(t, rate) { const ph = t * rate; return Math.pow(Math.max(0, Math.sin(ph * 2 * Math.PI)), 12) + 0.55 * Math.pow(Math.max(0, Math.sin(ph * 2 * Math.PI - 0.9)), 14); }
-const PETAL_LAG = [0, 0.04, 0.08, 0.12], FUN_MG = 0.026;
+const FUN_MG = MAW_LO ? 0.05 : 0.03;            // how far the funnel wall stands off her proxy (more where the mesh is coarse: chords sag in)
+/* its mood at a time: quiver (shudders), hunger, fed (1 until it has eaten), beat */
+const mawM = { quiver: 0, hunger: 0, fed: 1, beat: 0 }, _fm = { quiver: 0, hunger: 0, fed: 1, beat: 0 };
+function mawMood(t, o) {
+  const SN = snapT(), tw = pulse(T_TWITCH, 0.6, t), esc = escapeAt !== null;
+  let quiver = sm(T_BURST - 0.1, T_BURST + 0.2, t) * (t < SN ? 1 : 0) + tw * 2;
+  if (!esc && t > T_POP && t < T_POP + 0.6) quiver += 3.5 * Math.exp(-(t - T_POP) * 7);
+  if (!esc && t > T_BITEHIT && t < T_BITEHIT + 0.6) quiver += 3 * Math.exp(-(t - T_BITEHIT) * 6);   // it feels the bite
+  o.quiver = quiver;
+  o.hunger = 0.35 * sm(T_TWITCH, T_BURST, t) + 0.65 * sm(T_PRONE, T_HANG, t) + 0.5 * (esc ? 0 : sm(T_POP, T_DEEP, t));
+  o.fed = esc ? 1 : 1 - sm(T_AFTER, T_AFTER + 1.5, t);
+  o.beat = mawBeat(t, 0.55 + 0.5 * o.hunger * o.fed + (esc ? 0 : 0.3 * sm(T_POP, T_DEEP, t) * o.fed));
+  return o;
+}
+/* what the story asks of petal i at time tt: its hinge angle and the rest curl of its three bones (breathing fronds, a shudder
+   when it is hurt, tips curled down over the mouth when shut). The lag, the whip and the ring-out come from sbPetals. */
+function petalTargets(i, tt, out) {
+  const a = mawAngle(tt - 0.03 * hash(i, 7)), shut = clamp((0.9 - a) / 0.96, 0, 1), hg = mawM.hunger, qv = mawM.quiver;
+  out[0] = a;
+  for (let k = 1; k < 4; k++) out[k] = (0.03 + 0.03 * hg) * Math.sin(tt * 1.4 + i * 0.9 - k * 0.8) + qv * 0.014 * Math.sin(tt * 23 + i * 2.1 - k * 1.3) + 0.06 * shut;
+}
+/* -- the funnel's cage: goals -- */
+const FUN_CR = funWall.cage.CR, FUN_CC = funWall.cage.CC;
+const funS = { swallow: false, pre: null, preBuf: null, box: null, hugS: 0, y0: 0, y1: 0, cling: new Float32Array(funWall.cage.n), lipF: new Float32Array(funWall.rowsF), rho0: new Float32Array(funWall.nF),
+  lipSpr: sbSpring(22, 0.25), phi0: pitGroup.userData.funnel.userData.phi0 };
+{ const W = funWall, b = W.base; for (let j = 0; j < W.rowsF; j++) funS.lipF[j] = 1 - sm(0.9, 0.985, j / (W.rowsF - 1));
+  for (let i = 0; i < W.nF; i++) funS.rho0[i] = Math.hypot(b[i * 3], b[i * 3 + 2]);
+  W.WS.set(b); funWall.cage.pin.fill(1, (FUN_CR - 1) * FUN_CC); }
+const funRowY = (r) => lerp(-3.62, 0.05, r / (FUN_CR - 1));
+function funGoals(tt, g) {
+  const m = mawMood(tt, _fm), esc = escapeAt !== null, SN = snapT(), amp = 0.11 * m.hunger * m.fed, deepNow = !esc && tt >= T_POP;
+  const tw = pulse(T_TWITCH, 0.35, tt), hurt = esc ? 0 : pulse(T_POP, 0.4, tt) + pulse(T_BITEHIT, 0.4, tt), slam = pulse(SN, 0.45, tt);
+  const gulpA = esc ? 0 : sm(T_GULP - 0.3, T_GULP - 0.1, tt) * (1 - sm(T_GULP + 0.5, T_GULP + 0.9, tt)), gulpY = lerp(-0.4, -4.0, sm(T_GULP - 0.25, T_GULP + 0.5, tt));
+  const cl = funS.cling, hugS = funS.swallow ? funS.hugS : 0;
+  for (let r = 0, i = 0; r < FUN_CR; r++) {
+    const y = funRowY(r), deep = sm(-0.2, -1.5, y);
+    let k = 1 - amp * Math.pow(Math.max(0, Math.sin(y * 3.2 - tt * 6.5)), 3) * (deepNow ? 1 - sm(-1.5, -1.2, y) : 1 - sm(-0.55, -0.05, y)) - 0.014 * m.beat * m.hunger * deep;
+    k -= 0.07 * tw * deep + 0.08 * hurt * sm(-0.1, -0.9, y) + 0.1 * slam * sm(0, -0.8, y);                // the poke, the wounds, the slam: it clenches
+    k -= 0.24 * gulpA * Math.exp(-Math.pow((y - gulpY) / 0.5, 2));                                         // the gulp: a ring of contraction runs down the throat behind her
+    if (hugS > 0) k -= 0.24 * hugS * sm(funS.y0 - 0.5, funS.y0, y) * (1 - sm(funS.y1, funS.y1 + 0.5, y)); // and where she is, it closes on her
+    for (let c = 0; c < FUN_CC; c++, i++) g[i] = r === FUN_CR - 1 ? 1 : Math.max(0.35, k - cl[i] + 0.01 * m.quiver * Math.sin(tt * 31 + c * 1.7 + r * 0.9));
+  }
+}
+/* -- the funnel's fine grid: skinned from the cage, then clamped out past her (pitGroup space) -- */
+function funPass(t, write) {
+  const W = funWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, np = W.rowsF, cols = W.colsF, CC = FUN_CC, lipF = funS.lipF, R0 = funS.rho0, sw = funS.swallow, pre = funS.pre, box = funS.box;
+  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, by0 = sw ? BP.box[1] - FUN_MG : 0, by1 = sw ? BP.box[4] + FUN_MG : 0;
+  let r0 = 1e9, r1 = -1;
+  for (let j = 0; j < np; j++) {
+    const lf = lipF[j], y = base[j * 3 + 1], rays = sw && y > by0 && y < by1, nr = W.nodeRow[j] * CC;
+    for (let i = 0; i < cols; i++) {
+      const vi = i * np + j, o = vi * 3, k = 1 + (KF[vi] - 1) * lf; let x = base[o] * k, z = base[o + 2] * k, push = 0;
+      if (rays) {
+        const q0 = R0[vi], e = bodyRayExit(PIT.x, y, PIT.z, base[o] / q0, 0, base[o + 2] / q0, FUN_MG, q0 + WALL_SLACK, 0);
+        if (e > 0) { const kq = e / q0, nd = nr + W.nodeCol[i]; if (kq > mx[nd]) mx[nd] = kq; sx[nd] += kq; ct[nd]++; if (e > q0 * k) { push = e - q0 * k; if (j < r0) r0 = j; if (j > r1) r1 = j; } }
+      } else if (pre && inBox(box, x, y, z)) { cling(x, y, z, pre, 0, 0.45, _cl); PM[vi] = 0; WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; continue; }
+      PM[vi] = push; WS[o] = x; WS[o + 1] = y; WS[o + 2] = z;
+    }
+  }
+  sbNeedEnd(W, 0.6);
+  if (r1 >= 0) {                                                             // the clamp spreads into a bulge round her, then anything still inside her leaves along her own normal
+    sbSpread(W, r0, r1);
+    for (let j = W.sr0; j <= W.sr1; j++) for (let i = 0; i < cols; i++) {
+      const vi = i * np + j, m = PM[vi]; if (!(m > 0)) continue; const o = vi * 3, rr = Math.hypot(WS[o], WS[o + 2]) || 1, f = 1 + m / rr; WS[o] *= f; WS[o + 2] *= f;
+      _cl.set(WS[o] + PIT.x, WS[o + 1], WS[o + 2] + PIT.z); if (bodyPushOut(_cl, FUN_MG) > 0) { WS[o] = _cl.x - PIT.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z - PIT.z; }
+    }
+  }
+  if (write) sbShow(W, 0, 0, 0, 1, 1, 1);
+}
+/* the mean stretch of the funnel's cage at height y (the teeth ride it) */
+function funKAt(y) {
+  const C = funWall.cage, x = clamp((y + 3.62) / 3.67, 0, 1) * (FUN_CR - 1), r = Math.min(FUN_CR - 2, Math.floor(x)), f = x - r; let a = 0, b = 0;
+  for (let c = 0; c < FUN_CC; c++) { a += C.k[r * FUN_CC + c]; b += C.k[(r + 1) * FUN_CC + c]; }
+  return (a + (b - a) * f) / FUN_CC;
+}
 function pitAnim(t) {
   herContain(t);                                                           // Act IV: nothing of her pokes out of the throat, gullet or stomach (11b)
-  const SN = snapT(), tw = pulse(T_TWITCH, 0.6, t);
-  let quiver = sm(T_BURST - 0.1, T_BURST + 0.2, t) * (t < SN ? 1 : 0) + tw * 2;
-  if (escapeAt === null && t > T_POP && t < T_POP + 0.6) quiver += 3.5 * Math.exp(-(t - T_POP) * 7);
-  if (escapeAt === null && t > T_BITEHIT && t < T_BITEHIT + 0.6) quiver += 3 * Math.exp(-(t - T_BITEHIT) * 6);   // it feels the bite
-  const hunger = 0.35 * sm(T_TWITCH, T_BURST, t) + 0.65 * sm(T_PRONE, T_HANG, t) + 0.5 * (escapeAt === null ? sm(T_POP, T_DEEP, t) : 0);
-  const fed = escapeAt === null ? 1 - sm(T_AFTER, T_AFTER + 1.5, t) : 1;
-  const beat = mawBeat(t, 0.55 + 0.5 * hunger * fed + (escapeAt === null ? 0.3 * sm(T_POP, T_DEEP, t) * fed : 0));
+  const SN = snapT(), esc = escapeAt !== null, m = mawMood(t, mawM), quiver = m.quiver, hunger = m.hunger, fed = m.fed, beat = m.beat;
   fleshU.uTime.value = t; fleshU.uBeat.value = beat; fleshU.uHunger.value = 0.15 + 0.85 * clamp(hunger, 0, 1) * (0.25 + 0.75 * fed);
-  // petals: each samples the hinge curve a beat later than the last (stagger), and each bone a little later again,
-  // so the tips trail the roots when the petals move and whip past them when they stop
+  // petals: sprung chains. Each hinge is servoed to the story's angle (a beat later than the last petal) against the stop where the
+  // jaws meet; the bones further out are thrown by it, so the tips trail when the petals move, whip past when they stop, and ring
+  const A = sbPetals(t, petalTargets);
   petals.forEach((p, i) => {
-    const di = 0.03 * hash(i, 7), a = mawAngle(t - di), q = quiver * 0.04 * Math.sin(t * 31 + i * 1.7);
-    p.rotation.x = -(a + q);
-    const bones = p.userData.bones, shut = clamp((0.9 - a) / 0.96, 0, 1), tau = t - (SN + di);
-    let prev = 0;
-    for (let k = 1; k < 4; k++) {
-      const lag = mawAngle(t - di - PETAL_LAG[k]) - a;
-      let b = -(lag - prev) * 0.75; prev = lag;
-      b += (0.03 + 0.03 * hunger) * Math.sin(t * 1.4 + i * 0.9 - k * 0.8) + quiver * 0.025 * Math.sin(t * 23 + i * 2.1 - k * 1.3);   // breathing fronds, a wave down each
-      b += 0.06 * shut;                                                                       // shut: the tips curl down over the mouth
-      if (tau > 0 && tau < 2) b += 0.2 * Math.exp(-tau * 4.2) * Math.sin(tau * 24 - k * 1.1) * (0.4 + 0.3 * k);   // the slam rings out along each petal
-      bones[k].rotation.x = b;
-    }
+    p.rotation.x = -(A[i * 4] + quiver * 0.04 * Math.sin(t * 31 + i * 1.7));
+    const bones = p.userData.bones; for (let k = 1; k < 4; k++) bones[k].rotation.x = A[i * 4 + k];
   });
-  const breathe = 1 + 0.025 * Math.sin(t * 2.1) + 0.04 * quiver * Math.sin(t * 9) + 0.012 * beat * hunger;
-  pitGroup.userData.lip.scale.set(breathe, breathe, 1); const gs = 1 - 0.5 * (breathe - 1) + 0.01 * beat * hunger; pitGroup.userData.gum.scale.set(gs, gs, 1);   // the gums work against the lip
-  // the funnel: hunger ripples run down the throat, the whole of it throbs with the beat, and where she is it closes round her
-  const amp = 0.11 * hunger * fed, deepNow = escapeAt === null && t >= T_POP;
-  const wave = (y) => 1 - amp * Math.pow(Math.max(0, Math.sin(y * 3.2 - t * 6.5)), 3) * (deepNow ? 1 - sm(-1.5, -1.2, y) : 1 - sm(-0.55, -0.05, y)) - 0.012 * beat * hunger * sm(-0.2, -1.5, y);
-  const fn = pitGroup.userData.funnel, base = fn.userData.base, pos = fn.geometry.attributes.position, arr = pos.array;
-  const inPit = escapeAt === null ? t >= T_EDGE && t < T_GULP + 0.6 : t >= T_EDGE && t < escapeAt + 0.6;
-  const hugW = inPit ? (0.3 + 0.35 * quiver * 0.2 + 0.4 * sm(T_POP, T_DEEP, t) + 0.3 * sm(T_IN - 0.3, T_IN + 0.6, t)) * (escapeAt !== null ? 1 - sm(escapeAt, escapeAt + 0.5, t) : 1) : 0;
-  let body = null, box = null;
-  const swallow = escapeAt === null && t >= T_IN - 0.5;                       // Act IV: the walls clamp to her proxy (11b) and bulge round her
-  if (hugW > 0 && !swallow) { body = updateHerBody().map((b) => ({ p: b.p.clone().sub(PIT), r: b.r + 0.02 })); box = bodyBox(body, 0.45); }
-  if (swallow && t < T_GULP + 1.5) { box = updateBodyProxy().box; box = [box[0] - PIT.x - 0.45, box[1] - 0.45, box[2] - PIT.z - 0.45, box[3] - PIT.x + 0.45, box[4] + 0.45, box[5] - PIT.z + 0.45]; }
-  const skipFunnel = escapeAt === null && t > T_GULP + 1.5 && t < T_AFTER;   // the camera is down the gullet: nobody sees the funnel
-  const np = fn.userData.np, PM = fn.userData.pm || (fn.userData.pm = new Float32Array(pos.count)), PQ = fn.userData.pq || (fn.userData.pq = new Float32Array(pos.count));
-  let r0 = 1e9, r1 = -1;
-    if (!skipFunnel) for (let i = 0; i < pos.count; i++) {
-    const o = i * 3, y = base[o + 1], rowK = wave(y);
-    let x = base[o] * rowK, z = base[o + 2] * rowK;
-    if (body && inBox(box, x, y, z)) { cling(x, y, z, body, hugW, 0.45, _cl); arr[o] = _cl.x; arr[o + 1] = _cl.y; arr[o + 2] = _cl.z; }
-    else if (swallow && box && inBox(box, x, y, z)) {
-      _cl.set(x + PIT.x, y, z + PIT.z); if (hugW > 0) bodyHug(_cl, hugW, 0.45, FUN_MG);
-      let push = 0; const dx = _cl.x - PIT.x, dz = _cl.z - PIT.z, rho = Math.sqrt(dx * dx + dz * dz);   // horizontal rays out from the axis
-      if (rho > 1e-4 && _cl.y > BP.box[1] - FUN_MG && _cl.y < BP.box[4] + FUN_MG) { const e = bodyRayExit(PIT.x, _cl.y, PIT.z, dx / rho, 0, dz / rho, FUN_MG, Math.hypot(base[o], base[o + 2]) + WALL_SLACK, rho); if (e > rho) push = e - rho; }
-      PM[i] = push; if (push > 0) { r0 = Math.min(r0, i % np); r1 = Math.max(r1, i % np); }
-      arr[o] = _cl.x - PIT.x; arr[o + 1] = _cl.y; arr[o + 2] = _cl.z - PIT.z; continue;
+  // the lip: a sprung ring; the slam drives it down and it wobbles back; the gums work against it
+  const breathe = sbSpringTo(funS.lipSpr, t, 1 + 0.025 * Math.sin(t * 2.1) + 0.04 * quiver * Math.sin(t * 9) + 0.012 * beat * hunger - 0.07 * pulse(SN, 0.3, t));
+  pitGroup.userData.lip.scale.set(breathe, breathe, 1); const gs = 1 - 0.5 * (breathe - 1) + 0.01 * beat * hunger; pitGroup.userData.gum.scale.set(gs, gs, 1);
+  // the funnel: hunger ripples run down the throat, it throbs with the beat, flinches when it is hurt, gulps; where she is it closes
+  // on her and her body holds it off
+  const inPit = !esc ? t >= T_EDGE && t < T_GULP + 0.6 : t >= T_EDGE && t < escapeAt + 0.6;
+  const hugW = inPit ? (0.3 + 0.35 * quiver * 0.2 + 0.4 * sm(T_POP, T_DEEP, t) + 0.3 * sm(T_IN - 0.3, T_IN + 0.6, t)) * (esc ? 1 - sm(escapeAt, escapeAt + 0.5, t) : 1) : 0;
+  const swallow = !esc && t >= T_IN - 0.5;                                    // Act IV: the walls clamp to her proxy (11b) and bulge round her
+  const skipFunnel = !esc && t > T_GULP + 1.5 && t < T_AFTER;               // the camera is down the gullet: nobody sees the funnel
+  funS.swallow = swallow && t < T_GULP + 1.5; funS.pre = null; funS.hugS = hugW;
+  if (funS.swallow) { const b = (BP.t === t ? BP : updateBodyProxy()).box; funS.y0 = b[1]; funS.y1 = b[4]; }
+  const cl = funS.cling;
+  if (hugW > 0 && !swallow) {                                                // before the swallow: the wall is drawn to her where she hangs in it
+    const body = updateHerBody(), pre = funS.preBuf || (funS.preBuf = body.map(() => ({ p: new V(), r: 0 })));
+    body.forEach((b, q) => { pre[q].p.copy(b.p).sub(PIT); pre[q].r = b.r + 0.02; }); funS.pre = pre; funS.box = bodyBox(pre, 0.45);
+    for (let r = 0, i = 0; r < FUN_CR; r++) {
+      const y = funRowY(r), rad = funnelR(clamp(y, -3.62, 0)), fade = 1 - sm(-0.5, -0.05, y);
+      for (let c = 0; c < FUN_CC; c++, i++) {
+        const az = funS.phi0 + (c / FUN_CC) * 2 * Math.PI, x = Math.sin(az) * rad, z = Math.cos(az) * rad; let d = 0.45;
+        if (inBox(funS.box, x, y, z)) for (const b of pre) { const e = Math.hypot(b.p.x - x, b.p.y - y, b.p.z - z) - b.r; if (e < d) d = e; }
+        cl[i] = d < 0.45 ? hugW * fade * Math.max(0, d) * (1 - d / 0.45) * (1 - d / 0.45) / rad : 0;
+      }
     }
-    else { arr[o] = x; arr[o + 1] = y; arr[o + 2] = z; }
-    PM[i] = 0;
-  }
-  if (!skipFunnel && r1 >= 0) {                                               // spread the push into a bulge round her
-    spreadPush(PM, PQ, np, 1, FUN_SEG + 1, np, r0 - 3, r1 + 3, 3);
-    for (let i = 0; i <= FUN_SEG; i++) for (let j = Math.max(0, r0 - 3); j <= Math.min(np - 1, r1 + 3); j++) { const vi = i * np + j, m = PM[vi]; if (!(m > 0)) continue; const o = vi * 3, rr = Math.hypot(arr[o], arr[o + 2]) || 1; arr[o] *= 1 + m / rr; arr[o + 2] *= 1 + m / rr; }
-  }
-  if (!skipFunnel && swallow && box) for (let i = 0; i < pos.count; i++) {   // and last, anything still inside her (a shelf she lies on) goes out along her own normal
-    const o = i * 3, bb = BP.box; if (!(arr[o] + PIT.x > bb[0] - FUN_MG && arr[o] + PIT.x < bb[3] + FUN_MG && arr[o + 1] > bb[1] - FUN_MG && arr[o + 1] < bb[4] + FUN_MG && arr[o + 2] + PIT.z > bb[2] - FUN_MG && arr[o + 2] + PIT.z < bb[5] + FUN_MG)) continue;
-    _cl.set(arr[o] + PIT.x, arr[o + 1], arr[o + 2] + PIT.z); if (bodyPushOut(_cl, FUN_MG) > 0) { arr[o] = _cl.x - PIT.x; arr[o + 1] = _cl.y; arr[o + 2] = _cl.z - PIT.z; }
-  }
-  if (!skipFunnel) { pos.needsUpdate = true; fn.geometry.computeVertexNormals(); weldNormals(fn.geometry, fn.userData.seams); }
-  teethRings.forEach((r, i) => { const k = wave(r.userData.y); r.scale.set(k, 1, k); r.rotation.y = 0.05 * Math.sin(t * 0.6 + i) * (i < 2 || i === 5 ? 0 : 1); });
+  } else cl.fill(0);
+  if (!skipFunnel) sbAdvance(funWall, t, funGoals, funPass);
+  teethRings.forEach((r, i) => { const k = skipFunnel ? 1 : funKAt(r.userData.y); r.scale.set(k, 1, k); r.rotation.y = 0.05 * Math.sin(t * 0.6 + i) * (i < 2 || i === 5 ? 0 : 1); });
   pitGlow.intensity = 0.6 + 0.6 * sm(T_TWITCH, T_BURST, t) + 0.12 * Math.sin(t * 3) + 0.85 * (escapeAt === null ? sm(T_POP, T_DEEP, t) * (1 - sm(T_AFTER, T_AFTER + 2, t)) : 0) + (0.25 + 0.6 * hunger) * beat;
   pitGroup.userData.funnel.material.userData.flesh.uGlowCol.value.copy(pitGroup.userData.funnel.userData.glow0).multiplyScalar(escapeAt === null ? 1 - 0.7 * sm(T_IN - 0.3, T_IN + 0.3, t) : 1);
   if (escapeAt === null) pitGlow.intensity *= 1 - 0.55 * sm(T_IN, T_GULP, t);   // in the throat with her it would flood the walls
@@ -5060,178 +5395,283 @@ function pitAnim(t) {
 // the tooth she breaks off is one of these teeth: same curve, same stained enamel
 { const g = toothGeo(0.44, 0.15, 0.7); g.translate(0, -0.22, -g.userData.tip.z / 2); grabTooth.geometry.dispose(); grabTooth.geometry = g; grabTooth.material = toothMat; }
 /* ===== 12a_gut_anim.js ===== */
-/* ---------- the swallow: peristalsis down the gullet, the walls closing round her, the stomach breathing, folding and clenching,
-   the pool rippling where she moves and where its bubbles burst, the two sphincters, the gut light ---------- */
-// static per-vertex shape terms, computed once
-{ const C = gullet.userData.centers, n = (GUL_SEG + 1) * (GUL_RAD + 1), ring = new Float32Array(n), fold = new Float32Array(n);
-  for (let i = 0; i <= GUL_SEG; i++) for (let j = 0; j <= GUL_RAD; j++) { const u = i / GUL_SEG, th = (j / GUL_RAD) * Math.PI * 2; ring[i * (GUL_RAD + 1) + j] = gulRing(u); fold[i * (GUL_RAD + 1) + j] = gulFold(th, u); }
-  gullet.userData.ring = ring; gullet.userData.fold = fold; void C; }
-{ const uv = stomach.userData.uv, n = uv.length / 2, ruga = new Float32Array(n);
-  for (let i = 0; i < n; i++) { const lon = uv[i * 2], lat = uv[i * 2 + 1]; ruga[i] = stoRuga(lon, lat) * sm(0.04, 0.2, lat) * (1 - sm(0.82, 0.97, lat)); }
-  stomach.userData.ruga = ruga;
+/* ---------- the swallow: peristalsis down the gullet, the walls closing round her, the stomach breathing, folding, crushing and
+   clenching, the pool rippling where she moves and where its bubbles burst, the two sphincters, the gut light.
+   All of the flesh is the soft body of 07b_softbody.js: this file states what the creature is trying to do (the goals of each
+   wall's cage) and skins / sculpts / clamps the fine grids; how the walls get there (lag, overshoot, wobble, the bulge round her,
+   the squeeze back) is the simulation's. ---------- */
+const GUL_MG = MAW_LO ? 0.045 : 0.028, STO_MG = MAW_LO ? 0.06 : 0.042;   // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in)
+const GUT_SCULPT = MAW_LO ? 0.5 : 1;                                       // (the low-poly build leaves most of the rings and folds to the paint)
+const gutS = { body: false, s: 0, ra: 0, roll: 0, clench: 0, crush: 0, coneX: 0, coneY: 0, coneZ: 0, coneC: -1, thrSpr: sbSpring(15, 0.3), carSpr: sbSpring(13, 0.28) };
+// static per-vertex shape terms of the fine grids, computed once
+const gulF = (() => {
+  const W = gulWall, rows = W.rowsF, cols = W.colsF, n = W.nF, ring = new Float32Array(n), fold = new Float32Array(n), C = new Float32Array(rows * 3), T = new Float32Array(rows * 3);
+  for (let i = 0; i < rows; i++) {
+    const u = i / (rows - 1), c = gulletCurve.getPointAt(u), tn = gulletCurve.getTangentAt(u); C.set([c.x, c.y, c.z], i * 3); T.set([tn.x, tn.y, tn.z], i * 3);
+    for (let j = 0; j < cols; j++) { const th = (j / (cols - 1)) * Math.PI * 2; ring[i * cols + j] = gulRing(u) * GUT_SCULPT; fold[i * cols + j] = gulFold(th, u) * GUT_SCULPT; }
+  }
+  W.WS.set(W.base);
+  const CR = W.cage.CR, cc = []; for (let r = 0; r < CR; r++) cc.push(gulletCurve.getPointAt(r / (CR - 1)));
+  return { ring, fold, C, T, cc };
+})();
+const stoF = (() => {
+  const W = stoWall, n = W.nF, uv = stomach.userData.uv, base = W.base, PH = new Float32Array(n), EN = new Float32Array(n), RU = new Float32Array(n), NW = new Float32Array(n), NP = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const lon = uv[i * 2], lat = uv[i * 2 + 1]; PH[i] = 2 * Math.PI * lon * 13 + 1.7 * Math.sin(lat * 7.5 + 2 * Math.PI * lon * 3); EN[i] = sm(0.04, 0.2, lat) * (1 - sm(0.82, 0.97, lat)) * (MAW_LO ? 0.7 : 1); }
   // the cardia: the cap of the chamber above the second mouth is drawn up into a short neck that meets the gullet's open end, so
   // there is a way through (and she never has to pass through a closed dome). Each cap vertex blends toward the point of the gullet's
   // end ring (rest shape) at the same bearing round the chamber's axis; the top rows sit on the ring.
-  const gb = gullet.userData.base, ring = [];
-  for (let j = 0; j < GUL_RAD; j++) { const o = (GUL_SEG * (GUL_RAD + 1) + j) * 3; ring.push([gb[o] - STO.x, gb[o + 1] - STO.y, gb[o + 2] - STO.z]); }
-  const az = ring.map((q) => Math.atan2(q[2], q[0])), base = stomach.userData.base, w = new Float32Array(n), tgt = new Float32Array(n * 3);
+  const gb = gullet.userData.base, ring = [], GR = GUL_RADF;
+  for (let j = 0; j < GR; j++) { const o = (GUL_SEGF * (GR + 1) + j) * 3; ring.push([gb[o] - STO.x, gb[o + 1] - STO.y, gb[o + 2] - STO.z]); }
+  const az = ring.map((q) => Math.atan2(q[2], q[0]));
   for (let i = 0; i < n; i++) {
-    const lat = uv[i * 2 + 1]; w[i] = sm(0.86, 0.975, lat); if (!w[i]) continue;
+    const lat = uv[i * 2 + 1]; NW[i] = sm(0.86, 0.975, lat); if (!NW[i]) continue;
     const phi = Math.atan2(base[i * 3 + 2] * STO_R.z, base[i * 3] * STO_R.x);
-    let best = 0, bd = 1e9; for (let j = 0; j < GUL_RAD; j++) { let d = Math.abs(((phi - az[j] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); if (d < bd) { bd = d; best = j; } }
-    const j0 = best, d0 = ((phi - az[j0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI, j1 = (j0 + (d0 * (((az[(j0 + 1) % GUL_RAD] - az[j0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) > 0 ? 1 : GUL_RAD - 1)) % GUL_RAD;
+    let best = 0, bd = 1e9; for (let j = 0; j < GR; j++) { const d = Math.abs(((phi - az[j] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); if (d < bd) { bd = d; best = j; } }
+    const j0 = best, d0 = ((phi - az[j0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI, j1 = (j0 + (d0 * (((az[(j0 + 1) % GR] - az[j0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) > 0 ? 1 : GR - 1)) % GR;
     const span = Math.abs(((az[j1] - az[j0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) || 1, f = clamp(Math.abs(d0) / span, 0, 1);
-    for (let k = 0; k < 3; k++) tgt[i * 3 + k] = lerp(ring[j0][k], ring[j1][k], f);
+    for (let k = 0; k < 3; k++) NP[i * 3 + k] = lerp(ring[j0][k], ring[j1][k], f);
   }
-  stomach.userData.neckW = w; stomach.userData.neckP = tgt; }
-const _w = new V(), GUL_MG = 0.024, STO_MG = 0.036;   // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in)
+  // the cage's nodes: unit bearings, and the neck rows sewn to the gullet
+  const C = W.cage, nb = new Float32Array(C.n * 3);
+  for (let r = 0; r < C.CR; r++) for (let c = 0; c < C.CC; c++) { const th = Math.PI * r / (C.CR - 1), ph = 2 * Math.PI * c / C.CC, o = (r * C.CC + c) * 3; nb[o] = -Math.cos(ph) * Math.sin(th); nb[o + 1] = Math.cos(th); nb[o + 2] = Math.sin(ph) * Math.sin(th); }
+  C.pin.fill(1, 0, 2 * C.CC);
+  return { PH, EN, RU, NW, NP, nb };
+})();
+
+/* -- the gullet: goals. Waves travel down it; the ring behind her clamps hardest and shoves; ahead of her the tube is still tight, so
+      she is forced into it and it bulges round her (her body holds the wall off, the volume pressure necks it in on either side);
+      the big squeeze clamps the whole stretch she is in. Rings near the lens, and between the lens and her, stay open. -- */
+function gulGoals(tt, g) {
+  const C = gulWall.cage, CR = C.CR, CC = C.CC, s = herS(tt), hug = sm(T_GULP, T_GULP + 0.5, tt) * (1 - sm(T_FALL - 0.15, T_FALL, tt)), sq = pulse(T_SQUEEZE, 1.0, tt);
+  const sq2 = pulse(T_SQUEEZE + 0.55, 0.6, tt), gb = mawBeat(tt, 1.4), ahead = hug * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER, tt)), cp = cam.position, cc = gulF.cc;
+  let sCam = -1, dCam = 0.45; for (let r = 0; r < CR; r++) { const d = cc[r].distanceTo(cp); if (d < dCam) { dCam = d; sCam = r / (CR - 1); } }
+  for (let r = 0, i = 0; r < CR; r++) {
+    const u = r / (CR - 1);
+    let k = 0.95 - 0.07 * Math.sin(u * 38 + tt * 1.5);
+    for (let w = 0; w < 3; w++) { const ph = (tt * 0.2 + w / 3) % 1; k -= 0.3 * Math.exp(-Math.pow((u - ph) / 0.06, 2)); }
+    k -= 0.44 * hug * Math.exp(-Math.pow((u - (s - 0.1)) / 0.07, 2));
+    k -= 0.14 * hug * Math.exp(-Math.pow((u - s) / 0.14, 2));
+    k -= 0.17 * ahead * sm(s + 0.07, s + 0.2, u);
+    k -= (0.3 * sq + 0.2 * sq2) * Math.exp(-Math.pow((u - s) / 0.16, 2));
+    k -= 0.035 * gb * Math.exp(-Math.pow((u - s) / 0.3, 2));
+    if (k < 0.32) k = 0.32;
+    const dc = cc[r].distanceTo(cp); if (dc < 0.5) k = Math.max(k, Math.min(1, (dc + 0.18) / GUL_R));   // never close over the lens
+    if (sCam >= 0 && (u - sCam) * (u - s) < 0) k = Math.max(k, 0.8);                                     // nor between it and her
+    for (let c = 0; c < CC; c++, i++) g[i] = k + 0.02 * Math.sin(c * 2.4 + u * 9 + tt * 2.7);
+  }
+}
+/* the gullet's fine grid: skin, sculpt (rings bunch and folds deepen where it contracts), clamp out past her */
+function gulPass(t, write) {
+  const W = gulWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, RG = gulF.ring, FD = gulF.fold, GC = gulF.C, GT = gulF.T;
+  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93);
+  let r0 = 1e9, r1 = -1;
+  for (let i = 0; i < rows; i++) {
+    const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], dc = hyp3(cx - cp.x, cy - cp.y, cz - cp.z), kLens = dc < 0.45 ? Math.min(1, (dc + 0.16) * iR) : 0, nr = W.nodeRow[i] * CC;
+    const nL = near && bodyNear(cx, cy, cz, GUL_MG) < GUL_R + 0.08 ? capsAcrossPlane(cx, cy, cz, GT[i * 3], GT[i * 3 + 1], GT[i * 3 + 2], GUL_MG + 0.05) : 0;   // the capsules that cross this ring's plane
+    for (let j = 0; j < cols; j++) {
+      const vi = i * cols + j, o = vi * 3; let k = KF[vi]; if (k < kLens) k = kLens;
+      const contr = k < 1.15 ? 1 - k : -0.15, kk = k * (1 - 0.075 * RG[vi] - (0.03 + 0.16 * contr) * FD[vi]), bx = base[o] - cx, by = base[o + 1] - cy, bz = base[o + 2] - cz;
+      let push = 0;
+      if (nL) {                                                              // the wall goes out past every part of her on its spoke from the centre line
+        const e = bodyRayExitList(nL, cx, cy, cz, bx * iR, by * iR, bz * iR, GUL_MG, GUL_R + WALL_SLACK, 0);
+        if (e > 0) { const kq = e * kq0, nd = nr + W.nodeCol[j]; if (kq > mx[nd]) mx[nd] = kq; sx[nd] += kq; ct[nd]++; if (e > GUL_R * kk) { push = e - GUL_R * kk; if (i < r0) r0 = i; r1 = i; } }
+      }
+      PM[vi] = push; WS[o] = cx + bx * kk; WS[o + 1] = cy + by * kk; WS[o + 2] = cz + bz * kk;
+    }
+  }
+  sbNeedEnd(W, 0.6);
+  if (r1 >= 0) {                                                             // the clamp spreads into the flesh round it: a bulge, not a tent
+    sbSpread(W, r0, r1);
+    for (let i = W.sr0; i <= W.sr1; i++) { const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2];
+      for (let j = 0; j < cols; j++) { const vi = i * cols + j, m = PM[vi]; if (!(m > 0)) continue; const o = vi * 3;
+        const dx = WS[o] - cx, dy = WS[o + 1] - cy, dz = WS[o + 2] - cz, f = m / (hyp3(dx, dy, dz) || 1);
+        _cl.set(WS[o] + dx * f, WS[o + 1] + dy * f, WS[o + 2] + dz * f); bodyPushOut(_cl, GUL_MG); WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; } }
+  }
+  if (!write) return;
+  sbShow(W, 0, 0, 0, 1, 1, 1);
+  const ca = gullet.geometry.attributes.color.array, sub = W.sub;          // crests lit, creases dark, deeper as it squeezes
+  for (let r = 0, q = 0; r < W.rows; r++) for (let c = 0; c < W.cols; c++, q += 3) {
+    const vi = r * sub * cols + c * sub, k = KF[vi], contr = k < 1.15 ? 1 - k : -0.15, fd = FD[vi];
+    const sh = Math.min(1.08, 0.38 + 0.3 * RG[vi] + (0.22 + 0.55 * contr) * fd) * (1 - 0.35 * contr * (1 - fd));
+    ca[q] = sh; ca[q + 1] = sh * (0.92 + 0.08 * fd); ca[q + 2] = sh;
+  }
+  gullet.geometry.attributes.color.needsUpdate = true;
+}
+
+/* -- the stomach: goals. It breathes, flinches where she pounds it, recoils and convulses when the blade goes in, then clenches:
+      contraction bands roll down it and, on top of them, rhythmic crushing waves (a sharp squeeze from the top down every 1.15 s,
+      a slow let-go) that land on her and wrap her, since her body is all that holds the wall off. -- */
+const stoCrush = (ph) => (ph < 0.14 ? sm(0, 0.14, ph) : Math.exp(-(ph - 0.14) * 2.6));
+function stoGoals(tt, g) {
+  const C = stoWall.cage, CR = C.CR, CC = C.CC, nb = stoF.nb, epi = tt >= T_BLACK, slow = epi ? 0.4 : 1, clench = stoClenchAt(tt), breath = Math.sin(tt * 1.15 * slow);
+  const hit = (T_POUND + 0.1 <= tt && tt < T_STAB - 0.5) ? Math.pow(Math.max(0, Math.sin(tt * 13 - 1.2)), 6) : 0, stabW = pulse(T_STAB, 1.6, tt), stabK = pulse(T_STAB, 0.2, tt);
+  const cEnv = clench * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, tt)), tight = 0.15 * sm(T_CLENCH + 0.5, T_FLOOD + 0.8, tt) * (1 - 0.5 * sm(T_STILL, T_BLACK, tt)), land = pulse(T_SPLASH, 0.5, tt), wx = -away.x, wz = -away.z, sc = stomach.scale, cp = cam.position;
+  for (let r = 0, i = 0; r < CR; r++) {
+    const lat = 1 - r / (CR - 1), tau = tt - (T_CLENCH + 0.35) - 0.25 * (1 - lat), nC = Math.floor(tau / 1.15), crush = tau > 0 ? stoCrush(tau - nC * 1.15) * cEnv : 0;
+    const band = 0.09 * clench * Math.pow(Math.max(0, Math.sin(lat * Math.PI * 3 + tt * 2.4)), 3);
+    for (let c = 0; c < CC; c++, i++) {
+      if (r < 2) { g[i] = 1; continue; }
+      const bx = nb[i * 3], by = nb[i * 3 + 1], bz = nb[i * 3 + 2], facing = Math.max(0, bx * wx + bz * wz), f3 = facing * facing * facing;
+      let k = 1 + 0.025 * Math.sin(by * 7 + tt * 2.1 * slow) + 0.02 * Math.sin(bx * 9 - tt * 3.3 * slow) + 0.022 * breath * Math.sin(lat * 3.1 - tt * 0.6);
+      k -= 0.11 * hit * f3 * f3;                                                                         // it flinches where she hits it
+      k += 0.1 * stabK * f3 - 0.14 * stabW * f3 * (0.5 + 0.5 * Math.sin(tt * 28 + by * 5)) - 0.07 * stabW * Math.abs(Math.sin(tt * 9 + bz * 4));   // the blade: it recoils, then convulses
+      k -= 0.05 * clench * Math.abs(Math.sin(by * 6 + bx * 4 + tt * 1.3)) + band + tight * sm(0.92, 0.6, lat);   // and it goes on tightening: the chamber shrinks onto her
+      k -= 0.15 * crush * (1 + 0.35 * Math.cos(2 * Math.PI * c / CC - nC * 2.1));                         // each crushing wave leans in from a different side
+      k += 0.05 * land * sm(0.35, 0.1, lat);                                                             // she lands: the floor gives
+      const px = STO.x + bx * k * sc.x - cp.x, py = STO.y + by * k * sc.y - cp.y, pz = STO.z + bz * k * sc.z - cp.z, d = Math.sqrt(px * px + py * py + pz * pz);
+      if (d < 0.62) k += (0.62 - d) * 0.9 / hyp3(bx * sc.x, by * sc.y, bz * sc.z);                       // and it never closes over the lens
+      g[i] = k < 0.5 ? 0.5 : k > 1.3 ? 1.3 : k;
+    }
+  }
+}
+/* the stomach's fine grid: skin, sculpt (the rugae roll and buckle deeper where the wall is squeezed), the neck, the lens, clamp out past her */
+function stoPass(t, write) {
+  const W = stoWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, PH = stoF.PH, EN = stoF.EN, RU = stoF.RU, NW = stoF.NW, NP = stoF.NP;
+  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, sc = stomach.scale, cp = cam.position, ra = gutS.ra, near = gutS.body && t > T_SPHINCTER - 0.3, box = BP.box;
+  const ax = gutS.coneX, ay = gutS.coneY, az = gutS.coneZ, cc = gutS.coneC, sX = STO.x, sY = STO.y, sZ = STO.z;
+  let r0 = 1e9, r1 = -1;
+  for (let i = 0; i < rows; i++) {
+    const lat = 1 - i / (rows - 1), roll = gutS.roll * Math.sin(t * 1.1 - lat * 5) + gutS.roll * 0.5 * Math.sin(t * 0.37), nr = W.nodeRow[i] * CC;
+    for (let j = 0; j < cols; j++) {
+      const vi = i * cols + j, o = vi * 3, x = base[o], y = base[o + 1], z = base[o + 2], kf = KF[vi], c = 0.5 + 0.5 * Math.cos(PH[vi] + roll), ru = c * c * Math.sqrt(c) * EN[vi];
+      RU[vi] = ru;
+      const k = kf - (ra + (kf < 1 ? 0.22 * (1 - kf) : 0)) * ru;
+      let wx = sX + x * k * sc.x, wy = sY + y * k * sc.y, wz = sZ + z * k * sc.z;
+      const nw = NW[vi]; if (nw > 0) { wx += (sX + NP[o] - wx) * nw; wy += (sY + NP[o + 1] - wy) * nw; wz += (sZ + NP[o + 2] - wz) * nw; }
+      const ex = wx - cp.x, ey = wy - cp.y, ez = wz - cp.z, dc2 = ex * ex + ey * ey + ez * ez; if (dc2 < 0.0784) { const f = 0.28 / (Math.sqrt(dc2) || 1e-3); wx = cp.x + ex * f; wy = cp.y + ey * f; wz = cp.z + ez * f; }
+      let push = 0;
+      if (near) {                                                            // out past every part of her on its spoke from the centre (level, up the neck)
+        const oy = sY + nw * (wy - sY), dx = wx - sX, dy = wy - oy, dz = wz - sZ, rho = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (rho > 1e-4 && (nw > 0 ? Math.max(oy, wy) > box[1] - 0.1 && Math.min(oy, wy) < box[4] + 0.1 : dx * ax + dy * ay + dz * az >= cc * rho)) {
+          const rest = hyp3(x * sc.x, y * sc.y, z * sc.z), e = bodyRayExit(sX, oy, sZ, dx / rho, dy / rho, dz / rho, STO_MG + 0.03 * nw, (nw > 0 ? Math.max(rho, rest) : rest) + WALL_SLACK, 0);
+          if (e > 0) { if (nw < 0.5) { const kq = e / rest, nd = nr + W.nodeCol[j]; if (kq > mx[nd]) mx[nd] = kq; sx[nd] += kq; ct[nd]++; } if (e > rho) { push = e - rho; if (i < r0) r0 = i; r1 = i; } }
+        }
+      }
+      PM[vi] = push; WS[o] = wx; WS[o + 1] = wy; WS[o + 2] = wz;
+    }
+  }
+  sbNeedEnd(W, 0.45);
+  if (r1 >= 0) {                                                             // spread the clamp into a bulge round her; then anything still inside her leaves along her own normal
+    sbSpread(W, r0, r1);
+    for (let vi = W.sr0 * cols, e = (W.sr1 + 1) * cols; vi < e; vi++) { const m = PM[vi]; if (!(m > 0)) continue; const o = vi * 3, nw = NW[vi];
+      const dx = WS[o] - sX, dy = (WS[o + 1] - sY) * (1 - nw), dz = WS[o + 2] - sZ, f = m / (hyp3(dx, dy, dz) || 1);
+      _cl.set(WS[o] + dx * f, WS[o + 1] + dy * f, WS[o + 2] + dz * f); bodyPushOut(_cl, STO_MG + 0.03 * nw); WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; }
+  }
+  if (near && box[4] > STO_TOP.y - 0.35) for (let vi = 0; vi < W.nF; vi++) {   // the neck's sparse rows: whatever of them is in her box
+    const nw = NW[vi]; if (!(nw > 0)) break; const o = vi * 3;
+    if (!(WS[o] > box[0] - 0.1 && WS[o + 1] > box[1] - 0.1 && WS[o + 2] > box[2] - 0.1 && WS[o] < box[3] + 0.1 && WS[o + 1] < box[4] + 0.1 && WS[o + 2] < box[5] + 0.1)) continue;
+    _cl.set(WS[o], WS[o + 1], WS[o + 2]); if (bodyPushOut(_cl, STO_MG + 0.03 * nw) > 0) { WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; }
+  }
+  if (!write) return;
+  sbShow(W, sX, sY, sZ, sc.x, sc.y, sc.z);
+  const ca = stomach.geometry.attributes.color.array, sub = W.sub, cl = gutS.clench, c0 = 0.3 + 0.06 * cl, c1 = 0.95 + 0.25 * cl;   // crests of the rugae light, the creases dark; where the wall is squeezed in, it flushes
+  for (let r = 0, q = 0; r < W.rows; r++) { const lat = 1 - r / (W.rows - 1), lf = 0.75 + 0.25 * sm(0.05, 0.3, lat);
+    for (let c = 0; c < W.cols; c++, q += 3) { const vi = r * sub * cols + c * sub, crest = Math.sqrt(RU[vi]); let sh = c0 + c1 * crest + 1.6 * (1 - KF[vi]); sh = (sh < 0.18 ? 0.18 : sh > 1.4 ? 1.4 : sh) * lf;
+      ca[q] = sh; ca[q + 1] = sh * (0.94 - 0.06 * crest); ca[q + 2] = sh * (0.96 - 0.04 * crest); } }
+  stomach.geometry.attributes.color.needsUpdate = true;
+}
+/* the cone of bearings from the chamber's centre that can meet her (stomach spokes outside it skip the ray test) */
+function stoCone() {
+  const b = BP.box, cx = (b[0] + b[3]) / 2 - STO.x, cy = (b[1] + b[4]) / 2 - STO.y, cz = (b[2] + b[5]) / 2 - STO.z, l = hyp3(cx, cy, cz);
+  if (l < 0.05) { gutS.coneC = -1; return; }
+  const ax = cx / l, ay = cy / l, az = cz / l; let tot = 0;
+  for (const C of BP.clusters) { const vx = C.c.x - STO.x, vy = C.c.y - STO.y, vz = C.c.z - STO.z, d = hyp3(vx, vy, vz), R0 = C.R + STO_MG + 0.02; if (d <= R0) { gutS.coneC = -1; return; }
+    tot = Math.max(tot, Math.acos(clamp((vx * ax + vy * ay + vz * az) / d, -1, 1)) + Math.asin(R0 / d)); }
+  gutS.coneX = ax; gutS.coneY = ay; gutS.coneZ = az; gutS.coneC = tot >= Math.PI ? -1 : Math.cos(tot);
+}
+const poolS = { rim: new Float32Array(POOL_SEGS + 1), bp: null };
 function gutAnim(t, real) {
   const on = inGut(t), epilogue = on && t >= T_BLACK;
   gullet.visible = stomach.visible = gutStuff.visible = throatRing.visible = cardiaRing.visible = mawLid.visible = on;
   bones.visible = epilogue; bubbles.visible = on && t > T_CLENCH; domes.visible = on && t > T_SPLASH;
-  if (!on) { gutLight.intensity = gutLight2.intensity = 0; throatRing.visible = true; setSphincter(throatRing, 0, 0.19); updateStrands(t); return; }   // the throat stays shut under the funnel the rest of the time
+  if (!on) { gutLight.intensity = gutLight2.intensity = 0; throatRing.visible = true; setSphincter(throatRing, sbSpringTo(gutS.thrSpr, t, 0), 0.19); updateStrands(t); return; }   // the throat stays shut under the funnel the rest of the time
   const s = herS(t), inTube = t >= T_GULP && t < T_FALL;
-  const hug = sm(T_GULP, T_GULP + 0.5, t) * (1 - sm(T_FALL - 0.15, T_FALL, t)), sq = pulse(T_SQUEEZE, 1.0, t), fade = 1 - sm(T_STILL, T_BLACK, t);
-  const clench = sm(T_CLENCH, T_CLENCH + 1.4, t), flood = sm(T_FLOOD, T_FLOOD + 1, t) * (1 - sm(T_STILL + 0.5, T_BLACK, t));
+  const sq = pulse(T_SQUEEZE, 1.0, t), fade = 1 - sm(T_STILL, T_BLACK, t);
+  const clench = stoClenchAt(t), flood = sm(T_FLOOD, T_FLOOD + 1, t) * (1 - sm(T_STILL + 0.5, T_BLACK, t));
+  const tauC = t - (T_CLENCH + 0.35), crush = tauC > 0 ? stoCrush(tauC % 1.15) * clench * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, t)) : 0;
   const gbeat = mawBeat(t, 1.4 - 0.6 * sm(T_CLENCH, T_STILL, t)) * (epilogue ? 0.3 : 1);
-  fleshU.uBeat.value = gbeat; fleshU.uHunger.value = epilogue ? 0.2 : 0.55 + 0.45 * Math.max(sq, clench);
-  const body = char.visible && t < T_BLACK + 0.2 ? updateHerBody() : null, cp = cam.position;
-  // the gullet: waves travel down it, the ring just above her squeezes hardest, the big squeeze clamps the whole tube around her;
-  // its rings bunch and its folds deepen where it contracts, and where she is it closes over her shape
-  if (t < T_FALL + 0.6) {
-    const pos = gullet.geometry.attributes.position, arr = pos.array, base = gullet.userData.base, C = gullet.userData.centers, RG = gullet.userData.ring, FD = gullet.userData.fold;
-    const col = gullet.geometry.attributes.color, ca = col.array;
-    const hugW = 0.15 + 0.55 * hug + 0.4 * sq, near = body && t >= T_IN - 0.3, box = near ? updateBodyProxy().box : null;
-    const PM = gullet.userData.pm || (gullet.userData.pm = new Float32Array(RG.length)), PQ = gullet.userData.pq || (gullet.userData.pq = new Float32Array(RG.length));
-    const TN = gullet.userData.tan || (gullet.userData.tan = C.map((_, i) => gulletCurve.getTangentAt(i / GUL_SEG)));
-    let r0 = 1e9, r1 = -1;
-    for (let i = 0; i <= GUL_SEG; i++) {
-      const u = i / GUL_SEG, c = C[i];
-      let k = 1 - 0.07 * Math.sin(u * 38 + t * 1.5) - 0.04 * Math.sin(u * 90 - t * 3);
-      for (let w = 0; w < 3; w++) { const ph = (t * 0.2 + w / 3) % 1; k -= 0.28 * Math.exp(-Math.pow((u - ph) / 0.055, 2)); }
-      k -= 0.36 * hug * Math.exp(-Math.pow((u - (s - 0.09)) / 0.07, 2));
-      k -= 0.14 * hug * Math.exp(-Math.pow((u - s) / 0.14, 2));                  // and it stays snug around her the whole way
-      k -= 0.26 * sq * Math.exp(-Math.pow((u - s) / 0.16, 2));
-      k -= 0.03 * gbeat * Math.exp(-Math.pow((u - s) / 0.3, 2));
-      k = Math.max(0.36, k);
-      const dc = c.distanceTo(cp); if (dc < 0.45) k = Math.max(k, Math.min(1, (dc + 0.16) / GUL_R));   // never close over the lens
-      const contr = 1 - k, cling_ = near && Math.abs(u - s) < 0.3, tn = TN[i];
-      const nL = near && bodyNear(c.x, c.y, c.z, GUL_MG) < GUL_R + 0.08 ? capsAcrossPlane(c.x, c.y, c.z, tn.x, tn.y, tn.z, GUL_MG + 0.05) : 0;   // the capsules that cross this ring's plane
-      for (let j = 0; j <= GUL_RAD; j++) {
-        const vi = i * (GUL_RAD + 1) + j, o = vi * 3, kk = k * (1 - 0.075 * RG[vi] - (0.03 + 0.16 * contr) * FD[vi]);
-        let x = c.x + (base[o] - c.x) * kk, y = c.y + (base[o + 1] - c.y) * kk, z = c.z + (base[o + 2] - c.z) * kk, push = 0;
-        if (cling_ && x > box[0] - 0.3 && y > box[1] - 0.3 && z > box[2] - 0.3 && x < box[3] + 0.3 && y < box[4] + 0.3 && z < box[5] + 0.3) { _cl.set(x, y, z); bodyHug(_cl, hugW, 0.3, GUL_MG); x = _cl.x; y = _cl.y; z = _cl.z; }
-        if (nL) {                                                          // the wall goes out past every part of her on its ray from the centre line
-          const dx = x - c.x, dy = y - c.y, dz = z - c.z, rho = hyp3(dx, dy, dz);
-          if (rho > 1e-4) { const e = bodyRayExitList(nL, c.x, c.y, c.z, dx / rho, dy / rho, dz / rho, GUL_MG, hyp3(base[o] - c.x, base[o + 1] - c.y, base[o + 2] - c.z) + WALL_SLACK, rho); if (e > rho) push = e - rho; }
-        }
-        PM[vi] = push; if (push > 0) { r0 = Math.min(r0, i); r1 = i; }
-        arr[o] = x; arr[o + 1] = y; arr[o + 2] = z;
-        const sh = Math.min(1.08, 0.38 + 0.3 * RG[vi] + (0.22 + 0.55 * contr) * FD[vi]) * (1 - 0.35 * contr * (1 - FD[vi]));   // crests lit, creases dark, deeper as it squeezes
-        ca[o] = sh; ca[o + 1] = sh * (0.92 + 0.08 * FD[vi]); ca[o + 2] = sh;
-      }
-    }
-    if (r1 >= 0) {                                                         // the push spreads into the flesh round it: a bulge, not a tent
-      spreadPush(PM, PQ, GUL_SEG + 1, GUL_RAD + 1, GUL_RAD + 1, 1, r0 - 3, r1 + 3, 3);
-      for (let i = Math.max(0, r0 - 3); i <= Math.min(GUL_SEG, r1 + 3); i++) { const c = C[i];
-        for (let j = 0; j <= GUL_RAD; j++) { const vi = i * (GUL_RAD + 1) + j, m = PM[vi]; if (!(m > 0)) continue; const o = vi * 3;
-          const dx = arr[o] - c.x, dy = arr[o + 1] - c.y, dz = arr[o + 2] - c.z, f = m / (hyp3(dx, dy, dz) || 1);
-          arr[o] += dx * f; arr[o + 1] += dy * f; arr[o + 2] += dz * f; } }
-    }
-    if (near) for (let i = 0; i < arr.length; i += 3) {                    // and anything still inside her goes out along her own normal
-      if (!(arr[i] > box[0] - GUL_MG && arr[i + 1] > box[1] - GUL_MG && arr[i + 2] > box[2] - GUL_MG && arr[i] < box[3] + GUL_MG && arr[i + 1] < box[4] + GUL_MG && arr[i + 2] < box[5] + GUL_MG)) continue;
-      _cl.set(arr[i], arr[i + 1], arr[i + 2]); if (bodyPushOut(_cl, GUL_MG) > 0) { arr[i] = _cl.x; arr[i + 1] = _cl.y; arr[i + 2] = _cl.z; }
-    }
-    pos.needsUpdate = true; col.needsUpdate = true; gullet.geometry.computeVertexNormals(); weldNormals(gullet.geometry, gullet.userData.seams);
-  }
-  // the stomach: it breathes, its rugae fold deeper as it tightens, contraction bands roll down it, it flinches where she hits it,
-  // rolls when the blade goes in, then clenches and closes round her
-  const k0 = 1 - 0.2 * clench, sy0 = STO_R.y * (1 - 0.12 * clench);
-  {
+  fleshU.uBeat.value = Math.max(gbeat, 0.8 * crush); fleshU.uHunger.value = epilogue ? 0.2 : 0.55 + 0.45 * Math.max(sq, clench);
+  const body = char.visible && t < T_BLACK + 0.2;
+  if (body && BP.t !== t) updateBodyProxy();
+  gutS.body = body; gutS.s = s; gutS.clench = clench; gutS.crush = crush;
+  // the gullet (nobody sees into it before the throat parts, nor once she is well into the chamber)
+  if (t > T_GULP - 0.7 && t < T_FALL + 0.6) sbAdvance(gulWall, t, gulGoals, gulPass);
+  // the stomach (shut away behind the second mouth until she nears it)
+  const k0 = 1 - 0.2 * clench, sy0 = STO_R.y * (1 - 0.12 * clench), stoOn = t > T_SPHINCTER - 1.2;
+  if (stoOn) {
     stomach.scale.set(STO_R.x * k0, sy0, STO_R.z * k0);
-    const hit = (T_POUND + 0.1 <= t && t < T_STAB - 0.5) ? Math.pow(Math.max(0, Math.sin(t * 13 - 1.2)), 6) : 0;
-    const stabW = pulse(T_STAB, 1.6, t), pos = stomach.geometry.attributes.position, arr = pos.array, base = stomach.userData.base, uv = stomach.userData.uv, RU = stomach.userData.ruga;
-    const ca = stomach.geometry.attributes.color.array;
-    const wd = away.clone().negate(), sc = stomach.scale, slow = epilogue ? 0.4 : 1;
-    const breath = Math.sin(t * 1.15 * slow), ra = 0.035 + 0.06 * clench + 0.012 * (0.5 + 0.5 * breath) + 0.015 * gbeat;
-    const hugW = 0.1 + 0.55 * clench * (1 - sm(T_STILL, T_BLACK, t)), hugOn = body && t > T_FALL && hugW > 0.15,   // (below that the hug moves the wall by millimetres: not worth the time)
-      near = body && t > T_SPHINCTER - 0.3, box = near ? updateBodyProxy().box : null;
-    const NW = stomach.userData.neckW, NP = stomach.userData.neckP, reachMax = near ? bodyReach(STO.x, STO.y, STO.z, STO_MG) : 0, nv = pos.count;
-    const PM = stomach.userData.pm || (stomach.userData.pm = new Float32Array(nv)), PQ = stomach.userData.pq || (stomach.userData.pq = new Float32Array(nv)), WS = stomach.userData.ws || (stomach.userData.ws = new Float32Array(nv * 3));
-    let r0 = 1e9, r1 = -1;
-    for (let i = 0; i < pos.count; i++) { const o = i * 3, x = base[o], y = base[o + 1], z = base[o + 2], lat = uv[i * 2 + 1];
-      const facing = Math.max(0, x * wd.x + z * wd.z);
-      let k = 1 + 0.025 * Math.sin(y * 7 + t * 2.1 * slow) + 0.02 * Math.sin(x * 9 - t * 3.3 * slow) + 0.022 * breath * Math.sin(lat * 3.1 - t * 0.6);
-      k -= ra * RU[i];
-      k -= 0.09 * hit * Math.pow(facing, 6); k -= 0.12 * stabW * Math.pow(facing, 3) * (0.5 + 0.5 * Math.sin(t * 28 + y * 5)); k -= 0.06 * stabW * Math.abs(Math.sin(t * 9 + z * 4));
-      k -= 0.05 * clench * Math.abs(Math.sin(y * 6 + x * 4 + t * 1.3));
-      k -= 0.055 * clench * Math.pow(Math.max(0, Math.sin(lat * Math.PI * 3 + t * 2.4)), 3);     // contraction bands rolling down the walls
-      let wx = STO.x + x * k * sc.x, wy = STO.y + y * k * sc.y, wz = STO.z + z * k * sc.z;
-      const nw = NW[i]; if (nw > 0) { wx = lerp(wx, STO.x + NP[i * 3], nw); wy = lerp(wy, STO.y + NP[i * 3 + 1], nw); wz = lerp(wz, STO.z + NP[i * 3 + 2], nw); }
-      if (hugOn && wx > box[0] - 0.5 && wy > box[1] - 0.5 && wz > box[2] - 0.5 && wx < box[3] + 0.5 && wy < box[4] + 0.5 && wz < box[5] + 0.5) { _cl.set(wx, wy, wz); bodyHug(_cl, hugW, 0.5, STO_MG); wx = _cl.x; wy = _cl.y; wz = _cl.z; }
-      const ex = wx - cp.x, ey = wy - cp.y, ez = wz - cp.z, dc = Math.hypot(ex, ey, ez); if (dc < 0.28) { const f = 0.28 / (dc || 1e-3); wx = cp.x + ex * f; wy = cp.y + ey * f; wz = cp.z + ez * f; }
-      let push = 0;
-      if (near) { const oy = STO.y + nw * (wy - STO.y), dx = wx - STO.x, dy = wy - oy, dz = wz - STO.z, rho = hyp3(dx, dy, dz);   // out past every part of her on its ray from the centre (level, up the neck)
-        if ((rho < reachMax || nw > 0) && rho > 1e-4) { const e = bodyRayExit(STO.x, oy, STO.z, dx / rho, dy / rho, dz / rho, STO_MG + 0.03 * nw, (nw > 0 ? Math.max(rho, hyp3(x * sc.x, y * sc.y, z * sc.z)) : hyp3(x * sc.x, y * sc.y, z * sc.z)) + WALL_SLACK, rho); if (e > rho) push = e - rho; } }
-      PM[i] = push; if (push > 0) { const row = Math.floor(i / (STO_W + 1)); r0 = Math.min(r0, row); r1 = Math.max(r1, row); }
-      WS[o] = wx; WS[o + 1] = wy; WS[o + 2] = wz;
-      const crest = Math.sqrt(RU[i]), inw = 1 - k - ra * RU[i];                   // crests of the rugae light, the creases between them dark; where a band squeezes in, it flushes
-      const sh = clamp((0.3 + 0.06 * clench) + (0.95 + 0.25 * clench) * crest + 1.6 * inw, 0.18, 1.4) * (0.75 + 0.25 * sm(0.05, 0.3, lat));
-      ca[o] = sh; ca[o + 1] = sh * (0.94 - 0.06 * crest); ca[o + 2] = sh * (0.96 - 0.04 * crest); }
-    if (r1 >= 0) {                                                         // spread the push into a bulge round her
-      spreadPush(PM, PQ, STO_H + 1, STO_W + 1, STO_W + 1, 1, r0 - 3, r1 + 3, 3);
-      for (let i = Math.max(0, r0 - 3) * (STO_W + 1); i < Math.min(STO_H + 1, r1 + 4) * (STO_W + 1); i++) { const m = PM[i]; if (!(m > 0)) continue; const o = i * 3;
-        const dx = WS[o] - STO.x, dy = (WS[o + 1] - STO.y) * (1 - NW[i]), dz = WS[o + 2] - STO.z, f = m / (hyp3(dx, dy, dz) || 1); WS[o] += dx * f; WS[o + 1] += dy * f; WS[o + 2] += dz * f; }
-    }
-    if (near) for (let o = 0; o < nv * 3; o += 3) {                        // and anything still inside her goes out along her own normal
-      if (!(WS[o] > box[0] - STO_MG && WS[o + 1] > box[1] - STO_MG && WS[o + 2] > box[2] - STO_MG && WS[o] < box[3] + STO_MG && WS[o + 1] < box[4] + STO_MG && WS[o + 2] < box[5] + STO_MG)) continue;
-      _cl.set(WS[o], WS[o + 1], WS[o + 2]); if (bodyPushOut(_cl, STO_MG + 0.03 * NW[o / 3]) > 0) { WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; }   // (the neck's rows are sparse: more room)
-    }
-    for (let i = 0; i < nv; i++) { const o = i * 3; arr[o] = (WS[o] - STO.x) / sc.x; arr[o + 1] = (WS[o + 1] - STO.y) / sc.y; arr[o + 2] = (WS[o + 2] - STO.z) / sc.z; }
-    pos.needsUpdate = true; stomach.geometry.attributes.color.needsUpdate = true; stomach.geometry.computeVertexNormals(); weldNormals(stomach.geometry, stomach.userData.seams);
+    const slow = epilogue ? 0.4 : 1;
+    gutS.ra = 0.035 + 0.06 * clench + 0.012 * (0.5 + 0.5 * Math.sin(t * 1.15 * slow)) + 0.015 * gbeat + 0.03 * crush; gutS.roll = 0.9 * clench * (epilogue ? 0.3 : 1);
+    if (body) stoCone();
+    sbAdvance(stoWall, t, stoGoals, stoPass); STO_WALL.t = t;
   }
-  // the pool: it climbs the chamber, it carries rings from where she moves, where she lands, where she grabs, and where bubbles burst
-  {
-    const py = poolYAt(t), yr = clamp((py - STO.y) / sy0, -0.95, 0.95), sec = Math.sqrt(1 - yr * yr), sx = 1.65 * k0 * sec, sz = 1.4 * k0 * sec;   // the surface widens as it climbs the chamber wall
-    pool.position.y = py; pool.scale.set(sx, sz, 1);
+  // the pool: it climbs the chamber, its rim laid along the wall as the wall has it now; it carries rings from where she moves, where
+  // she lands, where she grabs, and where bubbles burst, and it slops with every crushing wave
+  if (stoOn) {
+    const py = poolYAt(t), rim = poolS.rim;
+    for (let j = 0; j < POOL_SEGS; j++) { const a = (j / POOL_SEGS) * Math.PI * 2; rim[j] = stoWallRadiusAtY(Math.cos(a), -Math.sin(a), py, t) + 0.03; }
+    rim[POOL_SEGS] = rim[0];
+    const rimAt = (a) => { const x = ((a / (2 * Math.PI)) % 1 + 1) % 1 * POOL_SEGS, j = Math.floor(x); return rim[j] + (rim[j + 1] - rim[j]) * (x - j); };   // a: the pool's own angle (world bearing (cos a, -sin a))
+    pool.position.y = py; pool.scale.set(1, 1, 1);
     const epi = epilogue ? 1 : 0, src = [];                                          // ripple sources: [x, z (stomach-relative world), amp, wavenumber, speed]
-    if (body && t > T_FALL + 0.2) { const thr = 0.6 + 1.6 * flood + 0.8 * pulse(T_SPLASH, 1.5, t); for (const bi of [0, 3, 6, 7, 10, 11]) { const b = body[bi]; const near = Math.exp(-Math.abs(b.p.y - py) * 7); if (near > 0.05) src.push([b.p.x - STO.x, b.p.z - STO.z, 0.008 * near * thr, 26, 9]); } }
+    if (body && t > T_FALL + 0.2) {
+      const ids = poolS.bp || (poolS.bp = [["hipsL", 0], ["head", 0], ["handL", 1], ["handR", 1], ["footL", 1], ["footR", 1]].map(([nm, e]) => [BP.part.indexOf(nm), e]));
+      const thr = 0.6 + 1.6 * flood + 0.8 * pulse(T_SPLASH, 1.5, t);
+      for (const [bi, e] of ids) { const E = e ? BP.b : BP.a, nearP = Math.exp(-Math.abs(E[bi * 3 + 1] - py) * 7); if (nearP > 0.05) src.push([E[bi * 3] - STO.x, E[bi * 3 + 2] - STO.z, 0.008 * nearP * thr, 26, 9]); }
+    }
     const rings = [];                                                               // expanding rings: [x, z, age, amp]
-    const herLand = STO.clone().addScaledVector(away, 0.18);
+    const herLand = STO.clone().addScaledVector(away, 0.18), hx = body ? (BP.box[0] + BP.box[3]) / 2 - STO.x : 0, hz = body ? (BP.box[2] + BP.box[5]) / 2 - STO.z : 0;
     if (t > T_SPLASH && t < T_SPLASH + 2.5) rings.push([herLand.x - STO.x, herLand.z - STO.z, t - T_SPLASH, 0.07]);
     if (t > T_STAB - 0.4 && t < T_STAB + 1.8) rings.push([MACH_REST.x - STO.x, MACH_REST.z - STO.z, t - (T_STAB - 0.4), 0.035]);
-    for (const tf of [T_FLOOD + 1.1, T_FLOOD + 1.9, T_STILL - 0.3]) if (t > tf && t < tf + 1.6 && body) rings.push([body[0].p.x - STO.x, body[0].p.z - STO.z, t - tf, 0.04]);
+    for (const tf of [T_FLOOD + 1.1, T_FLOOD + 1.9, T_STILL - 0.3]) if (t > tf && t < tf + 1.6 && body) rings.push([hx, hz, t - tf, 0.04]);
     // bubbles dome up and burst; each burst rings the surface
-    const nDome = !domes.visible ? 0 : Math.round(DOME_N * (0.3 + 0.7 * flood) * (epilogue ? 0.4 : 1)), m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), sv = new V();
+    const nDome = !domes.visible ? 0 : Math.round(DOME_N * (0.3 + 0.7 * flood) * (epilogue ? 0.4 : 1)), m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), sv = new V(), ss = new V();
     for (let i = 0; i < DOME_N; i++) {
       const P = 1.2 + 1.8 * hash(i, 44), tt = t + hash(i, 45) * P, cyc = Math.floor(tt / P), ph = tt / P - cyc, h = i * 131 + cyc * 7;
-      const a = hash(h, 46) * Math.PI * 2, rr = Math.sqrt(hash(h, 47)) * 0.85, x = Math.cos(a) * rr * sx, z = Math.sin(a) * rr * sz, r = 0.018 + 0.05 * Math.pow(hash(h, 48), 2);
+      const a = hash(h, 46) * Math.PI * 2, rr = Math.sqrt(hash(h, 47)) * 0.82 * rimAt(a), x = Math.cos(a) * rr, z = -Math.sin(a) * rr, r = 0.018 + 0.05 * Math.pow(hash(h, 48), 2);
       let scl = 0;
       if (i < nDome) { if (ph < 0.82) scl = r * easeOut(ph / 0.82); else rings.push([x, z, (ph - 0.82) * P, 0.25 * r]); }
-      m4.compose(sv.set(STO.x + x, py - 0.004, STO.z + z), q0, new V(scl + 1e-4, (scl + 1e-4) * 0.75, scl + 1e-4)); domes.setMatrixAt(i, m4);
+      m4.compose(sv.set(STO.x + x, py - 0.004, STO.z + z), q0, ss.set(scl + 1e-4, (scl + 1e-4) * 0.75, scl + 1e-4)); domes.setMatrixAt(i, m4);
     }
     domes.instanceMatrix.needsUpdate = true;
-    const pp = pool.geometry.attributes.position, pa = pp.array, pb = pool.userData.base, amb = 0.006 + 0.02 * flood - 0.004 * epi;
-    for (let i = 0; i < pp.count; i++) { const bx = pb[i * 3], by = pb[i * 3 + 1], x = bx * sx, z = -by * sz;
+    const pp = pool.geometry.attributes.position, pa = pp.array, pb = pool.userData.base, pn = pool.geometry.attributes.normal.array, amb = 0.006 + 0.02 * flood - 0.004 * epi + 0.012 * crush, nS = src.length, nR = rings.length;
+    for (let i = 1; i < pp.count; i++) {
+      const j = (i - 1) % POOL_SEGS, R = rim[j], bx = pb[i * 3], by = pb[i * 3 + 1], x = bx * R, z = -by * R;
       let h = amb * Math.sin(x * 9 + t * 1.7) * Math.sin(z * 8 - t * 1.3) + 0.4 * amb * Math.sin(x * 21 - z * 17 + t * 3.1);
-      for (const [qx, qz, A, kw, w] of src) { const d = Math.hypot(x - qx, z - qz); h += A * Math.sin(d * kw - t * w) * Math.exp(-d * 2.2); }
-      for (const [qx, qz, age, A] of rings) { const d = Math.hypot(x - qx, z - qz), rho = 0.9 * age, e = A * Math.exp(-age * 1.6), dd = d - rho; if (Math.abs(dd) < 0.35) h += e * (Math.exp(-dd * dd / 0.004) - 0.6 * Math.exp(-(dd + 0.09) * (dd + 0.09) / 0.004)); }
-      pa[i * 3 + 2] = h * (1 - Math.pow(Math.min(1, Math.hypot(bx, by)), 8)); }
-    pp.needsUpdate = true; pool.geometry.computeVertexNormals();
+      for (let q = 0; q < nS; q++) { const S0 = src[q], d2 = (x - S0[0]) * (x - S0[0]) + (z - S0[1]) * (z - S0[1]); if (d2 > 2.2) continue; const d = Math.sqrt(d2); h += S0[2] * Math.sin(d * S0[3] - t * S0[4]) * Math.exp(-d * 2.2); }
+      for (let q = 0; q < nR; q++) { const G = rings[q], rho = 0.9 * G[2], d2 = (x - G[0]) * (x - G[0]) + (z - G[1]) * (z - G[1]), lo = rho - 0.35, hi = rho + 0.35; if (d2 > hi * hi || (lo > 0 && d2 < lo * lo)) continue;
+        const dd = Math.sqrt(d2) - rho; h += G[3] * Math.exp(-G[2] * 1.6) * (Math.exp(-dd * dd / 0.004) - 0.6 * Math.exp(-(dd + 0.09) * (dd + 0.09) / 0.004)); }
+      const rr = bx * bx + by * by, r4 = rr * rr;
+      pa[i * 3] = x; pa[i * 3 + 1] = by * R; pa[i * 3 + 2] = h * (1 - r4 * r4);
+    }
+    pa[2] = amb * Math.sin(t * 1.7) * Math.sin(-t * 1.3);
+    for (let i = 1; i < pp.count; i++) {                                           // normals from the polar grid's own neighbours
+      const q = i - 1, rg = (q / POOL_SEGS) | 0, j = q - rg * POOL_SEGS, a = (1 + rg * POOL_SEGS + (j + 1) % POOL_SEGS) * 3, b = (1 + rg * POOL_SEGS + (j + POOL_SEGS - 1) % POOL_SEGS) * 3;
+      const c = (rg < POOL_RINGS - 1 ? i + POOL_SEGS : i) * 3, d = (rg > 0 ? i - POOL_SEGS : 0) * 3;
+      const ux = pa[a] - pa[b], uy = pa[a + 1] - pa[b + 1], uz = pa[a + 2] - pa[b + 2], vx = pa[c] - pa[d], vy = pa[c + 1] - pa[d + 1], vz = pa[c + 2] - pa[d + 2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      pn[i * 3] = nx / l; pn[i * 3 + 1] = ny / l; pn[i * 3 + 2] = nz / l;
+    }
+    pn[0] = pn[1] = 0; pn[2] = 1;
+    pp.needsUpdate = true; pool.geometry.attributes.normal.needsUpdate = true;
     // fine fizz, thickest while it rises, a slow fizz in the epilogue
     const nb = Math.round(BUB_N * (0.25 + 0.75 * flood) * (epilogue ? 0.35 : 1));
     for (let i = 0; i < BUB_N; i++) { if (i >= nb) { bubPos[i * 3 + 1] = -50; continue; }
-      const ph = (t * (0.6 + hash(i, 40)) + hash(i, 41)) % 1, a = hash(i, 42) * Math.PI * 2, rr = Math.sqrt(hash(i, 43)) * 1.25 * k0 * sec;
-      bubPos[i * 3] = STO.x + Math.cos(a) * rr; bubPos[i * 3 + 1] = py + 0.01 + 0.06 * Math.sin(ph * Math.PI); bubPos[i * 3 + 2] = STO.z + Math.sin(a) * rr; }
+      const ph = (t * (0.6 + hash(i, 40)) + hash(i, 41)) % 1, a = hash(i, 42) * Math.PI * 2, rr = Math.sqrt(hash(i, 43)) * 0.94 * rimAt(a);
+      bubPos[i * 3] = STO.x + Math.cos(a) * rr; bubPos[i * 3 + 1] = py + 0.01 + 0.06 * Math.sin(ph * Math.PI); bubPos[i * 3 + 2] = STO.z - Math.sin(a) * rr; }
     bubGeo.attributes.position.needsUpdate = true;
-    gutStuff.children.forEach((m) => { if (m !== pool) { if (m.userData.y0 === undefined) m.userData.y0 = m.position.y; m.position.y = m.userData.y0 + (py - POOL_Y0) + 0.01 * Math.sin(t * 3 + m.position.x * 5); } });
+    for (const m of gutStuff.children) {                                           // the flotsam rides the surface, and is herded in as the walls close
+      if (m === pool) continue; const u = m.userData; if (u.y0 === undefined) { u.y0 = m.position.y; u.x0 = m.position.x; u.z0 = m.position.z; }
+      const r = Math.hypot(u.x0, u.z0) || 1e-6, lim = rimAt(Math.atan2(-u.z0, u.x0)) - 0.2, f = r > lim ? Math.max(0.1, lim) / r : 1;
+      m.position.set(u.x0 * f, u.y0 + (py - POOL_Y0) + 0.01 * Math.sin(t * 3 + u.x0 * 5), u.z0 * f);
+    }
   }
-  setSphincter(throatRing, sm(T_GULP - 0.15, T_GULP + 0.3, t) * (1 - sm(T_GULP + 1.2, T_GULP + 1.8, t)), 0.19);
-  setSphincter(cardiaRing, sm(T_SPHINCTER - 0.1, T_SPHINCTER + 0.45, t) * (1 - sm(T_FALL + 0.3, T_FALL + 0.9, t)), 0.2);
+  setSphincter(throatRing, sbSpringTo(gutS.thrSpr, t, sm(T_GULP - 0.15, T_GULP + 0.3, t) * (1 - sm(T_GULP + 1.2, T_GULP + 1.8, t))), 0.19);
+  setSphincter(cardiaRing, sbSpringTo(gutS.carSpr, t, sm(T_SPHINCTER - 0.1, T_SPHINCTER + 0.45, t) * (1 - sm(T_FALL + 0.3, T_FALL + 0.9, t))), 0.2);
   if (body) { lobesAvoid(throatRing, 0.012); lobesAvoid(cardiaRing, 0.012); }   // the lobes give way round her (11b)
-  // light: something down here glows, and it beats
+  // light: something down here glows, and it beats; each crushing wave dims it as the walls come in
   const on1 = Math.max(sm(T_IN - 0.25, T_IN + 0.5, t) * fade, 0.7 * sm(T_BONES, T_BONES + 0.9, t) * (1 - sm(T_BONES_END - 0.5, T_BONES_END, t)));
-  gutLight.intensity = (1.3 + 0.6 * gbeat) * on1; gutLight2.intensity = (0.55 + 0.25 * gbeat) * on1 * sm(T_FALL - 0.5, T_FALL, t);
+  gutLight.intensity = (1.3 + 0.6 * gbeat - 0.3 * crush) * on1; gutLight2.intensity = (0.55 + 0.25 * gbeat) * on1 * sm(T_FALL - 0.5, T_FALL, t);
   if (t < T_GULP) gutLight.position.copy(PIT).setY(-2.6);
   else if (inTube) gutLight.position.copy(gulletCurve.getPointAt(clamp(s + 0.12, 0, 1))).addScaledVector(gulletUp(s), 0.1);
   else gutLight.position.copy(STO).add(new V(0, 0.62, 0)).addScaledVector(side, 0.4);     // off-centre and high, so it grazes the folds
@@ -5242,17 +5682,33 @@ function gutAnim(t, real) {
 /* ---------- sap and drool: verlet strands between moving parts of the creature that sag, stretch thin, snap and recoil,
    and join up again when the parts come back together. Stepped at a fixed dt from scene-time deltas; on a seek (|Δt| > 0.25 s,
    or t going backwards) every strand is re-laid analytically (a sagging parabola, or two hanging halves if it is past
-   breaking) and pre-rolled so it settles within the frame. One merged mesh, a 4-sided tube per strand. ---------- */
-const STR_H = 6, STR_S = 4, STR_DT = 1 / 90, STR_RINGS = 2 * STR_H + 2;
+   breaking) and pre-rolled so it settles within the frame. One merged mesh, a 4-sided tube per strand.
+   The strands collide: none passes through her (the body proxy), the stomach's webs stay inside the simulated stomach wall and
+   are rooted on it (stoWallAt), the drool stays inside the throat, the sap stays above the earth. ---------- */
+const STR_H = 6, STR_S = MAW_LO ? 3 : 4, STR_DT = 1 / 60, STR_RINGS = 2 * STR_H + 2;
 const strands = [];
-let strandMesh = null, strandLastT = null;
+let strandMesh = null, strandLastT = null, strandNow = 0;
 const _sa = new V(), _sb = new V(), _sp = new V();
-function addStrand(set, A, B, o = {}) { strands.push({ set, A, B, L0: o.L0 || 0, slack: o.slack || 1.2, snap: o.snap || 1.9, r0: o.r0 || 0.01, col: o.col || [0.95, 0.78, 0.74], always: !!o.always, broken: false,
+function addStrand(set, A, B, o = {}) { strands.push({ set, A, B, L0: o.L0 || 0, slack: o.slack || 1.2, snap: o.snap || 1.9, r0: o.r0 || 0.01, col: o.col || [0.95, 0.78, 0.74], always: !!o.always, hit: o.hit || 0, broken: false,
   p: new Float32Array(STR_H * 6), q: new Float32Array(STR_H * 6), a0: new V(), b0: new V(), a1: new V(), b1: new V(), vis: true, i: strands.length }); }
 const petalAnchor = (i, u, v, inner) => { const z = v * PETAL_LEN, k = z < PB_Z[1] ? 0 : z < PB_Z[2] ? 1 : z < PB_Z[3] ? 2 : 3, bone = petals[i].userData.bones[k];
   const lp = petalPoint(u, v, inner); lp.z -= PB_Z[k]; lp.y += inner ? -0.005 : 0.005; return (out) => out.copy(lp).applyMatrix4(bone.matrixWorld); };
 const lobeAnchor = (ring, i) => (out) => { const m = ring.children[i % ring.children.length]; return out.set(m.position.x * 0.7, -0.03, m.position.z * 0.7).applyMatrix4(ring.matrixWorld); };
-const stoAnchor = (vi) => (out) => { const a = stomach.geometry.attributes.position; return out.set(a.getX(vi), a.getY(vi), a.getZ(vi)).applyMatrix4(stomach.matrixWorld); };
+const stoAnchor = (lon, lat) => { const ph = 2 * Math.PI * lon, th = Math.PI * (1 - lat), d = new V(-Math.cos(ph) * Math.sin(th) * STO_R.x, Math.cos(th) * STO_R.y, Math.sin(ph) * Math.sin(th) * STO_R.z).normalize();
+  return (out) => stoWallAt(d, strandNow, out).lerp(STO, 0.012); };                // rooted on the simulated wall, a hair inside it
+/* keep a strand's free nodes out of what they would pass through. hit: 1 the earth, 2 the throat's wall, 3 the stomach's wall; all: her */
+function strandCollide(s) {
+  const p = s.p, q = s.q, n = 2 * STR_H, her = char.visible && BP.t === strandNow, b = BP.box;
+  for (let k = 1; k < n - 1; k++) {
+    const o = k * 3; let x = p[o], y = p[o + 1], z = p[o + 2], moved = false;
+    if (s.hit === 1) { if (y < 0.012) { y = 0.012; moved = true; } }
+    else if (s.hit === 2) { if (y < 0 && y > -3.6) { const dx = x - PIT.x, dz = z - PIT.z, r = Math.hypot(dx, dz), lim = funnelR(y) * funKAt(y) - 0.07; if (r > lim) { x = PIT.x + dx * lim / r; z = PIT.z + dz * lim / r; moved = true; } } }
+    else if (s.hit === 3) { _sp.set(x - STO.x, y - STO.y, z - STO.z); const r = _sp.length(); if (r > 0.05) { stoWallAt(_sp, strandNow, _sc); const lim = _sc.distanceTo(STO) - 0.03; if (r > lim) { const f = lim / r; x = STO.x + _sp.x * f; y = STO.y + _sp.y * f; z = STO.z + _sp.z * f; moved = true; } } }
+    if (her && x > b[0] - 0.02 && y > b[1] - 0.02 && z > b[2] - 0.02 && x < b[3] + 0.02 && y < b[4] + 0.02 && z < b[5] + 0.02) { _sp.set(x, y, z); if (bodyPushOut(_sp, 0.012) > 0) { x = _sp.x; y = _sp.y; z = _sp.z; moved = true; } }
+    if (moved) { p[o] = q[o] = x; p[o + 1] = q[o + 1] = y; p[o + 2] = q[o + 2] = z; }
+  }
+}
+const _sc = new V();
 const SETS = {
   maw: (t) => !inGut(t) || t < T_IN - 0.2,
   throat: (t) => inGut(t) && t > T_IN - 0.4 && t < T_GULP + 2,
@@ -5270,16 +5726,16 @@ function buildStrands() {
     for (const [u, v] of [[-0.45 + 0.2 * r(), 0.55 + 0.1 * r()], [0.35 + 0.2 * r(), 0.8 + 0.08 * r()], [(r() - 0.5) * 0.3, 0.35 + 0.1 * r()]]) {
       const A = petalAnchor(i, u, v, false), g = A(new V()).setY(0.0), gx = g.x, gz = g.z, rr = Math.hypot(gx - PIT.x, gz - PIT.z);
       const G = (out) => { const uu = clamp((rr - RIM) / 2.2, 0, 1); return out.set(gx, 0.012 + (pitGroup.userData.heave || 0) * Math.pow(1 - uu, 2), gz); };
-      addStrand("maw", A, G, { slack: 1.12, snap: 1.75, r0: 0.008, col: sap });
+      addStrand("maw", A, G, { slack: 1.12, snap: 1.75, r0: 0.008, col: sap, hit: 1 });
     }
   });
   petals.forEach((p, i) => p.rotation.x = save[i][0]);
   // 2. drool from the lip and the gums to the teeth below, and from the first row to the second
   const tips0 = teethRings[0].userData.tips, tips5 = teethRings[5].userData.tips, far = (a) => Math.abs(Math.atan2(Math.sin(a - herAz), Math.cos(a - herAz))) > 0.55;
   tips0.forEach((tp, k) => { if (k % 2 || !far(tp.a)) return; const a = tp.a + (r() - 0.5) * 0.15, rad = RIM - 0.07;
-    addStrand("maw", (out) => { const s = pitGroup.userData.gum.scale.x; return out.set(Math.cos(a) * rad * s, -0.06, Math.sin(a) * rad * s).applyMatrix4(pitGroup.matrixWorld); }, (out) => out.copy(tp.p).applyMatrix4(teethRings[0].matrixWorld), { slack: 1.3 + 0.3 * r(), snap: 2.4, r0: 0.012 + 0.006 * r(), col: drool }); });
+    addStrand("maw", (out) => { const s = pitGroup.userData.gum.scale.x; return out.set(Math.cos(a) * rad * s, -0.06, Math.sin(a) * rad * s).applyMatrix4(pitGroup.matrixWorld); }, (out) => out.copy(tp.p).applyMatrix4(teethRings[0].matrixWorld), { slack: 1.3 + 0.3 * r(), snap: 2.4, r0: 0.012 + 0.006 * r(), col: drool, hit: 2 }); });
   tips0.forEach((tp, k) => { if (k % 3 || !far(tp.a)) return; let best = null, bd = 9; for (const t5 of tips5) { const d = Math.abs(Math.atan2(Math.sin(t5.a - tp.a), Math.cos(t5.a - tp.a))); if (d < bd) { bd = d; best = t5; } } if (!best) return;
-    addStrand("maw", (out) => out.copy(tp.p).applyMatrix4(teethRings[0].matrixWorld), (out) => out.copy(best.p).applyMatrix4(teethRings[5].matrixWorld), { slack: 1.25, snap: 2.2, r0: 0.01, col: drool }); });
+    addStrand("maw", (out) => out.copy(tp.p).applyMatrix4(teethRings[0].matrixWorld), (out) => out.copy(best.p).applyMatrix4(teethRings[5].matrixWorld), { slack: 1.25, snap: 2.2, r0: 0.01, col: drool, hit: 2 }); });
   // 3. from each petal's wet inner face down to the gums
   petals.forEach((p, i) => { const a = herAz + ((i + 0.5) / PETALS) * Math.PI * 2, s = i % 2 ? 1 : -1;
     addStrand("maw", petalAnchor(i, 0.35 * s, 0.16, true), (out) => out.set(Math.cos(a + s * 0.05) * (RIM - 0.04), -0.02, Math.sin(a + s * 0.05) * (RIM - 0.04)).applyMatrix4(pitGroup.matrixWorld), { slack: 1.15, snap: 2.6, r0: 0.013, col: drool }); });
@@ -5287,10 +5743,9 @@ function buildStrands() {
   for (let i = 0; i < 6; i++) addStrand("throat", lobeAnchor(throatRing, i * 2), lobeAnchor(throatRing, i * 2 + 4 + (i % 2)), { slack: 1.25, snap: 1.8, r0: 0.012, col: mucus });
   for (let i = 0; i < 6; i++) addStrand("cardia", lobeAnchor(cardiaRing, i * 2), lobeAnchor(cardiaRing, i * 2 + 5), { slack: 1.25, snap: 1.8, r0: 0.012, col: mucus });
   // 5. the stomach's ceiling: webs between the folds, and drips
-  const uv = stomach.userData.uv, pick = (lon, lat) => Math.round((1 - lat) * STO_H) * (STO_W + 1) + Math.round(lon * STO_W);
+
   for (let k = 0; k < 18; k++) { const lon = r(), lat = 0.62 + 0.22 * r(), dl = (0.025 + 0.03 * r()) * (r() < 0.5 ? 1 : -1), dt = (r() - 0.5) * 0.06;
-    const ia = pick(lon, lat), ib = pick(clamp(lon + dl, 0, 1), lat + dt); if (ia === ib || !uv) continue;
-    addStrand("sto", stoAnchor(ia), stoAnchor(ib), { slack: 1.35 + 0.4 * r(), snap: 1.7, r0: 0.006 + 0.004 * r(), col: mucus, always: k % 6 === 5 }); }
+    addStrand("sto", stoAnchor(lon, lat), stoAnchor(lon + dl, lat + dt), { slack: 1.3 + 0.3 * r(), snap: 1.7, r0: 0.006 + 0.004 * r(), col: mucus, always: k % 6 === 5, hit: 3 }); }
   // geometry: rings of STR_S verts per node, plus two bridge rings that close the gap when the strand is whole
   const n = strands.length, P = new Float32Array(n * STR_RINGS * STR_S * 3), N = new Float32Array(P.length), C = new Float32Array(P.length), I = [];
   for (let s = 0; s < n; s++) {
@@ -5355,17 +5810,18 @@ function writeStrand(s) {
   else { ring(n, STR_H - 1, s.r0 * 0.55 * thin); ring(n + 1, STR_H, s.r0 * 0.55 * thin); }
 }
 function updateStrands(t) {
-  if (!strandMesh) buildStrands();
+  strandNow = t; if (!strandMesh) buildStrands();
   pitGroup.updateMatrixWorld(true); throatRing.updateMatrixWorld(true); cardiaRing.updateMatrixWorld(true); stomach.updateMatrixWorld(true);
   const seek = strandLastT === null || t < strandLastT - 1e-6 || t - strandLastT > 0.25, dT = seek ? 0 : t - strandLastT; strandLastT = t;
-  const steps = seek ? 0 : Math.min(8, Math.round(dT / STR_DT)), dt = steps ? dT / steps : 0;
+  const steps = seek ? 0 : Math.min(6, Math.round(dT / STR_DT)), dt = steps ? dT / steps : 0;
   for (const s of strands) {
     const vis = SETS[s.set](t), fresh = seek || (vis && !s.vis); s.vis = vis;
     if (!vis) { if (fresh || s.wasVis !== false) writeStrand(s); s.wasVis = false; continue; }
     s.wasVis = true;
     s.A(s.a1); s.B(s.b1);
-    if (fresh) { layStrand(s, s.a1, s.b1); for (let k = 0; k < 45; k++) stepStrand(s, s.a1, s.b1, 1 / 60); }
+    if (fresh) { layStrand(s, s.a1, s.b1); for (let k = 0; k < 45; k++) { stepStrand(s, s.a1, s.b1, 1 / 60); if (k % 9 === 8) strandCollide(s); } }
     else for (let k = 1; k <= steps; k++) { const u = k / steps; _sa.copy(s.a0).lerp(s.a1, u); _sb.copy(s.b0).lerp(s.b1, u); stepStrand(s, _sa, _sb, dt); }
+    if (steps || fresh) strandCollide(s);
     s.a0.copy(s.a1); s.b0.copy(s.b1);
     writeStrand(s);
   }
