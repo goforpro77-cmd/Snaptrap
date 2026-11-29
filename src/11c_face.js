@@ -2,6 +2,8 @@
    updateFace(P, t) writes FACE from scene time alone (a pure function: scrubbing, restarts and the escape branches never pop), then
    faceStep(P, t) (called from applyPoseCore) poses whatever face rig is present: the detailed head's bones + blend shapes (R.face), or,
    for a head that only has the legacy bones (R.mouth / R.pupils / R.lids / R.brows / R.ears), a plain mapping onto those.
+   A head that wants to pose itself sets R.faceApply = (FACE, P, t) => { ... }: it is then called every time, right after FACE is written
+   (the ears, which every head shares, are already posed from FACE.earsBack / earsUp by then).
 
    FACE, all 0..1 unless noted (docs/ARCHITECTURE.md):
      browL browR   raise (0.25 is her resting brow, 0 pressed low, 1 right up)      browKnit  angry / worried pinch      browSad  inner ends up
@@ -330,14 +332,15 @@ function faceMorphs(W) {
   pos.needsUpdate = true;
 }
 function lidPose(l, rim) {                                                   // stretch the lid from its socket edge so its rim sits at `rim` (eye-local y)
-  const u = l.userData, s = (u.top - rim) / (u.top - u.rim), ty = u.top - s * u.top;
-  l.scale.set(1, s, 1); l.position.copy(u.p0).add(_fv.set(0, ty, 0).applyQuaternion(l.quaternion));
+  const u = l.userData, s = (u.top - rim) / (u.top - u.rim), ty = u.top - s * u.top, tz = 0.0048 * clamp((s - 1) / 0.35, 0, 1);   // and it rides forward over the bulge of the eye as it closes
+  l.scale.set(1, s, 1); l.position.copy(u.p0).add(_fv.set(0, ty, tz).applyQuaternion(l.quaternion)); return tz;
 }
 function faceStep(P, t) {
   const F = updateFace(P, t), main = secIsMain(t);
   const eb = F.earsBack, eu = F.earsUp;
   R.ears.forEach((e) => { const s = e.userData.s, tw = s < 0 ? F.earL : F.earR, a = clamp(eu + Math.max(0, tw), 0, 1.2), f = clamp(eb + Math.max(0, -tw) * 0.6, 0, 1); e.rotation.set(0.18 * a - 0.55 * f, s * 0.12 * a + s * 0.25 * tw, -s * (0.05 * a + 0.55 * f)); });
   const blinkL = 1 - (1 - F.lidL) * (1 - F.blink), blinkR = 1 - (1 - F.lidR) * (1 - F.blink);
+  if (typeof R.faceApply === "function") { R.faceApply(F, P, t); return; }      // another head (the PS1 one) poses its own face from FACE
   if (!R.face) {                                                            // a head with only the legacy face bones
     R.mouth.rotation.x = 0.34 * F.jaw;
     R.pupils.forEach((p) => p.scale.set(0.5 + 2.4 * F.pupil, 0.95 + 0.5 * F.pupil, 1));
@@ -359,8 +362,8 @@ function faceStep(P, t) {
     const rim = L < 0.28 ? lerp(0.0215, 0.0125, L / 0.28) : lerp(0.0125, lo + 0.0006, (L - 0.28) / 0.72);
     const slant = s * (0.2 * F.browKnit * (1 - 0.6 * F.browSad) - 0.17 * F.browSad) * (1 - 0.7 * sm(0.5, 1, L));                // angry lids slope in toward the nose, grieving ones out
     l.quaternion.copy(u.rest).multiply(_fq.setFromAxisAngle(_fZ, slant)); lidPose(l, rim);
-    const ll = R.lidsLo[i]; ll.quaternion.copy(ll.userData.rest).multiply(_fq.setFromAxisAngle(_fZ, -s * 0.08 * sq)); lidPose(ll, lo); });
-  R.tears.forEach((b) => { const k = Math.max(0.001, F.tear); b.scale.set(0.6 + 0.4 * k, k, k); });
+    const ll = R.lidsLo[i]; ll.quaternion.copy(ll.userData.rest).multiply(_fq.setFromAxisAngle(_fZ, -s * 0.08 * sq)); const tz = lidPose(ll, lo);
+    const tb = R.tears[i], k = Math.max(0.001, F.tear); tb.scale.set(0.6 + 0.4 * k, k, k); tb.position.copy(tb.userData.p0).add(_fv.set(0, lo + 0.0208, tz + 0.0006).applyQuaternion(tb.userData.rest)); });   // the water stands on the lower lid, wherever that is
   // brows: raise, pinch together, slant
   R.brows.forEach((b) => { const s = b.userData.s, r = s < 0 ? F.browL : F.browR, kn = F.browKnit, sad = F.browSad;
     b.rotation.set(0, 0, s * (0.1 + 0.52 * kn * (1 - 0.5 * sad) - 0.62 * sad - 0.08 * (r - 0.25)));
