@@ -187,20 +187,21 @@ const WEAR_FRAG = `{
       float sc = smoothstep(0.66 - 0.3 * amt, 0.74 - 0.3 * amt, wf(wq * vec3(23.0, 31.0, 23.0) + 1.7)) * smoothstep(0.02, 0.3, amt);
       diffuseColor.rgb = (wid == 5 || wid == 8) ? mix(diffuseColor.rgb, diffuseColor.rgb * 1.5 + 0.08, sc * 0.6 * step(0.35, w3)) : diffuseColor.rgb * (1.0 - 0.3 * sc);
     }
+    float fk = wid > 0 ? 1.0 : 0.45;                 // fur and hair take the dirt more lightly than cloth: she stays readable
     float up = wq.y + 0.9;                           // height above her soles in the bind pose
     float gr = uWearFx.w * soil * smoothstep(0.72 - 0.5 * uWearFx.w, 0.95 - 0.5 * uWearFx.w, w2 + 0.25 * w1 + 0.12 * (1.0 - clamp(up, 0.0, 1.6) / 1.6));
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.5, 0.4, 0.27) + vec3(0.03, 0.02, 0.0), gr * 0.8);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.5, 0.4, 0.27) + vec3(0.03, 0.02, 0.0), gr * 0.62 * fk);
     float st = uWearFx.x * soil * smoothstep(0.78 - 0.45 * uWearFx.x, 0.9 - 0.4 * uWearFx.x, wf(wq * 11.0 + 11.0) + 0.2 * w3);
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.3, 0.26) + vec3(0.05, 0.0, 0.01), st * 0.75);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.3, 0.26) + vec3(0.05, 0.0, 0.01), st * 0.55 * fk);
     float wet = uWearFx.z * soil * (0.75 + 0.25 * w2);
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * diffuseColor.rgb * 0.75 + diffuseColor.rgb * 0.2, wet * 0.6);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.62 + 0.3 * diffuseColor.rgb), wet * 0.55);
     diffuseColor.rgb += wet * 0.22 * step(0.955, wh(floor(wq * 260.0) + 3.0));
     float lv = mix(-0.3, 2.1, uWearFx.y);            // the acid line climbs her from the pool
     float ac = uWearFx.y * soil * smoothstep(lv + 0.12, lv - 0.3, up + 0.5 * (w2 - 0.5));
     if (ac > 0.0) {
       float burn = smoothstep(0.5, 0.62, wf(wq * 26.0 + 4.0) + 0.25 * ac);
       vec3 bl = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.4, 0.5, 0.1))) * vec3(1.05, 1.08, 0.62) + vec3(0.06, 0.07, 0.0), 0.6);
-      diffuseColor.rgb = mix(diffuseColor.rgb, mix(bl, vec3(0.2, 0.15, 0.09), burn * 0.8), ac * (wid > 0 ? 0.9 : 0.4));
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(bl, vec3(0.2, 0.15, 0.09), burn * 0.7), ac * (wid > 0 ? 0.62 : 0.2));
     }
   }`;
 function wearShader(m) {
@@ -247,7 +248,9 @@ function cmat(kind, skinned) {
   const d = MATDEF[kind] || { color: 0xff00ff }; let m;
   if (d.basic !== undefined) m = new THREE.MeshBasicMaterial({ color: d.basic, skinning: !!skinned });
   else {
-    const o = { color: d.color !== undefined ? d.color : 0xffffff, map: d.map ? ctex(d.map()) : null, skinning: !!skinned, side: d.side || THREE.FrontSide, vertexColors: !!d.vc, emissive: d.emissive || 0 };
+    const o = { color: d.color !== undefined ? d.color : 0xffffff, map: d.tex ? d.tex() : d.map ? ctex(d.map()) : null, skinning: !!skinned, side: d.side || THREE.FrontSide, vertexColors: !!d.vc, emissive: d.emissive || 0 };
+    if (d.alphaTest) o.alphaTest = d.alphaTest;
+    if (d.polyOff) { o.polygonOffset = true; o.polygonOffsetFactor = d.polyOff; o.polygonOffsetUnits = d.polyOff; }
     m = d.phong ? new THREE.MeshPhongMaterial({ ...o, shininess: d.phong, specular: 0x404040 }) : new THREE.MeshLambertMaterial(o);
   }
   if (skinned && !d.noWear) wearShader(m);

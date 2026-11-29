@@ -5,6 +5,9 @@
   const skeleton = new THREE.Skeleton(BONES);
   R.skel = skeleton; R.meshes = []; let tris = 0;
   for (const B of GBUF.values()) {
+    const ps1 = B.mat.startsWith("ps1");
+    if (LOOK.ps1 !== ps1) continue;                    // the other model set's buffers (a chunk that built without checking LOOK) are dropped
+    if (ps1) p1Finish(B);
     // wind every triangle to agree with its vertex normals (hand-built sheets: shirt, collar, bandana, brim, flap), so double-sided cloth lights the right way out
     for (let i = 0; i < B.idx.length; i += 3) { const [a, b, c] = [B.idx[i], B.idx[i + 1], B.idx[i + 2]], P3 = (k) => new V(B.pos[k * 3], B.pos[k * 3 + 1], B.pos[k * 3 + 2]);
       const fn = new V().crossVectors(P3(b).sub(P3(a)), P3(c).sub(P3(a))), vn = new V(B.nrm[a * 3] + B.nrm[b * 3] + B.nrm[c * 3], B.nrm[a * 3 + 1] + B.nrm[b * 3 + 1] + B.nrm[c * 3 + 1], B.nrm[a * 3 + 2] + B.nrm[b * 3 + 2] + B.nrm[c * 3 + 2]);
@@ -24,7 +27,8 @@
     // shadows: she always casts. Receiving is switched per frame in applyPose (a uniform, no recompile): off out in the open, where the
     // lantern's small shadow map and the moon's grazing angle only put blocky acne on cloth and fur; on inside the plant, where the walls darken her
     m.castShadow = !(B.mat === "glint" || B.mat === "mouth" || B.mat === "eye"); m.receiveShadow = false; m.userData.recv = skinned && B.mat !== "eye" && B.mat !== "glint";
-    m.material.shadowSide = THREE.BackSide;
+    m.material.shadowSide = THREE.BackSide; m.userData.mat = B.mat;
+    if (B.mat === "ps1f") { m.castShadow = false; P1.face.mesh = m; }
     R.meshes.push(m);
   }
   R.stats = { tris, meshes: R.meshes.length, bones: BONES.length }; window.__charStats = R.stats;
