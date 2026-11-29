@@ -63,8 +63,15 @@ function armW(A, y) {
   return [[R.spine, top], [A.sh, (1 - top) * (1 - e)], [A.el, (1 - top) * e * (1 - h)], [A.hand, (1 - top) * e * h]];
 }
 const vLoft = (y0, y1) => (s) => lerp(y0, y1, s);
+/* rest spread of the fingers and the thumb's opposition, baked into the bind pose (applyPose curls on top of these): both model sets */
+for (const A of [R.armL, R.armR]) {
+  const s = A.s;
+  A.fingers.forEach(([f1], i) => { f1.rotation.set([-0.1, -0.03, 0.04, 0.12][i], 0, -s * 0.05); f1.userData.rest = f1.quaternion.clone(); });
+  A.thumb[0].rotation.set(-0.7, 0, -s * 0.45); A.thumb[0].userData.rest = A.thumb[0].quaternion.clone();
+}
+char.updateMatrixWorld(true);
 
-{
+if (!LOOK.ps1) {
   /* ---- torso (fur), with belly/throat cream ---- */
   const ty = vLoft(-0.125, 0.615);
   loft("skin", "fur", { n: 40, seg: 32, capS: 3, ring: (s) => torsoRing(ty(s)), bump: (p, d) => torsoBump(p, d, false), w: torsoW,
@@ -91,14 +98,8 @@ const vLoft = (y0, y1) => (s) => lerp(y0, y1, s);
 
   /* ---- hands: gloved palm, two-segment fingers (fur tips, leather over the first segment), a thumb, claws ---- */
   for (const A of [R.armL, R.armR]) {
-    const s = A.s;
-    // rest spread of the fingers and the thumb's opposition, baked into the bind pose (applyPose curls on top of these)
-    A.fingers.forEach(([f1], i) => { f1.rotation.set([-0.1, -0.03, 0.04, 0.12][i], 0, -s * 0.05); f1.userData.rest = f1.quaternion.clone(); });
-    A.thumb[0].rotation.set(-0.7, 0, -s * 0.45); A.thumb[0].userData.rest = A.thumb[0].quaternion.clone();
-  }
-  char.updateMatrixWorld(true);
-  for (const A of [R.armL, R.armR]) {
     const s = A.s, hp = bpos(A.hand);
+    wtag("gloves", 0.3, 1);
     loft("skin", "glove", { n: 10, seg: 16, capE: 3, capLen: 0.5, ring: (u) => { const y = lerp(0.004, -0.074, u); return { c: hp.clone().add(new V(-s * 0.003, y, 0.002)), rx: lerp(0.016, 0.0135, u) + 0.002 * Math.sin(u * Math.PI), rz: lerp(0.029, 0.036, sm(0, 0.6, u)), e: 2.6 }; },
       w: (p) => { const h = sm(0.006, -0.012, p.y - hp.y); return [[A.el, 1 - h], [A.hand, h]]; }, uv: (u, a, len) => [a, len * 4] });
     const fingerLoft = (b1, b2, tipLen, r0, mat, toLen, infl) => {
@@ -112,20 +113,22 @@ const vLoft = (y0, y1) => (s) => lerp(y0, y1, s);
     };
     A.fingers.forEach(([f1, f2], i) => {
       const r0 = [0.0088, 0.0092, 0.0088, 0.0078][i];
-      fingerLoft(f1, f2, f1.userData.l2, r0, "fur", 0, 0);
-      fingerLoft(f1, f2, f1.userData.l2, r0, "glove", f1.userData.l1 + 0.013, 0.0016);
+      wtag(); fingerLoft(f1, f2, f1.userData.l2, r0, "fur", 0, 0);
+      wtag("gloves", 0.75 + 0.25 * hash(i, A.s), 0); fingerLoft(f1, f2, f1.userData.l2, r0, "glove", f1.userData.l1 + 0.013, 0.0016); wtag();
       // claw: a small dark hook on its own bone so it can unsheathe (scale) with fear
       const cl = A.claws[i], cp = bpos(cl);
       addGeo("skin", "dark", new THREE.ConeGeometry(0.0034, 0.013, 5), M4(cp.x - s * 0.004, cp.y - 0.004, cp.z, 0, 0, Math.PI - s * 0.35), [[cl, 1]], { col: hexRGB(0x2a1a10) });
     });
     fingerLoft(A.thumb[0], A.thumb[1], A.thumb[0].userData.l2, 0.0105, "fur", 0, 0);
-    fingerLoft(A.thumb[0], A.thumb[1], A.thumb[0].userData.l2, 0.0105, "glove", A.thumb[0].userData.l1 + 0.01, 0.0016);
+    wtag("gloves", 0.8, 0); fingerLoft(A.thumb[0], A.thumb[1], A.thumb[0].userData.l2, 0.0105, "glove", A.thumb[0].userData.l1 + 0.01, 0.0016);
     // glove cuff over the wrist, a strap with a small buckle
     const ay = vLoft(SH_Y - 0.455, SH_Y - 0.545);
+    wtag("gloves", (p) => 0.55 * sm(SH_Y - 0.5, SH_Y - 0.455, p.y), 0);
     loft("skin", "glove", { n: 6, seg: 20, ring: (u) => armRing(A, ay(u), 0.0045 + 0.004 * u), w: (p) => armW(A, p.y), uv: (u, a, len) => [a * 2, len * 4] });
-    const by = SH_Y - 0.5;
+    const by = SH_Y - 0.5; wtag("gear");
     loft("skin", "strap", { n: 3, seg: 20, ring: (u) => armRing(A, by + 0.007 - 0.014 * u, 0.0085), w: (p) => armW(A, p.y), uv: (u, a) => [u, a * 3] });
     addGeo("skin", "metal", new THREE.BoxGeometry(0.004, 0.016, 0.014), M4(A.s * (0.19 + 0.0), by, 0.037, 0, 0, 0), armW(A, by), { col: SILVER });
+    wtag();
   }
 
   /* ---- tail: long, fluffy, ringed, dark tip. Bind pose hangs straight down from the base ---- */
@@ -139,7 +142,7 @@ const vLoft = (y0, y1) => (s) => lerp(y0, y1, s);
 
   /* ================= clothes ================= */
   /* dark top: a fitted tank under the shirt, scoop neck, narrow straps, a ribbed hem */
-  { const ty2 = vLoft(0.295, 0.575);
+  { const ty2 = vLoft(0.295, 0.575); wtag("top");
     loft("skin", "top", { n: 24, seg: 40, ring: (s) => torsoRing(ty2(s), 0.004), bump: (p, d) => torsoBump(p, d, true), w: torsoW,
       skip: (i, j, s, a) => { const y = ty2(s), x = Math.cos(a), front = Math.sin(a); const neck = front > 0 ? 0.475 + 0.06 * Math.abs(x) * Math.abs(x) : 0.53; const arm = Math.abs(x) > 0.78 && y > 0.44; return y > neck || arm || (y > 0.49 && Math.abs(x) > 0.55); },
       col: (p) => (p.y < 0.312 ? [0.7, 0.7, 0.7] : [1, 1, 1]), uv: (s, a) => [a, s] }); }
@@ -148,6 +151,8 @@ const vLoft = (y0, y1) => (s) => lerp(y0, y1, s);
   const shirtGap = (y) => lerp(0.95, 0.62, sm(0.3, 0.56, y));          // opening angle at the front, radians
   const SY0 = 0.285, SY1 = 0.585, sy = vLoft(SY0, SY1);
   const shirtInfl = (y) => 0.009 + 0.006 * sm(0.42, 0.32, y) + 0.003 * sm(0.5, 0.56, y);
+  /* where the shirt may tear: the hem, and holes over the back and flanks (the dark top is under all of it); never the front of the chest */
+  wtag("shirt", (p) => Math.max(0.95 * sm(p.z > 0 ? 0.325 : 0.35, 0.287, p.y), 0.6 * sm(0.01, -0.035, p.z) * sm(0.3, 0.36, p.y) * (1 - sm(0.5, 0.56, p.y))), 0);
   { // drawn per-ring: the open span varies with height, so build it ring-by-ring with a varying angle range
     const n = 30, seg = 44, B = gbuf("skin", "shirt"), base = B.n, P = [];
     for (let i = 0; i < n; i++) { const s = i / (n - 1), y = sy(s), g = shirtGap(y), a0 = Math.PI / 2 + g / 2, a1 = Math.PI / 2 - g / 2 + Math.PI * 2;
@@ -162,6 +167,7 @@ const vLoft = (y0, y1) => (s) => lerp(y0, y1, s);
       pushVert(B, p, nn, u, 0.5 + 0.5 * s, w.map(([b, x]) => [b, x * (1 - edge)]).concat([[panel, edge]]));
     }
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) { const q0 = base + i * cols + j, q1 = q0 + cols; B.idx.push(q0, q0 + 1, q1, q0 + 1, q1 + 1, q1); }
+    wtag("shirt", 0.12, 0);
     // collar: a band that stands round the neck and rolls over, opening to the lapels at the front
     const cn = 6, cb = B.n;
     for (let i = 0; i < cn; i++) { const s = i / (cn - 1), g = shirtGap(SY1) + 0.25 * s, a0 = Math.PI / 2 + g / 2, a1 = Math.PI / 2 - g / 2 + Math.PI * 2;
@@ -170,6 +176,7 @@ const vLoft = (y0, y1) => (s) => lerp(y0, y1, s);
         const p = base0.clone().setY(y - 0.012 * front * s).addScaledVector(out, 0.003 + 0.022 * s * s + 0.01 * front * s);
         pushVert(B, p, out.clone().add(new V(0, 0.6 * (1 - s), 0)).normalize(), 0.5 + 0.5 * u, 0.5 * s, torsoW(p)); } }
     for (let i = 0; i < cn - 1; i++) for (let j = 0; j < seg; j++) { const q0 = cb + i * cols + j, q1 = q0 + cols; B.idx.push(q0, q0 + 1, q1, q0 + 1, q1 + 1, q1); }
+    wtag("shirt", 0, 0);
     // lapels: the front edges folded back on themselves from the collar down to the second button
     for (const sd of [-1, 1]) { const lb = B.n;
       for (let i = 0; i < 6; i++) { const s = i / 5, y = lerp(0.45, SY1, s), g = shirtGap(y), aE = Math.PI / 2 - sd * g / 2;
@@ -178,32 +185,37 @@ const vLoft = (y0, y1) => (s) => lerp(y0, y1, s);
   }
   for (const A of [R.armL, R.armR]) {   // short sleeves with a rolled cuff
     const ay = vLoft(SH_Y + 0.05, SH_Y - 0.115);
+    wtag("sleeves", (p) => sm(SH_Y - 0.015, SH_Y - 0.11, p.y), 0);
     loft("skin", "shirt", { n: 12, seg: 26, capS: 3, capLen: 0.8, ring: (s) => { const r = armRing(A, ay(s), 0.01 + 0.003 * s); return r; },
       w: (p) => armW(A, p.y), uv: (s, a) => [0.5 * a, 0.5 * (1 - s) * 0.85] });
-    const cy = vLoft(SH_Y - 0.092, SH_Y - 0.135);
+    const cy = vLoft(SH_Y - 0.092, SH_Y - 0.135); wtag("sleeves", 1, 0);
     loft("skin", "shirt", { n: 5, seg: 26, ring: (s) => armRing(A, cy(s), 0.016 + 0.005 * Math.sin(s * Math.PI)), w: (p) => armW(A, p.y), uv: (s, a) => [0.5 * a, 0.02 + 0.06 * s] });
   }
+  wtag();
   // a torn strip of shirt that hangs loose once the thorns have had her (R.rag)
   { const rag = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 0.16, 1, 4), cmat("shirt")); rag.geometry.translate(0, -0.08, 0); rag.position.set(-0.14, 0.14, 0.03); rag.rotation.y = -1.2; rag.visible = false; rag.castShadow = true; R.spine.add(rag); R.rag = rag; }
 
   /* khaki shorts: seat panel + two legs with rolled cuffs */
-  { const sy2 = vLoft(-0.11, 0.135);
+  /* shorts: the seat only ever goes threadbare (the cloth stays); the hems fray on the outside of the thigh */
+  { const sy2 = vLoft(-0.11, 0.135); wtag("shorts", 0.36, 2);
     loft("skin", "shorts", { n: 20, seg: 40, capS: 2, ring: (s) => torsoRing(sy2(s), 0.011 + 0.004 * sm(0.3, 0, s)), bump: (p, d) => torsoBump(p, d, true), w: torsoW,
       uv: (s, a) => [a, 0.5 + 0.5 * clamp(s, 0, 1)] });
     for (const L of [R.legL, R.legR]) {
-      const ly = vLoft(0.0, -0.165);
+      const ly = vLoft(0.0, -0.165), outer = (p) => sm(0.0, 0.045, L.s * (p.x - L.s * 0.082));
+      wtag("shorts", (p) => 0.85 * outer(p) * sm(-0.118, -0.165, p.y), 0);
       loft("skin", "shorts", { n: 10, seg: 30, ring: (s) => legRing(L, ly(s), 0.009 + 0.003 * s), w: (p) => legW(L, p.y), uv: (s, a) => [a, 0.42 * (1 - s) + 0.06] });
-      const cy = vLoft(-0.14, -0.178);
+      const cy = vLoft(-0.14, -0.178); wtag("shorts", (p) => 0.95 * outer(p), 0);
       loft("skin", "shorts", { n: 5, seg: 30, ring: (s) => legRing(L, cy(s), 0.0145 + 0.005 * Math.sin(s * Math.PI)), w: (p) => legW(L, p.y), uv: (s, a) => [a, 0.01 + 0.07 * s] });
     }
   }
   /* socks and boot shafts with a folded cuff */
   for (const L of [R.legL, R.legR]) {
-    const ky = vLoft(-0.89, -0.66);
+    const ky = vLoft(-0.89, -0.66); wtag("socks", (p) => 0.4 + 0.6 * sm(-0.72, -0.665, p.y), 0);
     loft("skin", "sock", { n: 10, seg: 24, ring: (s) => legRing(L, ky(s), 0.004 + 0.003 * sm(0.85, 1, s)), w: (p) => legW(L, p.y), uv: (s, a) => [a * 4, s * 2] });
-    const by = vLoft(-0.89, -0.745);
+    const by = vLoft(-0.89, -0.745); wtag("boots");
     loft("skin", "boot", { n: 10, seg: 26, ring: (s) => { const r = legRing(L, by(s), 0.016 + 0.006 * sm(0.4, 0, s)); r.c.z += 0.006 * sm(0.5, 0, s); return r; }, w: (p) => legW(L, p.y), uv: (s, a) => [0.5 * a, 0.15 + 0.85 * s] });
-    const cy = vLoft(-0.765, -0.712);
+    const cy = vLoft(-0.765, -0.712); wtag("boots", (p) => 0.6 * sm(-0.745, -0.715, p.y), 0);
     loft("skin", "bootCuff", { n: 5, seg: 26, ring: (s) => legRing(L, cy(s), 0.026 + 0.005 * Math.sin(s * Math.PI) + 0.004 * s), w: (p) => legW(L, p.y), uv: (s, a) => [a * 2, s] });
   }
+  wtag();
 }

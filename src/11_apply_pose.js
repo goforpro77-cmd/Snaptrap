@@ -67,7 +67,7 @@ function applyPose(P, t) {
   applyPoseCore(P, t);
   char.updateMatrixWorld(true);
   secondaryMotion(t, main, P);
-  if (main) { lostPropsAt(t);
+  if (main) { lostPropsAt(t); updateWear(t, P);
     const inside = escapeAt === null && t > T_SNAP + 0.1 && t < T_AFTER - 0.2;
     if (R.recvShadow !== inside) { R.recvShadow = inside; R.meshes.forEach((m) => { m.receiveShadow = inside && m.userData.recv; }); } }
 }

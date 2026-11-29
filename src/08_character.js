@@ -25,7 +25,7 @@ function grime(g, W, H, r, n, col, rad) { for (let i = 0; i < n; i++) { const x 
 
 /* fur: a light neutral base (tinted orange or cream per vertex), fur strokes along the limb, round dark-brown spots. Tiles; 1 tile ~ 0.32 m */
 const TX = {};
-TX.fur = (() => { const W = 512, [c, g] = cnv(W, W), r = rnd(31);
+TX.fur = !LOOK.ps1 && (() => { const W = 512, [c, g] = cnv(W, W), r = rnd(31);
   g.fillStyle = "#fff4e2"; g.fillRect(0, 0, W, W);
   strokes(g, W, W, 2600, ["rgba(255,255,255,.35)", "rgba(200,170,130,.22)", "rgba(230,205,170,.3)"], 9, 1.6, r, 0, 0.5);
   const spots = []; for (let i = 0; i < 14; i++) { let x, y, ok, k = 0; do { x = r() * W; y = r() * W; ok = spots.every(([a, b]) => { const dx = Math.min(Math.abs(a - x), W - Math.abs(a - x)), dy = Math.min(Math.abs(b - y), W - Math.abs(b - y)); return Math.hypot(dx, dy) > 118; }); } while (!ok && ++k < 60); spots.push([x, y]); }
@@ -37,7 +37,7 @@ TX.fur = (() => { const W = 512, [c, g] = cnv(W, W), r = rnd(31);
   strokes(g, W, W, 900, ["rgba(255,250,235,.28)", "rgba(80,50,30,.12)"], 7, 1.2, r, 0, 0.6);
   return c; })();
 /* tail: v runs base -> tip. Orange with dark rings, cream underside, a dark tip */
-TX.tail = (() => { const W = 128, H = 512, [c, g] = cnv(W, H), r = rnd(7);
+TX.tail = !LOOK.ps1 && (() => { const W = 128, H = 512, [c, g] = cnv(W, H), r = rnd(7);
   const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, "#d8862a"); gr.addColorStop(0.5, "#e29a3c"); gr.addColorStop(0.62, "#f6dcb0"); gr.addColorStop(0.75, "#fbefd6"); gr.addColorStop(0.88, "#f6dcb0"); gr.addColorStop(1, "#e8a040");
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
   const bands = [0.30, 0.47, 0.62, 0.75]; g.fillStyle = "#33200f";
@@ -46,7 +46,7 @@ TX.tail = (() => { const W = 128, H = 512, [c, g] = cnv(W, H), r = rnd(7);
   strokes(g, W, H, 700, ["rgba(255,250,235,.25)", "rgba(60,30,10,.15)"], 10, 1.3, r, 0, 0.3);
   return c; })();
 /* khaki shirt atlas: top half = body panel (u from the left front edge, round the back, to the right front edge), bottom-left = sleeves, bottom-right = collar */
-TX.shirt = (() => { const W = 1024, [c, g] = cnv(W, W), r = rnd(5);
+TX.shirt = !LOOK.ps1 && (() => { const W = 1024, [c, g] = cnv(W, W), r = rnd(5);
   g.fillStyle = "#d6b97e"; g.fillRect(0, 0, W, W); weave(g, W, W, r, "rgba(255,250,230,.10)", "rgba(80,64,30,.12)");
   grime(g, W, W, r, 40, "rgba(120,95,50,.16)", 60); grime(g, W, W, r, 20, "rgba(255,250,230,.12)", 50);
   const P = (u, v) => [u * W, (1 - (0.5 + 0.5 * v)) * W];      // body panel UV -> px
@@ -73,7 +73,7 @@ TX.shirt = (() => { const W = 1024, [c, g] = cnv(W, W), r = rnd(5);
   stitch(g, [[W / 2, W / 2 + 10], [W, W / 2 + 10]]); stitch(g, [[W / 2, W - 10], [W, W - 10]]);
   return c; })();
 /* shorts atlas: top half = seat/waist panel (u = 0 at the left side, round the front), bottom = legs + cuffs */
-TX.shorts = (() => { const W = 512, [c, g] = cnv(W, W), r = rnd(9);
+TX.shorts = !LOOK.ps1 && (() => { const W = 512, [c, g] = cnv(W, W), r = rnd(9);
   g.fillStyle = "#c4a874"; g.fillRect(0, 0, W, W); weave(g, W, W, r, "rgba(255,250,230,.10)", "rgba(70,56,26,.14)", 2);
   grime(g, W, W, r, 26, "rgba(110,86,48,.2)", 40);
   // waistband + belt loops, fly, front pockets slits, back pockets
@@ -87,20 +87,20 @@ TX.shorts = (() => { const W = 512, [c, g] = cnv(W, W), r = rnd(9);
   g.fillStyle = "rgba(80,62,30,.25)"; g.fillRect(0, W - 40, W, 40); stitch(g, [[0, W - 44], [W, W - 44]]);
   return c; })();
 /* strap leather: u across the strap, v along it; stitched edges */
-TX.strap = (() => { const W = 64, H = 256, [c, g] = cnv(W, H), r = rnd(12);
+TX.strap = !LOOK.ps1 && (() => { const W = 64, H = 256, [c, g] = cnv(W, H), r = rnd(12);
   g.fillStyle = "#6a4426"; g.fillRect(0, 0, W, H); strokes(g, W, H, 300, ["rgba(30,16,8,.25)", "rgba(150,110,70,.18)"], 6, 1.5, r, 0, 3);
   g.fillStyle = "rgba(20,10,4,.4)"; g.fillRect(0, 0, 4, H); g.fillRect(W - 4, 0, 4, H);
   stitch(g, [[10, 0], [10, H]], "rgba(220,190,140,.7)", [5, 4], 1.5); stitch(g, [[W - 10, 0], [W - 10, H]], "rgba(220,190,140,.7)", [5, 4], 1.5);
   return c; })();
 /* panel leather (pouch, backpack, gloves, hat band): grain, scuffs, stitched border */
-TX.leather = (() => { const W = 256, [c, g] = cnv(W, W), r = rnd(14);
+TX.leather = !LOOK.ps1 && (() => { const W = 256, [c, g] = cnv(W, W), r = rnd(14);
   g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, W); strokes(g, W, W, 900, ["rgba(0,0,0,.10)", "rgba(0,0,0,.06)", "rgba(255,255,255,.4)"], 5, 1.2, r, 0, 6);
   grime(g, W, W, r, 20, "rgba(0,0,0,.12)", 30); grime(g, W, W, r, 14, "rgba(255,255,255,.25)", 26);
   g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = 6; g.strokeRect(0, 0, W, W);
   stitch(g, [[10, 10], [W - 10, 10], [W - 10, W - 10], [10, W - 10], [10, 10]], "rgba(255,240,210,.7)", [6, 5], 2);
   return c; })();
 /* boots: left half = shaft (front at u=.25 of the loft -> x=64 here), right half = foot (top at u=.25) */
-TX.boot = (() => { const W = 512, H = 256, [c, g] = cnv(W, H), r = rnd(15);
+TX.boot = !LOOK.ps1 && (() => { const W = 512, H = 256, [c, g] = cnv(W, H), r = rnd(15);
   g.fillStyle = "#4a2c18"; g.fillRect(0, 0, W, H); strokes(g, W, H, 900, ["rgba(30,15,5,.25)", "rgba(170,120,80,.2)"], 6, 1.4, r, 0, 6);
   grime(g, W, H, r, 30, "rgba(40,25,10,.25)", 26); grime(g, W, H, r, 16, "rgba(200,170,130,.18)", 20);
   const laces = (cx, y0, y1, w) => { g.fillStyle = "rgba(30,16,6,.6)"; g.fillRect(cx - w * 0.6, y0, w * 1.2, y1 - y0);
@@ -111,41 +111,108 @@ TX.boot = (() => { const W = 512, H = 256, [c, g] = cnv(W, H), r = rnd(15);
   g.fillStyle = "rgba(20,10,4,.35)"; g.fillRect(256, H - 30, 256, 30); stitch(g, [[256, H - 34], [W, H - 34]], "rgba(230,200,150,.6)");
   stitch(g, [[0, 6], [256, 6]], "rgba(230,200,150,.6)");
   return c; })();
-TX.sock = (() => { const W = 64, H = 64, [c, g] = cnv(W, H); g.fillStyle = "#f4f1ea"; g.fillRect(0, 0, W, H);
+TX.sock = !LOOK.ps1 && (() => { const W = 64, H = 64, [c, g] = cnv(W, H); g.fillStyle = "#f4f1ea"; g.fillRect(0, 0, W, H);
   for (let x = 0; x < W; x += 4) { g.fillStyle = "rgba(150,140,120,.25)"; g.fillRect(x, 0, 1.5, H); } return c; })();
-TX.bandana = (() => { const W = 256, [c, g] = cnv(W, W), r = rnd(21);
+TX.bandana = !LOOK.ps1 && (() => { const W = 256, [c, g] = cnv(W, W), r = rnd(21);
   g.fillStyle = "#a8221e"; g.fillRect(0, 0, W, W);
   for (let i = 0; i < 60; i++) { const x = r() * W, y = r() * W, s = 4 + r() * 6;
     wrapDraw(W, W, x, y, 14, (px, py) => { g.strokeStyle = "rgba(255,235,220,.75)"; g.lineWidth = 1.4; g.beginPath(); g.arc(px, py, s, r() * 6, r() * 6 + 4); g.stroke(); g.fillStyle = "rgba(255,235,220,.8)"; g.beginPath(); g.arc(px + s * 0.4, py, 1.6, 0, 7); g.fill(); }); }
   strokes(g, W, W, 200, ["rgba(90,10,10,.22)"], 30, 3, r, 0.5, 0.8);
   return c; })();
-TX.hair = (() => { const W = 256, H = 256, [c, g] = cnv(W, H), r = rnd(23);
+TX.hair = !LOOK.ps1 && (() => { const W = 256, H = 256, [c, g] = cnv(W, H), r = rnd(23);
   g.fillStyle = "#f4c24e"; g.fillRect(0, 0, W, H);
   strokes(g, W, H, 1400, ["rgba(255,240,170,.55)", "rgba(200,130,30,.35)", "rgba(240,190,70,.4)"], 40, 1.8, r, 0, 0.12);
   const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "rgba(255,250,220,.25)"); gr.addColorStop(1, "rgba(150,100,40,.25)"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   return c; })();
-TX.felt = (() => { const W = 256, [c, g] = cnv(W, W), r = rnd(25);
+TX.felt = !LOOK.ps1 && (() => { const W = 256, [c, g] = cnv(W, W), r = rnd(25);
   g.fillStyle = "#7a5534"; g.fillRect(0, 0, W, W); strokes(g, W, W, 2000, ["rgba(40,22,10,.18)", "rgba(170,130,90,.16)"], 4, 1.2, r, 0, 6);
   grime(g, W, W, r, 20, "rgba(40,25,10,.22)", 34); grime(g, W, W, r, 10, "rgba(200,170,130,.15)", 30);
   return c; })();
-TX.iris = (() => { const W = 128, [c, g] = cnv(W, W), C = W / 2;
+TX.iris = !LOOK.ps1 && (() => { const W = 128, [c, g] = cnv(W, W), C = W / 2;
   g.fillStyle = "#f4ecdc"; g.fillRect(0, 0, W, W);
   let gr = g.createRadialGradient(C, C * 1.1, 2, C, C, C * 0.7); gr.addColorStop(0, "#ffd070"); gr.addColorStop(0.45, "#e09a30"); gr.addColorStop(0.82, "#9a5a1a"); gr.addColorStop(1, "#2a160a");
   g.fillStyle = gr; g.beginPath(); g.arc(C, C, C * 0.72, 0, 7); g.fill();
   g.strokeStyle = "rgba(255,220,150,.35)"; g.lineWidth = 1.2; for (let a = 0; a < 6.28; a += 0.2) { g.beginPath(); g.moveTo(C + Math.cos(a) * 10, C + Math.sin(a) * 10); g.lineTo(C + Math.cos(a) * C * 0.75, C + Math.sin(a) * C * 0.75); g.stroke(); }
   gr = g.createLinearGradient(0, 0, 0, W); gr.addColorStop(0, "rgba(20,10,4,.4)"); gr.addColorStop(0.35, "rgba(20,10,4,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, W);   // the lid's shadow on the top of the eye
   return c; })();
-TX.roll = (() => { const W = 256, [c, g] = cnv(W, W), r = rnd(27);    // bedroll: wool blanket with a stripe; v along the roll axis
+TX.roll = !LOOK.ps1 && (() => { const W = 256, [c, g] = cnv(W, W), r = rnd(27);    // bedroll: wool blanket with a stripe; v along the roll axis
   g.fillStyle = "#8a7048"; g.fillRect(0, 0, W, W); weave(g, W, W, r, "rgba(255,240,200,.12)", "rgba(40,30,10,.15)", 2);
   g.fillStyle = "#5a3a22"; g.fillRect(0, 40, W, 14); g.fillRect(0, W - 54, W, 14); g.fillStyle = "#c8b080"; g.fillRect(0, 58, W, 5); g.fillRect(0, W - 63, W, 5);
   grime(g, W, W, r, 14, "rgba(40,25,10,.2)", 40);
   return c; })();
-TX.rollEnd = (() => { const W = 128, [c, g] = cnv(W, W), C = W / 2;  // spiral on the bedroll's end caps
+TX.rollEnd = !LOOK.ps1 && (() => { const W = 128, [c, g] = cnv(W, W), C = W / 2;  // spiral on the bedroll's end caps
   g.fillStyle = "#8a7048"; g.fillRect(0, 0, W, W); g.strokeStyle = "#4a3418"; g.lineWidth = 3; g.beginPath();
   for (let a = 0; a < 6.28 * 5; a += 0.1) { const rr = 3 + a * 1.85; g.lineTo(C + Math.cos(a) * rr, C + Math.sin(a) * rr); } g.stroke(); return c; })();
 /* head: painted in sphere-direction space (x right, y up, z front) by headColor() from 08b, so it lands on the sculpt exactly */
 const texCache = new Map();
 function ctex(src, rep) { const k = src; if (texCache.has(k)) return texCache.get(k); const t = new THREE.CanvasTexture(src); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; texCache.set(k, t); return t; }
+
+/* ---------- wear: progressive damage to her clothes, fur and gear (both model sets) ----------
+   Every skinned vertex carries wearA = (item id, tear vulnerability 0..1, what a tear shows, soiling 0..1). The item ids index
+   WEARU.uWearAmt, which updateWear(t) (11d_wear.js) fills from WEAR each frame. A tear opens where amount * vulnerability beats a
+   noise field laid in bind-pose space (so it stays put on the cloth as she moves): frayed dark rims first, then the cloth goes.
+   What shows through is fixed per vertex: 0 the layer beneath (the fragment is dropped: only used on shells that have fur or
+   another garment under them), 1 fur painted in place, 2 a threadbare darker weave (the cloth stays; used wherever she must stay covered).
+   Vulnerability is 0 over her chest, hips and groin on every garment, so nothing there can ever open: damage lives on hems, sleeves,
+   edges and the surface. Grime, sap stains, wetness and the acid's bleach/scorch are tints over everything, creeping up from her feet. */
+const WEAR_ID = { none: 0, shirt: 1, sleeves: 2, shorts: 3, socks: 4, boots: 5, gloves: 6, bandana: 7, gear: 8, top: 9 };
+const WEARU = { uWearAmt: { value: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, uWearFx: { value: new THREE.Vector4() }, uWearPix: { value: LOOK.ps1 ? 1 : 0 } };
+let WTAG = null;
+/* tag the geometry pushed from here on: wtag("shirt", vuln (number or fn(p, u, v)), under = 0 | 1 | 2, soil = 1); wtag() clears */
+function wtag(item, vuln = 0, under = 0, soil = 1) { WTAG = item ? { id: WEAR_ID[item], vuln, under, soil } : null; }
+const WEAR_GLSL = `
+  float wh(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+  float wn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(wh(i), wh(i + vec3(1,0,0)), f.x), mix(wh(i + vec3(0,1,0)), wh(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(wh(i + vec3(0,0,1)), wh(i + vec3(1,0,1)), f.x), mix(wh(i + vec3(0,1,1)), wh(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  float wf(vec3 p){ return 0.6 * wn(p) + 0.28 * wn(p * 2.3 + 3.1) + 0.12 * wn(p * 5.9 + 9.7); }`;
+const WEAR_FRAG = `{
+    vec3 wq = vWearP; if (uWearPix > 0.5) wq = floor(wq * 128.0 + 0.5) / 128.0;
+    float w1 = wf(wq * vec3(36.0, 13.0, 36.0)), w2 = wf(wq * 17.0 + 5.3), w3 = wh(floor(wq * 190.0));
+    float tk = vWear.x, amt = vWear.w, soil = vWear.z;
+    int wid = int(vWearI + 0.5);
+    if (tk > 0.004) {
+      float e = tk * 1.3 - (0.22 + 0.9 * w1);
+      if (e > 0.0) {
+        if (vWear.y < 0.5) discard;
+        if (vWear.y < 1.5) diffuseColor.rgb = vec3(0.93, 0.52, 0.16) * (0.82 + 0.3 * w2) * mix(1.0, 0.45, step(0.9, wf(wq * 9.0 + 2.0) + 0.32));
+        else diffuseColor.rgb *= vec3(0.5, 0.46, 0.42) * (0.8 + 0.5 * w3);
+      } else {
+        float rim = smoothstep(-0.085, 0.0, e);
+        diffuseColor.rgb *= 1.0 - 0.5 * rim;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.86, 0.7), rim * step(0.72, w3) * 0.55);
+      }
+    }
+    if (wid > 0) {                                   // scuffs: worn-thin patches on cloth, pale scratches on leather
+      float sc = smoothstep(0.66 - 0.3 * amt, 0.74 - 0.3 * amt, wf(wq * vec3(23.0, 31.0, 23.0) + 1.7)) * smoothstep(0.02, 0.3, amt);
+      diffuseColor.rgb = (wid == 5 || wid == 8) ? mix(diffuseColor.rgb, diffuseColor.rgb * 1.5 + 0.08, sc * 0.6 * step(0.35, w3)) : diffuseColor.rgb * (1.0 - 0.3 * sc);
+    }
+    float up = wq.y + 0.9;                           // height above her soles in the bind pose
+    float gr = uWearFx.w * soil * smoothstep(0.72 - 0.5 * uWearFx.w, 0.95 - 0.5 * uWearFx.w, w2 + 0.25 * w1 + 0.12 * (1.0 - clamp(up, 0.0, 1.6) / 1.6));
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.5, 0.4, 0.27) + vec3(0.03, 0.02, 0.0), gr * 0.8);
+    float st = uWearFx.x * soil * smoothstep(0.78 - 0.45 * uWearFx.x, 0.9 - 0.4 * uWearFx.x, wf(wq * 11.0 + 11.0) + 0.2 * w3);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.3, 0.26) + vec3(0.05, 0.0, 0.01), st * 0.75);
+    float wet = uWearFx.z * soil * (0.75 + 0.25 * w2);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * diffuseColor.rgb * 0.75 + diffuseColor.rgb * 0.2, wet * 0.6);
+    diffuseColor.rgb += wet * 0.22 * step(0.955, wh(floor(wq * 260.0) + 3.0));
+    float lv = mix(-0.3, 2.1, uWearFx.y);            // the acid line climbs her from the pool
+    float ac = uWearFx.y * soil * smoothstep(lv + 0.12, lv - 0.3, up + 0.5 * (w2 - 0.5));
+    if (ac > 0.0) {
+      float burn = smoothstep(0.5, 0.62, wf(wq * 26.0 + 4.0) + 0.25 * ac);
+      vec3 bl = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.4, 0.5, 0.1))) * vec3(1.05, 1.08, 0.62) + vec3(0.06, 0.07, 0.0), 0.6);
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(bl, vec3(0.2, 0.15, 0.09), burn * 0.8), ac * (wid > 0 ? 0.9 : 0.4));
+    }
+  }`;
+function wearShader(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uWearAmt = WEARU.uWearAmt; sh.uniforms.uWearFx = WEARU.uWearFx; sh.uniforms.uWearPix = WEARU.uWearPix;
+    sh.vertexShader = "attribute vec4 wearA; uniform float uWearAmt[10]; varying vec4 vWear; varying float vWearI; varying vec3 vWearP;\n" + sh.vertexShader
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\n  { float wa = uWearAmt[int(wearA.x + 0.5)]; vWear = vec4(wa * wearA.y, wearA.z, wearA.w, wa); vWearI = wearA.x; vWearP = position; }");
+    sh.fragmentShader = "uniform vec4 uWearFx; uniform float uWearPix; varying vec4 vWear; varying float vWearI; varying vec3 vWearP;\n" + WEAR_GLSL + "\n" + sh.fragmentShader
+      .replace("#include <color_fragment>", "#include <color_fragment>\n  " + WEAR_FRAG);
+  };
+  m.customProgramCacheKey = () => "wear";
+}
 
 /* materials: Lambert/Phong only (the post passes expect plain forward rendering) */
 const MATDEF = {
@@ -153,9 +220,9 @@ const MATDEF = {
   tail:    { map: () => TX.tail },
   head:    { map: () => TX.head, emissive: 0x141210 },
   dark:    { color: 0xffffff, vc: true },            // claws, eyeliner, pupils, brows, soles: tinted per vertex
-  eye:     { map: () => TX.iris, phong: 80, emissive: 0x1a1612 },
-  glint:   { basic: 0xffffff },
-  mouth:   { color: 0x2a0a08, side: THREE.BackSide },
+  eye:     { map: () => TX.iris, phong: 80, emissive: 0x1a1612, noWear: true },
+  glint:   { basic: 0xffffff, noWear: true },
+  mouth:   { color: 0x2a0a08, side: THREE.BackSide, noWear: true },
   hair:    { map: () => TX.hair, vc: true, side: THREE.DoubleSide, emissive: 0x1a1406 },
   shirt:   { map: () => TX.shirt, color: 0xcfb48a, side: THREE.DoubleSide },
   top:     { color: 0x3a2618, vc: true },
@@ -164,7 +231,7 @@ const MATDEF = {
   leather: { map: () => TX.leather, color: 0x6e4428, vc: true },
   glove:   { map: () => TX.leather, color: 0x4e301c },
   metal:   { color: 0xffffff, phong: 90, emissive: 0x202020, vc: true },   // buckles (silver) and goggle rims (brass), tinted per vertex
-  lens:    { color: 0x2a3a40, phong: 120, emissive: 0x0a1418 },
+  lens:    { color: 0x2a3a40, phong: 120, emissive: 0x0a1418, noWear: true },
   boot:    { map: () => TX.boot },
   bootCuff:{ map: () => TX.leather, color: 0x7a5434 },
   sock:    { map: () => TX.sock },
@@ -183,6 +250,7 @@ function cmat(kind, skinned) {
     const o = { color: d.color !== undefined ? d.color : 0xffffff, map: d.map ? ctex(d.map()) : null, skinning: !!skinned, side: d.side || THREE.FrontSide, vertexColors: !!d.vc, emissive: d.emissive || 0 };
     m = d.phong ? new THREE.MeshPhongMaterial({ ...o, shininess: d.phong, specular: 0x404040 }) : new THREE.MeshLambertMaterial(o);
   }
+  if (skinned && !d.noWear) wearShader(m);
   return (matCache[key] = m);
 }
 
@@ -227,13 +295,14 @@ const bpos = (b) => b.getWorldPosition(new V());
 const GBUF = new Map();
 function gbuf(target, mat) {
   const tk = typeof target === "string" ? target : "o" + target.id, k = tk + "|" + mat;
-  if (!GBUF.has(k)) GBUF.set(k, { target, mat, pos: [], nrm: [], uv: [], col: [], si: [], sw: [], idx: [], n: 0 });
+  if (!GBUF.has(k)) GBUF.set(k, { target, mat, pos: [], nrm: [], uv: [], col: [], si: [], sw: [], wr: [], idx: [], n: 0 });
   return GBUF.get(k);
 }
 /* weights: array of [bone, w]; normalised, top 4 */
 function pushVert(B, p, n, u, v, w, col) {
   B.pos.push(p.x, p.y, p.z); B.nrm.push(n.x, n.y, n.z); B.uv.push(u, v);
   const c = col || [1, 1, 1]; B.col.push(c[0], c[1], c[2]);
+  if (WTAG) { const k = typeof WTAG.vuln === "function" ? WTAG.vuln(p, u, v) : WTAG.vuln; B.wr.push(WTAG.id, clamp(k, 0, 1), WTAG.under, WTAG.soil); } else B.wr.push(0, 0, 0, 1);
   const ws = (w || []).filter((x) => x[1] > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4), tot = ws.reduce((s, x) => s + x[1], 0) || 1;
   for (let j = 0; j < 4; j++) { B.si.push(ws[j] ? bi(ws[j][0]) : 0); B.sw.push(ws[j] ? ws[j][1] / tot : 0); }
   return B.n++;
