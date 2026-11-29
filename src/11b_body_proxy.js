@@ -31,7 +31,8 @@ const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], 
   cap(R.neck, [0, 0, 0], [0, 0.07, 0], 0.072, "neck", 0);
   cap(R.head, [0, 0.13, -0.02], [0, 0.09, 0.05], 0.14, "head", 1);
   cap(R.mouth, [0, -0.045, 0.07], [0, -0.045, 0.13], 0.06, "muzzle", 1);
-  R.ears.forEach((e) => { const s = e.userData.s; cap(e, [s * 0.017, 0.03, 0], [s * 0.02, 0.13, 0], 0.048, s < 0 ? "earL" : "earR", 1); });
+  R.ears.forEach((e) => { const s = e.userData.s;   // the PS1 ears are flat five-sided blades, a little taller and wider than the sculpted ones
+    if (LOOK.ps1) cap(e, [s * 0.004, 0.022, -0.004], [s * 0.01, 0.148, -0.004], 0.058, s < 0 ? "earL" : "earR", 1); else cap(e, [s * 0.017, 0.03, 0], [s * 0.02, 0.13, 0], 0.048, s < 0 ? "earL" : "earR", 1); });
   [[[-0.035, -0.012, 0.02], [0.035, -0.012, 0.02]], [[-0.02, -0.035, -0.012], [-0.02, -0.08, -0.012]], [[0.02, -0.035, -0.012], [0.02, -0.08, -0.012]], [[-0.075, -0.07, 0.005], [0.075, -0.07, 0.005]]]
     .forEach(([a, b], i) => cap(R.hair[i], a, b, 0.045, "hair" + i, 1));
   for (const [A, sfx, k] of [[R.armL, "L", 2], [R.armR, "R", 3]]) {
