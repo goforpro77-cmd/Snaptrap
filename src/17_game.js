@@ -149,11 +149,22 @@ const CUES = [
   [T_IN + 0.2, "gurgle"], [T_IN + 0.9, "drag", 0.6], [T_GULP - 0.3, "coil"], [T_GULP, "gulp"], [T_GULP + 0.6, "peristalsis", 0.4], [T_GULP + 1.2, "peristalsis", 0.45], [T_SQUEEZE - 0.1, "peristalsis", 0.7], [T_SQUEEZE + 0.2, "squelch", 0.5], [T_SQUEEZE + 0.6, "gulp"],
   [T_SQUEEZE + 1.2, "peristalsis", 0.45], [T_SQUEEZE + 1.7, "gurgle"], [T_SPHINCTER - 0.2, "coil"], [T_SPHINCTER + 0.3, "squelch", 0.6], [T_FALL, "pop"], [T_SPLASH, "splash"], [T_SPLASH + 0.6, "gurgle"],
   [T_POUND + 0.1, "pound"], [T_POUND + 0.58, "pound"], [T_POUND + 1.06, "pound"], [T_POUND + 1.3, "gurgle"], [T_STAB - 0.4, "splash"], [T_STAB, "stab"], [T_STAB + 0.15, "roar"], [T_CLENCH, "clench"], [T_CLENCH + 1.2, "gurgle"], [T_FLOOD, "fizz"], [T_FLOOD + 0.4, "gurgle"], [T_FLOOD + 1.1, "splash"], [T_FLOOD + 1.5, "fizz"], [T_FLOOD + 1.9, "splash"], [T_STILL - 0.3, "splash"], [T_STILL + 0.2, "gurgle"], [T_STILL + 1.0, "fizz"],
+  // the stomach fight: every hold the tentacles take, the cut, the coils tightening, each crushing wave, the surface closing over her
+  [TNB.emerge + 0.1, "slither", 0.9], [TNB.emerge + 0.75, "slither", 0.7], [T_POUND - 0.1, "slither", 0.6], [TNB.grabR - 0.14, "lash"], [TNB.grabR, "wetslap", 0.6], [TNB.grabR + 0.22, "creak", 0.6], [TNB.grabR + 0.75, "creak", 0.45],
+  [TNB.cutLunge, "lash"], [TNB.cutLunge + 0.2, "slither", 0.4], [TNB.cut, "cut"], [TNB.cut + 0.06, "sap"], [T_STAB + 0.3, "lash"], [T_STAB + 0.45, "slither", 0.8], [T_STAB + 0.9, "sap"],
+  [TNB.ankL - 0.12, "lash"], [TNB.ankL, "wetslap", 0.6], [TNB.ankR, "wetslap", 0.55], [TNB.yank1, "creak", 0.8], [TNB.yank1 + 0.05, "thud", 0.5], [TNB.waist - 0.1, "lash"], [TNB.waist, "wetslap", 0.75], [TNB.waist + 0.15, "creak", 0.8],
+  [TNB.slip, "drag", 0.4], [TNB.roll0, "splash"], [TNB.sit1, "creak", 0.5], [TNB.pry0 + 0.3, "creak", 0.7], [TNB.wrR - 0.1, "lash"], [TNB.wrR, "wetslap", 0.65], [TNB.ank2R - 0.1, "lash"], [TNB.ank2R, "wetslap", 0.6], [TNB.wrL - 0.1, "lash"], [TNB.wrL, "wetslap", 0.7],
+  [TNB.ank2L, "wetslap", 0.6], [TNB.wrL + 0.2, "creak", 0.9], [TNB.strain0 + 0.45, "creak", 0.8], [TNB.strain0 + 0.95, "creak", 0.9], [TNB.strain0 + 1.4, "creak", 1], [TNB.under0, "slither", 0.6], [TNB.under0 + 0.3, "creak", 1],
+  ...Array.from({ length: Math.ceil((T_STILL + 0.2 - (T_CLENCH + 0.35)) / 1.15) }, (_, i) => [T_CLENCH + 0.35 + i * 1.15, "crush", 0.5 + 0.12 * i]),
+  [T_STILL, "under"], [T_STILL + 0.45, "bubbles", 6], [T_STILL + 1.1, "bubbles", 3], [T_STILL + 0.3, "creak", 0.5],
+  // low stings under the big beats
+  [T_BURST, "sting", 55], [T_SNAP, "sting", 41], [T_GULP, "sting", 49], [T_STAB, "sting", 58], [T_CLENCH, "sting", 37], [T_STILL, "sting", 33],
   [T_BONES + 0.4, "fizz"], [T_BONES + 1.8, "gurgle"], [T_BONES + 3.0, "fizz"],
   [T_AFTER + 0.3, "settle"], [T_AFTER + 1.6, "gutter"], [T_CARD + 0.3, "gameover"],
 ];
 const ESC_CUES = { escaped: [[1.4, "step"], [1.6, "step"], [1.8, "step"], [2.0, "step"], [2.2, "step"], [2.4, "step"], [4.2, "win"]], clawed: [[0.1, "claws"], [0.8, "thud", 0.6], [1.2, "drag", 0.5], [2.0, "thud", 0.4], [4.2, "win"]] };
 function fireCues(t0, t1) {
+  if (t1 - t0 > 0.5) return;                                              // a seek, not play: nothing to catch up on
   if (escapeAt === null) { for (const [ct, fx, arg] of CUES) if (ct > t0 && ct <= t1) AU.fire(fx, arg); if (S.sky === "storm") for (const s of STRIKES) if (s > t0 && s <= t1) AU.fire("thunder"); }
   else { for (const [ct, fx, arg] of CUES) if (ct > t0 && ct <= t1 && ct < escapeAt) AU.fire(fx, arg); for (const [ct, fx, arg] of ESC_CUES[branch]) { const a = ct + escapeAt; if (a > t0 && a <= t1) AU.fire(fx, arg); } }
 }
@@ -305,9 +316,19 @@ function frameBody(now, force) {
   renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(rtOver); renderer.render(overlay, cam);
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
 
-  // audio beds
+  // audio beds. Her panic (the pose's fear and flail, the face's tears and blown pupils) drives her heart and her breath; across the stomach
+  // everything ramps: the heart climbs, the churn thickens, each crushing wave swells the bed, the acid hisses louder as it rises, a low tone creeps up
   const hunt = escapeAt === null ? sm(T_TRIP, T_EDGE, t) * (1 - sm(T_SNAP, T_SNAP + 0.3, t)) : sm(T_TRIP, T_EDGE, Math.min(t, escapeAt)) * (1 - sm(escapeAt, escapeAt + 1.5, t));
-  AU.update(dt, { crickets: (t < T_TWITCH ? 1 : escapeAt !== null ? sm(escapeAt + 3, escapeAt + 6, t) : sm(T_AFTER + 1, T_AFTER + 3, t)) * (S.sky === "storm" ? 0.3 : 1), drone: Math.max(sm(T_TWITCH, T_BURST, t) * (escapeAt === null ? 1 - sm(T_AFTER, T_AFTER + 1.5, t) : 1 - sm(escapeAt, escapeAt + 1, t)), escapeAt === null ? 1.3 * sm(T_IN - 0.3, T_IN + 0.5, t) * (1 - sm(T_STILL, T_BLACK, t)) + 0.6 * sm(T_BONES, T_BONES + 1, t) * (1 - sm(T_BONES_END, T_AFTER, t)) : 0), wind: S.sky === "storm" ? 1 : 0.3, heartRate: 70 + 80 * hunt + 30 * (escapeAt === null ? sm(T_POP, T_SNAP, t) : 0) + (escapeAt === null ? 84 * sm(T_IN, T_IN + 1, t) - 100 * sm(T_CLENCH, T_STILL - 0.3, t) : 0), heartAmt: playing ? Math.max(hunt, escapeAt === null ? Math.max(sm(T_HANG, T_SNAP, t) * (1 - sm(T_SNAP, T_SNAP + 0.2, t)), sm(T_IN, T_IN + 1, t) * (1 - sm(T_STILL - 0.6, T_STILL + 0.1, t))) : 0) : 0 });
+  const taken = escapeAt === null, inside = taken && inGut(t), ramp = taken ? sm(T_SPLASH, T_STILL - 0.4, t) : 0, underW = taken ? sm(T_STILL - 0.15, T_STILL + 0.25, t) : 0, gone = taken ? sm(T_STILL + 0.3, T_BLACK - 0.1, t) : 0;
+  const calm = taken ? 0 : sm(escapeAt + 0.5, escapeAt + 4, t);
+  const panic = clamp((0.5 * P.fear + 0.2 * P.flail + 0.18 * (FACE.tear || 0) + 0.12 * (FACE.pupil > 0.6 ? 1 : 0) + 0.15 * ramp) * (1 - 0.7 * calm), 0, 1);
+  AU.update(dt, { crickets: (t < T_TWITCH ? 1 : escapeAt !== null ? sm(escapeAt + 3, escapeAt + 6, t) : sm(T_AFTER + 1, T_AFTER + 3, t)) * (S.sky === "storm" ? 0.3 : 1), drone: Math.max(sm(T_TWITCH, T_BURST, t) * (escapeAt === null ? 1 - sm(T_AFTER, T_AFTER + 1.5, t) : 1 - sm(escapeAt, escapeAt + 1, t)), escapeAt === null ? 1.3 * sm(T_IN - 0.3, T_IN + 0.5, t) * (1 - sm(T_STILL, T_BLACK, t)) + 0.6 * sm(T_BONES, T_BONES + 1, t) * (1 - sm(T_BONES_END, T_AFTER, t)) : 0), wind: S.sky === "storm" ? 1 : 0.3,
+    heartRate: taken && t > T_IN ? lerp(148 + 34 * ramp, 44, gone) : 68 + 62 * panic + 24 * hunt + 30 * (taken ? sm(T_POP, T_SNAP, t) : 0),
+    heartAmt: playing ? Math.max(hunt, 0.5 * sm(T_TWITCH, T_BURST + 0.3, t) * (t < T_TRIP ? 1 : 0), taken ? Math.max(sm(T_HANG, T_SNAP, t) * (1 - sm(T_SNAP, T_SNAP + 0.2, t)), sm(T_IN, T_IN + 1, t) * (0.6 + 0.4 * ramp) * (1 - sm(T_BLACK - 0.5, T_BLACK, t))) : 0) : 0,
+    panic, breathAmt: playing && char.visible && t < endT() - 0.1 ? Math.max(0.25 * sm(T_TWITCH, T_BURST, t), panic) * (1 - 0.45 * (FACE.speak || 0)) * (1 - underW) * (taken && t >= T_BLACK ? 0 : 1) * (1 - 0.5 * calm) : 0,
+    flesh: inside && playing ? sm(T_IN, T_IN + 0.8, t) * (0.35 + 0.65 * Math.max(gutS.clench, sm(T_SQUEEZE - 0.4, T_SQUEEZE + 0.2, t) * (1 - sm(T_SPHINCTER, T_FALL, t)))) * (1 - 0.6 * sm(T_BLACK, T_BONES, t)) : 0, crush: inside && playing ? gutS.crush : 0,
+    acid: inside && playing ? Math.max(0.12 * sm(T_SPLASH, T_SPLASH + 0.4, t), sm(T_FLOOD - 0.2, T_STILL, t)) * (1 - 0.55 * sm(T_BLACK, T_BONES, t)) : 0, tension: inside ? ramp * (1 - gone) : 0,
+    muffle: taken ? underW * (1 - sm(T_BLACK + 0.3, T_BONES + 0.3, t)) : 0 });
 
   // card + stats
   const show = t >= cardT();
@@ -354,6 +375,7 @@ requestAnimationFrame(frame);
 window.__st = { setT: (v) => { setT(v); playing = false; }, S, setFree, start: startGame, setMode, escapeNow: (at) => { setT(at); t = at; triggerEscape(); playing = false; }, get meter() { return meter; }, get t() { return t; }, get branch() { return branch; }, play: (on) => { playing = on; }, camAt: (p, l) => { S.cam = "fixed"; fixedCam = [p, l]; }, her: () => char.position.toArray(), style: (s) => applyStyle(s), sky: (s) => { S.sky = s; }, cine: () => { S.cam = "cine"; fixedCam = null; }, hands: () => [wp(R.armL.hand).toArray(), wp(R.armR.hand).toArray()] };
 // test hooks: follow mode as the button drives it, and the closure's camera-relevant internals for tools/cam_survey.js
 window.__st.follow = (on) => { if (on) { if (S.cam !== "free") setFree(true); if (!orbit.follow) setFollow(true); } else setFree(false); };
+window.__st.audio = { selfTest: () => AU.selfTest(), probe: () => AU.probe(), cues: () => CUES.map((c) => [+c[0].toFixed(2), c[1]]) };
 window.__st.stepTo = (v) => { setT(v); playing = false; frameBody(performance.now(), true); };   // one whole frame at scene time v, synchronously (tools/cam_lens.js: what the very first frame after a cut shows)
 window.__st.dbg = { THREE, scene, cam, renderer, char, R, wp, pose, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL,
   T: { T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };

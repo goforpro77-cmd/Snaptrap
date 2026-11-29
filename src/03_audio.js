@@ -1,6 +1,6 @@
 /* ---------- procedural audio: everything is synthesized, nothing is loaded ---------- */
 const AU = (() => {
-  let ctx = null, master = null, bus = {}, amb = null, heart = null, started = false;
+  let ctx = null, master = null, bus = {}, amb = null, heart = null, started = false, muf = null, breath = null, panicS = 0;
   const now = () => ctx.currentTime;
   function noiseBuf(sec = 2) { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * sec), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }
   let NB = null;
@@ -9,7 +9,8 @@ const AU = (() => {
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     NB = noiseBuf(3);
     master = ctx.createGain(); master.gain.value = S.sound ? S.vol : 0; master.connect(ctx.destination);
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; comp.connect(master);
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6;
+    muf = ctx.createBiquadFilter(); muf.type = "lowpass"; muf.frequency.value = 18000; muf.Q.value = 0.5; comp.connect(muf); muf.connect(master);   // everything goes dull when she goes under
     bus.sfx = ctx.createGain(); bus.sfx.connect(comp);
     bus.amb = ctx.createGain(); bus.amb.gain.value = 0.5; bus.amb.connect(comp);
     // ambience: wind (brown-ish noise, slow LFO), crickets (resonant chirps), pit drone (sub)
@@ -24,7 +25,16 @@ const AU = (() => {
     const drone = ctx.createOscillator(); drone.type = "sawtooth"; drone.frequency.value = 38; const df = ctx.createBiquadFilter(); df.type = "lowpass"; df.frequency.value = 90;
     const dg = ctx.createGain(); dg.gain.value = 0; drone.connect(df); df.connect(dg); dg.connect(bus.amb); drone.start();
     const hb = ctx.createGain(); hb.gain.value = 0; hb.connect(bus.amb);
-    amb = { cg, dg, wg }; heart = { g: hb, last: -1 };
+    // the stomach's beds: a wet low churn that swells with each crushing wave, the acid's hiss, a slow rising tension tone
+    const loopN = (rate, type, f, q) => { const n = ctx.createBufferSource(); n.buffer = NB; n.loop = true; n.playbackRate.value = rate; const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = ctx.createGain(); g.gain.value = 0; n.connect(fl); fl.connect(g); g.connect(bus.amb); n.start(); return { fl, g }; };
+    const churn = loopN(0.35, "lowpass", 210, 2.5), wet = loopN(0.6, "bandpass", 520, 5), hiss = loopN(1.7, "highpass", 3600, 0.4), fizz = loopN(1.1, "bandpass", 2300, 7);
+    const flfo = ctx.createOscillator(); flfo.frequency.value = 11; const flg = ctx.createGain(); flg.gain.value = 900; flfo.connect(flg); flg.connect(fizz.fl.frequency); flfo.start();   // the fizz crackles
+    const tn1 = ctx.createOscillator(), tn2 = ctx.createOscillator(), tf = ctx.createBiquadFilter(), tg = ctx.createGain(); tn1.type = tn2.type = "sawtooth"; tn1.frequency.value = 55; tn2.frequency.value = 82.9; tf.type = "lowpass"; tf.frequency.value = 170; tg.gain.value = 0;
+    tn1.connect(tf); tn2.connect(tf); tf.connect(tg); tg.connect(bus.amb); tn1.start(); tn2.start();
+    // her breath: one noise source through a formant that opens on the in-breath; update() works the bellows
+    const br = loopN(1, "bandpass", 1200, 1.4), br2 = ctx.createBiquadFilter(); br2.type = "highpass"; br2.frequency.value = 500; br.g.disconnect(); br.g.connect(br2); br2.connect(bus.amb);
+    breath = { fl: br.fl, g: br.g, ph: 0 };
+    amb = { cg, dg, wg, churn, wet, hiss, fizz, tn1, tn2, tg }; heart = { g: hb, last: -1, ph: 0 };
   }
   const env = (g, t0, a, peak, d, end = 0.0001) => { g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(end, t0 + a + d); };
   function noise(t0, { f = 1000, q = 1, type = "bandpass", a = 0.005, d = 0.2, g = 0.5, rate = 1, sweep = null } = {}) {
@@ -76,15 +86,48 @@ const AU = (() => {
     pound: (t) => { tone(t, { f: 95, f1: 40, a: 0.004, d: 0.3, g: 0.55 }); noise(t, { f: 420, q: 3, a: 0.004, d: 0.18, g: 0.4, sweep: 140 }); },
     stab: (t) => { noise(t, { f: 3000, q: 1.2, a: 0.003, d: 0.1, g: 0.5, sweep: 800 }); noise(t + 0.03, { f: 600, q: 4, a: 0.01, d: 0.4, g: 0.6, sweep: 120 }); tone(t + 0.04, { f: 180, f1: 30, type: "sawtooth", a: 0.02, d: 1.2, g: 0.5, dist: 5 }); },
     fizz: (t) => { noise(t, { f: 3200, q: 0.5, type: "highpass", a: 0.4, d: 2.2, g: 0.09 }); for (let i = 0; i < 12; i++) noise(t + 0.2 + i * 0.17 + hash(i, 21) * 0.1, { f: 1500 + hash(i, 22) * 2500, q: 10, a: 0.005, d: 0.04, g: 0.07 }); },
+    // --- the stomach fight ---
+    crush: (t, g = 0.5) => { tone(t, { f: 74, f1: 30, type: "triangle", a: 0.07, d: 0.6, g: 0.75 * g, dist: 2 }); noise(t, { f: 900, q: 3, a: 0.06, d: 0.3, g: 0.5 * g, sweep: 160 });     // a squeeze from the top down: the pitch falls with it
+      noise(t + 0.09, { f: 420, q: 6, a: 0.05, d: 0.34, g: 0.55 * g, sweep: 90 }); noise(t + 0.2, { f: 230, q: 7, a: 0.05, d: 0.4, g: 0.45 * g, sweep: 70 }); noise(t + 0.02, { f: 150, q: 0.8, type: "lowpass", a: 0.1, d: 0.7, g: 0.5 * g });
+      for (let i = 0; i < 4; i++) noise(t + 0.3 + i * 0.08 + hash(i, 31) * 0.05, { f: 500 + hash(i, 32) * 700, q: 9, a: 0.008, d: 0.07, g: 0.14 * g, sweep: 200 }); },   // and the wet pops as it lets go
+    slither: (t, len = 0.7) => { noise(t, { f: 950, q: 2.2, a: len * 0.4, d: len * 0.6, g: 0.1, sweep: 520, rate: 0.7 }); noise(t + 0.05, { f: 320, q: 4, a: len * 0.3, d: len * 0.6, g: 0.12, sweep: 180, rate: 0.5 }); },
+    lash: (t) => { noise(t, { f: 3400, q: 1.6, a: 0.05, d: 0.1, g: 0.28, sweep: 600 }); noise(t + 0.02, { f: 700, q: 2, a: 0.04, d: 0.12, g: 0.16, sweep: 220 }); },
+    wetslap: (t, g = 0.5) => { noise(t, { f: 1500, q: 0.9, a: 0.002, d: 0.07, g: 0.9 * g, sweep: 380 }); noise(t + 0.012, { f: 520, q: 4, a: 0.004, d: 0.16, g: 0.7 * g, sweep: 130 }); tone(t, { f: 150, f1: 58, a: 0.003, d: 0.13, g: 0.5 * g }); },
+    creak: (t, g = 0.5) => { const n = 7; for (let i = 0; i < n; i++) { const u = i / (n - 1), tt = t + 0.34 * Math.pow(u, 0.7) + hash(i, 41) * 0.012;                                // stick and slip, the pitch climbing as the coil takes up
+        tone(tt, { f: 105 + 80 * u + 20 * hash(i, 42), f1: 90 + 70 * u, type: "sawtooth", a: 0.003, d: 0.035 + 0.02 * u, g: 0.16 * g, dist: 3 }); noise(tt, { f: 800 + 500 * u, q: 7, a: 0.003, d: 0.03, g: 0.08 * g }); } },
+    cut: (t) => { noise(t, { f: 5200, q: 2, a: 0.003, d: 0.1, g: 0.5, sweep: 1700 }); tone(t + 0.008, { f: 3000, f1: 2100, type: "triangle", a: 0.002, d: 0.2, g: 0.16 }); noise(t + 0.03, { f: 700, q: 4, a: 0.006, d: 0.22, g: 0.6, sweep: 150 }); tone(t + 0.03, { f: 120, f1: 50, a: 0.004, d: 0.18, g: 0.4 }); },
+    sap: (t) => { noise(t, { f: 2400, q: 0.7, type: "highpass", a: 0.01, d: 0.22, g: 0.2 }); noise(t, { f: 900, q: 3, a: 0.02, d: 0.35, g: 0.3, sweep: 300 }); for (let i = 0; i < 9; i++) noise(t + 0.12 + i * 0.07 + hash(i, 51) * 0.05, { f: 600 + hash(i, 52) * 900, q: 10, a: 0.004, d: 0.05, g: 0.13 - 0.01 * i, sweep: 250 }); },
+    under: (t) => { tone(t, { f: 70, f1: 34, a: 0.03, d: 0.9, g: 0.5 }); noise(t, { f: 380, q: 1, type: "lowpass", a: 0.04, d: 0.8, g: 0.5, sweep: 110 }); for (let i = 0; i < 7; i++) tone(t + 0.15 + i * 0.11 + hash(i, 61) * 0.06, { f: 240 + hash(i, 62) * 260, f1: 520 + hash(i, 62) * 300, a: 0.01, d: 0.06, g: 0.1 }); },
+    bubbles: (t, n = 5) => { for (let i = 0; i < n; i++) tone(t + i * 0.16 + hash(i, 71) * 0.1, { f: 200 + hash(i, 72) * 240, f1: 430 + hash(i, 72) * 300, a: 0.012, d: 0.07, g: 0.1 }); },
+    // a short low sting under the big beats: two detuned saws and a sub, in under the compressor (felt, not a flash of noise)
+    sting: (t, f = 50, len = 2) => { tone(t, { f, f1: f * 0.94, type: "sawtooth", a: 0.06, d: len, g: 0.2, dist: 1.5 }); tone(t, { f: f * 1.498, f1: f * 1.42, type: "sawtooth", a: 0.09, d: len * 0.8, g: 0.1, dist: 1.5 }); tone(t, { f: f * 0.5, a: 0.04, d: len * 1.1, g: 0.3 }); },
     clench: (t) => { tone(t, { f: 60, f1: 28, type: "triangle", a: 0.3, d: 2.6, g: 0.5, dist: 2 }); noise(t, { f: 260, q: 2, type: "lowpass", a: 0.4, d: 2.4, g: 0.5 }); },
   };
   function fire(name, ...args) { if (!ctx || !S.sound) return; try { FX[name](now() + 0.01, ...args); } catch (e) {} }
-  function update(dt, { crickets, drone, wind, heartRate, heartAmt }) {
+  const glide = (param, v, tc = 0.05) => param.setTargetAtTime(v, ctx.currentTime, tc);
+  /* beds, once a frame. panic 0..1 (her face and body: 17_game) drives the heart and the breath; flesh 0..1 the stomach's churn, crush 0..1 the
+     wave squeezing down it right now, acid 0..1 the pool's hiss, tension 0..1 the rising tone, muffle 0..1 the ear going under. */
+  function update(dt, { crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, muffle = 0 }) {
     if (!ctx) return;
     master.gain.value += ((S.sound ? S.vol : 0) - master.gain.value) * Math.min(1, dt * 6);
     amb.cg.gain.value = crickets * 0.06; amb.dg.gain.value = drone * 0.35; amb.wg.gain.value = 0.05 + wind * 0.12;
-    if (heartAmt > 0.01) { const period = 60 / heartRate; const phase = (ctx.currentTime % period); if (heart.last >= 0 && phase < heart.last) { const t0 = now(); tone(t0, { f: 62, f1: 40, a: 0.01, d: 0.16, g: 0.5 * heartAmt }); tone(t0 + 0.17, { f: 52, f1: 36, a: 0.01, d: 0.14, g: 0.32 * heartAmt }); } heart.last = phase; }
+    glide(muf.frequency, 260 + 17700 * Math.pow(1 - clamp(muffle, 0, 1), 3), 0.08);
+    glide(amb.churn.g.gain, 0.1 * flesh + 0.3 * crush); glide(amb.churn.fl.frequency, 170 + 260 * crush); glide(amb.wet.g.gain, 0.02 * flesh + 0.14 * crush); glide(amb.wet.fl.frequency, 620 - 360 * crush);
+    glide(amb.hiss.g.gain, 0.05 * acid, 0.15); glide(amb.fizz.g.gain, 0.05 * acid * acid, 0.15);
+    glide(amb.tg.gain, 0.085 * tension, 0.2); glide(amb.tn1.frequency, 55 * (1 + 0.16 * tension), 0.2); glide(amb.tn2.frequency, 82.9 * (1 + 0.19 * tension), 0.2);   // the fifth creeps sharp as it climbs
+    // heart: phase-accumulated so the rate can change under it; a harder second thump as she panics
+    panicS += (panic - panicS) * Math.min(1, dt * 3);
+    if (heartAmt > 0.01) { heart.ph += dt * heartRate / 60; if (heart.ph >= 1) { heart.ph %= 1; const t0 = now(), g = heartAmt * (0.42 + 0.2 * panicS);
+        tone(t0, { f: 64, f1: 40, a: 0.01, d: 0.16, g }); tone(t0 + Math.max(0.1, 0.28 * 60 / heartRate), { f: 54, f1: 36, a: 0.01, d: 0.14, g: g * 0.7 }); } } else heart.ph = 0.9;
+    // breath: in (bright, short) and out (lower, longer); faster and shallower with panic, held when she is under
+    const amt = clamp(breathAmt, 0, 1), rate = 0.42 + 2.1 * panicS;
+    breath.ph = (breath.ph + dt * rate) % 1;
+    const inn = breath.ph < 0.42, u = inn ? breath.ph / 0.42 : (breath.ph - 0.42) / 0.58, e = Math.pow(Math.sin(Math.PI * u), 1.5);
+    glide(breath.g.gain, amt * e * (inn ? 0.085 : 0.06) * (0.6 + 0.6 * panicS), 0.02); glide(breath.fl.frequency, inn ? 1500 + 700 * u : 1100 - 350 * u, 0.03);
   }
-  return { start, fire, update, get ready() { return !!ctx; } };
+  /* for tests: run every effect once without fire()'s catch and report what threw; state of the context and the beds */
+  function selfTest() { const errs = []; if (!ctx) return ["no AudioContext"]; for (const k in FX) { try { FX[k](now() + 0.01); } catch (e) { errs.push(k + ": " + e.message); } } return errs; }
+  const probe = () => (ctx ? { state: ctx.state, muffle: muf.frequency.value, churn: amb.churn.g.gain.value, hiss: amb.hiss.g.gain.value, tension: amb.tg.gain.value, breath: breath.g.gain.value, panic: panicS } : null);
+  return { start, fire, update, selfTest, probe, get ready() { return !!ctx; } };
 })();
 
