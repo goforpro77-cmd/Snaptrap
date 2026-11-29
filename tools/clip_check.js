@@ -4,6 +4,8 @@
    the gullet and the stomach. Signed distance is taken against the nearest wall vertex's inward normal (+ inside, − poking out),
    so a wall that passes through her shows up as her vertices on its far side.
    usage: node tools/clip_check.js --html build.html [--t0 19.3] [--t1 34] [--dt 0.05] [--json out.json] [--quiet]
+   It also checks the stomach's tentacles (src/12c_tentacles.js): every drawn ring as a sphere against her body proxy and against the
+   stomach wall.
    exit code 1 if anything pokes out deeper than --tol (default 0.001 m). */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
@@ -44,6 +46,17 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--quiet') opt.quiet = true; e
     console.log(`  pitAnim (incl. containment) avg ${av('pit')} ms (max ${mx('pit')}), gutAnim avg ${av('gut')} ms (max ${mx('gut')})`); }
   console.log(`worst: ${(worst.d * 1000).toFixed(1)} mm at t=${worst.t} (${worst.wall}, ${worst.part})`);
   for (const [w, q] of Object.entries(per)) console.log(`  ${w.padEnd(8)} worst ${(q.min * 1000).toFixed(1)} mm at t=${q.t} (${q.part}), bad steps ${q.steps}`);
+  const tr = rows.filter((r) => r.tent && r.tent.n);
+  if (tr.length) {                                                          // the tentacles: against her and against the stomach wall
+    const wb = tr.reduce((m, r) => (r.tent.body < m.tent.body ? r : m)), ww = tr.reduce((m, r) => (r.tent.wall < m.tent.wall ? r : m));
+    const badB = tr.filter((r) => r.tent.body < -tol).length, badW = tr.filter((r) => r.tent.wall < -tol).length, nan = tr.reduce((a, r) => a + r.tent.nan, 0);
+    const tms = tr.map((r) => r.tent.ms).sort((a, b) => a - b);
+    console.log(`tentacles: ${tr.length} steps, up to ${Math.max(...tr.map((r) => r.tent.n))} spheres per step`);
+    console.log(`  vs her body proxy: worst ${(wb.tent.body * 1000).toFixed(1)} mm at t=${wb.t} (${wb.tent.bodyBy}), steps through her > ${tol * 1000} mm: ${badB}`);
+    console.log(`  vs the stomach wall: worst ${ww.tent.wall > 1e8 ? 'never near' : (ww.tent.wall * 1000).toFixed(1) + ' mm at t=' + ww.t + ' (' + ww.tent.wallBy + ')'}, steps through the wall > ${tol * 1000} mm: ${badW}` + (nan ? `, NaN spheres ${nan}` : ''));
+    console.log(`  tentacle pass per step (headless, ${opt.dt} s steps): avg ${(tms.reduce((a, b) => a + b, 0) / tms.length).toFixed(2)} ms, p90 ${tms[Math.floor(tms.length * 0.9)].toFixed(2)} ms`);
+    nBad += badB + badW + nan;
+  }
   if (opt.json) fs.writeFileSync(opt.json, JSON.stringify(rows));
   if (errs.length) console.log('ERRORS:\n' + errs.slice(0, 10).join('\n'));
   process.exitCode = nBad || errs.length ? 1 : 0;
@@ -262,6 +275,24 @@ const MEASURE_SRC = `(() => {
         const c = new V().setFromMatrixPosition(m.matrixWorld), R0 = Math.max(m.scale.x, m.scale.y, m.scale.z) * 1.15;
         for (let i = 0; i < P.length / 3; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; if (Math.abs(x - c.x) > R0 || Math.abs(y - c.y) > R0 || Math.abs(z - c.z) > R0) continue;
           _l.set(x, y, z).applyMatrix4(_inv); const L = _l.length(); if (L < 0.9) { const d = -(0.9 - L) * smin; if (d < r.lobe) { r.lobe = d; r.lobePart = N[i]; } } } } }
+    // the stomach's tentacles (12c): every ring that is drawn, and the point midway to the next, as a sphere of the tube's radius there:
+    // against her body proxy (signed distance to the capsules) and against the stomach wall's triangles (the first rings at the root
+    // come out of the wall and are let off that). + clear, - through.
+    if (window.__tent && C.sd) {
+      const S = window.__tent.samples(), W = walls.find((w) => w.name === 'stomach'), keys = window.__tent.tents.map((q) => q.key);
+      const T = r.tent = { n: S.length / 6, body: 1e9, bodyBy: null, wall: 1e9, wallBy: null, nan: 0, ms: window.__tent.stats.ms };
+      C.proxy();
+      for (let i = 0; i < S.length; i += 6) {
+        const x = S[i], y = S[i + 1], z = S[i + 2], rad = S[i + 3], fl = S[i + 4];
+        if (!isFinite(x + y + z + rad)) { T.nan++; continue; }
+        const db = C.sd(x, y, z) - rad; if (db < T.body) { T.body = db; T.bodyBy = keys[S[i + 5]] + (fl & 2 ? ' (coil)' : ''); }
+        if (!W || (fl & 1)) continue;
+        const ks = nearestK(W, x, y, z, 12); if (!ks.length) continue;         // nothing of the wall within 0.2 m
+        let dw = triSD(W, ks, x, y, z); if (dw > 0.2) continue;
+        if (dw < rad) { const out = outside(W, x, y, z); dw = out ? -Math.abs(dw) : Math.abs(dw); }   // near or past it: the sign from ray parity (a closest point's sign can lie in a fold)
+        dw -= rad; if (dw < T.wall) { T.wall = dw; T.wallBy = keys[S[i + 5]]; }
+      }
+    }
     return r;
   };
 })()`;

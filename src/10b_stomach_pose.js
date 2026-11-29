@@ -3,21 +3,21 @@
    beats (TNB) and the same anchors, wind their coils on wherever the rig's limbs are, and pull from where they are rooted; here her
    arms and legs are pulled toward those roots with IK (P.ikL / P.ikR / P.ikFootL / P.ikFootR), her trunk gives, twists, is hauled off
    the wall, rolls over and is dragged down. Six tentacles, named by where they root (stomach frame: away / side / up):
-     A  the wall on her right as she kneels (-side)   B  the wall on her left (+side)   C  the wall she pounds, above the blade's path
-     W  the floor under the pool (the thick one: her waist)   L1 / L2  low at the far end (+away): her ankles
+     A  the wall on her right as she kneels (-side)   B  the wall ahead of her on her left (+side)   C  the wall she pounds, above the blade's path
+     W  low on the wall behind her right hip, under the pool (the thick one: her waist)   L1 / L2  low at the far end (+away): her ankles
    Beats: they come out after the splash and probe; A takes her right wrist while she pounds and hauls it back; C lunges as she swings
    the machete and is cut; they all flinch at the stab; at the clench L1 / L2 take her ankles and W her waist, she clings to the
    machete's handle, is torn off it, rolls over (kicking her ankles free), sits up and pries at the coil round her waist; B takes her
    right wrist, the ankles are caught again, A takes her left wrist; she strains up for air and is drawn under. */
 const TNB = {
-  emerge: T_SPLASH + 0.2,
+  emerge: T_SPLASH + 0.1,
   grabR: T_POUND + 0.7, cutLunge: T_STAB - 0.5, cut: T_STAB - 0.03, letGo: T_STAB + 0.04,
   ankL: T_CLENCH + 0.1, ankR: T_CLENCH + 0.22, yank1: T_CLENCH + 0.4, waist: T_CLENCH + 0.55, slip: T_CLENCH + 0.75,
   roll0: T_CLENCH + 0.85, roll1: T_CLENCH + 1.2, kickFree: T_CLENCH + 0.8, sit0: T_CLENCH + 1.08, sit1: T_CLENCH + 1.42,
   pry0: T_FLOOD, pry1: T_FLOOD + 0.75, wrR: T_FLOOD + 0.25, ank2R: T_FLOOD + 0.45, wrL: T_FLOOD + 0.8, ank2L: T_FLOOD + 0.95,
   strain0: T_FLOOD + 0.9, under0: T_STILL - 0.65, under1: T_STILL + 0.05, end: T_BLACK + 0.4,
 };
-const TN_DIRS = { A: [-0.25, -1.0, 0.3], B: [-0.2, 1.0, 0.35], C: [-1.0, 0.42, 0.5], W: [-0.3, 0.1, -1.0], L1: [0.9, 0.38, -0.62], L2: [0.9, -0.32, -0.62] };
+const TN_DIRS = { A: [-0.55, -1.0, 0.55], B: [-0.95, 0.8, 0.5], C: [-1.0, 0.42, 0.5], W: [-0.6, -0.5, -0.85], L1: [0.9, 0.38, -0.62], L2: [0.9, -0.32, -0.62] };
 const TN_DIR = {}; for (const k in TN_DIRS) { const d = TN_DIRS[k]; TN_DIR[k] = new V().addScaledVector(away, d[0]).addScaledVector(side, d[1]).setY(d[2]).normalize(); }
 /* where a tentacle is rooted, analytically (the chamber's ellipsoid less its folds, closing with the clench): what the pose pulls toward */
 function tnRootAt(k, t, out = new V()) {
@@ -38,11 +38,12 @@ const tnHaul = (t, seed) => Math.pow(clamp(0.5 + 0.95 * afbm(t * 2.3, seed) + 0.
 /* a held hand: pulled out along the line from the shoulder to the tentacle's root; when she hauls, the elbow folds and the fist comes in */
 function tnPull(P, s, key, t, haul, drop = 0) {
   const sh = tnShoulder(P, s), root = tnRootAt(key, t); root.y -= drop;
-  const dir = root.sub(sh).normalize(), chest = tnBodyPt(P, s * 0.1, 0.52, 0.16);
-  return sh.addScaledVector(dir, 0.5).lerp(chest.addScaledVector(dir, 0.2), haul * 0.75);
+  const dist = root.sub(sh).length(), dir = root.normalize(), chest = tnBodyPt(P, s * 0.1, 0.52, 0.16);
+  return sh.addScaledVector(dir, clamp(dist - 0.38, 0.3, 0.5)).lerp(chest.addScaledVector(dir, 0.26), haul * 0.55);   // (never right up to the root: there is always a span of it)
 }
 function tnFoot(P, s, key, t, len) {
-  const hj = tnBodyPt(P, s * 0.088, -0.04, 0), root = tnRootAt(key, t), dir = root.sub(hj); dir.y = Math.max(dir.y, -0.1 * dir.length()); dir.normalize();
+  const hj = tnBodyPt(P, s * 0.088, -0.04, 0), mid = tnRootAt("L1", t).add(tnRootAt("L2", t)).multiplyScalar(0.5), root = tnRootAt(key, t).lerp(mid, 0.8);   // (her legs stay together: both pulled the same way)
+  const dir = root.sub(tnBodyPt(P, 0, -0.04, 0)); dir.y = Math.max(dir.y, -0.1 * dir.length()); dir.normalize();
   return hj.addScaledVector(dir, len);
 }
 function stomachFight(P, t) {
@@ -69,32 +70,34 @@ function stomachFight(P, t) {
   { const fl = kick(B.cutLunge + 0.2, 0.12, t) * (1 - sm(T_STAB - 0.15, T_STAB - 0.05, t)); P.headX += 0.18 * fl; P.spine += 0.1 * fl; }   // she ducks from the lunge
   if (t < T_CLENCH) return P;
   // ---- the clench: caught by the ankles, hauled off the wall, torn off the handle, rolled over, held and drawn under
-  const y1 = sm(B.yank1, B.yank1 + 0.18, t), y2 = sm(B.slip, B.slip + 0.26, t), rl = sm(B.roll0, B.roll1, t), sit = sm(B.sit0, B.sit1, t);
-  const pry = sm(B.pry0, B.pry0 + 0.12, t) * (1 - sm(B.pry1 - 0.1, B.pry1, t)), gR = sm(B.wrR, B.wrR + 0.15, t), gL = sm(B.wrL, B.wrL + 0.15, t);
+  const y1 = sm(B.yank1, B.yank1 + 0.22, t), y2 = sm(B.slip, B.slip + 0.26, t), rl = sm(B.roll0, B.roll1, t), sit = sm(B.sit0, B.sit1, t);
+  const pry = sm(B.pry0, B.pry0 + 0.12, t) * (1 - sm(B.pry1 - 0.1, B.pry1, t)), gR = sm(B.wrR, B.wrR + 0.2, t), gL = sm(B.wrL, B.wrL + 0.25, t);
   const under = sm(B.under0, B.under1, t), strain = sm(B.strain0, B.strain0 + 0.6, t) * (1 - under), limp = sm(T_STILL - 0.1, T_STILL + 0.6, t);
   const held = 1 - sm(B.slip - 0.03, B.slip + 0.07, t), jolt1 = kick(B.yank1, 0.12, t), jolt2 = kick(B.slip, 0.14, t);
   // the handle: both hands on it from the stab until she is torn off; then reaching for it as she slides away
   if (t < B.roll1) {
-    const reach = (1 - held) * 0.8 * (1 - sm(B.roll0 + 0.05, B.roll1 - 0.05, t)), w = Math.max(held, reach), base = P.ikL && P.ikL.w > 0 ? P.ikL : null;
+    const reach = (1 - held) * 0.8 * (1 - sm(B.roll0 + 0.03, B.roll0 + 0.2, t)), w = Math.max(held, reach), base = P.ikL && P.ikL.w > 0 ? P.ikL : null;
     const p = TN_HANDLE.clone(); if (base) p.lerp(base.p, clamp(1 - sm(T_CLENCH, T_CLENCH + 0.25, t), 0, 1));
     P.ikL = { p, w: Math.max(w, base ? base.w * (1 - sm(T_CLENCH, T_CLENCH + 0.25, t)) : 0), hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.3) };
     const wr = sm(B.ankL + 0.1, B.yank1, t) * Math.max(held, reach * 0.7);
     if (wr > 0) P.ikR = { p: TN_HANDLE.clone().addScaledVector(up, 0.075).addScaledVector(side, -0.03), w: wr, hint: side.clone().multiplyScalar(0.9).addScaledVector(away, 0.3) };
   }
+  { const over = sm(B.yank1, B.yank1 + 0.2, t);                              // the keyed arms follow (overhead, toward the handle), so the IK never blends across a flip
+    P.lSh = mixA(P.lSh, [-2.75, 0.15], over); P.rSh = mixA(P.rSh, [-2.75, -0.15], over); P.lEl = lerp(P.lEl, -0.35, over); P.rEl = lerp(P.rEl, -0.35, over); }
   { // she looks back over her shoulder at what has her ankles (toward the lens) before the yank
     const g = sm(B.ankL + 0.05, B.ankL + 0.25, t) * (1 - sm(B.slip, B.slip + 0.2, t));
     P.headY = lerp(P.headY, -1.0, g * (0.65 + 0.3 * N(1.6, 61))); P.spineY = (P.spineY || 0) - 0.3 * g; P.headX = lerp(P.headX, 0.1, g); P.mouth = Math.max(P.mouth, 0.85 * g); P.fear = Math.max(P.fear, g); P.flail = Math.max(P.flail, g);
   }
   if (y1 > 0) {
     const pool0 = POOL_Y0;
-    const h1 = stoPt(-0.3, 0.05, pool0 + 0.27), h2 = stoPt(-0.03, 0.07, pool0 + 0.15);
+    const h1 = stoPt(-0.4, 0.05, pool0 + 0.27), h2 = stoPt(-0.24, 0.07, pool0 + 0.15);
     P.hip.lerp(h1, y1).lerp(h2, y2);
     P.hip.y += 0.24 * sm(B.strain0 - 0.2, B.strain0 + 0.8, t) * (1 - under) - 0.05 * limp + 0.02 * N(2.1, 62) * (1 - limp) - 0.04 * jolt1 - 0.05 * jolt2;
     P.hip.addScaledVector(away, 0.05 * jolt1 + 0.06 * jolt2 - 0.07 * under + 0.015 * N(1.7, 63)).addScaledVector(side, 0.02 * N(1.4, 64));
     let pt = lerp(1.1, 0.5, sit) - 0.3 * pry + 0.3 * kick(B.wrR, 0.14, t) + 0.25 * kick(B.wrL, 0.14, t); pt = lerp(pt, 0.14, strain); pt = lerp(pt, 0.85, under);
     P.pitch = lerp(P.pitch, pt + 0.05 * N(1.9, 65) * (1 - limp), y1); P.twist = Math.PI * rl;
     P.roll = lerp(P.roll, 0.1 * N(1.5, 66) * (1 - 0.6 * limp) + 0.14 * jolt1 + 0.25 * Math.sin(Math.PI * rl) * 0.4, y1);
-    let sp = lerp(0.05, 0.3, sit) + 0.25 * pry; sp = lerp(sp, -0.22, strain); sp = lerp(sp, 0.12, under);
+    let sp = lerp(0.05, 0.16, sit) + 0.12 * pry; sp = lerp(sp, -0.22, strain); sp = lerp(sp, 0.12, under);
     P.spine = lerp(P.spine, sp, y1); P.spineY = lerp(P.spineY || 0, 0.35 * gR * (1 - gL) * (1 - under) - 0.3 * kick(B.wrL, 0.2, t), sit); P.spineZ = lerp(P.spineZ || 0, 0.06 * N(1.2, 67), y1);
     // head: up at the handle; then down at the coil she is prying at; round to each wrist as it is taken; chin up for air
     const hx = lerp(-0.45, 0.15, rl) + 0.45 * pry * (1 - gR * 0.6) - 0.5 * strain - 0.25 * under;
@@ -107,23 +110,23 @@ function stomachFight(P, t) {
     // legs: dragged out behind her by the ankles; free and kicking after the roll; caught again one at a time
     const kickW = sm(B.kickFree, B.kickFree + 0.15, t), kc = t * 10.5;
     const flex = -(1.42 - pt) * sit;                                       // sitting: thighs out in front of her
-    const fkL = [lerp(-0.12, flex - 0.25 + 0.4 * Math.sin(kc), kickW), lerp(0.3, 1.0 + 0.55 * Math.sin(kc + 1.1), kickW)], fkR = [lerp(-0.12, flex - 0.25 - 0.4 * Math.sin(kc), kickW), lerp(0.3, 1.0 - 0.55 * Math.sin(kc + 1.1), kickW)];
+    const fkL = [lerp(-0.12, flex + 0.1 + 0.3 * Math.sin(kc), kickW), lerp(0.3, 0.7 + 0.45 * Math.sin(kc + 1.1), kickW)], fkR = [lerp(-0.12, flex + 0.1 - 0.3 * Math.sin(kc), kickW), lerp(0.3, 0.7 - 0.45 * Math.sin(kc + 1.1), kickW)];   // (knees never up into the coil round her waist)
     P.lHip = lerp(P.lHip, fkL[0], y1); P.lKnee = lerp(P.lKnee, fkL[1], y1); P.rHip = lerp(P.rHip, fkR[0], y1); P.rKnee = lerp(P.rKnee, fkR[1], y1);
     const hint = new V(0, -Math.cos(Math.PI * rl), 0).addScaledVector(side, 0.9 * Math.sin(Math.PI * rl)).addScaledVector(away, 0.15);
-    const drag = sm(B.yank1 - 0.04, B.yank1 + 0.1, t) * (1 - sm(B.kickFree, B.kickFree + 0.16, t));
+    const drag = sm(B.yank1 - 0.05, B.yank1 + 0.15, t) * (1 - sm(B.kickFree, B.kickFree + 0.16, t));
     const cR = sm(B.ank2R, B.ank2R + 0.14, t), cL = sm(B.ank2L, B.ank2L + 0.14, t);
-    const lenR = 0.66 + 0.1 * Math.sin(t * 8.3) * (1 - under) + 0.06 * under, lenL = 0.64 - 0.1 * Math.sin(t * 7.1 + 1) * (1 - under) + 0.08 * under;
+    const lenR = 0.74 + 0.06 * Math.sin(t * 8.3) * (1 - under) + 0.04 * under, lenL = 0.73 - 0.06 * Math.sin(t * 7.1 + 1) * (1 - under) + 0.05 * under;
     if (drag > 0) { P.ikFootL = { p: tnFoot(P, -1, "L1", t, 0.79), w: drag, hint, flat: 0 }; P.ikFootR = { p: tnFoot(P, 1, "L2", t, 0.77), w: drag, hint, flat: 0 }; }
     if (cR > 0) P.ikFootR = { p: tnFoot(P, 1, "L1", t, lenR), w: cR * (1 - 0.3 * limp), hint: hint.clone().addScaledVector(side, 0.25), flat: 0 };
     if (cL > 0) P.ikFootL = { p: tnFoot(P, -1, "L2", t, lenL), w: cL * (1 - 0.3 * limp), hint: hint.clone().addScaledVector(side, -0.25), flat: 0 };
     // arms: after the roll, both hands to the coil round her waist; then each wrist is taken and hauled out to its wall
-    const armW = sm(B.roll1 - 0.15, B.roll1 + 0.1, t);
+    const armW = sm(B.roll0 + 0.2, B.roll1 + 0.1, t);
     if (armW > 0) {
-      const eff = 0.5 + 0.5 * Math.sin(t * 9), hintA = (s) => tnBodyPt(P, s * 0.6, -0.7, -0.35).sub(P.hip).normalize();
+      const eff = 0.5 + 0.5 * Math.sin(t * 9), hintA = (s) => new V(0, -0.35, 0).addScaledVector(away, -0.3).addScaledVector(side, 0.9 * s);   // elbows out and back (after the roll her right is +side)
       const pL = tnBodyPt(P, -0.11 - 0.03 * eff, 0.25, 0.165 + 0.05 * eff), pR = tnBodyPt(P, 0.1 + 0.03 * eff, 0.22, 0.165 + 0.04 * eff);
       const preR = sm(B.sit0, B.sit1, t), hR = tnHaul(t, 81) * sm(B.wrR + 0.3, B.wrR + 0.5, t) * (1 - under), hL = tnHaul(t, 83) * sm(B.wrL + 0.3, B.wrL + 0.5, t) * (1 - under);
       const drop = 0.5 * under;
-      P.ikR = { p: pR.lerp(tnPull(P, 1, "B", t, hR, drop), gR), w: armW * Math.max(preR * (1 - gR) * (pry > 0 ? 1 : 0.6), gR) * (1 - 0.45 * limp), hint: hintA(1) };
+      P.ikR = { p: pR.lerp(tnPull(P, 1, "B", t, hR, drop), gR), w: armW * Math.max(preR * (1 - gR), gR) * (1 - 0.45 * limp), hint: hintA(1) };
       P.ikL = { p: pL.lerp(tnPull(P, -1, "A", t, hL, drop), gL), w: armW * Math.max(preR * (1 - gL), gL) * (1 - 0.45 * limp), hint: hintA(-1) };
       // free arms (before a hand finds the coil) flail up and out
       P.lSh = mixA(P.lSh, [-2.0 + 0.4 * N(2.2, 91), 0.6], armW * (1 - limp)); P.rSh = mixA(P.rSh, [-2.0 + 0.4 * N(2.4, 92), -0.6], armW * (1 - limp)); P.lEl = lerp(P.lEl, -0.9, armW); P.rEl = lerp(P.rEl, -0.9, armW);
