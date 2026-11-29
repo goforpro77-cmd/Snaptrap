@@ -20,7 +20,7 @@ function shotList(t, P) {
     ["Creeping to the hole", T_SEE + 0.95, () => [K.clone().addScaledVector(away, 2.8).addScaledVector(side, -1.6).add(up(1.3)), PIT.clone().addScaledVector(away, 1.2).add(up(0.2))], 0],   // holds on her face until the line is out
     // the poke and the twitch from the hole's side, low over the flat petals: her face over the thing she is prodding
     ["The poke (from the hole)", T_KNEEL + 0.35, () => [pitPt(2.3 + 0.12 * sm(T_KNEEL + 0.35, T_POKE, t), -0.5, 0.4), pitPt(3.5, 0, 0.8)], 0],
-    ["It twitches (her face)", T_TWITCH + 0.1, () => [pitPt(2.05, -0.55, 0.37), pitPt(3.6, 0, 0.8)], 0],   // back a step: the petals lift between us
+    ["It twitches (her face)", T_TWITCH + 0.1, () => [pitPt(2.05, -0.55, 0.62), pitPt(3.6, 0, 0.85)], 0],   // back a step and up: the petals lift between us
     ["ROAR", T_BURST, () => [K.clone().addScaledVector(away, 1.7).addScaledVector(side, 1.5).add(up(1.0 + 0.3 * sm(T_BURST, T_BURST + 0.4, t))), lerp3(K, PIT, 0.45).add(up(0.45))], 0],
     ["ROAR: her face", T_BURST + 0.14, () => [her.clone().setY(0).addScaledVector(away, -1.25).addScaledVector(side, 0.85).add(up(0.4)), face(0.7)], 0],   // thrown on her back, the thing she is staring at behind the lens
     ["Scramble", T_SCRAMBLE + 0.05, () => [her.clone().addScaledVector(side, 2.4).addScaledVector(away, -0.6).add(up(0.6)), her.clone().add(up(0.3))], 0],
@@ -49,7 +49,7 @@ function shotList(t, P) {
     ["SNAP", T_SNAP - 0.08, () => [PIT.clone().addScaledVector(away, 3.6).addScaledVector(side, -0.9).add(up(2.3)), PIT.clone().add(up(0.1))], 0],
     // Act IV: inside, every shot keeps her in frame and in clear sight (tools/cam_survey.js scores them); down the gullet the shots live in the
     // tube's own frame (tubeShot), rolled so her face reads upright, and cut between trailing her and meeting her as the walls work her down
-    ["Inside: the jaws shut", T_IN - 0.05, () => [gutSafe(her.clone().addScaledVector(away, -0.2).addScaledVector(side, -0.4).add(up(0.95)), t), her.clone().addScaledVector(away, 0.32).add(up(0.3))], 0],   // over her face (she is on her back, head up the slope) as she slides down the throat in the dark
+    ["Inside: the jaws shut", T_IN - 0.05, () => [gutSafe(her.clone().addScaledVector(away, -0.2).addScaledVector(side, -0.4).add(up(0.95)), t), face(0.5, 0.3)], 0],   // over her face (she is on her back, head up the slope) as she slides down the throat in the dark
     ["The throat opens (from above)", T_GULP - 0.55, () => { const th = PIT.clone().setY(-3.05).addScaledVector(away, 0.2), dive = sm(T_GULP + 0.05, T_GULP + 0.5, t);
       return [gutSafe(th.clone().addScaledVector(away, 0.05).addScaledVector(side, 0.12).add(up(1.05)).lerp(PIT.clone().setY(-2.5).addScaledVector(away, 0.05), dive), t), her.clone().addScaledVector(away, 0.3 * (1 - dive)).add(up(0.3 - 0.25 * dive))]; }, 0],   // straight down on her face on the shut ring; when it parts the lens dives after her
     ["Down the gullet (trailing her)", T_GULP + 0.55, () => tubeShot(t, 1.55, 0.12, 0, 0.45, true), 0],
@@ -64,11 +64,11 @@ function shotList(t, P) {
     /* the stomach fight: low lenses close to the pool, to the side of her and a little ahead, so her face reads in profile against the wall she is
        fighting and comes round to the lens when she looks at what has her. Each sits in a gap between the tentacles' roots (TN_DIRS, 10b):
        A is high on -side, B and C high ahead on +side, W under the pool behind her right hip, L1 / L2 low at the far end. */
-    ["Pounding (her face)", T_POUND, () => [stoCam(-1.02 + 0.06 * sm(T_POUND, TNB.grabR, t), -0.6, -0.12, t), face(0.75, 0.45)], 0],
-    ["The grab: her wrist", TNB.grabR - 0.06, () => [stoCam(-0.25, -0.8, -0.15, t), face(0.75, 0.45)], 0],   // she looks round at it: full face
-    ["The machete", T_STAB - 0.6, () => [MACH_REST.clone().addScaledVector(side, 0.5).addScaledVector(away, 0.45).add(up(0.38)), MACH_REST.clone().add(up(0.1)).lerp(her.clone().add(up(0.45)), 0.5)], 0],
+    ["Pounding (her face)", T_POUND, () => [stoCam(-1.02 + 0.06 * sm(T_POUND, TNB.grabR, t), -0.6, 0.3, t), face(0.8, 0.45)], 0],   // at the height of her head: lower, her own arms are across her face
+    ["The grab: her wrist", TNB.grabR - 0.06, () => [stoCam(-0.28, -0.84, 0.1, t), face(0.75, 0.45)], 0],   // her arm hauled back at us; she looks round at it: full face
+    ["The machete", T_STAB - 0.52, () => [MACH_REST.clone().addScaledVector(side, 0.5).addScaledVector(away, 0.45).add(up(0.38)), MACH_REST.clone().add(up(0.1)).lerp(her.clone().add(up(0.45)), 0.5)], 0],
     ["The stab: it feels that", T_STAB - 0.05, () => [stoCam(-0.2, -0.84, -0.06, t), face(0.75, 0.45)], 0],
-    ["Die, just die (her face)", T_STAB + 0.22, () => [stoCam(-0.98 + 0.05 * sm(T_STAB + 0.22, T_CLENCH, t), -0.56, -0.06, t), face(0.8, 0.45)], 0],
+    ["Die, just die (her face)", T_STAB + 0.22, () => [stoCam(-0.98 + 0.05 * sm(T_STAB + 0.22, T_CLENCH, t), -0.66, 0.2, t), face(0.8, 0.45)], 0],
     ["The walls close in", T_CLENCH + 0.1, () => [stoCam(-0.6 + 0.12 * sm(T_CLENCH + 0.1, TNB.roll0, t), 0.9, Math.max(-0.1, pool + 0.24), t), face(0.6, 0.3)], 0],   // side on to the haul: she looks back over this shoulder at what has her ankles
     ["The acid rises (wide)", T_FLOOD - 0.3, () => [stoCam(0.38 - 0.08 * sm(T_FLOOD - 0.3, T_FLOOD + 1.3, t), 0.8, pool + 0.3, t), face(0.7, 0.35)], 0],   // she has rolled over and sat up, facing the far end: three-quarter front, off the line of the ankle tentacles
     ["Chin up (at the surface)", T_FLOOD + 1.3, () => [stoCam(0.22, -0.6, pool + 0.15, t), headW()], 0],
