@@ -1,0 +1,42 @@
+/* ---------- PS1 finish: runs after every model is built, before the game loop ----------
+   With the PS1 model set (LOOK.ps1) this makes the whole scene behave like the console did:
+     textures:  every material map goes to nearest filtering, no mipmaps, no anisotropy (texture.ps1Keep = true opts out; r128 textures have no userData)
+     lighting:  Lambert is already per-vertex (Gouraud); Phong materials lose their tight per-pixel highlight (broad, dim sheen instead)
+     shadows:   no shadow maps (the console had none): one whole scene pass saved; she gets a blob shadow on the ground instead
+   The shader side (snap, affine mapping, fog bands) is compiled in by setSnap / ps1Shader in 15_post.js.
+   window.__ps1 tunes all of it live; window.__r is the renderer (renderer.info for draw-call / triangle counts). */
+window.__r = renderer;
+const PS1 = { affine: PS1U.uPs1Aff.value, snapX: 160, snapY: 120, fogBands: PS1U.uPs1Fog.value, jitter: 0, levels: 31, dither: 1, shadows: !LOOK.ps1, blob: 0.5 };
+function ps1Set(o) {
+  Object.assign(PS1, o || {});
+  PS1U.uPs1Aff.value = PS1.affine; PS1U.uPs1Snap.value.set(PS1.snapX, PS1.snapY); PS1U.uPs1Fog.value = PS1.fogBands; PS1U.uPs1Tex.value = PS1.jitter;
+  post.uniforms.ps1Levels.value = PS1.levels; post.uniforms.ps1Dith.value = PS1.dither;
+  if (renderer.shadowMap.enabled !== !!PS1.shadows) { renderer.shadowMap.enabled = !!PS1.shadows; scene.traverse((o2) => { if (o2.material) [].concat(o2.material).forEach((m) => { m.needsUpdate = true; }); }); renderer.shadowMap.needsUpdate = true; }
+  return PS1;
+}
+window.__ps1 = { get: () => ({ ...PS1 }), set: ps1Set, U: PS1U };
+if (LOOK.ps1) {
+  const seenT = new Set(), seenM = new Set();
+  const crisp = (tex) => { if (!tex || !tex.isTexture || seenT.has(tex) || tex.ps1Keep) return; seenT.add(tex);
+    tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.anisotropy = 1; tex.needsUpdate = true; };
+  [scene, overlay].forEach((sc) => sc.traverse((o) => { if (!o.material) return; [].concat(o.material).forEach((m) => {
+    if (seenM.has(m)) return; seenM.add(m);
+    for (const k of ["map", "alphaMap", "emissiveMap", "specularMap", "bumpMap", "normalMap", "aoMap", "lightMap"]) crisp(m[k]);
+    if (m.isMeshPhongMaterial && !m.userData.noPs1) { m.shininess = Math.min(m.shininess, 10); m.specular.multiplyScalar(0.3); }
+  }); }));
+  // the blob shadow: a soft dark disc under her hips while she is above ground
+  const blobTex = canvasTex(32, 32, (g, w, h) => { const grd = g.createRadialGradient(16, 16, 1, 16, 16, 16); grd.addColorStop(0, "rgba(0,0,0,1)"); grd.addColorStop(0.55, "rgba(0,0,0,.7)"); grd.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = grd; g.fillRect(0, 0, w, h); });
+  blobTex.magFilter = blobTex.minFilter = THREE.NearestFilter; blobTex.generateMipmaps = false;
+  const blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, opacity: 0.5, depthWrite: false, color: 0x0a0612 }));
+  blob.rotation.x = -Math.PI / 2; blob.renderOrder = 1; blob.userData.ps1Blob = true; noOutline.add(blob);
+  const _bp = new V();
+  envTickers.push((t) => {
+    R.pelvis.getWorldPosition(_bp);
+    const gone = escapeAt === null ? t > T_SNAP - 0.2 && t < T_AFTER : false, overMaw = Math.hypot(_bp.x - PIT.x, _bp.z - PIT.z) < RIM + 0.15;
+    blob.visible = !PS1.shadows && !gone && !overMaw && _bp.y > -0.2 && char.visible !== false;
+    if (!blob.visible) return;
+    const gh = groundH(_bp.x, _bp.z), hgt = Math.max(0, _bp.y - gh), s = 0.95 + 0.35 * Math.min(hgt, 1.5);
+    blob.position.set(_bp.x, gh + 0.025, _bp.z); blob.scale.set(s, s, 1); blob.material.opacity = PS1.blob * (1 - 0.35 * Math.min(1, hgt / 1.6));
+  });
+}
+ps1Set();
