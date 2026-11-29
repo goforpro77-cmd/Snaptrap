@@ -248,6 +248,12 @@ if (!LOOK.ps1) {
     for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; strand([0.1 * Math.cos(a), 1, 0.1 * Math.sin(a)], [0.55 * Math.cos(a + 0.5), 0.75, 0.55 * Math.sin(a + 0.5) - 0.1], 0.024, 0.0055, 0.016, null, 1.07); }   // the crown, seen once the hat is gone
   }
 
+} else {
+  /* PS1 model set: no detailed head. The rig both sets share still has to exist for the springs (11a), the body proxy (11b) and the poses,
+     so if the PS1 head has not already made them, the ear and hair bones are put where the detailed head has them (no geometry). */
+  if (!R.ears.length) for (const s of [-1, 1]) { const e = mkBone(R.head, 0, 0, 0, "ear"); e.position.copy(hpt(s * 0.58, 0.74, -0.1, -0.014).sub(bpos(R.head))); e.userData.s = s; R.ears.push(e); }
+  if (!R.hair.length) { [[0, 0.62, 0.78, "bangs"], [-0.78, 0.25, 0.45, "lockL"], [0.78, 0.25, 0.45, "lockR"], [0, 0.2, -0.95, "nape"]].forEach(([x, y, z, name], i) => { const b = mkBone(R.head, 0, 0, 0, name); b.position.copy(hpt(x, y, z).sub(bpos(R.head))); b.userData.i = i; R.hair.push(b); }); }
+  char.updateMatrixWorld(true);
 }
 /* the hat is built here unless the chosen model set already made its own (R.hat) */
 if (!R.hat) {
