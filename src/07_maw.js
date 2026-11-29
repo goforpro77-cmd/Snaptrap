@@ -1,6 +1,26 @@
 /* ---------- the pit maw ----------
    paint (canvases ≤ 1024², painted once at load), the flesh shader (pulsing veins, wet translucent rim, glow from the throat),
-   the funnel throat with ribs and pleats, the wet lip and gums, rows of curved teeth, the skinned petals. */
+   the funnel throat with ribs and pleats, the wet lip and gums, rows of curved teeth, the skinned petals.
+   Two builds, chosen once at load by LOOK.ps1: the detailed creature, and a low-poly one with small painted textures (nearest
+   filter, 15-bit colour). Same scene-graph handles, same rig, same soft-body physics (07b_softbody.js) on both. */
+const MAW_LO = LOOK.ps1;
+/* a creature texture: as painted, or (low-poly build) the same painting boiled down to a small nearest-filtered tile */
+function fleshTex(w, h, draw, mask) {
+  if (!MAW_LO) return canvasTex(w, h, draw);
+  let c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h);
+  const d = Math.max(w, h) >= 1024 ? 8 : 4, tw = Math.max(16, w / d), th = Math.max(16, h / d);
+  while (c.width > tw || c.height > th) {                                   // halve step by step: a clean box filter
+    const n = document.createElement("canvas"); n.width = Math.max(tw, c.width >> 1); n.height = Math.max(th, c.height >> 1);
+    const g = n.getContext("2d"); g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, n.width, n.height); c = n;
+  }
+  if (!mask) {                                                              // 5 bits a channel, ordered dither
+    const g = c.getContext("2d"), img = g.getImageData(0, 0, c.width, c.height), a = img.data, B = [0, 4, 6, 2];
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) { const o = (y * c.width + x) * 4, b = B[(y & 1) * 2 + (x & 1)] - 3; for (let k = 0; k < 3; k++) a[o + k] = clamp(Math.round((a[o + k] + b) / 8) * 8, 0, 255); }
+    g.putImageData(img, 0, 0);
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  return t;
+}
 
 /* -- paint helpers: integer hash, tiling value noise, per-pixel fields, branching veins -- */
 const ihash = (x, y, s) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -49,7 +69,7 @@ const stoRuga = (lon, lat) => Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * lon * 
 
 /* -- textures -- */
 const throatVeinLines = (() => { const r = rnd(1201), lines = []; for (let i = 0; i < 16; i++) veinWalk(r, r() * 512, -20 + r() * 1024 * 0.4, Math.PI / 2 + (r() - 0.5) * 0.5, 260 + r() * 240, 4 + r() * 3, 3, lines); return lines; })();
-const throatTex = canvasTex(512, 1024, (g, w, h) => {
+const throatTex = fleshTex(512, 1024, (g, w, h) => {
   const deep = [34, 6, 18], mid = [112, 26, 46], hiC = [178, 74, 84], lipC = [196, 104, 108], sheen = [255, 196, 196];
   paintField(g, w, h, (u, v, o) => {
     mixc(o, deep, mid, v * 1.9); if (v > 0.5) mixc(o, mid, hiC, (v - 0.5) * 2.3); if (v > 0.93) mixc(o, o.slice(), lipC, (v - 0.93) * 14);
@@ -63,8 +83,8 @@ const throatTex = canvasTex(512, 1024, (g, w, h) => {
   mucus(g, rnd(1202), w, h, 380, true);
 });
 throatTex.repeat.set(FUN_TILE, 1);
-const throatVein = canvasTex(512, 1024, (g, w, h) => maskVeins(g, w, h, throatVeinLines, true, 1.4));
-const lipTex2 = canvasTex(1024, 128, (g, w, h) => {
+const throatVein = fleshTex(512, 1024, (g, w, h) => maskVeins(g, w, h, throatVeinLines, true, 1.4), true);
+const lipTex2 = fleshTex(1024, 128, (g, w, h) => {
   const a = [96, 22, 38], b = [176, 72, 86], hi = [244, 176, 176];
   paintField(g, w, h, (u, v, o) => {
     const n = fbm(u, v, 48, 4, 31, 3), m = fbm(u, v, 160, 8, 37, 2), bump = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * u * 61 + 3 * n), 4);
@@ -73,7 +93,7 @@ const lipTex2 = canvasTex(1024, 128, (g, w, h) => {
   });
   mucus(g, rnd(1301), w, h, 420, false);
 });
-const gumTex = canvasTex(512, 64, (g, w, h) => {
+const gumTex = fleshTex(512, 64, (g, w, h) => {
   const a = [70, 12, 28], b = [150, 48, 66], hi = [250, 190, 190];
   paintField(g, w, h, (u, v, o) => { const n = fbm(u, v, 40, 4, 41, 3); mixc(o, a, b, n); mixc(o, o.slice(), hi, 0.4 * Math.pow(fbm(u, v, 120, 8, 43, 2), 4)); });
   mucus(g, rnd(1302), w, h, 160, false);
@@ -91,7 +111,7 @@ function petalVeins(seed) {                         // the midrib and the latera
   return lines;
 }
 const petalVeinLines = petalVeins(1401);
-const petalOutTex = canvasTex(PET_U, PET_V, (g, w, h) => {
+const petalOutTex = fleshTex(PET_U, PET_V, (g, w, h) => {
   const base = [58, 30, 28], mid = [66, 92, 40], tip = [118, 128, 54], edge = [128, 40, 40], spot = [40, 14, 30];
   paintField(g, w, h, (u, v, o) => {
     mixc(o, base, mid, v * 2.2); if (v > 0.45) mixc(o, mid, tip, (v - 0.45) * 1.8);
@@ -103,7 +123,7 @@ const petalOutTex = canvasTex(PET_U, PET_V, (g, w, h) => {
   const r = rnd(1402); for (let i = 0; i < 180; i++) { g.fillStyle = `rgba(20,6,16,${0.25 + r() * 0.4})`; g.beginPath(); g.arc(r() * w, r() * h, 0.8 + r() * 2.6, 0, 7); g.fill(); }
   mucus(g, r, w, h, 120, false);
 });
-const petalInTex = canvasTex(PET_U, PET_V, (g, w, h) => {
+const petalInTex = fleshTex(PET_U, PET_V, (g, w, h) => {
   const base = [44, 4, 14], mid = [118, 12, 30], edge = [176, 70, 72];
   paintField(g, w, h, (u, v, o) => {
     mixc(o, base, mid, sm(0, 0.5, v)); const e = Math.abs(u - 0.5) * 2; mixc(o, o.slice(), edge, sm(0.78, 0.98, e));
@@ -119,13 +139,13 @@ const petalInTex = canvasTex(PET_U, PET_V, (g, w, h) => {
   }
   mucus(g, r, w, h, 260, true);
 });
-const petalOutVein = canvasTex(PET_U, PET_V, (g, w, h) => maskVeins(g, w, h, petalVeinLines, false, 1.3));
-const veinMaskTiled = canvasTex(512, 512, (g, w, h) => {   // a general vein mask (tiles both ways)
+const petalOutVein = fleshTex(PET_U, PET_V, (g, w, h) => maskVeins(g, w, h, petalVeinLines, false, 1.3), true);
+const veinMaskTiled = fleshTex(512, 512, (g, w, h) => {   // a general vein mask (tiles both ways)
   const r = rnd(1501), lines = [];
   for (let i = 0; i < 14; i++) veinWalk(r, r() * w, r() * h, r() * 6.3, 200 + r() * 160, 3 + r() * 3, 3, lines);
   maskVeins(g, w, h, lines, 2, 1.5);
-});
-const gulletTex = canvasTex(256, 256, (g, w, h) => {        // one ring per tile across u, half the folds per tile around v
+}, true);
+const gulletTex = fleshTex(256, 256, (g, w, h) => {        // one ring per tile across u, half the folds per tile around v
   const lo = [60, 12, 28], hi = [176, 64, 78], sheen = [255, 200, 200];
   paintField(g, w, h, (u, v, o) => {
     const ring = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * u), 5), groove = Math.max(0, Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * (u - 0.06)), 5) - ring);
@@ -138,7 +158,7 @@ const gulletTex = canvasTex(256, 256, (g, w, h) => {        // one ring per tile
 });
 gulletTex.repeat.set(NRG, 2);
 const stoVeinLines = (() => { const r = rnd(1701), lines = []; for (let i = 0; i < 9; i++) veinWalk(r, r() * 1024, r() * 512, r() * 6.3, 180 + r() * 140, 1.6 + r() * 1.6, 3, lines); return lines; })();
-const stomachTex2 = canvasTex(1024, 512, (g, w, h) => {
+const stomachTex2 = fleshTex(1024, 512, (g, w, h) => {
   const lo = [44, 8, 20], hi = [164, 58, 66], stain = [84, 74, 26], sheen = [255, 210, 200];
   paintField(g, w, h, (u, v, o) => {
     const rg = stoRuga(u, v), rg2 = stoRuga(u - 0.004, v), n = fbm(u, v, 8, 6, 81, 3), lat = Math.abs(v - 0.5) * 2;
@@ -149,8 +169,8 @@ const stomachTex2 = canvasTex(1024, 512, (g, w, h) => {
   raisedVeins(g, stoVeinLines, w, h, 2, "rgba(26,0,14,.42)", "rgba(66,12,36,.55)", "rgba(230,150,170,.16)");
   mucus(g, rnd(1702), w, h, 500, true);
 });
-const stomachVein = canvasTex(1024, 512, (g, w, h) => maskVeins(g, w, h, stoVeinLines, 2, 1.2));
-const poolTex = canvasTex(256, 256, (g, w, h) => {
+const stomachVein = fleshTex(1024, 512, (g, w, h) => maskVeins(g, w, h, stoVeinLines, 2, 1.2), true);
+const poolTex = fleshTex(256, 256, (g, w, h) => {
   paintField(g, w, h, (u, v, o) => { const n = fbm(u, v, 6, 6, 91, 4), f = sm(0.55, 0.8, n); o[0] = 120 + 120 * f; o[1] = 130 + 110 * f; o[2] = 70 + 90 * f; });
   const r = rnd(1801); for (let i = 0; i < 300; i++) { g.strokeStyle = `rgba(255,255,220,${0.15 + r() * 0.3})`; g.lineWidth = 0.8; g.beginPath(); g.arc(r() * w, r() * h, 1 + r() * 4, 0, 7); g.stroke(); }
 });
@@ -196,6 +216,45 @@ function weldNormals(geo, groups) {
   const n = geo.attributes.normal.array;
   for (const g of groups) { let x = 0, y = 0, z = 0; for (const i of g) { x += n[i * 3]; y += n[i * 3 + 1]; z += n[i * 3 + 2]; } const l = Math.hypot(x, y, z) || 1; for (const i of g) { n[i * 3] = x / l; n[i * 3 + 1] = y / l; n[i * 3 + 2] = z / l; } }
 }
+/* -- vertex grids. The flesh walls (funnel, gullet, stomach) are (rows x cols) grids whose last column is the seam twin of the
+      first; vertex (r, c) sits at index r * rs + c * cs. The physics and the collision with her run on the `fine` grid; the low-poly
+      build shows every sub-th vertex of it (sbDecimate), the detailed build shows all of it. -- */
+function sbDecimate(geo, rowsF, colsF, rsF, csF, sub) {
+  if (sub === 1) return geo;
+  const rows = (rowsF - 1) / sub + 1, cols = (colsF - 1) / sub + 1, rs = rsF === 1 ? 1 : cols, cs = csF === 1 ? 1 : rows, n = rows * cols;
+  const P0 = geo.attributes.position.array, U0 = geo.attributes.uv.array, N0 = geo.attributes.normal.array, P = new Float32Array(n * 3), U = new Float32Array(n * 2), I = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const v = r * rs + c * cs, f = r * sub * rsF + c * sub * csF; P.set(P0.subarray(f * 3, f * 3 + 3), v * 3); U.set(U0.subarray(f * 2, f * 2 + 2), v * 2); }
+  // winding as the generator's: compare one cell's face normal with its vertex normal
+  const r0 = rowsF >> 1, a = r0 * rsF, b = a + csF, c = a + rsF, e1 = [P0[c * 3] - P0[a * 3], P0[c * 3 + 1] - P0[a * 3 + 1], P0[c * 3 + 2] - P0[a * 3 + 2]], e2 = [P0[b * 3] - P0[a * 3], P0[b * 3 + 1] - P0[a * 3 + 1], P0[b * 3 + 2] - P0[a * 3 + 2]];
+  const fn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], flip = fn[0] * N0[a * 3] + fn[1] * N0[a * 3 + 1] + fn[2] * N0[a * 3 + 2] < 0;
+  for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols - 1; c++) { const A = r * rs + c * cs, B = A + cs, C = A + rs, D = C + cs; if (flip) I.push(A, B, C, B, D, C); else I.push(A, C, B, B, C, D); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("uv", new THREE.BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+  return g;
+}
+/* smooth normals for a grid mesh straight from its neighbours (central differences; the seam wraps): a fraction of the cost of
+   computeVertexNormals + welding. sign: +1 / -1 so they face as the generator's did (sbNormalSign). */
+function sbGridNormals(P, N, rows, cols, rs, cs, sign) {
+  for (let r = 0; r < rows; r++) {
+    const ru = (r > 0 ? r - 1 : r) * rs, rd = (r < rows - 1 ? r + 1 : r) * rs, rb = r * rs;
+    for (let c = 0; c < cols - 1; c++) {
+      const cl = (c === 0 ? cols - 2 : c - 1) * cs, cr = (c + 1) * cs, cc = c * cs, a = (rb + cr) * 3, b = (rb + cl) * 3, d = (rd + cc) * 3, e = (ru + cc) * 3;
+      const ax = P[a] - P[b], ay = P[a + 1] - P[b + 1], az = P[a + 2] - P[b + 2], bx = P[d] - P[e], by = P[d + 1] - P[e + 1], bz = P[d + 2] - P[e + 2];
+      let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = Math.sqrt(nx * nx + ny * ny + nz * nz), o = (rb + cc) * 3;
+      if (l > 1e-12) { const f = sign / l; N[o] = nx * f; N[o + 1] = ny * f; N[o + 2] = nz * f; } else N[o] = N[o + 1] = N[o + 2] = 0;
+    }
+  }
+  for (const r of [0, rows - 1]) {                                          // a pole (the whole row is one point): the mean of the row next to it
+    if (N[r * rs * 3] || N[r * rs * 3 + 1] || N[r * rs * 3 + 2]) continue;
+    const q = (r === 0 ? 1 : rows - 2) * rs; let x = 0, y = 0, z = 0;
+    for (let c = 0; c < cols - 1; c++) { const o = (q + c * cs) * 3; x += N[o]; y += N[o + 1]; z += N[o + 2]; }
+    const l = Math.hypot(x, y, z) || 1; for (let c = 0; c < cols - 1; c++) { const o = (r * rs + c * cs) * 3; N[o] = x / l; N[o + 1] = y / l; N[o + 2] = z / l; }
+  }
+  for (let r = 0; r < rows; r++) { const o = (r * rs + (cols - 1) * cs) * 3, q = r * rs * 3; N[o] = N[q]; N[o + 1] = N[q + 1]; N[o + 2] = N[q + 2]; }
+}
+function sbNormalSign(geo, rows, cols, rs, cs) {
+  const P = geo.attributes.position.array, N0 = Float32Array.from(geo.attributes.normal.array), N = new Float32Array(N0.length); sbGridNormals(P, N, rows, cols, rs, cs, 1);
+  let d = 0; for (let i = 0; i < N.length; i++) d += N[i] * N0[i]; return d >= 0 ? 1 : -1;
+}
 /* her body as spheres around the rig's bones (world space): the walls cling to these and never pass through them */
 const HER_BODY = [["pelvis", 0, 0.02, 0, 0.16], ["spine", 0, 0.16, 0, 0.17], ["neck", 0, -0.12, 0, 0.16], ["head", 0, 0.1, 0.02, 0.13], ["el", "L", 0, 0, 0.065], ["el", "R", 0, 0, 0.065],
   ["hand", "L", 0, -0.04, 0.06], ["hand", "R", 0, -0.04, 0.06], ["kn", "L", 0, 0, 0.085], ["kn", "R", 0, 0, 0.085], ["ft", "L", 0, -0.05, 0.075], ["ft", "R", 0, -0.05, 0.075]];
@@ -227,31 +286,32 @@ function cling(x, y, z, pts, w, reach, out) {
 const pitGroup = joint(scene, PIT.x, 0, PIT.z);
 const PROF = [[0.4, -3.62], [0.42, -3.3], [0.5, -3.0], [0.72, -2.3], [1.1, -1.6], [1.38, -1.0], [1.53, -0.5], [1.6, 0.0]];
 const funnelR = (y) => { for (let i = 0; i < PROF.length - 1; i++) { const [r0, y0] = PROF[i], [r1, y1] = PROF[i + 1]; if (y >= y0 && y <= y1) return lerp(r0, r1, (y - y0) / (y1 - y0)); } return RIM; };
-const FUN_SEG = 84, FUN_ROWS = 64;
+const FUN_SUB = MAW_LO ? 2 : 1, FUN_SEG = MAW_LO ? 24 : 72, FUN_ROWS = MAW_LO ? 16 : 52, FUN_SEGF = FUN_SEG * FUN_SUB, FUN_ROWSF = FUN_ROWS * FUN_SUB;   // shown / fine (physics) resolution
 {
   const pts = [];                 // sampled from the same piecewise profile the poses use, softened at the joints
-  for (let j = 0; j <= FUN_ROWS; j++) {
-    const y = lerp(-3.62, 0.05, j / FUN_ROWS);
+  for (let j = 0; j <= FUN_ROWSF; j++) {
+    const y = lerp(-3.62, 0.05, j / FUN_ROWSF);
     const fr = (yy) => (yy > 0 ? lerp(1.6, 1.66, yy / 0.05) : funnelR(yy));
     let r = fr(y); if (y < -0.12 && y > -3.5) r = 0.5 * r + 0.25 * fr(y - 0.08) + 0.25 * fr(y + 0.08);
     pts.push(new THREE.Vector2(r, y));
   }
   const phi0 = Math.atan2(-away.x, -away.z);                      // the seam sits on the far side from her
-  const geo = new THREE.LatheGeometry(pts, FUN_SEG, phi0);
-  const p = geo.attributes.position, np = pts.length;
+  const fine = new THREE.LatheGeometry(pts, FUN_SEGF, phi0), geo0 = fine;
+  const p = fine.attributes.position, np = pts.length, sculpt = MAW_LO ? 0.45 : 1;                  // (the low-poly build leaves most of the ribs to the paint)
   for (let idx = 0; idx < p.count; idx++) {
-    const i = Math.floor(idx / np), j = idx % np, u = i / FUN_SEG, v = j / (np - 1);
+    const i = Math.floor(idx / np), j = idx % np, u = i / FUN_SEGF, v = j / (np - 1);
     const rib = funRib(v) * sm(0.03, 0.12, v) * (1 - sm(0.86, 0.95, v)), pl = funPleat(u % 1, v) * (1 - sm(0.85, 0.97, v)) * (1 + 1.5 * sm(0.15, 0, v));
     const lump = (fbm(u % 1, v, 10, 12, 21, 2) - 0.5) * 0.05 * (1 - sm(0.9, 1, v));
-    const r = Math.hypot(p.getX(idx), p.getZ(idx)), dr = -(0.055 * rib + 0.03 * pl) + lump, k = Math.max(0.2, (r + dr) / r);
+    const r = Math.hypot(p.getX(idx), p.getZ(idx)), dr = (-(0.055 * rib + 0.03 * pl) + lump) * sculpt, k = Math.max(0.2, (r + dr) / r);
     p.setXYZ(idx, p.getX(idx) * k, p.getY(idx), p.getZ(idx) * k);
   }
-  geo.computeVertexNormals();
+  fine.computeVertexNormals();
+  const geo = sbDecimate(fine, np, FUN_SEGF + 1, 1, np, FUN_SUB);
   const funnelMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x685252, map: throatTex, side: THREE.BackSide, specular: 0x0c0708, shininess: 60 }),
     { vein: throatVein, veinCol: 0xc02040, veinBase: 0.05, wave: -5.5, waveK: 9, rimCol: 0x801a28, rim: 0.3, glowCol: 0x9a2a0e, glowY: [-1.2, -3.6] });
   const funnel = new THREE.Mesh(geo, funnelMat);
   funnel.receiveShadow = true; pitGroup.add(funnel);
-  funnel.userData.base = Float32Array.from(p.array); funnel.userData.seams = seamGroups(geo); funnel.userData.np = np;
+  funnel.userData.base = Float32Array.from(p.array); funnel.userData.np = np; funnel.userData.phi0 = phi0; funnel.userData.nsign = sbNormalSign(geo0, np, FUN_SEGF + 1, 1, np);   // base: the fine grid, at rest
   pitGroup.userData.funnel = funnel; funnel.userData.glow0 = funnelMat.userData.flesh.uGlowCol.value.clone();
 }
 /* -- the lip: a thick lumpy wet ring, and inside it a ridge of gums studded with nodules -- */
@@ -267,14 +327,14 @@ function lumpyTorus(R0, tube, segT, segR, seed, amp) {
   geo.computeVertexNormals(); weldNormals(geo, seamGroups(geo)); return geo;
 }
 {
-  const lip = new THREE.Mesh(lumpyTorus(RIM + 0.05, 0.12, 16, 160, 101, 0.22), lipMat);
+  const lip = new THREE.Mesh(MAW_LO ? lumpyTorus(RIM + 0.05, 0.12, 5, 24, 101, 0.1) : lumpyTorus(RIM + 0.05, 0.12, 16, 160, 101, 0.22), lipMat);
   lip.rotation.x = Math.PI / 2; lip.position.y = 0.03; lip.receiveShadow = true; lip.castShadow = true; pitGroup.add(lip);
-  const gum = new THREE.Mesh(lumpyTorus(RIM - 0.08, 0.075, 12, 140, 107, 0.35), gumMat);
+  const gum = new THREE.Mesh(MAW_LO ? lumpyTorus(RIM - 0.08, 0.075, 4, 24, 107, 0.15) : lumpyTorus(RIM - 0.08, 0.075, 12, 140, 107, 0.35), gumMat);
   gum.rotation.x = Math.PI / 2; gum.position.y = -0.1; gum.receiveShadow = true; pitGroup.add(gum);
   pitGroup.userData.lip = lip; pitGroup.userData.gum = gum;
   // gum nodules: a ring of wet knuckles, bunched between the teeth
   const r = rnd(202), nod = joint(pitGroup); pitGroup.userData.nodules = nod;
-  const N = 70, im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), gumMat, N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+  const N = MAW_LO ? 28 : 70, im = new THREE.InstancedMesh(MAW_LO ? new THREE.SphereGeometry(1, 5, 3) : new THREE.SphereGeometry(1, 10, 8), gumMat, N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
   for (let i = 0; i < N; i++) {
     const a = (i / N) * Math.PI * 2 + r() * 0.06, s = 0.03 + r() * 0.05 * (r() < 0.2 ? 1.8 : 1), y = -0.06 - r() * 0.2, rr = funnelR(y) - 0.07 - r() * 0.04;
     q.setFromEuler(new THREE.Euler(r() * 0.4, -a, r() * 0.4));
@@ -284,7 +344,7 @@ function lumpyTorus(R0, tube, segT, segR, seed, amp) {
 }
 /* -- teeth: rows of curved, blade-flattened fangs of varied size and hook, enamel stained toward the gum -- */
 const toothMat = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x4a4440, shininess: 70 });
-function toothGeo(len, rad, curve, flat = 0.62, seg = 8, rs = 7) {
+function toothGeo(len, rad, curve, flat = 0.62, seg = MAW_LO ? 3 : 8, rs = MAW_LO ? 3 : 7) {
   const P = [], C = [], I = [], c = new V(), gumC = [0.5, 0.16, 0.2], mid = [0.86, 0.74, 0.52], tip = [1, 0.97, 0.9];
   let th = 0;
   for (let i = 0; i <= seg; i++) {
@@ -339,7 +399,7 @@ const petalGeo = (() => {
   const P = [], UV = [], SI = [], SW = [], C = [], G = [[], [], []];
   const skin = (z) => { let k = 0; while (k < PB_Z.length - 1 && z > PB_Z[k + 1]) k++; if (k === PB_Z.length - 1) return [k, 0, 1, 0]; const w = (z - PB_Z[k]) / (PB_Z[k + 1] - PB_Z[k]); return [k, k + 1, 1 - w, w]; };
   const add = (x, y, z, u, v, col, zs = z) => { P.push(x, y, z); UV.push(u, v); const s = skin(zs); SI.push(s[0], s[1], 0, 0); SW.push(s[2], s[3], 0, 0); C.push(...(col || [1, 1, 1])); return P.length / 3 - 1; };
-  const NU = 18, NV = 30, q = new V(), grid = [[], []];
+  const NU = MAW_LO ? 4 : 18, NV = MAW_LO ? 8 : 30, q = new V(), grid = [[], []];
   for (let f = 0; f < 2; f++) for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const u = -1 + 2 * i / NU, v = j / NV; petalPoint(u, v, f === 1, q); grid[f].push(add(q.x, q.y, q.z, (u + 1) / 2, v)); }
   const at = (f, i, j) => grid[f][j * (NU + 1) + i];
   for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
@@ -357,14 +417,14 @@ const petalGeo = (() => {
     for (let k = 0; k < p.count; k++) { pv.set(p.getX(k), p.getY(k), p.getZ(k)).applyMatrix4(m4); add(pv.x, pv.y, pv.z, 0.5, 0.5, [c.getX(k), c.getY(k), c.getZ(k)], pos.z); }
     const ix = geo.index.array; for (let k = 0; k < ix.length; k++) G[2].push(base + ix[k]);
   };
-  for (let k = 0; k < 13; k++) for (const s of [-1, 1]) {                            // marginal spines: out, forward and hooked toward the inner face, so shut petals interlock
+  for (let k = 0; k < 13; k++) for (const s of [-1, 1]) {   if (MAW_LO && k % 2) continue;   // marginal spines: out, forward and hooked toward the inner face, so shut petals interlock
     const v = 0.2 + k * 0.058 + (r() - 0.5) * 0.02, pos = petalPoint(s * 0.97, v, false, new V()); pos.y = petalMid(s, v);
     const dir = new V(s, -0.45 - 0.2 * r(), 0.35 + 0.3 * v).normalize(), L = (0.12 + 0.16 * Math.sin(Math.PI * v) + 0.05 * r()) * (k % 3 === 1 ? 1.25 : 1);
     spine(TOOTH_V[k % 2 ? 1 : 3], pos, dir, new V(0, -1, 0.3), L, 0.55 + 0.2 * r());
   }
-  for (let k = 0; k < 6; k++) { const v = 0.16 + k * 0.12, pos = petalPoint(0, v, false, new V()); spine(TOOTH_V[0], pos.addScaledVector(new V(0, 1, 0), -0.005), new V(0, 1, 0.7), new V(0, 0, 1), 0.07 + 0.03 * Math.sin(Math.PI * v), 0.9); }
-  for (let k = 0; k < 5; k++) for (const s of [-1, 1]) { const v = 0.3 + k * 0.12, u = s * 0.5, pos = petalPoint(u, v, false, new V()); spine(TOOTH_V[2], pos, new V(s * 0.4, 1, 0.5), new V(0, 0, 1), 0.05 + 0.02 * r(), 0.9); }
-  for (const [u, v] of [[-0.25, 0.42], [0.25, 0.42], [0, 0.58], [-0.18, 0.7], [0.18, 0.7]]) { const pos = petalPoint(u, v, true, new V()); spine(TOOTH_V[2], pos, new V(0, -1, 0.15), new V(0, 0, 1), 0.09, 0.35); }   // trigger hairs
+  for (let k = 0; k < 6; k += MAW_LO ? 2 : 1) { const v = 0.16 + k * 0.12, pos = petalPoint(0, v, false, new V()); spine(TOOTH_V[0], pos.addScaledVector(new V(0, 1, 0), -0.005), new V(0, 1, 0.7), new V(0, 0, 1), 0.07 + 0.03 * Math.sin(Math.PI * v), 0.9); }
+  for (let k = 0; k < (MAW_LO ? 0 : 5); k++) for (const s of [-1, 1]) { const v = 0.3 + k * 0.12, u = s * 0.5, pos = petalPoint(u, v, false, new V()); spine(TOOTH_V[2], pos, new V(s * 0.4, 1, 0.5), new V(0, 0, 1), 0.05 + 0.02 * r(), 0.9); }
+  for (const [u, v] of MAW_LO ? [[0, 0.58]] : [[-0.25, 0.42], [0.25, 0.42], [0, 0.58], [-0.18, 0.7], [0.18, 0.7]]) { const pos = petalPoint(u, v, true, new V()); spine(TOOTH_V[2], pos, new V(0, -1, 0.15), new V(0, 0, 1), 0.09, 0.35); }   // trigger hairs
   { const pos = petalPoint(0, 0.975, false, new V()); pos.y = petalMid(0, 0.975); spine(TOOTH_V[1], pos, new V(0, -0.15, 1), new V(0, -1, 0), 0.44, 0.9); }   // the tip fang
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3));

@@ -1,8 +1,7 @@
 /* ---------- the PS1 model set: head, ears, hair, hat, and the painted face ----------
    The head is a 10 x 8 deformed sphere with planar-mapped paint; the jaw is real (the chin rows hang on R.mouth). Eyes, brows,
    mouth and tears are small quads floating on the face whose UVs are swapped between painted tiles (p1FaceUpdate): the eyes pick a
-   lid / pupil / gaze tile, the mouth a shape or viseme tile, straight from FACE (11c) when it exists, else from the pose's own
-   fear / squint / mouth. Brows ride the brow bones, ears the ear bones, so whatever poses those poses these. */
+   lid / pupil / gaze tile, the mouth a shape or viseme tile, straight from FACE through R.faceApply (11c's faceStep calls it). Brows ride the brow bones, ears the ear bones, so whatever poses those poses these. */
 const p1HeadShape = (x, y, z) => {
   let px = x, py = y, pz = z;
   const m = Math.exp(-((y + 0.36) ** 2) / 0.05 - (x * x) / 0.08) * Math.pow(Math.max(0, z), 2);
@@ -13,30 +12,30 @@ const p1HeadShape = (x, y, z) => {
   if (z < 0) pz *= 1.05;
   return new V(px * 0.112, py * 0.114, pz * 0.108);
 };
-function p1FaceUpdate(P, tt) {
+function p1FaceUpdate(FC, P, tt) {
   const F = P1.face; if (!F || !F.mesh) return;
-  const fear = clamp(P.fear || 0, 0, 1), sq = clamp(P.squint || 0, 0, 1);
-  let lidL, lidR, squint = sq, gx = 0, gy = 0, pupil = fear, blink, jaw = clamp(P.mouth || 0, 0, 1.2), smile = 0, snarl = 0, teeth = 0, vis = "rest", tear = 0, brow = fear;
-  const ph = (tt * 0.29 + 0.13) % 1; blink = ph < 0.035 ? 1 : 0; lidL = lidR = clamp(0.2 - 0.3 * fear + 0.7 * sq, 0, 1);
-  const FC = typeof FACE !== "undefined" ? FACE : null;
-  if (FC) { lidL = FC.lidL || 0; lidR = FC.lidR || 0; squint = FC.squint || 0; gx = FC.eyeX || 0; gy = FC.eyeY || 0; pupil = FC.pupil === undefined ? fear : FC.pupil; blink = FC.blink || 0; jaw = FC.jaw === undefined ? jaw : FC.jaw;
-    smile = FC.mouthSmile || 0; snarl = FC.snarl || 0; teeth = FC.teeth || 0; vis = FC.viseme || "rest"; tear = FC.tear || 0; brow = Math.max(FC.browL || 0, FC.browR || 0); }
-  const gz = (g, s) => (gy > 0.45 ? "U" : gy < -0.45 ? "D" : g * s > 0.33 ? "R" : g * s < -0.33 ? "L" : "C");
-  F.eyes.forEach((e) => { const lid = Math.max(e.s < 0 ? lidL : lidR, blink); let k;
-    if (lid > 0.78) k = "closed";
-    else { const g = gz(gx, e.s), pu = pupil > 0.55 ? "d" : "n";
-      if (lid > 0.42) k = "half_n_" + (g === "U" || g === "D" ? "C" : g);
-      else if (squint > 0.5) k = "squint_n_" + (g === "U" || g === "D" ? "C" : g);
-      else k = (lid < 0.1 && (brow > 0.45 || fear > 0.5) ? "wide_" : "open_") + pu + "_" + g; }
+  // the bones the detailed head would pose: the jaw drops, the brows ride their bones (the decals are skinned to them)
+  R.mouth.rotation.set(0.34 * FC.jaw, 0, 0);
+  R.brows.forEach((b) => { if (b.userData.p0 === undefined) b.userData.p0 = b.position.clone(); const s = b.userData.s, r = s < 0 ? FC.browL : FC.browR;
+    b.rotation.set(0, 0, s * (0.1 + 0.55 * FC.browKnit - 0.6 * FC.browSad)); b.position.copy(b.userData.p0); b.position.y += 0.014 * (r - 0.25) - 0.003 * FC.browKnit; });
+  if (!secIsMain(tt)) return;                                              // a prop caching another moment's pose: bones only, the tiles stay the frame's
+  const gx = FC.eyeX || 0, gy = FC.eyeY || 0, squint = FC.squint || 0, jaw = FC.jaw || 0, vis = FC.viseme || "rest";
+  const gz = (s) => (gy > 0.45 ? "U" : gy < -0.45 ? "D" : gx > 0.33 ? (s > 0 ? "R" : "L") : gx < -0.33 ? (s > 0 ? "L" : "R") : "C");   // tiles are painted for the +x eye; the other mirrors
+  F.eyes.forEach((e) => { const lid = 1 - (1 - (e.s < 0 ? FC.lidL : FC.lidR)) * (1 - (FC.blink || 0)); let k;
+    if (lid > 0.8) k = "closed";
+    else { const g = gz(e.s), g3 = g === "U" || g === "D" ? "C" : g, pu = FC.pupil > 0.62 ? "d" : "n";
+      if (lid > 0.52) k = "half_n_" + g3; else if (squint > 0.55) k = "squint_n_" + g3; else k = (lid < 0.14 ? "wide_" : "open_") + pu + "_" + g; }
     p1Tile(e, "eye_" + k, e.s < 0); });
   let mk = "rest";
-  if (jaw > 0.62) mk = "scream"; else if (jaw > 0.3) mk = vis === "O" || vis === "U" ? "O" : "A";
-  else if (vis !== "rest" && P1.rects["mouth_" + vis]) mk = vis;
-  else if (jaw > 0.12) mk = "A"; else if (snarl > 0.45) mk = "snarl"; else if (teeth > 0.45) mk = "clench"; else if (smile > 0.3) mk = "smile"; else if (smile < -0.3 || fear > 0.6) mk = "frown";
+  if (FC.teeth > 0.5) mk = jaw > 0.45 ? "snarl" : "clench"; else if (jaw > 0.6) mk = "scream";
+  else if (vis !== "rest" && P1.rects["mouth_" + vis]) mk = vis === "A" && jaw < 0.12 ? "E" : vis;
+  else if (jaw > 0.22) mk = (FC.pucker || 0) > 0.4 ? "O" : "A"; else if (FC.snarl > 0.45) mk = "snarl"; else if ((FC.pucker || 0) > 0.5) mk = "U";
+  else if (FC.mouthSmile > 0.3) mk = "smile"; else if (FC.mouthSmile < -0.3) mk = "frown"; else if (jaw > 0.1) mk = "U";
   p1Tile(F.mouth, "mouth_" + mk, false);
-  F.tears.forEach((d) => p1Tile(d, tear > 0.45 || (!FC && fear > 0.85) ? "tear" : "blank", d.s < 0));
+  F.tears.forEach((d) => p1Tile(d, FC.tear > 0.45 ? "tear" : "blank", d.s < 0));
   if (F.dirty) { F.mesh.geometry.attributes.uv.needsUpdate = true; F.dirty = false; }
 }
+if (LOOK.ps1) R.faceApply = p1FaceUpdate;                                  // faceStep (11c) calls it right after FACE is written
 /* point a decal (a small grid of vertices with stored tile fractions) at an atlas rect */
 function p1Tile(d, name, flip) {
   if (d.cur === name) return; d.cur = name;

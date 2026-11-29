@@ -1,175 +1,280 @@
-/* ---------- the swallow: peristalsis down the gullet, the walls closing round her, the stomach breathing, folding and clenching,
-   the pool rippling where she moves and where its bubbles burst, the two sphincters, the gut light ---------- */
-// static per-vertex shape terms, computed once
-{ const C = gullet.userData.centers, n = (GUL_SEG + 1) * (GUL_RAD + 1), ring = new Float32Array(n), fold = new Float32Array(n);
-  for (let i = 0; i <= GUL_SEG; i++) for (let j = 0; j <= GUL_RAD; j++) { const u = i / GUL_SEG, th = (j / GUL_RAD) * Math.PI * 2; ring[i * (GUL_RAD + 1) + j] = gulRing(u); fold[i * (GUL_RAD + 1) + j] = gulFold(th, u); }
-  gullet.userData.ring = ring; gullet.userData.fold = fold; void C; }
-{ const uv = stomach.userData.uv, n = uv.length / 2, ruga = new Float32Array(n);
-  for (let i = 0; i < n; i++) { const lon = uv[i * 2], lat = uv[i * 2 + 1]; ruga[i] = stoRuga(lon, lat) * sm(0.04, 0.2, lat) * (1 - sm(0.82, 0.97, lat)); }
-  stomach.userData.ruga = ruga;
+/* ---------- the swallow: peristalsis down the gullet, the walls closing round her, the stomach breathing, folding, crushing and
+   clenching, the pool rippling where she moves and where its bubbles burst, the two sphincters, the gut light.
+   All of the flesh is the soft body of 07b_softbody.js: this file states what the creature is trying to do (the goals of each
+   wall's cage) and skins / sculpts / clamps the fine grids; how the walls get there (lag, overshoot, wobble, the bulge round her,
+   the squeeze back) is the simulation's. ---------- */
+const GUL_MG = MAW_LO ? 0.045 : 0.028, STO_MG = MAW_LO ? 0.06 : 0.042;   // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in)
+const GUT_SCULPT = MAW_LO ? 0.5 : 1;                                       // (the low-poly build leaves most of the rings and folds to the paint)
+const gutS = { body: false, s: 0, ra: 0, roll: 0, clench: 0, crush: 0, coneX: 0, coneY: 0, coneZ: 0, coneC: -1, thrSpr: sbSpring(15, 0.3), carSpr: sbSpring(13, 0.28) };
+// static per-vertex shape terms of the fine grids, computed once
+const gulF = (() => {
+  const W = gulWall, rows = W.rowsF, cols = W.colsF, n = W.nF, ring = new Float32Array(n), fold = new Float32Array(n), C = new Float32Array(rows * 3), T = new Float32Array(rows * 3);
+  for (let i = 0; i < rows; i++) {
+    const u = i / (rows - 1), c = gulletCurve.getPointAt(u), tn = gulletCurve.getTangentAt(u); C.set([c.x, c.y, c.z], i * 3); T.set([tn.x, tn.y, tn.z], i * 3);
+    for (let j = 0; j < cols; j++) { const th = (j / (cols - 1)) * Math.PI * 2; ring[i * cols + j] = gulRing(u) * GUT_SCULPT; fold[i * cols + j] = gulFold(th, u) * GUT_SCULPT; }
+  }
+  W.WS.set(W.base);
+  const CR = W.cage.CR, cc = []; for (let r = 0; r < CR; r++) cc.push(gulletCurve.getPointAt(r / (CR - 1)));
+  return { ring, fold, C, T, cc };
+})();
+const stoF = (() => {
+  const W = stoWall, n = W.nF, uv = stomach.userData.uv, base = W.base, PH = new Float32Array(n), EN = new Float32Array(n), RU = new Float32Array(n), NW = new Float32Array(n), NP = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const lon = uv[i * 2], lat = uv[i * 2 + 1]; PH[i] = 2 * Math.PI * lon * 13 + 1.7 * Math.sin(lat * 7.5 + 2 * Math.PI * lon * 3); EN[i] = sm(0.04, 0.2, lat) * (1 - sm(0.82, 0.97, lat)) * (MAW_LO ? 0.7 : 1); }
   // the cardia: the cap of the chamber above the second mouth is drawn up into a short neck that meets the gullet's open end, so
   // there is a way through (and she never has to pass through a closed dome). Each cap vertex blends toward the point of the gullet's
   // end ring (rest shape) at the same bearing round the chamber's axis; the top rows sit on the ring.
-  const gb = gullet.userData.base, ring = [];
-  for (let j = 0; j < GUL_RAD; j++) { const o = (GUL_SEG * (GUL_RAD + 1) + j) * 3; ring.push([gb[o] - STO.x, gb[o + 1] - STO.y, gb[o + 2] - STO.z]); }
-  const az = ring.map((q) => Math.atan2(q[2], q[0])), base = stomach.userData.base, w = new Float32Array(n), tgt = new Float32Array(n * 3);
+  const gb = gullet.userData.base, ring = [], GR = GUL_RADF;
+  for (let j = 0; j < GR; j++) { const o = (GUL_SEGF * (GR + 1) + j) * 3; ring.push([gb[o] - STO.x, gb[o + 1] - STO.y, gb[o + 2] - STO.z]); }
+  const az = ring.map((q) => Math.atan2(q[2], q[0]));
   for (let i = 0; i < n; i++) {
-    const lat = uv[i * 2 + 1]; w[i] = sm(0.86, 0.975, lat); if (!w[i]) continue;
+    const lat = uv[i * 2 + 1]; NW[i] = sm(0.86, 0.975, lat); if (!NW[i]) continue;
     const phi = Math.atan2(base[i * 3 + 2] * STO_R.z, base[i * 3] * STO_R.x);
-    let best = 0, bd = 1e9; for (let j = 0; j < GUL_RAD; j++) { let d = Math.abs(((phi - az[j] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); if (d < bd) { bd = d; best = j; } }
-    const j0 = best, d0 = ((phi - az[j0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI, j1 = (j0 + (d0 * (((az[(j0 + 1) % GUL_RAD] - az[j0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) > 0 ? 1 : GUL_RAD - 1)) % GUL_RAD;
+    let best = 0, bd = 1e9; for (let j = 0; j < GR; j++) { const d = Math.abs(((phi - az[j] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); if (d < bd) { bd = d; best = j; } }
+    const j0 = best, d0 = ((phi - az[j0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI, j1 = (j0 + (d0 * (((az[(j0 + 1) % GR] - az[j0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) > 0 ? 1 : GR - 1)) % GR;
     const span = Math.abs(((az[j1] - az[j0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) || 1, f = clamp(Math.abs(d0) / span, 0, 1);
-    for (let k = 0; k < 3; k++) tgt[i * 3 + k] = lerp(ring[j0][k], ring[j1][k], f);
+    for (let k = 0; k < 3; k++) NP[i * 3 + k] = lerp(ring[j0][k], ring[j1][k], f);
   }
-  stomach.userData.neckW = w; stomach.userData.neckP = tgt; }
-const _w = new V(), GUL_MG = 0.024, STO_MG = 0.036;   // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in)
+  // the cage's nodes: unit bearings, and the neck rows sewn to the gullet
+  const C = W.cage, nb = new Float32Array(C.n * 3);
+  for (let r = 0; r < C.CR; r++) for (let c = 0; c < C.CC; c++) { const th = Math.PI * r / (C.CR - 1), ph = 2 * Math.PI * c / C.CC, o = (r * C.CC + c) * 3; nb[o] = -Math.cos(ph) * Math.sin(th); nb[o + 1] = Math.cos(th); nb[o + 2] = Math.sin(ph) * Math.sin(th); }
+  C.pin.fill(1, 0, 2 * C.CC);
+  return { PH, EN, RU, NW, NP, nb };
+})();
+
+/* -- the gullet: goals. Waves travel down it; the ring behind her clamps hardest and shoves; ahead of her the tube is still tight, so
+      she is forced into it and it bulges round her (her body holds the wall off, the volume pressure necks it in on either side);
+      the big squeeze clamps the whole stretch she is in. Rings near the lens, and between the lens and her, stay open. -- */
+function gulGoals(tt, g) {
+  const C = gulWall.cage, CR = C.CR, CC = C.CC, s = herS(tt), hug = sm(T_GULP, T_GULP + 0.5, tt) * (1 - sm(T_FALL - 0.15, T_FALL, tt)), sq = pulse(T_SQUEEZE, 1.0, tt);
+  const sq2 = pulse(T_SQUEEZE + 0.55, 0.6, tt), gb = mawBeat(tt, 1.4), ahead = hug * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER, tt)), cp = cam.position, cc = gulF.cc;
+  let sCam = -1, dCam = 0.45; for (let r = 0; r < CR; r++) { const d = cc[r].distanceTo(cp); if (d < dCam) { dCam = d; sCam = r / (CR - 1); } }
+  for (let r = 0, i = 0; r < CR; r++) {
+    const u = r / (CR - 1);
+    let k = 0.95 - 0.07 * Math.sin(u * 38 + tt * 1.5);
+    for (let w = 0; w < 3; w++) { const ph = (tt * 0.2 + w / 3) % 1; k -= 0.3 * Math.exp(-Math.pow((u - ph) / 0.06, 2)); }
+    k -= 0.44 * hug * Math.exp(-Math.pow((u - (s - 0.1)) / 0.07, 2));
+    k -= 0.14 * hug * Math.exp(-Math.pow((u - s) / 0.14, 2));
+    k -= 0.17 * ahead * sm(s + 0.07, s + 0.2, u);
+    k -= (0.3 * sq + 0.2 * sq2) * Math.exp(-Math.pow((u - s) / 0.16, 2));
+    k -= 0.035 * gb * Math.exp(-Math.pow((u - s) / 0.3, 2));
+    if (k < 0.32) k = 0.32;
+    const dc = cc[r].distanceTo(cp); if (dc < 0.5) k = Math.max(k, Math.min(1, (dc + 0.18) / GUL_R));   // never close over the lens
+    if (sCam >= 0 && (u - sCam) * (u - s) < 0) k = Math.max(k, 0.8);                                     // nor between it and her
+    for (let c = 0; c < CC; c++, i++) g[i] = k + 0.02 * Math.sin(c * 2.4 + u * 9 + tt * 2.7);
+  }
+}
+/* the gullet's fine grid: skin, sculpt (rings bunch and folds deepen where it contracts), clamp out past her */
+function gulPass(t, write) {
+  const W = gulWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, RG = gulF.ring, FD = gulF.fold, GC = gulF.C, GT = gulF.T;
+  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93);
+  let r0 = 1e9, r1 = -1;
+  for (let i = 0; i < rows; i++) {
+    const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], dc = hyp3(cx - cp.x, cy - cp.y, cz - cp.z), kLens = dc < 0.45 ? Math.min(1, (dc + 0.16) * iR) : 0, nr = W.nodeRow[i] * CC;
+    const nL = near && bodyNear(cx, cy, cz, GUL_MG) < GUL_R + 0.08 ? capsAcrossPlane(cx, cy, cz, GT[i * 3], GT[i * 3 + 1], GT[i * 3 + 2], GUL_MG + 0.05) : 0;   // the capsules that cross this ring's plane
+    for (let j = 0; j < cols; j++) {
+      const vi = i * cols + j, o = vi * 3; let k = KF[vi]; if (k < kLens) k = kLens;
+      const contr = k < 1.15 ? 1 - k : -0.15, kk = k * (1 - 0.075 * RG[vi] - (0.03 + 0.16 * contr) * FD[vi]), bx = base[o] - cx, by = base[o + 1] - cy, bz = base[o + 2] - cz;
+      let push = 0;
+      if (nL) {                                                              // the wall goes out past every part of her on its spoke from the centre line
+        const e = bodyRayExitList(nL, cx, cy, cz, bx * iR, by * iR, bz * iR, GUL_MG, GUL_R + WALL_SLACK, 0);
+        if (e > 0) { const kq = e * kq0, nd = nr + W.nodeCol[j]; if (kq > mx[nd]) mx[nd] = kq; sx[nd] += kq; ct[nd]++; if (e > GUL_R * kk) { push = e - GUL_R * kk; if (i < r0) r0 = i; r1 = i; } }
+      }
+      PM[vi] = push; WS[o] = cx + bx * kk; WS[o + 1] = cy + by * kk; WS[o + 2] = cz + bz * kk;
+    }
+  }
+  sbNeedEnd(W, 0.6);
+  if (r1 >= 0) {                                                             // the clamp spreads into the flesh round it: a bulge, not a tent
+    sbSpread(W, r0, r1);
+    for (let i = W.sr0; i <= W.sr1; i++) { const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2];
+      for (let j = 0; j < cols; j++) { const vi = i * cols + j, m = PM[vi]; if (!(m > 0)) continue; const o = vi * 3;
+        const dx = WS[o] - cx, dy = WS[o + 1] - cy, dz = WS[o + 2] - cz, f = m / (hyp3(dx, dy, dz) || 1);
+        _cl.set(WS[o] + dx * f, WS[o + 1] + dy * f, WS[o + 2] + dz * f); bodyPushOut(_cl, GUL_MG); WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; } }
+  }
+  if (!write) return;
+  sbShow(W, 0, 0, 0, 1, 1, 1);
+  const ca = gullet.geometry.attributes.color.array, sub = W.sub;          // crests lit, creases dark, deeper as it squeezes
+  for (let r = 0, q = 0; r < W.rows; r++) for (let c = 0; c < W.cols; c++, q += 3) {
+    const vi = r * sub * cols + c * sub, k = KF[vi], contr = k < 1.15 ? 1 - k : -0.15, fd = FD[vi];
+    const sh = Math.min(1.08, 0.38 + 0.3 * RG[vi] + (0.22 + 0.55 * contr) * fd) * (1 - 0.35 * contr * (1 - fd));
+    ca[q] = sh; ca[q + 1] = sh * (0.92 + 0.08 * fd); ca[q + 2] = sh;
+  }
+  gullet.geometry.attributes.color.needsUpdate = true;
+}
+
+/* -- the stomach: goals. It breathes, flinches where she pounds it, recoils and convulses when the blade goes in, then clenches:
+      contraction bands roll down it and, on top of them, rhythmic crushing waves (a sharp squeeze from the top down every 1.15 s,
+      a slow let-go) that land on her and wrap her, since her body is all that holds the wall off. -- */
+const stoCrush = (ph) => (ph < 0.14 ? sm(0, 0.14, ph) : Math.exp(-(ph - 0.14) * 2.6));
+function stoGoals(tt, g) {
+  const C = stoWall.cage, CR = C.CR, CC = C.CC, nb = stoF.nb, epi = tt >= T_BLACK, slow = epi ? 0.4 : 1, clench = stoClenchAt(tt), breath = Math.sin(tt * 1.15 * slow);
+  const hit = (T_POUND + 0.1 <= tt && tt < T_STAB - 0.5) ? Math.pow(Math.max(0, Math.sin(tt * 13 - 1.2)), 6) : 0, stabW = pulse(T_STAB, 1.6, tt), stabK = pulse(T_STAB, 0.2, tt);
+  const cEnv = clench * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, tt)), tight = 0.15 * sm(T_CLENCH + 0.5, T_FLOOD + 0.8, tt) * (1 - 0.5 * sm(T_STILL, T_BLACK, tt)), land = pulse(T_SPLASH, 0.5, tt), wx = -away.x, wz = -away.z, sc = stomach.scale, cp = cam.position;
+  for (let r = 0, i = 0; r < CR; r++) {
+    const lat = 1 - r / (CR - 1), tau = tt - (T_CLENCH + 0.35) - 0.25 * (1 - lat), nC = Math.floor(tau / 1.15), crush = tau > 0 ? stoCrush(tau - nC * 1.15) * cEnv : 0;
+    const band = 0.09 * clench * Math.pow(Math.max(0, Math.sin(lat * Math.PI * 3 + tt * 2.4)), 3);
+    for (let c = 0; c < CC; c++, i++) {
+      if (r < 2) { g[i] = 1; continue; }
+      const bx = nb[i * 3], by = nb[i * 3 + 1], bz = nb[i * 3 + 2], facing = Math.max(0, bx * wx + bz * wz), f3 = facing * facing * facing;
+      let k = 1 + 0.025 * Math.sin(by * 7 + tt * 2.1 * slow) + 0.02 * Math.sin(bx * 9 - tt * 3.3 * slow) + 0.022 * breath * Math.sin(lat * 3.1 - tt * 0.6);
+      k -= 0.11 * hit * f3 * f3;                                                                         // it flinches where she hits it
+      k += 0.1 * stabK * f3 - 0.14 * stabW * f3 * (0.5 + 0.5 * Math.sin(tt * 28 + by * 5)) - 0.07 * stabW * Math.abs(Math.sin(tt * 9 + bz * 4));   // the blade: it recoils, then convulses
+      k -= 0.05 * clench * Math.abs(Math.sin(by * 6 + bx * 4 + tt * 1.3)) + band + tight * sm(0.92, 0.6, lat);   // and it goes on tightening: the chamber shrinks onto her
+      k -= 0.15 * crush * (1 + 0.35 * Math.cos(2 * Math.PI * c / CC - nC * 2.1));                         // each crushing wave leans in from a different side
+      k += 0.05 * land * sm(0.35, 0.1, lat);                                                             // she lands: the floor gives
+      const px = STO.x + bx * k * sc.x - cp.x, py = STO.y + by * k * sc.y - cp.y, pz = STO.z + bz * k * sc.z - cp.z, d = Math.sqrt(px * px + py * py + pz * pz);
+      if (d < 0.62) k += (0.62 - d) * 0.9 / hyp3(bx * sc.x, by * sc.y, bz * sc.z);                       // and it never closes over the lens
+      g[i] = k < 0.5 ? 0.5 : k > 1.3 ? 1.3 : k;
+    }
+  }
+}
+/* the stomach's fine grid: skin, sculpt (the rugae roll and buckle deeper where the wall is squeezed), the neck, the lens, clamp out past her */
+function stoPass(t, write) {
+  const W = stoWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, PH = stoF.PH, EN = stoF.EN, RU = stoF.RU, NW = stoF.NW, NP = stoF.NP;
+  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, sc = stomach.scale, cp = cam.position, ra = gutS.ra, near = gutS.body && t > T_SPHINCTER - 0.3, box = BP.box;
+  const ax = gutS.coneX, ay = gutS.coneY, az = gutS.coneZ, cc = gutS.coneC, sX = STO.x, sY = STO.y, sZ = STO.z;
+  let r0 = 1e9, r1 = -1;
+  for (let i = 0; i < rows; i++) {
+    const lat = 1 - i / (rows - 1), roll = gutS.roll * Math.sin(t * 1.1 - lat * 5) + gutS.roll * 0.5 * Math.sin(t * 0.37), nr = W.nodeRow[i] * CC;
+    for (let j = 0; j < cols; j++) {
+      const vi = i * cols + j, o = vi * 3, x = base[o], y = base[o + 1], z = base[o + 2], kf = KF[vi], c = 0.5 + 0.5 * Math.cos(PH[vi] + roll), ru = c * c * Math.sqrt(c) * EN[vi];
+      RU[vi] = ru;
+      const k = kf - (ra + (kf < 1 ? 0.22 * (1 - kf) : 0)) * ru;
+      let wx = sX + x * k * sc.x, wy = sY + y * k * sc.y, wz = sZ + z * k * sc.z;
+      const nw = NW[vi]; if (nw > 0) { wx += (sX + NP[o] - wx) * nw; wy += (sY + NP[o + 1] - wy) * nw; wz += (sZ + NP[o + 2] - wz) * nw; }
+      const ex = wx - cp.x, ey = wy - cp.y, ez = wz - cp.z, dc2 = ex * ex + ey * ey + ez * ez; if (dc2 < 0.0784) { const f = 0.28 / (Math.sqrt(dc2) || 1e-3); wx = cp.x + ex * f; wy = cp.y + ey * f; wz = cp.z + ez * f; }
+      let push = 0;
+      if (near) {                                                            // out past every part of her on its spoke from the centre (level, up the neck)
+        const oy = sY + nw * (wy - sY), dx = wx - sX, dy = wy - oy, dz = wz - sZ, rho = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (rho > 1e-4 && (nw > 0 ? Math.max(oy, wy) > box[1] - 0.1 && Math.min(oy, wy) < box[4] + 0.1 : dx * ax + dy * ay + dz * az >= cc * rho)) {
+          const rest = hyp3(x * sc.x, y * sc.y, z * sc.z), e = bodyRayExit(sX, oy, sZ, dx / rho, dy / rho, dz / rho, STO_MG + 0.03 * nw, (nw > 0 ? Math.max(rho, rest) : rest) + WALL_SLACK, 0);
+          if (e > 0) { if (nw < 0.5) { const kq = e / rest, nd = nr + W.nodeCol[j]; if (kq > mx[nd]) mx[nd] = kq; sx[nd] += kq; ct[nd]++; } if (e > rho) { push = e - rho; if (i < r0) r0 = i; r1 = i; } }
+        }
+      }
+      PM[vi] = push; WS[o] = wx; WS[o + 1] = wy; WS[o + 2] = wz;
+    }
+  }
+  sbNeedEnd(W, 0.45);
+  if (r1 >= 0) {                                                             // spread the clamp into a bulge round her; then anything still inside her leaves along her own normal
+    sbSpread(W, r0, r1);
+    for (let vi = W.sr0 * cols, e = (W.sr1 + 1) * cols; vi < e; vi++) { const m = PM[vi]; if (!(m > 0)) continue; const o = vi * 3, nw = NW[vi];
+      const dx = WS[o] - sX, dy = (WS[o + 1] - sY) * (1 - nw), dz = WS[o + 2] - sZ, f = m / (hyp3(dx, dy, dz) || 1);
+      _cl.set(WS[o] + dx * f, WS[o + 1] + dy * f, WS[o + 2] + dz * f); bodyPushOut(_cl, STO_MG + 0.03 * nw); WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; }
+  }
+  if (near && box[4] > STO_TOP.y - 0.35) for (let vi = 0; vi < W.nF; vi++) {   // the neck's sparse rows: whatever of them is in her box
+    const nw = NW[vi]; if (!(nw > 0)) break; const o = vi * 3;
+    if (!(WS[o] > box[0] - 0.1 && WS[o + 1] > box[1] - 0.1 && WS[o + 2] > box[2] - 0.1 && WS[o] < box[3] + 0.1 && WS[o + 1] < box[4] + 0.1 && WS[o + 2] < box[5] + 0.1)) continue;
+    _cl.set(WS[o], WS[o + 1], WS[o + 2]); if (bodyPushOut(_cl, STO_MG + 0.03 * nw) > 0) { WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; }
+  }
+  if (!write) return;
+  sbShow(W, sX, sY, sZ, sc.x, sc.y, sc.z);
+  const ca = stomach.geometry.attributes.color.array, sub = W.sub, cl = gutS.clench, c0 = 0.3 + 0.06 * cl, c1 = 0.95 + 0.25 * cl;   // crests of the rugae light, the creases dark; where the wall is squeezed in, it flushes
+  for (let r = 0, q = 0; r < W.rows; r++) { const lat = 1 - r / (W.rows - 1), lf = 0.75 + 0.25 * sm(0.05, 0.3, lat);
+    for (let c = 0; c < W.cols; c++, q += 3) { const vi = r * sub * cols + c * sub, crest = Math.sqrt(RU[vi]); let sh = c0 + c1 * crest + 1.6 * (1 - KF[vi]); sh = (sh < 0.18 ? 0.18 : sh > 1.4 ? 1.4 : sh) * lf;
+      ca[q] = sh; ca[q + 1] = sh * (0.94 - 0.06 * crest); ca[q + 2] = sh * (0.96 - 0.04 * crest); } }
+  stomach.geometry.attributes.color.needsUpdate = true;
+}
+/* the cone of bearings from the chamber's centre that can meet her (stomach spokes outside it skip the ray test) */
+function stoCone() {
+  const b = BP.box, cx = (b[0] + b[3]) / 2 - STO.x, cy = (b[1] + b[4]) / 2 - STO.y, cz = (b[2] + b[5]) / 2 - STO.z, l = hyp3(cx, cy, cz);
+  if (l < 0.05) { gutS.coneC = -1; return; }
+  const ax = cx / l, ay = cy / l, az = cz / l; let tot = 0;
+  for (const C of BP.clusters) { const vx = C.c.x - STO.x, vy = C.c.y - STO.y, vz = C.c.z - STO.z, d = hyp3(vx, vy, vz), R0 = C.R + STO_MG + 0.02; if (d <= R0) { gutS.coneC = -1; return; }
+    tot = Math.max(tot, Math.acos(clamp((vx * ax + vy * ay + vz * az) / d, -1, 1)) + Math.asin(R0 / d)); }
+  gutS.coneX = ax; gutS.coneY = ay; gutS.coneZ = az; gutS.coneC = tot >= Math.PI ? -1 : Math.cos(tot);
+}
+const poolS = { rim: new Float32Array(POOL_SEGS + 1), bp: null };
 function gutAnim(t, real) {
   const on = inGut(t), epilogue = on && t >= T_BLACK;
   gullet.visible = stomach.visible = gutStuff.visible = throatRing.visible = cardiaRing.visible = mawLid.visible = on;
   bones.visible = epilogue; bubbles.visible = on && t > T_CLENCH; domes.visible = on && t > T_SPLASH;
-  if (!on) { gutLight.intensity = gutLight2.intensity = 0; throatRing.visible = true; setSphincter(throatRing, 0, 0.19); updateStrands(t); return; }   // the throat stays shut under the funnel the rest of the time
+  if (!on) { gutLight.intensity = gutLight2.intensity = 0; throatRing.visible = true; setSphincter(throatRing, sbSpringTo(gutS.thrSpr, t, 0), 0.19); updateStrands(t); return; }   // the throat stays shut under the funnel the rest of the time
   const s = herS(t), inTube = t >= T_GULP && t < T_FALL;
-  const hug = sm(T_GULP, T_GULP + 0.5, t) * (1 - sm(T_FALL - 0.15, T_FALL, t)), sq = pulse(T_SQUEEZE, 1.0, t), fade = 1 - sm(T_STILL, T_BLACK, t);
-  const clench = sm(T_CLENCH, T_CLENCH + 1.4, t), flood = sm(T_FLOOD, T_FLOOD + 1, t) * (1 - sm(T_STILL + 0.5, T_BLACK, t));
+  const sq = pulse(T_SQUEEZE, 1.0, t), fade = 1 - sm(T_STILL, T_BLACK, t);
+  const clench = stoClenchAt(t), flood = sm(T_FLOOD, T_FLOOD + 1, t) * (1 - sm(T_STILL + 0.5, T_BLACK, t));
+  const tauC = t - (T_CLENCH + 0.35), crush = tauC > 0 ? stoCrush(tauC % 1.15) * clench * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, t)) : 0;
   const gbeat = mawBeat(t, 1.4 - 0.6 * sm(T_CLENCH, T_STILL, t)) * (epilogue ? 0.3 : 1);
-  fleshU.uBeat.value = gbeat; fleshU.uHunger.value = epilogue ? 0.2 : 0.55 + 0.45 * Math.max(sq, clench);
-  const body = char.visible && t < T_BLACK + 0.2 ? updateHerBody() : null, cp = cam.position;
-  // the gullet: waves travel down it, the ring just above her squeezes hardest, the big squeeze clamps the whole tube around her;
-  // its rings bunch and its folds deepen where it contracts, and where she is it closes over her shape
-  if (t < T_FALL + 0.6) {
-    const pos = gullet.geometry.attributes.position, arr = pos.array, base = gullet.userData.base, C = gullet.userData.centers, RG = gullet.userData.ring, FD = gullet.userData.fold;
-    const col = gullet.geometry.attributes.color, ca = col.array;
-    const hugW = 0.15 + 0.55 * hug + 0.4 * sq, near = body && t >= T_IN - 0.3, box = near ? updateBodyProxy().box : null;
-    const PM = gullet.userData.pm || (gullet.userData.pm = new Float32Array(RG.length)), PQ = gullet.userData.pq || (gullet.userData.pq = new Float32Array(RG.length));
-    const TN = gullet.userData.tan || (gullet.userData.tan = C.map((_, i) => gulletCurve.getTangentAt(i / GUL_SEG)));
-    let r0 = 1e9, r1 = -1;
-    for (let i = 0; i <= GUL_SEG; i++) {
-      const u = i / GUL_SEG, c = C[i];
-      let k = 1 - 0.07 * Math.sin(u * 38 + t * 1.5) - 0.04 * Math.sin(u * 90 - t * 3);
-      for (let w = 0; w < 3; w++) { const ph = (t * 0.2 + w / 3) % 1; k -= 0.28 * Math.exp(-Math.pow((u - ph) / 0.055, 2)); }
-      k -= 0.36 * hug * Math.exp(-Math.pow((u - (s - 0.09)) / 0.07, 2));
-      k -= 0.14 * hug * Math.exp(-Math.pow((u - s) / 0.14, 2));                  // and it stays snug around her the whole way
-      k -= 0.26 * sq * Math.exp(-Math.pow((u - s) / 0.16, 2));
-      k -= 0.03 * gbeat * Math.exp(-Math.pow((u - s) / 0.3, 2));
-      k = Math.max(0.36, k);
-      const dc = c.distanceTo(cp); if (dc < 0.45) k = Math.max(k, Math.min(1, (dc + 0.16) / GUL_R));   // never close over the lens
-      const contr = 1 - k, cling_ = near && Math.abs(u - s) < 0.3, tn = TN[i];
-      const nL = near && bodyNear(c.x, c.y, c.z, GUL_MG) < GUL_R + 0.08 ? capsAcrossPlane(c.x, c.y, c.z, tn.x, tn.y, tn.z, GUL_MG + 0.05) : 0;   // the capsules that cross this ring's plane
-      for (let j = 0; j <= GUL_RAD; j++) {
-        const vi = i * (GUL_RAD + 1) + j, o = vi * 3, kk = k * (1 - 0.075 * RG[vi] - (0.03 + 0.16 * contr) * FD[vi]);
-        let x = c.x + (base[o] - c.x) * kk, y = c.y + (base[o + 1] - c.y) * kk, z = c.z + (base[o + 2] - c.z) * kk, push = 0;
-        if (cling_ && x > box[0] - 0.3 && y > box[1] - 0.3 && z > box[2] - 0.3 && x < box[3] + 0.3 && y < box[4] + 0.3 && z < box[5] + 0.3) { _cl.set(x, y, z); bodyHug(_cl, hugW, 0.3, GUL_MG); x = _cl.x; y = _cl.y; z = _cl.z; }
-        if (nL) {                                                          // the wall goes out past every part of her on its ray from the centre line
-          const dx = x - c.x, dy = y - c.y, dz = z - c.z, rho = hyp3(dx, dy, dz);
-          if (rho > 1e-4) { const e = bodyRayExitList(nL, c.x, c.y, c.z, dx / rho, dy / rho, dz / rho, GUL_MG, hyp3(base[o] - c.x, base[o + 1] - c.y, base[o + 2] - c.z) + WALL_SLACK, rho); if (e > rho) push = e - rho; }
-        }
-        PM[vi] = push; if (push > 0) { r0 = Math.min(r0, i); r1 = i; }
-        arr[o] = x; arr[o + 1] = y; arr[o + 2] = z;
-        const sh = Math.min(1.08, 0.38 + 0.3 * RG[vi] + (0.22 + 0.55 * contr) * FD[vi]) * (1 - 0.35 * contr * (1 - FD[vi]));   // crests lit, creases dark, deeper as it squeezes
-        ca[o] = sh; ca[o + 1] = sh * (0.92 + 0.08 * FD[vi]); ca[o + 2] = sh;
-      }
-    }
-    if (r1 >= 0) {                                                         // the push spreads into the flesh round it: a bulge, not a tent
-      spreadPush(PM, PQ, GUL_SEG + 1, GUL_RAD + 1, GUL_RAD + 1, 1, r0 - 3, r1 + 3, 3);
-      for (let i = Math.max(0, r0 - 3); i <= Math.min(GUL_SEG, r1 + 3); i++) { const c = C[i];
-        for (let j = 0; j <= GUL_RAD; j++) { const vi = i * (GUL_RAD + 1) + j, m = PM[vi]; if (!(m > 0)) continue; const o = vi * 3;
-          const dx = arr[o] - c.x, dy = arr[o + 1] - c.y, dz = arr[o + 2] - c.z, f = m / (hyp3(dx, dy, dz) || 1);
-          arr[o] += dx * f; arr[o + 1] += dy * f; arr[o + 2] += dz * f; } }
-    }
-    if (near) for (let i = 0; i < arr.length; i += 3) {                    // and anything still inside her goes out along her own normal
-      if (!(arr[i] > box[0] - GUL_MG && arr[i + 1] > box[1] - GUL_MG && arr[i + 2] > box[2] - GUL_MG && arr[i] < box[3] + GUL_MG && arr[i + 1] < box[4] + GUL_MG && arr[i + 2] < box[5] + GUL_MG)) continue;
-      _cl.set(arr[i], arr[i + 1], arr[i + 2]); if (bodyPushOut(_cl, GUL_MG) > 0) { arr[i] = _cl.x; arr[i + 1] = _cl.y; arr[i + 2] = _cl.z; }
-    }
-    pos.needsUpdate = true; col.needsUpdate = true; gullet.geometry.computeVertexNormals(); weldNormals(gullet.geometry, gullet.userData.seams);
-  }
-  // the stomach: it breathes, its rugae fold deeper as it tightens, contraction bands roll down it, it flinches where she hits it,
-  // rolls when the blade goes in, then clenches and closes round her
-  const k0 = 1 - 0.2 * clench, sy0 = STO_R.y * (1 - 0.12 * clench);
-  {
+  fleshU.uBeat.value = Math.max(gbeat, 0.8 * crush); fleshU.uHunger.value = epilogue ? 0.2 : 0.55 + 0.45 * Math.max(sq, clench);
+  const body = char.visible && t < T_BLACK + 0.2;
+  if (body && BP.t !== t) updateBodyProxy();
+  gutS.body = body; gutS.s = s; gutS.clench = clench; gutS.crush = crush;
+  // the gullet (nobody sees into it before the throat parts, nor once she is well into the chamber)
+  if (t > T_GULP - 0.7 && t < T_FALL + 0.6) sbAdvance(gulWall, t, gulGoals, gulPass);
+  // the stomach (shut away behind the second mouth until she nears it)
+  const k0 = 1 - 0.2 * clench, sy0 = STO_R.y * (1 - 0.12 * clench), stoOn = t > T_SPHINCTER - 1.2;
+  if (stoOn) {
     stomach.scale.set(STO_R.x * k0, sy0, STO_R.z * k0);
-    const hit = (T_POUND + 0.1 <= t && t < T_STAB - 0.5) ? Math.pow(Math.max(0, Math.sin(t * 13 - 1.2)), 6) : 0;
-    const stabW = pulse(T_STAB, 1.6, t), pos = stomach.geometry.attributes.position, arr = pos.array, base = stomach.userData.base, uv = stomach.userData.uv, RU = stomach.userData.ruga;
-    const ca = stomach.geometry.attributes.color.array;
-    const wd = away.clone().negate(), sc = stomach.scale, slow = epilogue ? 0.4 : 1;
-    const breath = Math.sin(t * 1.15 * slow), ra = 0.035 + 0.06 * clench + 0.012 * (0.5 + 0.5 * breath) + 0.015 * gbeat;
-    const hugW = 0.1 + 0.55 * clench * (1 - sm(T_STILL, T_BLACK, t)), hugOn = body && t > T_FALL && hugW > 0.15,   // (below that the hug moves the wall by millimetres: not worth the time)
-      near = body && t > T_SPHINCTER - 0.3, box = near ? updateBodyProxy().box : null;
-    const NW = stomach.userData.neckW, NP = stomach.userData.neckP, reachMax = near ? bodyReach(STO.x, STO.y, STO.z, STO_MG) : 0, nv = pos.count;
-    const PM = stomach.userData.pm || (stomach.userData.pm = new Float32Array(nv)), PQ = stomach.userData.pq || (stomach.userData.pq = new Float32Array(nv)), WS = stomach.userData.ws || (stomach.userData.ws = new Float32Array(nv * 3));
-    let r0 = 1e9, r1 = -1;
-    for (let i = 0; i < pos.count; i++) { const o = i * 3, x = base[o], y = base[o + 1], z = base[o + 2], lat = uv[i * 2 + 1];
-      const facing = Math.max(0, x * wd.x + z * wd.z);
-      let k = 1 + 0.025 * Math.sin(y * 7 + t * 2.1 * slow) + 0.02 * Math.sin(x * 9 - t * 3.3 * slow) + 0.022 * breath * Math.sin(lat * 3.1 - t * 0.6);
-      k -= ra * RU[i];
-      k -= 0.09 * hit * Math.pow(facing, 6); k -= 0.12 * stabW * Math.pow(facing, 3) * (0.5 + 0.5 * Math.sin(t * 28 + y * 5)); k -= 0.06 * stabW * Math.abs(Math.sin(t * 9 + z * 4));
-      k -= 0.05 * clench * Math.abs(Math.sin(y * 6 + x * 4 + t * 1.3));
-      k -= 0.055 * clench * Math.pow(Math.max(0, Math.sin(lat * Math.PI * 3 + t * 2.4)), 3);     // contraction bands rolling down the walls
-      let wx = STO.x + x * k * sc.x, wy = STO.y + y * k * sc.y, wz = STO.z + z * k * sc.z;
-      const nw = NW[i]; if (nw > 0) { wx = lerp(wx, STO.x + NP[i * 3], nw); wy = lerp(wy, STO.y + NP[i * 3 + 1], nw); wz = lerp(wz, STO.z + NP[i * 3 + 2], nw); }
-      if (hugOn && wx > box[0] - 0.5 && wy > box[1] - 0.5 && wz > box[2] - 0.5 && wx < box[3] + 0.5 && wy < box[4] + 0.5 && wz < box[5] + 0.5) { _cl.set(wx, wy, wz); bodyHug(_cl, hugW, 0.5, STO_MG); wx = _cl.x; wy = _cl.y; wz = _cl.z; }
-      const ex = wx - cp.x, ey = wy - cp.y, ez = wz - cp.z, dc = Math.hypot(ex, ey, ez); if (dc < 0.28) { const f = 0.28 / (dc || 1e-3); wx = cp.x + ex * f; wy = cp.y + ey * f; wz = cp.z + ez * f; }
-      let push = 0;
-      if (near) { const oy = STO.y + nw * (wy - STO.y), dx = wx - STO.x, dy = wy - oy, dz = wz - STO.z, rho = hyp3(dx, dy, dz);   // out past every part of her on its ray from the centre (level, up the neck)
-        if ((rho < reachMax || nw > 0) && rho > 1e-4) { const e = bodyRayExit(STO.x, oy, STO.z, dx / rho, dy / rho, dz / rho, STO_MG + 0.03 * nw, (nw > 0 ? Math.max(rho, hyp3(x * sc.x, y * sc.y, z * sc.z)) : hyp3(x * sc.x, y * sc.y, z * sc.z)) + WALL_SLACK, rho); if (e > rho) push = e - rho; } }
-      PM[i] = push; if (push > 0) { const row = Math.floor(i / (STO_W + 1)); r0 = Math.min(r0, row); r1 = Math.max(r1, row); }
-      WS[o] = wx; WS[o + 1] = wy; WS[o + 2] = wz;
-      const crest = Math.sqrt(RU[i]), inw = 1 - k - ra * RU[i];                   // crests of the rugae light, the creases between them dark; where a band squeezes in, it flushes
-      const sh = clamp((0.3 + 0.06 * clench) + (0.95 + 0.25 * clench) * crest + 1.6 * inw, 0.18, 1.4) * (0.75 + 0.25 * sm(0.05, 0.3, lat));
-      ca[o] = sh; ca[o + 1] = sh * (0.94 - 0.06 * crest); ca[o + 2] = sh * (0.96 - 0.04 * crest); }
-    if (r1 >= 0) {                                                         // spread the push into a bulge round her
-      spreadPush(PM, PQ, STO_H + 1, STO_W + 1, STO_W + 1, 1, r0 - 3, r1 + 3, 3);
-      for (let i = Math.max(0, r0 - 3) * (STO_W + 1); i < Math.min(STO_H + 1, r1 + 4) * (STO_W + 1); i++) { const m = PM[i]; if (!(m > 0)) continue; const o = i * 3;
-        const dx = WS[o] - STO.x, dy = (WS[o + 1] - STO.y) * (1 - NW[i]), dz = WS[o + 2] - STO.z, f = m / (hyp3(dx, dy, dz) || 1); WS[o] += dx * f; WS[o + 1] += dy * f; WS[o + 2] += dz * f; }
-    }
-    if (near) for (let o = 0; o < nv * 3; o += 3) {                        // and anything still inside her goes out along her own normal
-      if (!(WS[o] > box[0] - STO_MG && WS[o + 1] > box[1] - STO_MG && WS[o + 2] > box[2] - STO_MG && WS[o] < box[3] + STO_MG && WS[o + 1] < box[4] + STO_MG && WS[o + 2] < box[5] + STO_MG)) continue;
-      _cl.set(WS[o], WS[o + 1], WS[o + 2]); if (bodyPushOut(_cl, STO_MG + 0.03 * NW[o / 3]) > 0) { WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; }   // (the neck's rows are sparse: more room)
-    }
-    for (let i = 0; i < nv; i++) { const o = i * 3; arr[o] = (WS[o] - STO.x) / sc.x; arr[o + 1] = (WS[o + 1] - STO.y) / sc.y; arr[o + 2] = (WS[o + 2] - STO.z) / sc.z; }
-    pos.needsUpdate = true; stomach.geometry.attributes.color.needsUpdate = true; stomach.geometry.computeVertexNormals(); weldNormals(stomach.geometry, stomach.userData.seams);
+    const slow = epilogue ? 0.4 : 1;
+    gutS.ra = 0.035 + 0.06 * clench + 0.012 * (0.5 + 0.5 * Math.sin(t * 1.15 * slow)) + 0.015 * gbeat + 0.03 * crush; gutS.roll = 0.9 * clench * (epilogue ? 0.3 : 1);
+    if (body) stoCone();
+    sbAdvance(stoWall, t, stoGoals, stoPass); STO_WALL.t = t;
   }
-  // the pool: it climbs the chamber, it carries rings from where she moves, where she lands, where she grabs, and where bubbles burst
-  {
-    const py = poolYAt(t), yr = clamp((py - STO.y) / sy0, -0.95, 0.95), sec = Math.sqrt(1 - yr * yr), sx = 1.65 * k0 * sec, sz = 1.4 * k0 * sec;   // the surface widens as it climbs the chamber wall
-    pool.position.y = py; pool.scale.set(sx, sz, 1);
+  // the pool: it climbs the chamber, its rim laid along the wall as the wall has it now; it carries rings from where she moves, where
+  // she lands, where she grabs, and where bubbles burst, and it slops with every crushing wave
+  if (stoOn) {
+    const py = poolYAt(t), rim = poolS.rim;
+    for (let j = 0; j < POOL_SEGS; j++) { const a = (j / POOL_SEGS) * Math.PI * 2; rim[j] = stoWallRadiusAtY(Math.cos(a), -Math.sin(a), py, t) + 0.03; }
+    rim[POOL_SEGS] = rim[0];
+    const rimAt = (a) => { const x = ((a / (2 * Math.PI)) % 1 + 1) % 1 * POOL_SEGS, j = Math.floor(x); return rim[j] + (rim[j + 1] - rim[j]) * (x - j); };   // a: the pool's own angle (world bearing (cos a, -sin a))
+    pool.position.y = py; pool.scale.set(1, 1, 1);
     const epi = epilogue ? 1 : 0, src = [];                                          // ripple sources: [x, z (stomach-relative world), amp, wavenumber, speed]
-    if (body && t > T_FALL + 0.2) { const thr = 0.6 + 1.6 * flood + 0.8 * pulse(T_SPLASH, 1.5, t); for (const bi of [0, 3, 6, 7, 10, 11]) { const b = body[bi]; const near = Math.exp(-Math.abs(b.p.y - py) * 7); if (near > 0.05) src.push([b.p.x - STO.x, b.p.z - STO.z, 0.008 * near * thr, 26, 9]); } }
+    if (body && t > T_FALL + 0.2) {
+      const ids = poolS.bp || (poolS.bp = [["hipsL", 0], ["head", 0], ["handL", 1], ["handR", 1], ["footL", 1], ["footR", 1]].map(([nm, e]) => [BP.part.indexOf(nm), e]));
+      const thr = 0.6 + 1.6 * flood + 0.8 * pulse(T_SPLASH, 1.5, t);
+      for (const [bi, e] of ids) { const E = e ? BP.b : BP.a, nearP = Math.exp(-Math.abs(E[bi * 3 + 1] - py) * 7); if (nearP > 0.05) src.push([E[bi * 3] - STO.x, E[bi * 3 + 2] - STO.z, 0.008 * nearP * thr, 26, 9]); }
+    }
     const rings = [];                                                               // expanding rings: [x, z, age, amp]
-    const herLand = STO.clone().addScaledVector(away, 0.18);
+    const herLand = STO.clone().addScaledVector(away, 0.18), hx = body ? (BP.box[0] + BP.box[3]) / 2 - STO.x : 0, hz = body ? (BP.box[2] + BP.box[5]) / 2 - STO.z : 0;
     if (t > T_SPLASH && t < T_SPLASH + 2.5) rings.push([herLand.x - STO.x, herLand.z - STO.z, t - T_SPLASH, 0.07]);
     if (t > T_STAB - 0.4 && t < T_STAB + 1.8) rings.push([MACH_REST.x - STO.x, MACH_REST.z - STO.z, t - (T_STAB - 0.4), 0.035]);
-    for (const tf of [T_FLOOD + 1.1, T_FLOOD + 1.9, T_STILL - 0.3]) if (t > tf && t < tf + 1.6 && body) rings.push([body[0].p.x - STO.x, body[0].p.z - STO.z, t - tf, 0.04]);
+    for (const tf of [T_FLOOD + 1.1, T_FLOOD + 1.9, T_STILL - 0.3]) if (t > tf && t < tf + 1.6 && body) rings.push([hx, hz, t - tf, 0.04]);
     // bubbles dome up and burst; each burst rings the surface
-    const nDome = !domes.visible ? 0 : Math.round(DOME_N * (0.3 + 0.7 * flood) * (epilogue ? 0.4 : 1)), m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), sv = new V();
+    const nDome = !domes.visible ? 0 : Math.round(DOME_N * (0.3 + 0.7 * flood) * (epilogue ? 0.4 : 1)), m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), sv = new V(), ss = new V();
     for (let i = 0; i < DOME_N; i++) {
       const P = 1.2 + 1.8 * hash(i, 44), tt = t + hash(i, 45) * P, cyc = Math.floor(tt / P), ph = tt / P - cyc, h = i * 131 + cyc * 7;
-      const a = hash(h, 46) * Math.PI * 2, rr = Math.sqrt(hash(h, 47)) * 0.85, x = Math.cos(a) * rr * sx, z = Math.sin(a) * rr * sz, r = 0.018 + 0.05 * Math.pow(hash(h, 48), 2);
+      const a = hash(h, 46) * Math.PI * 2, rr = Math.sqrt(hash(h, 47)) * 0.82 * rimAt(a), x = Math.cos(a) * rr, z = -Math.sin(a) * rr, r = 0.018 + 0.05 * Math.pow(hash(h, 48), 2);
       let scl = 0;
       if (i < nDome) { if (ph < 0.82) scl = r * easeOut(ph / 0.82); else rings.push([x, z, (ph - 0.82) * P, 0.25 * r]); }
-      m4.compose(sv.set(STO.x + x, py - 0.004, STO.z + z), q0, new V(scl + 1e-4, (scl + 1e-4) * 0.75, scl + 1e-4)); domes.setMatrixAt(i, m4);
+      m4.compose(sv.set(STO.x + x, py - 0.004, STO.z + z), q0, ss.set(scl + 1e-4, (scl + 1e-4) * 0.75, scl + 1e-4)); domes.setMatrixAt(i, m4);
     }
     domes.instanceMatrix.needsUpdate = true;
-    const pp = pool.geometry.attributes.position, pa = pp.array, pb = pool.userData.base, amb = 0.006 + 0.02 * flood - 0.004 * epi;
-    for (let i = 0; i < pp.count; i++) { const bx = pb[i * 3], by = pb[i * 3 + 1], x = bx * sx, z = -by * sz;
+    const pp = pool.geometry.attributes.position, pa = pp.array, pb = pool.userData.base, pn = pool.geometry.attributes.normal.array, amb = 0.006 + 0.02 * flood - 0.004 * epi + 0.012 * crush, nS = src.length, nR = rings.length;
+    for (let i = 1; i < pp.count; i++) {
+      const j = (i - 1) % POOL_SEGS, R = rim[j], bx = pb[i * 3], by = pb[i * 3 + 1], x = bx * R, z = -by * R;
       let h = amb * Math.sin(x * 9 + t * 1.7) * Math.sin(z * 8 - t * 1.3) + 0.4 * amb * Math.sin(x * 21 - z * 17 + t * 3.1);
-      for (const [qx, qz, A, kw, w] of src) { const d = Math.hypot(x - qx, z - qz); h += A * Math.sin(d * kw - t * w) * Math.exp(-d * 2.2); }
-      for (const [qx, qz, age, A] of rings) { const d = Math.hypot(x - qx, z - qz), rho = 0.9 * age, e = A * Math.exp(-age * 1.6), dd = d - rho; if (Math.abs(dd) < 0.35) h += e * (Math.exp(-dd * dd / 0.004) - 0.6 * Math.exp(-(dd + 0.09) * (dd + 0.09) / 0.004)); }
-      pa[i * 3 + 2] = h * (1 - Math.pow(Math.min(1, Math.hypot(bx, by)), 8)); }
-    pp.needsUpdate = true; pool.geometry.computeVertexNormals();
+      for (let q = 0; q < nS; q++) { const S0 = src[q], d2 = (x - S0[0]) * (x - S0[0]) + (z - S0[1]) * (z - S0[1]); if (d2 > 2.2) continue; const d = Math.sqrt(d2); h += S0[2] * Math.sin(d * S0[3] - t * S0[4]) * Math.exp(-d * 2.2); }
+      for (let q = 0; q < nR; q++) { const G = rings[q], rho = 0.9 * G[2], d2 = (x - G[0]) * (x - G[0]) + (z - G[1]) * (z - G[1]), lo = rho - 0.35, hi = rho + 0.35; if (d2 > hi * hi || (lo > 0 && d2 < lo * lo)) continue;
+        const dd = Math.sqrt(d2) - rho; h += G[3] * Math.exp(-G[2] * 1.6) * (Math.exp(-dd * dd / 0.004) - 0.6 * Math.exp(-(dd + 0.09) * (dd + 0.09) / 0.004)); }
+      const rr = bx * bx + by * by, r4 = rr * rr;
+      pa[i * 3] = x; pa[i * 3 + 1] = by * R; pa[i * 3 + 2] = h * (1 - r4 * r4);
+    }
+    pa[2] = amb * Math.sin(t * 1.7) * Math.sin(-t * 1.3);
+    for (let i = 1; i < pp.count; i++) {                                           // normals from the polar grid's own neighbours
+      const q = i - 1, rg = (q / POOL_SEGS) | 0, j = q - rg * POOL_SEGS, a = (1 + rg * POOL_SEGS + (j + 1) % POOL_SEGS) * 3, b = (1 + rg * POOL_SEGS + (j + POOL_SEGS - 1) % POOL_SEGS) * 3;
+      const c = (rg < POOL_RINGS - 1 ? i + POOL_SEGS : i) * 3, d = (rg > 0 ? i - POOL_SEGS : 0) * 3;
+      const ux = pa[a] - pa[b], uy = pa[a + 1] - pa[b + 1], uz = pa[a + 2] - pa[b + 2], vx = pa[c] - pa[d], vy = pa[c + 1] - pa[d + 1], vz = pa[c + 2] - pa[d + 2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      pn[i * 3] = nx / l; pn[i * 3 + 1] = ny / l; pn[i * 3 + 2] = nz / l;
+    }
+    pn[0] = pn[1] = 0; pn[2] = 1;
+    pp.needsUpdate = true; pool.geometry.attributes.normal.needsUpdate = true;
     // fine fizz, thickest while it rises, a slow fizz in the epilogue
     const nb = Math.round(BUB_N * (0.25 + 0.75 * flood) * (epilogue ? 0.35 : 1));
     for (let i = 0; i < BUB_N; i++) { if (i >= nb) { bubPos[i * 3 + 1] = -50; continue; }
-      const ph = (t * (0.6 + hash(i, 40)) + hash(i, 41)) % 1, a = hash(i, 42) * Math.PI * 2, rr = Math.sqrt(hash(i, 43)) * 1.25 * k0 * sec;
-      bubPos[i * 3] = STO.x + Math.cos(a) * rr; bubPos[i * 3 + 1] = py + 0.01 + 0.06 * Math.sin(ph * Math.PI); bubPos[i * 3 + 2] = STO.z + Math.sin(a) * rr; }
+      const ph = (t * (0.6 + hash(i, 40)) + hash(i, 41)) % 1, a = hash(i, 42) * Math.PI * 2, rr = Math.sqrt(hash(i, 43)) * 0.94 * rimAt(a);
+      bubPos[i * 3] = STO.x + Math.cos(a) * rr; bubPos[i * 3 + 1] = py + 0.01 + 0.06 * Math.sin(ph * Math.PI); bubPos[i * 3 + 2] = STO.z - Math.sin(a) * rr; }
     bubGeo.attributes.position.needsUpdate = true;
-    gutStuff.children.forEach((m) => { if (m !== pool) { if (m.userData.y0 === undefined) m.userData.y0 = m.position.y; m.position.y = m.userData.y0 + (py - POOL_Y0) + 0.01 * Math.sin(t * 3 + m.position.x * 5); } });
+    for (const m of gutStuff.children) {                                           // the flotsam rides the surface, and is herded in as the walls close
+      if (m === pool) continue; const u = m.userData; if (u.y0 === undefined) { u.y0 = m.position.y; u.x0 = m.position.x; u.z0 = m.position.z; }
+      const r = Math.hypot(u.x0, u.z0) || 1e-6, lim = rimAt(Math.atan2(-u.z0, u.x0)) - 0.2, f = r > lim ? Math.max(0.1, lim) / r : 1;
+      m.position.set(u.x0 * f, u.y0 + (py - POOL_Y0) + 0.01 * Math.sin(t * 3 + u.x0 * 5), u.z0 * f);
+    }
   }
-  setSphincter(throatRing, sm(T_GULP - 0.15, T_GULP + 0.3, t) * (1 - sm(T_GULP + 1.2, T_GULP + 1.8, t)), 0.19);
-  setSphincter(cardiaRing, sm(T_SPHINCTER - 0.1, T_SPHINCTER + 0.45, t) * (1 - sm(T_FALL + 0.3, T_FALL + 0.9, t)), 0.2);
+  setSphincter(throatRing, sbSpringTo(gutS.thrSpr, t, sm(T_GULP - 0.15, T_GULP + 0.3, t) * (1 - sm(T_GULP + 1.2, T_GULP + 1.8, t))), 0.19);
+  setSphincter(cardiaRing, sbSpringTo(gutS.carSpr, t, sm(T_SPHINCTER - 0.1, T_SPHINCTER + 0.45, t) * (1 - sm(T_FALL + 0.3, T_FALL + 0.9, t))), 0.2);
   if (body) { lobesAvoid(throatRing, 0.012); lobesAvoid(cardiaRing, 0.012); }   // the lobes give way round her (11b)
-  // light: something down here glows, and it beats
+  // light: something down here glows, and it beats; each crushing wave dims it as the walls come in
   const on1 = Math.max(sm(T_IN - 0.25, T_IN + 0.5, t) * fade, 0.7 * sm(T_BONES, T_BONES + 0.9, t) * (1 - sm(T_BONES_END - 0.5, T_BONES_END, t)));
-  gutLight.intensity = (1.3 + 0.6 * gbeat) * on1; gutLight2.intensity = (0.55 + 0.25 * gbeat) * on1 * sm(T_FALL - 0.5, T_FALL, t);
+  gutLight.intensity = (1.3 + 0.6 * gbeat - 0.3 * crush) * on1; gutLight2.intensity = (0.55 + 0.25 * gbeat) * on1 * sm(T_FALL - 0.5, T_FALL, t);
   if (t < T_GULP) gutLight.position.copy(PIT).setY(-2.6);
   else if (inTube) gutLight.position.copy(gulletCurve.getPointAt(clamp(s + 0.12, 0, 1))).addScaledVector(gulletUp(s), 0.1);
   else gutLight.position.copy(STO).add(new V(0, 0.62, 0)).addScaledVector(side, 0.4);     // off-centre and high, so it grazes the folds

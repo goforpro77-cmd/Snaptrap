@@ -17,6 +17,7 @@ suffix to slot between existing ones (e.g. `08a_physics.js` runs after `08_chara
 | 03z_ps1_paint.js, 05z_ps1_world.js, 16a_ps1_finish.js | the PS1 set: palette texture painter (`ps1Tex`, `PT.*`), the low-poly world builders (`ps1Ground/Ruins/Jungle/Vista/Waterfall/Sky`), the scene-wide finish pass + `window.__ps1` tunables | environment |
 | 07_maw.js, 07a_gut.js, 12_maw_anim.js, 12a_gut_anim.js, 12b_strands.js | the pit maw, throat, gullet, stomach, their soft-body animation, sap strands | creature |
 | 08_character.js, 08a_char_body.js, 08b_char_head.js, 08c_char_gear.js, 11_apply_pose.js, 11a_char_physics.js | the serval explorer: rig, textures, body, head, gear, spring physics | character |
+| 11c_face.js | `FACE`, the facial performance (expressions, blinks, gaze, lip flaps), posing the head's face rig from it | expression |
 | 11b_body_proxy.js | her body as capsules (`BP`, `updateBodyProxy()`), the flesh walls' clamp helpers, keeping her inside the gut (`herContain`), the sphincter lobes giving way; API at the top of the file | character / creature |
 | 09_props.js, 10_pose.js, 10a_layer.js, 13_vines.js | props, pose keyframes, foot/hand/look layer + leg IK, verlet vines, particles | animation |
 | 14_camera.js, 17_game.js | shots, game loop, HUD | lead |
@@ -74,6 +75,19 @@ Every model reads it to pose its face. All values 0..1 unless noted:
 `snarl` (upper lip up, teeth) · `teeth` (clench, teeth shown) · `cheek` (cheek raise) · `nose` (scrunch) · `earsBack` · `earsUp` · `tear` (wet eyes) ·
 `viseme` ("rest"|"A"|"E"|"O"|"U"|"M"|"F") for dialogue flaps. The detailed head maps these to its bones/morphs; the PS1 head may map
 them to bones plus swapped painted eye/mouth textures (very PS1).
+Conventions (11c_face.js has the full note): `browL/R` rest at 0.25 (0 pressed low, 1 right up); `lidL/R` 0 = flung wide with white over the
+iris, 0.28 = resting, 1 = shut (`blink` closes both on top of that); `pupil` 0 slit, 0.3 resting, 1 blown; `eyeX` + is toward +x of the head.
+Optional extras any head may ignore: `pucker` (lips rounded, O/U), `pout`, `asym` (-1..1, which side of the mouth works harder),
+`speak` / `loud` (0..1 while a line is said / how hard it is shouted), `earL` / `earR` (-1..1 twitch on top of the ear fields).
+`faceAt(t, P)` returns the same fields for any time without touching `FACE`. The performance is a track of named expressions (`EXPR`,
+`FACE_TRACK`, plus the two escape tracks on branch time) sprung from one to the next, with flinches, blinks on the beats, saccades,
+breath in the mouth and lip flaps generated from each bark's text. A head that poses itself sets `R.faceApply = (FACE, P, t) => {}`;
+otherwise `faceStep` drives the detailed head (`R.face` morph table + `R.gaze / R.lids / R.lidsLo / R.brows / R.nose / R.tears`) or, failing
+that, the legacy bones. `window.__face = { FACE, faceAt, EXPR, fExpr, force }`: set `force` to an object (or `t => object`) to pin fields.
+
+Face checks: `node tools/face_sheet.js --html build.html --out DIR --prefix f [--esc 15.2] [--fill 0.5] [--yaw 0.3 --dist 0.4] t1 t2 …` shoots
+close-ups from a lens fixed in front of her head; `--expr shock,pleading,…` holds named expressions; `--body ox,oy,oz[,ly]` tracks her whole
+body instead (animation strips, with `--strip a,b,n`); `--dump` prints `FACE`.
 
 **`WEAR`** (owned by the character chunk, 11d_wear.js; `updateWear(t)` each frame): progressive damage to her clothes and gear,
 0..1 per item: `shirt, sleeves, shorts, socks, boots, gloves, bandana, stain, acid, wet, grime`. Damage reads as frayed and ripped
@@ -115,7 +129,7 @@ the materials: affine texture mapping, fog in bands, nearest-filtered small text
   (`ps1` opaque, `ps1c` double-sided cut-out, `ps1f` face decals). Kit helpers are `p1cTube / p1cBand / p1cQuad / p1cBox / p1Strip`
   (the world's own `p1Tube / p1Quad / p1Box` live in 05z). Same bones and `R.*` handles; it reuses the head bones 08b makes and
   creates them itself if they are missing. `window.__p1` exposes the atlas canvas and rects.
-* PS1 face: `p1FaceUpdate(P, t)` (called from `applyPose`) reads `FACE` when it exists, else the pose's fear / squint / mouth, and swaps
+* PS1 face: `R.faceApply = p1FaceUpdate(FACE, P, t)` (called by `faceStep`) poses the jaw and brow bones and swaps
   the UVs of the eye quads (lid: wide / open / half / squint / closed x pupil x gaze), the mouth quad (rest, smile, frown, A, scream,
   O, U, E, M, F, snarl, clench) and the tear quads. The jaw (`R.mouth`), ears and brows are bone-driven like the detailed head.
 * Wear: `WEAR` + `updateWear(t, P)` in `11d_wear.js` (pure function of time; an escape freezes it; `window.__wearT` overrides for
@@ -123,3 +137,9 @@ the materials: affine texture mapping, fog in bands, nearest-filtered small text
   building (`p1Tag()` per triangle in the PS1 kit). The shader (`wearShader`, on every skinned character material) opens tears where
   `WEAR[item] * vulnerability` beats a bind-space noise, and tints grime / sap / wet / acid. Vulnerability is zero over her chest,
   hips and groin on every garment, in both sets: new clothing geometry must keep that.
+**Creature soft body** (07b_softbody.js; goals in 12_maw_anim.js / 12a_gut_anim.js). Funnel, gullet and stomach are mass-spring cages
+(one radial stretch per node, sprung to story goals, neighbour-coupled, volume pressure, held off her by the body proxy), skinned onto a
+fine grid that is clamped out past her per vertex; petals are sprung torsional chains. Seek-safe (reset + pre-roll). The low-poly build
+(`LOOK.ps1`) shows every 2nd vertex of the fine grid and uses small nearest-filtered textures; `GUL_SEG/GUL_RAD/STO_W/STO_H/FUN_SEG`
+are the SHOWN resolutions. For anchoring things on the stomach wall: `stoWallAt(dir, t, out)` / `stoWallNormal(dir, t, out)` (dir: unit V
+from STO; call after gutAnim; normal points into the chamber); see the top of 07b. `node tools/flesh_strip.js` shoots a stepped frame strip.
