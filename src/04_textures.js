@@ -8,7 +8,7 @@ function canvasTex(w, h, draw, rep = 1) {
 }
 // seamless blot: draws an ellipse and its wrapped copies so a texture tiles without seams
 const tileBlot = (g, w, h, x, y, rx, ry, rot) => { for (const [ox, oy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) { g.beginPath(); g.ellipse(x + ox, y + oy, rx, ry, rot, 0, 7); g.fill(); } };
-const groundTex = canvasTex(1024, 1024, (g, w, h) => {                 // forest floor: damp earth, leaf litter, roots, grit (tiles every ~5.5 m)
+const groundTex = LOOK.ps1 ? PT.ground : canvasTex(1024, 1024, (g, w, h) => {                 // forest floor: damp earth, leaf litter, roots, grit (tiles every ~5.5 m)
   const r = rnd(3); g.fillStyle = "#6a5a44"; g.fillRect(0, 0, w, h);
   const blot = (n, cols, s0, s1, a) => { for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; g.globalAlpha = a * (0.5 + r() * 0.5); const s = s0 + r() * s1; tileBlot(g, w, h, r() * w, r() * h, s, s * (0.5 + r() * 0.5), r() * 3); } g.globalAlpha = 1; };
   blot(70, ["#5a4b38", "#76664c", "#4f4433", "#6e6a48"], 30, 90, 0.35);              // damp and dry patches
@@ -34,7 +34,7 @@ const innerTex = canvasTex(256, 256, (g, w, h) => {
   g.strokeStyle = "#1a1a1a"; g.lineWidth = 2;
   for (let i = -5; i <= 5; i++) { g.beginPath(); g.moveTo(w / 2, h); g.quadraticCurveTo(w / 2 + i * 12, h / 2, w / 2 + i * 22, 0); g.stroke(); }
 });
-const barkTex = canvasTex(128, 256, (g, w, h) => { const r = rnd(4); g.fillStyle = "#6a5a4a"; g.fillRect(0, 0, w, h);
+const barkTex = LOOK.ps1 ? PT.bark : canvasTex(128, 256, (g, w, h) => { const r = rnd(4); g.fillStyle = "#6a5a4a"; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 110; i++) { g.fillStyle = ["#3a3026", "#8a7a64", "#4e4234", "#6e7a4a"][i % 4]; g.globalAlpha = 0.7; const x = r() * w, y = r() * h, l = 10 + r() * 50; g.fillRect(x, y, 2 + r() * 3, l); g.fillRect(x, y - h, 2, l); }
   g.globalAlpha = 0.45; for (let i = 0; i < 24; i++) { g.fillStyle = "#5a6e3a"; tileBlot(g, w, h, r() * w, r() * h, 4 + r() * 10, 3 + r() * 6, 0); } g.globalAlpha = 1; });
 const funnelTex = canvasTex(256, 256, (g, w, h) => {

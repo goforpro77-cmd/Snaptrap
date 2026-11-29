@@ -5,7 +5,7 @@
      shadows:   no shadow maps (the console had none): one whole scene pass saved; she gets a blob shadow on the ground instead
    The shader side (snap, affine mapping, fog bands) is compiled in by setSnap / ps1Shader in 15_post.js.
    window.__ps1 tunes all of it live; window.__r is the renderer (renderer.info for draw-call / triangle counts). */
-window.__r = renderer;
+window.__r = renderer; window.__pt = PT;
 const PS1 = { affine: PS1U.uPs1Aff.value, snapX: 160, snapY: 120, fogBands: PS1U.uPs1Fog.value, jitter: 0, levels: 31, dither: 1, shadows: !LOOK.ps1, blob: 0.5 };
 function ps1Set(o) {
   Object.assign(PS1, o || {});

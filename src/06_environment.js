@@ -3,16 +3,6 @@
    Around it the clearing is dressed as a jungle ruin at dusk; the ruin itself is 06a, the plants 06b, the far vista 06c.
    Everything dressed in is registered with envBlock(); on the first frame envCull() samples the cinematic camera
    through the whole timeline and hides any piece that would sit between the camera and her. */
-const groundShape = new THREE.Shape(); groundShape.absarc(0, 0, 40, 0, Math.PI * 2, false);
-const holePath = new THREE.Path(); holePath.absarc(PIT.x, -PIT.z, RIM, 0, Math.PI * 2, true); groundShape.holes.push(holePath);
-groundTex.repeat.set(0.18, 0.18);
-const ground = new THREE.Mesh(new THREE.ShapeGeometry(groundShape, 72), M.ground);
-ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-// the earth around the maw heaves: a ring with real radial segments that pitAnim displaces
-const heaveRing = new THREE.Mesh(new THREE.RingGeometry(RIM + 0.02, RIM + 2.2, 56, 9), M.ground);
-heaveRing.rotation.x = -Math.PI / 2; heaveRing.position.set(PIT.x, 0.006, PIT.z); heaveRing.receiveShadow = true; scene.add(heaveRing);
-{ const uv = heaveRing.geometry.attributes.uv, p = heaveRing.geometry.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (p.getX(i) + PIT.x) * 0.18 * 0.5 + 0.5, (p.getY(i) - PIT.z) * 0.18 * 0.5 + 0.5); heaveRing.userData.base = Float32Array.from(p.array); }
-
 /* ---------- placement helpers ---------- */
 const CLEAR_C = new V(PIT.x + 1.2, 0, PIT.z + 1.6);                      // the middle of the open ground
 const FWD = away.clone().negate();                                       // from the maw toward the temple (screen-in for the wide shots)
@@ -58,7 +48,7 @@ function envCull(tNow) {
     }
     if (!hit) continue;
     hidden++;
-    if (b.idx === null) b.obj.visible = false; else { b.obj.setMatrixAt(b.idx, _zeroM); b.obj.instanceMatrix.needsUpdate = true; }
+    if (b.hide) b.hide(); else if (b.idx === null) b.obj.visible = false; else { b.obj.setMatrixAt(b.idx, _zeroM); b.obj.instanceMatrix.needsUpdate = true; }
   }
   window.__env = { blockers: ENV_BLOCK.length, hidden, rays: rays.length, ms: Math.round(performance.now() - tc0) };
 }
@@ -133,10 +123,26 @@ function scatter(geo, mat, items, opt = {}) {
   (opt.parent || scene).add(im); return im;
 }
 
+/* the ground and the heaving collar round the maw (detailed: a disc with the maw cut out; PS1: coarse rings with baked vertex colours) */
+const ground = LOOK.ps1 ? ps1Ground() : (() => {
+  const groundShape = new THREE.Shape(); groundShape.absarc(0, 0, 40, 0, Math.PI * 2, false);
+  const holePath = new THREE.Path(); holePath.absarc(PIT.x, -PIT.z, RIM, 0, Math.PI * 2, true); groundShape.holes.push(holePath);
+  groundTex.repeat.set(0.18, 0.18);
+  const g = new THREE.Mesh(new THREE.ShapeGeometry(groundShape, 72), M.ground);
+  g.rotation.x = -Math.PI / 2; g.receiveShadow = true; scene.add(g); return g;
+})();
+// the earth around the maw heaves: a ring with real radial segments that pitAnim displaces
+const heaveRing = LOOK.ps1 ? ps1HeaveRing() : (() => {
+  const h = new THREE.Mesh(new THREE.RingGeometry(RIM + 0.02, RIM + 2.2, 56, 9), M.ground);
+  h.rotation.x = -Math.PI / 2; h.position.set(PIT.x, 0.006, PIT.z); h.receiveShadow = true; scene.add(h);
+  const uv = h.geometry.attributes.uv, p = h.geometry.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (p.getX(i) + PIT.x) * 0.18 * 0.5 + 0.5, (p.getY(i) - PIT.z) * 0.18 * 0.5 + 0.5); h.userData.base = Float32Array.from(p.array);
+  return h;
+})();
+
 /* ---------- the ferns she hacks through on the way in (they shake when the machete hits them) ---------- */
 const fernGroups = [];
-const fernLeafMat = envMat({ color: 0xffffff, map: leafTex, vcol: true, side: THREE.DoubleSide, wind: 0.05 });
-const fernLeafGeo = (() => { const list = []; for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2 + (k % 2) * 0.2; list.push({ geo: leafGeo(0.22, 0.7 + (k % 3) * 0.12, 0.9, 0.3, 6, "lance"), m: mat4(0, 0.02, 0, -0.55 - (k % 2) * 0.25, a, 0), color: k % 2 ? 0x6e9a48 : 0x5a8a3c }); } return mergeGeos(list); })();
+const fernLeafMat = LOOK.ps1 ? p1Mat({ map: PT.foliage, cut: true, side: THREE.DoubleSide, wind: 0.05 }) : envMat({ color: 0xffffff, map: leafTex, vcol: true, side: THREE.DoubleSide, wind: 0.05 });
+const fernLeafGeo = LOOK.ps1 ? ps1FernGeo() : (() => { const list = []; for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2 + (k % 2) * 0.2; list.push({ geo: leafGeo(0.22, 0.7 + (k % 3) * 0.12, 0.9, 0.3, 6, "lance"), m: mat4(0, 0.02, 0, -0.55 - (k % 2) * 0.25, a, 0), color: k % 2 ? 0x6e9a48 : 0x5a8a3c }); } return mergeGeos(list); })();
 {
   const r = rnd(21);
   const fernAt = (x, z, s, onPath) => {
@@ -147,11 +153,11 @@ const fernLeafGeo = (() => { const list = []; for (let k = 0; k < 9; k++) { cons
   for (const [u, sd] of [[0.25, 0.95], [0.25, -0.9], [0.52, 1.0], [0.52, -0.95]]) { const p = W0.clone().lerp(W1, u).addScaledVector(side, sd); fernAt(p.x, p.z, 1.15, u < 0.4 ? 1 : 2); }
 }
 // a fallen log across her escape line: she has to vault it
-const logMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.22, 2.6, 12), M.bark);
+const logMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.22, 2.6, LOOK.ps1 ? 6 : 12), M.bark);
 logMesh.position.copy(LOG).setY(0.2); logMesh.rotation.set(0, awayYaw, Math.PI / 2); logMesh.castShadow = logMesh.receiveShadow = true; scene.add(logMesh);
-{ const r = rnd(8); for (let i = 0; i < 4; i++) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.3 + r() * 0.3, 5), M.bark); st.position.copy(LOG).addScaledVector(side, -1.0 + r() * 2).setY(0.3); st.rotation.set(r() * 1.2 - 0.6, 0, r() * 1.2 - 0.6); st.castShadow = true; scene.add(st); }
+{ const r = rnd(8); for (let i = 0; i < 4; i++) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.3 + r() * 0.3, LOOK.ps1 ? 3 : 5), M.bark); st.position.copy(LOG).addScaledVector(side, -1.0 + r() * 2).setY(0.3); st.rotation.set(r() * 1.2 - 0.6, 0, r() * 1.2 - 0.6); st.castShadow = true; scene.add(st); }
   // moss and a shelf fungus on the log
-  const fung = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.025, 9, 1, false, 0, Math.PI), envMat({ color: 0xc8a070 }));
+  const fung = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.025, LOOK.ps1 ? 4 : 9, 1, false, 0, Math.PI), LOOK.ps1 ? lam(0xc8a070) : envMat({ color: 0xc8a070 }));
   for (const [s, y, ry] of [[0.55, 0.3, 0.3], [0.7, 0.24, 0.1], [-0.8, 0.28, 2.9]]) { const f = fung.clone(); f.position.copy(LOG).addScaledVector(side, s).addScaledVector(away, -0.2).setY(y); f.rotation.y = awayYaw + Math.PI / 2 + ry; scene.add(f); }
 }
 // ground tendrils: the clearing itself is part of the organism. They rise at the roar and grope toward her.
@@ -166,11 +172,11 @@ const tendrils = [];
 }
 // things the outline pass must not see: mist, fireflies, sap drips, spores-in-fog, the sky and the far vista
 const noOutline = new THREE.Group(); scene.add(noOutline);
-const mistTex = canvasTex(256, 256, (g, w, h) => { const grd = g.createRadialGradient(128, 128, 8, 128, 128, 128); grd.addColorStop(0, "rgba(255,255,255,0.6)"); grd.addColorStop(0.55, "rgba(255,255,255,0.2)"); grd.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = grd; g.fillRect(0, 0, w, h); });
+const mistTex = LOOK.ps1 ? PT.mist : canvasTex(256, 256, (g, w, h) => { const grd = g.createRadialGradient(128, 128, 8, 128, 128, 128); grd.addColorStop(0, "rgba(255,255,255,0.6)"); grd.addColorStop(0.55, "rgba(255,255,255,0.2)"); grd.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = grd; g.fillRect(0, 0, w, h); });
 const mistMat = new THREE.MeshLambertMaterial({ map: mistTex, transparent: true, opacity: 0.55, depthWrite: false, color: 0x9aa6b8 });
 const mists = [];
 { const r = rnd(123);
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < (LOOK.ps1 ? 9 : 15); i++) {
     const a = r() * Math.PI * 2, rad = 2.6 + r() * 6.5, sz = 3.5 + r() * 4;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz), mistMat);
     m.rotation.set(-Math.PI / 2, 0, r() * 6.3); m.position.set(PIT.x + Math.cos(a) * rad, 0.18 + r() * 0.35, PIT.z + Math.sin(a) * rad);
@@ -215,24 +221,24 @@ function updateAmbient(t, real) {
   for (const fn of envTickers) fn(t, real);
 }
 // what is left of the last one who came this way: a half-buried pack, a skull, a boot, a lantern pole, a journal
-{ const boneM = lam(0xd8d0b8);
+{ const boneM = lam(0xd8d0b8), lo = LOOK.ps1;
   const g = joint(scene, GEAR.x, 0, GEAR.z); g.rotation.y = -herAz + 0.9;
   const mk = (geo, color, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, lam(color)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   mk(new THREE.BoxGeometry(0.42, 0.3, 0.22), 0x6a5a38, 0, 0.12, 0, 0.2, 0, 0.35);
-  mk(new THREE.CylinderGeometry(0.07, 0.07, 0.46, 10), 0x8a6a42, 0.02, 0.3, 0.02, 0, 0, Math.PI / 2 + 0.35);
-  mk(new THREE.CylinderGeometry(0.11, 0.12, 0.09, 14), 0x8a7c5c, 0.55, 0.05, 0.35, 0.3, 0, 0.2);
-  mk(new THREE.CylinderGeometry(0.21, 0.21, 0.012, 18), 0x6a7a5c, 0.55, 0.012, 0.35, 0.3, 0, 0.2);
-  mk(new THREE.TorusGeometry(0.16, 0.025, 6, 20), 0x9a8a6a, -0.45, 0.025, 0.3, Math.PI / 2, 0, 0);
+  mk(new THREE.CylinderGeometry(0.07, 0.07, 0.46, lo ? 6 : 10), 0x8a6a42, 0.02, 0.3, 0.02, 0, 0, Math.PI / 2 + 0.35);
+  mk(new THREE.CylinderGeometry(0.11, 0.12, 0.09, lo ? 7 : 14), 0x8a7c5c, 0.55, 0.05, 0.35, 0.3, 0, 0.2);
+  mk(new THREE.CylinderGeometry(0.21, 0.21, 0.012, lo ? 8 : 18), 0x6a7a5c, 0.55, 0.012, 0.35, 0.3, 0, 0.2);
+  mk(new THREE.TorusGeometry(0.16, 0.025, lo ? 3 : 6, lo ? 8 : 20), 0x9a8a6a, -0.45, 0.025, 0.3, Math.PI / 2, 0, 0);
   mk(new THREE.BoxGeometry(0.12, 0.18, 0.12), 0x3a2a20, -0.2, 0.07, -0.35, 0.2, 0.4, 1.3);
   mk(new THREE.BoxGeometry(0.16, 0.025, 0.22), 0x7a4a30, 0.3, 0.015, -0.3, 0, 0.7, 0);          // journal
-  mk(new THREE.CylinderGeometry(0.012, 0.012, 1.1, 6), 0x3a3a3a, -0.7, 0.4, 0.1, 0, 0, 0.5);      // lantern pole, fallen
-  const sk = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 14), boneM); sk.scale.set(1, 0.86, 1.15); sk.position.set(0.95, 0.06, -0.15); sk.rotation.set(0.35, -0.4, 0.55); sk.castShadow = sk.receiveShadow = true; g.add(sk);
-  for (const sx of [-0.05, 0.05]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), lam(0x0a0806)); e.position.set(sx, 0.015, 0.108); sk.add(e); }
+  mk(new THREE.CylinderGeometry(0.012, 0.012, 1.1, lo ? 3 : 6), 0x3a3a3a, -0.7, 0.4, 0.1, 0, 0, 0.5);      // lantern pole, fallen
+  const sk = new THREE.Mesh(new THREE.SphereGeometry(0.13, lo ? 7 : 18, lo ? 5 : 14), boneM); sk.scale.set(1, 0.86, 1.15); sk.position.set(0.95, 0.06, -0.15); sk.rotation.set(0.35, -0.4, 0.55); sk.castShadow = sk.receiveShadow = true; g.add(sk);
+  for (const sx of [-0.05, 0.05]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.032, lo ? 4 : 8, lo ? 3 : 6), lam(0x0a0806)); e.position.set(sx, 0.015, 0.108); sk.add(e); }
   const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.035, 0.08), boneM); jaw.position.set(0, -0.085, 0.05); sk.add(jaw);
-  for (let k = 0; k < 5; k++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(0.13 - k * 0.012, 0.011, 5, 12, Math.PI), boneM); rib.position.set(1.2 + k * 0.1, -0.03, 0.1); rib.rotation.set(0, Math.PI / 2, 0.25); rib.castShadow = true; g.add(rib); }
+  for (let k = 0; k < 5; k++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(0.13 - k * 0.012, 0.011, lo ? 3 : 5, lo ? 5 : 12, Math.PI), boneM); rib.position.set(1.2 + k * 0.1, -0.03, 0.1); rib.rotation.set(0, Math.PI / 2, 0.25); rib.castShadow = true; g.add(rib); }
   // bones scattered along the drag line to the pit: this has happened before
   const r = rnd(17);
-  for (let i = 0; i < 7; i++) { const p = PIT.clone().addScaledVector(away, 3.4 + r() * 1.3).addScaledVector(side, (r() - 0.5) * 2.4); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.014 + r() * 0.012, 0.016, 0.12 + r() * 0.2, 6), boneM); b.position.set(p.x, 0.02, p.z); b.rotation.set(0, r() * 6, Math.PI / 2 + (r() - 0.5) * 0.3); b.castShadow = true; scene.add(b); }
+  for (let i = 0; i < 7; i++) { const p = PIT.clone().addScaledVector(away, 3.4 + r() * 1.3).addScaledVector(side, (r() - 0.5) * 2.4); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.014 + r() * 0.012, 0.016, 0.12 + r() * 0.2, lo ? 3 : 6), boneM); b.position.set(p.x, 0.02, p.z); b.rotation.set(0, r() * 6, Math.PI / 2 + (r() - 0.5) * 0.3); b.castShadow = true; scene.add(b); }
 }
-const moonDisc = new THREE.Mesh(new THREE.SphereGeometry(3.2, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }));
+const moonDisc = new THREE.Mesh(new THREE.SphereGeometry(3.2, LOOK.ps1 ? 10 : 20, LOOK.ps1 ? 6 : 14), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }));
 moonDisc.position.set(-55, 48, -75); noOutline.add(moonDisc);

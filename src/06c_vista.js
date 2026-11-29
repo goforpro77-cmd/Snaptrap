@@ -3,7 +3,7 @@
    They live in noOutline so the outline pass never draws edges along the horizon. */
 const VISTA = { hazeCol: { value: new THREE.Color(0x8a6aa8) }, lightCol: { value: new THREE.Color(0xffb090) }, dim: { value: 1 }, hazeMin: { value: 0 }, time: ENVU.uTime };
 const vistaGroup = new THREE.Group(); noOutline.add(vistaGroup);
-{
+if (!LOOK.ps1) {   // (the PS1 ground mesh already runs out to the rim of the bowl)
   const r = rnd(840);
   /* --- the jungle floor rises away from the clearing into a shallow bowl --- */
   const NR = 12, NA = 120, R0 = 14.5, R1 = 46;
@@ -50,13 +50,15 @@ const skyline = (rad, y0, hBase, hVar, freq, bumps, seed, mat, gapAz, gapW) => {
   const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.material.side = THREE.DoubleSide; vistaGroup.add(m); return m;
 };
 const WF = at(29, -21), WF_AZ = Math.atan2(WF.z - CLEAR_C.z, WF.x - CLEAR_C.x);
+if (LOOK.ps1) ps1Vista(); else {
 skyline(205, -8, 40, 16, 3, 0, 11, vistaMat(0x6a5a8a, 0x8a74a8, 0.62, 0.3));               // far mountains
 skyline(150, -6, 24, 10, 5, 1.2, 12, vistaMat(0x3e5a5a, 0x5a7a6a, 0.48, 0.6));             // third hills
 skyline(110, -4, 22, 9, 7, 1.6, 13, vistaMat(0x2e4a3a, 0x4a6a44, 0.36, 0.7));              // second hills
 skyline(75, -3, 15, 6, 9, 2.0, 14, vistaMat(0x23402c, 0x3e6236, 0.24, 0.8));               // first hills
 skyline(44, -1, 13, 4, 13, 2.4, 15, vistaMat(0x1a3220, 0x37582e, 0.1, 0.85), WF_AZ, 0.32);  // the treeline around the bowl, parted for the falls
+}
 /* --- the cliff and the waterfall, framed left of the pyramid --- */
-const waterfall = (() => {
+const waterfall = LOOK.ps1 ? ps1Waterfall() : (() => {
   const grp = new THREE.Group(); scene.add(grp); const grpN = new THREE.Group(); noOutline.add(grpN);
   const yaw = Math.atan2(CLEAR_C.x - WF.x, CLEAR_C.z - WF.z); grp.position.copy(WF); grp.rotation.y = yaw; grpN.position.copy(WF); grpN.rotation.y = yaw;
   const H = 21, Wd = 17;
@@ -129,7 +131,7 @@ const shafts = [];
   }
 }
 envTickers.push((t, real) => {
-  waterfall.wMat.uniforms.time.value = real;
+  waterfall.wMat.uniforms.time.value = real; if (waterfall.tick) waterfall.tick(real);
   shafts.forEach((m) => { m.material.opacity = 0.12; m.visible = VISTA.shafts > 0; m.scale.x = 1 + 0.15 * Math.sin(real * 0.3 + m.userData.ph); });
 });
 VISTA.shafts = 1;
