@@ -14,6 +14,7 @@ suffix to slot between existing ones (e.g. `08a_physics.js` runs after `08_chara
 | 02_layout.js | world layout: PIT, LOG, ANCHOR, path, `side`/`away` | frozen (positions drive every pose and shot) |
 | 03_audio.js | procedural audio | frozen |
 | 04_textures.js, 04a_env_textures.js, 05_renderer.js, 06_environment.js, 06a_ruins.js, 06b_jungle.js, 06c_vista.js, 15_post.js, 16_sky.js | ground, foliage, temple ruins and stone face, waterfall vista, dusk sky, lights, post | environment |
+| 03z_ps1_paint.js, 05z_ps1_world.js, 16a_ps1_finish.js | the PS1 set: palette texture painter (`ps1Tex`, `PT.*`), the low-poly world builders (`ps1Ground/Ruins/Jungle/Vista/Waterfall/Sky`), the scene-wide finish pass + `window.__ps1` tunables | environment |
 | 07_maw.js, 07a_gut.js, 12_maw_anim.js, 12a_gut_anim.js, 12b_strands.js | the pit maw, throat, gullet, stomach, their soft-body animation, sap strands | creature |
 | 08_character.js, 08a_char_body.js, 08b_char_head.js, 08c_char_gear.js, 11_apply_pose.js, 11a_char_physics.js | the serval explorer: rig, textures, body, head, gear, spring physics | character |
 | 11b_body_proxy.js | her body as capsules (`BP`, `updateBodyProxy()`), the flesh walls' clamp helpers, keeping her inside the gut (`herContain`), the sphincter lobes giving way; API at the top of the file | character / creature |
@@ -78,3 +79,28 @@ them to bones plus swapped painted eye/mouth textures (very PS1).
 0..1 per item: `shirt, sleeves, shorts, socks, boots, gloves, bandana, stain, acid, wet, grime`. Damage reads as frayed and ripped
 edges, torn sleeves and hems, holes in fabric over fabric or fur, scorch and acid stains, a shredded bandana, scuffed boots.
 Her clothing stays on and keeps her covered throughout: no progressive undressing, nothing that exposes her body.
+
+## The PS1 look (LOOK.ps1 and the `ps1` style)
+
+Two independent layers. The **`ps1` style** (any model set) is the post side: a 320-wide target, vertex snap, and the console's 24 -> 15 bit
+step (5 bits a channel through its 4x4 ordered-dither table). The **PS1 model set** (`LOOK.ps1`) adds what belongs to the geometry and
+the materials: affine texture mapping, fog in bands, nearest-filtered small textures, no shadow maps, a blob shadow under her.
+
+* **Shader patch** (`setSnap` / `ps1Shader`, 15_post.js): compiled into every non-`ShaderMaterial` in `scene` and `overlay` each time
+  `applyStyle` runs, chained after the material's own `onBeforeCompile` (envMat extras, `chainShader` flesh, wind...). It only touches
+  `#include <project_vertex>`, `void main() {` and `#include <fog_fragment>`, so skinning, morph targets and instancing keep working; a
+  material whose hook removed those is left alone. Affine mapping works by redefining `vUv` inside `main()`, so custom fragment code
+  that reads `vUv` there warps with everything else.
+  Opt out per material: `material.userData.noPs1 = true` (no affine mapping, no fog bands, keeps its Phong highlight),
+  `material.userData.noSnap = true` (no vertex snap). `ShaderMaterial`s are never patched.
+* **Finish pass** (16a_ps1_finish.js, LOOK.ps1 only; runs after every model exists): every `map/alphaMap/emissiveMap/...` goes to
+  nearest filtering without mipmaps (`texture.ps1Keep = true` opts a texture out), Phong materials get a broad dim sheen instead of a
+  per-pixel highlight, `renderer.shadowMap.enabled = false`, and a blob shadow follows her hips.
+* **Tuning**: `window.__ps1.set({ affine: 0..1, snapX, snapY, fogBands, jitter, levels, dither, shadows, blob })`, `window.__ps1.get()`.
+  `window.__r` is the renderer; `node tools/perf_info.js --html build.html` prints draw calls and triangles a frame for both sets.
+* **World** (05z_ps1_world.js): merged meshes, one per small painted texture (`PT.brick/stone/flag/glyph/column/bark/...`), plants as
+  alpha-cut cards from one 256 px atlas (`P1_ATLAS`), vertex colours baked by `p1Bake` (contact AO, moss, shade). Faces are split into
+  <= ~2.6 m cells because affine mapping needs small polygons: keep new PS1 geometry under ~2 m a triangle near the action.
+  A material shared between an `InstancedMesh` with instance colours and one without breaks in r128 (one program per material):
+  give each its own (`foliage` / `foliageM`).
+* `tools/shoot.js --models ps1|detailed` and `node tools/seek_test.js build.html three.js ps1` select the set (localStorage `snaptrap-models`).

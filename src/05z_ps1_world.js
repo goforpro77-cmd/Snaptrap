@@ -277,7 +277,7 @@ function ps1Jungle() {
   const scatter2 = (geo, mat, items, opt = {}) => scatter(geo, mat, items, { ...opt, cast: false });
   const ringPick = (n, r0, r1, pad, filt) => { const out = []; for (let i = 0; i < n * 4 && out.length < n; i++) { const a = r() * Math.PI * 2, rad = r0 + Math.sqrt(r()) * (r1 - r0), x = CLEAR_C.x + Math.cos(a) * rad, z = CLEAR_C.z + Math.sin(a) * rad; if (envKeepOut(x, z, pad)) continue; if (filt && !filt(x, z)) continue; out.push([x, z]); } return out; };
   const inTempleView = (x, z) => { const p = new V(x - PIT.x, 0, z - PIT.z), f = p.dot(FWD), s = p.dot(side); return (f > 9 && s > -11 && s < 13) || (f > 5.5 && s > 3 && s < 15); };
-  const proto = (fn) => { const G = P1G(); fn(G); return p1Geo(G); }, D = [0.5, 0.56, 0.5], L = [1.1, 1.1, 1.0];
+  const proto = (fn) => { const G = P1G(); fn(G); return p1Geo(G); }, D = [0.46, 0.54, 0.48], L = [0.96, 1.0, 0.88];
   /* prototypes: a few alpha-cut cards each */
   const bananaGeo = proto((G) => { for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + (k % 2) * 0.4; p1Card(G, mat4(Math.sin(a) * 0.08, 0, Math.cos(a) * 0.08, 0.5 + (k % 3) * 0.16, a, 0), 0.62, 1.5 + (k % 3) * 0.22, p1uv("leaf"), 2, 0.5, D, L); } });
   const fernGeo = P1W.fernGeo;

@@ -154,6 +154,7 @@ const fernLeafGeo = LOOK.ps1 ? ps1FernGeo() : (() => { const list = []; for (let
 }
 // a fallen log across her escape line: she has to vault it
 const logMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.22, 2.6, LOOK.ps1 ? 6 : 12), M.bark);
+if (LOOK.ps1) { const uv = logMesh.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * 2.5); }   // bark at the world's texel density
 logMesh.position.copy(LOG).setY(0.2); logMesh.rotation.set(0, awayYaw, Math.PI / 2); logMesh.castShadow = logMesh.receiveShadow = true; scene.add(logMesh);
 { const r = rnd(8); for (let i = 0; i < 4; i++) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.3 + r() * 0.3, LOOK.ps1 ? 3 : 5), M.bark); st.position.copy(LOG).addScaledVector(side, -1.0 + r() * 2).setY(0.3); st.rotation.set(r() * 1.2 - 0.6, 0, r() * 1.2 - 0.6); st.castShadow = true; scene.add(st); }
   // moss and a shelf fungus on the log
