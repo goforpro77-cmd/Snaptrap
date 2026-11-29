@@ -121,6 +121,24 @@ the materials: affine texture mapping, fog in bands, nearest-filtered small text
   give each its own (`foliage` / `foliageM`).
 * `tools/shoot.js --models ps1|detailed` and `node tools/seek_test.js build.html three.js ps1` select the set (localStorage `snaptrap-models`).
 
+## The PS1 character and the wear system (character chunks)
+
+* `08_character.js` core (palette, detailed textures, materials, rig, `loft`/`addGeo`, `armIK`, the wear shader) · `08a/08b/08c` the detailed
+  body / head / gear (skipped or dropped under `LOOK.ps1`) · `08d_ps1_body.js`, `08e_ps1_head.js` the PS1 set · `08f_char_build.js` turns the
+  buffers into meshes for whichever set is active (buffers whose material is not `ps1*` are dropped under `LOOK.ps1`, so a chunk that
+  built detailed geometry without checking `LOOK` costs load time only).
+* PS1 set: ~2,560 triangles, 7 draw calls, one 512x256 atlas (`P1.tex`, nearest, graded and cut to 15 bit), three materials on it
+  (`ps1` opaque, `ps1c` double-sided cut-out, `ps1f` face decals). Kit helpers are `p1cTube / p1cBand / p1cQuad / p1cBox / p1Strip`
+  (the world's own `p1Tube / p1Quad / p1Box` live in 05z). Same bones and `R.*` handles; it reuses the head bones 08b makes and
+  creates them itself if they are missing. `window.__p1` exposes the atlas canvas and rects.
+* PS1 face: `R.faceApply = p1FaceUpdate(FACE, P, t)` (called by `faceStep`) poses the jaw and brow bones and swaps
+  the UVs of the eye quads (lid: wide / open / half / squint / closed x pupil x gaze), the mouth quad (rest, smile, frown, A, scream,
+  O, U, E, M, F, snarl, clench) and the tear quads. The jaw (`R.mouth`), ears and brows are bone-driven like the detailed head.
+* Wear: `WEAR` + `updateWear(t, P)` in `11d_wear.js` (pure function of time; an escape freezes it; `window.__wearT` overrides for
+  look-dev). Every skinned vertex carries `wearA = (item id, tear vulnerability, what a tear shows, soiling)`, set with `wtag()` while
+  building (`p1Tag()` per triangle in the PS1 kit). The shader (`wearShader`, on every skinned character material) opens tears where
+  `WEAR[item] * vulnerability` beats a bind-space noise, and tints grime / sap / wet / acid. Vulnerability is zero over her chest,
+  hips and groin on every garment, in both sets: new clothing geometry must keep that.
 **Creature soft body** (07b_softbody.js; goals in 12_maw_anim.js / 12a_gut_anim.js). Funnel, gullet and stomach are mass-spring cages
 (one radial stretch per node, sprung to story goals, neighbour-coupled, volume pressure, held off her by the body proxy), skinned onto a
 fine grid that is clamped out past her per vertex; petals are sprung torsional chains. Seek-safe (reset + pre-roll). The low-poly build

@@ -12,7 +12,7 @@ function gripAt(t, left) {   // how closed each hand is: holding the machete / t
   return 0;
 }
 function applyPoseCore(P, t) {
-  if (window.__charRest) { const o = window.__charRest, Q = basePose(); Q.hip.fromArray(o.pos); Q.yaw = o.yaw || 0; Q.lSh = [0.05, 0.12]; Q.rSh = [0.05, -0.12]; Q.lEl = Q.rEl = -0.2; Object.assign(Q, o.P || {}); P = Q; }
+  if (window.__charRest) { const o = window.__charRest, Q = basePose(); P.ikFootL = P.ikFootR = null; Q.hip.fromArray(o.pos); Q.yaw = o.yaw || 0; Q.lSh = [0.05, 0.12]; Q.rSh = [0.05, -0.12]; Q.lEl = Q.rEl = -0.2; Object.assign(Q, o.P || {}); P = Q; }
   char.position.copy(P.hip);
   char.rotation.set(P.pitch, P.yaw, P.roll);
   SEC_REST.forEach((b) => b.quaternion.copy(b.userData.rest0));
@@ -58,7 +58,7 @@ function applyPose(P, t) {
   applyPoseCore(P, t);
   char.updateMatrixWorld(true);
   secondaryMotion(t, main, P);
-  if (main) { lostPropsAt(t);
+  if (main) { lostPropsAt(t); updateWear(t, P);
     const inside = escapeAt === null && t > T_SNAP + 0.1 && t < T_AFTER - 0.2;
     if (R.recvShadow !== inside) { R.recvShadow = inside; R.meshes.forEach((m) => { m.receiveShadow = inside && m.userData.recv; }); } }
 }

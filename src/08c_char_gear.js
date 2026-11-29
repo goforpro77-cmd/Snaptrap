@@ -1,16 +1,17 @@
-/* ---------- gear: bandana, belt + buckle, hip pouch, thigh strap, shoulder strap, boots, backpack + bedroll; then build the meshes ---------- */
-{
+/* ---------- gear: bandana, belt + buckle, hip pouch, thigh strap, shoulder strap, boots, backpack + bedroll (the meshes are built in 08f) ---------- */
+if (!LOOK.ps1) {
   const surfPath = (pts, off, n) => { const cr = new THREE.CatmullRomCurve3(pts.map(([y, a]) => new V(y, a, 0))); return (s) => { const q = cr.getPoint(s); return { p: torsoPt(q.x, q.y, off), a: q.y, y: q.x }; }; };
   /* ---- bandana: a wrinkled band round the neck, a triangle over the chest, a knot with two short tails at the side ---- */
+  wtag("bandana", 0.3, 0);
   loft("skin", "bandana", { n: 6, seg: 36, capS: 1, capE: 1, capLen: 0.3, ring: (s) => { const y = lerp(0.553, 0.6, s); return { c: new V(0, y, lerp(0.002, -0.004, s)), rx: lerp(0.083, 0.06, s), rz: lerp(0.08, 0.06, s), rzB: lerp(0.07, 0.058, s), e: 2 }; },
     bump: (p, d) => 0.0045 * Math.sin(Math.atan2(d.z, d.x) * 7 + p.y * 90), w: torsoW, uv: (s, a) => [a * 3, s * 0.6] });
-  { const B = gbuf("skin", "bandana"), b0 = B.n, NU = 8, NV = 8;
+  { const B = gbuf("skin", "bandana"), b0 = B.n, NU = 8, NV = 8; wtag("bandana", (p) => 0.25 + 0.75 * sm(0.565, 0.5, p.y), 0);
     for (let i = 0; i <= NV; i++) for (let j = 0; j <= NU; j++) { const v = i / NV, u = j / NU * 2 - 1, y = lerp(0.578, 0.485, v), hw = 0.062 * (1 - v) + 0.004;
       const x = u * hw, base = torsoPt(y, Math.acos(clamp(x / torsoRing(y).rx, -1, 1)), 0.026 + 0.004 * (1 - Math.abs(u)) + 0.008 * (1 - v));
       pushVert(B, base, new V(0, 0.2, 1).normalize(), 0.5 + u * 0.4, v, torsoW(base)); }
     for (let i = 0; i < NV; i++) for (let j = 0; j < NU; j++) { const q0 = b0 + i * (NU + 1) + j, q1 = q0 + NU + 1; B.idx.push(q0, q1, q0 + 1, q0 + 1, q1, q1 + 1); }
     const kp = torsoPt(0.567, 1.05, 0.035), knot = mkBone(R.spine, kp.x, kp.y - 0.15, kp.z, "knot");
-    addGeo("skin", "bandana", new THREE.SphereGeometry(1, 10, 8), M4(kp.x, kp.y, kp.z, 0.3, 0.2, 0.4, 0.016, 0.013, 0.012), torsoW(kp));
+    wtag("bandana", 0.15, 0); addGeo("skin", "bandana", new THREE.SphereGeometry(1, 10, 8), M4(kp.x, kp.y, kp.z, 0.3, 0.2, 0.4, 0.016, 0.013, 0.012), torsoW(kp)); wtag("bandana", 0.9, 0);
     [[-0.5, 0.05], [0.45, 0.042]].forEach(([ang, len]) => { const tb = mkBone(R.spine, kp.x, kp.y - 0.15, kp.z + 0.004, "bandanaTail"); tb.rotation.z = ang; R.bandanaTails.push(tb); });
     char.updateMatrixWorld(true);
     R.bandanaTails.forEach((tb, i) => { const len = [0.05, 0.042][i], m = tb.matrixWorld;
@@ -19,6 +20,7 @@
   }
 
   /* ---- belt: wide leather with a big silver buckle ---- */
+  wtag("gear");
   loft("skin", "strap", { n: 4, seg: 44, ring: (s) => { const r = torsoRing(lerp(0.096, 0.13, s), 0.021); return r; }, bump: (p, d) => torsoBump(p, d, true), w: torsoW, uv: (s, a) => [s, a * 9] });
   { const bp = torsoPt(0.113, Math.PI / 2, 0.026), F = (x, y, w, h) => addGeo("skin", "metal", new THREE.BoxGeometry(w, h, 0.006), M4(bp.x + x, bp.y + y, bp.z + 0.002), torsoW(bp), { col: SILVER });
     F(0, 0.019, 0.05, 0.007); F(0, -0.019, 0.05, 0.007); F(-0.022, 0, 0.007, 0.044); F(0.022, 0, 0.007, 0.044); F(0.004, 0, 0.004, 0.034);
@@ -49,6 +51,7 @@
 
   /* ---- boots: chunky lace-ups. The foot is a loft from heel to toe on the ankle bone, a thick dark sole underneath ---- */
   const footP = profile([[-0.06, 0.034, 0.028, -0.032], [-0.03, 0.039, 0.032, -0.034], [0.01, 0.042, 0.018, -0.034], [0.05, 0.045, 0.0, -0.034], [0.09, 0.046, -0.01, -0.034], [0.13, 0.042, -0.012, -0.034], [0.16, 0.032, -0.015, -0.034]]);
+  wtag("boots");
   for (const L of [R.legL, R.legR]) {
     const fm = bwm(L.ft), wf = [[L.ft, 1]];
     loft("skin", "boot", { n: 18, seg: 22, capS: 2, capE: 3, ref: new V(0, 1, 0), ring: (s) => { const z = lerp(-0.06, 0.16, s), [, hw, top, bot] = footP(z); return { c: new V(L.s * 0.003, (top + bot) / 2, z).applyMatrix4(fm), rx: hw, rz: (top - bot) / 2, e: 3 }; },
@@ -59,6 +62,7 @@
     addGeo("skin", "bootCuff", new THREE.BoxGeometry(0.018, 0.03, 0.005), M4(L.s * 0.08 + legRing(L, -0.72).c.x - L.s * 0.08, -0.715, -0.055, 0.2), legW(L, -0.72));
   }
 
+  wtag("gear");
   /* ---- backpack: a big rounded leather pack with a flap, front pocket, side pockets, a bedroll strapped on top. Static mesh on its own anchor ---- */
   R.packAnchor = joint(R.spine, 0, 0.36, -0.098); R.pack = new THREE.Group(); R.packAnchor.add(R.pack);
   const K = R.pack, nw = () => [];
@@ -91,34 +95,5 @@
     const bk = pth(0.36).p; addGeo("packStraps", "metal", new THREE.BoxGeometry(0.026, 0.02, 0.005), M4(bk.x, bk.y, bk.z + 0.004), torsoW(bk), { col: SILVER });
   }
 
-  /* ================= build the meshes ================= */
-  R.claws = [...R.armL.claws, ...R.armR.claws];
-  char.updateMatrixWorld(true);
-  const skeleton = new THREE.Skeleton(BONES);
-  R.skel = skeleton; R.meshes = []; let tris = 0;
-  for (const B of GBUF.values()) {
-    // wind every triangle to agree with its vertex normals (hand-built sheets: shirt, collar, bandana, brim, flap), so double-sided cloth lights the right way out
-    for (let i = 0; i < B.idx.length; i += 3) { const [a, b, c] = [B.idx[i], B.idx[i + 1], B.idx[i + 2]], P3 = (k) => new V(B.pos[k * 3], B.pos[k * 3 + 1], B.pos[k * 3 + 2]);
-      const fn = new V().crossVectors(P3(b).sub(P3(a)), P3(c).sub(P3(a))), vn = new V(B.nrm[a * 3] + B.nrm[b * 3] + B.nrm[c * 3], B.nrm[a * 3 + 1] + B.nrm[b * 3 + 1] + B.nrm[c * 3 + 1], B.nrm[a * 3 + 2] + B.nrm[b * 3 + 2] + B.nrm[c * 3 + 2]);
-      if (fn.dot(vn) < 0) { B.idx[i + 1] = c; B.idx[i + 2] = b; } }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(B.pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(B.nrm, 3));
-    g.setAttribute("uv", new THREE.Float32BufferAttribute(B.uv, 2)); g.setAttribute("color", new THREE.Float32BufferAttribute(B.col, 3));
-    g.setIndex(B.idx); tris += B.idx.length / 3;
-    const skinned = typeof B.target === "string";
-    let m;
-    if (skinned) {
-      g.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(B.si, 4)); g.setAttribute("skinWeight", new THREE.Float32BufferAttribute(B.sw, 4));
-      m = new THREE.SkinnedMesh(g, cmat(B.mat, true)); m.frustumCulled = false; char.add(m); m.bind(skeleton);
-      if (B.target === "packStraps") (R.packStraps = R.packStraps || []).push(m);
-    } else { g.computeBoundingSphere(); m = new THREE.Mesh(g, cmat(B.mat, false)); B.target.add(m); }
-    // shadows: she always casts. Receiving is switched per frame in applyPose (a uniform, no recompile): off out in the open, where the
-    // lantern's small shadow map and the moon's grazing angle only put blocky acne on cloth and fur; on inside the plant, where the walls darken her
-    m.castShadow = !(B.mat === "glint" || B.mat === "mouth" || B.mat === "eye"); m.receiveShadow = false; m.userData.recv = skinned && B.mat !== "eye" && B.mat !== "glint";
-    m.material.shadowSide = THREE.BackSide;
-    R.meshes.push(m);
-  }
-  R.stats = { tris, meshes: R.meshes.length, bones: BONES.length }; window.__charStats = R.stats;
-  GBUF.clear();
+  wtag();
 }
-window.__charDbg = { char, R, scene };   // look-dev hook (scratch scripts add lights / pose her in a neutral stance)
