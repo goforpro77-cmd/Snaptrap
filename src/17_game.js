@@ -168,7 +168,9 @@ function setQuality(pref, level) {
   if (lampLight.castShadow !== lampSh) { lampLight.castShadow = lampSh; scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => m.needsUpdate = true); }); }
   const big = Q.level === "high" ? 2048 : 1024;                  // the sun/moon shadow map
   if (moon.shadow.mapSize.x !== big) { moon.shadow.mapSize.set(big, big); if (moon.shadow.map) { moon.shadow.map.dispose(); moon.shadow.map = null; } }
-  document.querySelectorAll("[data-quality]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.quality === pref));
+  document.querySelectorAll("[data-models]").forEach((b) => { b.setAttribute("aria-pressed", b.dataset.models === LOOK.models);
+  b.onclick = () => { if (b.dataset.models === LOOK.models) return; try { localStorage.setItem("snaptrap-models", b.dataset.models); if (b.dataset.models === "ps1") localStorage.setItem("snaptrap-style", "ps1"); } catch (e) {} location.reload(); }; });
+document.querySelectorAll("[data-quality]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.quality === pref));
   $("o-quality").textContent = pref === "auto" ? `Auto (${Q.level})` : pref[0].toUpperCase() + pref.slice(1);
   makeTargets(); renderer.shadowMap.needsUpdate = true;
   if (pref === "auto" && Q.level === "low") toast("QUALITY: LOW (AUTO) · SETTINGS TO CHANGE");
@@ -216,7 +218,8 @@ function frame(now) {
   pitAnim(t); gutAnim(t, real);
   const lean = S.clutter === "lean";
   pitGroup.userData.nodules.visible = !lean; spores.visible = !lean || t < T_EDGE; teethRings[3].visible = teethRings[4].visible = !lean;
-  const imp = impactAt(t); post.uniforms.invert.value = imp > 0 ? 1 : 0; $("impact-fx").classList.toggle("on", imp > 0);
+  const imp = impactAt(t); post.uniforms.invert.value = imp;   // 0..1: a punch, not a full inversion (see 15_post)
+  $("impact-fx").classList.toggle("on", imp > 0);
   scene.updateMatrixWorld(true);
   updateVines(t, vineTargets());
   lanternAt(t); macheteAt(t); toothAt(t);
@@ -250,12 +253,12 @@ function frame(now) {
   }
   if (!reduceMotion) {
     let a = 0;
-    const kick = (t0, amp, k) => { if (t > t0 && t < t0 + 0.8) a = Math.max(a, amp * Math.exp(-(t - t0) * k)); };
+    const kick = (t0, amp, k) => { if (t > t0 && t < t0 + 0.8) a = Math.max(a, 0.55 * amp * Math.exp(-(t - t0) * k)); };   // 0.55: hits read, without rattling the frame
     kick(snapT(), 0.16, 6); kick(T_BURST, 0.12, 6); kick(T_TRIP + 0.45, 0.06, 8); kick(T_WHIP + 0.08, 0.05, 9); kick(T_LOG + 0.2, 0.03, 9); if (escapeAt !== null) kick(escapeAt, 0.09, 6);
     const pre = (x) => escapeAt === null || escapeAt > x;
     if (pre(T_POP)) { kick(T_GULP, 0.08, 7); kick(T_SPLASH, 0.05, 8); kick(T_STAB, 0.09, 6); kick(T_CLENCH, 0.05, 3); for (let i = 0; i < 3; i++) kick(T_POUND + 0.1 + i * 0.48, 0.03, 10); }
     if (pre(T_POP)) kick(T_POP, 0.09, 7); if (pre(T_YANK)) kick(T_YANK, 0.07, 8); if (pre(T_TOOTH)) kick(T_TOOTH, 0.06, 9); if (pre(T_BITEHIT)) kick(T_BITEHIT, 0.07, 8); if (pre(T_LUNGE)) kick(T_LUNGE + 0.1, 0.04, 9);
-    post.uniforms.shock.value = Math.min(1, a * 7);
+    post.uniforms.shock.value = Math.min(0.6, a * 5);
     const danger = escapeAt === null ? sm(T_TRIP, T_EDGE, t) * (t < T_SNAP ? 1 : 0) : 0;
     a = (a + 0.006 + 0.012 * danger) * S.hand;
     cam.position.add(new V(Math.sin(real * 91) * a, Math.sin(real * 77 + 1) * a, Math.sin(real * 63 + 2) * a));
@@ -275,14 +278,14 @@ function frame(now) {
     if (t >= snapT()) flash = reduceMotion ? 0 : Math.max(0, 1 - (t - snapT()) / 0.1) * 0.35;
     fade = 1 - 0.5 * sm(cardT(), cardT() + 1.2, t);
   } else if (t >= T_SNAP) {
-    flash = reduceMotion ? 0 : Math.max(0, 1 - (t - T_SNAP) / 0.12) * 0.85;
+    flash = reduceMotion ? 0 : Math.max(0, 1 - (t - T_SNAP) / 0.12) * 0.5;
     fade = 1 - sm(T_SNAP + 0.1, T_BLACK0, t);
     fade = Math.max(fade, 0.9 * sm(T_IN - 0.25, T_IN + 0.6, t) * (1 - sm(T_BLACK - 1.1, T_BLACK, t)));
     fade = Math.max(fade, 0.75 * sm(T_BONES, T_BONES + 1.0, t) * (1 - sm(T_BONES_END - 0.7, T_BONES_END, t)));
     fade = Math.max(fade, 0.92 * sm(T_AFTER, T_AFTER + 0.5, t));
     fade *= 1 - 0.55 * sm(T_CARD - 0.3, T_CARD + 0.9, t);
   }
-  if (!reduceMotion && escapeAt === null) { for (const [t0, len, amt] of [[T_POP, 0.1, 0.2], [T_TOOTH, 0.08, 0.3], [T_BURST, 0.12, 0.25], [T_BITEHIT, 0.06, 0.2], [T_WHIP + 0.08, 0.05, 0.12], [T_GULP, 0.1, 0.2], [T_STAB, 0.08, 0.3]]) if (t >= t0 && t < t0 + len) flash = Math.max(flash, amt * (1 - (t - t0) / len)); }
+  if (!reduceMotion && escapeAt === null) { for (const [t0, len, amt] of [[T_POP, 0.1, 0.1], [T_TOOTH, 0.08, 0.14], [T_BURST, 0.12, 0.12], [T_BITEHIT, 0.06, 0.1], [T_WHIP + 0.08, 0.05, 0.06], [T_GULP, 0.1, 0.1], [T_STAB, 0.08, 0.14]]) if (t >= t0 && t < t0 + len) flash = Math.max(flash, amt * (1 - (t - t0) / len)); }
   post.uniforms.fade.value = fade; post.uniforms.flash.value = flash;
 
   if (Q.frameN % (Q.level === "high" ? 1 : Q.level === "medium" ? 2 : 3) === 0) renderer.shadowMap.needsUpdate = true;   // shadows refresh at 60/30/20 Hz

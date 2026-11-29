@@ -59,3 +59,22 @@ Inside the creature `gutClear`/`gutProject` (14_camera.js) describe the space a 
 
 Two chunks declaring the same top-level name is a SyntaxError that kills the whole page. Run
 `node tools/check_names.js src` (needs `npm i acorn`) after adding helpers.
+
+## Shared contracts for the PS1 / soft-body / expression wave
+
+**`LOOK`** (01_core.js): `LOOK.ps1` is true when the authentic low-poly model set is chosen. It is read once at load; every chunk that
+builds geometry or paints textures builds ONLY the chosen variant. Switching (Settings → Models) reloads the page. Both variants
+must keep the same rig, names, scene-graph handles and timings, so poses, shots, the body proxy and the clip check work on both.
+
+**`FACE`** (owned by the expression chunk, 11c_face.js; written every frame by `updateFace(P, t)` just before applyPose's face step).
+Every model reads it to pose its face. All values 0..1 unless noted:
+`browL, browR` (raise) · `browKnit` (angry/worried pinch) · `browSad` (inner ends up) · `lidL, lidR` (upper lid close) · `squint` (lower lid up) ·
+`eyeX, eyeY` (-1..1 gaze in head space) · `pupil` (dilation) · `blink` · `jaw` (open) · `mouthWide` (corners out) · `mouthSmile` (-1 frown..1 smile) ·
+`snarl` (upper lip up, teeth) · `teeth` (clench, teeth shown) · `cheek` (cheek raise) · `nose` (scrunch) · `earsBack` · `earsUp` · `tear` (wet eyes) ·
+`viseme` ("rest"|"A"|"E"|"O"|"U"|"M"|"F") for dialogue flaps. The detailed head maps these to its bones/morphs; the PS1 head may map
+them to bones plus swapped painted eye/mouth textures (very PS1).
+
+**`WEAR`** (owned by the character chunk, 11d_wear.js; `updateWear(t)` each frame): progressive damage to her clothes and gear,
+0..1 per item: `shirt, sleeves, shorts, socks, boots, gloves, bandana, stain, acid, wet, grime`. Damage reads as frayed and ripped
+edges, torn sleeves and hems, holes in fabric over fabric or fur, scorch and acid stains, a shredded bandana, scuffed boots.
+Her clothing stays on and keeps her covered throughout: no progressive undressing, nothing that exposes her body.

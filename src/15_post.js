@@ -53,7 +53,7 @@ const post = new THREE.ShaderMaterial({
         float bit = step(dith(p) + 0.0078, lum);
         if (edges > 0.5 && fade > 0.5 && edgeAt(uv, px) > 0.5) bit = lum > 0.35 ? 0.0 : 1.0;
         if (o.a > 0.5 && fade > 0.3) bit = lum > 0.5 ? 0.0 : 1.0;
-        if (invert > 0.5) bit = 1.0 - bit;
+        if (invert > 0.6) bit = 1.0 - bit;
         gl_FragColor = vec4(mix(cDark, cLight, bit), 1.0);
         return;
       }
@@ -141,7 +141,7 @@ const post = new THREE.ShaderMaterial({
         col += (ign(gl_FragCoord.xy) - 0.5) * 0.05;
       }
       col = col * fade + flash;
-      if (invert > 0.5) col = 1.0 - col;
+      if (invert > 0.0) { float k = invert * 0.55; col = mix(col, (col - 0.5) * 1.35 + 0.5 + vec3(0.07, 0.0, -0.03), k); }   // impact: contrast + warmth, no hue flip
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
     }`,
   depthTest: false, depthWrite: false,

@@ -133,7 +133,7 @@ body.nohud #grip, body.nohud #chapter, body.nohud #bark { display: none !importa
 #skip { position: fixed; z-index: 6; right: calc(var(--gap) + env(safe-area-inset-right, 0px)); top: calc(var(--lb) + 14px + env(safe-area-inset-top, 0px)); font: 400 11px var(--font-display); letter-spacing: .12em; padding: 8px 12px; opacity: .85; }
 body.clean #skip { display: none !important; }
 #impact-fx { position: fixed; inset: -20vmax; z-index: 2; pointer-events: none; opacity: 0; background: repeating-conic-gradient(from 0deg at 50% 50%, transparent 0deg 7deg, var(--paper) 7deg 8.2deg); mask: radial-gradient(circle at 50% 50%, transparent 24%, #000 62%); -webkit-mask: radial-gradient(circle at 50% 50%, transparent 24%, #000 62%); mix-blend-mode: difference; }
-#impact-fx.on { opacity: .9; }
+#impact-fx.on { opacity: .35; }
 #toast { position: fixed; z-index: 9; left: 50%; top: 14px; transform: translateX(-50%); background: var(--paper); color: var(--ink); font: 400 11px var(--font-display); letter-spacing: .12em; padding: 6px 12px; opacity: 0; transition: opacity .3s; pointer-events: none; }
 #toast.show { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { #card h1, #qte button, #qte.danger .qlabel, #title .press, #coin, #bark.loud, #grip.low .lbl { animation: none; } #card, #title { transition: none; } }
@@ -251,6 +251,10 @@ body.clean #skip { display: none !important; }
     <div class="ctl"><div class="seg" role="group" aria-label="Camera mode">
       <button id="c-cine" aria-pressed="true">Cinematic</button>
       <button id="c-free" aria-pressed="false">Free orbit</button>
+    </div></div>
+    <div class="ctl"><label>Models</label><div class="seg" role="group" aria-label="Models">
+      <button data-models="detailed" aria-pressed="true" title="Smooth, detailed models">Detailed</button>
+      <button data-models="ps1" aria-pressed="false" title="Authentic low-poly PS1 models with small painted textures (reloads)">PS1</button>
     </div></div>
     <div class="ctl"><label>Quality <output id="o-quality">Auto</output></label><div class="seg" role="group" aria-label="Quality">
       <button data-quality="auto" aria-pressed="true" title="Starts on Medium and drops to Low if frames run slow">Auto</button>

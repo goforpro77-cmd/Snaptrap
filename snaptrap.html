@@ -133,7 +133,7 @@ body.nohud #grip, body.nohud #chapter, body.nohud #bark { display: none !importa
 #skip { position: fixed; z-index: 6; right: calc(var(--gap) + env(safe-area-inset-right, 0px)); top: calc(var(--lb) + 14px + env(safe-area-inset-top, 0px)); font: 400 11px var(--font-display); letter-spacing: .12em; padding: 8px 12px; opacity: .85; }
 body.clean #skip { display: none !important; }
 #impact-fx { position: fixed; inset: -20vmax; z-index: 2; pointer-events: none; opacity: 0; background: repeating-conic-gradient(from 0deg at 50% 50%, transparent 0deg 7deg, var(--paper) 7deg 8.2deg); mask: radial-gradient(circle at 50% 50%, transparent 24%, #000 62%); -webkit-mask: radial-gradient(circle at 50% 50%, transparent 24%, #000 62%); mix-blend-mode: difference; }
-#impact-fx.on { opacity: .9; }
+#impact-fx.on { opacity: .35; }
 #toast { position: fixed; z-index: 9; left: 50%; top: 14px; transform: translateX(-50%); background: var(--paper); color: var(--ink); font: 400 11px var(--font-display); letter-spacing: .12em; padding: 6px 12px; opacity: 0; transition: opacity .3s; pointer-events: none; }
 #toast.show { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { #card h1, #qte button, #qte.danger .qlabel, #title .press, #coin, #bark.loud, #grip.low .lbl { animation: none; } #card, #title { transition: none; } }
@@ -252,6 +252,10 @@ body.clean #skip { display: none !important; }
       <button id="c-cine" aria-pressed="true">Cinematic</button>
       <button id="c-free" aria-pressed="false">Free orbit</button>
     </div></div>
+    <div class="ctl"><label>Models</label><div class="seg" role="group" aria-label="Models">
+      <button data-models="detailed" aria-pressed="true" title="Smooth, detailed models">Detailed</button>
+      <button data-models="ps1" aria-pressed="false" title="Authentic low-poly PS1 models with small painted textures (reloads)">PS1</button>
+    </div></div>
     <div class="ctl"><label>Quality <output id="o-quality">Auto</output></label><div class="seg" role="group" aria-label="Quality">
       <button data-quality="auto" aria-pressed="true" title="Starts on Medium and drops to Low if frames run slow">Auto</button>
       <button data-quality="low" aria-pressed="false" title="30 fps cap, slower shadow refresh, lower resolution in smooth styles: easiest on battery">Low</button>
@@ -338,6 +342,9 @@ const STYLES = {
 };
 const PALETTES = { sepia: ["#2c2117", "#efe2c6"], cyan: ["#333319", "#e5ffff"], mac: ["#1b1b1b", "#f1efe4"], amber: ["#211000", "#ffb21e"], green: ["#06170b", "#46ff74"], blood: ["#1a0606", "#f0d6c8"], bone: ["#0b0b0b", "#e9dfc4"], moss: ["#10190e", "#c9d9a0"] };
 const DIFF = { easy: { gain: 0.1, drain: 0.06, deep: 1 }, normal: { gain: 0.07, drain: 0.1, deep: 1 }, hard: { gain: 0.045, drain: 0.16, deep: 1 }, nightmare: { gain: 0.0, drain: 0.3, deep: 0 } };
+/* models: "detailed" (smooth, high-poly) or "ps1" (authentic low-poly, small painted textures). Read once at load by every
+   chunk that builds geometry; the Settings toggle stores the choice and reloads. */
+const LOOK = (() => { let m = "detailed"; try { m = localStorage.getItem("snaptrap-models") || "detailed"; } catch (e) {} return { ps1: m === "ps1", models: m === "ps1" ? "ps1" : "detailed" }; })();
 /* performance: "auto" starts at medium and steps down to low if frames run long; low caps at 30 fps */
 const Q = { pref: "auto", level: "medium", frameN: 0, acc: 0, n: 0, since: 0, lastDrawn: 0 };
 const S = { staging: "clear", clutter: "lean", impact: true, style: "ps1", sky: "moon", fog: 0.06, exposure: 1.25, pixel: 3, speed: 1, cam: "cine", mode: "play", diff: "normal", hand: 1, sound: true, vol: 0.7, lbx: true, hud: true };
@@ -5324,7 +5331,7 @@ const post = new THREE.ShaderMaterial({
         float bit = step(dith(p) + 0.0078, lum);
         if (edges > 0.5 && fade > 0.5 && edgeAt(uv, px) > 0.5) bit = lum > 0.35 ? 0.0 : 1.0;
         if (o.a > 0.5 && fade > 0.3) bit = lum > 0.5 ? 0.0 : 1.0;
-        if (invert > 0.5) bit = 1.0 - bit;
+        if (invert > 0.6) bit = 1.0 - bit;
         gl_FragColor = vec4(mix(cDark, cLight, bit), 1.0);
         return;
       }
@@ -5412,7 +5419,7 @@ const post = new THREE.ShaderMaterial({
         col += (ign(gl_FragCoord.xy) - 0.5) * 0.05;
       }
       col = col * fade + flash;
-      if (invert > 0.5) col = 1.0 - col;
+      if (invert > 0.0) { float k = invert * 0.55; col = mix(col, (col - 0.5) * 1.35 + 0.5 + vec3(0.07, 0.0, -0.03), k); }   // impact: contrast + warmth, no hue flip
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
     }`,
   depthTest: false, depthWrite: false,
@@ -5723,7 +5730,9 @@ function setQuality(pref, level) {
   if (lampLight.castShadow !== lampSh) { lampLight.castShadow = lampSh; scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => m.needsUpdate = true); }); }
   const big = Q.level === "high" ? 2048 : 1024;                  // the sun/moon shadow map
   if (moon.shadow.mapSize.x !== big) { moon.shadow.mapSize.set(big, big); if (moon.shadow.map) { moon.shadow.map.dispose(); moon.shadow.map = null; } }
-  document.querySelectorAll("[data-quality]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.quality === pref));
+  document.querySelectorAll("[data-models]").forEach((b) => { b.setAttribute("aria-pressed", b.dataset.models === LOOK.models);
+  b.onclick = () => { if (b.dataset.models === LOOK.models) return; try { localStorage.setItem("snaptrap-models", b.dataset.models); if (b.dataset.models === "ps1") localStorage.setItem("snaptrap-style", "ps1"); } catch (e) {} location.reload(); }; });
+document.querySelectorAll("[data-quality]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.quality === pref));
   $("o-quality").textContent = pref === "auto" ? `Auto (${Q.level})` : pref[0].toUpperCase() + pref.slice(1);
   makeTargets(); renderer.shadowMap.needsUpdate = true;
   if (pref === "auto" && Q.level === "low") toast("QUALITY: LOW (AUTO) · SETTINGS TO CHANGE");
@@ -5771,7 +5780,8 @@ function frame(now) {
   pitAnim(t); gutAnim(t, real);
   const lean = S.clutter === "lean";
   pitGroup.userData.nodules.visible = !lean; spores.visible = !lean || t < T_EDGE; teethRings[3].visible = teethRings[4].visible = !lean;
-  const imp = impactAt(t); post.uniforms.invert.value = imp > 0 ? 1 : 0; $("impact-fx").classList.toggle("on", imp > 0);
+  const imp = impactAt(t); post.uniforms.invert.value = imp;   // 0..1: a punch, not a full inversion (see 15_post)
+  $("impact-fx").classList.toggle("on", imp > 0);
   scene.updateMatrixWorld(true);
   updateVines(t, vineTargets());
   lanternAt(t); macheteAt(t); toothAt(t);
@@ -5805,12 +5815,12 @@ function frame(now) {
   }
   if (!reduceMotion) {
     let a = 0;
-    const kick = (t0, amp, k) => { if (t > t0 && t < t0 + 0.8) a = Math.max(a, amp * Math.exp(-(t - t0) * k)); };
+    const kick = (t0, amp, k) => { if (t > t0 && t < t0 + 0.8) a = Math.max(a, 0.55 * amp * Math.exp(-(t - t0) * k)); };   // 0.55: hits read, without rattling the frame
     kick(snapT(), 0.16, 6); kick(T_BURST, 0.12, 6); kick(T_TRIP + 0.45, 0.06, 8); kick(T_WHIP + 0.08, 0.05, 9); kick(T_LOG + 0.2, 0.03, 9); if (escapeAt !== null) kick(escapeAt, 0.09, 6);
     const pre = (x) => escapeAt === null || escapeAt > x;
     if (pre(T_POP)) { kick(T_GULP, 0.08, 7); kick(T_SPLASH, 0.05, 8); kick(T_STAB, 0.09, 6); kick(T_CLENCH, 0.05, 3); for (let i = 0; i < 3; i++) kick(T_POUND + 0.1 + i * 0.48, 0.03, 10); }
     if (pre(T_POP)) kick(T_POP, 0.09, 7); if (pre(T_YANK)) kick(T_YANK, 0.07, 8); if (pre(T_TOOTH)) kick(T_TOOTH, 0.06, 9); if (pre(T_BITEHIT)) kick(T_BITEHIT, 0.07, 8); if (pre(T_LUNGE)) kick(T_LUNGE + 0.1, 0.04, 9);
-    post.uniforms.shock.value = Math.min(1, a * 7);
+    post.uniforms.shock.value = Math.min(0.6, a * 5);
     const danger = escapeAt === null ? sm(T_TRIP, T_EDGE, t) * (t < T_SNAP ? 1 : 0) : 0;
     a = (a + 0.006 + 0.012 * danger) * S.hand;
     cam.position.add(new V(Math.sin(real * 91) * a, Math.sin(real * 77 + 1) * a, Math.sin(real * 63 + 2) * a));
@@ -5830,14 +5840,14 @@ function frame(now) {
     if (t >= snapT()) flash = reduceMotion ? 0 : Math.max(0, 1 - (t - snapT()) / 0.1) * 0.35;
     fade = 1 - 0.5 * sm(cardT(), cardT() + 1.2, t);
   } else if (t >= T_SNAP) {
-    flash = reduceMotion ? 0 : Math.max(0, 1 - (t - T_SNAP) / 0.12) * 0.85;
+    flash = reduceMotion ? 0 : Math.max(0, 1 - (t - T_SNAP) / 0.12) * 0.5;
     fade = 1 - sm(T_SNAP + 0.1, T_BLACK0, t);
     fade = Math.max(fade, 0.9 * sm(T_IN - 0.25, T_IN + 0.6, t) * (1 - sm(T_BLACK - 1.1, T_BLACK, t)));
     fade = Math.max(fade, 0.75 * sm(T_BONES, T_BONES + 1.0, t) * (1 - sm(T_BONES_END - 0.7, T_BONES_END, t)));
     fade = Math.max(fade, 0.92 * sm(T_AFTER, T_AFTER + 0.5, t));
     fade *= 1 - 0.55 * sm(T_CARD - 0.3, T_CARD + 0.9, t);
   }
-  if (!reduceMotion && escapeAt === null) { for (const [t0, len, amt] of [[T_POP, 0.1, 0.2], [T_TOOTH, 0.08, 0.3], [T_BURST, 0.12, 0.25], [T_BITEHIT, 0.06, 0.2], [T_WHIP + 0.08, 0.05, 0.12], [T_GULP, 0.1, 0.2], [T_STAB, 0.08, 0.3]]) if (t >= t0 && t < t0 + len) flash = Math.max(flash, amt * (1 - (t - t0) / len)); }
+  if (!reduceMotion && escapeAt === null) { for (const [t0, len, amt] of [[T_POP, 0.1, 0.1], [T_TOOTH, 0.08, 0.14], [T_BURST, 0.12, 0.12], [T_BITEHIT, 0.06, 0.1], [T_WHIP + 0.08, 0.05, 0.06], [T_GULP, 0.1, 0.1], [T_STAB, 0.08, 0.14]]) if (t >= t0 && t < t0 + len) flash = Math.max(flash, amt * (1 - (t - t0) / len)); }
   post.uniforms.fade.value = fade; post.uniforms.flash.value = flash;
 
   if (Q.frameN % (Q.level === "high" ? 1 : Q.level === "medium" ? 2 : 3) === 0) renderer.shadowMap.needsUpdate = true;   // shadows refresh at 60/30/20 Hz
