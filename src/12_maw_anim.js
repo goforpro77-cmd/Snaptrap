@@ -1,5 +1,7 @@
-/* ---------- pit maw animation: petals (with follow-through), lip, throat ripple and cling, heartbeat glow, heaving earth ---------- */
-// the petals' hinge angle: 2.78 lies open on the ground, ~0 is shut. A pure function of t, so a petal can sample its own past (lag).
+/* ---------- pit maw animation: petals, lip, the throat's soft walls, heartbeat glow, heaving earth ----------
+   The story here is goals and pressures; the motion is the soft body's (07b_softbody.js): the petals are sprung chains servoed to
+   mawAngle, the lip a sprung ring, the funnel a mass-spring cage that her body pushes out and that squeezes back. */
+// the petals' hinge angle the story asks for: 2.78 lies open on the ground, ~0 is shut. A pure function of t (each petal follows it a beat late).
 function mawAngle(t) {
   let a = 2.78 + 0.03 * Math.sin(t * 1.2);
   const tw = pulse(T_TWITCH, 0.6, t);                                      // the poke: petals twitch, settle
@@ -11,79 +13,125 @@ function mawAngle(t) {
   const SN = snapT(), aPre = a;
   if (t >= SN) {
     const d = t - SN;
-    a = d < 0.11 ? lerp(aPre, -0.06, easeIn(d / 0.11)) : -0.06 + 0.05 * Math.exp(-d * 7) * Math.sin(d * 45);
+    a = d < 0.09 ? lerp(aPre, -0.07, easeIn(d / 0.09)) : -0.07;            // the slam: the bounce and the ring-out are the springs' own
     if (escapeAt === null) a = lerp(a, 2.78, sm(T_AFTER + 0.6, T_AFTER + 2.6, t));   // aftermath: the petals lie back down to wait
   }
   return a;
 }
 // lub-dub: the heart of the thing, faster as it gets hungry
 function mawBeat(t, rate) { const ph = t * rate; return Math.pow(Math.max(0, Math.sin(ph * 2 * Math.PI)), 12) + 0.55 * Math.pow(Math.max(0, Math.sin(ph * 2 * Math.PI - 0.9)), 14); }
-const PETAL_LAG = [0, 0.04, 0.08, 0.12], FUN_MG = 0.026;
+const FUN_MG = MAW_LO ? 0.05 : 0.03;            // how far the funnel wall stands off her proxy (more where the mesh is coarse: chords sag in)
+/* its mood at a time: quiver (shudders), hunger, fed (1 until it has eaten), beat */
+const mawM = { quiver: 0, hunger: 0, fed: 1, beat: 0 }, _fm = { quiver: 0, hunger: 0, fed: 1, beat: 0 };
+function mawMood(t, o) {
+  const SN = snapT(), tw = pulse(T_TWITCH, 0.6, t), esc = escapeAt !== null;
+  let quiver = sm(T_BURST - 0.1, T_BURST + 0.2, t) * (t < SN ? 1 : 0) + tw * 2;
+  if (!esc && t > T_POP && t < T_POP + 0.6) quiver += 3.5 * Math.exp(-(t - T_POP) * 7);
+  if (!esc && t > T_BITEHIT && t < T_BITEHIT + 0.6) quiver += 3 * Math.exp(-(t - T_BITEHIT) * 6);   // it feels the bite
+  o.quiver = quiver;
+  o.hunger = 0.35 * sm(T_TWITCH, T_BURST, t) + 0.65 * sm(T_PRONE, T_HANG, t) + 0.5 * (esc ? 0 : sm(T_POP, T_DEEP, t));
+  o.fed = esc ? 1 : 1 - sm(T_AFTER, T_AFTER + 1.5, t);
+  o.beat = mawBeat(t, 0.55 + 0.5 * o.hunger * o.fed + (esc ? 0 : 0.3 * sm(T_POP, T_DEEP, t) * o.fed));
+  return o;
+}
+/* what the story asks of petal i at time tt: its hinge angle and the rest curl of its three bones (breathing fronds, a shudder
+   when it is hurt, tips curled down over the mouth when shut). The lag, the whip and the ring-out come from sbPetals. */
+function petalTargets(i, tt, out) {
+  const a = mawAngle(tt - 0.03 * hash(i, 7)), shut = clamp((0.9 - a) / 0.96, 0, 1), hg = mawM.hunger, qv = mawM.quiver;
+  out[0] = a;
+  for (let k = 1; k < 4; k++) out[k] = (0.03 + 0.03 * hg) * Math.sin(tt * 1.4 + i * 0.9 - k * 0.8) + qv * 0.014 * Math.sin(tt * 23 + i * 2.1 - k * 1.3) + 0.06 * shut;
+}
+/* -- the funnel's cage: goals -- */
+const FUN_CR = funWall.cage.CR, FUN_CC = funWall.cage.CC;
+const funS = { swallow: false, pre: null, preBuf: null, box: null, hugS: 0, y0: 0, y1: 0, cling: new Float32Array(funWall.cage.n), lipF: new Float32Array(funWall.rowsF), rho0: new Float32Array(funWall.nF),
+  lipSpr: sbSpring(22, 0.25), phi0: pitGroup.userData.funnel.userData.phi0 };
+{ const W = funWall, b = W.base; for (let j = 0; j < W.rowsF; j++) funS.lipF[j] = 1 - sm(0.9, 0.985, j / (W.rowsF - 1));
+  for (let i = 0; i < W.nF; i++) funS.rho0[i] = Math.hypot(b[i * 3], b[i * 3 + 2]);
+  W.WS.set(b); funWall.cage.pin.fill(1, (FUN_CR - 1) * FUN_CC); }
+const funRowY = (r) => lerp(-3.62, 0.05, r / (FUN_CR - 1));
+function funGoals(tt, g) {
+  const m = mawMood(tt, _fm), esc = escapeAt !== null, SN = snapT(), amp = 0.11 * m.hunger * m.fed, deepNow = !esc && tt >= T_POP;
+  const tw = pulse(T_TWITCH, 0.35, tt), hurt = esc ? 0 : pulse(T_POP, 0.4, tt) + pulse(T_BITEHIT, 0.4, tt), slam = pulse(SN, 0.45, tt);
+  const gulpA = esc ? 0 : sm(T_GULP - 0.3, T_GULP - 0.1, tt) * (1 - sm(T_GULP + 0.5, T_GULP + 0.9, tt)), gulpY = lerp(-0.4, -4.0, sm(T_GULP - 0.25, T_GULP + 0.5, tt));
+  const cl = funS.cling, hugS = funS.swallow ? funS.hugS : 0;
+  for (let r = 0, i = 0; r < FUN_CR; r++) {
+    const y = funRowY(r), deep = sm(-0.2, -1.5, y);
+    let k = 1 - amp * Math.pow(Math.max(0, Math.sin(y * 3.2 - tt * 6.5)), 3) * (deepNow ? 1 - sm(-1.5, -1.2, y) : 1 - sm(-0.55, -0.05, y)) - 0.014 * m.beat * m.hunger * deep;
+    k -= 0.07 * tw * deep + 0.08 * hurt * sm(-0.1, -0.9, y) + 0.1 * slam * sm(0, -0.8, y);                // the poke, the wounds, the slam: it clenches
+    k -= 0.24 * gulpA * Math.exp(-Math.pow((y - gulpY) / 0.5, 2));                                         // the gulp: a ring of contraction runs down the throat behind her
+    if (hugS > 0) k -= 0.24 * hugS * sm(funS.y0 - 0.5, funS.y0, y) * (1 - sm(funS.y1, funS.y1 + 0.5, y)); // and where she is, it closes on her
+    for (let c = 0; c < FUN_CC; c++, i++) g[i] = r === FUN_CR - 1 ? 1 : Math.max(0.35, k - cl[i] + 0.01 * m.quiver * Math.sin(tt * 31 + c * 1.7 + r * 0.9));
+  }
+}
+/* -- the funnel's fine grid: skinned from the cage, then clamped out past her (pitGroup space) -- */
+function funPass(t, write) {
+  const W = funWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, np = W.rowsF, cols = W.colsF, CC = FUN_CC, lipF = funS.lipF, R0 = funS.rho0, sw = funS.swallow, pre = funS.pre, box = funS.box;
+  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, by0 = sw ? BP.box[1] - FUN_MG : 0, by1 = sw ? BP.box[4] + FUN_MG : 0;
+  let r0 = 1e9, r1 = -1;
+  for (let j = 0; j < np; j++) {
+    const lf = lipF[j], y = base[j * 3 + 1], rays = sw && y > by0 && y < by1, nr = W.nodeRow[j] * CC;
+    for (let i = 0; i < cols; i++) {
+      const vi = i * np + j, o = vi * 3, k = 1 + (KF[vi] - 1) * lf; let x = base[o] * k, z = base[o + 2] * k, push = 0;
+      if (rays) {
+        const q0 = R0[vi], e = bodyRayExit(PIT.x, y, PIT.z, base[o] / q0, 0, base[o + 2] / q0, FUN_MG, q0 + WALL_SLACK, 0);
+        if (e > 0) { const kq = e / q0, nd = nr + W.nodeCol[i]; if (kq > mx[nd]) mx[nd] = kq; sx[nd] += kq; ct[nd]++; if (e > q0 * k) { push = e - q0 * k; if (j < r0) r0 = j; if (j > r1) r1 = j; } }
+      } else if (pre && inBox(box, x, y, z)) { cling(x, y, z, pre, 0, 0.45, _cl); PM[vi] = 0; WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; continue; }
+      PM[vi] = push; WS[o] = x; WS[o + 1] = y; WS[o + 2] = z;
+    }
+  }
+  sbNeedEnd(W, 0.6);
+  if (r1 >= 0) {                                                             // the clamp spreads into a bulge round her, then anything still inside her leaves along her own normal
+    sbSpread(W, r0, r1);
+    for (let j = W.sr0; j <= W.sr1; j++) for (let i = 0; i < cols; i++) {
+      const vi = i * np + j, m = PM[vi]; if (!(m > 0)) continue; const o = vi * 3, rr = Math.hypot(WS[o], WS[o + 2]) || 1, f = 1 + m / rr; WS[o] *= f; WS[o + 2] *= f;
+      _cl.set(WS[o] + PIT.x, WS[o + 1], WS[o + 2] + PIT.z); if (bodyPushOut(_cl, FUN_MG) > 0) { WS[o] = _cl.x - PIT.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z - PIT.z; }
+    }
+  }
+  if (write) sbShow(W, 0, 0, 0, 1, 1, 1);
+}
+/* the mean stretch of the funnel's cage at height y (the teeth ride it) */
+function funKAt(y) {
+  const C = funWall.cage, x = clamp((y + 3.62) / 3.67, 0, 1) * (FUN_CR - 1), r = Math.min(FUN_CR - 2, Math.floor(x)), f = x - r; let a = 0, b = 0;
+  for (let c = 0; c < FUN_CC; c++) { a += C.k[r * FUN_CC + c]; b += C.k[(r + 1) * FUN_CC + c]; }
+  return (a + (b - a) * f) / FUN_CC;
+}
 function pitAnim(t) {
   herContain(t);                                                           // Act IV: nothing of her pokes out of the throat, gullet or stomach (11b)
-  const SN = snapT(), tw = pulse(T_TWITCH, 0.6, t);
-  let quiver = sm(T_BURST - 0.1, T_BURST + 0.2, t) * (t < SN ? 1 : 0) + tw * 2;
-  if (escapeAt === null && t > T_POP && t < T_POP + 0.6) quiver += 3.5 * Math.exp(-(t - T_POP) * 7);
-  if (escapeAt === null && t > T_BITEHIT && t < T_BITEHIT + 0.6) quiver += 3 * Math.exp(-(t - T_BITEHIT) * 6);   // it feels the bite
-  const hunger = 0.35 * sm(T_TWITCH, T_BURST, t) + 0.65 * sm(T_PRONE, T_HANG, t) + 0.5 * (escapeAt === null ? sm(T_POP, T_DEEP, t) : 0);
-  const fed = escapeAt === null ? 1 - sm(T_AFTER, T_AFTER + 1.5, t) : 1;
-  const beat = mawBeat(t, 0.55 + 0.5 * hunger * fed + (escapeAt === null ? 0.3 * sm(T_POP, T_DEEP, t) * fed : 0));
+  const SN = snapT(), esc = escapeAt !== null, m = mawMood(t, mawM), quiver = m.quiver, hunger = m.hunger, fed = m.fed, beat = m.beat;
   fleshU.uTime.value = t; fleshU.uBeat.value = beat; fleshU.uHunger.value = 0.15 + 0.85 * clamp(hunger, 0, 1) * (0.25 + 0.75 * fed);
-  // petals: each samples the hinge curve a beat later than the last (stagger), and each bone a little later again,
-  // so the tips trail the roots when the petals move and whip past them when they stop
+  // petals: sprung chains. Each hinge is servoed to the story's angle (a beat later than the last petal) against the stop where the
+  // jaws meet; the bones further out are thrown by it, so the tips trail when the petals move, whip past when they stop, and ring
+  const A = sbPetals(t, petalTargets);
   petals.forEach((p, i) => {
-    const di = 0.03 * hash(i, 7), a = mawAngle(t - di), q = quiver * 0.04 * Math.sin(t * 31 + i * 1.7);
-    p.rotation.x = -(a + q);
-    const bones = p.userData.bones, shut = clamp((0.9 - a) / 0.96, 0, 1), tau = t - (SN + di);
-    let prev = 0;
-    for (let k = 1; k < 4; k++) {
-      const lag = mawAngle(t - di - PETAL_LAG[k]) - a;
-      let b = -(lag - prev) * 0.75; prev = lag;
-      b += (0.03 + 0.03 * hunger) * Math.sin(t * 1.4 + i * 0.9 - k * 0.8) + quiver * 0.025 * Math.sin(t * 23 + i * 2.1 - k * 1.3);   // breathing fronds, a wave down each
-      b += 0.06 * shut;                                                                       // shut: the tips curl down over the mouth
-      if (tau > 0 && tau < 2) b += 0.2 * Math.exp(-tau * 4.2) * Math.sin(tau * 24 - k * 1.1) * (0.4 + 0.3 * k);   // the slam rings out along each petal
-      bones[k].rotation.x = b;
-    }
+    p.rotation.x = -(A[i * 4] + quiver * 0.04 * Math.sin(t * 31 + i * 1.7));
+    const bones = p.userData.bones; for (let k = 1; k < 4; k++) bones[k].rotation.x = A[i * 4 + k];
   });
-  const breathe = 1 + 0.025 * Math.sin(t * 2.1) + 0.04 * quiver * Math.sin(t * 9) + 0.012 * beat * hunger;
-  pitGroup.userData.lip.scale.set(breathe, breathe, 1); const gs = 1 - 0.5 * (breathe - 1) + 0.01 * beat * hunger; pitGroup.userData.gum.scale.set(gs, gs, 1);   // the gums work against the lip
-  // the funnel: hunger ripples run down the throat, the whole of it throbs with the beat, and where she is it closes round her
-  const amp = 0.11 * hunger * fed, deepNow = escapeAt === null && t >= T_POP;
-  const wave = (y) => 1 - amp * Math.pow(Math.max(0, Math.sin(y * 3.2 - t * 6.5)), 3) * (deepNow ? 1 - sm(-1.5, -1.2, y) : 1 - sm(-0.55, -0.05, y)) - 0.012 * beat * hunger * sm(-0.2, -1.5, y);
-  const fn = pitGroup.userData.funnel, base = fn.userData.base, pos = fn.geometry.attributes.position, arr = pos.array;
-  const inPit = escapeAt === null ? t >= T_EDGE && t < T_GULP + 0.6 : t >= T_EDGE && t < escapeAt + 0.6;
-  const hugW = inPit ? (0.3 + 0.35 * quiver * 0.2 + 0.4 * sm(T_POP, T_DEEP, t) + 0.3 * sm(T_IN - 0.3, T_IN + 0.6, t)) * (escapeAt !== null ? 1 - sm(escapeAt, escapeAt + 0.5, t) : 1) : 0;
-  let body = null, box = null;
-  const swallow = escapeAt === null && t >= T_IN - 0.5;                       // Act IV: the walls clamp to her proxy (11b) and bulge round her
-  if (hugW > 0 && !swallow) { body = updateHerBody().map((b) => ({ p: b.p.clone().sub(PIT), r: b.r + 0.02 })); box = bodyBox(body, 0.45); }
-  if (swallow && t < T_GULP + 1.5) { box = updateBodyProxy().box; box = [box[0] - PIT.x - 0.45, box[1] - 0.45, box[2] - PIT.z - 0.45, box[3] - PIT.x + 0.45, box[4] + 0.45, box[5] - PIT.z + 0.45]; }
-  const skipFunnel = escapeAt === null && t > T_GULP + 1.5 && t < T_AFTER;   // the camera is down the gullet: nobody sees the funnel
-  const np = fn.userData.np, PM = fn.userData.pm || (fn.userData.pm = new Float32Array(pos.count)), PQ = fn.userData.pq || (fn.userData.pq = new Float32Array(pos.count));
-  let r0 = 1e9, r1 = -1;
-    if (!skipFunnel) for (let i = 0; i < pos.count; i++) {
-    const o = i * 3, y = base[o + 1], rowK = wave(y);
-    let x = base[o] * rowK, z = base[o + 2] * rowK;
-    if (body && inBox(box, x, y, z)) { cling(x, y, z, body, hugW, 0.45, _cl); arr[o] = _cl.x; arr[o + 1] = _cl.y; arr[o + 2] = _cl.z; }
-    else if (swallow && box && inBox(box, x, y, z)) {
-      _cl.set(x + PIT.x, y, z + PIT.z); if (hugW > 0) bodyHug(_cl, hugW, 0.45, FUN_MG);
-      let push = 0; const dx = _cl.x - PIT.x, dz = _cl.z - PIT.z, rho = Math.sqrt(dx * dx + dz * dz);   // horizontal rays out from the axis
-      if (rho > 1e-4 && _cl.y > BP.box[1] - FUN_MG && _cl.y < BP.box[4] + FUN_MG) { const e = bodyRayExit(PIT.x, _cl.y, PIT.z, dx / rho, 0, dz / rho, FUN_MG, Math.hypot(base[o], base[o + 2]) + WALL_SLACK, rho); if (e > rho) push = e - rho; }
-      PM[i] = push; if (push > 0) { r0 = Math.min(r0, i % np); r1 = Math.max(r1, i % np); }
-      arr[o] = _cl.x - PIT.x; arr[o + 1] = _cl.y; arr[o + 2] = _cl.z - PIT.z; continue;
+  // the lip: a sprung ring; the slam drives it down and it wobbles back; the gums work against it
+  const breathe = sbSpringTo(funS.lipSpr, t, 1 + 0.025 * Math.sin(t * 2.1) + 0.04 * quiver * Math.sin(t * 9) + 0.012 * beat * hunger - 0.07 * pulse(SN, 0.3, t));
+  pitGroup.userData.lip.scale.set(breathe, breathe, 1); const gs = 1 - 0.5 * (breathe - 1) + 0.01 * beat * hunger; pitGroup.userData.gum.scale.set(gs, gs, 1);
+  // the funnel: hunger ripples run down the throat, it throbs with the beat, flinches when it is hurt, gulps; where she is it closes
+  // on her and her body holds it off
+  const inPit = !esc ? t >= T_EDGE && t < T_GULP + 0.6 : t >= T_EDGE && t < escapeAt + 0.6;
+  const hugW = inPit ? (0.3 + 0.35 * quiver * 0.2 + 0.4 * sm(T_POP, T_DEEP, t) + 0.3 * sm(T_IN - 0.3, T_IN + 0.6, t)) * (esc ? 1 - sm(escapeAt, escapeAt + 0.5, t) : 1) : 0;
+  const swallow = !esc && t >= T_IN - 0.5;                                    // Act IV: the walls clamp to her proxy (11b) and bulge round her
+  const skipFunnel = !esc && t > T_GULP + 1.5 && t < T_AFTER;               // the camera is down the gullet: nobody sees the funnel
+  funS.swallow = swallow && t < T_GULP + 1.5; funS.pre = null; funS.hugS = hugW;
+  if (funS.swallow) { const b = (BP.t === t ? BP : updateBodyProxy()).box; funS.y0 = b[1]; funS.y1 = b[4]; }
+  const cl = funS.cling;
+  if (hugW > 0 && !swallow) {                                                // before the swallow: the wall is drawn to her where she hangs in it
+    const body = updateHerBody(), pre = funS.preBuf || (funS.preBuf = body.map(() => ({ p: new V(), r: 0 })));
+    body.forEach((b, q) => { pre[q].p.copy(b.p).sub(PIT); pre[q].r = b.r + 0.02; }); funS.pre = pre; funS.box = bodyBox(pre, 0.45);
+    for (let r = 0, i = 0; r < FUN_CR; r++) {
+      const y = funRowY(r), rad = funnelR(clamp(y, -3.62, 0)), fade = 1 - sm(-0.5, -0.05, y);
+      for (let c = 0; c < FUN_CC; c++, i++) {
+        const az = funS.phi0 + (c / FUN_CC) * 2 * Math.PI, x = Math.sin(az) * rad, z = Math.cos(az) * rad; let d = 0.45;
+        if (inBox(funS.box, x, y, z)) for (const b of pre) { const e = Math.hypot(b.p.x - x, b.p.y - y, b.p.z - z) - b.r; if (e < d) d = e; }
+        cl[i] = d < 0.45 ? hugW * fade * Math.max(0, d) * (1 - d / 0.45) * (1 - d / 0.45) / rad : 0;
+      }
     }
-    else { arr[o] = x; arr[o + 1] = y; arr[o + 2] = z; }
-    PM[i] = 0;
-  }
-  if (!skipFunnel && r1 >= 0) {                                               // spread the push into a bulge round her
-    spreadPush(PM, PQ, np, 1, FUN_SEG + 1, np, r0 - 3, r1 + 3, 3);
-    for (let i = 0; i <= FUN_SEG; i++) for (let j = Math.max(0, r0 - 3); j <= Math.min(np - 1, r1 + 3); j++) { const vi = i * np + j, m = PM[vi]; if (!(m > 0)) continue; const o = vi * 3, rr = Math.hypot(arr[o], arr[o + 2]) || 1; arr[o] *= 1 + m / rr; arr[o + 2] *= 1 + m / rr; }
-  }
-  if (!skipFunnel && swallow && box) for (let i = 0; i < pos.count; i++) {   // and last, anything still inside her (a shelf she lies on) goes out along her own normal
-    const o = i * 3, bb = BP.box; if (!(arr[o] + PIT.x > bb[0] - FUN_MG && arr[o] + PIT.x < bb[3] + FUN_MG && arr[o + 1] > bb[1] - FUN_MG && arr[o + 1] < bb[4] + FUN_MG && arr[o + 2] + PIT.z > bb[2] - FUN_MG && arr[o + 2] + PIT.z < bb[5] + FUN_MG)) continue;
-    _cl.set(arr[o] + PIT.x, arr[o + 1], arr[o + 2] + PIT.z); if (bodyPushOut(_cl, FUN_MG) > 0) { arr[o] = _cl.x - PIT.x; arr[o + 1] = _cl.y; arr[o + 2] = _cl.z - PIT.z; }
-  }
-  if (!skipFunnel) { pos.needsUpdate = true; fn.geometry.computeVertexNormals(); weldNormals(fn.geometry, fn.userData.seams); }
-  teethRings.forEach((r, i) => { const k = wave(r.userData.y); r.scale.set(k, 1, k); r.rotation.y = 0.05 * Math.sin(t * 0.6 + i) * (i < 2 || i === 5 ? 0 : 1); });
+  } else cl.fill(0);
+  if (!skipFunnel) sbAdvance(funWall, t, funGoals, funPass);
+  teethRings.forEach((r, i) => { const k = skipFunnel ? 1 : funKAt(r.userData.y); r.scale.set(k, 1, k); r.rotation.y = 0.05 * Math.sin(t * 0.6 + i) * (i < 2 || i === 5 ? 0 : 1); });
   pitGlow.intensity = 0.6 + 0.6 * sm(T_TWITCH, T_BURST, t) + 0.12 * Math.sin(t * 3) + 0.85 * (escapeAt === null ? sm(T_POP, T_DEEP, t) * (1 - sm(T_AFTER, T_AFTER + 2, t)) : 0) + (0.25 + 0.6 * hunger) * beat;
   pitGroup.userData.funnel.material.userData.flesh.uGlowCol.value.copy(pitGroup.userData.funnel.userData.glow0).multiplyScalar(escapeAt === null ? 1 - 0.7 * sm(T_IN - 0.3, T_IN + 0.3, t) : 1);
   if (escapeAt === null) pitGlow.intensity *= 1 - 0.55 * sm(T_IN, T_GULP, t);   // in the throat with her it would flood the walls
