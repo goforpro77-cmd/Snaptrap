@@ -50,7 +50,7 @@ const p1UV = (r, fu, fv) => [(r.x + 0.5 + clamp(fu, 0, 1) * (r.w - 1)) / P1.W, 1
 /* palette */
 const P1C = { fur: p1h(0xe67e1c), furD: p1h(0xc06410), cream: p1h(0xf9e6bc), spot: p1h(0x4a2810), khaki: p1h(0xb09258), khakiD: p1h(0x80683a), khakiL: p1h(0xccb07a), shorts: p1h(0xa08650),
   top: p1h(0x4c3222), leather: p1h(0x6e4022), leatherD: p1h(0x432412), leatherL: p1h(0x96623a), sock: p1h(0xece7d8), boot: p1h(0x5c3218), sole: p1h(0x24160e), lace: p1h(0xd8c296),
-  red: p1h(0xb42a1e), redD: p1h(0x7c1612), felt: p1h(0x7c5330), feltD: p1h(0x553518), hair: p1h(0xf4c648), hairD: p1h(0xc88a22), hairL: p1h(0xffe690), metal: p1h(0xc4c4bc), brass: p1h(0xb89040), ink: p1h(0x1c0e08) };
+  red: p1h(0xb42a1e), redD: p1h(0x7c1612), felt: p1h(0x664222), feltD: p1h(0x432812), hair: p1h(0xf4c648), hairD: p1h(0xc88a22), hairL: p1h(0xffe690), metal: p1h(0xc4c4bc), brass: p1h(0xb89040), ink: p1h(0x1c0e08) };
 /* serval spots on a surface measured in metres (mx wraps every `wrap` cells): returns 0..1 */
 function p1Spot(mx, my, wrap, seed = 0, cell = 0.082) {
   const gx = mx / cell, gy = my / cell, ix = Math.floor(gx), iy = Math.floor(gy); let m = 0;
@@ -99,7 +99,7 @@ function p1cTube(o) {
   cap(0, o.capS, 1); cap(rows.length - 1, o.capE, rows.length - 2);
 }
 /* a raised band (belt, strap, cuff) round a ring profile: ringAt(y, inflate) -> ring; four rings, bevelled */
-function p1Band(o) {
+function p1cBand(o) {
   const mk = (y, k, v) => ({ ...o.ringAt(y, o.infl * k + (o.under || 0)), v, pt: o.ptAt ? (a) => o.ptAt(y, a, o.infl * k + (o.under || 0)) : undefined });
   p1cTube({ ...o, rings: [mk(o.y0, 0.15, 0), mk(o.y0, 1, 0.12), mk(o.y1, o.flare === undefined ? 1 : o.flare, 0.88), mk(o.y1, 0.15, 1)] });
 }
@@ -288,7 +288,7 @@ if (LOOK.ps1) {
     p1Tag(() => ["boots", 0, 0]);
     p1cTube({ rect: "bootShaft", seg: 8, mirror: L.s < 0, w: (p) => legW(L, p.y), rings: [[-0.7, 0.015, 0], [-0.8, 0.019, 0.002], [-0.89, 0.024, 0.007]].map(([y, infl, dz], i) => { const r = legRing(LR, y, infl); r.c.z += dz; return rg(r, i / 2); }) });
     p1Tag(() => ["boots", (p) => 0.55 * sm(-0.75, -0.715, p.y), 2]);
-    p1Band({ rect: "bootCuff", seg: 8, mirror: L.s < 0, w: (p) => legW(L, p.y), ringAt: (y, infl) => legRing(LR, y, infl), y0: -0.708, y1: -0.772, infl: 0.03, flare: 1.12 });
+    p1cBand({ rect: "bootCuff", seg: 8, mirror: L.s < 0, w: (p) => legW(L, p.y), ringAt: (y, infl) => legRing(LR, y, infl), y0: -0.708, y1: -0.772, infl: 0.03, flare: 1.12 });
     p1Tag(() => ["boots", 0, 0]);
     { const fm = bwm(LR.ft), k = 1.1, fp = [[-0.066, 0.033, 0.03], [-0.03, 0.041, 0.034], [0.025, 0.045, 0.014], [0.075, 0.048, -0.004], [0.125, 0.045, -0.012], [0.168, 0.034, -0.017]];
       p1cTube({ rect: "bootFoot", seg: 8, mirror: L.s < 0, w: [[L.ft, 1]], U: new V(1, 0, 0), W: new V(0, 1, 0), capS: { v: 0, push: 0.012 }, capE: { v: 1, push: 0.014 },
@@ -371,7 +371,7 @@ if (LOOK.ps1) {
   }
   /* belt and buckle */
   p1Tag(() => ["gear", 0, 0]);
-  p1Band({ rect: "belt", seg: 10, w: torsoW, ringAt: (y, infl) => torsoRing(y, infl), ptAt: (y, a, infl) => torsoPt(y, a, infl), y0: 0.134, y1: 0.092, infl: 0.022 });
+  p1cBand({ rect: "belt", seg: 10, w: torsoW, ringAt: (y, infl) => torsoRing(y, infl), ptAt: (y, a, infl) => torsoPt(y, a, infl), y0: 0.134, y1: 0.092, infl: 0.022 });
   { const bp = torsoPt(0.113, Math.PI / 2, 0.028); p1cBox("skin", "ps1", M4(bp.x, bp.y, bp.z), 0.056, 0.048, 0.012, { pz: "buckle", px: ["buckle", 0, 0, 0.12, 1], nx: ["buckle", 0, 0, 0.12, 1], py: ["buckle", 0, 0, 1, 0.12], ny: ["buckle", 0, 0.9, 1, 1] }, torsoW(bp)); }
   /* hip pouch on its own bone, hanging from the belt */
   { const pp = torsoPt(0.1, Math.PI * 0.86, 0.03); R.pouch = mkBone(R.pelvis, pp.x, pp.y, pp.z, "pouch"); R.pouch.rotation.y = -1.25; R.pouch.userData.rest = R.pouch.quaternion.clone(); char.updateMatrixWorld(true);
@@ -381,7 +381,7 @@ if (LOOK.ps1) {
     p1cBox("skin", "ps1", PW(0, -0.004, 0.008), 0.026, 0.05, 0.008, { pz: ["strapV", 0, 0, 1, 0.5], px: ["strapV", 0, 0, 0.2, 0.5], nx: ["strapV", 0, 0, 0.2, 0.5] }, [[R.pelvis, 0.5], [R.pouch, 0.5]]); }
   /* thigh strap with a buckle, and its loose tongue on a small bone */
   { const L = R.legR, y0 = -0.235;
-    p1Band({ rect: "strapH", seg: 8, w: (p) => legW(L, p.y), ringAt: (y, infl) => legRing(L, y, infl), y0: y0 + 0.016, y1: y0 - 0.016, infl: 0.009 });
+    p1cBand({ rect: "strapH", seg: 8, w: (p) => legW(L, p.y), ringAt: (y, infl) => legRing(L, y, infl), y0: y0 + 0.016, y1: y0 - 0.016, infl: 0.009 });
     const r0 = legRing(L, y0, 0.012); R.strapTab = mkBone(L.hp, L.s * (r0.rx + 0.006) + (r0.c.x - L.s * 0.088), y0 + 0.04, r0.c.z - 0.012, "strapTab"); char.updateMatrixWorld(true);
     const tm = R.strapTab.matrixWorld.clone(), rt = P1.rects.tab, q = (z, y, u, v) => ({ p: new V(0.001, y, z).applyMatrix4(tm), uv: p1UV(rt, u, v), w: [[L.hp, y > -0.01 ? 1 : 0.2], [R.strapTab, y > -0.01 ? 0 : 0.8]] });
     p1cQuad("skin", "ps1c", q(-0.011, 0, 0, 0), q(0.011, 0, 1, 0), q(0.009, -0.055, 1, 1), q(-0.009, -0.055, 0, 1), r0.c); }
