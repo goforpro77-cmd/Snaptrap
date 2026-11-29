@@ -75,7 +75,7 @@ if (!PALETTES[pal]) pal = "sepia";
 $("palette").value = pal; applyPalette(pal);
 $("palette").onchange = (e) => applyPalette(e.target.value);
 CHAPTERS.forEach(([t0, n, name]) => { const b = document.createElement("button"); b.textContent = n; b.title = name; b.onclick = () => { setT(t0); playing = true; $("play").textContent = "Pause"; }; $("chapters").appendChild(b); });
-function buildShotList() { $("shots").innerHTML = ""; let list = shotList(0, basePose()); if (S.staging === "clear") { list = list.filter((s) => ESSENTIAL.has(s[0])); const i = list.findIndex((s) => s[0] === "The bite"); list.splice(i, 0, ["Shadow play: the fight at the lip", T_HANG - 0.15]); } list.forEach(([name, t0], i) => { const b = document.createElement("button"); b.innerHTML = `<span>${String(i + 1).padStart(2, "0")}</span> ${name} <span>${t0.toFixed(1)}s</span>`; b.onclick = () => { setT(t0 + 0.01); playing = false; $("play").textContent = "Play"; setFree(false); lastShot = i; }; $("shots").appendChild(b); }); }
+function buildShotList() { $("shots").innerHTML = ""; const list = stagedShots(0, basePose()); list.forEach(([name, t0], i) => { const b = document.createElement("button"); b.innerHTML = `<span>${String(i + 1).padStart(2, "0")}</span> ${name} <span>${t0.toFixed(1)}s</span>`; b.onclick = () => { setT(t0 + 0.01); playing = false; $("play").textContent = "Play"; setFree(false); lastShot = i; }; $("shots").appendChild(b); }); }
 buildShotList();
 $("ph-snap").onclick = async () => {
   const name = `snaptrap-${S.style}-${t.toFixed(1)}s.png`;
@@ -192,10 +192,19 @@ document.querySelectorAll("[data-quality]").forEach((b) => b.onclick = () => { s
     if (r < 2 && near(c) < 2 + r) o.layers.enable(1);
   });
 }
-function frame(now) {
+/* where the lens is this frame, before the creature moves: the gut walls and the tentacles keep clear of cam.position, and on a cut they
+   must clear the NEW lens in the same frame (they used to read last frame's and could be in front of it for one frame). The follow camera
+   is sprung and never cuts: it is placed after the creature pass, as before. */
+function placeCam(P) {
+  if (S.cam === "fixed" && fixedCam) { cam.position.fromArray(fixedCam[0]); cam.lookAt(new V().fromArray(fixedCam[1])); }
+  else if (S.cam === "cine") { const [pos, look, upv] = shotAt(t, P); cam.position.copy(pos); if (upv) cam.up.copy(upv); cam.lookAt(look); cam.up.set(0, 1, 0); }
+  else if (!orbit.follow) { const o = orbit; cam.position.set(o.target.x + o.r * Math.sin(o.phi) * Math.sin(o.theta), o.target.y + o.r * Math.cos(o.phi), o.target.z + o.r * Math.sin(o.phi) * Math.cos(o.theta)); cam.lookAt(o.target); }
+}
+function frame(now) { frameBody(now); requestAnimationFrame(frame); }
+function frameBody(now, force) {
   // frame cap: 30 fps on low quality and while paused (nothing moves but the ambience)
   const capMs = (Q.level === "low" || (!playing && !dragging && !flyKeysDown())) ? 31 : 0;
-  if (capMs && now - Q.lastDrawn < capMs) { requestAnimationFrame(frame); return; }
+  if (!force && capMs && now - Q.lastDrawn < capMs) return;
   if (Q.lastDrawn && playing && Q.pref === "auto" && Q.level !== "low" && !document.hidden) {        // auto: sample real frame times while playing
     const ft = now - Q.lastDrawn; if (ft < 250) { Q.acc += ft; Q.n++; }
     if (Q.n >= 90) { if (Q.acc / Q.n > 26 && now - Q.since > 3000) setQuality("auto", "low"); Q.acc = 0; Q.n = 0; }
@@ -215,6 +224,7 @@ function frame(now) {
   const P = pose(t);
   applyPose(P, t);
   char.visible = escapeAt !== null || t < T_SNAP + 0.085 || (t >= T_SNAP + 0.3 && t < T_BLACK + 0.2);
+  flyCam(dt); placeCam(P);
   pitAnim(t); gutAnim(t, real);
   const lean = S.clutter === "lean";
   pitGroup.userData.nodules.visible = !lean; spores.visible = !lean || t < T_EDGE; teethRings[3].visible = teethRings[4].visible = !lean;
@@ -238,15 +248,10 @@ function frame(now) {
     ashGeo.attributes.position.needsUpdate = true;
   }
 
-  flyCam(dt);
-  if (S.cam === "fixed" && fixedCam) { cam.position.fromArray(fixedCam[0]); cam.lookAt(new V().fromArray(fixedCam[1])); }
-  else if (S.cam === "cine") { const [pos, look, upv] = shotAt(t, P); cam.position.copy(pos); if (upv) cam.up.copy(upv); cam.lookAt(look); cam.up.set(0, 1, 0); }
-  else if (orbit.follow) followCam(dt);
-  else { const o = orbit; cam.position.set(o.target.x + o.r * Math.sin(o.phi) * Math.sin(o.theta), o.target.y + o.r * Math.cos(o.phi), o.target.z + o.r * Math.sin(o.phi) * Math.cos(o.theta)); cam.lookAt(o.target); }
+  if (orbit.follow && S.cam === "free") followCam(dt); else placeCam(P);   // again, now that the creature pass has settled her (herContain can shift her a hair)
   // director mode: hold on every cut
   if (S.mode === "director" && S.cam === "cine") {
-    const si = shotIndex(t, P); let shots = shotList(t, P);
-    if (S.staging === "clear") { shots = shots.filter((s) => ESSENTIAL.has(s[0])); const bi = shots.findIndex((s) => s[0] === "The bite"); shots.splice(bi, 0, ["Shadow play: the fight at the lip", T_HANG - 0.15]); }   // the same list shotIndex counts in
+    const si = shotIndex(t, P), shots = stagedShots(t, P);                 // the same list shotIndex counts in
     if (si !== lastShot) { if (lastShot !== -1 && playing) { playing = false; $("play").textContent = "Play"; } lastShot = si; }
     $("slateNo").textContent = `SHOT ${String(si + 1).padStart(2, "0")} · ${t.toFixed(2)}s`; $("slateName").textContent = shots[si][0];
     [...$("shots").children].forEach((b, i) => b.setAttribute("aria-pressed", i === si));
@@ -344,13 +349,13 @@ function frame(now) {
   lastT = t;
   $("tread").textContent = `${t.toFixed(1)} / ${endT().toFixed(0)} s`;
   if (document.activeElement !== $("scrub")) $("scrub").value = Math.round((t / endT()) * 1000);
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 window.__st = { setT: (v) => { setT(v); playing = false; }, S, setFree, start: startGame, setMode, escapeNow: (at) => { setT(at); t = at; triggerEscape(); playing = false; }, get meter() { return meter; }, get t() { return t; }, get branch() { return branch; }, play: (on) => { playing = on; }, camAt: (p, l) => { S.cam = "fixed"; fixedCam = [p, l]; }, her: () => char.position.toArray(), style: (s) => applyStyle(s), sky: (s) => { S.sky = s; }, cine: () => { S.cam = "cine"; fixedCam = null; }, hands: () => [wp(R.armL.hand).toArray(), wp(R.armR.hand).toArray()] };
 // test hooks: follow mode as the button drives it, and the closure's camera-relevant internals for tools/cam_survey.js
 window.__st.follow = (on) => { if (on) { if (S.cam !== "free") setFree(true); if (!orbit.follow) setFollow(true); } else setFree(false); };
-window.__st.dbg = { THREE, scene, cam, renderer, char, R, wp, pose, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH,
+window.__st.stepTo = (v) => { setT(v); playing = false; frameBody(performance.now(), true); };   // one whole frame at scene time v, synchronously (tools/cam_lens.js: what the very first frame after a cut shows)
+window.__st.dbg = { THREE, scene, cam, renderer, char, R, wp, pose, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL,
   T: { T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };
 $("b-cine").onclick = () => { setFree(false); };
 $("b-follow").onclick = () => { if (S.cam !== "free") setFree(true); setFollow(!orbit.follow); if (!playing && t < endT()) togglePlay(); };
