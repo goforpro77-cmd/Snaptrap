@@ -203,7 +203,7 @@ const FACE_HITS = [
   [T_SWIPE1 - 0.03, 0.16, 0.3, "hack"], [T_SWIPE2 - 0.03, 0.16, 0.3, "hack"],        // the machete strokes
   [T_TWITCH + 0.02, 0.04, 0.22, { blink: 1, squint: 0.5, earsBack: 0.8 }],
   [T_TRIP + 0.46, 0.05, 0.3, "wince"], [T_WRIST + 0.02, 0.04, 0.2, { squint: 0.8, blink: 0.7 }], [T_WAIST + 0.02, 0.04, 0.22, { squint: 0.8, blink: 0.8, jaw: 0.3 }],
-  [T_POP + 0.02, 0.03, 0.14, { blink: 0.9 }], [T_YANK, 0.04, 0.2, { squint: 0.9, blink: 0.8, teeth: 0.5 }], [T_TOOTH + 0.02, 0.03, 0.25, "wince"],
+  [T_POP + 0.02, 0.03, 0.14, { blink: 0.9 }], [T_YANK, 0.04, 0.2, { squint: 0.9, blink: 0.8, teeth: 0.5 }], [T_TOOTH + 0.02, 0.03, 0.12, { squint: 0.9, blink: 0.9, teeth: 0.6 }],
   [T_SNAP, 0.05, 0.5, "wince"], [T_GULP + 0.06, 0.04, 0.2, { blink: 0.8 }], [T_SPLASH + 0.02, 0.04, 0.3, "wince"], [T_STAB + 0.01, 0.03, 0.16, { squint: 0.6, blink: 0.5 }],
   ...[0, 1, 2, 3, 4, 5].map((i) => [T_POUND + 0.12 + i * (2 * Math.PI / 13), 0.05, 0.16, { squint: 0.45, blink: 0.35, teeth: 0.3 }]),   // every blow on the wall jars her
   ...[0, 1, 2].map((i) => [T_SPLASH + 0.28 + i * 0.16, 0.05, 0.1, { jaw: 0.5, squint: 0.4, cheek: 0.4 }]),                           // coughing it up
@@ -368,13 +368,13 @@ function faceStep(P, t) {
   R.nose.position.copy(R.nose.userData.p0); R.nose.position.y += 0.0042 * F.nose + 0.002 * F.snarl; R.nose.rotation.x = -0.22 * F.nose;
   // skin
   if (main || !FMORPH.mesh) {
-    const W = FMORPH.w, sn = clamp(F.snarl + 0.3 * F.jaw * (1 - F.pucker) + 0.55 * F.teeth, 0, 1.15), sm0 = Math.max(0, F.mouthSmile), fr = Math.max(0, -F.mouthSmile), open = clamp(Math.max(F.jaw * 1.3, F.teeth) * (0.35 + 0.65 * F.mouthWide) + 0.5 * F.teeth, 0, 1);
+    const W = FMORPH.w, sn = clamp(F.snarl + 0.32 * F.jaw * (1 - 0.5 * F.pucker) + 0.55 * F.teeth, 0, 1.15), sm0 = Math.max(0, F.mouthSmile), fr = Math.max(0, -F.mouthSmile), open = clamp(Math.max(F.jaw * 1.3, F.teeth) * (0.35 + 0.65 * F.mouthWide) + 0.5 * F.teeth, 0, 1);
     W.browUpL = F.browL - 0.25; W.browUpR = F.browR - 0.25; W.browKnit = F.browKnit; W.browSad = F.browSad;
     W.squintL = W.squintR = F.squint; W.nose = F.nose;
     for (const [s, n] of [[-1, "L"], [1, "R"]]) { const k = sideW(s);
       W["cheek" + n] = clamp(F.cheek * k + 0.3 * sm0, 0, 1.2); W["snarl" + n] = clamp(sn * k, 0, 1.25); W["wide" + n] = clamp(F.mouthWide * k - 0.5 * F.pucker, -0.6, 1.2);
       W["smile" + n] = clamp(sm0 * k, 0, 1.3); W["frown" + n] = clamp(fr * (2 - k), 0, 1.3); W["cornerOpen" + n] = clamp(open * k, 0, 1.2); }
-    W.loLip = clamp(0.95 * F.teeth + 0.3 * F.jaw * F.mouthWide - 0.4 * F.pout, 0, 1); W.pucker = F.pucker; W.pout = F.pout;
+    W.loLip = clamp(0.95 * F.teeth + 0.3 * F.jaw * (0.4 + F.mouthWide) - 0.4 * F.pout, 0, 1); W.pucker = F.pucker; W.pout = F.pout;
     faceMorphs(W);
   }
 }

@@ -122,7 +122,7 @@ if (!LOOK.ps1) {
   /* ---- inside the mouth: a dark pocket (top on the head, bottom on the jaw), a tongue, two rows of teeth with real fangs ---- */
   const mc = hpt(0, -0.45, 0.89, -0.03);
   addGeo("skin", "mouth", new THREE.SphereGeometry(1, 18, 14), M4(mc.x, mc.y, mc.z, 0, 0, 0, 0.027, 0.021, 0.027), (p) => { const j = sm(mc.y + 0.007, mc.y - 0.007, p.y); return [[R.head, 1 - j], [R.mouth, j]]; });
-  addGeo("skin", "fluff", new THREE.SphereGeometry(1, 12, 8), M4(mc.x, mc.y - 0.013, mc.z + 0.002, 0.2, 0, 0, 0.014, 0.005, 0.019), [[R.mouth, 1]], { col: hexRGB(0xc85a62) });
+  addGeo("skin", "fluff", new THREE.SphereGeometry(1, 12, 8), M4(mc.x, mc.y - 0.0155, mc.z - 0.001, 0.22, 0, 0, 0.0125, 0.0045, 0.018), [[R.mouth, 1]], { col: hexRGB(0xa8444e) });
   { const TB = gbuf("skin", "fluff"), IV = [0.99, 0.96, 0.88], SH = [0.74, 0.66, 0.56];
     const tooth = (x, y0, y1, w, bone, off) => { const b0 = TB.n, zf = (y) => Math.sqrt(Math.max(0.05, 1 - x * x - y * y));
       const q = [[x - w, y0], [x + w, y0], [x - w * 0.72, y1], [x + w * 0.72, y1]].map(([qx, qy]) => hpt(qx, qy, zf(qy), off)), n = headNrm(new V(x, y0, zf(y0)).normalize());
@@ -189,7 +189,7 @@ if (!LOOK.ps1) {
     // brow: a thick dark stroke on its own bone, standing just proud of the fringe so it always reads
     const bc = hpt(s * 0.33, 0.37, 0.88, 0.0025), brow = mkBone(R.head, 0, 0, 0, "brow"); brow.position.copy(bc.clone().sub(hb)); brow.userData.s = s; brow.userData.p0 = brow.position.clone(); R.brows.push(brow);
     char.updateMatrixWorld(true);
-    loft("skin", "dark", { col: () => hexRGB(0x4a280e), n: 10, seg: 6, capS: 2, capE: 2, ring: (t) => { const x = lerp(0.11, 0.54, t), y = 0.34 + 0.075 * t - 0.04 * t * t; const p = hpt(s * x, y, 0.88, 0.009); return { c: p, rx: 0.0044 * (1 - 0.55 * t) + 0.001, rz: 0.002 }; }, ref: new V(0, 0, 1), w: () => [[brow, 1]], uv: () => [0, 0] });
+    loft("skin", "dark", { col: () => hexRGB(0x4a280e), n: 10, seg: 6, capS: 2, capE: 2, ring: (t) => { const x = lerp(0.11, 0.54, t), y = 0.34 + 0.075 * t - 0.04 * t * t; const p = hpt(s * x, y, 0.88, 0.0068); return { c: p, rx: 0.0044 * (1 - 0.55 * t) + 0.001, rz: 0.002 }; }, ref: new V(0, 0, 1), w: () => [[brow, 1]], uv: () => [0, 0] });
   }
 
   /* ---- cheek fluff: tufts flaring out below the cheekbones ---- */

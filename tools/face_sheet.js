@@ -5,11 +5,12 @@
    --esc AT triggers the escape branch at AT first (times are still absolute scene seconds).
    --fill N adds a small point light at the lens (look-dev only; leave it off to judge the shot's own lighting).
    --strip a,b,n appends n evenly spaced times from a to b. Writes <prefix>_sheet.png (needs python3 + PIL).
+   --body ox,oy,oz[,ly] frames her whole body instead: the lens rides at her hips + that world offset (a tracking strip of the animation).
    --dump prints FACE (rounded) for each time.
    --expr a,b,c shoots the named expressions (EXPR in 11c_face.js) held on her face at the first time given; --force '{json}' pins FACE fields. */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
-const a = process.argv.slice(2), opt = { force: null, html: 'snaptrap.html', out: 'shots', prefix: 'face', style: 'ps1', size: '640x480', dist: '0.42', yaw: '0.35', pitch: '0.05', fill: '0', esc: null, cols: '5', strip: null, dump: null, expr: null }, ts = [];
+const a = process.argv.slice(2), opt = { body: null, force: null, html: 'snaptrap.html', out: 'shots', prefix: 'face', style: 'ps1', size: '640x480', dist: '0.42', yaw: '0.35', pitch: '0.05', fill: '0', esc: null, cols: '5', strip: null, dump: null, expr: null }, ts = [];
 for (let i = 0; i < a.length; i++) { if (a[i] === '--dump') opt.dump = 1; else if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i]; else ts.push(+a[i]); }
 if (opt.strip) { const [s0, s1, n] = opt.strip.split(',').map(Number); for (let i = 0; i < n; i++) ts.push(+(s0 + (s1 - s0) * i / (n - 1)).toFixed(3)); }
 (async () => {
@@ -32,7 +33,9 @@ if (opt.strip) { const [s0, s1, n] = opt.strip.split(',').map(Number); for (let 
     await p.evaluate(`(() => { const s = window.__st, d = s.dbg, T = d.THREE; s.setT(${t}); window.__faceCam = () => { d.char.updateMatrixWorld(true); const h = d.R.head, m = h.matrixWorld;
         const c = new T.Vector3(0, 0.1, 0.03).applyMatrix4(m), q = new T.Quaternion().setFromRotationMatrix(m);
         const dir = new T.Vector3(Math.sin(${+opt.yaw}) * Math.cos(${+opt.pitch}), Math.sin(${+opt.pitch}), Math.cos(${+opt.yaw}) * Math.cos(${+opt.pitch})).applyQuaternion(q);
-        const e = c.clone().addScaledVector(dir, ${+opt.dist}); if (window.__fill) window.__fill.position.copy(e); s.camAt(e.toArray(), c.toArray()); }; })()`).catch((e) => errs.push('setT: ' + e));
+        const e = c.clone().addScaledVector(dir, ${+opt.dist}); const B = ${JSON.stringify(opt.body ? opt.body.split(',').map(Number) : null)};
+        if (B) { const hp = d.char.position; c.set(hp.x, hp.y + (B[3] || 0), hp.z); e.set(hp.x + B[0], Math.max(0.15, hp.y + B[1]), hp.z + B[2]); }
+        if (window.__fill) window.__fill.position.copy(e); s.camAt(e.toArray(), c.toArray()); }; })()`).catch((e) => errs.push('setT: ' + e));
     await p.waitForTimeout(350); await p.evaluate(() => window.__faceCam()); await p.waitForTimeout(450);
     if (opt.dump) console.log(t, await p.evaluate(() => { const F = window.__face ? window.__face.FACE : null; if (!F) return 'no FACE'; const o = {}; for (const k in F) o[k] = typeof F[k] === 'number' ? +F[k].toFixed(2) : F[k]; return JSON.stringify(o); }));
     const f = path.join(opt.out, `${opt.prefix}_${ex || t}.png`); await p.screenshot({ path: f, timeout: 120000 }); files.push(f);
