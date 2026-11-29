@@ -110,7 +110,7 @@ function stomachFight(P, t) {
     // legs: dragged out behind her by the ankles; free and kicking after the roll; caught again one at a time
     const kickW = sm(B.kickFree, B.kickFree + 0.15, t), kc = t * 10.5;
     const flex = -(1.42 - pt) * sit;                                       // sitting: thighs out in front of her
-    const fkL = [lerp(-0.12, flex + 0.1 + 0.3 * Math.sin(kc), kickW), lerp(0.3, 0.7 + 0.45 * Math.sin(kc + 1.1), kickW)], fkR = [lerp(-0.12, flex + 0.1 - 0.3 * Math.sin(kc), kickW), lerp(0.3, 0.7 - 0.45 * Math.sin(kc + 1.1), kickW)];   // (knees never up into the coil round her waist)
+    const fkL = [lerp(-0.12, flex - 0.1 + 0.25 * Math.sin(kc), kickW), lerp(0.3, 0.4 + 0.3 * Math.sin(kc + 1.1), kickW)], fkR = [lerp(-0.12, flex - 0.1 - 0.25 * Math.sin(kc), kickW), lerp(0.3, 0.4 - 0.3 * Math.sin(kc + 1.1), kickW)];   // (knees never up into the coil round her waist)
     P.lHip = lerp(P.lHip, fkL[0], y1); P.lKnee = lerp(P.lKnee, fkL[1], y1); P.rHip = lerp(P.rHip, fkR[0], y1); P.rKnee = lerp(P.rKnee, fkR[1], y1);
     const hint = new V(0, -Math.cos(Math.PI * rl), 0).addScaledVector(side, 0.9 * Math.sin(Math.PI * rl)).addScaledVector(away, 0.15);
     const drag = sm(B.yank1 - 0.05, B.yank1 + 0.15, t) * (1 - sm(B.kickFree, B.kickFree + 0.16, t));
@@ -123,7 +123,7 @@ function stomachFight(P, t) {
     const armW = sm(B.roll0 + 0.2, B.roll1 + 0.1, t);
     if (armW > 0) {
       const eff = 0.5 + 0.5 * Math.sin(t * 9), hintA = (s) => new V(0, -0.35, 0).addScaledVector(away, -0.3).addScaledVector(side, 0.9 * s);   // elbows out and back (after the roll her right is +side)
-      const pL = tnBodyPt(P, -0.11 - 0.03 * eff, 0.25, 0.165 + 0.05 * eff), pR = tnBodyPt(P, 0.1 + 0.03 * eff, 0.22, 0.165 + 0.04 * eff);
+      const pL = tnBodyPt(P, -0.12 - 0.03 * eff, 0.13, 0.2 + 0.04 * eff), pR = tnBodyPt(P, 0.11 + 0.03 * eff, 0.12, 0.2 + 0.04 * eff);   // fingers hooked under its lower edge
       const preR = sm(B.sit0, B.sit1, t), hR = tnHaul(t, 81) * sm(B.wrR + 0.3, B.wrR + 0.5, t) * (1 - under), hL = tnHaul(t, 83) * sm(B.wrL + 0.3, B.wrL + 0.5, t) * (1 - under);
       const drop = 0.5 * under;
       P.ikR = { p: pR.lerp(tnPull(P, 1, "B", t, hR, drop), gR), w: armW * Math.max(preR * (1 - gR), gR) * (1 - 0.45 * limp), hint: hintA(1) };

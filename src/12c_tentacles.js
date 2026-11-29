@@ -155,13 +155,13 @@ function tnFree(arr, o, r, wallToo) {
 const TN_LIMBS = {
   wristR: () => [wp(R.armR.el), wp(R.armR.hand), 0.05, 0.86, -1, tnAxis(R.armR.el, 0, 1), 1], wristL: () => [wp(R.armL.el), wp(R.armL.hand), 0.05, 0.86, -1, tnAxis(R.armL.el, 0, 1), 1],
   ankleR: () => [wp(R.legR.kn), wp(R.legR.ankle), 0.085, 0.96, -1, tnAxis(R.legR.kn, 0, 1), 1], ankleL: () => [wp(R.legL.kn), wp(R.legL.ankle), 0.085, 0.66, -1, tnAxis(R.legL.kn, 0, 1), 1],   // (staggered: with her shins together a coil goes round both)
-  waist: () => [wp(R.spine), wp(R.neck), 0.1, 0.2, 1, tnAxis(R.spine, 2, -1), 0],      // it always comes on from behind her
+  waist: () => [wp(R.spine), wp(R.neck), 0.1, 0.1, 1, tnAxis(R.spine, 2, -1), 0, 0.2],      // it always comes on from behind her
 };
 const tnAxis = (bone, c, sgn) => { const e = bone.matrixWorld.elements; return new V(e[c * 4] * sgn, e[c * 4 + 1] * sgn, e[c * 4 + 2] * sgn).normalize(); };
 const tnE = { p: new V() };
 /* wind the last W * wn points of T onto the limb: targets (tg), pins, inward directions; the point the free span arrives at into tnE.p */
 function tnWind(T, limb, W, cinch) {
-  const [a, b, lr, h0, hdir, ref, follow] = TN_LIMBS[limb](), d = _tv2.copy(b).sub(a), L = d.length() || 1e-6; d.multiplyScalar(1 / L);
+  const [a, b, lr, h0, hdir, ref, follow, cap = lr * 2.4 + 0.08] = TN_LIMBS[limb](), d = _tv2.copy(b).sub(a), L = d.length() || 1e-6; d.multiplyScalar(1 / L);
   // the frame the coil is laid in: toward the root where that is well defined (the span then arrives at a tangent), else fixed to the bone
   const c0 = _tv3.copy(a).addScaledVector(d, h0 * L), e1 = _tv4.copy(T.anchor).sub(c0), far = e1.length() || 1e-6; e1.addScaledVector(d, -e1.dot(d));
   let D = e1.length(); ref.addScaledVector(d, -ref.dot(d)).normalize(); if (e1.dot(ref) < 0 && follow > 0) ref.negate();
@@ -177,7 +177,7 @@ function tnWind(T, limb, W, cinch) {
     const mg = rk + loose;                                                  // her capsules fattened by the tube's radius: where its centre line may run
     let ex = bodyRayExit(cx, cy, cz, ux, uy, uz, mg, lr * 0.6); if (!(ex > 0.01)) ex = lr + mg;
     for (let it = 0; it < 3; it++) { const e3 = bodyRayExit(cx, cy, cz, ux, uy, uz, mg, ex + rk, ex); if (e3 > ex + 1e-4) ex = e3; else break; }
-    const o = j * 8; SC[o] = cx; SC[o + 1] = cy; SC[o + 2] = cz; SC[o + 3] = ux; SC[o + 4] = uy; SC[o + 5] = uz; SC[o + 6] = Math.min(ex, lr * 2.4 + 0.08 + mg); SC[o + 7] = k > 0 ? T.rest0[k - 1] : 0.03; j++;
+    const o = j * 8; SC[o] = cx; SC[o + 1] = cy; SC[o + 2] = cz; SC[o + 3] = ux; SC[o + 4] = uy; SC[o + 5] = uz; SC[o + 6] = Math.min(ex, cap + mg); SC[o + 7] = k > 0 ? T.rest0[k - 1] : 0.03; j++;
   };
   ray(0, rE);                                                               // (the point the free span arrives at)
   for (let k = k0; k < n; k++) { const frac = k - kb, rk = T.rk[k], dth = T.rest0[k - 1] / (lr + rk + TN_GAP) * Math.min(1, frac);
@@ -196,7 +196,7 @@ const B_ = TNB;
 const TN_ACT = {
   A: { grow: (t) => sm(B_.emerge, B_.emerge + 0.6, t), bias: 0.35, grabs: [["wristR", B_.grabR, B_.letGo], ["wristL", B_.wrL, 1e9]], lashes: [[B_.emerge + 0.6, 0.34]] },
   B: { grow: (t) => sm(B_.emerge + 0.15, B_.emerge + 0.8, t), bias: 0.35, grabs: [["wristR", B_.wrR, 1e9]], lashes: [[T_POUND + 0.3, 0.34], [T_STAB - 0.95, 0.3]] },
-  C: { grow: (t) => sm(B_.emerge + 0.55, B_.emerge + 1.5, t) * (0.62 + 0.38 * sm(B_.cutLunge - 0.3, B_.cutLunge, t)), bias: 0.5, grabs: [], lashes: [] },
+  C: { grow: (t) => sm(B_.emerge + 0.55, B_.emerge + 1.5, t) * (0.62 + 0.38 * sm(B_.cutLunge - 0.3, B_.cutLunge, t)) * (1 - 0.6 * sm(B_.cut + 0.2, B_.cut + 1.4, t)), bias: 0.5, grabs: [], lashes: [] },
   W: { grow: (t) => 0.27 * sm(B_.emerge + 0.9, B_.emerge + 2.2, t) * (1 - sm(T_STAB, T_STAB + 0.3, t)) + sm(T_CLENCH, T_CLENCH + 0.5, t), bias: 0.1, grabs: [["waist", B_.waist, 1e9]], lashes: [] },
   L1: { grow: (t) => 0.75 * sm(B_.emerge + 0.2, B_.emerge + 1.4, t) + 0.25 * sm(T_CLENCH - 0.2, T_CLENCH + 0.1, t), bias: 0.6, grabs: [["ankleL", B_.ankL, B_.kickFree], ["ankleR", B_.ank2R, 1e9]], lashes: [[T_POUND + 0.05, 0.36]] },
   L2: { grow: (t) => 0.75 * sm(B_.emerge + 0.45, B_.emerge + 1.6, t) + 0.25 * sm(T_CLENCH - 0.2, T_CLENCH + 0.1, t), bias: 0.6, grabs: [["ankleR", B_.ankR, B_.kickFree + 0.04], ["ankleL", B_.ank2L, 1e9]], lashes: [[T_STAB - 1.15, 0.36]] },
@@ -205,11 +205,12 @@ const TN_REACH = 0.24;
 function tnDrive(T, t) {
   const A = TN_ACT[T.key], D = T.D || (T.D = { tip: new V(), home: new V() });
   const flinch = sm(T_STAB, T_STAB + 0.07, t) * (1 - sm(T_STAB + 0.45, T_CLENCH - 0.1, t)), calm = sm(T_STILL, T_STILL + 0.8, t);
-  D.grow = A.grow(t) * (1 - 0.4 * flinch); D.writhe = (1 + 2.5 * flinch) * (1 - 0.8 * calm); D.limb = null; D.W = 0; D.cinch = 0; D.slack = 0.05; D.tipW = 0.07; D.cut = T.kc >= 0 && t >= B_.cut;
+  D.grow = A.grow(t) * (1 - 0.7 * flinch); D.writhe = (1 + 2.5 * flinch) * (1 - 0.8 * calm); D.limb = null; D.W = 0; D.cinch = 0; D.slack = 0.05; D.tipW = 0.07; D.cut = T.kc >= 0 && t >= B_.cut;
   const nat = Math.min(T.len * D.grow * (D.cut ? T.u[T.kc] : 1), 1.15); D.ext = nat;   // at rest it keeps itself short and thick
   // home: out from the wall, leaning toward her, swaying; never nearer her than a hand's breadth
   const her = _tv2.copy(char.position); her.y += 0.3;
-  const aim = _tv3.copy(her).sub(T.anchor).normalize().multiplyScalar(A.bias).addScaledVector(T.nIn, 1 - A.bias).normalize();
+  const shy = D.cut ? 1 : flinch;
+  const aim = _tv3.copy(her).sub(T.anchor).normalize().multiplyScalar(A.bias * (1 - shy)).addScaledVector(T.nIn, 1 - A.bias * (1 - shy)).normalize();   // (flinching: straight back to its wall)
   const sw = 0.32 * nat * D.writhe, f = 0.9 + 0.25 * T.i;
   D.home.copy(T.anchor).addScaledVector(aim, nat * 0.82).add(_tv4.set(afbm(t * 0.8 * f, 300 + T.i) * sw, afbm(t * 0.7 * f, 320 + T.i) * sw + 0.12 * nat, afbm(t * 0.9 * f, 340 + T.i) * sw));
   if (T.key === "W" && t < T_CLENCH) D.home.set(T.anchor.x + T.nIn.x * 0.2 + 0.1 * afbm(t * 0.6, 371), Math.min(poolYAt(t) + 0.3 * sm(0.05, 0.27, D.grow), T.anchor.y + nat), T.anchor.z + T.nIn.z * 0.2 + 0.1 * afbm(t * 0.5, 372));   // a periscope by her hip
