@@ -75,13 +75,83 @@ const tnSap = new THREE.Points(tnSapGeo, new THREE.PointsMaterial({ color: 0xdfe
 /* ---- the wall: where it is along a ray from the chamber's centre ---- */
 const TNW = new Float32Array((STO_W + 1) * (STO_H + 1)); let tnWallOK = false, tnT = 0;
 const _tw = new V(), _tw2 = new V(), _tv = new V(), _tv2 = new V(), _tv3 = new V(), _tv4 = new V();
+/* the wall as it is drawn: the stomach mesh's triangles this frame (STO-relative world space) with their unit normals into the chamber, and
+   which triangles each grid cell has. A point's clearance is its distance to the nearest of the triangles round its bearing (3 x 3
+   cells), signed by that triangle's side: a true distance, so it holds where the flesh bulges in round her and in the folds. */
+const TNP = { cell: null, n: 0, pl: null, v: null, idx: null, bs: null, st: null, frame: 1, flip: 0 };
+function tnWallPlanes() {
+  const g = stomach.geometry, idx = g.index.array, a = g.attributes.position.array, sc = stomach.scale, nt = idx.length / 3, cols = STO_W + 1;
+  if (!TNP.cell || TNP.n !== nt) {                                           // once: the triangles of each cell (row, col of its least corner; the seam column wraps)
+    TNP.n = nt; TNP.idx = idx; TNP.pl = new Float32Array(nt * 4); TNP.bs = new Float32Array(nt * 4); TNP.st = new Int32Array(nt); TNP.flip = 0; TNP.v = new Float32Array(a.length); TNP.cell = new Int32Array(STO_W * STO_H * 2).fill(-1);
+    for (let f = 0; f < nt; f++) { let r = 1e9, c = 1e9; for (let k = 0; k < 3; k++) { const v = idx[f * 3 + k]; r = Math.min(r, Math.floor(v / cols)); c = Math.min(c, v % cols); }
+      if (r >= STO_H || c >= STO_W) continue; const q = (r * STO_W + c) * 2; if (TNP.cell[q] < 0) TNP.cell[q] = f; else TNP.cell[q + 1] = f; }
+  }
+  const WV = TNP.v;
+  for (let i = 0; i < a.length; i += 3) { WV[i] = a[i] * sc.x; WV[i + 1] = a[i + 1] * sc.y; WV[i + 2] = a[i + 2] * sc.z; }
+  TNP.frame++;                                                               // (each triangle's plane and bounding sphere are worked out when first asked for this frame)
+  if (!TNP.flip) { let vote = 0; for (let f = 0; f < nt; f += 3) { tnTriPrep(f); if (TNP.pl[f * 4 + 3] < 1e8) vote += TNP.pl[f * 4 + 3] > 0 ? 1 : -1; }   // the winding is consistent: which way it faces is settled once, by a vote (the centre is inside)
+    TNP.flip = vote < 0 ? -1 : 1; TNP.frame++; }
+}
+function tnTriPrep(f) {
+  const WV = TNP.v, idx = TNP.idx, PL = TNP.pl, BS = TNP.bs, i = idx[f * 3] * 3, j = idx[f * 3 + 1] * 3, k = idx[f * 3 + 2] * 3, sg = TNP.flip || 1; TNP.st[f] = TNP.frame;
+  const ax = WV[i], ay = WV[i + 1], az = WV[i + 2], e1x = WV[j] - ax, e1y = WV[j + 1] - ay, e1z = WV[j + 2] - az, e2x = WV[k] - ax, e2y = WV[k + 1] - ay, e2z = WV[k + 2] - az;
+  let nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x; const l = Math.sqrt(nx * nx + ny * ny + nz * nz);
+  const gx = ax + (e1x + e2x) / 3, gy = ay + (e1y + e2y) / 3, gz = az + (e1z + e2z) / 3, ra = (gx - ax) ** 2 + (gy - ay) ** 2 + (gz - az) ** 2, rb = (gx - WV[j]) ** 2 + (gy - WV[j + 1]) ** 2 + (gz - WV[j + 2]) ** 2, rc = (gx - WV[k]) ** 2 + (gy - WV[k + 1]) ** 2 + (gz - WV[k + 2]) ** 2;
+  BS[f * 4] = gx; BS[f * 4 + 1] = gy; BS[f * 4 + 2] = gz; BS[f * 4 + 3] = Math.sqrt(Math.max(ra, rb, rc));   // its bounding sphere
+  if (l < 1e-12) { PL[f * 4 + 3] = 1e9; return; }                            // (a degenerate triangle at a pole)
+  nx *= sg / l; ny *= sg / l; nz *= sg / l; PL[f * 4] = nx; PL[f * 4 + 1] = ny; PL[f * 4 + 2] = nz; PL[f * 4 + 3] = -(nx * ax + ny * ay + nz * az);
+}
+const tnWN = { x: 0, y: 0, z: 0 }, tnCQ = { x: 0, y: 0, z: 0 };
+function tnTriClosest(px, py, pz, WV, a, b, c) {                             // Ericson, Real-Time Collision Detection 5.1.5; the closest point into tnCQ
+  const ax = WV[a], ay = WV[a + 1], az = WV[a + 2], bx = WV[b], by = WV[b + 1], bz = WV[b + 2], cx = WV[c], cy = WV[c + 1], cz = WV[c + 2];
+  const abx = bx - ax, aby = by - ay, abz = bz - az, acx = cx - ax, acy = cy - ay, acz = cz - az, apx = px - ax, apy = py - ay, apz = pz - az;
+  const d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz; if (d1 <= 0 && d2 <= 0) { tnCQ.x = ax; tnCQ.y = ay; tnCQ.z = az; return; }
+  const bpx = px - bx, bpy = py - by, bpz = pz - bz, d3 = abx * bpx + aby * bpy + abz * bpz, d4 = acx * bpx + acy * bpy + acz * bpz; if (d3 >= 0 && d4 <= d3) { tnCQ.x = bx; tnCQ.y = by; tnCQ.z = bz; return; }
+  const vc = d1 * d4 - d3 * d2; if (vc <= 0 && d1 >= 0 && d3 <= 0) { const v = d1 / (d1 - d3); tnCQ.x = ax + abx * v; tnCQ.y = ay + aby * v; tnCQ.z = az + abz * v; return; }
+  const cpx = px - cx, cpy = py - cy, cpz = pz - cz, d5 = abx * cpx + aby * cpy + abz * cpz, d6 = acx * cpx + acy * cpy + acz * cpz; if (d6 >= 0 && d5 <= d6) { tnCQ.x = cx; tnCQ.y = cy; tnCQ.z = cz; return; }
+  const vb = d5 * d2 - d1 * d6; if (vb <= 0 && d2 >= 0 && d6 <= 0) { const w = d2 / (d2 - d6); tnCQ.x = ax + acx * w; tnCQ.y = ay + acy * w; tnCQ.z = az + acz * w; return; }
+  const va = d3 * d6 - d5 * d4; if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const w = (d4 - d3) / ((d4 - d3) + (d5 - d6)); tnCQ.x = bx + (cx - bx) * w; tnCQ.y = by + (cy - by) * w; tnCQ.z = bz + (cz - bz) * w; return; }
+  const den = 1 / (va + vb + vc), v = vb * den, w = vc * den; tnCQ.x = ax + abx * v + acx * w; tnCQ.y = ay + aby * v + acy * w; tnCQ.z = az + abz * v + acz * w;
+}
+const tnQ = { x: 0, y: 0, z: 0, best: 1e9, s: 1 };
+function tnTri(f) {                                                          // one triangle of the query in tnQ: skipped if its bounding sphere is farther than the best so far
+  if (TNP.st[f] !== TNP.frame) tnTriPrep(f);
+  const PL = TNP.pl, BS = TNP.bs, I = TNP.idx, o = f * 4, x = tnQ.x, y = tnQ.y, z = tnQ.z; if (PL[o + 3] > 1e8) return;
+  const gx = x - BS[o], gy = y - BS[o + 1], gz = z - BS[o + 2], lim = tnQ.best + BS[o + 3]; if (gx * gx + gy * gy + gz * gz >= lim * lim) return;
+  tnTriClosest(x, y, z, TNP.v, I[f * 3] * 3, I[f * 3 + 1] * 3, I[f * 3 + 2] * 3); const ex = x - tnCQ.x, ey = y - tnCQ.y, ez = z - tnCQ.z, dd = Math.sqrt(ex * ex + ey * ey + ez * ez);
+  if (dd >= tnQ.best) return;
+  const d = PL[o] * x + PL[o + 1] * y + PL[o + 2] * z + PL[o + 3], sg = d >= 0 ? 1 : -1; tnQ.best = dd; tnQ.s = sg;
+  if (dd > 1e-6) { tnWN.x = ex / dd * sg; tnWN.y = ey / dd * sg; tnWN.z = ez / dd * sg; } else { tnWN.x = PL[o]; tnWN.y = PL[o + 1]; tnWN.z = PL[o + 2]; }
+}
+/* clearance of the point (STO-relative) from the drawn wall (negative: through it); the direction to move it to gain clearance into tnWN.
+   `enough`: any answer at or above this is as good as another (a point well clear costs only the plane tests) */
+function tnWallClear(x, y, z, enough, wide) {
+  const sc = stomach.scale; let qx = x / sc.x, qy = y / sc.y, qz = z / sc.z; const l = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1e-9; qy /= l;
+  let fu = Math.atan2(qz, -qx) / (2 * Math.PI); if (fu < 0) fu += 1;
+  const iv = Math.min(STO_H - 1, Math.floor(Math.acos(qy < -1 ? -1 : qy > 1 ? 1 : qy) / Math.PI * STO_H)), iu = Math.min(STO_W - 1, Math.floor(fu * STO_W)), CL = TNP.cell;
+  { // well short of the wall on its own ray and the rays round it: no need to look at triangles (the planes and triangles are for the last 10 cm)
+    const rho = Math.sqrt(x * x + y * y + z * z), wr = rho / l; let kmin = 1e9;   // wr: world length of a unit-sphere radius along this ray
+    for (let r = Math.max(0, iv - 1); r <= Math.min(STO_H, iv + 2); r++) for (let c = iu - 1; c <= iu + 2; c++) { const v = TNW[r * (STO_W + 1) + (c < 0 ? c + STO_W : c > STO_W ? c - STO_W : c)]; if (v < kmin) kmin = v; }
+    const quick = (kmin - l) * wr; if (quick > enough + 0.05) return quick; }
+  const sn = Math.max(0.15, Math.sqrt(1 - qy * qy)), pole = iv < 2 || iv > STO_H - 3;   // columns crowd toward the poles: as many more as cover the same ground; right round at a pole
+  tnQ.x = x; tnQ.y = y; tnQ.z = z; tnQ.best = 1e9; tnQ.s = 1;
+  { const q = (iv * STO_W + iu) * 2; if (CL[q] >= 0) tnTri(CL[q]); if (CL[q + 1] >= 0) tnTri(CL[q + 1]); }   // the cell on its own bearing first: a good bound for the rest
+  for (let RH = 1; RH <= 2; RH++) {                                        // the cells round it; one ring of cells farther only if nothing nearer than those reach was found
+    const cw = pole ? STO_W >> 1 : Math.min(STO_W >> 1, Math.ceil(RH / sn)), cin = RH === 1 ? 0 : pole ? STO_W : Math.min(STO_W >> 1, Math.ceil(1 / sn));
+    for (let r = Math.max(0, iv - RH); r <= Math.min(STO_H - 1, iv + RH); r++) for (let c0 = iu - cw; c0 <= iu + cw; c0++) { if (r === iv && c0 === iu) continue;
+      if (RH === 2 && Math.abs(r - iv) < 2 && Math.abs(c0 - iu) <= cin) continue;                    // (done in the first round)
+      const c = ((c0 % STO_W) + STO_W) % STO_W, q = (r * STO_W + c) * 2; if (CL[q] >= 0) tnTri(CL[q]); if (CL[q + 1] >= 0) tnTri(CL[q + 1]); }
+    if (!wide || STO_W <= 40 || tnQ.best < 0.045) break;
+  }
+  return tnQ.best * tnQ.s;
+}
 function tnWallGrid() {
   const pos = stomach.geometry.attributes.position; tnWallOK = !!pos && pos.count === TNW.length; if (!tnWallOK) return;
   const a = pos.array; for (let i = 0, o = 0; i < TNW.length; i++, o += 3) TNW[i] = Math.sqrt(a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2]);
+  tnWallPlanes();
 }
 /* distance from STO to the wall along the unit direction (dx, dy, dz); the wall point goes into out */
 function tnWallAt(dx, dy, dz, out, low) {
-  if (typeof stoWallAt === "function") { stoWallAt(_tw2.set(dx, dy, dz), tnT, out); return Math.hypot(out.x - STO.x, out.y - STO.y, out.z - STO.z); }
   const sc = stomach.scale;
   if (!tnWallOK) { const c = sm(T_CLENCH, T_CLENCH + 1.4, tnT), kx = 1 - 0.2 * c, rho = 0.86 / Math.hypot(dx / (STO_R.x * kx), dy / (STO_R.y * (1 - 0.12 * c)), dz / (STO_R.z * kx)); out.set(STO.x + dx * rho, STO.y + dy * rho, STO.z + dz * rho); return rho; }
   let qx = dx / sc.x, qy = dy / sc.y, qz = dz / sc.z; const l = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1e-9; qx /= l; qy /= l; qz /= l;
@@ -89,23 +159,32 @@ function tnWallAt(dx, dy, dz, out, low) {
   const iv = Math.min(STO_H - 1, Math.floor(fv)), iu = Math.min(STO_W - 1, Math.floor(fu)), a = fv - iv, b = fu - iu, o = iv * (STO_W + 1) + iu;
   let kmin = Math.min(TNW[o], TNW[o + 1], TNW[o + STO_W + 1], TNW[o + STO_W + 2]);
   if (low) for (let r = Math.max(0, iv - 1); r <= Math.min(STO_H, iv + 2); r++) for (let c = iu - 1; c <= iu + 2; c++) { const v = TNW[r * (STO_W + 1) + (c < 0 ? c + STO_W : c > STO_W ? c - STO_W : c)]; if (v < kmin) kmin = v; }   // (low: the nearest the wall comes anywhere round here)
-  const k = low ? kmin : kmin * 0.35 + 0.65 * ((TNW[o] * (1 - b) + TNW[o + 1] * b) * (1 - a) + (TNW[o + STO_W + 1] * (1 - b) + TNW[o + STO_W + 2] * b) * a);
+  const k = low || true ? kmin : kmin * 0.35 + 0.65 * ((TNW[o] * (1 - b) + TNW[o + 1] * b) * (1 - a) + (TNW[o + STO_W + 1] * (1 - b) + TNW[o + STO_W + 2] * b) * a);
   out.set(STO.x + qx * k * sc.x, STO.y + qy * k * sc.y, STO.z + qz * k * sc.z);
   return Math.hypot(out.x - STO.x, out.y - STO.y, out.z - STO.z);
 }
 /* keep the point (x,y,z in arr at o) at least m inside the wall; returns true if it moved */
-function tnClampWall(arr, o, m) {
-  const dx = arr[o] - STO.x, dy = arr[o + 1] - STO.y, dz = arr[o + 2] - STO.z, rho = Math.sqrt(dx * dx + dy * dy + dz * dz);
-  if (rho < 0.5) return false;                                               // deep in the chamber: nowhere near a wall
-  { const sc = stomach.scale, qx = dx / sc.x, qy = dy / sc.y, qz = dz / sc.z; if (qx * qx + qy * qy + qz * qz < 0.3 && rho + m < 0.62) return false; }
-  const rw = tnWallAt(dx / rho, dy / rho, dz / rho, _tw) - m * 1.45;        // (the wall is not square to the ray: its folds slope)
-  if (rho <= rw) return false;
-  const f = Math.max(rw, 0.05) / rho; arr[o] = STO.x + dx * f; arr[o + 1] = STO.y + dy * f; arr[o + 2] = STO.z + dz * f; return true;
+function tnClampWall(arr, o, m, wide) {
+  const dx = arr[o] - STO.x, dy = arr[o + 1] - STO.y, dz = arr[o + 2] - STO.z, r2 = dx * dx + dy * dy + dz * dz;
+  if (r2 < 0.02) return false;                                                // deep in the chamber: nowhere near a wall
+  if (!tnWallOK) { const rho = Math.sqrt(r2), rw = tnWallAt(dx / rho, dy / rho, dz / rho, _tw) - m * 1.45; if (rho <= rw) return false;
+    const f = Math.max(rw, 0.05) / rho; arr[o] = STO.x + dx * f; arr[o + 1] = STO.y + dy * f; arr[o + 2] = STO.z + dz * f; return true; }
+  let x = dx, y = dy, z = dz, moved = false;
+  for (let it = 0; it < 3; it++) { const g = tnWallClear(x, y, z, m, wide); if (g >= m) break; const e = m - g + 1e-4; x += tnWN.x * e; y += tnWN.y * e; z += tnWN.z * e; moved = true; }
+  if (moved) { arr[o] = STO.x + x; arr[o + 1] = STO.y + y; arr[o + 2] = STO.z + z; }
+  return moved;
 }
-/* how far short of the wall the point is, along its ray from the centre (large when it is deep in the chamber) */
-function tnWallGap(arr, o) {
-  const dx = arr[o] - STO.x, dy = arr[o + 1] - STO.y, dz = arr[o + 2] - STO.z, rho = Math.sqrt(dx * dx + dy * dy + dz * dz); if (rho < 0.5) return 1;
-  return tnWallAt(dx / rho, dy / rho, dz / rho, _tw, true) - rho;
+/* the simulation's wall: the same surface along the point's own ray only (cheap; the drawn rings get the exact test) */
+function tnClampWallFast(arr, o, m) {
+  const dx = arr[o] - STO.x, dy = arr[o + 1] - STO.y, dz = arr[o + 2] - STO.z, rho = Math.sqrt(dx * dx + dy * dy + dz * dz); if (rho < 0.15) return;
+  const rw = tnWallAt(dx / rho, dy / rho, dz / rho, _tw) - m * 1.3; if (rho <= rw) return;
+  const f = Math.max(rw, 0.05) / rho; arr[o] = STO.x + dx * f; arr[o + 1] = STO.y + dy * f; arr[o + 2] = STO.z + dz * f;
+}
+/* how far inside the drawn wall the point is (large when it is deep in the chamber) */
+function tnWallGap(arr, o, enough = 0.02) {
+  const dx = arr[o] - STO.x, dy = arr[o + 1] - STO.y, dz = arr[o + 2] - STO.z, r2 = dx * dx + dy * dy + dz * dz; if (r2 < 0.02) return 1;
+  if (!tnWallOK) { const rho = Math.sqrt(r2); return (tnWallAt(dx / rho, dy / rho, dz / rho, _tw, true) - rho) / 1.8; }
+  return tnWallClear(dx, dy, dz, enough, true);
 }
 /* keep the point off the lens, and out of the line from the lens to her face (so the fight never hides it) */
 const tnEye = { c: new V(), h: new V(), d: new V(), len: 0 };
@@ -132,20 +211,25 @@ function tnPushBody(arr, o, m) { const bx = BP.box, x = arr[o], y = arr[o + 1], 
 
 /* the drawn rings: out of her for certain (bodyPushOut can ping-pong between two capsules that overlap), and where she is hard against the
    wall and a ring cannot be clear of both at its size, the tentacle is squeezed thin there. Returns the radius to draw. */
+function tnPushHard(arr, o, m) {
+  if (!tnPushBody(arr, o, m)) return false;
+  if (bodySD(arr[o], arr[o + 1], arr[o + 2]) < m - 1e-4) {
+    _tv.set(arr[o], arr[o + 1], arr[o + 2]);
+    for (let it = 1; it < 7 && bodySD(_tv.x, _tv.y, _tv.z) < m - 1e-4; it++) bodyPushOut(_tv, m + 0.004 * it);
+    if (bodySD(_tv.x, _tv.y, _tv.z) < m - 1e-4) {                            // still in: straight out from the middle of the nearest part of her
+      let bk = 0, bd = 1e9; for (let c = 0; c < BP.nc; c++) { const C4 = BP.cc, q = c * 4, d = Math.hypot(_tv.x - C4[q], _tv.y - C4[q + 1], _tv.z - C4[q + 2]) - C4[q + 3]; if (d < bd) { bd = d; bk = c; } }
+      _tw.set(_tv.x - BP.cc[bk * 4], _tv.y - BP.cc[bk * 4 + 1], _tv.z - BP.cc[bk * 4 + 2]); if (_tw.lengthSq() < 1e-8) _tw.set(0, 1, 0); _tw.normalize();
+      for (let it = 0; it < 40 && bodySD(_tv.x, _tv.y, _tv.z) < m; it++) _tv.addScaledVector(_tw, 0.012);
+    }
+    arr[o] = _tv.x; arr[o + 1] = _tv.y; arr[o + 2] = _tv.z;
+  }
+  return true;
+}
 function tnFree(arr, o, r, wallToo) {
   for (let k = 0; k < 5; k++) {
-    const rr = k ? r * Math.pow(0.6, k) : r, m = rr + TN_GAP * 0.75;
-    if (tnPushBody(arr, o, m) && bodySD(arr[o], arr[o + 1], arr[o + 2]) < m - 1e-4) {
-      _tv.set(arr[o], arr[o + 1], arr[o + 2]);
-      for (let it = 1; it < 7 && bodySD(_tv.x, _tv.y, _tv.z) < m - 1e-4; it++) bodyPushOut(_tv, m + 0.004 * it);
-      if (bodySD(_tv.x, _tv.y, _tv.z) < m - 1e-4) {                          // still in: straight out from the middle of the nearest part of her
-        let bk = 0, bd = 1e9; for (let c = 0; c < BP.nc; c++) { const C4 = BP.cc, q = c * 4, d = Math.hypot(_tv.x - C4[q], _tv.y - C4[q + 1], _tv.z - C4[q + 2]) - C4[q + 3]; if (d < bd) { bd = d; bk = c; } }
-        _tw.set(_tv.x - BP.cc[bk * 4], _tv.y - BP.cc[bk * 4 + 1], _tv.z - BP.cc[bk * 4 + 2]); if (_tw.lengthSq() < 1e-8) _tw.set(0, 1, 0); _tw.normalize();
-        for (let it = 0; it < 40 && bodySD(_tv.x, _tv.y, _tv.z) < m; it++) _tv.addScaledVector(_tw, 0.012);
-      }
-      arr[o] = _tv.x; arr[o + 1] = _tv.y; arr[o + 2] = _tv.z;
-    }
-    if (!wallToo || !tnClampWall(arr, o, rr + 0.012)) return rr;             // clear of her, and the wall did not have to move it
+    const rr = k ? r * Math.pow(0.6, k) : r;
+    tnPushHard(arr, o, rr + TN_GAP * 0.75);
+    if (!wallToo || !tnClampWall(arr, o, rr + 0.006, true)) return rr;             // clear of her, and the wall did not have to move it
     if (bodySD(arr[o], arr[o + 1], arr[o + 2]) >= rr) return rr;             // the wall moved it, and it is still clear of her
   }
   return r * 0.1;
@@ -302,7 +386,7 @@ function tnStep(T, D, a) {
     }
     if (it === 1 || it === TN_IT - 1) for (let k = 2; k < n; k++) {
       if (T.pin[k] >= 1) continue; const o = k * 3, rk = T.rk[k];
-      if (k > 2) tnClampWall(P, o, rk + 0.02);
+      if (k > 2 && it === TN_IT - 1) tnClampWallFast(P, o, rk + 0.02);
       tnPushBody(P, o, rk + TN_GAP);
       tnPushLens(P, o, rk);
     }
@@ -320,28 +404,35 @@ function tnDraw(T, mesh, RG, k0, k1, suck0) {
       for (let c = 0; c < 3; c++) C[o + c] = (9 * (P[i1 + c] + P[i2 + c]) - (P[i0 + c] + P[i3 + c])) / 16;
       RR[j] = (T.rk[k] + T.rk[k + 1]) / 2; WW[j] = (T.pin[k] + T.pin[k + 1]) / 2; }
     const wallToo = k0 + f > 2.5 || k0 > 0;
-    if (wallToo) tnClampWall(C, o, RR[j] + 0.012);
     if (WW[j] < 0.5) tnPushLens(C, o, RR[j] * 0.9);
     RR[j] = tnFree(C, o, RR[j], wallToo);
   }
-  const TC = tnDraw.t; TC.fill(0, 0, NR);
-  for (let pass = 0; pass < 2; pass++) for (let j = 0, M = tnDraw.m; j < NR - 1; j++) {   // and the tube between two rings: if its middle is in her, both rings move out with it
-    const o = j * 3, mx = (C[o] + C[o + 3]) / 2, my = (C[o + 1] + C[o + 4]) / 2, mz = (C[o + 2] + C[o + 5]) / 2; M[0] = mx; M[1] = my; M[2] = mz;
-    if (!tnPushBody(M, 0, (RR[j] + RR[j + 1]) / 2 + TN_GAP * 0.5)) continue;
-    const ex = M[0] - mx, ey = M[1] - my, ez = M[2] - mz; C[o] += ex; C[o + 1] += ey; C[o + 2] += ez; C[o + 3] += ex; C[o + 4] += ey; C[o + 5] += ez; TC[j] = TC[j + 1] = 1;
-  }
-  // last: whatever is still not clear at its size (pinned between her and the wall, a span caught across a limb in a yank) is squeezed thin there
-  { const M = tnDraw.m, r0 = k0 === 0 ? 3 * TN_SUB + 1 : 0, GP = tnDraw.g;
-    for (let j = 0; j < NR; j++) { if (j < r0) { GP[j] = 1; continue; }
-      let g = tnWallGap(C, j * 3);
-      if (g < 0.006) { const o = j * 3, dx = C[o] - STO.x, dy = C[o + 1] - STO.y, dz = C[o + 2] - STO.z, rho = Math.sqrt(dx * dx + dy * dy + dz * dz);   // pinned against the wall: just inside it where it really is, as a thread
-        const g2 = tnWallAt(dx / rho, dy / rho, dz / rho, _tw) - rho; if (g2 < 0.006) { const f = (rho - (0.006 - g2)) / rho; C[o] = STO.x + dx * f; C[o + 1] = STO.y + dy * f; C[o + 2] = STO.z + dz * f; }
-        GP[j] = 0.0005; TC[j] = 1; continue; }
-      GP[j] = g / 1.8 - 0.004; }
+  // The tube between rings is measured too (its middle), against the wall as drawn and against her proxy. Order: inside the wall first,
+  // then out of her (she has the last word: the wall stands off her, so there is a gap); what is still not clear at its size (pinned
+  // where the flesh has closed on her, a span caught across a limb in a yank) is squeezed thin, down to a thread in that gap.
+  const TC = tnDraw.t, TH = tnDraw.h, GP = tnDraw.g, M = tnDraw.m, r0 = k0 === 0 ? 3 * TN_SUB + 1 : 0; TC.fill(0, 0, NR); TH.fill(0, 0, NR);
+  for (let pass = 0; pass < 6; pass++) { let any = false;
+    for (let j = 0; j < NR - 1; j++) { const o = j * 3, x = (C[o] + C[o + 3]) / 2, y = (C[o + 1] + C[o + 4]) / 2, z = (C[o + 2] + C[o + 5]) / 2; M[0] = x; M[1] = y; M[2] = z;
+      if (!tnPushHard(M, 0, pass < 3 && !TH[j] && !TH[j + 1] ? (RR[j] + RR[j + 1]) / 2 + TN_GAP * 0.5 : 0.003)) continue;
+      const ex = M[0] - x, ey = M[1] - y, ez = M[2] - z; C[o] += ex; C[o + 1] += ey; C[o + 2] += ez; C[o + 3] += ex; C[o + 4] += ey; C[o + 5] += ez; TC[j] = TC[j + 1] = 1; any = true; }
+    if (!any) break;
+    for (let j = 0; j < NR; j++) if (TC[j]) tnPushHard(C, j * 3, 0.003); }
+  // and what cannot be put right where it is (no room, or thrown wide getting out of her) is drawn up onto the ring before it: the tube
+  // is short a segment there for a frame rather than through anything
+  { const G2 = tnDraw.g2; let gap = 1;                                       // GP[j]: the ring's clearance from the wall, G2[j]: that of the middle between rings j-1 and j
+    const ok = (x, y, z, wallOn, need) => { M[0] = x; M[1] = y; M[2] = z; gap = wallOn ? tnWallGap(M, 0, need + 0.004) : 1; if (gap < 0.003) return false; return !tnPushBody(M, 0, 0.0025) || bodySD(x, y, z) >= 0.002; };
+    GP[0] = 1; G2[0] = 1;
+    for (let j = 1; j < NR; j++) { const o = j * 3, wallOn = j >= r0; G2[j] = 1;
+      if (!ok(C[o], C[o + 1], C[o + 2], wallOn, RR[j])) { TH[j] = 1;
+        for (let it = 0; it < 3; it++) { tnPushHard(C, o, 0.003); if (!wallOn || !tnClampWall(C, o, 0.004)) break; }
+        if (!ok(C[o], C[o + 1], C[o + 2], wallOn, RR[j]) && (j - 1 >= r0 || !wallOn)) { C[o] = C[o - 3]; C[o + 1] = C[o - 2]; C[o + 2] = C[o - 1]; GP[j] = GP[j - 1]; continue; } }
+      GP[j] = gap;
+      if (j - 1 >= r0) { if (!ok((C[o] + C[o - 3]) / 2, (C[o + 1] + C[o - 2]) / 2, (C[o + 2] + C[o - 1]) / 2, true, Math.max(RR[j], RR[j - 1]))) { C[o] = C[o - 3]; C[o + 1] = C[o - 2]; C[o + 2] = C[o - 1]; TH[j] = 1; GP[j] = GP[j - 1]; } else G2[j] = gap; }
+    }
     for (let j = 0; j < NR; j++) for (let h = 0; h < 2; h++) {
       if (h && j === NR - 1) continue;
-      const o = j * 3, need = h ? Math.max(RR[j], RR[j + 1]) : RR[j]; let fit = h ? Math.min(GP[j], GP[j + 1]) : GP[j];
-      if (h || TC[j]) { M[0] = h ? (C[o] + C[o + 3]) / 2 : C[o]; M[1] = h ? (C[o + 1] + C[o + 4]) / 2 : C[o + 1]; M[2] = h ? (C[o + 2] + C[o + 5]) / 2 : C[o + 2];
+      const o = j * 3, need = h ? Math.max(RR[j], RR[j + 1]) : RR[j]; let fit = TH[j] || (h && TH[j + 1]) ? 0.0005 : (h ? Math.min(GP[j], GP[j + 1], G2[j + 1]) : GP[j]) - 0.003;
+      if (h || TC[j] || TH[j]) { M[0] = h ? (C[o] + C[o + 3]) / 2 : C[o]; M[1] = h ? (C[o + 1] + C[o + 4]) / 2 : C[o + 1]; M[2] = h ? (C[o + 2] + C[o + 5]) / 2 : C[o + 2];
         const x = M[0], y = M[1], z = M[2]; if (tnPushBody(M, 0, need + 0.002)) fit = Math.min(fit, bodySD(x, y, z) - 0.0015); }
       if (fit >= need) continue; fit = Math.max(fit, 0.0005);
       RR[j] = Math.min(RR[j], fit); if (h) RR[j + 1] = Math.min(RR[j + 1], fit);
@@ -372,7 +463,7 @@ function tnDraw(T, mesh, RG, k0, k1, suck0) {
   mesh.geometry.setDrawRange(0, (NR - 1) * TN_RAD * 6);
   mesh.geometry.attributes.position.needsUpdate = true; mesh.geometry.attributes.normal.needsUpdate = true;
 }
-tnDraw.m = new Float32Array(3); tnDraw.t = new Uint8Array(96); tnDraw.g = new Float32Array(96);
+tnDraw.m = new Float32Array(3); tnDraw.t = new Uint8Array(96); tnDraw.g = new Float32Array(96); tnDraw.h = new Uint8Array(96); tnDraw.g2 = new Float32Array(96);
 function tnCap(m, T, k, sgn) {                                               // the cut face: a disc of pale pith
   const o = k * 3, o2 = (k - sgn) * 3, P = T.p; _tn0.set(P[o] - P[o2], P[o + 1] - P[o2 + 1], P[o + 2] - P[o2 + 2]); if (_tn0.lengthSq() < 1e-12) _tn0.set(0, 1, 0); _tn0.normalize();
   m.position.set(P[o], P[o + 1], P[o + 2]).addScaledVector(_tn0, 0.002); m.quaternion.setFromUnitVectors(_tn1.set(0, 0, 1), _tn0); const r = T.rk[k] * 1.02; m.scale.set(r, r, r);
@@ -380,14 +471,14 @@ function tnCap(m, T, k, sgn) {                                               // 
 
 /* ---- the frame ---- */
 let tnLast = null, tnAcc = 0, tnKey = "";
-const tnStats = { ms: 0, steps: 0, drive: 0, step: 0, draw: 0 };
+const tnStats = { ms: 0, steps: 0, drive: 0, step: 0, draw: 0, q: 0, pl: 0, tri: 0, sd: 0 };
 function tentAnim(t) {
   const on = escapeAt === null && t >= TNB.emerge && t < T_BLACK && stomach.visible;
   tnGroup.visible = on; tnSap.visible = on && t > TNB.cut && t < TNB.cut + 1.6;
   if (!on) { tnLast = null; return; }
   const T0 = performance.now();
   tnT = t; if (BP.t !== t) updateBodyProxy();
-  if (typeof stoWallAt !== "function") tnWallGrid();
+  tnWallGrid();                                                               // collisions are against the wall as it is DRAWN this frame (its triangles), after the soft body's last clamp
   tnSight();
   const key = String(escapeAt) + branch, dt = tnLast === null ? 1 : t - tnLast, reset = tnLast === null || dt < 0 || dt > 0.25 || key !== tnKey;
   tnLast = t; tnKey = key;
@@ -396,7 +487,7 @@ function tentAnim(t) {
   let suck0 = 0;
   for (const T of tents) {
     T.anchor0.copy(T.anchor);
-    tnWallAt(T.dir.x, T.dir.y, T.dir.z, T.anchor);
+    if (typeof stoWallAt === "function") stoWallAt(T.dir, t, T.anchor); else tnWallAt(T.dir.x, T.dir.y, T.dir.z, T.anchor);   // the root rides the flesh (the same material point)
     if (typeof stoWallNormal === "function") { stoWallNormal(T.dir, t, T.nIn); if (T.nIn.dot(_tv.copy(STO).sub(T.anchor)) < 0) T.nIn.negate(); T.nIn.normalize(); }
     else { const sc = stomach.scale; T.nIn.set((STO.x - T.anchor.x) / (sc.x * sc.x), (STO.y - T.anchor.y) / (sc.y * sc.y), (STO.z - T.anchor.z) / (sc.z * sc.z)).normalize(); }
     if (reset || !T.on) T.anchor0.copy(T.anchor);

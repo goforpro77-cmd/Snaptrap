@@ -28,7 +28,7 @@ const stoF = (() => {
   const az = ring.map((q) => Math.atan2(q[2], q[0]));
   for (let i = 0; i < n; i++) {
     const lat = uv[i * 2 + 1]; NW[i] = sm(0.86, 0.975, lat); if (!NW[i]) continue;
-    const phi = Math.atan2(base[i * 3 + 2] * STO_R.z, base[i * 3] * STO_R.x);
+    const lo = 2 * Math.PI * uv[i * 2], phi = Math.atan2(Math.sin(lo) * STO_R.z, -Math.cos(lo) * STO_R.x);   // by longitude, so the pole row opens onto the ring too (not a fan across the passage)
     let best = 0, bd = 1e9; for (let j = 0; j < GR; j++) { const d = Math.abs(((phi - az[j] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); if (d < bd) { bd = d; best = j; } }
     const j0 = best, d0 = ((phi - az[j0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI, j1 = (j0 + (d0 * (((az[(j0 + 1) % GR] - az[j0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) > 0 ? 1 : GR - 1)) % GR;
     const span = Math.abs(((az[j1] - az[j0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) || 1, f = clamp(Math.abs(d0) / span, 0, 1);
