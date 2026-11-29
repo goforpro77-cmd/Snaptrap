@@ -259,23 +259,32 @@ function visemeTrack([a, b, text]) {
   if (!tok.length) push("rest", 1, 0);
   const tot = tok.reduce((s, k) => s + k.w, 0); let x = a;
   for (const k of tok) { k.t0 = x; x += (b - a) * k.w / tot; k.t1 = x; }
-  return { a, b, tok, loud: letN ? clamp(0.45 + 0.75 * loudN / letN, 0, 1) : 0.8 };
+  // shape keys: the mouth passes through each sound at its middle (a long one is held; a diphthong glides to its second vowel) and flows between them
+  const keys = [{ t: a - 0.05, v: "rest", loud: 0, syl: 1 }];
+  for (const k of tok) { const d = k.t1 - k.t0, K = (f, v, syl) => keys.push({ t: k.t0 + f * d, v, loud: k.loud, syl, tok: k });
+    if (k.v2) { K(0.3, k.v, 1); K(0.8, k.v2, 0.85); } else if (d > 0.13) { K(0.22, k.v, 0.9); K(0.5, k.v, 1); K(0.82, k.v, 0.85); } else K(0.5, k.v, 1); }
+  // a mouth cannot flap faster than about eighteen shapes a second: where the sounds crowd, the vowels win and the gaps between words close up
+  const pri = (v) => v === "rest" ? 1 : v === "M" || v === "F" ? 2 : v === "U" ? 2.5 : 3, kept = [keys[0]];
+  for (let i = 1; i < keys.length; i++) { const k = keys[i], last = kept[kept.length - 1];
+    if (k.t - last.t >= 0.055 || kept.length === 1) { kept.push(k); continue; }
+    if (pri(k.v) > pri(last.v)) { k.t = (k.t + last.t) / 2; kept[kept.length - 1] = k; } }
+  kept.push({ t: Math.max(b + 0.07, kept[kept.length - 1].t + 0.06), v: "rest", loud: 0, syl: 1 });
+  return { a, b, tok, keys: kept, loud: letN ? clamp(0.45 + 0.75 * loudN / letN, 0, 1) : 0.8 };
 }
 const VIS_MAIN = BARKS.map(visemeTrack), VIS_ESC = ESC_BARKS.map(visemeTrack), VIS_CLAW = CLAW_BARKS.map(visemeTrack);
-const _vz = { jaw: 0, wide: 0, pucker: 0, close: 0, snarl: 0, teeth: 0, speak: 0, loud: 0, vis: "rest" };
+const VIS_F = ["jaw", "wide", "pucker", "close", "snarl", "teeth"];
+const _vz = { jaw: 0, wide: 0, pucker: 0, close: 0, snarl: 0, teeth: 0, speak: 0, loud: 0, vis: "rest" }, _vz2 = Object.assign({}, _vz);
 function speechAt(t, tracks, out) {
-  out.jaw = out.wide = out.pucker = out.close = out.snarl = out.teeth = out.speak = out.loud = 0; out.vis = "rest";
+  for (const f of VIS_F) out[f] = 0; out.speak = out.loud = 0; out.vis = "rest"; let tot = 0, best = 0;
   for (const tr of tracks) {
     if (t < tr.a - 0.06 || t > tr.b + 0.1) continue;
-    const env = sm(tr.a - 0.06, tr.a + 0.02, t) * (1 - sm(tr.b - 0.02, tr.b + 0.1, t)); if (env <= out.speak) continue;
-    const tc = clamp(t, tr.a, tr.b - 1e-4); let i = 0; while (i < tr.tok.length - 1 && tc >= tr.tok[i].t1) i++;
-    const k = tr.tok[i], u = (tc - k.t0) / (k.t1 - k.t0), nb = u < 0.5 ? tr.tok[i - 1] : tr.tok[i + 1], xf = nb ? 0.5 * (1 - sm(0, 0.045, Math.min(u, 1 - u) * (k.t1 - k.t0))) : 0;   // blend into the neighbour across the boundary
-    const shape = (kk, uu) => { const v = VIS[uu > 0.55 && kk.v2 ? kk.v2 : kk.v]; return v; };
-    const A = shape(k, u), B = nb ? shape(nb, u < 0.5 ? 1 : 0) : A, la = k.loud, lb = nb ? nb.loud : la;
-    const syl = 0.72 + 0.28 * Math.sin(Math.PI * clamp(u, 0, 1));           // each syllable swells and closes a little
-    for (const f of ["jaw", "wide", "pucker", "close", "snarl", "teeth"]) out[f] = lerp(A[f] || 0, B[f] || 0, xf) * (f === "jaw" ? syl * lerp(0.62 + 0.5 * la, 0.62 + 0.5 * lb, xf) : 1);
-    out.speak = env; out.loud = tr.loud; out.vis = VIS_OUT[k.v2 && u > 0.55 ? k.v2 : k.v];
+    const env = sm(tr.a - 0.06, tr.a + 0.02, t) * (1 - sm(tr.b - 0.02, tr.b + 0.1, t)); if (env <= 0) continue;
+    const ks = tr.keys; let i = 0; while (i < ks.length - 2 && t >= ks[i + 1].t) i++;
+    const k0 = ks[i], k1 = ks[i + 1], u = sm(k0.t, k1.t, t), A = VIS[k0.v], B = VIS[k1.v], gain = lerp(k0.syl * (0.62 + 0.5 * k0.loud), k1.syl * (0.62 + 0.5 * k1.loud), u);
+    for (const f of VIS_F) out[f] += env * lerp(A[f] || 0, B[f] || 0, u) * (f === "jaw" ? gain : 1);
+    tot += env; out.loud += env * tr.loud; if (env > best) { best = env; out.vis = VIS_OUT[(u < 0.5 ? k0 : k1).v]; }
   }
+  if (tot > 0) { for (const f of VIS_F) out[f] /= tot; out.loud /= tot; out.speak = Math.min(1, best); }   // two lines running into each other share the mouth
   return out;
 }
 
@@ -291,8 +300,9 @@ function faceAt(t, P, out = {}) {
     if (full) { for (const f of F_KEYS) c[f] += (e[f] - c[f]) * w; } else for (const f in e) { if (f === "blink") blinkHit = Math.max(blinkHit, e[f] * w); else c[f] += (1 - c[f]) * e[f] * w; } }
   // breath, tremble, the eyes' own life
   const ex = P ? clamp(Math.max(P.flail, 0.7 * P.fear), 0, 1) : 0.5, br = lerp(Math.sin(t * 1.9), Math.sin(t * 8.5), ex), tr = c.tremble;
-  const sp = speechAt(t, esc ? (branch === "clawed" ? VIS_CLAW : VIS_ESC) : VIS_MAIN, _vz), quiet = 1 - sp.speak;
-  if (esc && sp.speak === 0 && tau < 0.3) speechAt(t, VIS_MAIN, _vz), _vz.speak *= 1 - sm(0, 0.12, tau);   // the line she was saying is cut off
+  const sp = speechAt(esc ? tau : t, esc ? (branch === "clawed" ? VIS_CLAW : VIS_ESC) : VIS_MAIN, _vz);
+  if (esc && tau < 0.14) { const m = speechAt(t, VIS_MAIN, _vz2), w = 1 - sm(0, 0.14, tau); for (const f of VIS_F) sp[f] = lerp(sp[f], m[f], w); sp.speak = lerp(sp.speak, m.speak, w); sp.loud = lerp(sp.loud, m.loud, w); if (w > 0.5) sp.vis = m.vis; }   // the line she was saying is bitten off, not switched off
+  const quiet = 1 - sp.speak;
   let jaw = c.jaw + c.pant * (0.07 + 0.11 * (0.5 + 0.5 * br)) * quiet * (1 - c.teeth) + 0.035 * tr * afbm(t * 17, 211);
   let nose = c.nose + 0.22 * c.pant * Math.max(0, br) + 0.1 * tr * Math.max(0, afbm(t * 6, 212));
   const s1 = saccade(t, 0.83, 221), s2 = saccade(t, 0.23, 231), dart = clamp(c.dart, 0, 1);
