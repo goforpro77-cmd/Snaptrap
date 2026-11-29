@@ -207,17 +207,17 @@ if (LOOK.ps1) {
 
   /* ================= hat: felt crown, wide brim, goggles on the band. A static mesh on its own anchor so it can come off ================= */
   { const T = R.hat, nw = [], crownR = (y) => [lerp(0.108, 0.09, y / 0.09), lerp(0.1, 0.083, y / 0.09)];
-    p1Tube({ target: T, rect: "hatCrown", seg: 8, w: nw, rings: [0, 0.05, 0.09].map((y) => ({ c: new V(0, y, 0), rx: crownR(y)[0], rz: crownR(y)[1], e: 2.2, v: 1 - y / 0.09 })) });
+    p1cTube({ target: T, rect: "hatCrown", seg: 8, w: nw, rings: [0, 0.05, 0.09].map((y) => ({ c: new V(0, y, 0), rx: crownR(y)[0], rz: crownR(y)[1], e: 2.2, v: 1 - y / 0.09 })) });
     { const rt = P1.rects.hatTop, P = (a) => ({ p: new V(Math.cos(a) * crownR(0.09)[0], 0.09, Math.sin(a) * crownR(0.09)[1]), uv: p1UV(rt, 0.5 + 0.5 * Math.cos(a), 0.5 + 0.5 * Math.sin(a)), w: nw }), cv = { p: new V(0, 0.08, 0), uv: p1UV(rt, 0.5, 0.5), w: nw };
       for (let j = 0; j < 8; j++) p1Tri(T, "ps1", P(-Math.PI / 2 + j / 8 * TAU), P(-Math.PI / 2 + (j + 1) / 8 * TAU), cv, new V(0, 0, 0)); }
     const rb = P1.rects.brim, segB = 10, brimPt = (a, f) => { const [r0x, r0z] = crownR(0), rx = lerp(r0x, 0.21, f), rz = lerp(r0z, 0.2, f);
       return new V(Math.cos(a) * rx, -0.004 * f - 0.018 * f * f * Math.pow(Math.abs(Math.sin(a)), 2) + 0.014 * f * f * Math.pow(Math.cos(a), 2), Math.sin(a) * rz); };
     const bv = (j, f) => { const a = j / segB * TAU; return { p: brimPt(a, f), uv: p1UV(rb, 0.5 + 0.5 * lerp(0.5, 1, f) * Math.cos(a), 0.5 + 0.5 * lerp(0.5, 1, f) * Math.sin(a)), w: nw }; };
-    for (const [f0, f1] of [[0, 0.55], [0.55, 1]]) for (let j = 0; j < segB; j++) p1Quad(T, "ps1c", bv(j, f0), bv(j + 1, f0), bv(j + 1, f1), bv(j, f1), new V(0, -0.2, 0));
+    for (const [f0, f1] of [[0, 0.55], [0.55, 1]]) for (let j = 0; j < segB; j++) p1cQuad(T, "ps1c", bv(j, f0), bv(j + 1, f0), bv(j + 1, f1), bv(j, f1), new V(0, -0.2, 0));
     for (const s of [-1, 1]) { const gm = M4(s * 0.037, 0.05, crownR(0.045)[1] + 0.012, -0.28, s * 0.34, 0), rgg = P1.rects.goggle, RG = 0.027;
       const P = (a, z, k) => ({ p: new V(Math.cos(a) * RG * k, Math.sin(a) * RG * k, z).applyMatrix4(gm), uv: p1UV(rgg, 0.5 + 0.5 * Math.cos(a) * (z > 0 ? 1 : 1), 0.5 - 0.5 * Math.sin(a)), w: nw }), cv = { p: new V(0, 0, 0.012).applyMatrix4(gm), uv: p1UV(rgg, 0.5, 0.5), w: nw }, back = new V(0, 0, -0.03).applyMatrix4(gm);
       for (let j = 0; j < 6; j++) { const a0 = j / 6 * TAU, a1 = (j + 1) / 6 * TAU; p1Tri(T, "ps1", P(a0, 0.011, 1), P(a1, 0.011, 1), cv, back);
-        const q = (a, z) => ({ ...P(a, z, 1.04), uv: p1UV(rgg, 0.5 + 0.49 * Math.cos(a), 0.5 - 0.49 * Math.sin(a)) }); p1Quad(T, "ps1", q(a0, 0.011), q(a1, 0.011), q(a1, -0.008), q(a0, -0.008), new V(0, 0, 0).applyMatrix4(gm)); } }
+        const q = (a, z) => ({ ...P(a, z, 1.04), uv: p1UV(rgg, 0.5 + 0.49 * Math.cos(a), 0.5 - 0.49 * Math.sin(a)) }); p1cQuad(T, "ps1", q(a0, 0.011), q(a1, 0.011), q(a1, -0.008), q(a0, -0.008), new V(0, 0, 0).applyMatrix4(gm)); } }
   }
 
   /* ================= finish the atlas: graded down for the scene's hot key light, 15-bit colour, hard alpha; one nearest-filtered texture ================= */

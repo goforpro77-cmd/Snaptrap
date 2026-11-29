@@ -79,11 +79,11 @@ function p1Tri(target, mat, a, b, c, hint) {
   for (const v of [a, b, c]) B.idx.push(pushVert(B, v.p, n, v.uv[0], v.uv[1], v.w, v.col || null));
   wtag();
 }
-const p1Quad = (target, mat, a, b, c, d, hint) => { p1Tri(target, mat, a, b, c, hint); p1Tri(target, mat, a, c, d, hint); };
+const p1cQuad = (target, mat, a, b, c, d, hint) => { p1Tri(target, mat, a, b, c, hint); p1Tri(target, mat, a, c, d, hint); };
 const p1RingPt = (r, a) => { const ca = Math.cos(a), sa = Math.sin(a), e = r.e || 2; return new V(r.c.x + r.rx * Math.sign(ca) * Math.pow(Math.abs(ca), 2 / e), r.c.y, r.c.z + (sa >= 0 ? r.rz : (r.rzB || r.rz)) * Math.sign(sa) * Math.pow(Math.abs(sa), 2 / e)); };
 /* a tube of rings. o = { rings: [{ c, rx, rz, rzB?, e?, v, pt?(a) }], seg, rect, w(p), col?(p), a0 (default: seam at the back), mirror (x -> -x),
    U / W (ring axes; default x / z), capS / capE: { v, push } (a fan to the ring centre, pushed along the axis), target, mat, u0, u1 } */
-function p1Tube(o) {
+function p1cTube(o) {
   const seg = o.seg, a0 = o.a0 === undefined ? -Math.PI / 2 : o.a0, r = P1.rects[o.rect], target = o.target || "skin", mat = o.mat || "ps1", mx = o.mirror ? -1 : 1;
   const U = o.U || new V(1, 0, 0), W = o.W || new V(0, 0, 1), u0 = o.u0 || 0, u1 = o.u1 === undefined ? 1 : o.u1;
   const fix = (p) => (mx < 0 ? new V(-p.x, p.y, p.z) : p);
@@ -92,7 +92,7 @@ function p1Tube(o) {
     const q = fix(p); row.push({ p: q, uv: p1UV(r, lerp(u0, u1, j / seg), rg.v), w: typeof o.w === "function" ? o.w(q) : o.w, col: o.col ? o.col(q) : null }); } return row; });
   const cen = o.rings.map((rg) => fix(rg.c.clone()));
   for (let i = 0; i < rows.length - 1; i++) { const hint = cen[i].clone().add(cen[i + 1]).multiplyScalar(0.5);
-    for (let j = 0; j < seg; j++) p1Quad(target, mat, rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j], hint); }
+    for (let j = 0; j < seg; j++) p1cQuad(target, mat, rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j], hint); }
   const cap = (i, cp, inner) => { if (!cp) return; const axis = cen[i].clone().sub(cen[inner]).normalize(), p = cen[i].clone().addScaledVector(axis, cp.push || 0);
     const v = { p, uv: p1UV(r, (u0 + u1) / 2, cp.v), w: typeof o.w === "function" ? o.w(p) : o.w, col: o.col ? o.col(p) : null };
     for (let j = 0; j < seg; j++) p1Tri(target, mat, rows[i][j], rows[i][j + 1], { ...v, uv: p1UV(r, lerp(u0, u1, (j + 0.5) / seg), cp.v) }, cen[inner]); };
@@ -101,16 +101,16 @@ function p1Tube(o) {
 /* a raised band (belt, strap, cuff) round a ring profile: ringAt(y, inflate) -> ring; four rings, bevelled */
 function p1Band(o) {
   const mk = (y, k, v) => ({ ...o.ringAt(y, o.infl * k + (o.under || 0)), v, pt: o.ptAt ? (a) => o.ptAt(y, a, o.infl * k + (o.under || 0)) : undefined });
-  p1Tube({ ...o, rings: [mk(o.y0, 0.15, 0), mk(o.y0, 1, 0.12), mk(o.y1, o.flare === undefined ? 1 : o.flare, 0.88), mk(o.y1, 0.15, 1)] });
+  p1cTube({ ...o, rings: [mk(o.y0, 0.15, 0), mk(o.y0, 1, 0.12), mk(o.y1, o.flare === undefined ? 1 : o.flare, 0.88), mk(o.y1, 0.15, 1)] });
 }
 /* a box: centre matrix m, size w h d, faces = { px, nx, py, ny, pz, nz: rect name | [rect, u0, v0, u1, v1] } (missing faces are skipped), taper narrows the top */
-function p1Box(target, mat, m, w, h, d, faces, wts, taper = 1, col = null) {
+function p1cBox(target, mat, m, w, h, d, faces, wts, taper = 1, col = null) {
   const P = (x, y, z) => new V(x * w / 2 * (y > 0 ? taper : 1), y * h / 2, z * d / 2 * (y > 0 ? taper : 1)).applyMatrix4(m), cen = new V(0, 0, 0).applyMatrix4(m);
   const F = { px: [[1, 1, 1], [1, 1, -1], [1, -1, -1], [1, -1, 1]], nx: [[-1, 1, -1], [-1, 1, 1], [-1, -1, 1], [-1, -1, -1]], py: [[-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]],
     ny: [[-1, -1, 1], [1, -1, 1], [1, -1, -1], [-1, -1, -1]], pz: [[-1, 1, 1], [1, 1, 1], [1, -1, 1], [-1, -1, 1]], nz: [[1, 1, -1], [-1, 1, -1], [-1, -1, -1], [1, -1, -1]] };
   for (const k in F) { let f = faces[k]; if (!f) continue; if (typeof f === "string") f = [f, 0, 0, 1, 1]; const r = P1.rects[f[0]], uvs = [[f[1], f[2]], [f[3], f[2]], [f[3], f[4]], [f[1], f[4]]];
     const vs = F[k].map((c, i) => { const p = P(...c); return { p, uv: p1UV(r, uvs[i][0], uvs[i][1]), w: typeof wts === "function" ? wts(p) : wts, col }; });
-    p1Quad(target, mat, vs[0], vs[1], vs[2], vs[3], cen); }
+    p1cQuad(target, mat, vs[0], vs[1], vs[2], vs[3], cen); }
 }
 /* a flat strip along points with surface normals: half-width hw, the rect tiled every `per` quads */
 function p1Strip(target, mat, pts, nrm, hw, rect, wts, per = 4, hint = null) {
@@ -119,7 +119,7 @@ function p1Strip(target, mat, pts, nrm, hw, rect, wts, per = 4, hint = null) {
     L.push(pts[i].clone().addScaledVector(s, -hw)); Rr.push(pts[i].clone().addScaledVector(s, hw)); }
   const vx = (p, u, v) => ({ p, uv: p1UV(r, u, v), w: typeof wts === "function" ? wts(p) : wts });
   for (let i = 0; i < n - 1; i++) { const v0 = (i % per) / per, v1 = v0 + 1 / per, h = hint || pts[i].clone().addScaledVector(nrm[i], -0.05);
-    p1Quad(target, mat, vx(L[i], 0, v0), vx(Rr[i], 1, v0), vx(Rr[i + 1], 1, v1), vx(L[i + 1], 0, v1), h); }
+    p1cQuad(target, mat, vx(L[i], 0, v0), vx(Rr[i], 1, v0), vx(Rr[i + 1], 1, v1), vx(L[i + 1], 0, v1), h); }
 }
 
 if (LOOK.ps1) {
@@ -273,25 +273,25 @@ if (LOOK.ps1) {
   /* torso: 12 rings x 10, the bust and hips from the same profile as the detailed body. Wear per band: shorts below the belt line, top above the hem */
   { const ys = [-0.125, -0.085, -0.02, 0.06, 0.135, 0.21, 0.298, 0.36, 0.415, 0.475, 0.535, 0.575];
     p1Tag((c) => (c.y < 0.135 ? ["shorts", 0.3, 2] : c.y > 0.298 ? ["top", 0, 0] : null));
-    p1Tube({ rect: "torso", seg: 10, w: torsoW, rings: ys.map((y) => ({ c: new V(0, y, torsoRing(y).c.z), v: (0.575 - y) / 0.7, pt: (a) => torsoPt(y, a, 0, false) })), capS: { v: 1, push: 0.012 } }); }
+    p1cTube({ rect: "torso", seg: 10, w: torsoW, rings: ys.map((y) => ({ c: new V(0, y, torsoRing(y).c.z), v: (0.575 - y) / 0.7, pt: (a) => torsoPt(y, a, 0, false) })), capS: { v: 1, push: 0.012 } }); }
   p1Tag();
-  p1Tube({ rect: "neck", seg: 6, rings: [[0.545, 0.06, 0.052, -0.006], [0.63, 0.053, 0.05, -0.002], [0.715, 0.05, 0.05, 0]].map(([y, rx, rz, cz], i) => ({ c: new V(0, y, cz), rx, rz, v: 1 - i / 2 })),
+  p1cTube({ rect: "neck", seg: 6, rings: [[0.545, 0.06, 0.052, -0.006], [0.63, 0.053, 0.05, -0.002], [0.715, 0.05, 0.05, 0]].map(([y, rx, rz, cz], i) => ({ c: new V(0, y, cz), rx, rz, v: 1 - i / 2 })),
     w: (p) => { const g = sm(0.55, 0.62, p.y), h = sm(0.64, 0.7, p.y); return [[R.spine, 1 - g], [R.neck, g * (1 - h)], [R.head, g * h]]; } });
   /* legs: the shorts leg ends in a stepped, rolled cuff; the sock top is a small flare. Built on the +x leg's profile and mirrored */
   for (const L of [R.legR, R.legL]) {
     const LR = R.legR, lv = (y) => (0.03 - y) / 0.77, ring = (y, infl) => rg(legRing(LR, y, infl), lv(y));
     const outer = (p) => sm(0.0, 0.045, L.s * (p.x - L.s * 0.082));
     p1Tag((c) => (c.y > -0.152 ? ["shorts", (p) => 0.9 * outer(p) * sm(-0.1, -0.15, p.y), 1] : c.y < -0.655 ? ["socks", (p) => 0.35 + 0.65 * sm(-0.74, -0.66, p.y), 1] : null));
-    p1Tube({ rect: "leg", seg: 8, mirror: L.s < 0, w: (p) => legW(L, p.y),
+    p1cTube({ rect: "leg", seg: 8, mirror: L.s < 0, w: (p) => legW(L, p.y),
       rings: [ring(0.03, 0.01), ring(-0.05, 0.012), ring(-0.115, 0.016), ring(-0.152, 0.019), ring(-0.153, 0.001), ring(-0.25, 0), ring(-0.34, 0), ring(-0.43, 0.003), ring(-0.5, 0), ring(-0.58, 0.002), ring(-0.655, 0), ring(-0.662, 0.007), ring(-0.74, 0.004)] });
     /* boots: shaft, a big folded cuff, and a chunky foot with the sole built in */
     p1Tag(() => ["boots", 0, 0]);
-    p1Tube({ rect: "bootShaft", seg: 8, mirror: L.s < 0, w: (p) => legW(L, p.y), rings: [[-0.7, 0.015, 0], [-0.8, 0.019, 0.002], [-0.89, 0.024, 0.007]].map(([y, infl, dz], i) => { const r = legRing(LR, y, infl); r.c.z += dz; return rg(r, i / 2); }) });
+    p1cTube({ rect: "bootShaft", seg: 8, mirror: L.s < 0, w: (p) => legW(L, p.y), rings: [[-0.7, 0.015, 0], [-0.8, 0.019, 0.002], [-0.89, 0.024, 0.007]].map(([y, infl, dz], i) => { const r = legRing(LR, y, infl); r.c.z += dz; return rg(r, i / 2); }) });
     p1Tag(() => ["boots", (p) => 0.55 * sm(-0.75, -0.715, p.y), 2]);
     p1Band({ rect: "bootCuff", seg: 8, mirror: L.s < 0, w: (p) => legW(L, p.y), ringAt: (y, infl) => legRing(LR, y, infl), y0: -0.708, y1: -0.772, infl: 0.03, flare: 1.12 });
     p1Tag(() => ["boots", 0, 0]);
     { const fm = bwm(LR.ft), k = 1.1, fp = [[-0.066, 0.033, 0.03], [-0.03, 0.041, 0.034], [0.025, 0.045, 0.014], [0.075, 0.048, -0.004], [0.125, 0.045, -0.012], [0.168, 0.034, -0.017]];
-      p1Tube({ rect: "bootFoot", seg: 8, mirror: L.s < 0, w: [[L.ft, 1]], U: new V(1, 0, 0), W: new V(0, 1, 0), capS: { v: 0, push: 0.012 }, capE: { v: 1, push: 0.014 },
+      p1cTube({ rect: "bootFoot", seg: 8, mirror: L.s < 0, w: [[L.ft, 1]], U: new V(1, 0, 0), W: new V(0, 1, 0), capS: { v: 0, push: 0.012 }, capE: { v: 1, push: 0.014 },
         rings: fp.map(([z, hw, top], i) => ({ c: new V(0.003, -0.012, z * k).applyMatrix4(fm), rx: hw * k, rz: (top + 0.012) * k, rzB: 0.04, e: 3.4, v: i / (fp.length - 1) })) }); }
   }
   p1Tag();
@@ -299,24 +299,24 @@ if (LOOK.ps1) {
   for (const A of [R.armR, R.armL]) {
     const AR = R.armR, av = (dy) => (0.05 - dy) / 0.6, ring = (dy, infl) => rg(armRing(AR, SH_Y + dy, infl), av(dy)), mir = A.s < 0;
     p1Tag((c) => (c.y < SH_Y - 0.452 ? ["gloves", (p) => 0.5 * sm(SH_Y - 0.51, SH_Y - 0.455, p.y), 1] : null));
-    p1Tube({ rect: "arm", seg: 6, mirror: mir, w: (p) => armW(A, p.y), capS: { v: 0, push: 0.012 },
+    p1cTube({ rect: "arm", seg: 6, mirror: mir, w: (p) => armW(A, p.y), capS: { v: 0, push: 0.012 },
       rings: [ring(0.04, -0.004), ring(0.0, 0.002), ring(-0.07, 0.001), ring(-0.15, 0), ring(-0.22, 0), ring(-0.275, 0.002), ring(-0.33, 0.002), ring(-0.4, 0), ring(-0.452, 0), ring(-0.455, 0.008), ring(-0.5, 0.0075), ring(-0.548, 0.006)] });
     /* hand: a mitten. Palm, a finger block that curls on the middle finger's two bones, a thumb on its own bones */
     const hp = bpos(AR.hand), [f1, f2] = A.fingers[1], HS = 1.12;
     p1Tag((c) => ["gloves", (p) => (p.y < hp.y - 0.07 ? 0.95 : 0.25), 1]);
-    p1Tube({ rect: "hand", seg: 4, a0: -Math.PI * 0.75, mirror: mir, capE: { v: 1, push: 0.006 },
+    p1cTube({ rect: "hand", seg: 4, a0: -Math.PI * 0.75, mirror: mir, capE: { v: 1, push: 0.006 },
       rings: [[0.004, 0.016, 0.027, 0], [-0.04, 0.0165, 0.034, 0.32], [-0.08, 0.0145, 0.035, 0.6], [-0.116, 0.012, 0.032, 0.8], [-0.15, 0.009, 0.026, 0.97]].map(([y, rx, rz, v]) => ({ c: hp.clone().add(new V(-0.003, y * HS, 0.002)), rx: rx * HS, rz: rz * HS, e: 5, v })),
       w: (p) => { const y = (p.y - hp.y) / HS; return y > -0.06 ? [[A.el, sm(-0.012, 0.006, y)], [A.hand, 1 - sm(-0.012, 0.006, y)]] : y > -0.1 ? [[A.hand, 1]] : y > -0.13 ? [[f1, 1]] : [[f2, 1]]; } });
     { const [t1, t2] = A.thumb, p1 = bpos(t1), p2 = bpos(t2), dir = p2.clone().sub(p1).normalize(), tip = p2.clone().addScaledVector(dir, 0.03);
       const U = new V().crossVectors(dir, new V(0, 0, 1)).normalize(), W = new V().crossVectors(U, dir).normalize();
       p1Tag(() => ["gloves", 0.8, 1]);
-      p1Tube({ rect: "thumb", seg: 4, a0: -Math.PI * 0.75, U, W, capE: { v: 1, push: 0.005 }, w: (p) => { const d = p.clone().sub(p1).dot(dir); return d < 0.012 ? [[A.hand, 0.5], [t1, 0.5]] : d < 0.04 ? [[t1, 0.5], [t2, 0.5]] : [[t2, 1]]; },
+      p1cTube({ rect: "thumb", seg: 4, a0: -Math.PI * 0.75, U, W, capE: { v: 1, push: 0.005 }, w: (p) => { const d = p.clone().sub(p1).dot(dir); return d < 0.012 ? [[A.hand, 0.5], [t1, 0.5]] : d < 0.04 ? [[t1, 0.5], [t2, 0.5]] : [[t2, 1]]; },
         rings: [[p1.clone().addScaledVector(dir, -0.012), 0.012, 0], [p2, 0.011, 0.5], [tip, 0.007, 0.95]].map(([c, r, v]) => ({ c, rx: r, rz: r, e: 4, v })) }); }
   }
   p1Tag();
   /* tail: ten rings x 6, chunkier than the detailed one; same bone weights */
   { const p0 = bpos(R.tail[0]), Lb = 0.072, N = R.tail.length, Ls = [-0.035, 0.03, 0.11, 0.19, 0.27, 0.35, 0.43, 0.51, 0.58, 0.635], tot = 0.67;
-    p1Tube({ rect: "tail", seg: 6, a0: Math.PI / 2, capE: { v: 1, push: 0.035 },
+    p1cTube({ rect: "tail", seg: 6, a0: Math.PI / 2, capE: { v: 1, push: 0.035 },
       rings: Ls.map((L) => { const r = 1.12 * (0.03 + 0.022 * sm(-0.02, 0.18, L) - 0.012 * sm(0.4, 0.62, L)) * (L < 0 ? 0.8 : 1); return { c: p0.clone().add(new V(0, -L, 0)), rx: r, rz: r * 1.04, v: clamp(L / tot, 0, 1) }; }),
       w: (p) => { const x = (p0.y - p.y) / Lb; const w = [[R.pelvis, clamp(0.5 - x, 0, 1)]]; R.tail.forEach((b, i) => w.push([b, Math.max(0, 1 - Math.abs(x - (i + 0.5)))])); if (x > N - 0.5) w.push([R.tail[N - 1], 1]); return w; } }); }
 
@@ -330,20 +330,20 @@ if (LOOK.ps1) {
         const edge = sm(0.16, 0.0, Math.min(u, 1 - u)) * sm(0.42, 0.29, y) * 0.8, panel = u < 0.5 ? R.coatF : R.coatB;
         row.push({ p, uv: p1UV(r, u, 1 - i / (ys.length - 1)), w: torsoW(p).map(([b, x]) => [b, x * (1 - edge)]).concat([[panel, edge]]) }); } return row; });
     p1Tag(() => ["shirt", vuln, 0]);
-    for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < seg; j++) p1Quad("skin", "ps1c", rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j], hint);
+    for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < seg; j++) p1cQuad("skin", "ps1c", rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j], hint);
     // collar: stands off the neck and rolls outward, opening to points at the front
     p1Tag(() => ["shirt", 0.1, 0]);
     const rc = P1.rects.collar, crow = [0, 0.55, 1].map((s) => { const g = shirtGap(SY1) + 0.3 * s, a0 = Math.PI / 2 + g / 2, a1 = Math.PI / 2 - g / 2 + TAU, row = [];
       for (let j = 0; j <= seg; j++) { const u = j / seg, a = lerp(a0, a1, u), out = new V(Math.cos(a), 0, Math.sin(a)), front = Math.max(0, Math.sin(a));
         const p = torsoPt(SY1 - 0.004, a, infl(SY1)).setY(SY1 - 0.006 + 0.024 * Math.sin(s * Math.PI * 0.8) - 0.026 * s * s - 0.014 * front * s).addScaledVector(out, 0.002 + 0.03 * s * s + 0.012 * front * s);
         row.push({ p, uv: p1UV(rc, u, 1 - s), w: torsoW(p) }); } return row; });
-    for (let i = 0; i < 2; i++) for (let j = 0; j < seg; j++) p1Quad("skin", "ps1c", crow[i][j], crow[i][j + 1], crow[i + 1][j + 1], crow[i + 1][j], new V(0, 0.6, 0));
+    for (let i = 0; i < 2; i++) for (let j = 0; j < seg; j++) p1cQuad("skin", "ps1c", crow[i][j], crow[i][j + 1], crow[i + 1][j + 1], crow[i + 1][j], new V(0, 0.6, 0));
   }
   /* short sleeves with a rolled cuff: a flared shell over the upper arm */
   for (const A of [R.armR, R.armL]) {
     const AR = R.armR, ring = (dy, infl, v) => rg(armRing(AR, SH_Y + dy, infl), v);
     p1Tag(() => ["sleeves", (p) => sm(SH_Y - 0.015, SH_Y - 0.105, p.y), 0]);
-    p1Tube({ rect: "sleeve", mat: "ps1c", seg: 6, mirror: A.s < 0, w: (p) => armW(A, p.y), capS: { v: 0, push: 0.014 },
+    p1cTube({ rect: "sleeve", mat: "ps1c", seg: 6, mirror: A.s < 0, w: (p) => armW(A, p.y), capS: { v: 0, push: 0.014 },
       rings: [ring(0.05, 0.006, 0.05), ring(0.01, 0.013, 0.25), ring(-0.06, 0.014, 0.5), ring(-0.098, 0.017, 0.68), ring(-0.1, 0.024, 0.74), ring(-0.136, 0.025, 0.93), ring(-0.136, 0.016, 1)] });
   }
   p1Tag();
@@ -352,7 +352,7 @@ if (LOOK.ps1) {
   const surfPath = (pts, off) => { const cr = new THREE.CatmullRomCurve3(pts.map(([y, a]) => new V(y, a, 0))); return (s) => { const q = cr.getPoint(s); return { p: torsoPt(q.x, q.y, off), n: new V(Math.cos(q.y), 0, Math.sin(q.y)) }; }; };
   /* bandana: a band round the neck, a triangle over the chest, a knot at the side with two tails on their own bones */
   { p1Tag(() => ["bandana", 0.3, 0]);
-    p1Tube({ rect: "bandana", mat: "ps1c", seg: 8, w: torsoW, rings: [[0.55, 0.088, 0.084, 0.074, 0.002, 0.2], [0.578, 0.074, 0.073, 0.066, -0.001, 0.1], [0.604, 0.06, 0.061, 0.058, -0.004, 0]].map(([y, rx, rz, rzB, cz, v]) => ({ c: new V(0, y, cz), rx, rz, rzB, v })) });
+    p1cTube({ rect: "bandana", mat: "ps1c", seg: 8, w: torsoW, rings: [[0.55, 0.088, 0.084, 0.074, 0.002, 0.2], [0.578, 0.074, 0.073, 0.066, -0.001, 0.1], [0.604, 0.06, 0.061, 0.058, -0.004, 0]].map(([y, rx, rz, rzB, cz, v]) => ({ c: new V(0, y, cz), rx, rz, rzB, v })) });
     const rb = P1.rects.bandana, tp = (x, y, off) => { const p = torsoPt(y, Math.acos(clamp(x / torsoRing(y).rx, -1, 1)), off); return p; };
     const tv = (x, y, off, u, v) => { const p = tp(x, y, off); return { p, uv: p1UV(rb, u, v), w: torsoW(p) }; };
     p1Tag(() => ["bandana", (p) => 0.25 + 0.75 * sm(0.565, 0.5, p.y), 0]);
@@ -367,24 +367,24 @@ if (LOOK.ps1) {
     char.updateMatrixWorld(true);
     p1Tag(() => ["bandana", 0.9, 0]);
     R.bandanaTails.forEach((tb, i) => { const len = [0.062, 0.05][i], m = tb.matrixWorld, q = (x, y, u, v) => { const p = new V(x, y, 0.003).applyMatrix4(m); return { p, uv: p1UV(rb, u, v), w: [[R.spine, y > -0.01 ? 1 : 0.15], [tb, y > -0.01 ? 0 : 0.85]] }; };
-      p1Quad("skin", "ps1c", q(-0.009, 0, 0.3, 0.3), q(0.009, 0, 0.5, 0.3), q(0.017, -len, 0.55, 0.9), q(-0.013, -len * 0.82, 0.25, 0.9), kp.clone().add(new V(0, 0, -0.05))); });
+      p1cQuad("skin", "ps1c", q(-0.009, 0, 0.3, 0.3), q(0.009, 0, 0.5, 0.3), q(0.017, -len, 0.55, 0.9), q(-0.013, -len * 0.82, 0.25, 0.9), kp.clone().add(new V(0, 0, -0.05))); });
   }
   /* belt and buckle */
   p1Tag(() => ["gear", 0, 0]);
   p1Band({ rect: "belt", seg: 10, w: torsoW, ringAt: (y, infl) => torsoRing(y, infl), ptAt: (y, a, infl) => torsoPt(y, a, infl), y0: 0.134, y1: 0.092, infl: 0.022 });
-  { const bp = torsoPt(0.113, Math.PI / 2, 0.028); p1Box("skin", "ps1", M4(bp.x, bp.y, bp.z), 0.056, 0.048, 0.012, { pz: "buckle", px: ["buckle", 0, 0, 0.12, 1], nx: ["buckle", 0, 0, 0.12, 1], py: ["buckle", 0, 0, 1, 0.12], ny: ["buckle", 0, 0.9, 1, 1] }, torsoW(bp)); }
+  { const bp = torsoPt(0.113, Math.PI / 2, 0.028); p1cBox("skin", "ps1", M4(bp.x, bp.y, bp.z), 0.056, 0.048, 0.012, { pz: "buckle", px: ["buckle", 0, 0, 0.12, 1], nx: ["buckle", 0, 0, 0.12, 1], py: ["buckle", 0, 0, 1, 0.12], ny: ["buckle", 0, 0.9, 1, 1] }, torsoW(bp)); }
   /* hip pouch on its own bone, hanging from the belt */
   { const pp = torsoPt(0.1, Math.PI * 0.86, 0.03); R.pouch = mkBone(R.pelvis, pp.x, pp.y, pp.z, "pouch"); R.pouch.rotation.y = -1.25; R.pouch.userData.rest = R.pouch.quaternion.clone(); char.updateMatrixWorld(true);
     const pm = R.pouch.matrixWorld.clone(), PW = (x, y, z, rx = 0) => new THREE.Matrix4().multiplyMatrices(pm, M4(x, y, z, rx)), w1 = [[R.pouch, 1]];
-    p1Box("skin", "ps1", PW(0, -0.062, 0.03), 0.1, 0.09, 0.046, { pz: ["pouch", 0, 0.3, 1, 1], nz: "pouchSide", px: "pouchSide", nx: "pouchSide", ny: ["pouchSide", 0, 0.8, 1, 1] }, w1);
-    p1Box("skin", "ps1", PW(0, -0.036, 0.033, 0.06), 0.108, 0.052, 0.054, { pz: ["pouch", 0, 0, 1, 0.52], px: ["pouchSide", 0, 0, 1, 0.5], nx: ["pouchSide", 0, 0, 1, 0.5], py: ["pouch", 0, 0.02, 1, 0.3], ny: ["pouchSide", 0, 0.8, 1, 1], nz: ["pouchSide", 0, 0, 1, 0.5] }, w1);
-    p1Box("skin", "ps1", PW(0, -0.004, 0.008), 0.026, 0.05, 0.008, { pz: ["strapV", 0, 0, 1, 0.5], px: ["strapV", 0, 0, 0.2, 0.5], nx: ["strapV", 0, 0, 0.2, 0.5] }, [[R.pelvis, 0.5], [R.pouch, 0.5]]); }
+    p1cBox("skin", "ps1", PW(0, -0.062, 0.03), 0.1, 0.09, 0.046, { pz: ["pouch", 0, 0.3, 1, 1], nz: "pouchSide", px: "pouchSide", nx: "pouchSide", ny: ["pouchSide", 0, 0.8, 1, 1] }, w1);
+    p1cBox("skin", "ps1", PW(0, -0.036, 0.033, 0.06), 0.108, 0.052, 0.054, { pz: ["pouch", 0, 0, 1, 0.52], px: ["pouchSide", 0, 0, 1, 0.5], nx: ["pouchSide", 0, 0, 1, 0.5], py: ["pouch", 0, 0.02, 1, 0.3], ny: ["pouchSide", 0, 0.8, 1, 1], nz: ["pouchSide", 0, 0, 1, 0.5] }, w1);
+    p1cBox("skin", "ps1", PW(0, -0.004, 0.008), 0.026, 0.05, 0.008, { pz: ["strapV", 0, 0, 1, 0.5], px: ["strapV", 0, 0, 0.2, 0.5], nx: ["strapV", 0, 0, 0.2, 0.5] }, [[R.pelvis, 0.5], [R.pouch, 0.5]]); }
   /* thigh strap with a buckle, and its loose tongue on a small bone */
   { const L = R.legR, y0 = -0.235;
     p1Band({ rect: "strapH", seg: 8, w: (p) => legW(L, p.y), ringAt: (y, infl) => legRing(L, y, infl), y0: y0 + 0.016, y1: y0 - 0.016, infl: 0.009 });
     const r0 = legRing(L, y0, 0.012); R.strapTab = mkBone(L.hp, L.s * (r0.rx + 0.006) + (r0.c.x - L.s * 0.088), y0 + 0.04, r0.c.z - 0.012, "strapTab"); char.updateMatrixWorld(true);
     const tm = R.strapTab.matrixWorld.clone(), rt = P1.rects.tab, q = (z, y, u, v) => ({ p: new V(0.001, y, z).applyMatrix4(tm), uv: p1UV(rt, u, v), w: [[L.hp, y > -0.01 ? 1 : 0.2], [R.strapTab, y > -0.01 ? 0 : 0.8]] });
-    p1Quad("skin", "ps1c", q(-0.011, 0, 0, 0), q(0.011, 0, 1, 0), q(0.009, -0.055, 1, 1), q(-0.009, -0.055, 0, 1), r0.c); }
+    p1cQuad("skin", "ps1c", q(-0.011, 0, 0, 0), q(0.011, 0, 1, 0), q(0.009, -0.055, 1, 1), q(-0.009, -0.055, 0, 1), r0.c); }
   /* the diagonal strap: over her -x... from the shoulder, across the chest, to the pouch */
   { const pth = surfPath([[0.44, -0.95], [0.53, -0.35], [0.556, 0.15], [0.51, 0.72], [0.42, 1.15], [0.32, 1.55], [0.22, 1.95], [0.13, 2.45], [0.105, 2.75]], 0.034), pts = [], nr = [];
     for (let i = 0; i <= 12; i++) { const q = pth(i / 12); pts.push(q.p); nr.push(q.n); }
@@ -394,13 +394,13 @@ if (LOOK.ps1) {
   /* ================= backpack + bedroll: a static mesh on its own anchor so it can be torn away; shoulder straps skinned ================= */
   R.packAnchor = joint(R.spine, 0, 0.36, -0.098); R.pack = new THREE.Group(); R.packAnchor.add(R.pack);
   { const K = R.pack, nw = [];
-    p1Box(K, "ps1", M4(0, -0.175, -0.085), 0.29, 0.34, 0.15, { nz: ["packBack", 0, 0, 1, 1], pz: "packSide", px: "packSide", nx: "packSide", py: "packTop", ny: ["packTop", 0, 0.5, 1, 1] }, nw, 0.9);
-    p1Box(K, "ps1", M4(0, -0.245, -0.172), 0.2, 0.15, 0.05, { nz: "pocket", px: ["sidePocket", 0, 0.3, 0.5, 1], nx: ["sidePocket", 0, 0.3, 0.5, 1], py: ["pocket", 0, 0, 1, 0.3], ny: ["sidePocket", 0, 0.8, 1, 1] }, nw, 0.94);
-    for (const s of [-1, 1]) p1Box(K, "ps1", M4(s * 0.158, -0.24, -0.085), 0.045, 0.16, 0.095, { [s > 0 ? "px" : "nx"]: "sidePocket", pz: ["sidePocket", 0, 0.3, 0.4, 1], nz: ["sidePocket", 0, 0.3, 0.4, 1], py: ["sidePocket", 0, 0, 1, 0.28], ny: ["sidePocket", 0, 0.8, 1, 1] }, nw, 0.9);
+    p1cBox(K, "ps1", M4(0, -0.175, -0.085), 0.29, 0.34, 0.15, { nz: ["packBack", 0, 0, 1, 1], pz: "packSide", px: "packSide", nx: "packSide", py: "packTop", ny: ["packTop", 0, 0.5, 1, 1] }, nw, 0.9);
+    p1cBox(K, "ps1", M4(0, -0.245, -0.172), 0.2, 0.15, 0.05, { nz: "pocket", px: ["sidePocket", 0, 0.3, 0.5, 1], nx: ["sidePocket", 0, 0.3, 0.5, 1], py: ["pocket", 0, 0, 1, 0.3], ny: ["sidePocket", 0, 0.8, 1, 1] }, nw, 0.94);
+    for (const s of [-1, 1]) p1cBox(K, "ps1", M4(s * 0.158, -0.24, -0.085), 0.045, 0.16, 0.095, { [s > 0 ? "px" : "nx"]: "sidePocket", pz: ["sidePocket", 0, 0.3, 0.4, 1], nz: ["sidePocket", 0, 0.3, 0.4, 1], py: ["sidePocket", 0, 0, 1, 0.28], ny: ["sidePocket", 0, 0.8, 1, 1] }, nw, 0.9);
     // the flap's lip standing proud of the outer face
-    p1Box(K, "ps1", M4(0, -0.085, -0.163), 0.3, 0.165, 0.014, { nz: ["packBack", 0, 0, 1, 0.47], px: ["packSide", 0, 0, 0.3, 0.3], nx: ["packSide", 0, 0, 0.3, 0.3], ny: ["packSide", 0, 0.9, 1, 1], py: ["packTop", 0, 0, 1, 0.2] }, nw, 0.94);
+    p1cBox(K, "ps1", M4(0, -0.085, -0.163), 0.3, 0.165, 0.014, { nz: ["packBack", 0, 0, 1, 0.47], px: ["packSide", 0, 0, 0.3, 0.3], nx: ["packSide", 0, 0, 0.3, 0.3], ny: ["packSide", 0, 0.9, 1, 1], py: ["packTop", 0, 0, 1, 0.2] }, nw, 0.94);
     const rc = new V(0.02, 0.06, -0.1), RL = 0.36, RR = 0.058;   // the bedroll across the top
-    p1Tube({ target: K, rect: "roll", seg: 8, U: new V(0, 1, 0), W: new V(0, 0, 1), w: nw, rings: [0, 0.5, 1].map((s) => ({ c: new V(rc.x - RL / 2 + RL * s, rc.y, rc.z), rx: RR, rz: RR, v: 0 })).map((r, i) => ({ ...r, v: i / 2 })), a0: 0 });
+    p1cTube({ target: K, rect: "roll", seg: 8, U: new V(0, 1, 0), W: new V(0, 0, 1), w: nw, rings: [0, 0.5, 1].map((s) => ({ c: new V(rc.x - RL / 2 + RL * s, rc.y, rc.z), rx: RR, rz: RR, v: 0 })).map((r, i) => ({ ...r, v: i / 2 })), a0: 0 });
     for (const s of [-1, 1]) { const re = P1.rects.rollEnd, cx = rc.x + s * RL / 2, cv = { p: new V(cx + s * 0.004, rc.y, rc.z), uv: p1UV(re, 0.5, 0.5), w: nw };
       for (let j = 0; j < 8; j++) { const a0 = j / 8 * TAU, a1 = (j + 1) / 8 * TAU, P = (a) => ({ p: new V(cx, rc.y + Math.cos(a) * RR, rc.z + Math.sin(a) * RR), uv: p1UV(re, 0.5 + 0.5 * Math.cos(a), 0.5 + 0.5 * Math.sin(a)), w: nw }); p1Tri(K, "ps1", P(a0), P(a1), cv, rc); } }
   }
