@@ -49,7 +49,10 @@ const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], 
   R.tail.forEach((b, i) => cap(b, [0, 0, 0], [0, i < R.tail.length - 1 ? -0.072 : -0.17, 0], 0.06, "tail" + i, 6));
   D.sort((x, y) => x[9] - y[9]);
   BP.defs = D; BP.n = D.length; BP.a = new Float32Array(BP.n * 3); BP.b = new Float32Array(BP.n * 3); BP.r = new Float32Array(BP.n); BP.cl = new Uint8Array(BP.n);
-  D.forEach((d, i) => { BP.r[i] = d[7]; BP.part[i] = d[8]; BP.cl[i] = d[9]; });
+  /* PS1 set: the low-poly flesh walls bridge straight between far fewer vertices, so each chord sags inside the arc the detailed wall
+     follows; the capsules carry that sag (and the chunkier mitten hands, boots and hair of the PS1 mesh) as extra radius */
+  const P1_PAD = 0, P1_ADD = { head: 0.02, handL: 0.008, handR: 0.008, chestL: 0.008, chestR: 0.008, footL: 0.004, footR: 0.004 };
+  D.forEach((d, i) => { BP.r[i] = LOOK.ps1 ? d[7] + P1_PAD + (P1_ADD[d[8]] || 0) : d[7]; BP.part[i] = d[8]; BP.cl[i] = d[9]; });
   for (let k = 0; k <= 6; k++) { let i0 = BP.n, i1 = 0; D.forEach((d, i) => { if (d[9] === k) { i0 = Math.min(i0, i); i1 = Math.max(i1, i + 1); } }); BP.clusters.push({ c: new V(), R: 0, i0, i1 }); }
   BP.cc = new Float32Array(BP.clusters.length * 4); BP.m = new Float32Array(BP.n * 4); BP.ci0 = BP.clusters.map((C) => C.i0); BP.ci1 = BP.clusters.map((C) => C.i1); BP.nc = BP.clusters.length;
 }
