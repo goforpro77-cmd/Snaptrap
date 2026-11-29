@@ -18,8 +18,6 @@ function applyPoseCore(P, t) {
   SEC_REST.forEach((b) => b.quaternion.copy(b.userData.rest0));
   R.spine.rotation.x = P.spine;
   R.head.rotation.set(P.headX, P.headY, P.headZ);
-  // ears: perk forward when alert, pin back and out with fear
-  R.ears.forEach((e) => { const s = e.userData.s, a = Math.max(0, P.ear), f = Math.max(0, -P.ear); e.rotation.set(0.18 * a - 0.55 * f, s * 0.12 * a, -s * (0.05 * a + 0.55 * f)); });
   R.armL.sh.rotation.set(P.lSh[0], 0, P.lSh[1] - 0.2); R.armR.sh.rotation.set(P.rSh[0], 0, P.rSh[1] + 0.2);
   R.pelvis.rotation.y = P.twist || 0;
   const flutter = (0.05 + 0.12 * P.flail) * Math.sin(t * (6 + 5 * P.flail));
@@ -33,16 +31,9 @@ function applyPoseCore(P, t) {
   // tail: eight bones; same shape as the old five-bone curl, spread along the extra joints
   const k = 5 / R.tail.length;
   R.tail.forEach((s, i) => { s.rotation.x = (i === 0 ? P.tailBase : 0.15 * k) + (0.1 + 0.25 * P.flail) * k * Math.sin(t * (3 + 8 * P.flail) - i * 0.9 * k); s.rotation.z = 0.2 * k * Math.sin(t * 2.3 - i * k); });
-  // the face: pupils blow wide, the jaw drops for the scream, lids drop for the squint (and the odd blink), brows from scowl to fear
-  const fear = clamp(P.fear, 0, 1), sq = clamp(P.squint, 0, 1);
-  R.pupils.forEach((p) => p.scale.set(1 + 2.0 * fear, 1 + 0.25 * fear, 1));
-  R.mouth.rotation.x = 0.3 * clamp(P.mouth, 0, 1.2);
-  const ph = (t * 0.29 + 0.13) % 1, blink = ph < 0.035 ? Math.sin(ph / 0.035 * Math.PI) : 0;
-  const close = clamp(0.03 - 0.35 * fear + 0.95 * sq + blink * (1 - sq), -0.3, 1.05);
-  R.lids.forEach((l) => { if (l.userData.p0 === undefined) l.userData.p0 = l.position.clone(); const dn = new V(0, -0.0255 * Math.max(0, close) + 0.004 * Math.min(0, close), 0).applyQuaternion(l.userData.rest);
-    l.position.copy(l.userData.p0).add(dn); l.quaternion.copy(l.userData.rest).multiply(_qa.setFromAxisAngle(_xA, 0.25 * close)); });
-  const scowl = (0.3 + 0.25 * sq) * (1 - fear) - 0.35 * fear;
-  R.brows.forEach((b) => { if (b.userData.p0 === undefined) b.userData.p0 = b.position.clone(); const s = b.userData.s; b.rotation.set(0, 0, s * scowl); b.position.copy(b.userData.p0); b.position.y += 0.005 * fear - 0.003 * sq; });
+  // the face (ears, eyes, lids, brows, jaw, lips): 11c_face.js writes FACE for this moment and poses the head from it
+  faceStep(P, t);
+  const fear = clamp(P.fear, 0, 1);
   R.claws.forEach((c) => c.scale.set(1, 0.35 + 0.9 * fear, 1));
   // hands: grip when holding something, splay with fear, otherwise a relaxed curl
   for (const [A, left, ik] of [[R.armL, true, P.ikL], [R.armR, false, P.ikR]]) {

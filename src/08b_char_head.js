@@ -26,8 +26,10 @@ function headNrm(d) { const e = 0.01, a = new V(1, 0, 0); if (Math.abs(d.x) > 0.
   const n = new V().crossVectors(headShape(q1.x, q1.y, q1.z).sub(p0), headShape(q2.x, q2.y, q2.z).sub(p0)).normalize(); if (n.dot(d) < 0) n.negate(); return n; }
 
 /* the painted head: base orange, cream muzzle/cheeks/throat, cream around the eyes, dark lip line, whisker dots, cheek spots */
-const HEAD_ROWS = 48, HEAD_COLS = 56, LIP_ROW = 31, MOUTH_W = 0.17;
-const lipY0 = Math.cos(LIP_ROW / HEAD_ROWS * Math.PI), lipY1 = Math.cos((LIP_ROW + 1) / HEAD_ROWS * Math.PI);
+/* the face needs the vertices: 96 x 112 over the sphere (about 12 columns across the mouth). The lip band is cut open from corner to corner
+   (MOUTH_CUT); the jaw alone opens the middle (MOUTH_W), the corners are opened by the face morphs (11c). */
+const HEAD_ROWS = 96, HEAD_COLS = 112, LIP_ROW = 62, MOUTH_W = 0.17, MOUTH_CUT = 0.3;
+const lipY0 = Math.cos(LIP_ROW / HEAD_ROWS * Math.PI), lipY1 = Math.cos((LIP_ROW + 1) / HEAD_ROWS * Math.PI), LIP_MID = lerp(lipY0, lipY1, 0.55);
 function headColor(x, y, z) {
   const O = [228, 130, 36], C = [252, 238, 210], D = [52, 32, 18], K = [22, 12, 8];
   const front = Math.max(0, z), m = muzW(x, y, z);
@@ -47,8 +49,8 @@ function headColor(x, y, z) {
   if (front > 0.6) for (const s of [-1, 1]) for (const [dx, dy] of [[0.07, -0.33], [0.11, -0.32], [0.14, -0.36], [0.09, -0.37], [0.12, -0.4]]) if (Math.hypot(x - s * dx, y - dy) < 0.012) col = D;
   // the philtrum and the lip line (the band between LIP_ROW and the next is cut open for the mouth; paint it dark for the corners)
   if (front > 0.5 && Math.abs(x) < 0.012 && y < -0.3 && y > lipY0) col = D;
-  if (front > 0.4 && y < lipY0 + 0.012 && y > lipY1 - 0.01 && Math.abs(x) < MOUTH_W + 0.05) col = K;
-  if (front > 0.4) for (const s of [-1, 1]) if (Math.hypot(x - s * (MOUTH_W + 0.05), y - (lipY0 + 0.025)) < 0.018) col = K;   // corners turn up a touch
+  if (front > 0.4 && Math.abs(y - LIP_MID) < 0.026 * (1 - 0.6 * sm(0.1, MOUTH_CUT, Math.abs(x))) && Math.abs(x) < MOUTH_CUT + 0.01) col = K;
+  if (front > 0.4) for (const s of [-1, 1]) if (Math.hypot(x - s * (MOUTH_CUT + 0.012), y - (LIP_MID + 0.012)) < 0.013) col = K;   // corners turn up a touch
   return col.map((v) => clamp(v * (0.93 + 0.12 * n), 0, 255));
 }
 TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createImageData(W, H);
@@ -57,18 +59,21 @@ TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createIm
       img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255; } }
   g.putImageData(img, 0, 0); const r = rnd(41); strokes(g, W, H, 3000, ["rgba(255,250,235,.12)", "rgba(80,40,10,.08)"], 6, 1, r, 0, 0.4); return c; })();
 
-{
+/* The detailed head is built only for the detailed model set (LOOK contract). The face rig it leaves behind:
+   R.mouth (jaw)  R.pupils[] (dilation, children of R.gaze[])  R.gaze[] (iris + pupil slide over the eyeball)  R.lids[] (upper)  R.lidsLo[] (lower)
+   R.brows[]  R.nose  R.tears[] (wet-eye highlights, scaled in)  R.ears[]  and R.face = the head skin's morph table (CPU blend shapes, applied by 11c). */
+if (!LOOK.ps1) {
   /* ---- head mesh: UV sphere deformed by headShape, the lip band cut open, the lower jaw weighted to R.mouth ---- */
   const B = gbuf("skin", "head"), base = B.n, cols = HEAD_COLS + 1, P = [], D = [];
   for (let iy = 0; iy <= HEAD_ROWS; iy++) { const v = iy / HEAD_ROWS, th = v * Math.PI;
     for (let ix = 0; ix <= HEAD_COLS; ix++) { const u = ix / HEAD_COLS, ph = u * Math.PI * 2;
       const d = new V(-Math.cos(ph) * Math.sin(th), Math.cos(th), Math.sin(ph) * Math.sin(th)); D.push(d); P.push(HC.clone().add(headShape(d.x, d.y, d.z))); } }
-  // close the lips at rest: the rows either side of the cut meet (leaving a hair-line), so only the jaw opens the mouth
+  // close the lips at rest: the rows either side of the cut meet, so only the jaw and the lip morphs open the mouth
   for (let ix = 0; ix <= HEAD_COLS; ix++) { const i0 = LIP_ROW * cols + ix, i1 = i0 + cols, d = D[i0];
-    const k = 0.92 * sm(MOUTH_W + 0.03, MOUTH_W - 0.02, Math.abs(d.x)) * sm(0.38, 0.5, d.z); if (k <= 0) continue;
+    const k = sm(MOUTH_CUT + 0.04, MOUTH_CUT, Math.abs(d.x)) * sm(0.38, 0.5, d.z); if (k <= 0) continue;
     const mid = P[i0].clone().lerp(P[i1], 0.55); P[i0].lerp(mid, k); P[i1].lerp(mid, k); }
   const N = P.map(() => new V());
-  const cut = (iy, ix) => { if (iy !== LIP_ROW) return false; const d0 = D[iy * cols + ix], d1 = D[iy * cols + ix + 1]; return d0.z > 0.45 && d1.z > 0.45 && Math.abs(d0.x) < MOUTH_W && Math.abs(d1.x) < MOUTH_W; };
+  const cut = (iy, ix) => { if (iy !== LIP_ROW) return false; const d0 = D[iy * cols + ix], d1 = D[iy * cols + ix + 1]; return d0.z > 0.45 && d1.z > 0.45 && Math.abs(d0.x) < MOUTH_CUT && Math.abs(d1.x) < MOUTH_CUT; };
   const tris = [];
   for (let iy = 0; iy < HEAD_ROWS; iy++) for (let ix = 0; ix < HEAD_COLS; ix++) {
     if (cut(iy, ix)) continue;
@@ -80,41 +85,97 @@ TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createIm
   const key = (p) => `${Math.round(p.x * 1e4)},${Math.round(p.y * 1e4)},${Math.round(p.z * 1e4)}`, acc = new Map();
   P.forEach((p, i) => { const k = key(p); acc.set(k, (acc.get(k) || new V()).add(N[i])); }); P.forEach((p, i) => N[i].copy(acc.get(key(p))).normalize());
   for (let i = 0; i < P.length; i++) { const d = D[i], iy = Math.floor(i / cols), ix = i % cols;
-    const below = iy > LIP_ROW ? 1 : 0, soft = sm(lipY0 + 0.1, lipY0 - 0.16, d.y), sharp = sm(MOUTH_W + 0.08, MOUTH_W - 0.01, Math.abs(d.x)) * sm(0.3, 0.6, d.z);
+    const below = iy > LIP_ROW ? 1 : 0, soft = sm(lipY0 + 0.1, lipY0 - 0.16, d.y), sharp = sm(MOUTH_CUT - 0.01, MOUTH_W - 0.05, Math.abs(d.x)) * sm(0.3, 0.6, d.z);
     let jw = lerp(soft, below, sharp) * sm(-0.45, 0.2, d.z) * (1 - 0.35 * sm(-0.75, -0.95, d.y));
     pushVert(B, P[i], N[i], ix / HEAD_COLS, 1 - iy / HEAD_ROWS, [[R.head, 1 - jw], [R.mouth, jw]]); }
   for (const [a, b, c] of tris) B.idx.push(base + a, base + b, base + c);
 
-  // inside the mouth: a dark pocket (top on the head, bottom on the jaw), a tongue, two small fangs above and two below
-  const mc = hpt(0, -0.45, 0.89, -0.026);
-  addGeo("skin", "mouth", new THREE.SphereGeometry(1, 16, 12), M4(mc.x, mc.y, mc.z, 0, 0, 0, 0.017, 0.024, 0.022), (p) => { const j = sm(mc.y + 0.006, mc.y - 0.006, p.y); return [[R.head, 1 - j], [R.mouth, j]]; });
-  addGeo("skin", "fluff", new THREE.SphereGeometry(1, 12, 8), M4(mc.x, mc.y - 0.012, mc.z - 0.002, 0.2, 0, 0, 0.011, 0.005, 0.016), [[R.mouth, 1]], { col: hexRGB(0xc06060) });
-  for (const s of [-1, 1]) {
-    const up = hpt(s * 0.1, lipY0 + 0.006, 0.9, -0.0045), lo = hpt(s * 0.11, lipY1 - 0.06, 0.88, -0.009);
-    addGeo("skin", "fluff", new THREE.ConeGeometry(0.0028, 0.0095, 6), M4(up.x, up.y - 0.004, up.z, 0.15, 0, Math.PI), [[R.head, 1]], { col: hexRGB(0xfaf4e6) });
-    addGeo("skin", "fluff", new THREE.ConeGeometry(0.0026, 0.007, 6), M4(lo.x, lo.y - 0.001, lo.z, -0.1, 0, 0), [[R.mouth, 1]], { col: hexRGB(0xfaf4e6) });
+  /* ---- blend shapes for the skin: each is a sparse list of vertex offsets (metres, bind space), blended on the CPU by 11c.
+     s = -1 her left, +1 her right. yl = height above the closed lip line (unit-sphere units). ---- */
+  { const morphs = {}, g2 = (dx, dy, sx, sy) => Math.exp(-(dx * dx) / (sx * sx) - (dy * dy) / (sy * sy));
+    const def = (name, fn) => { const idx = [], dl = []; for (let i = 0; i < P.length; i++) { const d = D[i]; if (d.z < 0.15) continue; const iy = Math.floor(i / cols);
+        const v = fn(d, d.y - LIP_MID, iy <= LIP_ROW, Math.abs(d.x), Math.sign(d.x) || 1, sm(0.15, 0.5, d.z)); if (!v) continue;
+        if (Math.abs(v[0]) + Math.abs(v[1]) + Math.abs(v[2]) < 2e-5) continue; idx.push(base + i); dl.push(v[0], v[1], v[2]); }
+      morphs[name] = { idx: new Int32Array(idx), d: new Float32Array(dl) }; };
+    const side = (s, x) => sm(-0.05, 0.05, s * x);
+    for (const [s, n] of [[-1, "L"], [1, "R"]]) {
+      def("browUp" + n, (d, yl, up, ax, sx, f) => { const w = g2(d.x - s * 0.33, d.y - 0.38, 0.22, 0.14) * f; return [0, 0.0065 * w, 0.001 * w]; });
+      def("squint" + n, (d, yl, up, ax, sx, f) => { const w = g2(d.x - s * 0.36, d.y + 0.07, 0.2, 0.085) * f; return [0, 0.0055 * w, 0.0018 * w]; });
+      def("cheek" + n, (d, yl, up, ax, sx, f) => { const w = g2(d.x - s * 0.5, d.y + 0.2, 0.2, 0.14) * f; return [s * 0.0035 * w, 0.007 * w, 0.0045 * w]; });
+      // snarl: the upper lip peels up off the teeth, most over the fang, tethered a little at the philtrum
+      def("snarl" + n, (d, yl, up, ax, sx, f) => { if (!up) return null; const w = lerp(0.6, 1, sm(0, 0.1, ax)) * sm(0.36, 0.2, ax) * side(s, d.x) * sm(0.24, 0, yl) * f; return [0, 0.0125 * w, 0.0035 * w * sm(0.12, 0, yl)]; });
+      // corners: pulled out and back (wide), up (smile) or down (frown); cornerOpen parts the lips out to the corner
+      def("wide" + n, (d, yl, up, ax, sx, f) => { const w = g2(d.x - s * 0.31, yl, 0.17, 0.17) * f; return [s * 0.0105 * w, 0, -0.0075 * w]; });
+      def("smile" + n, (d, yl, up, ax, sx, f) => { const w = g2(d.x - s * 0.31, yl, 0.2, 0.19) * f; return [s * 0.0065 * w, 0.0115 * w, -0.005 * w]; });
+      def("frown" + n, (d, yl, up, ax, sx, f) => { const w = g2(d.x - s * 0.31, yl, 0.19, 0.18) * f; return [s * 0.002 * w, -0.0105 * w, -0.002 * w]; });
+      def("cornerOpen" + n, (d, yl, up, ax, sx, f) => { const w = sm(0.1, 0.19, ax) * sm(MOUTH_CUT + 0.02, MOUTH_CUT - 0.07, ax) * side(s, d.x) * sm(0.11, 0, Math.abs(yl)) * f; return [0, (up ? 0.004 : -0.0055) * w, 0]; });
+    }
+    def("browKnit", (d, yl, up, ax, sx, f) => { const w = g2(ax - 0.14, d.y - 0.36, 0.14, 0.11) * f; return [-sx * 0.0045 * w * sm(0, 0.05, ax), -0.003 * w, 0.0028 * w]; });
+    def("browSad", (d, yl, up, ax, sx, f) => { const w = g2(ax - 0.15, d.y - 0.41, 0.13, 0.1) * f; return [0, 0.0055 * w, 0.001 * w]; });
+    def("nose", (d, yl, up, ax, sx, f) => { const w = g2(d.x, d.y + 0.2, 0.17, 0.12) * f, w2 = g2(ax - 0.15, d.y + 0.13, 0.08, 0.07) * f; return [0, 0.005 * w + 0.003 * w2, -0.001 * w + 0.0035 * w2]; });
+    def("loLip", (d, yl, up, ax, sx, f) => { if (up) return null; const w = sm(0.35, 0.2, ax) * sm(-0.22, 0, yl) * f; return [0, -0.0105 * w, 0.002 * w * sm(-0.1, 0, yl)]; });
+    def("pucker", (d, yl, up, ax, sx, f) => { const w = g2(d.x, yl, 0.33, 0.2) * f, c = sm(0.12, 0.02, ax) * sm(0.08, 0, Math.abs(yl)) * f; return [-d.x * 0.03 * w, (up ? 0.0022 : -0.0032) * c, 0.0055 * w]; });
+    def("pout", (d, yl, up, ax, sx, f) => { const w = g2(d.x, d.y + 0.63, 0.26, 0.13) * f, l = up ? 0 : sm(0.2, 0.05, ax) * sm(-0.12, 0, yl) * f; return [0, 0.0045 * w + 0.002 * l, 0.002 * w + 0.003 * l]; });
+    R.face = { base, count: P.length, morphs };
   }
-  // nose: a small inverted triangle at the top of the muzzle
-  { const np = hpt(0, -0.25, 0.97, 0.002); addGeo("skin", "fluff", new THREE.SphereGeometry(1, 10, 8), M4(np.x, np.y, np.z, -0.35, 0, 0, 0.012, 0.0075, 0.007), [[R.head, 1]], { col: hexRGB(0x3a2018), shape: (p) => { p.x *= 1 - 0.45 * (1 - (p.y + 1) / 2); } }); }
 
-  /* ---- eyes: big amber irises under a heavy lid line; pupils that blow wide with fear; lids that drop for the squint ---- */
+  /* ---- inside the mouth: a dark pocket (top on the head, bottom on the jaw), a tongue, two rows of teeth with real fangs ---- */
+  const mc = hpt(0, -0.45, 0.89, -0.03);
+  addGeo("skin", "mouth", new THREE.SphereGeometry(1, 18, 14), M4(mc.x, mc.y, mc.z, 0, 0, 0, 0.027, 0.021, 0.027), (p) => { const j = sm(mc.y + 0.007, mc.y - 0.007, p.y); return [[R.head, 1 - j], [R.mouth, j]]; });
+  addGeo("skin", "fluff", new THREE.SphereGeometry(1, 12, 8), M4(mc.x, mc.y - 0.013, mc.z + 0.002, 0.2, 0, 0, 0.014, 0.005, 0.019), [[R.mouth, 1]], { col: hexRGB(0xc85a62) });
+  { const TB = gbuf("skin", "fluff"), IV = [0.99, 0.96, 0.88], SH = [0.74, 0.66, 0.56];
+    const tooth = (x, y0, y1, w, bone, off) => { const b0 = TB.n, zf = (y) => Math.sqrt(Math.max(0.05, 1 - x * x - y * y));
+      const q = [[x - w, y0], [x + w, y0], [x - w * 0.72, y1], [x + w * 0.72, y1]].map(([qx, qy]) => hpt(qx, qy, zf(qy), off)), n = headNrm(new V(x, y0, zf(y0)).normalize());
+      q.forEach((p, k) => pushVert(TB, p, n, 0, 0, [[bone, 1]], k < 2 ? SH : IV)); TB.idx.push(b0, b0 + 2, b0 + 1, b0 + 1, b0 + 2, b0 + 3); };
+    for (let i = -5; i <= 5; i++) { const x = i * 0.047; if (Math.abs(i) === 2) continue;             // the gap is where the fang sits
+      tooth(x, LIP_MID + 0.1, LIP_MID - 0.012 + 0.012 * Math.min(2, Math.abs(i)) * 0.5, 0.02, R.head, -0.0042 - 0.0006 * Math.abs(i));
+      tooth(x * 0.92, LIP_MID - 0.11, LIP_MID + 0.004 - 0.008 * Math.min(2, Math.abs(i)) * 0.5, 0.019, R.mouth, -0.0058 - 0.0006 * Math.abs(i)); }
+    for (const s of [-1, 1]) {
+      const up = hpt(s * 0.096, LIP_MID + 0.05, 0.9, -0.0046), lo = hpt(s * 0.083, LIP_MID - 0.045, 0.88, -0.0066);
+      addGeo("skin", "fluff", new THREE.ConeGeometry(0.0034, 0.0135, 6), M4(up.x, up.y - 0.0055, up.z, 0.2, 0, Math.PI), [[R.head, 1]], { col: hexRGB(0xfffbee) });
+      addGeo("skin", "fluff", new THREE.ConeGeometry(0.0029, 0.0085, 6), M4(lo.x, lo.y + 0.003, lo.z, -0.1, 0, 0), [[R.mouth, 1]], { col: hexRGB(0xfffbee) });
+    }
+  }
+  // nose: a small inverted triangle at the top of the muzzle, on its own bone so it lifts with the scrunch
+  { const np = hpt(0, -0.25, 0.97, 0.002); R.nose = mkBone(R.head, 0, 0, 0, "nose"); R.nose.position.copy(np.clone().sub(bpos(R.head))); R.nose.userData.p0 = R.nose.position.clone(); char.updateMatrixWorld(true);
+    addGeo("skin", "fluff", new THREE.SphereGeometry(1, 10, 8), M4(np.x, np.y, np.z, -0.35, 0, 0, 0.012, 0.0075, 0.007), [[R.nose, 1]], { col: hexRGB(0x3a2018), shape: (p) => { p.x *= 1 - 0.45 * (1 - (p.y + 1) / 2); } }); }
+
+  /* ---- eyes: a pale eyeball, an amber iris and slit pupil that slide over it (gaze), an upper and a lower lid that open and close by
+     stretching from the socket edge (no gap ever opens behind them), brows, and wet highlights that scale in when her eyes fill ---- */
+  R.gaze = []; R.lidsLo = []; R.tears = [];
   for (const s of [-1, 1]) {
     const dir = new V(s * 0.345, 0.12, 0.93).normalize(), E = hpt(dir.x, dir.y, dir.z, 0.0012);
     const zA = headNrm(dir).lerp(new V(s * 0.25, 0, 1).normalize(), 0.55).normalize(), xA = new V(0, 1, 0).cross(zA).normalize(), yA = new V().crossVectors(zA, xA);
     const eq = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xA, yA, zA)).multiply(new THREE.Quaternion().setFromAxisAngle(new V(0, 0, 1), s * 0.12));
     const EM = (lx, ly, lz, sx, sy, sz) => new THREE.Matrix4().compose(E.clone().add(new V(lx, ly, lz).applyQuaternion(eq)), eq, new V(sx, sy, sz));
-    const EW = 0.0305, EH = 0.025;
-    addGeo("skin", "eye", new THREE.SphereGeometry(1, 20, 14), EM(0, 0, -0.0045, EW, EH, 0.0062), [[R.head, 1]], { uvPos: (p) => [0.5 + 0.5 * p.x * 1.25, 0.5 + 0.5 * p.y] });
-    const pu = mkBone(R.head, 0, 0, 0, "pupil"); pu.position.copy(E.clone().add(new V(0, -0.001, 0.0016).applyQuaternion(eq)).sub(bpos(R.head))); pu.quaternion.copy(eq); R.pupils.push(pu);
+    const EW = 0.0305, EH = 0.025, hb = bpos(R.head);
+    const eyeBone = (name, lx = 0, ly = 0, lz = 0) => { const b = mkBone(R.head, 0, 0, 0, name); b.position.copy(E.clone().add(new V(lx, ly, lz).applyQuaternion(eq)).sub(hb)); b.quaternion.copy(eq); b.userData.rest = eq.clone(); b.userData.p0 = b.position.clone(); b.userData.s = s; return b; };
+    addGeo("skin", "eye", new THREE.SphereGeometry(1, 20, 14), EM(0, 0, -0.0045, EW, EH, 0.0062), [[R.head, 1]], { uvPos: (p) => [0.04 + 0.02 * p.x, 0.22 + 0.2 * p.y] });   // the white: the pale corner of the iris texture, shaded darker under the lid
+    const gz = eyeBone("gaze", 0, -0.001, 0.0008); R.gaze.push(gz);
+    const pu = mkBone(gz, 0, 0, 0.0009, "pupil"); pu.userData.s = s; R.pupils.push(pu);
     char.updateMatrixWorld(true);
-    addGeo("skin", "dark", new THREE.SphereGeometry(1, 12, 8), new THREE.Matrix4().multiplyMatrices(pu.matrixWorld, M4(0, 0, 0, 0, 0, 0, 0.006, 0.0098, 0.0016)), [[pu, 1]], { col: hexRGB(0x080404) });
-    addGeo("skin", "glint", new THREE.SphereGeometry(1, 8, 6), EM(-s * 0.006, 0.0065, 0.0024, 0.0032, 0.0032, 0.001), [[R.head, 1]]);
-    addGeo("skin", "glint", new THREE.SphereGeometry(1, 6, 4), EM(s * 0.005, -0.005, 0.0022, 0.0015, 0.0015, 0.0008), [[R.head, 1]]);
-    // the upper lid: a cap over the top of the eye on its own bone, a thick liner along its rim with a wing at the outer corner
-    const lid = mkBone(R.head, 0, 0, 0, "lid"); lid.position.copy(E.clone().sub(bpos(R.head))); lid.quaternion.copy(eq); lid.userData.rest = eq.clone(); lid.userData.s = s; R.lids.push(lid);
+    { const ig = new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), ip = ig.attributes.position, ic = [];      // the iris: amber, a dark limbal ring, darker under the lid
+      for (let k = 0; k < ip.count; k++) { const r = Math.hypot(ip.getX(k), ip.getZ(k)), up = 0.82 + 0.18 * sm(0.9, -0.2, -ip.getZ(k)), ray = 0.93 + 0.07 * Math.sin(Math.atan2(ip.getZ(k), ip.getX(k)) * 14);
+        const c = r < 0.62 ? cMixc([1.0, 0.66, 0.1], [0.86, 0.42, 0.05], r / 0.62) : cMixc([0.86, 0.42, 0.05], [0.16, 0.07, 0.02], sm(0.62, 0.97, r)); ic.push(c[0] * up * ray, c[1] * up * ray, c[2] * up * ray); }
+      ig.setAttribute("color", new THREE.Float32BufferAttribute(ic, 3));
+      addGeo("skin", "fluff", ig, new THREE.Matrix4().multiplyMatrices(gz.matrixWorld, M4(0, 0, 0, Math.PI / 2, 0, 0, 0.0178, 0.0022, 0.0186)), [[gz, 1]]); }
+    addGeo("skin", "dark", new THREE.SphereGeometry(1, 14, 8), new THREE.Matrix4().multiplyMatrices(pu.matrixWorld, M4(0, 0, 0, 0, 0, 0, 0.0056, 0.0098, 0.0017)), [[pu, 1]], { col: hexRGB(0x080404) });
+    addGeo("skin", "glint", new THREE.SphereGeometry(1, 8, 6), EM(-s * 0.006, 0.0065, 0.0046, 0.0032, 0.0032, 0.001), [[R.head, 1]]);
+    addGeo("skin", "glint", new THREE.SphereGeometry(1, 6, 4), EM(s * 0.005, -0.005, 0.0044, 0.0015, 0.0015, 0.0008), [[R.head, 1]]);
+    // wet eyes: a bright line of water standing on the lower lid, a second big highlight, a drop gathering at the outer corner
+    const tr = eyeBone("tear", 0, -0.012, 0.004); R.tears.push(tr); char.updateMatrixWorld(true);
+    const TM = (lx, ly, lz, sx, sy, sz, rz = 0) => new THREE.Matrix4().multiplyMatrices(tr.matrixWorld, M4(lx, ly, lz, 0, 0, rz, sx, sy, sz));
+    addGeo("skin", "glint", new THREE.SphereGeometry(1, 10, 5), TM(0, 0.001, 0, 0.019, 0.0024, 0.0012), [[tr, 1]]);
+    addGeo("skin", "glint", new THREE.SphereGeometry(1, 8, 6), TM(s * 0.009, 0.013, 0.0008, 0.0052, 0.0042, 0.001), [[tr, 1]]);
+    addGeo("skin", "glint", new THREE.SphereGeometry(1, 8, 6), TM(s * 0.02, -0.006, 0.0005, 0.0032, 0.0062, 0.0018, -s * 0.3), [[tr, 1]]);
+    addGeo("skin", "glint", new THREE.SphereGeometry(1, 8, 6), TM(-s * 0.012, -0.011, 0.0012, 0.0024, 0.0048, 0.0016, s * 0.15), [[tr, 1]]);
+    // lids: caps over the top and bottom of the eye, each on its own bone; a thick liner along the upper rim with a wing at the outer corner
+    const lid = eyeBone("lid"); R.lids.push(lid); const lidLo = eyeBone("lidLo"); R.lidsLo.push(lidLo);
     char.updateMatrixWorld(true);
-    const TH = 1.15, LW = EW * 1.08, LH = EH * 1.1, LD = 0.0078;
+    const TH = 1.15, THL = 0.74, LW = EW * 1.08, LH = EH * 1.1, LD = 0.0078;
+    lid.userData.rim = Math.cos(TH) * LH; lid.userData.top = LH; lidLo.userData.rim = -Math.cos(THL) * LH; lidLo.userData.top = -LH;
     addGeo("skin", "fluff", new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, TH), new THREE.Matrix4().multiplyMatrices(lid.matrixWorld, M4(0, 0, -0.0042, 0, 0, 0, LW, LH, LD)), [[lid, 1]], { col: hexRGB(0xf09434) });
+    addGeo("skin", "fluff", new THREE.SphereGeometry(1, 20, 6, 0, Math.PI * 2, Math.PI - THL, THL), new THREE.Matrix4().multiplyMatrices(lidLo.matrixWorld, M4(0, 0, -0.0044, 0, 0, 0, LW, LH, LD * 0.96)), [[lidLo, 1]], { col: hexRGB(0xf6c888) });
     const rimY = Math.cos(TH) * LH, rimR = Math.sin(TH);
     const rimPt = (t) => { const a = lerp(0.05, Math.PI - 0.05, t); return new V(Math.cos(a) * LW * rimR, rimY, Math.sin(a) * LD * rimR - 0.0042); };   // front half of the rim
     const lm = lid.matrixWorld.clone();
@@ -122,12 +183,13 @@ TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createIm
     // wing: from the outer corner, up and out
     const oc = rimPt(s > 0 ? 0 : 1), wingT = new V(s * 0.009, 0.0045, -0.003);
     loft("skin", "dark", { col: () => hexRGB(0x0e0806), n: 6, seg: 6, capE: 1, ring: (t) => ({ c: oc.clone().addScaledVector(wingT, t).applyMatrix4(lm), rx: 0.0013 * (1 - 0.8 * t), rz: 0.001 }), w: () => [[lid, 1]], uv: () => [0, 0] });
-    // lower liner: a thin dark line under the eye on the head
-    loft("skin", "dark", { col: () => hexRGB(0x0e0806), n: 10, seg: 5, capS: 1, capE: 1, ring: (t) => { const a = lerp(Math.PI + 0.35, Math.PI * 2 - 0.35, t); return { c: E.clone().add(new V(Math.cos(a) * EW * 0.98, Math.sin(a) * EH * 0.95, 0.0035).applyQuaternion(eq)), rx: 0.0006, rz: 0.0005 }; }, w: () => [[R.head, 1]], uv: () => [0, 0] });
-    // brow: a thick dark stroke on its own bone, angled down toward the nose for the scowl
-    const bc = hpt(s * 0.33, 0.37, 0.88, 0.0025), brow = mkBone(R.head, 0, 0, 0, "brow"); brow.position.copy(bc.clone().sub(bpos(R.head))); brow.userData.s = s; R.brows.push(brow);
+    // lower liner: a thin dark line along the rim of the lower lid
+    { const rY = -Math.cos(THL) * LH, rR = Math.sin(THL), lm2 = lidLo.matrixWorld.clone();
+      loft("skin", "dark", { col: () => hexRGB(0x2a160c), n: 12, seg: 5, capS: 1, capE: 1, ring: (t) => { const a = lerp(0.12, Math.PI - 0.12, t); return { c: new V(Math.cos(a) * LW * rR, rY, Math.sin(a) * LD * 0.96 * rR - 0.0044).applyMatrix4(lm2), rx: 0.0007, rz: 0.0006 }; }, w: () => [[lidLo, 1]], uv: () => [0, 0] }); }
+    // brow: a thick dark stroke on its own bone, standing just proud of the fringe so it always reads
+    const bc = hpt(s * 0.33, 0.37, 0.88, 0.0025), brow = mkBone(R.head, 0, 0, 0, "brow"); brow.position.copy(bc.clone().sub(hb)); brow.userData.s = s; brow.userData.p0 = brow.position.clone(); R.brows.push(brow);
     char.updateMatrixWorld(true);
-    loft("skin", "dark", { col: () => hexRGB(0x5a3214), n: 10, seg: 6, capS: 2, capE: 2, ring: (t) => { const x = lerp(0.13, 0.52, t), y = 0.34 + 0.07 * t - 0.035 * t * t; const p = hpt(s * x, y, 0.88, 0.003); return { c: p, rx: 0.0034 * (1 - 0.55 * t) + 0.0008, rz: 0.0018 }; }, ref: new V(0, 0, 1), w: () => [[brow, 1]], uv: () => [0, 0] });
+    loft("skin", "dark", { col: () => hexRGB(0x4a280e), n: 10, seg: 6, capS: 2, capE: 2, ring: (t) => { const x = lerp(0.11, 0.54, t), y = 0.34 + 0.075 * t - 0.04 * t * t; const p = hpt(s * x, y, 0.88, 0.009); return { c: p, rx: 0.0044 * (1 - 0.55 * t) + 0.001, rz: 0.002 }; }, ref: new V(0, 0, 1), w: () => [[brow, 1]], uv: () => [0, 0] });
   }
 
   /* ---- cheek fluff: tufts flaring out below the cheekbones ---- */
@@ -177,7 +239,7 @@ TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createIm
     const [bangs, lockL, lockR, nape] = R.hair;
     // bangs: choppy, uneven lengths, the middle ones reaching the brows
     [[-0.44, 0.34, 0.017], [-0.29, 0.27, 0.02], [-0.13, 0.25, 0.021], [0.02, 0.22, 0.02], [0.16, 0.27, 0.021], [0.31, 0.26, 0.019], [0.45, 0.35, 0.016], [-0.21, 0.33, 0.014], [0.09, 0.32, 0.014], [0.38, 0.31, 0.013]]
-      .forEach(([x, y, w]) => strand([x * 0.8, 0.82, 0.5], [x * 1.12, y + 0.1, 0.95], w * 1.3, 0.0055, 0.008, bangs, 1.09));
+      .forEach(([x, y, w]) => strand([x * 0.8, 0.82, 0.5], [x * 1.12, y + 0.2, 0.95], w * 1.3, 0.0055, 0.008, bangs, 1.09));
     for (const [s, lk] of [[-1, lockL], [1, lockR]]) {
       [[0.55, 0.6, 0.35, 0.86, -0.42, 0.42, 0.012], [0.7, 0.5, 0.2, 0.93, -0.3, 0.25, 0.012], [0.62, 0.62, 0.45, 0.76, -0.5, 0.52, 0.01], [0.8, 0.4, 0.0, 0.97, -0.15, 0.0, 0.011]]
         .forEach(([x0, y0, z0, x1, y1, z1, w]) => strand([s * x0, y0, z0], [s * x1, y1, z1], w * 1.7, 0.0055, 0.014, lk, 1.08));
@@ -186,6 +248,9 @@ TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createIm
     for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; strand([0.1 * Math.cos(a), 1, 0.1 * Math.sin(a)], [0.55 * Math.cos(a + 0.5), 0.75, 0.55 * Math.sin(a + 0.5) - 0.1], 0.024, 0.0055, 0.016, null, 1.07); }   // the crown, seen once the hat is gone
   }
 
+}
+/* the hat is built here unless the chosen model set already made its own (R.hat) */
+if (!R.hat) {
   /* ---- hat: brown felt, wide brim, dark band, aviator goggles strapped round the crown. A static mesh on its own anchor so it can come off ---- */
   R.hatAnchor = joint(R.head, 0, 0.18, -0.016); R.hatAnchor.rotation.x = -0.26;
   R.hat = new THREE.Group(); R.hatAnchor.add(R.hat);
