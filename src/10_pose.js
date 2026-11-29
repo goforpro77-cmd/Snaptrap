@@ -349,6 +349,12 @@ const escA1 = () => { if (_escA1k !== escapeAt) { const h = poseBase(escapeAt).h
 const escA2 = () => escA1().addScaledVector(away, 0.45).setY(0.91);
 const escRunHip = (A2, r) => { const x = clamp(r - 1.2, 0, 1); return A2.clone().addScaledVector(away, 3.0 * clamp(r, 0, 1.2) + 3.0 * (x - x * x / 2)).setY(0); };
 /* branches: escaped (kick free before the lip) / clawed out (over the lip from inside the maw). poseRaw is the keyed performance; pose() (10a) layers feet, hands, gaze, breath and noise on it */
+function escHandOff(P, P0, tau) {                                       // a hand that was on something when she broke free comes off it over a fifth of a second, not in one frame
+  if (tau >= 0.2) return P; const f = 1 - sm(0, 0.2, tau);
+  for (const k of ["ikL", "ikR"]) { const o = P0[k]; if (!o || o.w <= 0) continue; const n = P[k];
+    P[k] = n && n.w > 0 ? { p: o.p.clone().lerp(n.p, 1 - f), w: Math.max(n.w, o.w * f), hint: n.hint } : { p: o.p, w: o.w * f, hint: o.hint }; }
+  return P;
+}
 function poseRaw(t) {
   if (escapeAt === null || t < escapeAt) return poseBase(t);
   const P0 = poseBase(escapeAt), P = poseBase(escapeAt), tau = t - escapeAt;
@@ -381,7 +387,7 @@ function poseRaw(t) {
       P.lEl = lerp(-0.3, -1.3, runAmt); P.rEl = lerp(-0.3, -1.3, runAmt);
       P.spine = 0.1 * runAmt + 0.08 * (1 - runAmt) + pant; P.headX = lerp(-0.15, 0.05, 1 - runAmt) + pant; P.headY = 0.2 * Math.sin(tau * 1.3) * look; P.flail = 0.3 * runAmt;
     }
-    return P;
+    return escHandOff(P, P0, tau);
   }
   // clawed out: a last heave over the lip as it snaps on nothing, roll clear, lie on her back and breathe
   const out = PIT.clone().addScaledVector(away, RIM + 0.45).setY(0.2), clear = PIT.clone().addScaledVector(away, RIM + 1.5).setY(0.2);
@@ -395,6 +401,6 @@ function poseRaw(t) {
   P.lKnee = lerp(0.5, 0.9, roll); P.rKnee = lerp(0.5, 1.6, roll);
   P.spine = lerp(-0.1, 0.06 * breathe, roll); P.headX = lerp(-0.7, 0.25 + 0.03 * breathe, roll); P.headY = 0.25 * Math.sin(tau * 0.8) * roll; P.ear = lerp(-1, 0.2, sm(4, 6, tau)); P.fear = 1 - sm(2.5, 6, tau); P.mouth = lerp(1, 0.45 + 0.25 * Math.max(0, breathe), roll); P.flail = 0.6 * (1 - roll);
   if (tau < 1.1) { const w = sm(0, 0.15, tau) * (1 - sm(0.7, 1.0, tau)); P.ikL = { p: GRIP_L, w, hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.4) }; P.ikR = { p: GRIP_R, w, hint: side.clone().multiplyScalar(0.9).addScaledVector(away, 0.4) }; }
-  return P;
+  return escHandOff(P, P0, tau);
 }
 const _qL = new THREE.Quaternion(), _qR = new THREE.Quaternion();

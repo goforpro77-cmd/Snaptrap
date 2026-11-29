@@ -160,10 +160,11 @@ const POI = () => POI.l || (POI.l = [
 ]);
 const _lq = new THREE.Quaternion(), _lq2 = new THREE.Quaternion(), _lE = new THREE.Euler();
 function lookLayer(P, t) {
-  if (escapeAt !== null && t >= escapeAt) return;
+  let fade = 1, tt = t;
+  if (escapeAt !== null && t >= escapeAt) { fade = 1 - sm(escapeAt, escapeAt + 0.25, t); if (fade <= 0) return; tt = escapeAt; }   // whatever she was looking at lets go of her over a quarter second
   for (const [a, b, c, d, fn, wMax] of POI()) {
-    let w = sm(a, b, t) * (1 - sm(c, d, t)) * wMax; if (w <= 0) continue;
-    const tgt = fn(t), q = bodyQ(P, _lq).multiply(_lq2.setFromAxisAngle(_Y, P.twist || 0));
+    let w = sm(a, b, tt) * (1 - sm(c, d, tt)) * wMax * fade; if (w <= 0) continue;
+    const tgt = fn(tt), q = bodyQ(P, _lq).multiply(_lq2.setFromAxisAngle(_Y, P.twist || 0));
     const qs = _lq2.setFromEuler(_lE.set(P.spine, P.spineY || 0, P.spineZ || 0)); q.multiply(qs);
     const head = new V(0, 0.15, 0).applyQuaternion(bodyQ(P, new THREE.Quaternion()).multiply(new THREE.Quaternion().setFromAxisAngle(_Y, P.twist || 0))).add(P.hip).add(new V(0, 0.57, 0).applyQuaternion(q));
     const dl = tgt.sub(head).normalize().applyQuaternion(q.invert());
@@ -225,7 +226,7 @@ function logLayer(P, t) {
   if (t < T_TRIP + 0.3 || t >= T_EDGE + 0.3 || (escapeAt !== null && t >= escapeAt + 0.4)) return;
   const fw = fwdOf(P.yaw), sd = rightOf(P.yaw), L = _logSamp.map(([o, r, y0, soft]) => {
     let m = 0; for (const lat of [-0.12, 0, 0.12]) { const x = P.hip.x + fw.x * o + sd.x * lat, z = P.hip.z + fw.z * o + sd.z * lat; m = Math.max(m, logTop(x, z, r, soft)); }
-    return Math.max(0, m + r - y0); });
+    return Math.max(0, m + r - y0) * (escapeAt !== null ? 1 - sm(escapeAt + 0.15, escapeAt + 0.4, t) : 1); });
   if (Math.max(...L) <= 0) return;
   const [lf, lk, lh, lc, lhd] = L, smax = (a, b, k = 0.06) => { const h = clamp(0.5 + 0.5 * (a - b) / k, 0, 1); return lerp(b, a, h) + k * h * (1 - h); };
   const Lh = smax(lh, smax(0.55 * lc, 0.45 * lk));
