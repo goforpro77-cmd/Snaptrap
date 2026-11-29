@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /* Headless screenshots of the built page at chosen scene times.
    usage: node tools/shoot.js [--html snaptrap.html] [--out DIR] [--prefix shot] [--style color] [--sky moon]
-                              [--size 960x600] [--cam "x,y,z:lx,ly,lz"] [--sheet] t1 t2 ...
+                              [--size 960x600] [--cam "x,y,z:lx,ly,lz"] [--models ps1|detailed] [--sheet] t1 t2 ...
    Uses tools/vendor/three-r128.min.js in place of the CDN copy (the sandbox may not reach cdnjs).
    Prints page errors; exit code 2 if any. --sheet also writes <prefix>_sheet.png (needs python3 + PIL). */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
-const a = process.argv.slice(2), opt = { html: 'snaptrap.html', out: 'shots', prefix: 'shot', style: 'color', sky: null, size: '960x600', cam: null, sheet: false }, ts = [];
+const a = process.argv.slice(2), opt = { html: 'snaptrap.html', out: 'shots', prefix: 'shot', style: 'color', sky: null, size: '960x600', cam: null, sheet: false, models: null }, ts = [];
 for (let i = 0; i < a.length; i++) { if (a[i] === '--sheet') opt.sheet = true; else if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i]; else ts.push(a[i]); }
 if (!ts.length) ts.push('2', '6', '11', '15', '17.5', '22');
 (async () => {
@@ -16,6 +16,7 @@ if (!ts.length) ts.push('2', '6', '11', '15', '17.5', '22');
   const p = await b.newPage({ viewport: { width: W, height: H } });
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: path.join(__dirname, 'vendor/three-r128.min.js'), contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
+  if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
   const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + String(e.stack || e).slice(0, 1500))); p.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED|ERR_ABORTED/.test(m.text())) errs.push('console: ' + m.text()); });
   const tLoad = Date.now(); await p.goto('file://' + path.resolve(opt.html), { timeout: 300000 }); console.log('load ms: ' + (Date.now() - tLoad)); await p.waitForTimeout(1500);
   await p.evaluate(`(() => { const s = window.__st; s.start('director'); s.style(${JSON.stringify(opt.style)}); ${opt.sky ? `s.sky(${JSON.stringify(opt.sky)});` : ''} document.querySelectorAll('details.panel').forEach((d) => d.open = false); })()`).catch((e) => errs.push('setup: ' + e));
