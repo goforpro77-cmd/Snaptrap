@@ -3522,8 +3522,10 @@ function headNrm(d) { const e = 0.01, a = new V(1, 0, 0); if (Math.abs(d.x) > 0.
   const n = new V().crossVectors(headShape(q1.x, q1.y, q1.z).sub(p0), headShape(q2.x, q2.y, q2.z).sub(p0)).normalize(); if (n.dot(d) < 0) n.negate(); return n; }
 
 /* the painted head: base orange, cream muzzle/cheeks/throat, cream around the eyes, dark lip line, whisker dots, cheek spots */
-const HEAD_ROWS = 48, HEAD_COLS = 56, LIP_ROW = 31, MOUTH_W = 0.17;
-const lipY0 = Math.cos(LIP_ROW / HEAD_ROWS * Math.PI), lipY1 = Math.cos((LIP_ROW + 1) / HEAD_ROWS * Math.PI);
+/* the face needs the vertices: 96 x 112 over the sphere (about 12 columns across the mouth). The lip band is cut open from corner to corner
+   (MOUTH_CUT); the jaw alone opens the middle (MOUTH_W), the corners are opened by the face morphs (11c). */
+const HEAD_ROWS = 96, HEAD_COLS = 112, LIP_ROW = 62, MOUTH_W = 0.17, MOUTH_CUT = 0.3;
+const lipY0 = Math.cos(LIP_ROW / HEAD_ROWS * Math.PI), lipY1 = Math.cos((LIP_ROW + 1) / HEAD_ROWS * Math.PI), LIP_MID = lerp(lipY0, lipY1, 0.55);
 function headColor(x, y, z) {
   const O = [228, 130, 36], C = [252, 238, 210], D = [52, 32, 18], K = [22, 12, 8];
   const front = Math.max(0, z), m = muzW(x, y, z);
@@ -3543,8 +3545,8 @@ function headColor(x, y, z) {
   if (front > 0.6) for (const s of [-1, 1]) for (const [dx, dy] of [[0.07, -0.33], [0.11, -0.32], [0.14, -0.36], [0.09, -0.37], [0.12, -0.4]]) if (Math.hypot(x - s * dx, y - dy) < 0.012) col = D;
   // the philtrum and the lip line (the band between LIP_ROW and the next is cut open for the mouth; paint it dark for the corners)
   if (front > 0.5 && Math.abs(x) < 0.012 && y < -0.3 && y > lipY0) col = D;
-  if (front > 0.4 && y < lipY0 + 0.012 && y > lipY1 - 0.01 && Math.abs(x) < MOUTH_W + 0.05) col = K;
-  if (front > 0.4) for (const s of [-1, 1]) if (Math.hypot(x - s * (MOUTH_W + 0.05), y - (lipY0 + 0.025)) < 0.018) col = K;   // corners turn up a touch
+  if (front > 0.4 && Math.abs(y - LIP_MID) < 0.026 * (1 - 0.6 * sm(0.1, MOUTH_CUT, Math.abs(x))) && Math.abs(x) < MOUTH_CUT + 0.01) col = K;
+  if (front > 0.4) for (const s of [-1, 1]) if (Math.hypot(x - s * (MOUTH_CUT + 0.012), y - (LIP_MID + 0.012)) < 0.013) col = K;   // corners turn up a touch
   return col.map((v) => clamp(v * (0.93 + 0.12 * n), 0, 255));
 }
 TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createImageData(W, H);
@@ -3553,18 +3555,21 @@ TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createIm
       img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255; } }
   g.putImageData(img, 0, 0); const r = rnd(41); strokes(g, W, H, 3000, ["rgba(255,250,235,.12)", "rgba(80,40,10,.08)"], 6, 1, r, 0, 0.4); return c; })();
 
-{
+/* The detailed head is built only for the detailed model set (LOOK contract). The face rig it leaves behind:
+   R.mouth (jaw)  R.pupils[] (dilation, children of R.gaze[])  R.gaze[] (iris + pupil slide over the eyeball)  R.lids[] (upper)  R.lidsLo[] (lower)
+   R.brows[]  R.nose  R.tears[] (wet-eye highlights, scaled in)  R.ears[]  and R.face = the head skin's morph table (CPU blend shapes, applied by 11c). */
+if (!LOOK.ps1) {
   /* ---- head mesh: UV sphere deformed by headShape, the lip band cut open, the lower jaw weighted to R.mouth ---- */
   const B = gbuf("skin", "head"), base = B.n, cols = HEAD_COLS + 1, P = [], D = [];
   for (let iy = 0; iy <= HEAD_ROWS; iy++) { const v = iy / HEAD_ROWS, th = v * Math.PI;
     for (let ix = 0; ix <= HEAD_COLS; ix++) { const u = ix / HEAD_COLS, ph = u * Math.PI * 2;
       const d = new V(-Math.cos(ph) * Math.sin(th), Math.cos(th), Math.sin(ph) * Math.sin(th)); D.push(d); P.push(HC.clone().add(headShape(d.x, d.y, d.z))); } }
-  // close the lips at rest: the rows either side of the cut meet (leaving a hair-line), so only the jaw opens the mouth
+  // close the lips at rest: the rows either side of the cut meet, so only the jaw and the lip morphs open the mouth
   for (let ix = 0; ix <= HEAD_COLS; ix++) { const i0 = LIP_ROW * cols + ix, i1 = i0 + cols, d = D[i0];
-    const k = 0.92 * sm(MOUTH_W + 0.03, MOUTH_W - 0.02, Math.abs(d.x)) * sm(0.38, 0.5, d.z); if (k <= 0) continue;
+    const k = sm(MOUTH_CUT + 0.04, MOUTH_CUT, Math.abs(d.x)) * sm(0.38, 0.5, d.z); if (k <= 0) continue;
     const mid = P[i0].clone().lerp(P[i1], 0.55); P[i0].lerp(mid, k); P[i1].lerp(mid, k); }
   const N = P.map(() => new V());
-  const cut = (iy, ix) => { if (iy !== LIP_ROW) return false; const d0 = D[iy * cols + ix], d1 = D[iy * cols + ix + 1]; return d0.z > 0.45 && d1.z > 0.45 && Math.abs(d0.x) < MOUTH_W && Math.abs(d1.x) < MOUTH_W; };
+  const cut = (iy, ix) => { if (iy !== LIP_ROW) return false; const d0 = D[iy * cols + ix], d1 = D[iy * cols + ix + 1]; return d0.z > 0.45 && d1.z > 0.45 && Math.abs(d0.x) < MOUTH_CUT && Math.abs(d1.x) < MOUTH_CUT; };
   const tris = [];
   for (let iy = 0; iy < HEAD_ROWS; iy++) for (let ix = 0; ix < HEAD_COLS; ix++) {
     if (cut(iy, ix)) continue;
@@ -3576,41 +3581,97 @@ TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createIm
   const key = (p) => `${Math.round(p.x * 1e4)},${Math.round(p.y * 1e4)},${Math.round(p.z * 1e4)}`, acc = new Map();
   P.forEach((p, i) => { const k = key(p); acc.set(k, (acc.get(k) || new V()).add(N[i])); }); P.forEach((p, i) => N[i].copy(acc.get(key(p))).normalize());
   for (let i = 0; i < P.length; i++) { const d = D[i], iy = Math.floor(i / cols), ix = i % cols;
-    const below = iy > LIP_ROW ? 1 : 0, soft = sm(lipY0 + 0.1, lipY0 - 0.16, d.y), sharp = sm(MOUTH_W + 0.08, MOUTH_W - 0.01, Math.abs(d.x)) * sm(0.3, 0.6, d.z);
+    const below = iy > LIP_ROW ? 1 : 0, soft = sm(lipY0 + 0.1, lipY0 - 0.16, d.y), sharp = sm(MOUTH_CUT - 0.01, MOUTH_W - 0.05, Math.abs(d.x)) * sm(0.3, 0.6, d.z);
     let jw = lerp(soft, below, sharp) * sm(-0.45, 0.2, d.z) * (1 - 0.35 * sm(-0.75, -0.95, d.y));
     pushVert(B, P[i], N[i], ix / HEAD_COLS, 1 - iy / HEAD_ROWS, [[R.head, 1 - jw], [R.mouth, jw]]); }
   for (const [a, b, c] of tris) B.idx.push(base + a, base + b, base + c);
 
-  // inside the mouth: a dark pocket (top on the head, bottom on the jaw), a tongue, two small fangs above and two below
-  const mc = hpt(0, -0.45, 0.89, -0.026);
-  addGeo("skin", "mouth", new THREE.SphereGeometry(1, 16, 12), M4(mc.x, mc.y, mc.z, 0, 0, 0, 0.017, 0.024, 0.022), (p) => { const j = sm(mc.y + 0.006, mc.y - 0.006, p.y); return [[R.head, 1 - j], [R.mouth, j]]; });
-  addGeo("skin", "fluff", new THREE.SphereGeometry(1, 12, 8), M4(mc.x, mc.y - 0.012, mc.z - 0.002, 0.2, 0, 0, 0.011, 0.005, 0.016), [[R.mouth, 1]], { col: hexRGB(0xc06060) });
-  for (const s of [-1, 1]) {
-    const up = hpt(s * 0.1, lipY0 + 0.006, 0.9, -0.0045), lo = hpt(s * 0.11, lipY1 - 0.06, 0.88, -0.009);
-    addGeo("skin", "fluff", new THREE.ConeGeometry(0.0028, 0.0095, 6), M4(up.x, up.y - 0.004, up.z, 0.15, 0, Math.PI), [[R.head, 1]], { col: hexRGB(0xfaf4e6) });
-    addGeo("skin", "fluff", new THREE.ConeGeometry(0.0026, 0.007, 6), M4(lo.x, lo.y - 0.001, lo.z, -0.1, 0, 0), [[R.mouth, 1]], { col: hexRGB(0xfaf4e6) });
+  /* ---- blend shapes for the skin: each is a sparse list of vertex offsets (metres, bind space), blended on the CPU by 11c.
+     s = -1 her left, +1 her right. yl = height above the closed lip line (unit-sphere units). ---- */
+  { const morphs = {}, g2 = (dx, dy, sx, sy) => Math.exp(-(dx * dx) / (sx * sx) - (dy * dy) / (sy * sy));
+    const def = (name, fn) => { const idx = [], dl = []; for (let i = 0; i < P.length; i++) { const d = D[i]; if (d.z < 0.15) continue; const iy = Math.floor(i / cols);
+        const v = fn(d, d.y - LIP_MID, iy <= LIP_ROW, Math.abs(d.x), Math.sign(d.x) || 1, sm(0.15, 0.5, d.z)); if (!v) continue;
+        if (Math.abs(v[0]) + Math.abs(v[1]) + Math.abs(v[2]) < 2e-5) continue; idx.push(base + i); dl.push(v[0], v[1], v[2]); }
+      morphs[name] = { idx: new Int32Array(idx), d: new Float32Array(dl) }; };
+    const side = (s, x) => sm(-0.05, 0.05, s * x);
+    for (const [s, n] of [[-1, "L"], [1, "R"]]) {
+      def("browUp" + n, (d, yl, up, ax, sx, f) => { const w = g2(d.x - s * 0.33, d.y - 0.38, 0.22, 0.14) * f; return [0, 0.0065 * w, 0.001 * w]; });
+      def("squint" + n, (d, yl, up, ax, sx, f) => { const w = g2(d.x - s * 0.36, d.y + 0.07, 0.2, 0.085) * f; return [0, 0.0055 * w, 0.0018 * w]; });
+      def("cheek" + n, (d, yl, up, ax, sx, f) => { const w = g2(d.x - s * 0.5, d.y + 0.2, 0.2, 0.14) * f; return [s * 0.0035 * w, 0.007 * w, 0.0045 * w]; });
+      // snarl: the upper lip peels up off the teeth, most over the fang, tethered a little at the philtrum
+      def("snarl" + n, (d, yl, up, ax, sx, f) => { if (!up) return null; const w = lerp(0.6, 1, sm(0, 0.1, ax)) * sm(0.36, 0.2, ax) * side(s, d.x) * sm(0.24, 0, yl) * f; return [0, 0.0125 * w, 0.0035 * w * sm(0.12, 0, yl)]; });
+      // corners: pulled out and back (wide), up (smile) or down (frown); cornerOpen parts the lips out to the corner
+      def("wide" + n, (d, yl, up, ax, sx, f) => { const w = g2(d.x - s * 0.31, yl, 0.17, 0.17) * f; return [s * 0.0105 * w, 0, -0.0075 * w]; });
+      def("smile" + n, (d, yl, up, ax, sx, f) => { const w = g2(d.x - s * 0.31, yl, 0.2, 0.19) * f; return [s * 0.0065 * w, 0.0115 * w, -0.005 * w]; });
+      def("frown" + n, (d, yl, up, ax, sx, f) => { const w = g2(d.x - s * 0.31, yl, 0.19, 0.18) * f; return [s * 0.002 * w, -0.0105 * w, -0.002 * w]; });
+      def("cornerOpen" + n, (d, yl, up, ax, sx, f) => { const w = sm(0.1, 0.19, ax) * sm(MOUTH_CUT + 0.02, MOUTH_CUT - 0.07, ax) * side(s, d.x) * sm(0.11, 0, Math.abs(yl)) * f; return [0, (up ? 0.004 : -0.0055) * w, 0]; });
+    }
+    def("browKnit", (d, yl, up, ax, sx, f) => { const w = g2(ax - 0.14, d.y - 0.36, 0.14, 0.11) * f; return [-sx * 0.0045 * w * sm(0, 0.05, ax), -0.003 * w, 0.0028 * w]; });
+    def("browSad", (d, yl, up, ax, sx, f) => { const w = g2(ax - 0.15, d.y - 0.41, 0.13, 0.1) * f; return [0, 0.0055 * w, 0.001 * w]; });
+    def("nose", (d, yl, up, ax, sx, f) => { const w = g2(d.x, d.y + 0.2, 0.17, 0.12) * f, w2 = g2(ax - 0.15, d.y + 0.13, 0.08, 0.07) * f; return [0, 0.005 * w + 0.003 * w2, -0.001 * w + 0.0035 * w2]; });
+    def("loLip", (d, yl, up, ax, sx, f) => { if (up) return null; const w = sm(0.35, 0.2, ax) * sm(-0.22, 0, yl) * f; return [0, -0.0105 * w, 0.002 * w * sm(-0.1, 0, yl)]; });
+    def("pucker", (d, yl, up, ax, sx, f) => { const w = g2(d.x, yl, 0.33, 0.2) * f, c = sm(0.12, 0.02, ax) * sm(0.08, 0, Math.abs(yl)) * f; return [-d.x * 0.03 * w, (up ? 0.0022 : -0.0032) * c, 0.0055 * w]; });
+    def("pout", (d, yl, up, ax, sx, f) => { const w = g2(d.x, d.y + 0.63, 0.26, 0.13) * f, l = up ? 0 : sm(0.2, 0.05, ax) * sm(-0.12, 0, yl) * f; return [0, 0.0045 * w + 0.002 * l, 0.002 * w + 0.003 * l]; });
+    R.face = { base, count: P.length, morphs };
   }
-  // nose: a small inverted triangle at the top of the muzzle
-  { const np = hpt(0, -0.25, 0.97, 0.002); addGeo("skin", "fluff", new THREE.SphereGeometry(1, 10, 8), M4(np.x, np.y, np.z, -0.35, 0, 0, 0.012, 0.0075, 0.007), [[R.head, 1]], { col: hexRGB(0x3a2018), shape: (p) => { p.x *= 1 - 0.45 * (1 - (p.y + 1) / 2); } }); }
 
-  /* ---- eyes: big amber irises under a heavy lid line; pupils that blow wide with fear; lids that drop for the squint ---- */
+  /* ---- inside the mouth: a dark pocket (top on the head, bottom on the jaw), a tongue, two rows of teeth with real fangs ---- */
+  const mc = hpt(0, -0.45, 0.89, -0.03);
+  addGeo("skin", "mouth", new THREE.SphereGeometry(1, 18, 14), M4(mc.x, mc.y, mc.z, 0, 0, 0, 0.027, 0.021, 0.027), (p) => { const j = sm(mc.y + 0.007, mc.y - 0.007, p.y); return [[R.head, 1 - j], [R.mouth, j]]; });
+  addGeo("skin", "fluff", new THREE.SphereGeometry(1, 12, 8), M4(mc.x, mc.y - 0.0155, mc.z - 0.001, 0.22, 0, 0, 0.0125, 0.0045, 0.018), [[R.mouth, 1]], { col: hexRGB(0xa8444e) });
+  { const TB = gbuf("skin", "fluff"), IV = [0.99, 0.96, 0.88], SH = [0.74, 0.66, 0.56];
+    const tooth = (x, y0, y1, w, bone, off) => { const b0 = TB.n, zf = (y) => Math.sqrt(Math.max(0.05, 1 - x * x - y * y));
+      const q = [[x - w, y0], [x + w, y0], [x - w * 0.72, y1], [x + w * 0.72, y1]].map(([qx, qy]) => hpt(qx, qy, zf(qy), off)), n = headNrm(new V(x, y0, zf(y0)).normalize());
+      q.forEach((p, k) => pushVert(TB, p, n, 0, 0, [[bone, 1]], k < 2 ? SH : IV)); TB.idx.push(b0, b0 + 2, b0 + 1, b0 + 1, b0 + 2, b0 + 3); };
+    for (let i = -5; i <= 5; i++) { const x = i * 0.047; if (Math.abs(i) === 2) continue;             // the gap is where the fang sits
+      tooth(x, LIP_MID + 0.1, LIP_MID - 0.012 + 0.012 * Math.min(2, Math.abs(i)) * 0.5, 0.02, R.head, -0.0042 - 0.0006 * Math.abs(i));
+      tooth(x * 0.92, LIP_MID - 0.11, LIP_MID + 0.004 - 0.008 * Math.min(2, Math.abs(i)) * 0.5, 0.019, R.mouth, -0.0058 - 0.0006 * Math.abs(i)); }
+    for (const s of [-1, 1]) {
+      const up = hpt(s * 0.096, LIP_MID + 0.05, 0.9, -0.0046), lo = hpt(s * 0.083, LIP_MID - 0.045, 0.88, -0.0066);
+      addGeo("skin", "fluff", new THREE.ConeGeometry(0.0034, 0.0135, 6), M4(up.x, up.y - 0.0055, up.z, 0.2, 0, Math.PI), [[R.head, 1]], { col: hexRGB(0xfffbee) });
+      addGeo("skin", "fluff", new THREE.ConeGeometry(0.0029, 0.0085, 6), M4(lo.x, lo.y + 0.003, lo.z, -0.1, 0, 0), [[R.mouth, 1]], { col: hexRGB(0xfffbee) });
+    }
+  }
+  // nose: a small inverted triangle at the top of the muzzle, on its own bone so it lifts with the scrunch
+  { const np = hpt(0, -0.25, 0.97, 0.002); R.nose = mkBone(R.head, 0, 0, 0, "nose"); R.nose.position.copy(np.clone().sub(bpos(R.head))); R.nose.userData.p0 = R.nose.position.clone(); char.updateMatrixWorld(true);
+    addGeo("skin", "fluff", new THREE.SphereGeometry(1, 10, 8), M4(np.x, np.y, np.z, -0.35, 0, 0, 0.012, 0.0075, 0.007), [[R.nose, 1]], { col: hexRGB(0x3a2018), shape: (p) => { p.x *= 1 - 0.45 * (1 - (p.y + 1) / 2); } }); }
+
+  /* ---- eyes: a pale eyeball, an amber iris and slit pupil that slide over it (gaze), an upper and a lower lid that open and close by
+     stretching from the socket edge (no gap ever opens behind them), brows, and wet highlights that scale in when her eyes fill ---- */
+  R.gaze = []; R.lidsLo = []; R.tears = [];
   for (const s of [-1, 1]) {
     const dir = new V(s * 0.345, 0.12, 0.93).normalize(), E = hpt(dir.x, dir.y, dir.z, 0.0012);
     const zA = headNrm(dir).lerp(new V(s * 0.25, 0, 1).normalize(), 0.55).normalize(), xA = new V(0, 1, 0).cross(zA).normalize(), yA = new V().crossVectors(zA, xA);
     const eq = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xA, yA, zA)).multiply(new THREE.Quaternion().setFromAxisAngle(new V(0, 0, 1), s * 0.12));
     const EM = (lx, ly, lz, sx, sy, sz) => new THREE.Matrix4().compose(E.clone().add(new V(lx, ly, lz).applyQuaternion(eq)), eq, new V(sx, sy, sz));
-    const EW = 0.0305, EH = 0.025;
-    addGeo("skin", "eye", new THREE.SphereGeometry(1, 20, 14), EM(0, 0, -0.0045, EW, EH, 0.0062), [[R.head, 1]], { uvPos: (p) => [0.5 + 0.5 * p.x * 1.25, 0.5 + 0.5 * p.y] });
-    const pu = mkBone(R.head, 0, 0, 0, "pupil"); pu.position.copy(E.clone().add(new V(0, -0.001, 0.0016).applyQuaternion(eq)).sub(bpos(R.head))); pu.quaternion.copy(eq); R.pupils.push(pu);
+    const EW = 0.0305, EH = 0.025, hb = bpos(R.head);
+    const eyeBone = (name, lx = 0, ly = 0, lz = 0) => { const b = mkBone(R.head, 0, 0, 0, name); b.position.copy(E.clone().add(new V(lx, ly, lz).applyQuaternion(eq)).sub(hb)); b.quaternion.copy(eq); b.userData.rest = eq.clone(); b.userData.p0 = b.position.clone(); b.userData.s = s; return b; };
+    addGeo("skin", "eye", new THREE.SphereGeometry(1, 20, 14), EM(0, 0, -0.0045, EW, EH, 0.0062), [[R.head, 1]], { uvPos: (p) => [0.04 + 0.02 * p.x, 0.22 + 0.2 * p.y] });   // the white: the pale corner of the iris texture, shaded darker under the lid
+    const gz = eyeBone("gaze", 0, -0.001, 0.0008); R.gaze.push(gz);
+    const pu = mkBone(gz, 0, 0, 0.0009, "pupil"); pu.userData.s = s; R.pupils.push(pu);
     char.updateMatrixWorld(true);
-    addGeo("skin", "dark", new THREE.SphereGeometry(1, 12, 8), new THREE.Matrix4().multiplyMatrices(pu.matrixWorld, M4(0, 0, 0, 0, 0, 0, 0.006, 0.0098, 0.0016)), [[pu, 1]], { col: hexRGB(0x080404) });
-    addGeo("skin", "glint", new THREE.SphereGeometry(1, 8, 6), EM(-s * 0.006, 0.0065, 0.0024, 0.0032, 0.0032, 0.001), [[R.head, 1]]);
-    addGeo("skin", "glint", new THREE.SphereGeometry(1, 6, 4), EM(s * 0.005, -0.005, 0.0022, 0.0015, 0.0015, 0.0008), [[R.head, 1]]);
-    // the upper lid: a cap over the top of the eye on its own bone, a thick liner along its rim with a wing at the outer corner
-    const lid = mkBone(R.head, 0, 0, 0, "lid"); lid.position.copy(E.clone().sub(bpos(R.head))); lid.quaternion.copy(eq); lid.userData.rest = eq.clone(); lid.userData.s = s; R.lids.push(lid);
+    { const ig = new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), ip = ig.attributes.position, ic = [];      // the iris: amber, a dark limbal ring, darker under the lid
+      for (let k = 0; k < ip.count; k++) { const r = Math.hypot(ip.getX(k), ip.getZ(k)), up = 0.82 + 0.18 * sm(0.9, -0.2, -ip.getZ(k)), ray = 0.93 + 0.07 * Math.sin(Math.atan2(ip.getZ(k), ip.getX(k)) * 14);
+        const c = r < 0.62 ? cMixc([1.0, 0.66, 0.1], [0.86, 0.42, 0.05], r / 0.62) : cMixc([0.86, 0.42, 0.05], [0.16, 0.07, 0.02], sm(0.62, 0.97, r)); ic.push(c[0] * up * ray, c[1] * up * ray, c[2] * up * ray); }
+      ig.setAttribute("color", new THREE.Float32BufferAttribute(ic, 3));
+      addGeo("skin", "fluff", ig, new THREE.Matrix4().multiplyMatrices(gz.matrixWorld, M4(0, 0, 0, Math.PI / 2, 0, 0, 0.0178, 0.0022, 0.0186)), [[gz, 1]]); }
+    addGeo("skin", "dark", new THREE.SphereGeometry(1, 14, 8), new THREE.Matrix4().multiplyMatrices(pu.matrixWorld, M4(0, 0, 0, 0, 0, 0, 0.0056, 0.0098, 0.0017)), [[pu, 1]], { col: hexRGB(0x080404) });
+    addGeo("skin", "glint", new THREE.SphereGeometry(1, 8, 6), EM(-s * 0.006, 0.0065, 0.0046, 0.0032, 0.0032, 0.001), [[R.head, 1]]);
+    addGeo("skin", "glint", new THREE.SphereGeometry(1, 6, 4), EM(s * 0.005, -0.005, 0.0044, 0.0015, 0.0015, 0.0008), [[R.head, 1]]);
+    // wet eyes: a bright line of water standing on the lower lid, a second big highlight, a drop gathering at the outer corner
+    const tr = eyeBone("tear", 0, -0.012, 0.004); R.tears.push(tr); char.updateMatrixWorld(true);
+    const TM = (lx, ly, lz, sx, sy, sz, rz = 0) => new THREE.Matrix4().multiplyMatrices(tr.matrixWorld, M4(lx, ly, lz, 0, 0, rz, sx, sy, sz));
+    addGeo("skin", "glint", new THREE.SphereGeometry(1, 10, 5), TM(0, 0.001, 0, 0.019, 0.0024, 0.0012), [[tr, 1]]);
+    addGeo("skin", "glint", new THREE.SphereGeometry(1, 8, 6), TM(s * 0.009, 0.013, 0.0008, 0.0052, 0.0042, 0.001), [[tr, 1]]);
+    addGeo("skin", "glint", new THREE.SphereGeometry(1, 8, 6), TM(s * 0.02, -0.006, 0.0005, 0.0032, 0.0062, 0.0018, -s * 0.3), [[tr, 1]]);
+    addGeo("skin", "glint", new THREE.SphereGeometry(1, 8, 6), TM(-s * 0.012, -0.011, 0.0012, 0.0024, 0.0048, 0.0016, s * 0.15), [[tr, 1]]);
+    // lids: caps over the top and bottom of the eye, each on its own bone; a thick liner along the upper rim with a wing at the outer corner
+    const lid = eyeBone("lid"); R.lids.push(lid); const lidLo = eyeBone("lidLo"); R.lidsLo.push(lidLo);
     char.updateMatrixWorld(true);
-    const TH = 1.15, LW = EW * 1.08, LH = EH * 1.1, LD = 0.0078;
+    const TH = 1.15, THL = 0.74, LW = EW * 1.08, LH = EH * 1.1, LD = 0.0078;
+    lid.userData.rim = Math.cos(TH) * LH; lid.userData.top = LH; lidLo.userData.rim = -Math.cos(THL) * LH; lidLo.userData.top = -LH;
     addGeo("skin", "fluff", new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, TH), new THREE.Matrix4().multiplyMatrices(lid.matrixWorld, M4(0, 0, -0.0042, 0, 0, 0, LW, LH, LD)), [[lid, 1]], { col: hexRGB(0xf09434) });
+    addGeo("skin", "fluff", new THREE.SphereGeometry(1, 20, 6, 0, Math.PI * 2, Math.PI - THL, THL), new THREE.Matrix4().multiplyMatrices(lidLo.matrixWorld, M4(0, 0, -0.0044, 0, 0, 0, LW, LH, LD * 0.96)), [[lidLo, 1]], { col: hexRGB(0xf6c888) });
     const rimY = Math.cos(TH) * LH, rimR = Math.sin(TH);
     const rimPt = (t) => { const a = lerp(0.05, Math.PI - 0.05, t); return new V(Math.cos(a) * LW * rimR, rimY, Math.sin(a) * LD * rimR - 0.0042); };   // front half of the rim
     const lm = lid.matrixWorld.clone();
@@ -3618,12 +3679,13 @@ TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createIm
     // wing: from the outer corner, up and out
     const oc = rimPt(s > 0 ? 0 : 1), wingT = new V(s * 0.009, 0.0045, -0.003);
     loft("skin", "dark", { col: () => hexRGB(0x0e0806), n: 6, seg: 6, capE: 1, ring: (t) => ({ c: oc.clone().addScaledVector(wingT, t).applyMatrix4(lm), rx: 0.0013 * (1 - 0.8 * t), rz: 0.001 }), w: () => [[lid, 1]], uv: () => [0, 0] });
-    // lower liner: a thin dark line under the eye on the head
-    loft("skin", "dark", { col: () => hexRGB(0x0e0806), n: 10, seg: 5, capS: 1, capE: 1, ring: (t) => { const a = lerp(Math.PI + 0.35, Math.PI * 2 - 0.35, t); return { c: E.clone().add(new V(Math.cos(a) * EW * 0.98, Math.sin(a) * EH * 0.95, 0.0035).applyQuaternion(eq)), rx: 0.0006, rz: 0.0005 }; }, w: () => [[R.head, 1]], uv: () => [0, 0] });
-    // brow: a thick dark stroke on its own bone, angled down toward the nose for the scowl
-    const bc = hpt(s * 0.33, 0.37, 0.88, 0.0025), brow = mkBone(R.head, 0, 0, 0, "brow"); brow.position.copy(bc.clone().sub(bpos(R.head))); brow.userData.s = s; R.brows.push(brow);
+    // lower liner: a thin dark line along the rim of the lower lid
+    { const rY = -Math.cos(THL) * LH, rR = Math.sin(THL), lm2 = lidLo.matrixWorld.clone();
+      loft("skin", "dark", { col: () => hexRGB(0x2a160c), n: 12, seg: 5, capS: 1, capE: 1, ring: (t) => { const a = lerp(0.12, Math.PI - 0.12, t); return { c: new V(Math.cos(a) * LW * rR, rY, Math.sin(a) * LD * 0.96 * rR - 0.0044).applyMatrix4(lm2), rx: 0.0007, rz: 0.0006 }; }, w: () => [[lidLo, 1]], uv: () => [0, 0] }); }
+    // brow: a thick dark stroke on its own bone, standing just proud of the fringe so it always reads
+    const bc = hpt(s * 0.33, 0.37, 0.88, 0.0025), brow = mkBone(R.head, 0, 0, 0, "brow"); brow.position.copy(bc.clone().sub(hb)); brow.userData.s = s; brow.userData.p0 = brow.position.clone(); R.brows.push(brow);
     char.updateMatrixWorld(true);
-    loft("skin", "dark", { col: () => hexRGB(0x5a3214), n: 10, seg: 6, capS: 2, capE: 2, ring: (t) => { const x = lerp(0.13, 0.52, t), y = 0.34 + 0.07 * t - 0.035 * t * t; const p = hpt(s * x, y, 0.88, 0.003); return { c: p, rx: 0.0034 * (1 - 0.55 * t) + 0.0008, rz: 0.0018 }; }, ref: new V(0, 0, 1), w: () => [[brow, 1]], uv: () => [0, 0] });
+    loft("skin", "dark", { col: () => hexRGB(0x4a280e), n: 10, seg: 6, capS: 2, capE: 2, ring: (t) => { const x = lerp(0.11, 0.54, t), y = 0.34 + 0.075 * t - 0.04 * t * t; const p = hpt(s * x, y, 0.88, 0.0068); return { c: p, rx: 0.0044 * (1 - 0.55 * t) + 0.001, rz: 0.002 }; }, ref: new V(0, 0, 1), w: () => [[brow, 1]], uv: () => [0, 0] });
   }
 
   /* ---- cheek fluff: tufts flaring out below the cheekbones ---- */
@@ -3673,7 +3735,7 @@ TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createIm
     const [bangs, lockL, lockR, nape] = R.hair;
     // bangs: choppy, uneven lengths, the middle ones reaching the brows
     [[-0.44, 0.34, 0.017], [-0.29, 0.27, 0.02], [-0.13, 0.25, 0.021], [0.02, 0.22, 0.02], [0.16, 0.27, 0.021], [0.31, 0.26, 0.019], [0.45, 0.35, 0.016], [-0.21, 0.33, 0.014], [0.09, 0.32, 0.014], [0.38, 0.31, 0.013]]
-      .forEach(([x, y, w]) => strand([x * 0.8, 0.82, 0.5], [x * 1.12, y + 0.1, 0.95], w * 1.3, 0.0055, 0.008, bangs, 1.09));
+      .forEach(([x, y, w]) => strand([x * 0.8, 0.82, 0.5], [x * 1.12, y + 0.2, 0.95], w * 1.3, 0.0055, 0.008, bangs, 1.09));
     for (const [s, lk] of [[-1, lockL], [1, lockR]]) {
       [[0.55, 0.6, 0.35, 0.86, -0.42, 0.42, 0.012], [0.7, 0.5, 0.2, 0.93, -0.3, 0.25, 0.012], [0.62, 0.62, 0.45, 0.76, -0.5, 0.52, 0.01], [0.8, 0.4, 0.0, 0.97, -0.15, 0.0, 0.011]]
         .forEach(([x0, y0, z0, x1, y1, z1, w]) => strand([s * x0, y0, z0], [s * x1, y1, z1], w * 1.7, 0.0055, 0.014, lk, 1.08));
@@ -3682,6 +3744,15 @@ TX.head = (() => { const W = 1024, H = 512, [c, g] = cnv(W, H), img = g.createIm
     for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; strand([0.1 * Math.cos(a), 1, 0.1 * Math.sin(a)], [0.55 * Math.cos(a + 0.5), 0.75, 0.55 * Math.sin(a + 0.5) - 0.1], 0.024, 0.0055, 0.016, null, 1.07); }   // the crown, seen once the hat is gone
   }
 
+} else {
+  /* PS1 model set: no detailed head. The rig both sets share still has to exist for the springs (11a), the body proxy (11b) and the poses,
+     so if the PS1 head has not already made them, the ear and hair bones are put where the detailed head has them (no geometry). */
+  if (!R.ears.length) for (const s of [-1, 1]) { const e = mkBone(R.head, 0, 0, 0, "ear"); e.position.copy(hpt(s * 0.58, 0.74, -0.1, -0.014).sub(bpos(R.head))); e.userData.s = s; R.ears.push(e); }
+  if (!R.hair.length) { [[0, 0.62, 0.78, "bangs"], [-0.78, 0.25, 0.45, "lockL"], [0.78, 0.25, 0.45, "lockR"], [0, 0.2, -0.95, "nape"]].forEach(([x, y, z, name], i) => { const b = mkBone(R.head, 0, 0, 0, name); b.position.copy(hpt(x, y, z).sub(bpos(R.head))); b.userData.i = i; R.hair.push(b); }); }
+  char.updateMatrixWorld(true);
+}
+/* the hat is built here unless the chosen model set already made its own (R.hat) */
+if (!R.hat) {
   /* ---- hat: brown felt, wide brim, dark band, aviator goggles strapped round the crown. A static mesh on its own anchor so it can come off ---- */
   R.hatAnchor = joint(R.head, 0, 0.18, -0.016); R.hatAnchor.rotation.x = -0.26;
   R.hat = new THREE.Group(); R.hatAnchor.add(R.hat);
@@ -4101,9 +4172,18 @@ const FLEE_AB = (() => { const t1 = T_LOG - T_FLEE, t2 = T_TRIP - T_FLEE, r1 = F
   return [(r1 * t2 ** 2 - r2 * t1 ** 2) / det, (t1 ** 3 * r2 - t2 ** 3 * r1) / det]; })();
 const fleeDist = (t) => { const x = clamp(t - T_FLEE, 0, T_TRIP - T_FLEE); return FLEE_AB[0] * x ** 3 + FLEE_AB[1] * x * x + FLEE_C * x; };
 const fleeHip = (t) => FLEE_FROM.clone().addScaledVector(S2.clone().sub(FLEE_FROM).setY(0).normalize(), fleeDist(t)).setY(0);
-// trip + drag: where her hips are on the ground (hauled in surges, never a steady slide)
+/* yank(a, d, t): being hauled. Snatched into motion (a short, hard take-up), then friction brings her to rest at a + d: 0 → 1 */
+const yank = (a, d, t) => { const x = clamp((t - a) / d, 0, 1); return sm(0, 0.22, x) * (1 - Math.pow(1 - x, 2.2)); };
+/* herm(x, m0, m1): cubic Hermite 0 → 1 over x in 0..1 with end slopes m0, m1 (ease with momentum carried in or out) */
+const herm = (x, m0 = 0, m1 = 0) => { x = clamp(x, 0, 1); const x2 = x * x, x3 = x2 * x; return (x3 - 2 * x2 + x) * m0 + (-2 * x3 + 3 * x2) + (x3 - x2) * m1; };
+// trip + drag: where her hips are on the ground. She is hauled in surges: each tug of the vine snatches her a stretch closer and friction
+// stops her; between tugs she is dug in and holding. [start, length, share of the way from where she fell to the pit's edge]
+// The last one (the waist vine) is no tug: it takes her whole weight and reels her straight in, still gathering speed as she reaches the lip.
+const DRAG_SURGES = [[T_PRONE + 0.05, 0.32, 0.06], [T_PRONE + 0.44, 0.3, 0.09], [T_SLASH + 0.2, 0.28, 0.12], [T_WRIST + 0.02, 0.42, 0.2], [T_WAIST + 0.02, T_EDGE - T_WAIST - 0.02, 0.53]];
+const dragFrac = (t) => { let f = 0; DRAG_SURGES.forEach(([a, d, k], i) => { f += k * (i === 4 ? herm((t - a) / d, 0.25, 1.45) : yank(a, d, t)); }); return f; };
+const dragJerk = (t, d = 0.07, z = 0.3) => { let j = 0; DRAG_SURGES.forEach(([a, , k], i) => { j += Math.min(1.1, 0.6 + 2.5 * k) * kick(a, d, t, z) * (i % 2 ? -1 : 1); }); return j; };   // signed: she fishtails one way, then the other
 const groundHip = (t) => { if (t < T_PRONE) return new V().lerpVectors(S2, F, easeOut((t - T_TRIP) / (T_PRONE - T_TRIP))).setY(0);
-  const u = clamp((t - T_PRONE) / (T_EDGE - T_PRONE), 0, 1); return new V().lerpVectors(F, D, clamp(easeIn(u) + 0.045 * afbm(t * 3.1, 41) * Math.sin(Math.PI * u), 0, 1)).setY(0); };
+  const u = clamp((t - T_PRONE) / (T_EDGE - T_PRONE), 0, 1); return new V().lerpVectors(F, D, clamp(dragFrac(t) + 0.012 * afbm(t * 3.1, 41) * Math.sin(Math.PI * u), 0, 1)).setY(0); };
 // gait clocks: heel strikes line up with the footstep cues in 17_game.js (walk every 0.3 s from 0.45, creep every 0.35 s from T_SEE+0.5, run every 0.2 s from T_FLEE+0.1)
 const WALK_T0 = 0.45, WALK_TC = 0.6, CREEP_T0 = T_SEE + 0.5, CREEP_TC = 0.7, RUN_T0 = T_FLEE + 0.1, RUN_TC = 0.4;
 const walkPh = (t) => 2 * Math.PI * (t - WALK_T0) / WALK_TC + Math.PI / 2;     // sin(ph) = 1 at a left heel strike (left leg forward)
@@ -4151,12 +4231,13 @@ function poseBase(t) {
     P.headX = lerp(0.45, 0.3, s); P.headY = lerp(0.5, 0, sm(T_SEE - 0.15, T_SEE + 0.3, t)); P.ear = 0.9; P.tailBase = 1.2;
   }
   if (t >= T_KNEEL && t < T_BURST) {                                       // kneel at the rim, lower the lantern, poke the lip with the machete; it twitches
-    const k = sm(T_KNEEL, T_KNEEL + 0.5, t), pk = sm(T_POKE - 0.3, T_POKE, t) * (1 - sm(T_TWITCH + 0.25, T_TWITCH + 0.5, t)), fr = spr(T_TWITCH, 0.09, t, 0.32) * (1 - 0.35 * sm(T_TWITCH + 0.5, T_BURST - 0.1, t));
+    const k = spr(T_KNEEL, 0.36, t, 0.68), ant = windup(T_POKE - 0.12, 0.3, t), pk = spr(T_POKE - 0.1, 0.09, t, 0.5) * (1 - spr(T_TWITCH + 0.02, 0.1, t, 0.6)) - 0.3 * ant, fr = spr(T_TWITCH, 0.09, t, 0.32) * (1 - 0.35 * sm(T_TWITCH + 0.5, T_BURST - 0.1, t));
     P.hip.copy(K); P.hip.y = lerp(0.9, 0.52, k); P.yaw = plantYaw; P.pitch = 0.3 * k + 0.25 * pk - 0.2 * fr;
     P.rKnee = 2.3 * k; P.rHip = -0.6 * k; P.lKnee = 1.7 * k; P.lHip = -1.5 * k; P.crouchKnee = k;
     P.rSh = [lerp(-1.05, -1.3, k) + 0.2 * fr, -0.25]; P.rEl = -0.4;
     P.lSh = [lerp(-0.5, lerp(-1.55, -1.0, fr), pk), 0.25]; P.lEl = lerp(-1.0, -0.15, pk);
-    P.headX = 0.55 - 0.3 * fr - 0.25 * kick(T_TWITCH, 0.07, t); P.ear = lerp(1, -1, Math.min(1, fr)); P.fear = 0.25 * fr; P.tailBase = 1.2 + 0.4 * fr; P.spine = 0.15 * pk;
+    P.headX = 0.55 - 0.3 * fr - 0.25 * kick(T_TWITCH, 0.07, t) - 0.12 * ant; P.ear = lerp(1, -1, Math.min(1, fr)); P.fear = 0.25 * fr; P.tailBase = 1.2 + 0.4 * fr; P.spine = 0.15 * pk - 0.1 * ant; P.spineY = 0.22 * ant - 0.12 * Math.max(0, pk);
+    P.hip.addScaledVector(away, 0.05 * fr * (1 - sm(T_TWITCH + 0.4, T_BURST, t)) - 0.03 * Math.max(0, pk));   // she rocks back off her knee when it twitches, and leans in again
   }
   if (t >= T_BURST && t < T_FLEE) {                                        // Act II: thrown back onto her tail, scramble up
     const b = spr(T_BURST, 0.2, t, 0.42), s = spr(T_SCRAMBLE, 0.38, t, 0.6), whip = kick(T_BURST, 0.08, t, 0.3);
@@ -4168,38 +4249,46 @@ function poseBase(t) {
   }
   if (t >= T_FLEE && t < T_TRIP) {                                         // the run: duck the whip, vault the log
     const ph = 2 * Math.PI * (t - RUN_T0) / RUN_TC + Math.PI / 2;
-    P.hip.copy(fleeHip(t)); P.hip.y = 0.92 + 0.035 * Math.max(0, -Math.cos(2 * ph));   // airborne between strides
-    P.yaw = awayYaw; P.pitch = 0.28; P.ear = -1; P.fear = 1; P.mouth = 0.4;
+    const sc = (t - RUN_T0) / (RUN_TC / 2), c = sc - Math.floor(sc), acc = 1 - sm(T_FLEE, T_FLEE + 0.45, t);   // c: 0 at each footfall. acc: still driving up to speed
+    const hitS = Math.exp(-c * 7) * sm(0, 0.06, c), flight = 4 * c * (1 - c);                              // the jar of each landing; the arc between them
+    P.hip.copy(fleeHip(t)); P.hip.y = 0.875 + 0.075 * flight - 0.02 * hitS;                              // thrown up off each stride, dropping onto the next
+    P.yaw = awayYaw; P.pitch = 0.27 + 0.2 * acc + 0.05 * hitS - 0.03 * flight; P.ear = -1; P.fear = 1; P.mouth = 0.4;
+    P.spine = 0.05 + 0.05 * hitS; P.headX = -0.12 - 0.07 * hitS + 0.04 * flight; P.spineZ = 0.06 * Math.sin(ph + 0.4); P.headZ = -0.05 * Math.sin(ph + 0.9);
     P.lHip = -0.85 * Math.sin(ph); P.rHip = 0.85 * Math.sin(ph); P.lKnee = 1.05 * Math.max(0, Math.sin(ph + 1.2)); P.rKnee = 1.05 * Math.max(0, -Math.sin(ph + 1.2));
-    P.lSh[0] = 0.8 * Math.sin(ph); P.rSh[0] = -0.8 * Math.sin(ph); P.lEl = P.rEl = -1.3; P.twist = 0.18 * Math.sin(ph); P.spineY = -0.16 * Math.sin(ph); P.roll = 0.04 * Math.sin(ph);
-    const duck = sm(T_WHIP - 0.12, T_WHIP, t) * (1 - sm(T_WHIP + 0.1, T_WHIP + 0.3, t));
-    P.pitch += 0.45 * duck; P.headX = -0.5 * duck; P.hip.y -= 0.14 * duck; P.lKnee += 0.4 * duck; P.rKnee += 0.4 * duck;
-    const v = sm(T_LOG - 0.22, T_LOG - 0.05, t) * (1 - sm(T_LOG + 0.08, T_LOG + 0.3, t));
+    P.lSh[0] = 0.95 * Math.sin(ph - 0.35) - 0.1; P.rSh[0] = -0.95 * Math.sin(ph - 0.35) - 0.1; P.lEl = -1.35 - 0.3 * Math.sin(ph - 0.7); P.rEl = -1.35 + 0.3 * Math.sin(ph - 0.7);   // the arms drive a beat behind the legs, elbows opening on the back-swing
+    P.lSh[1] = 0.1 + 0.1 * Math.max(0, Math.sin(ph - 0.35)); P.rSh[1] = -0.1 - 0.1 * Math.max(0, -Math.sin(ph - 0.35));
+    P.twist = 0.2 * Math.sin(ph); P.spineY = -0.2 * Math.sin(ph - 0.2); P.roll = 0.05 * Math.sin(ph);
+    const duck = spr(T_WHIP - 0.13, 0.1, t, 0.5) * (1 - spr(T_WHIP + 0.1, 0.16, t, 0.62));
+    P.pitch += 0.45 * duck; P.headX += -0.5 * duck; P.hip.y -= 0.14 * duck; P.lKnee += 0.4 * duck; P.rKnee += 0.4 * duck; P.spine += 0.15 * duck;
+    const gatherV = windup(T_LOG - 0.17, 0.2, t); P.hip.y -= 0.07 * gatherV; P.pitch += 0.1 * gatherV; P.spine += 0.1 * gatherV;                  // she sinks into the stride before the log
+    const v = herm((t - (T_LOG - 0.23)) / 0.2, 0, 0) * (1 - herm((t - (T_LOG + 0.07)) / 0.24, 0, 0));
     P.hip.y += 0.34 * v; P.lKnee = lerp(P.lKnee, 1.9, v); P.rKnee = lerp(P.rKnee, 1.6, v); P.lHip = lerp(P.lHip, -1.4, v); P.rHip = lerp(P.rHip, -1.0, v);
     P.lSh[0] = lerp(P.lSh[0], -1.3, v); P.rSh[0] = lerp(P.rSh[0], -1.4, v); P.lSh[1] = lerp(P.lSh[1], 0.5, v); P.rSh[1] = lerp(P.rSh[1], -0.5, v); P.pitch += 0.3 * v;
-    const land = sm(T_LOG + 0.08, T_LOG + 0.18, t) * (1 - sm(T_LOG + 0.25, T_LOG + 0.4, t)); P.hip.y -= 0.08 * land; P.spine = 0.15 * land;
+    const land = kick(T_LOG + 0.13, 0.07, t, 0.35); P.hip.y -= 0.09 * land; P.spine += 0.2 * land; P.headX += 0.18 * land; P.pitch += 0.08 * land;   // the landing goes through her: knees, back, then head
   }
   if (t >= T_TRIP && t < T_PRONE) {                                        // caught mid-stride: the ankle is yanked from under her, she pitches forward, throws her hands out and slams down
-    const u = sm(T_TRIP, T_PRONE, t), yk = spr(T_TRIP, 0.1, t, 0.4), hit = T_TRIP + 0.45, imp = kick(hit, 0.07, t, 0.3), flat = sm(T_TRIP + 0.22, T_PRONE, t);
+    const hit = T_TRIP + 0.45, fl = clamp((t - T_TRIP) / (hit - T_TRIP), 0, 1), u = Math.pow(fl, 1.9), yk = spr(T_TRIP, 0.1, t, 0.4), imp = kick(hit, 0.07, t, 0.3), flat = sm(T_TRIP + 0.22, hit + 0.04, t);
     const ph0 = 2 * Math.PI * (T_TRIP - RUN_T0) / RUN_TC + Math.PI / 2, lH0 = -0.85 * Math.sin(ph0);
-    P.hip.copy(groundHip(t)); P.hip.y = lerp(0.9, 0.2, easeIn(u * 1.1)) + 0.035 * imp;
-    P.yaw = awayYaw + 0.08 * yk * (1 - flat); P.pitch = lerp(0.28, 1.42, easeIn(u)) + 0.22 * yk * (1 - flat) - 0.06 * imp; P.roll = -0.12 * yk * (1 - flat); P.ear = -1; P.fear = 1; P.mouth = 1;
+    P.hip.copy(groundHip(t)); P.hip.y = lerp(0.9, 0.2, Math.pow(fl, 2.3)) + 0.045 * Math.max(0, imp);   // she falls like something dropped, and bounces once
+    P.yaw = awayYaw + 0.08 * yk * (1 - flat); P.pitch = lerp(0.28, 1.42, u) + 0.22 * yk * (1 - flat) + 0.1 * imp; P.roll = -0.12 * yk * (1 - flat) + 0.06 * imp; P.ear = -1; P.fear = 1; P.mouth = 1;
     const brace = spr(T_TRIP + 0.06, 0.28, t, 0.5);
     P.lSh = [lerp(0.8 * Math.sin(ph0), -2.65, brace), 0.25 + 0.15 * imp]; P.rSh = [lerp(-0.8 * Math.sin(ph0), -2.55, brace), -0.25 - 0.15 * imp];
     P.lEl = -0.3 - 0.55 * imp; P.rEl = -0.3 - 0.55 * imp;
     P.lHip = lerp(lerp(lH0, 0.75, yk), 0.08, flat); P.rHip = lerp(lerp(-lH0, -0.7, sm(T_TRIP, T_TRIP + 0.2, t)), 0.1, flat);   // the caught leg goes back, the free one stabs forward for a step that never comes
-    P.lKnee = lerp(lerp(0.4, 0.1, yk), 0.15, flat); P.rKnee = lerp(0.9, 0.3, flat);
-    P.headX = -0.6 * u - 0.35 * imp; P.spine = -0.12 * yk * (1 - flat) + 0.12 * imp; P.squint = 0.6 * u + 0.4 * imp; P.flail = 0.6;
+    P.lKnee = lerp(lerp(0.4, 0.1, yk), 0.15, flat) + 0.25 * imp; P.rKnee = lerp(0.9, 0.3, flat) + 0.75 * imp;   // her free heel is thrown up behind her by the slam
+    P.headX = -0.75 * u + 0.6 * imp - 0.1 * sm(hit + 0.05, T_PRONE, t); P.spine = -0.12 * yk * (1 - flat) + 0.2 * imp; P.squint = 0.6 * u + 0.4 * imp; P.flail = 0.6;   // chin up as she goes down; the ground snaps her head forward
   }
   if (t >= T_PRONE && t < T_EDGE) {                                        // dragged back toward the pit, clawing furrows; the slash; the wrist vine; the waist vine
     const u = (t - T_PRONE) / (T_EDGE - T_PRONE);
-    P.hip.copy(groundHip(t)); P.hip.y = 0.2 + 0.015 * afbm(t * 8, 42);
-    P.yaw = awayYaw + 0.12 * afbm(t * 1.7, 43); P.pitch = 1.42; P.roll = 0.11 * afbm(t * 2.3, 44); P.ear = -1; P.fear = 1; P.mouth = 0.6 + 0.35 * afbm(t * 3.3, 45);
+    const jk = dragJerk(t), jl = dragJerk(t - 0.06, 0.09, 0.4), ja = Math.abs(jk);                    // each tug of the vine: through her hips first, her chest and head a beat later
+    P.hip.copy(groundHip(t)); P.hip.y = 0.2 + 0.012 * afbm(t * 8, 42) + 0.03 * ja;
+    P.yaw = awayYaw + 0.1 * afbm(t * 1.7, 43) + 0.13 * jl; P.pitch = 1.42 - 0.07 * ja; P.roll = 0.09 * afbm(t * 2.3, 44) + 0.14 * jk; P.ear = -1; P.fear = 1; P.mouth = 0.6 + 0.35 * afbm(t * 3.3, 45);
     const c = t * 9;
     P.lSh = [-2.7 + 0.5 * Math.sin(c), 0.25]; P.rSh = [-2.7 + 0.5 * Math.sin(c + Math.PI), -0.25];
     P.lEl = -0.3 - 0.6 * Math.max(0, Math.sin(c + 0.8)); P.rEl = -0.3 - 0.6 * Math.max(0, -Math.sin(c + 0.8));
-    P.lHip = 0.1 + 0.16 * afbm(t * 4.6, 46); P.rHip = 0.1 + 0.16 * afbm(t * 4.3, 47); P.lKnee = 0.3 + 0.3 * afbm(t * 5.1, 48); P.rKnee = 0.3 + 0.3 * afbm(t * 4.9, 49);   // kicking against the vine
-    P.headX = -0.7; P.headY = 0.3 * afbm(t * 1.3, 50); P.spine = -0.15; P.flail = 0.6;
+    const kb = sm(-0.15, 0.45, afbm(t * 1.25, 51)), kc = Math.pow(Math.max(0, Math.sin(t * 11.5 + 2 * afbm(t * 0.8, 52))), 1.6);   // she kicks at the vine in bursts with her free leg
+    P.lHip = 0.14 + 0.1 * afbm(t * 4.6, 46) + 0.12 * ja; P.rHip = 0.1 + 0.14 * afbm(t * 4.3, 47) + 0.22 * kb * kc; P.lKnee = Math.max(0.03, 0.22 + 0.22 * afbm(t * 5.1, 48) - 0.3 * ja); P.rKnee = 0.3 + 0.25 * afbm(t * 4.9, 49) + 1.0 * kb * kc;   // the caught leg is pulled straight by every tug
+    P.headX = -0.7 + 0.45 * Math.abs(jl); P.headY = 0.3 * afbm(t * 1.3, 50) - 0.2 * jl; P.spine = -0.15 + 0.14 * Math.abs(jl); P.spineZ = -0.16 * jl; P.flail = 0.6;
     const sw = sm(T_SLASH - 0.4, T_SLASH - 0.15, t) * (1 - sm(T_SLASH + 0.2, T_SLASH + 0.45, t)), strike = spr(T_SLASH - 0.12, 0.12, t, 0.5);
     P.twist = 1.15 * sw; P.spine = lerp(P.spine, -0.55, sw); P.headX = lerp(P.headX, -0.2, sw); P.headY = lerp(P.headY, 0, sw);
     P.lSh = [lerp(P.lSh[0], lerp(-2.4, 0.5, strike), sw), lerp(P.lSh[1], 0.4, sw)]; P.lEl = lerp(P.lEl, lerp(-1.2, -0.15, strike), sw);
@@ -4213,14 +4302,22 @@ function poseBase(t) {
     const p0 = D.clone().setY(0.2), p1 = PIT.clone().addScaledVector(away, 1.85).setY(0.2), p2 = PIT.clone().addScaledVector(away, 1.35).setY(-0.15);
     const q = 1 - u;
     P.hip.copy(p0.multiplyScalar(q * q * q)).addScaledVector(p1, 3 * q * q * u).addScaledVector(p2, 3 * q * u * u).addScaledVector(H1, u * u * u);
-    const reach = sm(T_ANCHOR - 0.25, T_ANCHOR, t), pull = sm(T_ANCHOR, T_ANCHOR + 0.45, t), pop = spr(T_POP, 0.17, t, 0.42), haul = sm(T_DEEP + 0.1, T_HAUL, t);
-    const yank = spr(T_YANK - 0.12, 0.12, t, 0.4), tooth = sm(T_TOOTH, T_TOOTH + 0.15, t), bite = sm(T_BITE, T_BITE + 0.2, t), bitten = sm(T_BITEHIT + 0.15, T_BITEHIT + 0.35, t);
+    // every beat of the fight arrives on a spring (it overshoots and rings) or in heaves, never on a ramp
+    const reach = spr(T_ANCHOR - 0.24, 0.17, t, 0.6), pull = 0.55 * spr(T_ANCHOR + 0.02, 0.15, t, 0.5) + 0.45 * spr(T_ANCHOR + 0.3, 0.14, t, 0.5), pop = spr(T_POP, 0.17, t, 0.42);
+    const haul = (spr(T_DEEP + 0.08, 0.1, t, 0.48) + spr(T_DEEP + 0.22, 0.1, t, 0.48) + spr(T_DEEP + 0.35, 0.09, t, 0.5)) / 3;                    // hand over hand: three heaves, each slipping back a little
+    const yank = spr(T_YANK - 0.12, 0.12, t, 0.4), tooth = spr(T_TOOTH, 0.09, t, 0.42), bite = spr(T_BITE + 0.04, 0.13, t, 0.55) - 0.25 * windup(T_BITE + 0.04, 0.16, t), bitten = spr(T_BITEHIT + 0.15, 0.16, t, 0.6);
+    // the struggle comes in bursts: thrashing flat out, then hanging spent for a breath, never a steady wriggle
+    const burst = sm(-0.25, 0.3, afbm(t * 1.15, 67)), swing = afbm(t * 1.9, 61), swingL = afbm((t - 0.11) * 1.9, 61), swingL2 = afbm((t - 0.2) * 1.9, 61);
     const lunge = spr(T_LUNGE, 0.25, t, 0.55), gather = windup(T_LUNGE, 0.3, t), fin = sm(T_SNAP - 0.1, T_SNAP + 0.02, t);
     let depth = -0.42; depth = lerp(depth, -0.2, pull); depth = lerp(depth, -0.88, pop); depth = lerp(depth, -0.52, haul); depth = lerp(depth, -0.95, yank); depth = lerp(depth, -1.12, tooth); depth = lerp(depth, -1.0, bitten); depth = lerp(depth, -0.64, lunge); depth -= 0.07 * gather; depth = lerp(depth, -2.1, fin);
     if (t >= T_HANG) P.hip.set(PIT.x, depth, PIT.z).addScaledVector(away, funnelR(Math.max(depth, -1.6)) - 0.18);
-    const deep = Math.max(pop, haul, yank) * (1 - lunge), w = t * 10, k = 1 + 0.8 * deep;
-    P.hip.addScaledVector(side, 0.035 * afbm(t * 2.2, 61) * k + 0.05 * afbm(t * 6.5, 62) * Math.min(1, yank) * (1 - tooth));
-    P.yaw = awayYaw + 0.1 * afbm(t * 1.4, 63) * k; P.roll = 0.12 * afbm(t * 2.1, 64) * k; P.ear = -1; P.fear = 1;
+    const deep = clamp(Math.max(pop, haul, yank), 0, 1) * (1 - clamp(lunge, 0, 1)), w = t * 10, k = 1 + 0.8 * deep, hung = sm(T_HANG - 0.1, T_HANG + 0.1, t) * (1 - fin);
+    // she swings under her hands like a pendulum: hips first, then her roll and her heading follow
+    P.hip.addScaledVector(side, (0.075 * swing * k + 0.05 * afbm(t * 6.5, 62) * Math.min(1, yank) * (1 - clamp(tooth, 0, 1))) * hung + 0.035 * afbm(t * 2.2, 61) * (1 - hung));
+    const push = hung * burst * Math.pow(Math.max(0, Math.sin(t * 6.2 + 1.5 * swing)), 2);                 // kicking off the wall
+    P.hip.addScaledVector(away, -0.055 * push); P.hip.y += 0.03 * push * hung;
+    P.yaw = awayYaw + 0.1 * afbm(t * 1.4, 63) * k + 0.2 * swingL2 * hung; P.roll = 0.07 * afbm(t * 2.1, 64) * k + 0.24 * swingL * hung * k; P.ear = -1; P.fear = 1;
+    P.twist = 0.4 * afbm(t * 2.7, 68) * hung * (0.4 + 0.6 * burst); P.spineY = -0.3 * swingL * hung; P.spineZ = 0.16 * swing * hung;
     let pitch = lerp(1.42, 0.42, u); pitch = lerp(pitch, 0.62, pop); pitch = lerp(pitch, 0.78, haul); pitch = lerp(pitch, 0.4, yank); pitch = lerp(pitch, 0.75, bite); pitch = lerp(pitch, 0.3, lunge); pitch = lerp(pitch, 0.1, fin); P.pitch = pitch;
     let lSh = [lerp(-2.7, -1.75, u) + 0.2 * k * Math.sin(w), lerp(0.38, 1.0, u)], rSh = [lerp(-2.7, -1.75, u) + 0.2 * k * Math.sin(w + 2.1), lerp(-0.38, -1.0, u)];
     let lEl = -0.55 - 0.3 * Math.max(0, Math.sin(w + 1)), rEl = -0.55 - 0.3 * Math.max(0, Math.sin(w + 3));
@@ -4242,18 +4339,23 @@ function poseBase(t) {
     const toothIK = sm(T_YANK, T_YANK + 0.12, t) * (1 - sm(T_TOOTH, T_TOOTH + 0.06, t));
     const lungeIK = sm(T_LUNGE, T_LUNGE + 0.2, t) * (1 - sm(T_SNAP - 0.12, T_SNAP - 0.02, t));
     const hintOut = (s) => side.clone().multiplyScalar(s * 0.9).addScaledVector(away, 0.4);
-    if (hang > 0) { P.ikL = { p: reach > 0 ? lerp3(GRIP_L, ANCHOR, reach) : GRIP_L, w: hang * (1 - held), hint: hintOut(-1) }; P.ikR = { p: GRIP_R, w: hang, hint: hintOut(1) }; }
+    if (hang > 0) { P.ikL = { p: reach > 0 ? lerp3(GRIP_L, ANCHOR, Math.min(1, reach)) : GRIP_L, w: hang * (1 - held), hint: hintOut(-1) }; P.ikR = { p: GRIP_R, w: hang, hint: hintOut(1) }; }
     if (haulIK > 0) { P.ikL = { p: GRIP_IN_L, w: haulIK, hint: hintOut(-1) }; P.ikR = { p: GRIP_IN_R, w: haulIK, hint: hintOut(1) }; }
     if (toothIK > 0) P.ikR = { p: TOOTH_PT.clone().add(new V(0, 0.12, 0)), w: toothIK, hint: hintOut(1) };
     if (lungeIK > 0) { P.ikL = { p: GRIP_L, w: lungeIK, hint: hintOut(-1) }; P.ikR = { p: GRIP_R, w: lungeIK, hint: hintOut(1) }; }
-    const kk = afbm(t * 4.2, 65), kr = afbm(t * 4.0, 66);
-    P.lHip = lerp(lerp(0.1, -0.25, u) + 0.35 * Math.sin(t * 9) * u, -0.9 + 0.35 * kk, deep); P.rHip = lerp(lerp(0.1, -0.25, u) - 0.35 * Math.sin(t * 9) * u, -0.9 + 0.35 * kr, deep);
-    P.lKnee = lerp(0.3 + 0.3 * Math.max(0, Math.sin(t * 9)), 1.2 + 0.35 * Math.max(0, kk), deep); P.rKnee = lerp(0.3 + 0.3 * Math.max(0, -Math.sin(t * 9)), 1.2 + 0.35 * Math.max(0, kr), deep);
+    const kk = afbm(t * 4.2, 65), kr = afbm(t * 4.0, 66), pedal = t * 15 + 3 * afbm(t * 0.9, 70), pe = 0.25 + 0.75 * burst;      // boots scrabbling on the wall for a hold that is not there
+    const hangL = lerp(0.1, -0.3, u) + (0.3 * Math.sin(t * 9) * (1 - hung) + 0.55 * pe * Math.sin(pedal) * hung) * u, hangR = lerp(0.1, -0.3, u) - (0.3 * Math.sin(t * 9) * (1 - hung) + 0.55 * pe * Math.sin(pedal + 0.5) * hung) * u;
+    P.lHip = lerp(hangL, -0.9 + 0.35 * kk + 0.4 * pe * Math.sin(pedal), deep); P.rHip = lerp(hangR, -0.9 + 0.35 * kr - 0.4 * pe * Math.sin(pedal + 0.4), deep);
+    P.lKnee = lerp(0.3 + 0.3 * (1 - hung) * Math.max(0, Math.sin(t * 9)) + 0.8 * pe * hung * Math.max(0, Math.sin(pedal + 1.2)), 1.2 + 0.35 * Math.max(0, kk) + 0.5 * pe * Math.max(0, Math.sin(pedal + 1.3)), deep);
+    P.rKnee = lerp(0.3 + 0.3 * (1 - hung) * Math.max(0, -Math.sin(t * 9)) + 0.8 * pe * hung * Math.max(0, -Math.sin(pedal + 1.2)), 1.2 + 0.35 * Math.max(0, kr) + 0.5 * pe * Math.max(0, -Math.sin(pedal + 1.3)), deep);
     P.lHip = lerp(P.lHip, -0.5 + 0.25 * Math.sin(t * 12), lunge); P.rHip = lerp(P.rHip, -0.4 - 0.25 * Math.sin(t * 12), lunge); P.lKnee = lerp(P.lKnee, 0.8, lunge); P.rKnee = lerp(P.rKnee, 0.9, lunge);
     P.lHip = lerp(P.lHip, -0.3, fin); P.rHip = lerp(P.rHip, -0.2, fin); P.lKnee = lerp(P.lKnee, 0.4, fin); P.rKnee = lerp(P.rKnee, 0.3, fin);
-    P.spine = lerp(0.08 * Math.sin(t * 7) * k, -0.18, deep); P.headX = lerp(lerp(-0.7, -0.8, u), -0.95, deep);
+    const heave = pull * (1 - clamp(pop, 0, 1)) + haul * (1 - clamp(yank, 0, 1)), shake = afbm(t * 21, 71) * Math.max(0, heave);        // arms shaking with the effort of every pull
+    P.spine = lerp(0.1 * afbm(t * 3.4, 72) * k + 0.12 * burst * Math.sin(t * 6.2 + 1.5 * swing), -0.18, deep) + 0.14 * heave + 0.03 * shake; P.headX = lerp(lerp(-0.7, -0.8, u), -0.95, deep) + 0.3 * heave;
+    P.lSh[0] += 0.05 * shake; P.rSh[0] -= 0.05 * shake; P.lEl -= 0.06 * shake; P.rEl += 0.06 * shake;
     P.headX = lerp(P.headX, 0.55, bite * (1 - bitten)); P.headZ = 0.35 * Math.sin(t * 9) * bite * (1 - bitten) * sm(T_BITEHIT - 0.02, T_BITEHIT, t);   // the bite: head down, shaking the vine like prey
-    P.headX = lerp(P.headX, -1.05, lunge) + 0.25 * gather; P.spine += 0.15 * gather; P.headX = lerp(P.headX, -0.5, fin); P.headY = 0.3 * Math.sin(t * 4) * (1 - fin) * (1 - lunge);
+    { const peek = spr(T_POP + 0.14, 0.13, t, 0.62) * (1 - spr(T_DEEP + 0.1, 0.15, t, 0.62)); P.headX = lerp(P.headX, 0.45, peek); P.spineY += 0.25 * peek; P.peek = peek; }   // the root gives: she looks down past her shoulder into what is under her
+    P.headX = lerp(P.headX, -1.05, lunge) + 0.25 * gather; P.spine += 0.15 * gather; P.headX = lerp(P.headX, -0.5, fin); P.headY = (0.4 * afbm(t * 2.3, 69) - 0.3 * swingL2 * hung + 0.7 * (P.peek || 0)) * (1 - fin) * (1 - clamp(lunge, 0, 1));
     P.mouth = lerp(0.7 + 0.3 * Math.sin(t * 8), 1, pop); P.mouth = lerp(P.mouth, 1, bite); P.mouth = lerp(P.mouth, 0.35, bitten); P.mouth = lerp(P.mouth, 0.9, lunge * 0.5 + fin);
     P.squint = 0.4 * pop * (1 - haul) + 0.9 * sm(T_BITEHIT, T_BITEHIT + 0.05, t) * (1 - bitten) + 0.3 * fin;
     P.flail = 0.8 + 0.2 * deep; P.tailBase = 1.9;
@@ -4301,14 +4403,33 @@ function swallowPose(P, t) {
     const pt = gulletCurve.getPointAt(s), tn = gulletCurve.getTangentAt(s), gu = gulletUp(s);
     P.hip.copy(pt).addScaledVector(gu, -0.06 + 0.03 * Math.sin(t * 4));
     orientAlong(P, tn.clone().negate(), true); P.roll = 0.14 * Math.sin(t * 4.5) + 0.22 * Math.sin(t * 1.6);
-    const c = t * 7.5, kick = Math.sin(t * 8.5);
-    P.lSh = [-0.4 + 0.25 * Math.sin(c), 0.18 + 0.1 * sq]; P.rSh = [-0.4 + 0.25 * Math.sin(c + 2.2), -0.18 - 0.1 * sq]; P.lEl = -0.55 - 0.35 * Math.max(0, Math.sin(c + 0.5)); P.rEl = -0.55 - 0.35 * Math.max(0, -Math.sin(c + 0.5));
-    P.lHip = -0.2 + 0.18 * kick; P.rHip = -0.2 - 0.18 * kick; P.lKnee = 0.25 + 0.3 * Math.max(0, kick); P.rKnee = 0.25 + 0.3 * Math.max(0, -kick);
-    P.spine = -0.12 - 0.1 * sq; P.headX = -0.55 + 0.15 * Math.sin(t * 3) - 0.25 * sq; P.headY = 0.3 * Math.sin(t * 2.3); P.headZ = 0.1 * Math.sin(t * 6) * sq;
-    P.mouth = 0.5 + 0.5 * Math.abs(Math.sin(t * 5.5)); P.mouth = lerp(P.mouth, 0.15, sq); P.squint = 0.85 * sq + 0.2 * Math.max(0, Math.sin(t * 5));
+    /* fighting the squeeze. Three things she does, cross-faded by a slow restless clock so no two seconds are alike:
+       climb (clawing back up the slick wall hand over hand), brace (elbows and knees jammed out against the walls, shaking),
+       buck (back arched, heels drumming). Each wave of the gullet beats it out of her: at the squeeze she is folded up small, then shoved on. */
+    const sqS = spr(T_SQUEEZE - 0.03, 0.1, t, 0.55) * (1 - sm(T_SQUEEZE + 0.4, T_SQUEEZE + 0.95, t)), n1 = afbm(t * 0.95, 91), n2 = afbm(t * 0.8 + 3.1, 92), exh = sm(T_SQUEEZE + 1.1, T_SPHINCTER + 0.3, t);
+    const climb = sm(-0.1, 0.35, n1) * (1 - 0.6 * exh), brace = sm(-0.1, 0.35, -n1) * sm(-0.3, 0.2, n2), buck = sm(0.05, 0.45, -n2) * (1 - 0.5 * exh);
+    const wave = Math.pow(0.5 + 0.5 * Math.sin(t * 4.1 - 1.2), 3), fold = clamp(sqS + 0.35 * wave * (1 - sqS), 0, 1.1);                       // the walls working: a ripple every second and a half, and the one big squeeze
+    const c = t * 9.5 + 2 * afbm(t * 0.7, 93), hl = Math.pow(Math.max(0, Math.sin(c)), 1.4), hr = Math.pow(Math.max(0, -Math.sin(c)), 1.4), shk = afbm(t * 23, 94);
+    // arms: reach-drag-reach up the wall / elbows out, palms flat, trembling / thrown wide as her back arches
+    let lS0 = lerp(-0.5, -2.75 + 0.95 * hl, climb), rS0 = lerp(-0.5, -2.75 + 0.95 * hr, climb), lS1 = 0.2 + 0.12 * climb, rS1 = -0.2 - 0.12 * climb, lE = lerp(-0.7, -0.35 - 0.9 * hl, climb), rE = lerp(-0.7, -0.35 - 0.9 * hr, climb);
+    lS0 = lerp(lS0, -0.95 + 0.07 * shk, brace); rS0 = lerp(rS0, -0.95 - 0.07 * shk, brace); lS1 = lerp(lS1, 0.62, brace); rS1 = lerp(rS1, -0.62, brace); lE = lerp(lE, -1.5 + 0.1 * shk, brace); rE = lerp(rE, -1.5 - 0.1 * shk, brace);
+    const bk = Math.sin(t * 12.5 + 3 * n2);
+    lS0 += 0.35 * buck * bk; rS0 -= 0.35 * buck * bk; lS1 += 0.2 * buck; rS1 -= 0.2 * buck;
+    // the squeeze folds her: forearms crushed up against her chest, knees forced together, spine curled, chin driven down
+    lS0 = lerp(lS0, -0.55, fold); rS0 = lerp(rS0, -0.5, fold); lS1 = lerp(lS1, 0.06, fold); rS1 = lerp(rS1, -0.06, fold); lE = lerp(lE, -2.0 + 0.06 * shk, fold); rE = lerp(rE, -1.9 - 0.06 * shk, fold);
+    P.lSh = [lS0, lS1]; P.rSh = [rS0, rS1]; P.lEl = lE; P.rEl = rE;
+    // legs: pedalling for purchase in bursts, heels drumming when she bucks, knees jammed wide when she braces
+    const kph = t * 10.5 + 2.5 * afbm(t * 0.85, 95), kamp = 0.2 + 0.5 * buck + 0.25 * climb, kb2 = Math.sin(kph);
+    P.lHip = -0.25 + 0.3 * kamp * kb2 - 0.3 * brace; P.rHip = -0.25 - 0.3 * kamp * kb2 - 0.3 * brace; P.lKnee = 0.3 + 0.75 * kamp * Math.max(0, kb2) + 0.5 * brace; P.rKnee = 0.3 + 0.75 * kamp * Math.max(0, -kb2) + 0.5 * brace;
+    P.lHip = lerp(P.lHip, -0.75, fold * 0.8); P.rHip = lerp(P.rHip, -0.7, fold * 0.8); P.lKnee = lerp(P.lKnee, 1.25, fold * 0.8); P.rKnee = lerp(P.rKnee, 1.2, fold * 0.8);
+    P.twist = 0.45 * afbm(t * 1.7, 96) * (1 - fold) * (0.5 + 0.5 * buck); P.spineY = -0.3 * afbm((t - 0.12) * 1.7, 96) * (1 - fold); P.spineZ = 0.14 * afbm(t * 2.1, 97) * (1 - fold);
+    P.roll = 0.12 * Math.sin(t * 4.5) + 0.2 * Math.sin(t * 1.6) + 0.14 * afbm(t * 2.6, 98) * buck;
+    P.hip.addScaledVector(gu, 0.035 * buck * Math.max(0, bk) - 0.02 * fold);
+    P.spine = -0.12 - 0.3 * buck * (0.6 + 0.4 * bk) + 0.34 * fold + 0.12 * brace; P.headX = -0.55 + 0.15 * Math.sin(t * 3) - 0.3 * buck + 0.55 * fold + 0.2 * climb * afbm(t * 2.9, 99); P.headY = 0.38 * afbm(t * 1.8, 100) * (1 - 0.6 * fold); P.headZ = 0.1 * Math.sin(t * 6) * sqS + 0.14 * afbm(t * 2.4, 89) * buck;
+    P.mouth = 0.5 + 0.5 * Math.abs(Math.sin(t * 5.5)); P.mouth = lerp(P.mouth, 0.15, sqS); P.squint = 0.85 * sqS + 0.2 * Math.max(0, Math.sin(t * 5));
     P.tailBase = 0.35;                                                      // the tail trails down the tube along her legs
-    const shove = sm(T_SQUEEZE + 0.55, T_SQUEEZE + 0.8, t);
-    P.lSh[0] = lerp(P.lSh[0], -1.1, shove * 0.5); P.rSh[0] = lerp(P.rSh[0], -1.1, shove * 0.5);
+    const shove = spr(T_SQUEEZE + 0.55, 0.14, t, 0.5) * (1 - sm(T_SQUEEZE + 0.9, T_SQUEEZE + 1.3, t));                         // spat on down the tube: arms dragged up over her head behind her
+    P.lSh[0] = lerp(P.lSh[0], -2.5, shove * 0.7); P.rSh[0] = lerp(P.rSh[0], -2.6, shove * 0.7); P.lEl = lerp(P.lEl, -0.3, shove * 0.7); P.rEl = lerp(P.rEl, -0.3, shove * 0.7); P.spine -= 0.15 * shove;
     return;
   }
   // the stomach: the drop, the pool, hands and knees, the crawl to the wall, the pounding, the machete, the clench, the dark
@@ -4376,6 +4497,12 @@ const escA1 = () => { if (_escA1k !== escapeAt) { const h = poseBase(escapeAt).h
 const escA2 = () => escA1().addScaledVector(away, 0.45).setY(0.91);
 const escRunHip = (A2, r) => { const x = clamp(r - 1.2, 0, 1); return A2.clone().addScaledVector(away, 3.0 * clamp(r, 0, 1.2) + 3.0 * (x - x * x / 2)).setY(0); };
 /* branches: escaped (kick free before the lip) / clawed out (over the lip from inside the maw). poseRaw is the keyed performance; pose() (10a) layers feet, hands, gaze, breath and noise on it */
+function escHandOff(P, P0, tau) {                                       // a hand that was on something when she broke free comes off it over a fifth of a second, not in one frame
+  if (tau >= 0.2) return P; const f = 1 - sm(0, 0.2, tau);
+  for (const k of ["ikL", "ikR"]) { const o = P0[k]; if (!o || o.w <= 0) continue; const n = P[k];
+    P[k] = n && n.w > 0 ? { p: o.p.clone().lerp(n.p, 1 - f), w: Math.max(n.w, o.w * f), hint: n.hint } : { p: o.p, w: o.w * f, hint: o.hint }; }
+  return P;
+}
 function poseRaw(t) {
   if (escapeAt === null || t < escapeAt) return poseBase(t);
   const P0 = poseBase(escapeAt), P = poseBase(escapeAt), tau = t - escapeAt;
@@ -4408,7 +4535,7 @@ function poseRaw(t) {
       P.lEl = lerp(-0.3, -1.3, runAmt); P.rEl = lerp(-0.3, -1.3, runAmt);
       P.spine = 0.1 * runAmt + 0.08 * (1 - runAmt) + pant; P.headX = lerp(-0.15, 0.05, 1 - runAmt) + pant; P.headY = 0.2 * Math.sin(tau * 1.3) * look; P.flail = 0.3 * runAmt;
     }
-    return P;
+    return escHandOff(P, P0, tau);
   }
   // clawed out: a last heave over the lip as it snaps on nothing, roll clear, lie on her back and breathe
   const out = PIT.clone().addScaledVector(away, RIM + 0.45).setY(0.2), clear = PIT.clone().addScaledVector(away, RIM + 1.5).setY(0.2);
@@ -4422,7 +4549,7 @@ function poseRaw(t) {
   P.lKnee = lerp(0.5, 0.9, roll); P.rKnee = lerp(0.5, 1.6, roll);
   P.spine = lerp(-0.1, 0.06 * breathe, roll); P.headX = lerp(-0.7, 0.25 + 0.03 * breathe, roll); P.headY = 0.25 * Math.sin(tau * 0.8) * roll; P.ear = lerp(-1, 0.2, sm(4, 6, tau)); P.fear = 1 - sm(2.5, 6, tau); P.mouth = lerp(1, 0.45 + 0.25 * Math.max(0, breathe), roll); P.flail = 0.6 * (1 - roll);
   if (tau < 1.1) { const w = sm(0, 0.15, tau) * (1 - sm(0.7, 1.0, tau)); P.ikL = { p: GRIP_L, w, hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.4) }; P.ikR = { p: GRIP_R, w, hint: side.clone().multiplyScalar(0.9).addScaledVector(away, 0.4) }; }
-  return P;
+  return escHandOff(P, P0, tau);
 }
 const _qL = new THREE.Quaternion(), _qR = new THREE.Quaternion();
 /* ===== 10a_layer.js ===== */
@@ -4588,10 +4715,11 @@ const POI = () => POI.l || (POI.l = [
 ]);
 const _lq = new THREE.Quaternion(), _lq2 = new THREE.Quaternion(), _lE = new THREE.Euler();
 function lookLayer(P, t) {
-  if (escapeAt !== null && t >= escapeAt) return;
+  let fade = 1, tt = t;
+  if (escapeAt !== null && t >= escapeAt) { fade = 1 - sm(escapeAt, escapeAt + 0.25, t); if (fade <= 0) return; tt = escapeAt; }   // whatever she was looking at lets go of her over a quarter second
   for (const [a, b, c, d, fn, wMax] of POI()) {
-    let w = sm(a, b, t) * (1 - sm(c, d, t)) * wMax; if (w <= 0) continue;
-    const tgt = fn(t), q = bodyQ(P, _lq).multiply(_lq2.setFromAxisAngle(_Y, P.twist || 0));
+    let w = sm(a, b, tt) * (1 - sm(c, d, tt)) * wMax * fade; if (w <= 0) continue;
+    const tgt = fn(tt), q = bodyQ(P, _lq).multiply(_lq2.setFromAxisAngle(_Y, P.twist || 0));
     const qs = _lq2.setFromEuler(_lE.set(P.spine, P.spineY || 0, P.spineZ || 0)); q.multiply(qs);
     const head = new V(0, 0.15, 0).applyQuaternion(bodyQ(P, new THREE.Quaternion()).multiply(new THREE.Quaternion().setFromAxisAngle(_Y, P.twist || 0))).add(P.hip).add(new V(0, 0.57, 0).applyQuaternion(q));
     const dl = tgt.sub(head).normalize().applyQuaternion(q.invert());
@@ -4653,7 +4781,7 @@ function logLayer(P, t) {
   if (t < T_TRIP + 0.3 || t >= T_EDGE + 0.3 || (escapeAt !== null && t >= escapeAt + 0.4)) return;
   const fw = fwdOf(P.yaw), sd = rightOf(P.yaw), L = _logSamp.map(([o, r, y0, soft]) => {
     let m = 0; for (const lat of [-0.12, 0, 0.12]) { const x = P.hip.x + fw.x * o + sd.x * lat, z = P.hip.z + fw.z * o + sd.z * lat; m = Math.max(m, logTop(x, z, r, soft)); }
-    return Math.max(0, m + r - y0); });
+    return Math.max(0, m + r - y0) * (escapeAt !== null ? 1 - sm(escapeAt + 0.15, escapeAt + 0.4, t) : 1); });
   if (Math.max(...L) <= 0) return;
   const [lf, lk, lh, lc, lhd] = L, smax = (a, b, k = 0.06) => { const h = clamp(0.5 + 0.5 * (a - b) / k, 0, 1); return lerp(b, a, h) + k * h * (1 - h); };
   const Lh = smax(lh, smax(0.55 * lc, 0.45 * lk));
@@ -4664,9 +4792,30 @@ function logLayer(P, t) {
   const kf = Math.max(0, (lf - (Lh + mB * 0.86)) / 0.43); P.lKnee += 0.7 * Math.atan(kf); P.rKnee += 0.7 * Math.atan(kf);
   P.spine -= 0.25 * Math.atan(Math.max(0, mF));
 }
+/* ---- follow-through and overlap: nothing in her starts or stops at once. The chest trails the hips, the head trails the chest, the arms
+   are left behind by every lurch and carry on after every stop. Measured from the keyed pose a few frames back (finite differences of a
+   pure function of time are a pure function of time), clamped, and eased right down inside the creature where there is no room to swing. ---- */
+const OV_D = 0.07, _ovQ = new THREE.Quaternion(), _ovA = new V(), _ovB = new V();
+const poseCore = (t) => { const P = poseRaw(t); blendJumps(P, t); return P; };
+function overlapLayer(P, t) {
+  if (reduceMotion) return;
+  const A = poseCore(t - OV_D), B = poseCore(t - 2 * OV_D), d = OV_D;
+  const g = (escapeAt === null && t > T_SNAP ? 0.35 : 1) * (1 - 0.5 * sm(T_HANG - 0.2, T_HANG + 0.2, t) * (escapeAt === null ? 1 : 0)), cl = (x, lo, hi) => { const lim = x < 0 ? -lo : hi; return lim * Math.tanh(x * g / lim); };   // soft limits: it saturates, it never snaps
+  const wp0 = (P.pitch - A.pitch) / d, wp1 = (A.pitch - B.pitch) / d, wy0 = wrapA(P.yaw - A.yaw) / d, wy1 = wrapA(A.yaw - B.yaw) / d, wr0 = (P.roll - A.roll) / d, wr1 = (A.roll - B.roll) / d;
+  const al = _ovA.copy(P.hip).sub(A.hip).sub(_ovB.copy(A.hip).sub(B.hip)).multiplyScalar(1 / (d * d)).applyQuaternion(bodyQ(P, _ovQ).invert());   // hip acceleration in her own frame: x her side, y up her spine, z out of her chest
+  P.spine -= cl(0.03 * wp0, -0.2, 0.2); P.headX -= cl(0.045 * wp1, -0.28, 0.28);
+  P.spineY = (P.spineY || 0) - cl(0.03 * wy0, -0.2, 0.2); P.headY -= cl(0.045 * wy1, -0.3, 0.3);
+  P.spineZ = (P.spineZ || 0) - cl(0.03 * wr0, -0.16, 0.16); P.headZ -= cl(0.04 * wr1, -0.22, 0.22);
+  P.spine += cl(-0.009 * al.z, -0.16, 0.16) + cl(0.005 * al.y, -0.04, 0.1); P.headX += cl(-0.008 * al.z, -0.16, 0.16) + cl(0.006 * al.y, -0.06, 0.13);
+  P.spineZ += cl(0.008 * al.x, -0.12, 0.12); P.headZ += cl(0.008 * al.x, -0.14, 0.14);
+  const arm = cl(0.012 * al.z, -0.3, 0.3) + cl(0.02 * wp0, -0.2, 0.2), drop = cl(0.006 * al.y, -0.1, 0.16), out = cl(0.006 * al.x, -0.12, 0.12);
+  P.lSh = [P.lSh[0] + arm, P.lSh[1] + out + 0.5 * drop]; P.rSh = [P.rSh[0] + arm, P.rSh[1] + out - 0.5 * drop];
+  P.lEl = Math.min(-0.02, P.lEl + 0.6 * drop); P.rEl = Math.min(-0.02, P.rEl + 0.6 * drop);
+  P.tailBase += cl(0.02 * wp0, -0.25, 0.25);
+}
 function pose(t) {
   const P = poseRaw(t);
-  blendJumps(P, t); logLayer(P, t);
+  blendJumps(P, t); overlapLayer(P, t); logLayer(P, t);
   feetLayer(P, t); handLayer(P, t); lifeLayer(P, t); lookLayer(P, t);
   const r = Math.hypot(P.hip.x - PIT.x, P.hip.z - PIT.z); P.ground = r > RIM + 0.2 && P.hip.y > 0;
   return P;
@@ -4741,8 +4890,6 @@ function applyPoseCore(P, t) {
   SEC_REST.forEach((b) => b.quaternion.copy(b.userData.rest0));
   R.spine.rotation.x = P.spine;
   R.head.rotation.set(P.headX, P.headY, P.headZ);
-  // ears: perk forward when alert, pin back and out with fear
-  R.ears.forEach((e) => { const s = e.userData.s, a = Math.max(0, P.ear), f = Math.max(0, -P.ear); e.rotation.set(0.18 * a - 0.55 * f, s * 0.12 * a, -s * (0.05 * a + 0.55 * f)); });
   R.armL.sh.rotation.set(P.lSh[0], 0, P.lSh[1] - 0.2); R.armR.sh.rotation.set(P.rSh[0], 0, P.rSh[1] + 0.2);
   R.pelvis.rotation.y = P.twist || 0;
   const flutter = (0.05 + 0.12 * P.flail) * Math.sin(t * (6 + 5 * P.flail));
@@ -4756,16 +4903,9 @@ function applyPoseCore(P, t) {
   // tail: eight bones; same shape as the old five-bone curl, spread along the extra joints
   const k = 5 / R.tail.length;
   R.tail.forEach((s, i) => { s.rotation.x = (i === 0 ? P.tailBase : 0.15 * k) + (0.1 + 0.25 * P.flail) * k * Math.sin(t * (3 + 8 * P.flail) - i * 0.9 * k); s.rotation.z = 0.2 * k * Math.sin(t * 2.3 - i * k); });
-  // the face: pupils blow wide, the jaw drops for the scream, lids drop for the squint (and the odd blink), brows from scowl to fear
-  const fear = clamp(P.fear, 0, 1), sq = clamp(P.squint, 0, 1);
-  R.pupils.forEach((p) => p.scale.set(1 + 2.0 * fear, 1 + 0.25 * fear, 1));
-  R.mouth.rotation.x = 0.3 * clamp(P.mouth, 0, 1.2);
-  const ph = (t * 0.29 + 0.13) % 1, blink = ph < 0.035 ? Math.sin(ph / 0.035 * Math.PI) : 0;
-  const close = clamp(0.03 - 0.35 * fear + 0.95 * sq + blink * (1 - sq), -0.3, 1.05);
-  R.lids.forEach((l) => { if (l.userData.p0 === undefined) l.userData.p0 = l.position.clone(); const dn = new V(0, -0.0255 * Math.max(0, close) + 0.004 * Math.min(0, close), 0).applyQuaternion(l.userData.rest);
-    l.position.copy(l.userData.p0).add(dn); l.quaternion.copy(l.userData.rest).multiply(_qa.setFromAxisAngle(_xA, 0.25 * close)); });
-  const scowl = (0.3 + 0.25 * sq) * (1 - fear) - 0.35 * fear;
-  R.brows.forEach((b) => { if (b.userData.p0 === undefined) b.userData.p0 = b.position.clone(); const s = b.userData.s; b.rotation.set(0, 0, s * scowl); b.position.copy(b.userData.p0); b.position.y += 0.005 * fear - 0.003 * sq; });
+  // the face (ears, eyes, lids, brows, jaw, lips): 11c_face.js writes FACE for this moment and poses the head from it
+  faceStep(P, t);
+  const fear = clamp(P.fear, 0, 1);
   R.claws.forEach((c) => c.scale.set(1, 0.35 + 0.9 * fear, 1));
   // hands: grip when holding something, splay with fear, otherwise a relaxed curl
   for (const [A, left, ik] of [[R.armL, true, P.ikL], [R.armR, false, P.ikR]]) {
@@ -5231,6 +5371,401 @@ window.__clip = {
   get: () => ({ char, R, BP, herS, gulletUp, away, side, gulletCurve, STO, STO_R, STO_TOP, gullet, stomach, funnel: pitGroup.userData.funnel, pitGroup, cam, GUL_SEG, GUL_RAD, STO_W, STO_H, FUN_SEG, throatRing, cardiaRing }),
   proxy: () => updateBodyProxy(), sd: (x, y, z) => bodySD(x, y, z),
 };
+/* ===== 11c_face.js ===== */
+/* ---------- the face: FACE (the shared contract), her emotional performance, and the detailed head's mapping ----------
+   updateFace(P, t) writes FACE from scene time alone (a pure function: scrubbing, restarts and the escape branches never pop), then
+   faceStep(P, t) (called from applyPoseCore) poses whatever face rig is present: the detailed head's bones + blend shapes (R.face), or,
+   for a head that only has the legacy bones (R.mouth / R.pupils / R.lids / R.brows / R.ears), a plain mapping onto those.
+   A head that wants to pose itself sets R.faceApply = (FACE, P, t) => { ... }: it is then called every time, right after FACE is written
+   (the ears, which every head shares, are already posed from FACE.earsBack / earsUp by then).
+
+   FACE, all 0..1 unless noted (docs/ARCHITECTURE.md):
+     browL browR   raise (0.25 is her resting brow, 0 pressed low, 1 right up)      browKnit  angry / worried pinch      browSad  inner ends up
+     lidL lidR     upper lid close (0 = flung wide, whites above the iris; 0.28 = resting; 1 = shut)      squint  lower lid up      blink
+     eyeX eyeY     gaze in head space, -1..1 (+x her right, +y up)                  pupil  dilation (0 slit, 0.3 resting, 1 blown)
+     jaw  open     mouthWide  corners out      mouthSmile  -1 frown .. 1 smile     snarl  upper lip up     teeth  clench, teeth shown
+     cheek  raise  nose  scrunch      earsBack  earsUp      tear  wet eyes         viseme  "rest"|"A"|"E"|"O"|"U"|"M"|"F"
+   Extras (optional; any head may ignore them):
+     pucker  lips rounded forward (O / U)    pout  chin and lower lip pushed up    asym  -1..1, which side of the mouth works harder (+ her right)
+     speak  0..1 while a line is being said  loud  0..1 how hard she is shouting it earL earR  -1..1 a twitch on top of earsBack / earsUp */
+const FACE = { browL: 0.25, browR: 0.25, browKnit: 0, browSad: 0, lidL: 0.28, lidR: 0.28, squint: 0, eyeX: 0, eyeY: 0, pupil: 0.3, blink: 0, jaw: 0, mouthWide: 0, mouthSmile: 0,
+  snarl: 0, teeth: 0, cheek: 0, nose: 0, earsBack: 0, earsUp: 0, tear: 0, viseme: "rest", pucker: 0, pout: 0, asym: 0, speak: 0, loud: 0, earL: 0, earR: 0 };
+
+/* ---- expressions: named poses of the whole face. Fields not given fall back to F_BASE. Performance-only fields:
+   pant (breath in the mouth) · tremble (quiver in brows and lips) · dart (how hard the eyes flick about) · noBlink (suppress idle blinks) ---- */
+const F_BASE = { browL: 0.25, browR: 0.25, browKnit: 0.1, browSad: 0, lidL: 0.28, lidR: 0.28, squint: 0, eyeX: 0, eyeY: 0, pupil: 0.3, jaw: 0, mouthWide: 0, mouthSmile: 0, snarl: 0, teeth: 0, cheek: 0, nose: 0,
+  earsBack: 0, earsUp: 0.2, tear: 0, pucker: 0, pout: 0, asym: 0, pant: 0, tremble: 0, dart: 0.1, noBlink: 0 };
+const F_KEYS = Object.keys(F_BASE);
+const EXPR = {
+  neutral:   {},
+  // Act I
+  irritated: { browL: 0.08, browR: 0.14, browKnit: 0.8, lidL: 0.42, lidR: 0.38, squint: 0.4, mouthSmile: -0.55, nose: 0.35, snarl: 0.18, asym: -0.5, earsBack: 0.4, earsUp: 0, jaw: 0.04, eyeY: -0.15 },
+  hack:      { browL: 0.02, browR: 0.05, browKnit: 1, lidL: 0.5, lidR: 0.5, squint: 0.7, teeth: 0.75, snarl: 0.5, nose: 0.6, mouthWide: 0.5, earsBack: 0.6, earsUp: 0, cheek: 0.5, eyeX: -0.3, eyeY: -0.3 },
+  calling:   { browL: 0.7, browR: 0.78, browKnit: 0.05, lidL: 0.16, lidR: 0.16, earsUp: 1, pupil: 0.4, jaw: 0.06, dart: 0.25, eyeY: 0.15 },
+  curious:   { browL: 0.85, browR: 0.3, browKnit: 0.15, lidL: 0.14, lidR: 0.3, earsUp: 1, pupil: 0.45, jaw: 0.08, mouthSmile: 0.1, asym: 0.3, eyeY: -0.35, dart: 0.2 },
+  pensive:   { browL: 0.4, browR: 0.3, browKnit: 0.45, browSad: 0.35, lidL: 0.32, lidR: 0.34, earsUp: 0.6, earsBack: 0.15, mouthSmile: -0.3, pout: 0.3, eyeY: -0.45, pupil: 0.4 },
+  wary:      { browL: 0.5, browR: 0.36, browKnit: 0.55, browSad: 0.3, lidL: 0.18, lidR: 0.24, squint: 0.25, earsUp: 0.9, earsBack: 0.1, mouthSmile: -0.3, jaw: 0.05, pupil: 0.55, eyeY: -0.25, dart: 0.15, noBlink: 0.6 },
+  peering:   { browL: 0.12, browR: 0.3, browKnit: 0.7, lidL: 0.4, lidR: 0.3, squint: 0.55, nose: 0.25, earsUp: 1, jaw: 0.1, mouthSmile: -0.15, pupil: 0.5, eyeY: -0.5, asym: 0.3, noBlink: 0.8 },
+  uneasy:    { browL: 0.8, browR: 0.72, browKnit: 0.35, browSad: 0.6, lidL: 0.08, lidR: 0.1, earsUp: 0.3, earsBack: 0.5, jaw: 0.16, mouthSmile: -0.35, mouthWide: 0.2, pupil: 0.7, eyeY: -0.45, tremble: 0.3, noBlink: 1 },
+  // Act II
+  shock:     { browL: 1, browR: 1, browKnit: 0.2, browSad: 0.5, lidL: 0, lidR: 0, pupil: 0.05, jaw: 1, mouthWide: 0.45, snarl: 0.3, earsBack: 1, earsUp: 0, eyeY: 0.35, noBlink: 1, dart: 0 },
+  terror:    { browL: 0.9, browR: 0.82, browKnit: 0.45, browSad: 0.85, lidL: 0.02, lidR: 0.02, pupil: 0.95, jaw: 0.5, mouthWide: 0.7, mouthSmile: -0.4, snarl: 0.2, earsBack: 1, earsUp: 0, tear: 0.25, pant: 1, dart: 0.8, tremble: 0.4, noBlink: 1 },
+  scream:    { browL: 0.95, browR: 0.9, browKnit: 0.5, browSad: 0.8, lidL: 0.05, lidR: 0.05, squint: 0.2, pupil: 0.9, jaw: 1, mouthWide: 0.6, snarl: 0.45, cheek: 0.4, earsBack: 1, earsUp: 0, tear: 0.35, noBlink: 1, dart: 0.3, tremble: 0.3 },
+  wince:     { browL: 0.1, browR: 0.1, browKnit: 1, browSad: 0.3, lidL: 0.95, lidR: 0.95, squint: 1, teeth: 0.9, snarl: 0.5, nose: 0.7, cheek: 0.9, mouthWide: 0.6, earsBack: 1, earsUp: 0 },
+  anger:     { browL: 0.04, browR: 0.1, browKnit: 1, lidL: 0.32, lidR: 0.3, squint: 0.5, snarl: 0.75, teeth: 0.55, nose: 0.7, mouthWide: 0.4, mouthSmile: -0.3, asym: 0.4, pupil: 0.35, earsBack: 0.85, earsUp: 0, cheek: 0.3, eyeX: 0, eyeY: -0.2, noBlink: 1, pant: 0.4 },
+  defiant:   { browL: 0, browR: 0.14, browKnit: 1, lidL: 0.34, lidR: 0.26, squint: 0.55, snarl: 0.95, teeth: 0.85, nose: 0.8, mouthWide: 0.75, mouthSmile: 0.3, asym: 0.5, pupil: 0.25, earsBack: 0.6, earsUp: 0.2, cheek: 0.7, noBlink: 1 },
+  pain:      { browL: 0.3, browR: 0.2, browKnit: 0.95, browSad: 0.65, lidL: 0.6, lidR: 0.75, squint: 0.85, teeth: 0.8, snarl: 0.45, nose: 0.6, cheek: 0.8, mouthWide: 0.7, mouthSmile: -0.4, earsBack: 1, earsUp: 0, tear: 0.4, asym: -0.4, tremble: 0.6 },
+  panic:     { browL: 0.95, browR: 0.88, browKnit: 0.6, browSad: 1, lidL: 0.04, lidR: 0.06, pupil: 1, jaw: 0.35, mouthWide: 0.5, mouthSmile: -0.7, earsBack: 1, earsUp: 0, tear: 0.5, pant: 1, dart: 1, tremble: 0.7, noBlink: 0.7 },
+  // Act III
+  strain:    { browL: 0.1, browR: 0.06, browKnit: 1, browSad: 0.3, lidL: 0.55, lidR: 0.62, squint: 0.9, teeth: 1, snarl: 0.6, nose: 0.6, cheek: 0.9, mouthWide: 0.8, mouthSmile: -0.2, earsBack: 0.9, earsUp: 0, tear: 0.3, tremble: 1, pupil: 0.4, eyeY: 0.5, noBlink: 1 },
+  reaching:  { browL: 0.7, browR: 0.6, browKnit: 0.7, browSad: 0.6, lidL: 0.1, lidR: 0.12, squint: 0.3, teeth: 0.5, jaw: 0.2, mouthWide: 0.5, earsBack: 0.8, earsUp: 0, tear: 0.35, pupil: 0.7, eyeY: 0.75, tremble: 0.6, noBlink: 1, pant: 0.6 },
+  despair:   { browL: 0.75, browR: 0.7, browKnit: 0.7, browSad: 1, lidL: 0.2, lidR: 0.24, squint: 0.4, jaw: 0.4, mouthWide: 0.45, mouthSmile: -1, pout: 0.6, cheek: 0.4, earsBack: 1, earsUp: 0, tear: 0.75, pupil: 0.8, tremble: 0.9, pant: 0.7, dart: 0.5, eyeY: 0.3 },
+  feral:     { browL: 0, browR: 0, browKnit: 1, lidL: 0.4, lidR: 0.4, squint: 0.75, snarl: 1, teeth: 1, nose: 1, cheek: 0.8, mouthWide: 0.7, pupil: 0, earsBack: 1, earsUp: 0, tear: 0.4, noBlink: 1, tremble: 0.5, eyeY: -0.4 },
+  pleading:  { browL: 1, browR: 0.95, browKnit: 0.55, browSad: 1, lidL: 0.06, lidR: 0.08, squint: 0.15, jaw: 0.25, mouthSmile: -0.85, mouthWide: 0.25, pout: 0.9, earsBack: 1, earsUp: 0, tear: 1, pupil: 0.9, eyeY: 0.85, tremble: 1, noBlink: 0.8, pant: 0.5 },
+  hopeless:  { browL: 0.7, browR: 0.66, browKnit: 0.4, browSad: 1, lidL: 0.34, lidR: 0.36, jaw: 0.14, mouthSmile: -1, pout: 0.8, earsBack: 1, earsUp: 0, tear: 1, pupil: 0.85, eyeY: 0.6, tremble: 0.8, noBlink: 0.6 },
+  // Act IV
+  darkFear:  { browL: 0.85, browR: 0.8, browKnit: 0.5, browSad: 0.9, lidL: 0.03, lidR: 0.03, pupil: 1, jaw: 0.18, mouthSmile: -0.6, mouthWide: 0.2, earsBack: 0.8, earsUp: 0.2, tear: 0.6, pant: 0.8, dart: 1, tremble: 0.8, noBlink: 0.8 },
+  crushed:   { browL: 0.15, browR: 0.2, browKnit: 1, browSad: 0.7, lidL: 0.9, lidR: 0.85, squint: 1, teeth: 0.9, snarl: 0.4, nose: 0.7, cheek: 1, mouthWide: 0.65, mouthSmile: -0.5, earsBack: 1, earsUp: 0, tear: 0.7, tremble: 1, asym: 0.3 },
+  choking:   { browL: 0.9, browR: 0.8, browKnit: 0.8, browSad: 0.9, lidL: 0, lidR: 0, pupil: 0.15, squint: 0.2, jaw: 0.3, teeth: 0.3, mouthWide: 0.5, mouthSmile: -0.5, cheek: 0.9, earsBack: 1, earsUp: 0, tear: 0.8, tremble: 1, noBlink: 1 },
+  horror:    { browL: 0.8, browR: 0.7, browKnit: 0.85, browSad: 0.85, lidL: 0.05, lidR: 0.08, pupil: 0.85, jaw: 0.3, snarl: 0.55, nose: 0.85, mouthSmile: -0.8, mouthWide: 0.4, earsBack: 1, earsUp: 0, tear: 0.7, dart: 0.9, tremble: 0.8, pant: 0.9, noBlink: 0.8, eyeY: -0.5 },
+  dread:     { browL: 0.95, browR: 0.9, browKnit: 0.5, browSad: 1, lidL: 0, lidR: 0.02, pupil: 1, jaw: 0.28, mouthSmile: -0.7, mouthWide: 0.3, earsBack: 1, earsUp: 0, tear: 0.75, eyeY: -0.85, tremble: 0.9, noBlink: 1, pant: 0.6 },
+  retch:     { browL: 0.2, browR: 0.25, browKnit: 0.9, browSad: 0.6, lidL: 0.88, lidR: 0.92, squint: 0.9, jaw: 0.5, nose: 0.9, snarl: 0.4, mouthSmile: -0.8, cheek: 0.7, earsBack: 1, earsUp: 0, tear: 0.8, tremble: 0.6, pant: 0.6 },
+  denial:    { browL: 0.7, browR: 0.75, browKnit: 0.6, browSad: 1, lidL: 0.3, lidR: 0.28, squint: 0.35, jaw: 0.12, mouthSmile: -0.9, pout: 0.7, earsBack: 1, earsUp: 0, tear: 0.9, tremble: 1, dart: 0.7, pant: 0.7, eyeY: -0.3 },
+  fury:      { browL: 0, browR: 0.05, browKnit: 1, browSad: 0.15, lidL: 0.22, lidR: 0.25, squint: 0.55, snarl: 0.9, teeth: 0.5, nose: 0.9, jaw: 0.35, mouthWide: 0.7, cheek: 0.6, pupil: 0.2, earsBack: 1, earsUp: 0, tear: 0.85, noBlink: 1, tremble: 0.5, pant: 0.8, eyeY: 0.2 },
+  breaking:  { browL: 0.6, browR: 0.5, browKnit: 0.9, browSad: 0.95, lidL: 0.3, lidR: 0.36, squint: 0.6, jaw: 0.45, mouthWide: 0.6, mouthSmile: -0.9, snarl: 0.3, cheek: 0.6, earsBack: 1, earsUp: 0, tear: 1, tremble: 1, pant: 0.9, eyeY: 0.45 },
+  spotted:   { browL: 0.9, browR: 0.8, browKnit: 0.3, browSad: 0.3, lidL: 0.05, lidR: 0.05, pupil: 0.6, jaw: 0.12, earsBack: 0.5, earsUp: 0.6, tear: 0.7, eyeX: -0.9, eyeY: -0.5, noBlink: 1, pant: 0.4 },
+  killing:   { browL: 0, browR: 0, browKnit: 1, lidL: 0.3, lidR: 0.38, squint: 0.7, snarl: 1, teeth: 0.9, nose: 1, cheek: 0.8, mouthWide: 0.85, jaw: 0.25, pupil: 0.05, earsBack: 1, earsUp: 0, tear: 0.8, asym: 0.4, noBlink: 1, tremble: 0.6 },
+  spent:     { browL: 0.5, browR: 0.42, browKnit: 0.35, browSad: 1, lidL: 0.6, lidR: 0.66, squint: 0.2, jaw: 0.24, mouthSmile: -0.75, pout: 0.5, earsBack: 0.75, earsUp: 0, tear: 0.9, pupil: 0.75, eyeX: 0.15, eyeY: -0.5, pant: 0.9, tremble: 0.5, dart: 0.15 },
+  alarm:     { browL: 0.95, browR: 0.9, browKnit: 0.55, browSad: 0.85, lidL: 0.02, lidR: 0.02, pupil: 0.95, jaw: 0.4, mouthWide: 0.5, mouthSmile: -0.6, earsBack: 1, earsUp: 0, tear: 0.9, eyeY: -0.9, dart: 0.9, tremble: 0.8, noBlink: 1, pant: 1 },
+  burning:   { browL: 0.25, browR: 0.15, browKnit: 1, browSad: 0.8, lidL: 0.85, lidR: 0.95, squint: 1, teeth: 0.7, jaw: 0.55, snarl: 0.6, nose: 0.9, cheek: 1, mouthWide: 0.8, mouthSmile: -0.6, earsBack: 1, earsUp: 0, tear: 1, tremble: 1, asym: -0.4 },
+  lastPlea:  { browL: 1, browR: 1, browKnit: 0.6, browSad: 1, lidL: 0.1, lidR: 0.14, squint: 0.3, jaw: 0.5, mouthSmile: -0.9, mouthWide: 0.35, pout: 0.8, earsBack: 1, earsUp: 0, tear: 1, pupil: 1, eyeY: 1, tremble: 1, pant: 1, noBlink: 0.8 },
+  fading:    { browL: 0.55, browR: 0.5, browKnit: 0.25, browSad: 1, lidL: 0.72, lidR: 0.78, jaw: 0.14, mouthSmile: -0.6, pout: 0.4, earsBack: 0.7, earsUp: 0, tear: 1, pupil: 0.9, eyeY: 0.35, tremble: 0.3, pant: 0.3 },
+  under:     { browL: 0.3, browR: 0.3, browKnit: 0.9, browSad: 0.7, lidL: 1, lidR: 1, squint: 1, cheek: 1, pucker: 0.7, jaw: 0.02, nose: 0.6, earsBack: 1, earsUp: 0, tear: 0.6, tremble: 0.7 },
+  gone:      { browL: 0.32, browR: 0.3, browKnit: 0.05, browSad: 0.45, lidL: 0.8, lidR: 0.86, jaw: 0.2, mouthSmile: -0.15, earsBack: 0.55, earsUp: 0, tear: 0.4, pupil: 1, eyeY: -0.2, dart: 0 },
+  // the escape branches
+  roar:      { browL: 0, browR: 0.05, browKnit: 1, lidL: 0.3, lidR: 0.3, squint: 0.6, snarl: 1, jaw: 0.9, mouthWide: 0.8, nose: 1, cheek: 0.7, pupil: 0.15, earsBack: 1, earsUp: 0, tear: 0.5, noBlink: 1, tremble: 0.5 },
+  gasping:   { browL: 0.7, browR: 0.62, browKnit: 0.5, browSad: 0.75, lidL: 0.12, lidR: 0.16, pupil: 0.8, jaw: 0.45, mouthWide: 0.35, mouthSmile: -0.3, earsBack: 0.8, earsUp: 0, tear: 0.6, pant: 1, dart: 0.6, tremble: 0.5, eyeY: 0.1 },
+  disbelief: { browL: 0.9, browR: 0.7, browKnit: 0.3, browSad: 0.6, lidL: 0.1, lidR: 0.14, pupil: 0.6, jaw: 0.3, mouthSmile: 0.05, earsBack: 0.4, earsUp: 0.5, tear: 0.6, pant: 1, dart: 0.4, tremble: 0.4 },
+  grimRelief:{ browL: 0.18, browR: 0.5, browKnit: 0.55, browSad: 0.25, lidL: 0.42, lidR: 0.32, squint: 0.4, jaw: 0.12, mouthSmile: 0.45, mouthWide: 0.3, asym: 0.7, cheek: 0.4, earsBack: 0.25, earsUp: 0.7, tear: 0.45, pant: 0.8, pupil: 0.4, tremble: 0.2 },
+  softRelief:{ browL: 0.5, browR: 0.55, browKnit: 0.15, browSad: 0.5, lidL: 0.4, lidR: 0.38, squint: 0.5, jaw: 0.14, mouthSmile: 0.65, mouthWide: 0.35, asym: 0.3, cheek: 0.7, earsBack: 0.1, earsUp: 0.8, tear: 0.55, pant: 0.6, pupil: 0.45 },
+  laughing:  { browL: 0.75, browR: 0.7, browKnit: 0.35, browSad: 0.9, lidL: 0.82, lidR: 0.88, squint: 1, jaw: 0.4, mouthSmile: 1, mouthWide: 0.75, cheek: 1, snarl: 0.3, earsBack: 0.5, earsUp: 0.3, tear: 1, pant: 0.9, tremble: 0.6 },
+  wry:       { browL: 0.9, browR: 0.2, browKnit: 0.3, browSad: 0.2, lidL: 0.3, lidR: 0.46, squint: 0.45, jaw: 0.1, mouthSmile: 0.8, mouthWide: 0.4, asym: 0.8, cheek: 0.6, snarl: 0.25, earsBack: 0.1, earsUp: 0.9, tear: 0.6, pant: 0.5, pupil: 0.45, eyeX: 0.25, eyeY: 0.55 },
+};
+const fExpr = (name, over) => Object.assign({}, F_BASE, EXPR[name], over || null);
+/* ---- the performance: [time, expression, how long the face takes to get there, spring damping (lower = snappier, with overshoot), overrides].
+   Each key springs the whole face toward its expression; later keys take over from wherever the face has got to. ---- */
+const FACE_TRACK = [
+  [-1, "irritated", 0.3, 0.8],
+  [T_SWIPE1 + 0.3, "irritated", 0.3, 0.7, { eyeX: 0.3 }],
+  [2.95, "calling", 0.28, 0.6, { eyeX: -0.5 }],                           // "Hello?": ears up, brows up, looking about
+  [3.45, "calling", 0.3, 0.7, { eyeX: 0.6, jaw: 0.1 }],
+  [3.9, "wary", 0.4, 0.75, { eyeY: 0, eyeX: 0.2 }],
+  [T_GEAR - 0.05, "curious", 0.4, 0.6],                                    // the camp: one brow cocked, reading the pack
+  [5.05, "pensive", 0.5, 0.8],                                             // "…somebody camped here." and they are not here now
+  [T_SEE - 0.12, "wary", 0.22, 0.5, { eyeX: 0.7, eyeY: 0.1, lidL: 0.08, lidR: 0.1, browL: 0.7, browR: 0.6 }],   // the double take
+  [T_SEE + 0.45, "wary", 0.4, 0.75],
+  [T_KNEEL - 0.1, "peering", 0.45, 0.7],                                   // "…is that a bone?"
+  [T_POKE + 0.05, "peering", 0.2, 0.7, { browL: 0.4, browR: 0.5, jaw: 0.14 }],
+  [T_TWITCH, "uneasy", 0.14, 0.4],                                         // it twitched. "…it's warm."
+  [T_BURST - 0.22, "uneasy", 0.15, 0.6, { eyeY: 0.1, lidL: 0.02, lidR: 0.02, browKnit: 0.6, jaw: 0.22 }],   // she hears it coming a beat before it comes
+  // Act II
+  [T_BURST, "shock", 0.07, 0.35],
+  [T_BURST + 0.28, "scream", 0.2, 0.55, { pupil: 0.6 }],
+  [T_SCRAMBLE + 0.05, "terror", 0.25, 0.6, { teeth: 0.5, jaw: 0.15, squint: 0.3 }],   // scrambling up: effort through the fear
+  [T_FLEE - 0.05, "terror", 0.2, 0.6, { eyeX: -0.2 }],
+  [T_FLEE + 0.08, "terror", 0.1, 0.6, { eyeX: 0.9, eyeY: -0.1 }],          // the glance back
+  [T_FLEE + 0.3, "terror", 0.12, 0.6],
+  [T_WHIP - 0.1, "wince", 0.1, 0.5, { lidL: 0.7, lidR: 0.8, jaw: 0.3, teeth: 0.4 }],   // ducking the whip
+  [T_WHIP + 0.14, "terror", 0.15, 0.55],
+  [T_LOG - 0.16, "terror", 0.12, 0.6, { teeth: 0.7, jaw: 0.1, browKnit: 0.9, squint: 0.4, eyeY: -0.5 }],   // the vault: jaw set, eyes on the log
+  [T_LOG + 0.12, "terror", 0.15, 0.6],
+  [T_TRIP, "shock", 0.08, 0.4, { pupil: 0.8, eyeY: -0.2 }],                // "No—!"
+  [T_TRIP + 0.33, "wince", 0.1, 0.5],                                      // the ground
+  [T_PRONE + 0.02, "panic", 0.22, 0.55, { eyeX: 0.5 }],
+  [T_PRONE + 0.15, "anger", 0.25, 0.55, { browSad: 0.4, tear: 0.3 }],      // "Get— OFF—": the fear turns
+  [T_SLASH - 0.42, "defiant", 0.22, 0.5, { jaw: 0.05, eyeX: -0.6, eyeY: -0.3 }],   // winding up: eyes on the vine, teeth bared
+  [T_SLASH + 0.02, "defiant", 0.1, 0.4, { jaw: 0.5, mouthSmile: 0.55, teeth: 0.4 }],   // "HA!"
+  [T_WRIST - 0.04, "shock", 0.08, 0.4, { jaw: 0.7, eyeX: -0.5, eyeY: 0.3, pupil: 0.7 }],   // the grin dies
+  [T_WRIST + 0.22, "pain", 0.2, 0.55, { eyeX: -0.5, lidL: 0.4, lidR: 0.5 }],   // "My arm— let GO—"
+  [T_WAIST - 0.02, "shock", 0.08, 0.45, { pupil: 0.9 }],
+  [T_WAIST + 0.25, "panic", 0.2, 0.55],                                    // "No, no, no, no—"
+  // Act III
+  [T_EDGE + 0.1, "scream", 0.2, 0.55, { eyeY: -0.6 }],                     // over the lip
+  [T_HANG - 0.12, "strain", 0.2, 0.5, { eyeY: 0.2 }],                      // "Hold on… HOLD ON—"
+  [T_ANCHOR - 0.3, "reaching", 0.18, 0.5, { eyeX: -0.3 }],                 // she sees the root
+  [T_ANCHOR + 0.08, "strain", 0.18, 0.5, { browSad: 0.5, eyeY: 0.7 }],     // "Come ON—"
+  [T_ANCHOR + 0.5, "strain", 0.15, 0.5, { lidL: 0.85, lidR: 0.9, eyeY: 0.3 }],   // everything she has, eyes screwed shut
+  [T_POP - 0.02, "shock", 0.06, 0.35, { eyeY: 0.6 }],                      // the root gives. "NO—"
+  [T_POP + 0.22, "scream", 0.15, 0.55, { eyeY: 0.5 }],
+  [T_DEEP + 0.2, "strain", 0.22, 0.5, { tear: 0.5 }],                      // hauling herself back up, hand over hand
+  [T_YANK - 0.1, "shock", 0.08, 0.4, { eyeY: -0.4, tear: 0.6 }],           // yanked down again
+  [T_YANK + 0.12, "despair", 0.18, 0.55],                                  // "Not like this— not like THIS—"
+  [T_TOOTH - 0.02, "pain", 0.08, 0.45, { tear: 0.8, eyeX: 0.4 }],          // the fang
+  [T_TOOTH + 0.2, "despair", 0.15, 0.55, { squint: 0.8, lidL: 0.5, lidR: 0.55, tear: 0.9 }],   // "I can't— I CAN'T—"
+  [T_BITE - 0.08, "feral", 0.14, 0.45, { jaw: 0.9, teeth: 0, snarl: 1 }],  // jaws wide for the bite
+  [T_BITEHIT - 0.02, "feral", 0.06, 0.4, { jaw: 0.12 }],                   // clamped, shaking it: *RRGH*
+  [T_BITEHIT + 0.26, "pleading", 0.2, 0.55, { jaw: 0.45, eyeY: 0.4 }],     // it didn't even notice
+  [T_LUNGE + 0.02, "pleading", 0.15, 0.6],                                 // "Please—"
+  [T_POV, "hopeless", 0.3, 0.7],                                           // "…no…": the sky closing
+  [T_SNAP - 0.12, "wince", 0.1, 0.5, { tear: 1, browSad: 0.9 }],
+  // Act IV
+  [T_BLACK0 + 0.1, "darkFear", 0.3, 0.6, { eyeY: 0.7 }],                   // eyes on the shut jaws
+  [T_IN + 0.55, "darkFear", 0.2, 0.6, { eyeX: 0.7, eyeY: 0.1 }],
+  [T_GULP - 0.5, "dread", 0.16, 0.5],                                      // "What's under me—"
+  [T_GULP + 0.02, "scream", 0.1, 0.45, { eyeY: 0.7, tear: 0.7 }],          // "NO— NO NO NO—"
+  [T_GULP + 0.8, "panic", 0.25, 0.6, { tear: 0.7, eyeY: 0.6 }],            // the gullet: claustrophobia, eyes everywhere
+  [T_GULP + 1.25, "crushed", 0.15, 0.5, { lidL: 0.6, lidR: 0.55 }],        // a wave passes over her
+  [T_GULP + 1.5, "panic", 0.2, 0.6, { tear: 0.75, eyeX: -0.6 }],
+  [T_SQUEEZE - 0.3, "panic", 0.15, 0.6, { jaw: 0.6, pucker: 0.3, eyeY: 0.5, tear: 0.8 }],   // "I can't— I can't breathe—"
+  [T_SQUEEZE + 0.06, "crushed", 0.12, 0.45],                               // the squeeze
+  [T_SQUEEZE + 0.5, "choking", 0.12, 0.45],                                // "*hhk—*"
+  [T_SQUEEZE + 0.95, "crushed", 0.2, 0.6, { lidL: 0.55, lidR: 0.7, jaw: 0.4, teeth: 0.2, pant: 1 }],   // air again, in sobs
+  [T_SQUEEZE + 1.35, "horror", 0.2, 0.55],                                 // "…it's moving me. It's MOVING me—"
+  [T_SPHINCTER - 0.2, "dread", 0.2, 0.55],                                 // "…oh no. Oh no, what is that—"
+  [T_SPHINCTER + 0.5, "dread", 0.15, 0.55, { jaw: 0.6, browKnit: 0.8, eyeY: -1 }],
+  [T_FALL, "scream", 0.1, 0.45, { tear: 0.8 }],
+  [T_SPLASH - 0.03, "wince", 0.07, 0.45, { tear: 0.8 }],
+  [T_SPLASH + 0.2, "retch", 0.16, 0.5],                                    // *cough*
+  [T_SPLASH + 0.62, "denial", 0.22, 0.6],                                  // "…no. No no no no."
+  [T_POUND - 0.3, "denial", 0.2, 0.6, { browKnit: 0.95, snarl: 0.4, eyeY: 0.3, teeth: 0.4 }],   // it turns to anger on the way to the wall
+  [T_POUND + 0.05, "fury", 0.16, 0.45],                                    // "LET ME OUT— LET ME OUT—"
+  [T_POUND + 0.95, "breaking", 0.2, 0.55],                                 // "SOMEBODY—": the voice cracks
+  [T_STAB - 0.55, "spotted", 0.1, 0.4],                                    // "…my machete—"
+  [T_STAB - 0.14, "killing", 0.1, 0.4, { jaw: 0.1 }],
+  [T_STAB + 0.05, "killing", 0.08, 0.4, { jaw: 0.6, teeth: 0.4 }],         // "DIE— just DIE—"
+  [T_STAB + 0.7, "fury", 0.3, 0.6, { browSad: 0.6, jaw: 0.3, eyeX: -0.4, eyeY: -0.2, pupil: 0.5 }],   // the wall keeps the blade. She stares at her empty hand
+  [T_CLENCH - 0.35, "breaking", 0.4, 0.7, { jaw: 0.3, eyeY: -0.3 }],
+  [T_CLENCH + 0.3, "spent", 0.6, 0.8],                                     // "…it's getting tighter…"
+  [T_FLOOD - 0.02, "alarm", 0.14, 0.45],                                   // "What— it's wet— it's RISING—"
+  [T_FLOOD + 0.85, "burning", 0.12, 0.45],                                 // "It BURNS— it burns, it—"
+  [T_FLOOD + 1.6, "lastPlea", 0.18, 0.5],                                  // "*gasp*— please— PLEASE—"
+  [T_STILL - 0.75, "fading", 0.3, 0.7],                                    // "…somebody…"
+  [T_STILL - 0.22, "under", 0.12, 0.5],                                    // "*glk—*"
+  [T_STILL + 0.45, "gone", 0.9, 0.9],
+];
+/* the branches: times are seconds after the escape. They take over from wherever her face was at that instant. */
+const FACE_TRACK_ESC = [
+  [0.0, "roar", 0.09, 0.4, { eyeY: -0.4 }],                                // "GET OFF!"
+  [0.85, "terror", 0.2, 0.55, { teeth: 0.6, jaw: 0.15, squint: 0.4, eyeY: 0.1 }],   // up and running
+  [1.5, "terror", 0.2, 0.6, { tear: 0.4 }],
+  [2.3, "gasping", 0.4, 0.7],
+  [3.7, "disbelief", 0.35, 0.6, { eyeY: -0.15 }],                          // she stops. She looks back at it
+  [4.0, "grimRelief", 0.4, 0.6],                                           // "…not today."
+  [5.4, "gasping", 0.5, 0.8, { jaw: 0.3, browSad: 0.5, tear: 0.5, lidL: 0.3, lidR: 0.34, mouthSmile: 0.1, earsUp: 0.6, earsBack: 0.2 }],
+  [6.3, "softRelief", 0.5, 0.7],                                           // "…not today." and this time she believes it
+  [7.8, "softRelief", 0.6, 0.8, { lidL: 0.6, lidR: 0.6, jaw: 0.2, mouthSmile: 0.5 }],
+];
+const FACE_TRACK_CLAW = [
+  [0.0, "roar", 0.09, 0.4, { eyeY: 0.6 }],                                 // "RRAAGH—"
+  [0.85, "strain", 0.15, 0.5, { tear: 0.7 }],
+  [1.35, "gasping", 0.3, 0.6, { lidL: 0.7, lidR: 0.75, eyeY: 0.3 }],       // on her back, eyes shut, alive
+  [1.5, "disbelief", 0.3, 0.6, { mouthSmile: 0.3, eyeY: 0.5 }],            // "…ha…"
+  [2.4, "gasping", 0.4, 0.7, { mouthSmile: 0.2, tear: 0.8, lidL: 0.4, lidR: 0.4 }],
+  [3.05, "laughing", 0.3, 0.5],                                            // "…ha. …ha ha…"
+  [4.5, "softRelief", 0.5, 0.7, { tear: 1, lidL: 0.55, lidR: 0.6, jaw: 0.25 }],
+  [5.3, "wry", 0.4, 0.55],                                                 // "…I'm keeping the tooth."
+  [7.2, "softRelief", 0.6, 0.8, { lidL: 0.7, lidR: 0.72, tear: 0.8, eyeY: 0.2 }],
+];
+const _fPrep = (tr) => tr.map(([t0, name, d, z, over]) => ({ t: t0, d, z, e: fExpr(name, over) }));
+const F_MAIN = _fPrep(FACE_TRACK), F_ESC = _fPrep(FACE_TRACK_ESC), F_CLAW = _fPrep(FACE_TRACK_CLAW);
+function faceCascade(keys, t, cur) {
+  for (const k of keys) { if (k.t > t) break; if (t - k.t > k.d * 9) { for (const f of F_KEYS) cur[f] = k.e[f]; continue; }
+    const w = spr(k.t, k.d, t, k.z); for (const f of F_KEYS) cur[f] += (k.e[f] - cur[f]) * w; }
+  return cur;
+}
+/* ---- transients on top of the track: [time, attack, release, {field: amount}] (flinches, efforts, sobs) ---- */
+const fBump = (t0, a, r, t) => t <= t0 - a || t >= t0 + r ? 0 : t < t0 ? sm(t0 - a, t0, t) : 1 - sm(t0, t0 + r, t);
+const FACE_HITS = [
+  [T_SWIPE1 - 0.03, 0.16, 0.3, "hack"], [T_SWIPE2 - 0.03, 0.16, 0.3, "hack"],        // the machete strokes
+  [T_TWITCH + 0.02, 0.04, 0.22, { blink: 1, squint: 0.5, earsBack: 0.8 }],
+  [T_TRIP + 0.46, 0.05, 0.3, "wince"], [T_WRIST + 0.02, 0.04, 0.2, { squint: 0.8, blink: 0.7 }], [T_WAIST + 0.02, 0.04, 0.22, { squint: 0.8, blink: 0.8, jaw: 0.3 }],
+  [T_POP + 0.02, 0.03, 0.14, { blink: 0.9 }], [T_YANK, 0.04, 0.2, { squint: 0.9, blink: 0.8, teeth: 0.5 }], [T_TOOTH + 0.02, 0.03, 0.12, { squint: 0.9, blink: 0.9, teeth: 0.6 }],
+  [T_SNAP, 0.05, 0.5, "wince"], [T_GULP + 0.06, 0.04, 0.2, { blink: 0.8 }], [T_SPLASH + 0.02, 0.04, 0.3, "wince"], [T_STAB + 0.01, 0.03, 0.16, { squint: 0.6, blink: 0.5 }],
+  ...[0, 1, 2, 3, 4, 5].map((i) => [T_POUND + 0.12 + i * (2 * Math.PI / 13), 0.05, 0.16, { squint: 0.45, blink: 0.35, teeth: 0.3 }]),   // every blow on the wall jars her
+  ...[0, 1, 2].map((i) => [T_SPLASH + 0.28 + i * 0.16, 0.05, 0.1, { jaw: 0.5, squint: 0.4, cheek: 0.4 }]),                           // coughing it up
+  ...[0, 1, 2, 3].map((i) => [T_CLENCH + 1.6 + i * 0.55, 0.12, 0.3, { browSad: 0.3, squint: 0.35, jaw: 0.12, pout: 0.4 }]),        // quiet sobs
+].map(([t0, a, r, e]) => [t0, a, r, typeof e === "string" ? fExpr(e) : e, typeof e === "string"]);
+/* ---- blinks: on the beats (a thought, a turn of the head, a swallow), plus idle ones when she is calm enough to have them ---- */
+const FACE_BLINKS = [0.55, 1.75, 2.82, 3.62, 4.32, 5.2, T_SEE - 0.2, 6.75, 7.42, 8.28, 8.62, T_FLEE + 0.02, T_PRONE + 0.1, T_WRIST + 0.5, T_HANG + 0.1, T_DEEP + 0.15, 17.86, 18.14, 18.5, T_IN + 0.2, T_IN + 0.98, T_GULP + 1.0,
+  T_SQUEEZE + 1.3, T_SPHINCTER + 0.15, T_SPLASH + 0.75, T_SPLASH + 0.88, T_STAB - 0.42, T_STAB + 0.85, T_CLENCH + 0.2, T_CLENCH + 0.9, T_CLENCH + 1.05, T_FLOOD + 1.55, T_STILL - 0.5];
+const FACE_BLINKS_ESC = [1.1, 2.6, 3.6, 3.82, 4.9, 5.6, 6.2, 7.0, 7.7, 8.4], FACE_BLINKS_CLAW = [2.5, 2.95, 4.6, 5.1, 5.35, 6.4, 7.3, 8.2];
+const blinkShape = (dt) => dt < -0.06 || dt > 0.13 ? 0 : dt < 0 ? sm(-0.06, 0, dt) : 1 - sm(0.015, 0.13, dt);
+function blinkAt(t, list, off, noBlink) {
+  let b = 0; for (const tb of list) b = Math.max(b, blinkShape(t - off - tb));
+  const P0 = 2.7, k = Math.floor((t + 0.5) / P0);                           // idle blinks on a jittered lattice, the odd one doubled
+  for (const j of [k - 1, k]) { const tb = j * P0 + 0.5 + 1.6 * hash(j, 201), w = 1 - clamp(noBlink * 1.2, 0, 1); b = Math.max(b, w * blinkShape(t - tb)); if (hash(j, 203) > 0.75) b = Math.max(b, w * blinkShape(t - tb - 0.24)); }
+  return b;
+}
+/* ---- saccades: the eyes never glide. Two lattices of held offsets (idle and frantic), cross-faded by `dart` ---- */
+function saccade(t, Ts, seed) { const c = t / Ts, n = Math.floor(c), u = sm(0, 0.045 / Ts, c - n);
+  const o = (j) => { const hold = hash(j, seed + 2) < 0.3 ? j - 1 : j; return [hash(hold, seed) * 2 - 1, hash(hold, seed + 1) * 2 - 1]; }, a = o(n - 1), b = o(n);
+  return [lerp(a[0], b[0], u), lerp(a[1], b[1], u)]; }
+
+/* ---- lip flaps: every line's text becomes a run of mouth shapes across its time slot ---- */
+const VIS = { A: { jaw: 0.72, wide: 0.35 }, E: { jaw: 0.34, wide: 0.85 }, O: { jaw: 0.62, pucker: 0.75 }, U: { jaw: 0.26, pucker: 1 }, M: { jaw: 0, close: 1 }, F: { jaw: 0.1, close: 0.4, snarl: 0.35 },
+  rest: { jaw: 0.03 }, hold: { jaw: 0.5, wide: 0.3 }, GRR: { jaw: 0.1, wide: 0.7, snarl: 1, teeth: 1 }, HK: { jaw: 0.22, wide: 0.4, teeth: 0.5 }, GASP: { jaw: 0.95, pucker: 0.3 }, GLK: { jaw: 0.05, close: 0.8, pucker: 0.5 } };
+const VIS_OUT = { A: "A", E: "E", O: "O", U: "U", M: "M", F: "F", rest: "rest", hold: "A", GRR: "E", HK: "E", GASP: "O", GLK: "M" };
+function visemeTrack([a, b, text]) {
+  const tok = []; let loudN = 0, letN = 0;
+  const push = (v, w, loud) => tok.push({ v, w, loud });
+  const parts = text.split("*");                                            // *sounds* between asterisks are not words
+  parts.forEach((part, pi) => {
+    if (pi % 2 === 1) { const s = part.toLowerCase();
+      if (s.includes("rrgh")) push("GRR", 6, 1); else if (s.includes("hhk")) push("HK", 4, 0.8); else if (s.includes("cough")) { for (let i = 0; i < 3; i++) { push("A", 1, 0.9); push("rest", 0.6, 0); } }
+      else if (s.includes("gasp")) push("GASP", 3, 1); else if (s.includes("glk")) { push("GLK", 2, 0.6); push("rest", 1, 0); } else push("A", 2, 0.6);
+      return; }
+    let pend = 0;
+    for (let i = 0; i < part.length; i++) { const ch = part[i], lc = ch.toLowerCase(), up = ch !== lc ? 1 : 0;
+      if (/[a-z]/.test(lc)) { letN++; loudN += up; }
+      if ("aeiouy".includes(lc)) { const v = lc === "a" ? "A" : lc === "o" ? "O" : lc === "u" ? "U" : "E", last = tok[tok.length - 1], prev = i > 0 ? part[i - 1].toLowerCase() : "";
+        if (last && "aeiouy".includes(prev) && last.v !== "rest") { last.w += 0.6; if (lc === "u" || (lc === "o" && prev === "o")) last.v2 = "U"; }      // a diphthong / long vowel: one syllable, a little longer
+        else push(v, 1.5 + pend, up ? 1 : 0.55); pend = 0; }
+      else if ("mbp".includes(lc)) { push("M", 0.7, up ? 1 : 0.55); pend = 0; }
+      else if ("fv".includes(lc)) { push("F", 0.7, up ? 1 : 0.55); pend = 0; }
+      else if (lc === "w") { push("U", 0.6, up ? 1 : 0.55); pend = 0; }
+      else if (/[a-z]/.test(lc)) pend += 0.22;                              // other consonants only take a little time
+      else if (ch === "—") { const last = tok[tok.length - 1]; if (last && last.v !== "rest" && last.v !== "M") last.w += 1.6; else push("hold", 1.2, 0.8); }   // cut off mid-cry: the mouth stays open
+      else if (ch === "…") push("rest", 1.5, 0);
+      else if (".,?!".includes(ch)) push("rest", 0.9, 0);
+      else if (ch === " ") push("rest", 0.3, 0);
+    }
+  });
+  if (!tok.length) push("rest", 1, 0);
+  const tot = tok.reduce((s, k) => s + k.w, 0); let x = a;
+  for (const k of tok) { k.t0 = x; x += (b - a) * k.w / tot; k.t1 = x; }
+  // shape keys: the mouth passes through each sound at its middle (a long one is held; a diphthong glides to its second vowel) and flows between them
+  const keys = [{ t: a - 0.05, v: "rest", loud: 0, syl: 1 }];
+  for (const k of tok) { const d = k.t1 - k.t0, K = (f, v, syl) => keys.push({ t: k.t0 + f * d, v, loud: k.loud, syl, tok: k });
+    if (k.v2) { K(0.3, k.v, 1); K(0.8, k.v2, 0.85); } else if (d > 0.13) { K(0.22, k.v, 0.9); K(0.5, k.v, 1); K(0.82, k.v, 0.85); } else K(0.5, k.v, 1); }
+  // a mouth cannot flap faster than about eighteen shapes a second: where the sounds crowd, the vowels win and the gaps between words close up
+  const pri = (v) => v === "rest" ? 1 : v === "M" || v === "F" ? 2 : v === "U" ? 2.5 : 3, kept = [keys[0]];
+  for (let i = 1; i < keys.length; i++) { const k = keys[i], last = kept[kept.length - 1];
+    if (k.t - last.t >= 0.055 || kept.length === 1) { kept.push(k); continue; }
+    if (pri(k.v) > pri(last.v)) { k.t = (k.t + last.t) / 2; kept[kept.length - 1] = k; } }
+  kept.push({ t: Math.max(b + 0.07, kept[kept.length - 1].t + 0.06), v: "rest", loud: 0, syl: 1 });
+  return { a, b, tok, keys: kept, loud: letN ? clamp(0.45 + 0.75 * loudN / letN, 0, 1) : 0.8 };
+}
+const VIS_MAIN = BARKS.map(visemeTrack), VIS_ESC = ESC_BARKS.map(visemeTrack), VIS_CLAW = CLAW_BARKS.map(visemeTrack);
+const VIS_F = ["jaw", "wide", "pucker", "close", "snarl", "teeth"];
+const _vz = { jaw: 0, wide: 0, pucker: 0, close: 0, snarl: 0, teeth: 0, speak: 0, loud: 0, vis: "rest" }, _vz2 = Object.assign({}, _vz);
+function speechAt(t, tracks, out) {
+  for (const f of VIS_F) out[f] = 0; out.speak = out.loud = 0; out.vis = "rest"; let tot = 0, best = 0;
+  for (const tr of tracks) {
+    if (t < tr.a - 0.06 || t > tr.b + 0.1) continue;
+    const env = sm(tr.a - 0.06, tr.a + 0.02, t) * (1 - sm(tr.b - 0.02, tr.b + 0.1, t)); if (env <= 0) continue;
+    const ks = tr.keys; let i = 0; while (i < ks.length - 2 && t >= ks[i + 1].t) i++;
+    const k0 = ks[i], k1 = ks[i + 1], u = sm(k0.t, k1.t, t), A = VIS[k0.v], B = VIS[k1.v], gain = lerp(k0.syl * (0.62 + 0.5 * k0.loud), k1.syl * (0.62 + 0.5 * k1.loud), u);
+    for (const f of VIS_F) out[f] += env * lerp(A[f] || 0, B[f] || 0, u) * (f === "jaw" ? gain : 1);
+    tot += env; out.loud += env * tr.loud; if (env > best) { best = env; out.vis = VIS_OUT[(u < 0.5 ? k0 : k1).v]; }
+  }
+  if (tot > 0) { for (const f of VIS_F) out[f] /= tot; out.loud /= tot; out.speak = Math.min(1, best); }   // two lines running into each other share the mouth
+  return out;
+}
+
+/* ---- faceAt(t): the whole face at scene time t, as a fresh object with FACE's fields ---- */
+const _fc = {};
+function faceAt(t, P, out = {}) {
+  const esc = escapeAt !== null && t >= escapeAt, tau = esc ? t - escapeAt : 0, c = _fc;
+  for (const f of F_KEYS) c[f] = F_BASE[f];
+  faceCascade(F_MAIN, esc ? escapeAt : t, c);
+  if (esc) faceCascade(branch === "clawed" ? F_CLAW : F_ESC, tau, c);
+  let blinkHit = 0;
+  if (!esc) for (const [t0, a, r, e, full] of FACE_HITS) { const w = fBump(t0, a, r, t); if (w <= 0) continue;
+    if (full) { for (const f of F_KEYS) c[f] += (e[f] - c[f]) * w; } else for (const f in e) { if (f === "blink") blinkHit = Math.max(blinkHit, e[f] * w); else c[f] += (1 - c[f]) * e[f] * w; } }
+  // breath, tremble, the eyes' own life
+  const ex = P ? clamp(Math.max(P.flail, 0.7 * P.fear), 0, 1) : 0.5, br = lerp(Math.sin(t * 1.9), Math.sin(t * 8.5), ex), tr = c.tremble;
+  const sp = speechAt(esc ? tau : t, esc ? (branch === "clawed" ? VIS_CLAW : VIS_ESC) : VIS_MAIN, _vz);
+  if (esc && tau < 0.14) { const m = speechAt(t, VIS_MAIN, _vz2), w = 1 - sm(0, 0.14, tau); for (const f of VIS_F) sp[f] = lerp(sp[f], m[f], w); sp.speak = lerp(sp.speak, m.speak, w); sp.loud = lerp(sp.loud, m.loud, w); if (w > 0.5) sp.vis = m.vis; }   // the line she was saying is bitten off, not switched off
+  const quiet = 1 - sp.speak;
+  let jaw = c.jaw + c.pant * (0.07 + 0.11 * (0.5 + 0.5 * br)) * quiet * (1 - c.teeth) + 0.035 * tr * afbm(t * 17, 211);
+  let nose = c.nose + 0.22 * c.pant * Math.max(0, br) + 0.1 * tr * Math.max(0, afbm(t * 6, 212));
+  const s1 = saccade(t, 0.83, 221), s2 = saccade(t, 0.23, 231), dart = clamp(c.dart, 0, 1);
+  let eyeX = c.eyeX + 0.16 * (1 - dart) * s1[0] + 0.62 * dart * s2[0], eyeY = c.eyeY + 0.1 * (1 - dart) * s1[1] + 0.4 * dart * s2[1];
+  // speech takes the mouth: the held expression gives way to the shapes of the words, louder lines opening wider
+  const S = sp.speak, wide = c.mouthWide + (sp.wide - c.mouthWide * 0.4) * S * 0.7, pucker = c.pucker * (1 - 0.5 * S) + sp.pucker * S;
+  jaw = (jaw * (1 - 0.72 * S) + sp.jaw * S) * (1 - sp.close * S);
+  const teeth = clamp(c.teeth * (1 - 0.6 * S * (1 - sp.teeth)) + sp.teeth * S * 0.6, 0, 1), snarl = c.snarl + (sp.snarl - c.snarl * 0.2) * S * 0.6;
+  const blink = Math.max(blinkHit, blinkAt(t, esc ? (branch === "clawed" ? FACE_BLINKS_CLAW : FACE_BLINKS_ESC) : FACE_BLINKS, esc ? escapeAt : 0, c.noBlink));
+  const lidG = 0.22 * Math.max(0, -eyeY) - 0.1 * Math.max(0, eyeY);          // lids follow the gaze
+  const q1 = tr * afbm(t * 9.3, 213), q2 = tr * afbm(t * 12.7, 214);
+  out.browL = clamp(c.browL + 0.07 * q1 + 0.03 * afbm(t * 0.7, 215), 0, 1); out.browR = clamp(c.browR + 0.07 * tr * afbm(t * 8.1, 216) + 0.03 * afbm(t * 0.6, 217), 0, 1);
+  out.browKnit = clamp(c.browKnit + 0.08 * q2, 0, 1); out.browSad = clamp(c.browSad + 0.1 * q1, 0, 1);
+  out.lidL = clamp(c.lidL + lidG + 0.05 * q2, 0, 1); out.lidR = clamp(c.lidR + lidG + 0.05 * q1, 0, 1); out.squint = clamp(c.squint + 0.1 * q2, 0, 1);
+  out.eyeX = clamp(eyeX, -1, 1); out.eyeY = clamp(eyeY, -1, 1); out.pupil = clamp(c.pupil + 0.05 * Math.sin(t * 2.3), 0, 1); out.blink = clamp(blink, 0, 1);
+  out.jaw = clamp(jaw, 0, 1); out.mouthWide = clamp(wide, 0, 1); out.mouthSmile = clamp(c.mouthSmile * (1 - 0.35 * S) + 0.18 * q1, -1, 1);
+  out.snarl = clamp(snarl + 0.08 * q2, 0, 1); out.teeth = teeth; out.cheek = clamp(c.cheek, 0, 1); out.nose = clamp(nose, 0, 1);
+  out.earsBack = clamp(c.earsBack, 0, 1); out.earsUp = clamp(c.earsUp, 0, 1); out.tear = clamp(c.tear, 0, 1); out.viseme = S > 0.35 ? sp.vis : "rest";
+  out.pucker = clamp(pucker, 0, 1); out.pout = clamp(c.pout + 0.15 * Math.max(0, q2), 0, 1); out.asym = clamp(c.asym, -1, 1); out.speak = S; out.loud = S * sp.loud;
+  const tw = (seed) => { const k = Math.floor(t / 1.7 + hash(seed, 3)), u = t / 1.7 + hash(seed, 3) - k; return hash(k, seed) > 0.6 ? Math.sin(Math.PI * clamp(u / 0.12, 0, 1)) * (hash(k, seed + 1) - 0.3) : 0; };
+  out.earL = (1 - out.earsBack) * tw(241) + 0.25 * tr * afbm(t * 7, 243); out.earR = (1 - out.earsBack) * tw(251) + 0.25 * tr * afbm(t * 6.3, 253);
+  return out;
+}
+function updateFace(P, t) { const o = window.__face.force; faceAt(t, P, FACE); if (o) Object.assign(FACE, typeof o === "function" ? o(t) : o); return FACE; }
+
+/* ---------- FACE -> the detailed head ---------- */
+const _fq = new THREE.Quaternion(), _fZ = new V(0, 0, 1), _fv = new V(), _fX = new V(1, 0, 0);
+const FMORPH = { mesh: null, base: null, w: {}, sig: "" };
+function faceMorphs(W) {
+  const fc = R.face; if (!fc) return;
+  if (!FMORPH.mesh) { const hm = cmat("head", true); FMORPH.mesh = R.meshes.find((m) => m.material === hm); if (!FMORPH.mesh) return; FMORPH.base = FMORPH.mesh.geometry.attributes.position.array.slice(); }
+  let sig = ""; for (const k in W) sig += Math.round(W[k] * 400) + ",";
+  if (sig === FMORPH.sig) return; FMORPH.sig = sig;
+  const pos = FMORPH.mesh.geometry.attributes.position, a = pos.array; a.set(FMORPH.base);
+  for (const k in W) { const w = W[k], m = fc.morphs[k]; if (!m || Math.abs(w) < 0.004) continue; const ix = m.idx, d = m.d;
+    for (let i = 0, j = 0; i < ix.length; i++, j += 3) { const o = ix[i] * 3; a[o] += d[j] * w; a[o + 1] += d[j + 1] * w; a[o + 2] += d[j + 2] * w; } }
+  pos.needsUpdate = true;
+}
+function lidPose(l, rim) {                                                   // stretch the lid from its socket edge so its rim sits at `rim` (eye-local y)
+  const u = l.userData, s = (u.top - rim) / (u.top - u.rim), ty = u.top - s * u.top, tz = 0.0048 * clamp((s - 1) / 0.35, 0, 1);   // and it rides forward over the bulge of the eye as it closes
+  l.scale.set(1, s, 1); l.position.copy(u.p0).add(_fv.set(0, ty, tz).applyQuaternion(l.quaternion)); return tz;
+}
+function faceStep(P, t) {
+  const F = updateFace(P, t), main = secIsMain(t);
+  const eb = F.earsBack, eu = F.earsUp;
+  R.ears.forEach((e) => { const s = e.userData.s, tw = s < 0 ? F.earL : F.earR, a = clamp(eu + Math.max(0, tw), 0, 1.2), f = clamp(eb + Math.max(0, -tw) * 0.6, 0, 1); e.rotation.set(0.18 * a - 0.55 * f, s * 0.12 * a + s * 0.25 * tw, -s * (0.05 * a + 0.55 * f)); });
+  const blinkL = 1 - (1 - F.lidL) * (1 - F.blink), blinkR = 1 - (1 - F.lidR) * (1 - F.blink);
+  if (typeof R.faceApply === "function") { R.faceApply(F, P, t); return; }      // another head (the PS1 one) poses its own face from FACE
+  if (!R.face) {                                                            // a head with only the legacy face bones
+    R.mouth.rotation.x = 0.34 * F.jaw;
+    R.pupils.forEach((p) => p.scale.set(0.5 + 2.4 * F.pupil, 0.95 + 0.5 * F.pupil, 1));
+    R.lids.forEach((l) => { if (!l.userData.rest) return; if (l.userData.p0 === undefined) l.userData.p0 = l.position.clone(); const close = clamp(((l.userData.s < 0 ? blinkL : blinkR) - 0.28) / 0.72, -0.4, 1) * (1 - 0.2 * F.squint) + 0.3 * F.squint;
+      l.position.copy(l.userData.p0).add(_fv.set(0, -0.0255 * Math.max(0, close) + 0.004 * Math.min(0, close), 0).applyQuaternion(l.userData.rest)); l.quaternion.copy(l.userData.rest).multiply(_fq.setFromAxisAngle(_fX, 0.25 * close)); });
+    R.brows.forEach((b) => { if (b.userData.p0 === undefined) b.userData.p0 = b.position.clone(); const s = b.userData.s, r = s < 0 ? F.browL : F.browR; b.rotation.set(0, 0, s * (0.12 + 0.5 * F.browKnit - 0.6 * F.browSad)); b.position.copy(b.userData.p0); b.position.y += 0.012 * (r - 0.25) - 0.003 * F.browKnit; });
+    return;
+  }
+  const as = F.asym, sideW = (s) => 1 + 0.45 * s * as;                        // s = -1 her left
+  // jaw: drops for the open mouth, slides a touch to the working side when she grits her teeth
+  R.mouth.rotation.set(0.37 * F.jaw, 0, 0.05 * as * Math.max(F.teeth, F.snarl * 0.5));
+  // eyes
+  const ex = F.eyeX, ey = F.eyeY;
+  R.gaze.forEach((g) => { const u = g.userData, s = u.s, tx = ex * (ex * s > 0 ? 0.0095 : 0.0115);       // a little less travel toward the outer corner
+    g.position.copy(u.p0).add(_fv.set(tx, ey * 0.0062, -0.0012 * ex * ex - 0.001 * ey * ey).applyQuaternion(u.rest)); g.quaternion.copy(u.rest).multiply(_fq.setFromAxisAngle(_Y, ex * 0.22)); });
+  R.pupils.forEach((p) => p.scale.set(lerp(0.42, 2.5, F.pupil), lerp(0.92, 1.55, F.pupil), 1));
+  const lowRimOf = (sq) => lerp(-0.0208, -0.0055, sq);
+  R.lids.forEach((l, i) => { const u = l.userData, s = u.s, L = s < 0 ? blinkL : blinkR, sq = clamp(F.squint + 0.25 * F.cheek + 0.2 * Math.max(0, F.mouthSmile), 0, 1) * (1 - 0.0 * s), lo = lowRimOf(sq);
+    const rim = L < 0.28 ? lerp(0.0215, 0.0125, L / 0.28) : lerp(0.0125, lo + 0.0006, (L - 0.28) / 0.72);
+    const slant = s * (0.2 * F.browKnit * (1 - 0.6 * F.browSad) - 0.17 * F.browSad) * (1 - 0.7 * sm(0.5, 1, L));                // angry lids slope in toward the nose, grieving ones out
+    l.quaternion.copy(u.rest).multiply(_fq.setFromAxisAngle(_fZ, slant)); lidPose(l, rim);
+    const ll = R.lidsLo[i]; ll.quaternion.copy(ll.userData.rest).multiply(_fq.setFromAxisAngle(_fZ, -s * 0.08 * sq)); const tz = lidPose(ll, lo);
+    const tb = R.tears[i], k = Math.max(0.001, F.tear); tb.scale.set(0.6 + 0.4 * k, k, k); tb.position.copy(tb.userData.p0).add(_fv.set(0, lo + 0.0208, tz + 0.0006).applyQuaternion(tb.userData.rest)); });   // the water stands on the lower lid, wherever that is
+  // brows: raise, pinch together, slant
+  R.brows.forEach((b) => { const s = b.userData.s, r = s < 0 ? F.browL : F.browR, kn = F.browKnit, sad = F.browSad;
+    b.rotation.set(0, 0, s * (0.1 + 0.52 * kn * (1 - 0.5 * sad) - 0.62 * sad - 0.08 * (r - 0.25)));
+    b.position.copy(b.userData.p0); b.position.x -= s * 0.0042 * kn; b.position.y += 0.0125 * (r - 0.25) - 0.003 * kn * (1 - sad) + 0.0025 * sad; b.position.z += 0.001 * r; });
+  R.nose.position.copy(R.nose.userData.p0); R.nose.position.y += 0.0042 * F.nose + 0.002 * F.snarl; R.nose.rotation.x = -0.22 * F.nose;
+  // skin
+  if (main || !FMORPH.mesh) {
+    const W = FMORPH.w, sn = clamp(F.snarl + 0.32 * F.jaw * (1 - 0.5 * F.pucker) + 0.55 * F.teeth, 0, 1.15), sm0 = Math.max(0, F.mouthSmile), fr = Math.max(0, -F.mouthSmile), open = clamp(Math.max(F.jaw * 1.3, F.teeth) * (0.35 + 0.65 * F.mouthWide) + 0.5 * F.teeth, 0, 1);
+    W.browUpL = F.browL - 0.25; W.browUpR = F.browR - 0.25; W.browKnit = F.browKnit; W.browSad = F.browSad;
+    W.squintL = W.squintR = F.squint; W.nose = F.nose;
+    for (const [s, n] of [[-1, "L"], [1, "R"]]) { const k = sideW(s);
+      W["cheek" + n] = clamp(F.cheek * k + 0.3 * sm0, 0, 1.2); W["snarl" + n] = clamp(sn * k, 0, 1.25); W["wide" + n] = clamp(F.mouthWide * k - 0.5 * F.pucker, -0.6, 1.2);
+      W["smile" + n] = clamp(sm0 * k, 0, 1.3); W["frown" + n] = clamp(fr * (2 - k), 0, 1.3); W["cornerOpen" + n] = clamp(open * k, 0, 1.2); }
+    W.loLip = clamp(0.95 * F.teeth + 0.3 * F.jaw * (0.4 + F.mouthWide) - 0.4 * F.pout, 0, 1); W.pucker = F.pucker; W.pout = F.pout;
+    faceMorphs(W);
+  }
+}
+window.__face = { FACE, faceAt, EXPR, fExpr, force: null, visemes: { VIS_MAIN, VIS_ESC, VIS_CLAW } };
 /* ===== 12_maw_anim.js ===== */
 /* ---------- pit maw animation: petals, lip, the throat's soft walls, heartbeat glow, heaving earth ----------
    The story here is goals and pressures; the motion is the soft body's (07b_softbody.js): the petals are sprung chains servoed to
