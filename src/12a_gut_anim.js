@@ -108,7 +108,7 @@ const stoCrush = (ph) => (ph < 0.14 ? sm(0, 0.14, ph) : Math.exp(-(ph - 0.14) * 
 function stoGoals(tt, g) {
   const C = stoWall.cage, CR = C.CR, CC = C.CC, nb = stoF.nb, epi = tt >= T_BLACK, slow = epi ? 0.4 : 1, clench = stoClenchAt(tt), breath = Math.sin(tt * 1.15 * slow);
   const hit = (T_POUND + 0.1 <= tt && tt < T_STAB - 0.5) ? Math.pow(Math.max(0, Math.sin(tt * 13 - 1.2)), 6) : 0, stabW = pulse(T_STAB, 1.6, tt), stabK = pulse(T_STAB, 0.2, tt);
-  const cEnv = clench * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, tt)), land = pulse(T_SPLASH, 0.5, tt), wx = -away.x, wz = -away.z, sc = stomach.scale, cp = cam.position;
+  const cEnv = clench * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, tt)), tight = 0.15 * sm(T_CLENCH + 0.5, T_FLOOD + 0.8, tt) * (1 - 0.5 * sm(T_STILL, T_BLACK, tt)), land = pulse(T_SPLASH, 0.5, tt), wx = -away.x, wz = -away.z, sc = stomach.scale, cp = cam.position;
   for (let r = 0, i = 0; r < CR; r++) {
     const lat = 1 - r / (CR - 1), tau = tt - (T_CLENCH + 0.35) - 0.25 * (1 - lat), nC = Math.floor(tau / 1.15), crush = tau > 0 ? stoCrush(tau - nC * 1.15) * cEnv : 0;
     const band = 0.09 * clench * Math.pow(Math.max(0, Math.sin(lat * Math.PI * 3 + tt * 2.4)), 3);
@@ -118,7 +118,7 @@ function stoGoals(tt, g) {
       let k = 1 + 0.025 * Math.sin(by * 7 + tt * 2.1 * slow) + 0.02 * Math.sin(bx * 9 - tt * 3.3 * slow) + 0.022 * breath * Math.sin(lat * 3.1 - tt * 0.6);
       k -= 0.11 * hit * f3 * f3;                                                                         // it flinches where she hits it
       k += 0.1 * stabK * f3 - 0.14 * stabW * f3 * (0.5 + 0.5 * Math.sin(tt * 28 + by * 5)) - 0.07 * stabW * Math.abs(Math.sin(tt * 9 + bz * 4));   // the blade: it recoils, then convulses
-      k -= 0.05 * clench * Math.abs(Math.sin(by * 6 + bx * 4 + tt * 1.3)) + band;
+      k -= 0.05 * clench * Math.abs(Math.sin(by * 6 + bx * 4 + tt * 1.3)) + band + tight * sm(0.92, 0.6, lat);   // and it goes on tightening: the chamber shrinks onto her
       k -= 0.15 * crush * (1 + 0.35 * Math.cos(2 * Math.PI * c / CC - nC * 2.1));                         // each crushing wave leans in from a different side
       k += 0.05 * land * sm(0.35, 0.1, lat);                                                             // she lands: the floor gives
       const px = STO.x + bx * k * sc.x - cp.x, py = STO.y + by * k * sc.y - cp.y, pz = STO.z + bz * k * sc.z - cp.z, d = Math.sqrt(px * px + py * py + pz * pz);

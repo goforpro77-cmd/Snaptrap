@@ -42,7 +42,9 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--quiet') opt.quiet = true; e
   console.log(`sphincter lobes: steps with her inside a lobe ${lobeBad.length}, worst ${lw.lobe < 1e9 ? (lw.lobe * 1000).toFixed(1) + ' mm at t=' + lw.t + ' (' + lw.lobePart + ')' : 'none'}`);
   console.log(`step cost (pose + creature pass, headless): avg ${avg.toFixed(2)} ms, p90 ${ms[Math.floor(ms.length * 0.9)].toFixed(2)} ms`);
   const cp = rows.filter((r) => r.cpu); if (cp.length) { const av = (k) => (cp.reduce((a, r) => a + r.cpu[k], 0) / cp.length).toFixed(2), mx = (k) => Math.max(...cp.map((r) => r.cpu[k])).toFixed(2);
-    console.log(`  pitAnim (incl. containment) avg ${av('pit')} ms (max ${mx('pit')}), gutAnim avg ${av('gut')} ms (max ${mx('gut')})`); }
+    console.log(`  pitAnim (incl. containment) avg ${av('pit')} ms (max ${mx('pit')}), gutAnim avg ${av('gut')} ms (max ${mx('gut')})`);
+    const med = (k) => { const v = cp.map((r) => r.cpu[k]).sort((x, y) => x - y); return v[v.length >> 1].toFixed(2); }, tot = cp.map((r) => r.cpu.pit + r.cpu.gut).sort((x, y) => x - y);
+    console.log(`  median: pitAnim ${med('pit')} ms, gutAnim ${med('gut')} ms; creature pass (pit + gut) avg ${(tot.reduce((a, b) => a + b, 0) / tot.length).toFixed(2)} ms, median ${tot[tot.length >> 1].toFixed(2)} ms, p90 ${tot[Math.floor(tot.length * 0.9)].toFixed(2)} ms`); }
   console.log(`worst: ${(worst.d * 1000).toFixed(1)} mm at t=${worst.t} (${worst.wall}, ${worst.part})`);
   for (const [w, q] of Object.entries(per)) console.log(`  ${w.padEnd(8)} worst ${(q.min * 1000).toFixed(1)} mm at t=${q.t} (${q.part}), bad steps ${q.steps}`);
   if (opt.json) fs.writeFileSync(opt.json, JSON.stringify(rows));

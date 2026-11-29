@@ -4,7 +4,7 @@
    breaking) and pre-rolled so it settles within the frame. One merged mesh, a 4-sided tube per strand.
    The strands collide: none passes through her (the body proxy), the stomach's webs stay inside the simulated stomach wall and
    are rooted on it (stoWallAt), the drool stays inside the throat, the sap stays above the earth. ---------- */
-const STR_H = 6, STR_S = MAW_LO ? 3 : 4, STR_DT = 1 / 90, STR_RINGS = 2 * STR_H + 2;
+const STR_H = 6, STR_S = MAW_LO ? 3 : 4, STR_DT = 1 / 60, STR_RINGS = 2 * STR_H + 2;
 const strands = [];
 let strandMesh = null, strandLastT = null, strandNow = 0;
 const _sa = new V(), _sb = new V(), _sp = new V();
@@ -132,7 +132,7 @@ function updateStrands(t) {
   strandNow = t; if (!strandMesh) buildStrands();
   pitGroup.updateMatrixWorld(true); throatRing.updateMatrixWorld(true); cardiaRing.updateMatrixWorld(true); stomach.updateMatrixWorld(true);
   const seek = strandLastT === null || t < strandLastT - 1e-6 || t - strandLastT > 0.25, dT = seek ? 0 : t - strandLastT; strandLastT = t;
-  const steps = seek ? 0 : Math.min(8, Math.round(dT / STR_DT)), dt = steps ? dT / steps : 0;
+  const steps = seek ? 0 : Math.min(6, Math.round(dT / STR_DT)), dt = steps ? dT / steps : 0;
   for (const s of strands) {
     const vis = SETS[s.set](t), fresh = seek || (vis && !s.vis); s.vis = vis;
     if (!vis) { if (fresh || s.wasVis !== false) writeStrand(s); s.wasVis = false; continue; }
