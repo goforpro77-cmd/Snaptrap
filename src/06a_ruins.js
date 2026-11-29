@@ -11,7 +11,7 @@ const MS = {
 };
 const ENV_PLANTERS = [];                                                  // [x, y, z, spread]: ledges and cracks the jungle chunk plants into
 const ENV_VINE_EDGES = [];                                                // [x, y, z, len]: wall tops vines hang from
-{
+if (LOOK.ps1) ps1Ruins(); else {
   const UNIT = new THREE.BoxGeometry(1, 1, 1);
   const lists = { brick: [[], []], stone: [[], []], fang: [[], []] };     // [far, near]
   const tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), pv = new V(), sv = new V();

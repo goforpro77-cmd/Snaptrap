@@ -7,13 +7,14 @@ const post = new THREE.ShaderMaterial({
     res: { value: new THREE.Vector2(1, 1) }, cDark: { value: new THREE.Color() }, cLight: { value: new THREE.Color() },
     cNear: { value: cam.near }, cFar: { value: cam.far }, exposure: { value: S.exposure }, edges: { value: 1 }, mode: { value: 0 },
     fade: { value: 1 }, flash: { value: 0 }, edgeFar: { value: 30 }, vigAmt: { value: 0.45 }, style: { value: 0 }, time: { value: 0 }, shock: { value: 0 }, pulseU: { value: 0 }, invert: { value: 0 },
+    ps1Levels: { value: 31 }, ps1Dith: { value: 1 },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `
     uniform sampler2D tColor; uniform sampler2D tNormal; uniform sampler2D tDepth; uniform sampler2D tOver;
     uniform vec2 res; uniform vec3 cDark; uniform vec3 cLight;
     uniform float cNear; uniform float cFar; uniform float exposure; uniform float edges; uniform float mode;
-    uniform float fade; uniform float flash; uniform float edgeFar; uniform float vigAmt; uniform float style; uniform float time; uniform float shock; uniform float pulseU; uniform float invert;
+    uniform float fade; uniform float flash; uniform float edgeFar; uniform float vigAmt; uniform float style; uniform float time; uniform float shock; uniform float pulseU; uniform float invert; uniform float ps1Levels; uniform float ps1Dith;
     varying vec2 vUv;
     float bayer2(vec2 a){ a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
     float bayer4(vec2 a){ return bayer2(0.5 * a) * 0.25 + bayer2(a); }
@@ -98,9 +99,10 @@ const post = new THREE.ShaderMaterial({
       float l = dot(col, vec3(0.299, 0.587, 0.114));
       if (style < 1.5) {
         col = grade(aces(col * 1.12), 1.0);
-      } else if (style < 2.5) {                                            // ps1: graded, then 15-bit-ish colour with a coarse ordered dither
+      } else if (style < 2.5) {                                            // ps1: graded, then the console's 24 -> 15 bit step: 5 bits a channel through its 4x4 ordered-dither table
         col = grade(aces(col * 1.18), 1.25);
-        col = floor(col * 15.0 + bayer4(p) * 0.95) / 15.0;
+        float dt = (floor(bayer4(p) * 8.0) - 4.0) / 8.0;                   // the PS1 GPU table (-4..+3 on 8-bit values) in units of one 5-bit step
+        col = floor(clamp(col * ps1Levels + 0.5 + dt * ps1Dith, 0.0, ps1Levels)) / ps1Levels;
       } else if (style < 3.5) {
         col *= 1.55; l *= 1.55;
         vec3 hue = col / max(l, 0.03);
@@ -160,7 +162,44 @@ function makeTargets() {
   post.uniforms.tNormal.value = rtNormal.texture; post.uniforms.tOver.value = rtOver.texture;
   post.uniforms.res.value.set(w, h);
 }
-const SNAP_GLSL = "\ngl_Position.xy = floor(gl_Position.xy / gl_Position.w * vec2(160.0, 120.0) + 0.5) / vec2(160.0, 120.0) * gl_Position.w;";
+/* ---------- PS1 rendering: vertex snap, affine texturing, banded fog ----------
+   Two layers, both compiled into every non-shader material through onBeforeCompile (chained after whatever hook the material had):
+     the ps1 STYLE (any model set): vertices snap to a low-res screen grid (uPs1Snap = half the grid, 160 x 120 -> 320 x 240);
+     the PS1 MODEL SET (LOOK.ps1):  affine (screen-linear) texture mapping blended in by uPs1Aff, fog quantised to uPs1Fog bands,
+                                    optional texel jitter (uPs1Tex = texture size to quantise UVs to; 0 = off).
+   All of it is uniform-driven, so window.__ps1.set({ affine, snap, fogBands, jitter, levels, dither }) tunes it live.
+   Opt out per material: material.userData.noPs1 = true (no affine / fog bands), material.userData.noSnap = true (no vertex snap). */
+const PS1U = { uPs1Snap: { value: new THREE.Vector2(160, 120) }, uPs1Aff: { value: 0.75 }, uPs1Fog: { value: 14 }, uPs1Tex: { value: 0 } };
+const PS1_FOG_GLSL = `
+#ifdef USE_FOG
+  #ifdef FOG_EXP2
+    float fogFactor = 1.0 - exp( - fogDensity * fogDensity * fogDepth * fogDepth );
+  #else
+    float fogFactor = smoothstep( fogNear, fogFar, fogDepth );
+  #endif
+  if (uPs1Fog > 0.5) fogFactor = floor(fogFactor * uPs1Fog + 0.5) / uPs1Fog;
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
+#endif`;
+function ps1Shader(m, sh, snap, world) {
+  if (!snap && !world) return;
+  const PV = "#include <project_vertex>";
+  if (!sh.vertexShader.includes(PV)) return;                              // sprites and hand-written shaders: leave alone
+  Object.assign(sh.uniforms, PS1U);
+  const affine = world && sh.fragmentShader.includes("void main() {");
+  sh.vertexShader = "uniform vec2 uPs1Snap;\n#ifdef USE_UV\n  varying vec3 vPs1Aff;\n#endif\n" + sh.vertexShader.replace(PV, PV
+    + (snap ? "\ngl_Position.xy = floor(gl_Position.xy / gl_Position.w * uPs1Snap + 0.5) / uPs1Snap * gl_Position.w;" : "")
+    + (affine ? "\n#ifdef USE_UV\n  vPs1Aff = vec3(vUv, 1.0) * gl_Position.w;\n#endif" : ""));
+  if (!world) return;
+  let fs = "uniform float uPs1Aff; uniform float uPs1Fog; uniform float uPs1Tex;\n#ifdef USE_UV\n  varying vec3 vPs1Aff;\n#endif\n" + sh.fragmentShader;
+  // every later read of vUv in main() goes through the affine blend: (uv * w) / w interpolated perspective-correctly is screen-linear uv
+  if (affine) fs = fs.replace("void main() {", `void main() {
+#ifdef USE_UV
+  vec2 ps1Uv = mix(vUv, vPs1Aff.xy / vPs1Aff.z, uPs1Aff);
+  if (uPs1Tex > 0.5) ps1Uv = floor(ps1Uv * uPs1Tex + 0.5) / uPs1Tex;
+  #define vUv ps1Uv
+#endif`);
+  sh.fragmentShader = fs.replace("#include <fog_fragment>", PS1_FOG_GLSL);
+}
 function setSnap(on) {
   const seen = new Set();
   // chain onto any onBeforeCompile the material already had (wind, triplanar, moss...), and keep its cache key distinct
@@ -168,8 +207,9 @@ function setSnap(on) {
     if (!m.userData.snapBase) { const desc = Object.getOwnPropertyDescriptor(m, "onBeforeCompile");   // chainShader-style materials compose their own hook on assignment: don't wrap it twice
       const base = desc && desc.set ? () => {} : m.onBeforeCompile, key0 = m.customProgramCacheKey(); m.userData.snapBase = { base, key0 }; }
     const { base, key0 } = m.userData.snapBase;
-    m.onBeforeCompile = (sh, r) => { base.call(m, sh, r); if (on) sh.vertexShader = sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>" + SNAP_GLSL); };
-    m.customProgramCacheKey = () => key0 + (on ? "|ps1" : "");
+    const snap = on && !m.userData.noSnap, world = LOOK.ps1 && !m.userData.noPs1 && m !== normalMat;
+    m.onBeforeCompile = (sh, r) => { base.call(m, sh, r); ps1Shader(m, sh, snap, world); };
+    m.customProgramCacheKey = () => key0 + (snap ? "|ps1" : "") + (world ? "|ps1w" : "");
     m.needsUpdate = true; };
   [scene, overlay].forEach((sc) => sc.traverse((o) => { if (o.material) [].concat(o.material).forEach(touch); }));
   touch(normalMat);

@@ -12,7 +12,7 @@ const MJ = {
   pebble: envMat({ color: 0xa8a0a8, map: stoneTex, tri: 2.5, low: 0.0 }),
 };
 MJ.canopy.flatShading = true;
-{
+if (LOOK.ps1) ps1Jungle(); else {
   const r = rnd(733);
   const GREENS = [0x4e7a34, 0x5a8a3a, 0x3e6a30, 0x6a9640, 0x48703a, 0x7a9a48];
   const pick = (a) => a[(r() * a.length) | 0];

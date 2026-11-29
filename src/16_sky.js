@@ -14,7 +14,7 @@ const skyU = {
   zen: { value: new THREE.Color(0x0c0828) }, mid: { value: new THREE.Color(0x2c1866) }, hor: { value: new THREE.Color(0xa04878) }, sun: { value: new THREE.Color(0xff8a48) },
   cLit: { value: new THREE.Color(0xe06a98) }, cDark: { value: new THREE.Color(0x3a2068) }, sunDir: { value: SUN_DIR }, time: ENVU.uTime, cloud: { value: 1 }, dim: { value: 1 },
 };
-const skyDome = new THREE.Mesh(new THREE.SphereGeometry(240, 40, 20), new THREE.ShaderMaterial({
+const skyDome = LOOK.ps1 ? ps1Sky(skyU, SUN_DIR) : new THREE.Mesh(new THREE.SphereGeometry(240, 40, 20), new THREE.ShaderMaterial({
   uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
   vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = vec4(p.xy, p.w * 0.99999, p.w); }`,
   fragmentShader: `uniform vec3 zen; uniform vec3 mid; uniform vec3 hor; uniform vec3 sun; uniform vec3 cLit; uniform vec3 cDark; uniform vec3 sunDir; uniform float time; uniform float cloud; uniform float dim; varying vec3 vD;

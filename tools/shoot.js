@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Headless screenshots of the built page at chosen scene times.
    usage: node tools/shoot.js [--html snaptrap.html] [--out DIR] [--prefix shot] [--style color] [--sky moon]
-                              [--size 960x600] [--cam "x,y,z:lx,ly,lz"] [--models ps1|detailed] [--sheet] t1 t2 ...
+                              [--size 960x600] [--models ps1|detailed] [--cam "x,y,z:lx,ly,lz"] [--sheet] t1 t2 ...
    Uses tools/vendor/three-r128.min.js in place of the CDN copy (the sandbox may not reach cdnjs).
    Prints page errors; exit code 2 if any. --sheet also writes <prefix>_sheet.png (needs python3 + PIL). */
 const { chromium } = require('playwright');
