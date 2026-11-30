@@ -69,6 +69,8 @@ const vines = [
   { root: PIT.clone().addScaledVector(away, 0.95).addScaledVector(side, 0.3).setY(-0.9), t0: T_EDGE - 0.25, t1: T_EDGE + 0.15, tgt: "chest", r: 0.055, coil: 0.22, cutAt: T_BITEHIT + 0.2 },
   { root: PIT.clone().addScaledVector(away, 0.6).addScaledVector(side, 0.9).setY(-1.6), t0: T_BITE - 0.35, t1: T_BITE, tgt: "neck", r: 0.04, coil: 0.09, cutAt: T_BITEHIT + 0.2 },
 ].map((v, i) => {
+  { const dx = v.root.x - PIT.x, dz = v.root.z - PIT.z, h = Math.hypot(dx, dz) || 1, rw = funnelR(v.root.y) - 0.05;   // rooted in the funnel wall, not out in the hole where she hangs
+    v.root.x = PIT.x + dx / h * rw; v.root.z = PIT.z + dz / h * rw; }
   const im = new THREE.InstancedMesh(new THREE.ConeGeometry(0.016, 0.07, 4), M.tooth, THORN_N); im.castShadow = true; im.frustumCulled = false; scene.add(im);
   return { ...v, mesh: ropeTube(72, M.vine), stub: ropeTube(24, M.vine), thorns: im, i };
 });

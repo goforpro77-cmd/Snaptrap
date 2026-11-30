@@ -330,7 +330,7 @@ function legIKPass(P, t) {
   });
   selfPass(P, t);
   contactPass(P, t);
-  if (escapeAt !== null || t < T_IN) legsApart(P);                        // the floor may have pushed them back together
+  if (escapeAt !== null || t < T_IN) { legsApart(P); contactPass(P, t); }   // the floor may have pushed them together, and apart may be into the log
 }
 /* ---------- contactPass(P, t): nothing of her goes into the clearing floor or the log. Runs last in legIKPass (so on every applyPose,
    a pure function of the pose). Her hips, chest and head (and knees, which carry her when she kneels) lift the whole body onto the
@@ -359,13 +359,13 @@ function swingUp(bone, p, need) {                                          // tu
   bone.parent.getWorldQuaternion(_ctP); _ctQ2.copy(_ctP).invert().multiply(_ctQ).multiply(_ctP);
   bone.quaternion.premultiply(_ctQ2); bone.updateWorldMatrix(false, true);
 }
-const _ctHead = new V(0, 0.1, 0.02), _ctToe = new V(0, -0.035, 0.13), _ctHeel = new V(0, -0.04, -0.05), _ctTip = new V(0, -0.5, 0), _ctTail = new V(0, -0.1, 0), _ctShin = new V(0, -0.22, 0);
+const _ctHead = new V(0, 0.1, 0.02), _ctCrown = new V(0, 0.16, -0.04), _ctToe = new V(0, -0.035, 0.13), _ctHeel = new V(0, -0.04, -0.05), _ctTip = new V(0, -0.5, 0), _ctTail = new V(0, -0.1, 0), _ctShin = new V(0, -0.22, 0), _ctEar = new V(0, 0.13, 0), _ctHair = new V(0, -0.08, 0);
 const ctOn = (t) => escapeAt !== null || t < T_IN - 0.3;                // then she is in the creature (herContain)
 const wpt = (o, v, out = new V()) => (v ? out.copy(v).applyMatrix4(o.matrixWorld) : o.getWorldPosition(out));
 function contactBody(P, t) {                                               // before the leg IK, so planted feet stay planted
   if (!ctOn(t)) return;
   let lift = 0;
-  for (const [o, v, r] of [[R.pelvis, null, 0.12], [R.spine, null, 0.12], [R.neck, null, 0.1], [R.head, _ctHead, 0.11], [R.legL.kn, null, 0.065], [R.legR.kn, null, 0.065]]) lift = Math.max(lift, surfLift(wpt(o, v), r));
+  for (const [o, v, r] of [[R.pelvis, null, 0.12], [R.spine, null, 0.12], [R.neck, null, 0.1], [R.head, _ctHead, 0.11], [R.head, _ctCrown, 0.1], [R.legL.kn, null, 0.065], [R.legR.kn, null, 0.065]]) lift = Math.max(lift, surfLift(wpt(o, v), r));
   if (lift > 1e-4) { char.position.y += lift; char.updateMatrixWorld(true); }
 }
 function contactPass(P, t) {
@@ -373,8 +373,9 @@ function contactPass(P, t) {
   char.updateMatrixWorld(true);
   // legs: knee (thigh), then ankle / toe / heel (shin); standing, the soles are legIKPass's
   for (const L of [R.legL, R.legR]) {
+    const ik = L === R.legL ? P.ikFootL : P.ikFootR, planted = P.ground && ik && ik.w > 0.5;
     let n = surfLift(wpt(L.kn), 0.065); if (n > 1e-4) swingUp(L.hp, wpt(L.kn), n);
-    n = 0; let at = null; for (const [o, v, r] of P.ground ? [[L.kn, _ctShin, 0.06]] : [[L.ft, null, 0.055], [L.ft, _sole[0], 0.006], [L.ft, _sole[1], 0.006], [L.kn, _ctShin, 0.06]]) { const p = wpt(o, v), k = surfLift(p, r); if (k > n) { n = k; at = p; } }
+    n = 0; let at = null; for (const [o, v, r] of planted ? [[L.kn, _ctShin, 0.06]] : [[L.ft, null, 0.055], [L.ft, _sole[0], 0.006], [L.ft, _sole[1], 0.006], [L.kn, _ctShin, 0.06]]) { const p = wpt(o, v), k = surfLift(p, r); if (k > n) { n = k; at = p; } }
     if (n > 1e-4) swingUp(L.kn, at, n);
   }
   // arms: elbow (upper arm), then the hand and fingertips (forearm), then a held machete's blade (the wrist)
@@ -391,6 +392,9 @@ function contactPass(P, t) {
         const R0 = BP.r[i] + 0.02, d = capAxisDist(i, q.x, q.y, q.z); if (d < R0 && d > 1e-6) q.sub(_bpq).multiplyScalar(R0 / d).add(_bpq); }
       if (q.distanceToSquared(o) > 1e-8) swingTo(R.armL.hand, o, q); }
   }
+  // ears and hair locks lying on the dirt bend up off it
+  R.ears.forEach((e) => { const p = wpt(e, _ctEar), n = surfLift(p, 0.025); if (n > 1e-4) swingUp(e, p, n); });
+  R.hair.forEach((h) => { const p = wpt(h, _ctHair), n = surfLift(p, 0.03); if (n > 1e-4) swingUp(h, p, n); });
   // the tail: each bone lifts the next joint (the last its tip) onto the surface
   R.tail.forEach((b, i) => { const p = i < R.tail.length - 1 ? wpt(R.tail[i + 1]) : wpt(b, new V(0, -0.17, 0)), n = surfLift(p, 0.05); if (n > 1e-4) swingUp(b, p, n); });
 }
