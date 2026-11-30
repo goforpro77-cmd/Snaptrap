@@ -55,6 +55,9 @@ const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], 
   D.forEach((d, i) => { BP.r[i] = LOOK.ps1 ? d[7] + P1_PAD + (P1_ADD[d[8]] || 0) : d[7]; BP.part[i] = d[8]; BP.cl[i] = d[9]; });
   for (let k = 0; k <= 6; k++) { let i0 = BP.n, i1 = 0; D.forEach((d, i) => { if (d[9] === k) { i0 = Math.min(i0, i); i1 = Math.max(i1, i + 1); } }); BP.clusters.push({ c: new V(), R: 0, i0, i1 }); }
   BP.cc = new Float32Array(BP.clusters.length * 4); BP.m = new Float32Array(BP.n * 4); BP.ci0 = BP.clusters.map((C) => C.i0); BP.ci1 = BP.clusters.map((C) => C.i1); BP.nc = BP.clusters.length;
+  /* the gullet's wrap (bodyRayExitList) lies a few mm off the proxy: the parts whose mesh is not wholly inside its capsule (the ear tips, the boots,
+     the tail's fur, the chest strap's tabs) get that much more there */
+  const WALL_PAD = { earL: 0.02, earR: 0.02, chestL: 0.016, chestR: 0.016, footL: LOOK.ps1 ? 0.022 : 0.016, footR: LOOK.ps1 ? 0.022 : 0.016 }; BP.wp = new Float32Array(BP.n); BP.part.forEach((nm, i) => { BP.wp[i] = WALL_PAD[nm] || (nm.startsWith("tail") ? 0.014 : 0); });
 }
 const hyp3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
 const _bpv = new V(), WALL_SLACK = 0.2;   // a wall only goes round parts of her that start within its rest shape + this
@@ -161,9 +164,9 @@ function capsAcrossPlane(px, py, pz, nx, ny, nz, pad) {
 function bodyRayExitList(n, ox, oy, oz, dx, dy, dz, margin, maxEntry, from = 0) {
   let best = from; const M = BP.m;
   for (let k = 0; k < n; k++) { const i = BP_LIST[k];
-    const mx = M[i * 4] - ox, my = M[i * 4 + 1] - oy, mz = M[i * 4 + 2] - oz, al = mx * dx + my * dy + mz * dz, R1 = M[i * 4 + 3] + margin;
+    const mx = M[i * 4] - ox, my = M[i * 4 + 1] - oy, mz = M[i * 4 + 2] - oz, al = mx * dx + my * dy + mz * dz, R1 = M[i * 4 + 3] + margin + BP.wp[i];
     if (al + R1 <= best || mx * mx + my * my + mz * mz - al * al > R1 * R1) continue;
-    const e = capRayExit(i, ox, oy, oz, dx, dy, dz, BP.r[i] + margin); if (e > best && _bpE.v < maxEntry) best = e;
+    const e = capRayExit(i, ox, oy, oz, dx, dy, dz, BP.r[i] + margin + BP.wp[i]); if (e > best && _bpE.v < maxEntry) best = e;
   }
   return best;
 }
@@ -293,28 +296,34 @@ function herContain(tt) {
 }
 
 /* ---------- the sphincters' lobes give way: each lobe (a scaled sphere in its ring, local x pointing out from the ring's axis) slides out
-   along its spoke until no capsule of her is inside it (+ margin). Called after setSphincter, so it is a pure function of the pose. ---------- */
-function lobesAvoid(g, margin) {
+   along its spoke until no capsule of her is inside it (+ margin), nor the lens (`lens`, optional: kept LOBE_LENS clear). Called after
+   setSphincter, so it is a pure function of the pose and the lens. ---------- */
+const LOBE_LENS = 0.12;
+function lobesAvoid(g, margin, lens) {
   if (BP.t === null) return;
-  const gp = g.position, b = BP.box; if (gp.x < b[0] - 0.7 || gp.x > b[3] + 0.7 || gp.y < b[1] - 0.4 || gp.y > b[4] + 0.4 || gp.z < b[2] - 0.7 || gp.z > b[5] + 0.7) return;
+  const gp = g.position, b = BP.box, near = !(gp.x < b[0] - 0.7 || gp.x > b[3] + 0.7 || gp.y < b[1] - 0.4 || gp.y > b[4] + 0.4 || gp.z < b[2] - 0.7 || gp.z > b[5] + 0.7);
+  const lensNear = lens && lens.distanceTo(gp) < 0.9; if (!near && !lensNear) return;
   for (const m of g.children) {
-    const a = m.userData.a, ux = Math.cos(a), uz = Math.sin(a), sx = m.scale.x, sy = m.scale.y, sz = m.scale.z;
-    for (let it = 0; it < 3; it++) {
-      const cx = gp.x + m.position.x, cy = gp.y + m.position.y, cz = gp.z + m.position.z; let need = 0;
-      for (const C of BP.clusters) { if (Math.hypot(C.c.x - cx, C.c.y - cy, C.c.z - cz) > C.R + Math.max(sx, sy, sz) * 1.15 + margin) continue;
-        for (let i = C.i0; i < C.i1; i++) {
-          // the capsule axis in the lobe's unit-sphere frame: closest point to the centre
-          const o = i * 3, toL = (x, y, z) => [((x - cx) * ux + (z - cz) * uz) / sx, (y - cy) / sy, (-(x - cx) * uz + (z - cz) * ux) / sz];
-          const A = toL(BP.a[o], BP.a[o + 1], BP.a[o + 2]), B = toL(BP.b[o], BP.b[o + 1], BP.b[o + 2]);
-          const ex = B[0] - A[0], ey = B[1] - A[1], ez = B[2] - A[2], h = clamp(-(A[0] * ex + A[1] * ey + A[2] * ez) / ((ex * ex + ey * ey + ez * ez) || 1e-9), 0, 1);
-          const qx = A[0] + ex * h, qy = A[1] + ey * h, qz = A[2] + ez * h, dl = Math.hypot(qx, qy, qz) || 1e-6;
-          const wx = qx * sx, wy = qy * sy, wz = qz * sz, dw = Math.hypot(wx, wy, wz), surf = dw / dl;   // world distance from the centre along that bearing, and to the surface there
-          const gap = dw - surf * 1.12 - BP.r[i] - margin;                     // (the lobes bulge ~12% past the unit sphere)
-          if (gap < 0) need = Math.max(need, -gap / Math.max(0.35, -qx / dl));   // the spoke has to carry the lobe this far out
-        } }
-      if (need <= 1e-4) break;
-      m.position.x += ux * need; m.position.z += uz * need;
-    }
+    const a = m.userData.a, ux = Math.cos(a), uz = Math.sin(a), sx = m.scale.x, sy = m.scale.y, sz = m.scale.z, R0 = Math.max(sx, sy, sz) * 1.15 + margin;
+    const x0 = m.position.x, z0 = m.position.z;
+    const worst = (off) => {                                                // the deepest any of her (or the lens) is inside the lobe slid `off` out along its spoke
+      const cx = gp.x + x0 + ux * off, cy = gp.y + m.position.y, cz = gp.z + z0 + uz * off; let w = 0;
+      const toL = (x, y, z) => [((x - cx) * ux + (z - cz) * uz) / sx, (y - cy) / sy, (-(x - cx) * uz + (z - cz) * ux) / sz];
+      const seg = (A, B, r) => {                                            // a segment of radius r, in the lobe's unit-sphere frame: closest point to the centre
+        const ex = B[0] - A[0], ey = B[1] - A[1], ez = B[2] - A[2], h = clamp(-(A[0] * ex + A[1] * ey + A[2] * ez) / ((ex * ex + ey * ey + ez * ez) || 1e-9), 0, 1);
+        const qx = A[0] + ex * h, qy = A[1] + ey * h, qz = A[2] + ez * h, dl = Math.hypot(qx, qy, qz) || 1e-6;
+        const dw = Math.hypot(qx * sx, qy * sy, qz * sz), gap = dw - (dw / dl) * 1.12 - r - margin;   // world distance from the centre, less the surface there (the lobes bulge ~12% past the unit sphere)
+        if (gap < w) w = gap;
+      };
+      if (near) for (const C of BP.clusters) { if (Math.hypot(C.c.x - cx, C.c.y - cy, C.c.z - cz) > C.R + R0) continue;
+        for (let i = C.i0; i < C.i1; i++) { const o = i * 3; seg(toL(BP.a[o], BP.a[o + 1], BP.a[o + 2]), toL(BP.b[o], BP.b[o + 1], BP.b[o + 2]), BP.r[i]); } }
+      if (lensNear) { const L = toL(lens.x, lens.y, lens.z); seg(L, L, LOBE_LENS); }
+      return w;
+    };
+    if (worst(0) >= 0) continue;
+    let lo = 0, hi = 0.08; while (hi < 1.2 && worst(hi) < 0) { lo = hi; hi *= 2; }   // slide it out just far enough that it rests on her: bracket, then bisect
+    for (let k = 0; k < 9; k++) { const mid = (lo + hi) / 2; if (worst(mid) < 0) lo = mid; else hi = mid; }
+    m.position.x = x0 + ux * hi; m.position.z = z0 + uz * hi;
   }
 }
 

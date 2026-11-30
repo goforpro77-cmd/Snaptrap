@@ -53,6 +53,15 @@ Headless rendering is SwiftShader: slow (single-digit fps) but pixel-correct.
 Act IV collisions: `node tools/clip_check.js --html build.html [--t0 19.3 --t1 39 --dt 0.05]` steps the swallow and reports how far any
 vertex of her pokes out of the funnel, gullet or stomach walls (and into the sphincter lobes); `--at t1,t2` dumps single steps.
 It also reports the stomach's tentacles (every drawn ring as a sphere) against her body proxy and against the stomach wall.
+Contact: `node tools/contact_check.js --html build.html [--models ps1] [--rows]` measures the other side of it: how close the gullet and the two
+sphincters' lobes come onto her proxy (per ring crossing her: its nearest vertex, all its vertices, the share within 4 cm) over the throat,
+the gullet and the cardia. The gullet wraps her (12a `gulWrap`, `gulPass`): each spoke of a ring crossing her comes in toward where it
+leaves her proxy + `GUL_MG` (12 mm detailed, 30 mm PS1; `BP.wp` pads the ear tips, boots, tail and chest strap), dilated round the ring so a
+spoke that misses her (between her legs) falls away from its neighbours gradually; snug at rest (0.84 of the way) and slammed fully home on
+each beat. `gulBeat` (10_pose.js) is a blow, ~60 ms attack and ~0.2 s release, and `gulJolt` its impact: her pose is knocked down the tube
+and folds on it. The sphincters stay near shut while she is in them (the lobes ride on her: `lobesAvoid` slides each one out just far
+enough, by bisection, and also clear of the lens). The stomach's dome and neck are kept out of the gullet's lower run (onto its underside),
+and the neck no longer goes round the parts of her still lying in the tube.
 
 Whole-film collisions: `node tools/clip_all.js --html build.html [--models ps1] [--dt 0.05] [--esc 13,16.6] [--only ground,log,self,gear,vine,prop,maw] [--at t1,t2]`
 steps whole frames over 0..53.4 s and both escape branches and reports, per category and part, how deep anything goes through: her vertices under
@@ -99,6 +108,8 @@ hands reach for the lens), "Losing it (her face)" (`sAt` holds the lens where sh
 squeeze (her face)", and "Her face: the second mouth". "Follow her" down the tube never comes in, behind her, past what of her reaches
 up it (her hands, clawing at the brace) plus a margin. `gutOpen` keeps the gullet's core counted as free space until `T_FALL` + 0.9, so
 a follow lens that came down the tube after her leaves it on the spring instead of being thrown into the chamber's neck in one frame.
+Inside the creature the follow lens is never held above `groundH` (that is the open ground past the pit's rim: it once threw the lens up
+through the flesh to y 0.12 from the cardia on), and it is kept ~2 cm inside free space so the operator sway cannot take it into a wall.
 **Frame order** (17_game.js `frameBody`): pose -> `placeCam(P)` -> `pitAnim` / `gutAnim` (+ tentacles) -> ... -> `placeCam(P)` again (or the follow
 camera) -> shake -> render. The walls and tentacles keep clear of `cam.position`, so the lens has to be this frame's before they run.
 

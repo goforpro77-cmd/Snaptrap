@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /* Headless screenshots of the built page at chosen scene times.
    usage: node tools/shoot.js [--html snaptrap.html] [--out DIR] [--prefix shot] [--style color] [--sky moon]
-                              [--size 960x600] [--models ps1|detailed] [--cam "x,y,z:lx,ly,lz"] [--sheet] t1 t2 ...
+                              [--size 960x600] [--models ps1|detailed] [--cam "x,y,z:lx,ly,lz"] [--sheet] [--clean] t1 t2 ...
    Uses tools/vendor/three-r128.min.js in place of the CDN copy (the sandbox may not reach cdnjs).
-   Prints page errors; exit code 2 if any. --sheet also writes <prefix>_sheet.png (needs python3 + PIL). */
+   Prints page errors; exit code 2 if any. --clean hides the UI panels. --sheet also writes <prefix>_sheet.png (needs python3 + PIL). */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 const a = process.argv.slice(2), opt = { html: 'snaptrap.html', out: 'shots', prefix: 'shot', style: 'color', sky: null, size: '960x600', cam: null, sheet: false, models: null }, ts = [];
-for (let i = 0; i < a.length; i++) { if (a[i] === '--sheet') opt.sheet = true; else if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i]; else ts.push(a[i]); }
+for (let i = 0; i < a.length; i++) { if (a[i] === '--sheet') opt.sheet = true; else if (a[i] === '--clean') opt.clean = true; else if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i]; else ts.push(a[i]); }
 if (!ts.length) ts.push('2', '6', '11', '15', '17.5', '22');
 (async () => {
   const [W, H] = opt.size.split('x').map(Number);
@@ -19,7 +19,7 @@ if (!ts.length) ts.push('2', '6', '11', '15', '17.5', '22');
   if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
   const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + String(e.stack || e).slice(0, 1500))); p.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED|ERR_ABORTED/.test(m.text())) errs.push('console: ' + m.text()); });
   const tLoad = Date.now(); await p.goto('file://' + path.resolve(opt.html), { timeout: 300000 }); console.log('load ms: ' + (Date.now() - tLoad)); await p.waitForTimeout(1500);
-  await p.evaluate(`(() => { const s = window.__st; s.start('director'); s.style(${JSON.stringify(opt.style)}); ${opt.sky ? `s.sky(${JSON.stringify(opt.sky)});` : ''} document.querySelectorAll('details.panel').forEach((d) => d.open = false); })()`).catch((e) => errs.push('setup: ' + e));
+  await p.evaluate(`(() => { const s = window.__st; s.start('director'); s.style(${JSON.stringify(opt.style)}); ${opt.sky ? `s.sky(${JSON.stringify(opt.sky)});` : ''} document.querySelectorAll('details.panel').forEach((d) => d.open = false); ${opt.clean ? "document.body.classList.add('clean');" : ''} })()`).catch((e) => errs.push('setup: ' + e));
   const files = [];
   for (const t of ts) {
     await p.evaluate(`(() => { const s = window.__st; s.setT(${t}); ${opt.cam ? `s.camAt(${JSON.stringify(opt.cam.split(':')[0].split(',').map(Number))}, ${JSON.stringify(opt.cam.split(':')[1].split(',').map(Number))});` : ''} })()`).catch((e) => errs.push('setT: ' + e));

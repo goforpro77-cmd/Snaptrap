@@ -278,12 +278,21 @@ function followCam(dt) {
   }
   if (FC.snap || seek) { FC.p.copy(goal); FC.v.set(0, 0, 0); FC.look.copy(T); FC.snap = false; }
   else { spring3(FC.p, FC.v, goal, gut ? 9 : 24, dt); FC.look.lerp(T, 1 - Math.exp(-(gut ? 12 : 30) * dt)); }
-  if (gut) { if (gutClear(FC.p, t) < -0.05) { gutProject(FC.p, t, FC.p); FC.v.multiplyScalar(0.5); } pushOutOfHer(FC.p, 0.08); }
+  if (gut) {                                                             // never in a wall: off her, then back into free space (a deep miss also bleeds the spring)
+    pushOutOfHer(FC.p, 0.08); const c = gutClear(FC.p, t);
+    if (c < 0.004) { gutProject(FC.p, t, FC.p); if (c < -0.05) FC.v.multiplyScalar(0.5); }
+    for (let k = 0, c1 = gutClear(FC.p, t); k < 4 && c1 < 0.02; k++) {   // and a hair in from the margin, up the clearance's own slope: the operator's sway (17_game) adds up to ~1 cm
+      const e = 0.01, g = new V(gutClear(_gf.copy(FC.p).setX(FC.p.x + e), t) - c1, gutClear(_gf.copy(FC.p).setY(FC.p.y + e), t) - c1, gutClear(_gf.copy(FC.p).setZ(FC.p.z + e), t) - c1);
+      if (g.lengthSq() < 1e-10) break; FC.p.addScaledVector(g.normalize(), 0.02 - c1 + 0.002); c1 = gutClear(FC.p, t);
+    }
+  }
   // the drop: a lens still in the bottom of the gullet would look past the cardia's lip into the wall; draw it in to the tube's axis so it
   // looks straight down through the opening after her (and leaves the tube from its middle when it swings out into the chamber)
   const drop = gut ? sm(T_FALL - 0.3, T_FALL - 0.05, t) * (1 - sm(T_FALL + 0.55, T_FALL + 0.9, t)) : 0;
   if (drop > 0) { const n = gulNear(FC.p); if (n.d < 0.5 && n.s > 0.6) { FC.p.lerp(gcAt(n.s, _gq), Math.min(1, 12 * dt) * drop); } }
-  else { const g = groundH(FC.p.x, FC.p.z) + 0.12; if (FC.p.y < g) FC.p.y = g; }
+  // outside only: held above the ground. Inside, groundH is the funnel near the pit but the open ground (y 0) past its rim, so applying it
+  // to a lens down the lower gullet / over the chamber threw it up through the flesh to the surface (the follow broke from the cardia on)
+  if (!gut) { const g = groundH(FC.p.x, FC.p.z) + 0.12; if (FC.p.y < g) FC.p.y = g; }
   const behind = Math.cos(orbit.phi) > 0, upW = fr === "tube" ? tubeFrame(herS(t)).gu.multiplyScalar(behind ? -1 : 1).add(new V(0, behind ? -0.15 : 0.35, 0)).normalize() : new V(0, 1, 0);   // straight down the throat has no world up; from behind her head the lens rolls so her face reads upright, as tubeShot does
   {                                                                       // roll toward the wanted up about the view axis (a straight lerp can pass through zero on a half-turn)
     const vd = FC.look.clone().sub(FC.p).normalize(), a0 = FC.up.clone().addScaledVector(vd, -FC.up.dot(vd)), a1 = upW.clone().addScaledVector(vd, -upW.dot(vd));
