@@ -3,7 +3,7 @@
 <title>Snaptrap</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Silkscreen&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Silkscreen&family=Kanit:ital,wght@1,800;1,900&family=Bebas+Neue&family=VT323&display=swap">
 <style>
 /* Snaptrap II — full-bleed dithered scene. UI is ink-on-paper, square, no gradients. */
 :root {
@@ -138,14 +138,83 @@ body.clean #skip { display: none !important; }
 #toast.show { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { #card h1, #qte button, #qte.danger .qlabel, #title .press, #coin, #bark.loud, #grip.low .lbl { animation: none; } #card, #title { transition: none; } }
 @media (max-width: 760px) { #knobs { width: auto; max-width: calc(100% - 24px); } #director { width: min(250px, calc(100% - 24px)); top: auto; bottom: 110px; max-height: 40vh; } #grip { width: 110px; } }
+/* ---------- VHS '80s (body[data-style="vhs80"]): the title and end cards as a painted pulp poster / VHS box, the deck's OSD ----------
+   Everything here is gated on the style; .v80 blocks are hidden under every other style, so those keep their old cards. */
+:root { --v80-mag: #ff2a9a; --v80-teal: #18d0c8; --v80-amber: #ffa040; --v80-cream: #f6e6c4; --v80-night: #0b0716;
+  --font-chrome: "Kanit", "Arial Black", Impact, "Helvetica Neue", sans-serif; --font-bill: "Bebas Neue", "Oswald", Impact, "Arial Narrow", sans-serif; --font-osd: "VT323", "IBM Plex Mono", ui-monospace, monospace; }
+.v80 { display: none; }
+.pcol { display: contents; }                                             /* the poster's two columns on wide screens; transparent otherwise */
+body[data-style="vhs80"] .v80 { display: block; }
+#osd { position: fixed; z-index: 4; left: calc(28px + env(safe-area-inset-left, 0px)); top: calc(var(--lb) + 64px + env(safe-area-inset-top, 0px)); font: 400 clamp(24px, 4.2vw, 40px)/1 var(--font-osd); color: #f4f4f4; letter-spacing: .08em; text-shadow: 2px 2px 0 rgba(0,0,0,.55), 0 0 6px rgba(160,220,255,.35); pointer-events: none; }
+body[data-style="vhs80"] #title { background: radial-gradient(ellipse at 50% 40%, rgba(40,6,40,.25), rgba(5,2,10,.7) 75%); }
+body[data-style="vhs80"] #title .inner { position: relative; box-sizing: border-box; width: min(560px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; gap: 10px; padding: 18px 18px 14px;
+  background: linear-gradient(180deg, rgba(11,7,22,.94), rgba(26,6,30,.94) 60%, rgba(40,10,16,.94)); border: 2px solid var(--v80-cream); outline: 5px solid var(--v80-night); box-shadow: 0 0 0 7px var(--v80-mag), 0 18px 50px rgba(0,0,0,.7); }
+.v80.kicker { font: 400 clamp(11px, 2.4vw, 14px)/1.2 var(--font-bill); letter-spacing: .32em; color: var(--v80-cream); opacity: .85; }
+.v80.tagline { font: italic 600 clamp(14px, 3.4vw, 19px)/1.25 Georgia, "Times New Roman", serif; color: var(--v80-amber); text-shadow: 0 0 10px rgba(255,120,40,.45); max-width: 30ch; }
+body[data-style="vhs80"] #title h1, body[data-style="vhs80"] #card h1, .v80.chrome { margin: 0; font: italic 900 clamp(48px, min(15vw, 92px), 92px)/0.92 var(--font-chrome); letter-spacing: .01em; color: transparent; text-shadow: none;
+  background: linear-gradient(180deg, #fff8ff 0%, #a8ecff 24%, #2a4a9a 47%, #140a2a 50%, #ffcf9a 53%, #ff7a2a 72%, #fff0c0 100%); -webkit-background-clip: text; background-clip: text;
+  -webkit-text-stroke: 1.5px #2a0830; filter: drop-shadow(0 3px 0 var(--v80-mag)) drop-shadow(0 0 14px rgba(255,42,154,.5)); transform: skewX(-7deg); padding: 0 .12em; animation: none; }
+body[data-style="vhs80"] #card h1 { font-size: clamp(36px, min(8.5vw, 11vh), 88px); white-space: nowrap; }
+body[data-style="vhs80"] #card { place-items: start center; padding-top: calc(var(--gap) + env(safe-area-inset-top, 0px)); }
+@media (max-height: 700px) { body[data-style="vhs80"] #card .v80.billing { display: none; } }
+.v80.chrome { font-size: clamp(22px, 5vw, 40px); }
+body[data-style="vhs80"] #title .tag, body[data-style="vhs80"] #card .sub { font: 400 clamp(14px, 3vw, 18px)/1 var(--font-bill); letter-spacing: .3em; color: var(--v80-night); background: linear-gradient(90deg, var(--v80-amber), var(--v80-mag)); border: 0; padding: 5px 12px; }
+.v80.art { width: 100%; height: clamp(70px, 20vh, 190px); border: 1px solid rgba(246,230,196,.5); }
+@media (min-width: 860px) { body[data-style="vhs80"] #title .inner { width: min(980px, calc(100% - 48px)); grid-template-columns: 1.15fr 1fr; align-items: center; column-gap: 26px; }
+  body[data-style="vhs80"] #title .pcol { display: grid; justify-items: center; gap: 10px; }
+  body[data-style="vhs80"] #title .art { height: clamp(90px, 26vh, 230px); } }
+body[data-style="vhs80"] #title .press { font: 400 clamp(20px, 4.6vw, 28px)/1 var(--font-bill); letter-spacing: .24em; color: var(--v80-night); background: linear-gradient(180deg, #ffe3a0, var(--v80-amber) 55%, #e8507a); border: 2px solid var(--v80-cream); margin-top: 4px; padding: 10px 22px; animation: v80glow 1.8s ease-in-out infinite; }
+body[data-style="vhs80"] #title .press:hover { filter: brightness(1.12); }
+@keyframes v80glow { 50% { box-shadow: 0 0 18px rgba(255,160,64,.7); } }
+body[data-style="vhs80"] #title .row button, body[data-style="vhs80"] #card button { font-family: var(--font-bill); font-size: 15px; letter-spacing: .14em; color: var(--v80-cream); background: rgba(11,7,22,.8); border-color: var(--v80-cream); }
+body[data-style="vhs80"] #title .row button:hover, body[data-style="vhs80"] #card button:hover { color: var(--v80-night); background: var(--v80-cream); }
+body[data-style="vhs80"] #title .deaths { font: 400 14px var(--font-osd); letter-spacing: .12em; color: var(--v80-teal); opacity: 1; }
+body[data-style="vhs80"] #title .creds { color: var(--v80-cream); opacity: .7; }
+.v80.billing { font: 400 clamp(11px, 2.4vw, 14px)/1.2 var(--font-bill); letter-spacing: .05em; color: var(--v80-cream); opacity: .78; text-transform: uppercase; max-width: 46ch; margin: 2px 0; }
+.v80.billing b { font-size: 1.45em; letter-spacing: .02em; font-weight: 400; }
+body[data-style="vhs80"] .v80.rating { display: flex; }
+.v80.rating { align-items: stretch; gap: 0; border: 2px solid var(--v80-cream); color: var(--v80-cream); text-align: left; max-width: 340px; }
+.v80.rating b { font: 400 30px/1 var(--font-bill); padding: 4px 10px; background: var(--v80-cream); color: var(--v80-night); display: grid; place-items: center; }
+.v80.rating span { font: 400 11px/1.25 var(--font-bill); letter-spacing: .1em; padding: 4px 8px; display: grid; align-content: center; }
+body[data-style="vhs80"] #card .inner { box-sizing: border-box; width: min(680px, calc(100% - 24px)); max-height: calc(100% - 120px - env(safe-area-inset-bottom, 0px)); margin-top: 6px; overflow: auto; gap: 10px; padding: 18px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(11,7,22,.72), rgba(26,6,30,.8)); border: 2px solid var(--v80-cream); outline: 5px solid var(--v80-night); box-shadow: 0 0 0 7px var(--v80-mag); }
+body[data-style="vhs80"] #stats { background: rgba(11,7,22,.85); border-color: var(--v80-cream); color: var(--v80-cream); }
+@media (max-width: 760px) { body[data-style="vhs80"] #card { padding-top: calc(52px + env(safe-area-inset-top, 0px)); } }
+@media (max-width: 420px) { body[data-style="vhs80"] #title .inner, body[data-style="vhs80"] #card .inner { padding: 14px 10px 12px; box-shadow: 0 0 0 4px var(--v80-mag); outline-width: 3px; } .v80.rating span { font-size: 10px; } }
+@media (max-height: 640px) and (min-width: 600px) { .v80.art { height: clamp(56px, 14vh, 120px); } body[data-style="vhs80"] #title .creds { display: none; } }
+@media (prefers-reduced-motion: reduce) { body[data-style="vhs80"] #title .press { animation: none; } }
 </style>
 
 <canvas id="view" aria-label="Animated scene: a serval explorer is caught by a carnivorous pit in a jungle clearing. Drag to look around."></canvas>
 
 <div id="title">
   <div class="inner">
+   <div class="pcol pa">
+    <div class="v80 kicker">NIGHTSHADE PICTURES PRESENTS</div>
+    <div class="v80 tagline">In the jungle, something is always hungry.</div>
     <h1>SNAPTRAP</h1>
     <div class="tag">A GAME OVER IN FOUR ACTS</div>
+    <svg class="v80 art" viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="v80sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1a3a"/><stop offset=".45" stop-color="#7a1a6a"/><stop offset=".75" stop-color="#ff4a6a"/><stop offset="1" stop-color="#ffb04a"/></linearGradient>
+        <linearGradient id="v80sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a0"/><stop offset="1" stop-color="#ff5a7a"/></linearGradient>
+        <linearGradient id="v80maw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a0a2a"/><stop offset="1" stop-color="#14030c"/></linearGradient>
+        <radialGradient id="v80throat" cx=".5" cy=".3" r=".7"><stop offset="0" stop-color="#ff3a8c"/><stop offset=".5" stop-color="#5a0620"/><stop offset="1" stop-color="#0a0206"/></radialGradient>
+      </defs>
+      <rect width="400" height="190" fill="url(#v80sky)"/>
+      <circle cx="200" cy="112" r="58" fill="url(#v80sun)"/>
+      <g fill="#7a1a6a"><rect x="130" y="104" width="140" height="4"/><rect x="130" y="116" width="140" height="6"/><rect x="130" y="130" width="140" height="8"/></g>
+      <path d="M150 150 L200 96 L250 150 Z" fill="#1a0a24"/><path d="M190 106 h20 v10 h-20z" fill="#2a0e30"/>
+      <path d="M0 150 C30 120 50 140 70 110 C80 130 100 120 110 150 Z M290 150 C300 118 330 132 340 104 C356 126 380 112 400 128 L400 150 Z" fill="#0e0618"/>
+      <g fill="#0a0410"><path d="M0 190 V120 C14 128 22 112 34 122 C30 104 48 96 52 82 C58 100 50 118 64 126 C76 118 70 100 86 92 C84 112 92 126 82 140 L96 190Z"/><path d="M400 190 V110 C386 118 380 104 366 112 C370 94 352 88 348 74 C342 92 350 110 336 118 C326 112 330 96 314 90 C316 108 308 122 318 136 L304 190Z"/></g>
+      <path d="M92 190 C100 150 120 132 144 128 L156 150 L170 124 L184 146 L200 120 L216 146 L230 124 L244 150 L256 128 C280 132 300 150 308 190 Z" fill="url(#v80maw)" stroke="#ff2a9a" stroke-width="1.5"/>
+      <ellipse cx="200" cy="176" rx="74" ry="24" fill="url(#v80throat)"/>
+      <g fill="#f6e6c4"><path d="M140 164 l6 14 l5-14z M156 160 l5 16 l5-16z M172 158 l5 16 l5-16z M190 157 l5 17 l5-17z M206 157 l5 17 l5-17z M222 158 l5 16 l5-16z M238 160 l5 16 l5-16z M252 164 l5 14 l6-14z"/></g>
+      <g stroke="#bff6e6" stroke-width="1.6" fill="none" opacity=".75"><path d="M161 176 C162 184 160 188 161 190"/><path d="M196 174 C198 182 195 186 197 190"/><path d="M232 176 C233 183 231 187 233 190"/></g>
+      <g stroke="#0a0410" stroke-width="5" fill="none" stroke-linecap="round"><path d="M100 190 C90 160 70 150 48 154"/><path d="M300 190 C312 160 334 152 356 158"/></g>
+    </svg>
+   </div>
+   <div class="pcol pb">
     <div class="deaths" id="deaths"></div>
     <button class="press" id="start" type="button">PRESS START</button>
     <div class="row">
@@ -153,17 +222,25 @@ body.clean #skip { display: none !important; }
       <button id="t-director" type="button">Director's cut</button>
       <button id="t-photo" type="button">Photo mode</button>
     </div>
+    <div class="v80 billing">Nightshade Pictures presents a Pit Productions picture &nbsp;<b>SNAPTRAP</b>&nbsp; starring <b>THE PIT</b> and <b>THE EXPLORER</b> &middot; music by Oscillator One &middot; creature effects by the Gullet Shop &middot; photographed in Procedural Color &middot; directed by a camera that will not look away</div>
+    <div class="v80 rating" role="img" aria-label="Fictional rating: R, for creature violence, peril and slime"><b>R</b><span>RESTRICTED &middot; NOT A REAL RATING<br>FOR CREATURE VIOLENCE, JUNGLE PERIL AND SLIME</span></div>
     <p class="creds">Mash SPACE or tap to break free. Hit E (or tap the ring) when the slash prompt appears. Drag to look around; WASD to fly, F to follow her. Sound is procedural; use headphones.</p>
+   </div>
   </div>
 </div>
 <div id="coin" hidden>INSERT COIN</div>
+<div id="osd" hidden aria-hidden="true">PLAY &#9654;</div>
 
 <div id="card" aria-live="polite">
   <div class="inner">
+    <div class="v80 chrome" aria-hidden="true">SNAPTRAP</div>
     <h1 id="cardTitle">GAME OVER</h1>
+    <div class="v80 tagline">In the jungle, something is always hungry.</div>
     <div class="sub" id="cd">CONTINUE? 9</div>
     <div id="stats"></div>
     <div class="row"><button id="cont">CONTINUE</button><button id="cardTitleBtn">TITLE</button></div>
+    <div class="v80 billing">Nightshade Pictures presents a Pit Productions picture &nbsp;<b>SNAPTRAP</b>&nbsp; starring <b>THE PIT</b> and <b>THE EXPLORER</b> &middot; music by Oscillator One &middot; creature effects by the Gullet Shop &middot; photographed in Procedural Color &middot; directed by a camera that will not look away</div>
+    <div class="v80 rating" role="img" aria-label="Fictional rating: R, for creature violence, peril and slime"><b>R</b><span>RESTRICTED &middot; NOT A REAL RATING<br>FOR CREATURE VIOLENCE, JUNGLE PERIL AND SLIME</span></div>
   </div>
 </div>
 
@@ -219,6 +296,7 @@ body.clean #skip { display: none !important; }
         <option value="thermal">Thermal scope</option>
         <option value="blueprint">Blueprint</option>
         <option value="vhs">Found footage</option>
+        <option value="vhs80">VHS '80s</option>
       </select></div>
     <div class="ctl"><label for="palette">Palette</label>
       <select id="palette">
@@ -342,6 +420,7 @@ const STYLES = {
   thermal:   { id: 9,  fog: 0x000000, filter: "linear", pix: 2 },
   blueprint: { id: 10, fog: 0x0a1a3a, filter: "nearest", pix: 2 },
   vhs:       { id: 5,  fog: 0x05080a, filter: "linear", pix: 2 },
+  vhs80:     { id: 11, fog: 0x160a1e, filter: "linear", pix: 1.75 },   // VHS '80s: tape post (15_post) + colour gels, slime, OSD, synth score (16b_vhs80.js)
 };
 const PALETTES = { sepia: ["#2c2117", "#efe2c6"], cyan: ["#333319", "#e5ffff"], mac: ["#1b1b1b", "#f1efe4"], amber: ["#211000", "#ffb21e"], green: ["#06170b", "#46ff74"], blood: ["#1a0606", "#f0d6c8"], bone: ["#0b0b0b", "#e9dfc4"], moss: ["#10190e", "#c9d9a0"] };
 const DIFF = { easy: { gain: 0.1, drain: 0.06, deep: 1 }, normal: { gain: 0.07, drain: 0.1, deep: 1 }, hard: { gain: 0.045, drain: 0.16, deep: 1 }, nightmare: { gain: 0.0, drain: 0.3, deep: 0 } };
@@ -423,7 +502,7 @@ const lerp3 = (a, b, u) => a.clone().lerp(b, u);
 /* ===== 03_audio.js ===== */
 /* ---------- procedural audio: everything is synthesized, nothing is loaded ---------- */
 const AU = (() => {
-  let ctx = null, master = null, bus = {}, amb = null, heart = null, started = false, muf = null, breath = null, panicS = 0;
+  let ctx = null, master = null, bus = {}, amb = null, heart = null, started = false, muf = null, breath = null, panicS = 0, score = null;
   const now = () => ctx.currentTime;
   function noiseBuf(sec = 2) { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * sec), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }
   let NB = null;
@@ -458,7 +537,21 @@ const AU = (() => {
     const br = loopN(1, "bandpass", 1200, 1.4), br2 = ctx.createBiquadFilter(); br2.type = "highpass"; br2.frequency.value = 500; br.g.disconnect(); br.g.connect(br2); br2.connect(bus.amb);
     breath = { fl: br.fl, g: br.g, ph: 0 };
     amb = { cg, dg, wg, churn, wet, hiss, fizz, tn1, tn2, tg }; heart = { g: hb, last: -1, ph: 0 };
+    // the score (the VHS '80s style only: update() gets score = 0 otherwise): an analog-synth bed mixed under everything. A detuned saw
+    // drone on D with a square sub, through a slowly swept resonant low-pass that opens with the danger; over it a 16th-note arpeggio
+    // (D minor, B-flat, C) that comes in, brightens and quickens as she gets into trouble, with a tape-ish echo
+    const sf = ctx.createBiquadFilter(); sf.type = "lowpass"; sf.frequency.value = 160; sf.Q.value = 5; const sg = ctx.createGain(); sg.gain.value = 0; sf.connect(sg); sg.connect(bus.amb);
+    for (const [f, type, g] of [[73.42, "sawtooth", 0.5], [73.42 * 1.0067, "sawtooth", 0.5], [36.71, "square", 0.35], [110.0 * 0.997, "sawtooth", 0.22]]) { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; const og = ctx.createGain(); og.gain.value = g; o.connect(og); og.connect(sf); o.start(); }
+    const slfo = ctx.createOscillator(); slfo.frequency.value = 0.07; const slg = ctx.createGain(); slg.gain.value = 60; slfo.connect(slg); slg.connect(sf.frequency); slfo.start();
+    const af = ctx.createBiquadFilter(); af.type = "lowpass"; af.frequency.value = 900; af.Q.value = 7; const ag = ctx.createGain(); ag.gain.value = 1; af.connect(ag); ag.connect(bus.amb);
+    const dl = ctx.createDelay(1); dl.delayTime.value = 0.36; const fb = ctx.createGain(); fb.gain.value = 0.34; const dlf = ctx.createBiquadFilter(); dlf.type = "lowpass"; dlf.frequency.value = 1400; const wetg = ctx.createGain(); wetg.gain.value = 0.4;
+    ag.connect(dl); dl.connect(dlf); dlf.connect(fb); fb.connect(dl); dlf.connect(wetg); wetg.connect(bus.amb);
+    score = { sf, sg, af, next: 0, step: 0, lv: 0 };
   }
+  const ARP = [146.83, 220, 293.66, 220, 174.61, 220, 261.63, 220, 146.83, 220, 293.66, 349.23, 293.66, 220, 174.61, 220,
+               116.54, 174.61, 233.08, 174.61, 146.83, 174.61, 233.08, 293.66, 130.81, 196, 261.63, 196, 164.81, 196, 261.63, 329.63];
+  function arpNote(t0, f, len, g) { const o = ctx.createOscillator(); o.type = "square"; o.frequency.value = f; const o2 = ctx.createOscillator(); o2.type = "sawtooth"; o2.frequency.value = f * 1.004;
+    const gn = ctx.createGain(); env(gn, t0, 0.004, g, len * 1.6); o.connect(gn); o2.connect(gn); gn.connect(score.af); o.start(t0); o2.start(t0); o.stop(t0 + len * 1.7 + 0.05); o2.stop(t0 + len * 1.7 + 0.05); }
   const env = (g, t0, a, peak, d, end = 0.0001) => { g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(end, t0 + a + d); };
   function noise(t0, { f = 1000, q = 1, type = "bandpass", a = 0.005, d = 0.2, g = 0.5, rate = 1, sweep = null } = {}) {
     const s = ctx.createBufferSource(); s.buffer = NB; s.playbackRate.value = rate; s.loop = true;
@@ -535,7 +628,7 @@ const AU = (() => {
   const glide = (param, v, tc = 0.05) => param.setTargetAtTime(v, ctx.currentTime, tc);
   /* beds, once a frame. panic 0..1 (her face and body: 17_game) drives the heart and the breath; flesh 0..1 the stomach's churn, crush 0..1 the
      wave squeezing down it right now, acid 0..1 the pool's hiss, tension 0..1 the rising tone, muffle 0..1 the ear going under. */
-  function update(dt, { crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, muffle = 0 }) {
+  function update(dt, { crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, muffle = 0, score: scoreAmt = 0 }) {
     if (!ctx) return;
     master.gain.value += ((S.sound ? S.vol : 0) - master.gain.value) * Math.min(1, dt * 6);
     amb.cg.gain.value = crickets * 0.06; amb.dg.gain.value = drone * 0.35; amb.wg.gain.value = 0.05 + wind * 0.12;
@@ -552,10 +645,18 @@ const AU = (() => {
     breath.ph = (breath.ph + dt * rate) % 1;
     const inn = breath.ph < 0.42, u = inn ? breath.ph / 0.42 : (breath.ph - 0.42) / 0.58, e = Math.pow(Math.sin(Math.PI * u), 1.5);
     glide(breath.g.gain, amt * e * (inn ? 0.085 : 0.06) * (0.6 + 0.6 * panicS), 0.02); glide(breath.fl.frequency, inn ? 1500 + 700 * u : 1100 - 350 * u, 0.03);
+    // the score: the drone swells and opens with the danger; the arpeggio is scheduled a little ahead on the audio clock
+    const sv = clamp(scoreAmt, 0, 1); score.lv = sv;
+    glide(score.sg.gain, 0.07 * Math.min(1, sv * 1.8), 0.5); glide(score.sf.frequency, 150 + 1100 * sv * sv, 0.4); glide(score.af.frequency, 700 + 1800 * sv, 0.3);
+    if (sv > 0.3 && S.sound) {
+      const len = 60 / (92 + 46 * sv) / 4, g = 0.018 + 0.03 * sv;
+      if (score.next < now()) score.next = now() + 0.03;
+      while (score.next < now() + 0.12) { arpNote(score.next, ARP[score.step % ARP.length], len, g * (score.step % 4 === 0 ? 1.25 : 1)); score.next += len; score.step++; }
+    } else score.next = 0;
   }
   /* for tests: run every effect once without fire()'s catch and report what threw; state of the context and the beds */
   function selfTest() { const errs = []; if (!ctx) return ["no AudioContext"]; for (const k in FX) { try { FX[k](now() + 0.01); } catch (e) { errs.push(k + ": " + e.message); } } return errs; }
-  const probe = () => (ctx ? { state: ctx.state, muffle: muf.frequency.value, churn: amb.churn.g.gain.value, hiss: amb.hiss.g.gain.value, tension: amb.tg.gain.value, breath: breath.g.gain.value, panic: panicS } : null);
+  const probe = () => (ctx ? { state: ctx.state, muffle: muf.frequency.value, churn: amb.churn.g.gain.value, hiss: amb.hiss.g.gain.value, tension: amb.tg.gain.value, breath: breath.g.gain.value, panic: panicS, score: score.lv, scoreGain: score.sg.gain.value } : null);
   return { start, fire, update, selfTest, probe, get ready() { return !!ctx; } };
 })();
 
@@ -2385,7 +2486,8 @@ const poolTex = fleshTex(256, 256, (g, w, h) => {
 /* -- the flesh shader: three.js Phong plus veins that pulse (a wave travelling down them), a wet rim that reads as
       translucency, and glow from the deep throat. Added through onBeforeCompile; the hook survives the PS1 style's own
       onBeforeCompile (setSnap assigns one to every material) by chaining it. Fragment-only, so the outline pass agrees. -- */
-const fleshU = { uTime: { value: 0 }, uBeat: { value: 0 }, uHunger: { value: 0 } };
+const fleshU = { uTime: { value: 0 }, uBeat: { value: 0 }, uHunger: { value: 0 },
+  uSlime: { value: 0 }, uSlimeA: { value: new THREE.Color(0xff2a9a) }, uSlimeB: { value: new THREE.Color(0x18d0c8) } };   // the VHS '80s wet coat (16b_vhs80.js sets it; 0 = off)
 const FLESH_FRAG = `
   { vec2 vuv = vUv * uVeinRep; float vm = texture2D(uVein, vuv).r;
     float trav = pow(0.5 + 0.5 * sin(vuv.y * uWaveK + uTime * uWave), 4.0);
@@ -2393,7 +2495,14 @@ const FLESH_FRAG = `
     float fr = 1.0 - abs(dot(normal, normalize(vViewPosition)));
     totalEmissiveRadiance += uRimCol * uRim * fr * fr * fr * (0.8 + 0.5 * uBeat * uHunger);
     float dg = clamp((vFlW.y - uGlowY.x) / (uGlowY.y - uGlowY.x), 0.0, 1.0); dg = dg * dg * (3.0 - 2.0 * dg);
-    totalEmissiveRadiance += uGlowCol * dg * (0.4 + 0.6 * uBeat); }`;
+    totalEmissiveRadiance += uGlowCol * dg * (0.4 + 0.6 * uBeat);
+    if (uSlime > 0.001) {                                                // a practical-FX slime coat: the two gels caught at grazing angles (camera-relative, as
+      float nv = abs(dot(normal, normalize(vViewPosition))), fs = pow(1.0 - nv, 3.0);        // the gel lights are), mucus sheets sliding down, hard wet glints
+      vec3 env = mix(uSlimeB, uSlimeA, smoothstep(-0.45, 0.45, normal.x * 0.75 + normal.y * 0.45));
+      float run = smoothstep(0.62, 1.0, 0.5 + 0.5 * sin(vFlW.x * 31.0 + 3.0 * sin(vFlW.z * 13.0)) + 0.3 * sin(vFlW.z * 27.0 + vFlW.x * 5.0));
+      float flow = 0.55 + 0.45 * sin(vFlW.y * 9.0 + uTime * 1.6 + vFlW.x * 4.0);
+      totalEmissiveRadiance += uSlime * (env * (0.5 * fs + 0.14 * run * flow * (0.4 + fs)) + vec3(1.0, 0.92, 0.95) * 0.28 * run * smoothstep(0.975, 1.0, nv));
+    } }`;
 function chainShader(mat, key, patch) {
   let extra = null, extraKey = null;
   Object.defineProperty(mat, "onBeforeCompile", { configurable: true, get: () => (sh, r) => { patch(sh); if (extra) extra(sh, r); }, set: (f) => { extra = f; } });
@@ -2407,7 +2516,7 @@ function fleshify(mat, o) {
   chainShader(mat, "flesh", (sh) => {
     Object.assign(sh.uniforms, u, fleshU);
     sh.vertexShader = "varying vec3 vFlW;\n" + sh.vertexShader.replace("#include <project_vertex>", "vFlW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>");
-    sh.fragmentShader = "uniform sampler2D uVein; uniform vec2 uVeinRep; uniform vec3 uVeinCol; uniform float uVeinBase; uniform float uWave; uniform float uWaveK; uniform vec3 uRimCol; uniform float uRim; uniform vec3 uGlowCol; uniform vec2 uGlowY; uniform float uTime; uniform float uBeat; uniform float uHunger; varying vec3 vFlW;\n"
+    sh.fragmentShader = "uniform sampler2D uVein; uniform vec2 uVeinRep; uniform vec3 uVeinCol; uniform float uVeinBase; uniform float uWave; uniform float uWaveK; uniform vec3 uRimCol; uniform float uRim; uniform vec3 uGlowCol; uniform vec2 uGlowY; uniform float uTime; uniform float uBeat; uniform float uHunger; uniform float uSlime; uniform vec3 uSlimeA; uniform vec3 uSlimeB; varying vec3 vFlW;\n"
       + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>" + FLESH_FRAG);
   });
   return mat;
@@ -3147,7 +3256,8 @@ function ctex(src, rep) { const k = src; if (texCache.has(k)) return texCache.ge
    Vulnerability is 0 over her chest, hips and groin on every garment, so nothing there can ever open: damage lives on hems, sleeves,
    edges and the surface. Grime, sap stains, wetness and the acid's bleach/scorch are tints over everything, creeping up from her feet. */
 const WEAR_ID = { none: 0, shirt: 1, sleeves: 2, shorts: 3, socks: 4, boots: 5, gloves: 6, bandana: 7, gear: 8, top: 9 };
-const WEARU = { uWearAmt: { value: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, uWearFx: { value: new THREE.Vector4() }, uWearPix: { value: LOOK.ps1 ? 1 : 0 } };
+const WEARU = { uWearAmt: { value: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, uWearFx: { value: new THREE.Vector4() }, uWearPix: { value: LOOK.ps1 ? 1 : 0 },
+  uSweat: { value: new THREE.Vector4(1, 0.8, 0.92, 0) } };   // sweat / sheen (rgb tint, amount): 0 except under the VHS '80s style (16b_vhs80.js)
 let WTAG = null;
 /* tag the geometry pushed from here on: wtag("shirt", vuln (number or fn(p, u, v)), under = 0 | 1 | 2, soil = 1); wtag() clears */
 function wtag(item, vuln = 0, under = 0, soil = 1) { WTAG = item ? { id: WEAR_ID[item], vuln, under, soil } : null; }
@@ -3197,11 +3307,14 @@ const WEAR_FRAG = `{
   }`;
 function wearShader(m) {
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uWearAmt = WEARU.uWearAmt; sh.uniforms.uWearFx = WEARU.uWearFx; sh.uniforms.uWearPix = WEARU.uWearPix;
-    sh.vertexShader = "attribute vec4 wearA; uniform float uWearAmt[10]; varying vec4 vWear; varying float vWearI; varying vec3 vWearP;\n" + sh.vertexShader
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\n  { float wa = uWearAmt[int(wearA.x + 0.5)]; vWear = vec4(wa * wearA.y, wearA.z, wearA.w, wa); vWearI = wearA.x; vWearP = position; }");
-    sh.fragmentShader = "uniform vec4 uWearFx; uniform float uWearPix; varying vec4 vWear; varying float vWearI; varying vec3 vWearP;\n" + WEAR_GLSL + "\n" + sh.fragmentShader
-      .replace("#include <color_fragment>", "#include <color_fragment>\n  " + WEAR_FRAG);
+    sh.uniforms.uWearAmt = WEARU.uWearAmt; sh.uniforms.uWearFx = WEARU.uWearFx; sh.uniforms.uWearPix = WEARU.uWearPix; sh.uniforms.uSweat = WEARU.uSweat;
+    sh.vertexShader = "attribute vec4 wearA; uniform float uWearAmt[10]; varying vec4 vWear; varying float vWearI; varying vec3 vWearP; varying float vSweat;\n" + sh.vertexShader
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\n  { float wa = uWearAmt[int(wearA.x + 0.5)]; vWear = vec4(wa * wearA.y, wearA.z, wearA.w, wa); vWearI = wearA.x; vWearP = position; }")
+      .replace("#include <project_vertex>", "#include <project_vertex>\n  vSweat = pow(1.0 - abs(dot(normalize(transformedNormal), normalize(-mvPosition.xyz))), 2.2);");
+    // sweat: a glisten at grazing angles with a sparkle of beads, on fur and skin more than on cloth (uSweat.w = how much; 0 = off)
+    sh.fragmentShader = "uniform vec4 uWearFx; uniform float uWearPix; uniform vec4 uSweat; varying vec4 vWear; varying float vWearI; varying vec3 vWearP; varying float vSweat;\n" + WEAR_GLSL + "\n" + sh.fragmentShader
+      .replace("#include <color_fragment>", "#include <color_fragment>\n  " + WEAR_FRAG)
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n  if (uSweat.w > 0.001) totalEmissiveRadiance += uSweat.rgb * uSweat.w * vSweat * (0.45 + 0.9 * step(0.93, wh(floor(vWearP * 240.0)))) * (vWearI < 0.5 ? 1.0 : 0.4);");
   };
   m.customProgramCacheKey = () => "wear";
 }
@@ -6756,6 +6869,13 @@ function faceCascade(keys, t, cur) {
 }
 /* ---- transients on top of the track: [time, attack, release, {field: amount}] (flinches, efforts, sobs) ---- */
 const fBump = (t0, a, r, t) => t <= t0 - a || t >= t0 + r ? 0 : t < t0 ? sm(t0 - a, t0, t) : 1 - sm(t0, t0 + r, t);
+/* the VHS '80s style's scream-queen pass: at the big beats every emotional field is pushed a little further from rest (brows higher and
+   sadder, eyes wider, mouth wider, more tears), up to +35 % in a short swell after each beat. Only under that style (vhs80SQ); a pure function of t. */
+const SQ_BEATS = [T_BURST, T_TRIP, T_WRIST, T_WAIST, T_EDGE + 0.1, T_POP, T_YANK, T_TOOTH, T_BITEHIT + 0.26, T_LUNGE, T_POV, T_GULP, T_SQUEEZE, T_SHOVE, T_SLIP,
+  T_SPHINCTER - 0.2, T_FALL, T_POUND, T_STAB - 0.55, T_FLOOD, T_FLOOD + 1.6];
+const SQ_F = ["browL", "browR", "browKnit", "browSad", "lidL", "lidR", "jaw", "mouthWide", "mouthSmile", "pupil", "tear", "earsBack", "cheek", "snarl"];
+const vhs80SQ = () => S.style === "vhs80";
+function sqGain(t) { let g = 0; for (const b of SQ_BEATS) { const d = t - b; if (d > -0.06 && d < 1.1) g = Math.max(g, sm(-0.06, 0.08, d) * (1 - sm(0.5, 1.1, d))); } return g; }
 const FACE_HITS = [
   [T_SWIPE1 - 0.03, 0.16, 0.3, "hack"], [T_SWIPE2 - 0.03, 0.16, 0.3, "hack"],        // the machete strokes
   [T_TWITCH + 0.02, 0.04, 0.22, { blink: 1, squint: 0.5, earsBack: 0.8 }],
@@ -6852,6 +6972,7 @@ function faceAt(t, P, out = {}) {
   for (const f of F_KEYS) c[f] = F_BASE[f];
   faceCascade(F_MAIN, esc ? escapeAt : t, c);
   if (esc) faceCascade(branch === "clawed" ? F_CLAW : F_ESC, tau, c);
+  if (!esc && vhs80SQ()) { const g = 0.35 * sqGain(t); if (g > 0) for (const f of SQ_F) c[f] = F_BASE[f] + (c[f] - F_BASE[f]) * (1 + g); }
   let blinkHit = 0;
   if (!esc) for (const [t0, a, r, e, full] of FACE_HITS) { const w = fBump(t0, a, r, t); if (w <= 0) continue;
     if (full) { for (const f of F_KEYS) c[f] += (e[f] - c[f]) * w; } else for (const f in e) { if (f === "blink") blinkHit = Math.max(blinkHit, e[f] * w); else c[f] += (1 - c[f]) * e[f] * w; } }
@@ -7529,6 +7650,9 @@ const SETS = {
   throat: (t) => inGut(t) && t > T_IN - 0.4 && t < T_GULP + 2,
   cardia: (t) => inGut(t) && t > T_CARDIA - 0.8 && t < T_FALL + 1.2,
   sto: (t) => inGut(t) && t > T_SPHINCTER - 0.6,
+  // the VHS '80s style's extra slime (thicker, ropier, more of it): only drawn under that style
+  maw80: (t) => S.style === "vhs80" && SETS.maw(t), throat80: (t) => S.style === "vhs80" && SETS.throat(t),
+  cardia80: (t) => S.style === "vhs80" && SETS.cardia(t), sto80: (t) => S.style === "vhs80" && SETS.sto(t),
 };
 function buildStrands() {
   const sap = [0.5, 0.56, 0.3], drool = [0.95, 0.8, 0.78], mucus = [0.92, 0.86, 0.6];
@@ -7561,6 +7685,18 @@ function buildStrands() {
 
   for (let k = 0; k < 18; k++) { const lon = r(), lat = 0.62 + 0.22 * r(), dl = (0.025 + 0.03 * r()) * (r() < 0.5 ? 1 : -1), dt = (r() - 0.5) * 0.06;
     addStrand("sto", stoAnchor(lon, lat), stoAnchor(lon + dl, lat + dt), { slack: 1.3 + 0.3 * r(), snap: 1.7, r0: 0.006 + 0.004 * r(), col: mucus, always: k % 6 === 5, hit: 3 }); }
+  // 6. the VHS '80s slime (sets *80, drawn only under that style; built always so the strand list does not depend on the style):
+  //    ropes of drool off every other tooth and the petals' inner faces, more mucus across both mouths, the stomach's ceiling dripping
+  const goo = [0.86, 0.9, 0.66], slobber = [0.98, 0.84, 0.86];
+  tips0.forEach((tp, k) => { if (k % 2 !== 1 || !far(tp.a)) return; const a = tp.a + (r() - 0.5) * 0.2, rad = RIM - 0.05;
+    addStrand("maw80", (out) => { const sc = pitGroup.userData.gum.scale.x; return out.set(Math.cos(a) * rad * sc, -0.05, Math.sin(a) * rad * sc).applyMatrix4(pitGroup.matrixWorld); }, (out) => out.copy(tp.p).applyMatrix4(teethRings[0].matrixWorld), { slack: 1.5 + 0.4 * r(), snap: 2.8, r0: 0.016 + 0.008 * r(), col: slobber, hit: 2 }); });
+  petals.forEach((p, i) => { const a = herAz + ((i + 0.5) / PETALS) * Math.PI * 2, sg = i % 2 ? -1 : 1;
+    addStrand("maw80", petalAnchor(i, 0.3 * sg, 0.3, true), (out) => out.set(Math.cos(a - sg * 0.08) * (RIM - 0.06), -0.03, Math.sin(a - sg * 0.08) * (RIM - 0.06)).applyMatrix4(pitGroup.matrixWorld), { slack: 1.3, snap: 2.9, r0: 0.017, col: slobber });
+    addStrand("maw80", petalAnchor(i, -0.2 * sg, 0.55, true), petalAnchor(i, 0.25 * sg, 0.62, true), { slack: 1.6, snap: 3.2, r0: 0.011, col: slobber, always: i % 3 === 0 }); });
+  for (let i = 0; i < 6; i++) addStrand("throat80", lobeAnchor(throatRing, i * 2 + 1), lobeAnchor(throatRing, i * 2 + 6), { slack: 1.4, snap: 2.0, r0: 0.016, col: goo });
+  for (let i = 0; i < 6; i++) addStrand("cardia80", lobeAnchor(cardiaRing, i * 2 + 1), lobeAnchor(cardiaRing, i * 2 + 7), { slack: 1.4, snap: 2.0, r0: 0.016, col: goo });
+  for (let k = 0; k < 16; k++) { const lon = r(), lat = 0.58 + 0.28 * r(), dl = (0.03 + 0.04 * r()) * (r() < 0.5 ? 1 : -1), dt = (r() - 0.5) * 0.08;
+    addStrand("sto80", stoAnchor(lon, lat), stoAnchor(lon + dl, lat + dt), { slack: 1.45 + 0.4 * r(), snap: 1.9, r0: 0.009 + 0.006 * r(), col: goo, always: k % 3 === 2, hit: 3 }); }
   // geometry: rings of STR_S verts per node, plus two bridge rings that close the gap when the strand is whole
   const n = strands.length, P = new Float32Array(n * STR_RINGS * STR_S * 3), N = new Float32Array(P.length), C = new Float32Array(P.length), I = [];
   for (let s = 0; s < n; s++) {
@@ -8579,10 +8715,10 @@ function shotList(t, P) {
     ["The fang (close profile)", T_YANK + 0.25, () => [PIT.clone().addScaledVector(away, 0.5).addScaledVector(side, 0.6).add(up(-0.12)), hd().clone().add(up(0.5))], 0],
     ["The bite", T_BITE + 0.05, () => [PIT.clone().addScaledVector(away, 0.35).addScaledVector(side, -0.7).add(up(-0.55)), her.clone().add(up(0.55))], 0],
     ["The lunge (over the lip)", T_LUNGE - 0.02, () => [PIT.clone().addScaledVector(away, 0.7).addScaledVector(side, 0.95).add(up(1.25)), GRIP_R.clone().lerp(her.clone().add(up(0.5)), 0.45)], 0],
-    ["Please (over the lip)", T_LUNGE - 0.01, () => [pitPt(1.85, 0.25, 0.5), headW()], 0],   // her hand out at us through the gap
+    ["Please (over the lip)", T_LUNGE - 0.01, () => { const h = headW(); return [pitPt(1.85, 0.25, 0.5).lerp(h, 0.45 * sm(T_LUNGE + 0.02, T_LUNGE + 0.24, t)), h]; }, 0],   // her hand out at us through the gap, then in half the way, so her face is not lost behind the arm   // her hand out at us through the gap
     ["Her eyes: the sky closes", T_POV - 0.25, () => [PIT.clone().addScaledVector(away, 0.95).addScaledVector(side, -0.1).add(up(-0.35)), her.clone().add(up(0.62))], 0],
     ["POV: the sky closes", T_POV, () => { const h = wp(R.head), f = new V(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_camQ)); return [h.clone().add(up(0.12)).addScaledVector(f, 0.2), h.clone().add(up(6)).addScaledVector(away, -0.9).addScaledVector(side, -0.6)]; }, 0],   // from just in front of her eyes (inside her head the lens looked through her fringe)
-    ["Her eyes: the light goes", T_POV + 0.22, () => [pitPt(1.84 - 0.1 * sm(T_POV + 0.22, T_SNAP, t), 0.3, 0.72), headW()], 0],   // down between the closing petals at her face
+    ["Her eyes: the light goes", T_POV + 0.22, () => [pitPt(1.84 - 0.1 * sm(T_POV + 0.22, T_SNAP, t), 0.3, 0.72), headW()], 0],   // down between the closing petals at her face   // down between the closing petals at her face
     ["SNAP", T_SNAP - 0.08, () => [PIT.clone().addScaledVector(away, 3.6).addScaledVector(side, -0.9).add(up(2.3)), PIT.clone().add(up(0.1))], 0],
     // Act IV: inside, every shot keeps her in frame and in clear sight (tools/cam_survey.js scores them); down the gullet the shots live in the
     // tube's own frame (tubeShot), rolled so her face reads upright, and cut between trailing her and meeting her as the walls work her down
@@ -8591,7 +8727,7 @@ function shotList(t, P) {
       return [gutSafe(th.clone().addScaledVector(away, 0.05).addScaledVector(side, 0.12).add(up(1.05)).lerp(PIT.clone().setY(-2.5).addScaledVector(away, 0.05), dive), t), her.clone().addScaledVector(away, 0.3 * (1 - dive)).add(up(0.3 - 0.25 * dive))]; }, 0],   // straight down on her face on the shut ring; when it parts the lens dives after her
     ["Down the gullet (trailing her)", T_GULP + 0.55, () => tubeShot(t, 1.55, 0.12, 0, 0.45, true), 0],
     ["The squeeze (behind her)", T_SQUEEZE - 0.5, () => tubeShot(t, 1.35 - 0.15 * sm(T_SQUEEZE - 0.5, T_SQUEEZE + 0.3, t), 0.06, 0.1, 0.7, true), 0],   // closer, off the axis, creeping in as the ring clamps
-    ["Her face: the ring closes", T_SQUEEZE + 0.3, () => tubeShot(t, 1.12, 0.16, 0.04, 0.74, true), 0],   // held in it, beat after beat
+    ["Her face: the ring closes", T_SQUEEZE + 0.3, () => tubeShot(t, 1.0, 0.24, 0.04, 0.74, true), 0],   // held in it, beat after beat
     ["Shoved on", T_SHOVE - 0.05, () => tubeShot(t, -1.22, 0.2, 0.1, 0.55, false), 0],   // the shove turns the lens round: she comes at us feet first (kicking: far enough off her boots), past them at her face
     // the staged swallow, all from inside the tube and on her face: she claws up at us, it takes her back down away from us, the last squeeze
     ["Clawing back up (her face)", T_BRACE - 0.05, () => tubeShot(t, 1.38 - 0.1 * sm(T_BRACE, T_SLIP, t), 0.15, -0.05, 0.8, true), 0],   // up the tube over her head: her hands reach for the lens
@@ -8605,11 +8741,11 @@ function shotList(t, P) {
     /* the stomach fight: low lenses close to the pool, to the side of her and a little ahead, so her face reads in profile against the wall she is
        fighting and comes round to the lens when she looks at what has her. Each sits in a gap between the tentacles' roots (TN_DIRS, 10b):
        A is high on -side, B and C high ahead on +side, W under the pool behind her right hip, L1 / L2 low at the far end. */
-    ["Pounding (her face)", T_POUND, () => [stoCam(-1.02 + 0.06 * sm(T_POUND, TNB.grabR, t), -0.6, 0.3, t), face(0.8, 0.45)], 0],   // at the height of her head: lower, her own arms are across her face
+    ["Pounding (her face)", T_POUND, () => [stoCam(-1.12 + 0.06 * sm(T_POUND, TNB.grabR, t), -0.36, 0.2, t), face(0.8, 0.45)], 0],   // at the height of her head: lower, her own arms are across her face
     ["The grab: her wrist", TNB.grabR - 0.06, () => [stoCam(-0.28, -0.84, 0.1, t), face(0.75, 0.45)], 0],   // her arm hauled back at us; she looks round at it: full face
     ["The machete", T_STAB - 0.52, () => [MACH_REST.clone().addScaledVector(side, 0.5).addScaledVector(away, 0.45).add(up(0.38)), MACH_REST.clone().add(up(0.1)).lerp(her.clone().add(up(0.45)), 0.5)], 0],
     ["The stab: it feels that", T_STAB - 0.05, () => [stoCam(-0.2, -0.84, -0.06, t), face(0.75, 0.45)], 0],
-    ["Die, just die (her face)", T_STAB + 0.22, () => [stoCam(-0.98 + 0.05 * sm(T_STAB + 0.22, T_CLENCH, t), -0.66, 0.2, t), face(0.8, 0.45)], 0],
+    ["Die, just die (her face)", T_STAB + 0.22, () => [stoCam(-1.14 + 0.05 * sm(T_STAB + 0.22, T_CLENCH, t), -0.42, 0.22, t), face(0.8, 0.45)], 0],
     ["The walls close in", T_CLENCH + 0.1, () => [stoCam(-0.6 + 0.12 * sm(T_CLENCH + 0.1, TNB.roll0, t), 0.9, Math.max(-0.1, pool + 0.24), t), face(0.6, 0.3)], 0],   // side on to the haul: she looks back over this shoulder at what has her ankles
     ["The acid rises (wide)", T_FLOOD - 0.3, () => [stoCam(0.38 - 0.08 * sm(T_FLOOD - 0.3, T_FLOOD + 1.3, t), 0.8, pool + 0.3, t), face(0.7, 0.35)], 0],   // she has rolled over and sat up, facing the far end: three-quarter front, off the line of the ankle tentacles
     ["Chin up (at the surface)", T_FLOOD + 1.3, () => [stoCam(0.22, -0.6, pool + 0.15, t), headW()], 0],
@@ -8718,13 +8854,20 @@ function shotAt(t, P) {
     const pos2 = her.clone().addScaledVector(side, 1.1).addScaledVector(away, 0.7).add(up(0.28)), look2 = her.clone().add(up(0.35));
     const pos3 = her.clone().addScaledVector(away, -0.3).add(up(2.6 + 0.3 * sm(escapeAt + 3, escapeAt + 8, t))), look3 = her.clone().add(up(0.2));
     const u3 = sm(escapeAt + 5.0, escapeAt + 6.0, t);
-    return [a[0].clone().lerp(pos1, u).lerp(pos2, u2).lerp(pos3, u3), a[1].clone().lerp(look1, u).lerp(look2, u2).lerp(look3, u3)];
+    return [outOfPit(a[0], pos1, u).lerp(pos2, u2).lerp(pos3, u3), a[1].clone().lerp(look1, u).lerp(look2, u2).lerp(look3, u3)];
   }
   const lookPit = sm(escapeAt + 0.4, escapeAt + 0.9, t) * (1 - sm(escapeAt + 1.3, escapeAt + 2.0, t));
   const pos = her.clone().setY(0).addScaledVector(away, 2.4).addScaledVector(side, 1.5).add(new V(0, 1.6, 0));
   const look = her.clone().add(new V(0, 0.3, 0)).lerp(PIT.clone().add(new V(0, 0.4, 0)), 0.35 + 0.35 * lookPit);
   const u = sm(escapeAt, escapeAt + 0.7, t);
-  return [a[0].clone().lerp(pos, u), a[1].clone().lerp(look, u)];
+  return [outOfPit(a[0], pos, u), a[1].clone().lerp(look, u)];
+}
+/* the lens leaving the pit for an escape shot: from a lens down in the throat a straight line would cross the funnel wall and the petals,
+   so it rises up the open middle first (a quadratic curve through a point over the throat, inside the rim) and then goes out */
+function outOfPit(a, b, u) {
+  if (a.y > 0.15 || Math.hypot(a.x - PIT.x, a.z - PIT.z) > RIM + 0.1) return a.clone().lerp(b, u);
+  const c = PIT.clone().lerp(a, 0.35).setY(Math.max(1.5, b.y + 0.6)), w = 1 - u;
+  return a.clone().multiplyScalar(w * w).addScaledVector(c, 2 * u * w).addScaledVector(b, u * u);
 }
 /* ---------- follow her: an orbit round her that knows the creature's insides ----------
    Outside: the orbit as before, held above the ground. Inside, the orbit centre is her chest. Down the gullet the orbit angles live in the
@@ -8809,6 +8952,10 @@ function followCam(dt) {
   if (FC.snap || seek) { FC.p.copy(goal); FC.v.set(0, 0, 0); FC.look.copy(T); FC.snap = false; }
   else { spring3(FC.p, FC.v, goal, gut ? 9 : 24, dt); FC.look.lerp(T, 1 - Math.exp(-(gut ? 12 : 30) * dt)); }
   if (gut) { if (gutClear(FC.p, t) < -0.05) { gutProject(FC.p, t, FC.p); FC.v.multiplyScalar(0.5); } pushOutOfHer(FC.p, 0.08); }
+  // the drop: a lens still in the bottom of the gullet would look past the cardia's lip into the wall; draw it in to the tube's axis so it
+  // looks straight down through the opening after her (and leaves the tube from its middle when it swings out into the chamber)
+  const drop = gut ? sm(T_FALL - 0.3, T_FALL - 0.05, t) * (1 - sm(T_FALL + 0.55, T_FALL + 0.9, t)) : 0;
+  if (drop > 0) { const n = gulNear(FC.p); if (n.d < 0.5 && n.s > 0.6) { FC.p.lerp(gcAt(n.s, _gq), Math.min(1, 12 * dt) * drop); } }
   else { const g = groundH(FC.p.x, FC.p.z) + 0.12; if (FC.p.y < g) FC.p.y = g; }
   const behind = Math.cos(orbit.phi) > 0, upW = fr === "tube" ? tubeFrame(herS(t)).gu.multiplyScalar(behind ? -1 : 1).add(new V(0, behind ? -0.15 : 0.35, 0)).normalize() : new V(0, 1, 0);   // straight down the throat has no world up; from behind her head the lens rolls so her face reads upright, as tubeShot does
   {                                                                       // roll toward the wanted up about the view axis (a straight lerp can pass through zero on a half-turn)
@@ -8870,14 +9017,14 @@ const post = new THREE.ShaderMaterial({
     res: { value: new THREE.Vector2(1, 1) }, cDark: { value: new THREE.Color() }, cLight: { value: new THREE.Color() },
     cNear: { value: cam.near }, cFar: { value: cam.far }, exposure: { value: S.exposure }, edges: { value: 1 }, mode: { value: 0 },
     fade: { value: 1 }, flash: { value: 0 }, edgeFar: { value: 30 }, vigAmt: { value: 0.45 }, style: { value: 0 }, time: { value: 0 }, shock: { value: 0 }, pulseU: { value: 0 }, invert: { value: 0 },
-    ps1Levels: { value: 31 }, ps1Dith: { value: 1 },
+    ps1Levels: { value: 31 }, ps1Dith: { value: 1 }, vhsMo: { value: 1 }, trackU: { value: 0 }, trackY: { value: 0.08 },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `
     uniform sampler2D tColor; uniform sampler2D tNormal; uniform sampler2D tDepth; uniform sampler2D tOver;
     uniform vec2 res; uniform vec3 cDark; uniform vec3 cLight;
     uniform float cNear; uniform float cFar; uniform float exposure; uniform float edges; uniform float mode;
-    uniform float fade; uniform float flash; uniform float edgeFar; uniform float vigAmt; uniform float style; uniform float time; uniform float shock; uniform float pulseU; uniform float invert; uniform float ps1Levels; uniform float ps1Dith;
+    uniform float fade; uniform float flash; uniform float edgeFar; uniform float vigAmt; uniform float style; uniform float time; uniform float shock; uniform float pulseU; uniform float invert; uniform float ps1Levels; uniform float ps1Dith; uniform float vhsMo; uniform float trackU; uniform float trackY;
     varying vec2 vUv;
     float bayer2(vec2 a){ a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
     float bayer4(vec2 a){ return bayer2(0.5 * a) * 0.25 + bayer2(a); }
@@ -8904,6 +9051,19 @@ const post = new THREE.ShaderMaterial({
       float ne = max(1.0 - dot(nc, nr), 1.0 - dot(nc, nu));
       float far = smoothstep(4.0, edgeFar, dc);                         // creases thin out with distance so far foliage doesn't turn to noise
       return (de > 0.09 + 0.08 * far || ne > 0.45 + 0.5 * far) ? 1.0 : 0.0;
+    }
+    // VHS '80s tape read: a soft luma (three taps), the chroma smeared to the right over four (YIQ, as the deck records it) and
+    // pushed a little further on the hits; the bottom lines skew (head switching), and now and then a tracking band crawls up there
+    vec3 vhsTape(vec2 suv, vec2 px){
+      float bot = smoothstep(0.07, 0.0, vUv.y), tick = vhsMo > 0.5 ? floor(time * 10.0) : 0.0;
+      suv.x += bot * bot * (0.006 + 0.004 * sin(vUv.y * 420.0 + tick * 2.3)) + trackU * 0.006 * exp(-pow((vUv.y - trackY) / 0.02, 2.0)) * sin(vUv.y * 900.0 + tick);
+      vec2 h = vec2(px.x, 0.0) * (1.0 + shock * 1.5);
+      vec3 a0 = texture2D(tColor, suv - h * 0.75).rgb, a1 = texture2D(tColor, suv).rgb, a2 = texture2D(tColor, suv + h * 0.75).rgb;
+      vec3 a3 = texture2D(tColor, suv + h * 2.0).rgb, a4 = texture2D(tColor, suv + h * 3.0).rgb;
+      float Y = dot(0.25 * a0 + 0.5 * a1 + 0.25 * a2, vec3(0.299, 0.587, 0.114));
+      vec3 c = (a1 + a2 + a3 + a4) * 0.25;
+      float I = dot(c, vec3(0.596, -0.274, -0.322)), Q = dot(c, vec3(0.211, -0.523, 0.312));
+      return max(vec3(Y + 0.956 * I + 0.621 * Q, Y - 0.272 * I - 0.647 * Q, Y - 1.106 * I + 1.703 * Q), 0.0);
     }
     float dith(vec2 p){ return mode < 0.5 ? bayer8(p) : mode < 1.5 ? ign(p) : bayer4(p); }
     void main(){
@@ -8939,7 +9099,7 @@ const post = new THREE.ShaderMaterial({
         float ring = abs(length((vUv - 0.5) * vec2(res.x / res.y, 1.0)) - 0.42); c = mix(c, vec3(0.9), step(ring, 0.0025) * 0.6);
         gl_FragColor = vec4(c, 1.0); return;
       }
-      if (style > 9.5) {                                                   // blueprint
+      if (style > 9.5 && style < 10.5) {                                    // blueprint
         vec3 c0 = texture2D(tColor, uv).rgb; float l = clamp(dot(c0, vec3(0.299, 0.587, 0.114)) * exposure * fade, 0.0, 1.0);
         float e = edgeAt(uv, px);
         vec2 g = fract(gl_FragCoord.xy / 24.0); float grid = (g.x < 0.04 || g.y < 0.04) ? 0.12 : 0.0;
@@ -8956,7 +9116,8 @@ const post = new THREE.ShaderMaterial({
       }
       if (style > 6.5 && style < 7.5) { vec2 c = vUv - 0.5; c *= 1.0 + 0.12 * dot(c, c); suv = (floor((c + 0.5) * res) + 0.5) / res; }
       vec3 col = (style > 4.5 && style < 5.5) ? vec3(texture2D(tColor, suv + vec2(0.003, 0.0)).r, texture2D(tColor, suv).g, texture2D(tColor, suv - vec2(0.003, 0.0)).b) : texture2D(tColor, suv).rgb;
-      if (shock > 0.002) { vec2 dd = (suv - 0.5) * shock * 0.035; col.r = texture2D(tColor, suv + dd).r; col.b = texture2D(tColor, suv - dd).b; }
+      if (shock > 0.002 && style < 10.5) { vec2 dd = (suv - 0.5) * shock * 0.035; col.r = texture2D(tColor, suv + dd).r; col.b = texture2D(tColor, suv - dd).b; }
+      if (style > 10.5) col = vhsTape(suv, px);
       col = pow(max(col * exposure, 0.0), vec3(1.0 / 1.7)) * vig;
       if (o.a > 0.5) col = mix(col, vec3(0.95, 0.92, 0.85), 0.75);
       float l = dot(col, vec3(0.299, 0.587, 0.114));
@@ -8993,6 +9154,19 @@ const post = new THREE.ShaderMaterial({
         col *= 0.78 + 0.22 * sin(suv.y * res.y * 3.14159 * 2.0);
         col *= 1.0 - 0.35 * smoothstep(0.6, 1.0, length((vUv - 0.5) * 2.0));
         if (suv.x < 0.0 || suv.x > 1.0 || suv.y < 0.0 || suv.y > 1.0) col = vec3(0.0);
+      } else if (style > 10.5) {                                           // VHS '80s: lurid, lifted blacks, warm blooming tops, grain, interlace
+        col = aces(col * 1.04);
+        col = mix(col, col * col * (3.0 - 2.0 * col), 0.45);             // a hard S: the blacks go deep, the gels pop
+        float lv = dot(col, vec3(0.299, 0.587, 0.114));
+        col = mix(vec3(lv), col, 1.3);
+        col = col * 0.95 + vec3(0.012, 0.016, 0.034) * (1.0 - lv);      // tape black is never quite black: a faint blue-plum floor
+        col *= mix(vec3(1.0), vec3(1.06, 1.0, 0.9), smoothstep(0.45, 1.0, lv));
+        float gs = vhsMo > 0.5 ? floor(time * 24.0) : 0.0, gr = ign(gl_FragCoord.xy + gs * 17.0) - 0.5;
+        col += gr * (0.03 + 0.035 * (1.0 - lv));
+        col *= 0.94 + 0.06 * step(0.5, fract(gl_FragCoord.y * 0.5));
+        float band = trackU * exp(-pow((vUv.y - trackY) / 0.006, 2.0));
+        col = mix(col, vec3(0.55 + gr * 1.4), clamp(band * (0.55 + 0.45 * step(0.6, ign(floor(gl_FragCoord.xy / vec2(7.0, 1.0)) + gs))), 0.0, 1.0) * 0.6);
+        col = mix(col, vec3(0.25 + 0.6 * ign(floor(gl_FragCoord.xy / vec2(3.0, 1.0)) + gs * 5.0)), smoothstep(0.012, 0.004, vUv.y) * 0.45);
       } else {                                                             // Riso two-ink: blue + fluorescent pink, misregistered, on paper
         vec2 off = vec2(2.5, -1.5) * px;
         float l2 = dot(pow(max(texture2D(tColor, suv + off).rgb * exposure, 0.0), vec3(1.0 / 1.7)) * vig, vec3(0.299, 0.587, 0.114));
@@ -9084,6 +9258,7 @@ function applyStyle(name) {
   post.uniforms.style.value = st.id;
   scene.fog.color.set(st.fog); clearCol.set(st.fog);
   setSnap(!!st.snap);
+  vhs80Style(st.id === 11);                                              // gels, slime, OSD (16b_vhs80.js)
   document.body.dataset.style = name;
   // only show the knobs this style actually reads: dither pattern (1-bit) and outlines (the ink styles)
   { const dl = $("dither") && $("dither").closest(".ctl"), ol = $("edges") && $("edges").closest("label");
@@ -9234,6 +9409,67 @@ if (LOOK.ps1) {
   });
 }
 ps1Set();
+/* ===== 16b_vhs80.js ===== */
+/* ---------- VHS '80s: the practical-FX creature-feature pass (style "vhs80"; every other style is untouched) ----------
+   applyStyle (15_post.js) calls vhs80Style(on) when the style changes; frameBody (17_game.js) calls vhs80Frame(t, real) right after applySky.
+     gels:   two extra directional lights (no shadows), invisible -- so not even compiled in -- under any other style. In the jungle acts a
+             magenta rim from behind her (camera-relative) and a low teal kicker from the other side, the key pushed amber; inside the
+             plant a magenta / teal split across her and the walls. Point lights do not reach her skinned meshes in the gut, so her fill
+             there is the hemisphere light (applySky's flesh ambient, tinted here) plus these directional gels.
+     slime:  fleshU.uSlime (07_maw.js) turns on a wet coat on every flesh material (gels caught at grazing angles, mucus sheets, glints),
+             the flesh materials' own Phong highlights get tighter and brighter, and the *80 strand sets (12b_strands.js) are drawn.
+     tape:   the post side is style 11 in 15_post.js; here only its slow tracking event (trackU / trackY, off with reduceMotion) and the
+             "PLAY >" OSD for the first 2 s.
+     score:  17_game.js passes AU.update a `score` level (0 under other styles); the synth bed lives in 03_audio.js. */
+const V80 = { on: false, saved: null };
+const gelRim = new THREE.DirectionalLight(0xff2a9a, 0), gelKick = new THREE.DirectionalLight(0x18d0c8, 0);
+gelRim.visible = gelKick.visible = false; scene.add(gelRim, gelRim.target, gelKick, gelKick.target);
+const GEL = { mag: new THREE.Color(0xff2a9a), teal: new THREE.Color(0x18d0c8), amber: new THREE.Color(0xffa040), violet: new THREE.Color(0x6a4ac8), deepTeal: new THREE.Color(0x0e5a5e),
+  gutSky: new THREE.Color(0xff86b8), gutGround: new THREE.Color(0x1a7078), gutL: new THREE.Color(0xff3a8c), gutL2: new THREE.Color(0x50e0b8) };
+function v80SlimeMats() {
+  const f = pitGroup.userData.funnel;
+  return [[gutMat, 0x6a4652, 150], [stomachMat, 0x6a4652, 160], [f && f.material, 0x5a3a46, 120], [lipMat, 0x7a5060, 130], [gumMat, 0x7a5060, 140], [petalInMat, 0x5a4048, 110],
+    [toothMat, 0x9a9490, 120], [toothSkinMat, 0x9a9490, 120]].filter((e) => e[0]);
+}
+function vhs80Style(on) {
+  if (!V80.saved) V80.saved = { mats: v80SlimeMats().map(([m]) => [m, m.specular.clone(), m.shininess]), gutL: gutLight.color.clone(), gutL2: gutLight2.color.clone() };
+  V80.on = on;
+  gelRim.visible = gelKick.visible = on;
+  fleshU.uSlime.value = on ? (LOOK.ps1 ? 0.75 : 1) : 0;
+  for (const [m, spec, sh] of V80.saved.mats) {
+    if (!on) { m.specular.copy(spec); m.shininess = sh; continue; }
+    const e = v80SlimeMats().find((x) => x[0] === m);
+    m.specular.set(e[1]); m.shininess = e[2];
+    if (LOOK.ps1 && !m.userData.noPs1) { m.specular.multiplyScalar(0.55); m.shininess = Math.min(m.shininess, 24); }   // the console's broad sheen, just wetter
+  }
+  gutLight.color.copy(on ? GEL.gutL : V80.saved.gutL); gutLight2.color.copy(on ? GEL.gutL2 : V80.saved.gutL2);
+  if (!on) { $("osd").hidden = true; post.uniforms.trackU.value = 0; WEARU.uSweat.value.w = 0; }
+}
+const _gc = new V(), _gd = new V(), _gr = new V();
+function vhs80Frame(t, real) {
+  if (!V80.on) return;
+  const inside = escapeAt === null ? sm(T_SNAP + 0.1, T_IN, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t)) : 0, out = 1 - inside;
+  // the gels follow the lens round her: d = the way the camera looks at her (flat), r = camera right
+  R.spine.getWorldPosition(_gc);
+  _gd.copy(_gc).sub(cam.position).setY(0); if (_gd.lengthSq() < 1e-6) _gd.set(1, 0, 0); _gd.normalize(); _gr.set(-_gd.z, 0, _gd.x);
+  // jungle: rim from behind and up on camera right (magenta), kicker low from behind on camera left (teal); gut: the split across her
+  gelRim.position.copy(_gc).addScaledVector(_gd, lerp(4, -1.2, inside)).addScaledVector(_gr, lerp(2.2, 3.2, inside)).add(new V(0, lerp(1.3, 1.8, inside), 0));
+  gelKick.position.copy(_gc).addScaledVector(_gd, lerp(3, -1.2, inside)).addScaledVector(_gr, lerp(-3, -3.2, inside)).add(new V(0, lerp(0.5, -0.4, inside), 0));
+  gelRim.target.position.copy(_gc); gelKick.target.position.copy(_gc); gelRim.target.updateMatrixWorld(); gelKick.target.updateMatrixWorld();
+  const after = escapeAt === null ? sm(T_AFTER, T_AFTER + 1, t) : 0;   // the aftermath and the card: the gels dim to a glow
+  gelRim.intensity = (1.3 * out + 0.7 * inside) * (1 - 0.5 * after); gelKick.intensity = (0.8 * out + 1.0 * inside) * (1 - 0.5 * after);
+  // the key goes amber, the sky's fill violet over a teal ground; in the plant the flesh ambient leans magenta over teal
+  if (S.sky === "dusk") moon.color.lerp(GEL.amber, 0.55 * out);
+  hemi.color.lerp(GEL.violet, 0.45 * out); hemi.groundColor.lerp(GEL.deepTeal, 0.55 * out); hemi.intensity *= 1 - 0.25 * out;
+  if (inside > 0.01) { hemi.color.lerp(GEL.gutSky, 0.35 * inside); hemi.groundColor.lerp(GEL.gutGround, 0.7 * inside); }
+  // her sweat: a sheen on fur and face that builds with the fear (and the wet of the gut), tinted toward the gels
+  WEARU.uSweat.value.set(1, 0.78, 0.9, (LOOK.ps1 ? 0.22 : 0.3) * clamp(0.15 * sm(T_TWITCH, T_BURST, t) + 0.45 * (escapeAt === null ? sm(T_BURST, T_SNAP, t) : sm(T_BURST, T_SNAP, Math.min(t, escapeAt)) * (1 - sm(escapeAt, escapeAt + 3, t))) + 0.3 * (FACE.tear || 0) + 0.25 * inside, 0, 1));
+  // tape: now and then (about every 9.7 s, 0.9 s long) a tracking band crawls up the bottom of the frame. Off with reduced motion.
+  const ph = real % 9.7, ev = reduceMotion || ph > 0.9 ? 0 : Math.sin(Math.PI * ph / 0.9);
+  post.uniforms.trackU.value = ev; post.uniforms.trackY.value = 0.035 + 0.06 * ph / 0.9; post.uniforms.vhsMo.value = reduceMotion ? 0 : 1;
+  // the deck's OSD for the first two seconds of the tape
+  $("osd").hidden = !(t < 2 && $("title").classList.contains("hide"));
+}
 /* ===== 17_game.js ===== */
 /* ---------- game state, modes, UI ---------- */
 let fixedCam = null;
@@ -9369,8 +9605,8 @@ $("tqBtn").addEventListener("pointerdown", (e) => { e.preventDefault(); slashTry
 function resize() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); makeTargets(); }
 addEventListener("resize", resize);
 if (innerWidth < 760) $("knobs").open = false;
-let st0 = "ps1"; try { st0 = localStorage.getItem("snaptrap-style") || "ps1"; } catch (e) {}
-if (!STYLES[st0]) st0 = "ps1";
+let st0 = "vhs80"; try { st0 = localStorage.getItem("snaptrap-style") || "vhs80"; } catch (e) {}   // first-time visitors get the VHS '80s look
+if (!STYLES[st0]) st0 = "vhs80";
 resize();
 applyStyle(st0);
 showTitle();
@@ -9485,7 +9721,7 @@ function frameBody(now, force) {
   updateVines(t, vineTargets());
   lanternAt(t); macheteAt(t); toothAt(t);
   updateAmbient(t, real);
-  applySky(t, real);
+  applySky(t, real); vhs80Frame(t, real);
   updateDust(t); updateSpores(real); updateBirds(t);
 
   if (rain.visible) {
@@ -9571,7 +9807,10 @@ function frameBody(now, force) {
     panic, breathAmt: playing && char.visible && t < endT() - 0.1 ? Math.max(0.25 * sm(T_TWITCH, T_BURST, t), panic) * (1 - 0.45 * (FACE.speak || 0)) * (1 - underW) * (taken && t >= T_BLACK ? 0 : 1) * (1 - 0.5 * calm) : 0,
     flesh: inside && playing ? sm(T_IN, T_IN + 0.8, t) * (0.35 + 0.65 * Math.max(gutS.clench, sm(T_SQUEEZE - 0.4, T_SQUEEZE + 0.2, t) * (1 - sm(T_SPHINCTER, T_FALL, t)))) * (1 - 0.6 * sm(T_BLACK, T_BONES, t)) : 0, crush: inside && playing ? Math.max(gutS.crush, 0.6 * gulSq(t)) : 0,
     acid: inside && playing ? Math.max(0.12 * sm(T_SPLASH, T_SPLASH + 0.4, t), sm(T_FLOOD - 0.2, T_STILL, t)) * (1 - 0.55 * sm(T_BLACK, T_BONES, t)) : 0, tension: inside ? ramp * (1 - gone) : 0,
-    muffle: taken ? underW * (1 - sm(T_BLACK + 0.3, T_BONES + 0.3, t)) : 0 });
+    muffle: taken ? underW * (1 - sm(T_BLACK + 0.3, T_BONES + 0.3, t)) : 0,
+    // the synth score (VHS '80s only): a quiet bed at the camp, rising through the hunt and the maw, held high in the gut, dropping out at the dark, back softly under the card
+    score: S.style !== "vhs80" || !playing ? 0 : clamp(Math.max(0.16 + 0.3 * sm(T_TWITCH, T_BURST, t), 0.75 * hunt, taken ? Math.max(sm(T_HANG, T_SNAP, t) * (1 - sm(T_SNAP, T_SNAP + 0.4, t)), (0.55 + 0.4 * ramp) * sm(T_IN, T_GULP, t) * (1 - sm(T_STILL - 0.3, T_BLACK, t))) : 0)
+      * (taken ? 1 - sm(T_STILL - 0.3, T_BLACK, t) : 1 - 0.6 * calm) + (taken ? 0.36 * sm(T_CARD - 0.5, T_CARD + 1, t) : 0), 0, 1) });
 
   // card + stats
   const show = t >= cardT();
