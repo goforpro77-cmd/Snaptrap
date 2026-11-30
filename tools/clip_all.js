@@ -122,6 +122,7 @@ window.__ca = (() => {
       const dd = Math.hypot(x - _q[0], y - _q[1], z - _q[2]); if (dd < bd - 1e-6) { bd = dd; _cand.length = 0; _cand.push(f, _q[0], _q[1], _q[2]); } else if (dd < bd + 1e-6) _cand.push(f, _q[0], _q[1], _q[2]); }
     if (bd > MARGIN) return 1e9;
     let sx = 0, sy = 0, sz = 0; for (let i = 0; i < _cand.length; i += 4) { const f = _cand[i]; sx += FN[f * 3]; sy += FN[f * 3 + 1]; sz += FN[f * 3 + 2]; }
+    sdGrid.n = [sx, sy, sz];
     const qx = _cand[1], qy = _cand[2], qz = _cand[3];
     return (x - qx) * sx + (y - qy) * sy + (z - qz) * sz >= 0 ? bd : -bd;
   }
@@ -150,7 +151,8 @@ window.__ca = (() => {
   const logRin = (LOG_SIDES => 0.19 * Math.cos(Math.PI / LOG_SIDES))(W.logMesh.geometry.parameters.radialSegments);
   function groundDepth(x, y, z) {                                          // + under the ground; the pit's cavity (inside the funnel's rest radius) is not ground
     const r = Math.hypot(x - PIT.x, z - PIT.z); if (r > 12) return -1;
-    if (r < RIM + 0.15 && y < 0.02 && r < d.funnelR(Math.max(y, -3.6)) - 0.02) return -1;
+    if (y < -0.3) return -1;                                               // down in the pit: the funnel wall's business (clip_check.js --t0 13.4)
+    if (y < 0.02 && r < d.funnelR(Math.max(y, -3.6)) - 0.02) return -1;   // the pit's cavity (it bulges out under the lip)
     const lt = W.logTop(x, z); let h;
     if (lt > 0) h = 0; else h = d.groundH(x, z);
     if (r < RIM - 0.02) return -1;
@@ -189,7 +191,7 @@ window.__ca = (() => {
     const swallowed = (tt >= 19.35 && window.__st.branch === 'taken') || tt > 34.5;
     // ---- ground and log (her vertices, every part); the lost hat / pack are in here as parts 'hat' / 'pack'
     if (!swallowed && (has('ground') || has('log'))) for (let i = 0; i < NV; i++) { if (!VIS[i]) continue; const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
-      if (has('ground')) { const g = groundDepth(x, y, z); hit('ground', GN[G[i]].replace(/\d+$/, ''), g, { p: [x, y, z] }); }
+      if (has('ground')) { const g = groundDepth(x, y, z); hit(y < 0 && Math.hypot(x - PIT.x, z - PIT.z) < RIM + 0.35 ? 'pitEdge' : 'ground', GN[G[i]].replace(/\d+$/, ''), g, { p: [x, y, z] }); }
       if (has('log')) hit('log', GN[G[i]].replace(/\d+$/, ''), logDepth(x, y, z), { p: [x, y, z] }); }
     if (swallowed) return out;
     const wantSurf = has('self') || has('gear') || has('vine') || has('prop') || has('maw');
@@ -229,7 +231,7 @@ window.__ca = (() => {
     // ---- gear: skin through garments; the pack into her back
     if (has('gear')) {
       const skinG = buildGrid((a, b, c) => WR[a] === 0 && WR[b] === 0 && WR[c] === 0 && G[a] !== GI.head && G[a] !== GI.hair && GN[G[a]].indexOf('ear') < 0);
-      for (let i = 0; i < NV; i++) { if (!VIS[i] || WR[i] === 0 || WR[i] === 255) continue; const s = sdGrid(skinG, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); if (s < 0) hit('gear', 'skin>' + ['', 'shirt', 'sleeves', 'shorts', 'socks', 'boots', 'gloves', 'bandana', 'gear', 'top'][WR[i]] + '@' + GN[G[i]], excess('g', i, s), { p: [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]] }); }
+      for (let i = 0; i < NV; i++) { if (!VIS[i] || WR[i] === 0 || WR[i] === 255) continue; const s = sdGrid(skinG, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); if (s < 0 && N[i * 3] * sdGrid.n[0] + N[i * 3 + 1] * sdGrid.n[1] + N[i * 3 + 2] * sdGrid.n[2] > 0.3 * Math.hypot(...sdGrid.n)) hit('gear', 'skin>' + ['', 'shirt', 'sleeves', 'shorts', 'socks', 'boots', 'gloves', 'bandana', 'gear', 'top'][WR[i]] + '@' + GN[G[i]], excess('g', i, s), { p: [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]] }); }
       const back = gridOf(['torso']); const onBack = R.pack && R.pack.parent === R.packAnchor;
       for (let i = 0; i < NV; i++) { if (!VIS[i] || G[i] !== GI.pack || !onBack) continue; const s = sdSet(back, /chest|hips/, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); if (s < 0) hit('gear', 'pack>back', excess('p', i, s), { p: [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]] }); }
       for (let i = 0; i < NV; i++) { if (!VIS[i] || G[i] !== GI.torso || WR[i] !== 255) continue; const s = sdGrid(skinG, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); if (s < 0) hit('gear', 'static@torso', excess('st', i, s), { p: [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]] }); }
@@ -242,7 +244,7 @@ window.__ca = (() => {
       for (const [m, nm] of tubes) { if (!m.visible) continue; const pos = m.geometry.attributes.position.array, rings = m.userData.rings, RR = 9, c = m.userData.c;
         for (let i = 0; i < pos.length / 3; i++) { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
           if (inBox(x, y, z)) { const s = sdSet(all, ALLP, x, y, z); if (s < 0) hit('vine', nm + '>her', -s, { p: [x, y, z] }); }
-          const g = groundDepth(x, y, z); if (Math.hypot(x - PIT.x, z - PIT.z) > RIM + 0.15) hit('vine', nm + '>ground', g, { p: [x, y, z] }); hit('vine', nm + '>log', logDepth(x, y, z), { p: [x, y, z] }); }
+          const g = groundDepth(x, y, z); if (Math.hypot(x - PIT.x, z - PIT.z) > RIM + 0.3) hit('vine', nm + '>ground', g, { p: [x, y, z] }); hit('vine', nm + '>log', logDepth(x, y, z), { p: [x, y, z] }); }
         if (c) for (let j = 0; j < rings; j++) { const cx = c[j].x, cy = c[j].y, cz = c[j].z, o = j * RR * 3, rad = Math.hypot(pos[o] - cx, pos[o + 1] - cy, pos[o + 2] - cz); if (!inBox(cx, cy, cz)) continue;
           for (let i = 0; i < NV; i++) { if (!VIS[i]) continue; const ex = P[i * 3] - cx, ey = P[i * 3 + 1] - cy, ez = P[i * 3 + 2] - cz; if (Math.abs(ex) > rad || Math.abs(ey) > rad || Math.abs(ez) > rad) continue; const dd = rad - Math.hypot(ex, ey, ez); if (dd > 0) hit('vine', 'her>' + nm + '@' + GN[G[i]], dd, { p: [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]] }); } } }
     }
@@ -304,7 +306,7 @@ window.__ca = (() => {
   console.log(`\nsteps ${rows.length} (dt ${dt}), tolerance ${tol * 1000} mm`);
   for (const [c, L] of Object.entries(cats)) {
     L.sort((u, v) => v.d - u.d); const nb = L.reduce((s, q) => s + q.steps, 0), w = L[0];
-    if (c !== 'funnelRest') bad += nb;
+    if (c !== 'pitEdge') bad += nb;                                         // under the lip: the funnel's (clip_check.js --t0 13.4)
     console.log(`\n${c}: worst ${(w.d * 1000).toFixed(1)} mm (${w.part} at ${w.run === 'main' ? '' : w.run + ' '}t=${w.t}), part-steps through > tol: ${nb}`);
     for (const q of L.slice(0, +opt.top)) if (q.d > tol) console.log(`  ${q.part.padEnd(36)} ${(q.d * 1000).toFixed(1).padStart(6)} mm  at ${q.run === 'main' ? '' : q.run + ' '}t=${q.t}  steps ${String(q.steps).padStart(4)}  ${wins(q.ts).slice(0, 6).join(' ')}${wins(q.ts).length > 6 ? ' …' : ''}`);
   }

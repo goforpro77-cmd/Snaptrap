@@ -106,14 +106,26 @@ function placeLost(obj, M0, tau, v0, rest, restQ, flight) {
   q.multiply(_sq2.setFromAxisAngle(new V(1, 0, 0), settle));
   obj.position.copy(p); obj.quaternion.copy(q); obj.scale.set(1, 1, 1);
 }
+/* the lowest point of a prop (its meshes' vertices, in its own frame) once turned by q: so it can be set down on the ground exactly */
+function lowestY(obj, q) {
+  const key = q.toArray().map((x) => x.toFixed(5)).join(","); obj.userData.lowY = obj.userData.lowY || {}; if (obj.userData.lowY[key] !== undefined) return obj.userData.lowY[key];
+  const p0 = obj.position.clone(), q0 = obj.quaternion.clone(), par = obj.parent; obj.position.set(0, 0, 0); obj.quaternion.copy(q); obj.updateMatrix();
+  const inv = new THREE.Matrix4(); let m = 0; const v = new V();
+  obj.updateMatrixWorld(true); inv.copy(obj.matrixWorld).invert().premultiply(obj.matrix);
+  obj.traverse((o) => { if (!o.isMesh) return; const M = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), P = o.geometry.attributes.position;
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); if (v.y < m) m = v.y; } });
+  obj.position.copy(p0); obj.quaternion.copy(q0); obj.updateMatrix(); if (par) obj.updateMatrixWorld(true);
+  return (obj.userData.lowY[key] = m);
+}
 function lostPropsAt(tt) {
   if (hatLost(tt) && LOST.hat0) {
-    const rest = S2.clone().addScaledVector(away, 0.95).addScaledVector(side, 0.55).setY(0.02);
-    placeLost(R.hat, LOST.hat0, tt - T_HATOFF, 1.6, rest, new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, awayYaw + 2.1, 0.06, "YXZ")), 0.55);
+    const restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, awayYaw + 2.1, 0.06, "YXZ"));
+    const rest = S2.clone().addScaledVector(away, 0.95).addScaledVector(side, 0.55).setY(0.003 - lowestY(R.hat, restQ));   // the brim's lowest edge on the dirt, not in it
+    placeLost(R.hat, LOST.hat0, tt - T_HATOFF, 1.6, rest, restQ, 0.55);
   } else if (R.hat.parent !== R.hatAnchor) { R.hatAnchor.add(R.hat); R.hat.position.set(0, 0, 0); R.hat.quaternion.identity(); }
   if (packLost(tt) && LOST.pack0) {
     const restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 - 0.1, awayYaw + 0.7, 0, "YXZ"));
-    const rest = PIT.clone().addScaledVector(away, RIM + 0.4).addScaledVector(side, 0.75).setY(0.085).sub(new V(0, -0.175, -0.085).applyQuaternion(restQ));
+    const rest = PIT.clone().addScaledVector(away, RIM + 0.4).addScaledVector(side, 0.75).sub(new V(0, -0.175, -0.085).applyQuaternion(restQ).setY(0)).setY(0.003 - lowestY(R.pack, restQ));
     placeLost(R.pack, LOST.pack0, tt - T_PACKOFF, 0.9, rest, restQ, 0.45);
   } else if (R.pack.parent !== R.packAnchor) { R.packAnchor.add(R.pack); R.pack.position.set(0, 0, 0); R.pack.quaternion.identity(); }
   (R.packStraps || []).forEach((m) => { m.visible = !packLost(tt); });

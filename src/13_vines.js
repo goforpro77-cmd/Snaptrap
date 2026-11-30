@@ -88,7 +88,8 @@ function vineDrive(v, t, T) {
   const ax = axisEnd.clone().sub(tp).normalize(), a1 = new V().crossVectors(ax, up); if (a1.lengthSq() < 1e-4) a1.set(1, 0, 0); a1.normalize();
   const a2 = new V().crossVectors(ax, a1).normalize(), cinch = sm(v.t1, v.t1 + 0.35, t), loose = relT !== null ? 1 + 0.5 * sm(relT, relT + 0.2, t) : 1;
   const crad = v.coil * (1.5 - 0.5 * cinch) * loose * (1 + 0.06 * Math.sin(t * 9 + v.i) * cinch);
-  const helix = (j) => tp.clone().addScaledVector(a1, Math.cos(j * 1.15 + v.i) * crad).addScaledVector(a2, Math.sin(j * 1.15 + v.i) * crad).addScaledVector(ax, (j / ROPE_W - 0.4) * v.coil * 1.6);
+  const helixRaw = (j) => tp.clone().addScaledVector(a1, Math.cos(j * 1.15 + v.i) * crad).addScaledVector(a2, Math.sin(j * 1.15 + v.i) * crad).addScaledVector(ax, (j / ROPE_W - 0.4) * v.coil * 1.6);
+  const helix = (j) => pushOffHer(helixRaw(j), v.r * 0.55);                 // the coil lies on her, not in her (hips are wider than the waist ring)
   const tipPath = start.clone().lerp(tp, reach).addScaledVector(up, Math.sin(Math.PI * reach) * 0.8);
   const cut = n - ROPE_W;                                                  // the first coil point; the span parts between cut-1 and cut
   const wind = sm(v.t1, v.t1 + 0.25, t);
@@ -109,9 +110,8 @@ function vineDrive(v, t, T) {
     for (let j = 0; j < ROPE_W; j++) {                                     // j = 0 is the tip, deepest in the coil
       const k = n - 1 - j, chord = helix(j).distanceTo(helix(j + 1));
       if (k - 1 >= cut - 1) R3.rest[k - 1] = lerp(segL, j === ROPE_W - 1 ? segL * 0.5 : chord, wind);
-      R3.pin[k] = j === 0 ? 1 : (j < ROPE_W * wind ? lerp(0.25, 0.7, cinch) : 0); setV(R3.tg, k, helix(j)); R3.skipCap[k] = 1;
+      R3.pin[k] = j === 0 ? 1 : (j < ROPE_W * wind ? lerp(0.25, 0.7, cinch) : 0); setV(R3.tg, k, helix(j));
     }
-    for (let k = cut - 3; k < cut; k++) R3.skipCap[k] = 1;
     const sh = resample(ctrl, cut); D.shape = sh.concat(Array.from({ length: ROPE_W }, (_, q) => helix(ROPE_W - 1 - q)));
   }
   if (relT !== null) {                                                     // parted: root side reels in, the coil loosens and drops off her
@@ -139,9 +139,18 @@ function whipDrive(t) {
   for (let k = 1; k <= 5; k++) { const s = k / 6; const p = root.clone().lerp(end, s).add(new V(0, Math.sin(Math.PI * s) * (1.6 * lash * (1 - back) + 0.2), 0)); if (k === 3) p.lerp(head, 0.3 * lash * (1 - back)); pts.push(p); }
   pts.push(end); D.shape = resample(pts, n); return D;
 }
-/* capsules around her limbs: [ax, ay, az, bx, by, bz, radius] */
+/* push a point out of her body proxy (capsule radii scaled to about her skin: the proxy is sized to her widest vertex) */
+const HER_K = 0.82;
+function pushOffHer(p, margin) {
+  if (BP.t === null || !char.visible) return p;
+  for (let it = 0; it < 2; it++) for (let k = 0; k < BP.nc; k++) { if (!clNear(k, p.x, p.y, p.z, margin)) continue;
+    for (let i = BP.ci0[k]; i < BP.ci1[k]; i++) { const R0 = BP.r[i] * HER_K + margin, d = capAxisDist(i, p.x, p.y, p.z); if (d < R0 && d > 1e-6) p.sub(_bpq).multiplyScalar(R0 / d).add(_bpq); } }
+  return p;
+}
+/* capsules around her limbs: [ax, ay, az, bx, by, bz, radius]: her body proxy, a little inside its widest */
 function herCapsules() {
   if (!char.visible) return [];
+  if (BP.t !== null) { const C = []; for (let i = 0; i < BP.n; i++) { const o = i * 3; C.push([BP.a[o], BP.a[o + 1], BP.a[o + 2], BP.b[o], BP.b[o + 1], BP.b[o + 2], BP.r[i] * HER_K]); } return C; }
   const C = [], add = (a, b, r) => C.push([a.x, a.y, a.z, b.x, b.y, b.z, r]);
   for (const L of [R.legL, R.legR]) { add(wp(L.hp), wp(L.kn), 0.085); add(wp(L.kn), wp(L.ankle), 0.055); }
   for (const A of [R.armL, R.armR]) { add(wp(A.sh), wp(A.el), 0.048); add(wp(A.el), wp(A.hand), 0.038); }
@@ -192,6 +201,7 @@ function updateVines(t, T) {
   const key = escapeAt + branch, dt = ropeT === null ? 1 : t - ropeT;
   const reset = ropeT === null || dt < 0 || dt > 0.25 || key !== ropeKey;
   ropeT = t; ropeKey = key;
+  if (char.visible) updateBodyProxy();
   const caps = herCapsules();
   const all = vines.map((v) => [v, v.rope, vineDrive(v, t, T)]); all.push([null, whipVine.userData.rope, whipDrive(t)]);
   let steps = 0;
@@ -281,6 +291,11 @@ function lanternAt(t) {
       lant.piv0.copy(piv);
     }
     lant.t = t;
+    updateBodyProxy();                                                     // it swings against her and the log, not through them
+    for (let it = 0; it < 3; it++) {
+      bodyPushOut(lant.p, 0.08); const n = surfLift(lant.p, 0.115); if (n > 0) lant.p.y += n;
+      const d = lant.p.clone().sub(piv); if (d.lengthSq() < 1e-8) d.set(0, -1, 0); lant.p.copy(piv).addScaledVector(d.normalize(), LANT_L);
+    }
     const upv = piv.clone().sub(lant.p).normalize();
     lantern.position.copy(lant.p); lantern.quaternion.setFromUnitVectors(_Y, upv).multiply(_vlq2.setFromAxisAngle(_Y, 0.25 * Math.sin(t * 1.3)));
     return;

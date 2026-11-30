@@ -37,14 +37,14 @@ function gaitFoot(g, i, t) {
     const tm = g.t0 + (k + (1 + g.sw) / 2 - g.sw + off) * g.Tc;
     if (g.start && g.t0 + (k + off) * g.Tc < g.tStart) return { p: g.start[i].clone(), yaw: g.start.yaw };
     if (g.end && tm > g.tEnd) return { p: g.end[i].clone(), yaw: g.end.yaw };
-    const yaw = g.yawAt(tm); return { p: g.hipAt(tm).addScaledVector(rightOf(yaw), (i ? 1 : -1) * g.width).setY(FOOT_Y), yaw };
+    const yaw = g.yawAt(tm), p = g.hipAt(tm).addScaledVector(rightOf(yaw), (i ? 1 : -1) * g.width); return { p: p.setY(FOOT_Y + logTop(p.x, p.z)), yaw };   // a step that lands on the log lands on top of it
   };
   const ra = (A, B) => clamp(A.p.distanceTo(B.p) / 0.4, 0, 1) * (g.roll ?? 1);
   const TOE = 0.55, HEEL = -0.28;
   if (f < g.sw) {                                                          // swing: toe-off → heel strike, lifted over the ground
     const A = plant(n - 1), B = plant(n), q = f / g.sw, e = q * q * q * (q * (q * 6 - 15) + 10), k = ra(A, B);
     const a0 = toePivot(A.p, A.yaw, TOE * k), a1 = heelPivot(B.p, B.yaw, HEEL * k), p = a0.lerp(a1, e);
-    p.y += g.lift * k * Math.sin(Math.PI * Math.pow(q, 0.8));
+    p.y += g.lift * k * Math.sin(Math.PI * Math.pow(q, 0.8)); p.y = Math.max(p.y, FOOT_Y + logTop(p.x, p.z, 0.08));   // the swing clears the log
     return { p, yaw: A.yaw + wrapA(B.yaw - A.yaw) * e, pitch: lerp(TOE, HEEL, sm(0.1, 0.85, q)) * k, swing: 1 - Math.abs(2 * q - 1) };
   }
   const B = plant(n), q = (f - g.sw) / (1 - g.sw), kin = ra(plant(n - 1), B), kout = ra(B, plant(n + 1));
@@ -223,10 +223,12 @@ function logTop(x, z, extra = 0, soft = 0) {                                    
 }
 const _logSamp = [[-0.86, 0.05, 0.06, 0.25], [-0.43, 0.07, 0.09, 0.25], [0, 0.12, 0.2, 0.05], [0.4, 0.14, 0.2, 0.1], [0.72, 0.1, 0.25, 0.1]];   // along the body (+ = toward her head), radius, rest height, extra softening
 function logLayer(P, t) {
-  if (t < T_TRIP + 0.3 || t >= T_EDGE + 0.3 || (escapeAt !== null && t >= escapeAt + 0.4)) return;
+  const crawl = escapeAt !== null && branch === "escaped";                 // breaking free before the lip: she crawls off over the log too
+  if (t < T_TRIP + 0.3 || (escapeAt === null && t >= T_EDGE + 0.3) || (escapeAt !== null && t >= escapeAt + (crawl ? 1.4 : 0.4))) return;
+  const fade = escapeAt === null ? 1 : crawl ? 1 - sm(escapeAt + 0.8, escapeAt + 1.4, t) : 1 - sm(escapeAt + 0.15, escapeAt + 0.4, t);
   const fw = fwdOf(P.yaw), sd = rightOf(P.yaw), L = _logSamp.map(([o, r, y0, soft]) => {
     let m = 0; for (const lat of [-0.12, 0, 0.12]) { const x = P.hip.x + fw.x * o + sd.x * lat, z = P.hip.z + fw.z * o + sd.z * lat; m = Math.max(m, logTop(x, z, r, soft)); }
-    return Math.max(0, m + r - y0) * (escapeAt !== null ? 1 - sm(escapeAt + 0.15, escapeAt + 0.4, t) : 1); });
+    return Math.max(0, m + r - y0) * fade; });
   if (Math.max(...L) <= 0) return;
   const [lf, lk, lh, lc, lhd] = L, smax = (a, b, k = 0.06) => { const h = clamp(0.5 + 0.5 * (a - b) / k, 0, 1); return lerp(b, a, h) + k * h * (1 - h); };
   const Lh = smax(lh, smax(0.55 * lc, 0.45 * lk));
@@ -295,6 +297,7 @@ function legIKPass(P, t) {
   const legs = [R.legL, R.legR];
   for (const L of legs) { L.hp.rotation.set(L.hp.rotation.x, 0, 0); L.kn.rotation.set(L.kn.rotation.x, 0, 0); L.ft.rotation.set(L.ft.rotation.x, 0, 0); }   // drop last frame's IK twist: FK is x-only
   char.updateMatrixWorld(true);
+  contactBody(P, t);
   legs.forEach((L, i) => {
     const ik = i ? P.ikFootR : P.ikFootL;
     if (ik && ik.w > 0) {
@@ -313,4 +316,67 @@ function legIKPass(P, t) {
       L.ft.rotateX((s.z > 0 ? -1 : 1) * Math.asin(clamp(-p.y / Math.abs(s.z), 0, 0.9))); L.ft.updateWorldMatrix(true, false);
     }
   });
+  contactPass(P, t);
+}
+/* ---------- contactPass(P, t): nothing of her goes into the clearing floor or the log. Runs last in legIKPass (so on every applyPose,
+   a pure function of the pose). Her hips, chest and head (and knees, which carry her when she kneels) lift the whole body onto the
+   surface; then each limb is swung at its root joint just far enough that its joints sit on the surface instead of in it: thigh for the
+   knee, shin for the boot, upper arm for the elbow, forearm for the hand, wrist for a held machete's blade, each tail bone for the next.
+   The lip and the pit are the funnel's business (herContain), so nothing within RIM + 0.35 of the hole is touched. ---------- */
+const CT_SKIP = RIM + 0.35, _ctA = new V(), _ctB = new V(), _ctC = new V(), _ctQ = new THREE.Quaternion(), _ctP = new THREE.Quaternion(), _ctQ2 = new THREE.Quaternion();
+function surfLift(p, rad) {                                                // how far (up) a sphere at p has to move to rest on the floor / the log
+  if (Math.hypot(p.x - PIT.x, p.z - PIT.z) < CT_SKIP) return 0;
+  let need = rad - p.y;
+  const dx = p.x - LOG.x, dz = p.z - LOG.z, l = dx * side.x + dz * side.z;
+  if (Math.abs(l) < LOG_HALF + rad * 0.5) { const s = dx * away.x + dz * away.z, m = LOG_R + rad; if (Math.abs(s) < m) need = Math.max(need, 0.2 + Math.sqrt(m * m - s * s) - p.y); }
+  return need;
+}
+function swingTo(bone, p, q) {                                            // turn bone (about its origin) so the world point p heads for q
+  bone.updateWorldMatrix(true, false); const o = bone.getWorldPosition(_ctA), a = _ctB.copy(p).sub(o), b = _ctC.copy(q).sub(o); if (a.lengthSq() < 1e-8 || b.lengthSq() < 1e-8) return;
+  _ctQ.setFromUnitVectors(a.normalize(), b.normalize()); bone.parent.getWorldQuaternion(_ctP); _ctQ2.copy(_ctP).invert().multiply(_ctQ).multiply(_ctP);
+  bone.quaternion.premultiply(_ctQ2); bone.updateWorldMatrix(false, true);
+}
+function swingUp(bone, p, need) {                                          // turn bone (about its origin) so the world point p rises by need
+  bone.updateWorldMatrix(true, false); const o = bone.getWorldPosition(_ctA), a = _ctB.copy(p).sub(o), L = a.length(); if (L < 1e-4) return;
+  const b = _ctC.copy(a); b.y += need; const hz = Math.hypot(a.x, a.z);
+  if (b.y > L) b.y = L;                                                     // can only reach straight up
+  const h2 = Math.sqrt(Math.max(0, L * L - b.y * b.y)), f = hz > 1e-5 ? h2 / hz : 0; b.x = a.x * f; b.z = a.z * f; if (hz <= 1e-5) return;
+  _ctQ.setFromUnitVectors(a.normalize(), b.normalize());
+  bone.parent.getWorldQuaternion(_ctP); _ctQ2.copy(_ctP).invert().multiply(_ctQ).multiply(_ctP);
+  bone.quaternion.premultiply(_ctQ2); bone.updateWorldMatrix(false, true);
+}
+const _ctHead = new V(0, 0.1, 0.02), _ctToe = new V(0, -0.035, 0.13), _ctHeel = new V(0, -0.04, -0.05), _ctTip = new V(0, -0.5, 0), _ctTail = new V(0, -0.1, 0), _ctShin = new V(0, -0.22, 0);
+const ctOn = (t) => escapeAt !== null || t < T_EDGE + 0.2;               // from the lip on she is in the pit, then in the creature
+const wpt = (o, v, out = new V()) => (v ? out.copy(v).applyMatrix4(o.matrixWorld) : o.getWorldPosition(out));
+function contactBody(P, t) {                                               // before the leg IK, so planted feet stay planted
+  if (!ctOn(t)) return;
+  let lift = 0;
+  for (const [o, v, r] of [[R.pelvis, null, 0.12], [R.spine, null, 0.12], [R.neck, null, 0.1], [R.head, _ctHead, 0.11], [R.legL.kn, null, 0.065], [R.legR.kn, null, 0.065]]) lift = Math.max(lift, surfLift(wpt(o, v), r));
+  if (lift > 1e-4) { char.position.y += lift; char.updateMatrixWorld(true); }
+}
+function contactPass(P, t) {
+  if (!ctOn(t)) return;
+  char.updateMatrixWorld(true);
+  // legs: knee (thigh), then ankle / toe / heel (shin)
+  for (const L of [R.legL, R.legR]) {
+    let n = surfLift(wpt(L.kn), 0.065); if (n > 1e-4) swingUp(L.hp, wpt(L.kn), n);
+    n = 0; let at = null; for (const [o, v, r] of P.ground ? [[L.kn, _ctShin, 0.06]] : [[L.ft, null, 0.055], [L.ft, _sole[0], 0.006], [L.ft, _sole[1], 0.006], [L.kn, _ctShin, 0.06]]) {   // standing: the soles are legIKPass's const p = wpt(o, v), k = surfLift(p, r); if (k > n) { n = k; at = p; } }
+    if (n > 1e-4) swingUp(L.kn, at, n);
+  }
+  // arms: elbow (upper arm), then the hand and fingertips (forearm), then a held machete's blade (the wrist)
+  for (const A of [R.armL, R.armR]) {
+    let n = surfLift(wpt(A.el), 0.05); if (n > 1e-4) swingUp(A.sh, wpt(A.el), n);
+    n = 0; let at = null; for (const [o, r] of [[A.hand, 0.04], [A.fingers[1][1], 0.025], [A.fingers[3][1], 0.025]]) { const p = wpt(o), k = surfLift(p, r); if (k > n) { n = k; at = p; } }
+    if (n > 1e-4) swingUp(A.el, at, n);
+  }
+  if (gripAt(t, true) && t < T_ANCHOR + 0.5) {                            // the machete in her left hand: its blade neither in the dirt nor in her
+    const tip = wpt(R.armL.hand, _ctTip.clone().applyMatrix4(_mOff)), n = surfLift(tip, 0.02); if (n > 1e-4) swingUp(R.armL.hand, tip, n);
+    updateBodyProxy();
+    for (const f of [1, 0.65]) { const q = wpt(R.armL.hand, _ctTip.clone().multiplyScalar(f).applyMatrix4(_mOff)), o = q.clone();
+      for (let it = 0; it < 2; it++) for (let i = 0; i < BP.n; i++) { if (/L$/.test(BP.part[i]) && /Arm|hand|thumb/.test(BP.part[i])) continue;
+        const R0 = BP.r[i] + 0.02, d = capAxisDist(i, q.x, q.y, q.z); if (d < R0 && d > 1e-6) q.sub(_bpq).multiplyScalar(R0 / d).add(_bpq); }
+      if (q.distanceToSquared(o) > 1e-8) swingTo(R.armL.hand, o, q); }
+  }
+  // the tail: each bone lifts the next joint (the last its tip) onto the surface
+  R.tail.forEach((b, i) => { const p = i < R.tail.length - 1 ? wpt(R.tail[i + 1]) : wpt(b, new V(0, -0.17, 0)), n = surfLift(p, 0.05); if (n > 1e-4) swingUp(b, p, n); });
 }
