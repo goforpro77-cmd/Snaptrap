@@ -260,10 +260,19 @@ function overlapLayer(P, t) {
   P.lEl = Math.min(-0.02, P.lEl + 0.6 * drop); P.rEl = Math.min(-0.02, P.rEl + 0.6 * drop);
   P.tailBase += cl(0.02 * wp0, -0.25, 0.25);
 }
+/* planted feet never cross under her: turning on the spot (the creep, the crouch by the pack) used to leave one foot on the wrong side
+   of the other until it stepped, the shins grinding through each other. Each foot keeps to its own side of her hips' heading. */
+const FEET_SEP = 0.17;
+function uncrossFeet(P) {
+  const L = P.ikFootL, Rr = P.ikFootR; if (!L || !Rr || L.w <= 0 || Rr.w <= 0) return;
+  const r = rightOf(P.yaw), s = Rr.p.clone().sub(L.p).dot(r); if (s >= FEET_SEP) return;
+  const d = (FEET_SEP - s) / 2 * Math.min(L.w, Rr.w);
+  L.p = L.p.clone().addScaledVector(r, -d); Rr.p = Rr.p.clone().addScaledVector(r, d);
+}
 function pose(t) {
   const P = poseRaw(t);
   blendJumps(P, t); overlapLayer(P, t); logLayer(P, t);
-  feetLayer(P, t); handLayer(P, t); lifeLayer(P, t); lookLayer(P, t);
+  feetLayer(P, t); uncrossFeet(P); handLayer(P, t); lifeLayer(P, t); lookLayer(P, t);
   const r = Math.hypot(P.hip.x - PIT.x, P.hip.z - PIT.z); P.ground = r > RIM + 0.2 && P.hip.y > 0;
   return P;
 }
@@ -312,10 +321,11 @@ function legIKPass(P, t) {
     if (Math.hypot(a.x - PIT.x, a.z - PIT.z) < RIM + 0.15) return;
     if (a.y < FOOT_Y - 0.004) { a.y = FOOT_Y; const f0 = L.ft.quaternion.clone(); legIK(L, a, fwdOf(P.yaw).add(new V(0, 0.2, 0))); L.ft.quaternion.copy(f0); L.ft.updateWorldMatrix(true, false); }
     for (const s of _sole) {                                               // tip the foot so neither toe nor heel is under the ground
-      const p = s.clone().applyMatrix4(L.ft.matrixWorld); if (p.y >= 0) continue;
-      L.ft.rotateX((s.z > 0 ? -1 : 1) * Math.asin(clamp(-p.y / Math.abs(s.z), 0, 0.9))); L.ft.updateWorldMatrix(true, false);
+      const p = s.clone().applyMatrix4(L.ft.matrixWorld); if (p.y >= 0.012) continue;   // (the boot's toe and heel round off a little below the sole line)
+      L.ft.rotateX((s.z > 0 ? -1 : 1) * Math.asin(clamp((0.012 - p.y) / Math.abs(s.z), 0, 0.9))); L.ft.updateWorldMatrix(true, false);
     }
   });
+  selfPass(P, t);
   contactPass(P, t);
 }
 /* ---------- contactPass(P, t): nothing of her goes into the clearing floor or the log. Runs last in legIKPass (so on every applyPose,
@@ -357,10 +367,10 @@ function contactBody(P, t) {                                               // be
 function contactPass(P, t) {
   if (!ctOn(t)) return;
   char.updateMatrixWorld(true);
-  // legs: knee (thigh), then ankle / toe / heel (shin)
+  // legs: knee (thigh), then ankle / toe / heel (shin); standing, the soles are legIKPass's
   for (const L of [R.legL, R.legR]) {
     let n = surfLift(wpt(L.kn), 0.065); if (n > 1e-4) swingUp(L.hp, wpt(L.kn), n);
-    n = 0; let at = null; for (const [o, v, r] of P.ground ? [[L.kn, _ctShin, 0.06]] : [[L.ft, null, 0.055], [L.ft, _sole[0], 0.006], [L.ft, _sole[1], 0.006], [L.kn, _ctShin, 0.06]]) {   // standing: the soles are legIKPass's const p = wpt(o, v), k = surfLift(p, r); if (k > n) { n = k; at = p; } }
+    n = 0; let at = null; for (const [o, v, r] of P.ground ? [[L.kn, _ctShin, 0.06]] : [[L.ft, null, 0.055], [L.ft, _sole[0], 0.006], [L.ft, _sole[1], 0.006], [L.kn, _ctShin, 0.06]]) { const p = wpt(o, v), k = surfLift(p, r); if (k > n) { n = k; at = p; } }
     if (n > 1e-4) swingUp(L.kn, at, n);
   }
   // arms: elbow (upper arm), then the hand and fingertips (forearm), then a held machete's blade (the wrist)
@@ -379,4 +389,56 @@ function contactPass(P, t) {
   }
   // the tail: each bone lifts the next joint (the last its tip) onto the surface
   R.tail.forEach((b, i) => { const p = i < R.tail.length - 1 ? wpt(R.tail[i + 1]) : wpt(b, new V(0, -0.17, 0)), n = surfLift(p, 0.05); if (n > 1e-4) swingUp(b, p, n); });
+}
+
+/* ---------- selfPass(P, t): her limbs don't pass through her. Runs in legIKPass before contactPass, up to the swallow (the stomach fight
+   has its own, 10b). Knees are kept apart by turning each leg about its hip-ankle line (so a planted foot stays planted); elbows, forearms
+   and hands are swung out of her torso, legs and head (upper arm at the shoulder for the elbow, forearm at the elbow for the hand), the
+   capsules taken at about her skin (BP is sized to her widest vertex). ---------- */
+const _spA = new V(), _spB = new V(), _spU = new V(), _spK = new V(), _spD = new V(), _spX = new V(), _spQ = new THREE.Quaternion(), _spP = new THREE.Quaternion();
+function segClosest(p0, p1, q0, q1, outP, outQ) {                          // closest points of two segments (Ericson 5.1.9)
+  const d1 = _spA.subVectors(p1, p0), d2 = _spB.subVectors(q1, q0), r = _spX.subVectors(p0, q0), a = d1.dot(d1), e = d2.dot(d2), f = d2.dot(r);
+  let s0 = 0, t0 = 0;
+  if (a > 1e-9 && e > 1e-9) { const c = d1.dot(r), b = d1.dot(d2), den = a * e - b * b; s0 = den > 1e-9 ? clamp((b * f - c * e) / den, 0, 1) : 0; t0 = (b * s0 + f) / e;
+    if (t0 < 0) { t0 = 0; s0 = clamp(-c / a, 0, 1); } else if (t0 > 1) { t0 = 1; s0 = clamp((b - c) / a, 0, 1); } }
+  outP.copy(p0).addScaledVector(d1, s0); outQ.copy(q0).addScaledVector(d2, t0); return outP.distanceTo(outQ);
+}
+function kneeTo(L, delta) {                                                // turn the leg about its hip-ankle line so the knee moves by (the part of) delta
+  L.hp.updateWorldMatrix(true, true); const h = wpt(L.hp), a = wpt(L.ft), k = wpt(L.kn), u = _spU.subVectors(a, h);
+  if (u.lengthSq() < 1e-6) return; u.normalize();
+  const kp = _spK.subVectors(k, h); kp.addScaledVector(u, -kp.dot(u)); if (kp.lengthSq() < 4e-4) { swingTo(L.hp, k, k.clone().add(delta)); return; }
+  const kd = _spD.copy(kp).add(delta); kd.addScaledVector(u, -kd.dot(u));
+  const ang = Math.atan2(u.dot(_spX.crossVectors(kp, kd)), kp.dot(kd)); if (Math.abs(ang) < 1e-4) return;
+  _spQ.setFromAxisAngle(u, ang); L.hp.parent.getWorldQuaternion(_spP); const q = _spP.clone().invert().multiply(_spQ).multiply(_spP);
+  L.hp.quaternion.premultiply(q); L.hp.updateWorldMatrix(false, true);
+}
+const SP_AVOID = /chest|hips|thigh|shin|head|muzzle|neck|pouch/, _spC = new V(), _spE = new V(), _spM = new V();
+function outOfBody(p, r, skip) {                                           // where p (a sphere of radius r) has to go to clear her proxy (at ~skin), or null
+  const q = p.clone(); let moved = false;
+  for (let it = 0; it < 2; it++) for (let i = 0; i < BP.n; i++) { const nm = BP.part[i]; if (!SP_AVOID.test(nm) || (skip && skip.test(nm))) continue;
+    const R0 = BP.r[i] * 0.8 + r, d = capAxisDist(i, q.x, q.y, q.z); if (d < R0 && d > 1e-6) { q.sub(_bpq).multiplyScalar(R0 / d).add(_bpq); moved = true; } }
+  return moved ? q : null;
+}
+function selfPass(P, t) {
+  if (escapeAt === null && t >= T_IN) return;
+  char.updateMatrixWorld(true);
+  for (let it = 0; it < 2; it++) {                                         // knees and shins apart
+    const L = R.legL, Rr = R.legR, hL = wpt(L.hp), kL = wpt(L.kn), aL = wpt(L.ft), hR = wpt(Rr.hp), kR = wpt(Rr.kn), aR = wpt(Rr.ft);
+    let pen = 0; const n = new V();
+    { const d = segClosest(kL, aL, kR, aR, _spC, _spE), m = 0.13 - d; if (m > pen) { pen = m; n.subVectors(_spC, _spE); } }
+    { const d = segClosest(_spM.copy(hL).lerp(kL, 0.5), kL, hR.clone().lerp(kR, 0.5), kR, _spC, _spE), m = 0.165 - d; if (m > pen) { pen = m; n.subVectors(_spC, _spE); } }
+    if (pen <= 0.002) break;
+    if (n.lengthSq() < 1e-8 || n.dot(_spX.subVectors(hL, hR)) < 0) n.subVectors(hL, hR);   // crossed over: back out the way they came
+    n.normalize(); kneeTo(L, n.clone().multiplyScalar(pen * 0.55)); kneeTo(Rr, n.clone().multiplyScalar(-pen * 0.55));
+  }
+  updateBodyProxy();
+  for (const [A, sfx] of [[R.armL, "L"], [R.armR, "R"]]) {
+    for (let it = 0; it < 2; it++) {
+      const el = wpt(A.el), q1 = outOfBody(el, 0.045, null); if (q1) { swingTo(A.sh, el, q1); updateBodyProxy(); }
+      const hd = wpt(A.hand), mid = wpt(A.el).lerp(hd, 0.5); let worst = null, wd = 0;
+      for (const [p, r] of [[hd, 0.04], [mid, 0.045], [wpt(A.fingers[1][1]), 0.025]]) { const q = outOfBody(p, r, null); if (q && q.distanceTo(p) > wd) { wd = q.distanceTo(p); worst = [p, q]; } }
+      if (worst) { swingTo(A.el, worst[0], worst[1]); updateBodyProxy(); }
+      if (!q1 && !worst) break;
+    }
+  }
 }
