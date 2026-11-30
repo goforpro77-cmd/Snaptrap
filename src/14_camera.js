@@ -54,7 +54,7 @@ function shotList(t, P) {
       return [gutSafe(th.clone().addScaledVector(away, 0.05).addScaledVector(side, 0.12).add(up(1.05)).lerp(PIT.clone().setY(-2.5).addScaledVector(away, 0.05), dive), t), her.clone().addScaledVector(away, 0.3 * (1 - dive)).add(up(0.3 - 0.25 * dive))]; }, 0],   // straight down on her face on the shut ring; when it parts the lens dives after her
     ["Down the gullet (trailing her)", T_GULP + 0.55, () => tubeShot(t, 1.55, 0.12, 0, 0.45, true), 0],
     ["The squeeze (behind her)", T_SQUEEZE - 0.5, () => tubeShot(t, 1.35 - 0.15 * sm(T_SQUEEZE - 0.5, T_SQUEEZE + 0.3, t), 0.06, 0.1, 0.7, true), 0],   // closer, off the axis, creeping in as the ring clamps
-    ["Her face: the ring closes", T_SQUEEZE + 0.3, () => tubeShot(t, 1.12, 0.16, 0.04, 0.74, true), 0],   // held in it, beat after beat
+    ["Her face: the ring closes", T_SQUEEZE + 0.3, () => tubeShot(t, 1.0, 0.24, 0.04, 0.74, true), 0],   // held in it, beat after beat
     ["Shoved on", T_SHOVE - 0.05, () => tubeShot(t, -1.22, 0.2, 0.1, 0.55, false), 0],   // the shove turns the lens round: she comes at us feet first (kicking: far enough off her boots), past them at her face
     // the staged swallow, all from inside the tube and on her face: she claws up at us, it takes her back down away from us, the last squeeze
     ["Clawing back up (her face)", T_BRACE - 0.05, () => tubeShot(t, 1.38 - 0.1 * sm(T_BRACE, T_SLIP, t), 0.15, -0.05, 0.8, true), 0],   // up the tube over her head: her hands reach for the lens
@@ -181,13 +181,20 @@ function shotAt(t, P) {
     const pos2 = her.clone().addScaledVector(side, 1.1).addScaledVector(away, 0.7).add(up(0.28)), look2 = her.clone().add(up(0.35));
     const pos3 = her.clone().addScaledVector(away, -0.3).add(up(2.6 + 0.3 * sm(escapeAt + 3, escapeAt + 8, t))), look3 = her.clone().add(up(0.2));
     const u3 = sm(escapeAt + 5.0, escapeAt + 6.0, t);
-    return [a[0].clone().lerp(pos1, u).lerp(pos2, u2).lerp(pos3, u3), a[1].clone().lerp(look1, u).lerp(look2, u2).lerp(look3, u3)];
+    return [outOfPit(a[0], pos1, u).lerp(pos2, u2).lerp(pos3, u3), a[1].clone().lerp(look1, u).lerp(look2, u2).lerp(look3, u3)];
   }
   const lookPit = sm(escapeAt + 0.4, escapeAt + 0.9, t) * (1 - sm(escapeAt + 1.3, escapeAt + 2.0, t));
   const pos = her.clone().setY(0).addScaledVector(away, 2.4).addScaledVector(side, 1.5).add(new V(0, 1.6, 0));
   const look = her.clone().add(new V(0, 0.3, 0)).lerp(PIT.clone().add(new V(0, 0.4, 0)), 0.35 + 0.35 * lookPit);
   const u = sm(escapeAt, escapeAt + 0.7, t);
-  return [a[0].clone().lerp(pos, u), a[1].clone().lerp(look, u)];
+  return [outOfPit(a[0], pos, u), a[1].clone().lerp(look, u)];
+}
+/* the lens leaving the pit for an escape shot: from a lens down in the throat a straight line would cross the funnel wall and the petals,
+   so it rises up the open middle first (a quadratic curve through a point over the throat, inside the rim) and then goes out */
+function outOfPit(a, b, u) {
+  if (a.y > 0.15 || Math.hypot(a.x - PIT.x, a.z - PIT.z) > RIM + 0.1) return a.clone().lerp(b, u);
+  const c = PIT.clone().lerp(a, 0.35).setY(Math.max(1.5, b.y + 0.6)), w = 1 - u;
+  return a.clone().multiplyScalar(w * w).addScaledVector(c, 2 * u * w).addScaledVector(b, u * u);
 }
 /* ---------- follow her: an orbit round her that knows the creature's insides ----------
    Outside: the orbit as before, held above the ground. Inside, the orbit centre is her chest. Down the gullet the orbit angles live in the
@@ -272,6 +279,10 @@ function followCam(dt) {
   if (FC.snap || seek) { FC.p.copy(goal); FC.v.set(0, 0, 0); FC.look.copy(T); FC.snap = false; }
   else { spring3(FC.p, FC.v, goal, gut ? 9 : 24, dt); FC.look.lerp(T, 1 - Math.exp(-(gut ? 12 : 30) * dt)); }
   if (gut) { if (gutClear(FC.p, t) < -0.05) { gutProject(FC.p, t, FC.p); FC.v.multiplyScalar(0.5); } pushOutOfHer(FC.p, 0.08); }
+  // the drop: a lens still in the bottom of the gullet would look past the cardia's lip into the wall; draw it in to the tube's axis so it
+  // looks straight down through the opening after her (and leaves the tube from its middle when it swings out into the chamber)
+  const drop = gut ? sm(T_FALL - 0.3, T_FALL - 0.05, t) * (1 - sm(T_FALL + 0.55, T_FALL + 0.9, t)) : 0;
+  if (drop > 0) { const n = gulNear(FC.p); if (n.d < 0.5 && n.s > 0.6) { FC.p.lerp(gcAt(n.s, _gq), Math.min(1, 12 * dt) * drop); } }
   else { const g = groundH(FC.p.x, FC.p.z) + 0.12; if (FC.p.y < g) FC.p.y = g; }
   const behind = Math.cos(orbit.phi) > 0, upW = fr === "tube" ? tubeFrame(herS(t)).gu.multiplyScalar(behind ? -1 : 1).add(new V(0, behind ? -0.15 : 0.35, 0)).normalize() : new V(0, 1, 0);   // straight down the throat has no world up; from behind her head the lens rolls so her face reads upright, as tubeShot does
   {                                                                       // roll toward the wanted up about the view axis (a straight lerp can pass through zero on a half-turn)
