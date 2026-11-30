@@ -25,9 +25,9 @@ const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], 
 {
   const D = [];   // [bone, ax, ay, az, bx, by, bz, r, part, cluster, boneB (b is in its frame; default bone)]
   const cap = (bone, a, b, r, part, cl, boneB) => D.push([bone, ...a, ...b, r, part, cl, boneB || bone]);
-  for (const s of [-1, 1]) cap(R.pelvis, [s * 0.07, -0.07, -0.005], [s * 0.065, 0.12, 0.02], 0.15, s < 0 ? "hipsL" : "hipsR", 0);
+  for (const s of [-1, 1]) cap(R.pelvis, [s * 0.07, -0.07, -0.005], [s * 0.065, 0.12, 0.02], 0.165, s < 0 ? "hipsL" : "hipsR", 0);
   for (const s of [-1, 1]) cap(R.spine, [s * 0.065, 0.06, 0.015], [s * 0.055, 0.4, -0.005], 0.13, s < 0 ? "chestL" : "chestR", 0);
-  cap(R.pouch, [0, -0.03, 0.033], [0, -0.08, 0.033], 0.072, "pouch", 0);
+  cap(R.pouch, [0, -0.03, 0.033], [0, -0.08, 0.033], 0.085, "pouch", 0);
   cap(R.neck, [0, 0, 0], [0, 0.07, 0], 0.072, "neck", 0);
   cap(R.head, [0, 0.13, -0.02], [0, 0.09, 0.05], 0.14, "head", 1);
   cap(R.mouth, [0, -0.045, 0.07], [0, -0.045, 0.13], 0.06, "muzzle", 1);
@@ -36,17 +36,17 @@ const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], 
   [[[-0.035, -0.012, 0.02], [0.035, -0.012, 0.02]], [[-0.02, -0.035, -0.012], [-0.02, -0.08, -0.012]], [[0.02, -0.035, -0.012], [0.02, -0.08, -0.012]], [[-0.075, -0.07, 0.005], [0.075, -0.07, 0.005]]]
     .forEach(([a, b], i) => cap(R.hair[i], a, b, 0.045, "hair" + i, 1));
   for (const [A, sfx, k] of [[R.armL, "L", 2], [R.armR, "R", 3]]) {
-    cap(A.sh, [0, 0.03, 0], [0, -ARM_UP + 0.01, 0], 0.075, "upperArm" + sfx, k);
+    cap(A.sh, [0, 0.03, 0], [0, -ARM_UP + 0.01, 0], 0.082, "upperArm" + sfx, k);
     cap(A.el, [0, 0, 0], [0, -ARM_LO + 0.01, 0], 0.05, "foreArm" + sfx, k);
     cap(A.hand, [0, -0.02, 0.003], [0, -0.03, 0], 0.066, "hand" + sfx, k, A.fingers[1][1]);   // palm to the middle fingertip: follows the curl
     cap(A.thumb[0], [0, 0, 0], [0, -0.03, 0], 0.022, "thumb" + sfx, k, A.thumb[1]);
   }
   for (const [L, sfx, k] of [[R.legL, "L", 4], [R.legR, "R", 5]]) {
-    cap(L.hp, [0, -0.02, 0], [0, -0.4, 0], 0.123, "thigh" + sfx, k);
+    cap(L.hp, [0, -0.02, 0], [0, -0.4, 0], 0.138, "thigh" + sfx, k);
     cap(L.kn, [0, -0.02, 0], [0, -0.4, 0], 0.088, "shin" + sfx, k);
     cap(L.ft, [0, -0.01, -0.035], [0, -0.01, 0.125], 0.075, "foot" + sfx, k);
   }
-  R.tail.forEach((b, i) => cap(b, [0, 0, 0], [0, i < R.tail.length - 1 ? -0.072 : -0.17, 0], 0.06, "tail" + i, 6));
+  R.tail.forEach((b, i) => cap(b, [0, 0, 0], [0, i < R.tail.length - 1 ? -0.072 : -0.17, 0], i === 0 ? 0.068 : 0.06, "tail" + i, 6));
   D.sort((x, y) => x[9] - y[9]);
   BP.defs = D; BP.n = D.length; BP.a = new Float32Array(BP.n * 3); BP.b = new Float32Array(BP.n * 3); BP.r = new Float32Array(BP.n); BP.cl = new Uint8Array(BP.n);
   /* PS1 set: the low-poly flesh walls bridge straight between far fewer vertices, so each chord sags inside the arc the detailed wall

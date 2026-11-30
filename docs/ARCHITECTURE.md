@@ -140,9 +140,9 @@ close-ups from a lens fixed in front of her head; `--expr shock,pleading,…` ho
 body instead (animation strips, with `--strip a,b,n`); `--dump` prints `FACE`.
 
 **Her figure** (08a_char_body.js `torsoP` / `legP`, shared by both model sets: the PS1 body lofts the same profiles): a narrow waist over full
-hips and thighs, as the refs; the bust rows are as they were. The thighs' extra sits on the outside (their centres move out with their radius),
+hips and thighs, as the refs: an hourglass (waist rx ~0.09 at y .21, hips ~0.186 at y -.04), a full seat and a modest bust (`torsoBump`). The thighs' extra sits on the outside (their centres move out with their radius),
 so the inner thighs do not run into each other. Every garment is an offset of the same profile (`torsoRing` / `legRing` + inflate), so the
-clothes follow the shape. The body proxy (11b `BP`) is calibrated to it: hips 0.15, thighs 0.123, pouch 0.072 (every vertex of her inside its
+clothes follow the shape. The body proxy (11b `BP`) is calibrated to it: hips 0.165, thighs 0.138, pouch 0.085, upper arms 0.082, tail root 0.068 (every vertex of her inside its
 capsule over the swallow on both sets, bar the same few mm of tail / ears / chest strap as before). A new shape means re-checking that.
 The waist vine's coil (09_props.js) is sized to the hips (0.25), and the detailed stomach stands 0.05 off the proxy (`STO_MG`, 12a): its
 ~12 cm rows sag that far between vertices round her thin tail.
