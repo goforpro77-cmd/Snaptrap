@@ -22,6 +22,7 @@ suffix to slot between existing ones (e.g. `08a_physics.js` runs after `08_chara
 | 09_props.js, 10_pose.js, 10a_layer.js, 13_vines.js | props, pose keyframes, foot/hand/look layer + leg IK, verlet vines, particles | animation |
 | 10b_stomach_pose.js, 12c_tentacles.js | the stomach fight: her body against the tentacles (a post-pass hooked onto `pose`; beats in `TNB`, roots in `TN_DIRS`), and the six tentacles themselves (PBD ropes hooked onto `gutAnim`; `window.__tent` for tests) | animation / creature |
 | 14_camera.js, 17_game.js | shots, game loop, HUD | lead |
+| 16b_vhs80.js | the VHS '80s style's scene side: colour-gel lights, slime switch, sweat, tracking event, the PLAY OSD | look |
 
 ## Rules that keep the pieces fitting
 
@@ -201,3 +202,47 @@ fine grid that is clamped out past her per vertex; petals are sprung torsional c
 (`LOOK.ps1`) shows every 2nd vertex of the fine grid and uses small nearest-filtered textures; `GUL_SEG/GUL_RAD/STO_W/STO_H/FUN_SEG`
 are the SHOWN resolutions. For anchoring things on the stomach wall: `stoWallAt(dir, t, out)` / `stoWallNormal(dir, t, out)` (dir: unit V
 from STO; call after gutAnim; normal points into the chamber); see the top of 07b. `node tools/flesh_strip.js` shoots a stepped frame strip.
+
+## The VHS '80s look (style `vhs80`, the default for first-time visitors)
+
+An R-rated 80s creature-feature pass, **additive**: everything is keyed on the style (`STYLES.vhs80`, id 11), so every other style and both
+model sets behave exactly as before. `applyStyle` calls `vhs80Style(on)` (16b) on every style change; `frameBody` calls `vhs80Frame(t, real)`
+right after `applySky`.
+
+* **Post** (15_post.js, style 11): `vhsTape()` reads the frame as a deck would: a soft three-tap luma, the chroma (YIQ) smeared over four taps to
+  the right (wider on the hits via `shock`), a head-switching skew in the bottom ~7 % of the frame, and a tracking band that crawls up the bottom
+  about every 9.7 s for 0.9 s (`trackU` / `trackY`, set in 16b from real time). Then a hard S-curve and saturation, a faint blue-plum black
+  floor, warm highlights, 24 Hz grain (more in the shadows), a 6 % interlace on alternate screen rows and a noisy last few lines.
+  `vhsMo` = 0 under `prefers-reduced-motion`: the grain freezes, the skew stops stepping and the tracking band never comes. No flashes of its
+  own: the existing hit flashes and shock are as for every style. The render target is 1/1.75 of the screen (`pix: 1.75`), so the pass is cheaper
+  than "color" (5 colour taps a pixel, no depth / normal reads).
+* **Gels** (16b): two extra `DirectionalLight`s, `gelRim` (magenta) and `gelKick` (teal), no shadows, `visible = false` (so not even compiled
+  into the programs) under every other style. They are camera-relative round her spine: in the jungle a magenta rim from behind on camera-right
+  and a low teal kicker from behind on camera-left, the dusk key (`moon`) pushed amber and the hemisphere violet over a teal ground; inside the
+  plant both swing round to her front as a magenta / teal split. **Point lights do not reach her skinned meshes in the gut**: her fill there is
+  the hemisphere (applySky's flesh ambient, tinted magenta over teal here) plus these directional gels. `gutLight` / `gutLight2` turn magenta /
+  acid-teal on the walls (restored when the style changes away).
+* **Slime**: `fleshU.uSlime` (07_maw.js, shared by every `fleshify` material) adds a wet coat in `FLESH_FRAG`: the two gel colours caught at
+  grazing angles (camera-relative, like the lights), mucus sheets sliding down in world space, hard glints. The flesh, gum, lip, petal and tooth
+  materials get tighter, brighter Phong highlights (PS1 set: a wetter broad sheen). 12b_strands.js has four extra strand sets (`maw80`,
+  `throat80`, `cardia80`, `sto80`: ropes of drool off the teeth and petals, more mucus across both mouths, the stomach's ceiling dripping),
+  built always and drawn only under the style.
+* **Her**: `WEARU.uSweat` (rgb tint, amount) adds a grazing-angle glisten with a sparkle of beads to every wear-shaded character material, fur and
+  skin more than cloth, building with the fear (16b). 11c `SQ_BEATS` / `sqGain`: at the big beats every emotional FACE field is pushed up to 35 %
+  further from rest for about a second (`vhs80SQ()`); FACE_TRACK itself is unchanged.
+* **Score** (03_audio.js): a detuned saw drone on D with a square sub through a slow-swept resonant low-pass, and a 16th-note arpeggio
+  (Dm / B-flat / C, square + saw, tape echo) scheduled ~0.12 s ahead on the audio clock. `AU.update(..., { score })` drives it; 17_game.js passes
+  0 under other styles or while paused, a quiet bed at the camp, rising through the hunt and the maw, held in the gut, out at the dark, soft under
+  the card. `probe()` reports `score` / `scoreGain`.
+* **Cards** (00_page.html, all CSS gated on `body[data-style="vhs80"]`, `.v80` blocks hidden otherwise): the title is a VHS box / pulp poster
+  (kicker, tagline, chrome-gradient title with `background-clip: text`, an inline-SVG sunset and maw, billing block, a clearly fictional "R"
+  rating box; two columns at >= 860 px, one column on phones), the end card the same dress; the `#osd` "PLAY ▶" shows for the first 2 s of the
+  tape. Fonts: Kanit italic 900, Bebas Neue, VT323 from Google Fonts, with system fallbacks (the headless tools block the font CDN, so their
+  screenshots show the fallbacks).
+
+Camera notes from the same pass (14_camera.js): "Please" comes half the way in to her face; "Pounding" and "Die" sit further round toward her
+face (cam_lens face ~0.06 -> ~0.25); "Her face: the ring closes" is further up and round (face 0.72 -> 0.85); "Follow her" is drawn to the
+gullet's axis across the drop (`T_FALL` -0.3..+0.9) so it looks down through the cardia, not into its lip; an escape from a lens down in the
+throat leaves the pit up its open middle (`outOfPit`, a quadratic through a point over the throat). Still open: "The bite" (17.35..17.8) and
+"Her eyes: the light goes" stay as they were: she faces the funnel wall there, so there is no free space in front of her face; lenses tried
+along the wall sit among the teeth.
