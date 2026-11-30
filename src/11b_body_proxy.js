@@ -25,14 +25,14 @@ const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], 
 {
   const D = [];   // [bone, ax, ay, az, bx, by, bz, r, part, cluster, boneB (b is in its frame; default bone)]
   const cap = (bone, a, b, r, part, cl, boneB) => D.push([bone, ...a, ...b, r, part, cl, boneB || bone]);
-  for (const s of [-1, 1]) cap(R.pelvis, [s * 0.07, -0.07, -0.005], [s * 0.065, 0.12, 0.02], 0.142, s < 0 ? "hipsL" : "hipsR", 0);
+  for (const s of [-1, 1]) cap(R.pelvis, [s * 0.07, -0.07, -0.005], [s * 0.065, 0.12, 0.02], 0.15, s < 0 ? "hipsL" : "hipsR", 0);
   for (const s of [-1, 1]) cap(R.spine, [s * 0.065, 0.06, 0.015], [s * 0.055, 0.4, -0.005], 0.13, s < 0 ? "chestL" : "chestR", 0);
-  cap(R.pouch, [0, -0.03, 0.033], [0, -0.08, 0.033], 0.064, "pouch", 0);
+  cap(R.pouch, [0, -0.03, 0.033], [0, -0.08, 0.033], 0.072, "pouch", 0);
   cap(R.neck, [0, 0, 0], [0, 0.07, 0], 0.072, "neck", 0);
   cap(R.head, [0, 0.13, -0.02], [0, 0.09, 0.05], 0.14, "head", 1);
   cap(R.mouth, [0, -0.045, 0.07], [0, -0.045, 0.13], 0.06, "muzzle", 1);
   R.ears.forEach((e) => { const s = e.userData.s;   // the PS1 ears are flat five-sided blades, a little taller and wider than the sculpted ones
-    if (LOOK.ps1) cap(e, [s * 0.004, 0.022, -0.004], [s * 0.01, 0.148, -0.004], 0.058, s < 0 ? "earL" : "earR", 1); else cap(e, [s * 0.017, 0.03, 0], [s * 0.02, 0.13, 0], 0.048, s < 0 ? "earL" : "earR", 1); });
+    if (LOOK.ps1) cap(e, [s * 0.004, 0.022, -0.004], [s * 0.01, 0.148, -0.004], 0.058, s < 0 ? "earL" : "earR", 1); else cap(e, [s * 0.017, 0.03, 0], [s * 0.02, 0.13, 0], 0.05, s < 0 ? "earL" : "earR", 1); });
   [[[-0.035, -0.012, 0.02], [0.035, -0.012, 0.02]], [[-0.02, -0.035, -0.012], [-0.02, -0.08, -0.012]], [[0.02, -0.035, -0.012], [0.02, -0.08, -0.012]], [[-0.075, -0.07, 0.005], [0.075, -0.07, 0.005]]]
     .forEach(([a, b], i) => cap(R.hair[i], a, b, 0.045, "hair" + i, 1));
   for (const [A, sfx, k] of [[R.armL, "L", 2], [R.armR, "R", 3]]) {
@@ -42,7 +42,7 @@ const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], 
     cap(A.thumb[0], [0, 0, 0], [0, -0.03, 0], 0.022, "thumb" + sfx, k, A.thumb[1]);
   }
   for (const [L, sfx, k] of [[R.legL, "L", 4], [R.legR, "R", 5]]) {
-    cap(L.hp, [0, -0.02, 0], [0, -0.4, 0], 0.113, "thigh" + sfx, k);
+    cap(L.hp, [0, -0.02, 0], [0, -0.4, 0], 0.123, "thigh" + sfx, k);
     cap(L.kn, [0, -0.02, 0], [0, -0.4, 0], 0.088, "shin" + sfx, k);
     cap(L.ft, [0, -0.01, -0.035], [0, -0.01, 0.125], 0.075, "foot" + sfx, k);
   }

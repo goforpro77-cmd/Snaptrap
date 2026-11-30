@@ -65,7 +65,7 @@ const vines = [
   { root: PIT.clone().addScaledVector(away, 1.15).addScaledVector(side, 0.45).setY(-0.7), t0: T_BURST, t1: T_TRIP + 0.05, tgt: "ankleL", r: 0.05, coil: 0.075, cutAt: T_SLASH, miss: true },
   { root: PIT.clone().addScaledVector(away, 1.15).addScaledVector(side, -0.45).setY(-0.7), t0: T_BURST + 0.15, t1: T_TRIP + 0.12, tgt: "ankleR", r: 0.05, coil: 0.075 },
   { root: PIT.clone().addScaledVector(away, 0.95).addScaledVector(side, -0.35).setY(-0.8), t0: T_WRIST - 0.4, t1: T_WRIST, tgt: "wristL", r: 0.045, coil: 0.06, cutAt: T_ANCHOR - 0.2, tear: true },
-  { root: PIT.clone().addScaledVector(away, 1.05).setY(-1.0), t0: T_WAIST - 0.45, t1: T_WAIST, tgt: "waist", r: 0.06, coil: 0.2 },
+  { root: PIT.clone().addScaledVector(away, 1.05).setY(-1.0), t0: T_WAIST - 0.45, t1: T_WAIST, tgt: "waist", r: 0.06, coil: 0.23 },
   { root: PIT.clone().addScaledVector(away, 0.95).addScaledVector(side, 0.3).setY(-0.9), t0: T_EDGE - 0.25, t1: T_EDGE + 0.15, tgt: "chest", r: 0.055, coil: 0.22, cutAt: T_BITEHIT + 0.2 },
   { root: PIT.clone().addScaledVector(away, 0.6).addScaledVector(side, 0.9).setY(-1.6), t0: T_BITE - 0.35, t1: T_BITE, tgt: "neck", r: 0.04, coil: 0.09, cutAt: T_BITEHIT + 0.2 },
 ].map((v, i) => {
