@@ -191,7 +191,7 @@ window.__ca = (() => {
     const swallowed = (tt >= 19.35 && window.__st.branch === 'taken') || tt > 34.5;
     // ---- ground and log (her vertices, every part); the lost hat / pack are in here as parts 'hat' / 'pack'
     if (!swallowed && (has('ground') || has('log'))) for (let i = 0; i < NV; i++) { if (!VIS[i]) continue; const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
-      if (has('ground')) { const g = groundDepth(x, y, z); hit(y < 0 && Math.hypot(x - PIT.x, z - PIT.z) < RIM + 0.35 ? 'pitEdge' : 'ground', GN[G[i]].replace(/\d+$/, ''), g, { p: [x, y, z] }); }
+      if (has('ground')) { const g = groundDepth(x, y, z); const rp = Math.hypot(x - PIT.x, z - PIT.z); hit((y < 0 && rp < RIM + 0.35) || Math.abs(rp - RIM - 0.05) < 0.14 ? 'pitEdge' : 'ground', GN[G[i]].replace(/\d+$/, ''), g, { p: [x, y, z] }); }
       if (has('log')) hit('log', GN[G[i]].replace(/\d+$/, ''), logDepth(x, y, z), { p: [x, y, z] }); }
     if (swallowed) return out;
     const wantSurf = has('self') || has('gear') || has('vine') || has('prop') || has('maw');
@@ -306,7 +306,7 @@ window.__ca = (() => {
   console.log(`\nsteps ${rows.length} (dt ${dt}), tolerance ${tol * 1000} mm`);
   for (const [c, L] of Object.entries(cats)) {
     L.sort((u, v) => v.d - u.d); const nb = L.reduce((s, q) => s + q.steps, 0), w = L[0];
-    if (c !== 'pitEdge') bad += nb;                                         // under the lip: the funnel's (clip_check.js --t0 13.4)
+    if (c !== 'pitEdge') bad += nb;                                         // on the lip ring / under it: the maw check's (lip>her) and the funnel's (clip_check.js --t0 13.4)
     console.log(`\n${c}: worst ${(w.d * 1000).toFixed(1)} mm (${w.part} at ${w.run === 'main' ? '' : w.run + ' '}t=${w.t}), part-steps through > tol: ${nb}`);
     for (const q of L.slice(0, +opt.top)) if (q.d > tol) console.log(`  ${q.part.padEnd(36)} ${(q.d * 1000).toFixed(1).padStart(6)} mm  at ${q.run === 'main' ? '' : q.run + ' '}t=${q.t}  steps ${String(q.steps).padStart(4)}  ${wins(q.ts).slice(0, 6).join(' ')}${wins(q.ts).length > 6 ? ' …' : ''}`);
   }

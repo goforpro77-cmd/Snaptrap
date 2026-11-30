@@ -264,8 +264,11 @@ function overlapLayer(P, t) {
    of the other until it stepped, the shins grinding through each other. Each foot keeps to its own side of her hips' heading. */
 const FEET_SEP = 0.17;
 function uncrossFeet(P) {
-  const L = P.ikFootL, Rr = P.ikFootR; if (!L || !Rr || L.w <= 0 || Rr.w <= 0) return;
-  const r = rightOf(P.yaw), s = Rr.p.clone().sub(L.p).dot(r); if (s >= FEET_SEP) return;
+  const L = P.ikFootL, Rr = P.ikFootR, r = rightOf(P.yaw);
+  for (const [F, sg] of [[L, -1], [Rr, 1]]) { if (!F || F.w <= 0) continue;   // and each on its own side of her hips (scooted in under her, a foot went into the other thigh)
+    const s = sg * F.p.clone().sub(P.hip).dot(r); if (s < 0.07) F.p = F.p.clone().addScaledVector(r, sg * (0.07 - s) * F.w); }
+  if (!L || !Rr || L.w <= 0 || Rr.w <= 0) return;
+  const s = Rr.p.clone().sub(L.p).dot(r); if (s >= FEET_SEP) return;
   const d = (FEET_SEP - s) / 2 * Math.min(L.w, Rr.w);
   L.p = L.p.clone().addScaledVector(r, -d); Rr.p = Rr.p.clone().addScaledVector(r, d);
 }
@@ -321,12 +324,13 @@ function legIKPass(P, t) {
     if (Math.hypot(a.x - PIT.x, a.z - PIT.z) < RIM + 0.15) return;
     if (a.y < FOOT_Y - 0.004) { a.y = FOOT_Y; const f0 = L.ft.quaternion.clone(); legIK(L, a, fwdOf(P.yaw).add(new V(0, 0.2, 0))); L.ft.quaternion.copy(f0); L.ft.updateWorldMatrix(true, false); }
     for (const s of _sole) {                                               // tip the foot so neither toe nor heel is under the ground
-      const p = s.clone().applyMatrix4(L.ft.matrixWorld); if (p.y >= 0.012) continue;   // (the boot's toe and heel round off a little below the sole line)
-      L.ft.rotateX((s.z > 0 ? -1 : 1) * Math.asin(clamp((0.012 - p.y) / Math.abs(s.z), 0, 0.9))); L.ft.updateWorldMatrix(true, false);
+      const p = s.clone().applyMatrix4(L.ft.matrixWorld); if (p.y >= 0) continue;
+      L.ft.rotateX((s.z > 0 ? -1 : 1) * Math.asin(clamp(-p.y / Math.abs(s.z), 0, 0.9))); L.ft.updateWorldMatrix(true, false);
     }
   });
   selfPass(P, t);
   contactPass(P, t);
+  if (escapeAt !== null || t < T_IN) legsApart(P);                        // the floor may have pushed them back together
 }
 /* ---------- contactPass(P, t): nothing of her goes into the clearing floor or the log. Runs last in legIKPass (so on every applyPose,
    a pure function of the pose). Her hips, chest and head (and knees, which carry her when she kneels) lift the whole body onto the
@@ -419,18 +423,25 @@ function outOfBody(p, r, skip) {                                           // wh
     const R0 = BP.r[i] * 0.8 + r, d = capAxisDist(i, q.x, q.y, q.z); if (d < R0 && d > 1e-6) { q.sub(_bpq).multiplyScalar(R0 / d).add(_bpq); moved = true; } }
   return moved ? q : null;
 }
+function legsApart(P) {                                                    // knees, shins and thighs apart
+  const L = R.legL, Rr = R.legR, fl = 1 - (P.ikFootL ? P.ikFootL.w : 0), fr = 1 - (P.ikFootR ? P.ikFootR.w : 0);
+  for (let it = 0; it < 3; it++) {
+    const hL = wpt(L.hp), kL = wpt(L.kn), aL = wpt(L.ft), hR = wpt(Rr.hp), kR = wpt(Rr.kn), aR = wpt(Rr.ft), mL = hL.clone().lerp(kL, 0.4), mR = hR.clone().lerp(kR, 0.4), uL = hL.clone().lerp(kL, 0.1), uR = hR.clone().lerp(kR, 0.1), tL = wpt(L.ft, _ctToe), tR = wpt(Rr.ft, _ctToe);
+    let pen = 0; const n = new V(), cL = new V(), cR = new V();
+    for (const [a0, a1, b0, b1, m, kn] of [[kL, aL, kR, aR, 0.13, true], [mL, kL, mR, kR, 0.165, true], [kL, aL, uR, kR, 0.15, false], [uL, kL, kR, aR, 0.15, false], [aL, tL, uR, kR, 0.13, false], [uL, kL, aR, tR, 0.13, false], [aL, tL, kR, aR, 0.12, false], [kL, aL, aR, tR, 0.12, false]]) {
+      const d = segClosest(a0, a1, b0, b1, _spC, _spE); if (m - d > pen) { pen = m - d; n.subVectors(_spC, _spE); cL.copy(_spC); cR.copy(_spE); } }
+    if (pen <= 0.003) return;
+    if (n.lengthSq() < 1e-8 || n.dot(_spX.subVectors(hL, hR)) < 0) n.subVectors(hL, hR);   // crossed over: back out the way they came
+    n.normalize();
+    // a planted leg turns about its hip-ankle line (the foot stays put), a free one swings at the hip
+    if (fl < 0.5) kneeTo(L, n.clone().multiplyScalar(pen * 0.55)); else swingTo(L.hp, cL, cL.clone().addScaledVector(n, pen * 0.55));
+    if (fr < 0.5) kneeTo(Rr, n.clone().multiplyScalar(-pen * 0.55)); else swingTo(Rr.hp, cR, cR.clone().addScaledVector(n, -pen * 0.55));
+  }
+}
 function selfPass(P, t) {
   if (escapeAt === null && t >= T_IN) return;
   char.updateMatrixWorld(true);
-  for (let it = 0; it < 2; it++) {                                         // knees and shins apart
-    const L = R.legL, Rr = R.legR, hL = wpt(L.hp), kL = wpt(L.kn), aL = wpt(L.ft), hR = wpt(Rr.hp), kR = wpt(Rr.kn), aR = wpt(Rr.ft);
-    let pen = 0; const n = new V();
-    { const d = segClosest(kL, aL, kR, aR, _spC, _spE), m = 0.13 - d; if (m > pen) { pen = m; n.subVectors(_spC, _spE); } }
-    { const d = segClosest(_spM.copy(hL).lerp(kL, 0.5), kL, hR.clone().lerp(kR, 0.5), kR, _spC, _spE), m = 0.165 - d; if (m > pen) { pen = m; n.subVectors(_spC, _spE); } }
-    if (pen <= 0.002) break;
-    if (n.lengthSq() < 1e-8 || n.dot(_spX.subVectors(hL, hR)) < 0) n.subVectors(hL, hR);   // crossed over: back out the way they came
-    n.normalize(); kneeTo(L, n.clone().multiplyScalar(pen * 0.55)); kneeTo(Rr, n.clone().multiplyScalar(-pen * 0.55));
-  }
+  legsApart(P);
   updateBodyProxy();
   for (const [A, sfx] of [[R.armL, "L"], [R.armR, "R"]]) {
     for (let it = 0; it < 2; it++) {

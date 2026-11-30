@@ -309,7 +309,7 @@ function lanternAt(t) {
    then below: in the pool, in her hand, in the wall ---------- */
 let anchorMat = null;
 const _mOff = new THREE.Matrix4().makeRotationX(-0.25).setPosition(0, -0.06, 0.012);
-const _mp = new V(), _mq = new THREE.Quaternion(), _ms = new V(1, 1, 1);
+const _mp = new V(), _mq = new THREE.Quaternion(), _ms = new V(1, 1, 1), _mv = new V();
 function macheteAt(t) {
   const held = t < T_ANCHOR || (escapeAt !== null && escapeAt < T_ANCHOR);
   if (held) { machete.visible = true; R.armL.hand.updateWorldMatrix(true, false); machete.matrix.multiplyMatrices(R.armL.hand.matrixWorld, _mOff); return; }
@@ -319,6 +319,7 @@ function macheteAt(t) {
   const p0 = new V(), q0 = new THREE.Quaternion(); anchorMat.decompose(p0, q0, _ms); _ms.set(1, 1, 1);
   const tr = track("machete", p0, away.clone().multiplyScalar(-1.1).addScaledVector(side, 0.4).add(new V(0, 1.4, 0)), new V(11, 2, 5).applyQuaternion(q0), { k: 0.15, r: 0.025, e: 0.25, mu: 0.7, q0, lie: new V(0, 1, 0), floorOut: -3.45, dur: 3 });
   trackAt(tr, t - T_POP, _mp, _mq);
+  if (char.visible) { updateBodyProxy(); for (const f of [0, 0.5, 1]) { const q = _mv.set(0, -0.5 * f, 0).applyQuaternion(_mq).add(_mp), o = q.clone(); bodyPushOut(q, 0.03); _mp.add(q.sub(o)); } }   // knocked loose, it tumbles past her, not through her
   machete.visible = true;
   if (_mp.y > -3.4) { machete.matrix.compose(_mp, _mq, _ms); return; }
   if (escapeAt !== null) { machete.visible = false; return; }

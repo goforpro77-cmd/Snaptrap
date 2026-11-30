@@ -109,6 +109,7 @@ function pitAnim(t) {
   // the lip: a sprung ring; the slam drives it down and it wobbles back; the gums work against it
   const breathe = sbSpringTo(funS.lipSpr, t, 1 + 0.025 * Math.sin(t * 2.1) + 0.04 * quiver * Math.sin(t * 9) + 0.012 * beat * hunger - 0.07 * pulse(SN, 0.3, t));
   pitGroup.userData.lip.scale.set(breathe, breathe, 1); const gs = 1 - 0.5 * (breathe - 1) + 0.01 * beat * hunger; pitGroup.userData.gum.scale.set(gs, gs, 1);
+  lipYield();
   // the funnel: hunger ripples run down the throat, it throbs with the beat, flinches when it is hurt, gulps; where she is it closes
   // on her and her body holds it off
   const inPit = !esc ? t >= T_EDGE && t < T_GULP + 0.6 : t >= T_EDGE && t < escapeAt + 0.6;
@@ -160,3 +161,27 @@ function pitAnim(t) {
 }
 // the tooth she breaks off is one of these teeth: same curve, same stained enamel
 { const g = toothGeo(0.44, 0.15, 0.7); g.translate(0, -0.22, -g.userData.tip.z / 2); grabTooth.geometry.dispose(); grabTooth.geometry = g; grabTooth.material = toothMat; }
+
+/* ---------- the lip and the gums give under her: wherever her body (the proxy, at about her skin) lies on them, their vertices are pressed
+   out of it. Recomputed from the rest shape every frame she is near the ring (a pure function of this frame's pose); restored when she
+   isn't. ---------- */
+const _lyW = new V(), _lyI = new THREE.Matrix4();
+function lipYield() {
+  if (char.visible) updateBodyProxy();
+  const b = BP.box, ringR = RIM + 0.3;
+  const near = char.visible && BP.t !== null && b[1] < 0.35 && b[4] > -0.35 && b[0] < PIT.x + ringR && b[3] > PIT.x - ringR && b[2] < PIT.z + ringR && b[5] > PIT.z - ringR;
+  for (const m of [pitGroup.userData.lip, pitGroup.userData.gum]) {
+    const P = m.geometry.attributes.position, A = P.array; if (!m.userData.base) m.userData.base = A.slice(); const B = m.userData.base;
+    if (!near) { if (m.userData.dented) { A.set(B); P.needsUpdate = true; m.userData.dented = false; } continue; }
+    m.updateMatrixWorld(true); const e = m.matrixWorld.elements; _lyI.copy(m.matrixWorld).invert(); A.set(B); let any = false;
+    for (let i = 0; i < A.length; i += 3) {
+      const x = B[i], y = B[i + 1], z = B[i + 2], wx = e[0] * x + e[4] * y + e[8] * z + e[12], wy = e[1] * x + e[5] * y + e[9] * z + e[13], wz = e[2] * x + e[6] * y + e[10] * z + e[14];
+      if (wx < b[0] - 0.02 || wx > b[3] + 0.02 || wy < b[1] - 0.02 || wy > b[4] + 0.02 || wz < b[2] - 0.02 || wz > b[5] + 0.02) continue;
+      _lyW.set(wx, wy, wz); let hit = false;
+      for (let k = 0; k < BP.nc; k++) { if (!clNear(k, _lyW.x, _lyW.y, _lyW.z, 0.01)) continue;
+        for (let j = BP.ci0[k]; j < BP.ci1[k]; j++) { const R0 = BP.r[j] * 0.85 + 0.008, d = capAxisDist(j, _lyW.x, _lyW.y, _lyW.z); if (d < R0 && d > 1e-6) { _lyW.sub(_bpq).multiplyScalar(R0 / d).add(_bpq); hit = true; } } }
+      if (hit) { _lyW.applyMatrix4(_lyI); A[i] = _lyW.x; A[i + 1] = _lyW.y; A[i + 2] = _lyW.z; any = true; }
+    }
+    P.needsUpdate = true; m.userData.dented = any; if (any) m.geometry.computeBoundingSphere();
+  }
+}
