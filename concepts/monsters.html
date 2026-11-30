@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snaptrap: monster concepts</title>
+<!-- Pre-production concept test renders for docs/REDESIGN.md. Standalone: it shares no code path with snaptrap.html or src/,
+     so nothing here can break the shipped build. A few helpers (rnd, sm, the flesh slime coat, the VHS tape read) are vendored
+     from src/01_core.js, src/07_maw.js and src/15_post.js in cut-down form.
+     Keys: 1 2 3 pick a concept, L toggles the lure / attack pose, space toggles the turntable.
+     URL: ?m=0..2&lure=0|1&ang=radians&auto=0|1. Script API: window.__mc.set({ m, lure, ang, view, auto, t }) renders a frame at once. -->
+<style>
+  :root { --ink: #f4e9ff; --mag: #ff2a9a; --teal: #18d0c8; --bg: #07040c; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; font-family: "Bebas Neue", Impact, "Arial Narrow", sans-serif; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #hud { position: fixed; left: 16px; bottom: 14px; right: 16px; pointer-events: none; text-shadow: 0 2px 0 #000, 0 0 12px rgba(255,42,154,.6); }
+  #kick { font: 14px/1 VT323, ui-monospace, monospace; letter-spacing: .12em; color: var(--teal); }
+  #name { text-shadow: none; filter: drop-shadow(0 2px 0 #000) drop-shadow(0 0 8px rgba(255,42,154,.7)); font-style: italic; font-weight: 900; font-size: clamp(26px, 5vw, 46px); line-height: 1; letter-spacing: .02em;
+          background: linear-gradient(#fff 0%, #ffe6f6 44%, #ff4ab0 52%, #ffc8ec 72%, #fff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #tag { font: 18px/1.2 VT323, ui-monospace, monospace; color: #ffe0a0; max-width: 60ch; }
+  #state { position: fixed; top: 12px; right: 16px; font: 16px VT323, ui-monospace, monospace; color: #fff; background: rgba(0,0,0,.45); padding: 3px 8px; border: 1px solid var(--mag); }
+  #ui { position: fixed; top: 12px; left: 16px; display: flex; gap: 6px; flex-wrap: wrap; }
+  #ui button { font: 15px VT323, ui-monospace, monospace; color: var(--ink); background: rgba(20,6,24,.75); border: 1px solid var(--mag); padding: 4px 10px; cursor: pointer; }
+  #ui button[aria-pressed="true"] { background: var(--mag); color: #000; }
+  body.shot #ui { display: none; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <button data-m="0">A · Mother Bloom</button><button data-m="1">B · The Idol</button><button data-m="2">C · The Lantern</button>
+  <button id="bl">Lure / attack</button><button id="bt">Turntable</button>
+</div>
+<div id="state">LURE OFF</div>
+<div id="hud"><div id="kick"></div><div id="name"></div><div id="tag"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if (!window.THREE) document.write('<script src="../tools/vendor/three-r128.min.js"><\/script>');</script>
+<script>
+"use strict";
+(() => {
+const V = THREE.Vector3, PI = Math.PI;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const sm = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+const lerp = (a, b, u) => a + (b - a) * u;
+function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+/* ---------- renderer, scene, post ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x2a1c40, 0.05);
+const cam = new THREE.PerspectiveCamera(42, 16 / 10, 0.05, 200);
+const PIX = 1.75;
+let rt = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+const post = new THREE.ShaderMaterial({
+  uniforms: { tColor: { value: null }, res: { value: new THREE.Vector2(1, 1) }, time: { value: 0 }, exposure: { value: 0.82 }, vhsMo: { value: 1 }, trackU: { value: 0 }, trackY: { value: 0.08 }, shock: { value: 0 } },
+  vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+  fragmentShader: `
+    uniform sampler2D tColor; uniform vec2 res; uniform float time; uniform float exposure; uniform float vhsMo; uniform float trackU; uniform float trackY; uniform float shock;
+    varying vec2 vUv;
+    float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+    vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+    // vendored from src/15_post.js (style 11): the tape read and the finish
+    vec3 vhsTape(vec2 suv, vec2 px){
+      float bot = smoothstep(0.07, 0.0, vUv.y), tick = vhsMo > 0.5 ? floor(time * 10.0) : 0.0;
+      suv.x += bot * bot * (0.006 + 0.004 * sin(vUv.y * 420.0 + tick * 2.3)) + trackU * 0.006 * exp(-pow((vUv.y - trackY) / 0.02, 2.0)) * sin(vUv.y * 900.0 + tick);
+      vec2 h = vec2(px.x, 0.0) * (1.0 + shock * 1.5);
+      vec3 a0 = texture2D(tColor, suv - h * 0.75).rgb, a1 = texture2D(tColor, suv).rgb, a2 = texture2D(tColor, suv + h * 0.75).rgb;
+      vec3 a3 = texture2D(tColor, suv + h * 2.0).rgb, a4 = texture2D(tColor, suv + h * 3.0).rgb;
+      float Y = dot(0.25 * a0 + 0.5 * a1 + 0.25 * a2, vec3(0.299, 0.587, 0.114));
+      vec3 c = (a1 + a2 + a3 + a4) * 0.25;
+      float I = dot(c, vec3(0.596, -0.274, -0.322)), Q = dot(c, vec3(0.211, -0.523, 0.312));
+      return max(vec3(Y + 0.956 * I + 0.621 * Q, Y - 0.272 * I - 0.647 * Q, Y - 1.106 * I + 1.703 * Q), 0.0);
+    }
+    void main(){
+      vec2 px = 1.0 / res;
+      float vig = 1.0 - 0.45 * smoothstep(0.35, 0.95, length((vUv - 0.5) * vec2(res.x / res.y, 1.0)));
+      vec3 col = vhsTape(vUv, px);
+      col = pow(max(col * exposure, 0.0), vec3(1.0 / 1.7)) * vig;
+      col = aces(col * 1.04);
+      col = mix(col, col * col * (3.0 - 2.0 * col), 0.45);
+      float lv = dot(col, vec3(0.299, 0.587, 0.114));
+      col = mix(vec3(lv), col, 1.3);
+      col = col * 0.95 + vec3(0.012, 0.016, 0.034) * (1.0 - lv);
+      col *= mix(vec3(1.0), vec3(1.06, 1.0, 0.9), smoothstep(0.45, 1.0, lv));
+      float gs = vhsMo > 0.5 ? floor(time * 24.0) : 0.0, gr = ign(gl_FragCoord.xy + gs * 17.0) - 0.5;
+      col += gr * (0.03 + 0.035 * (1.0 - lv));
+      col *= 0.94 + 0.06 * step(0.5, fract(gl_FragCoord.y * 0.5));
+      float band = trackU * exp(-pow((vUv.y - trackY) / 0.006, 2.0));
+      col = mix(col, vec3(0.55 + gr * 1.4), clamp(band, 0.0, 1.0) * 0.6);
+      col = mix(col, vec3(0.25 + 0.6 * ign(floor(gl_FragCoord.xy / vec2(3.0, 1.0)) + gs * 5.0)), smoothstep(0.012, 0.004, vUv.y) * 0.45);
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }`,
+  depthTest: false, depthWrite: false,
+});
+const postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  rt.setSize(Math.max(2, Math.round(w / PIX)), Math.max(2, Math.round(h / PIX))); post.uniforms.res.value.set(rt.width, rt.height);
+}
+addEventListener("resize", resize); resize();
+
+/* ---------- lights: dusk key, violet sky over teal ground, two camera-relative gels (as src/16b_vhs80.js) ---------- */
+const hemi = new THREE.HemisphereLight(0x7a5ad0, 0x0e5a5e, 0.5); scene.add(hemi);
+const key = new THREE.DirectionalLight(0xffa048, 0.85); key.position.set(-12, 7, -9); key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 }); key.shadow.bias = -0.0008;
+scene.add(key, key.target);
+const gelRim = new THREE.DirectionalLight(0xff2a9a, 1.3), gelKick = new THREE.DirectionalLight(0x18d0c8, 0.85);
+scene.add(gelRim, gelRim.target, gelKick, gelKick.target);
+const lureLight = new THREE.PointLight(0xffb060, 0, 9, 2); scene.add(lureLight);
+
+/* ---------- textures ---------- */
+function canvasTex(w, h, draw, rep) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rep) t.repeat.set(rep[0], rep[1]); t.anisotropy = 4; return t;
+}
+function blots(g, r, w, h, n, cols, rmin, rmax) { for (let i = 0; i < n; i++) { g.fillStyle = cols[(r() * cols.length) | 0]; g.beginPath(); g.ellipse(r() * w, r() * h, rmin + r() * (rmax - rmin), rmin + r() * (rmax - rmin), r() * 3, 0, 7); g.fill(); } }
+function veins(g, r, w, h, n, style, wd) {
+  g.strokeStyle = style; g.lineCap = "round";
+  for (let i = 0; i < n; i++) { let x = r() * w, y = r() * h, a = r() * 7, lw = wd * (0.5 + r()); g.lineWidth = lw; g.beginPath(); g.moveTo(x, y);
+    for (let k = 0; k < 14; k++) { a += (r() - 0.5) * 0.9; x += Math.cos(a) * 9; y += Math.sin(a) * 9; g.lineTo(x, y); if (r() < 0.12) { g.stroke(); g.lineWidth = (lw *= 0.75); g.beginPath(); g.moveTo(x, y); } } g.stroke(); }
+}
+const stoneTex = canvasTex(512, 512, (g, w, h) => {
+  const r = rnd(11); g.fillStyle = "#77706a"; g.fillRect(0, 0, w, h);
+  blots(g, r, w, h, 900, ["rgba(40,36,40,.18)", "rgba(170,160,150,.16)", "rgba(90,96,70,.18)"], 3, 22);
+  g.strokeStyle = "rgba(20,16,20,.65)"; g.lineWidth = 3;
+  for (let y = 0; y < 4; y++) { g.beginPath(); g.moveTo(0, y * 128); g.lineTo(w, y * 128); g.stroke(); for (let x = 0; x < 3; x++) { const xx = ((x + (y & 1) * 0.5) * 171) % w; g.beginPath(); g.moveTo(xx, y * 128); g.lineTo(xx, y * 128 + 128); g.stroke(); } }
+  blots(g, r, w, h, 160, ["rgba(60,110,50,.35)", "rgba(40,80,40,.3)"], 4, 18);
+});
+const carvedTex = canvasTex(512, 512, (g, w, h) => {
+  g.drawImage(stoneTex.image, 0, 0); const r = rnd(5);
+  g.strokeStyle = "rgba(18,14,18,.7)"; g.lineWidth = 6;
+  for (let i = 0; i < 6; i++) { const cx = 40 + (i % 3) * 170, cy = 90 + Math.floor(i / 3) * 260; for (let k = 1; k < 4; k++) { g.strokeRect(cx + k * 14, cy - 60 + k * 14, 120 - k * 28, 120 - k * 28); } g.beginPath(); g.arc(cx + 60, cy, 10, 0, 7); g.stroke(); }
+  g.strokeStyle = "rgba(220,210,190,.18)"; g.lineWidth = 2; for (let i = 0; i < 40; i++) { g.beginPath(); const x = r() * w; g.moveTo(x, 0); g.lineTo(x + (r() - 0.5) * 40, h); g.stroke(); }
+});
+const groundTex = canvasTex(512, 512, (g, w, h) => {
+  const r = rnd(3); g.fillStyle = "#4a3c30"; g.fillRect(0, 0, w, h);
+  blots(g, r, w, h, 1400, ["rgba(30,24,20,.25)", "rgba(110,90,70,.2)", "rgba(50,80,40,.35)", "rgba(70,110,50,.25)"], 2, 16);
+  g.strokeStyle = "rgba(20,16,12,.5)"; g.lineWidth = 2; for (let i = 0; i < 30; i++) { g.strokeRect(r() * w, r() * h, 40 + r() * 60, 30 + r() * 50); }
+}, [10, 10]);
+function fleshTex(seed, base, spots, vein) {
+  return canvasTex(512, 512, (g, w, h) => {
+    const r = rnd(seed); g.fillStyle = base; g.fillRect(0, 0, w, h);
+    blots(g, r, w, h, 500, spots, 3, 26); veins(g, r, w, h, 70, vein, 3);
+    for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(255,236,240,${0.1 + r() * 0.25})`; g.beginPath(); g.ellipse(r() * w, r() * h, 1 + r() * 2.5, 0.8 + r() * 1.5, r() * 3, 0, 7); g.fill(); }
+  });
+}
+const fleshT = fleshTex(21, "#9a3e58", ["rgba(60,10,30,.35)", "rgba(230,120,150,.25)"], "rgba(70,6,30,.7)");
+const paleT = fleshTex(22, "#c9c0a4", ["rgba(120,110,80,.25)", "rgba(90,60,90,.25)", "rgba(220,214,190,.3)"], "rgba(110,40,90,.55)");
+const leafTex = canvasTex(256, 256, (g, w, h) => {
+  const r = rnd(9); g.clearRect(0, 0, w, h);
+  for (let f = 0; f < 3; f++) { const x0 = w * (0.3 + 0.2 * f), a0 = -PI / 2 + (f - 1) * 0.35; g.strokeStyle = "#1f3a1a"; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, h);
+    const L = h * (0.75 + 0.2 * r()); let px = x0, py = h;
+    for (let k = 0; k < 18; k++) { const u = k / 18, x = x0 + Math.cos(a0) * L * u + 18 * u * u * (f - 1), y = h + Math.sin(a0) * L * u; g.lineTo(x, y);
+      const lw = 34 * Math.sin(PI * Math.min(1, u * 1.1)); g.save(); g.fillStyle = k % 2 ? "#2f6a2a" : "#3a7a30";
+      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + s * lw, y - 10 - lw * 0.3); g.lineTo(x + s * lw * 0.4, y + 4); g.fill(); } g.restore(); px = x; py = y; }
+    g.stroke(); }
+});
+const glowTex = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.3, "rgba(255,255,255,.5)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const eyeTex = canvasTex(256, 128, (g, w, h) => {
+  g.fillStyle = "#5e5852"; g.fillRect(0, 0, w, h);          // the back half: carved stone
+  const cx = w * 0.75, cy = h * 0.5, gr = g.createRadialGradient(cx, cy, 2, cx, cy, 56); gr.addColorStop(0, "#fff2a0"); gr.addColorStop(0.5, "#ffa020"); gr.addColorStop(1, "#5a1a08");
+  g.fillStyle = gr; g.fillRect(w * 0.5, 0, w * 0.5, h); g.fillStyle = "#050200"; g.beginPath(); g.ellipse(cx, cy, 5, 40, 0, 0, 7); g.fill();
+});
+
+/* ---------- materials: the wet flesh coat (cut down from fleshify / FLESH_FRAG in src/07_maw.js) ---------- */
+const GU = { uTime: { value: 0 }, uSlime: { value: 1 }, uSlimeA: { value: new THREE.Color(0xff2a9a) }, uSlimeB: { value: new THREE.Color(0x18d0c8) } };
+function wet(mat, o = {}) {
+  const u = { uRimCol: { value: new THREE.Color(o.rimCol || 0x701628) }, uRim: { value: o.rim ?? 0.35 }, uCoreCol: { value: new THREE.Color(o.coreCol || 0) }, uCore: { value: o.core || 0 }, uSl: { value: o.slime ?? 1 } };
+  mat.userData.u = u;
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u, GU);
+    sh.vertexShader = "varying vec3 vFlW;\n" + sh.vertexShader.replace("#include <project_vertex>", "vFlW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>");
+    sh.fragmentShader = "uniform vec3 uRimCol; uniform float uRim; uniform vec3 uCoreCol; uniform float uCore; uniform float uSl; uniform float uTime; uniform float uSlime; uniform vec3 uSlimeA; uniform vec3 uSlimeB; varying vec3 vFlW;\n"
+      + sh.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+      { float nv = abs(dot(normal, normalize(vViewPosition))), fr = 1.0 - nv;
+        totalEmissiveRadiance += uRimCol * uRim * fr * fr * fr;
+        totalEmissiveRadiance += uCoreCol * uCore * pow(nv, 2.5);
+        float sl = uSlime * uSl;
+        if (sl > 0.001) { float fs = pow(fr, 3.0);
+          vec3 env = mix(uSlimeB, uSlimeA, smoothstep(-0.45, 0.45, normal.x * 0.75 + normal.y * 0.45));
+          float run = smoothstep(0.62, 1.0, 0.5 + 0.5 * sin(vFlW.x * 31.0 + 3.0 * sin(vFlW.z * 13.0)) + 0.3 * sin(vFlW.z * 27.0 + vFlW.x * 5.0));
+          float flow = 0.55 + 0.45 * sin(vFlW.y * 9.0 + uTime * 1.6 + vFlW.x * 4.0);
+          totalEmissiveRadiance += sl * (env * (0.5 * fs + 0.14 * run * flow * (0.4 + fs)) + vec3(1.0, 0.92, 0.95) * 0.28 * run * smoothstep(0.975, 1.0, nv)); } }`);
+  };
+  return mat;
+}
+const M = {
+  stone: new THREE.MeshLambertMaterial({ map: stoneTex }),
+  carved: new THREE.MeshLambertMaterial({ map: carvedTex }),
+  faceStone: new THREE.MeshLambertMaterial({ map: carvedTex, color: 0xd8c49a }),
+  wallStone: new THREE.MeshLambertMaterial({ map: stoneTex, color: 0x6a6670 }),
+  ground: new THREE.MeshLambertMaterial({ map: groundTex }),
+  leaf: new THREE.MeshLambertMaterial({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, color: 0xa0b890 }),
+  bark: new THREE.MeshLambertMaterial({ color: 0x4a3a30 }),
+  flesh: wet(new THREE.MeshPhongMaterial({ map: fleshT, color: 0xffb0c0, specular: 0x6a4652, shininess: 150, side: THREE.DoubleSide }), { rimCol: 0xa0204a, rim: 0.45 }),
+  throat: wet(new THREE.MeshPhongMaterial({ map: fleshT, color: 0xd07090, specular: 0x6a4652, shininess: 150, side: THREE.BackSide }), { rimCol: 0xff3070, rim: 0.3, coreCol: 0xff4a70, core: 0 }),
+  pale: wet(new THREE.MeshPhongMaterial({ map: paleT, color: 0xe8e0c8, specular: 0x403a30, shininess: 60, side: THREE.DoubleSide }), { rimCol: 0x6a2a5a, rim: 0.3, slime: 0.5 }),
+  bone: wet(new THREE.MeshPhongMaterial({ color: 0xe6dcc0, specular: 0x9a9490, shininess: 120 }), { rimCol: 0x502030, rim: 0.2, slime: 0.7 }),
+  gold: new THREE.MeshPhongMaterial({ color: 0xc89020, specular: 0xffe080, shininess: 90, emissive: 0x3a1a00 }),
+  nectar: new THREE.MeshPhongMaterial({ color: 0xffa040, emissive: 0xff7020, emissiveIntensity: 0.4, specular: 0xffffff, shininess: 200, transparent: true, opacity: 0.9 }),
+  bead: new THREE.MeshBasicMaterial({ color: 0x90fff0 }),
+  thread: new THREE.MeshBasicMaterial({ color: 0x7ad8d0, transparent: true, opacity: 0.55 }),
+  lantern: wet(new THREE.MeshPhongMaterial({ map: paleT, color: 0xf0e8f8, specular: 0x8080a0, shininess: 120, transparent: true, opacity: 0.86, side: THREE.DoubleSide, depthWrite: false }), { rimCol: 0x40ffe0, rim: 0.9, coreCol: 0x9a60ff, core: 0.25 }),
+  core: new THREE.MeshBasicMaterial({ color: 0xc8a0ff }),
+  eye: new THREE.MeshPhongMaterial({ map: eyeTex, specular: 0xffffff, shininess: 160, emissive: 0xffffff, emissiveMap: eyeTex, emissiveIntensity: 0 }),
+  clay: new THREE.MeshLambertMaterial({ color: 0x8c8278 }),
+  dark: new THREE.MeshBasicMaterial({ color: 0x050104 }),
+};
+M.stone.map.repeat.set(1, 1);
+
+/* ---------- geometry helpers ---------- */
+const mat4 = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(new V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new V(sx, sy, sz));
+function merge(list) {
+  const gs = list.map(([g, m]) => { const q = g.index ? g.toNonIndexed() : g.clone(); if (m) q.applyMatrix4(m); return q; });
+  const n = gs.reduce((a, q) => a + q.attributes.position.count, 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2);
+  let o = 0; for (const q of gs) { P.set(q.attributes.position.array, o * 3); N.set(q.attributes.normal.array, o * 3); if (q.attributes.uv) U.set(q.attributes.uv.array, o * 2); o += q.attributes.position.count; }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.BufferAttribute(N, 3)); g.setAttribute("uv", new THREE.BufferAttribute(U, 2)); return g;
+}
+/* a tube along points with a radius profile r(u), u = 0 root .. 1 tip */
+function taperTube(pts, seg, rad, rs, rf) {
+  const curve = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(curve, seg, 1, rs, false), p = g.attributes.position, c = new V(), q = new V();
+  for (let i = 0; i <= seg; i++) { curve.getPointAt(i / seg, c); const f = rad * (rf ? rf(i / seg) : 1); for (let j = 0; j <= rs; j++) { const k = i * (rs + 1) + j; q.fromBufferAttribute(p, k).sub(c).multiplyScalar(f).add(c); p.setXYZ(k, q.x, q.y, q.z); } }
+  g.computeVertexNormals(); return g;
+}
+function retube(mesh, pts, seg, rad, rs, rf) { const g = taperTube(pts, seg, rad, rs, rf); mesh.geometry.dispose(); mesh.geometry = g; }
+const mesh = (g, m, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; return o; };
+
+/* ---------- the common set: sky, ground, jungle, scattered ruins ---------- */
+const sky = new THREE.Mesh(new THREE.SphereGeometry(90, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: "varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: `varying vec3 vD; void main(){ float y = vD.y; vec3 hz = vec3(1.0, 0.45, 0.35), mid = vec3(0.55, 0.22, 0.6), top = vec3(0.08, 0.06, 0.22);
+    float sun = pow(max(dot(normalize(vD), normalize(vec3(-0.75, 0.12, -0.6))), 0.0), 24.0);
+    vec3 c = mix(hz, mid, smoothstep(0.0, 0.18, y)); c = mix(c, top, smoothstep(0.15, 0.6, y)); c = mix(vec3(0.16, 0.08, 0.2), c, smoothstep(-0.12, 0.02, y));
+    c += vec3(1.0, 0.6, 0.3) * sun * 0.9; gl_FragColor = vec4(c * 0.62, 1.0); }` }));
+scene.add(sky);
+const ground = mesh(new THREE.PlaneGeometry(80, 80), M.ground, false); ground.rotation.x = -PI / 2; scene.add(ground);
+{ // jungle: fern clumps near and far, palms behind
+  const fr = rnd(31), fernGeo = merge([[new THREE.PlaneGeometry(1.6, 1.6), mat4(0, 0.8, 0)], [new THREE.PlaneGeometry(1.6, 1.6), mat4(0, 0.8, 0, 0, PI / 2)], [new THREE.PlaneGeometry(1.6, 1.6), mat4(0, 0.8, 0, 0, PI / 4)]]);
+  const ferns = new THREE.InstancedMesh(fernGeo, M.leaf, 170), m = new THREE.Matrix4();
+  for (let i = 0; i < 170; i++) { const far = i > 40, a = fr() * PI * 2, r = far ? 10 + fr() * 12 : 4.6 + fr() * 2.2, s = far ? 1.2 + fr() * 1.6 : 0.35 + fr() * 0.35;
+    ferns.setMatrixAt(i, mat4(Math.cos(a) * r, 0, Math.sin(a) * r, 0, fr() * 7, 0, s)); }
+  ferns.castShadow = true; scene.add(ferns);
+  for (let i = 0; i < 16; i++) { const a = fr() * PI * 2, r = 13 + fr() * 9, x = Math.cos(a) * r, z = Math.sin(a) * r, hgt = 7 + fr() * 5, lean = (fr() - 0.5) * 2;
+    const tr = mesh(taperTube([new V(x, 0, z), new V(x + lean * 0.3, hgt * 0.5, z), new V(x + lean, hgt, z + lean * 0.3)], 8, 0.22, 6, (u) => 1 - 0.4 * u), M.bark); scene.add(tr);
+    for (let k = 0; k < 7; k++) { const fa = k / 7 * PI * 2 + fr(), lf = mesh(new THREE.PlaneGeometry(3.6, 1.2), M.leaf); lf.position.set(x + lean, hgt, z + lean * 0.3); lf.rotation.set(0.6 + fr() * 0.4, fa, 0, "YXZ"); lf.translateX(1.6); scene.add(lf); } }
+  // a temple silhouette far off, toward the low sun
+  for (let k = 0; k < 6; k++) { const b = mesh(new THREE.BoxGeometry(18 - k * 2.6, 2.2, 18 - k * 2.6), M.stone, false); b.position.set(-30, 1.1 + k * 2.2, -26); b.rotation.y = 0.7; scene.add(b); }
+  // scattered columns and blocks, ring 8..12 m
+  for (let i = 0; i < 12; i++) { const a = fr() * PI * 2, r = 8.5 + fr() * 4, broken = fr() < 0.5, hgt = broken ? 1 + fr() * 2 : 4 + fr();
+    const col = mesh(new THREE.CylinderGeometry(0.4, 0.45, hgt, 10), M.stone); col.position.set(Math.cos(a) * r, hgt / 2, Math.sin(a) * r); col.rotation.z = broken ? 0 : (fr() - 0.5) * 0.08; scene.add(col);
+    const bl = mesh(new THREE.BoxGeometry(1 + fr(), 0.6 + fr() * 0.5, 0.8 + fr()), M.stone); bl.position.set(Math.cos(a + 0.3) * (r - 1.2), 0.3, Math.sin(a + 0.3) * (r - 1.2)); bl.rotation.set(fr() * 0.2, fr() * 3, fr() * 0.2); scene.add(bl); }
+}
+
+/* ---------- the stand-in: a clay mannequin with an explorer's hat, 1.68 m, for scale only ---------- */
+function makeMannequin() {
+  const root = new THREE.Group(), hips = new THREE.Group(); hips.position.y = 0.94; root.add(hips);
+  const torso = new THREE.Group(); hips.add(torso);
+  torso.add(mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.52, 10).translate(0, 0.27, 0), M.clay));
+  const head = new THREE.Group(); head.position.y = 0.62; torso.add(head);
+  head.add(mesh(new THREE.SphereGeometry(0.105, 14, 10).scale(1, 1.15, 1).translate(0, 0.08, 0), M.clay));
+  head.add(mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.015, 18).translate(0, 0.17, 0), M.bark), mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.1, 14).translate(0, 0.22, 0), M.bark));
+  for (const s of [-1, 1]) head.add(mesh(new THREE.ConeGeometry(0.035, 0.08, 6).translate(s * 0.07, 0.2, 0), M.clay));   // ears: a serval reads at a glance
+  const limb = (parent, x, y, l1, l2, r) => { const a = new THREE.Group(); a.position.set(x, y, 0); parent.add(a); a.add(mesh(new THREE.CylinderGeometry(r, r * 0.85, l1, 8).translate(0, -l1 / 2, 0), M.clay));
+    const b = new THREE.Group(); b.position.y = -l1; a.add(b); b.add(mesh(new THREE.CylinderGeometry(r * 0.85, r * 0.7, l2, 8).translate(0, -l2 / 2, 0), M.clay));
+    const end = new THREE.Object3D(); end.position.y = -l2; b.add(end); return { a, b, end }; };
+  const arms = [limb(torso, -0.2, 0.5, 0.29, 0.27, 0.042), limb(torso, 0.2, 0.5, 0.29, 0.27, 0.042)];
+  const legs = [limb(hips, -0.09, 0, 0.45, 0.45, 0.07), limb(hips, 0.09, 0, 0.45, 0.45, 0.07)];
+  const tail = mesh(taperTube([new V(0, 0, -0.12), new V(0, -0.2, -0.3), new V(0, -0.5, -0.38)], 8, 0.035, 6), M.clay); hips.add(tail);
+  return { root, hips, torso, head, arms, legs };
+}
+const her = makeMannequin(); scene.add(her.root);
+// poses: [arm L sh x, sh z, el x, arm R sh x, sh z, el x, leg L hip x, knee x, leg R hip x, knee x, torso x, hips y-lift]
+const POSES = {
+  stand:  [0.1, -0.12, -0.2,  0.1, 0.12, -0.2,   0, 0, 0, 0,   0, 0],
+  wary:   [-0.6, -0.3, -1.4,  -0.3, 0.25, -0.6,  0.25, 0.3, -0.3, 0.15,  0.08, -0.04],
+  reach:  [0.2, -0.15, -0.3,  -1.45, 0.05, -0.1, 0.35, 0.25, -0.35, 0.3,  0.35, -0.06],
+  recoil: [-2.3, -0.35, -0.9, -1.2, 0.5, -0.8,   -0.55, 0.9, 0.35, 0.2,  -0.22, -0.12],
+  hoist:  [-2.9, -0.25, -0.2, -2.9, 0.25, -0.2,  0.3, 0.6, -0.2, 0.9,    -0.1, 0.32],
+};
+function poseHer(a, b, k) {
+  const p = POSES[a].map((v, i) => lerp(v, POSES[b][i], k)), [aL, zL, eL, aR, zR, eR, hL, kL, hR, kR, tx, ly] = p;
+  her.arms[0].a.rotation.set(aL, 0, zL); her.arms[0].b.rotation.x = eL; her.arms[1].a.rotation.set(aR, 0, zR); her.arms[1].b.rotation.x = eR;
+  her.legs[0].a.rotation.x = hL; her.legs[0].b.rotation.x = kL; her.legs[1].a.rotation.x = hR; her.legs[1].b.rotation.x = kR;
+  her.torso.rotation.x = tx; her.hips.position.y = 0.94 + ly; her.root.updateMatrixWorld(true);
+}
+const wristW = (i, out) => her.arms[i].end.getWorldPosition(out), ankleW = (i, out) => her.legs[i].end.getWorldPosition(out).add(new V(0, 0.08, 0));
+const waistW = (out) => her.hips.getWorldPosition(out).add(new V(0, 0.12, 0));
+/* a restraint coil (wrist, ankle, waist only) */
+function coil(r) { return mesh(new THREE.TorusGeometry(r, r * 0.35, 6, 16), M.flesh); }
+
+/* =====================================================================================================================
+   A · MOTHER BLOOM: the pit plant, evolved. A flytrap-toothed rosette round a wet pit, a tall spadix lure dripping lit nectar.
+   ===================================================================================================================== */
+function buildBloom() {
+  const g = new THREE.Group(), RIM = 1.35, NP = 8, upd = [];
+  // a ring of steps the temple builders laid round it
+  for (let k = 0; k < 3; k++) { const ring = mesh(new THREE.CylinderGeometry(4.6 - k * 0.5, 4.8 - k * 0.5, 0.18, 32, 1, true), M.stone); ring.position.y = 0.09; g.add(ring); }
+  const plat = mesh(new THREE.RingGeometry(RIM + 0.1, 4.6, 40, 1).rotateX(-PI / 2), M.stone, false); plat.position.y = 0.02; g.add(plat);
+  // the throat: a funnel down into the dark, lit from below
+  const fun = mesh(new THREE.LatheGeometry([0, 0.25, 0.5, 0.75, 1].map((u) => new THREE.Vector2(lerp(RIM, 0.25, Math.pow(u, 0.7)), -u * 2.6)), 32), M.throat, false); g.add(fun);
+  const deep = mesh(new THREE.CircleGeometry(0.3, 16).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: 0xff4070 })); deep.position.y = -2.55; g.add(deep);
+  const lip = mesh(new THREE.TorusGeometry(RIM, 0.17, 10, 48).rotateX(PI / 2), M.flesh); lip.position.y = 0.05; g.add(lip);
+  // two rows of hooked teeth, raked inward and down
+  const tl = []; for (let row = 0; row < 2; row++) for (let i = 0; i < 30; i++) { const a = (i + row * 0.5) / 30 * PI * 2, r = RIM - 0.08 - row * 0.22, len = 0.22 + 0.12 * ((i * 7) % 3) / 2;
+    tl.push([new THREE.ConeGeometry(0.04, len, 5), new THREE.Matrix4().makeTranslation(Math.cos(a) * r, -0.04 - row * 0.25, Math.sin(a) * r).multiply(new THREE.Matrix4().makeRotationY(-a)).multiply(new THREE.Matrix4().makeRotationZ(PI / 2 + 0.55 + row * 0.3)).multiply(new THREE.Matrix4().makeTranslation(0, len / 2, 0))]); }
+  g.add(mesh(merge(tl), M.bone));
+  // the petals: cupped blades, flesh inside, pale and veined outside, toothed on both edges (each a hinge at the lip)
+  const L = 2.15, Wd = 0.62, pg = new THREE.PlaneGeometry(1, 1, 8, 16), pp = pg.attributes.position;
+  const pw = (v) => Wd * (0.3 + 0.7 * Math.sin(PI * Math.min(1, 0.08 + v * 0.95))) * (1 - 0.55 * Math.pow(v, 5));
+  for (let i = 0; i < pp.count; i++) { const s = pp.getX(i) * 2, v = pp.getY(i) + 0.5, w = pw(v); pp.setXYZ(i, v * L, 0.22 * s * s * w + 0.35 * Math.pow(v, 3) - 0.1 * v, s * w); }
+  pg.computeVertexNormals();
+  const teeth = []; for (let k = 1; k < 13; k++) for (const s of [-1, 1]) { const v = k / 13, w = pw(v), len = 0.18 + 0.1 * Math.sin(PI * v);
+    teeth.push([new THREE.ConeGeometry(0.025, len, 4), new THREE.Matrix4().makeTranslation(v * L, 0.22 * w + 0.35 * v * v * v - 0.1 * v, s * w).multiply(new THREE.Matrix4().makeRotationX(-s * 1.1)).multiply(new THREE.Matrix4().makeTranslation(0, len / 2, 0))]); }
+  const teethG = merge(teeth), petals = [];
+  for (let i = 0; i < NP; i++) { const a = (i + 0.5) / NP * PI * 2, hinge = new THREE.Group(); hinge.position.set(Math.cos(a) * RIM, 0.08, Math.sin(a) * RIM); hinge.rotation.y = -a;
+    const blade = new THREE.Group(); hinge.add(blade);
+    const inn = mesh(pg, M.flesh), out = mesh(pg, M.pale); inn.material = wet(new THREE.MeshPhongMaterial({ map: fleshT, color: 0xffb0c8, specular: 0x6a4652, shininess: 150, side: THREE.FrontSide }), { rimCol: 0xc02050, rim: 0.5 });
+    out.material = wet(new THREE.MeshPhongMaterial({ map: paleT, color: 0xd8d0b0, specular: 0x302a20, shininess: 40, side: THREE.BackSide }), { rimCol: 0x6a2a5a, rim: 0.3, slime: 0.4 });
+    out.scale.set(1, 1, 1.0); blade.add(inn, out, mesh(teethG, M.bone)); g.add(hinge); petals.push(blade); }
+  // the spadix: the lure. A tall veined stalk, a swollen crown, beads of lit nectar that drip
+  const stalk = mesh(new THREE.BufferGeometry(), M.pale); g.add(stalk);
+  const crown = new THREE.Group(); g.add(crown);
+  crown.add(mesh(new THREE.SphereGeometry(0.26, 16, 12).scale(1, 1.5, 1), M.flesh));
+  for (let k = 0; k < 9; k++) { const a = k / 9 * PI * 2, f = mesh(new THREE.ConeGeometry(0.07, 0.5, 5), M.pale); f.position.set(Math.cos(a) * 0.22, -0.18, Math.sin(a) * 0.22); f.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9); crown.add(f); }
+  const beads = []; for (let k = 0; k < 22; k++) { const b = mesh(new THREE.SphereGeometry(0.035 + 0.025 * ((k * 5) % 3) / 2, 8, 6), M.nectar, false); const a = k * 2.4, y = -0.25 + (k % 7) * 0.08; b.position.set(Math.cos(a) * 0.27, y, Math.sin(a) * 0.27); crown.add(b); beads.push(b); }
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffa050, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); halo.scale.set(1.6, 1.6, 1); crown.add(halo);
+  // whip tendrils from under the lip: coiled at rest, rising to the wrist and ankle in the attack
+  const whips = [0, 1, 2, 3, 4].map(() => { const w = mesh(new THREE.BufferGeometry(), M.flesh); g.add(w); return w; });
+  const cuffs = [coil(0.06), coil(0.075)]; cuffs.forEach((c) => { scene.add(c); c.visible = false; });
+  const herAt = new V(0.3, 0, 3.7);
+  return { g, focus: new V(0, 1.1, 0.6), herAt, herFace: PI, pose: ["wary", "recoil"], light: new V(0, 2.5, 0),
+    views: [[0.65, 7.6, 2.6, 1.0], [1.75, 7.2, 1.6, 0.9], [-2.6, 6.2, 1.3, 1.3], [0.25, 4.2, 2.6, 1.6]],
+    kick: "CONCEPT A · THE EVOLVED PIT PLANT", name: "MOTHER BLOOM", tag: "It has waited four hundred years. It can wait for you to come closer.",
+    update(k, t) {
+      const ang = lerp(-0.12, 1.05, k);
+      petals.forEach((p, i) => { p.rotation.z = ang + 0.04 * Math.sin(t * 1.3 + i) * (1 - k) + (k > 0 ? 0.12 * k * Math.sin(i * 2.1) : 0); });
+      const top = new V(lerp(0, 0.4, k), lerp(2.6, 3.0, k) + 0.04 * Math.sin(t), lerp(0, 0.9, k));
+      retube(stalk, [new V(0, -1.6, 0), new V(0, 0.2, 0), new V(lerp(0.1, 0.05, k), 1.4, lerp(0.05, 0.4, k)), top], 24, 0.13, 8, (u) => 1 - 0.55 * u);
+      crown.position.copy(top).add(new V(0, 0.2, 0)); crown.rotation.x = lerp(0, 0.5, k);
+      beads.forEach((b, i) => { b.position.y = -0.25 + (i % 7) * 0.08 - ((t * 0.12 + i * 0.37) % 1) * 0.25 * k; });
+      M.nectar.emissiveIntensity = 0.5 + 1.6 * k; halo.material.opacity = 0.35 + 0.65 * k; halo.scale.setScalar(1.2 + 1.6 * k);
+      M.throat.userData.u.uCore.value = 0.4 + 1.2 * k;
+      // whips
+      const wA = new V(), wB = new V(), an = new V(); wristW(1, wA); ankleW(0, an); her.root.updateMatrixWorld(true);
+      whips.forEach((w, i) => { const a = 0.9 + i * 0.55 + (i > 1 ? 1.6 : 0), base = new V(Math.cos(a) * 1.15, -0.1, Math.sin(a) * 1.15);
+        const rest = [base, base.clone().multiplyScalar(1.1).add(new V(0, 0.16, 0)), base.clone().multiplyScalar(1.35).add(new V(0, 0.12, 0)), base.clone().multiplyScalar(1.6).add(new V(0.1, 0.1, 0.1))];   // lying out over the petals like roots
+        const tgt = i === 0 ? an : i === 1 ? wA : base.clone().multiplyScalar(2.2).add(new V(0, 2.2 + i * 0.3, 0));
+        const hit = [base, base.clone().add(new V(0, 1.2, 0)), base.clone().lerp(tgt, 0.6).add(new V(0, 1.0, 0)), tgt];
+        retube(w, rest.map((p, j) => p.clone().lerp(hit[j], k)), 24, 0.075, 7, (u) => 1 - 0.75 * u); });
+      cuffs[0].visible = cuffs[1].visible = k > 0.9; cuffs[0].position.copy(wA); cuffs[1].position.copy(an); cuffs[0].rotation.x = PI / 2; cuffs[1].rotation.x = PI / 2;
+    },
+    hide() { cuffs.forEach((c) => (c.visible = false)); },
+  };
+}
+
+/* =====================================================================================================================
+   B · THE IDOL: a temple-sized ambush mimic. Its carapace is the carved face, its folded legs are the pillars,
+   and the gold idol in its mouth is a lure organ on a fleshy stalk.
+   ===================================================================================================================== */
+function buildIdol() {
+  const g = new THREE.Group(), Z0 = -1.8;
+  const wall = mesh(new THREE.BoxGeometry(10, 6, 1.2), M.wallStone); wall.position.set(0, 3, Z0 - 1.0); g.add(wall);
+  const cap = mesh(new THREE.BoxGeometry(10.6, 0.6, 1.8), M.carved); cap.position.set(0, 6.1, Z0 - 0.8); g.add(cap);
+  const steps = mesh(new THREE.BoxGeometry(6.5, 0.25, 2.2), M.stone); steps.position.set(0, 0.12, Z0 + 0.6); g.add(steps);
+  // the head: a body of flesh behind carved plates
+  const head = new THREE.Group(); head.position.set(0, 0, Z0); g.add(head);
+  const body = mesh(new THREE.SphereGeometry(1.5, 24, 16).scale(1.05, 1.35, 0.45), M.flesh); body.position.set(0, 2.2, -0.75); head.add(body);
+  const brow = mesh(new THREE.BoxGeometry(3.4, 0.8, 1.3), M.faceStone); brow.position.set(0, 3.75, 0); head.add(brow);
+  const cheeks = new THREE.Group(); head.add(cheeks);
+  for (const s of [-1, 1]) { const c = mesh(new THREE.BoxGeometry(1.2, 1.3, 1.1), M.faceStone); c.position.set(s * 1.05, 2.75, 0); cheeks.add(c); }
+  const nose = mesh(new THREE.CylinderGeometry(0.05, 0.42, 1.0, 4).rotateY(PI / 4).scale(1, 1, 0.8), M.faceStone); nose.position.set(0, 2.7, 0.5); cheeks.add(nose);
+  cheeks.add(mesh(new THREE.BoxGeometry(0.95, 1.3, 0.9).translate(0, 2.75, -0.05), M.faceStone), mesh(new THREE.BoxGeometry(3.0, 0.32, 1.0).translate(0, 2.0, 0), M.faceStone));   // fill the gaps: no flesh shows while it sleeps
+  const eyes = []; for (const s of [-1, 1]) { const sock = mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.2, 16).rotateX(PI / 2), M.dark, false); sock.position.set(s * 1.05, 2.95, 0.5); cheeks.add(sock);
+    const e = mesh(new THREE.SphereGeometry(0.28, 20, 14), M.eye); e.position.set(s * 1.05, 2.95, 0.5); cheeks.add(e); eyes.push(e); }
+  // the mandibles: the carved jaw, split down the middle, hinged at the outer edges; tusks on the inner edges
+  const mands = []; for (const s of [-1, 1]) { const hinge = new THREE.Group(); hinge.position.set(s * 1.6, 1.25, 0.1); head.add(hinge);
+    const plate = mesh(new THREE.BoxGeometry(1.55, 1.4, 1.0), M.faceStone); plate.position.set(-s * 0.78, 0, 0); hinge.add(plate);
+    const tl = []; for (let k = 0; k < 4; k++) tl.push([new THREE.ConeGeometry(0.07, 0.42, 5), mat4(-s * 1.55, 0.45 - k * 0.3, 0.3, 0, 0, s * PI / 2)]);
+    hinge.add(mesh(merge(tl), M.bone)); mands.push(hinge); }
+  // the mouth's wet interior and its throat
+  const maw = mesh(new THREE.SphereGeometry(0.9, 20, 14).scale(1.0, 0.75, 0.6), M.throat, false); maw.position.set(0, 1.3, -0.45); head.add(maw);
+  const gl = mesh(new THREE.CircleGeometry(0.4, 16), new THREE.MeshBasicMaterial({ color: 0x401018 })); gl.position.set(0, 1.35, -0.6); head.add(gl);
+  // the esca: a gold idol on a fleshy stalk, held where a hand would take it
+  const stalk = mesh(new THREE.BufferGeometry(), M.flesh); head.add(stalk);
+  const idol = new THREE.Group(); head.add(idol);
+  idol.add(mesh(new THREE.ConeGeometry(0.13, 0.36, 8).translate(0, 0.18, 0), M.gold), mesh(new THREE.SphereGeometry(0.09, 12, 10).translate(0, 0.44, 0), M.gold), mesh(new THREE.BoxGeometry(0.34, 0.05, 0.05).translate(0, 0.3, 0), M.gold),
+    mesh(new THREE.TorusGeometry(0.12, 0.02, 6, 16).translate(0, 0.55, 0), M.gold));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc060, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.y = 0.3; idol.add(halo);
+  // palps: two hooked feelers at the corners of the mouth (they take her wrist and waist in the attack)
+  const palps = [0, 1].map(() => { const p = mesh(new THREE.BufferGeometry(), M.flesh); head.add(p); return p; });
+  // the legs: four segmented limbs folded flat as the flanking pillars; drums at each joint read as column capitals
+  const legs = [], knees = []; for (const [s, xo] of [[-1, 2.25], [1, 2.25], [-1, 3.35], [1, 3.35]]) {
+    const segs = [1.45, 1.35, 0.75].map((L, i) => { const sg = new THREE.Group(); g.add(sg);
+      sg.add(mesh(new THREE.CylinderGeometry(0.28 - i * 0.05, 0.24 - i * 0.06, L, 6).translate(0, -L / 2, 0), M.faceStone));
+      sg.add(mesh(new THREE.CylinderGeometry(0.4 - i * 0.05, 0.4 - i * 0.05, 0.22, 6).translate(0, -0.11, 0), M.faceStone));
+      const knee = mesh(new THREE.SphereGeometry(0.2 - i * 0.04, 8, 6).scale(1, 0.4, 1).translate(0, -L * 0.5, 0.18), M.flesh); sg.add(knee); knees.push(knee);
+      return { sg, L }; });
+    legs.push({ s, root: new V(s * xo, 3.55, Z0 + (xo > 3 ? -0.3 : 0.15)), segs, far: xo > 3 }); }
+  const down = new V(0, -1, 0);
+  const cuffs = [coil(0.06), coil(0.2)]; cuffs.forEach((c) => { scene.add(c); c.visible = false; });
+  return { g, focus: new V(0, 2.0, -0.6), herAt: new V(0.15, 0.25, 0.4), herFace: PI, pose: ["stand", "reach"], light: new V(0, 1.6, -1.0),
+    views: [[0.55, 8.2, 2.4, 0.9], [1.1, 7.4, 1.5, 0.7], [-0.7, 6.8, 3.2, 0.6], [0.75, 4.0, 1.3, 1.5]],
+    kick: "CONCEPT B · THE STONE MIMIC", name: "THE IDOL", tag: "Some treasures want to be found.",
+    update(k, t) {
+      head.position.y = 0.3 * k; head.rotation.x = -0.1 * k;
+      mands.forEach((m, i) => { m.rotation.y = (i ? -1 : 1) * 0.95 * k + (i ? -1 : 1) * 0.02 * Math.sin(t * 2); });
+      eyes.forEach((e) => { e.rotation.y = PI * k; });   // the iris (texture u .75) faces -z: it rolls round to the front as it wakes
+      M.eye.emissiveIntensity = 0.9 * k; knees.forEach((n) => n.scale.setScalar(Math.max(0.01, k))); body.scale.setScalar(1 + 0.02 * Math.sin(t * 1.4));
+      // the stalk carries the idol out of the mouth to the threshold (rest), then whips it back in (attack)
+      const tip = new V(0, lerp(1.0, 1.45, k), lerp(1.0, 0.1, k));
+      retube(stalk, [new V(0, 1.2, -0.4), new V(0, 1.0, 0.1), new V(0, 0.85, lerp(0.7, 0.3, k)), tip.clone().add(new V(0, -0.05, 0))], 16, 0.07, 7, (u) => 1 - 0.4 * u);
+      idol.position.copy(tip); halo.material.opacity = 0.55 + 0.45 * (1 - k); halo.scale.setScalar(0.9 + 0.5 * Math.sin(t * 3) * 0.1);
+      // legs
+      legs.forEach((L) => { const p = L.root.clone(), s = L.s, f = L.far ? 0.7 : 1;
+        const dOn = [new V(s * 0.7, 0.15, 0.7 * f), new V(s * 0.15, -0.7, 0.75 * f), new V(-s * 0.15, -1, 0.25)];
+        L.segs.forEach((sg, i) => { const d = down.clone().lerp(dOn[i].normalize(), k).normalize(); sg.sg.position.copy(p); sg.sg.quaternion.setFromUnitVectors(down, d); p.addScaledVector(d, sg.L); }); });
+      // palps
+      const w = new V(), wst = new V(); wristW(1, w); waistW(wst); const hw = head.worldToLocal(w.clone()), hs = head.worldToLocal(wst.clone());
+      palps.forEach((p, i) => { const s = i ? 1 : -1, base = new V(s * 0.85, 0.75, 0.45), rest = [base, base.clone().add(new V(s * 0.1, -0.25, 0.15)), base.clone().add(new V(s * 0.05, -0.55, 0.1))];
+        const tgt = i ? hw : hs, hit = [base, base.clone().lerp(tgt, 0.5).add(new V(0, 0.25, 0)), tgt];
+        retube(p, rest.map((q, j) => q.clone().lerp(hit[j], k)), 16, 0.06, 6, (u) => 1 - 0.6 * u); });
+      cuffs[0].visible = cuffs[1].visible = k > 0.9; cuffs[0].position.copy(w); cuffs[1].position.copy(wst); cuffs[0].rotation.set(0, 0, PI / 2); cuffs[1].rotation.x = PI / 2;
+    },
+    hide() { cuffs.forEach((c) => (c.visible = false)); },
+  };
+}
+
+/* =====================================================================================================================
+   C · THE LANTERN: a pale hanging thing in the shaft of a ruined skylight, fishing with lit beaded threads (glow-worm snares)
+   and a mimicked voice. It reels prey UP into an iris mouth.
+   ===================================================================================================================== */
+function buildLantern() {
+  const g = new THREE.Group(), H = 7.2;
+  // the star well: four pillars and a lintel ring over a round well-mouth in the floor
+  for (let i = 0; i < 4; i++) { const a = i / 4 * PI * 2 + PI / 4, p = mesh(new THREE.BoxGeometry(0.8, H, 0.8), M.stone); p.position.set(Math.cos(a) * 3.4, H / 2, Math.sin(a) * 3.4); p.rotation.y = -a; g.add(p); }
+  const ring = mesh(new THREE.TorusGeometry(3.4, 0.55, 4, 4).rotateX(PI / 2).rotateY(PI / 4), M.carved); ring.position.y = H + 0.3; g.add(ring);
+  const roof = mesh(new THREE.CylinderGeometry(3.0, 3.6, 0.5, 24, 1, true), M.stone); roof.position.y = H + 0.6; g.add(roof);
+  const well = mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.4, 24, 1, true), M.stone); well.position.y = 0.2; g.add(well);
+  const wellD = mesh(new THREE.CircleGeometry(1.6, 24).rotateX(-PI / 2), M.dark, false); wellD.position.y = 0.03; g.add(wellD);
+  // offerings round the well: bones and an abandoned lamp (the earlier victims)
+  const br = rnd(41); for (let i = 0; i < 9; i++) { const b = mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.4, 5), M.bone); const a = br() * 7, r = 1.8 + br() * 0.8; b.position.set(Math.cos(a) * r, 0.04, Math.sin(a) * r); b.rotation.set(PI / 2, br() * 3, 0); g.add(b); }
+  // the body: a pale translucent bell with a lit core, lantern nodes round its hem and an iris mouth under it
+  const bodyG = new THREE.Group(); g.add(bodyG);
+  const bell = mesh(new THREE.LatheGeometry([[0.05, 1.5], [0.7, 1.4], [1.2, 1.0], [1.4, 0.4], [1.3, -0.1], [1.0, -0.4]].map(([x, y]) => new THREE.Vector2(x, y)), 32), M.lantern, false); bodyG.add(bell);
+  const core = mesh(new THREE.SphereGeometry(0.55, 16, 12), M.core, false); core.position.y = 0.55; bodyG.add(core);
+  const hang = mesh(taperTube([new V(0, 1.4, 0), new V(0.1, 2.2, 0), new V(-0.05, 3.2, 0.1)], 10, 0.25, 8, (u) => 1 + u), M.pale); bodyG.add(hang);
+  const nodes = []; for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2, n = mesh(new THREE.SphereGeometry(0.12, 10, 8), M.bead, false); n.position.set(Math.cos(a) * 1.25, -0.2, Math.sin(a) * 1.25); bodyG.add(n); nodes.push(n); }
+  const iris = []; for (let i = 0; i < 9; i++) { const pv = new THREE.Group(), a = i / 9 * PI * 2; pv.position.set(Math.cos(a) * 0.9, -0.4, Math.sin(a) * 0.9); pv.rotation.y = -a; bodyG.add(pv);
+    const pl = mesh(new THREE.ConeGeometry(0.32, 1.3, 4, 1, true).translate(0, -0.65, 0).scale(1, 1, 0.35), M.pale); pv.add(pl); iris.push(pv); }
+  const mouthGlow = mesh(new THREE.CircleGeometry(0.75, 20).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5aa0 }), false); mouthGlow.position.y = -0.35; bodyG.add(mouthGlow);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xa080ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); halo.scale.set(5, 5, 1); halo.position.y = 0.5; bodyG.add(halo);
+  // the snares: lit beaded threads hanging from the hem; three of them take her wrists and waist in the attack
+  const NT = 30, tr = rnd(53), threads = [];
+  for (let i = 0; i < NT; i++) { const a = tr() * PI * 2, r = 0.5 + tr() * 2.4; threads.push({ a, r, len: 3.2 + tr() * 2.8, ph: tr() * 7 }); }
+  const thrMesh = mesh(new THREE.BufferGeometry(), M.thread, false); g.add(thrMesh);
+  const NB = 14, beads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 6, 4), M.bead, NT * NB); g.add(beads);
+  const grabs = [0, 1, 2].map(() => { const m = mesh(new THREE.BufferGeometry(), M.thread, false); g.add(m); return m; });
+  const cuffs = [coil(0.05), coil(0.05), coil(0.19)]; cuffs.forEach((c) => { scene.add(c); c.visible = false; c.material = M.pale; });
+  const herAt = new V(0.9, 0, 1.0), tmp = new THREE.Matrix4();
+  return { g, focus: new V(0, 3.0, 0), herAt, herFace: -2.4, pose: ["stand", "hoist"], light: new V(0, 4.0, 0),
+    views: [[0.12, 9.5, 1.3, 2.4], [1.35, 8.6, 0.5, 3.0], [-1.95, 6.8, 2.0, 1.6], [0.3, 5.2, 0.6, 3.4]],
+    kick: "CONCEPT C · THE CEILING ANGLER", name: "THE LANTERN", tag: "Don't follow the lights. Don't answer the voice.",
+    update(k, t) {
+      const by = lerp(H - 0.7, 4.6, k) + 0.06 * Math.sin(t * 0.7); bodyG.position.y = by; bodyG.rotation.y = t * 0.05;
+      iris.forEach((p, i) => { p.rotation.x = 0; p.rotation.z = lerp(-0.42, 0.95, k) + 0.04 * Math.sin(t * 2 + i); });
+      mouthGlow.material.color.setRGB(lerp(0.3, 1, k), lerp(0.1, 0.35, k), lerp(0.2, 0.6, k)); core.material.color.setRGB(lerp(0.5, 0.85, k), lerp(0.4, 0.65, k), lerp(0.7, 1, k));
+      M.lantern.userData.u.uCore.value = lerp(0.2, 0.7, k); halo.material.opacity = lerp(0.35, 0.9, k); halo.scale.setScalar(lerp(4, 7, k));
+      M.bead.color.setRGB(lerp(0.35, 0.75, k), lerp(0.85, 1, k), lerp(0.8, 1, k));
+      // threads hang from the hem (moving with the body); beads strung down them
+      const parts = []; let bi = 0;
+      threads.forEach((th, i) => { const top = new V(Math.cos(th.a) * th.r * 0.5, by - 0.2, Math.sin(th.a) * th.r * 0.5), sway = 0.08 * Math.sin(t * 0.8 + th.ph);
+        const bot = new V(Math.cos(th.a) * th.r + sway, Math.max(0.15, by - 0.2 - th.len), Math.sin(th.a) * th.r), d = bot.clone().sub(top), L = d.length();
+        parts.push([new THREE.CylinderGeometry(0.006, 0.006, L, 3), new THREE.Matrix4().compose(top.clone().add(bot).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), d.clone().normalize()), new V(1, 1, 1))]);
+        for (let j = 0; j < NB; j++) { const u = (j + 0.5) / NB, p = top.clone().lerp(bot, u); tmp.makeScale(1 + 0.6 * u, 1 + 0.9 * u, 1 + 0.6 * u).setPosition(p); beads.setMatrixAt(bi++, tmp); } });
+      thrMesh.geometry.dispose(); thrMesh.geometry = merge(parts); beads.instanceMatrix.needsUpdate = true;
+      const ends = [wristW(0, new V()), wristW(1, new V()), waistW(new V())];
+      grabs.forEach((m, i) => { m.visible = k > 0.05; const a = (i - 1) * 0.6 + 0.8, top = new V(Math.cos(a) * 0.9, by - 0.3, Math.sin(a) * 0.9), e = ends[i];
+        retube(m, [top, top.clone().lerp(e, 0.5).add(new V(0.15, 0, 0.1)), e], 10, 0.02, 4); });
+      cuffs.forEach((c, i) => { c.visible = k > 0.9; c.position.copy(ends[i]); c.rotation.set(PI / 2, 0, 0); });
+    },
+    hide() { cuffs.forEach((c) => (c.visible = false)); },
+  };
+}
+
+/* ---------- concept switching, the lure parameter, turntable ---------- */
+const CONCEPTS = [buildBloom(), buildIdol(), buildLantern()];
+CONCEPTS.forEach((c) => { scene.add(c.g); c.g.visible = false; });
+const Q = new URLSearchParams(location.search);
+const ST = { m: +(Q.get("m") || 0), lure: Q.get("lure") === "1" ? 1 : 0, k: Q.get("lure") === "1" ? 1 : 0, ang: Q.has("ang") ? +Q.get("ang") : null, view: Q.has("view") ? +Q.get("view") : 0, auto: Q.get("auto") !== "0", t: 0, fixedT: null };
+function show(m) {
+  ST.m = m; CONCEPTS.forEach((c, i) => { c.g.visible = i === m; if (i !== m) c.hide(); });
+  const c = CONCEPTS[m]; her.root.position.copy(c.herAt); her.root.rotation.y = c.herFace;
+  document.getElementById("kick").textContent = c.kick; document.getElementById("name").textContent = c.name; document.getElementById("tag").textContent = "“" + c.tag + "”";
+  document.querySelectorAll("#ui [data-m]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.m === m)));
+  if (ST.ang === null) ST.ang = c.views[ST.view][0];
+}
+function placeCam() {
+  const c = CONCEPTS[ST.m], v = c.views[ST.view], a = ST.ang;
+  cam.position.set(c.focus.x + Math.sin(a) * v[1], v[2], c.focus.z + Math.cos(a) * v[1]);
+  cam.lookAt(c.focus.x, v[3] + (ST.view === 3 ? 0 : c.focus.y - 1.1), c.focus.z);
+  // gels follow the lens round the focus (src/16b_vhs80.js): magenta rim behind camera-right, teal kicker low behind camera-left
+  const d = c.focus.clone().sub(cam.position).setY(0).normalize(), r = new V(-d.z, 0, d.x);
+  gelRim.position.copy(c.focus).addScaledVector(d, 4).addScaledVector(r, 2.4).add(new V(0, 1.8, 0)); gelRim.target.position.copy(c.focus);
+  gelKick.position.copy(c.focus).addScaledVector(d, 3).addScaledVector(r, -3).add(new V(0, 0.4, 0)); gelKick.target.position.copy(c.focus);
+}
+function frame(dt) {
+  ST.t = ST.fixedT !== null ? ST.fixedT : ST.t + dt;
+  ST.k = ST.fixedT !== null ? ST.lure : clamp(ST.k + Math.sign(ST.lure - ST.k) * dt * 1.2, 0, 1);
+  if (ST.auto && ST.fixedT === null) ST.ang += dt * 0.22;
+  const c = CONCEPTS[ST.m], k = sm(0, 1, ST.k);
+  poseHer(c.pose[0], c.pose[1], k);
+  c.update(k, ST.t);
+  GU.uTime.value = ST.t;
+  lureLight.position.copy(c.light); lureLight.intensity = [0.6 + 2.2 * k, 1.6 - 0.6 * k, 0.8 + 2.4 * k][ST.m]; lureLight.color.set([0xff9050, 0xffc060, 0x9a70ff][ST.m]);
+  placeCam();
+  document.getElementById("state").textContent = (ST.lure ? "LURE ON · ATTACK" : "LURE OFF · DORMANT") + "  ▶ " + ["A", "B", "C"][ST.m];
+  post.uniforms.time.value = ST.t; post.uniforms.trackU.value = 0;
+  renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); post.uniforms.tColor.value = rt.texture; renderer.render(postScene, postCam);
+}
+let last = performance.now();
+function loop(now) { const dt = Math.min(0.1, (now - last) / 1000); last = now; if (!window.__mc.hold) frame(dt); requestAnimationFrame(loop); }
+window.__mc = { hold: false, set(o) {
+  if (o.view !== undefined) ST.view = o.view;
+  if (o.m !== undefined) { ST.ang = null; show(o.m); }
+  if (o.ang !== undefined) ST.ang = o.ang; else if (o.view !== undefined) ST.ang = CONCEPTS[ST.m].views[ST.view][0];
+  if (o.lure !== undefined) ST.lure = o.lure ? 1 : 0;
+  if (o.auto !== undefined) ST.auto = o.auto;
+  if (o.t !== undefined) ST.fixedT = o.t;
+  frame(0); return { m: ST.m, lure: ST.lure, ang: ST.ang, view: ST.view };
+}, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+document.querySelectorAll("#ui [data-m]").forEach((b) => b.onclick = () => window.__mc.set({ m: +b.dataset.m, view: 0 }));
+document.getElementById("bl").onclick = () => { ST.lure ^= 1; };
+document.getElementById("bt").onclick = () => { ST.auto = !ST.auto; };
+addEventListener("keydown", (e) => { if ("123".includes(e.key)) window.__mc.set({ m: +e.key - 1, view: 0 }); if (e.key === "l" || e.key === "L") ST.lure ^= 1; if (e.key === " ") ST.auto = !ST.auto; });
+show(ST.m); frame(0); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
