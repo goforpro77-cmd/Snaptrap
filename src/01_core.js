@@ -40,6 +40,7 @@ const STYLES = {
   thermal:   { id: 9,  fog: 0x000000, filter: "linear", pix: 2 },
   blueprint: { id: 10, fog: 0x0a1a3a, filter: "nearest", pix: 2 },
   vhs:       { id: 5,  fog: 0x05080a, filter: "linear", pix: 2 },
+  vhs80:     { id: 11, fog: 0x160a1e, filter: "linear", pix: 1.75 },   // VHS '80s: tape post (15_post) + colour gels, slime, OSD, synth score (16b_vhs80.js)
 };
 const PALETTES = { sepia: ["#2c2117", "#efe2c6"], cyan: ["#333319", "#e5ffff"], mac: ["#1b1b1b", "#f1efe4"], amber: ["#211000", "#ffb21e"], green: ["#06170b", "#46ff74"], blood: ["#1a0606", "#f0d6c8"], bone: ["#0b0b0b", "#e9dfc4"], moss: ["#10190e", "#c9d9a0"] };
 const DIFF = { easy: { gain: 0.1, drain: 0.06, deep: 1 }, normal: { gain: 0.07, drain: 0.1, deep: 1 }, hard: { gain: 0.045, drain: 0.16, deep: 1 }, nightmare: { gain: 0.0, drain: 0.3, deep: 0 } };

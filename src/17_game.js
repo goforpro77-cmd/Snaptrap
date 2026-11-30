@@ -132,8 +132,8 @@ $("tqBtn").addEventListener("pointerdown", (e) => { e.preventDefault(); slashTry
 function resize() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); makeTargets(); }
 addEventListener("resize", resize);
 if (innerWidth < 760) $("knobs").open = false;
-let st0 = "ps1"; try { st0 = localStorage.getItem("snaptrap-style") || "ps1"; } catch (e) {}
-if (!STYLES[st0]) st0 = "ps1";
+let st0 = "vhs80"; try { st0 = localStorage.getItem("snaptrap-style") || "vhs80"; } catch (e) {}   // first-time visitors get the VHS '80s look
+if (!STYLES[st0]) st0 = "vhs80";
 resize();
 applyStyle(st0);
 showTitle();
@@ -248,7 +248,7 @@ function frameBody(now, force) {
   updateVines(t, vineTargets());
   lanternAt(t); macheteAt(t); toothAt(t);
   updateAmbient(t, real);
-  applySky(t, real);
+  applySky(t, real); vhs80Frame(t, real);
   updateDust(t); updateSpores(real); updateBirds(t);
 
   if (rain.visible) {
@@ -334,7 +334,10 @@ function frameBody(now, force) {
     panic, breathAmt: playing && char.visible && t < endT() - 0.1 ? Math.max(0.25 * sm(T_TWITCH, T_BURST, t), panic) * (1 - 0.45 * (FACE.speak || 0)) * (1 - underW) * (taken && t >= T_BLACK ? 0 : 1) * (1 - 0.5 * calm) : 0,
     flesh: inside && playing ? sm(T_IN, T_IN + 0.8, t) * (0.35 + 0.65 * Math.max(gutS.clench, sm(T_SQUEEZE - 0.4, T_SQUEEZE + 0.2, t) * (1 - sm(T_SPHINCTER, T_FALL, t)))) * (1 - 0.6 * sm(T_BLACK, T_BONES, t)) : 0, crush: inside && playing ? Math.max(gutS.crush, 0.6 * gulSq(t)) : 0,
     acid: inside && playing ? Math.max(0.12 * sm(T_SPLASH, T_SPLASH + 0.4, t), sm(T_FLOOD - 0.2, T_STILL, t)) * (1 - 0.55 * sm(T_BLACK, T_BONES, t)) : 0, tension: inside ? ramp * (1 - gone) : 0,
-    muffle: taken ? underW * (1 - sm(T_BLACK + 0.3, T_BONES + 0.3, t)) : 0 });
+    muffle: taken ? underW * (1 - sm(T_BLACK + 0.3, T_BONES + 0.3, t)) : 0,
+    // the synth score (VHS '80s only): a quiet bed at the camp, rising through the hunt and the maw, held high in the gut, dropping out at the dark, back softly under the card
+    score: S.style !== "vhs80" || !playing ? 0 : clamp(Math.max(0.16 + 0.3 * sm(T_TWITCH, T_BURST, t), 0.75 * hunt, taken ? Math.max(sm(T_HANG, T_SNAP, t) * (1 - sm(T_SNAP, T_SNAP + 0.4, t)), (0.55 + 0.4 * ramp) * sm(T_IN, T_GULP, t) * (1 - sm(T_STILL - 0.3, T_BLACK, t))) : 0)
+      * (taken ? 1 - sm(T_STILL - 0.3, T_BLACK, t) : 1 - 0.6 * calm) + (taken ? 0.36 * sm(T_CARD - 0.5, T_CARD + 1, t) : 0), 0, 1) });
 
   // card + stats
   const show = t >= cardT();

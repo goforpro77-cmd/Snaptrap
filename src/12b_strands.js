@@ -33,6 +33,9 @@ const SETS = {
   throat: (t) => inGut(t) && t > T_IN - 0.4 && t < T_GULP + 2,
   cardia: (t) => inGut(t) && t > T_CARDIA - 0.8 && t < T_FALL + 1.2,
   sto: (t) => inGut(t) && t > T_SPHINCTER - 0.6,
+  // the VHS '80s style's extra slime (thicker, ropier, more of it): only drawn under that style
+  maw80: (t) => S.style === "vhs80" && SETS.maw(t), throat80: (t) => S.style === "vhs80" && SETS.throat(t),
+  cardia80: (t) => S.style === "vhs80" && SETS.cardia(t), sto80: (t) => S.style === "vhs80" && SETS.sto(t),
 };
 function buildStrands() {
   const sap = [0.5, 0.56, 0.3], drool = [0.95, 0.8, 0.78], mucus = [0.92, 0.86, 0.6];
@@ -65,6 +68,18 @@ function buildStrands() {
 
   for (let k = 0; k < 18; k++) { const lon = r(), lat = 0.62 + 0.22 * r(), dl = (0.025 + 0.03 * r()) * (r() < 0.5 ? 1 : -1), dt = (r() - 0.5) * 0.06;
     addStrand("sto", stoAnchor(lon, lat), stoAnchor(lon + dl, lat + dt), { slack: 1.3 + 0.3 * r(), snap: 1.7, r0: 0.006 + 0.004 * r(), col: mucus, always: k % 6 === 5, hit: 3 }); }
+  // 6. the VHS '80s slime (sets *80, drawn only under that style; built always so the strand list does not depend on the style):
+  //    ropes of drool off every other tooth and the petals' inner faces, more mucus across both mouths, the stomach's ceiling dripping
+  const goo = [0.86, 0.9, 0.66], slobber = [0.98, 0.84, 0.86];
+  tips0.forEach((tp, k) => { if (k % 2 !== 1 || !far(tp.a)) return; const a = tp.a + (r() - 0.5) * 0.2, rad = RIM - 0.05;
+    addStrand("maw80", (out) => { const sc = pitGroup.userData.gum.scale.x; return out.set(Math.cos(a) * rad * sc, -0.05, Math.sin(a) * rad * sc).applyMatrix4(pitGroup.matrixWorld); }, (out) => out.copy(tp.p).applyMatrix4(teethRings[0].matrixWorld), { slack: 1.5 + 0.4 * r(), snap: 2.8, r0: 0.016 + 0.008 * r(), col: slobber, hit: 2 }); });
+  petals.forEach((p, i) => { const a = herAz + ((i + 0.5) / PETALS) * Math.PI * 2, sg = i % 2 ? -1 : 1;
+    addStrand("maw80", petalAnchor(i, 0.3 * sg, 0.3, true), (out) => out.set(Math.cos(a - sg * 0.08) * (RIM - 0.06), -0.03, Math.sin(a - sg * 0.08) * (RIM - 0.06)).applyMatrix4(pitGroup.matrixWorld), { slack: 1.3, snap: 2.9, r0: 0.017, col: slobber });
+    addStrand("maw80", petalAnchor(i, -0.2 * sg, 0.55, true), petalAnchor(i, 0.25 * sg, 0.62, true), { slack: 1.6, snap: 3.2, r0: 0.011, col: slobber, always: i % 3 === 0 }); });
+  for (let i = 0; i < 6; i++) addStrand("throat80", lobeAnchor(throatRing, i * 2 + 1), lobeAnchor(throatRing, i * 2 + 6), { slack: 1.4, snap: 2.0, r0: 0.016, col: goo });
+  for (let i = 0; i < 6; i++) addStrand("cardia80", lobeAnchor(cardiaRing, i * 2 + 1), lobeAnchor(cardiaRing, i * 2 + 7), { slack: 1.4, snap: 2.0, r0: 0.016, col: goo });
+  for (let k = 0; k < 16; k++) { const lon = r(), lat = 0.58 + 0.28 * r(), dl = (0.03 + 0.04 * r()) * (r() < 0.5 ? 1 : -1), dt = (r() - 0.5) * 0.08;
+    addStrand("sto80", stoAnchor(lon, lat), stoAnchor(lon + dl, lat + dt), { slack: 1.45 + 0.4 * r(), snap: 1.9, r0: 0.009 + 0.006 * r(), col: goo, always: k % 3 === 2, hit: 3 }); }
   // geometry: rings of STR_S verts per node, plus two bridge rings that close the gap when the strand is whole
   const n = strands.length, P = new Float32Array(n * STR_RINGS * STR_S * 3), N = new Float32Array(P.length), C = new Float32Array(P.length), I = [];
   for (let s = 0; s < n; s++) {

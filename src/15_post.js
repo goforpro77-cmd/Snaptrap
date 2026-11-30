@@ -7,14 +7,14 @@ const post = new THREE.ShaderMaterial({
     res: { value: new THREE.Vector2(1, 1) }, cDark: { value: new THREE.Color() }, cLight: { value: new THREE.Color() },
     cNear: { value: cam.near }, cFar: { value: cam.far }, exposure: { value: S.exposure }, edges: { value: 1 }, mode: { value: 0 },
     fade: { value: 1 }, flash: { value: 0 }, edgeFar: { value: 30 }, vigAmt: { value: 0.45 }, style: { value: 0 }, time: { value: 0 }, shock: { value: 0 }, pulseU: { value: 0 }, invert: { value: 0 },
-    ps1Levels: { value: 31 }, ps1Dith: { value: 1 },
+    ps1Levels: { value: 31 }, ps1Dith: { value: 1 }, vhsMo: { value: 1 }, trackU: { value: 0 }, trackY: { value: 0.08 },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `
     uniform sampler2D tColor; uniform sampler2D tNormal; uniform sampler2D tDepth; uniform sampler2D tOver;
     uniform vec2 res; uniform vec3 cDark; uniform vec3 cLight;
     uniform float cNear; uniform float cFar; uniform float exposure; uniform float edges; uniform float mode;
-    uniform float fade; uniform float flash; uniform float edgeFar; uniform float vigAmt; uniform float style; uniform float time; uniform float shock; uniform float pulseU; uniform float invert; uniform float ps1Levels; uniform float ps1Dith;
+    uniform float fade; uniform float flash; uniform float edgeFar; uniform float vigAmt; uniform float style; uniform float time; uniform float shock; uniform float pulseU; uniform float invert; uniform float ps1Levels; uniform float ps1Dith; uniform float vhsMo; uniform float trackU; uniform float trackY;
     varying vec2 vUv;
     float bayer2(vec2 a){ a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
     float bayer4(vec2 a){ return bayer2(0.5 * a) * 0.25 + bayer2(a); }
@@ -41,6 +41,19 @@ const post = new THREE.ShaderMaterial({
       float ne = max(1.0 - dot(nc, nr), 1.0 - dot(nc, nu));
       float far = smoothstep(4.0, edgeFar, dc);                         // creases thin out with distance so far foliage doesn't turn to noise
       return (de > 0.09 + 0.08 * far || ne > 0.45 + 0.5 * far) ? 1.0 : 0.0;
+    }
+    // VHS '80s tape read: a soft luma (three taps), the chroma smeared to the right over four (YIQ, as the deck records it) and
+    // pushed a little further on the hits; the bottom lines skew (head switching), and now and then a tracking band crawls up there
+    vec3 vhsTape(vec2 suv, vec2 px){
+      float bot = smoothstep(0.07, 0.0, vUv.y), tick = vhsMo > 0.5 ? floor(time * 10.0) : 0.0;
+      suv.x += bot * bot * (0.006 + 0.004 * sin(vUv.y * 420.0 + tick * 2.3)) + trackU * 0.006 * exp(-pow((vUv.y - trackY) / 0.02, 2.0)) * sin(vUv.y * 900.0 + tick);
+      vec2 h = vec2(px.x, 0.0) * (1.0 + shock * 1.5);
+      vec3 a0 = texture2D(tColor, suv - h * 0.75).rgb, a1 = texture2D(tColor, suv).rgb, a2 = texture2D(tColor, suv + h * 0.75).rgb;
+      vec3 a3 = texture2D(tColor, suv + h * 2.0).rgb, a4 = texture2D(tColor, suv + h * 3.0).rgb;
+      float Y = dot(0.25 * a0 + 0.5 * a1 + 0.25 * a2, vec3(0.299, 0.587, 0.114));
+      vec3 c = (a1 + a2 + a3 + a4) * 0.25;
+      float I = dot(c, vec3(0.596, -0.274, -0.322)), Q = dot(c, vec3(0.211, -0.523, 0.312));
+      return max(vec3(Y + 0.956 * I + 0.621 * Q, Y - 0.272 * I - 0.647 * Q, Y - 1.106 * I + 1.703 * Q), 0.0);
     }
     float dith(vec2 p){ return mode < 0.5 ? bayer8(p) : mode < 1.5 ? ign(p) : bayer4(p); }
     void main(){
@@ -76,7 +89,7 @@ const post = new THREE.ShaderMaterial({
         float ring = abs(length((vUv - 0.5) * vec2(res.x / res.y, 1.0)) - 0.42); c = mix(c, vec3(0.9), step(ring, 0.0025) * 0.6);
         gl_FragColor = vec4(c, 1.0); return;
       }
-      if (style > 9.5) {                                                   // blueprint
+      if (style > 9.5 && style < 10.5) {                                    // blueprint
         vec3 c0 = texture2D(tColor, uv).rgb; float l = clamp(dot(c0, vec3(0.299, 0.587, 0.114)) * exposure * fade, 0.0, 1.0);
         float e = edgeAt(uv, px);
         vec2 g = fract(gl_FragCoord.xy / 24.0); float grid = (g.x < 0.04 || g.y < 0.04) ? 0.12 : 0.0;
@@ -93,7 +106,8 @@ const post = new THREE.ShaderMaterial({
       }
       if (style > 6.5 && style < 7.5) { vec2 c = vUv - 0.5; c *= 1.0 + 0.12 * dot(c, c); suv = (floor((c + 0.5) * res) + 0.5) / res; }
       vec3 col = (style > 4.5 && style < 5.5) ? vec3(texture2D(tColor, suv + vec2(0.003, 0.0)).r, texture2D(tColor, suv).g, texture2D(tColor, suv - vec2(0.003, 0.0)).b) : texture2D(tColor, suv).rgb;
-      if (shock > 0.002) { vec2 dd = (suv - 0.5) * shock * 0.035; col.r = texture2D(tColor, suv + dd).r; col.b = texture2D(tColor, suv - dd).b; }
+      if (shock > 0.002 && style < 10.5) { vec2 dd = (suv - 0.5) * shock * 0.035; col.r = texture2D(tColor, suv + dd).r; col.b = texture2D(tColor, suv - dd).b; }
+      if (style > 10.5) col = vhsTape(suv, px);
       col = pow(max(col * exposure, 0.0), vec3(1.0 / 1.7)) * vig;
       if (o.a > 0.5) col = mix(col, vec3(0.95, 0.92, 0.85), 0.75);
       float l = dot(col, vec3(0.299, 0.587, 0.114));
@@ -130,6 +144,19 @@ const post = new THREE.ShaderMaterial({
         col *= 0.78 + 0.22 * sin(suv.y * res.y * 3.14159 * 2.0);
         col *= 1.0 - 0.35 * smoothstep(0.6, 1.0, length((vUv - 0.5) * 2.0));
         if (suv.x < 0.0 || suv.x > 1.0 || suv.y < 0.0 || suv.y > 1.0) col = vec3(0.0);
+      } else if (style > 10.5) {                                           // VHS '80s: lurid, lifted blacks, warm blooming tops, grain, interlace
+        col = aces(col * 1.04);
+        col = mix(col, col * col * (3.0 - 2.0 * col), 0.45);             // a hard S: the blacks go deep, the gels pop
+        float lv = dot(col, vec3(0.299, 0.587, 0.114));
+        col = mix(vec3(lv), col, 1.3);
+        col = col * 0.95 + vec3(0.012, 0.016, 0.034) * (1.0 - lv);      // tape black is never quite black: a faint blue-plum floor
+        col *= mix(vec3(1.0), vec3(1.06, 1.0, 0.9), smoothstep(0.45, 1.0, lv));
+        float gs = vhsMo > 0.5 ? floor(time * 24.0) : 0.0, gr = ign(gl_FragCoord.xy + gs * 17.0) - 0.5;
+        col += gr * (0.03 + 0.035 * (1.0 - lv));
+        col *= 0.94 + 0.06 * step(0.5, fract(gl_FragCoord.y * 0.5));
+        float band = trackU * exp(-pow((vUv.y - trackY) / 0.006, 2.0));
+        col = mix(col, vec3(0.55 + gr * 1.4), clamp(band * (0.55 + 0.45 * step(0.6, ign(floor(gl_FragCoord.xy / vec2(7.0, 1.0)) + gs))), 0.0, 1.0) * 0.6);
+        col = mix(col, vec3(0.25 + 0.6 * ign(floor(gl_FragCoord.xy / vec2(3.0, 1.0)) + gs * 5.0)), smoothstep(0.012, 0.004, vUv.y) * 0.45);
       } else {                                                             // Riso two-ink: blue + fluorescent pink, misregistered, on paper
         vec2 off = vec2(2.5, -1.5) * px;
         float l2 = dot(pow(max(texture2D(tColor, suv + off).rgb * exposure, 0.0), vec3(1.0 / 1.7)) * vig, vec3(0.299, 0.587, 0.114));
@@ -221,6 +248,7 @@ function applyStyle(name) {
   post.uniforms.style.value = st.id;
   scene.fog.color.set(st.fog); clearCol.set(st.fog);
   setSnap(!!st.snap);
+  vhs80Style(st.id === 11);                                              // gels, slime, OSD (16b_vhs80.js)
   document.body.dataset.style = name;
   // only show the knobs this style actually reads: dither pattern (1-bit) and outlines (the ink styles)
   { const dl = $("dither") && $("dither").closest(".ctl"), ol = $("edges") && $("edges").closest("label");

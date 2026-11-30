@@ -178,7 +178,8 @@ const poolTex = fleshTex(256, 256, (g, w, h) => {
 /* -- the flesh shader: three.js Phong plus veins that pulse (a wave travelling down them), a wet rim that reads as
       translucency, and glow from the deep throat. Added through onBeforeCompile; the hook survives the PS1 style's own
       onBeforeCompile (setSnap assigns one to every material) by chaining it. Fragment-only, so the outline pass agrees. -- */
-const fleshU = { uTime: { value: 0 }, uBeat: { value: 0 }, uHunger: { value: 0 } };
+const fleshU = { uTime: { value: 0 }, uBeat: { value: 0 }, uHunger: { value: 0 },
+  uSlime: { value: 0 }, uSlimeA: { value: new THREE.Color(0xff2a9a) }, uSlimeB: { value: new THREE.Color(0x18d0c8) } };   // the VHS '80s wet coat (16b_vhs80.js sets it; 0 = off)
 const FLESH_FRAG = `
   { vec2 vuv = vUv * uVeinRep; float vm = texture2D(uVein, vuv).r;
     float trav = pow(0.5 + 0.5 * sin(vuv.y * uWaveK + uTime * uWave), 4.0);
@@ -186,7 +187,14 @@ const FLESH_FRAG = `
     float fr = 1.0 - abs(dot(normal, normalize(vViewPosition)));
     totalEmissiveRadiance += uRimCol * uRim * fr * fr * fr * (0.8 + 0.5 * uBeat * uHunger);
     float dg = clamp((vFlW.y - uGlowY.x) / (uGlowY.y - uGlowY.x), 0.0, 1.0); dg = dg * dg * (3.0 - 2.0 * dg);
-    totalEmissiveRadiance += uGlowCol * dg * (0.4 + 0.6 * uBeat); }`;
+    totalEmissiveRadiance += uGlowCol * dg * (0.4 + 0.6 * uBeat);
+    if (uSlime > 0.001) {                                                // a practical-FX slime coat: the two gels caught at grazing angles (camera-relative, as
+      float nv = abs(dot(normal, normalize(vViewPosition))), fs = pow(1.0 - nv, 3.0);        // the gel lights are), mucus sheets sliding down, hard wet glints
+      vec3 env = mix(uSlimeB, uSlimeA, smoothstep(-0.45, 0.45, normal.x * 0.75 + normal.y * 0.45));
+      float run = smoothstep(0.62, 1.0, 0.5 + 0.5 * sin(vFlW.x * 31.0 + 3.0 * sin(vFlW.z * 13.0)) + 0.3 * sin(vFlW.z * 27.0 + vFlW.x * 5.0));
+      float flow = 0.55 + 0.45 * sin(vFlW.y * 9.0 + uTime * 1.6 + vFlW.x * 4.0);
+      totalEmissiveRadiance += uSlime * (env * (0.5 * fs + 0.14 * run * flow * (0.4 + fs)) + vec3(1.0, 0.92, 0.95) * 0.28 * run * smoothstep(0.975, 1.0, nv));
+    } }`;
 function chainShader(mat, key, patch) {
   let extra = null, extraKey = null;
   Object.defineProperty(mat, "onBeforeCompile", { configurable: true, get: () => (sh, r) => { patch(sh); if (extra) extra(sh, r); }, set: (f) => { extra = f; } });
@@ -200,7 +208,7 @@ function fleshify(mat, o) {
   chainShader(mat, "flesh", (sh) => {
     Object.assign(sh.uniforms, u, fleshU);
     sh.vertexShader = "varying vec3 vFlW;\n" + sh.vertexShader.replace("#include <project_vertex>", "vFlW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>");
-    sh.fragmentShader = "uniform sampler2D uVein; uniform vec2 uVeinRep; uniform vec3 uVeinCol; uniform float uVeinBase; uniform float uWave; uniform float uWaveK; uniform vec3 uRimCol; uniform float uRim; uniform vec3 uGlowCol; uniform vec2 uGlowY; uniform float uTime; uniform float uBeat; uniform float uHunger; varying vec3 vFlW;\n"
+    sh.fragmentShader = "uniform sampler2D uVein; uniform vec2 uVeinRep; uniform vec3 uVeinCol; uniform float uVeinBase; uniform float uWave; uniform float uWaveK; uniform vec3 uRimCol; uniform float uRim; uniform vec3 uGlowCol; uniform vec2 uGlowY; uniform float uTime; uniform float uBeat; uniform float uHunger; uniform float uSlime; uniform vec3 uSlimeA; uniform vec3 uSlimeB; varying vec3 vFlW;\n"
       + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>" + FLESH_FRAG);
   });
   return mat;
