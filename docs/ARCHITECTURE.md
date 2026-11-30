@@ -49,12 +49,12 @@ node tools/shoot.js --html /path/to/scratch/build.html --out /path/to/scratch/sh
 The page exposes `window.__st` (setT, start, style, sky, camAt, cine, escapeNow, …) for scripted checks.
 Headless rendering is SwiftShader: slow (single-digit fps) but pixel-correct.
 
-Act IV collisions: `node tools/clip_check.js --html build.html [--t0 19.3 --t1 34 --dt 0.05]` steps the swallow and reports how far any
+Act IV collisions: `node tools/clip_check.js --html build.html [--t0 19.3 --t1 39 --dt 0.05]` steps the swallow and reports how far any
 vertex of her pokes out of the funnel, gullet or stomach walls (and into the sphincter lobes); `--at t1,t2` dumps single steps.
 It also reports the stomach's tentacles (every drawn ring as a sphere) against her body proxy and against the stomach wall.
 
 Whole-film collisions: `node tools/clip_all.js --html build.html [--models ps1] [--dt 0.05] [--esc 13,16.6] [--only ground,log,self,gear,vine,prop,maw] [--at t1,t2]`
-steps whole frames over 0..48.4 s and both escape branches and reports, per category and part, how deep anything goes through: her vertices under
+steps whole frames over 0..53.4 s and both escape branches and reports, per category and part, how deep anything goes through: her vertices under
 the floor / in the log, forearms / shins / tail / hair through her own body (her CPU-skinned triangles as the surface, the proxy for deep insides;
 penetration already present at rest, t = 0.5, is the baseline), skin through garments (noisy: layered clothes read as skin-through), the pack in her
 back, the hat brim, vines and props against her / the ground / the log, and teeth / petals / lip / gums / funnel vertices inside her (Act II-III).
@@ -69,16 +69,35 @@ directed shot (and, without `--shots-only`, a ring of candidate lenses round her
 frame fill, head visibility, exposure and free-space clearance, writes a per-shot CSV and per-beat contact sheets.
 `node tools/follow_shots.js --html build.html --out DIR --stills "21,24" --strip "20.4,26,12"` checks "Follow her".
 Inside the creature `gutClear`/`gutProject` (14_camera.js) describe the space a lens may occupy (funnel, gullet core, chamber above the pool).
-`node tools/cam_lens.js --html build.html [--models ps1] [--t0 0 --t1 34 --dt 0.05] [--rows] [--follow]` is the numeric lens check: it steps the directed
+`node tools/cam_lens.js --html build.html [--models ps1] [--t0 0 --t1 39 --dt 0.05] [--rows] [--follow]` is the numeric lens check: it steps the directed
 camera one whole frame at a time (`window.__st.stepTo(t)`, so each sample is what the first frame after a cut shows) and reports, per shot, the
 lens's distance to her body proxy, the nearest drawn tentacle ring, the nearest gullet / stomach vertex and the pool, plus how much of her face
 is toward the lens; `--follow` plays "Follow her" forward instead. Exit code 2 when a frame is under the thresholds.
+
+**The swallow's timeline** (01_core.js; scene seconds). Act IV: `T_IN` 19.35 inside, `T_GULP` 20.5 the throat parts, then the gullet in stages:
+`T_SQUEEZE` 22.3 the ring clamps and holds her (it beats on her every `GUL_BEAT` 0.8 s), `T_SHOVE` 23.9 the ring behind drives her on,
+`T_BRACE` 25.2 she jams herself into the walls and claws back up the tube, `T_SLIP` 26.3 it takes her back down past where she started,
+`T_CARDIA` 27.5 the last squeeze (beats every `GUL_BEAT2` 0.7 s) into the second mouth, `T_SPHINCTER` 29.3. Everything after that is 5 s later than
+it was before the staged gullet: `T_FALL` 30.1, `T_SPLASH` 30.45, `T_POUND` 31.4, `T_STAB` 33.0, `T_CLENCH` 34.3, `T_FLOOD` 35.5, `T_STILL` 38.0,
+`T_BLACK` 39.0, `T_BONES` 39.8, `T_BONES_END` 43.4, `T_AFTER` 44.0, `T_CARD` 47.0, `T_STATS` 49.0, `T_END` 53.4. Every later beat (TNB, CUES, WEAR,
+shots, FACE_TRACK) is written against these constants: re-time by moving a constant, never by editing a number downstream.
+One clock drives the gullet (10_pose.js, next to `herS`): `herS(t)` her arc fraction down the tube (it goes back up while she claws and
+drops past it on the slip), `gulSq(t)` how hard the ring round her clamps (0..1), `gulDrive(t)` the ring behind her shoving, `gulBeat(t)` the
+clamp's beat. The pose (her stages in `swallowPose`), the gullet's goals (`gulGoals`, 12a: the clamp on her, a contraction wave running down
+onto her on each beat, the ring behind her at the shove / slip / last squeeze), the face hits, the audio cues (`clamp`, `scrabble`) and the churn
+bed all read it.
 
 **Shots** (14_camera.js): `shotList(t, P)` rows are `[name, start, () => [lens, look, up?], blend]`; a blend of 0.1 s or less is a hard cut.
 `stagedShots` filters by staging (`ESSENTIAL` for "clear", everything but `CLEAR_ONLY` otherwise) and is the one list the director's slate, the
 shot buttons and `shotIndex` share. Reaction beats are shot from in front of her (`headW()`, `face()`); `pitPt(a, s, y)` / `stoCam(a, s, y, t)` place a
 lens in the pit's / the stomach's own frame (toward her camp, across, up), the stomach ones through `gutSafe`. The stomach lenses sit low,
 in the gaps between the tentacle roots (`TN_DIRS`): move a root and re-run cam_lens. `grabPush` adds a brief push-in at each hold.
+Down the gullet the shots are `tubeShot(t, along, u, b, lookUp, flip, sAt?)` in the tube's own frame: trailing her, the squeeze, "Her face: the ring
+closes" (held), "Shoved on" (from below, feet first), then the staged swallow on her face from up the tube: "Clawing back up (her face)" (her
+hands reach for the lens), "Losing it (her face)" (`sAt` holds the lens where she was, so the tube visibly takes her away down it), "The last
+squeeze (her face)", and "Her face: the second mouth". "Follow her" down the tube never comes in, behind her, past what of her reaches
+up it (her hands, clawing at the brace) plus a margin. `gutOpen` keeps the gullet's core counted as free space until `T_FALL` + 0.9, so
+a follow lens that came down the tube after her leaves it on the spring instead of being thrown into the chamber's neck in one frame.
 **Frame order** (17_game.js `frameBody`): pose -> `placeCam(P)` -> `pitAnim` / `gutAnim` (+ tentacles) -> ... -> `placeCam(P)` again (or the follow
 camera) -> shake -> render. The walls and tentacles keep clear of `cam.position`, so the lens has to be this frame's before they run.
 
@@ -119,6 +138,14 @@ that, the legacy bones. `window.__face = { FACE, faceAt, EXPR, fExpr, force }`: 
 Face checks: `node tools/face_sheet.js --html build.html --out DIR --prefix f [--esc 15.2] [--fill 0.5] [--yaw 0.3 --dist 0.4] t1 t2 …` shoots
 close-ups from a lens fixed in front of her head; `--expr shock,pleading,…` holds named expressions; `--body ox,oy,oz[,ly]` tracks her whole
 body instead (animation strips, with `--strip a,b,n`); `--dump` prints `FACE`.
+
+**Her figure** (08a_char_body.js `torsoP` / `legP`, shared by both model sets: the PS1 body lofts the same profiles): a narrow waist over full
+hips and thighs, as the refs; the bust rows are as they were. The thighs' extra sits on the outside (their centres move out with their radius),
+so the inner thighs do not run into each other. Every garment is an offset of the same profile (`torsoRing` / `legRing` + inflate), so the
+clothes follow the shape. The body proxy (11b `BP`) is calibrated to it: hips 0.15, thighs 0.123, pouch 0.072 (every vertex of her inside its
+capsule over the swallow on both sets, bar the same few mm of tail / ears / chest strap as before). A new shape means re-checking that.
+The waist vine's coil (09_props.js) is sized to the hips (0.25), and the detailed stomach stands 0.05 off the proxy (`STO_MG`, 12a): its
+~12 cm rows sag that far between vertices round her thin tail.
 
 **`WEAR`** (owned by the character chunk, 11d_wear.js; `updateWear(t)` each frame): progressive damage to her clothes and gear,
 0..1 per item: `shirt, sleeves, shorts, socks, boots, gloves, bandana, stain, acid, wet, grime`. Damage reads as frayed and ripped

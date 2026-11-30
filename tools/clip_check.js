@@ -3,13 +3,13 @@
    (skinned body, clothes, boots, ears, hair, tail) lies outside the flesh walls around her: the funnel at the bottom of the maw,
    the gullet and the stomach. Signed distance is taken against the nearest wall vertex's inward normal (+ inside, − poking out),
    so a wall that passes through her shows up as her vertices on its far side.
-   usage: node tools/clip_check.js --html build.html [--t0 19.3] [--t1 34] [--dt 0.05] [--json out.json] [--quiet]
+   usage: node tools/clip_check.js --html build.html [--t0 19.3] [--t1 39] [--dt 0.05] [--json out.json] [--quiet]
    It also checks the stomach's tentacles (src/12c_tentacles.js): every drawn ring as a sphere against her body proxy and against the
    stomach wall.
    exit code 1 if anything pokes out deeper than --tol (default 0.001 m). */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
-const a = process.argv.slice(2), opt = { html: 'snaptrap.html', t0: '19.3', t1: '34', dt: '0.05', json: null, tol: '0.001', quiet: false };
+const a = process.argv.slice(2), opt = { html: 'snaptrap.html', t0: '19.3', t1: '39', dt: '0.05', json: null, tol: '0.001', quiet: false };
 for (let i = 0; i < a.length; i++) { if (a[i] === '--quiet') opt.quiet = true; else if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i]; }
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

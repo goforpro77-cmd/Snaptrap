@@ -19,7 +19,7 @@ const html = process.argv[2], VENDOR = process.argv[3];
   };
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 60; i++) {
-    const t = +(rnd() * 46).toFixed(3); await p.evaluate((t) => window.__st.setT(t), t);
+    const t = +(rnd() * 51).toFixed(3); await p.evaluate((t) => window.__st.setT(t), t);
     await p.waitForTimeout(40); await check('seek ' + t);
     // play a short burst
     if (i % 6 === 0) { await p.evaluate(() => window.__st.play(true)); await p.waitForTimeout(400); await p.evaluate(() => window.__st.play(false)); await check('play after ' + t); }

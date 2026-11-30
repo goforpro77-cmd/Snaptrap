@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Camera survey: for scene times across Act IV (or any span), score the directed shot and a ring of candidate cameras around her.
-   usage: node tools/cam_survey.js [--html build.html] [--out DIR] [--label before] [--t0 17.5] [--t1 39] [--step 0.25]
+   usage: node tools/cam_survey.js [--html build.html] [--out DIR] [--label before] [--t0 17.5] [--t1 44] [--step 0.25]
                                    [--size 160x100] [--style ps1] [--times "20,21.5"] [--shots-only] [--sheets] [--top 3] [--follow] [--models ps1|detailed]
    Per candidate, in the page (window.__st.dbg):
      - the gut walls are re-deformed for that lens (12a_gut_anim opens round the camera), then three small renders:
@@ -15,7 +15,7 @@
    --follow scores the follow camera instead of the directed shot (plays forward through the span in real frames). */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
-const a = process.argv.slice(2), opt = { html: 'snaptrap.html', out: 'survey', label: 'survey', t0: '17.5', t1: '39', step: '0.25', size: '160x100', style: 'ps1', times: null, top: '3', sheetsize: '480x300' }, flags = {};
+const a = process.argv.slice(2), opt = { html: 'snaptrap.html', out: 'survey', label: 'survey', t0: '17.5', t1: '44', step: '0.25', size: '160x100', style: 'ps1', times: null, top: '3', sheetsize: '480x300' }, flags = {};
 for (let i = 0; i < a.length; i++) { if (['--sheets', '--shots-only', '--follow'].includes(a[i])) flags[a[i].slice(2)] = true; else if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i]; }
 const [W, H] = opt.size.split('x').map(Number);
 

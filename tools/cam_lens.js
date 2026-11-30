@@ -4,13 +4,13 @@
      body  signed distance to her capsule proxy (bodySD)             tent  distance to the nearest drawn tentacle ring (surface)
      wall  distance to the nearest vertex of the gullet / stomach    pool  height above the acid (stomach only; negative = under it)
      face  her face toward the lens (-1 back of the head .. 1 full face)   head  her head inside the frame (NDC, 1 = at the edge)
-   usage: node tools/cam_lens.js --html build.html [--models ps1|detailed] [--t0 19.3] [--t1 34] [--dt 0.05] [--rows] [--follow]
+   usage: node tools/cam_lens.js --html build.html [--models ps1|detailed] [--t0 19.3] [--t1 39] [--dt 0.05] [--rows] [--follow]
                                  [--body 0.1] [--tent 0.14] [--wall 0.1] [--pool 0.05]     (thresholds a row is flagged under)
    Prints one line per shot (minima, mean face, flagged times) and, with --rows, every step. --follow plays "Follow her" forward in real
    frames instead. Exit code 2 when anything is flagged or the page throws. */
 const { chromium } = require('playwright');
 const path = require('path');
-const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, t0: '19.3', t1: '34', dt: '0.05', body: '0.1', tent: '0.14', wall: '0.1', pool: '0.05' }, flags = {};
+const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, t0: '19.3', t1: '39', dt: '0.05', body: '0.1', tent: '0.14', wall: '0.1', pool: '0.05' }, flags = {};
 for (let i = 0; i < a.length; i++) { if (['--rows', '--follow'].includes(a[i])) flags[a[i].slice(2)] = true; else if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i]; }
 const PAGE = String.raw`
 window.__lens = (() => {

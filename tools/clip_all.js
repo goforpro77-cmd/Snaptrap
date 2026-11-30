@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Clip check for the whole film (tools/clip_check.js covers the gut walls and tentacles of Act IV; this one covers everything else).
-   Steps whole frames (window.__st.stepTo: pose, creature, vines, props exactly as drawn) through 0..48.4 s and the two escape branches
+   Steps whole frames (window.__st.stepTo: pose, creature, vines, props exactly as drawn) through 0..53.4 s and the two escape branches
    (escapeNow(13) "escaped", escapeNow(16.6) "clawed"), and measures, per step, how deep anything passes into anything:
      ground    her vertices (and the lost hat / pack, the props, the vines) under the clearing floor / the lip / the funnel's rest profile
      log       the same against the log (a cylinder, the inscribed radius of the drawn one)
@@ -12,12 +12,12 @@
      maw       teeth, petals, lip, gums, funnel wall vertices inside her (Act II-III)
    Surfaces are her drawn triangles (skinned on the CPU), signed by their normals; deep insides (> the search margin) are caught by her
    body proxy. Depth is reported in mm, + = through.
-   usage: node tools/clip_all.js --html build.html [--models ps1] [--t0 0] [--t1 48.4] [--dt 0.05] [--esc 13,16.6] [--tol 0.005]
+   usage: node tools/clip_all.js --html build.html [--models ps1] [--t0 0] [--t1 53.4] [--dt 0.05] [--esc 13,16.6] [--tol 0.005]
                                  [--only ground,self] [--json out.json] [--top 25] [--at t1,t2 (dump the worst hits at these times)]
    exit code 1 when anything is through by more than --tol (default 5 mm), or the page throws. */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
-const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, t0: '0', t1: '48.4', dt: '0.05', esc: '13,16.6', tol: '0.005', json: null, top: '25', only: null, at: null };
+const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, t0: '0', t1: '53.4', dt: '0.05', esc: '13,16.6', tol: '0.005', json: null, top: '25', only: null, at: null };
 for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i];
 
 const PAGE = String.raw`
@@ -188,7 +188,7 @@ window.__ca = (() => {
     d.updateBodyProxy(); skin();
     const has = (c) => !only || only.includes(c);
     const inPit = tt >= 13.4 && tt < 19.4 && window.__st.branch === 'taken';
-    const swallowed = (tt >= 19.35 && window.__st.branch === 'taken') || tt > 34.5;
+    const swallowed = (tt >= 19.35 && window.__st.branch === 'taken') || tt > 39.5;   // past T_BLACK + 0.5
     // ---- ground and log (her vertices, every part); the lost hat / pack are in here as parts 'hat' / 'pack'
     if (!swallowed && (has('ground') || has('log'))) for (let i = 0; i < NV; i++) { if (!VIS[i]) continue; const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
       if (has('ground')) { const g = groundDepth(x, y, z); const rp = Math.hypot(x - PIT.x, z - PIT.z); hit((y < 0 && rp < RIM + 0.35) || Math.abs(rp - RIM - 0.05) < 0.14 ? 'pitEdge' : 'ground', GN[G[i]].replace(/\d+$/, ''), g, { p: [x, y, z] }); }
