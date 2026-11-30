@@ -108,7 +108,7 @@ function gulNear(p) {                                                     // nea
   for (let j = bi - 1; j <= bi; j++) { if (j < 0 || j >= GC_N) continue; _ga.subVectors(gcPts[j + 1], gcPts[j]); const u = clamp(_gb.subVectors(p, gcPts[j]).dot(_ga) / _ga.lengthSq(), 0, 1); const d = _gq.copy(gcPts[j]).addScaledVector(_ga, u).distanceTo(p); if (d < best) { best = d; bs = (j + u) / GC_N; } }
   return { s: bs, d: best };
 }
-const gutOpen = (t) => t >= T_GULP - 0.05 && t < T_FALL + 0.4;              // the throat ring has parted: funnel and gullet are one space (until she is out the bottom of it)
+const gutOpen = (t) => t >= T_GULP - 0.05 && t < T_FALL + 0.9;              // the throat ring has parted: funnel and gullet are one space (until she is well out the bottom of it and a lens that followed her down has come out after her)
 const stoShape = (t) => { const c = sm(T_CLENCH, T_CLENCH + 1.4, t), k = 0.8 * (1 - 0.2 * c); return new V(STO_R.x * k, STO_R.y * (1 - 0.12 * c) * 0.8, STO_R.z * k); };
 function clFunnel(p, t) { const r = Math.hypot(p.x - PIT.x, p.z - PIT.z); return Math.min(funnelR(clamp(p.y, -3.62, 0)) - FUN_M - r, p.y - (gutOpen(t) ? -3.8 : -3.35), LID_Y - p.y); }
 function clStomach(p, t) { const R3 = stoShape(t), q = Math.hypot((p.x - STO.x) / R3.x, (p.y - STO.y) / R3.y, (p.z - STO.z) / R3.z); return Math.min((1 - q) * R3.y, p.y - poolYAt(t) - 0.12); }
