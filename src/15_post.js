@@ -151,7 +151,8 @@ const post = new THREE.ShaderMaterial({
 function makeTargets() {
   [rtColor, rtNormal, rtOver].forEach((r) => r && r.dispose());
   const st = STYLES[S.style];
-  const div = (st.pixW ? innerWidth / st.pixW : st.pix || S.pixel) * (!st.pixW && Q.level === "low" ? 1.5 : 1);
+  // Pixel size scales every style around its own look (3 = the style's default chunkiness)
+  const div = (st.pixW ? innerWidth / st.pixW : st.pix || 3) * (S.pixel / 3) * (!st.pixW && Q.level === "low" ? 1.5 : 1);
   const w = Math.max(1, Math.floor(innerWidth / div)), h = Math.max(1, Math.floor(innerHeight / div));
   const filt = st.filter === "linear" ? { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false } : nearest;
   rtColor = new THREE.WebGLRenderTarget(w, h, filt);
@@ -221,6 +222,9 @@ function applyStyle(name) {
   scene.fog.color.set(st.fog); clearCol.set(st.fog);
   setSnap(!!st.snap);
   document.body.dataset.style = name;
+  // only show the knobs this style actually reads: dither pattern (1-bit) and outlines (the ink styles)
+  { const dl = $("dither") && $("dither").closest(".ctl"), ol = $("edges") && $("edges").closest("label");
+    if (dl) dl.hidden = st.id !== 0; if (ol) ol.hidden = ![0, 3, 6, 9].includes(st.id); }
   $("style").value = name;
   if (rtColor) makeTargets();
 }
