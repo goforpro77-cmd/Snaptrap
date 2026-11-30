@@ -156,7 +156,8 @@ function ctex(src, rep) { const k = src; if (texCache.has(k)) return texCache.ge
    Vulnerability is 0 over her chest, hips and groin on every garment, so nothing there can ever open: damage lives on hems, sleeves,
    edges and the surface. Grime, sap stains, wetness and the acid's bleach/scorch are tints over everything, creeping up from her feet. */
 const WEAR_ID = { none: 0, shirt: 1, sleeves: 2, shorts: 3, socks: 4, boots: 5, gloves: 6, bandana: 7, gear: 8, top: 9 };
-const WEARU = { uWearAmt: { value: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, uWearFx: { value: new THREE.Vector4() }, uWearPix: { value: LOOK.ps1 ? 1 : 0 } };
+const WEARU = { uWearAmt: { value: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, uWearFx: { value: new THREE.Vector4() }, uWearPix: { value: LOOK.ps1 ? 1 : 0 },
+  uSweat: { value: new THREE.Vector4(1, 0.8, 0.92, 0) } };   // sweat / sheen (rgb tint, amount): 0 except under the VHS '80s style (16b_vhs80.js)
 let WTAG = null;
 /* tag the geometry pushed from here on: wtag("shirt", vuln (number or fn(p, u, v)), under = 0 | 1 | 2, soil = 1); wtag() clears */
 function wtag(item, vuln = 0, under = 0, soil = 1) { WTAG = item ? { id: WEAR_ID[item], vuln, under, soil } : null; }
@@ -206,11 +207,14 @@ const WEAR_FRAG = `{
   }`;
 function wearShader(m) {
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uWearAmt = WEARU.uWearAmt; sh.uniforms.uWearFx = WEARU.uWearFx; sh.uniforms.uWearPix = WEARU.uWearPix;
-    sh.vertexShader = "attribute vec4 wearA; uniform float uWearAmt[10]; varying vec4 vWear; varying float vWearI; varying vec3 vWearP;\n" + sh.vertexShader
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\n  { float wa = uWearAmt[int(wearA.x + 0.5)]; vWear = vec4(wa * wearA.y, wearA.z, wearA.w, wa); vWearI = wearA.x; vWearP = position; }");
-    sh.fragmentShader = "uniform vec4 uWearFx; uniform float uWearPix; varying vec4 vWear; varying float vWearI; varying vec3 vWearP;\n" + WEAR_GLSL + "\n" + sh.fragmentShader
-      .replace("#include <color_fragment>", "#include <color_fragment>\n  " + WEAR_FRAG);
+    sh.uniforms.uWearAmt = WEARU.uWearAmt; sh.uniforms.uWearFx = WEARU.uWearFx; sh.uniforms.uWearPix = WEARU.uWearPix; sh.uniforms.uSweat = WEARU.uSweat;
+    sh.vertexShader = "attribute vec4 wearA; uniform float uWearAmt[10]; varying vec4 vWear; varying float vWearI; varying vec3 vWearP; varying float vSweat;\n" + sh.vertexShader
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\n  { float wa = uWearAmt[int(wearA.x + 0.5)]; vWear = vec4(wa * wearA.y, wearA.z, wearA.w, wa); vWearI = wearA.x; vWearP = position; }")
+      .replace("#include <project_vertex>", "#include <project_vertex>\n  vSweat = pow(1.0 - abs(dot(normalize(transformedNormal), normalize(-mvPosition.xyz))), 2.2);");
+    // sweat: a glisten at grazing angles with a sparkle of beads, on fur and skin more than on cloth (uSweat.w = how much; 0 = off)
+    sh.fragmentShader = "uniform vec4 uWearFx; uniform float uWearPix; uniform vec4 uSweat; varying vec4 vWear; varying float vWearI; varying vec3 vWearP; varying float vSweat;\n" + WEAR_GLSL + "\n" + sh.fragmentShader
+      .replace("#include <color_fragment>", "#include <color_fragment>\n  " + WEAR_FRAG)
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n  if (uSweat.w > 0.001) totalEmissiveRadiance += uSweat.rgb * uSweat.w * vSweat * (0.45 + 0.9 * step(0.93, wh(floor(vWearP * 240.0)))) * (vWearI < 0.5 ? 1.0 : 0.4);");
   };
   m.customProgramCacheKey = () => "wear";
 }

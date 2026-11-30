@@ -213,6 +213,13 @@ function faceCascade(keys, t, cur) {
 }
 /* ---- transients on top of the track: [time, attack, release, {field: amount}] (flinches, efforts, sobs) ---- */
 const fBump = (t0, a, r, t) => t <= t0 - a || t >= t0 + r ? 0 : t < t0 ? sm(t0 - a, t0, t) : 1 - sm(t0, t0 + r, t);
+/* the VHS '80s style's scream-queen pass: at the big beats every emotional field is pushed a little further from rest (brows higher and
+   sadder, eyes wider, mouth wider, more tears), up to +35 % in a short swell after each beat. Only under that style (vhs80SQ); a pure function of t. */
+const SQ_BEATS = [T_BURST, T_TRIP, T_WRIST, T_WAIST, T_EDGE + 0.1, T_POP, T_YANK, T_TOOTH, T_BITEHIT + 0.26, T_LUNGE, T_POV, T_GULP, T_SQUEEZE, T_SHOVE, T_SLIP,
+  T_SPHINCTER - 0.2, T_FALL, T_POUND, T_STAB - 0.55, T_FLOOD, T_FLOOD + 1.6];
+const SQ_F = ["browL", "browR", "browKnit", "browSad", "lidL", "lidR", "jaw", "mouthWide", "mouthSmile", "pupil", "tear", "earsBack", "cheek", "snarl"];
+const vhs80SQ = () => S.style === "vhs80";
+function sqGain(t) { let g = 0; for (const b of SQ_BEATS) { const d = t - b; if (d > -0.06 && d < 1.1) g = Math.max(g, sm(-0.06, 0.08, d) * (1 - sm(0.5, 1.1, d))); } return g; }
 const FACE_HITS = [
   [T_SWIPE1 - 0.03, 0.16, 0.3, "hack"], [T_SWIPE2 - 0.03, 0.16, 0.3, "hack"],        // the machete strokes
   [T_TWITCH + 0.02, 0.04, 0.22, { blink: 1, squint: 0.5, earsBack: 0.8 }],
@@ -309,6 +316,7 @@ function faceAt(t, P, out = {}) {
   for (const f of F_KEYS) c[f] = F_BASE[f];
   faceCascade(F_MAIN, esc ? escapeAt : t, c);
   if (esc) faceCascade(branch === "clawed" ? F_CLAW : F_ESC, tau, c);
+  if (!esc && vhs80SQ()) { const g = 0.35 * sqGain(t); if (g > 0) for (const f of SQ_F) c[f] = F_BASE[f] + (c[f] - F_BASE[f]) * (1 + g); }
   let blinkHit = 0;
   if (!esc) for (const [t0, a, r, e, full] of FACE_HITS) { const w = fBump(t0, a, r, t); if (w <= 0) continue;
     if (full) { for (const f of F_KEYS) c[f] += (e[f] - c[f]) * w; } else for (const f in e) { if (f === "blink") blinkHit = Math.max(blinkHit, e[f] * w); else c[f] += (1 - c[f]) * e[f] * w; } }
