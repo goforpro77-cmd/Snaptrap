@@ -22,7 +22,7 @@ function shotList(t, P) {
     ["The poke (from the hole)", T_KNEEL + 0.35, () => [pitPt(2.3 + 0.12 * sm(T_KNEEL + 0.35, T_POKE, t), -0.5, 0.4), pitPt(3.5, 0, 0.8)], 0],
     ["It twitches (her face)", T_TWITCH + 0.1, () => [pitPt(2.05, -0.55, 0.62), pitPt(3.6, 0, 0.85)], 0],   // back a step and up: the petals lift between us
     ["ROAR", T_BURST, () => [K.clone().addScaledVector(away, 1.7).addScaledVector(side, 1.5).add(up(1.0 + 0.3 * sm(T_BURST, T_BURST + 0.4, t))), lerp3(K, PIT, 0.45).add(up(0.45))], 0],
-    ["ROAR: her face", T_BURST + 0.14, () => [her.clone().setY(0).addScaledVector(away, -1.25).addScaledVector(side, 0.85).add(up(0.4)), face(0.7)], 0],   // thrown on her back, the thing she is staring at behind the lens
+    ["ROAR: her face", T_BURST + 0.14, () => [headW().addScaledVector(away, -0.62).addScaledVector(side, 0.3).add(up(0.22)), face(0.9)], 0],   // thrown on her back, staring up past the lens at the thing: framed close on her face, not along her body
     ["Scramble", T_SCRAMBLE + 0.05, () => [her.clone().addScaledVector(side, 2.4).addScaledVector(away, -0.6).add(up(0.6)), her.clone().add(up(0.3))], 0],
     ["The run (toward us)", T_FLEE - 0.02, () => [pitPt(8.0, 0.6, 0.45), her.clone().add(up(0.55))], 0],
     ["The whip (from behind)", T_WHIP - 0.08, () => [her.clone().addScaledVector(away, -2.2).addScaledVector(side, -0.4).add(up(1.1)), her.clone().add(up(0.6)).addScaledVector(away, 0.8)], 0],
