@@ -1,6 +1,6 @@
 /* ---------- procedural audio: everything is synthesized, nothing is loaded ---------- */
 const AU = (() => {
-  let ctx = null, master = null, bus = {}, amb = null, heart = null, started = false, muf = null, breath = null, panicS = 0;
+  let ctx = null, master = null, bus = {}, amb = null, heart = null, started = false, muf = null, breath = null, panicS = 0, score = null;
   const now = () => ctx.currentTime;
   function noiseBuf(sec = 2) { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * sec), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }
   let NB = null;
@@ -35,7 +35,21 @@ const AU = (() => {
     const br = loopN(1, "bandpass", 1200, 1.4), br2 = ctx.createBiquadFilter(); br2.type = "highpass"; br2.frequency.value = 500; br.g.disconnect(); br.g.connect(br2); br2.connect(bus.amb);
     breath = { fl: br.fl, g: br.g, ph: 0 };
     amb = { cg, dg, wg, churn, wet, hiss, fizz, tn1, tn2, tg }; heart = { g: hb, last: -1, ph: 0 };
+    // the score (the VHS '80s style only: update() gets score = 0 otherwise): an analog-synth bed mixed under everything. A detuned saw
+    // drone on D with a square sub, through a slowly swept resonant low-pass that opens with the danger; over it a 16th-note arpeggio
+    // (D minor, B-flat, C) that comes in, brightens and quickens as she gets into trouble, with a tape-ish echo
+    const sf = ctx.createBiquadFilter(); sf.type = "lowpass"; sf.frequency.value = 160; sf.Q.value = 5; const sg = ctx.createGain(); sg.gain.value = 0; sf.connect(sg); sg.connect(bus.amb);
+    for (const [f, type, g] of [[73.42, "sawtooth", 0.5], [73.42 * 1.0067, "sawtooth", 0.5], [36.71, "square", 0.35], [110.0 * 0.997, "sawtooth", 0.22]]) { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; const og = ctx.createGain(); og.gain.value = g; o.connect(og); og.connect(sf); o.start(); }
+    const slfo = ctx.createOscillator(); slfo.frequency.value = 0.07; const slg = ctx.createGain(); slg.gain.value = 60; slfo.connect(slg); slg.connect(sf.frequency); slfo.start();
+    const af = ctx.createBiquadFilter(); af.type = "lowpass"; af.frequency.value = 900; af.Q.value = 7; const ag = ctx.createGain(); ag.gain.value = 1; af.connect(ag); ag.connect(bus.amb);
+    const dl = ctx.createDelay(1); dl.delayTime.value = 0.36; const fb = ctx.createGain(); fb.gain.value = 0.34; const dlf = ctx.createBiquadFilter(); dlf.type = "lowpass"; dlf.frequency.value = 1400; const wetg = ctx.createGain(); wetg.gain.value = 0.4;
+    ag.connect(dl); dl.connect(dlf); dlf.connect(fb); fb.connect(dl); dlf.connect(wetg); wetg.connect(bus.amb);
+    score = { sf, sg, af, next: 0, step: 0, lv: 0 };
   }
+  const ARP = [146.83, 220, 293.66, 220, 174.61, 220, 261.63, 220, 146.83, 220, 293.66, 349.23, 293.66, 220, 174.61, 220,
+               116.54, 174.61, 233.08, 174.61, 146.83, 174.61, 233.08, 293.66, 130.81, 196, 261.63, 196, 164.81, 196, 261.63, 329.63];
+  function arpNote(t0, f, len, g) { const o = ctx.createOscillator(); o.type = "square"; o.frequency.value = f; const o2 = ctx.createOscillator(); o2.type = "sawtooth"; o2.frequency.value = f * 1.004;
+    const gn = ctx.createGain(); env(gn, t0, 0.004, g, len * 1.6); o.connect(gn); o2.connect(gn); gn.connect(score.af); o.start(t0); o2.start(t0); o.stop(t0 + len * 1.7 + 0.05); o2.stop(t0 + len * 1.7 + 0.05); }
   const env = (g, t0, a, peak, d, end = 0.0001) => { g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(end, t0 + a + d); };
   function noise(t0, { f = 1000, q = 1, type = "bandpass", a = 0.005, d = 0.2, g = 0.5, rate = 1, sweep = null } = {}) {
     const s = ctx.createBufferSource(); s.buffer = NB; s.playbackRate.value = rate; s.loop = true;
@@ -112,7 +126,7 @@ const AU = (() => {
   const glide = (param, v, tc = 0.05) => param.setTargetAtTime(v, ctx.currentTime, tc);
   /* beds, once a frame. panic 0..1 (her face and body: 17_game) drives the heart and the breath; flesh 0..1 the stomach's churn, crush 0..1 the
      wave squeezing down it right now, acid 0..1 the pool's hiss, tension 0..1 the rising tone, muffle 0..1 the ear going under. */
-  function update(dt, { crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, muffle = 0 }) {
+  function update(dt, { crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, muffle = 0, score: scoreAmt = 0 }) {
     if (!ctx) return;
     master.gain.value += ((S.sound ? S.vol : 0) - master.gain.value) * Math.min(1, dt * 6);
     amb.cg.gain.value = crickets * 0.06; amb.dg.gain.value = drone * 0.35; amb.wg.gain.value = 0.05 + wind * 0.12;
@@ -129,10 +143,18 @@ const AU = (() => {
     breath.ph = (breath.ph + dt * rate) % 1;
     const inn = breath.ph < 0.42, u = inn ? breath.ph / 0.42 : (breath.ph - 0.42) / 0.58, e = Math.pow(Math.sin(Math.PI * u), 1.5);
     glide(breath.g.gain, amt * e * (inn ? 0.085 : 0.06) * (0.6 + 0.6 * panicS), 0.02); glide(breath.fl.frequency, inn ? 1500 + 700 * u : 1100 - 350 * u, 0.03);
+    // the score: the drone swells and opens with the danger; the arpeggio is scheduled a little ahead on the audio clock
+    const sv = clamp(scoreAmt, 0, 1); score.lv = sv;
+    glide(score.sg.gain, 0.07 * Math.min(1, sv * 1.8), 0.5); glide(score.sf.frequency, 150 + 1100 * sv * sv, 0.4); glide(score.af.frequency, 700 + 1800 * sv, 0.3);
+    if (sv > 0.3 && S.sound) {
+      const len = 60 / (92 + 46 * sv) / 4, g = 0.018 + 0.03 * sv;
+      if (score.next < now()) score.next = now() + 0.03;
+      while (score.next < now() + 0.12) { arpNote(score.next, ARP[score.step % ARP.length], len, g * (score.step % 4 === 0 ? 1.25 : 1)); score.next += len; score.step++; }
+    } else score.next = 0;
   }
   /* for tests: run every effect once without fire()'s catch and report what threw; state of the context and the beds */
   function selfTest() { const errs = []; if (!ctx) return ["no AudioContext"]; for (const k in FX) { try { FX[k](now() + 0.01); } catch (e) { errs.push(k + ": " + e.message); } } return errs; }
-  const probe = () => (ctx ? { state: ctx.state, muffle: muf.frequency.value, churn: amb.churn.g.gain.value, hiss: amb.hiss.g.gain.value, tension: amb.tg.gain.value, breath: breath.g.gain.value, panic: panicS } : null);
+  const probe = () => (ctx ? { state: ctx.state, muffle: muf.frequency.value, churn: amb.churn.g.gain.value, hiss: amb.hiss.g.gain.value, tension: amb.tg.gain.value, breath: breath.g.gain.value, panic: panicS, score: score.lv, scoreGain: score.sg.gain.value } : null);
   return { start, fire, update, selfTest, probe, get ready() { return !!ctx; } };
 })();
 
