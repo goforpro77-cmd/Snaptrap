@@ -3,7 +3,7 @@
 <title>Snaptrap</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Silkscreen&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Silkscreen&family=Kanit:ital,wght@1,800;1,900&family=Bebas+Neue&family=VT323&display=swap">
 <style>
 /* Snaptrap II — full-bleed dithered scene. UI is ink-on-paper, square, no gradients. */
 :root {
@@ -138,14 +138,74 @@ body.clean #skip { display: none !important; }
 #toast.show { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { #card h1, #qte button, #qte.danger .qlabel, #title .press, #coin, #bark.loud, #grip.low .lbl { animation: none; } #card, #title { transition: none; } }
 @media (max-width: 760px) { #knobs { width: auto; max-width: calc(100% - 24px); } #director { width: min(250px, calc(100% - 24px)); top: auto; bottom: 110px; max-height: 40vh; } #grip { width: 110px; } }
+/* ---------- VHS '80s (body[data-style="vhs80"]): the title and end cards as a painted pulp poster / VHS box, the deck's OSD ----------
+   Everything here is gated on the style; .v80 blocks are hidden under every other style, so those keep their old cards. */
+:root { --v80-mag: #ff2a9a; --v80-teal: #18d0c8; --v80-amber: #ffa040; --v80-cream: #f6e6c4; --v80-night: #0b0716;
+  --font-chrome: "Kanit", "Arial Black", Impact, "Helvetica Neue", sans-serif; --font-bill: "Bebas Neue", "Oswald", Impact, "Arial Narrow", sans-serif; --font-osd: "VT323", "IBM Plex Mono", ui-monospace, monospace; }
+.v80 { display: none; }
+body[data-style="vhs80"] .v80 { display: block; }
+#osd { position: fixed; z-index: 4; left: calc(28px + env(safe-area-inset-left, 0px)); top: calc(var(--lb) + 64px + env(safe-area-inset-top, 0px)); font: 400 clamp(24px, 4.2vw, 40px)/1 var(--font-osd); color: #f4f4f4; letter-spacing: .08em; text-shadow: 2px 2px 0 rgba(0,0,0,.55), 0 0 6px rgba(160,220,255,.35); pointer-events: none; }
+body[data-style="vhs80"] #title { background: radial-gradient(ellipse at 50% 40%, rgba(40,6,40,.25), rgba(5,2,10,.7) 75%); }
+body[data-style="vhs80"] #title .inner { position: relative; box-sizing: border-box; width: min(560px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; gap: 10px; padding: 18px 18px 14px;
+  background: linear-gradient(180deg, rgba(11,7,22,.94), rgba(26,6,30,.94) 60%, rgba(40,10,16,.94)); border: 2px solid var(--v80-cream); outline: 5px solid var(--v80-night); box-shadow: 0 0 0 7px var(--v80-mag), 0 18px 50px rgba(0,0,0,.7); }
+.v80.kicker { font: 400 clamp(11px, 2.4vw, 14px)/1.2 var(--font-bill); letter-spacing: .32em; color: var(--v80-cream); opacity: .85; }
+.v80.tagline { font: italic 600 clamp(14px, 3.4vw, 19px)/1.25 Georgia, "Times New Roman", serif; color: var(--v80-amber); text-shadow: 0 0 10px rgba(255,120,40,.45); max-width: 30ch; }
+body[data-style="vhs80"] #title h1, body[data-style="vhs80"] #card h1, .v80.chrome { margin: 0; font: italic 900 clamp(54px, 15vw, 138px)/0.92 var(--font-chrome); letter-spacing: .01em; color: transparent; text-shadow: none;
+  background: linear-gradient(180deg, #fff8ff 0%, #a8ecff 24%, #2a4a9a 47%, #140a2a 50%, #ffcf9a 53%, #ff7a2a 72%, #fff0c0 100%); -webkit-background-clip: text; background-clip: text;
+  -webkit-text-stroke: 1.5px #2a0830; filter: drop-shadow(0 3px 0 var(--v80-mag)) drop-shadow(0 0 14px rgba(255,42,154,.5)); transform: skewX(-7deg); padding: 0 .12em; animation: none; }
+body[data-style="vhs80"] #card h1 { font-size: clamp(40px, min(10vw, 13vh), 104px); }
+@media (max-height: 700px) { body[data-style="vhs80"] #card .v80.billing { display: none; } }
+.v80.chrome { font-size: clamp(22px, 5vw, 40px); }
+body[data-style="vhs80"] #title .tag, body[data-style="vhs80"] #card .sub { font: 400 clamp(14px, 3vw, 18px)/1 var(--font-bill); letter-spacing: .3em; color: var(--v80-night); background: linear-gradient(90deg, var(--v80-amber), var(--v80-mag)); border: 0; padding: 5px 12px; }
+.v80.art { width: 100%; height: clamp(70px, 20vh, 190px); border: 1px solid rgba(246,230,196,.5); }
+body[data-style="vhs80"] #title .press { font: 400 clamp(20px, 4.6vw, 28px)/1 var(--font-bill); letter-spacing: .24em; color: var(--v80-night); background: linear-gradient(180deg, #ffe3a0, var(--v80-amber) 55%, #e8507a); border: 2px solid var(--v80-cream); margin-top: 4px; padding: 10px 22px; animation: v80glow 1.8s ease-in-out infinite; }
+body[data-style="vhs80"] #title .press:hover { filter: brightness(1.12); }
+@keyframes v80glow { 50% { box-shadow: 0 0 18px rgba(255,160,64,.7); } }
+body[data-style="vhs80"] #title .row button, body[data-style="vhs80"] #card button { font-family: var(--font-bill); font-size: 15px; letter-spacing: .14em; color: var(--v80-cream); background: rgba(11,7,22,.8); border-color: var(--v80-cream); }
+body[data-style="vhs80"] #title .row button:hover, body[data-style="vhs80"] #card button:hover { color: var(--v80-night); background: var(--v80-cream); }
+body[data-style="vhs80"] #title .deaths { font: 400 14px var(--font-osd); letter-spacing: .12em; color: var(--v80-teal); opacity: 1; }
+body[data-style="vhs80"] #title .creds { color: var(--v80-cream); opacity: .7; }
+.v80.billing { font: 400 clamp(10px, 2.3vw, 13px)/1.15 var(--font-bill); letter-spacing: .06em; color: var(--v80-cream); opacity: .78; text-transform: uppercase; max-width: 46ch; transform: scaleY(1.25); margin: 4px 0; }
+.v80.billing b { font-size: 1.45em; letter-spacing: .02em; font-weight: 400; }
+body[data-style="vhs80"] .v80.rating { display: flex; }
+.v80.rating { align-items: stretch; gap: 0; border: 2px solid var(--v80-cream); color: var(--v80-cream); text-align: left; max-width: 340px; }
+.v80.rating b { font: 400 30px/1 var(--font-bill); padding: 4px 10px; background: var(--v80-cream); color: var(--v80-night); display: grid; place-items: center; }
+.v80.rating span { font: 400 11px/1.25 var(--font-bill); letter-spacing: .1em; padding: 4px 8px; display: grid; align-content: center; }
+body[data-style="vhs80"] #card .inner { box-sizing: border-box; width: min(600px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; gap: 10px; padding: 18px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(11,7,22,.72), rgba(26,6,30,.8)); border: 2px solid var(--v80-cream); outline: 5px solid var(--v80-night); box-shadow: 0 0 0 7px var(--v80-mag); }
+body[data-style="vhs80"] #stats { background: rgba(11,7,22,.85); border-color: var(--v80-cream); color: var(--v80-cream); }
+@media (max-width: 420px) { body[data-style="vhs80"] #title .inner, body[data-style="vhs80"] #card .inner { padding: 14px 10px 12px; box-shadow: 0 0 0 4px var(--v80-mag); outline-width: 3px; } .v80.rating span { font-size: 10px; } }
+@media (max-height: 640px) and (min-width: 600px) { .v80.art { height: clamp(56px, 14vh, 120px); } body[data-style="vhs80"] #title h1 { font-size: clamp(54px, 13vh, 120px); } body[data-style="vhs80"] #title .creds { display: none; } }
+@media (prefers-reduced-motion: reduce) { body[data-style="vhs80"] #title .press { animation: none; } }
 </style>
 
 <canvas id="view" aria-label="Animated scene: a serval explorer is caught by a carnivorous pit in a jungle clearing. Drag to look around."></canvas>
 
 <div id="title">
   <div class="inner">
+    <div class="v80 kicker">NIGHTSHADE PICTURES PRESENTS</div>
+    <div class="v80 tagline">In the jungle, something is always hungry.</div>
     <h1>SNAPTRAP</h1>
     <div class="tag">A GAME OVER IN FOUR ACTS</div>
+    <svg class="v80 art" viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="v80sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1a3a"/><stop offset=".45" stop-color="#7a1a6a"/><stop offset=".75" stop-color="#ff4a6a"/><stop offset="1" stop-color="#ffb04a"/></linearGradient>
+        <linearGradient id="v80sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a0"/><stop offset="1" stop-color="#ff5a7a"/></linearGradient>
+        <linearGradient id="v80maw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a0a2a"/><stop offset="1" stop-color="#14030c"/></linearGradient>
+        <radialGradient id="v80throat" cx=".5" cy=".3" r=".7"><stop offset="0" stop-color="#ff3a8c"/><stop offset=".5" stop-color="#5a0620"/><stop offset="1" stop-color="#0a0206"/></radialGradient>
+      </defs>
+      <rect width="400" height="190" fill="url(#v80sky)"/>
+      <circle cx="200" cy="112" r="58" fill="url(#v80sun)"/>
+      <g fill="#7a1a6a"><rect x="130" y="104" width="140" height="4"/><rect x="130" y="116" width="140" height="6"/><rect x="130" y="130" width="140" height="8"/></g>
+      <path d="M150 150 L200 96 L250 150 Z" fill="#1a0a24"/><path d="M190 106 h20 v10 h-20z" fill="#2a0e30"/>
+      <path d="M0 150 C30 120 50 140 70 110 C80 130 100 120 110 150 Z M290 150 C300 118 330 132 340 104 C356 126 380 112 400 128 L400 150 Z" fill="#0e0618"/>
+      <g fill="#0a0410"><path d="M0 190 V120 C14 128 22 112 34 122 C30 104 48 96 52 82 C58 100 50 118 64 126 C76 118 70 100 86 92 C84 112 92 126 82 140 L96 190Z"/><path d="M400 190 V110 C386 118 380 104 366 112 C370 94 352 88 348 74 C342 92 350 110 336 118 C326 112 330 96 314 90 C316 108 308 122 318 136 L304 190Z"/></g>
+      <path d="M92 190 C100 150 120 132 144 128 L156 150 L170 124 L184 146 L200 120 L216 146 L230 124 L244 150 L256 128 C280 132 300 150 308 190 Z" fill="url(#v80maw)" stroke="#ff2a9a" stroke-width="1.5"/>
+      <ellipse cx="200" cy="176" rx="74" ry="24" fill="url(#v80throat)"/>
+      <g fill="#f6e6c4"><path d="M140 164 l6 14 l5-14z M156 160 l5 16 l5-16z M172 158 l5 16 l5-16z M190 157 l5 17 l5-17z M206 157 l5 17 l5-17z M222 158 l5 16 l5-16z M238 160 l5 16 l5-16z M252 164 l5 14 l6-14z"/></g>
+      <g stroke="#bff6e6" stroke-width="1.6" fill="none" opacity=".75"><path d="M161 176 C162 184 160 188 161 190"/><path d="M196 174 C198 182 195 186 197 190"/><path d="M232 176 C233 183 231 187 233 190"/></g>
+      <g stroke="#0a0410" stroke-width="5" fill="none" stroke-linecap="round"><path d="M100 190 C90 160 70 150 48 154"/><path d="M300 190 C312 160 334 152 356 158"/></g>
+    </svg>
     <div class="deaths" id="deaths"></div>
     <button class="press" id="start" type="button">PRESS START</button>
     <div class="row">
@@ -153,17 +213,24 @@ body.clean #skip { display: none !important; }
       <button id="t-director" type="button">Director's cut</button>
       <button id="t-photo" type="button">Photo mode</button>
     </div>
+    <div class="v80 billing">Nightshade Pictures presents a Pit Productions picture &nbsp;<b>SNAPTRAP</b>&nbsp; starring <b>THE PIT</b> and <b>THE EXPLORER</b> &middot; music by Oscillator One &middot; creature effects by the Gullet Shop &middot; photographed in Procedural Color &middot; directed by a camera that will not look away</div>
+    <div class="v80 rating" role="img" aria-label="Fictional rating: R, for creature violence, peril and slime"><b>R</b><span>RESTRICTED &middot; NOT A REAL RATING<br>FOR CREATURE VIOLENCE, JUNGLE PERIL AND SLIME</span></div>
     <p class="creds">Mash SPACE or tap to break free. Hit E (or tap the ring) when the slash prompt appears. Drag to look around; WASD to fly, F to follow her. Sound is procedural; use headphones.</p>
   </div>
 </div>
 <div id="coin" hidden>INSERT COIN</div>
+<div id="osd" hidden aria-hidden="true">PLAY &#9654;</div>
 
 <div id="card" aria-live="polite">
   <div class="inner">
+    <div class="v80 chrome" aria-hidden="true">SNAPTRAP</div>
     <h1 id="cardTitle">GAME OVER</h1>
+    <div class="v80 tagline">In the jungle, something is always hungry.</div>
     <div class="sub" id="cd">CONTINUE? 9</div>
     <div id="stats"></div>
     <div class="row"><button id="cont">CONTINUE</button><button id="cardTitleBtn">TITLE</button></div>
+    <div class="v80 billing">Nightshade Pictures presents a Pit Productions picture &nbsp;<b>SNAPTRAP</b>&nbsp; starring <b>THE PIT</b> and <b>THE EXPLORER</b> &middot; music by Oscillator One &middot; creature effects by the Gullet Shop &middot; photographed in Procedural Color &middot; directed by a camera that will not look away</div>
+    <div class="v80 rating" role="img" aria-label="Fictional rating: R, for creature violence, peril and slime"><b>R</b><span>RESTRICTED &middot; NOT A REAL RATING<br>FOR CREATURE VIOLENCE, JUNGLE PERIL AND SLIME</span></div>
   </div>
 </div>
 
@@ -219,6 +286,7 @@ body.clean #skip { display: none !important; }
         <option value="thermal">Thermal scope</option>
         <option value="blueprint">Blueprint</option>
         <option value="vhs">Found footage</option>
+        <option value="vhs80">VHS '80s</option>
       </select></div>
     <div class="ctl"><label for="palette">Palette</label>
       <select id="palette">
