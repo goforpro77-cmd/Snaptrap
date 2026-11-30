@@ -242,11 +242,12 @@ function gutDepth(x, y, z, tt) {
 }
 const _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _ho = new V(), _hp0 = new V(), _hn0 = new V(), _hv0 = new V(), _hv1 = new V();
 /* swing bone (about its own origin) so the proxy capsule ends ids come inside by at least their radius + IN */
-function swingIn(bone, ids, tt, maxA) {
+function swingIn(bone, ids, tt, maxA, yMax = 1e9) {
   for (let it = 0; it < 3; it++) {
     let worst = 0;
     for (const i of ids) { const d0 = BP.defs[i], e = d0[10].matrixWorld.elements, lx = d0[4], ly = d0[5], lz = d0[6];   // the capsule's far end, as posed now
-      const x = e[0] * lx + e[4] * ly + e[8] * lz + e[12], y = e[1] * lx + e[5] * ly + e[9] * lz + e[13], z = e[2] * lx + e[6] * ly + e[10] * lz + e[14], d = gutDepth(x, y, z, tt) - BP.r[i] - 0.012;
+      const x = e[0] * lx + e[4] * ly + e[8] * lz + e[12], y = e[1] * lx + e[5] * ly + e[9] * lz + e[13], z = e[2] * lx + e[6] * ly + e[10] * lz + e[14]; if (y > yMax) continue;
+      const d = gutDepth(x, y, z, tt) - BP.r[i] - 0.012;
       if (d < worst) { worst = d; _hp0.set(x, y, z); _hn0.copy(GD.n); } }
     if (worst >= 0) return;
     bone.getWorldPosition(_ho);
@@ -259,6 +260,20 @@ function swingIn(bone, ids, tt, maxA) {
   }
 }
 function herContain(tt) {
+  if (escapeAt === null && tt >= T_HANG && tt < T_IN - 0.3 && char.visible) {   // hanging in the maw: her legs and tail kick inside the funnel, not through its wall
+    char.updateMatrixWorld(true); const ci = (...names) => names.map((nm) => BP.part.indexOf(nm));
+    for (let it = 0; it < 3; it++) {                                      // her trunk and head off the wall (what is below the lip of it)
+      updateBodyProxy(); let worst = 0;
+      for (const i of ci("hipsL", "hipsR", "chestL", "chestR", "pouch", "neck", "head", "muzzle")) for (const E of [BP.a, BP.b]) { if (E[i * 3 + 1] > -0.05) continue;
+        const d = gutDepth(E[i * 3], E[i * 3 + 1], E[i * 3 + 2], tt) - BP.r[i] - 0.012; if (d < worst) { worst = d; _hn0.copy(GD.n); } }
+      if (worst >= 0) break;
+      char.position.addScaledVector(_hn0, 0.004 - worst); char.updateMatrixWorld(true);
+    }
+    for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { swingIn(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0, -0.05); swingIn(L.kn, ci("shin" + s, "foot" + s), tt, 1.2, -0.05); swingIn(L.ft, ci("foot" + s), tt, 0.8, -0.05); }
+    R.tail.forEach((b, i) => swingIn(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8, -0.05));
+    for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { swingIn(A.sh, ci("upperArm" + s, "foreArm" + s), tt, 1.0, -0.05); swingIn(A.el, ci("hand" + s, "thumb" + s), tt, 1.0, -0.05); }
+    updateBodyProxy(); return;
+  }
   if (escapeAt !== null || tt < T_IN - 0.3 || tt > T_BLACK + 0.2 || !char.visible) return;
   char.updateMatrixWorld(true);
   const ci = (...names) => names.map((nm) => BP.part.indexOf(nm));

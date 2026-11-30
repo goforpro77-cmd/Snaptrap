@@ -332,11 +332,11 @@ function legIKPass(P, t) {
    a pure function of the pose). Her hips, chest and head (and knees, which carry her when she kneels) lift the whole body onto the
    surface; then each limb is swung at its root joint just far enough that its joints sit on the surface instead of in it: thigh for the
    knee, shin for the boot, upper arm for the elbow, forearm for the hand, wrist for a held machete's blade, each tail bone for the next.
-   The lip and the pit are the funnel's business (herContain), so nothing within RIM + 0.35 of the hole is touched. ---------- */
-const CT_SKIP = RIM + 0.35, _ctA = new V(), _ctB = new V(), _ctC = new V(), _ctQ = new THREE.Quaternion(), _ctP = new THREE.Quaternion(), _ctQ2 = new THREE.Quaternion();
-function surfLift(p, rad) {                                                // how far (up) a sphere at p has to move to rest on the floor / the log
-  if (Math.hypot(p.x - PIT.x, p.z - PIT.z) < CT_SKIP) return 0;
-  let need = rad - p.y;
+   Over the hole itself nothing is touched (the funnel's business: herContain); the lip ring counts as ground. ---------- */
+const CT_SKIP = RIM - 0.02, _ctA = new V(), _ctB = new V(), _ctC = new V(), _ctQ = new THREE.Quaternion(), _ctP = new THREE.Quaternion(), _ctQ2 = new THREE.Quaternion();
+function surfLift(p, rad) {                                                // how far (up) a sphere at p has to move to rest on the floor, the lip / the log
+  const rp = Math.hypot(p.x - PIT.x, p.z - PIT.z); if (rp < CT_SKIP) return 0;
+  let need = (rp < RIM + 0.3 ? groundH(p.x, p.z) : 0) + rad - p.y;
   const dx = p.x - LOG.x, dz = p.z - LOG.z, l = dx * side.x + dz * side.z;
   if (Math.abs(l) < LOG_HALF + rad * 0.5) { const s = dx * away.x + dz * away.z, m = LOG_R + rad; if (Math.abs(s) < m) need = Math.max(need, 0.2 + Math.sqrt(m * m - s * s) - p.y); }
   return need;
@@ -356,7 +356,7 @@ function swingUp(bone, p, need) {                                          // tu
   bone.quaternion.premultiply(_ctQ2); bone.updateWorldMatrix(false, true);
 }
 const _ctHead = new V(0, 0.1, 0.02), _ctToe = new V(0, -0.035, 0.13), _ctHeel = new V(0, -0.04, -0.05), _ctTip = new V(0, -0.5, 0), _ctTail = new V(0, -0.1, 0), _ctShin = new V(0, -0.22, 0);
-const ctOn = (t) => escapeAt !== null || t < T_EDGE + 0.2;               // from the lip on she is in the pit, then in the creature
+const ctOn = (t) => escapeAt !== null || t < T_IN - 0.3;                // then she is in the creature (herContain)
 const wpt = (o, v, out = new V()) => (v ? out.copy(v).applyMatrix4(o.matrixWorld) : o.getWorldPosition(out));
 function contactBody(P, t) {                                               // before the leg IK, so planted feet stay planted
   if (!ctOn(t)) return;
