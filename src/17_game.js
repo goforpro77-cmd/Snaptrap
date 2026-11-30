@@ -276,8 +276,11 @@ function frameBody(now, force) {
     if (pre(T_POP)) kick(T_POP, 0.09, 7); if (pre(T_YANK)) kick(T_YANK, 0.07, 8); if (pre(T_TOOTH)) kick(T_TOOTH, 0.06, 9); if (pre(T_BITEHIT)) kick(T_BITEHIT, 0.07, 8); if (pre(T_LUNGE)) kick(T_LUNGE + 0.1, 0.04, 9);
     post.uniforms.shock.value = Math.min(0.6, a * 5);
     const danger = escapeAt === null ? sm(T_TRIP, T_EDGE, t) * (t < T_SNAP ? 1 : 0) : 0;
-    a = (a + 0.006 + 0.012 * danger) * S.hand;
-    cam.position.add(new V(Math.sin(real * 91) * a, Math.sin(real * 77 + 1) * a, Math.sin(real * 63 + 2) * a));
+    const drift = (0.006 + 0.01 * danger) * S.hand, kickA = a * S.hand;   // a slow operator sway (~0.3-0.6 Hz), plus a brief buzz only on hits
+    cam.position.add(new V(
+      (Math.sin(real * 2.1) + 0.5 * Math.sin(real * 3.7 + 1.3)) * drift + Math.sin(real * 31) * kickA,
+      (Math.sin(real * 1.7 + 0.6) + 0.5 * Math.sin(real * 2.9 + 2.1)) * drift * 0.7 + Math.sin(real * 27 + 1) * kickA,
+      (Math.sin(real * 1.3 + 2.4) + 0.5 * Math.sin(real * 3.1 + 0.2)) * drift + Math.sin(real * 23 + 2) * kickA));
     if (S.cam === "cine") {
       const dutch = 0.15 * sm(T_POP, T_DEEP, t) * (1 - sm(T_SNAP + 0.05, T_SNAP + 0.3, t)) * (escapeAt === null ? 1 : 1 - sm(escapeAt, escapeAt + 0.6, t));
       cam.rotateZ(dutch * (t < T_HAUL - 0.05 ? 1 : t < T_YANK + 0.25 ? -0.7 : t < T_POV ? 0.5 : 0.9) + 0.6 * sm(T_POV, T_POV + 0.2, t) * (1 - sm(T_SNAP, T_SNAP + 0.1, t)) * (escapeAt === null ? 1 : 0));

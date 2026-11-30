@@ -6,7 +6,8 @@
    The shader side (snap, affine mapping, fog bands) is compiled in by setSnap / ps1Shader in 15_post.js.
    window.__ps1 tunes all of it live; window.__r is the renderer (renderer.info for draw-call / triangle counts). */
 window.__r = renderer; window.__pt = PT;
-const PS1 = { affine: PS1U.uPs1Aff.value, snapX: 160, snapY: 120, fogBands: PS1U.uPs1Fog.value, jitter: 0, levels: 31, dither: 1, shadows: !LOOK.ps1, blob: 0.55 };
+const PS1 = { affine: LOOK.ps1 ? 0.45 : PS1U.uPs1Aff.value, snapX: LOOK.ps1 ? 240 : 480, snapY: LOOK.ps1 ? 180 : 360,   // snap grid: 480x360 on PS1 models (gentle wobble), 960x720 on detailed (invisible)
+  fogBands: PS1U.uPs1Fog.value, jitter: 0, levels: 31, dither: 1, shadows: !LOOK.ps1, blob: 0.55 };
 function ps1Set(o) {
   Object.assign(PS1, o || {});
   PS1U.uPs1Aff.value = PS1.affine; PS1U.uPs1Snap.value.set(PS1.snapX, PS1.snapY); PS1U.uPs1Fog.value = PS1.fogBands; PS1U.uPs1Tex.value = PS1.jitter;
