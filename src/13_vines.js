@@ -3,8 +3,7 @@ function vineTargets() {
   return {
     ankleL: [wp(R.legL.ankle), wp(R.legL.kn)], ankleR: [wp(R.legR.ankle), wp(R.legR.kn)],
     wristL: [wp(R.armL.hand).lerp(wp(R.armL.el), 0.3), wp(R.armL.el)],
-    waist: [wp(R.pelvis), wp(R.spine)], chest: [wp(R.spine).addScaledVector(wp(R.neck).sub(wp(R.spine)), 0.5), wp(R.neck)],
-    neck: [wp(R.neck).lerp(wp(R.head), 0.3), wp(R.head)],
+    waist: [wp(R.pelvis), wp(R.spine)],
   };
 }
 /* ---------- vines: verlet ropes ----------
@@ -98,14 +97,14 @@ function vineDrive(v, t, T) {
   for (let k = 1; k <= 4; k++) { const s = k / 5; ctrl.push(start.clone().lerp(free, s).addScaledVector(up, arch * Math.sin(Math.PI * s))); }
   ctrl.push(free.clone());
   const spanLen = polyLen(ctrl);
-  for (let k = 0; k < n; k++) { R3.pin[k] = 0; R3.link[k] = k < n - 1 ? 1 : 0; R3.rr[k] = v.r * lerp(1.15, 0.55, k / (n - 1)); R3.skipCap[k] = 0; }
+  for (let k = 0; k < n; k++) { R3.pin[k] = 0; R3.link[k] = k < n - 1 ? 1 : 0; R3.rr[k] = v.r * lerp(1.15, 0.55, k / (n - 1)) * vineGirth(k / (n - 1)); R3.skipCap[k] = 0; }
   R3.pin[0] = 1; setV(R3.tg, 0, v.root);
   if (!D.attached) {                                                       // reaching: the tip is flown, the body follows
     const segL = Math.max(spanLen * 1.12, 0.3) / (n - 1); for (let k = 0; k < n - 1; k++) R3.rest[k] = segL;
     R3.pin[n - 1] = 1; setV(R3.tg, n - 1, tipPath);
     D.shape = resample(ctrl, n);
   } else {
-    const slack = lerp(1.22, 0.97, sm(v.t1, v.t1 + 0.4, t)), segL = spanLen * slack / (cut);
+    const slack = lerp(1.22, 0.97, sm(v.t1, v.t1 + 0.4, t)) * (1.07 - 0.07 * vineTaut(v, t)), segL = spanLen * slack / (cut);   // it hauls taut, then goes slack while she hauls back
     for (let k = 0; k < cut; k++) R3.rest[k] = segL;
     for (let j = 0; j < ROPE_W; j++) {                                     // j = 0 is the tip, deepest in the coil
       const k = n - 1 - j, chord = helix(j).distanceTo(helix(j + 1));
@@ -119,7 +118,7 @@ function vineDrive(v, t, T) {
     const reel = 1 - 0.94 * easeIn(ret); for (let k = 0; k < cut - 1; k++) R3.rest[k] *= reel;
     const hold = t < relT + (v.tear ? 0.12 : 0.22);
     for (let k = cut; k < n; k++) { R3.pin[k] = hold ? Math.min(R3.pin[k], 0.5) : 0; R3.skipCap[k] = hold ? 1 : 0; }
-    const tipR = tp.clone().lerp(v.root, easeIn(ret)).addScaledVector(up, Math.sin(Math.PI * ret) * 0.9);
+    const tipR = tp.clone().lerp(v.root, easeIn(ret)).addScaledVector(up, Math.sin(Math.PI * ret) * 0.9).addScaledVector(side, 0.3 * Math.sin((t - relT) * 31) * Math.sin(Math.PI * ret));   // it recoils, thrashing
     const c2 = [v.root.clone()]; if (outside) c2.push(lipPt.clone()); c2.push(tipR);
     D.shape = resample(c2, cut).concat(D.shape.slice(cut));
     if (!hold) for (let k = cut; k < n; k++) { const p = D.shape[k]; p.y = Math.max(groundH(p.x, p.z) + v.r, Math.min(p.y, p.y - 0.5 * Math.min(1, t - relT))); }
@@ -186,18 +185,57 @@ function writeTube(mesh, R3, i0, i1, rad, sampler) {
 const tubeSampler = (c, tg) => ({ getPointAt: (u) => { const s = clamp(u, 0, 1) * (c.length - 1), i = Math.min(Math.floor(s), c.length - 2); return c[i].clone().lerp(c[i + 1], s - i); },
   getTangentAt: (u) => { const s = clamp(u, 0, 1) * (tg.length - 1), i = Math.min(Math.floor(s), tg.length - 2); return tg[i].clone().lerp(tg[i + 1], s - i).normalize(); } });
 const _vlm = new THREE.Matrix4(), _vlq = new THREE.Quaternion(), _vlq2 = new THREE.Quaternion(), _vls = new V(), _vhide = new THREE.Matrix4().makeScale(0, 0, 0);
+let _glandT = 0;
+const vineGirth = (u) => 1 + 0.95 * Math.pow(1 - sm(0.0, 0.62, u), 1.3);   // thick and muscular out of the pit, its old girth where it wraps her (drawn and collided alike)
+/* how hard a feeler is hauling at t (0 slack .. 1 taut): on the drag's surges, while the wrist feeler holds her arm out, on the pulls of the
+   fight in the pit; between them it goes slack while she claws back. vineWave: where the last haul's contraction is along it (1 at her, 0 at the
+   root; -1 none). Pure functions of t. */
+const VINE_PULLS = [T_EDGE, T_HANG, T_POP, T_DEEP + 0.1, T_YANK - 0.1, T_TOOTH, T_BITE];
+function vineTaut(v, t) {
+  if (t < v.t1) return 0;
+  let k = 0; const pk = (a, d) => (t > a ? Math.exp(-(t - a) / d) : 0);
+  if (t < T_EDGE + 0.3) for (const [a] of DRAG_SURGES) k += pk(a, 0.28);
+  if (v.tgt === "wristL" && t < T_ANCHOR) k += 0.55 * sm(v.t1, v.t1 + 0.15, t);
+  for (const a of VINE_PULLS) k += 0.8 * pk(a, 0.35);
+  return clamp(k, 0, 1);
+}
+function vineWave(v, t) {
+  let w = -1; for (const a of [...DRAG_SURGES.map((d) => d[0]), ...VINE_PULLS]) if (t > a && t < a + 0.75 && a >= v.t1) w = 1 - (t - a) / 0.65;
+  return w;
+}
+/* the cut and torn feelers leak: a spurt off the cut, then a stream of drips off the end that reels back into the pit (pure function of t) */
+const LEAK_N = MAW_LO ? 18 : 42, leakMesh = new THREE.InstancedMesh(glandGeo, new THREE.MeshPhongMaterial({ color: 0xa89430, emissive: 0x3a2c06, specular: 0xffffff, shininess: 160 }), LEAK_N);
+leakMesh.frustumCulled = false; leakMesh.visible = false; scene.add(leakMesh);
+const _lk = { p: new V(), q: new THREE.Quaternion(), s: new V(), m: new THREE.Matrix4() };
+function updateLeak(t) {
+  let n = 0;
+  for (const v of vines) {
+    const relT = v.cutAt !== undefined && (escapeAt === null || v.cutAt < escapeAt) ? v.cutAt : null; if (relT === null || t < relT || t > relT + 2.6 || !v.rope.on) continue;
+    const R3 = v.rope, e = ROPE_N - ROPE_W - 1, ex = R3.p[e * 3], ey = R3.p[e * 3 + 1], ez = R3.p[e * 3 + 2], age = t - relT, per = Math.floor(LEAK_N / 3);
+    for (let k = 0; k < per && n < LEAK_N; k++, n++) {
+      const burst = k < 6, h1 = hash(k, v.i * 7 + 1), h2 = hash(k, v.i * 7 + 2), h3 = hash(k, v.i * 7 + 3);
+      const a = burst ? age : ((age * 2.4 + k / per) % 1) * 0.42, live = burst ? (age < 0.5 ? 1 : 0) : (a < age ? 1 - sm(1.6, 2.6, age) : 0);
+      const vx = (h1 - 0.5) * (burst ? 2.4 : 0.3), vz = (h2 - 0.5) * (burst ? 2.4 : 0.3), vy = burst ? 1 + 1.5 * h3 : -0.1;
+      _lk.p.set(ex + vx * a, Math.max(groundH(ex + vx * a, ez + vz * a) + 0.005, ey + vy * a - 4.9 * a * a), ez + vz * a);
+      const sc = live * (burst ? 0.02 : 0.012 + 0.008 * h3); _lk.s.set(sc, sc * (burst ? 1 : 1.8), sc);
+      leakMesh.setMatrixAt(n, _lk.m.compose(_lk.p, _lk.q, _lk.s));
+    }
+  }
+  leakMesh.visible = n > 0; leakMesh.count = n; if (n) leakMesh.instanceMatrix.needsUpdate = true;
+}
 function placeVineLeaves(base, smp, r, shown, count, u0, u1, seed) {
   for (let k = 0; k < count; k++) {
     if (!shown) { vineLeaves.setMatrixAt(base + k, _vhide); continue; }
     const u = lerp(u0, u1, (k + 0.5) / count), p = smp.getPointAt(u), T = smp.getTangentAt(u);
     const a1 = new V().crossVectors(T, _Y); if (a1.lengthSq() < 1e-4) a1.set(1, 0, 0); a1.normalize();
     const a2 = new V().crossVectors(T, a1), ang = k * 2.4 + seed, out = a1.multiplyScalar(Math.cos(ang)).addScaledVector(a2, Math.sin(ang));
-    const dir = T.clone().multiplyScalar(0.55).addScaledVector(out, 0.85).normalize();
-    _vlq.setFromUnitVectors(_Y, dir).multiply(_vlq2.setFromAxisAngle(_Y, ang)); const sc = 0.05 + 0.02 * hash(k, seed); _vls.set(sc, sc, sc);
-    vineLeaves.setMatrixAt(base + k, _vlm.compose(p.addScaledVector(out, r * 0.8), _vlq, _vls));
+    const sw = 1 + 0.45 * Math.pow(Math.max(0, Math.sin(_glandT * 4.2 - k * 0.9 + seed)), 3);   // the glands swell in a wave along it
+    _vlq.setFromUnitVectors(_Y, out); const sc = (0.016 + 0.008 * hash(k, seed)) * sw * r / 0.05; _vls.set(sc, sc * 0.8, sc);
+    vineLeaves.setMatrixAt(base + k, _vlm.compose(p.addScaledVector(out, r * 0.85), _vlq, _vls));
   }
 }
 function updateVines(t, T) {
+  _glandT = t;
   const key = escapeAt + branch, dt = ropeT === null ? 1 : t - ropeT;
   const reset = ropeT === null || dt < 0 || dt > 0.25 || key !== ropeKey;
   ropeT = t; ropeKey = key;
@@ -221,7 +259,8 @@ function updateVines(t, T) {
     const showThorns = S.clutter !== "lean";
     if (D.rootVis) {
       const last = D.relT !== null ? cut - 1 : ROPE_N - 1, smp = {}, tipF = D.relT !== null ? 0.5 : 0.35;
-      writeTube(v.mesh, R3, 0, last, (u) => v.r * lerp(1.25, tipF, Math.pow(u, 1.4)) * (1 + 0.1 * Math.sin(u * 47 + v.i)) * (u > 0.97 ? lerp(1, 0.4, (u - 0.97) / 0.03) : 1), smp);
+      const tk = vineTaut(v, t), wv = vineWave(v, t);   // taut: drawn thin; each haul: a contraction swelling down it from her to the root
+      writeTube(v.mesh, R3, 0, last, (u) => v.r * lerp(1.25, tipF, Math.pow(u, 1.4)) * (1 + 0.1 * Math.sin(u * 47 + v.i)) * (1 - 0.13 * tk + 0.3 * Math.exp(-Math.pow((u - wv) / 0.07, 2))) * vineGirth(u) * (1 + 0.07 * Math.pow(Math.abs(Math.sin(u * 70 + v.i)), 3) * (1 - sm(0.6, 0.67, u))) * (u > 0.97 ? lerp(1, 0.4, (u - 0.97) / 0.03) : 1), smp);
       const curve = tubeSampler(smp.c, smp.tg); placeThorns(v, curve, showThorns); placeVineLeaves(vi * VLEAF_N, curve, v.r, true, VLEAF_N, 0.06, 0.62, v.i * 7);
     } else { placeThorns(v, null, false); placeVineLeaves(vi * VLEAF_N, null, 0, false, VLEAF_N); }
     v.stub.visible = !!D.stubVis;
@@ -231,7 +270,7 @@ function updateVines(t, T) {
   whipVine.visible = !!WD.vis;
   if (WD.vis) { const smp = {}; writeTube(whipVine, whipVine.userData.rope, 0, 21, (u) => 0.045 * lerp(1.2, 0.3, Math.pow(u, 1.2)), smp); placeVineLeaves(6 * VLEAF_N, tubeSampler(smp.c, smp.tg), 0.045, true, 5, 0.1, 0.6, 99); }
   else placeVineLeaves(6 * VLEAF_N, null, 0, false, 5);
-  vineLeaves.instanceMatrix.needsUpdate = true;
+  vineLeaves.instanceMatrix.needsUpdate = true; updateLeak(t);
   furrows.forEach((f) => { f.m.visible = t > f.at && (escapeAt === null || f.at < escapeAt || !f.lip); });
 }
 /* ---------- dropped things: a memoised rigid-point simulation (1/240 s, drag, bounce + friction on the height field, spin that dies on

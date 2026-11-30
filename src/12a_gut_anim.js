@@ -237,7 +237,7 @@ function gutAnim(t, real) {
   const on = inGut(t), epilogue = on && t >= T_BLACK;
   gullet.visible = stomach.visible = gutStuff.visible = throatRing.visible = cardiaRing.visible = mawLid.visible = on;
   bones.visible = epilogue; bubbles.visible = on && t > T_CLENCH; domes.visible = on && t > T_SPLASH;
-  if (!on) { gutLight.intensity = gutLight2.intensity = 0; throatRing.visible = true; setSphincter(throatRing, sbSpringTo(gutS.thrSpr, t, 0), 0.19); updateStrands(t); return; }   // the throat stays shut under the funnel the rest of the time
+  if (!on) { gutLight.intensity = gutLight2.intensity = 0; throatRing.visible = true; setSphincter(throatRing, sbSpringTo(gutS.thrSpr, t, 0), 0.19); irisAnim(t, gutS.thrSpr.x); updateStrands(t); return; }   // the throat stays shut under the funnel the rest of the time
   const s = herS(t), inTube = t >= T_GULP && t < T_FALL;
   const sq = pulse(T_SQUEEZE, 1.0, t), fade = 1 - sm(T_STILL, T_BLACK, t);
   const clench = stoClenchAt(t), flood = sm(T_FLOOD, T_FLOOD + 1, t) * (1 - sm(T_STILL + 0.5, T_BLACK, t));
@@ -325,7 +325,8 @@ function gutAnim(t, real) {
   const carO = sm(T_SPHINCTER - 0.1, T_SPHINCTER + 0.2, t) * lerp(0.2 - 0.15 * gulBeat(t) * (1 - sm(T_SPHINCTER, T_SPHINCTER + 0.3, t)), 1, sm(T_FALL - 0.05, T_FALL + 0.2, t)) * (1 - sm(T_FALL + 0.3, T_FALL + 0.9, t));
   setSphincter(throatRing, sbSpringTo(gutS.thrSpr, t, thrO), 0.19);
   setSphincter(cardiaRing, sbSpringTo(gutS.carSpr, t, carO), 0.2);
-  if (body) { lobesAvoid(throatRing, 0.008, cam.position); lobesAvoid(cardiaRing, 0.008, cam.position); }   // the lobes give way round her (11b), and round the lens
+  if (body) { lobesAvoid(throatRing, 0.008, cam.position); lobesAvoid(cardiaRing, 0.008, cam.position); }
+  irisAnim(t, gutS.thrSpr.x);   // the lobes give way round her (11b), and round the lens
   // light: something down here glows, and it beats; each crushing wave dims it as the walls come in
   const on1 = Math.max(sm(T_IN - 0.25, T_IN + 0.5, t) * fade, 0.7 * sm(T_BONES, T_BONES + 0.9, t) * (1 - sm(T_BONES_END - 0.5, T_BONES_END, t)));
   gutLight.intensity = (1.3 + 0.6 * gbeat - 0.3 * crush) * on1; gutLight2.intensity = (0.55 + 0.25 * gbeat) * on1 * sm(T_FALL - 0.5, T_FALL, t);
@@ -334,4 +335,22 @@ function gutAnim(t, real) {
   else gutLight.position.copy(STO).add(new V(0, 0.62, 0)).addScaledVector(side, 0.4);     // off-centre and high, so it grazes the folds
   gutLight2.position.copy(STO).addScaledVector(away, 0.25).setY(poolYAt(t) + 0.1);        // the acid's own sickly up-light
   updateStrands(t);
+}
+/* the throat's iris of fangs (07c), one on each lobe: raked in and up, twisted round like an iris, while the throat is shut; they fold down the
+   gullet as it opens, and stay folded while she lies on the throat and goes through it. Pure function of t and the ring's spring. */
+const _ir = { m: new THREE.Matrix4(), p: new V(), d: new V(), b: new V(), r: new V(), tn: new V() };
+function irisAnim(t, open) {
+  const im = GROSS.iris, R0 = throatRing, Z = _ir; im.visible = R0.visible; if (!im.visible) return;
+  R0.updateMatrixWorld(true);
+  const herOn = escapeAt === null ? sm(T_IN - 0.4, T_IN + 0.2, t) * (1 - sm(T_GULP + 2.2, T_GULP + 2.8, t)) : 0;
+  const fold = clamp(Math.max(1.6 * open, 0.6 * herOn + 0.4 * herOn * sm(T_GULP - 0.4, T_GULP - 0.1, t)), 0, 1), clack = 0.3 * Math.pow(Math.max(0, Math.sin(t * 7.3)), 4) * (1 - fold) * (0.3 + mawM.hunger);
+  R0.children.forEach((m, i) => {
+    const a = m.userData.a, sw = 0.7 * (1 - fold) + 0.15;
+    Z.r.set(Math.cos(a), 0, Math.sin(a)); Z.tn.set(-Math.sin(a), 0, Math.cos(a));
+    Z.p.copy(m.position).add(Z.d.set(0, 0.07, 0)).applyMatrix4(R0.matrixWorld);
+    Z.d.copy(Z.r).multiplyScalar(lerp(-1, 0.35, fold)).addScaledVector(Z.tn, sw).add(Z.b.set(0, lerp(0.3 + clack, -1.3, fold), 0)).normalize();
+    Z.b.set(0, -1, 0).lerp(Z.r, fold);
+    toothMatrix(Z.p, Z.d, Z.b, 0.2 + 0.05 * hash(i, 77), 0.75, Z.m); im.setMatrixAt(i, Z.m);
+  });
+  im.instanceMatrix.needsUpdate = true;
 }

@@ -227,6 +227,30 @@ function pushOutOfHer(c, gap) {                 // keep the lens off her: the ca
   if (BP.t !== t) updateBodyProxy();
   bodyPushOut(c, gap);
 }
+/* the sight line from her (T) to a lens (c) is blocked by the crown (flapBlock) or, while she is down in the pit, by its lip and the ground */
+function sightBlock(T, c) {
+  let b = flapBlock(T, c); const rT = Math.hypot(T.x - PIT.x, T.z - PIT.z), rc = Math.hypot(c.x - PIT.x, c.z - PIT.z);
+  if (T.y < 0.25 && rT < RIM && rc > RIM) for (let k = 1; k < 16; k++) { const u = k / 16, x = lerp(T.x, c.x, u), z = lerp(T.z, c.z, u); if (Math.hypot(x - PIT.x, z - PIT.z) > RIM - 0.1 && lerp(T.y, c.y, u) < 0.22) { b = Math.min(b, u); break; } }
+  return b;
+}
+/* how far along the sight line from her (T) to a lens (c) the first of the crown's flaps gets in the way (1: clear). Each flap is a few spheres
+   along its bones (its half-width there), read off this frame's skeleton */
+const _flb = { a: new V(), b: new V(), m: new V(), d: new V() };
+function flapBlock(T, c) {
+  let best = 1; const d = _flb.d.subVectors(c, T), L2 = d.lengthSq(); if (L2 < 1e-6) return 1;
+  for (const h of petals) {
+    const f = h.userData.f, bones = h.userData.bones; if (!h.parent.visible) continue;
+    for (let k = 0; k < 4; k++) {
+      bones[k].getWorldPosition(_flb.a); if (k < 3) bones[k + 1].getWorldPosition(_flb.b); else _flb.b.set(0, 0, f.len * (1 - PB_F[3])).applyMatrix4(bones[3].matrixWorld);
+      const v = (PB_F[k] + (k < 3 ? PB_F[k + 1] : 1)) / 2, rad = flapHW(f, v) * 0.8;
+      for (const w of [0.25, 0.75]) {
+        const m = _flb.m.lerpVectors(_flb.a, _flb.b, w).sub(T), tc = clamp(m.dot(d) / L2, 0, 1), q = m.clone().addScaledVector(d, -tc);
+        if (q.lengthSq() < rad * rad && m.lengthSq() > rad * rad) { const back = Math.sqrt(rad * rad - q.lengthSq() + 1e-9) / Math.sqrt(L2); best = Math.min(best, Math.max(0, tc - back)); }
+      }
+    }
+  }
+  return best;
+}
 function followGoal(t, T) {
   const r = orbit.r, gut = followInGut(t);
   if (FC.frame === "tube") {
@@ -250,7 +274,15 @@ function followGoal(t, T) {
   }
   const dir = new V(Math.sin(orbit.phi) * Math.sin(orbit.theta), Math.cos(orbit.phi), Math.sin(orbit.phi) * Math.cos(orbit.theta));
   const c = T.clone().addScaledVector(dir, r);
-  if (!gut) { const g = groundH(c.x, c.z) + 0.15; if (c.y < g) c.y = g; return c; }   // outside: as before, but never under the ground
+  if (!gut) {                                                            // outside: as before, but never under the ground, and never with the crown's flaps or
+    const g = groundH(c.x, c.z) + 0.15; if (c.y < g) c.y = g;            // the lip between us: rise over them, then swing round her, then look straight down
+    if (sightBlock(T, c) >= 1) return c;
+    for (const ph of [0.95, 0.7, 0.45, 0.25]) for (const dth of [0, 0.6, -0.6, 1.2, -1.2]) {
+      if (ph >= orbit.phi) continue; const th = orbit.theta + dth, c2 = T.clone().add(_fsa.set(Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)).multiplyScalar(r));
+      if (sightBlock(T, c2) >= 1) return c2;
+    }
+    return T.clone().add(_fsa.set(Math.sin(0.25) * Math.sin(orbit.theta), Math.cos(0.25), Math.sin(0.25) * Math.cos(orbit.theta)).multiplyScalar(r));
+  }
   gutProject(c, t, c);                                                   // slide along the wall
   const u = freeAlong(T, c, t, 0.04, 16); if (u < 1) c.copy(T).lerp(c, Math.max(0, u - 0.05));   // pull in until nothing is between us
   pushOutOfHer(c, 0.15);

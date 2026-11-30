@@ -1,23 +1,32 @@
 /* ---------- pit maw animation: petals, lip, the throat's soft walls, heartbeat glow, heaving earth ----------
    The story here is goals and pressures; the motion is the soft body's (07b_softbody.js): the petals are sprung chains servoed to
    mawAngle, the lip a sprung ring, the funnel a mass-spring cage that her body pushes out and that squeezes back. */
-// the petals' hinge angle the story asks for: 2.78 lies open on the ground, ~0 is shut. A pure function of t (each petal follows it a beat late).
+// the crown's hinge angle the story asks for while it hunts: ~1.8 reared up at the roar (2.9 lies open on the ground, ~0 is folded shut over
+// the hole), leaning in over her, slammed shut. Before the roar and once it has eaten, each flap lies at its own rest instead (flapAngle).
 function mawAngle(t) {
-  let a = 2.78 + 0.03 * Math.sin(t * 1.2);
-  const tw = pulse(T_TWITCH, 0.6, t);                                      // the poke: petals twitch, settle
-  a -= 0.35 * tw * Math.abs(Math.sin((t - T_TWITCH) * 28));
-  a = lerp(a, 2.1, sm(T_BURST - 0.08, T_BURST + 0.25, t));
-  a = lerp(a, 1.75, sm(T_PRONE, T_EDGE, t));
+  let a = 1.78;                                                            // reared up, hide out, the tips hooding in
+  a = lerp(a, 1.62, sm(T_PRONE, T_EDGE, t));
   a = lerp(a, 1.22, sm(T_HANG - 0.8, T_HANG, t));
   if (escapeAt === null) { a = lerp(a, 0.98, sm(T_POP, T_DEEP, t)); a = lerp(a, 0.72, sm(T_TOOTH, T_SNAP - 0.1, t)); a = lerp(a, 0.55, sm(T_POV, T_SNAP - 0.05, t)); }
   const SN = snapT(), aPre = a;
-  if (t >= SN) {
-    const d = t - SN;
-    a = d < 0.09 ? lerp(aPre, -0.07, easeIn(d / 0.09)) : -0.07;            // the slam: the bounce and the ring-out are the springs' own
-    if (escapeAt === null) a = lerp(a, 2.78, sm(T_AFTER + 0.6, T_AFTER + 2.6, t));   // aftermath: the petals lie back down to wait
-  }
+  if (t >= SN) { const d = t - SN; a = d < 0.09 ? lerp(aPre, -0.07, easeIn(d / 0.09)) : -0.07; }   // the slam: the bounce and the ring-out are the springs' own
   return a;
 }
+/* how far the crown is up (0 at rest, 1 hunting): each flap peels off the earth in its own turn at the roar and lies back down after it has eaten */
+const FLAP_ORDER = [0.06, 0.0, 0.2, 0.1, 0.14, 0.16, 0.26, 0.04, 0.22];
+const mawOpenW = (i, t) => sm(T_BURST - 0.1 + FLAP_ORDER[i], T_BURST + 0.2 + FLAP_ORDER[i], t) * (escapeAt === null ? 1 - sm(T_AFTER + 0.6 + 0.3 * FLAP_ORDER[i] * 5, T_AFTER + 2.6 + 0.3 * FLAP_ORDER[i] * 5, t) : 1);
+/* her weight on the two flaps either side of her (she is dragged over between them, then hangs on the lip at their roots): a pure function of
+   t on her own beats (10_pose.js), so the flaps flex with every pull and kick she makes. press: her body shoving them apart; load: her hands */
+function herOnFlaps(t, o) {
+  const esc = escapeAt !== null, end = esc ? 1 - sm(escapeAt, escapeAt + 0.3, t) : 1 - sm(T_SNAP - 0.15, T_SNAP, t);
+  o.press = sm(T_EDGE - 0.25, T_EDGE + 0.25, t) * (1 - sm(T_HANG - 0.1, T_HANG + 0.4, t)) * end;
+  const hang = sm(T_HANG - 0.2, T_HANG, t) * end, pulls = spr(T_ANCHOR + 0.02, 0.15, t, 0.5) * (1 - sm(T_POP - 0.05, T_POP, t)) + 0.8 * spr(T_POP, 0.17, t, 0.42) * (1 - sm(T_DEEP, T_DEEP + 0.2, t))
+    + 0.6 * (spr(T_DEEP + 0.08, 0.1, t, 0.48) + spr(T_DEEP + 0.22, 0.1, t, 0.48)) * (1 - sm(T_YANK - 0.1, T_YANK + 0.1, t)) + spr(T_YANK - 0.12, 0.12, t, 0.4) * (1 - sm(T_TOOTH, T_TOOTH + 0.2, t)) + spr(T_LUNGE, 0.25, t, 0.55);
+  o.load = hang * (0.35 + 0.65 * clamp(Math.abs(pulls), 0, 1.3) + 0.12 * afbm(t * 7, 81));
+  o.slipR = HER_SLIPS.reduce((m, s) => Math.max(m, s[1] === 1 ? slipAt(s, t) : 0), 0); o.slipL = HER_SLIPS.reduce((m, s) => Math.max(m, s[1] === -1 ? slipAt(s, t) : 0), 0);
+  return o;
+}
+const _hof = { press: 0, load: 0, slipR: 0, slipL: 0 };
 // lub-dub: the heart of the thing, faster as it gets hungry
 function mawBeat(t, rate) { const ph = t * rate; return Math.pow(Math.max(0, Math.sin(ph * 2 * Math.PI)), 12) + 0.55 * Math.pow(Math.max(0, Math.sin(ph * 2 * Math.PI - 0.9)), 14); }
 const FUN_MG = MAW_LO ? 0.05 : 0.03;            // how far the funnel wall stands off her proxy (more where the mesh is coarse: chords sag in)
@@ -28,6 +37,8 @@ function mawMood(t, o) {
   let quiver = sm(T_BURST - 0.1, T_BURST + 0.2, t) * (t < SN ? 1 : 0) + tw * 2;
   if (!esc && t > T_POP && t < T_POP + 0.6) quiver += 3.5 * Math.exp(-(t - T_POP) * 7);
   if (!esc && t > T_BITEHIT && t < T_BITEHIT + 0.6) quiver += 3 * Math.exp(-(t - T_BITEHIT) * 6);   // it feels the bite
+  if (t > T_SLASH && t < T_SLASH + 0.6 && (!esc || escapeAt > T_SLASH)) quiver += 2.5 * Math.exp(-(t - T_SLASH) * 7);   // a feeler cut: the whole thing flinches
+  if (t > T_ANCHOR - 0.2 && t < T_ANCHOR + 0.4 && (!esc || escapeAt > T_ANCHOR - 0.2)) quiver += 1.5 * Math.exp(-(t - T_ANCHOR + 0.2) * 7);   // and one torn
   o.quiver = quiver;
   o.hunger = 0.35 * sm(T_TWITCH, T_BURST, t) + 0.65 * sm(T_PRONE, T_HANG, t) + 0.5 * (esc ? 0 : sm(T_POP, T_DEEP, t));
   o.fed = esc ? 1 : 1 - sm(T_AFTER, T_AFTER + 1.5, t);
@@ -46,14 +57,28 @@ function mawBreath(t) {
 function mawIdle(t) { const esc = escapeAt !== null; return clamp(1 - sm(T_TWITCH - 0.6, T_TWITCH, t) + (esc ? sm(escapeAt + 4, escapeAt + 6, t) : sm(T_AFTER + 2.6, T_AFTER + 4.5, t)), 0, 1); }
 const RIP_T = (() => { const a = []; let t = 2.4; while (t < 80) { a.push(t); t += 6 + 5 * hash(a.length, 77); } return a; })(), RIP_DUR = 1.9, LAG_SAG = 0.45;
 function mawRipple(t) { for (let i = RIP_T.length - 1; i >= 0; i--) if (RIP_T[i] <= t) return t - RIP_T[i] < RIP_DUR ? (t - RIP_T[i]) / RIP_DUR : -1; return -1; }
-const PET_LAG = Array.from({ length: PETALS }, (_, i) => 0.16 * sagW(herAz + ((i + 0.5) / PETALS) * Math.PI * 2));
-/* what the story asks of petal i at time tt: its hinge angle and the rest curl of its three bones (breathing fronds, a shudder
-   when it is hurt, tips curled down over the mouth when shut). The lag, the whip and the ring-out come from sbPetals. */
+const PET_LAG = FLAPS.map((f) => 0.16 * sagW(f.az));
+/* each flap's hinge angle at time t: at rest (folded shut over the hole and breathing with it, or lying open on the earth for the two lure
+   flaps); the poke makes the mound lift and shiver; then the crown's story angle (its own offset) while it hunts */
+function flapAngle(f, t) {
+  const sh = pulse(T_TWITCH, 0.6, t) * Math.abs(Math.sin((t - T_TWITCH) * 28)) + 0.4 * pulse(T_TWITCH + 0.35, 0.4, t) * Math.abs(Math.sin((t - T_TWITCH) * 19));
+  let rest = f.rest + (f.lure ? -0.03 : 0.025) * (0.5 + 0.5 * mawBreath(t - 0.13 * f.i)) + (f.lure ? -0.3 : 0.2 + 0.1 * f.hood) * sh;
+  if (f.i === 0) rest += 0.05 * pulse(T_POKE, 0.3, t);                     // pressed down where she prods it
+  const a = mawAngle(t), w = mawOpenW(f.i, t);
+  const o = f.lure ? lerp(-0.12, f.open, sm(T_EDGE - 0.3, T_HANG, t)) : f.open;   // the two by her side stand up straight until she is hauled in between them, then lean back off her
+  return lerp(rest, a + o * clamp(a / 1.2, 0, 1), w);
+}
+/* what the story asks of flap i at time tt: its hinge angle and the rest curl of its three bones: breathing, a shudder when it is hurt,
+   curled down over the hole when shut, the hooded ones curling in over the mouth as they rear and others flaring back like peeled lips, the limp ones hanging under their own
+   weight (the torn one most), and the two by her side flexing under her. The lag, the whip and the ring-out come from sbPetals. */
 function petalTargets(i, tt, out) {
-  const a = mawAngle(tt - 0.03 * hash(i, 7) - PET_LAG[i]), shut = clamp((0.9 - a) / 0.96, 0, 1), hg = mawM.hunger, qv = mawM.quiver;
-  const spasm = mawIdle(tt) * Math.pow(Math.max(0, Math.sin(tt * (0.37 + 0.31 * hash(i, 3)) + 6.3 * hash(i, 4))), 40);   // now and then one petal curls, alone
-  out[0] = a;
-  for (let k = 1; k < 4; k++) out[k] = (0.03 + 0.03 * hg) * Math.sin(tt * 1.4 + i * 0.9 - k * 0.8) + qv * 0.014 * Math.sin(tt * 23 + i * 2.1 - k * 1.3) + 0.06 * shut + 0.09 * spasm * (0.6 + 0.4 * Math.sin(tt * 17 + k));
+  const f = FLAPS[i], a = flapAngle(f, tt - 0.03 * hash(i, 7) - PET_LAG[i]), shut = clamp((0.9 - a) / 0.96, 0, 1), hg = mawM.hunger, qv = mawM.quiver;
+  const spasm = mawIdle(tt) * Math.pow(Math.max(0, Math.sin(tt * (0.37 + 0.31 * hash(i, 3)) + 6.3 * hash(i, 4))), 40);   // now and then one flap curls, alone
+  const hood = f.curl * sm(0.5, 1.5, a) * (1 - sm(2.2, 2.7, a)) * (1 + 0.3 * hg), droop = f.droop * 0.75 * Math.cos(a) * (1 + 0.25 * Math.sin(tt * 2.3 + i)) * (f.torn ? 1 : lerp(0.35, 1, sm(0.2, 0.9, a)));   // (shut, they lie on each other)
+  herOnFlaps(tt, _hof); const near = f.lure ? 1 : 0, ld = near * _hof.load * (1 + 0.6 * (i === 0 ? _hof.slipR : _hof.slipL));
+  out[0] = a - 0.16 * ld + 0.22 * near * _hof.press;                       // her weight drags the root in; her body shoves them back
+  for (let k = 1; k < 4; k++) out[k] = (0.03 + 0.03 * hg) * Math.sin(tt * 1.4 + i * 0.9 - k * 0.8) + qv * 0.014 * Math.sin(tt * 23 + i * 2.1 - k * 1.3) + 0.06 * shut * mawOpenW(i, tt) + 0.09 * spasm * (0.6 + 0.4 * Math.sin(tt * 17 + k))
+    + 0.3 * hood + droop + (k === 1 ? 0.3 * ld - 0.15 * near * _hof.press : 0);
 }
 /* -- the funnel's cage: goals -- */
 const FUN_CR = funWall.cage.CR, FUN_CC = funWall.cage.CC;
@@ -123,7 +148,10 @@ function pitAnim(t) {
   // petals: sprung chains. Each hinge is servoed to the story's angle (a beat later than the last petal) against the stop where the
   // jaws meet; the bones further out are thrown by it, so the tips trail when the petals move, whip past when they stop, and ring
   const A = sbPetals(t, petalTargets);
+  herOnFlaps(t, _hof);
   petals.forEach((p, i) => {
+    const f = p.userData.f, yaw = f.yaw * sm(2.3, 2.85, A[i * 4]) + (f.lure ? Math.sign(f.d) * 0.16 * _hof.press : 0);   // the lure flaps lie skewed toward her; her body shoves them apart
+    p.userData.pivot.rotation.y = Math.atan2(-Math.cos(f.az + yaw), -Math.sin(f.az + yaw));
     p.rotation.x = -(A[i * 4] + quiver * 0.04 * Math.sin(t * 31 + i * 1.7));
     const bones = p.userData.bones; for (let k = 1; k < 4; k++) bones[k].rotation.x = A[i * 4 + k];
   });
@@ -162,7 +190,8 @@ function pitAnim(t) {
   throatGlow.material.opacity = (0.12 + 0.18 * hunger + 0.3 * beat * (0.3 + hunger)) * fed;
   throatGlow.scale.setScalar(0.85 + 0.25 * beat);
   // the ground around the maw heaves up with the roar and shudders with every big pull
-  if (!skipFunnel) feelerAnim(t);
+  if (!skipFunnel) { feelerAnim(t); rimFeelerAnim(t); jawAnim(t); }
+  veilAnim(t);
   const hv = 0.012 * mawIdle(t) * (0.6 + 0.4 * mawBreath(t - 0.25)) + 0.14 * pulse(T_BURST - 0.05, 1.4, t) + 0.1 * pulse(T_POP, 0.8, t) + 0.1 * pulse(T_YANK, 0.6, t) + 0.3 * pulse(snapT(), 1.6, t) + 0.05 * hunger * Math.abs(Math.sin(t * 2.1));
   pitGroup.userData.heave = hv;
   const hp = heaveRing.geometry.attributes.position, hb = heaveRing.userData.base;
@@ -248,4 +277,80 @@ function feelerAnim(t) {
     _fp.addScaledVector(_fd, L * 0.5); P[o] = _fp.x; P[o + 1] = _fp.y; P[o + 2] = _fp.z; N[o] = _fd.x; N[o + 1] = _fd.y; N[o + 2] = _fd.z;
   });
   mesh.geometry.attributes.position.needsUpdate = true; mesh.geometry.attributes.normal.needsUpdate = true;
+}
+/* ---------- the veil of earth over the throat (07c): shut (a small puckered hole that breathes) while it waits; it tears back into the lip
+   from the middle, ragged, at the roar, and grows shut again once it lies back down (or a while after she got away). Pure function of t. */
+function veilAnim(t) {
+  const VL = GROSS.veil, esc = escapeAt !== null, P = VL.mesh.geometry.attributes.position.array, NR = VL.NR;
+  const open = sm(T_BURST - 0.12, T_BURST + 0.14, t) * (esc ? 1 - sm(escapeAt + 2.5, escapeAt + 4.5, t) : 1 - sm(T_AFTER + 1.6, T_AFTER + 3.4, t));
+  const k = clamp(open + 0.05 * mawIdle(t) * (0.5 + 0.5 * mawBreath(t)) + 0.1 * pulse(T_TWITCH, 0.6, t) * Math.abs(Math.sin((t - T_TWITCH) * 28)), 0, 1);
+  VL.mesh.visible = k < 0.985; if (!VL.mesh.visible) return;
+  for (let i = 0, o = 0; i <= VL.NA; i++) {
+    const az = VL.AZ[i], ro = VL.RO[i], rin = ro * clamp(0.03 + k + 1.4 * VL.JG[i] * k * (1 - k), 0, 1), c = Math.cos(az), s = Math.sin(az);
+    for (let j = 0; j <= NR; j++, o += 3) { const u = j / NR, r = lerp(rin, ro, u), y = 0.01 - 0.07 * (1 - u) * (1 - k) + 0.012 * Math.sin(az * 14 + 3 * u) * (1 - u);
+      P[o] = c * r; P[o + 1] = y; P[o + 2] = s * r; }
+  }
+  VL.mesh.geometry.attributes.position.needsUpdate = true;
+}
+/* ---------- the jaws (07c): folded down the wall while it waits; at the roar they snap in, then clack while it hunts, each on its own beat;
+   as she is hauled in over the lip they open wide to take her (folded back), snap at the slash, the pop and the bite, and clamp at the slam.
+   Pure function of t (the sag side lags). */
+const jawBefore = (x) => escapeAt === null || x < escapeAt;
+function jawFlex(J, i, t) {
+  const esc = escapeAt !== null, SN = snapT(), tt = t - J.lag;
+  const hunt = sm(T_BURST - 0.05, T_BURST + 0.1, tt) * (esc ? 1 - sm(escapeAt + 2.5, escapeAt + 4.5, tt) : 1);
+  const clack = Math.pow(Math.max(0, Math.sin(tt * (5.2 + 1.6 * hash(i, 41)) + J.ph)), 6) * (1 + 0.5 * mawM.hunger);
+  let f = 0.3 * pulse(T_TWITCH, 0.5, tt) * Math.abs(Math.sin((tt - T_TWITCH) * 22)) + hunt * (0.28 + 0.4 * clack + 0.6 * pulse(T_BURST, 0.5, tt));
+  if (jawBefore(T_HANG)) f = lerp(f, 0.05 + 0.1 * clack, sm(T_HANG - 0.4, T_HANG + 0.2, tt));
+  f = lerp(f, 0.9, clamp(pulse(T_SLASH, 0.3, tt) + (jawBefore(T_POP) ? pulse(T_POP, 0.35, tt) : 0) + (jawBefore(T_BITEHIT) ? pulse(T_BITEHIT, 0.3, tt) : 0), 0, 1));
+  return clamp(lerp(f, 1, sm(SN - 0.15, SN, tt) * (esc ? 1 - sm(escapeAt + 2.5, escapeAt + 4.5, tt) : 1 - sm(T_AFTER + 1, T_AFTER + 3, tt))), 0, 1);
+}
+const _jm = new THREE.Matrix4(), _jd = new V(), _jb = new V(), _jt = new V(), _jp = new V(), _jq = new V();
+function jawAnim(t) {
+  const G = GROSS.jaws, im = G.mesh;
+  G.list.forEach((J, i) => {
+    const f = jawFlex(J, i, t), c = Math.cos(J.az), s = Math.sin(J.az), rad = funnelR(J.y) * (1 + funIrr(J.az, J.y)) * funKAt(J.y) - 0.03;
+    _jt.set(-s, 0, c); _jp.set(c * rad, J.y, s * rad);
+    _jd.set(-0.22 * c, -1, -0.22 * s).lerp(_jq.set(-c, 0.3, -s).addScaledVector(_jt, 0.15 * J.side), f).normalize();
+    _jb.set(-c * (1 - f), -f, -s * (1 - f));
+    toothMatrix(_jp, _jd, _jb, J.len, J.thick, _jm); im.setMatrixAt(i, _jm);
+  });
+  im.instanceMatrix.needsUpdate = true;
+}
+/* ---------- the rim feelers (07c): coiled out of sight under the lip until the roar; then each rears out of the rim in its own time and gropes
+   toward her (reaching harder the hungrier it is), a swallowing pulse running up it and its glands swelling in a wave; they go back down as the
+   crown slams shut (or once she is away). Pure function of t, plus where she is this frame. */
+const _rf = { p: new V(), d: new V(), s: new V(), b: new V(), up: new V(0, 1, 0), out: new V(), tan: new V(), to: new V(), c: [] }, _rfM = new THREE.Matrix4(), _rfQ = new THREE.Quaternion(), _rfS = new V();
+function rimFeelerAnim(t) {
+  const F = GROSS.rimFeelers, mesh = F.mesh, gl = F.glands, P = mesh.geometry.attributes.position.array, N = mesh.geometry.attributes.normal.array, esc = escapeAt !== null, SN = snapT();
+  const end = esc ? 1 - sm(escapeAt + 0.6, escapeAt + 1.6, t) : 1 - sm(SN - 0.25, SN + 0.15, t), per = RF_S * RF_R + 1, hunt = 1 + mawM.hunger, Z = _rf;
+  let any = false;
+  F.list.forEach((f, fi) => {
+    const tt = t - f.lag, ext = sm(T_BURST + f.delay, T_BURST + f.delay + 0.55, tt) * end, ca = Math.cos(f.az), sa = Math.sin(f.az), b = fi * per;
+    Z.out.set(ca, 0, sa); Z.tan.set(-sa, 0, ca); Z.p.set(ca * (RIM - 0.1), -0.03, sa * (RIM - 0.1));
+    Z.to.set(char.position.x - PIT.x - Z.p.x, 0, char.position.z - PIT.z - Z.p.z); if (Z.to.lengthSq() < 1e-6) Z.to.copy(Z.out); Z.to.normalize();
+    if (ext < 0.01) { for (let o = b * 3; o < (b + per) * 3; o += 3) { P[o] = Z.p.x; P[o + 1] = Z.p.y - 0.1; P[o + 2] = Z.p.z; } for (let g = 0; g < RF_G; g++) gl.setMatrixAt(fi * RF_G + g, _rfM.makeScale(0, 0, 0)); return; }
+    any = true;
+    const L = f.len * ext / (RF_S - 1); let o = b * 3;
+    for (let s = 0; s < RF_S; s++) {
+      const u = s / (RF_S - 1), reach = 0.9 * u * u * hunt * (0.6 + 0.4 * Math.sin(tt * 0.7 + f.ph)), wave = 0.6 * u * Math.sin(tt * f.w2 * 0.6 * hunt + f.ph - u * 3.2), curl = 0.4 + 0.7 * u * u * Math.sin(tt * f.w1 + f.ph * 1.3);
+      Z.d.copy(Z.up).multiplyScalar(Math.cos(f.tilt)).addScaledVector(Z.out, Math.sin(f.tilt)).addScaledVector(Z.to, reach).addScaledVector(Z.tan, wave).addScaledVector(Z.out, -curl).normalize();
+      if (s > 0) Z.p.addScaledVector(Z.d, L);
+      Z.s.crossVectors(Z.d, Z.up); if (Z.s.lengthSq() < 1e-6) Z.s.set(1, 0, 0); Z.s.normalize(); Z.b.crossVectors(Z.s, Z.d);
+      const r = (f.rad * Math.pow(1 - 0.8 * u, 1.3) + 0.006) * (1 + 0.08 * Math.pow(Math.abs(Math.sin(u * 40 + fi)), 3)) * Math.sqrt(ext) * (1 + 0.14 * Math.pow(Math.max(0, Math.sin(tt * 5 - u * 9)), 3));
+      (Z.c[s] || (Z.c[s] = { p: new V(), s: new V(), b: new V(), r: 0 })).p.copy(Z.p); Z.c[s].s.copy(Z.s); Z.c[s].b.copy(Z.b); Z.c[s].r = r;
+      for (let k = 0; k < RF_R; k++, o += 3) { const a = (k / RF_R) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), nx = Z.s.x * c + Z.b.x * sn, ny = Z.s.y * c + Z.b.y * sn, nz = Z.s.z * c + Z.b.z * sn;
+        P[o] = Z.p.x + nx * r; P[o + 1] = Z.p.y + ny * r; P[o + 2] = Z.p.z + nz * r; N[o] = nx; N[o + 1] = ny; N[o + 2] = nz; }
+    }
+    Z.p.addScaledVector(Z.d, L * 0.5); P[o] = Z.p.x; P[o + 1] = Z.p.y; P[o + 2] = Z.p.z; N[o] = Z.d.x; N[o + 1] = Z.d.y; N[o + 2] = Z.d.z;
+    for (let g = 0; g < RF_G; g++) {                                         // the glands, swelling in a wave along it
+      const s = Math.round((0.12 + 0.7 * g / Math.max(1, RF_G - 1)) * (RF_S - 1)), C = Z.c[s], a = g * 2.4 + f.ph, sw = 1 + 0.45 * Math.pow(Math.max(0, Math.sin(tt * 4.2 - g * 0.9 + f.ph)), 3);
+      const sc = (0.016 + 0.01 * hash(fi, g)) * Math.sqrt(ext) * sw;
+      _rfS.copy(C.s).multiplyScalar(Math.cos(a)).addScaledVector(C.b, Math.sin(a));
+      gl.setMatrixAt(fi * RF_G + g, _rfM.compose(Z.out.copy(C.p).addScaledVector(_rfS, C.r * 0.85), _rfQ.setFromUnitVectors(Z.up, _rfS), Z.tan.set(sc, sc * 0.8, sc)));
+    }
+  });
+  mesh.visible = gl.visible = any; if (!any) return;
+  mesh.geometry.attributes.position.needsUpdate = true; mesh.geometry.attributes.normal.needsUpdate = true; mesh.geometry.computeBoundingSphere(); gl.instanceMatrix.needsUpdate = true;
+  glandMat.emissiveIntensity = 0.6 + 0.8 * mawM.beat;
 }

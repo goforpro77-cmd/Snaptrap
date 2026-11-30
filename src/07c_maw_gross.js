@@ -128,3 +128,79 @@ const feelerMat = fleshify(new THREE.MeshPhongMaterial({ color: 0xc8a8a8, map: g
   const mesh = new THREE.Mesh(g, feelerMat); mesh.frustumCulled = false; mesh.receiveShadow = true; pitGroup.add(mesh);
   GROSS.feelers = { mesh, list };
 }
+/* -- the veil: a skin of earth across the throat under the shut flaps, so the gaps between them show dirt, not the red inside. It draws back
+      into the lip from the middle, ragged, as the flaps peel open (veilAnim, 12_maw_anim.js), and grows shut again when it lies back down. -- */
+{
+  const NA = MAW_LO ? 20 : 56, NR = MAW_LO ? 4 : 9, n = (NA + 1) * (NR + 1), P = new Float32Array(n * 3), N = new Float32Array(n * 3), UV = new Float32Array(n * 2), I = [], AZ = [], RO = [], JG = [];
+  for (let i = 0; i <= NA; i++) { const az = herAz + (i / NA) * 2 * Math.PI; AZ.push(az); RO.push((RIM - 0.02) * (1 + funIrr(az, -0.05))); JG.push(fbm(i / NA, 0.5, 11, 1, 2601, 2) - 0.5);
+    for (let j = 0; j <= NR; j++) { const k = i * (NR + 1) + j; UV[k * 2] = 3 * i / NA; UV[k * 2 + 1] = 0.12 + 0.88 * (1 - j / NR); N[k * 3 + 1] = 1; if (i < NA && j < NR) { const b = k + NR + 1; I.push(k, b, k + 1, k + 1, b, b + 1); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.BufferAttribute(N, 3)); g.setAttribute("uv", new THREE.BufferAttribute(UV, 2)); g.setIndex(I);
+  const veilMat = fleshify(new THREE.MeshPhongMaterial({ color: 0xd8ccc0, map: petalOutTex, specularMap: flapOutSpec, specular: 0x201810, shininess: 20, side: THREE.DoubleSide }), { vein: petalOutVein, rep: [3, 1], veinCol: 0xff3a30, veinBase: 0.01, rimCol: 0x5a3020, rim: 0.2 });
+  const mesh = new THREE.Mesh(g, veilMat); mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.visible = false; pitGroup.add(mesh);
+  GROSS.veil = { mesh, AZ, RO, JG, NA, NR };
+}
+/* -- its feelers' skin (the grabbing feelers, 13_vines.js, and the ones that rise out of the rim): the flaps' crusted hide on one side, wet
+      ridged flesh with pale sucker-pits on the other, so they read as the same animal. u round the tube, v along it (tiles). -- */
+const tentTex = fleshTex(128, 256, (g, w, h) => {
+  const hide = [84, 66, 58], crust = [96, 80, 58], wet = [150, 40, 56], deep = [70, 10, 26];
+  paintField(g, w, h, (u, v, o) => {
+    const side = 0.5 + 0.5 * Math.cos(2 * Math.PI * u), n = fbm(u, v, 4, 8, 2701, 3), ring = Math.pow(Math.abs(Math.sin(Math.PI * (v * 14 + 0.6 * n))), 6);
+    mixc(o, deep, wet, 0.4 + 0.6 * n); mixc(o, o.slice(), lerp(0, 1, sm(0.55, 0.7, fbm(u, v, 6, 12, 2703, 2))) > 0.5 ? crust : hide, sm(0.35, 0.65, side + 0.25 * (n - 0.5)));
+    const k = 1 - 0.6 * ring; o[0] *= k; o[1] *= k; o[2] *= k;
+    disease(u, v, 3, 6, 2705, _dz, 1.2); o[0] *= _dz[0]; o[1] *= _dz[1]; o[2] *= _dz[2];
+    for (let i = 0; i < 3; i++) o[i] = clamp(o[i], 0, 255);
+  });
+  const r = rnd(2707);
+  for (let i = 0; i < 60; i++) { const x = w * (0.62 + 0.3 * r()), y = r() * h, s = 1.5 + 2.5 * r();             // sucker pits on the wet side
+    g.fillStyle = "rgba(240,190,180,.8)"; g.beginPath(); g.ellipse(x, y, s * 1.2, s, 0, 0, 7); g.fill(); g.fillStyle = "rgba(60,6,20,.85)"; g.beginPath(); g.ellipse(x, y, s * 0.55, s * 0.45, 0, 0, 7); g.fill(); }
+  cysts(g, rnd(2709), w, h, 18, 1.2, 2.5, null);
+  mucus(g, rnd(2711), w, h, 160, true);
+});
+const tentMat = fleshify(new THREE.MeshPhongMaterial({ color: 0xb09890, map: tentTex, specular: 0x6a5050, shininess: 90 }), { vein: veinMaskTiled, rep: [1, 3], veinCol: 0xff3050, veinBase: 0.03, wave: -6, waveK: 10, rimCol: 0x802030, rim: 0.12 });
+/* wet glands along the feelers: pale, sickly, swelling and easing in a wave that runs along each one (the scale is set per frame) */
+const glandMat = new THREE.MeshPhongMaterial({ color: 0xd8c860, emissive: 0x4a3a08, specular: 0xffffff, shininess: 140 });
+const glandGeo = MAW_LO ? new THREE.SphereGeometry(1, 5, 3) : new THREE.SphereGeometry(1, 9, 6);
+/* -- the rim feelers: thick ones rooted under the lip between the flaps (never on her side), lying coiled out of sight until it strikes; then
+      they rear out of the rim and grope toward her, and go back down when the crown shuts (rimFeelerAnim, 12_maw_anim.js) -- */
+const RF_N = MAW_LO ? 3 : 4, RF_S = MAW_LO ? 6 : 14, RF_R = MAW_LO ? 4 : 7, RF_G = MAW_LO ? 3 : 6;
+{
+  const r = rnd(2801), per = RF_S * RF_R + 1, nV = RF_N * per, P = new Float32Array(nV * 3), UV = new Float32Array(nV * 2), I = [], list = [];
+  const AZS = [1.33, 2.62, -2.2, -1.48];
+  for (let f = 0; f < RF_N; f++) {
+    const b = f * per;
+    for (let s = 0; s < RF_S; s++) for (let k = 0; k < RF_R; k++) { UV[(b + s * RF_R + k) * 2] = k / RF_R; UV[(b + s * RF_R + k) * 2 + 1] = 3 * s / RF_S;
+      if (s < RF_S - 1) { const a = b + s * RF_R + k, a2 = b + s * RF_R + (k + 1) % RF_R; I.push(a, a2, a + RF_R, a2, a2 + RF_R, a + RF_R); } }
+    const tip = b + RF_S * RF_R; UV[tip * 2 + 1] = 3; for (let k = 0; k < RF_R; k++) { const a = b + (RF_S - 1) * RF_R + k; I.push(a, b + (RF_S - 1) * RF_R + (k + 1) % RF_R, tip); }
+    const az = herAz + (MAW_LO ? [1.33, -2.2, 2.62][f] : AZS[f]) + 0.08 * (r() - 0.5);
+    list.push({ az, len: 1.35 + 0.65 * r(), rad: 0.14 + 0.04 * r(), ph: r() * 6.3, w1: 1.1 + 0.8 * r(), w2: 1.8 + 1.2 * r(), delay: 0.05 + 0.35 * r(), lag: 0.4 * sagW(az), tilt: 0.25 + 0.2 * r() });
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("uv", new THREE.BufferAttribute(UV, 2)); g.setIndex(I);
+  g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(nV * 3), 3));
+  const mesh = new THREE.Mesh(g, tentMat); mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true; mesh.visible = false; pitGroup.add(mesh);
+  const glands = new THREE.InstancedMesh(glandGeo, glandMat, RF_N * RF_G); glands.frustumCulled = false; glands.visible = false; pitGroup.add(glands);
+  GROSS.rimFeelers = { mesh, list, glands };
+}
+/* -- the jaws, the second mouth in from the flaps: a ring of big hooked mandibles just under the gums (a gap on her side), each a curved blade
+      with a row of small teeth on its inner edge, rooted in a swollen gum. They lie folded down the wall at rest and flex in toward the middle
+      (jawAnim, 12_maw_anim.js). One instanced mesh. -- */
+const jawMat = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x4a4440, shininess: 70 });
+const JAW_G = (() => {
+  const lo = MAW_LO, list = [{ geo: toothGeo(1, 0.2, 1.55, 0.38, lo ? 4 : 10, lo ? 4 : 8, 1, 61), m: new THREE.Matrix4() }];
+  let y = 0, z = 0; const n = 10, pts = [];
+  for (let i = 1; i <= n; i++) { const thm = 1.55 * Math.pow((i - 0.5) / n, 1.3); y += Math.cos(thm) / n; z += Math.sin(thm) / n; pts.push([y, z, 1.55 * Math.pow(i / n, 1.3)]); }
+  for (const [k, s] of lo ? [[3, 0.16]] : [[1, 0.2], [3, 0.16], [5, 0.12], [7, 0.08]]) {
+    const [py, pz, th] = pts[k], rr = 0.2 * Math.pow(1 - (k + 1) / n, 0.85) * 0.85, pos = new V(0, py - Math.sin(th) * rr, pz + Math.cos(th) * rr), dir = new V(0, -Math.sin(th), Math.cos(th)).add(new V(0, -0.5, 0)).normalize();
+    const m = new THREE.Matrix4(); toothMatrix(pos, dir, new V(0, -1, 0), s, 0.8, m); list.push({ geo: TOOTH_V[k % 4], m });
+  }
+  list.push({ geo: MOUND_G, m: new THREE.Matrix4().makeScale(0.26, 0.14, 0.26) });
+  return mergeGeos(list);
+})();
+{
+  const AZ = MAW_LO ? [1.05, 2.2, 3.43, -1.7, -1.05] : [1.0, 1.5, 2.15, 2.75, 3.38, -2.3, -1.72, -1.08], r = rnd(2901), list = [];
+  AZ.forEach((d, i) => { const az = herAz + d + 0.06 * (r() - 0.5); list.push({ az, y: -0.4 + 0.08 * (r() - 0.5) - 0.05 * sagW(az), len: (0.5 + 0.28 * r()) * (1 + 0.25 * swellW(az)), thick: 0.85 + 0.3 * r(), ph: r() * 6.3, side: r() < 0.5 ? -1 : 1, lag: 0.3 * sagW(az) }); });
+  const im = new THREE.InstancedMesh(JAW_G, jawMat, list.length); im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true; pitGroup.add(im);
+  GROSS.jaws = { mesh: im, list };
+}
+/* -- the iris: the throat's own fangs, one hooked fang on each of the sphincter's lobes (07a), twisted round like the blades of an iris; they
+      rake in and up while it is shut and fold down the gullet as it opens (irisAnim, 12a_gut_anim.js) -- */
+GROSS.iris = (() => { const im = new THREE.InstancedMesh(toothGeo(1, 0.17, 1.2, 0.5, MAW_LO ? 3 : 8, MAW_LO ? 3 : 6, 1, 71), jawMat, 12); im.frustumCulled = false; im.castShadow = true; scene.add(im); return im; })();

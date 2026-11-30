@@ -93,6 +93,8 @@ function soilCrust(g, r, w, h, mask, n = 1) {    // packed earth, grit, rootlets
 /* -- the shapes the paint and the geometry share, so the painted creases sit on the sculpted ones -- */
 const NRIB = 13, NPLEAT = 21, FUN_TILE = 3;
 const funRib = (v) => Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * v * NRIB), 6);                                   // throat rings; v: 0 throat, 1 lip
+const funRibW = (u3, v) => v + 0.011 * Math.sin(2 * Math.PI * u3 + 1.3 + 4 * v) + 0.007 * Math.sin(4 * Math.PI * u3 + 0.4 - 7 * v);   // the rings wander (u3: a third of the way round, the paint's tile)
+const funRibD = (u3, v) => 0.55 + 0.45 * Math.pow(0.5 + 0.5 * Math.sin(2 * Math.PI * (u3 * 2 + v * 5) + 2 * Math.sin(v * 11)), 2);   // and swell and fade along themselves
 const funPleat = (u, v) => Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * u * NPLEAT + 2.2 * Math.sin(v * 9)), 3);       // long pleats down the throat
 const NRG = 18, NFG = 8;
 const gulRing = (u) => Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * u * NRG), 5);                                     // gullet rings along its length
@@ -132,7 +134,7 @@ const throatTex = fleshTex(512, 1024, (g, w, h) => {
   const deep = [34, 6, 18], mid = [112, 26, 46], hiC = [178, 74, 84], lipC = [196, 104, 108], sheen = [255, 196, 196];
   paintField(g, w, h, (u, v, o) => {
     mixc(o, deep, mid, v * 1.9); if (v > 0.5) mixc(o, mid, hiC, (v - 0.5) * 2.3); if (v > 0.93) mixc(o, o.slice(), lipC, (v - 0.93) * 14);
-    const rib = funRib(v) * sm(0.03, 0.12, v) * (1 - sm(0.86, 0.95, v)), groove = Math.max(0, funRib(v + 0.011) - funRib(v)) * sm(0.03, 0.12, v) * (1 - sm(0.86, 0.95, v));
+    const vw = funRibW(u, v), rib = funRib(vw) * funRibD(u, v) * sm(0.03, 0.12, v) * (1 - sm(0.86, 0.95, v)), groove = Math.max(0, funRib(vw + 0.011) - funRib(vw)) * funRibD(u, v) * sm(0.03, 0.12, v) * (1 - sm(0.86, 0.95, v));
     const pl = funPleat(u / FUN_TILE, v) * (1 - sm(0.85, 0.97, v)), n = fbm(u, v, 4, 16, 3, 3), n2 = fbm(u, v, 16, 64, 9, 2);
     const k = (0.7 + 0.45 * n) * (1 - 0.55 * groove) * (0.82 + 0.3 * pl) * (0.9 + 0.2 * n2);
     o[0] *= k; o[1] *= k; o[2] *= k; mixc(o, o.slice(), sheen, 0.1 * rib * (0.6 + 0.4 * n2) + 0.04 * pl * pl);
@@ -149,7 +151,7 @@ const throatVein = fleshTex(512, 1024, (g, w, h) => maskVeins(g, w, h, throatVei
    crusted with soil, moss and litter where it lies in the dirt, wet raw flesh on the rim; scarred and torn on the sag side, inflamed and
    stretched shiny on the swollen side, blotched with disease all round */
 const lipCrust = (u, v) => { const ph = 2 * Math.PI * v, az = 2 * Math.PI * u, s = 0.75 * Math.cos(ph) - 0.65 * Math.sin(ph) + 0.45 * (fbm(u, v, 40, 3, 1331, 3) - 0.5);
-  return sm(0.22, 0.55, s) * (1 - 0.75 * tearW(az, 0.13)) * (1 - 0.35 * swellW(az)); };
+  return sm(0.0, 0.4, s) * (1 - 0.6 * tearW(az, 0.13)) * (1 - 0.2 * swellW(az)); };
 const lipTex2 = fleshTex(1024, 128, (g, w, h) => {
   const a = [96, 22, 38], b = [176, 72, 86], hi = [244, 176, 176], scar = [206, 170, 164], wound = [46, 4, 14], infl = [178, 40, 74];
   paintField(g, w, h, (u, v, o) => {
@@ -177,54 +179,56 @@ const gumTex = fleshTex(512, 64, (g, w, h) => {
   cysts(g, rnd(1304), w, h, 180, 1, 2.2, (u) => 0.3 + swellW(2 * Math.PI * u));
   mucus(g, rnd(1302), w, h, 260, false);
 });
+/* the lip flaps' paint (u across, v from the root to the tip). Outside: a buried thing's hide, wrinkled grey-brown at the root and crusted
+   with packed soil, roots, moss and litter everywhere it lay in the dirt (at rest the flaps lie folded shut over the hole, hide up: the
+   clearing's floor). Inside: wet crimson, ridged across like a palate, glandular; crusted only toward the tip and the edges (the two
+   lure flaps lie open on the ground, inside up). */
 const PET_U = 256, PET_V = 512;
-function petalVeins(seed) {                         // the midrib and the laterals, in canvas pixels (u across, canvas y = tip at top)
-  const r = rnd(seed), lines = [], cx = PET_U / 2;
-  lines.push({ pts: Array.from({ length: 12 }, (_, i) => [cx + (r() - 0.5) * 2, PET_V - i * PET_V / 11]), w: 7 });
-  for (let k = 0; k < 11; k++) for (const s of [-1, 1]) {
-    const y0 = PET_V * (0.94 - k * 0.08), pts = [];
-    for (let i = 0; i <= 8; i++) { const q = i / 8; pts.push([cx + s * q * PET_U * 0.5 * (0.95 - 0.1 * q), y0 - q * PET_V * 0.12 - q * q * PET_V * 0.06 + (r() - 0.5) * 3]); }
-    lines.push({ pts, w: 3.2 - k * 0.12 });
-    for (let j = 0; j < 2; j++) { const p = pts[3 + j * 2]; lines.push(...veinWalk(r, p[0], p[1], -Math.PI / 2 + s * (0.9 + r() * 0.5), 26 + r() * 20, 1.4, 1, [])); }
-  }
-  return lines;
-}
-const petalVeinLines = petalVeins(1401);
+const flapVeinLines = (() => { const r = rnd(1401), lines = []; for (let i = 0; i < 7; i++) veinWalk(r, PET_U * (0.12 + 0.76 * r()), PET_V + 4, -Math.PI / 2 + (r() - 0.5) * 0.5, PET_V * (0.35 + 0.3 * r()), 3 + 2.5 * r(), 3, lines); return lines; })();
+const flapRootLines = (() => { const r = rnd(1404), lines = []; for (let i = 0; i < 9; i++) veinWalk(r, PET_U * r(), PET_V * (0.2 + 0.8 * r()), -Math.PI / 2 + (r() - 0.5) * 1.4, PET_V * (0.25 + 0.35 * r()), 2.5 + 3 * r(), 2, lines); return lines; })();
+const petalCrust = (u, v) => clamp(sm(0.2, 0.62, v + 0.45 * (fbm(u, v, 5, 9, 1407, 3) - 0.5)) + 0.7 * sm(0.66, 0.97, Math.abs(u - 0.5) * 2 + 0.3 * (fbm(u, v, 7, 13, 1409, 2) - 0.5)), 0, 1) * 0.9;   // inside: tip and edges
+const flapCrustOut = (u, v) => clamp(sm(0.05, 0.3, v + 0.35 * (fbm(u, v, 5, 9, 1415, 3) - 0.5)) - 0.35 * sm(0.62, 0.72, fbm(u, v, 3, 6, 1417, 2)), 0, 1) * 0.96;   // outside: nearly all of it, bare in patches
 const petalOutTex = fleshTex(PET_U, PET_V, (g, w, h) => {
-  const base = [58, 30, 28], mid = [66, 92, 40], tip = [118, 128, 54], edge = [128, 40, 40], spot = [40, 14, 30];
+  const hide = [92, 74, 66], dark = [52, 38, 36], pale = [132, 112, 96];
   paintField(g, w, h, (u, v, o) => {
-    mixc(o, base, mid, v * 2.2); if (v > 0.45) mixc(o, mid, tip, (v - 0.45) * 1.8);
-    const e = Math.abs(u - 0.5) * 2; mixc(o, o.slice(), edge, sm(0.7, 1, e) * 0.75);
-    const n = fbm(u, v, 6, 10, 51, 3), sp = sm(0.62, 0.7, fbm(u, v, 10, 20, 55, 2));
-    const k = 0.75 + 0.45 * n; o[0] *= k; o[1] *= k; o[2] *= k; mixc(o, o.slice(), spot, sp * 0.8);
+    const n = fbm(u, v, 6, 10, 51, 3), cr = Math.pow(Math.abs(Math.sin(Math.PI * (v * 23 + 0.9 * fbm(u, v, 3, 5, 53, 2) + 0.4 * Math.abs(u - 0.5)))), 7);   // transverse wrinkles
+    mixc(o, dark, hide, 0.35 + 0.65 * n); mixc(o, o.slice(), pale, 0.25 * Math.pow(fbm(u, v, 14, 28, 57, 2), 2)); const k = 1 - 0.45 * cr; o[0] *= k; o[1] *= k; o[2] *= k;
+    disease(u, v, 3, 6, 1420, _dz, 1.3); o[0] *= _dz[0]; o[1] *= _dz[1]; o[2] *= _dz[2];
+    for (let i = 0; i < 3; i++) o[i] = clamp(o[i], 0, 255);
   });
-  raisedVeins(g, petalVeinLines, w, h, false, "rgba(20,10,10,.6)", "rgba(150,150,80,.9)", "rgba(240,240,170,.5)");
-  const r = rnd(1402); for (let i = 0; i < 180; i++) { g.fillStyle = `rgba(20,6,16,${0.25 + r() * 0.4})`; g.beginPath(); g.arc(r() * w, r() * h, 0.8 + r() * 2.6, 0, 7); g.fill(); }
-  mucus(g, r, w, h, 120, false);
-  soilCrust(g, rnd(1406), w, h, (u, v) => 0.85 * sm(0.55, 0.75, fbm(u, v, 4, 8, 1411, 3)) * (1 - 0.5 * v), 1);   // clods of the earth it lay under
+  raisedVeins(g, flapVeinLines, w, h, false, "rgba(20,8,12,.55)", "rgba(96,36,52,.8)", "rgba(220,170,170,.25)");
+  cysts(g, rnd(1402), w, h, 40, 1.4, 3.5, (u, v) => 1 - sm(0.1, 0.35, v));
+  soilCrust(g, rnd(1406), w, h, flapCrustOut, 3);
+  raisedVeins(g, flapRootLines, w, h, false, "rgba(24,16,8,.7)", "rgba(88,62,36,.95)", "rgba(170,140,96,.35)");   // roots grown over it
+  mucus(g, rnd(1408), w, h, 40, false);
 });
-/* the petals lie open on the ground, inner face up: buried in the dirt they hunt from, crusted toward the tips and the edges, a wet crimson
-   core left at the base */
-const petalCrust = (u, v) => clamp(sm(0.14, 0.52, v + 0.45 * (fbm(u, v, 5, 9, 1407, 3) - 0.5)) + 0.7 * sm(0.62, 0.95, Math.abs(u - 0.5) * 2 + 0.3 * (fbm(u, v, 7, 13, 1409, 2) - 0.5)), 0, 1) * 0.92;
-const petalInTex = fleshTex(PET_U, PET_V, (g, w, h) => {
-  const base = [44, 4, 14], mid = [118, 12, 30], edge = [176, 70, 72];
+const lureCrust = (u, v) => clamp(sm(0.0, 0.12, v + 0.25 * (fbm(u, v, 5, 9, 1419, 3) - 0.5)) + 0.6 * sm(0.4, 0.8, Math.abs(u - 0.5) * 2), 0, 1) * 0.97;   // the lure flaps' palates: they lie in the dirt
+const flapInPaint = (crust) => fleshTex(PET_U, PET_V, (g, w, h) => {
+  const base = [40, 4, 14], mid = [124, 16, 34], edge = [178, 72, 74], ridgeC = [214, 120, 120];
   paintField(g, w, h, (u, v, o) => {
-    mixc(o, base, mid, sm(0, 0.5, v)); const e = Math.abs(u - 0.5) * 2; mixc(o, o.slice(), edge, sm(0.78, 0.98, e));
-    const n = fbm(u, v, 6, 12, 61, 3), k = 0.7 + 0.5 * n; o[0] *= k; o[1] *= k; o[2] *= k;
+    mixc(o, base, mid, sm(0, 0.45, v)); const e = Math.abs(u - 0.5) * 2; mixc(o, o.slice(), edge, sm(0.8, 0.98, e));
+    const n = fbm(u, v, 6, 12, 61, 3), rg = Math.pow(0.5 + 0.5 * Math.sin(Math.PI * 2 * (v * 11 + 0.5 * fbm(u, v, 4, 8, 63, 2)) - e * 1.2), 8), k = 0.7 + 0.5 * n;
+    o[0] *= k; o[1] *= k; o[2] *= k; mixc(o, o.slice(), ridgeC, 0.45 * rg * (1 - 0.6 * e));                                     // palate ridges across it
+    disease(u, v, 4, 8, 1422, _dz, 1.4); o[0] *= _dz[0]; o[1] *= _dz[1]; o[2] *= _dz[2];
+    for (let i = 0; i < 3; i++) o[i] = clamp(o[i], 0, 255);
   });
-  strokeVeins(g, petalVeinLines, "rgba(40,0,20,.55)", 1.4, w, h, false);
+  strokeVeins(g, flapVeinLines, "rgba(40,0,20,.55)", 1.4, w, h, false);
   const r = rnd(1403);
-  for (let i = 0; i < 150; i++) {                     // nectar glands: thickest toward the base, a sickly yellow in a dark ring
-    const y = h * (1 - Math.pow(r(), 0.6) * 0.92), x = w * (0.5 + (r() - 0.5) * 0.8 * (1 - 0.3 * Math.abs(y / h - 0.5))), s = 0.8 + r() * 1.8;
+  for (let i = 0; i < 90; i++) {                      // glands: thickest toward the root, a sickly yellow in a dark ring
+    const y = h * (1 - Math.pow(r(), 0.7) * 0.7), x = w * (0.5 + (r() - 0.5) * 0.85), s = 1 + r() * 2.2;
     g.fillStyle = "rgba(30,0,10,.6)"; g.beginPath(); g.arc(x, y, s + 1.2, 0, 7); g.fill();
     g.fillStyle = `rgb(${150 + r() * 50 | 0},${110 + r() * 50 | 0},${40 + r() * 30 | 0})`; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill();
     g.fillStyle = "rgba(255,240,220,.5)"; g.fillRect(x - s * 0.4, y - s * 0.5, 1, 1);
   }
-  mucus(g, r, w, h, 260, true);
-  soilCrust(g, rnd(1405), w, h, petalCrust, 1.5);
+  cysts(g, rnd(1410), w, h, 50, 1.2, 3, (u, v) => 0.4 + 0.6 * Math.abs(u - 0.5) * 2);
+  mucus(g, r, w, h, 300, true);
+  soilCrust(g, rnd(1405), w, h, crust, 2);
 });
+const petalInTex = flapInPaint(petalCrust), lureInTex = flapInPaint(lureCrust);
 const petalSpec = fleshTex(128, 256, (g, w, h) => paintField(g, w, h, (u, v, o) => { o[0] = o[1] = o[2] = 255 * (1 - 0.85 * petalCrust(u, v)); }), true);
-const petalOutVein = fleshTex(PET_U, PET_V, (g, w, h) => maskVeins(g, w, h, petalVeinLines, false, 1.3), true);
+const lureSpec = fleshTex(128, 256, (g, w, h) => paintField(g, w, h, (u, v, o) => { o[0] = o[1] = o[2] = 255 * (1 - 0.88 * lureCrust(u, v)); }), true);
+const flapOutSpec = fleshTex(128, 256, (g, w, h) => paintField(g, w, h, (u, v, o) => { o[0] = o[1] = o[2] = 255 * (1 - 0.9 * flapCrustOut(u, v)) * 0.6; }), true);
+const petalOutVein = fleshTex(PET_U, PET_V, (g, w, h) => maskVeins(g, w, h, flapVeinLines, false, 1.3), true);
 const veinMaskTiled = fleshTex(512, 512, (g, w, h) => {   // a general vein mask (tiles both ways)
   const r = rnd(1501), lines = [];
   for (let i = 0; i < 14; i++) veinWalk(r, r() * w, r() * h, r() * 6.3, 200 + r() * 160, 3 + r() * 3, 3, lines);
@@ -411,7 +415,7 @@ const FUN_SUB = MAW_LO ? 2 : 1, FUN_SEG = MAW_LO ? 24 : 72, FUN_ROWS = MAW_LO ? 
   const p = fine.attributes.position, np = pts.length, sculpt = MAW_LO ? 0.45 : 1;                  // (the low-poly build leaves most of the ribs to the paint)
   for (let idx = 0; idx < p.count; idx++) {
     const i = Math.floor(idx / np), j = idx % np, u = i / FUN_SEGF, v = j / (np - 1);
-    const rib = funRib(v) * sm(0.03, 0.12, v) * (1 - sm(0.86, 0.95, v)), pl = funPleat(u % 1, v) * (1 - sm(0.85, 0.97, v)) * (1 + 1.5 * sm(0.15, 0, v));
+    const u3 = (u * FUN_TILE) % 1, rib = funRib(funRibW(u3, v)) * funRibD(u3, v) * sm(0.03, 0.12, v) * (1 - sm(0.86, 0.95, v)), pl = funPleat(u % 1, v) * (1 - sm(0.85, 0.97, v)) * (1 + 1.5 * sm(0.15, 0, v));
     const az = Math.atan2(p.getZ(idx), p.getX(idx)), y = p.getY(idx), sw = swellW(az);
     const lump = (fbm(u % 1, v, 10, 12, 21, 2) - 0.5) * (0.05 + (0.05 * sw + 0.03 * herMask(az)) * sm(-3.3, -2.6, y)) * (1 - sm(0.9, 1, v));   // lumpier, and out of round (funIrr)
     const knob = Math.pow(fbm(u % 1, v, 28, 30, 23, 2), 4) * 0.06 * herMask(az) * sm(-3.3, -2.6, y) * sm(0.08, 0.3, v) * (1 - sm(0.85, 0.95, v));
@@ -440,7 +444,7 @@ const gumMat = fleshify(new THREE.MeshPhongMaterial({ color: 0xbaa2a2, map: gumT
 /* the lip's and the gums' lopsided ring: per azimuth th (local x, y = pitGroup x, z; local +z is down) the centre line follows the funnel's
    out-of-round top (funIrr), the tube swells puffy on SWELL_AZ, sags, thins and tears on SAG_AZ (TEAR_AZ: ragged notches whose flaps hang).
    ringShape(o, th, out) -> out = [centre radius, centre drop (local z), tube scale] */
-const LIP_SH = { lip: { y: 0.03, swell: 0.62, puff: 0.3, sag: 0.3, drop: 0.09, tear: 0.5 }, gum: { y: -0.1, swell: 0.45, puff: 0.25, sag: 0.2, drop: 0.05, tear: 0.3 } };
+const LIP_SH = { lip: { y: 0.03, swell: 0.95, puff: 0.45, sag: 0.42, drop: 0.16, tear: 0.5 }, gum: { y: -0.1, swell: 0.45, puff: 0.25, sag: 0.2, drop: 0.05, tear: 0.3 } };
 function ringShape(o, R0, th, out) {
   const sw = swellW(th), sg = sagW(th), tr = tearW(th), puff = Math.pow(0.5 + 0.5 * Math.cos(th * 23 + 2 * Math.sin(th * 5)), 2);
   out[0] = R0 * (1 + funIrr(th, o.y)); out[1] = o.drop * sg + 0.03 * tr; out[2] = (1 + o.swell * sw + o.puff * sw * puff) * (1 - o.sag * sg) * (1 - o.tear * tr); return out;
@@ -556,73 +560,111 @@ const teethRings = [];
     const mesh = new THREE.Mesh(mergeGeos(list), toothMat); ring.add(mesh);
   }
 }
-/* -- the petals: thick cupped lobes (green and veined outside, wet crimson and glandular inside) with marginal spines that
-      interlock, thorns down the back and a hooked fang at the tip; skinned on four bones so they whip and settle -- */
-const PETALS = 12, PETAL_LEN = 1.62, PB_Z = [0, 0.42, 0.84, 1.24];
-const petalHW = (v) => 0.13 * (1 - v) + 0.4 * Math.pow(Math.sin(Math.PI * Math.min(1, v)), 0.85) * (1 - 0.28 * v);
-const petalMid = (u, v) => 0.1 * Math.sin(Math.PI * v * 0.95) - 0.15 * Math.sin(Math.PI * Math.min(1, v * 1.1)) * u * u;
-const petalTh = (u, v) => 0.014 + 0.07 * Math.sqrt(Math.max(0, 1 - u * u)) * (1 - 0.65 * v);
-const petalOuterY = (u, v) => { const hw = petalHW(v); return petalMid(u, v) + petalTh(u, v) / 2 + 0.032 * Math.exp(-Math.pow(u * hw / 0.04, 2)) * (1 - 0.7 * v) + 0.009 * Math.pow(Math.abs(Math.sin(Math.PI * (v * 8.5 - Math.abs(u) * 1.6))), 10) * (1 - Math.abs(u)); };
-const petalInnerY = (u, v) => petalMid(u, v) - petalTh(u, v) / 2 - 0.006 * Math.pow(Math.abs(Math.sin(Math.PI * (v * 8.5 - Math.abs(u) * 1.6))), 8) * (1 - Math.abs(u));
-const petalPoint = (u, v, inner, out = new V()) => out.set(u * petalHW(v), inner ? petalInnerY(u, v) : petalOuterY(u, v), v * PETAL_LEN);
-const petalGeo = (() => {
-  const P = [], UV = [], SI = [], SW = [], C = [], G = [[], [], []];
-  const skin = (z) => { let k = 0; while (k < PB_Z.length - 1 && z > PB_Z[k + 1]) k++; if (k === PB_Z.length - 1) return [k, 0, 1, 0]; const w = (z - PB_Z[k]) / (PB_Z[k + 1] - PB_Z[k]); return [k, k + 1, 1 - w, w]; };
+/* -- the lip flaps: a lopsided crown of fleshy, earth-crusted lips round the hole, no two alike and no regular spacing: big hooded ones that
+      curl over the mouth, shrivelled ones, a swollen one, one torn half off its root that hangs, and the two lure flaps by her side, which lie
+      open on the ground as ridges of dirt. The rest lie folded shut over the hole at rest, hide up: a low mound of soil, roots and litter, part
+      of the clearing, until it strikes. Thick rolled margins, a ridged wet palate inside with a row of hooked teeth at the root. Each is skinned
+      on four bones (sprung chains, sbPetals), so they peel open, whip and settle. (The array keeps its old name, `petals`.) -- */
+// d: azimuth from herAz; len, wid, th (thickness), hood (curls over the mouth when it rears), shriv, torn, swell; rest: the hinge angle at rest
+// (2.9 lies open on the ground, ~0.1 folded shut over the hole); open: an offset on the story's open angle; droop: how limp it hangs under its
+// own weight (per bone); curl: + hooded in over the mouth as it rears, - flared back like a peeled lip; yaw: the lure flaps lie skewed toward where she will kneel (azimuth offset, gone once they rear)
+const FLAPS = [
+  { curl: 0.25, d: 0.42, len: 1.5, wid: 0.86, th: 1.0, hood: 0.55, rest: 3.04, open: 0.3, droop: 0.14, yaw: -0.36, lure: true },
+  { curl: -0.3, d: -0.43, len: 1.36, wid: 0.82, th: 1.1, hood: 0.45, rest: 3.06, open: 0.36, droop: 0.16, yaw: 0.22, lure: true },
+  { curl: 0.0, d: 1.04, len: 0.78, wid: 0.46, th: 0.6, hood: 0.1, shriv: 1, rest: 0.12, open: 0.55, droop: 0.45 },
+  { curl: 0.85, d: 1.62, len: 2.15, wid: 1.55, th: 1.3, hood: 1.0, rest: 0.36, open: -0.5, droop: 0.08 },
+  { curl: 0.75, d: 2.3, len: 1.95, wid: 1.0, th: 1.15, hood: 1.0, rest: 0.33, open: -0.4, droop: 0.1 },
+  { curl: 0.3, d: 2.93, len: 1.55, wid: 1.45, th: 1.0, hood: 0.6, rest: 0.27, open: -0.15, droop: 0.15 },
+  { curl: -0.2, d: -2.52, len: 0.86, wid: 0.5, th: 0.65, hood: 0.15, shriv: 0.9, rest: 0.14, open: 0.5, droop: 0.42 },
+  { curl: -0.5, d: -1.86, len: 1.3, wid: 1.1, th: 1.6, hood: 0.4, swell: 1, rest: 0.28, open: 0.75, droop: 0.3 },
+  { curl: 0.0, d: -1.12, len: 1.3, wid: 1.0, th: 0.95, hood: 0.3, torn: true, rest: 0.1, open: 0.8, droop: 1.0 },
+];
+FLAPS.forEach((f, i) => { f.i = i; f.shriv = f.shriv || 0; f.swell = f.swell || 0; f.yaw = f.yaw || 0; f.az = herAz + f.d; f.asym = (hash(i, 91) - 0.5) * 0.9; });
+const PETALS = FLAPS.length, PB_F = [0, 0.26, 0.52, 0.77];
+const flapHW = (f, v) => { const e = Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (v - 0.32) / 0.68), 2.4)));
+  return f.wid * (0.46 + 0.1 * Math.sin(Math.PI * Math.min(v, 1) * 0.8)) * (1 - 0.22 * v) * (1 - 0.3 * f.shriv * v) * (0.15 + 0.85 * e) * (1 + 0.09 * f.shriv * Math.sin(v * 37) + 0.16 * (fbm(v, 0.5, 9, 1, 1440 + f.i, 2) - 0.5)) + 0.01; };
+const flapMid = (f, u, v) => (f.hood * 0.1 * Math.sin(Math.PI * v) - (0.06 + 0.1 * f.hood) * u * u * Math.sin(Math.PI * Math.min(1, v * 1.2))) * f.len / 1.5 + 0.022 * f.shriv * Math.sin(v * 29 + u * 2.5);
+const flapTh = (f, u, v) => f.th * (1 + 0.3 * f.swell) * ((0.018 + 0.08 * Math.sqrt(Math.max(0, 1 - u * u)) * (1 - 0.55 * v)) * (1 - 0.45 * f.shriv) + 0.045 * Math.exp(-Math.pow((1 - Math.abs(u)) / 0.14, 2)) * (1 - 0.35 * v));
+const flapUMin = (f, v) => f.torn ? lerp(0.25, -1, sm(0.2, 0.36, v)) : -1;          // the torn one hangs by the outer half of its root
+/* a point on flap f's outer (hide) or inner (palate) face, in the flap's own frame: x across, y out of the hide, z from the root */
+function flapPoint(f, u, v, inner, out = new V()) {
+  const m = flapMid(f, u, v), th = flapTh(f, u, v), y = inner ? m - th / 2 - 0.006 * Math.pow(0.5 + 0.5 * Math.sin(2 * Math.PI * v * 11), 8) * (1 - Math.abs(u))
+    : m + th / 2 + 0.012 * f.th * (fbm((u + 1) / 2, v, 4, 8, 1430 + f.i, 2) - 0.5);
+  return out.set(u * flapHW(f, v) * (1 + f.asym * Math.sign(u) * 0.4 * v), y, v * f.len);
+}
+const petalPoint = (u, v, inner, out = new V()) => flapPoint(FLAPS[0], u, v, inner, out);
+const flapLeafTex = fleshTex(64, 32, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = "#fff"; g.beginPath(); g.ellipse(w / 2, h / 2, w * 0.47, h * 0.4, 0, 0, 7); g.fill();
+  g.globalCompositeOperation = "destination-out"; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(w * (0.25 + 0.17 * k), h * (k % 2 ? 0.12 : 0.9), 3 + k, 0, 7); g.fill(); } g.globalCompositeOperation = "source-over";
+  g.strokeStyle = "rgba(60,40,20,.7)"; g.lineWidth = 1; g.beginPath(); g.moveTo(2, h / 2); g.lineTo(w - 2, h / 2); g.stroke(); }, true);
+function flapGeo(f) {
+  const P = [], UV = [], SI = [], SW = [], C = [], G = [[], [], [], []], L = f.len, BZ = PB_F.map((x) => x * L);
+  const skin = (z) => { let k = 0; while (k < BZ.length - 1 && z > BZ[k + 1]) k++; if (k === BZ.length - 1) return [k, 0, 1, 0]; const w = (z - BZ[k]) / (BZ[k + 1] - BZ[k]); return [k, k + 1, 1 - w, w]; };
   const add = (x, y, z, u, v, col, zs = z) => { P.push(x, y, z); UV.push(u, v); const s = skin(zs); SI.push(s[0], s[1], 0, 0); SW.push(s[2], s[3], 0, 0); C.push(...(col || [1, 1, 1])); return P.length / 3 - 1; };
-  const NU = MAW_LO ? 4 : 18, NV = MAW_LO ? 8 : 30, q = new V(), grid = [[], []];
-  for (let f = 0; f < 2; f++) for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const u = -1 + 2 * i / NU, v = j / NV; petalPoint(u, v, f === 1, q); grid[f].push(add(q.x, q.y, q.z, (u + 1) / 2, v)); }
-  const at = (f, i, j) => grid[f][j * (NU + 1) + i];
+  const NU = MAW_LO ? 5 : 16, NV = MAW_LO ? 7 : 26, q = new V(), grid = [[], []], r = rnd(505 + 17 * f.i);
+  const jag = Array.from({ length: NV + 1 }, (_, j) => f.torn ? 0.16 * (r() - 0.5) * sm(0.02, 0.1, j / NV) * (1 - sm(0.3, 0.45, j / NV)) : 0);
+  for (let fc = 0; fc < 2; fc++) for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const v = j / NV, u = lerp(flapUMin(f, v) + jag[j], 1, i / NU); flapPoint(f, u, v, fc === 1, q); grid[fc].push(add(q.x, q.y, q.z, (u + 1) / 2, v)); }
+  const at = (fc, i, j) => grid[fc][j * (NU + 1) + i];
   for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
     const a0 = at(0, i, j), b0 = at(0, i + 1, j), c0 = at(0, i, j + 1), d0 = at(0, i + 1, j + 1); G[0].push(a0, c0, b0, b0, c0, d0);
     const a1 = at(1, i, j), b1 = at(1, i + 1, j), c1 = at(1, i, j + 1), d1 = at(1, i + 1, j + 1); G[1].push(a1, b1, c1, b1, d1, c1);
   }
-  for (let j = 0; j < NV; j++) {                                                   // the thick rims along both edges
+  for (let j = 0; j < NV; j++) {                                                   // the rolled margins along both edges
     const O = at(0, 0, j), O1 = at(0, 0, j + 1), I = at(1, 0, j), I1 = at(1, 0, j + 1); G[1].push(O, I, O1, O1, I, I1);
     const Q = at(0, NU, j), Q1 = at(0, NU, j + 1), J = at(1, NU, j), J1 = at(1, NU, j + 1); G[1].push(Q, Q1, J, Q1, J1, J);
   }
-  for (let i = 0; i < NU; i++) { const O = at(0, i, 0), O1 = at(0, i + 1, 0), I = at(1, i, 0), I1 = at(1, i + 1, 0); G[1].push(O, O1, I, O1, I1, I); }
-  const r = rnd(505), m4 = new THREE.Matrix4(), pv = new V(), nv = new V();
-  const spine = (geo, pos, dir, bend, len, thick) => {                              // bake a tooth into the petal, rigid on the bone where it roots
+  for (let i = 0; i < NU; i++) { const O = at(0, i, 0), O1 = at(0, i + 1, 0), I = at(1, i, 0), I1 = at(1, i + 1, 0); G[1].push(O, O1, I, O1, I1, I);   // the root
+    const T = at(0, i, NV), T1 = at(0, i + 1, NV), U = at(1, i, NV), U1 = at(1, i + 1, NV); G[1].push(T, U, T1, T1, U, U1); }                          // the blunt tip
+  const m4 = new THREE.Matrix4(), pv = new V();
+  const tooth = (geo, pos, dir, bend, len, thick) => {                              // bake a tooth into the flap, rigid on the bone where it roots
     toothMatrix(pos, dir, bend, len, thick, m4); const p = geo.attributes.position, c = geo.attributes.color, base = P.length / 3;
     for (let k = 0; k < p.count; k++) { pv.set(p.getX(k), p.getY(k), p.getZ(k)).applyMatrix4(m4); add(pv.x, pv.y, pv.z, 0.5, 0.5, [c.getX(k), c.getY(k), c.getZ(k)], pos.z); }
     const ix = geo.index.array; for (let k = 0; k < ix.length; k++) G[2].push(base + ix[k]);
   };
-  for (let k = 0; k < 13; k++) for (const s of [-1, 1]) {   if (MAW_LO && k % 2) continue;   // marginal spines: out, forward and hooked toward the inner face, so shut petals interlock
-    const v = 0.2 + k * 0.058 + (r() - 0.5) * 0.02, pos = petalPoint(s * 0.97, v, false, new V()); pos.y = petalMid(s, v);
-    const dir = new V(s, -0.45 - 0.2 * r(), 0.35 + 0.3 * v).normalize(), L = (0.12 + 0.16 * Math.sin(Math.PI * v) + 0.05 * r()) * (k % 3 === 1 ? 1.25 : 1);
-    spine(TOOTH_V[k % 2 ? 1 : 3], pos, dir, new V(0, -1, 0.3), L, 0.55 + 0.2 * r());
+  // a row of hooked teeth on the palate at the root, raked back toward the throat (the same mismatched, broken, stained teeth as the rings)
+  const nT = MAW_LO ? (f.shriv ? 1 : 3) : Math.round((f.shriv ? 2 : 4) + 5 * f.wid), u0 = Math.max(-0.82, flapUMin(f, 0.1) + 0.12);
+  for (let k = 0; k < nT; k++) {
+    const u = lerp(u0, 0.82, (k + 0.5) / nT) + (r() - 0.5) * 0.08, v = 0.06 + 0.06 * r(), pos = flapPoint(f, u, v, true, new V()); pos.y += 0.01;
+    const dir = new V((r() - 0.5) * 0.5, -1, -0.45 - 0.3 * r()).normalize(), kind = r(), Lt = (0.07 + 0.1 * r()) * (0.6 + 0.5 * f.wid) * (f.shriv ? 0.6 : 1);
+    if (kind < 0.18) tooth(TOOTH_B[k % 3], pos, dir, new V(0, 0, -1), Lt, 0.8); else tooth(TOOTH_V[(k + f.i) % 4], pos, dir, new V(0, 0, -1), Lt, 0.55 + 0.25 * r());
   }
-  for (let k = 0; k < 6; k += MAW_LO ? 2 : 1) { const v = 0.16 + k * 0.12, pos = petalPoint(0, v, false, new V()); spine(TOOTH_V[0], pos.addScaledVector(new V(0, 1, 0), -0.005), new V(0, 1, 0.7), new V(0, 0, 1), 0.07 + 0.03 * Math.sin(Math.PI * v), 0.9); }
-  for (let k = 0; k < (MAW_LO ? 0 : 5); k++) for (const s of [-1, 1]) { const v = 0.3 + k * 0.12, u = s * 0.5, pos = petalPoint(u, v, false, new V()); spine(TOOTH_V[2], pos, new V(s * 0.4, 1, 0.5), new V(0, 0, 1), 0.05 + 0.02 * r(), 0.9); }
-  for (const [u, v] of MAW_LO ? [[0, 0.58]] : [[-0.25, 0.42], [0.25, 0.42], [0, 0.58], [-0.18, 0.7], [0.18, 0.7]]) { const pos = petalPoint(u, v, true, new V()); spine(TOOTH_V[2], pos, new V(0, -1, 0.15), new V(0, 0, 1), 0.09, 0.35); }   // trigger hairs
-  { const pos = petalPoint(0, 0.975, false, new V()); pos.y = petalMid(0, 0.975); spine(TOOTH_V[1], pos, new V(0, -0.15, 1), new V(0, -1, 0), 0.44, 0.9); }   // the tip fang
+  if (!MAW_LO && f.hood > 0.5) for (let k = 0; k < 4; k++) { const u = -0.5 + k / 3 + (r() - 0.5) * 0.1, pos = flapPoint(f, u, 0.2 + 0.04 * r(), true, new V());   // a smaller second row on the big ones
+    tooth(TOOTH_V[(k + 1) % 4], pos, new V(0, -1, -0.3).normalize(), new V(0, 0, -1), 0.05 + 0.03 * r(), 0.6); }
+  // dead leaves stuck to the crusted hide (they ride on the flap, so they go up with it when it rears)
+  const LC = [[0.48, 0.3, 0.14], [0.56, 0.38, 0.18], [0.36, 0.22, 0.1], [0.44, 0.42, 0.18], [0.3, 0.2, 0.1]], nL = Math.round((MAW_LO ? 2 : 6) * f.len * (1 - 0.5 * f.shriv) * (f.lure ? 1.6 : 1));
+  for (let k = 0; k < nL; k++) {
+    const v = 0.28 + 0.62 * r(), u = lerp(Math.max(-0.75, flapUMin(f, v)), 0.75, r()), c = flapPoint(f, u, v, !!f.lure, new V()), s = 0.06 + 0.05 * r(), an = r() * 6.3, ca = Math.cos(an) * s, sa = Math.sin(an) * s * 0.5, col = LC[(k + f.i) % 5], base = P.length / 3, up = f.lure ? -1 : 1;   // (on whichever face lies up at rest)
+    for (const [du, dv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) add(c.x + du * ca - dv * sa, c.y + up * (0.006 + 0.004 * dv), c.z + du * sa * 2 + dv * ca * 0.5, (du + 1) / 2, (dv + 1) / 2, col, c.z);
+    G[3].push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3));
   g.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute("skinWeight", new THREE.Float32BufferAttribute(SW, 4));
-  const idx = [...G[0], ...G[1], ...G[2]]; g.setIndex(idx); g.addGroup(0, G[0].length, 0); g.addGroup(G[0].length, G[1].length, 1); g.addGroup(G[0].length + G[1].length, G[2].length, 2);
+  let o = 0; const idx = []; G.forEach((grp, k) => { idx.push(...grp); g.addGroup(o, grp.length, k); o += grp.length; }); g.setIndex(idx);
   g.computeVertexNormals(); return g;
-})();
-const petalMat = fleshify(new THREE.MeshPhongMaterial({ color: 0xffffff, map: petalOutTex, specular: 0x1c2412, shininess: 40, skinning: true, side: THREE.DoubleSide }),
-  { vein: petalOutVein, veinCol: 0xff3a30, veinBase: 0.02, wave: 4, waveK: 12, rimCol: 0x5a7a22, rim: 0.5 });
+}
+const petalMat = fleshify(new THREE.MeshPhongMaterial({ color: 0xffffff, map: petalOutTex, specularMap: flapOutSpec, specular: 0x2a2018, shininess: 30, skinning: true, side: THREE.DoubleSide }),
+  { vein: petalOutVein, veinCol: 0xff3a30, veinBase: 0.01, wave: 4, waveK: 12, rimCol: 0x7a3a30, rim: 0.18 });
 const petalInMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x9c8e88, map: petalInTex, specularMap: petalSpec, specular: 0x3a2020, shininess: 80, skinning: true, side: THREE.DoubleSide }),
   { vein: petalOutVein, veinCol: 0xff5040, veinBase: 0.05, wave: 4, waveK: 12, rimCol: 0xb02a2a, rim: 0.55 });
+const lureInMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7c6c, map: lureInTex, specularMap: lureSpec, specular: 0x3a2020, shininess: 80, skinning: true, side: THREE.DoubleSide }),
+  { vein: petalOutVein, veinCol: 0xff5040, veinBase: 0.04, wave: 4, waveK: 12, rimCol: 0xb02a2a, rim: 0.4 });
 const toothSkinMat = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x4a4440, shininess: 70, skinning: true });
+const flapLeafMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: flapLeafTex, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, skinning: true });
 const petals = [];
-for (let i = 0; i < PETALS; i++) {
-  const a = herAz + ((i + 0.5) / PETALS) * Math.PI * 2;
-  const pr = (RIM + 0.02) * (1 + funIrr(a, 0.03)) + 0.05 * swellW(a), pivot = joint(pitGroup, Math.cos(a) * pr, 0.08 - 0.075 * sagW(a) + 0.05 * swellW(a), Math.sin(a) * pr);   // seated on the lopsided lip
-  pivot.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));
-  const hinge = joint(pivot);
-  const mesh = new THREE.SkinnedMesh(petalGeo, [petalMat, petalInMat, toothSkinMat]), bones = [];
-  let parent = mesh; PB_Z.forEach((z, k) => { const b = new THREE.Bone(); b.position.z = z - (k ? PB_Z[k - 1] : 0); parent.add(b); bones.push(b); parent = b; });
+for (const f of FLAPS) {
+  const a = f.az, pr = (RIM + 0.02) * (1 + funIrr(a, 0.03)) + 0.05 * swellW(a), pivot = joint(pitGroup, Math.cos(a) * pr, 0.08 - 0.13 * sagW(a) + 0.08 * swellW(a), Math.sin(a) * pr);   // seated on the lopsided lip
+  pivot.userData.az = a; pivot.rotation.y = Math.atan2(-Math.cos(a + f.yaw), -Math.sin(a + f.yaw));
+  const hinge = joint(pivot), geo = flapGeo(f);
+  const mesh = new THREE.SkinnedMesh(geo, [petalMat, f.lure ? lureInMat : petalInMat, toothSkinMat, flapLeafMat]), bones = [];
+  let parent = mesh; PB_F.forEach((z, k) => { const b = new THREE.Bone(); b.position.z = (z - (k ? PB_F[k - 1] : 0)) * f.len; parent.add(b); bones.push(b); parent = b; });
   mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(bones));
   mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; hinge.add(mesh);
-  hinge.userData.bones = bones; hinge.userData.mesh = mesh;
+  hinge.userData.bones = bones; hinge.userData.mesh = mesh; hinge.userData.f = f; hinge.userData.pivot = pivot;
   petals.push(hinge);
 }
-// her bandana, left snagged on a petal thorn after the jaws close
+// her bandana, left snagged on the lure flap's teeth after the jaws close
 const bandanaFlag = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.09, 4, 2), new THREE.MeshLambertMaterial({ color: 0x8f2e26, side: THREE.DoubleSide }));
-bandanaFlag.position.set(0.1, 0.16, 0.9 - PB_Z[2]); bandanaFlag.visible = false; petals[0].userData.bones[2].add(bandanaFlag);
+bandanaFlag.position.set(0.1, -0.06, 0.05); bandanaFlag.visible = false; petals[0].userData.bones[1].add(bandanaFlag);
 bandanaFlag.userData.base = Float32Array.from(bandanaFlag.geometry.attributes.position.array);
 // the throat's own light: a soft glow pooled at the bottom of the funnel that beats (additive, no outline)
 const throatGlow = new THREE.Mesh(new THREE.CircleGeometry(0.75, 32), new THREE.MeshBasicMaterial({ color: 0xc8301a, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false,

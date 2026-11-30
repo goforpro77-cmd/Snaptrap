@@ -15,11 +15,11 @@ suffix to slot between existing ones (e.g. `08a_physics.js` runs after `08_chara
 | 03_audio.js | procedural audio (one-shot effects, beds driven by her panic and the stomach) | lead |
 | 04_textures.js, 04a_env_textures.js, 05_renderer.js, 06_environment.js, 06a_ruins.js, 06b_jungle.js, 06c_vista.js, 15_post.js, 16_sky.js | ground, foliage, temple ruins and stone face, waterfall vista, dusk sky, lights, post | environment |
 | 03z_ps1_paint.js, 05z_ps1_world.js, 16a_ps1_finish.js | the PS1 set: palette texture painter (`ps1Tex`, `PT.*`), the low-poly world builders (`ps1Ground/Ruins/Jungle/Vista/Waterfall/Sky`), the scene-wide finish pass + `window.__ps1` tunables | environment |
-| 07_maw.js, 07a_gut.js, 07c_maw_gross.js, 12_maw_anim.js, 12a_gut_anim.js, 12b_strands.js | the pit maw, throat, gullet, stomach, the maw's growths, crust, debris and feelers, their soft-body animation, sap strands | creature |
+| 07_maw.js, 07a_gut.js, 07c_maw_gross.js, 12_maw_anim.js, 12a_gut_anim.js, 12b_strands.js | the pit maw (lip flaps, lip, jaws, teeth, funnel), throat, gullet, stomach, the maw's growths, crust, debris, veil, feelers and their skin, their soft-body animation, sap strands | creature |
 | 08_character.js, 08a_char_body.js, 08b_char_head.js, 08c_char_gear.js, 11_apply_pose.js, 11a_char_physics.js | the serval explorer: rig, textures, body, head, gear, spring physics | character |
 | 11c_face.js | `FACE`, the facial performance (expressions, blinks, gaze, lip flaps), posing the head's face rig from it | expression |
 | 11b_body_proxy.js | her body as capsules (`BP`, `updateBodyProxy()`), the flesh walls' clamp helpers, keeping her inside the gut (`herContain`), the sphincter lobes giving way; API at the top of the file | character / creature |
-| 09_props.js, 10_pose.js, 10a_layer.js, 13_vines.js | props, pose keyframes, foot/hand/look layer + leg IK, verlet vines, particles | animation |
+| 09_props.js, 10_pose.js, 10a_layer.js, 13_vines.js | props, pose keyframes, foot/hand/look layer + leg IK, the grabbing feelers (verlet ropes, still called vines), particles | animation |
 | 10b_stomach_pose.js, 12c_tentacles.js | the stomach fight: her body against the tentacles (a post-pass hooked onto `pose`; beats in `TNB`, roots in `TN_DIRS`), and the six tentacles themselves (PBD ropes hooked onto `gutAnim`; `window.__tent` for tests) | animation / creature |
 | 14_camera.js, 17_game.js | shots, game loop, HUD | lead |
 | 16b_vhs80.js | the VHS '80s style's scene side: colour-gel lights, slime switch, sweat, tracking event, the PLAY OSD | look |
@@ -67,7 +67,7 @@ Whole-film collisions: `node tools/clip_all.js --html build.html [--models ps1] 
 steps whole frames over 0..53.4 s and both escape branches and reports, per category and part, how deep anything goes through: her vertices under
 the floor / in the log, forearms / shins / tail / hair through her own body (her CPU-skinned triangles as the surface, the proxy for deep insides;
 penetration already present at rest, t = 0.5, is the baseline), skin through garments (noisy: layered clothes read as skin-through), the pack in her
-back, the hat brim, vines and props against her / the ground / the log, and teeth / petals / lip / gums / funnel vertices inside her (Act II-III).
+back, the hat brim, vines and props against her / the ground / the log, and teeth / petals (the lip flaps) / lip / gums / funnel vertices inside her (Act II-III).
 `pitEdge` (the lip ring and under it) is reported but not counted: the lip is the maw check's, the funnel wall below it `clip_check.js --t0 13.4 --t1 19.35`'s.
 The fixes live in the rig post-pass (10a_layer.js, end of `legIKPass`): `selfPass` (legs apart about the hip-ankle line or at the hip, forearms out
 of her body), `contactPass` (body lift, then limbs, ears, hair, tail and a held machete swung onto the floor / the log / the lip ring), plus
@@ -108,6 +108,8 @@ hands reach for the lens), "Losing it (her face)" (`sAt` holds the lens where sh
 squeeze (her face)", and "Her face: the second mouth". "Follow her" down the tube never comes in, behind her, past what of her reaches
 up it (her hands, clawing at the brace) plus a margin. `gutOpen` keeps the gullet's core counted as free space until `T_FALL` + 0.9, so
 a follow lens that came down the tube after her leaves it on the spring instead of being thrown into the chamber's neck in one frame.
+Outside, "Follow her" never has the crown between it and her: `sightBlock` (the flaps as spheres along their bones, `flapBlock`, and, while she
+is down in the pit, its lip) makes the orbit rise over them, then swing round her, then look straight down into the maw.
 Inside the creature the follow lens is never held above `groundH` (that is the open ground past the pit's rim: it once threw the lens up
 through the flesh to y 0.12 from the cardia on), and it is kept ~2 cm inside free space so the operator sway cannot take it into a wall.
 **Frame order** (17_game.js `frameBody`): pose -> `placeCam(P)` -> `pitAnim` / `gutAnim` (+ tentacles) -> ... -> `placeCam(P)` again (or the follow
@@ -209,7 +211,7 @@ the materials: affine texture mapping, fog in bands, nearest-filtered small text
   hips and groin on every garment, in both sets: new clothing geometry must keep that.
 **Creature soft body** (07b_softbody.js; goals in 12_maw_anim.js / 12a_gut_anim.js). Funnel, gullet and stomach are mass-spring cages
 (one radial stretch per node, sprung to story goals, neighbour-coupled, volume pressure, held off her by the body proxy), skinned onto a
-fine grid that is clamped out past her per vertex; petals are sprung torsional chains. Seek-safe (reset + pre-roll). The low-poly build
+fine grid that is clamped out past her per vertex; the lip flaps (`petals`) are sprung torsional chains. Seek-safe (reset + pre-roll). The low-poly build
 (`LOOK.ps1`) shows every 2nd vertex of the fine grid and uses small nearest-filtered textures; `GUL_SEG/GUL_RAD/STO_W/STO_H/FUN_SEG`
 are the SHOWN resolutions. For anchoring things on the stomach wall: `stoWallAt(dir, t, out)` / `stoWallNormal(dir, t, out)` (dir: unit V
 from STO; call after gutAnim; normal points into the chamber); see the top of 07b. `node tools/flesh_strip.js` shoots a stepped frame strip.
@@ -223,7 +225,7 @@ The maw is lopsided and diseased, the same creature on every load (everything is
   old shape. `funIrr(az, y)` makes the funnel's cross-section out of round (lobed, lumpy; never more than 3 % inside `funnelR`, which
   `herContain` and the strands still use; round again at the throat; damped at the top so the lip covers the ground's edge). The lip and the
   gums are `asymTorus(LIP_SH.lip|gum, ...)`; `ringShape` / `ringPoint(sh, R0, tube, th, ph, off)` give their centre line and surface
-  (lip-local: x, y = pitGroup x, z, +z down; ph 0 out, -pi/2 up, +-pi in) for anything that sits on them. Petal pivots sit on the lopsided lip.
+  (lip-local: x, y = pitGroup x, z, +z down; ph 0 out, -pi/2 up, +-pi in) for anything that sits on them. The flaps' pivots sit on the lopsided lip.
 * **Teeth**: each ring is ONE merged mesh (`mergeGeos`, vertex colours), so variety costs no draw calls (fewer than the old per-variant
   InstancedMeshes). Away from her side the rows wander, some teeth are broken (`TOOTH_B`, jagged dentine, rotten pulp), half erupted through a
   swollen gum (`MOUND_G`), growing wrong (up, along, back into the wall), crowded, or missing with a bare socket (`SOCKET_G`). `ring.userData.tips`
@@ -233,20 +235,65 @@ The maw is lopsided and diseased, the same creature on every load (everything is
   gullet and the stomach as a tint on their per-frame fold shading (`gulF.tint`, `stoF.TI`, 12a) plus static lumps in the fine grids'
   stretch (`gulF.lump`, eased off where the gullet wraps her, so contact_check does not change; `stoF.LU`, not in the cardia's neck). The
   detailed set adds bump maps (`gulletBump`, `stomachBump`: lumps, ring crests, a nap of cilia). Glossy mucus is the materials' specular.
-* **Camouflage**: `lipCrust` / `petalCrust` (07_maw.js) paint packed soil, grit, moss, rootlets and leaf litter over what lies in the dirt
-  (the lip's outer top, the petals' tips and edges, which lie face up at rest); their specular maps double as **wetness**: `FLESH_FRAG` scales
-  the veins' glow, the rim and the VHS slime by `specularStrength`, so the crust is dry and dull under every style, gels included.
-  07c adds roots over the lip into the earth (`M.bark`), moss cushions, leaf litter on the lip and drifted round it.
+* **Camouflage**: `lipCrust`, `flapCrustOut`, `petalCrust`, `lureCrust` (07_maw.js) paint packed soil, grit, moss, roots and leaf litter over
+  what lies in the dirt (the lip's top, the flaps' hide all over, their palates toward the tip and the edges, the lure flaps' palates nearly all
+  over); their specular maps double as **wetness**: `FLESH_FRAG` scales the veins' glow, the rim and the VHS slime by `specularStrength`, so the
+  crust is dry and dull under every style, gels included. 07c adds roots over the lip into the earth (`M.bark`), moss cushions, leaf litter on
+  the lip and drifted round it; the flaps carry leaf cards of their own (skinned, so they go up with them).
 * **07c_maw_gross.js**: cysts (`cystMat`, instanced, instance colours) on the lip and gums, debris half absorbed into the lip (a rusted canteen,
   a belt strap and buckle, a thigh bone across the torn side, a rib; one merged mesh), the crust props, and the feelers (`GROSS.feelers`).
   Lip-borne things are children of the lip mesh, so they breathe with it. Nothing is on her side.
 * **Motion** (12_maw_anim.js, all pure functions of t): `mawBreath` (a warped clock: stalls, catches, hitches), `mawIdle` (1 while it waits),
   `mawRipple` (a swallow reflex down the throat every 6-11 s, `RIP_T`), `LAG_SAG` (the sag side moves as the rest did 0.45 s before: its funnel
-  columns `funS.lagC`, its petals `PET_LAG`, its lip vertices, its feelers). The funnel's goals add breath, flexing deep muscle rings and the
-  ripple while idle. `lipYield(t)` now first writes the lip and gums from their rest shape each frame (seven sections twitching on their own
-  clocks, the lagging sag side), then dents them where she lies on them as before. `feelerAnim` grows the feelers from the wall, flexing and
+  columns `funS.lagC`, its flaps `PET_LAG`, its lip vertices, its feelers and jaws). The funnel's goals add breath, flexing deep muscle rings and the
+  ripple while idle. `lipYield(t)` first writes the lip and gums from their rest shape each frame (seven sections twitching on their own
+  clocks, the lagging sag side), then dents them where she lies on them. `feelerAnim` grows the small throat feelers from the wall, flexing and
   groping (faster with hunger); they are drawn back flat into the wall from `T_PRONE` until the aftermath / 2 s after an escape.
-* **Strands** (12b): more mucus off the lopsided lip (lip rim to gums, rim to the first deep tooth row, strings hanging from the tears), and
+* **The silhouette: a buried pit-maw** (07_maw.js `FLAPS`, 07c, 12_maw_anim.js). No flytrap rosette any more: a lopsided crown of nine fleshy,
+  earth-crusted **lip flaps** (`FLAPS`: azimuth from `herAz`, length, width, thickness, hood, shrivelled / torn / swollen, rest angle, open
+  offset, droop, curl, the lure flaps' yaw). Lopsided on purpose: two tall, broad, hooded ones on the far side (`d` 1.6-2.3) lean in over the
+  pit, a broad one beside them; across from them the swollen one slumps flared and low and the one torn half off its root droops out over
+  the rim; two narrow shrivelled ones; and the two **lure flaps** either side of her line. No two stand at the same angle. The lip ring sags
+  and bulges harder too (`LIP_SH.lip`), and the flaps' roots ride it up and down. Each is
+  a skinned four-bone chain (`flapGeo(f)`, bones at `PB_F` of its length; `flapPoint(f, u, v, inner)` is a point on its hide / palate in its
+  own frame): thick rolled margins, lopsided scalloped outline, a ridged wet palate with a row of the rings' hooked teeth (`TOOTH_V` /
+  `TOOTH_B`) at the root. The `petals` array keeps its name (sbPetals, clip_all and the strands read it); `PETALS` is `FLAPS.length`.
+  * **At rest it is the clearing**: the flaps lie folded shut over the hole, hide up (`f.rest` ~0.1-0.36: a low dome of overlapping crusted
+    lids), the lure flaps lie open on the ground toward where she kneels (`f.rest` ~3.05, skewed by `f.yaw`; she prods one at `T_POKE`), and a
+    **veil** of earth (07c `GROSS.veil`, `veilAnim`) is stretched over the throat under them, so the gaps show dirt. `flapAngle(f, t)`: rest
+    (breathing), the poke lifts and shivers the mound, then `mawOpenW(i, t)` peels each flap off the earth in its own turn (`FLAP_ORDER`) onto
+    the crown's story angle `mawAngle(t)` + `f.open`; the veil tears back into the lip from the middle at the same time. After it has eaten
+    (or after the slam of an escape) they lie back down to rest; the veil grows shut. The hinge's hard stop is `PET_STOP` shut and 3.1 flat out.
+  * **Mouths in sequence**: the flaps, then the **jaws** (07c `GROSS.jaws`, one InstancedMesh: big hooked mandibles, a row of small teeth on
+    each, rooted in a swollen gum, just under the gums with a gap on her side; `jawFlex` folds them down the wall at rest, snaps them in at the
+    roar and clacks them while it hunts, opens them wide as she is hauled in at `T_HANG`, snaps them at the slash, the pop and the bite, clamps at
+    the slam), then the **iris** at the throat (`GROSS.iris`: a hooked fang on each of the throat sphincter's lobes, twisted like iris blades;
+    `irisAnim` in 12a rakes them in while the throat is shut and folds them down the gullet as it opens, and while she lies on it / goes through).
+    The tooth rings, broken teeth, sockets, mounds and gross surfacing are as before.
+  * **Feelers, the same animal**: the grabbing ropes (13_vines.js, still `vines`) and the whip are the creature's feelers now: `tentMat` (07c: the
+    flaps' crusted hide on one side, wet ridged flesh with sucker pits on the other), glands where the leaves were (`vineLeaves` is an instanced
+    gland mesh, `glandMat`, swelling in a wave along each), thick (nearly twice the girth) at the root, tapering, ring-segmented, their old girth where they wrap her (the collision radius
+    `v.r` is unchanged; `vineGirth` thickens the drawn tube and its collision alike). Four thick **rim feelers** (heavy at the root, tapering, ring-segmented) (07c `GROSS.rimFeelers`, `rimFeelerAnim`) lie coiled under the lip between the flaps (never
+    on her side), rear out of the rim at the roar, grope toward her with a swallowing pulse running up them and their glands swelling, and go back
+    down at the slam. They grab **only at the ankles, the wrists and the waist** (`vineTargets()` has no other targets).
+  * **Interior**: the funnel's rings wander and swell / fade round it (`funRibW`, `funRibD`; never deeper than the old ribs, so `herContain`
+    and the strands still hold), paint and sculpt together.
+* **Her fight against it, 9-20 s** (10_pose.js, 12_maw_anim.js, 13_vines.js; all pure functions of t):
+  * **Tension**: `vineTaut(v, t)` (0 slack .. 1 taut) hauls each feeler taut on the drag's surges, while the wrist feeler holds her arm out and on
+    the pulls in the pit (`VINE_PULLS`), slack between (its rest length follows it); `vineWave` runs a contraction (a swelling) down it from her to
+    the root on each haul; taut, it is drawn thinner.
+  * **Counter-weight**: between the drag's surges she hauls back against it (`dragGain`: chest up, arms dug in and pulling, the caught leg
+    drawn straight; the feeler goes slack), and the next surge snatches her on. (Moving her hips back along the drag line put a thigh in the
+    dirt at the slash, so it is effort, not ground gained.)
+  * **Slip and re-grip**: `HER_SLIPS` ([time, hand, slide, hold]; `slipAt`): a hand skids down the inside of the lip, she drops and swings toward
+    it, the other arm takes her, then the hand finds it again. Read by the pose (IK target) and the flaps.
+  * **The flaps take her weight**: `herOnFlaps(t)` (press: her body shoving the two lure flaps apart as she is dragged over between them;
+    load: her hands on the lip at their roots, on her pulls and slips) bends their roots in and yaws them apart (`petalTargets`, `pitAnim`).
+  * **Cut feelers react**: the slash (and the tear, and the bite) makes the whole thing flinch (`mawMood` quiver; the jaws snap), the root side
+    recoils thrashing as it reels into the pit, and it **leaks**: a spurt off the cut, then a stream of drips off the end (`updateLeak`, 13).
+  * The chest and neck grabs are gone (five feelers, not six): the bite's feeler hauls her left wrist up at her face (she bites it through; cut
+    at `T_BITEHIT` + 0.2).
+* **Strands** (12b): the flaps are glued where they lay at rest (the lure flaps' undersides to the earth, the shut flaps' palates to the gums) and the roar tears them free; more mucus off the lopsided lip (lip rim to gums, rim to the first deep tooth row, strings hanging from the tears), and
   every strand necks down further (to ~0.24 of its radius) before it snaps; the drool takes more stretch (snap 2.8-3.4).
 
 ## The VHS '80s look (style `vhs80`, the default for first-time visitors)

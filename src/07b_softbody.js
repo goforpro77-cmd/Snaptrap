@@ -149,7 +149,7 @@ function sbPetalStep(tt, h, targets) {
     const o = i * 4; targets(i, tt, tg);
     let acc = PET_W[0] * PET_W[0] * (tg[0] - A[o]) - 2 * PET_Z[0] * PET_W[0] * Wv[o], w0 = Wv[o] + acc * h, a0 = A[o] + w0 * h;
     if (a0 < PET_STOP) { a0 = PET_STOP; if (w0 < 0) w0 = -0.3 * w0; }                                   // the jaws meet: a hard stop, a little bounce
-    else if (a0 > 2.84) { a0 = 2.84; if (w0 > 0) w0 = -0.2 * w0; }                                       // flat on the ground
+    else if (a0 > 3.1) { a0 = 3.1; if (w0 > 0) w0 = -0.2 * w0; }                                         // flat on the ground
     let par = -(w0 - Wv[o]) / h; if (par > 500) par = 500; else if (par < -500) par = -500;              // what the hinge did, as the bones feel it (rotation.x = -a)
     Wv[o] = w0; A[o] = a0;
     for (let k = 1; k < 4; k++) {

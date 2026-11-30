@@ -59,23 +59,25 @@ function ropeTube(rings, mat) {
 const propLeafGeo = (() => { const g = new THREE.CircleGeometry(1, 7); const p = g.attributes.position;   // a pointed leaf, cupped along its midrib
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXYZ(i, x * 0.38 * (1 - 0.35 * y), y, 0.18 * x * x); } g.translate(0, 1, 0); g.computeVertexNormals(); return g; })();
 const VLEAF_N = 7;
-const vineLeaves = new THREE.InstancedMesh(propLeafGeo, new THREE.MeshLambertMaterial({ color: 0x5f7d38, side: THREE.DoubleSide }), 6 * VLEAF_N + 5);
+// the feelers' glands (the vines are the pit creature's own feelers: its skin, 07c `tentMat`, and wet glands that swell in a wave, `glandMat`)
+const vineLeaves = new THREE.InstancedMesh(glandGeo, glandMat, 6 * VLEAF_N + 5);
 vineLeaves.castShadow = true; vineLeaves.frustumCulled = false; scene.add(vineLeaves);
+{ const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < vineLeaves.count; i++) vineLeaves.setMatrixAt(i, z); }
 const vines = [
   { root: PIT.clone().addScaledVector(away, 1.15).addScaledVector(side, 0.45).setY(-0.7), t0: T_BURST, t1: T_TRIP + 0.05, tgt: "ankleL", r: 0.05, coil: 0.075, cutAt: T_SLASH, miss: true },
   { root: PIT.clone().addScaledVector(away, 1.15).addScaledVector(side, -0.45).setY(-0.7), t0: T_BURST + 0.15, t1: T_TRIP + 0.12, tgt: "ankleR", r: 0.05, coil: 0.075 },
   { root: PIT.clone().addScaledVector(away, 0.95).addScaledVector(side, -0.35).setY(-0.8), t0: T_WRIST - 0.4, t1: T_WRIST, tgt: "wristL", r: 0.045, coil: 0.06, cutAt: T_ANCHOR - 0.2, tear: true },
   { root: PIT.clone().addScaledVector(away, 1.05).setY(-1.0), t0: T_WAIST - 0.45, t1: T_WAIST, tgt: "waist", r: 0.06, coil: 0.25 },
-  { root: PIT.clone().addScaledVector(away, 0.95).addScaledVector(side, 0.3).setY(-0.9), t0: T_EDGE - 0.25, t1: T_EDGE + 0.15, tgt: "chest", r: 0.055, coil: 0.22, cutAt: T_BITEHIT + 0.2 },
-  { root: PIT.clone().addScaledVector(away, 0.6).addScaledVector(side, 0.9).setY(-1.6), t0: T_BITE - 0.35, t1: T_BITE, tgt: "neck", r: 0.04, coil: 0.09, cutAt: T_BITEHIT + 0.2 },
+  // (they take her only at the ankles, the wrists and the waist) one hauls her left wrist up at the bite (she bites it through)
+  { root: PIT.clone().addScaledVector(away, 0.6).addScaledVector(side, 0.9).setY(-1.6), t0: T_BITE - 0.35, t1: T_BITE, tgt: "wristL", r: 0.04, coil: 0.06, cutAt: T_BITEHIT + 0.2 },
 ].map((v, i) => {
   { const dx = v.root.x - PIT.x, dz = v.root.z - PIT.z, h = Math.hypot(dx, dz) || 1, rw = funnelR(v.root.y) - 0.05;   // rooted in the funnel wall, not out in the hole where she hangs
     v.root.x = PIT.x + dx / h * rw; v.root.z = PIT.z + dz / h * rw; }
   const im = new THREE.InstancedMesh(new THREE.ConeGeometry(0.016, 0.07, 4), M.tooth, THORN_N); im.castShadow = true; im.frustumCulled = false; scene.add(im);
-  return { ...v, mesh: ropeTube(72, M.vine), stub: ropeTube(24, M.vine), thorns: im, i };
+  return { ...v, mesh: ropeTube(72, tentMat), stub: ropeTube(24, tentMat), thorns: im, i };
 });
 // the whip that misses: a vine that cracks past her head and smacks the log
-const whipVine = ropeTube(48, M.vine);
+const whipVine = ropeTube(48, tentMat);
 // claw furrows in the dirt along the drag line, and scrape marks on the lip
 const furrows = [];
 { const mat = lam(0x3a3020);

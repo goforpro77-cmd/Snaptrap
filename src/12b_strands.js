@@ -10,8 +10,8 @@ let strandMesh = null, strandLastT = null, strandNow = 0;
 const _sa = new V(), _sb = new V(), _sp = new V();
 function addStrand(set, A, B, o = {}) { strands.push({ set, A, B, L0: o.L0 || 0, slack: o.slack || 1.2, snap: o.snap || 1.9, r0: o.r0 || 0.01, col: o.col || [0.95, 0.78, 0.74], always: !!o.always, hit: o.hit || 0, broken: false,
   p: new Float32Array(STR_H * 6), q: new Float32Array(STR_H * 6), a0: new V(), b0: new V(), a1: new V(), b1: new V(), vis: true, i: strands.length }); }
-const petalAnchor = (i, u, v, inner) => { const z = v * PETAL_LEN, k = z < PB_Z[1] ? 0 : z < PB_Z[2] ? 1 : z < PB_Z[3] ? 2 : 3, bone = petals[i].userData.bones[k];
-  const lp = petalPoint(u, v, inner); lp.z -= PB_Z[k]; lp.y += inner ? -0.005 : 0.005; return (out) => out.copy(lp).applyMatrix4(bone.matrixWorld); };
+const petalAnchor = (i, u, v, inner) => { const f = FLAPS[i], z = v * f.len, k = z < PB_F[1] * f.len ? 0 : z < PB_F[2] * f.len ? 1 : z < PB_F[3] * f.len ? 2 : 3, bone = petals[i].userData.bones[k];
+  const lp = flapPoint(f, u, v, inner); lp.z -= PB_F[k] * f.len; lp.y += inner ? -0.005 : 0.005; return (out) => out.copy(lp).applyMatrix4(bone.matrixWorld); };
 const lobeAnchor = (ring, i) => (out) => { const m = ring.children[i % ring.children.length]; return out.set(m.position.x * 0.7, -0.03, m.position.z * 0.7).applyMatrix4(ring.matrixWorld); };
 const stoAnchor = (lon, lat) => { const ph = 2 * Math.PI * lon, th = Math.PI * (1 - lat), d = new V(-Math.cos(ph) * Math.sin(th) * STO_R.x, Math.cos(th) * STO_R.y, Math.sin(ph) * Math.sin(th) * STO_R.z).normalize();
   return (out) => stoWallAt(d, strandNow, out).lerp(STO, 0.012); };                // rooted on the simulated wall, a hair inside it
@@ -39,17 +39,20 @@ const SETS = {
 };
 function buildStrands() {
   const sap = [0.5, 0.56, 0.3], drool = [0.95, 0.8, 0.78], mucus = [0.92, 0.86, 0.6];
-  // 1. the petals' undersides are glued to the earth: the roar tears them free in strings
+  // 1. the lip flaps are glued where they lay: the lure flaps' undersides to the earth, the shut flaps' wet palates to the gums under them.
+  //    The roar tears them free in strings
   const save = petals.map((p) => [p.rotation.x, ...p.userData.bones.map((b) => b.rotation.x)]);
-  petals.forEach((p) => { p.rotation.x = -2.78; p.userData.bones.forEach((b) => (b.rotation.x = 0)); });
+  petals.forEach((p) => { p.rotation.x = -p.userData.f.rest; p.userData.bones.forEach((b) => (b.rotation.x = 0)); });
   pitGroup.updateMatrixWorld(true);
   const r = rnd(909);
-  petals.forEach((p, i) => {
-    for (const [u, v] of [[-0.45 + 0.2 * r(), 0.55 + 0.1 * r()], [0.35 + 0.2 * r(), 0.8 + 0.08 * r()], [(r() - 0.5) * 0.3, 0.35 + 0.1 * r()]]) {
+  petals.forEach((p, i) => { const f = p.userData.f;
+    if (f.lure) for (const [u, v] of [[-0.45 + 0.2 * r(), 0.55 + 0.1 * r()], [0.35 + 0.2 * r(), 0.8 + 0.08 * r()], [(r() - 0.5) * 0.3, 0.35 + 0.1 * r()]]) {
       const A = petalAnchor(i, u, v, false), g = A(new V()).setY(0.0), gx = g.x, gz = g.z, rr = Math.hypot(gx - PIT.x, gz - PIT.z);
       const G = (out) => { const uu = clamp((rr - RIM) / 2.2, 0, 1); return out.set(gx, 0.012 + (pitGroup.userData.heave || 0) * Math.pow(1 - uu, 2), gz); };
       addStrand("maw", A, G, { slack: 1.12, snap: 1.75, r0: 0.008, col: sap, hit: 1 });
     }
+    else for (let k = 0; k < (f.shriv ? 1 : 3); k++) { const u = (r() - 0.5) * 1.3, v = 0.08 + 0.12 * r(), th = f.az + 0.35 * u * f.wid / RIM, ph = -2.2 - 0.4 * r();
+      addStrand("maw", petalAnchor(i, u, v, true), (out) => ringPoint(LIP_SH.gum, GUM_R0, GUM_T, th, ph, 0.004, out).applyMatrix4(pitGroup.userData.gum.matrixWorld), { slack: 1.15, snap: 2.2, r0: 0.009, col: k % 2 ? sap : drool }); }
   });
   petals.forEach((p, i) => p.rotation.x = save[i][0]);
   // 2. drool from the lip and the gums to the teeth below, and from the first row to the second
@@ -59,7 +62,7 @@ function buildStrands() {
   tips0.forEach((tp, k) => { if (k % 3 || !far(tp.a)) return; let best = null, bd = 9; for (const t5 of tips5) { const d = Math.abs(Math.atan2(Math.sin(t5.a - tp.a), Math.cos(t5.a - tp.a))); if (d < bd) { bd = d; best = t5; } } if (!best) return;
     addStrand("maw", (out) => out.copy(tp.p).applyMatrix4(teethRings[0].matrixWorld), (out) => out.copy(best.p).applyMatrix4(teethRings[5].matrixWorld), { slack: 1.25, snap: 2.8, r0: 0.01, col: drool, hit: 2 }); });
   // 3. from each petal's wet inner face down to the gums
-  petals.forEach((p, i) => { const a = herAz + ((i + 0.5) / PETALS) * Math.PI * 2, s = i % 2 ? 1 : -1;
+  petals.forEach((p, i) => { const a = p.userData.f.az, s = i % 2 ? 1 : -1;
     addStrand("maw", petalAnchor(i, 0.35 * s, 0.16, true), (out) => out.set(Math.cos(a + s * 0.05) * (RIM - 0.04), -0.02, Math.sin(a + s * 0.05) * (RIM - 0.04)).applyMatrix4(pitGroup.matrixWorld), { slack: 1.15, snap: 2.6, r0: 0.013, col: drool }); });
   // 3b. the lopsided lip's mucus (it is all stretch: the lip and the gums breathe against each other, sections of them twitch, the sag side
   //     lags, so these draw out thin and snap and join up again while it waits): webs from the lip's wet rim to the gums, ropes from the
@@ -85,7 +88,7 @@ function buildStrands() {
   const goo = [0.86, 0.9, 0.66], slobber = [0.98, 0.84, 0.86];
   tips0.forEach((tp, k) => { if (k % 2 !== 1 || !far(tp.a)) return; const a = tp.a + (r() - 0.5) * 0.2, rad = RIM - 0.05;
     addStrand("maw80", (out) => { const sc = pitGroup.userData.gum.scale.x; return out.set(Math.cos(a) * rad * sc, -0.05, Math.sin(a) * rad * sc).applyMatrix4(pitGroup.matrixWorld); }, (out) => out.copy(tp.p).applyMatrix4(teethRings[0].matrixWorld), { slack: 1.5 + 0.4 * r(), snap: 2.8, r0: 0.016 + 0.008 * r(), col: slobber, hit: 2 }); });
-  petals.forEach((p, i) => { const a = herAz + ((i + 0.5) / PETALS) * Math.PI * 2, sg = i % 2 ? -1 : 1;
+  petals.forEach((p, i) => { const a = p.userData.f.az, sg = i % 2 ? -1 : 1;
     addStrand("maw80", petalAnchor(i, 0.3 * sg, 0.3, true), (out) => out.set(Math.cos(a - sg * 0.08) * (RIM - 0.06), -0.03, Math.sin(a - sg * 0.08) * (RIM - 0.06)).applyMatrix4(pitGroup.matrixWorld), { slack: 1.3, snap: 2.9, r0: 0.017, col: slobber });
     addStrand("maw80", petalAnchor(i, -0.2 * sg, 0.55, true), petalAnchor(i, 0.25 * sg, 0.62, true), { slack: 1.6, snap: 3.2, r0: 0.011, col: slobber, always: i % 3 === 0 }); });
   for (let i = 0; i < 6; i++) addStrand("throat80", lobeAnchor(throatRing, i * 2 + 1), lobeAnchor(throatRing, i * 2 + 6), { slack: 1.4, snap: 2.0, r0: 0.016, col: goo });
