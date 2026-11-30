@@ -58,7 +58,7 @@ function updateWear(tt, P) {
     if (ang > lim) _wq2.slerp(_wq.identity(), 1 - lim / Math.max(ang, 1e-4));
     m.quaternion.copy(_wq2).multiply(u.rest).multiply(_wq.setFromAxisAngle(_xA, (0.12 + 0.3 * fl) * (1 - 0.8 * WEAR.wet) * Math.sin(tt * (6 + 4 * fl) + u.ph)));
     const k = sm(u.from, u.from + 0.12, a); m.scale.set(1, 0.35 + 0.65 * k, 1);
-    _wc.copy(u.col).multiplyScalar(1 - 0.35 * WEAR.grime - 0.3 * WEAR.wet); _wc.lerp(new THREE.Color(0x4a4a22), 0.5 * WEAR.acid); m.material.color.copy(_wc);
+    _wc.copy(u.col).multiplyScalar(1 - 0.25 * WEAR.grime - 0.15 * WEAR.wet); _wc.lerp(new THREE.Color(0x4a4a22), 0.5 * WEAR.acid); m.material.color.copy(_wc);
   }
 }
 window.__wear = { WEAR, wearAt };

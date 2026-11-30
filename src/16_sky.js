@@ -47,7 +47,7 @@ const duskFill = new THREE.DirectionalLight(0x8a86e0, 0); duskFill.position.copy
 const faceGlow = new THREE.PointLight(0xff5a3a, 0, 7, 1.6); if (window.__envFace) faceGlow.position.copy(window.__envFace).addScaledVector(window.__envFace.clone().sub(CLEAR_C).setY(0).normalize(), -1.6).setY(1.2); scene.add(faceGlow);
 moon.shadow.normalBias = 0.025;                                          // the low dusk sun grazes the flagstones: no acne stripes
 const DUSK = { fog: new THREE.Color(0x3c3660), haze: new THREE.Color(0x5e4280), fogMul: 0.32 };
-const _fogTmp = new THREE.Color();
+const _fogTmp = new THREE.Color(), _gutSky = new THREE.Color(0xffb4a0), _gutGround = new THREE.Color(0x8a3a30);
 S.sky = "dusk";                                                          // the default; 17_game.js restores a saved preference after this runs
 function applySky(t, real) {
   const m = S.sky;
@@ -58,6 +58,8 @@ function applySky(t, real) {
   hemi.intensity = (L[0] + f * 0.9) * (1 - (dusk ? 0.85 : 0.6) * inside);
   moon.intensity = (L[1] + f * 2.2) * (1 - inside); moon.color.set(dusk ? 0xffc286 : m === "ash" ? 0xff9a6a : 0xd0dcff);
   hemi.color.set(dusk ? 0x8490b8 : m === "ash" ? 0x7a3a2a : 0xa8b8d8); hemi.groundColor.set(dusk ? 0x3e4228 : 0x30241a);
+  // inside the plant the sky is gone: a warm flesh-coloured ambient takes over so she reads instead of going to a dark silhouette
+  if (inside > 0.01) { const g = sm(T_GULP - 0.6, T_GULP + 0.4, t) * inside; hemi.color.lerp(_gutSky, g); hemi.groundColor.lerp(_gutGround, g); hemi.intensity = lerp(hemi.intensity, 0.62, g); }
   duskFill.intensity = dusk ? 0.22 * (1 - inside) : 0;
   // the lantern: steady, then on its side, then guttering out in the aftermath
   let lamp = L[2] * (0.92 + 0.08 * Math.sin(real * 23) * Math.sin(real * 7.1));
