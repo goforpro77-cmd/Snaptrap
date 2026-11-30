@@ -255,7 +255,7 @@ window.__ca = (() => {
         objVerts(o, (x, y, z) => { if (inBox(x, y, z)) { const s = sdSet(held[nm] ? noHands : all, held[nm] ? /chest|hips|thigh|shin|head|upper/ : ALLP, x, y, z); if (s < 0) hit('prop', nm + '>her', -s, { p: [x, y, z] }); }
           if (nm === 'tooth' && !(tt >= W.T_ALL.T_TOOTH)) return;
           if (nm === 'machete' && tt >= W.T_ALL.T_ANCHOR && tt < W.T_ALL.T_POP + 0.1 && window.__st.branch === 'taken') return;   // driven into the lip: buried on purpose
-          hit('prop', nm + '>ground', groundDepth(x, y, z) - (Math.hypot(x - PIT.x, z - PIT.z) < RIM ? 0.03 : 0), { p: [x, y, z] }); hit('prop', nm + '>log', logDepth(x, y, z), { p: [x, y, z] }); }); }
+          const rp = Math.hypot(x - PIT.x, z - PIT.z); hit((y < 0 && rp < RIM + 0.35) || Math.abs(rp - RIM - 0.05) < 0.14 ? 'pitEdge' : 'prop', nm + '>ground', groundDepth(x, y, z), { p: [x, y, z] }); hit('prop', nm + '>log', logDepth(x, y, z), { p: [x, y, z] }); }); }
     }
     if (has('maw') && (inPit || (tt > 12.9 && tt < 22))) {
       const pg = W.pitGroup, pname = (m) => (W.petals.some((h) => under(m, h)) ? 'petal' : W.teethRings.some((r) => under(m, r)) ? 'teeth' : m === pg.userData.funnel ? 'funnel' : m === pg.userData.lip ? 'lip' : m === pg.userData.gum ? 'gum' : under(m, pg.userData.nodules) ? 'nodule' : 'pit:' + (m.name || m.type));

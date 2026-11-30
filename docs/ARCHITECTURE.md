@@ -53,6 +53,17 @@ Act IV collisions: `node tools/clip_check.js --html build.html [--t0 19.3 --t1 3
 vertex of her pokes out of the funnel, gullet or stomach walls (and into the sphincter lobes); `--at t1,t2` dumps single steps.
 It also reports the stomach's tentacles (every drawn ring as a sphere) against her body proxy and against the stomach wall.
 
+Whole-film collisions: `node tools/clip_all.js --html build.html [--models ps1] [--dt 0.05] [--esc 13,16.6] [--only ground,log,self,gear,vine,prop,maw] [--at t1,t2]`
+steps whole frames over 0..48.4 s and both escape branches and reports, per category and part, how deep anything goes through: her vertices under
+the floor / in the log, forearms / shins / tail / hair through her own body (her CPU-skinned triangles as the surface, the proxy for deep insides;
+penetration already present at rest, t = 0.5, is the baseline), skin through garments (noisy: layered clothes read as skin-through), the pack in her
+back, the hat brim, vines and props against her / the ground / the log, and teeth / petals / lip / gums / funnel vertices inside her (Act II-III).
+`pitEdge` (the lip ring and under it) is reported but not counted: the lip is the maw check's, the funnel wall below it `clip_check.js --t0 13.4 --t1 19.35`'s.
+The fixes live in the rig post-pass (10a_layer.js, end of `legIKPass`): `selfPass` (legs apart about the hip-ankle line or at the hip, forearms out
+of her body), `contactPass` (body lift, then limbs, ears, hair, tail and a held machete swung onto the floor / the log / the lip ring), plus
+`uncrossFeet` on the foot targets; `herContain` also keeps her trunk, legs, arms and tail off the funnel wall while she hangs (Act III), and
+`lipYield` (12_maw_anim.js) dents the lip and gums where she lies on them.
+
 Camera checks: `node tools/cam_survey.js --html build.html --out DIR --label x [--shots-only] [--sheets] [--follow]` scores the
 directed shot (and, without `--shots-only`, a ring of candidate lenses round her) every 0.25 s by her visibility (mask render),
 frame fill, head visibility, exposure and free-space clearance, writes a per-shot CSV and per-beat contact sheets.
