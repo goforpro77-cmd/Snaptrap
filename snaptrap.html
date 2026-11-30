@@ -4784,6 +4784,8 @@ const vines = [
   { root: PIT.clone().addScaledVector(away, 0.95).addScaledVector(side, 0.3).setY(-0.9), t0: T_EDGE - 0.25, t1: T_EDGE + 0.15, tgt: "chest", r: 0.055, coil: 0.22, cutAt: T_BITEHIT + 0.2 },
   { root: PIT.clone().addScaledVector(away, 0.6).addScaledVector(side, 0.9).setY(-1.6), t0: T_BITE - 0.35, t1: T_BITE, tgt: "neck", r: 0.04, coil: 0.09, cutAt: T_BITEHIT + 0.2 },
 ].map((v, i) => {
+  { const dx = v.root.x - PIT.x, dz = v.root.z - PIT.z, h = Math.hypot(dx, dz) || 1, rw = funnelR(v.root.y) - 0.05;   // rooted in the funnel wall, not out in the hole where she hangs
+    v.root.x = PIT.x + dx / h * rw; v.root.z = PIT.z + dz / h * rw; }
   const im = new THREE.InstancedMesh(new THREE.ConeGeometry(0.016, 0.07, 4), M.tooth, THORN_N); im.castShadow = true; im.frustumCulled = false; scene.add(im);
   return { ...v, mesh: ropeTube(72, M.vine), stub: ropeTube(24, M.vine), thorns: im, i };
 });
@@ -5394,14 +5396,14 @@ function gaitFoot(g, i, t) {
     const tm = g.t0 + (k + (1 + g.sw) / 2 - g.sw + off) * g.Tc;
     if (g.start && g.t0 + (k + off) * g.Tc < g.tStart) return { p: g.start[i].clone(), yaw: g.start.yaw };
     if (g.end && tm > g.tEnd) return { p: g.end[i].clone(), yaw: g.end.yaw };
-    const yaw = g.yawAt(tm); return { p: g.hipAt(tm).addScaledVector(rightOf(yaw), (i ? 1 : -1) * g.width).setY(FOOT_Y), yaw };
+    const yaw = g.yawAt(tm), p = g.hipAt(tm).addScaledVector(rightOf(yaw), (i ? 1 : -1) * g.width); return { p: p.setY(FOOT_Y + logTop(p.x, p.z)), yaw };   // a step that lands on the log lands on top of it
   };
   const ra = (A, B) => clamp(A.p.distanceTo(B.p) / 0.4, 0, 1) * (g.roll ?? 1);
   const TOE = 0.55, HEEL = -0.28;
   if (f < g.sw) {                                                          // swing: toe-off → heel strike, lifted over the ground
     const A = plant(n - 1), B = plant(n), q = f / g.sw, e = q * q * q * (q * (q * 6 - 15) + 10), k = ra(A, B);
     const a0 = toePivot(A.p, A.yaw, TOE * k), a1 = heelPivot(B.p, B.yaw, HEEL * k), p = a0.lerp(a1, e);
-    p.y += g.lift * k * Math.sin(Math.PI * Math.pow(q, 0.8));
+    p.y += g.lift * k * Math.sin(Math.PI * Math.pow(q, 0.8)); p.y = Math.max(p.y, FOOT_Y + logTop(p.x, p.z, 0.08));   // the swing clears the log
     return { p, yaw: A.yaw + wrapA(B.yaw - A.yaw) * e, pitch: lerp(TOE, HEEL, sm(0.1, 0.85, q)) * k, swing: 1 - Math.abs(2 * q - 1) };
   }
   const B = plant(n), q = (f - g.sw) / (1 - g.sw), kin = ra(plant(n - 1), B), kout = ra(B, plant(n + 1));
@@ -5580,10 +5582,12 @@ function logTop(x, z, extra = 0, soft = 0) {                                    
 }
 const _logSamp = [[-0.86, 0.05, 0.06, 0.25], [-0.43, 0.07, 0.09, 0.25], [0, 0.12, 0.2, 0.05], [0.4, 0.14, 0.2, 0.1], [0.72, 0.1, 0.25, 0.1]];   // along the body (+ = toward her head), radius, rest height, extra softening
 function logLayer(P, t) {
-  if (t < T_TRIP + 0.3 || t >= T_EDGE + 0.3 || (escapeAt !== null && t >= escapeAt + 0.4)) return;
+  const crawl = escapeAt !== null && branch === "escaped";                 // breaking free before the lip: she crawls off over the log too
+  if (t < T_TRIP + 0.3 || (escapeAt === null && t >= T_EDGE + 0.3) || (escapeAt !== null && t >= escapeAt + (crawl ? 1.4 : 0.4))) return;
+  const fade = escapeAt === null ? 1 : crawl ? 1 - sm(escapeAt + 0.8, escapeAt + 1.4, t) : 1 - sm(escapeAt + 0.15, escapeAt + 0.4, t);
   const fw = fwdOf(P.yaw), sd = rightOf(P.yaw), L = _logSamp.map(([o, r, y0, soft]) => {
     let m = 0; for (const lat of [-0.12, 0, 0.12]) { const x = P.hip.x + fw.x * o + sd.x * lat, z = P.hip.z + fw.z * o + sd.z * lat; m = Math.max(m, logTop(x, z, r, soft)); }
-    return Math.max(0, m + r - y0) * (escapeAt !== null ? 1 - sm(escapeAt + 0.15, escapeAt + 0.4, t) : 1); });
+    return Math.max(0, m + r - y0) * fade; });
   if (Math.max(...L) <= 0) return;
   const [lf, lk, lh, lc, lhd] = L, smax = (a, b, k = 0.06) => { const h = clamp(0.5 + 0.5 * (a - b) / k, 0, 1); return lerp(b, a, h) + k * h * (1 - h); };
   const Lh = smax(lh, smax(0.55 * lc, 0.45 * lk));
@@ -5615,10 +5619,22 @@ function overlapLayer(P, t) {
   P.lEl = Math.min(-0.02, P.lEl + 0.6 * drop); P.rEl = Math.min(-0.02, P.rEl + 0.6 * drop);
   P.tailBase += cl(0.02 * wp0, -0.25, 0.25);
 }
+/* planted feet never cross under her: turning on the spot (the creep, the crouch by the pack) used to leave one foot on the wrong side
+   of the other until it stepped, the shins grinding through each other. Each foot keeps to its own side of her hips' heading. */
+const FEET_SEP = 0.17;
+function uncrossFeet(P) {
+  const L = P.ikFootL, Rr = P.ikFootR, r = rightOf(P.yaw);
+  for (const [F, sg] of [[L, -1], [Rr, 1]]) { if (!F || F.w <= 0) continue;   // and each on its own side of her hips (scooted in under her, a foot went into the other thigh)
+    const s = sg * F.p.clone().sub(P.hip).dot(r); if (s < 0.07) F.p = F.p.clone().addScaledVector(r, sg * (0.07 - s) * F.w); }
+  if (!L || !Rr || L.w <= 0 || Rr.w <= 0) return;
+  const s = Rr.p.clone().sub(L.p).dot(r); if (s >= FEET_SEP) return;
+  const d = (FEET_SEP - s) / 2 * Math.min(L.w, Rr.w);
+  L.p = L.p.clone().addScaledVector(r, -d); Rr.p = Rr.p.clone().addScaledVector(r, d);
+}
 function pose(t) {
   const P = poseRaw(t);
   blendJumps(P, t); overlapLayer(P, t); logLayer(P, t);
-  feetLayer(P, t); handLayer(P, t); lifeLayer(P, t); lookLayer(P, t);
+  feetLayer(P, t); uncrossFeet(P); handLayer(P, t); lifeLayer(P, t); lookLayer(P, t);
   const r = Math.hypot(P.hip.x - PIT.x, P.hip.z - PIT.z); P.ground = r > RIM + 0.2 && P.hip.y > 0;
   return P;
 }
@@ -5652,6 +5668,7 @@ function legIKPass(P, t) {
   const legs = [R.legL, R.legR];
   for (const L of legs) { L.hp.rotation.set(L.hp.rotation.x, 0, 0); L.kn.rotation.set(L.kn.rotation.x, 0, 0); L.ft.rotation.set(L.ft.rotation.x, 0, 0); }   // drop last frame's IK twist: FK is x-only
   char.updateMatrixWorld(true);
+  contactBody(P, t);
   legs.forEach((L, i) => {
     const ik = i ? P.ikFootR : P.ikFootL;
     if (ik && ik.w > 0) {
@@ -5670,6 +5687,134 @@ function legIKPass(P, t) {
       L.ft.rotateX((s.z > 0 ? -1 : 1) * Math.asin(clamp(-p.y / Math.abs(s.z), 0, 0.9))); L.ft.updateWorldMatrix(true, false);
     }
   });
+  selfPass(P, t);
+  contactPass(P, t);
+  if (escapeAt !== null || t < T_IN) { legsApart(P); contactPass(P, t); }   // the floor may have pushed them together, and apart may be into the log
+}
+/* ---------- contactPass(P, t): nothing of her goes into the clearing floor or the log. Runs last in legIKPass (so on every applyPose,
+   a pure function of the pose). Her hips, chest and head (and knees, which carry her when she kneels) lift the whole body onto the
+   surface; then each limb is swung at its root joint just far enough that its joints sit on the surface instead of in it: thigh for the
+   knee, shin for the boot, upper arm for the elbow, forearm for the hand, wrist for a held machete's blade, each tail bone for the next.
+   Over the hole itself nothing is touched (the funnel's business: herContain); the lip ring counts as ground. ---------- */
+const CT_SKIP = RIM - 0.02, _ctA = new V(), _ctB = new V(), _ctC = new V(), _ctQ = new THREE.Quaternion(), _ctP = new THREE.Quaternion(), _ctQ2 = new THREE.Quaternion();
+function surfLift(p, rad) {                                                // how far (up) a sphere at p has to move to rest on the floor, the lip / the log
+  const rp = Math.hypot(p.x - PIT.x, p.z - PIT.z); if (rp < CT_SKIP) return 0;
+  let need = (rp < RIM + 0.3 ? groundH(p.x, p.z) : 0) + rad - p.y;
+  const dx = p.x - LOG.x, dz = p.z - LOG.z, l = dx * side.x + dz * side.z;
+  if (Math.abs(l) < LOG_HALF + rad * 0.5) { const s = dx * away.x + dz * away.z, m = LOG_R + rad; if (Math.abs(s) < m) need = Math.max(need, 0.2 + Math.sqrt(m * m - s * s) - p.y); }
+  return need;
+}
+function swingTo(bone, p, q) {                                            // turn bone (about its origin) so the world point p heads for q
+  bone.updateWorldMatrix(true, false); const o = bone.getWorldPosition(_ctA), a = _ctB.copy(p).sub(o), b = _ctC.copy(q).sub(o); if (a.lengthSq() < 1e-8 || b.lengthSq() < 1e-8) return;
+  _ctQ.setFromUnitVectors(a.normalize(), b.normalize()); bone.parent.getWorldQuaternion(_ctP); _ctQ2.copy(_ctP).invert().multiply(_ctQ).multiply(_ctP);
+  bone.quaternion.premultiply(_ctQ2); bone.updateWorldMatrix(false, true);
+}
+function swingUp(bone, p, need) {                                          // turn bone (about its origin) so the world point p rises by need
+  bone.updateWorldMatrix(true, false); const o = bone.getWorldPosition(_ctA), a = _ctB.copy(p).sub(o), L = a.length(); if (L < 1e-4) return;
+  const b = _ctC.copy(a); b.y += need; const hz = Math.hypot(a.x, a.z);
+  if (b.y > L) b.y = L;                                                     // can only reach straight up
+  const h2 = Math.sqrt(Math.max(0, L * L - b.y * b.y)), f = hz > 1e-5 ? h2 / hz : 0; b.x = a.x * f; b.z = a.z * f; if (hz <= 1e-5) return;
+  _ctQ.setFromUnitVectors(a.normalize(), b.normalize());
+  bone.parent.getWorldQuaternion(_ctP); _ctQ2.copy(_ctP).invert().multiply(_ctQ).multiply(_ctP);
+  bone.quaternion.premultiply(_ctQ2); bone.updateWorldMatrix(false, true);
+}
+const _ctHead = new V(0, 0.1, 0.02), _ctCrown = new V(0, 0.16, -0.04), _ctToe = new V(0, -0.035, 0.13), _ctHeel = new V(0, -0.04, -0.05), _ctTip = new V(0, -0.5, 0), _ctTail = new V(0, -0.1, 0), _ctShin = new V(0, -0.22, 0), _ctEar = new V(0, 0.13, 0), _ctHair = new V(0, -0.08, 0);
+const ctOn = (t) => escapeAt !== null || t < T_IN - 0.3;                // then she is in the creature (herContain)
+const wpt = (o, v, out = new V()) => (v ? out.copy(v).applyMatrix4(o.matrixWorld) : o.getWorldPosition(out));
+function contactBody(P, t) {                                               // before the leg IK, so planted feet stay planted
+  if (!ctOn(t)) return;
+  let lift = 0;
+  for (const [o, v, r] of [[R.pelvis, null, 0.12], [R.spine, null, 0.12], [R.neck, null, 0.1], [R.head, _ctHead, 0.11], [R.head, _ctCrown, 0.1], [R.legL.kn, null, 0.065], [R.legR.kn, null, 0.065]]) lift = Math.max(lift, surfLift(wpt(o, v), r));
+  if (lift > 1e-4) { char.position.y += lift; char.updateMatrixWorld(true); }
+}
+function contactPass(P, t) {
+  if (!ctOn(t)) return;
+  char.updateMatrixWorld(true);
+  // legs: knee (thigh), then ankle / toe / heel (shin); standing, the soles are legIKPass's
+  for (const L of [R.legL, R.legR]) {
+    const ik = L === R.legL ? P.ikFootL : P.ikFootR, planted = P.ground && ik && ik.w > 0.5;
+    let n = surfLift(wpt(L.kn), 0.065); if (n > 1e-4) swingUp(L.hp, wpt(L.kn), n);
+    n = 0; let at = null; for (const [o, v, r] of planted ? [[L.kn, _ctShin, 0.06]] : [[L.ft, null, 0.055], [L.ft, _sole[0], 0.006], [L.ft, _sole[1], 0.006], [L.kn, _ctShin, 0.06]]) { const p = wpt(o, v), k = surfLift(p, r); if (k > n) { n = k; at = p; } }
+    if (n > 1e-4) swingUp(L.kn, at, n);
+  }
+  // arms: elbow (upper arm), then the hand and fingertips (forearm), then a held machete's blade (the wrist)
+  for (const A of [R.armL, R.armR]) {
+    let n = surfLift(wpt(A.el), 0.05); if (n > 1e-4) swingUp(A.sh, wpt(A.el), n);
+    n = 0; let at = null; for (const [o, r] of [[A.hand, 0.04], [A.fingers[1][1], 0.025], [A.fingers[3][1], 0.025]]) { const p = wpt(o), k = surfLift(p, r); if (k > n) { n = k; at = p; } }
+    if (n > 1e-4) swingUp(A.el, at, n);
+  }
+  if (gripAt(t, true) && t < T_ANCHOR + 0.5) {                            // the machete in her left hand: its blade neither in the dirt nor in her
+    const tip = wpt(R.armL.hand, _ctTip.clone().applyMatrix4(_mOff)), n = surfLift(tip, 0.02); if (n > 1e-4) swingUp(R.armL.hand, tip, n);
+    updateBodyProxy();
+    for (const f of [1, 0.65]) { const q = wpt(R.armL.hand, _ctTip.clone().multiplyScalar(f).applyMatrix4(_mOff)), o = q.clone();
+      for (let it = 0; it < 2; it++) for (let i = 0; i < BP.n; i++) { if (/L$/.test(BP.part[i]) && /Arm|hand|thumb/.test(BP.part[i])) continue;
+        const R0 = BP.r[i] + 0.02, d = capAxisDist(i, q.x, q.y, q.z); if (d < R0 && d > 1e-6) q.sub(_bpq).multiplyScalar(R0 / d).add(_bpq); }
+      if (q.distanceToSquared(o) > 1e-8) swingTo(R.armL.hand, o, q); }
+  }
+  // ears and hair locks lying on the dirt bend up off it
+  R.ears.forEach((e) => { const p = wpt(e, _ctEar), n = surfLift(p, 0.025); if (n > 1e-4) swingUp(e, p, n); });
+  R.hair.forEach((h) => { const p = wpt(h, _ctHair), n = surfLift(p, 0.03); if (n > 1e-4) swingUp(h, p, n); });
+  // the tail: each bone lifts the next joint (the last its tip) onto the surface
+  R.tail.forEach((b, i) => { const p = i < R.tail.length - 1 ? wpt(R.tail[i + 1]) : wpt(b, new V(0, -0.17, 0)), n = surfLift(p, 0.05); if (n > 1e-4) swingUp(b, p, n); });
+}
+
+/* ---------- selfPass(P, t): her limbs don't pass through her. Runs in legIKPass before contactPass, up to the swallow (the stomach fight
+   has its own, 10b). Knees are kept apart by turning each leg about its hip-ankle line (so a planted foot stays planted); elbows, forearms
+   and hands are swung out of her torso, legs and head (upper arm at the shoulder for the elbow, forearm at the elbow for the hand), the
+   capsules taken at about her skin (BP is sized to her widest vertex). ---------- */
+const _spA = new V(), _spB = new V(), _spU = new V(), _spK = new V(), _spD = new V(), _spX = new V(), _spQ = new THREE.Quaternion(), _spP = new THREE.Quaternion();
+function segClosest(p0, p1, q0, q1, outP, outQ) {                          // closest points of two segments (Ericson 5.1.9)
+  const d1 = _spA.subVectors(p1, p0), d2 = _spB.subVectors(q1, q0), r = _spX.subVectors(p0, q0), a = d1.dot(d1), e = d2.dot(d2), f = d2.dot(r);
+  let s0 = 0, t0 = 0;
+  if (a > 1e-9 && e > 1e-9) { const c = d1.dot(r), b = d1.dot(d2), den = a * e - b * b; s0 = den > 1e-9 ? clamp((b * f - c * e) / den, 0, 1) : 0; t0 = (b * s0 + f) / e;
+    if (t0 < 0) { t0 = 0; s0 = clamp(-c / a, 0, 1); } else if (t0 > 1) { t0 = 1; s0 = clamp((b - c) / a, 0, 1); } }
+  outP.copy(p0).addScaledVector(d1, s0); outQ.copy(q0).addScaledVector(d2, t0); return outP.distanceTo(outQ);
+}
+function kneeTo(L, delta) {                                                // turn the leg about its hip-ankle line so the knee moves by (the part of) delta
+  L.hp.updateWorldMatrix(true, true); const h = wpt(L.hp), a = wpt(L.ft), k = wpt(L.kn), u = _spU.subVectors(a, h);
+  if (u.lengthSq() < 1e-6) return; u.normalize();
+  const kp = _spK.subVectors(k, h); kp.addScaledVector(u, -kp.dot(u)); if (kp.lengthSq() < 4e-4) { swingTo(L.hp, k, k.clone().add(delta)); return; }
+  const kd = _spD.copy(kp).add(delta); kd.addScaledVector(u, -kd.dot(u));
+  const ang = Math.atan2(u.dot(_spX.crossVectors(kp, kd)), kp.dot(kd)); if (Math.abs(ang) < 1e-4) return;
+  _spQ.setFromAxisAngle(u, ang); L.hp.parent.getWorldQuaternion(_spP); const q = _spP.clone().invert().multiply(_spQ).multiply(_spP);
+  L.hp.quaternion.premultiply(q); L.hp.updateWorldMatrix(false, true);
+}
+const SP_AVOID = /chest|hips|thigh|shin|head|muzzle|neck|pouch/, _spC = new V(), _spE = new V(), _spM = new V();
+function outOfBody(p, r, skip) {                                           // where p (a sphere of radius r) has to go to clear her proxy (at ~skin), or null
+  const q = p.clone(); let moved = false;
+  for (let it = 0; it < 2; it++) for (let i = 0; i < BP.n; i++) { const nm = BP.part[i]; if (!SP_AVOID.test(nm) || (skip && skip.test(nm))) continue;
+    const R0 = BP.r[i] * 0.8 + r, d = capAxisDist(i, q.x, q.y, q.z); if (d < R0 && d > 1e-6) { q.sub(_bpq).multiplyScalar(R0 / d).add(_bpq); moved = true; } }
+  return moved ? q : null;
+}
+function legsApart(P) {                                                    // knees, shins and thighs apart
+  const L = R.legL, Rr = R.legR, fl = 1 - (P.ikFootL ? P.ikFootL.w : 0), fr = 1 - (P.ikFootR ? P.ikFootR.w : 0);
+  for (let it = 0; it < 3; it++) {
+    const hL = wpt(L.hp), kL = wpt(L.kn), aL = wpt(L.ft), hR = wpt(Rr.hp), kR = wpt(Rr.kn), aR = wpt(Rr.ft), mL = hL.clone().lerp(kL, 0.4), mR = hR.clone().lerp(kR, 0.4), uL = hL.clone().lerp(kL, 0.1), uR = hR.clone().lerp(kR, 0.1), tL = wpt(L.ft, _ctToe), tR = wpt(Rr.ft, _ctToe);
+    let pen = 0; const n = new V(), cL = new V(), cR = new V();
+    for (const [a0, a1, b0, b1, m, kn] of [[kL, aL, kR, aR, 0.13, true], [mL, kL, mR, kR, 0.165, true], [kL, aL, uR, kR, 0.15, false], [uL, kL, kR, aR, 0.15, false], [aL, tL, uR, kR, 0.13, false], [uL, kL, aR, tR, 0.13, false], [aL, tL, kR, aR, 0.12, false], [kL, aL, aR, tR, 0.12, false]]) {
+      const d = segClosest(a0, a1, b0, b1, _spC, _spE); if (m - d > pen) { pen = m - d; n.subVectors(_spC, _spE); cL.copy(_spC); cR.copy(_spE); } }
+    if (pen <= 0.003) return;
+    if (n.lengthSq() < 1e-8 || n.dot(_spX.subVectors(hL, hR)) < 0) n.subVectors(hL, hR);   // crossed over: back out the way they came
+    n.normalize();
+    // a planted leg turns about its hip-ankle line (the foot stays put), a free one swings at the hip
+    if (fl < 0.5) kneeTo(L, n.clone().multiplyScalar(pen * 0.55)); else swingTo(L.hp, cL, cL.clone().addScaledVector(n, pen * 0.55));
+    if (fr < 0.5) kneeTo(Rr, n.clone().multiplyScalar(-pen * 0.55)); else swingTo(Rr.hp, cR, cR.clone().addScaledVector(n, -pen * 0.55));
+  }
+}
+function selfPass(P, t) {
+  if (escapeAt === null && t >= T_IN) return;
+  char.updateMatrixWorld(true);
+  legsApart(P);
+  updateBodyProxy();
+  for (const [A, sfx] of [[R.armL, "L"], [R.armR, "R"]]) {
+    for (let it = 0; it < 2; it++) {
+      const el = wpt(A.el), q1 = outOfBody(el, 0.045, null); if (q1) { swingTo(A.sh, el, q1); updateBodyProxy(); }
+      const hd = wpt(A.hand), mid = wpt(A.el).lerp(hd, 0.5); let worst = null, wd = 0;
+      for (const [p, r] of [[hd, 0.04], [mid, 0.045], [wpt(A.fingers[1][1]), 0.025]]) { const q = outOfBody(p, r, null); if (q && q.distanceTo(p) > wd) { wd = q.distanceTo(p); worst = [p, q]; } }
+      if (worst) { swingTo(A.el, worst[0], worst[1]); updateBodyProxy(); }
+      if (!q1 && !worst) break;
+    }
+  }
 }
 /* ===== 10b_stomach_pose.js ===== */
 /* ---------- the stomach fight: her body against the tentacles (12c_tentacles.js) ----------
@@ -5985,14 +6130,26 @@ function placeLost(obj, M0, tau, v0, rest, restQ, flight) {
   q.multiply(_sq2.setFromAxisAngle(new V(1, 0, 0), settle));
   obj.position.copy(p); obj.quaternion.copy(q); obj.scale.set(1, 1, 1);
 }
+/* the lowest point of a prop (its meshes' vertices, in its own frame) once turned by q: so it can be set down on the ground exactly */
+function lowestY(obj, q) {
+  const key = q.toArray().map((x) => x.toFixed(5)).join(","); obj.userData.lowY = obj.userData.lowY || {}; if (obj.userData.lowY[key] !== undefined) return obj.userData.lowY[key];
+  const p0 = obj.position.clone(), q0 = obj.quaternion.clone(), par = obj.parent; obj.position.set(0, 0, 0); obj.quaternion.copy(q); obj.updateMatrix();
+  const inv = new THREE.Matrix4(); let m = 0; const v = new V();
+  obj.updateMatrixWorld(true); inv.copy(obj.matrixWorld).invert().premultiply(obj.matrix);
+  obj.traverse((o) => { if (!o.isMesh) return; const M = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), P = o.geometry.attributes.position;
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); if (v.y < m) m = v.y; } });
+  obj.position.copy(p0); obj.quaternion.copy(q0); obj.updateMatrix(); if (par) obj.updateMatrixWorld(true);
+  return (obj.userData.lowY[key] = m);
+}
 function lostPropsAt(tt) {
   if (hatLost(tt) && LOST.hat0) {
-    const rest = S2.clone().addScaledVector(away, 0.95).addScaledVector(side, 0.55).setY(0.02);
-    placeLost(R.hat, LOST.hat0, tt - T_HATOFF, 1.6, rest, new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, awayYaw + 2.1, 0.06, "YXZ")), 0.55);
+    const restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, awayYaw + 2.1, 0.06, "YXZ"));
+    const rest = S2.clone().addScaledVector(away, 0.95).addScaledVector(side, 0.55).setY(0.003 - lowestY(R.hat, restQ));   // the brim's lowest edge on the dirt, not in it
+    placeLost(R.hat, LOST.hat0, tt - T_HATOFF, 1.6, rest, restQ, 0.55);
   } else if (R.hat.parent !== R.hatAnchor) { R.hatAnchor.add(R.hat); R.hat.position.set(0, 0, 0); R.hat.quaternion.identity(); }
   if (packLost(tt) && LOST.pack0) {
     const restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 - 0.1, awayYaw + 0.7, 0, "YXZ"));
-    const rest = PIT.clone().addScaledVector(away, RIM + 0.4).addScaledVector(side, 0.75).setY(0.085).sub(new V(0, -0.175, -0.085).applyQuaternion(restQ));
+    const rest = PIT.clone().addScaledVector(away, RIM + 0.4).addScaledVector(side, 0.75).sub(new V(0, -0.175, -0.085).applyQuaternion(restQ).setY(0)).setY(0.003 - lowestY(R.pack, restQ));
     placeLost(R.pack, LOST.pack0, tt - T_PACKOFF, 0.9, rest, restQ, 0.45);
   } else if (R.pack.parent !== R.packAnchor) { R.packAnchor.add(R.pack); R.pack.position.set(0, 0, 0); R.pack.quaternion.identity(); }
   (R.packStraps || []).forEach((m) => { m.visible = !packLost(tt); });
@@ -6242,11 +6399,12 @@ function gutDepth(x, y, z, tt) {
 }
 const _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _ho = new V(), _hp0 = new V(), _hn0 = new V(), _hv0 = new V(), _hv1 = new V();
 /* swing bone (about its own origin) so the proxy capsule ends ids come inside by at least their radius + IN */
-function swingIn(bone, ids, tt, maxA) {
+function swingIn(bone, ids, tt, maxA, yMax = 1e9) {
   for (let it = 0; it < 3; it++) {
     let worst = 0;
     for (const i of ids) { const d0 = BP.defs[i], e = d0[10].matrixWorld.elements, lx = d0[4], ly = d0[5], lz = d0[6];   // the capsule's far end, as posed now
-      const x = e[0] * lx + e[4] * ly + e[8] * lz + e[12], y = e[1] * lx + e[5] * ly + e[9] * lz + e[13], z = e[2] * lx + e[6] * ly + e[10] * lz + e[14], d = gutDepth(x, y, z, tt) - BP.r[i] - 0.012;
+      const x = e[0] * lx + e[4] * ly + e[8] * lz + e[12], y = e[1] * lx + e[5] * ly + e[9] * lz + e[13], z = e[2] * lx + e[6] * ly + e[10] * lz + e[14]; if (y > yMax) continue;
+      const d = gutDepth(x, y, z, tt) - BP.r[i] - 0.012;
       if (d < worst) { worst = d; _hp0.set(x, y, z); _hn0.copy(GD.n); } }
     if (worst >= 0) return;
     bone.getWorldPosition(_ho);
@@ -6259,6 +6417,20 @@ function swingIn(bone, ids, tt, maxA) {
   }
 }
 function herContain(tt) {
+  if (escapeAt === null && tt >= T_HANG && tt < T_IN - 0.3 && char.visible) {   // hanging in the maw: her legs and tail kick inside the funnel, not through its wall
+    char.updateMatrixWorld(true); const ci = (...names) => names.map((nm) => BP.part.indexOf(nm));
+    for (let it = 0; it < 3; it++) {                                      // her trunk and head off the wall (what is below the lip of it)
+      updateBodyProxy(); let worst = 0;
+      for (const i of ci("hipsL", "hipsR", "chestL", "chestR", "pouch", "neck", "head", "muzzle")) for (const E of [BP.a, BP.b]) { if (E[i * 3 + 1] > -0.05) continue;
+        const d = gutDepth(E[i * 3], E[i * 3 + 1], E[i * 3 + 2], tt) - BP.r[i] - 0.012; if (d < worst) { worst = d; _hn0.copy(GD.n); } }
+      if (worst >= 0) break;
+      char.position.addScaledVector(_hn0, 0.004 - worst); char.updateMatrixWorld(true);
+    }
+    for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { swingIn(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0, -0.05); swingIn(L.kn, ci("shin" + s, "foot" + s), tt, 1.2, -0.05); swingIn(L.ft, ci("foot" + s), tt, 0.8, -0.05); }
+    R.tail.forEach((b, i) => swingIn(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8, -0.05));
+    for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { swingIn(A.sh, ci("upperArm" + s, "foreArm" + s), tt, 1.0, -0.05); swingIn(A.el, ci("hand" + s, "thumb" + s), tt, 1.0, -0.05); }
+    updateBodyProxy(); return;
+  }
   if (escapeAt !== null || tt < T_IN - 0.3 || tt > T_BLACK + 0.2 || !char.visible) return;
   char.updateMatrixWorld(true);
   const ci = (...names) => names.map((nm) => BP.part.indexOf(nm));
@@ -6888,6 +7060,7 @@ function pitAnim(t) {
   // the lip: a sprung ring; the slam drives it down and it wobbles back; the gums work against it
   const breathe = sbSpringTo(funS.lipSpr, t, 1 + 0.025 * Math.sin(t * 2.1) + 0.04 * quiver * Math.sin(t * 9) + 0.012 * beat * hunger - 0.07 * pulse(SN, 0.3, t));
   pitGroup.userData.lip.scale.set(breathe, breathe, 1); const gs = 1 - 0.5 * (breathe - 1) + 0.01 * beat * hunger; pitGroup.userData.gum.scale.set(gs, gs, 1);
+  lipYield();
   // the funnel: hunger ripples run down the throat, it throbs with the beat, flinches when it is hurt, gulps; where she is it closes
   // on her and her body holds it off
   const inPit = !esc ? t >= T_EDGE && t < T_GULP + 0.6 : t >= T_EDGE && t < escapeAt + 0.6;
@@ -6939,6 +7112,30 @@ function pitAnim(t) {
 }
 // the tooth she breaks off is one of these teeth: same curve, same stained enamel
 { const g = toothGeo(0.44, 0.15, 0.7); g.translate(0, -0.22, -g.userData.tip.z / 2); grabTooth.geometry.dispose(); grabTooth.geometry = g; grabTooth.material = toothMat; }
+
+/* ---------- the lip and the gums give under her: wherever her body (the proxy, at about her skin) lies on them, their vertices are pressed
+   out of it. Recomputed from the rest shape every frame she is near the ring (a pure function of this frame's pose); restored when she
+   isn't. ---------- */
+const _lyW = new V(), _lyI = new THREE.Matrix4();
+function lipYield() {
+  if (char.visible) updateBodyProxy();
+  const b = BP.box, ringR = RIM + 0.3;
+  const near = char.visible && BP.t !== null && b[1] < 0.35 && b[4] > -0.35 && b[0] < PIT.x + ringR && b[3] > PIT.x - ringR && b[2] < PIT.z + ringR && b[5] > PIT.z - ringR;
+  for (const m of [pitGroup.userData.lip, pitGroup.userData.gum]) {
+    const P = m.geometry.attributes.position, A = P.array; if (!m.userData.base) m.userData.base = A.slice(); const B = m.userData.base;
+    if (!near) { if (m.userData.dented) { A.set(B); P.needsUpdate = true; m.userData.dented = false; } continue; }
+    m.updateMatrixWorld(true); const e = m.matrixWorld.elements; _lyI.copy(m.matrixWorld).invert(); A.set(B); let any = false;
+    for (let i = 0; i < A.length; i += 3) {
+      const x = B[i], y = B[i + 1], z = B[i + 2], wx = e[0] * x + e[4] * y + e[8] * z + e[12], wy = e[1] * x + e[5] * y + e[9] * z + e[13], wz = e[2] * x + e[6] * y + e[10] * z + e[14];
+      if (wx < b[0] - 0.02 || wx > b[3] + 0.02 || wy < b[1] - 0.02 || wy > b[4] + 0.02 || wz < b[2] - 0.02 || wz > b[5] + 0.02) continue;
+      _lyW.set(wx, wy, wz); let hit = false;
+      for (let k = 0; k < BP.nc; k++) { if (!clNear(k, _lyW.x, _lyW.y, _lyW.z, 0.01)) continue;
+        for (let j = BP.ci0[k]; j < BP.ci1[k]; j++) { const R0 = BP.r[j] * 0.85 + 0.008, d = capAxisDist(j, _lyW.x, _lyW.y, _lyW.z); if (d < R0 && d > 1e-6) { _lyW.sub(_bpq).multiplyScalar(R0 / d).add(_bpq); hit = true; } } }
+      if (hit) { _lyW.applyMatrix4(_lyI); A[i] = _lyW.x; A[i + 1] = _lyW.y; A[i + 2] = _lyW.z; any = true; }
+    }
+    P.needsUpdate = true; m.userData.dented = any; if (any) m.geometry.computeBoundingSphere();
+  }
+}
 /* ===== 12a_gut_anim.js ===== */
 /* ---------- the swallow: peristalsis down the gullet, the walls closing round her, the stomach breathing, folding, crushing and
    clenching, the pool rippling where she moves and where its bubbles burst, the two sphincters, the gut light.
@@ -8003,7 +8200,8 @@ function vineDrive(v, t, T) {
   const ax = axisEnd.clone().sub(tp).normalize(), a1 = new V().crossVectors(ax, up); if (a1.lengthSq() < 1e-4) a1.set(1, 0, 0); a1.normalize();
   const a2 = new V().crossVectors(ax, a1).normalize(), cinch = sm(v.t1, v.t1 + 0.35, t), loose = relT !== null ? 1 + 0.5 * sm(relT, relT + 0.2, t) : 1;
   const crad = v.coil * (1.5 - 0.5 * cinch) * loose * (1 + 0.06 * Math.sin(t * 9 + v.i) * cinch);
-  const helix = (j) => tp.clone().addScaledVector(a1, Math.cos(j * 1.15 + v.i) * crad).addScaledVector(a2, Math.sin(j * 1.15 + v.i) * crad).addScaledVector(ax, (j / ROPE_W - 0.4) * v.coil * 1.6);
+  const helixRaw = (j) => tp.clone().addScaledVector(a1, Math.cos(j * 1.15 + v.i) * crad).addScaledVector(a2, Math.sin(j * 1.15 + v.i) * crad).addScaledVector(ax, (j / ROPE_W - 0.4) * v.coil * 1.6);
+  const helix = (j) => pushOffHer(helixRaw(j), v.r * 0.55);                 // the coil lies on her, not in her (hips are wider than the waist ring)
   const tipPath = start.clone().lerp(tp, reach).addScaledVector(up, Math.sin(Math.PI * reach) * 0.8);
   const cut = n - ROPE_W;                                                  // the first coil point; the span parts between cut-1 and cut
   const wind = sm(v.t1, v.t1 + 0.25, t);
@@ -8024,9 +8222,8 @@ function vineDrive(v, t, T) {
     for (let j = 0; j < ROPE_W; j++) {                                     // j = 0 is the tip, deepest in the coil
       const k = n - 1 - j, chord = helix(j).distanceTo(helix(j + 1));
       if (k - 1 >= cut - 1) R3.rest[k - 1] = lerp(segL, j === ROPE_W - 1 ? segL * 0.5 : chord, wind);
-      R3.pin[k] = j === 0 ? 1 : (j < ROPE_W * wind ? lerp(0.25, 0.7, cinch) : 0); setV(R3.tg, k, helix(j)); R3.skipCap[k] = 1;
+      R3.pin[k] = j === 0 ? 1 : (j < ROPE_W * wind ? lerp(0.25, 0.7, cinch) : 0); setV(R3.tg, k, helix(j));
     }
-    for (let k = cut - 3; k < cut; k++) R3.skipCap[k] = 1;
     const sh = resample(ctrl, cut); D.shape = sh.concat(Array.from({ length: ROPE_W }, (_, q) => helix(ROPE_W - 1 - q)));
   }
   if (relT !== null) {                                                     // parted: root side reels in, the coil loosens and drops off her
@@ -8054,9 +8251,18 @@ function whipDrive(t) {
   for (let k = 1; k <= 5; k++) { const s = k / 6; const p = root.clone().lerp(end, s).add(new V(0, Math.sin(Math.PI * s) * (1.6 * lash * (1 - back) + 0.2), 0)); if (k === 3) p.lerp(head, 0.3 * lash * (1 - back)); pts.push(p); }
   pts.push(end); D.shape = resample(pts, n); return D;
 }
-/* capsules around her limbs: [ax, ay, az, bx, by, bz, radius] */
+/* push a point out of her body proxy (capsule radii scaled to about her skin: the proxy is sized to her widest vertex) */
+const HER_K = 0.82;
+function pushOffHer(p, margin) {
+  if (BP.t === null || !char.visible) return p;
+  for (let it = 0; it < 2; it++) for (let k = 0; k < BP.nc; k++) { if (!clNear(k, p.x, p.y, p.z, margin)) continue;
+    for (let i = BP.ci0[k]; i < BP.ci1[k]; i++) { const R0 = BP.r[i] * HER_K + margin, d = capAxisDist(i, p.x, p.y, p.z); if (d < R0 && d > 1e-6) p.sub(_bpq).multiplyScalar(R0 / d).add(_bpq); } }
+  return p;
+}
+/* capsules around her limbs: [ax, ay, az, bx, by, bz, radius]: her body proxy, a little inside its widest */
 function herCapsules() {
   if (!char.visible) return [];
+  if (BP.t !== null) { const C = []; for (let i = 0; i < BP.n; i++) { const o = i * 3; C.push([BP.a[o], BP.a[o + 1], BP.a[o + 2], BP.b[o], BP.b[o + 1], BP.b[o + 2], BP.r[i] * HER_K]); } return C; }
   const C = [], add = (a, b, r) => C.push([a.x, a.y, a.z, b.x, b.y, b.z, r]);
   for (const L of [R.legL, R.legR]) { add(wp(L.hp), wp(L.kn), 0.085); add(wp(L.kn), wp(L.ankle), 0.055); }
   for (const A of [R.armL, R.armR]) { add(wp(A.sh), wp(A.el), 0.048); add(wp(A.el), wp(A.hand), 0.038); }
@@ -8107,6 +8313,7 @@ function updateVines(t, T) {
   const key = escapeAt + branch, dt = ropeT === null ? 1 : t - ropeT;
   const reset = ropeT === null || dt < 0 || dt > 0.25 || key !== ropeKey;
   ropeT = t; ropeKey = key;
+  if (char.visible) updateBodyProxy();
   const caps = herCapsules();
   const all = vines.map((v) => [v, v.rope, vineDrive(v, t, T)]); all.push([null, whipVine.userData.rope, whipDrive(t)]);
   let steps = 0;
@@ -8196,6 +8403,11 @@ function lanternAt(t) {
       lant.piv0.copy(piv);
     }
     lant.t = t;
+    updateBodyProxy();                                                     // it swings against her and the log, not through them
+    for (let it = 0; it < 3; it++) {
+      bodyPushOut(lant.p, 0.08); const n = surfLift(lant.p, 0.115); if (n > 0) lant.p.y += n;
+      const d = lant.p.clone().sub(piv); if (d.lengthSq() < 1e-8) d.set(0, -1, 0); lant.p.copy(piv).addScaledVector(d.normalize(), LANT_L);
+    }
     const upv = piv.clone().sub(lant.p).normalize();
     lantern.position.copy(lant.p); lantern.quaternion.setFromUnitVectors(_Y, upv).multiply(_vlq2.setFromAxisAngle(_Y, 0.25 * Math.sin(t * 1.3)));
     return;
@@ -8209,7 +8421,7 @@ function lanternAt(t) {
    then below: in the pool, in her hand, in the wall ---------- */
 let anchorMat = null;
 const _mOff = new THREE.Matrix4().makeRotationX(-0.25).setPosition(0, -0.06, 0.012);
-const _mp = new V(), _mq = new THREE.Quaternion(), _ms = new V(1, 1, 1);
+const _mp = new V(), _mq = new THREE.Quaternion(), _ms = new V(1, 1, 1), _mv = new V();
 function macheteAt(t) {
   const held = t < T_ANCHOR || (escapeAt !== null && escapeAt < T_ANCHOR);
   if (held) { machete.visible = true; R.armL.hand.updateWorldMatrix(true, false); machete.matrix.multiplyMatrices(R.armL.hand.matrixWorld, _mOff); return; }
@@ -8219,6 +8431,7 @@ function macheteAt(t) {
   const p0 = new V(), q0 = new THREE.Quaternion(); anchorMat.decompose(p0, q0, _ms); _ms.set(1, 1, 1);
   const tr = track("machete", p0, away.clone().multiplyScalar(-1.1).addScaledVector(side, 0.4).add(new V(0, 1.4, 0)), new V(11, 2, 5).applyQuaternion(q0), { k: 0.15, r: 0.025, e: 0.25, mu: 0.7, q0, lie: new V(0, 1, 0), floorOut: -3.45, dur: 3 });
   trackAt(tr, t - T_POP, _mp, _mq);
+  if (char.visible) { updateBodyProxy(); for (const f of [0, 0.5, 1]) { const q = _mv.set(0, -0.5 * f, 0).applyQuaternion(_mq).add(_mp), o = q.clone(); bodyPushOut(q, 0.03); _mp.add(q.sub(o)); } }   // knocked loose, it tumbles past her, not through her
   machete.visible = true;
   if (_mp.y > -3.4) { machete.matrix.compose(_mp, _mq, _ms); return; }
   if (escapeAt !== null) { machete.visible = false; return; }
@@ -9320,6 +9533,8 @@ window.__st.audio = { selfTest: () => AU.selfTest(), probe: () => AU.probe(), cu
 window.__st.stepTo = (v) => { setT(v); playing = false; frameBody(performance.now(), true); };   // one whole frame at scene time v, synchronously (tools/cam_lens.js: what the very first frame after a cut shows)
 window.__st.dbg = { THREE, scene, cam, renderer, char, R, wp, pose, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL,
   T: { T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };
+window.__st.dbg.world = { logTop, LOG, LOG_R, LOG_HALF, RIM, PIT, vines, whipVine, lantern, machete, grabTooth, pitGroup, petals, teethRings, heaveRing, logMesh, ground, herCapsules, wearAt, T_HATOFF, T_PACKOFF,
+  T_ALL: { T_WALK, T_GEAR, T_SEE, T_KNEEL, T_POKE, T_BURST, T_FLEE, T_WHIP, T_LOG, T_TRIP, T_PRONE, T_SLASH, T_WRIST, T_WAIST, T_EDGE, T_HANG, T_ANCHOR, T_POP, T_DEEP, T_HAUL, T_YANK, T_TOOTH, T_BITE, T_BITEHIT, T_LUNGE, T_POV, T_SNAP, T_IN } };   // tools/clip_all.js
 $("b-cine").onclick = () => { setFree(false); };
 $("b-follow").onclick = () => { if (S.cam !== "free") setFree(true); setFollow(!orbit.follow); if (!playing && t < endT()) togglePlay(); };
 })();
