@@ -42,10 +42,10 @@ function shotList(t, P) {
     ["The fang (close profile)", T_YANK + 0.25, () => [PIT.clone().addScaledVector(away, 0.5).addScaledVector(side, 0.6).add(up(-0.12)), hd().clone().add(up(0.5))], 0],
     ["The bite", T_BITE + 0.05, () => [PIT.clone().addScaledVector(away, 0.35).addScaledVector(side, -0.7).add(up(-0.55)), her.clone().add(up(0.55))], 0],
     ["The lunge (over the lip)", T_LUNGE - 0.02, () => [PIT.clone().addScaledVector(away, 0.7).addScaledVector(side, 0.95).add(up(1.25)), GRIP_R.clone().lerp(her.clone().add(up(0.5)), 0.45)], 0],
-    ["Please (over the lip)", T_LUNGE - 0.01, () => [pitPt(1.85, 0.25, 0.5), headW()], 0],   // her hand out at us through the gap
+    ["Please (over the lip)", T_LUNGE - 0.01, () => { const h = headW(); return [pitPt(1.85, 0.25, 0.5).lerp(h, 0.45), h]; }, 0],   // her hand out at us through the gap: half the way in, so her face is not lost behind the arm   // her hand out at us through the gap
     ["Her eyes: the sky closes", T_POV - 0.25, () => [PIT.clone().addScaledVector(away, 0.95).addScaledVector(side, -0.1).add(up(-0.35)), her.clone().add(up(0.62))], 0],
     ["POV: the sky closes", T_POV, () => { const h = wp(R.head), f = new V(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_camQ)); return [h.clone().add(up(0.12)).addScaledVector(f, 0.2), h.clone().add(up(6)).addScaledVector(away, -0.9).addScaledVector(side, -0.6)]; }, 0],   // from just in front of her eyes (inside her head the lens looked through her fringe)
-    ["Her eyes: the light goes", T_POV + 0.22, () => [pitPt(1.84 - 0.1 * sm(T_POV + 0.22, T_SNAP, t), 0.3, 0.72), headW()], 0],   // down between the closing petals at her face
+    ["Her eyes: the light goes", T_POV + 0.22, () => [pitPt(1.84 - 0.1 * sm(T_POV + 0.22, T_SNAP, t), 0.3, 0.72), headW()], 0],   // down between the closing petals at her face   // down between the closing petals at her face
     ["SNAP", T_SNAP - 0.08, () => [PIT.clone().addScaledVector(away, 3.6).addScaledVector(side, -0.9).add(up(2.3)), PIT.clone().add(up(0.1))], 0],
     // Act IV: inside, every shot keeps her in frame and in clear sight (tools/cam_survey.js scores them); down the gullet the shots live in the
     // tube's own frame (tubeShot), rolled so her face reads upright, and cut between trailing her and meeting her as the walls work her down
@@ -68,11 +68,11 @@ function shotList(t, P) {
     /* the stomach fight: low lenses close to the pool, to the side of her and a little ahead, so her face reads in profile against the wall she is
        fighting and comes round to the lens when she looks at what has her. Each sits in a gap between the tentacles' roots (TN_DIRS, 10b):
        A is high on -side, B and C high ahead on +side, W under the pool behind her right hip, L1 / L2 low at the far end. */
-    ["Pounding (her face)", T_POUND, () => [stoCam(-1.02 + 0.06 * sm(T_POUND, TNB.grabR, t), -0.6, 0.3, t), face(0.8, 0.45)], 0],   // at the height of her head: lower, her own arms are across her face
+    ["Pounding (her face)", T_POUND, () => [stoCam(-1.12 + 0.06 * sm(T_POUND, TNB.grabR, t), -0.36, 0.2, t), face(0.8, 0.45)], 0],   // at the height of her head: lower, her own arms are across her face
     ["The grab: her wrist", TNB.grabR - 0.06, () => [stoCam(-0.28, -0.84, 0.1, t), face(0.75, 0.45)], 0],   // her arm hauled back at us; she looks round at it: full face
     ["The machete", T_STAB - 0.52, () => [MACH_REST.clone().addScaledVector(side, 0.5).addScaledVector(away, 0.45).add(up(0.38)), MACH_REST.clone().add(up(0.1)).lerp(her.clone().add(up(0.45)), 0.5)], 0],
     ["The stab: it feels that", T_STAB - 0.05, () => [stoCam(-0.2, -0.84, -0.06, t), face(0.75, 0.45)], 0],
-    ["Die, just die (her face)", T_STAB + 0.22, () => [stoCam(-0.98 + 0.05 * sm(T_STAB + 0.22, T_CLENCH, t), -0.66, 0.2, t), face(0.8, 0.45)], 0],
+    ["Die, just die (her face)", T_STAB + 0.22, () => [stoCam(-1.14 + 0.05 * sm(T_STAB + 0.22, T_CLENCH, t), -0.42, 0.22, t), face(0.8, 0.45)], 0],
     ["The walls close in", T_CLENCH + 0.1, () => [stoCam(-0.6 + 0.12 * sm(T_CLENCH + 0.1, TNB.roll0, t), 0.9, Math.max(-0.1, pool + 0.24), t), face(0.6, 0.3)], 0],   // side on to the haul: she looks back over this shoulder at what has her ankles
     ["The acid rises (wide)", T_FLOOD - 0.3, () => [stoCam(0.38 - 0.08 * sm(T_FLOOD - 0.3, T_FLOOD + 1.3, t), 0.8, pool + 0.3, t), face(0.7, 0.35)], 0],   // she has rolled over and sat up, facing the far end: three-quarter front, off the line of the ankle tentacles
     ["Chin up (at the surface)", T_FLOOD + 1.3, () => [stoCam(0.22, -0.6, pool + 0.15, t), headW()], 0],
