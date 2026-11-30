@@ -528,7 +528,7 @@ const teethRings = [];
       const da = Math.atan2(Math.sin(a - herAz), Math.cos(a - herAz)), wild = herMask(a), kind = r(), sz = r(), ang = r(), jit = r();
       if (gap && Math.abs(da) < 0.42) continue;
       const yy = y + (jit - 0.5) * 0.06 + wild * (0.09 * Math.sin(a * 2 + wav) + 0.05 * Math.sin(a * 5 + ri)) * (y < -2.6 ? 0.5 : 1), rr = funnelR(yy) * (1 + funIrr(a, yy));
-      const big = sz < 0.16 ? 1.5 : 1, L = len * (0.6 + 0.7 * r()) * big * (wild > 0.5 ? 0.7 + 0.75 * Math.pow(r(), 1.5) : 1);
+      const big = sz < 0.16 ? 1.5 : 1, L = len * (0.6 + 0.7 * r()) * big * (wild > 0.5 ? 0.7 + 0.75 * Math.pow(r(), 1.5) : !gap && Math.abs(da) < 0.4 ? 0.7 : 1);   // (short where she claws past them)
       const radial = new V(Math.cos(a), 0, Math.sin(a)), tang = new V(-Math.sin(a), 0, Math.cos(a));
       const dir = radial.clone().negate().add(new V(0, -(0.3 + 0.45 * ang), 0)).addScaledVector(tang, (r() - 0.5) * (0.35 + 0.6 * wild)).normalize();
       const pos = radial.clone().multiplyScalar(rr - 0.035).setY(yy), v = big > 1 ? (r() < 0.5 ? 1 : 3) : (r() * 4) | 0, thick = 0.85 + 0.4 * r();
