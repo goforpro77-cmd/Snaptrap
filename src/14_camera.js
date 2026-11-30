@@ -54,8 +54,12 @@ function shotList(t, P) {
       return [gutSafe(th.clone().addScaledVector(away, 0.05).addScaledVector(side, 0.12).add(up(1.05)).lerp(PIT.clone().setY(-2.5).addScaledVector(away, 0.05), dive), t), her.clone().addScaledVector(away, 0.3 * (1 - dive)).add(up(0.3 - 0.25 * dive))]; }, 0],   // straight down on her face on the shut ring; when it parts the lens dives after her
     ["Down the gullet (trailing her)", T_GULP + 0.55, () => tubeShot(t, 1.55, 0.12, 0, 0.45, true), 0],
     ["The squeeze (behind her)", T_SQUEEZE - 0.5, () => tubeShot(t, 1.35 - 0.15 * sm(T_SQUEEZE - 0.5, T_SQUEEZE + 0.3, t), 0.06, 0.1, 0.7, true), 0],   // closer, off the axis, creeping in as the ring clamps
-    ["Her face: the ring closes", T_SQUEEZE + 0.3, () => tubeShot(t, 1.12, 0.16, 0.04, 0.74, true), 0],
-    ["Shoved on", T_SQUEEZE + 1.25, () => tubeShot(t, -1.05, 0.2, 0, 0.35, false), 0],   // the shove turns the lens round: she comes at us feet first
+    ["Her face: the ring closes", T_SQUEEZE + 0.3, () => tubeShot(t, 1.12, 0.16, 0.04, 0.74, true), 0],   // held in it, beat after beat
+    ["Shoved on", T_SHOVE - 0.05, () => tubeShot(t, -1.22, 0.2, 0.1, 0.55, false), 0],   // the shove turns the lens round: she comes at us feet first (kicking: far enough off her boots), past them at her face
+    // the staged swallow, all from inside the tube and on her face: she claws up at us, it takes her back down away from us, the last squeeze
+    ["Clawing back up (her face)", T_BRACE - 0.05, () => tubeShot(t, 1.38 - 0.1 * sm(T_BRACE, T_SLIP, t), 0.15, -0.05, 0.8, true), 0],   // up the tube over her head: her hands reach for the lens
+    ["Losing it (her face)", T_SLIP - 0.06, () => tubeShot(t, 1.3, 0.13, 0.06, 0.78, true, herS(T_SLIP - 0.06)), 0],   // the lens stays where she was; the tube takes her away down it
+    ["The last squeeze (her face)", T_CARDIA - 0.08, () => tubeShot(t, 1.08 + 0.08 * sm(T_CARDIA, T_SPHINCTER, t), 0.12, 0.07, 0.76, true), 0],
     ["Her face: the second mouth", T_SPHINCTER - 0.1, () => tubeShot(t, 1.3, 0.12, 0, 0.62, true), 0],
     ["The second mouth (from the stomach)", T_SPHINCTER + 0.18, () => [STO.clone().addScaledVector(away, 0.1).addScaledVector(side, 0.5).add(up(0.1)), STO_TOP.clone().add(up(0.05)).lerp(her, 0.5)], 0],   // low in the chamber, up through the ring as she is pushed through it (from above she is gone behind the lobes by now)
     ["The drop", T_FALL + 0.15, () => [STO.clone().addScaledVector(away, -0.45).addScaledVector(side, 0.75).add(up(-0.3 + 0.1 * sm(T_FALL, T_SPLASH, t))), her.clone().add(up(0.1))], 0.25],   // the same lens tilts down with her into the pool
@@ -80,9 +84,10 @@ function shotList(t, P) {
   ];
 }
 /* a shot in the gullet's own frame: `along` metres up the tube from her (negative: down it, past her feet), u toward the side her face is on,
-   b across; it looks at her body `lookUp` metres from the hip toward her head. flip rolls the lens so her face reads upright from behind her head. */
-function tubeShot(t, along, u, b, lookUp, flip) {
-  const s = herS(t), sc = s - along / GC_LEN, f = tubeFrame(sc), pos = gcAt(sc, new V());
+   b across; it looks at her body `lookUp` metres from the hip toward her head. flip rolls the lens so her face reads upright from behind her head.
+   With sAt the lens stays `along` up the tube from where she was at that arc fraction while she moves on. */
+function tubeShot(t, along, u, b, lookUp, flip, sAt) {                  // sAt: hold the lens where she was at that point of the tube (she moves on, it does not)
+  const s = herS(t), sc = (sAt !== undefined ? sAt : s) - along / GC_LEN, f = tubeFrame(sc), pos = gcAt(sc, new V());
   if (sc < 0) pos.addScaledVector(f.tn, sc * GC_LEN); else if (sc > 1) pos.addScaledVector(f.tn, (sc - 1) * GC_LEN);
   pos.addScaledVector(f.gu, u).addScaledVector(f.bn, b);
   const g = tubeFrame(s), look = gcAt(s, new V()).addScaledVector(g.gu, 0.03).addScaledVector(g.tn, -lookUp);
@@ -131,7 +136,7 @@ function freeAlong(a, b, t, tol = 0, n = 14) { for (let i = 1; i <= n; i++) { _g
 const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last camp", "Her face: what's that?", "Creeping to the hole", "The poke (from the hole)", "It twitches (her face)", "ROAR", "ROAR: her face",
   "The run (toward us)", "The whip (from behind)", "The log", "Trip", "Dragged (clawing at the ground)", "The slash", "Wrist vine", "Wide: toward the lip", "Hanging on (her face)", "Shadow play: the fight at the lip",
   "Under the lip (her face)", "The bite", "Please (over the lip)", "POV: the sky closes", "Her eyes: the light goes", "SNAP",
-  "Inside: the jaws shut", "The throat opens (from above)", "Down the gullet (trailing her)", "The squeeze (behind her)", "Her face: the ring closes", "Shoved on", "Her face: the second mouth", "The second mouth (from the stomach)",
+  "Inside: the jaws shut", "The throat opens (from above)", "Down the gullet (trailing her)", "The squeeze (behind her)", "Her face: the ring closes", "Shoved on", "Clawing back up (her face)", "Losing it (her face)", "The last squeeze (her face)", "Her face: the second mouth", "The second mouth (from the stomach)",
   "The drop", "The pool", "Wide: where she is", "Pounding (her face)", "The grab: her wrist", "The machete", "The stab: it feels that", "Die, just die (her face)", "The walls close in", "The acid rises (wide)",
   "Chin up (at the surface)", "The surface closes (from above)", "Under", "Later: the chamber, flooded", "Aftermath: the lantern", "Aftermath: wide, it waits"]);
 const CLEAR_ONLY = new Set(["Shadow play: the fight at the lip", "Under the lip (her face)", "Please (over the lip)"]);
@@ -218,10 +223,16 @@ function pushOutOfHer(c, gap) {                 // keep the lens off her: the ca
 function followGoal(t, T) {
   const r = orbit.r, gut = followInGut(t);
   if (FC.frame === "tube") {
-    const s = herS(t); let best = null;
+    const s = herS(t); let best = null, reach = 0;
+    {                                                                     // how far up the tube any of her reaches (her hands, clawing up it at the brace)
+      if (BP.t !== t) updateBodyProxy(); const g0 = tubeFrame(s), c0 = gcAt(s, new V()), tx = g0.tn.x, ty = g0.tn.y, tz = g0.tn.z;
+      for (const E of [BP.a, BP.b]) for (let i = 0; i < BP.n; i++) { const u = BP.r[i] - ((E[i * 3] - c0.x) * tx + (E[i * 3 + 1] - c0.y) * ty + (E[i * 3 + 2] - c0.z) * tz); if (u > reach) reach = u; }
+    }
     for (const k of [1, 0.8, 0.62, 0.46, 0.32]) {                        // the trailing distance shrinks until she is in clear sight round the bend
-      // ahead of her (cos phi < 0) the distance counts from her feet, not her hip, so meeting her is not a lens full of boots
-      const cph = Math.cos(orbit.phi), along = r * k * cph + 0.6 * Math.min(0, cph), sc = s - along / GC_LEN, rad = Math.min(r * k * Math.sin(orbit.phi), GUL_FREE - 0.04);
+      // ahead of her (cos phi < 0) the distance counts from her feet, not her hip, so meeting her is not a lens full of boots; behind her it
+      // never comes in past what of her reaches up the tube (+ a margin), so her clawing hands do not hit the lens
+      const cph = Math.cos(orbit.phi), al0 = r * k * cph + 0.6 * Math.min(0, cph), along = cph > 0.3 ? Math.max(al0, Math.min(reach + 0.18, al0 + 0.6)) : al0;
+      const sc = s - along / GC_LEN, rad = Math.min(r * k * Math.sin(orbit.phi), GUL_FREE - 0.04);
       const g = tubeFrame(sc), c = gcAt(sc, new V());
       if (sc < 0) c.addScaledVector(g.tn, sc * GC_LEN); else if (sc > 1) c.addScaledVector(g.tn, (sc - 1) * GC_LEN);
       c.addScaledVector(g.gu, rad * Math.cos(orbit.theta)).addScaledVector(g.bn, rad * Math.sin(orbit.theta));

@@ -31,7 +31,7 @@ const _sc = new V();
 const SETS = {
   maw: (t) => !inGut(t) || t < T_IN - 0.2,
   throat: (t) => inGut(t) && t > T_IN - 0.4 && t < T_GULP + 2,
-  cardia: (t) => inGut(t) && t > T_SQUEEZE + 1 && t < T_FALL + 1.2,
+  cardia: (t) => inGut(t) && t > T_CARDIA - 0.8 && t < T_FALL + 1.2,
   sto: (t) => inGut(t) && t > T_SPHINCTER - 0.6,
 };
 function buildStrands() {

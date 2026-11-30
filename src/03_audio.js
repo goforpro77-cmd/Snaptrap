@@ -81,6 +81,11 @@ const AU = (() => {
     rip: (t) => noise(t, { f: 1500, q: 1.2, a: 0.02, d: 0.3, g: 0.35, sweep: 500 }),
     gulp: (t) => { tone(t, { f: 140, f1: 32, type: "triangle", a: 0.03, d: 0.7, g: 0.6, dist: 2 }); noise(t, { f: 500, q: 3, a: 0.05, d: 0.5, g: 0.6, sweep: 90 }); noise(t + 0.25, { f: 240, q: 5, a: 0.05, d: 0.4, g: 0.4, sweep: 70 }); tone(t + 0.1, { f: 40, a: 0.05, d: 1.2, g: 0.5 }); },
     peristalsis: (t, g = 0.4) => { noise(t, { f: 320, q: 4, a: 0.12, d: 0.45, g, sweep: 120 }); tone(t + 0.05, { f: 70, f1: 45, type: "triangle", a: 0.1, d: 0.5, g: g * 0.6 }); },
+    // the gullet's staged swallow: a ring of muscle clamping down on her (a low groan, the flesh wringing tight), her claws on the slick wall
+    clamp: (t, g = 0.55) => { tone(t, { f: 58, f1: 36, type: "triangle", a: 0.09, d: 0.55, g: 0.7 * g, dist: 2.5 }); noise(t, { f: 520, q: 5, a: 0.08, d: 0.32, g: 0.5 * g, sweep: 140 });
+      noise(t + 0.12, { f: 260, q: 7, a: 0.05, d: 0.3, g: 0.45 * g, sweep: 80 }); for (let i = 0; i < 3; i++) noise(t + 0.28 + i * 0.07 + hash(i, 81) * 0.04, { f: 700 + hash(i, 82) * 600, q: 9, a: 0.006, d: 0.06, g: 0.12 * g, sweep: 260 }); },
+    scrabble: (t, g = 0.5) => { for (let i = 0; i < 4; i++) noise(t + i * 0.075 + hash(i, 91) * 0.03, { f: 2100 - i * 260 + hash(i, 92) * 300, q: 7, a: 0.008, d: 0.11, g: 0.22 * g, sweep: 700 });
+      noise(t, { f: 420, q: 3, a: 0.02, d: 0.3, g: 0.25 * g, sweep: 160 }); },
     gurgle: (t) => { for (let i = 0; i < 6; i++) noise(t + i * 0.07 + hash(i, 12) * 0.05, { f: 400 + hash(i, 13) * 500, q: 8, a: 0.02, d: 0.12, g: 0.18, sweep: 150 }); },
     splash: (t) => { noise(t, { f: 1400, q: 0.9, a: 0.005, d: 0.35, g: 0.6, sweep: 300 }); noise(t + 0.08, { f: 700, q: 2, a: 0.02, d: 0.4, g: 0.35, sweep: 200 }); tone(t, { f: 90, f1: 50, a: 0.01, d: 0.25, g: 0.3 }); },
     pound: (t) => { tone(t, { f: 95, f1: 40, a: 0.004, d: 0.3, g: 0.55 }); noise(t, { f: 420, q: 3, a: 0.004, d: 0.18, g: 0.4, sweep: 140 }); },

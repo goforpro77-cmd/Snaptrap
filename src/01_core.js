@@ -21,9 +21,12 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       T_SLASH = 12.3, T_WRIST = 12.8, T_WAIST = 13.1, T_EDGE = 13.6, T_HANG = 14.5, T_ANCHOR = 14.8, T_POP = 15.6, T_DEEP = 15.8,
       T_HAUL = 16.25, T_YANK = 16.5, T_TOOTH = 16.9, T_BITE = 17.3, T_BITEHIT = 17.5, T_LUNGE = 17.8, T_POV = 18.2, T_SNAP = 18.75,
       T_BLACK0 = 18.95,
-      // Act IV THE SWALLOW: inside the shut maw, the throat opens, the gullet works her down, the second mouth, the stomach, the pool, the pounding, the machete, the clench, the dark
-      T_IN = 19.35, T_GULP = 20.5, T_SQUEEZE = 22.3, T_SPHINCTER = 24.3, T_FALL = 25.1, T_SPLASH = 25.45, T_POUND = 26.4, T_STAB = 28.0, T_CLENCH = 29.3, T_FLOOD = 30.5, T_STILL = 33.0,
-      T_BLACK = 34.0, T_BONES = 34.8, T_BONES_END = 38.4, T_AFTER = 39.0, T_CARD = 42.0, T_STATS = 44.0, T_END = 48.4;
+      // Act IV THE SWALLOW: inside the shut maw, the throat opens, the gullet works her down in stages (the ring clamps and holds her, she is
+      // shoved on, she braces and claws back up and loses it, the last squeeze into the cardia), the second mouth, the stomach, the pool,
+      // the pounding, the machete, the clench, the dark
+      T_IN = 19.35, T_GULP = 20.5, T_SQUEEZE = 22.3, T_SHOVE = 23.9, T_BRACE = 25.2, T_SLIP = 26.3, T_CARDIA = 27.5,
+      T_SPHINCTER = 29.3, T_FALL = 30.1, T_SPLASH = 30.45, T_POUND = 31.4, T_STAB = 33.0, T_CLENCH = 34.3, T_FLOOD = 35.5, T_STILL = 38.0,
+      T_BLACK = 39.0, T_BONES = 39.8, T_BONES_END = 43.4, T_AFTER = 44.0, T_CARD = 47.0, T_STATS = 49.0, T_END = 53.4;
 const CHAPTERS = [[0, "I", "THE CLEARING"], [T_BURST, "II", "THE HUNT"], [T_EDGE, "III", "THE MAW"], [T_IN, "IV", "THE SWALLOW"], [T_BONES + 0.3, "", "LATER"]];
 const STYLES = {
   obra:      { id: 0,  fog: 0x000000, filter: "nearest" },
@@ -82,7 +85,8 @@ const BARKS = [
   [14.95, 15.5, "Come ON—"], [15.62, 16.0, "NO—"], [16.25, 16.6, "Not like this— not like THIS—"], [16.92, 17.25, "I can't— I CAN'T—"],
   [17.52, 17.78, "*RRGH*"], [17.85, 18.2, "Please—"], [18.3, 18.72, "…no…"],
   [T_IN + 0.3, T_IN + 0.95, "…it's dark. It's— why is it so warm—"], [T_GULP - 0.45, T_GULP - 0.02, "What's under me— what's UNDER ME—"], [T_GULP + 0.15, T_GULP + 0.7, "NO— NO NO NO—"],
-  [T_SQUEEZE - 0.25, T_SQUEEZE + 0.3, "I can't— I can't breathe—"], [T_SQUEEZE + 0.55, T_SQUEEZE + 0.85, "*hhk—*"], [T_SQUEEZE + 1.4, T_SQUEEZE + 1.9, "…it's moving me. It's MOVING me—"],
+  [T_SQUEEZE - 0.25, T_SQUEEZE + 0.3, "I can't— I can't breathe—"], [T_SQUEEZE + 0.55, T_SQUEEZE + 0.85, "*hhk—*"], [T_SHOVE + 0.35, T_SHOVE + 0.9, "…it's moving me. It's MOVING me—"],
+  [T_BRACE + 0.2, T_BRACE + 0.75, "Up— get UP— get UP—"], [T_SLIP + 0.02, T_SLIP + 0.5, "No— no no NO—"], [T_CARDIA + 0.75, T_CARDIA + 1.05, "*nnngh—*"], [T_SPHINCTER - 0.4, T_SPHINCTER - 0.22, "*hah—*"],
   [T_SPHINCTER - 0.1, T_SPHINCTER + 0.6, "…oh no. Oh no, what is that—"], [T_SPLASH + 0.45, T_SPLASH + 0.95, "*cough* …no. No no no no."],
   [T_POUND + 0.2, T_POUND + 0.9, "LET ME OUT— LET ME OUT—"], [T_POUND + 1.0, T_POUND + 1.4, "SOMEBODY—"], [T_STAB - 0.5, T_STAB - 0.1, "…my machete—"], [T_STAB + 0.1, T_STAB + 0.6, "DIE— just DIE—"],
   [T_CLENCH + 0.5, T_CLENCH + 1.2, "…it's getting tighter…"], [T_FLOOD + 0.1, T_FLOOD + 0.7, "What— it's wet— it's RISING—"], [T_FLOOD + 0.9, T_FLOOD + 1.4, "It BURNS— it burns, it—"],

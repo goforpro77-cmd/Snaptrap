@@ -3,7 +3,8 @@
    All of the flesh is the soft body of 07b_softbody.js: this file states what the creature is trying to do (the goals of each
    wall's cage) and skins / sculpts / clamps the fine grids; how the walls get there (lag, overshoot, wobble, the bulge round her,
    the squeeze back) is the simulation's. ---------- */
-const GUL_MG = MAW_LO ? 0.045 : 0.028, STO_MG = MAW_LO ? 0.06 : 0.042;   // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in)
+const GUL_MG = MAW_LO ? 0.045 : 0.028, STO_MG = MAW_LO ? 0.06 : 0.05;    // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in;
+                                                                           // round her thin tail the chamber's ~12 cm rows sag ~4.5 cm)
 const GUT_SCULPT = MAW_LO ? 0.5 : 1;                                       // (the low-poly build leaves most of the rings and folds to the paint)
 const gutS = { body: false, s: 0, ra: 0, roll: 0, clench: 0, crush: 0, coneX: 0, coneY: 0, coneZ: 0, coneC: -1, thrSpr: sbSpring(15, 0.3), carSpr: sbSpring(13, 0.28) };
 // static per-vertex shape terms of the fine grids, computed once
@@ -43,10 +44,14 @@ const stoF = (() => {
 
 /* -- the gullet: goals. Waves travel down it; the ring behind her clamps hardest and shoves; ahead of her the tube is still tight, so
       she is forced into it and it bulges round her (her body holds the wall off, the volume pressure necks it in on either side);
-      the big squeeze clamps the whole stretch she is in. Rings near the lens, and between the lens and her, stay open. -- */
+      the big squeeze clamps the whole stretch she is in. The staged swallow (gulSq / gulDrive / gulBeat, 10_pose.js): while the ring holds
+      her and in the last squeeze, contraction waves run down the tube onto her one per beat and the stretch round her clamps on each; the ring
+      behind her drives her on at the shove, the slip and the last squeeze. Rings near the lens, and between the lens and her, stay open. -- */
 function gulGoals(tt, g) {
   const C = gulWall.cage, CR = C.CR, CC = C.CC, s = herS(tt), hug = sm(T_GULP, T_GULP + 0.5, tt) * (1 - sm(T_FALL - 0.15, T_FALL, tt)), sq = pulse(T_SQUEEZE, 1.0, tt);
-  const sq2 = pulse(T_SQUEEZE + 0.55, 0.6, tt), gb = mawBeat(tt, 1.4), ahead = hug * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER, tt)), cp = cam.position, cc = gulF.cc;
+  const gs = gulSq(tt), drv = gulDrive(tt), gb = mawBeat(tt, 1.4), ahead = hug * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER, tt)), cp = cam.position, cc = gulF.cc;
+  const wvA = sm(T_SQUEEZE - 0.4, T_SQUEEZE, tt) * (1 - sm(T_SHOVE - 0.2, T_SHOVE + 0.2, tt)) + sm(T_CARDIA - 0.4, T_CARDIA, tt) * (1 - sm(T_SPHINCTER - 0.4, T_SPHINCTER, tt));
+  const wvP = tt < T_CARDIA - 0.1 ? ((tt - T_SQUEEZE) / GUL_BEAT) % 1 : ((tt - T_CARDIA) / GUL_BEAT2) % 1, wvU = s - 0.34 * (1 - (wvP < 0 ? wvP + 1 : wvP));   // a crest arrives at her on each beat
   let sCam = -1, dCam = 0.45; for (let r = 0; r < CR; r++) { const d = cc[r].distanceTo(cp); if (d < dCam) { dCam = d; sCam = r / (CR - 1); } }
   for (let r = 0, i = 0; r < CR; r++) {
     const u = r / (CR - 1);
@@ -55,7 +60,9 @@ function gulGoals(tt, g) {
     k -= 0.44 * hug * Math.exp(-Math.pow((u - (s - 0.1)) / 0.07, 2));
     k -= 0.14 * hug * Math.exp(-Math.pow((u - s) / 0.14, 2));
     k -= 0.17 * ahead * sm(s + 0.07, s + 0.2, u);
-    k -= (0.3 * sq + 0.2 * sq2) * Math.exp(-Math.pow((u - s) / 0.16, 2));
+    k -= 0.3 * Math.max(sq, gs) * Math.exp(-Math.pow((u - s) / 0.16, 2));
+    k -= 0.24 * drv * hug * Math.exp(-Math.pow((u - (s - 0.12)) / 0.07, 2));                         // the ring behind her drives her on
+    if (wvA > 0) k -= 0.22 * wvA * Math.exp(-Math.pow((u - wvU) / 0.05, 2));                            // a contraction wave running down onto her
     k -= 0.035 * gb * Math.exp(-Math.pow((u - s) / 0.3, 2));
     if (k < 0.32) k = 0.32;
     const dc = cc[r].distanceTo(cp); if (dc < 0.5) k = Math.max(k, Math.min(1, (dc + 0.18) / GUL_R));   // never close over the lens
@@ -193,7 +200,7 @@ function gutAnim(t, real) {
   const clench = stoClenchAt(t), flood = sm(T_FLOOD, T_FLOOD + 1, t) * (1 - sm(T_STILL + 0.5, T_BLACK, t));
   const tauC = t - (T_CLENCH + 0.35), crush = tauC > 0 ? stoCrush(tauC % 1.15) * clench * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, t)) : 0;
   const gbeat = mawBeat(t, 1.4 - 0.6 * sm(T_CLENCH, T_STILL, t)) * (epilogue ? 0.3 : 1);
-  fleshU.uBeat.value = Math.max(gbeat, 0.8 * crush); fleshU.uHunger.value = epilogue ? 0.2 : 0.55 + 0.45 * Math.max(sq, clench);
+  fleshU.uBeat.value = Math.max(gbeat, 0.8 * crush); fleshU.uHunger.value = epilogue ? 0.2 : 0.55 + 0.45 * Math.max(sq, gulSq(t), clench);
   const body = char.visible && t < T_BLACK + 0.2;
   if (body && BP.t !== t) updateBodyProxy();
   gutS.body = body; gutS.s = s; gutS.clench = clench; gutS.crush = crush;

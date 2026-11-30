@@ -217,12 +217,28 @@ function poseBase(t) {
 }
 /* orientation helper: point the spine along d (world), face up or face down. char.rotation is YXZ, so local +y = (sin yaw sin pitch, cos pitch, cos yaw sin pitch). */
 function orientAlong(P, d, faceUp) { d = d.clone().normalize(); const a = Math.acos(clamp(d.y, -1, 1)); if (faceUp) { P.pitch = -a; P.yaw = Math.atan2(-d.x, -d.z); } else { P.pitch = a; P.yaw = Math.atan2(d.x, d.z); } }
-/* her progress down the gullet, 0 at the throat and 1 at the second mouth: worked down in pulses, held and crushed at the squeeze, then shoved on */
+/* her progress down the gullet, 0 at the throat and 1 at the second mouth, in stages: worked down in pulses to the ring; the ring clamps
+   and holds her (it barely gives); shoved on; she braces and claws back up a little, then loses it and more; the last squeeze into the cardia */
 function herS(t) {
-  let s = 0.47 * sm(T_GULP + 0.1, T_SQUEEZE - 0.25, t) + 0.46 * sm(T_SQUEEZE + 0.55, T_SPHINCTER + 0.35, t) + 0.07 * sm(T_SPHINCTER + 0.35, T_FALL, t);
-  if (s > 0.01 && s < 0.99) s += 0.012 * Math.sin(t * 9) + 0.008 * Math.sin(t * 23) * pulse(T_SQUEEZE, 0.9, t);
+  let s = 0.38 * sm(T_GULP + 0.1, T_SQUEEZE - 0.25, t) + 0.03 * sm(T_SQUEEZE + 0.2, T_SHOVE - 0.1, t) + 0.22 * sm(T_SHOVE - 0.05, T_SHOVE + 0.85, t)
+        - 0.06 * sm(T_BRACE + 0.1, T_BRACE + 0.95, t) + 0.11 * sm(T_SLIP - 0.05, T_SLIP + 0.5, t) + 0.02 * sm(T_SLIP + 0.5, T_CARDIA, t)
+        + 0.06 * sm(T_CARDIA + 0.2, T_SPHINCTER - 0.5, t) + 0.17 * sm(T_SPHINCTER - 0.5, T_SPHINCTER + 0.35, t)   // the last squeeze: inched on, then through (no further than before the cardia opens)
+        + 0.07 * sm(T_SPHINCTER + 0.35, T_FALL, t);
+  if (s > 0.01 && s < 0.99) s += 0.012 * Math.sin(t * 9) + 0.008 * Math.sin(t * 23) * (pulse(T_SQUEEZE, 0.9, t) + gulSq(t));
   return clamp(s, 0, 1);
 }
+/* the gullet's staged peristalsis, one clock for her pose, the walls (12a) and the audio (17): gulSq is how hard the ring round her clamps
+   (0..1; in beats while it holds her, and again for the last squeeze; a steady grip while she braces), gulDrive how hard the ring behind
+   her shoves her on, gulBeat the clamp's own beat (1 on each contraction) */
+const GUL_BEAT = 0.8, GUL_BEAT2 = 0.7;
+const gulBeat = (t) => (t < T_CARDIA - 0.1 ? Math.pow(0.5 + 0.5 * Math.cos((t - T_SQUEEZE) * 2 * Math.PI / GUL_BEAT), 2) : Math.pow(0.5 + 0.5 * Math.cos((t - T_CARDIA) * 2 * Math.PI / GUL_BEAT2), 2));
+function gulSq(t) {
+  if (t < T_SQUEEZE - 0.15 || t > T_SPHINCTER + 0.15) return 0;
+  const hold = sm(T_SQUEEZE - 0.1, T_SQUEEZE + 0.1, t) * (1 - sm(T_SHOVE - 0.15, T_SHOVE + 0.25, t)), fin = sm(T_CARDIA - 0.1, T_CARDIA + 0.3, t) * (1 - sm(T_SPHINCTER - 0.35, T_SPHINCTER + 0.1, t));
+  const grip = 0.35 * sm(T_BRACE - 0.1, T_BRACE + 0.4, t) * (1 - sm(T_SLIP - 0.15, T_SLIP + 0.05, t)), b = gulBeat(t);
+  return Math.max(hold * (0.6 + 0.4 * b), fin * (0.55 + 0.45 * b), grip);
+}
+const gulDrive = (t) => pulse(T_SHOVE - 0.05, 0.9, t) + 0.8 * pulse(T_SLIP - 0.05, 0.7, t) + 0.8 * pulse(T_CARDIA + 0.15, 1.4, t);
 const gulletUp = (s) => { const tn = gulletCurve.getTangentAt(clamp(s, 0, 1)); const u = new V(0, 1, 0).addScaledVector(tn, -tn.y); return u.lengthSq() < 1e-4 ? away.clone() : u.normalize(); };
 function swallowPose(P, t) {
   const P0h = P.hip.clone(), P0p = P.pitch, P0y = P.yaw;
@@ -251,37 +267,61 @@ function swallowPose(P, t) {
     }
     return;
   }
-  if (t < T_FALL) {                                                        // the gullet: pinned, worked down in pulses, crushed at the squeeze, shoved on
+  if (t < T_FALL) {                                                        // the gullet: pinned, worked down in stages (herS), each with its own fight
     const pt = gulletCurve.getPointAt(s), tn = gulletCurve.getTangentAt(s), gu = gulletUp(s);
     P.hip.copy(pt).addScaledVector(gu, -0.06 + 0.03 * Math.sin(t * 4));
     orientAlong(P, tn.clone().negate(), true); P.roll = 0.14 * Math.sin(t * 4.5) + 0.22 * Math.sin(t * 1.6);
     /* fighting the squeeze. Three things she does, cross-faded by a slow restless clock so no two seconds are alike:
        climb (clawing back up the slick wall hand over hand), brace (elbows and knees jammed out against the walls, shaking),
-       buck (back arched, heels drumming). Each wave of the gullet beats it out of her: at the squeeze she is folded up small, then shoved on. */
-    const sqS = spr(T_SQUEEZE - 0.03, 0.1, t, 0.55) * (1 - sm(T_SQUEEZE + 0.4, T_SQUEEZE + 0.95, t)), n1 = afbm(t * 0.95, 91), n2 = afbm(t * 0.8 + 3.1, 92), exh = sm(T_SQUEEZE + 1.1, T_SPHINCTER + 0.3, t);
-    const climb = sm(-0.1, 0.35, n1) * (1 - 0.6 * exh), brace = sm(-0.1, 0.35, -n1) * sm(-0.3, 0.2, n2), buck = sm(0.05, 0.45, -n2) * (1 - 0.5 * exh);
-    const wave = Math.pow(0.5 + 0.5 * Math.sin(t * 4.1 - 1.2), 3), fold = clamp(sqS + 0.35 * wave * (1 - sqS), 0, 1.1);                       // the walls working: a ripple every second and a half, and the one big squeeze
-    const c = t * 9.5 + 2 * afbm(t * 0.7, 93), hl = Math.pow(Math.max(0, Math.sin(c)), 1.4), hr = Math.pow(Math.max(0, -Math.sin(c)), 1.4), shk = afbm(t * 23, 94);
+       buck (back arched, heels drumming). The stages take her over in turn (gulSq / gulDrive are the walls' clock):
+       held   the ring clamps on her in beats: folded small on each one, straining elbows-out against it between them
+       shoved the ring behind her drives her on: arms dragged up over her head
+       brace  she jams knees and elbows into the walls and claws back up the tube hand over hand, head back, looking up it
+       slip   it takes her back down, faster than she climbed: arms trailing up over her head, legs out straight
+       last   the last squeeze into the cardia: legs forced together and straight, arms pinned in, chin down, then a gasp as it lets up */
+    const gs = gulSq(t), beat = gulBeat(t);
+    const held = sm(T_SQUEEZE - 0.05, T_SQUEEZE + 0.15, t) * (1 - sm(T_SHOVE - 0.2, T_SHOVE + 0.15, t));
+    const braceSt = sm(T_BRACE - 0.15, T_BRACE + 0.3, t) * (1 - sm(T_SLIP - 0.12, T_SLIP + 0.1, t));
+    const slipSt = sm(T_SLIP - 0.08, T_SLIP + 0.12, t) * (1 - sm(T_SLIP + 0.75, T_CARDIA - 0.05, t));
+    const lastSt = sm(T_CARDIA - 0.1, T_CARDIA + 0.3, t) * (1 - sm(T_SPHINCTER - 0.4, T_SPHINCTER - 0.1, t));
+    const gasp = spr(T_SPHINCTER - 0.38, 0.12, t, 0.6) * (1 - sm(T_SPHINCTER + 0.1, T_SPHINCTER + 0.5, t));
+    const sqS = Math.max(spr(T_SQUEEZE - 0.03, 0.1, t, 0.55) * (1 - sm(T_SQUEEZE + 0.4, T_SQUEEZE + 0.95, t)), held * (0.35 + 0.65 * beat), lastSt * (0.45 + 0.55 * beat));
+    const n1 = afbm(t * 0.95, 91), n2 = afbm(t * 0.8 + 3.1, 92), exh = sm(T_SLIP + 0.5, T_SPHINCTER + 0.3, t);
+    let climb = sm(-0.1, 0.35, n1) * (1 - 0.6 * exh), brace = sm(-0.1, 0.35, -n1) * sm(-0.3, 0.2, n2), buck = sm(0.05, 0.45, -n2) * (1 - 0.5 * exh);
+    climb = lerp(climb * (1 - held), 1, braceSt); brace = lerp(lerp(brace, 1, held * (1 - beat)), 0.75, braceSt); buck *= (1 - held) * (1 - braceSt) * (1 - lastSt);
+    const wave = Math.pow(0.5 + 0.5 * Math.sin(t * 4.1 - 1.2), 3), fold = clamp(sqS + 0.35 * wave * (1 - sqS) * (1 - braceSt) + 0.25 * gs * (1 - sqS), 0, 1.1);   // the walls working: a ripple every second and a half, and the clamp's beats
+    const c = t * (9.5 + 3.5 * braceSt) + 2 * afbm(t * 0.7, 93), hl = Math.pow(Math.max(0, Math.sin(c)), 1.4), hr = Math.pow(Math.max(0, -Math.sin(c)), 1.4), shk = afbm(t * 23, 94) * (1 + 0.8 * braceSt + 0.8 * held);
     // arms: reach-drag-reach up the wall / elbows out, palms flat, trembling / thrown wide as her back arches
     let lS0 = lerp(-0.5, -2.75 + 0.95 * hl, climb), rS0 = lerp(-0.5, -2.75 + 0.95 * hr, climb), lS1 = 0.2 + 0.12 * climb, rS1 = -0.2 - 0.12 * climb, lE = lerp(-0.7, -0.35 - 0.9 * hl, climb), rE = lerp(-0.7, -0.35 - 0.9 * hr, climb);
-    lS0 = lerp(lS0, -0.95 + 0.07 * shk, brace); rS0 = lerp(rS0, -0.95 - 0.07 * shk, brace); lS1 = lerp(lS1, 0.62, brace); rS1 = lerp(rS1, -0.62, brace); lE = lerp(lE, -1.5 + 0.1 * shk, brace); rE = lerp(rE, -1.5 - 0.1 * shk, brace);
+    lS0 = lerp(lS0, -0.95 + 0.07 * shk, brace * (1 - braceSt)); rS0 = lerp(rS0, -0.95 - 0.07 * shk, brace * (1 - braceSt)); lS1 = lerp(lS1, 0.62, brace); rS1 = lerp(rS1, -0.62, brace);
+    lE = lerp(lE, -1.5 + 0.1 * shk, brace * (1 - braceSt)); rE = lerp(rE, -1.5 - 0.1 * shk, brace * (1 - braceSt));
     const bk = Math.sin(t * 12.5 + 3 * n2);
     lS0 += 0.35 * buck * bk; rS0 -= 0.35 * buck * bk; lS1 += 0.2 * buck; rS1 -= 0.2 * buck;
     // the squeeze folds her: forearms crushed up against her chest, knees forced together, spine curled, chin driven down
     lS0 = lerp(lS0, -0.55, fold); rS0 = lerp(rS0, -0.5, fold); lS1 = lerp(lS1, 0.06, fold); rS1 = lerp(rS1, -0.06, fold); lE = lerp(lE, -2.0 + 0.06 * shk, fold); rE = lerp(rE, -1.9 - 0.06 * shk, fold);
+    // losing it: the arms trail up over her head, claws dragging, as the tube takes her back down
+    const sl = slipSt * (1 - fold), drag = Math.sin(t * 14);
+    lS0 = lerp(lS0, -2.85 + 0.12 * drag, sl); rS0 = lerp(rS0, -2.8 - 0.12 * drag, sl); lS1 = lerp(lS1, 0.28, sl); rS1 = lerp(rS1, -0.28, sl); lE = lerp(lE, -0.45 - 0.15 * drag, sl); rE = lerp(rE, -0.45 + 0.15 * drag, sl);
     P.lSh = [lS0, lS1]; P.rSh = [rS0, rS1]; P.lEl = lE; P.rEl = rE;
     // legs: pedalling for purchase in bursts, heels drumming when she bucks, knees jammed wide when she braces
-    const kph = t * 10.5 + 2.5 * afbm(t * 0.85, 95), kamp = 0.2 + 0.5 * buck + 0.25 * climb, kb2 = Math.sin(kph);
+    const kph = t * (10.5 + 4 * braceSt) + 2.5 * afbm(t * 0.85, 95), kamp = 0.2 + 0.5 * buck + 0.25 * climb + 0.25 * braceSt, kb2 = Math.sin(kph);
     P.lHip = -0.25 + 0.3 * kamp * kb2 - 0.3 * brace; P.rHip = -0.25 - 0.3 * kamp * kb2 - 0.3 * brace; P.lKnee = 0.3 + 0.75 * kamp * Math.max(0, kb2) + 0.5 * brace; P.rKnee = 0.3 + 0.75 * kamp * Math.max(0, -kb2) + 0.5 * brace;
-    P.lHip = lerp(P.lHip, -0.75, fold * 0.8); P.rHip = lerp(P.rHip, -0.7, fold * 0.8); P.lKnee = lerp(P.lKnee, 1.25, fold * 0.8); P.rKnee = lerp(P.rKnee, 1.2, fold * 0.8);
+    P.lHip = lerp(P.lHip, -0.75, fold * 0.8 * (1 - lastSt)); P.rHip = lerp(P.rHip, -0.7, fold * 0.8 * (1 - lastSt)); P.lKnee = lerp(P.lKnee, 1.25, fold * 0.8 * (1 - lastSt)); P.rKnee = lerp(P.rKnee, 1.2, fold * 0.8 * (1 - lastSt));
+    const st = Math.max(sl, lastSt * 0.85);                                  // legs out straight and together: sliding back, and forced down feet first into the cardia
+    P.lHip = lerp(P.lHip, -0.12 + 0.06 * Math.sin(t * 17), st); P.rHip = lerp(P.rHip, -0.1 - 0.06 * Math.sin(t * 17), st); P.lKnee = lerp(P.lKnee, 0.15 + 0.1 * sl * Math.max(0, kb2), st); P.rKnee = lerp(P.rKnee, 0.12 + 0.1 * sl * Math.max(0, -kb2), st);
     P.twist = 0.45 * afbm(t * 1.7, 96) * (1 - fold) * (0.5 + 0.5 * buck); P.spineY = -0.3 * afbm((t - 0.12) * 1.7, 96) * (1 - fold); P.spineZ = 0.14 * afbm(t * 2.1, 97) * (1 - fold);
     P.roll = 0.12 * Math.sin(t * 4.5) + 0.2 * Math.sin(t * 1.6) + 0.14 * afbm(t * 2.6, 98) * buck;
     P.hip.addScaledVector(gu, 0.035 * buck * Math.max(0, bk) - 0.02 * fold);
-    P.spine = -0.12 - 0.3 * buck * (0.6 + 0.4 * bk) + 0.34 * fold + 0.12 * brace; P.headX = -0.55 + 0.15 * Math.sin(t * 3) - 0.3 * buck + 0.55 * fold + 0.2 * climb * afbm(t * 2.9, 99); P.headY = 0.38 * afbm(t * 1.8, 100) * (1 - 0.6 * fold); P.headZ = 0.1 * Math.sin(t * 6) * sqS + 0.14 * afbm(t * 2.4, 89) * buck;
-    P.mouth = 0.5 + 0.5 * Math.abs(Math.sin(t * 5.5)); P.mouth = lerp(P.mouth, 0.15, sqS); P.squint = 0.85 * sqS + 0.2 * Math.max(0, Math.sin(t * 5));
+    P.spine = -0.12 - 0.3 * buck * (0.6 + 0.4 * bk) + 0.34 * fold + 0.12 * brace - 0.1 * braceSt; P.headX = -0.55 + 0.15 * Math.sin(t * 3) - 0.3 * buck + 0.55 * fold + 0.2 * climb * afbm(t * 2.9, 99);
+    P.headX = lerp(P.headX, -0.85 + 0.1 * Math.sin(t * 6), braceSt * (1 - fold)); P.headX = lerp(P.headX, -0.7, sl);   // head back, eyes up the tube at where she is climbing to / what she is losing
+    P.headX = lerp(P.headX, -0.45 + 0.12 * beat, 0.8 * Math.max(held, lastSt));   // in the ring's grip the body folds but the head goes back, face up the tube, fighting for air
+    P.headY = 0.38 * afbm(t * 1.8, 100) * (1 - 0.6 * fold) * (1 - 0.5 * braceSt); P.headZ = 0.1 * Math.sin(t * 6) * sqS + 0.14 * afbm(t * 2.4, 89) * buck;
+    P.mouth = 0.5 + 0.5 * Math.abs(Math.sin(t * 5.5)); P.mouth = lerp(P.mouth, 0.15, sqS); P.mouth = lerp(P.mouth, 0.2, braceSt); P.mouth = lerp(P.mouth, 1, Math.max(sl, gasp));
+    P.squint = 0.85 * sqS + 0.2 * Math.max(0, Math.sin(t * 5)) + 0.5 * braceSt;
     P.tailBase = 0.35;                                                      // the tail trails down the tube along her legs
-    const shove = spr(T_SQUEEZE + 0.55, 0.14, t, 0.5) * (1 - sm(T_SQUEEZE + 0.9, T_SQUEEZE + 1.3, t));                         // spat on down the tube: arms dragged up over her head behind her
+    const shove = spr(T_SHOVE, 0.14, t, 0.5) * (1 - sm(T_SHOVE + 0.45, T_SHOVE + 0.95, t));   // spat on down the tube: arms dragged up over her head behind her
     P.lSh[0] = lerp(P.lSh[0], -2.5, shove * 0.7); P.rSh[0] = lerp(P.rSh[0], -2.6, shove * 0.7); P.lEl = lerp(P.lEl, -0.3, shove * 0.7); P.rEl = lerp(P.rEl, -0.3, shove * 0.7); P.spine -= 0.15 * shove;
+    if (gasp > 0) { P.headX = lerp(P.headX, -0.75, gasp); P.spine = lerp(P.spine, -0.2, gasp); P.squint = lerp(P.squint, 0.1, gasp); }   // it lets up for a breath: chin up, a gasp
     return;
   }
   // the stomach: the drop, the pool, hands and knees, the crawl to the wall, the pounding, the machete, the clench, the dark

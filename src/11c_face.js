@@ -52,6 +52,8 @@ const EXPR = {
   // Act IV
   darkFear:  { browL: 0.85, browR: 0.8, browKnit: 0.5, browSad: 0.9, lidL: 0.03, lidR: 0.03, pupil: 1, jaw: 0.18, mouthSmile: -0.6, mouthWide: 0.2, earsBack: 0.8, earsUp: 0.2, tear: 0.6, pant: 0.8, dart: 1, tremble: 0.8, noBlink: 0.8 },
   crushed:   { browL: 0.15, browR: 0.2, browKnit: 1, browSad: 0.7, lidL: 0.9, lidR: 0.85, squint: 1, teeth: 0.9, snarl: 0.4, nose: 0.7, cheek: 1, mouthWide: 0.65, mouthSmile: -0.5, earsBack: 1, earsUp: 0, tear: 0.7, tremble: 1, asym: 0.3 },
+  gritted:   { browL: 0.12, browR: 0.08, browKnit: 1, browSad: 0.55, lidL: 0.42, lidR: 0.5, squint: 0.8, teeth: 1, jaw: 0, snarl: 0.7, nose: 0.75, cheek: 0.85, mouthWide: 0.9, mouthSmile: -0.35, earsBack: 1, earsUp: 0, tear: 0.75, tremble: 1, asym: -0.3, pupil: 0.5, noBlink: 0.6 },
+  gasp:      { browL: 1, browR: 0.95, browKnit: 0.35, browSad: 0.8, lidL: 0.02, lidR: 0.04, pupil: 0.95, jaw: 0.85, mouthWide: 0.3, pucker: 0.45, mouthSmile: -0.3, cheek: 0.2, earsBack: 0.9, earsUp: 0, tear: 0.85, pant: 1, tremble: 0.6, eyeY: 0.6, noBlink: 1 },
   choking:   { browL: 0.9, browR: 0.8, browKnit: 0.8, browSad: 0.9, lidL: 0, lidR: 0, pupil: 0.15, squint: 0.2, jaw: 0.3, teeth: 0.3, mouthWide: 0.5, mouthSmile: -0.5, cheek: 0.9, earsBack: 1, earsUp: 0, tear: 0.8, tremble: 1, noBlink: 1 },
   horror:    { browL: 0.8, browR: 0.7, browKnit: 0.85, browSad: 0.85, lidL: 0.05, lidR: 0.08, pupil: 0.85, jaw: 0.3, snarl: 0.55, nose: 0.85, mouthSmile: -0.8, mouthWide: 0.4, earsBack: 1, earsUp: 0, tear: 0.7, dart: 0.9, tremble: 0.8, pant: 0.9, noBlink: 0.8, eyeY: -0.5 },
   dread:     { browL: 0.95, browR: 0.9, browKnit: 0.5, browSad: 1, lidL: 0, lidR: 0.02, pupil: 1, jaw: 0.28, mouthSmile: -0.7, mouthWide: 0.3, earsBack: 1, earsUp: 0, tear: 0.75, eyeY: -0.85, tremble: 0.9, noBlink: 1, pant: 0.6 },
@@ -145,8 +147,18 @@ const FACE_TRACK = [
   [T_SQUEEZE - 0.3, "panic", 0.15, 0.6, { jaw: 0.6, pucker: 0.3, eyeY: 0.5, tear: 0.8 }],   // "I can't— I can't breathe—"
   [T_SQUEEZE + 0.06, "crushed", 0.12, 0.45],                               // the squeeze
   [T_SQUEEZE + 0.5, "choking", 0.12, 0.45],                                // "*hhk—*"
-  [T_SQUEEZE + 0.95, "crushed", 0.2, 0.6, { lidL: 0.55, lidR: 0.7, jaw: 0.4, teeth: 0.2, pant: 1 }],   // air again, in sobs
-  [T_SQUEEZE + 1.35, "horror", 0.2, 0.55],                                 // "…it's moving me. It's MOVING me—"
+  [T_SQUEEZE + 0.95, "gritted", 0.15, 0.5, { eyeY: 0.4 }],                // held in the ring: teeth gritted, straining elbows-out between its beats
+  [T_SQUEEZE + 1.35, "crushed", 0.12, 0.5, { lidL: 0.6, lidR: 0.7 }],      // and it beats it out of her again
+  [T_SHOVE - 0.04, "panic", 0.1, 0.5, { jaw: 0.7, tear: 0.8, eyeY: 0.7 }],  // shoved on down the tube
+  [T_SHOVE + 0.3, "horror", 0.2, 0.55],                                    // "…it's moving me. It's MOVING me—"
+  [T_BRACE - 0.12, "strain", 0.14, 0.5, { eyeY: 0.85, tear: 0.7 }],        // she jams herself into the walls and claws back up: eyes up the tube
+  [T_BRACE + 0.55, "gritted", 0.16, 0.5, { eyeY: 0.9, lidL: 0.3, lidR: 0.36 }],   // "Up— get UP—", a hand's width at a time
+  [T_SLIP - 0.04, "panic", 0.07, 0.4, { jaw: 0.85, pupil: 1, eyeY: 0.9, tear: 0.9 }],   // it takes her back down: "No— no no NO—"
+  [T_SLIP + 0.7, "panic", 0.22, 0.6, { tear: 0.95, eyeX: 0.5 }],
+  [T_CARDIA + 0.04, "crushed", 0.1, 0.45],                                 // the last squeeze
+  [T_CARDIA + 0.65, "gritted", 0.18, 0.5, { tear: 0.95, eyeY: -0.3 }],     // teeth locked through it
+  [T_CARDIA + 1.3, "crushed", 0.15, 0.5, { jaw: 0.25 }],
+  [T_SPHINCTER - 0.42, "gasp", 0.07, 0.4],                                 // it lets up: a gasp of air
   [T_SPHINCTER - 0.2, "dread", 0.2, 0.55],                                 // "…oh no. Oh no, what is that—"
   [T_SPHINCTER + 0.5, "dread", 0.15, 0.55, { jaw: 0.6, browKnit: 0.8, eyeY: -1 }],
   [T_FALL, "scream", 0.1, 0.45, { tear: 0.8 }],
@@ -207,13 +219,15 @@ const FACE_HITS = [
   [T_TRIP + 0.46, 0.05, 0.3, "wince"], [T_WRIST + 0.02, 0.04, 0.2, { squint: 0.8, blink: 0.7 }], [T_WAIST + 0.02, 0.04, 0.22, { squint: 0.8, blink: 0.8, jaw: 0.3 }],
   [T_POP + 0.02, 0.03, 0.14, { blink: 0.9 }], [T_YANK, 0.04, 0.2, { squint: 0.9, blink: 0.8, teeth: 0.5 }], [T_TOOTH + 0.02, 0.03, 0.12, { squint: 0.9, blink: 0.9, teeth: 0.6 }],
   [T_SNAP, 0.05, 0.5, "wince"], [T_GULP + 0.06, 0.04, 0.2, { blink: 0.8 }], [T_SPLASH + 0.02, 0.04, 0.3, "wince"], [T_STAB + 0.01, 0.03, 0.16, { squint: 0.6, blink: 0.5 }],
+  ...[1, 2].map((i) => [T_SQUEEZE + i * GUL_BEAT, 0.08, 0.25, { squint: 0.7, teeth: 0.6, cheek: 0.5 }]),                            // each beat of the ring that holds her
+  ...[0, 1, 2].map((i) => [T_CARDIA + i * GUL_BEAT2, 0.08, 0.25, { squint: 0.7, teeth: 0.6, cheek: 0.5 }]),                          // and of the last squeeze
   ...[0, 1, 2, 3, 4, 5].map((i) => [T_POUND + 0.12 + i * (2 * Math.PI / 13), 0.05, 0.16, { squint: 0.45, blink: 0.35, teeth: 0.3 }]),   // every blow on the wall jars her
   ...[0, 1, 2].map((i) => [T_SPLASH + 0.28 + i * 0.16, 0.05, 0.1, { jaw: 0.5, squint: 0.4, cheek: 0.4 }]),                           // coughing it up
   ...[0, 1, 2, 3].map((i) => [T_CLENCH + 1.6 + i * 0.55, 0.12, 0.3, { browSad: 0.3, squint: 0.35, jaw: 0.12, pout: 0.4 }]),        // quiet sobs
 ].map(([t0, a, r, e]) => [t0, a, r, typeof e === "string" ? fExpr(e) : e, typeof e === "string"]);
 /* ---- blinks: on the beats (a thought, a turn of the head, a swallow), plus idle ones when she is calm enough to have them ---- */
 const FACE_BLINKS = [0.55, 1.75, 2.82, 3.62, 4.32, 5.2, T_SEE - 0.2, 6.75, 7.42, 8.28, 8.62, T_FLEE + 0.02, T_PRONE + 0.1, T_WRIST + 0.5, T_HANG + 0.1, T_DEEP + 0.15, 17.86, 18.14, 18.5, T_IN + 0.2, T_IN + 0.98, T_GULP + 1.0,
-  T_SQUEEZE + 1.3, T_SPHINCTER + 0.15, T_SPLASH + 0.75, T_SPLASH + 0.88, T_STAB - 0.42, T_STAB + 0.85, T_CLENCH + 0.2, T_CLENCH + 0.9, T_CLENCH + 1.05, T_FLOOD + 1.55, T_STILL - 0.5];
+  T_SHOVE + 0.25, T_BRACE - 0.15, T_SLIP + 0.9, T_CARDIA - 0.08, T_SPHINCTER + 0.15, T_SPLASH + 0.75, T_SPLASH + 0.88, T_STAB - 0.42, T_STAB + 0.85, T_CLENCH + 0.2, T_CLENCH + 0.9, T_CLENCH + 1.05, T_FLOOD + 1.55, T_STILL - 0.5];
 const FACE_BLINKS_ESC = [1.1, 2.6, 3.6, 3.82, 4.9, 5.6, 6.2, 7.0, 7.7, 8.4], FACE_BLINKS_CLAW = [2.5, 2.95, 4.6, 5.1, 5.35, 6.4, 7.3, 8.2];
 const blinkShape = (dt) => dt < -0.06 || dt > 0.13 ? 0 : dt < 0 ? sm(-0.06, 0, dt) : 1 - sm(0.015, 0.13, dt);
 function blinkAt(t, list, off, noBlink) {
