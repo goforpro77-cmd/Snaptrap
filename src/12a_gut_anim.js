@@ -16,11 +16,20 @@ const gulF = (() => {
   }
   W.WS.set(W.base);
   const CR = W.cage.CR, cc = []; for (let r = 0; r < CR; r++) cc.push(gulletCurve.getPointAt(r / (CR - 1)));
-  return { ring, fold, C, T, cc };
+  // the same diseased animal inside: irregular lumps in the lining (a stretch factor, eased off where the wall wraps her) and blotched colour
+  const lump = new Float32Array(n), tint = new Float32Array(W.rows * W.cols * 3), o = [1, 1, 1];
+  for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const u = i / (rows - 1), a = j / (cols - 1);
+    lump[i * cols + j] = 0.11 * (fbm(a, u, 3, 22, 3101, 3) - 0.5) + 0.05 * Math.pow(fbm(a, u, 8, 60, 3103, 2), 3) - 0.008; }
+  for (let r = 0, q = 0; r < W.rows; r++) for (let c = 0; c < W.cols; c++, q += 3) { disease(c / (W.cols - 1), r / (W.rows - 1), 2, 14, 3105, o, 1.7); tint[q] = o[0]; tint[q + 1] = o[1]; tint[q + 2] = o[2]; }
+  return { ring, fold, C, T, cc, lump, tint };
 })();
 const stoF = (() => {
   const W = stoWall, n = W.nF, uv = stomach.userData.uv, base = W.base, PH = new Float32Array(n), EN = new Float32Array(n), RU = new Float32Array(n), NW = new Float32Array(n), NP = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const lon = uv[i * 2], lat = uv[i * 2 + 1]; PH[i] = 2 * Math.PI * lon * 13 + 1.7 * Math.sin(lat * 7.5 + 2 * Math.PI * lon * 3); EN[i] = sm(0.04, 0.2, lat) * (1 - sm(0.82, 0.97, lat)) * (MAW_LO ? 0.7 : 1); }
+  // lumps and blotches, as the gullet's (gulF): an irregular, diseased chamber
+  const LU = new Float32Array(n), TI = new Float32Array(W.rows * W.cols * 3), suv = stomach.geometry.attributes.uv.array, o = [1, 1, 1];
+  for (let i = 0; i < n; i++) { const lon = uv[i * 2], lat = uv[i * 2 + 1]; LU[i] = (0.1 * (fbm(lon, lat, 7, 4, 3201, 3) - 0.5) + 0.06 * Math.pow(fbm(lon, lat, 22, 12, 3203, 2), 3)) * sm(0.04, 0.15, lat) * (1 - sm(0.8, 0.9, lat)); }
+  for (let q = 0; q < W.rows * W.cols; q++) { disease(suv[q * 2], suv[q * 2 + 1], 5, 3, 3205, o, 1.7); TI[q * 3] = o[0]; TI[q * 3 + 1] = o[1]; TI[q * 3 + 2] = o[2]; }
   // the cardia: the cap of the chamber above the second mouth is drawn up into a short neck that meets the gullet's open end, so
   // there is a way through (and she never has to pass through a closed dome). Each cap vertex blends toward the point of the gullet's
   // end ring (rest shape) at the same bearing round the chamber's axis; the top rows sit on the ring.
@@ -39,7 +48,7 @@ const stoF = (() => {
   const C = W.cage, nb = new Float32Array(C.n * 3);
   for (let r = 0; r < C.CR; r++) for (let c = 0; c < C.CC; c++) { const th = Math.PI * r / (C.CR - 1), ph = 2 * Math.PI * c / C.CC, o = (r * C.CC + c) * 3; nb[o] = -Math.cos(ph) * Math.sin(th); nb[o + 1] = Math.cos(th); nb[o + 2] = Math.sin(ph) * Math.sin(th); }
   C.pin.fill(1, 0, 2 * C.CC);
-  return { PH, EN, RU, NW, NP, nb };
+  return { PH, EN, RU, NW, NP, nb, LU, TI };
 })();
 
 /* -- the gullet: goals. Waves travel down it; the ring behind her clamps hardest and shoves; ahead of her the tube is still tight, so
@@ -76,7 +85,7 @@ const GUL_EX = new Float32Array(GUL_RADF + 1), GUL_EY = new Float32Array(GUL_RAD
    fully home on each beat of the ring (gulBeat's fast attack), at the squeeze and when the ring behind her drives her on */
 const gulWrap = (t) => sm(T_GULP + 0.02, T_GULP + 0.4, t) * (1 - sm(T_FALL - 0.2, T_FALL, t)) * (0.84 + 0.16 * Math.max(gulBeat(t) * sm(0.05, 0.3, gulSq(t)), pulse(T_SQUEEZE, 1.0, t), Math.min(1, gulDrive(t))));
 function gulPass(t, write) {
-  const W = gulWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, RG = gulF.ring, FD = gulF.fold, GC = gulF.C, GT = gulF.T;
+  const W = gulWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, RG = gulF.ring, FD = gulF.fold, GC = gulF.C, GT = gulF.T, LU = gulF.lump;
   const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93), EX = GUL_EX, EY = GUL_EY, wrap0 = near ? gulWrap(t) : 0;
   let r0 = 1e9, r1 = -1;
   for (let i = 0; i < rows; i++) {
@@ -94,7 +103,7 @@ function gulPass(t, write) {
     for (let j = 0; j < cols; j++) {
       const vi = i * cols + j, o = vi * 3; let k = KF[vi]; if (k < kLens) k = kLens;
       const contr = k < 1.15 ? 1 - k : -0.15, bx = base[o] - cx, by = base[o + 1] - cy, bz = base[o + 2] - cz;
-      let kk = k * (1 - 0.075 * RG[vi] - (0.03 + 0.16 * contr) * FD[vi]), push = 0;
+      let kk = k * (1 - 0.075 * RG[vi] - (0.03 + 0.16 * contr) * FD[vi]) * (nL ? 1 : 1 + LU[vi]), push = 0;   // (no lumps on the rings round her: contact as before)
       if (nL) {                                                              // the wall goes out past every part of her on its spoke from the centre line
         const e = EX[j];
         if (wr > 0 && EY[j] > 0 && EY[j] < GUL_R * kk) kk -= wr * (kk - EY[j] * iR);   // and in onto her: it wraps her
@@ -117,7 +126,7 @@ function gulPass(t, write) {
   for (let r = 0, q = 0; r < W.rows; r++) for (let c = 0; c < W.cols; c++, q += 3) {
     const vi = r * sub * cols + c * sub, k = KF[vi], contr = k < 1.15 ? 1 - k : -0.15, fd = FD[vi];
     const sh = Math.min(1.08, 0.38 + 0.3 * RG[vi] + (0.22 + 0.55 * contr) * fd) * (1 - 0.35 * contr * (1 - fd));
-    ca[q] = sh; ca[q + 1] = sh * (0.92 + 0.08 * fd); ca[q + 2] = sh;
+    const tn = gulF.tint; ca[q] = sh * tn[q]; ca[q + 1] = sh * (0.92 + 0.08 * fd) * tn[q + 1]; ca[q + 2] = sh * tn[q + 2];
   }
   gullet.geometry.attributes.color.needsUpdate = true;
 }
@@ -166,7 +175,7 @@ function stoPass(t, write) {
     for (let j = 0; j < cols; j++) {
       const vi = i * cols + j, o = vi * 3, x = base[o], y = base[o + 1], z = base[o + 2], kf = KF[vi], c = 0.5 + 0.5 * Math.cos(PH[vi] + roll), ru = c * c * Math.sqrt(c) * EN[vi];
       RU[vi] = ru;
-      const k = kf - (ra + (kf < 1 ? 0.22 * (1 - kf) : 0)) * ru;
+      const k = (kf - (ra + (kf < 1 ? 0.22 * (1 - kf) : 0)) * ru) * (1 + stoF.LU[vi]);
       let wx = sX + x * k * sc.x, wy = sY + y * k * sc.y, wz = sZ + z * k * sc.z;
       const nw = NW[vi]; if (nw > 0) { wx += (sX + NP[o] - wx) * nw; wy += (sY + NP[o + 1] - wy) * nw; wz += (sZ + NP[o + 2] - wz) * nw; }
       const ex = wx - cp.x, ey = wy - cp.y, ez = wz - cp.z, dc2 = ex * ex + ey * ey + ez * ez; if (dc2 < 0.0784) { const f = 0.28 / (Math.sqrt(dc2) || 1e-3); wx = cp.x + ex * f; wy = cp.y + ey * f; wz = cp.z + ez * f; }
@@ -211,7 +220,7 @@ function stoPass(t, write) {
   const ca = stomach.geometry.attributes.color.array, sub = W.sub, cl = gutS.clench, c0 = 0.3 + 0.06 * cl, c1 = 0.95 + 0.25 * cl;   // crests of the rugae light, the creases dark; where the wall is squeezed in, it flushes
   for (let r = 0, q = 0; r < W.rows; r++) { const lat = 1 - r / (W.rows - 1), lf = 0.75 + 0.25 * sm(0.05, 0.3, lat);
     for (let c = 0; c < W.cols; c++, q += 3) { const vi = r * sub * cols + c * sub, crest = Math.sqrt(RU[vi]); let sh = c0 + c1 * crest + 1.6 * (1 - KF[vi]); sh = (sh < 0.18 ? 0.18 : sh > 1.4 ? 1.4 : sh) * lf;
-      ca[q] = sh; ca[q + 1] = sh * (0.94 - 0.06 * crest); ca[q + 2] = sh * (0.96 - 0.04 * crest); } }
+      const ti = stoF.TI; ca[q] = sh * ti[q]; ca[q + 1] = sh * (0.94 - 0.06 * crest) * ti[q + 1]; ca[q + 2] = sh * (0.96 - 0.04 * crest) * ti[q + 2]; } }
   stomach.geometry.attributes.color.needsUpdate = true;
 }
 /* the cone of bearings from the chamber's centre that can meet her (stomach spokes outside it skip the ray test) */

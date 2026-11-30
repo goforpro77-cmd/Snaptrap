@@ -55,12 +55,24 @@ function buildStrands() {
   // 2. drool from the lip and the gums to the teeth below, and from the first row to the second
   const tips0 = teethRings[0].userData.tips, tips5 = teethRings[5].userData.tips, far = (a) => Math.abs(Math.atan2(Math.sin(a - herAz), Math.cos(a - herAz))) > 0.55;
   tips0.forEach((tp, k) => { if (k % 2 || !far(tp.a)) return; const a = tp.a + (r() - 0.5) * 0.15, rad = RIM - 0.07;
-    addStrand("maw", (out) => { const s = pitGroup.userData.gum.scale.x; return out.set(Math.cos(a) * rad * s, -0.06, Math.sin(a) * rad * s).applyMatrix4(pitGroup.matrixWorld); }, (out) => out.copy(tp.p).applyMatrix4(teethRings[0].matrixWorld), { slack: 1.3 + 0.3 * r(), snap: 2.4, r0: 0.012 + 0.006 * r(), col: drool, hit: 2 }); });
+    addStrand("maw", (out) => { const s = pitGroup.userData.gum.scale.x; return out.set(Math.cos(a) * rad * s, -0.06, Math.sin(a) * rad * s).applyMatrix4(pitGroup.matrixWorld); }, (out) => out.copy(tp.p).applyMatrix4(teethRings[0].matrixWorld), { slack: 1.3 + 0.3 * r(), snap: 3.0, r0: 0.012 + 0.006 * r(), col: drool, hit: 2 }); });
   tips0.forEach((tp, k) => { if (k % 3 || !far(tp.a)) return; let best = null, bd = 9; for (const t5 of tips5) { const d = Math.abs(Math.atan2(Math.sin(t5.a - tp.a), Math.cos(t5.a - tp.a))); if (d < bd) { bd = d; best = t5; } } if (!best) return;
-    addStrand("maw", (out) => out.copy(tp.p).applyMatrix4(teethRings[0].matrixWorld), (out) => out.copy(best.p).applyMatrix4(teethRings[5].matrixWorld), { slack: 1.25, snap: 2.2, r0: 0.01, col: drool, hit: 2 }); });
+    addStrand("maw", (out) => out.copy(tp.p).applyMatrix4(teethRings[0].matrixWorld), (out) => out.copy(best.p).applyMatrix4(teethRings[5].matrixWorld), { slack: 1.25, snap: 2.8, r0: 0.01, col: drool, hit: 2 }); });
   // 3. from each petal's wet inner face down to the gums
   petals.forEach((p, i) => { const a = herAz + ((i + 0.5) / PETALS) * Math.PI * 2, s = i % 2 ? 1 : -1;
     addStrand("maw", petalAnchor(i, 0.35 * s, 0.16, true), (out) => out.set(Math.cos(a + s * 0.05) * (RIM - 0.04), -0.02, Math.sin(a + s * 0.05) * (RIM - 0.04)).applyMatrix4(pitGroup.matrixWorld), { slack: 1.15, snap: 2.6, r0: 0.013, col: drool }); });
+  // 3b. the lopsided lip's mucus (it is all stretch: the lip and the gums breathe against each other, sections of them twitch, the sag side
+  //     lags, so these draw out thin and snap and join up again while it waits): webs from the lip's wet rim to the gums, ropes from the
+  //     rim down to the first deep row of teeth, and strings hanging from the torn flaps on the sag side. None on her side of the ring.
+  const lipM = pitGroup.userData.lip, gumM = pitGroup.userData.gum, _rp = new V(), tips1 = teethRings[1].userData.tips, lo = MAW_LO;
+  const onLip = (th, ph) => (out) => ringPoint(LIP_SH.lip, LIP_R0, LIP_T, th, ph, 0.004, out).applyMatrix4(lipM.matrixWorld);
+  const onGum = (th, ph) => (out) => ringPoint(LIP_SH.gum, GUM_R0, GUM_T, th, ph, 0.004, out).applyMatrix4(gumM.matrixWorld);
+  for (let k = 0; k < (lo ? 10 : 26); k++) { const th = grossAz(r, k % 3 ? null : SWELL_AZ, 0.8, 0.75), d = (r() - 0.5) * 0.12;
+    addStrand("maw", onLip(th, -2.75 + 0.3 * r()), onGum(th + d, -1.7 - 0.5 * r()), { slack: 1.1 + 0.25 * r(), snap: 2.6 + 0.8 * r(), r0: 0.006 + 0.008 * r(), col: k % 2 ? drool : mucus, hit: 2 }); }
+  for (let k = 0; k < (lo ? 5 : 12); k++) { const th = grossAz(r, null, 0, 0.8); let best = null, bd = 9; for (const tp of tips1) { const dd = Math.abs(angD(tp.a, th)); if (dd < bd) { bd = dd; best = tp; } } if (!best || bd > 0.3) continue;
+    addStrand("maw", onLip(th, -2.9), (out) => out.copy(best.p).applyMatrix4(teethRings[1].matrixWorld), { slack: 1.05 + 0.15 * r(), snap: 3.4, r0: 0.007 + 0.006 * r(), col: drool, hit: 2 }); }
+  for (const ta of TEAR_AZ) for (let k = 0; k < (lo ? 1 : 3); k++) { const th = ta + (r() - 0.5) * 0.08;
+    addStrand("maw", onLip(th, -2.2 - 0.6 * r()), onGum(th + (r() - 0.5) * 0.1, -2.6), { slack: 1.6 + 0.5 * r(), snap: 3.5, r0: 0.007 + 0.006 * r(), col: k % 2 ? drool : sap, always: k === 2, hit: 2 }); }
   // 4. across the throat and the second mouth: they part when it opens
   for (let i = 0; i < 6; i++) addStrand("throat", lobeAnchor(throatRing, i * 2), lobeAnchor(throatRing, i * 2 + 4 + (i % 2)), { slack: 1.25, snap: 1.8, r0: 0.012, col: mucus });
   for (let i = 0; i < 6; i++) addStrand("cardia", lobeAnchor(cardiaRing, i * 2), lobeAnchor(cardiaRing, i * 2 + 5), { slack: 1.25, snap: 1.8, r0: 0.012, col: mucus });
@@ -125,7 +137,7 @@ function stepStrand(s, A, B, dt) {
 const _rt = new V(), _rn = new V(), _rb = new V(), _sUp = new V(0, 1, 0), _sX = new V(1, 0, 0);
 function writeStrand(s) {
   const P = strandMesh.geometry.attributes.position.array, N = strandMesh.geometry.attributes.normal.array, base = s.i * STR_RINGS * STR_S, n = 2 * STR_H, p = s.p;
-  const c = Math.hypot(p[(n - 1) * 3] - p[0], p[(n - 1) * 3 + 1] - p[1], p[(n - 1) * 3 + 2] - p[2]), thin = clamp(Math.sqrt(s.L0 / Math.max(c, 1e-3)), 0.45, 1.2);
+  const c = Math.hypot(p[(n - 1) * 3] - p[0], p[(n - 1) * 3 + 1] - p[1], p[(n - 1) * 3 + 2] - p[2]), thin = clamp(Math.pow(s.L0 / Math.max(c, 1e-3), 0.9), 0.24, 1.2);   // stretched, it necks down to a thread before it goes
   const ring = (slot, k, rad) => {
     const o = k * 3, a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3;
     _rt.set(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]); if (_rt.lengthSq() < 1e-10) _rt.set(0, 1, 0); _rt.normalize();

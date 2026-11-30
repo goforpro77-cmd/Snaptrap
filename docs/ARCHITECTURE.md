@@ -15,7 +15,7 @@ suffix to slot between existing ones (e.g. `08a_physics.js` runs after `08_chara
 | 03_audio.js | procedural audio (one-shot effects, beds driven by her panic and the stomach) | lead |
 | 04_textures.js, 04a_env_textures.js, 05_renderer.js, 06_environment.js, 06a_ruins.js, 06b_jungle.js, 06c_vista.js, 15_post.js, 16_sky.js | ground, foliage, temple ruins and stone face, waterfall vista, dusk sky, lights, post | environment |
 | 03z_ps1_paint.js, 05z_ps1_world.js, 16a_ps1_finish.js | the PS1 set: palette texture painter (`ps1Tex`, `PT.*`), the low-poly world builders (`ps1Ground/Ruins/Jungle/Vista/Waterfall/Sky`), the scene-wide finish pass + `window.__ps1` tunables | environment |
-| 07_maw.js, 07a_gut.js, 12_maw_anim.js, 12a_gut_anim.js, 12b_strands.js | the pit maw, throat, gullet, stomach, their soft-body animation, sap strands | creature |
+| 07_maw.js, 07a_gut.js, 07c_maw_gross.js, 12_maw_anim.js, 12a_gut_anim.js, 12b_strands.js | the pit maw, throat, gullet, stomach, the maw's growths, crust, debris and feelers, their soft-body animation, sap strands | creature |
 | 08_character.js, 08a_char_body.js, 08b_char_head.js, 08c_char_gear.js, 11_apply_pose.js, 11a_char_physics.js | the serval explorer: rig, textures, body, head, gear, spring physics | character |
 | 11c_face.js | `FACE`, the facial performance (expressions, blinks, gaze, lip flaps), posing the head's face rig from it | expression |
 | 11b_body_proxy.js | her body as capsules (`BP`, `updateBodyProxy()`), the flesh walls' clamp helpers, keeping her inside the gut (`herContain`), the sphincter lobes giving way; API at the top of the file | character / creature |
@@ -213,6 +213,41 @@ fine grid that is clamped out past her per vertex; petals are sprung torsional c
 (`LOOK.ps1`) shows every 2nd vertex of the fine grid and uses small nearest-filtered textures; `GUL_SEG/GUL_RAD/STO_W/STO_H/FUN_SEG`
 are the SHOWN resolutions. For anchoring things on the stomach wall: `stoWallAt(dir, t, out)` / `stoWallNormal(dir, t, out)` (dir: unit V
 from STO; call after gutAnim; normal points into the chamber); see the top of 07b. `node tools/flesh_strip.js` shoots a stepped frame strip.
+
+## The pit creature: asymmetry, disease, camouflage (07_maw.js, 07c_maw_gross.js, 12_maw_anim.js)
+
+The maw is lopsided and diseased, the same creature on every load (everything is seeded: `fbm`/`rnd`/`hash`, no `Math.random`).
+* **One asymmetry field** (07_maw.js, after the shared shapes), in pitGroup azimuth `atan2(z, x)`: `SAG_AZ` (the lip sags, thins, is scarred
+  and torn at `TEAR_AZ`; necrotic paint), `SWELL_AZ` (swollen, puffy, inflamed, cysts), weights `sagW` / `swellW` / `tearW`, and `herMask`,
+  0 on her side (`herAz` +- ~0.55 rad), which every term is multiplied by: her grip on the lip, the drag line and the Act III hang meet the
+  old shape. `funIrr(az, y)` makes the funnel's cross-section out of round (lobed, lumpy; never more than 3 % inside `funnelR`, which
+  `herContain` and the strands still use; round again at the throat; damped at the top so the lip covers the ground's edge). The lip and the
+  gums are `asymTorus(LIP_SH.lip|gum, ...)`; `ringShape` / `ringPoint(sh, R0, tube, th, ph, off)` give their centre line and surface
+  (lip-local: x, y = pitGroup x, z, +z down; ph 0 out, -pi/2 up, +-pi in) for anything that sits on them. Petal pivots sit on the lopsided lip.
+* **Teeth**: each ring is ONE merged mesh (`mergeGeos`, vertex colours), so variety costs no draw calls (fewer than the old per-variant
+  InstancedMeshes). Away from her side the rows wander, some teeth are broken (`TOOTH_B`, jagged dentine, rotten pulp), half erupted through a
+  swollen gum (`MOUND_G`), growing wrong (up, along, back into the wall), crowded, or missing with a bare socket (`SOCKET_G`). `ring.userData.tips`
+  is still every standing tooth's tip.
+* **Disease**: `disease(u, v, fx, fy, seed, out, amt)` is the shared blotch multiplier (bruise-purple, sickly yellow, raw pink); the paint
+  helpers `cysts`, `cilia`, `soilCrust` sit next to `mucus`. The funnel carries it as static vertex colour (its paint tiles 3x round), the
+  gullet and the stomach as a tint on their per-frame fold shading (`gulF.tint`, `stoF.TI`, 12a) plus static lumps in the fine grids'
+  stretch (`gulF.lump`, eased off where the gullet wraps her, so contact_check does not change; `stoF.LU`, not in the cardia's neck). The
+  detailed set adds bump maps (`gulletBump`, `stomachBump`: lumps, ring crests, a nap of cilia). Glossy mucus is the materials' specular.
+* **Camouflage**: `lipCrust` / `petalCrust` (07_maw.js) paint packed soil, grit, moss, rootlets and leaf litter over what lies in the dirt
+  (the lip's outer top, the petals' tips and edges, which lie face up at rest); their specular maps double as **wetness**: `FLESH_FRAG` scales
+  the veins' glow, the rim and the VHS slime by `specularStrength`, so the crust is dry and dull under every style, gels included.
+  07c adds roots over the lip into the earth (`M.bark`), moss cushions, leaf litter on the lip and drifted round it.
+* **07c_maw_gross.js**: cysts (`cystMat`, instanced, instance colours) on the lip and gums, debris half absorbed into the lip (a rusted canteen,
+  a belt strap and buckle, a thigh bone across the torn side, a rib; one merged mesh), the crust props, and the feelers (`GROSS.feelers`).
+  Lip-borne things are children of the lip mesh, so they breathe with it. Nothing is on her side.
+* **Motion** (12_maw_anim.js, all pure functions of t): `mawBreath` (a warped clock: stalls, catches, hitches), `mawIdle` (1 while it waits),
+  `mawRipple` (a swallow reflex down the throat every 6-11 s, `RIP_T`), `LAG_SAG` (the sag side moves as the rest did 0.45 s before: its funnel
+  columns `funS.lagC`, its petals `PET_LAG`, its lip vertices, its feelers). The funnel's goals add breath, flexing deep muscle rings and the
+  ripple while idle. `lipYield(t)` now first writes the lip and gums from their rest shape each frame (seven sections twitching on their own
+  clocks, the lagging sag side), then dents them where she lies on them as before. `feelerAnim` grows the feelers from the wall, flexing and
+  groping (faster with hunger); they are drawn back flat into the wall from `T_PRONE` until the aftermath / 2 s after an escape.
+* **Strands** (12b): more mucus off the lopsided lip (lip rim to gums, rim to the first deep tooth row, strings hanging from the tears), and
+  every strand necks down further (to ~0.24 of its radius) before it snaps; the drool takes more stretch (snap 2.8-3.4).
 
 ## The VHS '80s look (style `vhs80`, the default for first-time visitors)
 

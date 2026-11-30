@@ -11,7 +11,7 @@ const gulletCurve = new THREE.CatmullRomCurve3([
   PIT.clone().setY(-3.55), PIT.clone().setY(-4.3).addScaledVector(away, -0.22), PIT.clone().setY(-5.0).addScaledVector(away, -1.1),
   PIT.clone().setY(-5.6).addScaledVector(away, -2.2), STO_TOP.clone().add(new V(0, 0.3, 0)),
 ], false, "catmullrom", 0.5);
-const gutMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gulletTex, vertexColors: true, side: THREE.DoubleSide, specular: 0x100a0a, shininess: 120 }),
+const gutMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gulletTex, bumpMap: gulletBump, bumpScale: 0.03, vertexColors: true, side: THREE.DoubleSide, specular: 0x1a1010, shininess: 120 }),
   { vein: veinMaskTiled, rep: [1 / 3, 1], veinCol: 0xb02838, veinBase: 0.03, wave: -6, waveK: 6, rimCol: 0x701628, rim: 0.3 });
 // shown resolution (GUL_SEG x GUL_RAD, STO_W x STO_H) and the fine grid the physics and her collision run on (x GUT_SUB); see 07_maw.js
 const GUT_SUB = MAW_LO ? 2 : 1, GUL_SEG = MAW_LO ? 36 : 96, GUL_RAD = MAW_LO ? 10 : 24, GUL_R = 0.4, GUL_SEGF = GUL_SEG * GUT_SUB, GUL_RADF = GUL_RAD * GUT_SUB;
@@ -24,7 +24,7 @@ gullet.userData.centers = []; for (let i = 0; i <= GUL_SEG; i++) gullet.userData
 gullet.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(gullet.geometry.attributes.position.count * 3).fill(1), 3));
 // vertex colours carry the folds' shading (deep in the creases, bright on the crests), updated as the walls move, so the
 // rugae read even under the light from the middle of the chamber that hits every wall head-on
-const stomachMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x987472, map: stomachTex2, vertexColors: true, side: THREE.DoubleSide, specular: 0x0e0808, shininess: 140 }),
+const stomachMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x987472, map: stomachTex2, bumpMap: stomachBump, bumpScale: 0.035, vertexColors: true, side: THREE.DoubleSide, specular: 0x160c0c, shininess: 140 }),
   { vein: stomachVein, veinCol: 0x7a1c26, veinBase: 0.03, wave: 3, waveK: 10, rimCol: 0x5a1220, rim: 0.3 });
 const STO_W = MAW_LO ? 28 : 64, STO_H = MAW_LO ? 18 : 42, STO_WF = STO_W * GUT_SUB, STO_HF = STO_H * GUT_SUB;
 const stomachFine = new THREE.SphereGeometry(1, STO_WF, STO_HF);

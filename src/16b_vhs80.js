@@ -17,7 +17,7 @@ const GEL = { mag: new THREE.Color(0xff2a9a), teal: new THREE.Color(0x18d0c8), a
 function v80SlimeMats() {
   const f = pitGroup.userData.funnel;
   return [[gutMat, 0x6a4652, 150], [stomachMat, 0x6a4652, 160], [f && f.material, 0x5a3a46, 120], [lipMat, 0x7a5060, 130], [gumMat, 0x7a5060, 140], [petalInMat, 0x5a4048, 110],
-    [toothMat, 0x9a9490, 120], [toothSkinMat, 0x9a9490, 120]].filter((e) => e[0]);
+    [toothMat, 0x9a9490, 120], [toothSkinMat, 0x9a9490, 120], [cystMat, 0x9a8a80, 150], [feelerMat, 0x7a5060, 140]].filter((e) => e[0]);
 }
 function vhs80Style(on) {
   if (!V80.saved) V80.saved = { mats: v80SlimeMats().map(([m]) => [m, m.specular.clone(), m.shininess]), gutL: gutLight.color.clone(), gutL2: gutLight2.color.clone() };
