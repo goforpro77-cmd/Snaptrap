@@ -429,6 +429,7 @@ const DIFF = { easy: { gain: 0.1, drain: 0.06, deep: 1 }, normal: { gain: 0.07, 
 const LOOK = (() => { let m = "detailed"; try { m = localStorage.getItem("snaptrap-models") || "detailed"; } catch (e) {} return { ps1: m === "ps1", models: m === "ps1" ? "ps1" : "detailed" }; })();
 /* performance: "auto" starts at medium and steps down to low if frames run long; low caps at 30 fps */
 const Q = { pref: "auto", level: "medium", frameN: 0, acc: 0, n: 0, since: 0, lastDrawn: 0 };
+const PARK_Y = -1e4;                                                     // where unused particles are parked: past the camera's far plane, so they never show as dots under the scene
 const S = { staging: "clear", clutter: "lean", impact: true, style: "ps1", sky: "moon", fog: 0.06, exposure: 1.25, pixel: 3, speed: 0.75, cam: "cine", mode: "play", diff: "normal", hand: 1, sound: true, vol: 0.7, lbx: true, hud: true };
 
 /* ---------- branch state: taken | escaped | clawed ---------- */
@@ -1807,12 +1808,12 @@ function updateAmbient(t, real) {
   for (let i = 0; i < FF_N; i++) {
     const a = hash(i, 60) * Math.PI * 2 + real * (0.08 + 0.1 * hash(i, 61)), rad = 2.8 + hash(i, 62) * 7.5;
     const blink = Math.sin(real * (1.5 + hash(i, 63) * 2) + i) > 0.3 && hash(i, 65) < ffOn ? 1 : 0;
-    ffPos[i * 3] = CLEAR_C.x + Math.cos(a) * rad; ffPos[i * 3 + 1] = blink ? 0.4 + hash(i, 64) * 2.2 + 0.2 * Math.sin(real * 0.9 + i) : -50; ffPos[i * 3 + 2] = CLEAR_C.z + Math.sin(a) * rad;
+    ffPos[i * 3] = CLEAR_C.x + Math.cos(a) * rad; ffPos[i * 3 + 1] = blink ? 0.4 + hash(i, 64) * 2.2 + 0.2 * Math.sin(real * 0.9 + i) : PARK_Y; ffPos[i * 3 + 2] = CLEAR_C.z + Math.sin(a) * rad;
   }
   ffGeo.attributes.position.needsUpdate = true;
   const open = t > T_TWITCH && t < snapT();
   for (let i = 0; i < DRIP_N; i++) {
-    if (!open) { dripPos[i * 3 + 1] = -50; continue; }
+    if (!open) { dripPos[i * 3 + 1] = PARK_Y; continue; }
     const period = 1.3 + hash(i, 70) * 1.8, ph = (real / period + hash(i, 71)) % 1, a = hash(i, 72) * Math.PI * 2;
     const rr = RIM - 0.12 - ph * 0.35;
     dripPos[i * 3] = PIT.x + Math.cos(a) * rr; dripPos[i * 3 + 1] = 0.02 - ph * ph * 3.0; dripPos[i * 3 + 2] = PIT.z + Math.sin(a) * rr;
@@ -5410,13 +5411,13 @@ function updateDust(t) {
   const lean = S.clutter === "lean" ? 0.5 : 1;
   for (const b of burstList()) for (let i = 0; i < Math.ceil(b.n * lean) && slot < DUST_N; i++, slot++) {
     const tau = t - b.t0, life = 1.4 + 0.9 * hash(i, b.seed + 31);
-    if (tau < 0 || tau > life) { dustPos[slot * 3 + 1] = -50; continue; }
+    if (tau < 0 || tau > life) { dustPos[slot * 3 + 1] = PARK_Y; continue; }
     const a = hash(i, b.seed) * Math.PI * 2, sp = b.out * (0.3 + hash(i, b.seed + 9) * 0.7) * 1.6, vy = lerp(b.up[0], b.up[1], hash(i, b.seed + 17)) * 1.15;
     _dv.set(Math.cos(a) * sp, vy, Math.sin(a) * sp); if (b.back) _dv.addScaledVector(away, -0.8);
     flight(b.o, _dv, tau, 2.4, 9.81, 0.28, 0.45, 2, 0.02, _dp);
     dustPos[slot * 3] = _dp.x; dustPos[slot * 3 + 1] = _dp.y - 0.05 * sm(life - 0.35, life, tau); dustPos[slot * 3 + 2] = _dp.z;   // settles into the dirt
   }
-  for (; slot < DUST_N; slot++) dustPos[slot * 3 + 1] = -50;
+  for (; slot < DUST_N; slot++) dustPos[slot * 3 + 1] = PARK_Y;
   dustGeo.attributes.position.needsUpdate = true;
   updateLeaves(t);
 }
@@ -8245,7 +8246,7 @@ function gutAnim(t, real) {
     pp.needsUpdate = true; pool.geometry.attributes.normal.needsUpdate = true;
     // fine fizz, thickest while it rises, a slow fizz in the epilogue
     const nb = Math.round(BUB_N * (0.25 + 0.75 * flood) * (epilogue ? 0.35 : 1));
-    for (let i = 0; i < BUB_N; i++) { if (i >= nb) { bubPos[i * 3 + 1] = -50; continue; }
+    for (let i = 0; i < BUB_N; i++) { if (i >= nb) { bubPos[i * 3 + 1] = PARK_Y; continue; }
       const ph = (t * (0.6 + hash(i, 40)) + hash(i, 41)) % 1, a = hash(i, 42) * Math.PI * 2, rr = Math.sqrt(hash(i, 43)) * 0.94 * rimAt(a);
       bubPos[i * 3] = STO.x + Math.cos(a) * rr; bubPos[i * 3 + 1] = py + 0.01 + 0.06 * Math.sin(ph * Math.PI); bubPos[i * 3 + 2] = STO.z - Math.sin(a) * rr; }
     bubGeo.attributes.position.needsUpdate = true;
@@ -8541,7 +8542,7 @@ const tnByKey = {}; tents.forEach((T) => { tnByKey[T.key] = T; });
 const TN_SUCK = TN_PS1 ? 0 : tents.reduce((a, T) => a + T.n, 0);
 const tnSuckers = TN_SUCK ? new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 5), new THREE.MeshPhongMaterial({ color: 0xf0cfc2, specular: 0xa08080, shininess: 90, emissive: 0x1a0808 }), TN_SUCK) : null;
 if (tnSuckers) { tnSuckers.frustumCulled = false; tnGroup.add(tnSuckers); }
-const TN_SAP = 44, tnSapPos = new Float32Array(TN_SAP * 3).fill(-50), tnSapGeo = new THREE.BufferGeometry(); tnSapGeo.setAttribute("position", new THREE.BufferAttribute(tnSapPos, 3));
+const TN_SAP = 44, tnSapPos = new Float32Array(TN_SAP * 3).fill(PARK_Y), tnSapGeo = new THREE.BufferGeometry(); tnSapGeo.setAttribute("position", new THREE.BufferAttribute(tnSapPos, 3));
 const tnSap = new THREE.Points(tnSapGeo, new THREE.PointsMaterial({ color: 0xdfe676, size: 3, sizeAttenuation: false })); tnSap.frustumCulled = false; tnSap.visible = false; noOutline.add(tnSap);
 
 /* ---- the wall: where it is along a ray from the chamber's centre ---- */
@@ -8984,9 +8985,9 @@ function tentAnim(t) {
     _tn0.set(P[a] - P[a - 3], P[a + 1] - P[a - 2], P[a + 2] - P[a - 1]).normalize();
     for (let i = 0; i < TN_SAP; i++) {
       const fromTip = i % 4 === 3, born = hash(i, 91) * (fromTip ? 0.9 : 0.5), age = tau - born, o = i * 3;
-      if (age < 0 || age > 0.75) { tnSapPos[o + 1] = -50; continue; }
+      if (age < 0 || age > 0.75) { tnSapPos[o + 1] = PARK_Y; continue; }
       const sp = fromTip ? 0.4 : 1.1 + 1.6 * hash(i, 92), vx = _tn0.x * sp + (hash(i, 93) - 0.5) * 0.9, vy = _tn0.y * sp + (hash(i, 94) - 0.2) * 1.1, vz = _tn0.z * sp + (hash(i, 95) - 0.5) * 0.9, q = fromTip ? b : a;
-      const y = P[q + 1] + vy * age - 4.9 * age * age; tnSapPos[o] = P[q] + vx * age; tnSapPos[o + 1] = y < py ? -50 : y; tnSapPos[o + 2] = P[q + 2] + vz * age;
+      const y = P[q + 1] + vy * age - 4.9 * age * age; tnSapPos[o] = P[q] + vx * age; tnSapPos[o + 1] = y < py ? PARK_Y : y; tnSapPos[o + 2] = P[q + 2] + vz * age;
     }
     tnSapGeo.attributes.position.needsUpdate = true;
   }

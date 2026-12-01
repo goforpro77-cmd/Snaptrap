@@ -160,13 +160,13 @@ function updateDust(t) {
   const lean = S.clutter === "lean" ? 0.5 : 1;
   for (const b of burstList()) for (let i = 0; i < Math.ceil(b.n * lean) && slot < DUST_N; i++, slot++) {
     const tau = t - b.t0, life = 1.4 + 0.9 * hash(i, b.seed + 31);
-    if (tau < 0 || tau > life) { dustPos[slot * 3 + 1] = -50; continue; }
+    if (tau < 0 || tau > life) { dustPos[slot * 3 + 1] = PARK_Y; continue; }
     const a = hash(i, b.seed) * Math.PI * 2, sp = b.out * (0.3 + hash(i, b.seed + 9) * 0.7) * 1.6, vy = lerp(b.up[0], b.up[1], hash(i, b.seed + 17)) * 1.15;
     _dv.set(Math.cos(a) * sp, vy, Math.sin(a) * sp); if (b.back) _dv.addScaledVector(away, -0.8);
     flight(b.o, _dv, tau, 2.4, 9.81, 0.28, 0.45, 2, 0.02, _dp);
     dustPos[slot * 3] = _dp.x; dustPos[slot * 3 + 1] = _dp.y - 0.05 * sm(life - 0.35, life, tau); dustPos[slot * 3 + 2] = _dp.z;   // settles into the dirt
   }
-  for (; slot < DUST_N; slot++) dustPos[slot * 3 + 1] = -50;
+  for (; slot < DUST_N; slot++) dustPos[slot * 3 + 1] = PARK_Y;
   dustGeo.attributes.position.needsUpdate = true;
   updateLeaves(t);
 }

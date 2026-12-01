@@ -206,12 +206,12 @@ function updateAmbient(t, real) {
   for (let i = 0; i < FF_N; i++) {
     const a = hash(i, 60) * Math.PI * 2 + real * (0.08 + 0.1 * hash(i, 61)), rad = 2.8 + hash(i, 62) * 7.5;
     const blink = Math.sin(real * (1.5 + hash(i, 63) * 2) + i) > 0.3 && hash(i, 65) < ffOn ? 1 : 0;
-    ffPos[i * 3] = CLEAR_C.x + Math.cos(a) * rad; ffPos[i * 3 + 1] = blink ? 0.4 + hash(i, 64) * 2.2 + 0.2 * Math.sin(real * 0.9 + i) : -50; ffPos[i * 3 + 2] = CLEAR_C.z + Math.sin(a) * rad;
+    ffPos[i * 3] = CLEAR_C.x + Math.cos(a) * rad; ffPos[i * 3 + 1] = blink ? 0.4 + hash(i, 64) * 2.2 + 0.2 * Math.sin(real * 0.9 + i) : PARK_Y; ffPos[i * 3 + 2] = CLEAR_C.z + Math.sin(a) * rad;
   }
   ffGeo.attributes.position.needsUpdate = true;
   const open = t > T_TWITCH && t < snapT();
   for (let i = 0; i < DRIP_N; i++) {
-    if (!open) { dripPos[i * 3 + 1] = -50; continue; }
+    if (!open) { dripPos[i * 3 + 1] = PARK_Y; continue; }
     const period = 1.3 + hash(i, 70) * 1.8, ph = (real / period + hash(i, 71)) % 1, a = hash(i, 72) * Math.PI * 2;
     const rr = RIM - 0.12 - ph * 0.35;
     dripPos[i * 3] = PIT.x + Math.cos(a) * rr; dripPos[i * 3 + 1] = 0.02 - ph * ph * 3.0; dripPos[i * 3 + 2] = PIT.z + Math.sin(a) * rr;

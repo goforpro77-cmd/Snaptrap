@@ -309,7 +309,7 @@ function gutAnim(t, real) {
     pp.needsUpdate = true; pool.geometry.attributes.normal.needsUpdate = true;
     // fine fizz, thickest while it rises, a slow fizz in the epilogue
     const nb = Math.round(BUB_N * (0.25 + 0.75 * flood) * (epilogue ? 0.35 : 1));
-    for (let i = 0; i < BUB_N; i++) { if (i >= nb) { bubPos[i * 3 + 1] = -50; continue; }
+    for (let i = 0; i < BUB_N; i++) { if (i >= nb) { bubPos[i * 3 + 1] = PARK_Y; continue; }
       const ph = (t * (0.6 + hash(i, 40)) + hash(i, 41)) % 1, a = hash(i, 42) * Math.PI * 2, rr = Math.sqrt(hash(i, 43)) * 0.94 * rimAt(a);
       bubPos[i * 3] = STO.x + Math.cos(a) * rr; bubPos[i * 3 + 1] = py + 0.01 + 0.06 * Math.sin(ph * Math.PI); bubPos[i * 3 + 2] = STO.z - Math.sin(a) * rr; }
     bubGeo.attributes.position.needsUpdate = true;
