@@ -111,7 +111,7 @@ function buildStrands() {
   // 5. the stomach's ceiling: webs between the folds, and drips
 
   for (let k = 0; k < 18; k++) { const lon = r(), lat = 0.62 + 0.22 * r(), dl = (0.025 + 0.03 * r()) * (r() < 0.5 ? 1 : -1), dt = (r() - 0.5) * 0.06;
-    addStrand("sto", stoAnchor(lon, lat), stoAnchor(lon + dl, lat + dt), { slack: 1.3 + 0.3 * r(), snap: 1.7, r0: 0.008 + 0.005 * r(), col: mucus, always: k % 6 === 5, hit: 3 }); }
+    addStrand("sto", stoAnchor(lon, lat), stoAnchor(lon + dl, lat + dt), { slack: 1.3 + 0.3 * r(), snap: 1.7, r0: 0.008 + 0.005 * r(), col: [0.56, 0.42, 0.36], always: k % 6 === 5, hit: 3 }); }
   const softB = strands.length;   // (the stomach's webs are soft too)
   // 6. the VHS '80s slime (sets *80, drawn only under that style; built always so the strand list does not depend on the style):
   //    ropes of drool off every other tooth and the petals' inner faces, more mucus across both mouths, the stomach's ceiling dripping

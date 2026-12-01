@@ -57,7 +57,7 @@ const soilDome = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 12), new THREE
       gl_FragColor = vec4(c, 1.0); }`,
 }));
 soilDome.renderOrder = -10; soilDome.frustumCulled = false; soilDome.visible = false; noOutline.add(soilDome);
-const earthUnder = new THREE.Mesh(new THREE.RingGeometry(RIM + 0.02, 260, 64, 1), new THREE.MeshBasicMaterial({ color: 0x1e140d }));
+const earthUnder = new THREE.Mesh(new THREE.RingGeometry(RIM + 0.02, 260, 64, 1), new THREE.MeshBasicMaterial({ color: 0x1e140d, fog: false }));
 earthUnder.rotation.x = Math.PI / 2; earthUnder.position.set(PIT.x, -0.05, PIT.z); earthUnder.visible = false; noOutline.add(earthUnder);
 const camUnder = () => { const c = cam.position; return c.y < groundH(c.x, c.z) - 0.06; };
 // a cool fill from the camera side, so faces turned away from the low sun read violet, not black
