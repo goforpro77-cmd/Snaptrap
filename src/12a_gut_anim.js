@@ -257,7 +257,7 @@ function stoWave(tt, lat) {
 const stoCrushEnv = (tt) => stoClenchAt(tt) * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, tt));
 /* how hard the wall wraps onto her (0..1 of the way from where it is in to her surface + STO_MG): from the clench on, snug between the
    waves and fully home in each hold; after the stillness it stays clenched round her */
-const stoWrapAt = (tt, lat) => sm(T_CLENCH + 0.2, T_CLENCH + 1.4, tt) * lerp(0.9 + 0.05 * sm(T_STILL - 0.3, T_STILL + 0.6, tt), 1, stoWave(tt, lat) * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, tt)));
+const stoWrapAt = (tt, lat) => sst((tt - T_CLENCH - 0.2) / 2.4) * lerp(0.9 + 0.05 * sm(T_STILL - 0.3, T_STILL + 0.6, tt), 1, stoWave(tt, lat) * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, tt)));
 /* the line from the lens to her face: the wall keeps out of it (stoGoals softly, stoPass for certain) */
 const stoEye = { c: new V(), h: new V(), d: new V(), len: 1, on: false };
 function stoEyeSet() { stoEye.c.copy(cam.position); R.head.getWorldPosition(stoEye.h); stoEye.h.y += 0.06; stoEye.d.copy(stoEye.h).sub(stoEye.c); stoEye.len = stoEye.d.length() || 1e-6; stoEye.d.multiplyScalar(1 / stoEye.len); stoEye.on = gutS.body && gutS.lensIn; }
@@ -340,7 +340,7 @@ const STO_GUL_UP = (() => { const a = new Float32Array((GUL_SEGF - STO_GUL[0] + 
    her outline back to the wall at STO_RISE a metre (a min-plus dilation over the grid, then rounded), so the wall comes onto her as a
    smooth sheet that conforms to her body and falls away round it, never a tent on single vertices. Not onto her head (her face stays
    to the lens), nor the neck's rows; only her trunk and thighs (STO_WRAPS). */
-const STO_EYE_M = 0.2, STO_EYE_S = 0.1, STO_OVER = 0.03, STO_TAU = 0.28, STO_VMAX = 0.9, STO_LENS_Q = 0.5, STO_OF = new Float32Array(stoWall.nF), STO_OFT = { t: null };   // the wall keeps this far off the line from the lens to her face (soft over STO_EYE_S either side)
+const STO_EYE_M = 0.2, STO_EYE_S = 0.1, STO_OVER = 0.03, STO_TAU = 0.2, STO_VMAX = 0.9, STO_LENS_Q = 0.5, STO_OF = new Float32Array(stoWall.nF), STO_OFT = { t: null };   // the wall keeps this far off the line from the lens to her face (soft over STO_EYE_S either side)
 const STO_EAM = MAW_LO ? 0.03 : 0.01, STO_EAL = MAW_LO ? 0.07 : 0.06, STO_ER = new Float32Array(stoWall.nF), STO_EA = new Float32Array(stoWall.nF), STO_EX = new Float32Array(stoWall.nF), STO_EY = new Float32Array(stoWall.nF), STO_EQ = new Float32Array(stoWall.nF), STO_RISE = 0.9, STO_DIL = 7;
 function stoWrapField() {
   stoCoilList(STO_WALL.t);

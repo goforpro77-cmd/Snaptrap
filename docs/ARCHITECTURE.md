@@ -450,9 +450,9 @@ along the wall sit among the teeth.
   motion as velocity), the lens clamp and the neck's rows sewn to the gullet ring stay exact. The gullet's last 2.6 m (from `GUL_FR0`) carries
   the same spring from `T_SPHINCTER` - 0.3 on (the mouth snapped back as she dropped out of it), exact where its clamp / dome holds it or
   within 0.6 m of the lens. Seek-safe like `STO_OF`: reset to the target on a seek and whenever the rest pass writes the wall.
-* **Contact eases on and off.** The stomach's wrap offset (`STO_OF`) eases toward its target every frame (`STO_TAU` 0.28 s, `STO_VMAX`), on
+* **Contact eases on and off.** The stomach's wrap offset (`STO_OF`) eases toward its target every frame (`STO_TAU` 0.2 s, `STO_VMAX`), on
   and off alike (it used to be zeroed in one frame whenever the wrap or the sight line switched off), and between the crushing waves the wall
-  stays on her (`stoWrapAt`: 0.9 of the way in between waves, fully home in each hold: a tonic hug, not a spring back to ~12 cm). A limb (where
+  stays on her (`stoWrapAt`: it comes in over ~2.4 s from the clench, then 0.9 of the way in between waves, fully home in each hold: a tonic hug, not a spring back to ~12 cm). A limb (where
   the keep-out `STO_EA` stands past her trunk's exit `STO_EX`) gets a wider berth (`STO_EAL` 6 cm / 7 cm PS1) so the eased wall drapes
   round a flailing arm instead of being thrown off it by the clamp. The wrap's field (`stoWrapField`) is worked out on a 20 Hz clock of
   scene time (`stoWrapCached`; the clamp casts its own spokes between) and only over the rows round her.
