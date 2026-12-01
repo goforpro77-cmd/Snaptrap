@@ -69,14 +69,19 @@ const PAGE = `(() => {
   const samp = []; // sample points on the trunk capsules
   function contact(r) {
     if (!D.stomach.visible || !window.__tent || !D.char.visible || window.__st.t < T.T_FALL + 0.45) return;
-    D.updateBodyProxy(); const gaps = [];
+    D.updateBodyProxy(); const gaps = [], cs = new Map(), split = [];
     for (let i = 0; i < BP.n; i++) { if (!TRUNK.has(BP.part[i])) continue; const o = i * 3, ax = BP.a[o], ay = BP.a[o + 1], az = BP.a[o + 2], bx = BP.b[o], by = BP.b[o + 1], bz = BP.b[o + 2], rr = BP.r[i];
       const d = tmp.set(bx - ax, by - ay, bz - az), L = d.length() || 1e-6; d.multiplyScalar(1 / L); const e1 = tmp2.set(d.y, -d.x, 0); if (e1.lengthSq() < 1e-6) e1.set(0, d.z, -d.y); e1.normalize(); const e2 = new V().crossVectors(d, e1);
       for (let h = 0; h <= 4; h++) for (let k = 0; k < 10; k++) { const th = k / 10 * Math.PI * 2, ct = Math.cos(th), sn = Math.sin(th);
         const px = ax + d.x * L * h / 4 + (e1.x * ct + e2.x * sn) * rr, py = ay + d.y * L * h / 4 + (e1.y * ct + e2.y * sn) * rr, pz = az + d.z * L * h / 4 + (e1.z * ct + e2.z * sn) * rr;
         if (sd(px, py, pz) < -0.01) continue;                                  // inside another part of her: not her outside
         if (py < window.__st.dbg.poolYAt(window.__st.t) - 0.02) continue;     // under the acid: the wall there is not seen
-        gaps.push(window.__tent.wallGap(px, py, pz)); } }
+        const g = window.__tent.wallGap(px, py, pz), key = i * 100 + h * 10 + k, pr = st.cs && st.cs.get(key);
+        gaps.push(g); cs.set(key, [px, py, pz, g]); if (pr) split.push([g, window.__tent.wallGap(pr[0], pr[1], pr[2]) - pr[3], g - pr[3]]); } }
+    st.cs = cs;
+    // the gap's change split (per sample seen last frame too): the wall's share (her last position against this frame's wall, less last
+    // frame's gap) and hers (the rest); averaged over the nearest quarter of the samples (where she and the wall are in contact)
+    if (split.length) { split.sort((p, q) => p[0] - q[0]); const nq = split.slice(0, Math.max(1, split.length >> 2)); r.dw = nq.reduce((s2, x) => s2 + x[1], 0) / nq.length; r.dh = nq.reduce((s2, x) => s2 + x[2] - x[1], 0) / nq.length; }
     if (!gaps.length) return; gaps.sort((p, q) => p - q);
     r.gmin = gaps[0]; r.gq = gaps.slice(0, Math.max(1, gaps.length >> 2)).reduce((s, x) => s + x, 0) / Math.max(1, gaps.length >> 2); r.wrap = gaps.filter((x) => x < 0.08).length / gaps.length; r.ns = gaps.length;
   }
@@ -212,6 +217,9 @@ const PAGE = `(() => {
       const H = C.filter((r) => r.t >= T.T_CLENCH && r.t <= T.T_BLACK && !r.cut), rg = [], rw = []; let snaps = 0; const st = [];
       for (let i = 1; i < H.length; i++) { const d = H[i].t - H[i - 1].t; if (d <= 0 || d > 2.5 * dt) continue; rg.push(Math.abs(H[i].gq - H[i - 1].gq) / d * 1000); rw.push(Math.abs(H[i].wrap - H[i - 1].wrap) / d * 100); }
       for (let i = 0; i < H.length; i++) { let m = 0; for (let j = i + 1; j < H.length && H[j].t - H[i].t <= 0.2 + 1e-6; j++) m = Math.max(m, Math.abs(H[j].gq - H[i].gq)); if (m > 0.04) { snaps++; if (st.length < 12) st.push(H[i].t.toFixed(2)); } }
+      { const cum = (k) => { let acc = 0; return H.map((r) => (acc += (r[k] || 0), [r.t, acc])); }, sn = (A) => { let n = 0; for (let i = 0; i < A.length; i++) { let m = 0; for (let j = i + 1; j < A.length && A[j][0] - A[i][0] <= 0.2 + 1e-6; j++) m = Math.max(m, Math.abs(A[j][1] - A[i][1])); if (m > 0.04) n++; } return n; };
+        const rr = (k) => H.filter((r) => r[k] !== undefined).map((r) => Math.abs(r[k]) / dt * 1000), W2 = rr('dw'), H2 = rr('dh');
+        if (W2.length) console.log(`    contact split (clench..dark): wall's share p95 ${pct(W2, 0.95).toFixed(0)} max ${Math.max(...W2).toFixed(0)} mm/s, snaps ${sn(cum('dw'))};  her share p95 ${pct(H2, 0.95).toFixed(0)} max ${Math.max(...H2).toFixed(0)} mm/s, snaps ${sn(cum('dh'))}`); }
       if (rg.length) console.log(`    contact rate (clench..dark): gap p95 ${pct(rg, 0.95).toFixed(0)} max ${Math.max(...rg).toFixed(0)} mm/s; wrap p95 ${pct(rw, 0.95).toFixed(0)} max ${Math.max(...rw).toFixed(0)} %/s; snaps (> 40 mm in 0.2 s) ${snaps}` + (st.length ? ' at ' + st.join(', ') : ''));
     }
   }
