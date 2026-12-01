@@ -55,7 +55,7 @@ function shotList(t, P) {
     ["Down the gullet (trailing her)", T_GULP + 0.55, () => tubeShot(t, 1.55, 0.12, 0, 0.45, true), 0],
     ["Stuck in the throat (her face)", T_GULP + 1.15, () => tubeShot(t, 1.05, 0.3, 0.06, 0.82, true), 0],   // up in the funnel over the ring: her face under it, her hand reaching past the lens for the way out
     ["It takes her (trailing her)", T_GULP + 2.62, () => tubeShot(t, 1.5, 0.14, 0.02, 0.5, true), 0],   // the ring bites down and she is lurched through it
-    ["The squeeze (behind her)", T_SQUEEZE - 0.5, () => tubeShot(t, 1.35 - 0.15 * sm(T_SQUEEZE - 0.5, T_SQUEEZE + 0.3, t), 0.06, 0.1, 0.7, true), 0],   // closer, off the axis, creeping in as the ring clamps
+    ["The squeeze (behind her)", T_SQUEEZE - 0.12, () => tubeShot(t, 1.35 - 0.15 * sm(T_SQUEEZE - 0.12, T_SQUEEZE + 0.3, t), 0.06, 0.1, 0.7, true), 0],   // (once the throat's last bite has lurched her through: before it, the lens would sit in the ring over her)   // closer, off the axis, creeping in as the ring clamps
     ["Her face: the ring closes", T_SQUEEZE + 0.3, () => tubeShot(t, 1.0, 0.24, 0.04, 0.74, true), 0],   // held in it, beat after beat
     ["Shoved on", T_SHOVE - 0.05, () => tubeShot(t, 1.12 + 0.1 * sm(T_SHOVE, T_BRACE, t), 0.3, -0.14, 0.62, true), 0],   // up the tube and off to the side, on her face and the wall that shoves her (it was from under her boots, looking up her legs)
     // the staged swallow, all from inside the tube and on her face: she claws up at us, it takes her back down away from us, the last squeeze
