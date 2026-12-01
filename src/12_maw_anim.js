@@ -158,15 +158,15 @@ function pitAnim(t) {
   // the lip: a sprung ring; the slam drives it down and it wobbles back; the gums work against it
   const breathe = sbSpringTo(funS.lipSpr, t, lipTarget(t));
   pitGroup.userData.lip.scale.set(breathe, breathe, 1); const gs = 1 - 0.5 * (breathe - 1) + 0.01 * beat * hunger; pitGroup.userData.gum.scale.set(gs, gs, 1);
-  const skipLip = !esc && t > T_GULP + 1.5 && t < T_AFTER;
+  const skipLip = !esc && t > T_GULP + THROAT_X + 1.5 && t < T_AFTER;
   if (!skipLip) lipYield(t);
   // the funnel: hunger ripples run down the throat, it throbs with the beat, flinches when it is hurt, gulps; where she is it closes
   // on her and her body holds it off
   const inPit = !esc ? t >= T_EDGE && t < T_GULP + 0.6 : t >= T_EDGE && t < escapeAt + 0.6;
   const hugW = inPit ? (0.3 + 0.35 * quiver * 0.2 + 0.4 * sm(T_POP, T_DEEP, t) + 0.3 * sm(T_IN - 0.3, T_IN + 0.6, t)) * (esc ? 1 - sm(escapeAt, escapeAt + 0.5, t) : 1) : 0;
   const swallow = !esc && t >= T_IN - 0.5;                                    // Act IV: the walls clamp to her proxy (11b) and bulge round her
-  const skipFunnel = !esc && t > T_GULP + 1.5 && t < T_AFTER;               // the camera is down the gullet: nobody sees the funnel
-  funS.swallow = swallow && t < T_GULP + 1.5; funS.pre = null; funS.hugS = hugW;
+  const skipFunnel = !esc && t > T_GULP + THROAT_X + 1.5 && t < T_AFTER;               // the camera is down the gullet: nobody sees the funnel
+  funS.swallow = swallow && t < T_GULP + THROAT_X + 1.5; funS.pre = null; funS.hugS = hugW;
   if (funS.swallow) { const b = (BP.t === t ? BP : updateBodyProxy()).box; funS.y0 = b[1]; funS.y1 = b[4]; }
   const cl = funS.cling;
   if (hugW > 0 && !swallow) {                                                // before the swallow: the wall is drawn to her where she hangs in it
