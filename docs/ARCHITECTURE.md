@@ -258,7 +258,7 @@ hips and thighs, as the refs: an hourglass (waist rx ~0.09 at y .21, hips ~0.186
 so the inner thighs do not run into each other. Every garment is an offset of the same profile (`torsoRing` / `legRing` + inflate), so the
 clothes follow the shape. The body proxy (11b `BP`) is calibrated to it: hips 0.165, thighs 0.138, pouch 0.085, upper arms 0.082, tail root 0.068 (every vertex of her inside its
 capsule over the swallow on both sets, bar the same few mm of tail / ears / chest strap as before). A new shape means re-checking that.
-The waist vine's coil (09_props.js) is sized to the hips (0.25), and the detailed stomach stands 0.035 off the proxy (`STO_MG`, 12a; was 0.05): its
+The waist vine's coil (09_props.js) is sized to the hips (0.25), and the detailed stomach stands 0.05 off the proxy (`STO_MG`, 12a; 0.035 let a chord through her tail): its
 ~12 cm rows sag that far between vertices round her thin tail.
 
 **`WEAR`** (owned by the character chunk, 11d_wear.js; `updateWear(t)` each frame): progressive damage to her clothes and gear,
@@ -452,7 +452,7 @@ along the wall sit among the teeth.
   within 0.6 m of the lens. Seek-safe like `STO_OF`: reset to the target on a seek and whenever the rest pass writes the wall.
 * **Contact eases on and off.** The stomach's wrap offset (`STO_OF`) eases toward its target every frame (`STO_TAU` 0.08 s, `STO_VMAX` 1.6 m/s: it follows her trunk rather than lagging it and catching up), on
   and off alike (it used to be zeroed in one frame whenever the wrap or the sight line switched off), and between the crushing waves the wall
-  stays on her (`stoWrapAt`: it comes in over ~3 s from the clench (it lunged in half a second), then 0.96 of the way in between waves, fully home in each hold: a tonic hug, not a spring back to ~12 cm). A limb (where
+  stays on her (`stoWrapAt`: it comes in over ~1.2 s from the clench (smootherstep), then 0.96 of the way in between waves, fully home in each hold: a tonic hug, not a spring back to ~12 cm). A limb (where
   the keep-out `STO_EA` stands past her trunk's exit `STO_EX`) gets a wider berth (`STO_EAL` 6 cm / 7 cm PS1) so the eased wall drapes
   round a flailing arm instead of being thrown off it by the clamp. The wrap's field (`stoWrapField`) is worked out on a 20 Hz clock of
   scene time (`stoWrapCached`; the clamp casts its own spokes between) and only over the rows round her.
