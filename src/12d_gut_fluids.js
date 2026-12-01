@@ -1,0 +1,94 @@
+/* ---------- the labyrinth's wet: what weeps, drips, pulses, hangs in the air and smokes, plus her lamp ----------
+   All of it is environment (nothing is shot at her): glands on the duct's wall that swell and ooze, drips that bead on the upper wall, stretch,
+   let go and fall (and vanish on whatever they land on, her included), a sour mist that hangs in the deeper chambers, a faint smoke off her
+   clothes once the mist has got into them (WEAR.acid, 11d), and the small lamp on her left wrist whose light (gutLight, 12a) is the only
+   thing that shows the walls round her. Every position is a pure function of scene time and the walls' current fine grid (gulWall.WS), so
+   scrubbing needs no state. gutFluids(t) runs at the end of gutAnim. ---------- */
+const GF_N = { gland: MAW_LO ? 18 : 42, drip: MAW_LO ? 26 : 64, mist: MAW_LO ? 14 : 30, smoke: MAW_LO ? 14 : 28 };
+const _gf2 = new V(), _gf3 = new V(), _gfq = new THREE.Quaternion(), _gfm = new THREE.Matrix4(), _gfs = new V(), _gfY = new V(0, 1, 0);
+const gfSoftTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.45, "rgba(255,255,255,0.45)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c); t.ps1Keep = true; return t; })();
+// sites on the fine grid: [fine vertex index, metres down the tube]; the glands sit in the duct (past the valve), the drips on the upper wall all the way down
+const GF = (() => {
+  const W = gulWall, rows = W.rowsF, cols = W.colsF, r = rnd(5151), gl = [], dr = [], M = gulF.M;
+  const upper = (i, j) => { const o = (i * cols + j) * 3, cx = gulF.C[i * 3], cy = gulF.C[i * 3 + 1], cz = gulF.C[i * 3 + 2]; return (W.base[o + 1] - cy) / GUL_R; };   // 1 at the top of the ring
+  while (gl.length < GF_N.gland) { const i = Math.floor(r() * rows), j = Math.floor(r() * (cols - 1)); if (M[i] < VALVE_M + 0.45 || M[i] > GUL_LEN - 0.9 || gulF.pok[i * cols + j] > 0.15) continue; gl.push([i * cols + j, M[i], r()]); }
+  let guard = 0; while (dr.length < GF_N.drip && guard++ < 20000) { const i = Math.floor(r() * rows), j = Math.floor(r() * (cols - 1)); if (M[i] < 0.6 || M[i] > GUL_LEN - 0.4 || upper(i, j) < 0.55) continue; dr.push([i * cols + j, M[i], r(), i]); }
+  return { gl, dr };
+})();
+const glandMesh = new THREE.InstancedMesh(MAW_LO ? new THREE.SphereGeometry(1, 6, 4) : new THREE.SphereGeometry(1, 12, 8),
+  new THREE.MeshPhongMaterial({ color: 0xb8a048, emissive: 0x3a3008, specular: 0xfff0c0, shininess: 90 }), GF_N.gland);
+const dripMesh = new THREE.InstancedMesh(MAW_LO ? new THREE.SphereGeometry(1, 5, 3) : new THREE.SphereGeometry(1, 8, 6),
+  new THREE.MeshPhongMaterial({ color: 0xd8d0a0, emissive: 0x1a1608, specular: 0xffffff, shininess: 160, transparent: true, opacity: 0.85 }), GF_N.drip);
+const mistGeo = new THREE.BufferGeometry(); mistGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(GF_N.mist * 3), 3)); mistGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(GF_N.mist * 3), 3));
+const mist = new THREE.Points(mistGeo, new THREE.PointsMaterial({ map: gfSoftTex, size: 0.75, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+const smokeGeo = new THREE.BufferGeometry(); smokeGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(GF_N.smoke * 3), 3)); smokeGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(GF_N.smoke * 3), 3));
+const smoke = new THREE.Points(smokeGeo, new THREE.PointsMaterial({ map: gfSoftTex, size: 0.16, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+for (const m of [glandMesh, dripMesh]) { m.frustumCulled = false; m.visible = false; scene.add(m); }
+for (const m of [mist, smoke]) { m.frustumCulled = false; m.visible = false; m.renderOrder = 4; noOutline.add(m); }
+mist.material.userData.noPs1 = smoke.material.userData.noPs1 = true;
+// her lamp: a small brass lamp strapped to the back of her left wrist, lit inside (gutLight sits at its lens)
+const herLamp = (() => { const g = new THREE.Group(), brass = new THREE.MeshPhongMaterial({ color: 0x8a6a30, specular: 0x605030, shininess: 40 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.034, MAW_LO ? 6 : 10), brass); body.rotation.x = Math.PI / 2; g.add(body);
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.011, MAW_LO ? 6 : 10), new THREE.MeshBasicMaterial({ color: 0xfff2c8 })); lens.position.z = 0.018; g.add(lens);
+  g.position.set(0, -0.012, -0.036); g.rotation.x = Math.PI / 2; g.visible = false; R.armL.hand.add(g); g.userData.lens = lens; return g; })();
+const LAMP = { k: 1, p: new V() };
+/* her lamp lights the walls round her: gutLight at its lens (a little ahead of it), with a flicker that dips on the walls' blows */
+function gutLamp(t, s) {
+  herLamp.updateMatrixWorld(true); herLamp.userData.lens.getWorldPosition(LAMP.p);
+  const c = gulletCurve.getPointAt(clamp(s, 0, 1)), d = _gf2.copy(LAMP.p).sub(c), l = d.length(), lim = GUL_R * 0.55;   // kept inside the tube's core so it never sits in a wall
+  if (l > lim) LAMP.p.copy(c).addScaledVector(d, lim / l);
+  gutLight.position.copy(LAMP.p);
+  LAMP.k = (0.9 + 0.1 * Math.sin(t * 37) * Math.sin(t * 11.3)) * (1 - 0.35 * gulJolt(t)) * (0.7 + 0.3 * sm(-0.6, 0.6, afbm(t * 0.9, 777)));
+}
+function gutFluids(t) {
+  const on = inGut(t), tube = on && t > T_GULP - 0.2 && t < T_FALL + 0.6, W = gulWall, WS = W.WS, m = tube ? herM(t) : 0, cp = cam.position;
+  herLamp.visible = on && char.visible && t < T_FALL + 1.5; herLamp.userData.lens.material.color.setScalar(0.75 + 0.25 * LAMP.k);
+  glandMesh.visible = dripMesh.visible = tube && t > T_GULP; mist.visible = tube && t > T_VALVE - 0.5; smoke.visible = on && char.visible && WEAR.acid > 0.02 && t < T_BLACK;
+  if (glandMesh.visible) {                                                  // the glands: lumps on the duct's wall, swelling and easing in a slow wave down it
+    for (let q = 0; q < GF.gl.length; q++) { const [vi, gm, h] = GF.gl[q], o = vi * 3, i = Math.floor(vi / W.colsF);
+      let sc = 0; if (Math.abs(gm - m) < 4) {
+        const cx = gulF.C[i * 3], cy = gulF.C[i * 3 + 1], cz = gulF.C[i * 3 + 2], px = WS[o], py = WS[o + 1], pz = WS[o + 2], dx = cx - px, dy = cy - py, dz = cz - pz, dl = Math.hypot(dx, dy, dz) || 1;
+        const sw = Math.pow(0.5 + 0.5 * Math.sin(t * (1.6 + h) - gm * 2.2 + h * 6), 4); sc = (0.022 + 0.02 * h) * (0.7 + 0.5 * sw);
+        _gf2.set(px + dx / dl * sc * 0.35, py + dy / dl * sc * 0.35, pz + dz / dl * sc * 0.35);
+        if (char.visible && BP.t !== null && bodySD(_gf2.x, _gf2.y, _gf2.z) < sc + 0.015) sc *= 0.15;   // pressed flat where she lies on it
+        _gfq.setFromUnitVectors(_gfY, _gf3.set(dx / dl, dy / dl, dz / dl)); _gfm.compose(_gf2, _gfq, _gfs.set(sc, sc * 0.55, sc)); }
+      else _gfm.makeScale(1e-4, 1e-4, 1e-4);
+      glandMesh.setMatrixAt(q, _gfm); }
+    glandMesh.instanceMatrix.needsUpdate = true;
+  }
+  if (dripMesh.visible) {                                                   // drips: bead on the upper wall, stretch, let go, fall to the floor of the tube (or onto her)
+    for (let q = 0; q < GF.dr.length; q++) { const [vi, dm, h, i] = GF.dr[q], o = vi * 3; let ok = Math.abs(dm - m) < 3.2;
+      if (ok) { const P = 1.1 + 1.6 * h, ph = ((t + h * 7.3) / P) % 1, px = WS[o], py = WS[o + 1], pz = WS[o + 2], floor = gulF.C[i * 3 + 1] - GUL_R * 0.8;
+        let y = py - 0.01, sx = 0.006 + 0.006 * h, sy = sx;
+        if (ph < 0.7) { const g = ph / 0.7; sx *= 0.4 + 0.6 * g; sy = sx * (1 + 2.2 * g * g); y = py - sy * 0.8; }      // beads and stretches
+        else { const f = (ph - 0.7) * P; y = py - 0.02 - 4.9 * f * f; sy = sx * 1.7; if (y < floor) ok = false; }      // falls
+        _gf2.set(px, y, pz);
+        if (ok && char.visible && BP.t !== null && bodySD(px, y, pz) < sx) ok = false;                                // landed on her
+        if (ok) _gfm.compose(_gf2, _gfq.identity(), _gfs.set(sx, sy, sx)); }
+      if (!ok) _gfm.makeScale(1e-4, 1e-4, 1e-4);
+      dripMesh.setMatrixAt(q, _gfm); }
+    dripMesh.instanceMatrix.needsUpdate = true;
+  }
+  if (mist.visible) {                                                       // the mist: slow sour clouds hanging in the deeper chambers, thickest past the folds
+    const P = mistGeo.attributes.position.array, C = mistGeo.attributes.color.array, deep = sm(T_VALVE, T_FOLDS, t);
+    for (let q = 0; q < GF_N.mist; q++) { const h1 = hash(q, 61), h2 = hash(q, 62), h3 = hash(q, 63);
+      const mm = clamp(m + (h1 - 0.35) * 3.2 + 0.25 * Math.sin(t * 0.3 + q), 0.2, GUL_LEN - 0.2), u = mm / GUL_LEN, c = gulletCurve.getPointAt(u), gu = gulletUp(u);
+      const a = h2 * 6.283 + t * 0.1 * (h3 - 0.5), rr = GUL_R * (0.15 + 0.4 * h3), tn = gulletCurve.getTangentAt(u), bn = _gf3.crossVectors(tn, gu).normalize();
+      _gf2.copy(c).addScaledVector(gu, Math.cos(a) * rr).addScaledVector(bn, Math.sin(a) * rr);
+      P[q * 3] = _gf2.x; P[q * 3 + 1] = _gf2.y; P[q * 3 + 2] = _gf2.z;
+      const near = sm(0.25, 0.7, _gf2.distanceTo(cp)), thick = deep * (0.35 + 0.65 * sm(VALVE_M, FOLDS_M[0], mm)) * near * (0.16 + 0.08 * Math.sin(t * 0.7 + q * 1.7));
+      C[q * 3] = 0.85 * thick; C[q * 3 + 1] = 0.95 * thick; C[q * 3 + 2] = 0.55 * thick; }
+    mistGeo.attributes.position.needsUpdate = true; mistGeo.attributes.color.needsUpdate = true;
+  }
+  if (smoke.visible) {                                                      // faint smoke off her clothes where the mist and the acid have got into them
+    if (BP.t !== t) updateBodyProxy();
+    const P = smokeGeo.attributes.position.array, C = smokeGeo.attributes.color.array, amt = clamp(WEAR.acid * 2.2, 0, 1) * (1 - sm(T_STILL - 0.4, T_STILL, t)), ids = GF.smokeIds || (GF.smokeIds = ["upperArmL", "upperArmR", "foreArmL", "foreArmR", "thighL", "thighR", "shinL", "shinR", "footL", "footR", "chestL", "chestR"].map((nm) => BP.part.indexOf(nm)).filter((i) => i >= 0));
+    for (let q = 0; q < GF_N.smoke; q++) { const per = 1.3 + hash(q, 71), ph = ((t + hash(q, 72) * 5) / per) % 1, cyc = Math.floor((t + hash(q, 72) * 5) / per), bi = ids[(q + cyc * 5) % ids.length], o = bi * 3, f = hash(q * 13 + cyc, 73);
+      const rr = BP.r[bi] * 0.9, ax = lerp(BP.a[o], BP.b[o], f), ay = lerp(BP.a[o + 1], BP.b[o + 1], f), az = lerp(BP.a[o + 2], BP.b[o + 2], f), an = hash(q, 74 + cyc) * 6.283;
+      P[q * 3] = ax + Math.cos(an) * rr + 0.04 * Math.sin(t * 2 + q) * ph; P[q * 3 + 1] = ay + rr * 0.6 + ph * 0.16; P[q * 3 + 2] = az + Math.sin(an) * rr;
+      const a = amt * Math.sin(Math.PI * ph) * 0.3; C[q * 3] = a; C[q * 3 + 1] = a * 0.98; C[q * 3 + 2] = a * 0.85; }
+    smokeGeo.attributes.position.needsUpdate = true; smokeGeo.attributes.color.needsUpdate = true;
+  }
+}

@@ -138,12 +138,12 @@ const FACE_TRACK = [
   [T_SNAP - 0.12, "wince", 0.1, 0.5, { tear: 1, browSad: 0.9 }],
   // Act IV
   [T_BLACK0 + 0.1, "darkFear", 0.3, 0.6, { eyeY: 0.7 }],                   // eyes on the shut jaws
-  [T_IN + 0.55, "darkFear", 0.2, 0.6, { eyeX: 0.7, eyeY: 0.1 }],
-  [T_GULP - 0.5, "dread", 0.16, 0.5],                                      // "What's under me—"
+  [T_IN + 0.3, "darkFear", 0.2, 0.6, { eyeX: 0.7, eyeY: 0.1 }],
+  [T_GULP - 0.35, "dread", 0.14, 0.5],                                     // "…what's UNDER me—"
   [T_GULP + 0.02, "scream", 0.1, 0.45, { eyeY: 0.7, tear: 0.7 }],          // "NO— NO NO NO—"
-  [T_GULP + 0.8, "panic", 0.25, 0.6, { tear: 0.7, eyeY: 0.6 }],            // the gullet: claustrophobia, eyes everywhere
-  [T_GULP + 1.25, "crushed", 0.15, 0.5, { lidL: 0.6, lidR: 0.55 }],        // a wave passes over her
-  [T_GULP + 1.5, "panic", 0.2, 0.6, { tear: 0.75, eyeX: -0.6 }],
+  [T_GULP + 0.5, "choking", 0.1, 0.45, { eyeY: 0.8, tear: 0.75 }],         // the throat clamps back on her chest, her arms still up over its lip
+  [T_GULP + 0.68, "crushed", 0.1, 0.45, { lidL: 0.6, lidR: 0.55 }],        // the first wave lands on her and drives her through
+  [T_GULP + 1.05, "panic", 0.2, 0.6, { tear: 0.75, eyeX: -0.6 }],          // the gullet: claustrophobia, eyes everywhere
   [T_SQUEEZE - 0.3, "panic", 0.15, 0.6, { jaw: 0.6, pucker: 0.3, eyeY: 0.5, tear: 0.8 }],   // "I can't— I can't breathe—"
   [T_SQUEEZE + 0.06, "crushed", 0.12, 0.45],                               // the squeeze
   [T_SQUEEZE + 0.5, "choking", 0.12, 0.45],                                // "*hhk—*"
@@ -155,6 +155,22 @@ const FACE_TRACK = [
   [T_BRACE + 0.55, "gritted", 0.16, 0.5, { eyeY: 0.9, lidL: 0.3, lidR: 0.36 }],   // "Up— get UP—", a hand's width at a time
   [T_SLIP - 0.04, "panic", 0.07, 0.4, { jaw: 0.85, pupil: 1, eyeY: 0.9, tear: 0.9 }],   // it takes her back down: "No— no no NO—"
   [T_SLIP + 0.7, "panic", 0.22, 0.6, { tear: 0.95, eyeX: 0.5 }],
+  [T_VALVE - 0.05, "crushed", 0.1, 0.45, { eyeY: -0.4 }],                // the valve's ring has her shoulders: chin driven down
+  [T_VALVE + 0.45, "gritted", 0.15, 0.5, { tear: 0.9 }],
+  [T_VALVE + 0.85, "scream", 0.1, 0.45, { eyeY: 0.8, tear: 0.9 }],         // it rides down onto her hips: her face comes up
+  [T_VALVE + 1.4, "strain", 0.14, 0.5, { eyeY: 0.6 }],
+  [T_VALVE + 1.72, "crushed", 0.1, 0.45],                                  // forced through the collar
+  [T_DUCT + 0.3, "panic", 0.2, 0.6, { tear: 0.9, eyeX: 0.5 }],             // "Where is it taking me—"
+  [T_DUCT + 1.0, "horror", 0.2, 0.55, { eyeX: -0.5 }],
+  [T_POCKET + 0.3, "dread", 0.15, 0.5, { eyeX: -0.8, eyeY: 0.2 }],         // her lamp finds the side chamber: "What's IN there—"
+  [T_POCKET + 1.05, "strain", 0.12, 0.5, { eyeX: -0.6 }],                  // "No— hold— HOLD—"
+  [T_POCKET + 1.68, "panic", 0.08, 0.45, { jaw: 0.85, tear: 0.95 }],       // torn away on the beat
+  [T_FOLDS + 0.45, "burning", 0.25, 0.6, { tear: 1 }],                     // "…it burns…"
+  [T_FOLDS + 1.3, "pain", 0.2, 0.55],
+  [T_CHOKE - 0.02, "crushed", 0.1, 0.4, { lidL: 0.8, lidR: 0.85 }],        // it shuts on all of her
+  [T_CHOKE + 0.2, "choking", 0.12, 0.45],
+  [T_CHOKE + 1.32, "gasp", 0.07, 0.4],                                     // it lets go
+  [T_CHOKE + 1.7, "panic", 0.2, 0.6, { tear: 1 }],
   [T_CARDIA + 0.04, "crushed", 0.1, 0.45],                                 // the last squeeze
   [T_CARDIA + 0.65, "gritted", 0.18, 0.5, { tear: 0.95, eyeY: -0.3 }],     // teeth locked through it
   [T_CARDIA + 1.3, "crushed", 0.15, 0.5, { jaw: 0.25 }],
@@ -216,7 +232,7 @@ const fBump = (t0, a, r, t) => t <= t0 - a || t >= t0 + r ? 0 : t < t0 ? sm(t0 -
 /* the VHS '80s style's scream-queen pass: at the big beats every emotional field is pushed a little further from rest (brows higher and
    sadder, eyes wider, mouth wider, more tears), up to +35 % in a short swell after each beat. Only under that style (vhs80SQ); a pure function of t. */
 const SQ_BEATS = [T_BURST, T_TRIP, T_WRIST, T_WAIST, T_EDGE + 0.1, T_POP, T_YANK, T_TOOTH, T_BITEHIT + 0.26, T_LUNGE, T_POV, T_GULP, T_SQUEEZE, T_SHOVE, T_SLIP,
-  T_SPHINCTER - 0.2, T_FALL, T_POUND, T_STAB - 0.55, T_FLOOD, T_FLOOD + 1.6];
+  T_VALVE, T_VALVE + 0.85, T_POCKET + 0.3, T_CHOKE, T_CHOKE + 1.3, T_SPHINCTER - 0.2, T_FALL, T_POUND, T_STAB - 0.55, T_FLOOD, T_FLOOD + 1.6];
 const SQ_F = ["browL", "browR", "browKnit", "browSad", "lidL", "lidR", "jaw", "mouthWide", "mouthSmile", "pupil", "tear", "earsBack", "cheek", "snarl"];
 const vhs80SQ = () => S.style === "vhs80";
 function sqGain(t) { let g = 0; for (const b of SQ_BEATS) { const d = t - b; if (d > -0.06 && d < 1.1) g = Math.max(g, sm(-0.06, 0.08, d) * (1 - sm(0.5, 1.1, d))); } return g; }
@@ -228,13 +244,16 @@ const FACE_HITS = [
   [T_SNAP, 0.05, 0.5, "wince"], [T_GULP + 0.06, 0.04, 0.2, { blink: 0.8 }], [T_SPLASH + 0.02, 0.04, 0.3, "wince"], [T_STAB + 0.01, 0.03, 0.16, { squint: 0.6, blink: 0.5 }],
   ...[1, 2].map((i) => [T_SQUEEZE + i * GUL_BEAT, 0.08, 0.25, { squint: 0.7, teeth: 0.6, cheek: 0.5 }]),                            // each beat of the ring that holds her
   ...[0, 1, 2].map((i) => [T_CARDIA + i * GUL_BEAT2, 0.08, 0.25, { squint: 0.7, teeth: 0.6, cheek: 0.5 }]),                          // and of the last squeeze
+  ...[0, 1, 2].map((i) => [T_VALVE + i * 0.7, 0.07, 0.22, { squint: 0.8, teeth: 0.7, cheek: 0.5 }]),                                 // the valve's blows
+  ...DUCT_STEP.map((_, i) => [ductBeatT(i), 0.05, 0.2, { squint: 0.6, blink: 0.6, jaw: 0.25 }]),                                    // every lurch down the duct
+  ...[0, 1].map((i) => [T_CHOKE + i * 0.62, 0.07, 0.25, { squint: 0.9, teeth: 0.7, cheek: 0.6 }]),                                   // the choke
   ...[0, 1, 2, 3, 4, 5].map((i) => [T_POUND + 0.12 + i * (2 * Math.PI / 13), 0.05, 0.16, { squint: 0.45, blink: 0.35, teeth: 0.3 }]),   // every blow on the wall jars her
   ...[0, 1, 2].map((i) => [T_SPLASH + 0.28 + i * 0.16, 0.05, 0.1, { jaw: 0.5, squint: 0.4, cheek: 0.4 }]),                           // coughing it up
   ...[0, 1, 2, 3].map((i) => [T_CLENCH + 1.6 + i * 0.55, 0.12, 0.3, { browSad: 0.3, squint: 0.35, jaw: 0.12, pout: 0.4 }]),        // quiet sobs
 ].map(([t0, a, r, e]) => [t0, a, r, typeof e === "string" ? fExpr(e) : e, typeof e === "string"]);
 /* ---- blinks: on the beats (a thought, a turn of the head, a swallow), plus idle ones when she is calm enough to have them ---- */
 const FACE_BLINKS = [0.55, 1.75, 2.82, 3.62, 4.32, 5.2, T_SEE - 0.2, 6.75, 7.42, 8.28, 8.62, T_FLEE + 0.02, T_PRONE + 0.1, T_WRIST + 0.5, T_HANG + 0.1, T_DEEP + 0.15, 17.86, 18.14, 18.5, T_IN + 0.2, T_IN + 0.98, T_GULP + 1.0,
-  T_SHOVE + 0.25, T_BRACE - 0.15, T_SLIP + 0.9, T_CARDIA - 0.08, T_SPHINCTER + 0.15, T_SPLASH + 0.75, T_SPLASH + 0.88, T_STAB - 0.42, T_STAB + 0.85, T_CLENCH + 0.2, T_CLENCH + 0.9, T_CLENCH + 1.05, T_FLOOD + 1.55, T_STILL - 0.5];
+  T_SHOVE + 0.25, T_BRACE - 0.15, T_SLIP + 0.9, T_VALVE + 1.95, T_DUCT + 0.75, T_POCKET + 0.05, T_FOLDS + 0.2, T_FOLDS + 1.6, T_CHOKE + 1.5, T_CARDIA - 0.08, T_SPHINCTER + 0.15, T_SPLASH + 0.75, T_SPLASH + 0.88, T_STAB - 0.42, T_STAB + 0.85, T_CLENCH + 0.2, T_CLENCH + 0.9, T_CLENCH + 1.05, T_FLOOD + 1.55, T_STILL - 0.5];
 const FACE_BLINKS_ESC = [1.1, 2.6, 3.6, 3.82, 4.9, 5.6, 6.2, 7.0, 7.7, 8.4], FACE_BLINKS_CLAW = [2.5, 2.95, 4.6, 5.1, 5.35, 6.4, 7.3, 8.2];
 const blinkShape = (dt) => dt < -0.06 || dt > 0.13 ? 0 : dt < 0 ? sm(-0.06, 0, dt) : 1 - sm(0.015, 0.13, dt);
 function blinkAt(t, list, off, noBlink) {

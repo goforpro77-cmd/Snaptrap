@@ -7,6 +7,10 @@ const __sceneT = () => t;                                                     //
 const secIsMain = (tt) => { try { return tt === __sceneT(); } catch (e) { return false; } };
 const SEC = { lastT: null, chains: [] };
 const _sq = new THREE.Quaternion(), _sq2 = new THREE.Quaternion(), _sv = new V(), _sv2 = new V();
+/* down the gullet the tail and the hair are matted and shoved about by the walls: their particles are kept inside the tube's core, which
+   narrows as the walls clamp (gulSq), they cling (wet: stiffer toward the pose, more damping), and each blow of the walls (gulJolt) knocks
+   them back up the tube against the way she is driven. SECG is set per frame from scene time (secondaryMotion), so it is seek-safe. */
+const SECG = { on: false, t: 0, sq: 0, wet: 0, kick: 0, dx: 0, dy: 0, dz: 0 };
 function secChain(bones, tipLocal, o) {
   const n = bones.length;
   const c = { bones, tipLocal, stiff: o.stiff, damp: o.damp || 0.06, grav: o.grav || 0, maxAng: o.maxAng || 1.1, X: [], Xp: [], T0: [], T1: [], len: [], out: bones.map(() => new THREE.Quaternion()), ok: false };
@@ -20,9 +24,9 @@ function secTargets(c, dst) {
 }
 {
   const s3 = (a) => new V(...a);
-  secChain(R.tail, s3([0, -0.07, 0]), { stiff: [0.2, 0.17, 0.14, 0.11, 0.09, 0.075, 0.065, 0.055, 0.05], damp: 0.045, grav: 1.2, maxAng: 0.9 });
+  secChain(R.tail, s3([0, -0.07, 0]), { stiff: [0.2, 0.17, 0.14, 0.11, 0.09, 0.075, 0.065, 0.055, 0.05], damp: 0.045, grav: 1.2, maxAng: 0.9 }).gut = 1;
   R.ears.forEach((e) => secChain([e], new V(0, 0.13, 0).applyEuler(new THREE.Euler(-0.08, e.userData.s * 0.32, -e.userData.s * 0.2)), { stiff: [0.3], damp: 0.12, grav: 0.4, maxAng: 0.5 }));
-  R.hair.forEach((h, i) => secChain([h], [s3([0, -0.035, 0.012]), s3([0, -0.05, 0]), s3([0, -0.05, 0]), s3([0, -0.05, -0.012])][i], { stiff: [0.1], damp: 0.08, grav: 3, maxAng: 0.6 }));
+  R.hair.forEach((h, i) => { secChain([h], [s3([0, -0.035, 0.012]), s3([0, -0.05, 0]), s3([0, -0.05, 0]), s3([0, -0.05, -0.012])][i], { stiff: [0.1], damp: 0.08, grav: 3, maxAng: 0.6 }).gut = 1; });
   R.bandanaTails.forEach((b) => secChain([b], s3([0, -0.045, 0]), { stiff: [0.05], damp: 0.05, grav: 6, maxAng: 1.2 }));
   secChain([R.pouch], s3([0, -0.08, 0.025]), { stiff: [0.09], damp: 0.07, grav: 4, maxAng: 0.7 });
   secChain([R.strapTab], s3([0, -0.05, 0]), { stiff: [0.05], damp: 0.05, grav: 6, maxAng: 1.0 });
@@ -39,6 +43,8 @@ function secondaryMotion(tt, main, P) {
   const reset = !(dt >= 0 && dt <= 0.25) || reduceMotion;
   if (dt === 0 && !reset) { secApply(); return; }                  // same frame applied again (props re-pose): reuse the solution
   SEC.lastT = tt;
+  SECG.on = escapeAt === null && tt > T_GULP + 0.3 && tt < T_FALL - 0.05; SECG.t = tt;
+  if (SECG.on) { const s = herS(tt), tn = gulletCurve.getTangentAt(s); SECG.sq = 0.12 * gulSq(tt); SECG.wet = clamp(WEAR.wet, 0, 1); SECG.kick = 0.004 * gulJolt(tt); SECG.dx = -tn.x; SECG.dy = -tn.y; SECG.dz = -tn.z; }
   for (const c of SEC.chains) {
     const n = c.bones.length;
     if (reset || !c.ok) {   // seek: snap to the pose, then pre-roll half a second against the still pose so sag and settle are already there
@@ -58,10 +64,14 @@ function secStep(c, steps, h) {
     const a = k / steps;
     c.X[0].lerpVectors(c.T0[0], c.T1[0], a);
     for (let i = 1; i <= n; i++) {
-      const x = c.X[i], tgt = _sv.lerpVectors(c.T0[i], c.T1[i], a), st = 1 - Math.pow(1 - c.stiff[Math.min(i - 1, c.stiff.length - 1)], h / SEC_DT);
-      const vx = (x.x - c.Xp[i].x) * (1 - c.damp), vy = (x.y - c.Xp[i].y) * (1 - c.damp), vz = (x.z - c.Xp[i].z) * (1 - c.damp);
-      c.Xp[i].copy(x); x.x += vx; x.y += vy - c.grav * g2; x.z += vz;
+      const gw = c.gut && SECG.on ? SECG.wet : 0, x = c.X[i], tgt = _sv.lerpVectors(c.T0[i], c.T1[i], a), st = 1 - Math.pow(1 - c.stiff[Math.min(i - 1, c.stiff.length - 1)] * (1 + 0.8 * gw), h / SEC_DT), dmp = c.damp + 0.06 * gw;
+      const vx = (x.x - c.Xp[i].x) * (1 - dmp), vy = (x.y - c.Xp[i].y) * (1 - dmp), vz = (x.z - c.Xp[i].z) * (1 - dmp);
+      c.Xp[i].copy(x); x.x += vx; x.y += vy - c.grav * g2 * (1 - 0.6 * gw); x.z += vz;
       x.lerp(tgt, st);
+      if (gw > 0 || (c.gut && SECG.on)) {                                  // the walls: knocked back up the tube on a blow, kept inside the clamped core
+        const kk = SECG.kick * i / n; x.x += SECG.dx * kk; x.y += SECG.dy * kk; x.z += SECG.dz * kk;
+        const d = gutDepth(x.x, x.y, x.z, SECG.t) - 0.025 - SECG.sq; if (d < 0) x.addScaledVector(GD.n, -d);
+      }
     }
     for (let i = 1; i <= n; i++) { const d = _sv2.subVectors(c.X[i], c.X[i - 1]), l = d.length() || 1e-6; c.X[i].copy(c.X[i - 1]).addScaledVector(d, c.len[i] / l); }
   }

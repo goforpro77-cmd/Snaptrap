@@ -33,9 +33,10 @@ const SETS = {
   throat: (t) => inGut(t) && t > T_IN - 0.4 && t < T_GULP + 2,
   cardia: (t) => inGut(t) && t > T_CARDIA - 0.8 && t < T_FALL + 1.2,
   sto: (t) => inGut(t) && t > T_SPHINCTER - 0.6,
+  gut: (t) => inGut(t) && t > T_VALVE - 0.8 && t < T_FALL + 0.3,          // the labyrinth: webs across the side chambers' mouths, between the duct's ribs, across the folds
   // the VHS '80s style's extra slime (thicker, ropier, more of it): only drawn under that style
   maw80: (t) => S.style === "vhs80" && SETS.maw(t), throat80: (t) => S.style === "vhs80" && SETS.throat(t),
-  cardia80: (t) => S.style === "vhs80" && SETS.cardia(t), sto80: (t) => S.style === "vhs80" && SETS.sto(t),
+  cardia80: (t) => S.style === "vhs80" && SETS.cardia(t), sto80: (t) => S.style === "vhs80" && SETS.sto(t), gut80: (t) => S.style === "vhs80" && SETS.gut(t),
 };
 function buildStrands() {
   const sap = [0.5, 0.56, 0.3], drool = [0.95, 0.8, 0.78], mucus = [0.92, 0.86, 0.6];
@@ -79,6 +80,20 @@ function buildStrands() {
   // 4. across the throat and the second mouth: they part when it opens
   for (let i = 0; i < 6; i++) addStrand("throat", lobeAnchor(throatRing, i * 2), lobeAnchor(throatRing, i * 2 + 4 + (i % 2)), { slack: 1.25, snap: 1.8, r0: 0.012, col: mucus });
   for (let i = 0; i < 6; i++) addStrand("cardia", lobeAnchor(cardiaRing, i * 2), lobeAnchor(cardiaRing, i * 2 + 5), { slack: 1.25, snap: 1.8, r0: 0.012, col: mucus });
+  // 4b. the labyrinth: mucus webs on the gullet's own wall (its fine grid as the simulation has it), so they stretch thin and snap as the walls
+  //     open after each clamp and join up when they close: across the mouths of the side chambers and from rib to rib along the duct,
+  //     where the folds hang
+  { const W = gulWall, cols = W.colsF, rows = W.rowsF, M = gulF.M, base = W.base, gutGoo = [0.5, 0.34, 0.34], gutGoo2 = [0.58, 0.46, 0.4];   // dim and pinkish: wet, half-clear against the dark
+    const at = (m, ph) => { const i = clamp(Math.round(m / GUL_LEN * (rows - 1)), 0, rows - 1), u = i / (rows - 1), c = gulletCurve.getPointAt(u), tn = gulletCurve.getTangentAt(u), gu = gulletUp(u), bn = new V().crossVectors(tn, gu).normalize();
+      let bj = 0, bd = 9; for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3, dx = base[o] - c.x, dy = base[o + 1] - c.y, dz = base[o + 2] - c.z, a = Math.atan2(dx * bn.x + dy * bn.y + dz * bn.z, dx * gu.x + dy * gu.y + dz * gu.z), d = Math.abs(Math.atan2(Math.sin(a - ph), Math.cos(a - ph))); if (d < bd) { bd = d; bj = j; } }
+      const vi = i * cols + bj; return (out) => out.set(W.WS[vi * 3], W.WS[vi * 3 + 1], W.WS[vi * 3 + 2]); };
+    for (const [pm, pa, pw, pl] of GUL_POCKETS) for (let k = 0; k < (MAW_LO ? 2 : 4); k++) { const f = (k + 0.5) / (MAW_LO ? 2 : 4) - 0.5, d1 = (r() - 0.5) * 0.3;
+      addStrand("gut", at(pm - 0.85 * pl, pa + f * 1.6 * pw), at(pm + 0.85 * pl, pa + (f + d1) * 1.6 * pw), { slack: 2.1 + 0.4 * r(), snap: 1.5 + 0.3 * r(), r0: 0.004 + 0.003 * r(), col: k % 2 ? gutGoo : gutGoo2 }); }
+    for (let k = 0; k < (MAW_LO ? 8 : 18); k++) { const m = VALVE_M + 0.6 + r() * (GUL_LEN - VALVE_M - 1.6), ph = r() * 6.283;
+      addStrand("gut", at(m, ph), at(m + 0.2 + 0.2 * r(), ph + (r() - 0.5) * 0.5), { slack: 1.9 + 0.4 * r(), snap: 1.5 + 0.3 * r(), r0: 0.003 + 0.0025 * r(), col: k % 3 ? gutGoo : gutGoo2 }); }
+    for (let k = 0; k < (MAW_LO ? 4 : 10); k++) { const m = VALVE_M + 0.5 + r() * (GUL_LEN - VALVE_M - 1.3), ph = r() * 6.283;
+      addStrand("gut80", at(m, ph), at(m + 0.25 + 0.25 * r(), ph + (r() - 0.5) * 0.8), { slack: 1.5 + 0.4 * r(), snap: 2.6, r0: 0.01 + 0.006 * r(), col: [0.86, 0.9, 0.66] }); }
+  }
   // 5. the stomach's ceiling: webs between the folds, and drips
 
   for (let k = 0; k < 18; k++) { const lon = r(), lat = 0.62 + 0.22 * r(), dl = (0.025 + 0.03 * r()) * (r() < 0.5 ? 1 : -1), dt = (r() - 0.5) * 0.06;
@@ -164,7 +179,9 @@ function updateStrands(t) {
   const seek = strandLastT === null || t < strandLastT - 1e-6 || t - strandLastT > 0.25, dT = seek ? 0 : t - strandLastT; strandLastT = t;
   const steps = seek ? 0 : Math.min(6, Math.round(dT / STR_DT)), dt = steps ? dT / steps : 0;
   for (const s of strands) {
-    const vis = SETS[s.set](t), fresh = seek || (vis && !s.vis); s.vis = vis;
+    let vis = SETS[s.set](t);
+    if (vis && s.set.startsWith("gut")) { s.A(_sa); s.B(_sb); const cp = cam.position; if (_sa.distanceTo(cp) < 0.5 || _sb.distanceTo(cp) < 0.5) vis = false; }   // the labyrinth's webs: none across the lens
+    const fresh = seek || (vis && !s.vis); s.vis = vis;
     if (!vis) { if (fresh || s.wasVis !== false) writeStrand(s); s.wasVis = false; continue; }
     s.wasVis = true;
     s.A(s.a1); s.B(s.b1);

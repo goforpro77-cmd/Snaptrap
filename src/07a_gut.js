@@ -7,17 +7,32 @@ const STO_R = new V(1.55, 1.05, 1.3);
 const STO_TOP = STO.clone().add(new V(0, STO_R.y - 0.08, 0));
 const POOL_Y0 = STO.y - 0.58;
 const poolYAt = (t) => t >= T_BLACK ? POOL_Y0 + 0.2 : POOL_Y0 + 0.3 * sm(T_CLENCH, T_FLOOD, t) + 0.8 * sm(T_FLOOD, T_STILL + 0.2, t);
-const gulletCurve = new THREE.CatmullRomCurve3([
-  PIT.clone().setY(-3.55), PIT.clone().setY(-4.3).addScaledVector(away, -0.22), PIT.clone().setY(-5.0).addScaledVector(away, -1.1),
-  PIT.clone().setY(-5.6).addScaledVector(away, -2.2), STO_TOP.clone().add(new V(0, 0.3, 0)),
-], false, "catmullrom", 0.5);
+/* the gullet: down from the throat as before, then the labyrinth: one full turn of a descending coil (a ridged duct that winds round under
+   the clearing, past side chambers and folds), then on over the stomach's dome to the second mouth. Its points are in the pit's frame
+   (toward her camp, across, height); the coil passes ~1.1 m over its own lower run. Everything along it is measured in metres
+   (GUL_LEN; GUL_L0 is the length of the old, short gullet that the sculpting was tuned on). */
+const gulPt = (a, s, y) => PIT.clone().addScaledVector(away, a).addScaledVector(side, s).setY(y);
+const GUL_COIL = { a0: -0.9, R: 1.05, y0: -4.9, y1: -6.12, n: 12 };
+const gulletCurve = new THREE.CatmullRomCurve3((() => { const C = GUL_COIL, P = [gulPt(0, 0, -3.55), gulPt(-0.22, 0, -4.3), gulPt(C.a0, 0, C.y0)];
+  for (let k = 1; k <= C.n; k++) { const f = k / C.n, th = Math.PI / 2 + 2 * Math.PI * f; P.push(gulPt(C.a0 + C.R * Math.cos(th), -C.R + C.R * Math.sin(th), lerp(C.y0, C.y1, f))); }
+  P.push(gulPt(-2.3, 0, -5.92), STO_TOP.clone().add(new V(0, 0.3, 0))); return P; })(), false, "catmullrom", 0.5);
+const GUL_LEN = gulletCurve.getLength(), GUL_L0 = 4.26, GUL_XL = GUL_LEN / GUL_L0;
+/* landmarks along it (metres from the throat): the valve (a thick collar of muscle she is forced through), the side chambers (dead-end pockets
+   bulging out of the wall: [metres, bearing round the tube (rad, in the tube's own frame), half-width (rad), half-length (m), depth (x radius)]),
+   the folds (flaps of lining that hang across the duct), the choke (a stretch that shuts on her completely) */
+/* a point in side chamber i's mouth (f 0) or deep in its sac (f 1), at rest */
+const gulPocketPt = (i, f) => { const [pm, pa] = GUL_POCKETS[i], u = clamp(pm / GUL_LEN, 0, 1), tn = gulletCurve.getTangentAt(u), gu = gulletUp(u), bn = new V().crossVectors(tn, gu).normalize();
+  return gulletCurve.getPointAt(u).addScaledVector(gu, Math.cos(pa) * GUL_R * (1 + f)).addScaledVector(bn, Math.sin(pa) * GUL_R * (1 + f)); };
+const VALVE_M = 3.95, VALVE_W = 0.32, FOLDS_M = [7.7, 8.25], CHOKE_M = 8.75;
+const GUL_POCKETS = [[5.3, 2.2, 0.55, 0.32, 0.9], [6.75, 4.4, 0.62, 0.38, 1.25], [7.35, 1.0, 0.5, 0.28, 0.8], [8.05, 3.5, 0.5, 0.3, 0.85], [9.4, 1.7, 0.45, 0.26, 0.6], [4.7, 5.6, 0.4, 0.22, 0.6]];
 const gutMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gulletTex, bumpMap: gulletBump, bumpScale: 0.03, vertexColors: true, side: THREE.DoubleSide, specular: 0x1a1010, shininess: 120 }),
   { vein: veinMaskTiled, rep: [1 / 3, 1], veinCol: 0xb02838, veinBase: 0.03, wave: -6, waveK: 6, rimCol: 0x701628, rim: 0.3 });
 // shown resolution (GUL_SEG x GUL_RAD, STO_W x STO_H) and the fine grid the physics and her collision run on (x GUT_SUB); see 07_maw.js
-const GUT_SUB = MAW_LO ? 2 : 1, GUL_SEG = MAW_LO ? 36 : 96, GUL_RAD = MAW_LO ? 10 : 24, GUL_R = 0.4, GUL_SEGF = GUL_SEG * GUT_SUB, GUL_RADF = GUL_RAD * GUT_SUB;
+const GUT_SUB = MAW_LO ? 2 : 1, GUL_SEG = Math.round(GUL_XL * (MAW_LO ? 36 : 96) / 2) * 2, GUL_RAD = MAW_LO ? 10 : 24, GUL_R = 0.4, GUL_SEGF = GUL_SEG * GUT_SUB, GUL_RADF = GUL_RAD * GUT_SUB;
 const gulletFine = new THREE.TubeGeometry(gulletCurve, GUL_SEGF, GUL_R, GUL_RADF, false);
 const gullet = new THREE.Mesh(sbDecimate(gulletFine, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1, GUT_SUB), gutMat);
 gullet.receiveShadow = true; gullet.frustumCulled = false; scene.add(gullet);
+{ const uv = gullet.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * GUL_XL); }   // the lining's paint keeps its scale down the longer tube
 gullet.userData.base = Float32Array.from(gulletFine.attributes.position.array);                     // the fine grid, at rest
 gullet.userData.nsign = sbNormalSign(gulletFine, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1);
 gullet.userData.centers = []; for (let i = 0; i <= GUL_SEG; i++) gullet.userData.centers.push(gulletCurve.getPointAt(i / GUL_SEG));   // per shown ring

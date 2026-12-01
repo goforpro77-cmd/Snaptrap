@@ -3,13 +3,13 @@
    (skinned body, clothes, boots, ears, hair, tail) lies outside the flesh walls around her: the funnel at the bottom of the maw,
    the gullet and the stomach. Signed distance is taken against the nearest wall vertex's inward normal (+ inside, − poking out),
    so a wall that passes through her shows up as her vertices on its far side.
-   usage: node tools/clip_check.js --html build.html [--t0 19.3] [--t1 39] [--dt 0.05] [--json out.json] [--quiet]
+   usage: node tools/clip_check.js --html build.html [--t0 19.3] [--t1 T_BLACK] [--dt 0.05] [--json out.json] [--quiet]
    It also checks the stomach's tentacles (src/12c_tentacles.js): every drawn ring as a sphere against her body proxy and against the
    stomach wall.
    exit code 1 if anything pokes out deeper than --tol (default 0.001 m). */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
-const a = process.argv.slice(2), opt = { html: 'snaptrap.html', t0: '19.3', t1: '39', dt: '0.05', json: null, tol: '0.001', quiet: false };
+const a = process.argv.slice(2), opt = { html: 'snaptrap.html', t0: '19.3', t1: null, dt: '0.05', json: null, tol: '0.001', quiet: false };   // t1 defaults to the page's T_BLACK
 for (let i = 0; i < a.length; i++) { if (a[i] === '--quiet') opt.quiet = true; else if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i]; }
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -25,7 +25,7 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--quiet') opt.quiet = true; e
     for (const x of opt.at.split(',').map(Number)) { await p.evaluate((x) => { for (let k = 10; k > 0; k--) window.__clip.step(+(x - k * 0.05).toFixed(3)); }, x); console.log(JSON.stringify(await p.evaluate((x) => window.__measure(x), x))); }
     await b.close(); return;
   }
-  const t0 = +opt.t0, t1 = +opt.t1, dt = +opt.dt, rows = [];
+  const t0 = +opt.t0, t1 = opt.t1 !== null ? +opt.t1 : await p.evaluate(() => window.__st.dbg.T.T_BLACK), dt = +opt.dt, rows = [];
   for (let tt = t0; tt <= t1 + 1e-9; tt += dt * 20) {                     // batches of 20 steps per evaluate
     const ts = []; for (let k = 0; k < 20; k++) { const x = +(tt + k * dt).toFixed(3); if (x <= t1 + 1e-9) ts.push(x); }
     rows.push(...(await p.evaluate((ts) => ts.map((x) => window.__measure(x)), ts)));
