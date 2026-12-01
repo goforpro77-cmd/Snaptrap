@@ -73,6 +73,25 @@ function cilia(g, r, w, h, n, len, col) {       // a nap of short wet hairs (the
   for (let i = 0; i < n; i++) { const x = r() * w, y = r() * h, a = -Math.PI / 2 + (r() - 0.5) * 1.2, l = len * (0.5 + r()); g.strokeStyle = col(r()); g.lineWidth = 0.6 + r() * 0.7;
     g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + (r() - 0.5) * 2, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
 }
+/* the gut's lining is soft and wet, never fibrous: nothing in these is a hard line (the old cilia nap and drip runs read as needles once
+   the tube stretched them). wobCells: tileable jittered cells (nx x ny a tile) -> [F1, F2] in cell units; sm(0, k, F2 - F1) is a rounded
+   blob of mucosa per cell with a soft crease between. softVeins: veins blurred into the flesh. wetBeads: soft glossy beads of mucus. */
+const _wcl = [0, 0];
+function wobCells(u, v, nx, ny, seed) {
+  const x = u * nx, y = v * ny, xi = Math.floor(x), yi = Math.floor(y); let f1 = 9, f2 = 9;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const cx = xi + dx, cy = yi + dy, wx = ((cx % nx) + nx) % nx, wy = ((cy % ny) + ny) % ny;
+    const px = cx + 0.12 + 0.76 * ihash(wx, wy, seed), py = cy + 0.12 + 0.76 * ihash(wx, wy, seed + 1), d = Math.hypot(x - px, y - py);
+    if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d; }
+  _wcl[0] = f1; _wcl[1] = f2; return _wcl;
+}
+function softVeins(g, lines, w, h, tile, blur, dark, core) {
+  g.save(); g.filter = `blur(${blur}px)`; strokeVeins(g, lines, dark, 2.4, w, h, tile); g.filter = `blur(${Math.max(0.6, blur * 0.5)}px)`; strokeVeins(g, lines, core, 1.2, w, h, tile); g.restore(); g.filter = "none";
+}
+function wetBeads(g, r, w, h, n, s0, s1, a0 = 0.22) {
+  for (let i = 0; i < n; i++) { const x = r() * w, y = r() * h, s = s0 + r() * s1, a = a0 * (0.5 + r()), gr = g.createRadialGradient(x - s * 0.25, y - s * 0.3, 0, x, y, s);
+    gr.addColorStop(0, `rgba(255,244,240,${a})`); gr.addColorStop(0.35, `rgba(255,220,220,${a * 0.45})`); gr.addColorStop(1, "rgba(255,210,210,0)");
+    g.fillStyle = gr; for (const dx of [0, -w, w]) for (const dy of [0, -h, h]) { if ((dx && Math.abs(x + dx - w / 2) > w / 2 + s) || (dy && Math.abs(y + dy - h / 2) > h / 2 + s)) continue; g.save(); g.translate(dx, dy); g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); g.restore(); } }
+}
 function soilCrust(g, r, w, h, mask, n = 1) {    // packed earth, grit, rootlets, moss and leaf litter over the parts that lie in the dirt; mask(u, v) -> 0..1
   const soil = [[92, 76, 56], [74, 62, 46], [104, 90, 66], [62, 54, 40]], img = g.getImageData(0, 0, w, h), d = img.data;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -129,21 +148,23 @@ function disease(u, v, fx, fy, seed, o, amt = 1) {      // o: rgb multiplier out
 
 /* -- textures -- */
 const _dz = [1, 1, 1];
-const throatVeinLines = (() => { const r = rnd(1201), lines = []; for (let i = 0; i < 16; i++) veinWalk(r, r() * 512, -20 + r() * 1024 * 0.4, Math.PI / 2 + (r() - 0.5) * 0.5, 260 + r() * 240, 4 + r() * 3, 3, lines); return lines; })();
+// the throat's veins wander every way (they used to run straight down it: from above, a starburst of needles converging on the throat)
+const throatVeinLines = (() => { const r = rnd(1201), lines = []; for (let i = 0; i < 14; i++) veinWalk(r, r() * 512, r() * 1024, r() * 6.3, 200 + r() * 160, 3 + r() * 2.5, 2, lines, 0.08 * (r() - 0.5)); return lines; })();
 const throatTex = fleshTex(512, 1024, (g, w, h) => {
   const deep = [34, 6, 18], mid = [112, 26, 46], hiC = [178, 74, 84], lipC = [196, 104, 108], sheen = [255, 196, 196];
   paintField(g, w, h, (u, v, o) => {
     mixc(o, deep, mid, v * 1.9); if (v > 0.5) mixc(o, mid, hiC, (v - 0.5) * 2.3); if (v > 0.93) mixc(o, o.slice(), lipC, (v - 0.93) * 14);
-    const vw = funRibW(u, v), rib = funRib(vw) * funRibD(u, v) * sm(0.03, 0.12, v) * (1 - sm(0.86, 0.95, v)), groove = Math.max(0, funRib(vw + 0.011) - funRib(vw)) * funRibD(u, v) * sm(0.03, 0.12, v) * (1 - sm(0.86, 0.95, v));
-    const pl = funPleat(u / FUN_TILE, v) * (1 - sm(0.85, 0.97, v)), n = fbm(u, v, 4, 16, 3, 3), n2 = fbm(u, v, 16, 64, 9, 2);
-    const k = (0.7 + 0.45 * n) * (1 - 0.55 * groove) * (0.82 + 0.3 * pl) * (0.9 + 0.2 * n2);
-    o[0] *= k; o[1] *= k; o[2] *= k; mixc(o, o.slice(), sheen, 0.1 * rib * (0.6 + 0.4 * n2) + 0.04 * pl * pl);
+    const vw = funRibW(u, v), band = sm(0.03, 0.12, v) * (1 - sm(0.86, 0.95, v)), rib = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * vw * NRIB), 2) * funRibD(u, v) * band;   // soft rounded ring bands of muscle
+    const c1 = wobCells(u, v, 18, 36, 1211), cell = Math.sqrt(sm(0, 0.9, c1[1] - c1[0])), c2 = wobCells(u, v, 44, 88, 1213), cell2 = sm(0, 0.6, c2[1] - c2[0]);
+    const n = fbm(u, v, 5, 10, 3, 3), n2 = fbm(u, v, 14, 28, 9, 2);
+    const k = (0.72 + 0.42 * n) * (0.8 + 0.22 * rib) * (0.8 + 0.2 * cell + 0.08 * cell2) * (0.92 + 0.14 * n2);
+    o[0] *= k; o[1] *= k; o[2] *= k; mixc(o, o.slice(), sheen, 0.08 * rib * (0.6 + 0.4 * n2) + 0.1 * Math.pow(cell, 3) * (0.4 + 0.6 * n2) * band);
     disease(u, v, 3, 7, 1210, _dz, 1.0 + 0.6 * sm(0.2, 0.7, v)); o[0] *= _dz[0]; o[1] *= _dz[1]; o[2] *= _dz[2];
     for (let i = 0; i < 3; i++) o[i] = clamp(o[i], 0, 255);
   });
-  raisedVeins(g, throatVeinLines, w, h, true, "rgba(30,4,24,.5)", "rgba(74,16,52,.75)", "rgba(230,150,190,.16)");
-  cysts(g, rnd(1203), w, h, 260, 1.5, 4.5, (u, v) => sm(0.3, 0.8, v) * (1 - sm(0.92, 0.97, v)));
-  mucus(g, rnd(1202), w, h, 520, true);
+  softVeins(g, throatVeinLines, w, h, true, 3, "rgba(40,4,28,.32)", "rgba(80,16,52,.4)");
+  cysts(g, rnd(1203), w, h, 120, 1.5, 4.5, (u, v) => sm(0.3, 0.8, v) * (1 - sm(0.92, 0.97, v)));
+  wetBeads(g, rnd(1202), w, h, 260, 2, 6, 0.2);
 });
 throatTex.repeat.set(FUN_TILE, 1);
 const throatVein = fleshTex(512, 1024, (g, w, h) => maskVeins(g, w, h, throatVeinLines, true, 1.4), true);
@@ -234,48 +255,50 @@ const veinMaskTiled = fleshTex(512, 512, (g, w, h) => {   // a general vein mask
   for (let i = 0; i < 14; i++) veinWalk(r, r() * w, r() * h, r() * 6.3, 200 + r() * 160, 3 + r() * 3, 3, lines);
   maskVeins(g, w, h, lines, 2, 1.5);
 }, true);
-const gulletTex = fleshTex(256, 256, (g, w, h) => {        // one ring per tile across u, half the folds per tile around v
-  const lo = [60, 12, 28], hi = [176, 64, 78], sheen = [255, 200, 200];
+/* the gullet's lining: one soft ring band of muscle per tile along the tube (u), and the tile is square on the wall (repeat NRG x GUL_TILE_V:
+   ~24 x 25 cm), so the round cells stay round; the folds round the tube are the geometry's (gulF.fold) and the vertex shading's */
+const GUL_TILE_V = 10;
+const gulCell = (u, v) => { const c1 = wobCells(u, v, 4, 4, 1621), c2 = wobCells(u, v, 13, 13, 1623); return [Math.sqrt(sm(0, 0.9, c1[1] - c1[0])), sm(0, 0.6, c2[1] - c2[0])]; };   // broad soft domes, shallow creases
+/* the gullet's own vein mask: fewer, broader veins, blurred into the flesh (the general mask's fine sharp web read as hairs down the tube) */
+const gutVeinMask = fleshTex(512, 512, (g, w, h) => { const r = rnd(1531), lines = []; for (let i = 0; i < 8; i++) veinWalk(r, r() * w, r() * h, r() * 6.3, 220 + r() * 140, 4 + r() * 3, 2, lines);
+  g.filter = "blur(4px)"; maskVeins(g, w, h, lines, 2, 1.8); g.filter = "none"; }, true);
+const gulletTex = fleshTex(256, 256, (g, w, h) => {
+  const lo = [62, 12, 30], hi = [170, 62, 76], sheen = [255, 206, 206];
   paintField(g, w, h, (u, v, o) => {
-    const ring = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * u), 5), groove = Math.max(0, Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * (u - 0.06)), 5) - ring);
-    const fold = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * v * (NFG / 2)), 3), n = fbm(u, v, 4, 4, 71, 3);
-    mixc(o, lo, hi, 0.25 + 0.5 * n + 0.35 * ring + 0.15 * fold - 0.45 * groove); mixc(o, o.slice(), sheen, 0.3 * ring * n);
+    const ring = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * u), 2), [cell, cell2] = gulCell(u, v), n = fbm(u, v, 3, 3, 71, 3);
+    mixc(o, lo, hi, 0.22 + 0.44 * n + 0.24 * ring + 0.13 * cell + 0.04 * cell2); mixc(o, o.slice(), sheen, 0.08 * Math.pow(cell, 3) * (0.5 + 0.5 * ring) + 0.06 * ring * n);
     disease(u, v, 2, 2, 1612, _dz, 0.7); o[0] = clamp(o[0] * _dz[0], 0, 255); o[1] = clamp(o[1] * _dz[1], 0, 255); o[2] = clamp(o[2] * _dz[2], 0, 255);
   });
-  const r = rnd(1601), lines = []; for (let i = 0; i < 6; i++) veinWalk(r, r() * w, r() * h, r() * 6.3, 120, 2.4, 2, lines);
-  raisedVeins(g, lines, w, h, 2, "rgba(20,0,20,.5)", "rgba(80,20,80,.8)", "rgba(240,160,210,.3)");
-  cilia(g, rnd(1603), w, h, 900, 5, (k) => k < 0.5 ? "rgba(255,190,200,.28)" : k < 0.8 ? "rgba(70,10,30,.35)" : "rgba(220,200,120,.3)");
-  cysts(g, rnd(1604), w, h, 26, 1.4, 3, (u, v) => sm(0.55, 0.75, fbm(u, v, 3, 3, 1605, 2)) * 3);
-  mucus(g, r, w, h, 220, false);
+  const r = rnd(1601), lines = []; for (let i = 0; i < 5; i++) veinWalk(r, r() * w, r() * h, r() * 6.3, 110, 2.6, 2, lines);
+  softVeins(g, lines, w, h, 2, 2.2, "rgba(30,0,26,.3)", "rgba(90,20,80,.42)");
+  cysts(g, rnd(1604), w, h, 10, 1.4, 2.6, (u, v) => sm(0.55, 0.75, fbm(u, v, 3, 3, 1605, 2)) * 3);
+  wetBeads(g, r, w, h, 70, 2, 5, 0.22);
 });
-/* the lining's relief for the detailed build (a bump map: lumps, the ring crests, a nap of cilia), tiled as gulletTex */
+/* the lining's relief for the detailed build (a bump map: the ring band, rounded mucosa cells, soft lumps), tiled as gulletTex */
 const gulletBump = MAW_LO ? null : canvasTex(256, 256, (g, w, h) => {
-  paintField(g, w, h, (u, v, o) => { const ring = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * u), 5), lump = fbm(u, v, 6, 6, 1607, 3), knob = Math.pow(fbm(u, v, 16, 16, 1609, 2), 3);
-    o[0] = o[1] = o[2] = clamp(255 * (0.25 + 0.35 * ring + 0.45 * lump + 0.6 * knob - 0.2), 0, 255); });
-  cilia(g, rnd(1611), w, h, 1400, 4, (k) => `rgba(255,255,255,${0.15 + 0.25 * k})`);
+  paintField(g, w, h, (u, v, o) => { const ring = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * u), 2), lump = fbm(u, v, 4, 4, 1607, 3), [cell, cell2] = gulCell(u, v);
+    o[0] = o[1] = o[2] = clamp(255 * (0.22 + 0.32 * ring + 0.36 * lump + 0.08 * cell), 0, 255); });
 });
-gulletTex.repeat.set(NRG, 2);
+gulletTex.repeat.set(NRG, GUL_TILE_V);
 const stoVeinLines = (() => { const r = rnd(1701), lines = []; for (let i = 0; i < 9; i++) veinWalk(r, r() * 1024, r() * 512, r() * 6.3, 180 + r() * 140, 1.6 + r() * 1.6, 3, lines); return lines; })();
 const stomachTex2 = fleshTex(1024, 512, (g, w, h) => {
   const lo = [44, 8, 20], hi = [164, 58, 66], stain = [84, 74, 26], sheen = [255, 210, 200];
   paintField(g, w, h, (u, v, o) => {
-    const rg = stoRuga(u, v), rg2 = stoRuga(u - 0.004, v), n = fbm(u, v, 8, 6, 81, 3), lat = Math.abs(v - 0.5) * 2;
-    mixc(o, lo, hi, 0.08 + 0.42 * n + 0.62 * rg - 1.6 * Math.max(0, rg2 - rg));
+    const rg = Math.pow(stoRuga(u, v), 0.6), n = fbm(u, v, 8, 6, 81, 3), lat = Math.abs(v - 0.5) * 2, c1 = wobCells(u, v, 48, 24, 1721), cell = Math.sqrt(sm(0, 0.9, c1[1] - c1[0]));   // rugae as soft rounded folds, mucosa cells on them
+    mixc(o, lo, hi, 0.1 + 0.4 * n + 0.42 * rg + 0.12 * cell);
     mixc(o, o.slice(), stain, sm(0.5, 0.75, fbm(u, v, 6, 4, 85, 2)) * sm(0.55, 0.3, v) * 0.45);   // acid-bleached low on the walls
-    mixc(o, o.slice(), sheen, 0.25 * Math.pow(rg, 3) * n); const k = 1 - 0.35 * sm(0.75, 1, lat); o[0] *= k; o[1] *= k; o[2] *= k;
+    mixc(o, o.slice(), sheen, 0.16 * Math.pow(rg, 2) * n + 0.1 * Math.pow(cell, 3)); const k = 1 - 0.35 * sm(0.75, 1, lat); o[0] *= k; o[1] *= k; o[2] *= k;
     disease(u, v, 7, 4, 1712, _dz); o[0] = clamp(o[0] * _dz[0], 0, 255); o[1] = clamp(o[1] * _dz[1], 0, 255); o[2] = clamp(o[2] * _dz[2], 0, 255);
   });
-  raisedVeins(g, stoVeinLines, w, h, 2, "rgba(26,0,14,.42)", "rgba(66,12,36,.55)", "rgba(230,150,170,.16)");
-  cilia(g, rnd(1703), w, h, 5200, 6, (k) => k < 0.5 ? "rgba(255,196,196,.22)" : k < 0.8 ? "rgba(60,8,26,.3)" : "rgba(210,196,110,.28)");
-  cysts(g, rnd(1704), w, h, 420, 1.6, 4.2, (u, v) => sm(0.55, 0.72, fbm(u, v, 6, 3, 1705, 2)) * 2.5);
-  mucus(g, rnd(1702), w, h, 800, true);
+  softVeins(g, stoVeinLines, w, h, 2, 2.5, "rgba(26,0,14,.3)", "rgba(66,12,36,.4)");
+  cysts(g, rnd(1704), w, h, 160, 1.6, 4.2, (u, v) => sm(0.55, 0.72, fbm(u, v, 6, 3, 1705, 2)) * 2.5);
+  wetBeads(g, rnd(1702), w, h, 420, 2, 6, 0.2);
 });
 const stomachBump = MAW_LO ? null : canvasTex(1024, 512, (g, w, h) => {
-  paintField(g, w, h, (u, v, o) => { const rg = stoRuga(u, v), lump = fbm(u, v, 14, 7, 1707, 3), knob = Math.pow(fbm(u, v, 48, 24, 1709, 2), 3);
-    o[0] = o[1] = o[2] = clamp(255 * (0.15 + 0.45 * rg + 0.4 * lump + 0.7 * knob - 0.15), 0, 255); });
-  cilia(g, rnd(1711), w, h, 7000, 5, (k) => `rgba(255,255,255,${0.12 + 0.25 * k})`);
+  paintField(g, w, h, (u, v, o) => { const rg = Math.pow(stoRuga(u, v), 0.6), lump = fbm(u, v, 14, 7, 1707, 3), c1 = wobCells(u, v, 48, 24, 1721), cell = Math.sqrt(sm(0, 0.9, c1[1] - c1[0]));
+    o[0] = o[1] = o[2] = clamp(255 * (0.17 + 0.45 * rg + 0.32 * lump + 0.07 * cell), 0, 255); });
 });
-const stomachVein = fleshTex(1024, 512, (g, w, h) => maskVeins(g, w, h, stoVeinLines, 2, 1.2), true);
+const stomachVein = fleshTex(1024, 512, (g, w, h) => { g.filter = "blur(3px)"; maskVeins(g, w, h, stoVeinLines, 2, 1.6); g.filter = "none"; }, true);   // soft, blurred into the flesh
 const poolTex = fleshTex(256, 256, (g, w, h) => {
   paintField(g, w, h, (u, v, o) => { const n = fbm(u, v, 6, 6, 91, 4), f = sm(0.55, 0.8, n); o[0] = 120 + 120 * f; o[1] = 130 + 110 * f; o[2] = 70 + 90 * f; });
   const r = rnd(1801); for (let i = 0; i < 300; i++) { g.strokeStyle = `rgba(255,255,220,${0.15 + r() * 0.3})`; g.lineWidth = 0.8; g.beginPath(); g.arc(r() * w, r() * h, 1 + r() * 4, 0, 7); g.stroke(); }
@@ -310,11 +333,13 @@ function chainShader(mat, key, patch) {
 function fleshify(mat, o) {
   const u = { uVein: { value: o.vein }, uVeinRep: { value: new THREE.Vector2(...(o.rep || [1, 1])) }, uVeinCol: { value: new THREE.Color(o.veinCol || 0) }, uVeinBase: { value: o.veinBase || 0 },
     uWave: { value: o.wave || 0 }, uWaveK: { value: o.waveK || 0 }, uRimCol: { value: new THREE.Color(o.rimCol || 0) }, uRim: { value: o.rim || 0 },
-    uGlowCol: { value: new THREE.Color(o.glowCol || 0) }, uGlowY: { value: new THREE.Vector2(...(o.glowY || [0, 1])) } };
+    uGlowCol: { value: new THREE.Color(o.glowCol || 0) }, uGlowY: { value: new THREE.Vector2(...(o.glowY || [0, 1])) }, uBreathe: { value: 0 } };
   mat.userData.flesh = u;
-  chainShader(mat, "flesh", (sh) => {
+  chainShader(mat, o.breathe ? "fleshB" : "flesh", (sh) => {
     Object.assign(sh.uniforms, u, fleshU);
-    sh.vertexShader = "varying vec3 vFlW;\n" + sh.vertexShader.replace("#include <project_vertex>", "vFlW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>");
+    let vs = sh.vertexShader;
+    if (o.breathe) vs = "uniform float uBreathe; uniform float uTime;\n" + vs.replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed += objectNormal * uBreathe * sin(dot(position, vec3(1.9, 1.3, 2.3)) * 1.7 - uTime * 0.85);");   // a slow idle breath at rest (0 while simulated)
+    sh.vertexShader = "varying vec3 vFlW;\n" + vs.replace("#include <project_vertex>", "vFlW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>");
     sh.fragmentShader = "uniform sampler2D uVein; uniform vec2 uVeinRep; uniform vec3 uVeinCol; uniform float uVeinBase; uniform float uWave; uniform float uWaveK; uniform vec3 uRimCol; uniform float uRim; uniform vec3 uGlowCol; uniform vec2 uGlowY; uniform float uTime; uniform float uBeat; uniform float uHunger; uniform float uSlime; uniform vec3 uSlimeA; uniform vec3 uSlimeB; varying vec3 vFlW;\n"
       + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>" + FLESH_FRAG);
   });
@@ -415,11 +440,11 @@ const FUN_SUB = MAW_LO ? 2 : 1, FUN_SEG = MAW_LO ? 24 : 72, FUN_ROWS = MAW_LO ? 
   const p = fine.attributes.position, np = pts.length, sculpt = MAW_LO ? 0.45 : 1;                  // (the low-poly build leaves most of the ribs to the paint)
   for (let idx = 0; idx < p.count; idx++) {
     const i = Math.floor(idx / np), j = idx % np, u = i / FUN_SEGF, v = j / (np - 1);
-    const u3 = (u * FUN_TILE) % 1, rib = funRib(funRibW(u3, v)) * funRibD(u3, v) * sm(0.03, 0.12, v) * (1 - sm(0.86, 0.95, v)), pl = funPleat(u % 1, v) * (1 - sm(0.85, 0.97, v)) * (1 + 1.5 * sm(0.15, 0, v));
+    const u3 = (u * FUN_TILE) % 1, rib = funRib(funRibW(u3, v)) * funRibD(u3, v) * sm(0.03, 0.12, v) * (1 - sm(0.86, 0.95, v)), pl = Math.pow(funPleat(u % 1, v), 0.5) * (1 - sm(0.85, 0.97, v)) * (1 + 0.6 * sm(0.15, 0, v));   // rounded pleats (they used to deepen into a starburst of ridges at the throat)
     const az = Math.atan2(p.getZ(idx), p.getX(idx)), y = p.getY(idx), sw = swellW(az);
     const lump = (fbm(u % 1, v, 10, 12, 21, 2) - 0.5) * (0.05 + (0.05 * sw + 0.03 * herMask(az)) * sm(-3.3, -2.6, y)) * (1 - sm(0.9, 1, v));   // lumpier, and out of round (funIrr)
     const knob = Math.pow(fbm(u % 1, v, 28, 30, 23, 2), 4) * 0.06 * herMask(az) * sm(-3.3, -2.6, y) * sm(0.08, 0.3, v) * (1 - sm(0.85, 0.95, v));
-    const r = Math.hypot(p.getX(idx), p.getZ(idx)), dr = (-(0.055 * rib + 0.03 * pl) + lump - knob) * sculpt, k = Math.max(0.2, (r + dr) / r) * (1 + funIrr(az, y));
+    const r = Math.hypot(p.getX(idx), p.getZ(idx)), dr = (-(0.055 * rib + 0.022 * pl) + lump - knob) * sculpt, k = Math.max(0.2, (r + dr) / r) * (1 + funIrr(az, y));
     p.setXYZ(idx, p.getX(idx) * k, p.getY(idx), p.getZ(idx) * k);
   }
   fine.computeVertexNormals();
@@ -431,7 +456,8 @@ const FUN_SUB = MAW_LO ? 2 : 1, FUN_SEG = MAW_LO ? 24 : 72, FUN_ROWS = MAW_LO ? 
       C[i * 3] = o[0] * (1 + 0.12 * sw) * (1 + 0.08 * sg); C[i * 3 + 1] = o[1] * (1 - 0.25 * sw) * (1 + 0.1 * sg); C[i * 3 + 2] = o[2] * (1 - 0.12 * sw) * (1 + 0.12 * sg); }
     geo.setAttribute("color", new THREE.BufferAttribute(C, 3));
   }
-  const funnelMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x685252, map: throatTex, vertexColors: true, side: THREE.BackSide, specular: 0x0c0708, shininess: 60 }),
+  const funnelMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x685252, map: throatTex, vertexColors: true, side: THREE.DoubleSide,   // (both faces: from under the ground it was see-through)
+    specular: 0x0c0708, shininess: 60 }),
     { vein: throatVein, veinCol: 0xc02040, veinBase: 0.05, wave: -5.5, waveK: 9, rimCol: 0x801a28, rim: 0.3, glowCol: 0x9a2a0e, glowY: [-1.2, -3.6] });
   const funnel = new THREE.Mesh(geo, funnelMat);
   funnel.receiveShadow = true; pitGroup.add(funnel);

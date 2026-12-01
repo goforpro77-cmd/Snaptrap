@@ -56,7 +56,7 @@ It also reports the stomach's tentacles (every drawn ring as a sphere) against h
 Contact: `node tools/contact_check.js --html build.html [--models ps1] [--rows]` measures the other side of it: how close the gullet and the two
 sphincters' lobes come onto her proxy (per ring crossing her: its nearest vertex, all its vertices, the share within 4 cm) over the throat,
 the gullet, the valve, the labyrinth and the cardia (zones from the page's T_*). The gullet wraps her (12a `gulWrap`, `gulPass`): each spoke of a ring crossing her comes in toward where it
-leaves her proxy + `GUL_MG` (12 mm detailed, 30 mm PS1; `BP.wp` pads the ear tips, boots, tail and chest strap), dilated round the ring so a
+leaves her proxy + `GUL_MG` (9 mm detailed, 18 mm PS1; `BP.wp` pads the ear tips, boots, tail and chest strap), dilated round the ring so a
 spoke that misses her (between her legs) falls away from its neighbours gradually; snug at rest (0.92 of the way) and slammed fully home on
 each beat. `gulBeat` (10_pose.js) is a blow, ~60 ms attack and ~0.2 s release, and `gulJolt` its impact: her pose is knocked down the tube
 and folds on it. The sphincters stay near shut while she is in them (the lobes ride on her: `lobesAvoid` slides each one out just far
@@ -117,6 +117,35 @@ limbs is a rounded bulge, not a tent of creases; the folds and the duct's ribs h
 less damped (w 17, zeta 0.16), so it jiggles and settles after each blow; the sphincter lobes' poles point along their spokes (a pole seen
 from above read as a star of pinched paint). The gullet wraps tighter than before (snug at 0.92 of the way, was 0.84; `GUL_MG` stays 12 mm / 30 mm, with `BP.wp` padding the ear tips, the chest, the thighs (the strap tab) and the tail more; fully home on every blow and
 through the valve, the choke and the cardia).
+**Soft, not spiky** (the despike pass). The lining is painted soft and wet (07_maw.js `wobCells` / `softVeins` / `wetBeads`): rounded mucosa
+cells with shallow creases, veins blurred into the flesh, glossy beads; no cilia nap and no drip runs (strokes stretched down the tube read as
+needles and fibres). The gullet's tile is square on the wall (`gulletTex.repeat` = `NRG` x `GUL_TILE_V`; the folds round the tube are the
+geometry's), the stomach's rugae are rounded folds, the throat's veins wander every way (they ran straight down it: a starburst from above) and
+its pleats are rounded and shallow. The sphincter lobes are smooth swollen pads. Where a wall is clamped out past her, `sbSpread` (07b) spreads
+the push as rounded domes (`softSpread`, 11b: a (1 - x^2)^2 kernel over a reach that grows with the push (2 cm + 0.9 x the push), past a
+plateau of one shown cell on the low-poly walls, over the old max-preserving blur on the detailed ones so its near ring still keeps the chords
+off her; `sbMetric` gives each wall its cell size); a push on one spoke used to leave a cone. The PS1 gullet shows its whole fine
+grid (`GUL_SUB` 1; the physics grid is unchanged), so its wrap is no longer big facets, and the radius relax (`GUL_RHO`) runs on it too
+(twice; once on the detailed set, where a second pass let a chord into her shoulder). The labyrinth's mist is faint and small (it was big additive sprites packed round her: the wall that wrapped her washed out to a
+flat near-white sheet with the walls' polygon edges cut into it). The mucus across the two mouths and the labyrinth's webs (12b sections 4
+and 4b) are a second material on the strand mesh (dim, half-clear, soft highlight) and sag in short loops. A tooth row the lens is down among
+(and those under it; Act IV, a lens in the funnel over the throat) are not drawn (17_game.js): from there their fangs ringed the throat like a starburst of needles.
+**The gut is always there** (12a, `GUT_REST`): the gullet, the stomach, its pool and flotsam, both sphincters and the glands exist at every
+time, the escape branches and the aftermath included. Whenever a wall is not being simulated it shows its rest shape (`gulRest` / `stoRest`:
+the fine pass with the cage at k = 1, nothing of her, the lens far away), written once each time the wall was left deformed (a seek from
+mid-swallow to before it never leaves a stale frame; the cage's clock is reset so the next simulated frame pre-rolls). After it has eaten
+it rests clenched. At rest the walls breathe in the vertex shader (`fleshify({ breathe })`, `uBreathe`; 0 while simulated). `gutInView()`
+hides all of it whenever the lens cannot see under the shut throat (above the ground, or in the funnel over it), so directed shots outside
+pay nothing; the gullet, the stomach and the pool are frustum-culled on fixed bounding spheres. `mawLid` is one-sided, facing down.
+The pool's rim sits just inside the wall on its own bearing (`POOL_IN`; it stood 3 cm out through it), still at the rim; the flotsam and
+her bones are herded so all of each (`stoHerd`: the middle and round it) is inside the wall as it clenches and the acid rises. The
+labyrinth's webs are kept inside the tube every frame (12b `hit: 4`, after her, rooted 2.5 cm in from the wall), the glands' domes stand on
+the inner face, and a drip is gone wherever it would pass the wall (`gulPastWall`, 12d).
+Checks: `node tools/gut_check.js --html build.html [--models ps1] [--times ...]` parks the lens underground and counts, per time, remains
+(every vertex, against `stoWallAt`), floating remains, the pool's rim, the labyrinth's strand nodes, glands and drips (against the gullet's
+simulated wall on their bearing) and the stomach's webs outside the gut; exit 2 if any. `node tools/freecam_survey.js --html build.html
+--out DIR [--models ps1] [--times 5,12,...]` shoots one labelled sheet per time from a ring of free-camera viewpoints (round the pit at 2 m and
+6 m, high and low; down into the maw; under the pit looking up and across at the gut; inside the gullet up and down; round the stomach).
 **The labyrinth's wet** (12d_gut_fluids.js, `gutFluids(t)` at the end of `gutAnim`, all pure functions of t and the walls' fine grid): glands on
 the duct's wall (instanced, swelling in a slow wave, pressed flat where she lies on them), drips that bead on the upper wall, stretch, let go and
 fall (gone where they land, on her too), a sour mist in the deeper chambers (additive points), faint smoke off her clothes (from `WEAR.acid`,

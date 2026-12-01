@@ -8,13 +8,13 @@ const STR_H = 6, STR_S = MAW_LO ? 3 : 4, STR_DT = 1 / 60, STR_RINGS = 2 * STR_H 
 const strands = [];
 let strandMesh = null, strandLastT = null, strandNow = 0;
 const _sa = new V(), _sb = new V(), _sp = new V();
-function addStrand(set, A, B, o = {}) { strands.push({ set, A, B, L0: o.L0 || 0, slack: o.slack || 1.2, snap: o.snap || 1.9, r0: o.r0 || 0.01, col: o.col || [0.95, 0.78, 0.74], always: !!o.always, hit: o.hit || 0, broken: false,
+function addStrand(set, A, B, o = {}) { strands.push({ set, A, B, L0: o.L0 || 0, slack: o.slack || 1.2, snap: o.snap || 1.9, r0: o.r0 || 0.01, col: o.col || [0.95, 0.78, 0.74], always: !!o.always, hit: o.hit || 0, rows: o.rows || null, broken: false,
   p: new Float32Array(STR_H * 6), q: new Float32Array(STR_H * 6), a0: new V(), b0: new V(), a1: new V(), b1: new V(), vis: true, i: strands.length }); }
 const petalAnchor = (i, u, v, inner) => { const f = FLAPS[i], z = v * f.len, k = z < PB_F[1] * f.len ? 0 : z < PB_F[2] * f.len ? 1 : z < PB_F[3] * f.len ? 2 : 3, bone = petals[i].userData.bones[k];
   const lp = flapPoint(f, u, v, inner); lp.z -= PB_F[k] * f.len; lp.y += inner ? -0.005 : 0.005; return (out) => out.copy(lp).applyMatrix4(bone.matrixWorld); };
 const lobeAnchor = (ring, i) => (out) => { const m = ring.children[i % ring.children.length]; return out.set(m.position.x * 0.7, -0.03, m.position.z * 0.7).applyMatrix4(ring.matrixWorld); };
 const stoAnchor = (lon, lat) => { const ph = 2 * Math.PI * lon, th = Math.PI * (1 - lat), d = new V(-Math.cos(ph) * Math.sin(th) * STO_R.x, Math.cos(th) * STO_R.y, Math.sin(ph) * Math.sin(th) * STO_R.z).normalize();
-  return (out) => stoWallAt(d, strandNow, out).lerp(STO, 0.012); };                // rooted on the simulated wall, a hair inside it
+  return (out) => stoWallAt(d, strandNow, out).lerp(STO, 0.025); };                // rooted on the simulated wall, just inside it
 /* keep a strand's free nodes out of what they would pass through. hit: 1 the earth, 2 the throat's wall, 3 the stomach's wall; all: her */
 function strandCollide(s) {
   const p = s.p, q = s.q, n = 2 * STR_H, her = char.visible && BP.t === strandNow, b = BP.box;
@@ -24,6 +24,14 @@ function strandCollide(s) {
     else if (s.hit === 2) { if (y < 0 && y > -3.6) { const dx = x - PIT.x, dz = z - PIT.z, r = Math.hypot(dx, dz), lim = funnelR(y) * funKAt(y) - 0.07; if (r > lim) { x = PIT.x + dx * lim / r; z = PIT.z + dz * lim / r; moved = true; } } }
     else if (s.hit === 3) { _sp.set(x - STO.x, y - STO.y, z - STO.z); const r = _sp.length(); if (r > 0.05) { stoWallAt(_sp, strandNow, _sc); const lim = _sc.distanceTo(STO) - 0.03; if (r > lim) { const f = lim / r; x = STO.x + _sp.x * f; y = STO.y + _sp.y * f; z = STO.z + _sp.z * f; moved = true; } } }
     if (her && x > b[0] - 0.02 && y > b[1] - 0.02 && z > b[2] - 0.02 && x < b[3] + 0.02 && y < b[4] + 0.02 && z < b[5] + 0.02) { _sp.set(x, y, z); if (bodyPushOut(_sp, 0.012) > 0) { x = _sp.x; y = _sp.y; z = _sp.z; moved = true; } }
+    if (s.hit === 4) {                                                       // (after her: the tube wins, a web pressed between her and the wall stays in the tube)                                                  , and the wall's own radius on the node's bearing
+      const W = gulWall, C = gulF.C, T = gulF.T, WS = W.WS, cols = W.colsF, ra = Math.max(0, s.rows[0] - 10), rb = Math.min(W.rowsF - 1, s.rows[1] + 10); let bi = ra, bd = 1e9;
+      for (let q = ra; q <= rb; q++) { const d = (C[q * 3] - x) ** 2 + (C[q * 3 + 1] - y) ** 2 + (C[q * 3 + 2] - z) ** 2; if (d < bd) { bd = d; bi = q; } }
+      const cx = C[bi * 3], cy = C[bi * 3 + 1], cz = C[bi * 3 + 2], qx = x - cx, qy = y - cy, qz = z - cz, al = qx * T[bi * 3] + qy * T[bi * 3 + 1] + qz * T[bi * 3 + 2];
+      const rx = qx - al * T[bi * 3], ry = qy - al * T[bi * 3 + 1], rz = qz - al * T[bi * 3 + 2], rho = Math.hypot(rx, ry, rz);
+      if (rho > 1e-4) { let wr = 0, best = -2; for (let j = 0; j < cols - 1; j++) { const o2 = (bi * cols + j) * 3, wx = WS[o2] - cx, wy = WS[o2 + 1] - cy, wz = WS[o2 + 2] - cz, l = Math.hypot(wx, wy, wz) || 1, dt = (wx * rx + wy * ry + wz * rz) / (l * rho); if (dt > best) { best = dt; wr = l * dt; } }
+        const lim = wr * 0.94 - 1.6 * s.r0 - 0.012; if (rho > lim) { const f = Math.max(0, lim) / rho; x = cx + al * T[bi * 3] + rx * f; y = cy + al * T[bi * 3 + 1] + ry * f; z = cz + al * T[bi * 3 + 2] + rz * f; moved = true; } }
+    }
     if (moved) { p[o] = q[o] = x; p[o + 1] = q[o + 1] = y; p[o + 2] = q[o + 2] = z; }
   }
 }
@@ -78,26 +86,32 @@ function buildStrands() {
   for (const ta of TEAR_AZ) for (let k = 0; k < (lo ? 1 : 3); k++) { const th = ta + (r() - 0.5) * 0.08;
     addStrand("maw", onLip(th, -2.2 - 0.6 * r()), onGum(th + (r() - 0.5) * 0.1, -2.6), { slack: 1.6 + 0.5 * r(), snap: 3.5, r0: 0.007 + 0.006 * r(), col: k % 2 ? drool : sap, always: k === 2, hit: 2 }); }
   // 4. across the throat and the second mouth: they part when it opens
+  const softA = strands.length;   // from here to the end of 4b the strands are drawn with the soft wet material (see below)
   for (let i = 0; i < 6; i++) addStrand("throat", lobeAnchor(throatRing, i * 2), lobeAnchor(throatRing, i * 2 + 4 + (i % 2)), { slack: 1.25, snap: 1.8, r0: 0.012, col: mucus });
   for (let i = 0; i < 6; i++) addStrand("cardia", lobeAnchor(cardiaRing, i * 2), lobeAnchor(cardiaRing, i * 2 + 5), { slack: 1.25, snap: 1.8, r0: 0.012, col: mucus });
   // 4b. the labyrinth: mucus webs on the gullet's own wall (its fine grid as the simulation has it), so they stretch thin and snap as the walls
   //     open after each clamp and join up when they close: across the mouths of the side chambers and from rib to rib along the duct,
   //     where the folds hang
-  { const W = gulWall, cols = W.colsF, rows = W.rowsF, M = gulF.M, base = W.base, gutGoo = [0.5, 0.34, 0.34], gutGoo2 = [0.58, 0.46, 0.4];   // dim and pinkish: wet, half-clear against the dark
+  { const W = gulWall, cols = W.colsF, rows = W.rowsF, M = gulF.M, base = W.base, gutGoo = [0.3, 0.15, 0.17], gutGoo2 = [0.36, 0.22, 0.2];   // dim and pinkish: wet, half-clear against the dark (her lamp is an arm's length away)
     const at = (m, ph) => { const i = clamp(Math.round(m / GUL_LEN * (rows - 1)), 0, rows - 1), u = i / (rows - 1), c = gulletCurve.getPointAt(u), tn = gulletCurve.getTangentAt(u), gu = gulletUp(u), bn = new V().crossVectors(tn, gu).normalize();
       let bj = 0, bd = 9; for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3, dx = base[o] - c.x, dy = base[o + 1] - c.y, dz = base[o + 2] - c.z, a = Math.atan2(dx * bn.x + dy * bn.y + dz * bn.z, dx * gu.x + dy * gu.y + dz * gu.z), d = Math.abs(Math.atan2(Math.sin(a - ph), Math.cos(a - ph))); if (d < bd) { bd = d; bj = j; } }
-      const vi = i * cols + bj; return (out) => out.set(W.WS[vi * 3], W.WS[vi * 3 + 1], W.WS[vi * 3 + 2]); };
-    for (const [pm, pa, pw, pl] of GUL_POCKETS) for (let k = 0; k < (MAW_LO ? 2 : 4); k++) { const f = (k + 0.5) / (MAW_LO ? 2 : 4) - 0.5, d1 = (r() - 0.5) * 0.3;
-      addStrand("gut", at(pm - 0.85 * pl, pa + f * 1.6 * pw), at(pm + 0.85 * pl, pa + (f + d1) * 1.6 * pw), { slack: 2.1 + 0.4 * r(), snap: 1.5 + 0.3 * r(), r0: 0.004 + 0.003 * r(), col: k % 2 ? gutGoo : gutGoo2 }); }
-    for (let k = 0; k < (MAW_LO ? 8 : 18); k++) { const m = VALVE_M + 0.6 + r() * (GUL_LEN - VALVE_M - 1.6), ph = r() * 6.283;
-      addStrand("gut", at(m, ph), at(m + 0.2 + 0.2 * r(), ph + (r() - 0.5) * 0.5), { slack: 1.9 + 0.4 * r(), snap: 1.5 + 0.3 * r(), r0: 0.003 + 0.0025 * r(), col: k % 3 ? gutGoo : gutGoo2 }); }
-    for (let k = 0; k < (MAW_LO ? 4 : 10); k++) { const m = VALVE_M + 0.5 + r() * (GUL_LEN - VALVE_M - 1.3), ph = r() * 6.283;
-      addStrand("gut80", at(m, ph), at(m + 0.25 + 0.25 * r(), ph + (r() - 0.5) * 0.8), { slack: 1.5 + 0.4 * r(), snap: 2.6, r0: 0.01 + 0.006 * r(), col: [0.86, 0.9, 0.66] }); }
+      const vi = i * cols + bj, ci = i * 3;   // on the wall's inner face: the vertex brought in toward the ring's centre by a couple of cm, so the web's root is not out through the wall
+      const f = (out) => { const C = gulF.C, x = W.WS[vi * 3], y = W.WS[vi * 3 + 1], z = W.WS[vi * 3 + 2], dx = C[ci] - x, dy = C[ci + 1] - y, dz = C[ci + 2] - z, l = Math.hypot(dx, dy, dz) || 1, k = Math.min(0.5, 0.025 / l);
+        return out.set(x + dx * k, y + dy * k, z + dz * k); }; f.row = i; return f; };
+    const gutO = (A, B, o) => Object.assign(o, { hit: 4, rows: [Math.min(A.row, B.row), Math.max(A.row, B.row)] });
+    // (they sag in soft loops, not long straight threads, and every node is kept inside the tube: hit 4)
+    for (const [pm, pa, pw, pl] of GUL_POCKETS) for (let k = 0; k < (MAW_LO ? 2 : 3); k++) { const f = (k + 0.5) / (MAW_LO ? 2 : 3) - 0.5, d1 = (r() - 0.5) * 0.3, A = at(pm - 0.85 * pl, pa + f * 1.6 * pw), B = at(pm + 0.85 * pl, pa + (f + d1) * 1.6 * pw);
+      addStrand("gut", A, B, gutO(A, B, { slack: 1.35 + 0.2 * r(), snap: 1.7 + 0.3 * r(), r0: 0.005 + 0.003 * r(), col: k % 2 ? gutGoo : gutGoo2 })); }
+    for (let k = 0; k < (MAW_LO ? 6 : 10); k++) { const m = VALVE_M + 0.6 + r() * (GUL_LEN - VALVE_M - 1.6), ph = r() * 6.283, A = at(m, ph), B = at(m + 0.2 + 0.2 * r(), ph + (r() - 0.5) * 0.5);
+      addStrand("gut", A, B, gutO(A, B, { slack: 1.3 + 0.2 * r(), snap: 1.7 + 0.3 * r(), r0: 0.0045 + 0.0025 * r(), col: k % 3 ? gutGoo : gutGoo2 })); }
+    for (let k = 0; k < (MAW_LO ? 4 : 10); k++) { const m = VALVE_M + 0.5 + r() * (GUL_LEN - VALVE_M - 1.3), ph = r() * 6.283, A = at(m, ph), B = at(m + 0.25 + 0.25 * r(), ph + (r() - 0.5) * 0.8);
+      addStrand("gut80", A, B, gutO(A, B, { slack: 1.3 + 0.25 * r(), snap: 2.6, r0: 0.01 + 0.006 * r(), col: [0.86, 0.9, 0.66] })); }
   }
   // 5. the stomach's ceiling: webs between the folds, and drips
 
   for (let k = 0; k < 18; k++) { const lon = r(), lat = 0.62 + 0.22 * r(), dl = (0.025 + 0.03 * r()) * (r() < 0.5 ? 1 : -1), dt = (r() - 0.5) * 0.06;
     addStrand("sto", stoAnchor(lon, lat), stoAnchor(lon + dl, lat + dt), { slack: 1.3 + 0.3 * r(), snap: 1.7, r0: 0.006 + 0.004 * r(), col: mucus, always: k % 6 === 5, hit: 3 }); }
+  const softB = strands.length;   // (the stomach's webs are soft too)
   // 6. the VHS '80s slime (sets *80, drawn only under that style; built always so the strand list does not depend on the style):
   //    ropes of drool off every other tooth and the petals' inner faces, more mucus across both mouths, the stomach's ceiling dripping
   const goo = [0.86, 0.9, 0.66], slobber = [0.98, 0.84, 0.86];
@@ -119,7 +133,11 @@ function buildStrands() {
     seg(2 * STR_H, 2 * STR_H + 1);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.BufferAttribute(N, 3)); g.setAttribute("color", new THREE.BufferAttribute(C, 3)); g.setIndex(I);
-  strandMesh = new THREE.Mesh(g, new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x3a2018, specular: 0xffffff, shininess: 150, transparent: true, opacity: 0.88 }));
+  // the mucus inside (across the two mouths, the labyrinth's webs) is dim, half-clear and softly lit: with the drool's hard white glint, a
+  // lamp an arm's length away turned every web into a bright needle across the dark
+  const per = (2 * STR_H - 1) * STR_S * 6; g.addGroup(0, softA * per, 0); g.addGroup(softA * per, (softB - softA) * per, 1); g.addGroup(softB * per, (n - softB) * per, 0);
+  strandMesh = new THREE.Mesh(g, [new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x3a2018, specular: 0xffffff, shininess: 150, transparent: true, opacity: 0.88 }),
+    new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x140808, specular: 0x3a2626, shininess: 30, transparent: true, opacity: 0.62, depthWrite: false })]);
   strandMesh.frustumCulled = false; scene.add(strandMesh);
   petals.forEach((p, i) => p.userData.bones.forEach((bn, k) => (bn.rotation.x = save[i][k + 1])));
   pitGroup.updateMatrixWorld(true);

@@ -1,7 +1,7 @@
 // a lid under the shut petals, so that from inside the maw the sky is gone
-const mawLid = new THREE.Mesh(new THREE.CircleGeometry(RIM + 0.12, 40), new THREE.MeshLambertMaterial({ color: 0x5a3030, side: THREE.DoubleSide })); mawLid.rotation.x = Math.PI / 2; mawLid.position.y = 0.04; mawLid.visible = false; pitGroup.add(mawLid);
+const mawLid = new THREE.Mesh(new THREE.CircleGeometry(RIM + 0.12, 40), new THREE.MeshLambertMaterial({ color: 0x5a3030, side: THREE.FrontSide })); mawLid.rotation.x = Math.PI / 2;   // one-sided, facing down: from above it never hides the maw mawLid.position.y = 0.04; mawLid.visible = false; pitGroup.add(mawLid);
 
-/* ---------- under the maw: the throat, the gullet, the stomach. Only the taken branch ever sees any of it. ---------- */
+/* ---------- under the maw: the throat, the gullet, the stomach. Always there (at rest whenever she is not in it: 12a GUT_REST). ---------- */
 const STO = PIT.clone().addScaledVector(away, -3.2).setY(-7.3);
 const STO_R = new V(1.55, 1.05, 1.3);
 const STO_TOP = STO.clone().add(new V(0, STO_R.y - 0.08, 0));
@@ -25,26 +25,29 @@ const gulPocketPt = (i, f) => { const [pm, pa] = GUL_POCKETS[i], u = clamp(pm / 
   return gulletCurve.getPointAt(u).addScaledVector(gu, Math.cos(pa) * GUL_R * (1 + f)).addScaledVector(bn, Math.sin(pa) * GUL_R * (1 + f)); };
 const VALVE_M = 3.95, VALVE_W = 0.32, FOLDS_M = [7.7, 8.25], CHOKE_M = 8.75;
 const GUL_POCKETS = [[5.3, 2.2, 0.55, 0.32, 0.9], [6.75, 4.4, 0.62, 0.38, 1.25], [7.35, 1.0, 0.5, 0.28, 0.8], [8.05, 3.5, 0.5, 0.3, 0.85], [9.4, 1.7, 0.45, 0.26, 0.6], [4.7, 5.6, 0.4, 0.22, 0.6]];
-const gutMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gulletTex, bumpMap: gulletBump, bumpScale: 0.03, vertexColors: true, side: THREE.DoubleSide, specular: 0x1a1010, shininess: 120 }),
-  { vein: veinMaskTiled, rep: [1 / 3, 1], veinCol: 0xb02838, veinBase: 0.03, wave: -6, waveK: 6, rimCol: 0x701628, rim: 0.3 });
+const gutMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gulletTex, bumpMap: gulletBump, bumpScale: 0.016, vertexColors: true, side: THREE.DoubleSide, specular: 0x1a1010, shininess: 120 }),
+  { breathe: true, vein: gutVeinMask, rep: [1 / 3, 2 / GUL_TILE_V], veinCol: 0xb02838, veinBase: 0.03, wave: -6, waveK: 6, rimCol: 0x701628, rim: 0.3 });
 // shown resolution (GUL_SEG x GUL_RAD, STO_W x STO_H) and the fine grid the physics and her collision run on (x GUT_SUB); see 07_maw.js
-const GUT_SUB = MAW_LO ? 2 : 1, GUL_SEG = Math.round(GUL_XL * (MAW_LO ? 36 : 96) / 2) * 2, GUL_RAD = MAW_LO ? 10 : 24, GUL_R = 0.4, GUL_SEGF = GUL_SEG * GUT_SUB, GUL_RADF = GUL_RAD * GUT_SUB;
+// the gullet shows its whole fine grid on both sets (GUL_SUB 1): the low-poly one used to show every 2nd vertex, and where the wall wrapped
+// her its big facets and creases read as hard shards; the physics grid is unchanged (180 x 20 low-poly, 240 x 24 detailed)
+const GUT_SUB = MAW_LO ? 2 : 1, GUL_SUB = 1, GUL_SEG = Math.round(GUL_XL * (MAW_LO ? 72 : 96) / 2) * 2, GUL_RAD = MAW_LO ? 20 : 24, GUL_R = 0.4, GUL_SEGF = GUL_SEG * GUL_SUB, GUL_RADF = GUL_RAD * GUL_SUB;
 const gulletFine = new THREE.TubeGeometry(gulletCurve, GUL_SEGF, GUL_R, GUL_RADF, false);
-const gullet = new THREE.Mesh(sbDecimate(gulletFine, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1, GUT_SUB), gutMat);
-gullet.receiveShadow = true; gullet.frustumCulled = false; scene.add(gullet);
+const gullet = new THREE.Mesh(sbDecimate(gulletFine, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1, GUL_SUB), gutMat);
+gullet.receiveShadow = true; scene.add(gullet);   // frustum-culled on a sphere round its rest shape grown by what the walls can bulge (set below)
 { const uv = gullet.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * GUL_XL); }   // the lining's paint keeps its scale down the longer tube
 gullet.userData.base = Float32Array.from(gulletFine.attributes.position.array);                     // the fine grid, at rest
+{ const bs = new THREE.Sphere().setFromPoints(Array.from({ length: gullet.userData.base.length / 3 }, (_, i) => new V().fromArray(gullet.userData.base, i * 3))); bs.radius += 0.6; gullet.geometry.boundingSphere = bs; }
 gullet.userData.nsign = sbNormalSign(gulletFine, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1);
 gullet.userData.centers = []; for (let i = 0; i <= GUL_SEG; i++) gullet.userData.centers.push(gulletCurve.getPointAt(i / GUL_SEG));   // per shown ring
 gullet.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(gullet.geometry.attributes.position.count * 3).fill(1), 3));
 // vertex colours carry the folds' shading (deep in the creases, bright on the crests), updated as the walls move, so the
 // rugae read even under the light from the middle of the chamber that hits every wall head-on
-const stomachMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x987472, map: stomachTex2, bumpMap: stomachBump, bumpScale: 0.035, vertexColors: true, side: THREE.DoubleSide, specular: 0x160c0c, shininess: 140 }),
-  { vein: stomachVein, veinCol: 0x7a1c26, veinBase: 0.03, wave: 3, waveK: 10, rimCol: 0x5a1220, rim: 0.3 });
+const stomachMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x987472, map: stomachTex2, bumpMap: stomachBump, bumpScale: 0.026, vertexColors: true, side: THREE.DoubleSide, specular: 0x160c0c, shininess: 140 }),
+  { breathe: true, vein: stomachVein, veinCol: 0x7a1c26, veinBase: 0.03, wave: 3, waveK: 10, rimCol: 0x5a1220, rim: 0.3 });
 const STO_W = MAW_LO ? 28 : 64, STO_H = MAW_LO ? 18 : 42, STO_WF = STO_W * GUT_SUB, STO_HF = STO_H * GUT_SUB;
 const stomachFine = new THREE.SphereGeometry(1, STO_WF, STO_HF);
 const stomach = new THREE.Mesh(sbDecimate(stomachFine, STO_HF + 1, STO_WF + 1, STO_WF + 1, 1, GUT_SUB), stomachMat);
-stomach.position.copy(STO); stomach.scale.copy(STO_R); stomach.receiveShadow = true; stomach.frustumCulled = false; scene.add(stomach);
+stomach.position.copy(STO); stomach.scale.copy(STO_R); stomach.receiveShadow = true; scene.add(stomach); stomach.geometry.boundingSphere = new THREE.Sphere(new V(0, 0.1, 0), 1.65);   // its unit space: the walls reach 1.4, the neck up to the gullet
 stomach.userData.base = Float32Array.from(stomachFine.attributes.position.array);                   // the fine grid (unit sphere), at rest
 stomach.userData.uv = Float32Array.from(stomachFine.attributes.uv.array); stomach.userData.nsign = sbNormalSign(stomachFine, STO_HF + 1, STO_WF + 1, STO_WF + 1, 1);
 stomach.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(stomach.geometry.attributes.position.count * 3).fill(1), 3));
@@ -61,7 +64,7 @@ const pool = (() => {
   return new THREE.Mesh(g, new THREE.MeshPhongMaterial({ color: 0x5a6020, map: poolTex, emissive: 0x141c04, specular: 0xffffe0, shininess: 120, side: THREE.DoubleSide, transparent: true, opacity: 0.84, depthWrite: false }));
 })();
 pool.renderOrder = 2;
-pool.rotation.x = -Math.PI / 2; pool.position.y = POOL_Y0; pool.frustumCulled = false; gutStuff.add(pool);   // (its rim is laid along the stomach wall every frame: 12a)
+pool.rotation.x = -Math.PI / 2; pool.position.y = POOL_Y0; gutStuff.add(pool); pool.geometry.boundingSphere = new THREE.Sphere(new V(), 1.7);   // (its rim is laid along the stomach wall every frame: 12a)
 pool.userData.base = Float32Array.from(pool.geometry.attributes.position.array);
 { // what it has kept: a skull, ribs, a boot, a canteen, a hat brim, a coil of rope; the last camper is down here
   const boneM = lam(0xd8d0b8), r = rnd(404);
@@ -99,8 +102,9 @@ const bones = joint(scene, 0, 0, 0); bones.visible = false;
   bm(new THREE.TorusGeometry(0.03, 0.01, 6, 16), -0.2, 0.025, 0.75, Math.PI / 2, 0, 0, lam(0x8f2e26));                           // the hair tie
 }
 // two sphincters: the throat under the funnel and the second mouth at the top of the stomach. Rings of puckered gum lobes that part.
-const lobeGeo = (() => { const g = MAW_LO ? new THREE.SphereGeometry(1, 6, 4) : new THREE.SphereGeometry(1, 16, 12); g.rotateZ(Math.PI / 2);   // poles out along the ring's spoke, not up the throat (a pole read as a star of pinched paint from above)
-  const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.12 * Math.sin(z * 9) * (1 - Math.abs(y)) - 0.1 * Math.max(0, -x); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); return g; })();
+// the lobes are soft swollen pads (a ripple across each read as crystal shards round the throat)
+const lobeGeo = (() => { const g = MAW_LO ? new THREE.SphereGeometry(1, 8, 6) : new THREE.SphereGeometry(1, 20, 14); g.rotateZ(Math.PI / 2);   // poles out along the ring's spoke, not up the throat (a pole read as a star of pinched paint from above)
+  const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.06 * Math.cos(z * 3.1) * (1 - y * y) - 0.1 * Math.max(0, -x) * Math.max(0, -x); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); return g; })();
 function sphincter(center, n, bulb) { const g = joint(scene, center.x, center.y, center.z); g.userData.r0 = 0; const lipM = gumMat;
   for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; const m = new THREE.Mesh(lobeGeo, lipM); m.scale.set(bulb, bulb * 0.6, bulb * 1.25); m.rotation.y = -a; m.userData.a = a; m.castShadow = true; g.add(m); } return g; }
 const throatRing = sphincter(PIT.clone().setY(-3.5), 12, 0.19), cardiaRing = sphincter(STO_TOP, 13, 0.2);
@@ -110,5 +114,5 @@ const MACH_REST = STO.clone().addScaledVector(away, -0.42).addScaledVector(side,
 const STAB_PT = STO.clone().addScaledVector(away, -1.02).addScaledVector(side, -0.12).setY(POOL_Y0 + 0.82);
 const gutLight = new THREE.PointLight(0xff7a58, 0, 8, 1.25); scene.add(gutLight);
 const gutLight2 = new THREE.PointLight(0xd0b860, 0, 3.2, 1.5); scene.add(gutLight2);
-gullet.visible = stomach.visible = gutStuff.visible = throatRing.visible = cardiaRing.visible = false;
+gullet.visible = stomach.visible = gutStuff.visible = cardiaRing.visible = false;   // until gutAnim decides (gutInView)
 const inGut = (t) => escapeAt === null && t > T_SNAP + 0.05 && t < T_AFTER;

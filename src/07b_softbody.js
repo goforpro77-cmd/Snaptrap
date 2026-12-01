@@ -111,6 +111,9 @@ function sbNeedEnd(W, mix) {
    between shown vertices clear whatever of her lies between their spokes. Returns the first and last row touched in W.sr. */
 function sbSpread(W, r0, r1) {
   const sub = W.sub, rowsF = W.rowsF, colsF = W.colsF, rsF = W.rsF, csF = W.csF, PM = W.PM, PQ = W.PQ;
+  if (W.cellW) {                                                            // rounded domes (11b), over the old max-preserving blur on the detailed walls (its near ring keeps the chords off her)
+    let a0 = 1e9, b0 = -1; if (sub === 1) { a0 = Math.max(0, r0 - 3); b0 = Math.min(rowsF - 1, r1 + 3); spreadPush(PM, PQ, rowsF, rsF, colsF, csF, a0, b0, 3); }
+    const sp = softSpread(PM, rowsF, rsF, colsF, csF, r0, r1, W.cellH, W.cellW, sub === 1 ? 0 : sub); W.sr0 = Math.min(sp.a, a0); W.sr1 = Math.max(sp.b, b0); return; }
   if (sub === 1) { r0 = Math.max(0, r0 - 3); r1 = Math.min(rowsF - 1, r1 + 3); spreadPush(PM, PQ, rowsF, rsF, colsF, csF, r0, r1, 3); W.sr0 = r0; W.sr1 = r1; return; }
   const a = Math.max(0, r0 - sub), b = Math.min(rowsF - 1, r1 + sub), per = colsF - 1;
   for (let r = Math.max(0, r0); r <= Math.min(rowsF - 1, r1); r++) for (let c = 0; c < per; c++) { let m = 0; for (let d = -sub; d <= sub; d++) { const q = PM[r * rsF + ((c + d + per) % per) * csF]; if (q > m) m = q; } PQ[r * rsF + c * csF] = m; }
@@ -171,10 +174,18 @@ function sbPetals(t, targets) {
   return A;
 }
 
+/* the fine grid's spacing at rest (metres; sx, sy, sz scale the base, as the stomach's unit sphere): cellH between rows, cellW[r] round row r (W.colW is the B-spline weights).
+   sbSpread uses it to spread the clamp into rounded domes (softSpread, 11b) */
+function sbMetric(W, sx = 1, sy = 1, sz = 1) {
+  const b = W.base, at = (r, c) => (r * W.rsF + c * W.csF) * 3, d = (p, q) => Math.hypot((b[p] - b[q]) * sx, (b[p + 1] - b[q + 1]) * sy, (b[p + 2] - b[q + 2]) * sz);
+  let sum = 0; for (let r = 0; r < W.rowsF - 1; r++) sum += d(at(r, 0), at(r + 1, 0)); W.cellH = sum / (W.rowsF - 1);
+  W.cellW = new Float32Array(W.rowsF); for (let r = 0; r < W.rowsF; r++) W.cellW[r] = Math.max(0.01, d(at(r, 0), at(r, 1)));
+}
 /* -- the walls -- */
 const funWall = sbWall(pitGroup.userData.funnel, FUN_ROWSF + 1, FUN_SEGF + 1, 1, FUN_ROWSF + 1, FUN_SUB, 12, 14, { w2: 16 * 16, zeta: 0.2, c2: 420, kv: 120, win: 3, kmin: 0.3, kmax: 1.35 });
-const gulWall = sbWall(gullet, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1, GUT_SUB, Math.round(32 * GUL_XL), 8, { w2: 17 * 17, zeta: 0.16, c2: 560, kv: 230, win: 3, kmin: 0.3, kmax: 1.25 });
+const gulWall = sbWall(gullet, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1, GUL_SUB, Math.round(32 * GUL_XL), 8, { w2: 17 * 17, zeta: 0.16, c2: 560, kv: 230, win: 3, kmin: 0.3, kmax: 1.25 });
 const stoWall = sbWall(stomach, STO_HF + 1, STO_WF + 1, STO_WF + 1, 1, GUT_SUB, 13, 20, { w2: 12 * 12, zeta: 0.16, c2: 300, kv: 290, win: 99, kmin: 0.35, kmax: 1.4 });
+sbMetric(funWall); sbMetric(gulWall); sbMetric(stoWall, STO_R.x, STO_R.y, STO_R.z);
 { const b = stomach.userData.base, WS = stoWall.WS; for (let i = 0; i < stoWall.nF; i++) { WS[i * 3] = STO.x + b[i * 3] * STO_R.x; WS[i * 3 + 1] = STO.y + b[i * 3 + 1] * STO_R.y; WS[i * 3 + 2] = STO.z + b[i * 3 + 2] * STO_R.z; } }
 
 /* -- the stomach wall for other chunks (see the top of this file) -- */

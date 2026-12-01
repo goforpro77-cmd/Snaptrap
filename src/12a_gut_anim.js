@@ -3,9 +3,18 @@
    All of the flesh is the soft body of 07b_softbody.js: this file states what the creature is trying to do (the goals of each
    wall's cage) and skins / sculpts / clamps the fine grids; how the walls get there (lag, overshoot, wobble, the bulge round her,
    the squeeze back) is the simulation's. ---------- */
-const GUL_MG = MAW_LO ? 0.03 : 0.009, STO_MG = MAW_LO ? 0.06 : 0.05;    // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in;
+const GUL_MG = MAW_LO ? 0.018 : 0.009, STO_MG = MAW_LO ? 0.06 : 0.05;    // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in;
                                                                            // round her thin tail the chamber's ~12 cm rows sag ~4.5 cm)
 const GUT_SCULPT = MAW_LO ? 0.5 : 1;                                       // (the low-poly build leaves most of the rings and folds to the paint)
+/* the gut is there all the time, not only while she is in it: whenever a wall is not being simulated it shows its rest shape (its goal with
+   no her and no lens: the folds, rings, lumps and side chambers), written once each time the wall was left deformed (so a seek from mid-
+   swallow back to before it never leaves a stale frame), plus a slow idle breath in its vertex shader (fleshify's uBreathe). Directed shots
+   from above the ground pay nothing for it: gutInView() hides it whenever the lens cannot see under the throat. */
+const GUT_REST = { gul: false, sto: false, stoC: -1, lens: null, far: new V(0, 1e5, 0) };
+function gutInView() {                                                     // can the lens see anything below the shut throat? Not from above the ground,
+  const c = cam.position; if (c.y > -0.05) return false;                   // nor from inside the funnel over it: the earth and the funnel's wall hide it all
+  return !(c.y > -3.45 && Math.hypot(c.x - PIT.x, c.z - PIT.z) < funnelR(c.y) * 0.95);
+}
 const gutS = { body: false, s: 0, ra: 0, roll: 0, clench: 0, crush: 0, coneX: 0, coneY: 0, coneZ: 0, coneC: -1, thrSpr: sbSpring(15, 0.3), carSpr: sbSpring(13, 0.28) };
 // static per-vertex shape terms of the fine grids, computed once
 const gulF = (() => {
@@ -109,7 +118,7 @@ const GUL_EX = new Float32Array(GUL_RADF + 1), GUL_EY = new Float32Array(GUL_RAD
 const gulWrap = (t) => sm(T_GULP + 0.02, T_GULP + 0.4, t) * (1 - sm(T_FALL - 0.2, T_FALL, t)) * ((MAW_LO ? 0.97 : 0.92) + (MAW_LO ? 0.03 : 0.08) * Math.max(gulBeat(t) * sm(0.05, 0.3, gulSq(t)), pulse(T_SQUEEZE, 1.0, t), Math.min(1, gulDrive(t)), valveSh(t), valveHip(t), chokeSt(t), cardSh(t)));
 function gulPass(t, write) {
   const W = gulWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, RG = gulF.ring, FD = gulF.fold, GC = gulF.C, GT = gulF.T, LU = gulF.lump, PK = gulF.pok;
-  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93), EX = GUL_EX, EY = GUL_EY, wrap0 = near ? gulWrap(t) : 0;
+  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = GUT_REST.lens || cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93), EX = GUL_EX, EY = GUL_EY, wrap0 = near ? gulWrap(t) : 0;
   let r0 = 1e9, r1 = -1, w0 = 1e9, w1 = -1;
   for (let i = 0; i < rows; i++) {
     const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], dc = hyp3(cx - cp.x, cy - cp.y, cz - cp.z), kLens = dc < 0.45 ? Math.min(1, (dc + 0.16) * iR) : 0, nr = W.nodeRow[i] * CC;
@@ -150,8 +159,8 @@ function gulPass(t, write) {
   }
   // the flesh round her is soft: where it lies on her, its radius is relaxed over each vertex's neighbours, so the drape between her
   // limbs is a rounded bulge, not a tent of creases; never in past where a spoke leaves her (+ GUL_MG), so it stays off her
-  if (w1 >= 0 && !MAW_LO) { const a = Math.max(1, w0 - 2), b = Math.min(rows - 2, w1 + 2), per = cols - 1, RH = GUL_RHO;   // (the low-poly wall shows every 2nd vertex: its chords would cut in)
-    for (let it = 0; it < 1; it++) {
+  if (w1 >= 0) { const a = Math.max(1, w0 - 2), b = Math.min(rows - 2, w1 + 2), per = cols - 1, RH = GUL_RHO;   // (both sets: the low-poly wall shows its whole fine grid now)
+    for (let it = 0; it < (MAW_LO ? 2 : 1); it++) {
       for (let i = a - 1; i <= b + 1; i++) { const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2]; for (let j = 0; j < cols; j++) { const o = (i * cols + j) * 3; RH[i * cols + j] = hyp3(WS[o] - cx, WS[o + 1] - cy, WS[o + 2] - cz); } }
       for (let i = a; i <= b; i++) { const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2];
         for (let j = 0; j < per; j++) { const vi = i * cols + j, jl = i * cols + (j + per - 1) % per, jr = i * cols + (j + 1) % per, up = vi - cols, dn = vi + cols;
@@ -201,7 +210,7 @@ const STO_GUL_UP = (() => { const a = new Float32Array((GUL_SEGF - STO_GUL[0] + 
 /* the stomach's fine grid: skin, sculpt (the rugae roll and buckle deeper where the wall is squeezed), the neck, the lens, clamp out past her */
 function stoPass(t, write) {
   const W = stoWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, PH = stoF.PH, EN = stoF.EN, RU = stoF.RU, NW = stoF.NW, NP = stoF.NP;
-  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, sc = stomach.scale, cp = cam.position, ra = gutS.ra, near = gutS.body && t > T_SPHINCTER - 0.3, box = BP.box;
+  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, sc = stomach.scale, cp = GUT_REST.lens || cam.position, ra = gutS.ra, near = gutS.body && t > T_SPHINCTER - 0.3, box = BP.box;
   const ax = gutS.coneX, ay = gutS.coneY, az = gutS.coneZ, cc = gutS.coneC, sX = STO.x, sY = STO.y, sZ = STO.z;
   // the neck goes round the parts of her that have reached it, not those still lying in the gullet's lower run: on its level spokes
   // from the chamber's axis those would drag it out along her body, a sheet across the tube
@@ -271,36 +280,28 @@ function stoCone() {
   gutS.coneX = ax; gutS.coneY = ay; gutS.coneZ = az; gutS.coneC = tot >= Math.PI ? -1 : Math.cos(tot);
 }
 const poolS = { rim: new Float32Array(POOL_SEGS + 1), bp: null };
-function gutAnim(t, real) {
-  const on = inGut(t), epilogue = on && t >= T_BLACK;
-  gullet.visible = stomach.visible = gutStuff.visible = throatRing.visible = cardiaRing.visible = mawLid.visible = on;
-  bones.visible = epilogue; bubbles.visible = on && t > T_CLENCH; domes.visible = on && t > T_SPLASH;
-  if (!on) { gutLight.intensity = gutLight2.intensity = 0; throatRing.visible = true; setSphincter(throatRing, sbSpringTo(gutS.thrSpr, t, 0), 0.19); irisAnim(t, gutS.thrSpr.x); updateStrands(t); gutFluids(t); return; }   // the throat stays shut under the funnel the rest of the time
-  const s = herS(t), inTube = t >= T_GULP && t < T_FALL;
-  const sq = pulse(T_SQUEEZE, 1.0, t), fade = 1 - sm(T_STILL, T_BLACK, t);
-  const clench = stoClenchAt(t), flood = sm(T_FLOOD, T_FLOOD + 1, t) * (1 - sm(T_STILL + 0.5, T_BLACK, t));
-  const tauC = t - (T_CLENCH + 0.35), crush = tauC > 0 ? stoCrush(tauC % 1.15) * clench * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, t)) : 0;
-  const gbeat = mawBeat(t, 1.4 - 0.6 * sm(T_CLENCH, T_STILL, t)) * (epilogue ? 0.3 : 1);
-  fleshU.uBeat.value = Math.max(gbeat, 0.8 * crush); fleshU.uHunger.value = epilogue ? 0.2 : 0.55 + 0.45 * Math.max(sq, gulSq(t), clench);
-  const body = char.visible && t < T_BLACK + 0.2;
-  if (body && BP.t !== t) updateBodyProxy();
-  gutS.body = body; gutS.s = s; gutS.clench = clench; gutS.crush = crush;
-  // the gullet (nobody sees into it before the throat parts, nor once she is well into the chamber)
-  if (t > T_GULP - 0.7 && t < T_FALL + 0.6) sbAdvance(gulWall, t, gulGoals, gulPass);
-  // the stomach (shut away behind the second mouth until she nears it)
-  const k0 = 1 - 0.2 * clench, sy0 = STO_R.y * (1 - 0.12 * clench), stoOn = t > T_SPHINCTER - 1.2;
-  if (stoOn) {
-    stomach.scale.set(STO_R.x * k0, sy0, STO_R.z * k0);
-    const slow = epilogue ? 0.4 : 1;
-    gutS.ra = 0.035 + 0.06 * clench + 0.012 * (0.5 + 0.5 * Math.sin(t * 1.15 * slow)) + 0.015 * gbeat + 0.03 * crush; gutS.roll = 0.9 * clench * (epilogue ? 0.3 : 1);
-    if (body) stoCone();
-    sbAdvance(stoWall, t, stoGoals, stoPass); STO_WALL.t = t;
-  }
-  // the pool: it climbs the chamber, its rim laid along the wall as the wall has it now; it carries rings from where she moves, where
-  // she lands, where she grabs, and where bubbles burst, and it slops with every crushing wave
-  if (stoOn) {
+// the pool: it climbs the chamber, its rim laid along the wall as the wall has it now; it carries rings from where she moves, where
+// she lands, where she grabs, and where bubbles burst, and it slops with every crushing wave
+const POOL_IN = MAW_LO ? 0.04 : 0.02, _pr = new V(), _pw = new V(), _bW = new V(), _bInv = new THREE.Matrix4();
+/* bring a world point (the middle of something of radius ext lying in the chamber) in, level, until all of it is inside the wall on its own
+   bearing from the chamber's centre (the wall below the waterline leans in, and the rugae and the crushing waves stand in past the rim) */
+const HERD_S = [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]; for (const a of [-0.58, 0.58]) for (const b of [-0.58, 0.58]) for (const c of [-0.58, 0.58]) HERD_S.push([a, b, c]);   // the middle and round it
+function stoHerd(p, ext, t) {
+  for (let it = 0; it < 4; it++) {
+    const hx = p.x - STO.x, hz = p.z - STO.z, h = Math.hypot(hx, hz); if (h < 1e-4) return; const ux = hx / h, uz = hz / h; let need = 0;   // (radial, up, across)
+    for (const [a, b, c] of HERD_S) { const x = p.x + (ux * a - uz * c) * ext, y = p.y + b * ext, z = p.z + (uz * a + ux * c) * ext;
+      _pr.set(x - STO.x, y - STO.y, z - STO.z); const l = _pr.length(); if (l < 1e-4) continue; stoWallAt(_pr.divideScalar(l), t, _pw);
+      const over = l - (_pw.distanceTo(STO) - 0.035); if (over > need) need = over; }
+    if (need <= 0) return; const f = Math.max(0.05, 1 - need * 1.15 / h); p.x = STO.x + hx * f; p.z = STO.z + hz * f; }
+  for (let it = 0; it < 8; it++) {                                           // still not in (high in the narrowing dome as the acid rises): in toward the middle, and under
+    let need = 0; for (const [a, b, c] of HERD_S) { _pr.set(p.x + a * ext - STO.x, p.y + b * ext - STO.y, p.z + c * ext - STO.z); const l = _pr.length(); if (l < 1e-4) continue; stoWallAt(_pr.divideScalar(l), t, _pw); need = Math.max(need, l - (_pw.distanceTo(STO) - 0.035)); }
+    if (need <= 0) return; _pr.set(p.x - STO.x, p.y - STO.y + 0.25, p.z - STO.z); const l = _pr.length(); if (l < 1e-3) return; p.addScaledVector(_pr, -Math.min(0.9, need * 1.2 / l)); }   // (toward a point a little under the middle: it goes under)
+}
+function poolPass(t, body, flood, crush, epilogue) {
     const py = poolYAt(t), rim = poolS.rim;
-    for (let j = 0; j < POOL_SEGS; j++) { const a = (j / POOL_SEGS) * Math.PI * 2; rim[j] = stoWallRadiusAtY(Math.cos(a), -Math.sin(a), py, t) + 0.03; }
+    for (let j = 0; j < POOL_SEGS; j++) { const a = (j / POOL_SEGS) * Math.PI * 2; rim[j] = stoWallRadiusAtY(Math.cos(a), -Math.sin(a), py, t) - POOL_IN; }   // its rim just inside the wall (it used to stand 3 cm out through it)
+    for (let j = 0; j < POOL_SEGS; j++) { const a = (j / POOL_SEGS) * Math.PI * 2, ca = Math.cos(a), sa = -Math.sin(a);   // and checked on its own bearing from the chamber's centre (the
+      const dy = py - STO.y; for (let it = 0; it < 5; it++) { _pr.set(ca * rim[j], dy, sa * rim[j]); const l = _pr.length(); stoWallAt(_pr.divideScalar(l), t, _pw); const lim = _pw.distanceTo(STO) - POOL_IN; if (l <= lim) break; rim[j] = Math.min(rim[j] * 0.995, Math.sqrt(Math.max(0.0025, lim * lim - dy * dy))); } }   // rugae can stand in past the level sample)
     rim[POOL_SEGS] = rim[0];
     const rimAt = (a) => { const x = ((a / (2 * Math.PI)) % 1 + 1) % 1 * POOL_SEGS, j = Math.floor(x); return rim[j] + (rim[j + 1] - rim[j]) * (x - j); };   // a: the pool's own angle (world bearing (cos a, -sin a))
     pool.position.y = py; pool.scale.set(1, 1, 1);
@@ -333,7 +334,7 @@ function gutAnim(t, real) {
       for (let q = 0; q < nR; q++) { const G = rings[q], rho = 0.9 * G[2], d2 = (x - G[0]) * (x - G[0]) + (z - G[1]) * (z - G[1]), lo = rho - 0.35, hi = rho + 0.35; if (d2 > hi * hi || (lo > 0 && d2 < lo * lo)) continue;
         const dd = Math.sqrt(d2) - rho; h += G[3] * Math.exp(-G[2] * 1.6) * (Math.exp(-dd * dd / 0.004) - 0.6 * Math.exp(-(dd + 0.09) * (dd + 0.09) / 0.004)); }
       const rr = bx * bx + by * by, r4 = rr * rr;
-      pa[i * 3] = x; pa[i * 3 + 1] = by * R; pa[i * 3 + 2] = h * (1 - r4 * r4);
+      pa[i * 3] = x; pa[i * 3 + 1] = by * R; pa[i * 3 + 2] = h * (1 - r4 * r4) * Math.min(1, (1 - Math.sqrt(rr)) * 9);   // still at the rim, where the wall leans in under the surface
     }
     pa[2] = amb * Math.sin(t * 1.7) * Math.sin(-t * 1.3);
     for (let i = 1; i < pp.count; i++) {                                           // normals from the polar grid's own neighbours
@@ -353,10 +354,69 @@ function gutAnim(t, real) {
     bubGeo.attributes.position.needsUpdate = true;
     for (const m of gutStuff.children) {                                           // the flotsam rides the surface, and is herded in as the walls close
       if (m === pool) continue; const u = m.userData; if (u.y0 === undefined) { u.y0 = m.position.y; u.x0 = m.position.x; u.z0 = m.position.z; }
-      const r = Math.hypot(u.x0, u.z0) || 1e-6, lim = rimAt(Math.atan2(-u.z0, u.x0)) - 0.2, f = r > lim ? Math.max(0.1, lim) / r : 1;
-      m.position.set(u.x0 * f, u.y0 + (py - POOL_Y0) + 0.01 * Math.sin(t * 3 + u.x0 * 5), u.z0 * f);
+      if (u.ext === undefined) { m.geometry.computeBoundingSphere(); u.ext = m.geometry.boundingSphere.radius * Math.max(m.scale.x, m.scale.y, m.scale.z); }
+      const r = Math.hypot(u.x0, u.z0) || 1e-6, lim = rimAt(Math.atan2(-u.z0, u.x0)) - 0.06 - u.ext, f = r > lim ? Math.max(0.05, lim) / r : 1;   // all of it inside the rim, not just its middle
+      _bW.set(STO.x + u.x0 * f, u.y0 + (py - POOL_Y0) + 0.01 * Math.sin(t * 3 + u.x0 * 5), STO.z + u.z0 * f); stoHerd(_bW, u.ext, t);
+      m.position.set(_bW.x - STO.x, _bW.y, _bW.z - STO.z);
     }
+    if (escapeAt === null && t >= T_BLACK) {                                                           // what is left of her is herded in the same way (it lay out past the clenched walls)
+      bones.updateMatrixWorld(true); const inv = _bInv.copy(bones.matrixWorld).invert();
+      for (const m of bones.children) { const u = m.userData; if (u.p0 === undefined) { u.p0 = m.position.clone(); m.geometry.computeBoundingSphere(); u.ext = m.geometry.boundingSphere.radius * Math.max(m.scale.x, m.scale.y, m.scale.z); }
+        _bW.copy(u.p0).applyMatrix4(bones.matrixWorld); const dx = _bW.x - STO.x, dz = _bW.z - STO.z, r = Math.hypot(dx, dz) || 1e-6, lim = rimAt(Math.atan2(-dz, dx)) - 0.06 - u.ext;
+        if (r > lim) { const f = Math.max(0.05, lim) / r; _bW.x = STO.x + dx * f; _bW.z = STO.z + dz * f; }
+        stoHerd(_bW, u.ext, t); m.position.copy(_bW.applyMatrix4(inv)); } }
   }
+/* a wall's rest shape: its fine pass with the cage at rest (k = 1), nothing of her, the lens far away. The cage's clock is reset too, so
+   the next simulated frame starts from a seek (reset + pre-roll), never from whatever it was doing when it was left */
+function gulRest(t) {
+  const W = gulWall, b = gutS.body; W.KF.fill(1); W.cage.k.fill(1); W.cage.v.fill(0); W.lastT = null;
+  gutS.body = false; GUT_REST.lens = GUT_REST.far; gulPass(t, true); GUT_REST.lens = null; gutS.body = b; GUT_REST.gul = true;
+}
+function stoRest(t, c) {
+  const W = stoWall, b = gutS.body; W.KF.fill(1); W.cage.k.fill(1); W.cage.v.fill(0); W.lastT = null;
+  stomach.scale.set(STO_R.x * (1 - 0.2 * c), STO_R.y * (1 - 0.12 * c), STO_R.z * (1 - 0.2 * c)); gutS.ra = 0.041 + 0.06 * c; gutS.roll = 0;
+  gutS.body = false; GUT_REST.lens = GUT_REST.far; stoPass(t, true); GUT_REST.lens = null; gutS.body = b; GUT_REST.sto = true; GUT_REST.stoC = c;
+}
+/* the gut while she is not in it (before the swallow, the escape branches, after the epilogue): at rest, breathing slowly; the second mouth
+   shut; the pool lying still in the chamber (rippling only while a free lens may be looking) */
+function gutRestPass(t, seen) {
+  if (!GUT_REST.gul) gulRest(t);
+  const c = escapeAt === null && t >= T_AFTER ? stoClenchAt(t) : 0, fresh = !GUT_REST.sto || GUT_REST.stoC !== c;   // after it has eaten, it stays clenched
+  if (fresh) stoRest(t, c);
+  STO_WALL.t = t;                                                           // the rest surface is this frame's (the pool's rim reads it)
+  setSphincter(cardiaRing, sbSpringTo(gutS.carSpr, t, 0), 0.2);
+  if (fresh || (seen && S.cam !== "cine")) poolPass(t, false, 0, 0, c > 0);
+}
+function gutAnim(t, real) {
+  const on = inGut(t), epilogue = on && t >= T_BLACK, seen = on || gutInView();
+  gullet.visible = stomach.visible = gutStuff.visible = cardiaRing.visible = seen; throatRing.visible = true; mawLid.visible = on;
+  bones.visible = seen && escapeAt === null && t >= T_BLACK; bubbles.visible = on && t > T_CLENCH; domes.visible = on && t > T_SPLASH;   // what is left of her stays down there
+  gutMat.userData.flesh.uBreathe.value = on ? 0 : 0.012; stomachMat.userData.flesh.uBreathe.value = on ? 0 : 0.007;   // the idle breath (none while the walls are simulated)
+  if (!on) { gutLight.intensity = gutLight2.intensity = 0; setSphincter(throatRing, sbSpringTo(gutS.thrSpr, t, 0), 0.19); irisAnim(t, gutS.thrSpr.x); gutRestPass(t, seen); updateStrands(t); gutFluids(t); return; }   // the throat stays shut under the funnel the rest of the time
+  const s = herS(t), inTube = t >= T_GULP && t < T_FALL;
+  const sq = pulse(T_SQUEEZE, 1.0, t), fade = 1 - sm(T_STILL, T_BLACK, t);
+  const clench = stoClenchAt(t), flood = sm(T_FLOOD, T_FLOOD + 1, t) * (1 - sm(T_STILL + 0.5, T_BLACK, t));
+  const tauC = t - (T_CLENCH + 0.35), crush = tauC > 0 ? stoCrush(tauC % 1.15) * clench * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, t)) : 0;
+  const gbeat = mawBeat(t, 1.4 - 0.6 * sm(T_CLENCH, T_STILL, t)) * (epilogue ? 0.3 : 1);
+  fleshU.uBeat.value = Math.max(gbeat, 0.8 * crush); fleshU.uHunger.value = epilogue ? 0.2 : 0.55 + 0.45 * Math.max(sq, gulSq(t), clench);
+  const body = char.visible && t < T_BLACK + 0.2;
+  if (body && BP.t !== t) updateBodyProxy();
+  gutS.body = body; gutS.s = s; gutS.clench = clench; gutS.crush = crush;
+  // the gullet (nobody sees into it before the throat parts, nor once she is well into the chamber)
+  if (t > T_GULP - 0.7 && t < T_FALL + 0.6) { sbAdvance(gulWall, t, gulGoals, gulPass); GUT_REST.gul = false; }
+  else if (!GUT_REST.gul) gulRest(t);                                       // outside its window it lies at rest (a seek never leaves it mid-squeeze)
+  // the stomach (shut away behind the second mouth until she nears it)
+  const k0 = 1 - 0.2 * clench, sy0 = STO_R.y * (1 - 0.12 * clench), stoOn = t > T_SPHINCTER - 1.2;
+  if (!stoOn) { const fr = !GUT_REST.sto || GUT_REST.stoC !== 0; if (fr) stoRest(t, 0); STO_WALL.t = t; if (fr || (seen && S.cam !== "cine")) poolPass(t, false, 0, 0, false); }
+  if (stoOn) {
+    GUT_REST.sto = false;
+    stomach.scale.set(STO_R.x * k0, sy0, STO_R.z * k0);
+    const slow = epilogue ? 0.4 : 1;
+    gutS.ra = 0.035 + 0.06 * clench + 0.012 * (0.5 + 0.5 * Math.sin(t * 1.15 * slow)) + 0.015 * gbeat + 0.03 * crush; gutS.roll = 0.9 * clench * (epilogue ? 0.3 : 1);
+    if (body) stoCone();
+    sbAdvance(stoWall, t, stoGoals, stoPass); STO_WALL.t = t;
+  }
+  if (stoOn) poolPass(t, body, flood, crush, epilogue);
   // the sphincters grip her as she passes: each gapes for the gulp / the drop, but while she is in it the ring is near shut, so its lobes
   // ride on her body (lobesAvoid slides each one out only as far as she is), clamping and sliding along her; the cardia beats with the last squeeze
   const thrO = sm(T_GULP - 0.15, T_GULP + 0.3, t) * lerp(1, 0.1, sm(T_GULP + 0.25, T_GULP + 0.6, t)) * (1 - sm(T_GULP + 1.2, T_GULP + 1.8, t));

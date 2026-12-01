@@ -208,6 +208,30 @@ function spreadPush(m, req, rows, rs, cols, cs, r0, r1, iters) {
   }
   for (let r = r0; r <= r1; r++) m[r * rs + (cols - 1) * cs] = m[r * rs];   // seam twins move together
 }
+/* the same, as rounded domes: every vertex goes out as far as the largest of its neighbours' pushes eased off with a smooth kernel
+   ((1 - x^2)^2: flat on top, flat at the foot) over a reach that grows with the push, past a plateau of `plat` cells (the low-poly walls
+   need the largest ask within one shown cell, so their chords clear her). A push on one spoke used to leave a cone (a needle of flesh
+   pulled out from the wall); now it is a soft bulge. rowH: metres between rows; colW[r]: metres between columns on row r.
+   Writes m in place over rows r0 - reach .. r1 + reach; returns that span in SP. */
+const SP = { a: 0, b: 0 }, SP_SRC = [];
+function softSpread(m, rows, rs, cols, cs, r0, r1, rowH, colW, plat) {
+  const per = cols - 1, src = SP_SRC; let n = 0, pmax = 0;
+  r0 = Math.max(0, r0); r1 = Math.min(rows - 1, r1);
+  for (let r = r0; r <= r1; r++) for (let c = 0; c < per; c++) { const p = m[r * rs + c * cs]; if (p > 1e-5) { src[n++] = r; src[n++] = c; src[n++] = p; if (p > pmax) pmax = p; } }
+  const reach = (p, r) => 0.02 + 0.9 * p, rr = Math.ceil(reach(pmax) / rowH) + plat;
+  const a = Math.max(0, r0 - rr), b = Math.min(rows - 1, r1 + rr);
+  for (let q = 0; q < n; q += 3) {
+    const sr = src[q], sc = src[q + 1], p = src[q + 2], R = reach(p, sr), iR2 = 1 / (R * R), nr = Math.ceil(R / rowH) + plat;
+    for (let r = Math.max(0, sr - nr); r <= Math.min(rows - 1, sr + nr); r++) {
+      const dr = Math.max(0, Math.abs(r - sr) - plat) * rowH, cw = colW[r] || colW[0], nc = Math.min(per >> 1, Math.ceil(R / cw) + plat);
+      if (dr >= R) continue;
+      for (let d = -nc; d <= nc; d++) { const dc = Math.max(0, Math.abs(d) - plat) * cw, x2 = (dr * dr + dc * dc) * iR2; if (x2 >= 1) continue;
+        const k = 1 - x2, v = p * k * k, vi = r * rs + ((sc + d + per) % per) * cs; if (v > m[vi]) m[vi] = v; }
+    }
+  }
+  for (let r = a; r <= b; r++) m[r * rs + per * cs] = m[r * rs];             // seam twins move together
+  SP.a = a; SP.b = b; return SP;
+}
 
 /* ---------- keeping her inside: the throat, the gullet and the stomach at rest shape (their squeezes are the walls' business) ----------
    gutDepth(x, y, z, tt) -> how far (x,y,z) is inside the union of the funnel bottom, the gullet, the passage through the second mouth
