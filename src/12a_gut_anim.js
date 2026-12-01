@@ -229,6 +229,7 @@ function gulPass(t, write) {
         const o0 = i * cols * 3, oe = (i * cols + per) * 3; WS[oe] = WS[o0]; WS[oe + 1] = WS[o0 + 1]; WS[oe + 2] = WS[o0 + 2]; } } }
   if (!write) return;
   gulFlesh(t);
+  slvGul(t);                                                                 // the contact sleeve round her, and the tube's skin onto it (12a1)
   sbShow(W, 0, 0, 0, 1, 1, 1);
   const ca = gullet.geometry.attributes.color.array, sub = W.sub;          // crests lit, creases dark, deeper as it squeezes
   for (let r = 0, q = 0; r < W.rows; r++) for (let c = 0; c < W.cols; c++, q += 3) {
@@ -607,7 +608,7 @@ function gutAnim(t, real) {
   gullet.visible = stomach.visible = gutStuff.visible = cardiaRing.visible = seen; throatRing.visible = true; mawLid.visible = on;
   bones.visible = seen && escapeAt === null && t >= T_BLACK; bubbles.visible = on && t > T_CLENCH; domes.visible = on && t > T_SPLASH;   // what is left of her stays down there
   gutMat.userData.flesh.uBreathe.value = on ? 0 : 0.012; stomachMat.userData.flesh.uBreathe.value = on ? 0 : 0.007;   // the idle breath (none while the walls are simulated)
-  if (!on) { gutLight.intensity = gutLight2.intensity = 0; setSphincter(throatRing, sbSpringTo(gutS.thrSpr, t, 0), 0.19); irisAnim(t, gutS.thrSpr.x); gutRestPass(t, seen); sphUpdate(t); updateStrands(t); gutFluids(t); return; }   // the throat stays shut under the funnel the rest of the time
+  if (!on) { slvHide(); gutLight.intensity = gutLight2.intensity = 0; setSphincter(throatRing, sbSpringTo(gutS.thrSpr, t, 0), 0.19); irisAnim(t, gutS.thrSpr.x); gutRestPass(t, seen); sphUpdate(t); updateStrands(t); gutFluids(t); return; }   // the throat stays shut under the funnel the rest of the time
   const s = herS(t), inTube = t >= T_GULP && t < T_FALL;
   const sq = pulse(T_SQUEEZE, 1.0, t), fade = 1 - sm(T_STILL, T_BLACK, t);
   const clench = stoClenchAt(t), flood = sm(T_FLOOD, T_FLOOD + 1, t) * (1 - sm(T_STILL + 0.5, T_BLACK, t));
@@ -620,6 +621,7 @@ function gutAnim(t, real) {
   // the gullet (nobody sees into it before the throat parts, nor once she is well into the chamber)
   if (t > T_GULP - 0.7 && t < T_FALL + 0.6) { sbAdvance(gulWall, t, gulGoals, gulPass); GUT_REST.gul = false; }
   else if (!GUT_REST.gul) gulRest(t);                                       // outside its window it lies at rest (a seek never leaves it mid-squeeze)
+  if (!(t > T_GULP - 0.7 && t < T_FALL + 0.6) && SLV.where === "gul") slvHide();
   // the stomach (shut away behind the second mouth until she nears it)
   const k0 = 1 - 0.2 * clench, sy0 = STO_R.y * (1 - 0.12 * clench), stoOn = t > T_SPHINCTER - 1.2;
   if (!stoOn) { const fr = !GUT_REST.sto || GUT_REST.stoC !== 0; if (fr) stoRest(t, 0); STO_WALL.t = t; if (fr || (seen && S.cam !== "cine")) poolPass(t, false, 0, 0, false); if (!GUT_REST.gul) stoNeckPatch(); }   // (the gullet moves: its end ring takes the neck with it)

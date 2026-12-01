@@ -4,6 +4,7 @@
    the gullet and the stomach. Signed distance is taken against the nearest wall vertex's inward normal (+ inside, − poking out),
    so a wall that passes through her shows up as her vertices on its far side.
    usage: node tools/clip_check.js --html build.html [--t0 19.3] [--t1 T_BLACK] [--dt 0.05] [--json out.json] [--quiet]
+          node tools/clip_check.js --html build.html --at t1,t2 [--pre 19.3]   (dump single steps; --pre walks there from t0 as the full run does)
    It also checks the stomach's tentacles (src/12c_tentacles.js): every drawn ring as a sphere against her body proxy and against the
    stomach wall.
    exit code 1 if anything pokes out deeper than --tol (default 0.001 m). */
@@ -22,7 +23,7 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--quiet') opt.quiet = true; e
   await p.evaluate(() => { window.__st.start('director'); window.__st.play(false); });
   await p.evaluate(MEASURE_SRC);
   if (opt.at) {                                                             // --at "t1,t2": dump those steps in full (pre-rolls 0.5 s so the springs are warm)
-    for (const x of opt.at.split(',').map(Number)) { await p.evaluate((x) => { for (let k = 10; k > 0; k--) window.__clip.step(+(x - k * 0.05).toFixed(3)); }, x); console.log(JSON.stringify(await p.evaluate((x) => window.__measure(x), x))); }
+    for (const x of opt.at.split(',').map(Number)) { await p.evaluate(([x, pre]) => { const n = pre ? Math.round((x - pre) / 0.05) : 10; for (let k = n; k > 0; k--) window.__clip.step(+(x - k * 0.05).toFixed(3)); }, [x, opt.pre ? +opt.pre : 0]); console.log(JSON.stringify(await p.evaluate((x) => window.__measure(x), x))); }   // (--pre t0: walk from t0 in 0.05 s steps, as the full run does)
     await b.close(); return;
   }
   const t0 = +opt.t0, t1 = opt.t1 !== null ? +opt.t1 : await p.evaluate(() => window.__st.dbg.T.T_BLACK), dt = +opt.dt, rows = [];
@@ -98,7 +99,8 @@ const MEASURE_SRC = `(() => {
   const CELL = 0.1, key = (x, y, z) => (Math.floor(x / CELL) + 512) * 1048576 + (Math.floor(y / CELL) + 512) * 1024 + (Math.floor(z / CELL) + 512);
   function wallGrid(name) {
     const W = { name, x: [], n: [], ring: [], grid: new Map() };
-    W.tris = vertTris(name, name === 'gullet' ? G.gullet.geometry : name === 'stomach' ? G.stomach.geometry : G.funnel.geometry);
+    const SL = window.__st.dbg.gut.slv;
+    W.tris = vertTris(name, name === 'gullet' ? G.gullet.geometry : name === 'stomach' ? G.stomach.geometry : name === 'sleeve' ? SL.slvMesh.geometry : G.funnel.geometry);
     const add = (x, y, z, nx, ny, nz, ring) => { const i = W.x.length / 3; W.x.push(x, y, z); W.n.push(nx, ny, nz); W.ring.push(ring); const k = key(x, y, z); let l = W.grid.get(k); if (!l) W.grid.set(k, l = []); l.push(i); };
     if (name === 'gullet') {
       const g = G.gullet, a = g.geometry.attributes.position.array, n = g.geometry.attributes.normal.array, Cs = g.userData.centers;
@@ -111,6 +113,10 @@ const MEASURE_SRC = `(() => {
         let nx = n[o] / sc.x, ny = n[o + 1] / sc.y, nz = n[o + 2] / sc.z; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
         if ((c.x - x) * nx + (c.y - y) * ny + (c.z - z) * nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
         add(x, y, z, nx, ny, nz, 0); }
+    } else if (name === 'sleeve') {                                    // the contact sleeve (12a1): world space, normals in toward its axis
+      const a = SL.slvMesh.geometry.attributes.position.array, n = SL.slvMesh.geometry.attributes.normal.array, F = SL.SLV.F, NC = SL.SLV.R.length / SL.SLV.W.length;
+      for (let i = 0; i < a.length / 3; i++) { const o = i * 3, r = Math.floor(i / NC), f = r * 12; let nx = n[o], ny = n[o + 1], nz = n[o + 2];
+        if ((F[f] - a[o]) * nx + (F[f + 1] - a[o + 1]) * ny + (F[f + 2] - a[o + 2]) * nz < 0) { nx = -nx; ny = -ny; nz = -nz; } add(a[o], a[o + 1], a[o + 2], nx, ny, nz, r); }
     } else if (name === 'funnel') {
       const f = G.funnel, a = f.geometry.attributes.position.array, n = f.geometry.attributes.normal.array, gp = G.pitGroup.position;
       for (let i = 0; i < a.length / 3; i++) { const o = i * 3, x = gp.x + a[o], y = gp.y + a[o + 1], z = gp.z + a[o + 2];
@@ -120,6 +126,7 @@ const MEASURE_SRC = `(() => {
     const gp = G.pitGroup.position, Cs = G.gullet.userData.centers;
     W.flip = W.name === 'gullet' ? (VT.gulletFlip ??= windingFlip(W, (a) => { const c = Cs[W.ring[a]]; return [c.x, c.y, c.z]; }))
       : W.name === 'stomach' ? (VT.stomachFlip ??= windingFlip(W, () => [G.stomach.position.x, G.stomach.position.y, G.stomach.position.z]))
+      : W.name === 'sleeve' ? windingFlip(W, (a) => { const F = SL.SLV.F, f = W.ring[a] * 12; return [F[f], F[f + 1], F[f + 2]]; })
       : (VT.funnelFlip ??= windingFlip(W, (a) => [gp.x, W.x[a * 3 + 1], gp.z]));
     return W;
   }
@@ -204,6 +211,7 @@ const MEASURE_SRC = `(() => {
   /* parity: from a point surely inside the cavity (the gullet's centre line, the chamber's centre, the funnel's axis), an odd number of
      wall crossings on the way to p puts p outside */
   function insideOther(W, x, y, z) {                                     // inside W's own stretch of the passage
+    if (W.name === 'sleeve') return false;                              // (the sleeve excuses nothing: it lies inside the others)
     if (W.name === 'funnel') { if (y < -3.5 || y > 0) return false; }
     else if (W.name === 'gullet') { let bi = 0, bd = 1e9; curve.forEach((c, i) => { const d = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d < bd) { bd = d; bi = i; } }); if (bi === 0 || bi === curve.length - 1) return false; }
     else if (!(y < G.STO.y + 0.95 || Math.hypot(x - G.STO.x, z - G.STO.z) < 0.42)) return false;
@@ -213,6 +221,7 @@ const MEASURE_SRC = `(() => {
     _p.set(x, y, z); outside.depth = 1e9;
     if (W.name === 'stomach') _o.copy(G.STO);
     else if (W.name === 'funnel') _o.set(G.pitGroup.position.x, y, G.pitGroup.position.z);
+    else if (W.name === 'sleeve') { const F = window.__st.dbg.gut.slv.SLV.F; let bd = 1e9; for (let f = 0; f < F.length; f += 12) { const d = (F[f] - x) ** 2 + (F[f + 1] - y) ** 2 + (F[f + 2] - z) ** 2; if (d < bd) { bd = d; _o.set(F[f], F[f + 1], F[f + 2]); } } }
     else { let bd = 1e9; for (const c of curve) { const d = c.distanceToSquared(_p); if (d < bd) { bd = d; _o.copy(c); } } }
     const side = W.mesh.material.side; W.mesh.material.side = THREE.DoubleSide; let votes = 0;
     for (const j of JIT) {                                                 // three slightly different origins, majority: a ray through an edge counts twice
@@ -232,8 +241,9 @@ const MEASURE_SRC = `(() => {
     if (G.funnel.visible && G.pitGroup.visible && tt < 22.0) walls.push(wallGrid('funnel'));
     if (G.gullet.visible) walls.push(wallGrid('gullet'));
     if (G.stomach.visible) walls.push(wallGrid('stomach'));
+    const SLm = window.__st.dbg.gut.slv.slvMesh; if (SLm.visible) walls.push(wallGrid('sleeve'));
     const { P, N } = bodyVerts();
-    for (const W of walls) { r.walls[W.name] = { min: 1e9, part: null }; const m = W.name === 'gullet' ? G.gullet : W.name === 'stomach' ? G.stomach : G.funnel; m.geometry.computeBoundingSphere(); W.mesh = m; }
+    for (const W of walls) { r.walls[W.name] = { min: 1e9, part: null }; const m = W.name === 'gullet' ? G.gullet : W.name === 'stomach' ? G.stomach : W.name === 'sleeve' ? window.__st.dbg.gut.slv.slvMesh : G.funnel; m.geometry.computeBoundingSphere(); W.mesh = m; }
     const cand = walls.map(() => []);
     for (let i = 0; i < P.length / 3; i++) {
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
@@ -262,7 +272,7 @@ const MEASURE_SRC = `(() => {
         const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
         if (!outside(W, x, y, z)) continue;
         const dd = Math.max(d, -outside.depth);                         // no deeper than the distance back to where its ray crossed the wall
-        if (walls.some((W2) => W2 !== W && insideOther(W2, x, y, z))) continue;
+        if (W.name !== 'sleeve' && walls.some((W2) => W2 !== W && insideOther(W2, x, y, z))) continue;
         if (dd >= -1e-4) continue;
         d = dd; conf++; outSet.add(i);
         const q = r.walls[W.name]; if (d < q.min) { q.min = d; q.part = N[i]; }
