@@ -8429,7 +8429,7 @@ function stoHerd(p, ext, t) {
     for (const [a, b, c] of HERD_S) { const x = p.x + (ux * a - uz * c) * ext, y = p.y + b * ext, z = p.z + (uz * a + ux * c) * ext;
       _pr.set(x - STO.x, y - STO.y, z - STO.z); const l = _pr.length(); if (l < 1e-4) continue; stoWallAt(_pr.divideScalar(l), t, _pw);
       const over = l - (_pw.distanceTo(STO) - 0.035); if (over > need) need = over; }
-    if (need <= 0) return; const f = Math.max(0.05, 1 - need * 1.15 / h); p.x = STO.x + hx * f; p.z = STO.z + hz * f; }
+    if (need <= 0) break; const f = Math.max(0.05, 1 - need * 1.15 / h); p.x = STO.x + hx * f; p.z = STO.z + hz * f; }   // (then the check below, on world axes too)
   for (let it = 0; it < 8; it++) {                                           // still not in (high in the narrowing dome as the acid rises): in toward the middle, and under
     let need = 0; for (const [a, b, c] of HERD_S) { _pr.set(p.x + a * ext - STO.x, p.y + b * ext - STO.y, p.z + c * ext - STO.z); const l = _pr.length(); if (l < 1e-4) continue; stoWallAt(_pr.divideScalar(l), t, _pw); need = Math.max(need, l - (_pw.distanceTo(STO) - 0.035)); }
     if (need <= 0) return; _pr.set(p.x - STO.x, p.y - STO.y + 0.25, p.z - STO.z); const l = _pr.length(); if (l < 1e-3) return; p.addScaledVector(_pr, -Math.min(0.9, need * 1.2 / l)); }   // (toward a point a little under the middle: it goes under)
