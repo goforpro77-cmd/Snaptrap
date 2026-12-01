@@ -60,7 +60,7 @@ function sphCollar(S) {
   geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.boundingSphere = new THREE.Sphere(new V(), 0.95);
   const mesh = new THREE.Mesh(geo, collarMat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.position.copy(g.position); mesh.quaternion.copy(g.quaternion); scene.add(mesh);
   g.children.forEach((m) => { m.visible = false; });                           // (the lobes stay: they are the collar's lip, and what lobesAvoid, the fangs and the checks use)
-  S.collar = { mesh, n, NA, rP: new Float32Array(NA + 1), rT: new Float32Array(NA + 1), rB: new Float32Array(NA + 1), inR: new Float32Array(NA + 1), hv: new Float32Array(NA + 1) };
+  S.collar = { mesh, n, NA, map: Array.from({ length: NA + 1 }, (_, a) => S.cols(a / NA * 2 * Math.PI)), rP: new Float32Array(NA + 1), rT: new Float32Array(NA + 1), rB: new Float32Array(NA + 1), inR: new Float32Array(NA + 1), hv: new Float32Array(NA + 1) };
   return S.collar;
 }
 const _cv = new V();
@@ -74,29 +74,34 @@ function sphCollarUpdate(S, open) {
   for (let a = 0; a <= NA; a++) {
     const az = a / NA * 2 * Math.PI, u = a / NA * n, i0 = Math.floor(u) % n, i1 = (i0 + 1) % n, fr = u - Math.floor(u), cw = 0.5 - 0.5 * Math.cos(Math.PI * fr), crease = Math.pow(Math.sin(Math.PI * fr), 2);
     const m0 = ch[i0], m1 = ch[i1], in0 = Math.hypot(m0.position.x, m0.position.z) - 0.96 * m0.scale.x, in1 = Math.hypot(m1.position.x, m1.position.z) - 0.96 * m1.scale.x;
-    const rP = a === NA ? C.rP[0] : sphWallR(S, az, S.y0), rT = a === NA ? C.rT[0] : sphWallR(S, az, yT), rB = a === NA ? C.rB[0] : sphWallR(S, az, yB);
+    const Mc = C.map[a], wR = (y) => lerp(S.colR(Mc[0], y), S.colR(Mc[1], y), Mc[2]);   // (the wall columns either side of this bearing, worked out once)
+    const rP = a === NA ? C.rP[0] : wR(S.y0), rT = a === NA ? C.rT[0] : wR(yT), rB = a === NA ? C.rB[0] : wR(yB);
     let inR = Math.min(lerp(in0, in1, cw) + (0.006 + 0.03 * open) * crease, rP - 0.02), hv = lerp(m0.scale.y, m1.scale.y, cw) * (1 - 0.22 * crease);   // (shut, the creases between the pads close too: notched, the shut lip was a dark star)
     inR = Math.max(inR, 0.004);
     if (near || lensNear) {                                                    // the lip never on her (nor on the lens): out along its bearing until it is clear
       const ca = Math.cos(az), sa = Math.sin(az), rp0 = rP + COL_EMB;   // (the lip and the pad either side of it: every point of the profile that can stand off the wall)
-      const pt = (r, th) => { const y = y0 + (th > 0 ? hv : Math.min(hv, y0 - yB - 0.012)) * Math.sin(th), rw = sphWallR(S, az, y) + COL_EMB, rr = rw - (rw - r) * Math.pow(Math.cos(th), 0.8); return g.localToWorld(_cv.set(ca * rr, y, sa * rr)); };
-      const ok = (p) => (!near || bodySD(p.x, p.y, p.z) >= 0.008) && (!lensNear || p.distanceTo(lens) >= LOBE_LENS);
+      const pt = (r, th) => { const y = y0 + (th > 0 ? hv : Math.min(hv, y0 - yB - 0.012)) * Math.sin(th), rw = wR(y) + COL_EMB, rr = rw - (rw - r) * Math.pow(Math.cos(th), 0.8); return g.localToWorld(_cv.set(ca * rr, y, sa * rr)); };
+      const ok = (p) => (!near || p.x < bx[0] - 0.03 || p.x > bx[3] + 0.03 || p.y < bx[1] - 0.03 || p.y > bx[4] + 0.03 || p.z < bx[2] - 0.03 || p.z > bx[5] + 0.03 || bodySD(p.x, p.y, p.z) >= 0.008) && (!lensNear || p.distanceTo(lens) >= LOBE_LENS);   // (her box first: most of the ring is nowhere near her)
       const clear = (r) => { for (let k = 1; k < COL_NE - 1; k++) if (!ok(pt(r, Math.PI / 2 - Math.PI * k / (COL_NE - 1)))) return false; return true; };   // (every row of the profile, as drawn)
-      if (!clear(inR)) { let lo = inR, hi = rP - 0.01; if (clear(hi)) { for (let k = 0; k < 8; k++) { const mid = (lo + hi) / 2; if (clear(mid)) hi = mid; else lo = mid; } inR = hi; } else inR = rP + COL_EMB; }   // (no room: it lies flat in the wall there)
+      const inBox = (p) => !(p.x < bx[0] - 0.12 || p.x > bx[3] + 0.12 || p.y < bx[1] - 0.12 || p.y > bx[4] + 0.12 || p.z < bx[2] - 0.12 || p.z > bx[5] + 0.12);
+      const skip = !lensNear && !inBox(pt(inR, 0)) && !inBox(pt(rP, 0)) && !inBox(pt(inR, 1.2)) && !inBox(pt(inR, -1.2));   // (this side of the ring is nowhere near her)
+      if (!skip && !clear(inR)) { let lo = inR, hi = rP - 0.01; if (clear(hi)) { for (let k = 0; k < 6; k++) { const mid = (lo + hi) / 2; if (clear(mid)) hi = mid; else lo = mid; } inR = hi; } else inR = rP + COL_EMB; }   // (no room: it lies flat in the wall there)
     }
     C.rP[a] = rP; C.rT[a] = rT; C.rB[a] = rB; C.inR[a] = inR; C.hv[a] = hv;
     const ca = Math.cos(az), sa = Math.sin(az), base = a * COL_NP * 3, rp = rP + COL_EMB;
     const put = (p, r, y) => { const o = base + p * 3; P[o] = ca * r; P[o + 1] = y; P[o + 2] = sa * r; };
     const hvB = Math.min(hv, y0 - yB - 0.012);                                // (the throat's pads are flat underneath, down onto the junction)
     put(0, rT + COL_EMB, yT);
-    for (let k = 0; k < COL_NE; k++) { const th = Math.PI / 2 - Math.PI * k / (COL_NE - 1), c = Math.cos(th), y = y0 + (th > 0 ? hv : hvB) * Math.sin(th), rw = (k === 0 || k === COL_NE - 1 || (k === (COL_NE >> 1)) ? (k === (COL_NE >> 1) ? rP : sphWallR(S, az, y)) : sphWallR(S, az, y)) + COL_EMB; put(k + 1, rw - (rw - Math.min(inR, rw)) * Math.pow(c, 0.8), y); }   // (each point stands off the wall as it is at its own height)   // (0.8: a fuller pad than an ellipse)
+    for (let k = 0; k < COL_NE; k++) { const th = Math.PI / 2 - Math.PI * k / (COL_NE - 1), c = Math.cos(th), y = y0 + (th > 0 ? hv : hvB) * Math.sin(th), rw = (k === 0 || k === COL_NE - 1 || (k === (COL_NE >> 1)) ? (k === (COL_NE >> 1) ? rP : wR(y)) : wR(y)) + COL_EMB; put(k + 1, rw - (rw - Math.min(inR, rw)) * Math.pow(c, 0.8), y); }   // (each point stands off the wall as it is at its own height)   // (0.8: a fuller pad than an ellipse)
     put(COL_NP - 1, rB + COL_EMB, yB);
   }
   const geo = mesh.geometry, UV = geo.attributes.uv.array;
   for (let v = 0, o = 0; v < UV.length; v += 2, o += 3) { UV[v] = (P[o] + 0.35 * P[o + 1]) * COL_TU; UV[v + 1] = (P[o + 2] - 0.35 * P[o + 1]) * COL_TV; }   // flat in the ring's frame (its faces lean a little into it)
-  geo.attributes.uv.needsUpdate = true; geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
-  const N = geo.attributes.normal.array, e = NA * COL_NP * 3;                    // the seam column: one normal
-  for (let p = 0; p < COL_NP * 3; p += 3) { const x = N[p] + N[e + p], y = N[p + 1] + N[e + p + 1], z = N[p + 2] + N[e + p + 2], l = Math.hypot(x, y, z) || 1; N[p] = N[e + p] = x / l; N[p + 1] = N[e + p + 1] = y / l; N[p + 2] = N[e + p + 2] = z / l; }
+  geo.attributes.uv.needsUpdate = true; geo.attributes.position.needsUpdate = true;
+  if (!C.nsign) { geo.computeVertexNormals(); const N0 = Float32Array.from(geo.attributes.normal.array); sbGridNormals(P, geo.attributes.normal.array, COL_NP, NA + 1, 1, COL_NP, 1);   // (the grid's own normals: computeVertexNormals cost
+    let d = 0; for (let i = 0; i < N0.length; i++) d += N0[i] * geo.attributes.normal.array[i]; C.nsign = d < 0 ? -1 : 1; }                                                        //  half a millisecond a frame; which way they face is settled once)
+  sbGridNormals(P, geo.attributes.normal.array, COL_NP, NA + 1, 1, COL_NP, C.nsign); geo.attributes.normal.needsUpdate = true;
+  const N = geo.attributes.normal.array, e = NA * COL_NP * 3; for (let p = 0; p < COL_NP * 3; p++) N[e + p] = N[p];   // the seam column: the same normal (the grid wraps there)
 }
 
 /* -- the throat junction: the funnel's ring at THR_YJ (as it is this frame) is the gullet's first ring and the funnel's last -- */
@@ -113,8 +118,8 @@ function sphJunction() {
   const gp = gullet.geometry.attributes.position, P = gp.array, near = gutS.body && BP.t !== null && BP.box[1] < THR_YJ + 0.2 && BP.box[4] > THR_YJ - 0.6;
   for (let r = 0; r <= THR_W; r++) { const w = 1 - sst(r / THR_W);
     for (let j = 0; j < cols; j++) { const o = (r * cols + j) * 3, d = j * 3; let x = WS[o] + (J[d] - WS[j * 3]) * w, y = WS[o + 1] + (J[d + 1] - WS[j * 3 + 1]) * w, z = WS[o + 2] + (J[d + 2] - WS[j * 3 + 2]) * w;
-      if (near && w > 0) { const d1 = bodySD(x, y, z); if (d1 < GUL_MG + 0.04) { const d0 = bodySD(WS[o], WS[o + 1], WS[o + 2]); if (d1 < d0) { const k = clamp((d1 - GUL_MG) / 0.04, 0, 1);   // never onto her: where she is in the junction the
-          x = WS[o] + (x - WS[o]) * k; y = WS[o + 1] + (y - WS[o + 1]) * k; z = WS[o + 2] + (z - WS[o + 2]) * k; } } }                                                                     // tube keeps its own clamped shape there
+      if (near && w > 0) { const d0 = bodySD(WS[o], WS[o + 1], WS[o + 2]); if (d0 < 0.1) { const d1 = bodySD(x, y, z), tight = clamp((0.1 - d0) / 0.05, 0, 1), k = d1 < d0 ? clamp((d1 - GUL_MG) / 0.04, 0, 1) : d1 > d0 + 0.003 ? 1 - tight : 1;
+          x = WS[o] + (x - WS[o]) * k; y = WS[o + 1] + (y - WS[o + 1]) * k; z = WS[o + 2] + (z - WS[o + 2]) * k; } }   // where she is in the junction the tube keeps its own wrap round her: the weld takes it neither onto her nor off her
       P[o] = x; P[o + 1] = y; P[o + 2] = z; } }
   { const rows = THR_W + 2, n = rows * cols * 3, N = gullet.geometry.attributes.normal.array, tmp = sphJunction.n || (sphJunction.n = new Float32Array(n));
     sbGridNormals(P.subarray(0, n), tmp, rows, cols, cols, 1, gullet.userData.nsign); N.set(tmp.subarray(0, (THR_W + 1) * cols * 3)); }
@@ -124,7 +129,6 @@ function sphJunction() {
   for (let c = 0; c < fc; c++) { const cf = Math.min(c * FUN_SUB, funWall.colsF - 1), o = (c * rows) * 3; S.colR(cf, THR_YJ - throatRing.position.y, q); FP[o] = q[0]; FP[o + 1] = THR_YJ; FP[o + 2] = q[1];
     FN[o] = FN[o + 3]; FN[o + 1] = FN[o + 4]; FN[o + 2] = FN[o + 5]; }
   fp.needsUpdate = true; fn.geometry.attributes.normal.needsUpdate = true;
-  teethSkin();
 }
 sphCollar(SPHW.thr); sphCollar(SPHW.car);
 window.__sph = SPHW; SPHW.iris = GROSS.iris; SPHW.teeth = teethRings; SPHW.stoCols = STO_W + 1; window.__stoDbg = () => ({ OF: STO_OF, EY: STO_EY });                                                           // (tools/stomach_check.js: the collars)
@@ -144,8 +148,10 @@ window.__sph = SPHW; SPHW.iris = GROSS.iris; SPHW.teeth = teethRings; SPHW.stoCo
       sk.f[v * 3 + 2] = sm(0.1, 0.03, lerp(restR(c0, y), restR(c1, y), f) - Math.hypot(x, z)); }   // (how much of it is root: the root rides the wall, the tip the ring as before)
     m.userData.skin = sk; } }
 const TEETH_K = new Float32Array(funWall.nF);
+const TEETH_T = { t: null, near: false };
 function teethSkin() {
-  const W = funWall, WS = W.WS, B = W.base, K = TEETH_K, np = W.rowsF;
+  const W = funWall, WS = W.WS, B = W.base, K = TEETH_K, np = W.rowsF, herNear = char.visible && BP.t !== null && BP.box[4] > -3.8 && BP.box[1] < 0.3;
+  if (W.lastT === TEETH_T.t && !herNear && !TEETH_T.near) { for (const ring of teethRings) ring.scale.set(1, 1, 1); return; } TEETH_T.t = W.lastT; TEETH_T.near = herNear;   // (once more as she leaves: the teeth held off her go back onto the wall)     // (the funnel has not moved and she is not in it: as last frame)
   for (let i = 0; i < W.nF; i++) { const o = i * 3, rb = Math.hypot(B[o], B[o + 2]); K[i] = rb > 1e-4 ? Math.hypot(WS[o], WS[o + 2]) / rb : 1; }
   const hb = BP.t !== null && char.visible ? [BP.box[0] - 0.12, BP.box[1] - 0.12, BP.box[2] - 0.12, BP.box[3] + 0.12, BP.box[4] + 0.12, BP.box[5] + 0.12] : null;
   for (const ring of teethRings) { if (!ring.visible) continue; const km = ring.scale.x; ring.scale.set(1, 1, 1);   // (pitAnim's whole-ring stretch, as the tips had it)
@@ -155,4 +161,14 @@ function teethSkin() {
         if (hb && Bs[o] * km + PIT.x > hb[0] && Bs[o] * km + PIT.x < hb[3] && Bs[o + 1] > hb[1] && Bs[o + 1] < hb[4] && Bs[o + 2] * km + PIT.z > hb[2] && Bs[o + 2] * km + PIT.z < hb[5] && bodySD(Bs[o] * km + PIT.x, Bs[o + 1], Bs[o + 2] * km + PIT.z) < 0.15) k = km;   // (where the wall closes onto her, a tooth by her keeps the ring's stretch: it is not drawn in onto her)
         A[o] = Bs[o] * k; A[o + 1] = Bs[o + 1]; A[o + 2] = Bs[o + 2] * k; }
       sk.P.needsUpdate = true; } }
+}
+/* per frame (gutAnim): both collars and the throat's junction, each only where it can matter: she is near it, or the lens is within 3.5 m of
+   it, or it has not been laid out since a seek (from farther off nothing of it shows, and the walls round it hardly move) */
+const SPH_SEEN = { thr: null, car: null };
+function sphUpdate(t) {
+  const c = cam.position, her = char.visible && BP.t !== null ? BP.box : null;
+  for (const k of ["thr", "car"]) { const S = SPHW[k], g = S.ring, near = her && !(g.position.y < her[1] - 1 || g.position.y > her[4] + 1), lt = SPH_SEEN[k];
+    if (near || c.distanceTo(g.position) < 3.5 || lt === null || Math.abs(t - lt) > 0.25) { sphCollarUpdate(S, k === "thr" ? gutS.thrSpr.x : gutS.carSpr.x); if (k === "thr") sphJunction(); SPH_SEEN[k] = t; }
+    else S.collar.mesh.visible = g.visible; }
+  teethSkin();                                                                // (every frame: it undoes pitAnim's whole-ring stretch)
 }

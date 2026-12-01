@@ -169,14 +169,15 @@ plane, each profile point standing off the wall as it is at its own height (`sph
 round the cardia), its lip through the lobes' inner edges, pads at the lobes and shallow creases between, painted with the gullet's lining
 mapped flat in the ring's frame. The lobes (still `ring.children`, for `lobesAvoid`, the fangs, the strands and the checks) keep their outer
 edge on that wall: `setSphincter` thins them back into the wall to open (it used to slide them out through it: discs round the outside of
-the tube), and `lobesAvoid` squeezes a lobe thinner (to `SPH_SX0`) before it would slide one out. **The cardia** sits across the gullet's mouth,
+the tube), and `lobesAvoid` squeezes a lobe thinner (to `SPH_SX0`; lower and narrower too) before it would slide one out, clear of her capsules
++ `BP.wp` + 3 cm. `sphUpdate` lays out a collar (and the throat's junction) only while she or the lens is near it. **The cardia** sits across the gullet's mouth,
 `CAR_M` 0.16 m short of its end, in the tube's frame (local +y up the tube; it was a level ring on the dome that cut through the tube's end).
 The stomach's **neck** is an elbow onto the gullet's end ring as the gullet has it THIS frame (`stoNeckLive`, `stoNeckPatch` while the stomach
 rests): the cap's far side onto the tube's top, its near side onto its underside (it went by bearing round the chamber's axis, which folded half
 the cap into the axis: a starburst of slivers); its rows on the ring ride the gullet's own clamp. **The throat junction** (`sphJunction`): the
 funnel ends, and the gullet starts, on the funnel's own ring at `THR_YJ` -3.55 (the gullet's first `THR_W` rows bend onto it). The funnel's
-**teeth** ride the wall (`teethSkin`: each vertex scales with the wall's own stretch where it sits; their roots are pressed inside the rest
-wall at load), the iris fangs fold along the wall and tuck back into their lobes when folded, the throat's glow disc stays inside the tube,
+**teeth** ride the wall (`teethSkin`: each vertex scales with the wall's own stretch where it sits, except within 0.15 m of her, where a tooth keeps
+the ring's stretch as before so it is never drawn in onto her; their roots are pressed inside the rest wall at load), the iris fangs fold along the wall and tuck back into their lobes when folded, the throat's glow disc stays inside the tube,
 and the mouths' mucus is anchored on the pads by the lip (12b `lobeAnchor`), so it snaps as they open instead of staying as bars across.
 `gut_check` counts teeth and fangs outside the tube too. `freecam_survey` has views at both sphincters inside and out (`thr_*`, `car_*`) and
 `sto_low`. **The stomach's tentacles** (12c): slower, heavier sway; lashes 1.7x as long, same peak; a reach takes 0.5 s, the coil winds on
