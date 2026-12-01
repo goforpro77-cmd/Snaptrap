@@ -45,7 +45,7 @@ function secondaryMotion(tt, main, P) {
   SEC.lastT = tt;
   SECG.on = escapeAt === null && tt > T_GULP + 0.3 && tt < T_FALL - 0.05; SECG.t = tt;
   if (SECG.on) { const s = herS(tt), tn = gulletCurve.getTangentAt(s); SECG.sq = 0.12 * gulSq(tt); SECG.wet = clamp(WEAR.wet, 0, 1); SECG.kick = 0.004 * gulJolt(tt); SECG.dx = -tn.x; SECG.dy = -tn.y; SECG.dz = -tn.z; }
-  SECG.soak = escapeAt === null && tt > T_SPLASH && tt < T_BLACK + 0.2 ? sm(T_SPLASH, T_SPLASH + 0.4, tt) : 0;   // in the stomach the tail and hair are soaked: heavy, held to the pose (they whipped through the clenching wall)
+  SECG.soak = escapeAt === null && tt > T_FALL - 0.15 && tt < T_BLACK + 0.2 ? sm(T_FALL - 0.15, T_FALL + 0.25, tt) : 0;   /* (from the drop, not the splash: freed of the tube's core at T_FALL, the wet tail whipped out through the gullet's mouth) */   // in the stomach the tail and hair are soaked: heavy, held to the pose (they whipped through the clenching wall)
   for (const c of SEC.chains) {
     const n = c.bones.length;
     if (reset || !c.ok) {   // seek: snap to the pose, then pre-roll half a second against the still pose so sag and settle are already there

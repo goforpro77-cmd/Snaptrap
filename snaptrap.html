@@ -6002,7 +6002,7 @@ function herM(t) {
         + 0.06 * sm(T_VALVE, T_VALVE + 0.8, t) + 0.42 * ssWarp(T_VALVE + 0.7, T_VALVE + 1.4, t) + 0.85 * ssWarp(T_VALVE + 1.4, T_DUCT + 0.1, t)
         + ductLurch(t)
         + 0.05 * sm(T_CHOKE, T_CHOKE + 1.3, t) + HER_M.release * sm(T_CHOKE + 1.3, T_CARDIA - 0.1, t);   // the choke holds her, then lets go and the wave drags her on to the cardia (one long drag)
-  for (let i = 0; i < CARD_D.length; i++) m += CARD_D[i] * ssWarp(T_CARDIA + i * GUL_BEAT2, T_CARDIA + (i + 1) * GUL_BEAT2, t);   // the last squeeze: a pump per body part
+  for (let i = 0; i < CARD_D.length; i++) m += CARD_D[i] * ssWarp(cardPumpT(i), cardPumpT(i + 1, true), t);   // the last squeeze: a pump per body part (held at the shut mouth until it opens)
   if (m > 0.04 && m < GUL_LEN - 0.04) m += 0.008 * Math.sin(t * 9) + 0.005 * Math.sin(t * 23) * pumpGrip(t) * sm(0.05, 0.3, gulSq(t));   // trembling in the grip, not sliding about
   return clamp(m, 0, GUL_LEN);
 }
@@ -6049,7 +6049,10 @@ const pumpGrip = (t) => { const q = gulBeatPh(t); return q < 0 ? sm(-0.06, 0, q)
 const pumpPush = (t) => { const q = pumpQ(t); return sm(0.12, 0.4, q) * (1 - sm(0.72, 1.0, q)); };
 const pumpPushOff = (t) => 0.85 + 0.6 * (1 - sm(0, 0.4, pumpQ(t)));
 const pumpOn = (t) => sm(T_GULP + 0.4, T_GULP + 0.6, t) * (1 - sm(T_SHOVE - 0.2, T_SHOVE, t) * (1 - sm(T_SLIP + 0.4, T_SLIP + 0.7, t))) * (1 - chokeSt(t)) * (1 - sm(T_FALL - 0.2, T_FALL, t));
-const CARD_OFF = [0.42, 0.3, 0.15, 0.0, -0.25, -0.25], CARD_D = [0.1, 0.12, 0.15, 0.18, 0.35, 0.45];   // CARD_D sums to GUL_LEN - HER_M.cardia (1.35)
+const CARD_OFF = [0.42, 0.3, 0.15, 0.0, -0.25, -0.25], CARD_D = [0.07, 0.09, 0.1, 0.1, 0.48, 0.51];   // CARD_D sums to GUL_LEN - HER_M.cardia (1.35)
+// the last squeeze's pump windows: four on her upper body, then she is held at the shut mouth (her feet must not pass it) until it opens at
+// T_SPHINCTER, and the last two pumps force her through and out before T_FALL (so her tail is out of the gullet before it lets go)
+const cardPumpT = (i, end) => i < 4 || (i === 4 && end) ? T_CARDIA + i * GUL_BEAT2 : lerp(T_SPHINCTER - 0.05, T_FALL - 0.2, (i - 4) / 2);   // (pump i runs cardPumpT(i) .. cardPumpT(i + 1, true))
 const cardRing = (t) => sm(T_CARDIA - 0.1, T_CARDIA + 0.1, t) * (1 - sm(T_SPHINCTER - 0.35, T_SPHINCTER + 0.1, t));
 const cardOff = (t) => { const g = clamp(pumpG(t) - pumpG(T_CARDIA), 0, CARD_OFF.length - 1), i = Math.min(CARD_OFF.length - 2, Math.floor(g)); return lerp(CARD_OFF[i], CARD_OFF[i + 1], g - i); };
 function ringAt(t, um) {
@@ -7107,7 +7110,7 @@ function secondaryMotion(tt, main, P) {
   SEC.lastT = tt;
   SECG.on = escapeAt === null && tt > T_GULP + 0.3 && tt < T_FALL - 0.05; SECG.t = tt;
   if (SECG.on) { const s = herS(tt), tn = gulletCurve.getTangentAt(s); SECG.sq = 0.12 * gulSq(tt); SECG.wet = clamp(WEAR.wet, 0, 1); SECG.kick = 0.004 * gulJolt(tt); SECG.dx = -tn.x; SECG.dy = -tn.y; SECG.dz = -tn.z; }
-  SECG.soak = escapeAt === null && tt > T_SPLASH && tt < T_BLACK + 0.2 ? sm(T_SPLASH, T_SPLASH + 0.4, tt) : 0;   // in the stomach the tail and hair are soaked: heavy, held to the pose (they whipped through the clenching wall)
+  SECG.soak = escapeAt === null && tt > T_FALL - 0.15 && tt < T_BLACK + 0.2 ? sm(T_FALL - 0.15, T_FALL + 0.25, tt) : 0;   /* (from the drop, not the splash: freed of the tube's core at T_FALL, the wet tail whipped out through the gullet's mouth) */   // in the stomach the tail and hair are soaked: heavy, held to the pose (they whipped through the clenching wall)
   for (const c of SEC.chains) {
     const n = c.bones.length;
     if (reset || !c.ok) {   // seek: snap to the pose, then pre-roll half a second against the still pose so sag and settle are already there
@@ -8892,7 +8895,7 @@ function stoNeckPatch() {
       the lens, and between the lens and her, stay open. -- */
 const GUL_NW = Math.max(3, Math.round(GUL_LEN / 1.42));                     // travelling waves, ~1.4 m apart, ~0.85 m/s (as before)
 function gulGoals(tt, g) {
-  const C = gulWall.cage, CR = C.CR, CC = C.CC, L = GUL_LEN, m = herM(tt), hug = sm(T_GULP, T_GULP + 0.5, tt) * (1 - sm(T_FALL - 0.15, T_FALL, tt)), sq = pulse(T_SQUEEZE, 1.0, tt);
+  const C = gulWall.cage, CR = C.CR, CC = C.CC, L = GUL_LEN, m = herM(tt), hug = sm(T_GULP, T_GULP + 0.5, tt) * (1 - sm(T_FALL + 0.15, T_FALL + 0.55, tt)) /* held on her till her trailing tail is out of the bottom */, sq = pulse(T_SQUEEZE, 1.0, tt);
   const gs = gulSq(tt), drv = gulDrive(tt), gb = mawBeat(tt, 1.4), ahead = hug * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER, tt)), cp = cam.position, cc = gulF.cc;
   const vSh = valveSh(tt), vHip = valveHip(tt), dSt = ductSt(tt), chS = chokeSt(tt), ring = Math.max(vSh, vHip, cardRing(tt)), mc = m - gulClampOff(tt);
   const wvA = Math.max(sm(T_SQUEEZE - 0.4, T_SQUEEZE, tt) * (1 - sm(T_SHOVE - 0.2, T_SHOVE + 0.2, tt)), sm(T_CARDIA - 0.4, T_CARDIA, tt) * (1 - sm(T_SPHINCTER - 0.4, T_SPHINCTER, tt)),
@@ -8927,7 +8930,7 @@ const GUL_MR = new Float32Array(gulWall.nF), GUL_RHO = new Float32Array(gulWall.
 const GUL_EX = new Float32Array(GUL_RADF + 1), GUL_EY = new Float32Array(GUL_RADF + 1), GUL_DROP = MAW_LO ? 0.022 : 0.016;   // per spoke: her exit, and that dilated round the ring
 /* how hard the gullet wraps onto her (0..1 of the way from its own goal in to her surface + GUL_MG): a snug grip all the way down, slammed
    fully home on each beat of the ring (gulBeat's fast attack), at the squeeze and when the ring behind her drives her on */
-const gulWrap = (t) => sm(T_GULP + 0.02, T_GULP + 0.4, t) * (1 - sm(T_FALL - 0.2, T_FALL, t)) * ((MAW_LO ? 0.97 : 0.92) + (MAW_LO ? 0.03 : 0.08) * Math.max(gulBeat(t) * sm(0.05, 0.3, gulSq(t)), pulse(T_SQUEEZE, 1.0, t), Math.min(1, gulDrive(t)), valveSh(t), valveHip(t), chokeSt(t), cardRing(t)));
+const gulWrap = (t) => sm(T_GULP + 0.02, T_GULP + 0.4, t) * (1 - sm(T_FALL + 0.1, T_FALL + 0.55, t)) * ((MAW_LO ? 0.97 : 0.92) + (MAW_LO ? 0.03 : 0.08) * Math.max(gulBeat(t) * sm(0.05, 0.3, gulSq(t)), pulse(T_SQUEEZE, 1.0, t), Math.min(1, gulDrive(t)), valveSh(t), valveHip(t), chokeSt(t), cardRing(t)));
 /* one vertex of flesh on its spring toward where the pass wants it (FP/FV at q, the target WS at o): critically damped at w, and never
    accelerated harder than FLESH_AMAX (a target that jumps half a metre in a frame, the neck let go by her body, is crossed in ~0.15 s) */
 const FLESH_AMAX = 70;

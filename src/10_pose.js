@@ -251,7 +251,7 @@ function herM(t) {
         + 0.06 * sm(T_VALVE, T_VALVE + 0.8, t) + 0.42 * ssWarp(T_VALVE + 0.7, T_VALVE + 1.4, t) + 0.85 * ssWarp(T_VALVE + 1.4, T_DUCT + 0.1, t)
         + ductLurch(t)
         + 0.05 * sm(T_CHOKE, T_CHOKE + 1.3, t) + HER_M.release * sm(T_CHOKE + 1.3, T_CARDIA - 0.1, t);   // the choke holds her, then lets go and the wave drags her on to the cardia (one long drag)
-  for (let i = 0; i < CARD_D.length; i++) m += CARD_D[i] * ssWarp(T_CARDIA + i * GUL_BEAT2, T_CARDIA + (i + 1) * GUL_BEAT2, t);   // the last squeeze: a pump per body part
+  for (let i = 0; i < CARD_D.length; i++) m += CARD_D[i] * ssWarp(cardPumpT(i), cardPumpT(i + 1, true), t);   // the last squeeze: a pump per body part (held at the shut mouth until it opens)
   if (m > 0.04 && m < GUL_LEN - 0.04) m += 0.008 * Math.sin(t * 9) + 0.005 * Math.sin(t * 23) * pumpGrip(t) * sm(0.05, 0.3, gulSq(t));   // trembling in the grip, not sliding about
   return clamp(m, 0, GUL_LEN);
 }
@@ -298,7 +298,10 @@ const pumpGrip = (t) => { const q = gulBeatPh(t); return q < 0 ? sm(-0.06, 0, q)
 const pumpPush = (t) => { const q = pumpQ(t); return sm(0.12, 0.4, q) * (1 - sm(0.72, 1.0, q)); };
 const pumpPushOff = (t) => 0.85 + 0.6 * (1 - sm(0, 0.4, pumpQ(t)));
 const pumpOn = (t) => sm(T_GULP + 0.4, T_GULP + 0.6, t) * (1 - sm(T_SHOVE - 0.2, T_SHOVE, t) * (1 - sm(T_SLIP + 0.4, T_SLIP + 0.7, t))) * (1 - chokeSt(t)) * (1 - sm(T_FALL - 0.2, T_FALL, t));
-const CARD_OFF = [0.42, 0.3, 0.15, 0.0, -0.25, -0.25], CARD_D = [0.1, 0.12, 0.15, 0.18, 0.35, 0.45];   // CARD_D sums to GUL_LEN - HER_M.cardia (1.35)
+const CARD_OFF = [0.42, 0.3, 0.15, 0.0, -0.25, -0.25], CARD_D = [0.07, 0.09, 0.1, 0.1, 0.48, 0.51];   // CARD_D sums to GUL_LEN - HER_M.cardia (1.35)
+// the last squeeze's pump windows: four on her upper body, then she is held at the shut mouth (her feet must not pass it) until it opens at
+// T_SPHINCTER, and the last two pumps force her through and out before T_FALL (so her tail is out of the gullet before it lets go)
+const cardPumpT = (i, end) => i < 4 || (i === 4 && end) ? T_CARDIA + i * GUL_BEAT2 : lerp(T_SPHINCTER - 0.05, T_FALL - 0.2, (i - 4) / 2);   // (pump i runs cardPumpT(i) .. cardPumpT(i + 1, true))
 const cardRing = (t) => sm(T_CARDIA - 0.1, T_CARDIA + 0.1, t) * (1 - sm(T_SPHINCTER - 0.35, T_SPHINCTER + 0.1, t));
 const cardOff = (t) => { const g = clamp(pumpG(t) - pumpG(T_CARDIA), 0, CARD_OFF.length - 1), i = Math.min(CARD_OFF.length - 2, Math.floor(g)); return lerp(CARD_OFF[i], CARD_OFF[i + 1], g - i); };
 function ringAt(t, um) {
