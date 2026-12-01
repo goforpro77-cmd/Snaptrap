@@ -289,7 +289,9 @@ function slvGulC(t, um) {
 }
 const slvBand = (um) => Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * um / SLV_LAM), 2.5);   // the muscle rings: bands fixed to the tube, SLV_LAM apart
 const _slCol = [1, 1, 1];
-const slvGulOn = (t) => sm(T_GULP + 0.5, T_GULP + 1.1, t) * (1 - sm(T_FALL - 0.4, T_FALL - 0.1, t));
+/* SLV_ON: the sleeve is R&D, not yet clip-clean (see docs): false leaves the gullet as it was */
+const SLV_ON = false;
+const slvGulOn = (t) => !SLV_ON ? 0 : sm(T_GULP + 0.5, T_GULP + 1.1, t) * (1 - sm(T_FALL - 0.4, T_FALL - 0.1, t));
 function slvGul(t) {
   const on = slvGulOn(t);
   if (!(on > 0) || !gutS.body) { slvHide(); return; }

@@ -484,6 +484,9 @@ along the wall sit among the teeth.
 
 ## The contact sleeve (12a1_sleeve.js)
 
+**Off by default (`SLV_ON = false`)**: with it on, clip_check still finds her through the sleeve (ears, pouch, tail where a bin had no sample
+or the hood / lens windows blend part way) and through the gullet's skin blended onto it, and gutAnim costs ~7 ms median detailed (3.7 before).
+
 Down the gullet the flesh is vacuum-sealed round her in contracting muscle rings by a separate, finer wall (`slvMesh`, 84 x 48 detailed,
 60 x 36 PS1) parametrised in HER body's coordinates: a tube along a smooth axis through her (head, neck, chest, hips, knees, ankles; both
 legs one bundle), not on the gullet's spokes from its centre line (those could never reach the side of her facing the centre). Each frame
