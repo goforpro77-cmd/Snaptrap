@@ -192,9 +192,9 @@ const FACE_TRACK = [
   [T_STAB + 0.7, "fury", 0.3, 0.6, { browSad: 0.6, jaw: 0.3, eyeX: -0.4, eyeY: -0.2, pupil: 0.5 }],   // the wall keeps the blade. She stares at her empty hand
   [T_CLENCH - 0.35, "breaking", 0.4, 0.7, { jaw: 0.3, eyeY: -0.3 }],
   [T_CLENCH + 0.3, "spent", 0.6, 0.8],                                     // "…it's getting tighter…"
-  [T_FLOOD - 0.02, "alarm", 0.14, 0.45],                                   // "What— it's wet— it's RISING—"
-  [T_FLOOD + 0.85, "burning", 0.12, 0.45],                                 // "It BURNS— it burns, it—"
-  [T_FLOOD + 1.6, "lastPlea", 0.18, 0.5],                                  // "*gasp*— please— PLEASE—"
+  [T_RISE - 0.02, "alarm", 0.14, 0.45],                                   // "What— it's wet— it's RISING—"
+  [T_RISE + 0.5, "burning", 0.12, 0.45],                                 // "It BURNS— it burns, it—"
+  [T_RISE + 0.88, "lastPlea", 0.18, 0.5],                                  // "*gasp*— please— PLEASE—"
   [T_STILL - 0.75, "fading", 0.3, 0.7],                                    // "…somebody…"
   [T_STILL - 0.22, "under", 0.12, 0.5],                                    // "*glk—*"
   [T_STILL + 0.45, "gone", 0.9, 0.9],

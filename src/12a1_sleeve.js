@@ -1,27 +1,28 @@
-/* ---------- the contact sleeve: the gut's flesh vacuum-sealed round her in contracting muscle rings ----------
-   The gullet's and the stomach's walls are grids of spokes out from a fixed axis / centre: they cannot reach the side of her that faces
-   it, and folded onto her they broke into shards. So round her there is a separate, finer wall, parametrised in HER body's own coordinates:
-   a tube along a smooth axis through her (head, neck, chest, hips, knees, ankles: both legs in one bundle), u along her body, theta round
-   it, SLV_NR x SLV_NT. Its shape every frame:
-     1. her drawn mesh, sampled (slvInit: a sparse set of her skinned and rigid vertices, one per ~2 cm cell, the outermost of each cell;
-        re-skinned on the CPU each frame) and binned by (u, theta): the largest radius per cell is her outline round the axis;
-     2. each ring of cells low-passed to a few Fourier harmonics and lifted until it clears every sample (slvProfile: a smooth drawstring,
-        never a spike), then rounded along u (a parabolic dilation + [1 2 1] blurs, never in past her);
-     3. the gap: from the tonic grip (SLV_GT) to the sealed grip of a pulse (SLV_GR on a muscle ring, SLV_GM on the stretched membrane
-        between, which sags out); the rings are bands fixed to the gut (SLV_LAM apart down the tube; in the stomach along her), their
-        contraction is the shared clock (10_pose PUMP API: the beat-locked wave down her + ringAt's grip and push, the valve / choke /
-        cardia rings; in the stomach 10b stoWave); her face keeps a window (SLV_FACE);
-     4. ends: past her head and feet (SLV_FL) the sleeve flares back out onto the wall it belongs to (the gullet's own simulated wall
-        at the same place and bearing; in the stomach the chamber wall), so it reads as the same flesh. In the gullet the tube's own wall
-        near her becomes the sleeve's outer skin (sleeve + SLV_THK), so from outside you see her form ringed by muscle.
-   Everything is a pure function of the frame's pose and the walls' simulated state (seek-safe). Shading: ring bands darker, the
-   stretched membrane paler (vertex colours), on the gullet's / stomach's own material.
+/* ---------- the contact sleeve: the gullet's flesh vacuum-sealed round her in contracting muscle rings ----------
+   The gullet's wall is a grid of spokes out from the tube's centre line: it cannot reach the side of her that faces it, and folded onto her
+   it broke into shards. So round her there is a separate, finer wall, parametrised in HER body's own coordinates: a tube along a smooth axis
+   through her (head, neck, chest, hips, knees, ankles: both legs in one bundle; legs folded back carry the axis on straight past the knees,
+   eased), u along her body, theta round it, SLV_NR x SLV_NT. Its shape every frame:
+     1. her drawn mesh, sampled (slvInit: one vertex per SLV_CELL cell of each mesh's rest shape, the outermost of the cell; ~10k, skinned
+        on the CPU each frame as the GPU does) and binned by (u, theta): the largest radius per cell is her outline round the axis;
+     2. each ring of cells: empty spokes bridged, a closing over +-2 spokes, [1 2 1] blurs that never come in past it, what a blur took off
+        a peak given back as a smooth swell (slvProfile); then the same along u (slvOutline). Never a spike, never in past a sample;
+     3. the gap: from the tonic grip (SLV_GT) to the sealed grip of a pulse (SLV_GR on a muscle ring, SLV_GM on the stretched membrane between,
+        which sags out by SLV_SAG); the rings are bands fixed to the tube (SLV_LAM apart), so she slides through them; their contraction is the
+        shared clock (10_pose PUMP API: a beat-locked wave down her on every pump, ringAt's grip and push, gulSq, the choke);
+     4. her head: the hood (slvHood) opens it over her head and down to her chin in front of her face; the lens (slvLens) keeps it off
+        itself and off its line to her face. Past her feet it flares back onto the gullet's own simulated wall (SLV_FL), and only inside
+        the stretch SLV_GA .. SLV_GB (clear of both sphincters): anywhere its presence is < 1 it is blended onto that wall's point at the
+        same place and bearing. The gullet's own wall near her becomes the sleeve's outer skin (sleeve + SLV_THK, slvGulSkin), so from
+        outside you see her form ringed by muscle and the two never cross.
+   Everything is a pure function of the frame's pose and the gullet's simulated state (seek-safe). Shading: ring bands darker, the stretched
+   membrane paler (vertex colours), on the gullet's own material. (A stomach version, the same tube round her through the clench, was
+   tried and left out: her limbs flung wide by the tentacles blew it into lobes and fins and hid her from every lens.)
      slvGul(t)      gulPass's write pass, before the gullet is shown: lays the sleeve round her and the gullet's skin onto it
-     slvSto(t)      after stoPass: the sleeve in the stomach (the clench)
      slvHide()      nothing of her to wrap ---------- */
 const SLV_NT = MAW_LO ? 36 : 48, SLV_NC = SLV_NT + 1, SLV_NR = MAW_LO ? 60 : 84, SLV_N = SLV_NR * SLV_NC, SLV_NH = MAW_LO ? 4 : 5;
 const SLV_GT = 0.022, SLV_GM = 0.008, SLV_GR = MAW_LO ? 0.004 : 0.001, SLV_SAG = 0.006;   // gaps off her drawn surface: tonic; at a pulse on the membrane / on a ring
-const SLV_FL = 0.26, SLV_THK = 0.028, SLV_LAM = 0.15, SLV_FACE = 0.055, SLV_CELL = MAW_LO ? 0.026 : 0.02;
+const SLV_FL = 0.26, SLV_THK = 0.028, SLV_LAM = 0.15, SLV_FACE = 0.055, SLV_CELL = MAW_LO ? 0.03 : 0.025;
 const slvMesh = (() => {
   const g = new THREE.BufferGeometry(), I = [];
   for (let i = 0; i < SLV_NR - 1; i++) for (let j = 0; j < SLV_NT; j++) { const a = i * SLV_NC + j, b = a + 1, c = a + SLV_NC, d = c + 1; I.push(a, c, b, b, c, d); }
@@ -122,7 +123,7 @@ function slvProject() {
     if (K[i] < 0) continue; const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
     // from the last sample's segment (samples of one mesh lie together), downhill; then a coarse check that no far segment is nearer
     let d = seg(k, x, y, z); for (;;) { if (k > 0) { const e = seg(k - 1, x, y, z); if (e < d) { d = e; k--; continue; } } if (k < SLV_K - 2) { const e = seg(k + 1, x, y, z); if (e < d) { d = e; k++; continue; } } break; }
-    for (let q = 0; q < SLV_K - 1; q += 3) if (Math.abs(q - k) > 2) { const e = seg(q, x, y, z); if (e < d - 1e-6) { d = e; k = q; for (;;) { if (k > 0) { const e2 = seg(k - 1, x, y, z); if (e2 < d) { d = e2; k--; continue; } } if (k < SLV_K - 2) { const e2 = seg(k + 1, x, y, z); if (e2 < d) { d = e2; k++; continue; } } break; } } }
+    for (let q = 0; q < SLV_K - 1; q += 5) if (Math.abs(q - k) > 3) { const e = seg(q, x, y, z); if (e < d - 1e-6) { d = e; k = q; for (;;) { if (k > 0) { const e2 = seg(k - 1, x, y, z); if (e2 < d) { d = e2; k--; continue; } } if (k < SLV_K - 2) { const e2 = seg(k + 1, x, y, z); if (e2 < d) { d = e2; k++; continue; } } break; } } }
     const o = k * 3, ax = X.p[o], ay = X.p[o + 1], az = X.p[o + 2], bx = X.p[o + 3] - ax, by = X.p[o + 4] - ay, bz = X.p[o + 5] - az, l2 = bx * bx + by * by + bz * bz || 1e-9;
     const f = clamp(((x - ax) * bx + (y - ay) * by + (z - az) * bz) / l2, 0, 1), dx = x - ax - bx * f, dy = y - ay - by * f, dz = z - az - bz * f;
     const Nx = lerp(X.n[o], X.n[o + 3], f), Ny = lerp(X.n[o + 1], X.n[o + 4], f), Nz = lerp(X.n[o + 2], X.n[o + 5], f), Bx = lerp(X.b[o], X.b[o + 3], f), By = lerp(X.b[o + 1], X.b[o + 4], f), Bz = lerp(X.b[o + 2], X.b[o + 5], f);
@@ -192,8 +193,8 @@ function slvRows(tubeW) {
   for (let r = 0; r < SLV_NR; r++) { const s = a + r * SLV.ds; slvAxisAt(s, _slF); SLV.F.set(_slF, r * 12); SLV.W[r] = sst(pres(s)); }
   return slvOutline();
 }
-/* her face's window: in a narrow cone in front of her face, from her brow to her chin, the sleeve is not there (it goes back to the wall it
-   belongs to), and round it it stands off further (SLV_FACE): her face stays to the lens */
+/* the hood: over her head the sleeve is open; it closes round the back of her head and neck, and only below her chin in front of her face
+   (where it closes it stands off her face further, SLV_FACE): her face stays to the lens up the tube and to the shots in front of her */
 const SLV_HOOD = { sh: 0, sn: 0, thf: 0 };
 function slvSOf(x, y, z) {
   const X = SLV_AX; let bd = 1e9, bs = 0;
@@ -233,7 +234,12 @@ function slvLay(gap, own, matCol) {
       const rad = H2[r * NT + jj] + gap(r, jj, th), v = r * SLV_NC + j, o = v * 3; R[v] = rad;
       let x = F[f] + dx * rad, y = F[f + 1] + dy * rad, z = F[f + 2] + dz * rad;
       const wl = w * slvLens(x, y, z);
-      if (wl < 1) { _slD.set(dx, dy, dz); own(r, jj, _slD, _slO); x = _slO.x + (x - _slO.x) * wl; y = _slO.y + (y - _slO.y) * wl; z = _slO.z + (z - _slO.z) * wl; }
+      if (wl < 1) { _slD.set(dx, dy, dz); own(r, jj, _slD, _slO); x = _slO.x + (x - _slO.x) * wl; y = _slO.y + (y - _slO.y) * wl; z = _slO.z + (z - _slO.z) * wl;
+        // (a chord between the wall and the sleeve can pass in through her: never nearer her axis than her outline on its own bearing)
+        let vx = x - F[f], vy = y - F[f + 1], vz = z - F[f + 2]; const al = vx * F[f + 3] + vy * F[f + 4] + vz * F[f + 5]; vx -= al * F[f + 3]; vy -= al * F[f + 4]; vz -= al * F[f + 5];
+        const ri = hyp3(vx, vy, vz), tb = Math.atan2(vx * F[f + 9] + vy * F[f + 10] + vz * F[f + 11], vx * F[f + 6] + vy * F[f + 7] + vz * F[f + 8]), xb = (((tb / (2 * Math.PI)) % 1) + 1) % 1 * NT, j0 = Math.floor(xb) % NT;
+        const need = Math.max(H2[r * NT + j0], H2[r * NT + (j0 + 1) % NT]) + SLV_GR + 0.002;
+        if (ri < need && ri > 1e-5) { const k = need / ri - 1; x += vx * k; y += vy * k; z += vz * k; } }
       P[o] = x; P[o + 1] = y; P[o + 2] = z; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; if (z < bz0) bz0 = z; if (z > bz1) bz1 = z;
       UV[v * 2] = SLV.UM[r]; UV[v * 2 + 1] = j / NT;
       const k = matCol(r, jj); CO[o] = k[0]; CO[o + 1] = k[1]; CO[o + 2] = k[2]; } }
@@ -283,8 +289,9 @@ function slvGulC(t, um) {
 }
 const slvBand = (um) => Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * um / SLV_LAM), 2.5);   // the muscle rings: bands fixed to the tube, SLV_LAM apart
 const _slCol = [1, 1, 1];
+const slvGulOn = (t) => sm(T_GULP + 0.5, T_GULP + 1.1, t) * (1 - sm(T_FALL - 0.4, T_FALL - 0.1, t));
 function slvGul(t) {
-  const on = sm(T_GULP + 0.5, T_GULP + 1.1, t) * (1 - sm(T_FALL - 0.4, T_FALL - 0.1, t));
+  const on = slvGulOn(t);
   if (!(on > 0) || !gutS.body) { slvHide(); return; }
   slvSkin(); slvAxis(true); slvProject();
   // the tube's metre along the spine (the window it may lie in)
@@ -326,7 +333,9 @@ function slvGulSkin() {
     for (let j = 0; j < per; j++) { const o = (i * cols + j) * 3, dx = base[o] - cx, dy = base[o + 1] - cy, dz = base[o + 2] - cz;
       const th = Math.atan2(dx * _slQ[9] + dy * _slQ[10] + dz * _slQ[11], dx * _slQ[6] + dy * _slQ[7] + dz * _slQ[8]), ct = Math.cos(th), st = Math.sin(th), rad = slvSampleR(s, th) + SLV_THK;
       const ox = _slQ[0] + (ct * _slQ[6] + st * _slQ[9]) * rad, oy = _slQ[1] + (ct * _slQ[7] + st * _slQ[10]) * rad, oz = _slQ[2] + (ct * _slQ[8] + st * _slQ[11]) * rad;
-      const ww = w * slvHood(s, th) * slvLens(ox, oy, oz); WS[o] += (ox - WS[o]) * ww; WS[o + 1] += (oy - WS[o + 1]) * ww; WS[o + 2] += (oz - WS[o + 2]) * ww; }
+      const ww = w * slvHood(s, th) * slvLens(ox, oy, oz); WS[o] += (ox - WS[o]) * ww; WS[o + 1] += (oy - WS[o + 1]) * ww; WS[o + 2] += (oz - WS[o + 2]) * ww;
+      if (ww > 0 && ww < 0.999 && bodySD(WS[o], WS[o + 1], WS[o + 2]) < GUL_MG) { _slP.set(WS[o], WS[o + 1], WS[o + 2]); bodyPushOut(_slP, GUL_MG); WS[o] = _slP.x; WS[o + 1] = _slP.y; WS[o + 2] = _slP.z; } }   // (part way between: never through her)
     const o0 = i * cols * 3, oe = (i * cols + per) * 3; WS[oe] = WS[o0]; WS[oe + 1] = WS[o0 + 1]; WS[oe + 2] = WS[o0 + 2];
   }
 }
+

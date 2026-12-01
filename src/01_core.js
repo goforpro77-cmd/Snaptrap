@@ -33,7 +33,9 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       CARDIA_X = 1.4,
       T_SPHINCTER = 38.3 + CARDIA_X, T_FALL = 39.1 + CARDIA_X, T_SPLASH = 39.45 + CARDIA_X, T_POUND = 40.4 + CARDIA_X, T_STAB = 42.0 + CARDIA_X, T_CLENCH = 43.3 + CARDIA_X,
       T_FLOOD = 44.5 + CARDIA_X, T_STILL = 47.0 + CARDIA_X, T_BLACK = 48.0 + CARDIA_X, T_BONES = 48.8 + CARDIA_X, T_BONES_END = 52.4 + CARDIA_X, T_AFTER = 53.0 + CARDIA_X,
-      T_CARD = 56.0 + CARDIA_X, T_STATS = 58.0 + CARDIA_X, T_END = 62.4 + CARDIA_X;
+      T_CARD = 56.0 + CARDIA_X, T_STATS = 58.0 + CARDIA_X, T_END = 62.4 + CARDIA_X,
+      // the clench comes before the flood: the walls seal onto her while the acid is still low (T_CLENCH .. T_RISE), then it rises
+      T_RISE = T_FLOOD + 0.7;
 const CHAPTERS = [[0, "I", "THE CLEARING"], [T_BURST, "II", "THE HUNT"], [T_EDGE, "III", "THE MAW"], [T_IN, "IV", "THE SWALLOW"], [T_BONES + 0.3, "", "LATER"]];
 const STYLES = {
   obra:      { id: 0,  fog: 0x000000, filter: "nearest" },
@@ -102,8 +104,8 @@ const BARKS = [
   [T_CARDIA + 0.75, T_CARDIA + 1.05, "*nnngh—*"], [T_SPHINCTER - 0.4, T_SPHINCTER - 0.22, "*hah—*"],
   [T_SPHINCTER - 0.1, T_SPHINCTER + 0.6, "…oh no. Oh no, what is that—"], [T_SPLASH + 0.45, T_SPLASH + 0.95, "*cough* …no. No no no no."],
   [T_POUND + 0.2, T_POUND + 0.9, "LET ME OUT— LET ME OUT—"], [T_POUND + 1.0, T_POUND + 1.4, "SOMEBODY—"], [T_STAB - 0.5, T_STAB - 0.1, "…my machete—"], [T_STAB + 0.1, T_STAB + 0.6, "DIE— just DIE—"],
-  [T_CLENCH + 0.5, T_CLENCH + 1.2, "…it's getting tighter…"], [T_FLOOD + 0.1, T_FLOOD + 0.7, "What— it's wet— it's RISING—"], [T_FLOOD + 0.9, T_FLOOD + 1.4, "It BURNS— it burns, it—"],
-  [T_FLOOD + 1.7, T_FLOOD + 2.1, "*gasp*— please— PLEASE—"], [T_STILL - 0.65, T_STILL - 0.25, "…somebody…"], [T_STILL - 0.2, T_STILL + 0.15, "*glk—*"],
+  [T_CLENCH + 0.5, T_CLENCH + 1.4, "…it's getting tighter…"], [T_RISE, T_RISE + 0.5, "What— it's wet— it's RISING—"], [T_RISE + 0.55, T_RISE + 0.9, "It BURNS— it burns, it—"],
+  [T_RISE + 0.92, T_STILL - 0.67, "*gasp*— please— PLEASE—"], [T_STILL - 0.65, T_STILL - 0.25, "…somebody…"], [T_STILL - 0.2, T_STILL + 0.15, "*glk—*"],
 ];
 const ESC_BARKS = [[0.15, 0.9, "GET OFF!"], [4.0, 5.2, "…not today."], [6.4, 7.6, "…not today."]];
 const CLAW_BARKS = [[0.1, 0.8, "RRAAGH—"], [1.5, 2.2, "…ha…"], [3.1, 4.3, "…ha. …ha ha…"], [5.5, 7.0, "…I'm keeping the tooth."]];

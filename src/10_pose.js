@@ -477,7 +477,7 @@ function swallowPose(P, t) {
   const top = gulletCurve.getPointAt(1), dTop = gulletCurve.getTangentAt(0.98).negate();
   const shrink = 1 - 0.2 * clench;
   const landP = STO.clone().addScaledVector(away, 0.18).setY(POOL_Y0 + 0.42), wallP = STO.clone().addScaledVector(away, -0.72 * shrink).addScaledVector(side, 0.05).setY(POOL_Y0 + 0.56);
-  const flood = sm(T_FLOOD, T_FLOOD + 0.9, t), under = sm(T_STILL - 1.0, T_STILL - 0.2, t);
+  const flood = sm(T_RISE, T_RISE + 0.9, t), under = sm(T_STILL - 1.0, T_STILL - 0.2, t);
   P.hip.copy(top).lerp(landP, fall); P.hip.y = lerp(top.y, landP.y, fall * fall); P.hip.lerp(wallP, crawl);
   const Qf = {}; orientAlong(Qf, dTop, true);
   const kneelYaw = awayYaw + Math.PI;

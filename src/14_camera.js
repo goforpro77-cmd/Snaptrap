@@ -87,8 +87,8 @@ function shotList(t, P) {
     ["The stab: it feels that", T_STAB - 0.05, () => [stoCam(-0.2, -0.84, -0.06, t), face(0.75, 0.45)], 0],
     ["Die, just die (her face)", T_STAB + 0.22, () => [stoCam(-1.14 + 0.05 * sm(T_STAB + 0.22, T_CLENCH, t), -0.42, 0.22, t), face(0.8, 0.45)], 0],
     ["The walls close in", T_CLENCH + 0.1, () => [stoCam(-0.6 + 0.12 * sm(T_CLENCH + 0.1, TNB.roll0, t), 0.9, Math.max(-0.1, pool + 0.24), t), face(0.6, 0.3)], 0],   // side on to the haul: she looks back over this shoulder at what has her ankles
-    ["The acid rises (wide)", T_FLOOD - 0.3, () => [stoCam(0.38 - 0.08 * sm(T_FLOOD - 0.3, T_FLOOD + 1.3, t), 0.8, pool + 0.3, t), face(0.7, 0.35)], 0],   // she has rolled over and sat up, facing the far end: three-quarter front, off the line of the ankle tentacles
-    ["Chin up (at the surface)", T_FLOOD + 1.3, () => [stoCam(0.22, -0.6, pool + 0.15, t), headW()], 0],
+    ["The acid rises (wide)", T_FLOOD - 0.3, () => [stoCam(0.38 - 0.08 * sm(T_FLOOD - 0.3, T_RISE + 1.0, t), 0.8, pool + 0.3, t), face(0.7, 0.35)], 0],   // she has rolled over and sat up, facing the far end: three-quarter front, off the line of the ankle tentacles
+    ["Chin up (at the surface)", T_RISE + 0.75, () => [stoCam(0.22, -0.6, pool + 0.15, t), headW()], 0],
     ["The surface closes (from above)", T_STILL - 0.9, () => [stoCam(0.25, -0.2, Math.max(pool + 0.3, 0.5), t), wp(R.head)], 0],
     ["Under", T_STILL - 0.05, () => [STO.clone().addScaledVector(away, 0.12).addScaledVector(side, -0.04).add(up(0.14)), wp(R.head).add(up(0.02))], 0],   // under the surface, in front of her face, above her knees
     ["Later: the chamber, flooded", T_BONES, () => [STO.clone().addScaledVector(away, 0.95 - 0.45 * sm(T_BONES, T_BONES_END, t)).addScaledVector(side, 0.35 - 0.1 * sm(T_BONES, T_BONES_END, t)).setY(poolYAt(t) + 0.3 - 0.08 * sm(T_BONES, T_BONES_END, t)), bones.position.clone().add(up(0.12))], 0],

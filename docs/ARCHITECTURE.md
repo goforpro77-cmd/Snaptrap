@@ -15,7 +15,7 @@ suffix to slot between existing ones (e.g. `08a_physics.js` runs after `08_chara
 | 03_audio.js | procedural audio (one-shot effects, beds driven by her panic and the stomach) | lead |
 | 04_textures.js, 04a_env_textures.js, 05_renderer.js, 06_environment.js, 06a_ruins.js, 06b_jungle.js, 06c_vista.js, 15_post.js, 16_sky.js | ground, foliage, temple ruins and stone face, waterfall vista, dusk sky, lights, post | environment |
 | 03z_ps1_paint.js, 05z_ps1_world.js, 16a_ps1_finish.js | the PS1 set: palette texture painter (`ps1Tex`, `PT.*`), the low-poly world builders (`ps1Ground/Ruins/Jungle/Vista/Waterfall/Sky`), the scene-wide finish pass + `window.__ps1` tunables | environment |
-| 07_maw.js, 07a_gut.js, 07c_maw_gross.js, 07d_sphincters.js, 12_maw_anim.js, 12a_gut_anim.js, 12b_strands.js, 12d_gut_fluids.js | the pit maw (lip flaps, lip, jaws, teeth, funnel), throat, gullet, stomach, the sphincters' collars and junctions (07d), the maw's growths, crust, debris, veil, feelers and their skin, their soft-body animation, sap strands, the labyrinth's glands / drips / mist / smoke and her wrist lamp (12d) | creature |
+| 07_maw.js, 07a_gut.js, 07c_maw_gross.js, 07d_sphincters.js, 12_maw_anim.js, 12a_gut_anim.js, 12a1_sleeve.js, 12b_strands.js, 12d_gut_fluids.js | the pit maw (lip flaps, lip, jaws, teeth, funnel), throat, gullet, stomach, the sphincters' collars and junctions (07d), the maw's growths, crust, debris, veil, feelers and their skin, their soft-body animation, sap strands, the labyrinth's glands / drips / mist / smoke and her wrist lamp (12d) | creature |
 | 08_character.js, 08a_char_body.js, 08b_char_head.js, 08c_char_gear.js, 11_apply_pose.js, 11a_char_physics.js | the serval explorer: rig, textures, body, head, gear, spring physics | character |
 | 11c_face.js | `FACE`, the facial performance (expressions, blinks, gaze, lip flaps), posing the head's face rig from it | expression |
 | 11b_body_proxy.js | her body as capsules (`BP`, `updateBodyProxy()`), the flesh walls' clamp helpers, keeping her inside the gut (`herContain`), the sphincter lobes giving way; API at the top of the file | character / creature |
@@ -481,3 +481,26 @@ along the wall sit among the teeth.
   (`softC`), in a dim colour (with the hard glint they read as bright needles and bars).
 * **Shots**: "Shoved on" is from up the tube, off to her face side (it looked up her legs from under her boots); "The last squeeze" is now
   two shots: on her bowed head and the ring from up the tube, aimed at her head, then "(her face)" from `T_CARDIA` + 1.3 as her face comes up.
+
+## The contact sleeve (12a1_sleeve.js)
+
+Down the gullet the flesh is vacuum-sealed round her in contracting muscle rings by a separate, finer wall (`slvMesh`, 84 x 48 detailed,
+60 x 36 PS1) parametrised in HER body's coordinates: a tube along a smooth axis through her (head, neck, chest, hips, knees, ankles; both
+legs one bundle), not on the gullet's spokes from its centre line (those could never reach the side of her facing the centre). Each frame
+(`slvGul`, from `gulPass`'s write pass, before the gullet is shown): her drawn mesh is sampled (`slvInit`: ~10k of her vertices, the outermost
+per 2 cm cell, skinned on the CPU), binned by (u, theta) round the axis, each ring of bins smoothed into a drawstring that never comes in past
+a sample (closing + lifted blurs, `slvProfile`), the same along her (`slvOutline`), then the gap added: tonic `SLV_GT` 22 mm, at a pulse
+`SLV_GR` 1 mm on a muscle ring and `SLV_GM` 8 mm (+ `SLV_SAG`) on the membrane between. The rings are bands fixed to the tube every
+`SLV_LAM` 0.15 m (she slides through them); their contraction is the PUMP API (a beat-locked wave down her each pump, `ringAt`, `gulSq`,
+`chokeSt`). Ring bands are shaded darker, the stretched membrane paler. Her head: `slvHood` leaves it open over her head and down to her chin
+in front of her face; `slvLens` keeps it off the lens and off the line from the lens to her face. Past her feet it flares back onto the
+gullet's own simulated wall (`SLV_FL`), and it only lies between `SLV_GA` and `SLV_GB` down the tube (clear of both sphincters); wherever its
+presence is < 1 it is blended onto the gullet's point at the same place and bearing. The gullet's own wall near her becomes the sleeve's
+outer skin (`slvGulSkin`: sleeve + `SLV_THK` 28 mm), so the two never cross and from outside the tube you see her form ringed by muscle.
+All a pure function of the pose and the gullet's state (seek-safe). `tools/sleeve_check.js` measures it against her drawn mesh (gap at a
+pulse on rings / membrane, tonic, snaps of its radius at fixed points of her body, Laplacian / dihedral); `clip_check` counts it as a wall
+(`sleeve`, never excused by another wall); `--at t --pre t0` there walks to a step as the full run does.
+A stomach version of the same tube was tried and left out: through the clench her limbs are flung wide by the tentacles, which blew it into
+lobes and fins and hid her from every lens. **The clench comes before the flood** (`T_RISE` = `T_FLOOD` + 0.7, 01_core.js): the acid stays
+low through the first crushing holds (`poolYAt`), then rises faster to the same level; the flood's captions, face beats, audio cues, pool
+rings, her flood pose term and the "Chin up" shot moved with it.

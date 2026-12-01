@@ -6,7 +6,7 @@ const STO = PIT.clone().addScaledVector(away, -3.2).setY(-7.3);
 const STO_R = new V(1.55, 1.05, 1.3);
 const STO_TOP = STO.clone().add(new V(0, STO_R.y - 0.08, 0));
 const POOL_Y0 = STO.y - 0.58;
-const poolYAt = (t) => t >= T_BLACK ? POOL_Y0 + 0.2 : POOL_Y0 + 0.3 * sm(T_CLENCH, T_FLOOD, t) + 0.8 * sm(T_FLOOD, T_STILL + 0.2, t);
+const poolYAt = (t) => t >= T_BLACK ? POOL_Y0 + 0.2 : POOL_Y0 + 0.05 * sm(T_CLENCH, T_RISE, t) + 1.05 * sm(T_RISE, T_STILL + 0.2, t);   // (low through the clench: it rises after, T_RISE)
 /* the gullet: down from the throat as before, then the labyrinth: one full turn of a descending coil (a ridged duct that winds round under
    the clearing, past side chambers and folds), then on over the stomach's dome to the second mouth. Its points are in the pit's frame
    (toward her camp, across, height); the coil passes ~1.1 m over its own lower run. Everything along it is measured in metres
