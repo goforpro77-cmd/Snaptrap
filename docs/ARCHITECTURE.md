@@ -97,6 +97,16 @@ the last squeeze (shoulders, then hips) into the second mouth, `T_SPHINCTER` 38.
 `T_BONES_END` 52.4, `T_AFTER` 53.0, `T_CARD` 56.0, `T_STATS` 58.0, `T_END` 62.4. Every later beat (TNB, CUES, WEAR, shots, FACE_TRACK) is written
 against these constants: re-time by moving a constant, never by editing a number downstream. The tools read the constants from the page
 (`window.__st.dbg.T`, `dbg.world.T_ALL`) for their default windows.
+**The pump (stick-slip, 10_pose.js PUMP API)**: one clock for her progress and the walls. `PUMP_MARKS` (the gulp's pumps through the throat ring
+every 0.5 s from `T_GULP` + 0.5, then `GUL_SEQ`'s beats; an outgoing beat within 0.6 of a period of the next sequence is dropped), `pumpX` /
+`pumpQ` / `pumpLen`, `pumpGrip` (the ring AT her clamps: held 0.12 s, released by 0.34 s), `pumpPush` / `pumpPushOff` (the ring BEHIND her,
+closing from 1.45 m to 0.85 m above her hips through the surge), `ssWarp(ta, tb, t)` (like `sm` but advancing only in the pumps' surges, q 0.25..0.92),
+`ringAt(t, metres)` (the pump's contraction 0..1 along the tube), `cardRing` / `cardOff` / `CARD_OFF` / `CARD_D` (the last squeeze's ring rides
+down her one body part per 0.7 s pump: shoulders, chest, waist, hips, thighs). `gulBeatPh` / `gulBeat` / `gulSq` / `gulDrive` and 12a `gulGoals`
+read it; `window.__st.dbg.pump` exposes it. `CARDIA_X` (01_core.js, 1.4 s) lengthens the last squeeze by two pumps: `T_SPHINCTER` and every
+later constant are 1.4 s later than the numbers above (T_SPHINCTER 39.7, T_FALL 40.5, T_CLENCH 44.7, T_BLACK 49.4, T_END 63.8); 0 restores them.
+**Her weight in the clench** (10b `stoHeavy`): her trunk is the keyed fight through a causal 2nd-order low-pass (8 rad/s, damping 0.72),
+memoised on a 1/60 s grid; the stomach's wave clock (`stoWave`, `STO_CP` ...) lives in 10b so her effort (shoving out in each hold) reads it.
 **The gullet's shape** (07a): down from the throat as before, then one full turn of a descending coil (`GUL_COIL`, radius 1.05 m; it passes ~1.1 m
 over its own lower run), then over the stomach's dome to the second mouth: `GUL_LEN` ~10.7 m (the old one was `GUL_L0` 4.26 m; `GUL_XL` is the
 ratio, and the shown / fine / cage rows, the rings' spacing, the lumps and the paint's UVs scale with it). Landmarks are in metres down the tube:
