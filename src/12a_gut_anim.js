@@ -17,7 +17,7 @@ const gulF = (() => {
     // the duct's ribs: past the valve the rings stand up taller and closer (a ridged, biomechanical duct), tallest through the folds
     rib[i] = sm(VALVE_M + 0.3, VALVE_M + 0.9, m) * (1 - sm(GUL_LEN - 1.6, GUL_LEN - 1.1, m)) * (0.55 + 0.45 * Math.exp(-Math.pow((m - (FOLDS_M[0] + FOLDS_M[1]) / 2) / 0.6, 2)));
     for (let j = 0; j < cols; j++) { const th = (j / (cols - 1)) * Math.PI * 2, vi = i * cols + j, o = vi * 3;
-      ring[vi] = Math.max(gulRing(uo), rib[i] * Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * m * 5.2), 6)) * GUT_SCULPT; fold[vi] = gulFold(th, uo) * GUT_SCULPT;
+      ring[vi] = Math.max(gulRing(uo), rib[i] * Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * m * 5.2), 3)) * GUT_SCULPT; fold[vi] = Math.pow(gulFold(th, uo), 0.55) * GUT_SCULPT;   // rounded crests, not knife-edges
       // the side chambers: the wall bulges out into a blind sac, its bearing taken in the tube's own frame (0 above her face, +pi/2 across)
       const dx = base[o] - c.x, dy = base[o + 1] - c.y, dz = base[o + 2] - c.z, ph = Math.atan2(dx * bn.x + dy * bn.y + dz * bn.z, dx * gu.x + dy * gu.y + dz * gu.z);
       let pk = 0; for (const [pm, pa, pw, pl, pd] of GUL_POCKETS) { const da = Math.atan2(Math.sin(ph - pa), Math.cos(ph - pa)), x = (m - pm) / pl, y = da / pw; if (Math.abs(x) < 1.6 && Math.abs(y) < 1.6) pk = Math.max(pk, pd * Math.exp(-(x * x + y * y) * 1.6) * (1 - 0.25 * Math.exp(-x * x * 5) * Math.exp(-y * y * 5))); }
@@ -102,6 +102,7 @@ function gulGoals(tt, g) {
   }
 }
 /* the gullet's fine grid: skin, sculpt (rings bunch and folds deepen where it contracts), clamp out past her */
+const GUL_MR = new Float32Array(gulWall.nF), GUL_RHO = new Float32Array(gulWall.nF);   // per fine vertex: how far out it must stay (where its spoke leaves her), its radius (the smoothing pass)
 const GUL_EX = new Float32Array(GUL_RADF + 1), GUL_EY = new Float32Array(GUL_RADF + 1), GUL_DROP = MAW_LO ? 0.022 : 0.016;   // per spoke: her exit, and that dilated round the ring
 /* how hard the gullet wraps onto her (0..1 of the way from its own goal in to her surface + GUL_MG): a snug grip all the way down, slammed
    fully home on each beat of the ring (gulBeat's fast attack), at the squeeze and when the ring behind her drives her on */
@@ -109,7 +110,7 @@ const gulWrap = (t) => sm(T_GULP + 0.02, T_GULP + 0.4, t) * (1 - sm(T_FALL - 0.2
 function gulPass(t, write) {
   const W = gulWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, RG = gulF.ring, FD = gulF.fold, GC = gulF.C, GT = gulF.T, LU = gulF.lump, PK = gulF.pok;
   const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93), EX = GUL_EX, EY = GUL_EY, wrap0 = near ? gulWrap(t) : 0;
-  let r0 = 1e9, r1 = -1;
+  let r0 = 1e9, r1 = -1, w0 = 1e9, w1 = -1;
   for (let i = 0; i < rows; i++) {
     const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], dc = hyp3(cx - cp.x, cy - cp.y, cz - cp.z), kLens = dc < 0.45 ? Math.min(1, (dc + 0.16) * iR) : 0, nr = W.nodeRow[i] * CC;
     const nL = near && bodyNear(cx, cy, cz, GUL_MG) < GUL_R + 0.2 ? capsAcrossPlane(cx, cy, cz, GT[i * 3], GT[i * 3 + 1], GT[i * 3 + 2], GUL_MG + 0.05) : 0;   // the capsules that cross this ring's plane
@@ -120,18 +121,22 @@ function gulPass(t, write) {
     if (nL) {
       for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3; EX[j] = bodyRayExitList(nL, cx, cy, cz, (base[o] - cx) * iR, (base[o + 1] - cy) * iR, (base[o + 2] - cz) * iR, GUL_MG, GUL_R + WALL_SLACK, 0); }
       EX[cols - 1] = EX[0];
-      if (wr > 0) { const per = cols - 1; for (let j = 0; j < per; j++) { let m = EX[j]; for (let d = 1; d <= 5; d++) { const q = Math.max(EX[(j + d) % per], EX[(j - d + per) % per]) - GUL_DROP * d; if (q > m) m = q; } EY[j] = m; } EY[per] = EY[0]; }
+      if (wr > 0) { const per = cols - 1; for (let j = 0; j < per; j++) { let m = EX[j]; for (let d = 1; d <= 5; d++) { const q = Math.max(EX[(j + d) % per], EX[(j - d + per) % per]) - GUL_DROP * d; if (q > m) m = q; } EY[j] = m; }
+        // round off the creases where the dilation meets: two passes of a [1 2 1] blur round the ring, never in past where a spoke leaves her
+        for (let it = 0; it < 2; it++) { let prev = EY[per - 1]; const first = EY[0]; for (let j = 0; j < per; j++) { const nx = j + 1 < per ? EY[j + 1] : first, b = 0.25 * prev + 0.5 * EY[j] + 0.25 * nx; prev = EY[j]; EY[j] = Math.max(b, EX[j]); } }
+        EY[per] = EY[0]; }
     }
     for (let j = 0; j < cols; j++) {
       const vi = i * cols + j, o = vi * 3; let k = KF[vi]; if (k < kLens) k = kLens;
       const contr = k < 1.15 ? 1 - k : -0.15, bx = base[o] - cx, by = base[o + 1] - cy, bz = base[o + 2] - cz;
       const pk = PK[vi];                                                     // a side chamber's sac: out past the tube, never wrapped onto her
-      let kk = k * (1 - 0.075 * RG[vi] - (0.03 + 0.16 * contr) * FD[vi]) * (nL ? 1 : 1 + LU[vi]) * (1 + pk * (0.75 + 0.25 * k)), push = 0;   // (no lumps on the rings round her: contact as before)
+      let kk = k * (1 - 0.075 * RG[vi] - (0.03 + 0.11 * contr) * FD[vi]) * (nL ? 1 : 1 + LU[vi]) * (1 + pk * (0.75 + 0.25 * k)), push = 0;   // (no lumps on the rings round her: contact as before)
       if (nL) {                                                              // the wall goes out past every part of her on its spoke from the centre line
         const e = EX[j];
         if (wr > 0 && EY[j] > 0 && EY[j] < GUL_R * kk) kk -= wr * (1 - Math.min(1, 2.5 * pk)) * (kk - EY[j] * iR);   // and in onto her: it wraps her
         if (e > 0) { const kq = e * kq0, nd = nr + W.nodeCol[j]; if (kq > mx[nd]) mx[nd] = kq; sx[nd] += kq; ct[nd]++; if (e > GUL_R * kk) { push = e - GUL_R * kk; if (i < r0) r0 = i; r1 = i; } }
       }
+      GUL_MR[vi] = nL && EX[j] > 0 ? EX[j] : 0; if (nL) { if (i < w0) w0 = i; w1 = i; }
       PM[vi] = push; WS[o] = cx + bx * kk; WS[o + 1] = cy + by * kk; WS[o + 2] = cz + bz * kk;
     }
   }
@@ -143,6 +148,16 @@ function gulPass(t, write) {
         const dx = WS[o] - cx, dy = WS[o + 1] - cy, dz = WS[o + 2] - cz, f = m / (hyp3(dx, dy, dz) || 1);
         _cl.set(WS[o] + dx * f, WS[o + 1] + dy * f, WS[o + 2] + dz * f); bodyPushOut(_cl, GUL_MG); WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; } }
   }
+  // the flesh round her is soft: where it lies on her, its radius is relaxed over each vertex's neighbours, so the drape between her
+  // limbs is a rounded bulge, not a tent of creases; never in past where a spoke leaves her (+ GUL_MG), so it stays off her
+  if (w1 >= 0 && !MAW_LO) { const a = Math.max(1, w0 - 2), b = Math.min(rows - 2, w1 + 2), per = cols - 1, RH = GUL_RHO;   // (the low-poly wall shows every 2nd vertex: its chords would cut in)
+    for (let it = 0; it < 1; it++) {
+      for (let i = a - 1; i <= b + 1; i++) { const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2]; for (let j = 0; j < cols; j++) { const o = (i * cols + j) * 3; RH[i * cols + j] = hyp3(WS[o] - cx, WS[o + 1] - cy, WS[o + 2] - cz); } }
+      for (let i = a; i <= b; i++) { const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2];
+        for (let j = 0; j < per; j++) { const vi = i * cols + j, jl = i * cols + (j + per - 1) % per, jr = i * cols + (j + 1) % per, up = vi - cols, dn = vi + cols;
+          const avg = 0.4 * RH[vi] + 0.15 * (RH[jl] + RH[jr] + RH[up] + RH[dn]), r = Math.max(avg, GUL_MR[vi]), o = vi * 3, f = r / (RH[vi] || 1e-6);
+          WS[o] = cx + (WS[o] - cx) * f; WS[o + 1] = cy + (WS[o + 1] - cy) * f; WS[o + 2] = cz + (WS[o + 2] - cz) * f; }
+        const o0 = i * cols * 3, oe = (i * cols + per) * 3; WS[oe] = WS[o0]; WS[oe + 1] = WS[o0 + 1]; WS[oe + 2] = WS[o0 + 2]; } } }
   if (!write) return;
   sbShow(W, 0, 0, 0, 1, 1, 1);
   const ca = gullet.geometry.attributes.color.array, sub = W.sub;          // crests lit, creases dark, deeper as it squeezes

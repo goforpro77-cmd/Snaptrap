@@ -111,7 +111,11 @@ shoulders, ~0.42 m up the tube from her hips, then riding down onto her hips), a
 kicking then folded, dragged with limbs trailing, an arm into the side chamber, a forearm over her face in the folds, folded small in the choke),
 the gullet's goals (`gulGoals`, 12a, now in metres: the clamp, waves onto her on each beat, the collar, the duct opening between beats, the choke),
 the face track, the audio cues and the churn bed all read it. She lies along the chord through her (±0.45 m), not the tangent, so she follows the
-coil's bends. The gullet wraps tighter than before (snug at 0.92 of the way, was 0.84; `GUL_MG` stays 12 mm / 30 mm, with `BP.wp` padding the ear tips, the chest, the thighs (the strap tab) and the tail more; fully home on every blow and
+coil's bends. The flesh reads soft: the wrap's dilated silhouette is blurred round each ring (never in past where a spoke leaves her), and on the
+detailed set its radius is relaxed once over each vertex's neighbours where it lies on her (GUL_MR / GUL_RHO), so the drape between her
+limbs is a rounded bulge, not a tent of creases; the folds and the duct's ribs have rounded crests; the gullet's cage is a little looser and
+less damped (w 17, zeta 0.16), so it jiggles and settles after each blow; the sphincter lobes' poles point along their spokes (a pole seen
+from above read as a star of pinched paint). The gullet wraps tighter than before (snug at 0.92 of the way, was 0.84; `GUL_MG` stays 12 mm / 30 mm, with `BP.wp` padding the ear tips, the chest, the thighs (the strap tab) and the tail more; fully home on every blow and
 through the valve, the choke and the cardia).
 **The labyrinth's wet** (12d_gut_fluids.js, `gutFluids(t)` at the end of `gutAnim`, all pure functions of t and the walls' fine grid): glands on
 the duct's wall (instanced, swelling in a slow wave, pressed flat where she lies on them), drips that bead on the upper wall, stretch, let go and
