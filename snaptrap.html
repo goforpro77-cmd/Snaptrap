@@ -365,7 +365,7 @@ body[data-style="vhs80"] #stats { background: rgba(11,7,22,.85); border-color: v
     <input type="range" id="scrub" min="0" max="1000" step="1" value="0">
   </div>
   <label for="speed">Speed
-    <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+    <input type="range" id="speed" min="0.25" max="1.5" step="0.05" value="0.75" style="width:80px;vertical-align:middle"> <output id="speedv">0.75×</output>
   </label>
   <div id="chapters"></div>
   <div class="camseg" role="group" aria-label="Camera">
@@ -429,7 +429,7 @@ const DIFF = { easy: { gain: 0.1, drain: 0.06, deep: 1 }, normal: { gain: 0.07, 
 const LOOK = (() => { let m = "detailed"; try { m = localStorage.getItem("snaptrap-models") || "detailed"; } catch (e) {} return { ps1: m === "ps1", models: m === "ps1" ? "ps1" : "detailed" }; })();
 /* performance: "auto" starts at medium and steps down to low if frames run long; low caps at 30 fps */
 const Q = { pref: "auto", level: "medium", frameN: 0, acc: 0, n: 0, since: 0, lastDrawn: 0 };
-const S = { staging: "clear", clutter: "lean", impact: true, style: "ps1", sky: "moon", fog: 0.06, exposure: 1.25, pixel: 3, speed: 1, cam: "cine", mode: "play", diff: "normal", hand: 1, sound: true, vol: 0.7, lbx: true, hud: true };
+const S = { staging: "clear", clutter: "lean", impact: true, style: "ps1", sky: "moon", fog: 0.06, exposure: 1.25, pixel: 3, speed: 0.75, cam: "cine", mode: "play", diff: "normal", hand: 1, sound: true, vol: 0.7, lbx: true, hud: true };
 
 /* ---------- branch state: taken | escaped | clawed ---------- */
 let escapeAt = null, branch = "taken", meter = 0;
@@ -10271,7 +10271,7 @@ function startGame(mode) {
 function showTitle() { playing = false; $("play").textContent = "Play"; $("title").classList.remove("hide"); $("card").classList.remove("show"); $("deaths").textContent = deaths ? `TAKEN ${deaths} TIME${deaths === 1 ? "" : "S"}` : "THE PIT HAS NOT EATEN TODAY"; setMode("play"); }
 $("start").onclick = () => startGame("play"); $("t-attract").onclick = () => startGame("attract"); $("t-director").onclick = () => startGame("director"); $("t-photo").onclick = () => startGame("photo");
 $("play").onclick = togglePlay; $("restart").onclick = restart; $("cont").onclick = () => { AU.fire("ui"); restart(); }; $("cardTitleBtn").onclick = showTitle;
-$("speed").onchange = (e) => { S.speed = +e.target.value; };
+$("speed").oninput = (e) => { S.speed = +e.target.value; $("speedv").textContent = S.speed.toFixed(2).replace(/0$/, "") + "×"; };
 $("scrub").addEventListener("input", (e) => { setT((+e.target.value / 1000) * endT()); playing = false; $("play").textContent = "Play"; });
 $("c-cine").onclick = () => setFree(false); $("c-free").onclick = () => setFree(true);
 document.querySelectorAll("[data-staging]").forEach((b) => b.onclick = () => { S.staging = b.dataset.staging; document.querySelectorAll("[data-staging]").forEach((x) => x.setAttribute("aria-pressed", x === b)); buildShotList(); savePrefs(); });

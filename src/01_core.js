@@ -49,7 +49,7 @@ const DIFF = { easy: { gain: 0.1, drain: 0.06, deep: 1 }, normal: { gain: 0.07, 
 const LOOK = (() => { let m = "detailed"; try { m = localStorage.getItem("snaptrap-models") || "detailed"; } catch (e) {} return { ps1: m === "ps1", models: m === "ps1" ? "ps1" : "detailed" }; })();
 /* performance: "auto" starts at medium and steps down to low if frames run long; low caps at 30 fps */
 const Q = { pref: "auto", level: "medium", frameN: 0, acc: 0, n: 0, since: 0, lastDrawn: 0 };
-const S = { staging: "clear", clutter: "lean", impact: true, style: "ps1", sky: "moon", fog: 0.06, exposure: 1.25, pixel: 3, speed: 1, cam: "cine", mode: "play", diff: "normal", hand: 1, sound: true, vol: 0.7, lbx: true, hud: true };
+const S = { staging: "clear", clutter: "lean", impact: true, style: "ps1", sky: "moon", fog: 0.06, exposure: 1.25, pixel: 3, speed: 0.75, cam: "cine", mode: "play", diff: "normal", hand: 1, sound: true, vol: 0.7, lbx: true, hud: true };
 
 /* ---------- branch state: taken | escaped | clawed ---------- */
 let escapeAt = null, branch = "taken", meter = 0;

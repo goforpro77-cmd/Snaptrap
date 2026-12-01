@@ -27,7 +27,7 @@ function startGame(mode) {
 function showTitle() { playing = false; $("play").textContent = "Play"; $("title").classList.remove("hide"); $("card").classList.remove("show"); $("deaths").textContent = deaths ? `TAKEN ${deaths} TIME${deaths === 1 ? "" : "S"}` : "THE PIT HAS NOT EATEN TODAY"; setMode("play"); }
 $("start").onclick = () => startGame("play"); $("t-attract").onclick = () => startGame("attract"); $("t-director").onclick = () => startGame("director"); $("t-photo").onclick = () => startGame("photo");
 $("play").onclick = togglePlay; $("restart").onclick = restart; $("cont").onclick = () => { AU.fire("ui"); restart(); }; $("cardTitleBtn").onclick = showTitle;
-$("speed").onchange = (e) => { S.speed = +e.target.value; };
+$("speed").oninput = (e) => { S.speed = +e.target.value; $("speedv").textContent = S.speed.toFixed(2).replace(/0$/, "") + "×"; };
 $("scrub").addEventListener("input", (e) => { setT((+e.target.value / 1000) * endT()); playing = false; $("play").textContent = "Play"; });
 $("c-cine").onclick = () => setFree(false); $("c-free").onclick = () => setFree(true);
 document.querySelectorAll("[data-staging]").forEach((b) => b.onclick = () => { S.staging = b.dataset.staging; document.querySelectorAll("[data-staging]").forEach((x) => x.setAttribute("aria-pressed", x === b)); buildShotList(); savePrefs(); });
