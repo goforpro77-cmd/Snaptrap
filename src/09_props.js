@@ -221,6 +221,7 @@ function updateSpores(real) {
     sporePos[i * 3] = PIT.x + Math.cos(aa) * rr + 0.32 * afbm(real * 0.23 + i * 0.37, 300 + i);
     sporePos[i * 3 + 1] = h - 0.6 + 0.18 * afbm(real * 0.31, 600 + i) + 0.9 * gust * hash(i, 44);
     sporePos[i * 3 + 2] = PIT.z + Math.sin(aa) * rr + 0.32 * afbm(real * 0.21 + i * 0.41, 500 + i);
+    { const dx = sporePos[i * 3] - PIT.x, dz = sporePos[i * 3 + 2] - PIT.z, r2 = Math.hypot(dx, dz); if (sporePos[i * 3 + 1] < 0.02 && r2 > funnelR(Math.max(-3.6, sporePos[i * 3 + 1])) - 0.05) sporePos[i * 3 + 1] = 0.02 + 0.3 * hash(i, 45); }   // (none in the earth round the pit)
   }
   sporeGeo.attributes.position.needsUpdate = true;
 }

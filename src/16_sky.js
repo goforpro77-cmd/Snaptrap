@@ -42,6 +42,24 @@ const skyDome = LOOK.ps1 ? ps1Sky(skyU, SUN_DIR) : new THREE.Mesh(new THREE.Sphe
     }`,
 }));
 skyDome.renderOrder = -10; skyDome.frustumCulled = false; noOutline.add(skyDome);
+/* under the ground (a free lens below the clearing or round the gut): the earth. The ground is one-sided, so from under it the sky, the
+   jungle and the ruins showed through it. An underside to the earth (facing down, the pit's mouth cut out of it) hides what stands on the
+   ground, and a dark soil dome round the lens takes the sky's place: packed earth in uneven strata, darker with depth */
+const soilDome = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 12), new THREE.ShaderMaterial({
+  uniforms: { col: { value: new THREE.Color(0x2a1c12) }, deep: { value: new THREE.Color(0x0a0604) } }, side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = vec4(p.xy, p.w * 0.99999, p.w); }`,
+  fragmentShader: `uniform vec3 col; uniform vec3 deep; varying vec3 vD;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+    void main(){ vec3 d = normalize(vD); float a = atan(d.z, d.x);
+      float strata = n(vec2(a * 3.0, d.y * 22.0 + 2.0 * n(vec2(a * 5.0, d.y * 3.0)))) * 0.6 + n(vec2(a * 14.0, d.y * 60.0)) * 0.4;
+      vec3 c = mix(deep, col, smoothstep(-0.85, 0.35, d.y)) * (0.7 + 0.45 * strata);
+      gl_FragColor = vec4(c, 1.0); }`,
+}));
+soilDome.renderOrder = -10; soilDome.frustumCulled = false; soilDome.visible = false; noOutline.add(soilDome);
+const earthUnder = new THREE.Mesh(new THREE.RingGeometry(RIM + 0.02, 260, 64, 1), new THREE.MeshBasicMaterial({ color: 0x1e140d }));
+earthUnder.rotation.x = Math.PI / 2; earthUnder.position.set(PIT.x, -0.05, PIT.z); earthUnder.visible = false; noOutline.add(earthUnder);
+const camUnder = () => { const c = cam.position; return c.y < groundH(c.x, c.z) - 0.06; };
 // a cool fill from the camera side, so faces turned away from the low sun read violet, not black
 const duskFill = new THREE.DirectionalLight(0x8a86e0, 0); duskFill.position.copy(PIT).addScaledVector(away, 8).addScaledVector(side, 3).setY(5); duskFill.target.position.copy(PIT); scene.add(duskFill, duskFill.target);
 const faceGlow = new THREE.PointLight(0xff5a3a, 0, 7, 1.6); if (window.__envFace) faceGlow.position.copy(window.__envFace).addScaledVector(window.__envFace.clone().sub(CLEAR_C).setY(0).normalize(), -1.6).setY(1.2); scene.add(faceGlow);
@@ -74,8 +92,9 @@ function applySky(t, real) {
   moonDisc.visible = (m === "moon" || m === "ash") && inside < 0.5; moonDisc.material.color.set(m === "ash" ? 0xff7a4a : 0xffffff);
   rain.visible = m === "storm"; ash.visible = m === "ash";
   // the dome, the vista, the fog
-  const out = inside < 0.5;
+  const under = S.cam !== "cine" && camUnder(), out = inside < 0.5 && !under;   // (a directed lens is never in the earth)
   skyDome.visible = dusk && out; skyDome.position.copy(cam.position);
+  soilDome.visible = earthUnder.visible = under; soilDome.position.copy(cam.position);
   vistaGroup.visible = out; waterfall.grp.visible = out; shafts.forEach((s) => { s.visible = dusk && out; });
   stars.visible = out && (!dusk || true); stars.material.opacity = dusk ? 0.25 : 1;
   faceGlow.intensity = (dusk ? 0.9 : 1.4) * out * (0.8 + 0.2 * Math.sin(real * 1.3)) * (1 + 0.8 * pulse(T_BURST, 1.2, t));

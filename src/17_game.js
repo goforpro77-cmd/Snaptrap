@@ -265,6 +265,8 @@ function frameBody(now, force) {
   updateAmbient(t, real);
   applySky(t, real); vhs80Frame(t, real);
   updateDust(t); updateSpores(real); updateBirds(t);
+  if (cam.position.y < groundH(cam.position.x, cam.position.z) - 0.06 || (inGut(t) && cam.position.y < 0)) spores.visible = dust.visible = birds.visible = false;   // (the overlay has no depth test: from under the ground, or down in the gut, the pit's spores and dust showed through the earth and the walls)
+  else dust.visible = true;
 
   if (rain.visible) {
     const c = cam.position;
