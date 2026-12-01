@@ -9,6 +9,16 @@
    the machete and is cut; they all flinch at the stab; at the clench L1 / L2 take her ankles and W her waist, she clings to the
    machete's handle, is torn off it, rolls over (kicking her ankles free), sits up and pries at the coil round her waist; B takes her
    right wrist, the ankles are caught again, A takes her left wrist; she strains up for air and is drawn under. */
+/* ---- the stomach's crushing waves (12a stoGoals / stoPass read these; her effort below reads them too). Each wave builds slowly
+   (0.42 s), holds firm (0.3 s), lets go slowly (0.43 s), every 1.15 s, rolling from the top down ---- */
+const sst = (u) => { u = clamp(u, 0, 1); return u * u * u * (u * (u * 6 - 15) + 10); };   // smootherstep: zero slope and curvature at both ends
+const STO_CP = 1.15, STO_C0 = T_CLENCH + 0.35, STO_BUILD = 0.42, STO_HOLD = 0.3;
+/* one crushing wave's envelope at scene time tt for a row at latitude lat (1 top .. 0 bottom): 0 .. 1 (the hold) .. 0 */
+function stoWave(tt, lat) {
+  const tau = tt - STO_C0 - 0.25 * (1 - lat) + STO_BUILD; if (tau <= 0) return 0;
+  const ph = tau % STO_CP; return ph < STO_BUILD ? sst(ph / STO_BUILD) : ph < STO_BUILD + STO_HOLD ? 1 : 1 - sst((ph - STO_BUILD - STO_HOLD) / (STO_CP - STO_BUILD - STO_HOLD));
+}
+const stoCrushEnv = (tt) => stoClenchAt(tt) * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, tt));
 const TNB = {
   emerge: T_SPLASH + 0.1,
   grabR: T_POUND + 0.7, cutLunge: T_STAB - 0.5, cut: T_STAB - 0.03, letGo: T_STAB + 0.04,
@@ -46,7 +56,27 @@ function tnFoot(P, s, key, t, len) {
   const dir = root.sub(tnBodyPt(P, 0, -0.04, 0)); dir.y = Math.max(dir.y, -0.1 * dir.length()); dir.normalize();
   return hj.addScaledVector(dir, len);
 }
-function stomachFight(P, t) {
+/* ---- her weight in the clench (stoHeavy): her trunk (hips, pitch, roll, twist, spine) is the keyed fight passed through a causal
+   second-order low-pass (HV_W rad/s, damping HV_Z: a little follow-through, ~0.13 s of lag), so she is hauled and rolled like a body,
+   not flicked about faster than the flesh round her can follow. Still a pure function of time: the filter sums the keyed trunk
+   (stoTrunkAt: pose core + the fight's trunk lines) at HV_N fixed offsets back from t; only the difference from the unfiltered trunk is
+   added onto the layered pose, so breath and the 10a layers stay. Limbs are posed from the filtered trunk (the IK targets after it). ---- */
+const HV_W = 11, HV_Z = 0.72, HV_H = 1 / 30, HV_N = 15, HV_F = ["pitch", "roll", "twist", "spine", "spineY", "spineZ"];
+const HV_K = (() => { const wd = HV_W * Math.sqrt(1 - HV_Z * HV_Z), k = []; let sum = 0; for (let i = 0; i < HV_N; i++) { const h = Math.exp(-HV_Z * HV_W * i * HV_H) * Math.sin(wd * i * HV_H); k.push(h); sum += h; } return k.map((x) => x / sum); })();
+const stoTrunkAt = (t) => stomachFight(poseCore(t), t, true);
+const _hv = { t: NaN, e: null, d: null };
+function stoHeavyDelta(t) {
+  if (_hv.t === t && _hv.e === escapeAt) return _hv.d;
+  const R0 = stoTrunkAt(t), d = { hip: new V(), yaw: 0 }; for (const f of HV_F) d[f] = 0;
+  for (let i = 1; i < HV_N; i++) { const R = stoTrunkAt(t - i * HV_H), k = HV_K[i];
+    d.hip.addScaledVector(R.hip, k); d.yaw += k * wrapA(R.yaw - R0.yaw); for (const f of HV_F) d[f] += k * ((R[f] || 0) - (R0[f] || 0)); }
+  d.hip.sub(R0.hip); _hv.t = t; _hv.e = escapeAt; _hv.d = d; return d;
+}
+function stoHeavy(P, t) {
+  const w = sm(T_CLENCH, T_CLENCH + 0.25, t); if (w <= 0) return;
+  const d = stoHeavyDelta(t); P.hip.addScaledVector(d.hip, w); P.yaw += w * d.yaw; for (const f of HV_F) P[f] = (P[f] || 0) + w * d[f];
+}
+function stomachFight(P, t, trunkOnly = false) {
   if (escapeAt !== null || t < T_SPLASH || t > TNB.end) return P;
   const B = TNB, N = (f, s) => afbm(t * f, s), up = _Y;
   const mixA = (a, b, w) => [lerp(a[0], b[0], w), lerp(a[1], b[1], w)];
@@ -68,7 +98,7 @@ function stomachFight(P, t) {
   // ---- the swing: the blade comes round in an arc (through C) rather than straight to the wall
   if (P.ikL && t > T_STAB - 0.12 && t < T_STAB + 0.05) { const u = sm(T_STAB - 0.1, T_STAB, t); P.ikL.p = P.ikL.p.clone().addScaledVector(up, 0.13 * Math.sin(Math.PI * u)).addScaledVector(side, 0.1 * Math.sin(Math.PI * u)); }
   { const fl = kick(B.cutLunge + 0.2, 0.12, t) * (1 - sm(T_STAB - 0.15, T_STAB - 0.05, t)); P.headX += 0.18 * fl; P.spine += 0.1 * fl; }   // she ducks from the lunge
-  if (t < T_CLENCH) return P;
+  if (t < T_CLENCH) return P;                                              // (also the trunk-only evaluation before the clench)
   // ---- the clench: caught by the ankles, hauled off the wall, torn off the handle, rolled over, held and drawn under
   const y1 = sm(B.yank1, B.yank1 + 0.22, t), y2 = sm(B.slip, B.slip + 0.26, t), rl = sm(B.roll0, B.roll1, t), sit = sm(B.sit0, B.sit1, t);
   const pry = sm(B.pry0, B.pry0 + 0.12, t) * (1 - sm(B.pry1 - 0.1, B.pry1, t)), gR = sm(B.wrR, B.wrR + 0.2, t), gL = sm(B.wrL, B.wrL + 0.25, t);
@@ -88,17 +118,22 @@ function stomachFight(P, t) {
     const g = sm(B.ankL + 0.05, B.ankL + 0.25, t) * (1 - sm(B.slip, B.slip + 0.2, t));
     P.headY = lerp(P.headY, -1.0, g * (0.65 + 0.3 * N(1.6, 61))); P.spineY = (P.spineY || 0) - 0.3 * g; P.headX = lerp(P.headX, 0.1, g); P.mouth = Math.max(P.mouth, 0.85 * g); P.fear = Math.max(P.fear, g); P.flail = Math.max(P.flail, g);
   }
+  let pt = 0;
   if (y1 > 0) {
     const pool0 = POOL_Y0;
     const h1 = stoPt(-0.4, 0.05, pool0 + 0.27), h2 = stoPt(-0.24, 0.07, pool0 + 0.15);
     P.hip.lerp(h1, y1).lerp(h2, y2);
     P.hip.y += 0.24 * sm(B.strain0 - 0.2, B.strain0 + 0.8, t) * (1 - under) - 0.05 * limp + 0.02 * N(2.1, 62) * (1 - limp) - 0.04 * jolt1 - 0.05 * jolt2;
     P.hip.addScaledVector(away, 0.05 * jolt1 + 0.06 * jolt2 - 0.07 * under + 0.015 * N(1.7, 63)).addScaledVector(side, 0.02 * N(1.4, 64));
-    let pt = lerp(1.1, 0.5, sit) - 0.3 * pry + 0.3 * kick(B.wrR, 0.14, t) + 0.25 * kick(B.wrL, 0.14, t); pt = lerp(pt, 0.14, strain); pt = lerp(pt, 0.85, under);
+    pt = lerp(1.1, 0.5, sit) - 0.3 * pry + 0.3 * kick(B.wrR, 0.14, t) + 0.25 * kick(B.wrL, 0.14, t); pt = lerp(pt, 0.14, strain); pt = lerp(pt, 0.85, under);
     P.pitch = lerp(P.pitch, pt + 0.05 * N(1.9, 65) * (1 - limp), y1); P.twist = Math.PI * rl;
     P.roll = lerp(P.roll, 0.1 * N(1.5, 66) * (1 - 0.6 * limp) + 0.14 * jolt1 + 0.25 * Math.sin(Math.PI * rl) * 0.4, y1);
     let sp = lerp(0.05, 0.16, sit) + 0.12 * pry; sp = lerp(sp, -0.22, strain); sp = lerp(sp, 0.12, under);
     P.spine = lerp(P.spine, sp, y1); P.spineY = lerp(P.spineY || 0, 0.35 * gR * (1 - gL) * (1 - under) - 0.3 * kick(B.wrL, 0.2, t), sit); P.spineZ = lerp(P.spineZ || 0, 0.06 * N(1.2, 67), y1);
+  }
+  if (trunkOnly) return P;                                                 // (stoTrunkAt: the trunk is all the filter needs)
+  stoHeavy(P, t);                                                          // her weight: the trunk low-passed; everything below is posed from it
+  if (y1 > 0) {
     // head: up at the handle; then down at the coil she is prying at; round to each wrist as it is taken; chin up for air
     const hx = lerp(-0.45, 0.15, rl) + 0.45 * pry * (1 - gR * 0.6) - 0.5 * strain - 0.25 * under;
     const hy = 0.6 * kick(B.wrR + 0.02, 0.16, t, 0.6) * (1 - gL) + 0.55 * gR * (1 - gL) * (1 - strain) * (0.5 + 0.5 * N(1.3, 68)) - 0.65 * gL * (1 - strain) * (0.6 + 0.4 * N(1.1, 69)) + 0.2 * N(0.9, 70) * strain;
@@ -132,6 +167,13 @@ function stomachFight(P, t) {
       P.lSh = mixA(P.lSh, [-2.0 + 0.4 * N(2.2, 91), 0.6], armW * (1 - limp)); P.rSh = mixA(P.rSh, [-2.0 + 0.4 * N(2.4, 92), -0.6], armW * (1 - limp)); P.lEl = lerp(P.lEl, -0.9, armW); P.rEl = lerp(P.rEl, -0.9, armW);
     }
   }
+  // effort against the walls: in each crushing hold her free limbs shove out at the flesh (elbows and knees out, spine curled over,
+  // teeth set, eyes screwed shut), and as it lets go she drags a breath, chin up (fear and effort only)
+  { const env = sm(T_CLENCH + 0.3, T_CLENCH + 0.9, t) * (1 - limp) * (1 - under), cr = stoWave(t, 0.6) * env, rel = stoWave(t - 0.35, 0.6) * (1 - stoWave(t, 0.6)) * env;
+    if (env > 0) { const tr = 0.04 * afbm(t * 19, 73) * cr;
+      P.lSh = [P.lSh[0] + tr, P.lSh[1] + 0.3 * cr]; P.rSh = [P.rSh[0] - tr, P.rSh[1] - 0.3 * cr]; P.lEl -= 0.3 * cr; P.rEl -= 0.3 * cr;
+      P.lHip -= 0.12 * cr; P.rHip -= 0.12 * cr; P.lKnee += 0.2 * cr; P.rKnee += 0.2 * cr; P.spine += 0.08 * cr;
+      P.squint = Math.max(P.squint, 0.85 * cr); P.mouth = lerp(P.mouth, 0.2, 0.6 * cr); P.mouth = Math.max(P.mouth, 0.85 * rel); P.headX -= 0.25 * rel; } }
   return P;
 }
 /* hook: pose(t) is the keyed performance and its layers (10a); the fight goes on top (13_vines.js hooks applyPose the same way) */

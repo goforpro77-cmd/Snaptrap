@@ -27,9 +27,13 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       // the folds, the choke), the last squeeze into the cardia, the second mouth, the stomach, the pool, the pounding, the machete, the clench, the dark
       T_IN = 19.35, T_GULP = 20.15, T_SQUEEZE = 21.55, T_SHOVE = 23.1, T_BRACE = 24.3, T_SLIP = 25.4,
       T_VALVE = 26.6, T_DUCT = 29.0, T_POCKET = 30.6, T_FOLDS = 32.4, T_CHOKE = 34.2, T_CARDIA = 36.3,
-      // everything from the second mouth on is 9.0 s later than before the labyrinth (it was 30.1 .. 53.4)
-      T_SPHINCTER = 38.3, T_FALL = 39.1, T_SPLASH = 39.45, T_POUND = 40.4, T_STAB = 42.0, T_CLENCH = 43.3, T_FLOOD = 44.5, T_STILL = 47.0,
-      T_BLACK = 48.0, T_BONES = 48.8, T_BONES_END = 52.4, T_AFTER = 53.0, T_CARD = 56.0, T_STATS = 58.0, T_END = 62.4;
+      // everything from the second mouth on is 9.0 s later than before the labyrinth (it was 30.1 .. 53.4), plus CARDIA_X: the last squeeze
+      // into the cardia is two pumps of the gullet (2 x GUL_BEAT2 0.7 s) longer, so the ring rides down her one body part per pump
+      // (shoulders, chest, waist, hips, legs; 10_pose.js PUMP API). Set CARDIA_X = 0 to get the old timing back.
+      CARDIA_X = 1.4,
+      T_SPHINCTER = 38.3 + CARDIA_X, T_FALL = 39.1 + CARDIA_X, T_SPLASH = 39.45 + CARDIA_X, T_POUND = 40.4 + CARDIA_X, T_STAB = 42.0 + CARDIA_X, T_CLENCH = 43.3 + CARDIA_X,
+      T_FLOOD = 44.5 + CARDIA_X, T_STILL = 47.0 + CARDIA_X, T_BLACK = 48.0 + CARDIA_X, T_BONES = 48.8 + CARDIA_X, T_BONES_END = 52.4 + CARDIA_X, T_AFTER = 53.0 + CARDIA_X,
+      T_CARD = 56.0 + CARDIA_X, T_STATS = 58.0 + CARDIA_X, T_END = 62.4 + CARDIA_X;
 const CHAPTERS = [[0, "I", "THE CLEARING"], [T_BURST, "II", "THE HUNT"], [T_EDGE, "III", "THE MAW"], [T_IN, "IV", "THE SWALLOW"], [T_BONES + 0.3, "", "LATER"]];
 const STYLES = {
   obra:      { id: 0,  fog: 0x000000, filter: "nearest" },

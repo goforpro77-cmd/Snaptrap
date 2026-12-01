@@ -106,11 +106,10 @@ const GUL_NW = Math.max(3, Math.round(GUL_LEN / 1.42));                     // t
 function gulGoals(tt, g) {
   const C = gulWall.cage, CR = C.CR, CC = C.CC, L = GUL_LEN, m = herM(tt), hug = sm(T_GULP, T_GULP + 0.5, tt) * (1 - sm(T_FALL - 0.15, T_FALL, tt)), sq = pulse(T_SQUEEZE, 1.0, tt);
   const gs = gulSq(tt), drv = gulDrive(tt), gb = mawBeat(tt, 1.4), ahead = hug * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER, tt)), cp = cam.position, cc = gulF.cc;
-  const vSh = valveSh(tt), vHip = valveHip(tt), dSt = ductSt(tt), chS = chokeSt(tt), cSh = cardSh(tt), ring = Math.max(vSh, vHip, cSh), mc = m - gulClampOff(tt);
+  const vSh = valveSh(tt), vHip = valveHip(tt), dSt = ductSt(tt), chS = chokeSt(tt), ring = Math.max(vSh, vHip, cardRing(tt)), mc = m - gulClampOff(tt);
   const wvA = Math.max(sm(T_SQUEEZE - 0.4, T_SQUEEZE, tt) * (1 - sm(T_SHOVE - 0.2, T_SHOVE + 0.2, tt)), sm(T_CARDIA - 0.4, T_CARDIA, tt) * (1 - sm(T_SPHINCTER - 0.4, T_SPHINCTER, tt)),
     sm(T_VALVE - 0.4, T_VALVE, tt) * (1 - sm(T_DUCT - 0.3, T_DUCT, tt)), 0.8 * dSt, sm(T_CHOKE - 0.3, T_CHOKE, tt) * (1 - sm(T_CHOKE + 1.3, T_CHOKE + 1.6, tt)));
-  let per = GUL_SEQ[0][1]; for (let i = 1; i < GUL_SEQ.length; i++) if (tt >= GUL_SEQ[i][0] - 0.1) per = GUL_SEQ[i][1];
-  const wvP = gulBeatPh(tt) / per, wvU = m - 1.45 * (1 - (wvP < 0 ? wvP + 1 : wvP));   // a crest arrives at her on each beat
+  const wvP = gulBeatPh(tt) / pumpLen(tt), wvU = m - pumpPushOff(tt), wvK = 0.4 + 0.6 * pumpPush(tt);   // each pump's push ring comes down onto her (behind her head) and drives her on (PUMP API, 10_pose)
   // through the duct the walls round her open wide between the beats (a breath of space, the ribs standing out), and clamp on each
   const bq = wvP < 0 ? 0 : wvP, open = dSt * (1 - chS) * sm(0.3, 0.55, bq) * (1 - sm(0.8, 0.98, bq));
   let mCam = -1, dCam = 0.45; for (let r = 0; r < CR; r++) { const d = cc[r].distanceTo(cp); if (d < dCam) { dCam = d; mCam = r / (CR - 1) * L; } }
@@ -124,7 +123,7 @@ function gulGoals(tt, g) {
     const wq = lerp(0.68, 0.34, ring);                                        // the valve's / the cardia's ring is a ring: narrower and harder than the squeeze
     k -= (0.36 + 0.14 * ring) * Math.max(sq, gs) * Math.exp(-Math.pow((um - mc) / wq, 2));
     k -= 0.24 * drv * hug * Math.exp(-Math.pow((um - (m - 0.51)) / 0.3, 2));                          // the ring behind her drives her on
-    if (wvA > 0) k -= 0.3 * wvA * Math.exp(-Math.pow((um - wvU) / 0.21, 2));                            // a contraction wave running down onto her
+    if (wvA > 0) k -= 0.3 * wvA * wvK * Math.exp(-Math.pow((um - wvU) / 0.21, 2));                      // the pump's push ring running down onto her
     k -= 0.035 * gb * Math.exp(-Math.pow((um - m) / 1.28, 2));
     k -= (0.38 + 0.06 * gb) * Math.exp(-Math.pow((um - VALVE_M) / VALVE_W, 2));                          // the valve's collar: a standing ring of muscle
     k -= 0.42 * chS * Math.exp(-Math.pow((um - m) / 0.9, 2)) + 0.12 * Math.exp(-Math.pow((um - CHOKE_M) / 0.35, 2));   // the choke: it shuts on all of her
@@ -140,7 +139,7 @@ const GUL_MR = new Float32Array(gulWall.nF), GUL_RHO = new Float32Array(gulWall.
 const GUL_EX = new Float32Array(GUL_RADF + 1), GUL_EY = new Float32Array(GUL_RADF + 1), GUL_DROP = MAW_LO ? 0.022 : 0.016;   // per spoke: her exit, and that dilated round the ring
 /* how hard the gullet wraps onto her (0..1 of the way from its own goal in to her surface + GUL_MG): a snug grip all the way down, slammed
    fully home on each beat of the ring (gulBeat's fast attack), at the squeeze and when the ring behind her drives her on */
-const gulWrap = (t) => sm(T_GULP + 0.02, T_GULP + 0.4, t) * (1 - sm(T_FALL - 0.2, T_FALL, t)) * ((MAW_LO ? 0.97 : 0.92) + (MAW_LO ? 0.03 : 0.08) * Math.max(gulBeat(t) * sm(0.05, 0.3, gulSq(t)), pulse(T_SQUEEZE, 1.0, t), Math.min(1, gulDrive(t)), valveSh(t), valveHip(t), chokeSt(t), cardSh(t)));
+const gulWrap = (t) => sm(T_GULP + 0.02, T_GULP + 0.4, t) * (1 - sm(T_FALL - 0.2, T_FALL, t)) * ((MAW_LO ? 0.97 : 0.92) + (MAW_LO ? 0.03 : 0.08) * Math.max(gulBeat(t) * sm(0.05, 0.3, gulSq(t)), pulse(T_SQUEEZE, 1.0, t), Math.min(1, gulDrive(t)), valveSh(t), valveHip(t), chokeSt(t), cardRing(t)));
 /* one vertex of flesh on its spring toward where the pass wants it (FP/FV at q, the target WS at o): critically damped at w, and never
    accelerated harder than FLESH_AMAX (a target that jumps half a metre in a frame, the neck let go by her body, is crossed in ~0.15 s) */
 const FLESH_AMAX = 70;
@@ -246,15 +245,8 @@ function gulPass(t, write) {
       (no corner in the wall's speed or its acceleration) and nothing in the goals steps in time. The wall leans in toward HER in every
       wave (not from a different side each time), and the fine pass wraps it onto her (stoWrap): firm in the hold, never quite off her
       between. The 17_game "crush" cues sit at the start of each hold. -- */
-const sst = (u) => { u = clamp(u, 0, 1); return u * u * u * (u * (u * 6 - 15) + 10); };   // smootherstep: zero slope and curvature at both ends
 const bump = (t0, a, len, t) => (t <= t0 ? 0 : sm(t0, t0 + a, t) * (1 - sm(t0 + a, t0 + a + len, t)));   // a smooth rise and fall (pulse() steps up at t0)
-const STO_CP = 1.15, STO_C0 = T_CLENCH + 0.35, STO_BUILD = 0.42, STO_HOLD = 0.3;
-/* one crushing wave's envelope at scene time tt for a row at latitude lat (1 top .. 0 bottom): 0 .. 1 (the hold) .. 0 */
-function stoWave(tt, lat) {
-  const tau = tt - STO_C0 - 0.25 * (1 - lat) + STO_BUILD; if (tau <= 0) return 0;
-  const ph = tau % STO_CP; return ph < STO_BUILD ? sst(ph / STO_BUILD) : ph < STO_BUILD + STO_HOLD ? 1 : 1 - sst((ph - STO_BUILD - STO_HOLD) / (STO_CP - STO_BUILD - STO_HOLD));
-}
-const stoCrushEnv = (tt) => stoClenchAt(tt) * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, tt));
+// sst, STO_CP / STO_C0 / STO_BUILD / STO_HOLD, stoWave and stoCrushEnv live in 10b_stomach_pose.js (her effort reads the same waves)
 /* how hard the wall wraps onto her (0..1 of the way from where it is in to her surface + STO_MG): from the clench on, snug between the
    waves and fully home in each hold; after the stillness it stays clenched round her */
 const stoWrapAt = (tt, lat) => sst((tt - T_CLENCH - 0.2) / 1.2) * lerp(0.96 + 0.02 * sm(T_STILL - 0.3, T_STILL + 0.6, tt), 1, stoWave(tt, lat) * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, tt)));

@@ -174,6 +174,8 @@ const FACE_TRACK = [
   [T_CARDIA + 0.04, "crushed", 0.1, 0.45],                                 // the last squeeze
   [T_CARDIA + 0.65, "gritted", 0.18, 0.5, { tear: 0.95, eyeY: -0.3 }],     // teeth locked through it
   [T_CARDIA + 1.3, "crushed", 0.15, 0.5, { jaw: 0.25 }],
+  [T_CARDIA + 2 * GUL_BEAT2 + 0.15, "gritted", 0.15, 0.5, { tear: 0.95 }],    // past her chest: shoving down on the ring
+  [T_CARDIA + 3 * GUL_BEAT2 + 0.1, "crushed", 0.15, 0.5, { jaw: 0.3 }],         // on her hips, then her legs
   [T_SPHINCTER - 0.42, "gasp", 0.07, 0.4],                                 // it lets up: a gasp of air
   [T_SPHINCTER - 0.2, "dread", 0.2, 0.55],                                 // "…oh no. Oh no, what is that—"
   [T_SPHINCTER + 0.5, "dread", 0.15, 0.55, { jaw: 0.6, browKnit: 0.8, eyeY: -1 }],
@@ -243,7 +245,7 @@ const FACE_HITS = [
   [T_POP + 0.02, 0.03, 0.14, { blink: 0.9 }], [T_YANK, 0.04, 0.2, { squint: 0.9, blink: 0.8, teeth: 0.5 }], [T_TOOTH + 0.02, 0.03, 0.12, { squint: 0.9, blink: 0.9, teeth: 0.6 }],
   [T_SNAP, 0.05, 0.5, "wince"], [T_GULP + 0.06, 0.04, 0.2, { blink: 0.8 }], [T_SPLASH + 0.02, 0.04, 0.3, "wince"], [T_STAB + 0.01, 0.03, 0.16, { squint: 0.6, blink: 0.5 }],
   ...[1, 2].map((i) => [T_SQUEEZE + i * GUL_BEAT, 0.08, 0.25, { squint: 0.7, teeth: 0.6, cheek: 0.5 }]),                            // each beat of the ring that holds her
-  ...[0, 1, 2].map((i) => [T_CARDIA + i * GUL_BEAT2, 0.08, 0.25, { squint: 0.7, teeth: 0.6, cheek: 0.5 }]),                          // and of the last squeeze
+  ...[0, 1, 2, 3, 4].map((i) => [T_CARDIA + i * GUL_BEAT2, 0.08, 0.25, { squint: 0.7, teeth: 0.6, cheek: 0.5 }]),                          // and of the last squeeze
   ...[0, 1, 2].map((i) => [T_VALVE + i * 0.7, 0.07, 0.22, { squint: 0.8, teeth: 0.7, cheek: 0.5 }]),                                 // the valve's blows
   ...DUCT_STEP.map((_, i) => [ductBeatT(i), 0.05, 0.2, { squint: 0.6, blink: 0.6, jaw: 0.25 }]),                                    // every lurch down the duct
   ...[0, 1].map((i) => [T_CHOKE + i * 0.62, 0.07, 0.25, { squint: 0.9, teeth: 0.7, cheek: 0.6 }]),                                   // the choke
