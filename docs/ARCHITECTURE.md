@@ -439,3 +439,35 @@ gullet's axis across the drop (`T_FALL` -0.3..+0.9) so it looks down through the
 throat leaves the pit up its open middle (`outOfPit`, a quadratic through a point over the throat). Still open: "The bite" (17.35..17.8) and
 "Her eyes: the light goes" stay as they were: she faces the funnel wall there, so there is no free space in front of her face; lenses tried
 along the wall sit among the teeth.
+
+## Full QA pass (flesh inertia, contact smoothness, free camera)
+
+* **The flesh's inertia** (12a `stoFlesh`, `gulFlesh`, `fleshStep`, `fleshOut`). What `stoPass` works out each frame (cage, wrap, clamp out past
+  her and its domes, the neck, the sight line) is now a TARGET; the drawn stomach wall follows it per fine vertex on a critically damped spring
+  (`STO_FW` 30 rad/s) whose acceleration is capped (`FLESH_AMAX` 70 m/s²), so a target that jumps (a limb flung against the wall, the neck let
+  go as she drops) is crossed in ~0.15 s instead of one frame. The no-clip guarantee is kept: a vertex the clamp or its dome holds off her
+  (`PM > 0`) is never left inside that radius, one inside her margin (0.9 `STO_MG`) is pushed only as far as it takes (`fleshOut`, keeping the
+  motion as velocity), the lens clamp and the neck's rows sewn to the gullet ring stay exact. The gullet's last 2.6 m (from `GUL_FR0`) carries
+  the same spring from `T_SPHINCTER` - 0.3 on (the mouth snapped back as she dropped out of it), exact where its clamp / dome holds it or
+  within 0.6 m of the lens. Seek-safe like `STO_OF`: reset to the target on a seek and whenever the rest pass writes the wall.
+* **Contact eases on and off.** The stomach's wrap offset (`STO_OF`) eases toward its target every frame (`STO_TAU` 0.28 s, `STO_VMAX`), on
+  and off alike (it used to be zeroed in one frame whenever the wrap or the sight line switched off), and between the crushing waves the wall
+  stays on her (`stoWrapAt`: 0.9 of the way in between waves, fully home in each hold: a tonic hug, not a spring back to ~12 cm). A limb (where
+  the keep-out `STO_EA` stands past her trunk's exit `STO_EX`) gets a wider berth (`STO_EAL` 6 cm / 7 cm PS1) so the eased wall drapes
+  round a flailing arm instead of being thrown off it by the clamp. The wrap's field (`stoWrapField`) is worked out on a 20 Hz clock of
+  scene time (`stoWrapCached`; the clamp casts its own spokes between) and only over the rows round her.
+* **Measuring it.** `stomach_check --what contact` and `contact_check` now print a "contact rate" line per zone: the rate of change of the
+  trunk / row gap (mm/s) and of the wrap share (%/s), p95 / max, and "snaps" (the gap moving > 40 mm within 0.2 s).
+* **A free lens outside the chamber** (`gutS.lensIn`: within 1.15 of the stomach's ellipsoid) no longer parts the wall or clears its sight
+  line: from out in the earth those stood the wall out of the chamber in fins toward the lens.
+* **Under the ground** (16_sky `soilDome`, `earthUnder`, `camUnder`): a free lens below the clearing sees packed earth (a strata-shaded
+  dome round the lens) and the earth's underside (a downward-facing ring with the pit's mouth cut out), not the sky, the jungle and the
+  ruins through the one-sided ground. Never for a directed lens. The overlay particles (spores, dust, birds; no depth test) are hidden while
+  the lens is under the ground or down in the shut creature, and no spore drifts in the earth round the pit.
+* **Sphincter lobes** (11b `lobesAvoid`): with no room even squeezed to `SPH_SX0`, a lobe shrinks where it is (its outer edge on the wall)
+  instead of sliding out through the wall. The shut collar's pads meet in a smooth pucker (07d: the creases close and the lip draws in as it
+  shuts; it read from up the gullet as a dark star). Teeth held at the ring's stretch by her are capped inside the wall (`sk.lim`).
+* **Webs and slime inside** (12b): thicker, and the VHS sets across the mouths and off the stomach's ceiling use the soft material too
+  (`softC`), in a dim colour (with the hard glint they read as bright needles and bars).
+* **Shots**: "Shoved on" is from up the tube, off to her face side (it looked up her legs from under her boots); "The last squeeze" is now
+  two shots: on her bowed head and the ring from up the tube, aimed at her head, then "(her face)" from `T_CARDIA` + 1.3 as her face comes up.

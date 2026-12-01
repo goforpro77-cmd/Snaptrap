@@ -47,6 +47,16 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--rows') opt.rows = true; els
     const R = rows.filter((r) => r.t >= za && r.t < zb && r.sg !== undefined); if (!R.length) continue; const m = (k) => R.reduce((s, r) => s + r[k], 0) / R.length;
     console.log(`  ${z.padEnd(9)} trunk to wall: nearest mean ${f(m('sg'))} mm, max ${f(Math.max(...R.map((r) => r.sg)))} mm; nearest quarter mean ${f(m('sq'))} mm; wrap (within 80 mm) ${(m('sw') * 100).toFixed(0)}%  (${R.length} steps)`);
   }
+  // smoothness of the contact (QA "no snapping between hugging her and standing off"): per zone the rate of change of the gap (the gullet's
+  // row gap mean; the stomach's nearest-quarter trunk gap) in mm/s and of the wrap share in %/s, p95 / max, and "snaps": steps where the gap
+  // moves > 40 mm within 0.2 s
+  const smooth = (name, R, gk, wk) => { const rg = [], rw = []; let snaps = 0; const at = [];
+    for (let i = 1; i < R.length; i++) { const d = R[i].t - R[i - 1].t; if (d <= 0 || d > 2.5 * dt) continue; rg.push(Math.abs(R[i][gk] - R[i - 1][gk]) / d * 1000); rw.push(Math.abs(R[i][wk] - R[i - 1][wk]) / d * 100); }
+    for (let i = 0; i < R.length; i++) { let mx = 0; for (let j = i + 1; j < R.length && R[j].t - R[i].t <= 0.2 + 1e-6; j++) mx = Math.max(mx, Math.abs(R[j][gk] - R[i][gk])); if (mx > 0.04) { snaps++; if (at.length < 8) at.push(R[i].t.toFixed(2)); } }
+    if (!rg.length) return; const q = (A, p) => A.slice().sort((x, y) => x - y)[Math.min(A.length - 1, Math.floor(A.length * p))];
+    console.log(`  ${name.padEnd(9)} contact rate: gap p95 ${q(rg, 0.95).toFixed(0)} max ${Math.max(...rg).toFixed(0)} mm/s; wrap p95 ${q(rw, 0.95).toFixed(0)} max ${Math.max(...rw).toFixed(0)} %/s; snaps (> 40 mm in 0.2 s) ${snaps}` + (at.length ? ' at ' + at.join(', ') : '')); };
+  for (const [z, [za, zb]] of Object.entries(Z)) smooth(z, rows.filter((r) => r.t >= za && r.t < zb && r.n > 0), 'gm', 'wr');
+  for (const [z, [za, zb]] of Object.entries(SZ)) smooth(z, rows.filter((r) => r.t >= za && r.t < zb && r.sg !== undefined), 'sq', 'sw');
   if (errs.length) { console.log('ERRORS:\n' + errs.slice(0, 10).join('\n')); process.exitCode = 2; }
 })();
 

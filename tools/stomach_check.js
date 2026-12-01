@@ -207,6 +207,12 @@ const PAGE = `(() => {
       console.log(`    clench, between (phase .6-1):   ${lst(C.filter((r) => sq(r.t) >= 0.6))}`);
       let run = 0, worst = 0, wt = 0; for (const r of C) { if (r.t < T.T_CLENCH + 0.5 || r.t > T.T_STILL) { run = 0; continue; } run = r.gmin > 0.12 ? run + dt : 0; if (run > worst) { worst = run; wt = r.t; } }
       console.log(`    longest stretch of air (gap > 120 mm) from the clench to the stillness: ${worst.toFixed(2)} s` + (worst ? ` (ending ${wt.toFixed(2)})` : ''));
+      // smoothness of the contact itself (QA "no snapping between hugging her and standing off"): from the clench to T_BLACK, the rate of change
+      // of the trunk gap (near-quarter mean, mm/s) and of the wrap share (%/s), and "snaps": frames where the gap moves > 40 mm within 0.2 s
+      const H = C.filter((r) => r.t >= T.T_CLENCH && r.t <= T.T_BLACK && !r.cut), rg = [], rw = []; let snaps = 0; const st = [];
+      for (let i = 1; i < H.length; i++) { const d = H[i].t - H[i - 1].t; if (d <= 0 || d > 2.5 * dt) continue; rg.push(Math.abs(H[i].gq - H[i - 1].gq) / d * 1000); rw.push(Math.abs(H[i].wrap - H[i - 1].wrap) / d * 100); }
+      for (let i = 0; i < H.length; i++) { let m = 0; for (let j = i + 1; j < H.length && H[j].t - H[i].t <= 0.2 + 1e-6; j++) m = Math.max(m, Math.abs(H[j].gq - H[i].gq)); if (m > 0.04) { snaps++; if (st.length < 12) st.push(H[i].t.toFixed(2)); } }
+      if (rg.length) console.log(`    contact rate (clench..dark): gap p95 ${pct(rg, 0.95).toFixed(0)} max ${Math.max(...rg).toFixed(0)} mm/s; wrap p95 ${pct(rw, 0.95).toFixed(0)} max ${Math.max(...rw).toFixed(0)} %/s; snaps (> 40 mm in 0.2 s) ${snaps}` + (st.length ? ' at ' + st.join(', ') : ''));
     }
   }
   if (what.includes('occ')) {
