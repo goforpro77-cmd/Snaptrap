@@ -2392,6 +2392,25 @@ function cilia(g, r, w, h, n, len, col) {       // a nap of short wet hairs (the
   for (let i = 0; i < n; i++) { const x = r() * w, y = r() * h, a = -Math.PI / 2 + (r() - 0.5) * 1.2, l = len * (0.5 + r()); g.strokeStyle = col(r()); g.lineWidth = 0.6 + r() * 0.7;
     g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + (r() - 0.5) * 2, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
 }
+/* the gut's lining is soft and wet, never fibrous: nothing in these is a hard line (the old cilia nap and drip runs read as needles once
+   the tube stretched them). wobCells: tileable jittered cells (nx x ny a tile) -> [F1, F2] in cell units; sm(0, k, F2 - F1) is a rounded
+   blob of mucosa per cell with a soft crease between. softVeins: veins blurred into the flesh. wetBeads: soft glossy beads of mucus. */
+const _wcl = [0, 0];
+function wobCells(u, v, nx, ny, seed) {
+  const x = u * nx, y = v * ny, xi = Math.floor(x), yi = Math.floor(y); let f1 = 9, f2 = 9;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const cx = xi + dx, cy = yi + dy, wx = ((cx % nx) + nx) % nx, wy = ((cy % ny) + ny) % ny;
+    const px = cx + 0.12 + 0.76 * ihash(wx, wy, seed), py = cy + 0.12 + 0.76 * ihash(wx, wy, seed + 1), d = Math.hypot(x - px, y - py);
+    if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d; }
+  _wcl[0] = f1; _wcl[1] = f2; return _wcl;
+}
+function softVeins(g, lines, w, h, tile, blur, dark, core) {
+  g.save(); g.filter = `blur(${blur}px)`; strokeVeins(g, lines, dark, 2.4, w, h, tile); g.filter = `blur(${Math.max(0.6, blur * 0.5)}px)`; strokeVeins(g, lines, core, 1.2, w, h, tile); g.restore(); g.filter = "none";
+}
+function wetBeads(g, r, w, h, n, s0, s1, a0 = 0.22) {
+  for (let i = 0; i < n; i++) { const x = r() * w, y = r() * h, s = s0 + r() * s1, a = a0 * (0.5 + r()), gr = g.createRadialGradient(x - s * 0.25, y - s * 0.3, 0, x, y, s);
+    gr.addColorStop(0, `rgba(255,244,240,${a})`); gr.addColorStop(0.35, `rgba(255,220,220,${a * 0.45})`); gr.addColorStop(1, "rgba(255,210,210,0)");
+    g.fillStyle = gr; for (const dx of [0, -w, w]) for (const dy of [0, -h, h]) { if ((dx && Math.abs(x + dx - w / 2) > w / 2 + s) || (dy && Math.abs(y + dy - h / 2) > h / 2 + s)) continue; g.save(); g.translate(dx, dy); g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); g.restore(); } }
+}
 function soilCrust(g, r, w, h, mask, n = 1) {    // packed earth, grit, rootlets, moss and leaf litter over the parts that lie in the dirt; mask(u, v) -> 0..1
   const soil = [[92, 76, 56], [74, 62, 46], [104, 90, 66], [62, 54, 40]], img = g.getImageData(0, 0, w, h), d = img.data;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -2448,21 +2467,23 @@ function disease(u, v, fx, fy, seed, o, amt = 1) {      // o: rgb multiplier out
 
 /* -- textures -- */
 const _dz = [1, 1, 1];
-const throatVeinLines = (() => { const r = rnd(1201), lines = []; for (let i = 0; i < 16; i++) veinWalk(r, r() * 512, -20 + r() * 1024 * 0.4, Math.PI / 2 + (r() - 0.5) * 0.5, 260 + r() * 240, 4 + r() * 3, 3, lines); return lines; })();
+// the throat's veins wander every way (they used to run straight down it: from above, a starburst of needles converging on the throat)
+const throatVeinLines = (() => { const r = rnd(1201), lines = []; for (let i = 0; i < 14; i++) veinWalk(r, r() * 512, r() * 1024, r() * 6.3, 200 + r() * 160, 3 + r() * 2.5, 2, lines, 0.08 * (r() - 0.5)); return lines; })();
 const throatTex = fleshTex(512, 1024, (g, w, h) => {
   const deep = [34, 6, 18], mid = [112, 26, 46], hiC = [178, 74, 84], lipC = [196, 104, 108], sheen = [255, 196, 196];
   paintField(g, w, h, (u, v, o) => {
     mixc(o, deep, mid, v * 1.9); if (v > 0.5) mixc(o, mid, hiC, (v - 0.5) * 2.3); if (v > 0.93) mixc(o, o.slice(), lipC, (v - 0.93) * 14);
-    const vw = funRibW(u, v), rib = funRib(vw) * funRibD(u, v) * sm(0.03, 0.12, v) * (1 - sm(0.86, 0.95, v)), groove = Math.max(0, funRib(vw + 0.011) - funRib(vw)) * funRibD(u, v) * sm(0.03, 0.12, v) * (1 - sm(0.86, 0.95, v));
-    const pl = funPleat(u / FUN_TILE, v) * (1 - sm(0.85, 0.97, v)), n = fbm(u, v, 4, 16, 3, 3), n2 = fbm(u, v, 16, 64, 9, 2);
-    const k = (0.7 + 0.45 * n) * (1 - 0.55 * groove) * (0.82 + 0.3 * pl) * (0.9 + 0.2 * n2);
-    o[0] *= k; o[1] *= k; o[2] *= k; mixc(o, o.slice(), sheen, 0.1 * rib * (0.6 + 0.4 * n2) + 0.04 * pl * pl);
+    const vw = funRibW(u, v), band = sm(0.03, 0.12, v) * (1 - sm(0.86, 0.95, v)), rib = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * vw * NRIB), 2) * funRibD(u, v) * band;   // soft rounded ring bands of muscle
+    const c1 = wobCells(u, v, 18, 36, 1211), cell = Math.sqrt(sm(0, 0.9, c1[1] - c1[0])), c2 = wobCells(u, v, 44, 88, 1213), cell2 = sm(0, 0.6, c2[1] - c2[0]);
+    const n = fbm(u, v, 5, 10, 3, 3), n2 = fbm(u, v, 14, 28, 9, 2);
+    const k = (0.72 + 0.42 * n) * (0.8 + 0.22 * rib) * (0.8 + 0.2 * cell + 0.08 * cell2) * (0.92 + 0.14 * n2);
+    o[0] *= k; o[1] *= k; o[2] *= k; mixc(o, o.slice(), sheen, 0.08 * rib * (0.6 + 0.4 * n2) + 0.1 * Math.pow(cell, 3) * (0.4 + 0.6 * n2) * band);
     disease(u, v, 3, 7, 1210, _dz, 1.0 + 0.6 * sm(0.2, 0.7, v)); o[0] *= _dz[0]; o[1] *= _dz[1]; o[2] *= _dz[2];
     for (let i = 0; i < 3; i++) o[i] = clamp(o[i], 0, 255);
   });
-  raisedVeins(g, throatVeinLines, w, h, true, "rgba(30,4,24,.5)", "rgba(74,16,52,.75)", "rgba(230,150,190,.16)");
-  cysts(g, rnd(1203), w, h, 260, 1.5, 4.5, (u, v) => sm(0.3, 0.8, v) * (1 - sm(0.92, 0.97, v)));
-  mucus(g, rnd(1202), w, h, 520, true);
+  softVeins(g, throatVeinLines, w, h, true, 3, "rgba(40,4,28,.32)", "rgba(80,16,52,.4)");
+  cysts(g, rnd(1203), w, h, 120, 1.5, 4.5, (u, v) => sm(0.3, 0.8, v) * (1 - sm(0.92, 0.97, v)));
+  wetBeads(g, rnd(1202), w, h, 260, 2, 6, 0.2);
 });
 throatTex.repeat.set(FUN_TILE, 1);
 const throatVein = fleshTex(512, 1024, (g, w, h) => maskVeins(g, w, h, throatVeinLines, true, 1.4), true);
@@ -2553,48 +2574,50 @@ const veinMaskTiled = fleshTex(512, 512, (g, w, h) => {   // a general vein mask
   for (let i = 0; i < 14; i++) veinWalk(r, r() * w, r() * h, r() * 6.3, 200 + r() * 160, 3 + r() * 3, 3, lines);
   maskVeins(g, w, h, lines, 2, 1.5);
 }, true);
-const gulletTex = fleshTex(256, 256, (g, w, h) => {        // one ring per tile across u, half the folds per tile around v
-  const lo = [60, 12, 28], hi = [176, 64, 78], sheen = [255, 200, 200];
+/* the gullet's lining: one soft ring band of muscle per tile along the tube (u), and the tile is square on the wall (repeat NRG x GUL_TILE_V:
+   ~24 x 25 cm), so the round cells stay round; the folds round the tube are the geometry's (gulF.fold) and the vertex shading's */
+const GUL_TILE_V = 10;
+const gulCell = (u, v) => { const c1 = wobCells(u, v, 4, 4, 1621), c2 = wobCells(u, v, 13, 13, 1623); return [Math.sqrt(sm(0, 0.9, c1[1] - c1[0])), sm(0, 0.6, c2[1] - c2[0])]; };   // broad soft domes, shallow creases
+/* the gullet's own vein mask: fewer, broader veins, blurred into the flesh (the general mask's fine sharp web read as hairs down the tube) */
+const gutVeinMask = fleshTex(512, 512, (g, w, h) => { const r = rnd(1531), lines = []; for (let i = 0; i < 8; i++) veinWalk(r, r() * w, r() * h, r() * 6.3, 220 + r() * 140, 4 + r() * 3, 2, lines);
+  g.filter = "blur(4px)"; maskVeins(g, w, h, lines, 2, 1.8); g.filter = "none"; }, true);
+const gulletTex = fleshTex(256, 256, (g, w, h) => {
+  const lo = [62, 12, 30], hi = [170, 62, 76], sheen = [255, 206, 206];
   paintField(g, w, h, (u, v, o) => {
-    const ring = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * u), 5), groove = Math.max(0, Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * (u - 0.06)), 5) - ring);
-    const fold = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * v * (NFG / 2)), 3), n = fbm(u, v, 4, 4, 71, 3);
-    mixc(o, lo, hi, 0.25 + 0.5 * n + 0.35 * ring + 0.15 * fold - 0.45 * groove); mixc(o, o.slice(), sheen, 0.3 * ring * n);
+    const ring = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * u), 2), [cell, cell2] = gulCell(u, v), n = fbm(u, v, 3, 3, 71, 3);
+    mixc(o, lo, hi, 0.22 + 0.44 * n + 0.24 * ring + 0.13 * cell + 0.04 * cell2); mixc(o, o.slice(), sheen, 0.08 * Math.pow(cell, 3) * (0.5 + 0.5 * ring) + 0.06 * ring * n);
     disease(u, v, 2, 2, 1612, _dz, 0.7); o[0] = clamp(o[0] * _dz[0], 0, 255); o[1] = clamp(o[1] * _dz[1], 0, 255); o[2] = clamp(o[2] * _dz[2], 0, 255);
   });
-  const r = rnd(1601), lines = []; for (let i = 0; i < 6; i++) veinWalk(r, r() * w, r() * h, r() * 6.3, 120, 2.4, 2, lines);
-  raisedVeins(g, lines, w, h, 2, "rgba(20,0,20,.5)", "rgba(80,20,80,.8)", "rgba(240,160,210,.3)");
-  cilia(g, rnd(1603), w, h, 900, 5, (k) => k < 0.5 ? "rgba(255,190,200,.28)" : k < 0.8 ? "rgba(70,10,30,.35)" : "rgba(220,200,120,.3)");
-  cysts(g, rnd(1604), w, h, 26, 1.4, 3, (u, v) => sm(0.55, 0.75, fbm(u, v, 3, 3, 1605, 2)) * 3);
-  mucus(g, r, w, h, 220, false);
+  const r = rnd(1601), lines = []; for (let i = 0; i < 5; i++) veinWalk(r, r() * w, r() * h, r() * 6.3, 110, 2.6, 2, lines);
+  softVeins(g, lines, w, h, 2, 2.2, "rgba(30,0,26,.3)", "rgba(90,20,80,.42)");
+  cysts(g, rnd(1604), w, h, 10, 1.4, 2.6, (u, v) => sm(0.55, 0.75, fbm(u, v, 3, 3, 1605, 2)) * 3);
+  wetBeads(g, r, w, h, 70, 2, 5, 0.22);
 });
-/* the lining's relief for the detailed build (a bump map: lumps, the ring crests, a nap of cilia), tiled as gulletTex */
+/* the lining's relief for the detailed build (a bump map: the ring band, rounded mucosa cells, soft lumps), tiled as gulletTex */
 const gulletBump = MAW_LO ? null : canvasTex(256, 256, (g, w, h) => {
-  paintField(g, w, h, (u, v, o) => { const ring = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * u), 5), lump = fbm(u, v, 6, 6, 1607, 3), knob = Math.pow(fbm(u, v, 16, 16, 1609, 2), 3);
-    o[0] = o[1] = o[2] = clamp(255 * (0.25 + 0.35 * ring + 0.45 * lump + 0.6 * knob - 0.2), 0, 255); });
-  cilia(g, rnd(1611), w, h, 1400, 4, (k) => `rgba(255,255,255,${0.15 + 0.25 * k})`);
+  paintField(g, w, h, (u, v, o) => { const ring = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * u), 2), lump = fbm(u, v, 4, 4, 1607, 3), [cell, cell2] = gulCell(u, v);
+    o[0] = o[1] = o[2] = clamp(255 * (0.22 + 0.32 * ring + 0.36 * lump + 0.08 * cell), 0, 255); });
 });
-gulletTex.repeat.set(NRG, 2);
+gulletTex.repeat.set(NRG, GUL_TILE_V);
 const stoVeinLines = (() => { const r = rnd(1701), lines = []; for (let i = 0; i < 9; i++) veinWalk(r, r() * 1024, r() * 512, r() * 6.3, 180 + r() * 140, 1.6 + r() * 1.6, 3, lines); return lines; })();
 const stomachTex2 = fleshTex(1024, 512, (g, w, h) => {
   const lo = [44, 8, 20], hi = [164, 58, 66], stain = [84, 74, 26], sheen = [255, 210, 200];
   paintField(g, w, h, (u, v, o) => {
-    const rg = stoRuga(u, v), rg2 = stoRuga(u - 0.004, v), n = fbm(u, v, 8, 6, 81, 3), lat = Math.abs(v - 0.5) * 2;
-    mixc(o, lo, hi, 0.08 + 0.42 * n + 0.62 * rg - 1.6 * Math.max(0, rg2 - rg));
+    const rg = Math.pow(stoRuga(u, v), 0.6), n = fbm(u, v, 8, 6, 81, 3), lat = Math.abs(v - 0.5) * 2, c1 = wobCells(u, v, 48, 24, 1721), cell = Math.sqrt(sm(0, 0.9, c1[1] - c1[0]));   // rugae as soft rounded folds, mucosa cells on them
+    mixc(o, lo, hi, 0.1 + 0.4 * n + 0.42 * rg + 0.12 * cell);
     mixc(o, o.slice(), stain, sm(0.5, 0.75, fbm(u, v, 6, 4, 85, 2)) * sm(0.55, 0.3, v) * 0.45);   // acid-bleached low on the walls
-    mixc(o, o.slice(), sheen, 0.25 * Math.pow(rg, 3) * n); const k = 1 - 0.35 * sm(0.75, 1, lat); o[0] *= k; o[1] *= k; o[2] *= k;
+    mixc(o, o.slice(), sheen, 0.16 * Math.pow(rg, 2) * n + 0.1 * Math.pow(cell, 3)); const k = 1 - 0.35 * sm(0.75, 1, lat); o[0] *= k; o[1] *= k; o[2] *= k;
     disease(u, v, 7, 4, 1712, _dz); o[0] = clamp(o[0] * _dz[0], 0, 255); o[1] = clamp(o[1] * _dz[1], 0, 255); o[2] = clamp(o[2] * _dz[2], 0, 255);
   });
-  raisedVeins(g, stoVeinLines, w, h, 2, "rgba(26,0,14,.42)", "rgba(66,12,36,.55)", "rgba(230,150,170,.16)");
-  cilia(g, rnd(1703), w, h, 5200, 6, (k) => k < 0.5 ? "rgba(255,196,196,.22)" : k < 0.8 ? "rgba(60,8,26,.3)" : "rgba(210,196,110,.28)");
-  cysts(g, rnd(1704), w, h, 420, 1.6, 4.2, (u, v) => sm(0.55, 0.72, fbm(u, v, 6, 3, 1705, 2)) * 2.5);
-  mucus(g, rnd(1702), w, h, 800, true);
+  softVeins(g, stoVeinLines, w, h, 2, 2.5, "rgba(26,0,14,.3)", "rgba(66,12,36,.4)");
+  cysts(g, rnd(1704), w, h, 160, 1.6, 4.2, (u, v) => sm(0.55, 0.72, fbm(u, v, 6, 3, 1705, 2)) * 2.5);
+  wetBeads(g, rnd(1702), w, h, 420, 2, 6, 0.2);
 });
 const stomachBump = MAW_LO ? null : canvasTex(1024, 512, (g, w, h) => {
-  paintField(g, w, h, (u, v, o) => { const rg = stoRuga(u, v), lump = fbm(u, v, 14, 7, 1707, 3), knob = Math.pow(fbm(u, v, 48, 24, 1709, 2), 3);
-    o[0] = o[1] = o[2] = clamp(255 * (0.15 + 0.45 * rg + 0.4 * lump + 0.7 * knob - 0.15), 0, 255); });
-  cilia(g, rnd(1711), w, h, 7000, 5, (k) => `rgba(255,255,255,${0.12 + 0.25 * k})`);
+  paintField(g, w, h, (u, v, o) => { const rg = Math.pow(stoRuga(u, v), 0.6), lump = fbm(u, v, 14, 7, 1707, 3), c1 = wobCells(u, v, 48, 24, 1721), cell = Math.sqrt(sm(0, 0.9, c1[1] - c1[0]));
+    o[0] = o[1] = o[2] = clamp(255 * (0.17 + 0.45 * rg + 0.32 * lump + 0.07 * cell), 0, 255); });
 });
-const stomachVein = fleshTex(1024, 512, (g, w, h) => maskVeins(g, w, h, stoVeinLines, 2, 1.2), true);
+const stomachVein = fleshTex(1024, 512, (g, w, h) => { g.filter = "blur(3px)"; maskVeins(g, w, h, stoVeinLines, 2, 1.6); g.filter = "none"; }, true);   // soft, blurred into the flesh
 const poolTex = fleshTex(256, 256, (g, w, h) => {
   paintField(g, w, h, (u, v, o) => { const n = fbm(u, v, 6, 6, 91, 4), f = sm(0.55, 0.8, n); o[0] = 120 + 120 * f; o[1] = 130 + 110 * f; o[2] = 70 + 90 * f; });
   const r = rnd(1801); for (let i = 0; i < 300; i++) { g.strokeStyle = `rgba(255,255,220,${0.15 + r() * 0.3})`; g.lineWidth = 0.8; g.beginPath(); g.arc(r() * w, r() * h, 1 + r() * 4, 0, 7); g.stroke(); }
@@ -2629,11 +2652,13 @@ function chainShader(mat, key, patch) {
 function fleshify(mat, o) {
   const u = { uVein: { value: o.vein }, uVeinRep: { value: new THREE.Vector2(...(o.rep || [1, 1])) }, uVeinCol: { value: new THREE.Color(o.veinCol || 0) }, uVeinBase: { value: o.veinBase || 0 },
     uWave: { value: o.wave || 0 }, uWaveK: { value: o.waveK || 0 }, uRimCol: { value: new THREE.Color(o.rimCol || 0) }, uRim: { value: o.rim || 0 },
-    uGlowCol: { value: new THREE.Color(o.glowCol || 0) }, uGlowY: { value: new THREE.Vector2(...(o.glowY || [0, 1])) } };
+    uGlowCol: { value: new THREE.Color(o.glowCol || 0) }, uGlowY: { value: new THREE.Vector2(...(o.glowY || [0, 1])) }, uBreathe: { value: 0 } };
   mat.userData.flesh = u;
-  chainShader(mat, "flesh", (sh) => {
+  chainShader(mat, o.breathe ? "fleshB" : "flesh", (sh) => {
     Object.assign(sh.uniforms, u, fleshU);
-    sh.vertexShader = "varying vec3 vFlW;\n" + sh.vertexShader.replace("#include <project_vertex>", "vFlW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>");
+    let vs = sh.vertexShader;
+    if (o.breathe) vs = "uniform float uBreathe; uniform float uTime;\n" + vs.replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed += objectNormal * uBreathe * sin(dot(position, vec3(1.9, 1.3, 2.3)) * 1.7 - uTime * 0.85);");   // a slow idle breath at rest (0 while simulated)
+    sh.vertexShader = "varying vec3 vFlW;\n" + vs.replace("#include <project_vertex>", "vFlW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>");
     sh.fragmentShader = "uniform sampler2D uVein; uniform vec2 uVeinRep; uniform vec3 uVeinCol; uniform float uVeinBase; uniform float uWave; uniform float uWaveK; uniform vec3 uRimCol; uniform float uRim; uniform vec3 uGlowCol; uniform vec2 uGlowY; uniform float uTime; uniform float uBeat; uniform float uHunger; uniform float uSlime; uniform vec3 uSlimeA; uniform vec3 uSlimeB; varying vec3 vFlW;\n"
       + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>" + FLESH_FRAG);
   });
@@ -2734,11 +2759,11 @@ const FUN_SUB = MAW_LO ? 2 : 1, FUN_SEG = MAW_LO ? 24 : 72, FUN_ROWS = MAW_LO ? 
   const p = fine.attributes.position, np = pts.length, sculpt = MAW_LO ? 0.45 : 1;                  // (the low-poly build leaves most of the ribs to the paint)
   for (let idx = 0; idx < p.count; idx++) {
     const i = Math.floor(idx / np), j = idx % np, u = i / FUN_SEGF, v = j / (np - 1);
-    const u3 = (u * FUN_TILE) % 1, rib = funRib(funRibW(u3, v)) * funRibD(u3, v) * sm(0.03, 0.12, v) * (1 - sm(0.86, 0.95, v)), pl = funPleat(u % 1, v) * (1 - sm(0.85, 0.97, v)) * (1 + 1.5 * sm(0.15, 0, v));
+    const u3 = (u * FUN_TILE) % 1, rib = funRib(funRibW(u3, v)) * funRibD(u3, v) * sm(0.03, 0.12, v) * (1 - sm(0.86, 0.95, v)), pl = Math.pow(funPleat(u % 1, v), 0.5) * (1 - sm(0.85, 0.97, v)) * (1 + 0.6 * sm(0.15, 0, v));   // rounded pleats (they used to deepen into a starburst of ridges at the throat)
     const az = Math.atan2(p.getZ(idx), p.getX(idx)), y = p.getY(idx), sw = swellW(az);
     const lump = (fbm(u % 1, v, 10, 12, 21, 2) - 0.5) * (0.05 + (0.05 * sw + 0.03 * herMask(az)) * sm(-3.3, -2.6, y)) * (1 - sm(0.9, 1, v));   // lumpier, and out of round (funIrr)
     const knob = Math.pow(fbm(u % 1, v, 28, 30, 23, 2), 4) * 0.06 * herMask(az) * sm(-3.3, -2.6, y) * sm(0.08, 0.3, v) * (1 - sm(0.85, 0.95, v));
-    const r = Math.hypot(p.getX(idx), p.getZ(idx)), dr = (-(0.055 * rib + 0.03 * pl) + lump - knob) * sculpt, k = Math.max(0.2, (r + dr) / r) * (1 + funIrr(az, y));
+    const r = Math.hypot(p.getX(idx), p.getZ(idx)), dr = (-(0.055 * rib + 0.022 * pl) + lump - knob) * sculpt, k = Math.max(0.2, (r + dr) / r) * (1 + funIrr(az, y));
     p.setXYZ(idx, p.getX(idx) * k, p.getY(idx), p.getZ(idx) * k);
   }
   fine.computeVertexNormals();
@@ -2750,7 +2775,8 @@ const FUN_SUB = MAW_LO ? 2 : 1, FUN_SEG = MAW_LO ? 24 : 72, FUN_ROWS = MAW_LO ? 
       C[i * 3] = o[0] * (1 + 0.12 * sw) * (1 + 0.08 * sg); C[i * 3 + 1] = o[1] * (1 - 0.25 * sw) * (1 + 0.1 * sg); C[i * 3 + 2] = o[2] * (1 - 0.12 * sw) * (1 + 0.12 * sg); }
     geo.setAttribute("color", new THREE.BufferAttribute(C, 3));
   }
-  const funnelMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x685252, map: throatTex, vertexColors: true, side: THREE.BackSide, specular: 0x0c0708, shininess: 60 }),
+  const funnelMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x685252, map: throatTex, vertexColors: true, side: THREE.DoubleSide,   // (both faces: from under the ground it was see-through)
+    specular: 0x0c0708, shininess: 60 }),
     { vein: throatVein, veinCol: 0xc02040, veinBase: 0.05, wave: -5.5, waveK: 9, rimCol: 0x801a28, rim: 0.3, glowCol: 0x9a2a0e, glowY: [-1.2, -3.6] });
   const funnel = new THREE.Mesh(geo, funnelMat);
   funnel.receiveShadow = true; pitGroup.add(funnel);
@@ -2991,9 +3017,9 @@ const throatGlow = new THREE.Mesh(new THREE.CircleGeometry(0.75, 32), new THREE.
 throatGlow.rotation.x = -Math.PI / 2; throatGlow.position.set(PIT.x, -3.45, PIT.z); noOutline.add(throatGlow);
 /* ===== 07a_gut.js ===== */
 // a lid under the shut petals, so that from inside the maw the sky is gone
-const mawLid = new THREE.Mesh(new THREE.CircleGeometry(RIM + 0.12, 40), new THREE.MeshLambertMaterial({ color: 0x5a3030, side: THREE.DoubleSide })); mawLid.rotation.x = Math.PI / 2; mawLid.position.y = 0.04; mawLid.visible = false; pitGroup.add(mawLid);
+const mawLid = new THREE.Mesh(new THREE.CircleGeometry(RIM + 0.12, 40), new THREE.MeshLambertMaterial({ color: 0x5a3030, side: THREE.FrontSide })); mawLid.rotation.x = Math.PI / 2;   // one-sided, facing down: from above it never hides the maw mawLid.position.y = 0.04; mawLid.visible = false; pitGroup.add(mawLid);
 
-/* ---------- under the maw: the throat, the gullet, the stomach. Only the taken branch ever sees any of it. ---------- */
+/* ---------- under the maw: the throat, the gullet, the stomach. Always there (at rest whenever she is not in it: 12a GUT_REST). ---------- */
 const STO = PIT.clone().addScaledVector(away, -3.2).setY(-7.3);
 const STO_R = new V(1.55, 1.05, 1.3);
 const STO_TOP = STO.clone().add(new V(0, STO_R.y - 0.08, 0));
@@ -3017,26 +3043,29 @@ const gulPocketPt = (i, f) => { const [pm, pa] = GUL_POCKETS[i], u = clamp(pm / 
   return gulletCurve.getPointAt(u).addScaledVector(gu, Math.cos(pa) * GUL_R * (1 + f)).addScaledVector(bn, Math.sin(pa) * GUL_R * (1 + f)); };
 const VALVE_M = 3.95, VALVE_W = 0.32, FOLDS_M = [7.7, 8.25], CHOKE_M = 8.75;
 const GUL_POCKETS = [[5.3, 2.2, 0.55, 0.32, 0.9], [6.75, 4.4, 0.62, 0.38, 1.25], [7.35, 1.0, 0.5, 0.28, 0.8], [8.05, 3.5, 0.5, 0.3, 0.85], [9.4, 1.7, 0.45, 0.26, 0.6], [4.7, 5.6, 0.4, 0.22, 0.6]];
-const gutMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gulletTex, bumpMap: gulletBump, bumpScale: 0.03, vertexColors: true, side: THREE.DoubleSide, specular: 0x1a1010, shininess: 120 }),
-  { vein: veinMaskTiled, rep: [1 / 3, 1], veinCol: 0xb02838, veinBase: 0.03, wave: -6, waveK: 6, rimCol: 0x701628, rim: 0.3 });
+const gutMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gulletTex, bumpMap: gulletBump, bumpScale: 0.016, vertexColors: true, side: THREE.DoubleSide, specular: 0x1a1010, shininess: 120 }),
+  { breathe: true, vein: gutVeinMask, rep: [1 / 3, 2 / GUL_TILE_V], veinCol: 0xb02838, veinBase: 0.03, wave: -6, waveK: 6, rimCol: 0x701628, rim: 0.3 });
 // shown resolution (GUL_SEG x GUL_RAD, STO_W x STO_H) and the fine grid the physics and her collision run on (x GUT_SUB); see 07_maw.js
-const GUT_SUB = MAW_LO ? 2 : 1, GUL_SEG = Math.round(GUL_XL * (MAW_LO ? 36 : 96) / 2) * 2, GUL_RAD = MAW_LO ? 10 : 24, GUL_R = 0.4, GUL_SEGF = GUL_SEG * GUT_SUB, GUL_RADF = GUL_RAD * GUT_SUB;
+// the gullet shows its whole fine grid on both sets (GUL_SUB 1): the low-poly one used to show every 2nd vertex, and where the wall wrapped
+// her its big facets and creases read as hard shards; the physics grid is unchanged (180 x 20 low-poly, 240 x 24 detailed)
+const GUT_SUB = MAW_LO ? 2 : 1, GUL_SUB = 1, GUL_SEG = Math.round(GUL_XL * (MAW_LO ? 72 : 96) / 2) * 2, GUL_RAD = MAW_LO ? 20 : 24, GUL_R = 0.4, GUL_SEGF = GUL_SEG * GUL_SUB, GUL_RADF = GUL_RAD * GUL_SUB;
 const gulletFine = new THREE.TubeGeometry(gulletCurve, GUL_SEGF, GUL_R, GUL_RADF, false);
-const gullet = new THREE.Mesh(sbDecimate(gulletFine, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1, GUT_SUB), gutMat);
-gullet.receiveShadow = true; gullet.frustumCulled = false; scene.add(gullet);
+const gullet = new THREE.Mesh(sbDecimate(gulletFine, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1, GUL_SUB), gutMat);
+gullet.receiveShadow = true; scene.add(gullet);   // frustum-culled on a sphere round its rest shape grown by what the walls can bulge (set below)
 { const uv = gullet.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * GUL_XL); }   // the lining's paint keeps its scale down the longer tube
 gullet.userData.base = Float32Array.from(gulletFine.attributes.position.array);                     // the fine grid, at rest
+{ const bs = new THREE.Sphere().setFromPoints(Array.from({ length: gullet.userData.base.length / 3 }, (_, i) => new V().fromArray(gullet.userData.base, i * 3))); bs.radius += 0.6; gullet.geometry.boundingSphere = bs; }
 gullet.userData.nsign = sbNormalSign(gulletFine, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1);
 gullet.userData.centers = []; for (let i = 0; i <= GUL_SEG; i++) gullet.userData.centers.push(gulletCurve.getPointAt(i / GUL_SEG));   // per shown ring
 gullet.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(gullet.geometry.attributes.position.count * 3).fill(1), 3));
 // vertex colours carry the folds' shading (deep in the creases, bright on the crests), updated as the walls move, so the
 // rugae read even under the light from the middle of the chamber that hits every wall head-on
-const stomachMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x987472, map: stomachTex2, bumpMap: stomachBump, bumpScale: 0.035, vertexColors: true, side: THREE.DoubleSide, specular: 0x160c0c, shininess: 140 }),
-  { vein: stomachVein, veinCol: 0x7a1c26, veinBase: 0.03, wave: 3, waveK: 10, rimCol: 0x5a1220, rim: 0.3 });
+const stomachMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x987472, map: stomachTex2, bumpMap: stomachBump, bumpScale: 0.026, vertexColors: true, side: THREE.DoubleSide, specular: 0x160c0c, shininess: 140 }),
+  { breathe: true, vein: stomachVein, veinCol: 0x7a1c26, veinBase: 0.03, wave: 3, waveK: 10, rimCol: 0x5a1220, rim: 0.3 });
 const STO_W = MAW_LO ? 28 : 64, STO_H = MAW_LO ? 18 : 42, STO_WF = STO_W * GUT_SUB, STO_HF = STO_H * GUT_SUB;
 const stomachFine = new THREE.SphereGeometry(1, STO_WF, STO_HF);
 const stomach = new THREE.Mesh(sbDecimate(stomachFine, STO_HF + 1, STO_WF + 1, STO_WF + 1, 1, GUT_SUB), stomachMat);
-stomach.position.copy(STO); stomach.scale.copy(STO_R); stomach.receiveShadow = true; stomach.frustumCulled = false; scene.add(stomach);
+stomach.position.copy(STO); stomach.scale.copy(STO_R); stomach.receiveShadow = true; scene.add(stomach); stomach.geometry.boundingSphere = new THREE.Sphere(new V(0, 0.1, 0), 1.65);   // its unit space: the walls reach 1.4, the neck up to the gullet
 stomach.userData.base = Float32Array.from(stomachFine.attributes.position.array);                   // the fine grid (unit sphere), at rest
 stomach.userData.uv = Float32Array.from(stomachFine.attributes.uv.array); stomach.userData.nsign = sbNormalSign(stomachFine, STO_HF + 1, STO_WF + 1, STO_WF + 1, 1);
 stomach.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(stomach.geometry.attributes.position.count * 3).fill(1), 3));
@@ -3053,7 +3082,7 @@ const pool = (() => {
   return new THREE.Mesh(g, new THREE.MeshPhongMaterial({ color: 0x5a6020, map: poolTex, emissive: 0x141c04, specular: 0xffffe0, shininess: 120, side: THREE.DoubleSide, transparent: true, opacity: 0.84, depthWrite: false }));
 })();
 pool.renderOrder = 2;
-pool.rotation.x = -Math.PI / 2; pool.position.y = POOL_Y0; pool.frustumCulled = false; gutStuff.add(pool);   // (its rim is laid along the stomach wall every frame: 12a)
+pool.rotation.x = -Math.PI / 2; pool.position.y = POOL_Y0; gutStuff.add(pool); pool.geometry.boundingSphere = new THREE.Sphere(new V(), 1.7);   // (its rim is laid along the stomach wall every frame: 12a)
 pool.userData.base = Float32Array.from(pool.geometry.attributes.position.array);
 { // what it has kept: a skull, ribs, a boot, a canteen, a hat brim, a coil of rope; the last camper is down here
   const boneM = lam(0xd8d0b8), r = rnd(404);
@@ -3091,8 +3120,9 @@ const bones = joint(scene, 0, 0, 0); bones.visible = false;
   bm(new THREE.TorusGeometry(0.03, 0.01, 6, 16), -0.2, 0.025, 0.75, Math.PI / 2, 0, 0, lam(0x8f2e26));                           // the hair tie
 }
 // two sphincters: the throat under the funnel and the second mouth at the top of the stomach. Rings of puckered gum lobes that part.
-const lobeGeo = (() => { const g = MAW_LO ? new THREE.SphereGeometry(1, 6, 4) : new THREE.SphereGeometry(1, 16, 12); g.rotateZ(Math.PI / 2);   // poles out along the ring's spoke, not up the throat (a pole read as a star of pinched paint from above)
-  const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.12 * Math.sin(z * 9) * (1 - Math.abs(y)) - 0.1 * Math.max(0, -x); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); return g; })();
+// the lobes are soft swollen pads (a ripple across each read as crystal shards round the throat)
+const lobeGeo = (() => { const g = MAW_LO ? new THREE.SphereGeometry(1, 8, 6) : new THREE.SphereGeometry(1, 20, 14); g.rotateZ(Math.PI / 2);   // poles out along the ring's spoke, not up the throat (a pole read as a star of pinched paint from above)
+  const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.06 * Math.cos(z * 3.1) * (1 - y * y) - 0.1 * Math.max(0, -x) * Math.max(0, -x); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); return g; })();
 function sphincter(center, n, bulb) { const g = joint(scene, center.x, center.y, center.z); g.userData.r0 = 0; const lipM = gumMat;
   for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; const m = new THREE.Mesh(lobeGeo, lipM); m.scale.set(bulb, bulb * 0.6, bulb * 1.25); m.rotation.y = -a; m.userData.a = a; m.castShadow = true; g.add(m); } return g; }
 const throatRing = sphincter(PIT.clone().setY(-3.5), 12, 0.19), cardiaRing = sphincter(STO_TOP, 13, 0.2);
@@ -3102,7 +3132,7 @@ const MACH_REST = STO.clone().addScaledVector(away, -0.42).addScaledVector(side,
 const STAB_PT = STO.clone().addScaledVector(away, -1.02).addScaledVector(side, -0.12).setY(POOL_Y0 + 0.82);
 const gutLight = new THREE.PointLight(0xff7a58, 0, 8, 1.25); scene.add(gutLight);
 const gutLight2 = new THREE.PointLight(0xd0b860, 0, 3.2, 1.5); scene.add(gutLight2);
-gullet.visible = stomach.visible = gutStuff.visible = throatRing.visible = cardiaRing.visible = false;
+gullet.visible = stomach.visible = gutStuff.visible = cardiaRing.visible = false;   // until gutAnim decides (gutInView)
 const inGut = (t) => escapeAt === null && t > T_SNAP + 0.05 && t < T_AFTER;
 /* ===== 07b_softbody.js ===== */
 /* ---------- the creature's soft body: mass-spring flesh on low-res control cages, skinned onto the visible walls ----------
@@ -3218,6 +3248,9 @@ function sbNeedEnd(W, mix) {
    between shown vertices clear whatever of her lies between their spokes. Returns the first and last row touched in W.sr. */
 function sbSpread(W, r0, r1) {
   const sub = W.sub, rowsF = W.rowsF, colsF = W.colsF, rsF = W.rsF, csF = W.csF, PM = W.PM, PQ = W.PQ;
+  if (W.cellW) {                                                            // rounded domes (11b), over the old max-preserving blur on the detailed walls (its near ring keeps the chords off her)
+    let a0 = 1e9, b0 = -1; if (sub === 1) { a0 = Math.max(0, r0 - 3); b0 = Math.min(rowsF - 1, r1 + 3); spreadPush(PM, PQ, rowsF, rsF, colsF, csF, a0, b0, 3); }
+    const sp = softSpread(PM, rowsF, rsF, colsF, csF, r0, r1, W.cellH, W.cellW, sub === 1 ? 0 : sub); W.sr0 = Math.min(sp.a, a0); W.sr1 = Math.max(sp.b, b0); return; }
   if (sub === 1) { r0 = Math.max(0, r0 - 3); r1 = Math.min(rowsF - 1, r1 + 3); spreadPush(PM, PQ, rowsF, rsF, colsF, csF, r0, r1, 3); W.sr0 = r0; W.sr1 = r1; return; }
   const a = Math.max(0, r0 - sub), b = Math.min(rowsF - 1, r1 + sub), per = colsF - 1;
   for (let r = Math.max(0, r0); r <= Math.min(rowsF - 1, r1); r++) for (let c = 0; c < per; c++) { let m = 0; for (let d = -sub; d <= sub; d++) { const q = PM[r * rsF + ((c + d + per) % per) * csF]; if (q > m) m = q; } PQ[r * rsF + c * csF] = m; }
@@ -3278,10 +3311,18 @@ function sbPetals(t, targets) {
   return A;
 }
 
+/* the fine grid's spacing at rest (metres; sx, sy, sz scale the base, as the stomach's unit sphere): cellH between rows, cellW[r] round row r (W.colW is the B-spline weights).
+   sbSpread uses it to spread the clamp into rounded domes (softSpread, 11b) */
+function sbMetric(W, sx = 1, sy = 1, sz = 1) {
+  const b = W.base, at = (r, c) => (r * W.rsF + c * W.csF) * 3, d = (p, q) => Math.hypot((b[p] - b[q]) * sx, (b[p + 1] - b[q + 1]) * sy, (b[p + 2] - b[q + 2]) * sz);
+  let sum = 0; for (let r = 0; r < W.rowsF - 1; r++) sum += d(at(r, 0), at(r + 1, 0)); W.cellH = sum / (W.rowsF - 1);
+  W.cellW = new Float32Array(W.rowsF); for (let r = 0; r < W.rowsF; r++) W.cellW[r] = Math.max(0.01, d(at(r, 0), at(r, 1)));
+}
 /* -- the walls -- */
 const funWall = sbWall(pitGroup.userData.funnel, FUN_ROWSF + 1, FUN_SEGF + 1, 1, FUN_ROWSF + 1, FUN_SUB, 12, 14, { w2: 16 * 16, zeta: 0.2, c2: 420, kv: 120, win: 3, kmin: 0.3, kmax: 1.35 });
-const gulWall = sbWall(gullet, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1, GUT_SUB, Math.round(32 * GUL_XL), 8, { w2: 17 * 17, zeta: 0.16, c2: 560, kv: 230, win: 3, kmin: 0.3, kmax: 1.25 });
+const gulWall = sbWall(gullet, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1, GUL_SUB, Math.round(32 * GUL_XL), 8, { w2: 17 * 17, zeta: 0.16, c2: 560, kv: 230, win: 3, kmin: 0.3, kmax: 1.25 });
 const stoWall = sbWall(stomach, STO_HF + 1, STO_WF + 1, STO_WF + 1, 1, GUT_SUB, 13, 20, { w2: 12 * 12, zeta: 0.16, c2: 300, kv: 290, win: 99, kmin: 0.35, kmax: 1.4 });
+sbMetric(funWall); sbMetric(gulWall); sbMetric(stoWall, STO_R.x, STO_R.y, STO_R.z);
 { const b = stomach.userData.base, WS = stoWall.WS; for (let i = 0; i < stoWall.nF; i++) { WS[i * 3] = STO.x + b[i * 3] * STO_R.x; WS[i * 3 + 1] = STO.y + b[i * 3 + 1] * STO_R.y; WS[i * 3 + 2] = STO.z + b[i * 3 + 2] * STO_R.z; } }
 
 /* -- the stomach wall for other chunks (see the top of this file) -- */
@@ -7075,6 +7116,30 @@ function spreadPush(m, req, rows, rs, cols, cs, r0, r1, iters) {
   }
   for (let r = r0; r <= r1; r++) m[r * rs + (cols - 1) * cs] = m[r * rs];   // seam twins move together
 }
+/* the same, as rounded domes: every vertex goes out as far as the largest of its neighbours' pushes eased off with a smooth kernel
+   ((1 - x^2)^2: flat on top, flat at the foot) over a reach that grows with the push, past a plateau of `plat` cells (the low-poly walls
+   need the largest ask within one shown cell, so their chords clear her). A push on one spoke used to leave a cone (a needle of flesh
+   pulled out from the wall); now it is a soft bulge. rowH: metres between rows; colW[r]: metres between columns on row r.
+   Writes m in place over rows r0 - reach .. r1 + reach; returns that span in SP. */
+const SP = { a: 0, b: 0 }, SP_SRC = [];
+function softSpread(m, rows, rs, cols, cs, r0, r1, rowH, colW, plat) {
+  const per = cols - 1, src = SP_SRC; let n = 0, pmax = 0;
+  r0 = Math.max(0, r0); r1 = Math.min(rows - 1, r1);
+  for (let r = r0; r <= r1; r++) for (let c = 0; c < per; c++) { const p = m[r * rs + c * cs]; if (p > 1e-5) { src[n++] = r; src[n++] = c; src[n++] = p; if (p > pmax) pmax = p; } }
+  const reach = (p, r) => 0.02 + 0.9 * p, rr = Math.ceil(reach(pmax) / rowH) + plat;
+  const a = Math.max(0, r0 - rr), b = Math.min(rows - 1, r1 + rr);
+  for (let q = 0; q < n; q += 3) {
+    const sr = src[q], sc = src[q + 1], p = src[q + 2], R = reach(p, sr), iR2 = 1 / (R * R), nr = Math.ceil(R / rowH) + plat;
+    for (let r = Math.max(0, sr - nr); r <= Math.min(rows - 1, sr + nr); r++) {
+      const dr = Math.max(0, Math.abs(r - sr) - plat) * rowH, cw = colW[r] || colW[0], nc = Math.min(per >> 1, Math.ceil(R / cw) + plat);
+      if (dr >= R) continue;
+      for (let d = -nc; d <= nc; d++) { const dc = Math.max(0, Math.abs(d) - plat) * cw, x2 = (dr * dr + dc * dc) * iR2; if (x2 >= 1) continue;
+        const k = 1 - x2, v = p * k * k, vi = r * rs + ((sc + d + per) % per) * cs; if (v > m[vi]) m[vi] = v; }
+    }
+  }
+  for (let r = a; r <= b; r++) m[r * rs + per * cs] = m[r * rs];             // seam twins move together
+  SP.a = a; SP.b = b; return SP;
+}
 
 /* ---------- keeping her inside: the throat, the gullet and the stomach at rest shape (their squeezes are the walls' business) ----------
    gutDepth(x, y, z, tt) -> how far (x,y,z) is inside the union of the funnel bottom, the gullet, the passage through the second mouth
@@ -8075,9 +8140,18 @@ function rimFeelerAnim(t) {
    All of the flesh is the soft body of 07b_softbody.js: this file states what the creature is trying to do (the goals of each
    wall's cage) and skins / sculpts / clamps the fine grids; how the walls get there (lag, overshoot, wobble, the bulge round her,
    the squeeze back) is the simulation's. ---------- */
-const GUL_MG = MAW_LO ? 0.03 : 0.009, STO_MG = MAW_LO ? 0.06 : 0.05;    // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in;
+const GUL_MG = MAW_LO ? 0.018 : 0.009, STO_MG = MAW_LO ? 0.06 : 0.05;    // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in;
                                                                            // round her thin tail the chamber's ~12 cm rows sag ~4.5 cm)
 const GUT_SCULPT = MAW_LO ? 0.5 : 1;                                       // (the low-poly build leaves most of the rings and folds to the paint)
+/* the gut is there all the time, not only while she is in it: whenever a wall is not being simulated it shows its rest shape (its goal with
+   no her and no lens: the folds, rings, lumps and side chambers), written once each time the wall was left deformed (so a seek from mid-
+   swallow back to before it never leaves a stale frame), plus a slow idle breath in its vertex shader (fleshify's uBreathe). Directed shots
+   from above the ground pay nothing for it: gutInView() hides it whenever the lens cannot see under the throat. */
+const GUT_REST = { gul: false, sto: false, stoC: -1, lens: null, far: new V(0, 1e5, 0) };
+function gutInView() {                                                     // can the lens see anything below the shut throat? Not from above the ground,
+  const c = cam.position; if (c.y > -0.05) return false;                   // nor from inside the funnel over it: the earth and the funnel's wall hide it all
+  return !(c.y > -3.45 && Math.hypot(c.x - PIT.x, c.z - PIT.z) < funnelR(c.y) * 0.95);
+}
 const gutS = { body: false, s: 0, ra: 0, roll: 0, clench: 0, crush: 0, coneX: 0, coneY: 0, coneZ: 0, coneC: -1, thrSpr: sbSpring(15, 0.3), carSpr: sbSpring(13, 0.28) };
 // static per-vertex shape terms of the fine grids, computed once
 const gulF = (() => {
@@ -8181,7 +8255,7 @@ const GUL_EX = new Float32Array(GUL_RADF + 1), GUL_EY = new Float32Array(GUL_RAD
 const gulWrap = (t) => sm(T_GULP + 0.02, T_GULP + 0.4, t) * (1 - sm(T_FALL - 0.2, T_FALL, t)) * ((MAW_LO ? 0.97 : 0.92) + (MAW_LO ? 0.03 : 0.08) * Math.max(gulBeat(t) * sm(0.05, 0.3, gulSq(t)), pulse(T_SQUEEZE, 1.0, t), Math.min(1, gulDrive(t)), valveSh(t), valveHip(t), chokeSt(t), cardSh(t)));
 function gulPass(t, write) {
   const W = gulWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, RG = gulF.ring, FD = gulF.fold, GC = gulF.C, GT = gulF.T, LU = gulF.lump, PK = gulF.pok;
-  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93), EX = GUL_EX, EY = GUL_EY, wrap0 = near ? gulWrap(t) : 0;
+  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = GUT_REST.lens || cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93), EX = GUL_EX, EY = GUL_EY, wrap0 = near ? gulWrap(t) : 0;
   let r0 = 1e9, r1 = -1, w0 = 1e9, w1 = -1;
   for (let i = 0; i < rows; i++) {
     const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], dc = hyp3(cx - cp.x, cy - cp.y, cz - cp.z), kLens = dc < 0.45 ? Math.min(1, (dc + 0.16) * iR) : 0, nr = W.nodeRow[i] * CC;
@@ -8222,8 +8296,8 @@ function gulPass(t, write) {
   }
   // the flesh round her is soft: where it lies on her, its radius is relaxed over each vertex's neighbours, so the drape between her
   // limbs is a rounded bulge, not a tent of creases; never in past where a spoke leaves her (+ GUL_MG), so it stays off her
-  if (w1 >= 0 && !MAW_LO) { const a = Math.max(1, w0 - 2), b = Math.min(rows - 2, w1 + 2), per = cols - 1, RH = GUL_RHO;   // (the low-poly wall shows every 2nd vertex: its chords would cut in)
-    for (let it = 0; it < 1; it++) {
+  if (w1 >= 0) { const a = Math.max(1, w0 - 2), b = Math.min(rows - 2, w1 + 2), per = cols - 1, RH = GUL_RHO;   // (both sets: the low-poly wall shows its whole fine grid now)
+    for (let it = 0; it < (MAW_LO ? 2 : 1); it++) {
       for (let i = a - 1; i <= b + 1; i++) { const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2]; for (let j = 0; j < cols; j++) { const o = (i * cols + j) * 3; RH[i * cols + j] = hyp3(WS[o] - cx, WS[o + 1] - cy, WS[o + 2] - cz); } }
       for (let i = a; i <= b; i++) { const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2];
         for (let j = 0; j < per; j++) { const vi = i * cols + j, jl = i * cols + (j + per - 1) % per, jr = i * cols + (j + 1) % per, up = vi - cols, dn = vi + cols;
@@ -8273,7 +8347,7 @@ const STO_GUL_UP = (() => { const a = new Float32Array((GUL_SEGF - STO_GUL[0] + 
 /* the stomach's fine grid: skin, sculpt (the rugae roll and buckle deeper where the wall is squeezed), the neck, the lens, clamp out past her */
 function stoPass(t, write) {
   const W = stoWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, PH = stoF.PH, EN = stoF.EN, RU = stoF.RU, NW = stoF.NW, NP = stoF.NP;
-  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, sc = stomach.scale, cp = cam.position, ra = gutS.ra, near = gutS.body && t > T_SPHINCTER - 0.3, box = BP.box;
+  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, sc = stomach.scale, cp = GUT_REST.lens || cam.position, ra = gutS.ra, near = gutS.body && t > T_SPHINCTER - 0.3, box = BP.box;
   const ax = gutS.coneX, ay = gutS.coneY, az = gutS.coneZ, cc = gutS.coneC, sX = STO.x, sY = STO.y, sZ = STO.z;
   // the neck goes round the parts of her that have reached it, not those still lying in the gullet's lower run: on its level spokes
   // from the chamber's axis those would drag it out along her body, a sheet across the tube
@@ -8343,36 +8417,28 @@ function stoCone() {
   gutS.coneX = ax; gutS.coneY = ay; gutS.coneZ = az; gutS.coneC = tot >= Math.PI ? -1 : Math.cos(tot);
 }
 const poolS = { rim: new Float32Array(POOL_SEGS + 1), bp: null };
-function gutAnim(t, real) {
-  const on = inGut(t), epilogue = on && t >= T_BLACK;
-  gullet.visible = stomach.visible = gutStuff.visible = throatRing.visible = cardiaRing.visible = mawLid.visible = on;
-  bones.visible = epilogue; bubbles.visible = on && t > T_CLENCH; domes.visible = on && t > T_SPLASH;
-  if (!on) { gutLight.intensity = gutLight2.intensity = 0; throatRing.visible = true; setSphincter(throatRing, sbSpringTo(gutS.thrSpr, t, 0), 0.19); irisAnim(t, gutS.thrSpr.x); updateStrands(t); gutFluids(t); return; }   // the throat stays shut under the funnel the rest of the time
-  const s = herS(t), inTube = t >= T_GULP && t < T_FALL;
-  const sq = pulse(T_SQUEEZE, 1.0, t), fade = 1 - sm(T_STILL, T_BLACK, t);
-  const clench = stoClenchAt(t), flood = sm(T_FLOOD, T_FLOOD + 1, t) * (1 - sm(T_STILL + 0.5, T_BLACK, t));
-  const tauC = t - (T_CLENCH + 0.35), crush = tauC > 0 ? stoCrush(tauC % 1.15) * clench * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, t)) : 0;
-  const gbeat = mawBeat(t, 1.4 - 0.6 * sm(T_CLENCH, T_STILL, t)) * (epilogue ? 0.3 : 1);
-  fleshU.uBeat.value = Math.max(gbeat, 0.8 * crush); fleshU.uHunger.value = epilogue ? 0.2 : 0.55 + 0.45 * Math.max(sq, gulSq(t), clench);
-  const body = char.visible && t < T_BLACK + 0.2;
-  if (body && BP.t !== t) updateBodyProxy();
-  gutS.body = body; gutS.s = s; gutS.clench = clench; gutS.crush = crush;
-  // the gullet (nobody sees into it before the throat parts, nor once she is well into the chamber)
-  if (t > T_GULP - 0.7 && t < T_FALL + 0.6) sbAdvance(gulWall, t, gulGoals, gulPass);
-  // the stomach (shut away behind the second mouth until she nears it)
-  const k0 = 1 - 0.2 * clench, sy0 = STO_R.y * (1 - 0.12 * clench), stoOn = t > T_SPHINCTER - 1.2;
-  if (stoOn) {
-    stomach.scale.set(STO_R.x * k0, sy0, STO_R.z * k0);
-    const slow = epilogue ? 0.4 : 1;
-    gutS.ra = 0.035 + 0.06 * clench + 0.012 * (0.5 + 0.5 * Math.sin(t * 1.15 * slow)) + 0.015 * gbeat + 0.03 * crush; gutS.roll = 0.9 * clench * (epilogue ? 0.3 : 1);
-    if (body) stoCone();
-    sbAdvance(stoWall, t, stoGoals, stoPass); STO_WALL.t = t;
-  }
-  // the pool: it climbs the chamber, its rim laid along the wall as the wall has it now; it carries rings from where she moves, where
-  // she lands, where she grabs, and where bubbles burst, and it slops with every crushing wave
-  if (stoOn) {
+// the pool: it climbs the chamber, its rim laid along the wall as the wall has it now; it carries rings from where she moves, where
+// she lands, where she grabs, and where bubbles burst, and it slops with every crushing wave
+const POOL_IN = MAW_LO ? 0.04 : 0.02, _pr = new V(), _pw = new V(), _bW = new V(), _bInv = new THREE.Matrix4();
+/* bring a world point (the middle of something of radius ext lying in the chamber) in, level, until all of it is inside the wall on its own
+   bearing from the chamber's centre (the wall below the waterline leans in, and the rugae and the crushing waves stand in past the rim) */
+const HERD_S = [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]; for (const a of [-0.58, 0.58]) for (const b of [-0.58, 0.58]) for (const c of [-0.58, 0.58]) HERD_S.push([a, b, c]);   // the middle and round it
+function stoHerd(p, ext, t) {
+  for (let it = 0; it < 4; it++) {
+    const hx = p.x - STO.x, hz = p.z - STO.z, h = Math.hypot(hx, hz); if (h < 1e-4) return; const ux = hx / h, uz = hz / h; let need = 0;   // (radial, up, across)
+    for (const [a, b, c] of HERD_S) { const x = p.x + (ux * a - uz * c) * ext, y = p.y + b * ext, z = p.z + (uz * a + ux * c) * ext;
+      _pr.set(x - STO.x, y - STO.y, z - STO.z); const l = _pr.length(); if (l < 1e-4) continue; stoWallAt(_pr.divideScalar(l), t, _pw);
+      const over = l - (_pw.distanceTo(STO) - 0.035); if (over > need) need = over; }
+    if (need <= 0) return; const f = Math.max(0.05, 1 - need * 1.15 / h); p.x = STO.x + hx * f; p.z = STO.z + hz * f; }
+  for (let it = 0; it < 8; it++) {                                           // still not in (high in the narrowing dome as the acid rises): in toward the middle, and under
+    let need = 0; for (const [a, b, c] of HERD_S) { _pr.set(p.x + a * ext - STO.x, p.y + b * ext - STO.y, p.z + c * ext - STO.z); const l = _pr.length(); if (l < 1e-4) continue; stoWallAt(_pr.divideScalar(l), t, _pw); need = Math.max(need, l - (_pw.distanceTo(STO) - 0.035)); }
+    if (need <= 0) return; _pr.set(p.x - STO.x, p.y - STO.y + 0.25, p.z - STO.z); const l = _pr.length(); if (l < 1e-3) return; p.addScaledVector(_pr, -Math.min(0.9, need * 1.2 / l)); }   // (toward a point a little under the middle: it goes under)
+}
+function poolPass(t, body, flood, crush, epilogue) {
     const py = poolYAt(t), rim = poolS.rim;
-    for (let j = 0; j < POOL_SEGS; j++) { const a = (j / POOL_SEGS) * Math.PI * 2; rim[j] = stoWallRadiusAtY(Math.cos(a), -Math.sin(a), py, t) + 0.03; }
+    for (let j = 0; j < POOL_SEGS; j++) { const a = (j / POOL_SEGS) * Math.PI * 2; rim[j] = stoWallRadiusAtY(Math.cos(a), -Math.sin(a), py, t) - POOL_IN; }   // its rim just inside the wall (it used to stand 3 cm out through it)
+    for (let j = 0; j < POOL_SEGS; j++) { const a = (j / POOL_SEGS) * Math.PI * 2, ca = Math.cos(a), sa = -Math.sin(a);   // and checked on its own bearing from the chamber's centre (the
+      const dy = py - STO.y; for (let it = 0; it < 5; it++) { _pr.set(ca * rim[j], dy, sa * rim[j]); const l = _pr.length(); stoWallAt(_pr.divideScalar(l), t, _pw); const lim = _pw.distanceTo(STO) - POOL_IN; if (l <= lim) break; rim[j] = Math.min(rim[j] * 0.995, Math.sqrt(Math.max(0.0025, lim * lim - dy * dy))); } }   // rugae can stand in past the level sample)
     rim[POOL_SEGS] = rim[0];
     const rimAt = (a) => { const x = ((a / (2 * Math.PI)) % 1 + 1) % 1 * POOL_SEGS, j = Math.floor(x); return rim[j] + (rim[j + 1] - rim[j]) * (x - j); };   // a: the pool's own angle (world bearing (cos a, -sin a))
     pool.position.y = py; pool.scale.set(1, 1, 1);
@@ -8405,7 +8471,7 @@ function gutAnim(t, real) {
       for (let q = 0; q < nR; q++) { const G = rings[q], rho = 0.9 * G[2], d2 = (x - G[0]) * (x - G[0]) + (z - G[1]) * (z - G[1]), lo = rho - 0.35, hi = rho + 0.35; if (d2 > hi * hi || (lo > 0 && d2 < lo * lo)) continue;
         const dd = Math.sqrt(d2) - rho; h += G[3] * Math.exp(-G[2] * 1.6) * (Math.exp(-dd * dd / 0.004) - 0.6 * Math.exp(-(dd + 0.09) * (dd + 0.09) / 0.004)); }
       const rr = bx * bx + by * by, r4 = rr * rr;
-      pa[i * 3] = x; pa[i * 3 + 1] = by * R; pa[i * 3 + 2] = h * (1 - r4 * r4);
+      pa[i * 3] = x; pa[i * 3 + 1] = by * R; pa[i * 3 + 2] = h * (1 - r4 * r4) * Math.min(1, (1 - Math.sqrt(rr)) * 9);   // still at the rim, where the wall leans in under the surface
     }
     pa[2] = amb * Math.sin(t * 1.7) * Math.sin(-t * 1.3);
     for (let i = 1; i < pp.count; i++) {                                           // normals from the polar grid's own neighbours
@@ -8425,10 +8491,69 @@ function gutAnim(t, real) {
     bubGeo.attributes.position.needsUpdate = true;
     for (const m of gutStuff.children) {                                           // the flotsam rides the surface, and is herded in as the walls close
       if (m === pool) continue; const u = m.userData; if (u.y0 === undefined) { u.y0 = m.position.y; u.x0 = m.position.x; u.z0 = m.position.z; }
-      const r = Math.hypot(u.x0, u.z0) || 1e-6, lim = rimAt(Math.atan2(-u.z0, u.x0)) - 0.2, f = r > lim ? Math.max(0.1, lim) / r : 1;
-      m.position.set(u.x0 * f, u.y0 + (py - POOL_Y0) + 0.01 * Math.sin(t * 3 + u.x0 * 5), u.z0 * f);
+      if (u.ext === undefined) { m.geometry.computeBoundingSphere(); u.ext = m.geometry.boundingSphere.radius * Math.max(m.scale.x, m.scale.y, m.scale.z); }
+      const r = Math.hypot(u.x0, u.z0) || 1e-6, lim = rimAt(Math.atan2(-u.z0, u.x0)) - 0.06 - u.ext, f = r > lim ? Math.max(0.05, lim) / r : 1;   // all of it inside the rim, not just its middle
+      _bW.set(STO.x + u.x0 * f, u.y0 + (py - POOL_Y0) + 0.01 * Math.sin(t * 3 + u.x0 * 5), STO.z + u.z0 * f); stoHerd(_bW, u.ext, t);
+      m.position.set(_bW.x - STO.x, _bW.y, _bW.z - STO.z);
     }
+    if (escapeAt === null && t >= T_BLACK) {                                                           // what is left of her is herded in the same way (it lay out past the clenched walls)
+      bones.updateMatrixWorld(true); const inv = _bInv.copy(bones.matrixWorld).invert();
+      for (const m of bones.children) { const u = m.userData; if (u.p0 === undefined) { u.p0 = m.position.clone(); m.geometry.computeBoundingSphere(); u.ext = m.geometry.boundingSphere.radius * Math.max(m.scale.x, m.scale.y, m.scale.z); }
+        _bW.copy(u.p0).applyMatrix4(bones.matrixWorld); const dx = _bW.x - STO.x, dz = _bW.z - STO.z, r = Math.hypot(dx, dz) || 1e-6, lim = rimAt(Math.atan2(-dz, dx)) - 0.06 - u.ext;
+        if (r > lim) { const f = Math.max(0.05, lim) / r; _bW.x = STO.x + dx * f; _bW.z = STO.z + dz * f; }
+        stoHerd(_bW, u.ext, t); m.position.copy(_bW.applyMatrix4(inv)); } }
   }
+/* a wall's rest shape: its fine pass with the cage at rest (k = 1), nothing of her, the lens far away. The cage's clock is reset too, so
+   the next simulated frame starts from a seek (reset + pre-roll), never from whatever it was doing when it was left */
+function gulRest(t) {
+  const W = gulWall, b = gutS.body; W.KF.fill(1); W.cage.k.fill(1); W.cage.v.fill(0); W.lastT = null;
+  gutS.body = false; GUT_REST.lens = GUT_REST.far; gulPass(t, true); GUT_REST.lens = null; gutS.body = b; GUT_REST.gul = true;
+}
+function stoRest(t, c) {
+  const W = stoWall, b = gutS.body; W.KF.fill(1); W.cage.k.fill(1); W.cage.v.fill(0); W.lastT = null;
+  stomach.scale.set(STO_R.x * (1 - 0.2 * c), STO_R.y * (1 - 0.12 * c), STO_R.z * (1 - 0.2 * c)); gutS.ra = 0.041 + 0.06 * c; gutS.roll = 0;
+  gutS.body = false; GUT_REST.lens = GUT_REST.far; stoPass(t, true); GUT_REST.lens = null; gutS.body = b; GUT_REST.sto = true; GUT_REST.stoC = c;
+}
+/* the gut while she is not in it (before the swallow, the escape branches, after the epilogue): at rest, breathing slowly; the second mouth
+   shut; the pool lying still in the chamber (rippling only while a free lens may be looking) */
+function gutRestPass(t, seen) {
+  if (!GUT_REST.gul) gulRest(t);
+  const c = escapeAt === null && t >= T_AFTER ? stoClenchAt(t) : 0, fresh = !GUT_REST.sto || GUT_REST.stoC !== c;   // after it has eaten, it stays clenched
+  if (fresh) stoRest(t, c);
+  STO_WALL.t = t;                                                           // the rest surface is this frame's (the pool's rim reads it)
+  setSphincter(cardiaRing, sbSpringTo(gutS.carSpr, t, 0), 0.2);
+  if (fresh || (seen && S.cam !== "cine")) poolPass(t, false, 0, 0, c > 0);
+}
+function gutAnim(t, real) {
+  const on = inGut(t), epilogue = on && t >= T_BLACK, seen = on || gutInView();
+  gullet.visible = stomach.visible = gutStuff.visible = cardiaRing.visible = seen; throatRing.visible = true; mawLid.visible = on;
+  bones.visible = seen && escapeAt === null && t >= T_BLACK; bubbles.visible = on && t > T_CLENCH; domes.visible = on && t > T_SPLASH;   // what is left of her stays down there
+  gutMat.userData.flesh.uBreathe.value = on ? 0 : 0.012; stomachMat.userData.flesh.uBreathe.value = on ? 0 : 0.007;   // the idle breath (none while the walls are simulated)
+  if (!on) { gutLight.intensity = gutLight2.intensity = 0; setSphincter(throatRing, sbSpringTo(gutS.thrSpr, t, 0), 0.19); irisAnim(t, gutS.thrSpr.x); gutRestPass(t, seen); updateStrands(t); gutFluids(t); return; }   // the throat stays shut under the funnel the rest of the time
+  const s = herS(t), inTube = t >= T_GULP && t < T_FALL;
+  const sq = pulse(T_SQUEEZE, 1.0, t), fade = 1 - sm(T_STILL, T_BLACK, t);
+  const clench = stoClenchAt(t), flood = sm(T_FLOOD, T_FLOOD + 1, t) * (1 - sm(T_STILL + 0.5, T_BLACK, t));
+  const tauC = t - (T_CLENCH + 0.35), crush = tauC > 0 ? stoCrush(tauC % 1.15) * clench * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, t)) : 0;
+  const gbeat = mawBeat(t, 1.4 - 0.6 * sm(T_CLENCH, T_STILL, t)) * (epilogue ? 0.3 : 1);
+  fleshU.uBeat.value = Math.max(gbeat, 0.8 * crush); fleshU.uHunger.value = epilogue ? 0.2 : 0.55 + 0.45 * Math.max(sq, gulSq(t), clench);
+  const body = char.visible && t < T_BLACK + 0.2;
+  if (body && BP.t !== t) updateBodyProxy();
+  gutS.body = body; gutS.s = s; gutS.clench = clench; gutS.crush = crush;
+  // the gullet (nobody sees into it before the throat parts, nor once she is well into the chamber)
+  if (t > T_GULP - 0.7 && t < T_FALL + 0.6) { sbAdvance(gulWall, t, gulGoals, gulPass); GUT_REST.gul = false; }
+  else if (!GUT_REST.gul) gulRest(t);                                       // outside its window it lies at rest (a seek never leaves it mid-squeeze)
+  // the stomach (shut away behind the second mouth until she nears it)
+  const k0 = 1 - 0.2 * clench, sy0 = STO_R.y * (1 - 0.12 * clench), stoOn = t > T_SPHINCTER - 1.2;
+  if (!stoOn) { const fr = !GUT_REST.sto || GUT_REST.stoC !== 0; if (fr) stoRest(t, 0); STO_WALL.t = t; if (fr || (seen && S.cam !== "cine")) poolPass(t, false, 0, 0, false); }
+  if (stoOn) {
+    GUT_REST.sto = false;
+    stomach.scale.set(STO_R.x * k0, sy0, STO_R.z * k0);
+    const slow = epilogue ? 0.4 : 1;
+    gutS.ra = 0.035 + 0.06 * clench + 0.012 * (0.5 + 0.5 * Math.sin(t * 1.15 * slow)) + 0.015 * gbeat + 0.03 * crush; gutS.roll = 0.9 * clench * (epilogue ? 0.3 : 1);
+    if (body) stoCone();
+    sbAdvance(stoWall, t, stoGoals, stoPass); STO_WALL.t = t;
+  }
+  if (stoOn) poolPass(t, body, flood, crush, epilogue);
   // the sphincters grip her as she passes: each gapes for the gulp / the drop, but while she is in it the ring is near shut, so its lobes
   // ride on her body (lobesAvoid slides each one out only as far as she is), clamping and sliding along her; the cardia beats with the last squeeze
   const thrO = sm(T_GULP - 0.15, T_GULP + 0.3, t) * lerp(1, 0.1, sm(T_GULP + 0.25, T_GULP + 0.6, t)) * (1 - sm(T_GULP + 1.2, T_GULP + 1.8, t));
@@ -8476,13 +8601,13 @@ const STR_H = 6, STR_S = MAW_LO ? 3 : 4, STR_DT = 1 / 60, STR_RINGS = 2 * STR_H 
 const strands = [];
 let strandMesh = null, strandLastT = null, strandNow = 0;
 const _sa = new V(), _sb = new V(), _sp = new V();
-function addStrand(set, A, B, o = {}) { strands.push({ set, A, B, L0: o.L0 || 0, slack: o.slack || 1.2, snap: o.snap || 1.9, r0: o.r0 || 0.01, col: o.col || [0.95, 0.78, 0.74], always: !!o.always, hit: o.hit || 0, broken: false,
+function addStrand(set, A, B, o = {}) { strands.push({ set, A, B, L0: o.L0 || 0, slack: o.slack || 1.2, snap: o.snap || 1.9, r0: o.r0 || 0.01, col: o.col || [0.95, 0.78, 0.74], always: !!o.always, hit: o.hit || 0, rows: o.rows || null, broken: false,
   p: new Float32Array(STR_H * 6), q: new Float32Array(STR_H * 6), a0: new V(), b0: new V(), a1: new V(), b1: new V(), vis: true, i: strands.length }); }
 const petalAnchor = (i, u, v, inner) => { const f = FLAPS[i], z = v * f.len, k = z < PB_F[1] * f.len ? 0 : z < PB_F[2] * f.len ? 1 : z < PB_F[3] * f.len ? 2 : 3, bone = petals[i].userData.bones[k];
   const lp = flapPoint(f, u, v, inner); lp.z -= PB_F[k] * f.len; lp.y += inner ? -0.005 : 0.005; return (out) => out.copy(lp).applyMatrix4(bone.matrixWorld); };
 const lobeAnchor = (ring, i) => (out) => { const m = ring.children[i % ring.children.length]; return out.set(m.position.x * 0.7, -0.03, m.position.z * 0.7).applyMatrix4(ring.matrixWorld); };
 const stoAnchor = (lon, lat) => { const ph = 2 * Math.PI * lon, th = Math.PI * (1 - lat), d = new V(-Math.cos(ph) * Math.sin(th) * STO_R.x, Math.cos(th) * STO_R.y, Math.sin(ph) * Math.sin(th) * STO_R.z).normalize();
-  return (out) => stoWallAt(d, strandNow, out).lerp(STO, 0.012); };                // rooted on the simulated wall, a hair inside it
+  return (out) => stoWallAt(d, strandNow, out).lerp(STO, 0.025); };                // rooted on the simulated wall, just inside it
 /* keep a strand's free nodes out of what they would pass through. hit: 1 the earth, 2 the throat's wall, 3 the stomach's wall; all: her */
 function strandCollide(s) {
   const p = s.p, q = s.q, n = 2 * STR_H, her = char.visible && BP.t === strandNow, b = BP.box;
@@ -8492,6 +8617,14 @@ function strandCollide(s) {
     else if (s.hit === 2) { if (y < 0 && y > -3.6) { const dx = x - PIT.x, dz = z - PIT.z, r = Math.hypot(dx, dz), lim = funnelR(y) * funKAt(y) - 0.07; if (r > lim) { x = PIT.x + dx * lim / r; z = PIT.z + dz * lim / r; moved = true; } } }
     else if (s.hit === 3) { _sp.set(x - STO.x, y - STO.y, z - STO.z); const r = _sp.length(); if (r > 0.05) { stoWallAt(_sp, strandNow, _sc); const lim = _sc.distanceTo(STO) - 0.03; if (r > lim) { const f = lim / r; x = STO.x + _sp.x * f; y = STO.y + _sp.y * f; z = STO.z + _sp.z * f; moved = true; } } }
     if (her && x > b[0] - 0.02 && y > b[1] - 0.02 && z > b[2] - 0.02 && x < b[3] + 0.02 && y < b[4] + 0.02 && z < b[5] + 0.02) { _sp.set(x, y, z); if (bodyPushOut(_sp, 0.012) > 0) { x = _sp.x; y = _sp.y; z = _sp.z; moved = true; } }
+    if (s.hit === 4) {                                                       // (after her: the tube wins, a web pressed between her and the wall stays in the tube)                                                  , and the wall's own radius on the node's bearing
+      const W = gulWall, C = gulF.C, T = gulF.T, WS = W.WS, cols = W.colsF, ra = Math.max(0, s.rows[0] - 10), rb = Math.min(W.rowsF - 1, s.rows[1] + 10); let bi = ra, bd = 1e9;
+      for (let q = ra; q <= rb; q++) { const d = (C[q * 3] - x) ** 2 + (C[q * 3 + 1] - y) ** 2 + (C[q * 3 + 2] - z) ** 2; if (d < bd) { bd = d; bi = q; } }
+      const cx = C[bi * 3], cy = C[bi * 3 + 1], cz = C[bi * 3 + 2], qx = x - cx, qy = y - cy, qz = z - cz, al = qx * T[bi * 3] + qy * T[bi * 3 + 1] + qz * T[bi * 3 + 2];
+      const rx = qx - al * T[bi * 3], ry = qy - al * T[bi * 3 + 1], rz = qz - al * T[bi * 3 + 2], rho = Math.hypot(rx, ry, rz);
+      if (rho > 1e-4) { let wr = 0, best = -2; for (let j = 0; j < cols - 1; j++) { const o2 = (bi * cols + j) * 3, wx = WS[o2] - cx, wy = WS[o2 + 1] - cy, wz = WS[o2 + 2] - cz, l = Math.hypot(wx, wy, wz) || 1, dt = (wx * rx + wy * ry + wz * rz) / (l * rho); if (dt > best) { best = dt; wr = l * dt; } }
+        const lim = wr * 0.94 - 1.6 * s.r0 - 0.012; if (rho > lim) { const f = Math.max(0, lim) / rho; x = cx + al * T[bi * 3] + rx * f; y = cy + al * T[bi * 3 + 1] + ry * f; z = cz + al * T[bi * 3 + 2] + rz * f; moved = true; } }
+    }
     if (moved) { p[o] = q[o] = x; p[o + 1] = q[o + 1] = y; p[o + 2] = q[o + 2] = z; }
   }
 }
@@ -8546,26 +8679,32 @@ function buildStrands() {
   for (const ta of TEAR_AZ) for (let k = 0; k < (lo ? 1 : 3); k++) { const th = ta + (r() - 0.5) * 0.08;
     addStrand("maw", onLip(th, -2.2 - 0.6 * r()), onGum(th + (r() - 0.5) * 0.1, -2.6), { slack: 1.6 + 0.5 * r(), snap: 3.5, r0: 0.007 + 0.006 * r(), col: k % 2 ? drool : sap, always: k === 2, hit: 2 }); }
   // 4. across the throat and the second mouth: they part when it opens
+  const softA = strands.length;   // from here to the end of 4b the strands are drawn with the soft wet material (see below)
   for (let i = 0; i < 6; i++) addStrand("throat", lobeAnchor(throatRing, i * 2), lobeAnchor(throatRing, i * 2 + 4 + (i % 2)), { slack: 1.25, snap: 1.8, r0: 0.012, col: mucus });
   for (let i = 0; i < 6; i++) addStrand("cardia", lobeAnchor(cardiaRing, i * 2), lobeAnchor(cardiaRing, i * 2 + 5), { slack: 1.25, snap: 1.8, r0: 0.012, col: mucus });
   // 4b. the labyrinth: mucus webs on the gullet's own wall (its fine grid as the simulation has it), so they stretch thin and snap as the walls
   //     open after each clamp and join up when they close: across the mouths of the side chambers and from rib to rib along the duct,
   //     where the folds hang
-  { const W = gulWall, cols = W.colsF, rows = W.rowsF, M = gulF.M, base = W.base, gutGoo = [0.5, 0.34, 0.34], gutGoo2 = [0.58, 0.46, 0.4];   // dim and pinkish: wet, half-clear against the dark
+  { const W = gulWall, cols = W.colsF, rows = W.rowsF, M = gulF.M, base = W.base, gutGoo = [0.3, 0.15, 0.17], gutGoo2 = [0.36, 0.22, 0.2];   // dim and pinkish: wet, half-clear against the dark (her lamp is an arm's length away)
     const at = (m, ph) => { const i = clamp(Math.round(m / GUL_LEN * (rows - 1)), 0, rows - 1), u = i / (rows - 1), c = gulletCurve.getPointAt(u), tn = gulletCurve.getTangentAt(u), gu = gulletUp(u), bn = new V().crossVectors(tn, gu).normalize();
       let bj = 0, bd = 9; for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3, dx = base[o] - c.x, dy = base[o + 1] - c.y, dz = base[o + 2] - c.z, a = Math.atan2(dx * bn.x + dy * bn.y + dz * bn.z, dx * gu.x + dy * gu.y + dz * gu.z), d = Math.abs(Math.atan2(Math.sin(a - ph), Math.cos(a - ph))); if (d < bd) { bd = d; bj = j; } }
-      const vi = i * cols + bj; return (out) => out.set(W.WS[vi * 3], W.WS[vi * 3 + 1], W.WS[vi * 3 + 2]); };
-    for (const [pm, pa, pw, pl] of GUL_POCKETS) for (let k = 0; k < (MAW_LO ? 2 : 4); k++) { const f = (k + 0.5) / (MAW_LO ? 2 : 4) - 0.5, d1 = (r() - 0.5) * 0.3;
-      addStrand("gut", at(pm - 0.85 * pl, pa + f * 1.6 * pw), at(pm + 0.85 * pl, pa + (f + d1) * 1.6 * pw), { slack: 2.1 + 0.4 * r(), snap: 1.5 + 0.3 * r(), r0: 0.004 + 0.003 * r(), col: k % 2 ? gutGoo : gutGoo2 }); }
-    for (let k = 0; k < (MAW_LO ? 8 : 18); k++) { const m = VALVE_M + 0.6 + r() * (GUL_LEN - VALVE_M - 1.6), ph = r() * 6.283;
-      addStrand("gut", at(m, ph), at(m + 0.2 + 0.2 * r(), ph + (r() - 0.5) * 0.5), { slack: 1.9 + 0.4 * r(), snap: 1.5 + 0.3 * r(), r0: 0.003 + 0.0025 * r(), col: k % 3 ? gutGoo : gutGoo2 }); }
-    for (let k = 0; k < (MAW_LO ? 4 : 10); k++) { const m = VALVE_M + 0.5 + r() * (GUL_LEN - VALVE_M - 1.3), ph = r() * 6.283;
-      addStrand("gut80", at(m, ph), at(m + 0.25 + 0.25 * r(), ph + (r() - 0.5) * 0.8), { slack: 1.5 + 0.4 * r(), snap: 2.6, r0: 0.01 + 0.006 * r(), col: [0.86, 0.9, 0.66] }); }
+      const vi = i * cols + bj, ci = i * 3;   // on the wall's inner face: the vertex brought in toward the ring's centre by a couple of cm, so the web's root is not out through the wall
+      const f = (out) => { const C = gulF.C, x = W.WS[vi * 3], y = W.WS[vi * 3 + 1], z = W.WS[vi * 3 + 2], dx = C[ci] - x, dy = C[ci + 1] - y, dz = C[ci + 2] - z, l = Math.hypot(dx, dy, dz) || 1, k = Math.min(0.5, 0.025 / l);
+        return out.set(x + dx * k, y + dy * k, z + dz * k); }; f.row = i; return f; };
+    const gutO = (A, B, o) => Object.assign(o, { hit: 4, rows: [Math.min(A.row, B.row), Math.max(A.row, B.row)] });
+    // (they sag in soft loops, not long straight threads, and every node is kept inside the tube: hit 4)
+    for (const [pm, pa, pw, pl] of GUL_POCKETS) for (let k = 0; k < (MAW_LO ? 2 : 3); k++) { const f = (k + 0.5) / (MAW_LO ? 2 : 3) - 0.5, d1 = (r() - 0.5) * 0.3, A = at(pm - 0.85 * pl, pa + f * 1.6 * pw), B = at(pm + 0.85 * pl, pa + (f + d1) * 1.6 * pw);
+      addStrand("gut", A, B, gutO(A, B, { slack: 1.35 + 0.2 * r(), snap: 1.7 + 0.3 * r(), r0: 0.005 + 0.003 * r(), col: k % 2 ? gutGoo : gutGoo2 })); }
+    for (let k = 0; k < (MAW_LO ? 6 : 10); k++) { const m = VALVE_M + 0.6 + r() * (GUL_LEN - VALVE_M - 1.6), ph = r() * 6.283, A = at(m, ph), B = at(m + 0.2 + 0.2 * r(), ph + (r() - 0.5) * 0.5);
+      addStrand("gut", A, B, gutO(A, B, { slack: 1.3 + 0.2 * r(), snap: 1.7 + 0.3 * r(), r0: 0.0045 + 0.0025 * r(), col: k % 3 ? gutGoo : gutGoo2 })); }
+    for (let k = 0; k < (MAW_LO ? 4 : 10); k++) { const m = VALVE_M + 0.5 + r() * (GUL_LEN - VALVE_M - 1.3), ph = r() * 6.283, A = at(m, ph), B = at(m + 0.25 + 0.25 * r(), ph + (r() - 0.5) * 0.8);
+      addStrand("gut80", A, B, gutO(A, B, { slack: 1.3 + 0.25 * r(), snap: 2.6, r0: 0.01 + 0.006 * r(), col: [0.86, 0.9, 0.66] })); }
   }
   // 5. the stomach's ceiling: webs between the folds, and drips
 
   for (let k = 0; k < 18; k++) { const lon = r(), lat = 0.62 + 0.22 * r(), dl = (0.025 + 0.03 * r()) * (r() < 0.5 ? 1 : -1), dt = (r() - 0.5) * 0.06;
     addStrand("sto", stoAnchor(lon, lat), stoAnchor(lon + dl, lat + dt), { slack: 1.3 + 0.3 * r(), snap: 1.7, r0: 0.006 + 0.004 * r(), col: mucus, always: k % 6 === 5, hit: 3 }); }
+  const softB = strands.length;   // (the stomach's webs are soft too)
   // 6. the VHS '80s slime (sets *80, drawn only under that style; built always so the strand list does not depend on the style):
   //    ropes of drool off every other tooth and the petals' inner faces, more mucus across both mouths, the stomach's ceiling dripping
   const goo = [0.86, 0.9, 0.66], slobber = [0.98, 0.84, 0.86];
@@ -8587,7 +8726,11 @@ function buildStrands() {
     seg(2 * STR_H, 2 * STR_H + 1);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.BufferAttribute(N, 3)); g.setAttribute("color", new THREE.BufferAttribute(C, 3)); g.setIndex(I);
-  strandMesh = new THREE.Mesh(g, new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x3a2018, specular: 0xffffff, shininess: 150, transparent: true, opacity: 0.88 }));
+  // the mucus inside (across the two mouths, the labyrinth's webs) is dim, half-clear and softly lit: with the drool's hard white glint, a
+  // lamp an arm's length away turned every web into a bright needle across the dark
+  const per = (2 * STR_H - 1) * STR_S * 6; g.addGroup(0, softA * per, 0); g.addGroup(softA * per, (softB - softA) * per, 1); g.addGroup(softB * per, (n - softB) * per, 0);
+  strandMesh = new THREE.Mesh(g, [new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x3a2018, specular: 0xffffff, shininess: 150, transparent: true, opacity: 0.88 }),
+    new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x140808, specular: 0x3a2626, shininess: 30, transparent: true, opacity: 0.62, depthWrite: false })]);
   strandMesh.frustumCulled = false; scene.add(strandMesh);
   petals.forEach((p, i) => p.userData.bones.forEach((bn, k) => (bn.rotation.x = save[i][k + 1])));
   pitGroup.updateMatrixWorld(true);
@@ -9226,7 +9369,7 @@ const glandMesh = new THREE.InstancedMesh(MAW_LO ? new THREE.SphereGeometry(1, 6
 const dripMesh = new THREE.InstancedMesh(MAW_LO ? new THREE.SphereGeometry(1, 5, 3) : new THREE.SphereGeometry(1, 8, 6),
   new THREE.MeshPhongMaterial({ color: 0xd8d0a0, emissive: 0x1a1608, specular: 0xffffff, shininess: 160, transparent: true, opacity: 0.85 }), GF_N.drip);
 const mistGeo = new THREE.BufferGeometry(); mistGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(GF_N.mist * 3), 3)); mistGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(GF_N.mist * 3), 3));
-const mist = new THREE.Points(mistGeo, new THREE.PointsMaterial({ map: gfSoftTex, size: 0.75, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+const mist = new THREE.Points(mistGeo, new THREE.PointsMaterial({ map: gfSoftTex, size: 0.38, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
 const smokeGeo = new THREE.BufferGeometry(); smokeGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(GF_N.smoke * 3), 3)); smokeGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(GF_N.smoke * 3), 3));
 const smoke = new THREE.Points(smokeGeo, new THREE.PointsMaterial({ map: gfSoftTex, size: 0.16, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
 for (const m of [glandMesh, dripMesh]) { m.frustumCulled = false; m.visible = false; scene.add(m); }
@@ -9246,17 +9389,27 @@ function gutLamp(t, s) {
   gutLight.position.copy(LAMP.p);
   LAMP.k = (0.9 + 0.1 * Math.sin(t * 37) * Math.sin(t * 11.3)) * (1 - 0.35 * gulJolt(t)) * (0.7 + 0.3 * sm(-0.6, 0.6, afbm(t * 0.9, 777)));
 }
+/* how far (x, y, z), grown by ext, stands out past the gullet's wall as the simulation has it this frame: the nearest ring to it (searched
+   round ring i0), the wall's radius on its bearing (> 0: through the wall) */
+function gulPastWall(x, y, z, i0, ext) {
+  const W = gulWall, C = gulF.C, T = gulF.T, WS = W.WS, cols = W.colsF; let bi = i0, bd = 1e9;
+  for (let q = Math.max(0, i0 - 8); q <= Math.min(W.rowsF - 1, i0 + 8); q++) { const d = (C[q * 3] - x) ** 2 + (C[q * 3 + 1] - y) ** 2 + (C[q * 3 + 2] - z) ** 2; if (d < bd) { bd = d; bi = q; } }
+  const cx = C[bi * 3], cy = C[bi * 3 + 1], cz = C[bi * 3 + 2], qx = x - cx, qy = y - cy, qz = z - cz, al = qx * T[bi * 3] + qy * T[bi * 3 + 1] + qz * T[bi * 3 + 2];
+  const rx = qx - al * T[bi * 3], ry = qy - al * T[bi * 3 + 1], rz = qz - al * T[bi * 3 + 2], rho = Math.hypot(rx, ry, rz); if (rho < 1e-5) return -1;
+  let wr = 0, best = -2; for (let j = 0; j < cols - 1; j++) { const o = (bi * cols + j) * 3, wx = WS[o] - cx, wy = WS[o + 1] - cy, wz = WS[o + 2] - cz, l = Math.hypot(wx, wy, wz) || 1, dt = (wx * rx + wy * ry + wz * rz) / (l * rho); if (dt > best) { best = dt; wr = l * dt; } }
+  return rho + ext - wr;
+}
 function gutFluids(t) {
   const on = inGut(t), tube = on && t > T_GULP - 0.2 && t < T_FALL + 0.6, W = gulWall, WS = W.WS, m = tube ? herM(t) : 0, cp = cam.position;
   herLamp.visible = on && char.visible && t < T_FALL + 1.5; herLamp.userData.lens.material.color.setScalar(0.75 + 0.25 * LAMP.k);
-  glandMesh.visible = dripMesh.visible = tube && t > T_GULP; mist.visible = tube && t > T_VALVE - 0.5; smoke.visible = on && char.visible && WEAR.acid > 0.02 && t < T_BLACK;
+  glandMesh.visible = gullet.visible; dripMesh.visible = tube && t > T_GULP;   // the glands are part of the wall: there whenever it is mist.visible = tube && t > T_VALVE - 0.5; smoke.visible = on && char.visible && WEAR.acid > 0.02 && t < T_BLACK;
   if (glandMesh.visible) {                                                  // the glands: lumps on the duct's wall, swelling and easing in a slow wave down it
     for (let q = 0; q < GF.gl.length; q++) { const [vi, gm, h] = GF.gl[q], o = vi * 3, i = Math.floor(vi / W.colsF);
-      let sc = 0; if (Math.abs(gm - m) < 4) {
+      let sc = 0; if (!tube || Math.abs(gm - m) < 4) {
         const cx = gulF.C[i * 3], cy = gulF.C[i * 3 + 1], cz = gulF.C[i * 3 + 2], px = WS[o], py = WS[o + 1], pz = WS[o + 2], dx = cx - px, dy = cy - py, dz = cz - pz, dl = Math.hypot(dx, dy, dz) || 1;
         const sw = Math.pow(0.5 + 0.5 * Math.sin(t * (1.6 + h) - gm * 2.2 + h * 6), 4); sc = (0.022 + 0.02 * h) * (0.7 + 0.5 * sw);
-        _gf2.set(px + dx / dl * sc * 0.35, py + dy / dl * sc * 0.35, pz + dz / dl * sc * 0.35);
-        if (char.visible && BP.t !== null && bodySD(_gf2.x, _gf2.y, _gf2.z) < sc + 0.015) sc *= 0.15;   // pressed flat where she lies on it
+        _gf2.set(px + dx / dl * sc * 0.62, py + dy / dl * sc * 0.62, pz + dz / dl * sc * 0.62);   // the dome stands on the inner face (its flattened half-height 0.55 sc), never out through the wall
+        if (tube && char.visible && BP.t !== null && bodySD(_gf2.x, _gf2.y, _gf2.z) < sc + 0.015) sc *= 0.15;   // pressed flat where she lies on it
         _gfq.setFromUnitVectors(_gfY, _gf3.set(dx / dl, dy / dl, dz / dl)); _gfm.compose(_gf2, _gfq, _gfs.set(sc, sc * 0.55, sc)); }
       else _gfm.makeScale(1e-4, 1e-4, 1e-4);
       glandMesh.setMatrixAt(q, _gfm); }
@@ -9264,10 +9417,14 @@ function gutFluids(t) {
   }
   if (dripMesh.visible) {                                                   // drips: bead on the upper wall, stretch, let go, fall to the floor of the tube (or onto her)
     for (let q = 0; q < GF.dr.length; q++) { const [vi, dm, h, i] = GF.dr[q], o = vi * 3; let ok = Math.abs(dm - m) < 3.2;
-      if (ok) { const P = 1.1 + 1.6 * h, ph = ((t + h * 7.3) / P) % 1, px = WS[o], py = WS[o + 1], pz = WS[o + 2], floor = gulF.C[i * 3 + 1] - GUL_R * 0.8;
-        let y = py - 0.01, sx = 0.006 + 0.006 * h, sy = sx;
+      if (ok) { const P = 1.1 + 1.6 * h, ph = ((t + h * 7.3) / P) % 1, cx = gulF.C[i * 3], cy = gulF.C[i * 3 + 1], cz = gulF.C[i * 3 + 2], tx = gulF.T[i * 3], ty = gulF.T[i * 3 + 1], tz = gulF.T[i * 3 + 2];
+        let sx = 0.006 + 0.006 * h, sy = sx;
+        // it hangs from the inner face: its root is the wall vertex brought in along the spoke by its own size
+        const ox = WS[o] - cx, oy = WS[o + 1] - cy, oz = WS[o + 2] - cz, wr = Math.hypot(ox, oy, oz) || 1, inset = Math.max(0, 1 - (0.012 + 2.6 * sx) / wr), px = cx + ox * inset, py = cy + oy * inset, pz = cz + oz * inset;
+        let y = py - 0.004;
         if (ph < 0.7) { const g = ph / 0.7; sx *= 0.4 + 0.6 * g; sy = sx * (1 + 2.2 * g * g); y = py - sy * 0.8; }      // beads and stretches
-        else { const f = (ph - 0.7) * P; y = py - 0.02 - 4.9 * f * f; sy = sx * 1.7; if (y < floor) ok = false; }      // falls
+        else { const f = (ph - 0.7) * P; y = py - 0.02 - 4.9 * f * f; sy = sx * 1.7; if (y < cy - GUL_R) ok = false; }   // falls, and is gone where it meets the wall below
+        if (ok && gulPastWall(px, y, pz, i, Math.max(sx, sy) + 0.004) > 0) ok = false;                                     // (on whatever ring it is over now, as the wall is this frame)
         _gf2.set(px, y, pz);
         if (ok && char.visible && BP.t !== null && bodySD(px, y, pz) < sx) ok = false;                                // landed on her
         if (ok) _gfm.compose(_gf2, _gfq.identity(), _gfs.set(sx, sy, sx)); }
@@ -9279,11 +9436,14 @@ function gutFluids(t) {
     const P = mistGeo.attributes.position.array, C = mistGeo.attributes.color.array, deep = sm(T_VALVE, T_FOLDS, t);
     for (let q = 0; q < GF_N.mist; q++) { const h1 = hash(q, 61), h2 = hash(q, 62), h3 = hash(q, 63);
       const mm = clamp(m + (h1 - 0.35) * 3.2 + 0.25 * Math.sin(t * 0.3 + q), 0.2, GUL_LEN - 0.2), u = mm / GUL_LEN, c = gulletCurve.getPointAt(u), gu = gulletUp(u);
-      const a = h2 * 6.283 + t * 0.1 * (h3 - 0.5), rr = GUL_R * (0.15 + 0.4 * h3), tn = gulletCurve.getTangentAt(u), bn = _gf3.crossVectors(tn, gu).normalize();
+      const a = h2 * 6.283 + t * 0.1 * (h3 - 0.5), rr = GUL_R * (0.08 + 0.22 * h3), tn = gulletCurve.getTangentAt(u), bn = _gf3.crossVectors(tn, gu).normalize();
       _gf2.copy(c).addScaledVector(gu, Math.cos(a) * rr).addScaledVector(bn, Math.sin(a) * rr);
       P[q * 3] = _gf2.x; P[q * 3 + 1] = _gf2.y; P[q * 3 + 2] = _gf2.z;
-      const near = sm(0.25, 0.7, _gf2.distanceTo(cp)), thick = deep * (0.35 + 0.65 * sm(VALVE_M, FOLDS_M[0], mm)) * near * (0.16 + 0.08 * Math.sin(t * 0.7 + q * 1.7));
-      C[q * 3] = 0.85 * thick; C[q * 3 + 1] = 0.95 * thick; C[q * 3 + 2] = 0.55 * thick; }
+      // faint, and never up against the lens or packed round her where the walls close (big additive sprites there washed the wall that wraps
+      // her out to a flat, near-white sheet with the walls' polygon edges cut into it)
+      const near = sm(0.7, 1.6, _gf2.distanceTo(cp)), open = 1 - 0.8 * sm(0.2, 0.7, Math.max(gulSq(t), chokeSt(t))) * Math.exp(-Math.pow((mm - m) / 0.9, 2));
+      const thick = deep * (0.35 + 0.65 * sm(VALVE_M, FOLDS_M[0], mm)) * near * open * (0.06 + 0.03 * Math.sin(t * 0.7 + q * 1.7));
+      C[q * 3] = 0.8 * thick; C[q * 3 + 1] = 0.62 * thick; C[q * 3 + 2] = 0.5 * thick; }
     mistGeo.attributes.position.needsUpdate = true; mistGeo.attributes.color.needsUpdate = true;
   }
   if (smoke.visible) {                                                      // faint smoke off her clothes where the mist and the acid have got into them
@@ -10848,6 +11008,11 @@ function frameBody(now, force) {
   pitAnim(t); gutAnim(t, real);
   const lean = S.clutter === "lean";
   pitGroup.userData.nodules.visible = !lean; spores.visible = !lean || t < T_EDGE; teethRings[3].visible = teethRings[4].visible = !lean;
+  // the tooth rows the lens is down among, and those under it, are not drawn while a lens is in the funnel over the throat in Act IV: seen
+  // from there their fangs ringed the throat and the frame as a starburst of needles; every row from anywhere else is as before
+  for (let i = 0; i < teethRings.length; i++) if (i !== 3 && i !== 4) teethRings[i].visible = true;
+  if (escapeAt === null && S.cam !== "free" && t > T_IN - 0.6 && t < T_GULP + 1.6) { const c = cam.position;   // (directed lenses only: a free lens sees them all)
+    if (c.y < -0.2 && c.y > -3.6 && Math.hypot(c.x - PIT.x, c.z - PIT.z) < funnelR(c.y)) for (const ring of teethRings) if (ring.userData.y < c.y + 0.5) ring.visible = false; }
   const imp = impactAt(t); post.uniforms.invert.value = imp;   // 0..1: a punch, not a full inversion (see 15_post)
   $("impact-fx").classList.toggle("on", imp > 0);
   scene.updateMatrixWorld(true);
@@ -10994,6 +11159,7 @@ window.__st.audio = { selfTest: () => AU.selfTest(), probe: () => AU.probe(), cu
 window.__st.stepTo = (v) => { setT(v); playing = false; frameBody(performance.now(), true); };   // one whole frame at scene time v, synchronously (tools/cam_lens.js: what the very first frame after a cut shows)
 window.__st.dbg = { THREE, scene, cam, renderer, char, R, wp, pose, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL,
   T: { T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SHOVE, T_BRACE, T_SLIP, T_VALVE, T_DUCT, T_POCKET, T_FOLDS, T_CHOKE, T_CARDIA, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };
+window.__st.dbg.gut = { gulWall, gulF, stoWall, strands, GF, glandMesh, dripMesh, gutStuff, bones, pool, stoWallAt, GUT_REST, mist, throatRing, cardiaRing, mawLid, gutInView, GUL_R };   // tools/gut_check.js
 window.__st.dbg.world = { logTop, LOG, LOG_R, LOG_HALF, RIM, PIT, vines, whipVine, lantern, machete, grabTooth, pitGroup, petals, teethRings, heaveRing, logMesh, ground, herCapsules, wearAt, T_HATOFF, T_PACKOFF,
   T_ALL: { T_END, T_BLACK, T_AFTER, T_WALK, T_GEAR, T_SEE, T_KNEEL, T_POKE, T_BURST, T_FLEE, T_WHIP, T_LOG, T_TRIP, T_PRONE, T_SLASH, T_WRIST, T_WAIST, T_EDGE, T_HANG, T_ANCHOR, T_POP, T_DEEP, T_HAUL, T_YANK, T_TOOTH, T_BITE, T_BITEHIT, T_LUNGE, T_POV, T_SNAP, T_IN } };   // tools/clip_all.js
 $("b-cine").onclick = () => { setFree(false); };
