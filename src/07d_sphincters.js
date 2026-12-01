@@ -76,8 +76,9 @@ function sphCollarUpdate(S, open) {
     const m0 = ch[i0], m1 = ch[i1], in0 = Math.hypot(m0.position.x, m0.position.z) - 0.96 * m0.scale.x, in1 = Math.hypot(m1.position.x, m1.position.z) - 0.96 * m1.scale.x;
     const Mc = C.map[a], wR = (y) => lerp(S.colR(Mc[0], y), S.colR(Mc[1], y), Mc[2]);   // (the wall columns either side of this bearing, worked out once)
     const rP = a === NA ? C.rP[0] : wR(S.y0), rT = a === NA ? C.rT[0] : wR(yT), rB = a === NA ? C.rB[0] : wR(yB);
-    let inR = Math.min(lerp(in0, in1, cw) + (0.006 + 0.03 * open) * crease, rP - 0.02), hv = lerp(m0.scale.y, m1.scale.y, cw) * (1 - 0.22 * crease);   // (shut, the creases between the pads close too: notched, the shut lip was a dark star)
-    inR = Math.max(inR, 0.004);
+    const shut = 1 - sm(0.05, 0.3, open);                                   // (shut, the pads meet in a smooth pucker: the creases between them read from up the tube as a star round a dark hole)
+    let inR = Math.min(lerp(in0, in1, cw) + (0.006 * (1 - shut) + 0.03 * open) * crease, rP - 0.02), hv = lerp(m0.scale.y, m1.scale.y, cw) * (1 - 0.22 * (1 - 0.7 * shut) * crease);
+    inR = Math.max(inR * (1 - 0.6 * shut), 0.0015);
     if (near || lensNear) {                                                    // the lip never on her (nor on the lens): out along its bearing until it is clear
       const ca = Math.cos(az), sa = Math.sin(az), rp0 = rP + COL_EMB;   // (the lip and the pad either side of it: every point of the profile that can stand off the wall)
       const pt = (r, th) => { const y = y0 + (th > 0 ? hv : Math.min(hv, y0 - yB - 0.012)) * Math.sin(th), rw = wR(y) + COL_EMB, rr = rw - (rw - r) * Math.pow(Math.cos(th), 0.8); return g.localToWorld(_cv.set(ca * rr, y, sa * rr)); };
@@ -142,10 +143,10 @@ window.__sph = SPHW; SPHW.iris = GROSS.iris; SPHW.teeth = teethRings; SPHW.stoCo
     P.needsUpdate = true; m.geometry.computeVertexNormals(); m.geometry.computeBoundingSphere();
     // and they ride the wall where it is: each vertex keeps its place between the funnel's fine columns and rows, and its radius scales with
     // the wall's own there (a ring scaled as a whole by the mean stretch left teeth out through the wall wherever it closed harder than that)
-    const n = A.length / 3, sk = { P, base: Float32Array.from(A), i: new Int32Array(n * 3), f: new Float32Array(n * 3) };
+    const n = A.length / 3, sk = { P, base: Float32Array.from(A), i: new Int32Array(n * 3), f: new Float32Array(n * 3), lim: new Float32Array(n) };
     for (let v = 0; v < n; v++) { const x = A[v * 3], y = A[v * 3 + 1], z = A[v * 3 + 2], [c0, c1, f] = SPHW.thr.cols(Math.atan2(z, x)); let j = 0; while (j < np - 2 && B[(c0 * np + j + 1) * 3 + 1] < y) j++;
       const y0 = B[(c0 * np + j) * 3 + 1], y1 = B[(c0 * np + j + 1) * 3 + 1]; sk.i[v * 3] = c0; sk.i[v * 3 + 1] = c1; sk.i[v * 3 + 2] = j; sk.f[v * 3] = f; sk.f[v * 3 + 1] = clamp((y - y0) / ((y1 - y0) || 1e-6), 0, 1);
-      sk.f[v * 3 + 2] = sm(0.1, 0.03, lerp(restR(c0, y), restR(c1, y), f) - Math.hypot(x, z)); }   // (how much of it is root: the root rides the wall, the tip the ring as before)
+      sk.f[v * 3 + 2] = sm(0.1, 0.03, lerp(restR(c0, y), restR(c1, y), f) - Math.hypot(x, z)); const rb = Math.hypot(x, z); sk.lim[v] = rb > 1e-4 ? (lerp(restR(c0, y), restR(c1, y), f) - 0.018) / rb : 1e9; }   // (lim: the most it may be stretched and stay inside the wall, per unit of the wall's own stretch)   // (how much of it is root: the root rides the wall, the tip the ring as before)
     m.userData.skin = sk; } }
 const TEETH_K = new Float32Array(funWall.nF);
 const TEETH_T = { t: null, near: false };
@@ -158,7 +159,8 @@ function teethSkin() {
     for (const m of ring.children) { const sk = m.userData.skin; if (!sk) continue; const A = sk.P.array, Bs = sk.base, I = sk.i, F = sk.f;
       for (let v = 0, n = Bs.length / 3; v < n; v++) { const c0 = I[v * 3] * np, c1 = I[v * 3 + 1] * np, j = I[v * 3 + 2], f = F[v * 3], g = F[v * 3 + 1];
         const o = v * 3; let k = (K[c0 + j] * (1 - g) + K[c0 + j + 1] * g) * (1 - f) + (K[c1 + j] * (1 - g) + K[c1 + j + 1] * g) * f;
-        if (hb && Bs[o] * km + PIT.x > hb[0] && Bs[o] * km + PIT.x < hb[3] && Bs[o + 1] > hb[1] && Bs[o + 1] < hb[4] && Bs[o + 2] * km + PIT.z > hb[2] && Bs[o + 2] * km + PIT.z < hb[5] && bodySD(Bs[o] * km + PIT.x, Bs[o + 1], Bs[o + 2] * km + PIT.z) < 0.15) k = km;   // (where the wall closes onto her, a tooth by her keeps the ring's stretch: it is not drawn in onto her)
+        const kw = k;
+        if (hb && Bs[o] * km + PIT.x > hb[0] && Bs[o] * km + PIT.x < hb[3] && Bs[o + 1] > hb[1] && Bs[o + 1] < hb[4] && Bs[o + 2] * km + PIT.z > hb[2] && Bs[o + 2] * km + PIT.z < hb[5] && bodySD(Bs[o] * km + PIT.x, Bs[o + 1], Bs[o + 2] * km + PIT.z) < 0.15) k = Math.min(km, kw * sk.lim[v]);   // (but never out through the wall: where it closes harder than the ring, the ring's stretch put teeth outside the tube)   // (where the wall closes onto her, a tooth by her keeps the ring's stretch: it is not drawn in onto her)
         A[o] = Bs[o] * k; A[o + 1] = Bs[o + 1]; A[o + 2] = Bs[o + 2] * k; }
       sk.P.needsUpdate = true; } }
 }

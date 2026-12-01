@@ -333,14 +333,14 @@ function lobesAvoid(g, margin, lens) {
   for (const m of g.children) {
     const a = m.userData.a, ux = Math.cos(a), uz = Math.sin(a), sy = m.scale.y, sz = m.scale.z, sx0 = m.scale.x, R0 = Math.max(sx0, sy, sz) * 1.15 + margin;
     const x0 = m.position.x, z0 = m.position.z, c0 = Math.hypot(x0, z0), outer = c0 + 1.06 * sx0;
-    const worst = (sx, off) => {                                            // the deepest any of her (or the lens) is inside the lobe at radial semi-axis sx, slid `off` out
+    const worst = (sx, off, f = 1) => {                                            // the deepest any of her (or the lens) is inside the lobe at radial semi-axis sx, slid `off` out
       const c = outer - 1.06 * sx + off, cx = ux * c, cy = m.position.y, cz = uz * c; let w = 0;
       g.localToWorld(_lbV.set(cx, cy, cz)); const wx = _lbV.x, wy = _lbV.y, wz = _lbV.z;
-      const toL = (X, Y, Z) => { const L = loc(X, Y, Z), x = L[0], y = L[1], z = L[2]; return [((x - cx) * ux + (z - cz) * uz) / sx, (y - cy) / sy, (-(x - cx) * uz + (z - cz) * ux) / sz]; };
+      const fy = sy * f, fz = sz * f, toL = (X, Y, Z) => { const L = loc(X, Y, Z), x = L[0], y = L[1], z = L[2]; return [((x - cx) * ux + (z - cz) * uz) / sx, (y - cy) / fy, (-(x - cx) * uz + (z - cz) * ux) / fz]; };
       const seg = (A, B, r) => {                                            // a segment of radius r, in the lobe's unit-sphere frame: closest point to the centre
         const ex = B[0] - A[0], ey = B[1] - A[1], ez = B[2] - A[2], h = clamp(-(A[0] * ex + A[1] * ey + A[2] * ez) / ((ex * ex + ey * ey + ez * ez) || 1e-9), 0, 1);
         const qx = A[0] + ex * h, qy = A[1] + ey * h, qz = A[2] + ez * h, dl = Math.hypot(qx, qy, qz) || 1e-6;
-        const dw = Math.hypot(qx * sx, qy * sy, qz * sz), gap = dw - (dw / dl) * 1.12 - r - margin;   // world distance from the centre, less the surface there (the lobes bulge ~12% past the unit sphere)
+        const dw = Math.hypot(qx * sx, qy * fy, qz * fz), gap = dw - (dw / dl) * 1.12 - r - margin;   // world distance from the centre, less the surface there (the lobes bulge ~12% past the unit sphere)
         if (gap < w) w = gap;
       };
       if (near) for (const C of BP.clusters) { if (Math.hypot(C.c.x - wx, C.c.y - wy, C.c.z - wz) > C.R + R0) continue;
@@ -349,11 +349,12 @@ function lobesAvoid(g, margin, lens) {
       return w;
     };
     if (worst(sx0, 0) >= 0) continue;
-    let sx = SPH_SX0, off = 0;
+    let sx = SPH_SX0, off = 0, fs = 1;
     if (worst(SPH_SX0, 0) >= 0) { let lo = SPH_SX0, hi = sx0; for (let k = 0; k < 9; k++) { const mid = (lo + hi) / 2; if (worst(mid, 0) >= 0) lo = mid; else hi = mid; } sx = lo; }   // as thick as it can be and still clear
-    else { let lo = 0, hi = 0.08; while (hi < 1.2 && worst(sx, hi) < 0) { lo = hi; hi *= 2; } for (let k = 0; k < 9; k++) { const mid = (lo + hi) / 2; if (worst(sx, mid) < 0) lo = mid; else hi = mid; } off = hi; }
+    else { let lo = 0.04, hi = 1; for (let k = 0; k < 8; k++) { const mid = (lo + hi) / 2; if (worst(sx, 0, mid) < 0) hi = mid; else lo = mid; } fs = lo; }   // no room even squeezed thin: it shrinks into the wall where it is (it used to slide out through the wall, up to 0.24 m)
     const c = outer - 1.06 * sx + off; m.scale.x = sx; m.position.x = ux * c; m.position.z = uz * c;
-    if (sx < sx0) { const f = Math.max(0.55, Math.sqrt(sx / sx0)); m.scale.y = sy * f; m.scale.z = sz * Math.max(0.7, f); }   // (squeezed thin, a pad is lower and narrower too: a thin disc still reached her)
+    if (fs < 1) { m.scale.y = sy * fs * 0.55; m.scale.z = sz * fs * 0.7; }
+    else if (sx < sx0) { const f = Math.max(0.55, Math.sqrt(sx / sx0)); m.scale.y = sy * f; m.scale.z = sz * Math.max(0.7, f); }   // (squeezed thin, a pad is lower and narrower too: a thin disc still reached her)
   }
 }
 
