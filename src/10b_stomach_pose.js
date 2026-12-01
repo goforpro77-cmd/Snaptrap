@@ -57,11 +57,11 @@ function tnFoot(P, s, key, t, len) {
   return hj.addScaledVector(dir, len);
 }
 /* ---- her weight in the clench (stoHeavy): her trunk (hips, pitch, roll, twist, spine) is the keyed fight passed through a causal
-   second-order low-pass (HV_W rad/s, damping HV_Z: a little follow-through, ~0.13 s of lag), so she is hauled and rolled like a body,
+   second-order low-pass (HV_W rad/s, damping HV_Z: a little follow-through, ~0.18 s of lag), so she is hauled and rolled like a body,
    not flicked about faster than the flesh round her can follow. Still a pure function of time: the filter sums the keyed trunk
    (stoTrunkAt: pose core + the fight's trunk lines) at HV_N fixed offsets back from t; only the difference from the unfiltered trunk is
    added onto the layered pose, so breath and the 10a layers stay. Limbs are posed from the filtered trunk (the IK targets after it). ---- */
-const HV_W = 11, HV_Z = 0.72, HV_H = 1 / 30, HV_N = 15, HV_F = ["pitch", "roll", "twist", "spine", "spineY", "spineZ"];
+const HV_W = 8, HV_Z = 0.72, HV_H = 1 / 30, HV_N = 18, HV_F = ["pitch", "roll", "twist", "spine", "spineY", "spineZ"];
 const HV_K = (() => { const wd = HV_W * Math.sqrt(1 - HV_Z * HV_Z), k = []; let sum = 0; for (let i = 0; i < HV_N; i++) { const h = Math.exp(-HV_Z * HV_W * i * HV_H) * Math.sin(wd * i * HV_H); k.push(h); sum += h; } return k.map((x) => x / sum); })();
 const stoTrunkAt = (t) => stomachFight(poseCore(t), t, true);
 const _hv = { t: NaN, e: null, d: null };
@@ -72,9 +72,17 @@ function stoHeavyDelta(t) {
     d.hip.addScaledVector(R.hip, k); d.yaw += k * wrapA(R.yaw - R0.yaw); for (const f of HV_F) d[f] += k * ((R[f] || 0) - (R0[f] || 0)); }
   d.hip.sub(R0.hip); _hv.t = t; _hv.e = escapeAt; _hv.d = d; return d;
 }
+/* memoised on a fixed 1/60 s grid of scene time (each grid point once per escape branch), linear between: a frame's pose calls cost two
+   lookups, and the result is still a pure function of t */
+const HV_G = 1 / 60, _hvGrid = new Map(); let _hvGridE = null;
+function stoHeavyAt(t) {
+  if (_hvGridE !== escapeAt) { _hvGrid.clear(); _hvGridE = escapeAt; }
+  const k = Math.floor(t / HV_G), u = t / HV_G - k, get = (i) => { let d = _hvGrid.get(i); if (!d) { d = stoHeavyDelta(i * HV_G); _hvGrid.set(i, d); } return d; };
+  const a = get(k), b = get(k + 1), d = { hip: a.hip.clone().lerp(b.hip, u), yaw: lerp(a.yaw, b.yaw, u) }; for (const f of HV_F) d[f] = lerp(a[f], b[f], u); return d;
+}
 function stoHeavy(P, t) {
   const w = sm(T_CLENCH, T_CLENCH + 0.25, t); if (w <= 0) return;
-  const d = stoHeavyDelta(t); P.hip.addScaledVector(d.hip, w); P.yaw += w * d.yaw; for (const f of HV_F) P[f] = (P[f] || 0) + w * d[f];
+  const d = stoHeavyAt(t); P.hip.addScaledVector(d.hip, w); P.yaw += w * d.yaw; for (const f of HV_F) P[f] = (P[f] || 0) + w * d[f];
 }
 function stomachFight(P, t, trunkOnly = false) {
   if (escapeAt !== null || t < T_SPLASH || t > TNB.end) return P;
@@ -100,7 +108,7 @@ function stomachFight(P, t, trunkOnly = false) {
   { const fl = kick(B.cutLunge + 0.2, 0.12, t) * (1 - sm(T_STAB - 0.15, T_STAB - 0.05, t)); P.headX += 0.18 * fl; P.spine += 0.1 * fl; }   // she ducks from the lunge
   if (t < T_CLENCH) return P;                                              // (also the trunk-only evaluation before the clench)
   // ---- the clench: caught by the ankles, hauled off the wall, torn off the handle, rolled over, held and drawn under
-  const y1 = sm(B.yank1, B.yank1 + 0.22, t), y2 = sm(B.slip, B.slip + 0.26, t), rl = sm(B.roll0, B.roll1, t), sit = sm(B.sit0, B.sit1, t);
+  const y1 = sm(B.yank1, B.yank1 + 0.4, t), y2 = sm(B.slip, B.slip + 0.42, t), rl = sm(B.roll0, B.roll1, t), sit = sm(B.sit0, B.sit1, t);   // (yanks over 0.4 s: hauled, not flicked)
   const pry = sm(B.pry0, B.pry0 + 0.12, t) * (1 - sm(B.pry1 - 0.1, B.pry1, t)), gR = sm(B.wrR, B.wrR + 0.2, t), gL = sm(B.wrL, B.wrL + 0.25, t);
   const under = sm(B.under0, B.under1, t), strain = sm(B.strain0, B.strain0 + 0.6, t) * (1 - under), limp = sm(T_STILL - 0.1, T_STILL + 0.6, t);
   const held = 1 - sm(B.slip - 0.03, B.slip + 0.07, t), jolt1 = kick(B.yank1, 0.12, t), jolt2 = kick(B.slip, 0.14, t);
@@ -123,8 +131,8 @@ function stomachFight(P, t, trunkOnly = false) {
     const pool0 = POOL_Y0;
     const h1 = stoPt(-0.4, 0.05, pool0 + 0.27), h2 = stoPt(-0.24, 0.07, pool0 + 0.15);
     P.hip.lerp(h1, y1).lerp(h2, y2);
-    P.hip.y += 0.24 * sm(B.strain0 - 0.2, B.strain0 + 0.8, t) * (1 - under) - 0.05 * limp + 0.02 * N(2.1, 62) * (1 - limp) - 0.04 * jolt1 - 0.05 * jolt2;
-    P.hip.addScaledVector(away, 0.05 * jolt1 + 0.06 * jolt2 - 0.07 * under + 0.015 * N(1.7, 63)).addScaledVector(side, 0.02 * N(1.4, 64));
+    P.hip.y += y1 * (0.24 * sm(B.strain0 - 0.2, B.strain0 + 0.8, t) * (1 - under) - 0.05 * limp + 0.02 * N(2.1, 62) * (1 - limp) - 0.04 * jolt1 - 0.05 * jolt2);   // (x y1: these came on in one frame)
+    P.hip.addScaledVector(away, y1 * (0.05 * jolt1 + 0.06 * jolt2 - 0.07 * under + 0.015 * N(1.7, 63))).addScaledVector(side, y1 * 0.02 * N(1.4, 64));
     pt = lerp(1.1, 0.5, sit) - 0.3 * pry + 0.3 * kick(B.wrR, 0.14, t) + 0.25 * kick(B.wrL, 0.14, t); pt = lerp(pt, 0.14, strain); pt = lerp(pt, 0.85, under);
     P.pitch = lerp(P.pitch, pt + 0.05 * N(1.9, 65) * (1 - limp), y1); P.twist = Math.PI * rl;
     P.roll = lerp(P.roll, 0.1 * N(1.5, 66) * (1 - 0.6 * limp) + 0.14 * jolt1 + 0.25 * Math.sin(Math.PI * rl) * 0.4, y1);
