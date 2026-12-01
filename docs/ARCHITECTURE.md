@@ -15,7 +15,7 @@ suffix to slot between existing ones (e.g. `08a_physics.js` runs after `08_chara
 | 03_audio.js | procedural audio (one-shot effects, beds driven by her panic and the stomach) | lead |
 | 04_textures.js, 04a_env_textures.js, 05_renderer.js, 06_environment.js, 06a_ruins.js, 06b_jungle.js, 06c_vista.js, 15_post.js, 16_sky.js | ground, foliage, temple ruins and stone face, waterfall vista, dusk sky, lights, post | environment |
 | 03z_ps1_paint.js, 05z_ps1_world.js, 16a_ps1_finish.js | the PS1 set: palette texture painter (`ps1Tex`, `PT.*`), the low-poly world builders (`ps1Ground/Ruins/Jungle/Vista/Waterfall/Sky`), the scene-wide finish pass + `window.__ps1` tunables | environment |
-| 07_maw.js, 07a_gut.js, 07c_maw_gross.js, 12_maw_anim.js, 12a_gut_anim.js, 12b_strands.js | the pit maw (lip flaps, lip, jaws, teeth, funnel), throat, gullet, stomach, the maw's growths, crust, debris, veil, feelers and their skin, their soft-body animation, sap strands | creature |
+| 07_maw.js, 07a_gut.js, 07c_maw_gross.js, 12_maw_anim.js, 12a_gut_anim.js, 12b_strands.js, 12d_gut_fluids.js | the pit maw (lip flaps, lip, jaws, teeth, funnel), throat, gullet, stomach, the maw's growths, crust, debris, veil, feelers and their skin, their soft-body animation, sap strands, the labyrinth's glands / drips / mist / smoke and her wrist lamp (12d) | creature |
 | 08_character.js, 08a_char_body.js, 08b_char_head.js, 08c_char_gear.js, 11_apply_pose.js, 11a_char_physics.js | the serval explorer: rig, textures, body, head, gear, spring physics | character |
 | 11c_face.js | `FACE`, the facial performance (expressions, blinks, gaze, lip flaps), posing the head's face rig from it | expression |
 | 11b_body_proxy.js | her body as capsules (`BP`, `updateBodyProxy()`), the flesh walls' clamp helpers, keeping her inside the gut (`herContain`), the sphincter lobes giving way; API at the top of the file | character / creature |
@@ -50,21 +50,21 @@ node tools/shoot.js --html /path/to/scratch/build.html --out /path/to/scratch/sh
 The page exposes `window.__st` (setT, start, style, sky, camAt, cine, escapeNow, …) for scripted checks.
 Headless rendering is SwiftShader: slow (single-digit fps) but pixel-correct.
 
-Act IV collisions: `node tools/clip_check.js --html build.html [--t0 19.3 --t1 39 --dt 0.05]` steps the swallow and reports how far any
+Act IV collisions: `node tools/clip_check.js --html build.html [--t0 19.3 --t1 T_BLACK --dt 0.05]` steps the swallow and reports how far any
 vertex of her pokes out of the funnel, gullet or stomach walls (and into the sphincter lobes); `--at t1,t2` dumps single steps.
 It also reports the stomach's tentacles (every drawn ring as a sphere) against her body proxy and against the stomach wall.
 Contact: `node tools/contact_check.js --html build.html [--models ps1] [--rows]` measures the other side of it: how close the gullet and the two
 sphincters' lobes come onto her proxy (per ring crossing her: its nearest vertex, all its vertices, the share within 4 cm) over the throat,
-the gullet and the cardia. The gullet wraps her (12a `gulWrap`, `gulPass`): each spoke of a ring crossing her comes in toward where it
+the gullet, the valve, the labyrinth and the cardia (zones from the page's T_*). The gullet wraps her (12a `gulWrap`, `gulPass`): each spoke of a ring crossing her comes in toward where it
 leaves her proxy + `GUL_MG` (12 mm detailed, 30 mm PS1; `BP.wp` pads the ear tips, boots, tail and chest strap), dilated round the ring so a
-spoke that misses her (between her legs) falls away from its neighbours gradually; snug at rest (0.84 of the way) and slammed fully home on
+spoke that misses her (between her legs) falls away from its neighbours gradually; snug at rest (0.92 of the way) and slammed fully home on
 each beat. `gulBeat` (10_pose.js) is a blow, ~60 ms attack and ~0.2 s release, and `gulJolt` its impact: her pose is knocked down the tube
 and folds on it. The sphincters stay near shut while she is in them (the lobes ride on her: `lobesAvoid` slides each one out just far
 enough, by bisection, and also clear of the lens). The stomach's dome and neck are kept out of the gullet's lower run (onto its underside),
 and the neck no longer goes round the parts of her still lying in the tube.
 
 Whole-film collisions: `node tools/clip_all.js --html build.html [--models ps1] [--dt 0.05] [--esc 13,16.6] [--only ground,log,self,gear,vine,prop,maw] [--at t1,t2]`
-steps whole frames over 0..53.4 s and both escape branches and reports, per category and part, how deep anything goes through: her vertices under
+steps whole frames over 0..T_END and both escape branches and reports, per category and part, how deep anything goes through: her vertices under
 the floor / in the log, forearms / shins / tail / hair through her own body (her CPU-skinned triangles as the surface, the proxy for deep insides;
 penetration already present at rest, t = 0.5, is the baseline), skin through garments (noisy: layered clothes read as skin-through), the pack in her
 back, the hat brim, vines and props against her / the ground / the log, and teeth / petals (the lip flaps) / lip / gums / funnel vertices inside her (Act II-III).
@@ -79,24 +79,53 @@ directed shot (and, without `--shots-only`, a ring of candidate lenses round her
 frame fill, head visibility, exposure and free-space clearance, writes a per-shot CSV and per-beat contact sheets.
 `node tools/follow_shots.js --html build.html --out DIR --stills "21,24" --strip "20.4,26,12"` checks "Follow her".
 Inside the creature `gutClear`/`gutProject` (14_camera.js) describe the space a lens may occupy (funnel, gullet core, chamber above the pool).
-`node tools/cam_lens.js --html build.html [--models ps1] [--t0 0 --t1 39 --dt 0.05] [--rows] [--follow]` is the numeric lens check: it steps the directed
+`node tools/cam_lens.js --html build.html [--models ps1] [--t0 0 --t1 T_BLACK --dt 0.05] [--rows] [--follow]` is the numeric lens check: it steps the directed
 camera one whole frame at a time (`window.__st.stepTo(t)`, so each sample is what the first frame after a cut shows) and reports, per shot, the
 lens's distance to her body proxy, the nearest drawn tentacle ring, the nearest gullet / stomach vertex and the pool, plus how much of her face
 is toward the lens; `--follow` plays "Follow her" forward instead. Exit code 2 when a frame is under the thresholds.
 
-**The swallow's timeline** (01_core.js; scene seconds). Act IV: `T_IN` 19.35 inside, `T_GULP` 20.5 the throat parts, then the gullet in stages:
-`T_SQUEEZE` 22.3 the ring clamps and holds her (it beats on her every `GUL_BEAT` 0.8 s), `T_SHOVE` 23.9 the ring behind drives her on,
-`T_BRACE` 25.2 she jams herself into the walls and claws back up the tube, `T_SLIP` 26.3 it takes her back down past where she started,
-`T_CARDIA` 27.5 the last squeeze (beats every `GUL_BEAT2` 0.7 s) into the second mouth, `T_SPHINCTER` 29.3. Everything after that is 5 s later than
-it was before the staged gullet: `T_FALL` 30.1, `T_SPLASH` 30.45, `T_POUND` 31.4, `T_STAB` 33.0, `T_CLENCH` 34.3, `T_FLOOD` 35.5, `T_STILL` 38.0,
-`T_BLACK` 39.0, `T_BONES` 39.8, `T_BONES_END` 43.4, `T_AFTER` 44.0, `T_CARD` 47.0, `T_STATS` 49.0, `T_END` 53.4. Every later beat (TNB, CUES, WEAR,
-shots, FACE_TRACK) is written against these constants: re-time by moving a constant, never by editing a number downstream.
-One clock drives the gullet (10_pose.js, next to `herS`): `herS(t)` her arc fraction down the tube (it goes back up while she claws and
-drops past it on the slip), `gulSq(t)` how hard the ring round her clamps (0..1), `gulDrive(t)` the ring behind her shoving, `gulBeat(t)` the
-clamp's beat. The pose (her stages in `swallowPose`), the gullet's goals (`gulGoals`, 12a: the clamp on her, a contraction wave running down
-onto her on each beat, the ring behind her at the shove / slip / last squeeze), the face hits, the audio cues (`clamp`, `scrabble`) and the churn
-bed all read it.
-
+**The swallow's timeline** (01_core.js; scene seconds). Act IV: `T_IN` 19.35 inside, `T_GULP` 20.15 the throat parts under her as she reaches it
+(no lull): she drops in to the chest, the ring clamps back on her while her arms are still up over its lip, and the first wave catches her there
+and drives her through. Then the gullet in stages: `T_SQUEEZE` 21.55 the ring clamps and holds her (beats every `GUL_BEAT` 0.8 s), `T_SHOVE` 23.1,
+`T_BRACE` 24.3 she claws back up, `T_SLIP` 25.4 it takes her back down; then **the labyrinth**: `T_VALVE` 26.6 the valve (a standing collar of
+muscle at `VALVE_M`; the clamp holds her shoulders a beat, rides down onto her hips and holds, then she is forced through), `T_DUCT` 29.0 the
+ridged duct (a lurch on every `DUCT_P` 0.8 s beat, `DUCT_STEP`; the walls clamp on each and open wide between), `T_POCKET` 30.6 her shoulders
+come past a side chamber (she flings her right arm into its mouth and hangs on; torn away on `ductBeatT(4)`), `T_FOLDS` 32.4 the folds (mist,
+the burn, her clothes start to smoke), `T_CHOKE` 34.2 the stretch round her shuts completely, holds, lets go and drags her on, `T_CARDIA` 36.3
+the last squeeze (shoulders, then hips) into the second mouth, `T_SPHINCTER` 38.3. Everything after that is 9.0 s later than before the labyrinth:
+`T_FALL` 39.1, `T_SPLASH` 39.45, `T_POUND` 40.4, `T_STAB` 42.0, `T_CLENCH` 43.3, `T_FLOOD` 44.5, `T_STILL` 47.0, `T_BLACK` 48.0, `T_BONES` 48.8,
+`T_BONES_END` 52.4, `T_AFTER` 53.0, `T_CARD` 56.0, `T_STATS` 58.0, `T_END` 62.4. Every later beat (TNB, CUES, WEAR, shots, FACE_TRACK) is written
+against these constants: re-time by moving a constant, never by editing a number downstream. The tools read the constants from the page
+(`window.__st.dbg.T`, `dbg.world.T_ALL`) for their default windows.
+**The gullet's shape** (07a): down from the throat as before, then one full turn of a descending coil (`GUL_COIL`, radius 1.05 m; it passes ~1.1 m
+over its own lower run), then over the stomach's dome to the second mouth: `GUL_LEN` ~10.7 m (the old one was `GUL_L0` 4.26 m; `GUL_XL` is the
+ratio, and the shown / fine / cage rows, the rings' spacing, the lumps and the paint's UVs scale with it). Landmarks are in metres down the tube:
+`VALVE_M`, `FOLDS_M`, `CHOKE_M`, and the side chambers `GUL_POCKETS` ([metres, bearing round the tube in its own frame (0 = the tube's up,
+`gulletUp`; +pi/2 = `tn x gu`), half-width, half-length, depth]): blind sacs bulging out of the wall (`gulF.pok`, never wrapped onto her), darker
+inside; `gulPocketPt(i, f)` is a point in one. Don't point a sac on the coil's upper run downward (the lower run is under it) or near the dome.
+One clock drives the gullet (10_pose.js): `herM(t)` her distance down the tube in metres (`herS` = `herM / GUL_LEN`, the arc fraction the shots
+and walls use), `gulSq(t)` how hard the ring round her clamps, `gulDrive(t)` the ring behind her shoving, `gulBeat` / `gulJolt` the blows of the
+current beat sequence (`GUL_SEQ`: the squeeze, the valve, the duct, the choke, the cardia), `gulClampOff(t)` where the clamp sits on her (her
+shoulders, ~0.42 m up the tube from her hips, then riding down onto her hips), and the stage weights `valveSh`, `valveHip`, `ductSt`, `chokeSt`,
+`cardSh`, `pocketSt`. The pose (her stages in `swallowPose`, the new ones in `gulletStages`: arms pinned to her sides or forced overhead, legs
+kicking then folded, dragged with limbs trailing, an arm into the side chamber, a forearm over her face in the folds, folded small in the choke),
+the gullet's goals (`gulGoals`, 12a, now in metres: the clamp, waves onto her on each beat, the collar, the duct opening between beats, the choke),
+the face track, the audio cues and the churn bed all read it. She lies along the chord through her (±0.45 m), not the tangent, so she follows the
+coil's bends. The flesh reads soft: the wrap's dilated silhouette is blurred round each ring (never in past where a spoke leaves her), and on the
+detailed set its radius is relaxed once over each vertex's neighbours where it lies on her (GUL_MR / GUL_RHO), so the drape between her
+limbs is a rounded bulge, not a tent of creases; the folds and the duct's ribs have rounded crests; the gullet's cage is a little looser and
+less damped (w 17, zeta 0.16), so it jiggles and settles after each blow; the sphincter lobes' poles point along their spokes (a pole seen
+from above read as a star of pinched paint). The gullet wraps tighter than before (snug at 0.92 of the way, was 0.84; `GUL_MG` stays 12 mm / 30 mm, with `BP.wp` padding the ear tips, the chest, the thighs (the strap tab) and the tail more; fully home on every blow and
+through the valve, the choke and the cardia).
+**The labyrinth's wet** (12d_gut_fluids.js, `gutFluids(t)` at the end of `gutAnim`, all pure functions of t and the walls' fine grid): glands on
+the duct's wall (instanced, swelling in a slow wave, pressed flat where she lies on them), drips that bead on the upper wall, stretch, let go and
+fall (gone where they land, on her too), a sour mist in the deeper chambers (additive points), faint smoke off her clothes (from `WEAR.acid`,
+which now starts in the folds), and the labyrinth's mucus strands (12b set `gut`: webs across the side chambers' mouths and from rib to rib;
+`gut80` more under the VHS style). Nothing squirts at her: everything is the walls weeping. **Her lamp**: a small brass lamp on the back of her left
+wrist (`herLamp`, a child of `R.armL.hand`, shown only inside); in the tube `gutLight` sits at its lens (kept inside the tube's core), with a short
+reach (2.8 m) and a flicker that dips on the walls' blows, so it catches the walls a little at a time. Point lights still do not reach her skinned
+meshes: she is lit by the warm hemisphere (16_sky `_gutSky` / `_gutGround`) as before. Down the gullet the tail and the hair are matted and
+shoved by the walls (11a `SECG`: kept inside the tube's core, which narrows with `gulSq`; stiffer and damped when wet; knocked up the tube on each blow).
 **Shots** (14_camera.js): `shotList(t, P)` rows are `[name, start, () => [lens, look, up?], blend]`; a blend of 0.1 s or less is a hard cut.
 `stagedShots` filters by staging (`ESSENTIAL` for "clear", everything but `CLEAR_ONLY` otherwise) and is the one list the director's slate, the
 shot buttons and `shotIndex` share. Reaction beats are shot from in front of her (`headW()`, `face()`); `pitPt(a, s, y)` / `stoCam(a, s, y, t)` place a
@@ -104,8 +133,11 @@ lens in the pit's / the stomach's own frame (toward her camp, across, up), the s
 in the gaps between the tentacle roots (`TN_DIRS`): move a root and re-run cam_lens. `grabPush` adds a brief push-in at each hold.
 Down the gullet the shots are `tubeShot(t, along, u, b, lookUp, flip, sAt?)` in the tube's own frame: trailing her, the squeeze, "Her face: the ring
 closes" (held), "Shoved on" (from below, feet first), then the staged swallow on her face from up the tube: "Clawing back up (her face)" (her
-hands reach for the lens), "Losing it (her face)" (`sAt` holds the lens where she was, so the tube visibly takes her away down it), "The last
-squeeze (her face)", and "Her face: the second mouth". "Follow her" down the tube never comes in, behind her, past what of her reaches
+hands reach for the lens), "Losing it (her face)" (`sAt` holds the lens where she was, so the tube visibly takes her away down it), then the
+labyrinth: "The valve: her shoulders", "The valve: her hips", "Forced through (her face)", "The duct (trailing her)", "The side chamber (her face)"
+(from across the tube, looking between her face and the chamber), "Torn away" (held at the chamber), "The folds (her face)", "The choke (her face)",
+"Dragged on", then "The last squeeze (her face)" and "Her face: the second mouth". A tube shot up the tube never comes in closer than what of her
+reaches up it plus 0.3 m (`tubeReach`: her proxy projected on the tube's axis), so the lens is never among her raised hands. "Follow her" down the tube never comes in, behind her, past what of her reaches
 up it (her hands, clawing at the brace) plus a margin. `gutOpen` keeps the gullet's core counted as free space until `T_FALL` + 0.9, so
 a follow lens that came down the tube after her leaves it on the spring instead of being thrown into the chamber's neck in one frame.
 Outside, "Follow her" never has the crown between it and her: `sightBlock` (the flaps as spheres along their bones, `flapBlock`, and, while she

@@ -98,6 +98,9 @@ const AU = (() => {
     // the gullet's staged swallow: a ring of muscle clamping down on her (a low groan, the flesh wringing tight), her claws on the slick wall
     clamp: (t, g = 0.55) => { tone(t, { f: 58, f1: 36, type: "triangle", a: 0.09, d: 0.55, g: 0.7 * g, dist: 2.5 }); noise(t, { f: 520, q: 5, a: 0.08, d: 0.32, g: 0.5 * g, sweep: 140 });
       noise(t + 0.12, { f: 260, q: 7, a: 0.05, d: 0.3, g: 0.45 * g, sweep: 80 }); for (let i = 0; i < 3; i++) noise(t + 0.28 + i * 0.07 + hash(i, 81) * 0.04, { f: 700 + hash(i, 82) * 600, q: 9, a: 0.006, d: 0.06, g: 0.12 * g, sweep: 260 }); },
+    // the labyrinth: a drip off the wall (a wet plink and its echo down the duct), a gland easing open (a slow wet seep)
+    drip: (t, g = 0.4) => { tone(t, { f: 1250 + 400 * hash(Math.floor(t * 10), 83), f1: 520, type: "sine", a: 0.003, d: 0.12, g: 0.35 * g }); tone(t + 0.16, { f: 900, f1: 420, type: "sine", a: 0.004, d: 0.14, g: 0.12 * g }); noise(t, { f: 2400, q: 6, a: 0.002, d: 0.04, g: 0.15 * g, sweep: 900 }); },
+    seep: (t, g = 0.4) => { noise(t, { f: 380, q: 6, a: 0.25, d: 0.7, g: 0.5 * g, sweep: 60 }); noise(t + 0.3, { f: 760, q: 9, a: 0.05, d: 0.25, g: 0.25 * g, sweep: 120 }); },
     scrabble: (t, g = 0.5) => { for (let i = 0; i < 4; i++) noise(t + i * 0.075 + hash(i, 91) * 0.03, { f: 2100 - i * 260 + hash(i, 92) * 300, q: 7, a: 0.008, d: 0.11, g: 0.22 * g, sweep: 700 });
       noise(t, { f: 420, q: 3, a: 0.02, d: 0.3, g: 0.25 * g, sweep: 160 }); },
     gurgle: (t) => { for (let i = 0; i < 6; i++) noise(t + i * 0.07 + hash(i, 12) * 0.05, { f: 400 + hash(i, 13) * 500, q: 8, a: 0.02, d: 0.12, g: 0.18, sweep: 150 }); },

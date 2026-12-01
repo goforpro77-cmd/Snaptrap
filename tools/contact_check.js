@@ -6,12 +6,13 @@
        mean over all its vertices (capped at 0.3 m); and per row the share
        of its vertices within 4 cm of her ("wrap": how much of the ring lies on her, not just touches her on one side);
      the two sphincters: per lobe the gap from its mesh to her proxy, for lobes within 0.3 m of her (the ones she is passing through).
-   Zones by time: throat (T_GULP..T_SQUEEZE), gullet (T_SQUEEZE..T_CARDIA), cardia (T_CARDIA..T_FALL).
-   usage: node tools/contact_check.js --html build.html [--models ps1] [--t0 20.5] [--t1 30.1] [--dt 0.1] [--rows]
+   Zones by time (the page's own T_* constants): throat (T_GULP..T_SQUEEZE), gullet (T_SQUEEZE..T_VALVE), valve (T_VALVE..T_DUCT),
+   labyrinth (T_DUCT..T_CARDIA: the duct, the side chamber, the folds, the choke), cardia (T_CARDIA..T_FALL).
+   usage: node tools/contact_check.js --html build.html [--models ps1] [--t0 T_GULP] [--t1 T_FALL] [--dt 0.1] [--rows]
    Gaps are in mm; a gap under 0 would be the wall inside her proxy (clip_check is the penetration gate). */
 const { chromium } = require('playwright');
 const path = require('path');
-const a = process.argv.slice(2), opt = { html: 'snaptrap.html', t0: '20.5', t1: '30.1', dt: '0.1', rows: false };
+const a = process.argv.slice(2), opt = { html: 'snaptrap.html', t0: null, t1: null, dt: '0.1', rows: false };
 for (let i = 0; i < a.length; i++) { if (a[i] === '--rows') opt.rows = true; else if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i]; }
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -23,20 +24,20 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--rows') opt.rows = true; els
   await p.goto('file://' + path.resolve(opt.html), { timeout: 300000 }); await p.waitForTimeout(800);
   await p.evaluate(() => { window.__st.start('director'); window.__st.play(false); });
   await p.evaluate(SRC);
-  const t0 = +opt.t0, t1 = +opt.t1, dt = +opt.dt, rows = [];
+  const T = await p.evaluate(() => window.__st.dbg.T), t0 = opt.t0 !== null ? +opt.t0 : T.T_GULP, t1 = opt.t1 !== null ? +opt.t1 : T.T_FALL, dt = +opt.dt, rows = [];
   await p.evaluate((x) => { for (let k = 10; k > 0; k--) window.__clip.step(+(x - k * 0.05).toFixed(3)); }, t0);   // warm the springs
   for (let tt = t0; tt <= t1 + 1e-9; tt += dt * 10) {
     const ts = []; for (let k = 0; k < 10; k++) { const x = +(tt + k * dt).toFixed(3); if (x <= t1 + 1e-9) ts.push(x); }
     rows.push(...(await p.evaluate((ts) => ts.map((x) => window.__contact(x)), ts)));
   }
   await b.close();
-  const Z = { throat: [20.5, 22.3], gullet: [22.3, 27.5], cardia: [27.5, 30.1] }, f = (x) => (x * 1000).toFixed(0).padStart(4);
+  const Z = T.T_VALVE ? { throat: [T.T_GULP, T.T_SQUEEZE], gullet: [T.T_SQUEEZE, T.T_VALVE], valve: [T.T_VALVE, T.T_DUCT], labyrinth: [T.T_DUCT, T.T_CARDIA], cardia: [T.T_CARDIA, T.T_FALL] } : { throat: [T.T_GULP, T.T_SQUEEZE], gullet: [T.T_SQUEEZE, T.T_CARDIA], cardia: [T.T_CARDIA, T.T_FALL] }, f = (x) => (x * 1000).toFixed(0).padStart(4);
   if (opt.rows) for (const r of rows) console.log(`t=${r.t.toFixed(2)}  rows ${String(r.n).padStart(3)}  gap mean ${f(r.gm)} max ${f(r.gx)} mm  wrap ${(r.wr * 100).toFixed(0).padStart(3)}%  min ${f(r.gmin)}` + (r.lobes.length ? `  lobes ${r.lobes.map(([k, g]) => k + ':' + f(g).trim()).join(' ')}` : ''));
   console.log(`contact (${opt.models || 'detailed'}), ${rows.length} steps ${t0}..${t1} every ${dt} s`);
   for (const [z, [za, zb]] of Object.entries(Z)) {
     const R = rows.filter((r) => r.t >= za && r.t < zb && r.n > 0); if (!R.length) continue;
     const m = (k) => R.reduce((s, r) => s + r[k], 0) / R.length, L = R.flatMap((r) => r.lobes.filter((q) => q[0] === (z === 'cardia' ? 'cardia' : 'throat')).map((q) => q[1]));
-    console.log(`  ${z.padEnd(7)} row gap mean ${f(m('gm'))} mm, worst-row mean ${f(m('gx'))} mm, max ${f(Math.max(...R.map((r) => r.gx)))} mm; whole-ring gap mean ${f(m('ga'))} mm; wrap ${(m('wr') * 100).toFixed(0)}%; min ${f(Math.min(...R.map((r) => r.gmin)))} mm` +
+    console.log(`  ${z.padEnd(9)} row gap mean ${f(m('gm'))} mm, worst-row mean ${f(m('gx'))} mm, max ${f(Math.max(...R.map((r) => r.gx)))} mm; whole-ring gap mean ${f(m('ga'))} mm; wrap ${(m('wr') * 100).toFixed(0)}%; min ${f(Math.min(...R.map((r) => r.gmin)))} mm` +
       (L.length ? `;  ${z === 'cardia' ? 'cardia' : 'throat'} lobes gap mean ${f(L.reduce((s, x) => s + x, 0) / L.length)} mm (${L.length} lobe-steps)` : ''));
   }
   if (errs.length) { console.log('ERRORS:\n' + errs.slice(0, 10).join('\n')); process.exitCode = 2; }
