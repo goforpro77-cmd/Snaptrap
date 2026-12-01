@@ -440,7 +440,7 @@ function gulletStages(P, t, o) {
   const ce = chewEnv("car", t);
   if (ce > 0) { const bt = sphChew(t), kk = Math.sin(t * 5.2 + 1.3 * afbm(t * 0.7, 108)), w = Math.sin(t * 2.3);
     P.lHip = lerp(P.lHip, -0.15 + 0.22 * kk, ce); P.rHip = lerp(P.rHip, -0.12 - 0.22 * kk, ce); P.lKnee = lerp(P.lKnee, 0.2 + 0.4 * Math.max(0, kk), ce); P.rKnee = lerp(P.rKnee, 0.18 + 0.4 * Math.max(0, -kk), ce);
-    P.lSh = [lerp(P.lSh[0], -2.45 + 0.15 * w, ce), lerp(P.lSh[1], 0.75, ce)]; P.rSh = [lerp(P.rSh[0], -2.45 - 0.15 * w, ce), lerp(P.rSh[1], -0.75, ce)]; P.lEl = lerp(P.lEl, -0.7 - 0.25 * bt, ce); P.rEl = lerp(P.rEl, -0.7 - 0.25 * bt, ce);
+    P.lSh = [lerp(P.lSh[0], -2.35 + 0.15 * w, ce), lerp(P.lSh[1], 1.0, ce)]; P.rSh = [lerp(P.rSh[0], -2.35 - 0.15 * w, ce), lerp(P.rSh[1], -1.0, ce)]; P.lEl = lerp(P.lEl, -0.35 - 0.2 * bt, ce); P.rEl = lerp(P.rEl, -0.35 - 0.2 * bt, ce);   // (wide, palms on the walls: clear of her face)
     P.headX = lerp(P.headX, -0.7 + 0.5 * bt, ce); P.mouth = lerp(P.mouth, lerp(0.85, 0.3, bt), ce); P.squint = Math.max(P.squint, ce * (0.25 + 0.7 * bt)); P.spine = lerp(P.spine, 0.05 + 0.15 * bt, ce); }
   // the choke's long hold: she cannot move or breathe; the restless sway and the shaking go still, lips pressed shut
   const hu = chokeHush(t);
@@ -583,8 +583,8 @@ function swallowPose(P, t) {
   // the bones in the acid; breathing hard, nothing moving yet
   const tk = sm(T_STAB + 0.8, T_STAB + 1.1, t) * (1 - sm(T_CLENCH - 0.35, T_CLENCH - 0.05, t));
   if (tk > 0) { const ph = clamp((t - T_STAB - 0.8) / Math.max(0.5, T_CLENCH - T_STAB - 1.1), 0, 1), br = Math.sin(t * 2.8);
-    P.headX = lerp(P.headX, lerp(-0.6, 0.5, sm(0.3, 0.75, ph)) + 0.03 * br, tk); P.headY = lerp(P.headY, lerp(0.75, -0.7, sm(0.05, 0.6, ph)) + 0.08 * afbm(t * 1.4, 109), tk);
-    P.spine = lerp(P.spine, 0.12 + 0.05 * br, tk); P.mouth = lerp(P.mouth, 0.45 + 0.15 * br, tk); P.squint = lerp(P.squint, 0.15, tk); P.twist = lerp(P.twist, -0.25 * Math.sin(Math.PI * ph), tk); }
+    P.headX = lerp(P.headX, lerp(-0.6, 0.5, sm(0.3, 0.75, ph)) + 0.03 * br, tk); P.headY = lerp(P.headY, lerp(-0.6, 0.8, sm(0.05, 0.6, ph)) + 0.08 * afbm(t * 1.4, 109), tk);
+    P.spine = lerp(P.spine, 0.12 + 0.05 * br, tk); P.mouth = lerp(P.mouth, 0.45 + 0.15 * br, tk); P.squint = lerp(P.squint, 0.15, tk); P.twist = lerp(P.twist, 0.25 * Math.sin(Math.PI * ph), tk); }
   if (clench > 0) {                                                        // the walls come in and she goes quiet; then the acid comes up and she climbs for air
     P.hip.y = lerp(P.hip.y, POOL_Y0 + 0.36, clench); P.hip.y = lerp(P.hip.y, POOL_Y0 + 0.25, still);
     P.pitch = lerp(P.pitch, 0.5, clench); P.pitch = lerp(P.pitch, 0.75, still); P.twist = 0;

@@ -9,10 +9,10 @@
             adjacent faces across each grid edge, p99 / max (deg).
      clip   her vertices outside the sleeve (projected onto its axis: farther out than the sleeve's radius on that bearing), where it is fully
             on: count and worst (mm). (clip_check measures the drawn triangles; this is a fast per-frame screen.)
-   usage: node tools/sleeve_check.js --html snaptrap.html [--models ps1] --t0 29.5 --t1 31.5 [--dt 0.0333] [--follow] */
+   usage: node tools/sleeve_check.js --html snaptrap.html [--models ps1] --t0 31.5 --t1 33.5 [--dt 0.0333] [--follow] */
 const { chromium } = require('playwright');
 const path = require('path');
-const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, t0: '29.5', t1: '31.5', dt: '0.0333' }, flags = {};
+const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, t0: '31.5', t1: '33.5', dt: '0.0333' }, flags = {};
 for (let i = 0; i < a.length; i++) { const k = a[i].replace(/^--/, ''); if (k === 'follow') flags.follow = true; else opt[k] = a[++i]; }
 const PAGE = `(() => {
   const D = window.__st.dbg, THREE = D.THREE, V = THREE.Vector3, G = D.gut.slv, prev = [];
