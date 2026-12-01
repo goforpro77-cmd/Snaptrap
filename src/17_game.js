@@ -102,6 +102,10 @@ addEventListener("keydown", (e) => {
   if (e.code === "Enter" && t < T_BURST - 0.6) skipIntro();
   if (e.code === "KeyH") { uiHidden = !uiHidden; document.body.classList.toggle("clean", uiHidden); }
   if (FLY[e.code] || e.code === "ShiftLeft" || e.code === "ShiftRight") { keys[e.code] = true; if (FLY[e.code]) e.preventDefault(); }
+  if (e.code === "KeyC") centreOnHer();
+  if (e.code === "Equal" || e.code === "NumpadAdd") { if (S.cam !== "free") setFree(true); setFov(cam.fov / 1.12); }
+  if (e.code === "Minus" || e.code === "NumpadSubtract") { if (S.cam !== "free") setFree(true); setFov(cam.fov * 1.12); }
+  if (e.code === "Digit0") setFov(FOV0);
   if (e.code === "KeyF") { if (S.cam !== "free") setFree(true); setFollow(!orbit.follow); }
   if (e.code === "BracketRight") { const n = CHAPTERS.find((c) => c[0] > t + 0.01); setT(n ? n[0] : 0); }
   if (e.code === "BracketLeft") { const p = [...CHAPTERS].reverse().find((c) => c[0] < t - 0.5); setT(p ? p[0] : 0); }
