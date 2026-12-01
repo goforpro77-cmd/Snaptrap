@@ -237,8 +237,8 @@ function tnFree(arr, o, r, wallToo) {
 
 /* ---- the limbs a coil goes round: axis a -> b, its own radius, where along it the coil starts and which way it winds on ---- */
 const TN_LIMBS = {
-  wristR: () => [wp(R.armR.el), wp(R.armR.hand), 0.05, 0.86, -1, tnAxis(R.armR.el, 0, 1), 1], wristL: () => [wp(R.armL.el), wp(R.armL.hand), 0.05, 0.86, -1, tnAxis(R.armL.el, 0, 1), 1],
-  ankleR: () => [wp(R.legR.kn), wp(R.legR.ankle), 0.085, 0.96, -1, tnAxis(R.legR.kn, 0, 1), 1], ankleL: () => [wp(R.legL.kn), wp(R.legL.ankle), 0.085, 0.66, -1, tnAxis(R.legL.kn, 0, 1), 1],   // (staggered: with her shins together a coil goes round both)
+  wristR: () => [wp(R.armR.el), wp(R.armR.hand), 0.05, 0.86, -1, tnAxis(R.armR.el, 0, 1), 1, 0.105], wristL: () => [wp(R.armL.el), wp(R.armL.hand), 0.05, 0.86, -1, tnAxis(R.armL.el, 0, 1), 1, 0.105],   // (a wrist coil hugs the wrist: it used to run on round her chest or her head where a ray met them, a loop 10 cm off her)
+  ankleR: () => [wp(R.legR.kn), wp(R.legR.ankle), 0.085, 0.96, -1, tnAxis(R.legR.kn, 0, 1), 1, 0.15], ankleL: () => [wp(R.legL.kn), wp(R.legL.ankle), 0.085, 0.66, -1, tnAxis(R.legL.kn, 0, 1), 1, 0.15],   // (round both shins only where they touch: it used to loop out to the other leg 20 cm off)   // (staggered: with her shins together a coil goes round both)
   waist: () => [wp(R.spine), wp(R.neck), 0.1, 0.1, 1, tnAxis(R.spine, 2, -1), 0, 0.2],      // it always comes on from behind her
 };
 const tnAxis = (bone, c, sgn) => { const e = bone.matrixWorld.elements; return new V(e[c * 4] * sgn, e[c * 4 + 1] * sgn, e[c * 4 + 2] * sgn).normalize(); };
@@ -285,34 +285,34 @@ const TN_ACT = {
   L1: { grow: (t) => 0.75 * sm(B_.emerge + 0.2, B_.emerge + 1.4, t) + 0.25 * sm(T_CLENCH - 0.2, T_CLENCH + 0.1, t), bias: 0.6, grabs: [["ankleL", B_.ankL, B_.kickFree], ["ankleR", B_.ank2R, 1e9]], lashes: [[T_POUND + 0.05, 0.36]] },
   L2: { grow: (t) => 0.75 * sm(B_.emerge + 0.45, B_.emerge + 1.6, t) + 0.25 * sm(T_CLENCH - 0.2, T_CLENCH + 0.1, t), bias: 0.6, grabs: [["ankleR", B_.ankR, B_.kickFree + 0.04], ["ankleL", B_.ank2L, 1e9]], lashes: [[T_STAB - 1.15, 0.36]] },
 };
-const TN_REACH = 0.24;
+const TN_REACH = 0.5, TN_SLOW = 1.7;                                    // a reach for a limb takes half a second; lashes are 1.7x their old length (they whipped)
 function tnDrive(T, t) {
   const A = TN_ACT[T.key], D = T.D || (T.D = { tip: new V(), home: new V() });
   const flinch = sm(T_STAB, T_STAB + 0.07, t) * (1 - sm(T_STAB + 0.45, T_CLENCH - 0.1, t)), calm = sm(T_STILL, T_STILL + 0.8, t);
-  D.grow = A.grow(t) * (1 - 0.7 * flinch); D.writhe = (1 + 2.5 * flinch) * (1 - 0.8 * calm); D.limb = null; D.W = 0; D.cinch = 0; D.slack = 0.05; D.tipW = 0.07; D.cut = T.kc >= 0 && t >= B_.cut;
+  D.grow = A.grow(t) * (1 - 0.7 * flinch); D.writhe = (1 + 1.1 * flinch) * (1 - 0.8 * calm); D.limb = null; D.W = 0; D.cinch = 0; D.slack = 0.05; D.tipW = 0.07; D.cut = T.kc >= 0 && t >= B_.cut;
   const nat = Math.min(T.len * D.grow * (D.cut ? T.u[T.kc] : 1), 1.15); D.ext = nat;   // at rest it keeps itself short and thick
   // home: out from the wall, leaning toward her, swaying; never nearer her than a hand's breadth
   const her = _tv2.copy(char.position); her.y += 0.3;
   const shy = D.cut ? 1 : flinch;
   const aim = _tv3.copy(her).sub(T.anchor).normalize().multiplyScalar(A.bias * (1 - shy)).addScaledVector(T.nIn, 1 - A.bias * (1 - shy)).normalize();   // (flinching: straight back to its wall)
-  const sw = 0.32 * nat * D.writhe, f = 0.9 + 0.25 * T.i;
-  D.home.copy(T.anchor).addScaledVector(aim, nat * 0.82).add(_tv4.set(afbm(t * 0.8 * f, 300 + T.i) * sw, afbm(t * 0.7 * f, 320 + T.i) * sw + 0.12 * nat, afbm(t * 0.9 * f, 340 + T.i) * sw));
-  if (T.key === "W" && t < T_CLENCH) D.home.set(T.anchor.x + T.nIn.x * 0.2 + 0.1 * afbm(t * 0.6, 371), Math.min(poolYAt(t) + 0.3 * sm(0.05, 0.27, D.grow), T.anchor.y + nat), T.anchor.z + T.nIn.z * 0.2 + 0.1 * afbm(t * 0.5, 372));   // a periscope by her hip
-  if (T.key[0] === "L") D.home.y = Math.min(D.home.y, poolYAt(t) + 0.05 + 0.04 * afbm(t * 1.3, 360 + T.i));   // the low ones slither along the surface
-  tnClearView(D.home, 0.05); bodyPushOut(D.home, 0.22); D.tip.copy(D.home);
+  const sw = 0.2 * nat * D.writhe, f = 0.9 + 0.12 * T.i;                 // a slow, heavy sway (it whipped about at twice this rate)
+  D.home.copy(T.anchor).addScaledVector(aim, nat * 0.82).add(_tv4.set(afbm(t * 0.36 * f, 300 + T.i) * sw, afbm(t * 0.31 * f, 320 + T.i) * sw + 0.12 * nat, afbm(t * 0.4 * f, 340 + T.i) * sw));
+  if (T.key === "W" && t < T_CLENCH) D.home.set(T.anchor.x + T.nIn.x * 0.2 + 0.08 * afbm(t * 0.3, 371), Math.min(poolYAt(t) + 0.3 * sm(0.05, 0.27, D.grow), T.anchor.y + nat), T.anchor.z + T.nIn.z * 0.2 + 0.08 * afbm(t * 0.25, 372));   // a periscope by her hip
+  if (T.key[0] === "L") D.home.y = Math.min(D.home.y, poolYAt(t) + 0.05 + 0.03 * afbm(t * 0.5, 360 + T.i));   // the low ones slither along the surface
+  tnClearView(D.home, 0.05); bodyPushOut(D.home, 0.36); D.tip.copy(D.home);   // (idle, it keeps its distance: it used to hover a hand's breadth off her)
   for (const [t0, dur] of A.lashes) {                                       // a lash: out at her and back (it falls short, or she is not there any more)
-    const x = (t - t0) / dur; if (x <= 0 || x >= 1) continue;
-    const w = Math.pow(Math.sin(Math.PI * x), 1.3), tgt = _tv4.copy(her).sub(T.anchor); tgt.multiplyScalar(1 - 0.2 / (tgt.length() || 1)).add(T.anchor);
+    const x = (t - t0 + (TN_SLOW - 1) / 2 * dur) / (dur * TN_SLOW); if (x <= 0 || x >= 1) continue;   // (longer, about the same peak: her flinches are timed on it)
+    const w = Math.pow(Math.sin(Math.PI * x), 2), tgt = _tv4.copy(her).sub(T.anchor); tgt.multiplyScalar(Math.max(0.2, 1 - 0.42 / (tgt.length() || 1))).add(T.anchor);
     D.tip.lerp(tgt, w); D.tipW = lerp(D.tipW, 0.5, w); D.ext = lerp(D.ext, D.tip.distanceTo(T.anchor) * 1.1, w); D.writhe *= 1 - 0.7 * w;
   }
   for (const [limb, t0, t1] of A.grabs) {
-    if (t < t0 - TN_REACH || t > t1 + 0.5) continue;
-    const W = sm(t0, t0 + 0.3, t) * (1 - sm(t1, t1 + 0.22, t)), back = sm(t1 + 0.05, t1 + 0.45, t);
-    let cinch = sm(t0 + 0.1, t0 + 0.42, t);
-    if (limb === "waist") cinch *= 1 - 0.5 * sm(B_.pry0 + 0.1, B_.pry0 + 0.4, t) * (1 - sm(B_.pry1 - 0.25, B_.pry1, t)) * (0.6 + 0.4 * Math.sin(t * 9));   // she gets her fingers under it
+    if (t < t0 - TN_REACH || t > t1 + 0.8) continue;
+    const W = sst(sm(t0 - 0.06, t0 + 0.42, t)) * (1 - sst(sm(t1, t1 + 0.4, t))), back = sm(t1 + 0.1, t1 + 0.7, t);
+    let cinch = sst(sm(t0 + 0.1, t0 + 0.75, t));
+    if (limb === "waist") cinch *= 1 - 0.35 * sm(B_.pry0 + 0.1, B_.pry0 + 0.4, t) * (1 - sm(B_.pry1 - 0.25, B_.pry1, t)) * (0.6 + 0.4 * Math.sin(t * 4.5));   // she gets her fingers under it
     T.pin.fill(0, 1); tnWind(T, limb, W, cinch);
-    const reach = easeIn(sm(t0 - TN_REACH, t0, t)) * (1 - back);
-    if (W > 0) { D.limb = limb; D.W = W; D.cinch = cinch; D.slack = 0.02 + 0.2 * (1 - cinch) + 0.07 * Math.max(0, afbm(t * 1.7, 400 + T.i)); D.ext = T.anchor.distanceTo(tnE.p) * (1 + D.slack); D.writhe *= 0.35; }
+    const reach = sst(sm(t0 - TN_REACH, t0, t)) * (1 - back);
+    if (W > 0) { D.limb = limb; D.W = W; D.cinch = cinch; D.slack = 0.02 + 0.2 * (1 - cinch) + 0.05 * Math.max(0, afbm(t * 0.7, 400 + T.i)); D.ext = T.anchor.distanceTo(tnE.p) * (1 + D.slack); D.writhe *= 0.35; }
     else { D.tip.lerp(tnE.p, reach); D.tipW = lerp(D.tipW, 0.6, reach); D.ext = lerp(D.ext, D.tip.distanceTo(T.anchor) * 1.08, reach); }
   }
   if (T.key === "C") {                                                      // the lunge across the blade's path, the cut, the stump whipping back
@@ -350,8 +350,8 @@ function tnLay(T, D) {                                                      // t
   T.tg0.set(T.tg);
 }
 function tnStep(T, D, a) {
-  const n = T.n, P = T.p, O = T.o, damp = 0.9, gy = -2.6 * TN_H * TN_H, tipK = D.cut ? T.kc : n - 1, py = poolYAt(tnT);
-  const wph = tnT * (5 + 0.7 * T.i) + T.i * 1.9, wamp = 0.00035 * D.writhe * D.grow;
+  const n = T.n, P = T.p, O = T.o, damp = 0.86, gy = -2.6 * TN_H * TN_H, tipK = D.cut ? T.kc : n - 1, py = poolYAt(tnT);
+  const wph = tnT * (2.1 + 0.25 * T.i) + T.i * 1.9, wamp = 0.00014 * D.writhe * D.grow;   // a slow swell along it, not a wiggle
   for (let k = 0; k < n; k++) {
     const o = k * 3;
     if (k === 0) { P[0] = lerp(T.anchor0.x, T.anchor.x, a) - T.nIn.x * 0.05; P[1] = lerp(T.anchor0.y, T.anchor.y, a) - T.nIn.y * 0.05; P[2] = lerp(T.anchor0.z, T.anchor.z, a) - T.nIn.z * 0.05; O[0] = P[0]; O[1] = P[1]; O[2] = P[2]; continue; }
@@ -396,7 +396,7 @@ function tnStep(T, D, a) {
 const TN_COS = Array.from({ length: TN_RAD + 1 }, (_, q) => -Math.cos(q / TN_RAD * Math.PI * 2)), TN_SIN = Array.from({ length: TN_RAD + 1 }, (_, q) => -Math.sin(q / TN_RAD * Math.PI * 2));
 const _tn0 = new V(), _tn1 = new V(), _tnT = new V(), _tnN = new V(), _tnB = new V(), _tnM = new THREE.Matrix4(), _tnQ = new THREE.Quaternion(), _tnS = new V(), _tnZ = new THREE.Matrix4().makeScale(0, 0, 0);
 function tnDraw(T, mesh, RG, k0, k1, suck0) {
-  const m = k1 - k0 + 1, NR = (m - 1) * TN_SUB + 1, C = RG.c, RR = RG.r, WW = RG.w, P = T.p; RG.n = NR;
+  const m = k1 - k0 + 1, NR = (m - 1) * TN_SUB + 1, C = RG.c, RR = RG.r, WW = RG.w, P = T.ps || T.p; RG.n = NR;
   for (let j = 0; j < NR; j++) {
     const f = j / TN_SUB, s = Math.min(m - 2, Math.floor(f)), q = f - s, k = k0 + s, o = j * 3;
     if (j % TN_SUB === 0) { const i = (k0 + Math.min(m - 1, Math.round(f))) * 3; C[o] = P[i]; C[o + 1] = P[i + 1]; C[o + 2] = P[i + 2]; RR[j] = T.rk[i / 3]; WW[j] = T.pin[i / 3]; }
@@ -445,7 +445,7 @@ function tnDraw(T, mesh, RG, k0, k1, suck0) {
     const w = WW[j]; if (w > 0) { const k = Math.min(k1, k0 + Math.round(j / TN_SUB)) * 3; _tnN.multiplyScalar(1 - w).add(_tn0.set(T.inw[k], T.inw[k + 1], T.inw[k + 2]).multiplyScalar(w)); }
     _tnN.addScaledVector(_tnT, -_tnN.dot(_tnT)); if (_tnN.lengthSq() < 1e-8) _tnN.set(_tnT.y, _tnT.z, _tnT.x).addScaledVector(_tnT, -(_tnT.x * _tnT.y + _tnT.y * _tnT.z + _tnT.z * _tnT.x)); _tnN.normalize(); _tnB.crossVectors(_tnT, _tnN);
     const u = j / (NR - 1), kf = k0 + j / TN_SUB;
-    let r = RR[j] * (1 + 0.06 * Math.sin(kf * 1.9 - tnT * 5.5 + T.i));    // a pulse of muscle running out along it
+    let r = RR[j] * (1 + 0.05 * Math.sin(kf * 1.2 - tnT * 2.6 + T.i));    // a pulse of muscle running out along it
     if (root && kf < 2) r *= lerp(1.45, 1, kf / 2);                        // it flares where it comes out of the wall
     if (tip && u > 0.985) r *= 0.3;
     for (let q = 0; q <= TN_RAD; q++) {
@@ -475,7 +475,7 @@ const tnStats = { ms: 0, steps: 0, drive: 0, step: 0, draw: 0, q: 0, pl: 0, tri:
 function tentAnim(t) {
   const on = escapeAt === null && t >= TNB.emerge && t < T_BLACK && stomach.visible;
   tnGroup.visible = on; tnSap.visible = on && t > TNB.cut && t < TNB.cut + 1.6;
-  if (!on) { tnLast = null; return; }
+  if (!on) { tnLast = null; for (const T of tents) T.drawn = false; return; }
   const T0 = performance.now();
   tnT = t; if (BP.t !== t) updateBodyProxy();
   tnWallGrid();                                                               // collisions are against the wall as it is DRAWN this frame (its triangles), after the soft body's last clamp
@@ -497,10 +497,15 @@ function tentAnim(t) {
     const Ta = performance.now(), D = tnDrive(T, t), Tb = performance.now(); tnStats.drive += Tb - Ta;
     for (let k = 1; k < T.n; k++) if (T.pin[k] > 0 && T.pinPrev[k] <= 0) { const o = k * 3; T.tg0[o] = T.tg[o]; T.tg0[o + 1] = T.tg[o + 1]; T.tg0[o + 2] = T.tg[o + 2]; }   // newly wound: no stale target to blend from
     T.mesh.visible = D.vis; if (T.mesh2) { T.mesh2.visible = T.caps[1].visible = D.vis && D.cut && t < T_CLENCH + 1.1; T.caps[0].visible = D.vis && D.cut; }
-    if (!D.vis) { T.on = false; if (tnSuckers) for (let k = 0; k < T.n; k++) tnSuckers.setMatrixAt(suck0 + k, _tnZ); suck0 += T.n; continue; }
+    if (!D.vis) { T.on = false; T.drawn = false; if (tnSuckers) for (let k = 0; k < T.n; k++) tnSuckers.setMatrixAt(suck0 + k, _tnZ); suck0 += T.n; continue; }
     tnRest(T, D); tnRadii(T, D);
     if (reset || !T.on) { tnLay(T, D); T.on = true; for (let s = 0; s < 40; s++) tnStep(T, D, 1); }
     else for (let s = 0; s < steps; s++) tnStep(T, D, (s + 1) / steps);
+    { // what is drawn eases after the rope (~70 ms) where it is free: the solver's contacts (her, the wall, the pool) nudge its points every
+      // step, and drawn as they fell the span shivered; where it is wound on her it is drawn exactly where the rope is
+      if (!T.ps) T.ps = new Float32Array(T.p.length); const a = reset || !T.drawn ? 1 : 1 - Math.exp(-Math.max(0, dt) / 0.07), P = T.p, PS = T.ps;
+      for (let k = 0; k < T.n; k++) { const o = k * 3, w = k === 0 ? 1 : Math.min(1, a + T.pin[k] * (1 - a)); PS[o] += (P[o] - PS[o]) * w; PS[o + 1] += (P[o + 1] - PS[o + 1]) * w; PS[o + 2] += (P[o + 2] - PS[o + 2]) * w; }
+      T.drawn = true; }
     const Tc = performance.now(); tnStats.step += Tc - Tb;
     if (D.cut) { tnDraw(T, T.mesh, T.rings, 0, T.kc, suck0); tnDraw(T, T.mesh2, T.rings2, T.kc + 1, T.n - 1, suck0); tnCap(T.caps[0], T, T.kc, 1); tnCap(T.caps[1], T, T.kc + 1, -1); }
     else tnDraw(T, T.mesh, T.rings, 0, T.n - 1, suck0);

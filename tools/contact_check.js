@@ -7,8 +7,9 @@
        of its vertices within 4 cm of her ("wrap": how much of the ring lies on her, not just touches her on one side);
      the two sphincters: per lobe the gap from its mesh to her proxy, for lobes within 0.3 m of her (the ones she is passing through).
    Zones by time (the page's own T_* constants): throat (T_GULP..T_SQUEEZE), gullet (T_SQUEEZE..T_VALVE), valve (T_VALVE..T_DUCT),
-   labyrinth (T_DUCT..T_CARDIA: the duct, the side chamber, the folds, the choke), cardia (T_CARDIA..T_FALL).
-   usage: node tools/contact_check.js --html build.html [--models ps1] [--t0 T_GULP] [--t1 T_FALL] [--dt 0.1] [--rows]
+   labyrinth (T_DUCT..T_CARDIA: the duct, the side chamber, the folds, the choke), cardia (T_CARDIA..T_FALL); and the stomach: her trunk's
+   outside (sample points on its capsules, above the acid) against the drawn wall, stomach (T_FALL+0.45..T_CLENCH), clench (..T_STILL), held (..T_BLACK).
+   usage: node tools/contact_check.js --html build.html [--models ps1] [--t0 T_GULP] [--t1 T_BLACK] [--dt 0.1] [--rows]
    Gaps are in mm; a gap under 0 would be the wall inside her proxy (clip_check is the penetration gate). */
 const { chromium } = require('playwright');
 const path = require('path');
@@ -24,7 +25,7 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--rows') opt.rows = true; els
   await p.goto('file://' + path.resolve(opt.html), { timeout: 300000 }); await p.waitForTimeout(800);
   await p.evaluate(() => { window.__st.start('director'); window.__st.play(false); });
   await p.evaluate(SRC);
-  const T = await p.evaluate(() => window.__st.dbg.T), t0 = opt.t0 !== null ? +opt.t0 : T.T_GULP, t1 = opt.t1 !== null ? +opt.t1 : T.T_FALL, dt = +opt.dt, rows = [];
+  const T = await p.evaluate(() => window.__st.dbg.T), t0 = opt.t0 !== null ? +opt.t0 : T.T_GULP, t1 = opt.t1 !== null ? +opt.t1 : T.T_BLACK, dt = +opt.dt, rows = [];
   await p.evaluate((x) => { for (let k = 10; k > 0; k--) window.__clip.step(+(x - k * 0.05).toFixed(3)); }, t0);   // warm the springs
   for (let tt = t0; tt <= t1 + 1e-9; tt += dt * 10) {
     const ts = []; for (let k = 0; k < 10; k++) { const x = +(tt + k * dt).toFixed(3); if (x <= t1 + 1e-9) ts.push(x); }
@@ -32,6 +33,8 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--rows') opt.rows = true; els
   }
   await b.close();
   const Z = T.T_VALVE ? { throat: [T.T_GULP, T.T_SQUEEZE], gullet: [T.T_SQUEEZE, T.T_VALVE], valve: [T.T_VALVE, T.T_DUCT], labyrinth: [T.T_DUCT, T.T_CARDIA], cardia: [T.T_CARDIA, T.T_FALL] } : { throat: [T.T_GULP, T.T_SQUEEZE], gullet: [T.T_SQUEEZE, T.T_CARDIA], cardia: [T.T_CARDIA, T.T_FALL] }, f = (x) => (x * 1000).toFixed(0).padStart(4);
+  const SZ = { stomach: [T.T_FALL + 0.45, T.T_CLENCH], clench: [T.T_CLENCH, T.T_STILL], held: [T.T_STILL, T.T_BLACK] };
+  if (opt.rows) for (const r of rows) if (r.sg !== undefined) console.log(`t=${r.t.toFixed(2)}  stomach: trunk gap ${f(r.sg)} near-quarter ${f(r.sq)} mm  wrap ${(r.sw * 100).toFixed(0).padStart(3)}%`);
   if (opt.rows) for (const r of rows) console.log(`t=${r.t.toFixed(2)}  rows ${String(r.n).padStart(3)}  gap mean ${f(r.gm)} max ${f(r.gx)} mm  wrap ${(r.wr * 100).toFixed(0).padStart(3)}%  min ${f(r.gmin)}` + (r.lobes.length ? `  lobes ${r.lobes.map(([k, g]) => k + ':' + f(g).trim()).join(' ')}` : ''));
   console.log(`contact (${opt.models || 'detailed'}), ${rows.length} steps ${t0}..${t1} every ${dt} s`);
   for (const [z, [za, zb]] of Object.entries(Z)) {
@@ -39,6 +42,10 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--rows') opt.rows = true; els
     const m = (k) => R.reduce((s, r) => s + r[k], 0) / R.length, L = R.flatMap((r) => r.lobes.filter((q) => q[0] === (z === 'cardia' ? 'cardia' : 'throat')).map((q) => q[1]));
     console.log(`  ${z.padEnd(9)} row gap mean ${f(m('gm'))} mm, worst-row mean ${f(m('gx'))} mm, max ${f(Math.max(...R.map((r) => r.gx)))} mm; whole-ring gap mean ${f(m('ga'))} mm; wrap ${(m('wr') * 100).toFixed(0)}%; min ${f(Math.min(...R.map((r) => r.gmin)))} mm` +
       (L.length ? `;  ${z === 'cardia' ? 'cardia' : 'throat'} lobes gap mean ${f(L.reduce((s, x) => s + x, 0) / L.length)} mm (${L.length} lobe-steps)` : ''));
+  }
+  for (const [z, [za, zb]] of Object.entries(SZ)) {                         // the stomach: her trunk against the drawn wall
+    const R = rows.filter((r) => r.t >= za && r.t < zb && r.sg !== undefined); if (!R.length) continue; const m = (k) => R.reduce((s, r) => s + r[k], 0) / R.length;
+    console.log(`  ${z.padEnd(9)} trunk to wall: nearest mean ${f(m('sg'))} mm, max ${f(Math.max(...R.map((r) => r.sg)))} mm; nearest quarter mean ${f(m('sq'))} mm; wrap (within 80 mm) ${(m('sw') * 100).toFixed(0)}%  (${R.length} steps)`);
   }
   if (errs.length) { console.log('ERRORS:\n' + errs.slice(0, 10).join('\n')); process.exitCode = 2; }
 })();
@@ -63,14 +70,24 @@ const SRC = `(() => {
       if (r.n) { r.gm /= r.n; r.wr /= r.n; r.ga /= r.n; }
     }
     for (const [name, ring] of [['throat', G.throatRing], ['cardia', G.cardiaRing]]) { if (!ring.visible) continue;
-      const gp = ring.position; let cross = false;                          // only while the ring's plane cuts her trunk or legs (she is in it): then every lobe counts
-      for (let i = 0; i < BP.n && !cross; i++) { if (!keep.has(BP.part[i]) || BP.part[i] === 'head') continue; const o = i * 3, ya = BP.a[o + 1], yb = BP.b[o + 1];
-        if (Math.min(ya, yb) > gp.y || Math.max(ya, yb) < gp.y) continue; const h = (gp.y - ya) / ((yb - ya) || 1e-6);
-        if (Math.hypot(BP.a[o] + (BP.b[o] - BP.a[o]) * h - gp.x, BP.a[o + 2] + (BP.b[o + 2] - BP.a[o + 2]) * h - gp.z) < 0.3) cross = true; }
+      ring.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(ring.matrixWorld).invert(), pa = new V(), pb = new V(); let cross = false;   // only while the ring's plane (its own frame: the cardia's lies across the gullet's mouth) cuts her trunk or legs (she is in it): then every lobe counts
+      for (let i = 0; i < BP.n && !cross; i++) { if (!keep.has(BP.part[i]) || BP.part[i] === 'head') continue; const o = i * 3; pa.set(BP.a[o], BP.a[o + 1], BP.a[o + 2]).applyMatrix4(inv); pb.set(BP.b[o], BP.b[o + 1], BP.b[o + 2]).applyMatrix4(inv);
+        if (Math.min(pa.y, pb.y) > 0 || Math.max(pa.y, pb.y) < 0) continue; const h = -pa.y / ((pb.y - pa.y) || 1e-6);
+        if (Math.hypot(pa.x + (pb.x - pa.x) * h, pa.z + (pb.z - pa.z) * h) < 0.3) cross = true; }
       if (!cross) continue;
       for (const m of ring.children) { m.updateMatrixWorld(true); const pa = m.geometry.attributes.position; let mn = 1e9;
         for (let i = 0; i < pa.count; i += 2) { lv.fromBufferAttribute(pa, i).applyMatrix4(m.matrixWorld); mn = Math.min(mn, C.sd(lv.x, lv.y, lv.z)); }
         r.lobes.push([name, mn]); } }
+    const D = window.__st.dbg, tt0 = tt;                                     // the stomach: sample points on her trunk capsules' outside, against the wall as drawn (the tentacles' wall query)
+    if (G.stomach.visible && tt0 > D.T.T_FALL + 0.45 && window.__tent && window.__tent.wallGap) {
+      const gaps = [], py = D.poolYAt(tt0), e1 = new V(), e2 = new V(), d = new V();
+      for (let i = 0; i < BP.n; i++) { if (!['hipsL', 'hipsR', 'chestL', 'chestR', 'pouch'].includes(BP.part[i])) continue; const o = i * 3, rr = BP.r[i];
+        d.set(BP.b[o] - BP.a[o], BP.b[o + 1] - BP.a[o + 1], BP.b[o + 2] - BP.a[o + 2]); const L = d.length() || 1e-6; d.multiplyScalar(1 / L); e1.set(d.y, -d.x, 0); if (e1.lengthSq() < 1e-6) e1.set(0, d.z, -d.y); e1.normalize(); e2.crossVectors(d, e1);
+        for (let h = 0; h <= 4; h++) for (let k = 0; k < 10; k++) { const th = k / 10 * Math.PI * 2, ct = Math.cos(th), sn = Math.sin(th);
+          const px = BP.a[o] + d.x * L * h / 4 + (e1.x * ct + e2.x * sn) * rr, py2 = BP.a[o + 1] + d.y * L * h / 4 + (e1.y * ct + e2.y * sn) * rr, pz = BP.a[o + 2] + d.z * L * h / 4 + (e1.z * ct + e2.z * sn) * rr;
+          if (C.sd(px, py2, pz) < -0.01 || py2 < py - 0.02) continue; gaps.push(window.__tent.wallGap(px, py2, pz)); } }
+      if (gaps.length) { gaps.sort((a, b) => a - b); const q = Math.max(1, gaps.length >> 2); r.sg = gaps[0]; r.sq = gaps.slice(0, q).reduce((s, x) => s + x, 0) / q; r.sw = gaps.filter((x) => x < 0.08).length / gaps.length; }
+    }
     return r;
   };
 })()`;

@@ -108,7 +108,15 @@ const lobeGeo = (() => { const g = MAW_LO ? new THREE.SphereGeometry(1, 8, 6) : 
 function sphincter(center, n, bulb) { const g = joint(scene, center.x, center.y, center.z); g.userData.r0 = 0; const lipM = gumMat;
   for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; const m = new THREE.Mesh(lobeGeo, lipM); m.scale.set(bulb, bulb * 0.6, bulb * 1.25); m.rotation.y = -a; m.userData.a = a; m.castShadow = true; g.add(m); } return g; }
 const throatRing = sphincter(PIT.clone().setY(-3.5), 12, 0.19), cardiaRing = sphincter(STO_TOP, 13, 0.2);
-function setSphincter(g, open, bulb) { g.children.forEach((m) => { const rr = lerp(bulb * 0.75, 0.48, open); m.position.set(Math.cos(m.userData.a) * rr, 0, Math.sin(m.userData.a) * rr); const sq = lerp(1.25, 0.85, open); m.scale.set(bulb * sq, bulb * 0.6, bulb * lerp(1.25, 1.0, open)); }); }
+/* the second mouth sits in the gullet's mouth, square across the tube CAR_M short of its end (its local +y up the tube, as the throat's is up
+   the funnel): the gullet arrives nearly level, so a level ring on the dome cut through the tube's end and stood off the neck round it */
+const CAR_M = 0.16;
+{ const u = 1 - CAR_M / GUL_LEN; cardiaRing.position.copy(gulletCurve.getPointAt(u)); cardiaRing.quaternion.setFromUnitVectors(new V(0, 1, 0), gulletCurve.getTangentAt(u).negate()); }
+/* each lobe's outer edge sits on the wall round the ring (its radius this frame, sphLobeWall: 07d): shut, the lobes reach in to meet in the
+   middle; open, each is thinned back into the wall (it used to slide out through it). The lobes are not drawn: the collar (07d) is */
+function setSphincter(g, open, bulb) { const W = sphLobeWall(g);
+  g.children.forEach((m, i) => { const rW = W[i], sx = lerp((rW - 0.008) / 2.02, 0.03, open), rr = rW - 1.06 * sx;
+    m.position.set(Math.cos(m.userData.a) * rr, 0, Math.sin(m.userData.a) * rr); m.scale.set(sx, bulb * 0.6 * lerp(1, 0.8, open), bulb * lerp(1.25, 0.85, open)); }); }
 // where her machete ends up and where it goes in
 const MACH_REST = STO.clone().addScaledVector(away, -0.42).addScaledVector(side, 0.42).setY(POOL_Y0 + 0.02);
 const STAB_PT = STO.clone().addScaledVector(away, -1.02).addScaledVector(side, -0.12).setY(POOL_Y0 + 0.82);

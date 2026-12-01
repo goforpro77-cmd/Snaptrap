@@ -319,35 +319,41 @@ function herContain(tt) {
   updateBodyProxy();
 }
 
-/* ---------- the sphincters' lobes give way: each lobe (a scaled sphere in its ring, local x pointing out from the ring's axis) slides out
-   along its spoke until no capsule of her is inside it (+ margin), nor the lens (`lens`, optional: kept LOBE_LENS clear). Called after
-   setSphincter, so it is a pure function of the pose and the lens. ---------- */
-const LOBE_LENS = 0.12;
+/* ---------- the sphincters' lobes give way: each lobe (a scaled sphere in its ring, local x pointing out from the ring's axis) is squeezed
+   thinner along its spoke, its outer edge kept where it is (on the wall: 07d), until no capsule of her is inside it (+ margin), nor the
+   lens (`lens`, optional: kept LOBE_LENS clear); only if even the thinnest lobe (SPH_SX0) is not clear does it slide out along its spoke.
+   Called after setSphincter, so it is a pure function of the pose, the wall and the lens. ---------- */
+const LOBE_LENS = 0.12, _lbQ = new THREE.Quaternion(), _lbV = new V(), _lbA = new Float32Array(3);
 function lobesAvoid(g, margin, lens) {
   if (BP.t === null) return;
-  const gp = g.position, b = BP.box, near = !(gp.x < b[0] - 0.7 || gp.x > b[3] + 0.7 || gp.y < b[1] - 0.4 || gp.y > b[4] + 0.4 || gp.z < b[2] - 0.7 || gp.z > b[5] + 0.7);
+  const gp = g.position, b = BP.box, qi = _lbQ.copy(g.quaternion).invert(),     // (the ring's own frame: the cardia's lies across the gullet's mouth)
+    loc = (x, y, z) => { _lbV.set(x - gp.x, y - gp.y, z - gp.z).applyQuaternion(qi); _lbA[0] = _lbV.x; _lbA[1] = _lbV.y; _lbA[2] = _lbV.z; return _lbA; }, near = !(gp.x < b[0] - 0.7 || gp.x > b[3] + 0.7 || gp.y < b[1] - 0.4 || gp.y > b[4] + 0.4 || gp.z < b[2] - 0.7 || gp.z > b[5] + 0.7);
   const lensNear = lens && lens.distanceTo(gp) < 0.9; if (!near && !lensNear) return;
+  g.updateMatrixWorld();
   for (const m of g.children) {
-    const a = m.userData.a, ux = Math.cos(a), uz = Math.sin(a), sx = m.scale.x, sy = m.scale.y, sz = m.scale.z, R0 = Math.max(sx, sy, sz) * 1.15 + margin;
-    const x0 = m.position.x, z0 = m.position.z;
-    const worst = (off) => {                                                // the deepest any of her (or the lens) is inside the lobe slid `off` out along its spoke
-      const cx = gp.x + x0 + ux * off, cy = gp.y + m.position.y, cz = gp.z + z0 + uz * off; let w = 0;
-      const toL = (x, y, z) => [((x - cx) * ux + (z - cz) * uz) / sx, (y - cy) / sy, (-(x - cx) * uz + (z - cz) * ux) / sz];
+    const a = m.userData.a, ux = Math.cos(a), uz = Math.sin(a), sy = m.scale.y, sz = m.scale.z, sx0 = m.scale.x, R0 = Math.max(sx0, sy, sz) * 1.15 + margin;
+    const x0 = m.position.x, z0 = m.position.z, c0 = Math.hypot(x0, z0), outer = c0 + 1.06 * sx0;
+    const worst = (sx, off) => {                                            // the deepest any of her (or the lens) is inside the lobe at radial semi-axis sx, slid `off` out
+      const c = outer - 1.06 * sx + off, cx = ux * c, cy = m.position.y, cz = uz * c; let w = 0;
+      g.localToWorld(_lbV.set(cx, cy, cz)); const wx = _lbV.x, wy = _lbV.y, wz = _lbV.z;
+      const toL = (X, Y, Z) => { const L = loc(X, Y, Z), x = L[0], y = L[1], z = L[2]; return [((x - cx) * ux + (z - cz) * uz) / sx, (y - cy) / sy, (-(x - cx) * uz + (z - cz) * ux) / sz]; };
       const seg = (A, B, r) => {                                            // a segment of radius r, in the lobe's unit-sphere frame: closest point to the centre
         const ex = B[0] - A[0], ey = B[1] - A[1], ez = B[2] - A[2], h = clamp(-(A[0] * ex + A[1] * ey + A[2] * ez) / ((ex * ex + ey * ey + ez * ez) || 1e-9), 0, 1);
         const qx = A[0] + ex * h, qy = A[1] + ey * h, qz = A[2] + ez * h, dl = Math.hypot(qx, qy, qz) || 1e-6;
         const dw = Math.hypot(qx * sx, qy * sy, qz * sz), gap = dw - (dw / dl) * 1.12 - r - margin;   // world distance from the centre, less the surface there (the lobes bulge ~12% past the unit sphere)
         if (gap < w) w = gap;
       };
-      if (near) for (const C of BP.clusters) { if (Math.hypot(C.c.x - cx, C.c.y - cy, C.c.z - cz) > C.R + R0) continue;
-        for (let i = C.i0; i < C.i1; i++) { const o = i * 3; seg(toL(BP.a[o], BP.a[o + 1], BP.a[o + 2]), toL(BP.b[o], BP.b[o + 1], BP.b[o + 2]), BP.r[i]); } }
+      if (near) for (const C of BP.clusters) { if (Math.hypot(C.c.x - wx, C.c.y - wy, C.c.z - wz) > C.R + R0) continue;
+        for (let i = C.i0; i < C.i1; i++) { const o = i * 3; seg(toL(BP.a[o], BP.a[o + 1], BP.a[o + 2]), toL(BP.b[o], BP.b[o + 1], BP.b[o + 2]), BP.r[i] + BP.wp[i]); } }   // (+ the pads the walls use: ear tips, tail fur, the strap tabs reach past the capsules)
       if (lensNear) { const L = toL(lens.x, lens.y, lens.z); seg(L, L, LOBE_LENS); }
       return w;
     };
-    if (worst(0) >= 0) continue;
-    let lo = 0, hi = 0.08; while (hi < 1.2 && worst(hi) < 0) { lo = hi; hi *= 2; }   // slide it out just far enough that it rests on her: bracket, then bisect
-    for (let k = 0; k < 9; k++) { const mid = (lo + hi) / 2; if (worst(mid) < 0) lo = mid; else hi = mid; }
-    m.position.x = x0 + ux * hi; m.position.z = z0 + uz * hi;
+    if (worst(sx0, 0) >= 0) continue;
+    let sx = SPH_SX0, off = 0;
+    if (worst(SPH_SX0, 0) >= 0) { let lo = SPH_SX0, hi = sx0; for (let k = 0; k < 9; k++) { const mid = (lo + hi) / 2; if (worst(mid, 0) >= 0) lo = mid; else hi = mid; } sx = lo; }   // as thick as it can be and still clear
+    else { let lo = 0, hi = 0.08; while (hi < 1.2 && worst(sx, hi) < 0) { lo = hi; hi *= 2; } for (let k = 0; k < 9; k++) { const mid = (lo + hi) / 2; if (worst(sx, mid) < 0) lo = mid; else hi = mid; } off = hi; }
+    const c = outer - 1.06 * sx + off; m.scale.x = sx; m.position.x = ux * c; m.position.z = uz * c;
+    if (sx < sx0) { const f = Math.max(0.55, Math.sqrt(sx / sx0)); m.scale.y = sy * f; m.scale.z = sz * Math.max(0.7, f); }   // (squeezed thin, a pad is lower and narrower too: a thin disc still reached her)
   }
 }
 

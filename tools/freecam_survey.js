@@ -27,6 +27,14 @@ const VIEWS = [
   ['sto_b', `const c = D.STO.clone().setY(D.STO.y + 0.15); return [c, c.clone().addScaledVector(D.side, 1)];`],
   ['sto_c', `const c = D.STO.clone().setY(D.STO.y + 0.15); return [c, c.clone().addScaledVector(D.away, -1)];`],
   ['sto_d', `const c = D.STO.clone().setY(D.STO.y + 0.15); return [c, c.clone().addScaledVector(D.side, -1).setY(D.STO.y + 0.7)];`],
+  // the two sphincters, inside and out (the throat under the funnel, the cardia on the stomach's dome)
+  ['thr_above', `const p = D.PIT.clone().addScaledVector(D.away, 0.12).setY(-2.95); return [p, D.PIT.clone().setY(-3.55)];`],
+  ['thr_below', `const c = D.gulletCurve.getPointAt(0.035); return [c, D.gulletCurve.getPointAt(0).add(new D.THREE.Vector3(0, 0.1, 0))];`],
+  ['thr_out', `const p = D.PIT.clone().addScaledVector(D.side, 1.3).addScaledVector(D.away, 0.3).setY(-3.35); return [p, D.PIT.clone().setY(-3.6)];`],
+  ['car_below', `const p = D.STO.clone().addScaledVector(D.side, 0.25).setY(D.STO.y + 0.25); return [p, D.gut.cardiaRing.position.clone()];`],
+  ['car_above', `const c = D.gulletCurve.getPointAt(0.93); return [c, D.gut.cardiaRing.position.clone()];`],
+  ['car_out', `const p = D.STO_TOP.clone().addScaledVector(D.side, 1.2).addScaledVector(D.away, 0.4).add(new D.THREE.Vector3(0, 0.35, 0)); return [p, D.gut.cardiaRing.position.clone()];`],
+  ['sto_low', `const p = D.STO.clone().addScaledVector(D.away, 0.75).addScaledVector(D.side, 0.35).setY(D.STO.y - 0.1); return [p, D.STO.clone().addScaledVector(D.away, -0.4).setY(D.STO.y - 0.4)];`],
 ];
 (async () => {
   const [W, H] = opt.size.split('x').map(Number), only = opt.only ? opt.only.split(',') : null, views = VIEWS.filter((v) => !only || only.includes(v[0]));
@@ -38,7 +46,7 @@ const VIEWS = [
   if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
   const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + String(e.stack || e).slice(0, 800)));
   await p.goto('file://' + path.resolve(opt.html), { timeout: 300000 }); await p.waitForTimeout(1200);
-  await p.evaluate(`(() => { const s = window.__st; s.start('director'); s.style(${JSON.stringify(opt.style)}); document.querySelectorAll('details.panel').forEach((d) => d.open = false); document.body.classList.add('clean'); })()`);
+  await p.evaluate(`(() => { const s = window.__st; s.start('director'); s.style(${JSON.stringify(opt.style)}); document.querySelectorAll('details.panel').forEach((d) => d.open = false); document.body.classList.add('clean', 'nohud'); })()`);
   const sheets = [];
   for (const t of opt.times.split(',').map(Number)) {
     const files = [];

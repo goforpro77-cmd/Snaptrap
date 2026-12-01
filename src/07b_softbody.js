@@ -184,7 +184,7 @@ function sbMetric(W, sx = 1, sy = 1, sz = 1) {
 /* -- the walls -- */
 const funWall = sbWall(pitGroup.userData.funnel, FUN_ROWSF + 1, FUN_SEGF + 1, 1, FUN_ROWSF + 1, FUN_SUB, 12, 14, { w2: 16 * 16, zeta: 0.2, c2: 420, kv: 120, win: 3, kmin: 0.3, kmax: 1.35 });
 const gulWall = sbWall(gullet, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1, GUL_SUB, Math.round(32 * GUL_XL), 8, { w2: 17 * 17, zeta: 0.16, c2: 560, kv: 230, win: 3, kmin: 0.3, kmax: 1.25 });
-const stoWall = sbWall(stomach, STO_HF + 1, STO_WF + 1, STO_WF + 1, 1, GUT_SUB, 13, 20, { w2: 12 * 12, zeta: 0.16, c2: 300, kv: 290, win: 99, kmin: 0.35, kmax: 1.4 });
+const stoWall = sbWall(stomach, STO_HF + 1, STO_WF + 1, STO_WF + 1, 1, GUT_SUB, 13, 20, { w2: 9 * 9, zeta: 0.42, c2: 300, kv: 290, win: 99, kmin: 0.35, kmax: 1.4 });   // heavy: slower and well damped (it rang at 12 rad/s, zeta 0.16)
 sbMetric(funWall); sbMetric(gulWall); sbMetric(stoWall, STO_R.x, STO_R.y, STO_R.z);
 { const b = stomach.userData.base, WS = stoWall.WS; for (let i = 0; i < stoWall.nF; i++) { WS[i * 3] = STO.x + b[i * 3] * STO_R.x; WS[i * 3 + 1] = STO.y + b[i * 3 + 1] * STO_R.y; WS[i * 3 + 2] = STO.z + b[i * 3 + 2] * STO_R.z; } }
 

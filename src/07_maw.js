@@ -118,7 +118,7 @@ const funPleat = (u, v) => Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * u * NPLEA
 const NRG = 18, NFG = 8;
 const gulRing = (u) => Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * u * NRG), 5);                                     // gullet rings along its length
 const gulFold = (th, u) => Math.pow(0.5 + 0.5 * Math.cos(th * NFG + 1.4 * Math.sin(u * 13)), 3);                      // gullet folds around it
-const stoRuga = (lon, lat) => Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * lon * 13 + 1.7 * Math.sin(lat * 7.5 + 2 * Math.PI * lon * 3)), 2.5);   // stomach rugae
+const stoRuga = (lon, lat) => Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * lon * 13 + 1.7 * Math.sin(lat * 7.5 + 2 * Math.PI * lon * 3)), 2.5) * (1 - 0.85 * sm(0.62, 0.86, Math.abs(lat - 0.5) * 2));   // stomach rugae (fading toward the poles: up the cardia's neck they converged as streaks)
 
 /* -- its asymmetry: one seeded field round the pit (pitGroup azimuth, atan2(z, x)) that the funnel, the lip, the gums, the teeth, the
       paint and the motion (12_maw_anim.js) all read. SAG_AZ: the side whose lip sags, torn and scarred (TEAR_AZ: the tears); SWELL_AZ: the
@@ -693,6 +693,8 @@ const bandanaFlag = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.09, 4, 2), ne
 bandanaFlag.position.set(0.1, -0.06, 0.05); bandanaFlag.visible = false; petals[0].userData.bones[1].add(bandanaFlag);
 bandanaFlag.userData.base = Float32Array.from(bandanaFlag.geometry.attributes.position.array);
 // the throat's own light: a soft glow pooled at the bottom of the funnel that beats (additive, no outline)
-const throatGlow = new THREE.Mesh(new THREE.CircleGeometry(0.75, 32), new THREE.MeshBasicMaterial({ color: 0xc8301a, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+const throatGlow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32),   // (inside the throat only: at 0.75 its rim showed round the outside of the tube; the paint is the same middle of the old disc)
+   new THREE.MeshBasicMaterial({ color: 0xc8301a, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
   map: canvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.4, "rgba(255,255,255,.35)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }) }));
+throatGlow.material.map.repeat.set(0.56, 0.56); throatGlow.material.map.offset.set(0.22, 0.22);
 throatGlow.rotation.x = -Math.PI / 2; throatGlow.position.set(PIT.x, -3.45, PIT.z); noOutline.add(throatGlow);

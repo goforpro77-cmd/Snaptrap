@@ -15,7 +15,7 @@ suffix to slot between existing ones (e.g. `08a_physics.js` runs after `08_chara
 | 03_audio.js | procedural audio (one-shot effects, beds driven by her panic and the stomach) | lead |
 | 04_textures.js, 04a_env_textures.js, 05_renderer.js, 06_environment.js, 06a_ruins.js, 06b_jungle.js, 06c_vista.js, 15_post.js, 16_sky.js | ground, foliage, temple ruins and stone face, waterfall vista, dusk sky, lights, post | environment |
 | 03z_ps1_paint.js, 05z_ps1_world.js, 16a_ps1_finish.js | the PS1 set: palette texture painter (`ps1Tex`, `PT.*`), the low-poly world builders (`ps1Ground/Ruins/Jungle/Vista/Waterfall/Sky`), the scene-wide finish pass + `window.__ps1` tunables | environment |
-| 07_maw.js, 07a_gut.js, 07c_maw_gross.js, 12_maw_anim.js, 12a_gut_anim.js, 12b_strands.js, 12d_gut_fluids.js | the pit maw (lip flaps, lip, jaws, teeth, funnel), throat, gullet, stomach, the maw's growths, crust, debris, veil, feelers and their skin, their soft-body animation, sap strands, the labyrinth's glands / drips / mist / smoke and her wrist lamp (12d) | creature |
+| 07_maw.js, 07a_gut.js, 07c_maw_gross.js, 07d_sphincters.js, 12_maw_anim.js, 12a_gut_anim.js, 12b_strands.js, 12d_gut_fluids.js | the pit maw (lip flaps, lip, jaws, teeth, funnel), throat, gullet, stomach, the sphincters' collars and junctions (07d), the maw's growths, crust, debris, veil, feelers and their skin, their soft-body animation, sap strands, the labyrinth's glands / drips / mist / smoke and her wrist lamp (12d) | creature |
 | 08_character.js, 08a_char_body.js, 08b_char_head.js, 08c_char_gear.js, 11_apply_pose.js, 11a_char_physics.js | the serval explorer: rig, textures, body, head, gear, spring physics | character |
 | 11c_face.js | `FACE`, the facial performance (expressions, blinks, gaze, lip flaps), posing the head's face rig from it | expression |
 | 11b_body_proxy.js | her body as capsules (`BP`, `updateBodyProxy()`), the flesh walls' clamp helpers, keeping her inside the gut (`herContain`), the sphincter lobes giving way; API at the top of the file | character / creature |
@@ -55,12 +55,12 @@ vertex of her pokes out of the funnel, gullet or stomach walls (and into the sph
 It also reports the stomach's tentacles (every drawn ring as a sphere) against her body proxy and against the stomach wall.
 Contact: `node tools/contact_check.js --html build.html [--models ps1] [--rows]` measures the other side of it: how close the gullet and the two
 sphincters' lobes come onto her proxy (per ring crossing her: its nearest vertex, all its vertices, the share within 4 cm) over the throat,
-the gullet, the valve, the labyrinth and the cardia (zones from the page's T_*). The gullet wraps her (12a `gulWrap`, `gulPass`): each spoke of a ring crossing her comes in toward where it
+the gullet, the valve, the labyrinth and the cardia (zones from the page's T_*), and her trunk against the drawn stomach wall (stomach, clench, held; default window now T_GULP..T_BLACK). The gullet wraps her (12a `gulWrap`, `gulPass`): each spoke of a ring crossing her comes in toward where it
 leaves her proxy + `GUL_MG` (9 mm detailed, 18 mm PS1; `BP.wp` pads the ear tips, boots, tail and chest strap), dilated round the ring so a
 spoke that misses her (between her legs) falls away from its neighbours gradually; snug at rest (0.92 of the way) and slammed fully home on
 each beat. `gulBeat` (10_pose.js) is a blow, ~60 ms attack and ~0.2 s release, and `gulJolt` its impact: her pose is knocked down the tube
-and folds on it. The sphincters stay near shut while she is in them (the lobes ride on her: `lobesAvoid` slides each one out just far
-enough, by bisection, and also clear of the lens). The stomach's dome and neck are kept out of the gullet's lower run (onto its underside),
+and folds on it. The sphincters stay near shut while she is in them (the lobes ride on her: `lobesAvoid` squeezes each one just thin
+enough, by bisection, its outer edge on the wall, and also clear of the lens; 07d draws the collar through them). The stomach's dome and neck are kept out of the gullet's lower run (onto its underside),
 and the neck no longer goes round the parts of her still lying in the tube.
 
 Whole-film collisions: `node tools/clip_all.js --html build.html [--models ps1] [--dt 0.05] [--esc 13,16.6] [--only ground,log,self,gear,vine,prop,maw] [--at t1,t2]`
@@ -146,6 +146,44 @@ Checks: `node tools/gut_check.js --html build.html [--models ps1] [--times ...]`
 simulated wall on their bearing) and the stomach's webs outside the gut; exit 2 if any. `node tools/freecam_survey.js --html build.html
 --out DIR [--models ps1] [--times 5,12,...]` shoots one labelled sheet per time from a ring of free-camera viewpoints (round the pit at 2 m and
 6 m, high and low; down into the maw; under the pit looking up and across at the gut; inside the gullet up and down; round the stomach).
+**The stomach's peristalsis** (12a `stoGoals`, `stoWave`, `stoPass`; QA pass "stomach motion"). The crushing waves are heavy and even: each
+builds over `STO_BUILD` 0.42 s, holds `STO_HOLD` 0.3 s and lets go over the rest of `STO_CP` 1.15 s (from `STO_C0` = `T_CLENCH` + 0.35 - the build;
+17_game's "crush" cues sit at the start of each hold), rolling from the top down; every envelope is a smootherstep (`sst`, 12a) and no goal steps
+in time (`bump` replaces `pulse` in the goals; the stab is a recoil and a slow heave, not a 28 rad/s convulsion; no ripple finer than the cage).
+The cage is heavier (`w` 9, `zeta` 0.42; it rang at 12 / 0.16). Each wave leans in on HER side (it used to come from a different side each
+time). **The wrap** (`stoWrapField`, `stoNodeWrap`, `stoWrapAt`): from the clench on, the wall comes in onto her trunk and thighs (`STO_WRAPS`;
+not her arms, shins, tail or head) as a drape: per fine vertex, her far side on its spoke from STO (+ `STO_MG`), dilated min-plus over the
+grid at `STO_RISE` 0.9 a metre and rounded; snug between the waves (0.4), fully home in each hold, still clenched round her after `T_STILL`.
+It never comes in past any of her (a max-minus keep-out round her limbs, `STO_EA`), nor in front of the lens (`STO_LENS_Q`), and the offset it
+asks for eases in (`STO_TAU` 0.14 s) at no more than `STO_VMAX` 0.9 m/s (`STO_OF`; reset on a seek); the cage carries 0.6 of it, just short
+of her, through its springs. Her own clamp after it is exact, as before. **The sight line** (`stoEye`): the wall keeps `STO_EYE_M` 0.2 m (soft
+over `STO_EYE_S`) off the line from the lens to her face, softly in the goals and along each spoke in the fine pass. Her tail and hair are
+soaked in the stomach (11a `SECG.soak`: stiffer, damped), so the wall does not chase a whipping tail. `node tools/stomach_check.js --html build.html
+[--models ps1] [--follow] [--what kin,contact,occ,seam,coil] [--rows]` plays the stretch one whole frame at a time and reports the wall's
+acceleration (vertices clear of her and the lens; cuts skipped), her trunk's gap to the drawn wall per crushing-wave phase and the longest
+stretch of air, how much of her face and chest the walls hide per shot and how much of the frame is wall in front of her, both sphincters'
+seams (`--what seam`), and the tentacles' coil gaps and free-span acceleration. contact_check has stomach zones too (stomach, clench, held).
+**The sphincters as one piece of flesh** (07d_sphincters.js). The lobes are no longer drawn: each ring's **collar** is (`sphCollar`,
+`sphCollarUpdate`): a puckered half-donut whose two edges lie on the wall (a few mm inside the lumen, `COL_EMB`) above and below the ring's
+plane, each profile point standing off the wall as it is at its own height (`sphWallR`: the funnel's fine grid round the throat, the gullet's
+round the cardia), its lip through the lobes' inner edges, pads at the lobes and shallow creases between, painted with the gullet's lining
+mapped flat in the ring's frame. The lobes (still `ring.children`, for `lobesAvoid`, the fangs, the strands and the checks) keep their outer
+edge on that wall: `setSphincter` thins them back into the wall to open (it used to slide them out through it: discs round the outside of
+the tube), and `lobesAvoid` squeezes a lobe thinner (to `SPH_SX0`) before it would slide one out. **The cardia** sits across the gullet's mouth,
+`CAR_M` 0.16 m short of its end, in the tube's frame (local +y up the tube; it was a level ring on the dome that cut through the tube's end).
+The stomach's **neck** is an elbow onto the gullet's end ring as the gullet has it THIS frame (`stoNeckLive`, `stoNeckPatch` while the stomach
+rests): the cap's far side onto the tube's top, its near side onto its underside (it went by bearing round the chamber's axis, which folded half
+the cap into the axis: a starburst of slivers); its rows on the ring ride the gullet's own clamp. **The throat junction** (`sphJunction`): the
+funnel ends, and the gullet starts, on the funnel's own ring at `THR_YJ` -3.55 (the gullet's first `THR_W` rows bend onto it). The funnel's
+**teeth** ride the wall (`teethSkin`: each vertex scales with the wall's own stretch where it sits; their roots are pressed inside the rest
+wall at load), the iris fangs fold along the wall and tuck back into their lobes when folded, the throat's glow disc stays inside the tube,
+and the mouths' mucus is anchored on the pads by the lip (12b `lobeAnchor`), so it snaps as they open instead of staying as bars across.
+`gut_check` counts teeth and fangs outside the tube too. `freecam_survey` has views at both sphincters inside and out (`thr_*`, `car_*`) and
+`sto_low`. **The stomach's tentacles** (12c): slower, heavier sway; lashes 1.7x as long, same peak; a reach takes 0.5 s, the coil winds on
+over ~0.5 s and cinches over ~0.65 s with smootherstep, lets go over 0.4 s; a wrist coil may not run more than 0.105 m off the bone, an ankle
+coil 0.15 (they used to loop out round her chest or the other leg); idle, a tentacle keeps 0.36 m off her and lashes stop 0.42 m short; what
+is drawn of the free span eases after the rope (`T.ps`, ~70 ms) so the solver's contacts do not make it shiver. Contact only at the wrists,
+ankles and waist, as before.
 **The labyrinth's wet** (12d_gut_fluids.js, `gutFluids(t)` at the end of `gutAnim`, all pure functions of t and the walls' fine grid): glands on
 the duct's wall (instanced, swelling in a slow wave, pressed flat where she lies on them), drips that bead on the upper wall, stretch, let go and
 fall (gone where they land, on her too), a sour mist in the deeper chambers (additive points), faint smoke off her clothes (from `WEAR.acid`,

@@ -12,7 +12,8 @@ function addStrand(set, A, B, o = {}) { strands.push({ set, A, B, L0: o.L0 || 0,
   p: new Float32Array(STR_H * 6), q: new Float32Array(STR_H * 6), a0: new V(), b0: new V(), a1: new V(), b1: new V(), vis: true, i: strands.length }); }
 const petalAnchor = (i, u, v, inner) => { const f = FLAPS[i], z = v * f.len, k = z < PB_F[1] * f.len ? 0 : z < PB_F[2] * f.len ? 1 : z < PB_F[3] * f.len ? 2 : 3, bone = petals[i].userData.bones[k];
   const lp = flapPoint(f, u, v, inner); lp.z -= PB_F[k] * f.len; lp.y += inner ? -0.005 : 0.005; return (out) => out.copy(lp).applyMatrix4(bone.matrixWorld); };
-const lobeAnchor = (ring, i) => (out) => { const m = ring.children[i % ring.children.length]; return out.set(m.position.x * 0.7, -0.03, m.position.z * 0.7).applyMatrix4(ring.matrixWorld); };
+const lobeAnchor = (ring, i) => (out) => { const m = ring.children[i % ring.children.length], r = Math.hypot(m.position.x, m.position.z) || 1e-6, k = Math.max(0.02, r - 0.55 * m.scale.x) / r;   // on the pad near its lip (07d: the lobes' outer edges sit on the wall,
+  return out.set(m.position.x * k, -0.03, m.position.z * k).applyMatrix4(ring.matrixWorld); };                                                                                                     //  so 0.7 of the way out stayed whole across the open mouth, a lattice of bars)
 const stoAnchor = (lon, lat) => { const ph = 2 * Math.PI * lon, th = Math.PI * (1 - lat), d = new V(-Math.cos(ph) * Math.sin(th) * STO_R.x, Math.cos(th) * STO_R.y, Math.sin(ph) * Math.sin(th) * STO_R.z).normalize();
   return (out) => stoWallAt(d, strandNow, out).lerp(STO, 0.025); };                // rooted on the simulated wall, just inside it
 /* keep a strand's free nodes out of what they would pass through. hit: 1 the earth, 2 the throat's wall, 3 the stomach's wall; all: her */

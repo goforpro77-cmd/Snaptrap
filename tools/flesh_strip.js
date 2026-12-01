@@ -18,7 +18,7 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
   if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
   const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + String(e.stack || e).slice(0, 800)));
   await p.goto('file://' + path.resolve(opt.html), { timeout: 300000 }); await p.waitForTimeout(1500);
-  await p.evaluate(`(() => { const s = window.__st; s.start('director'); s.play(false); s.style(${JSON.stringify(opt.style)}); document.querySelectorAll('details.panel').forEach((d) => d.open = false); document.body.classList.add('clean'); })()`);
+  await p.evaluate(`(() => { const s = window.__st; s.start('director'); s.play(false); s.style(${JSON.stringify(opt.style)}); document.querySelectorAll('details.panel').forEach((d) => d.open = false); document.body.classList.add('clean', 'nohud'); })()`);
   const cam = opt.cam ? `s.camAt(${JSON.stringify(opt.cam.split(':')[0].split(',').map(Number))}, ${JSON.stringify(opt.cam.split(':')[1].split(',').map(Number))});` : '';
   const go = (t) => p.evaluate(`new Promise((res) => { const s = window.__st; s.setT(${t}); ${cam} let k = 0; const f = () => (++k >= 2 ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); })`);
   const files = [], labels = []; let next = 0;

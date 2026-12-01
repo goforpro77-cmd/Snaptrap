@@ -1,0 +1,158 @@
+/* ---------- the two sphincters as one piece of flesh with the tubes round them ----------
+   They used to be rings of separate gum balls: open, they stood out through the wall (from outside the gut a stack of discs round the
+   tube), shut, a slit of air between their outer edges and the dome, and from inside each read as its own glossy piece. Now:
+   * the WALL round each ring is sampled where the soft bodies have it this frame (sphWallR: the funnel's fine grid round the throat, the
+     stomach's round the cardia; radius from the ring's axis at a height, on a bearing);
+   * the LOBES (still the ring's children: lobesAvoid, the iris fangs, the strands and the checks read them) keep their outer edge ON that
+     wall: opening thins each one back into the wall instead of sliding it out through it (setSphincter, 07a), and where she is in the ring
+     lobesAvoid (11b) squeezes a lobe thinner, its outer edge still on the wall, rather than sliding it out. They are no longer drawn;
+   * the COLLAR is what is drawn: one mesh per ring, a puckered half-donut whose two edges lie on the wall (a few mm inside the lumen) above
+     and below the ring's plane and whose lip runs through the lobes' inner edges, pads at the lobes and creases between; so the ring is
+     continuous with the tube at all times, at full clamp and full open;
+   * the THROAT JUNCTION: the funnel's bottom edge and the gullet's first ring are one ring (the funnel's own, where the gullet starts,
+     sphJunction): the gullet's first rows bend onto it, the funnel ends on it (it used to end 7 cm lower, a ledge round a tilted tube);
+   * the CARDIA'S NECK is sewn to the gullet's end ring as the gullet has it THIS frame (stoNeckLive), not its rest shape. ---------- */
+const COL_SA = LOOK.ps1 ? 3 : 8, COL_NE = LOOK.ps1 ? 5 : 11, COL_NP = COL_NE + 2, COL_EMB = LOOK.ps1 ? -0.01 : -0.005, COL_FIL = 0.035;
+const THR_YJ = -3.55, THR_W = 8;                                               // where the funnel ends and the gullet starts; the gullet rows that bend onto it
+const SPH_SX0 = 0.012;                                                         // the thinnest a lobe is squeezed (m, its radial semi-axis)
+/* wall columns by bearing: a sorted list of each column's bearing, and for a bearing the two columns either side and the share between */
+function sphColumns(az) {
+  const n = az.length, ord = az.map((a, i) => [((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), i]).sort((p, q) => p[0] - q[0]);
+  return (a) => { a = ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); let k = 0; while (k < n && ord[k][0] <= a) k++;
+    const lo = ord[(k - 1 + n) % n], hi = ord[k % n], span = ((hi[0] - lo[0]) + 2 * Math.PI) % (2 * Math.PI) || 1e-6, f = (((a - lo[0]) + 2 * Math.PI) % (2 * Math.PI)) / span;
+    return [lo[1], hi[1], clamp(f, 0, 1)]; };
+}
+/* each ring in its own frame: local y up the tube (the funnel for the throat), bearings a round it from local x toward local z. colR(c, y)
+   is the wall's radius from the ring's axis on wall column c at local height y; out (optional) gets the point's local x, z (throat) */
+const CAR_ROW = (GUL_LEN - CAR_M) / GUL_LEN * GUL_SEGF;                         // the cardia ring's place in the gullet's fine rows
+const SPHW = {
+  thr: { ring: throatRing, y0: 0,
+    cols: sphColumns(Array.from({ length: funWall.colsF - 1 }, (_, c) => { const b = funWall.base, o = (c * funWall.rowsF) * 3; return Math.atan2(b[o + 2], b[o]); })),
+    colR: (c, yl, out) => { const W = funWall, WS = W.WS, np = W.rowsF, b = c * np, y = throatRing.position.y + yl; let j = 0; while (j < np - 2 && WS[(b + j + 1) * 3 + 1] < y) j++;
+      const o0 = (b + j) * 3, o1 = o0 + 3, y0 = WS[o0 + 1], y1 = WS[o1 + 1], f = clamp((y - y0) / ((y1 - y0) || 1e-6), 0, 1);
+      if (out) { out[0] = lerp(WS[o0], WS[o1], f); out[1] = lerp(WS[o0 + 2], WS[o1 + 2], f); }
+      return lerp(Math.hypot(WS[o0], WS[o0 + 2]), Math.hypot(WS[o1], WS[o1 + 2]), f); } },
+  car: { ring: cardiaRing, y0: 0,
+    cols: (() => { const W = gulWall, b = W.base, cols = W.colsF, r = Math.round(CAR_ROW), c0 = gulletCurve.getPointAt(r / GUL_SEGF), q = cardiaRing.quaternion.clone().invert(), v = new V();
+      return sphColumns(Array.from({ length: cols - 1 }, (_, c) => { const o = (r * cols + c) * 3; v.set(b[o] - c0.x, b[o + 1] - c0.y, b[o + 2] - c0.z).applyQuaternion(q); return Math.atan2(v.z, v.x); })); })(),
+    /* the gullet's fine grid round its centre line, between the two rows either side of local height yl (up the tube: rows nearer the throat) */
+    colR: (c, yl) => { const W = gulWall, WS = W.WS, cols = W.colsF, GC = gulF.C, x = clamp(CAR_ROW - yl / GUL_LEN * GUL_SEGF, 0, GUL_SEGF), r0 = Math.min(GUL_SEGF - 1, Math.floor(x)), f = x - r0;
+      const rad = (r) => { const o = (r * cols + c) * 3; return hyp3(WS[o] - GC[r * 3], WS[o + 1] - GC[r * 3 + 1], WS[o + 2] - GC[r * 3 + 2]); };
+      return lerp(rad(r0), rad(r0 + 1), f); } },
+};
+/* the wall's radius round a ring at height y on bearing a (the ring's own frame: (cos a, 0, sin a)) */
+function sphWallR(S, a, y) { const [c0, c1, f] = S.cols(a); return lerp(S.colR(c0, y), S.colR(c1, y), f); }
+/* each lobe's wall radius (in the ring's plane), for setSphincter */
+function sphLobeWall(g) { const S = g === throatRing ? SPHW.thr : SPHW.car, W = g.userData.wallR || (g.userData.wallR = new Float32Array(g.children.length));
+  g.children.forEach((m, i) => { W[i] = sphWallR(S, m.userData.a, S.y0); }); return W; }
+
+/* -- the collar: COL_NP profile rows x (n * COL_SA + 1) columns, in the ring's frame (a child of the scene at the ring's centre) -- */
+/* the gullet's own lining (the same paint, tile and veins), mapped flat across the ring in its own frame each frame: a paint wrapped round
+   the ring (u round, v across the profile) converged on the shut lip as a starburst of needles */
+const collarMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x7c6262, map: gulletTex, bumpMap: gulletBump, bumpScale: 0.012, side: THREE.DoubleSide, specular: 0x1a1010, shininess: 110 }),
+  { vein: gutVeinMask, rep: [1 / 3, 2 / GUL_TILE_V], veinCol: 0xb02838, veinBase: 0.03, rimCol: 0x701628, rim: 0.3 });
+const COL_TU = 1 / (0.25 * NRG), COL_TV = 1 / (0.25 * GUL_TILE_V);             // (gulletTex repeats NRG x GUL_TILE_V: a ~0.25 m tile, as on the wall)
+function sphCollar(S) {
+  const g = S.ring, n = g.children.length, NA = n * COL_SA, nv = (NA + 1) * COL_NP, geo = new THREE.BufferGeometry(), idx = [], uv = new Float32Array(nv * 2);
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); geo.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
+  for (let a = 0; a <= NA; a++) for (let p = 0; p < COL_NP; p++) { const v = a * COL_NP + p; uv[v * 2] = a / NA * n * 0.5; uv[v * 2 + 1] = p / (COL_NP - 1); }
+  for (let a = 0; a < NA; a++) for (let p = 0; p < COL_NP - 1; p++) { const q = a * COL_NP + p, r = q + COL_NP; idx.push(q, r, q + 1, q + 1, r, r + 1); }
+  geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.boundingSphere = new THREE.Sphere(new V(), 0.95);
+  const mesh = new THREE.Mesh(geo, collarMat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.position.copy(g.position); mesh.quaternion.copy(g.quaternion); scene.add(mesh);
+  g.children.forEach((m) => { m.visible = false; });                           // (the lobes stay: they are the collar's lip, and what lobesAvoid, the fangs and the checks use)
+  S.collar = { mesh, n, NA, rP: new Float32Array(NA + 1), rT: new Float32Array(NA + 1), rB: new Float32Array(NA + 1), inR: new Float32Array(NA + 1), hv: new Float32Array(NA + 1) };
+  return S.collar;
+}
+const _cv = new V();
+function sphCollarUpdate(S, open) {
+  const C = S.collar || sphCollar(S), g = S.ring, n = C.n, NA = C.NA, mesh = C.mesh; mesh.visible = g.visible; if (!g.visible) return;
+  const P = mesh.geometry.attributes.position.array, y0 = S.y0, ch = g.children; g.updateMatrixWorld();
+  let HV = 0; for (const m of ch) HV = Math.max(HV, m.scale.y * 1.02);
+  const yT = S.y0 + HV + COL_FIL, yB = Math.max(S.y0 - HV - COL_FIL, S === SPHW.thr ? THR_YJ - g.position.y + 0.004 : -1e9),   // (the throat's lower edge no lower than the junction: below it is the gullet)
+    body = gutS.body && BP.t !== null, bx = BP.box, gp = g.position;
+  const near = body && !(gp.x < bx[0] - 0.6 || gp.x > bx[3] + 0.6 || gp.y < bx[1] - 0.6 || gp.y > bx[4] + 0.6 || gp.z < bx[2] - 0.6 || gp.z > bx[5] + 0.6), lens = cam.position, lensNear = lens.distanceTo(gp) < 0.9;
+  for (let a = 0; a <= NA; a++) {
+    const az = a / NA * 2 * Math.PI, u = a / NA * n, i0 = Math.floor(u) % n, i1 = (i0 + 1) % n, fr = u - Math.floor(u), cw = 0.5 - 0.5 * Math.cos(Math.PI * fr), crease = Math.pow(Math.sin(Math.PI * fr), 2);
+    const m0 = ch[i0], m1 = ch[i1], in0 = Math.hypot(m0.position.x, m0.position.z) - 0.96 * m0.scale.x, in1 = Math.hypot(m1.position.x, m1.position.z) - 0.96 * m1.scale.x;
+    const rP = a === NA ? C.rP[0] : sphWallR(S, az, S.y0), rT = a === NA ? C.rT[0] : sphWallR(S, az, yT), rB = a === NA ? C.rB[0] : sphWallR(S, az, yB);
+    let inR = Math.min(lerp(in0, in1, cw) + (0.006 + 0.03 * open) * crease, rP - 0.02), hv = lerp(m0.scale.y, m1.scale.y, cw) * (1 - 0.22 * crease);   // (shut, the creases between the pads close too: notched, the shut lip was a dark star)
+    inR = Math.max(inR, 0.004);
+    if (near || lensNear) {                                                    // the lip never on her (nor on the lens): out along its bearing until it is clear
+      const ca = Math.cos(az), sa = Math.sin(az), rp0 = rP + COL_EMB;   // (the lip and the pad either side of it: every point of the profile that can stand off the wall)
+      const pt = (r, th) => { const y = y0 + (th > 0 ? hv : Math.min(hv, y0 - yB - 0.012)) * Math.sin(th), rw = sphWallR(S, az, y) + COL_EMB, rr = rw - (rw - r) * Math.pow(Math.cos(th), 0.8); return g.localToWorld(_cv.set(ca * rr, y, sa * rr)); };
+      const ok = (p) => (!near || bodySD(p.x, p.y, p.z) >= 0.008) && (!lensNear || p.distanceTo(lens) >= LOBE_LENS);
+      const clear = (r) => { for (let k = 1; k < COL_NE - 1; k++) if (!ok(pt(r, Math.PI / 2 - Math.PI * k / (COL_NE - 1)))) return false; return true; };   // (every row of the profile, as drawn)
+      if (!clear(inR)) { let lo = inR, hi = rP - 0.01; if (clear(hi)) { for (let k = 0; k < 8; k++) { const mid = (lo + hi) / 2; if (clear(mid)) hi = mid; else lo = mid; } inR = hi; } else inR = rP + COL_EMB; }   // (no room: it lies flat in the wall there)
+    }
+    C.rP[a] = rP; C.rT[a] = rT; C.rB[a] = rB; C.inR[a] = inR; C.hv[a] = hv;
+    const ca = Math.cos(az), sa = Math.sin(az), base = a * COL_NP * 3, rp = rP + COL_EMB;
+    const put = (p, r, y) => { const o = base + p * 3; P[o] = ca * r; P[o + 1] = y; P[o + 2] = sa * r; };
+    const hvB = Math.min(hv, y0 - yB - 0.012);                                // (the throat's pads are flat underneath, down onto the junction)
+    put(0, rT + COL_EMB, yT);
+    for (let k = 0; k < COL_NE; k++) { const th = Math.PI / 2 - Math.PI * k / (COL_NE - 1), c = Math.cos(th), y = y0 + (th > 0 ? hv : hvB) * Math.sin(th), rw = (k === 0 || k === COL_NE - 1 || (k === (COL_NE >> 1)) ? (k === (COL_NE >> 1) ? rP : sphWallR(S, az, y)) : sphWallR(S, az, y)) + COL_EMB; put(k + 1, rw - (rw - Math.min(inR, rw)) * Math.pow(c, 0.8), y); }   // (each point stands off the wall as it is at its own height)   // (0.8: a fuller pad than an ellipse)
+    put(COL_NP - 1, rB + COL_EMB, yB);
+  }
+  const geo = mesh.geometry, UV = geo.attributes.uv.array;
+  for (let v = 0, o = 0; v < UV.length; v += 2, o += 3) { UV[v] = (P[o] + 0.35 * P[o + 1]) * COL_TU; UV[v + 1] = (P[o + 2] - 0.35 * P[o + 1]) * COL_TV; }   // flat in the ring's frame (its faces lean a little into it)
+  geo.attributes.uv.needsUpdate = true; geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+  const N = geo.attributes.normal.array, e = NA * COL_NP * 3;                    // the seam column: one normal
+  for (let p = 0; p < COL_NP * 3; p += 3) { const x = N[p] + N[e + p], y = N[p + 1] + N[e + p + 1], z = N[p + 2] + N[e + p + 2], l = Math.hypot(x, y, z) || 1; N[p] = N[e + p] = x / l; N[p + 1] = N[e + p + 1] = y / l; N[p + 2] = N[e + p + 2] = z / l; }
+}
+
+/* -- the throat junction: the funnel's ring at THR_YJ (as it is this frame) is the gullet's first ring and the funnel's last -- */
+const THR_J = (() => {
+  const W = gulWall, cols = W.colsF, b = W.base, map = [];
+  for (let j = 0; j < cols; j++) { const o = j * 3; map.push(SPHW.thr.cols(Math.atan2(b[o + 2] - PIT.z, b[o] - PIT.x))); }
+  return { map, J: new Float32Array(cols * 3), q: new Float32Array(2), q2: new Float32Array(2) };
+})();
+const _jv = new V();
+function sphJunction() {
+  const Wg = gulWall, cols = Wg.colsF, WS = Wg.WS, J = THR_J.J, q = THR_J.q, q2 = THR_J.q2, S = SPHW.thr;
+  for (let j = 0; j < cols; j++) { const [c0, c1, f] = THR_J.map[j]; S.colR(c0, THR_YJ - throatRing.position.y, q); S.colR(c1, THR_YJ - throatRing.position.y, q2); J[j * 3] = PIT.x + lerp(q[0], q2[0], f); J[j * 3 + 1] = THR_YJ; J[j * 3 + 2] = PIT.z + lerp(q[1], q2[1], f); }
+  // the gullet's first THR_W rows bend onto it (shown = fine on both sets); never into her
+  const gp = gullet.geometry.attributes.position, P = gp.array, near = gutS.body && BP.t !== null && BP.box[1] < THR_YJ + 0.2 && BP.box[4] > THR_YJ - 0.6;
+  for (let r = 0; r <= THR_W; r++) { const w = 1 - sst(r / THR_W);
+    for (let j = 0; j < cols; j++) { const o = (r * cols + j) * 3, d = j * 3; let x = WS[o] + (J[d] - WS[j * 3]) * w, y = WS[o + 1] + (J[d + 1] - WS[j * 3 + 1]) * w, z = WS[o + 2] + (J[d + 2] - WS[j * 3 + 2]) * w;
+      if (near && w > 0) { const d1 = bodySD(x, y, z); if (d1 < GUL_MG + 0.04) { const d0 = bodySD(WS[o], WS[o + 1], WS[o + 2]); if (d1 < d0) { const k = clamp((d1 - GUL_MG) / 0.04, 0, 1);   // never onto her: where she is in the junction the
+          x = WS[o] + (x - WS[o]) * k; y = WS[o + 1] + (y - WS[o + 1]) * k; z = WS[o + 2] + (z - WS[o + 2]) * k; } } }                                                                     // tube keeps its own clamped shape there
+      P[o] = x; P[o + 1] = y; P[o + 2] = z; } }
+  { const rows = THR_W + 2, n = rows * cols * 3, N = gullet.geometry.attributes.normal.array, tmp = sphJunction.n || (sphJunction.n = new Float32Array(n));
+    sbGridNormals(P.subarray(0, n), tmp, rows, cols, cols, 1, gullet.userData.nsign); N.set(tmp.subarray(0, (THR_W + 1) * cols * 3)); }
+  gp.needsUpdate = true; gullet.geometry.attributes.normal.needsUpdate = true;
+  // the funnel ends on it: its bottom shown row is the funnel's own ring at THR_YJ (local)
+  const fn = pitGroup.userData.funnel, fp = fn.geometry.attributes.position, FP = fp.array, FN = fn.geometry.attributes.normal.array, rows = (funWall.rowsF - 1) / FUN_SUB + 1, fc = FUN_SEG + 1;
+  for (let c = 0; c < fc; c++) { const cf = Math.min(c * FUN_SUB, funWall.colsF - 1), o = (c * rows) * 3; S.colR(cf, THR_YJ - throatRing.position.y, q); FP[o] = q[0]; FP[o + 1] = THR_YJ; FP[o + 2] = q[1];
+    FN[o] = FN[o + 3]; FN[o + 1] = FN[o + 4]; FN[o + 2] = FN[o + 5]; }
+  fp.needsUpdate = true; fn.geometry.attributes.normal.needsUpdate = true;
+  teethSkin();
+}
+sphCollar(SPHW.thr); sphCollar(SPHW.car);
+window.__sph = SPHW; SPHW.iris = GROSS.iris; SPHW.teeth = teethRings; SPHW.stoCols = STO_W + 1; window.__stoDbg = () => ({ OF: STO_OF, EY: STO_EY });                                                           // (tools/stomach_check.js: the collars)
+/* the funnel's tooth rings stay inside its wall: a root that stood out past the wall's rest shape on its own bearing and height is pressed
+   flat against the inside of it (from under the ground their roots and the backs of the teeth that grow wrong showed through the tube) */
+{ const W = funWall, B = W.base, np = W.rowsF, restR = (c, y) => { const b = c * np; let j = 0; while (j < np - 2 && B[(b + j + 1) * 3 + 1] < y) j++;
+    const o0 = (b + j) * 3, o1 = o0 + 3, f = clamp((y - B[o0 + 1]) / ((B[o1 + 1] - B[o0 + 1]) || 1e-6), 0, 1); return lerp(Math.hypot(B[o0], B[o0 + 2]), Math.hypot(B[o1], B[o1 + 2]), f); };
+  for (const ring of teethRings) for (const m of ring.children) { const P = m.geometry.attributes.position, A = P.array;
+    for (let i = 0; i < A.length; i += 3) { const x = A[i], y = A[i + 1], z = A[i + 2], r = Math.hypot(x, z); if (r < 1e-4 || y > 0.02) continue;
+      const [c0, c1, f] = SPHW.thr.cols(Math.atan2(z, x)), lim = lerp(restR(c0, y), restR(c1, y), f) - 0.026; if (r > lim) { A[i] = x * lim / r; A[i + 2] = z * lim / r; } }
+    P.needsUpdate = true; m.geometry.computeVertexNormals(); m.geometry.computeBoundingSphere();
+    // and they ride the wall where it is: each vertex keeps its place between the funnel's fine columns and rows, and its radius scales with
+    // the wall's own there (a ring scaled as a whole by the mean stretch left teeth out through the wall wherever it closed harder than that)
+    const n = A.length / 3, sk = { P, base: Float32Array.from(A), i: new Int32Array(n * 3), f: new Float32Array(n * 3) };
+    for (let v = 0; v < n; v++) { const x = A[v * 3], y = A[v * 3 + 1], z = A[v * 3 + 2], [c0, c1, f] = SPHW.thr.cols(Math.atan2(z, x)); let j = 0; while (j < np - 2 && B[(c0 * np + j + 1) * 3 + 1] < y) j++;
+      const y0 = B[(c0 * np + j) * 3 + 1], y1 = B[(c0 * np + j + 1) * 3 + 1]; sk.i[v * 3] = c0; sk.i[v * 3 + 1] = c1; sk.i[v * 3 + 2] = j; sk.f[v * 3] = f; sk.f[v * 3 + 1] = clamp((y - y0) / ((y1 - y0) || 1e-6), 0, 1);
+      sk.f[v * 3 + 2] = sm(0.1, 0.03, lerp(restR(c0, y), restR(c1, y), f) - Math.hypot(x, z)); }   // (how much of it is root: the root rides the wall, the tip the ring as before)
+    m.userData.skin = sk; } }
+const TEETH_K = new Float32Array(funWall.nF);
+function teethSkin() {
+  const W = funWall, WS = W.WS, B = W.base, K = TEETH_K, np = W.rowsF;
+  for (let i = 0; i < W.nF; i++) { const o = i * 3, rb = Math.hypot(B[o], B[o + 2]); K[i] = rb > 1e-4 ? Math.hypot(WS[o], WS[o + 2]) / rb : 1; }
+  const hb = BP.t !== null && char.visible ? [BP.box[0] - 0.12, BP.box[1] - 0.12, BP.box[2] - 0.12, BP.box[3] + 0.12, BP.box[4] + 0.12, BP.box[5] + 0.12] : null;
+  for (const ring of teethRings) { if (!ring.visible) continue; const km = ring.scale.x; ring.scale.set(1, 1, 1);   // (pitAnim's whole-ring stretch, as the tips had it)
+    for (const m of ring.children) { const sk = m.userData.skin; if (!sk) continue; const A = sk.P.array, Bs = sk.base, I = sk.i, F = sk.f;
+      for (let v = 0, n = Bs.length / 3; v < n; v++) { const c0 = I[v * 3] * np, c1 = I[v * 3 + 1] * np, j = I[v * 3 + 2], f = F[v * 3], g = F[v * 3 + 1];
+        const o = v * 3; let k = (K[c0 + j] * (1 - g) + K[c0 + j + 1] * g) * (1 - f) + (K[c1 + j] * (1 - g) + K[c1 + j + 1] * g) * f;
+        if (hb && Bs[o] * km + PIT.x > hb[0] && Bs[o] * km + PIT.x < hb[3] && Bs[o + 1] > hb[1] && Bs[o + 1] < hb[4] && Bs[o + 2] * km + PIT.z > hb[2] && Bs[o + 2] * km + PIT.z < hb[5] && bodySD(Bs[o] * km + PIT.x, Bs[o + 1], Bs[o + 2] * km + PIT.z) < 0.15) k = km;   // (where the wall closes onto her, a tooth by her keeps the ring's stretch: it is not drawn in onto her)
+        A[o] = Bs[o] * k; A[o + 1] = Bs[o + 1]; A[o + 2] = Bs[o + 2] * k; }
+      sk.P.needsUpdate = true; } }
+}

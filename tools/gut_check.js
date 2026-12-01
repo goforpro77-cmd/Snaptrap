@@ -6,7 +6,9 @@
    - the pool's rim against the stomach wall;
    - goo: the labyrinth's mucus strands (12b sets gut / gut80: every node), the glands and the drips (12d: every live instance, its extent)
      against the gullet's simulated wall: the nearest ring, the wall's radius on the point's bearing; the stomach's webs (sto / sto80) against
-     the stomach wall.
+     the stomach wall;
+   - teeth: every vertex of the funnel's tooth rings, and every fang of the throat's iris (07c), against the funnel's simulated wall on its
+     bearing and height (the gullet's below the funnel): nothing pokes out through the outside of the tube.
    Counts only what is drawn this frame. usage: node tools/gut_check.js [--html snaptrap.html] [--models ps1|detailed] [--times 5,15,27,...] [--tol 0.003] [--under no]
    By default the lens is parked underground, 7 m off the stomach (so the gut is drawn at every time); --under no keeps the directed camera.
    Exit code 2 when anything is outside. */
@@ -24,7 +26,7 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
   await p.goto('file://' + path.resolve(opt.html), { timeout: 300000 }); await p.waitForTimeout(1000);
   await p.evaluate(() => { window.__st.start('director'); });
   let bad = 0;
-  console.log('time   remains-out  worst(mm)  floating  pool-rim-out(mm) | strands-out worst(mm)  glands-out worst(mm)  drips-out worst(mm)  sto-webs-out');
+  console.log('time   remains-out  worst(mm)  floating  pool-rim-out(mm) | strands-out worst(mm)  glands-out worst(mm)  drips-out worst(mm)  sto-webs-out | teeth-out worst(mm)  fangs-out worst(mm)');
   for (const t of opt.times.split(',').map(Number)) {
     const r = await p.evaluate(`(() => { const UNDER = ${opt.under !== 'no'}; const s = window.__st; s.setT(${t}); if (UNDER) { const D0 = s.dbg; s.camAt(D0.STO.clone().addScaledVector(D0.side, 7).setY(D0.STO.y + 1).toArray(), D0.STO.toArray()); } s.stepTo(${t}); const D = s.dbg, G = D.gut, THREE = D.THREE, V = THREE.Vector3, tol = ${+opt.tol};
       const STO = D.STO, w = new V(), q = new V(), d = new V();
@@ -36,7 +38,7 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
         let wr = 0, best = -2; for (let j = 0; j < cols - 1; j++) { const o = (bi * cols + j) * 3, wx = WS[o] - cx, wy = WS[o + 1] - cy, wz = WS[o + 2] - cz, l = Math.hypot(wx, wy, wz) || 1, dt = (wx * rx + wy * ry + wz * rz) / (l * rho); if (dt > best) { best = dt; wr = l * dt; } }
         return rho + (ext || 0) - wr; };
       const vis = (o) => { let v = o.visible; o.traverseAncestors((a) => { if (!a.visible) v = false; }); return v; };
-      const out = { remOut: 0, remWorst: 0, floating: 0, rimOut: 0, strOut: 0, strWorst: 0, glOut: 0, glWorst: 0, drOut: 0, drWorst: 0, webOut: 0, names: [] };
+      const out = { thOut: 0, thWorst: 0, fgOut: 0, fgWorst: 0, remOut: 0, remWorst: 0, floating: 0, rimOut: 0, strOut: 0, strWorst: 0, glOut: 0, glWorst: 0, drOut: 0, drWorst: 0, webOut: 0, names: [] };
       // remains
       const py = D.poolYAt(${t}), list = []; G.gutStuff.traverse((o) => { if (o.isMesh && o !== G.pool && vis(o)) list.push(['flotsam', o]); }); G.bones.traverse((o) => { if (o.isMesh && vis(o)) list.push(['bones', o]); });
       for (const [k, o] of list) { o.updateMatrixWorld(true); const P = o.geometry.attributes.position; let worst = -1, lo = 1e9;
@@ -52,10 +54,20 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
       for (const [mesh, key, ext] of [[G.glandMesh, 'gl', 0.55], [G.dripMesh, 'dr', 1.6]]) { if (!vis(mesh)) continue;
         for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m4); m4.decompose(q, qq, sc); if (sc.x < 1e-3) continue; const wv = gulOut(q.x, q.y, q.z, key === 'gl' ? sc.y : Math.max(sc.x, sc.y));   // a gland's dome stands sc.y off the wall (its flattened axis is the wall's normal)
           if (wv > tol) { out[key + 'Out']++; out[key + 'Worst'] = Math.max(out[key + 'Worst'], wv); } } }
+      // teeth and fangs: every tooth of the funnel's rings, and every fang of the throat's iris, inside the wall round them (the funnel's simulated
+      // wall on the vertex's own bearing and height; below the funnel, the gullet's)
+      const SP = window.__sph; if (SP && SP.thr) { const PIT = D.PIT, ty = SP.thr.ring.position.y;
+        const funOut = (x, y, z) => { const lx = x - PIT.x, lz = z - PIT.z, a = Math.atan2(lz, lx), [c0, c1, f] = SP.thr.cols(a), wr = SP.thr.colR(c0, y - ty) * (1 - f) + SP.thr.colR(c1, y - ty) * f; return Math.hypot(lx, lz) - wr; };
+        for (const ring of SP.teeth) { if (!vis(ring)) continue; for (const m of ring.children) { m.updateMatrixWorld(true); const P = m.geometry.attributes.position;
+          for (let i = 0; i < P.count; i++) { q.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); if (q.y > -0.25 || q.y < -3.6) continue; const wv = funOut(q.x, q.y, q.z); if (wv > tol) { out.thOut++; out.thWorst = Math.max(out.thWorst, wv); } } } }
+        const ir = SP.iris; if (ir && vis(ir)) { const m4b = new THREE.Matrix4(), P = ir.geometry.attributes.position; ir.updateMatrixWorld(true);
+          for (let k = 0; k < ir.count; k++) { ir.getMatrixAt(k, m4b); m4b.premultiply(ir.matrixWorld); let wv = -1;
+            for (let i = 0; i < P.count; i++) { q.fromBufferAttribute(P, i).applyMatrix4(m4b); wv = Math.max(wv, q.y > -3.55 ? funOut(q.x, q.y, q.z) : gulOut(q.x, q.y, q.z, 0)); }
+            if (wv > tol) { out.fgOut++; out.fgWorst = Math.max(out.fgWorst, wv); } } } }
       return out; })()`);
     const f = (x) => (x * 1000).toFixed(1).padStart(8);
-    const n = r.remOut + r.floating + (r.rimOut > +opt.tol ? 1 : 0) + r.strOut + r.glOut + r.drOut + r.webOut; if (n) bad++;
-    console.log(`${String(t).padEnd(6)} ${String(r.remOut).padStart(8)} ${f(r.remWorst)} ${String(r.floating).padStart(9)} ${f(r.rimOut)}        | ${String(r.strOut).padStart(8)} ${f(r.strWorst)} ${String(r.glOut).padStart(10)} ${f(r.glWorst)} ${String(r.drOut).padStart(10)} ${f(r.drWorst)} ${String(r.webOut).padStart(8)}${r.names.length ? '   ' + r.names.slice(0, 6).join('; ') : ''}`);
+    const n = r.thOut + r.fgOut + r.remOut + r.floating + (r.rimOut > +opt.tol ? 1 : 0) + r.strOut + r.glOut + r.drOut + r.webOut; if (n) bad++;
+    console.log(`${String(t).padEnd(6)} ${String(r.remOut).padStart(8)} ${f(r.remWorst)} ${String(r.floating).padStart(9)} ${f(r.rimOut)}        | ${String(r.strOut).padStart(8)} ${f(r.strWorst)} ${String(r.glOut).padStart(10)} ${f(r.glWorst)} ${String(r.drOut).padStart(10)} ${f(r.drWorst)} ${String(r.webOut).padStart(8)} | ${String(r.thOut).padStart(8)} ${f(r.thWorst)} ${String(r.fgOut).padStart(8)} ${f(r.fgWorst)}${r.names.length ? '   ' + r.names.slice(0, 6).join('; ') : ''}`);
   }
   await b.close();
   if (errs.length) console.log('ERRORS:\n' + errs.join('\n'));
