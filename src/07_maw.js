@@ -693,8 +693,8 @@ const bandanaFlag = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.09, 4, 2), ne
 bandanaFlag.position.set(0.1, -0.06, 0.05); bandanaFlag.visible = false; petals[0].userData.bones[1].add(bandanaFlag);
 bandanaFlag.userData.base = Float32Array.from(bandanaFlag.geometry.attributes.position.array);
 // the throat's own light: a soft glow pooled at the bottom of the funnel that beats (additive, no outline)
-const throatGlow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32),   // (inside the throat only: at 0.75 its rim showed round the outside of the tube; the paint is the same middle of the old disc)
+const throatGlow = new THREE.Mesh(new THREE.CircleGeometry(0.39, 32),   // (inside the throat only: at 0.75 its rim showed round the outside of the tube; the paint is the same middle of the old disc)
    new THREE.MeshBasicMaterial({ color: 0xc8301a, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
   map: canvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.4, "rgba(255,255,255,.35)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }) }));
-throatGlow.material.map.repeat.set(0.56, 0.56); throatGlow.material.map.offset.set(0.22, 0.22);
+throatGlow.material.map.repeat.set(0.52, 0.52); throatGlow.material.map.offset.set(0.24, 0.24);
 throatGlow.rotation.x = -Math.PI / 2; throatGlow.position.set(PIT.x, -3.45, PIT.z); noOutline.add(throatGlow);
