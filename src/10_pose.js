@@ -321,7 +321,7 @@ const valveHip = (t) => sm(T_VALVE + 0.8, T_VALVE + 1.05, t) * (1 - sm(T_VALVE +
 const chokeSt = (t) => sm(T_CHOKE - 0.12, T_CHOKE + 0.1, t) * (1 - sm(T_UNCHOKE - 0.1, T_UNCHOKE + 0.15, t));
 /* the choke's long hold: 0..1 while it has all of her and does not let up (no beats, no breath, no movement; the sound drops to her heart) */
 const chokeHush = (t) => sm(T_CHOKE + 0.45, T_CHOKE + 0.85, t) * (1 - sm(T_UNCHOKE - 0.4, T_UNCHOKE - 0.05, t));
-const cardSh = (t) => sm(T_CARDIA - 0.1, T_CARDIA + 0.1, t) * (1 - sm(T_CARDIA + 2 * GUL_BEAT2 + 0.15, T_CARDIA + 2 * GUL_BEAT2 + 0.45, t));   // her arms pinned: the ring on her shoulders, then her chest
+const cardSh = (t) => sm(T_CARDIA - 0.3, T_CARDIA + 0.15, t) * (1 - sm(T_CARDIA + 2 * GUL_BEAT2 + 0.15, T_CARDIA + 2 * GUL_BEAT2 + 0.45, t));   // her arms pinned: the ring on her shoulders, then her chest
 const ductSt = (t) => sm(T_DUCT - 0.15, T_DUCT + 0.2, t) * (1 - sm(T_RELIEF - 0.2, T_RELIEF + 0.2, t));
 const gulClampOff = (t) => 0.42 * valveSh(t) * (1 - valveHip(t)) + (t > T_CARDIA - 0.2 && t < T_SPHINCTER + 0.2 ? cardRing(t) * cardOff(t) : 0);
 /* ---------- the sphincters chewing her through, and the relief (seek-safe: pure functions of t; one clock with the PUMP API) ----------
@@ -509,7 +509,7 @@ function gulletStages(P, t, o) {
     if (ws > 0) {
       const dn = ws * sm(0.25, 0.85, (1 - Math.cos(P.twist)) / 2), k1 = Math.sin(t * 7.3 + 1.1 * afbm(t * 0.8, 141)), k2 = Math.sin(t * 6.4 + 2.1 + 1.1 * afbm(t * 0.7 + 3, 142));
       // her legs hang out of it into the stomach (on her belly now: the hips flexed down), kicking at nothing
-      P.lHip = lerp(P.lHip, -1.15 + 0.42 * k1, dn); P.rHip = lerp(P.rHip, -1.2 - 0.42 * k2, dn); P.lKnee = lerp(P.lKnee, 0.3 + 0.75 * Math.max(0, k1), dn); P.rKnee = lerp(P.rKnee, 0.3 + 0.75 * Math.max(0, -k2), dn);
+      P.lHip = lerp(P.lHip, -1.15 + 0.42 * k1, dn); P.rHip = lerp(P.rHip, -1.2 - 0.42 * k2, dn); P.lKnee = lerp(P.lKnee, 0.3 + 0.75 * Math.pow(0.5 + 0.5 * k1, 2), dn); P.rKnee = lerp(P.rKnee, 0.3 + 0.75 * Math.pow(0.5 - 0.5 * k2, 2), dn);   // (smooth kicks: max(0, sin) kinked the knee every half cycle)
       // and she fights UP the tube, hand over hand: one arm reaching up it, clawing, the other hauling; each bite jolts her arms in and her head down
       const c = (t - CHEW_MK[CHEW_N - 2]) * 2 * Math.PI / 0.95, rL = 0.5 + 0.5 * Math.sin(c), rR = 1 - rL;
       P.lSh = [lerp(P.lSh[0], lerp(-2.35, -3.05, rL) + 0.12 * bt, ws), lerp(P.lSh[1], 0.32 + 0.1 * bt, ws)]; P.rSh = [lerp(P.rSh[0], lerp(-2.35, -3.05, rR) + 0.12 * bt, ws), lerp(P.rSh[1], -0.32 - 0.1 * bt, ws)];
@@ -677,7 +677,8 @@ function swallowPose(P, t) {
     _fdq1.setFromEuler(_fde.set(0.85, kneelYaw, 0.3 * Math.sin(T_SPLASH * 6), "YXZ")); _fdq.slerp(_fdq1, ot);
     const tw = F.twist * (1 - sm(0, 1, u)); _fdq.multiply(_fdq2.setFromAxisAngle(_fdv2.set(0, 1, 0), -tw)); _fde.setFromQuaternion(_fdq, "YXZ");   // (the corkscrew unwinds out of the pelvis into her whole turn: the same numbers either side of T_FALL)
     const yw = P.yaw; P.pitch = _fde.x; P.yaw = yw + wrapA(_fde.y - yw); P.roll = _fde.z; P.twist = tw;
-    for (const k of FALL_K) P[k] = lerp(F[k], P[k], fall);
+    for (const k of FALL_K) P[k] = lerp(F[k], P[k], /^[lr](Hip|Knee)$/.test(k) ? sm(0.5, 1, u) : fall);   // (the legs hang until she is clear of the neck, then fold into the landing)
+    { const bend = 0.6 * Math.sin(Math.PI * fall); P.lEl -= bend; P.rEl -= bend; }   // (the elbows stay bent while the arms swing down out of the reach: straight, their bend flipped in one frame)
     P.lSh = [lerp(F.lSh[0], P.lSh[0], fall), lerp(F.lSh[1], P.lSh[1], fall)]; P.rSh = [lerp(F.rSh[0], P.rSh[0], fall), lerp(F.rSh[1], P.rSh[1], fall)];
   }
   if (pound > 0) {                                                         // both fists on the wall, over and over, until there is nothing left in her arms

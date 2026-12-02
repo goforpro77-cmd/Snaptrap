@@ -112,7 +112,7 @@ the stage, `chewDrag(r, t)` her speed through it (the lip is dragged along). `TH
 `CHEW_STUCK` the pumps that do not move her on: the face (11c), the dread (16c) and the cues (17) read them, never a literal count.
 **The rings force her** (round 4): while a ring has her, `sphAlign` (10_pose) pulls her trunk onto its axis and through its middle (`SPH_ALIGN`,
 let go over the last pump as it lurches / forces her through; the rings are fixed in the world, so the pose stays pure), and the part of her in it is
-crushed (`P.sqS` her ribcage, `P.sqP` her hips, up to `SQ_MAX` 12 %, harder on each bite; `SQ_THR_M` / `SQ_CAR_M` are her `herM` when each ring is level
+crushed (`P.sqS` her ribcage, `P.sqP` her hips, up to `SQ_MAX` 15 % (round 5; was 12 %), 0.3 + 0.7 x bite^1.3 of it, so it is the bites that crush; `SQ_THR_M` / `SQ_CAR_M` are her `herM` when each ring is level
 with her hips). 11_apply_pose `sqzApply` scales the spine / pelvis bone across her (x, z) and a little longer (y), and scales their children back
 (head, arms; legs, tail), so only the trunk is crushed and the shoulders / hips are drawn in; `SQZ` holds this pose's amounts and 11b shrinks the
 chest / hip capsules with it (`BP.r0`, `BP.sqI`). 07d `sphUpdate` hands them to the collar (`CW`: the pads bunch up
@@ -201,8 +201,8 @@ mapped flat in the ring's frame. The lobes (still `ring.children`, for `lobesAvo
 edge on that wall: `setSphincter` thins them back into the wall to open (it used to slide them out through it: discs round the outside of
 the tube), and `lobesAvoid` squeezes a lobe thinner (to `SPH_SX0`; lower and narrower too) before it would slide one out, clear of her capsules
 + `BP.wp` + 3 cm. The collar's lip is a **round muscle** (round 4): per bearing it works out what her trunk, head and legs alone need
-(`sphCoreSD`: BP clusters 0, 1, 4, 5) and what all of her (and the lens) needs; the core's needs are fitted with a round-plus-oval shape
-(oval at most `COL_OVAL` 0.3 of the radius), raised until no bearing is opened less than it needed, and the lip goes `COL_ROUND` 0.9 of the way to
+(`sphCoreSD`: BP clusters 0, 1, 4, 5, clear by `COL_CORE_MG` 5 mm) and what all of her (and the lens) needs; the core's needs are fitted with a low-order shape
+(round, shifted off the axis toward where she lies (`COL_SHIFT`), oval at most `COL_OVAL` 0.4 of the radius, a third harmonic up to `COL_H3` 0.3 x the bite; see round 5 below), raised until no bearing is opened less than it needed, and the lip goes `COL_ROUND` 0.9 (0.7 on a bite) of the way to
 it; an arm or the tail in the ring only bulges it where it is (it used to trace her outline: the ring bent politely round her).
 `sphUpdate` lays out a collar (and the throat's junction) only while she or the lens is near it. **The cardia** sits across the gullet's mouth,
 `CAR_M` 0.16 m short of its end, in the tube's frame (local +y up the tube; it was a level ring on the dome that cut through the tube's end).
@@ -849,3 +849,31 @@ max per 5 s of scene time and the hitches (a frame over 2.5x the median of its n
   a CPU profile of that same frame (walked from 0 the same way) is 8 ms, so it is not the scene's own work (headless GPU sync?).
 * **The rope groups' window resets** (12b `rpReset`: 90 settle steps of every rope) landed on the frame each group first showed (throat
   18.96, labyrinth 27.81, stomach 43.91: 20-35 ms). The reset is pure, so `rpPrewarm` does them between frames after load.
+
+## Round 5: the rings wrack her; the cardia's corkscrew and the drop (session "sphincters")
+
+* **Why the lips stood off her** (mean ~72 mm, 9-17 % of the lip within 30 mm): she is never centred in a ring (at the throat ~9 cm off its
+  axis), and the lip's fit was round + oval about the axis, so raised to clear her far side it stood off everywhere else. The fit (07d,
+  `sphCollarUpdate`) now has the first harmonic (`COL_SHIFT`: the opening pulled off-centre toward her) and, on a bite, a third
+  (`COL_H3` x `sm(0.35, 0.9, CW.bite)`: it wraps her ribs / hips); still raised until clear of her, so it only ever opens. Between bites it
+  lets go by `COL_RELAX` 14 mm; on a bite it goes `COL_BITE_IN` further toward her outline. The core is cleared by `COL_CORE_MG` 5 mm (was 8)
+  and found to 8 bisection steps (was 6, ~1 mm). Measured by `tools/sph_check.js` (the lip row against her core per bite, the squash, the
+  corkscrew and the fall's verticality).
+* **The cardia's last two pumps** (`CHEW_D` ... 0.33, 0.15, 0.02): onto her hips, forced on to her waist, then clamped there, stuck, until it
+  lets her drop. `carHold` is the stage held right up to `T_FALL` (`chewEnv` fades the bites out over the last 0.3 s; her pose must not),
+  `carWaist` the waist clamp. `sphAlign` holds her on the cardia's axis to the end (fully once it has her waist), and as it lets go
+  (`carLet`, the last 0.28 s) her weight slips her back to `CAR_LET` past its middle, so the drop starts over the landing spot.
+* **The corkscrew** (`corkAt`, `CORK` = pi): on every bite it wrenches her round its axis (`P.twist`, the pelvis, which is at her root:
+  about her long axis, which `sphAlign` has on the ring's), `CHEW_S` of the way each. She goes in on her back and hangs from it on her belly,
+  so the drop into the (unchanged) landing is a fall, not a flip.
+* **Clamped at the waist**: her legs hang out of it into the stomach (hips flexed down, she is on her belly), kicking; she fights up the tube
+  hand over hand (one arm reaching, clawing, the other hauling, 0.95 s a cycle); each bite jolts her arms in and her head down.
+* **The drop** (`T_FALL`..`T_SPLASH`, the stomach branch of `swallowPose`): `fallStart()` is her pose at `T_FALL` - 1e-4 from the gullet's
+  side, worked out once (a constant: seek-safe). Her hips fall straight down (the 2-3 cm the landing spot is off them taken up over the drop;
+  y as before, `fall^2`); her whole turn (the corkscrew folded in: root x Ry(twist)) is pivoted the least way onto the line from her hips to
+  `CAR_PIV` up the tube (her body sliding out past the lip after her hips, upright once `CAR_BODY` has dropped), then slerped into the
+  landing's over the last 40 %; the corkscrew unwinds out of `P.twist` into the root over the drop so the Euler numbers either side of
+  `T_FALL` match (10a's `blendJumps` adds Euler deltas: a representation flip there read as a 180 deg jump). Joints ease from the hang into
+  the landing's. At `T_SPLASH` and after it is the old landing exactly.
+* `cardSh` (the last squeeze's arms pinned) ramps in over 0.45 s from `T_CARDIA` - 0.3 (was 0.2 s): the arms swung down from over her
+  head in 0.2 s and the elbows flipped.
