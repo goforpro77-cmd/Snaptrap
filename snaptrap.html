@@ -9983,8 +9983,9 @@ function strandCollide(s, P, k0, k1, sync, herOnly) {
     const m = s.rope ? Math.max(0.004, s.rad[k]) + 0.004 : 0.012;
     if (her && x > b[0] - 0.05 && y > b[1] - 0.05 && z > b[2] - 0.05 && x < b[3] + 0.05 && y < b[4] + 0.05 && z < b[5] + 0.05) { _sp.set(x, y, z); if (bodyPushOut(_sp, m) > 0) { x = _sp.x; y = _sp.y; z = _sp.z; moved = true; } }
     if (s.hit === 4) {                                                       // (after her: the tube wins, a web pressed between her and the wall stays in the tube) and the wall's own radius on the node's bearing
-      const W = gulWall, C = gulF.C, T = gulF.T, WS = W.WS, cols = W.colsF, ra = Math.max(0, s.rows[0] - 10), rb = Math.min(W.rowsF - 1, s.rows[1] + 10); let bi = ra, bd = 1e9;
+      const W = gulWall, C = gulF.C, T = gulF.T, WS = W.WS, cols = W.colsF, ra = Math.max(0, s.rows[0] - 30), rb = Math.min(W.rowsF - 1, s.rows[1] + 30); let bi = ra, bd = 1e9;
       for (let qq = ra; qq <= rb; qq++) { const d = (C[qq * 3] - x) ** 2 + (C[qq * 3 + 1] - y) ** 2 + (C[qq * 3 + 2] - z) ** 2; if (d < bd) { bd = d; bi = qq; } }
+      if ((bi === ra && ra > 0) || (bi === rb && rb < W.rowsF - 1)) for (let qq = 0; qq < W.rowsF; qq++) { const d = (C[qq * 3] - x) ** 2 + (C[qq * 3 + 1] - y) ** 2 + (C[qq * 3 + 2] - z) ** 2; if (d < bd) { bd = d; bi = qq; } }   // (carried far along the tube: the whole of it)
       const cx = C[bi * 3], cy = C[bi * 3 + 1], cz = C[bi * 3 + 2], qx = x - cx, qy = y - cy, qz = z - cz, al = qx * T[bi * 3] + qy * T[bi * 3 + 1] + qz * T[bi * 3 + 2];
       const rx = qx - al * T[bi * 3], ry = qy - al * T[bi * 3 + 1], rz = qz - al * T[bi * 3 + 2], rho = Math.hypot(rx, ry, rz);
       if (rho > 1e-4) { let wr = 0, best = -2; for (let j = 0; j < cols - 1; j++) { const o2 = (bi * cols + j) * 3, wx = WS[o2] - cx, wy = WS[o2 + 1] - cy, wz = WS[o2 + 2] - cz, l = Math.hypot(wx, wy, wz) || 1, dt = (wx * rx + wy * ry + wz * rz) / (l * rho); if (dt > best) { best = dt; wr = l * dt; } }
@@ -10395,7 +10396,7 @@ function rpDraw(G, s, f, t) {
   const bx = pv[paP + 3] + (pa[3] - pv[paP + 3]) * f, by = pv[paP + 4] + (pa[4] - pv[paP + 4]) * f, bz = pv[paP + 5] + (pa[5] - pv[paP + 5]) * f;
   s.A(_rpA); s.B(_rpB); const dax = _rpA.x - ax, day = _rpA.y - ay, daz = _rpA.z - az, dbx = _rpB.x - bx, dby = _rpB.y - by, dbz = _rpB.z - bz;
   for (let k = 0; k < n; k++) { const u = kb >= 0 ? (k <= kb ? 0 : 1) : k / (n - 1), o = k * 3; P[o] += dax + (dbx - dax) * u; P[o + 1] += day + (dby - day) * u; P[o + 2] += daz + (dbz - daz) * u; }
-  if (char.visible && BP.t === strandNow) for (const A of [_rpA, _rpB]) bodyPushOut(A, 0.003);   // (a root on a pad she lies against: off her, along the pad)
+  if (s.pure.type === "sph" && char.visible && BP.t === strandNow) for (const A of [_rpA, _rpB]) bodyPushOut(A, 0.003);   // (a root on a pad she lies against: off her. Not the walls' webs: their roots stay in the wall)
   P[0] = _rpA.x; P[1] = _rpA.y; P[2] = _rpA.z; P[(n - 1) * 3] = _rpB.x; P[(n - 1) * 3 + 1] = _rpB.y; P[(n - 1) * 3 + 2] = _rpB.z;
   s.kb = kb; s.broken = kb >= 0; s.pin = Math.max(Math.hypot(dax, day, daz), Math.hypot(dbx, dby, dbz));
   // radii: constant volume per segment (a segment drawn out to x times its length is 1 / sqrt(x) as thick); a foot where it meets the flesh;

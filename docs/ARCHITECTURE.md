@@ -198,7 +198,7 @@ the cap into the axis: a starburst of slivers); its rows on the ring ride the gu
 funnel ends, and the gullet starts, on the funnel's own ring at `THR_YJ` -3.55 (the gullet's first `THR_W` rows bend onto it). The funnel's
 **teeth** ride the wall (`teethSkin`: each vertex scales with the wall's own stretch where it sits, except within 0.15 m of her, where a tooth keeps
 the ring's stretch as before so it is never drawn in onto her; their roots are pressed inside the rest wall at load), the iris fangs fold along the wall and tuck back into their lobes when folded, the throat's glow disc stays inside the tube,
-and the mouths' mucus is anchored on the pads by the lip (12b `lobeAnchor`), so it snaps as they open instead of staying as bars across.
+and the mouths' mucus is rooted on the pads' faces just behind the collar's lip as drawn (12b `sphAnchor`, `C.inR`), so it is slack while the ring is shut and draws taut, thins and snaps as it opens (see "The strands").
 `gut_check` counts teeth and fangs outside the tube too. `freecam_survey` has views at both sphincters inside and out (`thr_*`, `car_*`) and
 `sto_low`. **The stomach's tentacles** (12c): slower, heavier sway; lashes 1.7x as long, same peak; a reach takes 0.5 s, the coil winds on
 over ~0.5 s and cinches over ~0.65 s with smootherstep, lets go over 0.4 s; a wrist coil may not run more than 0.105 m off the bone, an ankle
@@ -240,6 +240,39 @@ from `TNB`, the crushing waves from the clench's 1.15 s period); `AU.update(dt, 
 `panic` (pose fear / flail, `FACE.tear`, `FACE.pupil`), the stomach's churn from `gutS.clench` / `gutS.crush`, the acid's hiss from the pool,
 a tension tone across the stomach section, and a low-pass over everything as she goes under. `window.__st.audio.selfTest()` runs every effect
 and returns what threw (`fire()` swallows errors); `.probe()` reads the bed levels.
+
+## The strands (12b_strands.js)
+
+The maw's strands (sets `maw` / `maw80`, outdoors) are the old verlet strands (stepped from scene-time deltas, re-laid and pre-rolled on a
+seek). Everything inside is a **rope**: the webs across the throat and the cardia (`throat`, `cardia`, and their `*80`), the labyrinth's
+(`gut`, `gut80`) and the stomach ceiling's (`sto`, `sto80`). They share one mesh (one STR_S-sided ring per node, so a snapped segment is just
+its two rings at radius 0) and one instanced mesh of beads (a blob on each broken tip, the drips).
+* **Seek-safe by construction.** Each group in `RG` (throat, cardia, gut, sto) simulates on the absolute 60 Hz grid (tick k = time k / 60)
+  from a reset at its window's start `t0` (every rope laid between its anchors and settled with the inputs held), and reads only pure
+  functions of time. The sphincters' lips come from the springs' targets (`thrOpenAt` / `carOpenAt`, 12a), with the spring stepped inside
+  the group's state, plus 07d's rule (`rpLips`): the lip opens until every row of the collar's profile is 8 mm clear of her, and the wall
+  bulges round what of her is in the ring's plane, with the `COL_SLOPE` envelope. The walls' rest shape is used, with the clench, the pumps and
+  the crushing waves. Her body is a TRACK of her proxy capsules at 20 Hz (`BT`, `btEnsure`): she is posed at that moment with
+  `applyPoseCore(pose(t), t, true)` (no face, no secondary motion), read, and every object of the rig is put back exactly. States are
+  checkpointed every 0.5 s (`RP_CK`), so a seek re-simulates at most half a second from a checkpoint (or the window once from its reset).
+  The frame shows the state interpolated between the ticks either side of t. Measured with `strand_check --seek`: 0.0 m between seeking
+  and playing in every simulated node.
+* **Physics** (`rpStepRope`): position-based ropes (`RP_N` nodes on the mouths, `RP_N2` on the walls; fewer on PS1) under gravity (0.75 g)
+  and viscous damping. Viscoplastic: past `RP_YIELD` of its rest length a segment creeps longer (a slow pull draws a long thread). It is
+  drawn at constant volume (radius ~ 1 / sqrt(stretch), clamped 0.16..1.7 r0). It snaps when the whole rope passes its elastic limit
+  (`emax`, a fast pull) or one segment its ductile one (`dmax`), at the most stretched segment away from the roots. The halves recoil and
+  draw back toward their anchors (rest length to 0.42), each tip sheds a drip, and two tips that come within 7 cm are drawn together and
+  stick (a re-join). Collisions: her capsules (friction 0.25 against the capsule's own motion: they drape, catch, slide and peel off), the
+  collars' pad faces (`sphFaceY`: 07d's profile inverted; a node pressed between her and the collar is "squeezed" and does not count toward
+  a snap).
+* **Drawn** (`rpDraw`, not fed back): each end pinned to its anchor as the walls have it this frame (the collar's lip as drawn, the
+  gullet's fine grid, `stoWallAt`). The offset is carried along the rope (a broken half moves with its own anchor). Near her, 4 passes
+  push the nodes and three points of each segment out of her proxy as it is this frame while the segments keep their simulated lengths.
+  Then the walls (`hit` 3 the stomach, 4 the gullet), and where the walls left no room a node is drawn no thicker than its gap to her
+  (smeared flat). No web is rooted near the stomach's neck (`STO_NECK`): the neck is sewn to the gullet's end as it is each frame.
+* Check: `node tools/strand_check.js --html snaptrap.html [--models ps1] --t0 .. --t1 .. [--seek N]` (per frame: ropes drawn, snapped,
+  snaps / joins, penetration into her along every segment, stretch, thinnest, pin offset between the simulated and the drawn anchors,
+  cost); `--sheets DIR --views cine,follow,up,down,along,sto --ring thr|car --style color` for consecutive-frame contact sheets.
 
 ## Gotcha: one shared closure
 
