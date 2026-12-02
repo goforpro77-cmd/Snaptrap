@@ -20,8 +20,9 @@
 const STO_RG_LAM = 0.95, STO_RG_V = STO_RG_LAM / STO_CP, STO_RG_U0 = -0.5, STO_RG_W0 = 0.07, STO_RG_W1 = 0.3, STO_RG_D = 0.27;
 const STO_RG_DU = 0.035, STO_RG_UMIN = -1.5, STO_RG_NS = Math.ceil(3.0 / STO_RG_DU) + 1, STO_RG_NA = 72, STO_RG_SLAB = 0.045, STO_RG_SLOPE = 1.1;
 const STO_RG_PAD = MAW_LO ? 0.008 : 0.004, STO_RG_GT = MAW_LO ? 0.02 : 0.015, STO_RG_GH = MAW_LO ? 0.01 : 0.005, STO_RG_GMIN = MAW_LO ? 0.006 : 0.003;
-const STO_RG_HULL = 0.3, STO_RG_FALL = 0.05, STO_RG_LENS = 0.34, STO_RG_LENSU = 0.55, STO_RG_EYE = 0.11, STO_RG_POOL = [0.0, 0.07];
+const STO_RG_HULL = 0.3, STO_RG_FALL = 0.05, STO_RG_LENS = 0.34, STO_RG_LENSU = 0.55, STO_RG_EYE = 0.11, STO_RG_POOL = [-0.02, 0.2], STO_RG_POOLF = [-0.4, 0.05];
 const STO_RG_THOLD = STO_C0 + 0.125 + STO_BUILD + STO_HOLD / 2 - STO_BUILD;   // the middle of a hold (stoWave at lat 0.5)
+const STO_RGK = { hug: 1, free: 1, pose: 1, off: 0, prep: 1 };   // (R&D switches: how much of the hug / the free waist is applied)
 const STO_RGW = new Float32Array(stoWall.nF), STO_RGS = new Float32Array(stoWall.nF), STO_RGP = new Float32Array(stoWall.nF * 3);
 const STO_RG = { on: false, t: null, hug: 0, n: 0,
   cs: new Float32Array(STO_RG_NS), cy: new Float32Array(STO_RG_NS), h: new Float32Array(STO_RG_NS), cnt: new Float32Array(STO_RG_NS),
@@ -35,7 +36,7 @@ const stoRingEnv = (t) => (0.3 * sm(T_SPLASH + 0.3, T_SPLASH + 2.0, t) + 0.7 * s
 const stoRingHug = (t) => sst((t - T_CLENCH - 0.1) / 0.9) * (1 - sst((t - T_STILL - 0.2) / 0.8));
 const stoRingGap = (t) => lerp(STO_RG_GT, STO_RG_GH, stoHoldAt(t));
 /* how hard a ring is on a point of her at u along the axis (10b her pose: pressed flat, limbs in, breath out) */
-const stoRingOn = (t, u) => stoRingProf(stoRingOff(t, u)) * stoRingHug(t);
+const stoRingOn = (t, u) => stoRingProf(stoRingOff(t, u)) * stoRingHug(t) * STO_RGK.pose;
 function stoRingPts(i, s, y, r, her) {                                      // a point of her, or a disc (the lens, the sight line, a tentacle) into slice i
   if (i < 0 || i >= STO_RG_NS) return;
   if (her) { STO_RG.pts[i].push(s, y); STO_RG.cs[i] += s; STO_RG.cy[i] += y; STO_RG.cnt[i]++; } else STO_RG.disc[i].push(s, y, r);
@@ -71,18 +72,19 @@ function stoRingOutline(i) {
   for (let a = 0; a < A; a++) { const c = Math.min(F[a], F[(a + 1) % A], F[(a + A - 1) % A]), b = Math.max(SB[a], c); R[o + a] = b + STO_RG_HULL * Math.max(0, H[a] - b); }
   for (let it = 0; it < 2; it++) { for (let a = 0; a < A; a++) F[a] = 0.25 * R[o + (a + A - 1) % A] + 0.5 * R[o + a] + 0.25 * R[o + (a + 1) % A]; for (let a = 0; a < A; a++) R[o + a] = Math.max(F[a], SB[a]); }
   for (let a = 0; a < A; a++) R[o + a] += STO_RG_PAD;
-  // the tents: the lens, the sight line, the tentacles
-  const DL = STO_RG.disc[i]; if (!DL.length) return;
-  F.fill(0);
+  // the tents: the lens, the sight line, the tentacles; and her own limbs: nothing on the outline falls away faster than STO_RG_FALL a
+  // bearing (a limb is a tent in the ring, not a fin)
+  const DL = STO_RG.disc[i];
+  for (let a = 0; a < A; a++) F[a] = R[o + a];
   for (let k = 0; k < DL.length; k += 3) { const ex = DL[k] - cs, ey = DL[k + 1] - cy, r = DL[k + 2], d = Math.hypot(ex, ey), far = d + r; if (r <= 0) continue;
     if (d <= r) { for (let a = 0; a < A; a++) if (far > F[a]) F[a] = far; continue; }
     const ph = Math.atan2(ey, ex), al = Math.asin(r / d), b0 = Math.floor((ph - al) / (2 * Math.PI) * A - 0.5), b1 = Math.ceil((ph + al) / (2 * Math.PI) * A - 0.5);
     for (let b = b0; b <= b1; b++) { const a = ((b % A) + A) % A; if (far > F[a]) F[a] = far; } }
-  for (let a = 0; a < A; a++) { if (!(F[a] > 0)) continue; for (let k = -24; k <= 24; k++) { const q = ((a + k) % A + A) % A, v = F[a] - STO_RG_FALL * Math.abs(k); if (v > R[o + q]) R[o + q] = v; } }
+  for (let a = 0; a < A; a++) { if (!(F[a] > 0)) continue; for (let k = -36; k <= 36; k++) { const q = ((a + k) % A + A) % A, v = F[a] - STO_RG_FALL * Math.abs(k); if (v > R[o + q]) R[o + q] = v; } }
 }
 /* once per stoPass (from the clench): her slices, their hulls, smoothed and slope-limited along the axis */
 function stoRingPrep(t) {
-  const G = STO_RG, hug = stoRingHug(t) * stoRingEnv(t); G.hug = hug; G.t = t; G.on = hug > 0 && gutS.body; if (!G.on) return false;
+  const G = STO_RG, hug = stoRingHug(t) * stoRingEnv(t); G.hug = hug; G.t = t; G.on = hug > 0 && gutS.body && STO_RGK.prep > 0; if (!G.on) return false;
   for (let i = 0; i < STO_RG_NS; i++) { G.pts[i].length = 0; G.disc[i].length = 0; G.cs[i] = 0; G.cy[i] = 0; G.cnt[i] = 0; }
   slvSkin(); const P = SLV_SM.P, K = SLV_SM.K, n = SLV_SM.n;
   for (let q = 0; q < n; q++) if (K[q] >= 0) stoRingAdd(P[q * 3], P[q * 3 + 1], P[q * 3 + 2], 0, true);
@@ -123,7 +125,7 @@ function stoRingLook(i0, f, th) {                                           // t
 }
 function stoRingApply(t) {
   const W = stoWall, WS = W.WS, rows = W.rowsF, cols = W.colsF, NW = stoF.NW, G = STO_RG, env = stoRingEnv(t);
-  STO_RGW.fill(0); STO_RGS.fill(0); if (env <= 0) return;
+  STO_RGW.fill(0); STO_RGS.fill(0); if (env <= 0 || STO_RGK.off) return;
   const hold = stoHoldAt(t), D = STO_RG_D * env * (0.7 + 0.3 * hold), gap = stoRingGap(t), on = G.on && G.t === t, py = poolYAt(t), sX = STO.x, sY = STO.y, sZ = STO.z;
   const cp = GUT_REST.lens || cam.position, lens = gutS.lensIn || !!GUT_REST.lens;
   const base = W.base, sc = stomach.scale;
@@ -136,14 +138,14 @@ function stoRingApply(t) {
       STO_RGS[vi] = pr * env * (0.75 + 0.25 * hold);                     // (the ring's muscle shows dark: 12a's shading)
       const x = WS[o], y = WS[o + 1], z = WS[o + 2], dx = x - sX, dz = z - sZ, u = dx * away.x + dz * away.z, s = dx * side.x + dz * side.z, yy = y - sY;
       const lx = x - cp.x, ly = y - cp.y, lz = z - cp.z, dl = lens ? Math.sqrt(lx * lx + ly * ly + lz * lz) : 9; if (dl < 0.75) pr *= sst((dl - 0.3) / 0.45);   // (never closing over the lens)
-      const wet = sm(py + STO_RG_POOL[0], py + STO_RG_POOL[1], y);       // (not below the acid: the floor and the pool's rim stay)
+      const wet = sm(py + STO_RG_POOL[0], py + STO_RG_POOL[1], y), wetF = sm(py + STO_RG_POOLF[0], py + STO_RG_POOLF[1], y);   // (the hug not below the acid; the waist fading out down to the floor: the floor and the remains on it stay)
       let h = 0, fi = 0, i0 = 0, f = 0, gs = 0, gy = 0;
       if (on) { fi = clamp((ur - STO_RG_UMIN) / STO_RG_DU, 0, STO_RG_NS - 1.001); i0 = Math.floor(fi); f = fi - i0; h = lerp(G.h[i0], G.h[i0 + 1], f); gs = lerp(G.cs[i0], G.cs[i0 + 1], f); gy = lerp(G.cy[i0], G.cy[i0 + 1], f); }
-      // the waist: in toward the ring's middle (the chamber's axis; eased onto her centre as she comes into the slice)
-      const es = gs * h, ey = gy * h, k0 = 1 - D * pr * wet; let nu = u, ns = es + (s - es) * k0, ny = ey + (yy - ey) * k0;
+      // the waist: in toward the ring's middle, the chamber's axis  (not where she is: there the ring closes onto her instead)
+      const es = 0, ey = 0, k0 = 1 - D * pr * wetF * (1 - h) * STO_RGK.free;; let nu = u, ns = es + (s - es) * k0, ny = ey + (yy - ey) * k0;
       if (h > 0) {                                                         // and onto her: her outline + the gap, round her own centre, by the rest bearing
         const th = Math.atan2(by - gy, sr - gs), rh = stoRingLook(i0, f, th);
-        if (rh > 0) { const hw = pr * G.hug * h * wet, R = rh + gap; nu = lerp(nu, ur, hw); ns = lerp(ns, gs + Math.cos(th) * R, hw); ny = lerp(ny, gy + Math.sin(th) * R, hw); STO_RGW[vi] = hw;
+        if (rh > 0) { const hw = pr * G.hug * h * wet * STO_RGK.hug, R = rh + gap; nu = lerp(nu, ur, hw); ns = lerp(ns, gs + Math.cos(th) * R, hw); ny = lerp(ny, gy + Math.sin(th) * R, hw); STO_RGW[vi] = hw;
           const px = ns - gs, pz = ny - gy, q = Math.hypot(px, pz), m = stoRingLook(i0, f, Math.atan2(pz, px)) + STO_RG_GMIN;   // (never in past her outline)
           if (q < m && q > 1e-5) { ns = gs + px * m / q; ny = gy + pz * m / q; } } }
       WS[o] = sX + nu * away.x + ns * side.x; WS[o + 1] = sY + ny; WS[o + 2] = sZ + nu * away.z + ns * side.z; STO_RGP[o] = WS[o]; STO_RGP[o + 1] = WS[o + 1]; STO_RGP[o + 2] = WS[o + 2]; } }
@@ -151,4 +153,4 @@ function stoRingApply(t) {
   if (lens) for (let vi = 0; vi < W.nF; vi++) { if (!(NW[vi] <= 0)) continue; const o = vi * 3, ex = WS[o] - cp.x, ey = WS[o + 1] - cp.y, ez = WS[o + 2] - cp.z, d2 = ex * ex + ey * ey + ez * ez;
     if (d2 < 0.0784) { const f = 0.28 / (Math.sqrt(d2) || 1e-3); WS[o] = cp.x + ex * f; WS[o + 1] = cp.y + ey * f; WS[o + 2] = cp.z + ez * f; } }
 }
-window.__stoRing = { G: STO_RG, W: STO_RGW, P: STO_RGP, off: stoRingOff, prof: stoRingProf, hug: stoRingHug, env: stoRingEnv, on: stoRingOn, SM: SLV_SM, skin: slvSkin, wall: stoWall, away, side, STO };   // (R&D measuring scripts)
+window.__stoRing = { K: STO_RGK, G: STO_RG, W: STO_RGW, P: STO_RGP, off: stoRingOff, prof: stoRingProf, hug: stoRingHug, env: stoRingEnv, on: stoRingOn, SM: SLV_SM, skin: slvSkin, wall: stoWall, away, side, STO };   // (R&D measuring scripts)
