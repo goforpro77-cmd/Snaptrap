@@ -506,7 +506,13 @@ What made the edges, and what now prevents them:
   to the same depth).
 * **Display despike** (07b `sbDespike`, on any wall with `W.despike`: the gullet and the stomach): whatever is left that stands off the
   mean of its four neighbours by more than `SB_DS_T` of their spacing is drawn toward it (only the excess, two passes), never into her
-  (bodySD < `mg`) nor toward the lens; only the drawn grid (the cage, the flesh springs, her clamp's bookkeeping never see it).
+  (bodySD < `mg`) nor toward the lens (a point held there lifts its four neighbours to it instead); only the drawn grid (the cage, the
+  flesh springs, her clamp's bookkeeping never see it). Only on the rows round her and the lens (`W.despike.r0 / r1`, set by each pass:
+  the stomach's rugae elsewhere are folds it should not soften), and on the throat's weld rows (07d `sphJunction`, `sbDespikeGrid`).
+* **Left as they are**: the stomach's neck at the cardia elbow's two sides (rows 2-3, two columns): the neck's rows and columns both run
+  down the upright end ring there, so the grid shears flat and one quad folds (~175 deg on a strip a few cm wide, every frame, since
+  before this pass); a re-parametrised neck would fix it. Her clamp and the stomach's wrap / lens sphere (12a `stoPass`) still leave a
+  crease near her in some late-clench frames (stoB > 100 deg in ~20% of frames from 46 s, near her or the lens).
 * **The collars** (07d): the profile leaves the wall tangent to it and rounds over at the lip ((1 - q^2)^1.5 of its height), it used to
   leave the wall square (a ~90 deg crease round each collar's foot); PS1 has 7 profile points (was 5).
 
