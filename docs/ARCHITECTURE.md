@@ -678,10 +678,12 @@ along it, head toward -away, feet toward +away) travelling from the -away end to
 `stoWave`), so the squeeze runs down her from her head to her feet. Profile `stoRingProf`: flat top `STO_RG_W0` either side, smootherstep
 shoulder `STO_RG_W1`. Strength `stoRingEnv`: a shallow ripple from the splash, full with the clench, easing after `T_STILL`. All pure in t.
 * **The waist** (`stoRingApply`, a post pass at the end of 12a `stoPass`, after her clamp and its bulge, before `stoFlesh`): every fine vertex
-  of the stomach under a ring is drawn in toward the chamber's axis by `STO_RG_D` of its distance (more in each hold), laid by its REST
-  place along the axis (the ring rides the grid, not the deformed wall); not on the neck's rows (faded from lat 0.72), fading out from the
-  acid's surface down to the floor (`STO_RG_POOLF`: the floor and the remains on it stay), faded round the lens (0.3..0.75 m). Near her a
-  vertex moves in by at most 0.6 x (its distance to her proxy - 5 cm), so a ring passes round her and never into her.
+  of the stomach under a ring is drawn in toward the chamber's axis by `STO_RG_D` (0.18) of its distance (more in each hold), the ring laid
+  by the vertex's REST place along the axis (it rides the grid, not the deformed wall). Not over the dome (`STO_RG_TOP`, faded out from
+  lat 0.5 to 0.68: the webs hang from it), not near the acid (`STO_RG_POOLF`, only from 14 cm above the surface, full by 45 cm: the
+  flotsam, the pool's rim, the floor and the remains on it stay), faded round the lens (0.3..0.75 m). Near her (within 1.6 m of her
+  pelvis) a vertex moves in by at most 0.6 x (its distance to her proxy - 8 cm), so a ring passes round her and never into her (a first
+  version gated this on `BP.box` and it never fired from this pass, not investigated; clip_check then found her feet 12 cm through).
 * **Shading**: `STO_RGS` (ring x strength) darkens the band on the stomach's vertex colours (12a stoPass, up to 42 %).
 * **Her pose** (10b, end of `stomachFight`): each part reads `stoRingOn(t, u)` at its own place along the axis: a ring over her chest lays
   her back down (spine straightened, pitch toward lying, hips 3.5 cm down, roll damped), over her shoulders presses her arms in to her sides
