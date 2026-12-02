@@ -12,7 +12,7 @@ const DREAD_PUNCH = (() => {   // [scene time, zoom (fraction of the fov), roll 
   const P = [[T_BITEHIT, 0.14, 0.1, 6], [T_TOOTH, 0.08, -0.06, 8], [T_GULP, 0.18, -0.11, 5], [T_SQUEEZE, 0.08, 0.06, 7], [T_SHOVE, 0.1, 0.07, 7], [T_SLIP, 0.15, -0.1, 6],
     [T_VALVE + 1.7, 0.12, 0.08, 6], [ductBeatT(4), 0.12, -0.09, 6], [T_SLAM + SLAM_BLACK, 0.22, 0.14, 4.5], [T_CHOKE, 0.1, -0.07, 5], [T_UNCHOKE, 0.1, 0.08, 6],
     [T_FALL, 0.12, -0.12, 5], [T_SPLASH, 0.14, 0.1, 6], [T_STAB, 0.2, -0.13, 5], [T_CLENCH, 0.1, 0.07, 4]];
-  for (let i = 0; i < 5; i++) P.push([T_GULP + 0.5 + i * THR_P, 0.04, (i % 2 ? 1 : -1) * 0.03, 9]);                 // the throat's bites
+  for (let i = 0; i < THR_N; i++) P.push([T_GULP + 0.5 + i * THR_P, 0.04, (i % 2 ? 1 : -1) * 0.03, 9]);                 // the throat's bites
   for (let i = 0; i < CHEW_N; i++) P.push([T_SPHINCTER - 0.05 + i * CHEW_P, 0.05, (i % 2 ? -1 : 1) * 0.035, 9]);    // the cardia's
   return P.sort((a, b) => a[0] - b[0]); })();
 function dreadPunch(t) {

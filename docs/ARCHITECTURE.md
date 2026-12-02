@@ -86,27 +86,36 @@ lens's distance to her body proxy, the nearest drawn tentacle ring, the nearest 
 is toward the lens; `--follow` plays "Follow her" forward instead. Exit code 2 when a frame is under the thresholds.
 
 **The swallow's timeline** (01_core.js; scene seconds). Act IV: `T_IN` 19.35 inside, `T_GULP` 20.15 the throat parts under her as she reaches it
-(no lull): she drops in to the chest and the ring clamps back on her while her arms are still up over its lip. **Stuck in the throat** (`THROAT_X` 2.0):
-its ring chews at her for five pumps (`THR_P` 0.6 s; `THR_D` her advance per pump: caught, stuck, slipping back up, worked in, lurched through), her
-right hand stretched back up the funnel. Then the gullet in stages: `T_SQUEEZE` 23.55 the ring clamps and holds her (beats every `GUL_BEAT` 0.8 s),
-`T_SHOVE` 25.1, `T_BRACE` 26.3 she claws back up, `T_SLIP` 27.4 it takes her back down; then **the labyrinth**: `T_VALVE` 28.6 the valve (a standing
-collar of muscle at `VALVE_M`; the clamp holds her shoulders a beat, rides down onto her hips and holds, then she is forced through), `T_DUCT` 31.0
-the ridged duct (a lurch on every `DUCT_P` 0.8 s beat, `DUCT_STEP`; the walls clamp on each and open wide between), `T_POCKET` 32.6 her shoulders
-come past a side chamber (she flings her right arm into its mouth and hangs on; torn away on `ductBeatT(4)`), `T_FOLDS` 34.4 the folds (mist,
-the burn, her clothes start to smoke), **the relief** `T_RELIEF` 35.8 (`RELIEF_X` 1.8: no pumps, the walls go slack (`reliefSlack`), she gasps and
-crawls 0.2 m back up the tube in three pulls (`reliefM`), then at `T_SLAM` 37.5 the ring behind her slams down and drives her on), `T_CHOKE` 38.0
+(no lull): she drops in (`THR_DROP` 0.36 m) and the ring clamps back on her under her ribs, her arms free above it, flailing and bracing on
+the funnel's walls. **Stuck in the throat** (`THROAT_X` 3.8): its ring chews at her for eight pumps (`THR_P` 0.6 s; `THR_D` her advance per pump:
+caught under the ribs, stuck, heaves herself back up, regripped and hauled to her shoulders, stuck, slips back, worked in past her shoulders,
+lurched through), her right hand stretched back up the funnel. Then the gullet in stages: `T_SQUEEZE` 25.35 the ring clamps and holds her (beats every `GUL_BEAT` 0.8 s),
+`T_SHOVE` 26.9, `T_BRACE` 28.1 she claws back up, `T_SLIP` 29.2 it takes her back down; then **the labyrinth**: `T_VALVE` 30.4 the valve (a standing
+collar of muscle at `VALVE_M`; the clamp holds her shoulders a beat, rides down onto her hips and holds, then she is forced through), `T_DUCT` 32.8
+the ridged duct (a lurch on every `DUCT_P` 0.8 s beat, `DUCT_STEP`; the walls clamp on each and open wide between), `T_POCKET` 34.4 her shoulders
+come past a side chamber (she flings her right arm into its mouth and hangs on; torn away on `ductBeatT(4)`), `T_FOLDS` 36.2 the folds (mist,
+the burn, her clothes start to smoke), **the relief** `T_RELIEF` 37.6 (`RELIEF_X` 1.8: no pumps, the walls go slack (`reliefSlack`), she gasps and
+crawls 0.2 m back up the tube in three pulls (`reliefM`), then at `T_SLAM` 39.3 the ring behind her slams down and drives her on), `T_CHOKE` 39.8
 the stretch round her shuts completely and holds (`CHOKE_X` 1.0 longer: `chokeHush`, no beats, no breath, her movement stilled, the sound down to her
-heart and the flesh creaking), lets go at `T_UNCHOKE` 40.3 and drags her on, `T_CARDIA` 41.1 the last squeeze (shoulders, then hips) into the second
-mouth, `T_SPHINCTER` 44.5 it opens on her feet and **chews her through** (`CHEW_X` 2.35: `CHEW_N` 6 pumps, `CHEW_D`: feet through, stuck, slips back,
-legs through to the thighs, stuck at the hips, forced through), `T_FALL` 47.65, `T_SPLASH` 48.0, `T_POUND` 48.95, `T_STAB` 50.55, **the quiet**
-(`STO_X` 1.5: she takes in where she is), `T_CLENCH` 53.35, `T_FLOOD` 54.55, `T_RISE` 55.25, `T_STILL` 57.05, `T_BLACK` 58.05, `T_BONES` 58.85,
-`T_BONES_END` 62.45, `T_AFTER` 63.05, `T_CARD` 66.05, `T_STATS` 68.05, `T_END` 72.45. Each `*_X` is the seconds one beat adds (0 restores the old
+heart and the flesh creaking), lets go at `T_UNCHOKE` 42.1 and drags her on, `T_CARDIA` 42.9 the last squeeze (shoulders, then hips) into the second
+mouth, `T_SPHINCTER` 46.3 it opens on her feet and **chews her through** (`CHEW_X` 3.85: `CHEW_N` 9 pumps, `CHEW_D`: feet through (the ring on
+her shins), stuck, slips back, regripped and her legs dragged in to the thighs, stuck, slips back, dragged onto her hips, crushed there, forced
+through), `T_FALL` 50.95, `T_SPLASH` 51.3, `T_POUND` 52.25, `T_STAB` 53.85, **the quiet** (`STO_X` 1.5: she takes in where she is), `T_CLENCH` 56.65,
+`T_FLOOD` 57.85, `T_RISE` 58.55, `T_STILL` 60.35, `T_BLACK` 61.35, `T_BONES` 62.15, `T_BONES_END` 65.75, `T_AFTER` 66.35, `T_CARD` 69.35, `T_STATS` 71.35,
+`T_END` 75.75 (round 4 added 1.8 s at the throat and 1.5 s at the cardia). Each `*_X` is the seconds one beat adds (0 restores the old
 pacing of that beat; `LAB_X`, `GUT_X`, `END_X` are the running sums). Every later beat (TNB, CUES, WEAR, shots, FACE_TRACK) is written
 against these constants: re-time by moving a constant, never by editing a number downstream. The tools read the constants from the page
 (`window.__st.dbg.T`, `dbg.world.T_ALL`) for their default windows.
 **The sphincters chewing** (10_pose.js, seek-safe): `throatChew(t)` / `sphChew(t)` (= `chewAt("thr" | "car", t)`) say how hard each ring is working
 at her now (a bite on each pump's grip, harder on the pumps that do not move her, a second bite half way through a stuck pump), `chewEnv(r, t)`
-the stage, `chewDrag(r, t)` her speed through it (the lip is dragged along). 07d `sphUpdate` hands them to the collar (`CW`: the pads bunch up
+the stage, `chewDrag(r, t)` her speed through it (the lip is dragged along). `THR_N` / `CHEW_N` count each ring's bites and `THR_STUCK` /
+`CHEW_STUCK` the pumps that do not move her on: the face (11c), the dread (16c) and the cues (17) read them, never a literal count.
+**The rings force her** (round 4): while a ring has her, `sphAlign` (10_pose) pulls her trunk onto its axis and through its middle (`SPH_ALIGN`,
+let go over the last pump as it lurches / forces her through; the rings are fixed in the world, so the pose stays pure), and the part of her in it is
+crushed (`P.sqS` her ribcage, `P.sqP` her hips, up to `SQ_MAX` 12 %, harder on each bite; `SQ_THR_M` / `SQ_CAR_M` are her `herM` when each ring is level
+with her hips). 11_apply_pose `sqzApply` scales the spine / pelvis bone across her (x, z) and a little longer (y), and scales their children back
+(head, arms; legs, tail), so only the trunk is crushed and the shoulders / hips are drawn in; `SQZ` holds this pose's amounts and 11b shrinks the
+chest / hip capsules with it (`BP.r0`, `BP.sqI`). 07d `sphUpdate` hands them to the collar (`CW`: the pads bunch up
 along her on each bite, the lip is dragged down the tube as she lurches and back as she slips, the creases roll round), and 12a's `thrO` / `carO`
 clamp the opening on each bite and let it gape a little between. `window.__st.dbg.pump` exposes them.
 **The pump (stick-slip, 10_pose.js PUMP API)**: one clock for her progress and the walls. `PUMP_MARKS` (the gulp's pumps through the throat ring
@@ -191,7 +200,11 @@ round the cardia), its lip through the lobes' inner edges, pads at the lobes and
 mapped flat in the ring's frame. The lobes (still `ring.children`, for `lobesAvoid`, the fangs, the strands and the checks) keep their outer
 edge on that wall: `setSphincter` thins them back into the wall to open (it used to slide them out through it: discs round the outside of
 the tube), and `lobesAvoid` squeezes a lobe thinner (to `SPH_SX0`; lower and narrower too) before it would slide one out, clear of her capsules
-+ `BP.wp` + 3 cm. `sphUpdate` lays out a collar (and the throat's junction) only while she or the lens is near it. **The cardia** sits across the gullet's mouth,
++ `BP.wp` + 3 cm. The collar's lip is a **round muscle** (round 4): per bearing it works out what her trunk, head and legs alone need
+(`sphCoreSD`: BP clusters 0, 1, 4, 5) and what all of her (and the lens) needs; the core's needs are fitted with a round-plus-oval shape
+(oval at most `COL_OVAL` 0.3 of the radius), raised until no bearing is opened less than it needed, and the lip goes `COL_ROUND` 0.9 of the way to
+it; an arm or the tail in the ring only bulges it where it is (it used to trace her outline: the ring bent politely round her).
+`sphUpdate` lays out a collar (and the throat's junction) only while she or the lens is near it. **The cardia** sits across the gullet's mouth,
 `CAR_M` 0.16 m short of its end, in the tube's frame (local +y up the tube; it was a level ring on the dome that cut through the tube's end).
 The stomach's **neck** (12a `stoNeckCurve`; `stoNeckLive`, `stoNeckPatch` while the stomach rests): every row above `STO_NECK_L0` (lat 0.86)
 lies on one curve per column, a cubic from the point of the gullet's end ring as the gullet has it THIS frame (by bearing: the cap's far
@@ -201,7 +214,9 @@ and arrives along the dome's meridian (`STO_NECK_H1`), rows evenly by arc length
 columns first, and her and the lens push the neck as a smoothed field (largest push within one vertex, [1 2 1] each way), then exactly.
 It runs after stoPass's loop and again after `stoFlesh` (the dome's row as its flesh left it). (It used to blend the cap's own upper rows
 toward the ring: those lie inside the ring's footprint, so at the elbow's two sides a column went in and out again and rows and columns
-both ran down the upright ring: a ~175 deg fold every frame.) All neck rows have `NW` 1 (sewn: no flesh spring, no wrap, no seal).
+both ran down the upright ring: a ~175 deg fold every frame.) All neck rows have `NW` 1 (sewn: no flesh spring, no wrap, no seal). The detailed stomach is three's `SphereGeometry`, whose top pole band
+is a fan (one triangle per quad); spread onto the ring, every other triangle of it was a hole (a serrated crown of flesh teeth and gaps round the
+second mouth), so 07a adds that band's missing triangles (the PS1 grid from `sbDecimate` has them).
 **The throat junction** (`sphJunction`): the
 funnel ends, and the gullet starts, on the funnel's own ring at `THR_YJ` -3.55 (the gullet's first `THR_W` rows bend onto it). The funnel's
 **teeth** ride the wall (`teethSkin`: each vertex scales with the wall's own stretch where it sits, except within 0.15 m of her, where a tooth keeps

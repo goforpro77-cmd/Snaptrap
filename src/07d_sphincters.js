@@ -12,7 +12,7 @@
    * the THROAT JUNCTION: the funnel's bottom edge and the gullet's first ring are one ring (the funnel's own, where the gullet starts,
      sphJunction): the gullet's first rows bend onto it, the funnel ends on it (it used to end 7 cm lower, a ledge round a tilted tube);
    * the CARDIA'S NECK is sewn to the gullet's end ring as the gullet has it THIS frame (stoNeckLive), not its rest shape. ---------- */
-const COL_SLOPE = 0.9, COL_SA = LOOK.ps1 ? 3 : 8, COL_NE = LOOK.ps1 ? 7 : 11, COL_NP = COL_NE + 2, COL_EMB = LOOK.ps1 ? -0.01 : -0.005, COL_FIL = 0.035;
+const COL_ROUND = 0.9, COL_OVAL = 0.3, COL_SLOPE = 0.9, COL_SA = LOOK.ps1 ? 3 : 8, COL_NE = LOOK.ps1 ? 7 : 11, COL_NP = COL_NE + 2, COL_EMB = LOOK.ps1 ? -0.01 : -0.005, COL_FIL = 0.035;
 const THR_YJ = -3.55, THR_W = 8; let JUNC_PAD = 0;   // (JUNC_PAD: extra room the weld leaves her while the throat chews at her, set by sphUpdate)
                                                // where the funnel ends and the gullet starts; the gullet rows that bend onto it
 const SPH_SX0 = 0.012;                                                         // the thinnest a lobe is squeezed (m, its radial semi-axis)
@@ -61,10 +61,16 @@ function sphCollar(S) {
   geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.boundingSphere = new THREE.Sphere(new V(), 0.95);
   const mesh = new THREE.Mesh(geo, collarMat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.position.copy(g.position); mesh.quaternion.copy(g.quaternion); scene.add(mesh);
   g.children.forEach((m) => { m.visible = false; });                           // (the lobes stay: they are the collar's lip, and what lobesAvoid, the fangs and the checks use)
-  S.collar = { mesh, n, NA, map: Array.from({ length: NA + 1 }, (_, a) => S.cols(a / NA * 2 * Math.PI)), rP: new Float32Array(NA + 1), rT: new Float32Array(NA + 1), rB: new Float32Array(NA + 1), inR: new Float32Array(NA + 1), hv: new Float32Array(NA + 1) };
+  S.collar = { mesh, n, NA, map: Array.from({ length: NA + 1 }, (_, a) => S.cols(a / NA * 2 * Math.PI)), rP: new Float32Array(NA + 1), rT: new Float32Array(NA + 1), rB: new Float32Array(NA + 1), inR: new Float32Array(NA + 1), hv: new Float32Array(NA + 1), inC: new Float32Array(NA + 1) };
   return S.collar;
 }
 const _cv = new V();
+/* her body without her arms and tail (BP clusters 0 torso, 1 head, 4 / 5 legs): what the ring closes round as one round muscle; an arm or the
+   tail in it only bulges the lip where it is */
+function sphCoreSD(x, y, z) { let m = 1e9; const CL = BP.clusters;
+  for (let k = 0; k < CL.length; k++) { if (k === 2 || k === 3 || k === 6) continue; const C = CL[k], dc = Math.hypot(x - C.c.x, y - C.c.y, z - C.c.z) - C.R; if (dc > m) continue;
+    for (let i = C.i0; i < C.i1; i++) m = Math.min(m, capAxisDist(i, x, y, z) - BP.r[i]); }
+  return m; }
 /* the ring chewing at her (10_pose throatChew / sphChew / chewDrag, set by sphUpdate): bite bunches the pads up along her, dy drags the lip
    along with her (down the tube as she lurches on, back up as she slips), roll turns the creases round a little with each pump */
 const CW = { bite: 0, dy: 0, roll: 0 };
@@ -88,6 +94,7 @@ function sphCollarUpdate(S, open) {
     // lip (it used to leave the wall square, cos^0.8 of an even angle: a ~90 deg crease all round the collar's foot, more with the creases)
     const hT = hv + COL_FIL, hB = Math.max(0.01, Math.min(hv + COL_FIL, y0 - yB)), colY = (s) => clamp((s > 0 ? y0 + (yT - y0) * s : y0 + (y0 - yB) * s) + CW.dy * Math.pow(Math.max(0, 1 - s * s), 0.75), yB + 0.004, yT - 0.004);   // (CW.dy: the lip dragged along with her as it chews)
     const colB = (y) => { const q = Math.min(1, y >= y0 ? (y - y0) / hT : (y0 - y) / hB); return Math.pow(1 - q * q, 1.5); };                                   // (shut, the pads meet in a smooth pucker: the creases between them read from up the tube as a star round a dark hole)
+    if (a === 0) C.open = false; C.inC[a] = inR;
     if (near || lensNear) {                                                    // the lip never on her (nor on the lens): out along its bearing until it is clear
       const ca = Math.cos(az), sa = Math.sin(az), rp0 = rP + COL_EMB;   // (the lip and the pad either side of it: every point of the profile that can stand off the wall)
       const pt = (r, s) => { const y = colY(s), rw = wR(y) + COL_EMB, rr = rw - (rw - r) * colB(y); return g.localToWorld(_cv.set(ca * rr, y, sa * rr)); };
@@ -95,7 +102,12 @@ function sphCollarUpdate(S, open) {
       const clear = (r) => { for (let k = 1; k < COL_NP - 1; k++) if (!ok(pt(r, 1 - 2 * k / (COL_NP - 1)))) return false; return true; };   // (every row of the profile, as drawn)
       const inBox = (p) => !(p.x < bx[0] - 0.12 || p.x > bx[3] + 0.12 || p.y < bx[1] - 0.12 || p.y > bx[4] + 0.12 || p.z < bx[2] - 0.12 || p.z > bx[5] + 0.12);
       const skip = !lensNear && !inBox(pt(inR, 0)) && !inBox(pt(rP, 0)) && !inBox(pt(inR, 0.5)) && !inBox(pt(inR, -0.5));   // (this side of the ring is nowhere near her)
-      if (!skip && !clear(inR)) { let lo = inR, hi = rP - 0.01; if (clear(hi)) { for (let k = 0; k < 6; k++) { const mid = (lo + hi) / 2; if (clear(mid)) hi = mid; else lo = mid; } inR = hi; } else inR = rP + COL_EMB; }   // (no room: it lies flat in the wall there)
+      if (near && !skip) {                                                    // what her trunk, head and legs alone need (the round muscle's fit)
+        const okC = (p) => p.x < bx[0] - 0.03 || p.x > bx[3] + 0.03 || p.y < bx[1] - 0.03 || p.y > bx[4] + 0.03 || p.z < bx[2] - 0.03 || p.z > bx[5] + 0.03 || sphCoreSD(p.x, p.y, p.z) >= 0.008;
+        const clearC = (r) => { for (let k = 1; k < COL_NP - 1; k++) if (!okC(pt(r, 1 - 2 * k / (COL_NP - 1)))) return false; return true; };
+        if (!clearC(inR)) { C.open = true; let lo = inR, hi = rP - 0.01; if (clearC(hi)) { for (let k = 0; k < 6; k++) { const mid = (lo + hi) / 2; if (clearC(mid)) hi = mid; else lo = mid; } C.inC[a] = hi; } else C.inC[a] = rP + COL_EMB; } }
+      if (!skip && C.inC[a] > inR && C.inC[a] < rP + COL_EMB && clear(C.inC[a])) inR = C.inC[a];   // (her arms and tail not in the way here: the core's opening is the answer)
+      else if (!skip && !clear(inR)) { C.open = true; let lo = Math.max(inR, Math.min(C.inC[a], rP - 0.011)), hi = rP - 0.01; if (clear(hi)) { for (let k = 0; k < 6; k++) { const mid = (lo + hi) / 2; if (clear(mid)) hi = mid; else lo = mid; } inR = hi; } else inR = rP + COL_EMB; }   // (no room: it lies flat in the wall there)
     }
     C.rP[a] = rP; C.rT[a] = rT; C.rB[a] = rB; C.inR[a] = inR; C.hv[a] = hv;
   }
@@ -104,6 +116,15 @@ function sphCollarUpdate(S, open) {
   { const IR = C.inR; for (let it = 0; it < 2; it++) { for (let a = 0; a < NA; a++) { const b = (a + NA - 1) % NA, q = IR[b] - COL_SLOPE * 2 * Math.PI * C.rP[a] / NA; if (q > IR[a]) IR[a] = Math.min(q, C.rP[a] - 0.01); }
       for (let a = NA - 1; a >= 0; a--) { const b = (a + 1) % NA, q = IR[b] - COL_SLOPE * 2 * Math.PI * C.rP[a] / NA; if (q > IR[a]) IR[a] = Math.min(q, C.rP[a] - 0.01); } }
     IR[NA] = IR[0]; C.hv[NA] = C.hv[0]; }
+  // a strong round muscle, not a lip that traces her outline: where she (or the lens) holds it open, the lip is the roundest shape that is
+  // still clear of her everywhere: a low-order fit (round plus an oval stretch, the oval at most COL_OVAL of the radius) of what the lip
+  // needs, raised until no bearing is opened less than it needed (it only ever opens: still clear of her); COL_ROUND of the way to it.
+  // She is crushed to fit it instead (10_pose sqS / sqP, 11_apply_pose)
+  if (C.open) { const IR = C.inR, IC = C.inC; let c0 = 0, cc = 0, cs = 0; for (let a = 0; a < NA; a++) { const az = a / NA * 2 * Math.PI; c0 += IC[a]; cc += IC[a] * Math.cos(2 * az); cs += IC[a] * Math.sin(2 * az); }
+    c0 /= NA; cc *= 2 / NA; cs *= 2 / NA; const e = Math.hypot(cc, cs), lim = COL_OVAL * c0; if (e > lim) { cc *= lim / e; cs *= lim / e; }
+    let lift = 0; for (let a = 0; a < NA; a++) { const az = a / NA * 2 * Math.PI; lift = Math.max(lift, IC[a] - (c0 + cc * Math.cos(2 * az) + cs * Math.sin(2 * az))); }
+    for (let a = 0; a < NA; a++) { const az = a / NA * 2 * Math.PI, R = Math.min(c0 + lift + cc * Math.cos(2 * az) + cs * Math.sin(2 * az), C.rP[a] - 0.01); IR[a] = Math.max(IR[a], lerp(IC[a], Math.max(R, IC[a]), COL_ROUND)); }
+    IR[NA] = IR[0]; }
   for (let a = 0; a <= NA; a++) {
     const az = a / NA * 2 * Math.PI, Mc = C.map[a], wR = (y) => lerp(S.colR(Mc[0], y), S.colR(Mc[1], y), Mc[2]), rP = C.rP[a], rT = C.rT[a], rB = C.rB[a], inR = Math.max(C.inR[a], 0.0015), hv = C.hv[a];
     const hT = hv + COL_FIL, hB = Math.max(0.01, Math.min(hv + COL_FIL, y0 - yB)), colY = (s) => clamp((s > 0 ? y0 + (yT - y0) * s : y0 + (y0 - yB) * s) + CW.dy * Math.pow(Math.max(0, 1 - s * s), 0.75), yB + 0.004, yT - 0.004);   // (CW.dy: the lip dragged along with her as it chews)

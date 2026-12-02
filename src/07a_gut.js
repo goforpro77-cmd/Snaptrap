@@ -47,6 +47,10 @@ const stomachMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x987472, map: 
 const STO_W = MAW_LO ? 28 : 64, STO_H = MAW_LO ? 18 : 42, STO_WF = STO_W * GUT_SUB, STO_HF = STO_H * GUT_SUB;
 const stomachFine = new THREE.SphereGeometry(1, STO_WF, STO_HF);
 const stomach = new THREE.Mesh(sbDecimate(stomachFine, STO_HF + 1, STO_WF + 1, STO_WF + 1, 1, GUT_SUB), stomachMat);
+// the top pole row is the neck's first row, spread out onto the gullet's end ring (12a stoNeckCurve), but three's sphere builds that band as a
+// fan: one triangle per quad (the pole was one point). Spread onto the ring, every other triangle of it was a hole: a crown of alternating
+// flesh teeth and gaps round the second mouth. The band gets its missing triangles (the low-poly set's sbDecimate grid has them already).
+if (stomach.geometry === stomachFine) { const I = Array.from(stomachFine.index.array), c = STO_WF + 1; for (let x = 0; x < STO_WF; x++) I.push(x + 1, x, c + x + 1); stomachFine.setIndex(I); }
 stomach.position.copy(STO); stomach.scale.copy(STO_R); stomach.receiveShadow = true; scene.add(stomach); stomach.geometry.boundingSphere = new THREE.Sphere(new V(0, 0.1, 0), 1.65);   // its unit space: the walls reach 1.4, the neck up to the gullet
 stomach.userData.base = Float32Array.from(stomachFine.attributes.position.array);                   // the fine grid (unit sphere), at rest
 stomach.userData.uv = Float32Array.from(stomachFine.attributes.uv.array); stomach.userData.nsign = sbNormalSign(stomachFine, STO_HF + 1, STO_WF + 1, STO_WF + 1, 1);
