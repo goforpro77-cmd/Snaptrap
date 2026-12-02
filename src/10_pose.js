@@ -441,6 +441,8 @@ function gulletStages(P, t, o) {
   if (ce > 0) { const bt = sphChew(t), kk = Math.sin(t * 5.2 + 1.3 * afbm(t * 0.7, 108)), w = Math.sin(t * 2.3);
     P.lHip = lerp(P.lHip, -0.15 + 0.22 * kk, ce); P.rHip = lerp(P.rHip, -0.12 - 0.22 * kk, ce); P.lKnee = lerp(P.lKnee, 0.2 + 0.4 * Math.max(0, kk), ce); P.rKnee = lerp(P.rKnee, 0.18 + 0.4 * Math.max(0, -kk), ce);
     P.lSh = [lerp(P.lSh[0], -2.35 + 0.15 * w, ce), lerp(P.lSh[1], 1.0, ce)]; P.rSh = [lerp(P.rSh[0], -2.35 - 0.15 * w, ce), lerp(P.rSh[1], -1.0, ce)]; P.lEl = lerp(P.lEl, -0.35 - 0.2 * bt, ce); P.rEl = lerp(P.rEl, -0.35 - 0.2 * bt, ce);   // (wide, palms on the walls: clear of her face)
+    const thru = ce * sm(CHEW_MK[CHEW_N - 1] - 0.05, CHEW_MK[CHEW_N - 1] + 0.25, t);   // forced through: her arms are dragged up over her head after her
+    P.lSh = [lerp(P.lSh[0], -2.85, thru), lerp(P.lSh[1], 0.3, thru)]; P.rSh = [lerp(P.rSh[0], -2.8, thru), lerp(P.rSh[1], -0.3, thru)]; P.lEl = lerp(P.lEl, -0.3, thru); P.rEl = lerp(P.rEl, -0.3, thru);
     P.headX = lerp(P.headX, -0.7 + 0.5 * bt, ce); P.mouth = lerp(P.mouth, lerp(0.85, 0.3, bt), ce); P.squint = Math.max(P.squint, ce * (0.25 + 0.7 * bt)); P.spine = lerp(P.spine, 0.05 + 0.15 * bt, ce); }
   // the choke's long hold: she cannot move or breathe; the restless sway and the shaking go still, lips pressed shut
   const hu = chokeHush(t);
@@ -527,7 +529,7 @@ function swallowPose(P, t) {
     const vSh = valveSh(t), vHip = valveHip(t), vThru = sm(T_VALVE + 1.7, T_VALVE + 1.95, t) * (1 - sm(T_DUCT - 0.2, T_DUCT + 0.35, t)), dSt = ductSt(t), chS = chokeSt(t), cSh = cardSh(t);
     const thrP = sm(T_GULP + 0.45, T_GULP + 0.6, t) * (1 - sm(T_SQUEEZE - 0.1, T_SQUEEZE + 0.1, t));   // the throat's ring working her through, a pump at a time
     const slamJ = sm(T_SLAM - 0.1, T_SLAM, t) * (1 - sm(T_SLAM + 0.3, T_SLAM + 0.5, t));
-    const jo = gulJolt(t) * Math.max(held, lastSt, vSh, vHip, dSt, chS * (1 - chokeHush(t)), 0.8 * thrP * (1 - 0.6 * chewEnv("thr", t)), slamJ, 0.35 * chewEnv("car", t));   // (her legs hang in the stomach: a hard jolt threw its neck about)   // each blow of the ring lands on her: knocked on down the tube, head snapped forward, curled up on it
+    const jo = gulJolt(t) * Math.max(held, lastSt, vSh, vHip, dSt, chS * (1 - chokeHush(t)), 0.8 * thrP * (1 - 0.6 * chewEnv("thr", t)), slamJ, 0.35 * chewEnv("car", t) * (1 - sm(CHEW_MK[CHEW_N - 1] - 0.15, CHEW_MK[CHEW_N - 1] - 0.05, t)));   // (her legs hang in the stomach: a hard jolt threw its neck about)   // each blow of the ring lands on her: knocked on down the tube, head snapped forward, curled up on it
     P.hip.addScaledVector(tn, 0.035 * jo); P.headX += 0.32 * jo; P.spine += 0.18 * jo;
     P.headY = 0.38 * afbm(t * 1.8, 100) * (1 - 0.6 * fold) * (1 - 0.5 * braceSt); P.headZ = 0.1 * Math.sin(t * 6) * sqS + 0.14 * afbm(t * 2.4, 89) * buck;
     P.mouth = 0.5 + 0.5 * Math.abs(Math.sin(t * 5.5)); P.mouth = lerp(P.mouth, 0.15, sqS); P.mouth = lerp(P.mouth, 0.2, braceSt); P.mouth = lerp(P.mouth, 1, Math.max(sl, gasp));
