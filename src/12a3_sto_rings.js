@@ -20,12 +20,14 @@
 const STO_RG_LAM = 0.95, STO_RG_V = STO_RG_LAM / STO_CP, STO_RG_U0 = -0.5, STO_RG_W0 = 0.07, STO_RG_W1 = 0.3, STO_RG_D = 0.27;
 const STO_RG_DU = 0.035, STO_RG_UMIN = -1.5, STO_RG_NS = Math.ceil(3.0 / STO_RG_DU) + 1, STO_RG_NA = 72, STO_RG_SLAB = 0.045, STO_RG_SLOPE = 1.1;
 const STO_RG_PAD = MAW_LO ? 0.008 : 0.004, STO_RG_GT = MAW_LO ? 0.02 : 0.015, STO_RG_GH = MAW_LO ? 0.01 : 0.005, STO_RG_GMIN = MAW_LO ? 0.006 : 0.003;
-const STO_RG_HULL = 0.3, STO_RG_FALL = 0.05, STO_RG_LENS = 0.34, STO_RG_LENSU = 0.55, STO_RG_EYE = 0.11, STO_RG_POOL = [-0.02, 0.2], STO_RG_POOLF = [-0.4, 0.05];
+const STO_RG_TOP = [0.6, 0.76];   // (the rings fade out over the dome: the webs hang from it, 12b)
+const STO_RG_HULL = 0.3, STO_RG_FALL = 0.05, STO_RG_LENS = 0.34, STO_RG_LENSU = 0.55, STO_RG_EYE = 0.11, STO_RG_POOL = [-0.02, 0.2], STO_RG_POOLF = [0.03, 0.33];
 const STO_RG_THOLD = STO_C0 + 0.125 + STO_BUILD + STO_HOLD / 2 - STO_BUILD;   // the middle of a hold (stoWave at lat 0.5)
 /* STO_RING_HUG_ON: the rings closing onto her (R&D, off: on the chamber's own grid the wall cannot go from ~1 m out to her within a ring's
    shoulder without folding wherever the hold is partial; see docs). Off, the rings still run over the whole chamber (waists, dark bands,
    fading out where she lies so they never push the wall into her) and still press her flat (10b reads stoRingOn). */
 const STO_RING_HUG_ON = false;
+const _rgHP = new V();
 const STO_RGK = { hug: 1, free: 1, pose: 1, off: 0, prep: STO_RING_HUG_ON ? 1 : 0 };   // (R&D switches: how much of the hug / the free waist is applied)
 const STO_RG_HSL = 1.0, STO_RG_SMI = 6, _rgT = new Float32Array(stoWall.nF * 3), STO_RGD = new Float32Array(stoWall.nF * 3), STO_RGM = new Float32Array(stoWall.nF), STO_RGL = new Float32Array(stoWall.nF);   // the hug's displacement may grow no faster than STO_RG_HSL a metre over the wall
 const STO_RGW = new Float32Array(stoWall.nF), STO_RGS = new Float32Array(stoWall.nF), STO_RGP = new Float32Array(stoWall.nF * 3);
@@ -134,8 +136,8 @@ function stoRingApply(t) {
   const hold = stoHoldAt(t), D = STO_RG_D * env * (0.7 + 0.3 * hold), gap = stoRingGap(t), on = G.on && G.t === t, py = poolYAt(t), sX = STO.x, sY = STO.y, sZ = STO.z;
   const cp = GUT_REST.lens || cam.position, lens = gutS.lensIn || !!GUT_REST.lens;
   const base = W.base, sc = stomach.scale;
-  const her = gutS.body && BP.t !== null, bx = BP.box;
-  for (let r = 0; r < rows; r++) { const lat = 1 - r / (rows - 1), top = 1 - sm(0.72, 0.84, lat);
+  const her = gutS.body && BP.t !== null, hp = her ? R.pelvis.getWorldPosition(_rgHP) : null;
+  for (let r = 0; r < rows; r++) { const lat = 1 - r / (rows - 1), top = 1 - sm(STO_RG_TOP[0], STO_RG_TOP[1], lat);
     for (let c = 0; c < cols; c++) { const vi = r * cols + c; if (NW[vi] > 0 || top <= 0) continue;
       // the ring is laid on the wall's REST place (the chamber's ellipsoid: convex, so round any point inside it the bearings of its
       // vertices keep their order, and a ring laid by them never folds); what it does is applied to the wall as stoPass left it
@@ -149,8 +151,8 @@ function stoRingApply(t) {
       if (on) { fi = clamp((ur - STO_RG_UMIN) / STO_RG_DU, 0, STO_RG_NS - 1.001); i0 = Math.floor(fi); f = fi - i0; h = lerp(G.h[i0], G.h[i0 + 1], f); gs = lerp(G.cs[i0], G.cs[i0 + 1], f); gy = lerp(G.cy[i0], G.cy[i0 + 1], f); }
       // the waist: in toward the ring's middle, the chamber's axis  (not where she is: there the ring closes onto her instead)
       let k0 = 1 - D * pr * wetF * (1 - h) * STO_RGK.free;
-      if (her && k0 < 1 && x > bx[0] - 0.6 && y > bx[1] - 0.6 && z > bx[2] - 0.6 && x < bx[3] + 0.6 && y < bx[4] + 0.6 && z < bx[5] + 0.6) {   // (near her: in by no more than 0.6 of its distance to her, less 5 cm: the ring passes round her, never into her)
-        const rr = Math.hypot(s, yy), dmax = Math.max(0, 0.5 * (bodySD(x, y, z) - 0.3)); if ((1 - k0) * rr > dmax) k0 = 1 - dmax / Math.max(rr, 1e-4); }
+      if (her && k0 < 1 && (x - hp.x) ** 2 + (y - hp.y) ** 2 + (z - hp.z) ** 2 < 2.6) {   // (near her: in by no more than 0.6 of (its distance to her less 8 cm): the ring passes round her, never into her)
+        const rr = Math.hypot(s, yy), dmax = Math.max(0, 0.6 * (bodySD(x, y, z) - 0.08)); if ((1 - k0) * rr > dmax) k0 = 1 - dmax / Math.max(rr, 1e-4); }
       const es = 0, ey = 0; let nu = u, ns = es + (s - es) * k0, ny = ey + (yy - ey) * k0;
       const fu = nu, fs = ns, fy = ny;
       if (h > 0) {                                                         // and onto her: her outline + the gap, round her own centre, by the rest bearing
