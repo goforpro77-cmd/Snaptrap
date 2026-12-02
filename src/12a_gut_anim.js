@@ -712,6 +712,9 @@ function gutRestPass(t, seen) {
   setSphincter(cardiaRing, sbSpringTo(gutS.carSpr, t, 0), 0.2);
   if (fresh || (seen && S.cam !== "cine")) poolPass(t, false, 0, 0, c > 0);
 }
+/* how far each sphincter is told to open (its spring's target): pure functions of t (12b's strands simulate the springs from them) */
+const thrOpenAt = (t, thrB = throatChew(t)) => sm(T_GULP - 0.15, T_GULP + 0.3, t) * lerp(1, 0.1 - 0.07 * thrB + 0.05 * (1 - thrB) * chewEnv("thr", t), sm(T_GULP + 0.25, T_GULP + 0.6, t)) * (1 - sm(T_GULP + THROAT_X + 1.2, T_GULP + THROAT_X + 1.8, t));
+const carOpenAt = (t, carB = sphChew(t)) => sm(T_SPHINCTER - 0.1, T_SPHINCTER + 0.2, t) * lerp(0.2 - 0.15 * gulBeat(t) * (1 - sm(T_SPHINCTER, T_SPHINCTER + 0.3, t)) - 0.12 * carB + 0.08 * (1 - carB) * chewEnv("car", t), 1, sm(T_FALL - 0.05, T_FALL + 0.2, t)) * (1 - sm(T_FALL + 0.3, T_FALL + 0.9, t));
 function gutAnim(t, real) {
   const on = inGut(t), epilogue = on && t >= T_BLACK, seen = on || gutInView();
   gullet.visible = stomach.visible = gutStuff.visible = cardiaRing.visible = seen; throatRing.visible = true; mawLid.visible = on;
@@ -747,8 +750,7 @@ function gutAnim(t, real) {
   // the sphincters grip her as she passes: each gapes for the gulp / the drop, but while she is in it the ring is near shut, so its lobes
   // ride on her body (lobesAvoid squeezes each one only as thin as she needs), clamping and sliding along her; the cardia beats with the last squeeze
   const thrB = throatChew(t), carB = sphChew(t);                           // the rings chewing at her (10_pose): each bite clamps the opening, it gapes a little between
-  const thrO = sm(T_GULP - 0.15, T_GULP + 0.3, t) * lerp(1, 0.1 - 0.07 * thrB + 0.05 * (1 - thrB) * chewEnv("thr", t), sm(T_GULP + 0.25, T_GULP + 0.6, t)) * (1 - sm(T_GULP + THROAT_X + 1.2, T_GULP + THROAT_X + 1.8, t));
-  const carO = sm(T_SPHINCTER - 0.1, T_SPHINCTER + 0.2, t) * lerp(0.2 - 0.15 * gulBeat(t) * (1 - sm(T_SPHINCTER, T_SPHINCTER + 0.3, t)) - 0.12 * carB + 0.08 * (1 - carB) * chewEnv("car", t), 1, sm(T_FALL - 0.05, T_FALL + 0.2, t)) * (1 - sm(T_FALL + 0.3, T_FALL + 0.9, t));
+  const thrO = thrOpenAt(t, thrB), carO = carOpenAt(t, carB);
   setSphincter(throatRing, sbSpringTo(gutS.thrSpr, t, thrO), 0.19);
   setSphincter(cardiaRing, sbSpringTo(gutS.carSpr, t, carO), 0.2);
   if (body) { lobesAvoid(throatRing, 0.03, cam.position); lobesAvoid(cardiaRing, 0.03, cam.position); }
