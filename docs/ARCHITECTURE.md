@@ -212,7 +212,21 @@ and the mouths' mucus is rooted on the pads' faces just behind the collar's lip 
 over ~0.5 s and cinches over ~0.65 s with smootherstep, lets go over 0.4 s; a wrist coil may not run more than 0.105 m off the bone, an ankle
 coil 0.15 (they used to loop out round her chest or the other leg); idle, a tentacle keeps 0.36 m off her and lashes stop 0.42 m short; what
 is drawn of the free span eases after the rope (`T.ps`, ~70 ms) so the solver's contacts do not make it shiver. Contact only at the wrists,
-ankles and waist, as before.
+ankles and waist, as before. Round 4 (`tentAnim` is now in phases): every tentacle is driven, then the ropes step **together** with a
+mutual separation pass (`tnApart`: free points of two tentacles kept their radii + 12 mm apart), then each one's rings are projected
+(`tnDraw`, as before) and **settled** (`tnSettle`: each ring off her follows its projected place on a critically damped spring,
+13..34 rad/s rising with the target's own smoothed speed, so strikes do not lag while the frame-to-frame scatter of the contacts is
+filtered; one [1 2 1] pass; rings wound on her, the root's and two points either side of a coil are exact; the radius drops at once and
+recovers over ~0.12 s; the tube's midpoints are cleared of her, `tnSegClear`), then all the rings are separated from each other
+(`tnRingsApart`; two coils that cannot move are drawn thinner), and a last guard (`tnGuard`) moves a ring centre with no room back out or
+folds it onto the ring before it, and thins whatever ring or midpoint is still not clear of her or the wall. Only then are the meshes
+built (`tnBuild`). Reach 0.8 s (`TN_REACH`) with a small wind-up toward its root, lashes 2.1x (`TN_SLOW`, same peak), sway 30% slower and
+smaller, idle 0.5 m off her, the second ankle coil 10 cm further up her shin (with her shins together the two ankle coils overlapped).
+`node tools/tent_check.js --html snaptrap.html [--models ps1] [--win stomach|surface|t0,t1] [--cam follow] [--rows]` measures every frame:
+ring acceleration (all off her, and the free span >= 4 rings from a coil), jerk, sharpest bend, coil gap, depth into her / the wall /
+each other, nearest to the lens, idle hovering within 0.15 m. Her own rig is stepped wherever the coils hold her: in the clench, bones
+read after `applyPose` jump between two poses (~7 cm) in 2-3 frame blocks while `pose(t)` is smooth; the coils follow her exactly, so
+that shake shows on them (open, outside 12c).
 **The labyrinth's wet** (12d_gut_fluids.js, `gutFluids(t)` at the end of `gutAnim`, all pure functions of t and the walls' fine grid): glands on
 the duct's wall (instanced, swelling in a slow wave, pressed flat where she lies on them), drips that bead on the upper wall, stretch, let go and
 fall (gone where they land, on her too), a sour mist in the deeper chambers (additive points), faint smoke off her clothes (from `WEAR.acid`,
