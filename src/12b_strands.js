@@ -258,9 +258,14 @@ function btEnsure(ta, tb) {
   const j0 = Math.floor(ta * BT_HZ), j1 = Math.ceil(tb * BT_HZ); let need = false;
   for (let j = j0; j <= j1; j++) if (!BT.S.has(j)) { need = true; break; }
   if (!need || escapeAt !== null) return;
-  if (!BT.objs) { BT.objs = []; char.traverse((o) => BT.objs.push(o)); BT.save = new Float64Array(BT.objs.length * 10); }
+  if (!BT.objs) { BT.objs = []; char.traverse((o) => BT.objs.push(o)); BT.save = new Float64Array(BT.objs.length * 42); }
+  // (everything she is in this frame is put back EXACTLY afterwards: each object's transform, local and world matrices as they stand (the
+  //  world ones are not recomputed: a pass may have moved a bone since the last updateMatrixWorld), its visibility, and the body proxy as it
+  //  stands (it is not rebuilt from her: rebuilding it here handed every later pass of the frame (the tentacles, the next frame's walls) a
+  //  different proxy than the build without the strands did; on PS1 the stomach wall then came in through her ear at ~56.5 s))
   const O = BT.objs, SV = BT.save, vis = O.map((o) => o.visible);
-  O.forEach((o, i) => { const b = i * 10; o.position.toArray(SV, b); o.quaternion.toArray(SV, b + 3); o.scale.toArray(SV, b + 7); });
+  O.forEach((o, i) => { const b = i * 42; o.position.toArray(SV, b); o.quaternion.toArray(SV, b + 3); o.scale.toArray(SV, b + 7); o.matrix.toArray(SV, b + 10); o.matrixWorld.toArray(SV, b + 26); });
+  const bpS = { a: BP.a.slice(), b: BP.b.slice(), box: BP.box.slice(), cc: BP.cc.slice(), m: BP.m.slice(), cl: BP.clusters.map((C) => [C.c.clone(), C.R]), t: BP.t };
   const n = BP.n, D = BP.defs;
   for (let j = j0; j <= j1; j++) { if (BT.S.has(j)) continue; const tt = j / BT_HZ;
     if (!btOn(tt)) { BT.S.set(j, null); continue; }
@@ -271,8 +276,8 @@ function btEnsure(ta, tb) {
         arr[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; arr[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; arr[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } });
     BT.S.set(j, { A, B });
   }
-  O.forEach((o, i) => { const b = i * 10; o.position.fromArray(SV, b); o.quaternion.fromArray(SV, b + 3); o.scale.fromArray(SV, b + 7); o.visible = vis[i]; });
-  char.updateMatrixWorld(true); if (BP.t !== null) updateBodyProxy();
+  O.forEach((o, i) => { const b = i * 42; o.position.fromArray(SV, b); o.quaternion.fromArray(SV, b + 3); o.scale.fromArray(SV, b + 7); o.matrix.fromArray(SV, b + 10); o.matrixWorld.fromArray(SV, b + 26); o.visible = vis[i]; });
+  BP.a.set(bpS.a); BP.b.set(bpS.b); for (let i = 0; i < 6; i++) BP.box[i] = bpS.box[i]; BP.cc.set(bpS.cc); BP.m.set(bpS.m); BP.clusters.forEach((C, k) => { C.c.copy(bpS.cl[k][0]); C.R = bpS.cl[k][1]; }); BP.t = bpS.t;
 }
 /* her capsules at time tt into A, B (lerped between the samples); box gets their bounds + radius. false: she is not there */
 function btAt(tt, A, B, box) {

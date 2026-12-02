@@ -45,7 +45,8 @@ function shotList(t, P) {
     ["Please (over the lip)", T_LUNGE - 0.01, () => { const h = headW(); return [pitPt(1.85, 0.25, 0.5).lerp(h, 0.45 * sm(T_LUNGE + 0.02, T_LUNGE + 0.24, t)), h]; }, 0],   // her hand out at us through the gap, then in half the way, so her face is not lost behind the arm   // her hand out at us through the gap
     ["Her eyes: the sky closes", T_POV - 0.25, () => [PIT.clone().addScaledVector(away, 0.95).addScaledVector(side, -0.1).add(up(-0.35)), her.clone().add(up(0.62))], 0],
     ["POV: the sky closes", T_POV, () => { const h = wp(R.head), f = new V(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_camQ)); return [h.clone().add(up(0.12)).addScaledVector(f, 0.2), h.clone().add(up(6)).addScaledVector(away, -0.9).addScaledVector(side, -0.6)]; }, 0],   // from just in front of her eyes (inside her head the lens looked through her fringe)
-    ["Her eyes: the light goes", T_POV + 0.22, () => [pitPt(1.84 - 0.1 * sm(T_POV + 0.22, T_SNAP, t), 0.3, 0.72), headW()], 0],   // down between the closing petals at her face   // down between the closing petals at her face
+    // ("Her eyes: the light goes", a lens down between the closing petals at her face from T_POV + 0.22, is gone: a muddle of petals for half a
+    //  second between her POV and the SNAP read as an unmotivated cut. Her POV now holds until the SNAP: the light goes from her eyes)
     ["SNAP", T_SNAP - 0.08, () => [PIT.clone().addScaledVector(away, 3.6).addScaledVector(side, -0.9).add(up(2.3)), PIT.clone().add(up(0.1))], 0],
     // Act IV: inside, every shot keeps her in frame and in clear sight (tools/cam_survey.js scores them); down the gullet the shots live in the
     // tube's own frame (tubeShot), rolled so her face reads upright, and cut between trailing her and meeting her as the walls work her down
@@ -164,7 +165,7 @@ function freeAlong(a, b, t, tol = 0, n = 14) { for (let i = 1; i <= n; i++) { _g
 /* staging: "clear" plays the ESSENTIAL shots (the fight at the lip as a few held takes); anything else plays every shot but the CLEAR_ONLY ones */
 const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last camp", "Her face: what's that?", "Creeping to the hole", "The poke (from the hole)", "It twitches (her face)", "ROAR", "ROAR: her face",
   "The run (toward us)", "The whip (from behind)", "The log", "Trip", "Dragged (clawing at the ground)", "The slash", "Wrist vine", "Wide: toward the lip", "Hanging on (her face)", "Shadow play: the fight at the lip",
-  "Under the lip (her face)", "The bite", "Please (over the lip)", "POV: the sky closes", "Her eyes: the light goes", "SNAP",
+  "Under the lip (her face)", "The bite", "Please (over the lip)", "POV: the sky closes", "SNAP",
   "Inside: the jaws shut", "The throat opens (from above)", "Down the gullet (trailing her)", "Stuck in the throat (her face)", "It takes her (trailing her)", "It lets up (her face)", "The slam (behind her)", "It pulls her down (her face)", "Forced through (from the stomach)", "Bones (her face)", "The squeeze (behind her)", "Her face: the ring closes", "Shoved on", "Clawing back up (her face)", "Losing it (her face)",
   "The valve: her shoulders", "The valve: her hips", "Forced through (her face)", "The duct (trailing her)", "The duct: where it goes", "The side chamber (her face)", "Torn away", "The folds (her face)", "The folds: deeper", "The choke (her face)", "Dragged on", "The last squeeze", "The last squeeze (her face)", "Her face: the second mouth", "The second mouth (from the stomach)",
   "The drop", "The pool", "Wide: where she is", "Pounding (her face)", "The grab: her wrist", "The machete", "The stab: it feels that", "Die, just die (her face)", "The walls close in", "The acid rises (wide)",

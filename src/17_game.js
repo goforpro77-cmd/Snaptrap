@@ -345,6 +345,7 @@ function frameBody(now, force) {
   const gutBeat = escapeAt === null ? Math.pow(Math.max(0, Math.sin(t * 2 * Math.PI * 1.4)), 8) * sm(T_IN, T_IN + 1, t) * (1 - sm(T_STILL - 0.5, T_STILL + 0.5, t)) : 0;
   post.uniforms.vigAmt.value = 0.45 + 0.35 * (escapeAt === null ? sm(T_TRIP, T_HANG, t) * (1 - sm(T_AFTER, T_AFTER + 1, t)) : 1 - sm(escapeAt, escapeAt + 2, t)) + 0.14 * beatV + 0.25 * sm(T_POV, T_SNAP, t) * (escapeAt === null ? 1 : 0) + 0.1 * gutBeat + 0.2 * (escapeAt === null ? sm(T_CLENCH, T_STILL, t) * (1 - sm(T_BLACK, T_AFTER, t)) : 0) + 0.15 * (escapeAt === null ? sm(T_BONES, T_BONES + 1, t) * (1 - sm(T_BONES_END, T_AFTER, t)) : 0);
   post.uniforms.pulseU.value = Math.max(beatV, 0.6 * gutBeat);
+  if (escapeAt === null && t < T_SNAP) fade = 1 - 0.42 * sm(T_POV + 0.12, T_SNAP - 0.02, t);   // her POV, held to the snap: the light goes as the crown closes over her (the cut to "Her eyes: the light goes" is gone)
   if (escapeAt !== null) {
     if (t >= snapT()) flash = reduceMotion ? 0 : Math.max(0, 1 - (t - snapT()) / 0.1) * 0.35;
     fade = 1 - 0.5 * sm(cardT(), cardT() + 1.2, t);

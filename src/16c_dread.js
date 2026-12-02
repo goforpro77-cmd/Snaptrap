@@ -30,10 +30,17 @@ function dreadCam(t, P) {
     cam.rotateY(a * 0.8 * (Math.sin(t * 1.3 + 2.0) + 0.5 * Math.sin(t * 3.7 + 0.3) + 0.25 * Math.sin(t * 11.3 + 1.7) * pn));
   }
 }
-/* her lamp's stutter: in 0.09 s slots, a slot drops out (to 0.1..0.3) with a chance that climbs with how bad it is */
+/* her lamp's stutter: now and then the lamp sputters -- a quick dip (~40 ms down) that eases back up over ~0.2 s, never a hard on/off
+   flip (0.09 s on/off slots strobed at 30 fps). In 0.3 s slots, each sputters with a chance that climbs with how bad it is; a dip goes
+   to 0.25..0.5 of full (a third as deep under reduced motion). Pure in scene time. */
 function lampStutter(t) {
   const bad = clamp(0.03 + 0.12 * gulSq(t) + 0.25 * sm(T_SLAM - 0.1, T_SLAM + 0.3, t) * (1 - sm(T_SLAM + 0.9, T_SLAM + 1.5, t)) + 0.2 * chokeSt(t) + 0.15 * sm(T_SPHINCTER, T_FALL, t), 0, 0.5);
-  const sl = Math.floor(t / 0.09), h = hash(sl, 733); return h < bad ? 0.1 + 0.2 * hash(sl, 734) : 1;
+  const SL = 0.3, s0 = Math.floor(t / SL); let k = 1;
+  for (let sl = s0 - 1; sl <= s0; sl++) { if (hash(sl, 733) >= 1.3 * bad) continue;
+    const t0 = sl * SL + 0.1 * hash(sl, 735), len = 0.2 + 0.1 * hash(sl, 736), u = (t - t0) / len; if (u <= 0 || u >= 1) continue;
+    const e = u < 0.2 ? sst(u / 0.2) : 1 - sst((u - 0.2) / 0.8), depth = (0.5 + 0.25 * hash(sl, 734)) * (reduceMotion ? 0.35 : 1);
+    k = Math.min(k, 1 - depth * e); }
+  return k;
 }
 function dreadLight(t) {
   if (!inGut(t)) return;
@@ -43,7 +50,7 @@ function dreadLight(t) {
   const lamp = tube ? lampStutter(t) : 1;
   gutLight.intensity *= (1 + 0.16 * b) * (1 - 0.55 * close) * lamp;                                          // the light dies as the ring closes
   gutLight2.intensity *= 1 + 0.2 * b;
-  if (herLamp.visible) herLamp.userData.lens.material.color.multiplyScalar(0.35 + 0.65 * lamp);
+  if (herLamp.visible) herLamp.userData.lens.material.color.multiplyScalar(0.35 + 0.65 * lamp);   // (the lens dims with it)
 }
 /* the earlier victims: [pocket, depth into its sac (0 mouth .. 1 bottom), spin, what] */
 const DREAD_REM = [[0, 0.8, 0.6, "strap"], [1, 0.85, 2.1, "compass"], [3, 0.75, 4.0, "boot"]];
