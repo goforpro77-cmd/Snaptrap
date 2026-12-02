@@ -40,7 +40,7 @@ function gutLamp(t, s) {
   const c = gulletCurve.getPointAt(clamp(s, 0, 1)), d = _gf2.copy(LAMP.p).sub(c), l = d.length(), lim = GUL_R * 0.55;   // kept inside the tube's core so it never sits in a wall
   if (l > lim) LAMP.p.copy(c).addScaledVector(d, lim / l);
   gutLight.position.copy(LAMP.p);
-  LAMP.k = (0.9 + 0.1 * Math.sin(t * 37) * Math.sin(t * 11.3)) * (1 - 0.35 * gulJolt(t)) * (0.7 + 0.3 * sm(-0.6, 0.6, afbm(t * 0.9, 777)));
+  LAMP.k = (0.94 + 0.06 * Math.sin(t * 13) * Math.sin(t * 5.3)) * (1 - 0.35 * gulJolt(t)) * (0.7 + 0.3 * sm(-0.6, 0.6, afbm(t * 0.9, 777)));
 }
 /* how far (x, y, z), grown by ext, stands out past the gullet's wall as the simulation has it this frame: the nearest ring to it (searched
    round ring i0), the wall's radius on its bearing (> 0: through the wall) */

@@ -258,9 +258,15 @@ function btEnsure(ta, tb) {
   const j0 = Math.floor(ta * BT_HZ), j1 = Math.ceil(tb * BT_HZ); let need = false;
   for (let j = j0; j <= j1; j++) if (!BT.S.has(j)) { need = true; break; }
   if (!need || escapeAt !== null) return;
-  if (!BT.objs) { BT.objs = []; char.traverse((o) => BT.objs.push(o)); BT.save = new Float64Array(BT.objs.length * 10); }
+  if (!BT.objs) { BT.objs = []; char.traverse((o) => BT.objs.push(o)); BT.save = new Float64Array(BT.objs.length * 45); BT.ord = []; }
+  // (everything she is in this frame is put back EXACTLY afterwards: each object's transform (its Euler too), local and world matrices as they stand (the
+  //  world ones are not recomputed: a pass may have moved a bone since the last updateMatrixWorld), its visibility, and the body proxy as it
+  //  stands (it is not rebuilt from her: rebuilding it here handed every later pass of the frame (the tentacles, the next frame's walls) a
+  //  different proxy than the build without the strands did; on PS1 the stomach wall then came in through her ear at ~56.5 s))
   const O = BT.objs, SV = BT.save, vis = O.map((o) => o.visible);
-  O.forEach((o, i) => { const b = i * 10; o.position.toArray(SV, b); o.quaternion.toArray(SV, b + 3); o.scale.toArray(SV, b + 7); });
+  O.forEach((o, i) => { const b = i * 45, r = o.rotation; o.position.toArray(SV, b); o.quaternion.toArray(SV, b + 3); o.scale.toArray(SV, b + 7); o.matrix.toArray(SV, b + 10); o.matrixWorld.toArray(SV, b + 26);
+    SV[b + 42] = r._x; SV[b + 43] = r._y; SV[b + 44] = r._z; BT.ord[i] = r._order; });
+  const bpS = { a: BP.a.slice(), b: BP.b.slice(), box: BP.box.slice(), cc: BP.cc.slice(), m: BP.m.slice(), cl: BP.clusters.map((C) => [C.c.clone(), C.R]), t: BP.t };
   const n = BP.n, D = BP.defs;
   for (let j = j0; j <= j1; j++) { if (BT.S.has(j)) continue; const tt = j / BT_HZ;
     if (!btOn(tt)) { BT.S.set(j, null); continue; }
@@ -271,8 +277,9 @@ function btEnsure(ta, tb) {
         arr[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; arr[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; arr[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } });
     BT.S.set(j, { A, B });
   }
-  O.forEach((o, i) => { const b = i * 10; o.position.fromArray(SV, b); o.quaternion.fromArray(SV, b + 3); o.scale.fromArray(SV, b + 7); o.visible = vis[i]; });
-  char.updateMatrixWorld(true); if (BP.t !== null) updateBodyProxy();
+  O.forEach((o, i) => { const b = i * 45, r = o.rotation; o.position.fromArray(SV, b); o.quaternion.fromArray(SV, b + 3); o.scale.fromArray(SV, b + 7); o.matrix.fromArray(SV, b + 10); o.matrixWorld.fromArray(SV, b + 26); o.visible = vis[i];
+    r._x = SV[b + 42]; r._y = SV[b + 43]; r._z = SV[b + 44]; r._order = BT.ord[i]; });   // (the Euler as it was, not re-derived from the quaternion: an equivalent but different triple (x -> pi - x, y and z flipped) sent every later 'rotation.x +=' somewhere else)
+  BP.a.set(bpS.a); BP.b.set(bpS.b); for (let i = 0; i < 6; i++) BP.box[i] = bpS.box[i]; BP.cc.set(bpS.cc); BP.m.set(bpS.m); BP.clusters.forEach((C, k) => { C.c.copy(bpS.cl[k][0]); C.R = bpS.cl[k][1]; }); BP.t = bpS.t;
 }
 /* her capsules at time tt into A, B (lerped between the samples); box gets their bounds + radius. false: she is not there */
 function btAt(tt, A, B, box) {
@@ -493,7 +500,7 @@ function rpDraw(G, s, f, t) {
   // carried by its anchors onto her slides round her instead of being pushed out node by node to either side of a limb
   const her = char.visible && BP.t === strandNow, hb = BP.box;
   const near = her && !(Math.min(_rpA.x, _rpB.x) > hb[3] + 0.6 || Math.max(_rpA.x, _rpB.x) < hb[0] - 0.6 || Math.min(_rpA.y, _rpB.y) > hb[4] + 0.6 || Math.max(_rpA.y, _rpB.y) < hb[1] - 0.6 || Math.min(_rpA.z, _rpB.z) > hb[5] + 0.6 || Math.max(_rpA.z, _rpB.z) < hb[2] - 0.6);
-  for (let it = 0; it < (near ? 4 : 0); it++) {
+  for (let it = 0; it < (near ? (s.lod ? 2 : 4) : 0); it++) {   // (2 passes for a rope over 2.2 m from the lens: a mm there is not a pixel)
     strandCollide(s, P, 1, n - 2, false, true);
     if (her) for (let j = 0; j < n - 1; j++) { if (j === kb) continue; const o = j * 3;
       for (const u of SEG_U) { const mx = P[o] + (P[o + 3] - P[o]) * u, my = P[o + 1] + (P[o + 4] - P[o + 1]) * u, mz = P[o + 2] + (P[o + 5] - P[o + 2]) * u;
@@ -521,6 +528,7 @@ function rpBeads(s, t, f, list) {
     const vx = D[b + 3], vy = D[b + 4], vz = D[b + 5], sp = Math.hypot(vx, vy, vz) || 1, r = s.r0 * 0.8; list.push(x, y, z, r, r * (1 + Math.min(2.5, 0.25 * sp)), vx / sp, vy / sp, vz / sp, ...s.col); }
 }
 const G_DRAW = { prev: null };
+const _strFr = new THREE.Frustum(), _strM = new THREE.Matrix4(), _strSph = new THREE.Sphere();
 const _rr = { t: new V(), n: new V(), b: new V() }, _sUp = new V(0, 1, 0), _sX = new V(1, 0, 0);
 function writeStrand(s) {
   const Pg = strandMesh.geometry.attributes.position.array, Ng = strandMesh.geometry.attributes.normal.array, n = s.n, p = s.p, R = s.rad;
@@ -547,7 +555,9 @@ function updateStrands(t) {
     s.vis = true; updateMawStrand(s, t, seek, steps, dt); s.wasVis = true; writeStrand(s);
     if (s.broken) for (const j of [STR_H - 1, STR_H]) { const r = s.r0 * 1.1; beads.push(s.p[j * 3], s.p[j * 3 + 1], s.p[j * 3 + 2], r, r * 1.3, 0, 1, 0, ...s.col); }
   }
-  // the ropes, group by group
+  // the ropes, group by group (the lens's view as it is now, a little wider: what it cannot see is not drawn)
+  cam.updateMatrixWorld(); _strM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _strFr.setFromProjectionMatrix(_strM);
+  for (const pl of _strFr.planes) pl.constant += 0.35;
   const x = t * RP_HZ, kA = Math.floor(x + 1e-9), f = x - kA; let simMs = 0;
   for (const G of RG) {
     const on = G.list.some((s) => SETS[s.set](t)) && t >= G.t0 && t <= G.t1;
@@ -555,9 +565,14 @@ function updateStrands(t) {
     const ts = performance.now(); rpAdvance(G, kA + 1); simMs += performance.now() - ts; G_DRAW.prev = G.prev; const ff = kA + 1 > G.k1 || kA < G.k0 ? 1 : f;
     for (const s of G.list) {
       let vis = SETS[s.set](t);
-      if (vis && s.set.startsWith("gut")) { s.A(_sa); s.B(_sb); const cp = cam.position; if (_sa.distanceTo(cp) < 0.5 || _sb.distanceTo(cp) < 0.5) vis = false; }   // the labyrinth's webs: none across the lens
-      s.vis = vis; if (!vis) { writeStrand(s); continue; }
-      rpDraw(G, s, ff, t); writeStrand(s); rpBeads(s, t, ff, beads);
+      if (vis) { s.A(_sa); s.B(_sb); const cp = cam.position;
+        if (s.set.startsWith("gut") && (_sa.distanceTo(cp) < 0.5 || _sb.distanceTo(cp) < 0.5)) vis = false;   // the labyrinth's webs: none across the lens
+        // (the drawn pass is the strands' main cost: a rope the lens cannot see (outside the view, with a margin for its sag and the shake
+        //  that comes after this pass) is not drawn this frame. The simulation above is untouched, so this is seek-safe)
+        else { _sp.copy(_sa).add(_sb).multiplyScalar(0.5); _strSph.center.copy(_sp); _strSph.radius = 0.5 * _sa.distanceTo(_sb) + 0.45; if (!_strFr.intersectsSphere(_strSph)) vis = false;
+          s.lod = _sp.distanceTo(cp) > 2.2 ? 1 : 0; } }
+      if (!vis) { if (s.vis || seek) { s.vis = false; writeStrand(s); } continue; }
+      s.vis = true; rpDraw(G, s, ff, t); writeStrand(s); rpBeads(s, t, ff, beads);
     }
   }
   strandMesh.geometry.attributes.position.needsUpdate = true; strandMesh.geometry.attributes.normal.needsUpdate = true;

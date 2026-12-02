@@ -81,7 +81,7 @@ function applySky(t, real) {
   duskFill.intensity = dusk ? 0.22 * (1 - inside) : 0;
   // the lantern: steady, then on its side, then guttering out in the aftermath
   let lamp = L[2] * (0.92 + 0.08 * Math.sin(real * 23) * Math.sin(real * 7.1));
-  if (escapeAt === null && t > T_AFTER + 0.8) { const g = sm(T_AFTER + 0.8, T_AFTER + 2.6, t); lamp *= (1 - g) * (0.6 + 0.4 * Math.abs(Math.sin(real * 31 * (1 + g * 4)))); }
+  if (escapeAt === null && t > T_AFTER + 0.8) { const g = sm(T_AFTER + 0.8, T_AFTER + 2.6, t); lamp *= (1 - g) * (0.62 + 0.38 * sm(-0.45, 0.45, afbm(real * (2.2 + 3 * g), 919))); }   // guttering: an uneven waver, slow enough to read (|sin(real * 155)| strobed at 30 / 60 fps)
   lampLight.intensity = lamp; lantern.userData.core.visible = lamp > 0.05;
   // the pit's own glow catches her once she is near the lip: a soft fill that follows her, never on the ground
   const near = escapeAt === null ? sm(T_EDGE - 0.4, T_HANG, t) * (1 - sm(T_SNAP, T_SNAP + 0.1, t)) : sm(T_EDGE - 0.4, T_HANG, Math.min(t, escapeAt)) * (1 - sm(escapeAt + 0.5, escapeAt + 1.5, t));
