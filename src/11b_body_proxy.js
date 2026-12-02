@@ -242,7 +242,7 @@ const GD = { n: new V() }, THROAT_FLOOR = -3.36, GUL_IN = GUL_R * (1 - 0.105), C
 function gutDepth(x, y, z, tt) {
   let best = -1e9, nx = 0, ny = 0, nz = 0;
   const shut = tt < T_GULP - 0.1;                                         // the throat is shut under the funnel until the gulp: a floor
-  if (tt < T_GULP + 1.2 && y > -3.62 && y < 0) {                         // the bottom of the funnel
+  if (tt < T_GULP + THROAT_X + 1.2 && y > -3.62 && y < 0) {                         // the bottom of the funnel
     const dx = x - PIT.x, dz = z - PIT.z, h = Math.hypot(dx, dz) || 1e-6; let d = funnelR(y) - 0.07 - h;
     if (d > best) { best = d; nx = -dx / h; ny = 0; nz = -dz / h; }
     if (shut && y - THROAT_FLOOR < best) { best = y - THROAT_FLOOR; nx = 0; ny = 1; nz = 0; }

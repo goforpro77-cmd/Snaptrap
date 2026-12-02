@@ -13,7 +13,8 @@
      sphJunction): the gullet's first rows bend onto it, the funnel ends on it (it used to end 7 cm lower, a ledge round a tilted tube);
    * the CARDIA'S NECK is sewn to the gullet's end ring as the gullet has it THIS frame (stoNeckLive), not its rest shape. ---------- */
 const COL_SA = LOOK.ps1 ? 3 : 8, COL_NE = LOOK.ps1 ? 5 : 11, COL_NP = COL_NE + 2, COL_EMB = LOOK.ps1 ? -0.01 : -0.005, COL_FIL = 0.035;
-const THR_YJ = -3.55, THR_W = 8;                                               // where the funnel ends and the gullet starts; the gullet rows that bend onto it
+const THR_YJ = -3.55, THR_W = 8; let JUNC_PAD = 0;   // (JUNC_PAD: extra room the weld leaves her while the throat chews at her, set by sphUpdate)
+                                              // where the funnel ends and the gullet starts; the gullet rows that bend onto it
 const SPH_SX0 = 0.012;                                                         // the thinnest a lobe is squeezed (m, its radial semi-axis)
 /* wall columns by bearing: a sorted list of each column's bearing, and for a bearing the two columns either side and the share between */
 function sphColumns(az) {
@@ -64,6 +65,9 @@ function sphCollar(S) {
   return S.collar;
 }
 const _cv = new V();
+/* the ring chewing at her (10_pose throatChew / sphChew / chewDrag, set by sphUpdate): bite bunches the pads up along her, dy drags the lip
+   along with her (down the tube as she lurches on, back up as she slips), roll turns the creases round a little with each pump */
+const CW = { bite: 0, dy: 0, roll: 0 };
 function sphCollarUpdate(S, open) {
   const C = S.collar || sphCollar(S), g = S.ring, n = C.n, NA = C.NA, mesh = C.mesh; mesh.visible = g.visible; if (!g.visible) return;
   const P = mesh.geometry.attributes.position.array, y0 = S.y0, ch = g.children; g.updateMatrixWorld();
@@ -72,16 +76,16 @@ function sphCollarUpdate(S, open) {
     body = gutS.body && BP.t !== null, bx = BP.box, gp = g.position;
   const near = body && !(gp.x < bx[0] - 0.6 || gp.x > bx[3] + 0.6 || gp.y < bx[1] - 0.6 || gp.y > bx[4] + 0.6 || gp.z < bx[2] - 0.6 || gp.z > bx[5] + 0.6), lens = cam.position, lensNear = lens.distanceTo(gp) < 0.9;
   for (let a = 0; a <= NA; a++) {
-    const az = a / NA * 2 * Math.PI, u = a / NA * n, i0 = Math.floor(u) % n, i1 = (i0 + 1) % n, fr = u - Math.floor(u), cw = 0.5 - 0.5 * Math.cos(Math.PI * fr), crease = Math.pow(Math.sin(Math.PI * fr), 2);
+    const az = a / NA * 2 * Math.PI, u = a / NA * n, i0 = Math.floor(u) % n, i1 = (i0 + 1) % n, fr = u - Math.floor(u), cw = 0.5 - 0.5 * Math.cos(Math.PI * fr), crease = Math.pow(Math.sin(Math.PI * (fr + CW.roll)), 2);   // (the creases roll round as it works at her)
     const m0 = ch[i0], m1 = ch[i1], in0 = Math.hypot(m0.position.x, m0.position.z) - 0.96 * m0.scale.x, in1 = Math.hypot(m1.position.x, m1.position.z) - 0.96 * m1.scale.x;
     const Mc = C.map[a], wR = (y) => lerp(S.colR(Mc[0], y), S.colR(Mc[1], y), Mc[2]);   // (the wall columns either side of this bearing, worked out once)
     const rP = a === NA ? C.rP[0] : wR(S.y0), rT = a === NA ? C.rT[0] : wR(yT), rB = a === NA ? C.rB[0] : wR(yB);
     const shut = 1 - sm(0.05, 0.3, open);                                   // (shut, the pads meet in a smooth pucker: the creases between them read from up the tube as a star round a dark hole)
-    let inR = Math.min(lerp(in0, in1, cw) + (0.006 * (1 - shut) + 0.03 * open) * crease, rP - 0.02), hv = lerp(m0.scale.y, m1.scale.y, cw) * (1 - 0.22 * (1 - 0.7 * shut) * crease);
+    let inR = Math.min(lerp(in0, in1, cw) + (0.006 * (1 - shut) + 0.03 * open) * crease, rP - 0.02), hv = lerp(m0.scale.y, m1.scale.y, cw) * (1 - 0.22 * (1 - 0.7 * shut) * crease) * (1 + 0.55 * CW.bite);   // (each bite bunches the pads up along her)
     inR = Math.max(inR * (1 - 0.6 * shut), 0.0015);
     if (near || lensNear) {                                                    // the lip never on her (nor on the lens): out along its bearing until it is clear
       const ca = Math.cos(az), sa = Math.sin(az), rp0 = rP + COL_EMB;   // (the lip and the pad either side of it: every point of the profile that can stand off the wall)
-      const pt = (r, th) => { const y = y0 + (th > 0 ? hv : Math.min(hv, y0 - yB - 0.012)) * Math.sin(th), rw = wR(y) + COL_EMB, rr = rw - (rw - r) * Math.pow(Math.cos(th), 0.8); return g.localToWorld(_cv.set(ca * rr, y, sa * rr)); };
+      const pt = (r, th) => { const y = clamp(y0 + (th > 0 ? hv : Math.min(hv, y0 - yB - 0.012)) * Math.sin(th) + CW.dy * Math.pow(Math.cos(th), 1.5), yB + 0.004, yT - 0.004), rw = wR(y) + COL_EMB, rr = rw - (rw - r) * Math.pow(Math.cos(th), 0.8); return g.localToWorld(_cv.set(ca * rr, y, sa * rr)); };
       const ok = (p) => (!near || p.x < bx[0] - 0.03 || p.x > bx[3] + 0.03 || p.y < bx[1] - 0.03 || p.y > bx[4] + 0.03 || p.z < bx[2] - 0.03 || p.z > bx[5] + 0.03 || bodySD(p.x, p.y, p.z) >= 0.008) && (!lensNear || p.distanceTo(lens) >= LOBE_LENS);   // (her box first: most of the ring is nowhere near her)
       const clear = (r) => { for (let k = 1; k < COL_NE - 1; k++) if (!ok(pt(r, Math.PI / 2 - Math.PI * k / (COL_NE - 1)))) return false; return true; };   // (every row of the profile, as drawn)
       const inBox = (p) => !(p.x < bx[0] - 0.12 || p.x > bx[3] + 0.12 || p.y < bx[1] - 0.12 || p.y > bx[4] + 0.12 || p.z < bx[2] - 0.12 || p.z > bx[5] + 0.12);
@@ -93,7 +97,7 @@ function sphCollarUpdate(S, open) {
     const put = (p, r, y) => { const o = base + p * 3; P[o] = ca * r; P[o + 1] = y; P[o + 2] = sa * r; };
     const hvB = Math.min(hv, y0 - yB - 0.012);                                // (the throat's pads are flat underneath, down onto the junction)
     put(0, rT + COL_EMB, yT);
-    for (let k = 0; k < COL_NE; k++) { const th = Math.PI / 2 - Math.PI * k / (COL_NE - 1), c = Math.cos(th), y = y0 + (th > 0 ? hv : hvB) * Math.sin(th), rw = (k === 0 || k === COL_NE - 1 || (k === (COL_NE >> 1)) ? (k === (COL_NE >> 1) ? rP : wR(y)) : wR(y)) + COL_EMB; put(k + 1, rw - (rw - Math.min(inR, rw)) * Math.pow(c, 0.8), y); }   // (each point stands off the wall as it is at its own height)   // (0.8: a fuller pad than an ellipse)
+    for (let k = 0; k < COL_NE; k++) { const th = Math.PI / 2 - Math.PI * k / (COL_NE - 1), c = Math.cos(th), y = clamp(y0 + (th > 0 ? hv : hvB) * Math.sin(th) + CW.dy * Math.pow(c, 1.5), yB + 0.004, yT - 0.004), rw = (k === 0 || k === COL_NE - 1 || (k === (COL_NE >> 1)) ? (k === (COL_NE >> 1) ? rP : wR(y)) : wR(y)) + COL_EMB; put(k + 1, rw - (rw - Math.min(inR, rw)) * Math.pow(c, 0.8), y); }   // (each point stands off the wall as it is at its own height)   // (0.8: a fuller pad than an ellipse)
     put(COL_NP - 1, rB + COL_EMB, yB);
   }
   const geo = mesh.geometry, UV = geo.attributes.uv.array;
@@ -119,7 +123,7 @@ function sphJunction() {
   const gp = gullet.geometry.attributes.position, P = gp.array, near = gutS.body && BP.t !== null && BP.box[1] < THR_YJ + 0.2 && BP.box[4] > THR_YJ - 0.6;
   for (let r = 0; r <= THR_W; r++) { const w = 1 - sst(r / THR_W);
     for (let j = 0; j < cols; j++) { const o = (r * cols + j) * 3, d = j * 3; let x = WS[o] + (J[d] - WS[j * 3]) * w, y = WS[o + 1] + (J[d + 1] - WS[j * 3 + 1]) * w, z = WS[o + 2] + (J[d + 2] - WS[j * 3 + 2]) * w;
-      if (near && w > 0) { const d0 = bodySD(WS[o], WS[o + 1], WS[o + 2]); if (d0 < 0.1) { const d1 = bodySD(x, y, z), tight = clamp((0.1 - d0) / 0.05, 0, 1), k = d1 < d0 ? clamp((d1 - GUL_MG) / 0.04, 0, 1) : d1 > d0 + 0.003 ? 1 - tight : 1;
+      if (near && w > 0) { const d0 = bodySD(WS[o], WS[o + 1], WS[o + 2]); if (d0 < 0.1) { const d1 = bodySD(x, y, z), tight = clamp((0.1 - d0) / 0.05, 0, 1), k = d1 < d0 ? clamp((d1 - GUL_MG - 0.02 * JUNC_PAD) / 0.04, 0, 1) : d1 > d0 + 0.003 ? 1 - tight : 1;
           x = WS[o] + (x - WS[o]) * k; y = WS[o + 1] + (y - WS[o + 1]) * k; z = WS[o + 2] + (z - WS[o + 2]) * k; } }   // where she is in the junction the tube keeps its own wrap round her: the weld takes it neither onto her nor off her
       P[o] = x; P[o + 1] = y; P[o + 2] = z; } }
   { const rows = THR_W + 2, n = rows * cols * 3, N = gullet.geometry.attributes.normal.array, tmp = sphJunction.n || (sphJunction.n = new Float32Array(n));
@@ -170,7 +174,9 @@ const SPH_SEEN = { thr: null, car: null };
 function sphUpdate(t) {
   const c = cam.position, her = char.visible && BP.t !== null ? BP.box : null;
   for (const k of ["thr", "car"]) { const S = SPHW[k], g = S.ring, near = her && !(g.position.y < her[1] - 1 || g.position.y > her[4] + 1), lt = SPH_SEEN[k];
-    if (near || c.distanceTo(g.position) < 3.5 || lt === null || Math.abs(t - lt) > 0.25) { sphCollarUpdate(S, k === "thr" ? gutS.thrSpr.x : gutS.carSpr.x); if (k === "thr") sphJunction(); SPH_SEEN[k] = t; }
+    if (near || c.distanceTo(g.position) < 3.5 || lt === null || Math.abs(t - lt) > 0.25) {
+      const ce = escapeAt === null ? chewEnv(k, t) : 0; CW.bite = ce > 0 ? chewAt(k, t) : 0; CW.dy = ce > 0 ? -0.045 * chewDrag(k, t) : 0; CW.roll = ce > 0 ? 0.12 * ce * Math.sin(1.7 * pumpX(t)) : 0;
+      sphCollarUpdate(S, k === "thr" ? gutS.thrSpr.x : gutS.carSpr.x); if (k === "thr") { JUNC_PAD = escapeAt === null ? chewEnv("thr", t) : 0; sphJunction(); } SPH_SEEN[k] = t; }
     else S.collar.mesh.visible = g.visible; }
   teethSkin();                                                                // (every frame: it undoes pitAnim's whole-ring stretch)
 }

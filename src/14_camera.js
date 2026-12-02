@@ -53,7 +53,9 @@ function shotList(t, P) {
     ["The throat opens (from above)", T_GULP - 0.1, () => { const th = PIT.clone().setY(-3.05).addScaledVector(away, 0.2), dive = sm(T_GULP + 0.05, T_GULP + 0.5, t);
       return [gutSafe(th.clone().addScaledVector(away, 0.05).addScaledVector(side, 0.12).add(up(1.05)).lerp(PIT.clone().setY(-2.5).addScaledVector(away, 0.05), dive), t), her.clone().addScaledVector(away, 0.3 * (1 - dive)).add(up(0.3 - 0.25 * dive))]; }, 0],   // straight down on her face on the shut ring; when it parts the lens dives after her
     ["Down the gullet (trailing her)", T_GULP + 0.55, () => tubeShot(t, 1.55, 0.12, 0, 0.45, true), 0],
-    ["The squeeze (behind her)", T_SQUEEZE - 0.5, () => tubeShot(t, 1.35 - 0.15 * sm(T_SQUEEZE - 0.5, T_SQUEEZE + 0.3, t), 0.06, 0.1, 0.7, true), 0],   // closer, off the axis, creeping in as the ring clamps
+    ["Stuck in the throat (her face)", T_GULP + 1.15, () => tubeShot(t, 1.05, 0.3, 0.06, 0.82, true), 0],   // up in the funnel over the ring: her face under it, her hand reaching past the lens for the way out
+    ["It takes her (trailing her)", T_GULP + 2.62, () => tubeShot(t, 1.5, 0.14, 0.02, 0.5, true), 0],   // the ring bites down and she is lurched through it
+    ["The squeeze (behind her)", T_SQUEEZE - 0.12, () => tubeShot(t, 1.35 - 0.15 * sm(T_SQUEEZE - 0.12, T_SQUEEZE + 0.3, t), 0.06, 0.1, 0.7, true), 0],   // (once the throat's last bite has lurched her through: before it, the lens would sit in the ring over her)   // closer, off the axis, creeping in as the ring clamps
     ["Her face: the ring closes", T_SQUEEZE + 0.3, () => tubeShot(t, 1.0, 0.24, 0.04, 0.74, true), 0],   // held in it, beat after beat
     ["Shoved on", T_SHOVE - 0.05, () => tubeShot(t, 1.12 + 0.1 * sm(T_SHOVE, T_BRACE, t), 0.3, -0.14, 0.62, true), 0],   // up the tube and off to the side, on her face and the wall that shoves her (it was from under her boots, looking up her legs)
     // the staged swallow, all from inside the tube and on her face: she claws up at us, it takes her back down away from us, the last squeeze
@@ -69,12 +71,16 @@ function shotList(t, P) {
     ["Torn away", ductBeatT(4) - 0.06, () => tubeShot(t, 1.25, 0.18, 0.04, 0.72, true, herS(ductBeatT(4) - 0.06) + 0.35 / GUL_LEN), 0],   // the lens stays at the chamber; the duct takes her on down
     ["The folds (her face)", T_FOLDS + 0.35, () => tubeShot(t, 1.0, 0.2, 0.06, 0.78, true), 0],
     ["The folds: deeper", T_FOLDS + 1.35, () => tubeShot(t, 1.45, 0.25, -0.05, -0.25, true), 0],   // past her into the mist and the hanging folds
+    ["It lets up (her face)", T_RELIEF + 0.3, () => tubeShot(t, 1.05, 0.24, 0.05, 0.8, true), 0],   // the walls go slack: she gasps and crawls back up at us
+    ["The slam (behind her)", T_SLAM - 0.3, () => tubeShot(t, 1.55, 0.18, 0.04, 0.62, true, herS(T_SLAM - 0.3)), 0],   // the lens held where she got to: the ring comes down behind her and she is driven away from us
     ["The choke (her face)", T_CHOKE - 0.1, () => tubeShot(t, 0.86, 0.27, 0.03, 0.8, true), 0],   // it shuts on all of her
-    ["Dragged on", T_CHOKE + 1.28, () => tubeShot(t, 1.35, 0.22, -0.05, 0.25, true), 0],   // her face low in frame, the tube opening on ahead of her
+    ["Dragged on", T_UNCHOKE - 0.02, () => tubeShot(t, 1.35, 0.22, -0.05, 0.25, true), 0],   // her face low in frame, the tube opening on ahead of her
     ["The last squeeze", T_CARDIA - 0.08, () => { const sh = tubeShot(t, 1.15, 0.26, 0.06, 0.5, true); sh[1].lerp(headW(), 0.75); return sh; }, 0],   // the ring on her shoulders drives her chin down: from up the tube onto her bowed head and the ring (aimed at her head: the tube's centre line put her at the frame's edge)
     ["The last squeeze (her face)", T_CARDIA + 2 * GUL_BEAT2 + 0.2, () => { const sh = tubeShot(t, 1.0 + 0.08 * sm(T_CARDIA, T_SPHINCTER, t), 0.32, 0.1, 0.9, true); sh[1].lerp(headW(), 0.6); return sh; }, 0],   // her face comes up as it rides down onto her hips (it framed the crown of her head for two seconds)
     ["Her face: the second mouth", T_SPHINCTER - 0.1, () => tubeShot(t, 1.3, 0.12, 0, 0.62, true), 0],
     ["The second mouth (from the stomach)", T_SPHINCTER + 0.18, () => [STO.clone().addScaledVector(away, 0.1).addScaledVector(side, 0.5).add(up(0.1)), STO_TOP.clone().add(up(0.05)).lerp(her, 0.5)], 0],   // low in the chamber, up through the ring as she is pushed through it (from above she is gone behind the lobes by now)
+    ["It pulls her down (her face)", T_SPHINCTER + 1.0, () => { const sh = tubeShot(t, 1.1, 0.28, 0.06, 0.85, true); sh[1].lerp(headW(), 0.5); return sh; }, 0],   // the chew: her face up the tube, braced on the walls against it
+    ["Forced through (from the stomach)", T_FALL - 0.55, () => [stoCam(0.25, 0.95, -0.12, t), STO_TOP.clone().add(up(0.05)).lerp(her, 0.2)], 0],   // the mouth bites down once more and spits her out into the chamber
     ["The drop", T_FALL + 0.15, () => [STO.clone().addScaledVector(away, -0.45).addScaledVector(side, 0.75).add(up(-0.3 + 0.1 * sm(T_FALL, T_SPLASH, t))), her.clone().add(up(0.1))], 0.25],   // the same lens tilts down with her into the pool
     ["The pool", T_SPLASH + 0.3, () => [her.clone().addScaledVector(side, 0.8).addScaledVector(away, 0.4).setY(poolYAt(t) + 0.32), her.clone().add(up(0.3))], 0],
     ["Wide: where she is", T_POUND - 0.5, () => [STO.clone().addScaledVector(away, 0.82).addScaledVector(side, 0.42).add(up(0.38)), her.clone().add(up(0.3))], 0],
@@ -86,6 +92,7 @@ function shotList(t, P) {
     ["The machete", T_STAB - 0.52, () => [MACH_REST.clone().addScaledVector(side, 0.5).addScaledVector(away, 0.45).add(up(0.38)), MACH_REST.clone().add(up(0.1)).lerp(her.clone().add(up(0.45)), 0.5)], 0],
     ["The stab: it feels that", T_STAB - 0.05, () => [stoCam(-0.2, -0.84, -0.06, t), face(0.75, 0.45)], 0],
     ["Die, just die (her face)", T_STAB + 0.22, () => [stoCam(-1.14 + 0.05 * sm(T_STAB + 0.22, T_CLENCH, t), -0.42, 0.22, t), face(0.8, 0.45)], 0],
+    ["Bones (her face)", T_STAB + 1.4, () => [stoCam(-1.08, -0.5, 0.3 + 0.06 * sm(T_STAB + 1.4, T_CLENCH, t), t), face(0.8, 0.45)], 0],   // the quiet before the clench: she looks round the chamber (every lens wider than this is behind her: she faces the wall)
     ["The walls close in", T_CLENCH + 0.1, () => [stoCam(-0.6 + 0.12 * sm(T_CLENCH + 0.1, TNB.roll0, t), 0.9, Math.max(-0.1, pool + 0.24), t), face(0.6, 0.3)], 0],   // side on to the haul: she looks back over this shoulder at what has her ankles
     ["The acid rises (wide)", T_FLOOD - 0.3, () => [stoCam(0.38 - 0.08 * sm(T_FLOOD - 0.3, T_RISE + 1.0, t), 0.8, pool + 0.3, t), face(0.7, 0.35)], 0],   // she has rolled over and sat up, facing the far end: three-quarter front, off the line of the ankle tentacles
     ["Chin up (at the surface)", T_RISE + 0.75, () => [stoCam(0.22, -0.6, pool + 0.15, t), headW()], 0],
@@ -158,7 +165,7 @@ function freeAlong(a, b, t, tol = 0, n = 14) { for (let i = 1; i <= n; i++) { _g
 const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last camp", "Her face: what's that?", "Creeping to the hole", "The poke (from the hole)", "It twitches (her face)", "ROAR", "ROAR: her face",
   "The run (toward us)", "The whip (from behind)", "The log", "Trip", "Dragged (clawing at the ground)", "The slash", "Wrist vine", "Wide: toward the lip", "Hanging on (her face)", "Shadow play: the fight at the lip",
   "Under the lip (her face)", "The bite", "Please (over the lip)", "POV: the sky closes", "Her eyes: the light goes", "SNAP",
-  "Inside: the jaws shut", "The throat opens (from above)", "Down the gullet (trailing her)", "The squeeze (behind her)", "Her face: the ring closes", "Shoved on", "Clawing back up (her face)", "Losing it (her face)",
+  "Inside: the jaws shut", "The throat opens (from above)", "Down the gullet (trailing her)", "Stuck in the throat (her face)", "It takes her (trailing her)", "It lets up (her face)", "The slam (behind her)", "It pulls her down (her face)", "Forced through (from the stomach)", "Bones (her face)", "The squeeze (behind her)", "Her face: the ring closes", "Shoved on", "Clawing back up (her face)", "Losing it (her face)",
   "The valve: her shoulders", "The valve: her hips", "Forced through (her face)", "The duct (trailing her)", "The duct: where it goes", "The side chamber (her face)", "Torn away", "The folds (her face)", "The folds: deeper", "The choke (her face)", "Dragged on", "The last squeeze", "The last squeeze (her face)", "Her face: the second mouth", "The second mouth (from the stomach)",
   "The drop", "The pool", "Wide: where she is", "Pounding (her face)", "The grab: her wrist", "The machete", "The stab: it feels that", "Die, just die (her face)", "The walls close in", "The acid rises (wide)",
   "Chin up (at the surface)", "The surface closes (from above)", "Under", "Later: the chamber, flooded", "Aftermath: the lantern", "Aftermath: wide, it waits"]);

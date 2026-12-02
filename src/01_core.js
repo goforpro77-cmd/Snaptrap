@@ -25,15 +25,28 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       // stages (the ring clamps and holds her, she is shoved on, she braces and claws back up and loses it), the valve (a collar of muscle that clamps
       // on her shoulders, then her hips, and forces her through), the labyrinth (a ridged duct that contracts round her and opens, a side chamber,
       // the folds, the choke), the last squeeze into the cardia, the second mouth, the stomach, the pool, the pounding, the machete, the clench, the dark
-      T_IN = 19.35, T_GULP = 20.15, T_SQUEEZE = 21.55, T_SHOVE = 23.1, T_BRACE = 24.3, T_SLIP = 25.4,
-      T_VALVE = 26.6, T_DUCT = 29.0, T_POCKET = 30.6, T_FOLDS = 32.4, T_CHOKE = 34.2, T_CARDIA = 36.3,
-      // everything from the second mouth on is 9.0 s later than before the labyrinth (it was 30.1 .. 53.4), plus CARDIA_X: the last squeeze
-      // into the cardia is two pumps of the gullet (2 x GUL_BEAT2 0.7 s) longer, so the ring rides down her one body part per pump
-      // (shoulders, chest, waist, hips, legs; 10_pose.js PUMP API). Set CARDIA_X = 0 to get the old timing back.
-      CARDIA_X = 1.4,
-      T_SPHINCTER = 38.3 + CARDIA_X, T_FALL = 39.1 + CARDIA_X, T_SPLASH = 39.45 + CARDIA_X, T_POUND = 40.4 + CARDIA_X, T_STAB = 42.0 + CARDIA_X, T_CLENCH = 43.3 + CARDIA_X,
-      T_FLOOD = 44.5 + CARDIA_X, T_STILL = 47.0 + CARDIA_X, T_BLACK = 48.0 + CARDIA_X, T_BONES = 48.8 + CARDIA_X, T_BONES_END = 52.4 + CARDIA_X, T_AFTER = 53.0 + CARDIA_X,
-      T_CARD = 56.0 + CARDIA_X, T_STATS = 58.0 + CARDIA_X, T_END = 62.4 + CARDIA_X,
+      T_IN = 19.35, T_GULP = 20.15,
+      // the swallow's pacing (each _X is seconds added at one beat; every later constant moves with it; 0 restores the old timing):
+      //   THROAT_X  stuck in the throat: its ring chews at her for three more pumps (THR_P), her hand still reaching back up for the light
+      //   RELIEF_X  false relief in the labyrinth (T_RELIEF, after the folds): the walls go slack, she gasps and crawls back up a little,
+      //             then the next ring slams down behind her and drives her on into the choke
+      //   CHOKE_X   the choke's one long, total squeeze is held this much longer (the sound drops to her heart and the flesh creaking)
+      //   CARDIA_X  the last squeeze into the cardia is two pumps of the gullet (2 x GUL_BEAT2 0.7 s) longer, so the ring rides down her one
+      //             body part per pump (shoulders, chest, waist, hips, legs; 10_pose.js PUMP API)
+      //   CHEW_X    the cardia chews her through: it opens on her feet, works at her in six pumps (CHEW_P), her legs hanging through into the
+      //             stomach, stuck, slipping back, lurching, before the rest of her is forced through and drops (10_pose.js sphChew)
+      //   STO_X     the stomach, before the clench: a quiet moment after the stab where she takes in where she is, before the walls move
+      THROAT_X = 2.0, RELIEF_X = 1.8, CHOKE_X = 1.0, CARDIA_X = 1.4, CHEW_X = 2.35, STO_X = 1.5,
+      T_SQUEEZE = 21.55 + THROAT_X, T_SHOVE = 23.1 + THROAT_X, T_BRACE = 24.3 + THROAT_X, T_SLIP = 25.4 + THROAT_X,
+      T_VALVE = 26.6 + THROAT_X, T_DUCT = 29.0 + THROAT_X, T_POCKET = 30.6 + THROAT_X, T_FOLDS = 32.4 + THROAT_X, T_RELIEF = 33.8 + THROAT_X,
+      T_CHOKE = 34.2 + THROAT_X + RELIEF_X, T_CARDIA = 36.3 + THROAT_X + RELIEF_X + CHOKE_X,
+      T_SLAM = T_RELIEF + RELIEF_X - 0.1, T_UNCHOKE = T_CHOKE + 1.3 + CHOKE_X,   // the ring that ends the relief slams down behind her; the choke lets go
+      // from the second mouth on, everything is 9.0 s later than before the labyrinth (it was 30.1 .. 53.4), plus the pacing above
+      LAB_X = THROAT_X + RELIEF_X + CHOKE_X + CARDIA_X,
+      T_SPHINCTER = 38.3 + LAB_X, T_FALL = 39.1 + LAB_X + CHEW_X, GUT_X = LAB_X + CHEW_X,
+      T_SPLASH = 39.45 + GUT_X, T_POUND = 40.4 + GUT_X, T_STAB = 42.0 + GUT_X, T_CLENCH = 43.3 + GUT_X + STO_X, END_X = GUT_X + STO_X,
+      T_FLOOD = 44.5 + END_X, T_STILL = 47.0 + END_X, T_BLACK = 48.0 + END_X, T_BONES = 48.8 + END_X, T_BONES_END = 52.4 + END_X, T_AFTER = 53.0 + END_X,
+      T_CARD = 56.0 + END_X, T_STATS = 58.0 + END_X, T_END = 62.4 + END_X,
       // the clench comes before the flood: the walls seal onto her while the acid is still low (T_CLENCH .. T_RISE), then it rises
       T_RISE = T_FLOOD + 0.7;
 const CHAPTERS = [[0, "I", "THE CLEARING"], [T_BURST, "II", "THE HUNT"], [T_EDGE, "III", "THE MAW"], [T_IN, "IV", "THE SWALLOW"], [T_BONES + 0.3, "", "LATER"]];
@@ -71,7 +84,7 @@ const statsT = () => cardT() + 2.0;
 const endT = () => (escapeAt !== null ? escapeAt + 9.0 : T_END);
 const qteActive = (t) => escapeAt === null && t >= QTE0 && t < QTE1;
 const tqActive = (t) => escapeAt === null && t >= T_SLASH - 0.55 && t < T_SLASH - 0.02;
-const IMPACTS = [T_BURST, T_TRIP + 0.45, T_SLASH, T_POP, T_TOOTH, T_BITEHIT, T_SNAP, T_GULP, T_VALVE, T_CHOKE, T_STAB];
+const IMPACTS = [T_BURST, T_TRIP + 0.45, T_SLASH, T_POP, T_TOOTH, T_BITEHIT, T_SNAP, T_GULP, T_VALVE, T_SLAM, T_CHOKE, T_STAB];
 const impactAt = (t) => { if (!S.impact || reduceMotion) return 0; for (const t0 of IMPACTS) { if (escapeAt !== null && t0 > escapeAt) continue; if (t >= t0 && t < t0 + 0.085) return 1 - (t - t0) / 0.085; } if (escapeAt !== null && t >= escapeAt && t < escapeAt + 0.085) return 1 - (t - escapeAt) / 0.085; return 0; };
 function slowAt(t) {
   if (impactAt(t) > 0) return 0.06;                                     // hit-stop: the frame holds on the blow
@@ -96,14 +109,17 @@ const BARKS = [
   [14.95, 15.5, "Come ON—"], [15.62, 16.0, "NO—"], [16.25, 16.6, "Not like this— not like THIS—"], [16.92, 17.25, "I can't— I CAN'T—"],
   [17.52, 17.78, "*RRGH*"], [17.85, 18.2, "Please—"], [18.3, 18.72, "…no…"],
   [T_IN + 0.1, T_GULP - 0.12, "It's warm— what's— what's UNDER me—"], [T_GULP + 0.05, T_GULP + 0.55, "NO— NO NO NO—"], [T_GULP + 0.75, T_GULP + 1.1, "*hhk—*"],
+  [T_GULP + 1.3, T_GULP + 1.7, "It won't— let GO of me—"], [T_GULP + 2.0, T_GULP + 2.5, "Up— I can— I can reach—"], [T_GULP + 2.75, T_GULP + 3.0, "*nngh—*"],
   [T_SQUEEZE - 0.25, T_SQUEEZE + 0.3, "I can't— I can't breathe—"], [T_SHOVE + 0.35, T_SHOVE + 0.9, "…it's moving me. It's MOVING me—"],
   [T_BRACE + 0.2, T_BRACE + 0.75, "Up— get UP— get UP—"], [T_SLIP + 0.02, T_SLIP + 0.5, "No— no no NO—"],
   [T_VALVE + 0.15, T_VALVE + 0.5, "*nngh—*"], [T_VALVE + 1.55, T_VALVE + 1.85, "*hhh—*"], [T_DUCT + 0.35, T_DUCT + 0.95, "Where is it taking me— WHERE—"],
   [T_POCKET + 0.35, T_POCKET + 0.9, "What— what's IN there—"], [T_POCKET + 1.1, T_POCKET + 1.5, "No— hold— HOLD—"], [T_FOLDS + 0.5, T_FOLDS + 1.1, "…it burns… why does it burn…"],
-  [T_CHOKE + 0.2, T_CHOKE + 0.5, "*glk—*"], [T_CHOKE + 1.35, T_CHOKE + 1.8, "*gasp*— let me— let me GO—"],
+  [T_RELIEF + 0.3, T_RELIEF + 0.65, "*hhah— hhah—*"], [T_RELIEF + 0.8, T_SLAM - 0.2, "…it stopped… go— GO—"], [T_SLAM + 0.05, T_SLAM + 0.35, "*hk—*"],
+  [T_CHOKE + 0.2, T_CHOKE + 0.5, "*glk—*"], [T_UNCHOKE + 0.05, T_UNCHOKE + 0.5, "*gasp*— let me— let me GO—"],
   [T_CARDIA + 0.75, T_CARDIA + 1.05, "*nnngh—*"], [T_SPHINCTER - 0.4, T_SPHINCTER - 0.22, "*hah—*"],
-  [T_SPHINCTER - 0.1, T_SPHINCTER + 0.6, "…oh no. Oh no, what is that—"], [T_SPLASH + 0.45, T_SPLASH + 0.95, "*cough* …no. No no no no."],
-  [T_POUND + 0.2, T_POUND + 0.9, "LET ME OUT— LET ME OUT—"], [T_POUND + 1.0, T_POUND + 1.4, "SOMEBODY—"], [T_STAB - 0.5, T_STAB - 0.1, "…my machete—"], [T_STAB + 0.1, T_STAB + 0.6, "DIE— just DIE—"],
+  [T_SPHINCTER - 0.1, T_SPHINCTER + 0.6, "…oh no. Oh no, what is that—"],
+  [T_SPHINCTER + 1.0, T_SPHINCTER + 1.55, "No— it's pulling— it's PULLING me—"], [T_SPHINCTER + 2.05, T_SPHINCTER + 2.35, "*nnngh—*"], [T_SPLASH + 0.45, T_SPLASH + 0.95, "*cough* …no. No no no no."],
+  [T_POUND + 0.2, T_POUND + 0.9, "LET ME OUT— LET ME OUT—"], [T_POUND + 1.0, T_POUND + 1.4, "SOMEBODY—"], [T_STAB - 0.5, T_STAB - 0.1, "…my machete—"], [T_STAB + 0.1, T_STAB + 0.6, "DIE— just DIE—"], [T_STAB + 1.7, T_STAB + 2.35, "…those are bones…"],
   [T_CLENCH + 0.5, T_CLENCH + 1.4, "…it's getting tighter…"], [T_RISE, T_RISE + 0.5, "What— it's wet— it's RISING—"], [T_RISE + 0.55, T_RISE + 0.9, "It BURNS— it burns, it—"],
   [T_RISE + 0.92, T_STILL - 0.67, "*gasp*— please— PLEASE—"], [T_STILL - 0.65, T_STILL - 0.25, "…somebody…"], [T_STILL - 0.2, T_STILL + 0.15, "*glk—*"],
 ];

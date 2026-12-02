@@ -85,26 +85,36 @@ lens's distance to her body proxy, the nearest drawn tentacle ring, the nearest 
 is toward the lens; `--follow` plays "Follow her" forward instead. Exit code 2 when a frame is under the thresholds.
 
 **The swallow's timeline** (01_core.js; scene seconds). Act IV: `T_IN` 19.35 inside, `T_GULP` 20.15 the throat parts under her as she reaches it
-(no lull): she drops in to the chest, the ring clamps back on her while her arms are still up over its lip, and the first wave catches her there
-and drives her through. Then the gullet in stages: `T_SQUEEZE` 21.55 the ring clamps and holds her (beats every `GUL_BEAT` 0.8 s), `T_SHOVE` 23.1,
-`T_BRACE` 24.3 she claws back up, `T_SLIP` 25.4 it takes her back down; then **the labyrinth**: `T_VALVE` 26.6 the valve (a standing collar of
-muscle at `VALVE_M`; the clamp holds her shoulders a beat, rides down onto her hips and holds, then she is forced through), `T_DUCT` 29.0 the
-ridged duct (a lurch on every `DUCT_P` 0.8 s beat, `DUCT_STEP`; the walls clamp on each and open wide between), `T_POCKET` 30.6 her shoulders
-come past a side chamber (she flings her right arm into its mouth and hangs on; torn away on `ductBeatT(4)`), `T_FOLDS` 32.4 the folds (mist,
-the burn, her clothes start to smoke), `T_CHOKE` 34.2 the stretch round her shuts completely, holds, lets go and drags her on, `T_CARDIA` 36.3
-the last squeeze (shoulders, then hips) into the second mouth, `T_SPHINCTER` 38.3. Everything after that is 9.0 s later than before the labyrinth:
-`T_FALL` 39.1, `T_SPLASH` 39.45, `T_POUND` 40.4, `T_STAB` 42.0, `T_CLENCH` 43.3, `T_FLOOD` 44.5, `T_STILL` 47.0, `T_BLACK` 48.0, `T_BONES` 48.8,
-`T_BONES_END` 52.4, `T_AFTER` 53.0, `T_CARD` 56.0, `T_STATS` 58.0, `T_END` 62.4. Every later beat (TNB, CUES, WEAR, shots, FACE_TRACK) is written
+(no lull): she drops in to the chest and the ring clamps back on her while her arms are still up over its lip. **Stuck in the throat** (`THROAT_X` 2.0):
+its ring chews at her for five pumps (`THR_P` 0.6 s; `THR_D` her advance per pump: caught, stuck, slipping back up, worked in, lurched through), her
+right hand stretched back up the funnel. Then the gullet in stages: `T_SQUEEZE` 23.55 the ring clamps and holds her (beats every `GUL_BEAT` 0.8 s),
+`T_SHOVE` 25.1, `T_BRACE` 26.3 she claws back up, `T_SLIP` 27.4 it takes her back down; then **the labyrinth**: `T_VALVE` 28.6 the valve (a standing
+collar of muscle at `VALVE_M`; the clamp holds her shoulders a beat, rides down onto her hips and holds, then she is forced through), `T_DUCT` 31.0
+the ridged duct (a lurch on every `DUCT_P` 0.8 s beat, `DUCT_STEP`; the walls clamp on each and open wide between), `T_POCKET` 32.6 her shoulders
+come past a side chamber (she flings her right arm into its mouth and hangs on; torn away on `ductBeatT(4)`), `T_FOLDS` 34.4 the folds (mist,
+the burn, her clothes start to smoke), **the relief** `T_RELIEF` 35.8 (`RELIEF_X` 1.8: no pumps, the walls go slack (`reliefSlack`), she gasps and
+crawls 0.2 m back up the tube in three pulls (`reliefM`), then at `T_SLAM` 37.5 the ring behind her slams down and drives her on), `T_CHOKE` 38.0
+the stretch round her shuts completely and holds (`CHOKE_X` 1.0 longer: `chokeHush`, no beats, no breath, her movement stilled, the sound down to her
+heart and the flesh creaking), lets go at `T_UNCHOKE` 40.3 and drags her on, `T_CARDIA` 41.1 the last squeeze (shoulders, then hips) into the second
+mouth, `T_SPHINCTER` 44.5 it opens on her feet and **chews her through** (`CHEW_X` 2.35: `CHEW_N` 6 pumps, `CHEW_D`: feet through, stuck, slips back,
+legs through to the thighs, stuck at the hips, forced through), `T_FALL` 47.65, `T_SPLASH` 48.0, `T_POUND` 48.95, `T_STAB` 50.55, **the quiet**
+(`STO_X` 1.5: she takes in where she is), `T_CLENCH` 53.35, `T_FLOOD` 54.55, `T_RISE` 55.25, `T_STILL` 57.05, `T_BLACK` 58.05, `T_BONES` 58.85,
+`T_BONES_END` 62.45, `T_AFTER` 63.05, `T_CARD` 66.05, `T_STATS` 68.05, `T_END` 72.45. Each `*_X` is the seconds one beat adds (0 restores the old
+pacing of that beat; `LAB_X`, `GUT_X`, `END_X` are the running sums). Every later beat (TNB, CUES, WEAR, shots, FACE_TRACK) is written
 against these constants: re-time by moving a constant, never by editing a number downstream. The tools read the constants from the page
 (`window.__st.dbg.T`, `dbg.world.T_ALL`) for their default windows.
+**The sphincters chewing** (10_pose.js, seek-safe): `throatChew(t)` / `sphChew(t)` (= `chewAt("thr" | "car", t)`) say how hard each ring is working
+at her now (a bite on each pump's grip, harder on the pumps that do not move her, a second bite half way through a stuck pump), `chewEnv(r, t)`
+the stage, `chewDrag(r, t)` her speed through it (the lip is dragged along). 07d `sphUpdate` hands them to the collar (`CW`: the pads bunch up
+along her on each bite, the lip is dragged down the tube as she lurches and back as she slips, the creases roll round), and 12a's `thrO` / `carO`
+clamp the opening on each bite and let it gape a little between. `window.__st.dbg.pump` exposes them.
 **The pump (stick-slip, 10_pose.js PUMP API)**: one clock for her progress and the walls. `PUMP_MARKS` (the gulp's pumps through the throat ring
-every 0.5 s from `T_GULP` + 0.5, then `GUL_SEQ`'s beats; an outgoing beat within 0.6 of a period of the next sequence is dropped), `pumpX` /
+every `THR_P` 0.6 s from `T_GULP` + 0.5, then `GUL_SEQ`'s beats (a period of 0 is a stretch with no pumps: the relief); an outgoing beat within 0.6 of a period of the next sequence is dropped), `pumpX` /
 `pumpQ` / `pumpLen`, `pumpGrip` (the ring AT her clamps: held 0.12 s, released by 0.34 s), `pumpPush` / `pumpPushOff` (the ring BEHIND her,
 closing from 1.45 m to 0.85 m above her hips through the surge), `ssWarp(ta, tb, t)` (like `sm` but advancing only in the pumps' surges, q 0.25..0.92),
 `ringAt(t, metres)` (the pump's contraction 0..1 along the tube), `cardRing` / `cardOff` / `CARD_OFF` / `CARD_D` (the last squeeze's ring rides
 down her one body part per 0.7 s pump: shoulders, chest, waist, hips, thighs). `gulBeatPh` / `gulBeat` / `gulSq` / `gulDrive` and 12a `gulGoals`
-read it; `window.__st.dbg.pump` exposes it. `CARDIA_X` (01_core.js, 1.4 s) lengthens the last squeeze by two pumps: `T_SPHINCTER` and every
-later constant are 1.4 s later than the numbers above (T_SPHINCTER 39.7, T_FALL 40.5, T_CLENCH 44.7, T_BLACK 49.4, T_END 63.8); 0 restores them.
+read it; `window.__st.dbg.pump` exposes it. `CARDIA_X` (01_core.js, 1.4 s) lengthens the last squeeze by two pumps (included in the times above).
 **Her weight in the clench** (10b `stoHeavy`): her trunk is the keyed fight through a causal 2nd-order low-pass (8 rad/s, damping 0.72),
 memoised on a 1/60 s grid; the stomach's wave clock (`stoWave`, `STO_CP` ...) lives in 10b so her effort (shoving out in each hold) reads it.
 **The gullet's shape** (07a): down from the throat as before, then one full turn of a descending coil (`GUL_COIL`, radius 1.05 m; it passes ~1.1 m
@@ -214,7 +224,7 @@ closes" (held), "Shoved on" (from below, feet first), then the staged swallow on
 hands reach for the lens), "Losing it (her face)" (`sAt` holds the lens where she was, so the tube visibly takes her away down it), then the
 labyrinth: "The valve: her shoulders", "The valve: her hips", "Forced through (her face)", "The duct (trailing her)", "The side chamber (her face)"
 (from across the tube, looking between her face and the chamber), "Torn away" (held at the chamber), "The folds (her face)", "The choke (her face)",
-"Dragged on", then "The last squeeze (her face)" and "Her face: the second mouth". A tube shot up the tube never comes in closer than what of her
+"Dragged on", then "The last squeeze (her face)" and "Her face: the second mouth". The pacing beats have their own: "Stuck in the throat (her face)" and "It takes her (trailing her)" (the throat's chew), "It lets up (her face)" and "The slam (behind her)" (the relief), "It pulls her down (her face)" and "Forced through (from the stomach)" (the cardia's chew), "Bones (her face)" (the quiet before the clench: every wider lens there is behind her, she faces the wall). A tube shot up the tube never comes in closer than what of her
 reaches up it plus 0.3 m (`tubeReach`: her proxy projected on the tube's axis), so the lens is never among her raised hands. "Follow her" down the tube never comes in, behind her, past what of her reaches
 up it (her hands, clawing at the brace) plus a margin. `gutOpen` keeps the gullet's core counted as free space until `T_FALL` + 0.9, so
 a follow lens that came down the tube after her leaves it on the spring instead of being thrown into the chamber's neck in one frame.
