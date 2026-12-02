@@ -723,11 +723,18 @@ What the check found and what fixed it:
   flutter's `t * (f + k * flail)` (11: a cross-fade of a slow and a fast oscillator). Never write a time-varying rate inside `sin(t * ...)`.
 * **`jointLimits()`** (10a, end of `legIKPass`, and again after `herContain` via the 13_vines hook): knees and elbows hinge-only (bend in
   [-3, 155] / [-3, 150] deg, at most 10 / 12 deg off the hinge), ankle box (pitch -42..55, turn +-28, roll +-25), wrist cone 70 deg, each
-  tail bone within 50 deg of the last; all soft (`softLim`, a tanh shoulder). On the clearing floor the soles are re-tipped after it
+  tail bone within 50 deg of the last (not down the gullet, `SECG.on`, where a straightened tail lay differently against the wall and
+  sharpened its drape; and not after herContain); all soft (`softLim`, a tanh shoulder). On the clearing floor the soles are re-tipped after it
   (`soleTip`: the ground wins). Leg IK folds at most 155 deg, arm IK (08 `armIK`) 150 deg. Free feet are not cocked up past ~26 deg (11).
 * **`funnelFit()`** (10a, in `pose`): the maw-hang kicks were keyed in the open and herContain folded the knees through themselves to fit
   the funnel, on and off frame to frame. The kick is now eased (thigh toward hanging, then knee toward straight) just enough for knee and
   ankle (`fkLeg`) to sit inside `gutDepth`, sampled on a 30 Hz grid of the keyed pose and taken as a Lipschitz envelope
   (`max(u_k - 8 |t - t_k|)`): continuous, seek-safe.
+* **`armFit()`** (10a, in `pose`, T_SQUEEZE..T_CARDIA): the same for her arms down the gullet and the labyrinth. herContain only knows
+  the tube's core, so an arm keyed out into the side chamber's mouth (T_POCKET) was swung back by a different amount every frame (elbow
+  49 -> -3 -> 53 -> 83 deg in 0.2 s, the hand flapping 25 cm, the wall wrapping it: wave_check's worst crests). The reach is eased at the
+  elbow (toward ~110 deg, no further) as far as elbow and hand (`fkArm`, straight from P) need to sit in the tube, on a gentler envelope
+  (3/s). Folding tighter, or drawing the shoulder in too, put her hand up by her head and the folds' wall pressed an ear out (clip_check
+  35.5); a 8/s envelope made the arms themselves pop. Arms under IK are left alone.
 * **Planted pins stay put** (10a `uncrossFeet`): a foot on a keyed pose's pin (`ik.pin`) is not pushed to "its side" of the hips as they
   turn over it (the crouch by the pack slid a planted foot ~0.2 m through the dirt).

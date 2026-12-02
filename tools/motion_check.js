@@ -12,6 +12,7 @@
      flips          the knee's and the elbow's bend direction (where the joint points) turning by more than 35 deg in one frame
      spikes         per bone, angular speed (rad/s) and angular acceleration (rad/s^2, the 2nd difference of the local rotation);
                     hands, feet, head and the root: linear speed and acceleration (teleports, snaps)
+     jerk / profile per second of scene time, p95 jerk (m/s^3) of her hips, hands, head and of the directed lens (cuts left out)
      slide          a foot whose sole is on the clearing floor moving sideways (m/s) while the other measures say it is planted
    Frames where she is hidden are skipped. Prints, per window (the acts and sections, from the page's T_*), the limit breaks and the worst
    frames per measure; --json writes every row; --csv a flat per-frame table.
@@ -49,7 +50,7 @@ window.__mc = (() => {
   R.tail.forEach((b, i) => { BON['tail' + i] = b; }); R.ears.forEach((b, i) => { BON['ear' + i] = b; }); R.hair.forEach((b, i) => { BON['hair' + i] = b; });
   const NAMES = Object.keys(BON);
   const rest = {}; for (const n of NAMES) { const b = BON[n]; rest[n] = (b.userData.rest0 || b.userData.rest || null); }
-  const PTS = { root: () => char.getWorldPosition(new V()), handL: () => R.armL.hand.getWorldPosition(new V()), handR: () => R.armR.hand.getWorldPosition(new V()),
+  const PTS = { cam: () => d.cam.getWorldPosition(new V()), hips: () => R.pelvis.getWorldPosition(new V()), root: () => char.getWorldPosition(new V()), handL: () => R.armL.hand.getWorldPosition(new V()), handR: () => R.armR.hand.getWorldPosition(new V()),
     footL: () => R.legL.ft.localToWorld(new V(0, -0.059, 0.05)), footR: () => R.legR.ft.localToWorld(new V(0, -0.059, 0.05)), head: () => R.head.localToWorld(new V(0, 0.1, 0.02)) };
   let H = null;   // history: previous frames' local quats and points
   function reset() { H = null; }
@@ -95,13 +96,13 @@ window.__mc = (() => {
     o.hair = 0; R.hair.forEach((b) => { o.hair = Math.max(o.hair, ang(b.quaternion)); });
     // spikes
     const pts = {}; for (const k in PTS) pts[k] = PTS[k]();
-    o.w = {}; o.al = {}; o.v = {}; o.ac = {};
+    o.w = {}; o.al = {}; o.v = {}; o.ac = {}; o.jk = {}; const acc = {};
     if (H && H.dt > 0) {
       for (const n of NAMES) {
         const q0 = H.q[n], q1 = lq[n]; const d1 = q1.clone().multiply(q0.clone().invert()), w1 = ang(d1) / D / dt; o.w[n] = +w1.toFixed(2);
         if (H.qq) { const d0 = q0.clone().multiply(H.qq[n].clone().invert()); const dd = d1.clone().multiply(d0.clone().invert()); o.al[n] = +(ang(dd) / D / (dt * H.dt)).toFixed(1); }
       }
-      for (const k in pts) { const v1 = pts[k].clone().sub(H.p[k]).divideScalar(dt); o.v[k] = +v1.length().toFixed(3); if (H.v) o.ac[k] = +v1.clone().sub(H.v[k]).divideScalar(dt).length().toFixed(2); pts[k].vel = v1; }
+      for (const k in pts) { const v1 = pts[k].clone().sub(H.p[k]).divideScalar(dt); o.v[k] = +v1.length().toFixed(3); if (H.v) { const a1 = v1.clone().sub(H.v[k]).divideScalar(dt); acc[k] = a1; o.ac[k] = +a1.length().toFixed(2); if (H.a && H.a[k]) o.jk[k] = +a1.clone().sub(H.a[k]).divideScalar(dt).length().toFixed(0); } pts[k].vel = v1; }
     }
     // feet on the floor: both sole points within 12 mm of the clearing floor and outside the pit
     o.slide = {}; const T = d.T;
@@ -113,6 +114,7 @@ window.__mc = (() => {
     const vels = {}; for (const k in pts) vels[k] = pts[k].vel || null;
     H = { q: lq, qq: H ? H.q : null, p: pts, v: H && Object.values(vels).every(Boolean) ? vels : (H ? vels : null), dt, sole };
     if (H.v && !Object.values(H.v).every(Boolean)) H.v = null;
+    H.a = Object.keys(acc).length ? acc : null;
     for (const k of Object.keys(o)) if (typeof o[k] === 'number') o[k] = +o[k].toFixed(2);
     return o;
   }
@@ -186,7 +188,7 @@ window.__mc = (() => {
       aj.sort((x, y) => y[0] - x[0]);
       R.peaks.angAccBody = aj.filter((x) => BODY.test(x[1])).slice(0, top); R.peaks.angAccSec = aj.filter((x) => !BODY.test(x[1])).slice(0, top);
       R.nAngAcc = aj.filter((x) => BODY.test(x[1]) && x[0] > LIM.angAcc).length;
-      const la = []; for (const o of wr) for (const n in o.ac) la.push([o.ac[n], n, o.t]); la.sort((x, y) => y[0] - x[0]); R.peaks.linAcc = la.slice(0, top); R.nLinAcc = la.filter((x) => x[1] !== 'root' && x[0] > LIM.linAcc).length;
+      const la = []; for (const o of wr) for (const n in o.ac) if (n !== 'cam' && n !== 'hips') la.push([o.ac[n], n, o.t]); la.sort((x, y) => y[0] - x[0]); R.peaks.linAcc = la.slice(0, top); R.nLinAcc = la.filter((x) => !['root', 'cam', 'hips'].includes(x[1]) && x[0] > LIM.linAcc).length;
       const sl = []; for (const o of wr) for (const s in o.slide) sl.push([o.slide[s], s, o.t]); sl.sort((x, y) => y[0] - x[0]); R.peaks.slide = sl.slice(0, top); R.nSlide = sl.filter((x) => x[0] > LIM.slide).length;
       res.windows[w[0]] = R;
     }
@@ -206,6 +208,20 @@ window.__mc = (() => {
       console.log(`   linAcc     : ${f(R.peaks.linAcc.slice(0, 5))}`);
       if (R.peaks.slide.length) console.log(`   slide      : ${f(R.peaks.slide.slice(0, 4))}`);
     }
+  }
+  /* the per-second smoothness profile: p95 of the jerk (m/s^3, third difference of position at 60 Hz) of her hips, hands, head and the lens,
+     per second of scene time (directed camera; a frame where the lens moves > 15 m/s is a cut and left out) */
+  for (const run of runs) {
+    console.log(`\n--- smoothness profile ${run.name}: p95 jerk per second (m/s^3)  [hips hands head cam]  (* = > 3x the film's median for that column)`);
+    const rows = run.rows.filter((o) => o.vis && o.jk && Object.keys(o.jk).length), sec = new Map();
+    for (const o of rows) { const k = Math.floor(o.t); if (!sec.has(k)) sec.set(k, { hips: [], hands: [], head: [], cam: [] }); const S = sec.get(k);
+      if (o.jk.hips !== undefined) S.hips.push(o.jk.hips); S.hands.push(Math.max(o.jk.handL || 0, o.jk.handR || 0)); if (o.jk.head !== undefined) S.head.push(o.jk.head);
+      if (o.jk.cam !== undefined && (o.v.cam || 0) < 15) S.cam.push(o.jk.cam); }
+    const p95 = (a) => { if (!a.length) return 0; const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(0.95 * b.length))]; };
+    const P = [...sec.entries()].sort((a, b) => a[0] - b[0]).map(([k, S]) => [k, p95(S.hips), p95(S.hands), p95(S.head), p95(S.cam)]);
+    const med = [1, 2, 3, 4].map((j) => { const a = P.map((r) => r[j]).sort((x, y) => x - y); return a[Math.floor(a.length / 2)] || 1; });
+    for (const r of P) console.log(`   ${String(r[0]).padStart(3)} s ` + [1, 2, 3, 4].map((j) => (String(Math.round(r[j])) + (r[j] > 3 * med[j - 1] ? '*' : ' ')).padStart(8)).join(''));
+    report.profile = report.profile || {}; report.profile[run.name] = P;
   }
   if (opt.json) fs.writeFileSync(opt.json, JSON.stringify({ report, runs }, null, 0));
   if (errs.length) { console.log('\npage errors:'); errs.slice(0, 10).forEach((e) => console.log('  ' + e)); }

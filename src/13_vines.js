@@ -386,7 +386,7 @@ function toothAt(t) {
 try { const _applyPose0 = applyPose; applyPose = function (P, t) { animPrePass(P); _applyPose0(P, t); legIKPass(P, t); }; }
 catch (e) { console.warn("legIKPass not hooked; call legIKPass(P, t) after applyPose(P, t)", e); }
 /* the joint limits get the last word after the creature's containment pass too (10a jointLimits; herContain swings limbs, the tail, about any axis) */
-try { const _herContain0 = herContain; herContain = function (tt) { _herContain0(tt); if (jointLimits()) updateBodyProxy(); }; }
+try { const _herContain0 = herContain; herContain = function (tt) { _herContain0(tt); if (jointLimits(false)) updateBodyProxy(); }; }
 catch (e) { console.warn("jointLimits not hooked after herContain", e); }
 window.__anim = { pose, poseRaw, poseBase, fkLeg, gaitFoot, walkGait, runGait, legIKPass, ropes: () => vines.map((v) => Array.from(v.rope.p)), groundH, ankles: () => [wp(R.legL.ft).toArray(), wp(R.legR.ft).toArray()],
   step: (tt) => { const P = pose(tt); applyPose(P, tt); scene.updateMatrixWorld(true); updateVines(tt, vineTargets()); lanternAt(tt); macheteAt(tt); toothAt(tt); updateDust(tt); updateSpores(tt); },

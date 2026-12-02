@@ -303,10 +303,49 @@ function funnelFit(P, t) {
   for (const i of [0, 1]) { const hk = i ? "rHip" : "lHip", kk = i ? "rKnee" : "lKnee", sh = Math.min(1, u[i]) * w, sk = Math.max(0, u[i] - 1) * w;
     P[hk] = lerp(P[hk], 0, sh); P[kk] = lerp(P[kk], Math.min(P[kk], 0.3), sk); }
 }
+/* the same down the gullet and the labyrinth for her arms (T_SQUEEZE..T_CARDIA, the sphincters' holds excluded): herContain only knows
+   the tube's core, so an arm keyed out into a side chamber's mouth (the pocket) or straight up the wall was swung back in by a different
+   amount each frame (the elbow 49 -> -3 -> 53 -> 83 deg within 0.2 s, the hand flapping 25 cm, the wall wrapping it). Each arm's reach is
+   eased at the elbow (folding toward ~110 deg, no further: folded tighter, or drawn in at the shoulder too, her hand came up by her head
+   and the folds' wall pressed an ear out) as far as elbow and hand (fkArm, straight from P) need to sit in the tube: the same 30 Hz grid,
+   a gentler Lipschitz envelope (3/s). What is left is herContain's, by a few cm. An arm under IK is left alone. */
+const AFIT_R = 0.06, AFIT_SLOPE = 3, AFIT_K = 11, _afC = new Map(),   // (a gentler envelope than the legs': ~0.33 s per stage, the arms are in shot)
+      _afQ = new THREE.Quaternion(), _afQ2 = new THREE.Quaternion(), _afE = new THREE.Euler();
+const afitOn = (t) => escapeAt === null && t >= T_SQUEEZE - 0.2 && t < T_CARDIA;
+function fkArm(P, i) {                                                     // elbow and hand of arm i (0 left) straight from P, as applyPose sets them
+  const q = bodyQ(P, _afQ).multiply(_afQ2.setFromAxisAngle(_Y, P.twist || 0)), sp = new V(0, 0.15, 0).applyQuaternion(q).add(P.hip);
+  q.multiply(_afQ2.setFromEuler(_afE.set(P.spine, P.spineY || 0, P.spineZ || 0)));
+  const s = i ? 1 : -1, sh = new V(s * 0.19, 0.35, 0).applyQuaternion(q).add(sp), S = i ? P.rSh : P.lSh;
+  q.multiply(_afQ2.setFromEuler(_afE.set(S[0], 0, S[1] + s * 0.2)));
+  const el = new V(0, -ARM_UP, 0).applyQuaternion(q).add(sh); q.multiply(_afQ2.setFromAxisAngle(_xA, i ? P.rEl : P.lEl));
+  return { el, hand: new V(0, -ARM_LO, 0).applyQuaternion(q).add(el) };
+}
+function leastFit(f) { if (!f(0)) return 0; let lo = 0, hi = 1; for (let k = 1; k <= 16; k++) { if (!f(k / 16)) { hi = k / 16; break; } lo = k / 16; } if (lo >= 1) return 1;
+  for (let it = 0; it < 5; it++) { const mid = 0.5 * (lo + hi); if (f(mid)) lo = mid; else hi = mid; } return hi; }
+function armNeed(P, t, i) {
+  if (i ? P.ikR : P.ikL) return 0;
+  const ek = i ? "rEl" : "lEl", e0 = P[ek], e1 = Math.min(e0, -1.9);
+  const bad = () => { const A = fkArm(P, i); return gutDepth(A.el.x, A.el.y, A.el.z, t) < AFIT_R || gutDepth(A.hand.x, A.hand.y, A.hand.z, t) < AFIT_R; };
+  let u = leastFit((x) => { P[ek] = lerp(e0, e1, x); return bad(); });
+  P[ek] = e0; return u;
+}
+function armGrid(n) {
+  if (_afC.has(n)) return _afC.get(n);
+  const tk = n * FIT_DT, r = afitOn(tk) ? (() => { const P = poseCore(tk); lifeLayer(P, tk); return [armNeed(P, tk, 0), armNeed(P, tk, 1)]; })() : [0, 0];
+  if (_afC.size > 4000) _afC.clear(); _afC.set(n, r); return r;
+}
+function armFit(P, t) {
+  if (!afitOn(t)) return;
+  const w = sm(T_SQUEEZE - 0.2, T_SQUEEZE, t) * (1 - sm(T_CARDIA - 0.25, T_CARDIA, t)); if (w <= 0) return;
+  const n0 = Math.round(t / FIT_DT), u = [0, 0];
+  for (let k = -AFIT_K; k <= AFIT_K; k++) { const g = armGrid(n0 + k), d = AFIT_SLOPE * Math.abs(t - (n0 + k) * FIT_DT); u[0] = Math.max(u[0], g[0] - d); u[1] = Math.max(u[1], g[1] - d); }
+  for (const i of [0, 1]) { if (i ? P.ikR : P.ikL) continue; const ek = i ? "rEl" : "lEl", a = Math.min(1, u[i]) * w;
+    P[ek] = lerp(P[ek], Math.min(P[ek], -1.9), a); }
+}
 function pose(t) {
   const P = poseRaw(t);
   blendJumps(P, t); overlapLayer(P, t); logLayer(P, t);
-  feetLayer(P, t); uncrossFeet(P); handLayer(P, t); lifeLayer(P, t); lookLayer(P, t); funnelFit(P, t);
+  feetLayer(P, t); uncrossFeet(P); handLayer(P, t); lifeLayer(P, t); lookLayer(P, t); funnelFit(P, t); armFit(P, t);
   const r = Math.hypot(P.hip.x - PIT.x, P.hip.z - PIT.z); P.ground = r > RIM + 0.2 && P.hip.y > 0;
   return P;
 }
@@ -379,7 +418,9 @@ function soleTip(L) {                                                      // ti
      ankle          the foot against the shin: pitch -42 (toes up: a deep squat, heels down) .. +55 (toes down), turn +-28, roll +-25 deg
      wrist          within a 70 deg cone of straight (only the machete swing turns the hand)
      tail           each bone within 50 deg of the one before (the wet tail in the gullet kinked to 160)
-   It runs again after herContain (13_vines.js hook), whose swings into the gut bend about any axis.
+   It runs again after herContain (13_vines.js hook), whose swings into the gut bend about any axis, bar the tail; and down the gullet
+   (SECG.on) the tail is left to the walls altogether: straightened there, it lay differently against the wall and the drape round it
+   came sharper (wave_check 24.17: 111 -> 128 deg).
    ---------- */
 const _jlE = new THREE.Euler(0, 0, 0, "YXZ"), _jlQ = new THREE.Quaternion(), _jlT = new THREE.Quaternion(), _jlI = new THREE.Quaternion();
 const softLim = (x, lo, hi, k = 0.12) => { if (x > hi - k) return hi - k + k * Math.tanh((x - hi + k) / k); if (x < lo + k) return lo + k - k * Math.tanh((lo + k - x) / k); return x; };
@@ -392,7 +433,7 @@ function hingeLimit(b, lo, hi, off) {                                      // b'
   if (sa > 1e-6) sw.slerp(_jlI.identity(), 1 - sl / sa);
   q.copy(sw).multiply(_jlT.setFromAxisAngle(_xA, a2)); return true;
 }
-function jointLimits() {
+function jointLimits(tail = true) {
   const D2R = Math.PI / 180; let ch = false;
   for (const L of [R.legL, R.legR]) {
     ch = hingeLimit(L.kn, -3 * D2R, 155 * D2R, 10 * D2R) || ch;
@@ -404,7 +445,7 @@ function jointLimits() {
     ch = hingeLimit(A.el, -150 * D2R, 3 * D2R, 12 * D2R) || ch;
     const q = A.hand.quaternion, a = 2 * Math.acos(Math.min(1, Math.abs(q.w))), lim = 70 * D2R; if (a > lim - 0.12) { const a2 = softLim(a, -1, lim); q.slerp(_jlI.identity(), 1 - a2 / a); ch = true; }
   }
-  for (let i = 1; i < R.tail.length; i++) {                                // the tail curls, it does not kink: each bone within 50 deg of the last
+  if (tail && !SECG.on) for (let i = 1; i < R.tail.length; i++) {                      // the tail curls, it does not kink: each bone within 50 deg of the last
     const q = R.tail[i].quaternion, a = 2 * Math.acos(Math.min(1, Math.abs(q.w))), lim = 50 * D2R; if (a > lim - 0.12) { const a2 = softLim(a, -1, lim); q.slerp(_jlI.identity(), 1 - a2 / a); ch = true; } }
   if (ch) char.updateMatrixWorld(true);
   return ch;
