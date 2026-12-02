@@ -147,7 +147,7 @@ function stoRingApply(t) {
         const th = Math.atan2(by - gy, sr - gs), rh = stoRingLook(i0, f, th);
         if (rh > 0) { const hw = pr * G.hug * h * wet * STO_RGK.hug, R = rh + gap; nu = lerp(nu, ur, hw); ns = lerp(ns, gs + Math.cos(th) * R, hw); ny = lerp(ny, gy + Math.sin(th) * R, hw); STO_RGW[vi] = hw;
           const px = ns - gs, pz = ny - gy, q = Math.hypot(px, pz), m = stoRingLook(i0, f, Math.atan2(pz, px)) + STO_RG_GMIN;   // (never in past her outline)
-          if (q < m && q > 1e-5) { ns = gs + px * m / q; ny = gy + pz * m / q; } } }
+          if (q < m && q > 1e-5) { const e = sm(0, 0.5, hw); ns = lerp(ns, gs + px * m / q, e); ny = lerp(ny, gy + pz * m / q, e); } } }   // (only as far as the ring holds it: elsewhere it is stoPass's wall, already off her)
       WS[o] = sX + nu * away.x + ns * side.x; WS[o + 1] = sY + ny; WS[o + 2] = sZ + nu * away.z + ns * side.z; STO_RGP[o] = WS[o]; STO_RGP[o + 1] = WS[o + 1]; STO_RGP[o + 2] = WS[o + 2]; } }
 }
 window.__stoRing = { K: STO_RGK, G: STO_RG, W: STO_RGW, P: STO_RGP, off: stoRingOff, prof: stoRingProf, hug: stoRingHug, env: stoRingEnv, on: stoRingOn, SM: SLV_SM, skin: slvSkin, wall: stoWall, away, side, STO };   // (R&D measuring scripts)
