@@ -5,6 +5,8 @@
    the coil conforming to her body proxy (11b) and cinching tight; the free span stretches and contracts like muscle, slack to taut.
    Collisions: the stomach wall (the mesh as it is this frame, or the soft body's stoWallAt when it is there), her proxy capsules, the lens.
    The rings that are drawn are projected out of her and inside the wall last thing, so nothing drawn is through either.
+   Each frame: drive all, step all ropes together (kept apart), project each one's rings, settle them (a spring after the projected place,
+   clear of her and the wall again), separate the tentacles' rings, guard (thin / fold what is still not clear), build the meshes.
    Seek-safe: a jump in time relays every rope on its analytic line and pre-rolls it. LOOK.ps1: fewer points and sides, a small
    nearest-filtered texture, no sucker geometry.
    Hooked onto gutAnim (it runs right after it, so it sees this frame's walls and her final pose); nothing else needs to call it. */
@@ -54,7 +56,7 @@ const tents = TN_SPEC.map((s, i) => {
     on: false, kc: -1, cutNow: false, scale: 1, grow: 0, mesh: tnMesh(n), mesh2: null, D: null, rings: null };
   let sum = 0; for (let k = 0; k < n - 1; k++) { T.rest0[k] = lerp(1.5, 0.62, k / (n - 2)); sum += T.rest0[k]; }
   let acc = 0; for (let k = 0; k < n - 1; k++) { T.rest0[k] *= s.len / sum; T.u[k] = acc / s.len; acc += T.rest0[k]; } T.u[n - 1] = 1;
-  const NR = (n - 1) * TN_SUB + 1; T.rings = { c: new Float32Array(NR * 3), r: new Float32Array(NR), w: new Float32Array(NR), n: 0 };
+  const NR = (n - 1) * TN_SUB + 1; T.rings = { c: new Float32Array(NR * 3), r: new Float32Array(NR), w: new Float32Array(NR), n: 0, root: true };
   if (s.key === "C") { T.kc = n - 1 - TN_CUT_BACK; T.mesh2 = tnMesh(TN_CUT_BACK); T.rings2 = { c: new Float32Array(T.mesh2.userData.NR * 3), r: new Float32Array(T.mesh2.userData.NR), w: new Float32Array(T.mesh2.userData.NR), n: 0 };
     T.caps = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CircleGeometry(1, TN_PS1 ? 5 : 10), tnPithMat); m.frustumCulled = false; tnGroup.add(m); return m; }); }
   return T;
@@ -559,7 +561,24 @@ function tnRingsApart(live) {
       const e = (m - d) / d / (fa + fb); CA[oi] -= dx * e * fa; CA[oi + 1] -= dy * e * fa; CA[oi + 2] -= dz * e * fa; CB[oj] += dx * e * fb; CB[oj + 1] += dy * e * fb; CB[oj + 2] += dz * e * fb;
       if (fa > 0) tnKeep(A, i); if (fb > 0) tnKeep(B, j); } }
   }
-  for (const RG of L) tnSegClear(RG, RG.n, RG.fb);
+  for (const RG of L) { tnSegClear(RG, RG.n, RG.fb); tnGuard(RG, RG.n, !!RG.root); }
+}
+/* last word: whatever ring or tube middle is still not clear of her (bodySD) or of the drawn wall at its size is drawn thinner there (down
+   to a thread), never through either; the root's first points come out of the wall and are left to it */
+function tnGuard(RG, NR, root) {
+  const C = RG.c, RR = RG.r, M = tnDraw.m, w0 = root ? Math.ceil(3.5 * TN_SUB) : 0;
+  const okAt = (o, wallOn) => bodySD(C[o], C[o + 1], C[o + 2]) >= 0.002 && (!wallOn || tnWallGap(C, o, 0.006) >= 0.003);
+  for (let j = 1; j < NR; j++) { const o = j * 3, wallOn = j >= w0; if (okAt(o, wallOn)) continue;   // a centre with no room at all (her pressed to the wall)
+    for (let it = 0; it < 3; it++) { tnPushHard(C, o, 0.003); if (!wallOn || !tnClampWall(C, o, 0.004, true)) break; }
+    if (!okAt(o, wallOn)) { C[o] = C[o - 3]; C[o + 1] = C[o - 2]; C[o + 2] = C[o - 1]; } }       // folded onto the ring before it: short a segment there, not through anything
+  for (let j = 0; j < NR; j++) { const o = j * 3; let r = RR[j];
+    const sd = bodySD(C[o], C[o + 1], C[o + 2]) - 0.0015; if (sd < r) r = sd;
+    if (j >= w0) { const g = tnWallGap(C, o, r + 0.004) - 0.002; if (g < r) r = g; }
+    RR[j] = Math.max(0.0005, r); }
+  for (let j = 0; j < NR - 1; j++) { const o = j * 3; M[0] = (C[o] + C[o + 3]) / 2; M[1] = (C[o + 1] + C[o + 4]) / 2; M[2] = (C[o + 2] + C[o + 5]) / 2; const rm = (RR[j] + RR[j + 1]) / 2;
+    let lim = bodySD(M[0], M[1], M[2]) - 0.0015; if (j >= w0) lim = Math.min(lim, tnWallGap(M, 0, rm + 0.004) - 0.002);
+    if (lim < 0.0008) { const q = o + 3; C[q] = C[o]; C[q + 1] = C[o + 1]; C[q + 2] = C[o + 2]; RR[j + 1] = Math.min(RR[j + 1], RR[j]); continue; }   // the tube between two clear rings cuts her: folded
+    if (lim < rm) { const k = Math.max(0, lim) / rm; RR[j] = Math.max(0.0005, RR[j] * k); RR[j + 1] = Math.max(0.0005, RR[j + 1] * k); } }
 }
 /* a ring the separation moved: back out of her and inside the wall (they have the last word), thinner if that leaves too little room */
 function tnKeep(RG, j) {
