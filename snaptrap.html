@@ -9966,7 +9966,9 @@ function sphLipNow(k, i) { const S = sphRingOf(k), g = S.ring, C = S.collar; if 
   const m = g.children[i]; return Math.max(0.0015, Math.hypot(m.position.x, m.position.z) - 0.96 * m.scale.x); }
 const sphAnchor = (k, i, face) => (out) => { const g = sphRingOf(k).ring, m = g.children[i], a = m.userData.a, lip = sphLipNow(k, i), r = lip + SPH_AOFF, rw = Math.hypot(m.position.x, m.position.z) + 1.06 * m.scale.x;
   return out.set(Math.cos(a) * r, face * (sphFaceY(r, lip, Math.max(rw, r + 0.01), m.scale.y * 1.02 + COL_FIL) + 0.002), Math.sin(a) * r).applyMatrix4(g.matrixWorld); };
-const stoAnchor = (lon, lat) => { const ph = 2 * Math.PI * lon, th = Math.PI * (1 - lat), d = new V(-Math.cos(ph) * Math.sin(th) * STO_R.x, Math.cos(th) * STO_R.y, Math.sin(ph) * Math.sin(th) * STO_R.z).normalize();
+const STO_NECK = cardiaRing.position.clone().sub(STO).normalize();   // (the neck is sewn to the gullet's end as it is each frame: no web is rooted near it)
+const stoAnchor = (lon, lat) => { lat = Math.min(lat, 0.8); const dd = (l) => { const ph = 2 * Math.PI * l, th = Math.PI * (1 - lat); return new V(-Math.cos(ph) * Math.sin(th) * STO_R.x, Math.cos(th) * STO_R.y, Math.sin(ph) * Math.sin(th) * STO_R.z).normalize(); };
+  let d = dd(lon); if (d.dot(STO_NECK) > 0.55) d = dd(lon + 0.5);
   const f = (out) => stoWallAt(d, strandNow, out).lerp(STO, 0.035); f.dir = d; return f; };   // rooted on the simulated wall, just inside it
 /* keep nodes from..to of a drawn strand out of what they would pass through. hit: 1 the earth, 2 the throat's wall, 3 the stomach's wall,
    4 the gullet's; all: her (margin: each node's own radius) */
@@ -10228,13 +10230,23 @@ function rpLips(G, tt) {
   if (!G.her) return;
   const e = G.Mi.elements;
   for (let i = 0; i < nb * 3; i += 3) { for (const [src, dst] of [[G.bA, A], [G.bB, B]]) { const x = src[i], y = src[i + 1], z = src[i + 2]; dst[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; dst[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; dst[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } }
-  const band = G.hT * 0.8;   // (07d keeps every row of the collar's profile clear of her, so the lip opens for what of her is within the pads' height)
-  for (let c = 0; c < nb; c++) { const o = c * 3, r = BP.r[c] + BP.wp[c] + 0.03;
-    if (Math.min(A[o + 1], B[o + 1]) > r + band || Math.max(A[o + 1], B[o + 1]) < -r - band) continue;
-    for (let q = 0; q <= 6; q++) { const u = q / 6, x = lerp(A[o], B[o], u), y = lerp(A[o + 1], B[o + 1], u), z = lerp(A[o + 2], B[o + 2], u), ay = Math.max(0, Math.abs(y) - band); if (ay >= r) continue;
-      const re = Math.sqrt(r * r - ay * ay);
-      for (let i = 0; i < n; i++) { const ux = Math.cos(G.az[i]), uz = Math.sin(G.az[i]), pr = x * ux + z * uz, pp = Math.abs(x * uz - z * ux); if (pp >= re) continue;
-        const ext = pr + Math.sqrt(re * re - pp * pp); if (ext > G.lip[i]) { G.lip[i] = ext; if (ext + 0.03 > G.wall[i]) G.wall[i] = ext + 0.03; } } } }
+  // her capsules near the ring (their bounds within the pads' height): the wall bulges out round what of her is in the ring's plane, and the lip
+  // opens (07d sphCollarUpdate's rule) until every row of the collar's profile is 8 mm clear of her
+  const hT = G.hT, near = G.near || (G.near = []); near.length = 0;
+  for (let c = 0; c < nb; c++) { const o = c * 3, r = BP.r[c]; if (Math.min(A[o + 1], B[o + 1]) > hT + r + 0.02 || Math.max(A[o + 1], B[o + 1]) < -hT - r - 0.02) continue;
+    if (Math.min(Math.hypot(A[o], A[o + 2]), Math.hypot(B[o], B[o + 2])) > 0.8 + r) continue; near.push(c); }
+  if (!near.length) return;
+  const sd = (x, y, z) => { let m = 1e9; for (const c of near) { const o = c * 3, ax = A[o], ay = A[o + 1], az = A[o + 2], ex = B[o] - ax, ey = B[o + 1] - ay, ez = B[o + 2] - az, px = x - ax, py = y - ay, pz = z - az, ee = ex * ex + ey * ey + ez * ez;
+    let h = ee > 1e-12 ? (px * ex + py * ey + pz * ez) / ee : 0; h = h < 0 ? 0 : h > 1 ? 1 : h; const d = Math.hypot(px - ex * h, py - ey * h, pz - ez * h) - BP.r[c]; if (d < m) m = d; } return m; };
+  const NP = COL_NP;
+  for (let i = 0; i < n; i++) { const ux = Math.cos(G.az[i]), uz = Math.sin(G.az[i]); let ext = 0;
+    for (const c of near) { const o = c * 3, r = BP.r[c] + 0.02; for (let q = 0; q <= 6; q++) { const u = q / 6, y = lerp(A[o + 1], B[o + 1], u); if (Math.abs(y) > 0.06 + r) continue;
+      const x = lerp(A[o], B[o], u), z = lerp(A[o + 2], B[o + 2], u), pp = Math.abs(x * uz - z * ux); if (pp >= r) continue; const e = x * ux + z * uz + Math.sqrt(r * r - pp * pp); if (e > ext) ext = e; } }
+    const rw = G.wall[i] = Math.max(G.rW[i], Math.min(ext + 0.03, G.rW[i] + 0.25));
+    const clear = (r0) => { for (let k = 1; k < NP - 1; k++) { const sk = 1 - 2 * k / (NP - 1), y = sk * hT, q = Math.abs(sk), rr = rw - (rw - r0) * Math.pow(1 - q * q, 1.5); if (sd(ux * rr, y, uz * rr) < 0.008) return false; } return true; };
+    let lip = G.lip[i];
+    if (!clear(lip)) { let lo = lip, hi = rw - 0.01; if (clear(hi)) { for (let k = 0; k < 6; k++) { const md = (lo + hi) / 2; if (clear(md)) hi = md; else lo = md; } lip = hi; } else lip = rw - 0.005; }
+    G.lip[i] = Math.min(lip, rw - 0.005); }
   // the lip opened on one bearing opens its neighbours no steeper than COL_SLOPE of the way round (07d's envelope)
   for (let it = 0; it < 2; it++) for (const dir of [1, -1]) for (let q = 0; q < n; q++) { const i = dir > 0 ? q : n - 1 - q, j = (i - dir + n) % n, d = COL_SLOPE * 2 * Math.PI * G.wall[i] / n;
     if (G.lip[j] - d > G.lip[i]) { G.lip[i] = Math.min(G.lip[j] - d, G.wall[i] - 0.01); } }
@@ -10268,13 +10280,14 @@ function rpLay(s) {
 function rpCollar(G, s, k) {
   const e = G.Mi.elements, M = G.M.elements, P = s.sp, Q = s.sq, o = k * 3, x = P[o], y = P[o + 1], z = P[o + 2];
   let lx = e[0] * x + e[4] * y + e[8] * z + e[12], ly = e[1] * x + e[5] * y + e[9] * z + e[13], lz = e[2] * x + e[6] * y + e[10] * z + e[14];
-  const r = Math.hypot(lx, lz); if (r < 1e-5) return;
+  const r = Math.hypot(lx, lz); if (r < 1e-5) return false;
   const a = Math.atan2(lz, lx), u = ((a / (2 * Math.PI)) * G.nl + G.nl) % G.nl, i0 = Math.floor(u) % G.nl, i1 = (i0 + 1) % G.nl, f = u - Math.floor(u);
   const lip = lerp(G.lip[i0], G.lip[i1], f), rw = lerp(G.wall[i0], G.wall[i1], f), wall = rw - 0.012; let moved = false;
-  if (r > lip) { const h = sphFaceY(r, lip, rw, G.hT) + s.r0; if (Math.abs(ly) < h) {
+  if (r > lip) { const h = sphFaceY(r, lip, rw, G.hT) + 0.5 * s.r0; if (Math.abs(ly) < h) {
     const qx = Q[o], qy = Q[o + 1], qz = Q[o + 2], qly = e[1] * qx + e[5] * qy + e[9] * qz + e[13], sd = Math.abs(qly) > 1e-4 ? Math.sign(qly) : s.pure.face; ly = sd * h; moved = true; } }
   if (r > wall) { const ff = wall / r; lx *= ff; lz *= ff; moved = true; }
   if (moved) { P[o] = M[0] * lx + M[4] * ly + M[8] * lz + M[12]; P[o + 1] = M[1] * lx + M[5] * ly + M[9] * lz + M[13]; P[o + 2] = M[2] * lx + M[6] * ly + M[10] * lz + M[14]; }
+  return moved;
 }
 /* her capsules (this tick's track) push a node out, with friction against the capsule's own motion since the last tick */
 function rpBody(G, s, k, m) {
@@ -10323,17 +10336,19 @@ function rpStepRope(G, s, k, tt, dt) {
   if (kb >= 0 && !s.always && k - st[1] > 18) { const a = kb * 3, b = a + 3, dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (d < 0.07) { const f = 0.12 * (1 - d / 0.07); P[a] += dx * f; P[a + 1] += dy * f; P[a + 2] += dz * f; P[b] -= dx * f; P[b + 1] -= dy * f; P[b + 2] -= dz * f; }
     if (d < 0.006 + 1.5 * s.r0) { kb = st[0] = -1; RPS.joins++; } }
-  const m = s.r0 * 0.8 + 0.006;
-  for (let j = 1; j < n - 1; j++) { if (G.her) rpBody(G, s, j, m); if (G.ring) rpCollar(G, s, j); }
+  const m = s.r0 * 0.5 + 0.003, SQ = s.sqz || (s.sqz = new Uint8Array(n));   // (SQ: a node pressed between her and the collar this step: it is squeezed, not pulled)
+  for (let j = 1; j < n - 1; j++) { const hb = G.her && rpBody(G, s, j, m), hc = G.ring && rpCollar(G, s, j); SQ[j] = hb && hc ? 1 : 0; }
   // the wet's own give: past RP_YIELD a segment creeps longer (thins at constant volume); a broken half draws back toward its anchor;
   // a whole one that was drawn out shortens again, slowly; then the breaking point: too fast a pull (elastic) or drawn too thin (ductile)
-  let worst = -1, wq = 0;
+  let worst = -1, wq = 0, ws = 0, tl = 0, tL = 0;
   for (let j = 0; j < n - 1; j++) { const o = j * 3, d = Math.hypot(P[o + 3] - P[o], P[o + 4] - P[o + 1], P[o + 5] - P[o + 2]);
     if (j === kb) continue;
     if (kb >= 0) { L[j] += (0.42 * s.l0 - L[j]) * 0.08; continue; }
     if (d > L[j] * RP_YIELD) L[j] += (d - L[j] * RP_YIELD) * RP_CREEP; else if (L[j] > s.l0) L[j] = Math.max(s.l0, L[j] - 0.12 * s.l0 * dt);
-    const q = Math.max(d / L[j] / s.emax, d / s.l0 / s.dmax); if (q > wq) { wq = q; worst = j; } }
-  if (kb < 0 && wq > 1 && !s.always) { kb = st[0] = worst; st[1] = k; RPS.snaps++;
+    tl += d; tL += L[j]; if (SQ[j] || SQ[j + 1]) continue;
+    const q = d / s.l0 / s.dmax, w = d / L[j] * (j === 0 || j === n - 2 ? 0.8 : 1); if (q > wq) wq = q; if (w > ws) { ws = w; worst = j; } }   // (it necks and goes in the span, not at a root)
+  if (kb < 0) wq = Math.max(wq, tl / Math.max(1e-6, tL) / s.emax);   // too fast a pull: the rope as a whole past its elastic limit
+  if (kb < 0 && wq > 1 && !s.always && worst >= 0) { kb = st[0] = worst; st[1] = k; RPS.snaps++;
     for (const [j, b] of [[worst, 0], [worst + 1, 7]]) { const o = j * 3, D = s.dr; D[b] = P[o]; D[b + 1] = P[o + 1]; D[b + 2] = P[o + 2]; D[b + 3] = (P[o] - Q[o]) / dt; D[b + 4] = (P[o + 1] - Q[o + 1]) / dt; D[b + 5] = (P[o + 2] - Q[o + 2]) / dt; D[b + 6] = 0; } }
   // the drips: fall, and are gone on whatever they land on (her) or after a second and a half
   for (const b of [0, 7]) { const D = s.dr; if (D[b + 6] < 0) continue; D[b + 4] -= 9.81 * dt; D[b] += D[b + 3] * dt; D[b + 1] += D[b + 4] * dt; D[b + 2] += D[b + 5] * dt; D[b + 6] += dt;
@@ -10370,7 +10385,7 @@ function rpReset(G) {
   G.tick = k; G.ck.set(k, rpPack(G, new Float64Array(G.sz)));
 }
 /* the drawn rope at time t: interpolated between its two ticks, pinned to its anchors as the walls are this frame, kept out of her and in the walls */
-const _rpA = new V(), _rpB = new V();
+const _rpA = new V(), _rpB = new V(), SEG_U = [0.25, 0.5, 0.75];
 function rpDraw(G, s, f, t) {
   const n = s.n, P = s.p, pv = G.prev, o0 = s.off, o1 = o0 + 3 * n, kbP = pv[o0 + 6 * n + (n - 1)], kb = f < 0.5 ? kbP : s.st[0], pa = s.pa, paP = o0 + 6 * n + (n - 1) + 2 + 14;
   for (let i = 0; i < 3 * n; i++) P[i] = pv[o0 + i] + (s.sp[i] - pv[o0 + i]) * f;
@@ -10380,6 +10395,7 @@ function rpDraw(G, s, f, t) {
   const bx = pv[paP + 3] + (pa[3] - pv[paP + 3]) * f, by = pv[paP + 4] + (pa[4] - pv[paP + 4]) * f, bz = pv[paP + 5] + (pa[5] - pv[paP + 5]) * f;
   s.A(_rpA); s.B(_rpB); const dax = _rpA.x - ax, day = _rpA.y - ay, daz = _rpA.z - az, dbx = _rpB.x - bx, dby = _rpB.y - by, dbz = _rpB.z - bz;
   for (let k = 0; k < n; k++) { const u = kb >= 0 ? (k <= kb ? 0 : 1) : k / (n - 1), o = k * 3; P[o] += dax + (dbx - dax) * u; P[o + 1] += day + (dby - day) * u; P[o + 2] += daz + (dbz - daz) * u; }
+  if (char.visible && BP.t === strandNow) for (const A of [_rpA, _rpB]) bodyPushOut(A, 0.003);   // (a root on a pad she lies against: off her, along the pad)
   P[0] = _rpA.x; P[1] = _rpA.y; P[2] = _rpA.z; P[(n - 1) * 3] = _rpB.x; P[(n - 1) * 3 + 1] = _rpB.y; P[(n - 1) * 3 + 2] = _rpB.z;
   s.kb = kb; s.broken = kb >= 0; s.pin = Math.max(Math.hypot(dax, day, daz), Math.hypot(dbx, dby, dbz));
   // radii: constant volume per segment (a segment drawn out to x times its length is 1 / sqrt(x) as thick); a foot where it meets the flesh;
@@ -10393,17 +10409,22 @@ function rpDraw(G, s, f, t) {
   // carried by its anchors onto her slides round her instead of being pushed out node by node to either side of a limb
   const her = char.visible && BP.t === strandNow, hb = BP.box;
   const near = her && !(Math.min(_rpA.x, _rpB.x) > hb[3] + 0.6 || Math.max(_rpA.x, _rpB.x) < hb[0] - 0.6 || Math.min(_rpA.y, _rpB.y) > hb[4] + 0.6 || Math.max(_rpA.y, _rpB.y) < hb[1] - 0.6 || Math.min(_rpA.z, _rpB.z) > hb[5] + 0.6 || Math.max(_rpA.z, _rpB.z) < hb[2] - 0.6);
-  for (let it = 0; it < (near ? 3 : 0); it++) {
+  for (let it = 0; it < (near ? 4 : 0); it++) {
     strandCollide(s, P, 1, n - 2, false, true);
-    if (her) for (let j = 0; j < n - 1; j++) { if (j === kb) continue; const o = j * 3, mx = (P[o] + P[o + 3]) / 2, my = (P[o + 1] + P[o + 4]) / 2, mz = (P[o + 2] + P[o + 5]) / 2;
-      if (mx < hb[0] - 0.05 || my < hb[1] - 0.05 || mz < hb[2] - 0.05 || mx > hb[3] + 0.05 || my > hb[4] + 0.05 || mz > hb[5] + 0.05) continue;
-      _sp.set(mx, my, mz); if (bodyPushOut(_sp, Math.max(R[j], R[j + 1]) + 0.004) <= 0) continue; const dx = _sp.x - mx, dy = _sp.y - my, dz = _sp.z - mz;
-      if (j > 0) { P[o] += dx; P[o + 1] += dy; P[o + 2] += dz; } if (j + 1 < n - 1) { P[o + 3] += dx; P[o + 4] += dy; P[o + 5] += dz; } }
+    if (her) for (let j = 0; j < n - 1; j++) { if (j === kb) continue; const o = j * 3;
+      for (const u of SEG_U) { const mx = P[o] + (P[o + 3] - P[o]) * u, my = P[o + 1] + (P[o + 4] - P[o + 1]) * u, mz = P[o + 2] + (P[o + 5] - P[o + 2]) * u;
+        if (mx < hb[0] - 0.05 || my < hb[1] - 0.05 || mz < hb[2] - 0.05 || mx > hb[3] + 0.05 || my > hb[4] + 0.05 || mz > hb[5] + 0.05) continue;
+        _sp.set(mx, my, mz); if (bodyPushOut(_sp, Math.max(R[j], R[j + 1]) + 0.004) <= 0) continue; const dx = _sp.x - mx, dy = _sp.y - my, dz = _sp.z - mz;   // (the segment moves so that this point of it is out)
+        const wa = j > 0 ? 1 - u : 0, wb = j + 1 < n - 1 ? u : 0, ww = wa * wa + wb * wb; if (ww < 1e-6) continue; const ka = wa / ww, kb2 = wb / ww;
+        P[o] += dx * ka; P[o + 1] += dy * ka; P[o + 2] += dz * ka; P[o + 3] += dx * kb2; P[o + 4] += dy * kb2; P[o + 5] += dz * kb2; } }
     for (let j = 0; j < n - 1; j++) { if (j === kb) continue; const o = j * 3, dx = P[o + 3] - P[o], dy = P[o + 4] - P[o + 1], dz = P[o + 5] - P[o + 2], d = Math.hypot(dx, dy, dz) || 1e-9;
       if (d <= DL[j] * 1.02) continue; const wa = j === 0 ? 0 : 1, wb = j + 1 === n - 1 ? 0 : 1, sw = wa + wb; if (!sw) continue; const ff = (d - DL[j] * 1.02) / (d * sw) * 0.8;
       P[o] += dx * ff * wa; P[o + 1] += dy * ff * wa; P[o + 2] += dz * ff * wa; P[o + 3] -= dx * ff * wb; P[o + 4] -= dy * ff * wb; P[o + 5] -= dz * ff * wb; }
   }
   strandCollide(s, P, 1, n - 2, false);
+  // where the walls left no room (a web pressed between her and the gullet's wall stays in the tube), it is smeared flat on her: no thicker than its gap
+  if (near) for (let k = 0; k < n; k++) { const o = k * 3, x = P[o], y = P[o + 1], z = P[o + 2]; if (x < hb[0] - 0.03 || y < hb[1] - 0.03 || z < hb[2] - 0.03 || x > hb[3] + 0.03 || y > hb[4] + 0.03 || z > hb[5] + 0.03) continue;
+    const g = bodySD(x, y, z) - 0.001; if (g < R[k]) R[k] = Math.max(0, g); }
   if (kb >= 0) { R[kb] = 0; R[kb + 1] = 0; }
 }
 /* the beads of a rope: on each broken tip (it swells for a moment after the snap, the tip's own blob) and its two drips */

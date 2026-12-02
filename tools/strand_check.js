@@ -28,7 +28,7 @@ const PAGE = `(() => {
           if (her) for (let q = 0; q <= 3; q++) { const u = q / 3, rad = s.rad[k] + (s.rad[k + 1] - s.rad[k]) * u; if (rad <= 0) continue; const x = P[o] + (P[o + 3] - P[o]) * u, y = P[o + 1] + (P[o + 4] - P[o + 1]) * u, z = P[o + 2] + (P[o + 5] - P[o + 2]) * u;
             const pen = rad - sd(x, y, z); if (pen > r.pen) { r.pen = pen; r.penAt = s.set + '#' + s.i + ':' + k; } } }
         for (let k = 1; k < n - 1; k++) if (s.rad[k] > 0) r.thin = Math.min(r.thin, s.rad[k] / s.r0);
-        if (!s.broken) r.stretch = Math.max(r.stretch, len / s.L0); r.pin = Math.max(r.pin, s.pin || 0); }
+        if (!s.broken) r.stretch = Math.max(r.stretch, len / s.L0); if ((s.pin || 0) > r.pin) { r.pin = s.pin; r.pinAt = s.set + '#' + s.i; } }
       r.pen = r.pen < -1e8 ? null : +(r.pen * 1000).toFixed(1); r.stretch = +r.stretch.toFixed(2); r.pin = +(r.pin * 1000).toFixed(0); r.thin = r.thin > 8 ? null : +r.thin.toFixed(2); return r; },
     sim() { return X.RG.map((G) => G.list.flatMap((s) => Array.from(s.sp))); }, drawn() { return X.strands.filter((s) => s.rope).map((s) => s.vis ? Array.from(s.p) : []); },
     dev(A, B) { let m = 0; A.forEach((a, i) => a.forEach((v, j) => { if (B[i] && B[i].length === a.length) m = Math.max(m, Math.abs(v - B[i][j])); })); return m; } };
@@ -87,8 +87,8 @@ const lensJS = (view, ring, dist) => `(() => { const D = window.__st.dbg, G = D.
     const mx = (k) => Math.max(...rows.map((r) => r[k] || 0));
     console.log(`frames ${rows.length}  t ${rows[0] && rows[0].t}..${rows.length && rows[rows.length - 1].t}`);
     console.log(`ropes drawn max ${mx('vis')}  snapped max ${mx('broken')}  snaps ${rows.reduce((a, r) => a + r.snaps, 0)}  joins ${rows.reduce((a, r) => a + r.joins, 0)}`);
-    console.log(`penetration into her: frames > 0: ${bad.length}  worst ${pen.length ? Math.max(...pen.map((r) => r.pen)).toFixed(1) : '-'} mm ${bad.length ? 'at ' + bad.sort((x, y) => y.pen - x.pen)[0].t + ' ' + bad[0].penAt : ''}`);
-    console.log(`stretch max ${mx('stretch')}  thinnest ${Math.min(...rows.map((r) => r.thin === null ? 9 : r.thin))}  pin max ${mx('pin')} mm  sim ms mean ${(rows.reduce((a, r) => a + r.sim, 0) / Math.max(1, rows.length)).toFixed(2)}  ms max ${mx('ms')}  ms mean ${(rows.reduce((a, r) => a + r.ms, 0) / Math.max(1, rows.length)).toFixed(2)}  ms p95 ${rows.map((r) => r.ms).sort((x, y) => x - y)[Math.floor(rows.length * 0.95)] || 0}`);
+    console.log(`penetration into her: frames > 0: ${bad.length}  > 3 mm: ${bad.filter((r) => r.pen > 3).length}  > 10 mm: ${bad.filter((r) => r.pen > 10).length}  worst ${pen.length ? Math.max(...pen.map((r) => r.pen)).toFixed(1) : '-'} mm ${bad.length ? 'at ' + bad.sort((x, y) => y.pen - x.pen)[0].t + ' ' + bad[0].penAt : ''}`);
+    console.log(`stretch max ${mx('stretch')}  thinnest ${Math.min(...rows.map((r) => r.thin === null ? 9 : r.thin))}  pin max ${mx('pin')} mm (${(rows.find((r) => r.pin === mx('pin')) || {}).pinAt})  pin p95 ${rows.map((r) => r.pin).sort((x, y) => x - y)[Math.floor(rows.length * 0.95)]} mm  sim ms mean ${(rows.reduce((a, r) => a + r.sim, 0) / Math.max(1, rows.length)).toFixed(2)}  ms max ${mx('ms')}  ms mean ${(rows.reduce((a, r) => a + r.ms, 0) / Math.max(1, rows.length)).toFixed(2)}  ms p95 ${rows.map((r) => r.ms).sort((x, y) => x - y)[Math.floor(rows.length * 0.95)] || 0}`);
     const ev = rows.filter((r) => r.snaps || r.joins).map((r) => `${r.t}:${r.snaps ? 's' + r.snaps : ''}${r.joins ? 'j' + r.joins : ''}`); if (ev.length) console.log('events', ev.slice(0, 60).join(' '));
   }
 })();
