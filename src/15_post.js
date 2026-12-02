@@ -7,14 +7,14 @@ const post = new THREE.ShaderMaterial({
     res: { value: new THREE.Vector2(1, 1) }, cDark: { value: new THREE.Color() }, cLight: { value: new THREE.Color() },
     cNear: { value: cam.near }, cFar: { value: cam.far }, exposure: { value: S.exposure }, edges: { value: 1 }, mode: { value: 0 },
     fade: { value: 1 }, flash: { value: 0 }, edgeFar: { value: 30 }, vigAmt: { value: 0.45 }, style: { value: 0 }, time: { value: 0 }, shock: { value: 0 }, pulseU: { value: 0 }, invert: { value: 0 },
-    ps1Levels: { value: 31 }, ps1Dith: { value: 1 }, vhsMo: { value: 1 }, trackU: { value: 0 }, trackY: { value: 0.08 },
+    ps1Levels: { value: 31 }, ps1Dith: { value: 1 }, vhsMo: { value: 1 }, trackU: { value: 0 }, trackY: { value: 0.08 }, tearU: { value: 0 }, tearY: { value: 0.5 },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `
     uniform sampler2D tColor; uniform sampler2D tNormal; uniform sampler2D tDepth; uniform sampler2D tOver;
     uniform vec2 res; uniform vec3 cDark; uniform vec3 cLight;
     uniform float cNear; uniform float cFar; uniform float exposure; uniform float edges; uniform float mode;
-    uniform float fade; uniform float flash; uniform float edgeFar; uniform float vigAmt; uniform float style; uniform float time; uniform float shock; uniform float pulseU; uniform float invert; uniform float ps1Levels; uniform float ps1Dith; uniform float vhsMo; uniform float trackU; uniform float trackY;
+    uniform float fade; uniform float flash; uniform float edgeFar; uniform float vigAmt; uniform float style; uniform float time; uniform float shock; uniform float pulseU; uniform float invert; uniform float ps1Levels; uniform float ps1Dith; uniform float vhsMo; uniform float tearU; uniform float tearY; uniform float trackU; uniform float trackY;
     varying vec2 vUv;
     float bayer2(vec2 a){ a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
     float bayer4(vec2 a){ return bayer2(0.5 * a) * 0.25 + bayer2(a); }
@@ -47,6 +47,9 @@ const post = new THREE.ShaderMaterial({
     vec3 vhsTape(vec2 suv, vec2 px){
       float bot = smoothstep(0.07, 0.0, vUv.y), tick = vhsMo > 0.5 ? floor(time * 10.0) : 0.0;
       suv.x += bot * bot * (0.006 + 0.004 * sin(vUv.y * 420.0 + tick * 2.3)) + trackU * 0.006 * exp(-pow((vUv.y - trackY) / 0.02, 2.0)) * sin(vUv.y * 900.0 + tick);
+      // a tracking tear on the worst moments (tearU, 16b): a band of lines torn sideways, each line by its own amount, the band's edge ragged
+      float tb = tearU * smoothstep(0.075, 0.03, abs(vUv.y - tearY) + 0.02 * ign(vec2(floor(vUv.y * 90.0), tick)));
+      suv.x += tb * (0.012 + 0.05 * (ign(vec2(floor(vUv.y * 160.0), tick * 3.0 + 1.0)) - 0.35));
       vec2 h = vec2(px.x, 0.0) * (1.0 + shock * 1.5);
       vec3 a0 = texture2D(tColor, suv - h * 0.75).rgb, a1 = texture2D(tColor, suv).rgb, a2 = texture2D(tColor, suv + h * 0.75).rgb;
       vec3 a3 = texture2D(tColor, suv + h * 2.0).rgb, a4 = texture2D(tColor, suv + h * 3.0).rgb;
@@ -154,6 +157,9 @@ const post = new THREE.ShaderMaterial({
         float gs = vhsMo > 0.5 ? floor(time * 24.0) : 0.0, gr = ign(gl_FragCoord.xy + gs * 17.0) - 0.5;
         col += gr * (0.03 + 0.035 * (1.0 - lv));
         col *= 0.94 + 0.06 * step(0.5, fract(gl_FragCoord.y * 0.5));
+        float drop = tearU * step(1.0 - 0.035 * tearU, ign(floor(gl_FragCoord.xy / vec2(38.0, 1.0)) + gs * 3.0));   // dropouts: short white streaks
+        col = mix(col, vec3(0.8 + gr), drop * 0.7);
+        col *= 1.0 - 0.3 * tearU * smoothstep(0.06, 0.0, abs(vUv.y - tearY));                                      // the torn band goes dark
         float band = trackU * exp(-pow((vUv.y - trackY) / 0.006, 2.0));
         col = mix(col, vec3(0.55 + gr * 1.4), clamp(band * (0.55 + 0.45 * step(0.6, ign(floor(gl_FragCoord.xy / vec2(7.0, 1.0)) + gs))), 0.0, 1.0) * 0.6);
         col = mix(col, vec3(0.25 + 0.6 * ign(floor(gl_FragCoord.xy / vec2(3.0, 1.0)) + gs * 5.0)), smoothstep(0.012, 0.004, vUv.y) * 0.45);

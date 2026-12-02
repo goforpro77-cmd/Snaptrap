@@ -531,8 +531,18 @@ const lerp3 = (a, b, u) => a.clone().lerp(b, u);
 
 /* ===== 03_audio.js ===== */
 /* ---------- procedural audio: everything is synthesized, nothing is loaded ---------- */
+/* the creature's heart: a slow, wet lub-dub under everything once it has her (pure in scene time, seek-safe: the phase is the integral of the
+   rate, tabulated once). Rate: ~46 bpm while it hunts, quickening down the gullet (58 by the slam), 66 in the stomach fight, 74 as it
+   clenches, then slowing to 40 once she is still. beastBeat(t) -> { ph (beats since 0), q (0..1 in this beat), pulse (0..1 swell on the
+   lub, a smaller one on the dub) }: 17_game drives the beds, the veins' glow and the lamp's dip with it. */
+const BEAST_DT = 0.01, BEAST_PH = (() => { const n = Math.ceil((T_END + 20) / BEAST_DT), a = new Float32Array(n + 1); let ph = 0;
+  for (let i = 0; i <= n; i++) { a[i] = ph; const t = i * BEAST_DT, bpm = 46 + 12 * sm(T_GULP, T_SLAM, t) + 8 * sm(T_FALL, T_POUND, t) + 8 * sm(T_CLENCH - 0.5, T_CLENCH + 1, t) - 34 * sm(T_STILL, T_BLACK + 1, t); ph += bpm / 60 * BEAST_DT; }
+  return a; })();
+function beastBeat(t) { const x = clamp(t, 0, T_END + 19.9) / BEAST_DT, i = Math.floor(x), ph = BEAST_PH[i] + (BEAST_PH[i + 1] - BEAST_PH[i]) * (x - i), q = ph - Math.floor(ph);
+  const lub = Math.exp(-q * 9) * sm(0, 0.03, q), dub = 0.6 * Math.exp(-Math.max(0, q - 0.3) * 10) * sm(0.28, 0.32, q);
+  return { ph, q, pulse: clamp(lub + dub, 0, 1) }; }
 const AU = (() => {
-  let ctx = null, master = null, bus = {}, amb = null, heart = null, started = false, muf = null, breath = null, panicS = 0, score = null;
+  let ctx = null, master = null, bus = {}, amb = null, heart = null, started = false, muf = null, breath = null, panicS = 0, score = null, PAN = 0, stun = null, rev = null, beastLast = -1;
   const now = () => ctx.currentTime;
   function noiseBuf(sec = 2) { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * sec), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }
   let NB = null;
@@ -542,9 +552,17 @@ const AU = (() => {
     NB = noiseBuf(3);
     master = ctx.createGain(); master.gain.value = S.sound ? S.vol : 0; master.connect(ctx.destination);
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6;
-    muf = ctx.createBiquadFilter(); muf.type = "lowpass"; muf.frequency.value = 18000; muf.Q.value = 0.5; comp.connect(muf); muf.connect(master);   // everything goes dull when she goes under
+    muf = ctx.createBiquadFilter(); muf.type = "lowpass"; muf.frequency.value = 18000; muf.Q.value = 0.5;   // everything goes dull when she goes under
+    stun = ctx.createBiquadFilter(); stun.type = "lowpass"; stun.frequency.value = 20000; stun.Q.value = 0.7; comp.connect(stun); stun.connect(muf); muf.connect(master);   // the slam: her ears shut for a moment
     bus.sfx = ctx.createGain(); bus.sfx.connect(comp);
-    bus.amb = ctx.createGain(); bus.amb.gain.value = 0.5; bus.amb.connect(comp);
+    bus.ear = ctx.createGain(); bus.ear.connect(master);   // the ringing in her ears: past the muffle and the stun, it is inside her head
+    // inside the creature: a short, boomy body (a dark generated tail) on the effects and the beds, sent by update()'s `inside`
+    { const n = Math.floor(ctx.sampleRate * 1.6), ir = ctx.createBuffer(2, n, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const u = i / n; lp += 0.06 * ((Math.random() * 2 - 1) - lp); d[i] = lp * 3.2 * Math.pow(1 - u, 2.6) * (i < 90 ? i / 90 : 1); } }
+      const cv = ctx.createConvolver(); cv.buffer = ir; const send = ctx.createGain(); send.gain.value = 0; const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 700; lp.Q.value = 0.9;
+      const ret = ctx.createGain(); ret.gain.value = 1.4; send.connect(cv); cv.connect(lp); lp.connect(ret); ret.connect(comp); rev = { send }; }
+    bus.sfx.connect(rev.send);
+    bus.amb = ctx.createGain(); bus.amb.gain.value = 0.5; bus.amb.connect(comp); bus.amb.connect(rev.send);
     // ambience: wind (brown-ish noise, slow LFO), crickets (resonant chirps), pit drone (sub)
     const wind = ctx.createBufferSource(); wind.buffer = NB; wind.loop = true;
     const wf = ctx.createBiquadFilter(); wf.type = "lowpass"; wf.frequency.value = 320; wf.Q.value = 0.6;
@@ -583,18 +601,20 @@ const AU = (() => {
   function arpNote(t0, f, len, g) { const o = ctx.createOscillator(); o.type = "square"; o.frequency.value = f; const o2 = ctx.createOscillator(); o2.type = "sawtooth"; o2.frequency.value = f * 1.004;
     const gn = ctx.createGain(); env(gn, t0, 0.004, g, len * 1.6); o.connect(gn); o2.connect(gn); gn.connect(score.af); o.start(t0); o2.start(t0); o.stop(t0 + len * 1.7 + 0.05); o2.stop(t0 + len * 1.7 + 0.05); }
   const env = (g, t0, a, peak, d, end = 0.0001) => { g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(end, t0 + a + d); };
+  /* a one-shot's last node: to the effects bus, through a stereo panner while fire() has a side for it (PAN, -1 left .. 1 right) */
+  function out(gn, dest) { const b = dest || bus.sfx; if (Math.abs(PAN) > 0.02 && ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = clamp(PAN, -1, 1); gn.connect(pn); pn.connect(b); } else gn.connect(b); }
   function noise(t0, { f = 1000, q = 1, type = "bandpass", a = 0.005, d = 0.2, g = 0.5, rate = 1, sweep = null } = {}) {
     const s = ctx.createBufferSource(); s.buffer = NB; s.playbackRate.value = rate; s.loop = true;
     const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t0); fl.Q.value = q;
     if (sweep) fl.frequency.exponentialRampToValueAtTime(sweep, t0 + a + d);
-    const gn = ctx.createGain(); env(gn, t0, a, g, d); s.connect(fl); fl.connect(gn); gn.connect(bus.sfx); s.start(t0); s.stop(t0 + a + d + 0.05);
+    const gn = ctx.createGain(); env(gn, t0, a, g, d); s.connect(fl); fl.connect(gn); out(gn); s.start(t0); s.stop(t0 + a + d + 0.05);
   }
   function tone(t0, { f = 200, f1 = null, type = "sine", a = 0.005, d = 0.3, g = 0.4, dist = 0 } = {}) {
     const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t0); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t0 + a + d);
     const gn = ctx.createGain(); env(gn, t0, a, g, d);
     let node = o;
     if (dist) { const ws = ctx.createWaveShaper(); const c = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; c[i] = Math.tanh(x * dist); } ws.curve = c; o.connect(ws); node = ws; }
-    node.connect(gn); gn.connect(bus.sfx); o.start(t0); o.stop(t0 + a + d + 0.05);
+    node.connect(gn); out(gn); o.start(t0); o.stop(t0 + a + d + 0.05);
   }
   const FX = {
     swipe: (t) => { noise(t, { f: 1800, q: 1.2, a: 0.02, d: 0.16, g: 0.25, sweep: 600 }); noise(t + 0.03, { f: 900, q: 0.8, type: "highpass", a: 0.01, d: 0.1, g: 0.12 }); },
@@ -655,17 +675,40 @@ const AU = (() => {
     bubbles: (t, n = 5) => { for (let i = 0; i < n; i++) tone(t + i * 0.16 + hash(i, 71) * 0.1, { f: 200 + hash(i, 72) * 240, f1: 430 + hash(i, 72) * 300, a: 0.012, d: 0.07, g: 0.1 }); },
     // a short low sting under the big beats: two detuned saws and a sub, in under the compressor (felt, not a flash of noise)
     sting: (t, f = 50, len = 2) => { tone(t, { f, f1: f * 0.94, type: "sawtooth", a: 0.06, d: len, g: 0.2, dist: 1.5 }); tone(t, { f: f * 1.498, f1: f * 1.42, type: "sawtooth", a: 0.09, d: len * 0.8, g: 0.1, dist: 1.5 }); tone(t, { f: f * 0.5, a: 0.04, d: len * 1.1, g: 0.3 }); },
+    // --- the intensity pass: the creature's heart, her voice (fear and effort only, muffled by the flesh), the rings' groans, the slam ---
+    beast: (t, g = 0.5) => { tone(t, { f: 47, f1: 29, a: 0.012, d: 0.34, g: 0.95 * g }); noise(t, { f: 140, q: 1.2, type: "lowpass", a: 0.01, d: 0.22, g: 0.55 * g });     // lub: a deep wet boom
+      noise(t + 0.03, { f: 420, q: 5, a: 0.03, d: 0.18, g: 0.16 * g, sweep: 120 });                                                                                         // the slosh of it
+      tone(t + 0.36, { f: 41, f1: 27, a: 0.012, d: 0.28, g: 0.6 * g }); noise(t + 0.36, { f: 110, q: 1.2, type: "lowpass", a: 0.01, d: 0.2, g: 0.35 * g }); },               // dub
+    cry: (t, kind = 0) => { const k = Math.floor(kind), sp = [[460, 380, 0.55, 0.32], [560, 430, 0.32, 0.22], [600, 470, 0.95, 0.42], [380, 300, 0.4, 0.22]][k] || [460, 380, 0.55, 0.32];   // 0 cry, 1 whimper, 2 scream (stifled), 3 sob/effort
+      const [f0, f1, len, g] = sp, lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1500; lp.Q.value = 0.6;   // through the flesh: no clear voice, a throat sound
+      const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.setValueAtTime(f0 * 0.92, t); o.frequency.linearRampToValueAtTime(f0 * 1.06, t + len * 0.18); o.frequency.exponentialRampToValueAtTime(f1, t + len);
+      const vb = ctx.createOscillator(); vb.frequency.value = 7.5 + 2 * k; const vg = ctx.createGain(); vg.gain.value = f0 * 0.035; vb.connect(vg); vg.connect(o.frequency);   // a shaking voice
+      const gn = ctx.createGain(); env(gn, t, 0.04, g, len);
+      for (const [ff, q, a] of [[720, 6, 1], [1180, 8, 0.55], [2500, 9, 0.18]]) { const b = ctx.createBiquadFilter(); b.type = "bandpass"; b.frequency.value = ff * (k === 2 ? 1.08 : 1); b.Q.value = q; const bg = ctx.createGain(); bg.gain.value = a; o.connect(b); b.connect(bg); bg.connect(lp); }
+      lp.connect(gn); out(gn); o.start(t); vb.start(t); o.stop(t + len + 0.1); vb.stop(t + len + 0.1);
+      noise(t, { f: 1600, q: 1.5, a: 0.02, d: len * 0.8, g: 0.05 + 0.04 * (k === 2), rate: 0.9 }); },                                                                        // breath under the voice
+    gasp: (t, g = 0.5) => { noise(t, { f: 1700, q: 1.8, a: 0.04, d: 0.24, g: 0.32 * g, sweep: 2600 }); noise(t + 0.02, { f: 900, q: 3, a: 0.05, d: 0.2, g: 0.18 * g, sweep: 1500 }); },   // a ragged in-breath
+    groan: (t, g = 0.5) => { tone(t, { f: 39, f1: 52, type: "sawtooth", a: 0.18, d: 0.75, g: 0.42 * g, dist: 3 }); noise(t, { f: 190, q: 5, a: 0.15, d: 0.7, g: 0.4 * g, sweep: 260, rate: 0.5 });   // the ring's muscle taking up
+      for (let i = 0; i < 4; i++) noise(t + 0.25 + i * 0.11 + hash(Math.floor(t * 7) + i, 95) * 0.05, { f: 600 + hash(i, 96 + Math.floor(t)) * 500, q: 10, a: 0.004, d: 0.05, g: 0.1 * g, sweep: 240 }); },   // and creaking
+    slam: (t) => { tone(t, { f: 58, f1: 21, a: 0.003, d: 1.3, g: 1.0, dist: 1.6 }); noise(t, { f: 95, q: 0.9, type: "lowpass", a: 0.003, d: 0.9, g: 0.9 }); noise(t, { f: 900, q: 0.8, a: 0.002, d: 0.08, g: 0.5 });
+      if (stun) { const f = stun.frequency; f.cancelScheduledValues(t); f.setValueAtTime(20000, t); f.exponentialRampToValueAtTime(240, t + 0.04); f.setValueAtTime(240, t + 0.5); f.exponentialRampToValueAtTime(20000, t + 2.6); }   // her ears shut ...
+      const o = ctx.createOscillator(); o.frequency.value = 3720; const o2 = ctx.createOscillator(); o2.frequency.value = 3745; const gn = ctx.createGain(); env(gn, t + 0.05, 0.12, 0.045, 2.9);   // ... and ring
+      o.connect(gn); o2.connect(gn); gn.connect(bus.ear); o.start(t); o2.start(t); o.stop(t + 3.2); o2.stop(t + 3.2); },
     clench: (t) => { tone(t, { f: 60, f1: 28, type: "triangle", a: 0.3, d: 2.6, g: 0.5, dist: 2 }); noise(t, { f: 260, q: 2, type: "lowpass", a: 0.4, d: 2.4, g: 0.5 }); },
   };
   function fire(name, ...args) { if (!ctx || !S.sound) return; try { FX[name](now() + 0.01, ...args); } catch (e) {} }
+  function firePan(pan, name, ...args) { PAN = pan || 0; fire(name, ...args); PAN = 0; }
   const glide = (param, v, tc = 0.05) => param.setTargetAtTime(v, ctx.currentTime, tc);
   /* beds, once a frame. panic 0..1 (her face and body: 17_game) drives the heart and the breath; flesh 0..1 the stomach's churn, crush 0..1 the
      wave squeezing down it right now, acid 0..1 the pool's hiss, tension 0..1 the rising tone, muffle 0..1 the ear going under. */
-  function update(dt, { crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, muffle = 0, score: scoreAmt = 0 }) {
+  function update(dt, { crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, muffle = 0, score: scoreAmt = 0, inside = 0, beast = 0, beastPh = 0, beastPan = 0 }) {
     if (!ctx) return;
     master.gain.value += ((S.sound ? S.vol : 0) - master.gain.value) * Math.min(1, dt * 6);
     amb.cg.gain.value = crickets * 0.06; amb.dg.gain.value = drone * 0.35; amb.wg.gain.value = 0.05 + wind * 0.12;
-    glide(muf.frequency, 260 + 17700 * Math.pow(1 - clamp(muffle, 0, 1), 3), 0.08);
+    glide(muf.frequency, Math.min(260 + 17700 * Math.pow(1 - clamp(muffle, 0, 1), 3), 18000 - 15000 * clamp(inside, 0, 1)), 0.08);   // inside: dull, boomy (the body's tail below)
+    glide(rev.send.gain, 0.5 * clamp(inside, 0, 1), 0.2);
+    // the creature's heart: a lub-dub each time its phase (beastBeat, scene time) crosses a beat; nothing on a seek
+    const bi = Math.floor(beastPh); if (beast > 0.01 && bi !== beastLast && beastLast >= 0 && bi - beastLast === 1) { PAN = beastPan; try { FX.beast(now() + 0.01, beast); } catch (e) {} PAN = 0; } beastLast = bi;
     glide(amb.churn.g.gain, 0.1 * flesh + 0.3 * crush); glide(amb.churn.fl.frequency, 170 + 260 * crush); glide(amb.wet.g.gain, 0.02 * flesh + 0.14 * crush); glide(amb.wet.fl.frequency, 620 - 360 * crush);
     glide(amb.hiss.g.gain, 0.05 * acid, 0.15); glide(amb.fizz.g.gain, 0.05 * acid * acid, 0.15);
     glide(amb.tg.gain, 0.085 * tension, 0.2); glide(amb.tn1.frequency, 55 * (1 + 0.16 * tension), 0.2); glide(amb.tn2.frequency, 82.9 * (1 + 0.19 * tension), 0.2);   // the fifth creeps sharp as it climbs
@@ -690,7 +733,7 @@ const AU = (() => {
   /* for tests: run every effect once without fire()'s catch and report what threw; state of the context and the beds */
   function selfTest() { const errs = []; if (!ctx) return ["no AudioContext"]; for (const k in FX) { try { FX[k](now() + 0.01); } catch (e) { errs.push(k + ": " + e.message); } } return errs; }
   const probe = () => (ctx ? { state: ctx.state, muffle: muf.frequency.value, churn: amb.churn.g.gain.value, hiss: amb.hiss.g.gain.value, tension: amb.tg.gain.value, breath: breath.g.gain.value, panic: panicS, score: score.lv, scoreGain: score.sg.gain.value } : null);
-  return { start, fire, update, selfTest, probe, get ready() { return !!ctx; } };
+  return { start, fire, firePan, update, selfTest, probe, get ready() { return !!ctx; } };
 })();
 
 /* ===== 03z_ps1_paint.js ===== */
@@ -4341,7 +4384,7 @@ char.updateMatrixWorld(true);
 if (!LOOK.ps1) {
   /* ---- torso (fur), with belly/throat cream ---- */
   const ty = vLoft(-0.125, 0.615);
-  loft("skin", "fur", { n: 40, seg: 32, capS: 3, ring: (s) => torsoRing(ty(s)), bump: (p, d) => torsoBump(p, d, false), w: torsoW,
+  loft("skin", "fur", { n: 40, seg: 32, capS: 3, capLen: 0.25, ring: (s) => torsoRing(ty(s)), bump: (p, d) => torsoBump(p, d, false), w: torsoW,
     col: (p) => cMixc(FUR_O, FUR_C, 0.55 * sm(0.07, 0.0, Math.abs(p.x)) * Math.max(0, p.z / 0.08) * sm(0.02, 0.1, p.y) * (1 - sm(0.3, 0.36, p.y)) + 0.9 * sm(0.52, 0.58, p.y) * Math.max(0, p.z / 0.05)),
     uv: (s, a, len) => [a * 3, len * 3 / 0.95] });
   /* ---- neck: slender, cream throat ---- */
@@ -4464,8 +4507,8 @@ if (!LOOK.ps1) {
 
   /* khaki shorts: seat panel + two legs with rolled cuffs */
   /* shorts: the seat only ever goes threadbare (the cloth stays); the hems fray on the outside of the thigh */
-  { const sy2 = vLoft(-0.11, 0.135); wtag("shorts", 0.36, 2);
-    loft("skin", "shorts", { n: 20, seg: 40, capS: 2, ring: (s) => torsoRing(sy2(s), 0.011 + 0.004 * sm(0.3, 0, s)), bump: (p, d) => torsoBump(p, d, true), w: torsoW,
+  { const sy2 = vLoft(-0.125, 0.135); wtag("shorts", 0.36, 2);   // the seat ends where the torso does, in a shallow cap (capLen): a long round cap (0.85, down to y -0.176) hung between her thighs on the pelvis alone, a lump in the crotch once her legs moved apart
+    loft("skin", "shorts", { n: 21, seg: 40, capS: 2, capLen: 0.32, ring: (s) => torsoRing(sy2(s), 0.011 + 0.004 * sm(0.3, 0, s)), bump: (p, d) => torsoBump(p, d, true), w: torsoW,
       uv: (s, a) => [a, 0.5 + 0.5 * clamp(s, 0, 1)] });
     for (const L of [R.legL, R.legR]) {
       const ly = vLoft(0.012, -0.165), outer = (p) => sm(0.0, 0.045, L.s * (p.x - L.s * 0.082));
@@ -11638,14 +11681,14 @@ const post = new THREE.ShaderMaterial({
     res: { value: new THREE.Vector2(1, 1) }, cDark: { value: new THREE.Color() }, cLight: { value: new THREE.Color() },
     cNear: { value: cam.near }, cFar: { value: cam.far }, exposure: { value: S.exposure }, edges: { value: 1 }, mode: { value: 0 },
     fade: { value: 1 }, flash: { value: 0 }, edgeFar: { value: 30 }, vigAmt: { value: 0.45 }, style: { value: 0 }, time: { value: 0 }, shock: { value: 0 }, pulseU: { value: 0 }, invert: { value: 0 },
-    ps1Levels: { value: 31 }, ps1Dith: { value: 1 }, vhsMo: { value: 1 }, trackU: { value: 0 }, trackY: { value: 0.08 },
+    ps1Levels: { value: 31 }, ps1Dith: { value: 1 }, vhsMo: { value: 1 }, trackU: { value: 0 }, trackY: { value: 0.08 }, tearU: { value: 0 }, tearY: { value: 0.5 },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `
     uniform sampler2D tColor; uniform sampler2D tNormal; uniform sampler2D tDepth; uniform sampler2D tOver;
     uniform vec2 res; uniform vec3 cDark; uniform vec3 cLight;
     uniform float cNear; uniform float cFar; uniform float exposure; uniform float edges; uniform float mode;
-    uniform float fade; uniform float flash; uniform float edgeFar; uniform float vigAmt; uniform float style; uniform float time; uniform float shock; uniform float pulseU; uniform float invert; uniform float ps1Levels; uniform float ps1Dith; uniform float vhsMo; uniform float trackU; uniform float trackY;
+    uniform float fade; uniform float flash; uniform float edgeFar; uniform float vigAmt; uniform float style; uniform float time; uniform float shock; uniform float pulseU; uniform float invert; uniform float ps1Levels; uniform float ps1Dith; uniform float vhsMo; uniform float tearU; uniform float tearY; uniform float trackU; uniform float trackY;
     varying vec2 vUv;
     float bayer2(vec2 a){ a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
     float bayer4(vec2 a){ return bayer2(0.5 * a) * 0.25 + bayer2(a); }
@@ -11678,6 +11721,9 @@ const post = new THREE.ShaderMaterial({
     vec3 vhsTape(vec2 suv, vec2 px){
       float bot = smoothstep(0.07, 0.0, vUv.y), tick = vhsMo > 0.5 ? floor(time * 10.0) : 0.0;
       suv.x += bot * bot * (0.006 + 0.004 * sin(vUv.y * 420.0 + tick * 2.3)) + trackU * 0.006 * exp(-pow((vUv.y - trackY) / 0.02, 2.0)) * sin(vUv.y * 900.0 + tick);
+      // a tracking tear on the worst moments (tearU, 16b): a band of lines torn sideways, each line by its own amount, the band's edge ragged
+      float tb = tearU * smoothstep(0.075, 0.03, abs(vUv.y - tearY) + 0.02 * ign(vec2(floor(vUv.y * 90.0), tick)));
+      suv.x += tb * (0.012 + 0.05 * (ign(vec2(floor(vUv.y * 160.0), tick * 3.0 + 1.0)) - 0.35));
       vec2 h = vec2(px.x, 0.0) * (1.0 + shock * 1.5);
       vec3 a0 = texture2D(tColor, suv - h * 0.75).rgb, a1 = texture2D(tColor, suv).rgb, a2 = texture2D(tColor, suv + h * 0.75).rgb;
       vec3 a3 = texture2D(tColor, suv + h * 2.0).rgb, a4 = texture2D(tColor, suv + h * 3.0).rgb;
@@ -11785,6 +11831,9 @@ const post = new THREE.ShaderMaterial({
         float gs = vhsMo > 0.5 ? floor(time * 24.0) : 0.0, gr = ign(gl_FragCoord.xy + gs * 17.0) - 0.5;
         col += gr * (0.03 + 0.035 * (1.0 - lv));
         col *= 0.94 + 0.06 * step(0.5, fract(gl_FragCoord.y * 0.5));
+        float drop = tearU * step(1.0 - 0.035 * tearU, ign(floor(gl_FragCoord.xy / vec2(38.0, 1.0)) + gs * 3.0));   // dropouts: short white streaks
+        col = mix(col, vec3(0.8 + gr), drop * 0.7);
+        col *= 1.0 - 0.3 * tearU * smoothstep(0.06, 0.0, abs(vUv.y - tearY));                                      // the torn band goes dark
         float band = trackU * exp(-pow((vUv.y - trackY) / 0.006, 2.0));
         col = mix(col, vec3(0.55 + gr * 1.4), clamp(band * (0.55 + 0.45 * step(0.6, ign(floor(gl_FragCoord.xy / vec2(7.0, 1.0)) + gs))), 0.0, 1.0) * 0.6);
         col = mix(col, vec3(0.25 + 0.6 * ign(floor(gl_FragCoord.xy / vec2(3.0, 1.0)) + gs * 5.0)), smoothstep(0.012, 0.004, vUv.y) * 0.45);
@@ -12083,9 +12132,13 @@ function vhs80Style(on) {
     if (LOOK.ps1 && !m.userData.noPs1) { m.specular.multiplyScalar(0.55); m.shininess = Math.min(m.shininess, 24); }   // the console's broad sheen, just wetter
   }
   gutLight.color.copy(on ? GEL.gutL : V80.saved.gutL); gutLight2.color.copy(on ? GEL.gutL2 : V80.saved.gutL2);
-  if (!on) { $("osd").hidden = true; post.uniforms.trackU.value = 0; WEARU.uSweat.value.w = 0; }
+  if (!on) { $("osd").hidden = true; post.uniforms.trackU.value = 0; post.uniforms.tearU.value = 0; WEARU.uSweat.value.w = 0; }
 }
 const _gc = new V(), _gd = new V(), _gr = new V();
+/* [scene time, strength, seconds]: the tape tears where it is worst (the bite, the gulp, the slip, the slam (as the picture comes back), the choke,
+   the fall, the stab, the clench, going under) */
+const V80_TEARS = [[T_BITEHIT, 0.55, 0.3], [T_SNAP + 0.05, 0.8, 0.4], [T_GULP, 0.6, 0.35], [T_SLIP, 0.45, 0.3], [T_SLAM + 0.24, 1, 0.45], [T_CHOKE, 0.5, 0.3], [T_UNCHOKE, 0.4, 0.25],
+  [T_FALL, 0.7, 0.35], [T_STAB, 0.8, 0.35], [T_CLENCH, 0.5, 0.4], [T_STILL, 0.7, 0.5]];
 function vhs80Frame(t, real) {
   if (!V80.on) return;
   const inside = escapeAt === null ? sm(T_SNAP + 0.1, T_IN, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t)) : 0, out = 1 - inside;
@@ -12107,8 +12160,99 @@ function vhs80Frame(t, real) {
   // tape: now and then (about every 9.7 s, 0.9 s long) a tracking band crawls up the bottom of the frame. Off with reduced motion.
   const ph = real % 9.7, ev = reduceMotion || ph > 0.9 ? 0 : Math.sin(Math.PI * ph / 0.9);
   post.uniforms.trackU.value = ev; post.uniforms.trackY.value = 0.035 + 0.06 * ph / 0.9; post.uniforms.vhsMo.value = reduceMotion ? 0 : 1;
+  // tracking tears and dropouts on the worst moments (scene time, so a seek shows the same frame): a short tear as each hit lands
+  { let te = 0, ty = 0.5; if (!reduceMotion && escapeAt === null) for (let i = 0; i < V80_TEARS.length; i++) { const [t0, amp, len] = V80_TEARS[i], u = (t - t0) / len; if (u > 0 && u < 1) { const e = amp * Math.sin(Math.PI * Math.sqrt(u)) * (0.75 + 0.25 * Math.sin(t * 61 + i)); if (e > te) { te = e; ty = 0.22 + 0.56 * hash(i, 611) + 0.08 * u; } } }
+    post.uniforms.tearU.value = te; post.uniforms.tearY.value = ty; }
   // the deck's OSD for the first two seconds of the tape
   $("osd").hidden = !(t < 2 && $("title").classList.contains("hide"));
+}
+/* ===== 16c_dread.js ===== */
+/* ---------- the dread pass (the intensity round): camera language, light and the earlier victims, all pure in scene time (seek-safe) ----------
+   dreadCam(t)    after the directed / follow lens is placed and shaken (17_game): a crash-zoom (the lens's fov) and a dutch tilt (roll about the
+                  view axis) on each slam and bite (DREAD_PUNCH), a slow push-in through the choke's hold, and inside the creature a handheld
+                  breathing drift (a small pitch / yaw, faster and wider with her panic). Rotations and fov only: the lens never moves, so the
+                  walls' and tentacles' clearance of cam.position (12a, 12c, cam_lens) is untouched.
+   dreadLight(t)  after gutAnim: the veins pulse with the creature's heart (beastBeat, 03_audio), the light dies as the rings close on her
+                  (gulSq / chokeSt), her lamp stutters (short dropouts, more of them as it gets worse) and dims on the walls' blows.
+   dreadRemains(t) a strap, a boot and a compass from someone before her, lying in the side chambers' sacs (GUL_POCKETS), riding the
+                  gullet's simulated wall (each on its own fine vertex of gulWall.WS, found once from the rest shape), slimed and dim. */
+const SLAM_BLACK = 0.22;   // the slam: a hard cut to black for this long (17_game's fade), then the picture comes back torn (16b V80_TEARS) on a crash-zoom
+const DREAD_PUNCH = (() => {   // [scene time, zoom (fraction of the fov), roll (rad, signed), decay (1/s)]
+  const P = [[T_BITEHIT, 0.14, 0.1, 6], [T_TOOTH, 0.08, -0.06, 8], [T_GULP, 0.18, -0.11, 5], [T_SQUEEZE, 0.08, 0.06, 7], [T_SHOVE, 0.1, 0.07, 7], [T_SLIP, 0.15, -0.1, 6],
+    [T_VALVE + 1.7, 0.12, 0.08, 6], [ductBeatT(4), 0.12, -0.09, 6], [T_SLAM + SLAM_BLACK, 0.22, 0.14, 4.5], [T_CHOKE, 0.1, -0.07, 5], [T_UNCHOKE, 0.1, 0.08, 6],
+    [T_FALL, 0.12, -0.12, 5], [T_SPLASH, 0.14, 0.1, 6], [T_STAB, 0.2, -0.13, 5], [T_CLENCH, 0.1, 0.07, 4]];
+  for (let i = 0; i < 5; i++) P.push([T_GULP + 0.5 + i * THR_P, 0.04, (i % 2 ? 1 : -1) * 0.03, 9]);                 // the throat's bites
+  for (let i = 0; i < CHEW_N; i++) P.push([T_SPHINCTER - 0.05 + i * CHEW_P, 0.05, (i % 2 ? -1 : 1) * 0.035, 9]);    // the cardia's
+  return P.sort((a, b) => a[0] - b[0]); })();
+function dreadPunch(t) {
+  let z = 0, r = 0; for (const [t0, zz, rr, k] of DREAD_PUNCH) { const u = t - t0; if (u <= 0 || u > 1.2) continue; const e = sm(0, 0.05, u) * Math.exp(-u * k); if (e * zz > z) z = e * zz; r += e * rr; }
+  z = Math.max(z, 0.1 * sm(T_CHOKE + 0.3, T_UNCHOKE, t) * (1 - sm(T_UNCHOKE, T_UNCHOKE + 0.15, t)));   // the hold: the frame creeps in on her
+  return [z, clamp(r, -0.18, 0.18)];
+}
+function dreadCam(t, P) {
+  if (reduceMotion || escapeAt !== null) return;
+  const cine = S.cam === "cine", inside = inGut(t) && t > T_IN;
+  if (cine) { const [z, r] = dreadPunch(t); if (z > 1e-4) { cam.fov = FOV0 * (1 - z); cam.updateProjectionMatrix(); } else if (cam.fov !== FOV0) { cam.fov = FOV0; cam.updateProjectionMatrix(); } if (Math.abs(r) > 1e-4) cam.rotateZ(r * S.hand); }
+  if (inside && (cine || orbit.follow)) {   // handheld, breathing: the operator is in there with her
+    const pn = clamp(0.4 * (P.fear || 0) + 0.3 * (P.flail || 0) + 0.3 * gulSq(t), 0, 1), a = (0.004 + 0.007 * pn) * S.hand * (1 - 0.7 * chokeHush(t));
+    cam.rotateX(a * (Math.sin(t * 1.9) + 0.45 * Math.sin(t * 4.3 + 1.1) + 0.25 * Math.sin(t * 9.7 + 0.4) * pn));
+    cam.rotateY(a * 0.8 * (Math.sin(t * 1.3 + 2.0) + 0.5 * Math.sin(t * 3.7 + 0.3) + 0.25 * Math.sin(t * 11.3 + 1.7) * pn));
+  }
+}
+/* her lamp's stutter: in 0.09 s slots, a slot drops out (to 0.1..0.3) with a chance that climbs with how bad it is */
+function lampStutter(t) {
+  const bad = clamp(0.03 + 0.12 * gulSq(t) + 0.25 * sm(T_SLAM - 0.1, T_SLAM + 0.3, t) * (1 - sm(T_SLAM + 0.9, T_SLAM + 1.5, t)) + 0.2 * chokeSt(t) + 0.15 * sm(T_SPHINCTER, T_FALL, t), 0, 0.5);
+  const sl = Math.floor(t / 0.09), h = hash(sl, 733); return h < bad ? 0.1 + 0.2 * hash(sl, 734) : 1;
+}
+function dreadLight(t) {
+  if (!inGut(t)) return;
+  const b = beastBeat(t).pulse, tube = t > T_GULP - 0.2 && t < T_FALL + 0.3, close = tube ? Math.max(0.75 * gulSq(t), chokeSt(t)) : 0;
+  fleshU.uBeat.value = Math.max(fleshU.uBeat.value, 0.85 * b);                                               // the veins throb with its heart
+  fleshU.uHunger.value = Math.max(fleshU.uHunger.value, 0.4 + 0.3 * b);
+  const lamp = tube ? lampStutter(t) : 1;
+  gutLight.intensity *= (1 + 0.16 * b) * (1 - 0.55 * close) * lamp;                                          // the light dies as the ring closes
+  gutLight2.intensity *= 1 + 0.2 * b;
+  if (herLamp.visible) herLamp.userData.lens.material.color.multiplyScalar(0.35 + 0.65 * lamp);
+}
+/* the earlier victims: [pocket, depth into its sac (0 mouth .. 1 bottom), spin, what] */
+const DREAD_REM = [[0, 0.8, 0.6, "strap"], [1, 0.85, 2.1, "compass"], [3, 0.75, 4.0, "boot"]];
+const dreadRemains = (() => {
+  const g = new THREE.Group(), lo = MAW_LO, wet = (c, sh = 60) => new THREE.MeshPhongMaterial({ color: c, specular: 0x6a5a48, shininess: sh });
+  const leather = wet(0x3a2618, 40), brass = wet(0x6a5426, 80), glass = wet(0x7a8a70, 120), slime = new THREE.MeshPhongMaterial({ color: 0x6a5a30, specular: 0x907860, shininess: 90, transparent: true, opacity: 0.55 });
+  const items = DREAD_REM.map(([pk, f, spin, what]) => {
+    const o = new THREE.Group();
+    if (what === "compass") {   // a brass field compass, lid torn off, the glass cracked under a film of slime
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.032, 0.014, lo ? 8 : 18), brass); c.position.y = 0.007; o.add(c);
+      const gl = new THREE.Mesh(new THREE.CircleGeometry(0.025, lo ? 8 : 18), glass); gl.rotation.x = -Math.PI / 2; gl.position.y = 0.0145; o.add(gl);
+      const nd = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.002, 0.036), wet(0x7a2018)); nd.position.y = 0.016; nd.rotation.y = 0.7; o.add(nd);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.007, 0.0022, 4, lo ? 6 : 10), brass); ring.position.set(0, 0.007, 0.036); o.add(ring);
+      const film = new THREE.Mesh(new THREE.CircleGeometry(0.045, lo ? 6 : 12), slime); film.rotation.x = -Math.PI / 2; film.position.y = 0.0165; film.scale.set(1, 0.7, 1); o.add(film);
+    } else if (what === "boot") {   // an old laced boot on its side, half sunk in the lining
+      const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.046, 0.13, lo ? 7 : 14), leather); sh.rotation.z = Math.PI / 2; sh.position.set(0.0, 0.035, 0); o.add(sh);
+      const ft = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.06, 0.17), leather); ft.position.set(-0.075, 0.03, 0.05); o.add(ft);
+      const toe = new THREE.Mesh(new THREE.SphereGeometry(0.038, lo ? 6 : 10, lo ? 4 : 8), leather); toe.scale.set(1, 0.8, 1); toe.position.set(-0.075, 0.03, 0.13); o.add(toe);
+      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.07, 0.2), wet(0x1e1610, 20)); sole.position.set(-0.115, 0.03, 0.06); o.add(sole);
+      o.position.y = -0.012;
+    } else {                        // a torn pack strap with its buckle, frayed at the end
+      const n = lo ? 5 : 9; for (let i = 0; i < n; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.004, 0.034), leather); s.position.set(0.012 * Math.sin(i * 1.3), 0.003, i * 0.032 - 0.13); s.rotation.y = 0.18 * Math.sin(i * 0.9); o.add(s); }
+      const bk = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.003, 4, lo ? 4 : 8), brass); bk.rotation.x = Math.PI / 2; bk.scale.set(1, 1.3, 1); bk.position.set(0, 0.005, -0.15); o.add(bk);
+      for (let i = 0; i < 4; i++) { const fr = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.003, 0.025 + 0.012 * hash(i, 741)), leather); fr.position.set(-0.012 + 0.008 * i, 0.003, 0.15 + 0.01 * hash(i, 742)); fr.rotation.y = 0.3 * (hash(i, 743) - 0.5); o.add(fr); }
+    }
+    o.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = !lo; } });
+    o.userData = { pk, f, spin, vi: -1, rest: gulPocketPt(pk, f) }; g.add(o); return o; });
+  g.visible = false; scene.add(g); return { g, items };
+})();
+const _drN = new V(), _drQ = new THREE.Quaternion(), _drQ2 = new THREE.Quaternion(), _drY = new V(0, 1, 0);
+function dreadRemainsAt(t) {
+  const on = gullet.visible && escapeAt === null && t > T_SNAP; dreadRemains.g.visible = on; if (!on) return;
+  const WS = gulWall.WS, n = gulWall.nF;
+  for (const o of dreadRemains.items) { const u = o.userData;
+    if (u.vi < 0) { let bd = 1e9; for (let i = 0; i < n; i++) { const d = (WS[i * 3] - u.rest.x) ** 2 + (WS[i * 3 + 1] - u.rest.y) ** 2 + (WS[i * 3 + 2] - u.rest.z) ** 2; if (d < bd) { bd = d; u.vi = i; } } if (bd > 0.25) { u.vi = -1; o.visible = false; continue; } }
+    const i = u.vi; o.visible = true; o.position.set(WS[i * 3], WS[i * 3 + 1], WS[i * 3 + 2]);
+    const c = gulletCurve.getPointAt(clamp(GUL_POCKETS[u.pk][0] / GUL_LEN, 0, 1)); _drN.copy(c).sub(o.position); const l = _drN.length(); if (l < 1e-4) continue; _drN.divideScalar(l);   // lying on the wall: its up toward the tube's axis
+    o.position.addScaledVector(_drN, 0.004);
+    _drQ.setFromUnitVectors(_drY, _drN); _drQ2.setFromAxisAngle(_drY, u.spin); o.quaternion.copy(_drQ).multiply(_drQ2);
+  }
 }
 /* ===== 17_game.js ===== */
 /* ---------- game state, modes, UI ---------- */
@@ -12299,11 +12443,31 @@ const CUES = [
   [T_BONES + 0.4, "fizz"], [T_BONES + 1.8, "gurgle"], [T_BONES + 3.0, "fizz"],
   [T_AFTER + 0.3, "settle"], [T_AFTER + 1.6, "gutter"], [T_CARD + 0.3, "gameover"],
 ];
+/* the intensity pass: her voice (fear and effort only; stifled by the flesh), a ragged gasp each time it lets her breathe, a groan of the
+   ring's muscle on every pump that works her (PUMP_MARKS), the slam (a deep thud, her ears shut and ring), all from where they are:
+   the 4th field says where ("her", "sto", "pit") and fireCues pans the effect by that point's side of the lens */
+const INT_CUES = [
+  ...PUMP_MARKS.filter((m) => m > T_GULP && m < T_FALL - 0.1 && !(m > T_CHOKE + 0.1 && m < T_UNCHOKE - 0.2)).map((m, i) => [m - 0.06, "groan", 0.3 + 0.2 * hash(i, 501) + 0.25 * gulSq(m), "her"]),
+  [T_SNAP + 0.35, "cry", 2, "her"], [T_GULP + 0.12, "cry", 2, "her"], [T_GULP + 1.4, "cry", 3, "her"], [T_GULP + 2.6, "gasp", 0.6, "her"], [T_SQUEEZE + 0.35, "cry", 0, "her"],
+  [T_SHOVE + 0.15, "cry", 3, "her"], [T_BRACE + 0.4, "cry", 3, "her"], [T_SLIP + 0.12, "cry", 2, "her"], [T_VALVE + 0.75, "cry", 3, "her"], [T_VALVE + 1.75, "cry", 0, "her"],
+  [T_DUCT + 0.95, "gasp", 0.5, "her"], [T_POCKET + 0.75, "cry", 3, "her"], [ductBeatT(4) + 0.12, "cry", 2, "her"], [T_FOLDS + 0.6, "cry", 1, "her"],
+  [T_RELIEF + 0.15, "gasp", 0.9, "her"], [T_RELIEF + 0.62, "gasp", 0.7, "her"], [T_RELIEF + 1.05, "gasp", 0.6, "her"], [T_RELIEF + 1.35, "cry", 1, "her"],
+  [T_SLAM, "slam", 0, "her"], [T_SLAM + 0.25, "cry", 2, "her"], [T_CHOKE + 0.25, "cry", 3, "her"],
+  [T_UNCHOKE + 0.04, "gasp", 1, "her"], [T_UNCHOKE + 0.42, "gasp", 0.8, "her"], [T_CARDIA + 0.15, "cry", 1, "her"], [T_CARDIA + 1.6, "cry", 3, "her"],
+  [T_SPHINCTER + 0.5, "cry", 0, "her"], [T_SPHINCTER + 1.9, "cry", 3, "her"], [T_FALL + 0.02, "cry", 2, "her"], [T_SPLASH + 0.35, "gasp", 1, "her"], [T_SPLASH + 0.8, "gasp", 0.7, "her"],
+  [T_POUND + 0.3, "cry", 3, "her"], [T_STAB + 0.12, "cry", 2, "her"], [T_CLENCH + 0.5, "cry", 1, "her"], [T_FLOOD + 0.2, "cry", 0, "her"], [T_RISE + 0.5, "gasp", 0.8, "her"],
+];
+CUES.push(...INT_CUES); CUES.sort((a, b) => a[0] - b[0]);
+const _panV = new V();
+function panOf(where) {   // -1 .. 1: which side of the lens a cue comes from (her pelvis, the stomach, the pit)
+  if (!where) return 0; if (where === "her") R.pelvis.getWorldPosition(_panV); else _panV.copy(where === "sto" ? STO : PIT);
+  _panV.applyMatrix4(cam.matrixWorldInverse); return clamp(_panV.x / Math.max(0.6, Math.hypot(_panV.x, _panV.z)), -1, 1) * 0.85;
+}
 const ESC_CUES = { escaped: [[1.4, "step"], [1.6, "step"], [1.8, "step"], [2.0, "step"], [2.2, "step"], [2.4, "step"], [4.2, "win"]], clawed: [[0.1, "claws"], [0.8, "thud", 0.6], [1.2, "drag", 0.5], [2.0, "thud", 0.4], [4.2, "win"]] };
 function fireCues(t0, t1) {
   if (t1 - t0 > 0.5) return;                                              // a seek, not play: nothing to catch up on
-  if (escapeAt === null) { for (const [ct, fx, arg] of CUES) if (ct > t0 && ct <= t1) AU.fire(fx, arg); if (S.sky === "storm") for (const s of STRIKES) if (s > t0 && s <= t1) AU.fire("thunder"); }
-  else { for (const [ct, fx, arg] of CUES) if (ct > t0 && ct <= t1 && ct < escapeAt) AU.fire(fx, arg); for (const [ct, fx, arg] of ESC_CUES[branch]) { const a = ct + escapeAt; if (a > t0 && a <= t1) AU.fire(fx, arg); } }
+  if (escapeAt === null) { for (const [ct, fx, arg, wh] of CUES) if (ct > t0 && ct <= t1) AU.firePan(panOf(wh), fx, arg); if (S.sky === "storm") for (const s of STRIKES) if (s > t0 && s <= t1) AU.fire("thunder"); }
+  else { for (const [ct, fx, arg, wh] of CUES) if (ct > t0 && ct <= t1 && ct < escapeAt) AU.firePan(panOf(wh), fx, arg); for (const [ct, fx, arg] of ESC_CUES[branch]) { const a = ct + escapeAt; if (a > t0 && a <= t1) AU.fire(fx, arg); } }
 }
 
 /* ---------- frame ---------- */
@@ -12373,7 +12537,7 @@ function frameBody(now, force) {
   applyPose(P, t);
   char.visible = escapeAt !== null || t < T_SNAP + 0.085 || (t >= T_SNAP + 0.3 && t < T_BLACK + 0.2);
   flyCam(dt); placeCam(P);
-  pitAnim(t); gutAnim(t, real);
+  pitAnim(t); gutAnim(t, real); dreadLight(t); dreadRemainsAt(t);
   const lean = S.clutter === "lean";
   pitGroup.userData.nodules.visible = !lean; spores.visible = !lean || t < T_EDGE; teethRings[3].visible = teethRings[4].visible = !lean;
   // the tooth rows the lens is down among, and those under it, are not drawn while a lens is in the funnel over the throat in Act IV: seen
@@ -12430,6 +12594,7 @@ function frameBody(now, force) {
       cam.rotateZ(dutch * (t < T_HAUL - 0.05 ? 1 : t < T_YANK + 0.25 ? -0.7 : t < T_POV ? 0.5 : 0.9) + 0.6 * sm(T_POV, T_POV + 0.2, t) * (1 - sm(T_SNAP, T_SNAP + 0.1, t)) * (escapeAt === null ? 1 : 0));
     }
   } else post.uniforms.shock.value = 0;
+  dreadCam(t, P);   // (16c: crash-zooms and dutch tilts on the slams and bites, a handheld breathing drift inside; rotations and fov only)
 
   // fade: flashes on the hits, white-out and black at the snap, a dim fade-up for the aftermath, a still behind the card
   let fade = 1, flash = 0;
@@ -12449,6 +12614,8 @@ function frameBody(now, force) {
     fade *= 1 - 0.55 * sm(T_CARD - 0.3, T_CARD + 0.9, t);
   }
   if (!reduceMotion && escapeAt === null) { for (const [t0, len, amt] of [[T_POP, 0.1, 0.1], [T_TOOTH, 0.08, 0.14], [T_BURST, 0.12, 0.12], [T_BITEHIT, 0.06, 0.1], [T_WHIP + 0.08, 0.05, 0.06], [T_GULP, 0.1, 0.1], [T_STAB, 0.08, 0.14]]) if (t >= t0 && t < t0 + len) flash = Math.max(flash, amt * (1 - (t - t0) / len)); }
+  if (escapeAt === null && t >= T_SLAM && t < T_SLAM + SLAM_BLACK) { fade = 0; flash = 0; }   // the slam: a hard cut to black for a beat (the thud and her ears ringing carry it)
+  if (escapeAt === null && t > T_GULP - 0.2 && t < T_FALL + 0.3) post.uniforms.vigAmt.value += 0.22 * Math.max(0.75 * gulSq(t), chokeSt(t));   // the frame closes in with the rings
   post.uniforms.fade.value = fade; post.uniforms.flash.value = flash;
 
   if (Q.frameN % (Q.level === "high" ? 1 : Q.level === "medium" ? 2 : 3) === 0) renderer.shadowMap.needsUpdate = true;   // shadows refresh at 60/30/20 Hz
@@ -12477,6 +12644,9 @@ function frameBody(now, force) {
     flesh: inside && playing ? hk * sm(T_IN, T_IN + 0.8, t) * (0.35 + 0.65 * Math.max(gutS.clench, sm(T_SQUEEZE - 0.4, T_SQUEEZE + 0.2, t) * (1 - sm(T_SPHINCTER, T_FALL, t)))) * (1 - 0.6 * sm(T_BLACK, T_BONES, t)) : 0, crush: inside && playing ? hk * Math.max(gutS.crush, 0.6 * gulSq(t)) : 0,
     acid: inside && playing ? Math.max(0.12 * sm(T_SPLASH, T_SPLASH + 0.4, t), sm(T_RISE - 0.2, T_STILL, t)) * (1 - 0.55 * sm(T_BLACK, T_BONES, t)) : 0, tension: inside ? ramp * (1 - gone) : 0,
     muffle: taken ? underW * (1 - sm(T_BLACK + 0.3, T_BONES + 0.3, t)) : 0,
+    // inside the creature it is dull and boomy; its heart is under everything once it has her (faint from under the ground while it hunts), from the stomach's side
+    inside: taken && playing ? sm(T_SNAP, T_IN + 0.3, t) * (1 - sm(T_BLACK, T_BONES, t)) : 0, beastPh: beastBeat(t).ph, beastPan: panOf("sto"),
+    beast: !playing ? 0 : taken ? Math.max(0.22 * sm(T_TWITCH, T_BURST, t), 0.4 * sm(T_HANG, T_SNAP, t), (0.55 + 0.3 * ramp) * sm(T_SNAP, T_IN, t)) * (1 - 0.35 * hush) * (1 - sm(T_BLACK, T_BONES, t)) : 0.22 * sm(T_TWITCH, T_BURST, t) * (1 - sm(escapeAt, escapeAt + 2, t)),
     // the synth score (VHS '80s only): a quiet bed at the camp, rising through the hunt and the maw, held high in the gut, dropping out at the dark, back softly under the card
     score: S.style !== "vhs80" || !playing ? 0 : hk * clamp(Math.max(0.16 + 0.3 * sm(T_TWITCH, T_BURST, t), 0.75 * hunt, taken ? Math.max(sm(T_HANG, T_SNAP, t) * (1 - sm(T_SNAP, T_SNAP + 0.4, t)), (0.55 + 0.4 * ramp) * sm(T_IN, T_GULP, t) * (1 - sm(T_STILL - 0.3, T_BLACK, t))) : 0)
       * (taken ? 1 - sm(T_STILL - 0.3, T_BLACK, t) : 1 - 0.6 * calm) + (taken ? 0.36 * sm(T_CARD - 0.5, T_CARD + 1, t) : 0), 0, 1) });

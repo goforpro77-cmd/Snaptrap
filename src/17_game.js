@@ -186,11 +186,31 @@ const CUES = [
   [T_BONES + 0.4, "fizz"], [T_BONES + 1.8, "gurgle"], [T_BONES + 3.0, "fizz"],
   [T_AFTER + 0.3, "settle"], [T_AFTER + 1.6, "gutter"], [T_CARD + 0.3, "gameover"],
 ];
+/* the intensity pass: her voice (fear and effort only; stifled by the flesh), a ragged gasp each time it lets her breathe, a groan of the
+   ring's muscle on every pump that works her (PUMP_MARKS), the slam (a deep thud, her ears shut and ring), all from where they are:
+   the 4th field says where ("her", "sto", "pit") and fireCues pans the effect by that point's side of the lens */
+const INT_CUES = [
+  ...PUMP_MARKS.filter((m) => m > T_GULP && m < T_FALL - 0.1 && !(m > T_CHOKE + 0.1 && m < T_UNCHOKE - 0.2)).map((m, i) => [m - 0.06, "groan", 0.3 + 0.2 * hash(i, 501) + 0.25 * gulSq(m), "her"]),
+  [T_SNAP + 0.35, "cry", 2, "her"], [T_GULP + 0.12, "cry", 2, "her"], [T_GULP + 1.4, "cry", 3, "her"], [T_GULP + 2.6, "gasp", 0.6, "her"], [T_SQUEEZE + 0.35, "cry", 0, "her"],
+  [T_SHOVE + 0.15, "cry", 3, "her"], [T_BRACE + 0.4, "cry", 3, "her"], [T_SLIP + 0.12, "cry", 2, "her"], [T_VALVE + 0.75, "cry", 3, "her"], [T_VALVE + 1.75, "cry", 0, "her"],
+  [T_DUCT + 0.95, "gasp", 0.5, "her"], [T_POCKET + 0.75, "cry", 3, "her"], [ductBeatT(4) + 0.12, "cry", 2, "her"], [T_FOLDS + 0.6, "cry", 1, "her"],
+  [T_RELIEF + 0.15, "gasp", 0.9, "her"], [T_RELIEF + 0.62, "gasp", 0.7, "her"], [T_RELIEF + 1.05, "gasp", 0.6, "her"], [T_RELIEF + 1.35, "cry", 1, "her"],
+  [T_SLAM, "slam", 0, "her"], [T_SLAM + 0.25, "cry", 2, "her"], [T_CHOKE + 0.25, "cry", 3, "her"],
+  [T_UNCHOKE + 0.04, "gasp", 1, "her"], [T_UNCHOKE + 0.42, "gasp", 0.8, "her"], [T_CARDIA + 0.15, "cry", 1, "her"], [T_CARDIA + 1.6, "cry", 3, "her"],
+  [T_SPHINCTER + 0.5, "cry", 0, "her"], [T_SPHINCTER + 1.9, "cry", 3, "her"], [T_FALL + 0.02, "cry", 2, "her"], [T_SPLASH + 0.35, "gasp", 1, "her"], [T_SPLASH + 0.8, "gasp", 0.7, "her"],
+  [T_POUND + 0.3, "cry", 3, "her"], [T_STAB + 0.12, "cry", 2, "her"], [T_CLENCH + 0.5, "cry", 1, "her"], [T_FLOOD + 0.2, "cry", 0, "her"], [T_RISE + 0.5, "gasp", 0.8, "her"],
+];
+CUES.push(...INT_CUES); CUES.sort((a, b) => a[0] - b[0]);
+const _panV = new V();
+function panOf(where) {   // -1 .. 1: which side of the lens a cue comes from (her pelvis, the stomach, the pit)
+  if (!where) return 0; if (where === "her") R.pelvis.getWorldPosition(_panV); else _panV.copy(where === "sto" ? STO : PIT);
+  _panV.applyMatrix4(cam.matrixWorldInverse); return clamp(_panV.x / Math.max(0.6, Math.hypot(_panV.x, _panV.z)), -1, 1) * 0.85;
+}
 const ESC_CUES = { escaped: [[1.4, "step"], [1.6, "step"], [1.8, "step"], [2.0, "step"], [2.2, "step"], [2.4, "step"], [4.2, "win"]], clawed: [[0.1, "claws"], [0.8, "thud", 0.6], [1.2, "drag", 0.5], [2.0, "thud", 0.4], [4.2, "win"]] };
 function fireCues(t0, t1) {
   if (t1 - t0 > 0.5) return;                                              // a seek, not play: nothing to catch up on
-  if (escapeAt === null) { for (const [ct, fx, arg] of CUES) if (ct > t0 && ct <= t1) AU.fire(fx, arg); if (S.sky === "storm") for (const s of STRIKES) if (s > t0 && s <= t1) AU.fire("thunder"); }
-  else { for (const [ct, fx, arg] of CUES) if (ct > t0 && ct <= t1 && ct < escapeAt) AU.fire(fx, arg); for (const [ct, fx, arg] of ESC_CUES[branch]) { const a = ct + escapeAt; if (a > t0 && a <= t1) AU.fire(fx, arg); } }
+  if (escapeAt === null) { for (const [ct, fx, arg, wh] of CUES) if (ct > t0 && ct <= t1) AU.firePan(panOf(wh), fx, arg); if (S.sky === "storm") for (const s of STRIKES) if (s > t0 && s <= t1) AU.fire("thunder"); }
+  else { for (const [ct, fx, arg, wh] of CUES) if (ct > t0 && ct <= t1 && ct < escapeAt) AU.firePan(panOf(wh), fx, arg); for (const [ct, fx, arg] of ESC_CUES[branch]) { const a = ct + escapeAt; if (a > t0 && a <= t1) AU.fire(fx, arg); } }
 }
 
 /* ---------- frame ---------- */
@@ -260,7 +280,7 @@ function frameBody(now, force) {
   applyPose(P, t);
   char.visible = escapeAt !== null || t < T_SNAP + 0.085 || (t >= T_SNAP + 0.3 && t < T_BLACK + 0.2);
   flyCam(dt); placeCam(P);
-  pitAnim(t); gutAnim(t, real);
+  pitAnim(t); gutAnim(t, real); dreadLight(t); dreadRemainsAt(t);
   const lean = S.clutter === "lean";
   pitGroup.userData.nodules.visible = !lean; spores.visible = !lean || t < T_EDGE; teethRings[3].visible = teethRings[4].visible = !lean;
   // the tooth rows the lens is down among, and those under it, are not drawn while a lens is in the funnel over the throat in Act IV: seen
@@ -317,6 +337,7 @@ function frameBody(now, force) {
       cam.rotateZ(dutch * (t < T_HAUL - 0.05 ? 1 : t < T_YANK + 0.25 ? -0.7 : t < T_POV ? 0.5 : 0.9) + 0.6 * sm(T_POV, T_POV + 0.2, t) * (1 - sm(T_SNAP, T_SNAP + 0.1, t)) * (escapeAt === null ? 1 : 0));
     }
   } else post.uniforms.shock.value = 0;
+  dreadCam(t, P);   // (16c: crash-zooms and dutch tilts on the slams and bites, a handheld breathing drift inside; rotations and fov only)
 
   // fade: flashes on the hits, white-out and black at the snap, a dim fade-up for the aftermath, a still behind the card
   let fade = 1, flash = 0;
@@ -336,6 +357,8 @@ function frameBody(now, force) {
     fade *= 1 - 0.55 * sm(T_CARD - 0.3, T_CARD + 0.9, t);
   }
   if (!reduceMotion && escapeAt === null) { for (const [t0, len, amt] of [[T_POP, 0.1, 0.1], [T_TOOTH, 0.08, 0.14], [T_BURST, 0.12, 0.12], [T_BITEHIT, 0.06, 0.1], [T_WHIP + 0.08, 0.05, 0.06], [T_GULP, 0.1, 0.1], [T_STAB, 0.08, 0.14]]) if (t >= t0 && t < t0 + len) flash = Math.max(flash, amt * (1 - (t - t0) / len)); }
+  if (escapeAt === null && t >= T_SLAM && t < T_SLAM + SLAM_BLACK) { fade = 0; flash = 0; }   // the slam: a hard cut to black for a beat (the thud and her ears ringing carry it)
+  if (escapeAt === null && t > T_GULP - 0.2 && t < T_FALL + 0.3) post.uniforms.vigAmt.value += 0.22 * Math.max(0.75 * gulSq(t), chokeSt(t));   // the frame closes in with the rings
   post.uniforms.fade.value = fade; post.uniforms.flash.value = flash;
 
   if (Q.frameN % (Q.level === "high" ? 1 : Q.level === "medium" ? 2 : 3) === 0) renderer.shadowMap.needsUpdate = true;   // shadows refresh at 60/30/20 Hz
@@ -364,6 +387,9 @@ function frameBody(now, force) {
     flesh: inside && playing ? hk * sm(T_IN, T_IN + 0.8, t) * (0.35 + 0.65 * Math.max(gutS.clench, sm(T_SQUEEZE - 0.4, T_SQUEEZE + 0.2, t) * (1 - sm(T_SPHINCTER, T_FALL, t)))) * (1 - 0.6 * sm(T_BLACK, T_BONES, t)) : 0, crush: inside && playing ? hk * Math.max(gutS.crush, 0.6 * gulSq(t)) : 0,
     acid: inside && playing ? Math.max(0.12 * sm(T_SPLASH, T_SPLASH + 0.4, t), sm(T_RISE - 0.2, T_STILL, t)) * (1 - 0.55 * sm(T_BLACK, T_BONES, t)) : 0, tension: inside ? ramp * (1 - gone) : 0,
     muffle: taken ? underW * (1 - sm(T_BLACK + 0.3, T_BONES + 0.3, t)) : 0,
+    // inside the creature it is dull and boomy; its heart is under everything once it has her (faint from under the ground while it hunts), from the stomach's side
+    inside: taken && playing ? sm(T_SNAP, T_IN + 0.3, t) * (1 - sm(T_BLACK, T_BONES, t)) : 0, beastPh: beastBeat(t).ph, beastPan: panOf("sto"),
+    beast: !playing ? 0 : taken ? Math.max(0.22 * sm(T_TWITCH, T_BURST, t), 0.4 * sm(T_HANG, T_SNAP, t), (0.55 + 0.3 * ramp) * sm(T_SNAP, T_IN, t)) * (1 - 0.35 * hush) * (1 - sm(T_BLACK, T_BONES, t)) : 0.22 * sm(T_TWITCH, T_BURST, t) * (1 - sm(escapeAt, escapeAt + 2, t)),
     // the synth score (VHS '80s only): a quiet bed at the camp, rising through the hunt and the maw, held high in the gut, dropping out at the dark, back softly under the card
     score: S.style !== "vhs80" || !playing ? 0 : hk * clamp(Math.max(0.16 + 0.3 * sm(T_TWITCH, T_BURST, t), 0.75 * hunt, taken ? Math.max(sm(T_HANG, T_SNAP, t) * (1 - sm(T_SNAP, T_SNAP + 0.4, t)), (0.55 + 0.4 * ramp) * sm(T_IN, T_GULP, t) * (1 - sm(T_STILL - 0.3, T_BLACK, t))) : 0)
       * (taken ? 1 - sm(T_STILL - 0.3, T_BLACK, t) : 1 - 0.6 * calm) + (taken ? 0.36 * sm(T_CARD - 0.5, T_CARD + 1, t) : 0), 0, 1) });
