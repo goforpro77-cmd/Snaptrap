@@ -718,6 +718,12 @@ the sleeve, the strands or the tentacles, and nothing moves the lens (so the wal
   her POV holds to the SNAP and the picture darkens over it (17_game: fade 1 -> 0.58 from T_POV + 0.12 to T_SNAP), so the light goes in
   her eyes. "Please" sits a little higher and comes in less (0.18 of the way, was 0.45): coming in to the lip's edge the lip and her face
   swapped frame to frame as she was yanked.
+* **Flash cuts removed** (shots on screen under ~0.2 s at 0.75x): "Dragged (clawing at the ground)" (scene 11.81, 6 frames between "Trip"
+  and "The slash"; at 0.75x with the slow motion this is the cut at ~18-20 s of wall clock), "The pool" (48.31, 6 frames: "The drop"
+  holds) and "Chin up (at the surface)" (56.02, 6 frames: "The acid rises (wide)" holds). Still short but kept: "The whip (from behind)"
+  (9 frames), "Her face: the second mouth" (11), "The run (toward us)" and "The folds: deeper" (14).
+* **The impact starburst** (`#impact-fx`, a difference-blended overlay outside the canvas, so flash_check cannot see it) was switched fully on
+  for each impact's hit-stop (~1.9 s on screen) and then off; it now lands with the blow and fades with it (opacity 0.35 x imp^1.5).
 * **Lights**: her lamp's stutter (16c `lampStutter`) is a sputter (a ~40 ms dip easing back over ~0.2 s, 0.3 s slots, a third as deep
   under reduced motion), not 0.09 s hard dropouts; the lamp's waver (12d `LAMP.k`) is slow; the aftermath lantern gutters on slow noise
   (it was |sin(real x 155)|, a strobe at 30 / 60 fps).
