@@ -492,6 +492,7 @@ function stoFlesh(t, near, pushed) {
     if (her) { const x = FP[o], y = FP[o + 1], z = FP[o + 2]; if (x > box[0] - mg - 0.1 && y > box[1] - mg - 0.1 && z > box[2] - mg - 0.1 && x < box[3] + mg + 0.1 && y < box[4] + mg + 0.1 && z < box[5] + mg + 0.1 && bodySD(x, y, z) < mg) snap = true; }
     if (snap) fleshOut(FP, FV, o, WS, o, mg, dt);
     else if (nw > 0) { const e = sm(0.88, 0.95, nw); for (let c = 0; c < 3; c++) FP[o + c] += (WS[o + c] - FP[o + c]) * e; }
+    if (STO_RGW[vi] > 0) { const e = sm(0, 0.3, STO_RGW[vi]); for (let c = 0; c < 3; c++) FP[o + c] += (WS[o + c] - FP[o + c]) * e; }   // (a ring closed onto her holds it where it puts it, 12a3)
   }
   WS.set(FP);
 }
@@ -584,6 +585,8 @@ function stoPass(t, write) {
       const g = (bi - a0) * 9, cx = GC[bi * 3], cy = GC[bi * 3 + 1], cz = GC[bi * 3 + 2], dx = wx - cx, dy = wy - cy, dz = wz - cz;
       const al = dx * GU[g] + dy * GU[g + 1] + dz * GU[g + 2], lat = clamp(dx * GU[g + 6] + dy * GU[g + 7] + dz * GU[g + 8], -0.97 * R0, 0.97 * R0), dn = Math.sqrt(R0 * R0 - lat * lat);
       WS[o] = cx + GU[g] * al + GU[g + 6] * lat - GU[g + 3] * dn; WS[o + 1] = cy + GU[g + 1] * al + GU[g + 7] * lat - GU[g + 4] * dn; WS[o + 2] = cz + GU[g + 2] * al + GU[g + 8] * lat - GU[g + 5] * dn; } }
+  if (near && t > T_CLENCH) stoRingPrep(t); else STO_RG.on = false;       // the muscle rings: travelling waists, closing onto her where they cross her (12a3)
+  stoRingApply(t);
   if (!write) return;
   { const D = W.despike; D.r0 = Math.max(2, Math.min(r0, l0, W.sr0 === undefined || r1 < 0 ? 1e9 : W.sr0) - 4); D.r1 = Math.max(r1, l1, r1 < 0 ? -1 : W.sr1) + 4; }   // (only round her clamp and the lens: the rugae elsewhere are folds it should not soften)
   stoFlesh(t, near, r1 >= 0);
