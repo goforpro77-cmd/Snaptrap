@@ -196,7 +196,7 @@ function shotBase(t, P) {
 }
 function shotIndex(t, P) { const shots = stagedShots(t, P); let i = 0; while (i < shots.length - 1 && t >= shots[i + 1][1]) i++; return i; }
 function shotAt(t, P) {
-  if (escapeAt === null || t < escapeAt) return shotBase(t, P);
+  if (escapeAt === null || t < escapeAt) { const r = shotBase(t, P); if (t > T_GULP && t < T_FALL) { r[0] = r[0].clone(); r[1] = r[1].clone(); slvShake(t, r[0], r[1]); } return r; }   // (the rings' slams: 12a1)
   const a = shotBase(escapeAt, poseBase(escapeAt)), her = P.hip.clone();
   if (branch === "clawed") {
     const u = sm(escapeAt, escapeAt + 0.8, t), u2 = sm(escapeAt + 2.0, escapeAt + 3.0, t);
@@ -354,9 +354,11 @@ function followCam(dt) {
     if (seek || a0.lengthSq() < 1e-4 || a1.lengthSq() < 1e-4) FC.up.copy(upW);
     else { a0.normalize(); a1.normalize(); FC.up.copy(a0).applyAxisAngle(vd, Math.atan2(new V().crossVectors(a0, a1).dot(vd), a0.dot(a1)) * (1 - Math.exp(-5 * dt))); }
   }
-  cam.position.copy(FC.p); cam.up.copy(FC.up); cam.lookAt(FC.look); cam.up.set(0, 1, 0);
+  cam.position.copy(FC.p); cam.up.copy(FC.up); _fsh.copy(FC.look);
+  if (FC.yaw || FC.pitch) { const d = _fsh.clone().sub(FC.p).applyAxisAngle(FC.up, FC.yaw || 0), rt = new V().crossVectors(d, FC.up).normalize(); _fsh.copy(FC.p).add(d.applyAxisAngle(rt, FC.pitch || 0)); }   // the viewer's own look-around if (gut && t > T_GULP && t < T_FALL) slvShake(t, cam.position, _fsh); cam.lookAt(_fsh); cam.up.set(0, 1, 0);   // (the rings' slams: 12a1)
   FC.lastT = t;
 }
+const _fsh = new V();
 const orbit = { target: PIT.clone().addScaledVector(away, 1.6).setY(0.5), theta: 0, phi: 1.2, r: 7, follow: false, offset: new V(0, 0.3, 0) };
 /* fly: WASD moves the orbit target along the view (W dives wherever you're looking), Q/E down/up, Shift is fast, F follows her. No collision: go through anything. */
 const keys = {};
@@ -375,7 +377,7 @@ function flyCam(dt) {
   v.normalize().multiplyScalar(dt * (keys.ShiftLeft || keys.ShiftRight ? 7 : 2.4) * (0.5 + 0.5 * Math.min(orbit.r, 4) / 4));
   (orbit.follow ? orbit.offset : orbit.target).add(v);
 }
-function setFollow(on) { orbit.follow = on; if (on) { orbit.offset.copy(FOLLOW_OFS); orbit.r = 3.4; orbit.phi = 1.22; orbit.theta = char.rotation.y + Math.PI * 0.78; FC.snap = true; FC.frame = ""; FC.gut = false; }   // a three-quarter view from behind her shoulder; drag to orbit from there
+function setFollow(on) { orbit.follow = on; FC.yaw = FC.pitch = 0; if (on) { orbit.offset.copy(FOLLOW_OFS); orbit.r = 3.4; orbit.phi = 1.22; orbit.theta = char.rotation.y + Math.PI * 0.78; FC.snap = true; FC.frame = ""; FC.gut = false; }   // a three-quarter view from behind her shoulder; drag to orbit from there
   else { const d = cam.position.clone().sub(orbit.target), l = d.length() || 1; orbit.r = clamp(l, 0.25, 18); orbit.theta = Math.atan2(d.x, d.z); orbit.phi = Math.acos(clamp(d.y / l, -1, 1)); }   // let go where the follow cam was
   const bf = document.getElementById("b-follow"); if (bf) bf.setAttribute("aria-pressed", on); toast(on ? "FOLLOWING HER · F TO RELEASE" : "FREE CAMERA"); }
 function setFree(on) {
@@ -385,8 +387,8 @@ function setFree(on) {
   $("c-cine").setAttribute("aria-pressed", !on); $("c-free").setAttribute("aria-pressed", on);
   if (on) { const d = cam.position.clone().sub(orbit.target); orbit.r = clamp(d.length(), 0.25, 18); orbit.theta = Math.atan2(d.x, d.z); orbit.phi = Math.acos(clamp(d.y / orbit.r, -1, 1)); }
 }
-/* free camera input. Mouse: left-drag orbits, right-drag (or Ctrl+drag) looks around from where the lens is, Shift+drag or middle-drag pans,
-   wheel dollies, Alt+wheel zooms the lens. Touch: one finger orbits, two fingers pinch to dolly and drag to pan. C re-centres on her. */
+/* free camera input. Dragging only turns the view (the lens stays where it is, in free and in follow); moving through space is only WASD
+   (Q/E down/up, Shift faster). The wheel (and a two-finger pinch) zooms the lens. Touch: one finger or two fingers drag to look. C re-centres. */
 const FOV0 = 55, ptrs = new Map();
 let dragging = null, pinch = null;
 const camAxes = () => { cam.updateMatrixWorld(); const e = cam.matrixWorld.elements; return [new V(e[0], e[1], e[2]), new V(e[4], e[5], e[6])]; };
@@ -395,20 +397,20 @@ function panBy(dx, dy) {
   const d = rt.multiplyScalar(-dx * k).addScaledVector(upv, dy * k); (orbit.follow ? orbit.offset : orbit.target).add(d);
 }
 function lookBy(dx, dy) {                                                // turn the view round the lens itself: the target swings, the lens stays put
-  if (orbit.follow) { orbit.theta -= dx * 0.006; orbit.phi = clamp(orbit.phi - dy * 0.006, 0.05, 3.09); return; }
+  if (orbit.follow) { FC.yaw = (FC.yaw || 0) - dx * 0.004; FC.pitch = clamp((FC.pitch || 0) - dy * 0.004, -1.3, 1.3); return; }   // following: turn the view about the lens (followCam adds it), the lens keeps its place
   const P = cam.position.clone();
   orbit.theta -= dx * 0.004; orbit.phi = clamp(orbit.phi - dy * 0.004, 0.05, 3.09);
   const r = orbit.r; orbit.target.set(P.x - r * Math.sin(orbit.phi) * Math.sin(orbit.theta), P.y - r * Math.cos(orbit.phi), P.z - r * Math.sin(orbit.phi) * Math.cos(orbit.theta));
 }
 function setFov(f) { cam.fov = clamp(f, 14, 100); cam.updateProjectionMatrix(); }
-function centreOnHer() { if (S.cam !== "free") setFree(true); if (orbit.follow) { orbit.offset.copy(FOLLOW_OFS); return; } orbit.target.copy(char.position).lerp(wp(R.head), 0.5); FC.dragAt = performance.now(); }
+function centreOnHer() { if (S.cam !== "free") setFree(true); FC.yaw = FC.pitch = 0; if (orbit.follow) { orbit.offset.copy(FOLLOW_OFS); return; } orbit.target.copy(char.position).lerp(wp(R.head), 0.5); FC.dragAt = performance.now(); }
 let hinted = false;
-function freeHint() { if (hinted) return; hinted = true; toast("DRAG ORBIT · RIGHT-DRAG LOOK · SHIFT-DRAG PAN · WASD FLY · ALT-WHEEL ZOOM · C CENTRE"); }
+function freeHint() { if (hinted) return; hinted = true; toast("DRAG LOOK · WASD MOVE · Q/E DOWN/UP · SHIFT FAST · WHEEL ZOOM · C CENTRE"); }
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 canvas.addEventListener("pointerdown", (e) => {
   canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; if (dragging) dragging.moved = 99; return; }
-  const mode = e.button === 2 || e.ctrlKey ? "look" : e.button === 1 || e.shiftKey ? "pan" : "orbit";
+  const mode = "look";
   dragging = { x: e.clientX, y: e.clientY, moved: 0, mode };
 });
 canvas.addEventListener("pointermove", (e) => {
@@ -416,28 +418,26 @@ canvas.addEventListener("pointermove", (e) => {
   if (pinch && ptrs.size >= 2) {
     const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
     if (S.cam !== "free") setFree(true);
-    if (d > 10 && pinch.d > 10) orbit.r = clamp(orbit.r * pinch.d / d, 0.25, 18);
-    panBy(mx - pinch.mx, my - pinch.my); pinch = { d, mx, my }; FC.dragAt = performance.now(); return;
+    if (d > 10 && pinch.d > 10) setFov(cam.fov * pinch.d / d);                  // pinch zooms the lens; the two fingers' drag looks
+    lookBy(mx - pinch.mx, my - pinch.my); pinch = { d, mx, my }; FC.dragAt = performance.now(); return;
   }
   if (!dragging) return;
   const dx = e.clientX - dragging.x, dy = e.clientY - dragging.y; dragging.moved += Math.abs(dx) + Math.abs(dy);
   if (dragging.moved > 6 && S.cam !== "free") { setFree(true); freeHint(); }
   if (S.cam === "free") {
-    if (dragging.mode === "pan") panBy(dx, dy); else if (dragging.mode === "look") lookBy(dx, dy);
-    else { orbit.theta -= dx * 0.006; orbit.phi = clamp(orbit.phi - dy * 0.006, 0.05, 3.09); }
+    lookBy(dx, dy);
     FC.dragAt = performance.now();
   }
   dragging.x = e.clientX; dragging.y = e.clientY;
 });
 const endDrag = (e) => {
   ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
-  if (dragging && dragging.moved <= 6 && dragging.mode === "orbit" && qteActive(t) && playing) mash();
+  if (dragging && dragging.moved <= 6 && qteActive(t) && playing) mash();
   if (ptrs.size === 0) dragging = null;
 };
 canvas.addEventListener("pointerup", endDrag); canvas.addEventListener("pointercancel", (e) => { ptrs.delete(e.pointerId); pinch = null; if (ptrs.size === 0) dragging = null; });
 canvas.addEventListener("wheel", (e) => {
   e.preventDefault(); if (S.cam !== "free") { setFree(true); freeHint(); } FC.dragAt = performance.now();
-  if (e.altKey) setFov(cam.fov * Math.exp(e.deltaY * 0.001));
-  else orbit.r = clamp(orbit.r * Math.exp(e.deltaY * 0.001), 0.25, 18);
+  setFov(cam.fov * Math.exp(e.deltaY * 0.001));                           // the wheel zooms the lens; it never moves it
 }, { passive: false });
 

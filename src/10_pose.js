@@ -380,6 +380,22 @@ function gulletStages(P, t, o) {
     P.headX = lerp(P.headX, lerp(0.05 + 0.2 * pg, -0.7, up), cw); P.mouth = lerp(P.mouth, lerp(0.2, 0.9, up), cw); P.squint = Math.max(P.squint, cw * (0.95 * pg + 0.3 * up)); P.spine = lerp(P.spine, 0.22 * pg - 0.12 * up, cw); }
   const gaspC = spr(T_CHOKE + 1.3, 0.12, t, 0.6) * (1 - sm(T_CHOKE + 1.9, T_CHOKE + 2.3, t));   // it lets go: a gasp as it drags her on
   if (gaspC > 0) { P.headX = lerp(P.headX, -0.8, gaspC); P.mouth = lerp(P.mouth, 1, gaspC); P.squint = lerp(P.squint, 0.15, gaspC); }
+  // the rings wracking her (12a1 slvGrip: how hard the gullet's muscle rings grip her shoulders, chest, hips and thighs on the pump clock):
+  // shoulders crushed in, arms pinned (to her sides, or up over her head where they already are), the breath forced out of her, eyes
+  // squeezed shut, her spine curled by a ring on her chest and arched by one on her hips, her legs pressed together; as a ring lets go, a
+  // gasp. Her face stays toward the lens (no head turn), the expressions are fear and effort only
+  const gS = slvGrip(t, "sh"), gC = slvGrip(t, "ch"), gH = slvGrip(t, "hp"), gT = slvGrip(t, "th"), gA = Math.max(gS, gC, gH, gT);
+  if (gA > 1e-3) {
+    const pin = Math.max(gS, 0.75 * gC), pinL = P.lSh[0] < -1.6 ? 0.18 : 0.03, pinR = P.rSh[0] < -1.6 ? -0.18 : -0.03;
+    P.lSh = [P.lSh[0], lerp(P.lSh[1], pinL, pin)]; P.rSh = [P.rSh[0], lerp(P.rSh[1], pinR, pin)];
+    P.lEl = lerp(P.lEl, Math.max(P.lEl, -0.4), 0.6 * pin); P.rEl = lerp(P.rEl, Math.max(P.rEl, -0.4), 0.6 * pin);
+    P.spine += 0.2 * gC * (1 - gH) - 0.16 * gH; P.headX = lerp(P.headX, P.headX + 0.12, gC * (1 - gH));
+    P.mouth = Math.max(P.mouth, 0.35 + 0.35 * Math.max(gC, 0.7 * gS)); P.squint = Math.max(P.squint, 0.5 + 0.5 * gA);
+    const legs = Math.max(gH, gT), mh = (P.lHip + P.rHip) / 2, mk = (P.lKnee + P.rKnee) / 2;
+    P.lHip = lerp(P.lHip, mh, 0.7 * legs); P.rHip = lerp(P.rHip, mh, 0.7 * legs); P.lKnee = lerp(P.lKnee, mk, 0.6 * legs); P.rKnee = lerp(P.rKnee, mk, 0.6 * legs);
+  }
+  const rel = slvRelief(t);                                                  // a ring lets go of her: a gulp of air
+  if (rel > 1e-3) { P.mouth = lerp(P.mouth, 0.95, 0.6 * rel); P.squint = lerp(P.squint, 0.25, 0.5 * rel); P.headX = lerp(P.headX, P.headX - 0.15, rel); }
 }
 const pocketSt = (t) => sm(T_POCKET + 0.25, T_POCKET + 0.55, t) * (1 - sm(ductBeatT(4) - 0.05, ductBeatT(4) + 0.25, t));
 function swallowPose(P, t) {
@@ -474,6 +490,7 @@ function swallowPose(P, t) {
     P.lSh[0] = lerp(P.lSh[0], -2.5, shove * 0.7); P.rSh[0] = lerp(P.rSh[0], -2.6, shove * 0.7); P.lEl = lerp(P.lEl, -0.3, shove * 0.7); P.rEl = lerp(P.rEl, -0.3, shove * 0.7); P.spine -= 0.15 * shove;
     if (gasp > 0) { P.headX = lerp(P.headX, -0.75, gasp); P.spine = lerp(P.spine, -0.2, gasp); P.squint = lerp(P.squint, 0.1, gasp); }   // it lets up for a breath: chin up, a gasp
     gulletStages(P, t, { vSh, vHip, vThru, dSt, chS, cSh, jo, shk });
+    { const sl = slvSlam(t); if (sl > 1e-3) { P.hip.addScaledVector(tn, 0.014 * sl).addScaledVector(gu, -0.006 * sl); P.roll += 0.05 * sl * Math.sin(t * 17); } }   // each ring's slam jolts her
     return;
   }
   // the stomach: the drop, the pool, hands and knees, the crawl to the wall, the pounding, the machete, the clench, the dark

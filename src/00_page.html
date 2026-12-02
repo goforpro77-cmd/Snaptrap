@@ -328,7 +328,7 @@ body[data-style="vhs80"] #stats { background: rgba(11,7,22,.85); border-color: v
     <h4>Camera &amp; HUD</h4>
     <div class="ctl"><div class="seg" role="group" aria-label="Camera mode">
       <button id="c-cine" aria-pressed="true">Cinematic</button>
-      <button id="c-free" aria-pressed="false">Free orbit</button>
+      <button id="c-free" aria-pressed="false">Free camera</button>
     </div></div>
     <div class="ctl"><label>Models</label><div class="seg" role="group" aria-label="Models">
       <button data-models="detailed" aria-pressed="true" title="Smooth, detailed models">Detailed</button>
@@ -343,7 +343,7 @@ body[data-style="vhs80"] #stats { background: rgba(11,7,22,.85); border-color: v
     <label class="check"><input type="checkbox" id="hud" checked> HUD (grip, chapter, barks)</label>
     <label class="check"><input type="checkbox" id="snd" checked> Sound</label>
     <div class="ctl"><label for="vol">Volume <output id="o-vol"></output></label><input type="range" id="vol" min="0" max="1" step="0.05" value="0.7"></div>
-    <p class="hint">Drag to orbit (switches to free camera), <b>right-drag</b> (or Ctrl+drag) to look around from where you are, <b>Shift+drag</b> to pan, scroll to move in and out, <b>Alt+scroll</b> or <b>+</b>/<b>−</b> to zoom the lens (<b>0</b> resets), <b>C</b> re-centres on her. On touch: one finger orbits, two fingers pinch and pan. <b>WASD</b> flies the camera (W goes where you're looking, straight through walls), <b>Q</b>/<b>E</b> down/up, <b>Shift</b> fast, <b>F</b> follows her. <b>Space</b> plays or pauses, <b>R</b> restarts, <b>H</b> hides the UI, <b>[</b> <b>]</b> step chapters.</p>
+    <p class="hint">Drag to look around (switches to the free camera; the camera turns where it stands, it never moves). Only the keys move it: <b>WASD</b> (W goes where you're looking, straight through walls), <b>Q</b>/<b>E</b> down/up, <b>Shift</b> fast. Scroll, <b>+</b>/<b>−</b> or a two-finger pinch zooms the lens (<b>0</b> resets), <b>C</b> re-centres on her, <b>F</b> follows her (drag still only turns the view). <b>Space</b> plays or pauses, <b>R</b> restarts, <b>H</b> hides the UI, <b>[</b> <b>]</b> step chapters.</p>
   </div>
 </details>
 
@@ -365,12 +365,12 @@ body[data-style="vhs80"] #stats { background: rgba(11,7,22,.85); border-color: v
     <input type="range" id="scrub" min="0" max="1000" step="1" value="0">
   </div>
   <label for="speed">Speed
-    <input type="range" id="speed" min="0.25" max="1.5" step="0.05" value="0.75" style="width:80px;vertical-align:middle"> <output id="speedv">0.75×</output>
+    <input type="range" id="speed" min="0.25" max="1.5" step="0.05" value="0.75" style="width:80px;vertical-align:middle"> <output id="speedv">0.75×</output> <button id="b-sleeve" title="Experimental: the gullet's contact sleeve (muscle rings sealing round her). Reloads the page.">Sleeve: off</button>
   </label>
   <div id="chapters"></div>
   <div class="camseg" role="group" aria-label="Camera">
     <button id="b-cine" type="button" aria-pressed="true" title="Directed camera shots">Shots</button>
-    <button id="b-follow" type="button" aria-pressed="false" title="Camera follows her; drag to orbit (F)">Follow her</button>
+    <button id="b-follow" type="button" aria-pressed="false" title="Camera follows her; drag to look around (F)">Follow her</button>
   </div>
 </div>
 
