@@ -475,6 +475,13 @@ function rpReset(G) {
   for (const s of G.list) { s.dr[6] = s.dr[13] = -1; s.st[1] = -1e9; }
   G.tick = k; G.ck.set(k, rpPack(G, new Float64Array(G.sz)));
 }
+/* each group's window reset (90 settle steps of every rope, her track round t0) cost one frame 20-35 ms where the group first showed (the
+   throat at T_IN - 0.4, the labyrinth at T_VALVE - 0.8, the stomach at T_SPHINCTER - 0.6): a hitch. The reset is pure (the same every
+   time), so it is done ahead, between frames after load, one group at a time; a group that already has a state is left alone. */
+function rpPrewarm() {
+  const G = RG.find((g) => g.tick < 0 && g.list.length); if (!G || escapeAt !== null) return;
+  rpReset(G); setTimeout(rpPrewarm, 150);
+}
 /* the drawn rope at time t: interpolated between its two ticks, pinned to its anchors as the walls are this frame, kept out of her and in the walls */
 const _rpA = new V(), _rpB = new V(), SEG_U = [0.25, 0.5, 0.75];
 function rpDraw(G, s, f, t) {
@@ -542,7 +549,7 @@ function writeStrand(s) {
   }
 }
 function updateStrands(t) {
-  strandNow = t; if (!strandMesh) buildStrands();
+  strandNow = t; if (!strandMesh) { buildStrands(); setTimeout(rpPrewarm, 400); }
   const t0 = performance.now();
   pitGroup.updateMatrixWorld(true); throatRing.updateMatrixWorld(true); cardiaRing.updateMatrixWorld(true); stomach.updateMatrixWorld(true);
   const seek = strandLastT === null || t < strandLastT - 1e-6 || t - strandLastT > 0.25, dT = seek ? 0 : t - strandLastT; strandLastT = t;
