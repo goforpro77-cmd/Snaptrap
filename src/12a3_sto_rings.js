@@ -147,7 +147,7 @@ function stoRingApply(t) {
       const fu = nu, fs = ns, fy = ny;
       if (h > 0) {                                                         // and onto her: her outline + the gap, round her own centre, by the rest bearing
         const th = Math.atan2(by - gy, sr - gs), rh = stoRingLook(i0, f, th);
-        if (rh > 0) { const hw = pr * G.hug * h * wet * STO_RGK.hug, R = rh + gap; nu = lerp(nu, ur, hw); ns = lerp(ns, gs + Math.cos(th) * R, hw); ny = lerp(ny, gy + Math.sin(th) * R, hw); STO_RGW[vi] = hw;
+        if (rh > 0) { const hw = pr * G.hug * h * wet * STO_RGK.hug, R = rh + gap; ns = lerp(ns, gs + Math.cos(th) * R, hw); ny = lerp(ny, gy + Math.sin(th) * R, hw); STO_RGW[vi] = hw;
           const px = ns - gs, pz = ny - gy, q = Math.hypot(px, pz), m = stoRingLook(i0, f, Math.atan2(pz, px)) + STO_RG_GMIN;   // (never in past her outline)
           if (q < m && q > 1e-5) { const e = sm(0, 0.5, hw); ns = lerp(ns, gs + px * m / q, e); ny = lerp(ny, gy + pz * m / q, e); } } }   // (only as far as the ring holds it: elsewhere it is stoPass's wall, already off her)
       WS[o] = sX + fu * away.x + fs * side.x; WS[o + 1] = sY + fy; WS[o + 2] = sZ + fu * away.z + fs * side.z;   // the waist now; the hug below, limited
