@@ -19,7 +19,7 @@
    follow: "Follow her"; out: a fixed lens outside the tube / chamber tracking her along it) and tiled 6 x N (--per frames per sheet).
    usage: node tools/wave_check.js --html snaptrap.html [--models ps1] [--fps 60] [--speed 1] [--t0 20.15] [--t1 49.4] [--cam cine|follow]
           [--top 25] [--thr 100] [--json out.json] [--near 0.06]
-          node tools/wave_check.js --html snaptrap.html --sheets DIR [--views cine,follow,out] [--t0 ..] [--t1 ..] [--per 30] [--w 240] [--h 150] */
+          node tools/wave_check.js --html snaptrap.html --sheets DIR [--views cine,follow,out] [--t0 ..] [--t1 ..] [--per 30] [--w 240] [--h 150] [--style color] */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, fps: '60', speed: '1', t0: '20.15', t1: '49.4', cam: 'cine', top: '25', thr: '100', json: null, near: '0.06', sheets: null, views: 'cine,follow,out', per: '30', w: '240', h: '150', pre: '1.0' };
@@ -104,6 +104,7 @@ const outCam = `(() => {   // a lens outside the tube / chamber, beside her, loo
   await p.goto('file://' + path.resolve(opt.html), { timeout: 1200000 }); await p.waitForTimeout(1500);
   await p.evaluate(`(() => { const s = window.__st; s.start('play'); s.S.hand = 0; s.play(false); })()`);
   await p.evaluate(PAGE);
+  if (sheets) await p.evaluate(`window.__st.style('${opt.style || 'color'}')`);   // (a clean look for judging the wall's shape; --style to change)
   if (sheets) await p.addStyleTag({ content: '#ui,#hud,#cap,#caption,#slate,#chapter,#stats,#tq,#impact-fx,.panel,header,footer{display:none!important}' });
   const t0 = +opt.t0, t1 = +opt.t1, speed = +opt.speed, fps = sheets ? 60 : +opt.fps, near = +opt.near, pre = +opt.pre;
   const views = sheets ? opt.views.split(',') : [opt.cam];
