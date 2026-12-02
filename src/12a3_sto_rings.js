@@ -23,7 +23,7 @@ const STO_RG_PAD = MAW_LO ? 0.008 : 0.004, STO_RG_GT = MAW_LO ? 0.02 : 0.015, ST
 const STO_RG_HULL = 0.3, STO_RG_FALL = 0.05, STO_RG_LENS = 0.34, STO_RG_LENSU = 0.55, STO_RG_EYE = 0.11, STO_RG_POOL = [-0.02, 0.2], STO_RG_POOLF = [-0.4, 0.05];
 const STO_RG_THOLD = STO_C0 + 0.125 + STO_BUILD + STO_HOLD / 2 - STO_BUILD;   // the middle of a hold (stoWave at lat 0.5)
 const STO_RGK = { hug: 1, free: 1, pose: 1, off: 0, prep: 1 };   // (R&D switches: how much of the hug / the free waist is applied)
-const STO_RG_HSL = 1.0, STO_RGD = new Float32Array(stoWall.nF * 3), STO_RGM = new Float32Array(stoWall.nF), STO_RGL = new Float32Array(stoWall.nF);   // the hug's displacement may grow no faster than STO_RG_HSL a metre over the wall
+const STO_RG_HSL = 1.0, STO_RG_SMI = 6, _rgT = new Float32Array(stoWall.nF * 3), STO_RGD = new Float32Array(stoWall.nF * 3), STO_RGM = new Float32Array(stoWall.nF), STO_RGL = new Float32Array(stoWall.nF);   // the hug's displacement may grow no faster than STO_RG_HSL a metre over the wall
 const STO_RGW = new Float32Array(stoWall.nF), STO_RGS = new Float32Array(stoWall.nF), STO_RGP = new Float32Array(stoWall.nF * 3);
 const STO_RG = { on: false, t: null, hug: 0, n: 0,
   cs: new Float32Array(STO_RG_NS), cy: new Float32Array(STO_RG_NS), h: new Float32Array(STO_RG_NS), cnt: new Float32Array(STO_RG_NS),
@@ -155,7 +155,14 @@ function stoRingApply(t) {
   // the hug, limited over the wall: a vertex may come in no further than its neighbours + STO_RG_HSL x the distance to them (a min-plus
   // dilation of how far each is moved, sweeps both ways along rows and columns), so where the ring's hold rises or the acid cuts it off,
   // the wall comes onto her as a slope it can carry, never a fold
-  const M = STO_RGM, L = STO_RGL, per = cols - 1; L.set(M);
+  const M = STO_RGM, L = STO_RGL, per = cols - 1, DD = STO_RGD, T = _rgT;
+  for (let it = 0; it < STO_RG_SMI; it++) {                                  // the displacement smoothed over the wall first (a [1 2 1] blur each way): neighbours move alike
+    T.set(DD); for (let r = 1; r < rows - 1; r++) for (let c = 0; c < per; c++) { const v = r * cols + c, l = r * cols + (c + per - 1) % per, rr = r * cols + (c + 1) % per, u = v - cols, d = v + cols;
+      if (!(M[v] > 0 || M[l] > 0 || M[rr] > 0 || M[u] > 0 || M[d] > 0)) continue;
+      for (let k = 0; k < 3; k++) DD[v * 3 + k] = 0.5 * T[v * 3 + k] + 0.125 * (T[l * 3 + k] + T[rr * 3 + k] + T[u * 3 + k] + T[d * 3 + k]); }
+    for (let v = 0; v < W.nF; v++) { const nw = NW[v]; if (nw > 0) { DD[v * 3] = DD[v * 3 + 1] = DD[v * 3 + 2] = 0; } } }
+  for (let v = 0; v < W.nF; v++) { const o = v * 3, m = Math.hypot(DD[o], DD[o + 1], DD[o + 2]); STO_RGW[v] = M[v] > 1e-6 ? STO_RGW[v] * Math.min(1, m / M[v]) : 0; M[v] = m; }
+  L.set(M);
   const ed = (a, b) => Math.hypot(WS[a * 3] - WS[b * 3], WS[a * 3 + 1] - WS[b * 3 + 1], WS[a * 3 + 2] - WS[b * 3 + 2]) * STO_RG_HSL;
   for (let it = 0; it < 2; it++) {
     for (let r = 0; r < rows; r++) { const b = r * cols; for (let c = 1; c < per; c++) { const v = b + c, q = L[v - 1] + ed(v, v - 1); if (q < L[v]) L[v] = q; } for (let c = per - 2; c >= 0; c--) { const v = b + c, q = L[v + 1] + ed(v, v + 1); if (q < L[v]) L[v] = q; }
