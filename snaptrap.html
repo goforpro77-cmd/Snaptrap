@@ -7302,8 +7302,8 @@ const _qa = new THREE.Quaternion(), _ea = new THREE.Euler(), _xA = new V(1, 0, 0
    a little longer along her, about the bone's root; their children (head, arms; legs, tail) are scaled back, so only the trunk is crushed and
    the shoulders / hips are drawn in with it. SQZ: this pose's amounts, for the body proxy (11b shrinks the chest / hip capsules with it) */
 const SQZ = { s: 0, p: 0 };
-function sqzApply(P) {
-  const s = clamp(P.sqS || 0, 0, 0.15), p = clamp(P.sqP || 0, 0, 0.15); SQZ.s = s; SQZ.p = p;
+function sqzApply(P) {   // (null: all back to 1)
+  const s = P ? clamp(P.sqS || 0, 0, 0.15) : 0, p = P ? clamp(P.sqP || 0, 0, 0.15) : 0; SQZ.s = s; SQZ.p = p;
   const ps = [1 - p, 1 + 0.4 * p, 1 - 0.85 * p], ss = [1 - s, 1 + 0.4 * s, 1 - 0.85 * s];
   R.pelvis.scale.set(ps[0], ps[1], ps[2]); R.spine.scale.set(ss[0] / ps[0], ss[1] / ps[1], ss[2] / ps[2]);
   for (const b of [R.legL.hp, R.legR.hp, R.tail[0]]) b.scale.set(1 / ps[0], 1 / ps[1], 1 / ps[2]);
@@ -7319,10 +7319,11 @@ function gripAt(t, left) {   // how closed each hand is: holding the machete / t
 }
 function applyPoseCore(P, t, noFace) {   // (noFace: 12b's body track poses her at other moments and leaves the face alone)
   if (window.__charRest) { const o = window.__charRest, Q = basePose(); P.ikFootL = P.ikFootR = null; Q.hip.fromArray(o.pos); Q.yaw = o.yaw || 0; Q.lSh = [0.05, 0.12]; Q.rSh = [0.05, -0.12]; Q.lEl = Q.rEl = -0.2; Object.assign(Q, o.P || {}); P = Q; }
+  sqzApply(null);                                                         // (every scale the squash writes back to 1 first: nothing of the last frame's leaks into this one's IK)
   char.position.copy(P.hip);
   char.rotation.set(P.pitch, P.yaw, P.roll);
   SEC_REST.forEach((b) => b.quaternion.copy(b.userData.rest0));
-  R.spine.rotation.x = P.spine; sqzApply(P);
+  R.spine.rotation.x = P.spine;
   R.head.rotation.set(P.headX, P.headY, P.headZ);
   R.armL.sh.rotation.set(P.lSh[0], 0, P.lSh[1] - 0.2); R.armR.sh.rotation.set(P.rSh[0], 0, P.rSh[1] + 0.2);
   R.pelvis.rotation.y = P.twist || 0;
@@ -7358,6 +7359,7 @@ function applyPoseCore(P, t, noFace) {   // (noFace: 12b's body track poses her 
       A.sh.quaternion.slerp(q0, 1 - ik.w); A.el.rotation.x = lerp(e0, A.el.rotation.x, ik.w);
     }
   }
+  sqzApply(P);                                                            // the sphincters' squash: scale only, after every rotation and the IK
 }
 function applyPose(P, t) {
   const main = secIsMain(t);
