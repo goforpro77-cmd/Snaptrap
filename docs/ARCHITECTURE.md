@@ -15,7 +15,7 @@ suffix to slot between existing ones (e.g. `08a_physics.js` runs after `08_chara
 | 03_audio.js | procedural audio (one-shot effects, beds driven by her panic and the stomach) | lead |
 | 04_textures.js, 04a_env_textures.js, 05_renderer.js, 06_environment.js, 06a_ruins.js, 06b_jungle.js, 06c_vista.js, 15_post.js, 16_sky.js | ground, foliage, temple ruins and stone face, waterfall vista, dusk sky, lights, post | environment |
 | 03z_ps1_paint.js, 05z_ps1_world.js, 16a_ps1_finish.js | the PS1 set: palette texture painter (`ps1Tex`, `PT.*`), the low-poly world builders (`ps1Ground/Ruins/Jungle/Vista/Waterfall/Sky`), the scene-wide finish pass + `window.__ps1` tunables | environment |
-| 07_maw.js, 07a_gut.js, 07c_maw_gross.js, 07d_sphincters.js, 12_maw_anim.js, 12a_gut_anim.js, 12a1_sleeve.js, 12b_strands.js, 12d_gut_fluids.js | the pit maw (lip flaps, lip, jaws, teeth, funnel), throat, gullet, stomach, the sphincters' collars and junctions (07d), the maw's growths, crust, debris, veil, feelers and their skin, their soft-body animation, sap strands, the labyrinth's glands / drips / mist / smoke and her wrist lamp (12d) | creature |
+| 07_maw.js, 07a_gut.js, 07c_maw_gross.js, 07d_sphincters.js, 12_maw_anim.js, 12a_gut_anim.js, 12a1_sleeve.js, 12a3_sto_rings.js, 12b_strands.js, 12d_gut_fluids.js | the pit maw (lip flaps, lip, jaws, teeth, funnel), throat, gullet, stomach, the sphincters' collars and junctions (07d), the maw's growths, crust, debris, veil, feelers and their skin, their soft-body animation, sap strands, the labyrinth's glands / drips / mist / smoke and her wrist lamp (12d) | creature |
 | 08_character.js, 08a_char_body.js, 08b_char_head.js, 08c_char_gear.js, 11_apply_pose.js, 11a_char_physics.js | the serval explorer: rig, textures, body, head, gear, spring physics | character |
 | 11c_face.js | `FACE`, the facial performance (expressions, blinks, gaze, lip flaps), posing the head's face rig from it | expression |
 | 11b_body_proxy.js | her body as capsules (`BP`, `updateBodyProxy()`), the flesh walls' clamp helpers, keeping her inside the gut (`herContain`), the sphincter lobes giving way; API at the top of the file | character / creature |
@@ -704,6 +704,42 @@ round her (as the gullet's sleeve), with the chamber's wall reaching it. Why it 
 neck); the tentacles are squeezed flat between the seal and her padded proxy (12c's drawing); clip_check found her hips through the floor
 at the third hold while the acid rose (now released at `T_RISE`, not re-verified with the seal on). Measuring it: the R&D scripts in the
 round's scratch dir (per-frame gap of her outermost drawn vertex per spoke bin to the wall, window bins apart, and whole-wall dihedral).
+
+## The stomach's muscle rings (12a3_sto_rings.js; round 4, session "stomach")
+
+**On**: peristalsis that sweeps the whole chamber. The rings are planes across the chamber's long axis (`away`: from the clench on she lies
+along it, head toward -away, feet toward +away) travelling from the -away end to the +away end, `STO_RG_LAM` 0.95 m apart at
+`STO_RG_V` = LAM / `STO_CP` (one ring per crushing wave; a ring's middle crosses her chest, `STO_RG_U0`, at the middle of each hold of 10b
+`stoWave`), so the squeeze runs down her from her head to her feet. Profile `stoRingProf`: flat top `STO_RG_W0` either side, smootherstep
+shoulder `STO_RG_W1`. Strength `stoRingEnv`: a shallow ripple from the splash, full with the clench, easing after `T_STILL`. All pure in t.
+* **The waist** (`stoRingApply`, a post pass at the end of 12a `stoPass`, after her clamp and its bulge, before `stoFlesh`): every fine vertex
+  of the stomach under a ring is drawn in toward the chamber's axis by `STO_RG_D` (0.18) of its distance (more in each hold), the ring laid
+  by the vertex's REST place along the axis (it rides the grid, not the deformed wall). Not over the dome (`STO_RG_TOP`, faded out from
+  lat 0.5 to 0.68: the webs hang from it), not near the acid (`STO_RG_POOLF`, only from 14 cm above the surface, full by 45 cm: the
+  flotsam, the pool's rim, the floor and the remains on it stay), faded round the lens (0.3..0.75 m). Near her (within 1.6 m of her
+  pelvis) a vertex moves in by at most 0.6 x (its distance to her proxy - 8 cm), so a ring passes round her and never into her (a first
+  version gated this on `BP.box` and it never fired from this pass, not investigated; clip_check then found her feet 12 cm through).
+* **Shading**: `STO_RGS` (ring x strength) darkens the band on the stomach's vertex colours (12a stoPass, up to 42 %).
+* **Her pose** (10b, end of `stomachFight`): each part reads `stoRingOn(t, u)` at its own place along the axis: a ring over her chest lays
+  her back down (spine straightened, pitch toward lying, hips 3.5 cm down, roll damped), over her shoulders presses her arms in to her sides
+  (and gives the held arm's IK 45 % back toward her: the tentacles keep her wrists), over her knees straightens them; the breath is forced
+  out (mouth open, eyes screwed shut). Fear and effort only.
+* **The hug** (`STO_RING_HUG_ON`, **off**): where a ring crosses her it closes onto her. The contact has its own parametrisation round her:
+  per 3.5 cm slice across the axis (`stoRingPrep`), her drawn surface (12a1 `slvSkin` samples within `STO_RG_SLAB`), as a polar outline
+  round the slice's centre (her samples' centroid, smoothed along the axis) at 72 bearings: outermost of her per bearing, closed, 30 % of
+  the way to her convex hull, rounded, never in past her; the lens / sight line / held tentacles as tents (`STO_RG_FALL` a bearing);
+  slope-limited along the axis. Each vertex is laid by its REST bearing round that centre at outline + `stoRingGap` (15 mm tonic, 5 mm in a
+  hold); the displacement is smoothed over the grid and slope-limited (`STO_RG_HSL`); 07b `sbDespike` takes a `hold` array so ring-laid
+  vertices are not pulled off her (it moved them 1-6 cm); 12a `stoFlesh` takes them exactly. Measured (detailed, 54.5-55.5, distance
+  from ring-held wall vertices to her skinned drawn mesh): p10 9-17 mm, p25 18-37 mm, median 36-65 mm. **Why it is off**: on the chamber's
+  own 64 x 42 grid the wall has to travel 0.5-1 m from where stoPass leaves it to her within a ring's shoulder (2-4 rows), and wherever the
+  hold is partial (the shoulder, the acid's line, the lens) neighbouring vertices take crossing paths: per-frame dihedral ~180 deg near her
+  in most frames of 53.5-57 (baseline 108-142). Things that did not fix it: a convex hull of everything (too far off her, 6-20 cm), the
+  current bearing (the clamped wall is not star-shaped round her), the rest bearing + rest axis place (reverses neighbours along the axis),
+  min-plus limiting of the displacement's size, smoothing it. What it needs: a separate finer sleeve mesh in her body coordinates (as 12a1
+  in the gullet) that the ring's middle draws, with the chamber's wall only reaching its rim.
+Measuring it: `window.__stoRing` (G slices, W hold, K switches hug / free / pose / prep for bisecting) and the round's scratch scripts
+(per-frame dihedral over the stomach's sim grid; ring-held vertices' gap to her skinned mesh).
 
 ## The intensity pass (horror: dread, pressure, panic, claustrophobia)
 
