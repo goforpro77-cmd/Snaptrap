@@ -133,8 +133,35 @@ function sbAdvance(W, t, goals, pass) {
   } else if (steps) { C.g0.set(C.g1); goals(t, C.g1); sbStep(C, steps, h); }
   sbInterp(W); pass(t, true);
 }
+/* the last word on sharp edges (W.despike = { mg, r0, r1 }: her margin, the rows it may touch): wherever a fine vertex stands off the mean
+   of its four neighbours by more than SB_DS_T of their spacing (a crease or a spike, whatever made it: a clamp's edge, the lens's sphere,
+   a wave's crest on one row), it is drawn toward that mean (SB_DS_L of the way, SB_DS_N passes), never into her (bodySD < mg) nor toward
+   the lens. Only what is drawn: the cage, the flesh's springs and her clamp's bookkeeping never see it. Below the threshold nothing moves,
+   so the rings, folds and waves keep their depth. */
+const SB_DS_T = 0.22, SB_DS_L = 0.6, SB_DS_N = 2, _dsU = new Float32Array(3);
+function sbDespike(W) {
+  const D = W.despike; if (!D) return 0;
+  const WS = W.WS, rsF = W.rsF, csF = W.csF, rows = W.rowsF, per = W.colsF - 1, T2 = SB_DS_T * SB_DS_T, her = gutS.body && BP.t !== null, bx = BP.box, cp = cam.position, mg = D.mg;
+  const r0 = Math.max(1, D.r0 || 1), r1 = Math.min(rows - 2, D.r1 === undefined ? rows - 2 : D.r1); let moved = 0;
+  for (let it = 0; it < SB_DS_N; it++) {
+    for (let r = r0; r <= r1; r++) for (let c = 0; c < per; c++) {
+      const v = (r * rsF + c * csF) * 3, u = v - rsF * 3, d = v + rsF * 3, l = (r * rsF + ((c + per - 1) % per) * csF) * 3, rr = (r * rsF + ((c + 1) % per) * csF) * 3;
+      const x = WS[v], y = WS[v + 1], z = WS[v + 2];
+      const mx = 0.25 * (WS[u] + WS[d] + WS[l] + WS[rr]), my = 0.25 * (WS[u + 1] + WS[d + 1] + WS[l + 1] + WS[rr + 1]), mz = 0.25 * (WS[u + 2] + WS[d + 2] + WS[l + 2] + WS[rr + 2]);
+      const h2 = 0.25 * ((WS[u] - x) ** 2 + (WS[u + 1] - y) ** 2 + (WS[u + 2] - z) ** 2 + (WS[d] - x) ** 2 + (WS[d + 1] - y) ** 2 + (WS[d + 2] - z) ** 2 + (WS[l] - x) ** 2 + (WS[l + 1] - y) ** 2 + (WS[l + 2] - z) ** 2 + (WS[rr] - x) ** 2 + (WS[rr + 1] - y) ** 2 + (WS[rr + 2] - z) ** 2);
+      const ux = mx - x, uy = my - y, uz = mz - z, U2 = ux * ux + uy * uy + uz * uz; if (U2 <= T2 * h2 || h2 < 1e-8) continue;
+      const k = SB_DS_L * (1 - SB_DS_T * Math.sqrt(h2 / U2)), nx = x + ux * k, ny = y + uy * k, nz = z + uz * k;   // (only the excess over the threshold)
+      if ((nx - cp.x) ** 2 + (ny - cp.y) ** 2 + (nz - cp.z) ** 2 < Math.min(0.1, (x - cp.x) ** 2 + (y - cp.y) ** 2 + (z - cp.z) ** 2)) continue;   // (not in toward the lens)
+      if (her && nx > bx[0] - 0.15 && ny > bx[1] - 0.15 && nz > bx[2] - 0.15 && nx < bx[3] + 0.15 && ny < bx[4] + 0.15 && nz < bx[5] + 0.15) { const sd = bodySD(nx, ny, nz); if (sd < mg && sd < bodySD(x, y, z)) continue; }
+      WS[v] = nx; WS[v + 1] = ny; WS[v + 2] = nz; moved++;
+      if (c === 0) { const e = (r * rsF + per * csF) * 3; WS[e] = nx; WS[e + 1] = ny; WS[e + 2] = nz; }   // (the seam's twin)
+    }
+  }
+  return moved;
+}
 /* fine grid -> the shown mesh: positions (through toLocal: the mesh's own frame), grid normals */
 function sbShow(W, ox, oy, oz, sx, sy, sz) {
+  sbDespike(W);
   const geo = W.mesh.geometry, P = geo.attributes.position.array, WS = W.WS, sub = W.sub, rows = W.rows, cols = W.cols, rs = W.rs, cs = W.cs, rsF = W.rsF * sub, csF = W.csF * sub;
   const ix = 1 / sx, iy = 1 / sy, iz = 1 / sz;
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const o = (r * rs + c * cs) * 3, f = (r * rsF + c * csF) * 3; P[o] = (WS[f] - ox) * ix; P[o + 1] = (WS[f + 1] - oy) * iy; P[o + 2] = (WS[f + 2] - oz) * iz; }

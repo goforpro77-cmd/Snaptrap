@@ -12,7 +12,7 @@
    * the THROAT JUNCTION: the funnel's bottom edge and the gullet's first ring are one ring (the funnel's own, where the gullet starts,
      sphJunction): the gullet's first rows bend onto it, the funnel ends on it (it used to end 7 cm lower, a ledge round a tilted tube);
    * the CARDIA'S NECK is sewn to the gullet's end ring as the gullet has it THIS frame (stoNeckLive), not its rest shape. ---------- */
-const COL_SA = LOOK.ps1 ? 3 : 8, COL_NE = LOOK.ps1 ? 5 : 11, COL_NP = COL_NE + 2, COL_EMB = LOOK.ps1 ? -0.01 : -0.005, COL_FIL = 0.035;
+const COL_SA = LOOK.ps1 ? 3 : 8, COL_NE = LOOK.ps1 ? 7 : 11, COL_NP = COL_NE + 2, COL_EMB = LOOK.ps1 ? -0.01 : -0.005, COL_FIL = 0.035;
 const THR_YJ = -3.55, THR_W = 8;                                               // where the funnel ends and the gullet starts; the gullet rows that bend onto it
 const SPH_SX0 = 0.012;                                                         // the thinnest a lobe is squeezed (m, its radial semi-axis)
 /* wall columns by bearing: a sorted list of each column's bearing, and for a bearing the two columns either side and the share between */
@@ -76,24 +76,28 @@ function sphCollarUpdate(S, open) {
     const m0 = ch[i0], m1 = ch[i1], in0 = Math.hypot(m0.position.x, m0.position.z) - 0.96 * m0.scale.x, in1 = Math.hypot(m1.position.x, m1.position.z) - 0.96 * m1.scale.x;
     const Mc = C.map[a], wR = (y) => lerp(S.colR(Mc[0], y), S.colR(Mc[1], y), Mc[2]);   // (the wall columns either side of this bearing, worked out once)
     const rP = a === NA ? C.rP[0] : wR(S.y0), rT = a === NA ? C.rT[0] : wR(yT), rB = a === NA ? C.rB[0] : wR(yB);
-    const shut = 1 - sm(0.05, 0.3, open);                                   // (shut, the pads meet in a smooth pucker: the creases between them read from up the tube as a star round a dark hole)
+    const shut = 1 - sm(0.05, 0.3, open);
     let inR = Math.min(lerp(in0, in1, cw) + (0.006 * (1 - shut) + 0.03 * open) * crease, rP - 0.02), hv = lerp(m0.scale.y, m1.scale.y, cw) * (1 - 0.22 * (1 - 0.7 * shut) * crease);
     inR = Math.max(inR * (1 - 0.6 * shut), 0.0015);
+    // the profile, top edge (s 1) through the lip (s 0) to the bottom edge (s -1), even in height; each point stands in from the wall at its own
+    // height by (rw - inR) (1 - q^2)^1.5, q its height over the pad's (hv + COL_FIL): it leaves the wall tangent to it and rounds over at the
+    // lip (it used to leave the wall square, cos^0.8 of an even angle: a ~90 deg crease all round the collar's foot, more with the creases)
+    const hT = hv + COL_FIL, hB = Math.max(0.01, Math.min(hv + COL_FIL, y0 - yB)), colY = (s) => s > 0 ? y0 + (yT - y0) * s : y0 + (y0 - yB) * s;
+    const colB = (y) => { const q = Math.min(1, y >= y0 ? (y - y0) / hT : (y0 - y) / hB); return Math.pow(1 - q * q, 1.5); };                                   // (shut, the pads meet in a smooth pucker: the creases between them read from up the tube as a star round a dark hole)
     if (near || lensNear) {                                                    // the lip never on her (nor on the lens): out along its bearing until it is clear
       const ca = Math.cos(az), sa = Math.sin(az), rp0 = rP + COL_EMB;   // (the lip and the pad either side of it: every point of the profile that can stand off the wall)
-      const pt = (r, th) => { const y = y0 + (th > 0 ? hv : Math.min(hv, y0 - yB - 0.012)) * Math.sin(th), rw = wR(y) + COL_EMB, rr = rw - (rw - r) * Math.pow(Math.cos(th), 0.8); return g.localToWorld(_cv.set(ca * rr, y, sa * rr)); };
+      const pt = (r, s) => { const y = colY(s), rw = wR(y) + COL_EMB, rr = rw - (rw - r) * colB(y); return g.localToWorld(_cv.set(ca * rr, y, sa * rr)); };
       const ok = (p) => (!near || p.x < bx[0] - 0.03 || p.x > bx[3] + 0.03 || p.y < bx[1] - 0.03 || p.y > bx[4] + 0.03 || p.z < bx[2] - 0.03 || p.z > bx[5] + 0.03 || bodySD(p.x, p.y, p.z) >= 0.008) && (!lensNear || p.distanceTo(lens) >= LOBE_LENS);   // (her box first: most of the ring is nowhere near her)
-      const clear = (r) => { for (let k = 1; k < COL_NE - 1; k++) if (!ok(pt(r, Math.PI / 2 - Math.PI * k / (COL_NE - 1)))) return false; return true; };   // (every row of the profile, as drawn)
+      const clear = (r) => { for (let k = 1; k < COL_NP - 1; k++) if (!ok(pt(r, 1 - 2 * k / (COL_NP - 1)))) return false; return true; };   // (every row of the profile, as drawn)
       const inBox = (p) => !(p.x < bx[0] - 0.12 || p.x > bx[3] + 0.12 || p.y < bx[1] - 0.12 || p.y > bx[4] + 0.12 || p.z < bx[2] - 0.12 || p.z > bx[5] + 0.12);
-      const skip = !lensNear && !inBox(pt(inR, 0)) && !inBox(pt(rP, 0)) && !inBox(pt(inR, 1.2)) && !inBox(pt(inR, -1.2));   // (this side of the ring is nowhere near her)
+      const skip = !lensNear && !inBox(pt(inR, 0)) && !inBox(pt(rP, 0)) && !inBox(pt(inR, 0.5)) && !inBox(pt(inR, -0.5));   // (this side of the ring is nowhere near her)
       if (!skip && !clear(inR)) { let lo = inR, hi = rP - 0.01; if (clear(hi)) { for (let k = 0; k < 6; k++) { const mid = (lo + hi) / 2; if (clear(mid)) hi = mid; else lo = mid; } inR = hi; } else inR = rP + COL_EMB; }   // (no room: it lies flat in the wall there)
     }
     C.rP[a] = rP; C.rT[a] = rT; C.rB[a] = rB; C.inR[a] = inR; C.hv[a] = hv;
     const ca = Math.cos(az), sa = Math.sin(az), base = a * COL_NP * 3, rp = rP + COL_EMB;
     const put = (p, r, y) => { const o = base + p * 3; P[o] = ca * r; P[o + 1] = y; P[o + 2] = sa * r; };
-    const hvB = Math.min(hv, y0 - yB - 0.012);                                // (the throat's pads are flat underneath, down onto the junction)
     put(0, rT + COL_EMB, yT);
-    for (let k = 0; k < COL_NE; k++) { const th = Math.PI / 2 - Math.PI * k / (COL_NE - 1), c = Math.cos(th), y = y0 + (th > 0 ? hv : hvB) * Math.sin(th), rw = (k === 0 || k === COL_NE - 1 || (k === (COL_NE >> 1)) ? (k === (COL_NE >> 1) ? rP : wR(y)) : wR(y)) + COL_EMB; put(k + 1, rw - (rw - Math.min(inR, rw)) * Math.pow(c, 0.8), y); }   // (each point stands off the wall as it is at its own height)   // (0.8: a fuller pad than an ellipse)
+    for (let k = 1; k < COL_NP - 1; k++) { const sk = 1 - 2 * k / (COL_NP - 1), y = colY(sk), rw = (k === (COL_NP >> 1) ? rP : wR(y)) + COL_EMB; put(k, rw - (rw - Math.min(inR, rw)) * colB(y), y); }   // (each point stands off the wall as it is at its own height)
     put(COL_NP - 1, rB + COL_EMB, yB);
   }
   const geo = mesh.geometry, UV = geo.attributes.uv.array;
