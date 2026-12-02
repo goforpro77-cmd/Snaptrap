@@ -261,7 +261,10 @@ its two rings at radius 0) and one instanced mesh of beads (a blob on each broke
   the group's state, plus 07d's rule (`rpLips`): the lip opens until every row of the collar's profile is 8 mm clear of her, and the wall
   bulges round what of her is in the ring's plane, with the `COL_SLOPE` envelope. The walls' rest shape is used, with the clench, the pumps and
   the crushing waves. Her body is a TRACK of her proxy capsules at 20 Hz (`BT`, `btEnsure`): she is posed at that moment with
-  `applyPoseCore(pose(t), t, true)` (no face, no secondary motion), read, and every object of the rig is put back exactly. States are
+  `applyPoseCore(pose(t), t, true)` (no face, no secondary motion), read, and every object of the rig is put back exactly: position,
+  quaternion, scale, local and world matrices AND the Euler `rotation` fields as they were (restoring the quaternion alone re-derives the
+  Euler, an equivalent but different triple, which sent a later `rotation.x = lerp(..., rotation.x, ...)` elsewhere: on PS1 the stomach
+  wall came 42 mm through her ear at 56.55 s in a full run), and the body proxy `BP` is copied back, not rebuilt. States are
   checkpointed every 0.5 s (`RP_CK`), so a seek re-simulates at most half a second from a checkpoint (or the window once from its reset).
   The frame shows the state interpolated between the ticks either side of t. Measured with `strand_check --seek`: 0.0 m between seeking
   and playing in every simulated node.
@@ -278,6 +281,9 @@ its two rings at radius 0) and one instanced mesh of beads (a blob on each broke
   push the nodes and three points of each segment out of her proxy as it is this frame while the segments keep their simulated lengths.
   Then the walls (`hit` 3 the stomach, 4 the gullet), and where the walls left no room a node is drawn no thicker than its gap to her
   (smeared flat). No web is rooted near the stomach's neck (`STO_NECK`): the neck is sewn to the gullet's end as it is each frame.
+* **Cost** (round 4): a rope whose bounding sphere (its anchors' midpoint, half their distance + 0.45 m of sag) is outside the lens's view
+  (frustum widened 0.35 m) is not drawn that frame (the simulation still runs: seek-safe); a rope over 2.2 m from the lens gets 2 push
+  passes off her, not 4; a hidden rope's mesh is only rewritten when it goes hidden.
 * Check: `node tools/strand_check.js --html snaptrap.html [--models ps1] --t0 .. --t1 .. [--seek N]` (per frame: ropes drawn, snapped,
   snaps / joins, penetration into her along every segment, stretch, thinnest, pin offset between the simulated and the drawn anchors,
   cost); `--sheets DIR --views cine,follow,up,down,along,sto --ring thr|car --style color` for consecutive-frame contact sheets.
@@ -498,8 +504,8 @@ Camera notes from the same pass (14_camera.js): "Please" comes half the way in t
 face (cam_lens face ~0.06 -> ~0.25); "Her face: the ring closes" is further up and round (face 0.72 -> 0.85); "Follow her" is drawn to the
 gullet's axis across the drop (`T_FALL` -0.3..+0.9) so it looks down through the cardia, not into its lip; an escape from a lens down in the
 throat leaves the pit up its open middle (`outOfPit`, a quadratic through a point over the throat). Still open: "The bite" (17.35..17.8) and
-"Her eyes: the light goes" stay as they were: she faces the funnel wall there, so there is no free space in front of her face; lenses tried
-along the wall sit among the teeth.
+"Her eyes: the light goes" stayed as they were: she faces the funnel wall there, so there is no free space in front of her face; lenses tried
+along the wall sit among the teeth. (Round 4: "Her eyes: the light goes" is gone, see "Flashing and the cut at 18 s".)
 
 ## Full QA pass (flesh inertia, contact smoothness, free camera)
 
@@ -699,3 +705,20 @@ the sleeve, the strands or the tentacles, and nothing moves the lens (so the wal
   held beat. In the flood her claws hook into the wall.
 * **The shorts' crotch** (08a): the seat panel ends where the torso does (y -0.125) in a shallow cap (`capLen` 0.32, the fur's 0.25); its old
   round cap (to y -0.176), skinned to the pelvis alone, hung between her thighs and read as a lump once her legs moved apart.
+
+## Flashing and the cut at 18 s (round 4, polish)
+
+* **`tools/flash_check.js`** renders every display frame as play shows it (a fake clock: performance.now advances 1/fps a frame, the page's
+  own loop stopped; t += (1/fps) x speed x slowAt(t)), reads the canvas (mean luma + an 8 x 5 region grid), the slate's shot name, and flags
+  single / two-frame spikes (whole frame and per region), alternating flicker, flash cuts (a shot under 3 frames) and dark runs.
+  `--style`, `--models`, `--cam follow`, `--reduce` (prefers-reduced-motion), `--frames DIR` (every frame as a small JPEG for sheets).
+  Region spikes are mostly fast motion (the fang, the machete, a hand at the lens); look at the frames before fixing anything.
+* **The cut at 18 s**: in the default ("clear") staging the end of the fight at the lip ran Please -> POV -> "Her eyes: the light goes"
+  (T_POV + 0.22, a lens down among the closing petals, ~1 s on screen of petal muddle) -> SNAP. That shot is gone from both stagings:
+  her POV holds to the SNAP and the picture darkens over it (17_game: fade 1 -> 0.58 from T_POV + 0.12 to T_SNAP), so the light goes in
+  her eyes. "Please" sits a little higher and comes in less (0.18 of the way, was 0.45): coming in to the lip's edge the lip and her face
+  swapped frame to frame as she was yanked.
+* **Lights**: her lamp's stutter (16c `lampStutter`) is a sputter (a ~40 ms dip easing back over ~0.2 s, 0.3 s slots, a third as deep
+  under reduced motion), not 0.09 s hard dropouts; the lamp's waver (12d `LAMP.k`) is slow; the aftermath lantern gutters on slow noise
+  (it was |sin(real x 155)|, a strobe at 30 / 60 fps).
+* Deliberate, kept: the hit flashes and impact punches (17_game / 15_post), the slam's black, the snap's white-out, the VHS tears.
