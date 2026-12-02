@@ -23,6 +23,7 @@ const STO_RG_PAD = MAW_LO ? 0.008 : 0.004, STO_RG_GT = MAW_LO ? 0.02 : 0.015, ST
 const STO_RG_HULL = 0.3, STO_RG_FALL = 0.05, STO_RG_LENS = 0.34, STO_RG_LENSU = 0.55, STO_RG_EYE = 0.11, STO_RG_POOL = [-0.02, 0.2], STO_RG_POOLF = [-0.4, 0.05];
 const STO_RG_THOLD = STO_C0 + 0.125 + STO_BUILD + STO_HOLD / 2 - STO_BUILD;   // the middle of a hold (stoWave at lat 0.5)
 const STO_RGK = { hug: 1, free: 1, pose: 1, off: 0, prep: 1 };   // (R&D switches: how much of the hug / the free waist is applied)
+const STO_RG_HSL = 1.0, STO_RGD = new Float32Array(stoWall.nF * 3), STO_RGM = new Float32Array(stoWall.nF), STO_RGL = new Float32Array(stoWall.nF);   // the hug's displacement may grow no faster than STO_RG_HSL a metre over the wall
 const STO_RGW = new Float32Array(stoWall.nF), STO_RGS = new Float32Array(stoWall.nF), STO_RGP = new Float32Array(stoWall.nF * 3);
 const STO_RG = { on: false, t: null, hug: 0, n: 0,
   cs: new Float32Array(STO_RG_NS), cy: new Float32Array(STO_RG_NS), h: new Float32Array(STO_RG_NS), cnt: new Float32Array(STO_RG_NS),
@@ -125,7 +126,7 @@ function stoRingLook(i0, f, th) {                                           // t
 }
 function stoRingApply(t) {
   const W = stoWall, WS = W.WS, rows = W.rowsF, cols = W.colsF, NW = stoF.NW, G = STO_RG, env = stoRingEnv(t);
-  STO_RGW.fill(0); STO_RGS.fill(0); if (env <= 0 || STO_RGK.off) return;
+  STO_RGW.fill(0); STO_RGS.fill(0); STO_RGM.fill(0); if (env <= 0 || STO_RGK.off) return;
   const hold = stoHoldAt(t), D = STO_RG_D * env * (0.7 + 0.3 * hold), gap = stoRingGap(t), on = G.on && G.t === t, py = poolYAt(t), sX = STO.x, sY = STO.y, sZ = STO.z;
   const cp = GUT_REST.lens || cam.position, lens = gutS.lensIn || !!GUT_REST.lens;
   const base = W.base, sc = stomach.scale;
@@ -143,11 +144,25 @@ function stoRingApply(t) {
       if (on) { fi = clamp((ur - STO_RG_UMIN) / STO_RG_DU, 0, STO_RG_NS - 1.001); i0 = Math.floor(fi); f = fi - i0; h = lerp(G.h[i0], G.h[i0 + 1], f); gs = lerp(G.cs[i0], G.cs[i0 + 1], f); gy = lerp(G.cy[i0], G.cy[i0 + 1], f); }
       // the waist: in toward the ring's middle, the chamber's axis  (not where she is: there the ring closes onto her instead)
       const es = 0, ey = 0, k0 = 1 - D * pr * wetF * (1 - h) * STO_RGK.free;; let nu = u, ns = es + (s - es) * k0, ny = ey + (yy - ey) * k0;
+      const fu = nu, fs = ns, fy = ny;
       if (h > 0) {                                                         // and onto her: her outline + the gap, round her own centre, by the rest bearing
         const th = Math.atan2(by - gy, sr - gs), rh = stoRingLook(i0, f, th);
         if (rh > 0) { const hw = pr * G.hug * h * wet * STO_RGK.hug, R = rh + gap; nu = lerp(nu, ur, hw); ns = lerp(ns, gs + Math.cos(th) * R, hw); ny = lerp(ny, gy + Math.sin(th) * R, hw); STO_RGW[vi] = hw;
           const px = ns - gs, pz = ny - gy, q = Math.hypot(px, pz), m = stoRingLook(i0, f, Math.atan2(pz, px)) + STO_RG_GMIN;   // (never in past her outline)
           if (q < m && q > 1e-5) { const e = sm(0, 0.5, hw); ns = lerp(ns, gs + px * m / q, e); ny = lerp(ny, gy + pz * m / q, e); } } }   // (only as far as the ring holds it: elsewhere it is stoPass's wall, already off her)
-      WS[o] = sX + nu * away.x + ns * side.x; WS[o + 1] = sY + ny; WS[o + 2] = sZ + nu * away.z + ns * side.z; STO_RGP[o] = WS[o]; STO_RGP[o + 1] = WS[o + 1]; STO_RGP[o + 2] = WS[o + 2]; } }
+      WS[o] = sX + fu * away.x + fs * side.x; WS[o + 1] = sY + fy; WS[o + 2] = sZ + fu * away.z + fs * side.z;   // the waist now; the hug below, limited
+      const du = nu - fu, ds = ns - fs, dy2 = ny - fy; STO_RGD[o] = du * away.x + ds * side.x; STO_RGD[o + 1] = dy2; STO_RGD[o + 2] = du * away.z + ds * side.z; STO_RGM[vi] = Math.hypot(STO_RGD[o], dy2, STO_RGD[o + 2]); } }
+  // the hug, limited over the wall: a vertex may come in no further than its neighbours + STO_RG_HSL x the distance to them (a min-plus
+  // dilation of how far each is moved, sweeps both ways along rows and columns), so where the ring's hold rises or the acid cuts it off,
+  // the wall comes onto her as a slope it can carry, never a fold
+  const M = STO_RGM, L = STO_RGL, per = cols - 1; L.set(M);
+  const ed = (a, b) => Math.hypot(WS[a * 3] - WS[b * 3], WS[a * 3 + 1] - WS[b * 3 + 1], WS[a * 3 + 2] - WS[b * 3 + 2]) * STO_RG_HSL;
+  for (let it = 0; it < 2; it++) {
+    for (let r = 0; r < rows; r++) { const b = r * cols; for (let c = 1; c < per; c++) { const v = b + c, q = L[v - 1] + ed(v, v - 1); if (q < L[v]) L[v] = q; } for (let c = per - 2; c >= 0; c--) { const v = b + c, q = L[v + 1] + ed(v, v + 1); if (q < L[v]) L[v] = q; }
+      { const v = b, w = b + per - 1, q = L[w] + ed(v, w); if (q < L[v]) L[v] = q; const q2 = L[v] + ed(v, w); if (q2 < L[w]) L[w] = q2; } }
+    for (let c = 0; c < per; c++) { for (let r = 1; r < rows; r++) { const v = r * cols + c, q = L[v - cols] + ed(v, v - cols); if (q < L[v]) L[v] = q; } for (let r = rows - 2; r >= 0; r--) { const v = r * cols + c, q = L[v + cols] + ed(v, v + cols); if (q < L[v]) L[v] = q; } } }
+  for (let vi = 0; vi < W.nF; vi++) { const m = M[vi]; if (!(m > 1e-6)) continue; const k = Math.min(1, L[vi] / m), o = vi * 3; STO_RGW[vi] *= k;
+    WS[o] += STO_RGD[o] * k; WS[o + 1] += STO_RGD[o + 1] * k; WS[o + 2] += STO_RGD[o + 2] * k; STO_RGP[o] = WS[o]; STO_RGP[o + 1] = WS[o + 1]; STO_RGP[o + 2] = WS[o + 2]; }
+  for (let r = 0; r < rows; r++) { const a = r * cols, b = a + per; STO_RGW[b] = STO_RGW[a]; WS[b * 3] = WS[a * 3]; WS[b * 3 + 1] = WS[a * 3 + 1]; WS[b * 3 + 2] = WS[a * 3 + 2]; }   // (the seam's twin)
 }
 window.__stoRing = { K: STO_RGK, G: STO_RG, W: STO_RGW, P: STO_RGP, off: stoRingOff, prof: stoRingProf, hug: stoRingHug, env: stoRingEnv, on: stoRingOn, SM: SLV_SM, skin: slvSkin, wall: stoWall, away, side, STO };   // (R&D measuring scripts)
