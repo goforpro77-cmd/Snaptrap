@@ -6637,7 +6637,7 @@ const escGait = () => { const k = escapeAt + branch; if (_escGk !== k) { _escGk 
   _escG.start = Object.assign([-1, 1].map((sg) => A2.clone().addScaledVector(away, -0.12 + 0.1 * sg).addScaledVector(rightOf(awayYaw), sg * 0.1).setY(FOOT_Y)), { yaw: awayYaw });   // she comes up onto her feet under her hips
   const endH = escRunHip(A2, 2.6); _escG.end = Object.assign([-1, 1].map((s) => endH.clone().addScaledVector(rightOf(awayYaw), s * 0.11).setY(FOOT_Y)), { yaw: awayYaw }); _escG.tEnd = escapeAt + 1.4 + 2.2; }
   return _escG; };
-function setFoot(P, i, f, w, flat = 1) { const ik = { p: f.p, w, hint: fwdOf(P.yaw), yaw: f.yaw, pitch: f.pitch || 0, flat }; if (i) P.ikFootR = ik; else P.ikFootL = ik; }
+function setFoot(P, i, f, w, flat = 1) { const ik = { p: f.p, w, hint: fwdOf(P.yaw), yaw: f.yaw, pitch: f.pitch || 0, flat, pin: f.pin || 0 }; if (i) P.ikFootR = ik; else P.ikFootL = ik; }
 /* the hips can only be as high as the planted legs reach: this is what makes the walk bob and settle into each step */
 function hipReach(P, feet, k = 0.035, wt = 1) {
   const r = rightOf(P.yaw); let m = Infinity;
@@ -6656,11 +6656,11 @@ function feetLayer(P, t) {
   if (t < T_GEAR + 0.6) {                                                  // the walk in, then a settling step into the crouch by the pack
     const g = walkGait(), F2 = [0, 1].map((i) => gaitFoot(g, i, t));
     if (t > T_GEAR - 0.1) { const pins = pinsAt(T_GEAR + 0.9);
-      F2.forEach((f, i) => { const u = sm(T_GEAR - 0.05 + 0.18 * i, T_GEAR + 0.28 + 0.18 * i, t); f.p = f.p.clone().lerp(pins[i], u); f.p.y += 0.07 * Math.sin(Math.PI * u); f.yaw = lerp(f.yaw, pins.yaw, u); f.pitch *= 1 - u; f.flat = 1 - u; }); }
+      F2.forEach((f, i) => { const u = sm(T_GEAR - 0.05 + 0.18 * i, T_GEAR + 0.28 + 0.18 * i, t); f.p = f.p.clone().lerp(pins[i], u); f.p.y += 0.07 * Math.sin(Math.PI * u); f.yaw = lerp(f.yaw, pins.yaw, u); f.pitch *= 1 - u; f.flat = 1 - u; f.pin = u; }); }
     F2.forEach((f, i) => setFoot(P, i, f, 1, f.flat ?? 1)); hipReach(P, F2, 0.035, 1 - sm(T_GEAR - 0.15, T_GEAR + 0.05, t));
     return;
   }
-  if (t < T_SEE + 0.2) { const pins = pinsAt(T_GEAR + 0.9); pins.forEach((p, i) => setFoot(P, i, { p, yaw: pins.yaw }, 1, 0)); return; }
+  if (t < T_SEE + 0.2) { const pins = pinsAt(T_GEAR + 0.9); pins.forEach((p, i) => setFoot(P, i, { p, yaw: pins.yaw, pin: 1 }, 1, 0)); return; }
   if (t < T_BURST) {                                                       // up, turn, creep to the hole, kneel
     const g = creepGait(), F2 = [0, 1].map((i) => gaitFoot(g, i, t)); const flat = sm(T_SEE + 0.2, T_SEE + 0.5, t) * (1 - sm(T_KNEEL - 0.15, T_KNEEL + 0.3, t));
     F2.forEach((f, i) => setFoot(P, i, f, 1, flat)); hipReach(P, F2, 0.035, sm(T_SEE + 0.3, T_SEE + 0.6, t) * (1 - sm(T_KNEEL - 0.2, T_KNEEL, t))); return;
@@ -6836,11 +6836,12 @@ const FEET_SEP = 0.17;
 function uncrossFeet(P) {
   const L = P.ikFootL, Rr = P.ikFootR, r = rightOf(P.yaw);
   for (const [F, sg] of [[L, -1], [Rr, 1]]) { if (!F || F.w <= 0) continue;   // and each on its own side of her hips (scooted in under her, a foot went into the other thigh)
-    const s = sg * F.p.clone().sub(P.hip).dot(r); if (s < 0.07) F.p = F.p.clone().addScaledVector(r, sg * (0.07 - s) * F.w); }
+    const s = sg * F.p.clone().sub(P.hip).dot(r); if (s < 0.07) F.p = F.p.clone().addScaledVector(r, sg * (0.07 - s) * F.w * (1 - (F.pin || 0))); }   // (not a foot planted on a pin: those are a keyed pose's own feet, and the push slid them through the dirt as her hips turned over them)
   if (!L || !Rr || L.w <= 0 || Rr.w <= 0) return;
   const s = Rr.p.clone().sub(L.p).dot(r); if (s >= FEET_SEP) return;
-  const d = (FEET_SEP - s) / 2 * Math.min(L.w, Rr.w);
-  L.p = L.p.clone().addScaledVector(r, -d); Rr.p = Rr.p.clone().addScaledVector(r, d);
+  const fL = 1 - (L.pin || 0), fR = 1 - (Rr.pin || 0), fs = fL + fR; if (fs < 1e-4) return;   // the free foot makes the room; a pinned one stays put
+  const d = (FEET_SEP - s) * Math.min(L.w, Rr.w) * Math.max(fL, fR);
+  L.p = L.p.clone().addScaledVector(r, -d * fL / fs); Rr.p = Rr.p.clone().addScaledVector(r, d * fR / fs);
 }
 /* hanging in the maw (Act III) her kicks are keyed in the open: a thigh flexed 45-85 deg put the knee and boot into the funnel wall, and
    herContain (11b) swung the thigh back to hanging and, on frames where a different capsule was the worst, folded the knee through itself
@@ -6923,15 +6924,20 @@ function legIKPass(P, t) {
     const a = L.ft.getWorldPosition(new V());
     if (Math.hypot(a.x - PIT.x, a.z - PIT.z) < RIM + 0.15) return;
     if (a.y < FOOT_Y - 0.004) { a.y = FOOT_Y; const f0 = L.ft.quaternion.clone(); legIK(L, a, fwdOf(P.yaw).add(new V(0, 0.2, 0))); L.ft.quaternion.copy(f0); L.ft.updateWorldMatrix(true, false); }
-    for (const s of _sole) {                                               // tip the foot so neither toe nor heel is under the ground
-      const p = s.clone().applyMatrix4(L.ft.matrixWorld); if (p.y >= 0) continue;
-      L.ft.rotateX((s.z > 0 ? -1 : 1) * Math.asin(clamp(-p.y / Math.abs(s.z), 0, 0.9))); L.ft.updateWorldMatrix(true, false);
-    }
+    soleTip(L);
   });
   selfPass(P, t);
   contactPass(P, t);
   if (escapeAt !== null || t < T_IN) { legsApart(P); contactPass(P, t); }   // the floor may have pushed them together, and apart may be into the log
   jointLimits();
+  if (P.ground) for (const L of legs) { const a = wpt(L.ft); if (Math.hypot(a.x - PIT.x, a.z - PIT.z) >= RIM + 0.15) soleTip(L); }   // the ground has the last word over the ankle's range
+}
+function soleTip(L) {                                                      // tip the foot so neither toe nor heel is under the ground
+  L.ft.updateWorldMatrix(true, false);
+  for (const s of _sole) {
+    const p = s.clone().applyMatrix4(L.ft.matrixWorld); if (p.y >= 0) continue;
+    L.ft.rotateX((s.z > 0 ? -1 : 1) * Math.asin(clamp(-p.y / Math.abs(s.z), 0, 0.9))); L.ft.updateWorldMatrix(true, false);
+  }
 }
 /* ---------- jointLimits(): the last word on every frame's limbs (runs at the end of legIKPass, so on every applyPose; a pure function
    of the bones as posed). The swing passes above (contactPass, selfPass, the IK's slerps) turn a bone about whatever axis gets a point
@@ -6940,7 +6946,7 @@ function legIKPass(P, t) {
    pose running into it slows rather than stops):
      knee / elbow   hinge only: the bend about the hinge axis kept in [-3, 155] deg (knee) / [-3, 150] deg (elbow), what is off the hinge
                     kept within 10 / 12 deg
-     ankle          the foot against the shin: pitch -30 (toes up) .. +55 (toes down), turn +-28, roll +-25 deg
+     ankle          the foot against the shin: pitch -42 (toes up: a deep squat, heels down) .. +55 (toes down), turn +-28, roll +-25 deg
      wrist          within a 70 deg cone of straight (only the machete swing turns the hand)
      tail           each bone within 50 deg of the one before (the wet tail in the gullet kinked to 160)
    It runs again after herContain (13_vines.js hook), whose swings into the gut bend about any axis.
@@ -6961,7 +6967,7 @@ function jointLimits() {
   for (const L of [R.legL, R.legR]) {
     ch = hingeLimit(L.kn, -3 * D2R, 155 * D2R, 10 * D2R) || ch;
     _jlE.setFromQuaternion(L.ft.quaternion, "YXZ");
-    const px = softLim(_jlE.x, -30 * D2R, 55 * D2R), py = softLim(_jlE.y, -28 * D2R, 28 * D2R), pz = softLim(_jlE.z, -25 * D2R, 25 * D2R);
+    const px = softLim(_jlE.x, -42 * D2R, 55 * D2R), py = softLim(_jlE.y, -28 * D2R, 28 * D2R), pz = softLim(_jlE.z, -25 * D2R, 25 * D2R);
     if (Math.abs(px - _jlE.x) + Math.abs(py - _jlE.y) + Math.abs(pz - _jlE.z) > 1e-5) { L.ft.quaternion.setFromEuler(_jlE.set(px, py, pz, "YXZ")); ch = true; }
   }
   for (const A of [R.armL, R.armR]) {
@@ -7342,7 +7348,7 @@ function applyPoseCore(P, t, noFace) {   // (noFace: 12b's body track poses her 
   R.coatF.rotation.set(-0.08 * P.pitch + flutter * 0.6, 0, -0.1 * P.flail); R.coatB.rotation.set(-0.08 * P.pitch - flutter * 0.5, 0, 0.1 * P.flail);
   R.armL.el.rotation.set(P.lEl, 0, 0); R.armR.el.rotation.set(P.rEl, 0, 0);
   R.legL.hp.rotation.set(P.lHip, 0, 0); R.legR.hp.rotation.set(P.rHip, 0, 0); R.legL.kn.rotation.set(P.lKnee, 0, 0); R.legR.kn.rotation.set(P.rKnee, 0, 0);
-  R.legL.ft.rotation.set(-P.lKnee * 0.5 + 0.6 * P.crouchKnee, 0, 0); R.legR.ft.rotation.set(-P.rKnee * 0.5 + 0.6 * P.crouchKnee, 0, 0);
+  R.legL.ft.rotation.set(softLim(-P.lKnee * 0.5 + 0.6 * P.crouchKnee, -0.45, 1.2), 0, 0); R.legR.ft.rotation.set(softLim(-P.rKnee * 0.5 + 0.6 * P.crouchKnee, -0.45, 1.2), 0, 0);   // (a free foot is not cocked up past ~26 deg however bent the knee: hanging in the gut and the stomach they were held at 40)
   const tot = P.pitch + P.spine + P.headX;
   // hair locks: the analytic sway the springs chase
   R.hair.forEach((h, i) => { const amp = 0.05 + 0.12 * P.flail; h.rotation.set((i === 3 ? -0.1 : 0.05) * Math.min(1, Math.abs(tot)) + amp * osc(4, 10, -i * 1.3), 0, (i === 1 ? -1 : i === 2 ? 1 : 0) * 0.04 * P.flail * Math.sin(t * 5 - i)); });

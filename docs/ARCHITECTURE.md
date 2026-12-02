@@ -699,3 +699,35 @@ the sleeve, the strands or the tentacles, and nothing moves the lens (so the wal
   held beat. In the flood her claws hook into the wall.
 * **The shorts' crotch** (08a): the seat panel ends where the torso does (y -0.125) in a shallow cap (`capLen` 0.32, the fur's 0.25); its old
   round cap (to y -0.176), skinned to the pelvis alone, hung between her thighs and read as a lump once her legs moved apart.
+
+## Her motion: joint limits and the anatomy check (round 4, motion)
+
+`node tools/motion_check.js --html build.html [--models ps1] [--t0 0 --t1 T_END] [--esc 13,16.6|none] [--json out.json]` steps **every** 60 Hz
+frame (`__st.stepTo`, the GPU draw stubbed out, so 0..T_END plus both escapes takes a few minutes) and measures, per frame and per window
+(walk, hunt, maw, throat*, gullet, labyrinth, cardia*, stomach; * = the sphincters' windows), each joint in its parent's frame: elbow/knee
+flexion and their bend off the hinge, hip flexion/abduction/twist, shoulder (behind the body plane, twist), wrist, ankle (pitch, turn,
+roll), spine and head, tail bones; knee/elbow flips (the joint's pointing direction turning > 35 deg in a frame); per-bone angular
+acceleration and hand/foot/head linear acceleration (pops, snaps); planted feet sliding on the clearing floor. Limits are `LIM` at the top.
+`node tools/motion_sheets.js --html build.html --out DIR --win "t0,t1" [--cams directed,follow,side]` renders consecutive 30 fps frames of a
+60 Hz run; `side` draws only her (no walls, no post) from a fixed lens beside her, so limbs inside the creature can be read.
+Self-intersection, ground and wall penetration stay with `clip_all.js` / `clip_check.js`.
+
+What the check found and what fixed it:
+* **Joints are written whole every frame** (11 `applyPoseCore`). The swing passes (contactPass, selfPass, herContain, the IK slerps) turn
+  bone quaternions, three re-derives the Euler, and writing one component afterwards (`el.rotation.x = P.lEl`, `pelvis.rotation.y = twist`)
+  kept the others: the elbows and the left hand carried the machete / wall swings for the rest of the film (and a seek did not: not
+  seek-safe), and with 10b's roll (twist = pi) the pelvis's stale x = z = pi flipped her 180 deg every few frames (55-58 s). Pelvis, neck,
+  hands, elbows, hips, knees, feet, spine and tail are now set in full.
+* **No chirping oscillators.** `sin(t * rate(x))` races at `t * d(rate)/dt` when x moves (hundreds of rad/s by t ~ 26-50 s): the gullet's
+  claw/pedal clocks at the brace and the slip (10_pose: now `rate * t + k * smI(...)`, the integral of the ramp) and the tail / hair / shirt
+  flutter's `t * (f + k * flail)` (11: a cross-fade of a slow and a fast oscillator). Never write a time-varying rate inside `sin(t * ...)`.
+* **`jointLimits()`** (10a, end of `legIKPass`, and again after `herContain` via the 13_vines hook): knees and elbows hinge-only (bend in
+  [-3, 155] / [-3, 150] deg, at most 10 / 12 deg off the hinge), ankle box (pitch -42..55, turn +-28, roll +-25), wrist cone 70 deg, each
+  tail bone within 50 deg of the last; all soft (`softLim`, a tanh shoulder). On the clearing floor the soles are re-tipped after it
+  (`soleTip`: the ground wins). Leg IK folds at most 155 deg, arm IK (08 `armIK`) 150 deg. Free feet are not cocked up past ~26 deg (11).
+* **`funnelFit()`** (10a, in `pose`): the maw-hang kicks were keyed in the open and herContain folded the knees through themselves to fit
+  the funnel, on and off frame to frame. The kick is now eased (thigh toward hanging, then knee toward straight) just enough for knee and
+  ankle (`fkLeg`) to sit inside `gutDepth`, sampled on a 30 Hz grid of the keyed pose and taken as a Lipschitz envelope
+  (`max(u_k - 8 |t - t_k|)`): continuous, seek-safe.
+* **Planted pins stay put** (10a `uncrossFeet`): a foot on a keyed pose's pin (`ik.pin`) is not pushed to "its side" of the hips as they
+  turn over it (the crouch by the pack slid a planted foot ~0.2 m through the dirt).

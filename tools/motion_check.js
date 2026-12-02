@@ -28,7 +28,7 @@ const LIM = {
   elFlex: [-6, 150], elLat: 18, knFlex: [-6, 150], knLat: 14, knTw: 40,
   wrFlex: 80, wrDev: 40, shBack: [-100, 60], shTw: 110,
   hpFlex: [-35, 135], hpAbd: [-35, 70], hpTw: 55,
-  anPitch: [-35, 60], anTurn: 35, anRoll: 35,
+  anPitch: [-45, 60], anTurn: 35, anRoll: 35,
   spFlex: [-40, 75], spTw: 50, spSide: 40, pvTw: 50,
   hdPitch: [-65, 70], hdYaw: 85, hdRoll: 45, yawTot: 110,
   tail: 55, ear: 60, hair: 75,
