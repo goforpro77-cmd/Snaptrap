@@ -362,7 +362,8 @@ function followCam(dt) {
     else { a0.normalize(); a1.normalize(); FC.up.copy(a0).applyAxisAngle(vd, Math.atan2(new V().crossVectors(a0, a1).dot(vd), a0.dot(a1)) * (1 - Math.exp(-5 * dt))); }
   }
   cam.position.copy(FC.p); cam.up.copy(FC.up); _fsh.copy(FC.look);
-  if (FC.yaw || FC.pitch) { const d = _fsh.clone().sub(FC.p).applyAxisAngle(FC.up, FC.yaw || 0), rt = new V().crossVectors(d, FC.up).normalize(); _fsh.copy(FC.p).add(d.applyAxisAngle(rt, FC.pitch || 0)); }   // the viewer's own look-around if (gut && t > T_GULP && t < T_FALL) slvShake(t, cam.position, _fsh); cam.lookAt(_fsh); cam.up.set(0, 1, 0);   // (the rings' slams: 12a1)
+  if (FC.yaw || FC.pitch) { const d = _fsh.clone().sub(FC.p).applyAxisAngle(FC.up, FC.yaw || 0), rt = new V().crossVectors(d, FC.up).normalize(); _fsh.copy(FC.p).add(d.applyAxisAngle(rt, FC.pitch || 0)); }   // (the viewer's own look-around)
+  if (gut && t > T_GULP && t < T_FALL) slvShake(t, cam.position, _fsh); cam.lookAt(_fsh); cam.up.set(0, 1, 0);   // (the rings' slams: 12a1)
   FC.lastT = t;
 }
 const _fsh = new V();
