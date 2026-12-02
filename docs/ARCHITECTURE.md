@@ -727,4 +727,7 @@ the sleeve, the strands or the tentacles, and nothing moves the lens (so the wal
 * **Lights**: her lamp's stutter (16c `lampStutter`) is a sputter (a ~40 ms dip easing back over ~0.2 s, 0.3 s slots, a third as deep
   under reduced motion), not 0.09 s hard dropouts; the lamp's waver (12d `LAMP.k`) is slow; the aftermath lantern gutters on slow noise
   (it was |sin(real x 155)|, a strobe at 30 / 60 fps).
+* **Shadow-map cadence** (17_game): shadows refreshed every 2nd (medium) / 3rd (low) FRAME, so at 30 fps they stepped at 15 / 10 Hz and the
+  lit frame alternated ~1.5 % in luma every frame (flash_check's one alternating-flicker flag, the shadow play at T_POP). They now refresh by
+  real time (>= 30 Hz medium, >= ~20 Hz low; every frame on high and on a tool's stepTo).
 * Deliberate, kept: the hit flashes and impact punches (17_game / 15_post), the slam's black, the snap's white-out, the VHS tears.

@@ -362,7 +362,7 @@ function frameBody(now, force) {
   if (escapeAt === null && t > T_GULP - 0.2 && t < T_FALL + 0.3) post.uniforms.vigAmt.value += 0.22 * Math.max(0.75 * gulSq(t), chokeSt(t));   // the frame closes in with the rings
   post.uniforms.fade.value = fade; post.uniforms.flash.value = flash;
 
-  if (Q.frameN % (Q.level === "high" ? 1 : Q.level === "medium" ? 2 : 3) === 0) renderer.shadowMap.needsUpdate = true;   // shadows refresh at 60/30/20 Hz
+  { const gap = Q.level === "high" ? 0 : Q.level === "medium" ? 30 : 46; if (force || !(now - (Q.shadowAt || 0) < gap)) { renderer.shadowMap.needsUpdate = true; Q.shadowAt = now; } }   // shadows refresh at 60/30/20 Hz of real time (it was every 2nd / 3rd FRAME: 15 Hz shadow steps, a flicker, on a 30 fps display)
   post.uniforms.time.value = real;
   renderer.setClearColor(clearCol, 1); renderer.setRenderTarget(rtColor); renderer.render(scene, cam);
   if (styleNeedsNormals()) {                                     // the normal pass only feeds the outline styles: skip a whole scene draw otherwise
