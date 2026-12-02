@@ -290,7 +290,7 @@ function swingIn(bone, ids, tt, maxA, yMax = 1e9) {
 }
 function herContain(tt) {
   if (escapeAt === null && tt >= T_HANG && tt < T_IN - 0.3 && char.visible) {   // hanging in the maw: her legs and tail kick inside the funnel, not through its wall
-    char.updateMatrixWorld(true); const ci = (...names) => names.map((nm) => BP.part.indexOf(nm));
+    char.updateMatrixWorld(true); const ci = (...names) => names.map((nm) => BP.part.indexOf(nm)), c0 = char.position.clone();
     for (let it = 0; it < 3; it++) {                                      // her trunk and head off the wall (what is below the lip of it)
       updateBodyProxy(); let worst = 0;
       for (const i of ci("hipsL", "hipsR", "chestL", "chestR", "pouch", "neck", "head", "muzzle")) for (const E of [BP.a, BP.b]) { if (E[i * 3 + 1] > -0.05) continue;
@@ -298,6 +298,7 @@ function herContain(tt) {
       if (worst >= 0) break;
       char.position.addScaledVector(_hn0, 0.004 - worst); char.updateMatrixWorld(true);
     }
+    ROOTDBG.hc = char.position.clone().sub(c0).toArray();
     for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { swingIn(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0, -0.05); swingIn(L.kn, ci("shin" + s, "foot" + s), tt, 1.2, -0.05); swingIn(L.ft, ci("foot" + s), tt, 0.8, -0.05); }
     R.tail.forEach((b, i) => swingIn(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8, -0.05));
     for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { swingIn(A.sh, ci("upperArm" + s, "foreArm" + s), tt, 1.0, -0.05); swingIn(A.el, ci("hand" + s, "thumb" + s), tt, 1.0, -0.05); }

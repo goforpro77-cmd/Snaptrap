@@ -342,10 +342,82 @@ function armFit(P, t) {
   for (const i of [0, 1]) { if (i ? P.ikR : P.ikL) continue; const ek = i ? "rEl" : "lEl", a = Math.min(1, u[i]) * w;
     P[ek] = lerp(P[ek], Math.min(P[ek], -1.9), a); }
 }
-function pose(t) {
+/* her trunk in the funnel while she hangs (Act III): the hang is keyed in the open, and herContain (11b) shifted her whole body back off
+   the funnel wall by whatever the worst capsule asked on that frame (0 -> 9 cm in one frame, up to 0.4 m): the hips and head jerked at
+   80k-175k m/s^3. Here the root (P.hip) is drawn in toward the funnel's axis, from P alone (fkTrunk: hips, chest, neck and head capsules
+   as 11b's proxy has them), as far as the trunk needs to sit inside gutDepth: the need is sampled on the 30 Hz grid of the pose without
+   this pass (a pure function of time), taken as a Lipschitz envelope (ROOT_SLOPE m/s, the peaks padded by what the smoothing can shave
+   off) and averaged over +-ROOT_H s with a smooth kernel: continuous in position AND velocity, seek-safe. herContain is left with mm. */
+const ROOT_SLOPE = 1.6, ROOT_H = 0.12, ROOT_K = 12, ROOT_PAD = 0.02, _rtC = new Map(), _rtQ = new THREE.Quaternion(), _rtQ2 = new THREE.Quaternion(), _rtE = new THREE.Euler(), _rtV = new V();
+const rootOn = (t) => escapeAt === null && t >= T_HANG - 0.35 && t < T_IN - 0.3;
+function fkTrunk(P) {                                                      // [x, y, z, r] of her trunk capsules' ends straight from P (11b defs)
+  const out = [], q0 = bodyQ(P, _rtQ).multiply(_rtQ2.setFromAxisAngle(_Y, P.twist || 0)), h = P.hip;
+  const put = (q, o, x, y, z, r) => { _rtV.set(x, y, z).applyQuaternion(q).add(o); out.push([_rtV.x, _rtV.y, _rtV.z, r]); };
+  for (const s of [-1, 1]) { put(q0, h, s * 0.07, -0.07, -0.005, 0.165); put(q0, h, s * 0.065, 0.12, 0.02, 0.165); }
+  const sp = new V(0, 0.15, 0).applyQuaternion(q0).add(h), q1 = q0.clone().multiply(_rtQ2.setFromEuler(_rtE.set(P.spine, P.spineY || 0, P.spineZ || 0)));
+  for (const s of [-1, 1]) { put(q1, sp, s * 0.065, 0.06, 0.015, 0.13); put(q1, sp, s * 0.055, 0.4, -0.005, 0.13); }
+  const nk = new V(0, 0.43, 0).applyQuaternion(q1).add(sp); put(q1, nk, 0, 0, 0, 0.072); put(q1, nk, 0, 0.07, 0, 0.072);
+  const hd = new V(0, 0.035, 0).applyQuaternion(q1).add(nk), q2 = q1.clone().multiply(_rtQ2.setFromEuler(_rtE.set(P.headX || 0, P.headY || 0, P.headZ || 0)));
+  put(q2, hd, 0, 0.13, -0.02, 0.14); put(q2, hd, 0, 0.09, 0.05, 0.14); put(q2, hd, 0, 0.0, 0.11, 0.07);
+  return out;
+}
+function rootNeed(P, t) {                                                  // metres toward the funnel's axis the trunk needs
+  const dx = PIT.x - P.hip.x, dz = PIT.z - P.hip.z, l = Math.hypot(dx, dz); if (l < 0.05) return 0;
+  const ux = dx / l, uz = dz / l, pts = fkTrunk(P).filter((p) => p[1] < -0.05); if (!pts.length) return 0;
+  const bad = (a) => pts.some((p) => gutDepth(p[0] + ux * a, p[1], p[2] + uz * a, t) - p[3] - 0.012 < 0);
+  if (!bad(0)) return 0; let lo = 0, hi = Math.min(0.9, l); if (bad(hi)) return hi;
+  for (let it = 0; it < 12; it++) { const m = 0.5 * (lo + hi); if (bad(m)) lo = m; else hi = m; } return hi;
+}
+function rootGrid(n) {
+  if (_rtC.has(n)) return _rtC.get(n);
+  const tk = n * FIT_DT, r = rootOn(tk) ? rootNeed(poseNoRoot(tk), tk) : 0;
+  if (_rtC.size > 4000) _rtC.clear(); _rtC.set(n, r); return r;
+}
+function envAt(grid, t, pad) {                                             // the padded Lipschitz envelope of a grid's need at t
+  const n0 = Math.round(t / FIT_DT); let u = 0;
+  for (let k = -ROOT_K; k <= ROOT_K; k++) { const g = grid(n0 + k); if (g > 0) u = Math.max(u, g + pad - ROOT_SLOPE * Math.abs(t - (n0 + k) * FIT_DT)); }
+  return u;
+}
+const ROOT_KW = [1, 4, 9, 14, 16, 14, 9, 4, 1].map((x) => x / 72);        // a smooth bump over +-ROOT_H (9 taps)
+const envSmooth = (grid, t, pad) => { let a = 0; ROOT_KW.forEach((k, i) => { a += k * envAt(grid, t + (i - 4) * ROOT_H / 4, pad); }); return a; };
+function rootFit(P, t) {
+  if (!rootOn(t)) return;
+  const w = sm(T_HANG - 0.35, T_HANG - 0.1, t) * (1 - sm(T_IN - 0.55, T_IN - 0.3, t)); if (w <= 0) return;
+  const a = envSmooth(rootGrid, t, ROOT_PAD + ROOT_SLOPE * ROOT_H * 0.4) * w; if (a <= 0) return;
+  const dx = PIT.x - P.hip.x, dz = PIT.z - P.hip.z, l = Math.hypot(dx, dz); if (l < 1e-4) return;
+  P.hip = P.hip.clone(); P.hip.x += dx / l * Math.min(a, l); P.hip.z += dz / l * Math.min(a, l);
+}
+/* the same for contactBody's lift (her trunk, head and knees onto the floor, the lip and the log, up to the hang): it was taken per frame
+   from the posed rig, and a knee or head reaching the log or the lip lifted her whole body 0.1-0.27 m within a frame or two (the log
+   10.3, the slash 12.55, the slip over the edge 14.0). Here the lift is taken from P (fkTrunk + fkLeg, the points and radii contactBody
+   uses), on the same grid, envelope and kernel; contactBody is left with the residual. */
+const LIFT_PAD = 0.03, _lfC = new Map(), liftOn = (t) => escapeAt === null && t < T_IN - 0.3;
+function liftNeed(P, t) {
+  _ctHW = ctHang(t);
+  const T = fkTrunk(P), pts = [[P.hip.x, P.hip.y, P.hip.z, 0.12], [(T[4][0] + T[6][0]) / 2, (T[4][1] + T[6][1]) / 2, (T[4][2] + T[6][2]) / 2, 0.12],   // (fkTrunk: 0-3 hips, 4-7 chest, 8-9 neck, 10-11 head, 12 muzzle)
+    [T[8][0], T[8][1], T[8][2], 0.1], [T[10][0], T[10][1], T[10][2], 0.11], [T[11][0], T[11][1], T[11][2], 0.1]];
+  for (const i of [0, 1]) { const k = fkLeg(P, i).knee; pts.push([k.x, k.y, k.z, 0.065]); }
+  let lift = 0; for (const p of pts) lift = Math.max(lift, surfLift(_rtV.set(p[0], p[1], p[2]), p[3]));
+  _ctHW = 0; return lift;
+}
+function liftGrid(n) {
+  if (_lfC.has(n)) return _lfC.get(n);
+  const tk = n * FIT_DT; let r = 0; if (liftOn(tk)) { const P = poseNoRoot(tk); rootFit(P, tk); r = liftNeed(P, tk); }
+  if (_lfC.size > 4000) _lfC.clear(); _lfC.set(n, r); return r;
+}
+function liftFit(P, t) {
+  if (!liftOn(t)) return;
+  const a = envSmooth(liftGrid, t, LIFT_PAD) * (1 - sm(T_IN - 0.55, T_IN - 0.3, t)); if (a <= 1e-5) return;   // (lightly padded: she lies ON the floor; what the kernel shaves off a short peak is contactBody's)
+  P.hip = P.hip.clone(); P.hip.y += a;
+}
+function poseNoRoot(t) {
   const P = poseRaw(t);
   blendJumps(P, t); overlapLayer(P, t); logLayer(P, t);
   feetLayer(P, t); uncrossFeet(P); handLayer(P, t); lifeLayer(P, t); lookLayer(P, t); funnelFit(P, t); armFit(P, t);
+  return P;
+}
+function pose(t) {
+  const P = poseNoRoot(t); rootFit(P, t); liftFit(P, t);
   const r = Math.hypot(P.hip.x - PIT.x, P.hip.z - PIT.z); P.ground = r > RIM + 0.2 && P.hip.y > 0;
   return P;
 }
@@ -456,9 +528,18 @@ function jointLimits(tail = true) {
    knee, shin for the boot, upper arm for the elbow, forearm for the hand, wrist for a held machete's blade, each tail bone for the next.
    Over the hole itself nothing is touched (the funnel's business: herContain); the lip ring counts as ground. ---------- */
 const CT_SKIP = RIM - 0.02, _ctA = new V(), _ctB = new V(), _ctC = new V(), _ctQ = new THREE.Quaternion(), _ctP = new THREE.Quaternion(), _ctQ2 = new THREE.Quaternion();
+/* hanging in the maw (_ctHW 1) a point deep under the lip ring is in the funnel's flesh, herContain's: it used to read as "0.8 m under the
+   ground" the frame a head or knee crossed CT_SKIP and contactBody threw her whole body up out of the hole for a fraction of a second
+   (15.80, 17.53: 0 -> 0.8 m in one frame). There the lift now fades out with the depth under the lip, and everywhere it fades in over the
+   lip's first 12 cm past CT_SKIP, so it is continuous in the pose. */
+let _ctHW = 0;
 function surfLift(p, rad) {                                                // how far (up) a sphere at p has to move to rest on the floor, the lip / the log
   const rp = Math.hypot(p.x - PIT.x, p.z - PIT.z); if (rp < CT_SKIP) return 0;
   let need = (rp < RIM + 0.3 ? groundH(p.x, p.z) : 0) + rad - p.y;
+  if (rp < RIM + 0.3 && need > 0) {
+    need *= sm(CT_SKIP, CT_SKIP + 0.12, rp);                                // (and no step at CT_SKIP: a knee over the hole's edge at the slip, 14.13, lifted her 0.26 m in one frame)
+    if (_ctHW > 0) need *= 1 - _ctHW * sm(0.04, 0.12, need) * (1 - sm(RIM + 0.15, RIM + 0.3, rp));
+  }
   const dx = p.x - LOG.x, dz = p.z - LOG.z, l = dx * side.x + dz * side.z;
   if (Math.abs(l) < LOG_HALF + rad * 0.5) { const s = dx * away.x + dz * away.z, m = LOG_R + rad; if (Math.abs(s) < m) need = Math.max(need, 0.2 + Math.sqrt(m * m - s * s) - p.y); }
   return need;
@@ -479,15 +560,19 @@ function swingUp(bone, p, need) {                                          // tu
 }
 const _ctHead = new V(0, 0.1, 0.02), _ctCrown = new V(0, 0.16, -0.04), _ctToe = new V(0, -0.035, 0.13), _ctHeel = new V(0, -0.04, -0.05), _ctTip = new V(0, -0.5, 0), _ctTail = new V(0, -0.1, 0), _ctShin = new V(0, -0.22, 0), _ctEar = new V(0, 0.13, 0), _ctHair = new V(0, -0.08, 0);
 const ctOn = (t) => escapeAt !== null || t < T_IN - 0.3;                // then she is in the creature (herContain)
+const ctHang = (t) => (escapeAt === null ? sm(T_HANG - 0.25, T_HANG, t) : 0);   // hanging in the maw: the funnel (herContain) has her below the lip
 const wpt = (o, v, out = new V()) => (v ? out.copy(v).applyMatrix4(o.matrixWorld) : o.getWorldPosition(out));
+const ROOTDBG = { cb: 0, hc: [0, 0, 0] };                                    // tools: the root's per-frame shifts (contactBody lift, herContain)
 function contactBody(P, t) {                                               // before the leg IK, so planted feet stay planted
-  if (!ctOn(t)) return;
+  ROOTDBG.cb = 0; if (!ctOn(t)) return;
+  _ctHW = ctHang(t);
   let lift = 0;
-  for (const [o, v, r] of [[R.pelvis, null, 0.12], [R.spine, null, 0.12], [R.neck, null, 0.1], [R.head, _ctHead, 0.11], [R.head, _ctCrown, 0.1], [R.legL.kn, null, 0.065], [R.legR.kn, null, 0.065]]) lift = Math.max(lift, surfLift(wpt(o, v), r));
-  if (lift > 1e-4) { char.position.y += lift; char.updateMatrixWorld(true); }
+  let wi = -1; [[R.pelvis, null, 0.12], [R.spine, null, 0.12], [R.neck, null, 0.1], [R.head, _ctHead, 0.11], [R.head, _ctCrown, 0.1], [R.legL.kn, null, 0.065], [R.legR.kn, null, 0.065]].forEach(([o, v, r], i) => { const k = surfLift(wpt(o, v), r); if (k > lift) { lift = k; wi = i; } }); ROOTDBG.cbi = wi;
+  ROOTDBG.cb = lift; _ctHW = 0; if (lift > 1e-4) { char.position.y += lift; char.updateMatrixWorld(true); }
 }
 function contactPass(P, t) {
   if (!ctOn(t)) return;
+  _ctHW = ctHang(t);
   char.updateMatrixWorld(true);
   // legs: knee (thigh), then ankle / toe / heel (shin); standing, the soles are legIKPass's
   for (const L of [R.legL, R.legR]) {
@@ -515,6 +600,7 @@ function contactPass(P, t) {
   R.hair.forEach((h) => { const p = wpt(h, _ctHair), n = surfLift(p, 0.03); if (n > 1e-4) swingUp(h, p, n); });
   // the tail: each bone lifts the next joint (the last its tip) onto the surface
   R.tail.forEach((b, i) => { const p = i < R.tail.length - 1 ? wpt(R.tail[i + 1]) : wpt(b, new V(0, -0.17, 0)), n = surfLift(p, 0.05); if (n > 1e-4) swingUp(b, p, n); });
+  _ctHW = 0;
 }
 
 /* ---------- selfPass(P, t): her limbs don't pass through her. Runs in legIKPass before contactPass, up to the swallow (the stomach fight
