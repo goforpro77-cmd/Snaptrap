@@ -12,6 +12,7 @@
    The lens keeps its pocket and the line to her face its window (stoPass, as before). Pure function of the pose and the tentacles
    as drawn (seek-safe). */
 const STO_SL_TN = 5, STO_SL_LQ = 0.3, STO_SL_EM = 0.12, STO_SL_ES = 0.05, STO_SL_FAR = 0.75, STO_SL_GT = MAW_LO ? 0.034 : 0.026, STO_SL_GH = MAW_LO ? 0.016 : 0.008, STO_SL_MIN = MAW_LO ? 0.008 : 0.004, STO_SL_RISE = 0.05, STO_SL_D = 7;
+const STO_SL_WB = 0.12, STO_SL_WR = 0.16, STO_SL_WX = 1.35, STO_SL_W0 = 0.75, STO_SL_WS = 1.1;   // the window: how far short of her face its centre is, its half-height there (m), wider across, the rim's start and width (x its size)
 const STO_SE = new Float32Array(stoWall.nF), STO_SQ = new Float32Array(stoWall.nF), STO_SX = new Float32Array(stoWall.nF), STO_SW = new Float32Array(stoWall.nF);
 /* STO_SEAL_ON: R&D, not yet clean (see docs: the tunnel to the lens and the tentacles' sheaths still fold into shards, and the tentacles
    are squeezed flat between the seal and her proxy); false leaves the stomach's wall as it was (the curl staging, 10b, stays) */
@@ -58,9 +59,18 @@ function stoSealPrep(t) {
   for (let i = 0; i < rows; i++) { S[i * cols + per] = S[i * cols]; E[i * cols + per] = E[i * cols]; }
   // per vertex weight: the seal in time, not below the acid (the floor and the pool stay), not the neck
   const py = poolYAt(t), sc = stomach.scale, base = W.base, NW = stoF.NW;
+  // the window: one smooth elliptical opening in front of her face, on the spokes round the one through a point just short of her face on
+  // the line from the lens; inside it the seal lets go (the wall is the chamber's there, with its own soft sight line), over a wide soft
+  // rim, so the wall turns from her to the opening without a fold (the narrow window and pocket it had folded into radial shards)
+  let wx = 0, wy = 0, wz = 0, ux = 0, uy = 1, uz = 0, vx = 1, vy = 0, vz = 0, wA = 0, wOn = gutS.lensIn && stoEye.len > 0.05;
+  if (wOn) { const E = stoEye, back = Math.min(STO_SL_WB, 0.5 * E.len); wx = E.h.x - E.d.x * back - sX; wy = E.h.y - E.d.y * back - sY; wz = E.h.z - E.d.z * back - sZ; const wl = hyp3(wx, wy, wz) || 1; wx /= wl; wy /= wl; wz /= wl;
+    ux = -wx * wy; uy = 1 - wy * wy; uz = -wz * wy; const ul = hyp3(ux, uy, uz); if (ul < 1e-3) { ux = 1; uy = 0; uz = 0; } else { ux /= ul; uy /= ul; uz /= ul; }   // (its 'up' on the sphere of spokes, and across)
+    vx = wy * uz - wz * uy; vy = wz * ux - wx * uz; vz = wx * uy - wy * ux; wA = Math.atan(STO_SL_WR / Math.max(0.15, wl)); }
   for (let v = 0; v < W.nF; v++) { const bx = base[v * 3] * sc.x, by = base[v * 3 + 1] * sc.y, bz = base[v * 3 + 2] * sc.z, el = by / (hyp3(bx, by, bz) || 1), lat = 1 - ((v / cols) | 0) / (rows - 1);
     // below her the spokes down to the floor stay (the acid's floor and its rim), in a funnel from her to it; the neck stays sewn to the gullet
     const fl = sm(-0.92, -0.62, el) * sm(py + 0.04, py + 0.16, sY + el * (S[v] < INF ? S[v] : 0));
-    STO_SW[v] = S[v] < INF && !(NW[v] > 0) ? a * fl * (1 - sm(0.9, 0.97, lat)) * (1 - sm(STO_SL_FAR - 0.15, STO_SL_FAR, S[v])) : 0; }   // (nor where the nearest of her is far out: there the wall is the chamber's)
+    let win = 1; if (wOn) { const rl = hyp3(bx, by, bz) || 1, dx = bx / rl, dy = by / rl, dz = bz / rl, cw = dx * wx + dy * wy + dz * wz;
+      if (cw > 0) { const pu = dx * ux + dy * uy + dz * uz, pv = dx * vx + dy * vy + dz * vz, e = Math.hypot(Math.atan2(pu, cw) / wA, Math.atan2(pv, cw) / (wA * STO_SL_WX)); win = sst((e - STO_SL_W0) / STO_SL_WS); } }
+    STO_SW[v] = S[v] < INF && !(NW[v] > 0) ? a * fl * win * (1 - sm(0.9, 0.97, lat)) * (1 - sm(STO_SL_FAR - 0.15, STO_SL_FAR, S[v])) : 0; }   // (nor where the nearest of her is far out: there the wall is the chamber's)
   return true;
 }

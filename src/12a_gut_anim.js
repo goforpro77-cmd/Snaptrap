@@ -47,6 +47,7 @@ const gulF = (() => {
   for (let r = 0, q = 0; r < W.rows; r++) for (let c = 0; c < W.cols; c++, q += 3) { disease(c / (W.cols - 1), r / (W.rows - 1), 2, Math.round(14 * GUL_XL), 3105, o, 1.7); tint[q] = o[0]; tint[q + 1] = o[1]; tint[q + 2] = o[2]; }
   return { ring, fold, C, T, cc, lump, tint, pok, rib, M };
 })();
+const STO_NECK_L0 = 0.86, STO_NECK_H0 = 0.4, STO_NECK_H1 = 0.35;   // the neck: the rows above this latitude; its curve's handles (x the chord) at the ring (far side) and at the dome
 const stoF = (() => {
   const W = stoWall, n = W.nF, uv = stomach.userData.uv, base = W.base, PH = new Float32Array(n), EN = new Float32Array(n), RU = new Float32Array(n), NW = new Float32Array(n), NP = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const lon = uv[i * 2], lat = uv[i * 2 + 1]; PH[i] = 2 * Math.PI * lon * 13 + 1.7 * Math.sin(lat * 7.5 + 2 * Math.PI * lon * 3); EN[i] = sm(0.04, 0.2, lat) * (1 - sm(0.7, 0.85, lat)) * (MAW_LO ? 0.7 : 1); }   // (the rugae fade before the neck: they run along the meridians, and up the cardia's neck they converged on the ring as hard streaks)
@@ -64,36 +65,91 @@ const stoF = (() => {
   for (let j = 0; j < GR; j++) { const o = (GUL_SEGF * (GR + 1) + j) * 3; ring.push([gb[o] - STO.x, gb[o + 1] - STO.y, gb[o + 2] - STO.z]); }
   const tE = gulletCurve.getTangentAt(1), eUp = new V(0, 1, 0).addScaledVector(tE, -tE.y).normalize(), eAc = new V().crossVectors(tE, eUp).normalize(), hH = new V(tE.x, 0, tE.z).normalize(), aH = new V(eAc.x, 0, eAc.z).normalize();
   const cE = gulletCurve.getPointAt(1).sub(STO), az = ring.map((q) => Math.atan2((q[0] - cE.x) * eAc.x + (q[1] - cE.y) * eAc.y + (q[2] - cE.z) * eAc.z, (q[0] - cE.x) * eUp.x + (q[1] - cE.y) * eUp.y + (q[2] - cE.z) * eUp.z));
-  for (let i = 0; i < n; i++) {
-    const lat = uv[i * 2 + 1]; NW[i] = sm(0.86, 0.975, lat); if (!NW[i]) continue;
-    const lo = 2 * Math.PI * uv[i * 2], ph0 = Math.atan2(Math.sin(lo) * STO_R.z, -Math.cos(lo) * STO_R.x), dx = Math.cos(ph0), dz = Math.sin(ph0), phi = Math.atan2(dx * aH.x + dz * aH.z, dx * hH.x + dz * hH.z);   // by longitude, so the pole row opens onto the ring too (not a fan across the passage)
-    let best = 0, bd = 1e9; for (let j = 0; j < GR; j++) { const d = Math.abs(((phi - az[j] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); if (d < bd) { bd = d; best = j; } }
+  // (and it no longer blends the cap's own upper rows toward the ring: those converge on the pole, inside the ring's footprint, so at the
+  // elbow's two sides a column went in, then out again, and rows and columns both ran down the upright ring: one quad folded ~175 deg.
+  // Now every neck row lies on one curve per column (stoNeckCurve): a cubic from the ring, leaving it along the tube's heading, to the
+  // dome's first row below the neck, arriving along its meridian; rows spaced evenly along it.)
+  const cols = W.colsF, iC = (() => { let r = 0; while (1 - r / (W.rowsF - 1) > STO_NECK_L0) r++; return r; })();
+  const RJ = new Int16Array(cols * 2), RF = new Float32Array(cols), HF = new Float32Array(cols), RL = new Float32Array(cols * 3);
+  for (let j = 0; j < cols; j++) {
+    const lo = 2 * Math.PI * j / (cols - 1), ph0 = Math.atan2(Math.sin(lo) * STO_R.z, -Math.cos(lo) * STO_R.x), dx = Math.cos(ph0), dz = Math.sin(ph0), phi = Math.atan2(dx * aH.x + dz * aH.z, dx * hH.x + dz * hH.z);   // by longitude, so the pole row opens onto the ring too (not a fan across the passage)
+    let best = 0, bd = 1e9; for (let q = 0; q < GR; q++) { const d = Math.abs(((phi - az[q] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); if (d < bd) { bd = d; best = q; } }
     const j0 = best, d0 = ((phi - az[j0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI, j1 = (j0 + (d0 * (((az[(j0 + 1) % GR] - az[j0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) > 0 ? 1 : GR - 1)) % GR;
     const span = Math.abs(((az[j1] - az[j0] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) || 1, f = clamp(Math.abs(d0) / span, 0, 1);
-    for (let k = 0; k < 3; k++) NP[i * 3 + k] = lerp(ring[j0][k], ring[j1][k], f);
-    NJ[i * 2] = j0; NJ[i * 2 + 1] = j1; NF[i] = f;
+    RJ[j * 2] = j0; RJ[j * 2 + 1] = j1; RF[j] = f; for (let k = 0; k < 3; k++) RL[j * 3 + k] = lerp(ring[j0][k], ring[j1][k], f);
+    HF[j] = STO_NECK_H0 * (0.5 + 0.5 * Math.cos(phi));                       // the far side rounds out along the tube's heading (the elbow's outside); the near side, under the tube, turns tight
+  }
+  for (let i = 0; i < n; i++) {
+    const r = Math.floor(i / cols), j = i - r * cols; if (r >= iC) continue; NW[i] = 1;
+    NJ[i * 2] = RJ[j * 2]; NJ[i * 2 + 1] = RJ[j * 2 + 1]; NF[i] = RF[j]; for (let k = 0; k < 3; k++) NP[i * 3 + k] = RL[j * 3 + k];
   }
   // the cage's nodes: unit bearings, and the neck rows sewn to the gullet
   const C = W.cage, nb = new Float32Array(C.n * 3);
   for (let r = 0; r < C.CR; r++) for (let c = 0; c < C.CC; c++) { const th = Math.PI * r / (C.CR - 1), ph = 2 * Math.PI * c / C.CC, o = (r * C.CC + c) * 3; nb[o] = -Math.cos(ph) * Math.sin(th); nb[o + 1] = Math.cos(th); nb[o + 2] = Math.sin(ph) * Math.sin(th); }
   C.pin.fill(1, 0, 2 * C.CC);
   let nN = 0; for (let i = 0; i < n; i++) if (NW[i] > 0) nN = i + 1;         // (the neck is the first rows: every vertex with NW > 0 is below nN)
-  return { PH, EN, RU, NW, NP, nb, LU, TI, NJ, NF, N0, nN };
+  return { PH, EN, RU, NW, NP, nb, LU, TI, NJ, NF, N0, nN, iC, RJ, RF, HF, RL, tE: tE.clone() };
 })();
 /* the neck is sewn to the gullet's end ring as the gullet has it this frame (its fine grid's last row), so the two always meet */
 function stoNeckLive() {
-  const GW = gulWall.WS, base = GUL_SEGF * (GUL_RADF + 1), NW = stoF.NW, NP = stoF.NP, NJ = stoF.NJ, NF = stoF.NF, a0 = 1;
+  const GW = gulWall.WS, base = GUL_SEGF * (GUL_RADF + 1), NW = stoF.NW, NP = stoF.NP, NJ = stoF.NJ, NF = stoF.NF, RJ = stoF.RJ, RF = stoF.RF, RL = stoF.RL;
+  for (let j = 0; j < stoWall.colsF; j++) { const a = (base + RJ[j * 2]) * 3, b = (base + RJ[j * 2 + 1]) * 3, f = RF[j];
+    RL[j * 3] = lerp(GW[a], GW[b], f) - STO.x; RL[j * 3 + 1] = lerp(GW[a + 1], GW[b + 1], f) - STO.y; RL[j * 3 + 2] = lerp(GW[a + 2], GW[b + 2], f) - STO.z; }
   for (let i = 0; i < stoF.nN; i++) { if (!(NW[i] > 0)) continue; const a = (base + NJ[i * 2]) * 3, b = (base + NJ[i * 2 + 1]) * 3, f = NF[i];
-    NP[i * 3] += (lerp(GW[a], GW[b], f) - STO.x - NP[i * 3]) * a0; NP[i * 3 + 1] += (lerp(GW[a + 1], GW[b + 1], f) - STO.y - NP[i * 3 + 1]) * a0; NP[i * 3 + 2] += (lerp(GW[a + 2], GW[b + 2], f) - STO.z - NP[i * 3 + 2]) * a0; }
+    NP[i * 3] = lerp(GW[a], GW[b], f) - STO.x; NP[i * 3 + 1] = lerp(GW[a + 1], GW[b + 1], f) - STO.y; NP[i * 3 + 2] = lerp(GW[a + 2], GW[b + 2], f) - STO.z; }
+}
+/* the neck's rows (all above STO_NECK_L0) on one curve per column: a cubic from the gullet's end ring as it is this frame (leaving it along
+   the tube's heading, stoF.HF of the chord: the elbow's outside rounds out, its inside under the tube turns tight) to the dome's first row
+   below the neck as the wall has it now (arriving along its meridian, STO_NECK_H1 of the chord), rows evenly along it. Rows and columns
+   cross square at the ring and the dome's row, and no column turns back on itself. With `her`, whatever of the neck's inner rows is in her
+   box is pushed out of her (the ring's own row is the gullet's: its clamp holds it off her); with `lens`, out of the lens's sphere. */
+const STO_NECK_NS = 32, STO_NECK_AL = new Float32Array(STO_NECK_NS + 1), STO_NECK_CM = new Float32Array(stoWall.colsF * 6), STO_NECK_DP = new Float32Array(stoWall.colsF * 6), STO_NECK_D = new Float32Array(stoWall.colsF * 12 * 3), STO_NECK_E = new Float32Array(stoWall.colsF * 12 * 3);
+function stoNeckCurve(her, lens) {
+  const W = stoWall, WS = W.WS, cols = W.colsF, per = cols - 1, iC = stoF.iC, RL = stoF.RL, HF = stoF.HF, tE = stoF.tE, sX = STO.x, sY = STO.y, sZ = STO.z, box = BP.box, CM = STO_NECK_CM, DP = STO_NECK_DP;
+  // the dome's row it lands on, and its meridian there, rounded across the columns (where she or the clamp dents that row, a raw copy of
+  // its dents ran up the neck as creases)
+  for (let j = 0; j < per; j++) { const c = (iC * cols + j) * 3, c2 = ((iC + 1) * cols + j) * 3; for (let k = 0; k < 3; k++) { CM[j * 6 + k] = WS[c + k]; CM[j * 6 + 3 + k] = WS[c + k] - WS[c2 + k]; } }
+  for (let it = 0; it < 3; it++) { for (let j = 0; j < per; j++) { const a = ((j + per - 1) % per) * 6, b = j * 6, d = ((j + 1) % per) * 6; for (let k = 0; k < 6; k++) DP[b + k] = 0.25 * CM[a + k] + 0.5 * CM[b + k] + 0.25 * CM[d + k]; } CM.set(DP.subarray(0, per * 6)); }
+  for (let j = 0; j < cols; j++) {
+    const jj = (j % per) * 6, Rx = sX + RL[j * 3], Ry = sY + RL[j * 3 + 1], Rz = sZ + RL[j * 3 + 2], Cx = CM[jj], Cy = CM[jj + 1], Cz = CM[jj + 2];
+    let mx = CM[jj + 3], my = CM[jj + 4], mz = CM[jj + 5]; const ml = hyp3(mx, my, mz) || 1; mx /= ml; my /= ml; mz /= ml;   // (toward the pole along the dome's meridian)
+    const L = hyp3(Cx - Rx, Cy - Ry, Cz - Rz), h0 = HF[j] * L, h1 = STO_NECK_H1 * L;
+    const ax = Rx + tE.x * h0, ay = Ry + tE.y * h0, az = Rz + tE.z * h0, bx = Cx + mx * h1, by = Cy + my * h1, bz = Cz + mz * h1;
+    const bz3 = (s, k) => { const u = 1 - s; return u * u * u * [Rx, Ry, Rz][k] + 3 * u * u * s * [ax, ay, az][k] + 3 * u * s * s * [bx, by, bz][k] + s * s * s * [Cx, Cy, Cz][k]; };
+    const AL = STO_NECK_AL; let px = Rx, py = Ry, pz = Rz; AL[0] = 0;   // (rows evenly by arc length along it: by its parameter they bunched at the ring)
+    for (let q = 1; q <= STO_NECK_NS; q++) { const s = q / STO_NECK_NS, x = bz3(s, 0), y = bz3(s, 1), z = bz3(s, 2); AL[q] = AL[q - 1] + hyp3(x - px, y - py, z - pz); px = x; py = y; pz = z; }
+    for (let i = 0, q = 0; i < iC; i++) { const tl = AL[STO_NECK_NS] * i / iC; while (q < STO_NECK_NS - 1 && AL[q + 1] < tl) q++; const s = (q + (tl - AL[q]) / Math.max(1e-9, AL[q + 1] - AL[q])) / STO_NECK_NS, o = (i * cols + j) * 3;
+      WS[o] = bz3(s, 0); WS[o + 1] = bz3(s, 1); WS[o + 2] = bz3(s, 2); }
+  }
+  if (!her && !lens) return;
+  // out of her and the lens: each vertex's push is worked out, then spread over its neighbours (the largest round it, rounded) and applied
+  // whole, so the neck bulges round her instead of creasing vertex by vertex; a last exact push after it
+  const cp = lens, hb = her && box[4] > STO_TOP.y - 0.35, n = iC * cols, D = STO_NECK_D; D.fill(0, 0, n * 3); let any = false;
+  const pushV = (vi, out) => { const o = vi * 3; let x = WS[o], y = WS[o + 1], z = WS[o + 2];
+    if (hb && x > box[0] - 0.15 && y > box[1] - 0.15 && z > box[2] - 0.15 && x < box[3] + 0.15 && y < box[4] + 0.15 && z < box[5] + 0.15) { _cl.set(x, y, z); if (bodyPushOut(_cl, STO_MG) > 0) { x = _cl.x; y = _cl.y; z = _cl.z; } }
+    if (cp) { const ex = x - cp.x, ey = y - cp.y, ez = z - cp.z, d2 = ex * ex + ey * ey + ez * ez; if (d2 < 0.0784) { const f = 0.28 / (Math.sqrt(d2) || 1e-3); x = cp.x + ex * f; y = cp.y + ey * f; z = cp.z + ez * f; } }
+    if (out) { out[o] = x - WS[o]; out[o + 1] = y - WS[o + 1]; out[o + 2] = z - WS[o + 2]; return out[o] !== 0 || out[o + 1] !== 0 || out[o + 2] !== 0; }
+    WS[o] = x; WS[o + 1] = y; WS[o + 2] = z; return false; };
+  for (let vi = cols; vi < n; vi++) if (pushV(vi, D)) any = true;
+  if (!any) return;
+  const E = STO_NECK_E, mag = (A, v) => hyp3(A[v * 3], A[v * 3 + 1], A[v * 3 + 2]), nb = (r, j) => r * cols + ((j % per) + per) % per;
+  for (let pass = 0; pass < 2; pass++) {                                    // the largest push within one vertex (by size), then [1 2 1] twice each way
+    E.set(D.subarray(0, n * 3)); for (let r = 1; r < iC; r++) for (let j = 0; j < per; j++) { const v = r * cols + j; let bm = mag(E, v), bv = v;
+      for (let dr = -1; dr <= 1; dr++) for (let dj = -1; dj <= 1; dj++) { const rr = r + dr; if (rr < 1 || rr >= iC) continue; const q = nb(rr, j + dj), mq = mag(E, q); if (mq > bm) { bm = mq; bv = q; } }
+      if (pass === 0 && bv !== v) { const f = bm / (mag(E, v) || bm); D[v * 3] = E[v * 3] ? E[v * 3] * f : E[bv * 3]; D[v * 3 + 1] = E[v * 3 + 1] ? E[v * 3 + 1] * f : E[bv * 3 + 1]; D[v * 3 + 2] = E[v * 3 + 2] ? E[v * 3 + 2] * f : E[bv * 3 + 2]; } }
+  }
+  for (let it = 0; it < 2; it++) {
+    E.set(D.subarray(0, n * 3)); for (let r = 1; r < iC; r++) for (let j = 0; j < per; j++) { const v = r * cols + j, a = nb(r, j - 1), b = nb(r, j + 1); for (let k = 0; k < 3; k++) D[v * 3 + k] = 0.25 * E[a * 3 + k] + 0.5 * E[v * 3 + k] + 0.25 * E[b * 3 + k]; }
+    E.set(D.subarray(0, n * 3)); for (let r = 1; r < iC; r++) for (let j = 0; j < per; j++) { const v = r * cols + j, a = (r - 1) * cols + j, b = r + 1 < iC ? (r + 1) * cols + j : v, wa = r - 1 >= 1 ? 0.25 : 0; for (let k = 0; k < 3; k++) D[v * 3 + k] = wa * E[a * 3 + k] + (0.75 - wa) * E[v * 3 + k] + 0.25 * E[b * 3 + k]; }   // (row 0 is the ring's: it does not move)
+  }
+  for (let vi = cols; vi < n; vi++) { const o = vi * 3, j = vi % cols, q = vi - j + (j % per); WS[o] += D[q * 3]; WS[o + 1] += D[q * 3 + 1]; WS[o + 2] += D[q * 3 + 2]; pushV(vi, null); }
 }
 /* while the stomach lies at rest and the gullet moves, the neck alone follows it (from where the rest pass left it, stoF.N0) */
 function stoNeckPatch() {
-  stoNeckLive();
-  const W = stoWall, WS = W.WS, NW = stoF.NW, NP = stoF.NP, N0 = stoF.N0, cols = W.colsF, sub = W.sub, sc = stomach.scale, P = stomach.geometry.attributes.position.array, sh = W.cols;
+  stoNeckLive(); stoNeckCurve(false, null);
+  const W = stoWall, WS = W.WS, cols = W.colsF, sub = W.sub, sc = stomach.scale, P = stomach.geometry.attributes.position.array, sh = W.cols, iC = stoF.iC;
   let rmax = 0;
-  for (let i = 0; i < stoF.nN; i++) { const nw = NW[i]; if (!(nw > 0)) continue; const o = i * 3;
-    WS[o] = N0[o] + (STO.x + NP[o] - N0[o]) * nw; WS[o + 1] = N0[o + 1] + (STO.y + NP[o + 1] - N0[o + 1]) * nw; WS[o + 2] = N0[o + 2] + (STO.z + NP[o + 2] - N0[o + 2]) * nw;
-    const r = (i / cols) | 0, c = i - r * cols; if (r % sub || c % sub) continue; const q = ((r / sub) * sh + c / sub) * 3; rmax = Math.max(rmax, r / sub);
+  for (let i = 0; i < iC * cols; i++) { const o = i * 3, r = (i / cols) | 0, c = i - r * cols; if (r % sub || c % sub) continue; const q = ((r / sub) * sh + c / sub) * 3; rmax = Math.max(rmax, r / sub);
     P[q] = (WS[o] - STO.x) / sc.x; P[q + 1] = (WS[o + 1] - STO.y) / sc.y; P[q + 2] = (WS[o + 2] - STO.z) / sc.z; }
   const rows = Math.min(W.rows, rmax + 3), n = rows * sh * 3, N = stomach.geometry.attributes.normal.array, tmp = stoNeckPatch.n || (stoNeckPatch.n = new Float32Array(W.rows * sh * 3));
   sbGridNormals(P.subarray(0, n), tmp, rows, sh, sh, 1, W.nsign); N.set(tmp.subarray(0, (rows - 1) * sh * 3));
@@ -500,6 +556,7 @@ function stoPass(t, write) {
       PM[vi] = push; WS[o] = wx; WS[o + 1] = wy; WS[o + 2] = wz;
     }
   }
+  stoNeckCurve(near, cp);                                                   // (the neck's rows: one curve per column from the ring to the dome, off her and the lens)
   sbNeedEnd(W, 0.45);
   if (r1 >= 0) {                                                             // spread the clamp into a bulge round her; then anything still inside her leaves along her own normal
     sbSpread(W, r0, r1);
@@ -528,6 +585,7 @@ function stoPass(t, write) {
   if (!write) return;
   { const D = W.despike; D.r0 = Math.max(2, Math.min(r0, l0, W.sr0 === undefined || r1 < 0 ? 1e9 : W.sr0) - 4); D.r1 = Math.max(r1, l1, r1 < 0 ? -1 : W.sr1) + 4; }   // (only round her clamp and the lens: the rugae elsewhere are folds it should not soften)
   stoFlesh(t, near, r1 >= 0);
+  stoNeckCurve(near, cp);                                                   // (again onto the dome's row as its flesh left it)
   sbShow(W, sX, sY, sZ, sc.x, sc.y, sc.z);
   const ca = stomach.geometry.attributes.color.array, sub = W.sub, cl = gutS.clench, c0 = 0.3 + 0.06 * cl, c1 = 0.95 + 0.25 * cl;   // crests of the rugae light, the creases dark; where the wall is squeezed in, it flushes
   for (let r = 0, q = 0; r < W.rows; r++) { const lat = 1 - r / (W.rows - 1), lf = 0.75 + 0.25 * sm(0.05, 0.3, lat);
