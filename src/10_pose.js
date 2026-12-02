@@ -460,6 +460,18 @@ function gulletStages(P, t, o) {
     const thru = ce * sm(CHEW_MK[CHEW_N - 1] - 0.05, CHEW_MK[CHEW_N - 1] + 0.25, t);   // forced through: her arms are dragged up over her head after her
     P.lSh = [lerp(P.lSh[0], -2.85, thru), lerp(P.lSh[1], 0.3, thru)]; P.rSh = [lerp(P.rSh[0], -2.8, thru), lerp(P.rSh[1], -0.3, thru)]; P.lEl = lerp(P.lEl, -0.3, thru); P.rEl = lerp(P.rEl, -0.3, thru);
     P.headX = lerp(P.headX, -0.7 + 0.5 * bt, ce); P.mouth = lerp(P.mouth, lerp(0.85, 0.3, bt), ce); P.squint = Math.max(P.squint, ce * (0.25 + 0.7 * bt)); P.spine = lerp(P.spine, 0.05 + 0.15 * bt, ce); }
+  // desperation (the intensity pass): her hands hooked into claws while she fights the walls, an arm reaching up the tube dragged down the
+  // lining as it takes her (the elbow straightening behind the trailing hand); short hard kicks at nothing while the ring is not gripping;
+  // on each beat it holds her, her back shoved into the wall and her head thrown back. Fear and effort only
+  const gr = pumpGrip(t), dsp = sm(T_GULP + 0.2, T_GULP + 0.5, t) * (1 - sm(T_FALL - 0.3, T_FALL, t));
+  if (dsp > 0) {
+    const hk = Math.sin(t * 6.1 + 1.7 * afbm(t * 0.6, 121)), dL = sm(-0.2, 0.9, hk), dR = sm(-0.2, 0.9, -hk), up = (a) => sm(-1.5, -2.3, a[0]);
+    P.clawL = Math.max(P.clawL || 0, dsp * (0.55 + 0.45 * dL)); P.clawR = Math.max(P.clawR || 0, dsp * (0.55 + 0.45 * dR));
+    P.lEl = lerp(P.lEl, Math.max(P.lEl, -0.15), 0.5 * dL * up(P.lSh) * dsp * (1 - gr)); P.rEl = lerp(P.rEl, Math.max(P.rEl, -0.15), 0.5 * dR * up(P.rSh) * dsp * (1 - gr));
+    const kick = 0.6 * dsp * (1 - gr) * (1 - o.chS) * (1 - Math.max(o.vHip, o.cSh)), kp = Math.sin(t * 11.3 + 2 * afbm(t, 122));
+    P.lHip += 0.22 * kick * kp; P.rHip -= 0.22 * kick * kp; P.lKnee += 0.35 * kick * Math.max(0, kp); P.rKnee += 0.35 * kick * Math.max(0, -kp);
+    const bp = gulBeat(t) * gr * dsp * (1 - o.chS); P.spine -= 0.14 * bp; P.headX -= 0.12 * bp; P.squint = Math.max(P.squint, 0.8 * bp); P.mouth = Math.max(P.mouth, 0.5 * bp);
+  }
   // the choke's long hold: she cannot move or breathe; the restless sway and the shaking go still, lips pressed shut
   const hu = chokeHush(t);
   if (hu > 0) { const k = 1 - 0.85 * hu; P.roll *= k; P.twist *= k; P.spineY *= k; P.spineZ *= k; P.headY *= k; P.headZ *= k; P.mouth = lerp(P.mouth, 0.04, hu); P.squint = 1; }
@@ -619,7 +631,7 @@ function swallowPose(P, t) {
       P.headX = lerp(P.headX, -0.75 - 0.1 * Math.max(0, climb), fl); P.headY = lerp(P.headY, 0.2 * Math.sin(t * 3), fl); P.mouth = lerp(P.mouth, 0.7 + 0.3 * Math.abs(Math.sin(t * 6)), fl); P.squint = lerp(P.squint, 0.2, fl);
       P.lSh = [lerp(P.lSh[0], -2.7 + 0.35 * climb, fl), lerp(P.lSh[1], 0.25, fl)]; P.rSh = [lerp(P.rSh[0], -2.7 - 0.35 * climb, fl), lerp(P.rSh[1], -0.25, fl)]; P.lEl = lerp(P.lEl, -0.6, fl); P.rEl = lerp(P.rEl, -0.6, fl);
       P.lKnee = lerp(P.lKnee, 2.2, fl); P.rKnee = lerp(P.rKnee, 2.2, fl); P.lHip = lerp(P.lHip, -1.5, fl); P.rHip = lerp(P.rHip, -1.5, fl);
-      P.fear = lerp(P.fear, 1, fl); P.flail = lerp(P.flail, 1, fl); P.ear = lerp(P.ear, -1, fl);
+      P.fear = lerp(P.fear, 1, fl); P.flail = lerp(P.flail, 1, fl); P.ear = lerp(P.ear, -1, fl); P.clawL = P.clawR = fl;   // (claws hooked into the wall)
       const gone = sm(T_STILL - 0.2, T_STILL + 0.8, t);                     // under: everything lets go, slowly, and she settles to the floor
       P.hip.y = lerp(P.hip.y, POOL_Y0 + 0.22, gone); P.pitch = lerp(P.pitch, 0.9, gone); P.headX = lerp(P.headX, 0.7, gone); P.mouth = lerp(P.mouth, 0.1, gone); P.squint = lerp(P.squint, 1, gone);
       P.lSh = [lerp(P.lSh[0], -0.6, gone), lerp(P.lSh[1], 0.3, gone)]; P.rSh = [lerp(P.rSh[0], -0.6, gone), lerp(P.rSh[1], -0.3, gone)]; P.lEl = lerp(P.lEl, -0.1, gone); P.rEl = lerp(P.rEl, -0.1, gone);
