@@ -8467,7 +8467,7 @@ function rimFeelerAnim(t) {
    it broke into shards. So round her there is a separate, finer wall, parametrised in HER body's own coordinates: a tube along a smooth axis
    through her (head, neck, chest, hips, knees, ankles: both legs in one bundle; legs folded back carry the axis on straight past the knees,
    eased), u along her body, theta round it (theta 0 at her right side, from her chest), SLV_NR x SLV_NT. Its shape every frame:
-     1. her drawn mesh, sampled (slvInit: one vertex per SLV_CELL cell of each mesh's rest shape, the outermost of the cell; ~5k, skinned
+     1. her drawn mesh, sampled (slvInit: per SLV_CELL cell of each mesh's rest shape and octant round its bone, the outermost; ~9k, skinned
         on the CPU each frame as the GPU does) and projected onto the axis (each sample starts from its last segment). Each sample is
         written into the four grid vertices round it (the largest radius wins), so the sleeve between its vertices never dips in past one:
         never inside her, ears, tail, hair, pouch and boots included;
@@ -8493,8 +8493,8 @@ function rimFeelerAnim(t) {
      slvCover(x, y, z)  0..1: how far a point inside the gullet lies within the sleeve's span round her (strands, glands keep out of it)
      slvGrip(t, part)   0..1: how hard the gullet's rings grip her at a body part right now (her pose's reactions, the camera's tremor) ---------- */
 const SLV_NT = MAW_LO ? 36 : 48, SLV_NC = SLV_NT + 1, SLV_NR = MAW_LO ? 60 : 84, SLV_N = SLV_NR * SLV_NC;
-const SLV_GT = 0.016, SLV_GM = 0.007, SLV_GR = MAW_LO ? 0.004 : 0.003, SLV_BUL = 0.015;     // gaps off her drawn surface: tonic; at a grip on the taut membrane / on the ring; the swell beside a grip
-const SLV_FL = 0.26, SLV_LAM = 0.15, SLV_LW = 0.45, SLV_FACE = 0.055, SLV_CELL = MAW_LO ? 0.04 : 0.035, SLV_TAU = 0.14, SLV_RLIM = 0.42, SLV_SLOPE = 1.0;
+const SLV_GT = 0.016, SLV_GM = 0.009, SLV_GR = MAW_LO ? 0.007 : 0.006, SLV_BUL = 0.015;     // gaps off her drawn surface: tonic; at a grip on the taut membrane / on the ring; the swell beside a grip
+const SLV_FL = 0.26, SLV_LAM = 0.15, SLV_LW = 0.45, SLV_FACE = 0.055, SLV_CELL = MAW_LO ? 0.04 : 0.035, SLV_TAU = 0.14, SLV_RLIM = 0.42, SLV_SLOPE = 1.0, SLV_FEET = 0.02;
 const SLV_CS = new Float32Array(SLV_NT), SLV_SN = new Float32Array(SLV_NT);
 for (let j = 0; j < SLV_NT; j++) { SLV_CS[j] = Math.cos(j / SLV_NT * 2 * Math.PI); SLV_SN[j] = Math.sin(j / SLV_NT * 2 * Math.PI); }
 const slvMesh = (() => {
@@ -8517,8 +8517,10 @@ function slvInit() {
     else { m.geometry.computeBoundingBox(); ref = m.geometry.boundingBox.getCenter(new V()); }
     const si = sk ? m.geometry.attributes.skinIndex.array : null, sw = sk ? m.geometry.attributes.skinWeight.array : null, q = new V();
     for (let i = 0; i < nv; i++) {
-      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), key = Math.floor(x / c) + "," + Math.floor(y / c) + "," + Math.floor(z / c); q.set(x, y, z);
-      let r; if (sk) { let bw = -1, bi = 0; for (let k = 0; k < 4; k++) if (sw[i * 4 + k] > bw) { bw = sw[i * 4 + k]; bi = si[i * 4 + k]; } r = ref[bi].distanceToSquared(q); } else r = ref.distanceToSquared(q);
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i); q.set(x, y, z);
+      let r, o; if (sk) { let bw = -1, bi = 0; for (let k = 0; k < 4; k++) if (sw[i * 4 + k] > bw) { bw = sw[i * 4 + k]; bi = si[i * 4 + k]; } o = ref[bi]; } else o = ref; r = o.distanceToSquared(q);
+      // (per cell, one sample per octant round its bone: a thin part - tail, ears, fingers - inside one cell is still sampled on every side)
+      const key = Math.floor(x / c) + "," + Math.floor(y / c) + "," + Math.floor(z / c) + "," + ((x > o.x ? 1 : 0) + (y > o.y ? 2 : 0) + (z > o.z ? 4 : 0));
       const e = best.get(key); if (!e || r > e[1]) best.set(key, [i, r]);
     }
     const idx = Int32Array.from([...best.values()].map((e) => e[0])), k = idx.length, v = new Float32Array(k * 3), bI = new Uint16Array(k * 4), bW = new Float32Array(k * 4);
@@ -8843,13 +8845,13 @@ function slvGulExt(h, an, e0, g0, e1, g1) {   // past her head and her feet the 
 function slvGul(t) {
   const on = slvGulOn(t);
   if (!(on > 0) || !gutS.body) { slvHide(); return; }
-  const _p0 = performance.now(); _slX.t = t; slvSkin(); const _p1 = performance.now(); slvAxis(true, slvGulExt); const _p1b = performance.now(); slvProject(); const _p2 = performance.now();
+  _slX.t = t; slvSkin(); slvAxis(true, slvGulExt); slvProject();
   // the tube's metre along the spine (the window it may lie in)
   const X = SLV_AX; let i0 = Math.round(herS(t) * (gulWall.rowsF - 1)); for (let k = 0; k < SLV_K; k++) { SLV_UMK[k] = slvTubeM(X.p[k * 3], X.p[k * 3 + 1], X.p[k * 3 + 2], i0); i0 = _slG.i; }
   const umAt = (s) => { let k = 0; while (k < SLV_K - 2 && X.s[k + 1] < s) k++; const f = clamp((s - X.s[k]) / Math.max(1e-6, X.s[k + 1] - X.s[k]), 0, 1); return lerp(SLV_UMK[k], SLV_UMK[k + 1], f); };
   const tubeW = (s) => { const um = umAt(s); return on * sm(SLV_GA, SLV_GA + 0.3, um) * (1 - sm(SLV_GB - 0.3, SLV_GB, um)); };
   if (!slvRows(tubeW, t)) { slvHide(); return; }
-  const _p3 = performance.now(); slvGulPrep(t);
+  slvGulPrep(t);
   for (let r = 0; r < SLV_NR; r++) SLV.UM[r] = umAt(SLV.s0 + r * SLV.ds) / GUL_LEN * GUL_XL;
   slvGulBands();
   // her face: a window in front of it
@@ -8866,13 +8868,13 @@ function slvGul(t) {
     const bul = Math.max(0, SLV.BW[r] * on - taut);
     let g = lerp(lerp(SLV_GT + SLV_BUL * bul, SLV_GM, taut), SLV_GR, ring);
     const dr = (r - sh) * SLV.ds; if (dr * dr < 0.09) { const f = r * 12, ct = SLV_CS[j], st = SLV_SN[j], q = (ct * SLV.F[f + 6] + st * SLV.F[f + 9]) * fx + (ct * SLV.F[f + 7] + st * SLV.F[f + 10]) * fy + (ct * SLV.F[f + 8] + st * SLV.F[f + 11]) * fz; if (q > 0) g += SLV_FACE * q * q * q * Math.exp(-dr * dr / 0.012); }
+    g += SLV_FEET * sm(SLV_SM.smax - 0.32, SLV_SM.smax - 0.06, SLV.s0 + r * SLV.ds);   // (round her boots it stands off a little more: the soles and toes meet it end on)
     out[0] = ring; out[1] = lerp(0.03 + 0.03 * bul, 0.01, ring); out[2] = taut; return g; };
   const own = (r, j, d, o) => slvGulOwn(SLV.UM[r] / GUL_XL * GUL_LEN, d, o);
   const col = (r, j, g, CO, o) => { const ring = g[0], taut = g[2], sh0 = (0.8 + 0.2 * (1 - SLV.C[r] * on)) * (1 - 0.55 * ring) * (1 + 0.14 * taut * (1 - ring)); CO[o] = sh0 * (1 - 0.05 * ring); CO[o + 1] = sh0 * (0.93 + 0.05 * taut - 0.12 * ring); CO[o + 2] = sh0 * (0.97 - 0.1 * ring); };
   slvMesh.material = gutMat; SLV.where = "gul";
-  const _p4 = performance.now(); slvLay(gap, own, col); const _p5 = performance.now();
-  slvGulSkin(); const _p6 = performance.now();
-  const PR = SLV.prof || (SLV.prof = { n: 0, skin: 0, axis: 0, proj: 0, rows: 0, prep: 0, lay: 0, gskin: 0 }); PR.n++; PR.skin += _p1 - _p0; PR.axis += _p1b - _p1; PR.proj += _p2 - _p1b; PR.rows += _p3 - _p2; PR.prep += _p4 - _p3; PR.lay += _p5 - _p4; PR.gskin += _p6 - _p5;
+  slvLay(gap, own, col);
+  slvGulSkin();
 }
 /* the gullet's own wall where the sleeve lies in it: its outer skin, the sleeve's radius (as laid) + its thickness on the same bearing round
    her axis, blended by the presence; and never inside the sleeve (nor, part way, inside her) */
