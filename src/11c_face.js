@@ -264,8 +264,8 @@ const FACE_HITS = [
   ...[0, 1, 2].map((i) => [T_VALVE + i * 0.7, 0.07, 0.22, { squint: 0.8, teeth: 0.7, cheek: 0.5 }]),                                 // the valve's blows
   ...DUCT_STEP.map((_, i) => [ductBeatT(i), 0.05, 0.2, { squint: 0.6, blink: 0.6, jaw: 0.25 }]),                                    // every lurch down the duct
   ...[0, 1].map((i) => [T_CHOKE + i * 0.62, 0.07, 0.25, { squint: 0.9, teeth: 0.7, cheek: 0.6 }]),                                   // the choke
-  ...[0, 1, 2, 3, 4].map((i) => [T_GULP + 0.5 + i * THR_P, 0.06, 0.24, { squint: 0.8, teeth: 0.6, cheek: 0.5 }]),                    // each bite of the throat's ring
-  ...[0, 1, 2, 3, 4, 5].map((i) => [T_SPHINCTER - 0.05 + i * CHEW_P, 0.06, 0.24, { squint: 0.8, teeth: 0.6, cheek: 0.5 }]),           // and of the cardia's
+  ...Array.from({ length: THR_N }, (_, i) => [T_GULP + 0.5 + i * THR_P, 0.06, 0.24, { squint: 0.8, teeth: 0.6, cheek: 0.5 }]),                    // each bite of the throat's ring
+  ...Array.from({ length: CHEW_N }, (_, i) => [T_SPHINCTER - 0.05 + i * CHEW_P, 0.06, 0.24, { squint: 0.8, teeth: 0.6, cheek: 0.5 }]),           // and of the cardia's
   [T_SLAM, 0.04, 0.25, { squint: 0.9, blink: 0.9, jaw: 0.4 }],
   ...[0, 1, 2, 3, 4, 5].map((i) => [T_POUND + 0.12 + i * (2 * Math.PI / 13), 0.05, 0.16, { squint: 0.45, blink: 0.35, teeth: 0.3 }]),   // every blow on the wall jars her
   ...[0, 1, 2].map((i) => [T_SPLASH + 0.28 + i * 0.16, 0.05, 0.1, { jaw: 0.5, squint: 0.4, cheek: 0.4 }]),                           // coughing it up

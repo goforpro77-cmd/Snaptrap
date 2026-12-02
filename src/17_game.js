@@ -152,7 +152,7 @@ const CUES = [
   [T_BITE - 0.3, "coil"], [T_BITEHIT, "bite"], [T_BITEHIT + 0.2, "squelch", 0.6], [T_LUNGE, "claws"], [T_LUNGE + 0.3, "claws"], [T_SNAP - 0.05, "shut"],
   [T_IN + 0.2, "gurgle"], [T_IN + 0.5, "drag", 0.6], [T_GULP - 0.3, "coil"], [T_GULP, "gulp"], [T_GULP + 0.4, "clamp", 0.5], [T_GULP + 0.62, "peristalsis", 0.6], [T_GULP + 1.2, "peristalsis", 0.45],
   // stuck in the throat: every pump of its ring bites on her (and the stuck ones bite twice, a squelch as it regrips); the lurch through
-  ...[0, 1, 2, 3, 4].map((i) => [T_GULP + 0.5 + i * THR_P - 0.04, "clamp", 0.42 + 0.06 * i]), ...[0, 1, 2, 3].map((i) => [T_GULP + 0.5 + (i + 0.58) * THR_P - 0.03, "squelch", 0.3 + 0.05 * i]),
+  ...Array.from({ length: THR_N }, (_, i) => [T_GULP + 0.5 + i * THR_P - 0.04, "clamp", Math.min(0.75, 0.42 + 0.04 * i)]), ...THR_STUCK.map((i) => [T_GULP + 0.5 + (i + 0.58) * THR_P - 0.03, "squelch", 0.35 + 0.03 * i]),
   [T_GULP + 1.9, "scrabble", 0.5], [T_GULP + 2.25, "scrabble", 0.6], [T_GULP + 2.95, "gulp"], [T_SQUEEZE - 0.1, "peristalsis", 0.7], [T_SQUEEZE + 0.2, "squelch", 0.5],
   // the staged gullet: the ring's beats while it holds her, the shove, her claws on the wall and the slide back, the last squeeze's beats
   ...[0, 1].map((i) => [T_SQUEEZE + (i + 1) * GUL_BEAT - 0.05, "clamp", 0.55 + 0.1 * i]), [T_SHOVE - 0.08, "peristalsis", 0.75], [T_SHOVE, "gulp"], [T_SHOVE + 0.7, "gurgle"],
@@ -171,7 +171,7 @@ const CUES = [
   ...Array.from({ length: 24 }, (_, i) => [T_SLIP + 0.6 + i * 0.57 + 0.25 * hash(i, 401), "drip", 0.25 + 0.25 * hash(i, 402)]).filter((c) => c[0] < T_CARDIA && !(c[0] > T_CHOKE + 0.3 && c[0] < T_UNCHOKE)),
   [T_CARDIA - 0.2, "peristalsis", 0.55], ...[0, 1, 2, 3, 4].map((i) => [T_CARDIA + i * GUL_BEAT2 - 0.05, "clamp", 0.6 + 0.08 * i]), [T_CARDIA + 2.3, "gurgle"], [T_SPHINCTER - 0.2, "coil"],
   // the cardia chews her through: a bite on each of its pumps, a squelch as it regrips, her legs out into the stomach's air
-  ...[0, 1, 2, 3, 4, 5].map((i) => [T_SPHINCTER - 0.05 + i * CHEW_P - 0.04, "clamp", 0.45 + 0.05 * i]), ...[1, 2, 4].map((i) => [T_SPHINCTER - 0.05 + (i + 0.58) * CHEW_P - 0.03, "squelch", 0.4]), [T_SPHINCTER + 1.1, "scrabble", 0.5], [T_SPHINCTER + 0.3, "squelch", 0.6], [T_FALL, "pop"], [T_SPLASH, "splash"], [T_SPLASH + 0.6, "gurgle"],
+  ...Array.from({ length: CHEW_N }, (_, i) => [T_SPHINCTER - 0.05 + i * CHEW_P - 0.04, "clamp", Math.min(0.8, 0.45 + 0.04 * i)]), ...CHEW_STUCK.map((i) => [T_SPHINCTER - 0.05 + (i + 0.58) * CHEW_P - 0.03, "squelch", 0.4]), [T_SPHINCTER + 1.1, "scrabble", 0.5], [T_SPHINCTER + 0.3, "squelch", 0.6], [T_FALL, "pop"], [T_SPLASH, "splash"], [T_SPLASH + 0.6, "gurgle"],
   [T_POUND + 0.1, "pound"], [T_POUND + 0.58, "pound"], [T_POUND + 1.06, "pound"], [T_POUND + 1.3, "gurgle"], [T_STAB - 0.4, "splash"], [T_STAB, "stab"], [T_STAB + 0.15, "roar"], [T_CLENCH, "clench"], [T_CLENCH + 1.2, "gurgle"], [T_RISE, "fizz"], [T_RISE + 0.3, "gurgle"], [T_RISE + 0.4, "splash"], [T_RISE + 0.8, "fizz"], [T_RISE + 1.0, "splash"], [T_STILL - 0.3, "splash"], [T_STILL + 0.2, "gurgle"], [T_STILL + 1.0, "fizz"],
   // the stomach fight: every hold the tentacles take, the cut, the coils tightening, each crushing wave, the surface closing over her
   [TNB.emerge + 0.1, "slither", 0.9], [TNB.emerge + 0.75, "slither", 0.7], [T_POUND - 0.1, "slither", 0.6], [TNB.grabR - 0.14, "lash"], [TNB.grabR, "wetslap", 0.6], [TNB.grabR + 0.22, "creak", 0.6], [TNB.grabR + 0.75, "creak", 0.45],

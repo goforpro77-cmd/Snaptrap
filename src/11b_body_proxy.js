@@ -53,6 +53,7 @@ const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], 
      follows; the capsules carry that sag (and the chunkier mitten hands, boots and hair of the PS1 mesh) as extra radius */
   const P1_PAD = 0, P1_ADD = { head: 0.02, handL: 0.008, handR: 0.008, chestL: 0.008, chestR: 0.008, footL: 0.004, footR: 0.004 };
   D.forEach((d, i) => { BP.r[i] = LOOK.ps1 ? d[7] + P1_PAD + (P1_ADD[d[8]] || 0) : d[7]; BP.part[i] = d[8]; BP.cl[i] = d[9]; });
+  BP.r0 = Float32Array.from(BP.r); BP.sqI = D.map((d, i) => /^chest/.test(d[8]) ? [i, "s"] : /^hips/.test(d[8]) ? [i, "p"] : null).filter(Boolean);   // (the trunk's capsules shrink with the squash, 11_apply_pose SQZ)
   for (let k = 0; k <= 6; k++) { let i0 = BP.n, i1 = 0; D.forEach((d, i) => { if (d[9] === k) { i0 = Math.min(i0, i); i1 = Math.max(i1, i + 1); } }); BP.clusters.push({ c: new V(), R: 0, i0, i1 }); }
   BP.cc = new Float32Array(BP.clusters.length * 4); BP.m = new Float32Array(BP.n * 4); BP.ci0 = BP.clusters.map((C) => C.i0); BP.ci1 = BP.clusters.map((C) => C.i1); BP.nc = BP.clusters.length;
   /* the gullet's wrap (bodyRayExitList) lies a few mm off the proxy: the parts whose mesh is not wholly inside its capsule (the ear tips, the boots,
@@ -63,6 +64,7 @@ const hyp3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
 const _bpv = new V(), WALL_SLACK = 0.2;   // a wall only goes round parts of her that start within its rest shape + this
 function updateBodyProxy() {
   char.updateMatrixWorld(true);
+  for (const [i, k] of BP.sqI) BP.r[i] = BP.r0[i] * (1 - 0.85 * SQZ[k]);
   const A = BP.a, B = BP.b, box = BP.box; box[0] = box[1] = box[2] = 1e9; box[3] = box[4] = box[5] = -1e9;
   BP.defs.forEach((d, i) => {
     const o = i * 3;

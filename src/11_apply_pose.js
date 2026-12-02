@@ -1,8 +1,20 @@
 /* ---------- pose -> rig ----------
-   P fields consumed: hip yaw pitch roll spine headX headY headZ ear fear mouth squint lSh rSh lEl rEl lHip rHip lKnee rKnee tailBase flail twist ikL ikR crouchKnee.
+   P fields consumed: hip yaw pitch roll spine headX headY headZ ear fear mouth squint lSh rSh lEl rEl lHip rHip lKnee rKnee tailBase flail twist ikL ikR crouchKnee
+   sqS sqP (a sphincter crushing her: her ribcage / hips squashed across, up to 10_pose SQ_MAX, stretched a little along her; SQZ, for 11b).
    The analytic pose is applied first; on the frame's own call (t === scene time) the secondary-motion springs (11a) step from it
    and the lost hat / backpack are placed. Calls for other times (props caching a pose) get the pure analytic pose. */
 const _qa = new THREE.Quaternion(), _ea = new THREE.Euler(), _xA = new V(1, 0, 0), _zA = new V(0, 0, 1);
+/* the squash (a ring crushing her): the spine bone (her whole ribcage) or the pelvis scaled in across her (x side to side, z front to back) and
+   a little longer along her, about the bone's root; their children (head, arms; legs, tail) are scaled back, so only the trunk is crushed and
+   the shoulders / hips are drawn in with it. SQZ: this pose's amounts, for the body proxy (11b shrinks the chest / hip capsules with it) */
+const SQZ = { s: 0, p: 0 };
+function sqzApply(P) {
+  const s = clamp(P.sqS || 0, 0, 0.15), p = clamp(P.sqP || 0, 0, 0.15); SQZ.s = s; SQZ.p = p;
+  const ps = [1 - p, 1 + 0.4 * p, 1 - 0.85 * p], ss = [1 - s, 1 + 0.4 * s, 1 - 0.85 * s];
+  R.pelvis.scale.set(ps[0], ps[1], ps[2]); R.spine.scale.set(ss[0] / ps[0], ss[1] / ps[1], ss[2] / ps[2]);
+  for (const b of [R.legL.hp, R.legR.hp, R.tail[0]]) b.scale.set(1 / ps[0], 1 / ps[1], 1 / ps[2]);
+  for (const b of [R.neck, R.armL.sh, R.armR.sh]) b.scale.set(1 / ss[0], 1 / ss[1], 1 / ss[2]);
+}
 function gripAt(t, left) {   // how closed each hand is: holding the machete / the lantern / the fang, or the lip under IK
   const pre = (x) => escapeAt === null || escapeAt > x;
   if (left) return t < T_ANCHOR || (escapeAt !== null && escapeAt < T_ANCHOR) || (escapeAt === null && t >= T_STAB - 0.45 && t < T_STAB + 0.06) ? 1 : 0;
@@ -16,7 +28,7 @@ function applyPoseCore(P, t, noFace) {   // (noFace: 12b's body track poses her 
   char.position.copy(P.hip);
   char.rotation.set(P.pitch, P.yaw, P.roll);
   SEC_REST.forEach((b) => b.quaternion.copy(b.userData.rest0));
-  R.spine.rotation.x = P.spine;
+  R.spine.rotation.x = P.spine; sqzApply(P);
   R.head.rotation.set(P.headX, P.headY, P.headZ);
   R.armL.sh.rotation.set(P.lSh[0], 0, P.lSh[1] - 0.2); R.armR.sh.rotation.set(P.rSh[0], 0, P.rSh[1] + 0.2);
   R.pelvis.rotation.y = P.twist || 0;

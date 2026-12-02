@@ -27,16 +27,18 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       // the folds, the choke), the last squeeze into the cardia, the second mouth, the stomach, the pool, the pounding, the machete, the clench, the dark
       T_IN = 19.35, T_GULP = 20.15,
       // the swallow's pacing (each _X is seconds added at one beat; every later constant moves with it; 0 restores the old timing):
-      //   THROAT_X  stuck in the throat: its ring chews at her for three more pumps (THR_P), her hand still reaching back up for the light
+      //   THROAT_X  stuck in the throat: its ring chews at her for six more pumps (THR_P; nine in all, 10_pose THR_D): it first bites under her ribs
+      //             with her arms free above it, she nearly hauls herself out twice and is regripped, then it works her down past her shoulders
       //   RELIEF_X  false relief in the labyrinth (T_RELIEF, after the folds): the walls go slack, she gasps and crawls back up a little,
       //             then the next ring slams down behind her and drives her on into the choke
       //   CHOKE_X   the choke's one long, total squeeze is held this much longer (the sound drops to her heart and the flesh creaking)
       //   CARDIA_X  the last squeeze into the cardia is two pumps of the gullet (2 x GUL_BEAT2 0.7 s) longer, so the ring rides down her one
       //             body part per pump (shoulders, chest, waist, hips, legs; 10_pose.js PUMP API)
-      //   CHEW_X    the cardia chews her through: it opens on her feet, works at her in six pumps (CHEW_P), her legs hanging through into the
-      //             stomach, stuck, slipping back, lurching, before the rest of her is forced through and drops (10_pose.js sphChew)
+      //   CHEW_X    the cardia chews her through: it opens on her feet, works at her in nine pumps (CHEW_P), her legs hanging through into the
+      //             stomach, stuck, slipping back, regripped, dragged in to the thighs, then onto her hips and crushed there, before the rest
+      //             of her is forced through and drops (10_pose.js sphChew)
       //   STO_X     the stomach, before the clench: a quiet moment after the stab where she takes in where she is, before the walls move
-      THROAT_X = 2.0, RELIEF_X = 1.8, CHOKE_X = 1.0, CARDIA_X = 1.4, CHEW_X = 2.35, STO_X = 1.5,
+      THROAT_X = 3.8, RELIEF_X = 1.8, CHOKE_X = 1.0, CARDIA_X = 1.4, CHEW_X = 3.85, STO_X = 1.5,
       T_SQUEEZE = 21.55 + THROAT_X, T_SHOVE = 23.1 + THROAT_X, T_BRACE = 24.3 + THROAT_X, T_SLIP = 25.4 + THROAT_X,
       T_VALVE = 26.6 + THROAT_X, T_DUCT = 29.0 + THROAT_X, T_POCKET = 30.6 + THROAT_X, T_FOLDS = 32.4 + THROAT_X, T_RELIEF = 33.8 + THROAT_X,
       T_CHOKE = 34.2 + THROAT_X + RELIEF_X, T_CARDIA = 36.3 + THROAT_X + RELIEF_X + CHOKE_X,
