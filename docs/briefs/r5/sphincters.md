@@ -1,0 +1,40 @@
+# Snaptrap — shared brief for this round (you are one of several parallel sessions)
+
+## Project
+"Snaptrap": a procedural three.js r128 horror game-over cinematic in one HTML page, built from src/ chunks: `python3 tools/build.py` → snaptrap.html. A serval explorer is caught by a buried pit creature, swallowed down a throat and a long gullet, through a cardia sphincter, into a stomach. Read docs/ARCHITECTURE.md first (gut sections, sleeve, pacing, "Sharp edges in the waves"). Core rule: time is the source of truth — pose(t) is pure and every sim must be SEEK-SAFE (seeking to any t gives the same picture as playing to it).
+Current times (01_core, v26): T_GULP 20.15, T_SQUEEZE 25.35, T_VALVE 30.4, T_DUCT 32.8, T_FOLDS 36.2, T_RELIEF 37.6, T_SLAM 39.3, T_CHOKE 39.8, T_UNCHOKE 42.1, T_CARDIA 42.9, T_SPHINCTER 46.3, T_FALL 50.95, T_SPLASH 51.3, T_POUND 52.25, T_STAB 53.85, T_CLENCH 56.65, T_FLOOD 57.85, T_RISE 58.55, T_STILL 60.35, T_BLACK 61.35, T_END 75.75. Always key timing to T_ constants and the pump clock in 10_pose.js (PUMP_MARKS, pumpX/pumpQ/pumpGrip/pumpPush, ringAt, herM, throatChew, sphChew, chewEnv, reliefSlack, chokeHush, THR_N/CHEW_N), never absolute seconds.
+Two model sets: "detailed" and "ps1" (localStorage snaptrap-models). The gullet sleeve (12a1) is off unless localStorage snaptrap-sleeve = "on". Stomach seal/curl/ring-hug flags (12a2, 12a3, 10b: STO_SEAL_ON, STO_CURL_ON, STO_RING_HUG_ON) are off. New tools since last round: motion_check, motion_sheets, tent_check, flash_check, frame_profile, strand_check, ring_check, sleeve_check, wave_check. Known clip_check artifact: points in the cardia neck passage (above STO_TOP) are measured against the stomach neck rows and read as deep negative one-frame "stomach" clips (e.g. 47.15 lid, 50.25 PS1 ft) — fix the checker if you touch that area.
+
+## Content limits (hard)
+Horror first, 80s R-rated pulp register. No nudity or undressing; clothing damage never on chest, hips or groin; WEAR coverage tags stay intact. Tentacles/feelers grab only wrists, ankles and waist. No sexualised framing or contact, no camera lingering on her body, expressions are fear and effort only, no pleasure/arousal reactions, no gore as spectacle. Fluids are environmental/biomechanical. Original designs only. Intensity comes from dread, pressure, claustrophobia, struggle, sound and camera — never from sexualising her.
+
+## Environment setup (fresh container)
+- `mkdir -p /tmp/nm && cd /tmp/nm && npm init -y >/dev/null && npm install acorn >/dev/null` then run check_names as `NODE_PATH=/tmp/nm/node_modules node tools/check_names.js src`.
+- Chromium + Playwright are preinstalled (require('playwright') works from the repo's tools dir). cdnjs is blocked: route three.js to the vendored copy in every headless script: `p.route(/three(\.min)?\.js$/, r=>r.fulfill({path:'<repo>/tools/vendor/three-r128.min.js',contentType:'text/javascript'}))`. Use page.goto(..., {waitUntil:'domcontentloaded', timeout: 240000}). Call `window.__st.start()` before interacting (the title overlay eats pointer events). Hooks: window.__st.setT, S, setFree, start, follow, stepTo, dbg (cam, FC, pump, T, gut, ...).
+- Tools: seek_test (`node tools/seek_test.js snaptrap.html tools/vendor/three-r128.min.js [ps1]`), clip_check (`--html snaptrap.html [--models ps1] [--quiet] [--at t --pre t0]`), gut_check, cam_lens (`[--follow]`), contact_check, stomach_check, ring_check, sleeve_check, wave_check (per-frame dihedral/curvature at any fps/speed, `--sheets DIR`). Read each tool's header.
+
+## Evidence (mandatory)
+Per-frame analysis (every frame, 60 Hz sim; visual sheets of CONSECUTIVE frames at 30 fps) over every window you change, from directed, follow and an outside camera. Look at your sheets critically — the user judges by eye. Before/after numbers.
+
+## Gates at the end (both model sets)
+check_names OK; seek_test OK; clip_check 0 bad steps; gut_check (currently only a stomach web + 3 mm pool rim at t=56 — don't make it worse); cam_lens clear (and --follow no new flags); wave_check no worse in the gullet; gutAnim perf within +15% unless agreed; no console errors.
+
+## Working rules
+- Work on the branch you were started on; commit small logical commits with trailers:
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+  Claude-Session: https://claude.ai/code/session_01ErMVFdgZHZi4UfqKEdvKdw
+  No model names elsewhere. Rebuild snaptrap.html before your final commit. PUSH your branch when done (and at the midpoint, so work can't be lost). Do not touch other branches; do not open PRs.
+- Keep PARK_Y = -1e4 and S.speed 0.75. Update docs/ARCHITECTURE.md for anything structural.
+- Stay in your area (listed in your task) to keep merges clean; list any edit outside it.
+- Midpoint check-in and final report: send them with the send_message tool to the parent session (the id is in your task). Plain language first, then numbers, gates, sheet descriptions, open items. Budget ~2.5–3.5 h. Honest results; a clear negative result is fine.
+
+# ROUND 5 TASK: the sphincter rings absolutely wrack her; the cardia corkscrews and drops her (session "sphincters")
+Parent session id for send_message: session_01ErMVFdgZHZi4UfqKEdvKdw (midpoint check-in at ~45 min, final report there). This is a SHORT round: budget ~1.5–2 h; ship what's verified. Other sessions this round: contact (gullet+stomach hugging surface), sphincters (rings wracking her, cardia corkscrew drop, dangle/climb), motion (maw hang + pops). Stay in your area.
+Area: 07d_sphincters.js, the sphincter parts of 12a (thrOpenAt/carOpenAt, collar drive), 10_pose.js her pose AND herM/pump windows in T_GULP..T_SQUEEZE and T_CARDIA..T_SPLASH (incl. the fall), 11_apply_pose squash block (sqzApply), 11b capsule squash only. Not the gullet sleeve/stomach surface (contact session), not 10b stomach pose after T_SPLASH (keep her landing pose exactly — the user loves it), not 11b herContain (motion session).
+User: "the sphincter rings themselves do need to be absolutely wracking her." Last round made them round and forcing, but they now stand off her sides (mean gap ~72 mm, only ~17% of the ring within 30 mm). Make each bite CRUSH: at a bite the ring closes onto her compressed outline (median gap ≤ 15 mm round her trunk, ≥ 60% of the ring within 30 mm), still a strong muscular ring (not polite bending: it pulls her onto its axis and squeezes her up to ~15% on bites, her ribs/waist/hips visibly crushed, breath forced out, arms jolted), relaxing slightly between bites. Use the knobs SQ_MAX / COL_ROUND / COL_OVAL and a per-bite profile; keep the lip smooth (no serration), clip_check clean.
+User: "perhaps the second sphincter should drop straight down (I love her landing pose though) after doing a bit of a corkscrew, and her legs should dangle / she should try to climb up when the sphincter closes too tightly on her waist."
+- Cardia: while it chews her through, it twists her — a slow corkscrew of her body about the ring's axis (e.g. 90–180° over the chew, in pulses with the bites), then releases and she DROPS STRAIGHT DOWN into the stomach (vertical fall, no swing), landing exactly in the current landing pose.
+- When it clamps her waist: her legs dangle and kick loose below in the stomach, and she fights UP — arms reaching up the gullet, clawing, pulling, trying to climb back up against it; fear/effort only.
+- Keep seek-safety, clip 0, both sets. Also fix motion-session-flagged pops in your windows: hand/elbow pop at ~42.78–42.83 (elbow flip 60°/frame), throat hip flexion −62° at ~19.95 and knee pops 19.93–20.07, keyed discontinuities at ~21.25/21.85/23.05 (headX/spine jumps) and the chew's 0.5 s stepping (headX/elbows/spine at ~45.0/46.0/46.5/47.0 old timeline — find them on the new one with motion_check).
+Evidence: per-frame ring gap/coverage at bites, squash, twist angle over the chew, fall verticality; consecutive-frame sheets (directed, follow, outside) of the throat hold, the cardia chew+corkscrew, the drop and landing; motion_check before/after in your windows; gates.
+Branch: claude/r5-sphincters.
