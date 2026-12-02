@@ -224,7 +224,7 @@ closes" (held), "Shoved on" (from below, feet first), then the staged swallow on
 hands reach for the lens), "Losing it (her face)" (`sAt` holds the lens where she was, so the tube visibly takes her away down it), then the
 labyrinth: "The valve: her shoulders", "The valve: her hips", "Forced through (her face)", "The duct (trailing her)", "The side chamber (her face)"
 (from across the tube, looking between her face and the chamber), "Torn away" (held at the chamber), "The folds (her face)", "The choke (her face)",
-"Dragged on", then "The last squeeze (her face)" and "Her face: the second mouth". A tube shot up the tube never comes in closer than what of her
+"Dragged on", then "The last squeeze (her face)" and "Her face: the second mouth". The pacing beats have their own: "Stuck in the throat (her face)" and "It takes her (trailing her)" (the throat's chew), "It lets up (her face)" and "The slam (behind her)" (the relief), "It pulls her down (her face)" and "Forced through (from the stomach)" (the cardia's chew), "Bones (her face)" (the quiet before the clench: every wider lens there is behind her, she faces the wall). A tube shot up the tube never comes in closer than what of her
 reaches up it plus 0.3 m (`tubeReach`: her proxy projected on the tube's axis), so the lens is never among her raised hands. "Follow her" down the tube never comes in, behind her, past what of her reaches
 up it (her hands, clawing at the brace) plus a margin. `gutOpen` keeps the gullet's core counted as free space until `T_FALL` + 0.9, so
 a follow lens that came down the tube after her leaves it on the spring instead of being thrown into the chamber's neck in one frame.
