@@ -150,5 +150,4 @@ function stoRingApply(t) {
           if (q < m && q > 1e-5) { ns = gs + px * m / q; ny = gy + pz * m / q; } } }
       WS[o] = sX + nu * away.x + ns * side.x; WS[o + 1] = sY + ny; WS[o + 2] = sZ + nu * away.z + ns * side.z; STO_RGP[o] = WS[o]; STO_RGP[o + 1] = WS[o + 1]; STO_RGP[o + 2] = WS[o + 2]; } }
 }
-}
 window.__stoRing = { K: STO_RGK, G: STO_RG, W: STO_RGW, P: STO_RGP, off: stoRingOff, prof: stoRingProf, hug: stoRingHug, env: stoRingEnv, on: stoRingOn, SM: SLV_SM, skin: slvSkin, wall: stoWall, away, side, STO };   // (R&D measuring scripts)
