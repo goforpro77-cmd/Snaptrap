@@ -19,6 +19,8 @@ function stoWave(tt, lat) {
   const ph = tau % STO_CP; return ph < STO_BUILD ? sst(ph / STO_BUILD) : ph < STO_BUILD + STO_HOLD ? 1 : 1 - sst((ph - STO_BUILD - STO_HOLD) / (STO_CP - STO_BUILD - STO_HOLD));
 }
 const stoCrushEnv = (tt) => stoClenchAt(tt) * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, tt));
+/* the crushing hold she is in (0 .. 1 in each hold of a wave, at her middle's latitude): she is folded into a tight curl in it (stoCurl) */
+const stoHoldAt = (tt) => stoWave(tt, 0.5) * stoCrushEnv(tt);
 const TNB = {
   emerge: T_SPLASH + 0.1,
   grabR: T_POUND + 0.7, cutLunge: T_STAB - 0.5, cut: T_STAB - 0.03, letGo: T_STAB + 0.04,
@@ -84,6 +86,10 @@ function stoHeavy(P, t) {
   const w = sm(T_CLENCH, T_CLENCH + 0.25, t); if (w <= 0) return;
   const d = stoHeavyAt(t); P.hip.addScaledVector(d.hip, w); P.yaw += w * d.yaw; for (const f of HV_F) P[f] = (P[f] || 0) + w * d[f];
 }
+/* how tightly she is curled (0..1): from the roll on, half curled between the holds (she struggles out of it), balled up tight in each,
+   until the acid floods in (T_RISE) */
+const STO_CURL_ON = false;                                                  // R&D (see docs: with it on, gut_check and clip_check regress; off restores the fight as it was)
+const stoCurlAt = (t, under, limp) => !STO_CURL_ON ? 0 : sm(TNB.roll0, TNB.roll1 + 0.2, t) * (1 - sst((t - T_RISE) / 0.7)) * (1 - under) * (1 - limp) * (0.5 + 0.5 * stoHoldAt(t));   // (as the acid floods in she uncurls and strains up for air)
 function stomachFight(P, t, trunkOnly = false) {
   if (escapeAt !== null || t < T_SPLASH || t > TNB.end) return P;
   const B = TNB, N = (f, s) => afbm(t * f, s), up = _Y;
@@ -138,6 +144,10 @@ function stomachFight(P, t, trunkOnly = false) {
     P.roll = lerp(P.roll, 0.1 * N(1.5, 66) * (1 - 0.6 * limp) + 0.14 * jolt1 + 0.25 * Math.sin(Math.PI * rl) * 0.4, y1);
     let sp = lerp(0.05, 0.16, sit) + 0.12 * pry; sp = lerp(sp, -0.22, strain); sp = lerp(sp, 0.12, under);
     P.spine = lerp(P.spine, sp, y1); P.spineY = lerp(P.spineY || 0, 0.35 * gR * (1 - gL) * (1 - under) - 0.3 * kick(B.wrL, 0.2, t), sit); P.spineZ = lerp(P.spineZ || 0, 0.06 * N(1.2, 67), y1);
+    // the curl (stoCurl): in each hold the walls fold her up, back rounded; the tentacles hold her up in the middle of the chamber, so
+    // the chamber's centre lies inside the ball she makes (the walls can then close onto all of her: 12a2)
+    const cw = stoCurlAt(t, under, limp); P.spine += 0.42 * cw; P.pitch += 0.25 * cw; P.spineZ *= 1 - 0.7 * cw;
+    const aw = !STO_CURL_ON ? 0 : sm(B.slip, B.roll1 + 0.35, t) * (1 - sst((t - T_RISE) / 0.7)) * (1 - under); if (aw > 0) P.hip.addScaledVector(STO.clone().setY(STO.y - 0.24).sub(tnBodyPt(P, 0, 0.17, 0.12)), aw);
   }
   if (trunkOnly) return P;                                                 // (stoTrunkAt: the trunk is all the filter needs)
   stoHeavy(P, t);                                                          // her weight: the trunk low-passed; everything below is posed from it
@@ -175,12 +185,22 @@ function stomachFight(P, t, trunkOnly = false) {
       P.lSh = mixA(P.lSh, [-2.0 + 0.4 * N(2.2, 91), 0.6], armW * (1 - limp)); P.rSh = mixA(P.rSh, [-2.0 + 0.4 * N(2.4, 92), -0.6], armW * (1 - limp)); P.lEl = lerp(P.lEl, -0.9, armW); P.rEl = lerp(P.rEl, -0.9, armW);
     }
   }
+  if (y1 > 0) { const cw = stoCurlAt(t, under, limp);
+    if (cw > 0) {                                                          // the curl: knees to her chest, arms pinned in over it; the coils go with her wrists and ankles
+      const fwd = (x, y, z) => tnBodyPt(P, x, y, z), hk = fwd(0, 0.5, 0.6).sub(P.hip).normalize(), ha = fwd(0, -0.3, 0.5).sub(P.hip).normalize();
+      const ik = (cur, p, hint, foot) => { const o = cur && cur.w > 0 ? { p: cur.p.clone().lerp(p, cw), w: Math.max(cur.w, cw), hint: cur.hint.clone().lerp(hint, cw) } : { p, w: cw, hint }; if (foot) o.flat = 0; return o; };
+      P.ikFootL = ik(P.ikFootL, fwd(-0.1, -0.12, 0.2), hk, true); P.ikFootR = ik(P.ikFootR, fwd(0.1, -0.1, 0.22), hk, true);
+      P.ikL = ik(P.ikL, fwd(-0.07, 0.4, 0.2), ha); P.ikR = ik(P.ikR, fwd(0.08, 0.36, 0.21), ha);
+      P.lHip = lerp(P.lHip, -2.1, cw); P.rHip = lerp(P.rHip, -2.0, cw); P.lKnee = lerp(P.lKnee, 2.4, cw); P.rKnee = lerp(P.rKnee, 2.35, cw);
+      P.lSh = mixA(P.lSh, [-0.7, 0.05], cw); P.rSh = mixA(P.rSh, [-0.7, -0.05], cw); P.lEl = lerp(P.lEl, -2.1, cw); P.rEl = lerp(P.rEl, -2.1, cw);
+      P.tailBase = lerp(P.tailBase, 0.6, cw); P.headX = lerp(P.headX, -0.12, 0.6 * cw); } }
   // effort against the walls: in each crushing hold her free limbs shove out at the flesh (elbows and knees out, spine curled over,
   // teeth set, eyes screwed shut), and as it lets go she drags a breath, chin up (fear and effort only)
   { const env = sm(T_CLENCH + 0.3, T_CLENCH + 0.9, t) * (1 - limp) * (1 - under), cr = stoWave(t, 0.6) * env, rel = stoWave(t - 0.35, 0.6) * (1 - stoWave(t, 0.6)) * env;
     if (env > 0) { const tr = 0.04 * afbm(t * 19, 73) * cr;
-      P.lSh = [P.lSh[0] + tr, P.lSh[1] + 0.3 * cr]; P.rSh = [P.rSh[0] - tr, P.rSh[1] - 0.3 * cr]; P.lEl -= 0.3 * cr; P.rEl -= 0.3 * cr;
-      P.lHip -= 0.12 * cr; P.rHip -= 0.12 * cr; P.lKnee += 0.2 * cr; P.rKnee += 0.2 * cr; P.spine += 0.08 * cr;
+      const cu = y1 > 0 ? stoCurlAt(t, under, limp) : 0, sh = cr * (1 - cu), out = STO_CURL_ON ? rel * sm(TNB.roll0, TNB.roll1 + 0.2, t) * (1 - sst((t - T_RISE) / 0.7)) : 0, kk = N(2.6, 74);   // (pinned in the curl: she strains against it; as it lets go she shoves out)
+      P.lSh = [P.lSh[0] + tr, P.lSh[1] + 0.3 * sh + 0.35 * out]; P.rSh = [P.rSh[0] - tr, P.rSh[1] - 0.3 * sh - 0.35 * out]; P.lEl -= 0.3 * sh - 0.6 * out; P.rEl -= 0.3 * sh - 0.6 * out;
+      P.lHip -= 0.12 * sh - 0.35 * out * (0.8 + 0.4 * kk); P.rHip -= 0.12 * sh - 0.35 * out * (0.8 - 0.4 * kk); P.lKnee += 0.2 * sh - 0.6 * out; P.rKnee += 0.2 * sh - 0.55 * out; P.spine += 0.08 * cr - 0.12 * out;
       P.squint = Math.max(P.squint, 0.85 * cr); P.mouth = lerp(P.mouth, 0.2, 0.6 * cr); P.mouth = Math.max(P.mouth, 0.85 * rel); P.headX -= 0.25 * rel; } }
   return P;
 }

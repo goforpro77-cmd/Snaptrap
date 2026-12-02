@@ -507,3 +507,24 @@ A stomach version of the same tube was tried and left out: through the clench he
 lobes and fins and hid her from every lens. **The clench comes before the flood** (`T_RISE` = `T_FLOOD` + 0.7, 01_core.js): the acid stays
 low through the first crushing holds (`poolYAt`), then rises faster to the same level; the flood's captions, face beats, audio cues, pool
 rings, her flood pose term and the "Chin up" shot moved with it.
+
+## The stomach's seal (12a2_sto_sleeve.js) and the curl (10b)
+
+**The curl** (10b `stoHoldAt`, `stoCurlAt`; `STO_CURL_ON`, **off by default**: with it on gut_check finds the webs, the pool rim and a piece of flotsam outside the clenched wall at 46.3 / 47.5 and clip_check tentacle A 32 mm through the wall at 46.3): from the roll on, through the clench, the tentacles hold her up in the middle of the chamber
+(her hip is anchored so the middle of her curl sits on `STO`, between the ankle tentacles below and the wrist tentacles above) and in each
+crushing hold she is folded into a tight ball: knees to her chest, arms pinned in over it (IK targets in her body frame, so the coils go
+with her wrists and ankles), back rounded (spine and pitch, through `stoHeavy`'s low-pass), head up enough for the lens to find her face.
+Between the holds she is half curled and shoves out at the flesh (the effort block: elbows, knees, chin up for a breath). All of it lets
+go over 0.7 s from `T_RISE` as the acid floods in (she uncurls and strains up for air, as before).
+**The seal** (`STO_SEAL_ON`, **off by default**): with the chamber's centre inside her ball every spoke of the stomach wall meets her, so
+the radial wall can close onto all of her. `stoSealPrep` bins her drawn surface (12a1's skinned samples, `slvSkin`, read-only) and the
+rings of the tentacles that hold her (not their roots: a root rides the wall, and the rings at a root pushed the wall out after them, a
+runaway) by the stomach's spoke grid, then closes, drapes and rounds that envelope (`STO_SE`); stoPass brings each fine vertex to it +
+`stoSealGap` (26 mm tonic, 8 mm at a hold; PS1 34 / 16) by `STO_SW` (in time `stoSealAt`, from the clench to `T_RISE` + 0.7; not the
+spokes down to the acid's floor, not the neck, not where she is more than `STO_SL_FAR` out), clamps it at `STO_SE` + `STO_SL_MIN`
+instead of her padded proxy + `STO_MG` (applied at once, no dome spread), and skips the flesh spring there (its offset is eased already).
+The lens keeps a narrower pocket (`STO_SL_LQ`) and the sight line a narrower window that reaches her face (`STO_SL_EM` / `STO_SL_ES`).
+Why it is off: from inside, the window's sides and the tentacles' sheaths fold into radial shards (dihedral up to 180 deg away from the
+neck); the tentacles are squeezed flat between the seal and her padded proxy (12c's drawing); clip_check found her hips through the floor
+at the third hold while the acid rose (now released at `T_RISE`, not re-verified with the seal on). Measuring it: the R&D scripts in the
+round's scratch dir (per-frame gap of her outermost drawn vertex per spoke bin to the wall, window bins apart, and whole-wall dihedral).
