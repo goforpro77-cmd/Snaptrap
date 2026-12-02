@@ -11,7 +11,7 @@ function gripAt(t, left) {   // how closed each hand is: holding the machete / t
   if (escapeAt !== null && branch === "clawed" && t >= escapeAt) return 1;
   return 0;
 }
-function applyPoseCore(P, t) {
+function applyPoseCore(P, t, noFace) {   // (noFace: 12b's body track poses her at other moments and leaves the face alone)
   if (window.__charRest) { const o = window.__charRest, Q = basePose(); P.ikFootL = P.ikFootR = null; Q.hip.fromArray(o.pos); Q.yaw = o.yaw || 0; Q.lSh = [0.05, 0.12]; Q.rSh = [0.05, -0.12]; Q.lEl = Q.rEl = -0.2; Object.assign(Q, o.P || {}); P = Q; }
   char.position.copy(P.hip);
   char.rotation.set(P.pitch, P.yaw, P.roll);
@@ -32,7 +32,7 @@ function applyPoseCore(P, t) {
   const k = 5 / R.tail.length;
   R.tail.forEach((s, i) => { s.rotation.x = (i === 0 ? P.tailBase : 0.15 * k) + (0.1 + 0.25 * P.flail) * k * Math.sin(t * (3 + 8 * P.flail) - i * 0.9 * k); s.rotation.z = 0.2 * k * Math.sin(t * 2.3 - i * k); });
   // the face (ears, eyes, lids, brows, jaw, lips): 11c_face.js writes FACE for this moment and poses the head from it
-  faceStep(P, t);
+  if (!noFace) faceStep(P, t);
   const fear = clamp(P.fear, 0, 1);
   R.claws.forEach((c) => c.scale.set(1, 0.35 + 0.9 * fear, 1));
   // hands: grip when holding something, splay with fear, otherwise a relaxed curl

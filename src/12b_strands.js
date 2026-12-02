@@ -1,42 +1,79 @@
-/* ---------- sap and drool: verlet strands between moving parts of the creature that sag, stretch thin, snap and recoil,
-   and join up again when the parts come back together. Stepped at a fixed dt from scene-time deltas; on a seek (|Δt| > 0.25 s,
-   or t going backwards) every strand is re-laid analytically (a sagging parabola, or two hanging halves if it is past
-   breaking) and pre-rolled so it settles within the frame. One merged mesh, a 4-sided tube per strand.
-   The strands collide: none passes through her (the body proxy), the stomach's webs stay inside the simulated stomach wall and
-   are rooted on it (stoWallAt), the drool stays inside the throat, the sap stays above the earth. ---------- */
-const STR_H = 6, STR_S = MAW_LO ? 3 : 4, STR_DT = 1 / 60, STR_RINGS = 2 * STR_H + 2;
+/* ---------- sap, drool and mucus: strands that hang, stretch, thin, snap, recoil and join up again ----------
+   Two kinds share one merged mesh (a STR_S-sided tube per strand, one ring per node) and one bead mesh (the blobs at broken tips and the
+   drips they shed):
+   * the MAW's strands (sets maw / maw80: the flaps glued to the earth and gums, drool to the teeth) are the old verlet strands: stepped at
+     a fixed dt from scene-time deltas, re-laid analytically and pre-rolled on a seek.
+   * the ROPES inside (throat / cardia across the two mouths, gut: the labyrinth's webs, sto: the stomach's ceiling, and their *80 sets) are
+     a seek-safe simulation. Each group (RG) steps on the absolute 60 Hz grid (tick k <-> time k / 60) from a reset at its window's start,
+     and everything it reads is a pure function of time: its anchors (the sphincters' lips from the springs' own targets thrOpenAt /
+     carOpenAt (12a), stepped as a spring inside the group's state; the walls' rest shape with the clench and the pumps), and her body as a
+     TRACK of her proxy capsules sampled at 20 Hz from pose(t) (btEnsure: she is posed at that moment, read, and put back exactly). States
+     are checkpointed every 0.5 s, so a seek re-simulates at most half a second from a checkpoint (or the window from its start, once) and
+     lands on exactly what playing gets; the frame shows the state interpolated between the two ticks either side of t.
+     Physics: position-based ropes (RP_N nodes) under gravity and viscous damping; viscoplastic: past RP_YIELD of its rest length a
+     segment creeps longer (a slow pull draws a long thread, a fast one snaps), drawn at constant volume (radius ~ 1/sqrt(stretch));
+     past its elastic or ductile limit it snaps there with the stored stretch as recoil, both halves draw back toward their anchors
+     (surface tension shortens them into blobs) and shed a drip from each tip; two hanging tips that touch (the ring shutting again, the
+     walls coming back) stick and the strand is whole again. They collide with her (friction against the moving capsules: they drape
+     over her, catch on her shoulders, slide along her and peel off) and with the sphincters' collars (the pads' faces either side of
+     the lip).
+     Then, per frame, the DRAWN pass (not fed back): each end is pinned to its anchor as the walls have it this frame (the collar's lip as
+     drawn, the gullet's / the stomach's simulated wall), the offset carried along the rope, and the nodes are pushed out of her proxy as
+     it is this frame and kept inside the walls (12b hit: 3 the stomach, 4 the gullet), so none is drawn through her or a wall.
+   window.__strands (stats, the groups) is for tools/strand_check.js. ---------- */
+const STR_H = 6, STR_S = MAW_LO ? 3 : 4, STR_DT = 1 / 60;
+const RP_N = MAW_LO ? 10 : 16, RP_N2 = MAW_LO ? 8 : 12, RP_HZ = 60, RP_DT = 1 / RP_HZ, RP_IT = MAW_LO ? 6 : 8, RP_CK = 30, RP_DAMP = 0.972, RP_G = 9.81 * 0.75, RP_YIELD = 1.2, RP_CREEP = 0.1;
+const BT_HZ = 20;
 const strands = [];
-let strandMesh = null, strandLastT = null, strandNow = 0;
-const _sa = new V(), _sb = new V(), _sp = new V();
-function addStrand(set, A, B, o = {}) { strands.push({ set, A, B, L0: o.L0 || 0, slack: o.slack || 1.2, snap: o.snap || 1.9, r0: o.r0 || 0.01, col: o.col || [0.95, 0.78, 0.74], always: !!o.always, hit: o.hit || 0, rows: o.rows || null, broken: false,
-  p: new Float32Array(STR_H * 6), q: new Float32Array(STR_H * 6), a0: new V(), b0: new V(), a1: new V(), b1: new V(), vis: true, i: strands.length }); }
+let strandMesh = null, beadMesh = null, strandLastT = null, strandNow = 0;
+const _sa = new V(), _sb = new V(), _sp = new V(), _sc = new V();
+function addStrand(set, A, B, o = {}) {
+  const rope = !set.startsWith("maw"), n = rope ? (o.pure && o.pure.type === "sph" ? RP_N : RP_N2) : 2 * STR_H;
+  const s = { set, A, B, rope, n, L0: o.L0 || 0, slack: o.slack || 1.2, snap: o.snap || 1.9, r0: o.r0 || 0.01, col: o.col || [0.95, 0.78, 0.74], always: !!o.always, hit: o.hit || 0, rows: o.rows || null,
+    broken: false, kb: -1, p: new Float32Array(n * 3), rad: new Float32Array(n), vis: true, i: strands.length, soft: false, pure: o.pure || null };
+  if (!rope) Object.assign(s, { q: new Float32Array(n * 3), a0: new V(), b0: new V(), a1: new V(), b1: new V() });
+  else Object.assign(s, { sp: new Float64Array(n * 3), sq: new Float64Array(n * 3), sl: new Float64Array(n - 1), st: new Float64Array(2), dr: new Float64Array(14), pa: new Float64Array(6), l0: 0, emax: 0, dmax: 0 });
+  strands.push(s); return s;
+}
 const petalAnchor = (i, u, v, inner) => { const f = FLAPS[i], z = v * f.len, k = z < PB_F[1] * f.len ? 0 : z < PB_F[2] * f.len ? 1 : z < PB_F[3] * f.len ? 2 : 3, bone = petals[i].userData.bones[k];
   const lp = flapPoint(f, u, v, inner); lp.z -= PB_F[k] * f.len; lp.y += inner ? -0.005 : 0.005; return (out) => out.copy(lp).applyMatrix4(bone.matrixWorld); };
-const lobeAnchor = (ring, i) => (out) => { const m = ring.children[i % ring.children.length], r = Math.hypot(m.position.x, m.position.z) || 1e-6, k = Math.max(0.02, r - 0.55 * m.scale.x) / r;   // on the pad near its lip (07d: the lobes' outer edges sit on the wall,
-  return out.set(m.position.x * k, -0.03, m.position.z * k).applyMatrix4(ring.matrixWorld); };                                                                                                     //  so 0.7 of the way out stayed whole across the open mouth, a lattice of bars)
+/* the two mouths: a strand's end sits on the pad's face just behind the lip, on the side `face` (+1 up the tube, -1 down it). Drawn: the
+   collar's lip as it is this frame (07d C.inR at the lobe's column); simulated: rpLip (below) */
+const SPH_AOFF = 0.014;
+/* the collar's face (07d's profile, inverted): at radius r from the ring's axis, past the lip (inR) and inside the wall (rw), the pad's surface
+   stands hT * sqrt(1 - ((rw - r) / (rw - inR))^(2/3)) off the ring's plane, hT its half-height (lobe height + COL_FIL) */
+const sphFaceY = (r, inR, rw, hT) => { const x = clamp((rw - r) / Math.max(1e-4, rw - inR), 0, 1); return hT * Math.sqrt(Math.max(0, 1 - Math.pow(x, 2 / 3))); };
+const sphHT = (bulb, open) => 0.6 * bulb * lerp(1, 0.8, open) + COL_FIL;
+const sphRingOf = (k) => (k === "thr" ? SPHW.thr : SPHW.car);
+function sphLipNow(k, i) { const S = sphRingOf(k), g = S.ring, C = S.collar; if (C && C.inR) return C.inR[i * COL_SA];
+  const m = g.children[i]; return Math.max(0.0015, Math.hypot(m.position.x, m.position.z) - 0.96 * m.scale.x); }
+const sphAnchor = (k, i, face) => (out) => { const g = sphRingOf(k).ring, m = g.children[i], a = m.userData.a, lip = sphLipNow(k, i), r = lip + SPH_AOFF, rw = Math.hypot(m.position.x, m.position.z) + 1.06 * m.scale.x;
+  return out.set(Math.cos(a) * r, face * (sphFaceY(r, lip, Math.max(rw, r + 0.01), m.scale.y * 1.02 + COL_FIL) + 0.002), Math.sin(a) * r).applyMatrix4(g.matrixWorld); };
 const stoAnchor = (lon, lat) => { const ph = 2 * Math.PI * lon, th = Math.PI * (1 - lat), d = new V(-Math.cos(ph) * Math.sin(th) * STO_R.x, Math.cos(th) * STO_R.y, Math.sin(ph) * Math.sin(th) * STO_R.z).normalize();
-  return (out) => stoWallAt(d, strandNow, out).lerp(STO, 0.035); };                // rooted on the simulated wall, just inside it
-/* keep a strand's free nodes out of what they would pass through. hit: 1 the earth, 2 the throat's wall, 3 the stomach's wall; all: her */
-function strandCollide(s) {
-  const p = s.p, q = s.q, n = 2 * STR_H, her = char.visible && BP.t === strandNow, b = BP.box;
-  for (let k = 1; k < n - 1; k++) {
-    const o = k * 3; let x = p[o], y = p[o + 1], z = p[o + 2], moved = false;
+  const f = (out) => stoWallAt(d, strandNow, out).lerp(STO, 0.035); f.dir = d; return f; };   // rooted on the simulated wall, just inside it
+/* keep nodes from..to of a drawn strand out of what they would pass through. hit: 1 the earth, 2 the throat's wall, 3 the stomach's wall,
+   4 the gullet's; all: her (margin: each node's own radius) */
+function strandCollide(s, P, k0, k1, sync, herOnly) {
+  const her = char.visible && BP.t === strandNow, b = BP.box, q = sync ? s.q : null;
+  for (let k = k0; k <= k1; k++) {
+    const o = k * 3; let x = P[o], y = P[o + 1], z = P[o + 2], moved = false;
+    if (herOnly) { if (her && x > b[0] - 0.05 && y > b[1] - 0.05 && z > b[2] - 0.05 && x < b[3] + 0.05 && y < b[4] + 0.05 && z < b[5] + 0.05) { _sp.set(x, y, z); if (bodyPushOut(_sp, Math.max(0.004, s.rad[k]) + 0.004) > 0) { P[o] = _sp.x; P[o + 1] = _sp.y; P[o + 2] = _sp.z; } } continue; }
     if (s.hit === 1) { if (y < 0.012) { y = 0.012; moved = true; } }
     else if (s.hit === 2) { if (y < 0 && y > -3.6) { const dx = x - PIT.x, dz = z - PIT.z, r = Math.hypot(dx, dz), lim = funnelR(y) * funKAt(y) - 0.07; if (r > lim) { x = PIT.x + dx * lim / r; z = PIT.z + dz * lim / r; moved = true; } } }
     else if (s.hit === 3) { _sp.set(x - STO.x, y - STO.y, z - STO.z); const r = _sp.length(); if (r > 0.05) { stoWallAt(_sp, strandNow, _sc); const lim = _sc.distanceTo(STO) - 0.035; if (r > lim) { const f = lim / r; x = STO.x + _sp.x * f; y = STO.y + _sp.y * f; z = STO.z + _sp.z * f; moved = true; } } }
-    if (her && x > b[0] - 0.02 && y > b[1] - 0.02 && z > b[2] - 0.02 && x < b[3] + 0.02 && y < b[4] + 0.02 && z < b[5] + 0.02) { _sp.set(x, y, z); if (bodyPushOut(_sp, 0.012) > 0) { x = _sp.x; y = _sp.y; z = _sp.z; moved = true; } }
-    if (s.hit === 4) {                                                       // (after her: the tube wins, a web pressed between her and the wall stays in the tube)                                                  , and the wall's own radius on the node's bearing
+    const m = s.rope ? Math.max(0.004, s.rad[k]) + 0.004 : 0.012;
+    if (her && x > b[0] - 0.05 && y > b[1] - 0.05 && z > b[2] - 0.05 && x < b[3] + 0.05 && y < b[4] + 0.05 && z < b[5] + 0.05) { _sp.set(x, y, z); if (bodyPushOut(_sp, m) > 0) { x = _sp.x; y = _sp.y; z = _sp.z; moved = true; } }
+    if (s.hit === 4) {                                                       // (after her: the tube wins, a web pressed between her and the wall stays in the tube) and the wall's own radius on the node's bearing
       const W = gulWall, C = gulF.C, T = gulF.T, WS = W.WS, cols = W.colsF, ra = Math.max(0, s.rows[0] - 10), rb = Math.min(W.rowsF - 1, s.rows[1] + 10); let bi = ra, bd = 1e9;
-      for (let q = ra; q <= rb; q++) { const d = (C[q * 3] - x) ** 2 + (C[q * 3 + 1] - y) ** 2 + (C[q * 3 + 2] - z) ** 2; if (d < bd) { bd = d; bi = q; } }
+      for (let qq = ra; qq <= rb; qq++) { const d = (C[qq * 3] - x) ** 2 + (C[qq * 3 + 1] - y) ** 2 + (C[qq * 3 + 2] - z) ** 2; if (d < bd) { bd = d; bi = qq; } }
       const cx = C[bi * 3], cy = C[bi * 3 + 1], cz = C[bi * 3 + 2], qx = x - cx, qy = y - cy, qz = z - cz, al = qx * T[bi * 3] + qy * T[bi * 3 + 1] + qz * T[bi * 3 + 2];
       const rx = qx - al * T[bi * 3], ry = qy - al * T[bi * 3 + 1], rz = qz - al * T[bi * 3 + 2], rho = Math.hypot(rx, ry, rz);
       if (rho > 1e-4) { let wr = 0, best = -2; for (let j = 0; j < cols - 1; j++) { const o2 = (bi * cols + j) * 3, wx = WS[o2] - cx, wy = WS[o2 + 1] - cy, wz = WS[o2 + 2] - cz, l = Math.hypot(wx, wy, wz) || 1, dt = (wx * rx + wy * ry + wz * rz) / (l * rho); if (dt > best) { best = dt; wr = l * dt; } }
         const lim = wr * 0.94 - 1.6 * s.r0 - 0.012; if (rho > lim) { const f = Math.max(0, lim) / rho; x = cx + al * T[bi * 3] + rx * f; y = cy + al * T[bi * 3 + 1] + ry * f; z = cz + al * T[bi * 3 + 2] + rz * f; moved = true; } }
     }
-    if (moved) { p[o] = q[o] = x; p[o + 1] = q[o + 1] = y; p[o + 2] = q[o + 2] = z; }
+    if (moved) { P[o] = x; P[o + 1] = y; P[o + 2] = z; if (q) { q[o] = x; q[o + 1] = y; q[o + 2] = z; } }
   }
 }
-const _sc = new V();
 const SETS = {
   maw: (t) => !inGut(t) || t < T_IN - 0.2,
   throat: (t) => inGut(t) && t > T_IN - 0.4 && t < Math.min(T_GULP + THROAT_X + 2, T_SQUEEZE - 0.15),   // (gone by the time a lens follows her down under the ring)
@@ -47,6 +84,13 @@ const SETS = {
   maw80: (t) => S.style === "vhs80" && SETS.maw(t), throat80: (t) => S.style === "vhs80" && SETS.throat(t),
   cardia80: (t) => S.style === "vhs80" && SETS.cardia(t), sto80: (t) => S.style === "vhs80" && SETS.sto(t), gut80: (t) => S.style === "vhs80" && SETS.gut(t),
 };
+/* the rope groups: the sets each simulates and its window (pure constants: the reset is at t0) */
+const RG = [
+  { name: "throat", sets: ["throat", "throat80"], t0: T_IN - 0.45, t1: Math.min(T_GULP + THROAT_X + 2, T_SQUEEZE - 0.15) + 0.05, ring: "thr" },
+  { name: "cardia", sets: ["cardia", "cardia80"], t0: T_CARDIA - 0.85, t1: T_FALL + 1.25, ring: "car" },
+  { name: "gut", sets: ["gut", "gut80"], t0: T_VALVE - 0.85, t1: T_FALL + 0.35 },
+  { name: "sto", sets: ["sto", "sto80"], t0: T_SPHINCTER - 0.65, t1: T_AFTER + 0.05 },
+];
 function buildStrands() {
   const sap = [0.5, 0.56, 0.3], drool = [0.95, 0.8, 0.78], mucus = [0.92, 0.86, 0.6];
   // 1. the lip flaps are glued where they lay: the lure flaps' undersides to the earth, the shut flaps' wet palates to the gums under them.
@@ -77,7 +121,7 @@ function buildStrands() {
   // 3b. the lopsided lip's mucus (it is all stretch: the lip and the gums breathe against each other, sections of them twitch, the sag side
   //     lags, so these draw out thin and snap and join up again while it waits): webs from the lip's wet rim to the gums, ropes from the
   //     rim down to the first deep row of teeth, and strings hanging from the torn flaps on the sag side. None on her side of the ring.
-  const lipM = pitGroup.userData.lip, gumM = pitGroup.userData.gum, _rp = new V(), tips1 = teethRings[1].userData.tips, lo = MAW_LO;
+  const lipM = pitGroup.userData.lip, gumM = pitGroup.userData.gum, tips1 = teethRings[1].userData.tips, lo = MAW_LO;
   const onLip = (th, ph) => (out) => ringPoint(LIP_SH.lip, LIP_R0, LIP_T, th, ph, 0.004, out).applyMatrix4(lipM.matrixWorld);
   const onGum = (th, ph) => (out) => ringPoint(LIP_SH.gum, GUM_R0, GUM_T, th, ph, 0.004, out).applyMatrix4(gumM.matrixWorld);
   for (let k = 0; k < (lo ? 10 : 26); k++) { const th = grossAz(r, k % 3 ? null : SWELL_AZ, 0.8, 0.75), d = (r() - 0.5) * 0.12;
@@ -86,20 +130,27 @@ function buildStrands() {
     addStrand("maw", onLip(th, -2.9), (out) => out.copy(best.p).applyMatrix4(teethRings[1].matrixWorld), { slack: 1.05 + 0.15 * r(), snap: 3.4, r0: 0.007 + 0.006 * r(), col: drool, hit: 2 }); }
   for (const ta of TEAR_AZ) for (let k = 0; k < (lo ? 1 : 3); k++) { const th = ta + (r() - 0.5) * 0.08;
     addStrand("maw", onLip(th, -2.2 - 0.6 * r()), onGum(th + (r() - 0.5) * 0.1, -2.6), { slack: 1.6 + 0.5 * r(), snap: 3.5, r0: 0.007 + 0.006 * r(), col: k % 2 ? drool : sap, always: k === 2, hit: 2 }); }
-  // 4. across the throat and the second mouth: they part when it opens
-  const softA = strands.length;   // from here to the end of 4b the strands are drawn with the soft wet material (see below)
-  for (let i = 0; i < 6; i++) addStrand("throat", lobeAnchor(throatRing, i * 2), lobeAnchor(throatRing, i * 2 + 4 + (i % 2)), { slack: 1.25, snap: 1.8, r0: 0.012, col: mucus });
-  for (let i = 0; i < 6; i++) addStrand("cardia", lobeAnchor(cardiaRing, i * 2), lobeAnchor(cardiaRing, i * 2 + 5), { slack: 1.25, snap: 1.8, r0: 0.012, col: mucus });
+  // 4. across the throat and the second mouth: webs from pad to pad over the lip. Their length is set for a ring that is a little open
+  //    (lip at SPH_REL), so shut they hang in loops on the pucker, opened they draw taut and thin and snap, and the halves join up again
+  //    when it shuts. The throat's lie on its upper face (she comes down onto them), the cardia's on both faces (the gullet's side and the stomach's).
+  const sphGoo = [0.66, 0.52, 0.46], softA = strands.length;   // (dim, half-clear: the bright mucus read as solid bars across the mouths) from here to the end of 5 the strands are drawn with the soft wet material (see below)
+  const sphS = (set, k, ia, ib, face, o) => { const n = sphRingOf(k).ring.children.length; ia %= n; ib %= n;
+    return addStrand(set, sphAnchor(k, ia, face), sphAnchor(k, ib, face), Object.assign(o, { pure: { type: "sph", k, ia, ib, face } })); };
+  for (let i = 0; i < 6; i++) sphS("throat", "thr", i * 2, i * 2 + 4 + (i % 2), 1, { slack: 1.3 + 0.15 * r(), snap: 1.8 + 0.25 * r(), r0: 0.0065 + 0.002 * r(), col: sphGoo });
+  for (let i = 0; i < 6; i++) sphS("cardia", "car", i * 2, i * 2 + 5, i % 2 ? -1 : 1, { slack: 1.3 + 0.15 * r(), snap: 1.8 + 0.25 * r(), r0: 0.0065 + 0.002 * r(), col: sphGoo });
   // 4b. the labyrinth: mucus webs on the gullet's own wall (its fine grid as the simulation has it), so they stretch thin and snap as the walls
-  //     open after each clamp and join up when they close: across the mouths of the side chambers and from rib to rib along the duct,
-  //     where the folds hang
+  //     open after each clamp and as she is pushed through them, and join up when they close: across the mouths of the side chambers and
+  //     from rib to rib along the duct, where the folds hang
   { const W = gulWall, cols = W.colsF, rows = W.rowsF, M = gulF.M, base = W.base, gutGoo = [0.3, 0.15, 0.17], gutGoo2 = [0.36, 0.22, 0.2];   // dim and pinkish: wet, half-clear against the dark (her lamp is an arm's length away)
     const at = (m, ph) => { const i = clamp(Math.round(m / GUL_LEN * (rows - 1)), 0, rows - 1), u = i / (rows - 1), c = gulletCurve.getPointAt(u), tn = gulletCurve.getTangentAt(u), gu = gulletUp(u), bn = new V().crossVectors(tn, gu).normalize();
       let bj = 0, bd = 9; for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3, dx = base[o] - c.x, dy = base[o + 1] - c.y, dz = base[o + 2] - c.z, a = Math.atan2(dx * bn.x + dy * bn.y + dz * bn.z, dx * gu.x + dy * gu.y + dz * gu.z), d = Math.abs(Math.atan2(Math.sin(a - ph), Math.cos(a - ph))); if (d < bd) { bd = d; bj = j; } }
       const vi = i * cols + bj, ci = i * 3;   // on the wall's inner face: the vertex brought in toward the ring's centre by a couple of cm, so the web's root is not out through the wall
       const f = (out) => { const C = gulF.C, x = W.WS[vi * 3], y = W.WS[vi * 3 + 1], z = W.WS[vi * 3 + 2], dx = C[ci] - x, dy = C[ci + 1] - y, dz = C[ci + 2] - z, l = Math.hypot(dx, dy, dz) || 1, k = Math.min(0.5, 0.025 / l);
-        return out.set(x + dx * k, y + dy * k, z + dz * k); }; f.row = i; return f; };
-    const gutO = (A, B, o) => Object.assign(o, { hit: 4, rows: [Math.min(A.row, B.row), Math.max(A.row, B.row)] });
+        return out.set(x + dx * k, y + dy * k, z + dz * k); };
+      { const x = base[vi * 3], y = base[vi * 3 + 1], z = base[vi * 3 + 2], dx = c.x - x, dy = c.y - y, dz = c.z - z, l = Math.hypot(dx, dy, dz) || 1, k = Math.min(0.5, 0.025 / l);
+        f.rest = new V(x + dx * k, y + dy * k, z + dz * k); f.c = c.clone(); f.m = m; }
+      f.row = i; return f; };
+    const gutO = (A, B, o) => Object.assign(o, { hit: 4, rows: [Math.min(A.row, B.row), Math.max(A.row, B.row)], pure: { type: "gul", A, B } });
     // (they sag in soft loops, not long straight threads, and every node is kept inside the tube: hit 4)
     for (const [pm, pa, pw, pl] of GUL_POCKETS) for (let k = 0; k < (MAW_LO ? 2 : 3); k++) { const f = (k + 0.5) / (MAW_LO ? 2 : 3) - 0.5, d1 = (r() - 0.5) * 0.3, A = at(pm - 0.85 * pl, pa + f * 1.6 * pw), B = at(pm + 0.85 * pl, pa + (f + d1) * 1.6 * pw);
       addStrand("gut", A, B, gutO(A, B, { slack: 1.35 + 0.2 * r(), snap: 1.7 + 0.3 * r(), r0: 0.008 + 0.004 * r(), col: k % 2 ? gutGoo : gutGoo2 })); }
@@ -108,10 +159,11 @@ function buildStrands() {
     for (let k = 0; k < (MAW_LO ? 4 : 10); k++) { const m = VALVE_M + 0.5 + r() * (GUL_LEN - VALVE_M - 1.3), ph = r() * 6.283, A = at(m, ph), B = at(m + 0.25 + 0.25 * r(), ph + (r() - 0.5) * 0.8);
       addStrand("gut80", A, B, gutO(A, B, { slack: 1.3 + 0.25 * r(), snap: 2.6, r0: 0.012 + 0.006 * r(), col: [0.5, 0.46, 0.34] })); }
   }
-  // 5. the stomach's ceiling: webs between the folds, and drips
-
+  // 5. the stomach's ceiling: webs between the folds
+  const stoRA = (f) => { const d = f.dir; if (!GUT_REST.sto) return null; return f(new V()); };   // (the rest wall, neck and all, as it is at build: the gut rests then)
+  const stoS = (set, A, B, o) => addStrand(set, A, B, Object.assign(o, { pure: { type: "sto", A: A.dir, B: B.dir, RA: stoRA(A), RB: stoRA(B) } }));
   for (let k = 0; k < 18; k++) { const lon = r(), lat = 0.62 + 0.22 * r(), dl = (0.025 + 0.03 * r()) * (r() < 0.5 ? 1 : -1), dt = (r() - 0.5) * 0.06;
-    addStrand("sto", stoAnchor(lon, lat), stoAnchor(lon + dl, lat + dt), { slack: 1.3 + 0.3 * r(), snap: 1.7, r0: 0.008 + 0.005 * r(), col: [0.56, 0.42, 0.36], always: k % 6 === 5, hit: 3 }); }
+    stoS("sto", stoAnchor(lon, lat), stoAnchor(lon + dl, lat + dt), { slack: 1.3 + 0.3 * r(), snap: 1.7, r0: 0.008 + 0.005 * r(), col: [0.56, 0.42, 0.36], always: k % 6 === 5, hit: 3 }); }
   const softB = strands.length;   // (the stomach's webs are soft too)
   // 6. the VHS '80s slime (sets *80, drawn only under that style; built always so the strand list does not depend on the style):
   //    ropes of drool off every other tooth and the petals' inner faces, more mucus across both mouths, the stomach's ceiling dripping
@@ -122,29 +174,37 @@ function buildStrands() {
     addStrand("maw80", petalAnchor(i, 0.3 * sg, 0.3, true), (out) => out.set(Math.cos(a - sg * 0.08) * (RIM - 0.06), -0.03, Math.sin(a - sg * 0.08) * (RIM - 0.06)).applyMatrix4(pitGroup.matrixWorld), { slack: 1.3, snap: 2.9, r0: 0.017, col: slobber });
     addStrand("maw80", petalAnchor(i, -0.2 * sg, 0.55, true), petalAnchor(i, 0.25 * sg, 0.62, true), { slack: 1.6, snap: 3.2, r0: 0.011, col: slobber, always: i % 3 === 0 }); });
   const softC = strands.length, gooIn = [0.5, 0.46, 0.34];   // (the slime inside, across the mouths and off the stomach's ceiling, is soft too: with the hard glint they read as bright needles)
-  for (let i = 0; i < 6; i++) addStrand("throat80", lobeAnchor(throatRing, i * 2 + 1), lobeAnchor(throatRing, i * 2 + 6), { slack: 1.4, snap: 2.0, r0: 0.016, col: gooIn });
-  for (let i = 0; i < 6; i++) addStrand("cardia80", lobeAnchor(cardiaRing, i * 2 + 1), lobeAnchor(cardiaRing, i * 2 + 7), { slack: 1.4, snap: 2.0, r0: 0.016, col: gooIn });
+  for (let i = 0; i < 6; i++) sphS("throat80", "thr", i * 2 + 1, i * 2 + 6, 1, { slack: 1.45, snap: 2.0 + 0.2 * r(), r0: 0.0095, col: gooIn });
+  for (let i = 0; i < 6; i++) sphS("cardia80", "car", i * 2 + 1, i * 2 + 7, i % 2 ? 1 : -1, { slack: 1.45, snap: 2.0 + 0.2 * r(), r0: 0.0095, col: gooIn });
   for (let k = 0; k < 16; k++) { const lon = r(), lat = 0.58 + 0.28 * r(), dl = (0.03 + 0.04 * r()) * (r() < 0.5 ? 1 : -1), dt = (r() - 0.5) * 0.08;
-    addStrand("sto80", stoAnchor(lon, lat), stoAnchor(lon + dl, lat + dt), { slack: 1.45 + 0.4 * r(), snap: 1.9, r0: 0.01 + 0.006 * r(), col: gooIn, always: k % 3 === 2, hit: 3 }); }
-  // geometry: rings of STR_S verts per node, plus two bridge rings that close the gap when the strand is whole
-  const n = strands.length, P = new Float32Array(n * STR_RINGS * STR_S * 3), N = new Float32Array(P.length), C = new Float32Array(P.length), I = [];
-  for (let s = 0; s < n; s++) {
-    const b = s * STR_RINGS * STR_S; for (let k = 0; k < STR_RINGS * STR_S; k++) C.set(strands[s].col, (b + k) * 3);
-    const seg = (r0, r1) => { for (let j = 0; j < STR_S; j++) { const a = b + r0 * STR_S + j, bb = b + r0 * STR_S + (j + 1) % STR_S, c = b + r1 * STR_S + j, d = b + r1 * STR_S + (j + 1) % STR_S; I.push(a, c, bb, bb, c, d); } };
-    for (let k = 0; k < STR_H - 1; k++) { seg(k, k + 1); seg(STR_H + k, STR_H + k + 1); }
-    seg(2 * STR_H, 2 * STR_H + 1);
+    stoS("sto80", stoAnchor(lon, lat), stoAnchor(lon + dl, lat + dt), { slack: 1.45 + 0.4 * r(), snap: 1.9, r0: 0.01 + 0.006 * r(), col: gooIn, always: k % 3 === 2, hit: 3 }); }
+  strands.forEach((s, i) => { s.soft = (i >= softA && i < softB) || i >= softC; });
+  strands.sort((a, b) => (a.soft - b.soft) || (a.i - b.i)); strands.forEach((s, i) => (s.i = i));   // (one draw group per material)
+  // geometry: a ring of STR_S verts per node; segment k joins ring k to ring k + 1 (a broken segment has both its rings at radius 0)
+  let nv = 0; for (const s of strands) { s.v0 = nv; nv += s.n * STR_S; }
+  const P = new Float32Array(nv * 3), N = new Float32Array(P.length), C = new Float32Array(P.length), I = []; let hardI = 0;
+  for (const s of strands) {
+    for (let k = 0; k < s.n * STR_S; k++) C.set(s.col, (s.v0 + k) * 3);
+    for (let k = 0; k < s.n - 1; k++) for (let j = 0; j < STR_S; j++) { const a = s.v0 + k * STR_S + j, bb = s.v0 + k * STR_S + (j + 1) % STR_S, c = a + STR_S, d = bb + STR_S; I.push(a, c, bb, bb, c, d); }
+    if (!s.soft) hardI = I.length;
   }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.BufferAttribute(N, 3)); g.setAttribute("color", new THREE.BufferAttribute(C, 3)); g.setIndex(I);
   // the mucus inside (across the two mouths, the labyrinth's webs) is dim, half-clear and softly lit: with the drool's hard white glint, a
   // lamp an arm's length away turned every web into a bright needle across the dark
-  const per = (2 * STR_H - 1) * STR_S * 6; g.addGroup(0, softA * per, 0); g.addGroup(softA * per, (softB - softA) * per, 1); g.addGroup(softB * per, (softC - softB) * per, 0); g.addGroup(softC * per, (n - softC) * per, 1);
-  strandMesh = new THREE.Mesh(g, [new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x3a2018, specular: 0xffffff, shininess: 150, transparent: true, opacity: 0.88 }),
-    new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x140808, specular: 0x3a2626, shininess: 30, transparent: true, opacity: 0.62, depthWrite: false })]);
-  strandMesh.frustumCulled = false; scene.add(strandMesh);
+  g.addGroup(0, hardI, 0); g.addGroup(hardI, I.length - hardI, 1);
+  const mats = [new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x3a2018, specular: 0xffffff, shininess: 150, transparent: true, opacity: 0.88 }),
+    new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x140808, specular: 0x3a2626, shininess: 30, transparent: true, opacity: 0.62, depthWrite: false })];
+  strandMesh = new THREE.Mesh(g, mats); strandMesh.frustumCulled = false; scene.add(strandMesh);
+  // the beads: a blob on each broken tip (it swells, then lets go as a drip), and the drips falling (two per rope, one per maw strand)
+  const nb = strands.reduce((m, s) => m + (s.rope ? 4 : 2), 0);
+  beadMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, MAW_LO ? 0 : 1), new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x140808, specular: 0x3a2626, shininess: 40, transparent: true, opacity: 0.7, depthWrite: false }), nb);
+  beadMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(nb * 3), 3); beadMesh.frustumCulled = false; beadMesh.count = 0; scene.add(beadMesh);
   petals.forEach((p, i) => p.userData.bones.forEach((bn, k) => (bn.rotation.x = save[i][k + 1])));
   pitGroup.updateMatrixWorld(true);
-  strands.forEach((s) => { s.A(_sa); s.B(_sb); if (!s.L0) s.L0 = _sa.distanceTo(_sb) * s.slack; });
+  strands.forEach((s) => { if (!s.rope) { s.A(_sa); s.B(_sb); if (!s.L0) s.L0 = _sa.distanceTo(_sb) * s.slack; } });
+  rpBuild();
 }
+/* ===== the maw's strands (the old verlet strands) ===== */
 // lay a strand out from scratch: a sagging parabola, or two halves hanging from their anchors
 function layStrand(s, A, B) {
   const c = A.distanceTo(B), seg = s.L0 / (2 * STR_H - 1);
@@ -172,44 +232,316 @@ function stepStrand(s, A, B, dt) {
   if (!s.broken && c > s.L0 * s.snap) s.broken = true;                       // stretched past bearing: it snaps
   else if (s.broken && !s.always && c < s.L0 * 1.02) s.broken = false;      // the parts meet again: it rejoins
 }
-const _rt = new V(), _rn = new V(), _rb = new V(), _sUp = new V(0, 1, 0), _sX = new V(1, 0, 0);
-function writeStrand(s) {
-  const P = strandMesh.geometry.attributes.position.array, N = strandMesh.geometry.attributes.normal.array, base = s.i * STR_RINGS * STR_S, n = 2 * STR_H, p = s.p;
-  const c = Math.hypot(p[(n - 1) * 3] - p[0], p[(n - 1) * 3 + 1] - p[1], p[(n - 1) * 3 + 2] - p[2]), thin = clamp(Math.pow(s.L0 / Math.max(c, 1e-3), 0.9), 0.24, 1.2);   // stretched, it necks down to a thread before it goes
-  const ring = (slot, k, rad) => {
-    const o = k * 3, a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3;
-    _rt.set(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]); if (_rt.lengthSq() < 1e-10) _rt.set(0, 1, 0); _rt.normalize();
-    _rn.crossVectors(_rt, Math.abs(_rt.y) > 0.9 ? _sX : _sUp).normalize(); _rb.crossVectors(_rt, _rn);
-    for (let j = 0; j < STR_S; j++) { const ph = (j / STR_S) * Math.PI * 2, cx = Math.cos(ph), cy = Math.sin(ph), vi = (base + slot * STR_S + j) * 3;
-      const nx = _rn.x * cx + _rb.x * cy, ny = _rn.y * cx + _rb.y * cy, nz = _rn.z * cx + _rb.z * cy;
-      P[vi] = p[o] + nx * rad; P[vi + 1] = p[o + 1] + ny * rad; P[vi + 2] = p[o + 2] + nz * rad; N[vi] = nx; N[vi + 1] = ny; N[vi + 2] = nz; }
-  };
-  for (let k = 0; k < n; k++) {
-    const fromEnd = Math.min(k, n - 1 - k) / (STR_H - 1);                  // 0 at an anchor, 1 at the middle
-    let rad = s.r0 * (s.broken ? lerp(1.1, 0.5, Math.pow(fromEnd, 0.7)) + (fromEnd > 0.99 ? 0.25 : 0) : lerp(1.3, 0.55 * thin, Math.pow(fromEnd, 0.6)));
-    if (!s.vis) rad = 0;
-    ring(k, k, rad);
+function mawRadii(s) {
+  const p = s.p, n = s.n, c = Math.hypot(p[(n - 1) * 3] - p[0], p[(n - 1) * 3 + 1] - p[1], p[(n - 1) * 3 + 2] - p[2]), thin = clamp(Math.pow(s.L0 / Math.max(c, 1e-3), 0.9), 0.24, 1.2);   // stretched, it necks down to a thread before it goes
+  s.kb = s.broken ? STR_H - 1 : -1;
+  for (let k = 0; k < n; k++) { const fromEnd = Math.min(k, n - 1 - k) / (STR_H - 1);   // 0 at an anchor, 1 at the middle
+    s.rad[k] = s.r0 * (s.broken ? (fromEnd > 0.99 ? 0 : lerp(1.1, 0.6, Math.pow(fromEnd, 0.7))) : lerp(1.3, 0.55 * thin, Math.pow(fromEnd, 0.6))); }
+}
+function updateMawStrand(s, t, seek, steps, dt) {
+  const fresh = seek || !s.wasVis;
+  s.A(s.a1); s.B(s.b1);
+  if (fresh) { layStrand(s, s.a1, s.b1); for (let k = 0; k < 45; k++) { stepStrand(s, s.a1, s.b1, 1 / 60); if (k % 9 === 8) strandCollide(s, s.p, 1, s.n - 2, true); } }
+  else for (let k = 1; k <= steps; k++) { const u = k / steps; _sa.copy(s.a0).lerp(s.a1, u); _sb.copy(s.b0).lerp(s.b1, u); stepStrand(s, _sa, _sb, dt); }
+  if (steps || fresh) strandCollide(s, s.p, 1, s.n - 2, true);
+  s.a0.copy(s.a1); s.b0.copy(s.b1);
+  mawRadii(s);
+}
+
+/* ===== her body track: her proxy capsules at 20 Hz, from the pure pose (no face, no secondary motion: tail and hair analytic) ===== */
+const BT = { S: new Map(), objs: null, save: null };
+const btOn = (tt) => escapeAt === null && tt >= T_SNAP + 0.3 && tt < T_BLACK + 0.2;
+function btEnsure(ta, tb) {
+  const j0 = Math.floor(ta * BT_HZ), j1 = Math.ceil(tb * BT_HZ); let need = false;
+  for (let j = j0; j <= j1; j++) if (!BT.S.has(j)) { need = true; break; }
+  if (!need || escapeAt !== null) return;
+  if (!BT.objs) { BT.objs = []; char.traverse((o) => BT.objs.push(o)); BT.save = new Float64Array(BT.objs.length * 10); }
+  const O = BT.objs, SV = BT.save, vis = O.map((o) => o.visible);
+  O.forEach((o, i) => { const b = i * 10; o.position.toArray(SV, b); o.quaternion.toArray(SV, b + 3); o.scale.toArray(SV, b + 7); });
+  const n = BP.n, D = BP.defs;
+  for (let j = j0; j <= j1; j++) { if (BT.S.has(j)) continue; const tt = j / BT_HZ;
+    if (!btOn(tt)) { BT.S.set(j, null); continue; }
+    applyPoseCore(pose(tt), tt, true); char.updateMatrixWorld(true);
+    const A = new Float32Array(n * 3), B = new Float32Array(n * 3);
+    D.forEach((d, i) => { const o = i * 3;
+      for (const [arr, x, y, z, bn] of [[A, d[1], d[2], d[3], d[0]], [B, d[4], d[5], d[6], d[10]]]) { const e = bn.matrixWorld.elements;
+        arr[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; arr[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; arr[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } });
+    BT.S.set(j, { A, B });
   }
-  if (s.broken || !s.vis) { for (const slot of [n, n + 1]) for (let j = 0; j < STR_S; j++) { const vi = (base + slot * STR_S + j) * 3; P[vi] = p[0]; P[vi + 1] = p[1]; P[vi + 2] = p[2]; } }
-  else { ring(n, STR_H - 1, s.r0 * 0.55 * thin); ring(n + 1, STR_H, s.r0 * 0.55 * thin); }
+  O.forEach((o, i) => { const b = i * 10; o.position.fromArray(SV, b); o.quaternion.fromArray(SV, b + 3); o.scale.fromArray(SV, b + 7); o.visible = vis[i]; });
+  char.updateMatrixWorld(true); if (BP.t !== null) updateBodyProxy();
+}
+/* her capsules at time tt into A, B (lerped between the samples); box gets their bounds + radius. false: she is not there */
+function btAt(tt, A, B, box) {
+  const x = tt * BT_HZ, j = Math.floor(x), f = x - j, s0 = BT.S.get(j), s1 = BT.S.get(j + 1);
+  if (!s0 || !s1) return false;
+  box[0] = box[1] = box[2] = 1e9; box[3] = box[4] = box[5] = -1e9;
+  for (let i = 0; i < A.length; i++) { A[i] = s0.A[i] + (s1.A[i] - s0.A[i]) * f; B[i] = s0.B[i] + (s1.B[i] - s0.B[i]) * f; }
+  for (let i = 0; i < BP.n; i++) { const r = BP.r[i], o = i * 3; for (let c = 0; c < 3; c++) { const lo = Math.min(A[o + c], B[o + c]) - r, hi = Math.max(A[o + c], B[o + c]) + r; if (lo < box[c]) box[c] = lo; if (hi > box[c + 3]) box[c + 3] = hi; } }
+  return true;
+}
+
+/* ===== the ropes ===== */
+const RPS = { snaps: 0, joins: 0, steps: 0, resims: 0, ms: 0, simMs: 0 };
+function rpBuild() {
+  for (const G of RG) {
+    G.list = strands.filter((s) => s.rope && G.sets.includes(s.set)); G.k0 = Math.ceil(G.t0 * RP_HZ); G.k1 = Math.floor(G.t1 * RP_HZ);
+    G.ck = new Map(); G.tick = -1; G.prevTick = -1; G.spr = new Float64Array(2);
+    const nb = BP.n; G.bA = new Float32Array(nb * 3); G.bB = new Float32Array(nb * 3); G.pA = new Float32Array(nb * 3); G.pB = new Float32Array(nb * 3); G.box = new Float64Array(6); G.her = false; G.herP = false;
+    if (G.ring) { const S = sphRingOf(G.ring), g = S.ring; g.updateMatrixWorld(true); G.M = g.matrixWorld.clone(); G.Mi = G.M.clone().invert(); G.nl = g.children.length;
+      G.az = g.children.map((m) => m.userData.a); G.rW = Float64Array.from(sphLobeWall(g)); G.lip = new Float64Array(G.nl); G.wall = new Float64Array(G.nl); G.lA = new Float32Array(nb * 3); G.lB = new Float32Array(nb * 3); }
+    for (const s of G.list) {
+      const n = s.n;
+      if (s.pure.type === "sph") { const rel = 0.075 + SPH_AOFF, da = Math.abs(angD(G.az[s.pure.ia], G.az[s.pure.ib])); s.L0 = 2 * rel * Math.sin(da / 2) * s.slack; }
+      else { rpAnchorsAt(G, s, (G.k0) / RP_HZ, null); s.L0 = Math.hypot(s.pa[3] - s.pa[0], s.pa[4] - s.pa[1], s.pa[5] - s.pa[2]) * s.slack; }
+      s.l0 = s.L0 / (n - 1);
+      const h = hash(s.i, 311); s.emax = 2.1 + 0.5 * h + 0.4 * (s.snap - 1.7); s.dmax = 2.4 * s.snap + 0.8 * hash(s.i, 312);   // (each its own limits: they do not all go at once)
+    }
+    let sz = 2; for (const s of G.list) { s.off = sz; sz += 6 * s.n + (s.n - 1) + 2 + 14 + 6; } G.sz = sz; G.prev = new Float64Array(sz); G.tmp = new Float64Array(sz);
+  }
+}
+function rpPack(G, out) { out[0] = G.spr[0]; out[1] = G.spr[1]; for (const s of G.list) { let o = s.off; out.set(s.sp, o); o += s.sp.length; out.set(s.sq, o); o += s.sq.length; out.set(s.sl, o); o += s.sl.length; out.set(s.st, o); o += 2; out.set(s.dr, o); o += 14; out.set(s.pa, o); } return out; }
+function rpUnpack(G, a) { G.spr[0] = a[0]; G.spr[1] = a[1]; for (const s of G.list) { let o = s.off; s.sp.set(a.subarray(o, o + s.sp.length)); o += s.sp.length; s.sq.set(a.subarray(o, o + s.sq.length)); o += s.sq.length; s.sl.set(a.subarray(o, o + s.sl.length)); o += s.sl.length;
+  s.st.set(a.subarray(o, o + 2)); o += 2; s.dr.set(a.subarray(o, o + 14)); o += 14; s.pa.set(a.subarray(o, o + 6)); } }
+/* the lip of a ring at time tt on each lobe's bearing (pure): what setSphincter makes of the spring, opened further where her capsules
+   cross the ring's plane (lobesAvoid's job when drawn) */
+function rpLips(G, tt) {
+  const open = G.spr[0], shut = 1 - sm(0.05, 0.3, open), n = G.nl, A = G.lA, B = G.lB, nb = BP.n; G.hT = sphHT(G.ring === "thr" ? 0.19 : 0.2, open);
+  for (let i = 0; i < n; i++) { const rW = G.rW[i], sx = lerp((rW - 0.008) / 2.02, 0.03, open), rr = rW - 1.06 * sx, inR = rr - 0.96 * sx; G.lip[i] = Math.max(inR * (1 - 0.6 * shut), 0.0015); G.wall[i] = rW; }
+  if (!G.her) return;
+  const e = G.Mi.elements;
+  for (let i = 0; i < nb * 3; i += 3) { for (const [src, dst] of [[G.bA, A], [G.bB, B]]) { const x = src[i], y = src[i + 1], z = src[i + 2]; dst[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; dst[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; dst[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } }
+  const band = G.hT * 0.8;   // (07d keeps every row of the collar's profile clear of her, so the lip opens for what of her is within the pads' height)
+  for (let c = 0; c < nb; c++) { const o = c * 3, r = BP.r[c] + BP.wp[c] + 0.03;
+    if (Math.min(A[o + 1], B[o + 1]) > r + band || Math.max(A[o + 1], B[o + 1]) < -r - band) continue;
+    for (let q = 0; q <= 6; q++) { const u = q / 6, x = lerp(A[o], B[o], u), y = lerp(A[o + 1], B[o + 1], u), z = lerp(A[o + 2], B[o + 2], u), ay = Math.max(0, Math.abs(y) - band); if (ay >= r) continue;
+      const re = Math.sqrt(r * r - ay * ay);
+      for (let i = 0; i < n; i++) { const ux = Math.cos(G.az[i]), uz = Math.sin(G.az[i]), pr = x * ux + z * uz, pp = Math.abs(x * uz - z * ux); if (pp >= re) continue;
+        const ext = pr + Math.sqrt(re * re - pp * pp); if (ext > G.lip[i]) { G.lip[i] = ext; if (ext + 0.03 > G.wall[i]) G.wall[i] = ext + 0.03; } } } }
+  // the lip opened on one bearing opens its neighbours no steeper than COL_SLOPE of the way round (07d's envelope)
+  for (let it = 0; it < 2; it++) for (const dir of [1, -1]) for (let q = 0; q < n; q++) { const i = dir > 0 ? q : n - 1 - q, j = (i - dir + n) % n, d = COL_SLOPE * 2 * Math.PI * G.wall[i] / n;
+    if (G.lip[j] - d > G.lip[i]) { G.lip[i] = Math.min(G.lip[j] - d, G.wall[i] - 0.01); } }
+}
+const _rpv = new V();
+/* a rope's two anchors at time tt (pure) into s.pa */
+function rpAnchorsAt(G, s, tt, k) {
+  const P = s.pure, pa = s.pa;
+  if (P.type === "sph") { const e = G.M.elements, beat = G.ring === "thr" ? 0.6 * throatChew(tt) + 0.4 * gulBeat(tt) : 0.5 * sphChew(tt) + 0.6 * gulBeat(tt), wob = 0.012 * beat;
+    for (const [i, o, ph] of [[P.ia, 0, 0], [P.ib, 3, 1.7]]) { const a = G.az[i], rr = G.lip[i] + SPH_AOFF + 0.004 * Math.sin(9 * tt + ph + s.i) * beat, x = Math.cos(a) * rr, y = P.face * (sphFaceY(rr, G.lip[i], Math.max(G.wall[i], rr + 0.01), G.hT) + 0.002 + wob), z = Math.sin(a) * rr;
+      pa[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; pa[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pa[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } }
+  else if (P.type === "gul") { for (const [f, o] of [[P.A, 0], [P.B, 3]]) { const sq = 1 - 0.05 * gulBeat(tt) * Math.exp(-Math.abs(f.m - herM(tt))), c = f.c, R = f.rest;   // (each pump draws the wall in a little near her)
+      pa[o] = c.x + (R.x - c.x) * sq; pa[o + 1] = c.y + (R.y - c.y) * sq; pa[o + 2] = c.z + (R.z - c.z) * sq; } }
+  else { const cl = stoClenchAt(tt), ax = STO_R.x * (1 - 0.2 * cl), ay = STO_R.y * (1 - 0.12 * cl), az = STO_R.z * (1 - 0.2 * cl), wv = 1 - 0.035 - 0.03 * stoWave(tt, 0.6) * stoCrushEnv(tt);
+    for (const [d, o, RA] of [[P.A, 0, P.RA], [P.B, 3, P.RB]]) {
+      if (RA) { const k = wv / 0.965; pa[o] = STO.x + (RA.x - STO.x) * (1 - 0.2 * cl) * k; pa[o + 1] = STO.y + (RA.y - STO.y) * (1 - 0.12 * cl) * k; pa[o + 2] = STO.z + (RA.z - STO.z) * (1 - 0.2 * cl) * k; continue; }
+      const f = wv / (Math.sqrt((d.x / ax) ** 2 + (d.y / ay) ** 2 + (d.z / az) ** 2) || 1); pa[o] = STO.x + d.x * f; pa[o + 1] = STO.y + d.y * f; pa[o + 2] = STO.z + d.z * f; } }
+}
+/* lay a rope between its anchors: a sagging arc, or two halves hanging from them */
+function rpLay(s) {
+  const n = s.n, pa = s.pa, c = Math.hypot(pa[3] - pa[0], pa[4] - pa[1], pa[5] - pa[2]), sag = Math.sqrt(Math.max(0, 3 * c * (s.L0 - c) / 8));
+  s.st[0] = s.always ? (n >> 1) - 1 : -1; s.st[1] = -1e9; s.sl.fill(s.l0); s.dr.fill(0); s.dr[6] = s.dr[13] = -1;
+  const sag2 = s.pure.type === "sph" ? 0 : sag;
+  for (let k = 0; k < n; k++) { const u = k / (n - 1), o = k * 3; let x, y, z;
+    if (s.always) { const fromA = k <= s.st[0], kk = fromA ? k : n - 1 - k, b = fromA ? 0 : 3; x = pa[b]; y = pa[b + 1] - kk * s.l0 * 0.8; z = pa[b + 2]; }
+    else { x = lerp(pa[0], pa[3], u); y = lerp(pa[1], pa[4], u) - sag2 * 4 * u * (1 - u); z = lerp(pa[2], pa[5], u); }
+    s.sp[o] = s.sq[o] = x; s.sp[o + 1] = s.sq[o + 1] = y; s.sp[o + 2] = s.sq[o + 2] = z; }
+}
+/* the sphincter's collar (pure, in the ring's frame): a node past the lip lies on a pad's face (it cannot go through the ring's flesh), and
+   inside the wall */
+function rpCollar(G, s, k) {
+  const e = G.Mi.elements, M = G.M.elements, P = s.sp, Q = s.sq, o = k * 3, x = P[o], y = P[o + 1], z = P[o + 2];
+  let lx = e[0] * x + e[4] * y + e[8] * z + e[12], ly = e[1] * x + e[5] * y + e[9] * z + e[13], lz = e[2] * x + e[6] * y + e[10] * z + e[14];
+  const r = Math.hypot(lx, lz); if (r < 1e-5) return;
+  const a = Math.atan2(lz, lx), u = ((a / (2 * Math.PI)) * G.nl + G.nl) % G.nl, i0 = Math.floor(u) % G.nl, i1 = (i0 + 1) % G.nl, f = u - Math.floor(u);
+  const lip = lerp(G.lip[i0], G.lip[i1], f), rw = lerp(G.wall[i0], G.wall[i1], f), wall = rw - 0.012; let moved = false;
+  if (r > lip) { const h = sphFaceY(r, lip, rw, G.hT) + s.r0; if (Math.abs(ly) < h) {
+    const qx = Q[o], qy = Q[o + 1], qz = Q[o + 2], qly = e[1] * qx + e[5] * qy + e[9] * qz + e[13], sd = Math.abs(qly) > 1e-4 ? Math.sign(qly) : s.pure.face; ly = sd * h; moved = true; } }
+  if (r > wall) { const ff = wall / r; lx *= ff; lz *= ff; moved = true; }
+  if (moved) { P[o] = M[0] * lx + M[4] * ly + M[8] * lz + M[12]; P[o + 1] = M[1] * lx + M[5] * ly + M[9] * lz + M[13]; P[o + 2] = M[2] * lx + M[6] * ly + M[10] * lz + M[14]; }
+}
+/* her capsules (this tick's track) push a node out, with friction against the capsule's own motion since the last tick */
+function rpBody(G, s, k, m) {
+  const P = s.sp, Q = s.sq, o = k * 3, bx = G.box; let x = P[o], y = P[o + 1], z = P[o + 2];
+  if (x < bx[0] - m || y < bx[1] - m || z < bx[2] - m || x > bx[3] + m || y > bx[4] + m || z > bx[5] + m) return false;
+  const A = G.bA, B = G.bB, nb = BP.n; let hit = false;
+  for (let i = 0; i < nb; i++) { const c = i * 3, ax = A[c], ay = A[c + 1], az = A[c + 2], ex = B[c] - ax, ey = B[c + 1] - ay, ez = B[c + 2] - az, R0 = BP.r[i] + m;
+    const px = x - ax, py = y - ay, pz = z - az, ee = ex * ex + ey * ey + ez * ez; let h = ee > 1e-12 ? (px * ex + py * ey + pz * ez) / ee : 0; h = h < 0 ? 0 : h > 1 ? 1 : h;
+    const qx = ax + ex * h, qy = ay + ey * h, qz = az + ez * h, dx = x - qx, dy = y - qy, dz = z - qz, d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 >= R0 * R0) continue;
+    const d = Math.sqrt(d2) || 1e-6, nx = d > 1e-5 ? dx / d : 0, ny = d > 1e-5 ? dy / d : 1, nz = d > 1e-5 ? dz / d : 0;
+    x = qx + nx * R0; y = qy + ny * R0; z = qz + nz * R0; hit = true;
+    if (G.herP) {   // friction: the node's motion this step against the surface's (wet: it slides, but it is dragged along)
+      const sx = lerp(G.bA[c] - G.pA[c], G.bB[c] - G.pB[c], h), sy = lerp(G.bA[c + 1] - G.pA[c + 1], G.bB[c + 1] - G.pB[c + 1], h), sz = lerp(G.bA[c + 2] - G.pA[c + 2], G.bB[c + 2] - G.pB[c + 2], h);
+      const vx = x - Q[o] - sx, vy = y - Q[o + 1] - sy, vz = z - Q[o + 2] - sz, vn = vx * nx + vy * ny + vz * nz, tx = vx - vn * nx, ty = vy - vn * ny, tz = vz - vn * nz, mu = 0.25;
+      Q[o] += tx * mu; Q[o + 1] += ty * mu; Q[o + 2] += tz * mu; x -= tx * mu * 0.5; y -= ty * mu * 0.5; z -= tz * mu * 0.5; }
+  }
+  if (hit) { P[o] = x; P[o + 1] = y; P[o + 2] = z; }
+  return hit;
+}
+/* one 60 Hz step of a group to tick k (its inputs are those of time k / 60) */
+function rpStep(G, k) {
+  const tt = k / RP_HZ, dt = RP_DT;
+  G.pA.set(G.bA); G.pB.set(G.bB); const was = G.her;
+  G.her = btAt(tt, G.bA, G.bB, G.box); G.herP = G.her && was;
+  if (G.ring) { const tg = G.ring === "thr" ? thrOpenAt(tt) : carOpenAt(tt), w = G.ring === "thr" ? 15 : 13, z = G.ring === "thr" ? 0.3 : 0.28;   // (the spring as gutS's: same weight and damping)
+    G.spr[1] = (G.spr[1] + w * w * (tg - G.spr[0]) * dt) * Math.exp(-2 * z * w * dt); G.spr[0] += G.spr[1] * dt; rpLips(G, tt); }
+  for (const s of G.list) rpStepRope(G, s, k, tt, dt);
+  RPS.steps++;
+}
+function rpStepRope(G, s, k, tt, dt) {
+  const n = s.n, P = s.sp, Q = s.sq, L = s.sl, st = s.st, g = RP_G * dt * dt;
+  rpAnchorsAt(G, s, tt, k); const pa = s.pa;
+  let kb = st[0];
+  for (let j = 1; j < n - 1; j++) { const o = j * 3; for (let c = 0; c < 3; c++) { const v = (P[o + c] - Q[o + c]) * RP_DAMP; Q[o + c] = P[o + c]; P[o + c] += v; } P[o + 1] -= g; }
+  const e = (n - 1) * 3;
+  for (let it = 0; it < RP_IT; it++) {
+    P[0] = pa[0]; P[1] = pa[1]; P[2] = pa[2]; P[e] = pa[3]; P[e + 1] = pa[4]; P[e + 2] = pa[5];
+    for (let j = 0; j < n - 1; j++) { if (j === kb) continue;
+      const o = j * 3, o2 = o + 3, dx = P[o2] - P[o], dy = P[o2 + 1] - P[o + 1], dz = P[o2 + 2] - P[o + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-9;
+      const wa = j === 0 ? 0 : 1, wb = j + 1 === n - 1 ? 0 : 1, sw = wa + wb; if (!sw) continue;
+      const f = (d - L[j]) / (d * sw) * 0.9;
+      P[o] += dx * f * wa; P[o + 1] += dy * f * wa; P[o + 2] += dz * f * wa; P[o2] -= dx * f * wb; P[o2 + 1] -= dy * f * wb; P[o2 + 2] -= dz * f * wb; }
+  }
+  // two hanging tips that come near each other are drawn together (the surface tension of the wet), and stick when they touch
+  if (kb >= 0 && !s.always && k - st[1] > 18) { const a = kb * 3, b = a + 3, dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (d < 0.07) { const f = 0.12 * (1 - d / 0.07); P[a] += dx * f; P[a + 1] += dy * f; P[a + 2] += dz * f; P[b] -= dx * f; P[b + 1] -= dy * f; P[b + 2] -= dz * f; }
+    if (d < 0.006 + 1.5 * s.r0) { kb = st[0] = -1; RPS.joins++; } }
+  const m = s.r0 * 0.8 + 0.006;
+  for (let j = 1; j < n - 1; j++) { if (G.her) rpBody(G, s, j, m); if (G.ring) rpCollar(G, s, j); }
+  // the wet's own give: past RP_YIELD a segment creeps longer (thins at constant volume); a broken half draws back toward its anchor;
+  // a whole one that was drawn out shortens again, slowly; then the breaking point: too fast a pull (elastic) or drawn too thin (ductile)
+  let worst = -1, wq = 0;
+  for (let j = 0; j < n - 1; j++) { const o = j * 3, d = Math.hypot(P[o + 3] - P[o], P[o + 4] - P[o + 1], P[o + 5] - P[o + 2]);
+    if (j === kb) continue;
+    if (kb >= 0) { L[j] += (0.42 * s.l0 - L[j]) * 0.08; continue; }
+    if (d > L[j] * RP_YIELD) L[j] += (d - L[j] * RP_YIELD) * RP_CREEP; else if (L[j] > s.l0) L[j] = Math.max(s.l0, L[j] - 0.12 * s.l0 * dt);
+    const q = Math.max(d / L[j] / s.emax, d / s.l0 / s.dmax); if (q > wq) { wq = q; worst = j; } }
+  if (kb < 0 && wq > 1 && !s.always) { kb = st[0] = worst; st[1] = k; RPS.snaps++;
+    for (const [j, b] of [[worst, 0], [worst + 1, 7]]) { const o = j * 3, D = s.dr; D[b] = P[o]; D[b + 1] = P[o + 1]; D[b + 2] = P[o + 2]; D[b + 3] = (P[o] - Q[o]) / dt; D[b + 4] = (P[o + 1] - Q[o + 1]) / dt; D[b + 5] = (P[o + 2] - Q[o + 2]) / dt; D[b + 6] = 0; } }
+  // the drips: fall, and are gone on whatever they land on (her) or after a second and a half
+  for (const b of [0, 7]) { const D = s.dr; if (D[b + 6] < 0) continue; D[b + 4] -= 9.81 * dt; D[b] += D[b + 3] * dt; D[b + 1] += D[b + 4] * dt; D[b + 2] += D[b + 5] * dt; D[b + 6] += dt;
+    if (D[b + 6] > 1.5) D[b + 6] = -1;
+    else if (G.her) { const x = D[b], y = D[b + 1], z = D[b + 2], bx = G.box; if (x > bx[0] && y > bx[1] && z > bx[2] && x < bx[3] && y < bx[4] && z < bx[5]) { const A = G.bA, B = G.bB;
+      for (let i = 0; i < BP.n; i++) { const c = i * 3; _sa.set(A[c], A[c + 1], A[c + 2]); _sb.set(B[c], B[c + 1], B[c + 2]); _sp.set(x, y, z); const l = _sb.sub(_sa), h = clamp(_sp.clone().sub(_sa).dot(l) / Math.max(1e-9, l.lengthSq()), 0, 1);
+        if (_sp.distanceTo(_sa.addScaledVector(l, h)) < BP.r[i]) { D[b + 6] = -1; break; } } } } }
+}
+/* bring a group to tick kB (and keep tick kB - 1 in G.prev): from where it is, else from its last checkpoint at or before, else from its reset */
+function rpAdvance(G, kB) {
+  kB = clamp(kB, G.k0, G.k1); const kA = Math.max(G.k0, kB - 1);
+  if (G.tick === kB && G.prevTick === kA) return;
+  btEnsure((kA - RP_CK - 2) / RP_HZ, (kB + 2) / RP_HZ);
+  let c = -1; for (const key of G.ck.keys()) if (key <= kA && key > c) c = key;
+  if (!(G.tick >= G.k0 && G.tick <= kA) || c > G.tick) {
+    if (c >= 0) { rpUnpack(G, G.ck.get(c)); G.tick = c; btAt((c - 1) / RP_HZ, G.bA, G.bB, G.box); G.her = btAt(c / RP_HZ, G.bA, G.bB, G.box); }
+    else rpReset(G);
+    RPS.resims++;
+  }
+  btEnsure(G.tick / RP_HZ, (kB + 2) / RP_HZ);
+  while (G.tick < kB) { if (G.tick === kA) { rpPack(G, G.prev); G.prevTick = kA; } rpStep(G, ++G.tick); if ((G.tick - G.k0) % RP_CK === 0 && !G.ck.has(G.tick)) G.ck.set(G.tick, rpPack(G, new Float64Array(G.sz))); }
+  if (kA === kB) { rpPack(G, G.prev); G.prevTick = kA; }
+}
+/* the window's reset: every rope laid between its anchors at t0 and settled against them (inputs held), the same every time */
+function rpReset(G) {
+  const k = G.k0, tt = k / RP_HZ; btEnsure(tt - 0.1, tt + 0.1);
+  G.her = btAt(tt, G.bA, G.bB, G.box); G.pA.set(G.bA); G.pB.set(G.bB);
+  if (G.ring) { G.spr[0] = G.ring === "thr" ? thrOpenAt(tt) : carOpenAt(tt); G.spr[1] = 0; rpLips(G, tt); }
+  for (const s of G.list) { rpAnchorsAt(G, s, tt, k); rpLay(s); }
+  const her = G.her; G.her = false; G.herP = false;
+  for (let i = 0; i < 90; i++) for (const s of G.list) rpStepRope(G, s, k, tt, RP_DT);
+  G.her = her;
+  for (const s of G.list) { s.dr[6] = s.dr[13] = -1; s.st[1] = -1e9; }
+  G.tick = k; G.ck.set(k, rpPack(G, new Float64Array(G.sz)));
+}
+/* the drawn rope at time t: interpolated between its two ticks, pinned to its anchors as the walls are this frame, kept out of her and in the walls */
+const _rpA = new V(), _rpB = new V();
+function rpDraw(G, s, f, t) {
+  const n = s.n, P = s.p, pv = G.prev, o0 = s.off, o1 = o0 + 3 * n, kbP = pv[o0 + 6 * n + (n - 1)], kb = f < 0.5 ? kbP : s.st[0], pa = s.pa, paP = o0 + 6 * n + (n - 1) + 2 + 14;
+  for (let i = 0; i < 3 * n; i++) P[i] = pv[o0 + i] + (s.sp[i] - pv[o0 + i]) * f;
+  const DL = s.dl || (s.dl = new Float32Array(n - 1)); for (let j = 0; j < n - 1; j++) { const o = j * 3; DL[j] = Math.hypot(P[o + 3] - P[o], P[o + 4] - P[o + 1], P[o + 5] - P[o + 2]); }   // (the simulated shape's segment lengths)
+  // where the pure anchors were vs where the walls have them now
+  const ax = pv[paP] + (pa[0] - pv[paP]) * f, ay = pv[paP + 1] + (pa[1] - pv[paP + 1]) * f, az = pv[paP + 2] + (pa[2] - pv[paP + 2]) * f;
+  const bx = pv[paP + 3] + (pa[3] - pv[paP + 3]) * f, by = pv[paP + 4] + (pa[4] - pv[paP + 4]) * f, bz = pv[paP + 5] + (pa[5] - pv[paP + 5]) * f;
+  s.A(_rpA); s.B(_rpB); const dax = _rpA.x - ax, day = _rpA.y - ay, daz = _rpA.z - az, dbx = _rpB.x - bx, dby = _rpB.y - by, dbz = _rpB.z - bz;
+  for (let k = 0; k < n; k++) { const u = kb >= 0 ? (k <= kb ? 0 : 1) : k / (n - 1), o = k * 3; P[o] += dax + (dbx - dax) * u; P[o + 1] += day + (dby - day) * u; P[o + 2] += daz + (dbz - daz) * u; }
+  P[0] = _rpA.x; P[1] = _rpA.y; P[2] = _rpA.z; P[(n - 1) * 3] = _rpB.x; P[(n - 1) * 3 + 1] = _rpB.y; P[(n - 1) * 3 + 2] = _rpB.z;
+  s.kb = kb; s.broken = kb >= 0; s.pin = Math.max(Math.hypot(dax, day, daz), Math.hypot(dbx, dby, dbz));
+  // radii: constant volume per segment (a segment drawn out to x times its length is 1 / sqrt(x) as thick); a foot where it meets the flesh;
+  // a broken tip comes to a point inside its bead
+  const R = s.rad, l0 = s.l0;
+  for (let k = 0; k < n; k++) { let a = 0, c = 0;
+    for (const j of [k - 1, k]) { if (j < 0 || j >= n - 1 || j === kb) continue; const o = j * 3, d = Math.hypot(P[o + 3] - P[o], P[o + 4] - P[o + 1], P[o + 5] - P[o + 2]); a += clamp(Math.sqrt(l0 / Math.max(d, 1e-4)), 0.16, 1.7); c++; }
+    R[k] = c ? s.r0 * a / c : 0; }
+  R[0] *= 1.35; R[n - 1] *= 1.35; if (n > 3) { R[1] *= 1.12; R[n - 2] *= 1.12; }
+  // pushed out of her (nodes and the middles of segments) and kept in the walls, while the segments keep their simulated lengths: a rope
+  // carried by its anchors onto her slides round her instead of being pushed out node by node to either side of a limb
+  const her = char.visible && BP.t === strandNow, hb = BP.box;
+  const near = her && !(Math.min(_rpA.x, _rpB.x) > hb[3] + 0.6 || Math.max(_rpA.x, _rpB.x) < hb[0] - 0.6 || Math.min(_rpA.y, _rpB.y) > hb[4] + 0.6 || Math.max(_rpA.y, _rpB.y) < hb[1] - 0.6 || Math.min(_rpA.z, _rpB.z) > hb[5] + 0.6 || Math.max(_rpA.z, _rpB.z) < hb[2] - 0.6);
+  for (let it = 0; it < (near ? 3 : 0); it++) {
+    strandCollide(s, P, 1, n - 2, false, true);
+    if (her) for (let j = 0; j < n - 1; j++) { if (j === kb) continue; const o = j * 3, mx = (P[o] + P[o + 3]) / 2, my = (P[o + 1] + P[o + 4]) / 2, mz = (P[o + 2] + P[o + 5]) / 2;
+      if (mx < hb[0] - 0.05 || my < hb[1] - 0.05 || mz < hb[2] - 0.05 || mx > hb[3] + 0.05 || my > hb[4] + 0.05 || mz > hb[5] + 0.05) continue;
+      _sp.set(mx, my, mz); if (bodyPushOut(_sp, Math.max(R[j], R[j + 1]) + 0.004) <= 0) continue; const dx = _sp.x - mx, dy = _sp.y - my, dz = _sp.z - mz;
+      if (j > 0) { P[o] += dx; P[o + 1] += dy; P[o + 2] += dz; } if (j + 1 < n - 1) { P[o + 3] += dx; P[o + 4] += dy; P[o + 5] += dz; } }
+    for (let j = 0; j < n - 1; j++) { if (j === kb) continue; const o = j * 3, dx = P[o + 3] - P[o], dy = P[o + 4] - P[o + 1], dz = P[o + 5] - P[o + 2], d = Math.hypot(dx, dy, dz) || 1e-9;
+      if (d <= DL[j] * 1.02) continue; const wa = j === 0 ? 0 : 1, wb = j + 1 === n - 1 ? 0 : 1, sw = wa + wb; if (!sw) continue; const ff = (d - DL[j] * 1.02) / (d * sw) * 0.8;
+      P[o] += dx * ff * wa; P[o + 1] += dy * ff * wa; P[o + 2] += dz * ff * wa; P[o + 3] -= dx * ff * wb; P[o + 4] -= dy * ff * wb; P[o + 5] -= dz * ff * wb; }
+  }
+  strandCollide(s, P, 1, n - 2, false);
+  if (kb >= 0) { R[kb] = 0; R[kb + 1] = 0; }
+}
+/* the beads of a rope: on each broken tip (it swells for a moment after the snap, the tip's own blob) and its two drips */
+const _bm = new THREE.Matrix4(), _bq = new THREE.Quaternion(), _bs = new V(), _bY = new V(0, 1, 0);
+function rpBeads(s, t, f, list) {
+  const n = s.n, P = s.p, kb = s.kb;
+  if (kb >= 0) for (const j of [kb, kb + 1]) { if (j <= 0 || j >= n - 1) continue; const r = s.r0 * 0.95; list.push(P[j * 3], P[j * 3 + 1], P[j * 3 + 2], r, r * 1.3, 0, 1, 0, ...s.col); }
+  const D = s.dr, pv = G_DRAW.prev, o = s.off + 6 * n + (n - 1) + 2;
+  for (const b of [0, 7]) { if (D[b + 6] < 0 || pv[o + b + 6] < 0) continue; const x = pv[o + b] + (D[b] - pv[o + b]) * f, y = pv[o + b + 1] + (D[b + 1] - pv[o + b + 1]) * f, z = pv[o + b + 2] + (D[b + 2] - pv[o + b + 2]) * f;
+    const vx = D[b + 3], vy = D[b + 4], vz = D[b + 5], sp = Math.hypot(vx, vy, vz) || 1, r = s.r0 * 0.8; list.push(x, y, z, r, r * (1 + Math.min(2.5, 0.25 * sp)), vx / sp, vy / sp, vz / sp, ...s.col); }
+}
+const G_DRAW = { prev: null };
+const _rr = { t: new V(), n: new V(), b: new V() }, _sUp = new V(0, 1, 0), _sX = new V(1, 0, 0);
+function writeStrand(s) {
+  const Pg = strandMesh.geometry.attributes.position.array, Ng = strandMesh.geometry.attributes.normal.array, n = s.n, p = s.p, R = s.rad;
+  for (let k = 0; k < n; k++) {
+    const o = k * 3, a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3, rad = s.vis ? R[k] : 0;
+    _rr.t.set(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]); if (_rr.t.lengthSq() < 1e-12) _rr.t.set(0, 1, 0); _rr.t.normalize();
+    _rr.n.crossVectors(_rr.t, Math.abs(_rr.t.y) > 0.9 ? _sX : _sUp).normalize(); _rr.b.crossVectors(_rr.t, _rr.n);
+    for (let j = 0; j < STR_S; j++) { const ph = (j / STR_S) * Math.PI * 2, cx = Math.cos(ph), cy = Math.sin(ph), vi = (s.v0 + k * STR_S + j) * 3;
+      const nx = _rr.n.x * cx + _rr.b.x * cy, ny = _rr.n.y * cx + _rr.b.y * cy, nz = _rr.n.z * cx + _rr.b.z * cy;
+      Pg[vi] = p[o] + nx * rad; Pg[vi + 1] = p[o + 1] + ny * rad; Pg[vi + 2] = p[o + 2] + nz * rad; Ng[vi] = nx; Ng[vi + 1] = ny; Ng[vi + 2] = nz; }
+  }
 }
 function updateStrands(t) {
   strandNow = t; if (!strandMesh) buildStrands();
+  const t0 = performance.now();
   pitGroup.updateMatrixWorld(true); throatRing.updateMatrixWorld(true); cardiaRing.updateMatrixWorld(true); stomach.updateMatrixWorld(true);
   const seek = strandLastT === null || t < strandLastT - 1e-6 || t - strandLastT > 0.25, dT = seek ? 0 : t - strandLastT; strandLastT = t;
   const steps = seek ? 0 : Math.min(6, Math.round(dT / STR_DT)), dt = steps ? dT / steps : 0;
-  for (const s of strands) {
-    let vis = SETS[s.set](t);
-    if (vis && s.set.startsWith("gut")) { s.A(_sa); s.B(_sb); const cp = cam.position; if (_sa.distanceTo(cp) < 0.5 || _sb.distanceTo(cp) < 0.5) vis = false; }   // the labyrinth's webs: none across the lens
-    const fresh = seek || (vis && !s.vis); s.vis = vis;
-    if (!vis) { if (fresh || s.wasVis !== false) writeStrand(s); s.wasVis = false; continue; }
-    s.wasVis = true;
-    s.A(s.a1); s.B(s.b1);
-    if (fresh) { layStrand(s, s.a1, s.b1); for (let k = 0; k < 45; k++) { stepStrand(s, s.a1, s.b1, 1 / 60); if (k % 9 === 8) strandCollide(s); } }
-    else for (let k = 1; k <= steps; k++) { const u = k / steps; _sa.copy(s.a0).lerp(s.a1, u); _sb.copy(s.b0).lerp(s.b1, u); stepStrand(s, _sa, _sb, dt); }
-    if (steps || fresh) strandCollide(s);
-    s.a0.copy(s.a1); s.b0.copy(s.b1);
-    writeStrand(s);
+  const beads = [];
+  // the maw's strands
+  for (const s of strands) { if (s.rope) continue;
+    const vis = SETS[s.set](t);
+    if (!vis) { if (s.vis || seek) { s.vis = false; writeStrand(s); } s.wasVis = false; continue; }
+    s.vis = true; updateMawStrand(s, t, seek, steps, dt); s.wasVis = true; writeStrand(s);
+    if (s.broken) for (const j of [STR_H - 1, STR_H]) { const r = s.r0 * 1.1; beads.push(s.p[j * 3], s.p[j * 3 + 1], s.p[j * 3 + 2], r, r * 1.3, 0, 1, 0, ...s.col); }
+  }
+  // the ropes, group by group
+  const x = t * RP_HZ, kA = Math.floor(x + 1e-9), f = x - kA; let simMs = 0;
+  for (const G of RG) {
+    const on = G.list.some((s) => SETS[s.set](t)) && t >= G.t0 && t <= G.t1;
+    if (!on) { for (const s of G.list) if (s.vis || seek) { s.vis = false; writeStrand(s); } continue; }
+    const ts = performance.now(); rpAdvance(G, kA + 1); simMs += performance.now() - ts; G_DRAW.prev = G.prev; const ff = kA + 1 > G.k1 || kA < G.k0 ? 1 : f;
+    for (const s of G.list) {
+      let vis = SETS[s.set](t);
+      if (vis && s.set.startsWith("gut")) { s.A(_sa); s.B(_sb); const cp = cam.position; if (_sa.distanceTo(cp) < 0.5 || _sb.distanceTo(cp) < 0.5) vis = false; }   // the labyrinth's webs: none across the lens
+      s.vis = vis; if (!vis) { writeStrand(s); continue; }
+      rpDraw(G, s, ff, t); writeStrand(s); rpBeads(s, t, ff, beads);
+    }
   }
   strandMesh.geometry.attributes.position.needsUpdate = true; strandMesh.geometry.attributes.normal.needsUpdate = true;
+  const nb = Math.min(beadMesh.instanceMatrix.count, beads.length / 11);
+  for (let i = 0; i < nb; i++) { const o = i * 11; beadMesh.instanceColor.setXYZ(i, beads[o + 8], beads[o + 9], beads[o + 10]); _bq.setFromUnitVectors(_bY, _sp.set(beads[o + 5], beads[o + 6], beads[o + 7])); _bm.compose(_sa.set(beads[o], beads[o + 1], beads[o + 2]), _bq, _bs.set(beads[o + 3], beads[o + 4], beads[o + 3])); beadMesh.setMatrixAt(i, _bm); }
+  beadMesh.count = nb; beadMesh.instanceMatrix.needsUpdate = true; beadMesh.instanceColor.needsUpdate = true;
+  RPS.ms = performance.now() - t0; RPS.simMs = simMs;
 }
+window.__strands = { RG, RPS, BT, strands };
