@@ -149,8 +149,6 @@ function stoRingApply(t) {
           const px = ns - gs, pz = ny - gy, q = Math.hypot(px, pz), m = stoRingLook(i0, f, Math.atan2(pz, px)) + STO_RG_GMIN;   // (never in past her outline)
           if (q < m && q > 1e-5) { ns = gs + px * m / q; ny = gy + pz * m / q; } } }
       WS[o] = sX + nu * away.x + ns * side.x; WS[o + 1] = sY + ny; WS[o + 2] = sZ + nu * away.z + ns * side.z; STO_RGP[o] = WS[o]; STO_RGP[o + 1] = WS[o + 1]; STO_RGP[o + 2] = WS[o + 2]; } }
-  // (no part of a ring nearer the lens than 0.28 m, as stoPass keeps the wall)
-  if (lens) for (let vi = 0; vi < W.nF; vi++) { if (!(NW[vi] <= 0)) continue; const o = vi * 3, ex = WS[o] - cp.x, ey = WS[o + 1] - cp.y, ez = WS[o + 2] - cp.z, d2 = ex * ex + ey * ey + ez * ez;
-    if (d2 < 0.0784) { const f = 0.28 / (Math.sqrt(d2) || 1e-3); WS[o] = cp.x + ex * f; WS[o + 1] = cp.y + ey * f; WS[o + 2] = cp.z + ez * f; } }
+}
 }
 window.__stoRing = { K: STO_RGK, G: STO_RG, W: STO_RGW, P: STO_RGP, off: stoRingOff, prof: stoRingProf, hug: stoRingHug, env: stoRingEnv, on: stoRingOn, SM: SLV_SM, skin: slvSkin, wall: stoWall, away, side, STO };   // (R&D measuring scripts)
