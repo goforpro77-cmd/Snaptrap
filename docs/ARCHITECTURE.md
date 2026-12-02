@@ -833,6 +833,21 @@ What the check found and what fixed it:
   elbow (toward ~110 deg, no further) as far as elbow and hand (`fkArm`, straight from P) need to sit in the tube, on a gentler envelope
   (3/s). Folding tighter, or drawing the shoulder in too, put her hand up by her head and the folds' wall pressed an ear out (clip_check
   35.5); a 8/s envelope made the arms themselves pop. Arms under IK are left alone.
+* **`rootFit()` / `liftFit()`** (10a, in `pose`; round 5): the maw hang's worst jerk (hips/head 50k-170k m/s^3) was the ROOT, moved per
+  frame by two passes that fought: herContain shifted her whole trunk off the funnel wall by whatever the worst capsule asked (0 -> 9 cm in
+  a frame, up to 0.4 m), and contactBody's lip lift jumped 0 -> 0.8 m in one frame when a head or knee crossed `CT_SKIP` deep under the lip
+  (`surfLift` read it as "under the ground"; 15.80, 17.53), also 0.1-0.27 m pops in the hunt (the log 10.3, the slash 12.55, the slip
+  14.0). `surfLift` is now continuous (fades in over 12 cm past `CT_SKIP`; while hanging, `ctHang`, it fades out with the depth under the
+  lip: the funnel is herContain's). The root's two corrections are taken from the pure pose instead: `fkTrunk(P)` mirrors 11b's trunk
+  capsules; `rootFit` pulls P.hip toward the funnel axis as far as the trunk needs to sit inside `gutDepth` (T_HANG - 0.35 .. T_IN - 0.3),
+  `liftFit` lifts it as far as contactBody's points need (up to T_IN - 0.3, not on the escapes). Both: the 30 Hz grid of `poseNoRoot`
+  (pose without these two), a Lipschitz envelope (`ROOT_SLOPE` 1.6 m/s; peaks padded by what the kernel shaves, the lift only by
+  `LIFT_PAD` 3 cm so she still lies ON the floor) averaged by a 9-tap bump over +-`ROOT_H` 0.12 s: position and velocity continuous,
+  seek-safe. herContain's hang shift is now 0 mm; contactBody keeps a residual of <= 5 cm. herContain's hang swings come in over
+  T_HANG - 0.2 .. T_HANG + 0.1 (they started in one frame: the right shoulder swung 33 deg). `dbg.ROOTDBG` (cb: contactBody's lift,
+  cbi: which point, hc: herContain's shift) is a tool hook. Hang p95 hip jerk 102k -> 11.7k m/s^3; flips 54 -> 34.
+  Open: the hang's left-arm IK blend (11 `applyPoseCore`: `slerp(q0, 1 - ik.w)`) pops 115-143 deg at 14.52 because the keyed overhead
+  arm and the IK solution are ~175 deg apart (mostly twist about the arm) and the shortest path switches sides as their dot crosses 0.
 * **Planted pins stay put** (10a `uncrossFeet`): a foot on a keyed pose's pin (`ik.pin`) is not pushed to "its side" of the hips as they
   turn over it (the crouch by the pack slid a planted foot ~0.2 m through the dirt).
 

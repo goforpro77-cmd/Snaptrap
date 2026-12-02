@@ -256,6 +256,7 @@ const MEASURE_SRC = `(() => {
             const tx = c.x - c2.x, ty = c.y - c2.y, tz = c.z - c2.z; if ((x - c.x) * tx + (y - c.y) * ty + (z - c.z) * tz > -0.01) return; }
         }
         if (W.name === 'funnel' && y < -3.5) return;                 // its open bottom rim: the gullet's business
+        if (W.name === 'funnel' && y > -0.02 && Math.hypot(x - G.pitGroup.position.x, z - G.pitGroup.position.z) > 1.55) return;   // on the lip / the ground past the rim (her hands gripping it): clip_all's pitEdge, not the wall below (they read as 0.1-0.3 m "outside")
         let d = (x - vx) * W.n[k * 3] + (y - vy) * W.n[k * 3 + 1] + (z - vz) * W.n[k * 3 + 2];
         if (d < 0.06) d = triSD(W, nearestK(W, x, y, z, 12), x, y, z);  // near or past the wall: measure against its triangles
         const q = r.walls[W.name]; if (d >= 0 && d < q.min) { q.min = d; q.part = N[i]; }

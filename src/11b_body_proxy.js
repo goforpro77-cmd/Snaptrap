@@ -289,7 +289,7 @@ function swingIn(bone, ids, tt, maxA, yMax = 1e9) {
   }
 }
 function herContain(tt) {
-  if (escapeAt === null && tt >= T_HANG && tt < T_IN - 0.3 && char.visible) {   // hanging in the maw: her legs and tail kick inside the funnel, not through its wall
+  if (escapeAt === null && tt >= T_HANG - 0.2 && tt < T_IN - 0.3 && char.visible) {   // hanging in the maw: her legs and tail kick inside the funnel, not through its wall
     char.updateMatrixWorld(true); const ci = (...names) => names.map((nm) => BP.part.indexOf(nm)), c0 = char.position.clone();
     for (let it = 0; it < 3; it++) {                                      // her trunk and head off the wall (what is below the lip of it)
       updateBodyProxy(); let worst = 0;
@@ -299,9 +299,10 @@ function herContain(tt) {
       char.position.addScaledVector(_hn0, 0.004 - worst); char.updateMatrixWorld(true);
     }
     ROOTDBG.hc = char.position.clone().sub(c0).toArray();
-    for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { swingIn(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0, -0.05); swingIn(L.kn, ci("shin" + s, "foot" + s), tt, 1.2, -0.05); swingIn(L.ft, ci("foot" + s), tt, 0.8, -0.05); }
-    R.tail.forEach((b, i) => swingIn(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8, -0.05));
-    for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { swingIn(A.sh, ci("upperArm" + s, "foreArm" + s), tt, 1.0, -0.05); swingIn(A.el, ci("hand" + s, "thumb" + s), tt, 1.0, -0.05); }
+    const k = sm(T_HANG - 0.2, T_HANG + 0.1, tt);                        // (the swings come in over 0.3 s, not all at once at T_HANG: the right shoulder was swung 33 deg in one frame)
+    for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { swingIn(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * k, -0.05); swingIn(L.kn, ci("shin" + s, "foot" + s), tt, 1.2 * k, -0.05); swingIn(L.ft, ci("foot" + s), tt, 0.8 * k, -0.05); }
+    R.tail.forEach((b, i) => swingIn(b, ci(...R.tail.slice(i).map((_, j) => "tail" + (i + j))), tt, 0.8 * k, -0.05));
+    for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { swingIn(A.sh, ci("upperArm" + s, "foreArm" + s), tt, 1.0 * k, -0.05); swingIn(A.el, ci("hand" + s, "thumb" + s), tt, 1.0 * k, -0.05); }
     updateBodyProxy(); return;
   }
   if (escapeAt !== null || tt < T_IN - 0.3 || tt > T_BLACK + 0.2 || !char.visible) return;
