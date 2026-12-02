@@ -528,9 +528,8 @@ What made the edges, and what now prevents them:
 
 ## The contact sleeve (12a1_sleeve.js)
 
-**On (`SLV_ON = true`)** down the gullet (`T_GULP` + 0.5 .. `T_FALL` - 0.1). Known open items: clip_check still finds her a few mm through
-it in places (tail and knees at the cardia, boots, under the open hood), the gullet's skin still creases near the sleeve's feet end and over
-her head in some frames, and gutAnim costs ~2x the sleeve-off build (see the round-2 report).
+**Off by default** (the page's "Sleeve" button, localStorage `snaptrap-sleeve` = "on"); when on, down the gullet (`T_GULP` + 0.5 ..
+`T_FALL` - 0.1). Round 3 (clean muscle rings) is described under "Round 3" below; open items there.
 
 Down the gullet the flesh is vacuum-sealed round her in contracting muscle rings by a separate, finer wall (`slvMesh`, 84 x 48 detailed,
 60 x 36 PS1) parametrised in HER body's coordinates: a tube along a smooth axis through her (head, neck, chest, hips, then straight on
@@ -567,6 +566,29 @@ A stomach version of the same tube was tried and left out: through the clench he
 lobes and fins and hid her from every lens. **The clench comes before the flood** (`T_RISE` = `T_FLOOD` + 0.7, 01_core.js): the acid stays
 low through the first crushing holds (`poolYAt`), then rises faster to the same level; the flood's captions, face beats, audio cues, pool
 rings, her flood pose term and the "Chin up" shot moved with it.
+
+### Round 3: clean muscle rings (12a1)
+* **The rings** are plain hoops fixed to the tube (no twist: the per-band lean read as a coil from outside), every `SLV_LAM` = 4 of the
+  gullet's fine rows (detailed) / 3 (PS1), both 17.7 cm, so a ring always lands on the skin's own rows (no aliasing). Each has a cos^2
+  profile down the tube (`slvRingB`, half-width `SLV_RH` = half a band: between two rings it is all membrane). Per row (`SLV.RW`, the same
+  all round her): `shape` how far the outline is the tight one (`SLV_RT` 0.5 of the profile even at rest, so the bands always show; all of
+  it at a grip), `ring` the grip x profile (the gap goes to `SLV_GR`), `taut` the membrane's tension (gap `SLV_GT` 18 mm tonic -> `SLV_GM`
+  10 mm when a ring grips: sealed onto her), and the outer skin's thickness (`SLV_TKM` 30 mm on the membrane + `SLV_BUL` 35 mm of swell
+  beside a gripping ring, `SLV_TKR` 12 mm on a ring): from outside a regular series of waists with the flesh swelling between.
+* **Two outlines** (`slvOutline`): `SLV.HR` tight (closed over +-1 spoke, rounded little), what a ring follows; `SLV.H2` the membrane:
+  `SLV_HULL` 0.85 of the way to each cross-section's convex hull (`slvHull`, a three-coins scan: the drawstring between her limbs instead of
+  a lobe at every arm, leg and tail), closed over +-2 rows and `SLV_SMI` 6 rounds of [1 2 1] along and round, never in past the outline.
+  Both relax back in over `SLV_TAU` in her body's coordinates.
+* **Shade**: the bands dark (`slvShade`), on the sleeve's vertex colours and on the tube's skin (`SLV_GSH`, per fine gullet vertex; gulPass's
+  colours multiply by it).
+* **Sampling**: one sample per cell, octant AND bone (the PS1 hip pouch, on its own bone, was outbid by body vertices farther from their
+  bones and never sampled: 25-50 mm through the sleeve on almost every PS1 step); each sample padded by `slvBonePad` (tail 14 mm, pouch and
+  feet 8 mm, + 4 mm PS1 / 2 mm detailed for the cell size).
+* **Cost**: the fit (her samples, the outline, the rings, the skin) runs on a `SLV_HZ` (30) clock of scene time and at once on a seek; on
+  the frames between, the radii as laid ride her axis as it is now (`slvPlace`, `slvGulSkinHold`; rows kept at the same arc length from her
+  head). gulPass's write pass skips its own per-spoke clamp on rings the sleeve wholly covers (`slvGulFull`, `SLV_SKIP`); a skipped ring
+  the sleeve did not lay is pushed off her (`slvSkipOut`). The skin envelopes the sleeve over each skin row's span (no chord cuts it).
+  Seek-safety: a held frame is within one 30 Hz tick of its fit, the same as playing to it up to that tick's motion (as the relax history).
 
 ## The stomach's seal (12a2_sto_sleeve.js) and the curl (10b)
 

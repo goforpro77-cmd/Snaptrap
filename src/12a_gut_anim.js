@@ -201,7 +201,8 @@ function gulPass(t, write) {
   for (let i = 0; i < rows; i++) { let m = 0; for (let d = -5; d <= 5; d++) { const q = i + d; if (q >= 0 && q < rows && NLR[q]) m = Math.max(m, 1 - sst((Math.abs(d) - 1) / 4.5)); } LW[i] = 1 - m; }
   for (let i = 0; i < rows; i++) {
     const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], dc = hyp3(cx - cp.x, cy - cp.y, cz - cp.z), kLens = gulLensK(dc, iR); if (dc < 1) { if (i < l0) l0 = i; l1 = i; }
-    const nL = NLR[i] && !(sF && slvGulFull(t, i / (rows - 1) * GUL_LEN)) ? capsAcrossPlane(cx, cy, cz, GT[i * 3], GT[i * 3 + 1], GT[i * 3 + 2], GUL_MG + 0.05) : 0;   // the capsules that cross this ring's plane (not on a ring the contact sleeve wholly covers: 12a1 lays the skin there)
+    const sk = sF && NLR[i] && slvGulFull(t, i / (rows - 1) * GUL_LEN); if (write) SLV_SKIP[i] = sk ? 1 : 0;
+    const nL = NLR[i] && !sk ? capsAcrossPlane(cx, cy, cz, GT[i * 3], GT[i * 3 + 1], GT[i * 3 + 2], GUL_MG + 0.05) : 0;   // the capsules that cross this ring's plane (not on a ring the contact sleeve wholly covers: 12a1 lays the skin there)
     // the contact surface: where each spoke leaves her (+ GUL_MG), dilated round the ring (a spoke that misses her, between her legs or past
     // her side, falls away from its neighbours' at GUL_DROP a column), so the wall lies on her silhouette without its chords cutting into her.
     // Not where the lens is (that ring stays open round it), and faded off at the tube's two open ends
