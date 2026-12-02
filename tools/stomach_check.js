@@ -16,7 +16,7 @@
               the free span's acceleration (wobble); tentacles not holding her that hover within 15 cm of her ("hover").
    usage: node tools/stomach_check.js --html build.html [--models ps1] [--t0 T_FALL] [--t1 T_BLACK] [--dt 0.0333] [--follow]
                                       [--what kin,contact,occ,seam,coil] [--rows] [--json out.json]
-   Seams default to their own windows (throat T_GULP-0.5..T_GULP+2.5, cardia T_CARDIA..T_FALL+1) when --what seam is asked alone. */
+   Seams default to their own windows (throat T_GULP-0.5..T_SQUEEZE+1.1, cardia T_CARDIA..T_FALL+1) when --what seam is asked alone. */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, t0: null, t1: null, dt: '0.0333', what: 'kin,contact,occ,coil', json: null };
@@ -173,7 +173,7 @@ const PAGE = `(() => {
   await p.evaluate(`(() => { const s = window.__st; s.start('play'); s.style('ps1'); s.S.hand = 0; s.play(false); })()`);
   await p.evaluate(PAGE);
   const T = await p.evaluate(() => window.__st.dbg.T), what = opt.what.split(','), seamOnly = what.length === 1 && what[0] === 'seam';
-  const wins = opt.t0 !== null ? [[+opt.t0, opt.t1 !== null ? +opt.t1 : T.T_BLACK]] : seamOnly ? [[T.T_GULP - 0.5, T.T_GULP + 2.5], [T.T_CARDIA, T.T_FALL + 1]] : [[T.T_FALL, T.T_BLACK]];
+  const wins = opt.t0 !== null ? [[+opt.t0, opt.t1 !== null ? +opt.t1 : T.T_BLACK]] : seamOnly ? [[T.T_GULP - 0.5, T.T_SQUEEZE + 1.1], [T.T_CARDIA, T.T_FALL + 1]] : [[T.T_FALL, T.T_BLACK]];
   const dt = +opt.dt, rows = [];
   for (const [t0, t1] of wins) {
     if (flags.follow) { await p.evaluate(`window.__st.setT(${t0 - 0.6}); window.__st.follow(true);`); }
