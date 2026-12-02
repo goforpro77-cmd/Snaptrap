@@ -437,6 +437,7 @@ function tnDraw(T, mesh, RG, k0, k1, suck0) {
       if (fit >= need) continue; fit = Math.max(fit, 0.0005);
       RR[j] = Math.min(RR[j], fit); if (h) RR[j + 1] = Math.min(RR[j + 1], fit);
     } }
+  tnSettle(T, RG, NR, k0, k0 === 0);
   const pos = mesh.geometry.attributes.position.array, nor = mesh.geometry.attributes.normal.array, tip = k1 === T.n - 1, root = k0 === 0;
   _tnN.set(0, -1, 0);
   for (let j = 0; j < NR; j++) {
@@ -463,6 +464,42 @@ function tnDraw(T, mesh, RG, k0, k1, suck0) {
   mesh.geometry.setDrawRange(0, (NR - 1) * TN_RAD * 6);
   mesh.geometry.attributes.position.needsUpdate = true; mesh.geometry.attributes.normal.needsUpdate = true;
 }
+/* what is drawn settles after the projected rings like heavy flesh: each ring off her follows its projected place on a critically damped
+   spring (stiffer while the span is really going somewhere: the spring's rate rises with the target's own smoothed speed, so a strike
+   does not lag, while the frame-to-frame scatter of the contacts, her shaking limbs at the coil, the wall's pulses, is filtered out),
+   one pass of [1 2 1] along it takes out kinks, and then it is put clear of her and inside the wall once more (small moves now: it is
+   next to where the projection put it). Rings wound on her, the root's and the two either side of the coil are drawn exactly where the
+   projection put them. The radius follows the fit: down at once, back up over ~0.12 s. Reset on a seek (seek-safe as the rope is). */
+const TN_W0 = 13, TN_W1 = 34, TN_WV = 9;                                    // spring rate (rad/s) at rest .. at speed; per m/s of the target's speed
+let tnDt = 0, tnReset = true;
+function tnSettle(T, RG, NR, k0, root) {
+  const C = RG.c, RR = RG.r, WW = RG.w;
+  if (!RG.fx || RG.fx.length < NR * 3) { RG.fx = new Float32Array(NR * 3); RG.fv = new Float32Array(NR * 3); RG.fp = new Float32Array(NR * 3); RG.ft = new Float32Array(NR * 3); RG.fr = new Float32Array(NR); RG.fb = new Float32Array(NR); RG.fn = -1; }
+  const X = RG.fx, Vv = RG.fv, Pp = RG.fp, Vt = RG.ft, FR = RG.fr, B = RG.fb, dt = tnDt, reset = tnReset || !T.drawn || RG.fn !== NR || !(dt > 0);
+  // how exactly each ring is drawn where the projection put it (1: wound on her, at the root, next to the coil)
+  for (let j = 0; j < NR; j++) { const kf = k0 + j / TN_SUB; let b = clamp((WW[j] - 0.15) / 0.35, 0, 1); if (root) b = Math.max(b, 1 - clamp((kf - 1) / 1.5, 0, 1)); B[j] = b; }
+  for (let j = 0; j < NR; j++) if (WW[j] > 0.5) for (let q = 1; q <= 2 * TN_SUB; q++) { const f = 1 - q / (2 * TN_SUB + 1); if (j - q >= 0) B[j - q] = Math.max(B[j - q], f); if (j + q < NR) B[j + q] = Math.max(B[j + q], f); }
+  if (reset) { RG.fn = NR; X.set(C.subarray(0, NR * 3)); Pp.set(C.subarray(0, NR * 3)); Vv.fill(0); Vt.fill(0); for (let j = 0; j < NR; j++) FR[j] = RR[j]; return; }
+  const ns = Math.max(1, Math.ceil(dt / (1 / 120) - 1e-6)), h = dt / ns, ka = 1 - Math.exp(-dt / 0.06);
+  for (let j = 0; j < NR; j++) { const o = j * 3;
+    let sp = 0; for (let c = 0; c < 3; c++) { Vt[o + c] += ((C[o + c] - Pp[o + c]) / dt - Vt[o + c]) * ka; Pp[o + c] = C[o + c]; sp += Vt[o + c] * Vt[o + c]; }
+    const w = Math.min(TN_W1, TN_W0 + TN_WV * Math.sqrt(sp));
+    for (let s = 0; s < ns; s++) for (let c = 0; c < 3; c++) { const a = w * w * (C[o + c] - X[o + c]) - 2 * w * Vv[o + c]; Vv[o + c] += a * h; X[o + c] += Vv[o + c] * h; }
+    if (B[j] >= 1) { for (let c = 0; c < 3; c++) { Vv[o + c] = Vt[o + c]; X[o + c] = C[o + c]; } }
+  }
+  // drawn: the spring's place, eased into the exact one where it must be; one pass of smoothing along the free span
+  const Q = tnSettle.q.length >= NR * 3 ? tnSettle.q : (tnSettle.q = new Float32Array(NR * 3 + 96));
+  for (let j = 0; j < NR * 3; j++) { const b = B[(j / 3) | 0]; Q[j] = X[j] + (C[j] - X[j]) * b; }
+  for (let j = 0; j < NR; j++) { const o = j * 3, f = j > 0 && j < NR - 1 ? 0.25 * (1 - B[j]) : 0; for (let c = 0; c < 3; c++) C[o + c] = Q[o + c] + (f > 0 ? f * (Q[o - 3 + c] + Q[o + 3 + c] - 2 * Q[o + c]) : 0); }
+  // clear of her and inside the wall again; the radius as the fit allows it there
+  const kd = 1 - Math.exp(-dt / 0.12);
+  for (let j = 0; j < NR; j++) { const o = j * 3; let r = RR[j];
+    if (B[j] < 1) { const kf = k0 + j / TN_SUB, wallToo = kf > 2.5 || k0 > 0;
+      tnPushHard(C, o, r + TN_GAP * 0.5);
+      if (wallToo && tnClampWall(C, o, r + 0.005, true)) { const sd = bodySD(C[o], C[o + 1], C[o + 2]); if (sd < r + 0.0015) r = Math.max(0.0005, Math.min(r, sd - 0.0015)); } }
+    FR[j] = Math.min(RR[j], FR[j] + (RR[j] - FR[j]) * kd, r); RR[j] = Math.max(0.0005, B[j] >= 1 ? RR[j] : FR[j]); }
+}
+tnSettle.q = new Float32Array(96 * 3);
 tnDraw.m = new Float32Array(3); tnDraw.t = new Uint8Array(96); tnDraw.g = new Float32Array(96); tnDraw.h = new Uint8Array(96); tnDraw.g2 = new Float32Array(96);
 function tnCap(m, T, k, sgn) {                                               // the cut face: a disc of pale pith
   const o = k * 3, o2 = (k - sgn) * 3, P = T.p; _tn0.set(P[o] - P[o2], P[o + 1] - P[o2 + 1], P[o + 2] - P[o2 + 2]); if (_tn0.lengthSq() < 1e-12) _tn0.set(0, 1, 0); _tn0.normalize();
@@ -481,7 +518,7 @@ function tentAnim(t) {
   tnWallGrid();                                                               // collisions are against the wall as it is DRAWN this frame (its triangles), after the soft body's last clamp
   tnSight();
   const key = String(escapeAt) + branch, dt = tnLast === null ? 1 : t - tnLast, reset = tnLast === null || dt < 0 || dt > 0.25 || key !== tnKey;
-  tnLast = t; tnKey = key;
+  tnLast = t; tnKey = key; tnDt = reset ? 0 : dt; tnReset = reset;
   let steps = 0;
   if (!reset) { tnAcc += dt; steps = Math.min(8, Math.floor(tnAcc / TN_H)); tnAcc -= steps * TN_H; if (tnAcc > TN_H) tnAcc = 0; } else tnAcc = 0;
   let suck0 = 0;
