@@ -409,7 +409,7 @@ const _ikA = new V(), _ikB = new V(), _ikQ = new THREE.Quaternion(), _ikM = new 
 function armIK(A, target, hint) {
   A.sh.rotation.set(0, 0, 0); A.el.rotation.set(0, 0, 0); A.sh.updateWorldMatrix(true, false);
   const sh = A.sh.getWorldPosition(_ikA), d = _ikB.copy(target).sub(sh);
-  const D = clamp(d.length(), 0.05, ARM_UP + ARM_LO - 0.005); d.normalize();
+  const D = clamp(d.length(), 0.14, ARM_UP + ARM_LO - 0.005); d.normalize();   // (0.14: the elbow folds at most 150 deg)
   const cosA = clamp((ARM_UP * ARM_UP + D * D - ARM_LO * ARM_LO) / (2 * ARM_UP * D), -1, 1), alpha = Math.acos(cosA);
   const cosG = clamp((ARM_UP * ARM_UP + ARM_LO * ARM_LO - D * D) / (2 * ARM_UP * ARM_LO), -1, 1), bend = Math.PI - Math.acos(cosG);
   const n = hint.clone().addScaledVector(d, -hint.dot(d)); if (n.lengthSq() < 1e-5) n.set(0, 1, 0).addScaledVector(d, -d.y); n.normalize();

@@ -67,7 +67,7 @@ const escGait = () => { const k = escapeAt + branch; if (_escGk !== k) { _escGk 
   _escG.start = Object.assign([-1, 1].map((sg) => A2.clone().addScaledVector(away, -0.12 + 0.1 * sg).addScaledVector(rightOf(awayYaw), sg * 0.1).setY(FOOT_Y)), { yaw: awayYaw });   // she comes up onto her feet under her hips
   const endH = escRunHip(A2, 2.6); _escG.end = Object.assign([-1, 1].map((s) => endH.clone().addScaledVector(rightOf(awayYaw), s * 0.11).setY(FOOT_Y)), { yaw: awayYaw }); _escG.tEnd = escapeAt + 1.4 + 2.2; }
   return _escG; };
-function setFoot(P, i, f, w, flat = 1) { const ik = { p: f.p, w, hint: fwdOf(P.yaw), yaw: f.yaw, pitch: f.pitch || 0, flat }; if (i) P.ikFootR = ik; else P.ikFootL = ik; }
+function setFoot(P, i, f, w, flat = 1) { const ik = { p: f.p, w, hint: fwdOf(P.yaw), yaw: f.yaw, pitch: f.pitch || 0, flat, pin: f.pin || 0 }; if (i) P.ikFootR = ik; else P.ikFootL = ik; }
 /* the hips can only be as high as the planted legs reach: this is what makes the walk bob and settle into each step */
 function hipReach(P, feet, k = 0.035, wt = 1) {
   const r = rightOf(P.yaw); let m = Infinity;
@@ -86,11 +86,11 @@ function feetLayer(P, t) {
   if (t < T_GEAR + 0.6) {                                                  // the walk in, then a settling step into the crouch by the pack
     const g = walkGait(), F2 = [0, 1].map((i) => gaitFoot(g, i, t));
     if (t > T_GEAR - 0.1) { const pins = pinsAt(T_GEAR + 0.9);
-      F2.forEach((f, i) => { const u = sm(T_GEAR - 0.05 + 0.18 * i, T_GEAR + 0.28 + 0.18 * i, t); f.p = f.p.clone().lerp(pins[i], u); f.p.y += 0.07 * Math.sin(Math.PI * u); f.yaw = lerp(f.yaw, pins.yaw, u); f.pitch *= 1 - u; f.flat = 1 - u; }); }
+      F2.forEach((f, i) => { const u = sm(T_GEAR - 0.05 + 0.18 * i, T_GEAR + 0.28 + 0.18 * i, t); f.p = f.p.clone().lerp(pins[i], u); f.p.y += 0.07 * Math.sin(Math.PI * u); f.yaw = lerp(f.yaw, pins.yaw, u); f.pitch *= 1 - u; f.flat = 1 - u; f.pin = u; }); }
     F2.forEach((f, i) => setFoot(P, i, f, 1, f.flat ?? 1)); hipReach(P, F2, 0.035, 1 - sm(T_GEAR - 0.15, T_GEAR + 0.05, t));
     return;
   }
-  if (t < T_SEE + 0.2) { const pins = pinsAt(T_GEAR + 0.9); pins.forEach((p, i) => setFoot(P, i, { p, yaw: pins.yaw }, 1, 0)); return; }
+  if (t < T_SEE + 0.2) { const pins = pinsAt(T_GEAR + 0.9); pins.forEach((p, i) => setFoot(P, i, { p, yaw: pins.yaw, pin: 1 }, 1, 0)); return; }
   if (t < T_BURST) {                                                       // up, turn, creep to the hole, kneel
     const g = creepGait(), F2 = [0, 1].map((i) => gaitFoot(g, i, t)); const flat = sm(T_SEE + 0.2, T_SEE + 0.5, t) * (1 - sm(T_KNEEL - 0.15, T_KNEEL + 0.3, t));
     F2.forEach((f, i) => setFoot(P, i, f, 1, flat)); hipReach(P, F2, 0.035, sm(T_SEE + 0.3, T_SEE + 0.6, t) * (1 - sm(T_KNEEL - 0.2, T_KNEEL, t))); return;
@@ -266,16 +266,86 @@ const FEET_SEP = 0.17;
 function uncrossFeet(P) {
   const L = P.ikFootL, Rr = P.ikFootR, r = rightOf(P.yaw);
   for (const [F, sg] of [[L, -1], [Rr, 1]]) { if (!F || F.w <= 0) continue;   // and each on its own side of her hips (scooted in under her, a foot went into the other thigh)
-    const s = sg * F.p.clone().sub(P.hip).dot(r); if (s < 0.07) F.p = F.p.clone().addScaledVector(r, sg * (0.07 - s) * F.w); }
+    const s = sg * F.p.clone().sub(P.hip).dot(r); if (s < 0.07) F.p = F.p.clone().addScaledVector(r, sg * (0.07 - s) * F.w * (1 - (F.pin || 0))); }   // (not a foot planted on a pin: those are a keyed pose's own feet, and the push slid them through the dirt as her hips turned over them)
   if (!L || !Rr || L.w <= 0 || Rr.w <= 0) return;
   const s = Rr.p.clone().sub(L.p).dot(r); if (s >= FEET_SEP) return;
-  const d = (FEET_SEP - s) / 2 * Math.min(L.w, Rr.w);
-  L.p = L.p.clone().addScaledVector(r, -d); Rr.p = Rr.p.clone().addScaledVector(r, d);
+  const fL = 1 - (L.pin || 0), fR = 1 - (Rr.pin || 0), fs = fL + fR; if (fs < 1e-4) return;   // the free foot makes the room; a pinned one stays put
+  const d = (FEET_SEP - s) * Math.min(L.w, Rr.w) * Math.max(fL, fR);
+  L.p = L.p.clone().addScaledVector(r, -d * fL / fs); Rr.p = Rr.p.clone().addScaledVector(r, d * fR / fs);
+}
+/* hanging in the maw (Act III) her kicks are keyed in the open: a thigh flexed 45-85 deg put the knee and boot into the funnel wall, and
+   herContain (11b) swung the thigh back to hanging and, on frames where a different capsule was the worst, folded the knee through itself
+   (to 245 deg): the legs popped between the two every few frames. Here each leg's kick is eased, from P alone (fkLeg), just as far as its
+   knee and ankle need to sit inside the funnel's rest profile: first the thigh toward hanging (u 0..1), then, if the boot still does not
+   fit, the knee toward straight (u 1..2). The need is sampled on a fixed 30 Hz grid of the keyed pose (poseCore: a pure function of time)
+   and taken as a Lipschitz envelope (max over the grid of u_k - FIT_SLOPE |t - t_k|), so the easing can never change faster than
+   ~0.25 s from free to straight: no pops, seek-safe; herContain is left with millimetres. */
+const FIT_R = [0.06, 0.055], FIT_DT = 1 / 30, FIT_SLOPE = 8, FIT_K = 8, _fitC = new Map();
+const fitOn = (t) => escapeAt === null && t >= T_HANG - 0.3 && t < T_IN - 0.3;
+function fitNeed(P, t, i) {                                               // u in 0..2 for leg i of pose P at time t
+  const hk = i ? "rHip" : "lHip", kk = i ? "rKnee" : "lKnee", h0 = P[hk], k0 = P[kk], k1 = Math.min(k0, 0.3);
+  const bad = (h, k) => { P[hk] = h; P[kk] = k; const L = fkLeg(P, i); let m = 1; [L.knee, L.ankle].forEach((p, j) => { if (p.y < -0.05) m = Math.min(m, gutDepth(p.x, p.y, p.z, t) - FIT_R[j]); }); return m < 0; };
+  const least = (f) => { if (!f(0)) return 0; let lo = 0, hi = 1; for (let k = 1; k <= 16; k++) { if (!f(k / 16)) { hi = k / 16; break; } lo = k / 16; } if (lo >= 1) return 1;
+    for (let it = 0; it < 5; it++) { const mid = 0.5 * (lo + hi); if (f(mid)) lo = mid; else hi = mid; } return hi; };
+  let u = least((s) => bad(lerp(h0, 0, s), k0)); if (u >= 1) u = 1 + least((s) => bad(0, lerp(k0, k1, s)));
+  P[hk] = h0; P[kk] = k0; return u;
+}
+function fitGrid(n) {
+  if (_fitC.has(n)) return _fitC.get(n);
+  const tk = n * FIT_DT, r = fitOn(tk) ? (() => { const P = poseCore(tk); lifeLayer(P, tk); return [fitNeed(P, tk, 0), fitNeed(P, tk, 1)]; })() : [0, 0];
+  if (_fitC.size > 4000) _fitC.clear(); _fitC.set(n, r); return r;
+}
+function funnelFit(P, t) {
+  if (!fitOn(t)) return;
+  const w = sm(T_HANG - 0.3, T_HANG, t) * (1 - sm(T_IN - 0.55, T_IN - 0.3, t)); if (w <= 0) return;
+  const n0 = Math.round(t / FIT_DT), u = [0, 0];
+  for (let k = -FIT_K; k <= FIT_K; k++) { const g = fitGrid(n0 + k), d = FIT_SLOPE * Math.abs(t - (n0 + k) * FIT_DT); u[0] = Math.max(u[0], g[0] - d); u[1] = Math.max(u[1], g[1] - d); }
+  for (const i of [0, 1]) { const hk = i ? "rHip" : "lHip", kk = i ? "rKnee" : "lKnee", sh = Math.min(1, u[i]) * w, sk = Math.max(0, u[i] - 1) * w;
+    P[hk] = lerp(P[hk], 0, sh); P[kk] = lerp(P[kk], Math.min(P[kk], 0.3), sk); }
+}
+/* the same down the gullet and the labyrinth for her arms (T_SQUEEZE..T_CARDIA, the sphincters' holds excluded): herContain only knows
+   the tube's core, so an arm keyed out into a side chamber's mouth (the pocket) or straight up the wall was swung back in by a different
+   amount each frame (the elbow 49 -> -3 -> 53 -> 83 deg within 0.2 s, the hand flapping 25 cm, the wall wrapping it). Each arm's reach is
+   eased at the elbow (folding toward ~110 deg, no further: folded tighter, or drawn in at the shoulder too, her hand came up by her head
+   and the folds' wall pressed an ear out) as far as elbow and hand (fkArm, straight from P) need to sit in the tube: the same 30 Hz grid,
+   a gentler Lipschitz envelope (3/s). What is left is herContain's, by a few cm. An arm under IK is left alone. */
+const AFIT_R = 0.06, AFIT_SLOPE = 3, AFIT_K = 11, _afC = new Map(),   // (a gentler envelope than the legs': ~0.33 s per stage, the arms are in shot)
+      _afQ = new THREE.Quaternion(), _afQ2 = new THREE.Quaternion(), _afE = new THREE.Euler();
+const afitOn = (t) => escapeAt === null && t >= T_SQUEEZE - 0.2 && t < T_CARDIA;
+function fkArm(P, i) {                                                     // elbow and hand of arm i (0 left) straight from P, as applyPose sets them
+  const q = bodyQ(P, _afQ).multiply(_afQ2.setFromAxisAngle(_Y, P.twist || 0)), sp = new V(0, 0.15, 0).applyQuaternion(q).add(P.hip);
+  q.multiply(_afQ2.setFromEuler(_afE.set(P.spine, P.spineY || 0, P.spineZ || 0)));
+  const s = i ? 1 : -1, sh = new V(s * 0.19, 0.35, 0).applyQuaternion(q).add(sp), S = i ? P.rSh : P.lSh;
+  q.multiply(_afQ2.setFromEuler(_afE.set(S[0], 0, S[1] + s * 0.2)));
+  const el = new V(0, -ARM_UP, 0).applyQuaternion(q).add(sh); q.multiply(_afQ2.setFromAxisAngle(_xA, i ? P.rEl : P.lEl));
+  return { el, hand: new V(0, -ARM_LO, 0).applyQuaternion(q).add(el) };
+}
+function leastFit(f) { if (!f(0)) return 0; let lo = 0, hi = 1; for (let k = 1; k <= 16; k++) { if (!f(k / 16)) { hi = k / 16; break; } lo = k / 16; } if (lo >= 1) return 1;
+  for (let it = 0; it < 5; it++) { const mid = 0.5 * (lo + hi); if (f(mid)) lo = mid; else hi = mid; } return hi; }
+function armNeed(P, t, i) {
+  if (i ? P.ikR : P.ikL) return 0;
+  const ek = i ? "rEl" : "lEl", e0 = P[ek], e1 = Math.min(e0, -1.9);
+  const bad = () => { const A = fkArm(P, i); return gutDepth(A.el.x, A.el.y, A.el.z, t) < AFIT_R || gutDepth(A.hand.x, A.hand.y, A.hand.z, t) < AFIT_R; };
+  let u = leastFit((x) => { P[ek] = lerp(e0, e1, x); return bad(); });
+  P[ek] = e0; return u;
+}
+function armGrid(n) {
+  if (_afC.has(n)) return _afC.get(n);
+  const tk = n * FIT_DT, r = afitOn(tk) ? (() => { const P = poseCore(tk); lifeLayer(P, tk); return [armNeed(P, tk, 0), armNeed(P, tk, 1)]; })() : [0, 0];
+  if (_afC.size > 4000) _afC.clear(); _afC.set(n, r); return r;
+}
+function armFit(P, t) {
+  if (!afitOn(t)) return;
+  const w = sm(T_SQUEEZE - 0.2, T_SQUEEZE, t) * (1 - sm(T_CARDIA - 0.25, T_CARDIA, t)); if (w <= 0) return;
+  const n0 = Math.round(t / FIT_DT), u = [0, 0];
+  for (let k = -AFIT_K; k <= AFIT_K; k++) { const g = armGrid(n0 + k), d = AFIT_SLOPE * Math.abs(t - (n0 + k) * FIT_DT); u[0] = Math.max(u[0], g[0] - d); u[1] = Math.max(u[1], g[1] - d); }
+  for (const i of [0, 1]) { if (i ? P.ikR : P.ikL) continue; const ek = i ? "rEl" : "lEl", a = Math.min(1, u[i]) * w;
+    P[ek] = lerp(P[ek], Math.min(P[ek], -1.9), a); }
 }
 function pose(t) {
   const P = poseRaw(t);
   blendJumps(P, t); overlapLayer(P, t); logLayer(P, t);
-  feetLayer(P, t); uncrossFeet(P); handLayer(P, t); lifeLayer(P, t); lookLayer(P, t);
+  feetLayer(P, t); uncrossFeet(P); handLayer(P, t); lifeLayer(P, t); lookLayer(P, t); funnelFit(P, t); armFit(P, t);
   const r = Math.hypot(P.hip.x - PIT.x, P.hip.z - PIT.z); P.ground = r > RIM + 0.2 && P.hip.y > 0;
   return P;
 }
@@ -285,7 +355,7 @@ const _lkA = new V(), _lkB = new V(), _lkM = new THREE.Matrix4(), _lkQ = new THR
 function legIK(L, target, hint) {
   L.hp.rotation.set(0, 0, 0); L.kn.rotation.set(0, 0, 0); L.hp.updateWorldMatrix(true, false);
   const hp = L.hp.getWorldPosition(_lkA), d = _lkB.copy(target).sub(hp);
-  const D = clamp(d.length(), 0.05, LEG_UP + LEG_LO - 0.004); d.normalize();
+  const D = clamp(d.length(), 0.182, LEG_UP + LEG_LO - 0.004); d.normalize();   // (0.182: the knee folds at most 155 deg; a target closer in is left short)
   const alpha = Math.acos(clamp((LEG_UP * LEG_UP + D * D - LEG_LO * LEG_LO) / (2 * LEG_UP * D), -1, 1));
   const bend = Math.PI - Math.acos(clamp((LEG_UP * LEG_UP + LEG_LO * LEG_LO - D * D) / (2 * LEG_UP * LEG_LO), -1, 1));
   const fp = hint.clone().addScaledVector(d, -hint.dot(d)); if (fp.lengthSq() < 1e-6) fp.set(0, 0, 1).addScaledVector(d, -d.z); fp.normalize();
@@ -323,14 +393,62 @@ function legIKPass(P, t) {
     const a = L.ft.getWorldPosition(new V());
     if (Math.hypot(a.x - PIT.x, a.z - PIT.z) < RIM + 0.15) return;
     if (a.y < FOOT_Y - 0.004) { a.y = FOOT_Y; const f0 = L.ft.quaternion.clone(); legIK(L, a, fwdOf(P.yaw).add(new V(0, 0.2, 0))); L.ft.quaternion.copy(f0); L.ft.updateWorldMatrix(true, false); }
-    for (const s of _sole) {                                               // tip the foot so neither toe nor heel is under the ground
-      const p = s.clone().applyMatrix4(L.ft.matrixWorld); if (p.y >= 0) continue;
-      L.ft.rotateX((s.z > 0 ? -1 : 1) * Math.asin(clamp(-p.y / Math.abs(s.z), 0, 0.9))); L.ft.updateWorldMatrix(true, false);
-    }
+    soleTip(L);
   });
   selfPass(P, t);
   contactPass(P, t);
   if (escapeAt !== null || t < T_IN) { legsApart(P); contactPass(P, t); }   // the floor may have pushed them together, and apart may be into the log
+  jointLimits();
+  if (P.ground) for (const L of legs) { const a = wpt(L.ft); if (Math.hypot(a.x - PIT.x, a.z - PIT.z) >= RIM + 0.15) soleTip(L); }   // the ground has the last word over the ankle's range
+}
+function soleTip(L) {                                                      // tip the foot so neither toe nor heel is under the ground
+  L.ft.updateWorldMatrix(true, false);
+  for (const s of _sole) {
+    const p = s.clone().applyMatrix4(L.ft.matrixWorld); if (p.y >= 0) continue;
+    L.ft.rotateX((s.z > 0 ? -1 : 1) * Math.asin(clamp(-p.y / Math.abs(s.z), 0, 0.9))); L.ft.updateWorldMatrix(true, false);
+  }
+}
+/* ---------- jointLimits(): the last word on every frame's limbs (runs at the end of legIKPass, so on every applyPose; a pure function
+   of the bones as posed). The swing passes above (contactPass, selfPass, the IK's slerps) turn a bone about whatever axis gets a point
+   clear, and the keyed + IK poses can ask for more than a body bends: the scramble's deep squat folded the flat-planted feet back along
+   the shins (to 160 deg), wall and floor swings bent knees and elbows sideways. Here, softly (each limit is approached on a tanh, so a
+   pose running into it slows rather than stops):
+     knee / elbow   hinge only: the bend about the hinge axis kept in [-3, 155] deg (knee) / [-3, 150] deg (elbow), what is off the hinge
+                    kept within 10 / 12 deg
+     ankle          the foot against the shin: pitch -42 (toes up: a deep squat, heels down) .. +55 (toes down), turn +-28, roll +-25 deg
+     wrist          within a 70 deg cone of straight (only the machete swing turns the hand)
+     tail           each bone within 50 deg of the one before (the wet tail in the gullet kinked to 160)
+   It runs again after herContain (13_vines.js hook), whose swings into the gut bend about any axis, bar the tail; and down the gullet
+   (SECG.on) the tail is left to the walls altogether: straightened there, it lay differently against the wall and the drape round it
+   came sharper (wave_check 24.17: 111 -> 128 deg).
+   ---------- */
+const _jlE = new THREE.Euler(0, 0, 0, "YXZ"), _jlQ = new THREE.Quaternion(), _jlT = new THREE.Quaternion(), _jlI = new THREE.Quaternion();
+const softLim = (x, lo, hi, k = 0.12) => { if (x > hi - k) return hi - k + k * Math.tanh((x - hi + k) / k); if (x < lo + k) return lo + k - k * Math.tanh((lo + k - x) / k); return x; };
+function hingeLimit(b, lo, hi, off) {                                      // b's local rotation -> twist about x (the hinge) in [lo, hi] times a swing of at most off
+  const q = b.quaternion; let w = q.w, x = q.x; if (w < 0) { w = -w; x = -x; }
+  const ang = 2 * Math.atan2(x, w); _jlT.setFromAxisAngle(_xA, ang);
+  const sw = _jlQ.copy(q).multiply(_jlI.copy(_jlT).invert()); if (sw.w < 0) { sw.x = -sw.x; sw.y = -sw.y; sw.z = -sw.z; sw.w = -sw.w; }
+  const sa = 2 * Math.acos(Math.min(1, sw.w)), sl = sa > 1e-6 ? off * Math.tanh(sa / off) : 0;
+  const a2 = softLim(ang, lo, hi); if (Math.abs(a2 - ang) < 1e-5 && Math.abs(sl - sa) < 1e-5) return false;
+  if (sa > 1e-6) sw.slerp(_jlI.identity(), 1 - sl / sa);
+  q.copy(sw).multiply(_jlT.setFromAxisAngle(_xA, a2)); return true;
+}
+function jointLimits(tail = true) {
+  const D2R = Math.PI / 180; let ch = false;
+  for (const L of [R.legL, R.legR]) {
+    ch = hingeLimit(L.kn, -3 * D2R, 155 * D2R, 10 * D2R) || ch;
+    _jlE.setFromQuaternion(L.ft.quaternion, "YXZ");
+    const px = softLim(_jlE.x, -42 * D2R, 55 * D2R), py = softLim(_jlE.y, -28 * D2R, 28 * D2R), pz = softLim(_jlE.z, -25 * D2R, 25 * D2R);
+    if (Math.abs(px - _jlE.x) + Math.abs(py - _jlE.y) + Math.abs(pz - _jlE.z) > 1e-5) { L.ft.quaternion.setFromEuler(_jlE.set(px, py, pz, "YXZ")); ch = true; }
+  }
+  for (const A of [R.armL, R.armR]) {
+    ch = hingeLimit(A.el, -150 * D2R, 3 * D2R, 12 * D2R) || ch;
+    const q = A.hand.quaternion, a = 2 * Math.acos(Math.min(1, Math.abs(q.w))), lim = 70 * D2R; if (a > lim - 0.12) { const a2 = softLim(a, -1, lim); q.slerp(_jlI.identity(), 1 - a2 / a); ch = true; }
+  }
+  if (tail && !SECG.on) for (let i = 1; i < R.tail.length; i++) {                      // the tail curls, it does not kink: each bone within 50 deg of the last
+    const q = R.tail[i].quaternion, a = 2 * Math.acos(Math.min(1, Math.abs(q.w))), lim = 50 * D2R; if (a > lim - 0.12) { const a2 = softLim(a, -1, lim); q.slerp(_jlI.identity(), 1 - a2 / a); ch = true; } }
+  if (ch) char.updateMatrixWorld(true);
+  return ch;
 }
 /* ---------- contactPass(P, t): nothing of her goes into the clearing floor or the log. Runs last in legIKPass (so on every applyPose,
    a pure function of the pose). Her hips, chest and head (and knees, which carry her when she kneels) lift the whole body onto the

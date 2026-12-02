@@ -29,21 +29,28 @@ function applyPoseCore(P, t, noFace) {   // (noFace: 12b's body track poses her 
   char.position.copy(P.hip);
   char.rotation.set(P.pitch, P.yaw, P.roll);
   SEC_REST.forEach((b) => b.quaternion.copy(b.userData.rest0));
-  R.spine.rotation.x = P.spine;
+  R.spine.rotation.set(P.spine, P.spineY || 0, P.spineZ || 0);
   R.head.rotation.set(P.headX, P.headY, P.headZ);
   R.armL.sh.rotation.set(P.lSh[0], 0, P.lSh[1] - 0.2); R.armR.sh.rotation.set(P.rSh[0], 0, P.rSh[1] + 0.2);
-  R.pelvis.rotation.y = P.twist || 0;
-  const flutter = (0.05 + 0.12 * P.flail) * Math.sin(t * (6 + 5 * P.flail));
+  /* every joint is written whole, every frame: a swing pass (contactPass, selfPass, herContain, the IK) turns a bone's quaternion, three
+     re-derives its Euler, and writing one Euler component after that kept the others from the swing. The elbows and the left hand kept
+     the machete / wall swings for the rest of the film (and a seek did not), and with the stomach's roll (twist = pi) the pelvis's
+     stale x = z = pi flipped her 180 degrees every few frames. */
+  R.pelvis.rotation.set(0, P.twist || 0, 0); R.neck.quaternion.identity(); R.armL.hand.quaternion.identity(); R.armR.hand.quaternion.identity();
+  /* the flutter, the hair's sway and the tail's lash speed up as she flails: a cross-fade between a slow and a fast oscillator, never
+     sin(t x rate(flail)), whose phase raced at t x d(rate)/dt (hundreds of rad/s by t ~ 50 s) whenever flail moved: the tail whipped */
+  const fw = clamp(P.flail, 0, 1), osc = (f0, f1, ph) => lerp(Math.sin(t * f0 + ph), Math.sin(t * f1 + ph), fw);
+  const flutter = (0.05 + 0.12 * P.flail) * osc(6, 11, 0);
   R.coatF.rotation.set(-0.08 * P.pitch + flutter * 0.6, 0, -0.1 * P.flail); R.coatB.rotation.set(-0.08 * P.pitch - flutter * 0.5, 0, 0.1 * P.flail);
-  R.armL.el.rotation.x = P.lEl; R.armR.el.rotation.x = P.rEl;
-  R.legL.hp.rotation.x = P.lHip; R.legR.hp.rotation.x = P.rHip; R.legL.kn.rotation.x = P.lKnee; R.legR.kn.rotation.x = P.rKnee;
-  R.legL.ft.rotation.x = -P.lKnee * 0.5 + 0.6 * P.crouchKnee; R.legR.ft.rotation.x = -P.rKnee * 0.5 + 0.6 * P.crouchKnee;
+  R.armL.el.rotation.set(P.lEl, 0, 0); R.armR.el.rotation.set(P.rEl, 0, 0);
+  R.legL.hp.rotation.set(P.lHip, 0, 0); R.legR.hp.rotation.set(P.rHip, 0, 0); R.legL.kn.rotation.set(P.lKnee, 0, 0); R.legR.kn.rotation.set(P.rKnee, 0, 0);
+  R.legL.ft.rotation.set(softLim(-P.lKnee * 0.5 + 0.6 * P.crouchKnee, -0.45, 1.2), 0, 0); R.legR.ft.rotation.set(softLim(-P.rKnee * 0.5 + 0.6 * P.crouchKnee, -0.45, 1.2), 0, 0);   // (a free foot is not cocked up past ~26 deg however bent the knee: hanging in the gut and the stomach they were held at 40)
   const tot = P.pitch + P.spine + P.headX;
   // hair locks: the analytic sway the springs chase
-  R.hair.forEach((h, i) => { const ph = t * (4 + 6 * P.flail) - i * 1.3, amp = 0.05 + 0.12 * P.flail; h.rotation.set((i === 3 ? -0.1 : 0.05) * Math.min(1, Math.abs(tot)) + amp * Math.sin(ph), 0, (i === 1 ? -1 : i === 2 ? 1 : 0) * 0.04 * P.flail * Math.sin(t * 5 - i)); });
+  R.hair.forEach((h, i) => { const amp = 0.05 + 0.12 * P.flail; h.rotation.set((i === 3 ? -0.1 : 0.05) * Math.min(1, Math.abs(tot)) + amp * osc(4, 10, -i * 1.3), 0, (i === 1 ? -1 : i === 2 ? 1 : 0) * 0.04 * P.flail * Math.sin(t * 5 - i)); });
   // tail: eight bones; same shape as the old five-bone curl, spread along the extra joints
   const k = 5 / R.tail.length;
-  R.tail.forEach((s, i) => { s.rotation.x = (i === 0 ? P.tailBase : 0.15 * k) + (0.1 + 0.25 * P.flail) * k * Math.sin(t * (3 + 8 * P.flail) - i * 0.9 * k); s.rotation.z = 0.2 * k * Math.sin(t * 2.3 - i * k); });
+  R.tail.forEach((s, i) => { s.rotation.set((i === 0 ? P.tailBase : 0.15 * k) + (0.1 + 0.25 * P.flail) * k * osc(3, 11, -i * 0.9 * k), 0, 0.2 * k * Math.sin(t * 2.3 - i * k)); });
   // the face (ears, eyes, lids, brows, jaw, lips): 11c_face.js writes FACE for this moment and poses the head from it
   if (!noFace) faceStep(P, t);
   const fear = clamp(P.fear, 0, 1);
