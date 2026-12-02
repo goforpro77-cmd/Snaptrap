@@ -196,7 +196,7 @@ function shotBase(t, P) {
 }
 function shotIndex(t, P) { const shots = stagedShots(t, P); let i = 0; while (i < shots.length - 1 && t >= shots[i + 1][1]) i++; return i; }
 function shotAt(t, P) {
-  if (escapeAt === null || t < escapeAt) return shotBase(t, P);
+  if (escapeAt === null || t < escapeAt) { const r = shotBase(t, P); if (t > T_GULP && t < T_FALL) { r[0] = r[0].clone(); r[1] = r[1].clone(); slvShake(t, r[0], r[1]); } return r; }   // (the rings' slams: 12a1)
   const a = shotBase(escapeAt, poseBase(escapeAt)), her = P.hip.clone();
   if (branch === "clawed") {
     const u = sm(escapeAt, escapeAt + 0.8, t), u2 = sm(escapeAt + 2.0, escapeAt + 3.0, t);
@@ -354,9 +354,10 @@ function followCam(dt) {
     if (seek || a0.lengthSq() < 1e-4 || a1.lengthSq() < 1e-4) FC.up.copy(upW);
     else { a0.normalize(); a1.normalize(); FC.up.copy(a0).applyAxisAngle(vd, Math.atan2(new V().crossVectors(a0, a1).dot(vd), a0.dot(a1)) * (1 - Math.exp(-5 * dt))); }
   }
-  cam.position.copy(FC.p); cam.up.copy(FC.up); cam.lookAt(FC.look); cam.up.set(0, 1, 0);
+  cam.position.copy(FC.p); cam.up.copy(FC.up); _fsh.copy(FC.look); if (gut && t > T_GULP && t < T_FALL) slvShake(t, cam.position, _fsh); cam.lookAt(_fsh); cam.up.set(0, 1, 0);   // (the rings' slams: 12a1)
   FC.lastT = t;
 }
+const _fsh = new V();
 const orbit = { target: PIT.clone().addScaledVector(away, 1.6).setY(0.5), theta: 0, phi: 1.2, r: 7, follow: false, offset: new V(0, 0.3, 0) };
 /* fly: WASD moves the orbit target along the view (W dives wherever you're looking), Q/E down/up, Shift is fast, F follows her. No collision: go through anything. */
 const keys = {};
