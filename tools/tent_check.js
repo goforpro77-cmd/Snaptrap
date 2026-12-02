@@ -4,7 +4,7 @@
    Per tentacle per frame (drawn rings, window.__tent):
      acc     acceleration of the drawn ring centres off her (w < 0.5): second difference over the DISPLAY frame time (m/s^2), p95 and max
      jerk    the change of that acceleration per display frame (m/s^3), max (snaps between poses show as jerk)
-     kap     curvature of the drawn centre line off her (turning angle / mean segment length, 1/m), max
+     kap     the sharpest bend of the drawn centre line off her: turning angle between consecutive segments (both >= 4 mm), deg, max
      coil    rings wound on her (w > 0.5): skin gap to her proxy (bodySD(c) - r): mean and max (how loose), min (into her)
      her     the deepest any drawn ring / midpoint goes into her proxy (bodySD - r, negative = through)
      wall    the deepest any ring (not the root's) goes through the stomach wall (window.__tent.wallGap - r)
@@ -37,22 +37,24 @@ const PAGE = `(() => {
         let wall = 9; for (let j = Math.ceil(3.5 * sub); j < n; j++) { const q = j * 3, g = TE.wallGap(C[q], C[q + 1], C[q + 2]) - Rr[j]; wall = Math.min(wall, g); } o.wall = wall;
         let lens = 9; for (let j = 0; j < n; j++) { const q = j * 3; lens = Math.min(lens, Math.hypot(C[q] - cam.x, C[q + 1] - cam.y, C[q + 2] - cam.z) - Rr[j]); } o.lens = lens;
         // kinematics of the rings off her
-        const pr = prev.get(T.key); let A = [], J = 0, kap = 0;
+        const pr = prev.get(T.key); let A = [], AF = [], J = 0, kap = 0;
         const Acc = new Float32Array(n * 3);
         if (pr && pr.n === n && pr.p2) for (let j = 1; j < n; j++) { const q = j * 3; for (let c = 0; c < 3; c++) Acc[q + c] = (C[q + c] - 2 * pr.p[q + c] + pr.p2[q + c]) / (dtd * dtd);
           if (Wt[j] > 0.5) continue; const am = Math.hypot(Acc[q], Acc[q + 1], Acc[q + 2]); A.push(am);
+          let far = j >= 5; for (let d = -4; d <= 4 && far; d++) if (j + d >= 0 && j + d < n && Wt[j + d] > 0.5) far = false; if (far) AF.push(am);
           if (pr.acc) J = Math.max(J, Math.hypot(Acc[q] - pr.acc[q], Acc[q + 1] - pr.acc[q + 1], Acc[q + 2] - pr.acc[q + 2]) / dtd); }
         for (let j = 1; j < n - 1; j++) { if (Wt[j] > 0.5) continue; const q = j * 3, ax = C[q] - C[q - 3], ay = C[q + 1] - C[q - 2], az = C[q + 2] - C[q - 1], bx = C[q + 3] - C[q], by = C[q + 4] - C[q + 1], bz = C[q + 5] - C[q + 2];
-          const la = Math.hypot(ax, ay, az), lb = Math.hypot(bx, by, bz); if (la < 1e-5 || lb < 1e-5) continue; const c = Math.max(-1, Math.min(1, (ax * bx + ay * by + az * bz) / (la * lb)));
-          kap = Math.max(kap, Math.acos(c) / ((la + lb) / 2)); }
-        A.sort((x, y) => x - y); o.acc = A.length ? [A[Math.floor(A.length * 0.95)], A[A.length - 1]] : null; o.jerk = pr && pr.acc ? J : null; o.kap = kap;
+          const la = Math.hypot(ax, ay, az), lb = Math.hypot(bx, by, bz); if (la < 0.004 || lb < 0.004) continue; const c = Math.max(-1, Math.min(1, (ax * bx + ay * by + az * bz) / (la * lb)));
+          kap = Math.max(kap, Math.acos(c) * 180 / Math.PI); }
+        A.sort((x, y) => x - y); AF.sort((x, y) => x - y); o.accF = AF.length ? AF[AF.length - 1] : null; o.acc = A.length ? [A[Math.floor(A.length * 0.95)], A[A.length - 1]] : null; o.jerk = pr && pr.acc ? J : null; o.kap = kap;
         o.hov = !T.D.limb && (T.D.tipW || 0) <= 0.08 && free < 0.15 ? free : null;
         cur.set(T.key, { n, p: C, p2: pr && pr.n === n ? pr.p : null, acc: pr && pr.n === n && pr.p2 ? Acc : null });
         live.push([T.key, C, Rr, n]); r.T[T.key] = o; }
       // each other
       for (let x = 0; x < live.length; x++) for (let y = x + 1; y < live.length; y++) { const [ka, Ca, Ra, na] = live[x], [kb, Cb, Rb, nb] = live[y]; let m = 9;
-        for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) { const d = Math.hypot(Ca[i * 3] - Cb[j * 3], Ca[i * 3 + 1] - Cb[j * 3 + 1], Ca[i * 3 + 2] - Cb[j * 3 + 2]) - Ra[i] - Rb[j]; if (d < m) m = d; }
-        if (m < 9) { const k = ka + '-' + kb; r.T[ka].other = Math.min(r.T[ka].other ?? 9, m); r.T[kb].other = Math.min(r.T[kb].other ?? 9, m); if (m < (r.oth ? r.oth[1] : 9)) r.oth = [k, m]; } }
+        let wi = -1, wj = -1; for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) { const d = Math.hypot(Ca[i * 3] - Cb[j * 3], Ca[i * 3 + 1] - Cb[j * 3 + 1], Ca[i * 3 + 2] - Cb[j * 3 + 2]) - Ra[i] - Rb[j]; if (d < m) { m = d; wi = i; wj = j; } }
+        if (m < 9) { const k = ka + '-' + kb, Ta = TE.tents.find((q) => q.key === ka), Tb = TE.tents.find((q) => q.key === kb); r.T[ka].other = Math.min(r.T[ka].other ?? 9, m); r.T[kb].other = Math.min(r.T[kb].other ?? 9, m);
+          if (m < (r.oth ? r.oth[1] : 9)) r.oth = [k, m, wi + '/' + na + (Ta.rings.w[wi] > 0.5 ? 'W' : '') + ' ' + wj + '/' + nb + (Tb.rings.w[wj] > 0.5 ? 'W' : '')]; } }
     }
     const ropes = window.__anim && window.__anim.ropes ? window.__anim.ropes() : [];
     const vis = (D.vines || []).map((v) => v.visible !== false);
@@ -98,7 +100,7 @@ const PAGE = `(() => {
   if (flags.rows) for (const r of rows) console.log(`t=${r.t.toFixed(3)} ` + Object.entries(r.T).map(([k, o]) => `${k}${o.limb ? ':' + o.limb + o.W : ''} a${o.acc ? f(o.acc[1], 0) : '-'} j${f(o.jerk, 0)} k${f(o.kap, 0)} h${mm(o.her)} w${mm(o.wall)}${o.coil ? ' c' + mm(o.coil[0]) + '/' + mm(o.coil[1]) : ''}${o.hov !== null ? ' HOV' : ''}`).join(' | ') + (r.V ? r.V.map((v) => `${v.k} a${v.acc ? f(v.acc[1], 0) : '-'} k${f(v.kap, 0)} h${mm(v.her)}`).join(' | ') : ''));
   const keys = [...new Set(rows.flatMap((r) => Object.keys(r.T)))];
   if (keys.length) {
-    console.log('  tentacle  frames  acc p95/max(of per-frame max) m/s2   jerk p95/max m/s3   kap p95/max 1/m   her min mm (fr<-2mm)   wall min mm (fr<-2mm)   other min mm (fr<0)   lens min mm   coil mean/max(gap) mm   hover fr');
+    console.log('  tentacle  frames  acc p95/max(of per-frame max) m/s2   jerk p95/max m/s3   bend p95/max deg  her min mm (fr<-2mm)   wall min mm (fr<-2mm)   other min mm (fr<0)   lens min mm   coil mean/max(gap) mm   hover fr');
     const all = { acc: [], jerk: [], kap: [] };
     for (const k of keys) { const R = rows.filter((r) => r.T[k]).map((r) => r.T[k]); const am = R.map((o) => o.acc ? o.acc[1] : null), ap = R.map((o) => o.acc ? o.acc[0] : null), jm = R.map((o) => o.jerk), km = R.map((o) => o.kap);
       all.acc.push(...am); all.jerk.push(...jm); all.kap.push(...km);
@@ -106,7 +108,9 @@ const PAGE = `(() => {
       const her = Math.min(...R.map((o) => o.her)), wall = Math.min(...R.map((o) => o.wall)), oth = Math.min(...R.map((o) => o.other ?? 9)), lens = Math.min(...R.map((o) => o.lens));
       console.log(`  ${k.padEnd(8)}  ${String(R.length).padStart(6)}  ${f(pct(ap, 0.95)).padStart(6)}/${f(pct(am, 0.95))}/${f(pct(am, 1))}`.padEnd(60) + `${f(pct(jm, 0.95), 0)}/${f(pct(jm, 1), 0)}`.padEnd(20) + `${f(pct(km, 0.95))}/${f(pct(km, 1))}`.padEnd(18) +
         `${mm(her)} (${R.filter((o) => o.her < -0.002).length})`.padEnd(23) + `${mm(wall)} (${R.filter((o) => o.wall < -0.002).length})`.padEnd(24) + `${oth < 9 ? mm(oth) : '-'} (${R.filter((o) => (o.other ?? 9) < 0).length})`.padEnd(22) + `${mm(lens)}`.padEnd(14) + `${mm(cm)}/${mm(cx)}`.padEnd(24) + R.filter((o) => o.hov !== null).length); }
-    console.log(`  ALL: acc (per-frame max) p50 ${f(pct(all.acc, 0.5))} p95 ${f(pct(all.acc, 0.95))} p99 ${f(pct(all.acc, 0.99))} max ${f(pct(all.acc, 1))} m/s2; jerk p95 ${f(pct(all.jerk, 0.95), 0)} max ${f(pct(all.jerk, 1), 0)}; kap p95 ${f(pct(all.kap, 0.95))} max ${f(pct(all.kap, 1))}`);
+    { const af = rows.flatMap((r) => Object.values(r.T).map((o) => o.accF)); console.log(`  FREE SPAN (rings >= 4 from any coil ring, off the root): per-frame max acc p50 ${f(pct(af, 0.5))} p95 ${f(pct(af, 0.95))} p99 ${f(pct(af, 0.99))} max ${f(pct(af, 1))} m/s2;  per tentacle p95/max: ` + keys.map((k) => { const a2 = rows.filter((r) => r.T[k]).map((r) => r.T[k].accF); return `${k} ${f(pct(a2, 0.95), 0)}/${f(pct(a2, 1), 0)}`; }).join(', ')); }
+    console.log(`  ALL: acc (per-frame max) p50 ${f(pct(all.acc, 0.5))} p95 ${f(pct(all.acc, 0.95))} p99 ${f(pct(all.acc, 0.99))} max ${f(pct(all.acc, 1))} m/s2; jerk p95 ${f(pct(all.jerk, 0.95), 0)} max ${f(pct(all.jerk, 1), 0)}; bend deg p95 ${f(pct(all.kap, 0.95))} max ${f(pct(all.kap, 1))}`);
+    { const ot = rows.filter((r) => r.oth && r.oth[1] < 0).sort((x, y) => x.oth[1] - y.oth[1]).slice(0, +opt.top); if (ot.length) console.log('  worst overlaps: ' + ot.map((r) => `${r.t.toFixed(2)} ${r.oth[0]} ${mm(r.oth[1])} (${r.oth[2]})`).join(', ')); }
     const worst = rows.flatMap((r) => Object.entries(r.T).map(([k, o]) => [r.t, k, o.acc ? o.acc[1] : 0, o.limb])).sort((x, y) => y[2] - x[2]).slice(0, +opt.top);
     console.log('  worst acc frames: ' + worst.map(([t, k, a, l]) => `${t.toFixed(2)} ${k}${l ? ':' + l : ''} ${a.toFixed(0)}`).join(', '));
     const seg = [[T.T_SPLASH, T.T_POUND], [T.T_POUND, T.T_STAB], [T.T_STAB, T.T_CLENCH], [T.T_CLENCH, T.T_FLOOD], [T.T_FLOOD, T.T_STILL], [T.T_STILL, T.T_BLACK]];
