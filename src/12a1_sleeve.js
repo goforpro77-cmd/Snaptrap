@@ -467,6 +467,7 @@ function slvGul(t) {
 const _slQ = new Float32Array(12), _slP = new V();
 /* the shade the sleeve's bands lay on the tube's skin (per fine vertex of the gullet, 1 = none; gulPass's colours multiply by it) */
 const SLV_GSH = new Float32Array(gulWall.nF).fill(1), _slGR = { a: 0, b: -1 };
+const _skSV = new Float32Array(GUL_RADF + 1), _skTH = new Float32Array(GUL_RADF + 1), _skTP = new Float32Array(GUL_RADF + 1), _skRI = new Float32Array(GUL_RADF + 1), _skAL = new Float32Array(GUL_RADF + 1), _skWN = new Float32Array(GUL_RADF + 1), _skOK = new Uint8Array(GUL_RADF + 1);
 function slvGshReset() { const cols = gulWall.colsF; if (_slGR.b >= _slGR.a) SLV_GSH.fill(1, _slGR.a * cols, (_slGR.b + 1) * cols); _slGR.a = 0; _slGR.b = -1; }
 function slvGulSkin() {
   const W = gulWall, WS = W.WS, rows = W.rowsF, cols = W.colsF, per = cols - 1, RA = SLV.RA, TK = SLV.TK, X = SLV_AX, KM = SLV_K - 2;
@@ -474,26 +475,42 @@ function slvGulSkin() {
   const ia = Math.max(0, Math.floor(um0 / GUL_LEN * (rows - 1)) - 1), ib = Math.min(rows - 1, Math.ceil(um1 / GUL_LEN * (rows - 1)) + 1), hs = Math.min(0.04, 0.5 * GUL_LEN / (rows - 1));
   slvGshReset(); _slGR.a = ia; _slGR.b = ib; GK.ok.fill(0); GK.full.fill(0); GK.a = ia; GK.b = ib; GK.sh = SLV_HOOD.sh;
   const s0 = SLV.s0, ids = 1 / SLV.ds, sn = SLV_HOOD.sn;
+  GK.pw.fill(0);
+  const SV = _skSV, TH = _skTH, RI = _skRI, AL = _skAL, WN = _skWN, OK = _skOK, TP = _skTP, TW = Math.PI * 2;
   for (let i = ia; i <= ib; i++) {
     // each vertex of the ring onto HER axis (its nearest point: the axis is curvature-limited, so the map is one-to-one this near her) - its
     // arc length s, bearing and radius in her frame - not the ring onto a row by the tube's metre (where she lies folded across the tube that
-    // matched a ring to a row of her elsewhere and the skin folded through her). It keeps its bearing; its radius goes over to the skin's.
-    let k = -1, laid = 0, full = 1;
-    for (let j = 0; j < per; j++) { const v = i * cols + j, o = v * 3, x = WS[o], y = WS[o + 1], z = WS[o + 2];
+    // matched a ring to a row of her elsewhere and the skin folded through her). Its radius goes over to the skin's.
+    let k = -1, full = 1, nok = 0;
+    for (let j = 0; j < per; j++) { const v = i * cols + j, o = v * 3, x = WS[o], y = WS[o + 1], z = WS[o + 2]; OK[j] = 0; GK.sv[v] = -1e9;
       let d; if (k < 0) { d = 1e9; for (let q = 0; q <= KM; q++) { const e = slvSeg(q, x, y, z); if (e < d) { d = e; k = q; } } } else d = slvSeg(k, x, y, z);
       for (;;) { if (k > 0) { const e = slvSeg(k - 1, x, y, z); if (e < d) { d = e; k--; continue; } } if (k < KM) { const e = slvSeg(k + 1, x, y, z); if (e < d) { d = e; k++; continue; } } break; }
       const q3 = k * 3, ax = X.p[q3], ay = X.p[q3 + 1], az = X.p[q3 + 2], bx = X.p[q3 + 3] - ax, by = X.p[q3 + 4] - ay, bz = X.p[q3 + 5] - az, l2 = bx * bx + by * by + bz * bz || 1e-9;
       const f = clamp(((x - ax) * bx + (y - ay) * by + (z - az) * bz) / l2, 0, 1), sv = X.s[k] + f * (X.s[k + 1] - X.s[k]), fr = (sv - s0) * ids;
-      GK.pw[v] = 0; GK.sv[v] = -1e9;
       if (fr < 0 || fr > SLV_NR - 1) { full = 0; continue; }
       const r0 = Math.min(SLV_NR - 2, Math.floor(fr)), w = lerp(SLV.W[r0], SLV.W[r0 + 1], fr - r0), wn = w * sm(sn - 0.05, sn + 0.2, sv);
       if (!(wn > 0)) { full = 0; continue; }
       if (wn < 0.999) full = 0;
       slvAxisAt(sv, _slQ); let vx = x - _slQ[0], vy = y - _slQ[1], vz = z - _slQ[2]; const al = vx * _slQ[3] + vy * _slQ[4] + vz * _slQ[5]; vx -= al * _slQ[3]; vy -= al * _slQ[4]; vz -= al * _slQ[5];
-      const ri = hyp3(vx, vy, vz), th = Math.atan2(vx * _slQ[9] + vy * _slQ[10] + vz * _slQ[11], vx * _slQ[6] + vy * _slQ[7] + vz * _slQ[8]), ct = Math.cos(th), st = Math.sin(th);
-      const rt = Math.max(slvSampleA(RA, sv - hs, th), slvSampleA(RA, sv, th), slvSampleA(RA, sv + hs, th)) + slvSampleA(TK, sv, th);   // (over the span of a skin row: no chord of the skin cuts the sleeve)
+      SV[j] = sv; RI[j] = hyp3(vx, vy, vz); TH[j] = Math.atan2(vx * _slQ[9] + vy * _slQ[10] + vz * _slQ[11], vx * _slQ[6] + vy * _slQ[7] + vz * _slQ[8]); AL[j] = al; WN[j] = wn; OK[j] = 1; nok++; }
+    if (!nok) continue;
+    // the bearings: the tube's spokes seen from her axis (which is off the tube's centre) bunch up on one side and leave wide gaps on the
+    // other, and a chord across a gap cut through a lobe of her (tail, knee: -0.1 m). Where the ring goes all the way round her axis (its
+    // bearings in order), they go over to evenly spaced ones (by the presence), turned to the ring's own mean
+    let wrap = nok === per;
+    if (wrap) { let sum = 0; for (let j = 0; j < per; j++) { let d = TH[(j + 1) % per] - TH[j]; d -= TW * Math.round(d / TW); if (!(d > 0)) { wrap = false; break; } sum += d; } if (Math.abs(sum - TW) > 0.01) wrap = false; }
+    if (wrap) { let cx = 0, cy = 0; for (let j = 0; j < per; j++) { const a = TH[j] - TW * j / per; cx += Math.cos(a); cy += Math.sin(a); } const c0 = Math.atan2(cy, cx);
+      for (let j = 0; j < per; j++) { let d = c0 + TW * j / per - TH[j]; d -= TW * Math.round(d / TW); TP[j] = TH[j] + d * WN[j]; } }
+    else for (let j = 0; j < per; j++) TP[j] = TH[j];
+    let laid = 0;
+    for (let j = 0; j < per; j++) { if (!OK[j]) continue; const v = i * cols + j, o = v * 3, sv = SV[j], wn = WN[j], th = TP[j], ct = Math.cos(th), st = Math.sin(th);
+      // the skin's radius over the span to its neighbours round the ring (half way each side) and along it (a skin row): no chord of it cuts the sleeve
+      let ga = 0.26, gb = 0.26; if (OK[(j + per - 1) % per]) { let d = th - TP[(j + per - 1) % per]; d -= TW * Math.round(d / TW); ga = Math.min(1.2, Math.abs(d)); } if (OK[(j + 1) % per]) { let d = TP[(j + 1) % per] - th; d -= TW * Math.round(d / TW); gb = Math.min(1.2, Math.abs(d)); }
+      let mr = 0; for (const fs of [-hs, 0, hs]) for (const fa of [-0.5 * ga, -0.25 * ga, 0, 0.25 * gb, 0.5 * gb]) { const q = slvSampleA(RA, sv + fs, th + fa); if (q > mr) mr = q; }
+      const rt = mr / Math.cos(0.5 * Math.max(ga, gb)) + slvSampleA(TK, sv, th);
+      slvAxisAt(sv, _slQ);
       SLV_GSH[v] = lerp(1, slvShade(slvSampleA(SLV.BD, sv, th), slvSampleA(SLV.RG, sv, th), slvSampleA(SLV.TT, sv, th)), wn);
-      const rr = Math.max(lerp(ri, rt, wn), slvSampleA(RA, sv, th) + 0.004), a2 = al * (1 - wn);
+      const rr = Math.max(lerp(RI[j], rt, wn), slvSampleA(RA, sv, th) + 0.004), a2 = AL[j] * (1 - wn);
       WS[o] = _slQ[0] + _slQ[3] * a2 + (ct * _slQ[6] + st * _slQ[9]) * rr; WS[o + 1] = _slQ[1] + _slQ[4] * a2 + (ct * _slQ[7] + st * _slQ[10]) * rr; WS[o + 2] = _slQ[2] + _slQ[5] * a2 + (ct * _slQ[8] + st * _slQ[11]) * rr;
       if (bodySD(WS[o], WS[o + 1], WS[o + 2]) < GUL_MG) { _slP.set(WS[o], WS[o + 1], WS[o + 2]); bodyPushOut(_slP, GUL_MG); WS[o] = _slP.x; WS[o + 1] = _slP.y; WS[o + 2] = _slP.z; }   // (never through her)
       GK.sv[v] = sv; GK.ct[v] = ct; GK.st[v] = st; GK.rr[v] = rr; GK.a2[v] = a2; GK.pw[v] = 1; laid++; }

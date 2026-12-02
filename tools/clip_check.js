@@ -7,6 +7,8 @@
           node tools/clip_check.js --html build.html --at t1,t2 [--pre 19.3]   (dump single steps; --pre walks there from t0 as the full run does)
    It also checks the stomach's tentacles (src/12c_tentacles.js): every drawn ring as a sphere against her body proxy and against the
    stomach wall.
+   With the contact sleeve on (--sleeve on), a gullet ring laid tight round her may not go round the tube's centre line: on the rings
+   the sleeve lays, the sleeve's axis (through her) is the inside reference instead (W.cOut).
    exit code 1 if anything pokes out deeper than --tol (default 0.001 m). */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
@@ -18,6 +20,7 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--quiet') opt.quiet = true; e
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: path.join(__dirname, 'vendor/three-r128.min.js'), contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
   if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
+  if (opt.sleeve) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-sleeve', m); } catch (e) {} }, opt.sleeve);   // (--sleeve on|off: the gullet's contact sleeve, 12a1)
   const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + String(e.stack || e).slice(0, 800)));
   await p.goto('file://' + path.resolve(opt.html), { timeout: 300000 }); await p.waitForTimeout(800);
   await p.evaluate(() => { window.__st.start('director'); window.__st.play(false); });
@@ -104,7 +107,15 @@ const MEASURE_SRC = `(() => {
     const add = (x, y, z, nx, ny, nz, ring) => { const i = W.x.length / 3; W.x.push(x, y, z); W.n.push(nx, ny, nz); W.ring.push(ring); const k = key(x, y, z); let l = W.grid.get(k); if (!l) W.grid.set(k, l = []); l.push(i); };
     if (name === 'gullet') {
       const g = G.gullet, a = g.geometry.attributes.position.array, n = g.geometry.attributes.normal.array, Cs = g.userData.centers;
-      for (let i = 0; i <= G.GUL_SEG; i++) for (let j = 0; j <= G.GUL_RAD; j++) { const vi = i * (G.GUL_RAD + 1) + j, o = vi * 3, c = Cs[i];
+      // where the contact sleeve (12a1) lays the tube's skin round her, a ring can lie wholly to one side of the tube's centre line (she is
+      // off-centre and the skin is tight round her), and a ray from the centre line to her crosses the next, tighter ring: there the inside
+      // reference is the sleeve's axis (it runs through her, inside the skin) - for the normals' sense and for the parity rays. W.cOut[i]:
+      // ring i was laid by the sleeve
+      W.cOut = new Uint8Array(G.GUL_SEG + 1); const SLon = SL.slvMesh.visible, F = SL.SLV.F;
+      const nearF = (x, y, z) => { let bd = 1e9, bf = 0; for (let f = 0; f < F.length; f += 12) { const d = (F[f] - x) ** 2 + (F[f + 1] - y) ** 2 + (F[f + 2] - z) ** 2; if (d < bd) { bd = d; bf = f; } } return { x: F[bf], y: F[bf + 1], z: F[bf + 2] }; };
+      if (SLon) { const GK = SL.GK; for (let i = 0; i <= G.GUL_SEG; i++) W.cOut[i] = GK.ok[i] && i >= GK.a && i <= GK.b ? 1 : 0; }   // (every ring whose skin the sleeve laid: a ray from the centre line ran through the next, tighter ring)
+      W.nearF = nearF;
+      for (let i = 0; i <= G.GUL_SEG; i++) for (let j = 0; j <= G.GUL_RAD; j++) { const vi = i * (G.GUL_RAD + 1) + j, o = vi * 3, c = W.cOut[i] ? nearF(a[o], a[o + 1], a[o + 2]) : Cs[i];
         let nx = n[o], ny = n[o + 1], nz = n[o + 2]; if ((c.x - a[o]) * nx + (c.y - a[o + 1]) * ny + (c.z - a[o + 2]) * nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
         add(a[o], a[o + 1], a[o + 2], nx, ny, nz, i); }
     } else if (name === 'stomach') {
@@ -222,7 +233,8 @@ const MEASURE_SRC = `(() => {
     if (W.name === 'stomach') _o.copy(G.STO);
     else if (W.name === 'funnel') _o.set(G.pitGroup.position.x, y, G.pitGroup.position.z);
     else if (W.name === 'sleeve') { const F = window.__st.dbg.gut.slv.SLV.F; let bd = 1e9; for (let f = 0; f < F.length; f += 12) { const d = (F[f] - x) ** 2 + (F[f + 1] - y) ** 2 + (F[f + 2] - z) ** 2; if (d < bd) { bd = d; _o.set(F[f], F[f + 1], F[f + 2]); } } }
-    else { let bd = 1e9; for (const c of curve) { const d = c.distanceToSquared(_p); if (d < bd) { bd = d; _o.copy(c); } } }
+    else { let bd = 1e9, bi = 0; curve.forEach((c, i) => { const d = c.distanceToSquared(_p); if (d < bd) { bd = d; bi = i; _o.copy(c); } });
+      if (W.cOut && W.cOut[bi]) { const q = W.nearF(x, y, z); _o.set(q.x, q.y, q.z); } }   // (a ring that does not go round its centre: from the sleeve's axis)
     const side = W.mesh.material.side; W.mesh.material.side = THREE.DoubleSide; let votes = 0;
     for (const j of JIT) {                                                 // three slightly different origins, majority: a ray through an edge counts twice
       const o = _o.clone().add(j), L = _p.distanceTo(o); if (L < 1e-6) continue;
@@ -276,7 +288,10 @@ const MEASURE_SRC = `(() => {
         if (dd >= -1e-4) continue;
         d = dd; conf++; outSet.add(i);
         const q = r.walls[W.name]; if (d < q.min) { q.min = d; q.part = N[i]; }
-        if (d < r.min) { r.min = d; r.wall = W.name; r.part = N[i]; r.dbg = { p: [x, y, z], bodySD: C.sd ? C.sd(x, y, z) : null }; }
+        if (d < r.min) { r.min = d; r.wall = W.name; r.part = N[i]; r.dbg = { p: [x, y, z], bodySD: C.sd ? C.sd(x, y, z) : null };
+          if (W.name === 'gullet') { const S = window.__st.dbg.gut.slv, k = nearest(W, x, y, z), cols = G.GUL_RAD + 1, ri = Math.floor(k / cols), cj = k % cols, GK = S.GK;   // (where the gullet wall is: the sleeve's skin bookkeeping round it)
+            const wsd = (v) => +S.bodySD(W.x[v * 3], W.x[v * 3 + 1], W.x[v * 3 + 2]).toFixed(4);
+            r.dbg.gul = { ring: ri, col: cj, skip: S.SLV_SKIP[ri], ok: GK.ok[ri], full: GK.full[ri], pw: GK.pw[k], sv: +GK.sv[k].toFixed(3), sd: wsd(k), nb: [k - cols, k + cols, k - 1, k + 1].filter((v) => v >= 0 && v < W.x.length / 3).map((v) => [Math.floor(v / cols), v % cols, GK.pw[v], +GK.sv[v].toFixed(3), wsd(v)]), dist: +Math.hypot(W.x[k * 3] - x, W.x[k * 3 + 1] - y, W.x[k * 3 + 2] - z).toFixed(4), cOut: W.cOut ? [...W.cOut].map((v, i) => v ? i : -1).filter((i) => i >= 0) : null, depth: outside.depth }; } }
       }
       r.walls[W.name].cand = L.length; r.walls[W.name].conf = conf;
     });
