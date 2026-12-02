@@ -150,7 +150,7 @@ function stoRingApply(t) {
       // the waist: in toward the ring's middle, the chamber's axis  (not where she is: there the ring closes onto her instead)
       let k0 = 1 - D * pr * wetF * (1 - h) * STO_RGK.free;
       if (her && k0 < 1 && x > bx[0] - 0.6 && y > bx[1] - 0.6 && z > bx[2] - 0.6 && x < bx[3] + 0.6 && y < bx[4] + 0.6 && z < bx[5] + 0.6) {   // (near her: in by no more than 0.6 of its distance to her, less 5 cm: the ring passes round her, never into her)
-        const rr = Math.hypot(s, yy), dmax = Math.max(0, 0.6 * (bodySD(x, y, z) - 0.05)); if ((1 - k0) * rr > dmax) k0 = 1 - dmax / Math.max(rr, 1e-4); }
+        const rr = Math.hypot(s, yy), dmax = Math.max(0, 0.5 * (bodySD(x, y, z) - 0.3)); if ((1 - k0) * rr > dmax) k0 = 1 - dmax / Math.max(rr, 1e-4); }
       const es = 0, ey = 0; let nu = u, ns = es + (s - es) * k0, ny = ey + (yy - ey) * k0;
       const fu = nu, fs = ns, fy = ny;
       if (h > 0) {                                                         // and onto her: her outline + the gap, round her own centre, by the rest bearing
