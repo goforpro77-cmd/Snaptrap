@@ -731,3 +731,17 @@ the sleeve, the strands or the tentacles, and nothing moves the lens (so the wal
   lit frame alternated ~1.5 % in luma every frame (flash_check's one alternating-flicker flag, the shadow play at T_POP). They now refresh by
   real time (>= 30 Hz medium, >= ~20 Hz low; every frame on high and on a tool's stepTo).
 * Deliberate, kept: the hit flashes and impact punches (17_game / 15_post), the slam's black, the snap's white-out, the VHS tears.
+
+## Frame-time hitches (round 4, polish)
+
+`node tools/frame_profile.js --html snaptrap.html [--models ps1] [--fps 60] [--speed 0.75] [--win 5]` steps every display frame of the film as
+play does (the page's own loop stopped) and times each one on the real clock, with the strands' and the tentacles' share; it prints p50 / p95 /
+max per 5 s of scene time and the hitches (a frame over 2.5x the median of its neighbours and 8 ms more). Headless the draw is SwiftShader
+(CPU), so compare builds on the same machine. What it found, and what was done:
+* **Shader compiles on first appearance** (renderer.info.programs rose on exactly those frames): the roar (T_BURST), the rag (T_SLASH + 0.2),
+  12.95 s, the snap (T_SNAP + 0.05) and the pool (48.15 s). 17_game now draws the whole scene once into an 8 x 8 target ~0.6 s after load
+  (everything shown and unculled for the call and put back, not the lights, her meshes with and without received shadows): programs, buffers
+  and textures are ready before the film needs them. Open: frame_profile still shows one ~100 ms frame at T_SNAP + 0.05, all native time;
+  a CPU profile of that same frame (walked from 0 the same way) is 8 ms, so it is not the scene's own work (headless GPU sync?).
+* **The rope groups' window resets** (12b `rpReset`: 90 settle steps of every rope) landed on the frame each group first showed (throat
+  18.96, labyrinth 27.81, stomach 43.91: 20-35 ms). The reset is pure, so `rpPrewarm` does them between frames after load.

@@ -451,3 +451,14 @@ $("b-cine").onclick = () => { setFree(false); };
 $("b-sleeve").textContent = "Sleeve: " + (SLV_ON ? "on" : "off");
 $("b-sleeve").onclick = () => { try { localStorage.setItem("snaptrap-sleeve", SLV_ON ? "off" : "on"); } catch (e) {} location.reload(); };
 $("b-follow").onclick = () => { if (S.cam !== "free") setFree(true); setFollow(!orbit.follow); if (!playing && t < endT()) togglePlay(); };
+/* prewarm: a material is compiled, and a mesh's buffers and textures uploaded, the first time it is drawn, so whatever first came into view
+   mid-film (the gut's walls at the snap, the rag, the pool) stalled that frame (tools/frame_profile.js: ~100 ms at T_SNAP + 0.05). Shortly
+   after load the whole scene is drawn once into a tiny target, everything shown and unculled for the call and put back (not the lights:
+   their count is part of every program), her meshes with and without received shadows */
+setTimeout(() => { try {
+  const hid = [], cul = []; scene.traverse((o) => { if (!o.visible && !o.isLight) { hid.push(o); o.visible = true; } if (o.frustumCulled) { cul.push(o); o.frustumCulled = false; } });
+  const rs = R.meshes.map((m) => m.receiveShadow), rt = new THREE.WebGLRenderTarget(8, 8), prev = renderer.getRenderTarget();
+  for (const on of [true, false]) { R.meshes.forEach((m) => { m.receiveShadow = on && m.userData.recv; }); renderer.compile(scene, cam); renderer.setRenderTarget(rt); renderer.render(scene, cam); }
+  renderer.setRenderTarget(prev); rt.dispose();
+  R.meshes.forEach((m, i) => { m.receiveShadow = rs[i]; }); for (const o of hid) o.visible = false; for (const o of cul) o.frustumCulled = true;
+} catch (e) { console.warn("prewarm", e); } }, 600);
