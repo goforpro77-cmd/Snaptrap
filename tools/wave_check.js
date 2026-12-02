@@ -105,7 +105,7 @@ const outCam = `(() => {   // a lens outside the tube / chamber, beside her, loo
   await p.evaluate(`(() => { const s = window.__st; s.start('play'); s.S.hand = 0; s.play(false); })()`);
   await p.evaluate(PAGE);
   if (sheets) await p.evaluate(`window.__st.style('${opt.style || 'color'}')`);   // (a clean look for judging the wall's shape; --style to change)
-  if (sheets) await p.addStyleTag({ content: '#ui,#hud,#cap,#caption,#slate,#chapter,#stats,#tq,#impact-fx,.panel,header,footer{display:none!important}' });
+  if (sheets) await p.addStyleTag({ content: '#ui,#hud,#bark,#osd,#rec,#grip,#qte,#toast,#skip,#knobs,#bar,#director,#photo,#card,#slate,#chapter,#stats,#tq,#impact-fx,.panel,header,footer{display:none!important}' });
   const t0 = +opt.t0, t1 = +opt.t1, speed = +opt.speed, fps = sheets ? 60 : +opt.fps, near = +opt.near, pre = +opt.pre;
   const views = sheets ? opt.views.split(',') : [opt.cam];
   const fmt = (x) => x.toFixed(5);

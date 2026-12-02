@@ -3302,6 +3302,7 @@ function sbDespikeGrid(WS, rsF, csF, rows, cols, mg, r0, r1) {
       const v = (r * rsF + c * csF) * 3, u = v - rsF * 3, d = v + rsF * 3, l = (r * rsF + ((c + per - 1) % per) * csF) * 3, rr = (r * rsF + ((c + 1) % per) * csF) * 3;
       const x = WS[v], y = WS[v + 1], z = WS[v + 2];
       const mx = 0.25 * (WS[u] + WS[d] + WS[l] + WS[rr]), my = 0.25 * (WS[u + 1] + WS[d + 1] + WS[l + 1] + WS[rr + 1]), mz = 0.25 * (WS[u + 2] + WS[d + 2] + WS[l + 2] + WS[rr + 2]);
+      if ((mx - x) ** 2 + (my - y) ** 2 + (mz - z) ** 2 <= T2 * 4e-4) continue;   // (nothing with its four neighbours 2 cm off can be over the threshold: most of the wall, cheaply)
       const h2 = 0.25 * ((WS[u] - x) ** 2 + (WS[u + 1] - y) ** 2 + (WS[u + 2] - z) ** 2 + (WS[d] - x) ** 2 + (WS[d + 1] - y) ** 2 + (WS[d + 2] - z) ** 2 + (WS[l] - x) ** 2 + (WS[l + 1] - y) ** 2 + (WS[l + 2] - z) ** 2 + (WS[rr] - x) ** 2 + (WS[rr + 1] - y) ** 2 + (WS[rr + 2] - z) ** 2);
       const ux = mx - x, uy = my - y, uz = mz - z, U2 = ux * ux + uy * uy + uz * uz; if (U2 <= T2 * h2 || h2 < 1e-8) continue;
       const k = SB_DS_L * (1 - SB_DS_T * Math.sqrt(h2 / U2)), nx = x + ux * k, ny = y + uy * k, nz = z + uz * k;   // (only the excess over the threshold)
