@@ -492,6 +492,40 @@ along the wall sit among the teeth.
 * **Shots**: "Shoved on" is from up the tube, off to her face side (it looked up her legs from under her boots); "The last squeeze" is now
   two shots: on her bowed head and the ring from up the tube, aimed at her head, then "(her face)" from `T_CARDIA` + 1.3 as her face comes up.
 
+## Sharp edges in the waves (wave pass)
+
+The user saw sharp edges in the waves ahead of and behind her, frame by frame. `node tools/wave_check.js --html build.html [--models ps1]
+[--fps 60|30] [--speed 1|0.75|0.5] [--t0 20.15] [--t1 49.4] [--json out]` steps scene time exactly as play does (`t += 1/fps * speed *
+slowAt(t)`, `slowAt` is on `__st.dbg`) and measures EVERY frame over the whole drawn gullet, both collars, the stomach (and `stoB`: the
+stomach without its neck rows) and the sleeve: the largest angle between adjacent faces' normals (welded across seams; slivers left out),
+the normal Laplacian / curvature, and the acceleration as seen (per display frame), each with where it is (s down the tube, + ahead of /
+- behind her hips, ring row, bearing; her and the lens's distance). `--sheets DIR [--views cine,follow,out]` shoots every 2nd frame at
+60 Hz from the directed lens, "Follow her", and a lens outside the tube / chamber tracking her, tiled 6 x 5 per sheet.
+What made the edges, and what now prevents them:
+* **The lens's clearance** (12a `gulLensK`): the rings within 0.45 m of the lens were held open and the next one not at all: wherever a
+  wave met the lens (the directed lens rides ~1 m behind her) a 0.4 m ring stood next to a 0.12 m one. Now it eases off over `GUL_LENS_F`
+  (0.4 m) past `GUL_LENS_R`; the wrap eases off toward the lens too; `gulGoals`' lens and "between the lens and her" terms are soft.
+* **Her wrap's ends**: the dilation round each ring stopped dead 5 spokes from her (spokes past it were not wrapped at all), and the rings
+  past her head and feet switched the wrap and the lumps off in one ring. Now each spoke takes the wrap by its distance to one that meets
+  her (`GUL_EW`, all within 2.5, none at 6), the lumps fade over 5 rings round her (`GUL_LW`).
+* **The slope envelope** (`gulPass`, `GUL_SLOPE` 0.9 down the tube, `GUL_SLOPE_C` 1.1 round it): before her clamp, the radius may rise from
+  any point no faster than that (a min-plus envelope, per spoke and per ring), so any step becomes a rounded shoulder, flesh only ever
+  brought IN toward a ring that is in; the rings round the lens and the side chambers keep a floor (`GUL_PROT`). Waves (max slope ~0.4)
+  are untouched: their depth and speed are as before.
+* **The lining's rings / ribs** (`gulF.ring`) were pow-5 crests one fine row wide; band-limited down the tube (two [1 2 1] passes, rescaled
+  to the same depth).
+* **Display despike** (07b `sbDespike`, on any wall with `W.despike`: the gullet and the stomach): whatever is left that stands off the
+  mean of its four neighbours by more than `SB_DS_T` of their spacing is drawn toward it (only the excess, two passes), never into her
+  (bodySD < `mg`) nor toward the lens (a point held there lifts its four neighbours to it instead); only the drawn grid (the cage, the
+  flesh springs, her clamp's bookkeeping never see it). Only on the rows round her and the lens (`W.despike.r0 / r1`, set by each pass:
+  the stomach's rugae elsewhere are folds it should not soften), and on the throat's weld rows (07d `sphJunction`, `sbDespikeGrid`).
+* **Left as they are**: the stomach's neck at the cardia elbow's two sides (rows 2-3, two columns): the neck's rows and columns both run
+  down the upright end ring there, so the grid shears flat and one quad folds (~175 deg on a strip a few cm wide, every frame, since
+  before this pass); a re-parametrised neck would fix it. Her clamp and the stomach's wrap / lens sphere (12a `stoPass`) still leave a
+  crease near her in some late-clench frames (stoB > 100 deg in ~20% of frames from 46 s, near her or the lens).
+* **The collars** (07d): the profile leaves the wall tangent to it and rounds over at the lip ((1 - q^2)^1.5 of its height), it used to
+  leave the wall square (a ~90 deg crease round each collar's foot); PS1 has 7 profile points (was 5).
+
 ## The contact sleeve (12a1_sleeve.js)
 
 **On (`SLV_ON = true`)** down the gullet (`T_GULP` + 0.5 .. `T_FALL` - 0.1). Known open items: clip_check still finds her a few mm through

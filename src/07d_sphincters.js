@@ -12,9 +12,9 @@
    * the THROAT JUNCTION: the funnel's bottom edge and the gullet's first ring are one ring (the funnel's own, where the gullet starts,
      sphJunction): the gullet's first rows bend onto it, the funnel ends on it (it used to end 7 cm lower, a ledge round a tilted tube);
    * the CARDIA'S NECK is sewn to the gullet's end ring as the gullet has it THIS frame (stoNeckLive), not its rest shape. ---------- */
-const COL_SA = LOOK.ps1 ? 3 : 8, COL_NE = LOOK.ps1 ? 5 : 11, COL_NP = COL_NE + 2, COL_EMB = LOOK.ps1 ? -0.01 : -0.005, COL_FIL = 0.035;
+const COL_SLOPE = 0.9, COL_SA = LOOK.ps1 ? 3 : 8, COL_NE = LOOK.ps1 ? 7 : 11, COL_NP = COL_NE + 2, COL_EMB = LOOK.ps1 ? -0.01 : -0.005, COL_FIL = 0.035;
 const THR_YJ = -3.55, THR_W = 8; let JUNC_PAD = 0;   // (JUNC_PAD: extra room the weld leaves her while the throat chews at her, set by sphUpdate)
-                                              // where the funnel ends and the gullet starts; the gullet rows that bend onto it
+                                               // where the funnel ends and the gullet starts; the gullet rows that bend onto it
 const SPH_SX0 = 0.012;                                                         // the thinnest a lobe is squeezed (m, its radial semi-axis)
 /* wall columns by bearing: a sorted list of each column's bearing, and for a bearing the two columns either side and the share between */
 function sphColumns(az) {
@@ -83,21 +83,35 @@ function sphCollarUpdate(S, open) {
     const shut = 1 - sm(0.05, 0.3, open);                                   // (shut, the pads meet in a smooth pucker: the creases between them read from up the tube as a star round a dark hole)
     let inR = Math.min(lerp(in0, in1, cw) + (0.006 * (1 - shut) + 0.03 * open) * crease, rP - 0.02), hv = lerp(m0.scale.y, m1.scale.y, cw) * (1 - 0.22 * (1 - 0.7 * shut) * crease) * (1 + 0.55 * CW.bite);   // (each bite bunches the pads up along her)
     inR = Math.max(inR * (1 - 0.6 * shut), 0.0015);
+    // the profile, top edge (s 1) through the lip (s 0) to the bottom edge (s -1), even in height; each point stands in from the wall at its own
+    // height by (rw - inR) (1 - q^2)^1.5, q its height over the pad's (hv + COL_FIL): it leaves the wall tangent to it and rounds over at the
+    // lip (it used to leave the wall square, cos^0.8 of an even angle: a ~90 deg crease all round the collar's foot, more with the creases)
+    const hT = hv + COL_FIL, hB = Math.max(0.01, Math.min(hv + COL_FIL, y0 - yB)), colY = (s) => clamp((s > 0 ? y0 + (yT - y0) * s : y0 + (y0 - yB) * s) + CW.dy * Math.pow(Math.max(0, 1 - s * s), 0.75), yB + 0.004, yT - 0.004);   // (CW.dy: the lip dragged along with her as it chews)
+    const colB = (y) => { const q = Math.min(1, y >= y0 ? (y - y0) / hT : (y0 - y) / hB); return Math.pow(1 - q * q, 1.5); };                                   // (shut, the pads meet in a smooth pucker: the creases between them read from up the tube as a star round a dark hole)
     if (near || lensNear) {                                                    // the lip never on her (nor on the lens): out along its bearing until it is clear
       const ca = Math.cos(az), sa = Math.sin(az), rp0 = rP + COL_EMB;   // (the lip and the pad either side of it: every point of the profile that can stand off the wall)
-      const pt = (r, th) => { const y = clamp(y0 + (th > 0 ? hv : Math.min(hv, y0 - yB - 0.012)) * Math.sin(th) + CW.dy * Math.pow(Math.cos(th), 1.5), yB + 0.004, yT - 0.004), rw = wR(y) + COL_EMB, rr = rw - (rw - r) * Math.pow(Math.cos(th), 0.8); return g.localToWorld(_cv.set(ca * rr, y, sa * rr)); };
+      const pt = (r, s) => { const y = colY(s), rw = wR(y) + COL_EMB, rr = rw - (rw - r) * colB(y); return g.localToWorld(_cv.set(ca * rr, y, sa * rr)); };
       const ok = (p) => (!near || p.x < bx[0] - 0.03 || p.x > bx[3] + 0.03 || p.y < bx[1] - 0.03 || p.y > bx[4] + 0.03 || p.z < bx[2] - 0.03 || p.z > bx[5] + 0.03 || bodySD(p.x, p.y, p.z) >= 0.008) && (!lensNear || p.distanceTo(lens) >= LOBE_LENS);   // (her box first: most of the ring is nowhere near her)
-      const clear = (r) => { for (let k = 1; k < COL_NE - 1; k++) if (!ok(pt(r, Math.PI / 2 - Math.PI * k / (COL_NE - 1)))) return false; return true; };   // (every row of the profile, as drawn)
+      const clear = (r) => { for (let k = 1; k < COL_NP - 1; k++) if (!ok(pt(r, 1 - 2 * k / (COL_NP - 1)))) return false; return true; };   // (every row of the profile, as drawn)
       const inBox = (p) => !(p.x < bx[0] - 0.12 || p.x > bx[3] + 0.12 || p.y < bx[1] - 0.12 || p.y > bx[4] + 0.12 || p.z < bx[2] - 0.12 || p.z > bx[5] + 0.12);
-      const skip = !lensNear && !inBox(pt(inR, 0)) && !inBox(pt(rP, 0)) && !inBox(pt(inR, 1.2)) && !inBox(pt(inR, -1.2));   // (this side of the ring is nowhere near her)
+      const skip = !lensNear && !inBox(pt(inR, 0)) && !inBox(pt(rP, 0)) && !inBox(pt(inR, 0.5)) && !inBox(pt(inR, -0.5));   // (this side of the ring is nowhere near her)
       if (!skip && !clear(inR)) { let lo = inR, hi = rP - 0.01; if (clear(hi)) { for (let k = 0; k < 6; k++) { const mid = (lo + hi) / 2; if (clear(mid)) hi = mid; else lo = mid; } inR = hi; } else inR = rP + COL_EMB; }   // (no room: it lies flat in the wall there)
     }
     C.rP[a] = rP; C.rT[a] = rT; C.rB[a] = rB; C.inR[a] = inR; C.hv[a] = hv;
-    const ca = Math.cos(az), sa = Math.sin(az), base = a * COL_NP * 3, rp = rP + COL_EMB;
+  }
+  // the lip opened for her (or the lens) one bearing at a time stood as a tent round the ring: the bearings either side open with it, no
+  // steeper than COL_SLOPE of the way round (a max-minus envelope: the lip only ever opens, so it stays clear of her)
+  { const IR = C.inR; for (let it = 0; it < 2; it++) { for (let a = 0; a < NA; a++) { const b = (a + NA - 1) % NA, q = IR[b] - COL_SLOPE * 2 * Math.PI * C.rP[a] / NA; if (q > IR[a]) IR[a] = Math.min(q, C.rP[a] - 0.01); }
+      for (let a = NA - 1; a >= 0; a--) { const b = (a + 1) % NA, q = IR[b] - COL_SLOPE * 2 * Math.PI * C.rP[a] / NA; if (q > IR[a]) IR[a] = Math.min(q, C.rP[a] - 0.01); } }
+    IR[NA] = IR[0]; C.hv[NA] = C.hv[0]; }
+  for (let a = 0; a <= NA; a++) {
+    const az = a / NA * 2 * Math.PI, Mc = C.map[a], wR = (y) => lerp(S.colR(Mc[0], y), S.colR(Mc[1], y), Mc[2]), rP = C.rP[a], rT = C.rT[a], rB = C.rB[a], inR = Math.max(C.inR[a], 0.0015), hv = C.hv[a];
+    const hT = hv + COL_FIL, hB = Math.max(0.01, Math.min(hv + COL_FIL, y0 - yB)), colY = (s) => clamp((s > 0 ? y0 + (yT - y0) * s : y0 + (y0 - yB) * s) + CW.dy * Math.pow(Math.max(0, 1 - s * s), 0.75), yB + 0.004, yT - 0.004);   // (CW.dy: the lip dragged along with her as it chews)
+    const colB = (y) => { const q = Math.min(1, y >= y0 ? (y - y0) / hT : (y0 - y) / hB); return Math.pow(1 - q * q, 1.5); };
+    const ca = Math.cos(az), sa = Math.sin(az), base = a * COL_NP * 3;
     const put = (p, r, y) => { const o = base + p * 3; P[o] = ca * r; P[o + 1] = y; P[o + 2] = sa * r; };
-    const hvB = Math.min(hv, y0 - yB - 0.012);                                // (the throat's pads are flat underneath, down onto the junction)
     put(0, rT + COL_EMB, yT);
-    for (let k = 0; k < COL_NE; k++) { const th = Math.PI / 2 - Math.PI * k / (COL_NE - 1), c = Math.cos(th), y = clamp(y0 + (th > 0 ? hv : hvB) * Math.sin(th) + CW.dy * Math.pow(c, 1.5), yB + 0.004, yT - 0.004), rw = (k === 0 || k === COL_NE - 1 || (k === (COL_NE >> 1)) ? (k === (COL_NE >> 1) ? rP : wR(y)) : wR(y)) + COL_EMB; put(k + 1, rw - (rw - Math.min(inR, rw)) * Math.pow(c, 0.8), y); }   // (each point stands off the wall as it is at its own height)   // (0.8: a fuller pad than an ellipse)
+    for (let k = 1; k < COL_NP - 1; k++) { const sk = 1 - 2 * k / (COL_NP - 1), y = colY(sk), rw = (k === (COL_NP >> 1) ? rP : wR(y)) + COL_EMB; put(k, rw - (rw - Math.min(inR, rw)) * colB(y), y); }   // (each point stands off the wall as it is at its own height)
     put(COL_NP - 1, rB + COL_EMB, yB);
   }
   const geo = mesh.geometry, UV = geo.attributes.uv.array;
@@ -126,6 +140,7 @@ function sphJunction() {
       if (near && w > 0) { const d0 = bodySD(WS[o], WS[o + 1], WS[o + 2]); if (d0 < 0.1) { const d1 = bodySD(x, y, z), tight = clamp((0.1 - d0) / 0.05, 0, 1), k = d1 < d0 ? clamp((d1 - GUL_MG - 0.02 * JUNC_PAD) / 0.04, 0, 1) : d1 > d0 + 0.003 ? 1 - tight : 1;
           x = WS[o] + (x - WS[o]) * k; y = WS[o + 1] + (y - WS[o + 1]) * k; z = WS[o + 2] + (z - WS[o + 2]) * k; } }   // where she is in the junction the tube keeps its own wrap round her: the weld takes it neither onto her nor off her
       P[o] = x; P[o + 1] = y; P[o + 2] = z; } }
+  if (near) sbDespikeGrid(P, cols, 1, THR_W + 3, cols, GUL_MG * 0.9, 1, THR_W);   // (where the weld lets her keep the tube's own wrap, partly: no creases between)
   { const rows = THR_W + 2, n = rows * cols * 3, N = gullet.geometry.attributes.normal.array, tmp = sphJunction.n || (sphJunction.n = new Float32Array(n));
     sbGridNormals(P.subarray(0, n), tmp, rows, cols, cols, 1, gullet.userData.nsign); N.set(tmp.subarray(0, (THR_W + 1) * cols * 3)); }
   gp.needsUpdate = true; gullet.geometry.attributes.normal.needsUpdate = true;

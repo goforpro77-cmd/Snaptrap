@@ -5,7 +5,8 @@
    the squeeze back) is the simulation's. ---------- */
 const GUL_MG = MAW_LO ? 0.018 : 0.009, STO_MG = MAW_LO ? 0.06 : 0.05;    // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in;
                                                                            // round her thin tail the chamber's ~12 cm rows sag ~4.5 cm)
-const GUT_SCULPT = MAW_LO ? 0.5 : 1;                                       // (the low-poly build leaves most of the rings and folds to the paint)
+const GUT_SCULPT = MAW_LO ? 0.5 : 1;
+gulWall.despike = { mg: GUL_MG * 0.9 }; stoWall.despike = { mg: STO_MG * 0.9, r0: 2 };   // (07b sbDespike: what is drawn never shows a crease sharper than its grid can; the neck's rows on the ring stay sewn)                                       // (the low-poly build leaves most of the rings and folds to the paint)
 /* the gut is there all the time, not only while she is in it: whenever a wall is not being simulated it shows its rest shape (its goal with
    no her and no lens: the folds, rings, lumps and side chambers), written once each time the wall was left deformed (so a seek from mid-
    swallow back to before it never leaves a stale frame), plus a slow idle breath in its vertex shader (fleshify's uBreathe). Directed shots
@@ -32,6 +33,11 @@ const gulF = (() => {
       let pk = 0; for (const [pm, pa, pw, pl, pd] of GUL_POCKETS) { const da = Math.atan2(Math.sin(ph - pa), Math.cos(ph - pa)), x = (m - pm) / pl, y = da / pw; if (Math.abs(x) < 1.6 && Math.abs(y) < 1.6) pk = Math.max(pk, pd * Math.exp(-(x * x + y * y) * 1.6) * (1 - 0.25 * Math.exp(-x * x * 5) * Math.exp(-y * y * 5))); }
       pok[vi] = pk; }
   }
+  // band-limited to the grid: the rings' and ribs' crests were one fine row wide (a pow-5 ridge every 5 rows), drawn as creases (~100 deg
+  // between faces at rest); a [1 2 1] blur down the tube, twice, then scaled so the deepest ridge is as deep as before
+  { let m0 = 0; for (let v = 0; v < n; v++) m0 = Math.max(m0, ring[v]); const tmp = new Float32Array(n);
+    for (let it = 0; it < 2; it++) { for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const a = Math.max(0, i - 1), b = Math.min(rows - 1, i + 1); tmp[i * cols + j] = 0.25 * ring[a * cols + j] + 0.5 * ring[i * cols + j] + 0.25 * ring[b * cols + j]; } ring.set(tmp); }
+    let m1 = 0; for (let v = 0; v < n; v++) m1 = Math.max(m1, ring[v]); if (m1 > 0) for (let v = 0; v < n; v++) ring[v] *= m0 / m1; }
   W.WS.set(W.base);
   const CR = W.cage.CR, cc = []; for (let r = 0; r < CR; r++) cc.push(gulletCurve.getPointAt(r / (CR - 1)));
   // the same diseased animal inside: irregular lumps in the lining (a stretch factor, eased off where the wall wraps her) and blotched colour
@@ -112,7 +118,8 @@ function gulGoals(tt, g) {
   const wvP = gulBeatPh(tt) / pumpLen(tt), wvU = m - pumpPushOff(tt), wvK = 0.4 + 0.6 * pumpPush(tt);   // each pump's push ring comes down onto her (behind her head) and drives her on (PUMP API, 10_pose)
   // through the duct the walls round her open wide between the beats (a breath of space, the ribs standing out), and clamp on each
   const slack = reliefSlack(tt), bq = wvP < 0 ? 0 : wvP, open = dSt * (1 - chS) * sm(0.3, 0.55, bq) * (1 - sm(0.8, 0.98, bq));
-  let mCam = -1, dCam = 0.45; for (let r = 0; r < CR; r++) { const d = cc[r].distanceTo(cp); if (d < dCam) { dCam = d; mCam = r / (CR - 1) * L; } }
+  let mCam = -1, dCam = 0.6; for (let r = 0; r < CR; r++) { const d = cc[r].distanceTo(cp); if (d < dCam) { dCam = d; mCam = r / (CR - 1) * L; } }
+  const mcW = 1 - sst((dCam - 0.42) / 0.18);
   for (let r = 0, i = 0; r < CR; r++) {
     const um = r / (CR - 1) * L;
     let k = 0.95 - 0.07 * Math.sin(um * 8.9 + tt * 1.5);
@@ -130,14 +137,15 @@ function gulGoals(tt, g) {
     k += 0.16 * open * Math.exp(-Math.pow((um - m) / 1.1, 2));
     k += 0.2 * slack * Math.exp(-Math.pow((um - m) / 1.3, 2));                                        // the relief (10_pose reliefSlack): the walls round her go slack
     if (k < 0.32) k = 0.32;
-    const dc = cc[r].distanceTo(cp); if (dc < 0.5) k = Math.max(k, Math.min(1, (dc + 0.18) / GUL_R));   // never close over the lens
-    if (mCam >= 0 && (um - mCam) * (um - m) < 0) k = Math.max(k, 0.8);                                   // nor between it and her
+    const dc = cc[r].distanceTo(cp); k = Math.max(k, gulLensK(dc - 0.05, 1 / GUL_R));                    // never close over the lens (easing off past it, no step)
+    if (mCam >= 0 && k < 0.8) k += (0.8 - k) * mcW * sst((um - Math.min(mCam, m)) / 0.3 + 0.5) * sst((Math.max(mCam, m) - um) / 0.3 + 0.5);   // nor between it and her (soft-edged, and faded in as the lens comes near the tube's middle)
     for (let c = 0; c < CC; c++, i++) g[i] = k + 0.02 * Math.sin(c * 2.4 + um * 2.1 + tt * 2.7);
   }
 }
 /* the gullet's fine grid: skin, sculpt (rings bunch and folds deepen where it contracts), clamp out past her */
 const GUL_MR = new Float32Array(gulWall.nF), GUL_RHO = new Float32Array(gulWall.nF);   // per fine vertex: how far out it must stay (where its spoke leaves her), its radius (the smoothing pass)
-const GUL_EX = new Float32Array(GUL_RADF + 1), GUL_EY = new Float32Array(GUL_RADF + 1), GUL_DROP = MAW_LO ? 0.022 : 0.016;   // per spoke: her exit, and that dilated round the ring
+const GUL_RK = new Float32Array(gulWall.nF), GUL_PROT = new Float32Array(gulWall.nF), GUL_NLR = new Uint8Array(GUL_SEGF + 1), GUL_LW = new Float32Array(GUL_SEGF + 1), GUL_SLOPE = 0.9, GUL_SLOPE_C = 1.1;   // the radius before her clamp, the least the envelope may bring it in to (lens, side chambers), which rings cross her, their lumps' share; the steepest the wall may rise (down the tube, round it)
+const GUL_EX = new Float32Array(GUL_RADF + 1), GUL_EY = new Float32Array(GUL_RADF + 1), GUL_EW = new Float32Array(GUL_RADF + 1), GUL_DROP = MAW_LO ? 0.022 : 0.016;   // per spoke: her exit, and that dilated round the ring
 /* how hard the gullet wraps onto her (0..1 of the way from its own goal in to her surface + GUL_MG): a snug grip all the way down, slammed
    fully home on each beat of the ring (gulBeat's fast attack), at the squeeze and when the ring behind her drives her on */
 const gulWrap = (t) => sm(T_GULP + 0.02, T_GULP + 0.4, t) * (1 - sm(T_FALL + 0.1, T_FALL + 0.55, t)) * (1 - 0.5 * reliefSlack(t)) * ((MAW_LO ? 0.97 : 0.92) + (MAW_LO ? 0.03 : 0.08) * Math.max(gulBeat(t) * sm(0.05, 0.3, gulSq(t)), pulse(T_SQUEEZE, 1.0, t), Math.min(1, gulDrive(t)), valveSh(t), valveHip(t), chokeSt(t), cardRing(t)));
@@ -177,37 +185,66 @@ function gulFlesh(t) {
   }
   WS.set(FP, o0);
 }
+/* the rings round the lens stay open: fully within GUL_LENS_R of it (as before), then easing back onto the wall's own over GUL_LENS_F (a
+   smootherstep in the distance). It was a plateau that dropped to nothing on the first ring past 0.45 m: a contraction wave reaching the
+   lens stood as a cliff one ring wide (a 0.4 m ring next to a 0.12 m one), sharp edges and a jolt on every frame the lens moved a ring */
+const GUL_LENS_R = 0.45, GUL_LENS_F = 0.4;
+const gulLensK = (dc, iR) => dc < GUL_LENS_R ? Math.min(1, (dc + 0.16) * iR) : 1 - sst((dc - GUL_LENS_R) / GUL_LENS_F);
 function gulPass(t, write) {
   const W = gulWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, RG = gulF.ring, FD = gulF.fold, GC = gulF.C, GT = gulF.T, LU = gulF.lump, PK = gulF.pok;
   const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = GUT_REST.lens || cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93), EX = GUL_EX, EY = GUL_EY, wrap0 = near ? gulWrap(t) * (1 - slvGulOn(t)) : 0;   // (where the contact sleeve lies round her, 12a1, the tube's own wrap is its outer skin instead)
-  let r0 = 1e9, r1 = -1, w0 = 1e9, w1 = -1;
+  let r0 = 1e9, r1 = -1, w0 = 1e9, w1 = -1, l0 = 1e9, l1 = -1;
+  const RK = GUL_RK, PR = GUL_PROT, NLR = GUL_NLR, LW = GUL_LW;
+  // which rings cross her (their lumps fade out over a few rings round her, not on one ring: that was a step in the wall at her head and feet)
+  for (let i = 0; i < rows; i++) { const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2]; NLR[i] = near && bodyNear(cx, cy, cz, GUL_MG) < GUL_R + 0.2 && capsAcrossPlane(cx, cy, cz, GT[i * 3], GT[i * 3 + 1], GT[i * 3 + 2], GUL_MG + 0.05) > 0 ? 1 : 0; }
+  for (let i = 0; i < rows; i++) { let m = 0; for (let d = -5; d <= 5; d++) { const q = i + d; if (q >= 0 && q < rows && NLR[q]) m = Math.max(m, 1 - sst((Math.abs(d) - 1) / 4.5)); } LW[i] = 1 - m; }
   for (let i = 0; i < rows; i++) {
-    const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], dc = hyp3(cx - cp.x, cy - cp.y, cz - cp.z), kLens = dc < 0.45 ? Math.min(1, (dc + 0.16) * iR) : 0, nr = W.nodeRow[i] * CC;
-    const nL = near && bodyNear(cx, cy, cz, GUL_MG) < GUL_R + 0.2 ? capsAcrossPlane(cx, cy, cz, GT[i * 3], GT[i * 3 + 1], GT[i * 3 + 2], GUL_MG + 0.05) : 0;   // the capsules that cross this ring's plane
+    const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], dc = hyp3(cx - cp.x, cy - cp.y, cz - cp.z), kLens = gulLensK(dc, iR); if (dc < 1) { if (i < l0) l0 = i; l1 = i; }
+    const nL = NLR[i] ? capsAcrossPlane(cx, cy, cz, GT[i * 3], GT[i * 3 + 1], GT[i * 3 + 2], GUL_MG + 0.05) : 0;   // the capsules that cross this ring's plane
     // the contact surface: where each spoke leaves her (+ GUL_MG), dilated round the ring (a spoke that misses her, between her legs or past
     // her side, falls away from its neighbours' at GUL_DROP a column), so the wall lies on her silhouette without its chords cutting into her.
     // Not where the lens is (that ring stays open round it), and faded off at the tube's two open ends
-    const wr = nL && kLens === 0 ? wrap0 * sm(0, 4, i) * sm(0, 6, rows - 1 - i) : 0;
+    const wr = nL ? wrap0 * sm(0, 4, i) * sm(0, 6, rows - 1 - i) * sst((dc - GUL_LENS_R) / 0.3) : 0;   // (eased off toward the lens over 0.3 m: it used to switch off on the first ring within reach, a step in the wall)
     if (nL) {
       for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3; EX[j] = bodyRayExitList(nL, cx, cy, cz, (base[o] - cx) * iR, (base[o + 1] - cy) * iR, (base[o + 2] - cz) * iR, GUL_MG, GUL_R + WALL_SLACK, 0); }
       EX[cols - 1] = EX[0];
-      if (wr > 0) { const per = cols - 1; for (let j = 0; j < per; j++) { let m = EX[j]; for (let d = 1; d <= 5; d++) { const q = Math.max(EX[(j + d) % per], EX[(j - d + per) % per]) - GUL_DROP * d; if (q > m) m = q; } EY[j] = m; }
-        // round off the creases where the dilation meets: two passes of a [1 2 1] blur round the ring, never in past where a spoke leaves her
-        for (let it = 0; it < 2; it++) { let prev = EY[per - 1]; const first = EY[0]; for (let j = 0; j < per; j++) { const nx = j + 1 < per ? EY[j + 1] : first, b = 0.25 * prev + 0.5 * EY[j] + 0.25 * nx; prev = EY[j]; EY[j] = Math.max(b, EX[j]); } }
-        EY[per] = EY[0]; }
+      if (wr > 0) { const per = cols - 1, EW = GUL_EW; for (let j = 0; j < per; j++) { let m = EX[j], dm = EX[j] > 0 ? 0 : 9; for (let d = 1; d <= 6; d++) { const ea = EX[(j + d) % per], eb = EX[(j - d + per) % per], q = Math.max(ea, eb) - GUL_DROP * d; if (q > m) m = q; if (dm > d && (ea > 0 || eb > 0)) dm = d; } EY[j] = m;
+          EW[j] = 1 - sst((dm - 2.5) / 3.5); }                              // (how much of the wrap a spoke takes: all of it within 2.5 spokes of one that meets her, none 6 out)
+        // round off the creases where the dilation meets: two passes of a [1 2 1] blur round the ring (over the spokes it reaches: a spoke it
+        // never reached took the neighbours' drape down to nothing), never in past where a spoke leaves her
+        for (let it = 0; it < 2; it++) { let prev = EY[per - 1]; const first = EY[0]; for (let j = 0; j < per; j++) { const c = EY[j], nx = j + 1 < per ? EY[j + 1] : first; if (c > 0) { const b = 0.25 * (prev > 0 ? prev : c) + 0.5 * c + 0.25 * (nx > 0 ? nx : c); EY[j] = Math.max(b, EX[j]); } prev = c; } }
+        EY[per] = EY[0]; EW[per] = EW[0]; }
     }
+    const lw = LW[i], fl = GUL_R * 0.9 * (dc < GUL_LENS_R ? 1 : 1 - sst((dc - GUL_LENS_R) / 0.25));   // (the floor the lens keeps: nothing within it brought in past 0.9 of the tube's radius)
     for (let j = 0; j < cols; j++) {
-      const vi = i * cols + j, o = vi * 3; let k = KF[vi]; if (k < kLens) k = kLens;
-      const contr = k < 1.15 ? 1 - k : -0.15, bx = base[o] - cx, by = base[o + 1] - cy, bz = base[o + 2] - cz;
+      const vi = i * cols + j; let k = KF[vi]; if (k < kLens) k = kLens;
+      const contr = k < 1.15 ? 1 - k : -0.15;
       const pk = PK[vi];                                                     // a side chamber's sac: out past the tube, never wrapped onto her
-      let kk = k * (1 - 0.075 * RG[vi] - (0.03 + 0.11 * contr) * FD[vi]) * (nL ? 1 : 1 + LU[vi]) * (1 + pk * (0.75 + 0.25 * k)), push = 0;   // (no lumps on the rings round her: contact as before)
-      if (nL) {                                                              // the wall goes out past every part of her on its spoke from the centre line
-        const e = EX[j];
-        if (wr > 0 && EY[j] > 0 && EY[j] < GUL_R * kk) kk -= wr * (1 - Math.min(1, 2.5 * pk)) * (kk - EY[j] * iR);   // and in onto her: it wraps her
-        if (e > 0) { const kq = e * kq0, nd = nr + W.nodeCol[j]; if (kq > mx[nd]) mx[nd] = kq; sx[nd] += kq; ct[nd]++; if (e > GUL_R * kk) { push = e - GUL_R * kk; if (i < r0) r0 = i; r1 = i; } }
-      }
-      GUL_MR[vi] = nL && EX[j] > 0 ? EX[j] : 0; if (nL) { if (i < w0) w0 = i; w1 = i; }
-      PM[vi] = push; WS[o] = cx + bx * kk; WS[o + 1] = cy + by * kk; WS[o + 2] = cz + bz * kk;
+      let kk = k * (1 - 0.075 * RG[vi] - (0.03 + 0.11 * contr) * FD[vi]) * (1 + lw * LU[vi]) * (1 + pk * (0.75 + 0.25 * k));   // (no lumps on the rings round her: contact as before)
+      if (nL && wr > 0 && EY[j] > 0 && EY[j] < GUL_R * kk) kk -= wr * GUL_EW[j] * (1 - Math.min(1, 2.5 * pk)) * (kk - EY[j] * iR);   // in onto her: it wraps her
+      GUL_MR[vi] = nL && EX[j] > 0 ? EX[j] : 0; RK[vi] = GUL_R * kk; PR[vi] = Math.max(Math.min(fl, GUL_R * kk), pk > 0 ? GUL_R * kk * Math.min(1, 3 * pk) : 0);
+    }
+    if (nL) { if (i < w0) w0 = i; w1 = i; }
+  }
+  // no cliffs: the wall's radius may rise from any point of it no faster than GUL_SLOPE a metre, down the tube and round it (a min-plus
+  // envelope from below, per spoke and per ring). It only ever brings flesh IN, toward a ring that is in: a wave's crest, her wrap's ends,
+  // a ring the lens no longer holds open widen into rounded shoulders instead of standing as one-row steps. The rings round the lens and the
+  // side chambers are not brought in past their floor (PR); her body's clamp, after, still holds it off her.
+  { const per = cols - 1, sS = GUL_SLOPE * W.cellH;
+    for (let j = 0; j < per; j++) { for (let i = 1; i < rows; i++) { const q = RK[(i - 1) * cols + j] + sS, v = i * cols + j; if (q < RK[v]) RK[v] = q; }
+      for (let i = rows - 2; i >= 0; i--) { const q = RK[(i + 1) * cols + j] + sS, v = i * cols + j; if (q < RK[v]) RK[v] = q; } }
+    const sC = GUL_SLOPE_C * 2 * Math.PI / per;
+    for (let i = 0; i < rows; i++) { const b = i * cols;
+      for (let it = 0; it < 2; it++) { for (let j = 0; j < per; j++) { const a = RK[b + (j + per - 1) % per], q = a + sC * a; if (q < RK[b + j]) RK[b + j] = q; }
+        for (let j = per - 1; j >= 0; j--) { const a = RK[b + (j + 1) % per], q = a + sC * a; if (q < RK[b + j]) RK[b + j] = q; } }
+      RK[b + per] = RK[b]; }
+    for (let v = 0; v < W.nF; v++) if (RK[v] < PR[v]) RK[v] = PR[v]; }
+  for (let i = 0; i < rows; i++) {
+    const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], nr = W.nodeRow[i] * CC;
+    for (let j = 0; j < cols; j++) {
+      const vi = i * cols + j, o = vi * 3, rk = RK[vi], e = GUL_MR[vi]; let push = 0;
+      if (e > 0) { const kq = e * kq0, nd = nr + W.nodeCol[j]; if (kq > mx[nd]) mx[nd] = kq; sx[nd] += kq; ct[nd]++; if (e > rk) { push = e - rk; if (i < r0) r0 = i; r1 = i; } }   // the wall goes out past every part of her on its spoke from the centre line
+      const f = rk * iR; PM[vi] = push; WS[o] = cx + (base[o] - cx) * f; WS[o + 1] = cy + (base[o + 1] - cy) * f; WS[o + 2] = cz + (base[o + 2] - cz) * f;
     }
   }
   sbNeedEnd(W, 0.6);
@@ -229,6 +266,7 @@ function gulPass(t, write) {
           WS[o] = cx + (WS[o] - cx) * f; WS[o + 1] = cy + (WS[o + 1] - cy) * f; WS[o + 2] = cz + (WS[o + 2] - cz) * f; }
         const o0 = i * cols * 3, oe = (i * cols + per) * 3; WS[oe] = WS[o0]; WS[oe + 1] = WS[o0 + 1]; WS[oe + 2] = WS[o0 + 2]; } } }
   if (!write) return;
+  { const D = W.despike; D.r0 = Math.min(w0, r0, l0) - 8; D.r1 = Math.max(w1, r1, l1) + 8; }   // (the display despike only round her and the lens: elsewhere the envelope leaves nothing for it)
   gulFlesh(t);
   slvGul(t);                                                                 // the contact sleeve round her, and the tube's skin onto it (12a1)
   sbShow(W, 0, 0, 0, 1, 1, 1);
@@ -422,7 +460,7 @@ function stoPass(t, write) {
   // her kicks and the turn of her head heavily, never snapping onto each pose (her body's own clamp, below, is still exact)
   let ofA = 1, ofV = 1e9; if (write) { const lt = STO_OFT.t; ofA = lt === null || t < lt - 1e-6 || t - lt > 0.25 ? 1 : 1 - Math.exp(-(t - lt) / STO_TAU); if (ofA < 1) ofV = STO_VMAX * (t - lt); STO_OFT.t = near ? t : null; }   // (eased on and off alike: when the wrap or the sight line let go, the wall used to jump back in one frame)
   const lx = cp.x - sX, ly = cp.y - sY, lz = cp.z - sZ;                    // (the lens, from the chamber's centre: the wrap never brings the wall in past it)
-  let r0 = 1e9, r1 = -1;
+  let r0 = 1e9, r1 = -1, l0 = 1e9, l1 = -1;
   for (let i = 0; i < rows; i++) {
     const lat = 1 - i / (rows - 1), roll = gutS.roll * Math.sin(t * 1.1 - lat * 5) + gutS.roll * 0.5 * Math.sin(t * 0.37), nr = W.nodeRow[i] * CC, wr = wrapOn ? stoWrapAt(t, lat) : 0;
     for (let j = 0; j < cols; j++) {
@@ -449,7 +487,7 @@ function stoPass(t, write) {
       if (write) { const d = (off - OF[vi]) * ofA; OF[vi] += d > ofV ? ofV : d < -ofV ? -ofV : d; off = OF[vi]; }   // eased, and never faster than STO_VMAX
       const kk = k + off / rest; let wx = sX + x * kk * sc.x, wy = sY + y * kk * sc.y, wz = sZ + z * kk * sc.z;
       if (nw > 0) { if (write) { stoF.N0[o] = wx; stoF.N0[o + 1] = wy; stoF.N0[o + 2] = wz; } wx += (sX + NP[o] - wx) * nw; wy += (sY + NP[o + 1] - wy) * nw; wz += (sZ + NP[o + 2] - wz) * nw; }
-      const ex = wx - cp.x, ey = wy - cp.y, ez = wz - cp.z, dc2 = ex * ex + ey * ey + ez * ez, lp = dc2 < 0.0784; STO_SN[vi] = lp ? 1 : 0; if (lp) { const f = 0.28 / (Math.sqrt(dc2) || 1e-3); wx = cp.x + ex * f; wy = cp.y + ey * f; wz = cp.z + ez * f; }
+      const ex = wx - cp.x, ey = wy - cp.y, ez = wz - cp.z, dc2 = ex * ex + ey * ey + ez * ez, lp = dc2 < 0.0784; STO_SN[vi] = lp ? 1 : 0; if (dc2 < 0.36) { if (i < l0) l0 = i; l1 = i; } if (lp) { const f = 0.28 / (Math.sqrt(dc2) || 1e-3); wx = cp.x + ex * f; wy = cp.y + ey * f; wz = cp.z + ez * f; }
       let push = 0;
       if (near) {                                                            // out past every part of her on its spoke from the centre (level, up the neck)
         const oy = sY + nw * (wy - sY), dx = wx - sX, dy = wy - oy, dz = wz - sZ, rho = Math.sqrt(dx * dx + dy * dy + dz * dz);
@@ -488,6 +526,7 @@ function stoPass(t, write) {
       const al = dx * GU[g] + dy * GU[g + 1] + dz * GU[g + 2], lat = clamp(dx * GU[g + 6] + dy * GU[g + 7] + dz * GU[g + 8], -0.97 * R0, 0.97 * R0), dn = Math.sqrt(R0 * R0 - lat * lat);
       WS[o] = cx + GU[g] * al + GU[g + 6] * lat - GU[g + 3] * dn; WS[o + 1] = cy + GU[g + 1] * al + GU[g + 7] * lat - GU[g + 4] * dn; WS[o + 2] = cz + GU[g + 2] * al + GU[g + 8] * lat - GU[g + 5] * dn; } }
   if (!write) return;
+  { const D = W.despike; D.r0 = Math.max(2, Math.min(r0, l0, W.sr0 === undefined || r1 < 0 ? 1e9 : W.sr0) - 4); D.r1 = Math.max(r1, l1, r1 < 0 ? -1 : W.sr1) + 4; }   // (only round her clamp and the lens: the rugae elsewhere are folds it should not soften)
   stoFlesh(t, near, r1 >= 0);
   sbShow(W, sX, sY, sZ, sc.x, sc.y, sc.z);
   const ca = stomach.geometry.attributes.color.array, sub = W.sub, cl = gutS.clench, c0 = 0.3 + 0.06 * cl, c1 = 0.95 + 0.25 * cl;   // crests of the rugae light, the creases dark; where the wall is squeezed in, it flushes
