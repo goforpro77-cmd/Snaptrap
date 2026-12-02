@@ -1,6 +1,16 @@
 /* ---------- procedural audio: everything is synthesized, nothing is loaded ---------- */
+/* the creature's heart: a slow, wet lub-dub under everything once it has her (pure in scene time, seek-safe: the phase is the integral of the
+   rate, tabulated once). Rate: ~46 bpm while it hunts, quickening down the gullet (58 by the slam), 66 in the stomach fight, 74 as it
+   clenches, then slowing to 40 once she is still. beastBeat(t) -> { ph (beats since 0), q (0..1 in this beat), pulse (0..1 swell on the
+   lub, a smaller one on the dub) }: 17_game drives the beds, the veins' glow and the lamp's dip with it. */
+const BEAST_DT = 0.01, BEAST_PH = (() => { const n = Math.ceil((T_END + 20) / BEAST_DT), a = new Float32Array(n + 1); let ph = 0;
+  for (let i = 0; i <= n; i++) { a[i] = ph; const t = i * BEAST_DT, bpm = 46 + 12 * sm(T_GULP, T_SLAM, t) + 8 * sm(T_FALL, T_POUND, t) + 8 * sm(T_CLENCH - 0.5, T_CLENCH + 1, t) - 34 * sm(T_STILL, T_BLACK + 1, t); ph += bpm / 60 * BEAST_DT; }
+  return a; })();
+function beastBeat(t) { const x = clamp(t, 0, T_END + 19.9) / BEAST_DT, i = Math.floor(x), ph = BEAST_PH[i] + (BEAST_PH[i + 1] - BEAST_PH[i]) * (x - i), q = ph - Math.floor(ph);
+  const lub = Math.exp(-q * 9) * sm(0, 0.03, q), dub = 0.6 * Math.exp(-Math.max(0, q - 0.3) * 10) * sm(0.28, 0.32, q);
+  return { ph, q, pulse: clamp(lub + dub, 0, 1) }; }
 const AU = (() => {
-  let ctx = null, master = null, bus = {}, amb = null, heart = null, started = false, muf = null, breath = null, panicS = 0, score = null;
+  let ctx = null, master = null, bus = {}, amb = null, heart = null, started = false, muf = null, breath = null, panicS = 0, score = null, PAN = 0, stun = null, rev = null, beastLast = -1;
   const now = () => ctx.currentTime;
   function noiseBuf(sec = 2) { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * sec), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }
   let NB = null;
@@ -10,9 +20,17 @@ const AU = (() => {
     NB = noiseBuf(3);
     master = ctx.createGain(); master.gain.value = S.sound ? S.vol : 0; master.connect(ctx.destination);
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6;
-    muf = ctx.createBiquadFilter(); muf.type = "lowpass"; muf.frequency.value = 18000; muf.Q.value = 0.5; comp.connect(muf); muf.connect(master);   // everything goes dull when she goes under
+    muf = ctx.createBiquadFilter(); muf.type = "lowpass"; muf.frequency.value = 18000; muf.Q.value = 0.5;   // everything goes dull when she goes under
+    stun = ctx.createBiquadFilter(); stun.type = "lowpass"; stun.frequency.value = 20000; stun.Q.value = 0.7; comp.connect(stun); stun.connect(muf); muf.connect(master);   // the slam: her ears shut for a moment
     bus.sfx = ctx.createGain(); bus.sfx.connect(comp);
-    bus.amb = ctx.createGain(); bus.amb.gain.value = 0.5; bus.amb.connect(comp);
+    bus.ear = ctx.createGain(); bus.ear.connect(master);   // the ringing in her ears: past the muffle and the stun, it is inside her head
+    // inside the creature: a short, boomy body (a dark generated tail) on the effects and the beds, sent by update()'s `inside`
+    { const n = Math.floor(ctx.sampleRate * 1.6), ir = ctx.createBuffer(2, n, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const u = i / n; lp += 0.06 * ((Math.random() * 2 - 1) - lp); d[i] = lp * 3.2 * Math.pow(1 - u, 2.6) * (i < 90 ? i / 90 : 1); } }
+      const cv = ctx.createConvolver(); cv.buffer = ir; const send = ctx.createGain(); send.gain.value = 0; const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 700; lp.Q.value = 0.9;
+      const ret = ctx.createGain(); ret.gain.value = 1.4; send.connect(cv); cv.connect(lp); lp.connect(ret); ret.connect(comp); rev = { send }; }
+    bus.sfx.connect(rev.send);
+    bus.amb = ctx.createGain(); bus.amb.gain.value = 0.5; bus.amb.connect(comp); bus.amb.connect(rev.send);
     // ambience: wind (brown-ish noise, slow LFO), crickets (resonant chirps), pit drone (sub)
     const wind = ctx.createBufferSource(); wind.buffer = NB; wind.loop = true;
     const wf = ctx.createBiquadFilter(); wf.type = "lowpass"; wf.frequency.value = 320; wf.Q.value = 0.6;
@@ -51,18 +69,20 @@ const AU = (() => {
   function arpNote(t0, f, len, g) { const o = ctx.createOscillator(); o.type = "square"; o.frequency.value = f; const o2 = ctx.createOscillator(); o2.type = "sawtooth"; o2.frequency.value = f * 1.004;
     const gn = ctx.createGain(); env(gn, t0, 0.004, g, len * 1.6); o.connect(gn); o2.connect(gn); gn.connect(score.af); o.start(t0); o2.start(t0); o.stop(t0 + len * 1.7 + 0.05); o2.stop(t0 + len * 1.7 + 0.05); }
   const env = (g, t0, a, peak, d, end = 0.0001) => { g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(end, t0 + a + d); };
+  /* a one-shot's last node: to the effects bus, through a stereo panner while fire() has a side for it (PAN, -1 left .. 1 right) */
+  function out(gn, dest) { const b = dest || bus.sfx; if (Math.abs(PAN) > 0.02 && ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = clamp(PAN, -1, 1); gn.connect(pn); pn.connect(b); } else gn.connect(b); }
   function noise(t0, { f = 1000, q = 1, type = "bandpass", a = 0.005, d = 0.2, g = 0.5, rate = 1, sweep = null } = {}) {
     const s = ctx.createBufferSource(); s.buffer = NB; s.playbackRate.value = rate; s.loop = true;
     const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t0); fl.Q.value = q;
     if (sweep) fl.frequency.exponentialRampToValueAtTime(sweep, t0 + a + d);
-    const gn = ctx.createGain(); env(gn, t0, a, g, d); s.connect(fl); fl.connect(gn); gn.connect(bus.sfx); s.start(t0); s.stop(t0 + a + d + 0.05);
+    const gn = ctx.createGain(); env(gn, t0, a, g, d); s.connect(fl); fl.connect(gn); out(gn); s.start(t0); s.stop(t0 + a + d + 0.05);
   }
   function tone(t0, { f = 200, f1 = null, type = "sine", a = 0.005, d = 0.3, g = 0.4, dist = 0 } = {}) {
     const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t0); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t0 + a + d);
     const gn = ctx.createGain(); env(gn, t0, a, g, d);
     let node = o;
     if (dist) { const ws = ctx.createWaveShaper(); const c = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; c[i] = Math.tanh(x * dist); } ws.curve = c; o.connect(ws); node = ws; }
-    node.connect(gn); gn.connect(bus.sfx); o.start(t0); o.stop(t0 + a + d + 0.05);
+    node.connect(gn); out(gn); o.start(t0); o.stop(t0 + a + d + 0.05);
   }
   const FX = {
     swipe: (t) => { noise(t, { f: 1800, q: 1.2, a: 0.02, d: 0.16, g: 0.25, sweep: 600 }); noise(t + 0.03, { f: 900, q: 0.8, type: "highpass", a: 0.01, d: 0.1, g: 0.12 }); },
@@ -123,17 +143,40 @@ const AU = (() => {
     bubbles: (t, n = 5) => { for (let i = 0; i < n; i++) tone(t + i * 0.16 + hash(i, 71) * 0.1, { f: 200 + hash(i, 72) * 240, f1: 430 + hash(i, 72) * 300, a: 0.012, d: 0.07, g: 0.1 }); },
     // a short low sting under the big beats: two detuned saws and a sub, in under the compressor (felt, not a flash of noise)
     sting: (t, f = 50, len = 2) => { tone(t, { f, f1: f * 0.94, type: "sawtooth", a: 0.06, d: len, g: 0.2, dist: 1.5 }); tone(t, { f: f * 1.498, f1: f * 1.42, type: "sawtooth", a: 0.09, d: len * 0.8, g: 0.1, dist: 1.5 }); tone(t, { f: f * 0.5, a: 0.04, d: len * 1.1, g: 0.3 }); },
+    // --- the intensity pass: the creature's heart, her voice (fear and effort only, muffled by the flesh), the rings' groans, the slam ---
+    beast: (t, g = 0.5) => { tone(t, { f: 47, f1: 29, a: 0.012, d: 0.34, g: 0.95 * g }); noise(t, { f: 140, q: 1.2, type: "lowpass", a: 0.01, d: 0.22, g: 0.55 * g });     // lub: a deep wet boom
+      noise(t + 0.03, { f: 420, q: 5, a: 0.03, d: 0.18, g: 0.16 * g, sweep: 120 });                                                                                         // the slosh of it
+      tone(t + 0.36, { f: 41, f1: 27, a: 0.012, d: 0.28, g: 0.6 * g }); noise(t + 0.36, { f: 110, q: 1.2, type: "lowpass", a: 0.01, d: 0.2, g: 0.35 * g }); },               // dub
+    cry: (t, kind = 0) => { const k = Math.floor(kind), sp = [[460, 380, 0.55, 0.32], [560, 430, 0.32, 0.22], [600, 470, 0.95, 0.42], [380, 300, 0.4, 0.22]][k] || [460, 380, 0.55, 0.32];   // 0 cry, 1 whimper, 2 scream (stifled), 3 sob/effort
+      const [f0, f1, len, g] = sp, lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1500; lp.Q.value = 0.6;   // through the flesh: no clear voice, a throat sound
+      const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.setValueAtTime(f0 * 0.92, t); o.frequency.linearRampToValueAtTime(f0 * 1.06, t + len * 0.18); o.frequency.exponentialRampToValueAtTime(f1, t + len);
+      const vb = ctx.createOscillator(); vb.frequency.value = 7.5 + 2 * k; const vg = ctx.createGain(); vg.gain.value = f0 * 0.035; vb.connect(vg); vg.connect(o.frequency);   // a shaking voice
+      const gn = ctx.createGain(); env(gn, t, 0.04, g, len);
+      for (const [ff, q, a] of [[720, 6, 1], [1180, 8, 0.55], [2500, 9, 0.18]]) { const b = ctx.createBiquadFilter(); b.type = "bandpass"; b.frequency.value = ff * (k === 2 ? 1.08 : 1); b.Q.value = q; const bg = ctx.createGain(); bg.gain.value = a; o.connect(b); b.connect(bg); bg.connect(lp); }
+      lp.connect(gn); out(gn); o.start(t); vb.start(t); o.stop(t + len + 0.1); vb.stop(t + len + 0.1);
+      noise(t, { f: 1600, q: 1.5, a: 0.02, d: len * 0.8, g: 0.05 + 0.04 * (k === 2), rate: 0.9 }); },                                                                        // breath under the voice
+    gasp: (t, g = 0.5) => { noise(t, { f: 1700, q: 1.8, a: 0.04, d: 0.24, g: 0.32 * g, sweep: 2600 }); noise(t + 0.02, { f: 900, q: 3, a: 0.05, d: 0.2, g: 0.18 * g, sweep: 1500 }); },   // a ragged in-breath
+    groan: (t, g = 0.5) => { tone(t, { f: 39, f1: 52, type: "sawtooth", a: 0.18, d: 0.75, g: 0.42 * g, dist: 3 }); noise(t, { f: 190, q: 5, a: 0.15, d: 0.7, g: 0.4 * g, sweep: 260, rate: 0.5 });   // the ring's muscle taking up
+      for (let i = 0; i < 4; i++) noise(t + 0.25 + i * 0.11 + hash(Math.floor(t * 7) + i, 95) * 0.05, { f: 600 + hash(i, 96 + Math.floor(t)) * 500, q: 10, a: 0.004, d: 0.05, g: 0.1 * g, sweep: 240 }); },   // and creaking
+    slam: (t) => { tone(t, { f: 58, f1: 21, a: 0.003, d: 1.3, g: 1.0, dist: 1.6 }); noise(t, { f: 95, q: 0.9, type: "lowpass", a: 0.003, d: 0.9, g: 0.9 }); noise(t, { f: 900, q: 0.8, a: 0.002, d: 0.08, g: 0.5 });
+      if (stun) { const f = stun.frequency; f.cancelScheduledValues(t); f.setValueAtTime(20000, t); f.exponentialRampToValueAtTime(240, t + 0.04); f.setValueAtTime(240, t + 0.5); f.exponentialRampToValueAtTime(20000, t + 2.6); }   // her ears shut ...
+      const o = ctx.createOscillator(); o.frequency.value = 3720; const o2 = ctx.createOscillator(); o2.frequency.value = 3745; const gn = ctx.createGain(); env(gn, t + 0.05, 0.12, 0.045, 2.9);   // ... and ring
+      o.connect(gn); o2.connect(gn); gn.connect(bus.ear); o.start(t); o2.start(t); o.stop(t + 3.2); o2.stop(t + 3.2); },
     clench: (t) => { tone(t, { f: 60, f1: 28, type: "triangle", a: 0.3, d: 2.6, g: 0.5, dist: 2 }); noise(t, { f: 260, q: 2, type: "lowpass", a: 0.4, d: 2.4, g: 0.5 }); },
   };
   function fire(name, ...args) { if (!ctx || !S.sound) return; try { FX[name](now() + 0.01, ...args); } catch (e) {} }
+  function firePan(pan, name, ...args) { PAN = pan || 0; fire(name, ...args); PAN = 0; }
   const glide = (param, v, tc = 0.05) => param.setTargetAtTime(v, ctx.currentTime, tc);
   /* beds, once a frame. panic 0..1 (her face and body: 17_game) drives the heart and the breath; flesh 0..1 the stomach's churn, crush 0..1 the
      wave squeezing down it right now, acid 0..1 the pool's hiss, tension 0..1 the rising tone, muffle 0..1 the ear going under. */
-  function update(dt, { crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, muffle = 0, score: scoreAmt = 0 }) {
+  function update(dt, { crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, muffle = 0, score: scoreAmt = 0, inside = 0, beast = 0, beastPh = 0, beastPan = 0 }) {
     if (!ctx) return;
     master.gain.value += ((S.sound ? S.vol : 0) - master.gain.value) * Math.min(1, dt * 6);
     amb.cg.gain.value = crickets * 0.06; amb.dg.gain.value = drone * 0.35; amb.wg.gain.value = 0.05 + wind * 0.12;
-    glide(muf.frequency, 260 + 17700 * Math.pow(1 - clamp(muffle, 0, 1), 3), 0.08);
+    glide(muf.frequency, Math.min(260 + 17700 * Math.pow(1 - clamp(muffle, 0, 1), 3), 18000 - 15000 * clamp(inside, 0, 1)), 0.08);   // inside: dull, boomy (the body's tail below)
+    glide(rev.send.gain, 0.5 * clamp(inside, 0, 1), 0.2);
+    // the creature's heart: a lub-dub each time its phase (beastBeat, scene time) crosses a beat; nothing on a seek
+    const bi = Math.floor(beastPh); if (beast > 0.01 && bi !== beastLast && beastLast >= 0 && bi - beastLast === 1) { PAN = beastPan; try { FX.beast(now() + 0.01, beast); } catch (e) {} PAN = 0; } beastLast = bi;
     glide(amb.churn.g.gain, 0.1 * flesh + 0.3 * crush); glide(amb.churn.fl.frequency, 170 + 260 * crush); glide(amb.wet.g.gain, 0.02 * flesh + 0.14 * crush); glide(amb.wet.fl.frequency, 620 - 360 * crush);
     glide(amb.hiss.g.gain, 0.05 * acid, 0.15); glide(amb.fizz.g.gain, 0.05 * acid * acid, 0.15);
     glide(amb.tg.gain, 0.085 * tension, 0.2); glide(amb.tn1.frequency, 55 * (1 + 0.16 * tension), 0.2); glide(amb.tn2.frequency, 82.9 * (1 + 0.19 * tension), 0.2);   // the fifth creeps sharp as it climbs
@@ -158,6 +201,6 @@ const AU = (() => {
   /* for tests: run every effect once without fire()'s catch and report what threw; state of the context and the beds */
   function selfTest() { const errs = []; if (!ctx) return ["no AudioContext"]; for (const k in FX) { try { FX[k](now() + 0.01); } catch (e) { errs.push(k + ": " + e.message); } } return errs; }
   const probe = () => (ctx ? { state: ctx.state, muffle: muf.frequency.value, churn: amb.churn.g.gain.value, hiss: amb.hiss.g.gain.value, tension: amb.tg.gain.value, breath: breath.g.gain.value, panic: panicS, score: score.lv, scoreGain: score.sg.gain.value } : null);
-  return { start, fire, update, selfTest, probe, get ready() { return !!ctx; } };
+  return { start, fire, firePan, update, selfTest, probe, get ready() { return !!ctx; } };
 })();
 

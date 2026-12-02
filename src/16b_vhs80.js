@@ -31,9 +31,13 @@ function vhs80Style(on) {
     if (LOOK.ps1 && !m.userData.noPs1) { m.specular.multiplyScalar(0.55); m.shininess = Math.min(m.shininess, 24); }   // the console's broad sheen, just wetter
   }
   gutLight.color.copy(on ? GEL.gutL : V80.saved.gutL); gutLight2.color.copy(on ? GEL.gutL2 : V80.saved.gutL2);
-  if (!on) { $("osd").hidden = true; post.uniforms.trackU.value = 0; WEARU.uSweat.value.w = 0; }
+  if (!on) { $("osd").hidden = true; post.uniforms.trackU.value = 0; post.uniforms.tearU.value = 0; WEARU.uSweat.value.w = 0; }
 }
 const _gc = new V(), _gd = new V(), _gr = new V();
+/* [scene time, strength, seconds]: the tape tears where it is worst (the bite, the gulp, the slip, the slam (as the picture comes back), the choke,
+   the fall, the stab, the clench, going under) */
+const V80_TEARS = [[T_BITEHIT, 0.55, 0.3], [T_SNAP + 0.05, 0.8, 0.4], [T_GULP, 0.6, 0.35], [T_SLIP, 0.45, 0.3], [T_SLAM + 0.04, 1, 0.45], [T_CHOKE, 0.5, 0.3], [T_UNCHOKE, 0.4, 0.25],
+  [T_FALL, 0.7, 0.35], [T_STAB, 0.8, 0.35], [T_CLENCH, 0.5, 0.4], [T_STILL, 0.7, 0.5]];
 function vhs80Frame(t, real) {
   if (!V80.on) return;
   const inside = escapeAt === null ? sm(T_SNAP + 0.1, T_IN, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t)) : 0, out = 1 - inside;
@@ -55,6 +59,9 @@ function vhs80Frame(t, real) {
   // tape: now and then (about every 9.7 s, 0.9 s long) a tracking band crawls up the bottom of the frame. Off with reduced motion.
   const ph = real % 9.7, ev = reduceMotion || ph > 0.9 ? 0 : Math.sin(Math.PI * ph / 0.9);
   post.uniforms.trackU.value = ev; post.uniforms.trackY.value = 0.035 + 0.06 * ph / 0.9; post.uniforms.vhsMo.value = reduceMotion ? 0 : 1;
+  // tracking tears and dropouts on the worst moments (scene time, so a seek shows the same frame): a short tear as each hit lands
+  { let te = 0, ty = 0.5; if (!reduceMotion && escapeAt === null) for (let i = 0; i < V80_TEARS.length; i++) { const [t0, amp, len] = V80_TEARS[i], u = (t - t0) / len; if (u > 0 && u < 1) { const e = amp * Math.sin(Math.PI * Math.sqrt(u)) * (0.75 + 0.25 * Math.sin(t * 61 + i)); if (e > te) { te = e; ty = 0.22 + 0.56 * hash(i, 611) + 0.08 * u; } } }
+    post.uniforms.tearU.value = te; post.uniforms.tearY.value = ty; }
   // the deck's OSD for the first two seconds of the tape
   $("osd").hidden = !(t < 2 && $("title").classList.contains("hide"));
 }

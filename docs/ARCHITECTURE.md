@@ -23,6 +23,7 @@ suffix to slot between existing ones (e.g. `08a_physics.js` runs after `08_chara
 | 10b_stomach_pose.js, 12c_tentacles.js | the stomach fight: her body against the tentacles (a post-pass hooked onto `pose`; beats in `TNB`, roots in `TN_DIRS`), and the six tentacles themselves (PBD ropes hooked onto `gutAnim`; `window.__tent` for tests) | animation / creature |
 | 14_camera.js, 17_game.js | shots, game loop, HUD | lead |
 | 16b_vhs80.js | the VHS '80s style's scene side: colour-gel lights, slime switch, sweat, tracking event, the PLAY OSD | look |
+| 16c_dread.js | the dread pass: crash-zooms / dutch tilts / handheld drift (`dreadCam`), the veins on the creature's heart, the light dying as the rings close, her lamp's stutter (`dreadLight`), the earlier victims' remains in the side chambers (`dreadRemains`) | lead |
 
 ## Rules that keep the pieces fitting
 
@@ -603,3 +604,33 @@ round her (as the gullet's sleeve), with the chamber's wall reaching it. Why it 
 neck); the tentacles are squeezed flat between the seal and her padded proxy (12c's drawing); clip_check found her hips through the floor
 at the third hold while the acid rose (now released at `T_RISE`, not re-verified with the seal on). Measuring it: the R&D scripts in the
 round's scratch dir (per-frame gap of her outermost drawn vertex per spoke bin to the wall, window bins apart, and whole-wall dihedral).
+
+## The intensity pass (horror: dread, pressure, panic, claustrophobia)
+
+Everything is keyed to the `T_*` constants and the pump clock and is a pure function of scene time (seek-safe); nothing changes the walls,
+the sleeve, the strands or the tentacles, and nothing moves the lens (so the walls' clearance of `cam.position` and cam_lens are untouched).
+* **The creature's heart** (`beastBeat(t)`, top of 03_audio.js): a phase tabulated once (the integral of its rate: ~46 bpm hunting, 58 by the
+  slam, 66 in the fight, 74 at the clench, 40 once she is still) -> `{ ph, q, pulse }`. The audio fires a wet lub-dub (`FX.beast`) as the phase
+  crosses a beat (none on a seek); 16c `dreadLight` throbs the veins (`fleshU.uBeat` / `uHunger`, max'd over 12a's values) and the lights with it.
+* **Audio** (03_audio.js, cues in 17_game.js `INT_CUES`): inside the creature everything is dull (`muf` down to ~3 kHz) with a short dark body tail
+  (a generated convolver, sent by `update({ inside })`); her voice stifled by the flesh (`FX.cry` kinds 0 cry, 1 whimper, 2 stifled scream, 3 effort;
+  `FX.gasp`; fear and effort only); a groan of the ring's muscle on every pump that works her (`PUMP_MARKS`, none in the choke's hold); the slam
+  (`FX.slam`: a deep thud, the `stun` low-pass shuts her ears for ~2 s, a ring on `bus.ear` that bypasses the muffle). One-shots are panned:
+  a cue's 4th field says where it is (`"her"`, `"sto"`, `"pit"`) and `fireCues` passes `panOf(where)` (that point's side of the lens) to `AU.firePan`.
+* **Camera** (16c `dreadCam`, called in 17_game after the shake): `DREAD_PUNCH` [time, zoom, roll, decay] crash-zooms (the lens's fov, directed
+  camera only) and dutch tilts on the bites, slams, the fall, the stab, lighter on each throat / cardia chew; a slow push-in through the choke's hold;
+  inside, a handheld breathing drift (small pitch / yaw, wider with her fear, flail and `gulSq`; stilled in the choke) on the directed and follow lenses.
+  The slam is a hard cut to black for `SLAM_BLACK` 0.035 s of scene time (17_game's fade; it falls in the slam's hit-stop, ~0.5 s on screen) and comes back on a crash-zoom with a tape tear. The vignette closes with the rings.
+* **Tape** (15_post `tearU` / `tearY`, 16b `V80_TEARS`): on the worst moments (vhs80 only, none under reduced motion) a band of lines torn
+  sideways, darkened, with white dropout streaks.
+* **Light** (16c `dreadLight`, after `gutAnim`): `gutLight` x (1 - 0.55 x max(0.75 `gulSq`, `chokeSt`)) in the tube, x the heart's pulse, x her
+  lamp's stutter (`lampStutter`: 0.09 s slots drop out, more often as the rings close, at the slam, in the choke and the cardia).
+* **Remains** (16c `dreadRemains`): a torn strap, a compass (side chamber 1: what her lamp finds in "The side chamber" shot) and a boot lie in
+  the sacs of `GUL_POCKETS` 0, 1, 3, each riding one fine vertex of `gulWall.WS` (the nearest to `gulPocketPt(pocket, depth)`, found once),
+  4 mm in from it toward the tube's axis. Drawn whenever the gullet is.
+* **Her performance** (10_pose `gulletStages`, the "desperation" block before the choke's hush; not the sleeve block, no pacing windows): hands
+  hooked into claws (`P.clawL` / `P.clawR`, 11_apply_pose curls the finger tips hard and shows the claws), an arm up the tube dragged down the
+  lining (the elbow straightens behind the trailing hand), short kicks while the ring is not gripping, her back shoved into the wall on each
+  held beat. In the flood her claws hook into the wall.
+* **The shorts' crotch** (08a): the seat panel ends where the torso does (y -0.125) in a shallow cap (`capLen` 0.32, the fur's 0.25); its old
+  round cap (to y -0.176), skinned to the pelvis alone, hung between her thighs and read as a lump once her legs moved apart.

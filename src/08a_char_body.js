@@ -76,7 +76,7 @@ char.updateMatrixWorld(true);
 if (!LOOK.ps1) {
   /* ---- torso (fur), with belly/throat cream ---- */
   const ty = vLoft(-0.125, 0.615);
-  loft("skin", "fur", { n: 40, seg: 32, capS: 3, ring: (s) => torsoRing(ty(s)), bump: (p, d) => torsoBump(p, d, false), w: torsoW,
+  loft("skin", "fur", { n: 40, seg: 32, capS: 3, capLen: 0.25, ring: (s) => torsoRing(ty(s)), bump: (p, d) => torsoBump(p, d, false), w: torsoW,
     col: (p) => cMixc(FUR_O, FUR_C, 0.55 * sm(0.07, 0.0, Math.abs(p.x)) * Math.max(0, p.z / 0.08) * sm(0.02, 0.1, p.y) * (1 - sm(0.3, 0.36, p.y)) + 0.9 * sm(0.52, 0.58, p.y) * Math.max(0, p.z / 0.05)),
     uv: (s, a, len) => [a * 3, len * 3 / 0.95] });
   /* ---- neck: slender, cream throat ---- */
@@ -199,8 +199,8 @@ if (!LOOK.ps1) {
 
   /* khaki shorts: seat panel + two legs with rolled cuffs */
   /* shorts: the seat only ever goes threadbare (the cloth stays); the hems fray on the outside of the thigh */
-  { const sy2 = vLoft(-0.11, 0.135); wtag("shorts", 0.36, 2);
-    loft("skin", "shorts", { n: 20, seg: 40, capS: 2, ring: (s) => torsoRing(sy2(s), 0.011 + 0.004 * sm(0.3, 0, s)), bump: (p, d) => torsoBump(p, d, true), w: torsoW,
+  { const sy2 = vLoft(-0.125, 0.135); wtag("shorts", 0.36, 2);   // the seat ends where the torso does, in a shallow cap (capLen): a long round cap (0.85, down to y -0.176) hung between her thighs on the pelvis alone, a lump in the crotch once her legs moved apart
+    loft("skin", "shorts", { n: 21, seg: 40, capS: 2, capLen: 0.32, ring: (s) => torsoRing(sy2(s), 0.011 + 0.004 * sm(0.3, 0, s)), bump: (p, d) => torsoBump(p, d, true), w: torsoW,
       uv: (s, a) => [a, 0.5 + 0.5 * clamp(s, 0, 1)] });
     for (const L of [R.legL, R.legR]) {
       const ly = vLoft(0.012, -0.165), outer = (p) => sm(0.0, 0.045, L.s * (p.x - L.s * 0.082));
