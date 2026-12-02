@@ -589,11 +589,16 @@ rings, her flood pose term and the "Chin up" shot moved with it.
   head). gulPass's write pass skips its own per-spoke clamp on rings the sleeve wholly covers (`slvGulFull`, `SLV_SKIP`); a skipped ring
   the sleeve did not lay is pushed off her (`slvSkipOut`). The skin envelopes the sleeve over each skin row's span (no chord cuts it).
   Seek-safety: a held frame is within one 30 Hz tick of its fit, the same as playing to it up to that tick's motion (as the relax history).
-* **Open (why it is still off by default)**: clip_check with it on, 19.3-48.2: detailed 95 bad steps (sleeve 28, worst -8 mm at the knee;
-  gullet 72, worst -156 mm at 25.9, knee), PS1 82 (sleeve 10, worst -11 mm; gullet 75, worst -127 mm at 24.45, hips). Most of the gullet's
-  are where she folds across the tube and a skin ring maps onto a sleeve row elsewhere (slvGulSkin's match by tube metre is not
-  monotone there; the round-2 baseline had them too). Cost: gutAnim ~+35-45% with it on (slvGul ~1.3 ms avg; a fit ~2.7 ms). A ~0.2 s
-  balloon of the gullet's own wall past her feet near 30.07 s was there before.
+* **The skin's map** (`slvGulSkin`): each skin vertex is projected onto HER axis (its nearest point; the axis is curvature-limited) for its
+  arc length, bearing and radius, and keeps its bearing; it used to match whole rings to sleeve rows by the tube's metre. Each laid vertex
+  is pushed off her proxy; between fits `slvGulSkinHold` re-lays them per vertex.
+* **Open (why it is still off by default)**: clip_check with it on, 19.3-48.2: detailed 92 bad steps (sleeve 28, worst -8 mm at the knee;
+  gullet 68, worst -153 mm at 25.9, knee), PS1 88 (sleeve 10, worst -11 mm; gullet 81, worst -121 mm at 24.45, hips). With the sleeve off
+  both are 0. The per-vertex map did not change them: at 25.9 the skin vertex nearest the clip ends up inside her proxy (-27 mm) after the
+  frame although every laid vertex is pushed out, so something after the lay moves it (or the push-out does not converge); not found yet.
+  gut_check with it on: a strand (detailed, 10 mm) / a gland (PS1, 12 mm) outside the tightened gullet at 36.5, on top of the known
+  t=56 web and pool rim. cam_lens clear; --follow flags only 20.05-20.18 (the same with it off). Cost: gutAnim ~+35-45% (slvGul ~1.3 ms
+  avg, a fit ~2.7 ms). A ~0.2 s balloon of the gullet's own wall past her feet near 30.07 s was there before.
 
 ## The stomach's seal (12a2_sto_sleeve.js) and the curl (10b)
 
