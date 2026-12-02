@@ -106,7 +106,8 @@ function sphCollarUpdate(S, open) {
         const okC = (p) => p.x < bx[0] - 0.03 || p.x > bx[3] + 0.03 || p.y < bx[1] - 0.03 || p.y > bx[4] + 0.03 || p.z < bx[2] - 0.03 || p.z > bx[5] + 0.03 || sphCoreSD(p.x, p.y, p.z) >= 0.008;
         const clearC = (r) => { for (let k = 1; k < COL_NP - 1; k++) if (!okC(pt(r, 1 - 2 * k / (COL_NP - 1)))) return false; return true; };
         if (!clearC(inR)) { C.open = true; let lo = inR, hi = rP - 0.01; if (clearC(hi)) { for (let k = 0; k < 6; k++) { const mid = (lo + hi) / 2; if (clearC(mid)) hi = mid; else lo = mid; } C.inC[a] = hi; } else C.inC[a] = rP + COL_EMB; } }
-      if (!skip && !clear(inR)) { C.open = true; let lo = inR, hi = rP - 0.01; if (clear(hi)) { for (let k = 0; k < 6; k++) { const mid = (lo + hi) / 2; if (clear(mid)) hi = mid; else lo = mid; } inR = hi; } else inR = rP + COL_EMB; }   // (no room: it lies flat in the wall there)
+      if (!skip && C.inC[a] > inR && C.inC[a] < rP + COL_EMB && clear(C.inC[a])) inR = C.inC[a];   // (her arms and tail not in the way here: the core's opening is the answer)
+      else if (!skip && !clear(inR)) { C.open = true; let lo = Math.max(inR, Math.min(C.inC[a], rP - 0.011)), hi = rP - 0.01; if (clear(hi)) { for (let k = 0; k < 6; k++) { const mid = (lo + hi) / 2; if (clear(mid)) hi = mid; else lo = mid; } inR = hi; } else inR = rP + COL_EMB; }   // (no room: it lies flat in the wall there)
     }
     C.rP[a] = rP; C.rT[a] = rT; C.rB[a] = rB; C.inR[a] = inR; C.hv[a] = hv;
   }
