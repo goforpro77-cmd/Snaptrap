@@ -49,7 +49,7 @@ function dreadLight(t) {
 const DREAD_REM = [[0, 0.8, 0.6, "strap"], [1, 0.85, 2.1, "compass"], [3, 0.75, 4.0, "boot"]];
 const dreadRemains = (() => {
   const g = new THREE.Group(), lo = MAW_LO, wet = (c, sh = 60) => new THREE.MeshPhongMaterial({ color: c, specular: 0x6a5a48, shininess: sh });
-  const leather = wet(0x3a2618, 40), brass = wet(0x6a5426, 80), glass = wet(0x7a8a70, 120), slime = new THREE.MeshPhongMaterial({ color: 0x6a5a30, specular: 0x907860, shininess: 90, transparent: true, opacity: 0.55 });
+  const leather = wet(0x24180f, 30), brass = wet(0x4a3a1c, 70), glass = wet(0x7a8a70, 120), slime = new THREE.MeshPhongMaterial({ color: 0x6a5a30, specular: 0x907860, shininess: 90, transparent: true, opacity: 0.55 });
   const items = DREAD_REM.map(([pk, f, spin, what]) => {
     const o = new THREE.Group();
     if (what === "compass") {   // a brass field compass, lid torn off, the glass cracked under a film of slime
