@@ -192,9 +192,16 @@ edge on that wall: `setSphincter` thins them back into the wall to open (it used
 the tube), and `lobesAvoid` squeezes a lobe thinner (to `SPH_SX0`; lower and narrower too) before it would slide one out, clear of her capsules
 + `BP.wp` + 3 cm. `sphUpdate` lays out a collar (and the throat's junction) only while she or the lens is near it. **The cardia** sits across the gullet's mouth,
 `CAR_M` 0.16 m short of its end, in the tube's frame (local +y up the tube; it was a level ring on the dome that cut through the tube's end).
-The stomach's **neck** is an elbow onto the gullet's end ring as the gullet has it THIS frame (`stoNeckLive`, `stoNeckPatch` while the stomach
-rests): the cap's far side onto the tube's top, its near side onto its underside (it went by bearing round the chamber's axis, which folded half
-the cap into the axis: a starburst of slivers); its rows on the ring ride the gullet's own clamp. **The throat junction** (`sphJunction`): the
+The stomach's **neck** (12a `stoNeckCurve`; `stoNeckLive`, `stoNeckPatch` while the stomach rests): every row above `STO_NECK_L0` (lat 0.86)
+lies on one curve per column, a cubic from the point of the gullet's end ring as the gullet has it THIS frame (by bearing: the cap's far
+side onto the tube's top, its near side onto its underside, across onto across) to the dome's first row below the neck as the wall has it
+now; it leaves the ring along the tube's heading (`stoF.HF`: `STO_NECK_H0` of the chord on the elbow's outside, nothing under the tube)
+and arrives along the dome's meridian (`STO_NECK_H1`), rows evenly by arc length. That row and its meridian are rounded across the
+columns first, and her and the lens push the neck as a smoothed field (largest push within one vertex, [1 2 1] each way), then exactly.
+It runs after stoPass's loop and again after `stoFlesh` (the dome's row as its flesh left it). (It used to blend the cap's own upper rows
+toward the ring: those lie inside the ring's footprint, so at the elbow's two sides a column went in and out again and rows and columns
+both ran down the upright ring: a ~175 deg fold every frame.) All neck rows have `NW` 1 (sewn: no flesh spring, no wrap, no seal).
+**The throat junction** (`sphJunction`): the
 funnel ends, and the gullet starts, on the funnel's own ring at `THR_YJ` -3.55 (the gullet's first `THR_W` rows bend onto it). The funnel's
 **teeth** ride the wall (`teethSkin`: each vertex scales with the wall's own stretch where it sits, except within 0.15 m of her, where a tooth keeps
 the ring's stretch as before so it is never drawn in onto her; their roots are pressed inside the rest wall at load), the iris fangs fold along the wall and tuck back into their lobes when folded, the throat's glow disc stays inside the tube,
@@ -519,9 +526,7 @@ What made the edges, and what now prevents them:
   (bodySD < `mg`) nor toward the lens (a point held there lifts its four neighbours to it instead); only the drawn grid (the cage, the
   flesh springs, her clamp's bookkeeping never see it). Only on the rows round her and the lens (`W.despike.r0 / r1`, set by each pass:
   the stomach's rugae elsewhere are folds it should not soften), and on the throat's weld rows (07d `sphJunction`, `sbDespikeGrid`).
-* **Left as they are**: the stomach's neck at the cardia elbow's two sides (rows 2-3, two columns): the neck's rows and columns both run
-  down the upright end ring there, so the grid shears flat and one quad folds (~175 deg on a strip a few cm wide, every frame, since
-  before this pass); a re-parametrised neck would fix it. Her clamp and the stomach's wrap / lens sphere (12a `stoPass`) still leave a
+* **Left as they are**: (the stomach's neck fold is fixed, see the neck above: per-frame max over its rows now 180 -> median 51-69 deg; it still creases when the whole dome is clenched in to ~0.1 m of the centre, ~56.8 s, and in some frames as she drops through it.) Her clamp and the stomach's wrap / lens sphere (12a `stoPass`) still leave a
   crease near her in some late-clench frames (stoB > 100 deg in ~20% of frames from 46 s, near her or the lens).
 * **The collars** (07d): the profile leaves the wall tangent to it and rounds over at the lip ((1 - q^2)^1.5 of its height), it used to
   leave the wall square (a ~90 deg crease round each collar's foot); PS1 has 7 profile points (was 5).
@@ -584,7 +589,17 @@ runaway) by the stomach's spoke grid, then closes, drapes and rounds that envelo
 spokes down to the acid's floor, not the neck, not where she is more than `STO_SL_FAR` out), clamps it at `STO_SE` + `STO_SL_MIN`
 instead of her padded proxy + `STO_MG` (applied at once, no dome spread), and skips the flesh spring there (its offset is eased already).
 The lens keeps a narrower pocket (`STO_SL_LQ`) and the sight line a narrower window that reaches her face (`STO_SL_EM` / `STO_SL_ES`).
-Why it is off: from inside, the window's sides and the tentacles' sheaths fold into radial shards (dihedral up to 180 deg away from the
+Round 3 (session "stomach"), still **off**: the lens pocket / narrow sight window is one smooth elliptical opening in front of her face
+(`STO_SL_W*`: centred on the spoke through a point `STO_SL_WB` short of her face on the line from the lens, `STO_SL_WR` high there, wider
+across, a wide sst rim; inside it the seal's weight goes to 0 and the shipped wall's own soft sight line applies); the spokes down to the
+acid seal wherever her sealed place on them is clear of the acid (`fl`: only by height over the pool, no elevation cut-off), with the
+curl's middle raised to `STO_CURL_Y`; whatever of her or a coil stands out is tented (`STO_SL_FALL` a spoke, max-minus dilation into
+`STO_ST`, two passes) before the rounding, so a limb is a tent and not a spike. Measured (detailed, 53.35..55.25 at 60 Hz, directed lens;
+gap = wall radius - her outermost drawn radius in that spoke bin, sealed vertices; dihedral over the drawn wall less its pole rows):
+without tents the holds were 4 mm p10 / 36 mm median but 170 deg dihedral median (shards); tents at 0.022 a spoke 104 deg (shipped wall
+114) but 145 mm median gap; at 0.04 (as left) 5 mm p10 / 64 mm median in holds, 165 mm between, dihedral 121 median, still 179 max.
+The radial wall cannot both hug a curled body with limbs and coils out and stay smooth: a sealed surface needs its own parametrisation
+round her (as the gullet's sleeve), with the chamber's wall reaching it. Why it is off: from inside, the window's sides and the tentacles' sheaths fold into radial shards (dihedral up to 180 deg away from the
 neck); the tentacles are squeezed flat between the seal and her padded proxy (12c's drawing); clip_check found her hips through the floor
 at the third hold while the acid rose (now released at `T_RISE`, not re-verified with the seal on). Measuring it: the R&D scripts in the
 round's scratch dir (per-frame gap of her outermost drawn vertex per spoke bin to the wall, window bins apart, and whole-wall dihedral).

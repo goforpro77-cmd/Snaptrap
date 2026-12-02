@@ -12,8 +12,8 @@
    The lens keeps its pocket and the line to her face its window (stoPass, as before). Pure function of the pose and the tentacles
    as drawn (seek-safe). */
 const STO_SL_TN = 5, STO_SL_LQ = 0.3, STO_SL_EM = 0.12, STO_SL_ES = 0.05, STO_SL_FAR = 0.75, STO_SL_GT = MAW_LO ? 0.034 : 0.026, STO_SL_GH = MAW_LO ? 0.016 : 0.008, STO_SL_MIN = MAW_LO ? 0.008 : 0.004, STO_SL_RISE = 0.05, STO_SL_D = 7;
-const STO_SL_WB = 0.12, STO_SL_WR = 0.16, STO_SL_WX = 1.35, STO_SL_W0 = 0.75, STO_SL_WS = 1.1;   // the window: how far short of her face its centre is, its half-height there (m), wider across, the rim's start and width (x its size)
-const STO_SE = new Float32Array(stoWall.nF), STO_SQ = new Float32Array(stoWall.nF), STO_SX = new Float32Array(stoWall.nF), STO_SW = new Float32Array(stoWall.nF);
+const STO_SL_FALL = 0.04, STO_SL_WB = 0.12, STO_SL_WR = 0.16, STO_SL_WX = 1.35, STO_SL_W0 = 0.75, STO_SL_WS = 1.1;   // the window: how far short of her face its centre is, its half-height there (m), wider across, the rim's start and width (x its size)
+const STO_ST = new Float32Array(stoWall.nF), STO_SE = new Float32Array(stoWall.nF), STO_SQ = new Float32Array(stoWall.nF), STO_SX = new Float32Array(stoWall.nF), STO_SW = new Float32Array(stoWall.nF);
 /* STO_SEAL_ON: R&D, not yet clean (see docs: the tunnel to the lens and the tentacles' sheaths still fold into shards, and the tentacles
    are squeezed flat between the seal and her proxy); false leaves the stomach's wall as it was (the curl staging, 10b, stays) */
 const STO_SEAL_ON = false;
@@ -51,10 +51,21 @@ function stoSealPrep(t) {
   for (let it = 0; it < 2; it++) {
     for (let i = 0; i < rows; i++) { const b = i * cols; for (let j = 0; j < per; j++) { let m = S[b + j]; for (let d = 1; d <= STO_SL_D; d++) { const q = Math.min(S[b + (j + d) % per], S[b + (j - d + per) % per]) + STO_SL_RISE * d * 0.8; if (q < m) m = q; } Q[b + j] = m; } }
     for (let j = 0; j < per; j++) for (let i = 0; i < rows; i++) { let m = Q[i * cols + j]; for (let d = 1; d <= STO_SL_D; d++) { if (i + d < rows) m = Math.min(m, Q[(i + d) * cols + j] + STO_SL_RISE * d); if (i - d >= 0) m = Math.min(m, Q[(i - d) * cols + j] + STO_SL_RISE * d); } S[i * cols + j] = m; } }
+  // tented: whatever of her (or a coil) stands out past its neighbours is draped with a bounded fall-off (a max-minus dilation of E at
+  // STO_SL_FALL a spoke), so a limb or a coil is a smooth tent in the wall, never a spike with sheer sides (those folded into shards)
+  const ET = STO_ST; ET.set(E);
+  for (let it = 0; it < 2; it++) {
+    for (let i = 0; i < rows; i++) { const b = i * cols; for (let j = 0; j < per; j++) { let m = S[b + j] >= INF ? 0 : S[b + j]; for (let d = 1; d <= STO_SL_D; d++) { const q = Math.max(ET[b + (j + d) % per], ET[b + (j - d + per) % per]) - STO_SL_FALL * d; if (q > m) m = q; } Q[b + j] = S[b + j] >= INF && m <= 0 ? INF : m; } }
+    for (let j = 0; j < per; j++) for (let i = 0; i < rows; i++) { const v = i * cols + j; let m = Q[v] >= INF ? 0 : Q[v]; for (let d = 1; d <= STO_SL_D; d++) { if (i + d < rows && Q[v + d * cols] < INF) m = Math.max(m, Q[v + d * cols] - STO_SL_FALL * d); if (i - d >= 0 && Q[v - d * cols] < INF) m = Math.max(m, Q[v - d * cols] - STO_SL_FALL * d); } S[v] = Q[v] >= INF && m <= 0 ? INF : m; }
+    for (let v = 0; v < rows * cols; v++) if (S[v] < INF) ET[v] = Math.max(ET[v], S[v]); }   // (the second pass tents the tents: the fall-off holds across rows and columns both)
+  for (let it = 0; it < 1; it++) {                                          // and rounded harder
+    for (let i = 0; i < rows; i++) { const b = i * cols; for (let j = 0; j < per; j++) { const l = S[b + (j + per - 1) % per], c = S[b + j], r = S[b + (j + 1) % per]; Q[b + j] = l < INF && c < INF && r < INF ? 0.25 * l + 0.5 * c + 0.25 * r : c; } }
+    for (let i = 0; i < rows; i++) for (let j = 0; j < per; j++) { const v = i * cols + j, u = i > 0 ? Q[v - cols] : Q[v], c = Q[v], d = i < rows - 1 ? Q[v + cols] : Q[v]; S[v] = u < INF && c < INF && d < INF ? 0.25 * u + 0.5 * c + 0.25 * d : c; }
+  }
   // rounded: [1 2 1] each way, never in past her (E)
   for (let it = 0; it < 3; it++) {
-    for (let i = 0; i < rows; i++) { const b = i * cols; for (let j = 0; j < per; j++) { const l = S[b + (j + per - 1) % per], c = S[b + j], r = S[b + (j + 1) % per]; Q[b + j] = l < INF && c < INF && r < INF ? Math.max(0.25 * l + 0.5 * c + 0.25 * r, E[b + j]) : c; } }
-    for (let i = 0; i < rows; i++) for (let j = 0; j < per; j++) { const v = i * cols + j, u = i > 0 ? Q[v - cols] : Q[v], c = Q[v], d = i < rows - 1 ? Q[v + cols] : Q[v]; S[v] = u < INF && c < INF && d < INF ? Math.max(0.25 * u + 0.5 * c + 0.25 * d, E[v]) : c; }
+    for (let i = 0; i < rows; i++) { const b = i * cols; for (let j = 0; j < per; j++) { const l = S[b + (j + per - 1) % per], c = S[b + j], r = S[b + (j + 1) % per]; Q[b + j] = l < INF && c < INF && r < INF ? Math.max(0.25 * l + 0.5 * c + 0.25 * r, ET[b + j]) : c; } }
+    for (let i = 0; i < rows; i++) for (let j = 0; j < per; j++) { const v = i * cols + j, u = i > 0 ? Q[v - cols] : Q[v], c = Q[v], d = i < rows - 1 ? Q[v + cols] : Q[v]; S[v] = u < INF && c < INF && d < INF ? Math.max(0.25 * u + 0.5 * c + 0.25 * d, ET[v]) : c; }
   }
   for (let i = 0; i < rows; i++) { S[i * cols + per] = S[i * cols]; E[i * cols + per] = E[i * cols]; }
   // per vertex weight: the seal in time, not below the acid (the floor and the pool stay), not the neck
@@ -68,7 +79,7 @@ function stoSealPrep(t) {
     vx = wy * uz - wz * uy; vy = wz * ux - wx * uz; vz = wx * uy - wy * ux; wA = Math.atan(STO_SL_WR / Math.max(0.15, wl)); }
   for (let v = 0; v < W.nF; v++) { const bx = base[v * 3] * sc.x, by = base[v * 3 + 1] * sc.y, bz = base[v * 3 + 2] * sc.z, el = by / (hyp3(bx, by, bz) || 1), lat = 1 - ((v / cols) | 0) / (rows - 1);
     // below her the spokes down to the floor stay (the acid's floor and its rim), in a funnel from her to it; the neck stays sewn to the gullet
-    const fl = sm(-0.92, -0.62, el) * sm(py + 0.04, py + 0.16, sY + el * (S[v] < INF ? S[v] : 0));
+    const fl = sm(py + 0.03, py + 0.13, sY + el * (S[v] < INF ? S[v] : 0) - STO_SL_GT);   // (its sealed place on that spoke over the acid: so her legs and back seal too, and only her underside next to the acid skirts down to it)
     let win = 1; if (wOn) { const rl = hyp3(bx, by, bz) || 1, dx = bx / rl, dy = by / rl, dz = bz / rl, cw = dx * wx + dy * wy + dz * wz;
       if (cw > 0) { const pu = dx * ux + dy * uy + dz * uz, pv = dx * vx + dy * vy + dz * vz, e = Math.hypot(Math.atan2(pu, cw) / wA, Math.atan2(pv, cw) / (wA * STO_SL_WX)); win = sst((e - STO_SL_W0) / STO_SL_WS); } }
     STO_SW[v] = S[v] < INF && !(NW[v] > 0) ? a * fl * win * (1 - sm(0.9, 0.97, lat)) * (1 - sm(STO_SL_FAR - 0.15, STO_SL_FAR, S[v])) : 0; }   // (nor where the nearest of her is far out: there the wall is the chamber's)

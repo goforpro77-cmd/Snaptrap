@@ -88,7 +88,7 @@ function stoHeavy(P, t) {
 }
 /* how tightly she is curled (0..1): from the roll on, half curled between the holds (she struggles out of it), balled up tight in each,
    until the acid floods in (T_RISE) */
-const STO_CURL_ON = false;                                                  // R&D (see docs: with it on, gut_check and clip_check regress; off restores the fight as it was)
+const STO_CURL_ON = false, STO_CURL_Y = -0.04;   // (the middle of her curl this far off the chamber's centre: high enough that the seal closes under her legs and back, clear of the acid)                                                  // R&D (see docs: with it on, gut_check and clip_check regress; off restores the fight as it was)
 const stoCurlAt = (t, under, limp) => !STO_CURL_ON ? 0 : sm(TNB.roll0, TNB.roll1 + 0.2, t) * (1 - sst((t - T_RISE) / 0.7)) * (1 - under) * (1 - limp) * (0.5 + 0.5 * stoHoldAt(t));   // (as the acid floods in she uncurls and strains up for air)
 function stomachFight(P, t, trunkOnly = false) {
   if (escapeAt !== null || t < T_SPLASH || t > TNB.end) return P;
@@ -147,7 +147,7 @@ function stomachFight(P, t, trunkOnly = false) {
     // the curl (stoCurl): in each hold the walls fold her up, back rounded; the tentacles hold her up in the middle of the chamber, so
     // the chamber's centre lies inside the ball she makes (the walls can then close onto all of her: 12a2)
     const cw = stoCurlAt(t, under, limp); P.spine += 0.42 * cw; P.pitch += 0.25 * cw; P.spineZ *= 1 - 0.7 * cw;
-    const aw = !STO_CURL_ON ? 0 : sm(B.slip, B.roll1 + 0.35, t) * (1 - sst((t - T_RISE) / 0.7)) * (1 - under); if (aw > 0) P.hip.addScaledVector(STO.clone().setY(STO.y - 0.24).sub(tnBodyPt(P, 0, 0.17, 0.12)), aw);
+    const aw = !STO_CURL_ON ? 0 : sm(B.slip, B.roll1 + 0.35, t) * (1 - sst((t - T_RISE) / 0.7)) * (1 - under); if (aw > 0) P.hip.addScaledVector(STO.clone().setY(STO.y + STO_CURL_Y).sub(tnBodyPt(P, 0, 0.17, 0.12)), aw);
   }
   if (trunkOnly) return P;                                                 // (stoTrunkAt: the trunk is all the filter needs)
   stoHeavy(P, t);                                                          // her weight: the trunk low-passed; everything below is posed from it
