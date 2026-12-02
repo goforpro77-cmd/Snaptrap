@@ -6,7 +6,7 @@
 const GUL_MG = MAW_LO ? 0.018 : 0.009, STO_MG = MAW_LO ? 0.06 : 0.05;    // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in;
                                                                            // round her thin tail the chamber's ~12 cm rows sag ~4.5 cm)
 const GUT_SCULPT = MAW_LO ? 0.5 : 1;
-gulWall.despike = { mg: GUL_MG * 0.9 }; stoWall.despike = { mg: STO_MG * 0.9, r0: 2 };   // (07b sbDespike: what is drawn never shows a crease sharper than its grid can; the neck's rows on the ring stay sewn)                                       // (the low-poly build leaves most of the rings and folds to the paint)
+gulWall.despike = { mg: GUL_MG * 0.9 }; stoWall.despike = { mg: STO_MG * 0.9, r0: 2, hold: STO_RGW };   // (07b sbDespike: what is drawn never shows a crease sharper than its grid can; the neck's rows on the ring stay sewn)                                       // (the low-poly build leaves most of the rings and folds to the paint)
 /* the gut is there all the time, not only while she is in it: whenever a wall is not being simulated it shows its rest shape (its goal with
    no her and no lens: the folds, rings, lumps and side chambers), written once each time the wall was left deformed (so a seek from mid-
    swallow back to before it never leaves a stale frame), plus a slow idle breath in its vertex shader (fleshify's uBreathe). Directed shots
@@ -594,7 +594,7 @@ function stoPass(t, write) {
   sbShow(W, sX, sY, sZ, sc.x, sc.y, sc.z);
   const ca = stomach.geometry.attributes.color.array, sub = W.sub, cl = gutS.clench, c0 = 0.3 + 0.06 * cl, c1 = 0.95 + 0.25 * cl;   // crests of the rugae light, the creases dark; where the wall is squeezed in, it flushes
   for (let r = 0, q = 0; r < W.rows; r++) { const lat = 1 - r / (W.rows - 1), lf = 0.75 + 0.25 * sm(0.05, 0.3, lat);
-    for (let c = 0; c < W.cols; c++, q += 3) { const vi = r * sub * cols + c * sub, crest = Math.sqrt(RU[vi]); let sh = c0 + c1 * crest + 1.6 * (1 - KF[vi]); sh = (sh < 0.18 ? 0.18 : sh > 1.4 ? 1.4 : sh) * lf;
+    for (let c = 0; c < W.cols; c++, q += 3) { const vi = r * sub * cols + c * sub, crest = Math.sqrt(RU[vi]); let sh = c0 + c1 * crest + 1.6 * (1 - KF[vi]); sh = (sh < 0.18 ? 0.18 : sh > 1.4 ? 1.4 : sh) * lf * (1 - 0.42 * STO_RGS[vi]);   // (a muscle ring passing: darker, 12a3)
       const ti = stoF.TI; ca[q] = sh * ti[q]; ca[q + 1] = sh * (0.94 - 0.06 * crest) * ti[q + 1]; ca[q + 2] = sh * (0.96 - 0.04 * crest) * ti[q + 2]; } }
   stomach.geometry.attributes.color.needsUpdate = true;
 }

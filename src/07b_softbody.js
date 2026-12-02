@@ -139,9 +139,9 @@ function sbAdvance(W, t, goals, pass) {
    the lens. Only what is drawn: the cage, the flesh's springs and her clamp's bookkeeping never see it. Below the threshold nothing moves,
    so the rings, folds and waves keep their depth. */
 const SB_DS_T = 0.22, SB_DS_L = 0.6, SB_DS_N = 2, _dsU = new Float32Array(3);
-function sbDespike(W) { const D = W.despike; return D ? sbDespikeGrid(W.WS, W.rsF, W.csF, W.rowsF, W.colsF, D.mg, D.r0 || 1, D.r1 === undefined ? W.rowsF - 2 : D.r1) : 0; }
+function sbDespike(W) { const D = W.despike; return D ? sbDespikeGrid(W.WS, W.rsF, W.csF, W.rowsF, W.colsF, D.mg, D.r0 || 1, D.r1 === undefined ? W.rowsF - 2 : D.r1, D.hold) : 0; }
 /* the same on any world-space grid (WS: rows x cols, strides rsF / csF; columns wrap, the last is the first's twin), rows r0..r1 */
-function sbDespikeGrid(WS, rsF, csF, rows, cols, mg, r0, r1) {
+function sbDespikeGrid(WS, rsF, csF, rows, cols, mg, r0, r1, hold) {   // (hold: per vertex, > 0.5 where something else has laid it exactly, e.g. a stomach ring closed onto her: held, like her body)
   const per = cols - 1, T2 = SB_DS_T * SB_DS_T, her = gutS.body && BP.t !== null, bx = BP.box, cp = cam.position; let moved = 0;
   r0 = Math.max(1, r0); r1 = Math.min(rows - 2, r1);
   for (let it = 0; it < SB_DS_N; it++) {
@@ -154,6 +154,7 @@ function sbDespikeGrid(WS, rsF, csF, rows, cols, mg, r0, r1) {
       const ux = mx - x, uy = my - y, uz = mz - z, U2 = ux * ux + uy * uy + uz * uz; if (U2 <= T2 * h2 || h2 < 1e-8) continue;
       const k = SB_DS_L * (1 - SB_DS_T * Math.sqrt(h2 / U2)), nx = x + ux * k, ny = y + uy * k, nz = z + uz * k;   // (only the excess over the threshold)
       let held = (nx - cp.x) ** 2 + (ny - cp.y) ** 2 + (nz - cp.z) ** 2 < Math.min(0.0676, (x - cp.x) ** 2 + (y - cp.y) ** 2 + (z - cp.z) ** 2);   // (not in toward the lens)
+      if (hold && hold[v / 3] > 0.5) held = true;
       if (!held && her && nx > bx[0] - 0.15 && ny > bx[1] - 0.15 && nz > bx[2] - 0.15 && nx < bx[3] + 0.15 && ny < bx[4] + 0.15 && nz < bx[5] + 0.15) { const sd = bodySD(nx, ny, nz); if (sd < mg && sd < bodySD(x, y, z)) held = true; }
       if (held) {                                                             // a point held where it is (her body, the lens): its four neighbours come up to it instead
         const f = -k * 0.5; for (const q of r > r0 && r < r1 ? [u, d, l, rr] : r > r0 ? [u, l, rr] : r < r1 ? [d, l, rr] : [l, rr]) { WS[q] += ux * f; WS[q + 1] += uy * f; WS[q + 2] += uz * f; }   // (not the rows it may not touch)

@@ -202,6 +202,17 @@ function stomachFight(P, t, trunkOnly = false) {
       P.lSh = [P.lSh[0] + tr, P.lSh[1] + 0.3 * sh + 0.35 * out]; P.rSh = [P.rSh[0] - tr, P.rSh[1] - 0.3 * sh - 0.35 * out]; P.lEl -= 0.3 * sh - 0.6 * out; P.rEl -= 0.3 * sh - 0.6 * out;
       P.lHip -= 0.12 * sh - 0.35 * out * (0.8 + 0.4 * kk); P.rHip -= 0.12 * sh - 0.35 * out * (0.8 - 0.4 * kk); P.lKnee += 0.2 * sh - 0.6 * out; P.rKnee += 0.2 * sh - 0.55 * out; P.spine += 0.08 * cr - 0.12 * out;
       P.squint = Math.max(P.squint, 0.85 * cr); P.mouth = lerp(P.mouth, 0.2, 0.6 * cr); P.mouth = Math.max(P.mouth, 0.85 * rel); P.headX -= 0.25 * rel; } }
+  // the muscle rings (12a3): where a ring crosses her it presses her flat onto the floor of the chamber: her back straightened and laid
+  // down, arms pressed in to her sides, knees straightened, the breath forced out of her (mouth open, eyes screwed shut). Each part reads
+  // the ring at its own place along the chamber's axis, so the press runs down her from her shoulders to her shins (pure in t)
+  if (y1 > 0) { const at = (x, y, z) => { const p = tnBodyPt(P, x, y, z); return (p.x - STO.x) * away.x + (p.z - STO.z) * away.z; }, k = (1 - limp * 0.5) * y1;
+    const pS = stoRingOn(t, at(0, 0.42, 0)) * k, pC = stoRingOn(t, at(0, 0.25, 0)) * k, pH = stoRingOn(t, at(0, 0, 0)) * k, pK = stoRingOn(t, at(0, -0.42, 0.1)) * k, pr = Math.max(pC, pH);
+    if (pS + pr + pK > 0) {
+      P.spine = lerp(P.spine, -0.04, 0.6 * pC); P.pitch = lerp(P.pitch, Math.max(P.pitch, 1.0), 0.45 * pr); P.hip.y -= 0.035 * pr; P.roll *= 1 - 0.4 * pr;   // laid flat, pressed down
+      P.lSh = [lerp(P.lSh[0], -0.25, 0.45 * pS), lerp(P.lSh[1], 0.1, 0.65 * pS)]; P.rSh = [lerp(P.rSh[0], -0.25, 0.45 * pS), lerp(P.rSh[1], -0.1, 0.65 * pS)]; P.lEl = lerp(P.lEl, -0.35, 0.5 * pS); P.rEl = lerp(P.rEl, -0.35, 0.5 * pS);
+      if (P.ikL) P.ikL = Object.assign({}, P.ikL, { w: P.ikL.w * (1 - 0.45 * pS) }); if (P.ikR) P.ikR = Object.assign({}, P.ikR, { w: P.ikR.w * (1 - 0.45 * pS) });   // (the tentacles keep her wrists: the arm gives in toward her side)
+      P.lKnee = lerp(P.lKnee, 0.15, 0.5 * pK); P.rKnee = lerp(P.rKnee, 0.15, 0.5 * pK); P.lHip = lerp(P.lHip, -0.1, 0.35 * pK); P.rHip = lerp(P.rHip, -0.1, 0.35 * pK);
+      P.mouth = Math.max(P.mouth, 0.7 * pC); P.squint = Math.max(P.squint, 0.9 * Math.max(pS, pC)); P.headX = lerp(P.headX, P.headX - 0.18, pS); P.fear = Math.max(P.fear, pr); } }
   return P;
 }
 /* hook: pose(t) is the keyed performance and its layers (10a); the fight goes on top (13_vines.js hooks applyPose the same way) */
