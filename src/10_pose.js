@@ -342,9 +342,9 @@ const SQ_MAX = 0.12, SQ_THR_M = 0.02, SQ_CAR_M = GUL_LEN - CAR_M - 0.02;
 /* the ring that has her pulls her into its own line: her trunk along its axis and through its middle (her hips u metres down its axis, u her
    distance past it), SPH_ALIGN of the way, so it can close round her as a round muscle instead of tracing her slant through it. The rings
    are fixed in the world (07a), so this is still a pure function of t */
-const SPH_ALIGN = { thr: 0.85, car: 0.9 }, SPH_AX = { thr: new V(0, 1, 0).applyQuaternion(throatRing.quaternion), car: new V(0, 1, 0).applyQuaternion(cardiaRing.quaternion) }, _saV = new V();
+const SPH_ALIGN = { thr: 0.85, car: 0.85 }, SPH_AX = { thr: new V(0, 1, 0).applyQuaternion(throatRing.quaternion), car: new V(0, 1, 0).applyQuaternion(cardiaRing.quaternion) }, _saV = new V();
 function sphAlign(P, t) {
-  for (const k of ["thr", "car"]) { const mL = k === "thr" ? THR_MK[THR_N - 1] : CHEW_MK[CHEW_N - 1], w = SPH_ALIGN[k] * chewEnv(k, t) * (1 - sm(mL - 0.05, mL + 0.3, t)); if (w <= 0) continue;   // (let go as it lurches / forces her through: the tube takes her on)
+  for (const k of ["thr", "car"]) { const mL = k === "thr" ? THR_MK[THR_N - 1] : CHEW_MK[CHEW_N - 1], w = SPH_ALIGN[k] * chewEnv(k, t) * (1 - sm(mL - 0.05, mL + 0.3, t)) * (k === "car" ? sm(CHEW_MK[0], CHEW_MK[2], t) : 1); if (w <= 0) continue;   // (let go as it lurches / forces her through: the tube takes her on)
     const rg = k === "thr" ? throatRing : cardiaRing, ax = SPH_AX[k], u = herM(t) - (k === "thr" ? SQ_THR_M : SQ_CAR_M);
     P.hip.lerp(_saV.copy(rg.position).addScaledVector(ax, -u), w);
     const Q = {}; orientAlong(Q, ax, true); P.pitch = lerp(P.pitch, Q.pitch, w); let dy = Q.yaw - P.yaw; dy = ((dy + 3 * Math.PI) % (2 * Math.PI)) - Math.PI; P.yaw += w * dy; }
