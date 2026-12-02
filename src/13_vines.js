@@ -385,6 +385,9 @@ function toothAt(t) {
    If the lead wires it explicitly instead (animPrePass(P); applyPose(P, t); legIKPass(P, t)), this wrapper is harmless: both passes are idempotent. ---------- */
 try { const _applyPose0 = applyPose; applyPose = function (P, t) { animPrePass(P); _applyPose0(P, t); legIKPass(P, t); }; }
 catch (e) { console.warn("legIKPass not hooked; call legIKPass(P, t) after applyPose(P, t)", e); }
+/* the joint limits get the last word after the creature's containment pass too (10a jointLimits; herContain swings limbs, the tail, about any axis) */
+try { const _herContain0 = herContain; herContain = function (tt) { _herContain0(tt); if (jointLimits()) updateBodyProxy(); }; }
+catch (e) { console.warn("jointLimits not hooked after herContain", e); }
 window.__anim = { pose, poseRaw, poseBase, fkLeg, gaitFoot, walkGait, runGait, legIKPass, ropes: () => vines.map((v) => Array.from(v.rope.p)), groundH, ankles: () => [wp(R.legL.ft).toArray(), wp(R.legR.ft).toArray()],
   step: (tt) => { const P = pose(tt); applyPose(P, tt); scene.updateMatrixWorld(true); updateVines(tt, vineTargets()); lanternAt(tt); macheteAt(tt); toothAt(tt); updateDust(tt); updateSpores(tt); },
   at: (tt) => { const P = pose(tt); applyPose(P, tt); char.updateMatrixWorld(true); return { her: char.position.toArray(), ft: [wp(R.legL.ft).toArray(), wp(R.legR.ft).toArray()], toe: [R.legL.ft.localToWorld(new V(0, -0.059, 0.16)).toArray(), R.legR.ft.localToWorld(new V(0, -0.059, 0.16)).toArray()], hands: [wp(R.armL.hand).toArray(), wp(R.armR.hand).toArray()], ik: [P.ikFootL && P.ikFootL.w, P.ikFootR && P.ikFootR.w] }; } };

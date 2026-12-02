@@ -10,6 +10,7 @@ function spr(a, d, t, z = 0.45) {
   const q = Math.sqrt(1 - z * z), w = (Math.PI - Math.atan(q / z)) / (q * d), wd = w * q;
   return 1 - Math.exp(-z * w * tau) * (Math.cos(wd * tau) + (z / q) * Math.sin(wd * tau));
 }
+const smI = (a, b, x) => { if (x <= a) return 0; if (x >= b) return 0.5 * (b - a) + (x - b); const u = (x - a) / (b - a); return (b - a) * u * u * u * (1 - 0.5 * u); };   // the integral of sm(a, b, .) up to x (a phase that speeds up over a ramp)
 const kick = (a, d, t, z = 0.35) => spr(a, d, t, z) - spr(a + d * 0.7, d * 1.4, t, 0.7);
 const windup = (a, lead, t) => sm(a - lead, a - lead * 0.15, t) * (1 - sm(a - lead * 0.15, a + lead * 0.4, t));
 /* hip paths shared by the keyed pose and the stepping feet (so planted feet land exactly where the hips pass) */
@@ -529,7 +530,10 @@ function swallowPose(P, t) {
     let climb = sm(-0.1, 0.35, n1) * (1 - 0.6 * exh), brace = sm(-0.1, 0.35, -n1) * sm(-0.3, 0.2, n2), buck = sm(0.05, 0.45, -n2) * (1 - 0.5 * exh);
     climb = lerp(climb * (1 - held), 1, braceSt); brace = lerp(lerp(brace, 1, held * (1 - beat)), 0.75, braceSt); buck *= (1 - held) * (1 - braceSt) * (1 - lastSt);
     const wave = Math.pow(0.5 + 0.5 * Math.sin(t * 4.1 - 1.2), 3), fold = clamp(sqS + 0.35 * wave * (1 - sqS) * (1 - braceSt) + 0.25 * gs * (1 - sqS), 0, 1.1);   // the walls working: a ripple every second and a half, and the clamp's beats
-    const c = t * (9.5 + 3.5 * braceSt) + 2 * afbm(t * 0.7, 93), hl = Math.pow(Math.max(0, Math.sin(c)), 1.4), hr = Math.pow(Math.max(0, -Math.sin(c)), 1.4), shk = afbm(t * 23, 94) * (1 + 0.8 * braceSt + 0.8 * held);
+    /* (the claw and pedal clocks speed up while she braces: as phase = rate x integral, not t x rate, which chirped through hundreds of rad/s
+       while braceSt ramped (t ~ 26 s): the arms and legs sawtoothed at the brace and the slip. braceSt's two ramps never overlap.) */
+    const braceI = smI(T_BRACE - 0.15, T_BRACE + 0.3, t) - smI(T_SLIP - 0.12, T_SLIP + 0.1, t);
+    const c = 9.5 * t + 3.5 * braceI + 2 * afbm(t * 0.7, 93), hl = Math.pow(Math.max(0, Math.sin(c)), 1.4), hr = Math.pow(Math.max(0, -Math.sin(c)), 1.4), shk = afbm(t * 23, 94) * (1 + 0.8 * braceSt + 0.8 * held);
     // arms: reach-drag-reach up the wall / elbows out, palms flat, trembling / thrown wide as her back arches
     let lS0 = lerp(-0.5, -2.75 + 0.95 * hl, climb), rS0 = lerp(-0.5, -2.75 + 0.95 * hr, climb), lS1 = 0.2 + 0.12 * climb, rS1 = -0.2 - 0.12 * climb, lE = lerp(-0.7, -0.35 - 0.9 * hl, climb), rE = lerp(-0.7, -0.35 - 0.9 * hr, climb);
     lS0 = lerp(lS0, -0.95 + 0.07 * shk, brace * (1 - braceSt)); rS0 = lerp(rS0, -0.95 - 0.07 * shk, brace * (1 - braceSt)); lS1 = lerp(lS1, 0.62, brace); rS1 = lerp(rS1, -0.62, brace);
@@ -543,7 +547,7 @@ function swallowPose(P, t) {
     lS0 = lerp(lS0, -2.85 + 0.12 * drag, sl); rS0 = lerp(rS0, -2.8 - 0.12 * drag, sl); lS1 = lerp(lS1, 0.28, sl); rS1 = lerp(rS1, -0.28, sl); lE = lerp(lE, -0.45 - 0.15 * drag, sl); rE = lerp(rE, -0.45 + 0.15 * drag, sl);
     P.lSh = [lS0, lS1]; P.rSh = [rS0, rS1]; P.lEl = lE; P.rEl = rE;
     // legs: pedalling for purchase in bursts, heels drumming when she bucks, knees jammed wide when she braces
-    const kph = t * (10.5 + 4 * braceSt) + 2.5 * afbm(t * 0.85, 95), kamp = 0.2 + 0.5 * buck + 0.25 * climb + 0.25 * braceSt, kb2 = Math.sin(kph);
+    const kph = 10.5 * t + 4 * braceI + 2.5 * afbm(t * 0.85, 95), kamp = 0.2 + 0.5 * buck + 0.25 * climb + 0.25 * braceSt, kb2 = Math.sin(kph);
     P.lHip = -0.25 + 0.3 * kamp * kb2 - 0.3 * brace; P.rHip = -0.25 - 0.3 * kamp * kb2 - 0.3 * brace; P.lKnee = 0.3 + 0.75 * kamp * Math.max(0, kb2) + 0.5 * brace; P.rKnee = 0.3 + 0.75 * kamp * Math.max(0, -kb2) + 0.5 * brace;
     P.lHip = lerp(P.lHip, -0.75, fold * 0.8 * (1 - lastSt)); P.rHip = lerp(P.rHip, -0.7, fold * 0.8 * (1 - lastSt)); P.lKnee = lerp(P.lKnee, 1.25, fold * 0.8 * (1 - lastSt)); P.rKnee = lerp(P.rKnee, 1.2, fold * 0.8 * (1 - lastSt));
     const st = Math.max(sl, lastSt * 0.85);                                  // legs out straight and together: sliding back, and forced down feet first into the cardia
