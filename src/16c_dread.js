@@ -7,7 +7,7 @@
                   (gulSq / chokeSt), her lamp stutters (short dropouts, more of them as it gets worse) and dims on the walls' blows.
    dreadRemains(t) a strap, a boot and a compass from someone before her, lying in the side chambers' sacs (GUL_POCKETS), riding the
                   gullet's simulated wall (each on its own fine vertex of gulWall.WS, found once from the rest shape), slimed and dim. */
-const SLAM_BLACK = 0.22;   // the slam: a hard cut to black for this long (17_game's fade), then the picture comes back torn (16b V80_TEARS) on a crash-zoom
+const SLAM_BLACK = 0.035;   // the slam: a hard cut to black for this long in scene time (17_game's fade; it falls in the slam's hit-stop, ~0.5 s on screen), then the picture comes back torn (16b V80_TEARS) on a crash-zoom
 const DREAD_PUNCH = (() => {   // [scene time, zoom (fraction of the fov), roll (rad, signed), decay (1/s)]
   const P = [[T_BITEHIT, 0.14, 0.1, 6], [T_TOOTH, 0.08, -0.06, 8], [T_GULP, 0.18, -0.11, 5], [T_SQUEEZE, 0.08, 0.06, 7], [T_SHOVE, 0.1, 0.07, 7], [T_SLIP, 0.15, -0.1, 6],
     [T_VALVE + 1.7, 0.12, 0.08, 6], [ductBeatT(4), 0.12, -0.09, 6], [T_SLAM + SLAM_BLACK, 0.22, 0.14, 4.5], [T_CHOKE, 0.1, -0.07, 5], [T_UNCHOKE, 0.1, 0.08, 6],

@@ -605,7 +605,7 @@ the sleeve, the strands or the tentacles, and nothing moves the lens (so the wal
 * **Camera** (16c `dreadCam`, called in 17_game after the shake): `DREAD_PUNCH` [time, zoom, roll, decay] crash-zooms (the lens's fov, directed
   camera only) and dutch tilts on the bites, slams, the fall, the stab, lighter on each throat / cardia chew; a slow push-in through the choke's hold;
   inside, a handheld breathing drift (small pitch / yaw, wider with her fear, flail and `gulSq`; stilled in the choke) on the directed and follow lenses.
-  The slam is a hard cut to black for `SLAM_BLACK` 0.22 s (17_game's fade) and comes back on a crash-zoom with a tape tear. The vignette closes with the rings.
+  The slam is a hard cut to black for `SLAM_BLACK` 0.035 s of scene time (17_game's fade; it falls in the slam's hit-stop, ~0.5 s on screen) and comes back on a crash-zoom with a tape tear. The vignette closes with the rings.
 * **Tape** (15_post `tearU` / `tearY`, 16b `V80_TEARS`): on the worst moments (vhs80 only, none under reduced motion) a band of lines torn
   sideways, darkened, with white dropout streaks.
 * **Light** (16c `dreadLight`, after `gutAnim`): `gutLight` x (1 - 0.55 x max(0.75 `gulSq`, `chokeSt`)) in the tube, x the heart's pulse, x her

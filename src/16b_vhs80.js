@@ -36,7 +36,7 @@ function vhs80Style(on) {
 const _gc = new V(), _gd = new V(), _gr = new V();
 /* [scene time, strength, seconds]: the tape tears where it is worst (the bite, the gulp, the slip, the slam (as the picture comes back), the choke,
    the fall, the stab, the clench, going under) */
-const V80_TEARS = [[T_BITEHIT, 0.55, 0.3], [T_SNAP + 0.05, 0.8, 0.4], [T_GULP, 0.6, 0.35], [T_SLIP, 0.45, 0.3], [T_SLAM + 0.24, 1, 0.45], [T_CHOKE, 0.5, 0.3], [T_UNCHOKE, 0.4, 0.25],
+const V80_TEARS = [[T_BITEHIT, 0.55, 0.3], [T_SNAP + 0.05, 0.8, 0.4], [T_GULP, 0.6, 0.35], [T_SLIP, 0.45, 0.3], [T_SLAM + 0.04, 1, 0.45], [T_CHOKE, 0.5, 0.3], [T_UNCHOKE, 0.4, 0.25],
   [T_FALL, 0.7, 0.35], [T_STAB, 0.8, 0.35], [T_CLENCH, 0.5, 0.4], [T_STILL, 0.7, 0.5]];
 function vhs80Frame(t, real) {
   if (!V80.on) return;
