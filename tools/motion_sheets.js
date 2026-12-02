@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+/* Consecutive-frame contact sheets of her motion: the sim stepped at 60 Hz (window.__st.stepTo, one whole frame each), every 2nd frame
+   shot (30 fps), labelled with t. Cameras:
+     directed  the film's own shots
+     follow    "Follow her" (the follow lens, stepped with the frames)
+     side      a fixed lens --dist m off her left side (or --az deg round her), aimed at her hips, rendered BARE: only her (and the lights),
+               no walls, no post, so limbs inside the creature can be read; a 10 cm grid on her floor plane for slides
+   usage: node tools/motion_sheets.js --html snaptrap.html --out DIR --win "9.3,9.9" [--win ...] [--cams directed,follow,side] [--models ps1]
+                                      [--size 400x250] [--cols 6] [--az 90] [--dist 2.4] [--prefix m] [--every 2]
+   writes DIR/<prefix>_<cam>_<t0>-<t1>.png */
+const { chromium } = require('playwright');
+const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
+const a = process.argv.slice(2), opt = { html: 'snaptrap.html', out: 'msheets', cams: 'directed,follow,side', size: '400x250', cols: '6', az: '90', dist: '2.4', prefix: 'm', models: null, every: '2', style: null }, wins = [];
+for (let i = 0; i < a.length; i++) { if (a[i] === '--win') wins.push(a[++i].split(',').map(Number)); else if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i]; }
+(async () => {
+  const [Wd, Ht] = opt.size.split('x').map(Number);
+  fs.mkdirSync(opt.out, { recursive: true });
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const p = await b.newPage({ viewport: { width: Wd, height: Ht } });
+  const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
+  await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: path.join(__dirname, 'vendor/three-r128.min.js'), contentType: 'text/javascript' }));
+  await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
+  if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
+  await p.goto('file://' + path.resolve(opt.html), { waitUntil: 'domcontentloaded', timeout: 240000 }); await p.waitForFunction(() => window.__st && window.__st.dbg, null, { timeout: 240000 }); await p.waitForTimeout(1000);
+  await p.evaluate(`(() => { const s = window.__st; s.start('play'); ${opt.style ? `s.style(${JSON.stringify(opt.style)});` : ''} s.S.hand = 0; s.play(false); document.querySelectorAll('details.panel').forEach((d) => d.open = false); document.body.classList.add('clean'); })()`);
+  await p.evaluate(`(() => { const d = window.__st.dbg, THREE = d.THREE;
+    const grid = new THREE.GridHelper(4, 40, 0x44ff44, 0x226622); grid.visible = false; d.scene.add(grid);
+    const r0 = d.renderer.render.bind(d.renderer);
+    window.__ms = { mute(on) { d.renderer.render = on ? () => {} : r0; }, bare(az, dist) {   // draw only her from a fixed lens at her side
+      const c = d.char.position, yaw = d.char.rotation.y + az * Math.PI / 180, cam = d.cam;
+      const ctr = d.R.pelvis.getWorldPosition(new THREE.Vector3()).add(d.R.neck.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
+      cam.position.set(ctr.x + Math.sin(yaw) * dist, ctr.y + 0.35, ctr.z + Math.cos(yaw) * dist); cam.lookAt(ctr); cam.updateMatrixWorld();
+      const hid = []; for (const o of d.scene.children) if (o !== d.char && !o.isLight && o !== grid && o.visible) { o.visible = false; hid.push(o); }
+      grid.position.set(c.x, Math.min(...[d.R.legL.ft, d.R.legR.ft].map((f) => f.getWorldPosition(new THREE.Vector3()).y)) - 0.06, c.z); grid.visible = true;
+      const r = d.renderer, bg = new THREE.Color(); r.getClearColor(bg); const ca = r.getClearAlpha(), vis = d.char.visible; d.char.visible = true;
+      r.setRenderTarget(null); r.setClearColor(0x202830, 1); r0(d.scene, cam); r.setClearColor(bg, ca);
+      hid.forEach((o) => (o.visible = true)); grid.visible = false; d.char.visible = vis;
+    } }; })()`);
+  const sheet = (out, files, labels, cols) => execFileSync('python3', ['-c', `import sys,json\nfrom PIL import Image, ImageDraw\nf=json.loads(sys.argv[2]);L=json.loads(sys.argv[3]);c=int(sys.argv[4]);ims=[Image.open(x).convert('RGB') for x in f];w,h=ims[0].size;r=(len(ims)+c-1)//c\ns=Image.new('RGB',(w*c,h*r))\nfor i,m in enumerate(ims):\n  d=ImageDraw.Draw(m);d.rectangle([0,0,96,12],fill=(0,0,0));d.text((3,1),L[i],fill=(255,255,120));s.paste(m,((i%c)*w,(i//c)*h))\ns.save(sys.argv[1])\nimport os\nfor x in f: os.remove(x)`, out, JSON.stringify(files), JSON.stringify(labels), String(cols)]);
+  const dt = 1 / 60, every = +opt.every;
+  for (const cam of opt.cams.split(',')) for (const [t0, t1] of wins) {
+    if (cam === 'follow') { await p.evaluate(`window.__st.setT(${t0 - 0.6}); window.__st.follow(true);`); }
+    else { await p.evaluate(`window.__st.follow(false); window.__st.cine();`); }
+    // pre-roll a second of frames so the springs (and the follow lens) are in their played state
+    await p.evaluate(([s, e, dt]) => { for (let t = s; t < e - 1e-6; t += dt) window.__st.stepTo(t); }, [t0 - 1, t0, dt]);
+    await p.evaluate((m) => window.__ms.mute(m), cam === 'side');
+    const files = [], labels = []; const N = Math.round((t1 - t0) / dt);
+    for (let i = 0; i <= N; i++) {
+      const t = t0 + i * dt;
+      await p.evaluate(([t, cam, az, dist]) => { window.__st.stepTo(t); if (cam === 'side') window.__ms.bare(az, dist); }, [t, cam, +opt.az, +opt.dist]);
+      if (i % every) continue;
+      const f = path.join(opt.out, `_f${i}.png`); await p.screenshot({ path: f, timeout: 120000 }); files.push(f); labels.push(`${cam[0]} ${t.toFixed(3)}`);
+    }
+    const out = path.join(opt.out, `${opt.prefix}_${cam}_${t0}-${t1}.png`); sheet(out, files, labels, +opt.cols); console.log(out);
+  }
+  if (errs.length) console.log('page errors:\n  ' + errs.slice(0, 5).join('\n  '));
+  await b.close();
+})().catch((e) => { console.error(e); process.exit(3); });
