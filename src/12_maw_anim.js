@@ -255,11 +255,13 @@ function lipYield(t) {
   }
 }
 /* ---------- the feelers (07c_maw_gross.js): small tentacles low in the throat, flexing and groping in its dark while it waits, quicker while it
-   hunts; drawn back flat into the wall (length 0) from when she goes prone at the edge until it has eaten or she got away. Pure function of t. */
+   hunts; drawn back flat into the wall (length 0) as she is hauled in over them (T_POV .. T_SNAP, ahead of her, on camera: they used to go between
+   T_PRONE and T_EDGE, off screen, so they were there in one shot into the maw and gone in the next) until it has eaten or she got away.
+   Pure function of t. */
 const _fd = new V(), _fs = new V(), _fb = new V(), _fp = new V(), _fUp = new V(0, 1, 0);
 function feelerAnim(t) {
   const F = GROSS.feelers, mesh = F.mesh, P = mesh.geometry.attributes.position.array, N = mesh.geometry.attributes.normal.array, esc = escapeAt !== null;
-  const ext = clamp(1 - sm(T_PRONE, T_EDGE, t) + (esc ? sm(escapeAt + 2, escapeAt + 4, t) : sm(T_AFTER + 2.6, T_AFTER + 4.5, t)), 0, 1), hunt = 1 + 1.2 * mawM.hunger;
+  const ext = clamp(1 - sm(T_POV - 0.1, T_SNAP - 0.12, t) + (esc ? sm(escapeAt + 2, escapeAt + 4, t) : sm(T_AFTER + 2.6, T_AFTER + 4.5, t)), 0, 1), hunt = 1 + 1.2 * mawM.hunger;
   mesh.visible = ext > 0.01; if (!mesh.visible) return;
   const per = FEEL_S * FEEL_R + 1;
   F.list.forEach((f, fi) => {
