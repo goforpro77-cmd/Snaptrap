@@ -9,3 +9,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v21 | snaptrap-v21.html | 138480c | Full QA pass: underground earth, nothing through the tubes, shots reframed, flesh inertia |
 | v22 | snaptrap-v22.html | 7abc6e4 | Stop-and-go transit on one pump clock, cardia +1.4 s, clench before the flood |
 | v23 | snaptrap-v23.html | 56dab25 | Pacing +8.65 s (stuck throat, false relief, choke, cardia chew, quiet), smooth gullet waves, Sleeve toggle (off), drag only turns the camera |
+| v24 | snaptrap-v24.html | de9f3d4 | Strands/slime as physical ropes, stomach neck fold fixed, sleeve muscle rings (toggle, off), horror intensity pass (heartbeat, slam, crash-zooms, VHS tears, lamp, struggle, remains), crotch lump fixed. Known: PS1 ear 4 cm into the stomach wall at 56.5 s (3 steps); gutAnim +33% from strands |
