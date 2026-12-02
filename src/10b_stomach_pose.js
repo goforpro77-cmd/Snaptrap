@@ -205,7 +205,7 @@ function stomachFight(P, t, trunkOnly = false) {
   // the muscle rings (12a3): where a ring crosses her it presses her flat onto the floor of the chamber: her back straightened and laid
   // down, arms pressed in to her sides, knees straightened, the breath forced out of her (mouth open, eyes screwed shut). Each part reads
   // the ring at its own place along the chamber's axis, so the press runs down her from her shoulders to her shins (pure in t)
-  if (y1 > 0) { const at = (x, y, z) => { const p = tnBodyPt(P, x, y, z); return (p.x - STO.x) * away.x + (p.z - STO.z) * away.z; }, k = (1 - limp * 0.5) * y1;
+  if (y1 > 0) { const at = (x, y, z) => { const p = tnBodyPt(P, x, y, z); return (p.x - STO.x) * away.x + (p.z - STO.z) * away.z; }, k = (1 - limp * 0.5) * (1 - under) * y1;
     const pS = stoRingOn(t, at(0, 0.42, 0)) * k, pC = stoRingOn(t, at(0, 0.25, 0)) * k, pH = stoRingOn(t, at(0, 0, 0)) * k, pK = stoRingOn(t, at(0, -0.42, 0.1)) * k, pr = Math.max(pC, pH);
     if (pS + pr + pK > 0) {
       P.spine = lerp(P.spine, -0.04, 0.6 * pC); P.pitch = lerp(P.pitch, Math.max(P.pitch, 1.0), 0.45 * pr); P.hip.y -= 0.035 * pr; P.roll *= 1 - 0.4 * pr;   // laid flat, pressed down
