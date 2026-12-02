@@ -157,7 +157,11 @@ function sbDespikeGrid(WS, rsF, csF, rows, cols, mg, r0, r1, hold) {   // (hold:
       if (hold && hold[v / 3] > 0.5) held = true;
       if (!held && her && nx > bx[0] - 0.15 && ny > bx[1] - 0.15 && nz > bx[2] - 0.15 && nx < bx[3] + 0.15 && ny < bx[4] + 0.15 && nz < bx[5] + 0.15) { const sd = bodySD(nx, ny, nz); if (sd < mg && sd < bodySD(x, y, z)) held = true; }
       if (held) {                                                             // a point held where it is (her body, the lens): its four neighbours come up to it instead
-        const f = -k * 0.5; for (const q of r > r0 && r < r1 ? [u, d, l, rr] : r > r0 ? [u, l, rr] : r < r1 ? [d, l, rr] : [l, rr]) { WS[q] += ux * f; WS[q + 1] += uy * f; WS[q + 2] += uz * f; }   // (not the rows it may not touch)
+        const f = -k * 0.5; for (const q of r > r0 && r < r1 ? [u, d, l, rr] : r > r0 ? [u, l, rr] : r < r1 ? [d, l, rr] : [l, rr]) {   // (not the rows it may not touch)
+          if (hold && hold[q / 3] > 0.5) continue;                            // (nor one laid exactly)
+          const qx = WS[q] + ux * f, qy = WS[q + 1] + uy * f, qz = WS[q + 2] + uz * f;
+          if (her && qx > bx[0] - 0.15 && qy > bx[1] - 0.15 && qz > bx[2] - 0.15 && qx < bx[3] + 0.15 && qy < bx[4] + 0.15 && qz < bx[5] + 0.15) { const sq = bodySD(qx, qy, qz); if (sq < mg && sq < bodySD(WS[q], WS[q + 1], WS[q + 2])) continue; }   // (a neighbour drawn up to a point held on her never into her: a ring pinched onto her pulled its neighbours through her)
+          WS[q] = qx; WS[q + 1] = qy; WS[q + 2] = qz; }
         if (c === 0 || c === 1 || c === per - 1) { for (let rq = r - 1; rq <= r + 1; rq++) { const e = (rq * rsF + per * csF) * 3, o = rq * rsF * 3; WS[e] = WS[o]; WS[e + 1] = WS[o + 1]; WS[e + 2] = WS[o + 2]; } }
         moved++; continue; }
       WS[v] = nx; WS[v + 1] = ny; WS[v + 2] = nz; moved++;

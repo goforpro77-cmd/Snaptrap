@@ -674,6 +674,36 @@ rings, her flood pose term and the "Chin up" shot moved with it.
   t=56 web and pool rim. cam_lens clear; --follow flags only 20.05-20.18 (the same with it off). Cost: gutAnim ~+35-45% (slvGul ~1.3 ms
   avg, a fit ~2.7 ms). A ~0.2 s balloon of the gullet's own wall past her feet near 30.07 s was there before.
 
+### Round 5 (session "contact"): the gullet blocker, found (still off by default)
+What moved the laid skin back inside her, and what was the checker's:
+* **07b `sbDespikeGrid`, the held branch** (affects every wall with `W.despike`, sleeve or not): a point held because moving it would take
+  it into her used to draw its four neighbours up to it unchecked; on a ring pinched in onto her that pulled skin vertices 1-4 cm into her
+  after `bodyPushOut`. A neighbour is now left where it is if the move would take it nearer than `mg` to her proxy (and deeper than it
+  was), or if `hold` marks it.
+* **The skin's bearings** (`slvGulSkin`, two passes over its rings): each skin vertex kept the bearing it had round the TUBE's centre; her
+  axis is off that centre, so in her frame the 24 bearings bunched on one side and left 60-90 deg gaps on the other, and a chord across a
+  gap cut her tail / knees (-0.1 m). On rings that go all the way round her axis (bearings in order) they go over to evenly spaced ones
+  (turned to the ring's mean; by the presence and by `U`, the ring's flag eroded over +-2 rings and blurred, so neighbouring rings do not
+  twist against each other), and each skin radius covers the sleeve over the span to its neighbours round the ring (15 samples, over
+  cos of half the gap) and along it.
+* **Sampling**: her shins and feet (`kn`, `ft` bones) are sampled in cells of `SLV_KNEE_C` (0.5) x `SLV_CELL`: the kneecap, near the
+  shin bone's own origin, was outbid in its cell and a gripping ring (the tight outline `SLV.HR`) ran 1-2 cm through it.
+* **clip_check's reference** (tools only): the gullet's inside reference was the tube's centre line. With the skin tight round her the centre
+  line can lie outside the skin ring (winding number 0: exactly the "bad" rings), and even inside it a ray from it to her knee crossed the
+  next, tighter ring. On rings the sleeve lays, the normals' sense is taken from the sleeve's axis and the parity rays start from the
+  nearest point on her own bones (proxy capsule axes). It still flags a wall that goes between her bone and her skin; it would not see one
+  passing wholly through her (bone and skin both outside it). `--sleeve on|off` on every headless tool; the gullet / sleeve clips print
+  where on the skin / sleeve they are (`dbg.gul`, `dbg.slv`).
+Measured, clip_check 19.3-48.2 at 0.05 s with the sleeve ON (bad steps; worst): before detailed 158 (gullet 83, -148 mm; sleeve 80,
+-16.7 mm knee), PS1 115 (gullet 93, -193 mm; sleeve 24). After: detailed 76 (gullet 55, worst -70.6 mm at 27.2, knee; sleeve 22, worst -4.3 mm, an ear; stomach 1, the known cardia-neck artifact at 47.2); PS1 66 (gullet 58, worst -70.8 mm at 28.7, hips; sleeve 8, worst -5.7 mm, tail). The same (new) checker on the round-4 code, 27-37 s: 67 bad steps; now 37. With the sleeve OFF: gullet 0 on both sets; stomach 3 (detailed) / 2 (PS1) steps, the known cardia-neck checker artifact, identical to the round-4 build (seek_test OK both, gut_check identical, cam_lens clear).
+**What still blocks it** (why it stays off): (1) real gullet-skin clips remain, mostly her hips / knees / tail at 26-42 s on rings the
+skin wholly lays (the nearest skin vertex 9-16 cm from the clip, every skin vertex outside her proxy): a skin triangle spans across a lobe
+of her that the 24-spoke ring does not resolve even with even bearings (her folded legs are lobes 0.2-0.25 m off the axis) - the skin
+needs more spokes than the tube has, i.e. the tube should only reach the sleeve's rim and the sleeve itself be the surface over her
+(the round-5 design, not done); (2) wave_check with it on is far worse than off (gullet per-frame max dihedral, 25.3-28.8 at 30 Hz: median
+~163 deg / >100 deg in ~80 % of frames, the sleeve itself ~146 deg; off: 72 deg / 4 %) - but that was already so in the round-4 build (whole gullet 20.15-49.4 at 30 Hz, sleeve on: 493 frames > 100 deg, median 99; now 447 / 96.5; off 44 / 75); (3) cost: gutAnim median 27-37 s at 0.05 s steps (every step a fresh fit): off 4.1 ms, round-4 sleeve 8.1 ms, now 8.8 ms (in play only every 2nd 60 Hz frame fits).
+The stomach half of the shared surface (the sleeve round her in the clench, driven by 12a3's ring clock) was not started this round.
+
 ## The stomach's seal (12a2_sto_sleeve.js) and the curl (10b)
 
 **The curl** (10b `stoHoldAt`, `stoCurlAt`; `STO_CURL_ON`, **off by default**: with it on gut_check finds the webs, the pool rim and a piece of flotsam outside the clenched wall at 46.3 / 47.5 and clip_check tentacle A 32 mm through the wall at 46.3): from the roll on, through the clench, the tentacles hold her up in the middle of the chamber

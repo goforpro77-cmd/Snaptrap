@@ -18,6 +18,7 @@ if (!ts.length) ts.push('2', '6', '11', '15', '17.5', '22');
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: path.join(__dirname, 'vendor/three-r128.min.js'), contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
   if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
+  if (opt.sleeve) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-sleeve', m); } catch (e) {} }, opt.sleeve);   // (--sleeve on|off: the gullet's contact sleeve, 12a1)
   const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + String(e.stack || e).slice(0, 1500))); p.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED|ERR_ABORTED/.test(m.text())) errs.push('console: ' + m.text()); });
   const tLoad = Date.now(); await p.goto('file://' + path.resolve(opt.html), { timeout: 300000 }); console.log('load ms: ' + (Date.now() - tLoad)); await p.waitForTimeout(1500);
   await p.evaluate(`(() => { const s = window.__st; s.start('director'); s.style(${JSON.stringify(opt.style)}); ${opt.sky ? `s.sky(${JSON.stringify(opt.sky)});` : ''} document.querySelectorAll('details.panel').forEach((d) => d.open = false); ${opt.clean ? "document.body.classList.add('clean');" : ''} ${opt.esc ? `s.setT(${+opt.esc - 0.4}); s.stepTo(${+opt.esc - 0.2}); s.escapeNow(${+opt.esc});` : ''} })()`).catch((e) => errs.push('setup: ' + e));
