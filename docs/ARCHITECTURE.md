@@ -23,6 +23,7 @@ suffix to slot between existing ones (e.g. `08a_physics.js` runs after `08_chara
 | 10b_stomach_pose.js, 12c_tentacles.js | the stomach fight: her body against the tentacles (a post-pass hooked onto `pose`; beats in `TNB`, roots in `TN_DIRS`), and the six tentacles themselves (PBD ropes hooked onto `gutAnim`; `window.__tent` for tests) | animation / creature |
 | 14_camera.js, 17_game.js | shots, game loop, HUD | lead |
 | 16b_vhs80.js | the VHS '80s style's scene side: colour-gel lights, slime switch, sweat, tracking event, the PLAY OSD | look |
+| 15b_xray.js | X-ray views (round 9): cutaway cone / bounded section plane on the gut wall materials (uniforms `XRU`, `xrayFrame(t, P)`), the cap shell, the earth backdrop; toggle localStorage `snaptrap-xray` | lead |
 | 16c_dread.js | the dread pass: crash-zooms / dutch tilts / handheld drift (`dreadCam`), the veins on the creature's heart, the light dying as the rings close, her lamp's stutter (`dreadLight`), the earlier victims' remains in the side chambers (`dreadRemains`) | lead |
 
 ## Rules that keep the pieces fitting
@@ -1139,3 +1140,29 @@ pool, fernGroups and logMesh).
   drawn mesh's nearest point to her per frame; `sph_probe.js` (per frame, the profile row and depth of the drawn mesh's deepest vertex in
   her); `sph_fold.js` (the sharpest crease of a drawn ring and where); `sph_perf.js` (gutAnim ms at chosen times, builds side by side);
   `sph_bulb_perf.js`; `wave_check` reads the bulbs where they are drawn. `window.__sph.collarUpdate / bulbUpdate` for the tools.
+
+## Round 9: the storyboard and the X-ray views (session "story9")
+
+The shot list is written up beat by beat in docs/STORYBOARD.md.
+* **Shots.** `SHOTS_MODE` (localStorage `snaptrap-shots`, page button "Shots") picks the list.
+  * `story`, the default: `storyList(t, P)`, which edits the classic list. It drops, splits and inserts shots by name, then sorts by start.
+  * `classic`: plays `shotList` exactly.
+
+  New shot names are in `STORY_NEW`, so they survive the "clear" staging filter. The locked-off ones are in `STORY_LOCKED`, and 16c gives
+  them no handheld drift. `curShot(t, P)` returns the current entry.
+* **A shot's 5th field is its X-ray spec.** It is a function returning `{mode: 1, a, b, r0, r1, open, w}` for a cutaway cone, or
+  `{mode: 2, p, n, axis, len, rad, open}` for a section. `shotBase` skips `grabPush` on these shots, because its `gutSafe` would pull an
+  earth lens into the gut.
+* **15b_xray.js.**
+  * `xrHook` wraps the fleshify materials (gullet, stomach, collars, bulbs, feelers) and the pool. It wraps them on top of the chainShader
+    getter and keeps the setter, so 15_post's ps1 hook still chains.
+  * The fragment test `xrCut` discards fragments inside the cut. A cutaway gets a Bayer-dithered rim, and the lining darkens toward the cut.
+  * `xrCaps` are the gullet's and stomach's own geometries, drawn 4.5 cm out along their normals by a ShaderMaterial. They draw only round
+    the cut: an annulus on the near side for a cutaway, the inside of the wall for a section.
+  * `xrEarth` is a soil backdrop around the lens.
+  * In outline styles, 17_game leaves the gut walls out of the normal pass while an X-ray shot is on.
+  * Off (localStorage `snaptrap-xray` = "off"): no hooks are compiled in, and the storyboard keeps the classic shots in those windows.
+* **X-ray lenses sit in the earth.** They are at least 0.9 m from the tube's axis and outside the chamber, so 12a's lens terms are zero and
+  the walls behave as in classic. tools/cam_lens.js mirrors `xrCut` and does not count wall vertices that are not drawn.
+* **Tools.** cam_lens, clip_check, flash_check, frame_profile and motion_sheets take `--shots story|classic` and `--xray on|off`.
+  seek_test takes the env vars `SNAPTRAP_SHOTS` and `SNAPTRAP_XRAY`.
