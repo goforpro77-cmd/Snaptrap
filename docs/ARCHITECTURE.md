@@ -1046,7 +1046,7 @@ pool, fernGroups and logMesh).
 * **Contact off her drawn surface** (12a `gulTight` = `slamSt`, `gulTightField`, `GUL_TX`): her capsules stand 3-8 cm off her flanks and
   back (round, on an oval trunk), so a wall on the proxy never looks as if it is on her. While `gulTight` > 0 each ring's spoke exits are
   taken from the sleeve's CPU-skinned samples (12a1 `slvSkin`, with the sleeve off too): per sample its two rows and spokes take
-  rho cos(dtheta) / cos(half a spoke) + a pad (trunk, thighs, shins: half the sample's pad + `GUL_TMG` 2 / 5 mm; arms, head, feet,
+  rho cos(dtheta) / cos(half a spoke) + a pad (trunk, thighs, shins: half the sample's pad + `GUL_TMG` 2 / 9 mm; arms, head, feet,
   gear: the whole pad + 8 mm; the tail + 10 mm), never past the capsules' own exit; the clamp's push-out to the proxy is skipped on those rows. Only rows
   within 1.3 m of her (the coil's other run passes ~1.1 m away). Measured (tools/slam_check.js, detailed, play-stepped): the radial gap at
   her outline (wall radius less her outermost trunk/leg vertex per ring and spoke) at the hold, median 125 -> ~35 mm, 25th pct 100 -> ~15
@@ -1073,3 +1073,6 @@ pool, fernGroups and logMesh).
   readable lobes need more spokes than the tube's 24 / 20 (the sleeve's 48 / 36, or a lobe mesh of their own). (2) The slam's contact is
   ~4 cm from her drawn body at the median, not 5 mm (see above). (3) From the directed lens the crush closes partly over her (it is the
   slam's point, but she is mostly hidden for ~1 s of the hit-stop).
+* **The "Wave" button** (00_page `b-wave`, 17_game; localStorage `snaptrap-wave` = "lobes" (default) | "classic", then a reload;
+  12a `GUL_LOBES`): classic is the round-6 wave (the goals' smooth travelling Gaussians 0.3 deep, no lobed rings). The slam (stage,
+  contact, ripple, pose, blink cut) is the same in both. `clip_check --wave classic|lobes`; seek_test reads env `SNAPTRAP_WAVE`.

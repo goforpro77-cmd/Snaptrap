@@ -180,7 +180,7 @@ function gulGoals(tt, g) {
   for (let r = 0, i = 0; r < CR; r++) {
     const um = r / (CR - 1) * L;
     let k = 0.95 - 0.07 * Math.sin(um * 8.9 + tt * 1.5);
-    for (let w = 0; w < GUL_NW; w++) { const ph = (tt * GUL_LV + w * L / GUL_NW) % L; k -= 0.14 * Math.exp(-Math.pow((um - ph + 0.1) / 0.3, 2)); }   // (round 7: a soft base under the lobed rings, gulLobes)
+    for (let w = 0; w < GUL_NW; w++) { const ph = (tt * GUL_LV + w * L / GUL_NW) % L; k -= GUL_LOBES ? 0.14 * Math.exp(-Math.pow((um - ph + 0.1) / 0.3, 2)) : 0.3 * Math.exp(-Math.pow((um - ph) / 0.256, 2)); }   // (round 7: a soft base under the lobed rings, gulLobes)
     k -= 0.44 * hug * Math.exp(-Math.pow((um - (m - 0.43)) / 0.3, 2));
     k -= 0.14 * hug * Math.exp(-Math.pow((um - m) / 0.6, 2));
     k -= 0.17 * ahead * sm(m + 0.3, m + 0.85, um);
@@ -209,9 +209,11 @@ function gulGoals(tt, g) {
    clamp and hold, then sag back with a little follow-through and overshoot (out past rest) before they settle. Each wave has its own
    strength (beat to beat). While a ring is in, its crest also rolls a little down the tube (an everting torus, not a standing pinch).
    Per fine row: GUL_LA the ring's contraction (-0.15..1), GUL_LO its crest's offset down the tube; gulPass shapes each vertex from it. */
-/* WAVE_DEEP: the page's "Wave" button (localStorage snaptrap-wave = "deep" | "subtle", then a reload). "deep" is round 7's readable
-   lobes (0.13 + 0.17, pow-1.6 lobe): they read as discrete swelling rings but crease more on the tube's 24 spokes; "subtle" passes wave_check */
-const WAVE_DEEP = (() => { try { return localStorage.getItem("snaptrap-wave") === "deep"; } catch (e) { return false; } })();
+/* the "Wave" button (localStorage snaptrap-wave = "lobes" | "deep" | "classic", then a reload): classic is the round-6 wave (smooth
+   travelling Gaussians in the goals, 0.3 deep, no lobed rings); lobes passes wave_check but the lobes are subtle; deep (0.13 + 0.17, pow-1.6
+   lobe) reads as discrete swelling rings but creases more on the tube's 24 spokes. The slam is the same in all three */
+const WAVE_MODE = (() => { try { const m = localStorage.getItem("snaptrap-wave"); return m === "classic" || m === "deep" ? m : "lobes"; } catch (e) { return "lobes"; } })();
+const GUL_LOBES = WAVE_MODE !== "classic", WAVE_DEEP = WAVE_MODE === "deep";
 const GUL_LAM = SLV_LAM, GUL_LN = 6, GUL_LD = WAVE_DEEP ? 0.13 : 0.06, GUL_LL = WAVE_DEEP ? 0.17 : 0.035, GUL_LV = 0.852;   // ring spacing, lobes per ring, ring-wide depth, the lobes' extra depth (x the radius), the waves' speed
 const GUL_LA = new Float32Array(gulWall.rowsF), GUL_LS = new Float32Array(gulWall.nF);   // per row: the ring's contraction; per fine vertex: its lobe share (the paint)
 function gulLobeEnv(tau) {
@@ -287,7 +289,7 @@ function gulFlesh(t) {
    sleeve's CPU-skinned samples, 12a1 slvSkin: the outermost vertex per cell, octant and bone; half their pad) instead of the round capsules,
    which stand 3-8 cm off her flanks and back: the wall lands on her to a few mm. Per sample its two nearest rows and spokes take
    rho cos(dTheta) / cos(half a spoke) (the chord between two spokes still clears it), + GUL_TMG. GUL_TX per fine vertex (0: no sample) */
-const GUL_TMG = MAW_LO ? 0.005 : 0.002, GUL_TX = new Float32Array(gulWall.nF), GUL_TF = { t: null, a: 0, b: -1, cls: null };
+const GUL_TMG = MAW_LO ? 0.009 : 0.002, GUL_TX = new Float32Array(gulWall.nF), GUL_TF = { t: null, a: 0, b: -1, cls: null };
 // which samples are her trunk and legs (skinned, their main bone the pelvis, spine, pouch, shirt panels, a thigh or shin): those take the
 // wall in to half their pad; the rest of her (head, ears, hair, arms, hands, feet, gear) keeps its whole pad + 8 mm, the tail + 10 mm
 function gulTightCls() { const SM = SLV_SM, c = new Uint8Array(SM.n), B = new Set([R.pelvis, R.spine, R.pouch, R.coatF, R.coatB]);
@@ -329,7 +331,7 @@ function gulPass(t, write) {
   const tau = near && !sF ? gulTight(t) : 0;   // (the slam: onto her drawn surface, not her capsules)
   if (tau > 0) { const hm = herM(t), ra = Math.max(0, Math.floor((hm - 1.3) / GUL_LEN * (rows - 1))), rb = Math.min(rows - 1, Math.ceil((hm + 1.3) / GUL_LEN * (rows - 1)));   // (her own stretch: the coil's other run passes ~1.1 m away)
     let a = -1, b = -1; for (let i = ra; i <= rb; i++) if (NLR[i]) { if (a < 0) a = i; b = i; } if (a >= 0) gulTightField(t, Math.max(ra, a - 1), Math.min(rb, b + 1)); }
-  if (near) gulLobes(t, herM(t)); else GUL_LA.fill(0);
+  if (near && GUL_LOBES) gulLobes(t, herM(t)); else GUL_LA.fill(0);
   for (let i = 0; i < rows; i++) {
     const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], dc = hyp3(cx - cp.x, cy - cp.y, cz - cp.z), kLens = gulLensK(dc, iR); if (dc < 1) { if (i < l0) l0 = i; l1 = i; }
     // the lobed ring this row belongs to: its along-tube profile (cos^2, the crest rolled down the tube while it is in), its lobes' phase
