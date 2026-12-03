@@ -82,7 +82,7 @@ const CW = { bite: 0, dy: 0, roll: 0, ph: 0, ra: 0 };
    lobes swell in sequence, not as one hoop */
 /* SPH_LOBES: the rolling swells on ("lobes", the default) or the round-5/6 collar ("classic"): the page's "Sphincters" button
    (localStorage snaptrap-sph, then a reload, like the sleeve). The grip-and-slip slides and the gullet mouth's parting are in both */
-const SPH_LOBES = (() => { try { return localStorage.getItem("snaptrap-sph") !== "classic"; } catch (e) { return true; } })();
+const SPH_LOBES = (() => { try { return localStorage.getItem("snaptrap-sph") === "lobes"; } catch (e) { return false; } })();
 const COL_RB = 2, COL_RA = LOOK.ps1 ? 0.045 : 0.05, COL_RW = 0.32;
 function sphRoll(s, az) {
   const x = Math.abs(s); if (x >= 1 || x <= 0) return 0; let b = 0;
