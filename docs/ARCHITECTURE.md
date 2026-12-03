@@ -1170,3 +1170,33 @@ The shot list is written up beat by beat in docs/STORYBOARD.md.
   the walls behave as in classic. tools/cam_lens.js mirrors `xrCut` and does not count wall vertices that are not drawn.
 * **Tools.** cam_lens, clip_check, flash_check, frame_profile and motion_sheets take `--shots story|classic` and `--xray on|off`.
   seek_test takes the env vars `SNAPTRAP_SHOTS` and `SNAPTRAP_XRAY`.
+
+## Round 9 (session "pulse9"): peristalsis that hits and lingers; hard clenches shove her into the wall
+* **The "Pulses" button** (00_page `b-pulse`, 17_game; localStorage `snaptrap-pulse` = "steady" for the round-8 behaviour, anything else
+  = "hit", the default; then a reload; 10_pose `PULSE_HIT`). Steady is exactly the old code path (every round-9 term is multiplied by
+  `pulseZone`, which is 0 there, or gated on `PULSE_HIT`). `slam_check.js --pulse`, `pulse_check.js --pulse`.
+* **The schedule** (10_pose `pulseList` / `pulseAt` / `pulseRing` / `pulseZone`, pure in t, one hit per pump mark: the pump clock and
+  herM's stick-slip are untouched). Pulses run over the squeeze, the valve, the duct, the drag after the choke and the last squeeze
+  (`pulseZone`: T_SQUEEZE .. T_SPHINCTER, 0 under the slam, the choke and the relief (strands 25 mm out at 39.2 otherwise), which stay the biggest hits; the throat's and the cardia's chew
+  and the relief are as before). Every other pump is a hit (a pulse every 1.4-1.6 s), the pumps between are a light ripple (strength
+  ~0.35, 0.14 s). Every third hit is hard. Per hit: the ring comes down the tube at her (`PULSE_V` 1.8 m/s, its lobes firing:
+  `ringAt` returns the pulse ring in hit mode, so `gulLobes` draws it), slams on over the 0.1 s before the mark, lingers 0.42-0.7 s
+  (grinding, a 7 Hz shudder fading) rolling from her shoulders (0.6 m up from her hips) to just past her hips, rolls on past (1.4 m/s)
+  and lets go over `PULSE_OUT` 0.26 s.
+* **The walls** (12a): `gulGoals` eases the bands that were always round her (the shoulder ring `m - 0.43`, the body ring, the stage's
+  `gulSq` ring, the pump's push ring) to a tonic share (x 0.25 / 0.3 / 0) and adds the pulse ring (0.3 deep; 0.42 left a sap strand 5 mm out at 36.5). `gulPass`: the wrap is
+  full in hit mode but stops `PULSE_TON` (22 mm) short of her drape (`EY`) and, where the cage is in tighter than that, lifts the wall
+  back OFF her to it (tonic: wet, breathing, not clamped). Under the ring (`pRg` = 1.4 x pulseRing) the gap closes and the target goes
+  60 % of the way from the drape onto her exits (all the way, -2 cm, put her drawn head 8 cm through at 35.3: it stands past its capsule), and 45 % of the gap closes all over her while it
+  holds. The stomach (`stoPass`): the wrap's target is `STO_OVER + STO_TON` (25 mm) further out between the waves (x 1 - stoWave).
+* **The stomach's waves** (10b): in hit mode each crushing wave hits over 0.18 s, lingers 0.5 s, lets go over 0.3 s (`STO_REL`) and
+  leaves ~0.17 s of breath; the period (1.15 s) and so every cue on it (12a3's rings, the audio's crush cues) are unchanged.
+* **The shove** (her body displacement only): gullet `pulsePose` (10_pose, after `gulletStages`): her hips across the tube along
+  gulletUp x tangent (`sx`) by D (hard 8.5-11.5 cm over ~0.3 s, less where she already lies off the centre line that way, `PULSE_ROOM` 15 cm; normal
+  hits 2-3 cm), one side then the other, held through the linger, drifting back over PULSE_OUT + PULSE_BACK (0.86 s); rolled onto that
+  side, bent away from it, head knocked over, winded (breath driven out, eyes screwed shut, elbows crushed in, forearms braced). The far
+  wall gives round her through the clamp (her exits), the near side follows her in (the wrap). Stomach `stoShove` (10b, end of
+  `stomachFight`): every third wave from the second, toward -side (toward +side the wall following her came past the pool's rim), `STO_SHOVE` 9 cm (x 0.85-1.15), held through the hold, back over 0.6 s.
+* Tools: `slam_check.js` gains `pe` (the pulse's clamp), `bg` / `bu` (the tightest ring on her: its median wall-to-proxy gap, and where,
+  m from her hips), `lx` / `ly` (her hips off the tube's centre line, mm) and `--pulse`; `pulse_check.js` (the stomach's wall over her
+  trunk per frame, the wave, her hips across the chamber, the shove).

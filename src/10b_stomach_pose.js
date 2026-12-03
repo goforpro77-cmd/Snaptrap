@@ -12,12 +12,24 @@
 /* ---- the stomach's crushing waves (12a stoGoals / stoPass read these; her effort below reads them too). Each wave builds slowly
    (0.42 s), holds firm (0.3 s), lets go slowly (0.43 s), every 1.15 s, rolling from the top down ---- */
 const sst = (u) => { u = clamp(u, 0, 1); return u * u * u * (u * (u * 6 - 15) + 10); };   // smootherstep: zero slope and curvature at both ends
-const STO_CP = 1.15, STO_C0 = T_CLENCH + 0.35, STO_BUILD = 0.42, STO_HOLD = 0.3;
+// (round 9, "Pulses: hit": each wave hits (0.18 s), lingers (0.5 s), lets go (0.3 s) and she gets ~0.17 s of breath before the next; the
+// period and so every cue on it are unchanged. Steady: the round-8 swell (0.42 / 0.3 / the rest of the period to let go))
+const STO_CP = 1.15, STO_C0 = T_CLENCH + 0.35, STO_BUILD = PULSE_HIT ? 0.18 : 0.42, STO_HOLD = PULSE_HIT ? 0.5 : 0.3, STO_REL = PULSE_HIT ? 0.3 : STO_CP - STO_BUILD - STO_HOLD;
 /* one crushing wave's envelope at scene time tt for a row at latitude lat (1 top .. 0 bottom): 0 .. 1 (the hold) .. 0 */
 function stoWave(tt, lat) {
   const tau = tt - STO_C0 - 0.25 * (1 - lat) + STO_BUILD; if (tau <= 0) return 0;
-  const ph = tau % STO_CP; return ph < STO_BUILD ? sst(ph / STO_BUILD) : ph < STO_BUILD + STO_HOLD ? 1 : 1 - sst((ph - STO_BUILD - STO_HOLD) / (STO_CP - STO_BUILD - STO_HOLD));
+  const ph = tau % STO_CP; return ph < STO_BUILD ? sst(ph / STO_BUILD) : ph < STO_BUILD + STO_HOLD ? 1 : 1 - sst((ph - STO_BUILD - STO_HOLD) / STO_REL);
 }
+/* round 9: every third wave (from the second) is a hard clench: one side of the chamber clamps harder and shoves her across it (along
+   -side) STO_SHOVE m into the far wall (the wall gives round her: its clamp), held through the hold, and she
+   drifts back over 0.6 s as it lets go. 0 in steady mode. Returns the shove along `side` (m); stoShoveHard(t) 0..1 a hard one in progress */
+const STO_SHOVE = 0.09;
+function stoShoveRaw(t) { if (!PULSE_HIT) return [0, 0]; const tau = t - STO_C0 - 0.125 + STO_BUILD; if (tau <= 0) return [0, 0]; let v = 0, h = 0;
+  for (let k = 0; k < 2; k++) { const n = Math.floor(tau / STO_CP) - k; if (n < 0 || n % 3 !== 1) continue; const x = tau - n * STO_CP;
+    const e = sst((x + 0.03) / 0.2) * (x < STO_BUILD + STO_HOLD ? 1 : 1 - sst((x - STO_BUILD - STO_HOLD) / 0.6)), sg = -1;   // (always toward -side: shoved the other way, the wall that followed her in came past the pool's rim, 17-26 mm)
+    v += sg * e * STO_SHOVE * (0.85 + 0.3 * (0.5 + 0.5 * Math.sin(n * 2.7))); h = Math.max(h, x < STO_BUILD + STO_HOLD + 0.1 ? e : 0); }
+  const env = stoCrushEnv(t); return [v * env, h * env]; }
+const stoShove = (t) => stoShoveRaw(t)[0], stoShoveHard = (t) => stoShoveRaw(t)[1];
 const stoCrushEnv = (tt) => stoClenchAt(tt) * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, tt));
 /* the crushing hold she is in (0 .. 1 in each hold of a wave, at her middle's latitude): she is folded into a tight curl in it (stoCurl) */
 const stoHoldAt = (tt) => stoWave(tt, 0.5) * stoCrushEnv(tt);
@@ -213,6 +225,12 @@ function stomachFight(P, t, trunkOnly = false) {
       if (P.ikL) P.ikL = Object.assign({}, P.ikL, { w: P.ikL.w * (1 - 0.45 * pS) }); if (P.ikR) P.ikR = Object.assign({}, P.ikR, { w: P.ikR.w * (1 - 0.45 * pS) });   // (the tentacles keep her wrists: the arm gives in toward her side)
       P.lKnee = lerp(P.lKnee, 0.15, 0.5 * pK); P.rKnee = lerp(P.rKnee, 0.15, 0.5 * pK); P.lHip = lerp(P.lHip, -0.1, 0.35 * pK); P.rHip = lerp(P.rHip, -0.1, 0.35 * pK);
       P.mouth = Math.max(P.mouth, 0.7 * pC); P.squint = Math.max(P.squint, 0.9 * Math.max(pS, pC)); P.headX = lerp(P.headX, P.headX - 0.18, pS); P.fear = Math.max(P.fear, pr); } }
+  // round 9: a hard clench shoves her across the chamber into the far wall: rolled onto that side, bent away from the side that clamped,
+  // head knocked over, winded (mouth forced open, eyes screwed shut); she drifts back as it lets go. Not once she is going under
+  if (PULSE_HIT && y1 > 0) { const sv = stoShove(t) * (1 - under), hd = stoShoveHard(t) * (1 - under);
+    if (sv !== 0) { const sg = Math.sign(sv), w = Math.min(1, Math.abs(sv) / STO_SHOVE);
+      P.hip.addScaledVector(side, sv); P.roll += 0.22 * sg * w; P.spineZ = (P.spineZ || 0) - 0.18 * sg * w; P.headZ = (P.headZ || 0) + 0.15 * sg * w;
+      P.mouth = Math.max(P.mouth, 0.6 * hd); P.squint = Math.max(P.squint, 0.9 * hd); P.spine += 0.08 * hd; } }
   return P;
 }
 /* hook: pose(t) is the keyed performance and its layers (10a); the fight goes on top (13_vines.js hooks applyPose the same way) */

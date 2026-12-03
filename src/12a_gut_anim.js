@@ -189,18 +189,20 @@ function gulGoals(tt, g) {
   const slack = reliefSlack(tt), bq = wvP < 0 ? 0 : wvP, open = dSt * (1 - chS) * sm(0.3, 0.55, bq) * (1 - sm(0.8, 0.98, bq));
   let mCam = -1, dCam = 0.6; for (let r = 0; r < CR; r++) { const d = cc[r].distanceTo(cp); if (d < dCam) { dCam = d; mCam = r / (CR - 1) * L; } }
   const mcW = 1 - sst((dCam - 0.42) / 0.18);
-  const sl = slamSt(tt), mS = herM(T_SLAM), slR = tt >= T_SLAM && tt < T_SLAM + 0.9;   // the slam (10_pose): the stretch round her and the ring behind her smash in; the shock runs out both ways
+  const sl = slamSt(tt), mS = herM(T_SLAM), slR = tt >= T_SLAM && tt < T_SLAM + 0.9;
+  const pz = pulseZone(tt), pzH = 1 - 0.75 * pz, pzQ = 1 - 0.7 * pz;   // (round 9, "Pulses: hit": the bands round her ease to tonic; the pulses' rings do the clamping)   // the slam (10_pose): the stretch round her and the ring behind her smash in; the shock runs out both ways
   for (let r = 0, i = 0; r < CR; r++) {
     const um = r / (CR - 1) * L;
     let k = 0.95 - 0.07 * Math.sin(um * 8.9 + tt * 1.5);
     for (let w = 0; w < GUL_NW; w++) { const ph = (tt * GUL_LV + w * L / GUL_NW) % L; k -= GUL_LOBES ? 0.14 * Math.exp(-Math.pow((um - ph + 0.1) / 0.3, 2)) : 0.3 * Math.exp(-Math.pow((um - ph) / 0.256, 2)); }   // (round 7: a soft base under the lobed rings, gulLobes)
-    k -= 0.44 * hug * Math.exp(-Math.pow((um - (m - 0.43)) / 0.3, 2));
-    k -= 0.14 * hug * Math.exp(-Math.pow((um - m) / 0.6, 2));
+    k -= 0.44 * hug * pzH * Math.exp(-Math.pow((um - (m - 0.43)) / 0.3, 2));
+    k -= 0.14 * hug * pzH * Math.exp(-Math.pow((um - m) / 0.6, 2));
     k -= 0.17 * ahead * sm(m + 0.3, m + 0.85, um);
     const wq = lerp(0.68, 0.34, ring);                                        // the valve's / the cardia's ring is a ring: narrower and harder than the squeeze
-    k -= (0.36 + 0.14 * ring) * Math.max(sq, gs) * Math.exp(-Math.pow((um - mc) / wq, 2));
-    k -= 0.24 * drv * hug * Math.exp(-Math.pow((um - (m - 0.51)) / 0.3, 2));                          // the ring behind her drives her on
-    if (wvA > 0) k -= 0.3 * wvA * wvK * Math.exp(-Math.pow((um - wvU) / 0.21, 2));                      // the pump's push ring running down onto her
+    k -= (0.36 + 0.14 * ring) * Math.max(sq * (1 - 0.5 * pz), gs * pzQ) * Math.exp(-Math.pow((um - mc) / wq, 2));
+    k -= 0.24 * drv * hug * (1 - 0.5 * pz) * Math.exp(-Math.pow((um - (m - 0.51)) / 0.3, 2));                          // the ring behind her drives her on
+    if (wvA > 0) k -= 0.3 * wvA * wvK * (1 - pz) * Math.exp(-Math.pow((um - wvU) / 0.21, 2));                      // the pump's push ring running down onto her
+    if (pz > 0) k -= 0.3 * pulseRing(tt, um);                                                         // round 9: the pulse's ring coming down at her, hitting, rolling down her
     k -= 0.035 * gb * Math.exp(-Math.pow((um - m) / 1.28, 2));
     k -= (0.38 + 0.06 * gb) * Math.exp(-Math.pow((um - VALVE_M) / VALVE_W, 2));                          // the valve's collar: a standing ring of muscle
     k -= 0.42 * chS * Math.exp(-Math.pow((um - m) / 0.9, 2)) + 0.12 * Math.exp(-Math.pow((um - CHOKE_M) / 0.35, 2));   // the choke: it shuts on all of her
@@ -337,7 +339,7 @@ const GUL_LENS_R = 0.45, GUL_LENS_F = 0.4;
 const gulLensK = (dc, iR) => dc < GUL_LENS_R ? Math.min(1, (dc + 0.16) * iR) : 1 - sst((dc - GUL_LENS_R) / GUL_LENS_F);
 function gulPass(t, write) {
   const W = gulWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, RG = gulF.ring, FD = gulF.fold, GC = gulF.C, GT = gulF.T, LU = gulF.lump, PK = gulF.pok;
-  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = GUT_REST.lens || cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93), EX = GUL_EX, EY = GUL_EY, wrap0 = near ? gulWrap(t) * (1 - slvGulOn(t)) : 0;   // (where the contact sleeve lies round her, 12a1, the tube's own wrap is its outer skin instead)
+  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = GUT_REST.lens || cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93), EX = GUL_EX, EY = GUL_EY, wrap0 = near ? lerp(gulWrap(t), 1, pulseZone(t)) * (1 - slvGulOn(t)) : 0;   // (where the contact sleeve lies round her, 12a1, the tube's own wrap is its outer skin instead)
   let r0 = 1e9, r1 = -1, w0 = 1e9, w1 = -1, l0 = 1e9, l1 = -1;
   const RK = GUL_RK, PR = GUL_PROT, NLR = GUL_NLR, LW = GUL_LW, BC = gulF.bcap;
   const sF = write && near && slvGulOn(t) >= 0.999;                     // (the write pass only: the sleeve lays the skin after it)
@@ -348,6 +350,9 @@ function gulPass(t, write) {
   if (tau > 0) { const hm = herM(t), ra = Math.max(0, Math.floor((hm - 1.3) / GUL_LEN * (rows - 1))), rb = Math.min(rows - 1, Math.ceil((hm + 1.3) / GUL_LEN * (rows - 1)));   // (her own stretch: the coil's other run passes ~1.1 m away)
     let a = -1, b = -1; for (let i = ra; i <= rb; i++) if (NLR[i]) { if (a < 0) a = i; b = i; } if (a >= 0) gulTightField(t, Math.max(ra, a - 1), Math.min(rb, b + 1)); }
   if (near && GUL_LOBES) gulLobes(t, herM(t)); else GUL_LA.fill(0);
+  // round 9 ("Pulses: hit"): between the pulses the wrap stops PULSE_TON short of her (tonic: off her, breathing); the pulse's ring closes it
+  // where it is (and a share of it all over her while it holds), so the wall hits her, lingers, rolls on and lets go
+  const pzW = near ? pulseZone(t) : 0, pR = pzW > 0 ? pulseAt(t) : null, pAll = pR ? 0.45 * pR.e * pR.s : 0;
   for (let i = 0; i < rows; i++) {
     const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], dc = hyp3(cx - cp.x, cy - cp.y, cz - cp.z), kLens = gulLensK(dc, iR); if (dc < 1) { if (i < l0) l0 = i; l1 = i; }
     // the lobed ring this row belongs to: its along-tube profile (cos^2, the crest rolled down the tube while it is in), its lobes' phase
@@ -363,7 +368,8 @@ function gulPass(t, write) {
     // the contact surface: where each spoke leaves her (+ GUL_MG), dilated round the ring (a spoke that misses her, between her legs or past
     // her side, falls away from its neighbours' at GUL_DROP a column), so the wall lies on her silhouette without its chords cutting into her.
     // Not where the lens is (that ring stays open round it), and faded off at the tube's two open ends
-    const wr = nL ? wrap0 * sm(0, 4, i) * sm(0, 6, rows - 1 - i) * sst((dc - GUL_LENS_R) / 0.3) : 0;   // (eased off toward the lens over 0.3 m: it used to switch off on the first ring within reach, a step in the wall)
+    const wr = nL ? wrap0 * sm(0, 4, i) * sm(0, 6, rows - 1 - i) * sst((dc - GUL_LENS_R) / 0.3) : 0;
+    const pRg = nL && pzW > 0 ? Math.min(1, 1.4 * pulseRing(t, um)) : 0, gapR = nL && pzW > 0 ? PULSE_TON * pzW * (1 - Math.max(pRg, pAll)) : 0;   // (pRg: under the ring it clamps most of the way from her drape onto her exits; all the way, her drawn head stood past its capsule there: 8 cm through at 35.3)   // (eased off toward the lens over 0.3 m: it used to switch off on the first ring within reach, a step in the wall)
     if (nL) {
       for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3; EX[j] = bodyRayExitList(nL, cx, cy, cz, (base[o] - cx) * iR, (base[o + 1] - cy) * iR, (base[o + 2] - cz) * iR, GUL_MG, GUL_R + WALL_SLACK, 0); }
       if (tau > 0) for (let j = 0; j < cols - 1; j++) { const x = GUL_TX[i * cols + j]; if (x > 0 && EX[j] > 0 && GUL_TF.a <= i && i <= GUL_TF.b) EX[j] = lerp(EX[j], Math.min(x, EX[j]), tau); }
@@ -385,7 +391,8 @@ function gulPass(t, write) {
       if (lOn) { const th = j / (cols - 1) * 2 * Math.PI; let dd = 0, ls = 0;   // a lobe: plump, creased between
         for (let q = 0; q < 3; q++) { const a = GUL_LQ[q]; if (a === 0) continue; const lo = gulLobeAt(GUL_LN * th + GUL_LP[q]); dd += a * (GUL_LD + GUL_LL * lo); if (a > 0) ls += a * (lo - 0.45); }
         kk *= 1 - dd * (1 - Math.min(1, 2.5 * pk)); GUL_LS[vi] = ls; } else GUL_LS[vi] = 0;
-      if (nL && wr > 0 && EY[j] > 0 && EY[j] < GUL_R * kk) kk -= wr * GUL_EW[j] * (1 - Math.min(1, 2.5 * pk)) * (kk - EY[j] * iR);   // in onto her: it wraps her
+      if (nL && wr > 0 && EY[j] > 0) { const T = (pRg > 0 && EX[j] > 0 ? lerp(EY[j], EX[j], 0.6 * pRg) : EY[j]) + gapR; if (T < GUL_R * kk) kk -= wr * GUL_EW[j] * (1 - Math.min(1, 2.5 * pk)) * (kk - T * iR);   // in onto her: it wraps her
+        else if (gapR > 0) kk += wr * GUL_EW[j] * (1 - Math.min(1, 2.5 * pk)) * (T * iR - kk); }                                         // (round 9: or, held in on her, back off her to the tonic gap)
       GUL_MR[vi] = nL && EX[j] > 0 ? EX[j] : 0; RK[vi] = GUL_R * kk; PR[vi] = Math.max(Math.min(fl, GUL_R * kk), pk > 0 ? GUL_R * kk * Math.min(1, 3 * pk) : 0);
     }
     if (nL) { if (i < w0) w0 = i; w1 = i; }
@@ -453,6 +460,7 @@ const bump = (t0, a, len, t) => (t <= t0 ? 0 : sm(t0, t0 + a, t) * (1 - sm(t0 + 
 // sst, STO_CP / STO_C0 / STO_BUILD / STO_HOLD, stoWave and stoCrushEnv live in 10b_stomach_pose.js (her effort reads the same waves)
 /* how hard the wall wraps onto her (0..1 of the way from where it is in to her surface + STO_MG): from the clench on, snug between the
    waves and fully home in each hold; after the stillness it stays clenched round her */
+const STO_TON = 0.025;   // (round 9, "Pulses: hit": the wrap's tonic gap off her proxy between the crushing waves)
 const stoWrapAt = (tt, lat) => sst((tt - T_CLENCH - 0.2) / 1.2) * lerp(0.96 + 0.02 * sm(T_STILL - 0.3, T_STILL + 0.6, tt), 1, stoWave(tt, lat) * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, tt)));
 /* the line from the lens to her face: the wall keeps out of it (stoGoals softly, stoPass for certain) */
 const stoEye = { c: new V(), h: new V(), d: new V(), len: 1, on: false };
@@ -628,12 +636,13 @@ function stoPass(t, write) {
   let r0 = 1e9, r1 = -1, l0 = 1e9, l1 = -1;
   for (let i = 0; i < rows; i++) {
     const lat = 1 - i / (rows - 1), roll = gutS.roll * Math.sin(t * 1.1 - lat * 5) + gutS.roll * 0.5 * Math.sin(t * 0.37), nr = W.nodeRow[i] * CC, wr = wrapOn ? stoWrapAt(t, lat) : 0;
+    const stoTon = PULSE_HIT && wr > 0 ? (STO_OVER + STO_TON) * (1 - stoWave(t, lat)) * stoCrushEnv(t) : 0;
     for (let j = 0; j < cols; j++) {
       const vi = i * cols + j, o = vi * 3, x = base[o], y = base[o + 1], z = base[o + 2], kf = KF[vi], c = 0.5 + 0.5 * Math.cos(PH[vi] + roll), ru = c * c * Math.sqrt(c) * EN[vi];
       RU[vi] = ru;
       let k = (kf - (ra + (kf < 1 ? 0.22 * (1 - kf) : 0)) * ru) * (1 + stoF.LU[vi]);
       let off = 0; const rest = hyp3(x * sc.x, y * sc.y, z * sc.z), nw = NW[vi];
-      if (wr > 0 && EY[vi] < 1e8) { let rT = EY[vi] - STO_OVER; const ux = x * sc.x / rest, uy = y * sc.y / rest, uz = z * sc.z / rest, sl = lx * ux + ly * uy + lz * uz;   // it comes in onto her (a little past: her body holds it off)
+      if (wr > 0 && EY[vi] < 1e8) { let rT = EY[vi] - STO_OVER + stoTon; const ux = x * sc.x / rest, uy = y * sc.y / rest, uz = z * sc.z / rest, sl = lx * ux + ly * uy + lz * uz;   // it comes in onto her (a little past: her body holds it off)
         if (sl > 0 && (gutS.lensIn || GUT_REST.lens)) { const ql = Math.sqrt(Math.max(0, lx * lx + ly * ly + lz * lz - sl * sl)); if (ql < STO_LENS_Q) rT = Math.max(rT, sl + 0.34 * (1 - ql / STO_LENS_Q)); }   // but never in front of the lens
         if (STO_EA[vi] > rT) rT = STO_EA[vi] + (STO_EA[vi] > STO_EX[vi] + 0.02 ? STO_EAL : STO_EAM);   // (a wider berth where it is a limb that holds it off, not her trunk: the clamp threw it off each flailing arm)                       // and never in past any of her (her flailing limbs: the clamp would throw it back out each frame)
         if (rT < k * rest) off = -wr * (k * rest - rT); }
