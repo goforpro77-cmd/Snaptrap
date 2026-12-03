@@ -4,7 +4,8 @@
      body  signed distance to her capsule proxy (bodySD)             tent  distance to the nearest drawn tentacle ring (surface)
      wall  distance to the nearest vertex of the gullet / stomach    pool  height above the acid (stomach only; negative = under it)
      face  her face toward the lens (-1 back of the head .. 1 full face)   head  her head inside the frame (NDC, 1 = at the edge)
-   usage: node tools/cam_lens.js --html build.html [--models ps1|detailed] [--t0 19.3] [--t1 T_BLACK] [--dt 0.05] [--rows] [--follow]
+   X-ray shots (15b): wall vertices inside the shot's cut are not drawn and do not count (the shader's own xrCut, mirrored here).
+   usage: node tools/cam_lens.js --html build.html [--models ps1|detailed] [--shots story|classic] [--xray on|off] [--t0 19.3] [--t1 T_BLACK] [--dt 0.05] [--rows] [--follow]
                                  [--body 0.1] [--tent 0.14] [--wall 0.1] [--pool 0.05]     (thresholds a row is flagged under)
    Prints one line per shot (minima, mean face, flagged times) and, with --rows, every step. --follow plays "Follow her" forward in real
    frames instead. Exit code 2 when anything is flagged or the page throws. */
@@ -15,12 +16,20 @@ for (let i = 0; i < a.length; i++) { if (['--rows', '--follow'].includes(a[i])) 
 const PAGE = String.raw`
 window.__lens = (() => {
   const d = window.__st.dbg, THREE = d.THREE, V = THREE.Vector3, v = new V(), q = new THREE.Quaternion();
+  // an X-ray shot (15b) does not draw the wall inside its cut: those vertices are not in front of the lens (the same test as the shader's xrCut)
+  function xrCut(x, y, z) {
+    const U = d.XRU; if (!U || U.uXMode.value < 0.5) return -1; const p = new V(x, y, z);
+    if (U.uXMode.value < 1.5) { const A = U.uXA.value, B = U.uXB.value, R = U.uXR.value, w = B.clone().sub(A), u = p.clone().sub(A).dot(w) / Math.max(w.lengthSq(), 1e-6), uc = Math.min(1, Math.max(0, u));
+      const r = (R.x + (R.y - R.x) * uc) * R.z, dd = p.clone().sub(A).addScaledVector(w, -uc).length(); return Math.min(r - dd, u * 4, (1 - u) * 0.6); }
+    const q = p.sub(U.uXP.value), a = q.dot(U.uXT.value), off = q.clone().addScaledVector(U.uXT.value, -a).length(), L = U.uXL.value;
+    return Math.min(q.dot(U.uXN.value) + 0.5 * (1 - L.z), L.x - Math.abs(a), L.y - off);
+  }
   function wallDist(c) {
-    let best = 9;
+    let best = 9; const xr = d.XRU && d.XRU.uXMode.value > 0.5;
     for (const m of [d.gullet, d.stomach]) { if (!m || !m.visible) continue; let vis = true; for (let o = m; o; o = o.parent) if (!o.visible) vis = false; if (!vis) continue;
       const P = m.geometry.attributes.position, e = m.matrixWorld.elements, A = P.array;
       for (let i = 0; i < P.count; i++) { const x = A[i * 3], y = A[i * 3 + 1], z = A[i * 3 + 2];
-        const wx = e[0] * x + e[4] * y + e[8] * z + e[12] - c.x, wy = e[1] * x + e[5] * y + e[9] * z + e[13] - c.y, wz = e[2] * x + e[6] * y + e[10] * z + e[14] - c.z, dd = wx * wx + wy * wy + wz * wz; if (dd < best) best = dd; } }
+        const wx = e[0] * x + e[4] * y + e[8] * z + e[12] - c.x, wy = e[1] * x + e[5] * y + e[9] * z + e[13] - c.y, wz = e[2] * x + e[6] * y + e[10] * z + e[14] - c.z, dd = wx * wx + wy * wy + wz * wz; if (dd < best && !(xr && xrCut(wx + c.x, wy + c.y, wz + c.z) > 0)) best = dd; } }
     return Math.sqrt(best);
   }
   function at() {
@@ -38,7 +47,7 @@ window.__lens = (() => {
     const hq = d.R.head.getWorldQuaternion(q), hc = d.wp(d.R.head).add(v.set(0, 0.1, 0.02).applyQuaternion(hq));
     o.face = +new V(0, 0, 1).applyQuaternion(hq).dot(c.clone().sub(hc).normalize()).toFixed(2);
     const n = hc.clone().project(d.cam); o.head = n.z > 1 ? 9 : +Math.max(Math.abs(n.x), Math.abs(n.y)).toFixed(2);
-    o.dist = +c.distanceTo(hc).toFixed(2); o.vis = d.char.visible;
+    o.dist = +c.distanceTo(hc).toFixed(2); o.vis = d.char.visible; o.xr = d.XRU ? d.XRU.uXMode.value : 0;
     return o;
   }
   return { at, names() { return [...document.querySelectorAll('#shots button')].map((b) => b.textContent.replace(/^\s*\d+\s*/, '').replace(/\s*[\d.]+s\s*$/, '')); } };
@@ -49,6 +58,8 @@ window.__lens = (() => {
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: path.join(__dirname, 'vendor/three-r128.min.js'), contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
   if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
+  if (opt.shots) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-shots', m); } catch (e) {} }, opt.shots);   // (--shots story|classic, 14_camera)
+  if (opt.xray) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-xray', m); } catch (e) {} }, opt.xray);   // (--xray on|off, 15b)
   if (opt.sleeve) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-sleeve', m); } catch (e) {} }, opt.sleeve);   // (--sleeve on|off: the gullet's contact sleeve, 12a1)
   const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + String(e.stack || e).slice(0, 800)));
   await p.goto('file://' + path.resolve(opt.html), { timeout: 300000 }); await p.waitForTimeout(1500);

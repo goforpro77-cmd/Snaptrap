@@ -365,7 +365,7 @@ body[data-style="vhs80"] #stats { background: rgba(11,7,22,.85); border-color: v
     <input type="range" id="scrub" min="0" max="1000" step="1" value="0">
   </div>
   <label for="speed">Speed
-    <input type="range" id="speed" min="0.25" max="1.5" step="0.05" value="0.75" style="width:80px;vertical-align:middle"> <output id="speedv">0.75×</output> <button id="b-sleeve" title="Experimental: the gullet's contact sleeve (muscle rings sealing round her). Reloads the page.">Sleeve: off</button> <button id="b-sph" title="The sphincters: rolling lobes (round 7) or the classic collar (rounds 5-6). Reloads the page.">Sphincters: classic</button> <button id="b-wave" title="The gullet's peristalsis: deep (default: rings of plump lobes that swell and clamp), lobes (the same, shallower) or classic (smooth waves). Reloads the page.">Wave: deep</button>
+    <input type="range" id="speed" min="0.25" max="1.5" step="0.05" value="0.75" style="width:80px;vertical-align:middle"> <output id="speedv">0.75×</output> <button id="b-sleeve" title="Experimental: the gullet's contact sleeve (muscle rings sealing round her). Reloads the page.">Sleeve: off</button> <button id="b-sph" title="The sphincters: rolling lobes (round 7) or the classic collar (rounds 5-6). Reloads the page.">Sphincters: classic</button> <button id="b-wave" title="The gullet's peristalsis: deep (default: rings of plump lobes that swell and clamp), lobes (the same, shallower) or classic (smooth waves). Reloads the page.">Wave: deep</button> <button id="b-shots" title="The camera: storyboard (default: locked-off lenses ahead of / behind her, from below, X-ray views; docs/STORYBOARD.md) or classic (the round-8 shot list). Reloads the page.">Shots: storyboard</button> <button id="b-xray" title="X-ray views in a few storyboard shots: walls between the lens and her cut away, or the tube cut in section. Reloads the page.">X-ray: on</button>
   </label>
   <div id="chapters"></div>
   <div class="camseg" role="group" aria-label="Camera">
@@ -13033,7 +13033,66 @@ const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last 
   "The drop", "Wide: where she is", "Pounding (her face)", "The grab: her wrist", "The machete", "The stab: it feels that", "Die, just die (her face)", "The walls close in", "The acid rises (wide)",
   "The surface closes (from above)", "Under", "Later: the chamber, flooded", "Aftermath: the lantern", "Aftermath: wide, it waits"]);
 const CLEAR_ONLY = new Set(["Shadow play: the fight at the lip", "Under the lip (her face)", "Please (over the lip)"]);
-function stagedShots(t, P) { const clear = S.staging === "clear"; return shotList(t, P).filter((s) => (clear ? ESSENTIAL.has(s[0]) : !CLEAR_ONLY.has(s[0]))); }
+function stagedShots(t, P) { const clear = S.staging === "clear"; return (SHOTS_MODE === "story" ? storyList(t, P) : shotList(t, P)).filter((s) => (clear ? ESSENTIAL.has(s[0]) || STORY_NEW.has(s[0]) : !CLEAR_ONLY.has(s[0]))); }
+/* ---------- the storyboard (round 9, session "story9"; docs/STORYBOARD.md) ----------
+   "Shots: storyboard" (the default) is the classic list above with a few shots replaced, split or re-timed; "classic" plays shotList exactly
+   (the page's "Shots" button: localStorage snaptrap-shots = "classic", then a reload). Every new shot is keyed to the T_ constants, nothing
+   in the film's timing moves. New kinds of lens: locked-off lenses that wait ahead of her or stay behind as she is carried away (they pan,
+   never travel), from below, and four X-ray shots (15b_xray.js: a shot's 5th field is its X-ray spec) seen from out in the earth beside the
+   tube / the chamber. Without X-ray (the "X-ray" button) the X-ray shots are left out and the classic shots they replaced play instead. */
+const SHOTS_MODE = (() => { try { return localStorage.getItem("snaptrap-shots") === "classic" ? "classic" : "story"; } catch (e) { return "story"; } })();
+const coilC = (y) => gulPt(GUL_COIL.a0, -GUL_COIL.R, y);                  // the coil's axis (it winds round this vertical line)
+const chestAt = (P) => lerp3(P.hip, headW(), 0.6);
+const tubePt = (m) => gcAt(m / GUL_LEN, new V());
+/* a lens out in the earth beside the tube at station m: off the axis along `dir` (unit, ~perpendicular to the tube) by `d` metres */
+function earthLens(m, dir, d, y) { return tubePt(m).addScaledVector(dir, d).add(up(y || 0)); }
+/* the horizontal direction off the tube at m (perpendicular to it) with the most room: the side whose line meets the least of the rest of the
+   gullet within `reach` (the coil's other runs, the throat's leg) */
+const _sideCache = new Map();
+function roomySide(m, reach = 1.6) {
+  const key = Math.round(m * 100); if (_sideCache.has(key)) return _sideCache.get(key).clone();
+  const s = m / GUL_LEN, tn = gulletCurve.getTangentAt(clamp(s, 0, 1)), n = new V(-tn.z, 0, tn.x).normalize(), c = tubePt(m);
+  let best = null, bd = -1;
+  for (const sg of [1, -1]) { let dmin = 9; const dir = n.clone().multiplyScalar(sg);
+    for (let k = 1; k <= 12; k++) { const p = c.clone().addScaledVector(dir, reach * k / 12).add(up(0.15 * k / 12));
+      for (let i = 0; i <= GC_N; i++) { if (Math.abs(i / GC_N * GC_LEN - m) < 1.2) continue; dmin = Math.min(dmin, gcPts[i].distanceTo(p)); } }
+    if (dmin > bd) { bd = dmin; best = dir; } }
+  _sideCache.set(key, best); return best.clone();
+}
+const STORY_LOCKED = new Set(["From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)"]);   // locked-off: no handheld drift (16c)
+function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
+const STORY_NEW = new Set(["From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)"]);
+function storyList(t, P) {
+  const L = shotList(t, P), by = new Map(L.map((s) => [s[0], s])), her = P.hip.clone(), xr = XRAY_ON, out = L.slice();
+  const drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out.splice(i, 1); };
+  const cone = (a, b, t0, r0 = 0.12, r1 = 0.5) => () => ({ mode: 1, a, b, r0, r1, open: sm(t0, t0 + 0.55, t), w: 0.07 });
+  // the throat: from below, in the gullet's first bend, looking straight up the throat: her legs kick down at us, the ring at her ribs
+  { const t0 = T_GULP + 2.62, m = 2.05, lens = gutSafe(tubePt(m).addScaledVector(tubeFrame(m / GUL_LEN).gu, 0.06), t);
+    drop("It takes her (trailing her)"); out.push(["From below: the throat ring", t0, () => [lens.clone(), tubePt(Math.max(0.05, herM(t) - 0.1)).add(up(0.05)), away.clone()], 0]);
+    out.push(["It takes her (trailing her)", T_GULP + 4.4, by.get("It takes her (trailing her)")[2], 0]); }
+  if (xr) {
+    // the shove, from out in the earth beside the coil's first turn: a locked-off lens; the ring behind her drives her on round the bend
+    { const t0 = T_SHOVE - 0.05, m0 = herM(t0), c = tubePt(m0), o = c.clone().sub(coilC(c.y)).setY(0).normalize(), lens = earthLens(m0 + 0.35, o, 1.2, 0.7), ch = chestAt(P);
+      drop("Shoved on"); out.push(["Shoved on (cutaway)", t0, () => [lens.clone(), ch.clone()], 0, cone(lens, ch, t0)]); }
+    // the duct from the coil's heart: a lens on its axis, in the earth, the tube winding round it; she comes round toward us and on past
+    { const t0 = T_DUCT + 0.45, lens = coilC(tubePt(herM(t0)).y + 0.7), ch = chestAt(P);
+      drop("The duct: where it goes"); out.push(["The coil (from its heart)", t0, () => [lens.clone(), ch.clone()], 0, cone(lens, ch, t0, 0.1, 0.48)]); }
+    // the choke, in section: side-on, the near half of the tube cut away along her; the wall's thickness shut round all of her
+    { const t0 = T_CHOKE + 1.1, m0 = herM(t0), n = roomySide(m0), c = tubePt(m0), tn = gulletCurve.getTangentAt(m0 / GUL_LEN), lens = earthLens(m0, n, 1.45, 0.2), ch = chestAt(P);
+      out.push(["The choke (cross-section)", t0, () => [lens.clone(), c.clone().lerp(ch, 0.8)], 0,
+        () => ({ mode: 2, p: c, n, axis: tn, len: 1.2, rad: 0.75, open: sm(t0, t0 + 0.35, t) })]); }
+    // the acid rising, in section: the whole chamber from out in the earth, its near half cut away; the clenched walls, the pool, her in it
+    { const t0 = T_FLOOD + 0.65, lens = STO.clone().addScaledVector(side, 2.2).addScaledVector(away, 0.45).add(up(0.25)), look = STO.clone().lerp(her, 0.75).add(up(-0.05)), n = lens.clone().sub(STO).setY(0).normalize();
+      out.push(["The acid rises (cross-section)", t0, () => [lens.clone(), look.clone()], 0,
+        () => ({ mode: 2, p: STO.clone().addScaledVector(n, Math.max(0, her.clone().sub(STO).dot(n)) + 0.05), n, axis: up(1), len: 1.6, rad: 2.0, open: sm(t0, t0 + 0.4, t) })]); }
+  }
+  // unchoked: the lens stays where she was; it drags her away from us down toward the second mouth
+  drop("Dragged on"); out.push(["Dragged away (held)", T_UNCHOKE - 0.02, () => tubeShot(t, 1.2, 0.22, -0.05, 0.35, true, herS(T_UNCHOKE - 0.02)), 0]);
+  // the cardia from below: low in the chamber under the second mouth, looking straight up at her legs coming through the bulbs
+  { const lens = gutSafe(STO_TOP.clone().add(up(-1.02)).addScaledVector(side, 0.42), t);
+    drop("Forced through (from the stomach)"); out.push(["From below: the bulbs", T_SPHINCTER + 2.6, () => [lens.clone(), STO_TOP.clone().add(up(-0.02)).lerp(her, 0.15)], 0]); }
+  return out.sort((a, b) => a[1] - b[1]);
+}
 /* shadow play: one held take across the whole fight at the lip. Camera inside the petal crown, across the hole from her, a hair above the rim,
    drifting down as she is dragged deeper, so she is always a dark cutout against the lit throat and every pull reads as a change of silhouette. */
 function shadowTake(t, her) {
@@ -13056,6 +13115,7 @@ function shotBase(t, P) {
   const a = shots[i][2]();
   if (i === shots.length - 1) return a;
   const tb = shots[i + 1][1], blendLen = shots[i + 1][3] !== undefined ? shots[i + 1][3] : 0.9;
+  if (shots[i][4]) return a;                                                // (an X-ray shot's lens is out in the earth: no grab push, which would pull it into the gut)
   if (blendLen <= 0.1) return grabPush(t, a);                               // a hard cut
   const u = sm(tb - blendLen, tb, t);
   if (u <= 0) return grabPush(t, a);
@@ -13590,6 +13650,101 @@ const postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post); quad.frustumCulled = false; postScene.add(quad);
 const normalMat = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide, skinning: true });
 
+/* ===== 15b_xray.js ===== */
+/* ---------- X-ray views (round 9, session "story9"): the camera ignores some walls and not others ----------
+   Used by a few storyboard shots (14_camera.js: a shot's 5th field is its X-ray spec, a function of scene time). Two kinds:
+     cutaway   (mode 1) a soft cone from the lens to a point on her: wall fragments inside it are not drawn (a dithered rim, so the edge is
+               soft), walls beyond her and round her stay solid. A lens out in the earth beside the tube sees her wrapped in it.
+     section   (mode 2) a clip plane through the tube / the chamber (bounded: a slab along the tube or a sphere round the chamber): what is on
+               the lens's side of it inside the bound is not drawn, so the wall's cut edge and its thickness pressed round her show.
+   The cut edges read as tissue, not holes: a "cap" shell (the gullet's and the stomach's own geometry, drawn a few cm out along the normals
+   by a vertex shader, no CPU cost) is drawn only round the cut: in a section its inside (the flesh between the lining and the outer skin) where
+   the plane opens it, in a cutaway an annulus of raw cut flesh round the window; and the lining darkens toward the cut.
+   Nothing here moves a wall or her: the walls' physics, her collision and the lens's clearance are untouched (a lens outside the gut sits
+   > 0.9 m from the tube's axis and outside the chamber, where 12a's lens terms are zero). Pure in scene time: xrayFrame(t) sets uniforms.
+   Toggle: the page's "X-ray" button (localStorage snaptrap-xray = "off", then a reload; on by default). */
+const XRAY_ON = (() => { try { return localStorage.getItem("snaptrap-xray") !== "off"; } catch (e) { return true; } })();
+const XRU = { uXMode: { value: 0 }, uXA: { value: new V() }, uXB: { value: new V() }, uXR: { value: new THREE.Vector3(0.1, 0.45, 1) },   // cone: lens, target, (r at lens, r at target, open 0..1)
+  uXP: { value: new V() }, uXN: { value: new V(1, 0, 0) }, uXT: { value: new V(0, 1, 0) }, uXL: { value: new THREE.Vector3(1, 1, 0.8) },   // section: point, normal (to the lens), axis, (half-length along it, radius off it, open 0..1)
+  uXW: { value: 0.05 }, uXCap: { value: new THREE.Color(0x6e1818) } };
+/* signed "inside the cut" (m): > 0 cut away, < 0 kept; xu is the cone's parameter along lens -> target (the shell keeps the near side only) */
+const XRAY_GLSL = `
+uniform float uXMode; uniform vec3 uXA; uniform vec3 uXB; uniform vec3 uXR; uniform vec3 uXP; uniform vec3 uXN; uniform vec3 uXT; uniform vec3 uXL; uniform float uXW; uniform vec3 uXCap;
+float xrCut(vec3 p, out float xu) {
+  xu = 0.0;
+  if (uXMode < 0.5) return -1.0;
+  if (uXMode < 1.5) { vec3 v = uXB - uXA; float l2 = max(dot(v, v), 1e-6); xu = dot(p - uXA, v) / l2;
+    float r = mix(uXR.x, uXR.y, clamp(xu, 0.0, 1.0)) * uXR.z, d = length(p - uXA - v * clamp(xu, 0.0, 1.0));
+    return min(min(r - d, xu * 4.0), (1.0 - xu) * 0.6); }
+  vec3 q = p - uXP; float a = dot(q, uXT), off = length(q - uXT * a);
+  return min(min(dot(q, uXN) + 0.5 * (1.0 - uXL.z), uXL.x - abs(a)), uXL.y - off);
+}
+float xrBayer(vec2 f) { vec2 q = mod(floor(f), 4.0); float i = q.x + q.y * 4.0;
+  return (i < 0.5 ? 0.0 : i < 1.5 ? 8.0 : i < 2.5 ? 2.0 : i < 3.5 ? 10.0 : i < 4.5 ? 12.0 : i < 5.5 ? 4.0 : i < 6.5 ? 14.0 : i < 7.5 ? 6.0 : i < 8.5 ? 3.0 : i < 9.5 ? 11.0 : i < 10.5 ? 1.0 : i < 11.5 ? 9.0 : i < 12.5 ? 15.0 : i < 13.5 ? 7.0 : i < 14.5 ? 13.0 : 5.0) / 16.0 + 1.0 / 32.0; }
+`;
+/* the wall materials: discard inside the cut (a dithered band uXW wide on its edge in a cutaway, so the window is soft), darken toward it */
+function xrPatch(sh) {
+  if (!sh.fragmentShader.includes("void main() {")) return;
+  Object.assign(sh.uniforms, XRU);
+  sh.vertexShader = "varying vec3 vXrW;\n" + sh.vertexShader.replace(/}\s*$/, "  vXrW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n}");
+  sh.fragmentShader = "varying vec3 vXrW;\n" + XRAY_GLSL + sh.fragmentShader
+    .replace("void main() {", "void main() {\n  float xrU, xrS = xrCut(vXrW, xrU);\n  if (uXMode > 0.5 && xrS > -(uXMode < 1.5 ? uXW : 0.0) * xrBayer(gl_FragCoord.xy)) discard;")
+    .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n  if (uXMode > 0.5) { float xrE = 1.0 - smoothstep(0.0, 2.5 * uXW + 0.02, -xrS); gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.45 + uXCap * 0.12, 0.7 * xrE); }");
+}
+function xrHook(mat) {
+  if (!mat || mat.userData.xr) return; mat.userData.xr = true;
+  const d = Object.getOwnPropertyDescriptor(mat, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(mat, "customProgramCacheKey");
+  if (d && d.get && k && k.get) {                                       // a chainShader material (07 fleshify): wrap its composed hook, keep its setter (ps1, 15_post)
+    Object.defineProperty(mat, "onBeforeCompile", { configurable: true, get: () => { const f = d.get(); return (sh, r) => { f(sh, r); xrPatch(sh); }; }, set: d.set });
+    Object.defineProperty(mat, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => f() + "|xr"; }, set: k.set });
+  } else chainShader(mat, "xr", xrPatch);
+  mat.needsUpdate = true;
+}
+if (XRAY_ON) [gutMat, stomachMat, collarMat, bulbMat, tentMat, pool.material].forEach(xrHook);
+/* the cap: the wall's own geometry drawn XRAY_TH out along its normals, unlit raw flesh, only where the cut opens it (see above) */
+const XRAY_TH = 0.045;
+const xrCapMat = new THREE.ShaderMaterial({
+  uniforms: Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: 1 } }, XRU), side: THREE.DoubleSide, fog: false,
+  vertexShader: `uniform float uTh; uniform float uNs; varying vec3 vW; varying vec3 vN; varying float vF;
+    void main() { vec4 w = modelMatrix * vec4(position, 1.0); vec3 n = normalize(mat3(modelMatrix) * (normal * uNs)); w.xyz += n * uTh; vW = w.xyz; vN = n;
+      vF = sin(dot(position, vec3(31.0, 17.0, 23.0))) * 0.5 + 0.5; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: XRAY_GLSL + `varying vec3 vW; varying vec3 vN; varying float vF;
+    void main() {
+      float xu, s = xrCut(vW, xu); bool outer = dot(vN, cameraPosition - vW) > 0.0;
+      if (uXMode < 0.5) discard;
+      if (uXMode < 1.5) { if (!outer || xu > 1.0 || s > -uXW * xrBayer(gl_FragCoord.xy) || s < -0.07) discard; }   // cutaway: a ring of cut flesh round the window, on the near side
+      else { if (outer || s > 0.0 || s < -0.3) discard; }                                                            // section: the inside of the wall, where the plane opens it
+      float fib = 0.75 + 0.25 * sin(vW.x * 90.0 + vW.y * 70.0 + vF * 6.0) * sin(vW.z * 80.0 - vW.y * 50.0);
+      vec3 c = uXCap * fib * (0.75 + 0.35 * vF);
+      gl_FragColor = vec4(c, 1.0); }`,
+});
+const xrCaps = XRAY_ON ? [gullet, stomach].map((m) => { const c = new THREE.Mesh(m.geometry, xrCapMat);
+  c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1; scene.add(c); return c; }) : [];
+/* the earth round a lens outside the gut: a dark backdrop of packed soil and roots (the sky's fog colour showed there, a blue void) */
+const xrEarth = new THREE.Mesh(new THREE.SphereGeometry(14, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, fog: false, depthWrite: false,
+  vertexShader: "varying vec3 vD; void main() { vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: `varying vec3 vD;
+    float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+    float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+    void main() { float n = 0.55 * n3(vD * 6.0) + 0.3 * n3(vD * 17.0) + 0.15 * n3(vD * 41.0);
+      float root = smoothstep(0.47, 0.5, n3(vD * vec3(3.0, 14.0, 3.0))) * (1.0 - smoothstep(0.5, 0.53, n3(vD * vec3(3.0, 14.0, 3.0))));
+      vec3 c = mix(vec3(0.025, 0.017, 0.012), vec3(0.075, 0.05, 0.035), n) + vec3(0.025, 0.015, 0.008) * root;
+      gl_FragColor = vec4(c * (0.7 + 0.3 * smoothstep(-0.6, 0.4, vD.y)), 1.0); }` }));
+xrEarth.renderOrder = -1; xrEarth.frustumCulled = false; xrEarth.visible = false; scene.add(xrEarth);
+/* per frame (17_game, after the lens is placed): the current directed shot's X-ray spec, or off */
+const XR_OFF = { mode: 0 };
+function xrayFrame(t, P) {
+  let x = XR_OFF;
+  if (XRAY_ON && S.cam === "cine" && escapeAt === null && SHOTS_MODE === "story") { const sh = curShot(t, P); if (sh && sh[4]) x = sh[4]() || XR_OFF; }
+  const U = XRU; U.uXMode.value = x.mode;
+  if (x.mode === 1) { U.uXA.value.copy(x.a); U.uXB.value.copy(x.b); U.uXR.value.set(x.r0, x.r1, x.open); U.uXW.value = x.w || 0.06; }
+  else if (x.mode === 2) { U.uXP.value.copy(x.p); U.uXN.value.copy(x.n).normalize(); U.uXT.value.copy(x.axis).normalize(); U.uXL.value.set(x.len, x.rad, x.open); U.uXW.value = 0.04; }
+  xrEarth.visible = x.mode > 0; if (x.mode > 0) xrEarth.position.copy(cam.position);
+  for (const c of xrCaps) { const m = c.userData.src; c.visible = x.mode > 0 && m.visible; c.position.copy(m.position); c.quaternion.copy(m.quaternion); c.scale.copy(m.scale);
+  }
+  return x.mode;
+}
 /* ===== 16_sky.js ===== */
 /* ---------- sky modes ----------
    dusk (default): a purple-pink sky dome with streaky lit clouds and a low sun behind the pyramid, warm key, violet fill,
@@ -13843,7 +13998,12 @@ function dreadCam(t, P) {
   if (reduceMotion || escapeAt !== null) return;
   const cine = S.cam === "cine", inside = inGut(t) && t > T_IN;
   if (cine) { const [z, r] = dreadPunch(t); if (z > 1e-4) { cam.fov = FOV0 * (1 - z); cam.updateProjectionMatrix(); } else if (cam.fov !== FOV0) { cam.fov = FOV0; cam.updateProjectionMatrix(); } if (Math.abs(r) > 1e-4) cam.rotateZ(r * S.hand); }
-  if (inside && (cine || orbit.follow)) {   // handheld, breathing: the operator is in there with her
+  if (cine && SHOTS_MODE === "story" && t > T_BURST && t < T_SNAP - 0.1) {   // storyboard: the chase is handheld too (the operator runs with her), easing out as she is pulled under the lip
+    const pn = clamp(0.5 * (P.fear || 0) + 0.5 * (P.flail || 0), 0.3, 1), a = 0.006 * pn * S.hand * sm(T_BURST, T_BURST + 0.3, t) * (1 - sm(T_LUNGE, T_POV, t));
+    cam.rotateX(a * (Math.sin(t * 2.3) + 0.5 * Math.sin(t * 5.1 + 0.7) + 0.3 * Math.sin(t * 11.9 + 1.9)));
+    cam.rotateY(a * 0.9 * (Math.sin(t * 1.7 + 1.1) + 0.5 * Math.sin(t * 4.4 + 2.2) + 0.3 * Math.sin(t * 13.1 + 0.5)));
+  }
+  if (inside && (orbit.follow || (cine && !(SHOTS_MODE === "story" && STORY_LOCKED.has(curShot(t, P)[0]))))) {   // handheld, breathing (not on the storyboard's locked-off lenses): the operator is in there with her
     const pn = clamp(0.4 * (P.fear || 0) + 0.3 * (P.flail || 0) + 0.3 * gulSq(t), 0, 1), a = (0.004 + 0.007 * pn) * S.hand * (1 - 0.7 * chokeHush(t));
     cam.rotateX(a * (Math.sin(t * 1.9) + 0.45 * Math.sin(t * 4.3 + 1.1) + 0.25 * Math.sin(t * 9.7 + 0.4) * pn));
     cam.rotateY(a * 0.8 * (Math.sin(t * 1.3 + 2.0) + 0.5 * Math.sin(t * 3.7 + 0.3) + 0.25 * Math.sin(t * 11.3 + 1.7) * pn));
@@ -14281,12 +14441,15 @@ function frameBody(now, force) {
 
   { const gap = Q.level === "high" ? 0 : Q.level === "medium" ? 30 : 46; if (force || !(now - (Q.shadowAt || 0) < gap)) { renderer.shadowMap.needsUpdate = true; Q.shadowAt = now; } }   // shadows refresh at 60/30/20 Hz of real time (it was every 2nd / 3rd FRAME: 15 Hz shadow steps, a flicker, on a 30 fps display)
   post.uniforms.time.value = real;
+  const xrMode = xrayFrame(t, P);   // (15b: the storyboard's X-ray shots cut some walls away; uniforms only)
   renderer.setClearColor(clearCol, 1); renderer.setRenderTarget(rtColor); renderer.render(scene, cam);
   if (styleNeedsNormals()) {                                     // the normal pass only feeds the outline styles: skip a whole scene draw otherwise
     scene.overrideMaterial = normalMat; renderer.setClearColor(0x8080ff, 1); noOutline.visible = false;
+    const xrVis = [gullet.visible, stomach.visible, xrCaps.map((c) => c.visible)]; if (xrMode) { gullet.visible = stomach.visible = false; for (const c of xrCaps) c.visible = false; }   // (the override material knows nothing of the cut: no outlines of the walls in an X-ray shot)
     const fogSave = scene.fog; scene.fog = null;
     renderer.setRenderTarget(rtNormal); renderer.render(scene, cam);
     scene.fog = fogSave; scene.overrideMaterial = null; noOutline.visible = true;
+    if (xrMode) { gullet.visible = xrVis[0]; stomach.visible = xrVis[1]; xrCaps.forEach((c, i) => { c.visible = xrVis[2][i]; }); }
   }
   renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(rtOver); renderer.render(overlay, cam);
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
@@ -14359,7 +14522,7 @@ window.__st = { setT: (v) => { setT(v); playing = false; }, S, setFree, start: s
 window.__st.follow = (on) => { if (on) { if (S.cam !== "free") setFree(true); if (!orbit.follow) setFollow(true); } else setFree(false); };
 window.__st.audio = { selfTest: () => AU.selfTest(), probe: () => AU.probe(), cues: () => CUES.map((c) => [+c[0].toFixed(2), c[1]]) };
 window.__st.stepTo = (v) => { setT(v); playing = false; frameBody(performance.now(), true); };   // one whole frame at scene time v, synchronously (tools/cam_lens.js: what the very first frame after a cut shows)
-window.__st.dbg = { ROOTDBG, poolS, pool, fernGroups, logMesh, THREE, scene, cam, renderer, char, R, wp, pose, slowAt, FC, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, pump: { herM, pumpX, pumpQ, pumpLen, pumpGrip, pumpPush, pumpPushOff, pumpOn, ssWarp, ringAt, gulClampOff, cardRing, cardOff, gulSq, PUMP_MARKS, GUL_LEN, throatChew, sphChew, chewEnv, chewDrag, reliefSlack, reliefSt, chokeHush, THR_MK, CHEW_MK, CAR_M }, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL,
+window.__st.dbg = { ROOTDBG, poolS, pool, fernGroups, logMesh, THREE, scene, cam, renderer, char, R, wp, pose, slowAt, FC, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, pump: { herM, pumpX, pumpQ, pumpLen, pumpGrip, pumpPush, pumpPushOff, pumpOn, ssWarp, ringAt, gulClampOff, cardRing, cardOff, gulSq, PUMP_MARKS, GUL_LEN, throatChew, sphChew, chewEnv, chewDrag, reliefSlack, reliefSt, chokeHush, THR_MK, CHEW_MK, CAR_M }, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL, SHOTS_MODE, XRAY_ON, XRU, xrCaps, stagedShots,
   T: { T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SHOVE, T_BRACE, T_SLIP, T_VALVE, T_DUCT, T_POCKET, T_FOLDS, T_RELIEF, T_SLAM, T_CHOKE, T_UNCHOKE, T_CARDIA, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };
 window.__st.dbg.gut = { gulWall, gulF, stoWall, stoHold: stoHoldAt, stoSeal: STO_SL, strands, GF, glandMesh, dripMesh, gutStuff, bones, pool, stoWallAt, GUT_REST, mist, throatRing, cardiaRing, mawLid, gutInView, GUL_R, slv: { SLV, SLV_SM, SLV_AX, slvMesh, slvShell, SLV_GH, SLV_SQ, slvSI0: () => SLV_SI0, slvHood, SLV_HOOD, GUL_XL, GK, SLV_SKIP, bodySD } };   // tools/gut_check.js, tools/sleeve_check.js
 window.__st.dbg.world = { logTop, LOG, LOG_R, LOG_HALF, RIM, PIT, vines, whipVine, lantern, machete, grabTooth, pitGroup, petals, teethRings, heaveRing, logMesh, ground, herCapsules, wearAt, T_HATOFF, T_PACKOFF,
@@ -14371,6 +14534,10 @@ $("b-sph").onclick = () => { try { localStorage.setItem("snaptrap-sph", SPH_LOBE
 $("b-wave").textContent = "Wave: " + WAVE_MODE;
 $("b-wave").onclick = () => { try { localStorage.setItem("snaptrap-wave", { deep: "lobes", lobes: "classic", classic: "deep" }[WAVE_MODE]); } catch (e) {} location.reload(); };
 $("b-sleeve").onclick = () => { try { localStorage.setItem("snaptrap-sleeve", SLV_ON ? "off" : "on"); } catch (e) {} location.reload(); };
+$("b-shots").textContent = "Shots: " + (SHOTS_MODE === "story" ? "storyboard" : "classic");
+$("b-shots").onclick = () => { try { localStorage.setItem("snaptrap-shots", SHOTS_MODE === "story" ? "classic" : "story"); } catch (e) {} location.reload(); };
+$("b-xray").textContent = "X-ray: " + (XRAY_ON ? "on" : "off");
+$("b-xray").onclick = () => { try { localStorage.setItem("snaptrap-xray", XRAY_ON ? "off" : "on"); } catch (e) {} location.reload(); };
 $("b-follow").onclick = () => { if (S.cam !== "free") setFree(true); setFollow(!orbit.follow); if (!playing && t < endT()) togglePlay(); };
 /* prewarm: a material is compiled, and a mesh's buffers and textures uploaded, the first time it is drawn, so whatever first came into view
    mid-film (the gut's walls at the snap, the rag, the pool) stalled that frame (tools/frame_profile.js: ~100 ms at T_SNAP + 0.05). Shortly
