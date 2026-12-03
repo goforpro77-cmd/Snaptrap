@@ -105,7 +105,15 @@ const MEASURE_SRC = `(() => {
     const W = { name, x: [], n: [], ring: [], grid: new Map() };
     const SL = window.__st.dbg.gut.slv;
     W.tris = vertTris(name, name === 'gullet' ? G.gullet.geometry : name === 'stomach' ? G.stomach.geometry : name === 'sleeve' ? SL.slvMesh.geometry : G.funnel.geometry);
-    const add = (x, y, z, nx, ny, nz, ring) => { const i = W.x.length / 3; W.x.push(x, y, z); W.n.push(nx, ny, nz); W.ring.push(ring); const k = key(x, y, z); let l = W.grid.get(k); if (!l) W.grid.set(k, l = []); l.push(i); };
+    // the gullet's quads the contact sleeve covers are not drawn (12a1 SLV_GH.q): their triangles are skipped, and a vertex with no drawn
+    // quad round it is not a candidate (W.hq per quad, W.hv per vertex)
+    const GH = name === 'gullet' && SL.slvMesh.visible && SL.SLV_GH ? SL.SLV_GH.q : null; W.hq = GH;
+    if (GH) { const cols = G.GUL_RAD + 1, per = G.GUL_RAD, nv = (G.GUL_SEG + 1) * cols; W.hv = new Uint8Array(nv).fill(1);
+      for (let i = 0; i < G.GUL_SEG; i++) for (let j = 0; j < per; j++) if (!GH[i * per + j]) { const v = i * cols + j; W.hv[v] = W.hv[v + 1] = W.hv[v + cols] = W.hv[v + cols + 1] = 0; }
+      for (let i = 0; i <= G.GUL_SEG; i++) { const v = i * cols; if (!W.hv[v] || !W.hv[v + per]) W.hv[v] = W.hv[v + per] = 0; } }
+    if (name === 'sleeve' && SL.SLV_SQ) { const SQ = SL.SLV_SQ, NR = SL.SLV.W.length, NC = SL.SLV.R.length / NR, per = NC - 1; W.hq = SQ; W.hv = new Uint8Array(NR * NC).fill(1);   // (the sleeve's quads on the wall are not drawn either: 12a1 slvShow)
+      for (let i = 0; i < NR - 1; i++) for (let j = 0; j < per; j++) if (!SQ[i * per + j]) { const v = i * NC + j; W.hv[v] = W.hv[v + 1] = W.hv[v + NC] = W.hv[v + NC + 1] = 0; } }
+    const add = (x, y, z, nx, ny, nz, ring) => { const i = W.x.length / 3; W.x.push(x, y, z); W.n.push(nx, ny, nz); W.ring.push(ring); if (W.hv && W.hv[i]) return; const k = key(x, y, z); let l = W.grid.get(k); if (!l) W.grid.set(k, l = []); l.push(i); };
     if (name === 'gullet') {
       const g = G.gullet, a = g.geometry.attributes.position.array, n = g.geometry.attributes.normal.array, Cs = g.userData.centers;
       // where the contact sleeve (12a1) lays the tube's skin round her, a ring can lie wholly to one side of the tube's centre line (she is
@@ -148,7 +156,8 @@ const MEASURE_SRC = `(() => {
     if (VT[name]) return VT[name];
     const P = geo.attributes.position.array, n = geo.attributes.position.count, canon = new Uint32Array(n), seen = new Map();
     for (let i = 0; i < n; i++) { const k = Math.round(P[i * 3] * 1e5) + ',' + Math.round(P[i * 3 + 1] * 1e5) + ',' + Math.round(P[i * 3 + 2] * 1e5); if (!seen.has(k)) seen.set(k, i); canon[i] = seen.get(k); }   // seam twins and poles welded
-    const idx = Uint32Array.from(geo.index.array, (v) => canon[v]), cnt = new Uint32Array(n + 1);
+    const SLq = window.__st.dbg.gut.slv, I0 = name === 'gullet' && SLq.SLV_GH && SLq.SLV_GH.I0 || name === 'sleeve' && SLq.slvSI0 && SLq.slvSI0() || geo.index.array;   // (the gullet: its whole index - 12a1 makes the quads the sleeve covers degenerate)
+    const idx = Uint32Array.from(I0, (v) => canon[v]), cnt = new Uint32Array(n + 1);
     for (let i = 0; i < idx.length; i++) cnt[idx[i] + 1]++;
     for (let i = 0; i < n; i++) cnt[i + 1] += cnt[i];
     const fill = cnt.slice(), list = new Uint32Array(idx.length);
@@ -182,7 +191,7 @@ const MEASURE_SRC = `(() => {
   function triSD(W, ks, x, y, z) {
     const T = W.tris, X = W.x, I = T.idx; let bd = 1e9, bf = -1, bfeat = 0, qx = 0, qy = 0, qz = 0;
     for (const k0 of ks) { const k = T.canon[k0]; for (let q = T.start[k]; q < T.start[k + 1]; q++) {
-      const f = T.list[q], a = I[f * 3], b = I[f * 3 + 1], c = I[f * 3 + 2];
+      const f = T.list[q], a = I[f * 3], b = I[f * 3 + 1], c = I[f * 3 + 2]; if (W.hq && W.hq[f >> 1]) continue;
       closestOnTri(x, y, z, X[a * 3], X[a * 3 + 1], X[a * 3 + 2], X[b * 3], X[b * 3 + 1], X[b * 3 + 2], X[c * 3], X[c * 3 + 1], X[c * 3 + 2]);
       const d = Math.hypot(x - _q[0], y - _q[1], z - _q[2]); if (d < bd) { bd = d; bf = f; bfeat = _feat; qx = _q[0]; qy = _q[1]; qz = _q[2]; }
     } }
@@ -192,10 +201,10 @@ const MEASURE_SRC = `(() => {
     if (bfeat === 0) { faceN(W, bf, _pn); }
     else if (bfeat >= 4) {                                                   // edge: the faces on both sides of it
       const u = bfeat === 4 ? fa : bfeat === 5 ? fa : fb, v = bfeat === 4 ? fb : fc;
-      for (let q = T.start[u]; q < T.start[u + 1]; q++) { const f = T.list[q]; if (I[f * 3] !== v && I[f * 3 + 1] !== v && I[f * 3 + 2] !== v) continue; if (faceN(W, f, _fn)) { _pn[0] += _fn[0]; _pn[1] += _fn[1]; _pn[2] += _fn[2]; } }
+      for (let q = T.start[u]; q < T.start[u + 1]; q++) { const f = T.list[q]; if (W.hq && W.hq[f >> 1]) continue; if (I[f * 3] !== v && I[f * 3 + 1] !== v && I[f * 3 + 2] !== v) continue; if (faceN(W, f, _fn)) { _pn[0] += _fn[0]; _pn[1] += _fn[1]; _pn[2] += _fn[2]; } }
     } else {                                                                 // vertex: every face round it, weighted by its angle there
       const u = bfeat === 1 ? fa : bfeat === 2 ? fb : fc;
-      for (let q = T.start[u]; q < T.start[u + 1]; q++) { const f = T.list[q]; if (!faceN(W, f, _fn)) continue;
+      for (let q = T.start[u]; q < T.start[u + 1]; q++) { const f = T.list[q]; if (W.hq && W.hq[f >> 1]) continue; if (!faceN(W, f, _fn)) continue;
         const o = [I[f * 3], I[f * 3 + 1], I[f * 3 + 2]].filter((w) => w !== u); if (o.length !== 2) continue;
         const ax = X[o[0] * 3] - X[u * 3], ay = X[o[0] * 3 + 1] - X[u * 3 + 1], az = X[o[0] * 3 + 2] - X[u * 3 + 2], bx = X[o[1] * 3] - X[u * 3], by = X[o[1] * 3 + 1] - X[u * 3 + 1], bz = X[o[1] * 3 + 2] - X[u * 3 + 2];
         const ang = Math.acos(Math.max(-1, Math.min(1, (ax * bx + ay * by + az * bz) / ((Math.hypot(ax, ay, az) * Math.hypot(bx, by, bz)) || 1))));

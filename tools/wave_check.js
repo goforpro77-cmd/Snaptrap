@@ -27,7 +27,7 @@ for (let i = 0; i < a.length; i++) { const k = a[i].replace(/^--/, ''); opt[k] =
 const PAGE = `(() => {
   const D = window.__st.dbg, T = D.T, P = D.pump, GUL_LEN = P.GUL_LEN, sd = D.bodySD;
   const list = () => { const L = [['gul', D.gullet], ['sto', D.stomach]]; const S = window.__sph; if (S && S.thr.collar) L.push(['thr', S.thr.collar.mesh], ['car', S.car.collar.mesh]);
-    const sl = D.gut.slv && D.gut.slv.slvMesh; if (sl && sl.isMesh) L.push(['slv', sl]); return L; };
+    const sl = D.gut.slv && D.gut.slv.slvMesh; if (sl && sl.isMesh) L.push(['slv', sl]); const sh = D.gut.slv && D.gut.slv.slvShell; if (sh && sh.isMesh) L.push(['shl', sh]); return L; };   // (shl: the sleeve's outer side; the gullet's quads under it are degenerate, so no area: left out)
   const topo = new Map(), hist = new Map();
   function world(mesh, out) { mesh.updateMatrixWorld(true); const A = mesh.geometry.attributes.position.array, M = mesh.matrixWorld.elements; if (!out || out.length !== A.length) out = new Float32Array(A.length);
     for (let i = 0; i < A.length; i += 3) { const x = A[i], y = A[i + 1], z = A[i + 2]; out[i] = M[0] * x + M[4] * y + M[8] * z + M[12]; out[i + 1] = M[1] * x + M[5] * y + M[9] * z + M[13]; out[i + 2] = M[2] * x + M[6] * y + M[10] * z + M[14]; } return out; }
@@ -36,7 +36,7 @@ const PAGE = `(() => {
     const n = W.length / 3, wid = new Int32Array(n), key = new Map(); let nw = 0;
     for (let v = 0; v < n; v++) { const k = Math.round(W[v * 3] * 1e5) + ',' + Math.round(W[v * 3 + 1] * 1e5) + ',' + Math.round(W[v * 3 + 2] * 1e5); let q = key.get(k); if (q === undefined) { q = nw++; key.set(k, q); } wid[v] = q; }
     const rep = new Int32Array(nw).fill(-1); for (let v = 0; v < n; v++) if (rep[wid[v]] < 0) rep[wid[v]] = v;
-    const I = mesh.geometry.index.array, E = new Map(), N = Array.from({ length: nw }, () => new Set());
+    const SLq = D.gut.slv, GH = mesh === D.gullet && SLq && SLq.SLV_GH, SI = SLq && SLq.slvSI0 && (mesh === SLq.slvMesh || mesh === SLq.slvShell) && SLq.slvSI0(), I = GH && GH.I0 || SI || mesh.geometry.index.array, E = new Map(), N = Array.from({ length: nw }, () => new Set());   // (the gullet: its whole index; 12a1 makes the quads the sleeve covers degenerate)
     for (let f = 0; f < I.length; f += 3) { const w = [wid[I[f]], wid[I[f + 1]], wid[I[f + 2]]]; if (w[0] === w[1] || w[1] === w[2] || w[0] === w[2]) continue;
       for (let e = 0; e < 3; e++) { const p = w[e], q = w[(e + 1) % 3]; N[p].add(q); N[q].add(p); const k = p < q ? p * 1e7 + q : q * 1e7 + p; let x = E.get(k); if (!x) E.set(k, x = [p, q]); x.push(f / 3); } }
     const EF = []; for (const x of E.values()) if (x.length === 4) EF.push(x);
