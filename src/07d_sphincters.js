@@ -80,7 +80,7 @@ const CW = { bite: 0, dy: 0, roll: 0, ph: 0, ra: 0 };
    ring has her). sphRoll(s, az) the swell 0..1 at profile height s (-1..1, 0 the lip) on bearing az: zero on the wall edges and at the lip
    (the lip itself is the round muscle's fit), each swell rounder and fatter the nearer the hole, the swells lagging round the ring so the
    lobes swell in sequence, not as one hoop */
-const COL_RB = 2, COL_RA = LOOK.ps1 ? 0.03 : 0.034, COL_RW = 0.24;
+const COL_RB = 2, COL_RA = LOOK.ps1 ? 0.045 : 0.05, COL_RW = 0.32;
 function sphRoll(s, az) {
   const x = Math.abs(s); if (x >= 1 || x <= 0) return 0; let b = 0;
   for (let j = 0; j < COL_RB; j++) { const f = CW.ph + j / COL_RB + 0.12 * Math.sin(az * 2 + 1.3) + 0.08 * Math.cos(az * 3), q = f - Math.floor(f), c = s > 0 ? 1 - q : q, d = (x - c) / COL_RW; b = Math.max(b, Math.exp(-d * d)); }

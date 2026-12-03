@@ -3778,7 +3778,7 @@ const CW = { bite: 0, dy: 0, roll: 0, ph: 0, ra: 0 };
    ring has her). sphRoll(s, az) the swell 0..1 at profile height s (-1..1, 0 the lip) on bearing az: zero on the wall edges and at the lip
    (the lip itself is the round muscle's fit), each swell rounder and fatter the nearer the hole, the swells lagging round the ring so the
    lobes swell in sequence, not as one hoop */
-const COL_RB = 2, COL_RA = LOOK.ps1 ? 0.03 : 0.034, COL_RW = 0.24;
+const COL_RB = 2, COL_RA = LOOK.ps1 ? 0.045 : 0.05, COL_RW = 0.32;
 function sphRoll(s, az) {
   const x = Math.abs(s); if (x >= 1 || x <= 0) return 0; let b = 0;
   for (let j = 0; j < COL_RB; j++) { const f = CW.ph + j / COL_RB + 0.12 * Math.sin(az * 2 + 1.3) + 0.08 * Math.cos(az * 3), q = f - Math.floor(f), c = s > 0 ? 1 - q : q, d = (x - c) / COL_RW; b = Math.max(b, Math.exp(-d * d)); }
@@ -10083,12 +10083,6 @@ const gulF = (() => {
   return { ring, fold, C, T, cc, lump, tint, pok, rib, M };
 })();
 const STO_NECK_L0 = 0.86, STO_NECK_H0 = 0.4, STO_NECK_H1 = 0.35;
-/* round 7: the cardia from below as she drops (T_FALL .. T_SPLASH): the neck's tight inner bend under the tube read from the stomach as a
-   separate lip hanging round the hole. While the ring lets her go (carNeckRound, 0..1, pure in t) the elbow's inside rounds out (its handle
-   at the ring no less than STO_NECK_RIN of the chord) and the neck flares into the dome (STO_NECK_RH1): one funnel of flesh from the dome
-   up into the ring, opening round her and settling back as the ring shuts */
-const STO_NECK_RIN = 0.3, STO_NECK_RH1 = 0.6, STO_NK = { r: 0 };
-const carNeckRound = (t) => escapeAt !== null ? 0 : sm(T_FALL - 0.45, T_FALL - 0.05, t) * (1 - sm(T_FALL + 0.7, T_FALL + 1.5, t));   // the neck: the rows above this latitude; its curve's handles (x the chord) at the ring (far side) and at the dome
 const stoF = (() => {
   const W = stoWall, n = W.nF, uv = stomach.userData.uv, base = W.base, PH = new Float32Array(n), EN = new Float32Array(n), RU = new Float32Array(n), NW = new Float32Array(n), NP = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const lon = uv[i * 2], lat = uv[i * 2 + 1]; PH[i] = 2 * Math.PI * lon * 13 + 1.7 * Math.sin(lat * 7.5 + 2 * Math.PI * lon * 3); EN[i] = sm(0.04, 0.2, lat) * (1 - sm(0.7, 0.85, lat)) * (MAW_LO ? 0.7 : 1); }   // (the rugae fade before the neck: they run along the meridians, and up the cardia's neck they converged on the ring as hard streaks)
@@ -10154,7 +10148,7 @@ function stoNeckCurve(her, lens) {
   for (let j = 0; j < cols; j++) {
     const jj = (j % per) * 6, Rx = sX + RL[j * 3], Ry = sY + RL[j * 3 + 1], Rz = sZ + RL[j * 3 + 2], Cx = CM[jj], Cy = CM[jj + 1], Cz = CM[jj + 2];
     let mx = CM[jj + 3], my = CM[jj + 4], mz = CM[jj + 5]; const ml = hyp3(mx, my, mz) || 1; mx /= ml; my /= ml; mz /= ml;   // (toward the pole along the dome's meridian)
-    const L = hyp3(Cx - Rx, Cy - Ry, Cz - Rz), h0 = lerp(HF[j], Math.max(HF[j], STO_NECK_RIN), STO_NK.r) * L, h1 = lerp(STO_NECK_H1, STO_NECK_RH1, STO_NK.r) * L;
+    const L = hyp3(Cx - Rx, Cy - Ry, Cz - Rz), h0 = HF[j] * L, h1 = STO_NECK_H1 * L;
     const ax = Rx + tE.x * h0, ay = Ry + tE.y * h0, az = Rz + tE.z * h0, bx = Cx + mx * h1, by = Cy + my * h1, bz = Cz + mz * h1;
     const bz3 = (s, k) => { const u = 1 - s; return u * u * u * [Rx, Ry, Rz][k] + 3 * u * u * s * [ax, ay, az][k] + 3 * u * s * s * [bx, by, bz][k] + s * s * s * [Cx, Cy, Cz][k]; };
     const AL = STO_NECK_AL; let px = Rx, py = Ry, pz = Rz; AL[0] = 0;   // (rows evenly by arc length along it: by its parameter they bunched at the ring)
@@ -10282,6 +10276,24 @@ function gulFlesh(t) {
   }
   WS.set(FP, o0);
 }
+/* round 7, the cardia from below: she drops straight down out of a nearly level tube, through its floor between the ring and the end, and
+   the clamp pushed each floor vertex out past her along its spoke: down her whole body, so the floor hung up to 0.74 m into the stomach
+   round her as a hood (the "lip" seen from below) and sprang back as she landed. While the ring lets her go (gulMouthW, pure in t) the
+   last GUL_MOUTH_M of the tube PARTS instead (her body lies along that much of it as it drops her): each vertex the clamp would push
+   goes sideways, level and square to the tube (the floor splits like lips, each half to its own side), until it is clear of her, blended in from the spoke's push; whatever is still in her margin after the blend is moved on the
+   same way. PM keeps a hair so the flesh pass holds it exactly (never in her). As she leaves, the spring (gulFlesh) brings it home. */
+const GUL_MOUTH_M = 0.9, GUL_MOUTH_R = Math.round(GUL_SEGF * (1 - GUL_MOUTH_M / GUL_LEN));
+const gulMouthW = (t) => escapeAt !== null ? 0 : sm(T_FALL - 0.35, T_FALL - 0.1, t) * (1 - sm(T_SPLASH + 0.05, T_SPLASH + 0.45, t));
+function gulMouthPart(W, vi, o, cx, cy, cz, push, w) {
+  const WS = W.WS, x0 = WS[o], y0 = WS[o + 1], z0 = WS[o + 2], d = hyp3(x0 - cx, y0 - cy, z0 - cz) || 1, T = gulF.T, r = (vi / W.colsF) | 0, j = vi - r * W.colsF;
+  let sx0 = -T[r * 3 + 2], sz0 = T[r * 3]; const sl = Math.hypot(sx0, sz0) || 1; sx0 /= sl; sz0 /= sl;   // (level, square to the tube)
+  const side = (x0 - cx) * sx0 + (z0 - cz) * sz0, sg = Math.abs(side) > 0.01 ? Math.sign(side) : (j < (W.colsF - 1) / 2 ? 1 : -1), ux = sx0 * sg, uz = sz0 * sg;
+  let hxp = x0, hzp = z0; for (let k = 0; k < 40 && bodySD(hxp, y0, hzp) < GUL_MG; k++) { hxp += ux * 0.02; hzp += uz * 0.02; }   // level, off her fall line, until clear
+  const sx = x0 + (x0 - cx) / d * push, sy = y0 + (y0 - cy) / d * push, sz = z0 + (z0 - cz) / d * push;                          // where the spoke's push had it
+  let x = lerp(sx, hxp, w), y = lerp(sy, y0, w), z = lerp(sz, hzp, w);
+  for (let k = 0; k < 40 && bodySD(x, y, z) < GUL_MG; k++) { x += ux * 0.01; z += uz * 0.01; }
+  WS[o] = x; WS[o + 1] = y; WS[o + 2] = z; W.PM[vi] = 1e-5;
+}
 /* the rings round the lens stay open: fully within GUL_LENS_R of it (as before), then easing back onto the wall's own over GUL_LENS_F (a
    smootherstep in the distance). It was a plateau that dropped to nothing on the first ring past 0.45 m: a contraction wave reaching the
    lens stood as a cliff one ring wide (a 0.4 m ring next to a 0.12 m one), sharp edges and a jolt on every frame the lens moved a ring */
@@ -10338,12 +10350,14 @@ function gulPass(t, write) {
         for (let j = per - 1; j >= 0; j--) { const a = RK[b + (j + 1) % per], q = a + sC * a; if (q < RK[b + j]) RK[b + j] = q; } }
       RK[b + per] = RK[b]; }
     for (let v = 0; v < W.nF; v++) if (RK[v] < PR[v]) RK[v] = PR[v]; }
+  const mPart = near ? gulMouthW(t) : 0;
   for (let i = 0; i < rows; i++) {
     const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], nr = W.nodeRow[i] * CC;
     for (let j = 0; j < cols; j++) {
       const vi = i * cols + j, o = vi * 3, rk = RK[vi], e = GUL_MR[vi]; let push = 0;
       if (e > 0) { const kq = e * kq0, nd = nr + W.nodeCol[j]; if (kq > mx[nd]) mx[nd] = kq; sx[nd] += kq; ct[nd]++; if (e > rk) { push = e - rk; if (i < r0) r0 = i; r1 = i; } }   // the wall goes out past every part of her on its spoke from the centre line
       const f = rk * iR; PM[vi] = push; WS[o] = cx + (base[o] - cx) * f; WS[o + 1] = cy + (base[o + 1] - cy) * f; WS[o + 2] = cz + (base[o + 2] - cz) * f;
+      if (push > 0 && mPart > 0 && i >= GUL_MOUTH_R) gulMouthPart(W, vi, o, cx, cy, cz, push, mPart);   // (round 7: the mouth parts round her as she drops, 12a gulMouthPart)
     }
   }
   sbNeedEnd(W, 0.6);
@@ -10778,13 +10792,12 @@ function gutRestPass(t, seen) {
   if (fresh || (seen && S.cam !== "cine")) poolPass(t, false, 0, 0, c > 0);
 }
 /* how far each sphincter is told to open (its spring's target): pure functions of t (12b's strands simulate the springs from them) */
-/* round 7: the first slide is grip-and-slip (10_pose slipIn): the lobes part ahead of her as she slips and clamp as she is caught */
-const thrOpenAt = (t, thrB = throatChew(t)) => Math.min(1, sm(T_GULP - 0.15, T_GULP + 0.15, t) * lerp(1, 0.1 - 0.07 * thrB + 0.05 * (1 - thrB) * chewEnv("thr", t), sm(T_GULP + 0.08, T_GULP + 0.32, t))
-  + 0.45 * slipSpeed(THR_SLIP, T_GULP + 0.02, t)) * (1 - sm(T_GULP + THROAT_X + 1.2, T_GULP + THROAT_X + 1.8, t));
-const carOpenAt = (t, carB = sphChew(t)) => sm(T_SPHINCTER - 0.1, T_SPHINCTER + 0.2, t) * lerp(0.2 - 0.15 * gulBeat(t) * (1 - sm(T_SPHINCTER, T_SPHINCTER + 0.3, t)) - 0.12 * carB + 0.08 * (1 - carB) * chewEnv("car", t), 1, sm(T_FALL - 0.05, T_FALL + 0.2, t)) * (1 - sm(T_FALL + 0.3, T_FALL + 0.9, t)) + 0.3 * slipSpeed(CAR_SLIP, CHEW_MK[0], t);
+/* round 7: the first slide is grip-and-slip (10_pose slipIn): the lobes part ahead of her as she slips and clamp hard as she is caught (slipCatch) */
+const thrOpenAt = (t, thrB = throatChew(t)) => clamp(sm(T_GULP - 0.15, T_GULP + 0.15, t) * lerp(1, 0.1 - 0.07 * thrB + 0.05 * (1 - thrB) * chewEnv("thr", t), sm(T_GULP + 0.08, T_GULP + 0.32, t))
+  + 0.45 * slipSpeed(THR_SLIP, T_GULP + 0.02, t) - 0.6 * slipCatch(THR_SLIP, T_GULP + 0.02, t), 0, 1) * (1 - sm(T_GULP + THROAT_X + 1.2, T_GULP + THROAT_X + 1.8, t));
+const carOpenAt = (t, carB = sphChew(t)) => sm(T_SPHINCTER - 0.1, T_SPHINCTER + 0.2, t) * lerp(0.2 - 0.15 * gulBeat(t) * (1 - sm(T_SPHINCTER, T_SPHINCTER + 0.3, t)) - 0.12 * carB + 0.08 * (1 - carB) * chewEnv("car", t), 1, sm(T_FALL - 0.05, T_FALL + 0.2, t)) * (1 - sm(T_FALL + 0.3, T_FALL + 0.9, t)) + 0.3 * slipSpeed(CAR_SLIP, CHEW_MK[0], t) - 0.15 * slipCatch(CAR_SLIP, CHEW_MK[0], t);
 function gutAnim(t, real) {
   const on = inGut(t), epilogue = on && t >= T_BLACK, seen = on || gutInView();
-  STO_NK.r = on ? carNeckRound(t) : 0;                                      // (round 7: the cardia's neck rounds out as it lets her drop)
   gullet.visible = stomach.visible = gutStuff.visible = cardiaRing.visible = seen; throatRing.visible = true; mawLid.visible = on;
   bones.visible = seen && escapeAt === null && t >= T_BLACK; bubbles.visible = on && t > T_CLENCH; domes.visible = on && t > T_SPLASH;   // what is left of her stays down there
   gutMat.userData.flesh.uBreathe.value = on ? 0 : 0.012; stomachMat.userData.flesh.uBreathe.value = on ? 0 : 0.007;   // the idle breath (none while the walls are simulated)

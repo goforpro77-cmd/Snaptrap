@@ -1004,3 +1004,26 @@ pool, fernGroups and logMesh).
 * 60.1 wedge: while clenched, `poolPass` limits the rim's slope round the circle (POOL_SLOPE m a radian, min-plus, so it only ever comes
   in): one bearing a frame was dropping from 1 m to 0.17 m beside full-width ones, a sharp wedge of acid. The flotsam sinks under the
   surface within 0.35-0.75 m of the lens (the herd steps pieces in; the hat brim and the boot rode up as hard slabs by the lens).
+
+## Round 7: rolling-lobe sphincters, grip-and-slip entries (session "sph7")
+* **The first slide into each ring is grip-and-slip** (10_pose `slipIn(L, t0, t)`, `slipSpeed`, `slipCatch`; tables `THR_SLIP`,
+  `CAR_SLIP`): three lurches, each a smootherstep over the first `slide` share of its time, then caught; the last eases all the way in.
+  The throat's `THR_DROP` now goes in over 1.0 s from T_GULP + 0.02 (it was one 0.4 s smoothstep: a 1.38 m/s drop and a whole-body jump);
+  the cardia's first two chew pumps (`CHEW_D[0] + CHEW_D[1]`) are one slipIn over 2 x CHEW_P from CHEW_MK[0]. Each catch bites
+  (`chewAt` takes `0.9 x slipCatch`), the throat's chew stage starts at T_GULP + 0.06 (was + 0.4) so the catches already crush her,
+  and the springs' targets open while she slips (`thrOpenAt` + 0.45 x slipSpeed, `carOpenAt` + 0.3 x slipSpeed).
+* **The collar rolls** (07d `sphRoll`, `CW.ph` / `CW.ra`): COL_RB swells each side of the lip bulge the collar's face into the lumen
+  (COL_RA, COL_RW) and travel toward the hole on her side (s > 0, up the tube) and away from it on the far side: an everting torus,
+  a conveyor round her. Phase = pumpG (the stick-slip clock: they roll as she surges) + 3 x slipIn (one roll per lurch of the first
+  slide); they lag round the ring (the lobes swell in sequence) and are zero on the wall edges and at the lip (the lip stays the round
+  muscle's fit, so the round-5 grip numbers are untouched). A swell never goes in past the lip + 4 mm, and near her each bulged row is
+  tested against bodySD and halved / dropped until clear.
+* **Open: the cardia from below** (T_FALL..T_SPLASH). The "lip" is not the collar or the stomach's neck: it is the gullet's own last
+  rows. She falls straight down out of a nearly level tube, through its floor between the ring and the end; gulPass's clamp pushes
+  each vertex "out past every part of her on its spoke", and the floor's downward spokes cross her whole body, so the tube's floor hangs
+  up to 0.74 m below STO_TOP round her (rest ~0.11 m) and springs back over ~0.1 s at 51.3-51.4. Fix needs either a capped / wrapped
+  clamp for the rows past the cardia ring during the drop (gulPass: peristalsis session's area) or the ring's axis turned down at the
+  end so she leaves through the mouth, not the floor.
+* Tools: `tools/sph_strips.js` (consecutive-frame strips from lenses fixed to a ring: `cut` = only her and the collars, `below` = in
+  the stomach looking up at the cardia, `up` = above the throat), `tools/herm_check.js` (her progress clock per frame: peak speed,
+  acceleration and lurches), `tools/sph_check.js --thr0 / --car0` (start a ring's window earlier, e.g. the throat's first slide).
