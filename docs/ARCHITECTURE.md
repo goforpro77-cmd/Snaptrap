@@ -922,3 +922,20 @@ max per 5 s of scene time and the hitches (a frame over 2.5x the median of its n
   the landing's. At `T_SPLASH` and after it is the old landing exactly.
 * `cardSh` (the last squeeze's arms pinned) ramps in over 0.45 s from `T_CARDIA` - 0.3 (was 0.2 s): the arms swung down from over her
   head in 0.2 s and the elbows flipped.
+
+## Freeze round (session "freeze-world"): the acid, the debris and the lobes while clenched
+* While the stomach is clenched (after T_CLENCH) the muscle rings crush the wall so far that the wall along a bearing from the chamber's
+  axis is not monotonic (inside at 0.1 m, outside at 0.2, inside again at 0.3), and round T_RISE..T_STILL even the axis at the waterline
+  can be outside it. `poolPass` (12a) therefore lays the rim, per bearing, where the surface FIRST meets the wall going out from the
+  axis (a 4 cm scan + bisection, margin POOL_IN + 2.5 cm), down to nothing where the wall has closed over the axis; before T_CLENCH it is
+  the old level sample + bisection.
+* The flotsam (and the bones after T_BLACK): `stoHerd(p, ext, t, rimA, rimR)` keeps the piece level (on the acid), bisects it in along
+  its own bearing, else puts it on the pool's widest bearing, else returns false and the piece is hidden (drawn under). It never moves a
+  piece up (the old fallback aimed at a point above the low acid and lifted pieces 0.1 m clear of it). `herdOver` is the test: 15 points
+  of the piece's ball, the wall less 5 cm, each on its own bearing (`stoWallAt`).
+* The stomach's webs (12b): roots are pulled inside the wall on their OWN bearing (the material point a root rides can lie outside the
+  crushed wall measured that way), and the wall clamp wins over her push-out.
+* `lobesAvoid` judges clearance in each lobe's unit-sphere frame, which is not exact for the thin squeezed discs: gutAnim runs it twice
+  (the second pass sees the squeezed lobe), and the cardia's margin is 5 cm (her gear reaches past her capsules into its discs).
+* Still open: tools/cam_lens --follow flags 60.42/60.45 (wall 5-7 cm) in real-time play only (stepped at 60 Hz the follow lens keeps
+  >= 0.22 m); placeCam runs before gutAnim, so the follow lens is placed against last frame's wall.
