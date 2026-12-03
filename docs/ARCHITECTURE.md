@@ -1232,7 +1232,9 @@ The shot list is written up beat by beat in docs/STORYBOARD.md.
   wall alone (WS up to 15-21 cm one frame after a seek). Cost: CPU side +7 ms a frame (the samples' CPU skin + splat), the passes
   themselves are ~0.3 ms to issue; the read-back waits for the GPU (157 ms on SwiftShader: meaningless for a real GPU, where 21 passes
   over 47k texels are well under a millisecond, but it is a synchronous stall). The CPU wall is still fully computed underneath.
-* **Open**: (1) gut_check with GPU walls: a labyrinth strand (12b `hit: 4`) 85 mm outside the tightened wall at 33 s and 3 mm at 42 s
+* **Open**: (0) clip_check with GPU walls, 19.3-51.6 at 0.05 s: detailed 1 bad step (her hand 57.7 mm through at 45.95), PS1 5 (22.65 pelvis
+  2.3 mm; 44.6 / 47.65 / 47.7 fingers ~22 mm; 45.95 hand 52 mm): her hand / fingers in the cardia stretch, where the drawn-surface
+  samples do not cover the fingers (the CPU wall's capsules do); (1) gut_check with GPU walls: a labyrinth strand (12b `hit: 4`) 85 mm outside the tightened wall at 33 s and 3 mm at 42 s
   (its node goes out after the tube clamp; not found yet, 12b is not this chunk's); (2) the gap target (her samples' pads + chord
   compensation + membrane between them; next: per-spoke nearest-surface instead of padded samples); (3) cost: drop the CPU wall's fine
   pass under the GPU one, make the read-back async (PBO + fence) or move the strands' clamp onto the GPU result; (4) the stomach.
