@@ -73,7 +73,7 @@ function sphCoreSD(x, y, z) { let m = 1e9; const CL = BP.clusters;
   return m; }
 /* the ring chewing at her (10_pose throatChew / sphChew / chewDrag, set by sphUpdate): bite bunches the pads up along her, dy drags the lip
    along with her (down the tube as she lurches on, back up as she slips), roll turns the creases round a little with each pump */
-const CW = { bite: 0, dy: 0, roll: 0, ph: 0, ra: 0 };
+const CW = { bite: 0, dy: 0, roll: 0, ph: 0, ra: 0, lb: 0 };
 /* round 7, the rolling lobes: concentric swells of the collar's face (COL_RB of them each side of the lip) that ROLL toward the hole on the
    side she comes from and away from it on the far side, like an everting torus: a conveyor round her. CW.ph is their phase (a roll per
    pump of the stick-slip clock pumpG, and one per lurch of the first slide, so they surge as she does), CW.ra how much they swell (the
@@ -90,7 +90,7 @@ function sphRoll(s, az) {
   return b * Math.pow(Math.sin(Math.PI * x), 0.8) * (0.75 + 0.25 * Math.cos(3 * az - 2 * Math.PI * CW.ph));
 }
 function sphCollarUpdate(S, open) {
-  const C = S.collar || sphCollar(S), g = S.ring, n = C.n, NA = C.NA, mesh = C.mesh; mesh.visible = g.visible; if (!g.visible) return;
+  const C = S.collar || sphCollar(S), g = S.ring, n = C.n, NA = C.NA, mesh = C.mesh; mesh.visible = g.visible; if (C.bulb) C.bulb.mesh.visible = false; if (!g.visible) return;
   const P = mesh.geometry.attributes.position.array, y0 = S.y0, ch = g.children; g.updateMatrixWorld();
   let HV = 0; for (const m of ch) HV = Math.max(HV, m.scale.y * 1.02);
   const yT = S.y0 + HV + COL_FIL, yB = Math.max(S.y0 - HV - COL_FIL, S === SPHW.thr ? THR_YJ - g.position.y + 0.004 : -1e9),   // (the throat's lower edge no lower than the junction: below it is the gullet)
@@ -154,8 +154,8 @@ function sphCollarUpdate(S, open) {
     const colB = (y) => { const q = Math.min(1, y >= y0 ? (y - y0) / hT : (y0 - y) / hB); return Math.pow(1 - q * q, 1.5); };
     const ca = Math.cos(az), sa = Math.sin(az), base = a * COL_NP * 3, rNear = near;
     const put = (p, r, y) => { const o = base + p * 3; P[o] = ca * r; P[o + 1] = y; P[o + 2] = sa * r; };
-    put(0, rT + COL_EMB, yT);
-    for (let k = 1; k < COL_NP - 1; k++) { const sk = 1 - 2 * k / (COL_NP - 1), y = colY(sk), rw = (k === (COL_NP >> 1) ? rP : wR(y)) + COL_EMB; let r = rw - (rw - Math.min(inR, rw)) * colB(y);   // (each point stands off the wall as it is at its own height)
+    put(0, rT + COL_EMB, yT); const RW = C.rw || (C.rw = new Float32Array((NA + 1) * COL_NP)), rwo = a * COL_NP; RW[rwo] = rT + COL_EMB; RW[rwo + COL_NP - 1] = rB + COL_EMB;   // (C.rw: the wall's radius at each point, for the bulbs)
+    for (let k = 1; k < COL_NP - 1; k++) { const sk = 1 - 2 * k / (COL_NP - 1), y = colY(sk), rw = (k === (COL_NP >> 1) ? rP : wR(y)) + COL_EMB; let r = rw - (rw - Math.min(inR, rw)) * colB(y); RW[rwo + k] = rw;   // (each point stands off the wall as it is at its own height)
       const rb = CW.ra > 0 ? CW.ra * COL_RA * sphRoll(sk, az) : 0;          // the rolling swells bulge the face into the lumen, never past the lip, never into her
       if (rb > 0.001) { let r1 = Math.max(r - rb, Math.min(r, inR + 0.004));
         if (rNear) for (let tr = 0; tr < 3 && r1 < r; tr++) { const p = g.localToWorld(_cv.set(ca * r1, y, sa * r1)); if (p.x < bx[0] - 0.03 || p.x > bx[3] + 0.03 || p.y < bx[1] - 0.03 || p.y > bx[4] + 0.03 || p.z < bx[2] - 0.03 || p.z > bx[5] + 0.03 || bodySD(p.x, p.y, p.z) >= 0.008) break; r1 = tr < 1 ? lerp(r, r1, 0.5) : r; }
@@ -170,7 +170,86 @@ function sphCollarUpdate(S, open) {
     let d = 0; for (let i = 0; i < N0.length; i++) d += N0[i] * geo.attributes.normal.array[i]; C.nsign = d < 0 ? -1 : 1; }                                                        //  half a millisecond a frame; which way they face is settled once)
   sbGridNormals(P, geo.attributes.normal.array, COL_NP, NA + 1, 1, COL_NP, C.nsign); geo.attributes.normal.needsUpdate = true;
   const N = geo.attributes.normal.array, e = NA * COL_NP * 3; for (let p = 0; p < COL_NP * 3; p++) N[e + p] = N[p];   // the seam column: the same normal (the grid wraps there)
+  if (SPH_LOBES) sphBulbUpdate(S, C, near, lensNear, open);
 }
+/* -- round 8: the lobes as fat rounded BULBS (SPH_LOBES, the default) --
+   The collar above stays what it was (the round muscle's fit of the lip, its edges on the wall, everything the strands and checks read)
+   but is not drawn; what is drawn is a finer grid on the same profile (BLB_SA columns a lobe, BLB_NR rows) with real rounded volumes on
+   it: a ring of n fat lobes at the lip (one per pad, ellipsoid caps meeting in deep creases) and BLB_RB rings each side of it, staggered
+   half a lobe (packed between the lip's like bricks), that ROLL: on her side (s > 0, up the tube) each swells up out of the wall and rolls
+   toward the hole until it merges into the lip's lobe; on the far side lobes roll out of the lip and away, shrinking (an everting torus,
+   a conveyor round her). Phase CW.ph (the pump's surge clock and the first slide's lurches), lagging round the ring so the lobes swell
+   in sequence. On a bite the lip's lobes inflate onto her. Each lobe's height above the face is an ellipsoid cap (1 - rho^2)^BLB_EXP of its
+   footprint, the union is the max (deep creases between bulbs, darkened in the vertex colour), creases at the lip recess back toward the
+   wall (more when shut: a star of creases round a dark hole). Never past the wall (r <= the wall's radius at that point), never into her
+   or the lens (each vertex near her is pulled back toward the face, then the wall, until BLB_MG clear) */
+const BLB_SA = LOOK.ps1 ? 4 : 12, BLB_NR = LOOK.ps1 ? 15 : 37, BLB_LIP = LOOK.ps1 ? 0.04 : 0.045, BLB_FACE = LOOK.ps1 ? 0.045 : 0.05, BLB_HL = 0.5, BLB_HF = 0.34,
+  BLB_RB = 2, BLB_EXP = 0.55, BLB_CR = 0.012, BLB_CRS = 0.028, BLB_LAG = 0.6, BLB_MG = 0.008;
+const bulbMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a6a6a, map: gulletTex, bumpMap: gulletBump, bumpScale: 0.004, side: THREE.DoubleSide, specular: 0x2a1818, shininess: 120, vertexColors: true }),
+  { vein: gutVeinMask, rep: [1 / 3, 2 / GUL_TILE_V], veinCol: 0xb02838, veinBase: 0.03, rimCol: 0x701628, rim: 0.3 });
+function sphBulbMesh(C) {
+  const NB = C.n * BLB_SA, NR = BLB_NR, nv = (NB + 1) * NR, geo = new THREE.BufferGeometry(), idx = [];
+  for (const k of ["position", "normal", "color"]) geo.setAttribute(k, new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
+  geo.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(nv * 2), 2));
+  for (let a = 0; a < NB; a++) for (let k = 0; k < NR - 1; k++) { const q = a * NR + k, r = q + NR; idx.push(q, r, q + 1, q + 1, r, r + 1); }
+  geo.setIndex(idx); geo.boundingSphere = new THREE.Sphere(new V(), 0.95);
+  const mesh = new THREE.Mesh(geo, bulbMat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.position.copy(C.mesh.position); mesh.quaternion.copy(C.mesh.quaternion); scene.add(mesh);
+  C.bulb = { mesh, NB, NR, cr: new Float32Array((C.NA + 1) * COL_NP), cy: new Float32Array((C.NA + 1) * COL_NP) };
+  return C.bulb;
+}
+const _bp = [0, 0], BLB_TU = 0.5 * COL_TU, BLB_TV = 0.5 * COL_TV;          // (the lining's tile twice the collar's: the bulbs read as smooth volumes, not scales)
+const _crm = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3); };
+const _bcap = (du, ds, w, h) => { const q = (du / w) * (du / w) + (ds / h) * (ds / h); return q < 1 ? Math.pow(1 - q, BLB_EXP) : 0; };
+function sphBulbUpdate(S, C, near, lensNear, open) {
+  const B = C.bulb || sphBulbMesh(C), mesh = B.mesh, g = S.ring; C.mesh.visible = false; mesh.visible = g.visible; if (!g.visible) return;
+  const NA = C.NA, NP = COL_NP, n = C.n, NB = B.NB, NR = B.NR, CP = C.mesh.geometry.attributes.position.array, CR = B.cr, CY = B.cy, RW = C.rw;
+  for (let i = 0, o = 0; i < CR.length; i++, o += 3) { CR[i] = Math.hypot(CP[o], CP[o + 2]); CY[i] = CP[o + 1]; }
+  const geo = mesh.geometry, Q = geo.attributes.position.array, COLr = geo.attributes.color.array, UV = geo.attributes.uv.array;
+  const shut = 1 - sm(0.05, 0.3, open), ra = CW.lb || 0, bite = CW.bite, ph = CW.ph, bx = BP.box, lens = cam.position;
+  const M = mesh.matrixWorld.elements; mesh.updateMatrixWorld();
+  const wx = (x, y, z) => M[0] * x + M[4] * y + M[8] * z + M[12], wy = (x, y, z) => M[1] * x + M[5] * y + M[9] * z + M[13], wz = (x, y, z) => M[2] * x + M[6] * y + M[10] * z + M[14];
+  const bad = (ca, sa, r, y) => { const x = ca * r, z = sa * r, px = wx(x, y, z), py = wy(x, y, z), pz = wz(x, y, z);
+    if (lensNear && Math.hypot(px - lens.x, py - lens.y, pz - lens.z) < LOBE_LENS) return true;
+    if (!near || px < bx[0] - 0.03 || px > bx[3] + 0.03 || py < bx[1] - 0.03 || py > bx[4] + 0.03 || pz < bx[2] - 0.03 || pz > bx[5] + 0.03) return false;
+    return bodySD(px, py, pz) < BLB_MG; };
+  const AL0 = BLB_LIP * (1 + 0.45 * sm(0.3, 0.9, bite)), AF = BLB_FACE * (0.55 + 0.45 * ra), rec = lerp(BLB_CR * (1 - 0.5 * sm(0.3, 0.9, bite)), BLB_CRS, shut);
+  for (let a = 0; a <= NB; a++) {
+    const az = a / NB * 2 * Math.PI, ca = Math.cos(az), sa = Math.sin(az), u = a / NB * n, uc = a / NB * NA, a0 = Math.min(NA - 1, Math.floor(uc)), fa = uc - a0;
+    const li = Math.round(u), duL = u - li, AL = AL0 * (0.88 + 0.12 * Math.sin(2 * Math.PI * (ph - BLB_LAG * li / n)) * ra);   // the lip's lobe here (pads at whole u), swelling in sequence while it works
+    const uf = u - 0.5, lf = Math.round(uf), duF = uf - lf;                   // the rolling lobes, half a lobe round from the lip's
+    const qF = [];
+    for (let j = 0; j < BLB_RB; j++) { const f = ph + j / BLB_RB + BLB_LAG * lf / n; qF.push(f - Math.floor(f)); }
+    const inR = lerp(C.inR[a0], C.inR[a0 + 1], fa);
+    for (let k = 0; k < NR; k++) {
+      const s = 1 - 2 * k / (NR - 1), kc = k * (NP - 1) / (NR - 1), k0 = Math.min(NP - 2, Math.floor(kc)), fk = kc - k0, km = Math.max(0, k0 - 1), kp = Math.min(NP - 1, k0 + 2);
+      const at = (A, c, f) => _crm(A[c * NP + km], A[c * NP + k0], A[c * NP + k0 + 1], A[c * NP + kp], f), lin = (A, c) => lerp(A[c * NP + k0], A[c * NP + k0 + 1], fk);
+      const y = lerp(at(CY, a0, fk), at(CY, a0 + 1, fk), fa), rb = lerp(at(CR, a0, fk), at(CR, a0 + 1, fk), fa), rw = lerp(lin(RW, a0), lin(RW, a0 + 1), fa);
+      // the profile's normal into the lumen (in the r, y plane): the bulbs swell along it (on the flat face of a wide ring, up out of it)
+      const f2 = Math.min(1, fk + 0.05), f1 = Math.max(0, fk - 0.05), tr = lerp(at(CR, a0, f2), at(CR, a0 + 1, f2), fa) - lerp(at(CR, a0, f1), at(CR, a0 + 1, f1), fa), ty = lerp(at(CY, a0, f2), at(CY, a0 + 1, f2), fa) - lerp(at(CY, a0, f1), at(CY, a0 + 1, f1), fa);
+      const tl = Math.hypot(tr, ty) || 1; let nr = ty / tl, ny = -tr / tl; if (nr > 0) { nr = -nr; ny = -ny; }   // (never outward, toward the wall)
+      if (shut > 0) { ny += 1.5 * shut * Math.sign(s) * sm(0, 0.2, Math.abs(s)); const l = Math.hypot(nr, ny) || 1; nr /= l; ny /= l; }   // (shut, the lip's lobes swell up (and down) out of the pucker: cushions meeting in a star, not a flat disc)
+      const edge = sm(1, 0.8, Math.abs(s));                                   // (nothing on the wall edges: the grid meets the wall where the collar does)
+      const cL = _bcap(duL, s, 0.5, BLB_HL); let D = AL * cL, cF = 0;
+      for (let j = 0; j < BLB_RB; j++) { const q = qF[j];
+        const sc = s > 0 ? 1.04 - 0.82 * q : -(0.22 + 0.82 * q), amp = s > 0 ? sm(0, 0.3, q) * (0.55 + 0.45 * q) * (1 - sm(0.85, 1, q)) : sm(0, 0.15, q) * (1 - 0.45 * q) * (1 - sm(0.75, 1, q));
+        if ((s > 0) !== (sc > 0)) continue; const c = amp * _bcap(duF, s - sc, 0.52, BLB_HF * (0.8 + 0.2 * amp)); cF = Math.max(cF, c); D = Math.max(D, AF * c); }
+      D *= edge; const rc = rec * (1 - Math.max(cL, cF)) * sm(0.9, 0.3, Math.abs(s)), rMin = 0.002 + 0.25 * Math.max(0, inR - 0.002);   // (the creases recess back toward the wall; no lobe crosses the axis)
+      const place = (f) => { _bp[0] = clamp(rb + nr * D * f + rc, rMin, rw); _bp[1] = y + ny * D * f; return _bp; };
+      let [r, yy] = place(1);
+      if ((near || lensNear) && bad(ca, sa, r, yy)) {                         // near her: the bulb gives way (less swell), then, if even the face is on her, the face backs off toward the wall
+        if (!bad(ca, sa, ...place(0))) { let lo = 0, hi = 1; for (let it = 0; it < 6; it++) { const md = (lo + hi) / 2; if (bad(ca, sa, ...place(md))) hi = md; else lo = md; } [r, yy] = place(lo); }
+        else { [r, yy] = place(0); let lo = r, hi = rw; if (!bad(ca, sa, hi, yy)) { for (let it = 0; it < 6; it++) { const md = (lo + hi) / 2; if (bad(ca, sa, md, yy)) lo = md; else hi = md; } } r = hi; } }
+      const v = a * NR + k, o = v * 3; Q[o] = ca * r; Q[o + 1] = yy; Q[o + 2] = sa * r;
+      const sh = 0.5 + 0.5 * Math.pow(Math.max(cL, cF, 1 - edge), 0.6); COLr[o] = sh; COLr[o + 1] = 0.85 * sh + 0.15 * sh * sh; COLr[o + 2] = 0.85 * sh + 0.15 * sh * sh;   // (creases dark)
+      UV[v * 2] = (Q[o] + 0.35 * yy) * BLB_TU; UV[v * 2 + 1] = (Q[o + 2] - 0.35 * yy) * BLB_TV; }
+  }
+  if (!B.nsign) { geo.computeVertexNormals(); const N0 = Float32Array.from(geo.attributes.normal.array); sbGridNormals(Q, geo.attributes.normal.array, NR, NB + 1, 1, NR, 1);
+    let d = 0; for (let i = 0; i < N0.length; i++) d += N0[i] * geo.attributes.normal.array[i]; B.nsign = d < 0 ? -1 : 1; }
+  sbGridNormals(Q, geo.attributes.normal.array, NR, NB + 1, 1, NR, B.nsign);
+  const N = geo.attributes.normal.array, e = NB * NR * 3; for (let p = 0; p < NR * 3; p++) N[e + p] = N[p];
+  geo.attributes.position.needsUpdate = geo.attributes.normal.needsUpdate = geo.attributes.color.needsUpdate = geo.attributes.uv.needsUpdate = true;
+}
+
 
 /* -- the throat junction: the funnel's ring at THR_YJ (as it is this frame) is the gullet's first ring and the funnel's last -- */
 const THR_J = (() => {
@@ -240,8 +319,8 @@ function sphUpdate(t) {
   for (const k of ["thr", "car"]) { const S = SPHW[k], g = S.ring, near = her && !(g.position.y < her[1] - 1 || g.position.y > her[4] + 1), lt = SPH_SEEN[k];
     if (near || c.distanceTo(g.position) < 3.5 || lt === null || Math.abs(t - lt) > 0.25) {
       const ce = escapeAt === null ? chewEnv(k, t) : 0; CW.bite = ce > 0 ? chewAt(k, t) : 0;
-      CW.ra = SPH_LOBES ? ce : 0; CW.ph = pumpG(t) + (k === "thr" ? 3 * slipIn(THR_SLIP, T_GULP + 0.02, t) : 3 * slipIn(CAR_SLIP, CHEW_MK[0], t));   // (the rolls: one per pump's surge, one per lurch of the first slide) CW.dy = ce > 0 ? -0.045 * chewDrag(k, t) : 0; CW.roll = ce > 0 ? 0.12 * ce * Math.sin(1.7 * pumpX(t)) : 0;
+      CW.ra = 0; CW.lb = SPH_LOBES ? ce : 0; CW.ph = pumpG(t) + (k === "thr" ? 3 * slipIn(THR_SLIP, T_GULP + 0.02, t) : 3 * slipIn(CAR_SLIP, CHEW_MK[0], t));   // (the rolls: one per pump's surge, one per lurch of the first slide) CW.dy = ce > 0 ? -0.045 * chewDrag(k, t) : 0; CW.roll = ce > 0 ? 0.12 * ce * Math.sin(1.7 * pumpX(t)) : 0;
       sphCollarUpdate(S, k === "thr" ? gutS.thrSpr.x : gutS.carSpr.x); if (k === "thr") { JUNC_PAD = escapeAt === null ? chewEnv("thr", t) : 0; sphJunction(); } SPH_SEEN[k] = t; }
-    else S.collar.mesh.visible = g.visible; }
+    else { const C = S.collar; if (C.bulb) { C.bulb.mesh.visible = g.visible; C.mesh.visible = false; } else C.mesh.visible = g.visible; } }
   teethSkin();                                                                // (every frame: it undoes pitAnim's whole-ring stretch)
 }
