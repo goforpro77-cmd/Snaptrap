@@ -3779,6 +3779,7 @@ const CW = { bite: 0, dy: 0, roll: 0, ph: 0, lb: 0 };
 const SPH_LOBES = (() => { try { return localStorage.getItem("snaptrap-sph") !== "classic"; } catch (e) { return true; } })();   // (round 8: the fat bulbs are the default)
 function sphCollarUpdate(S, open) {
   const C = S.collar || sphCollar(S), g = S.ring, n = C.n, NA = C.NA, mesh = C.mesh; mesh.visible = g.visible; if (C.bulb) C.bulb.mesh.visible = false; if (!g.visible) return;
+  mesh.position.copy(g.position); mesh.quaternion.copy(g.quaternion);   // (in the ring's frame as it is now: if the tube's end moves, the ring and what is drawn of it go with it)
   const P = mesh.geometry.attributes.position.array, y0 = S.y0, ch = g.children; g.updateMatrixWorld();
   let HV = 0; for (const m of ch) HV = Math.max(HV, m.scale.y * 1.02);
   const yT = S.y0 + HV + COL_FIL, yB = Math.max(S.y0 - HV - COL_FIL, S === SPHW.thr ? THR_YJ - g.position.y + 0.004 : -1e9),   // (the throat's lower edge no lower than the junction: below it is the gullet)
@@ -3885,7 +3886,7 @@ const _bp = [0, 0], BLB_TU = 0.5 * COL_TU, BLB_TV = 0.5 * COL_TV;          // (t
 const _crm = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3); };
 const _bcap = (du, ds, w, h) => { const q = (du / w) * (du / w) + (ds / h) * (ds / h); return q < 1 ? Math.pow(1 - q, BLB_EXP) : 0; };
 function sphBulbUpdate(S, C, near, lensNear, open) {
-  const B = C.bulb || sphBulbMesh(C), mesh = B.mesh, g = S.ring; C.mesh.visible = false; mesh.visible = g.visible; if (!g.visible) return;
+  const B = C.bulb || sphBulbMesh(C), mesh = B.mesh, g = S.ring; mesh.position.copy(C.mesh.position); mesh.quaternion.copy(C.mesh.quaternion); C.mesh.visible = false; mesh.visible = g.visible; if (!g.visible) return;
   const NA = C.NA, NP = COL_NP, n = C.n, NB = B.NB, NR = B.NR, CP = C.mesh.geometry.attributes.position.array, CR = B.cr, CY = B.cy, RW = C.rw;
   for (let i = 0, o = 0; i < CR.length; i++, o += 3) { CR[i] = Math.hypot(CP[o], CP[o + 2]); CY[i] = CP[o + 1]; }
   const geo = mesh.geometry, Q = geo.attributes.position.array, COLr = geo.attributes.color.array, UV = geo.attributes.uv.array;
