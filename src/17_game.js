@@ -452,6 +452,8 @@ window.__st.dbg.world = { logTop, LOG, LOG_R, LOG_HALF, RIM, PIT, vines, whipVin
   T_ALL: { T_END, T_BLACK, T_AFTER, T_WALK, T_GEAR, T_SEE, T_KNEEL, T_POKE, T_BURST, T_FLEE, T_WHIP, T_LOG, T_TRIP, T_PRONE, T_SLASH, T_WRIST, T_WAIST, T_EDGE, T_HANG, T_ANCHOR, T_POP, T_DEEP, T_HAUL, T_YANK, T_TOOTH, T_BITE, T_BITEHIT, T_LUNGE, T_POV, T_SNAP, T_IN } };   // tools/clip_all.js
 $("b-cine").onclick = () => { setFree(false); };
 $("b-sleeve").textContent = "Sleeve: " + (SLV_ON ? "on" : "off");
+$("b-wave").textContent = "Wave: " + (GUL_LOBES ? "lobes" : "classic");
+$("b-wave").onclick = () => { try { localStorage.setItem("snaptrap-wave", GUL_LOBES ? "classic" : "lobes"); } catch (e) {} location.reload(); };
 $("b-sleeve").onclick = () => { try { localStorage.setItem("snaptrap-sleeve", SLV_ON ? "off" : "on"); } catch (e) {} location.reload(); };
 $("b-follow").onclick = () => { if (S.cam !== "free") setFree(true); setFollow(!orbit.follow); if (!playing && t < endT()) togglePlay(); };
 /* prewarm: a material is compiled, and a mesh's buffers and textures uploaded, the first time it is drawn, so whatever first came into view
