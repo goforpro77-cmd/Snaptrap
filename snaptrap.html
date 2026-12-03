@@ -365,7 +365,7 @@ body[data-style="vhs80"] #stats { background: rgba(11,7,22,.85); border-color: v
     <input type="range" id="scrub" min="0" max="1000" step="1" value="0">
   </div>
   <label for="speed">Speed
-    <input type="range" id="speed" min="0.25" max="1.5" step="0.05" value="0.75" style="width:80px;vertical-align:middle"> <output id="speedv">0.75×</output> <button id="b-sleeve" title="Experimental: the gullet's contact sleeve (muscle rings sealing round her). Reloads the page.">Sleeve: off</button> <button id="b-sph" title="The sphincters: rolling lobes (round 7) or the classic collar (rounds 5-6). Reloads the page.">Sphincters: classic</button> <button id="b-wave" title="The gullet's peristalsis: lobes (rings of lobes, subtle), deep (the lobes read clearly but crease more) or classic (smooth waves). Reloads the page.">Wave: lobes</button>
+    <input type="range" id="speed" min="0.25" max="1.5" step="0.05" value="0.75" style="width:80px;vertical-align:middle"> <output id="speedv">0.75×</output> <button id="b-sleeve" title="Experimental: the gullet's contact sleeve (muscle rings sealing round her). Reloads the page.">Sleeve: off</button> <button id="b-sph" title="The sphincters: rolling lobes (round 7) or the classic collar (rounds 5-6). Reloads the page.">Sphincters: classic</button> <button id="b-wave" title="The gullet's peristalsis: deep (default: rings of plump lobes that swell and clamp), lobes (the same, shallower) or classic (smooth waves). Reloads the page.">Wave: deep</button>
   </label>
   <div id="chapters"></div>
   <div class="camseg" role="group" aria-label="Camera">
@@ -3100,9 +3100,15 @@ const poolYAt = (t) => t >= T_BLACK ? POOL_Y0 + 0.2 : POOL_Y0 + 0.05 * sm(T_CLEN
    (GUL_LEN; GUL_L0 is the length of the old, short gullet that the sculpting was tuned on). */
 const gulPt = (a, s, y) => PIT.clone().addScaledVector(away, a).addScaledVector(side, s).setY(y);
 const GUL_COIL = { a0: -0.9, R: 1.05, y0: -4.9, y1: -6.12, n: 12 };
+/* round 8 (the hood): the tube used to arrive nearly level (-7 to -11 deg) and she drops straight down from the cardia ring's centre, so she
+   went out through its FLOOR: her clamp dragged the last rows 0.7 m down into the chamber round her, a hanging sock. With GUL_DIVE its last
+   ~0.5 m rises a little and then dives into the dome, so the cardia ring (set from the curve below) and its mouth face down into the
+   stomach and she leaves through the mouth */
+const GUL_DIVE = false;   // (tried: a 28 deg dive left the drop at 0.5-0.7 m: her legs hang straight down past the ring and cross the last rows anyway; off)
 const gulletCurve = new THREE.CatmullRomCurve3((() => { const C = GUL_COIL, P = [gulPt(0, 0, -3.55), gulPt(-0.22, 0, -4.3), gulPt(C.a0, 0, C.y0)];
   for (let k = 1; k <= C.n; k++) { const f = k / C.n, th = Math.PI / 2 + 2 * Math.PI * f; P.push(gulPt(C.a0 + C.R * Math.cos(th), -C.R + C.R * Math.sin(th), lerp(C.y0, C.y1, f))); }
-  P.push(gulPt(-2.3, 0, -5.92), STO_TOP.clone().add(new V(0, 0.3, 0))); return P; })(), false, "catmullrom", 0.5);
+  if (GUL_DIVE) P.push(gulPt(-2.3, 0, -5.92), gulPt(-2.68, 0, -5.88), STO_TOP.clone().add(new V(0, 0.2, 0)));   // (round 8: the last ~0.5 m dives into the dome, see GUL_DIVE)
+  else P.push(gulPt(-2.3, 0, -5.92), STO_TOP.clone().add(new V(0, 0.3, 0))); return P; })(), false, "catmullrom", 0.5);
 const GUL_LEN = gulletCurve.getLength(), GUL_L0 = 4.26, GUL_XL = GUL_LEN / GUL_L0;
 /* landmarks along it (metres from the throat): the valve (a thick collar of muscle she is forced through), the side chambers (dead-end pockets
    bulging out of the wall: [metres, bearing round the tube (rad, in the tube's own frame), half-width (rad), half-length (m), depth (x radius)]),
@@ -10291,7 +10297,7 @@ function gulGoals(tt, g) {
 /* the "Wave" button (localStorage snaptrap-wave = "lobes" | "deep" | "classic", then a reload): classic is the round-6 wave (smooth
    travelling Gaussians in the goals, 0.3 deep, no lobed rings); lobes passes wave_check but the lobes are subtle; deep (0.13 + 0.17, pow-1.6
    lobe) reads as discrete swelling rings but creases more on the tube's 24 spokes. The slam is the same in all three */
-const WAVE_MODE = (() => { try { const m = localStorage.getItem("snaptrap-wave"); return m === "classic" || m === "deep" ? m : "lobes"; } catch (e) { return "lobes"; } })();
+const WAVE_MODE = (() => { try { const m = localStorage.getItem("snaptrap-wave"); return m === "classic" || m === "lobes" ? m : "deep"; } catch (e) { return "deep"; } })();   // (round 8: deep is the default: it passes wave_check on the 48-spoke wall)
 const GUL_LOBES = WAVE_MODE !== "classic", WAVE_DEEP = WAVE_MODE === "deep";
 const GUL_LAM = SLV_LAM, GUL_LN = 6, GUL_LD = WAVE_DEEP ? 0.13 : 0.06, GUL_LL = WAVE_DEEP ? 0.17 : 0.035, GUL_LV = 0.852;   // ring spacing, lobes per ring, ring-wide depth, the lobes' extra depth (x the radius), the waves' speed
 const GUL_LK = Math.round(GUL_LEN / GUL_LAM) + 2, GUL_LA = new Float32Array(GUL_LK), GUL_LQ = new Float32Array(3), GUL_LP = new Float32Array(3), GUL_LS = new Float32Array(gulWall.nF);   // per RING (round 8; was per row): its contraction; per fine vertex: its lobe share (the paint)
@@ -14283,7 +14289,7 @@ $("b-sleeve").textContent = "Sleeve: " + (SLV_ON ? "on" : "off");
 $("b-sph").textContent = "Sphincters: " + (SPH_LOBES ? "lobes" : "classic");
 $("b-sph").onclick = () => { try { localStorage.setItem("snaptrap-sph", SPH_LOBES ? "classic" : "lobes"); } catch (e) {} location.reload(); };
 $("b-wave").textContent = "Wave: " + WAVE_MODE;
-$("b-wave").onclick = () => { try { localStorage.setItem("snaptrap-wave", { lobes: "deep", deep: "classic", classic: "lobes" }[WAVE_MODE]); } catch (e) {} location.reload(); };
+$("b-wave").onclick = () => { try { localStorage.setItem("snaptrap-wave", { deep: "lobes", lobes: "classic", classic: "deep" }[WAVE_MODE]); } catch (e) {} location.reload(); };
 $("b-sleeve").onclick = () => { try { localStorage.setItem("snaptrap-sleeve", SLV_ON ? "off" : "on"); } catch (e) {} location.reload(); };
 $("b-follow").onclick = () => { if (S.cam !== "free") setFree(true); setFollow(!orbit.follow); if (!playing && t < endT()) togglePlay(); };
 /* prewarm: a material is compiled, and a mesh's buffers and textures uploaded, the first time it is drawn, so whatever first came into view

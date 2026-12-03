@@ -225,7 +225,7 @@ function gulGoals(tt, g) {
 /* the "Wave" button (localStorage snaptrap-wave = "lobes" | "deep" | "classic", then a reload): classic is the round-6 wave (smooth
    travelling Gaussians in the goals, 0.3 deep, no lobed rings); lobes passes wave_check but the lobes are subtle; deep (0.13 + 0.17, pow-1.6
    lobe) reads as discrete swelling rings but creases more on the tube's 24 spokes. The slam is the same in all three */
-const WAVE_MODE = (() => { try { const m = localStorage.getItem("snaptrap-wave"); return m === "classic" || m === "deep" ? m : "lobes"; } catch (e) { return "lobes"; } })();
+const WAVE_MODE = (() => { try { const m = localStorage.getItem("snaptrap-wave"); return m === "classic" || m === "lobes" ? m : "deep"; } catch (e) { return "deep"; } })();   // (round 8: deep is the default: it passes wave_check on the 48-spoke wall)
 const GUL_LOBES = WAVE_MODE !== "classic", WAVE_DEEP = WAVE_MODE === "deep";
 const GUL_LAM = SLV_LAM, GUL_LN = 6, GUL_LD = WAVE_DEEP ? 0.13 : 0.06, GUL_LL = WAVE_DEEP ? 0.17 : 0.035, GUL_LV = 0.852;   // ring spacing, lobes per ring, ring-wide depth, the lobes' extra depth (x the radius), the waves' speed
 const GUL_LK = Math.round(GUL_LEN / GUL_LAM) + 2, GUL_LA = new Float32Array(GUL_LK), GUL_LQ = new Float32Array(3), GUL_LP = new Float32Array(3), GUL_LS = new Float32Array(gulWall.nF);   // per RING (round 8; was per row): its contraction; per fine vertex: its lobe share (the paint)

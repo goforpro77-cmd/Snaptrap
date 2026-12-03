@@ -1073,6 +1073,33 @@ pool, fernGroups and logMesh).
   readable lobes need more spokes than the tube's 24 / 20 (the sleeve's 48 / 36, or a lobe mesh of their own). (2) The slam's contact is
   ~4 cm from her drawn body at the median, not 5 mm (see above). (3) From the directed lens the crush closes partly over her (it is the
   slam's point, but she is mostly hidden for ~1 s of the hit-stop).
-* **The "Wave" button** (00_page `b-wave`, 17_game; localStorage `snaptrap-wave` = "lobes" (default) | "classic", then a reload;
+* **The "Wave" button** (00_page `b-wave`, 17_game; localStorage `snaptrap-wave` = "deep" (default since round 8) | "lobes" | "classic", then a reload;
   12a `GUL_LOBES`): classic is the round-6 wave (the goals' smooth travelling Gaussians 0.3 deep, no lobed rings). The slam (stage,
   contact, ripple, pose, blink cut) is the same in both. `clip_check --wave classic|lobes`; seek_test reads env `SNAPTRAP_WAVE`.
+
+## Round 8 (session "gullet8"): a finer gullet; deep lobes are the default; the hood (diagnosed, open)
+* **48 spokes detailed / 32 PS1** (07a `GUL_RAD`, was 24 / 20), native in the gullet's grid (no render subdivision): the rows, the cage
+  (8 columns) and every `gulWall.colsF` reader (07d's throat weld and cardia `colR`, 12a's stomach neck `stoNeckLive`, 12a1, 12b, 12d)
+  are unchanged and adapt to the column count. `GUL_SPF` is the ratio to the old count; per-spoke constants scale by it (`GUL_DROP`, the
+  dilation's reach `GUL_DN`, the wrap share `GUL_EW`, the crease blur's passes).
+* On its own the finer wall creased MORE (wave_check lobes 22 -> 129 frames > 100 deg): the 24 spokes had hidden two shape faults.
+  (1) **The bend cap** (`gulF.bcap`, `GUL_BCS`): a side chamber (6.75 m) bulging to 2x the radius toward the coil's bend centre (~1 m
+  radius) folded its rows over each other (138 deg). Each vertex may reach no further out than where its row spacing falls to 40 % of
+  the axis's (curvature averaged over +-8 rows, never below 1.4 x the rest radius), soft (tanh) from 0.6 of it. (2) **The lobe rings
+  blend**: each row took only its NEAREST ring's contraction and lobe phase, so at every ring boundary the depth and the phase stepped (a
+  one-row ridge every 4 rows: the deep lobes' creases, not the spoke count). `GUL_LA` is now per ring; each row sums the three rings round
+  it under their overlapping cos^2 windows (with each ring's roll). Lobes fade out near the throat weld and the cardia's mouth
+  (`gulLobeEnds`).
+* **Wave default = deep** (0.13 + 0.17, pow-1.6 lobe; button cycles deep -> lobes -> classic). wave_check gullet 25.3-42.9, 30 fps x 0.75,
+  detailed, frames > 100 deg: before lobes 22 / deep 242; now lobes 23 / deep 23 (max 107.5, p95 97.8). The rest are the slam's crush at
+  her (8.4 m) and fixed spots far from her (2.2, 9.2-9.4 m), as before.
+* **The slam** (`gulTightField`): each drawn-surface sample now sets the `GUL_TJ` nearest spokes each side (finer spokes than samples left
+  spokes on the capsules' exit, 3-8 cm out), and while `gulTight` is on, the dilation round each ring falls off `1 + GUL_TDROP x tau`
+  times faster and the crease blur runs a quarter of its passes. slam_check (detailed, hold 39.3-39.84, median per frame of the outline
+  gap): o50 41.8 -> 26.4 mm, o25 17.6 -> 13.0 mm, share within 15 mm 0.21 -> 0.30. Not the 20 mm asked.
+* **The hood** (tools/hood_check.js: per frame, how far the last rows hang below rest, drawn vs simulated): the last rows hang up to 0.70 m
+  down (50.8-51.3). The driver is her clamp, not anything after gulPass (drawn = simulated): the row planes are infinite, and her legs
+  (hanging straight down from the cardia ring's centre from ~50.78) and then her body (dropping vertically from it) cross the last rows'
+  planes below the floor, so each floor spoke is pushed out along itself to her; gulFlesh then holds it ~0.1 s after she has gone. A
+  dive of the curve's last ~0.5 m (07a `GUL_DIVE`, off) at 28 deg left it at 0.5-0.7 m; a steeper dive tilts the cardia ring (sph8's) and
+  her hang. Open: either her drop leaves along the ring's axis (10_pose), or the last rows ignore parts of her past the mouth's plane.

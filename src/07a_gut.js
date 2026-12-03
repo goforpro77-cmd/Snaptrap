@@ -13,9 +13,15 @@ const poolYAt = (t) => t >= T_BLACK ? POOL_Y0 + 0.2 : POOL_Y0 + 0.05 * sm(T_CLEN
    (GUL_LEN; GUL_L0 is the length of the old, short gullet that the sculpting was tuned on). */
 const gulPt = (a, s, y) => PIT.clone().addScaledVector(away, a).addScaledVector(side, s).setY(y);
 const GUL_COIL = { a0: -0.9, R: 1.05, y0: -4.9, y1: -6.12, n: 12 };
+/* round 8 (the hood): the tube used to arrive nearly level (-7 to -11 deg) and she drops straight down from the cardia ring's centre, so she
+   went out through its FLOOR: her clamp dragged the last rows 0.7 m down into the chamber round her, a hanging sock. With GUL_DIVE its last
+   ~0.5 m rises a little and then dives into the dome, so the cardia ring (set from the curve below) and its mouth face down into the
+   stomach and she leaves through the mouth */
+const GUL_DIVE = false;   // (tried: a 28 deg dive left the drop at 0.5-0.7 m: her legs hang straight down past the ring and cross the last rows anyway; off)
 const gulletCurve = new THREE.CatmullRomCurve3((() => { const C = GUL_COIL, P = [gulPt(0, 0, -3.55), gulPt(-0.22, 0, -4.3), gulPt(C.a0, 0, C.y0)];
   for (let k = 1; k <= C.n; k++) { const f = k / C.n, th = Math.PI / 2 + 2 * Math.PI * f; P.push(gulPt(C.a0 + C.R * Math.cos(th), -C.R + C.R * Math.sin(th), lerp(C.y0, C.y1, f))); }
-  P.push(gulPt(-2.3, 0, -5.92), STO_TOP.clone().add(new V(0, 0.3, 0))); return P; })(), false, "catmullrom", 0.5);
+  if (GUL_DIVE) P.push(gulPt(-2.3, 0, -5.92), gulPt(-2.68, 0, -5.88), STO_TOP.clone().add(new V(0, 0.2, 0)));   // (round 8: the last ~0.5 m dives into the dome, see GUL_DIVE)
+  else P.push(gulPt(-2.3, 0, -5.92), STO_TOP.clone().add(new V(0, 0.3, 0))); return P; })(), false, "catmullrom", 0.5);
 const GUL_LEN = gulletCurve.getLength(), GUL_L0 = 4.26, GUL_XL = GUL_LEN / GUL_L0;
 /* landmarks along it (metres from the throat): the valve (a thick collar of muscle she is forced through), the side chambers (dead-end pockets
    bulging out of the wall: [metres, bearing round the tube (rad, in the tube's own frame), half-width (rad), half-length (m), depth (x radius)]),

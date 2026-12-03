@@ -455,7 +455,7 @@ $("b-sleeve").textContent = "Sleeve: " + (SLV_ON ? "on" : "off");
 $("b-sph").textContent = "Sphincters: " + (SPH_LOBES ? "lobes" : "classic");
 $("b-sph").onclick = () => { try { localStorage.setItem("snaptrap-sph", SPH_LOBES ? "classic" : "lobes"); } catch (e) {} location.reload(); };
 $("b-wave").textContent = "Wave: " + WAVE_MODE;
-$("b-wave").onclick = () => { try { localStorage.setItem("snaptrap-wave", { lobes: "deep", deep: "classic", classic: "lobes" }[WAVE_MODE]); } catch (e) {} location.reload(); };
+$("b-wave").onclick = () => { try { localStorage.setItem("snaptrap-wave", { deep: "lobes", lobes: "classic", classic: "deep" }[WAVE_MODE]); } catch (e) {} location.reload(); };
 $("b-sleeve").onclick = () => { try { localStorage.setItem("snaptrap-sleeve", SLV_ON ? "off" : "on"); } catch (e) {} location.reload(); };
 $("b-follow").onclick = () => { if (S.cam !== "free") setFree(true); setFollow(!orbit.follow); if (!playing && t < endT()) togglePlay(); };
 /* prewarm: a material is compiled, and a mesh's buffers and textures uploaded, the first time it is drawn, so whatever first came into view
