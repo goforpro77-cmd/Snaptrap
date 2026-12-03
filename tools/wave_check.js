@@ -26,7 +26,7 @@ const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, fp
 for (let i = 0; i < a.length; i++) { const k = a[i].replace(/^--/, ''); opt[k] = a[++i]; }
 const PAGE = `(() => {
   const D = window.__st.dbg, T = D.T, P = D.pump, GUL_LEN = P.GUL_LEN, sd = D.bodySD;
-  const list = () => { const L = [['gul', D.gullet], ['sto', D.stomach]]; const S = window.__sph; if (S && S.thr.collar) L.push(['thr', S.thr.collar.mesh], ['car', S.car.collar.mesh]);
+  const list = () => { const L = [['gul', D.gullet], ['sto', D.stomach]]; const S = window.__sph; if (S && S.thr.collar) L.push(...['thr', 'car'].map((k) => [k, S[k].collar.bulb ? S[k].collar.bulb.mesh : S[k].collar.mesh]));   // (round 8: the bulbs where they are drawn)
     const sl = D.gut.slv && D.gut.slv.slvMesh; if (sl && sl.isMesh) L.push(['slv', sl]); const sh = D.gut.slv && D.gut.slv.slvShell; if (sh && sh.isMesh) L.push(['shl', sh]); return L; };   // (shl: the sleeve's outer side; the gullet's quads under it are degenerate, so no area: left out)
   const topo = new Map(), hist = new Map();
   function world(mesh, out) { mesh.updateMatrixWorld(true); const A = mesh.geometry.attributes.position.array, M = mesh.matrixWorld.elements; if (!out || out.length !== A.length) out = new Float32Array(A.length);
