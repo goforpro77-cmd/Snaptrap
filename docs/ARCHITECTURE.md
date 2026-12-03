@@ -1224,11 +1224,11 @@ The shot list is written up beat by beat in docs/STORYBOARD.md.
   heel out (`ank2Rfree`), and it coils on again (`ank3R`). A grab entry `[limb, t0, t1, again]`: `again` lunges without the wind-up (it
   coiled back into its own wall root). Grabs take hold over 0.55 s and cinch over 0.95 s (classic 0.42 / 0.75). Audio cues and her effort
   voice on each (17_game). Classic: `wrRfree / ank2Rfree / wrR2 / ank3R` = 1e9 (never).
-* **The peak clench** (slow only): `stoPeakAt(t)` (10b) rises from T_RISE + 0.9 over 1.2 s, holds to T_STILL + 0.2, eases off by
+* **The peak clench** (slow only): `stoPeakAt(t)` (10b) rises from T_RISE + 0.5 over 1.2 s (so it peaks while her face is still above the acid, with the re-catches), holds to T_STILL + 0.2, eases off by
   T_BLACK - 0.2. 12a: the wrap's field is worked out a second time with her head, muzzle, ears, hair and upper arms in the set
   (`STO_WRAPH` -> `STO_EXH / STO_EYH`, only while the peak is on) and the wall's wrap offset is blended toward it by the peak, so the
   chamber comes down round her head and shoulders; the sight line's window at her face narrows (`STO_EYE_PK`). `stoTremorAt(t)` ->
-  [phase, amplitude, strength, Hz]: the strain tremor builds from T_RISE + 1.4 over 1.6 s, up to 4.5 mm, its rate gliding 8 -> 13 Hz
+  [phase, amplitude, strength, Hz]: the strain tremor builds from T_RISE + 0.9 over 1.3 s, up to 4.5 mm, its rate gliding 8 -> 13 Hz
   (the phase is the exact integral of the rate, so pure in t). It is added to the DRAWN wall after `stoFlesh` (the spring would smother
   it), outward only (never into her), weighted toward where the wall is clenched in (`STO_OF`), faded out over the acid, not the neck,
   with a broad phase drift across the wall (a shudder through the muscle, not a rigid pulse). Her pose (end of `stomachFight`): set jaw,

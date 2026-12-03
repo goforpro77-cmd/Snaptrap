@@ -57,10 +57,10 @@ function stoPryPush(t) { const B = TNB; if (!STO_PACE) return sm(B.pry0, B.pry0 
   let v = 0; for (const [a, b] of STO_PUSH) v = Math.max(v, sm(B.pry0 + a, B.pry0 + a + 0.35, t) * (1 - sm(B.pry0 + b - 0.03, B.pry0 + b + 0.1, t))); return v; }
 const stoCinchJolt = (t) => !STO_PACE ? 0 : STO_PUSH.reduce((a, p) => a + kick(TNB.pry0 + p[1], 0.18, t), 0);
 /* round 10 (slow pace): the peak of the clench. stoPeakAt 0..1: the chamber closes down over her head and shoulders (12a's wrap takes her
-   head, a window kept at her face) from T_RISE + 0.9 over 1.2 s, held until T_STILL + 0.2, eased off by T_BLACK - 0.2. stoTremorAt(t):
-   the muscle's strain as it reaches its tightest: [phase (rad), amplitude (m), strength 0..1, rate Hz]: a fine tremor, up to 4.5 mm, its
+   head, a window kept at her face) from T_RISE + 0.5 over 1.2 s, held until T_STILL + 0.2, eased off by T_BLACK - 0.2. stoTremorAt(t):
+   the muscle's strain as it reaches its tightest (from T_RISE + 0.9 over 1.3 s): [phase (rad), amplitude (m), strength 0..1, rate Hz]: a fine tremor, up to 4.5 mm, its
    rate gliding from 8 to 13 Hz as it builds (the phase is the rate's exact integral: pure in t, no step). Classic: 0. */
-const STO_PK_A = T_RISE + 0.9, STO_PK_B = T_STILL + 0.2, STO_TR_A = T_RISE + 1.4, STO_TR_D = 1.6;
+const STO_PK_A = T_RISE + 0.5, STO_PK_B = T_STILL + 0.2, STO_TR_A = T_RISE + 0.9, STO_TR_D = 1.3;
 const stoPeakAt = (t) => !STO_PACE ? 0 : sst((t - STO_PK_A) / 1.2) * (1 - sst((t - STO_PK_B) / Math.max(0.3, T_BLACK - 0.2 - STO_PK_B)));
 function stoTremorAt(t) {
   if (!STO_PACE || t < STO_TR_A) return [0, 0, 0, 8];
