@@ -6,7 +6,7 @@
      side      a fixed lens --dist m off her left side (or --az deg round her), aimed at her hips, rendered BARE: only her (and the lights),
                no walls, no post, so limbs inside the creature can be read; a 10 cm grid on her floor plane for slides
    usage: node tools/motion_sheets.js --html snaptrap.html --out DIR --win "9.3,9.9" [--win ...] [--cams directed,follow,side] [--models ps1]
-                                      [--size 400x250] [--cols 6] [--az 90] [--dist 2.4] [--prefix m] [--every 2]
+                                      [--size 400x250] [--cols 6] [--az 90] [--dist 2.4] [--prefix m] [--every 2] [--shots story|classic] [--xray on|off]
    writes DIR/<prefix>_<cam>_<t0>-<t1>.png */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
@@ -21,6 +21,8 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--win') wins.push(a[++i].spli
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: path.join(__dirname, 'vendor/three-r128.min.js'), contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
   if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
+  if (opt.shots) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-shots', m); } catch (e) {} }, opt.shots);   // (--shots story|classic, 14_camera)
+  if (opt.xray) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-xray', m); } catch (e) {} }, opt.xray);   // (--xray on|off, 15b)
   if (opt.sleeve) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-sleeve', m); } catch (e) {} }, opt.sleeve);   // (--sleeve on|off: the gullet's contact sleeve, 12a1)
   await p.goto('file://' + path.resolve(opt.html), { waitUntil: 'domcontentloaded', timeout: 240000 }); await p.waitForFunction(() => window.__st && window.__st.dbg, null, { timeout: 240000 }); await p.waitForTimeout(1000);
   await p.evaluate(`(() => { const s = window.__st; s.start('play'); ${opt.style ? `s.style(${JSON.stringify(opt.style)});` : ''} s.S.hand = 0; s.play(false); document.querySelectorAll('details.panel').forEach((d) => d.open = false); document.body.classList.add('clean'); })()`);

@@ -24,7 +24,12 @@ function dreadCam(t, P) {
   if (reduceMotion || escapeAt !== null) return;
   const cine = S.cam === "cine", inside = inGut(t) && t > T_IN;
   if (cine) { const [z, r] = dreadPunch(t); if (z > 1e-4) { cam.fov = FOV0 * (1 - z); cam.updateProjectionMatrix(); } else if (cam.fov !== FOV0) { cam.fov = FOV0; cam.updateProjectionMatrix(); } if (Math.abs(r) > 1e-4) cam.rotateZ(r * S.hand); }
-  if (inside && (cine || orbit.follow)) {   // handheld, breathing: the operator is in there with her
+  if (cine && SHOTS_MODE === "story" && t > T_BURST && t < T_SNAP - 0.1) {   // storyboard: the chase is handheld too (the operator runs with her), easing out as she is pulled under the lip
+    const pn = clamp(0.5 * (P.fear || 0) + 0.5 * (P.flail || 0), 0.3, 1), a = 0.006 * pn * S.hand * sm(T_BURST, T_BURST + 0.3, t) * (1 - sm(T_LUNGE, T_POV, t));
+    cam.rotateX(a * (Math.sin(t * 2.3) + 0.5 * Math.sin(t * 5.1 + 0.7) + 0.3 * Math.sin(t * 11.9 + 1.9)));
+    cam.rotateY(a * 0.9 * (Math.sin(t * 1.7 + 1.1) + 0.5 * Math.sin(t * 4.4 + 2.2) + 0.3 * Math.sin(t * 13.1 + 0.5)));
+  }
+  if (inside && (orbit.follow || (cine && !(SHOTS_MODE === "story" && STORY_LOCKED.has(curShot(t, P)[0]))))) {   // handheld, breathing (not on the storyboard's locked-off lenses): the operator is in there with her
     const pn = clamp(0.4 * (P.fear || 0) + 0.3 * (P.flail || 0) + 0.3 * gulSq(t), 0, 1), a = (0.004 + 0.007 * pn) * S.hand * (1 - 0.7 * chokeHush(t));
     cam.rotateX(a * (Math.sin(t * 1.9) + 0.45 * Math.sin(t * 4.3 + 1.1) + 0.25 * Math.sin(t * 9.7 + 0.4) * pn));
     cam.rotateY(a * 0.8 * (Math.sin(t * 1.3 + 2.0) + 0.5 * Math.sin(t * 3.7 + 0.3) + 0.25 * Math.sin(t * 11.3 + 1.7) * pn));

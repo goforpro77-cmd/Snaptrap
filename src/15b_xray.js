@@ -1,0 +1,94 @@
+/* ---------- X-ray views (round 9, session "story9"): the camera ignores some walls and not others ----------
+   Used by a few storyboard shots (14_camera.js: a shot's 5th field is its X-ray spec, a function of scene time). Two kinds:
+     cutaway   (mode 1) a soft cone from the lens to a point on her: wall fragments inside it are not drawn (a dithered rim, so the edge is
+               soft), walls beyond her and round her stay solid. A lens out in the earth beside the tube sees her wrapped in it.
+     section   (mode 2) a clip plane through the tube / the chamber (bounded: a slab along the tube or a sphere round the chamber): what is on
+               the lens's side of it inside the bound is not drawn, so the wall's cut edge and its thickness pressed round her show.
+   The cut edges read as tissue, not holes: a "cap" shell (the gullet's and the stomach's own geometry, drawn a few cm out along the normals
+   by a vertex shader, no CPU cost) is drawn only round the cut: in a section its inside (the flesh between the lining and the outer skin) where
+   the plane opens it, in a cutaway an annulus of raw cut flesh round the window; and the lining darkens toward the cut.
+   Nothing here moves a wall or her: the walls' physics, her collision and the lens's clearance are untouched (a lens outside the gut sits
+   > 0.9 m from the tube's axis and outside the chamber, where 12a's lens terms are zero). Pure in scene time: xrayFrame(t) sets uniforms.
+   Toggle: the page's "X-ray" button (localStorage snaptrap-xray = "off", then a reload; on by default). */
+const XRAY_ON = (() => { try { return localStorage.getItem("snaptrap-xray") !== "off"; } catch (e) { return true; } })();
+const XRU = { uXMode: { value: 0 }, uXA: { value: new V() }, uXB: { value: new V() }, uXR: { value: new THREE.Vector3(0.1, 0.45, 1) },   // cone: lens, target, (r at lens, r at target, open 0..1)
+  uXP: { value: new V() }, uXN: { value: new V(1, 0, 0) }, uXT: { value: new V(0, 1, 0) }, uXL: { value: new THREE.Vector3(1, 1, 0.8) },   // section: point, normal (to the lens), axis, (half-length along it, radius off it, open 0..1)
+  uXW: { value: 0.05 }, uXCap: { value: new THREE.Color(0x6e1818) } };
+/* signed "inside the cut" (m): > 0 cut away, < 0 kept; xu is the cone's parameter along lens -> target (the shell keeps the near side only) */
+const XRAY_GLSL = `
+uniform float uXMode; uniform vec3 uXA; uniform vec3 uXB; uniform vec3 uXR; uniform vec3 uXP; uniform vec3 uXN; uniform vec3 uXT; uniform vec3 uXL; uniform float uXW; uniform vec3 uXCap;
+float xrCut(vec3 p, out float xu) {
+  xu = 0.0;
+  if (uXMode < 0.5) return -1.0;
+  if (uXMode < 1.5) { vec3 v = uXB - uXA; float l2 = max(dot(v, v), 1e-6); xu = dot(p - uXA, v) / l2;
+    float r = mix(uXR.x, uXR.y, clamp(xu, 0.0, 1.0)) * uXR.z, d = length(p - uXA - v * clamp(xu, 0.0, 1.0));
+    return min(min(r - d, xu * 4.0), (1.0 - xu) * 0.6); }
+  vec3 q = p - uXP; float a = dot(q, uXT), off = length(q - uXT * a);
+  return min(min(dot(q, uXN) + 0.5 * (1.0 - uXL.z), uXL.x - abs(a)), uXL.y - off);
+}
+float xrBayer(vec2 f) { vec2 q = mod(floor(f), 4.0); float i = q.x + q.y * 4.0;
+  return (i < 0.5 ? 0.0 : i < 1.5 ? 8.0 : i < 2.5 ? 2.0 : i < 3.5 ? 10.0 : i < 4.5 ? 12.0 : i < 5.5 ? 4.0 : i < 6.5 ? 14.0 : i < 7.5 ? 6.0 : i < 8.5 ? 3.0 : i < 9.5 ? 11.0 : i < 10.5 ? 1.0 : i < 11.5 ? 9.0 : i < 12.5 ? 15.0 : i < 13.5 ? 7.0 : i < 14.5 ? 13.0 : 5.0) / 16.0 + 1.0 / 32.0; }
+`;
+/* the wall materials: discard inside the cut (a dithered band uXW wide on its edge in a cutaway, so the window is soft), darken toward it */
+function xrPatch(sh) {
+  if (!sh.fragmentShader.includes("void main() {")) return;
+  Object.assign(sh.uniforms, XRU);
+  sh.vertexShader = "varying vec3 vXrW;\n" + sh.vertexShader.replace(/}\s*$/, "  vXrW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n}");
+  sh.fragmentShader = "varying vec3 vXrW;\n" + XRAY_GLSL + sh.fragmentShader
+    .replace("void main() {", "void main() {\n  float xrU, xrS = xrCut(vXrW, xrU);\n  if (uXMode > 0.5 && xrS > -(uXMode < 1.5 ? uXW : 0.0) * xrBayer(gl_FragCoord.xy)) discard;")
+    .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n  if (uXMode > 0.5) { float xrE = 1.0 - smoothstep(0.0, 2.5 * uXW + 0.02, -xrS); gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.45 + uXCap * 0.12, 0.7 * xrE); }");
+}
+function xrHook(mat) {
+  if (!mat || mat.userData.xr) return; mat.userData.xr = true;
+  const d = Object.getOwnPropertyDescriptor(mat, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(mat, "customProgramCacheKey");
+  if (d && d.get && k && k.get) {                                       // a chainShader material (07 fleshify): wrap its composed hook, keep its setter (ps1, 15_post)
+    Object.defineProperty(mat, "onBeforeCompile", { configurable: true, get: () => { const f = d.get(); return (sh, r) => { f(sh, r); xrPatch(sh); }; }, set: d.set });
+    Object.defineProperty(mat, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => f() + "|xr"; }, set: k.set });
+  } else chainShader(mat, "xr", xrPatch);
+  mat.needsUpdate = true;
+}
+if (XRAY_ON) [gutMat, stomachMat, collarMat, bulbMat, tentMat, pool.material].forEach(xrHook);
+/* the cap: the wall's own geometry drawn XRAY_TH out along its normals, unlit raw flesh, only where the cut opens it (see above) */
+const XRAY_TH = 0.045;
+const xrCapMat = new THREE.ShaderMaterial({
+  uniforms: Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: 1 } }, XRU), side: THREE.DoubleSide, fog: false,
+  vertexShader: `uniform float uTh; uniform float uNs; varying vec3 vW; varying vec3 vN; varying float vF;
+    void main() { vec4 w = modelMatrix * vec4(position, 1.0); vec3 n = normalize(mat3(modelMatrix) * (normal * uNs)); w.xyz += n * uTh; vW = w.xyz; vN = n;
+      vF = sin(dot(position, vec3(31.0, 17.0, 23.0))) * 0.5 + 0.5; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: XRAY_GLSL + `varying vec3 vW; varying vec3 vN; varying float vF;
+    void main() {
+      float xu, s = xrCut(vW, xu); bool outer = dot(vN, cameraPosition - vW) > 0.0;
+      if (uXMode < 0.5) discard;
+      if (uXMode < 1.5) { if (!outer || xu > 1.0 || s > -uXW * xrBayer(gl_FragCoord.xy) || s < -0.07) discard; }   // cutaway: a ring of cut flesh round the window, on the near side
+      else { if (outer || s > 0.0 || s < -0.3) discard; }                                                            // section: the inside of the wall, where the plane opens it
+      float fib = 0.75 + 0.25 * sin(vW.x * 90.0 + vW.y * 70.0 + vF * 6.0) * sin(vW.z * 80.0 - vW.y * 50.0);
+      vec3 c = uXCap * fib * (0.75 + 0.35 * vF);
+      gl_FragColor = vec4(c, 1.0); }`,
+});
+const xrCaps = XRAY_ON ? [gullet, stomach].map((m) => { const c = new THREE.Mesh(m.geometry, xrCapMat);
+  c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1; scene.add(c); return c; }) : [];
+/* the earth round a lens outside the gut: a dark backdrop of packed soil and roots (the sky's fog colour showed there, a blue void) */
+const xrEarth = new THREE.Mesh(new THREE.SphereGeometry(14, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, fog: false, depthWrite: false,
+  vertexShader: "varying vec3 vD; void main() { vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: `varying vec3 vD;
+    float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+    float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+    void main() { float n = 0.55 * n3(vD * 6.0) + 0.3 * n3(vD * 17.0) + 0.15 * n3(vD * 41.0);
+      float root = smoothstep(0.47, 0.5, n3(vD * vec3(3.0, 14.0, 3.0))) * (1.0 - smoothstep(0.5, 0.53, n3(vD * vec3(3.0, 14.0, 3.0))));
+      vec3 c = mix(vec3(0.025, 0.017, 0.012), vec3(0.075, 0.05, 0.035), n) + vec3(0.025, 0.015, 0.008) * root;
+      gl_FragColor = vec4(c * (0.7 + 0.3 * smoothstep(-0.6, 0.4, vD.y)), 1.0); }` }));
+xrEarth.renderOrder = -1; xrEarth.frustumCulled = false; xrEarth.visible = false; scene.add(xrEarth);
+/* per frame (17_game, after the lens is placed): the current directed shot's X-ray spec, or off */
+const XR_OFF = { mode: 0 };
+function xrayFrame(t, P) {
+  let x = XR_OFF;
+  if (XRAY_ON && S.cam === "cine" && escapeAt === null && SHOTS_MODE === "story") { const sh = curShot(t, P); if (sh && sh[4]) x = sh[4]() || XR_OFF; }
+  const U = XRU; U.uXMode.value = x.mode;
+  if (x.mode === 1) { U.uXA.value.copy(x.a); U.uXB.value.copy(x.b); U.uXR.value.set(x.r0, x.r1, x.open); U.uXW.value = x.w || 0.06; }
+  else if (x.mode === 2) { U.uXP.value.copy(x.p); U.uXN.value.copy(x.n).normalize(); U.uXT.value.copy(x.axis).normalize(); U.uXL.value.set(x.len, x.rad, x.open); U.uXW.value = 0.04; }
+  xrEarth.visible = x.mode > 0; if (x.mode > 0) xrEarth.position.copy(cam.position);
+  for (const c of xrCaps) { const m = c.userData.src; c.visible = x.mode > 0 && m.visible; c.position.copy(m.position); c.quaternion.copy(m.quaternion); c.scale.copy(m.scale);
+  }
+  return x.mode;
+}

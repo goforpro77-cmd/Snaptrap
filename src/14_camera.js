@@ -181,7 +181,66 @@ const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last 
   "The drop", "Wide: where she is", "Pounding (her face)", "The grab: her wrist", "The machete", "The stab: it feels that", "Die, just die (her face)", "The walls close in", "The acid rises (wide)",
   "The surface closes (from above)", "Under", "Later: the chamber, flooded", "Aftermath: the lantern", "Aftermath: wide, it waits"]);
 const CLEAR_ONLY = new Set(["Shadow play: the fight at the lip", "Under the lip (her face)", "Please (over the lip)"]);
-function stagedShots(t, P) { const clear = S.staging === "clear"; return shotList(t, P).filter((s) => (clear ? ESSENTIAL.has(s[0]) : !CLEAR_ONLY.has(s[0]))); }
+function stagedShots(t, P) { const clear = S.staging === "clear"; return (SHOTS_MODE === "story" ? storyList(t, P) : shotList(t, P)).filter((s) => (clear ? ESSENTIAL.has(s[0]) || STORY_NEW.has(s[0]) : !CLEAR_ONLY.has(s[0]))); }
+/* ---------- the storyboard (round 9, session "story9"; docs/STORYBOARD.md) ----------
+   "Shots: storyboard" (the default) is the classic list above with a few shots replaced, split or re-timed; "classic" plays shotList exactly
+   (the page's "Shots" button: localStorage snaptrap-shots = "classic", then a reload). Every new shot is keyed to the T_ constants, nothing
+   in the film's timing moves. New kinds of lens: locked-off lenses that wait ahead of her or stay behind as she is carried away (they pan,
+   never travel), from below, and four X-ray shots (15b_xray.js: a shot's 5th field is its X-ray spec) seen from out in the earth beside the
+   tube / the chamber. Without X-ray (the "X-ray" button) the X-ray shots are left out and the classic shots they replaced play instead. */
+const SHOTS_MODE = (() => { try { return localStorage.getItem("snaptrap-shots") === "classic" ? "classic" : "story"; } catch (e) { return "story"; } })();
+const coilC = (y) => gulPt(GUL_COIL.a0, -GUL_COIL.R, y);                  // the coil's axis (it winds round this vertical line)
+const chestAt = (P) => lerp3(P.hip, headW(), 0.6);
+const tubePt = (m) => gcAt(m / GUL_LEN, new V());
+/* a lens out in the earth beside the tube at station m: off the axis along `dir` (unit, ~perpendicular to the tube) by `d` metres */
+function earthLens(m, dir, d, y) { return tubePt(m).addScaledVector(dir, d).add(up(y || 0)); }
+/* the horizontal direction off the tube at m (perpendicular to it) with the most room: the side whose line meets the least of the rest of the
+   gullet within `reach` (the coil's other runs, the throat's leg) */
+const _sideCache = new Map();
+function roomySide(m, reach = 1.6) {
+  const key = Math.round(m * 100); if (_sideCache.has(key)) return _sideCache.get(key).clone();
+  const s = m / GUL_LEN, tn = gulletCurve.getTangentAt(clamp(s, 0, 1)), n = new V(-tn.z, 0, tn.x).normalize(), c = tubePt(m);
+  let best = null, bd = -1;
+  for (const sg of [1, -1]) { let dmin = 9; const dir = n.clone().multiplyScalar(sg);
+    for (let k = 1; k <= 12; k++) { const p = c.clone().addScaledVector(dir, reach * k / 12).add(up(0.15 * k / 12));
+      for (let i = 0; i <= GC_N; i++) { if (Math.abs(i / GC_N * GC_LEN - m) < 1.2) continue; dmin = Math.min(dmin, gcPts[i].distanceTo(p)); } }
+    if (dmin > bd) { bd = dmin; best = dir; } }
+  _sideCache.set(key, best); return best.clone();
+}
+const STORY_LOCKED = new Set(["From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)"]);   // locked-off: no handheld drift (16c)
+function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
+const STORY_NEW = new Set(["From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)"]);
+function storyList(t, P) {
+  const L = shotList(t, P), by = new Map(L.map((s) => [s[0], s])), her = P.hip.clone(), xr = XRAY_ON, out = L.slice();
+  const drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out.splice(i, 1); };
+  const cone = (a, b, t0, r0 = 0.12, r1 = 0.5) => () => ({ mode: 1, a, b, r0, r1, open: sm(t0, t0 + 0.55, t), w: 0.07 });
+  // the throat: from below, in the gullet's first bend, looking straight up the throat: her legs kick down at us, the ring at her ribs
+  { const t0 = T_GULP + 2.62, m = 2.05, lens = gutSafe(tubePt(m).addScaledVector(tubeFrame(m / GUL_LEN).gu, 0.06), t);
+    drop("It takes her (trailing her)"); out.push(["From below: the throat ring", t0, () => [lens.clone(), tubePt(Math.max(0.05, herM(t) - 0.1)).add(up(0.05)), away.clone()], 0]);
+    out.push(["It takes her (trailing her)", T_GULP + 4.4, by.get("It takes her (trailing her)")[2], 0]); }
+  if (xr) {
+    // the shove, from out in the earth beside the coil's first turn: a locked-off lens; the ring behind her drives her on round the bend
+    { const t0 = T_SHOVE - 0.05, m0 = herM(t0), c = tubePt(m0), o = c.clone().sub(coilC(c.y)).setY(0).normalize(), lens = earthLens(m0 + 0.35, o, 1.3, 0.35), ch = chestAt(P);
+      drop("Shoved on"); out.push(["Shoved on (cutaway)", t0, () => [lens.clone(), ch.clone()], 0, cone(lens, ch, t0)]); }
+    // the duct from the coil's heart: a lens on its axis, in the earth, the tube winding round it; she comes round toward us and on past
+    { const t0 = T_DUCT + 0.45, lens = coilC(tubePt(herM(t0)).y + 0.25), ch = chestAt(P);
+      drop("The duct: where it goes"); out.push(["The coil (from its heart)", t0, () => [lens.clone(), ch.clone()], 0, cone(lens, ch, t0, 0.1, 0.48)]); }
+    // the choke, in section: side-on, the near half of the tube cut away along her; the wall's thickness shut round all of her
+    { const t0 = T_CHOKE + 1.1, m0 = herM(t0), n = roomySide(m0), c = tubePt(m0), tn = gulletCurve.getTangentAt(m0 / GUL_LEN), lens = earthLens(m0, n, 1.45, 0.2), ch = chestAt(P);
+      out.push(["The choke (cross-section)", t0, () => [lens.clone(), c.clone().lerp(ch, 0.8)], 0,
+        () => ({ mode: 2, p: c, n, axis: tn, len: 1.2, rad: 0.75, open: sm(t0, t0 + 0.35, t) })]); }
+    // the acid rising, in section: the whole chamber from out in the earth, its near half cut away; the clenched walls, the pool, her in it
+    { const t0 = T_FLOOD + 0.65, lens = STO.clone().addScaledVector(side, 2.85).addScaledVector(away, 0.55).add(up(0.3)), look = STO.clone().lerp(her, 0.55).add(up(-0.15)), n = lens.clone().sub(STO).setY(0).normalize();
+      out.push(["The acid rises (cross-section)", t0, () => [lens.clone(), look.clone()], 0,
+        () => ({ mode: 2, p: STO.clone().addScaledVector(n, Math.max(0, her.clone().sub(STO).dot(n)) + 0.05), n, axis: up(1), len: 1.6, rad: 2.0, open: sm(t0, t0 + 0.4, t) })]); }
+  }
+  // unchoked: the lens stays where she was; it drags her away from us down toward the second mouth
+  drop("Dragged on"); out.push(["Dragged away (held)", T_UNCHOKE - 0.02, () => tubeShot(t, 1.2, 0.22, -0.05, 0.35, true, herS(T_UNCHOKE - 0.02)), 0]);
+  // the cardia from below: low in the chamber under the second mouth, looking straight up at her legs coming through the bulbs
+  { const lens = gutSafe(STO_TOP.clone().add(up(-1.02)).addScaledVector(side, 0.42), t);
+    drop("Forced through (from the stomach)"); out.push(["From below: the bulbs", T_SPHINCTER + 2.6, () => [lens.clone(), STO_TOP.clone().add(up(-0.02)).lerp(her, 0.15)], 0]); }
+  return out.sort((a, b) => a[1] - b[1]);
+}
 /* shadow play: one held take across the whole fight at the lip. Camera inside the petal crown, across the hole from her, a hair above the rim,
    drifting down as she is dragged deeper, so she is always a dark cutout against the lit throat and every pull reads as a change of silhouette. */
 function shadowTake(t, her) {
@@ -204,6 +263,7 @@ function shotBase(t, P) {
   const a = shots[i][2]();
   if (i === shots.length - 1) return a;
   const tb = shots[i + 1][1], blendLen = shots[i + 1][3] !== undefined ? shots[i + 1][3] : 0.9;
+  if (shots[i][4]) return a;                                                // (an X-ray shot's lens is out in the earth: no grab push, which would pull it into the gut)
   if (blendLen <= 0.1) return grabPush(t, a);                               // a hard cut
   const u = sm(tb - blendLen, tb, t);
   if (u <= 0) return grabPush(t, a);
