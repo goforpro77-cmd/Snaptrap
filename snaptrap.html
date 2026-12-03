@@ -396,6 +396,7 @@ function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) /
    Act II THE HUNT       roar, run, whip, log, trip, drag, slash, wrist, waist, the lip
    Act III THE MAW       hang, anchor, pop, haul, yank, fang, bite, lunge, the sky closes
    Act IV  THE SWALLOW   inside, the throat, the gullet, the squeeze, the second mouth, the stomach, the pool, the pounding, the machete, the clench, the dark, aftermath */
+const STO_PACE = (() => { try { return localStorage.getItem("snaptrap-stopace") !== "classic"; } catch (e) { return true; } })();   // "Stomach pace" button
 const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T_KNEEL = 7.2, T_POKE = 8.0, T_TWITCH = 8.15,
       T_BURST = 9.0, T_SCRAMBLE = 9.4, T_FLEE = 9.8, T_WHIP = 10.2, T_LOG = 10.5, T_TRIP = 10.9, T_PRONE = 11.5,
       T_SLASH = 12.3, T_WRIST = 12.8, T_WAIST = 13.1, T_EDGE = 13.6, T_HANG = 14.5, T_ANCHOR = 14.8, T_POP = 15.6, T_DEEP = 15.8,
@@ -426,11 +427,26 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       // from the second mouth on, everything is 9.0 s later than before the labyrinth (it was 30.1 .. 53.4), plus the pacing above
       LAB_X = THROAT_X + RELIEF_X + CHOKE_X + CARDIA_X,
       T_SPHINCTER = 38.3 + LAB_X, T_FALL = 39.1 + LAB_X + CHEW_X, GUT_X = LAB_X + CHEW_X,
-      T_SPLASH = 39.45 + GUT_X, T_POUND = 40.4 + GUT_X, T_STAB = 42.0 + GUT_X, T_CLENCH = 43.3 + GUT_X + STO_X, END_X = GUT_X + STO_X,
-      T_FLOOD = 44.5 + END_X, T_STILL = 47.0 + END_X, T_BLACK = 48.0 + END_X, T_BONES = 48.8 + END_X, T_BONES_END = 52.4 + END_X, T_AFTER = 53.0 + END_X,
+      // the stomach's pace (round 10, "sto10"): each stretch of the stomach is lengthened by its PACE_PK factor (STO_PACE "slow", the
+      // default; "classic" = 1 everywhere restores round 9's timing exactly). Every offset written from a stomach anchor goes through
+      // tsto(T_X, d) (below), so the beats inside a stretch spread with it; durations written as plain numbers (a kick's 0.12 s, a yank's 0.4 s) do not
+      C_SPLASH = 39.45 + GUT_X, C_POUND = 40.4 + GUT_X, C_STAB = 42.0 + GUT_X, C_CLENCH = 43.3 + GUT_X + STO_X,
+      C_FLOOD = 44.5 + GUT_X + STO_X, C_RISE = C_FLOOD + 0.7, C_STILL = 47.0 + GUT_X + STO_X, C_BLACK = 48.0 + GUT_X + STO_X,
+      //                 splash>pound  pound>stab  stab>clench  clench>flood  flood>rise  rise>still  still>black
+      PACE_PK = STO_PACE ? [1, 1.5, 1.2857142857142858, 2.1666666666666665, 2.2857142857142856, 1.6666666666666667, 1.4] : [1, 1, 1, 1, 1, 1, 1],
+      PACE_CA = [C_SPLASH, C_POUND, C_STAB, C_CLENCH, C_FLOOD, C_RISE, C_STILL, C_BLACK],
+      PACE_NA = PACE_CA.reduce((a, c, i) => (a.push(i ? a[i - 1] + (c - PACE_CA[i - 1]) * PACE_PK[i - 1] : c), a), []),
+      PACE_X = PACE_NA[7] - PACE_CA[7],
+      T_SPLASH = PACE_NA[0], T_POUND = PACE_NA[1], T_STAB = PACE_NA[2], T_CLENCH = PACE_NA[3], END_X = GUT_X + STO_X + PACE_X,
+      T_FLOOD = PACE_NA[4], T_STILL = PACE_NA[6], T_BLACK = PACE_NA[7], T_BONES = 48.8 + END_X, T_BONES_END = 52.4 + END_X, T_AFTER = 53.0 + END_X,
       T_CARD = 56.0 + END_X, T_STATS = 58.0 + END_X, T_END = 62.4 + END_X,
       // the clench comes before the flood: the walls seal onto her while the acid is still low (T_CLENCH .. T_RISE), then it rises
-      T_RISE = T_FLOOD + 0.7;
+      T_RISE = PACE_NA[5];
+/* tsto(T_X, d): the scene time d classic seconds after the stomach anchor T_X (T_SPLASH .. T_BLACK), the stretch between anchors applied:
+   piecewise linear through the anchors, identity before T_SPLASH, a plain shift after T_BLACK. tsto(T_X, 0) = T_X. Pure. */
+function stoC(t) { const N = PACE_NA, C = PACE_CA; if (t <= N[0]) return t; for (let i = 1; i < 8; i++) if (t <= N[i]) return C[i - 1] + (t - N[i - 1]) / PACE_PK[i - 1]; return t - PACE_X; }
+function stoN(c) { const N = PACE_NA, C = PACE_CA; if (c <= C[0]) return c; for (let i = 1; i < 8; i++) if (c <= C[i]) return N[i - 1] + (c - C[i - 1]) * PACE_PK[i - 1]; return c + PACE_X; }
+const tsto = (T, d) => d === 0 ? T : stoN(stoC(T) + d);
 const CHAPTERS = [[0, "I", "THE CLEARING"], [T_BURST, "II", "THE HUNT"], [T_EDGE, "III", "THE MAW"], [T_IN, "IV", "THE SWALLOW"], [T_BONES + 0.3, "", "LATER"]];
 const STYLES = {
   obra:      { id: 0,  fog: 0x000000, filter: "nearest" },
@@ -474,7 +490,7 @@ function slowAt(t) {
   if (t >= T_SNAP - 0.35 && t < T_SNAP + 0.12) return 0.3;
   if (t >= T_GULP && t < T_GULP + 0.22) return 0.4;
   if (t >= T_FALL + 0.15 && t < T_SPLASH) return 0.5;
-  if (t >= T_STAB && t < T_STAB + 0.14) return 0.3;
+  if (t >= T_STAB && t < tsto(T_STAB, 0.14)) return 0.3;
   if (t >= T_POV && t < T_POV + 0.3) return 0.45;
   if (t >= T_POP - 0.04 && t < T_POP + 0.2) return 0.3;
   if (t >= T_TOOTH && t < T_TOOTH + 0.12) return 0.18;
@@ -500,10 +516,10 @@ const BARKS = [
   [T_CHOKE + 0.2, T_CHOKE + 0.5, "*glk—*"], [T_UNCHOKE + 0.05, T_UNCHOKE + 0.5, "*gasp*— let me— let me GO—"],
   [T_CARDIA + 0.75, T_CARDIA + 1.05, "*nnngh—*"], [T_SPHINCTER - 0.4, T_SPHINCTER - 0.22, "*hah—*"],
   [T_SPHINCTER - 0.1, T_SPHINCTER + 0.6, "…oh no. Oh no, what is that—"],
-  [T_SPHINCTER + 1.0, T_SPHINCTER + 1.55, "No— it's pulling— it's PULLING me—"], [T_SPHINCTER + 2.05, T_SPHINCTER + 2.35, "*nnngh—*"], [T_SPLASH + 0.45, T_SPLASH + 0.95, "*cough* …no. No no no no."],
-  [T_POUND + 0.2, T_POUND + 0.9, "LET ME OUT— LET ME OUT—"], [T_POUND + 1.0, T_POUND + 1.4, "SOMEBODY—"], [T_STAB - 0.5, T_STAB - 0.1, "…my machete—"], [T_STAB + 0.1, T_STAB + 0.6, "DIE— just DIE—"], [T_STAB + 1.7, T_STAB + 2.35, "…those are bones…"],
-  [T_CLENCH + 0.5, T_CLENCH + 1.4, "…it's getting tighter…"], [T_RISE, T_RISE + 0.5, "What— it's wet— it's RISING—"], [T_RISE + 0.55, T_RISE + 0.9, "It BURNS— it burns, it—"],
-  [T_RISE + 0.92, T_STILL - 0.67, "*gasp*— please— PLEASE—"], [T_STILL - 0.65, T_STILL - 0.25, "…somebody…"], [T_STILL - 0.2, T_STILL + 0.15, "*glk—*"],
+  [T_SPHINCTER + 1.0, T_SPHINCTER + 1.55, "No— it's pulling— it's PULLING me—"], [T_SPHINCTER + 2.05, T_SPHINCTER + 2.35, "*nnngh—*"], [tsto(T_SPLASH, 0.45), tsto(T_SPLASH, 0.95), "*cough* …no. No no no no."],
+  [tsto(T_POUND, 0.2), tsto(T_POUND, 0.9), "LET ME OUT— LET ME OUT—"], [tsto(T_POUND, 1), tsto(T_POUND, 1.4), "SOMEBODY—"], [tsto(T_STAB, -0.5), tsto(T_STAB, -0.1), "…my machete—"], [tsto(T_STAB, 0.1), tsto(T_STAB, 0.6), "DIE— just DIE—"], [tsto(T_STAB, 1.7), tsto(T_STAB, 2.35), "…those are bones…"],
+  [tsto(T_CLENCH, 0.5), tsto(T_CLENCH, 1.4), "…it's getting tighter…"], [T_RISE, tsto(T_RISE, 0.5), "What— it's wet— it's RISING—"], [tsto(T_RISE, 0.55), tsto(T_RISE, 0.9), "It BURNS— it burns, it—"],
+  [tsto(T_RISE, 0.92), tsto(T_STILL, -0.67), "*gasp*— please— PLEASE—"], [tsto(T_STILL, -0.65), tsto(T_STILL, -0.25), "…somebody…"], [tsto(T_STILL, -0.2), tsto(T_STILL, 0.15), "*glk—*"],
 ];
 const ESC_BARKS = [[0.15, 0.9, "GET OFF!"], [4.0, 5.2, "…not today."], [6.4, 7.6, "…not today."]];
 const CLAW_BARKS = [[0.1, 0.8, "RRAAGH—"], [1.5, 2.2, "…ha…"], [3.1, 4.3, "…ha. …ha ha…"], [5.5, 7.0, "…I'm keeping the tooth."]];
@@ -538,7 +554,7 @@ const lerp3 = (a, b, u) => a.clone().lerp(b, u);
    clenches, then slowing to 40 once she is still. beastBeat(t) -> { ph (beats since 0), q (0..1 in this beat), pulse (0..1 swell on the
    lub, a smaller one on the dub) }: 17_game drives the beds, the veins' glow and the lamp's dip with it. */
 const BEAST_DT = 0.01, BEAST_PH = (() => { const n = Math.ceil((T_END + 20) / BEAST_DT), a = new Float32Array(n + 1); let ph = 0;
-  for (let i = 0; i <= n; i++) { a[i] = ph; const t = i * BEAST_DT, bpm = 46 + 12 * sm(T_GULP, T_SLAM, t) + 8 * sm(T_FALL, T_POUND, t) + 8 * sm(T_CLENCH - 0.5, T_CLENCH + 1, t) - 34 * sm(T_STILL, T_BLACK + 1, t); ph += bpm / 60 * BEAST_DT; }
+  for (let i = 0; i <= n; i++) { a[i] = ph; const t = i * BEAST_DT, bpm = 46 + 12 * sm(T_GULP, T_SLAM, t) + 8 * sm(T_FALL, T_POUND, t) + 8 * sm(tsto(T_CLENCH, -0.5), tsto(T_CLENCH, 1), t) - 34 * sm(T_STILL, T_BLACK + 1, t); ph += bpm / 60 * BEAST_DT; }
   return a; })();
 function beastBeat(t) { const x = clamp(t, 0, T_END + 19.9) / BEAST_DT, i = Math.floor(x), ph = BEAST_PH[i] + (BEAST_PH[i + 1] - BEAST_PH[i]) * (x - i), q = ph - Math.floor(ph);
   const lub = Math.exp(-q * 9) * sm(0, 0.03, q), dub = 0.6 * Math.exp(-Math.max(0, q - 0.3) * 10) * sm(0.28, 0.32, q);
@@ -586,7 +602,13 @@ const AU = (() => {
     // her breath: one noise source through a formant that opens on the in-breath; update() works the bellows
     const br = loopN(1, "bandpass", 1200, 1.4), br2 = ctx.createBiquadFilter(); br2.type = "highpass"; br2.frequency.value = 500; br.g.disconnect(); br.g.connect(br2); br2.connect(bus.amb);
     breath = { fl: br.fl, g: br.g, ph: 0 };
-    amb = { cg, dg, wg, churn, wet, hiss, fizz, tn1, tn2, tg }; heart = { g: hb, last: -1, ph: 0 };
+    // round 10: the peak of the clench: the muscle groans and creaks with strain: a low saw growl and a narrow creak, both shuddering at
+    // the wall's tremor rate (update's strain 0..1, strainHz)
+    const gr = ctx.createOscillator(), grf = ctx.createBiquadFilter(), grg = ctx.createGain(); gr.type = "sawtooth"; gr.frequency.value = 33; grf.type = "lowpass"; grf.frequency.value = 140; grf.Q.value = 3; grg.gain.value = 0;
+    gr.connect(grf); grf.connect(grg); grg.connect(bus.amb); gr.start();
+    const crk = loopN(0.22, "bandpass", 380, 9), trLfo = ctx.createOscillator(), trG = ctx.createGain(); trLfo.frequency.value = 9; trG.gain.value = 0; trLfo.connect(trG); trG.connect(grg.gain); trLfo.start();
+    const trG2 = ctx.createGain(); trG2.gain.value = 0; trLfo.connect(trG2); trG2.connect(crk.g.gain);
+    amb = { cg, dg, wg, churn, wet, hiss, fizz, tn1, tn2, tg, gr, grg, crk, trLfo, trG, trG2 }; heart = { g: hb, last: -1, ph: 0 };
     // the score (the VHS '80s style only: update() gets score = 0 otherwise): an analog-synth bed mixed under everything. A detuned saw
     // drone on D with a square sub, through a slowly swept resonant low-pass that opens with the danger; over it a 16th-note arpeggio
     // (D minor, B-flat, C) that comes in, brightens and quickens as she gets into trouble, with a tape-ish echo
@@ -703,7 +725,7 @@ const AU = (() => {
   const glide = (param, v, tc = 0.05) => param.setTargetAtTime(v, ctx.currentTime, tc);
   /* beds, once a frame. panic 0..1 (her face and body: 17_game) drives the heart and the breath; flesh 0..1 the stomach's churn, crush 0..1 the
      wave squeezing down it right now, acid 0..1 the pool's hiss, tension 0..1 the rising tone, muffle 0..1 the ear going under. */
-  function update(dt, { crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, muffle = 0, score: scoreAmt = 0, inside = 0, beast = 0, beastPh = 0, beastPan = 0 }) {
+  function update(dt, { crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, strain = 0, strainHz = 9, muffle = 0, score: scoreAmt = 0, inside = 0, beast = 0, beastPh = 0, beastPan = 0 }) {
     if (!ctx) return;
     master.gain.value += ((S.sound ? S.vol : 0) - master.gain.value) * Math.min(1, dt * 6);
     amb.cg.gain.value = crickets * 0.06; amb.dg.gain.value = drone * 0.35; amb.wg.gain.value = 0.05 + wind * 0.12;
@@ -714,6 +736,8 @@ const AU = (() => {
     glide(amb.churn.g.gain, 0.1 * flesh + 0.3 * crush); glide(amb.churn.fl.frequency, 170 + 260 * crush); glide(amb.wet.g.gain, 0.02 * flesh + 0.14 * crush); glide(amb.wet.fl.frequency, 620 - 360 * crush);
     glide(amb.hiss.g.gain, 0.05 * acid, 0.15); glide(amb.fizz.g.gain, 0.05 * acid * acid, 0.15);
     glide(amb.tg.gain, 0.085 * tension, 0.2); glide(amb.tn1.frequency, 55 * (1 + 0.16 * tension), 0.2); glide(amb.tn2.frequency, 82.9 * (1 + 0.19 * tension), 0.2);   // the fifth creeps sharp as it climbs
+    glide(amb.grg.gain, 0.16 * strain, 0.25); glide(amb.trG.gain, 0.12 * strain, 0.25); glide(amb.crk.g.gain, 0.09 * strain, 0.25); glide(amb.trG2.gain, 0.08 * strain, 0.25);
+    glide(amb.trLfo.frequency, strainHz, 0.1); glide(amb.gr.frequency, 33 + 6 * strain, 0.3); glide(amb.crk.fl.frequency, 330 + 140 * strain, 0.3);
     // heart: phase-accumulated so the rate can change under it; a harder second thump as she panics
     panicS += (panic - panicS) * Math.min(1, dt * 3);
     if (heartAmt > 0.01) { heart.ph += dt * heartRate / 60; if (heart.ph >= 1) { heart.ph %= 1; const t0 = now(), g = heartAmt * (0.42 + 0.2 * panicS);
@@ -3093,7 +3117,7 @@ const STO = PIT.clone().addScaledVector(away, -3.2).setY(-7.3);
 const STO_R = new V(1.55, 1.05, 1.3);
 const STO_TOP = STO.clone().add(new V(0, STO_R.y - 0.08, 0));
 const POOL_Y0 = STO.y - 0.58;
-const poolYAt = (t) => t >= T_BLACK ? POOL_Y0 + 0.2 : POOL_Y0 + 0.05 * sm(T_CLENCH, T_RISE, t) + 1.05 * sm(T_RISE, T_STILL + 0.2, t);   // (low through the clench: it rises after, T_RISE)
+const poolYAt = (t) => t >= T_BLACK ? POOL_Y0 + 0.2 : POOL_Y0 + 0.05 * sm(T_CLENCH, T_RISE, t) + 1.05 * sm(T_RISE, tsto(T_STILL, 0.2), t);   // (low through the clench: it rises after, T_RISE)
 /* the gullet: down from the throat as before, then the labyrinth: one full turn of a descending coil (a ridged duct that winds round under
    the clearing, past side chambers and folds), then on over the stomach's dome to the second mouth. Its points are in the pit's frame
    (toward her camp, across, height); the coil passes ~1.1 m over its own lower run. Everything along it is measured in metres
@@ -3454,7 +3478,7 @@ sbMetric(funWall); sbMetric(gulWall); sbMetric(stoWall, STO_R.x, STO_R.y, STO_R.
 
 /* -- the stomach wall for other chunks (see the top of this file) -- */
 const STO_WALL = { t: null }, _swP = [new V(), new V(), new V(), new V(), new V()], _swA = new V(), _swB = new V();
-const stoClenchAt = (t) => sm(T_CLENCH, T_CLENCH + 1.4, t);
+const stoClenchAt = (t) => sm(T_CLENCH, tsto(T_CLENCH, 1.4), t);
 /* the fine-grid coordinates (fx: column, fy: row) of the rest bearing dir */
 function stoParam(dx, dy, dz, o) {
   const s = stomach.scale, bx = dx / s.x, by = dy / s.y, bz = dz / s.z, l = Math.sqrt(bx * bx + by * by + bz * bz) || 1;
@@ -6671,9 +6695,9 @@ function pulsePose(P, t, tn, gu) {
 function swallowPose(P, t) {
   const P0h = P.hip.clone(), P0p = P.pitch, P0y = P.yaw;
   const slide = sm(T_IN - 0.3, T_IN + 0.7, t), gulp = sm(T_GULP, T_GULP + 0.45, t), s = herS(t);
-  const fall = sm(T_FALL, T_SPLASH, t), land = sm(T_SPLASH, T_SPLASH + 0.5, t), crawl = sm(T_POUND - 0.7, T_POUND - 0.05, t);
-  const pound = sm(T_POUND - 0.05, T_POUND + 0.25, t) * (1 - sm(T_STAB - 0.55, T_STAB - 0.4, t)), grab = sm(T_STAB - 0.5, T_STAB - 0.25, t), stab = sm(T_STAB - 0.1, T_STAB, t), stuck = sm(T_STAB + 0.1, T_STAB + 0.5, t);
-  const clench = sm(T_CLENCH, T_CLENCH + 1.4, t), still = sm(T_STILL - 0.6, T_STILL + 0.7, t), sq = pulse(T_SQUEEZE, 1.0, t);
+  const fall = sm(T_FALL, T_SPLASH, t), land = sm(T_SPLASH, tsto(T_SPLASH, 0.5), t), crawl = sm(tsto(T_POUND, -0.7), tsto(T_POUND, -0.05), t);
+  const pound = sm(tsto(T_POUND, -0.05), tsto(T_POUND, 0.25), t) * (1 - sm(tsto(T_STAB, -0.55), tsto(T_STAB, -0.4), t)), grab = sm(tsto(T_STAB, -0.5), tsto(T_STAB, -0.25), t), stab = sm(tsto(T_STAB, -0.1), T_STAB, t), stuck = sm(tsto(T_STAB, 0.1), tsto(T_STAB, 0.5), t);
+  const clench = sm(T_CLENCH, tsto(T_CLENCH, 1.4), t), still = sm(tsto(T_STILL, -0.6), tsto(T_STILL, 0.7), t), sq = pulse(T_SQUEEZE, 1.0, t);
   const throat = PIT.clone().setY(-3.05).addScaledVector(away, 0.2), poolY = poolYAt(t);
   P.ikL = P.ikR = null; P.twist = 0; P.ear = -1; P.fear = 1; P.crouchKnee = 0; P.flail = 1; P.tailBase = 1.6;
   if (t < T_GULP + 0.45) {                                                 // she slides off the wall onto her back at the bottom, head up the slope, eyes on the shut jaws; then the floor opens
@@ -6773,7 +6797,7 @@ function swallowPose(P, t) {
   const top = gulletCurve.getPointAt(1), dTop = gulletCurve.getTangentAt(0.98).negate();
   const shrink = 1 - 0.2 * clench;
   const landP = STO.clone().addScaledVector(away, 0.18).setY(POOL_Y0 + 0.42), wallP = STO.clone().addScaledVector(away, -0.72 * shrink).addScaledVector(side, 0.05).setY(POOL_Y0 + 0.56);
-  const flood = sm(T_RISE, T_RISE + 0.9, t), under = sm(T_STILL - 1.0, T_STILL - 0.2, t);
+  const flood = sm(T_RISE, tsto(T_RISE, 0.9), t), under = sm(tsto(T_STILL, -1), tsto(T_STILL, -0.2), t);
   P.hip.copy(top).lerp(landP, fall); P.hip.y = lerp(top.y, landP.y, fall * fall); P.hip.lerp(wallP, crawl);
   const Qf = {}; orientAlong(Qf, dTop, true);
   const kneelYaw = awayYaw + Math.PI;
@@ -6782,7 +6806,7 @@ function swallowPose(P, t) {
   P.tailBase = lerp(0.35, 1.6, fall);
   P.lHip = lerp(-0.1, -1.45, fall); P.rHip = lerp(-0.1, -1.35, fall); P.lKnee = lerp(0.2, 2.0, fall); P.rKnee = lerp(0.2, 2.05, fall);
   P.lHip = lerp(P.lHip, -1.6, crawl); P.rHip = lerp(P.rHip, -1.55, crawl); P.lKnee = lerp(P.lKnee, 2.25, crawl); P.rKnee = lerp(P.rKnee, 2.2, crawl);
-  const cr = t * 9, crawlAmt = crawl * (1 - sm(T_POUND - 0.1, T_POUND, t));
+  const cr = t * 9, crawlAmt = crawl * (1 - sm(tsto(T_POUND, -0.1), T_POUND, t));
   P.lHip += 0.35 * Math.sin(cr) * crawlAmt; P.rHip -= 0.35 * Math.sin(cr) * crawlAmt;
   P.lSh = [lerp(-2.9, -1.55, fall) + 0.5 * Math.sin(cr) * crawlAmt, lerp(0.5, 0.35, fall)]; P.rSh = [lerp(-2.9, -1.55, fall) - 0.5 * Math.sin(cr) * crawlAmt, lerp(-0.5, -0.35, fall)]; P.lEl = P.rEl = lerp(-0.2, -0.25, fall);
   const cough = land * (1 - crawl) * Math.max(0, Math.sin(t * 9)); P.spine = 0.25 * cough + 0.1 * land; P.headX = lerp(-0.6, 0.45, fall) - 0.5 * cough + 0.3 * Math.sin(t * 2.5) * land * (1 - crawl);
@@ -6817,7 +6841,7 @@ function swallowPose(P, t) {
     P.rSh = [lerp(P.rSh[0], -1.4, grab), lerp(P.rSh[1], -0.5, grab)]; P.rEl = lerp(P.rEl, -0.3, grab);
   }
   if (stab > 0) {                                                          // the stab: everything she has, into the wall; the wall takes the blade and keeps it
-    const g0 = P.ikL; P.ikL = { p: STAB_PT.clone().addScaledVector(away, 0.28 + 0.12 * stuck), w: stab * (1 - sm(T_CLENCH + 0.2, T_CLENCH + 1.0, t)), hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.3) };
+    const g0 = P.ikL; P.ikL = { p: STAB_PT.clone().addScaledVector(away, 0.28 + 0.12 * stuck), w: stab * (1 - sm(tsto(T_CLENCH, 0.2), tsto(T_CLENCH, 1), t)), hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.3) };
     if (g0 && g0.w > 0) {                                                  // from the grab straight into the stab, no drop
       const u = P.ikL.w / (P.ikL.w + g0.w); P.ikL.p = g0.p.clone().lerp(P.ikL.p, u); P.ikL.w = Math.max(grab, P.ikL.w);   // (max(g0.w, w) dipped to 0.5 mid-way)
       P.ikL.hint = g0.hint.clone().multiplyScalar(Math.cos(Math.PI * u)).add(new V(0, 0.95 * Math.sin(Math.PI * u), 0));   // the elbow comes up and over, not flipped from one side to the other in a frame (the hints are opposite)
@@ -6828,8 +6852,8 @@ function swallowPose(P, t) {
   }
   // the quiet before the clench (STO_X): still hanging on the handle, she takes in where she is: up at the dome, round the walls, down at
   // the bones in the acid; breathing hard, nothing moving yet
-  const tk = sm(T_STAB + 0.8, T_STAB + 1.1, t) * (1 - sm(T_CLENCH - 0.35, T_CLENCH - 0.05, t));
-  if (tk > 0) { const ph = clamp((t - T_STAB - 0.8) / Math.max(0.5, T_CLENCH - T_STAB - 1.1), 0, 1), br = Math.sin(t * 2.8);
+  const tk = sm(tsto(T_STAB, 0.8), tsto(T_STAB, 1.1), t) * (1 - sm(tsto(T_CLENCH, -0.35), tsto(T_CLENCH, -0.05), t));
+  if (tk > 0) { const ph = clamp((t - tsto(T_STAB, 0.8)) / Math.max(0.5, T_CLENCH - tsto(T_STAB, 1.1)), 0, 1), br = Math.sin(t * 2.8);
     P.headX = lerp(P.headX, lerp(-0.6, 0.5, sm(0.3, 0.75, ph)) + 0.03 * br, tk); P.headY = lerp(P.headY, lerp(-0.6, 0.8, sm(0.05, 0.6, ph)) + 0.08 * afbm(t * 1.4, 109), tk);
     P.spine = lerp(P.spine, 0.12 + 0.05 * br, tk); P.mouth = lerp(P.mouth, 0.45 + 0.15 * br, tk); P.squint = lerp(P.squint, 0.15, tk); P.twist = lerp(P.twist, 0.25 * Math.sin(Math.PI * ph), tk); }
   if (clench > 0) {                                                        // the walls come in and she goes quiet; then the acid comes up and she climbs for air
@@ -6848,7 +6872,7 @@ function swallowPose(P, t) {
       P.lSh = [lerp(P.lSh[0], -2.7 + 0.35 * climb, fl), lerp(P.lSh[1], 0.25, fl)]; P.rSh = [lerp(P.rSh[0], -2.7 - 0.35 * climb, fl), lerp(P.rSh[1], -0.25, fl)]; P.lEl = lerp(P.lEl, -0.6, fl); P.rEl = lerp(P.rEl, -0.6, fl);
       P.lKnee = lerp(P.lKnee, 2.2, fl); P.rKnee = lerp(P.rKnee, 2.2, fl); P.lHip = lerp(P.lHip, -1.5, fl); P.rHip = lerp(P.rHip, -1.5, fl);
       P.fear = lerp(P.fear, 1, fl); P.flail = lerp(P.flail, 1, fl); P.ear = lerp(P.ear, -1, fl); P.clawL = P.clawR = fl;   // (claws hooked into the wall)
-      const gone = sm(T_STILL - 0.2, T_STILL + 0.8, t);                     // under: everything lets go, slowly, and she settles to the floor
+      const gone = sm(tsto(T_STILL, -0.2), tsto(T_STILL, 0.8), t);                     // under: everything lets go, slowly, and she settles to the floor
       P.hip.y = lerp(P.hip.y, POOL_Y0 + 0.22, gone); P.pitch = lerp(P.pitch, 0.9, gone); P.headX = lerp(P.headX, 0.7, gone); P.mouth = lerp(P.mouth, 0.1, gone); P.squint = lerp(P.squint, 1, gone);
       P.lSh = [lerp(P.lSh[0], -0.6, gone), lerp(P.lSh[1], 0.3, gone)]; P.rSh = [lerp(P.rSh[0], -0.6, gone), lerp(P.rSh[1], -0.3, gone)]; P.lEl = lerp(P.lEl, -0.1, gone); P.rEl = lerp(P.rEl, -0.1, gone);
       P.flail = lerp(P.flail, 0.1, gone); P.fear = lerp(P.fear, 0.3, gone); P.spine = lerp(P.spine, 0.2, gone); P.roll = 0.25 * gone * Math.sin(t * 0.8);
@@ -7596,7 +7620,8 @@ function selfPass(P, t) {
 const sst = (u) => { u = clamp(u, 0, 1); return u * u * u * (u * (u * 6 - 15) + 10); };   // smootherstep: zero slope and curvature at both ends
 // (round 9, "Pulses: hit": each wave hits (0.18 s), lingers (0.5 s), lets go (0.3 s) and she gets ~0.17 s of breath before the next; the
 // period and so every cue on it are unchanged. Steady: the round-8 swell (0.42 / 0.3 / the rest of the period to let go))
-const STO_CP = 1.15, STO_C0 = T_CLENCH + 0.35, STO_BUILD = PULSE_HIT ? 0.18 : 0.42, STO_HOLD = PULSE_HIT ? 0.5 : 0.3, STO_REL = PULSE_HIT ? 0.3 : STO_CP - STO_BUILD - STO_HOLD;
+// (round 10, STO_PACE slow: the waves are slower and heavier: a 1.55 s period, each hit builds over 0.3 s, lingers 0.72 s, lets go over 0.38 s)
+const STO_CP = STO_PACE ? 1.55 : 1.15, STO_C0 = tsto(T_CLENCH, 0.35), STO_BUILD = PULSE_HIT ? (STO_PACE ? 0.3 : 0.18) : 0.42 * STO_CP / 1.15, STO_HOLD = PULSE_HIT ? (STO_PACE ? 0.72 : 0.5) : 0.3 * STO_CP / 1.15, STO_REL = PULSE_HIT ? (STO_PACE ? 0.38 : 0.3) : STO_CP - STO_BUILD - STO_HOLD;
 /* one crushing wave's envelope at scene time tt for a row at latitude lat (1 top .. 0 bottom): 0 .. 1 (the hold) .. 0 */
 function stoWave(tt, lat) {
   const tau = tt - STO_C0 - 0.25 * (1 - lat) + STO_BUILD; if (tau <= 0) return 0;
@@ -7612,22 +7637,48 @@ function stoShoveRaw(t) { if (!PULSE_HIT) return [0, 0]; const tau = t - STO_C0 
     v += sg * e * STO_SHOVE * (0.85 + 0.3 * (0.5 + 0.5 * Math.sin(n * 2.7))); h = Math.max(h, x < STO_BUILD + STO_HOLD + 0.1 ? e : 0); }
   const env = stoCrushEnv(t); return [v * env, h * env]; }
 const stoShove = (t) => stoShoveRaw(t)[0], stoShoveHard = (t) => stoShoveRaw(t)[1];
-const stoCrushEnv = (tt) => stoClenchAt(tt) * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, tt));
+const stoCrushEnv = (tt) => stoClenchAt(tt) * (1 - sm(tsto(T_STILL, -0.3), tsto(T_STILL, 0.6), tt));
 /* the crushing hold she is in (0 .. 1 in each hold of a wave, at her middle's latitude): she is folded into a tight curl in it (stoCurl) */
 const stoHoldAt = (tt) => stoWave(tt, 0.5) * stoCrushEnv(tt);
 const TNB = {
-  emerge: T_SPLASH + 0.1,
-  grabR: T_POUND + 0.7, cutLunge: T_STAB - 0.5, cut: T_STAB - 0.03, letGo: T_STAB + 0.04,
-  ankL: T_CLENCH + 0.1, ankR: T_CLENCH + 0.22, yank1: T_CLENCH + 0.4, waist: T_CLENCH + 0.55, slip: T_CLENCH + 0.75,
-  roll0: T_CLENCH + 0.85, roll1: T_CLENCH + 1.2, kickFree: T_CLENCH + 0.8, sit0: T_CLENCH + 1.08, sit1: T_CLENCH + 1.42,
-  pry0: T_FLOOD, pry1: T_FLOOD + 0.75, wrR: T_FLOOD + 0.25, ank2R: T_FLOOD + 0.45, wrL: T_FLOOD + 0.8, ank2L: T_FLOOD + 0.95,
-  strain0: T_FLOOD + 0.9, under0: T_STILL - 0.65, under1: T_STILL + 0.05, end: T_BLACK + 0.4,
+  emerge: tsto(T_SPLASH, 0.1),
+  grabR: tsto(T_POUND, 0.7), cutLunge: tsto(T_STAB, -0.5), cut: tsto(T_STAB, -0.03), letGo: tsto(T_STAB, 0.04),
+  ankL: tsto(T_CLENCH, 0.1), ankR: tsto(T_CLENCH, 0.22), yank1: tsto(T_CLENCH, 0.4), waist: tsto(T_CLENCH, 0.55), slip: tsto(T_CLENCH, 0.75),
+  roll0: tsto(T_CLENCH, 0.85), roll1: tsto(T_CLENCH, 1.2), kickFree: tsto(T_CLENCH, 0.8), sit0: tsto(T_CLENCH, 1.08), sit1: tsto(T_CLENCH, 1.42),
+  pry0: T_FLOOD, pry1: tsto(T_FLOOD, 0.75), wrR: tsto(T_FLOOD, 0.25), ank2R: tsto(T_FLOOD, 0.45), wrL: tsto(T_FLOOD, 0.8), ank2L: tsto(T_FLOOD, 0.95),
+  strain0: tsto(T_FLOOD, 0.9), under0: tsto(T_STILL, -0.65), under1: tsto(T_STILL, 0.05), end: T_BLACK + 0.4,
+  wrRfree: 1e9, ank2Rfree: 1e9, wrR2: 1e9, ank3R: 1e9,
 };
+/* round 10 (STO_PACE slow): the binding is a wrestle. She pries at the waist coil in two shoves and it cinches back down on her after
+   each (stoPryPush); B takes her right wrist, she hauls it in and tears it free, and B comes back for it; L1 takes her right ankle, she
+   kicks it loose, and it coils on again. Everything else as before, on the slower clock. Classic: these beats never come (1e9). */
+if (STO_PACE) Object.assign(TNB, {
+  pry0: T_FLOOD, pry1: T_FLOOD + 1.7, wrR: T_FLOOD + 1.0, ank2R: T_FLOOD + 1.25, wrRfree: T_RISE + 0.1, wrL: T_RISE + 0.35, ank2Rfree: T_RISE + 0.6,
+  ank2L: T_RISE + 0.85, wrR2: T_RISE + 1.6, ank3R: T_RISE + 2.05, strain0: T_RISE + 0.5, under0: T_STILL - 0.75, under1: T_STILL + 0.07,
+});
+/* her two shoves against the waist coil (0..1: she gets her hands under it and pushes; it rises over 0.35 s, holds, and the coil snaps
+   back down on her over 0.13 s) and the jolt of each cinch; classic: the old single pry (one long push) */
+const STO_PUSH = [[0, 0.6], [0.85, 1.45]];
+function stoPryPush(t) { const B = TNB; if (!STO_PACE) return sm(B.pry0, B.pry0 + 0.12, t) * (1 - sm(B.pry1 - 0.1, B.pry1, t));
+  let v = 0; for (const [a, b] of STO_PUSH) v = Math.max(v, sm(B.pry0 + a, B.pry0 + a + 0.35, t) * (1 - sm(B.pry0 + b - 0.03, B.pry0 + b + 0.1, t))); return v; }
+const stoCinchJolt = (t) => !STO_PACE ? 0 : STO_PUSH.reduce((a, p) => a + kick(TNB.pry0 + p[1], 0.18, t), 0);
+/* round 10 (slow pace): the peak of the clench. stoPeakAt 0..1: the chamber closes down over her head and shoulders (12a's wrap takes her
+   head, a window kept at her face) from T_RISE + 0.9 over 1.2 s, held until T_STILL + 0.2, eased off by T_BLACK - 0.2. stoTremorAt(t):
+   the muscle's strain as it reaches its tightest: [phase (rad), amplitude (m), strength 0..1, rate Hz]: a fine tremor, up to 4.5 mm, its
+   rate gliding from 8 to 13 Hz as it builds (the phase is the rate's exact integral: pure in t, no step). Classic: 0. */
+const STO_PK_A = T_RISE + 0.9, STO_PK_B = T_STILL + 0.2, STO_TR_A = T_RISE + 1.4, STO_TR_D = 1.6;
+const stoPeakAt = (t) => !STO_PACE ? 0 : sst((t - STO_PK_A) / 1.2) * (1 - sst((t - STO_PK_B) / Math.max(0.3, T_BLACK - 0.2 - STO_PK_B)));
+function stoTremorAt(t) {
+  if (!STO_PACE || t < STO_TR_A) return [0, 0, 0, 8];
+  const u = clamp((t - STO_TR_A) / STO_TR_D, 0, 1), s1 = sst(u), I = STO_TR_D * (u * u * u * u * (u * (u - 3) + 2.5)) + Math.max(0, t - STO_TR_A - STO_TR_D);   // (the integral of s1 from STO_TR_A)
+  const ph = 2 * Math.PI * (8 * (t - STO_TR_A) + 5 * I), k = s1 * stoPeakAt(t);
+  return [ph, 0.0045 * k, k, 8 + 5 * s1];
+}
 const TN_DIRS = { A: [-0.55, -1.0, 0.55], B: [-0.95, 0.8, 0.5], C: [-1.0, 0.42, 0.5], W: [-0.6, -0.5, -0.85], L1: [0.9, 0.38, -0.62], L2: [0.9, -0.32, -0.62] };
 const TN_DIR = {}; for (const k in TN_DIRS) { const d = TN_DIRS[k]; TN_DIR[k] = new V().addScaledVector(away, d[0]).addScaledVector(side, d[1]).setY(d[2]).normalize(); }
 /* where a tentacle is rooted, analytically (the chamber's ellipsoid less its folds, closing with the clench): what the pose pulls toward */
 function tnRootAt(k, t, out = new V()) {
-  const c = sm(T_CLENCH, T_CLENCH + 1.4, t), kx = 1 - 0.2 * c, ky = 1 - 0.12 * c, d = TN_DIR[k];
+  const c = sm(T_CLENCH, tsto(T_CLENCH, 1.4), t), kx = 1 - 0.2 * c, ky = 1 - 0.12 * c, d = TN_DIR[k];
   return out.copy(STO).addScaledVector(d, 0.9 / Math.hypot(d.x / (STO_R.x * kx), d.y / (STO_R.y * ky), d.z / (STO_R.z * kx)));
 }
 const stoPt = (a, s, y) => STO.clone().addScaledVector(away, a).addScaledVector(side, s).setY(y);
@@ -7677,7 +7728,7 @@ function stoHeavyAt(t) {
   const a = get(k), b = get(k + 1), d = { hip: a.hip.clone().lerp(b.hip, u), yaw: lerp(a.yaw, b.yaw, u) }; for (const f of HV_F) d[f] = lerp(a[f], b[f], u); return d;
 }
 function stoHeavy(P, t) {
-  const w = sm(T_CLENCH, T_CLENCH + 0.25, t); if (w <= 0) return;
+  const w = sm(T_CLENCH, tsto(T_CLENCH, 0.25), t); if (w <= 0) return;
   const d = stoHeavyAt(t); P.hip.addScaledVector(d.hip, w); P.yaw += w * d.yaw; for (const f of HV_F) P[f] = (P[f] || 0) + w * d[f];
 }
 /* how tightly she is curled (0..1): from the roll on, half curled between the holds (she struggles out of it), balled up tight in each,
@@ -7689,7 +7740,7 @@ function stomachFight(P, t, trunkOnly = false) {
   const B = TNB, N = (f, s) => afbm(t * f, s), up = _Y;
   const mixA = (a, b, w) => [lerp(a[0], b[0], w), lerp(a[1], b[1], w)];
   // ---- the first lashes: she flinches from them
-  { const f1 = kick(B.emerge + 0.62, 0.12, t), f2 = kick(T_POUND + 0.32, 0.1, t);
+  { const f1 = kick(B.emerge + 0.62, 0.12, t), f2 = kick(tsto(T_POUND, 0.32), 0.1, t);
     P.spine += 0.12 * f1 + 0.08 * f2; P.headX -= 0.2 * f1; P.headY += 0.45 * f1 - 0.5 * f2; P.roll += 0.08 * f1 - 0.06 * f2; P.squint = Math.max(P.squint, 0.7 * Math.max(f1, f2)); }
   // ---- A has her right wrist: the arm is hauled back off the wall, her shoulders come round with it, she hauls against it
   const wB = sm(B.grabR + 0.03, B.grabR + 0.2, t) * (1 - sm(B.letGo, B.letGo + 0.26, t));
@@ -7704,19 +7755,21 @@ function stomachFight(P, t, trunkOnly = false) {
     P.ikR = { p: tnPull(P, 1, "A", t, h), w: wB, hint: new V(0, -0.9, 0).addScaledVector(away, 0.5) };
   }
   // ---- the swing: the blade comes round in an arc (through C) rather than straight to the wall
-  if (P.ikL && t > T_STAB - 0.12 && t < T_STAB + 0.05) { const u = sm(T_STAB - 0.1, T_STAB, t); P.ikL.p = P.ikL.p.clone().addScaledVector(up, 0.13 * Math.sin(Math.PI * u)).addScaledVector(side, 0.1 * Math.sin(Math.PI * u)); }
-  { const fl = kick(B.cutLunge + 0.2, 0.12, t) * (1 - sm(T_STAB - 0.15, T_STAB - 0.05, t)); P.headX += 0.18 * fl; P.spine += 0.1 * fl; }   // she ducks from the lunge
+  if (P.ikL && t > tsto(T_STAB, -0.12) && t < tsto(T_STAB, 0.05)) { const u = sm(tsto(T_STAB, -0.1), T_STAB, t); P.ikL.p = P.ikL.p.clone().addScaledVector(up, 0.13 * Math.sin(Math.PI * u)).addScaledVector(side, 0.1 * Math.sin(Math.PI * u)); }
+  { const fl = kick(B.cutLunge + 0.2, 0.12, t) * (1 - sm(tsto(T_STAB, -0.15), tsto(T_STAB, -0.05), t)); P.headX += 0.18 * fl; P.spine += 0.1 * fl; }   // she ducks from the lunge
   if (t < T_CLENCH) return P;                                              // (also the trunk-only evaluation before the clench)
   // ---- the clench: caught by the ankles, hauled off the wall, torn off the handle, rolled over, held and drawn under
   const y1 = sm(B.yank1, B.yank1 + 0.4, t), y2 = sm(B.slip, B.slip + 0.42, t), rl = sm(B.roll0, B.roll1, t), sit = sm(B.sit0, B.sit1, t);   // (yanks over 0.4 s: hauled, not flicked)
-  const pry = sm(B.pry0, B.pry0 + 0.12, t) * (1 - sm(B.pry1 - 0.1, B.pry1, t)), gR = sm(B.wrR, B.wrR + 0.2, t), gL = sm(B.wrL, B.wrL + 0.25, t);
-  const under = sm(B.under0, B.under1, t), strain = sm(B.strain0, B.strain0 + 0.6, t) * (1 - under), limp = sm(T_STILL - 0.1, T_STILL + 0.6, t);
+  const pry = stoPryPush(t), cj = stoCinchJolt(t), gL = sm(B.wrL, B.wrL + 0.25, t);
+  const gR = Math.max(sm(B.wrR, B.wrR + (STO_PACE ? 0.25 : 0.2), t) * (1 - sm(B.wrRfree, B.wrRfree + 0.2, t)), sm(B.wrR2, B.wrR2 + 0.25, t));   // (torn free, then caught again)
+  const tear = kick(B.wrRfree, 0.2, t), kickOff = kick(B.ank2Rfree, 0.2, t), reR = kick(B.wrR2, 0.16, t);
+  const under = sm(B.under0, B.under1, t), strain = sm(B.strain0, B.strain0 + 0.6, t) * (1 - under), limp = sm(tsto(T_STILL, -0.1), tsto(T_STILL, 0.6), t);
   const held = 1 - sm(B.slip - 0.03, B.slip + 0.07, t), jolt1 = kick(B.yank1, 0.12, t), jolt2 = kick(B.slip, 0.14, t);
   // the handle: both hands on it from the stab until she is torn off; then reaching for it as she slides away
   if (t < B.roll1) {
     const reach = (1 - held) * 0.8 * (1 - sm(B.roll0 + 0.03, B.roll0 + 0.2, t)), w = Math.max(held, reach), base = P.ikL && P.ikL.w > 0 ? P.ikL : null;
-    const p = TN_HANDLE.clone(); if (base) p.lerp(base.p, clamp(1 - sm(T_CLENCH, T_CLENCH + 0.25, t), 0, 1));
-    P.ikL = { p, w: Math.max(w, base ? base.w * (1 - sm(T_CLENCH, T_CLENCH + 0.25, t)) : 0), hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.3) };
+    const p = TN_HANDLE.clone(); if (base) p.lerp(base.p, clamp(1 - sm(T_CLENCH, tsto(T_CLENCH, 0.25), t), 0, 1));
+    P.ikL = { p, w: Math.max(w, base ? base.w * (1 - sm(T_CLENCH, tsto(T_CLENCH, 0.25), t)) : 0), hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.3) };
     const wr = sm(B.ankL + 0.1, B.yank1, t) * Math.max(held, reach * 0.7);
     if (wr > 0) P.ikR = { p: TN_HANDLE.clone().addScaledVector(up, 0.075).addScaledVector(side, -0.03), w: wr, hint: side.clone().multiplyScalar(0.9).addScaledVector(away, 0.3) };
   }
@@ -7733,11 +7786,11 @@ function stomachFight(P, t, trunkOnly = false) {
     P.hip.lerp(h1, y1).lerp(h2, y2);
     P.hip.y += y1 * (0.24 * sm(B.strain0 - 0.2, B.strain0 + 0.8, t) * (1 - under) - 0.05 * limp + 0.02 * N(2.1, 62) * (1 - limp) - 0.04 * jolt1 - 0.05 * jolt2);   // (x y1: these came on in one frame)
     P.hip.addScaledVector(away, y1 * (0.05 * jolt1 + 0.06 * jolt2 - 0.07 * under + 0.015 * N(1.7, 63))).addScaledVector(side, y1 * 0.02 * N(1.4, 64));
-    pt = lerp(1.1, 0.5, sit) - 0.3 * pry + 0.3 * kick(B.wrR, 0.14, t) + 0.25 * kick(B.wrL, 0.14, t); pt = lerp(pt, 0.14, strain); pt = lerp(pt, 0.85, under);
+    pt = lerp(1.1, 0.5, sit) - 0.3 * pry + 0.3 * kick(B.wrR, 0.14, t) + 0.25 * kick(B.wrL, 0.14, t) + 0.22 * reR - 0.18 * tear + 0.2 * cj; pt = lerp(pt, 0.14, strain); pt = lerp(pt, 0.85, under);
     P.pitch = lerp(P.pitch, pt + 0.05 * N(1.9, 65) * (1 - limp), y1); P.twist = Math.PI * rl;
     P.roll = lerp(P.roll, 0.1 * N(1.5, 66) * (1 - 0.6 * limp) + 0.14 * jolt1 + 0.25 * Math.sin(Math.PI * rl) * 0.4, y1);
-    let sp = lerp(0.05, 0.16, sit) + 0.12 * pry; sp = lerp(sp, -0.22, strain); sp = lerp(sp, 0.12, under);
-    P.spine = lerp(P.spine, sp, y1); P.spineY = lerp(P.spineY || 0, 0.35 * gR * (1 - gL) * (1 - under) - 0.3 * kick(B.wrL, 0.2, t), sit); P.spineZ = lerp(P.spineZ || 0, 0.06 * N(1.2, 67), y1);
+    let sp = lerp(0.05, 0.16, sit) + 0.12 * pry + 0.16 * cj;   // (each cinch folds her over it) sp = lerp(sp, -0.22, strain); sp = lerp(sp, 0.12, under);
+    P.spine = lerp(P.spine, sp, y1); P.spineY = lerp(P.spineY || 0, 0.35 * gR * (1 - gL) * (1 - under) - 0.3 * kick(B.wrL, 0.2, t) - 0.3 * tear + 0.25 * reR, sit); P.spineZ = lerp(P.spineZ || 0, 0.06 * N(1.2, 67), y1);
     // the curl (stoCurl): in each hold the walls fold her up, back rounded; the tentacles hold her up in the middle of the chamber, so
     // the chamber's centre lies inside the ball she makes (the walls can then close onto all of her: 12a2)
     const cw = stoCurlAt(t, under, limp); P.spine += 0.42 * cw; P.pitch += 0.25 * cw; P.spineZ *= 1 - 0.7 * cw;
@@ -7752,7 +7805,7 @@ function stomachFight(P, t, trunkOnly = false) {
     const wh = sm(B.slip, B.slip + 0.2, t) * (1 - limp);
     P.headX = lerp(P.headX, hx, wh); P.headY = lerp(P.headY, hy, wh); P.headZ = lerp(P.headZ, 0.1 * N(1.5, 71), wh);
     P.fear = lerp(P.fear, 1, 1 - limp); P.flail = lerp(P.flail, 1, (1 - limp) * (1 - 0.5 * under)); P.ear = lerp(P.ear, -1, 1 - limp);
-    P.mouth = lerp(P.mouth, Math.max(P.mouth, 0.55 + 0.4 * Math.abs(N(3.1, 72))), (1 - under) * y1); P.squint = lerp(P.squint, Math.max(P.squint * 0.5, 0.75 * pry * (0.5 + 0.5 * Math.sin(t * 9))), (1 - under) * y1);
+    P.mouth = lerp(P.mouth, Math.max(P.mouth, 0.55 + 0.4 * Math.abs(N(3.1, 72)), 0.95 * Math.max(cj, tear)), (1 - under) * y1); P.squint = Math.max(P.squint, 0.9 * Math.max(cj, tear, kickOff) * (1 - under)); P.squint = lerp(P.squint, Math.max(P.squint * 0.5, 0.75 * pry * (0.5 + 0.5 * Math.sin(t * 9))), (1 - under) * y1);
     P.tailBase = lerp(P.tailBase, 1.25, sit);
     // legs: dragged out behind her by the ankles; free and kicking after the roll; caught again one at a time
     const kickW = sm(B.kickFree, B.kickFree + 0.15, t), kc = t * 10.5;
@@ -7761,8 +7814,10 @@ function stomachFight(P, t, trunkOnly = false) {
     P.lHip = lerp(P.lHip, fkL[0], y1); P.lKnee = lerp(P.lKnee, fkL[1], y1); P.rHip = lerp(P.rHip, fkR[0], y1); P.rKnee = lerp(P.rKnee, fkR[1], y1);
     const hint = new V(0, -Math.cos(Math.PI * rl), 0).addScaledVector(side, 0.9 * Math.sin(Math.PI * rl)).addScaledVector(away, 0.15);
     const drag = sm(B.yank1 - 0.05, B.yank1 + 0.15, t) * (1 - sm(B.kickFree, B.kickFree + 0.16, t));
-    const cR = sm(B.ank2R, B.ank2R + 0.14, t), cL = sm(B.ank2L, B.ank2L + 0.14, t);
-    const lenR = 0.74 + 0.06 * Math.sin(t * 8.3) * (1 - under) + 0.04 * under, lenL = 0.73 - 0.06 * Math.sin(t * 7.1 + 1) * (1 - under) + 0.05 * under;
+    const cR = Math.max(sm(B.ank2R, B.ank2R + (STO_PACE ? 0.2 : 0.14), t) * (1 - sm(B.ank2Rfree, B.ank2Rfree + 0.15, t)), sm(B.ank3R, B.ank3R + 0.25, t)), cL = sm(B.ank2L, B.ank2L + 0.14, t);
+    if (B.ank2Rfree < 1e8) { const dr = sm(B.ank2Rfree - 0.55, B.ank2Rfree - 0.1, t) * (1 - sm(B.ank2Rfree, B.ank2Rfree + 0.3, t));   // she draws the knee up against it, then drives the heel out and it slips off
+      P.rKnee += 0.7 * dr - 0.9 * kickOff; P.rHip -= 0.35 * dr - 0.25 * kickOff; }
+    const lenR = 0.74 + 0.06 * Math.sin(t * 8.3) * (1 - under) + 0.04 * under - (B.ank2Rfree < 1e8 ? 0.16 * sm(B.ank2Rfree - 0.55, B.ank2Rfree - 0.1, t) : 0), lenL = 0.73 - 0.06 * Math.sin(t * 7.1 + 1) * (1 - under) + 0.05 * under;
     if (drag > 0) { P.ikFootL = { p: tnFoot(P, -1, "L1", t, 0.79), w: drag, hint, flat: 0 }; P.ikFootR = { p: tnFoot(P, 1, "L2", t, 0.77), w: drag, hint, flat: 0 }; }
     if (cR > 0) P.ikFootR = { p: tnFoot(P, 1, "L1", t, lenR), w: cR * (1 - 0.3 * limp), hint: hint.clone().addScaledVector(side, 0.25), flat: 0 };
     if (cL > 0) P.ikFootL = { p: tnFoot(P, -1, "L2", t, lenL), w: cL * (1 - 0.3 * limp), hint: hint.clone().addScaledVector(side, -0.25), flat: 0 };
@@ -7771,7 +7826,7 @@ function stomachFight(P, t, trunkOnly = false) {
     if (armW > 0) {
       const eff = 0.5 + 0.5 * Math.sin(t * 9), hintA = (s) => new V(0, -0.35, 0).addScaledVector(away, -0.3).addScaledVector(side, 0.9 * s);   // elbows out and back (after the roll her right is +side)
       const pL = tnBodyPt(P, -0.12 - 0.03 * eff, 0.13, 0.2 + 0.04 * eff), pR = tnBodyPt(P, 0.11 + 0.03 * eff, 0.12, 0.2 + 0.04 * eff);   // fingers hooked under its lower edge
-      const preR = sm(B.sit0, B.sit1, t), hR = tnHaul(t, 81) * sm(B.wrR + 0.3, B.wrR + 0.5, t) * (1 - under), hL = tnHaul(t, 83) * sm(B.wrL + 0.3, B.wrL + 0.5, t) * (1 - under);
+      const preR = sm(B.sit0, B.sit1, t), hR = Math.max(tnHaul(t, 81) * sm(B.wrR + 0.3, B.wrR + 0.5, t), sm(B.wrRfree - 0.6, B.wrRfree - 0.05, t)) * (1 - under), hL = tnHaul(t, 83) * sm(B.wrL + 0.3, B.wrL + 0.5, t) * (1 - under);   // (hR: she hauls it all the way in, and it comes free)
       const drop = 0.5 * under;
       P.ikR = { p: pR.lerp(tnPull(P, 1, "B", t, hR, drop), gR), w: armW * Math.max(preR * (1 - gR), gR) * (1 - 0.45 * limp), hint: hintA(1) };
       P.ikL = { p: pL.lerp(tnPull(P, -1, "A", t, hL, drop), gL), w: armW * Math.max(preR * (1 - gL), gL) * (1 - 0.45 * limp), hint: hintA(-1) };
@@ -7790,7 +7845,7 @@ function stomachFight(P, t, trunkOnly = false) {
       P.tailBase = lerp(P.tailBase, 0.6, cw); P.headX = lerp(P.headX, -0.12, 0.6 * cw); } }
   // effort against the walls: in each crushing hold her free limbs shove out at the flesh (elbows and knees out, spine curled over,
   // teeth set, eyes screwed shut), and as it lets go she drags a breath, chin up (fear and effort only)
-  { const env = sm(T_CLENCH + 0.3, T_CLENCH + 0.9, t) * (1 - limp) * (1 - under), cr = stoWave(t, 0.6) * env, rel = stoWave(t - 0.35, 0.6) * (1 - stoWave(t, 0.6)) * env;
+  { const env = sm(tsto(T_CLENCH, 0.3), tsto(T_CLENCH, 0.9), t) * (1 - limp) * (1 - under), cr = stoWave(t, 0.6) * env, rel = stoWave(t - 0.35, 0.6) * (1 - stoWave(t, 0.6)) * env;
     if (env > 0) { const tr = 0.04 * afbm(t * 19, 73) * cr;
       const cu = y1 > 0 ? stoCurlAt(t, under, limp) : 0, sh = cr * (1 - cu), out = STO_CURL_ON ? rel * sm(TNB.roll0, TNB.roll1 + 0.2, t) * (1 - sst((t - T_RISE) / 0.7)) : 0, kk = N(2.6, 74);   // (pinned in the curl: she strains against it; as it lets go she shoves out)
       P.lSh = [P.lSh[0] + tr, P.lSh[1] + 0.3 * sh + 0.35 * out]; P.rSh = [P.rSh[0] - tr, P.rSh[1] - 0.3 * sh - 0.35 * out]; P.lEl -= 0.3 * sh - 0.6 * out; P.rEl -= 0.3 * sh - 0.6 * out;
@@ -7807,6 +7862,13 @@ function stomachFight(P, t, trunkOnly = false) {
       if (P.ikL) P.ikL = Object.assign({}, P.ikL, { w: P.ikL.w * (1 - 0.45 * pS) }); if (P.ikR) P.ikR = Object.assign({}, P.ikR, { w: P.ikR.w * (1 - 0.45 * pS) });   // (the tentacles keep her wrists: the arm gives in toward her side)
       P.lKnee = lerp(P.lKnee, 0.15, 0.5 * pK); P.rKnee = lerp(P.rKnee, 0.15, 0.5 * pK); P.lHip = lerp(P.lHip, -0.1, 0.35 * pK); P.rHip = lerp(P.rHip, -0.1, 0.35 * pK);
       P.mouth = Math.max(P.mouth, 0.7 * pC); P.squint = Math.max(P.squint, 0.9 * Math.max(pS, pC)); P.headX = lerp(P.headX, P.headX - 0.18, pS); P.fear = Math.max(P.fear, pr); } }
+  // round 10: at the peak she strains against it with everything: set jaw, eyes screwed shut, arms and shoulders locked, a fine shudder through her
+  // at the wall's tremor rate (fear and effort only); she still turns her face up to the window the wall leaves
+  if (y1 > 0 && STO_PACE) { const [ph, , k] = stoTremorAt(t), pk = stoPeakAt(t) * (1 - limp), sh = k * (1 - 0.6 * limp);
+    if (pk > 0) { P.squint = Math.max(P.squint, 0.85 * pk); P.mouth = Math.max(P.mouth, 0.45 * pk); P.fear = Math.max(P.fear, pk); P.spine += 0.06 * pk; P.headX -= 0.1 * pk * (1 - under);
+      const q = Math.sin(ph), q2 = Math.sin(1.37 * ph + 1.1);
+      P.spine += 0.014 * sh * q; P.roll += 0.01 * sh * q2; P.headX += 0.02 * sh * q2; P.headZ = (P.headZ || 0) + 0.015 * sh * q;
+      P.lSh = [P.lSh[0] + 0.03 * sh * q, P.lSh[1] - 0.02 * sh * q2]; P.rSh = [P.rSh[0] - 0.03 * sh * q2, P.rSh[1] + 0.02 * sh * q]; P.lEl -= 0.03 * sh * q2; P.rEl -= 0.03 * sh * q; } }
   // round 9: a hard clench shoves her across the chamber into the far wall: rolled onto that side, bent away from the side that clamped,
   // head knocked over, winded (mouth forced open, eyes screwed shut); she drifts back as it lets go. Not once she is going under
   if (PULSE_HIT && y1 > 0) { const sv = stoShove(t) * (1 - under), hd = stoShoveHard(t) * (1 - under);
@@ -7838,7 +7900,7 @@ function sqzApply(P) {   // (null: all back to 1)
 }
 function gripAt(t, left) {   // how closed each hand is: holding the machete / the lantern / the fang, or the lip under IK
   const pre = (x) => escapeAt === null || escapeAt > x;
-  if (left) return t < T_ANCHOR || (escapeAt !== null && escapeAt < T_ANCHOR) || (escapeAt === null && t >= T_STAB - 0.45 && t < T_STAB + 0.06) ? 1 : 0;
+  if (left) return t < T_ANCHOR || (escapeAt !== null && escapeAt < T_ANCHOR) || (escapeAt === null && t >= tsto(T_STAB, -0.45) && t < tsto(T_STAB, 0.06)) ? 1 : 0;
   if (t < T_DROP) return 1;
   if (pre(T_TOOTH) && t >= T_TOOTH && t < T_LUNGE - 0.05) return 1;
   if (escapeAt !== null && branch === "clawed" && t >= escapeAt) return 1;
@@ -8343,7 +8405,7 @@ function gutDepth(x, y, z, tt) {
   }
   if (fo < 1 && tt < T_GULP && y - floorY < best) { best = y - floorY; nx = 0; ny = 1; nz = 0; }   // (the sinking floor caps the union)
   if (tt > T_SPHINCTER - 0.6) {
-    const clench = sm(T_CLENCH, T_CLENCH + 1.4, tt), a = STO_R.x * (1 - 0.2 * clench) - 0.05, b = STO_R.y * (1 - 0.12 * clench) - 0.05, c = STO_R.z * (1 - 0.2 * clench) - 0.05;
+    const clench = sm(T_CLENCH, tsto(T_CLENCH, 1.4), tt), a = STO_R.x * (1 - 0.2 * clench) - 0.05, b = STO_R.y * (1 - 0.12 * clench) - 0.05, c = STO_R.z * (1 - 0.2 * clench) - 0.05;
     const dx = x - STO.x, dy = y - STO.y, dz = z - STO.z, rho = Math.hypot(dx, dy, dz) || 1e-6, f = Math.sqrt((dx / a) ** 2 + (dy / b) ** 2 + (dz / c) ** 2) || 1e-6;
     const d = rho / f - rho;                                                // along the ray from the centre: wall minus here
     if (d > best) { best = d; const gx = dx / (a * a), gy = dy / (b * b), gz = dz / (c * c), l = Math.hypot(gx, gy, gz) || 1e-6; nx = -gx / l; ny = -gy / l; nz = -gz / l; }
@@ -8655,26 +8717,26 @@ const FACE_TRACK = [
   [T_SPHINCTER + 2.05, "crushed", 0.1, 0.45, { jaw: 0.3 }],                // stuck at her hips: it bites and bites
   [T_SPHINCTER + 2.5, "strain", 0.12, 0.5, { eyeY: 0.9, tear: 1 }],
   [T_FALL, "scream", 0.1, 0.45, { tear: 0.8 }],
-  [T_SPLASH - 0.03, "wince", 0.07, 0.45, { tear: 0.8 }],
-  [T_SPLASH + 0.2, "retch", 0.16, 0.5],                                    // *cough*
-  [T_SPLASH + 0.62, "denial", 0.22, 0.6],                                  // "…no. No no no no."
-  [T_POUND - 0.3, "denial", 0.2, 0.6, { browKnit: 0.95, snarl: 0.4, eyeY: 0.3, teeth: 0.4 }],   // it turns to anger on the way to the wall
-  [T_POUND + 0.05, "fury", 0.16, 0.45],                                    // "LET ME OUT— LET ME OUT—"
-  [T_POUND + 0.95, "breaking", 0.2, 0.55],                                 // "SOMEBODY—": the voice cracks
-  [T_STAB - 0.55, "spotted", 0.1, 0.4],                                    // "…my machete—"
-  [T_STAB - 0.14, "killing", 0.1, 0.4, { jaw: 0.1 }],
-  [T_STAB + 0.05, "killing", 0.08, 0.4, { jaw: 0.6, teeth: 0.4 }],         // "DIE— just DIE—"
-  [T_STAB + 0.7, "fury", 0.3, 0.6, { browSad: 0.6, jaw: 0.3, eyeX: -0.4, eyeY: -0.2, pupil: 0.5 }],   // the wall keeps the blade. She stares at her empty hand
-  [T_STAB + 1.15, "dread", 0.35, 0.6, { eyeY: 0.9, jaw: 0.25, pupil: 1 }],   // the quiet: she looks up, the size of it
-  [T_STAB + 1.75, "horror", 0.3, 0.6, { eyeY: -0.7, eyeX: 0.3, tear: 0.9 }],   // "…those are bones…"
-  [T_CLENCH - 0.35, "breaking", 0.4, 0.7, { jaw: 0.3, eyeY: -0.3 }],
-  [T_CLENCH + 0.3, "spent", 0.6, 0.8],                                     // "…it's getting tighter…"
-  [T_RISE - 0.02, "alarm", 0.14, 0.45],                                   // "What— it's wet— it's RISING—"
-  [T_RISE + 0.5, "burning", 0.12, 0.45],                                 // "It BURNS— it burns, it—"
-  [T_RISE + 0.88, "lastPlea", 0.18, 0.5],                                  // "*gasp*— please— PLEASE—"
-  [T_STILL - 0.75, "fading", 0.3, 0.7],                                    // "…somebody…"
-  [T_STILL - 0.22, "under", 0.12, 0.5],                                    // "*glk—*"
-  [T_STILL + 0.45, "gone", 0.9, 0.9],
+  [tsto(T_SPLASH, -0.03), "wince", 0.07, 0.45, { tear: 0.8 }],
+  [tsto(T_SPLASH, 0.2), "retch", 0.16, 0.5],                                    // *cough*
+  [tsto(T_SPLASH, 0.62), "denial", 0.22, 0.6],                                  // "…no. No no no no."
+  [tsto(T_POUND, -0.3), "denial", 0.2, 0.6, { browKnit: 0.95, snarl: 0.4, eyeY: 0.3, teeth: 0.4 }],   // it turns to anger on the way to the wall
+  [tsto(T_POUND, 0.05), "fury", 0.16, 0.45],                                    // "LET ME OUT— LET ME OUT—"
+  [tsto(T_POUND, 0.95), "breaking", 0.2, 0.55],                                 // "SOMEBODY—": the voice cracks
+  [tsto(T_STAB, -0.55), "spotted", 0.1, 0.4],                                    // "…my machete—"
+  [tsto(T_STAB, -0.14), "killing", 0.1, 0.4, { jaw: 0.1 }],
+  [tsto(T_STAB, 0.05), "killing", 0.08, 0.4, { jaw: 0.6, teeth: 0.4 }],         // "DIE— just DIE—"
+  [tsto(T_STAB, 0.7), "fury", 0.3, 0.6, { browSad: 0.6, jaw: 0.3, eyeX: -0.4, eyeY: -0.2, pupil: 0.5 }],   // the wall keeps the blade. She stares at her empty hand
+  [tsto(T_STAB, 1.15), "dread", 0.35, 0.6, { eyeY: 0.9, jaw: 0.25, pupil: 1 }],   // the quiet: she looks up, the size of it
+  [tsto(T_STAB, 1.75), "horror", 0.3, 0.6, { eyeY: -0.7, eyeX: 0.3, tear: 0.9 }],   // "…those are bones…"
+  [tsto(T_CLENCH, -0.35), "breaking", 0.4, 0.7, { jaw: 0.3, eyeY: -0.3 }],
+  [tsto(T_CLENCH, 0.3), "spent", 0.6, 0.8],                                     // "…it's getting tighter…"
+  [tsto(T_RISE, -0.02), "alarm", 0.14, 0.45],                                   // "What— it's wet— it's RISING—"
+  [tsto(T_RISE, 0.5), "burning", 0.12, 0.45],                                 // "It BURNS— it burns, it—"
+  [tsto(T_RISE, 0.88), "lastPlea", 0.18, 0.5],                                  // "*gasp*— please— PLEASE—"
+  [tsto(T_STILL, -0.75), "fading", 0.3, 0.7],                                    // "…somebody…"
+  [tsto(T_STILL, -0.22), "under", 0.12, 0.5],                                    // "*glk—*"
+  [tsto(T_STILL, 0.45), "gone", 0.9, 0.9],
 ];
 /* the branches: times are seconds after the escape. They take over from wherever her face was at that instant. */
 const FACE_TRACK_ESC = [
@@ -8711,7 +8773,7 @@ const fBump = (t0, a, r, t) => t <= t0 - a || t >= t0 + r ? 0 : t < t0 ? sm(t0 -
 /* the VHS '80s style's scream-queen pass: at the big beats every emotional field is pushed a little further from rest (brows higher and
    sadder, eyes wider, mouth wider, more tears), up to +35 % in a short swell after each beat. Only under that style (vhs80SQ); a pure function of t. */
 const SQ_BEATS = [T_BURST, T_TRIP, T_WRIST, T_WAIST, T_EDGE + 0.1, T_POP, T_YANK, T_TOOTH, T_BITEHIT + 0.26, T_LUNGE, T_POV, T_GULP, T_SQUEEZE, T_SHOVE, T_SLIP,
-  T_VALVE, T_VALVE + 0.85, T_POCKET + 0.3, T_SLAM, T_CHOKE, T_UNCHOKE, T_SPHINCTER - 0.2, T_FALL, T_POUND, T_STAB - 0.55, T_FLOOD, T_FLOOD + 1.6];
+  T_VALVE, T_VALVE + 0.85, T_POCKET + 0.3, T_SLAM, T_CHOKE, T_UNCHOKE, T_SPHINCTER - 0.2, T_FALL, T_POUND, tsto(T_STAB, -0.55), T_FLOOD, tsto(T_FLOOD, 1.6)];
 const SQ_F = ["browL", "browR", "browKnit", "browSad", "lidL", "lidR", "jaw", "mouthWide", "mouthSmile", "pupil", "tear", "earsBack", "cheek", "snarl"];
 const vhs80SQ = () => S.style === "vhs80";
 function sqGain(t) { let g = 0; for (const b of SQ_BEATS) { const d = t - b; if (d > -0.06 && d < 1.1) g = Math.max(g, sm(-0.06, 0.08, d) * (1 - sm(0.5, 1.1, d))); } return g; }
@@ -8720,7 +8782,7 @@ const FACE_HITS = [
   [T_TWITCH + 0.02, 0.04, 0.22, { blink: 1, squint: 0.5, earsBack: 0.8 }],
   [T_TRIP + 0.46, 0.05, 0.3, "wince"], [T_WRIST + 0.02, 0.04, 0.2, { squint: 0.8, blink: 0.7 }], [T_WAIST + 0.02, 0.04, 0.22, { squint: 0.8, blink: 0.8, jaw: 0.3 }],
   [T_POP + 0.02, 0.03, 0.14, { blink: 0.9 }], [T_YANK, 0.04, 0.2, { squint: 0.9, blink: 0.8, teeth: 0.5 }], [T_TOOTH + 0.02, 0.03, 0.12, { squint: 0.9, blink: 0.9, teeth: 0.6 }],
-  [T_SNAP, 0.05, 0.5, "wince"], [T_GULP + 0.06, 0.04, 0.2, { blink: 0.8 }], [T_SPLASH + 0.02, 0.04, 0.3, "wince"], [T_STAB + 0.01, 0.03, 0.16, { squint: 0.6, blink: 0.5 }],
+  [T_SNAP, 0.05, 0.5, "wince"], [T_GULP + 0.06, 0.04, 0.2, { blink: 0.8 }], [tsto(T_SPLASH, 0.02), 0.04, 0.3, "wince"], [tsto(T_STAB, 0.01), 0.03, 0.16, { squint: 0.6, blink: 0.5 }],
   ...[1, 2].map((i) => [T_SQUEEZE + i * GUL_BEAT, 0.08, 0.25, { squint: 0.7, teeth: 0.6, cheek: 0.5 }]),                            // each beat of the ring that holds her
   ...[0, 1, 2, 3, 4].map((i) => [T_CARDIA + i * GUL_BEAT2, 0.08, 0.25, { squint: 0.7, teeth: 0.6, cheek: 0.5 }]),                          // and of the last squeeze
   ...[0, 1, 2].map((i) => [T_VALVE + i * 0.7, 0.07, 0.22, { squint: 0.8, teeth: 0.7, cheek: 0.5 }]),                                 // the valve's blows
@@ -8729,13 +8791,13 @@ const FACE_HITS = [
   ...Array.from({ length: THR_N }, (_, i) => [T_GULP + 0.5 + i * THR_P, 0.06, 0.24, { squint: 0.8, teeth: 0.6, cheek: 0.5 }]),                    // each bite of the throat's ring
   ...Array.from({ length: CHEW_N }, (_, i) => [T_SPHINCTER - 0.05 + i * CHEW_P, 0.06, 0.24, { squint: 0.8, teeth: 0.6, cheek: 0.5 }]),           // and of the cardia's
   [T_SLAM, 0.04, 0.25, { squint: 0.9, blink: 0.9, jaw: 0.4 }],
-  ...[0, 1, 2, 3, 4, 5].map((i) => [T_POUND + 0.12 + i * (2 * Math.PI / 13), 0.05, 0.16, { squint: 0.45, blink: 0.35, teeth: 0.3 }]),   // every blow on the wall jars her
-  ...[0, 1, 2].map((i) => [T_SPLASH + 0.28 + i * 0.16, 0.05, 0.1, { jaw: 0.5, squint: 0.4, cheek: 0.4 }]),                           // coughing it up
-  ...[0, 1, 2, 3].map((i) => [T_CLENCH + 1.6 + i * 0.55, 0.12, 0.3, { browSad: 0.3, squint: 0.35, jaw: 0.12, pout: 0.4 }]),        // quiet sobs
+  ...[0, 1, 2, 3, 4, 5].map((i) => [tsto(T_POUND, 0.12) + i * (2 * Math.PI / 13), 0.05, 0.16, { squint: 0.45, blink: 0.35, teeth: 0.3 }]),   // every blow on the wall jars her
+  ...[0, 1, 2].map((i) => [tsto(T_SPLASH, 0.28) + i * 0.16, 0.05, 0.1, { jaw: 0.5, squint: 0.4, cheek: 0.4 }]),                           // coughing it up
+  ...[0, 1, 2, 3].map((i) => [tsto(T_CLENCH, 1.6) + i * 0.55, 0.12, 0.3, { browSad: 0.3, squint: 0.35, jaw: 0.12, pout: 0.4 }]),        // quiet sobs
 ].map(([t0, a, r, e]) => [t0, a, r, typeof e === "string" ? fExpr(e) : e, typeof e === "string"]);
 /* ---- blinks: on the beats (a thought, a turn of the head, a swallow), plus idle ones when she is calm enough to have them ---- */
 const FACE_BLINKS = [0.55, 1.75, 2.82, 3.62, 4.32, 5.2, T_SEE - 0.2, 6.75, 7.42, 8.28, 8.62, T_FLEE + 0.02, T_PRONE + 0.1, T_WRIST + 0.5, T_HANG + 0.1, T_DEEP + 0.15, 17.86, 18.14, 18.5, T_IN + 0.2, T_IN + 0.98, T_GULP + 1.0,
-  T_SHOVE + 0.25, T_BRACE - 0.15, T_SLIP + 0.9, T_VALVE + 1.95, T_DUCT + 0.75, T_POCKET + 0.05, T_FOLDS + 0.2, T_FOLDS + 1.6, T_RELIEF + 0.35, T_UNCHOKE + 0.2, T_CARDIA - 0.08, T_SPHINCTER + 0.15, T_SPLASH + 0.75, T_SPLASH + 0.88, T_STAB - 0.42, T_STAB + 0.85, T_CLENCH + 0.2, T_CLENCH + 0.9, T_CLENCH + 1.05, T_FLOOD + 1.55, T_STILL - 0.5];
+  T_SHOVE + 0.25, T_BRACE - 0.15, T_SLIP + 0.9, T_VALVE + 1.95, T_DUCT + 0.75, T_POCKET + 0.05, T_FOLDS + 0.2, T_FOLDS + 1.6, T_RELIEF + 0.35, T_UNCHOKE + 0.2, T_CARDIA - 0.08, T_SPHINCTER + 0.15, tsto(T_SPLASH, 0.75), tsto(T_SPLASH, 0.88), tsto(T_STAB, -0.42), tsto(T_STAB, 0.85), tsto(T_CLENCH, 0.2), tsto(T_CLENCH, 0.9), tsto(T_CLENCH, 1.05), tsto(T_FLOOD, 1.55), tsto(T_STILL, -0.5)];
 const FACE_BLINKS_ESC = [1.1, 2.6, 3.6, 3.82, 4.9, 5.6, 6.2, 7.0, 7.7, 8.4], FACE_BLINKS_CLAW = [2.5, 2.95, 4.6, 5.1, 5.35, 6.4, 7.3, 8.2];
 const blinkShape = (dt) => dt < -0.06 || dt > 0.13 ? 0 : dt < 0 ? sm(-0.06, 0, dt) : 1 - sm(0.015, 0.13, dt);
 function blinkAt(t, list, off, noBlink) {
@@ -8934,14 +8996,14 @@ const WEAR_TRACK = {
   shirt:   [[T_LOG, 0], [T_TRIP + 0.5, 0.06], [T_SLASH, 0.1], [T_SLASH + 0.2, 0.2], [T_EDGE, 0.26], [T_POP, 0.3], [T_BITEHIT, 0.36], [T_BITEHIT + 0.15, 0.46], [T_SNAP, 0.5], [T_SQUEEZE + 0.6, 0.55], [T_BRACE + 0.8, 0.58], [T_SLIP + 0.4, 0.6], [T_VALVE + 1.8, 0.62], [T_CHOKE + 1, 0.64], [T_SPLASH, 0.66], [T_FLOOD, 0.76], [T_STILL, 1]],
   sleeves: [[T_WHIP, 0], [T_WHIP + 0.15, 0.1], [T_TRIP + 0.6, 0.16], [T_WRIST, 0.2], [T_WRIST + 0.2, 0.3], [T_HANG, 0.36], [T_YANK, 0.4], [T_YANK + 0.2, 0.52], [T_SNAP, 0.58], [T_SQUEEZE + 0.6, 0.62], [T_BRACE + 0.8, 0.66], [T_SLIP + 0.4, 0.68], [T_VALVE + 1.8, 0.71], [T_POCKET + 1.2, 0.74], [T_SPLASH, 0.76], [T_FLOOD, 0.82], [T_STILL, 1]],
   shorts:  [[T_TRIP, 0], [T_PRONE + 0.6, 0.08], [T_WAIST, 0.12], [T_WAIST + 0.2, 0.2], [T_POP, 0.24], [T_DEEP + 0.3, 0.32], [T_SNAP, 0.36], [T_SQUEEZE + 0.6, 0.4], [T_SLIP + 0.4, 0.45], [T_VALVE + 1.4, 0.47], [T_SPLASH, 0.5], [T_FLOOD, 0.7], [T_STILL, 1]],
-  socks:   [[T_WHIP, 0], [T_TRIP + 0.3, 0.12], [T_SLASH, 0.2], [T_EDGE, 0.26], [T_POP, 0.3], [T_POP + 0.15, 0.42], [T_SNAP, 0.48], [T_SPLASH, 0.55], [T_POUND + 1, 0.75], [T_FLOOD, 0.9], [T_STILL, 1]],
-  boots:   [[T_LOG, 0], [T_PRONE + 0.5, 0.1], [T_EDGE, 0.16], [T_POP, 0.2], [T_POP + 0.15, 0.36], [T_SNAP, 0.42], [T_BRACE + 0.8, 0.46], [T_SPLASH, 0.5], [T_POUND + 1, 0.7], [T_FLOOD, 0.85], [T_STILL, 1]],
-  gloves:  [[T_TRIP, 0], [T_PRONE + 0.6, 0.12], [T_WRIST, 0.16], [T_HANG, 0.22], [T_ANCHOR + 0.5, 0.34], [T_TOOTH, 0.38], [T_TOOTH + 0.15, 0.5], [T_SNAP, 0.54], [T_BRACE + 1.0, 0.58], [T_POCKET + 1.6, 0.62], [T_SPLASH, 0.64], [T_POUND + 1.2, 0.74], [T_FLOOD, 0.84], [T_STILL, 1]],
+  socks:   [[T_WHIP, 0], [T_TRIP + 0.3, 0.12], [T_SLASH, 0.2], [T_EDGE, 0.26], [T_POP, 0.3], [T_POP + 0.15, 0.42], [T_SNAP, 0.48], [T_SPLASH, 0.55], [tsto(T_POUND, 1), 0.75], [T_FLOOD, 0.9], [T_STILL, 1]],
+  boots:   [[T_LOG, 0], [T_PRONE + 0.5, 0.1], [T_EDGE, 0.16], [T_POP, 0.2], [T_POP + 0.15, 0.36], [T_SNAP, 0.42], [T_BRACE + 0.8, 0.46], [T_SPLASH, 0.5], [tsto(T_POUND, 1), 0.7], [T_FLOOD, 0.85], [T_STILL, 1]],
+  gloves:  [[T_TRIP, 0], [T_PRONE + 0.6, 0.12], [T_WRIST, 0.16], [T_HANG, 0.22], [T_ANCHOR + 0.5, 0.34], [T_TOOTH, 0.38], [T_TOOTH + 0.15, 0.5], [T_SNAP, 0.54], [T_BRACE + 1.0, 0.58], [T_POCKET + 1.6, 0.62], [T_SPLASH, 0.64], [tsto(T_POUND, 1.2), 0.74], [T_FLOOD, 0.84], [T_STILL, 1]],
   bandana: [[T_TRIP, 0], [T_SLASH, 0.08], [T_SLASH + 0.2, 0.24], [T_EDGE, 0.3], [T_BITEHIT, 0.34], [T_BITEHIT + 0.15, 0.48], [T_SNAP, 0.52], [T_SQUEEZE + 0.6, 0.58], [T_CARDIA + 1, 0.62], [T_SPLASH, 0.66], [T_FLOOD, 0.82], [T_STILL, 1]],
   grime:   [[T_SCRAMBLE, 0], [T_TRIP, 0.05], [T_PRONE + 0.4, 0.3], [T_EDGE, 0.5], [T_SNAP, 0.56], [T_SQUEEZE, 0.6], [T_FOLDS, 0.66], [T_STILL, 0.72]],
   stain:   [[T_SLASH, 0], [T_SLASH + 0.2, 0.08], [T_EDGE, 0.12], [T_SNAP, 0.34], [T_GULP, 0.4], [T_SQUEEZE + 0.8, 0.5], [T_VALVE + 1.5, 0.58], [T_POCKET, 0.64], [T_FOLDS + 1, 0.7], [T_CARDIA + 1.2, 0.76], [T_SPLASH, 0.8], [T_STILL, 0.9]],
-  wet:     [[T_EDGE, 0], [T_SNAP, 0.15], [T_IN, 0.2], [T_GULP, 0.35], [T_SQUEEZE + 0.8, 0.55], [T_VALVE + 1.8, 0.7], [T_DUCT + 2, 0.8], [T_FOLDS, 0.88], [T_CARDIA + 1.2, 0.92], [T_SPLASH, 0.95], [T_SPLASH + 0.3, 1]],
-  acid:    [[T_FOLDS - 0.5, 0], [T_FOLDS + 1.5, 0.05], [T_CARDIA, 0.08], [T_SPLASH, 0.1], [T_SPLASH + 0.4, 0.17], [T_POUND, 0.22], [T_STAB, 0.34], [T_CLENCH, 0.44], [T_FLOOD, 0.56], [T_FLOOD + 1.2, 0.84], [T_STILL, 1]],
+  wet:     [[T_EDGE, 0], [T_SNAP, 0.15], [T_IN, 0.2], [T_GULP, 0.35], [T_SQUEEZE + 0.8, 0.55], [T_VALVE + 1.8, 0.7], [T_DUCT + 2, 0.8], [T_FOLDS, 0.88], [T_CARDIA + 1.2, 0.92], [T_SPLASH, 0.95], [tsto(T_SPLASH, 0.3), 1]],
+  acid:    [[T_FOLDS - 0.5, 0], [T_FOLDS + 1.5, 0.05], [T_CARDIA, 0.08], [T_SPLASH, 0.1], [tsto(T_SPLASH, 0.4), 0.17], [T_POUND, 0.22], [T_STAB, 0.34], [T_CLENCH, 0.44], [T_FLOOD, 0.56], [tsto(T_FLOOD, 1.2), 0.84], [T_STILL, 1]],
 };
 function wearTrack(k, tt) { const K = WEAR_TRACK[k]; if (tt <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (tt < K[i][0]) return lerp(K[i - 1][1], K[i][1], sm(K[i - 1][0], K[i][0], tt)); return K[K.length - 1][1]; }
 function wearAt(tt, out = {}) { const te = escapeAt !== null ? Math.min(tt, escapeAt) : tt; for (const k in WEAR_TRACK) out[k] = wearTrack(k, te); return out; }
@@ -9987,7 +10049,7 @@ const STO_SEAL_ON = false;
 const STO_SL = { on: false, t: null, a: 0, SE: STO_SE, SW: STO_SW, SX: STO_SX };
 const _ssP = new V();
 /* the seal's weight in time (0..1): comes on over the first hold of the clench, off as she goes still */
-const stoSealAt = (t) => sst((t - T_CLENCH - 0.15) / 1.1) * (1 - sst((t - T_RISE) / 0.7));   // (it lets go of her as the acid floods in)
+const stoSealAt = (t) => sst((t - tsto(T_CLENCH, 0.15)) / 1.1) * (1 - sst((t - T_RISE) / 0.7));   // (it lets go of her as the acid floods in)
 /* the gap it brings the wall to off her drawn surface at a row of latitude lat: tonic between the holds, sealed at a hold */
 const stoSealGap = (t, lat) => lerp(STO_SL_GT, STO_SL_GH, stoWave(t, lat) * stoCrushEnv(t));
 function stoSealPrep(t) {
@@ -10093,9 +10155,9 @@ const STO_RG = { on: false, t: null, hug: 0, n: 0,
 const stoRingOff = (t, u) => { const d = u - STO_RG_U0 - STO_RG_V * (t - STO_RG_THOLD); return d - STO_RG_LAM * Math.round(d / STO_RG_LAM); };
 const stoRingProf = (d) => { const a = Math.abs(d); return a <= STO_RG_W0 ? 1 : 1 - sst((a - STO_RG_W0) / STO_RG_W1); };
 /* how strongly the rings run (0..1): a slow, shallow ripple from the splash, full with the clench, gone as she goes still */
-const stoRingEnv = (t) => (0.3 * sm(T_SPLASH + 0.3, T_SPLASH + 2.0, t) + 0.7 * sm(T_CLENCH - 0.4, T_CLENCH + 0.5, t)) * (1 - sm(T_STILL - 0.5, T_STILL + 0.4, t));
+const stoRingEnv = (t) => (0.3 * sm(tsto(T_SPLASH, 0.3), tsto(T_SPLASH, 2), t) + 0.7 * sm(tsto(T_CLENCH, -0.4), tsto(T_CLENCH, 0.5), t)) * (1 - sm(tsto(T_STILL, -0.5), tsto(T_STILL, 0.4), t));
 /* how much a ring over her closes onto her (0..1): from the clench until she has gone still */
-const stoRingHug = (t) => sst((t - T_CLENCH - 0.1) / 0.9) * (1 - sst((t - T_STILL - 0.2) / 0.8));
+const stoRingHug = (t) => sst((t - tsto(T_CLENCH, 0.1)) / 0.9) * (1 - sst((t - tsto(T_STILL, 0.2)) / 0.8));
 const stoRingGap = (t) => lerp(STO_RG_GT, STO_RG_GH, stoHoldAt(t));
 /* how hard a ring is on a point of her at u along the axis (10b her pose: pressed flat, limbs in, breath out) */
 const stoRingOn = (t, u) => stoRingProf(stoRingOff(t, u)) * stoRingHug(t) * STO_RGK.pose;
@@ -10702,7 +10764,7 @@ const bump = (t0, a, len, t) => (t <= t0 ? 0 : sm(t0, t0 + a, t) * (1 - sm(t0 + 
 /* how hard the wall wraps onto her (0..1 of the way from where it is in to her surface + STO_MG): from the clench on, snug between the
    waves and fully home in each hold; after the stillness it stays clenched round her */
 const STO_TON = 0.025;   // (round 9, "Pulses: hit": the wrap's tonic gap off her proxy between the crushing waves)
-const stoWrapAt = (tt, lat) => sst((tt - T_CLENCH - 0.2) / 1.2) * lerp(0.96 + 0.02 * sm(T_STILL - 0.3, T_STILL + 0.6, tt), 1, stoWave(tt, lat) * (1 - sm(T_STILL - 0.3, T_STILL + 0.6, tt)));
+const stoWrapAt = (tt, lat) => sst((tt - tsto(T_CLENCH, 0.2)) / 1.2) * lerp(0.96 + 0.02 * sm(tsto(T_STILL, -0.3), tsto(T_STILL, 0.6), tt), 1, stoWave(tt, lat) * (1 - sm(tsto(T_STILL, -0.3), tsto(T_STILL, 0.6), tt)));
 /* the line from the lens to her face: the wall keeps out of it (stoGoals softly, stoPass for certain) */
 const stoEye = { c: new V(), h: new V(), d: new V(), len: 1, on: false };
 function stoEyeSet() { stoEye.c.copy(cam.position); R.head.getWorldPosition(stoEye.h); stoEye.h.y += 0.06; stoEye.d.copy(stoEye.h).sub(stoEye.c); stoEye.len = stoEye.d.length() || 1e-6; stoEye.d.multiplyScalar(1 / stoEye.len); stoEye.on = gutS.body && gutS.lensIn; }
@@ -10751,10 +10813,10 @@ function stoNodeWrap() {
 }
 function stoGoals(tt, g) {
   const C = stoWall.cage, CR = C.CR, CC = C.CC, nb = stoF.nb, epi = tt >= T_BLACK, slow = epi ? 0.4 : 1, clench = stoClenchAt(tt), breath = Math.sin(tt * 1.15 * slow);
-  const hit = (T_POUND + 0.1 <= tt && tt < T_STAB - 0.5) ? Math.pow(Math.max(0, Math.sin(tt * 13 - 1.2)), 2) * sm(T_POUND + 0.1, T_POUND + 0.25, tt) : 0, stabW = bump(T_STAB, 0.15, 1.6, tt), stabK = bump(T_STAB, 0.06, 0.3, tt);
-  const cEnv = stoCrushEnv(tt), tight = 0.15 * sm(T_CLENCH + 0.5, T_FLOOD + 0.8, tt) * (1 - 0.5 * sm(T_STILL, T_BLACK, tt)), land = bump(T_SPLASH, 0.08, 0.5, tt), wx = -away.x, wz = -away.z, sc = stomach.scale, cp = cam.position;
+  const hit = (tsto(T_POUND, 0.1) <= tt && tt < tsto(T_STAB, -0.5)) ? Math.pow(Math.max(0, Math.sin(tt * 13 - 1.2)), 2) * sm(tsto(T_POUND, 0.1), tsto(T_POUND, 0.25), tt) : 0, stabW = bump(T_STAB, 0.15, 1.6, tt), stabK = bump(T_STAB, 0.06, 0.3, tt);
+  const cEnv = stoCrushEnv(tt), tight = 0.15 * sm(tsto(T_CLENCH, 0.5), tsto(T_FLOOD, 0.8), tt) * (1 - 0.5 * sm(T_STILL, T_BLACK, tt)), land = bump(T_SPLASH, 0.08, 0.5, tt), wx = -away.x, wz = -away.z, sc = stomach.scale, cp = cam.position;
   const hx = gutS.body ? gutS.coneX : 0, hy = gutS.body ? gutS.coneY : 0, hz = gutS.body ? gutS.coneZ : 0, eye = stoEye.on;   // toward her from the chamber's centre
-  const NW = STO_NODEWRAP && gutS.body && tt > T_CLENCH + 0.2 ? stoNodeWrap() : null;      // the cage's own share of the wrap (through its springs: heavy, never a snap), just short of her
+  const NW = STO_NODEWRAP && gutS.body && tt > tsto(T_CLENCH, 0.2) ? stoNodeWrap() : null;      // the cage's own share of the wrap (through its springs: heavy, never a snap), just short of her
   for (let r = 0, i = 0; r < CR; r++) {
     const lat = 1 - r / (CR - 1), wave = stoWave(tt, lat) * cEnv, wrN = NW ? 0.6 * stoWrapAt(tt, lat) : 0;
     const band = 0.07 * clench * Math.pow(0.5 + 0.5 * Math.sin(lat * Math.PI * 2.2 + tt * 1.5), 2);   // slow contraction bands, rounded
@@ -10787,14 +10849,20 @@ const STO_GUL_UP = (() => { const a = new Float32Array((GUL_SEGF - STO_GUL[0] + 
    to the lens), nor the neck's rows; only her trunk and thighs (STO_WRAPS). */
 const STO_EYE_M = 0.2, STO_EYE_S = 0.1, STO_OVER = 0.03, STO_TAU = 0.08, STO_VMAX = 1.6, STO_LENS_Q = 0.5, STO_OF = new Float32Array(stoWall.nF), STO_OFT = { t: null };   // the wall keeps this far off the line from the lens to her face (soft over STO_EYE_S either side)
 const STO_EAM = MAW_LO ? 0.03 : 0.01, STO_EAL = MAW_LO ? 0.07 : 0.06, STO_ER = new Float32Array(stoWall.nF), STO_EA = new Float32Array(stoWall.nF), STO_EX = new Float32Array(stoWall.nF), STO_EY = new Float32Array(stoWall.nF), STO_EQ = new Float32Array(stoWall.nF), STO_RISE = 0.9, STO_DIL = 7;
-function stoWrapField() {
-  stoCoilList(STO_WALL.t);
-  const W = stoWall, rows = W.rowsF, cols = W.colsF, per = cols - 1, base = W.base, sc = stomach.scale, EX = STO_EX, EY = STO_EY, Q = STO_EQ, NW = stoF.NW, INF = 1e9;
+/* round 10 (slow pace): at the peak of the clench the wrap closes over her head and shoulders too (STO_WRAPH: a second field, STO_EXH /
+   STO_EYH, the wall's offset blended toward it by stoPeakAt, 10b); the sight line keeps a window at her face (narrowed, STO_EYE_PK) */
+const STO_WRAPH = new Set([...STO_WRAPS, "head", "muzzle", "earL", "earR", "hair0", "hair1", "hair2", "hair3", "upperArmL", "upperArmR"]);
+const STO_EXH = new Float32Array(stoWall.nF), STO_EYH = new Float32Array(stoWall.nF), STO_EYE_PK = 0.42;
+function stoWrapField(SET = STO_WRAPS, EX = STO_EX, EY = STO_EY) {
+  const main = SET === STO_WRAPS; if (main) stoCoilList(STO_WALL.t);
+  const W = stoWall, rows = W.rowsF, cols = W.colsF, per = cols - 1, base = W.base, sc = stomach.scale, Q = STO_EQ, NW = stoF.NW, INF = 1e9;
   const ax = gutS.coneX, ay = gutS.coneY, az = gutS.coneZ, cc = gutS.coneC, cw = W.cellW, ch = W.cellH * sc.y / STO_R.y;
-  let n = 0; for (let i = 0; i < BP.n; i++) if (STO_WRAPS.has(BP.part[i])) BP_LIST[n++] = i;
+  let n = 0; for (let i = 0; i < BP.n; i++) if (SET.has(BP.part[i])) BP_LIST[n++] = i;
   let any = false;
   for (let vi = 0; vi < W.nF; vi++) {
     const o = vi * 3, dx = base[o] * sc.x, dy = base[o + 1] * sc.y, dz = base[o + 2] * sc.z, rest = hyp3(dx, dy, dz); let e = 0;
+    if (!main) { if (!(NW[vi] > 0) && rest > 1e-4 && dx * ax + dy * ay + dz * az >= cc * rest) e = bodyRayExitList(n, STO.x, STO.y, STO.z, dx / rest, dy / rest, dz / rest, STO_MG, rest + WALL_SLACK, 0);
+      EX[vi] = e; EY[vi] = e > 0 ? e : INF; if (e > 0) any = true; continue; }
     let ea = 0; if (!(NW[vi] > 0) && rest > 1e-4 && dx * ax + dy * ay + dz * az >= cc * rest) { e = bodyRayExitList(n, STO.x, STO.y, STO.z, dx / rest, dy / rest, dz / rest, STO_MG, rest + WALL_SLACK, 0);
       ea = bodyRayExit(STO.x, STO.y, STO.z, dx / rest, dy / rest, dz / rest, STO_MG, rest + WALL_SLACK, 0); }
     STO_ER[vi] = ea > 0 || e > 0 || (!(NW[vi] > 0) && rest > 1e-4 && dx * ax + dy * ay + dz * az >= cc * rest) ? ea : -1; if (e > 0 || ea > 0) ea = Math.max(ea, stoCoilExit(dx / rest, dy / rest, dz / rest));   // (and past the tentacles' coils on her: the wall pressed onto her waist cut through the coil round it)
@@ -10817,6 +10885,7 @@ function stoWrapField() {
     for (let i = e0; i <= e1; i++) for (let j = 0; j < per; j++) { const v = i * cols + j, u = i > 0 ? Q[v - cols] : INF, c = Q[v], d = i < rows - 1 ? Q[v + cols] : INF; EY[v] = u < INF && c < INF && d < INF ? Math.max(0.25 * u + 0.5 * c + 0.25 * d, EX[v]) : c; }
   }
   for (let i = e0; i <= e1; i++) EY[i * cols + per] = EY[i * cols];
+  if (!main) return true;
   if (ab >= 0) { const A = STO_EA, Q2 = STO_EQ, f0 = Math.max(0, aa - 4), f1 = Math.min(rows - 1, ab + 4);   // and round her limbs a keep-out that falls away at 1.5 a metre (max-minus dilation):
     Q2.fill(0, f0 * cols, (f1 + 1) * cols);
     for (let i = aa; i <= ab; i++) { const b = i * cols, sw = 1.5 * cw[i] * sc.x / STO_R.x;   // the wall drapes round a flailing arm instead of being thrown off it by the clamp each frame
@@ -10853,10 +10922,10 @@ function stoFlesh(t, near, pushed) {
 }
 /* the wrap's field is worked out on a 20 Hz clock of scene time (it is eased onto anyway, STO_TAU): between, the last one stands and the
    clamp casts its own spokes (STO_ER is this frame's only when fresh). A seek, or the dry run before a pre-roll, always works it out. */
-const STO_WC = { q: null, t: null, ok: false, fresh: false };
+const STO_WC = { q: null, t: null, ok: false, okH: false, fresh: false };
 function stoWrapCached(t, write) {
   const q = Math.floor(t / 0.05), W = STO_WC;
-  if (!write || W.q !== q || W.t === null || t < W.t - 1e-6 || t - W.t > 0.25) { W.ok = stoWrapField(); W.q = q; W.fresh = true; } else W.fresh = false;
+  if (!write || W.q !== q || W.t === null || t < W.t - 1e-6 || t - W.t > 0.25) { W.ok = stoWrapField(); W.okH = W.ok && stoPeakAt(t) > 0 && stoWrapField(STO_WRAPH, STO_EXH, STO_EYH); W.q = q; W.fresh = true; } else W.fresh = false;
   W.t = t; return W.ok;
 }
 /* the stomach's fine grid: skin, sculpt (the rugae roll and buckle deeper where the wall is squeezed), the neck, the lens, clamp out past her */
@@ -10869,7 +10938,7 @@ function stoPass(t, write) {
   let nN = 0; if (near) { const GC = gulF.C, a0 = STO_GUL[0], a1 = STO_GUL[1], inTube = (x, y, z) => { let bd = 1e9, bi = 0; for (let q = a0; q <= GUL_SEGF; q++) { const d = (GC[q * 3] - x) ** 2 + (GC[q * 3 + 1] - y) ** 2 + (GC[q * 3 + 2] - z) ** 2; if (d < bd) { bd = d; bi = q; } } return bi < a1 && bd < GUL_R * GUL_R; };
     for (let q = 0, o = 0; q < BP.n; q++, o += 3) if (!(inTube(BP.a[o], BP.a[o + 1], BP.a[o + 2]) && inTube(BP.b[o], BP.b[o + 1], BP.b[o + 2]))) BP_LIST[nN++] = q; }
   const seal = STO_SEAL_ON && near && t > T_CLENCH && stoSealPrep(t), SW = STO_SW, SE = STO_SE;   // (12a2: the seal round her curled body in the clench)
-  const wrapOn = near && t > T_CLENCH + 0.2 && stoWrapCached(t, write), eyeOn = near && stoEye.on && !GUT_REST.lens, EY = STO_EY, OF = STO_OF;
+  const wrapOn = near && t > tsto(T_CLENCH, 0.2) && stoWrapCached(t, write), pkH = wrapOn && STO_WC.okH ? stoPeakAt(t) : 0, eyeOn = near && stoEye.on && !GUT_REST.lens, EY = STO_EY, OF = STO_OF;
   // the wrap and the sight line move the wall along its spokes by an offset that eases toward what they ask (STO_TAU): the flesh follows
   // her kicks and the turn of her head heavily, never snapping onto each pose (her body's own clamp, below, is still exact)
   let ofA = 1, ofV = 1e9; if (write) { const lt = STO_OFT.t; ofA = lt === null || t < lt - 1e-6 || t - lt > 0.25 ? 1 : 1 - Math.exp(-(t - lt) / STO_TAU); if (ofA < 1) ofV = STO_VMAX * (t - lt); STO_OFT.t = near ? t : null; }   // (eased on and off alike: when the wrap or the sight line let go, the wall used to jump back in one frame)
@@ -10883,17 +10952,19 @@ function stoPass(t, write) {
       RU[vi] = ru;
       let k = (kf - (ra + (kf < 1 ? 0.22 * (1 - kf) : 0)) * ru) * (1 + stoF.LU[vi]);
       let off = 0; const rest = hyp3(x * sc.x, y * sc.y, z * sc.z), nw = NW[vi];
-      if (wr > 0 && EY[vi] < 1e8) { let rT = EY[vi] - STO_OVER + stoTon; const ux = x * sc.x / rest, uy = y * sc.y / rest, uz = z * sc.z / rest, sl = lx * ux + ly * uy + lz * uz;   // it comes in onto her (a little past: her body holds it off)
+      const wOff = (ey, ex) => { let rT = ey - STO_OVER + stoTon; const ux = x * sc.x / rest, uy = y * sc.y / rest, uz = z * sc.z / rest, sl = lx * ux + ly * uy + lz * uz;   // it comes in onto her (a little past: her body holds it off)
         if (sl > 0 && (gutS.lensIn || GUT_REST.lens)) { const ql = Math.sqrt(Math.max(0, lx * lx + ly * ly + lz * lz - sl * sl)); if (ql < STO_LENS_Q) rT = Math.max(rT, sl + 0.34 * (1 - ql / STO_LENS_Q)); }   // but never in front of the lens
-        if (STO_EA[vi] > rT) rT = STO_EA[vi] + (STO_EA[vi] > STO_EX[vi] + 0.02 ? STO_EAL : STO_EAM);   // (a wider berth where it is a limb that holds it off, not her trunk: the clamp threw it off each flailing arm)                       // and never in past any of her (her flailing limbs: the clamp would throw it back out each frame)
-        if (rT < k * rest) off = -wr * (k * rest - rT); }
+        if (STO_EA[vi] > rT) rT = STO_EA[vi] + (STO_EA[vi] > ex + 0.02 ? STO_EAL : STO_EAM);   // (a wider berth where it is a limb that holds it off, not her trunk: the clamp threw it off each flailing arm)                       // and never in past any of her (her flailing limbs: the clamp would throw it back out each frame)
+        return rT < k * rest ? -(k * rest - rT) : 0; };
+      if (wr > 0 && EY[vi] < 1e8) off = wr * wOff(EY[vi], STO_EX[vi]);
+      if (wr > 0 && pkH > 0 && STO_EYH[vi] < 1e8) off = lerp(off, wr * wOff(STO_EYH[vi], Math.max(STO_EX[vi], STO_EXH[vi])), pkH);   // (round 10: the peak closes over her head and shoulders)
       if (wrapOn && STO_EA[vi] > 0) { const ea = STO_EA[vi] + (STO_EA[vi] > STO_EX[vi] + 0.02 ? STO_EAL : STO_EAM); if (k * rest + off < ea) off = ea - k * rest; }   // (and where the crushing wave itself would bring it in past her or a coil on her, it eases back out)
       const ws = seal ? SW[vi] : 0;
       if (ws > 0) { let rT = SE[vi] + stoSealGap(t, lat); const ux = x * sc.x / rest, uy = y * sc.y / rest, uz = z * sc.z / rest, sl = lx * ux + ly * uy + lz * uz;   // the seal: onto her drawn surface + the gap
         if (sl > 0 && gutS.lensIn) { const ql = Math.sqrt(Math.max(0, lx * lx + ly * ly + lz * lz - sl * sl)); if (ql < STO_SL_LQ) rT = Math.max(rT, sl + 0.3 * sst(1 - ql / STO_SL_LQ)); }   // (the lens keeps a narrower pocket: the window to her face is the sight line's, below)
         off = lerp(off, rT < k * rest ? rT - k * rest : 0, ws); }
       if (eyeOn && !(nw > 0)) { const f0 = (k * rest + off) / rest, px = sX + x * f0 * sc.x, py = sY + y * f0 * sc.y, pz = sZ + z * f0 * sc.z, q = stoEyeDist(px, py, pz);
-        const EM = lerp(STO_EYE_M, STO_SL_EM, ws), ES = lerp(STO_EYE_S, STO_SL_ES, ws);   // (sealed: a narrower window, onto her face)
+        const EM = lerp(STO_EYE_M, STO_SL_EM, ws) * (1 - STO_EYE_PK * pkH), ES = lerp(STO_EYE_S, STO_SL_ES, ws) * (1 - 0.3 * pkH);   // (sealed, or the peak of the clench: a narrower window, onto her face)
         if (q < EM + ES) {                                                   // out of the line from the lens to her face, along its spoke (a soft limit: no crease round her)
           const qd = q < EM - ES ? EM : EM + (q - EM + ES) ** 2 / (4 * ES), rho = f0 * rest;
           const D = stoEye.d, ux = x * sc.x / rest, uy = y * sc.y / rest, uz = z * sc.z / rest, du = ux * D.x + uy * D.y + uz * D.z, bx0 = sX - stoEye.c.x, by0 = sY - stoEye.c.y, bz0 = sZ - stoEye.c.z, db = bx0 * D.x + by0 * D.y + bz0 * D.z;
@@ -10947,6 +11018,13 @@ function stoPass(t, write) {
   { const D = W.despike; D.r0 = Math.max(2, Math.min(r0, l0, W.sr0 === undefined || r1 < 0 ? 1e9 : W.sr0) - 4); D.r1 = Math.max(r1, l1, r1 < 0 ? -1 : W.sr1) + 4; }   // (only round her clamp and the lens: the rugae elsewhere are folds it should not soften)
   stoFlesh(t, near, r1 >= 0);
   stoNeckCurve(near, cp);                                                   // (again onto the dome's row as its flesh left it)
+  { const [tph, tA] = stoTremorAt(t);                                         // round 10: the strain tremor at the peak of the clench, on the drawn wall (after its
+    if (tA > 1e-5) { const py = poolYAt(t), OFa = STO_OF;                      // spring, which would smother it): outward only (never into her), hardest where the wall is clenched in on her,
+      for (let vi = 0; vi < W.nF; vi++) { if (NW[vi] > 0) continue; const o = vi * 3, x = WS[o] - sX, y = WS[o + 1] - sY, z = WS[o + 2] - sZ;   // not the neck, faded out over the acid (the pool's rim)
+        const hw = sm(py + 0.1, py + 0.32, WS[o + 1]); if (hw <= 0) continue; const r = hyp3(x, y, z); if (r < 1e-4) continue;
+        const bx = base[o], by = base[o + 1], bz = base[o + 2], sp = 1.6 * by + 1.1 * bx - 0.9 * bz;   // (a broad phase drift across the wall: a shudder through the muscle, not a rigid pulse)
+        const q = 0.5 - 0.5 * (0.72 * Math.cos(tph + sp) + 0.28 * Math.cos(1.37 * tph + 1.7 * sp + 0.6)), d = tA * hw * (0.4 + 0.6 * sm(0.02, 0.14, -OFa[vi])) * q / r;
+        WS[o] += x * d; WS[o + 1] += y * d; WS[o + 2] += z * d; } } }
   sbShow(W, sX, sY, sZ, sc.x, sc.y, sc.z);
   const ca = stomach.geometry.attributes.color.array, sub = W.sub, cl = gutS.clench, c0 = 0.3 + 0.06 * cl, c1 = 0.95 + 0.25 * cl;   // crests of the rugae light, the creases dark; where the wall is squeezed in, it flushes
   for (let r = 0, q = 0; r < W.rows; r++) { const lat = 1 - r / (W.rows - 1), lf = 0.75 + 0.25 * sm(0.05, 0.3, lat);
@@ -11017,9 +11095,9 @@ function poolPass(t, body, flood, crush, epilogue) {
     }
     const rings = [];                                                               // expanding rings: [x, z, age, amp]
     const herLand = STO.clone().addScaledVector(away, 0.18), hx = body ? (BP.box[0] + BP.box[3]) / 2 - STO.x : 0, hz = body ? (BP.box[2] + BP.box[5]) / 2 - STO.z : 0;
-    if (t > T_SPLASH && t < T_SPLASH + 2.5) rings.push([herLand.x - STO.x, herLand.z - STO.z, t - T_SPLASH, 0.07]);
-    if (t > T_STAB - 0.4 && t < T_STAB + 1.8) rings.push([MACH_REST.x - STO.x, MACH_REST.z - STO.z, t - (T_STAB - 0.4), 0.035]);
-    for (const tf of [T_RISE + 0.4, T_RISE + 1.0, T_STILL - 0.3]) if (t > tf && t < tf + 1.6 && body) rings.push([hx, hz, t - tf, 0.04]);
+    if (t > T_SPLASH && t < tsto(T_SPLASH, 2.5)) rings.push([herLand.x - STO.x, herLand.z - STO.z, t - T_SPLASH, 0.07]);
+    if (t > tsto(T_STAB, -0.4) && t < tsto(T_STAB, 1.8)) rings.push([MACH_REST.x - STO.x, MACH_REST.z - STO.z, t - (tsto(T_STAB, -0.4)), 0.035]);
+    for (const tf of [tsto(T_RISE, 0.4), tsto(T_RISE, 1), tsto(T_STILL, -0.3)]) if (t > tf && t < tf + 1.6 && body) rings.push([hx, hz, t - tf, 0.04]);
     // bubbles dome up and burst; each burst rings the surface
     const nDome = !domes.visible ? 0 : Math.round(DOME_N * (0.3 + 0.7 * flood) * (epilogue ? 0.4 : 1)), m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), sv = new V(), ss = new V();
     for (let i = 0; i < DOME_N; i++) {
@@ -11105,7 +11183,7 @@ function gutAnim(t, real) {
   if (!on) { slvHide(); gutLight.intensity = gutLight2.intensity = 0; setSphincter(throatRing, sbSpringTo(gutS.thrSpr, t, 0), 0.19); irisAnim(t, gutS.thrSpr.x); gutRestPass(t, seen); sphUpdate(t); updateStrands(t); gutFluids(t); return; }   // the throat stays shut under the funnel the rest of the time
   const s = herS(t), inTube = t >= T_GULP && t < T_FALL;
   const sq = pulse(T_SQUEEZE, 1.0, t), fade = 1 - sm(T_STILL, T_BLACK, t);
-  const clench = stoClenchAt(t), flood = sm(T_RISE, T_RISE + 1, t) * (1 - sm(T_STILL + 0.5, T_BLACK, t));
+  const clench = stoClenchAt(t), flood = sm(T_RISE, tsto(T_RISE, 1), t) * (1 - sm(tsto(T_STILL, 0.5), T_BLACK, t));
   const crush = stoWave(t, 0.6) * stoCrushEnv(t);                          // the crushing wave as a whole (the light, the rugae, the churn)
   const gbeat = mawBeat(t, 1.4 - 0.6 * sm(T_CLENCH, T_STILL, t)) * (epilogue ? 0.3 : 1);
   fleshU.uBeat.value = Math.max(gbeat, 0.8 * crush); fleshU.uHunger.value = epilogue ? 0.2 : 0.55 + 0.45 * Math.max(sq, gulSq(t), clench);
@@ -11927,7 +12005,7 @@ function tnWallGrid() {
 /* distance from STO to the wall along the unit direction (dx, dy, dz); the wall point goes into out */
 function tnWallAt(dx, dy, dz, out, low) {
   const sc = stomach.scale;
-  if (!tnWallOK) { const c = sm(T_CLENCH, T_CLENCH + 1.4, tnT), kx = 1 - 0.2 * c, rho = 0.86 / Math.hypot(dx / (STO_R.x * kx), dy / (STO_R.y * (1 - 0.12 * c)), dz / (STO_R.z * kx)); out.set(STO.x + dx * rho, STO.y + dy * rho, STO.z + dz * rho); return rho; }
+  if (!tnWallOK) { const c = sm(T_CLENCH, tsto(T_CLENCH, 1.4), tnT), kx = 1 - 0.2 * c, rho = 0.86 / Math.hypot(dx / (STO_R.x * kx), dy / (STO_R.y * (1 - 0.12 * c)), dz / (STO_R.z * kx)); out.set(STO.x + dx * rho, STO.y + dy * rho, STO.z + dz * rho); return rho; }
   let qx = dx / sc.x, qy = dy / sc.y, qz = dz / sc.z; const l = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1e-9; qx /= l; qy /= l; qz /= l;
   let fv = Math.acos(qy < -1 ? -1 : qy > 1 ? 1 : qy) / Math.PI * STO_H, fu = Math.atan2(qz, -qx) / (2 * Math.PI); if (fu < 0) fu += 1; fu *= STO_W;
   const iv = Math.min(STO_H - 1, Math.floor(fv)), iu = Math.min(STO_W - 1, Math.floor(fu)), a = fv - iv, b = fu - iu, o = iv * (STO_W + 1) + iu;
@@ -12053,16 +12131,16 @@ tnWind.s = new Float32Array(48 * 8);
 const B_ = TNB;
 const TN_ACT = {
   A: { grow: (t) => sm(B_.emerge, B_.emerge + 0.6, t), bias: 0.35, grabs: [["wristR", B_.grabR, B_.letGo], ["wristL", B_.wrL, 1e9]], lashes: [[B_.emerge + 0.6, 0.34]] },
-  B: { grow: (t) => sm(B_.emerge + 0.15, B_.emerge + 0.8, t), bias: 0.35, grabs: [["wristR", B_.wrR, 1e9]], lashes: [[T_POUND + 0.3, 0.34], [T_STAB - 0.95, 0.3]] },
+  B: { grow: (t) => sm(B_.emerge + 0.15, B_.emerge + 0.8, t), bias: 0.35, grabs: [["wristR", B_.wrR, B_.wrRfree], ["wristR", B_.wrR2, 1e9]], lashes: [[tsto(T_POUND, 0.3), 0.34], [tsto(T_STAB, -0.95), 0.3]] },
   C: { grow: (t) => sm(B_.emerge + 0.55, B_.emerge + 1.5, t) * (0.62 + 0.38 * sm(B_.cutLunge - 0.3, B_.cutLunge, t)) * (1 - 0.6 * sm(B_.cut + 0.2, B_.cut + 1.4, t)), bias: 0.5, grabs: [], lashes: [] },
-  W: { grow: (t) => 0.27 * sm(B_.emerge + 0.9, B_.emerge + 2.2, t) * (1 - sm(T_STAB, T_STAB + 0.3, t)) + sm(T_CLENCH, T_CLENCH + 0.5, t), bias: 0.1, grabs: [["waist", B_.waist, 1e9]], lashes: [] },
-  L1: { grow: (t) => 0.75 * sm(B_.emerge + 0.2, B_.emerge + 1.4, t) + 0.25 * sm(T_CLENCH - 0.2, T_CLENCH + 0.1, t), bias: 0.6, grabs: [["ankleL", B_.ankL, B_.kickFree], ["ankleR", B_.ank2R, 1e9]], lashes: [[T_POUND + 0.05, 0.36]] },
-  L2: { grow: (t) => 0.75 * sm(B_.emerge + 0.45, B_.emerge + 1.6, t) + 0.25 * sm(T_CLENCH - 0.2, T_CLENCH + 0.1, t), bias: 0.6, grabs: [["ankleR", B_.ankR, B_.kickFree + 0.04], ["ankleL", B_.ank2L, 1e9]], lashes: [[T_STAB - 1.15, 0.36]] },
+  W: { grow: (t) => 0.27 * sm(B_.emerge + 0.9, B_.emerge + 2.2, t) * (1 - sm(T_STAB, tsto(T_STAB, 0.3), t)) + sm(T_CLENCH, tsto(T_CLENCH, 0.5), t), bias: 0.1, grabs: [["waist", B_.waist, 1e9]], lashes: [] },
+  L1: { grow: (t) => 0.75 * sm(B_.emerge + 0.2, B_.emerge + 1.4, t) + 0.25 * sm(tsto(T_CLENCH, -0.2), tsto(T_CLENCH, 0.1), t), bias: 0.6, grabs: [["ankleL", B_.ankL, B_.kickFree], ["ankleR", B_.ank2R, B_.ank2Rfree], ["ankleR", B_.ank3R, 1e9]], lashes: [[tsto(T_POUND, 0.05), 0.36]] },
+  L2: { grow: (t) => 0.75 * sm(B_.emerge + 0.45, B_.emerge + 1.6, t) + 0.25 * sm(tsto(T_CLENCH, -0.2), tsto(T_CLENCH, 0.1), t), bias: 0.6, grabs: [["ankleR", B_.ankR, B_.kickFree + 0.04], ["ankleL", B_.ank2L, 1e9]], lashes: [[tsto(T_STAB, -1.15), 0.36]] },
 };
 const TN_REACH = 0.8, TN_SLOW = 2.1;                                    // a reach for a limb takes 0.8 s (it draws back a little first); a lash is 2.1x its old length, the same peak (they whipped)
 function tnDrive(T, t) {
   const A = TN_ACT[T.key], D = T.D || (T.D = { tip: new V(), home: new V() });
-  const flinch = sm(T_STAB, T_STAB + 0.07, t) * (1 - sm(T_STAB + 0.45, T_CLENCH - 0.1, t)), calm = sm(T_STILL, T_STILL + 0.8, t);
+  const flinch = sm(T_STAB, tsto(T_STAB, 0.07), t) * (1 - sm(tsto(T_STAB, 0.45), tsto(T_CLENCH, -0.1), t)), calm = sm(T_STILL, tsto(T_STILL, 0.8), t);
   D.grow = A.grow(t) * (1 - 0.7 * flinch); D.writhe = (1 + 1.1 * flinch) * (1 - 0.8 * calm); D.limb = null; D.W = 0; D.cinch = 0; D.slack = 0.05; D.tipW = 0.07; D.cut = T.kc >= 0 && t >= B_.cut;
   const nat = Math.min(T.len * D.grow * (D.cut ? T.u[T.kc] : 1), 1.15); D.ext = nat;   // at rest it keeps itself short and thick
   // home: out from the wall, leaning toward her, swaying; never nearer her than a hand's breadth
@@ -12081,9 +12159,11 @@ function tnDrive(T, t) {
   }
   for (const [limb, t0, t1] of A.grabs) {
     if (t < t0 - TN_REACH || t > t1 + 0.8) continue;
-    const W = sst(sm(t0 - 0.06, t0 + 0.42, t)) * (1 - sst(sm(t1, t1 + 0.4, t))), back = sm(t1 + 0.1, t1 + 0.7, t);
-    let cinch = sst(sm(t0 + 0.1, t0 + 0.75, t));
-    if (limb === "waist") cinch *= 1 - 0.35 * sm(B_.pry0 + 0.1, B_.pry0 + 0.4, t) * (1 - sm(B_.pry1 - 0.25, B_.pry1, t)) * (0.6 + 0.4 * Math.sin(t * 4.5));   // she gets her fingers under it
+    const W = sst(sm(t0 - 0.06, t0 + (STO_PACE ? 0.55 : 0.42), t)) * (1 - sst(sm(t1, t1 + 0.4, t))), back = sm(t1 + 0.1, t1 + 0.7, t);   // (slow pace: a heavier take)
+    let cinch = sst(sm(t0 + 0.1, t0 + (STO_PACE ? 0.95 : 0.75), t));
+    if (limb === "waist") cinch *= !STO_PACE ? 1 - 0.35 * sm(B_.pry0 + 0.1, B_.pry0 + 0.4, t) * (1 - sm(B_.pry1 - 0.25, B_.pry1, t)) * (0.6 + 0.4 * Math.sin(t * 4.5))   // she gets her fingers under it
+      : 1 - 0.4 * stoPryPush(t);                                            // (slow: she shoves it off her twice and each time it cinches back down)
+    else if (t1 < 1e8) cinch *= 1 - 0.45 * sm(t1 - 0.6, t1, t);            // (a limb she is tearing out of it: the coil gives as she hauls)
     T.pin.fill(0, 1); tnWind(T, limb, W, cinch);
     const reach = sst(sm(t0 - TN_REACH, t0, t)) * (1 - back);
     if (W > 0) { D.limb = limb; D.W = W; D.cinch = cinch; D.slack = 0.02 + 0.2 * (1 - cinch) + 0.05 * Math.max(0, afbm(t * 0.7, 400 + T.i)); D.ext = T.anchor.distanceTo(tnE.p) * (1 + D.slack); D.writhe *= 0.35; }
@@ -12132,13 +12212,13 @@ function tnStep(T, D, a) {
     if (k === 0) { P[0] = lerp(T.anchor0.x, T.anchor.x, a) - T.nIn.x * 0.05; P[1] = lerp(T.anchor0.y, T.anchor.y, a) - T.nIn.y * 0.05; P[2] = lerp(T.anchor0.z, T.anchor.z, a) - T.nIn.z * 0.05; O[0] = P[0]; O[1] = P[1]; O[2] = P[2]; continue; }
     const w = T.pin[k];
     if (w >= 1) { O[o] = P[o]; O[o + 1] = P[o + 1]; O[o + 2] = P[o + 2]; P[o] = lerp(T.tg0[o], T.tg[o], a); P[o + 1] = lerp(T.tg0[o + 1], T.tg[o + 1], a); P[o + 2] = lerp(T.tg0[o + 2], T.tg[o + 2], a); continue; }
-    const loose = D.cut && k > T.kc, dm = loose ? (P[o + 1] < py + 0.01 || tnT > T_CLENCH + 0.2 ? 0.8 : 0.97) : damp;
+    const loose = D.cut && k > T.kc, dm = loose ? (P[o + 1] < py + 0.01 || tnT > tsto(T_CLENCH, 0.2) ? 0.8 : 0.97) : damp;
     const vx = (P[o] - O[o]) * dm, vy = (P[o + 1] - O[o + 1]) * dm, vz = (P[o + 2] - O[o + 2]) * dm;
     O[o] = P[o]; O[o + 1] = P[o + 1]; O[o + 2] = P[o + 2];
     P[o] += vx; P[o + 1] += vy + (loose ? -9.8 * TN_H * TN_H : gy); P[o + 2] += vz;
     if (loose) { // the severed end: it floats, and twitches for a while
-      const fy = py - 0.004 - 0.3 * sm(T_CLENCH + 0.2, T_CLENCH + 1.1, tnT);   // it floats; when the acid starts to rise it goes under
-      if (P[o + 1] < fy) P[o + 1] = lerp(P[o + 1], fy, 0.5); else if (P[o + 1] > fy + 0.02 && tnT > T_CLENCH + 0.2) P[o + 1] -= 0.0015;
+      const fy = py - 0.004 - 0.3 * sm(tsto(T_CLENCH, 0.2), tsto(T_CLENCH, 1.1), tnT);   // it floats; when the acid starts to rise it goes under
+      if (P[o + 1] < fy) P[o + 1] = lerp(P[o + 1], fy, 0.5); else if (P[o + 1] > fy + 0.02 && tnT > tsto(T_CLENCH, 0.2)) P[o + 1] -= 0.0015;
       if (tnT - B_.cut < 0.3) { P[o] += side.x * 0.00025 + away.x * 0.0001; P[o + 2] += side.z * 0.00025 + away.z * 0.0001; }   // flung clear of her by the blade
       const tw = 0.0016 * Math.exp(-(tnT - B_.cut) / 1.5) * Math.sin(tnT * 31 + k * 1.3) * (0.4 + 0.6 * Math.max(0, Math.sin(tnT * 4.1))); P[o] += side.x * tw; P[o + 2] += side.z * tw; P[o + 1] += Math.abs(tw) * 0.4; continue; }
     const s = Math.sin(wph - T.u[k] * 9) * wamp * T.u[k], c = Math.cos(wph * 0.83 - T.u[k] * 7) * wamp * T.u[k];
@@ -12384,7 +12464,7 @@ function tentAnim(t) {
     T.scale = T.scale || 1; tnRadii(T, T.D);                                 // (last frame's stretch: the coil's radii need them before the drive)
     const Ta = performance.now(), D = tnDrive(T, t), Tb = performance.now(); tnStats.drive += Tb - Ta;
     for (let k = 1; k < T.n; k++) if (T.pin[k] > 0 && T.pinPrev[k] <= 0) { const o = k * 3; T.tg0[o] = T.tg[o]; T.tg0[o + 1] = T.tg[o + 1]; T.tg0[o + 2] = T.tg[o + 2]; }   // newly wound: no stale target to blend from
-    T.mesh.visible = D.vis; if (T.mesh2) { T.mesh2.visible = T.caps[1].visible = D.vis && D.cut && t < T_CLENCH + 1.1; T.caps[0].visible = D.vis && D.cut; }
+    T.mesh.visible = D.vis; if (T.mesh2) { T.mesh2.visible = T.caps[1].visible = D.vis && D.cut && t < tsto(T_CLENCH, 1.1); T.caps[0].visible = D.vis && D.cut; }
     if (!D.vis) { T.on = false; T.drawn = false; if (tnSuckers) for (let k = 0; k < T.n; k++) tnSuckers.setMatrixAt(T.suck0 + k, _tnZ); continue; }
     tnRest(T, D); tnRadii(T, D);
     if (reset || !T.on) { tnLay(T, D); T.on = true; T.fresh = true; } else T.fresh = false;
@@ -12545,7 +12625,7 @@ function gutFluids(t) {
   }
   if (smoke.visible) {                                                      // faint smoke off her clothes where the mist and the acid have got into them
     if (BP.t !== t) updateBodyProxy();
-    const P = smokeGeo.attributes.position.array, C = smokeGeo.attributes.color.array, amt = clamp(WEAR.acid * 2.2, 0, 1) * (1 - sm(T_STILL - 0.4, T_STILL, t)), ids = GF.smokeIds || (GF.smokeIds = ["upperArmL", "upperArmR", "foreArmL", "foreArmR", "thighL", "thighR", "shinL", "shinR", "footL", "footR", "chestL", "chestR"].map((nm) => BP.part.indexOf(nm)).filter((i) => i >= 0));
+    const P = smokeGeo.attributes.position.array, C = smokeGeo.attributes.color.array, amt = clamp(WEAR.acid * 2.2, 0, 1) * (1 - sm(tsto(T_STILL, -0.4), T_STILL, t)), ids = GF.smokeIds || (GF.smokeIds = ["upperArmL", "upperArmR", "foreArmL", "foreArmR", "thighL", "thighR", "shinL", "shinR", "footL", "footR", "chestL", "chestR"].map((nm) => BP.part.indexOf(nm)).filter((i) => i >= 0));
     for (let q = 0; q < GF_N.smoke; q++) { const per = 1.3 + hash(q, 71), ph = ((t + hash(q, 72) * 5) / per) % 1, cyc = Math.floor((t + hash(q, 72) * 5) / per), bi = ids[(q + cyc * 5) % ids.length], o = bi * 3, f = hash(q * 13 + cyc, 73);
       const rr = BP.r[bi] * 0.9, ax = lerp(BP.a[o], BP.b[o], f), ay = lerp(BP.a[o + 1], BP.b[o + 1], f), az = lerp(BP.a[o + 2], BP.b[o + 2], f), an = hash(q, 74 + cyc) * 6.283;
       P[q * 3] = ax + Math.cos(an) * rr + 0.04 * Math.sin(t * 2 + q) * ph; P[q * 3 + 1] = ay + rr * 0.6 + ph * 0.16; P[q * 3 + 2] = az + Math.sin(an) * rr;
@@ -12918,8 +12998,8 @@ function macheteAt(t) {
   machete.visible = true;
   if (_mp.y > -3.4) { machete.matrix.compose(_mp, _mq, _ms); return; }
   if (escapeAt !== null) { machete.visible = false; return; }
-  if (t < T_STAB - 0.45) { machete.matrix.compose(MACH_REST, new THREE.Quaternion().setFromEuler(new THREE.Euler(2.6, 0.8, 0.5)), _ms); return; }   // it beat her down here: handle up out of the pool
-  if (t < T_STAB + 0.06) { R.armL.hand.updateWorldMatrix(true, false); machete.matrix.multiplyMatrices(R.armL.hand.matrixWorld, _mOff); return; }
+  if (t < tsto(T_STAB, -0.45)) { machete.matrix.compose(MACH_REST, new THREE.Quaternion().setFromEuler(new THREE.Euler(2.6, 0.8, 0.5)), _ms); return; }   // it beat her down here: handle up out of the pool
+  if (t < tsto(T_STAB, 0.06)) { R.armL.hand.updateWorldMatrix(true, false); machete.matrix.multiplyMatrices(R.armL.hand.matrixWorld, _mOff); return; }
   const q = new THREE.Quaternion().setFromUnitVectors(new V(0, -1, 0), away.clone().negate().add(new V(0, 0.15, 0)).normalize());   // buried to the guard in the wall, quivering with it
   const jitter = 0.04 * Math.exp(-(t - T_STAB) * 2) * Math.sin(t * 40);
   machete.matrix.compose(STAB_PT.clone().addScaledVector(away, 0.2), q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(jitter, 0, jitter))), _ms);
@@ -13044,21 +13124,21 @@ function shotList(t, P) {
     ["Forced through (from the stomach)", T_FALL - 0.55, () => [stoCam(0.25, 0.95, -0.12, t), STO_TOP.clone().add(up(0.05)).lerp(her, 0.2)], 0],   // the mouth bites down once more and spits her out into the chamber
     ["The drop", T_FALL + 0.15, () => [STO.clone().addScaledVector(away, -0.45).addScaledVector(side, 0.75).add(up(-0.3 + 0.1 * sm(T_FALL, T_SPLASH, t))), her.clone().add(up(0.1))], 0.25],   // the same lens tilts down with her into the pool
     // ("The pool" is gone: 0.15 s of scene time (6 frames at 0.75x) before the next shot, a flash cut. "The drop" (tilting down with her into the pool) holds until "Wide: where she is")
-    ["Wide: where she is", T_POUND - 0.5, () => [STO.clone().addScaledVector(away, 0.82).addScaledVector(side, 0.42).add(up(0.38)), her.clone().add(up(0.3))], 0],
+    ["Wide: where she is", tsto(T_POUND, -0.5), () => [STO.clone().addScaledVector(away, 0.82).addScaledVector(side, 0.42).add(up(0.38)), her.clone().add(up(0.3))], 0],
     /* the stomach fight: low lenses close to the pool, to the side of her and a little ahead, so her face reads in profile against the wall she is
        fighting and comes round to the lens when she looks at what has her. Each sits in a gap between the tentacles' roots (TN_DIRS, 10b):
        A is high on -side, B and C high ahead on +side, W under the pool behind her right hip, L1 / L2 low at the far end. */
     ["Pounding (her face)", T_POUND, () => [stoCam(-1.12 + 0.06 * sm(T_POUND, TNB.grabR, t), -0.36, 0.2, t), face(0.8, 0.45)], 0],   // at the height of her head: lower, her own arms are across her face
     ["The grab: her wrist", TNB.grabR - 0.06, () => [stoCam(-0.28, -0.84, 0.1, t), face(0.75, 0.45)], 0],   // her arm hauled back at us; she looks round at it: full face
-    ["The machete", T_STAB - 0.52, () => [MACH_REST.clone().addScaledVector(side, 0.5).addScaledVector(away, 0.45).add(up(0.38)), MACH_REST.clone().add(up(0.1)).lerp(her.clone().add(up(0.45)), 0.5)], 0],
-    ["The stab: it feels that", T_STAB - 0.05, () => [stoCam(-0.2, -0.84, -0.06, t), face(0.75, 0.45)], 0],
-    ["Die, just die (her face)", T_STAB + 0.22, () => [stoCam(-1.14 + 0.05 * sm(T_STAB + 0.22, T_CLENCH, t), -0.42, 0.22, t), face(0.8, 0.45)], 0],
-    ["Bones (her face)", T_STAB + 1.4, () => [stoCam(-1.08, -0.5, 0.3 + 0.06 * sm(T_STAB + 1.4, T_CLENCH, t), t), face(0.8, 0.45)], 0],   // the quiet before the clench: she looks round the chamber (every lens wider than this is behind her: she faces the wall)
-    ["The walls close in", T_CLENCH + 0.1, () => [stoCam(-0.6 + 0.12 * sm(T_CLENCH + 0.1, TNB.roll0, t), 0.9, Math.max(-0.1, pool + 0.24), t), face(0.6, 0.3)], 0],   // side on to the haul: she looks back over this shoulder at what has her ankles
-    ["The acid rises (wide)", T_FLOOD - 0.3, () => [stoCam(0.38 - 0.08 * sm(T_FLOOD - 0.3, T_RISE + 1.0, t), 0.8, pool + 0.3, t), face(0.7, 0.35)], 0],   // she has rolled over and sat up, facing the far end: three-quarter front, off the line of the ankle tentacles
+    ["The machete", tsto(T_STAB, -0.52), () => [MACH_REST.clone().addScaledVector(side, 0.5).addScaledVector(away, 0.45).add(up(0.38)), MACH_REST.clone().add(up(0.1)).lerp(her.clone().add(up(0.45)), 0.5)], 0],
+    ["The stab: it feels that", tsto(T_STAB, -0.05), () => [stoCam(-0.2, -0.84, -0.06, t), face(0.75, 0.45)], 0],
+    ["Die, just die (her face)", tsto(T_STAB, 0.22), () => [stoCam(-1.14 + 0.05 * sm(tsto(T_STAB, 0.22), T_CLENCH, t), -0.42, 0.22, t), face(0.8, 0.45)], 0],
+    ["Bones (her face)", tsto(T_STAB, 1.4), () => [stoCam(-1.08, -0.5, 0.3 + 0.06 * sm(tsto(T_STAB, 1.4), T_CLENCH, t), t), face(0.8, 0.45)], 0],   // the quiet before the clench: she looks round the chamber (every lens wider than this is behind her: she faces the wall)
+    ["The walls close in", tsto(T_CLENCH, 0.1), () => [stoCam(-0.6 + 0.12 * sm(tsto(T_CLENCH, 0.1), TNB.roll0, t), 0.9, Math.max(-0.1, pool + 0.24), t), face(0.6, 0.3)], 0],   // side on to the haul: she looks back over this shoulder at what has her ankles
+    ["The acid rises (wide)", tsto(T_FLOOD, -0.3), () => [stoCam(0.38 - 0.08 * sm(tsto(T_FLOOD, -0.3), tsto(T_RISE, 1), t), 0.8, pool + 0.3, t), face(0.7, 0.35)], 0],   // she has rolled over and sat up, facing the far end: three-quarter front, off the line of the ankle tentacles
     // ("Chin up (at the surface)" is gone: 0.15 s of scene time (6 frames at 0.75x) before the next shot, a flash cut. "The acid rises (wide)" holds until "The surface closes (from above)")
-    ["The surface closes (from above)", T_STILL - 0.9, () => [stoCam(0.1, 0.1, Math.max(pool + 0.3, 0.45), t), wp(R.head)], 0],   // (in the clenched chamber the wall stood 5 cm from the old lens, (0.25, -0.2, 0.5), and across its sight line: the first two frames after the cut were wall while it gave way. Here the line to her face is 0.2 m clear before the cut, and it meets her face)
-    ["Under", T_STILL - 0.05, () => [STO.clone().addScaledVector(away, 0.12).addScaledVector(side, -0.04).add(up(0.14)), wp(R.head).add(up(0.02))], 0],   // under the surface, in front of her face, above her knees
+    ["The surface closes (from above)", tsto(T_STILL, -0.9), () => [stoCam(STO_PACE ? 0.3 : 0.1, STO_PACE ? 0.3 : 0.1, Math.max(pool + 0.3, 0.45), t), wp(R.head)], 0],   // (in the clenched chamber the wall stood 5 cm from the old lens, (0.25, -0.2, 0.5), and across its sight line: the first two frames after the cut were wall while it gave way. Here the line to her face is 0.2 m clear before the cut, and it meets her face)
+    ["Under", tsto(T_STILL, -0.05), () => [STO.clone().addScaledVector(away, 0.12).addScaledVector(side, -0.04).add(up(0.14)), wp(R.head).add(up(0.02))], 0],   // under the surface, in front of her face, above her knees
     ["Later: the chamber, flooded", T_BONES, () => [STO.clone().addScaledVector(away, 0.95 - 0.45 * sm(T_BONES, T_BONES_END, t)).addScaledVector(side, 0.35 - 0.1 * sm(T_BONES, T_BONES_END, t)).setY(poolYAt(t) + 0.3 - 0.08 * sm(T_BONES, T_BONES_END, t)), bones.position.clone().add(up(0.12))], 0],
     ["Aftermath: the lantern", T_AFTER, () => [lantern.position.clone().addScaledVector(side, 1.3 - 0.25 * sm(T_AFTER, T_AFTER + 2.8, t)).addScaledVector(away, 0.6).add(up(0.3)), lantern.position.clone().add(up(0.05))], 0],
     ["Aftermath: wide, it waits", T_AFTER + 1.6, () => [PIT.clone().addScaledVector(away, 5.6).addScaledVector(side, -2.0 + 0.08 * (t - T_AFTER)).add(up(2.9)), PIT.clone().addScaledVector(away, -1.6).add(up(0.85))], 0],   // the pit low in frame, the ruins behind it
@@ -13099,7 +13179,7 @@ function gulNear(p) {                                                     // nea
   return { s: bs, d: best };
 }
 const gutOpen = (t) => t >= T_GULP - 0.05 && t < T_FALL + 0.9;              // the throat ring has parted: funnel and gullet are one space (until she is well out the bottom of it and a lens that followed her down has come out after her)
-const stoShape = (t) => { const c = sm(T_CLENCH, T_CLENCH + 1.4, t), k = 0.8 * (1 - 0.2 * c); return new V(STO_R.x * k, STO_R.y * (1 - 0.12 * c) * 0.8, STO_R.z * k); };
+const stoShape = (t) => { const c = sm(T_CLENCH, tsto(T_CLENCH, 1.4), t), k = 0.8 * (1 - 0.2 * c); return new V(STO_R.x * k, STO_R.y * (1 - 0.12 * c) * 0.8, STO_R.z * k); };
 function clFunnel(p, t) { const r = Math.hypot(p.x - PIT.x, p.z - PIT.z); return Math.min(funnelR(clamp(p.y, -3.62, 0)) - FUN_M - r, p.y - (gutOpen(t) ? -3.8 : -3.35), LID_Y - p.y); }
 function clStomach(p, t) { const R3 = stoShape(t), q = Math.hypot((p.x - STO.x) / R3.x, (p.y - STO.y) / R3.y, (p.z - STO.z) / R3.z); return Math.min((1 - q) * R3.y, p.y - poolYAt(t) - 0.12); }
 function gutClear(p, t) {
@@ -13180,7 +13260,7 @@ function storyList(t, P) {
       out.push(["The choke (cross-section)", t0, () => [lens.clone(), c.clone().lerp(ch, 0.8)], 0,
         () => ({ mode: 2, p: c, n, axis: tn, len: 1.2, rad: 0.75, open: sm(t0, t0 + 0.35, t) })]); }
     // the acid rising, in section: the whole chamber from out in the earth, its near half cut away; the clenched walls, the pool, her in it
-    { const t0 = T_FLOOD + 0.65, lens = STO.clone().addScaledVector(side, 2.2).addScaledVector(away, 0.45).add(up(0.25)), look = STO.clone().lerp(her, 0.75).add(up(-0.05)), n = lens.clone().sub(STO).setY(0).normalize();
+    { const t0 = tsto(T_FLOOD, 0.65), lens = STO.clone().addScaledVector(side, 2.2).addScaledVector(away, 0.45).add(up(0.25)), look = STO.clone().lerp(her, 0.75).add(up(-0.05)), n = lens.clone().sub(STO).setY(0).normalize();
       out.push(["The acid rises (cross-section)", t0, () => [lens.clone(), look.clone()], 0,
         () => ({ mode: 2, p: STO.clone().addScaledVector(n, Math.max(0, her.clone().sub(STO).dot(n)) + 0.05), n, axis: up(1), len: 1.6, rad: 2.0, open: sm(t0, t0 + 0.4, t) })]); }
   }
@@ -13204,7 +13284,7 @@ function shadowTake(t, her) {
 const GRAB_PUSH = [T_WRIST, T_WAIST, TNB.grabR, TNB.ankL, TNB.waist, TNB.wrR, TNB.ank2R, TNB.wrL];
 function grabPush(t, a) {
   let k = 0; for (const g of GRAB_PUSH) if (t > g - 0.03 && t < g + 0.75) k += 0.075 * sm(g - 0.03, g + 0.09, t) * (1 - sm(g + 0.09, g + 0.75, t));
-  if (k > 0 && !reduceMotion) { a[0].lerp(a[1], Math.min(0.12, k)); if (inGut(t) && t < T_STILL - 0.1) gutSafe(a[0], t); }
+  if (k > 0 && !reduceMotion) { a[0].lerp(a[1], Math.min(0.12, k)); if (inGut(t) && t < tsto(T_STILL, -0.1)) gutSafe(a[0], t); }
   return a;
 }
 function shotBase(t, P) {
@@ -14343,16 +14423,20 @@ const CUES = [
   ...Array.from({ length: 24 }, (_, i) => [T_SLIP + 0.6 + i * 0.57 + 0.25 * hash(i, 401), "drip", 0.25 + 0.25 * hash(i, 402)]).filter((c) => c[0] < T_CARDIA && !(c[0] > T_CHOKE + 0.3 && c[0] < T_UNCHOKE)),
   [T_CARDIA - 0.2, "peristalsis", 0.55], ...[0, 1, 2, 3, 4].map((i) => [T_CARDIA + i * GUL_BEAT2 - 0.05, "clamp", 0.6 + 0.08 * i]), [T_CARDIA + 2.3, "gurgle"], [T_SPHINCTER - 0.2, "coil"],
   // the cardia chews her through: a bite on each of its pumps, a squelch as it regrips, her legs out into the stomach's air
-  ...Array.from({ length: CHEW_N }, (_, i) => [T_SPHINCTER - 0.05 + i * CHEW_P - 0.04, "clamp", Math.min(0.8, 0.45 + 0.04 * i)]), ...CHEW_STUCK.map((i) => [T_SPHINCTER - 0.05 + (i + 0.58) * CHEW_P - 0.03, "squelch", 0.4]), [T_SPHINCTER + 1.1, "scrabble", 0.5], [T_SPHINCTER + 0.3, "squelch", 0.6], [T_FALL, "pop"], [T_SPLASH, "splash"], [T_SPLASH + 0.6, "gurgle"],
-  [T_POUND + 0.1, "pound"], [T_POUND + 0.58, "pound"], [T_POUND + 1.06, "pound"], [T_POUND + 1.3, "gurgle"], [T_STAB - 0.4, "splash"], [T_STAB, "stab"], [T_STAB + 0.15, "roar"], [T_CLENCH, "clench"], [T_CLENCH + 1.2, "gurgle"], [T_RISE, "fizz"], [T_RISE + 0.3, "gurgle"], [T_RISE + 0.4, "splash"], [T_RISE + 0.8, "fizz"], [T_RISE + 1.0, "splash"], [T_STILL - 0.3, "splash"], [T_STILL + 0.2, "gurgle"], [T_STILL + 1.0, "fizz"],
+  ...Array.from({ length: CHEW_N }, (_, i) => [T_SPHINCTER - 0.05 + i * CHEW_P - 0.04, "clamp", Math.min(0.8, 0.45 + 0.04 * i)]), ...CHEW_STUCK.map((i) => [T_SPHINCTER - 0.05 + (i + 0.58) * CHEW_P - 0.03, "squelch", 0.4]), [T_SPHINCTER + 1.1, "scrabble", 0.5], [T_SPHINCTER + 0.3, "squelch", 0.6], [T_FALL, "pop"], [T_SPLASH, "splash"], [tsto(T_SPLASH, 0.6), "gurgle"],
+  [tsto(T_POUND, 0.1), "pound"], [tsto(T_POUND, 0.58), "pound"], [tsto(T_POUND, 1.06), "pound"], [tsto(T_POUND, 1.3), "gurgle"], [tsto(T_STAB, -0.4), "splash"], [T_STAB, "stab"], [tsto(T_STAB, 0.15), "roar"], [T_CLENCH, "clench"], [tsto(T_CLENCH, 1.2), "gurgle"], [T_RISE, "fizz"], [tsto(T_RISE, 0.3), "gurgle"], [tsto(T_RISE, 0.4), "splash"], [tsto(T_RISE, 0.8), "fizz"], [tsto(T_RISE, 1), "splash"], [tsto(T_STILL, -0.3), "splash"], [tsto(T_STILL, 0.2), "gurgle"], [tsto(T_STILL, 1), "fizz"],
   // the stomach fight: every hold the tentacles take, the cut, the coils tightening, each crushing wave, the surface closing over her
-  [TNB.emerge + 0.1, "slither", 0.9], [TNB.emerge + 0.75, "slither", 0.7], [T_POUND - 0.1, "slither", 0.6], [TNB.grabR - 0.14, "lash"], [TNB.grabR, "wetslap", 0.6], [TNB.grabR + 0.22, "creak", 0.6], [TNB.grabR + 0.75, "creak", 0.45],
-  [TNB.cutLunge, "lash"], [TNB.cutLunge + 0.2, "slither", 0.4], [TNB.cut, "cut"], [TNB.cut + 0.06, "sap"], [T_STAB + 0.3, "lash"], [T_STAB + 0.45, "slither", 0.8], [T_STAB + 0.9, "sap"], [T_STAB + 1.6, "drip", 0.35], [T_STAB + 2.2, "drip", 0.3],
+  [TNB.emerge + 0.1, "slither", 0.9], [TNB.emerge + 0.75, "slither", 0.7], [tsto(T_POUND, -0.1), "slither", 0.6], [TNB.grabR - 0.14, "lash"], [TNB.grabR, "wetslap", 0.6], [TNB.grabR + 0.22, "creak", 0.6], [TNB.grabR + 0.75, "creak", 0.45],
+  [TNB.cutLunge, "lash"], [TNB.cutLunge + 0.2, "slither", 0.4], [TNB.cut, "cut"], [TNB.cut + 0.06, "sap"], [tsto(T_STAB, 0.3), "lash"], [tsto(T_STAB, 0.45), "slither", 0.8], [tsto(T_STAB, 0.9), "sap"], [tsto(T_STAB, 1.6), "drip", 0.35], [tsto(T_STAB, 2.2), "drip", 0.3],
   [TNB.ankL - 0.12, "lash"], [TNB.ankL, "wetslap", 0.6], [TNB.ankR, "wetslap", 0.55], [TNB.yank1, "creak", 0.8], [TNB.yank1 + 0.05, "thud", 0.5], [TNB.waist - 0.1, "lash"], [TNB.waist, "wetslap", 0.75], [TNB.waist + 0.15, "creak", 0.8],
   [TNB.slip, "drag", 0.4], [TNB.roll0, "splash"], [TNB.sit1, "creak", 0.5], [TNB.pry0 + 0.3, "creak", 0.7], [TNB.wrR - 0.1, "lash"], [TNB.wrR, "wetslap", 0.65], [TNB.ank2R - 0.1, "lash"], [TNB.ank2R, "wetslap", 0.6], [TNB.wrL - 0.1, "lash"], [TNB.wrL, "wetslap", 0.7],
   [TNB.ank2L, "wetslap", 0.6], [TNB.wrL + 0.2, "creak", 0.9], [TNB.strain0 + 0.45, "creak", 0.8], [TNB.strain0 + 0.95, "creak", 0.9], [TNB.strain0 + 1.4, "creak", 1], [TNB.under0, "slither", 0.6], [TNB.under0 + 0.3, "creak", 1],
-  ...Array.from({ length: Math.ceil((T_STILL + 0.2 - (T_CLENCH + 0.35)) / 1.15) }, (_, i) => [T_CLENCH + 0.35 + i * 1.15, "crush", 0.5 + 0.12 * i]),
-  [T_STILL, "under"], [T_STILL + 0.45, "bubbles", 6], [T_STILL + 1.1, "bubbles", 3], [T_STILL + 0.3, "creak", 0.5],
+  // round 10 (slow pace): the wrestle: the waist coil cinching back down after each shove, her wrist torn free and caught again, the ankle kicked loose and coiled again (never, classic: 1e9)
+  ...(STO_PACE ? [[TNB.pry0 + 0.6, "creak", 0.9], [TNB.pry0 + 0.62, "thud", 0.45], [TNB.pry0 + 1.45, "creak", 1], [TNB.pry0 + 1.47, "thud", 0.5], [TNB.wrRfree, "drag", 0.55], [TNB.wrRfree + 0.04, "slither", 0.7],
+    [TNB.ank2Rfree, "slither", 0.6], [TNB.ank2Rfree + 0.05, "splash"], [TNB.wrR2 - 0.12, "lash"], [TNB.wrR2, "wetslap", 0.7], [TNB.wrR2 + 0.2, "creak", 0.8], [TNB.ank3R - 0.1, "lash"], [TNB.ank3R, "wetslap", 0.6],
+    [TNB.pry0 + 0.63, "gasp", 0.9, "her"], [TNB.pry0 + 1.1, "groan", 0.6, "her"], [TNB.pry0 + 1.48, "gasp", 1, "her"], [TNB.wrRfree - 0.35, "groan", 0.8, "her"], [TNB.ank2Rfree - 0.25, "groan", 0.65, "her"]] : []),
+  ...Array.from({ length: Math.ceil((tsto(T_STILL, 0.2) - (tsto(T_CLENCH, 0.35))) / STO_CP) }, (_, i) => [tsto(T_CLENCH, 0.35) + i * STO_CP, "crush", 0.5 + 0.12 * i]),
+  [T_STILL, "under"], [tsto(T_STILL, 0.45), "bubbles", 6], [tsto(T_STILL, 1.1), "bubbles", 3], [tsto(T_STILL, 0.3), "creak", 0.5],
   // low stings under the big beats
   [T_BURST, "sting", 55], [T_SNAP, "sting", 41], [T_GULP, "sting", 49], [T_SLIP, "sting", 46], [T_VALVE, "sting", 44], [T_POCKET + 0.3, "sting", 52], [T_CHOKE, "sting", 39], [T_STAB, "sting", 58], [T_CLENCH, "sting", 37], [T_STILL, "sting", 33],
   [T_BONES + 0.4, "fizz"], [T_BONES + 1.8, "gurgle"], [T_BONES + 3.0, "fizz"],
@@ -14369,8 +14453,8 @@ const INT_CUES = [
   [T_RELIEF + 0.15, "gasp", 0.9, "her"], [T_RELIEF + 0.62, "gasp", 0.7, "her"], [T_RELIEF + 1.05, "gasp", 0.6, "her"], [T_RELIEF + 1.35, "cry", 1, "her"],
   [T_SLAM, "slam", 0, "her"], [T_SLAM + 0.25, "cry", 2, "her"], [T_CHOKE + 0.25, "cry", 3, "her"],
   [T_UNCHOKE + 0.04, "gasp", 1, "her"], [T_UNCHOKE + 0.42, "gasp", 0.8, "her"], [T_CARDIA + 0.15, "cry", 1, "her"], [T_CARDIA + 1.6, "cry", 3, "her"],
-  [T_SPHINCTER + 0.5, "cry", 0, "her"], [T_SPHINCTER + 1.9, "cry", 3, "her"], [T_FALL + 0.02, "cry", 2, "her"], [T_SPLASH + 0.35, "gasp", 1, "her"], [T_SPLASH + 0.8, "gasp", 0.7, "her"],
-  [T_POUND + 0.3, "cry", 3, "her"], [T_STAB + 0.12, "cry", 2, "her"], [T_CLENCH + 0.5, "cry", 1, "her"], [T_FLOOD + 0.2, "cry", 0, "her"], [T_RISE + 0.5, "gasp", 0.8, "her"],
+  [T_SPHINCTER + 0.5, "cry", 0, "her"], [T_SPHINCTER + 1.9, "cry", 3, "her"], [T_FALL + 0.02, "cry", 2, "her"], [tsto(T_SPLASH, 0.35), "gasp", 1, "her"], [tsto(T_SPLASH, 0.8), "gasp", 0.7, "her"],
+  [tsto(T_POUND, 0.3), "cry", 3, "her"], [tsto(T_STAB, 0.12), "cry", 2, "her"], [tsto(T_CLENCH, 0.5), "cry", 1, "her"], [tsto(T_FLOOD, 0.2), "cry", 0, "her"], [tsto(T_RISE, 0.5), "gasp", 0.8, "her"],
 ];
 CUES.push(...INT_CUES); CUES.sort((a, b) => a[0] - b[0]);
 const _panV = new V();
@@ -14498,7 +14582,7 @@ function frameBody(now, force) {
     const kick = (t0, amp, k) => { if (t > t0 && t < t0 + 0.8) a = Math.max(a, 0.55 * amp * Math.exp(-(t - t0) * k)); };   // 0.55: hits read, without rattling the frame
     kick(snapT(), 0.16, 6); kick(T_BURST, 0.12, 6); kick(T_TRIP + 0.45, 0.06, 8); kick(T_WHIP + 0.08, 0.05, 9); kick(T_LOG + 0.2, 0.03, 9); if (escapeAt !== null) kick(escapeAt, 0.09, 6);
     const pre = (x) => escapeAt === null || escapeAt > x;
-    if (pre(T_POP)) { kick(T_GULP, 0.08, 7); kick(T_SHOVE, 0.05, 8); kick(T_SLIP, 0.05, 8); kick(T_VALVE, 0.05, 7); kick(T_VALVE + 1.7, 0.05, 8); for (let i = 0; i < DUCT_STEP.length; i++) kick(ductBeatT(i), 0.012 + 0.03 * Math.min(1, DUCT_STEP[i]), 9); kick(T_CHOKE, 0.04, 6); kick(T_UNCHOKE, 0.04, 8); kick(T_SLAM, 0.05, 8); for (let i = 0; i < 5; i++) kick(T_GULP + 0.5 + i * THR_P, 0.02, 9); for (let i = 0; i < 6; i++) kick(T_SPHINCTER - 0.05 + i * CHEW_P, 0.02, 9); kick(T_CARDIA, 0.04, 6); kick(T_SPLASH, 0.05, 8); kick(T_STAB, 0.09, 6); kick(T_CLENCH, 0.05, 3); for (let i = 0; i < 3; i++) kick(T_POUND + 0.1 + i * 0.48, 0.03, 10); }
+    if (pre(T_POP)) { kick(T_GULP, 0.08, 7); kick(T_SHOVE, 0.05, 8); kick(T_SLIP, 0.05, 8); kick(T_VALVE, 0.05, 7); kick(T_VALVE + 1.7, 0.05, 8); for (let i = 0; i < DUCT_STEP.length; i++) kick(ductBeatT(i), 0.012 + 0.03 * Math.min(1, DUCT_STEP[i]), 9); kick(T_CHOKE, 0.04, 6); kick(T_UNCHOKE, 0.04, 8); kick(T_SLAM, 0.05, 8); for (let i = 0; i < 5; i++) kick(T_GULP + 0.5 + i * THR_P, 0.02, 9); for (let i = 0; i < 6; i++) kick(T_SPHINCTER - 0.05 + i * CHEW_P, 0.02, 9); kick(T_CARDIA, 0.04, 6); kick(T_SPLASH, 0.05, 8); kick(T_STAB, 0.09, 6); kick(T_CLENCH, 0.05, 3); for (let i = 0; i < 3; i++) kick(tsto(T_POUND, 0.1) + i * 0.48, 0.03, 10); }
     if (pre(T_POP)) kick(T_POP, 0.09, 7); if (pre(T_YANK)) kick(T_YANK, 0.07, 8); if (pre(T_TOOTH)) kick(T_TOOTH, 0.06, 9); if (pre(T_BITEHIT)) kick(T_BITEHIT, 0.07, 8); if (pre(T_LUNGE)) kick(T_LUNGE + 0.1, 0.04, 9);
     post.uniforms.shock.value = Math.min(0.6, a * 5);
     const danger = escapeAt === null ? sm(T_TRIP, T_EDGE, t) * (t < T_SNAP ? 1 : 0) : 0;
@@ -14517,7 +14601,7 @@ function frameBody(now, force) {
   // fade: flashes on the hits, white-out and black at the snap, a dim fade-up for the aftermath, a still behind the card
   let fade = 1, flash = 0;
   const beatV = Math.pow(Math.max(0, Math.sin(t * 2 * Math.PI * 1.35)), 10) * (escapeAt === null ? sm(T_POP, T_DEEP, t) * (1 - sm(T_SNAP, T_SNAP + 0.2, t)) : 0);
-  const gutBeat = escapeAt === null ? Math.pow(Math.max(0, Math.sin(t * 2 * Math.PI * 1.4)), 8) * sm(T_IN, T_IN + 1, t) * (1 - sm(T_STILL - 0.5, T_STILL + 0.5, t)) : 0;
+  const gutBeat = escapeAt === null ? Math.pow(Math.max(0, Math.sin(t * 2 * Math.PI * 1.4)), 8) * sm(T_IN, T_IN + 1, t) * (1 - sm(tsto(T_STILL, -0.5), tsto(T_STILL, 0.5), t)) : 0;
   post.uniforms.vigAmt.value = 0.45 + 0.35 * (escapeAt === null ? sm(T_TRIP, T_HANG, t) * (1 - sm(T_AFTER, T_AFTER + 1, t)) : 1 - sm(escapeAt, escapeAt + 2, t)) + 0.14 * beatV + 0.25 * sm(T_POV, T_SNAP, t) * (escapeAt === null ? 1 : 0) + 0.1 * gutBeat + 0.2 * (escapeAt === null ? sm(T_CLENCH, T_STILL, t) * (1 - sm(T_BLACK, T_AFTER, t)) : 0) + 0.15 * (escapeAt === null ? sm(T_BONES, T_BONES + 1, t) * (1 - sm(T_BONES_END, T_AFTER, t)) : 0);
   post.uniforms.pulseU.value = Math.max(beatV, 0.6 * gutBeat);
   if (escapeAt === null && t < T_SNAP) fade = 1 - 0.42 * sm(T_POV + 0.12, T_SNAP - 0.02, t);   // her POV, held to the snap: the light goes as the crown closes over her (the cut to "Her eyes: the light goes" is gone)
@@ -14527,7 +14611,7 @@ function frameBody(now, force) {
   } else if (t >= T_SNAP) {
     flash = reduceMotion ? 0 : Math.max(0, 1 - (t - T_SNAP) / 0.12) * 0.5;
     fade = 1 - sm(T_SNAP + 0.1, T_BLACK0, t);
-    fade = Math.max(fade, 0.9 * sm(T_IN - 0.25, T_IN + 0.6, t) * (1 - sm(T_BLACK - 1.1, T_BLACK, t)));
+    fade = Math.max(fade, 0.9 * sm(T_IN - 0.25, T_IN + 0.6, t) * (1 - sm(tsto(T_BLACK, -1.1), T_BLACK, t)));
     fade = Math.max(fade, 0.75 * sm(T_BONES, T_BONES + 1.0, t) * (1 - sm(T_BONES_END - 0.7, T_BONES_END, t)));
     fade = Math.max(fade, 0.92 * sm(T_AFTER, T_AFTER + 0.5, t));
     fade *= 1 - 0.55 * sm(T_CARD - 0.3, T_CARD + 0.9, t);
@@ -14555,23 +14639,23 @@ function frameBody(now, force) {
   // audio beds. Her panic (the pose's fear and flail, the face's tears and blown pupils) drives her heart and her breath; across the stomach
   // everything ramps: the heart climbs, the churn thickens, each crushing wave swells the bed, the acid hisses louder as it rises, a low tone creeps up
   const hunt = escapeAt === null ? sm(T_TRIP, T_EDGE, t) * (1 - sm(T_SNAP, T_SNAP + 0.3, t)) : sm(T_TRIP, T_EDGE, Math.min(t, escapeAt)) * (1 - sm(escapeAt, escapeAt + 1.5, t));
-  const taken = escapeAt === null, inside = taken && inGut(t), ramp = taken ? sm(T_SPLASH, T_STILL - 0.4, t) : 0, underW = taken ? sm(T_STILL - 0.15, T_STILL + 0.25, t) : 0, gone = taken ? sm(T_STILL + 0.3, T_BLACK - 0.1, t) : 0;
+  const taken = escapeAt === null, inside = taken && inGut(t), ramp = taken ? sm(T_SPLASH, tsto(T_STILL, -0.4), t) : 0, underW = taken ? sm(tsto(T_STILL, -0.15), tsto(T_STILL, 0.25), t) : 0, gone = taken ? sm(tsto(T_STILL, 0.3), tsto(T_BLACK, -0.1), t) : 0;
   const calm = taken ? 0 : sm(escapeAt + 0.5, escapeAt + 4, t);
   const hush = taken ? chokeHush(t) : 0, hk = 1 - 0.88 * hush;           // the choke's long hold: everything drops away but her heart (and the creaks, cues)
   const panic = clamp((0.5 * P.fear + 0.2 * P.flail + 0.18 * (FACE.tear || 0) + 0.12 * (FACE.pupil > 0.6 ? 1 : 0) + 0.15 * ramp) * (1 - 0.7 * calm), 0, 1);
   AU.update(dt, { crickets: (t < T_TWITCH ? 1 : escapeAt !== null ? sm(escapeAt + 3, escapeAt + 6, t) : sm(T_AFTER + 1, T_AFTER + 3, t)) * (S.sky === "storm" ? 0.3 : 1), drone: hk * Math.max(sm(T_TWITCH, T_BURST, t) * (escapeAt === null ? 1 - sm(T_AFTER, T_AFTER + 1.5, t) : 1 - sm(escapeAt, escapeAt + 1, t)), escapeAt === null ? 1.3 * sm(T_IN - 0.3, T_IN + 0.5, t) * (1 - sm(T_STILL, T_BLACK, t)) + 0.6 * sm(T_BONES, T_BONES + 1, t) * (1 - sm(T_BONES_END, T_AFTER, t)) : 0), wind: S.sky === "storm" ? 1 : 0.3,
     heartRate: taken && t > T_IN ? lerp(148 + 34 * ramp, 44, gone) : 68 + 62 * panic + 24 * hunt + 30 * (taken ? sm(T_POP, T_SNAP, t) : 0),
-    heartAmt: playing ? Math.max(hunt, 0.95 * hush, 0.5 * sm(T_TWITCH, T_BURST + 0.3, t) * (t < T_TRIP ? 1 : 0), taken ? Math.max(sm(T_HANG, T_SNAP, t) * (1 - sm(T_SNAP, T_SNAP + 0.2, t)), sm(T_IN, T_IN + 1, t) * (0.6 + 0.4 * ramp) * (1 - sm(T_BLACK - 0.5, T_BLACK, t))) : 0) : 0,
+    heartAmt: playing ? Math.max(hunt, 0.95 * hush, 0.5 * sm(T_TWITCH, T_BURST + 0.3, t) * (t < T_TRIP ? 1 : 0), taken ? Math.max(sm(T_HANG, T_SNAP, t) * (1 - sm(T_SNAP, T_SNAP + 0.2, t)), sm(T_IN, T_IN + 1, t) * (0.6 + 0.4 * ramp) * (1 - sm(tsto(T_BLACK, -0.5), T_BLACK, t))) : 0) : 0,
     panic, breathAmt: playing && char.visible && t < endT() - 0.1 ? Math.max(0.25 * sm(T_TWITCH, T_BURST, t), panic) * (1 - 0.45 * (FACE.speak || 0)) * (1 - underW) * (1 - hush) * (taken && t >= T_BLACK ? 0 : 1) * (1 - 0.5 * calm) : 0,
     flesh: inside && playing ? hk * sm(T_IN, T_IN + 0.8, t) * (0.35 + 0.65 * Math.max(gutS.clench, sm(T_SQUEEZE - 0.4, T_SQUEEZE + 0.2, t) * (1 - sm(T_SPHINCTER, T_FALL, t)))) * (1 - 0.6 * sm(T_BLACK, T_BONES, t)) : 0, crush: inside && playing ? hk * Math.max(gutS.crush, 0.6 * gulSq(t)) : 0,
-    acid: inside && playing ? Math.max(0.12 * sm(T_SPLASH, T_SPLASH + 0.4, t), sm(T_RISE - 0.2, T_STILL, t)) * (1 - 0.55 * sm(T_BLACK, T_BONES, t)) : 0, tension: inside ? ramp * (1 - gone) : 0,
+    acid: inside && playing ? Math.max(0.12 * sm(T_SPLASH, tsto(T_SPLASH, 0.4), t), sm(tsto(T_RISE, -0.2), T_STILL, t)) * (1 - 0.55 * sm(T_BLACK, T_BONES, t)) : 0, tension: inside ? ramp * (1 - gone) : 0, strain: inside ? stoTremorAt(t)[2] : 0, strainHz: stoTremorAt(t)[3],
     muffle: taken ? underW * (1 - sm(T_BLACK + 0.3, T_BONES + 0.3, t)) : 0,
     // inside the creature it is dull and boomy; its heart is under everything once it has her (faint from under the ground while it hunts), from the stomach's side
     inside: taken && playing ? sm(T_SNAP, T_IN + 0.3, t) * (1 - sm(T_BLACK, T_BONES, t)) : 0, beastPh: beastBeat(t).ph, beastPan: panOf("sto"),
     beast: !playing ? 0 : taken ? Math.max(0.22 * sm(T_TWITCH, T_BURST, t), 0.4 * sm(T_HANG, T_SNAP, t), (0.55 + 0.3 * ramp) * sm(T_SNAP, T_IN, t)) * (1 - 0.35 * hush) * (1 - sm(T_BLACK, T_BONES, t)) : 0.22 * sm(T_TWITCH, T_BURST, t) * (1 - sm(escapeAt, escapeAt + 2, t)),
     // the synth score (VHS '80s only): a quiet bed at the camp, rising through the hunt and the maw, held high in the gut, dropping out at the dark, back softly under the card
-    score: S.style !== "vhs80" || !playing ? 0 : hk * clamp(Math.max(0.16 + 0.3 * sm(T_TWITCH, T_BURST, t), 0.75 * hunt, taken ? Math.max(sm(T_HANG, T_SNAP, t) * (1 - sm(T_SNAP, T_SNAP + 0.4, t)), (0.55 + 0.4 * ramp) * sm(T_IN, T_GULP, t) * (1 - sm(T_STILL - 0.3, T_BLACK, t))) : 0)
-      * (taken ? 1 - sm(T_STILL - 0.3, T_BLACK, t) : 1 - 0.6 * calm) + (taken ? 0.36 * sm(T_CARD - 0.5, T_CARD + 1, t) : 0), 0, 1) });
+    score: S.style !== "vhs80" || !playing ? 0 : hk * clamp(Math.max(0.16 + 0.3 * sm(T_TWITCH, T_BURST, t), 0.75 * hunt, taken ? Math.max(sm(T_HANG, T_SNAP, t) * (1 - sm(T_SNAP, T_SNAP + 0.4, t)), (0.55 + 0.4 * ramp) * sm(T_IN, T_GULP, t) * (1 - sm(tsto(T_STILL, -0.3), T_BLACK, t))) : 0)
+      * (taken ? 1 - sm(tsto(T_STILL, -0.3), T_BLACK, t) : 1 - 0.6 * calm) + (taken ? 0.36 * sm(T_CARD - 0.5, T_CARD + 1, t) : 0), 0, 1) });
 
   // card + stats
   const show = t >= cardT();

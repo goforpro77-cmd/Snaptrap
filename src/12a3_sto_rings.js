@@ -38,9 +38,9 @@ const STO_RG = { on: false, t: null, hug: 0, n: 0,
 const stoRingOff = (t, u) => { const d = u - STO_RG_U0 - STO_RG_V * (t - STO_RG_THOLD); return d - STO_RG_LAM * Math.round(d / STO_RG_LAM); };
 const stoRingProf = (d) => { const a = Math.abs(d); return a <= STO_RG_W0 ? 1 : 1 - sst((a - STO_RG_W0) / STO_RG_W1); };
 /* how strongly the rings run (0..1): a slow, shallow ripple from the splash, full with the clench, gone as she goes still */
-const stoRingEnv = (t) => (0.3 * sm(T_SPLASH + 0.3, T_SPLASH + 2.0, t) + 0.7 * sm(T_CLENCH - 0.4, T_CLENCH + 0.5, t)) * (1 - sm(T_STILL - 0.5, T_STILL + 0.4, t));
+const stoRingEnv = (t) => (0.3 * sm(tsto(T_SPLASH, 0.3), tsto(T_SPLASH, 2), t) + 0.7 * sm(tsto(T_CLENCH, -0.4), tsto(T_CLENCH, 0.5), t)) * (1 - sm(tsto(T_STILL, -0.5), tsto(T_STILL, 0.4), t));
 /* how much a ring over her closes onto her (0..1): from the clench until she has gone still */
-const stoRingHug = (t) => sst((t - T_CLENCH - 0.1) / 0.9) * (1 - sst((t - T_STILL - 0.2) / 0.8));
+const stoRingHug = (t) => sst((t - tsto(T_CLENCH, 0.1)) / 0.9) * (1 - sst((t - tsto(T_STILL, 0.2)) / 0.8));
 const stoRingGap = (t) => lerp(STO_RG_GT, STO_RG_GH, stoHoldAt(t));
 /* how hard a ring is on a point of her at u along the axis (10b her pose: pressed flat, limbs in, breath out) */
 const stoRingOn = (t, u) => stoRingProf(stoRingOff(t, u)) * stoRingHug(t) * STO_RGK.pose;

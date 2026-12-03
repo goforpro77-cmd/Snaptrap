@@ -17,7 +17,7 @@ function sqzApply(P) {   // (null: all back to 1)
 }
 function gripAt(t, left) {   // how closed each hand is: holding the machete / the lantern / the fang, or the lip under IK
   const pre = (x) => escapeAt === null || escapeAt > x;
-  if (left) return t < T_ANCHOR || (escapeAt !== null && escapeAt < T_ANCHOR) || (escapeAt === null && t >= T_STAB - 0.45 && t < T_STAB + 0.06) ? 1 : 0;
+  if (left) return t < T_ANCHOR || (escapeAt !== null && escapeAt < T_ANCHOR) || (escapeAt === null && t >= tsto(T_STAB, -0.45) && t < tsto(T_STAB, 0.06)) ? 1 : 0;
   if (t < T_DROP) return 1;
   if (pre(T_TOOTH) && t >= T_TOOTH && t < T_LUNGE - 0.05) return 1;
   if (escapeAt !== null && branch === "clawed" && t >= escapeAt) return 1;

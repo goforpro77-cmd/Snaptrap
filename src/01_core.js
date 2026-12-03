@@ -16,6 +16,7 @@ function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) /
    Act II THE HUNT       roar, run, whip, log, trip, drag, slash, wrist, waist, the lip
    Act III THE MAW       hang, anchor, pop, haul, yank, fang, bite, lunge, the sky closes
    Act IV  THE SWALLOW   inside, the throat, the gullet, the squeeze, the second mouth, the stomach, the pool, the pounding, the machete, the clench, the dark, aftermath */
+const STO_PACE = (() => { try { return localStorage.getItem("snaptrap-stopace") !== "classic"; } catch (e) { return true; } })();   // "Stomach pace" button
 const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T_KNEEL = 7.2, T_POKE = 8.0, T_TWITCH = 8.15,
       T_BURST = 9.0, T_SCRAMBLE = 9.4, T_FLEE = 9.8, T_WHIP = 10.2, T_LOG = 10.5, T_TRIP = 10.9, T_PRONE = 11.5,
       T_SLASH = 12.3, T_WRIST = 12.8, T_WAIST = 13.1, T_EDGE = 13.6, T_HANG = 14.5, T_ANCHOR = 14.8, T_POP = 15.6, T_DEEP = 15.8,
@@ -46,11 +47,26 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       // from the second mouth on, everything is 9.0 s later than before the labyrinth (it was 30.1 .. 53.4), plus the pacing above
       LAB_X = THROAT_X + RELIEF_X + CHOKE_X + CARDIA_X,
       T_SPHINCTER = 38.3 + LAB_X, T_FALL = 39.1 + LAB_X + CHEW_X, GUT_X = LAB_X + CHEW_X,
-      T_SPLASH = 39.45 + GUT_X, T_POUND = 40.4 + GUT_X, T_STAB = 42.0 + GUT_X, T_CLENCH = 43.3 + GUT_X + STO_X, END_X = GUT_X + STO_X,
-      T_FLOOD = 44.5 + END_X, T_STILL = 47.0 + END_X, T_BLACK = 48.0 + END_X, T_BONES = 48.8 + END_X, T_BONES_END = 52.4 + END_X, T_AFTER = 53.0 + END_X,
+      // the stomach's pace (round 10, "sto10"): each stretch of the stomach is lengthened by its PACE_PK factor (STO_PACE "slow", the
+      // default; "classic" = 1 everywhere restores round 9's timing exactly). Every offset written from a stomach anchor goes through
+      // tsto(T_X, d) (below), so the beats inside a stretch spread with it; durations written as plain numbers (a kick's 0.12 s, a yank's 0.4 s) do not
+      C_SPLASH = 39.45 + GUT_X, C_POUND = 40.4 + GUT_X, C_STAB = 42.0 + GUT_X, C_CLENCH = 43.3 + GUT_X + STO_X,
+      C_FLOOD = 44.5 + GUT_X + STO_X, C_RISE = C_FLOOD + 0.7, C_STILL = 47.0 + GUT_X + STO_X, C_BLACK = 48.0 + GUT_X + STO_X,
+      //                 splash>pound  pound>stab  stab>clench  clench>flood  flood>rise  rise>still  still>black
+      PACE_PK = STO_PACE ? [1, 1.5, 1.2857142857142858, 2.1666666666666665, 2.2857142857142856, 1.6666666666666667, 1.4] : [1, 1, 1, 1, 1, 1, 1],
+      PACE_CA = [C_SPLASH, C_POUND, C_STAB, C_CLENCH, C_FLOOD, C_RISE, C_STILL, C_BLACK],
+      PACE_NA = PACE_CA.reduce((a, c, i) => (a.push(i ? a[i - 1] + (c - PACE_CA[i - 1]) * PACE_PK[i - 1] : c), a), []),
+      PACE_X = PACE_NA[7] - PACE_CA[7],
+      T_SPLASH = PACE_NA[0], T_POUND = PACE_NA[1], T_STAB = PACE_NA[2], T_CLENCH = PACE_NA[3], END_X = GUT_X + STO_X + PACE_X,
+      T_FLOOD = PACE_NA[4], T_STILL = PACE_NA[6], T_BLACK = PACE_NA[7], T_BONES = 48.8 + END_X, T_BONES_END = 52.4 + END_X, T_AFTER = 53.0 + END_X,
       T_CARD = 56.0 + END_X, T_STATS = 58.0 + END_X, T_END = 62.4 + END_X,
       // the clench comes before the flood: the walls seal onto her while the acid is still low (T_CLENCH .. T_RISE), then it rises
-      T_RISE = T_FLOOD + 0.7;
+      T_RISE = PACE_NA[5];
+/* tsto(T_X, d): the scene time d classic seconds after the stomach anchor T_X (T_SPLASH .. T_BLACK), the stretch between anchors applied:
+   piecewise linear through the anchors, identity before T_SPLASH, a plain shift after T_BLACK. tsto(T_X, 0) = T_X. Pure. */
+function stoC(t) { const N = PACE_NA, C = PACE_CA; if (t <= N[0]) return t; for (let i = 1; i < 8; i++) if (t <= N[i]) return C[i - 1] + (t - N[i - 1]) / PACE_PK[i - 1]; return t - PACE_X; }
+function stoN(c) { const N = PACE_NA, C = PACE_CA; if (c <= C[0]) return c; for (let i = 1; i < 8; i++) if (c <= C[i]) return N[i - 1] + (c - C[i - 1]) * PACE_PK[i - 1]; return c + PACE_X; }
+const tsto = (T, d) => d === 0 ? T : stoN(stoC(T) + d);
 const CHAPTERS = [[0, "I", "THE CLEARING"], [T_BURST, "II", "THE HUNT"], [T_EDGE, "III", "THE MAW"], [T_IN, "IV", "THE SWALLOW"], [T_BONES + 0.3, "", "LATER"]];
 const STYLES = {
   obra:      { id: 0,  fog: 0x000000, filter: "nearest" },
@@ -94,7 +110,7 @@ function slowAt(t) {
   if (t >= T_SNAP - 0.35 && t < T_SNAP + 0.12) return 0.3;
   if (t >= T_GULP && t < T_GULP + 0.22) return 0.4;
   if (t >= T_FALL + 0.15 && t < T_SPLASH) return 0.5;
-  if (t >= T_STAB && t < T_STAB + 0.14) return 0.3;
+  if (t >= T_STAB && t < tsto(T_STAB, 0.14)) return 0.3;
   if (t >= T_POV && t < T_POV + 0.3) return 0.45;
   if (t >= T_POP - 0.04 && t < T_POP + 0.2) return 0.3;
   if (t >= T_TOOTH && t < T_TOOTH + 0.12) return 0.18;
@@ -120,10 +136,10 @@ const BARKS = [
   [T_CHOKE + 0.2, T_CHOKE + 0.5, "*glk—*"], [T_UNCHOKE + 0.05, T_UNCHOKE + 0.5, "*gasp*— let me— let me GO—"],
   [T_CARDIA + 0.75, T_CARDIA + 1.05, "*nnngh—*"], [T_SPHINCTER - 0.4, T_SPHINCTER - 0.22, "*hah—*"],
   [T_SPHINCTER - 0.1, T_SPHINCTER + 0.6, "…oh no. Oh no, what is that—"],
-  [T_SPHINCTER + 1.0, T_SPHINCTER + 1.55, "No— it's pulling— it's PULLING me—"], [T_SPHINCTER + 2.05, T_SPHINCTER + 2.35, "*nnngh—*"], [T_SPLASH + 0.45, T_SPLASH + 0.95, "*cough* …no. No no no no."],
-  [T_POUND + 0.2, T_POUND + 0.9, "LET ME OUT— LET ME OUT—"], [T_POUND + 1.0, T_POUND + 1.4, "SOMEBODY—"], [T_STAB - 0.5, T_STAB - 0.1, "…my machete—"], [T_STAB + 0.1, T_STAB + 0.6, "DIE— just DIE—"], [T_STAB + 1.7, T_STAB + 2.35, "…those are bones…"],
-  [T_CLENCH + 0.5, T_CLENCH + 1.4, "…it's getting tighter…"], [T_RISE, T_RISE + 0.5, "What— it's wet— it's RISING—"], [T_RISE + 0.55, T_RISE + 0.9, "It BURNS— it burns, it—"],
-  [T_RISE + 0.92, T_STILL - 0.67, "*gasp*— please— PLEASE—"], [T_STILL - 0.65, T_STILL - 0.25, "…somebody…"], [T_STILL - 0.2, T_STILL + 0.15, "*glk—*"],
+  [T_SPHINCTER + 1.0, T_SPHINCTER + 1.55, "No— it's pulling— it's PULLING me—"], [T_SPHINCTER + 2.05, T_SPHINCTER + 2.35, "*nnngh—*"], [tsto(T_SPLASH, 0.45), tsto(T_SPLASH, 0.95), "*cough* …no. No no no no."],
+  [tsto(T_POUND, 0.2), tsto(T_POUND, 0.9), "LET ME OUT— LET ME OUT—"], [tsto(T_POUND, 1), tsto(T_POUND, 1.4), "SOMEBODY—"], [tsto(T_STAB, -0.5), tsto(T_STAB, -0.1), "…my machete—"], [tsto(T_STAB, 0.1), tsto(T_STAB, 0.6), "DIE— just DIE—"], [tsto(T_STAB, 1.7), tsto(T_STAB, 2.35), "…those are bones…"],
+  [tsto(T_CLENCH, 0.5), tsto(T_CLENCH, 1.4), "…it's getting tighter…"], [T_RISE, tsto(T_RISE, 0.5), "What— it's wet— it's RISING—"], [tsto(T_RISE, 0.55), tsto(T_RISE, 0.9), "It BURNS— it burns, it—"],
+  [tsto(T_RISE, 0.92), tsto(T_STILL, -0.67), "*gasp*— please— PLEASE—"], [tsto(T_STILL, -0.65), tsto(T_STILL, -0.25), "…somebody…"], [tsto(T_STILL, -0.2), tsto(T_STILL, 0.15), "*glk—*"],
 ];
 const ESC_BARKS = [[0.15, 0.9, "GET OFF!"], [4.0, 5.2, "…not today."], [6.4, 7.6, "…not today."]];
 const CLAW_BARKS = [[0.1, 0.8, "RRAAGH—"], [1.5, 2.2, "…ha…"], [3.1, 4.3, "…ha. …ha ha…"], [5.5, 7.0, "…I'm keeping the tooth."]];
