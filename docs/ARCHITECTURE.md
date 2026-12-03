@@ -876,8 +876,20 @@ What the check found and what fixed it:
   seek-safe. herContain's hang shift is now 0 mm; contactBody keeps a residual of <= 5 cm. herContain's hang swings come in over
   T_HANG - 0.2 .. T_HANG + 0.1 (they started in one frame: the right shoulder swung 33 deg). `dbg.ROOTDBG` (cb: contactBody's lift,
   cbi: which point, hc: herContain's shift) is a tool hook. Hang p95 hip jerk 102k -> 11.7k m/s^3; flips 54 -> 34.
-  Open: the hang's left-arm IK blend (11 `applyPoseCore`: `slerp(q0, 1 - ik.w)`) pops 115-143 deg at 14.52 because the keyed overhead
-  arm and the IK solution are ~175 deg apart (mostly twist about the arm) and the shortest path switches sides as their dot crosses 0.
+* **The arm IK blend** (11 `ikBlend`, freeze round): `slerp(q0, 1 - ik.w)` took the short way from the keyed arm to the grip IK, and
+  where the two point the same way ~180 deg apart in twist (the hang's overhead arm, the stomach's arms over her head) the short way
+  switched sides mid-ramp: the shoulder flipped 60-145 deg in a frame (14.52, 15.62, 57.6, 57.9, 58.77). It is still a slerp, but the
+  hemisphere is chosen by the twist about the keyed arm left after swinging its direction onto the IK's, read in a fixed window per arm
+  and act (`IKT_WIN`: before the slash, up to the drop, the stomach; measured over the film), not by the dot's sign; where the short way
+  is the window's way it is the old slerp exactly. If a new IK ramp lands near a window's end, re-measure (log d and w in `ikBlend`).
+  `ik.tw` (optional, >= w) lets the twist go slower than the swing: the hang's grip pops off at T_POP in 0.07 s, its 180 deg of twist
+  now unwinds over 0.4 s. The stab's grab -> stab IK (10_pose) swapped the elbow hint for its exact opposite in a frame and its weight
+  dipped to 0.5 (max of a fall and a rise): the hint now comes up and over, the weight is max(grab, stab) (the 53.77 shoulder pop).
+* **The throat's floor** (11b `gutDepth`, freeze round): shut until T_GULP - 0.1, it vanished in one frame while the gullet switched in,
+  and what herContain swung her legs against changed in a frame (both hips snapped ~60 deg at 20.03-20.05). It now sinks `FLOOR_DROP`
+  over `THR_OPEN` (0.2 s, ending at the old moment) while the gullet's tube grows in from nothing. Tried and dropped: a pure leg fit
+  (funnelFit pattern, thigh up / knee folded against the floor) - tilting the thighs up drove the knees into the funnel's wall and
+  herContain fought it harder (hips 160 deg, kFlips 90-150). Open: herContain still swings the legs per frame there (19.88 kFlip ~44).
 * **Planted pins stay put** (10a `uncrossFeet`): a foot on a keyed pose's pin (`ik.pin`) is not pushed to "its side" of the hips as they
   turn over it (the crouch by the pack slid a planted foot ~0.2 m through the dirt).
 

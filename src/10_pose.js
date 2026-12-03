@@ -199,7 +199,8 @@ function poseBase(t) {
     const toothIK = sm(T_YANK, T_YANK + 0.12, t) * (1 - sm(T_TOOTH, T_TOOTH + 0.06, t));
     const lungeIK = sm(T_LUNGE, T_LUNGE + 0.2, t) * (1 - sm(T_SNAP - 0.12, T_SNAP - 0.02, t));
     const hintOut = (s) => side.clone().multiplyScalar(s * 0.9).addScaledVector(away, 0.4);
-    if (hang > 0) { P.ikL = { p: reach > 0 ? lerp3(GRIP_L, ANCHOR, Math.min(1, reach)) : GRIP_L, w: hang * (1 - held), hint: hintOut(-1) }; P.ikR = { p: GRIP_R, w: hang, hint: hintOut(1) }; }
+    const hangTw = sm(T_HANG - 0.15, T_HANG, t) * (1 - sm(T_POP - 0.02, T_POP + 0.4, t));   // (the twist about the arm lets go slower than the grip: 11 ikBlend)
+    if (hangTw > 0) { P.ikL = { p: reach > 0 ? lerp3(GRIP_L, ANCHOR, Math.min(1, reach)) : GRIP_L, w: hang * (1 - held), tw: hangTw * (1 - held), hint: hintOut(-1) }; P.ikR = { p: GRIP_R, w: hang, tw: hangTw, hint: hintOut(1) }; }
     if (haulIK > 0) { P.ikL = { p: GRIP_IN_L, w: haulIK, hint: hintOut(-1) }; P.ikR = { p: GRIP_IN_R, w: haulIK, hint: hintOut(1) }; }
     if (toothIK > 0) P.ikR = { p: TOOTH_PT.clone().add(new V(0, 0.12, 0)), w: toothIK, hint: hintOut(1) };
     if (lungeIK > 0) { P.ikL = { p: GRIP_L, w: lungeIK, hint: hintOut(-1) }; P.ikR = { p: GRIP_R, w: lungeIK, hint: hintOut(1) }; }
@@ -694,7 +695,10 @@ function swallowPose(P, t) {
   }
   if (stab > 0) {                                                          // the stab: everything she has, into the wall; the wall takes the blade and keeps it
     const g0 = P.ikL; P.ikL = { p: STAB_PT.clone().addScaledVector(away, 0.28 + 0.12 * stuck), w: stab * (1 - sm(T_CLENCH + 0.2, T_CLENCH + 1.0, t)), hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.3) };
-    if (g0 && g0.w > 0) { P.ikL.p = g0.p.clone().lerp(P.ikL.p, P.ikL.w / (P.ikL.w + g0.w)); P.ikL.w = Math.max(g0.w, P.ikL.w); }   // from the grab straight into the stab, no drop
+    if (g0 && g0.w > 0) {                                                  // from the grab straight into the stab, no drop
+      const u = P.ikL.w / (P.ikL.w + g0.w); P.ikL.p = g0.p.clone().lerp(P.ikL.p, u); P.ikL.w = Math.max(grab, P.ikL.w);   // (max(g0.w, w) dipped to 0.5 mid-way)
+      P.ikL.hint = g0.hint.clone().multiplyScalar(Math.cos(Math.PI * u)).add(new V(0, 0.95 * Math.sin(Math.PI * u), 0));   // the elbow comes up and over, not flipped from one side to the other in a frame (the hints are opposite)
+    }
     P.pitch = lerp(P.pitch, 0.35, stab); P.spine = lerp(P.spine, 0.25, stab); P.headX = lerp(P.headX, -0.3, stab); P.mouth = lerp(P.mouth, 1, stab); P.squint = lerp(P.squint, 0.8, stab * (1 - stuck));
     P.rSh = [lerp(P.rSh[0], -1.7, stab), lerp(P.rSh[1], -0.5, stab)]; P.rEl = lerp(P.rEl, -0.5, stab);
     P.hip.y -= 0.06 * stab;
