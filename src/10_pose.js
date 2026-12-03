@@ -385,14 +385,27 @@ const reliefSlack = (t) => sm(T_RELIEF - 0.1, T_RELIEF + 0.35, t) * (1 - sm(T_SL
 const reliefSt = (t) => sm(T_RELIEF - 0.1, T_RELIEF + 0.25, t) * (1 - sm(T_SLAM + 0.05, T_SLAM + 0.3, t));
 const RELIEF_BACK = 0.2;                                                    // how far she gets back up the tube (m), hand over hand, three pulls
 function reliefM(t) { if (t < T_RELIEF) return 0; const u = sm(T_RELIEF + 0.75, T_SLAM - 0.12, t), st = u - 0.9 * Math.sin(6 * Math.PI * u) / (6 * Math.PI);
-  return -RELIEF_BACK * st + RELIEF_BACK * yank(T_SLAM - 0.02, 0.42, t); }
+  return -RELIEF_BACK * st + RELIEF_BACK * yank(T_SLAM - 0.03, 0.3, t); }   // (driven on down the tube by the slam: most of it in the first 0.1 s)
+/* round 7, THE SLAM (end of the false relief): the ring behind her and the walls round her smash onto her. slamSt 0..1: an accelerating
+   attack over SLAM_IN (fastest on the impact, T_SLAM, which the thud, the black cut and the hit-stop land on), a grinding hold, then it
+   eases into the choke (which takes over the clamp). slamHit the impact itself (her flinch); slamGrind a -1..1 shudder in the hold (the
+   muscle grinding on her, fading); slamRip(t, d) the shock running out along the tube both ways from her, d metres from her (0..1).
+   gulSq / gulWrap / 12a gulGoals and her pose (gulletStages) all read these. */
+const SLAM_IN = 0.1, SLAM_HOLD = 0.5, SLAM_V = 3.6;
+const slamSt = (t) => { if (t <= T_SLAM - SLAM_IN || t >= T_SLAM + SLAM_HOLD + 0.35) return 0; const u = clamp((t - T_SLAM + SLAM_IN) / SLAM_IN, 0, 1);
+  return u * u * (1 - sm(T_SLAM + SLAM_HOLD, T_SLAM + SLAM_HOLD + 0.35, t)); };
+const slamHit = (t) => t < T_SLAM - 0.02 ? 0 : sm(T_SLAM - 0.02, T_SLAM, t) * Math.exp(-Math.max(0, t - T_SLAM) / 0.09);
+const slamGrind = (t) => { if (t < T_SLAM || t > T_SLAM + SLAM_HOLD + 0.35) return 0; const d = t - T_SLAM;
+  return Math.exp(-d / 0.16) * Math.sin(2 * Math.PI * 9 * d) + 0.35 * sm(0.05, 0.2, d) * (1 - sm(SLAM_HOLD, SLAM_HOLD + 0.35, d)) * Math.sin(2 * Math.PI * 2.6 * d + 1.3 * Math.sin(2 * Math.PI * 0.9 * d)); };
+const slamRip = (t, d) => { if (t < T_SLAM) return 0; const e = t - T_SLAM, f = Math.abs(d) - SLAM_V * e; if (e > 0.9) return 0;
+  return Math.exp(-e / 0.3) * (Math.exp(-((f / 0.2) ** 2)) - 0.45 * Math.exp(-(((f + 0.55) / 0.22) ** 2))); };   // (a crest, then a weaker trough behind it)
 function gulSq(t) {
   if (t < T_SQUEEZE - 0.15 || t > T_SPHINCTER + 0.15) return 0;
   const hold = sm(T_SQUEEZE - 0.1, T_SQUEEZE + 0.1, t) * (1 - sm(T_SHOVE - 0.15, T_SHOVE + 0.25, t)), fin = sm(T_CARDIA - 0.1, T_CARDIA + 0.3, t) * (1 - sm(T_SPHINCTER - 0.35, T_SPHINCTER + 0.1, t));
   const grip = 0.35 * sm(T_BRACE - 0.1, T_BRACE + 0.4, t) * (1 - sm(T_SLIP - 0.15, T_SLIP + 0.05, t)), b = gulBeat(t);
   const valve = Math.max(valveSh(t), valveHip(t)), duct = ductSt(t), ch = chokeSt(t);
   const g = pumpGrip(t);                                                   // the grip of each pump (it holds her, then lets go for the surge)
-  return Math.max(hold * (0.45 + 0.2 * b + 0.35 * g), fin * (0.4 + 0.25 * b + 0.35 * g), grip, valve * (0.65 + 0.15 * b + 0.2 * g), duct * (0.2 + 0.6 * b), ch * lerp(0.85 + 0.15 * b, 1, chokeHush(t)));
+  return Math.max(hold * (0.45 + 0.2 * b + 0.35 * g), fin * (0.4 + 0.25 * b + 0.35 * g), grip, valve * (0.65 + 0.15 * b + 0.2 * g), duct * (0.2 + 0.6 * b), ch * lerp(0.85 + 0.15 * b, 1, chokeHush(t)), slamSt(t) * (0.94 + 0.06 * slamGrind(t)));
 }
 const gulDrive = (t) => { let d = pulse(T_SHOVE - 0.05, 0.9, t) + 0.8 * pulse(T_SLIP - 0.05, 0.7, t) + 0.9 * pulse(T_VALVE + 1.7, 0.7, t) + 0.9 * pulse(T_UNCHOKE, 0.8, t) + 1.1 * pulse(T_SLAM - 0.04, 0.6, t);
   for (let i = 0; i < DUCT_STEP.length; i++) d += 0.8 * Math.min(1, DUCT_STEP[i] * 1.2) * pulse(ductBeatT(i) - 0.04, 0.5, t);
@@ -491,6 +504,19 @@ function gulletStages(P, t, o) {
     P.lHip = lerp(P.lHip, -0.35 - 0.35 * cw * hR, rl); P.rHip = lerp(P.rHip, -0.35 - 0.35 * cw * hL, rl); P.lKnee = lerp(P.lKnee, 0.5 + 0.7 * cw * hR, rl); P.rKnee = lerp(P.rKnee, 0.5 + 0.7 * cw * hL, rl);   // knees pushing her up after each hand
     P.headX = lerp(P.headX, lerp(-0.85 + 0.05 * heave, -0.95, cw), rl); P.mouth = lerp(P.mouth, lerp(0.6 + 0.4 * gp, 0.55 + 0.2 * Math.abs(heave), cw), rl);
     P.squint = lerp(P.squint, 0.15 + 0.25 * cw, rl); P.spine = lerp(P.spine, -0.18 * gp - 0.06 * heave * (1 - cw), rl);
+  }
+  // the slam (round 7): the walls smash onto her mid-crawl. The breath is driven out of her, her arms (up the tube, reaching) are jolted in
+  // and pinned together over her head, her head snapped down, back curled, knees forced up and together; her trunk crushed (sqS / sqP).
+  // Through the grinding hold she shakes in it; then the choke takes over
+  const slm = slamSt(t);
+  if (slm > 0) { const hit = slamHit(t), gr = slamGrind(t), w = slm;
+    P.lSh = [lerp(P.lSh[0], -2.9 + 0.25 * hit, w), lerp(P.lSh[1], 0.12 - 0.1 * hit, w)]; P.rSh = [lerp(P.rSh[0], -2.95 + 0.25 * hit, w), lerp(P.rSh[1], -0.12 + 0.1 * hit, w)];
+    P.lEl = lerp(P.lEl, -0.55 - 0.35 * hit + 0.05 * gr, w); P.rEl = lerp(P.rEl, -0.6 - 0.35 * hit - 0.05 * gr, w);
+    P.lHip = lerp(P.lHip, -0.55 - 0.2 * hit, w); P.rHip = lerp(P.rHip, -0.5 - 0.2 * hit, w); P.lKnee = lerp(P.lKnee, 0.75 + 0.25 * hit, w); P.rKnee = lerp(P.rKnee, 0.8 + 0.25 * hit, w);
+    P.headX = lerp(P.headX, -0.2 + 0.45 * hit + 0.04 * gr, w); P.spine = lerp(P.spine, 0.22 + 0.22 * hit + 0.03 * gr, w);
+    P.mouth = lerp(P.mouth, 0.75 - 0.35 * sm(T_SLAM + 0.12, T_SLAM + 0.4, t), w); P.squint = Math.max(P.squint, w * (0.7 + 0.3 * hit));
+    P.roll += w * (0.05 * gr + 0.03 * Math.sin(t * 23));
+    P.sqS = Math.max(P.sqS || 0, SQ_MAX * w * (0.8 + 0.2 * hit + 0.05 * gr)); P.sqP = Math.max(P.sqP || 0, SQ_MAX * w * (0.7 + 0.25 * hit));
   }
   // the cardia chews her through: legs hanging through it into the stomach (loose, kicking at nothing), arms up the tube braced on the walls
   // against the pull, face up the tube; each bite knocks her head down and screws her face up
