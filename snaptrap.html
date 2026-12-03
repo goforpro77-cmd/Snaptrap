@@ -10377,7 +10377,7 @@ function gulFlesh(t) {
    which stand 3-8 cm off her flanks and back: the wall lands on her to a few mm. Per sample its two nearest rows and spokes take
    rho cos(dTheta) / cos(half a spoke) (the chord between two spokes still clears it), + GUL_TMG; round 8: the GUL_TJ nearest spokes each side
    (the finer wall's spokes are closer than her samples: a spoke none of them reached kept the capsules' exit, 3-8 cm out, a bump). GUL_TX per fine vertex (0: no sample) */
-const GUL_TDROP = 3, GUL_TJ = Math.round(GUL_SPF), GUL_TMG = MAW_LO ? 0.009 : 0.002, GUL_TX = new Float32Array(gulWall.nF), GUL_TF = { t: null, a: 0, b: -1, cls: null };
+const GUL_TDROP = 3, GUL_TJ = Math.round(GUL_SPF), GUL_TMG = MAW_LO ? 0.009 : 0.004, GUL_TX = new Float32Array(gulWall.nF), GUL_TF = { t: null, a: 0, b: -1, cls: null };
 // which samples are her trunk and legs (skinned, their main bone the pelvis, spine, pouch, shirt panels, a thigh or shin): those take the
 // wall in to half their pad; the rest of her (head, ears, hair, arms, hands, feet, gear) keeps its whole pad + 8 mm, the tail + 10 mm
 function gulTightCls() { const SM = SLV_SM, c = new Uint8Array(SM.n), B = new Set([R.pelvis, R.spine, R.pouch, R.coatF, R.coatB]);
@@ -10400,7 +10400,7 @@ function gulTightField(t, a, b) {
       const o0 = r * cols * 3, ex = (base[o0] - cx) * iR, ey = (base[o0 + 1] - cy) * iR, ez = (base[o0 + 2] - cz) * iR, o1 = o0 + 3, fx = (base[o1] - cx) * iR, fy = (base[o1 + 1] - cy) * iR, fz = (base[o1 + 2] - cz) * iR;
       const bx = ty * ez - tz * ey, by = tz * ex - tx * ez, bz = tx * ey - ty * ex, sg = fx * bx + fy * by + fz * bz >= 0 ? 1 : -1;   // (which way round the spokes run)
       let th = Math.atan2(sg * (vx * bx + vy * by + vz * bz), vx * ex + vy * ey + vz * ez); if (th < 0) th += 2 * Math.PI;
-      const fj = th / (2 * Math.PI) * per, j0 = Math.floor(fj), e = CL[q] === 1 ? 0.5 * PAD[q] + GUL_TMG : PAD[q] + GUL_TMG + (CL[q] === 2 ? 0.01 : 0.008);   // (her thin parts - ears, tail, fingers - keep their whole pad and more)
+      const fj = th / (2 * Math.PI) * per, j0 = Math.floor(fj), e = CL[q] === 1 ? 0.5 * PAD[q] + GUL_TMG : PAD[q] + GUL_TMG + (CL[q] === 2 ? 0.015 : 0.008);   // (her thin parts - ears, tail, fingers - keep their whole pad and more)
       for (let j = j0 + 1 - GUL_TJ; j <= j0 + GUL_TJ; j++) { const jj = ((j % per) + per) % per, da = (fj - j) * 2 * Math.PI / per, x = rho * Math.cos(da) * ch + e, v = r * cols + jj; if (x > TX[v]) TX[v] = x; } }
   }
   for (let r = a; r <= b; r++) TX[r * cols + per] = TX[r * cols];
