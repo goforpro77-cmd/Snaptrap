@@ -281,10 +281,10 @@ tnWind.s = new Float32Array(48 * 8);
 const B_ = TNB;
 const TN_ACT = {
   A: { grow: (t) => sm(B_.emerge, B_.emerge + 0.6, t), bias: 0.35, grabs: [["wristR", B_.grabR, B_.letGo], ["wristL", B_.wrL, 1e9]], lashes: [[B_.emerge + 0.6, 0.34]] },
-  B: { grow: (t) => sm(B_.emerge + 0.15, B_.emerge + 0.8, t), bias: 0.35, grabs: [["wristR", B_.wrR, B_.wrRfree], ["wristR", B_.wrR2, 1e9]], lashes: [[tsto(T_POUND, 0.3), 0.34], [tsto(T_STAB, -0.95), 0.3]] },
+  B: { grow: (t) => sm(B_.emerge + 0.15, B_.emerge + 0.8, t), bias: 0.35, grabs: [["wristR", B_.wrR, B_.wrRfree], ["wristR", B_.wrR2, 1e9, 1]], lashes: [[tsto(T_POUND, 0.3), 0.34], [tsto(T_STAB, -0.95), 0.3]] },
   C: { grow: (t) => sm(B_.emerge + 0.55, B_.emerge + 1.5, t) * (0.62 + 0.38 * sm(B_.cutLunge - 0.3, B_.cutLunge, t)) * (1 - 0.6 * sm(B_.cut + 0.2, B_.cut + 1.4, t)), bias: 0.5, grabs: [], lashes: [] },
   W: { grow: (t) => 0.27 * sm(B_.emerge + 0.9, B_.emerge + 2.2, t) * (1 - sm(T_STAB, tsto(T_STAB, 0.3), t)) + sm(T_CLENCH, tsto(T_CLENCH, 0.5), t), bias: 0.1, grabs: [["waist", B_.waist, 1e9]], lashes: [] },
-  L1: { grow: (t) => 0.75 * sm(B_.emerge + 0.2, B_.emerge + 1.4, t) + 0.25 * sm(tsto(T_CLENCH, -0.2), tsto(T_CLENCH, 0.1), t), bias: 0.6, grabs: [["ankleL", B_.ankL, B_.kickFree], ["ankleR", B_.ank2R, B_.ank2Rfree], ["ankleR", B_.ank3R, 1e9]], lashes: [[tsto(T_POUND, 0.05), 0.36]] },
+  L1: { grow: (t) => 0.75 * sm(B_.emerge + 0.2, B_.emerge + 1.4, t) + 0.25 * sm(tsto(T_CLENCH, -0.2), tsto(T_CLENCH, 0.1), t), bias: 0.6, grabs: [["ankleL", B_.ankL, B_.kickFree], ["ankleR", B_.ank2R, B_.ank2Rfree], ["ankleR", B_.ank3R, 1e9, 1]], lashes: [[tsto(T_POUND, 0.05), 0.36]] },
   L2: { grow: (t) => 0.75 * sm(B_.emerge + 0.45, B_.emerge + 1.6, t) + 0.25 * sm(tsto(T_CLENCH, -0.2), tsto(T_CLENCH, 0.1), t), bias: 0.6, grabs: [["ankleR", B_.ankR, B_.kickFree + 0.04], ["ankleL", B_.ank2L, 1e9]], lashes: [[tsto(T_STAB, -1.15), 0.36]] },
 };
 const TN_REACH = 0.8, TN_SLOW = 2.1;                                    // a reach for a limb takes 0.8 s (it draws back a little first); a lash is 2.1x its old length, the same peak (they whipped)
@@ -307,7 +307,7 @@ function tnDrive(T, t) {
     const w = Math.pow(Math.sin(Math.PI * x), 2), tgt = _tv4.copy(her).sub(T.anchor); tgt.multiplyScalar(Math.max(0.2, 1 - 0.42 / (tgt.length() || 1))).add(T.anchor);
     D.tip.lerp(tgt, w); D.tipW = lerp(D.tipW, 0.5, w); D.ext = lerp(D.ext, D.tip.distanceTo(T.anchor) * 1.1, w); D.writhe *= 1 - 0.7 * w;
   }
-  for (const [limb, t0, t1] of A.grabs) {
+  for (const [limb, t0, t1, again] of A.grabs) {                          // (again: a re-catch straight after she tore free: it lunges without coiling back first)
     if (t < t0 - TN_REACH || t > t1 + 0.8) continue;
     const W = sst(sm(t0 - 0.06, t0 + (STO_PACE ? 0.55 : 0.42), t)) * (1 - sst(sm(t1, t1 + 0.4, t))), back = sm(t1 + 0.1, t1 + 0.7, t);   // (slow pace: a heavier take)
     let cinch = sst(sm(t0 + 0.1, t0 + (STO_PACE ? 0.95 : 0.75), t));
@@ -317,7 +317,7 @@ function tnDrive(T, t) {
     T.pin.fill(0, 1); tnWind(T, limb, W, cinch);
     const reach = sst(sm(t0 - TN_REACH, t0, t)) * (1 - back);
     if (W > 0) { D.limb = limb; D.W = W; D.cinch = cinch; D.slack = 0.02 + 0.2 * (1 - cinch) + 0.05 * Math.max(0, afbm(t * 0.7, 400 + T.i)); D.ext = T.anchor.distanceTo(tnE.p) * (1 + D.slack); D.writhe *= 0.35; }
-    else { const pre = Math.sin(Math.PI * clamp((t - (t0 - TN_REACH)) / (0.45 * TN_REACH), 0, 1)) * (1 - back);   // the wind-up: it coils back before it goes
+    else { const pre = (again ? 0 : 1) * Math.sin(Math.PI * clamp((t - (t0 - TN_REACH)) / (0.45 * TN_REACH), 0, 1)) * (1 - back);   // the wind-up: it coils back before it goes
       D.tip.lerp(T.anchor, 0.22 * pre).lerp(tnE.p, reach); D.tipW = lerp(D.tipW, 0.6, Math.max(reach, 0.5 * pre)); D.ext = lerp(D.ext * (1 - 0.25 * pre), D.tip.distanceTo(T.anchor) * 1.08, reach); }
   }
   if (T.key === "C") {                                                      // the lunge across the blade's path, the cut, the stump whipping back

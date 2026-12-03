@@ -14,7 +14,7 @@
    Exit code 2 when anything is outside. */
 const { chromium } = require('playwright');
 const path = require('path');
-const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, times: '5,15,21.5,22.6,27,29.5,31,33,36.5,39.2,42,45.5,47,49,52,54,56,58.5,61,66', tol: '0.003' };
+const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, times: '5,15,21.5,22.6,27,29.5,31,33,36.5,39.2,42,45.5,47,49,52,54.84,57.41,62.34,66.36,71.5', tol: '0.003' };
 for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i];
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

@@ -465,6 +465,8 @@ $("b-wave").textContent = "Wave: " + WAVE_MODE;
 $("b-wave").onclick = () => { try { localStorage.setItem("snaptrap-wave", { deep: "lobes", lobes: "classic", classic: "deep" }[WAVE_MODE]); } catch (e) {} location.reload(); };
 $("b-pulse").textContent = "Pulses: " + (PULSE_HIT ? "hit" : "steady");
 $("b-pulse").onclick = () => { try { localStorage.setItem("snaptrap-pulse", PULSE_HIT ? "steady" : "hit"); } catch (e) {} location.reload(); };
+$("b-stopace").textContent = "Stomach pace: " + (STO_PACE ? "slow" : "classic");
+$("b-stopace").onclick = () => { try { localStorage.setItem("snaptrap-stopace", STO_PACE ? "classic" : "slow"); } catch (e) {} location.reload(); };
 $("b-sleeve").onclick = () => { try { localStorage.setItem("snaptrap-sleeve", SLV_ON ? "off" : "on"); } catch (e) {} location.reload(); };
 $("b-shots").textContent = "Shots: " + (SHOTS_MODE === "story" ? "storyboard" : "classic");
 $("b-shots").onclick = () => { try { localStorage.setItem("snaptrap-shots", SHOTS_MODE === "story" ? "classic" : "story"); } catch (e) {} location.reload(); };

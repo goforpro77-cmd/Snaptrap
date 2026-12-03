@@ -9,11 +9,11 @@
      snaps  the near-quarter mean gap moving > 40 mm within 0.2 s (as stomach_check), and the wall's share of it.
      spike  roughness of the drawn wall within 0.35 m of her: per vertex |v - mean(its mesh neighbours)| (a discrete Laplacian), p95 / max (mm),
             and the angle between adjacent faces' normals across each shared edge, p99 / max (deg).
-   usage: node tools/ring_check.js --html snaptrap.html [--models ps1] --t0 53.35 --t1 57 [--dt 0.0333] [--follow] [--json out.json]
+   usage: node tools/ring_check.js --html snaptrap.html [--models ps1] --t0 53.9 --t1 59 [--dt 0.0333] [--follow] [--json out.json]
           [--rings 0]   (window.__rings.gul = .sto = false: the old wrap, for an A/B on the same build) */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
-const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, t0: '53.35', t1: '57', dt: '0.0333', json: null, rings: null }, flags = {};
+const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, t0: '53.9', t1: '59', dt: '0.0333', json: null, rings: null }, flags = {};
 for (let i = 0; i < a.length; i++) { const k = a[i].replace(/^--/, ''); if (k === 'follow') flags.follow = true; else opt[k] = a[++i]; }
 const PAGE = `(() => {
   const D = window.__st.dbg, BP = D.BP, V = D.THREE.Vector3, T = D.T, TR = new Set(['hipsL', 'hipsR', 'chestL', 'chestR', 'pouch', 'thighL', 'thighR']);
