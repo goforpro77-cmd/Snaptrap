@@ -8937,7 +8937,7 @@ function pitAnim(t) {
   pitGroup.userData.funnel.material.userData.flesh.uGlowCol.value.copy(pitGroup.userData.funnel.userData.glow0).multiplyScalar(escapeAt === null ? 1 - 0.7 * sm(T_IN - 0.3, T_IN + 0.3, t) : 1);
   if (escapeAt === null) pitGlow.intensity *= 1 - 0.55 * sm(T_IN, T_GULP, t);   // in the throat with her it would flood the walls
   pitGlow.position.y = -1.8 + 0.7 * (escapeAt === null ? sm(T_POP, T_DEEP, t) : 0);
-  throatGlow.material.opacity = (0.12 + 0.18 * hunger + 0.3 * beat * (0.3 + hunger)) * fed;
+  throatGlow.material.opacity = (0.12 + 0.18 * hunger + 0.3 * beat * (0.3 + hunger)) * fed * sm(0.3, 0.9, cam.position.distanceTo(throatGlow.position));   // (gone as a lens comes down on it: the lens trailing her through the ring passed 0.3 m over it and the additive disc washed the frame out pink, 25.1-25.2)
   throatGlow.scale.setScalar(0.85 + 0.25 * beat);
   // the ground around the maw heaves up with the roar and shudders with every big pull
   if (!skipFunnel) { feelerAnim(t); rimFeelerAnim(t); jawAnim(t); }
@@ -10668,7 +10668,7 @@ function poolPass(t, body, flood, crush, epilogue) {
       if (u.ext === undefined) { m.geometry.computeBoundingSphere(); u.ext = m.geometry.boundingSphere.radius * Math.max(m.scale.x, m.scale.y, m.scale.z); }
       const r = Math.hypot(u.x0, u.z0) || 1e-6, lim = rimAt(Math.atan2(-u.z0, u.x0)) - 0.06 - u.ext, f = r > lim ? Math.max(0.05, lim) / r : 1;   // all of it inside the rim, not just its middle
       _bW.set(STO.x + u.x0 * f, u.y0 + (py - POOL_Y0) + 0.01 * Math.sin(t * 3 + u.x0 * 5), STO.z + u.z0 * f); m.visible = stoHerd(_bW, u.ext, t, rimA, rimR);   // (no room on the surface anywhere: under it, unseen)
-      { const c = cam.position, dl = Math.hypot(_bW.x - c.x, _bW.y - c.y, _bW.z - c.z) - u.ext; if (dl < 0.45) _bW.y -= (u.ext + 0.04) * (1 - sm(0.2, 0.45, dl)); }   // under the surface as it nears the lens (the hat brim, herded in by the closing rim, rode up a third of a metre from the lens as a hard grey slab, 60.1)
+      { const c = cam.position, dl = Math.hypot(_bW.x - c.x, _bW.y - c.y, _bW.z - c.z) - u.ext; if (dl < 0.75) _bW.y -= (2 * u.ext + 0.05) * (1 - sm(0.35, 0.75, dl)); }   // under the surface as it nears the lens (the hat brim, herded in by the closing rim, and the boot after it, rode up 0.3-0.4 m from the lens as hard grey slabs, 60.1; the herd steps them in, so they go under well before)
       m.position.set(_bW.x - STO.x, _bW.y, _bW.z - STO.z);
     }
     if (escapeAt === null && t >= T_BLACK) {                                                           // what is left of her is herded in the same way (it lay out past the clenched walls)
@@ -12933,6 +12933,15 @@ function followCam(dt) {
   FC.lastT = t;
 }
 const _fsh = new V();
+/* the follow step tried on a copy of its state: leaves cam.position (and its aim) where followCam(dt) is about to put it, and FC / orbit
+   as they were (17_game: before the creature pass, so the walls clear the lens of this frame) */
+const _ftS = { p: new V(), v: new V(), look: new V(), up: new V(), tg: new V() };
+function followTrial(dt) {
+  const o = FC, k = _ftS; k.p.copy(o.p); k.v.copy(o.v); k.look.copy(o.look); k.up.copy(o.up); k.tg.copy(orbit.target);
+  const fr = o.frame, lt = o.lastT, g = o.gut, sn = o.snap, th = orbit.theta, ph = orbit.phi, r = orbit.r;
+  followCam(dt);
+  o.p.copy(k.p); o.v.copy(k.v); o.look.copy(k.look); o.up.copy(k.up); orbit.target.copy(k.tg); o.frame = fr; o.lastT = lt; o.gut = g; o.snap = sn; orbit.theta = th; orbit.phi = ph; orbit.r = r;
+}
 const orbit = { target: PIT.clone().addScaledVector(away, 1.6).setY(0.5), theta: 0, phi: 1.2, r: 7, follow: false, offset: new V(0, 0.3, 0) };
 /* fly: WASD moves the orbit target along the view (W dives wherever you're looking), Q/E down/up, Shift is fast, F follows her. No collision: go through anything. */
 const keys = {};
@@ -13887,9 +13896,10 @@ function frameBody(now, force) {
   const P = pose(t);
   applyPose(P, t);
   char.visible = escapeAt !== null || t < T_SNAP + 0.085 || (t >= T_SNAP + 0.3 && t < T_BLACK + 0.2);
-  // (the follow lens steps here too, so the walls below part round THIS frame's lens: placed only after them, it read last frame's, and in
-  //  real-time play a wall stood in front of it, 60.42 / 60.45)
-  flyCam(dt); if (orbit.follow && S.cam === "free") followCam(dt); else placeCam(P);
+  // (the follow lens is placed after the creature pass, but the walls below part round cam.position: a trial step here, on a copy of its
+  //  state, puts the lens where that step will put it, so they part round THIS frame's lens. Placed only after them, it read last frame's,
+  //  and in real-time play a wall stood in front of it, 60.42 / 60.45)
+  flyCam(dt); if (orbit.follow && S.cam === "free") followTrial(dt); else placeCam(P);
   pitAnim(t); gutAnim(t, real); dreadLight(t); dreadRemainsAt(t);
   const lean = S.clutter === "lean";
   pitGroup.userData.nodules.visible = !lean; spores.visible = !lean || t < T_EDGE; teethRings[3].visible = teethRings[4].visible = !lean;
@@ -13920,7 +13930,7 @@ function frameBody(now, force) {
     ashGeo.attributes.position.needsUpdate = true;
   }
 
-  if (orbit.follow && S.cam === "free") followCam(0); else placeCam(P);   // again, now that the creature pass has settled her (herContain can shift her a hair); the follow lens re-aims and re-clears without stepping its springs again
+  if (orbit.follow && S.cam === "free") followCam(dt); else placeCam(P);   // again, now that the creature pass has settled her (herContain can shift her a hair)
   // director mode: hold on every cut
   if (S.mode === "director" && S.cam === "cine") {
     const si = shotIndex(t, P), shots = stagedShots(t, P);                 // the same list shotIndex counts in

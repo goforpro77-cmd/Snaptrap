@@ -705,7 +705,7 @@ function poolPass(t, body, flood, crush, epilogue) {
       if (u.ext === undefined) { m.geometry.computeBoundingSphere(); u.ext = m.geometry.boundingSphere.radius * Math.max(m.scale.x, m.scale.y, m.scale.z); }
       const r = Math.hypot(u.x0, u.z0) || 1e-6, lim = rimAt(Math.atan2(-u.z0, u.x0)) - 0.06 - u.ext, f = r > lim ? Math.max(0.05, lim) / r : 1;   // all of it inside the rim, not just its middle
       _bW.set(STO.x + u.x0 * f, u.y0 + (py - POOL_Y0) + 0.01 * Math.sin(t * 3 + u.x0 * 5), STO.z + u.z0 * f); m.visible = stoHerd(_bW, u.ext, t, rimA, rimR);   // (no room on the surface anywhere: under it, unseen)
-      { const c = cam.position, dl = Math.hypot(_bW.x - c.x, _bW.y - c.y, _bW.z - c.z) - u.ext; if (dl < 0.45) _bW.y -= (u.ext + 0.04) * (1 - sm(0.2, 0.45, dl)); }   // under the surface as it nears the lens (the hat brim, herded in by the closing rim, rode up a third of a metre from the lens as a hard grey slab, 60.1)
+      { const c = cam.position, dl = Math.hypot(_bW.x - c.x, _bW.y - c.y, _bW.z - c.z) - u.ext; if (dl < 0.75) _bW.y -= (2 * u.ext + 0.05) * (1 - sm(0.35, 0.75, dl)); }   // under the surface as it nears the lens (the hat brim, herded in by the closing rim, and the boot after it, rode up 0.3-0.4 m from the lens as hard grey slabs, 60.1; the herd steps them in, so they go under well before)
       m.position.set(_bW.x - STO.x, _bW.y, _bW.z - STO.z);
     }
     if (escapeAt === null && t >= T_BLACK) {                                                           // what is left of her is herded in the same way (it lay out past the clenched walls)

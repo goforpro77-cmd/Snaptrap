@@ -269,8 +269,11 @@ Outside, "Follow her" never has the crown between it and her: `sightBlock` (the 
 is down in the pit, its lip) makes the orbit rise over them, then swing round her, then look straight down into the maw.
 Inside the creature the follow lens is never held above `groundH` (that is the open ground past the pit's rim: it once threw the lens up
 through the flesh to y 0.12 from the cardia on), and it is kept ~2 cm inside free space so the operator sway cannot take it into a wall.
-**Frame order** (17_game.js `frameBody`): pose -> `placeCam(P)` -> `pitAnim` / `gutAnim` (+ tentacles) -> ... -> `placeCam(P)` again (or the follow
-camera) -> shake -> render. The walls and tentacles keep clear of `cam.position`, so the lens has to be this frame's before they run.
+**Frame order** (17_game.js `frameBody`): pose -> `placeCam(P)` (or `followTrial(dt)`: the follow step tried on a copy of its state, which
+leaves cam.position where the real step is about to put it) -> `pitAnim` / `gutAnim` (+ tentacles) -> ... -> `placeCam(P)` again (or the
+real `followCam(dt)`) -> shake -> render. The walls and tentacles keep clear of `cam.position`, so the lens has to be this frame's before
+they run (the follow lens used to be at last frame's place then: round 6. Stepping it for real before the creature pass instead, and only
+re-aiming it after, let her settle onto the lens at the gulp: body 0.07 m, 20.13-20.21).
 
 **Audio** (03_audio.js, cues and beds in 17_game.js): one-shots are `FX.*`, fired from `CUES` as scene time crosses them (the stomach fight's come
 from `TNB`, the crushing waves from the clench's 1.15 s period); `AU.update(dt, {...})` drives the beds every frame: heart and breath from
@@ -949,5 +952,25 @@ max per 5 s of scene time and the hitches (a frame over 2.5x the median of its n
   crushed wall measured that way), and the wall clamp wins over her push-out.
 * `lobesAvoid` judges clearance in each lobe's unit-sphere frame, which is not exact for the thin squeezed discs: gutAnim runs it twice
   (the second pass sees the squeezed lobe), and the cardia's margin is 5 cm (her gear reaches past her capsules into its discs).
-* Still open: tools/cam_lens --follow flags 60.42/60.45 (wall 5-7 cm) in real-time play only (stepped at 60 Hz the follow lens keeps
-  >= 0.22 m); placeCam runs before gutAnim, so the follow lens is placed against last frame's wall.
+* (Was open: tools/cam_lens --follow flagged 60.42/60.45 in real-time play: the follow lens was placed after gutAnim, against last frame's
+  wall. Round 6 tries the step before the creature pass, `followTrial`; see Frame order.)
+
+## Round 6 polish (session "polish6"): what was in front of the lens
+Each was found with `tools/lens_probe.js` (per frame, the drawn meshes nearest the lens inside the frustum, skinned meshes skinned on the
+CPU, with how much of the frame their near vertices span) and, where the nearest was not the culprit, `tools/hide_test.js` (the frame shot
+again with each near mesh hidden). `tools/page_eval.js` runs page-side JS files against a build (window.__st.dbg now also carries poolS,
+pool, fernGroups and logMesh).
+* POV: the sky closes (18.4): a maw petal swept 3-6 cm past the lens. The lens sits 4 cm over her head and 10 cm aside (to her head's
+  right), not 12 cm over: the petals stay >= 12 cm off and close over the frame as a wipe.
+* The log (10.3-10.9): the lens looked down the log's axis and its sawn end stood end-on as a big flat disc; it is off the axis and up.
+* The slash (12.6): `fernClear(p)` (14_camera) eases a ground lens out of the path ferns' leaves (d -> 0.72 R + 0.28 d inside R = 1.1 m
+  of a fern's stem, level).
+* SNAP leaves: kicked leaves below y -0.1 are hidden (the SNAP's burst sank through the hole into the throat, by the gullet's lens).
+* "It takes her" (25.1-25.2): the throat's additive glow disc (07 `throatGlow`) washed the frame out as the trailing lens passed 0.3 m over
+  it: its opacity now fades with the lens's distance (0.3-0.9 m). The ropes (12b `strLensK`) and their beads also thin away within
+  0.12-0.45 m of the lens (drawn pass only).
+* The surface closes (59.47): the clenched wall stood across the old lens's sight line and gave way over two frames; the new lens
+  (stoCam 0.1, 0.1) has the line to her face 0.2 m clear before the cut.
+* 60.1 wedge: while clenched, `poolPass` limits the rim's slope round the circle (POOL_SLOPE m a radian, min-plus, so it only ever comes
+  in): one bearing a frame was dropping from 1 m to 0.17 m beside full-width ones, a sharp wedge of acid. The flotsam sinks under the
+  surface within 0.35-0.75 m of the lens (the herd steps pieces in; the hat brim and the boot rode up as hard slabs by the lens).

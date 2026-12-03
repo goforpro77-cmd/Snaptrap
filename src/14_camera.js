@@ -378,6 +378,15 @@ function followCam(dt) {
   FC.lastT = t;
 }
 const _fsh = new V();
+/* the follow step tried on a copy of its state: leaves cam.position (and its aim) where followCam(dt) is about to put it, and FC / orbit
+   as they were (17_game: before the creature pass, so the walls clear the lens of this frame) */
+const _ftS = { p: new V(), v: new V(), look: new V(), up: new V(), tg: new V() };
+function followTrial(dt) {
+  const o = FC, k = _ftS; k.p.copy(o.p); k.v.copy(o.v); k.look.copy(o.look); k.up.copy(o.up); k.tg.copy(orbit.target);
+  const fr = o.frame, lt = o.lastT, g = o.gut, sn = o.snap, th = orbit.theta, ph = orbit.phi, r = orbit.r;
+  followCam(dt);
+  o.p.copy(k.p); o.v.copy(k.v); o.look.copy(k.look); o.up.copy(k.up); orbit.target.copy(k.tg); o.frame = fr; o.lastT = lt; o.gut = g; o.snap = sn; orbit.theta = th; orbit.phi = ph; orbit.r = r;
+}
 const orbit = { target: PIT.clone().addScaledVector(away, 1.6).setY(0.5), theta: 0, phi: 1.2, r: 7, follow: false, offset: new V(0, 0.3, 0) };
 /* fly: WASD moves the orbit target along the view (W dives wherever you're looking), Q/E down/up, Shift is fast, F follows her. No collision: go through anything. */
 const keys = {};

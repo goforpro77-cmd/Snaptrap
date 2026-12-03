@@ -279,9 +279,10 @@ function frameBody(now, force) {
   const P = pose(t);
   applyPose(P, t);
   char.visible = escapeAt !== null || t < T_SNAP + 0.085 || (t >= T_SNAP + 0.3 && t < T_BLACK + 0.2);
-  // (the follow lens steps here too, so the walls below part round THIS frame's lens: placed only after them, it read last frame's, and in
-  //  real-time play a wall stood in front of it, 60.42 / 60.45)
-  flyCam(dt); if (orbit.follow && S.cam === "free") followCam(dt); else placeCam(P);
+  // (the follow lens is placed after the creature pass, but the walls below part round cam.position: a trial step here, on a copy of its
+  //  state, puts the lens where that step will put it, so they part round THIS frame's lens. Placed only after them, it read last frame's,
+  //  and in real-time play a wall stood in front of it, 60.42 / 60.45)
+  flyCam(dt); if (orbit.follow && S.cam === "free") followTrial(dt); else placeCam(P);
   pitAnim(t); gutAnim(t, real); dreadLight(t); dreadRemainsAt(t);
   const lean = S.clutter === "lean";
   pitGroup.userData.nodules.visible = !lean; spores.visible = !lean || t < T_EDGE; teethRings[3].visible = teethRings[4].visible = !lean;
@@ -312,7 +313,7 @@ function frameBody(now, force) {
     ashGeo.attributes.position.needsUpdate = true;
   }
 
-  if (orbit.follow && S.cam === "free") followCam(0); else placeCam(P);   // again, now that the creature pass has settled her (herContain can shift her a hair); the follow lens re-aims and re-clears without stepping its springs again
+  if (orbit.follow && S.cam === "free") followCam(dt); else placeCam(P);   // again, now that the creature pass has settled her (herContain can shift her a hair)
   // director mode: hold on every cut
   if (S.mode === "director" && S.cam === "cine") {
     const si = shotIndex(t, P), shots = stagedShots(t, P);                 // the same list shotIndex counts in
