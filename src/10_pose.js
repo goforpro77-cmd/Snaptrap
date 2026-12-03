@@ -324,9 +324,11 @@ const cardPumpT = (i, end) => i < 4 || (i === 4 && end) ? T_CARDIA + i * GUL_BEA
 const cardRing = (t) => sm(T_CARDIA - 0.1, T_CARDIA + 0.1, t) * (1 - sm(T_SPHINCTER - 0.35, T_SPHINCTER + 0.1, t));
 const cardOff = (t) => { const g = clamp(pumpG(t) - pumpG(T_CARDIA), 0, CARD_OFF.length - 1), i = Math.min(CARD_OFF.length - 2, Math.floor(g)); return lerp(CARD_OFF[i], CARD_OFF[i + 1], g - i); };
 function ringAt(t, um) {
-  const on = pumpOn(t); if (on <= 0) return 0; const m = herM(t), mc = m - gulClampOff(t), wq = lerp(0.5, 0.32, Math.max(valveSh(t), valveHip(t), cardRing(t)));
+  const on = pumpOn(t); if (on <= 0) return 0;
+  const pz = pulseZone(t); if (pz >= 1) return on * pulseRing(t, um);           // (round 9: the pulses are the pump's rings)
+  const m = herM(t), mc = m - gulClampOff(t), wq = lerp(0.5, 0.32, Math.max(valveSh(t), valveHip(t), cardRing(t)));
   const g = pumpGrip(t) * Math.exp(-Math.pow((um - mc) / wq, 2)), p = pumpPush(t) * Math.exp(-Math.pow((um - (m - pumpPushOff(t))) / 0.3, 2));
-  return on * Math.max(g, p);
+  return on * lerp(Math.max(g, p), pulseRing(t, um), pz);
 }
 const valveSh = (t) => sm(T_VALVE - 0.1, T_VALVE + 0.08, t) * (1 - sm(T_VALVE + 0.75, T_VALVE + 1.0, t));    // the valve's ring on her shoulders
 const valveHip = (t) => sm(T_VALVE + 0.8, T_VALVE + 1.05, t) * (1 - sm(T_VALVE + 1.75, T_VALVE + 2.0, t));   // then on her hips, in the collar
@@ -422,6 +424,56 @@ function gulSq(t) {
 const gulDrive = (t) => { let d = pulse(T_SHOVE - 0.05, 0.9, t) + 0.8 * pulse(T_SLIP - 0.05, 0.7, t) + 0.9 * pulse(T_VALVE + 1.7, 0.7, t) + 0.9 * pulse(T_UNCHOKE, 0.8, t) + 1.1 * pulse(T_SLAM - 0.04, 0.6, t);
   for (let i = 0; i < DUCT_STEP.length; i++) d += 0.8 * Math.min(1, DUCT_STEP[i] * 1.2) * pulse(ductBeatT(i) - 0.04, 0.5, t);
   return d + 0.7 * pumpPush(t) * pumpOn(t) * (1 - ductSt(t)); };
+/* ---------- round 9 (session "pulse9"): HIT-AND-LINGER PULSES. The "Pulses" button (localStorage snaptrap-pulse = "steady" for the
+   round-8 behaviour, anything else = "hit", the default; then a reload). Between pulses the gullet's wall relaxes to tonic (PULSE_TON off
+   her: wet, breathing, not clamped). On each pump that works her (the squeeze, the valve, the duct, the drag after the choke, the last
+   squeeze; not the throat's or the cardia's chew, the choke, the relief or the slam, which stay as they were) a ring comes down the tube
+   at her (PULSE_V), HITS (clamps onto her over the 0.1 s before the pump's mark), LINGERS (a grinding hold of PULSE_L s that rolls slowly
+   down her, shoulders to hips), rolls on past her and lets her breathe. Strength varies pump to pump (light / normal / hard); a hard one
+   clenches one side harder and shoves her across the tube into the far wall (D, 8-12 cm; the far wall gives round her: the clamp), and
+   she drifts back as it lets go. The pump clock (marks, herM's stick-slip) is unchanged: a hit lands on each mark. Pure in t.
+     pulseZone(t)     0..1 the pulses are in charge (0 in steady mode)
+     pulseAt(t)       { e: the clamp 0..1 of the ring on her (0 while it is still coming down the tube), a: the ring's own contraction
+                      (approach included), s: strength, off: the ring's middle, metres up the tube from her hips, sx / sy: her shove (m)
+                      across the tube (gulletUp x tangent) / up it (gulletUp), x: s since the mark, hard: 0..1 a hard hit in progress }
+     pulseRing(t, um) the ring's contraction 0..1 at um metres down the tube (a x s under its gaussian, PULSE_W) */
+const PULSE_HIT = (() => { try { return localStorage.getItem("snaptrap-pulse") !== "steady"; } catch (e) { return true; } })();
+const PULSE_TON = 0.022, PULSE_V = 1.8, PULSE_W = 0.3, PULSE_IN = 0.1, PULSE_OUT = 0.26, PULSE_BACK = 0.6;
+let PULSE_LIST = null;
+function pulseList() {
+  if (PULSE_LIST) return PULSE_LIST; const L = [], fr = (x) => x - Math.floor(x), hs = (n, k) => fr(Math.sin(n * 12.9898 + k * 78.233) * 43758.5453);
+  const M = PUMP_MARKS;
+  for (let i = 0; i < M.length; i++) { const m = M[i]; if (m < T_SQUEEZE - 0.05 || m > T_SPHINCTER - 0.4) continue;
+    if (m > T_SLAM - 0.3 && m < T_UNCHOKE + 0.1) continue; if (pumpOn(m) < 0.5 || pumpOn(m - 0.12) < 0.3) continue;
+    // every other pump is a hit (a pulse every ~1.4-1.6 s: it hits, lingers ~0.4-0.7 s, rolls on and she breathes for ~0.5 s); the
+    // pumps between are a light ripple (a twitch of the wall as she slides). Every third hit is a hard one; strengths vary hit to hit
+    const n = L.length, h1 = hs(n, 1), h2 = hs(n, 2), h3 = hs(n, 3), len = i + 1 < M.length ? M[i + 1] - m : 0.8, k = n >> 1, major = n % 2 === 0;
+    const hard = major && (k % 3 === 1 || hs(k, 4) > 0.85) ? 1 : 0;
+    const s = !major ? 0.3 + 0.1 * h1 : hard ? 1 : 0.68 + 0.2 * h2, Lg = major ? 0.42 + 0.2 * h2 + 0.08 * hard : 0.14;
+    const side = k % 2 === 0 ? 1 : -1, ph = side * (Math.PI / 2) + 0.6 * (h3 - 0.5);   // (across the tube, one side then the other)
+    const D = hard ? 0.11 + 0.04 * h3 : major ? 0.02 + 0.015 * h3 : 0;   // (asked: 5-12 cm where she lands; herContain and the wall take ~a third of it back)
+    L.push({ M: m, L: Lg, s, hard, ph, D }); }
+  return (PULSE_LIST = L);
+}
+const pulseZone = (t) => PULSE_HIT ? sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.1, t) * (1 - sm(T_SPHINCTER - 0.3, T_SPHINCTER + 0.1, t)) * (1 - slamSt(t)) * (1 - chokeSt(t)) : 0;
+const PULSE_R = { t: null, e: 0, a: 0, s: 0, off: 0, sx: 0, sy: 0, x: 0, hard: 0 };
+function pulseAt(t) {
+  const R = PULSE_R; if (R.t === t) return R; R.t = t; R.e = 0; R.a = 0; R.s = 0; R.off = 0.6; R.sx = 0; R.sy = 0; R.x = 9; R.hard = 0;
+  if (!PULSE_HIT || t < T_SQUEEZE - 0.8 || t > T_SPHINCTER + 0.8) return R;
+  const L = pulseList();
+  for (const h of L) { const x = t - h.M; if (x < -0.5 || x > h.L + PULSE_OUT + PULSE_BACK) continue;
+    let a, e, off;
+    if (x < -PULSE_IN) { const u = sst((x + 0.5) / (0.5 - PULSE_IN - 0.05)); a = 0.65 * u; e = 0; off = 0.6 + PULSE_V * (-PULSE_IN - x); }   // coming down the tube at her
+    else if (x < 0) { const u = sst((x + PULSE_IN) / PULSE_IN); a = lerp(0.65, 1, u); e = u; off = 0.6; }                     // it hits: slams onto her
+    else if (x < h.L) { const u = x / h.L; a = e = 1 - 0.1 * sst(u) + 0.05 * Math.sin(2 * Math.PI * 7 * x) * (1 - u); off = 0.6 - 0.7 * u; }   // lingers, grinding, rolling down her
+    else { const u = sst((x - h.L) / PULSE_OUT); a = e = (1 - u) * 0.9; off = -0.1 - 1.4 * (x - h.L); }                    // rolls on past and lets go
+    const sh = h.D > 0 ? sst((x + 0.06) / 0.16) * (x < h.L ? 1 : 1 - sst((x - h.L) / (PULSE_OUT + PULSE_BACK))) : 0;   // the shove, and her drift back
+    R.sx += h.D * sh * Math.sin(h.ph); R.sy += h.D * sh * Math.cos(h.ph);
+    if (a * h.s > R.a * R.s) { R.a = a; R.e = e; R.s = h.s; R.off = off; R.x = x; }
+    if (h.hard) R.hard = Math.max(R.hard, e); }
+  const z = pulseZone(t); R.e *= z; R.a *= z; R.sx *= z; R.sy *= z; R.hard *= z; return R;
+}
+function pulseRing(t, um) { const R = pulseAt(t); if (R.a <= 0) return 0; const d = (um - (herM(t) - R.off)) / PULSE_W; return R.a * R.s * Math.exp(-d * d); }
 const gulletUp = (s) => { const tn = gulletCurve.getTangentAt(clamp(s, 0, 1)); const u = new V(0, 1, 0).addScaledVector(tn, -tn.y); return u.lengthSq() < 1e-4 ? away.clone() : u.normalize(); };
 /* the new stretch of the swallow on top of the gullet's fight (swallowPose calls it last, so it overrides what it needs):
      throat  the throat clamps on her chest with her arms still up over its lip, clawing; the first wave drives her through and drags them down
@@ -584,6 +636,19 @@ function fallStart() {
   return (FALL0 = F);
 }
 const pocketSt = (t) => sm(T_POCKET + 0.25, T_POCKET + 0.55, t) * (1 - sm(ductBeatT(4) - 0.05, ductBeatT(4) + 0.25, t));
+/* round 9: a pulse landing on her (pulseAt): the clamp drives the breath out of her (mouth forced open, eyes screwed shut), curls her,
+   crushes her elbows in; a hard one shoves her across the tube into the far wall (her hips, sx / sy) and she goes with it: rolled onto
+   that side, bent away from the side that clenched, head knocked over, braced there until it lets go and she drifts back */
+const _pbn = new V();
+function pulsePose(P, t, tn, gu) {
+  const R = pulseAt(t); if (R.e <= 0 && R.sx === 0 && R.sy === 0) return;
+  _pbn.crossVectors(tn, gu).normalize(); P.hip.addScaledVector(_pbn, R.sx).addScaledVector(gu, R.sy);
+  const e = R.e * R.s, hd = R.hard, sd = Math.hypot(R.sx, R.sy) > 1e-4 ? Math.sign(R.sx || 1) : 0, sw = clamp(Math.abs(R.sx) / 0.1, 0, 1), hit = R.x > -0.02 ? Math.exp(-Math.max(0, R.x) / 0.08) * e : 0;
+  P.mouth = lerp(P.mouth, 0.62, 0.55 * hit + 0.25 * e); P.squint = Math.max(P.squint, 0.35 + 0.6 * e); P.spine += 0.1 * e + 0.12 * hit; P.headX += 0.12 * e + 0.2 * hit;
+  for (const a of [P.lSh, P.rSh]) a[1] *= 1 - 0.35 * e;
+  P.roll += 0.3 * sd * sw; P.spineZ = (P.spineZ || 0) - 0.22 * sd * sw; P.headZ = (P.headZ || 0) + 0.2 * sd * sw * (0.6 + 0.4 * hd);
+  P.lEl = lerp(P.lEl, Math.min(P.lEl, -1.3), 0.5 * hd); P.rEl = lerp(P.rEl, Math.min(P.rEl, -1.3), 0.5 * hd);   // braced: forearms up, elbows crushed in
+}
 function swallowPose(P, t) {
   const P0h = P.hip.clone(), P0p = P.pitch, P0y = P.yaw;
   const slide = sm(T_IN - 0.3, T_IN + 0.7, t), gulp = sm(T_GULP, T_GULP + 0.45, t), s = herS(t);
@@ -682,6 +747,7 @@ function swallowPose(P, t) {
     if (gasp > 0) { P.headX = lerp(P.headX, -0.75, gasp); P.spine = lerp(P.spine, -0.2, gasp); P.squint = lerp(P.squint, 0.1, gasp); }   // it lets up for a breath: chin up, a gasp
     gulletStages(P, t, { vSh, vHip, vThru, dSt, chS, cSh, jo, shk });
     { const sl = slvSlam(t); if (sl > 1e-3) { P.hip.addScaledVector(tn, 0.014 * sl).addScaledVector(gu, -0.006 * sl); P.roll += 0.05 * sl * Math.sin(t * 17); } }   // each ring's slam jolts her
+    if (PULSE_HIT) pulsePose(P, t, tn, gu);
     return;
   }
   // the stomach: the drop, the pool, hands and knees, the crawl to the wall, the pounding, the machete, the clench, the dark

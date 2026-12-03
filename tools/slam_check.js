@@ -39,13 +39,14 @@ const PAGE = `(() => {
       for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) for (let dz = -2; dz <= 2; dz++) { const l = grid.get(key(cx + dx, cy + dy, cz + dz)); if (!l) continue;
         for (const i of l) { const d = (H[i] - x) ** 2 + (H[i + 1] - y) ** 2 + (H[i + 2] - z) ** 2; if (d < b) b = d; } } return Math.sqrt(b); };
     const P = D.gullet.geometry.attributes.position.array, rows = W.rows, cols = W.cols, sub = W.sub, rowsF = W.rowsF, GC = G.gulF.C;
-    const gaps = [], pgs = []; let sT = 0, nT = 0, sL = 0, nL = 0, rB = 9, rows_ = [];
+    const gaps = [], pgs = []; let sT = 0, nT = 0, sL = 0, nL = 0, rB = 9, rows_ = [], bandG = 9, bandU = 0;
     for (let rr = 0; rr < rows; rr++) { const q = Math.min(rowsF - 1, rr * sub), um = q / (rowsF - 1) * L, cx = GC[q * 3], cy = GC[q * 3 + 1], cz = GC[q * 3 + 2];
       const inT = um > m - 0.45 && um < m + 0.05, inL = um >= m && um < m + 0.5, inB = um > m - 1.2 && um < m - 0.6; if (!inT && !inL && !inB && Math.abs(um - m) > 0.9) continue;
-      let ra = 0, rmin = 9;
+      let ra = 0, rmin = 9; const rowG = [];
       for (let c = 0; c < cols - 1; c++) { const o = (rr * cols + c) * 3, x = P[o], y = P[o + 1], z = P[o + 2], rad = Math.hypot(x - cx, y - cy, z - cz); ra += rad; if (rad < rmin) rmin = rad;
         if (Math.abs(um - m) < 0.9) { let bi = -1, bd = 0.08; for (let i = 0; i < BP.n; i++) { const d = capSD(i, x, y, z); if (d < bd) { bd = d; bi = i; } }
-          if (bi >= 0 && TL.has(BP.part[bi])) { gaps.push(near(x, y, z)); pgs.push(bd); } } }
+          if (bi >= 0 && TL.has(BP.part[bi])) { gaps.push(near(x, y, z)); pgs.push(bd); rowG.push(bd); } } }
+      if (rowG.length >= 6) { rowG.sort((a, b) => a - b); const md = rowG[rowG.length >> 1]; if (md < bandG) { bandG = md; bandU = um - m; } }   // (round 9: the tightest ring on her: its median gap to her proxy)
       ra /= cols - 1; if (inT) { sT += ra; nT++; } if (inL) { sL += ra; nL++; } if (inB && rmin < rB) rB = rmin; }
     // the radial gap at her outline: per ring and spoke cell over her trunk / legs, the wall's radius on that spoke less her outermost
     // trunk / leg vertex in the cell (projected onto the spoke)
@@ -61,9 +62,13 @@ const PAGE = `(() => {
       const og = [...OR.values()].map(([pr, wl]) => wl - pr).sort((a, b) => a - b), oc = (f) => og.length ? +(1000 * og[Math.min(og.length - 1, Math.floor(f * og.length))]).toFixed(1) : null;
       r.on = og.length; r.o25 = oc(0.25); r.o50 = oc(0.5); r.o75 = oc(0.75); r.f5 = og.length ? +(og.filter((g) => g <= 0.005).length / og.length).toFixed(2) : null; r.f15 = og.length ? +(og.filter((g) => g <= 0.015).length / og.length).toFixed(2) : null; }
     gaps.sort((a, b) => a - b); const pc = (f) => gaps.length ? +(1000 * gaps[Math.min(gaps.length - 1, Math.floor(f * gaps.length))]).toFixed(1) : null;
+    r.bg = bandG < 9 ? +(1000 * bandG).toFixed(1) : null; r.bu = +bandU.toFixed(2);
     pgs.sort((a, b) => a - b); r.p50 = pgs.length ? +(1000 * pgs[pgs.length >> 1]).toFixed(1) : null; r.n = gaps.length; r.g25 = pc(0.25); r.g50 = pc(0.5); r.g75 = pc(0.75); r.rT = nT ? +(sT / nT).toFixed(4) : null; r.rL = nL ? +(sL / nL).toFixed(4) : null; r.rB = +rB.toFixed(4);
     const Pz = D.pose(t); r.sqS = +(Pz.sqS || 0).toFixed(3); r.sqP = +(Pz.sqP || 0).toFixed(3);
     const hp = new V(); D.R.pelvis.getWorldPosition(hp);
+    { const sS = Math.max(0, Math.min(1, m / L)), c = D.gulletCurve.getPointAt(sS), tn = D.gulletCurve.getTangentAt(sS), gu = D.gulletUp(sS), bn = new V().crossVectors(tn, gu).normalize(), d = hp.clone().sub(c);
+      r.lx = +(1000 * d.dot(bn)).toFixed(1); r.ly = +(1000 * d.dot(gu)).toFixed(1);   // her hips off the tube's centre line (mm): across / up
+      if (PU.pulseAt) { const q = PU.pulseAt(t); r.pe = +(q.e * q.s).toFixed(2); r.pz = +PU.pulseZone(t).toFixed(2); r.psx = +(1000 * q.sx).toFixed(1); } }
     if (prev) { r.dT = r.rT !== null && prev.rT !== null ? +(1000 * (r.rT - prev.rT)).toFixed(1) : null; r.dL = r.rL !== null && prev.rL !== null ? +(1000 * (r.rL - prev.rL)).toFixed(1) : null; r.dB = +(1000 * (r.rB - prev.rB)).toFixed(1); r.hip = +(1000 * hp.distanceTo(prev.hp)).toFixed(1); }
     prev = { rT: r.rT, rL: r.rL, rB: r.rB, hp }; return r; } };
 })();`;
@@ -73,6 +78,7 @@ const PAGE = `(() => {
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: path.join(__dirname, 'vendor/three-r128.min.js'), contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
   if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
+  if (opt.pulse) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-pulse', m); } catch (e) {} }, opt.pulse);   // (--pulse hit|steady: round 9)
   if (opt.wave) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-wave', m); } catch (e) {} }, opt.wave);   // (--wave deep|lobes|classic: the gullet's wave, 12a)
   const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + String(e.stack || e).slice(0, 800)));
   await p.goto('file://' + path.resolve(opt.html), { waitUntil: 'domcontentloaded', timeout: 240000 });
@@ -86,7 +92,7 @@ const PAGE = `(() => {
     s.stepTo(t); window.__sl.at(); let f = 0;
     while (t < t1) { const dt = 1 / fps * speed * D.slowAt(t); t += dt; s.stepTo(t); const r = window.__sl.at(); r.f = ++f; out.push(r); }
     return out; }, [t0, t1, fps, speed, +opt.pre]);
-  const cols = ['f', 't', 'm', 'sq', 'sqS', 'on', 'o25', 'o50', 'o75', 'f5', 'f15', 'g50', 'p50', 'rT', 'dT', 'rL', 'dL', 'rB', 'dB', 'hip'];
+  const cols = ['f', 't', 'm', 'sq', 'sqS', 'pe', 'on', 'o25', 'o50', 'o75', 'f5', 'f15', 'g50', 'p50', 'bg', 'bu', 'rT', 'dT', 'rL', 'dL', 'rB', 'dB', 'hip', 'lx', 'ly'];
   console.log(cols.join('\t'));
   let last = null; for (const r of rows) { const key = r.t.toFixed(3); if (last !== null && rows.length > 200 && Math.abs(r.t - last) < 0.004) continue; last = r.t; console.log(cols.map((c) => r[c] === undefined || r[c] === null ? '-' : r[c]).join('\t')); }
   if (opt.json) fs.writeFileSync(opt.json, JSON.stringify(rows));
