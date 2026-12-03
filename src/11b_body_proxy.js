@@ -240,16 +240,20 @@ function softSpread(m, rows, rs, cols, cs, r0, r1, rowH, colW, plat) {
    and the stomach, at rest shape less its folds (negative: outside); the inward direction is left in GD.n.
    herContain(tt): after the frame's pose, swing any limb, the tail, an ear or a lock that pokes out of that space back in, root to tip,
    about its own joint (a pure function of the current pose, so seek-safe). pitAnim calls it first thing in the creature pass. */
-const GD = { n: new V() }, THROAT_FLOOR = -3.36, GUL_IN = GUL_R * (1 - 0.105), CARDIA_R = 0.44;
+const GD = { n: new V() }, THROAT_FLOOR = -3.36, THR_OPEN = 0.2, FLOOR_DROP = 1.0, GUL_IN = GUL_R * (1 - 0.105), CARDIA_R = 0.44;
 function gutDepth(x, y, z, tt) {
   let best = -1e9, nx = 0, ny = 0, nz = 0;
-  const shut = tt < T_GULP - 0.1;                                         // the throat is shut under the funnel until the gulp: a floor
+  /* the throat is shut under the funnel until the gulp: a floor. It opens over THR_OPEN s (it used to vanish in one frame at T_GULP - 0.1,
+     the gullet switching in on the same frame: what herContain swung her legs against changed in a frame, and both hips snapped ~60 deg):
+     the floor sinks FLOOR_DROP m while the gullet's tube grows in from nothing to its rest radius */
+  const fo = sm(T_GULP - 0.1 - THR_OPEN, T_GULP - 0.1, tt), shut = fo <= 0, floorY = THROAT_FLOOR - FLOOR_DROP * fo;
   if (tt < T_GULP + THROAT_X + 1.2 && y > -3.62 && y < 0) {                         // the bottom of the funnel
     const dx = x - PIT.x, dz = z - PIT.z, h = Math.hypot(dx, dz) || 1e-6; let d = funnelR(y) - 0.07 - h;
     if (d > best) { best = d; nx = -dx / h; ny = 0; nz = -dz / h; }
     if (shut && y - THROAT_FLOOR < best) { best = y - THROAT_FLOOR; nx = 0; ny = 1; nz = 0; }
   }
   if (shut) { GD.n.set(nx, ny, nz); return best; }
+  const gIn = fo >= 1 ? GUL_IN : GUL_IN - (1 - fo) * (GUL_IN + 0.1);
   { const Cs = gullet.userData.centers, n = Cs.length; let k = 0, kd = 1e9;   // the gullet: nearest point of its centre line (open at both ends)
     for (let i = 0; i < n; i += 4) { const c = Cs[i], d2 = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d2 < kd) { kd = d2; k = i; } }
     for (let i = Math.max(0, k - 4); i <= Math.min(n - 1, k + 4); i++) { const c = Cs[i], d2 = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d2 < kd) { kd = d2; k = i; } }
@@ -257,8 +261,9 @@ function gutDepth(x, y, z, tt) {
     for (let s = -1; s <= 1; s += 2) { const k2 = k + s; if (k2 < 0 || k2 >= n) continue;
       const a = Cs[k], b = Cs[k2], ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z, h = ((x - a.x) * ex + (y - a.y) * ey + (z - a.z) * ez) / (ex * ex + ey * ey + ez * ez);
       if (h > 0) { const hh = Math.min(1, h); px = a.x + ex * hh; py = a.y + ey * hh; pz = a.z + ez * hh; inside = h < 1 || (k2 > 0 && k2 < n - 1); break; } }
-    if (inside) { const dx = px - x, dy = py - y, dz = pz - z, l = Math.hypot(dx, dy, dz) || 1e-6, d = GUL_IN - l; if (d > best) { best = d; nx = dx / l; ny = dy / l; nz = dz / l; } }
+    if (inside) { const dx = px - x, dy = py - y, dz = pz - z, l = Math.hypot(dx, dy, dz) || 1e-6, d = gIn - l; if (d > best) { best = d; nx = dx / l; ny = dy / l; nz = dz / l; } }
   }
+  if (fo < 1 && tt < T_GULP && y - floorY < best) { best = y - floorY; nx = 0; ny = 1; nz = 0; }   // (the sinking floor caps the union)
   if (tt > T_SPHINCTER - 0.6) {
     const clench = sm(T_CLENCH, T_CLENCH + 1.4, tt), a = STO_R.x * (1 - 0.2 * clench) - 0.05, b = STO_R.y * (1 - 0.12 * clench) - 0.05, c = STO_R.z * (1 - 0.2 * clench) - 0.05;
     const dx = x - STO.x, dy = y - STO.y, dz = z - STO.z, rho = Math.hypot(dx, dy, dz) || 1e-6, f = Math.sqrt((dx / a) ** 2 + (dy / b) ** 2 + (dz / c) ** 2) || 1e-6;

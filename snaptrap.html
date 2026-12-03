@@ -6103,7 +6103,8 @@ function poseBase(t) {
     const toothIK = sm(T_YANK, T_YANK + 0.12, t) * (1 - sm(T_TOOTH, T_TOOTH + 0.06, t));
     const lungeIK = sm(T_LUNGE, T_LUNGE + 0.2, t) * (1 - sm(T_SNAP - 0.12, T_SNAP - 0.02, t));
     const hintOut = (s) => side.clone().multiplyScalar(s * 0.9).addScaledVector(away, 0.4);
-    if (hang > 0) { P.ikL = { p: reach > 0 ? lerp3(GRIP_L, ANCHOR, Math.min(1, reach)) : GRIP_L, w: hang * (1 - held), hint: hintOut(-1) }; P.ikR = { p: GRIP_R, w: hang, hint: hintOut(1) }; }
+    const hangTw = sm(T_HANG - 0.15, T_HANG, t) * (1 - sm(T_POP - 0.02, T_POP + 0.4, t));   // (the twist about the arm lets go slower than the grip: 11 ikBlend)
+    if (hangTw > 0) { P.ikL = { p: reach > 0 ? lerp3(GRIP_L, ANCHOR, Math.min(1, reach)) : GRIP_L, w: hang * (1 - held), tw: hangTw * (1 - held), hint: hintOut(-1) }; P.ikR = { p: GRIP_R, w: hang, tw: hangTw, hint: hintOut(1) }; }
     if (haulIK > 0) { P.ikL = { p: GRIP_IN_L, w: haulIK, hint: hintOut(-1) }; P.ikR = { p: GRIP_IN_R, w: haulIK, hint: hintOut(1) }; }
     if (toothIK > 0) P.ikR = { p: TOOTH_PT.clone().add(new V(0, 0.12, 0)), w: toothIK, hint: hintOut(1) };
     if (lungeIK > 0) { P.ikL = { p: GRIP_L, w: lungeIK, hint: hintOut(-1) }; P.ikR = { p: GRIP_R, w: lungeIK, hint: hintOut(1) }; }
@@ -6598,7 +6599,10 @@ function swallowPose(P, t) {
   }
   if (stab > 0) {                                                          // the stab: everything she has, into the wall; the wall takes the blade and keeps it
     const g0 = P.ikL; P.ikL = { p: STAB_PT.clone().addScaledVector(away, 0.28 + 0.12 * stuck), w: stab * (1 - sm(T_CLENCH + 0.2, T_CLENCH + 1.0, t)), hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.3) };
-    if (g0 && g0.w > 0) { P.ikL.p = g0.p.clone().lerp(P.ikL.p, P.ikL.w / (P.ikL.w + g0.w)); P.ikL.w = Math.max(g0.w, P.ikL.w); }   // from the grab straight into the stab, no drop
+    if (g0 && g0.w > 0) {                                                  // from the grab straight into the stab, no drop
+      const u = P.ikL.w / (P.ikL.w + g0.w); P.ikL.p = g0.p.clone().lerp(P.ikL.p, u); P.ikL.w = Math.max(grab, P.ikL.w);   // (max(g0.w, w) dipped to 0.5 mid-way)
+      P.ikL.hint = g0.hint.clone().multiplyScalar(Math.cos(Math.PI * u)).add(new V(0, 0.95 * Math.sin(Math.PI * u), 0));   // the elbow comes up and over, not flipped from one side to the other in a frame (the hints are opposite)
+    }
     P.pitch = lerp(P.pitch, 0.35, stab); P.spine = lerp(P.spine, 0.25, stab); P.headX = lerp(P.headX, -0.3, stab); P.mouth = lerp(P.mouth, 1, stab); P.squint = lerp(P.squint, 0.8, stab * (1 - stuck));
     P.rSh = [lerp(P.rSh[0], -1.7, stab), lerp(P.rSh[1], -0.5, stab)]; P.rEl = lerp(P.rEl, -0.5, stab);
     P.hip.y -= 0.06 * stab;
@@ -7603,6 +7607,32 @@ function gripAt(t, left) {   // how closed each hand is: holding the machete / t
   if (escapeAt !== null && branch === "clawed" && t >= escapeAt) return 1;
   return 0;
 }
+/* the keyed arm -> the grip IK, by w (was slerp(q0, 1 - w)). The keyed arm and the IK solution often point the same way and differ by
+   ~180 deg of twist about the upper arm (the maw hang's overhead arm, the stomach's arms over her head); slerp takes the short way, and as
+   the two drift the short way switched sides mid-ramp: the shoulder flipped 60-145 deg in a frame (14.52, 15.62, 57.6, 57.9).
+   Still a slerp, but which way round (the hemisphere of q) is chosen by d, the twist about the keyed arm left once its direction has
+   been swung the short way onto the IK's, read in a fixed window per arm and act (IKT_WIN, lower ends; measured over the film: the
+   hunt's grabs before the slash sit at -231..-184 (left: the old short way kept, the wrist pass follows it), the hang's left arm at
+   -228..9 deg (through the slash and the hang), the right at -93..54; in the stomach, where the tentacles drag her hands about, d wanders right
+   round, but where w < 1 the left stays clear of -120 and the right of 0), not by the sign of the dot. Where the short way is the window's
+   way (almost everywhere) it is the old slerp exactly; where d crosses the window's end it is at w ~ 1, where both ways are the same.
+   An IK with its own twist weight (ik.tw >= w; the hang: its grip pops off in 0.07 s, and 180 deg of twist in four frames was a flip) is
+   slerped by w and then twisted about the arm by what is left of d, x (tw - w) / (1 - w). */
+const D2R = Math.PI / 180, IKT_WIN = [[-150 * D2R, -180 * D2R], [-270 * D2R, -180 * D2R], [-120 * D2R, -360 * D2R]], _ikQs = new THREE.Quaternion(), _ikS = new THREE.Quaternion(), _ikT = new THREE.Quaternion(), _ikR = new THREE.Quaternion(), _ikA0 = new V(), _ikA1 = new V(), _ikDn = new V(0, -1, 0);
+function ikBlend(q, q0, w, left, t, tw) {                                // q: the IK solution (in, out); q0: the keyed shoulder; tw: the twist's own weight (optional)
+  _ikA0.copy(_ikDn).applyQuaternion(q0); _ikA1.copy(_ikDn).applyQuaternion(q);
+  _ikS.setFromUnitVectors(_ikA0, _ikA1); _ikR.copy(q).multiply(_ikT.copy(q0).invert()).premultiply(_ikT.copy(_ikS).invert());   // S^-1 q q0^-1: the twist about a0
+  const d = 2 * Math.atan2(_ikR.x * _ikA0.x + _ikR.y * _ikA0.y + _ikR.z * _ikA0.z, _ikR.w);   // (-2 pi, 2 pi]: which of q, -q this is
+  const lo = IKT_WIN[t < T_SLASH ? 0 : t < T_FALL ? 1 : 2][left ? 0 : 1], dw = ((d - lo) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) + lo, sg = Math.round((dw - d) / (2 * Math.PI)) % 2 ? -1 : 1;
+  let c = sg * (q0.x * q.x + q0.y * q.y + q0.z * q.z + q0.w * q.w), k0 = 1 - w, k1 = w * sg;   // slerp(q0, sg q, w), no hemisphere flip
+  if (c < 0.9995) { const th = Math.acos(Math.max(-1, c)), si = Math.sin(th); k0 = Math.sin((1 - w) * th) / si; k1 = sg * Math.sin(w * th) / si; }
+  const qs = _ikQs.set(k0 * q0.x + k1 * q.x, k0 * q0.y + k1 * q.y, k0 * q0.z + k1 * q.z, k0 * q0.w + k1 * q.w).normalize();
+  if (tw === undefined || tw <= w + 1e-6 || w >= 1) { q.copy(qs); return; }
+  // the twist ahead of the swing: what is left of it from qs to q (~(1 - w) dw, taken the same way round), by (tw - w) / (1 - w)
+  _ikA0.copy(_ikDn).applyQuaternion(qs); _ikS.setFromUnitVectors(_ikA0, _ikA1); _ikR.copy(q).multiply(_ikT.copy(qs).invert()).premultiply(_ikT.copy(_ikS).invert());
+  let d2 = 2 * Math.atan2(_ikR.x * _ikA0.x + _ikR.y * _ikA0.y + _ikR.z * _ikA0.z, _ikR.w); const aim = (1 - w) * dw; d2 += 2 * Math.PI * Math.round((aim - d2) / (2 * Math.PI));
+  q.copy(_ikT.setFromAxisAngle(_ikA0, d2 * (tw - w) / (1 - w))).multiply(qs);
+}
 function applyPoseCore(P, t, noFace) {   // (noFace: 12b's body track poses her at other moments and leaves the face alone)
   if (window.__charRest) { const o = window.__charRest, Q = basePose(); P.ikFootL = P.ikFootR = null; Q.hip.fromArray(o.pos); Q.yaw = o.yaw || 0; Q.lSh = [0.05, 0.12]; Q.rSh = [0.05, -0.12]; Q.lEl = Q.rEl = -0.2; Object.assign(Q, o.P || {}); P = Q; }
   sqzApply(null);                                                         // (every scale the squash writes back to 1 first: nothing of the last frame's leaks into this one's IK)
@@ -7646,10 +7676,10 @@ function applyPoseCore(P, t, noFace) {   // (noFace: 12b's body track poses her 
   if (P.ikL || P.ikR) {
     char.updateMatrixWorld(true);
     for (const [A, ik] of [[R.armL, P.ikL], [R.armR, P.ikR]]) {
-      if (!ik || ik.w <= 0) continue;
+      if (!ik || Math.max(ik.w, ik.tw || 0) <= 0) continue;
       const q0 = A.sh.quaternion.clone(), e0 = A.el.rotation.x;
       armIK(A, ik.p, ik.hint);
-      A.sh.quaternion.slerp(q0, 1 - ik.w); A.el.rotation.x = lerp(e0, A.el.rotation.x, ik.w);
+      if (ik.w < 1) ikBlend(A.sh.quaternion, q0, ik.w, A === R.armL, t, ik.tw); A.el.rotation.x = lerp(e0, A.el.rotation.x, ik.w);
     }
   }
   sqzApply(P);                                                            // the sphincters' squash: scale only, after every rotation and the IK
@@ -8051,16 +8081,20 @@ function softSpread(m, rows, rs, cols, cs, r0, r1, rowH, colW, plat) {
    and the stomach, at rest shape less its folds (negative: outside); the inward direction is left in GD.n.
    herContain(tt): after the frame's pose, swing any limb, the tail, an ear or a lock that pokes out of that space back in, root to tip,
    about its own joint (a pure function of the current pose, so seek-safe). pitAnim calls it first thing in the creature pass. */
-const GD = { n: new V() }, THROAT_FLOOR = -3.36, GUL_IN = GUL_R * (1 - 0.105), CARDIA_R = 0.44;
+const GD = { n: new V() }, THROAT_FLOOR = -3.36, THR_OPEN = 0.2, FLOOR_DROP = 1.0, GUL_IN = GUL_R * (1 - 0.105), CARDIA_R = 0.44;
 function gutDepth(x, y, z, tt) {
   let best = -1e9, nx = 0, ny = 0, nz = 0;
-  const shut = tt < T_GULP - 0.1;                                         // the throat is shut under the funnel until the gulp: a floor
+  /* the throat is shut under the funnel until the gulp: a floor. It opens over THR_OPEN s (it used to vanish in one frame at T_GULP - 0.1,
+     the gullet switching in on the same frame: what herContain swung her legs against changed in a frame, and both hips snapped ~60 deg):
+     the floor sinks FLOOR_DROP m while the gullet's tube grows in from nothing to its rest radius */
+  const fo = sm(T_GULP - 0.1 - THR_OPEN, T_GULP - 0.1, tt), shut = fo <= 0, floorY = THROAT_FLOOR - FLOOR_DROP * fo;
   if (tt < T_GULP + THROAT_X + 1.2 && y > -3.62 && y < 0) {                         // the bottom of the funnel
     const dx = x - PIT.x, dz = z - PIT.z, h = Math.hypot(dx, dz) || 1e-6; let d = funnelR(y) - 0.07 - h;
     if (d > best) { best = d; nx = -dx / h; ny = 0; nz = -dz / h; }
     if (shut && y - THROAT_FLOOR < best) { best = y - THROAT_FLOOR; nx = 0; ny = 1; nz = 0; }
   }
   if (shut) { GD.n.set(nx, ny, nz); return best; }
+  const gIn = fo >= 1 ? GUL_IN : GUL_IN - (1 - fo) * (GUL_IN + 0.1);
   { const Cs = gullet.userData.centers, n = Cs.length; let k = 0, kd = 1e9;   // the gullet: nearest point of its centre line (open at both ends)
     for (let i = 0; i < n; i += 4) { const c = Cs[i], d2 = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d2 < kd) { kd = d2; k = i; } }
     for (let i = Math.max(0, k - 4); i <= Math.min(n - 1, k + 4); i++) { const c = Cs[i], d2 = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d2 < kd) { kd = d2; k = i; } }
@@ -8068,8 +8102,9 @@ function gutDepth(x, y, z, tt) {
     for (let s = -1; s <= 1; s += 2) { const k2 = k + s; if (k2 < 0 || k2 >= n) continue;
       const a = Cs[k], b = Cs[k2], ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z, h = ((x - a.x) * ex + (y - a.y) * ey + (z - a.z) * ez) / (ex * ex + ey * ey + ez * ez);
       if (h > 0) { const hh = Math.min(1, h); px = a.x + ex * hh; py = a.y + ey * hh; pz = a.z + ez * hh; inside = h < 1 || (k2 > 0 && k2 < n - 1); break; } }
-    if (inside) { const dx = px - x, dy = py - y, dz = pz - z, l = Math.hypot(dx, dy, dz) || 1e-6, d = GUL_IN - l; if (d > best) { best = d; nx = dx / l; ny = dy / l; nz = dz / l; } }
+    if (inside) { const dx = px - x, dy = py - y, dz = pz - z, l = Math.hypot(dx, dy, dz) || 1e-6, d = gIn - l; if (d > best) { best = d; nx = dx / l; ny = dy / l; nz = dz / l; } }
   }
+  if (fo < 1 && tt < T_GULP && y - floorY < best) { best = y - floorY; nx = 0; ny = 1; nz = 0; }   // (the sinking floor caps the union)
   if (tt > T_SPHINCTER - 0.6) {
     const clench = sm(T_CLENCH, T_CLENCH + 1.4, tt), a = STO_R.x * (1 - 0.2 * clench) - 0.05, b = STO_R.y * (1 - 0.12 * clench) - 0.05, c = STO_R.z * (1 - 0.2 * clench) - 0.05;
     const dx = x - STO.x, dy = y - STO.y, dz = z - STO.z, rho = Math.hypot(dx, dy, dz) || 1e-6, f = Math.sqrt((dx / a) ** 2 + (dy / b) ** 2 + (dz / c) ** 2) || 1e-6;
