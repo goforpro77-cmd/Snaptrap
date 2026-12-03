@@ -242,17 +242,28 @@ const ductBeatT = (i) => T_DUCT + 0.1 + i * DUCT_P;
 function ductLurch(t) { let m = 0; for (let i = 0; i < DUCT_STEP.length; i++) { const tb = ductBeatT(i); if (tb > t) break; m += DUCT_STEP[i] * sm(tb + 0.1, tb + 0.52, t); } return m; }   // held by the clamp a moment, then the lurch
 const HER_M = (() => { const M = {}; M.valve = 0.72 + 0.78 + 0.3 + 0.12 + 0.9 - 0.25 + 0.55 + 0.15; M.duct = M.valve + 1.33; M.choke = M.duct + DUCT_STEP.reduce((x, y) => x + y, 0);
   M.cardia = GUL_LEN - 1.35; M.release = M.cardia - M.choke - 0.05; return M; })();
+/* round 7, the first slide into a ring: grip-and-slip, not one drop. SL = [[time share, distance share, slide share], ...] per lurch: she
+   slides the segment's distance over the first `slide` of its time (smootherstep: no snap in or out) and is caught for the rest; the last
+   eases all the way in. slipIn(SL, t0, t) 0..1; slipSpeed(SL, t0, t) 0..1 how fast she is slipping (the lobes part as she slips, catch as
+   she stops: thrOpenAt / carOpenAt, 12a); slipCatch(SL, t0, t) 0..1 the lobes clamping just after each lurch stops */
+const THR_SLIP = { T: 1.0, S: [[0.28, 0.18, 0.75], [0.3, 0.3, 0.75], [0.42, 0.52, 1]] }, CAR_SLIP = { T: 2 * ((T_FALL - 0.15 - T_SPHINCTER) / 9), S: [[0.25, 0.2, 0.75], [0.3, 0.3, 0.75], [0.45, 0.5, 1]] };   // (the cardia's: over the chew's first two pumps, CHEW_D[0] + CHEW_D[1])
+function slipIn(L, t0, t) { const u = (t - t0) / L.T; if (u <= 0) return 0; if (u >= 1) return 1; let a = 0, d = 0;
+  for (const [ts, ds, sl] of L.S) { if (u < a + ts) { const v = Math.min(1, (u - a) / (ts * sl)); return d + ds * v * v * v * (v * (v * 6 - 15) + 10); } a += ts; d += ds; } return 1; }
+function slipSpeed(L, t0, t) { const u = (t - t0) / L.T; if (u <= 0 || u >= 1) return 0; let a = 0;
+  for (const [ts, , sl] of L.S) { if (u < a + ts) { const v = (u - a) / (ts * sl); return v >= 1 ? 0 : 16 * v * v * (1 - v) * (1 - v); } a += ts; } return 0; }
+function slipCatch(L, t0, t) { const u = (t - t0) / L.T; if (u <= 0 || u >= 1.25) return 0; let a = 0, c = 0;
+  for (const [ts, , sl] of L.S) { const e = (a + ts * sl) * L.T, x = (t - t0 - e) / 0.12; if (x > -0.6) c = Math.max(c, Math.exp(-x * x * (x < 0 ? 6 : 1.5))); a += ts; } return c; }
 function herM(t) {
   // stick-slip (PUMP API below): every stretch she is worked down by the walls' pumps advances only in the pumps' surges (ssWarp), held
   // where a ring grips her and slowing to a stop between; the drop through the throat, the shove, the brace and the slip stay single moves
-  let m = THR_DROP * sm(T_GULP + 0.02, T_GULP + 0.42, t) + thrSteps(t) + 0.12 * ssWarp(T_SQUEEZE + GUL_BEAT, T_SHOVE - 0.1, t)   // the throat's ring chewing at her, then the squeeze: a pump at a time
+  let m = THR_DROP * slipIn(THR_SLIP, T_GULP + 0.02, t) + thrSteps(t) + 0.12 * ssWarp(T_SQUEEZE + GUL_BEAT, T_SHOVE - 0.1, t)   // the throat's ring chewing at her, then the squeeze: a pump at a time
         + 0.9 * sm(T_SHOVE - 0.05, T_SHOVE + 1.1, t)
         - 0.25 * sm(T_BRACE + 0.1, T_BRACE + 0.95, t) + 0.55 * sm(T_SLIP - 0.05, T_SLIP + 0.5, t) + 0.15 * ssWarp(T_SLIP + 0.5, T_VALVE, t)
         // the valve: held by the shoulders (a hair), driven into the collar to the hips, stuck, then forced through and out
         + 0.06 * sm(T_VALVE, T_VALVE + 0.8, t) + 0.42 * ssWarp(T_VALVE + 0.7, T_VALVE + 1.4, t) + 0.85 * ssWarp(T_VALVE + 1.4, T_DUCT + 0.1, t)
         + ductLurch(t) + reliefM(t)
         + 0.05 * sm(T_CHOKE, T_UNCHOKE, t) + HER_M.release * sm(T_UNCHOKE, T_CARDIA - 0.1, t);   // the choke holds her, then lets go and the wave drags her on to the cardia (one long drag)
-  for (let i = 0; i < CARD_D.length; i++) m += CARD_D[i] * ssWarp(cardPumpT(i), cardPumpT(i + 1, true), t);   // the last squeeze: a pump per body part (held at the shut mouth until it opens), then the cardia chews her through
+  for (let i = 0; i < CARD_D.length; i++) m += i === 4 ? (CARD_D[4] + CARD_D[5]) * slipIn(CAR_SLIP, cardPumpT(4), t) : i === 5 ? 0 : CARD_D[i] * ssWarp(cardPumpT(i), cardPumpT(i + 1, true), t);   // (the first of the chew: grip-and-slip onto her feet)   // the last squeeze: a pump per body part (held at the shut mouth until it opens), then the cardia chews her through
   if (m > 0.04 && m < GUL_LEN - 0.04) m += 0.008 * Math.sin(t * 9) + 0.005 * Math.sin(t * 23) * pumpGrip(t) * sm(0.05, 0.3, gulSq(t));   // trembling in the grip, not sliding about
   return clamp(m, 0, GUL_LEN);
 }
@@ -359,7 +370,7 @@ const THR_MK = (() => { const M = PUMP_MARKS.filter((m) => m >= T_GULP + 0.45 &&
 const CHEW_MK = Array.from({ length: CHEW_N + 1 }, (_, i) => cardPumpT(4 + i, i > 0));
 function thrSteps(t) { const M = THR_MK; if (M.length !== THR_D.length + 1) return (1.8 - THR_DROP) * ssWarp(M[0], M[M.length - 1], t);
   let m = 0; for (let i = 0; i < THR_D.length; i++) m += THR_D[i] * ssWarp(M[i], M[i + 1], t); return m; }
-const chewEnv = (r, t) => r === "thr" ? sm(T_GULP + 0.4, T_GULP + 0.6, t) * (1 - sm(THR_MK[THR_MK.length - 2] - 0.1, THR_MK[THR_MK.length - 2] + 0.3, t))
+const chewEnv = (r, t) => r === "thr" ? sm(T_GULP + 0.06, T_GULP + 0.3, t) * (1 - sm(THR_MK[THR_MK.length - 2] - 0.1, THR_MK[THR_MK.length - 2] + 0.3, t))
   : sm(T_SPHINCTER - 0.15, T_SPHINCTER + 0.1, t) * (1 - sm(T_FALL - 0.3, T_FALL, t));
 function chewAt(r, t) {
   const env = chewEnv(r, t); if (env <= 0) return 0;
@@ -367,7 +378,8 @@ function chewAt(r, t) {
   let i = 0; while (i < D.length - 1 && t >= M[i + 1]) i++;
   const q = clamp((t - M[i]) / (M[i + 1] - M[i]), 0, 1), stuck = Math.abs(D[i]) < 0.08 ? 1 : 0;
   const re = stuck * Math.exp(-Math.pow((q - 0.58) / 0.1, 2));           // stuck: it lets go and bites again, half way through the pump
-  return env * S[i] * Math.max(0.22 + 0.78 * pumpGrip(t), 0.25 + 0.75 * re);
+  const ca = r === "thr" ? slipCatch(THR_SLIP, T_GULP + 0.02, t) : slipCatch(CAR_SLIP, CHEW_MK[0], t);   // (round 7: the first slide's catches bite too)
+  return env * Math.max(S[i] * Math.max(0.22 + 0.78 * pumpGrip(t), 0.25 + 0.75 * re), 0.9 * ca);
 }
 const throatChew = (t) => chewAt("thr", t), sphChew = (t) => chewAt("car", t);
 const chewDrag = (r, t) => { const e = chewEnv(r, t); return e <= 0 ? 0 : e * clamp((herM(t + 0.04) - herM(t - 0.04)) / 0.08 / 0.9, -1, 1); };

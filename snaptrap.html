@@ -3771,7 +3771,19 @@ function sphCoreSD(x, y, z) { let m = 1e9; const CL = BP.clusters;
   return m; }
 /* the ring chewing at her (10_pose throatChew / sphChew / chewDrag, set by sphUpdate): bite bunches the pads up along her, dy drags the lip
    along with her (down the tube as she lurches on, back up as she slips), roll turns the creases round a little with each pump */
-const CW = { bite: 0, dy: 0, roll: 0 };
+const CW = { bite: 0, dy: 0, roll: 0, ph: 0, ra: 0 };
+/* round 7, the rolling lobes: concentric swells of the collar's face (COL_RB of them each side of the lip) that ROLL toward the hole on the
+   side she comes from and away from it on the far side, like an everting torus: a conveyor round her. CW.ph is their phase (a roll per
+   pump of the stick-slip clock pumpG, and one per lurch of the first slide, so they surge as she does), CW.ra how much they swell (the
+   ring has her). sphRoll(s, az) the swell 0..1 at profile height s (-1..1, 0 the lip) on bearing az: zero on the wall edges and at the lip
+   (the lip itself is the round muscle's fit), each swell rounder and fatter the nearer the hole, the swells lagging round the ring so the
+   lobes swell in sequence, not as one hoop */
+const COL_RB = 2, COL_RA = LOOK.ps1 ? 0.03 : 0.034, COL_RW = 0.24;
+function sphRoll(s, az) {
+  const x = Math.abs(s); if (x >= 1 || x <= 0) return 0; let b = 0;
+  for (let j = 0; j < COL_RB; j++) { const f = CW.ph + j / COL_RB + 0.12 * Math.sin(az * 2 + 1.3) + 0.08 * Math.cos(az * 3), q = f - Math.floor(f), c = s > 0 ? 1 - q : q, d = (x - c) / COL_RW; b = Math.max(b, Math.exp(-d * d)); }
+  return b * Math.pow(Math.sin(Math.PI * x), 0.8) * (0.75 + 0.25 * Math.cos(3 * az - 2 * Math.PI * CW.ph));
+}
 function sphCollarUpdate(S, open) {
   const C = S.collar || sphCollar(S), g = S.ring, n = C.n, NA = C.NA, mesh = C.mesh; mesh.visible = g.visible; if (!g.visible) return;
   const P = mesh.geometry.attributes.position.array, y0 = S.y0, ch = g.children; g.updateMatrixWorld();
@@ -3835,10 +3847,15 @@ function sphCollarUpdate(S, open) {
     const az = a / NA * 2 * Math.PI, Mc = C.map[a], wR = (y) => lerp(S.colR(Mc[0], y), S.colR(Mc[1], y), Mc[2]), rP = C.rP[a], rT = C.rT[a], rB = C.rB[a], inR = Math.max(C.inR[a], 0.0015), hv = C.hv[a];
     const hT = hv + COL_FIL, hB = Math.max(0.01, Math.min(hv + COL_FIL, y0 - yB)), colY = (s) => clamp((s > 0 ? y0 + (yT - y0) * s : y0 + (y0 - yB) * s) + CW.dy * Math.pow(Math.max(0, 1 - s * s), 0.75), yB + 0.004, yT - 0.004);   // (CW.dy: the lip dragged along with her as it chews)
     const colB = (y) => { const q = Math.min(1, y >= y0 ? (y - y0) / hT : (y0 - y) / hB); return Math.pow(1 - q * q, 1.5); };
-    const ca = Math.cos(az), sa = Math.sin(az), base = a * COL_NP * 3;
+    const ca = Math.cos(az), sa = Math.sin(az), base = a * COL_NP * 3, rNear = near;
     const put = (p, r, y) => { const o = base + p * 3; P[o] = ca * r; P[o + 1] = y; P[o + 2] = sa * r; };
     put(0, rT + COL_EMB, yT);
-    for (let k = 1; k < COL_NP - 1; k++) { const sk = 1 - 2 * k / (COL_NP - 1), y = colY(sk), rw = (k === (COL_NP >> 1) ? rP : wR(y)) + COL_EMB; put(k, rw - (rw - Math.min(inR, rw)) * colB(y), y); }   // (each point stands off the wall as it is at its own height)
+    for (let k = 1; k < COL_NP - 1; k++) { const sk = 1 - 2 * k / (COL_NP - 1), y = colY(sk), rw = (k === (COL_NP >> 1) ? rP : wR(y)) + COL_EMB; let r = rw - (rw - Math.min(inR, rw)) * colB(y);   // (each point stands off the wall as it is at its own height)
+      const rb = CW.ra > 0 ? CW.ra * COL_RA * sphRoll(sk, az) : 0;          // the rolling swells bulge the face into the lumen, never past the lip, never into her
+      if (rb > 0.001) { let r1 = Math.max(r - rb, Math.min(r, inR + 0.004));
+        if (rNear) for (let tr = 0; tr < 3 && r1 < r; tr++) { const p = g.localToWorld(_cv.set(ca * r1, y, sa * r1)); if (p.x < bx[0] - 0.03 || p.x > bx[3] + 0.03 || p.y < bx[1] - 0.03 || p.y > bx[4] + 0.03 || p.z < bx[2] - 0.03 || p.z > bx[5] + 0.03 || bodySD(p.x, p.y, p.z) >= 0.008) break; r1 = tr < 1 ? lerp(r, r1, 0.5) : r; }
+        r = r1; }
+      put(k, r, y); }
     put(COL_NP - 1, rB + COL_EMB, yB);
   }
   const geo = mesh.geometry, UV = geo.attributes.uv.array;
@@ -3917,7 +3934,8 @@ function sphUpdate(t) {
   const c = cam.position, her = char.visible && BP.t !== null ? BP.box : null;
   for (const k of ["thr", "car"]) { const S = SPHW[k], g = S.ring, near = her && !(g.position.y < her[1] - 1 || g.position.y > her[4] + 1), lt = SPH_SEEN[k];
     if (near || c.distanceTo(g.position) < 3.5 || lt === null || Math.abs(t - lt) > 0.25) {
-      const ce = escapeAt === null ? chewEnv(k, t) : 0; CW.bite = ce > 0 ? chewAt(k, t) : 0; CW.dy = ce > 0 ? -0.045 * chewDrag(k, t) : 0; CW.roll = ce > 0 ? 0.12 * ce * Math.sin(1.7 * pumpX(t)) : 0;
+      const ce = escapeAt === null ? chewEnv(k, t) : 0; CW.bite = ce > 0 ? chewAt(k, t) : 0;
+      CW.ra = ce; CW.ph = pumpG(t) + (k === "thr" ? 3 * slipIn(THR_SLIP, T_GULP + 0.02, t) : 3 * slipIn(CAR_SLIP, CHEW_MK[0], t));   // (the rolls: one per pump's surge, one per lurch of the first slide) CW.dy = ce > 0 ? -0.045 * chewDrag(k, t) : 0; CW.roll = ce > 0 ? 0.12 * ce * Math.sin(1.7 * pumpX(t)) : 0;
       sphCollarUpdate(S, k === "thr" ? gutS.thrSpr.x : gutS.carSpr.x); if (k === "thr") { JUNC_PAD = escapeAt === null ? chewEnv("thr", t) : 0; sphJunction(); } SPH_SEEN[k] = t; }
     else S.collar.mesh.visible = g.visible; }
   teethSkin();                                                                // (every frame: it undoes pitAnim's whole-ring stretch)
@@ -6147,17 +6165,28 @@ const ductBeatT = (i) => T_DUCT + 0.1 + i * DUCT_P;
 function ductLurch(t) { let m = 0; for (let i = 0; i < DUCT_STEP.length; i++) { const tb = ductBeatT(i); if (tb > t) break; m += DUCT_STEP[i] * sm(tb + 0.1, tb + 0.52, t); } return m; }   // held by the clamp a moment, then the lurch
 const HER_M = (() => { const M = {}; M.valve = 0.72 + 0.78 + 0.3 + 0.12 + 0.9 - 0.25 + 0.55 + 0.15; M.duct = M.valve + 1.33; M.choke = M.duct + DUCT_STEP.reduce((x, y) => x + y, 0);
   M.cardia = GUL_LEN - 1.35; M.release = M.cardia - M.choke - 0.05; return M; })();
+/* round 7, the first slide into a ring: grip-and-slip, not one drop. SL = [[time share, distance share, slide share], ...] per lurch: she
+   slides the segment's distance over the first `slide` of its time (smootherstep: no snap in or out) and is caught for the rest; the last
+   eases all the way in. slipIn(SL, t0, t) 0..1; slipSpeed(SL, t0, t) 0..1 how fast she is slipping (the lobes part as she slips, catch as
+   she stops: thrOpenAt / carOpenAt, 12a); slipCatch(SL, t0, t) 0..1 the lobes clamping just after each lurch stops */
+const THR_SLIP = { T: 1.0, S: [[0.28, 0.18, 0.75], [0.3, 0.3, 0.75], [0.42, 0.52, 1]] }, CAR_SLIP = { T: 2 * ((T_FALL - 0.15 - T_SPHINCTER) / 9), S: [[0.25, 0.2, 0.75], [0.3, 0.3, 0.75], [0.45, 0.5, 1]] };   // (the cardia's: over the chew's first two pumps, CHEW_D[0] + CHEW_D[1])
+function slipIn(L, t0, t) { const u = (t - t0) / L.T; if (u <= 0) return 0; if (u >= 1) return 1; let a = 0, d = 0;
+  for (const [ts, ds, sl] of L.S) { if (u < a + ts) { const v = Math.min(1, (u - a) / (ts * sl)); return d + ds * v * v * v * (v * (v * 6 - 15) + 10); } a += ts; d += ds; } return 1; }
+function slipSpeed(L, t0, t) { const u = (t - t0) / L.T; if (u <= 0 || u >= 1) return 0; let a = 0;
+  for (const [ts, , sl] of L.S) { if (u < a + ts) { const v = (u - a) / (ts * sl); return v >= 1 ? 0 : 16 * v * v * (1 - v) * (1 - v); } a += ts; } return 0; }
+function slipCatch(L, t0, t) { const u = (t - t0) / L.T; if (u <= 0 || u >= 1.25) return 0; let a = 0, c = 0;
+  for (const [ts, , sl] of L.S) { const e = (a + ts * sl) * L.T, x = (t - t0 - e) / 0.12; if (x > -0.6) c = Math.max(c, Math.exp(-x * x * (x < 0 ? 6 : 1.5))); a += ts; } return c; }
 function herM(t) {
   // stick-slip (PUMP API below): every stretch she is worked down by the walls' pumps advances only in the pumps' surges (ssWarp), held
   // where a ring grips her and slowing to a stop between; the drop through the throat, the shove, the brace and the slip stay single moves
-  let m = THR_DROP * sm(T_GULP + 0.02, T_GULP + 0.42, t) + thrSteps(t) + 0.12 * ssWarp(T_SQUEEZE + GUL_BEAT, T_SHOVE - 0.1, t)   // the throat's ring chewing at her, then the squeeze: a pump at a time
+  let m = THR_DROP * slipIn(THR_SLIP, T_GULP + 0.02, t) + thrSteps(t) + 0.12 * ssWarp(T_SQUEEZE + GUL_BEAT, T_SHOVE - 0.1, t)   // the throat's ring chewing at her, then the squeeze: a pump at a time
         + 0.9 * sm(T_SHOVE - 0.05, T_SHOVE + 1.1, t)
         - 0.25 * sm(T_BRACE + 0.1, T_BRACE + 0.95, t) + 0.55 * sm(T_SLIP - 0.05, T_SLIP + 0.5, t) + 0.15 * ssWarp(T_SLIP + 0.5, T_VALVE, t)
         // the valve: held by the shoulders (a hair), driven into the collar to the hips, stuck, then forced through and out
         + 0.06 * sm(T_VALVE, T_VALVE + 0.8, t) + 0.42 * ssWarp(T_VALVE + 0.7, T_VALVE + 1.4, t) + 0.85 * ssWarp(T_VALVE + 1.4, T_DUCT + 0.1, t)
         + ductLurch(t) + reliefM(t)
         + 0.05 * sm(T_CHOKE, T_UNCHOKE, t) + HER_M.release * sm(T_UNCHOKE, T_CARDIA - 0.1, t);   // the choke holds her, then lets go and the wave drags her on to the cardia (one long drag)
-  for (let i = 0; i < CARD_D.length; i++) m += CARD_D[i] * ssWarp(cardPumpT(i), cardPumpT(i + 1, true), t);   // the last squeeze: a pump per body part (held at the shut mouth until it opens), then the cardia chews her through
+  for (let i = 0; i < CARD_D.length; i++) m += i === 4 ? (CARD_D[4] + CARD_D[5]) * slipIn(CAR_SLIP, cardPumpT(4), t) : i === 5 ? 0 : CARD_D[i] * ssWarp(cardPumpT(i), cardPumpT(i + 1, true), t);   // (the first of the chew: grip-and-slip onto her feet)   // the last squeeze: a pump per body part (held at the shut mouth until it opens), then the cardia chews her through
   if (m > 0.04 && m < GUL_LEN - 0.04) m += 0.008 * Math.sin(t * 9) + 0.005 * Math.sin(t * 23) * pumpGrip(t) * sm(0.05, 0.3, gulSq(t));   // trembling in the grip, not sliding about
   return clamp(m, 0, GUL_LEN);
 }
@@ -6264,7 +6293,7 @@ const THR_MK = (() => { const M = PUMP_MARKS.filter((m) => m >= T_GULP + 0.45 &&
 const CHEW_MK = Array.from({ length: CHEW_N + 1 }, (_, i) => cardPumpT(4 + i, i > 0));
 function thrSteps(t) { const M = THR_MK; if (M.length !== THR_D.length + 1) return (1.8 - THR_DROP) * ssWarp(M[0], M[M.length - 1], t);
   let m = 0; for (let i = 0; i < THR_D.length; i++) m += THR_D[i] * ssWarp(M[i], M[i + 1], t); return m; }
-const chewEnv = (r, t) => r === "thr" ? sm(T_GULP + 0.4, T_GULP + 0.6, t) * (1 - sm(THR_MK[THR_MK.length - 2] - 0.1, THR_MK[THR_MK.length - 2] + 0.3, t))
+const chewEnv = (r, t) => r === "thr" ? sm(T_GULP + 0.06, T_GULP + 0.3, t) * (1 - sm(THR_MK[THR_MK.length - 2] - 0.1, THR_MK[THR_MK.length - 2] + 0.3, t))
   : sm(T_SPHINCTER - 0.15, T_SPHINCTER + 0.1, t) * (1 - sm(T_FALL - 0.3, T_FALL, t));
 function chewAt(r, t) {
   const env = chewEnv(r, t); if (env <= 0) return 0;
@@ -6272,7 +6301,8 @@ function chewAt(r, t) {
   let i = 0; while (i < D.length - 1 && t >= M[i + 1]) i++;
   const q = clamp((t - M[i]) / (M[i + 1] - M[i]), 0, 1), stuck = Math.abs(D[i]) < 0.08 ? 1 : 0;
   const re = stuck * Math.exp(-Math.pow((q - 0.58) / 0.1, 2));           // stuck: it lets go and bites again, half way through the pump
-  return env * S[i] * Math.max(0.22 + 0.78 * pumpGrip(t), 0.25 + 0.75 * re);
+  const ca = r === "thr" ? slipCatch(THR_SLIP, T_GULP + 0.02, t) : slipCatch(CAR_SLIP, CHEW_MK[0], t);   // (round 7: the first slide's catches bite too)
+  return env * Math.max(S[i] * Math.max(0.22 + 0.78 * pumpGrip(t), 0.25 + 0.75 * re), 0.9 * ca);
 }
 const throatChew = (t) => chewAt("thr", t), sphChew = (t) => chewAt("car", t);
 const chewDrag = (r, t) => { const e = chewEnv(r, t); return e <= 0 ? 0 : e * clamp((herM(t + 0.04) - herM(t - 0.04)) / 0.08 / 0.9, -1, 1); };
@@ -10052,7 +10082,13 @@ const gulF = (() => {
   for (let r = 0, q = 0; r < W.rows; r++) for (let c = 0; c < W.cols; c++, q += 3) { disease(c / (W.cols - 1), r / (W.rows - 1), 2, Math.round(14 * GUL_XL), 3105, o, 1.7); tint[q] = o[0]; tint[q + 1] = o[1]; tint[q + 2] = o[2]; }
   return { ring, fold, C, T, cc, lump, tint, pok, rib, M };
 })();
-const STO_NECK_L0 = 0.86, STO_NECK_H0 = 0.4, STO_NECK_H1 = 0.35;   // the neck: the rows above this latitude; its curve's handles (x the chord) at the ring (far side) and at the dome
+const STO_NECK_L0 = 0.86, STO_NECK_H0 = 0.4, STO_NECK_H1 = 0.35;
+/* round 7: the cardia from below as she drops (T_FALL .. T_SPLASH): the neck's tight inner bend under the tube read from the stomach as a
+   separate lip hanging round the hole. While the ring lets her go (carNeckRound, 0..1, pure in t) the elbow's inside rounds out (its handle
+   at the ring no less than STO_NECK_RIN of the chord) and the neck flares into the dome (STO_NECK_RH1): one funnel of flesh from the dome
+   up into the ring, opening round her and settling back as the ring shuts */
+const STO_NECK_RIN = 0.3, STO_NECK_RH1 = 0.6, STO_NK = { r: 0 };
+const carNeckRound = (t) => escapeAt !== null ? 0 : sm(T_FALL - 0.45, T_FALL - 0.05, t) * (1 - sm(T_FALL + 0.7, T_FALL + 1.5, t));   // the neck: the rows above this latitude; its curve's handles (x the chord) at the ring (far side) and at the dome
 const stoF = (() => {
   const W = stoWall, n = W.nF, uv = stomach.userData.uv, base = W.base, PH = new Float32Array(n), EN = new Float32Array(n), RU = new Float32Array(n), NW = new Float32Array(n), NP = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const lon = uv[i * 2], lat = uv[i * 2 + 1]; PH[i] = 2 * Math.PI * lon * 13 + 1.7 * Math.sin(lat * 7.5 + 2 * Math.PI * lon * 3); EN[i] = sm(0.04, 0.2, lat) * (1 - sm(0.7, 0.85, lat)) * (MAW_LO ? 0.7 : 1); }   // (the rugae fade before the neck: they run along the meridians, and up the cardia's neck they converged on the ring as hard streaks)
@@ -10118,7 +10154,7 @@ function stoNeckCurve(her, lens) {
   for (let j = 0; j < cols; j++) {
     const jj = (j % per) * 6, Rx = sX + RL[j * 3], Ry = sY + RL[j * 3 + 1], Rz = sZ + RL[j * 3 + 2], Cx = CM[jj], Cy = CM[jj + 1], Cz = CM[jj + 2];
     let mx = CM[jj + 3], my = CM[jj + 4], mz = CM[jj + 5]; const ml = hyp3(mx, my, mz) || 1; mx /= ml; my /= ml; mz /= ml;   // (toward the pole along the dome's meridian)
-    const L = hyp3(Cx - Rx, Cy - Ry, Cz - Rz), h0 = HF[j] * L, h1 = STO_NECK_H1 * L;
+    const L = hyp3(Cx - Rx, Cy - Ry, Cz - Rz), h0 = lerp(HF[j], Math.max(HF[j], STO_NECK_RIN), STO_NK.r) * L, h1 = lerp(STO_NECK_H1, STO_NECK_RH1, STO_NK.r) * L;
     const ax = Rx + tE.x * h0, ay = Ry + tE.y * h0, az = Rz + tE.z * h0, bx = Cx + mx * h1, by = Cy + my * h1, bz = Cz + mz * h1;
     const bz3 = (s, k) => { const u = 1 - s; return u * u * u * [Rx, Ry, Rz][k] + 3 * u * u * s * [ax, ay, az][k] + 3 * u * s * s * [bx, by, bz][k] + s * s * s * [Cx, Cy, Cz][k]; };
     const AL = STO_NECK_AL; let px = Rx, py = Ry, pz = Rz; AL[0] = 0;   // (rows evenly by arc length along it: by its parameter they bunched at the ring)
@@ -10742,10 +10778,13 @@ function gutRestPass(t, seen) {
   if (fresh || (seen && S.cam !== "cine")) poolPass(t, false, 0, 0, c > 0);
 }
 /* how far each sphincter is told to open (its spring's target): pure functions of t (12b's strands simulate the springs from them) */
-const thrOpenAt = (t, thrB = throatChew(t)) => sm(T_GULP - 0.15, T_GULP + 0.3, t) * lerp(1, 0.1 - 0.07 * thrB + 0.05 * (1 - thrB) * chewEnv("thr", t), sm(T_GULP + 0.25, T_GULP + 0.6, t)) * (1 - sm(T_GULP + THROAT_X + 1.2, T_GULP + THROAT_X + 1.8, t));
-const carOpenAt = (t, carB = sphChew(t)) => sm(T_SPHINCTER - 0.1, T_SPHINCTER + 0.2, t) * lerp(0.2 - 0.15 * gulBeat(t) * (1 - sm(T_SPHINCTER, T_SPHINCTER + 0.3, t)) - 0.12 * carB + 0.08 * (1 - carB) * chewEnv("car", t), 1, sm(T_FALL - 0.05, T_FALL + 0.2, t)) * (1 - sm(T_FALL + 0.3, T_FALL + 0.9, t));
+/* round 7: the first slide is grip-and-slip (10_pose slipIn): the lobes part ahead of her as she slips and clamp as she is caught */
+const thrOpenAt = (t, thrB = throatChew(t)) => Math.min(1, sm(T_GULP - 0.15, T_GULP + 0.15, t) * lerp(1, 0.1 - 0.07 * thrB + 0.05 * (1 - thrB) * chewEnv("thr", t), sm(T_GULP + 0.08, T_GULP + 0.32, t))
+  + 0.45 * slipSpeed(THR_SLIP, T_GULP + 0.02, t)) * (1 - sm(T_GULP + THROAT_X + 1.2, T_GULP + THROAT_X + 1.8, t));
+const carOpenAt = (t, carB = sphChew(t)) => sm(T_SPHINCTER - 0.1, T_SPHINCTER + 0.2, t) * lerp(0.2 - 0.15 * gulBeat(t) * (1 - sm(T_SPHINCTER, T_SPHINCTER + 0.3, t)) - 0.12 * carB + 0.08 * (1 - carB) * chewEnv("car", t), 1, sm(T_FALL - 0.05, T_FALL + 0.2, t)) * (1 - sm(T_FALL + 0.3, T_FALL + 0.9, t)) + 0.3 * slipSpeed(CAR_SLIP, CHEW_MK[0], t);
 function gutAnim(t, real) {
   const on = inGut(t), epilogue = on && t >= T_BLACK, seen = on || gutInView();
+  STO_NK.r = on ? carNeckRound(t) : 0;                                      // (round 7: the cardia's neck rounds out as it lets her drop)
   gullet.visible = stomach.visible = gutStuff.visible = cardiaRing.visible = seen; throatRing.visible = true; mawLid.visible = on;
   bones.visible = seen && escapeAt === null && t >= T_BLACK; bubbles.visible = on && t > T_CLENCH; domes.visible = on && t > T_SPLASH;   // what is left of her stays down there
   gutMat.userData.flesh.uBreathe.value = on ? 0 : 0.012; stomachMat.userData.flesh.uBreathe.value = on ? 0 : 0.007;   // the idle breath (none while the walls are simulated)

@@ -73,7 +73,19 @@ function sphCoreSD(x, y, z) { let m = 1e9; const CL = BP.clusters;
   return m; }
 /* the ring chewing at her (10_pose throatChew / sphChew / chewDrag, set by sphUpdate): bite bunches the pads up along her, dy drags the lip
    along with her (down the tube as she lurches on, back up as she slips), roll turns the creases round a little with each pump */
-const CW = { bite: 0, dy: 0, roll: 0 };
+const CW = { bite: 0, dy: 0, roll: 0, ph: 0, ra: 0 };
+/* round 7, the rolling lobes: concentric swells of the collar's face (COL_RB of them each side of the lip) that ROLL toward the hole on the
+   side she comes from and away from it on the far side, like an everting torus: a conveyor round her. CW.ph is their phase (a roll per
+   pump of the stick-slip clock pumpG, and one per lurch of the first slide, so they surge as she does), CW.ra how much they swell (the
+   ring has her). sphRoll(s, az) the swell 0..1 at profile height s (-1..1, 0 the lip) on bearing az: zero on the wall edges and at the lip
+   (the lip itself is the round muscle's fit), each swell rounder and fatter the nearer the hole, the swells lagging round the ring so the
+   lobes swell in sequence, not as one hoop */
+const COL_RB = 2, COL_RA = LOOK.ps1 ? 0.03 : 0.034, COL_RW = 0.24;
+function sphRoll(s, az) {
+  const x = Math.abs(s); if (x >= 1 || x <= 0) return 0; let b = 0;
+  for (let j = 0; j < COL_RB; j++) { const f = CW.ph + j / COL_RB + 0.12 * Math.sin(az * 2 + 1.3) + 0.08 * Math.cos(az * 3), q = f - Math.floor(f), c = s > 0 ? 1 - q : q, d = (x - c) / COL_RW; b = Math.max(b, Math.exp(-d * d)); }
+  return b * Math.pow(Math.sin(Math.PI * x), 0.8) * (0.75 + 0.25 * Math.cos(3 * az - 2 * Math.PI * CW.ph));
+}
 function sphCollarUpdate(S, open) {
   const C = S.collar || sphCollar(S), g = S.ring, n = C.n, NA = C.NA, mesh = C.mesh; mesh.visible = g.visible; if (!g.visible) return;
   const P = mesh.geometry.attributes.position.array, y0 = S.y0, ch = g.children; g.updateMatrixWorld();
@@ -137,10 +149,15 @@ function sphCollarUpdate(S, open) {
     const az = a / NA * 2 * Math.PI, Mc = C.map[a], wR = (y) => lerp(S.colR(Mc[0], y), S.colR(Mc[1], y), Mc[2]), rP = C.rP[a], rT = C.rT[a], rB = C.rB[a], inR = Math.max(C.inR[a], 0.0015), hv = C.hv[a];
     const hT = hv + COL_FIL, hB = Math.max(0.01, Math.min(hv + COL_FIL, y0 - yB)), colY = (s) => clamp((s > 0 ? y0 + (yT - y0) * s : y0 + (y0 - yB) * s) + CW.dy * Math.pow(Math.max(0, 1 - s * s), 0.75), yB + 0.004, yT - 0.004);   // (CW.dy: the lip dragged along with her as it chews)
     const colB = (y) => { const q = Math.min(1, y >= y0 ? (y - y0) / hT : (y0 - y) / hB); return Math.pow(1 - q * q, 1.5); };
-    const ca = Math.cos(az), sa = Math.sin(az), base = a * COL_NP * 3;
+    const ca = Math.cos(az), sa = Math.sin(az), base = a * COL_NP * 3, rNear = near;
     const put = (p, r, y) => { const o = base + p * 3; P[o] = ca * r; P[o + 1] = y; P[o + 2] = sa * r; };
     put(0, rT + COL_EMB, yT);
-    for (let k = 1; k < COL_NP - 1; k++) { const sk = 1 - 2 * k / (COL_NP - 1), y = colY(sk), rw = (k === (COL_NP >> 1) ? rP : wR(y)) + COL_EMB; put(k, rw - (rw - Math.min(inR, rw)) * colB(y), y); }   // (each point stands off the wall as it is at its own height)
+    for (let k = 1; k < COL_NP - 1; k++) { const sk = 1 - 2 * k / (COL_NP - 1), y = colY(sk), rw = (k === (COL_NP >> 1) ? rP : wR(y)) + COL_EMB; let r = rw - (rw - Math.min(inR, rw)) * colB(y);   // (each point stands off the wall as it is at its own height)
+      const rb = CW.ra > 0 ? CW.ra * COL_RA * sphRoll(sk, az) : 0;          // the rolling swells bulge the face into the lumen, never past the lip, never into her
+      if (rb > 0.001) { let r1 = Math.max(r - rb, Math.min(r, inR + 0.004));
+        if (rNear) for (let tr = 0; tr < 3 && r1 < r; tr++) { const p = g.localToWorld(_cv.set(ca * r1, y, sa * r1)); if (p.x < bx[0] - 0.03 || p.x > bx[3] + 0.03 || p.y < bx[1] - 0.03 || p.y > bx[4] + 0.03 || p.z < bx[2] - 0.03 || p.z > bx[5] + 0.03 || bodySD(p.x, p.y, p.z) >= 0.008) break; r1 = tr < 1 ? lerp(r, r1, 0.5) : r; }
+        r = r1; }
+      put(k, r, y); }
     put(COL_NP - 1, rB + COL_EMB, yB);
   }
   const geo = mesh.geometry, UV = geo.attributes.uv.array;
@@ -219,7 +236,8 @@ function sphUpdate(t) {
   const c = cam.position, her = char.visible && BP.t !== null ? BP.box : null;
   for (const k of ["thr", "car"]) { const S = SPHW[k], g = S.ring, near = her && !(g.position.y < her[1] - 1 || g.position.y > her[4] + 1), lt = SPH_SEEN[k];
     if (near || c.distanceTo(g.position) < 3.5 || lt === null || Math.abs(t - lt) > 0.25) {
-      const ce = escapeAt === null ? chewEnv(k, t) : 0; CW.bite = ce > 0 ? chewAt(k, t) : 0; CW.dy = ce > 0 ? -0.045 * chewDrag(k, t) : 0; CW.roll = ce > 0 ? 0.12 * ce * Math.sin(1.7 * pumpX(t)) : 0;
+      const ce = escapeAt === null ? chewEnv(k, t) : 0; CW.bite = ce > 0 ? chewAt(k, t) : 0;
+      CW.ra = ce; CW.ph = pumpG(t) + (k === "thr" ? 3 * slipIn(THR_SLIP, T_GULP + 0.02, t) : 3 * slipIn(CAR_SLIP, CHEW_MK[0], t));   // (the rolls: one per pump's surge, one per lurch of the first slide) CW.dy = ce > 0 ? -0.045 * chewDrag(k, t) : 0; CW.roll = ce > 0 ? 0.12 * ce * Math.sin(1.7 * pumpX(t)) : 0;
       sphCollarUpdate(S, k === "thr" ? gutS.thrSpr.x : gutS.carSpr.x); if (k === "thr") { JUNC_PAD = escapeAt === null ? chewEnv("thr", t) : 0; sphJunction(); } SPH_SEEN[k] = t; }
     else S.collar.mesh.visible = g.visible; }
   teethSkin();                                                                // (every frame: it undoes pitAnim's whole-ring stretch)

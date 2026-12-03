@@ -47,7 +47,13 @@ const gulF = (() => {
   for (let r = 0, q = 0; r < W.rows; r++) for (let c = 0; c < W.cols; c++, q += 3) { disease(c / (W.cols - 1), r / (W.rows - 1), 2, Math.round(14 * GUL_XL), 3105, o, 1.7); tint[q] = o[0]; tint[q + 1] = o[1]; tint[q + 2] = o[2]; }
   return { ring, fold, C, T, cc, lump, tint, pok, rib, M };
 })();
-const STO_NECK_L0 = 0.86, STO_NECK_H0 = 0.4, STO_NECK_H1 = 0.35;   // the neck: the rows above this latitude; its curve's handles (x the chord) at the ring (far side) and at the dome
+const STO_NECK_L0 = 0.86, STO_NECK_H0 = 0.4, STO_NECK_H1 = 0.35;
+/* round 7: the cardia from below as she drops (T_FALL .. T_SPLASH): the neck's tight inner bend under the tube read from the stomach as a
+   separate lip hanging round the hole. While the ring lets her go (carNeckRound, 0..1, pure in t) the elbow's inside rounds out (its handle
+   at the ring no less than STO_NECK_RIN of the chord) and the neck flares into the dome (STO_NECK_RH1): one funnel of flesh from the dome
+   up into the ring, opening round her and settling back as the ring shuts */
+const STO_NECK_RIN = 0.3, STO_NECK_RH1 = 0.6, STO_NK = { r: 0 };
+const carNeckRound = (t) => escapeAt !== null ? 0 : sm(T_FALL - 0.45, T_FALL - 0.05, t) * (1 - sm(T_FALL + 0.7, T_FALL + 1.5, t));   // the neck: the rows above this latitude; its curve's handles (x the chord) at the ring (far side) and at the dome
 const stoF = (() => {
   const W = stoWall, n = W.nF, uv = stomach.userData.uv, base = W.base, PH = new Float32Array(n), EN = new Float32Array(n), RU = new Float32Array(n), NW = new Float32Array(n), NP = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const lon = uv[i * 2], lat = uv[i * 2 + 1]; PH[i] = 2 * Math.PI * lon * 13 + 1.7 * Math.sin(lat * 7.5 + 2 * Math.PI * lon * 3); EN[i] = sm(0.04, 0.2, lat) * (1 - sm(0.7, 0.85, lat)) * (MAW_LO ? 0.7 : 1); }   // (the rugae fade before the neck: they run along the meridians, and up the cardia's neck they converged on the ring as hard streaks)
@@ -113,7 +119,7 @@ function stoNeckCurve(her, lens) {
   for (let j = 0; j < cols; j++) {
     const jj = (j % per) * 6, Rx = sX + RL[j * 3], Ry = sY + RL[j * 3 + 1], Rz = sZ + RL[j * 3 + 2], Cx = CM[jj], Cy = CM[jj + 1], Cz = CM[jj + 2];
     let mx = CM[jj + 3], my = CM[jj + 4], mz = CM[jj + 5]; const ml = hyp3(mx, my, mz) || 1; mx /= ml; my /= ml; mz /= ml;   // (toward the pole along the dome's meridian)
-    const L = hyp3(Cx - Rx, Cy - Ry, Cz - Rz), h0 = HF[j] * L, h1 = STO_NECK_H1 * L;
+    const L = hyp3(Cx - Rx, Cy - Ry, Cz - Rz), h0 = lerp(HF[j], Math.max(HF[j], STO_NECK_RIN), STO_NK.r) * L, h1 = lerp(STO_NECK_H1, STO_NECK_RH1, STO_NK.r) * L;
     const ax = Rx + tE.x * h0, ay = Ry + tE.y * h0, az = Rz + tE.z * h0, bx = Cx + mx * h1, by = Cy + my * h1, bz = Cz + mz * h1;
     const bz3 = (s, k) => { const u = 1 - s; return u * u * u * [Rx, Ry, Rz][k] + 3 * u * u * s * [ax, ay, az][k] + 3 * u * s * s * [bx, by, bz][k] + s * s * s * [Cx, Cy, Cz][k]; };
     const AL = STO_NECK_AL; let px = Rx, py = Ry, pz = Rz; AL[0] = 0;   // (rows evenly by arc length along it: by its parameter they bunched at the ring)
@@ -737,10 +743,13 @@ function gutRestPass(t, seen) {
   if (fresh || (seen && S.cam !== "cine")) poolPass(t, false, 0, 0, c > 0);
 }
 /* how far each sphincter is told to open (its spring's target): pure functions of t (12b's strands simulate the springs from them) */
-const thrOpenAt = (t, thrB = throatChew(t)) => sm(T_GULP - 0.15, T_GULP + 0.3, t) * lerp(1, 0.1 - 0.07 * thrB + 0.05 * (1 - thrB) * chewEnv("thr", t), sm(T_GULP + 0.25, T_GULP + 0.6, t)) * (1 - sm(T_GULP + THROAT_X + 1.2, T_GULP + THROAT_X + 1.8, t));
-const carOpenAt = (t, carB = sphChew(t)) => sm(T_SPHINCTER - 0.1, T_SPHINCTER + 0.2, t) * lerp(0.2 - 0.15 * gulBeat(t) * (1 - sm(T_SPHINCTER, T_SPHINCTER + 0.3, t)) - 0.12 * carB + 0.08 * (1 - carB) * chewEnv("car", t), 1, sm(T_FALL - 0.05, T_FALL + 0.2, t)) * (1 - sm(T_FALL + 0.3, T_FALL + 0.9, t));
+/* round 7: the first slide is grip-and-slip (10_pose slipIn): the lobes part ahead of her as she slips and clamp as she is caught */
+const thrOpenAt = (t, thrB = throatChew(t)) => Math.min(1, sm(T_GULP - 0.15, T_GULP + 0.15, t) * lerp(1, 0.1 - 0.07 * thrB + 0.05 * (1 - thrB) * chewEnv("thr", t), sm(T_GULP + 0.08, T_GULP + 0.32, t))
+  + 0.45 * slipSpeed(THR_SLIP, T_GULP + 0.02, t)) * (1 - sm(T_GULP + THROAT_X + 1.2, T_GULP + THROAT_X + 1.8, t));
+const carOpenAt = (t, carB = sphChew(t)) => sm(T_SPHINCTER - 0.1, T_SPHINCTER + 0.2, t) * lerp(0.2 - 0.15 * gulBeat(t) * (1 - sm(T_SPHINCTER, T_SPHINCTER + 0.3, t)) - 0.12 * carB + 0.08 * (1 - carB) * chewEnv("car", t), 1, sm(T_FALL - 0.05, T_FALL + 0.2, t)) * (1 - sm(T_FALL + 0.3, T_FALL + 0.9, t)) + 0.3 * slipSpeed(CAR_SLIP, CHEW_MK[0], t);
 function gutAnim(t, real) {
   const on = inGut(t), epilogue = on && t >= T_BLACK, seen = on || gutInView();
+  STO_NK.r = on ? carNeckRound(t) : 0;                                      // (round 7: the cardia's neck rounds out as it lets her drop)
   gullet.visible = stomach.visible = gutStuff.visible = cardiaRing.visible = seen; throatRing.visible = true; mawLid.visible = on;
   bones.visible = seen && escapeAt === null && t >= T_BLACK; bubbles.visible = on && t > T_CLENCH; domes.visible = on && t > T_SPLASH;   // what is left of her stays down there
   gutMat.userData.flesh.uBreathe.value = on ? 0 : 0.012; stomachMat.userData.flesh.uBreathe.value = on ? 0 : 0.007;   // the idle breath (none while the walls are simulated)

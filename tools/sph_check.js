@@ -8,7 +8,8 @@
      bite   the ring's chew (10_pose chewAt) and her squash (pose sqS / sqP), the corkscrew (pose twist) and her hips.
    Per bite (local maxima of the chew > 0.6) one line; a summary per ring for bites on her trunk (the lip within reach of the torso cluster).
    The fall (T_FALL..T_SPLASH): her hips' horizontal drift against their drop (verticality) and the pitch / twist change.
-   usage: node tools/sph_check.js --html snaptrap.html [--models ps1] [--ring thr|car|both] [--fps 60] [--json out.json] [--rows] */
+   usage: node tools/sph_check.js --html snaptrap.html [--models ps1] [--ring thr|car|both] [--fps 60] [--json out.json] [--rows] [--thr0 t] [--car0 t]
+   (--thr0 / --car0: start a ring's window there instead, e.g. 20.15 for the throat's first slide, round 7) */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, ring: 'both', fps: '60', json: null }, flags = {};
@@ -45,7 +46,7 @@ const q = (arr, f) => { if (!arr.length) return NaN; const s = [...arr].sort((x,
   const T = await p.evaluate(() => window.__st.dbg.T), dt = 1 / +opt.fps, out = { rings: {}, fall: null };
   const rings = opt.ring === 'both' ? ['thr', 'car'] : [opt.ring];
   for (const k of rings) {
-    const t0 = k === 'thr' ? T.T_GULP + 0.3 : T.T_SPHINCTER - 0.2, t1 = k === 'thr' ? T.T_SQUEEZE + 0.3 : T.T_FALL, R = [];
+    const t0 = k === 'thr' ? (opt.thr0 ? +opt.thr0 : T.T_GULP + 0.3) : (opt.car0 ? +opt.car0 : T.T_SPHINCTER - 0.2), t1 = k === 'thr' ? T.T_SQUEEZE + 0.3 : T.T_FALL, R = [];
     for (let i = 0, t = t0 - 0.5; t < t0; t += dt) await p.evaluate(([k, t]) => window.__sphStep(k, t), [k, t]);   // warm the springs on play's own steps
     for (let t = t0; t <= t1 + 1e-9; t += dt) R.push(await p.evaluate(([k, t]) => window.__sphStep(k, +t.toFixed(4)), [k, t]));
     const rows = R.map((r) => ({ t: r.t, env: r.env, bite: r.bite, sqS: r.sqS, sqP: r.sqP, tw: r.tw, hip: r.hip, flat: r.flat, n: r.gC.length,
