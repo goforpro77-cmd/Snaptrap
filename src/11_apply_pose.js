@@ -23,6 +23,31 @@ function gripAt(t, left) {   // how closed each hand is: holding the machete / t
   if (escapeAt !== null && branch === "clawed" && t >= escapeAt) return 1;
   return 0;
 }
+/* the keyed arm -> the grip IK, by w (was slerp(q0, 1 - w)). The keyed arm and the IK solution often point the same way and differ by
+   ~180 deg of twist about the upper arm (the maw hang's overhead arm, the stomach's arms over her head); slerp takes the short way, and as
+   the two drift the short way switched sides mid-ramp: the shoulder flipped 60-145 deg in a frame (14.52, 15.62, 57.6, 57.9).
+   Still a slerp, but which way round (the hemisphere of q) is chosen by d, the twist about the keyed arm left once its direction has
+   been swung the short way onto the IK's, read in a fixed window per arm and act (IKT_WIN, lower ends; measured over the film: the
+   hang's left arm sits at -231..9 deg, the right at -93..54; in the stomach, where the tentacles drag her hands about, d wanders right
+   round, but where w < 1 the left stays clear of -120 and the right of 0), not by the sign of the dot. Where the short way is the window's
+   way (almost everywhere) it is the old slerp exactly; where d crosses the window's end it is at w ~ 1, where both ways are the same.
+   An IK with its own twist weight (ik.tw >= w; the hang: its grip pops off in 0.07 s, and 180 deg of twist in four frames was a flip) is
+   slerped by w and then twisted about the arm by what is left of d, x (tw - w) / (1 - w). */
+const D2R = Math.PI / 180, IKT_WIN = [[-270 * D2R, -180 * D2R], [-120 * D2R, -360 * D2R]], _ikQs = new THREE.Quaternion(), _ikS = new THREE.Quaternion(), _ikT = new THREE.Quaternion(), _ikR = new THREE.Quaternion(), _ikA0 = new V(), _ikA1 = new V(), _ikDn = new V(0, -1, 0);
+function ikBlend(q, q0, w, left, t, tw) {                                // q: the IK solution (in, out); q0: the keyed shoulder; tw: the twist's own weight (optional)
+  _ikA0.copy(_ikDn).applyQuaternion(q0); _ikA1.copy(_ikDn).applyQuaternion(q);
+  _ikS.setFromUnitVectors(_ikA0, _ikA1); _ikR.copy(q).multiply(_ikT.copy(q0).invert()).premultiply(_ikT.copy(_ikS).invert());   // S^-1 q q0^-1: the twist about a0
+  const d = 2 * Math.atan2(_ikR.x * _ikA0.x + _ikR.y * _ikA0.y + _ikR.z * _ikA0.z, _ikR.w);   // (-2 pi, 2 pi]: which of q, -q this is
+  const lo = IKT_WIN[t < T_FALL ? 0 : 1][left ? 0 : 1], dw = ((d - lo) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) + lo, sg = Math.round((dw - d) / (2 * Math.PI)) % 2 ? -1 : 1;
+  let c = sg * (q0.x * q.x + q0.y * q.y + q0.z * q.z + q0.w * q.w), k0 = 1 - w, k1 = w * sg;   // slerp(q0, sg q, w), no hemisphere flip
+  if (c < 0.9995) { const th = Math.acos(Math.max(-1, c)), si = Math.sin(th); k0 = Math.sin((1 - w) * th) / si; k1 = sg * Math.sin(w * th) / si; }
+  const qs = _ikQs.set(k0 * q0.x + k1 * q.x, k0 * q0.y + k1 * q.y, k0 * q0.z + k1 * q.z, k0 * q0.w + k1 * q.w).normalize();
+  if (tw === undefined || tw <= w + 1e-6 || w >= 1) { q.copy(qs); return; }
+  // the twist ahead of the swing: what is left of it from qs to q (~(1 - w) dw, taken the same way round), by (tw - w) / (1 - w)
+  _ikA0.copy(_ikDn).applyQuaternion(qs); _ikS.setFromUnitVectors(_ikA0, _ikA1); _ikR.copy(q).multiply(_ikT.copy(qs).invert()).premultiply(_ikT.copy(_ikS).invert());
+  let d2 = 2 * Math.atan2(_ikR.x * _ikA0.x + _ikR.y * _ikA0.y + _ikR.z * _ikA0.z, _ikR.w); const aim = (1 - w) * dw; d2 += 2 * Math.PI * Math.round((aim - d2) / (2 * Math.PI));
+  q.copy(_ikT.setFromAxisAngle(_ikA0, d2 * (tw - w) / (1 - w))).multiply(qs);
+}
 function applyPoseCore(P, t, noFace) {   // (noFace: 12b's body track poses her at other moments and leaves the face alone)
   if (window.__charRest) { const o = window.__charRest, Q = basePose(); P.ikFootL = P.ikFootR = null; Q.hip.fromArray(o.pos); Q.yaw = o.yaw || 0; Q.lSh = [0.05, 0.12]; Q.rSh = [0.05, -0.12]; Q.lEl = Q.rEl = -0.2; Object.assign(Q, o.P || {}); P = Q; }
   sqzApply(null);                                                         // (every scale the squash writes back to 1 first: nothing of the last frame's leaks into this one's IK)
@@ -66,10 +91,10 @@ function applyPoseCore(P, t, noFace) {   // (noFace: 12b's body track poses her 
   if (P.ikL || P.ikR) {
     char.updateMatrixWorld(true);
     for (const [A, ik] of [[R.armL, P.ikL], [R.armR, P.ikR]]) {
-      if (!ik || ik.w <= 0) continue;
+      if (!ik || Math.max(ik.w, ik.tw || 0) <= 0) continue;
       const q0 = A.sh.quaternion.clone(), e0 = A.el.rotation.x;
       armIK(A, ik.p, ik.hint);
-      A.sh.quaternion.slerp(q0, 1 - ik.w); A.el.rotation.x = lerp(e0, A.el.rotation.x, ik.w);
+      if (ik.w < 1) ikBlend(A.sh.quaternion, q0, ik.w, A === R.armL, t, ik.tw); A.el.rotation.x = lerp(e0, A.el.rotation.x, ik.w);
     }
   }
   sqzApply(P);                                                            // the sphincters' squash: scale only, after every rotation and the IK
