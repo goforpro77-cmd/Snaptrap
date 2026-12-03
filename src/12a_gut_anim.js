@@ -549,7 +549,7 @@ const STO_EAM = MAW_LO ? 0.03 : 0.01, STO_EAL = MAW_LO ? 0.07 : 0.06, STO_ER = n
 /* round 10 (slow pace): at the peak of the clench the wrap closes over her head and shoulders too (STO_WRAPH: a second field, STO_EXH /
    STO_EYH, the wall's offset blended toward it by stoPeakAt, 10b); the sight line keeps a window at her face (narrowed, STO_EYE_PK) */
 const STO_WRAPH = new Set([...STO_WRAPS, "head", "muzzle", "earL", "earR", "hair0", "hair1", "hair2", "hair3", "upperArmL", "upperArmR"]);
-const STO_EXH = new Float32Array(stoWall.nF), STO_EYH = new Float32Array(stoWall.nF), STO_EYE_PK = 0.42;
+const STO_EXH = new Float32Array(stoWall.nF), STO_EYH = new Float32Array(stoWall.nF), STO_EYE_PK = 0.42, STO_PK_IN = 0.16, _pkHd = new V();
 function stoWrapField(SET = STO_WRAPS, EX = STO_EX, EY = STO_EY) {
   const main = SET === STO_WRAPS; if (main) stoCoilList(STO_WALL.t);
   const W = stoWall, rows = W.rowsF, cols = W.colsF, per = cols - 1, base = W.base, sc = stomach.scale, Q = STO_EQ, NW = stoF.NW, INF = 1e9;
@@ -635,7 +635,7 @@ function stoPass(t, write) {
   let nN = 0; if (near) { const GC = gulF.C, a0 = STO_GUL[0], a1 = STO_GUL[1], inTube = (x, y, z) => { let bd = 1e9, bi = 0; for (let q = a0; q <= GUL_SEGF; q++) { const d = (GC[q * 3] - x) ** 2 + (GC[q * 3 + 1] - y) ** 2 + (GC[q * 3 + 2] - z) ** 2; if (d < bd) { bd = d; bi = q; } } return bi < a1 && bd < GUL_R * GUL_R; };
     for (let q = 0, o = 0; q < BP.n; q++, o += 3) if (!(inTube(BP.a[o], BP.a[o + 1], BP.a[o + 2]) && inTube(BP.b[o], BP.b[o + 1], BP.b[o + 2]))) BP_LIST[nN++] = q; }
   const seal = STO_SEAL_ON && near && t > T_CLENCH && stoSealPrep(t), SW = STO_SW, SE = STO_SE;   // (12a2: the seal round her curled body in the clench)
-  const wrapOn = near && t > tsto(T_CLENCH, 0.2) && stoWrapCached(t, write), pkH = wrapOn && STO_WC.okH ? stoPeakAt(t) : 0, eyeOn = near && stoEye.on && !GUT_REST.lens, EY = STO_EY, OF = STO_OF;
+  const wrapOn = near && t > tsto(T_CLENCH, 0.2) && stoWrapCached(t, write), pkH = wrapOn && STO_WC.okH ? stoPeakAt(t) : 0, _pkh = pkH > 0 && R.head.getWorldPosition(_pkHd), eyeOn = near && stoEye.on && !GUT_REST.lens, EY = STO_EY, OF = STO_OF;
   // the wrap and the sight line move the wall along its spokes by an offset that eases toward what they ask (STO_TAU): the flesh follows
   // her kicks and the turn of her head heavily, never snapping onto each pose (her body's own clamp, below, is still exact)
   let ofA = 1, ofV = 1e9; if (write) { const lt = STO_OFT.t; ofA = lt === null || t < lt - 1e-6 || t - lt > 0.25 ? 1 : 1 - Math.exp(-(t - lt) / STO_TAU); if (ofA < 1) ofV = STO_VMAX * (t - lt); STO_OFT.t = near ? t : null; }   // (eased on and off alike: when the wrap or the sight line let go, the wall used to jump back in one frame)
@@ -655,7 +655,9 @@ function stoPass(t, write) {
         return rT < k * rest ? -(k * rest - rT) : 0; };
       if (wr > 0 && EY[vi] < 1e8) off = wr * wOff(EY[vi], STO_EX[vi]);
       if (wr > 0 && pkH > 0 && STO_EYH[vi] < 1e8) { const dl = hyp3(x * sc.x * k - lx, y * sc.y * k - ly, z * sc.z * k - lz);   // (not near the lens: the lens pocket and the wrap fought there, shards)
-        const pw = pkH * sm(0.55, 1.0, dl); if (pw > 0) off = lerp(off, wr * wOff(STO_EYH[vi], Math.max(STO_EX[vi], STO_EXH[vi])), pw); }   // (round 10: the peak closes over her head and shoulders)
+        const dh = hyp3(sX + x * sc.x * k - _pkHd.x, sY + y * sc.y * k - _pkHd.y, sZ + z * sc.z * k - _pkHd.z);   // and only round her head (the head field's drape ends
+        const pw = pkH * sm(0.55, 1.0, dl) * sm(0.85, 0.45, dh);                 // short of the wall far from her: a crest there), at most STO_PK_IN further in than the wrap on her trunk
+        if (pw > 0) off = lerp(off, Math.max(wr * wOff(STO_EYH[vi], Math.max(STO_EX[vi], STO_EXH[vi])), off - STO_PK_IN), pw); }   // (round 10: the peak closes over her head and shoulders)
       if (wrapOn && STO_EA[vi] > 0) { const ea = STO_EA[vi] + (STO_EA[vi] > STO_EX[vi] + 0.02 ? STO_EAL : STO_EAM); if (k * rest + off < ea) off = ea - k * rest; }   // (and where the crushing wave itself would bring it in past her or a coil on her, it eases back out)
       const ws = seal ? SW[vi] : 0;
       if (ws > 0) { let rT = SE[vi] + stoSealGap(t, lat); const ux = x * sc.x / rest, uy = y * sc.y / rest, uz = z * sc.z / rest, sl = lx * ux + ly * uy + lz * uz;   // the seal: onto her drawn surface + the gap
