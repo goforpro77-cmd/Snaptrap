@@ -8166,7 +8166,7 @@ function lobesAvoid(g, margin, lens) {
     if (worst(sx0, 0) >= 0) continue;
     let sx = SPH_SX0, off = 0, fs = 1;
     if (worst(SPH_SX0, 0) >= 0) { let lo = SPH_SX0, hi = sx0; for (let k = 0; k < 9; k++) { const mid = (lo + hi) / 2; if (worst(mid, 0) >= 0) lo = mid; else hi = mid; } sx = lo; }   // as thick as it can be and still clear
-    else { let lo = 0.04, hi = 1; for (let k = 0; k < 8; k++) { const mid = (lo + hi) / 2; if (worst(sx, 0, mid) < 0) hi = mid; else lo = mid; } fs = lo; }   // no room even squeezed thin: it shrinks into the wall where it is (it used to slide out through the wall, up to 0.24 m)
+    else { let lo = 0.02, hi = 1; for (let k = 0; k < 9; k++) { const mid = (lo + hi) / 2; if (worst(SPH_SX0 * mid, 0, mid) < 0) hi = mid; else lo = mid; } fs = lo; sx = SPH_SX0 * fs; }   // no room even squeezed thin: it shrinks in place into the wall, every axis (it used to slide out through the wall, up to 0.24 m; then kept its 12 mm depth and her hips sat 2.4 mm in it at 49.9)
     const c = outer - 1.06 * sx + off; m.scale.x = sx; m.position.x = ux * c; m.position.z = uz * c;
     if (fs < 1) { m.scale.y = sy * fs * 0.55; m.scale.z = sz * fs * 0.7; }
     else if (sx < sx0) { const f = Math.max(0.55, Math.sqrt(sx / sx0)); m.scale.y = sy * f; m.scale.z = sz * Math.max(0.7, f); }   // (squeezed thin, a pad is lower and narrower too: a thin disc still reached her)
@@ -10541,24 +10541,37 @@ const POOL_IN = MAW_LO ? 0.04 : 0.02, _pr = new V(), _pw = new V(), _bW = new V(
 /* bring a world point (the middle of something of radius ext lying in the chamber) in, level, until all of it is inside the wall on its own
    bearing from the chamber's centre (the wall below the waterline leans in, and the rugae and the crushing waves stand in past the rim) */
 const HERD_S = [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]; for (const a of [-0.58, 0.58]) for (const b of [-0.58, 0.58]) for (const c of [-0.58, 0.58]) HERD_S.push([a, b, c]);   // the middle and round it
-function stoHerd(p, ext, t) {
-  for (let it = 0; it < 4; it++) {
-    const hx = p.x - STO.x, hz = p.z - STO.z, h = Math.hypot(hx, hz); if (h < 1e-4) return; const ux = hx / h, uz = hz / h; let need = 0;   // (radial, up, across)
-    for (const [a, b, c] of HERD_S) { const x = p.x + (ux * a - uz * c) * ext, y = p.y + b * ext, z = p.z + (uz * a + ux * c) * ext;
-      _pr.set(x - STO.x, y - STO.y, z - STO.z); const l = _pr.length(); if (l < 1e-4) continue; stoWallAt(_pr.divideScalar(l), t, _pw);
-      const over = l - (_pw.distanceTo(STO) - 0.035); if (over > need) need = over; }
-    if (need <= 0) break; const f = Math.max(0.05, 1 - need * 1.15 / h); p.x = STO.x + hx * f; p.z = STO.z + hz * f; }   // (then the check below, on world axes too)
-  for (let it = 0; it < 8; it++) {                                           // still not in (high in the narrowing dome as the acid rises): in toward the middle, and under
-    let need = 0; for (const [a, b, c] of HERD_S) { _pr.set(p.x + a * ext - STO.x, p.y + b * ext - STO.y, p.z + c * ext - STO.z); const l = _pr.length(); if (l < 1e-4) continue; stoWallAt(_pr.divideScalar(l), t, _pw); need = Math.max(need, l - (_pw.distanceTo(STO) - 0.035)); }
-    if (need <= 0) return; _pr.set(p.x - STO.x, p.y - STO.y + 0.25, p.z - STO.z); const l = _pr.length(); if (l < 1e-3) return; p.addScaledVector(_pr, -Math.min(0.9, need * 1.2 / l)); }   // (toward a point a little under the middle: it goes under)
+const herdOver = (x, y, z, ext, t) => { let need = -1; for (const [a, b, c] of HERD_S) { _pr.set(x + a * ext - STO.x, y + b * ext - STO.y, z + c * ext - STO.z); const l = _pr.length(); if (l < 1e-4) continue; stoWallAt(_pr.divideScalar(l), t, _pw); const o = l - (_pw.distanceTo(STO) - 0.035); if (o > need) need = o; } return need; };   // > 0: that far out past the wall less 3.5 cm
+/* returns false when there is no room for it anywhere on its level (the caller hides it: drawn under). Level, in along its own bearing
+   (bisection: as the rings close round T_RISE the wall on a bearing is not monotonic, so the old fixed-step herd left pieces 0.1-0.4 m
+   out); failing that, onto the pool's widest bearing (rimA: the pool's own angle; rimR its rim there); never up (the old fallback aimed at
+   a point above the low acid and lifted pieces 0.1 m clear of it) */
+function stoHerd(p, ext, t, rimA, rimR) {
+  if (herdOver(p.x, p.y, p.z, ext, t) <= 0) return true;
+  const hx = p.x - STO.x, hz = p.z - STO.z;
+  for (let f = 0.75; f > 0.01; f -= 0.25) if (herdOver(STO.x + hx * f, p.y, STO.z + hz * f, ext, t) <= 0) {   // the first fraction in toward the axis that fits, then out again as far as it stays in
+    let lo = f, hi = Math.min(1, f + 0.25); for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2; if (herdOver(STO.x + hx * m, p.y, STO.z + hz * m, ext, t) <= 0) lo = m; else hi = m; }
+    p.x = STO.x + hx * lo; p.z = STO.z + hz * lo; return true; }
+  if (rimA !== undefined) { const ux = Math.cos(rimA), uz = -Math.sin(rimA);
+    for (const f of [0.5, 0.3, 0.7, 0.15]) { const r = rimR * f; if (herdOver(STO.x + ux * r, p.y, STO.z + uz * r, ext, t) <= 0) { p.x = STO.x + ux * r; p.z = STO.z + uz * r; return true; } } }
+  return herdOver(STO.x, p.y, STO.z, ext, t) <= 0 ? (p.x = STO.x, p.z = STO.z, true) : false;
 }
 function poolPass(t, body, flood, crush, epilogue) {
     const py = poolYAt(t), rim = poolS.rim;
     for (let j = 0; j < POOL_SEGS; j++) { const a = (j / POOL_SEGS) * Math.PI * 2; rim[j] = stoWallRadiusAtY(Math.cos(a), -Math.sin(a), py, t) - POOL_IN; }   // its rim just inside the wall (it used to stand 3 cm out through it)
     for (let j = 0; j < POOL_SEGS; j++) { const a = (j / POOL_SEGS) * Math.PI * 2, ca = Math.cos(a), sa = -Math.sin(a);   // and checked on its own bearing from the chamber's centre (the
-      const dy = py - STO.y; for (let it = 0; it < 5; it++) { _pr.set(ca * rim[j], dy, sa * rim[j]); const l = _pr.length(); stoWallAt(_pr.divideScalar(l), t, _pw); const lim = _pw.distanceTo(STO) - POOL_IN; if (l <= lim) break; rim[j] = Math.min(rim[j] * 0.995, Math.sqrt(Math.max(0.0025, lim * lim - dy * dy))); } }   // rugae can stand in past the level sample)
+      const dy = py - STO.y, inR = (r) => { _pr.set(ca * r, dy, sa * r); const l = _pr.length(); stoWallAt(_pr.divideScalar(l), t, _pw); return l <= _pw.distanceTo(STO) - POOL_IN; };   // rugae can stand in past the level sample;
+      if (t <= T_CLENCH) { if (!inR(rim[j])) { let lo = 0.05, hi = rim[j]; for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; if (inR(m)) lo = m; else hi = m; } rim[j] = lo; } continue; }
+      // clenched, the rings close in and the wall along a bearing is not monotonic (in at 0.1 m, out at 0.2, in again at 0.3): the rim is
+      // where the surface first meets the wall going out from the axis (every ring of the pool's grid is then inside), down to nothing
+      // where the wall has closed over the axis at the waterline (the old pull-in left the rim up to 0.29 m out)
+      let r = 0.005; if (!inR(r)) { rim[j] = r; continue; }
+      let hi = -1; for (let x = 0.04; x < rim[j] + 0.039; x += 0.04) { const xx = Math.min(x, rim[j]); if (!inR(xx)) { hi = xx; break; } r = xx; }
+      if (hi > 0) { for (let k = 0; k < 6; k++) { const m = (r + hi) / 2; if (inR(m)) r = m; else hi = m; } }
+      rim[j] = r; }
     rim[POOL_SEGS] = rim[0];
     const rimAt = (a) => { const x = ((a / (2 * Math.PI)) % 1 + 1) % 1 * POOL_SEGS, j = Math.floor(x); return rim[j] + (rim[j + 1] - rim[j]) * (x - j); };   // a: the pool's own angle (world bearing (cos a, -sin a))
+    let rimA = 0, rimR = 0; for (let j = 0; j < POOL_SEGS; j++) if (rim[j] > rimR) { rimR = rim[j]; rimA = (j / POOL_SEGS) * Math.PI * 2; }   // (the widest bearing: where a piece with no room on its own goes)
     pool.position.y = py; pool.scale.set(1, 1, 1);
     const epi = epilogue ? 1 : 0, src = [];                                          // ripple sources: [x, z (stomach-relative world), amp, wavenumber, speed]
     if (body && t > T_FALL + 0.2) {
@@ -10611,7 +10624,7 @@ function poolPass(t, body, flood, crush, epilogue) {
       if (m === pool) continue; const u = m.userData; if (u.y0 === undefined) { u.y0 = m.position.y; u.x0 = m.position.x; u.z0 = m.position.z; }
       if (u.ext === undefined) { m.geometry.computeBoundingSphere(); u.ext = m.geometry.boundingSphere.radius * Math.max(m.scale.x, m.scale.y, m.scale.z); }
       const r = Math.hypot(u.x0, u.z0) || 1e-6, lim = rimAt(Math.atan2(-u.z0, u.x0)) - 0.06 - u.ext, f = r > lim ? Math.max(0.05, lim) / r : 1;   // all of it inside the rim, not just its middle
-      _bW.set(STO.x + u.x0 * f, u.y0 + (py - POOL_Y0) + 0.01 * Math.sin(t * 3 + u.x0 * 5), STO.z + u.z0 * f); stoHerd(_bW, u.ext, t);
+      _bW.set(STO.x + u.x0 * f, u.y0 + (py - POOL_Y0) + 0.01 * Math.sin(t * 3 + u.x0 * 5), STO.z + u.z0 * f); m.visible = stoHerd(_bW, u.ext, t, rimA, rimR);   // (no room on the surface anywhere: under it, unseen)
       m.position.set(_bW.x - STO.x, _bW.y, _bW.z - STO.z);
     }
     if (escapeAt === null && t >= T_BLACK) {                                                           // what is left of her is herded in the same way (it lay out past the clenched walls)
@@ -10619,7 +10632,7 @@ function poolPass(t, body, flood, crush, epilogue) {
       for (const m of bones.children) { const u = m.userData; if (u.p0 === undefined) { u.p0 = m.position.clone(); m.geometry.computeBoundingSphere(); u.ext = m.geometry.boundingSphere.radius * Math.max(m.scale.x, m.scale.y, m.scale.z); }
         _bW.copy(u.p0).applyMatrix4(bones.matrixWorld); const dx = _bW.x - STO.x, dz = _bW.z - STO.z, r = Math.hypot(dx, dz) || 1e-6, lim = rimAt(Math.atan2(-dz, dx)) - 0.06 - u.ext;
         if (r > lim) { const f = Math.max(0.05, lim) / r; _bW.x = STO.x + dx * f; _bW.z = STO.z + dz * f; }
-        stoHerd(_bW, u.ext, t); m.position.copy(_bW.applyMatrix4(inv)); } }
+        m.visible = stoHerd(_bW, u.ext, t, rimA, rimR); m.position.copy(_bW.applyMatrix4(inv)); } }
   }
 /* a wall's rest shape: its fine pass with the cage at rest (k = 1), nothing of her, the lens far away. The cage's clock is reset too, so
    the next simulated frame starts from a seek (reset + pre-roll), never from whatever it was doing when it was left */
@@ -10784,6 +10797,7 @@ function strandCollide(s, P, k0, k1, sync, herOnly) {
     else if (s.hit === 3) { _sp.set(x - STO.x, y - STO.y, z - STO.z); const r = _sp.length(); if (r > 0.05) { stoWallAt(_sp, strandNow, _sc); const lim = _sc.distanceTo(STO) - 0.035; if (r > lim) { const f = lim / r; x = STO.x + _sp.x * f; y = STO.y + _sp.y * f; z = STO.z + _sp.z * f; moved = true; } } }
     const m = s.rope ? Math.max(0.004, s.rad[k]) + 0.004 : 0.012;
     if (her && x > b[0] - 0.05 && y > b[1] - 0.05 && z > b[2] - 0.05 && x < b[3] + 0.05 && y < b[4] + 0.05 && z < b[5] + 0.05) { _sp.set(x, y, z); if (bodyPushOut(_sp, m) > 0) { x = _sp.x; y = _sp.y; z = _sp.z; moved = true; } }
+    if (s.hit === 3 && moved) { _sp.set(x - STO.x, y - STO.y, z - STO.z); const r = _sp.length(); if (r > 0.05) { stoWallAt(_sp, strandNow, _sc); const lim = _sc.distanceTo(STO) - 0.035 - s.r0; if (r > lim) { const f = lim / r; x = STO.x + _sp.x * f; y = STO.y + _sp.y * f; z = STO.z + _sp.z * f; } } }   // (after her too: the wall wins, a web pressed between her and the clenched wall stays in the chamber)
     if (s.hit === 4) {                                                       // (after her: the tube wins, a web pressed between her and the wall stays in the tube) and the wall's own radius on the node's bearing
       const W = gulWall, C = gulF.C, T = gulF.T, WS = W.WS, cols = W.colsF, ra = Math.max(0, s.rows[0] - 30), rb = Math.min(W.rowsF - 1, s.rows[1] + 30); let bi = ra, bd = 1e9;
       for (let qq = ra; qq <= rb; qq++) { const d = (C[qq * 3] - x) ** 2 + (C[qq * 3 + 1] - y) ** 2 + (C[qq * 3 + 2] - z) ** 2; if (d < bd) { bd = d; bi = qq; } }
