@@ -45,7 +45,7 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
       const t = t0 + i * dt;
       await p.evaluate(([t, k, cam, o, shoot]) => { window.__st.stepTo(t); if (shoot) { window.__ss.mute(false); window.__ss.shot(k, cam, o); window.__ss.mute(true); } }, [t, opt.ring, cam, o, i % every === 0]);
       if (i % every) continue;
-      const f = path.join(opt.out, `_${opt.prefix}_${cam}_f${i}.png`); await p.screenshot({ path: f, timeout: 120000 }); files.push(f); labels.push(`${cam} ${t.toFixed(3)}`);
+      const f = path.join(opt.out, `_${opt.prefix}_${opt.ring}_${cam}_${t0}_f${i}.png`); await p.screenshot({ path: f, timeout: 120000 }); files.push(f); labels.push(`${cam} ${t.toFixed(3)}`);
     }
     const out = path.join(opt.out, `${opt.prefix}_${opt.ring}_${cam}_${t0}-${t1}.jpg`); sheet(out, files, labels, +opt.cols); console.log(out);
   }
