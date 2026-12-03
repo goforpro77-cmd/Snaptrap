@@ -1246,6 +1246,7 @@ function joint(parent, x = 0, y = 0, z = 0) { const g = new THREE.Group(); g.pos
      gpuPass(src, uniforms)          -> a RawShaderMaterial for one pass: `src` is the body of a GLSL ES 1.00 fragment shader (it gets
                                         `precision highp`, and `gl_FragCoord.xy` is the texel's centre); uniforms as in three
      gpuRun(mat, rt)                 render one pass into rt (restores the renderer's target, clear flag and viewport) */
+const GPC_RENDER = renderer.render.bind(renderer);   // (the passes call the renderer's own render: tools stub renderer.render out to save the draw)
 const GPC = { ok: null, why: "", scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad: null };
 GPC.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); GPC.quad.frustumCulled = false; GPC.scene.add(GPC.quad);
 function gpuOK() {
@@ -1273,7 +1274,7 @@ function gpuPass(src, uniforms) {
 function gpuRun(mat, rt) {
   const prev = renderer.getRenderTarget(), ac = renderer.autoClear, sh = renderer.shadowMap.autoUpdate;
   GPC.quad.material = mat; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;
-  renderer.setRenderTarget(rt); renderer.render(GPC.scene, GPC.cam);
+  renderer.setRenderTarget(rt); GPC_RENDER(GPC.scene, GPC.cam);
   renderer.setRenderTarget(prev); renderer.autoClear = ac; renderer.shadowMap.autoUpdate = sh;
 }
 /* ===== 05z_ps1_world.js ===== */
@@ -12649,16 +12650,28 @@ void main() { vec2 q = floor(gl_FragCoord.xy); float j = q.x, i = q.y; vec4 c = 
   e = max(e, S(j - uS, i).z - uSlope * dc); e = max(e, S(j + uS, i).z - uSlope * dc);
   gl_FragColor = vec4(c.x, c.y, e, c.w); }`;
 // one Jacobi pass of the membrane at stride uS, never in past E
-const GPW_REL = GPW_S + `uniform sampler2D tRow; uniform float uFloor;
+const GPW_REL = GPW_S + `uniform sampler2D tRow; uniform float uFloor, uInit;
 void main() { vec2 q = floor(gl_FragCoord.xy); float j = q.x, i = q.y; vec4 c = S(j, i);
   float K = c.w, E = c.y, Ed = c.z; vec4 rw = texture2D(tRow, vec2(0.5, (i + 0.5) / RG)); float w = rw.x, g = rw.y;
   float B = max(K, Ed), H = E > 0.0 ? E + g : max(Ed + g, K * uFloor), rt = mix(B, min(B, H), w);
   float infl = max(w, 1.0 - smoothstep(0.0, 0.03, K - Ed)), wt = mix(16.0, E > 0.0 ? 1.0 : 0.35, infl);
+  if (uInit > 0.5) { gl_FragColor = vec4(max(E, rt), E, Ed, K); return; }   // (the first pass: start from the target, not the open goal)
   float dc = max(c.x, 0.04) * 6.2831853 / PER, kc = clamp((uDr * uDr) / (dc * dc), 0.25, 4.0);
   float u = S(j, i - uS).x, d = S(j, i + uS).x, l = S(j - uS, i).x, r = S(j + uS, i).x;
   float rho = (wt * rt + u + d + kc * (l + r)) / (wt + 2.0 + 2.0 * kc);
   gl_FragColor = vec4(max(E, rho), E, Ed, K); }`;
-const GPW_DIL_S = [4, 2, 1, 1], GPW_REL_S = [4, 4, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1];   // (strides: the far reach first; an even count of passes in all, so the solve ends in rtA)
+// her bound smoothed among the spokes she touches: a normalised [1 2 1] blur over the neighbours that touch her too (never more than
+// GPW_TOL in past her own sample), and a hole (a spoke she does not touch with >= 5 of its 8 neighbours touching) filled from them: the
+// samples' stamps were steps and pin-holes the membrane creased over
+const GPW_EB = GPW_S + `uniform sampler2D tEx; uniform float uTol;
+void main() { vec2 q = floor(gl_FragCoord.xy); float j = q.x, i = q.y; vec4 c = S(j, i); float e0 = texture2D(tEx, (q + 0.5) / vec2(CG, RG)).r;
+  float sw = 0.0, se = 0.0, nh = 0.0;
+  for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { float e = S(j + float(b), i + float(a)).y; float w = (a == 0 ? 2.0 : 1.0) * (b == 0 ? 2.0 : 1.0);
+    if (e > 0.0) { sw += w; se += w * e; if (a != 0 || b != 0) nh += 1.0; } }
+  float m = sw > 0.0 ? se / sw : 0.0, E = e0 > 0.0 ? max(e0 - uTol, m) : (nh >= 5.0 ? m : 0.0);
+  gl_FragColor = vec4(max(c.x, E), E, max(c.z, E), c.w); }`;
+const GPW_TOL = 0.003, GPW_EB_N = 4;
+const GPW_DIL_S = [4, 2, 1, 1], GPW_REL_S = [4, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1];   // (strides: the far reach first; with the GPW_EB_N bound passes an even count in all, so the solve ends in rtA)
 function gpwBuild() {
   const RG = GPW.RG, CG = GPW.CG, RC = GUL_SEGF + 1, CC = GUL_RADF + 1;
   GPW.rtA = gpuRT(CG, RG); GPW.rtB = gpuRT(CG, RG);
@@ -12666,8 +12679,9 @@ function gpwBuild() {
   GPW.tRow = gpuTex(GPW.row, 1, RG); GPW.tDir = gpuTex(GPW.dir, CG, RG); GPW.tCen = gpuTex(GPW.cen, 1, RG);
   const dr = GUL_LEN / (RG - 1);
   GPW.mSetup = gpuPass(GPW_SETUP, { tRK: { value: GPW.tRK }, tEx: { value: GPW.tEx } });
+  GPW.mEB = gpuPass(GPW_EB, { tS: { value: null }, uS: { value: 1 }, uDr: { value: dr }, tEx: { value: GPW.tEx }, uTol: { value: GPW_TOL } });
   GPW.mDil = gpuPass(GPW_DIL, { tS: { value: null }, uS: { value: 1 }, uDr: { value: dr }, uSlope: { value: GPW_SLOPE } });
-  GPW.mRel = gpuPass(GPW_REL, { tS: { value: null }, uS: { value: 1 }, uDr: { value: dr }, tRow: { value: GPW.tRow }, uFloor: { value: GPW_FLOOR } });
+  GPW.mRel = gpuPass(GPW_REL, { tS: { value: null }, uS: { value: 1 }, uDr: { value: dr }, tRow: { value: GPW.tRow }, uFloor: { value: GPW_FLOOR }, uInit: { value: 0 } });
   // the drawn mesh: the grid, every vertex placed in the vertex shader from the solved radius
   const n = RG * CG, pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), ij = new Float32Array(n * 2), idx = [];
   for (let I = 0; I < RG; I++) for (let J = 0; J < CG; J++) { const v = I * CG + J, o = v * 4;
@@ -12768,14 +12782,17 @@ function gpwFrame(t) {
   m.color.copy(g.color); m.specular.copy(g.specular); m.shininess = g.shininess; m.emissive.copy(g.emissive); m.bumpScale = g.bumpScale; m.map = g.map; m.bumpMap = g.bumpMap;   // (the styles retint the CPU wall's material)
   GPW.rk.set(GUL_RK); GPW.tRK.needsUpdate = true;
   { const ca = gullet.geometry.attributes.color.array, CO = GPW.col; for (let v = 0, n = ca.length / 3; v < n; v++) { CO[v * 4] = ca[v * 3]; CO[v * 4 + 1] = ca[v * 3 + 1]; CO[v * 4 + 2] = ca[v * 3 + 2]; CO[v * 4 + 3] = 1; } GPW.tCol.needsUpdate = true; }
-  gpwSplat(t); GPW.tEx.needsUpdate = true; gpwRows(t); GPW.tRow.needsUpdate = true;
+  const t1 = performance.now(); gpwSplat(t); GPW.tEx.needsUpdate = true; gpwRows(t); GPW.tRow.needsUpdate = true; const t2 = performance.now();
   let src = GPW.rtA, dst = GPW.rtB;
   gpuRun(GPW.mSetup, src);
   const step = (mt, s) => { mt.uniforms.tS.value = src.texture; mt.uniforms.uS.value = s; gpuRun(mt, dst); const x = src; src = dst; dst = x; };
+  for (let k = 0; k < GPW_EB_N; k++) step(GPW.mEB, 1);
   for (const s of GPW_DIL_S) step(GPW.mDil, s);
+  GPW.mRel.uniforms.uInit.value = 1; step(GPW.mRel, 1); GPW.mRel.uniforms.uInit.value = 0;
   for (const s of GPW_REL_S) step(GPW.mRel, s);
   GPW.fin = src; GPW.gu.gpuS.value = src.texture;   // (the draw reads the last target written)
-  gpwBack();
+  const t3 = performance.now(); gpwBack(); const t4 = performance.now();
+  GPW.prof = { inputs: t1 - t0, splat: t2 - t1, passes: t3 - t2, back: t4 - t3 };   // (ms; the read-back waits for the passes, so `back` holds the GPU's own time)
   GPW.ms = performance.now() - t0; GPW.t = t;
 }
 /* the rows round her back into the CPU wall's grid (gulWall.WS: every 2nd row and spoke of this one), so what sits on the wall - the

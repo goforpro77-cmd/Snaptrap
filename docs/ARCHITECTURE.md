@@ -1209,7 +1209,9 @@ The shot list is written up beat by beat in docs/STORYBOARD.md.
   `gpuRT`, `gpuTex`, `gpuPass` (RawShaderMaterial, GLSL ES 1.00 fragment body), `gpuRun` (one full-screen pass; restores the target).
 * **12e_gpu_gut.js**: a finer gullet (2 x the CPU's rows and spokes: 485 x 97 detailed, 361 x 65 PS1; one texel a vertex) whose radius per
   vertex along its own spoke is SOLVED on the GPU each frame: setup (the CPU goal radius `GUL_RK` bilinear, her drawn surface `E`), 4 passes
-  of a 45-degree dilation of her push (`Ed`), 12 Jacobi passes of a metric membrane at strides 4..1 (`rho >= E` always). Targets: the CPU
+  of a 45-degree dilation of her push (`Ed`), 4 passes smoothing her bound (`GPW_EB`: a normalised blur among the spokes she touches, holes filled, never
+  more than `GPW_TOL` 3 mm in past a sample: the stamps were pins the membrane creased over), one pass that starts the solve AT the target
+  (from the open goal 12 passes did not converge: 40 mm gaps), 11 Jacobi passes of a metric membrane at strides 4..1 (`rho >= E` always). Targets: the CPU
   goals (rings, lobes, pulses, the slam, the lens, the side chambers, the slope envelope all arrive through `GUL_RK`), pulled onto her by
   the wrap (per row `GPW.row`: weight and the tonic gap, the same clocks as gulPass). `E` is the sleeve's CPU-skinned samples of her drawn
   mesh (12a1 `slvSkin`) splatted onto the spokes round each (as round 7's slam field) + a margin (trunk/legs 0.5 x pad + 4 mm, limbs and
@@ -1223,3 +1225,16 @@ The shot list is written up beat by beat in docs/STORYBOARD.md.
 * **Read back** (`gpwBack`): the rows round her (the wrap's span + 14) are read each frame into `gulWall.WS` (every 2nd row and spoke), so the
   strands, glands, drips, collars and the checks that read WS sit on the wall as drawn. Tools: `window.__st.dbg.gpuWall.read()` returns the
   whole solved grid as a mesh (positions, outward normals, index, row centres, `mesh` for ray casts).
+* **Measured (detailed, headless)**. Slam hold 39.3-39.6 (slam_check): radial gap at her outline o50 ~30 mm (CPU ~40), wall-to-her-drawn-mesh
+  g50 ~26 mm (CPU ~39): tighter, not yet the 15 mm target. wave_check gullet, pulse 32-33 s @60 Hz: median per-frame max dihedral 83 deg,
+  1/60 frames > 100 (CPU, outside lens: 74.5 deg, 0); before the bound smoothing 107 deg, 40/62. Seek: the solve has no history of its
+  own (play vs one frame after a seek: median 0.9 mm); the large outliers are inherited from the CPU goals, which differ as much on the CPU
+  wall alone (WS up to 15-21 cm one frame after a seek). Cost: CPU side +7 ms a frame (the samples' CPU skin + splat), the passes
+  themselves are ~0.3 ms to issue; the read-back waits for the GPU (157 ms on SwiftShader: meaningless for a real GPU, where 21 passes
+  over 47k texels are well under a millisecond, but it is a synchronous stall). The CPU wall is still fully computed underneath.
+* **Open**: (1) gut_check with GPU walls: a labyrinth strand (12b `hit: 4`) 85 mm outside the tightened wall at 33 s and 3 mm at 42 s
+  (its node goes out after the tube clamp; not found yet, 12b is not this chunk's); (2) the gap target (her samples' pads + chord
+  compensation + membrane between them; next: per-spoke nearest-surface instead of padded samples); (3) cost: drop the CPU wall's fine
+  pass under the GPU one, make the read-back async (PBO + fence) or move the strands' clamp onto the GPU result; (4) the stomach.
+* **Tools**: `--walls gpu|cpu`; clip_check / wave_check / slam_check read the GPU wall back (`dbg.gpuWall.read()`); `GPW.prof` holds the
+  per-frame breakdown (inputs, splat, passes, back).

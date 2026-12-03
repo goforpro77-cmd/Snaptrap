@@ -6,6 +6,7 @@
      gpuPass(src, uniforms)          -> a RawShaderMaterial for one pass: `src` is the body of a GLSL ES 1.00 fragment shader (it gets
                                         `precision highp`, and `gl_FragCoord.xy` is the texel's centre); uniforms as in three
      gpuRun(mat, rt)                 render one pass into rt (restores the renderer's target, clear flag and viewport) */
+const GPC_RENDER = renderer.render.bind(renderer);   // (the passes call the renderer's own render: tools stub renderer.render out to save the draw)
 const GPC = { ok: null, why: "", scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad: null };
 GPC.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); GPC.quad.frustumCulled = false; GPC.scene.add(GPC.quad);
 function gpuOK() {
@@ -33,6 +34,6 @@ function gpuPass(src, uniforms) {
 function gpuRun(mat, rt) {
   const prev = renderer.getRenderTarget(), ac = renderer.autoClear, sh = renderer.shadowMap.autoUpdate;
   GPC.quad.material = mat; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;
-  renderer.setRenderTarget(rt); renderer.render(GPC.scene, GPC.cam);
+  renderer.setRenderTarget(rt); GPC_RENDER(GPC.scene, GPC.cam);
   renderer.setRenderTarget(prev); renderer.autoClear = ac; renderer.shadowMap.autoUpdate = sh;
 }
