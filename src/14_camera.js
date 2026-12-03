@@ -348,6 +348,12 @@ function followCam(dt) {
     for (let k = 0, c1 = gutClear(FC.p, t); k < 4 && c1 < 0.02; k++) {   // and a hair in from the margin, up the clearance's own slope: the operator's sway (17_game) adds up to ~1 cm
       const e = 0.01, g = new V(gutClear(_gf.copy(FC.p).setX(FC.p.x + e), t) - c1, gutClear(_gf.copy(FC.p).setY(FC.p.y + e), t) - c1, gutClear(_gf.copy(FC.p).setZ(FC.p.z + e), t) - c1);
       if (g.lengthSq() < 1e-10) break; FC.p.addScaledVector(g.normalize(), 0.02 - c1 + 0.002); c1 = gutClear(FC.p, t);
+    }    // in the chamber the analytic clearance is the rest ellipsoid; clenched, the rings crush the real wall far inside it (the lens sat 5 cm
+    // off it at 60.42 as the acid closed over her). Keep a 0.1 m ball round the lens inside the simulated wall: drawn in toward her, held
+    // over the acid (herdOver, 12a: the wall less 5 cm on 15 points of a ball)
+    if (t > T_FALL + 0.6 && herdOver(FC.p.x, FC.p.y, FC.p.z, 0.06, t) > 0) {
+      const A = _gq.copy(T); A.y = Math.max(A.y, poolYAt(t) + 0.15);
+      if (herdOver(A.x, A.y, A.z, 0.06, t) <= 0) { let lo = 0, hi = 1; for (let k = 0; k < 8; k++) { const m = (lo + hi) / 2; _gf.copy(A).lerp(FC.p, m); if (herdOver(_gf.x, _gf.y, _gf.z, 0.06, t) <= 0) lo = m; else hi = m; } FC.p.copy(A).lerp(FC.p, lo); FC.v.multiplyScalar(0.7); }
     }
   }
   // the drop: a lens still in the bottom of the gullet would look past the cardia's lip into the wall; draw it in to the tube's axis so it

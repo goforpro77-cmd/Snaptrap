@@ -614,7 +614,7 @@ const POOL_IN = MAW_LO ? 0.04 : 0.02, _pr = new V(), _pw = new V(), _bW = new V(
 /* bring a world point (the middle of something of radius ext lying in the chamber) in, level, until all of it is inside the wall on its own
    bearing from the chamber's centre (the wall below the waterline leans in, and the rugae and the crushing waves stand in past the rim) */
 const HERD_S = [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]; for (const a of [-0.58, 0.58]) for (const b of [-0.58, 0.58]) for (const c of [-0.58, 0.58]) HERD_S.push([a, b, c]);   // the middle and round it
-const herdOver = (x, y, z, ext, t) => { let need = -1; for (const [a, b, c] of HERD_S) { _pr.set(x + a * ext - STO.x, y + b * ext - STO.y, z + c * ext - STO.z); const l = _pr.length(); if (l < 1e-4) continue; stoWallAt(_pr.divideScalar(l), t, _pw); const o = l - (_pw.distanceTo(STO) - 0.035); if (o > need) need = o; } return need; };   // > 0: that far out past the wall less 3.5 cm
+const herdOver = (x, y, z, ext, t) => { let need = -1; for (const [a, b, c] of HERD_S) { _pr.set(x + a * ext - STO.x, y + b * ext - STO.y, z + c * ext - STO.z); const l = _pr.length(); if (l < 1e-4) continue; stoWallAt(_pr.divideScalar(l), t, _pw); const o = l - (_pw.distanceTo(STO) - 0.05); if (o > need) need = o; } return need; };   // > 0: that far out past the wall less 5 cm (15 points of the piece's ball: the clenched wall folds between them)
 /* returns false when there is no room for it anywhere on its level (the caller hides it: drawn under). Level, in along its own bearing
    (bisection: as the rings close round T_RISE the wall on a bearing is not monotonic, so the old fixed-step herd left pieces 0.1-0.4 m
    out); failing that, onto the pool's widest bearing (rimA: the pool's own angle; rimR its rim there); never up (the old fallback aimed at
@@ -633,7 +633,7 @@ function poolPass(t, body, flood, crush, epilogue) {
     const py = poolYAt(t), rim = poolS.rim;
     for (let j = 0; j < POOL_SEGS; j++) { const a = (j / POOL_SEGS) * Math.PI * 2; rim[j] = stoWallRadiusAtY(Math.cos(a), -Math.sin(a), py, t) - POOL_IN; }   // its rim just inside the wall (it used to stand 3 cm out through it)
     for (let j = 0; j < POOL_SEGS; j++) { const a = (j / POOL_SEGS) * Math.PI * 2, ca = Math.cos(a), sa = -Math.sin(a);   // and checked on its own bearing from the chamber's centre (the
-      const dy = py - STO.y, inR = (r) => { _pr.set(ca * r, dy, sa * r); const l = _pr.length(); stoWallAt(_pr.divideScalar(l), t, _pw); return l <= _pw.distanceTo(STO) - POOL_IN; };   // rugae can stand in past the level sample;
+      const dy = py - STO.y, mg = t <= T_CLENCH ? POOL_IN : POOL_IN + 0.025, inR = (r) => { _pr.set(ca * r, dy, sa * r); const l = _pr.length(); stoWallAt(_pr.divideScalar(l), t, _pw); return l <= _pw.distanceTo(STO) - mg; };   // rugae can stand in past the level sample;
       if (t <= T_CLENCH) { if (!inR(rim[j])) { let lo = 0.05, hi = rim[j]; for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; if (inR(m)) lo = m; else hi = m; } rim[j] = lo; } continue; }
       // clenched, the rings close in and the wall along a bearing is not monotonic (in at 0.1 m, out at 0.2, in again at 0.3): the rim is
       // where the surface first meets the wall going out from the axis (every ring of the pool's grid is then inside), down to nothing
@@ -769,7 +769,7 @@ function gutAnim(t, real) {
   const thrO = thrOpenAt(t, thrB), carO = carOpenAt(t, carB);
   setSphincter(throatRing, sbSpringTo(gutS.thrSpr, t, thrO), 0.19);
   setSphincter(cardiaRing, sbSpringTo(gutS.carSpr, t, carO), 0.2);
-  if (body) { lobesAvoid(throatRing, 0.03, cam.position); lobesAvoid(cardiaRing, 0.03, cam.position); }
+  if (body) for (let k = 0; k < 2; k++) { lobesAvoid(throatRing, 0.03, cam.position); lobesAvoid(cardiaRing, 0.05, cam.position); }   // (the cardia 5 cm: its lobes are thin discs her gear reaches past her capsules into; twice: its clearance is judged in the lobe's unit-sphere frame, so a squeezed lobe can still sit in her; the second pass sees it as squeezed: her hips were 2.4 mm in one at 49.9)
   sphUpdate(t);   // the rings as drawn, and the throat's junction (07d)
   irisAnim(t, gutS.thrSpr.x);   // the lobes give way round her (11b), and round the lens
   // light: something down here glows, and it beats; each crushing wave dims it as the walls come in

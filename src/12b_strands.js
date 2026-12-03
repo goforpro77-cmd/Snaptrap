@@ -27,6 +27,7 @@ const BT_HZ = 20;
 const strands = [];
 let strandMesh = null, beadMesh = null, strandLastT = null, strandNow = 0;
 const _sa = new V(), _sb = new V(), _sp = new V(), _sc = new V();
+const _anA = new V(), _anC = new V();   // (the stomach roots' own: stoAnchor)
 function addStrand(set, A, B, o = {}) {
   const rope = !set.startsWith("maw"), n = rope ? (o.pure && o.pure.type === "sph" ? RP_N : RP_N2) : 2 * STR_H;
   const s = { set, A, B, rope, n, L0: o.L0 || 0, slack: o.slack || 1.2, snap: o.snap || 1.9, r0: o.r0 || 0.01, col: o.col || [0.95, 0.78, 0.74], always: !!o.always, hit: o.hit || 0, rows: o.rows || null,
@@ -52,7 +53,9 @@ const sphAnchor = (k, i, face) => (out) => { const g = sphRingOf(k).ring, m = g.
 const STO_NECK = cardiaRing.position.clone().sub(STO).normalize();   // (the neck is sewn to the gullet's end as it is each frame: no web is rooted near it)
 const stoAnchor = (lon, lat) => { lat = Math.min(lat, 0.8); const dd = (l) => { const ph = 2 * Math.PI * l, th = Math.PI * (1 - lat); return new V(-Math.cos(ph) * Math.sin(th) * STO_R.x, Math.cos(th) * STO_R.y, Math.sin(ph) * Math.sin(th) * STO_R.z).normalize(); };
   let d = dd(lon); if (d.dot(STO_NECK) > 0.55) d = dd(lon + 0.5);
-  const f = (out) => stoWallAt(d, strandNow, out).lerp(STO, 0.035); f.dir = d; return f; };   // rooted on the simulated wall, just inside it
+  const f = (out) => { stoWallAt(d, strandNow, out).lerp(STO, 0.035);   // rooted on the simulated wall, just inside it; and inside the wall on its OWN bearing (clenched, the
+    _anA.subVectors(out, STO); const r = _anA.length(); if (r > 0.05) { stoWallAt(_anA.divideScalar(r), strandNow, _anC); const lim = _anC.distanceTo(STO) - 0.05; if (r > lim) out.copy(STO).addScaledVector(_anA, Math.max(0.05, lim)); }   // rings crush the wall past the material point the root rides: up to 10 webs stood out of it 59.5-60.2)
+    return out; }; f.dir = d; return f; };
 /* keep nodes from..to of a drawn strand out of what they would pass through. hit: 1 the earth, 2 the throat's wall, 3 the stomach's wall,
    4 the gullet's; all: her (margin: each node's own radius) */
 function strandCollide(s, P, k0, k1, sync, herOnly) {

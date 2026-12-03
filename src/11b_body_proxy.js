@@ -355,7 +355,7 @@ function lobesAvoid(g, margin, lens) {
     if (worst(sx0, 0) >= 0) continue;
     let sx = SPH_SX0, off = 0, fs = 1;
     if (worst(SPH_SX0, 0) >= 0) { let lo = SPH_SX0, hi = sx0; for (let k = 0; k < 9; k++) { const mid = (lo + hi) / 2; if (worst(mid, 0) >= 0) lo = mid; else hi = mid; } sx = lo; }   // as thick as it can be and still clear
-    else { let lo = 0.02, hi = 1; for (let k = 0; k < 9; k++) { const mid = (lo + hi) / 2; if (worst(SPH_SX0 * mid, 0, mid) < 0) hi = mid; else lo = mid; } fs = lo; sx = SPH_SX0 * fs; }   // no room even squeezed thin: it shrinks in place into the wall, every axis (it used to slide out through the wall, up to 0.24 m; then kept its 12 mm depth and her hips sat 2.4 mm in it at 49.9)
+    else { let lo = 0.04, hi = 1; for (let k = 0; k < 8; k++) { const mid = (lo + hi) / 2; if (worst(sx, 0, mid) < 0) hi = mid; else lo = mid; } fs = lo; }   // no room even squeezed thin: it shrinks into the wall where it is (it used to slide out through the wall, up to 0.24 m)
     const c = outer - 1.06 * sx + off; m.scale.x = sx; m.position.x = ux * c; m.position.z = uz * c;
     if (fs < 1) { m.scale.y = sy * fs * 0.55; m.scale.z = sz * fs * 0.7; }
     else if (sx < sx0) { const f = Math.max(0.55, Math.sqrt(sx / sx0)); m.scale.y = sy * f; m.scale.z = sz * Math.max(0.7, f); }   // (squeezed thin, a pad is lower and narrower too: a thin disc still reached her)
