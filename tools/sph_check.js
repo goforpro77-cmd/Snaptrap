@@ -62,7 +62,7 @@ const q = (arr, f) => { if (!arr.length) return NaN; const s = [...arr].sort((x,
     console.log(`  summary: bites on her trunk ${sum.bitesOnTrunk}: median lip->core gap ${sum.biteMedC.toFixed(1)} mm, cov30 ${(sum.biteCovC * 100).toFixed(0)}%;  every frame on her trunk: ${sum.allMedC.toFixed(1)} mm, ${(sum.allCovC * 100).toFixed(0)}%;  max squash ${(sum.maxSq * 100).toFixed(1)}%;  twist ${sum.twist[0].toFixed(0)}..${sum.twist[1].toFixed(0)} deg;  min lip->her ${sum.minAll.toFixed(1)} mm`);
     { const env = rows.filter((r) => r.env > 0), mi = env.reduce((m, r) => (r.into < m.into ? r : m), { into: 1e9, t: null });   // (round 8)
       console.log(`  drawn mesh into her: frames < 0 mm ${env.filter((r) => r.into < 0).length} / ${env.length}, < 4 mm ${env.filter((r) => r.into < 4).length}, nearest ${mi.into.toFixed(1)} mm at ${mi.t}`); }
-    if (flags.rows) for (const r of rows) console.log(`   ${r.t.toFixed(3)} env ${r.env.toFixed(2)} chew ${r.bite.toFixed(2)} sq ${r.sqS.toFixed(3)}/${r.sqP.toFixed(3)} tw ${(r.tw * 57.3).toFixed(0)} med ${r.medC.toFixed(0)} cov ${(r.covC * 100).toFixed(0)} flat ${r.flat} trunk ${r.trunk ? 1 : 0}`);
+    if (flags.rows) for (const r of rows) console.log(`   ${r.t.toFixed(3)} env ${r.env.toFixed(2)} chew ${r.bite.toFixed(2)} sq ${r.sqS.toFixed(3)}/${r.sqP.toFixed(3)} tw ${(r.tw * 57.3).toFixed(0)} med ${r.medC.toFixed(0)} cov ${(r.covC * 100).toFixed(0)} flat ${r.flat} trunk ${r.trunk ? 1 : 0} into ${r.into.toFixed(1)}`);
     out.rings[k] = { sum, rows };
   }
   if (opt.ring !== 'thr') {   // the fall

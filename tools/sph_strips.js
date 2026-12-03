@@ -6,6 +6,7 @@
      below  (cardia) a lens in the stomach --down m straight below the ring's middle (and a little off it), looking up into the cardia, walls drawn:
             the opening as she drops through
      up     (throat) a lens in the funnel above the throat looking down into it, walls drawn
+     ax     a lens --down m down the ring's own axis looking back up it (the cardia from the stomach side of the tube's mouth)
      dir    the directed lens as the film has it; fol  the follow lens (round 8)
    --nochar 1: her hidden in the shot (to see the ring's own shape)
    --sph lobes|classic: the Sphincters setting (localStorage snaptrap-sph) for the run (round 8)
@@ -34,6 +35,7 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
       if (cam === 'cut') { const x = new THREE.Vector3(1, 0, 0).applyQuaternion(g.quaternion), z = new THREE.Vector3(0, 0, 1).applyQuaternion(g.quaternion), az = o.az * Math.PI / 180;
         c.position.copy(ctr).addScaledVector(x, Math.cos(az) * o.dist).addScaledVector(z, Math.sin(az) * o.dist).addScaledVector(ax, o.up); c.up.copy(ax); c.lookAt(ctr); }
       else if (cam === 'below') { const x = new THREE.Vector3(1, 0, 0).applyQuaternion(g.quaternion); c.position.copy(ctr).add(new THREE.Vector3(0, -o.down, 0)).addScaledVector(x, o.side); c.up.copy(x); c.lookAt(ctr); }
+      else if (cam === 'ax') { const x = new THREE.Vector3(1, 0, 0).applyQuaternion(g.quaternion); c.position.copy(ctr).addScaledVector(ax, -o.down).addScaledVector(x, o.side * 0.25); c.up.copy(x); c.lookAt(ctr); }   // (round 8: down the ring's own axis, looking back up it: the cardia from the stomach side)
       else if (cam === 'dir' || cam === 'fol') { /* the scene's own lens as stepTo placed it (directed or follow) */ }
       else { c.position.copy(ctr).addScaledVector(ax, o.down); c.up.set(0, 0, 1); c.lookAt(ctr); }
       c.updateMatrixWorld(); c.updateProjectionMatrix();
