@@ -1022,8 +1022,12 @@ pool, fernGroups and logMesh).
   rows. She falls straight down out of a nearly level tube, through its floor between the ring and the end; gulPass's clamp pushes
   each vertex "out past every part of her on its spoke", and the floor's downward spokes cross her whole body, so the tube's floor hangs
   up to 0.74 m below STO_TOP round her (rest ~0.11 m) and springs back over ~0.1 s at 51.3-51.4. Fix needs either a capped / wrapped
-  clamp for the rows past the cardia ring during the drop (gulPass: peristalsis session's area) or the ring's axis turned down at the
-  end so she leaves through the mouth, not the floor.
+  clamp for the rows past the cardia ring during the drop, or the ring's axis turned down at the end so she leaves through the mouth,
+  not the floor. Tried and reverted in round 7: parting the last 0.3-0.9 m of the tube sideways (level, square to the tube) instead
+  of down. With a tight margin it cut the hood at 50.8-51.0 from ~0.6 to ~0.3 m but put her knee 4-29 mm through the end rings;
+  with a 4 cm margin and the neck's sewn end rings left alone it was clip-safe there but no longer reduced the hood (the drawn
+  mesh's last two rows hang with her whatever the clamp does: their driver is still to be found) and her ear went 17 mm through
+  at 50.65. Also tried: rounding the stomach neck's elbow during the drop (no visible change: it is not the neck).
 * Tools: `tools/sph_strips.js` (consecutive-frame strips from lenses fixed to a ring: `cut` = only her and the collars, `below` = in
   the stomach looking up at the cardia, `up` = above the throat), `tools/herm_check.js` (her progress clock per frame: peak speed,
   acceleration and lurches), `tools/sph_check.js --thr0 / --car0` (start a ring's window earlier, e.g. the throat's first slide).

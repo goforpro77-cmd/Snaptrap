@@ -10279,25 +10279,6 @@ function gulFlesh(t) {
   }
   WS.set(FP, o0);
 }
-/* round 7, the cardia from below: she drops straight down out of a nearly level tube, through its floor between the ring and the end, and
-   the clamp pushed each floor vertex out past her along its spoke: down her whole body, so the floor hung up to 0.74 m into the stomach
-   round her as a hood (the "lip" seen from below) and sprang back as she landed. While the ring lets her go (gulMouthW, pure in t) the
-   last GUL_MOUTH_M of the tube PARTS instead (her body lies along that much of it as it drops her): each vertex the clamp would push
-   goes sideways, level and square to the tube (the floor splits like lips, each half to its own side), until it is clear of her, blended in from the spoke's push; whatever is still in her margin after the blend is moved on the
-   same way. PM keeps a hair so the flesh pass holds it exactly (never in her). As she leaves, the spring (gulFlesh) brings it home. */
-const GUL_MOUTH_PAD = 0.04, GUL_MOUTH_M = 0.9,   // (PAD: the parted lips stand this much further off her than the clamp's margin: the faces between them crossed her knee)
-  GUL_MOUTH_R = Math.round(GUL_SEGF * (1 - GUL_MOUTH_M / GUL_LEN));
-const gulMouthW = (t) => escapeAt !== null ? 0 : sm(T_FALL - 0.35, T_FALL - 0.1, t) * (1 - sm(T_SPLASH + 0.05, T_SPLASH + 0.45, t));
-function gulMouthPart(W, vi, o, cx, cy, cz, push, w) {
-  const WS = W.WS, x0 = WS[o], y0 = WS[o + 1], z0 = WS[o + 2], d = hyp3(x0 - cx, y0 - cy, z0 - cz) || 1, T = gulF.T, r = (vi / W.colsF) | 0, j = vi - r * W.colsF;
-  let sx0 = -T[r * 3 + 2], sz0 = T[r * 3]; const sl = Math.hypot(sx0, sz0) || 1; sx0 /= sl; sz0 /= sl;   // (level, square to the tube)
-  const side = (x0 - cx) * sx0 + (z0 - cz) * sz0, sg = Math.abs(side) > 0.01 ? Math.sign(side) : (j < (W.colsF - 1) / 2 ? 1 : -1), ux = sx0 * sg, uz = sz0 * sg;
-  let hxp = x0, hzp = z0; for (let k = 0; k < 40 && bodySD(hxp, y0, hzp) < GUL_MG + GUL_MOUTH_PAD; k++) { hxp += ux * 0.02; hzp += uz * 0.02; }   // level, off her fall line, until clear
-  const sx = x0 + (x0 - cx) / d * push, sy = y0 + (y0 - cy) / d * push, sz = z0 + (z0 - cz) / d * push;                          // where the spoke's push had it
-  let x = lerp(sx, hxp, w), y = lerp(sy, y0, w), z = lerp(sz, hzp, w);
-  for (let k = 0; k < 40 && bodySD(x, y, z) < GUL_MG + GUL_MOUTH_PAD; k++) { x += ux * 0.01; z += uz * 0.01; }
-  WS[o] = x; WS[o + 1] = y; WS[o + 2] = z; W.PM[vi] = 1e-5;
-}
 /* the rings round the lens stay open: fully within GUL_LENS_R of it (as before), then easing back onto the wall's own over GUL_LENS_F (a
    smootherstep in the distance). It was a plateau that dropped to nothing on the first ring past 0.45 m: a contraction wave reaching the
    lens stood as a cliff one ring wide (a 0.4 m ring next to a 0.12 m one), sharp edges and a jolt on every frame the lens moved a ring */
@@ -10354,14 +10335,12 @@ function gulPass(t, write) {
         for (let j = per - 1; j >= 0; j--) { const a = RK[b + (j + 1) % per], q = a + sC * a; if (q < RK[b + j]) RK[b + j] = q; } }
       RK[b + per] = RK[b]; }
     for (let v = 0; v < W.nF; v++) if (RK[v] < PR[v]) RK[v] = PR[v]; }
-  const mPart = near ? gulMouthW(t) : 0;
   for (let i = 0; i < rows; i++) {
     const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], nr = W.nodeRow[i] * CC;
     for (let j = 0; j < cols; j++) {
       const vi = i * cols + j, o = vi * 3, rk = RK[vi], e = GUL_MR[vi]; let push = 0;
       if (e > 0) { const kq = e * kq0, nd = nr + W.nodeCol[j]; if (kq > mx[nd]) mx[nd] = kq; sx[nd] += kq; ct[nd]++; if (e > rk) { push = e - rk; if (i < r0) r0 = i; r1 = i; } }   // the wall goes out past every part of her on its spoke from the centre line
       const f = rk * iR; PM[vi] = push; WS[o] = cx + (base[o] - cx) * f; WS[o + 1] = cy + (base[o + 1] - cy) * f; WS[o + 2] = cz + (base[o + 2] - cz) * f;
-      if (push > 0 && mPart > 0 && i >= GUL_MOUTH_R && i < rows - 3) gulMouthPart(W, vi, o, cx, cy, cz, push, mPart);   // (round 7: the mouth parts round her as she drops, 12a gulMouthPart)
     }
   }
   sbNeedEnd(W, 0.6);
