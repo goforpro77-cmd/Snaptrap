@@ -1036,3 +1036,13 @@ pool, fernGroups and logMesh).
   the paint (`GUL_LS`). The goals' smooth travelling Gaussians are now a soft base (0.14 deep, was 0.3).
 * `tools/slam_check.js`: per play frame, the outline gap (o25/o50/o75, share within 5 / 15 mm), the old vertex-to-mesh gap, the wall's
   mean radius over her trunk / legs and the least ring behind her and their per-frame change, her `sqS`, her hips' step.
+* Measured at the end (final build): clip_check full 0 bad steps on both sets; seek_test OK both; gut_check detailed all inside, PS1 one
+  strand 12 mm out at t = 42 (the same in the round-6 build: 12.2 mm); cam_lens directed and --follow clear on both sets. wave_check
+  gullet 25.3-42.9 at 30 fps x 0.75: max 116.9 -> 116.5 deg, p95 95.4 -> 97.3, median 76.3 -> 79.9, frames > 100 deg 17 -> 22 (five of
+  them the slam's crush, 39.3-39.84). gutAnim median (clip_check, detailed, same load) 8.8 -> 9.1 ms. Slam (slam_check, 39.2-39.75, outline
+  gap): detailed median ~100 -> 35-42 mm, 25th pct ~67 -> 15-18 mm; PS1 ~113 -> 56-68 mm, 25th pct ~80 -> 30-34 mm.
+* **Open**: (1) the lobes at the depth that passes wave_check (0.06 + 0.035) barely read from outside (docs/img/r7/peri7/wave32_*); the
+  deep version (0.13 + 0.17, pow 1.6) read as discrete swelling rings (wave32_out_deeplobes_rejected.jpg) but put ~350 frames over 100 deg:
+  readable lobes need more spokes than the tube's 24 / 20 (the sleeve's 48 / 36, or a lobe mesh of their own). (2) The slam's contact is
+  ~4 cm from her drawn body at the median, not 5 mm (see above). (3) From the directed lens the crush closes partly over her (it is the
+  slam's point, but she is mostly hidden for ~1 s of the hit-stop).
