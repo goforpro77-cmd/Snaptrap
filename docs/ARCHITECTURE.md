@@ -1031,3 +1031,45 @@ pool, fernGroups and logMesh).
 * Tools: `tools/sph_strips.js` (consecutive-frame strips from lenses fixed to a ring: `cut` = only her and the collars, `below` = in
   the stomach looking up at the cardia, `up` = above the throat), `tools/herm_check.js` (her progress clock per frame: peak speed,
   acceleration and lurches), `tools/sph_check.js --thr0 / --car0` (start a ring's window earlier, e.g. the throat's first slide).
+
+## Round 7 (session "peri7"): the slam lands; the peristalsis as lobed muscle rings
+* **The slam** (10_pose `slamSt` / `slamHit` / `slamGrind` / `slamRip`, `SLAM_IN` 0.1, `SLAM_HOLD` 0.5, `SLAM_V` 3.6 m/s): an accelerating
+  attack (u^2: fastest on the impact frame, `T_SLAM`), a grinding hold (a fading 9 Hz shudder, then a slow grind), easing out over 0.35 s
+  into the choke. It was nothing but the wrap going from half to full: `gulSq` was 0 at the slam and the walls stood ~0.1 m off her. Now
+  `gulSq` takes `slamSt` (so the light, the drift, the face and the sound read it), `gulWrap` is fully home, 12a `gulGoals` closes the
+  stretch round her (`m - 0.15`, 0.8 m wide) and the ring behind her head (`m - 0.95`), the shock runs out along the tube both ways
+  (`slamRip`: a crest and a weaker trough at 3.6 m/s, fading over 0.3 s; the cage rings after it), and the ring between the lens and her
+  may close to 0.58 (was held at 0.8: you see it come down). Her pose (`gulletStages`, the slam block): the breath driven out, arms jolted
+  and pinned together over her head, head snapped down, back curled, knees forced up, shaking in the hold, trunk crushed (`sqS` / `sqP`
+  to `SQ_MAX`); `reliefM`'s drive on down the tube is faster (most of it in the first 0.1 s). 16c `SLAM_BLACK` 0.035 -> 0.008: the cut
+  to black was ~0.8 s on screen (the hit-stop) and hid the impact; now a ~0.18 s blink between the walls rushing in and the crush.
+* **Contact off her drawn surface** (12a `gulTight` = `slamSt`, `gulTightField`, `GUL_TX`): her capsules stand 3-8 cm off her flanks and
+  back (round, on an oval trunk), so a wall on the proxy never looks as if it is on her. While `gulTight` > 0 each ring's spoke exits are
+  taken from the sleeve's CPU-skinned samples (12a1 `slvSkin`, with the sleeve off too): per sample its two rows and spokes take
+  rho cos(dtheta) / cos(half a spoke) + a pad (trunk, thighs, shins: half the sample's pad + `GUL_TMG` 2 / 5 mm; arms, head, feet,
+  gear: the whole pad + 8 mm; the tail + 10 mm), never past the capsules' own exit; the clamp's push-out to the proxy is skipped on those rows. Only rows
+  within 1.3 m of her (the coil's other run passes ~1.1 m away). Measured (tools/slam_check.js, detailed, play-stepped): the radial gap at
+  her outline (wall radius less her outermost trunk/leg vertex per ring and spoke) at the hold, median 125 -> ~35 mm, 25th pct 100 -> ~15
+  mm, cells within 15 mm 0 -> ~25 %. Not the 5 mm asked: the 24 / 20 spokes cannot follow her outline (a spoke next to an arm or the tail
+  is held out with it, and the dilation round each ring falls away at `GUL_DROP` a spoke); a finer wall over her (the sleeve) is the way there.
+* **Lobed peristalsis** (12a `gulLobes`, `gulLobeEnv`, `GUL_LA` / `GUL_LS`): rings of `GUL_LN` 6 plump lobes fixed to the tube every
+  `GUL_LAM` (= `SLV_LAM`, the sleeve's bands, ~0.2 m), staggered ring to ring. A ring fires as one of the travelling waves reaches it
+  (front at `GUL_LV` 0.852 m/s, each wave its own strength, `gulWaveStr`) or as the pump works her through it (`ringAt`: the grip and the
+  push ring, so her stick-slip stays in sync), and the slam fires all the rings round her. `gulLobeEnv(tau)`: a swell ahead (displaced
+  volume, -0.13), the lobes inflate over 0.2 s, clamp and hold to 0.36 s, sag through rest (-0.14) and settle by 1.5 s; while a ring is in,
+  its crest rolls a little down the tube. Applied per fine vertex in `gulPass` (the cage has only 8 columns): ring-wide depth `GUL_LD` (0.06) +
+  `GUL_LL` (0.035) x a cosine lobe (deeper - 0.1 + 0.1, or a pow-1.6 lobe - read better from outside but failed wave_check: on 24 / 20
+  spokes a lobe is 4 spokes, a polygon), faded out within ~1.1 m of the lens, x the along-tube cos^2 (half-width 0.85 `GUL_LAM`, so neighbouring rings blend); crests lit and creases dark in
+  the paint (`GUL_LS`). The goals' smooth travelling Gaussians are now a soft base (0.14 deep, was 0.3).
+* `tools/slam_check.js`: per play frame, the outline gap (o25/o50/o75, share within 5 / 15 mm), the old vertex-to-mesh gap, the wall's
+  mean radius over her trunk / legs and the least ring behind her and their per-frame change, her `sqS`, her hips' step.
+* Measured at the end (final build): clip_check full 0 bad steps on both sets; seek_test OK both; gut_check detailed all inside, PS1 one
+  strand 12 mm out at t = 42 (the same in the round-6 build: 12.2 mm); cam_lens directed and --follow clear on both sets. wave_check
+  gullet 25.3-42.9 at 30 fps x 0.75: max 116.9 -> 116.5 deg, p95 95.4 -> 97.3, median 76.3 -> 79.9, frames > 100 deg 17 -> 22 (five of
+  them the slam's crush, 39.3-39.84). gutAnim median (clip_check, detailed, same load) 8.8 -> 9.1 ms. Slam (slam_check, 39.2-39.75, outline
+  gap): detailed median ~100 -> 35-42 mm, 25th pct ~67 -> 15-18 mm; PS1 ~113 -> 56-68 mm, 25th pct ~80 -> 30-34 mm.
+* **Open**: (1) the lobes at the depth that passes wave_check (0.06 + 0.035) barely read from outside (docs/img/r7/peri7/wave32_*); the
+  deep version (0.13 + 0.17, pow 1.6) read as discrete swelling rings (wave32_out_deeplobes_rejected.jpg) but put ~350 frames over 100 deg:
+  readable lobes need more spokes than the tube's 24 / 20 (the sleeve's 48 / 36, or a lobe mesh of their own). (2) The slam's contact is
+  ~4 cm from her drawn body at the median, not 5 mm (see above). (3) From the directed lens the crush closes partly over her (it is the
+  slam's point, but she is mostly hidden for ~1 s of the hit-stop).
