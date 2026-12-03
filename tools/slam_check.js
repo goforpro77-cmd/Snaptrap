@@ -17,11 +17,13 @@ const PAGE = `(() => {
   const meshes = []; D.char.traverse((o) => { if (o.isMesh) meshes.push(o); });
   const vis = (o) => { for (let q = o; q; q = q.parent) { if (!q.visible) return false; if (q === D.char) return true; } return true; };
   const tmp = new V(), v0 = new V(), acc = new V(), M4 = THREE.Matrix4;
-  function herVerts() { const P = [];
+  const RR = D.R, TB = new Set([RR.pelvis, RR.spine, RR.pouch, RR.coatF, RR.coatB]); for (const L of [RR.legL, RR.legR]) for (const k of ['hp', 'kn', 'ft', 'ankle']) if (L && L[k]) TB.add(L[k]);
+  let TLV = [];   // her trunk / leg vertices (dominant bone), filled by herVerts
+  function herVerts() { const P = []; TLV = [];
     for (const m of meshes) { if (!vis(m)) continue; const pos = m.geometry.attributes.position;
       if (m.isSkinnedMesh) { const sk = m.skeleton, si = m.geometry.attributes.skinIndex.array, sw = m.geometry.attributes.skinWeight.array;
         const M = sk.bones.map((bn, i) => new M4().multiplyMatrices(m.matrixWorld, m.bindMatrixInverse).multiply(bn.matrixWorld).multiply(sk.boneInverses[i]).multiply(m.bindMatrix));
-        for (let i = 0; i < pos.count; i++) { v0.fromBufferAttribute(pos, i); acc.set(0, 0, 0); for (let k = 0; k < 4; k++) { const w = sw[i * 4 + k]; if (w > 0) acc.addScaledVector(tmp.copy(v0).applyMatrix4(M[si[i * 4 + k]]), w); } P.push(acc.x, acc.y, acc.z); } }
+        for (let i = 0; i < pos.count; i++) { v0.fromBufferAttribute(pos, i); acc.set(0, 0, 0); let bw = -1, bb = 0; for (let k = 0; k < 4; k++) { const w = sw[i * 4 + k]; if (w > bw) { bw = w; bb = si[i * 4 + k]; } if (w > 0) acc.addScaledVector(tmp.copy(v0).applyMatrix4(M[si[i * 4 + k]]), w); } P.push(acc.x, acc.y, acc.z); if (TB.has(sk.bones[bb])) TLV.push(acc.x, acc.y, acc.z); } }
       else for (let i = 0; i < pos.count; i++) { tmp.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); P.push(tmp.x, tmp.y, tmp.z); } }
     return P; }
   const CELL = 0.05, key = (x, y, z) => (x + 4096) * 67108864 + (y + 4096) * 8192 + (z + 4096);
@@ -45,6 +47,19 @@ const PAGE = `(() => {
         if (Math.abs(um - m) < 0.9) { let bi = -1, bd = 0.08; for (let i = 0; i < BP.n; i++) { const d = capSD(i, x, y, z); if (d < bd) { bd = d; bi = i; } }
           if (bi >= 0 && TL.has(BP.part[bi])) { gaps.push(near(x, y, z)); pgs.push(bd); } } }
       ra /= cols - 1; if (inT) { sT += ra; nT++; } if (inL) { sL += ra; nL++; } if (inB && rmin < rB) rB = rmin; }
+    // the radial gap at her outline: per ring and spoke cell over her trunk / legs, the wall's radius on that spoke less her outermost
+    // trunk / leg vertex in the cell (projected onto the spoke)
+    { const OR = new Map(), per = cols - 1, GT = G.gulF.T, r0 = Math.max(0, Math.floor((m - 0.8) / L * (rowsF - 1))), r1 = Math.min(rowsF - 1, Math.ceil((m + 1.0) / L * (rowsF - 1)));
+      for (let q = 0; q < TLV.length; q += 3) { const px = TLV[q], py = TLV[q + 1], pz = TLV[q + 2]; let i = -1;
+        for (let rr = r0; rr <= r1; rr++) { const d = (px - GC[rr * 3]) * GT[rr * 3] + (py - GC[rr * 3 + 1]) * GT[rr * 3 + 1] + (pz - GC[rr * 3 + 2]) * GT[rr * 3 + 2]; if (d < 0) { i = rr - 1; break; } }
+        if (i < r0) continue;
+        for (let rr = i; rr <= i + 1; rr++) { const cx = GC[rr * 3], cy = GC[rr * 3 + 1], cz = GC[rr * 3 + 2], tx = GT[rr * 3], ty = GT[rr * 3 + 1], tz = GT[rr * 3 + 2];
+          let vx = px - cx, vy = py - cy, vz = pz - cz; const dd = vx * tx + vy * ty + vz * tz; vx -= dd * tx; vy -= dd * ty; vz -= dd * tz;
+          let bj = -1, bc = 0.966; for (let j = 0; j < per; j++) { const o = (rr * cols + j) * 3, wx = P[o] - cx, wy = P[o + 1] - cy, wz = P[o + 2] - cz, wl = Math.hypot(wx, wy, wz) || 1, vl = Math.hypot(vx, vy, vz) || 1, c = (wx * vx + wy * vy + wz * vz) / wl / vl; if (c > bc) { bc = c; bj = j; } }
+          if (bj < 0) continue; const o = (rr * cols + bj) * 3, wl = Math.hypot(P[o] - cx, P[o + 1] - cy, P[o + 2] - cz), pr = ((P[o] - cx) * vx + (P[o + 1] - cy) * vy + (P[o + 2] - cz) * vz) / wl, key = rr * 64 + bj;
+          const e = OR.get(key); if (!e || pr > e[0]) OR.set(key, [pr, wl]); } }
+      const og = [...OR.values()].map(([pr, wl]) => wl - pr).sort((a, b) => a - b), oc = (f) => og.length ? +(1000 * og[Math.min(og.length - 1, Math.floor(f * og.length))]).toFixed(1) : null;
+      r.on = og.length; r.o25 = oc(0.25); r.o50 = oc(0.5); r.o75 = oc(0.75); r.f5 = og.length ? +(og.filter((g) => g <= 0.005).length / og.length).toFixed(2) : null; r.f15 = og.length ? +(og.filter((g) => g <= 0.015).length / og.length).toFixed(2) : null; }
     gaps.sort((a, b) => a - b); const pc = (f) => gaps.length ? +(1000 * gaps[Math.min(gaps.length - 1, Math.floor(f * gaps.length))]).toFixed(1) : null;
     pgs.sort((a, b) => a - b); r.p50 = pgs.length ? +(1000 * pgs[pgs.length >> 1]).toFixed(1) : null; r.n = gaps.length; r.g25 = pc(0.25); r.g50 = pc(0.5); r.g75 = pc(0.75); r.rT = nT ? +(sT / nT).toFixed(4) : null; r.rL = nL ? +(sL / nL).toFixed(4) : null; r.rB = +rB.toFixed(4);
     const Pz = D.pose(t); r.sqS = +(Pz.sqS || 0).toFixed(3); r.sqP = +(Pz.sqP || 0).toFixed(3);
@@ -70,7 +85,7 @@ const PAGE = `(() => {
     s.stepTo(t); window.__sl.at(); let f = 0;
     while (t < t1) { const dt = 1 / fps * speed * D.slowAt(t); t += dt; s.stepTo(t); const r = window.__sl.at(); r.f = ++f; out.push(r); }
     return out; }, [t0, t1, fps, speed, +opt.pre]);
-  const cols = ['f', 't', 'm', 'sq', 'sqS', 'n', 'g25', 'g50', 'g75', 'p50', 'rT', 'dT', 'rL', 'dL', 'rB', 'dB', 'hip'];
+  const cols = ['f', 't', 'm', 'sq', 'sqS', 'on', 'o25', 'o50', 'o75', 'f5', 'f15', 'g50', 'p50', 'rT', 'dT', 'rL', 'dL', 'rB', 'dB', 'hip'];
   console.log(cols.join('\t'));
   let last = null; for (const r of rows) { const key = r.t.toFixed(3); if (last !== null && rows.length > 200 && Math.abs(r.t - last) < 0.004) continue; last = r.t; console.log(cols.map((c) => r[c] === undefined || r[c] === null ? '-' : r[c]).join('\t')); }
   if (opt.json) fs.writeFileSync(opt.json, JSON.stringify(rows));

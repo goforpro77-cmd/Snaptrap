@@ -180,7 +180,7 @@ function gulGoals(tt, g) {
   for (let r = 0, i = 0; r < CR; r++) {
     const um = r / (CR - 1) * L;
     let k = 0.95 - 0.07 * Math.sin(um * 8.9 + tt * 1.5);
-    for (let w = 0; w < GUL_NW; w++) { const ph = (tt * 0.852 + w * L / GUL_NW) % L; k -= 0.3 * Math.exp(-Math.pow((um - ph) / 0.256, 2)); }
+    for (let w = 0; w < GUL_NW; w++) { const ph = (tt * GUL_LV + w * L / GUL_NW) % L; k -= 0.14 * Math.exp(-Math.pow((um - ph + 0.1) / 0.3, 2)); }   // (round 7: a soft base under the lobed rings, gulLobes)
     k -= 0.44 * hug * Math.exp(-Math.pow((um - (m - 0.43)) / 0.3, 2));
     k -= 0.14 * hug * Math.exp(-Math.pow((um - m) / 0.6, 2));
     k -= 0.17 * ahead * sm(m + 0.3, m + 0.85, um);
@@ -200,6 +200,38 @@ function gulGoals(tt, g) {
     const kOpen = 0.8 - 0.22 * sl;                                                                   // (the slam's ring may close part way between the lens and her: you see it come down)
     if (mCam >= 0 && k < kOpen) k += (kOpen - k) * mcW * sst((um - Math.min(mCam, m)) / 0.3 + 0.5) * sst((Math.max(mCam, m) - um) / 0.3 + 0.5);   // nor between it and her (soft-edged, and faded in as the lens comes near the tube's middle)
     for (let c = 0; c < CC; c++, i++) g[i] = k + 0.02 * Math.sin(c * 2.4 + um * 2.1 + tt * 2.7);
+  }
+}
+/* round 7, the peristalsis as discrete muscle: rings of GUL_LN plump lobes fixed to the tube every GUL_LAM (the sleeve's bands, SLV_LAM),
+   each ring's lobes staggered against the next ring's. A ring fires when a wave reaches it (gulGoals' travelling waves: the front at
+   ph, ~0.85 m/s) or the pump works her through it (ringAt: the grip at her and the push ring behind her, so her stick-slip stays in sync):
+   gulLobeEnv(tau), tau s since the front reached the ring: the flesh ahead swells first (displaced volume), the lobes inflate (build),
+   clamp and hold, then sag back with a little follow-through and overshoot (out past rest) before they settle. Each wave has its own
+   strength (beat to beat). While a ring is in, its crest also rolls a little down the tube (an everting torus, not a standing pinch).
+   Per fine row: GUL_LA the ring's contraction (-0.15..1), GUL_LO its crest's offset down the tube; gulPass shapes each vertex from it. */
+const GUL_LAM = SLV_LAM, GUL_LN = 6, GUL_LD = 0.06, GUL_LL = 0.035, GUL_LV = 0.852;   // ring spacing, lobes per ring, ring-wide depth, the lobes' extra depth (x the radius), the waves' speed
+const GUL_LA = new Float32Array(gulWall.rowsF), GUL_LS = new Float32Array(gulWall.nF);   // per row: the ring's contraction; per fine vertex: its lobe share (the paint)
+function gulLobeEnv(tau) {
+  if (tau < -0.4 || tau > 1.5) return 0;
+  if (tau < 0) return -0.13 * Math.sin(Math.PI * (tau + 0.4) / 0.4) ** 2;                            // the swell ahead of it
+  if (tau < 0.2) return sst(tau / 0.2) - 0.13 * (1 - sst(tau / 0.08));                                 // the lobes inflate (from the swell)
+  if (tau < 0.36) return 1;                                                                            // clamped, held
+  if (tau < 0.8) { const u = (tau - 0.36) / 0.44; return 1 - 1.14 * sst(u); }                          // they sag, through rest a little
+  return -0.14 * (1 - sst((tau - 0.8) / 0.7));                                                         // and settle back
+}
+const gulWaveStr = (n) => 0.7 + 0.3 * (0.5 + 0.5 * Math.sin(n * 12.9898 + 4.1) * Math.cos(n * 3.7));   // beat to beat
+function gulLobes(tt, mHer) {
+  const rows = gulWall.rowsF, L = GUL_LEN, on = sm(T_GULP + 0.3, T_GULP + 0.9, tt) * (1 - sm(T_FALL - 0.2, T_FALL + 0.4, tt));
+  for (let i = 0; i < rows; i++) {
+    const um = i / (rows - 1) * L, kr = Math.round(um / GUL_LAM), uk = kr * GUL_LAM; let a = 0, neg = 0;
+    if (on > 0) {
+      for (let w = 0; w < GUL_NW; w++) { const x = tt * GUL_LV + w * L / GUL_NW, ph = x % L, n = Math.floor(x / L) * GUL_NW + w; let d = ph - uk; if (d < -0.5 * L) d += L;
+        const e = gulLobeEnv(d / GUL_LV) * gulWaveStr(n); if (e > a) a = e; if (e < neg) neg = e; }
+      const ra = ringAt(tt, uk); if (ra > a) a = ra;                                                   // (the pump's own rings: the grip at her and the push behind her)
+      const sl = slamSt(tt); if (sl > 0) a = Math.max(a, sl * Math.exp(-Math.pow((uk - (mHer - 0.2)) / 0.9, 2)));
+      a = (a > 0 ? a : neg) * on;
+    }
+    GUL_LA[i] = a;
   }
 }
 /* the gullet's fine grid: skin, sculpt (rings bunch and folds deepen where it contracts), clamp out past her */
@@ -252,20 +284,20 @@ function gulFlesh(t) {
    sleeve's CPU-skinned samples, 12a1 slvSkin: the outermost vertex per cell, octant and bone; half their pad) instead of the round capsules,
    which stand 3-8 cm off her flanks and back: the wall lands on her to a few mm. Per sample its two nearest rows and spokes take
    rho cos(dTheta) / cos(half a spoke) (the chord between two spokes still clears it), + GUL_TMG. GUL_TX per fine vertex (0: no sample) */
-const GUL_TMG = MAW_LO ? 0.005 : 0.002, GUL_TX = new Float32Array(gulWall.nF), GUL_TK = new Uint8Array(gulWall.nF), GUL_TF = { t: null, a: 0, b: -1, cls: null };
-// which samples are her trunk and legs (skinned, their main bone the pelvis, spine, pouch, shirt panels or a leg's): only those take the wall
-// in; a spoke any other sample of her lands on (head, ears, hair, arms, hands, tail, gear) keeps the capsules' exit
+const GUL_TMG = MAW_LO ? 0.005 : 0.002, GUL_TX = new Float32Array(gulWall.nF), GUL_TF = { t: null, a: 0, b: -1, cls: null };
+// which samples are her trunk and legs (skinned, their main bone the pelvis, spine, pouch, shirt panels, a thigh or shin): those take the
+// wall in to half their pad; the rest of her (head, ears, hair, arms, hands, feet, gear) keeps its whole pad + 8 mm, the tail + 10 mm
 function gulTightCls() { const SM = SLV_SM, c = new Uint8Array(SM.n), B = new Set([R.pelvis, R.spine, R.pouch, R.coatF, R.coatB]);
-  for (const L of [R.legL, R.legR]) if (L) for (const k of ["hp", "kn", "ft", "ankle"]) if (L[k]) B.add(L[k]);
+  for (const L of [R.legL, R.legR]) if (L) for (const k of ["hp", "kn"]) if (L[k]) B.add(L[k]);   // (her feet / boots: the whole pad, like her arms)
   for (const E of SM.list) { if (!E.sk) continue; const bones = E.m.skeleton.bones;
-    for (let q = 0; q < E.k; q++) { let bb = 0, bw = -1; for (let f = 0; f < 4; f++) if (E.bW[q * 4 + f] > bw) { bw = E.bW[q * 4 + f]; bb = E.bI[q * 4 + f]; } if (B.has(bones[bb]) && bw > 0.6) c[E.o + q] = 1; } }
+    for (let q = 0; q < E.k; q++) { let bb = 0, bw = -1; for (let f = 0; f < 4; f++) if (E.bW[q * 4 + f] > bw) { bw = E.bW[q * 4 + f]; bb = E.bI[q * 4 + f]; } if (B.has(bones[bb]) && bw > 0.6) c[E.o + q] = 1; else if (R.tail && R.tail.includes(bones[bb])) c[E.o + q] = 2; } }
   return c; }
 const gulTight = (t) => slamSt(t);
 gulWall.TX = GUL_TX; gulWall.TF = GUL_TF;   // (tools: tools/slam_check.js)
 function gulTightField(t, a, b) {
   if (GUL_TF.t === t && GUL_TF.a === a && GUL_TF.b === b) return; GUL_TF.t = t; GUL_TF.a = a; GUL_TF.b = b;
   const W = gulWall, cols = W.colsF, per = cols - 1, base = W.base, GC = gulF.C, GT = gulF.T, iR = 1 / GUL_R, ch = 1 / Math.cos(Math.PI / per), TX = GUL_TX;
-  TX.fill(0, a * cols, (b + 1) * cols); GUL_TK.fill(0, a * cols, (b + 1) * cols); slvSkin(); const SM = SLV_SM, P = SM.P, K = SM.K, PAD = SM.PAD, n = SM.n;
+  TX.fill(0, a * cols, (b + 1) * cols); slvSkin(); const SM = SLV_SM, P = SM.P, K = SM.K, PAD = SM.PAD, n = SM.n;
   if (!GUL_TF.cls || GUL_TF.cls.length !== n) GUL_TF.cls = gulTightCls(); const CL = GUL_TF.cls;
   for (let q = 0; q < n; q++) { if (K[q] < 0) continue; const px = P[q * 3], py = P[q * 3 + 1], pz = P[q * 3 + 2];
     let i = -1, dPrev = 0; for (let r = a; r <= b; r++) { const d = (px - GC[r * 3]) * GT[r * 3] + (py - GC[r * 3 + 1]) * GT[r * 3 + 1] + (pz - GC[r * 3 + 2]) * GT[r * 3 + 2]; if (d < 0) { i = r - 1; break; } dPrev = d; }
@@ -275,8 +307,7 @@ function gulTightField(t, a, b) {
       const o0 = r * cols * 3, ex = (base[o0] - cx) * iR, ey = (base[o0 + 1] - cy) * iR, ez = (base[o0 + 2] - cz) * iR, o1 = o0 + 3, fx = (base[o1] - cx) * iR, fy = (base[o1 + 1] - cy) * iR, fz = (base[o1 + 2] - cz) * iR;
       const bx = ty * ez - tz * ey, by = tz * ex - tx * ez, bz = tx * ey - ty * ex, sg = fx * bx + fy * by + fz * bz >= 0 ? 1 : -1;   // (which way round the spokes run)
       let th = Math.atan2(sg * (vx * bx + vy * by + vz * bz), vx * ex + vy * ey + vz * ez); if (th < 0) th += 2 * Math.PI;
-      const fj = th / (2 * Math.PI) * per, j0 = Math.floor(fj), e = 0.5 * PAD[q] + GUL_TMG;
-      if (!CL[q]) { for (let j = j0 - 1; j <= j0 + 2; j++) GUL_TK[r * cols + (j + per) % per] = 1; continue; }
+      const fj = th / (2 * Math.PI) * per, j0 = Math.floor(fj), e = CL[q] === 1 ? 0.5 * PAD[q] + GUL_TMG : PAD[q] + GUL_TMG + (CL[q] === 2 ? 0.01 : 0.008);   // (her thin parts - ears, tail, fingers - keep their whole pad and more)
       for (let j = j0; j <= j0 + 1; j++) { const jj = j % per, da = (fj - j) * 2 * Math.PI / per, x = rho * Math.cos(da) * ch + e, v = r * cols + jj; if (x > TX[v]) TX[v] = x; } }
   }
   for (let r = a; r <= b; r++) TX[r * cols + per] = TX[r * cols];
@@ -295,8 +326,12 @@ function gulPass(t, write) {
   const tau = near && !sF ? gulTight(t) : 0;   // (the slam: onto her drawn surface, not her capsules)
   if (tau > 0) { const hm = herM(t), ra = Math.max(0, Math.floor((hm - 1.3) / GUL_LEN * (rows - 1))), rb = Math.min(rows - 1, Math.ceil((hm + 1.3) / GUL_LEN * (rows - 1)));   // (her own stretch: the coil's other run passes ~1.1 m away)
     let a = -1, b = -1; for (let i = ra; i <= rb; i++) if (NLR[i]) { if (a < 0) a = i; b = i; } if (a >= 0) gulTightField(t, Math.max(ra, a - 1), Math.min(rb, b + 1)); }
+  if (near) gulLobes(t, herM(t)); else GUL_LA.fill(0);
   for (let i = 0; i < rows; i++) {
     const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], dc = hyp3(cx - cp.x, cy - cp.y, cz - cp.z), kLens = gulLensK(dc, iR); if (dc < 1) { if (i < l0) l0 = i; l1 = i; }
+    // the lobed ring this row belongs to: its along-tube profile (cos^2, the crest rolled down the tube while it is in), its lobes' phase
+    const um = i / (rows - 1) * GUL_LEN, kr = Math.round(um / GUL_LAM), la = GUL_LA[i], roll = la > 0 ? 0.22 * GUL_LAM * la : 0, dk = (um - kr * GUL_LAM - roll) / (0.85 * GUL_LAM);
+    const lb = Math.abs(dk) < 1 ? Math.cos(dk * Math.PI / 2) ** 2 : 0, lph = (kr & 1) * Math.PI / GUL_LN + 0.35 * Math.sin(kr * 1.7), lA = la * lb * sst((dc - GUL_LENS_R) / (GUL_LENS_F + 0.3));   // (not round the lens: it keeps the tube open there)
     const sk = sF && NLR[i] && slvGulFull(t, i / (rows - 1) * GUL_LEN); if (write) SLV_SKIP[i] = sk ? 1 : 0;
     const nL = NLR[i] && !sk ? capsAcrossPlane(cx, cy, cz, GT[i * 3], GT[i * 3 + 1], GT[i * 3 + 2], GUL_MG + 0.05) : 0;   // the capsules that cross this ring's plane (not on a ring the contact sleeve wholly covers: 12a1 lays the skin there)
     // the contact surface: where each spoke leaves her (+ GUL_MG), dilated round the ring (a spoke that misses her, between her legs or past
@@ -305,7 +340,7 @@ function gulPass(t, write) {
     const wr = nL ? wrap0 * sm(0, 4, i) * sm(0, 6, rows - 1 - i) * sst((dc - GUL_LENS_R) / 0.3) : 0;   // (eased off toward the lens over 0.3 m: it used to switch off on the first ring within reach, a step in the wall)
     if (nL) {
       for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3; EX[j] = bodyRayExitList(nL, cx, cy, cz, (base[o] - cx) * iR, (base[o + 1] - cy) * iR, (base[o + 2] - cz) * iR, GUL_MG, GUL_R + WALL_SLACK, 0); }
-      if (tau > 0) for (let j = 0; j < cols - 1; j++) { const x = GUL_TX[i * cols + j]; if (x > 0 && EX[j] > 0 && !GUL_TK[i * cols + j] && GUL_TF.a <= i && i <= GUL_TF.b) EX[j] = lerp(EX[j], Math.min(x, EX[j]), tau); }
+      if (tau > 0) for (let j = 0; j < cols - 1; j++) { const x = GUL_TX[i * cols + j]; if (x > 0 && EX[j] > 0 && GUL_TF.a <= i && i <= GUL_TF.b) EX[j] = lerp(EX[j], Math.min(x, EX[j]), tau); }
       EX[cols - 1] = EX[0];
       if (wr > 0) { const per = cols - 1, EW = GUL_EW; for (let j = 0; j < per; j++) { let m = EX[j], dm = EX[j] > 0 ? 0 : 9; for (let d = 1; d <= 6; d++) { const ea = EX[(j + d) % per], eb = EX[(j - d + per) % per], q = Math.max(ea, eb) - GUL_DROP * d; if (q > m) m = q; if (dm > d && (ea > 0 || eb > 0)) dm = d; } EY[j] = m;
           EW[j] = 1 - sst((dm - 2.5) / 3.5); }                              // (how much of the wrap a spoke takes: all of it within 2.5 spokes of one that meets her, none 6 out)
@@ -320,6 +355,8 @@ function gulPass(t, write) {
       const contr = k < 1.15 ? 1 - k : -0.15;
       const pk = PK[vi];                                                     // a side chamber's sac: out past the tube, never wrapped onto her
       let kk = k * (1 - 0.075 * RG[vi] - (0.03 + 0.11 * contr) * FD[vi]) * (1 + lw * LU[vi]) * (1 + pk * (0.75 + 0.25 * k));   // (no lumps on the rings round her: contact as before)
+      if (lA !== 0) { const th = j / (cols - 1) * 2 * Math.PI, lo = 0.5 + 0.5 * Math.cos(GUL_LN * th + lph);   // a lobe: plump, creased between
+        kk *= 1 - lA * (GUL_LD + GUL_LL * lo) * (1 - Math.min(1, 2.5 * pk)); GUL_LS[vi] = Math.max(0, lA) * (lo - 0.45); } else GUL_LS[vi] = 0;
       if (nL && wr > 0 && EY[j] > 0 && EY[j] < GUL_R * kk) kk -= wr * GUL_EW[j] * (1 - Math.min(1, 2.5 * pk)) * (kk - EY[j] * iR);   // in onto her: it wraps her
       GUL_MR[vi] = nL && EX[j] > 0 ? EX[j] : 0; RK[vi] = GUL_R * kk; PR[vi] = Math.max(Math.min(fl, GUL_R * kk), pk > 0 ? GUL_R * kk * Math.min(1, 3 * pk) : 0);
     }
@@ -372,7 +409,7 @@ function gulPass(t, write) {
   const ca = gullet.geometry.attributes.color.array, sub = W.sub;          // crests lit, creases dark, deeper as it squeezes
   for (let r = 0, q = 0; r < W.rows; r++) for (let c = 0; c < W.cols; c++, q += 3) {
     const vi = r * sub * cols + c * sub, k = KF[vi], contr = k < 1.15 ? 1 - k : -0.15, fd = FD[vi];
-    const sh = Math.min(1.08, 0.38 + 0.3 * RG[vi] + (0.22 + 0.55 * contr) * fd) * (1 - 0.35 * contr * (1 - fd)) * (1 - 0.55 * Math.min(1, PK[vi] * 1.3)) * SLV_GSH[vi];   // (the sleeve's bands, 12a1)
+    const sh = Math.min(1.08, 0.38 + 0.3 * RG[vi] + (0.22 + 0.55 * contr) * fd) * (1 - 0.35 * contr * (1 - fd)) * (1 - 0.55 * Math.min(1, PK[vi] * 1.3)) * SLV_GSH[vi] * (1 + 0.45 * GUL_LS[vi]);   // (the sleeve's bands, 12a1; the lobes' crests lit, their creases dark)
     const tn = gulF.tint; ca[q] = sh * tn[q]; ca[q + 1] = sh * (0.92 + 0.08 * fd) * tn[q + 1]; ca[q + 2] = sh * tn[q + 2];
   }
   gullet.geometry.attributes.color.needsUpdate = true;
