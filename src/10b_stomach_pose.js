@@ -21,12 +21,12 @@ function stoWave(tt, lat) {
   const ph = tau % STO_CP; return ph < STO_BUILD ? sst(ph / STO_BUILD) : ph < STO_BUILD + STO_HOLD ? 1 : 1 - sst((ph - STO_BUILD - STO_HOLD) / STO_REL);
 }
 /* round 9: every third wave (from the second) is a hard clench: one side of the chamber clamps harder and shoves her across it (along
-   +-side, one way then the other) STO_SHOVE m into the far wall (the wall gives round her: its clamp), held through the hold, and she
+   -side) STO_SHOVE m into the far wall (the wall gives round her: its clamp), held through the hold, and she
    drifts back over 0.6 s as it lets go. 0 in steady mode. Returns the shove along `side` (m); stoShoveHard(t) 0..1 a hard one in progress */
 const STO_SHOVE = 0.09;
 function stoShoveRaw(t) { if (!PULSE_HIT) return [0, 0]; const tau = t - STO_C0 - 0.125 + STO_BUILD; if (tau <= 0) return [0, 0]; let v = 0, h = 0;
   for (let k = 0; k < 2; k++) { const n = Math.floor(tau / STO_CP) - k; if (n < 0 || n % 3 !== 1) continue; const x = tau - n * STO_CP;
-    const e = sst((x + 0.03) / 0.2) * (x < STO_BUILD + STO_HOLD ? 1 : 1 - sst((x - STO_BUILD - STO_HOLD) / 0.6)), sg = (n / 3 | 0) % 2 ? -1 : 1;
+    const e = sst((x + 0.03) / 0.2) * (x < STO_BUILD + STO_HOLD ? 1 : 1 - sst((x - STO_BUILD - STO_HOLD) / 0.6)), sg = -1;   // (always toward -side: shoved the other way, the wall that followed her in came past the pool's rim, 17-26 mm)
     v += sg * e * STO_SHOVE * (0.85 + 0.3 * (0.5 + 0.5 * Math.sin(n * 2.7))); h = Math.max(h, x < STO_BUILD + STO_HOLD + 0.1 ? e : 0); }
   const env = stoCrushEnv(t); return [v * env, h * env]; }
 const stoShove = (t) => stoShoveRaw(t)[0], stoShoveHard = (t) => stoShoveRaw(t)[1];

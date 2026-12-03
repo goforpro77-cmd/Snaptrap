@@ -202,7 +202,7 @@ function gulGoals(tt, g) {
     k -= (0.36 + 0.14 * ring) * Math.max(sq * (1 - 0.5 * pz), gs * pzQ) * Math.exp(-Math.pow((um - mc) / wq, 2));
     k -= 0.24 * drv * hug * (1 - 0.5 * pz) * Math.exp(-Math.pow((um - (m - 0.51)) / 0.3, 2));                          // the ring behind her drives her on
     if (wvA > 0) k -= 0.3 * wvA * wvK * (1 - pz) * Math.exp(-Math.pow((um - wvU) / 0.21, 2));                      // the pump's push ring running down onto her
-    if (pz > 0) k -= 0.42 * pulseRing(tt, um);                                                         // round 9: the pulse's ring coming down at her, hitting, rolling down her
+    if (pz > 0) k -= 0.3 * pulseRing(tt, um);                                                         // round 9: the pulse's ring coming down at her, hitting, rolling down her
     k -= 0.035 * gb * Math.exp(-Math.pow((um - m) / 1.28, 2));
     k -= (0.38 + 0.06 * gb) * Math.exp(-Math.pow((um - VALVE_M) / VALVE_W, 2));                          // the valve's collar: a standing ring of muscle
     k -= 0.42 * chS * Math.exp(-Math.pow((um - m) / 0.9, 2)) + 0.12 * Math.exp(-Math.pow((um - CHOKE_M) / 0.35, 2));   // the choke: it shuts on all of her
@@ -369,7 +369,7 @@ function gulPass(t, write) {
     // her side, falls away from its neighbours' at GUL_DROP a column), so the wall lies on her silhouette without its chords cutting into her.
     // Not where the lens is (that ring stays open round it), and faded off at the tube's two open ends
     const wr = nL ? wrap0 * sm(0, 4, i) * sm(0, 6, rows - 1 - i) * sst((dc - GUL_LENS_R) / 0.3) : 0;
-    const pRg = nL && pzW > 0 ? Math.min(1, 1.4 * pulseRing(t, um)) : 0, gapR = nL && pzW > 0 ? PULSE_TON * pzW * (1 - Math.max(pRg, pAll)) : 0;   // (pRg: under the ring it clamps onto her exits themselves, not their drape)   // (eased off toward the lens over 0.3 m: it used to switch off on the first ring within reach, a step in the wall)
+    const pRg = nL && pzW > 0 ? Math.min(1, 1.4 * pulseRing(t, um)) : 0, gapR = nL && pzW > 0 ? PULSE_TON * pzW * (1 - Math.max(pRg, pAll)) : 0;   // (pRg: under the ring it clamps most of the way from her drape onto her exits; all the way, her drawn head stood past its capsule there: 8 cm through at 35.3)   // (eased off toward the lens over 0.3 m: it used to switch off on the first ring within reach, a step in the wall)
     if (nL) {
       for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3; EX[j] = bodyRayExitList(nL, cx, cy, cz, (base[o] - cx) * iR, (base[o + 1] - cy) * iR, (base[o + 2] - cz) * iR, GUL_MG, GUL_R + WALL_SLACK, 0); }
       if (tau > 0) for (let j = 0; j < cols - 1; j++) { const x = GUL_TX[i * cols + j]; if (x > 0 && EX[j] > 0 && GUL_TF.a <= i && i <= GUL_TF.b) EX[j] = lerp(EX[j], Math.min(x, EX[j]), tau); }
@@ -391,7 +391,7 @@ function gulPass(t, write) {
       if (lOn) { const th = j / (cols - 1) * 2 * Math.PI; let dd = 0, ls = 0;   // a lobe: plump, creased between
         for (let q = 0; q < 3; q++) { const a = GUL_LQ[q]; if (a === 0) continue; const lo = gulLobeAt(GUL_LN * th + GUL_LP[q]); dd += a * (GUL_LD + GUL_LL * lo); if (a > 0) ls += a * (lo - 0.45); }
         kk *= 1 - dd * (1 - Math.min(1, 2.5 * pk)); GUL_LS[vi] = ls; } else GUL_LS[vi] = 0;
-      if (nL && wr > 0 && EY[j] > 0) { const T = (pRg > 0 && EX[j] > 0 ? lerp(EY[j], EX[j] - 0.02, pRg) : EY[j]) + gapR; if (T < GUL_R * kk) kk -= wr * GUL_EW[j] * (1 - Math.min(1, 2.5 * pk)) * (kk - T * iR);   // in onto her: it wraps her
+      if (nL && wr > 0 && EY[j] > 0) { const T = (pRg > 0 && EX[j] > 0 ? lerp(EY[j], EX[j], 0.6 * pRg) : EY[j]) + gapR; if (T < GUL_R * kk) kk -= wr * GUL_EW[j] * (1 - Math.min(1, 2.5 * pk)) * (kk - T * iR);   // in onto her: it wraps her
         else if (gapR > 0) kk += wr * GUL_EW[j] * (1 - Math.min(1, 2.5 * pk)) * (T * iR - kk); }                                         // (round 9: or, held in on her, back off her to the tonic gap)
       GUL_MR[vi] = nL && EX[j] > 0 ? EX[j] : 0; RK[vi] = GUL_R * kk; PR[vi] = Math.max(Math.min(fl, GUL_R * kk), pk > 0 ? GUL_R * kk * Math.min(1, 3 * pk) : 0);
     }

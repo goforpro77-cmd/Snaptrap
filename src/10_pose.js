@@ -438,7 +438,7 @@ const gulDrive = (t) => { let d = pulse(T_SHOVE - 0.05, 0.9, t) + 0.8 * pulse(T_
                       across the tube (gulletUp x tangent) / up it (gulletUp), x: s since the mark, hard: 0..1 a hard hit in progress }
      pulseRing(t, um) the ring's contraction 0..1 at um metres down the tube (a x s under its gaussian, PULSE_W) */
 const PULSE_HIT = (() => { try { return localStorage.getItem("snaptrap-pulse") !== "steady"; } catch (e) { return true; } })();
-const PULSE_TON = 0.022, PULSE_V = 1.8, PULSE_W = 0.3, PULSE_IN = 0.1, PULSE_OUT = 0.26, PULSE_BACK = 0.6;
+const PULSE_ROOM = 0.15, PULSE_TON = 0.022, PULSE_V = 1.8, PULSE_W = 0.3, PULSE_IN = 0.1, PULSE_OUT = 0.26, PULSE_BACK = 0.6;
 let PULSE_LIST = null;
 function pulseList() {
   if (PULSE_LIST) return PULSE_LIST; const L = [], fr = (x) => x - Math.floor(x), hs = (n, k) => fr(Math.sin(n * 12.9898 + k * 78.233) * 43758.5453);
@@ -451,11 +451,11 @@ function pulseList() {
     const hard = major && (k % 3 === 1 || hs(k, 4) > 0.85) ? 1 : 0;
     const s = !major ? 0.3 + 0.1 * h1 : hard ? 1 : 0.68 + 0.2 * h2, Lg = major ? 0.42 + 0.2 * h2 + 0.08 * hard : 0.14;
     const side = k % 2 === 0 ? 1 : -1, ph = side * (Math.PI / 2) + 0.6 * (h3 - 0.5);   // (across the tube, one side then the other)
-    const D = hard ? 0.11 + 0.04 * h3 : major ? 0.02 + 0.015 * h3 : 0;   // (asked: 5-12 cm where she lands; herContain and the wall take ~a third of it back)
+    const D = hard ? 0.085 + 0.03 * h3 : major ? 0.02 + 0.012 * h3 : 0;   // (asked: 5-12 cm; pulsePose takes less of it where she already lies off the centre line that way)
     L.push({ M: m, L: Lg, s, hard, ph, D }); }
   return (PULSE_LIST = L);
 }
-const pulseZone = (t) => PULSE_HIT ? sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.1, t) * (1 - sm(T_SPHINCTER - 0.3, T_SPHINCTER + 0.1, t)) * (1 - slamSt(t)) * (1 - chokeSt(t)) : 0;
+const pulseZone = (t) => PULSE_HIT ? sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.1, t) * (1 - sm(T_SPHINCTER - 0.3, T_SPHINCTER + 0.1, t)) * (1 - slamSt(t)) * (1 - chokeSt(t)) * (1 - reliefSlack(t)) : 0;   // (not in the relief: the walls are slack there anyway)
 const PULSE_R = { t: null, e: 0, a: 0, s: 0, off: 0, sx: 0, sy: 0, x: 0, hard: 0 };
 function pulseAt(t) {
   const R = PULSE_R; if (R.t === t) return R; R.t = t; R.e = 0; R.a = 0; R.s = 0; R.off = 0.6; R.sx = 0; R.sy = 0; R.x = 9; R.hard = 0;
@@ -467,7 +467,7 @@ function pulseAt(t) {
     else if (x < 0) { const u = sst((x + PULSE_IN) / PULSE_IN); a = lerp(0.65, 1, u); e = u; off = 0.6; }                     // it hits: slams onto her
     else if (x < h.L) { const u = x / h.L; a = e = 1 - 0.1 * sst(u) + 0.05 * Math.sin(2 * Math.PI * 7 * x) * (1 - u); off = 0.6 - 0.7 * u; }   // lingers, grinding, rolling down her
     else { const u = sst((x - h.L) / PULSE_OUT); a = e = (1 - u) * 0.9; off = -0.1 - 1.4 * (x - h.L); }                    // rolls on past and lets go
-    const sh = h.D > 0 ? sst((x + 0.06) / 0.16) * (x < h.L ? 1 : 1 - sst((x - h.L) / (PULSE_OUT + PULSE_BACK))) : 0;   // the shove, and her drift back
+    const sh = h.D > 0 ? sst((x + 0.08) / 0.3) * (x < h.L ? 1 : 1 - sst((x - h.L) / (PULSE_OUT + PULSE_BACK))) : 0;   // the shove, and her drift back
     R.sx += h.D * sh * Math.sin(h.ph); R.sy += h.D * sh * Math.cos(h.ph);
     if (a * h.s > R.a * R.s) { R.a = a; R.e = e; R.s = h.s; R.off = off; R.x = x; }
     if (h.hard) R.hard = Math.max(R.hard, e); }
@@ -642,7 +642,12 @@ const pocketSt = (t) => sm(T_POCKET + 0.25, T_POCKET + 0.55, t) * (1 - sm(ductBe
 const _pbn = new V();
 function pulsePose(P, t, tn, gu) {
   const R = pulseAt(t); if (R.e <= 0 && R.sx === 0 && R.sy === 0) return;
-  _pbn.crossVectors(tn, gu).normalize(); P.hip.addScaledVector(_pbn, R.sx).addScaledVector(gu, R.sy);
+  _pbn.crossVectors(tn, gu).normalize();
+  // (the tube has room for her to be thrown ~15 cm off its middle: where she already lies off it toward the shove, less of the shove lands;
+  // at 35.3 a 14 cm shove on top of her own lean put her head through the wall in front of the lens and creased it, 179 deg)
+  const pt = gulletCurve.getPointAt(herS(t)), oa = (P.hip.x - pt.x) * _pbn.x + (P.hip.y - pt.y) * _pbn.y + (P.hip.z - pt.z) * _pbn.z, ou = (P.hip.x - pt.x) * gu.x + (P.hip.y - pt.y) * gu.y + (P.hip.z - pt.z) * gu.z;
+  const room = (o, d) => d * o > 0 ? d * clamp(1 - Math.abs(o) / PULSE_ROOM, 0, 1) : d;
+  P.hip.addScaledVector(_pbn, room(oa, R.sx)).addScaledVector(gu, room(ou, R.sy));
   const e = R.e * R.s, hd = R.hard, sd = Math.hypot(R.sx, R.sy) > 1e-4 ? Math.sign(R.sx || 1) : 0, sw = clamp(Math.abs(R.sx) / 0.1, 0, 1), hit = R.x > -0.02 ? Math.exp(-Math.max(0, R.x) / 0.08) * e : 0;
   P.mouth = lerp(P.mouth, 0.62, 0.55 * hit + 0.25 * e); P.squint = Math.max(P.squint, 0.35 + 0.6 * e); P.spine += 0.1 * e + 0.12 * hit; P.headX += 0.12 * e + 0.2 * hit;
   for (const a of [P.lSh, P.rSh]) a[1] *= 1 - 0.35 * e;
