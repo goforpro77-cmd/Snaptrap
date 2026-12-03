@@ -22,6 +22,7 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: path.join(__dirname, 'vendor/three-r128.min.js'), contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
   if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
+  if (opt.wave) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-wave', m); } catch (e) {} }, opt.wave);   // (--wave deep|lobes|classic: the gullet's wave, 12a)
   await p.goto('file://' + path.resolve(opt.html), { waitUntil: 'domcontentloaded', timeout: 240000 }); await p.waitForFunction(() => window.__st && window.__st.dbg, null, { timeout: 240000 }); await p.waitForTimeout(1000);
   await p.evaluate(`(() => { const s = window.__st; s.start('play'); s.S.hand = 0; s.play(false); document.querySelectorAll('details.panel').forEach((d) => d.open = false); document.body.classList.add('clean'); s.follow(false); s.cine(); document.querySelectorAll('body *').forEach((e) => { e.style.visibility = e.tagName === 'CANVAS' ? 'visible' : 'hidden'; }); })()`);   // (only the canvas: no titles, subtitles or panels)
   await p.evaluate(`(() => { const d = window.__st.dbg, THREE = d.THREE, r0 = d.renderer.render.bind(d.renderer), SPH = window.__sph;
