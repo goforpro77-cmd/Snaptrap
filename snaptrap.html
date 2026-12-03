@@ -9461,7 +9461,8 @@ function slvLay(gap, own, matCol) {
 /* the sleeve is not drawn where it lies on the wall (every corner of a quad with its presence under SLV_SHOW): the wall is drawn there
    (slvGulHide hides the tube's quads from SLV_HIDE up, so the two overlap by a sliver at the rim). Where it goes over onto the wall round
    the hood and the lens its rows fold over each other; drawn, those were 170-180 deg creases. SLV_SQ: 1 per quad not drawn (tools) */
-const SLV_SHOW = 0.02, SLV_SQ = new Uint8Array((SLV_NR - 1) * SLV_NT); let SLV_SI0 = null;
+const SLV_SHOW = 0,   // (OFF: 0.02 hid the folds but opened holes to the outside round the follow lens - laid at the wall's radius on ITS bearing the sleeve is not on the drawn wall there)
+  SLV_SQ = new Uint8Array((SLV_NR - 1) * SLV_NT); let SLV_SI0 = null;
 function slvShow() {
   const idx = slvMesh.geometry.index, I = idx.array, PW = SLV.PW, NC = SLV_NC; if (!SLV_SI0) SLV_SI0 = I.slice();
   for (let r = 0; r < SLV_NR - 1; r++) for (let j = 0; j < SLV_NT; j++) { const q = r * SLV_NT + j, o = q * 6, v = r * NC + j, h = Math.max(PW[v], PW[v + 1], PW[v + NC], PW[v + NC + 1]) < SLV_SHOW ? 1 : 0;
