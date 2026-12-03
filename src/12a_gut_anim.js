@@ -654,7 +654,8 @@ function stoPass(t, write) {
         if (STO_EA[vi] > rT) rT = STO_EA[vi] + (STO_EA[vi] > ex + 0.02 ? STO_EAL : STO_EAM);   // (a wider berth where it is a limb that holds it off, not her trunk: the clamp threw it off each flailing arm)                       // and never in past any of her (her flailing limbs: the clamp would throw it back out each frame)
         return rT < k * rest ? -(k * rest - rT) : 0; };
       if (wr > 0 && EY[vi] < 1e8) off = wr * wOff(EY[vi], STO_EX[vi]);
-      if (wr > 0 && pkH > 0 && STO_EYH[vi] < 1e8) off = lerp(off, wr * wOff(STO_EYH[vi], Math.max(STO_EX[vi], STO_EXH[vi])), pkH);   // (round 10: the peak closes over her head and shoulders)
+      if (wr > 0 && pkH > 0 && STO_EYH[vi] < 1e8) { const dl = hyp3(x * sc.x * k - lx, y * sc.y * k - ly, z * sc.z * k - lz);   // (not near the lens: the lens pocket and the wrap fought there, shards)
+        const pw = pkH * sm(0.55, 1.0, dl); if (pw > 0) off = lerp(off, wr * wOff(STO_EYH[vi], Math.max(STO_EX[vi], STO_EXH[vi])), pw); }   // (round 10: the peak closes over her head and shoulders)
       if (wrapOn && STO_EA[vi] > 0) { const ea = STO_EA[vi] + (STO_EA[vi] > STO_EX[vi] + 0.02 ? STO_EAL : STO_EAM); if (k * rest + off < ea) off = ea - k * rest; }   // (and where the crushing wave itself would bring it in past her or a coil on her, it eases back out)
       const ws = seal ? SW[vi] : 0;
       if (ws > 0) { let rT = SE[vi] + stoSealGap(t, lat); const ux = x * sc.x / rest, uy = y * sc.y / rest, uz = z * sc.z / rest, sl = lx * ux + ly * uy + lz * uz;   // the seal: onto her drawn surface + the gap
