@@ -166,12 +166,12 @@ function sphCollarUpdate(S, open) {
    half a lobe (packed between the lip's like bricks), that ROLL: on her side (s > 0, up the tube) each swells up out of the wall and rolls
    toward the hole until it merges into the lip's lobe; on the far side lobes roll out of the lip and away, shrinking (an everting torus,
    a conveyor round her). Phase CW.ph (the pump's surge clock and the first slide's lurches), lagging round the ring so the lobes swell
-   in sequence. On a bite the lip's lobes inflate onto her. Each lobe's height above the face is an ellipsoid cap (1 - rho^2)^BLB_EXP of its
+   in sequence. On a bite the lip's lobes inflate onto her. Each lobe's height above the face is an ellipsoid cap (1 - rho^2)^0.75 of its
    footprint, the union is the max (deep creases between bulbs, darkened in the vertex colour), creases at the lip recess back toward the
    wall (more when shut: a star of creases round a dark hole). Never past the wall (r <= the wall's radius at that point), never into her
    or the lens (each vertex near her is pulled back toward the face, then the wall, until BLB_MG clear) */
-const BLB_SA = LOOK.ps1 ? 4 : 12, BLB_NR = LOOK.ps1 ? 15 : 37, BLB_LIP = LOOK.ps1 ? 0.04 : 0.045, BLB_FACE = LOOK.ps1 ? 0.045 : 0.05, BLB_HL = 0.5, BLB_HF = 0.34,
-  BLB_RB = 2, BLB_EXP = 0.55, BLB_CR = 0.012, BLB_CRS = 0.028, BLB_LAG = 0.6, BLB_MG = 0.008;
+const BLB_SA = LOOK.ps1 ? 4 : 10, BLB_NR = LOOK.ps1 ? 15 : 31, BLB_LIP = LOOK.ps1 ? 0.04 : 0.045, BLB_FACE = LOOK.ps1 ? 0.045 : 0.05, BLB_HL = 0.5, BLB_HF = 0.34,
+  BLB_RB = 2, BLB_CR = 0.012, BLB_CRS = 0.028, BLB_LAG = 1, BLB_MG = 0.008, BLB_W = 0.62;   // (BLB_LAG: whole turns of the swell sequence round the ring, so it is seamless; BLB_W: a lobe's half-width in lobe spacings, > 0.5: neighbours overlap, the crease between is a deep U, not a knife fold)
 const bulbMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a6a6a, map: gulletTex, bumpMap: gulletBump, bumpScale: 0.004, side: THREE.DoubleSide, specular: 0x2a1818, shininess: 120, vertexColors: true }),
   { vein: gutVeinMask, rep: [1 / 3, 2 / GUL_TILE_V], veinCol: 0xb02838, veinBase: 0.03, rimCol: 0x701628, rim: 0.3 });
 function sphBulbMesh(C) {
@@ -184,9 +184,8 @@ function sphBulbMesh(C) {
   C.bulb = { mesh, NB, NR, cr: new Float32Array((C.NA + 1) * COL_NP), cy: new Float32Array((C.NA + 1) * COL_NP) };
   return C.bulb;
 }
-const _bp = [0, 0], BLB_TU = 0.5 * COL_TU, BLB_TV = 0.5 * COL_TV;          // (the lining's tile twice the collar's: the bulbs read as smooth volumes, not scales)
-const _crm = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3); };
-const _bcap = (du, ds, w, h) => { const q = (du / w) * (du / w) + (ds / h) * (ds / h); return q < 1 ? Math.pow(1 - q, BLB_EXP) : 0; };
+const _p75 = (x) => { const r = Math.sqrt(x); return r * Math.sqrt(r); };   // x^0.75: each lobe's cap (1 - rho^2)^0.75
+const BLB_TU = 0.5 * COL_TU, BLB_TV = 0.5 * COL_TV;          // (the lining's tile twice the collar's: the bulbs read as smooth volumes, not scales)
 function sphBulbUpdate(S, C, near, lensNear, open) {
   const B = C.bulb || sphBulbMesh(C), mesh = B.mesh, g = S.ring; mesh.position.copy(C.mesh.position); mesh.quaternion.copy(C.mesh.quaternion); C.mesh.visible = false; mesh.visible = g.visible; if (!g.visible) return;
   const NA = C.NA, NP = COL_NP, n = C.n, NB = B.NB, NR = B.NR, CP = C.mesh.geometry.attributes.position.array, CR = B.cr, CY = B.cy, RW = C.rw;
@@ -194,40 +193,54 @@ function sphBulbUpdate(S, C, near, lensNear, open) {
   const geo = mesh.geometry, Q = geo.attributes.position.array, COLr = geo.attributes.color.array, UV = geo.attributes.uv.array;
   const shut = 1 - sm(0.05, 0.3, open), ra = CW.lb || 0, bite = CW.bite, ph = CW.ph, bx = BP.box, lens = cam.position;
   const M = mesh.matrixWorld.elements; mesh.updateMatrixWorld();
-  const wx = (x, y, z) => M[0] * x + M[4] * y + M[8] * z + M[12], wy = (x, y, z) => M[1] * x + M[5] * y + M[9] * z + M[13], wz = (x, y, z) => M[2] * x + M[6] * y + M[10] * z + M[14];
-  const bad = (ca, sa, r, y) => { const x = ca * r, z = sa * r, px = wx(x, y, z), py = wy(x, y, z), pz = wz(x, y, z);
-    if (lensNear && Math.hypot(px - lens.x, py - lens.y, pz - lens.z) < LOBE_LENS) return true;
-    if (!near || px < bx[0] - 0.03 || px > bx[3] + 0.03 || py < bx[1] - 0.03 || py > bx[4] + 0.03 || pz < bx[2] - 0.03 || pz > bx[5] + 0.03) return false;
-    return bodySD(px, py, pz) < BLB_MG; };
   const AL0 = BLB_LIP * (1 + 0.45 * sm(0.3, 0.9, bite)), AF = BLB_FACE * (0.55 + 0.45 * ra), rec = lerp(BLB_CR * (1 - sm(0.2, 0.8, ra)), BLB_CRS, shut);   // (while it has her the creases stay shallow: it grips her all round)
+  // the collar's profile on the fine rows, per collar column, once a frame (Catmull-Rom along the profile, its tangent analytic): the fine
+  // columns only lerp between two of these
+  const T = B.tab || (B.tab = { r: new Float32Array((NA + 1) * NR), y: new Float32Array((NA + 1) * NR), w: new Float32Array((NA + 1) * NR), tr: new Float32Array((NA + 1) * NR), ty: new Float32Array((NA + 1) * NR),
+    k0: new Int32Array(NR), km: new Int32Array(NR), kp: new Int32Array(NR), f: new Float32Array(NR), s: new Float32Array(NR), edge: new Float32Array(NR), rw: new Float32Array(NR), sh: new Float32Array(NR) });
+  if (!T.ready) { for (let k = 0; k < NR; k++) { const kc = k * (NP - 1) / (NR - 1), k0 = Math.min(NP - 2, Math.floor(kc)); T.k0[k] = k0; T.f[k] = kc - k0; T.km[k] = Math.max(0, k0 - 1); T.kp[k] = Math.min(NP - 1, k0 + 2);
+      const s = T.s[k] = 1 - 2 * k / (NR - 1); T.edge[k] = sm(1, 0.8, Math.abs(s)); T.rw[k] = sm(0.9, 0.3, Math.abs(s)); T.sh[k] = sm(0, 0.2, Math.abs(s)) * Math.sign(s); } T.ready = true; }
+  for (let c = 0; c <= NA; c++) { const cb = c * NP;
+    for (let k = 0; k < NR; k++) { const t = T.f[k], t2 = t * t, t3 = t2 * t, i0 = cb + T.km[k], i1 = cb + T.k0[k], i2 = i1 + 1, i3 = cb + T.kp[k], o = c * NR + k;
+      const w0 = -0.5 * t3 + t2 - 0.5 * t, w1 = 1.5 * t3 - 2.5 * t2 + 1, w2 = -1.5 * t3 + 2 * t2 + 0.5 * t, w3 = 0.5 * t3 - 0.5 * t2;   // (Catmull-Rom weights and their derivatives)
+      const d0 = -1.5 * t2 + 2 * t - 0.5, d1 = 4.5 * t2 - 5 * t, d2 = -4.5 * t2 + 4 * t + 0.5, d3 = 1.5 * t2 - t;
+      T.r[o] = w0 * CR[i0] + w1 * CR[i1] + w2 * CR[i2] + w3 * CR[i3]; T.y[o] = w0 * CY[i0] + w1 * CY[i1] + w2 * CY[i2] + w3 * CY[i3]; T.w[o] = RW[i1] + (RW[i2] - RW[i1]) * t;
+      T.tr[o] = d0 * CR[i0] + d1 * CR[i1] + d2 * CR[i2] + d3 * CR[i3]; T.ty[o] = d0 * CY[i0] + d1 * CY[i1] + d2 * CY[i2] + d3 * CY[i3]; } }
+  const qF = B.qF || (B.qF = new Float32Array(BLB_RB)), TW = 2 * Math.PI, inBox = near ? (px, py, pz) => !(px < bx[0] - 0.03 || px > bx[3] + 0.03 || py < bx[1] - 0.03 || py > bx[4] + 0.03 || pz < bx[2] - 0.03 || pz > bx[5] + 0.03) : null;
+  // (her distance is 1-Lipschitz: a point within (last distance - margin) of the last point measured cannot be on her, so most of the ring
+  //  is cleared without a bodySD call; L = the last measured point and its distance, reset each column)
+  const L = B.L || (B.L = new Float64Array(4));
+  const bad = (ca, sa, r, y) => { const x = ca * r, z = sa * r, px = M[0] * x + M[4] * y + M[8] * z + M[12], py = M[1] * x + M[5] * y + M[9] * z + M[13], pz = M[2] * x + M[6] * y + M[10] * z + M[14];
+    if (lensNear && Math.hypot(px - lens.x, py - lens.y, pz - lens.z) < LOBE_LENS) return true;
+    if (!inBox || !inBox(px, py, pz)) return false;
+    if (L[3] - Math.hypot(px - L[0], py - L[1], pz - L[2]) >= BLB_MG) return false;
+    const d = bodySD(px, py, pz); L[0] = px; L[1] = py; L[2] = pz; L[3] = d; return d < BLB_MG; };
   for (let a = 0; a <= NB; a++) {
-    const az = a / NB * 2 * Math.PI, ca = Math.cos(az), sa = Math.sin(az), u = a / NB * n, uc = a / NB * NA, a0 = Math.min(NA - 1, Math.floor(uc)), fa = uc - a0;
-    const li = Math.round(u), duL = u - li, AL = AL0 * (0.88 + 0.12 * Math.sin(2 * Math.PI * (ph - BLB_LAG * li / n)) * ra);   // the lip's lobe here (pads at whole u), swelling in sequence while it works
-    const uf = u - 0.5, lf = Math.round(uf), duF = uf - lf;                   // the rolling lobes, half a lobe round from the lip's
-    const qF = [];
-    for (let j = 0; j < BLB_RB; j++) { const f = ph + j / BLB_RB + BLB_LAG * lf / n; qF.push(f - Math.floor(f)); }
-    const inR = lerp(C.inR[a0], C.inR[a0 + 1], fa);
+    const az = a / NB * TW, ca = Math.cos(az), sa = Math.sin(az), u = a / NB * n, uc = a / NB * NA, a0 = Math.min(NA - 1, Math.floor(uc)), fa = uc - a0, ga = 1 - fa, b0 = a0 * NR, b1 = b0 + NR;
+    const li = Math.round(u), duL = u - li, AL = AL0 * (0.88 + 0.12 * Math.sin(TW * (ph - BLB_LAG * li / n)) * ra);   // the lip's lobe here (pads at whole u), swelling in sequence while it works
+    const uf = u - 0.5, lf = Math.round(uf), duF = uf - lf, uL = (duL / BLB_W) * (duL / BLB_W), uF = (duF / BLB_W) * (duF / BLB_W);   // the rolling lobes, half a lobe round from the lip's
+    for (let j = 0; j < BLB_RB; j++) { const f = ph + j / BLB_RB + BLB_LAG * lf / n; qF[j] = f - Math.floor(f); }
+    L[3] = -1e9;
+    const inR = lerp(C.inR[a0], C.inR[a0 + 1], fa), rMin = 0.002 + 0.25 * Math.max(0, inR - 0.002);   // (no lobe crosses the axis)
     for (let k = 0; k < NR; k++) {
-      const s = 1 - 2 * k / (NR - 1), kc = k * (NP - 1) / (NR - 1), k0 = Math.min(NP - 2, Math.floor(kc)), fk = kc - k0, km = Math.max(0, k0 - 1), kp = Math.min(NP - 1, k0 + 2);
-      const at = (A, c, f) => _crm(A[c * NP + km], A[c * NP + k0], A[c * NP + k0 + 1], A[c * NP + kp], f), lin = (A, c) => lerp(A[c * NP + k0], A[c * NP + k0 + 1], fk);
-      const y = lerp(at(CY, a0, fk), at(CY, a0 + 1, fk), fa), rb = lerp(at(CR, a0, fk), at(CR, a0 + 1, fk), fa), rw = lerp(lin(RW, a0), lin(RW, a0 + 1), fa);
+      const s = T.s[k], o0 = b0 + k, o1 = b1 + k, rb = T.r[o0] * ga + T.r[o1] * fa, y = T.y[o0] * ga + T.y[o1] * fa, rw = T.w[o0] * ga + T.w[o1] * fa;
       // the profile's normal into the lumen (in the r, y plane): the bulbs swell along it (on the flat face of a wide ring, up out of it)
-      const f2 = Math.min(1, fk + 0.05), f1 = Math.max(0, fk - 0.05), tr = lerp(at(CR, a0, f2), at(CR, a0 + 1, f2), fa) - lerp(at(CR, a0, f1), at(CR, a0 + 1, f1), fa), ty = lerp(at(CY, a0, f2), at(CY, a0 + 1, f2), fa) - lerp(at(CY, a0, f1), at(CY, a0 + 1, f1), fa);
-      const tl = Math.hypot(tr, ty) || 1; let nr = ty / tl, ny = -tr / tl; if (nr > 0) { nr = -nr; ny = -ny; }   // (never outward, toward the wall)
-      if (shut > 0) { ny += 1.5 * shut * Math.sign(s) * sm(0, 0.2, Math.abs(s)); const l = Math.hypot(nr, ny) || 1; nr /= l; ny /= l; }   // (shut, the lip's lobes swell up (and down) out of the pucker: cushions meeting in a star, not a flat disc)
-      const edge = sm(1, 0.8, Math.abs(s));                                   // (nothing on the wall edges: the grid meets the wall where the collar does)
-      const cL = _bcap(duL, s, 0.5, BLB_HL); let D = AL * cL, cF = 0;
+      const tr = T.tr[o0] * ga + T.tr[o1] * fa, ty = T.ty[o0] * ga + T.ty[o1] * fa, tl = Math.hypot(tr, ty) || 1; let nr = ty / tl, ny = -tr / tl; if (nr > 0) { nr = -nr; ny = -ny; }   // (never outward, toward the wall)
+      if (shut > 0) { ny += 1.5 * shut * T.sh[k]; const l = Math.hypot(nr, ny) || 1; nr /= l; ny /= l; }   // (shut, the lip's lobes swell up (and down) out of the pucker: cushions meeting in a star, not a flat disc)
+      const qL = uL + (s / BLB_HL) * (s / BLB_HL), cL = qL < 1 ? _p75(1 - qL) : 0; let D = AL * cL, cF = 0;
       for (let j = 0; j < BLB_RB; j++) { const q = qF[j];
-        const sc = s > 0 ? 1.04 - 0.82 * q : -(0.22 + 0.82 * q), amp = s > 0 ? sm(0, 0.3, q) * (0.55 + 0.45 * q) * (1 - sm(0.85, 1, q)) : sm(0, 0.15, q) * (1 - 0.45 * q) * (1 - sm(0.75, 1, q));
-        if ((s > 0) !== (sc > 0)) continue; const c = amp * _bcap(duF, s - sc, 0.52, BLB_HF * (0.8 + 0.2 * amp)); cF = Math.max(cF, c); D = Math.max(D, AF * c); }
-      D *= edge; const rc = rec * (1 - Math.max(cL, cF)) * sm(0.9, 0.3, Math.abs(s)), rMin = 0.002 + 0.25 * Math.max(0, inR - 0.002);   // (the creases recess back toward the wall; no lobe crosses the axis)
-      const place = (f) => { _bp[0] = clamp(rb + nr * D * f + rc, rMin, rw); _bp[1] = y + ny * D * f; return _bp; };
-      let [r, yy] = place(1);
+        const sc = s > 0 ? 1.04 - 0.82 * q : -(0.22 + 0.82 * q); if ((s > 0) !== (sc > 0)) continue;
+        const amp = s > 0 ? sm(0, 0.3, q) * (0.55 + 0.45 * q) * (1 - sm(0.85, 1, q)) : sm(0, 0.15, q) * (1 - 0.45 * q) * (1 - sm(0.75, 1, q)); if (amp <= 0) continue;
+        const hs = BLB_HF * (0.8 + 0.2 * amp), qq = uF + ((s - sc) / hs) * ((s - sc) / hs); if (qq >= 1) continue;
+        const c = amp * _p75(1 - qq); if (c > cF) cF = c; if (AF * c > D) D = AF * c; }
+      const edge = T.edge[k]; D *= edge; const cm = cL > cF ? cL : cF, rc = rec * (1 - cm) * T.rw[k];   // (nothing on the wall edges; the creases recess back toward the wall)
+      let r = clamp(rb + nr * D + rc, rMin, rw), yy = y + ny * D;
       if ((near || lensNear) && bad(ca, sa, r, yy)) {                         // near her: the bulb gives way (less swell), then, if even the face is on her, the face backs off toward the wall
-        if (!bad(ca, sa, ...place(0))) { let lo = 0, hi = 1; for (let it = 0; it < 6; it++) { const md = (lo + hi) / 2; if (bad(ca, sa, ...place(md))) hi = md; else lo = md; } [r, yy] = place(lo); }
-        else { [r, yy] = place(0); let lo = r, hi = rw; if (!bad(ca, sa, hi, yy)) { for (let it = 0; it < 6; it++) { const md = (lo + hi) / 2; if (bad(ca, sa, md, yy)) lo = md; else hi = md; } } r = hi; } }
+        const r0 = clamp(rb + rc, rMin, rw);
+        if (!bad(ca, sa, r0, y)) { let lo = 0, hi = 1; for (let it = 0; it < 6; it++) { const md = (lo + hi) / 2; if (bad(ca, sa, clamp(rb + nr * D * md + rc, rMin, rw), y + ny * D * md)) hi = md; else lo = md; } r = clamp(rb + nr * D * lo + rc, rMin, rw); yy = y + ny * D * lo; }
+        else { yy = y; let lo = r0, hi = rw; if (!bad(ca, sa, hi, yy)) { for (let it = 0; it < 6; it++) { const md = (lo + hi) / 2; if (bad(ca, sa, md, yy)) lo = md; else hi = md; } } r = hi; } }
       const v = a * NR + k, o = v * 3; Q[o] = ca * r; Q[o + 1] = yy; Q[o + 2] = sa * r;
-      const sh = 0.5 + 0.5 * Math.pow(Math.max(cL, cF, 1 - edge), 0.6); COLr[o] = sh; COLr[o + 1] = 0.85 * sh + 0.15 * sh * sh; COLr[o + 2] = 0.85 * sh + 0.15 * sh * sh;   // (creases dark)
+      const sh = 0.5 + 0.5 * Math.pow(Math.max(cm, 1 - edge), 0.6), sg = 0.85 * sh + 0.15 * sh * sh; COLr[o] = sh; COLr[o + 1] = sg; COLr[o + 2] = sg;   // (creases dark)
       UV[v * 2] = (Q[o] + 0.35 * yy) * BLB_TU; UV[v * 2 + 1] = (Q[o + 2] - 0.35 * yy) * BLB_TV; }
   }
   if (!B.nsign) { geo.computeVertexNormals(); const N0 = Float32Array.from(geo.attributes.normal.array); sbGridNormals(Q, geo.attributes.normal.array, NR, NB + 1, 1, NR, 1);
@@ -266,7 +279,7 @@ function sphJunction() {
   fp.needsUpdate = true; fn.geometry.attributes.normal.needsUpdate = true;
 }
 sphCollar(SPHW.thr); sphCollar(SPHW.car);
-window.__sph = SPHW; SPHW.iris = GROSS.iris; SPHW.teeth = teethRings; SPHW.stoCols = STO_W + 1; window.__stoDbg = () => ({ OF: STO_OF, EY: STO_EY });                                                           // (tools/stomach_check.js: the collars)
+window.__sph = SPHW; SPHW.collarUpdate = sphCollarUpdate; SPHW.bulbUpdate = SPH_LOBES ? sphBulbUpdate : null; SPHW.iris = GROSS.iris; SPHW.teeth = teethRings; SPHW.stoCols = STO_W + 1; window.__stoDbg = () => ({ OF: STO_OF, EY: STO_EY });                                                           // (tools/stomach_check.js: the collars)
 /* the funnel's tooth rings stay inside its wall: a root that stood out past the wall's rest shape on its own bearing and height is pressed
    flat against the inside of it (from under the ground their roots and the backs of the teeth that grow wrong showed through the tube) */
 { const W = funWall, B = W.base, np = W.rowsF, restR = (c, y) => { const b = c * np; let j = 0; while (j < np - 2 && B[(b + j + 1) * 3 + 1] < y) j++;
