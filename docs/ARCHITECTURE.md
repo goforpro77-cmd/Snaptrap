@@ -1094,9 +1094,12 @@ pool, fernGroups and logMesh).
   detailed, frames > 100 deg: before lobes 22 / deep 242; now lobes 23 / deep 23 (max 107.5, p95 97.8). The rest are the slam's crush at
   her (8.4 m) and fixed spots far from her (2.2, 9.2-9.4 m), as before.
 * **The slam** (`gulTightField`): each drawn-surface sample now sets the `GUL_TJ` nearest spokes each side (finer spokes than samples left
-  spokes on the capsules' exit, 3-8 cm out), and while `gulTight` is on, the dilation round each ring falls off `1 + GUL_TDROP x tau`
-  times faster and the crease blur runs a quarter of its passes. slam_check (detailed, hold 39.3-39.84, median per frame of the outline
-  gap): o50 41.8 -> 26.4 mm, o25 17.6 -> 13.0 mm, share within 15 mm 0.21 -> 0.30. Not the 20 mm asked.
+  spokes on the capsules' exit, 3-8 cm out; with only the nearest two, clip_check had her spine 4 mm through at 39.3), and the trunk's
+  margin `GUL_TMG` is 4 mm (2 left her tail 1 mm through at 39.35). Measured and rejected: letting the dilation round each ring fall off
+  faster while `gulTight` is on (`GUL_TDROP`) and running fewer crease-blur passes (`GUL_TBLUR`, both 0 now): outline gap median (slam_check,
+  detailed, hold 39.3-39.84) 41 -> 34 mm (1, 0.4) -> 26-28 mm (3, 0.75), but the frames > 100 deg at her in the crush rose 11 -> 44 -> ~80:
+  the wall can follow her outline only by creasing round it. Result: detailed median gap ~41 mm (unchanged from round 7); PS1 64 -> ~52 mm.
+  The 20 mm target is not met; a separate contact surface (the sleeve) remains the way there.
 * **The hood** (tools/hood_check.js: per frame, how far the last rows hang below rest, drawn vs simulated): the last rows hang up to 0.70 m
   down (50.8-51.3). The driver is her clamp, not anything after gulPass (drawn = simulated): the row planes are infinite, and her legs
   (hanging straight down from the cardia ring's centre from ~50.78) and then her body (dropping vertically from it) cross the last rows'

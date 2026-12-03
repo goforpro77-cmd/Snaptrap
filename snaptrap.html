@@ -10377,7 +10377,7 @@ function gulFlesh(t) {
    which stand 3-8 cm off her flanks and back: the wall lands on her to a few mm. Per sample its two nearest rows and spokes take
    rho cos(dTheta) / cos(half a spoke) (the chord between two spokes still clears it), + GUL_TMG; round 8: the GUL_TJ nearest spokes each side
    (the finer wall's spokes are closer than her samples: a spoke none of them reached kept the capsules' exit, 3-8 cm out, a bump). GUL_TX per fine vertex (0: no sample) */
-const GUL_TDROP = 3, GUL_TJ = Math.round(GUL_SPF), GUL_TMG = MAW_LO ? 0.009 : 0.004, GUL_TX = new Float32Array(gulWall.nF), GUL_TF = { t: null, a: 0, b: -1, cls: null };
+const GUL_TDROP = 0, GUL_TBLUR = 0, GUL_TJ = Math.round(GUL_SPF), GUL_TMG = MAW_LO ? 0.009 : 0.004, GUL_TX = new Float32Array(gulWall.nF), GUL_TF = { t: null, a: 0, b: -1, cls: null };
 // which samples are her trunk and legs (skinned, their main bone the pelvis, spine, pouch, shirt panels, a thigh or shin): those take the
 // wall in to half their pad; the rest of her (head, ears, hair, arms, hands, feet, gear) keeps its whole pad + 8 mm, the tail + 10 mm
 function gulTightCls() { const SM = SLV_SM, c = new Uint8Array(SM.n), B = new Set([R.pelvis, R.spine, R.pouch, R.coatF, R.coatB]);
@@ -10445,7 +10445,7 @@ function gulPass(t, write) {
           EW[j] = 1 - sst((dm - 2.5 * GUL_SPF) / (3.5 * GUL_SPF)); }                              // (how much of the wrap a spoke takes: all of it within 2.5 spokes of one that meets her, none 6 out)
         // round off the creases where the dilation meets: two passes of a [1 2 1] blur round the ring (over the spokes it reaches: a spoke it
         // never reached took the neighbours' drape down to nothing), never in past where a spoke leaves her
-        for (let it = 0, nIt = Math.round(2 * GUL_SPF * GUL_SPF * (1 - 0.75 * tau)); it < nIt; it++) { let prev = EY[per - 1]; const first = EY[0]; for (let j = 0; j < per; j++) { const c = EY[j], nx = j + 1 < per ? EY[j + 1] : first; if (c > 0) { const b = 0.25 * (prev > 0 ? prev : c) + 0.5 * c + 0.25 * (nx > 0 ? nx : c); EY[j] = Math.max(b, EX[j]); } prev = c; } }
+        for (let it = 0, nIt = Math.round(2 * GUL_SPF * GUL_SPF * (1 - GUL_TBLUR * tau)); it < nIt; it++) { let prev = EY[per - 1]; const first = EY[0]; for (let j = 0; j < per; j++) { const c = EY[j], nx = j + 1 < per ? EY[j + 1] : first; if (c > 0) { const b = 0.25 * (prev > 0 ? prev : c) + 0.5 * c + 0.25 * (nx > 0 ? nx : c); EY[j] = Math.max(b, EX[j]); } prev = c; } }
         EY[per] = EY[0]; EW[per] = EW[0]; }
     }
     const lw = LW[i], fl = GUL_R * 0.9 * (dc < GUL_LENS_R ? 1 : 1 - sst((dc - GUL_LENS_R) / 0.25));   // (the floor the lens keeps: nothing within it brought in past 0.9 of the tube's radius)
