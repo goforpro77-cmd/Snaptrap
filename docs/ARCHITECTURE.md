@@ -1106,3 +1106,36 @@ pool, fernGroups and logMesh).
   planes below the floor, so each floor spoke is pushed out along itself to her; gulFlesh then holds it ~0.1 s after she has gone. A
   dive of the curve's last ~0.5 m (07a `GUL_DIVE`, off) at 28 deg left it at 0.5-0.7 m; a steeper dive tilts the cardia ring (sph8's) and
   her hang. Open: either her drop leaves along the ring's axis (10_pose), or the last rows ignore parts of her past the mouth's plane.
+
+## Round 8: the sphincter lobes as fat rounded bulbs (session "sph8")
+* **What is drawn** (07d `sphBulbUpdate`, `sphBulbMesh`, `bulbMat`), the default (`SPH_LOBES`: localStorage `snaptrap-sph` other than
+  "classic"; the page's Sphincters button still switches to "classic"). The collar is laid out as before (the round muscle's fit of the lip,
+  its edges on the wall, `C.inR`, the profile rows the strands and checks read) but not drawn. A finer grid on the same profile is drawn
+  instead (`BLB_SA` 10 columns a lobe / 4 on PS1, `BLB_NR` 31 rows / 15; the collar's rows Catmull-Rom'd along the profile, linear round
+  the ring, `C.rw` the wall's radius at each collar point). It carries rounded volumes: each lobe's swell is an ellipsoid cap
+  (1 - rho^2)^0.75 of its footprint (half-width `BLB_W` 0.62 lobe spacings: neighbours overlap, so a crease is a deep U, not a knife fold) (rho in lobe widths round and profile heights along), pushed out along the profile's normal into the
+  lumen (on the flat face of a wide ring that is UP out of it: a swell pushed only radially, as round 7's were, left a flat ruffled
+  frill). There is one ring of n lobes at the lip (`BLB_LIP` deep, `BLB_HL` tall, one per pad, swelling in sequence while it works,
+  +45 % on a bite) and `BLB_RB` 2 rolling rings each side, half a lobe round from the lip's. On her side (s > 0, up the tube) a lobe swells
+  up out of the wall and rolls toward the hole until it merges into the lip's. On the far side lobes roll out of the lip and away,
+  shrinking: an everting torus. Phase `CW.ph` (pumpG + the first slide's lurches, as round 7), lag `BLB_LAG` (whole turns round the ring, so it is seamless). The union is
+  the max, so the creases between bulbs are deep. They are darkened in the vertex colour and recessed toward the wall (`BLB_CR`, deeper
+  shut: `BLB_CRS`, shallow while it has her). While shut, the lip's lobes swell up and down out of the pucker. The lining is the gullet's,
+  at twice the collar's tile, with a softer bump (smooth wet volumes, not scales).
+* **Never past the wall, never into her.** r <= the wall's radius at that point; no lobe crosses the axis. Each vertex in her box (or
+  within `LOBE_LENS` of the lens) is tested against `bodySD` (`BLB_MG` 8 mm). If it fails, the swell gives way (bisection on its height).
+  If even the face is on her, the face backs off toward the wall, as the collar does.
+* **Grip** (tools/sph_check.js now measures the drawn mesh's lip row): the lip's lobes crush onto her. Bite median gap: throat 8.4 mm
+  (classic 12.7), cardia 8.4 mm (18.0). cov30: throat 83 % / cardia 90 % (detailed). Full numbers are in the round's report.
+* **Known, not this round's:** the cardia's collar (classic and bulbs alike) comes 6-24 mm into her on ~13 frames at 46.57-46.78, and
+  ~50-60 mm during the drop (50.8-50.95). The same vertices do it after re-running the creature pass (`tools/sph_probe.js --regut 1`), so it
+  is not frame order: the face lies on a wall she is already in. Also: in `sphUpdate` the `CW.dy` / `CW.roll` assignments sit inside a
+  `//` comment (since round 7), so the lip's drag and the creases' turn are never applied. Left as is: fixing it changes the grip.
+* **Cost**: the collar's profile is Catmull-Rom'd onto the fine rows once per collar column each frame (`B.tab`), the fine columns lerp.
+  The test against her skips `bodySD` while a point is within (last measured distance - margin) of the last point measured on that
+  column (her distance is 1-Lipschitz). Bulbs ~0.5-0.6 ms a ring idle, 1-2 ms while they grip her (`tools/sph_bulb_perf.js`).
+* Tools: `sph_strips.js` gains `ax` (a lens down the ring's own axis looking back up it: the cardia from the stomach side; the old `below`
+  lens sees only the tube's floor), `dir` / `fol` (the film's directed / follow lens), `--sph`, `--nochar`; `sph_check.js --sph` and the
+  drawn mesh's nearest point to her per frame; `sph_probe.js` (per frame, the profile row and depth of the drawn mesh's deepest vertex in
+  her); `sph_fold.js` (the sharpest crease of a drawn ring and where); `sph_perf.js` (gutAnim ms at chosen times, builds side by side);
+  `sph_bulb_perf.js`; `wave_check` reads the bulbs where they are drawn. `window.__sph.collarUpdate / bulbUpdate` for the tools.
