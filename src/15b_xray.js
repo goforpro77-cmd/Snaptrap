@@ -47,8 +47,8 @@ function xrHook(mat) {
   } else chainShader(mat, "xr", xrPatch);
   mat.needsUpdate = true;
 }
-if (XRAY_ON) [gutMat, stomachMat, collarMat, bulbMat, tentMat, pool.material].forEach(xrHook);
-if (XRAY_ON && GPW.mat) xrHook(GPW.mat);   // (round 10: the GPU gullet, 12e)
+[gutMat, stomachMat, collarMat, bulbMat, tentMat, pool.material, M.ground, M.inner, lipMat, gumMat, petalMat, petalInMat, cystMat].forEach(xrHook);   // (always hooked since round 10: the viewer's live X-ray flashlight; uXMode 0 = a uniform branch, no cost to speak of)
+if (GPW.mat) xrHook(GPW.mat);   // (round 10: the GPU gullet, 12e)   // (round 10: the GPU gullet, 12e)
 /* the cap: the wall's own geometry drawn XRAY_TH out along its normals, unlit raw flesh, only where the cut opens it (see above) */
 const XRAY_TH = 0.045;
 const xrCapMat = new THREE.ShaderMaterial({
@@ -66,8 +66,8 @@ const xrCapMat = new THREE.ShaderMaterial({
       vec3 c = uXCap * fib * (0.75 + 0.35 * vF);
       gl_FragColor = vec4(c, 1.0); }`,
 });
-const xrCaps = XRAY_ON ? [gullet, stomach].map((m) => { const c = new THREE.Mesh(m.geometry, xrCapMat);
-  c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1; scene.add(c); return c; }) : [];
+const xrCaps = [gullet, stomach].map((m) => { const c = new THREE.Mesh(m.geometry, xrCapMat);
+  c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1; scene.add(c); return c; });
 /* the earth round a lens outside the gut: a dark backdrop of packed soil and roots (the sky's fog colour showed there, a blue void) */
 const xrEarth = new THREE.Mesh(new THREE.SphereGeometry(14, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, fog: false, depthWrite: false,
   vertexShader: "varying vec3 vD; void main() { vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
@@ -82,13 +82,40 @@ const xrEarth = new THREE.Mesh(new THREE.SphereGeometry(14, 24, 12), new THREE.S
 xrEarth.renderOrder = -1; xrEarth.frustumCulled = false; xrEarth.visible = false; scene.add(xrEarth);
 /* per frame (17_game, after the lens is placed): the current directed shot's X-ray spec, or off */
 const XR_OFF = { mode: 0 };
+/* the viewer's own X-ray (round 10): live, no reload. "flash" = a flashlight cone from the lens along the ray through the pointer, cutting
+   the walls and the earth out to just past her depth (Shift+wheel sizes the beam); "section" = the gut cut through her, the half toward the
+   lens away. X / the X-ray button cycle off -> flash -> section. It overrides a storyboard shot's own X-ray while on. */
+const XR = { mode: "off", beam: 0.22, mx: 0, my: 0, on0: 0 };
+const XR_MODES = ["off", "flash", "section"];
+function xrSet(m) { XR.mode = m; XR.on0 = performance.now(); const b = $("b-xray"); if (b) b.textContent = "X-ray: " + m;
+  if (typeof toast === "function" && m !== "off") toast(m === "flash" ? "X-RAY FLASHLIGHT · AIM WITH THE POINTER · SHIFT+WHEEL BEAM SIZE · X NEXT" : "X-RAY CROSS-SECTION · X OFF"); }
+canvas.addEventListener("pointermove", (e) => { const r = canvas.getBoundingClientRect(); XR.mx = ((e.clientX - r.left) / r.width) * 2 - 1; XR.my = -((e.clientY - r.top) / r.height) * 2 + 1; });
+canvas.addEventListener("wheel", (e) => { if (XR.mode !== "flash" || !e.shiftKey) return; e.stopImmediatePropagation(); e.preventDefault();
+  XR.beam = Math.min(0.7, Math.max(0.05, XR.beam * Math.exp((e.deltaY || e.deltaX) * 0.0015))); }, { passive: false, capture: true });
+const _xrA = new V(), _xrB = new V(), _xrD = new V(), _xrN = new V(), _xrT = new V();
+function xrManual(t, P) {
+  const open = Math.min(1, (performance.now() - XR.on0) / 250), hip = P.hip;
+  if (XR.mode === "flash") {
+    _xrA.copy(cam.position); _xrD.set(XR.mx, XR.my, 0.5).unproject(cam).sub(cam.position).normalize();
+    const depth = Math.max(0.6, _xrT.copy(hip).sub(cam.position).dot(_xrD)) + 0.4;
+    _xrB.copy(cam.position).addScaledVector(_xrD, depth);
+    return { mode: 1, a: _xrA, b: _xrB, r0: 0.03, r1: 0.03 + depth * XR.beam, open, w: 0.07 };   // (beam = the cone's half-angle as a tangent: one size on screen near or far)
+  }
+  const inTube = t < T_FALL; _xrN.copy(cam.position).sub(hip); if (!inTube) _xrN.y = 0;
+  if (_xrN.lengthSq() < 1e-6) _xrN.set(1, 0, 0); _xrN.normalize();
+  if (inTube && typeof herM === "function") _xrT.copy(gulletCurve.getTangentAt(Math.min(1, Math.max(0, herM(t) / GUL_LEN)))); else _xrT.set(0, 1, 0);
+  _xrN.addScaledVector(_xrT, -_xrN.dot(_xrT)); if (_xrN.lengthSq() < 1e-6) _xrN.set(1, 0, 0); _xrN.normalize();   // (the plane holds the axis)
+  _xrA.copy(hip).addScaledVector(_xrN, 0.05);
+  return { mode: 2, p: _xrA, n: _xrN, axis: _xrT, len: inTube ? 1.4 : 1.8, rad: inTube ? 0.8 : 2.2, open };
+}
 function xrayFrame(t, P) {
   let x = XR_OFF;
-  if (XRAY_ON && S.cam === "cine" && escapeAt === null && SHOTS_MODE === "story") { const sh = curShot(t, P); if (sh && sh[4]) x = sh[4]() || XR_OFF; }
+  if (XR.mode !== "off") x = xrManual(t, P);
+  else if (XRAY_ON && S.cam === "cine" && escapeAt === null && SHOTS_MODE === "story") { const sh = curShot(t, P); if (sh && sh[4]) x = sh[4]() || XR_OFF; }
   const U = XRU; U.uXMode.value = x.mode;
   if (x.mode === 1) { U.uXA.value.copy(x.a); U.uXB.value.copy(x.b); U.uXR.value.set(x.r0, x.r1, x.open); U.uXW.value = x.w || 0.06; }
   else if (x.mode === 2) { U.uXP.value.copy(x.p); U.uXN.value.copy(x.n).normalize(); U.uXT.value.copy(x.axis).normalize(); U.uXL.value.set(x.len, x.rad, x.open); U.uXW.value = 0.04; }
-  xrEarth.visible = x.mode > 0; if (x.mode > 0) xrEarth.position.copy(cam.position);
+  xrEarth.visible = x.mode > 0 && (XR.mode === "off" || cam.position.y < -0.3); if (xrEarth.visible) xrEarth.position.copy(cam.position);
   for (const c of xrCaps) { const m = c.userData.src; c.visible = x.mode > 0 && m.visible; c.position.copy(m.position); c.quaternion.copy(m.quaternion); c.scale.copy(m.scale);
   }
   return x.mode;
