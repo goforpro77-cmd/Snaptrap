@@ -25,6 +25,7 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--quiet') opt.quiet = true; e
   if (opt.xray) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-xray', m); } catch (e) {} }, opt.xray);   // (--xray on|off, 15b)
   if (opt.pulse) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-pulse', m); } catch (e) {} }, opt.pulse);   // (--pulse hit|steady: round 9)
   if (opt.wave) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-wave', m); } catch (e) {} }, opt.wave);   // (--wave classic|lobes: the gullet's wave, 12a)
+  if (opt.walls) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-walls', m); } catch (e) {} }, opt.walls);   // (--walls gpu|cpu: round 10, 12e)
   if (opt.sleeve) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-sleeve', m); } catch (e) {} }, opt.sleeve);   // (--sleeve on|off: the gullet's contact sleeve, 12a1)
   const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + String(e.stack || e).slice(0, 800)));
   await p.goto('file://' + path.resolve(opt.html), { timeout: 300000 }); await p.waitForTimeout(800);
@@ -108,27 +109,27 @@ const MEASURE_SRC = `(() => {
   function wallGrid(name) {
     const W = { name, x: [], n: [], ring: [], grid: new Map() };
     const SL = window.__st.dbg.gut.slv;
-    W.tris = vertTris(name, name === 'gullet' ? G.gullet.geometry : name === 'stomach' ? G.stomach.geometry : name === 'sleeve' ? SL.slvMesh.geometry : G.funnel.geometry);
+    W.tris = vertTris(name, name === 'gullet' ? GUL.geometry : name === 'stomach' ? G.stomach.geometry : name === 'sleeve' ? SL.slvMesh.geometry : G.funnel.geometry);
     // the gullet's quads the contact sleeve covers are not drawn (12a1 SLV_GH.q): their triangles are skipped, and a vertex with no drawn
     // quad round it is not a candidate (W.hq per quad, W.hv per vertex)
     const GH = name === 'gullet' && SL.slvMesh.visible && SL.SLV_GH ? SL.SLV_GH.q : null; W.hq = GH;
-    if (GH) { const cols = G.GUL_RAD + 1, per = G.GUL_RAD, nv = (G.GUL_SEG + 1) * cols; W.hv = new Uint8Array(nv).fill(1);
-      for (let i = 0; i < G.GUL_SEG; i++) for (let j = 0; j < per; j++) if (!GH[i * per + j]) { const v = i * cols + j; W.hv[v] = W.hv[v + 1] = W.hv[v + cols] = W.hv[v + cols + 1] = 0; }
-      for (let i = 0; i <= G.GUL_SEG; i++) { const v = i * cols; if (!W.hv[v] || !W.hv[v + per]) W.hv[v] = W.hv[v + per] = 0; } }
+    if (GH) { const cols = GUL.RAD + 1, per = GUL.RAD, nv = (GUL.SEG + 1) * cols; W.hv = new Uint8Array(nv).fill(1);
+      for (let i = 0; i < GUL.SEG; i++) for (let j = 0; j < per; j++) if (!GH[i * per + j]) { const v = i * cols + j; W.hv[v] = W.hv[v + 1] = W.hv[v + cols] = W.hv[v + cols + 1] = 0; }
+      for (let i = 0; i <= GUL.SEG; i++) { const v = i * cols; if (!W.hv[v] || !W.hv[v + per]) W.hv[v] = W.hv[v + per] = 0; } }
     if (name === 'sleeve' && SL.SLV_SQ) { const SQ = SL.SLV_SQ, NR = SL.SLV.W.length, NC = SL.SLV.R.length / NR, per = NC - 1; W.hq = SQ; W.hv = new Uint8Array(NR * NC).fill(1);   // (the sleeve's quads on the wall are not drawn either: 12a1 slvShow)
       for (let i = 0; i < NR - 1; i++) for (let j = 0; j < per; j++) if (!SQ[i * per + j]) { const v = i * NC + j; W.hv[v] = W.hv[v + 1] = W.hv[v + NC] = W.hv[v + NC + 1] = 0; } }
     const add = (x, y, z, nx, ny, nz, ring) => { const i = W.x.length / 3; W.x.push(x, y, z); W.n.push(nx, ny, nz); W.ring.push(ring); if (W.hv && W.hv[i]) return; const k = key(x, y, z); let l = W.grid.get(k); if (!l) W.grid.set(k, l = []); l.push(i); };
     if (name === 'gullet') {
-      const g = G.gullet, a = g.geometry.attributes.position.array, n = g.geometry.attributes.normal.array, Cs = g.userData.centers;
+      const g = GUL, a = g.geometry.attributes.position.array, n = g.geometry.attributes.normal.array, Cs = g.userData.centers;
       // where the contact sleeve (12a1) lays the tube's skin round her, a ring can lie wholly to one side of the tube's centre line (she is
       // off-centre and the skin is tight round her), and a ray from the centre line to her crosses the next, tighter ring: there the inside
       // reference is the sleeve's axis (it runs through her, inside the skin) - for the normals' sense and for the parity rays. W.cOut[i]:
       // ring i was laid by the sleeve
-      W.cOut = new Uint8Array(G.GUL_SEG + 1); const SLon = SL.slvMesh.visible, F = SL.SLV.F;
+      W.cOut = new Uint8Array(GUL.SEG + 1); const SLon = SL.slvMesh.visible, F = SL.SLV.F;
       const nearF = (x, y, z) => { let bd = 1e9, bf = 0; for (let f = 0; f < F.length; f += 12) { const d = (F[f] - x) ** 2 + (F[f + 1] - y) ** 2 + (F[f + 2] - z) ** 2; if (d < bd) { bd = d; bf = f; } } return { x: F[bf], y: F[bf + 1], z: F[bf + 2] }; };
-      if (SLon && SL.GK) { const GK = SL.GK; for (let i = 0; i <= G.GUL_SEG; i++) W.cOut[i] = GK.ok[i] && i >= GK.a && i <= GK.b ? 1 : 0; }   // (every ring whose skin the sleeve laid: a ray from the centre line ran through the next, tighter ring)
+      if (SLon && SL.GK) { const GK = SL.GK; for (let i = 0; i <= GUL.SEG; i++) W.cOut[i] = GK.ok[i] && i >= GK.a && i <= GK.b ? 1 : 0; }   // (every ring whose skin the sleeve laid: a ray from the centre line ran through the next, tighter ring)
       W.nearF = nearF;
-      for (let i = 0; i <= G.GUL_SEG; i++) for (let j = 0; j <= G.GUL_RAD; j++) { const vi = i * (G.GUL_RAD + 1) + j, o = vi * 3, c = W.cOut[i] ? nearF(a[o], a[o + 1], a[o + 2]) : Cs[i];
+      for (let i = 0; i <= GUL.SEG; i++) for (let j = 0; j <= GUL.RAD; j++) { const vi = i * (GUL.RAD + 1) + j, o = vi * 3, c = W.cOut[i] ? nearF(a[o], a[o + 1], a[o + 2]) : Cs[i];
         let nx = n[o], ny = n[o + 1], nz = n[o + 2]; if ((c.x - a[o]) * nx + (c.y - a[o + 1]) * ny + (c.z - a[o + 2]) * nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
         add(a[o], a[o + 1], a[o + 2], nx, ny, nz, i); }
     } else if (name === 'stomach') {
@@ -147,7 +148,7 @@ const MEASURE_SRC = `(() => {
         let nx = n[o], ny = n[o + 1], nz = n[o + 2]; if (-a[o] * nx - a[o + 2] * nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
         add(x, y, z, nx, ny, nz, 0); }
     }
-    const gp = G.pitGroup.position, Cs = G.gullet.userData.centers;
+    const gp = G.pitGroup.position, Cs = GUL.userData.centers;
     W.flip = W.name === 'gullet' ? (VT.gulletFlip ??= windingFlip(W, (a) => { const c = Cs[W.ring[a]]; return [c.x, c.y, c.z]; }))
       : W.name === 'stomach' ? (VT.stomachFlip ??= windingFlip(W, () => [G.stomach.position.x, G.stomach.position.y, G.stomach.position.z]))
       : W.name === 'sleeve' ? windingFlip(W, (a) => { const F = SL.SLV.F, f = W.ring[a] * 12; return [F[f], F[f + 1], F[f + 2]]; })
@@ -232,7 +233,11 @@ const MEASURE_SRC = `(() => {
       for (const i of l) { const ex = W.x[i * 3] - x, ey = W.x[i * 3 + 1] - y, ez = W.x[i * 3 + 2] - z, d2 = ex * ex + ey * ey + ez * ez; if (d2 < bd) { bd = d2; best = i; } } }
     return best;
   }
-  const curve = G.gullet.userData.centers, rc = new THREE.Raycaster(), _o = new V(), _p = new V(), JIT = [new V(0, 0, 0), new V(0.013, 0.007, -0.004), new V(-0.006, 0.011, 0.009)];
+  // round 10: with "Walls: GPU" live the gullet is the GPU wall read back each step (dbg.gpuWall.read(): its solved grid, a mesh to cast at)
+  const GPUW = window.__st.dbg.gpuWall, gulSrc = () => { if (GPUW && GPUW.GPW.live) { const r = GPUW.read(); if (r) return { mesh: r.mesh, geometry: r.geometry, userData: r.userData, visible: true, SEG: GPUW.GPW.RG - 1, RAD: GPUW.GPW.CG - 1 }; }
+    return { mesh: G.gullet, geometry: G.gullet.geometry, userData: G.gullet.userData, visible: G.gullet.visible, SEG: G.GUL_SEG, RAD: G.GUL_RAD }; };
+  let GUL = gulSrc();
+  let curve = GUL.userData.centers; const rc = new THREE.Raycaster(), _o = new V(), _p = new V(), JIT = [new V(0, 0, 0), new V(0.013, 0.007, -0.004), new V(-0.006, 0.011, 0.009)];
   /* parity: from a point surely inside the cavity (the gullet's centre line, the chamber's centre, the funnel's axis), an odd number of
      wall crossings on the way to p puts p outside */
   function insideOther(W, x, y, z) {                                     // inside W's own stretch of the passage
@@ -268,11 +273,12 @@ const MEASURE_SRC = `(() => {
     if (!G.char.visible) return r;
     const walls = [];
     if (G.funnel.visible && G.pitGroup.visible && tt < 22.0) walls.push(wallGrid('funnel'));
-    if (G.gullet.visible) walls.push(wallGrid('gullet'));
+    GUL = gulSrc(); curve = GUL.userData.centers;
+    if (GUL.visible) walls.push(wallGrid('gullet'));
     if (G.stomach.visible) walls.push(wallGrid('stomach'));
     const SLm = window.__st.dbg.gut.slv.slvMesh; if (SLm.visible) walls.push(wallGrid('sleeve'));
     const { P, N } = bodyVerts();
-    for (const W of walls) { r.walls[W.name] = { min: 1e9, part: null }; const m = W.name === 'gullet' ? G.gullet : W.name === 'stomach' ? G.stomach : W.name === 'sleeve' ? window.__st.dbg.gut.slv.slvMesh : G.funnel; m.geometry.computeBoundingSphere(); W.mesh = m; }
+    for (const W of walls) { r.walls[W.name] = { min: 1e9, part: null }; const m = W.name === 'gullet' ? GUL.mesh : W.name === 'stomach' ? G.stomach : W.name === 'sleeve' ? window.__st.dbg.gut.slv.slvMesh : G.funnel; m.geometry.computeBoundingSphere(); W.mesh = m; }
     const cand = walls.map(() => []);
     for (let i = 0; i < P.length / 3; i++) {
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
@@ -281,7 +287,7 @@ const MEASURE_SRC = `(() => {
         const vx = W.x[k * 3], vy = W.x[k * 3 + 1], vz = W.x[k * 3 + 2];
         if (W.name === 'gullet') {                                   // past either open end of the tube: not this wall's business
           const ring = W.ring[k];
-          if (ring <= 1 || ring >= G.GUL_SEG - 1) { const e = ring <= 1 ? 0 : curve.length - 1, e2 = ring <= 1 ? 1 : curve.length - 2, c = curve[e], c2 = curve[e2];
+          if (ring <= 1 || ring >= GUL.SEG - 1) { const e = ring <= 1 ? 0 : curve.length - 1, e2 = ring <= 1 ? 1 : curve.length - 2, c = curve[e], c2 = curve[e2];
             const tx = c.x - c2.x, ty = c.y - c2.y, tz = c.z - c2.z; if ((x - c.x) * tx + (y - c.y) * ty + (z - c.z) * tz > -0.01) return; }
         }
         if (W.name === 'funnel' && y < -3.5) return;                 // its open bottom rim: the gullet's business
@@ -309,7 +315,7 @@ const MEASURE_SRC = `(() => {
         if (d < r.min) { r.min = d; r.wall = W.name; r.part = N[i]; r.dbg = { p: [x, y, z], bodySD: C.sd ? C.sd(x, y, z) : null };
           if (W.name === 'sleeve') { const S = window.__st.dbg.gut.slv, k = nearest(W, x, y, z), NC = S.SLV.R.length / S.SLV.W.length, rr = Math.floor(k / NC), jj = k % NC, F = S.SLV.F, f = rr * 12;   // (where on the sleeve: its row, presence, the row's place along her)
             r.dbg.slv = { row: rr, col: jj, rows: S.SLV.W.length, W: +S.SLV.W[rr].toFixed(3), s: +(S.SLV.s0 + rr * S.SLV.ds).toFixed(3), smin: +S.SLV_SM.smin.toFixed(3), smax: +S.SLV_SM.smax.toFixed(3), RA: +S.SLV.RA[k].toFixed(4), R: +S.SLV.R[k].toFixed(4), H2: +S.SLV.H2[rr * (NC - 1) + (jj % (NC - 1))].toFixed(4), HR: +S.SLV.HR[rr * (NC - 1) + (jj % (NC - 1))].toFixed(4), rad: +Math.hypot(x - F[f], y - F[f + 1], z - F[f + 2]).toFixed(4), dist: +Math.hypot(W.x[k * 3] - x, W.x[k * 3 + 1] - y, W.x[k * 3 + 2] - z).toFixed(4) }; }
-          if (W.name === 'gullet' && window.__st.dbg.gut.slv.GK) { const S = window.__st.dbg.gut.slv, k = nearest(W, x, y, z), cols = G.GUL_RAD + 1, ri = Math.floor(k / cols), cj = k % cols, GK = S.GK;   // (where the gullet wall is: the sleeve's skin bookkeeping round it)
+          if (W.name === 'gullet' && window.__st.dbg.gut.slv.GK) { const S = window.__st.dbg.gut.slv, k = nearest(W, x, y, z), cols = GUL.RAD + 1, ri = Math.floor(k / cols), cj = k % cols, GK = S.GK;   // (where the gullet wall is: the sleeve's skin bookkeeping round it)
             const wsd = (v) => +S.bodySD(W.x[v * 3], W.x[v * 3 + 1], W.x[v * 3 + 2]).toFixed(4);
             r.dbg.gul = { ring: ri, col: cj, skip: S.SLV_SKIP[ri], ok: GK.ok[ri], full: GK.full[ri], pw: GK.pw[k], sv: +GK.sv[k].toFixed(3), sd: wsd(k), nb: [k - cols, k + cols, k - 1, k + 1].filter((v) => v >= 0 && v < W.x.length / 3).map((v) => [Math.floor(v / cols), v % cols, GK.pw[v], +GK.sv[v].toFixed(3), wsd(v)]), dist: +Math.hypot(W.x[k * 3] - x, W.x[k * 3 + 1] - y, W.x[k * 3 + 2] - z).toFixed(4), cOut: W.cOut ? [...W.cOut].map((v, i) => v ? i : -1).filter((i) => i >= 0) : null, depth: outside.depth }; } }
       }

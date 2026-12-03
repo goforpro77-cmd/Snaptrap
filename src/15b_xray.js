@@ -48,6 +48,7 @@ function xrHook(mat) {
   mat.needsUpdate = true;
 }
 if (XRAY_ON) [gutMat, stomachMat, collarMat, bulbMat, tentMat, pool.material].forEach(xrHook);
+if (XRAY_ON && GPW.mat) xrHook(GPW.mat);   // (round 10: the GPU gullet, 12e)
 /* the cap: the wall's own geometry drawn XRAY_TH out along its normals, unlit raw flesh, only where the cut opens it (see above) */
 const XRAY_TH = 0.045;
 const xrCapMat = new THREE.ShaderMaterial({

@@ -11,6 +11,7 @@ const html = process.argv[2], VENDOR = process.argv[3];
   if (process.env.SNAPTRAP_SHOTS) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-shots', m); } catch (e) {} }, process.env.SNAPTRAP_SHOTS);   // (env SNAPTRAP_SHOTS=classic|story, 14_camera)
   if (process.env.SNAPTRAP_XRAY) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-xray', m); } catch (e) {} }, process.env.SNAPTRAP_XRAY);   // (env SNAPTRAP_XRAY=on|off, 15b)
   if (process.env.SNAPTRAP_WAVE) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-wave', m); } catch (e) {} }, process.env.SNAPTRAP_WAVE);   // (env SNAPTRAP_WAVE=classic|lobes: the gullet's wave, 12a)
+  if (process.env.SNAPTRAP_WALLS) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-walls', m); } catch (e) {} }, process.env.SNAPTRAP_WALLS);   // (env SNAPTRAP_WALLS=gpu|cpu: round 10, 12e)
   const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + (e.stack || e)));
   await p.goto('file://' + path.resolve(html), { timeout: 300000 }); await p.waitForTimeout(1200);
   await p.evaluate(() => window.__st.start('director'));

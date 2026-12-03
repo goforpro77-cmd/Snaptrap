@@ -18,7 +18,7 @@
    Optional contact sheets (--sheets DIR): every 2nd frame at 60 fps (30 fps sheets) is shot from each --views (cine: the directed camera;
    follow: "Follow her"; out: a fixed lens outside the tube / chamber tracking her along it) and tiled 6 x N (--per frames per sheet).
    usage: node tools/wave_check.js --html snaptrap.html [--models ps1] [--fps 60] [--speed 1] [--t0 20.15] [--t1 49.4] [--cam cine|follow]
-          [--top 25] [--thr 100] [--json out.json] [--near 0.06]
+          [--top 25] [--thr 100] [--json out.json] [--near 0.06] [--walls gpu|cpu]
           node tools/wave_check.js --html snaptrap.html --sheets DIR [--views cine,follow,out] [--t0 ..] [--t1 ..] [--per 30] [--w 240] [--h 150] [--style color] */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
@@ -26,7 +26,10 @@ const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, fp
 for (let i = 0; i < a.length; i++) { const k = a[i].replace(/^--/, ''); opt[k] = a[++i]; }
 const PAGE = `(() => {
   const D = window.__st.dbg, T = D.T, P = D.pump, GUL_LEN = P.GUL_LEN, sd = D.bodySD;
-  const list = () => { const L = [['gul', D.gullet], ['sto', D.stomach]]; const S = window.__sph; if (S && S.thr.collar) L.push(...['thr', 'car'].map((k) => [k, S[k].collar.bulb ? S[k].collar.bulb.mesh : S[k].collar.mesh]));   // (round 8: the bulbs where they are drawn)
+  // round 10: with "Walls: GPU" live, the gullet is the GPU wall read back (dbg.gpuWall.read(): its solved grid as a mesh-like object)
+  const GPUW = { visible: true, parent: true, geometry: null, matrixWorld: new D.THREE.Matrix4(), updateMatrixWorld() {} };
+  const gulM = () => { const G = D.gpuWall; if (G && G.GPW.live) { const r = G.read(); if (r) { GPUW.geometry = r.geometry; return GPUW; } } return D.gullet; };
+  const list = () => { const L = [['gul', gulM()], ['sto', D.stomach]]; const S = window.__sph; if (S && S.thr.collar) L.push(...['thr', 'car'].map((k) => [k, S[k].collar.bulb ? S[k].collar.bulb.mesh : S[k].collar.mesh]));   // (round 8: the bulbs where they are drawn)
     const sl = D.gut.slv && D.gut.slv.slvMesh; if (sl && sl.isMesh) L.push(['slv', sl]); const sh = D.gut.slv && D.gut.slv.slvShell; if (sh && sh.isMesh) L.push(['shl', sh]); return L; };   // (shl: the sleeve's outer side; the gullet's quads under it are degenerate, so no area: left out)
   const topo = new Map(), hist = new Map();
   function world(mesh, out) { mesh.updateMatrixWorld(true); const A = mesh.geometry.attributes.position.array, M = mesh.matrixWorld.elements; if (!out || out.length !== A.length) out = new Float32Array(A.length);
@@ -45,7 +48,7 @@ const PAGE = `(() => {
   // where a vertex is: [s down the tube, rel to her, row, bearing deg] on the gullet; [row, col] elsewhere
   function where(name, mesh, v, W, t) {
     const o = v * 3, d = sd(W[o], W[o + 1], W[o + 2]), cam = D.cam.position, dc = Math.hypot(W[o] - cam.x, W[o + 1] - cam.y, W[o + 2] - cam.z);
-    if (name === 'gul') { const cols = D.gut.gulWall.cols, r = Math.floor(v / cols), c = v - r * cols, s = r / (D.gut.gulWall.rows - 1) * GUL_LEN; return { s: +s.toFixed(2), rel: +(s - P.herM(t)).toFixed(2), row: r, deg: Math.round(c / (cols - 1) * 360), her: +d.toFixed(3), lens: +dc.toFixed(2) }; }
+    if (name === 'gul') { const gp = mesh === GPUW, cols = gp ? D.gpuWall.GPW.CG : D.gut.gulWall.cols, r = Math.floor(v / cols), c = v - r * cols, s = r / ((gp ? D.gpuWall.GPW.RG : D.gut.gulWall.rows) - 1) * GUL_LEN; return { s: +s.toFixed(2), rel: +(s - P.herM(t)).toFixed(2), row: r, deg: Math.round(c / (cols - 1) * 360), her: +d.toFixed(3), lens: +dc.toFixed(2) }; }
     if (name === 'sto') { const cols = D.gut.stoWall.cols, r = Math.floor(v / cols), c = v - r * cols; return { row: r, col: c, her: +d.toFixed(3), lens: +dc.toFixed(2), y: +(W[o + 1] - D.STO.y).toFixed(2) }; }
     return { v, her: +d.toFixed(3), lens: +dc.toFixed(2) };
   }
@@ -102,6 +105,7 @@ const outCam = `(() => {   // a lens outside the tube / chamber, beside her, loo
   if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
   if (opt.pulse) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-pulse', m); } catch (e) {} }, opt.pulse);   // (--pulse hit|steady: round 9)
   if (opt.wave) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-wave', m); } catch (e) {} }, opt.wave);   // (--wave deep|lobes|classic: the gullet's wave, 12a)
+  if (opt.walls) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-walls', m); } catch (e) {} }, opt.walls);   // (--walls gpu|cpu: round 10, 12e)
   if (opt.sleeve) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-sleeve', m); } catch (e) {} }, opt.sleeve);   // (--sleeve on|off: the gullet's contact sleeve, 12a1)
   const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + String(e.stack || e).slice(0, 800))); p.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 300)); });
   await p.goto('file://' + path.resolve(opt.html), { timeout: 1200000 }); await p.waitForTimeout(1500);

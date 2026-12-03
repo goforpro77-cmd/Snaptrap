@@ -7,7 +7,7 @@
      rB     its least ring radius behind her (up the tube past her head: herM - 1.2 .. herM - 0.6); v* their speed (m/s, per scene s / per
             display frame both shown as dR per frame in mm)
      her    herM, gulSq, gulDrive, sqS (her ribcage crush), hip shove (her hips' step down the tube per frame, mm)
-   usage: node tools/slam_check.js --html snaptrap.html [--models ps1] [--t0 39.0] [--t1 40.0] [--fps 60] [--speed 0.75] [--cam cine|follow] [--json f] */
+   usage: node tools/slam_check.js --html snaptrap.html [--models ps1] [--t0 39.0] [--t1 40.0] [--fps 60] [--speed 0.75] [--cam cine|follow] [--json f] [--walls gpu|cpu] */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, t0: '39.0', t1: '40.0', fps: '60', speed: '0.75', cam: 'cine', json: null, pre: '0.8' };
@@ -38,7 +38,10 @@ const PAGE = `(() => {
     const near = (x, y, z) => { const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), cz = Math.floor(z / CELL); let b = 1e9;
       for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) for (let dz = -2; dz <= 2; dz++) { const l = grid.get(key(cx + dx, cy + dy, cz + dz)); if (!l) continue;
         for (const i of l) { const d = (H[i] - x) ** 2 + (H[i + 1] - y) ** 2 + (H[i + 2] - z) ** 2; if (d < b) b = d; } } return Math.sqrt(b); };
-    const P = D.gullet.geometry.attributes.position.array, rows = W.rows, cols = W.cols, sub = W.sub, rowsF = W.rowsF, GC = G.gulF.C;
+    // round 10: with "Walls: GPU" live, the drawn gullet is the GPU wall read back (its own rows, spokes and row centres)
+    const GW = D.gpuWall && D.gpuWall.GPW, GR = GW && GW.live ? D.gpuWall.read() : null;
+    if (GR && !GW.GC3) { GW.GC3 = new Float32Array(GW.RG * 3); for (let I = 0; I < GW.RG; I++) for (let k = 0; k < 3; k++) GW.GC3[I * 3 + k] = GW.cen[I * 4 + k]; }
+    const P = GR ? GR.geometry.attributes.position.array : D.gullet.geometry.attributes.position.array, rows = GR ? GW.RG : W.rows, cols = GR ? GW.CG : W.cols, sub = GR ? 1 : W.sub, rowsF = GR ? GW.RG : W.rowsF, GC = GR ? GW.GC3 : G.gulF.C;
     const gaps = [], pgs = []; let sT = 0, nT = 0, sL = 0, nL = 0, rB = 9, rows_ = [], bandG = 9, bandU = 0;
     for (let rr = 0; rr < rows; rr++) { const q = Math.min(rowsF - 1, rr * sub), um = q / (rowsF - 1) * L, cx = GC[q * 3], cy = GC[q * 3 + 1], cz = GC[q * 3 + 2];
       const inT = um > m - 0.45 && um < m + 0.05, inL = um >= m && um < m + 0.5, inB = um > m - 1.2 && um < m - 0.6; if (!inT && !inL && !inB && Math.abs(um - m) > 0.9) continue;
@@ -50,14 +53,14 @@ const PAGE = `(() => {
       ra /= cols - 1; if (inT) { sT += ra; nT++; } if (inL) { sL += ra; nL++; } if (inB && rmin < rB) rB = rmin; }
     // the radial gap at her outline: per ring and spoke cell over her trunk / legs, the wall's radius on that spoke less her outermost
     // trunk / leg vertex in the cell (projected onto the spoke)
-    { const OR = new Map(), per = cols - 1, GT = G.gulF.T, r0 = Math.max(0, Math.floor((m - 0.8) / L * (rowsF - 1))), r1 = Math.min(rowsF - 1, Math.ceil((m + 1.0) / L * (rowsF - 1)));
+    { const OR = new Map(), per = cols - 1, GT = GR ? GW.tan : G.gulF.T, r0 = Math.max(0, Math.floor((m - 0.8) / L * (rowsF - 1))), r1 = Math.min(rowsF - 1, Math.ceil((m + 1.0) / L * (rowsF - 1)));
       for (let q = 0; q < TLV.length; q += 3) { const px = TLV[q], py = TLV[q + 1], pz = TLV[q + 2]; let i = -1;
         for (let rr = r0; rr <= r1; rr++) { const d = (px - GC[rr * 3]) * GT[rr * 3] + (py - GC[rr * 3 + 1]) * GT[rr * 3 + 1] + (pz - GC[rr * 3 + 2]) * GT[rr * 3 + 2]; if (d < 0) { i = rr - 1; break; } }
         if (i < r0) continue;
         for (let rr = i; rr <= i + 1; rr++) { const cx = GC[rr * 3], cy = GC[rr * 3 + 1], cz = GC[rr * 3 + 2], tx = GT[rr * 3], ty = GT[rr * 3 + 1], tz = GT[rr * 3 + 2];
           let vx = px - cx, vy = py - cy, vz = pz - cz; const dd = vx * tx + vy * ty + vz * tz; vx -= dd * tx; vy -= dd * ty; vz -= dd * tz;
           let bj = -1, bc = 0.966; for (let j = 0; j < per; j++) { const o = (rr * cols + j) * 3, wx = P[o] - cx, wy = P[o + 1] - cy, wz = P[o + 2] - cz, wl = Math.hypot(wx, wy, wz) || 1, vl = Math.hypot(vx, vy, vz) || 1, c = (wx * vx + wy * vy + wz * vz) / wl / vl; if (c > bc) { bc = c; bj = j; } }
-          if (bj < 0) continue; const o = (rr * cols + bj) * 3, wl = Math.hypot(P[o] - cx, P[o + 1] - cy, P[o + 2] - cz), pr = ((P[o] - cx) * vx + (P[o + 1] - cy) * vy + (P[o + 2] - cz) * vz) / wl, key = rr * 64 + bj;
+          if (bj < 0) continue; const o = (rr * cols + bj) * 3, wl = Math.hypot(P[o] - cx, P[o + 1] - cy, P[o + 2] - cz), pr = ((P[o] - cx) * vx + (P[o + 1] - cy) * vy + (P[o + 2] - cz) * vz) / wl, key = rr * 256 + bj;
           const e = OR.get(key); if (!e || pr > e[0]) OR.set(key, [pr, wl]); } }
       const og = [...OR.values()].map(([pr, wl]) => wl - pr).sort((a, b) => a - b), oc = (f) => og.length ? +(1000 * og[Math.min(og.length - 1, Math.floor(f * og.length))]).toFixed(1) : null;
       r.on = og.length; r.o25 = oc(0.25); r.o50 = oc(0.5); r.o75 = oc(0.75); r.f5 = og.length ? +(og.filter((g) => g <= 0.005).length / og.length).toFixed(2) : null; r.f15 = og.length ? +(og.filter((g) => g <= 0.015).length / og.length).toFixed(2) : null; }
@@ -77,6 +80,7 @@ const PAGE = `(() => {
   const p = await b.newPage({ viewport: { width: 160, height: 100 } });
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: path.join(__dirname, 'vendor/three-r128.min.js'), contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
+  if (opt.walls) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-walls', m); } catch (e) {} }, opt.walls);   // (--walls gpu|cpu: round 10, 12e)
   if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
   if (opt.pulse) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-pulse', m); } catch (e) {} }, opt.pulse);   // (--pulse hit|steady: round 9)
   if (opt.wave) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-wave', m); } catch (e) {} }, opt.wave);   // (--wave deep|lobes|classic: the gullet's wave, 12a)

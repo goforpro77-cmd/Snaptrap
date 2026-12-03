@@ -1200,3 +1200,26 @@ The shot list is written up beat by beat in docs/STORYBOARD.md.
 * Tools: `slam_check.js` gains `pe` (the pulse's clamp), `bg` / `bu` (the tightest ring on her: its median wall-to-proxy gap, and where,
   m from her hips), `lx` / `ly` (her hips off the tube's centre line, mm) and `--pulse`; `pulse_check.js` (the stomach's wall over her
   trunk per frame, the wave, her hips across the chamber, the shove).
+
+## Round 10 (session "gpu10"): the gullet's wall on the GPU (behind "Walls: GPU / CPU"; default CPU)
+* **Toggle**: 00_page `b-walls`, localStorage `snaptrap-walls` = "gpu" (anything else: CPU), then a reload (17_game). No WebGL2 float render
+  targets -> CPU by itself (`GPC.why`; the button says so). Every headless tool that loads the page takes `--walls gpu|cpu`
+  (clip_check, wave_check, slam_check, gut_check, cam_lens, frame_profile; seek_test: env `SNAPTRAP_WALLS`).
+* **05b_gpu_compute.js**: a minimal GPGPU helper (r128 has no importable GPUComputationRenderer): `gpuOK()` (a real float round trip),
+  `gpuRT`, `gpuTex`, `gpuPass` (RawShaderMaterial, GLSL ES 1.00 fragment body), `gpuRun` (one full-screen pass; restores the target).
+* **12e_gpu_gut.js**: a finer gullet (2 x the CPU's rows and spokes: 485 x 97 detailed, 361 x 65 PS1; one texel a vertex) whose radius per
+  vertex along its own spoke is SOLVED on the GPU each frame: setup (the CPU goal radius `GUL_RK` bilinear, her drawn surface `E`), 4 passes
+  of a 45-degree dilation of her push (`Ed`), 12 Jacobi passes of a metric membrane at strides 4..1 (`rho >= E` always). Targets: the CPU
+  goals (rings, lobes, pulses, the slam, the lens, the side chambers, the slope envelope all arrive through `GUL_RK`), pulled onto her by
+  the wrap (per row `GPW.row`: weight and the tonic gap, the same clocks as gulPass). `E` is the sleeve's CPU-skinned samples of her drawn
+  mesh (12a1 `slvSkin`) splatted onto the spokes round each (as round 7's slam field) + a margin (trunk/legs 0.5 x pad + 4 mm, limbs and
+  gear pad + 8 mm, tail + 15 mm, her face + `GPW_FACE` 2 cm). A spoke that meets no sample is free: the membrane drapes it (no further in
+  than `GPW_FLOOR` of its goal).
+* **Stateless, so seek-safe**: every frame starts from the goal and runs the same passes; the result is a pure function of the frame's inputs
+  (as seek-safe as the CPU goals). The wall's inertia and jiggle are still the CPU cage's (in `GUL_RK`).
+* **Drawing**: `GPW.mesh`, a child of `gullet` (so every `gullet.visible` switch holds) with the gullet's lining (`fleshify`, sharing
+  gutMat's flesh uniforms; colours from the CPU wall's per-vertex shade, bilinear); its vertex shader places each vertex from the solved
+  radius and takes its normal from its neighbours. While it is live the CPU gullet is not drawn (`gullet.layers` 0 off) but still computed.
+* **Read back** (`gpwBack`): the rows round her (the wrap's span + 14) are read each frame into `gulWall.WS` (every 2nd row and spoke), so the
+  strands, glands, drips, collars and the checks that read WS sit on the wall as drawn. Tools: `window.__st.dbg.gpuWall.read()` returns the
+  whole solved grid as a mesh (positions, outward normals, index, row centres, `mesh` for ray casts).
