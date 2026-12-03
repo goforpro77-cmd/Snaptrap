@@ -202,6 +202,7 @@ function updateLeaves(t) {
     const sway = landed ? 0 : 0.14 * (1 - Math.exp(-2 * tau));
     _lp.x += sway * Math.sin(tau * (4 + 2 * h(4)) + h(5) * 6); _lp.z += sway * Math.cos(tau * (3.5 + 2 * h(6)) + h(7) * 6);
     if (landed) _le.set(-Math.PI / 2 + 0.1 * (h(8) - 0.5), h(9) * 6.28, 0); else _le.set(tau * (3 + 4 * h(10)), tau * (2 + 3 * h(11)) + h(9) * 6.28, 0.9 * Math.sin(tau * 5 + h(12) * 6));
+    if (_lp.y < -0.1) { kickLeaves.setMatrixAt(slot, _hide); continue; }   // (fallen through the hole, under the shut lid: the SNAP's leaves sank on down the throat and hung as green flecks by the gullet's lens, 23.9-24.5)
     const sc = 0.035 + 0.025 * h(13); _ls.set(sc, sc * 1.1, sc);
     kickLeaves.setMatrixAt(slot, _lm.compose(_lp, _lq3.setFromEuler(_le), _ls));
   }

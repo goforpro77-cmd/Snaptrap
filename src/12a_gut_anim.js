@@ -610,7 +610,7 @@ function stoCone() {
 const poolS = { rim: new Float32Array(POOL_SEGS + 1), bp: null };
 // the pool: it climbs the chamber, its rim laid along the wall as the wall has it now; it carries rings from where she moves, where
 // she lands, where she grabs, and where bubbles burst, and it slops with every crushing wave
-const POOL_IN = MAW_LO ? 0.04 : 0.02, _pr = new V(), _pw = new V(), _bW = new V(), _bInv = new THREE.Matrix4();
+const POOL_SLOPE = 0.8, POOL_IN = MAW_LO ? 0.04 : 0.02, _pr = new V(), _pw = new V(), _bW = new V(), _bInv = new THREE.Matrix4();
 /* bring a world point (the middle of something of radius ext lying in the chamber) in, level, until all of it is inside the wall on its own
    bearing from the chamber's centre (the wall below the waterline leans in, and the rugae and the crushing waves stand in past the rim) */
 const HERD_S = [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]; for (const a of [-0.58, 0.58]) for (const b of [-0.58, 0.58]) for (const c of [-0.58, 0.58]) HERD_S.push([a, b, c]);   // the middle and round it
@@ -642,6 +642,13 @@ function poolPass(t, body, flood, crush, epilogue) {
       let hi = -1; for (let x = 0.04; x < rim[j] + 0.039; x += 0.04) { const xx = Math.min(x, rim[j]); if (!inR(xx)) { hi = xx; break; } r = xx; }
       if (hi > 0) { for (let k = 0; k < 6; k++) { const m = (r + hi) / 2; if (inR(m)) r = m; else hi = m; } }
       rim[j] = r; }
+    if (t > T_CLENCH) {   // a soft rim: where the wall closes over the axis on a few bearings (the clench's rings), the rim on either side eases in to them
+      // (at most POOL_SLOPE m a radian of bearing: min-plus round the circle, so it only ever comes in). Bearing by bearing, a rim of 1 m next to
+      // one of 0.17 m was a sharp grey wedge of acid to the centre, sweeping round one bearing a frame (60.1)
+      const k = POOL_SLOPE * 2 * Math.PI / POOL_SEGS;
+      for (let pass = 0; pass < 2; pass++) for (let q = 0; q < 2 * POOL_SEGS; q++) { const j = q % POOL_SEGS, o = (j + POOL_SEGS - 1) % POOL_SEGS; if (rim[j] > rim[o] + k) rim[j] = rim[o] + k; }
+      for (let pass = 0; pass < 2; pass++) for (let q = 2 * POOL_SEGS - 1; q >= 0; q--) { const j = q % POOL_SEGS, o = (j + 1) % POOL_SEGS; if (rim[j] > rim[o] + k) rim[j] = rim[o] + k; }
+    }
     rim[POOL_SEGS] = rim[0];
     const rimAt = (a) => { const x = ((a / (2 * Math.PI)) % 1 + 1) % 1 * POOL_SEGS, j = Math.floor(x); return rim[j] + (rim[j + 1] - rim[j]) * (x - j); };   // a: the pool's own angle (world bearing (cos a, -sin a))
     let rimA = 0, rimR = 0; for (let j = 0; j < POOL_SEGS; j++) if (rim[j] > rimR) { rimR = rim[j]; rimA = (j / POOL_SEGS) * Math.PI * 2; }   // (the widest bearing: where a piece with no room on its own goes)
@@ -698,6 +705,7 @@ function poolPass(t, body, flood, crush, epilogue) {
       if (u.ext === undefined) { m.geometry.computeBoundingSphere(); u.ext = m.geometry.boundingSphere.radius * Math.max(m.scale.x, m.scale.y, m.scale.z); }
       const r = Math.hypot(u.x0, u.z0) || 1e-6, lim = rimAt(Math.atan2(-u.z0, u.x0)) - 0.06 - u.ext, f = r > lim ? Math.max(0.05, lim) / r : 1;   // all of it inside the rim, not just its middle
       _bW.set(STO.x + u.x0 * f, u.y0 + (py - POOL_Y0) + 0.01 * Math.sin(t * 3 + u.x0 * 5), STO.z + u.z0 * f); m.visible = stoHerd(_bW, u.ext, t, rimA, rimR);   // (no room on the surface anywhere: under it, unseen)
+      { const c = cam.position, dl = Math.hypot(_bW.x - c.x, _bW.y - c.y, _bW.z - c.z) - u.ext; if (dl < 0.45) _bW.y -= (u.ext + 0.04) * (1 - sm(0.2, 0.45, dl)); }   // under the surface as it nears the lens (the hat brim, herded in by the closing rim, rode up a third of a metre from the lens as a hard grey slab, 60.1)
       m.position.set(_bW.x - STO.x, _bW.y, _bW.z - STO.z);
     }
     if (escapeAt === null && t >= T_BLACK) {                                                           // what is left of her is herded in the same way (it lay out past the clenched walls)

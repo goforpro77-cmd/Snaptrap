@@ -9,6 +9,14 @@ const pitPt = (a, s, y) => PIT.clone().addScaledVector(away, a).addScaledVector(
 const stoCam = (a, s, y, t) => gutSafe(STO.clone().addScaledVector(away, a).addScaledVector(side, s).add(up(y)), t);   // the stomach's frame; never in a wall or the pool
 const headW = () => wp(R.head).add(up(0.08));
 const _camQ = new THREE.Quaternion();
+/* a lens out on the ground kept out of the ferns by the path (06): eased out to FERN_CLEAR m from a fern's stem, level (a soft push, so a lens
+   that tracks her slides round the fern instead of through its leaves) */
+const FERN_CLEAR = 1.1;
+function fernClear(p) {
+  for (const f of fernGroups) { const dx = p.x - f.position.x, dz = p.z - f.position.z, d = Math.hypot(dx, dz), R = FERN_CLEAR * f.scale.x / 1.15;
+    if (d < R && d > 1e-4) { const push = R * (0.72 + 0.28 * d / R) - d; p.x += dx / d * push; p.z += dz / d * push; } }   // (d -> 0.72 R + 0.28 d: continuous, monotone, at least 0.72 R off)
+  return p;
+}
 function shotList(t, P) {
   const her = P.hip.clone(), pool = poolYAt(t) - STO.y;
   const face = (k = 0.7, y = 0.3) => lerp3(her.clone().add(up(y)), headW(), k);   // look at her face, steadied by her hips (the head alone bobs)
@@ -26,11 +34,11 @@ function shotList(t, P) {
     ["Scramble", T_SCRAMBLE + 0.05, () => [her.clone().addScaledVector(side, 2.4).addScaledVector(away, -0.6).add(up(0.6)), her.clone().add(up(0.3))], 0],
     ["The run (toward us)", T_FLEE - 0.02, () => [pitPt(8.0, 0.6, 0.45), her.clone().add(up(0.55))], 0],
     ["The whip (from behind)", T_WHIP - 0.08, () => [her.clone().addScaledVector(away, -2.2).addScaledVector(side, -0.4).add(up(1.1)), her.clone().add(up(0.6)).addScaledVector(away, 0.8)], 0],
-    ["The log", T_LOG - 0.25, () => [LOG.clone().addScaledVector(side, -2.3).addScaledVector(away, 0.4).add(up(0.5)), LOG.clone().add(up(0.6))], 0],
+    ["The log", T_LOG - 0.25, () => [LOG.clone().addScaledVector(side, -2.3).addScaledVector(away, 1.0).add(up(0.75)), LOG.clone().add(up(0.6))], 0],   // (off the log's axis and up: from 0.4 / 0.5 the log's sawn end, a metre off, stood end-on in the lower left as a big flat grey disc)
     ["Trip", T_TRIP - 0.02, () => [pitPt(8.0, 0.5, 0.3), face(0.6)], 0],   // she falls at the lens, face first
     // ("Dragged (clawing at the ground)", from T_PRONE + 0.3, is gone: it was on screen 0.15 s of scene time (0.2 s at 0.75x, 6 frames) between "Trip"
     //  and "The slash": a flash cut. "Trip" holds on her face until the slash)
-    ["The slash", T_SLASH - 0.35, () => [her.clone().addScaledVector(side, 1.3).addScaledVector(away, 1.0).setY(0.5), her.clone().addScaledVector(away, 0.1).setY(0.25)], 0],
+    ["The slash", T_SLASH - 0.35, () => [fernClear(her.clone().addScaledVector(side, 1.3).addScaledVector(away, 1.0).setY(0.5)), her.clone().addScaledVector(away, 0.1).setY(0.25)], 0],   // (kept out of the ferns beside the path: one's leaves crossed the lens, 12.6-12.7)
     ["Wrist vine", T_WRIST - 0.05, () => [her.clone().addScaledVector(side, -0.9).addScaledVector(away, 1.25).setY(0.25), face(0.6, 0.15)], 0],
     ["Wide: toward the lip", T_WAIST + 0.2, () => [pitPt(4.9, -0.6, 0.55), her.clone().add(up(0.25))], 0],
     ["Hanging on (her face)", T_EDGE + 0.46, () => { const h = headW(); return [pitPt(Math.max(2.3, h.clone().sub(PIT).dot(away) + 0.8), 0, 0.2), h]; }, 0],   // on the ground outside, through the gap she was dragged in by
@@ -45,7 +53,8 @@ function shotList(t, P) {
     ["The lunge (over the lip)", T_LUNGE - 0.02, () => [PIT.clone().addScaledVector(away, 0.7).addScaledVector(side, 0.95).add(up(1.25)), GRIP_R.clone().lerp(her.clone().add(up(0.5)), 0.45)], 0],
     ["Please (over the lip)", T_LUNGE - 0.01, () => { const h = headW(); return [pitPt(1.85, 0.25, 0.62).lerp(h, 0.18 * sm(T_LUNGE + 0.02, T_LUNGE + 0.24, t)), h]; }, 0],   // her hand out at us through the gap, then in a little (it came in half the way, down to the lip's edge: the lip and her face swapped frame to frame as she was yanked), so her face is not lost behind the arm   // her hand out at us through the gap
     ["Her eyes: the sky closes", T_POV - 0.25, () => [PIT.clone().addScaledVector(away, 0.95).addScaledVector(side, -0.1).add(up(-0.35)), her.clone().add(up(0.62))], 0],
-    ["POV: the sky closes", T_POV, () => { const h = wp(R.head), f = new V(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_camQ)); return [h.clone().add(up(0.12)).addScaledVector(f, 0.2), h.clone().add(up(6)).addScaledVector(away, -0.9).addScaledVector(side, -0.6)]; }, 0],   // from just in front of her eyes (inside her head the lens looked through her fringe)
+    ["POV: the sky closes", T_POV, () => { const h = wp(R.head), f = new V(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_camQ)), sv = new V().crossVectors(f, up(1)); if (sv.lengthSq() < 0.09) sv.copy(side); sv.normalize();
+      return [h.clone().add(up(0.04)).addScaledVector(f, 0.2).addScaledVector(sv, 0.1), h.clone().add(up(6)).addScaledVector(away, -0.9).addScaledVector(side, -0.6)]; }, 0],   // (4 cm up and 10 cm aside, not 12 cm up: a petal whipping shut swept within 3-6 cm of the old lens and filled the frame for a frame, 18.40; here it stays 12 cm off and crosses as a wipe)   // from just in front of her eyes (inside her head the lens looked through her fringe)
     // ("Her eyes: the light goes", a lens down between the closing petals at her face from T_POV + 0.22, is gone: a muddle of petals for half a
     //  second between her POV and the SNAP read as an unmotivated cut. Her POV now holds until the SNAP: the light goes from her eyes)
     ["SNAP", T_SNAP - 0.08, () => [PIT.clone().addScaledVector(away, 3.6).addScaledVector(side, -0.9).add(up(2.3)), PIT.clone().add(up(0.1))], 0],
@@ -98,7 +107,7 @@ function shotList(t, P) {
     ["The walls close in", T_CLENCH + 0.1, () => [stoCam(-0.6 + 0.12 * sm(T_CLENCH + 0.1, TNB.roll0, t), 0.9, Math.max(-0.1, pool + 0.24), t), face(0.6, 0.3)], 0],   // side on to the haul: she looks back over this shoulder at what has her ankles
     ["The acid rises (wide)", T_FLOOD - 0.3, () => [stoCam(0.38 - 0.08 * sm(T_FLOOD - 0.3, T_RISE + 1.0, t), 0.8, pool + 0.3, t), face(0.7, 0.35)], 0],   // she has rolled over and sat up, facing the far end: three-quarter front, off the line of the ankle tentacles
     // ("Chin up (at the surface)" is gone: 0.15 s of scene time (6 frames at 0.75x) before the next shot, a flash cut. "The acid rises (wide)" holds until "The surface closes (from above)")
-    ["The surface closes (from above)", T_STILL - 0.9, () => [stoCam(0.25, -0.2, Math.max(pool + 0.3, 0.5), t), wp(R.head)], 0],
+    ["The surface closes (from above)", T_STILL - 0.9, () => [stoCam(0.1, 0.1, Math.max(pool + 0.3, 0.45), t), wp(R.head)], 0],   // (in the clenched chamber the wall stood 5 cm from the old lens, (0.25, -0.2, 0.5), and across its sight line: the first two frames after the cut were wall while it gave way. Here the line to her face is 0.2 m clear before the cut, and it meets her face)
     ["Under", T_STILL - 0.05, () => [STO.clone().addScaledVector(away, 0.12).addScaledVector(side, -0.04).add(up(0.14)), wp(R.head).add(up(0.02))], 0],   // under the surface, in front of her face, above her knees
     ["Later: the chamber, flooded", T_BONES, () => [STO.clone().addScaledVector(away, 0.95 - 0.45 * sm(T_BONES, T_BONES_END, t)).addScaledVector(side, 0.35 - 0.1 * sm(T_BONES, T_BONES_END, t)).setY(poolYAt(t) + 0.3 - 0.08 * sm(T_BONES, T_BONES_END, t)), bones.position.clone().add(up(0.12))], 0],
     ["Aftermath: the lantern", T_AFTER, () => [lantern.position.clone().addScaledVector(side, 1.3 - 0.25 * sm(T_AFTER, T_AFTER + 2.8, t)).addScaledVector(away, 0.6).add(up(0.3)), lantern.position.clone().add(up(0.05))], 0],

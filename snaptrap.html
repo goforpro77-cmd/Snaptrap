@@ -5866,6 +5866,7 @@ function updateLeaves(t) {
     const sway = landed ? 0 : 0.14 * (1 - Math.exp(-2 * tau));
     _lp.x += sway * Math.sin(tau * (4 + 2 * h(4)) + h(5) * 6); _lp.z += sway * Math.cos(tau * (3.5 + 2 * h(6)) + h(7) * 6);
     if (landed) _le.set(-Math.PI / 2 + 0.1 * (h(8) - 0.5), h(9) * 6.28, 0); else _le.set(tau * (3 + 4 * h(10)), tau * (2 + 3 * h(11)) + h(9) * 6.28, 0.9 * Math.sin(tau * 5 + h(12) * 6));
+    if (_lp.y < -0.1) { kickLeaves.setMatrixAt(slot, _hide); continue; }   // (fallen through the hole, under the shut lid: the SNAP's leaves sank on down the throat and hung as green flecks by the gullet's lens, 23.9-24.5)
     const sc = 0.035 + 0.025 * h(13); _ls.set(sc, sc * 1.1, sc);
     kickLeaves.setMatrixAt(slot, _lm.compose(_lp, _lq3.setFromEuler(_le), _ls));
   }
@@ -10572,7 +10573,7 @@ function stoCone() {
 const poolS = { rim: new Float32Array(POOL_SEGS + 1), bp: null };
 // the pool: it climbs the chamber, its rim laid along the wall as the wall has it now; it carries rings from where she moves, where
 // she lands, where she grabs, and where bubbles burst, and it slops with every crushing wave
-const POOL_IN = MAW_LO ? 0.04 : 0.02, _pr = new V(), _pw = new V(), _bW = new V(), _bInv = new THREE.Matrix4();
+const POOL_SLOPE = 0.8, POOL_IN = MAW_LO ? 0.04 : 0.02, _pr = new V(), _pw = new V(), _bW = new V(), _bInv = new THREE.Matrix4();
 /* bring a world point (the middle of something of radius ext lying in the chamber) in, level, until all of it is inside the wall on its own
    bearing from the chamber's centre (the wall below the waterline leans in, and the rugae and the crushing waves stand in past the rim) */
 const HERD_S = [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]; for (const a of [-0.58, 0.58]) for (const b of [-0.58, 0.58]) for (const c of [-0.58, 0.58]) HERD_S.push([a, b, c]);   // the middle and round it
@@ -10604,6 +10605,13 @@ function poolPass(t, body, flood, crush, epilogue) {
       let hi = -1; for (let x = 0.04; x < rim[j] + 0.039; x += 0.04) { const xx = Math.min(x, rim[j]); if (!inR(xx)) { hi = xx; break; } r = xx; }
       if (hi > 0) { for (let k = 0; k < 6; k++) { const m = (r + hi) / 2; if (inR(m)) r = m; else hi = m; } }
       rim[j] = r; }
+    if (t > T_CLENCH) {   // a soft rim: where the wall closes over the axis on a few bearings (the clench's rings), the rim on either side eases in to them
+      // (at most POOL_SLOPE m a radian of bearing: min-plus round the circle, so it only ever comes in). Bearing by bearing, a rim of 1 m next to
+      // one of 0.17 m was a sharp grey wedge of acid to the centre, sweeping round one bearing a frame (60.1)
+      const k = POOL_SLOPE * 2 * Math.PI / POOL_SEGS;
+      for (let pass = 0; pass < 2; pass++) for (let q = 0; q < 2 * POOL_SEGS; q++) { const j = q % POOL_SEGS, o = (j + POOL_SEGS - 1) % POOL_SEGS; if (rim[j] > rim[o] + k) rim[j] = rim[o] + k; }
+      for (let pass = 0; pass < 2; pass++) for (let q = 2 * POOL_SEGS - 1; q >= 0; q--) { const j = q % POOL_SEGS, o = (j + 1) % POOL_SEGS; if (rim[j] > rim[o] + k) rim[j] = rim[o] + k; }
+    }
     rim[POOL_SEGS] = rim[0];
     const rimAt = (a) => { const x = ((a / (2 * Math.PI)) % 1 + 1) % 1 * POOL_SEGS, j = Math.floor(x); return rim[j] + (rim[j + 1] - rim[j]) * (x - j); };   // a: the pool's own angle (world bearing (cos a, -sin a))
     let rimA = 0, rimR = 0; for (let j = 0; j < POOL_SEGS; j++) if (rim[j] > rimR) { rimR = rim[j]; rimA = (j / POOL_SEGS) * Math.PI * 2; }   // (the widest bearing: where a piece with no room on its own goes)
@@ -10660,6 +10668,7 @@ function poolPass(t, body, flood, crush, epilogue) {
       if (u.ext === undefined) { m.geometry.computeBoundingSphere(); u.ext = m.geometry.boundingSphere.radius * Math.max(m.scale.x, m.scale.y, m.scale.z); }
       const r = Math.hypot(u.x0, u.z0) || 1e-6, lim = rimAt(Math.atan2(-u.z0, u.x0)) - 0.06 - u.ext, f = r > lim ? Math.max(0.05, lim) / r : 1;   // all of it inside the rim, not just its middle
       _bW.set(STO.x + u.x0 * f, u.y0 + (py - POOL_Y0) + 0.01 * Math.sin(t * 3 + u.x0 * 5), STO.z + u.z0 * f); m.visible = stoHerd(_bW, u.ext, t, rimA, rimR);   // (no room on the surface anywhere: under it, unseen)
+      { const c = cam.position, dl = Math.hypot(_bW.x - c.x, _bW.y - c.y, _bW.z - c.z) - u.ext; if (dl < 0.45) _bW.y -= (u.ext + 0.04) * (1 - sm(0.2, 0.45, dl)); }   // under the surface as it nears the lens (the hat brim, herded in by the closing rim, rode up a third of a metre from the lens as a hard grey slab, 60.1)
       m.position.set(_bW.x - STO.x, _bW.y, _bW.z - STO.z);
     }
     if (escapeAt === null && t >= T_BLACK) {                                                           // what is left of her is herded in the same way (it lay out past the clenched walls)
@@ -11308,10 +11317,14 @@ function rpBeads(s, t, f, list) {
 const G_DRAW = { prev: null };
 const _strFr = new THREE.Frustum(), _strM = new THREE.Matrix4(), _strSph = new THREE.Sphere();
 const _rr = { t: new V(), n: new V(), b: new V() }, _sUp = new V(0, 1, 0), _sX = new V(1, 0, 0);
+/* a rope thins away to nothing as the lens comes up to it (drawn only: the simulation is untouched). A lens trailing her down through the
+   throat's ring went through its threads and beads at 5-30 cm: the frame washed out pale pink for four frames (25.1-25.2) */
+const STR_LENS0 = 0.12, STR_LENS1 = 0.45;
+const strLensK = (dx, dy, dz) => sm(STR_LENS0, STR_LENS1, Math.sqrt(dx * dx + dy * dy + dz * dz));
 function writeStrand(s) {
-  const Pg = strandMesh.geometry.attributes.position.array, Ng = strandMesh.geometry.attributes.normal.array, n = s.n, p = s.p, R = s.rad;
+  const Pg = strandMesh.geometry.attributes.position.array, Ng = strandMesh.geometry.attributes.normal.array, n = s.n, p = s.p, R = s.rad, cp = cam.position, thin = s.rope && s.vis;
   for (let k = 0; k < n; k++) {
-    const o = k * 3, a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3, rad = s.vis ? R[k] : 0;
+    const o = k * 3, a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3, rad = s.vis ? R[k] * (thin ? strLensK(p[o] - cp.x, p[o + 1] - cp.y, p[o + 2] - cp.z) : 1) : 0;
     _rr.t.set(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]); if (_rr.t.lengthSq() < 1e-12) _rr.t.set(0, 1, 0); _rr.t.normalize();
     _rr.n.crossVectors(_rr.t, Math.abs(_rr.t.y) > 0.9 ? _sX : _sUp).normalize(); _rr.b.crossVectors(_rr.t, _rr.n);
     for (let j = 0; j < STR_S; j++) { const ph = (j / STR_S) * Math.PI * 2, cx = Math.cos(ph), cy = Math.sin(ph), vi = (s.v0 + k * STR_S + j) * 3;
@@ -11355,6 +11368,7 @@ function updateStrands(t) {
   }
   strandMesh.geometry.attributes.position.needsUpdate = true; strandMesh.geometry.attributes.normal.needsUpdate = true;
   const nb = Math.min(beadMesh.instanceMatrix.count, beads.length / 11);
+  { const cp = cam.position; for (let o = 0; o < beads.length; o += 11) { const k = strLensK(beads[o] - cp.x, beads[o + 1] - cp.y, beads[o + 2] - cp.z); beads[o + 3] *= k; beads[o + 4] *= k; } }   // (the beads thin with their ropes near the lens)
   for (let i = 0; i < nb; i++) { const o = i * 11; beadMesh.instanceColor.setXYZ(i, beads[o + 8], beads[o + 9], beads[o + 10]); _bq.setFromUnitVectors(_bY, _sp.set(beads[o + 5], beads[o + 6], beads[o + 7])); _bm.compose(_sa.set(beads[o], beads[o + 1], beads[o + 2]), _bq, _bs.set(beads[o + 3], beads[o + 4], beads[o + 3])); beadMesh.setMatrixAt(i, _bm); }
   beadMesh.count = nb; beadMesh.instanceMatrix.needsUpdate = true; beadMesh.instanceColor.needsUpdate = true;
   RPS.ms = performance.now() - t0; RPS.simMs = simMs;
@@ -12550,6 +12564,14 @@ const pitPt = (a, s, y) => PIT.clone().addScaledVector(away, a).addScaledVector(
 const stoCam = (a, s, y, t) => gutSafe(STO.clone().addScaledVector(away, a).addScaledVector(side, s).add(up(y)), t);   // the stomach's frame; never in a wall or the pool
 const headW = () => wp(R.head).add(up(0.08));
 const _camQ = new THREE.Quaternion();
+/* a lens out on the ground kept out of the ferns by the path (06): eased out to FERN_CLEAR m from a fern's stem, level (a soft push, so a lens
+   that tracks her slides round the fern instead of through its leaves) */
+const FERN_CLEAR = 1.1;
+function fernClear(p) {
+  for (const f of fernGroups) { const dx = p.x - f.position.x, dz = p.z - f.position.z, d = Math.hypot(dx, dz), R = FERN_CLEAR * f.scale.x / 1.15;
+    if (d < R && d > 1e-4) { const push = R * (0.72 + 0.28 * d / R) - d; p.x += dx / d * push; p.z += dz / d * push; } }   // (d -> 0.72 R + 0.28 d: continuous, monotone, at least 0.72 R off)
+  return p;
+}
 function shotList(t, P) {
   const her = P.hip.clone(), pool = poolYAt(t) - STO.y;
   const face = (k = 0.7, y = 0.3) => lerp3(her.clone().add(up(y)), headW(), k);   // look at her face, steadied by her hips (the head alone bobs)
@@ -12567,11 +12589,11 @@ function shotList(t, P) {
     ["Scramble", T_SCRAMBLE + 0.05, () => [her.clone().addScaledVector(side, 2.4).addScaledVector(away, -0.6).add(up(0.6)), her.clone().add(up(0.3))], 0],
     ["The run (toward us)", T_FLEE - 0.02, () => [pitPt(8.0, 0.6, 0.45), her.clone().add(up(0.55))], 0],
     ["The whip (from behind)", T_WHIP - 0.08, () => [her.clone().addScaledVector(away, -2.2).addScaledVector(side, -0.4).add(up(1.1)), her.clone().add(up(0.6)).addScaledVector(away, 0.8)], 0],
-    ["The log", T_LOG - 0.25, () => [LOG.clone().addScaledVector(side, -2.3).addScaledVector(away, 0.4).add(up(0.5)), LOG.clone().add(up(0.6))], 0],
+    ["The log", T_LOG - 0.25, () => [LOG.clone().addScaledVector(side, -2.3).addScaledVector(away, 1.0).add(up(0.75)), LOG.clone().add(up(0.6))], 0],   // (off the log's axis and up: from 0.4 / 0.5 the log's sawn end, a metre off, stood end-on in the lower left as a big flat grey disc)
     ["Trip", T_TRIP - 0.02, () => [pitPt(8.0, 0.5, 0.3), face(0.6)], 0],   // she falls at the lens, face first
     // ("Dragged (clawing at the ground)", from T_PRONE + 0.3, is gone: it was on screen 0.15 s of scene time (0.2 s at 0.75x, 6 frames) between "Trip"
     //  and "The slash": a flash cut. "Trip" holds on her face until the slash)
-    ["The slash", T_SLASH - 0.35, () => [her.clone().addScaledVector(side, 1.3).addScaledVector(away, 1.0).setY(0.5), her.clone().addScaledVector(away, 0.1).setY(0.25)], 0],
+    ["The slash", T_SLASH - 0.35, () => [fernClear(her.clone().addScaledVector(side, 1.3).addScaledVector(away, 1.0).setY(0.5)), her.clone().addScaledVector(away, 0.1).setY(0.25)], 0],   // (kept out of the ferns beside the path: one's leaves crossed the lens, 12.6-12.7)
     ["Wrist vine", T_WRIST - 0.05, () => [her.clone().addScaledVector(side, -0.9).addScaledVector(away, 1.25).setY(0.25), face(0.6, 0.15)], 0],
     ["Wide: toward the lip", T_WAIST + 0.2, () => [pitPt(4.9, -0.6, 0.55), her.clone().add(up(0.25))], 0],
     ["Hanging on (her face)", T_EDGE + 0.46, () => { const h = headW(); return [pitPt(Math.max(2.3, h.clone().sub(PIT).dot(away) + 0.8), 0, 0.2), h]; }, 0],   // on the ground outside, through the gap she was dragged in by
@@ -12586,7 +12608,8 @@ function shotList(t, P) {
     ["The lunge (over the lip)", T_LUNGE - 0.02, () => [PIT.clone().addScaledVector(away, 0.7).addScaledVector(side, 0.95).add(up(1.25)), GRIP_R.clone().lerp(her.clone().add(up(0.5)), 0.45)], 0],
     ["Please (over the lip)", T_LUNGE - 0.01, () => { const h = headW(); return [pitPt(1.85, 0.25, 0.62).lerp(h, 0.18 * sm(T_LUNGE + 0.02, T_LUNGE + 0.24, t)), h]; }, 0],   // her hand out at us through the gap, then in a little (it came in half the way, down to the lip's edge: the lip and her face swapped frame to frame as she was yanked), so her face is not lost behind the arm   // her hand out at us through the gap
     ["Her eyes: the sky closes", T_POV - 0.25, () => [PIT.clone().addScaledVector(away, 0.95).addScaledVector(side, -0.1).add(up(-0.35)), her.clone().add(up(0.62))], 0],
-    ["POV: the sky closes", T_POV, () => { const h = wp(R.head), f = new V(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_camQ)); return [h.clone().add(up(0.12)).addScaledVector(f, 0.2), h.clone().add(up(6)).addScaledVector(away, -0.9).addScaledVector(side, -0.6)]; }, 0],   // from just in front of her eyes (inside her head the lens looked through her fringe)
+    ["POV: the sky closes", T_POV, () => { const h = wp(R.head), f = new V(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_camQ)), sv = new V().crossVectors(f, up(1)); if (sv.lengthSq() < 0.09) sv.copy(side); sv.normalize();
+      return [h.clone().add(up(0.04)).addScaledVector(f, 0.2).addScaledVector(sv, 0.1), h.clone().add(up(6)).addScaledVector(away, -0.9).addScaledVector(side, -0.6)]; }, 0],   // (4 cm up and 10 cm aside, not 12 cm up: a petal whipping shut swept within 3-6 cm of the old lens and filled the frame for a frame, 18.40; here it stays 12 cm off and crosses as a wipe)   // from just in front of her eyes (inside her head the lens looked through her fringe)
     // ("Her eyes: the light goes", a lens down between the closing petals at her face from T_POV + 0.22, is gone: a muddle of petals for half a
     //  second between her POV and the SNAP read as an unmotivated cut. Her POV now holds until the SNAP: the light goes from her eyes)
     ["SNAP", T_SNAP - 0.08, () => [PIT.clone().addScaledVector(away, 3.6).addScaledVector(side, -0.9).add(up(2.3)), PIT.clone().add(up(0.1))], 0],
@@ -12639,7 +12662,7 @@ function shotList(t, P) {
     ["The walls close in", T_CLENCH + 0.1, () => [stoCam(-0.6 + 0.12 * sm(T_CLENCH + 0.1, TNB.roll0, t), 0.9, Math.max(-0.1, pool + 0.24), t), face(0.6, 0.3)], 0],   // side on to the haul: she looks back over this shoulder at what has her ankles
     ["The acid rises (wide)", T_FLOOD - 0.3, () => [stoCam(0.38 - 0.08 * sm(T_FLOOD - 0.3, T_RISE + 1.0, t), 0.8, pool + 0.3, t), face(0.7, 0.35)], 0],   // she has rolled over and sat up, facing the far end: three-quarter front, off the line of the ankle tentacles
     // ("Chin up (at the surface)" is gone: 0.15 s of scene time (6 frames at 0.75x) before the next shot, a flash cut. "The acid rises (wide)" holds until "The surface closes (from above)")
-    ["The surface closes (from above)", T_STILL - 0.9, () => [stoCam(0.25, -0.2, Math.max(pool + 0.3, 0.5), t), wp(R.head)], 0],
+    ["The surface closes (from above)", T_STILL - 0.9, () => [stoCam(0.1, 0.1, Math.max(pool + 0.3, 0.45), t), wp(R.head)], 0],   // (in the clenched chamber the wall stood 5 cm from the old lens, (0.25, -0.2, 0.5), and across its sight line: the first two frames after the cut were wall while it gave way. Here the line to her face is 0.2 m clear before the cut, and it meets her face)
     ["Under", T_STILL - 0.05, () => [STO.clone().addScaledVector(away, 0.12).addScaledVector(side, -0.04).add(up(0.14)), wp(R.head).add(up(0.02))], 0],   // under the surface, in front of her face, above her knees
     ["Later: the chamber, flooded", T_BONES, () => [STO.clone().addScaledVector(away, 0.95 - 0.45 * sm(T_BONES, T_BONES_END, t)).addScaledVector(side, 0.35 - 0.1 * sm(T_BONES, T_BONES_END, t)).setY(poolYAt(t) + 0.3 - 0.08 * sm(T_BONES, T_BONES_END, t)), bones.position.clone().add(up(0.12))], 0],
     ["Aftermath: the lantern", T_AFTER, () => [lantern.position.clone().addScaledVector(side, 1.3 - 0.25 * sm(T_AFTER, T_AFTER + 2.8, t)).addScaledVector(away, 0.6).add(up(0.3)), lantern.position.clone().add(up(0.05))], 0],
@@ -13864,7 +13887,9 @@ function frameBody(now, force) {
   const P = pose(t);
   applyPose(P, t);
   char.visible = escapeAt !== null || t < T_SNAP + 0.085 || (t >= T_SNAP + 0.3 && t < T_BLACK + 0.2);
-  flyCam(dt); placeCam(P);
+  // (the follow lens steps here too, so the walls below part round THIS frame's lens: placed only after them, it read last frame's, and in
+  //  real-time play a wall stood in front of it, 60.42 / 60.45)
+  flyCam(dt); if (orbit.follow && S.cam === "free") followCam(dt); else placeCam(P);
   pitAnim(t); gutAnim(t, real); dreadLight(t); dreadRemainsAt(t);
   const lean = S.clutter === "lean";
   pitGroup.userData.nodules.visible = !lean; spores.visible = !lean || t < T_EDGE; teethRings[3].visible = teethRings[4].visible = !lean;
@@ -13895,7 +13920,7 @@ function frameBody(now, force) {
     ashGeo.attributes.position.needsUpdate = true;
   }
 
-  if (orbit.follow && S.cam === "free") followCam(dt); else placeCam(P);   // again, now that the creature pass has settled her (herContain can shift her a hair)
+  if (orbit.follow && S.cam === "free") followCam(0); else placeCam(P);   // again, now that the creature pass has settled her (herContain can shift her a hair); the follow lens re-aims and re-clears without stepping its springs again
   // director mode: hold on every cut
   if (S.mode === "director" && S.cam === "cine") {
     const si = shotIndex(t, P), shots = stagedShots(t, P);                 // the same list shotIndex counts in
@@ -14027,7 +14052,7 @@ window.__st = { setT: (v) => { setT(v); playing = false; }, S, setFree, start: s
 window.__st.follow = (on) => { if (on) { if (S.cam !== "free") setFree(true); if (!orbit.follow) setFollow(true); } else setFree(false); };
 window.__st.audio = { selfTest: () => AU.selfTest(), probe: () => AU.probe(), cues: () => CUES.map((c) => [+c[0].toFixed(2), c[1]]) };
 window.__st.stepTo = (v) => { setT(v); playing = false; frameBody(performance.now(), true); };   // one whole frame at scene time v, synchronously (tools/cam_lens.js: what the very first frame after a cut shows)
-window.__st.dbg = { ROOTDBG, THREE, scene, cam, renderer, char, R, wp, pose, slowAt, FC, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, pump: { herM, pumpX, pumpQ, pumpLen, pumpGrip, pumpPush, pumpPushOff, pumpOn, ssWarp, ringAt, gulClampOff, cardRing, cardOff, gulSq, PUMP_MARKS, GUL_LEN, throatChew, sphChew, chewEnv, chewDrag, reliefSlack, reliefSt, chokeHush, THR_MK, CHEW_MK, CAR_M }, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL,
+window.__st.dbg = { ROOTDBG, poolS, pool, fernGroups, logMesh, THREE, scene, cam, renderer, char, R, wp, pose, slowAt, FC, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, pump: { herM, pumpX, pumpQ, pumpLen, pumpGrip, pumpPush, pumpPushOff, pumpOn, ssWarp, ringAt, gulClampOff, cardRing, cardOff, gulSq, PUMP_MARKS, GUL_LEN, throatChew, sphChew, chewEnv, chewDrag, reliefSlack, reliefSt, chokeHush, THR_MK, CHEW_MK, CAR_M }, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL,
   T: { T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SHOVE, T_BRACE, T_SLIP, T_VALVE, T_DUCT, T_POCKET, T_FOLDS, T_RELIEF, T_SLAM, T_CHOKE, T_UNCHOKE, T_CARDIA, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };
 window.__st.dbg.gut = { gulWall, gulF, stoWall, stoHold: stoHoldAt, stoSeal: STO_SL, strands, GF, glandMesh, dripMesh, gutStuff, bones, pool, stoWallAt, GUT_REST, mist, throatRing, cardiaRing, mawLid, gutInView, GUL_R, slv: { SLV, SLV_SM, SLV_AX, slvMesh, slvHood, SLV_HOOD, GUL_XL, GK, SLV_SKIP, bodySD } };   // tools/gut_check.js, tools/sleeve_check.js
 window.__st.dbg.world = { logTop, LOG, LOG_R, LOG_HALF, RIM, PIT, vines, whipVine, lantern, machete, grabTooth, pitGroup, petals, teethRings, heaveRing, logMesh, ground, herCapsules, wearAt, T_HATOFF, T_PACKOFF,

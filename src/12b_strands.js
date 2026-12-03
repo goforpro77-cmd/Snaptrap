@@ -541,10 +541,14 @@ function rpBeads(s, t, f, list) {
 const G_DRAW = { prev: null };
 const _strFr = new THREE.Frustum(), _strM = new THREE.Matrix4(), _strSph = new THREE.Sphere();
 const _rr = { t: new V(), n: new V(), b: new V() }, _sUp = new V(0, 1, 0), _sX = new V(1, 0, 0);
+/* a rope thins away to nothing as the lens comes up to it (drawn only: the simulation is untouched). A lens trailing her down through the
+   throat's ring went through its threads and beads at 5-30 cm: the frame washed out pale pink for four frames (25.1-25.2) */
+const STR_LENS0 = 0.12, STR_LENS1 = 0.45;
+const strLensK = (dx, dy, dz) => sm(STR_LENS0, STR_LENS1, Math.sqrt(dx * dx + dy * dy + dz * dz));
 function writeStrand(s) {
-  const Pg = strandMesh.geometry.attributes.position.array, Ng = strandMesh.geometry.attributes.normal.array, n = s.n, p = s.p, R = s.rad;
+  const Pg = strandMesh.geometry.attributes.position.array, Ng = strandMesh.geometry.attributes.normal.array, n = s.n, p = s.p, R = s.rad, cp = cam.position, thin = s.rope && s.vis;
   for (let k = 0; k < n; k++) {
-    const o = k * 3, a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3, rad = s.vis ? R[k] : 0;
+    const o = k * 3, a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3, rad = s.vis ? R[k] * (thin ? strLensK(p[o] - cp.x, p[o + 1] - cp.y, p[o + 2] - cp.z) : 1) : 0;
     _rr.t.set(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]); if (_rr.t.lengthSq() < 1e-12) _rr.t.set(0, 1, 0); _rr.t.normalize();
     _rr.n.crossVectors(_rr.t, Math.abs(_rr.t.y) > 0.9 ? _sX : _sUp).normalize(); _rr.b.crossVectors(_rr.t, _rr.n);
     for (let j = 0; j < STR_S; j++) { const ph = (j / STR_S) * Math.PI * 2, cx = Math.cos(ph), cy = Math.sin(ph), vi = (s.v0 + k * STR_S + j) * 3;
@@ -588,6 +592,7 @@ function updateStrands(t) {
   }
   strandMesh.geometry.attributes.position.needsUpdate = true; strandMesh.geometry.attributes.normal.needsUpdate = true;
   const nb = Math.min(beadMesh.instanceMatrix.count, beads.length / 11);
+  { const cp = cam.position; for (let o = 0; o < beads.length; o += 11) { const k = strLensK(beads[o] - cp.x, beads[o + 1] - cp.y, beads[o + 2] - cp.z); beads[o + 3] *= k; beads[o + 4] *= k; } }   // (the beads thin with their ropes near the lens)
   for (let i = 0; i < nb; i++) { const o = i * 11; beadMesh.instanceColor.setXYZ(i, beads[o + 8], beads[o + 9], beads[o + 10]); _bq.setFromUnitVectors(_bY, _sp.set(beads[o + 5], beads[o + 6], beads[o + 7])); _bm.compose(_sa.set(beads[o], beads[o + 1], beads[o + 2]), _bq, _bs.set(beads[o + 3], beads[o + 4], beads[o + 3])); beadMesh.setMatrixAt(i, _bm); }
   beadMesh.count = nb; beadMesh.instanceMatrix.needsUpdate = true; beadMesh.instanceColor.needsUpdate = true;
   RPS.ms = performance.now() - t0; RPS.simMs = simMs;
