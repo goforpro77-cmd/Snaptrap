@@ -9189,10 +9189,11 @@ function slvInit() {
 /* how far a sample stands for more than itself: thin or fast parts between samples (her tail, the pouch on its own bone, her feet) and the
    coarser cells of the PS1 model */
 function slvBonePad(b) {
-  const base = MAW_LO ? 0.004 : 0.002; if (!b) return base;
-  if (R.tail && R.tail.includes(b)) return base + 0.014;
+  const base = MAW_LO ? 0.008 : 0.006; if (!b) return base;   // (round 6: + 4 mm - the chords between the sleeve's vertices cut 1-6 mm into her ears, spine, elbows)
+  if (R.tail && R.tail.includes(b)) return base + 0.016;
   if (b === R.pouch) return base + 0.008;
-  for (const L of [R.legL, R.legR]) if (L && (b === L.ft || b === L.ankle)) return base + 0.008;
+  if (R.ears && R.ears.includes(b)) return base + 0.004;   // (thin: 1 mm through at 28.55 s)
+  for (const L of [R.legL, R.legR]) { if (L && (b === L.ft || b === L.ankle)) return base + 0.008; if (L && b === L.kn) return base + 0.004; }   // (the kneecap: 2 mm through at 22-23 s)
   return base;
 }
 /* skin the samples of every mesh of her that is drawn into SLV_SM.P; returns how many (the rest are flagged K = -1) */
@@ -9455,7 +9456,17 @@ function slvLay(gap, own, matCol) {
   for (let r = 0; r < SLV_NR; r++) { const o0 = r * NC;
     RA[o0 + NT] = RA[o0]; R[o0 + NT] = R[o0]; SLV.TK[o0 + NT] = SLV.TK[o0]; SLV.RG[o0 + NT] = SLV.RG[o0]; SLV.TT[o0 + NT] = SLV.TT[o0]; SLV.BD[o0 + NT] = SLV.BD[o0]; SLV.PW[o0 + NT] = SLV.PW[o0]; CO[(o0 + NT) * 3] = CO[o0 * 3]; CO[(o0 + NT) * 3 + 1] = CO[o0 * 3 + 1]; CO[(o0 + NT) * 3 + 2] = CO[o0 * 3 + 2];
     for (let j = 0; j <= NT; j++) UV[(o0 + j) * 2] = SLV.UM[r], UV[(o0 + j) * 2 + 1] = j / NT; }
-  slvPlace(); geo.attributes.uv.needsUpdate = geo.attributes.color.needsUpdate = true;
+  slvShow(); slvPlace(); geo.attributes.uv.needsUpdate = geo.attributes.color.needsUpdate = true;
+}
+/* the sleeve is not drawn where it lies on the wall (every corner of a quad with its presence under SLV_SHOW): the wall is drawn there
+   (slvGulHide hides the tube's quads from SLV_HIDE up, so the two overlap by a sliver at the rim). Where it goes over onto the wall round
+   the hood and the lens its rows fold over each other; drawn, those were 170-180 deg creases. SLV_SQ: 1 per quad not drawn (tools) */
+const SLV_SHOW = 0.02, SLV_SQ = new Uint8Array((SLV_NR - 1) * SLV_NT); let SLV_SI0 = null;
+function slvShow() {
+  const idx = slvMesh.geometry.index, I = idx.array, PW = SLV.PW, NC = SLV_NC; if (!SLV_SI0) SLV_SI0 = I.slice();
+  for (let r = 0; r < SLV_NR - 1; r++) for (let j = 0; j < SLV_NT; j++) { const q = r * SLV_NT + j, o = q * 6, v = r * NC + j, h = Math.max(PW[v], PW[v + 1], PW[v + NC], PW[v + NC + 1]) < SLV_SHOW ? 1 : 0;
+    if (h === SLV_SQ[q]) continue; SLV_SQ[q] = h; if (h) { const z = SLV_SI0[o]; for (let e = 0; e < 6; e++) I[o + e] = z; } else for (let e = 0; e < 6; e++) I[o + e] = SLV_SI0[o + e]; }
+  idx.needsUpdate = true;
 }
 /* the sleeve's vertices from its radii as laid (SLV.RA) round the rows' frames (SLV.F), its normals and bounds */
 function slvPlace() {
@@ -14059,7 +14070,7 @@ window.__st.audio = { selfTest: () => AU.selfTest(), probe: () => AU.probe(), cu
 window.__st.stepTo = (v) => { setT(v); playing = false; frameBody(performance.now(), true); };   // one whole frame at scene time v, synchronously (tools/cam_lens.js: what the very first frame after a cut shows)
 window.__st.dbg = { ROOTDBG, THREE, scene, cam, renderer, char, R, wp, pose, slowAt, FC, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, pump: { herM, pumpX, pumpQ, pumpLen, pumpGrip, pumpPush, pumpPushOff, pumpOn, ssWarp, ringAt, gulClampOff, cardRing, cardOff, gulSq, PUMP_MARKS, GUL_LEN, throatChew, sphChew, chewEnv, chewDrag, reliefSlack, reliefSt, chokeHush, THR_MK, CHEW_MK, CAR_M }, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL,
   T: { T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SHOVE, T_BRACE, T_SLIP, T_VALVE, T_DUCT, T_POCKET, T_FOLDS, T_RELIEF, T_SLAM, T_CHOKE, T_UNCHOKE, T_CARDIA, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };
-window.__st.dbg.gut = { gulWall, gulF, stoWall, stoHold: stoHoldAt, stoSeal: STO_SL, strands, GF, glandMesh, dripMesh, gutStuff, bones, pool, stoWallAt, GUT_REST, mist, throatRing, cardiaRing, mawLid, gutInView, GUL_R, slv: { SLV, SLV_SM, SLV_AX, slvMesh, slvShell, SLV_GH, slvHood, SLV_HOOD, GUL_XL, GK, SLV_SKIP, bodySD } };   // tools/gut_check.js, tools/sleeve_check.js
+window.__st.dbg.gut = { gulWall, gulF, stoWall, stoHold: stoHoldAt, stoSeal: STO_SL, strands, GF, glandMesh, dripMesh, gutStuff, bones, pool, stoWallAt, GUT_REST, mist, throatRing, cardiaRing, mawLid, gutInView, GUL_R, slv: { SLV, SLV_SM, SLV_AX, slvMesh, slvShell, SLV_GH, SLV_SQ, slvSI0: () => SLV_SI0, slvHood, SLV_HOOD, GUL_XL, GK, SLV_SKIP, bodySD } };   // tools/gut_check.js, tools/sleeve_check.js
 window.__st.dbg.world = { logTop, LOG, LOG_R, LOG_HALF, RIM, PIT, vines, whipVine, lantern, machete, grabTooth, pitGroup, petals, teethRings, heaveRing, logMesh, ground, herCapsules, wearAt, T_HATOFF, T_PACKOFF,
   T_ALL: { T_END, T_BLACK, T_AFTER, T_WALK, T_GEAR, T_SEE, T_KNEEL, T_POKE, T_BURST, T_FLEE, T_WHIP, T_LOG, T_TRIP, T_PRONE, T_SLASH, T_WRIST, T_WAIST, T_EDGE, T_HANG, T_ANCHOR, T_POP, T_DEEP, T_HAUL, T_YANK, T_TOOTH, T_BITE, T_BITEHIT, T_LUNGE, T_POV, T_SNAP, T_IN } };   // tools/clip_all.js
 $("b-cine").onclick = () => { setFree(false); };

@@ -81,10 +81,11 @@ function slvInit() {
 /* how far a sample stands for more than itself: thin or fast parts between samples (her tail, the pouch on its own bone, her feet) and the
    coarser cells of the PS1 model */
 function slvBonePad(b) {
-  const base = MAW_LO ? 0.004 : 0.002; if (!b) return base;
-  if (R.tail && R.tail.includes(b)) return base + 0.014;
+  const base = MAW_LO ? 0.008 : 0.006; if (!b) return base;   // (round 6: + 4 mm - the chords between the sleeve's vertices cut 1-6 mm into her ears, spine, elbows)
+  if (R.tail && R.tail.includes(b)) return base + 0.016;
   if (b === R.pouch) return base + 0.008;
-  for (const L of [R.legL, R.legR]) if (L && (b === L.ft || b === L.ankle)) return base + 0.008;
+  if (R.ears && R.ears.includes(b)) return base + 0.004;   // (thin: 1 mm through at 28.55 s)
+  for (const L of [R.legL, R.legR]) { if (L && (b === L.ft || b === L.ankle)) return base + 0.008; if (L && b === L.kn) return base + 0.004; }   // (the kneecap: 2 mm through at 22-23 s)
   return base;
 }
 /* skin the samples of every mesh of her that is drawn into SLV_SM.P; returns how many (the rest are flagged K = -1) */
@@ -347,7 +348,17 @@ function slvLay(gap, own, matCol) {
   for (let r = 0; r < SLV_NR; r++) { const o0 = r * NC;
     RA[o0 + NT] = RA[o0]; R[o0 + NT] = R[o0]; SLV.TK[o0 + NT] = SLV.TK[o0]; SLV.RG[o0 + NT] = SLV.RG[o0]; SLV.TT[o0 + NT] = SLV.TT[o0]; SLV.BD[o0 + NT] = SLV.BD[o0]; SLV.PW[o0 + NT] = SLV.PW[o0]; CO[(o0 + NT) * 3] = CO[o0 * 3]; CO[(o0 + NT) * 3 + 1] = CO[o0 * 3 + 1]; CO[(o0 + NT) * 3 + 2] = CO[o0 * 3 + 2];
     for (let j = 0; j <= NT; j++) UV[(o0 + j) * 2] = SLV.UM[r], UV[(o0 + j) * 2 + 1] = j / NT; }
-  slvPlace(); geo.attributes.uv.needsUpdate = geo.attributes.color.needsUpdate = true;
+  slvShow(); slvPlace(); geo.attributes.uv.needsUpdate = geo.attributes.color.needsUpdate = true;
+}
+/* the sleeve is not drawn where it lies on the wall (every corner of a quad with its presence under SLV_SHOW): the wall is drawn there
+   (slvGulHide hides the tube's quads from SLV_HIDE up, so the two overlap by a sliver at the rim). Where it goes over onto the wall round
+   the hood and the lens its rows fold over each other; drawn, those were 170-180 deg creases. SLV_SQ: 1 per quad not drawn (tools) */
+const SLV_SHOW = 0.02, SLV_SQ = new Uint8Array((SLV_NR - 1) * SLV_NT); let SLV_SI0 = null;
+function slvShow() {
+  const idx = slvMesh.geometry.index, I = idx.array, PW = SLV.PW, NC = SLV_NC; if (!SLV_SI0) SLV_SI0 = I.slice();
+  for (let r = 0; r < SLV_NR - 1; r++) for (let j = 0; j < SLV_NT; j++) { const q = r * SLV_NT + j, o = q * 6, v = r * NC + j, h = Math.max(PW[v], PW[v + 1], PW[v + NC], PW[v + NC + 1]) < SLV_SHOW ? 1 : 0;
+    if (h === SLV_SQ[q]) continue; SLV_SQ[q] = h; if (h) { const z = SLV_SI0[o]; for (let e = 0; e < 6; e++) I[o + e] = z; } else for (let e = 0; e < 6; e++) I[o + e] = SLV_SI0[o + e]; }
+  idx.needsUpdate = true;
 }
 /* the sleeve's vertices from its radii as laid (SLV.RA) round the rows' frames (SLV.F), its normals and bounds */
 function slvPlace() {

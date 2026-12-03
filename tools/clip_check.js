@@ -111,6 +111,8 @@ const MEASURE_SRC = `(() => {
     if (GH) { const cols = G.GUL_RAD + 1, per = G.GUL_RAD, nv = (G.GUL_SEG + 1) * cols; W.hv = new Uint8Array(nv).fill(1);
       for (let i = 0; i < G.GUL_SEG; i++) for (let j = 0; j < per; j++) if (!GH[i * per + j]) { const v = i * cols + j; W.hv[v] = W.hv[v + 1] = W.hv[v + cols] = W.hv[v + cols + 1] = 0; }
       for (let i = 0; i <= G.GUL_SEG; i++) { const v = i * cols; if (!W.hv[v] || !W.hv[v + per]) W.hv[v] = W.hv[v + per] = 0; } }
+    if (name === 'sleeve' && SL.SLV_SQ) { const SQ = SL.SLV_SQ, NR = SL.SLV.W.length, NC = SL.SLV.R.length / NR, per = NC - 1; W.hq = SQ; W.hv = new Uint8Array(NR * NC).fill(1);   // (the sleeve's quads on the wall are not drawn either: 12a1 slvShow)
+      for (let i = 0; i < NR - 1; i++) for (let j = 0; j < per; j++) if (!SQ[i * per + j]) { const v = i * NC + j; W.hv[v] = W.hv[v + 1] = W.hv[v + NC] = W.hv[v + NC + 1] = 0; } }
     const add = (x, y, z, nx, ny, nz, ring) => { const i = W.x.length / 3; W.x.push(x, y, z); W.n.push(nx, ny, nz); W.ring.push(ring); if (W.hv && W.hv[i]) return; const k = key(x, y, z); let l = W.grid.get(k); if (!l) W.grid.set(k, l = []); l.push(i); };
     if (name === 'gullet') {
       const g = G.gullet, a = g.geometry.attributes.position.array, n = g.geometry.attributes.normal.array, Cs = g.userData.centers;
@@ -154,7 +156,7 @@ const MEASURE_SRC = `(() => {
     if (VT[name]) return VT[name];
     const P = geo.attributes.position.array, n = geo.attributes.position.count, canon = new Uint32Array(n), seen = new Map();
     for (let i = 0; i < n; i++) { const k = Math.round(P[i * 3] * 1e5) + ',' + Math.round(P[i * 3 + 1] * 1e5) + ',' + Math.round(P[i * 3 + 2] * 1e5); if (!seen.has(k)) seen.set(k, i); canon[i] = seen.get(k); }   // seam twins and poles welded
-    const I0 = name === 'gullet' && window.__st.dbg.gut.slv.SLV_GH && window.__st.dbg.gut.slv.SLV_GH.I0 || geo.index.array;   // (the gullet: its whole index - 12a1 makes the quads the sleeve covers degenerate)
+    const SLq = window.__st.dbg.gut.slv, I0 = name === 'gullet' && SLq.SLV_GH && SLq.SLV_GH.I0 || name === 'sleeve' && SLq.slvSI0 && SLq.slvSI0() || geo.index.array;   // (the gullet: its whole index - 12a1 makes the quads the sleeve covers degenerate)
     const idx = Uint32Array.from(I0, (v) => canon[v]), cnt = new Uint32Array(n + 1);
     for (let i = 0; i < idx.length; i++) cnt[idx[i] + 1]++;
     for (let i = 0; i < n; i++) cnt[i + 1] += cnt[i];

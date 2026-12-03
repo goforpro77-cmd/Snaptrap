@@ -704,6 +704,34 @@ needs more spokes than the tube has, i.e. the tube should only reach the sleeve'
 ~163 deg / >100 deg in ~80 % of frames, the sleeve itself ~146 deg; off: 72 deg / 4 %) - but that was already so in the round-4 build (whole gullet 20.15-49.4 at 30 Hz, sleeve on: 493 frames > 100 deg, median 99; now 447 / 96.5; off 44 / 75); (3) cost: gutAnim median 27-37 s at 0.05 s steps (every step a fresh fit): off 4.1 ms, round-4 sleeve 8.1 ms, now 8.8 ms (in play only every 2nd 60 Hz frame fits).
 The stomach half of the shared surface (the sleeve round her in the clench, driven by 12a3's ring clock) was not started this round.
 
+### Round 6 (session "contact6"): the sleeve IS the surface over her (gullet; still off by default)
+* **The tube is not drawn under the sleeve** (`slvGulHide`, `SLV_GH`): each gullet skin vertex gets the sleeve's presence at its place
+  (`SLV_GPW`, sampled from `SLV.PW` = row presence x hood x lens as laid); any quad of the tube's fine grid with a corner over `SLV_HIDE`
+  (0.04) is made degenerate in the gullet's index (the original kept in `SLV_GH.I0`; only the changed span is uploaded, ranges of several
+  fits before one upload unioned). The tube is drawn up to the sleeve's rim, where the sleeve has gone over onto its wall. Hidden vertices
+  are still laid on the shell as before (strands, glands and the checkers read WS).
+* **The sleeve is not drawn where it lies on the wall** (`slvShow`, `SLV_SQ`, `SLV_SHOW` 0.02, below `SLV_HIDE`: the two overlap by a
+  sliver): round the hood and the lens its rows fold over each other there (170-180 deg creases, now not drawn).
+* **Its outer side** (`slvShell`): the same grid laid out by `SLV.TK` x presence (thin on a gripping ring, thick on the swollen flesh), sharing
+  the sleeve's index, uv and colours, gutMat. From outside the tube this is her form ringed by muscle, at the sleeve's 48 / 36 spokes.
+* **Pads** (`slvBonePad`): base 6 mm detailed / 8 mm PS1 (was 2 / 4), tail +16, shins +4, ears +4 mm: the chords between the sleeve's
+  vertices cut 1-6 mm into ears, spine, elbows, knee and tail.
+* **Tools**: clip_check and wave_check read the full index (`SLV_GH.I0`, `slvSI0()`) and skip quads that are not drawn (clip_check also drops
+  vertices with no drawn quad round them). `wave_check` lists the shell as `shl`.
+* Tried and dropped: moving the sleeve's PLACE (not just its radius) onto the wall's point where it goes over to it, so its rows would not
+  cross past her ends: worse (sleeve median dihedral 147 -> 178 deg).
+Measured, sleeve ON, full clip_check (19.3 .. T_BLACK, 0.05 s): detailed 0 bad steps (was gullet 55 + sleeve 19), PS1 0 (was gullet 58 +
+sleeve 8 / 10). Sleeve OFF: 0 / 0 as before. wave_check 20.15-49.4 at 30 Hz, sleeve on: gullet frames over 100 deg 456 -> 35 (median 97 ->
+71 deg; sleeve off: 44 / 75 in round 5); the sleeve itself 728 -> 577 (median 121 -> 105). gutAnim median (clip_check steps, every step a fit):
+detailed 8.1 ms on vs 5.9 off (+37 %), PS1 4.8 vs 3.4 (+41 %); round 5 was 8.2 / 4.7 on.
+**Why it is still off**: (1) the sleeve's own dihedral: folds of 150-180 deg remain at full presence over her folded legs (rows ~55-75 of 84
+at 28.6 s) and near her head, 577 of 958 frames over 100 deg (target < 120 every frame); (2) the grip: sleeve_check's median gap at a pulse
+is 26-31 mm on a ring (target <= 10) - the outline is the outermost sample per 3.5 cm cell, binned into 2 x 2 grid vertices, closed and
+blurred, then the gap; a tighter ring needs the ring rows to follow her real surface (e.g. per-spoke nearest-surface radius, not a binned
+max); (3) cost +37-41 % (target 30 %). **The stomach half was not started** (see the round-5 note: the sleeve round her driven by 12a3's ring
+clock, the chamber wall reaching its rim; the open question there is the rim: the chamber wall is ~1 m off her, so the sleeve's ends need
+their own flare onto the clamped chamber wall, not the gullet's `slvGulOwn`).
+
 ## The stomach's seal (12a2_sto_sleeve.js) and the curl (10b)
 
 **The curl** (10b `stoHoldAt`, `stoCurlAt`; `STO_CURL_ON`, **off by default**: with it on gut_check finds the webs, the pool rim and a piece of flotsam outside the clenched wall at 46.3 / 47.5 and clip_check tentacle A 32 mm through the wall at 46.3): from the roll on, through the clench, the tentacles hold her up in the middle of the chamber

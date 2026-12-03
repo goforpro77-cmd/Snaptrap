@@ -36,7 +36,7 @@ const PAGE = `(() => {
     const n = W.length / 3, wid = new Int32Array(n), key = new Map(); let nw = 0;
     for (let v = 0; v < n; v++) { const k = Math.round(W[v * 3] * 1e5) + ',' + Math.round(W[v * 3 + 1] * 1e5) + ',' + Math.round(W[v * 3 + 2] * 1e5); let q = key.get(k); if (q === undefined) { q = nw++; key.set(k, q); } wid[v] = q; }
     const rep = new Int32Array(nw).fill(-1); for (let v = 0; v < n; v++) if (rep[wid[v]] < 0) rep[wid[v]] = v;
-    const GH = mesh === D.gullet && D.gut.slv && D.gut.slv.SLV_GH, I = GH && GH.I0 || mesh.geometry.index.array, E = new Map(), N = Array.from({ length: nw }, () => new Set());   // (the gullet: its whole index; 12a1 makes the quads the sleeve covers degenerate)
+    const SLq = D.gut.slv, GH = mesh === D.gullet && SLq && SLq.SLV_GH, SI = SLq && SLq.slvSI0 && (mesh === SLq.slvMesh || mesh === SLq.slvShell) && SLq.slvSI0(), I = GH && GH.I0 || SI || mesh.geometry.index.array, E = new Map(), N = Array.from({ length: nw }, () => new Set());   // (the gullet: its whole index; 12a1 makes the quads the sleeve covers degenerate)
     for (let f = 0; f < I.length; f += 3) { const w = [wid[I[f]], wid[I[f + 1]], wid[I[f + 2]]]; if (w[0] === w[1] || w[1] === w[2] || w[0] === w[2]) continue;
       for (let e = 0; e < 3; e++) { const p = w[e], q = w[(e + 1) % 3]; N[p].add(q); N[q].add(p); const k = p < q ? p * 1e7 + q : q * 1e7 + p; let x = E.get(k); if (!x) E.set(k, x = [p, q]); x.push(f / 3); } }
     const EF = []; for (const x of E.values()) if (x.length === 4) EF.push(x);
