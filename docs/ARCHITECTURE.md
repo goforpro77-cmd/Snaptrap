@@ -1104,6 +1104,10 @@ pool, fernGroups and logMesh).
 * **Cost**: the collar's profile is Catmull-Rom'd onto the fine rows once per collar column each frame (`B.tab`), the fine columns lerp.
   The test against her skips `bodySD` while a point is within (last measured distance - margin) of the last point measured on that
   column (her distance is 1-Lipschitz). Bulbs ~0.5-0.6 ms a ring idle, 1-2 ms while they grip her (`tools/sph_bulb_perf.js`).
+  gutAnim (tools/sph_perf.js, median of 41, headless, noisy) is about +1-3 ms over classic where a ring is laid out: detailed 20.9 s
+  10.2 -> 11.8, 23 s 10.3 -> 13.0, 30 s 3.0 -> 5.8, 46.7 s 10.1 -> 8.9, 48 s 14.1 -> 12.4 ms; PS1 20.9 s 4.8 -> 6.9, 46.7 s 4.0 -> 6.1 ms.
+  That is over the +15 % budget in places. Next step if needed: skip re-laying an idle ring's bulbs (not working, her and the lens far)
+  while its collar has not moved.
 * Tools: `sph_strips.js` gains `ax` (a lens down the ring's own axis looking back up it: the cardia from the stomach side; the old `below`
   lens sees only the tube's floor), `dir` / `fol` (the film's directed / follow lens), `--sph`, `--nochar`; `sph_check.js --sph` and the
   drawn mesh's nearest point to her per frame; `sph_probe.js` (per frame, the profile row and depth of the drawn mesh's deepest vertex in
