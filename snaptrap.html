@@ -13071,10 +13071,10 @@ function storyList(t, P) {
     out.push(["It takes her (trailing her)", T_GULP + 4.4, by.get("It takes her (trailing her)")[2], 0]); }
   if (xr) {
     // the shove, from out in the earth beside the coil's first turn: a locked-off lens; the ring behind her drives her on round the bend
-    { const t0 = T_SHOVE - 0.05, m0 = herM(t0), c = tubePt(m0), o = c.clone().sub(coilC(c.y)).setY(0).normalize(), lens = earthLens(m0 + 0.35, o, 1.3, 0.35), ch = chestAt(P);
+    { const t0 = T_SHOVE - 0.05, m0 = herM(t0), c = tubePt(m0), o = c.clone().sub(coilC(c.y)).setY(0).normalize(), lens = earthLens(m0 + 0.35, o, 1.2, 0.7), ch = chestAt(P);
       drop("Shoved on"); out.push(["Shoved on (cutaway)", t0, () => [lens.clone(), ch.clone()], 0, cone(lens, ch, t0)]); }
     // the duct from the coil's heart: a lens on its axis, in the earth, the tube winding round it; she comes round toward us and on past
-    { const t0 = T_DUCT + 0.45, lens = coilC(tubePt(herM(t0)).y + 0.25), ch = chestAt(P);
+    { const t0 = T_DUCT + 0.45, lens = coilC(tubePt(herM(t0)).y + 0.7), ch = chestAt(P);
       drop("The duct: where it goes"); out.push(["The coil (from its heart)", t0, () => [lens.clone(), ch.clone()], 0, cone(lens, ch, t0, 0.1, 0.48)]); }
     // the choke, in section: side-on, the near half of the tube cut away along her; the wall's thickness shut round all of her
     { const t0 = T_CHOKE + 1.1, m0 = herM(t0), n = roomySide(m0), c = tubePt(m0), tn = gulletCurve.getTangentAt(m0 / GUL_LEN), lens = earthLens(m0, n, 1.45, 0.2), ch = chestAt(P);

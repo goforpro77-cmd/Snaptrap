@@ -8,6 +8,8 @@ const html = process.argv[2], VENDOR = process.argv[3];
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: VENDOR, contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
   if (process.argv[4]) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, process.argv[4]);   // optional third argument: ps1 | detailed
+  if (process.env.SNAPTRAP_SHOTS) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-shots', m); } catch (e) {} }, process.env.SNAPTRAP_SHOTS);   // (env SNAPTRAP_SHOTS=classic|story, 14_camera)
+  if (process.env.SNAPTRAP_XRAY) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-xray', m); } catch (e) {} }, process.env.SNAPTRAP_XRAY);   // (env SNAPTRAP_XRAY=on|off, 15b)
   if (process.env.SNAPTRAP_WAVE) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-wave', m); } catch (e) {} }, process.env.SNAPTRAP_WAVE);   // (env SNAPTRAP_WAVE=classic|lobes: the gullet's wave, 12a)
   const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + (e.stack || e)));
   await p.goto('file://' + path.resolve(html), { timeout: 300000 }); await p.waitForTimeout(1200);
