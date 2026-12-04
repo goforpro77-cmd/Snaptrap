@@ -81,15 +81,16 @@ function vineDrive(v, t, T) {
   const D = { vis, relT, ret, rootVis: vis && ret < 1, stubVis: vis && relT !== null && t < relT + 2.6, attached: t >= v.t1 };
   if (!vis) return D;
   const [tp, axisEnd] = T[v.tgt];
-  const reach = easeOut((t - v.t0) / (v.t1 - v.t0)), flat = tp.clone().sub(PIT).setY(0), outside = flat.length() > RIM - 0.1;
+  const dur = v.t1 - v.t0, wa = clamp(0.4 * dur, 0.12, 0.35) / dur, xr = clamp((t - v.t0) / dur, 0, 1), yr = clamp((xr - wa) / (1 - wa), 0, 1);   // round 11 (sto11): a wind-up (it draws back and rears over the lip, still), then a strike that speeds up into her
+  const reach = xr < wa ? -0.06 * sst(xr / wa) : -0.06 + 1.06 * yr * yr * (1.6 - 0.6 * yr), rear = sst(xr / wa) * (1 - sst((xr - wa) / (0.35 * (1 - wa)))), flat = tp.clone().sub(PIT).setY(0), outside = flat.length() > RIM - 0.1;
   const lipPt = PIT.clone().addScaledVector(flat.clone().normalize(), RIM - 0.05).setY(0.22), start = outside ? lipPt : v.root;
   // the helix the tip winds onto: around the limb axis, cinching from loose to tight
   const ax = axisEnd.clone().sub(tp).normalize(), a1 = new V().crossVectors(ax, up); if (a1.lengthSq() < 1e-4) a1.set(1, 0, 0); a1.normalize();
   const a2 = new V().crossVectors(ax, a1).normalize(), cinch = sm(v.t1, v.t1 + 0.35, t), loose = relT !== null ? 1 + 0.5 * sm(relT, relT + 0.2, t) : 1;
   const crad = v.coil * (1.5 - 0.5 * cinch) * loose * (1 + 0.06 * Math.sin(t * 9 + v.i) * cinch);
   const helixRaw = (j) => tp.clone().addScaledVector(a1, Math.cos(j * 1.15 + v.i) * crad).addScaledVector(a2, Math.sin(j * 1.15 + v.i) * crad).addScaledVector(ax, (j / ROPE_W - 0.4) * v.coil * 1.6);
-  const helix = (j) => pushOffHer(helixRaw(j), v.r * 0.55);                 // the coil lies on her, not in her (hips are wider than the waist ring)
-  const tipPath = start.clone().lerp(tp, reach).addScaledVector(up, Math.sin(Math.PI * reach) * 0.8);
+  const helix = (j) => pushOffHer(helixRaw(j), v.r * 0.75, 1);              // the coil lies on her, not in her (hips are wider than the waist ring); round 11: on her whole proxy + the drawn radius (it sat 5-10 cm inside it)
+  const tipPath = start.clone().lerp(tp, reach).addScaledVector(up, Math.sin(Math.PI * clamp(reach, 0, 1)) * 0.8 + 0.3 * rear);
   const cut = n - ROPE_W;                                                  // the first coil point; the span parts between cut-1 and cut
   const wind = sm(v.t1, v.t1 + 0.25, t);
   const ctrl = [v.root.clone()]; if (outside) { ctrl.push(v.root.clone().lerp(lipPt, 0.6).addScaledVector(flat.clone().normalize(), 0.08)); ctrl.push(lipPt.clone()); }
@@ -139,11 +140,11 @@ function whipDrive(t) {
   pts.push(end); D.shape = resample(pts, n); return D;
 }
 /* push a point out of her body proxy (capsule radii scaled to about her skin: the proxy is sized to her widest vertex) */
-const HER_K = 0.82;
-function pushOffHer(p, margin) {
+const HER_K = 0.82, VINE_AMAX = 400;
+function pushOffHer(p, margin, k0 = HER_K) {
   if (BP.t === null || !char.visible) return p;
   for (let it = 0; it < 2; it++) for (let k = 0; k < BP.nc; k++) { if (!clNear(k, p.x, p.y, p.z, margin)) continue;
-    for (let i = BP.ci0[k]; i < BP.ci1[k]; i++) { const R0 = BP.r[i] * HER_K + margin, d = capAxisDist(i, p.x, p.y, p.z); if (d < R0 && d > 1e-6) p.sub(_bpq).multiplyScalar(R0 / d).add(_bpq); } }
+    for (let i = BP.ci0[k]; i < BP.ci1[k]; i++) { const R0 = BP.r[i] * k0 + margin, d = capAxisDist(i, p.x, p.y, p.z); if (d < R0 && d > 1e-6) p.sub(_bpq).multiplyScalar(R0 / d).add(_bpq); } }
   return p;
 }
 /* capsules around her limbs: [ax, ay, az, bx, by, bz, radius]: her body proxy, a little inside its widest */
@@ -252,6 +253,21 @@ function updateVines(t, T) {
     } else for (let s = 0; s < steps; s++) ropeStep(R3, (s + 1) / steps, caps);
     R3.tg0.set(R3.tg);
   }
+  // round 11 (sto11): what is drawn of each feeler (R3.d) follows the rope with its velocity changing by at most VINE_AMAX m/s2 a frame
+  // (her limbs' own speed is passed through: the cap acts on the change), then is put clear of her proxy by its drawn radius. The rope
+  // itself is unchanged; a seek or a fresh rope draws the rope as it is
+  for (const [v, R3, D] of all) { if (!D.vis) continue; const n = R3.n;
+    if (!R3.d) { R3.d = new Float32Array(n * 3); R3.dv = new Float32Array(n * 3); R3.dt = -1; }
+    const fresh = reset || R3.dt < 0 || dt <= 0; R3.dt = 1;
+    if (fresh) { R3.d.set(R3.p); R3.dv.fill(0); continue; }
+    const lim = VINE_AMAX * dt;
+    for (let k = 0; k < n; k++) { const o = k * 3; if (R3.pin[k] >= 1 && k === 0) { for (let c = 0; c < 3; c++) { R3.dv[o + c] = (R3.p[o + c] - R3.d[o + c]) / dt; R3.d[o + c] = R3.p[o + c]; } continue; }
+      let ax = (R3.p[o] - R3.d[o]) / dt - R3.dv[o], ay = (R3.p[o + 1] - R3.d[o + 1]) / dt - R3.dv[o + 1], az = (R3.p[o + 2] - R3.d[o + 2]) / dt - R3.dv[o + 2]; const am = Math.hypot(ax, ay, az);
+      if (am > lim) { const f = lim / am; ax *= f; ay *= f; az *= f; }
+      R3.dv[o] += ax; R3.dv[o + 1] += ay; R3.dv[o + 2] += az; R3.d[o] += R3.dv[o] * dt; R3.d[o + 1] += R3.dv[o + 1] * dt; R3.d[o + 2] += R3.dv[o + 2] * dt;
+      if (v) { _rc.set(R3.d[o], R3.d[o + 1], R3.d[o + 2]); const ox = _rc.x, oy = _rc.y, oz = _rc.z; pushOffHer(_rc, R3.rr[k] * 0.75, 1);
+        if (_rc.x !== ox || _rc.y !== oy || _rc.z !== oz) { R3.d[o] = _rc.x; R3.d[o + 1] = _rc.y; R3.d[o + 2] = _rc.z; } } } }
+  for (const [v, R3, D] of all) if (!D.vis && R3.d) R3.dt = -1;
   // draw
   vines.forEach((v, vi) => {
     const D = all[vi][2], R3 = v.rope, cut = ROPE_N - ROPE_W;
@@ -260,15 +276,15 @@ function updateVines(t, T) {
     if (D.rootVis) {
       const last = D.relT !== null ? cut - 1 : ROPE_N - 1, smp = {}, tipF = D.relT !== null ? 0.5 : 0.35;
       const tk = vineTaut(v, t), wv = vineWave(v, t);   // taut: drawn thin; each haul: a contraction swelling down it from her to the root
-      writeTube(v.mesh, R3, 0, last, (u) => v.r * lerp(1.25, tipF, Math.pow(u, 1.4)) * (1 + 0.1 * Math.sin(u * 47 + v.i)) * (1 - 0.13 * tk + 0.3 * Math.exp(-Math.pow((u - wv) / 0.07, 2))) * vineGirth(u) * (1 + 0.07 * Math.pow(Math.abs(Math.sin(u * 70 + v.i)), 3) * (1 - sm(0.6, 0.67, u))) * (u > 0.97 ? lerp(1, 0.4, (u - 0.97) / 0.03) : 1), smp);
+      writeTube(v.mesh, { p: R3.d || R3.p }, 0, last, (u) => v.r * lerp(1.25, tipF, Math.pow(u, 1.4)) * (1 + 0.1 * Math.sin(u * 47 + v.i)) * (1 - 0.13 * tk + 0.3 * Math.exp(-Math.pow((u - wv) / 0.07, 2))) * vineGirth(u) * (1 + 0.07 * Math.pow(Math.abs(Math.sin(u * 70 + v.i)), 3) * (1 - sm(0.6, 0.67, u))) * (u > 0.97 ? lerp(1, 0.4, (u - 0.97) / 0.03) : 1), smp);
       const curve = tubeSampler(smp.c, smp.tg); placeThorns(v, curve, showThorns); placeVineLeaves(vi * VLEAF_N, curve, v.r, true, VLEAF_N, 0.06, 0.62, v.i * 7);
     } else { placeThorns(v, null, false); placeVineLeaves(vi * VLEAF_N, null, 0, false, VLEAF_N); }
     v.stub.visible = !!D.stubVis;
-    if (D.stubVis) writeTube(v.stub, R3, cut, ROPE_N - 1, (u) => v.r * 0.75 * (u > 0.9 ? lerp(1, 0.4, (u - 0.9) / 0.1) : 1) * (u < 0.06 ? lerp(0.5, 1, u / 0.06) : 1));
+    if (D.stubVis) writeTube(v.stub, { p: R3.d || R3.p }, cut, ROPE_N - 1, (u) => v.r * 0.75 * (u > 0.9 ? lerp(1, 0.4, (u - 0.9) / 0.1) : 1) * (u < 0.06 ? lerp(0.5, 1, u / 0.06) : 1));
   });
   const WD = all[all.length - 1][2];
   whipVine.visible = !!WD.vis;
-  if (WD.vis) { const smp = {}; writeTube(whipVine, whipVine.userData.rope, 0, 21, (u) => 0.045 * lerp(1.2, 0.3, Math.pow(u, 1.2)), smp); placeVineLeaves(6 * VLEAF_N, tubeSampler(smp.c, smp.tg), 0.045, true, 5, 0.1, 0.6, 99); }
+  if (WD.vis) { const smp = {}; writeTube(whipVine, { p: whipVine.userData.rope.d || whipVine.userData.rope.p }, 0, 21, (u) => 0.045 * lerp(1.2, 0.3, Math.pow(u, 1.2)), smp); placeVineLeaves(6 * VLEAF_N, tubeSampler(smp.c, smp.tg), 0.045, true, 5, 0.1, 0.6, 99); }
   else placeVineLeaves(6 * VLEAF_N, null, 0, false, 5);
   vineLeaves.instanceMatrix.needsUpdate = true; updateLeak(t);
   furrows.forEach((f) => { f.m.visible = t > f.at && (escapeAt === null || f.at < escapeAt || !f.lip); });
@@ -388,6 +404,6 @@ catch (e) { console.warn("legIKPass not hooked; call legIKPass(P, t) after apply
 /* the joint limits get the last word after the creature's containment pass too (10a jointLimits; herContain swings limbs, the tail, about any axis) */
 try { const _herContain0 = herContain; herContain = function (tt) { _herContain0(tt); if (jointLimits(false)) updateBodyProxy(); }; }
 catch (e) { console.warn("jointLimits not hooked after herContain", e); }
-window.__anim = { pose, poseRaw, poseBase, fkLeg, gaitFoot, walkGait, runGait, legIKPass, ropes: () => vines.map((v) => Array.from(v.rope.p)), groundH, ankles: () => [wp(R.legL.ft).toArray(), wp(R.legR.ft).toArray()],
+window.__anim = { pose, poseRaw, poseBase, fkLeg, gaitFoot, walkGait, runGait, legIKPass, ropes: () => vines.map((v) => Array.from(v.rope.on && v.rope.d && v.rope.dt > 0 ? v.rope.d : v.rope.p)), ropesOn: () => vines.map((v) => !!v.rope.on), groundH, ankles: () => [wp(R.legL.ft).toArray(), wp(R.legR.ft).toArray()],
   step: (tt) => { const P = pose(tt); applyPose(P, tt); scene.updateMatrixWorld(true); updateVines(tt, vineTargets()); lanternAt(tt); macheteAt(tt); toothAt(tt); updateDust(tt); updateSpores(tt); },
   at: (tt) => { const P = pose(tt); applyPose(P, tt); char.updateMatrixWorld(true); return { her: char.position.toArray(), ft: [wp(R.legL.ft).toArray(), wp(R.legR.ft).toArray()], toe: [R.legL.ft.localToWorld(new V(0, -0.059, 0.16)).toArray(), R.legR.ft.localToWorld(new V(0, -0.059, 0.16)).toArray()], hands: [wp(R.armL.hand).toArray(), wp(R.armR.hand).toArray()], ik: [P.ikFootL && P.ikFootL.w, P.ikFootR && P.ikFootR.w] }; } };
