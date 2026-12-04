@@ -17,7 +17,7 @@ function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) /
    Act III THE MAW       hang, anchor, pop, haul, yank, fang, bite, lunge, the sky closes
    Act IV  THE SWALLOW   inside, the throat, the gullet, the squeeze, the second mouth, the stomach, the pool, the pounding, the machete, the clench, the dark, aftermath */
 const STO_PACE = (() => { try { return localStorage.getItem("snaptrap-stopace") !== "classic"; } catch (e) { return true; } })();   // "Stomach pace" button
-const HZ_ON = (() => { try { return localStorage.getItem("snaptrap-victims") !== "off"; } catch (e) { return true; } })();   // "Victims" button (round 11, 07e)
+const HZ_ON = (() => { try { return localStorage.getItem("snaptrap-victims") === "on"; } catch (e) { return false; } })();   // "Victims" button (round 11, 07e; v34.1: off by default)
 const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T_KNEEL = 7.2, T_POKE = 8.0, T_TWITCH = 8.15,
       T_BURST = 9.0, T_SCRAMBLE = 9.4, T_FLEE = 9.8, T_WHIP = 10.2, T_LOG = 10.5, T_TRIP = 10.9, T_PRONE = 11.5,
       T_SLASH = 12.3, T_WRIST = 12.8, T_WAIST = 13.1, T_EDGE = 13.6, T_HANG = 14.5, T_ANCHOR = 14.8, T_POP = 15.6, T_DEEP = 15.8,
