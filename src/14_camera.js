@@ -103,9 +103,9 @@ function shotList(t, P) {
     ["The machete", tsto(T_STAB, -0.52), () => [MACH_REST.clone().addScaledVector(side, 0.5).addScaledVector(away, 0.45).add(up(0.38)), MACH_REST.clone().add(up(0.1)).lerp(her.clone().add(up(0.45)), 0.5)], 0],
     ["The stab: it feels that", tsto(T_STAB, -0.05), () => [stoCam(-0.2, -0.84, -0.06, t), face(0.75, 0.45)], 0],
     ["Die, just die (her face)", tsto(T_STAB, 0.22), () => [stoCam(-1.14 + 0.05 * sm(tsto(T_STAB, 0.22), T_CLENCH, t), -0.42, 0.22, t), face(0.8, 0.45)], 0],
-    ["In the walls", tsto(T_STAB, 1.4), () => { const k = sm(tsto(T_STAB, 1.4), tsto(T_STAB, 2.1), t), hz = STO.clone().add(new V(-0.84, 0.42, -1.02));   // (round 11) what she sees: the wall lit from behind and the shapes in it (07e); over her shoulder, creeping in
-      return [gutSafe(STO.clone().add(new V(0.02 - 0.08 * k, 0.3, 0.32 - 0.1 * k)), t), hz]; }, 0],
-    ["Bones (her face)", tsto(T_STAB, 2.1), () => [stoCam(-1.08, -0.5, 0.3 + 0.06 * sm(tsto(T_STAB, 1.4), T_CLENCH, t), t), face(0.8, 0.45)], 0],   // the quiet before the clench: she looks round the chamber (every lens wider than this is behind her: she faces the wall)
+    ...(HZ_ON ? [["In the walls", tsto(T_STAB, 1.4), () => { const k = sm(tsto(T_STAB, 1.4), tsto(T_STAB, 2.1), t), hz = STO.clone().add(new V(-0.84, 0.42, -1.02));   // (round 11) what she sees: the wall lit from behind and the shapes in it (07e); over her shoulder, creeping in
+      return [gutSafe(STO.clone().add(new V(0.02 - 0.08 * k, 0.3, 0.32 - 0.1 * k)), t), hz]; }, 0]] : []),
+    ["Bones (her face)", tsto(T_STAB, HZ_ON ? 2.1 : 1.4), () => [stoCam(-1.08, -0.5, 0.3 + 0.06 * sm(tsto(T_STAB, 1.4), T_CLENCH, t), t), face(0.8, 0.45)], 0],   // the quiet before the clench: she looks round the chamber (every lens wider than this is behind her: she faces the wall)
     ["The walls close in", tsto(T_CLENCH, 0.1), () => [stoCam(-0.6 + 0.12 * sm(tsto(T_CLENCH, 0.1), TNB.roll0, t), 0.9, Math.max(-0.1, pool + 0.24), t), face(0.6, 0.3)], 0],   // side on to the haul: she looks back over this shoulder at what has her ankles
     ["The acid rises (wide)", tsto(T_FLOOD, -0.3), () => [stoCam(0.38 - 0.08 * sm(tsto(T_FLOOD, -0.3), tsto(T_RISE, 1), t), 0.8, pool + 0.3, t), face(0.7, 0.35)], 0],   // she has rolled over and sat up, facing the far end: three-quarter front, off the line of the ankle tentacles
     // ("Chin up (at the surface)" is gone: 0.15 s of scene time (6 frames at 0.75x) before the next shot, a flash cut. "The acid rises (wide)" holds until "The surface closes (from above)")

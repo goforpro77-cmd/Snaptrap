@@ -148,12 +148,12 @@ function hzPatch(sh) {
   sh.vertexShader = "varying vec2 vHzUv;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  vHzUv = uv;");
   sh.fragmentShader = (LOOK.ps1 ? "#define HZ_PS1\n" : "") + HZ_GLSL + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>" + HZ_FRAG);
 }
-{ const d = Object.getOwnPropertyDescriptor(stomachMat, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(stomachMat, "customProgramCacheKey");   // wrap fleshify's composed hook, keep its setter (ps1 / 15_post, the X-ray wraps this in turn)
+if (HZ_ON) { const d = Object.getOwnPropertyDescriptor(stomachMat, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(stomachMat, "customProgramCacheKey");   // wrap fleshify's composed hook, keep its setter (ps1 / 15_post, the X-ray wraps this in turn)
   Object.defineProperty(stomachMat, "onBeforeCompile", { configurable: true, get: () => { const f = d.get(); return (sh, r) => { f(sh, r); hzPatch(sh); }; }, set: d.set });
   Object.defineProperty(stomachMat, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => f() + "|hz"; }, set: k.set });
   stomachMat.needsUpdate = true; }
 /* the hints: [time, from (unit dir), to, peak]: a glow slides across behind a figure over ~0.9 s (classic seconds through tsto) */
-const HZ_WAVES = [[tsto(T_POUND, 0.85), [-0.97, 0.3, -0.05], [-0.55, 0.1, -0.85], 0.5], [tsto(T_STAB, 0.45), [0.55, 0.8, -0.25], [-0.25, 0.75, -0.62], 0.5]];   // (aimed where the directed lens looks then: the caver and the screamer, then the hanged one)
+const HZ_WAVES = [[tsto(T_POUND, 0.85), [-0.97, 0.3, -0.05], [-0.55, 0.1, -0.85], 0.9], [tsto(T_STAB, 0.45), [0.55, 0.8, -0.25], [-0.25, 0.75, -0.62], 0.9]];   // (aimed where the directed lens looks then: the caver and the screamer, then the hanged one)
 const HZ_REV0 = tsto(T_STAB, 0.95), HZ_REV1 = tsto(T_STAB, 1.5), HZ_HOLD = tsto(T_STAB, 2.45), HZ_LOW = tsto(T_CLENCH, 0.6);
 const _hzA = new V(), _hzB = new V();
 /* pure in scene time: { glow, sil, slump, wave: [dir, cos width, strength] } */
@@ -169,12 +169,13 @@ function hzAt(t) {
   o.slump = -0.035 * sm(T_CLENCH, tsto(T_CLENCH, 2.2), t) - (t > T_CLENCH ? 0.012 * stoWave(t, 0.5) * stoCrushEnv(t) : 0);
   for (const [t0, a, b, pk] of HZ_WAVES) { const u = (t - t0) / 0.9 / (t0 > T_STAB ? 1.29 : 1.5); if (u <= 0 || u >= 1) continue;
     _hzA.set(...a).normalize(); _hzB.set(...b).normalize(); _hzA.lerp(_hzB, u * u * (3 - 2 * u)).normalize();
-    const e = Math.sin(Math.PI * u); o.wx = _hzA.x; o.wy = _hzA.y; o.wz = _hzA.z; o.ws = pk * e * e; o.ww = 0.86; }
+    const e = Math.sin(Math.PI * u); o.wx = _hzA.x; o.wy = _hzA.y; o.wz = _hzA.z; o.ws = pk * e * e; o.ww = 0.8; }
   return o;
 }
 const HZ_LIGHTR = new THREE.Color(0xff3c1c);
 /* per frame, after gutAnim and dreadLight (17_game): set the layer's uniforms; the chamber's light warms and drops toward the glow's red */
 function hzFrame(t) {
+  if (!HZ_ON) return;                                                            // ("Victims: off": v33.2's stomach exactly)
   const h = hzAt(t), U = HZ.U; HZ.glow = h.glow; HZ.sil = h.sil;
   U.uHzGlow.value = h.glow; U.uHzSil.value = h.sil; U.uHzSlump.value = h.slump; U.uHzWave.value.set(h.wx, h.wy, h.wz, h.ws); U.uHzWW.value = h.ww;
   if (!HZ.set || !gutLight.color.equals(HZ.set)) HZ.base = gutLight.color.clone();                    // whatever else set it (the VHS gels, 16b) is the base

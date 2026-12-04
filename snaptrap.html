@@ -365,7 +365,7 @@ body[data-style="vhs80"] #stats { background: rgba(11,7,22,.85); border-color: v
     <input type="range" id="scrub" min="0" max="1000" step="1" value="0">
   </div>
   <label for="speed">Speed
-    <input type="range" id="speed" min="0.25" max="1.5" step="0.05" value="0.75" style="width:80px;vertical-align:middle"> <output id="speedv">0.75×</output> <button id="b-sleeve" title="Experimental: the gullet's contact sleeve (muscle rings sealing round her). Reloads the page.">Sleeve: off</button> <button id="b-sph" title="The sphincters: rolling lobes (round 7) or the classic collar (rounds 5-6). Reloads the page.">Sphincters: classic</button> <button id="b-wave" title="The gullet's peristalsis: deep (default: rings of plump lobes that swell and clamp), lobes (the same, shallower) or classic (smooth waves). Reloads the page.">Wave: deep</button> <button id="b-pulse" title="The peristalsis on her: hit (default: the walls relax off her between pulses; each pulse hits, lingers and rolls on, hard ones shove her into the wall) or steady (round 8: a band always clamped round her). Reloads the page.">Pulses: hit</button> <button id="b-walls" title="Experimental (round 10): the gullet's wall solved on the GPU (finer, sealed onto her drawn body) or the CPU wall. Falls back to CPU without WebGL2 float targets. Reloads the page.">Walls: CPU</button> <button id="b-stopace" title="The stomach's pace: slow (default, round 10: every beat from the pounding to the dark breathes, slower heavier waves, a wrestle with the tentacles, the clench closing over her head and shaking with strain) or classic (round 9 timing). Reloads the page.">Stomach pace: slow</button> <button id="b-shots" title="The camera: storyboard (default: locked-off lenses ahead of / behind her, from below, X-ray views; docs/STORYBOARD.md) or classic (the round-8 shot list). Reloads the page.">Shots: storyboard</button> <button id="b-xray" title="Your own X-ray, live (key X): off, flashlight (aim with the pointer; Shift+wheel sizes the beam) or cross-section through her.">X-ray: off</button> <button id="b-xrshots" title="X-ray views in a few storyboard shots: walls between the lens and her cut away, or the tube cut in section. Reloads the page.">Shot X-rays: on</button>
+    <input type="range" id="speed" min="0.25" max="1.5" step="0.05" value="0.75" style="width:80px;vertical-align:middle"> <output id="speedv">0.75×</output> <button id="b-sleeve" title="Experimental: the gullet's contact sleeve (muscle rings sealing round her). Reloads the page.">Sleeve: off</button> <button id="b-sph" title="The sphincters: rolling lobes (round 7) or the classic collar (rounds 5-6). Reloads the page.">Sphincters: classic</button> <button id="b-wave" title="The gullet's peristalsis: deep (default: rings of plump lobes that swell and clamp), lobes (the same, shallower) or classic (smooth waves). Reloads the page.">Wave: deep</button> <button id="b-pulse" title="The peristalsis on her: hit (default: the walls relax off her between pulses; each pulse hits, lingers and rolls on, hard ones shove her into the wall) or steady (round 8: a band always clamped round her). Reloads the page.">Pulses: hit</button> <button id="b-walls" title="Experimental (round 10): the gullet's wall solved on the GPU (finer, sealed onto her drawn body) or the CPU wall. Falls back to CPU without WebGL2 float targets. Reloads the page.">Walls: CPU</button> <button id="b-stopace" title="The stomach's pace: slow (default, round 10: every beat from the pounding to the dark breathes, slower heavier waves, a wrestle with the tentacles, the clench closing over her head and shaking with strain) or classic (round 9 timing). Reloads the page.">Stomach pace: slow</button> <button id="b-victims" title="Round 11: the earlier victims, shapes in the stomach wall when it is lit from behind (the reveal shot, the moan). Off restores v33.2's stomach. Reloads the page.">Victims: on</button> <button id="b-shots" title="The camera: storyboard (default: locked-off lenses ahead of / behind her, from below, X-ray views; docs/STORYBOARD.md) or classic (the round-8 shot list). Reloads the page.">Shots: storyboard</button> <button id="b-xray" title="Your own X-ray, live (key X): off, flashlight (aim with the pointer; Shift+wheel sizes the beam) or cross-section through her.">X-ray: off</button> <button id="b-xrshots" title="X-ray views in a few storyboard shots: walls between the lens and her cut away, or the tube cut in section. Reloads the page.">Shot X-rays: on</button>
   </label>
   <div id="chapters"></div>
   <div class="camseg" role="group" aria-label="Camera">
@@ -397,6 +397,7 @@ function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) /
    Act III THE MAW       hang, anchor, pop, haul, yank, fang, bite, lunge, the sky closes
    Act IV  THE SWALLOW   inside, the throat, the gullet, the squeeze, the second mouth, the stomach, the pool, the pounding, the machete, the clench, the dark, aftermath */
 const STO_PACE = (() => { try { return localStorage.getItem("snaptrap-stopace") !== "classic"; } catch (e) { return true; } })();   // "Stomach pace" button
+const HZ_ON = (() => { try { return localStorage.getItem("snaptrap-victims") !== "off"; } catch (e) { return true; } })();   // "Victims" button (round 11, 07e)
 const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T_KNEEL = 7.2, T_POKE = 8.0, T_TWITCH = 8.15,
       T_BURST = 9.0, T_SCRAMBLE = 9.4, T_FLEE = 9.8, T_WHIP = 10.2, T_LOG = 10.5, T_TRIP = 10.9, T_PRONE = 11.5,
       T_SLASH = 12.3, T_WRIST = 12.8, T_WAIST = 13.1, T_EDGE = 13.6, T_HANG = 14.5, T_ANCHOR = 14.8, T_POP = 15.6, T_DEEP = 15.8,
@@ -517,7 +518,7 @@ const BARKS = [
   [T_CARDIA + 0.75, T_CARDIA + 1.05, "*nnngh—*"], [T_SPHINCTER - 0.4, T_SPHINCTER - 0.22, "*hah—*"],
   [T_SPHINCTER - 0.1, T_SPHINCTER + 0.6, "…oh no. Oh no, what is that—"],
   [T_SPHINCTER + 1.0, T_SPHINCTER + 1.55, "No— it's pulling— it's PULLING me—"], [T_SPHINCTER + 2.05, T_SPHINCTER + 2.35, "*nnngh—*"], [tsto(T_SPLASH, 0.45), tsto(T_SPLASH, 0.95), "*cough* …no. No no no no."],
-  [tsto(T_POUND, 0.2), tsto(T_POUND, 0.9), "LET ME OUT— LET ME OUT—"], [tsto(T_POUND, 1), tsto(T_POUND, 1.4), "SOMEBODY—"], [tsto(T_STAB, -0.5), tsto(T_STAB, -0.1), "…my machete—"], [tsto(T_STAB, 0.1), tsto(T_STAB, 0.6), "DIE— just DIE—"], [tsto(T_STAB, 1.7), tsto(T_STAB, 2.35), "…those are bones…"],
+  [tsto(T_POUND, 0.2), tsto(T_POUND, 0.9), "LET ME OUT— LET ME OUT—"], [tsto(T_POUND, 1), tsto(T_POUND, 1.4), "SOMEBODY—"], [tsto(T_STAB, -0.5), tsto(T_STAB, -0.1), "…my machete—"], [tsto(T_STAB, 0.1), tsto(T_STAB, 0.6), "DIE— just DIE—"], [tsto(T_STAB, 1.7), tsto(T_STAB, 2.35), HZ_ON ? "…there are people in the walls…" : "…those are bones…"],
   [tsto(T_CLENCH, 0.5), tsto(T_CLENCH, 1.4), "…it's getting tighter…"], [T_RISE, tsto(T_RISE, 0.5), "What— it's wet— it's RISING—"], [tsto(T_RISE, 0.55), tsto(T_RISE, 0.9), "It BURNS— it burns, it—"],
   [tsto(T_RISE, 0.92), tsto(T_STILL, -0.67), "*gasp*— please— PLEASE—"], [tsto(T_STILL, -0.65), tsto(T_STILL, -0.25), "…somebody…"], [tsto(T_STILL, -0.2), tsto(T_STILL, 0.15), "*glk—*"],
 ];
@@ -4256,12 +4257,12 @@ function hzPatch(sh) {
   sh.vertexShader = "varying vec2 vHzUv;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  vHzUv = uv;");
   sh.fragmentShader = (LOOK.ps1 ? "#define HZ_PS1\n" : "") + HZ_GLSL + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>" + HZ_FRAG);
 }
-{ const d = Object.getOwnPropertyDescriptor(stomachMat, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(stomachMat, "customProgramCacheKey");   // wrap fleshify's composed hook, keep its setter (ps1 / 15_post, the X-ray wraps this in turn)
+if (HZ_ON) { const d = Object.getOwnPropertyDescriptor(stomachMat, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(stomachMat, "customProgramCacheKey");   // wrap fleshify's composed hook, keep its setter (ps1 / 15_post, the X-ray wraps this in turn)
   Object.defineProperty(stomachMat, "onBeforeCompile", { configurable: true, get: () => { const f = d.get(); return (sh, r) => { f(sh, r); hzPatch(sh); }; }, set: d.set });
   Object.defineProperty(stomachMat, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => f() + "|hz"; }, set: k.set });
   stomachMat.needsUpdate = true; }
 /* the hints: [time, from (unit dir), to, peak]: a glow slides across behind a figure over ~0.9 s (classic seconds through tsto) */
-const HZ_WAVES = [[tsto(T_POUND, 0.85), [-0.97, 0.3, -0.05], [-0.55, 0.1, -0.85], 0.5], [tsto(T_STAB, 0.45), [0.55, 0.8, -0.25], [-0.25, 0.75, -0.62], 0.5]];   // (aimed where the directed lens looks then: the caver and the screamer, then the hanged one)
+const HZ_WAVES = [[tsto(T_POUND, 0.85), [-0.97, 0.3, -0.05], [-0.55, 0.1, -0.85], 0.9], [tsto(T_STAB, 0.45), [0.55, 0.8, -0.25], [-0.25, 0.75, -0.62], 0.9]];   // (aimed where the directed lens looks then: the caver and the screamer, then the hanged one)
 const HZ_REV0 = tsto(T_STAB, 0.95), HZ_REV1 = tsto(T_STAB, 1.5), HZ_HOLD = tsto(T_STAB, 2.45), HZ_LOW = tsto(T_CLENCH, 0.6);
 const _hzA = new V(), _hzB = new V();
 /* pure in scene time: { glow, sil, slump, wave: [dir, cos width, strength] } */
@@ -4277,12 +4278,13 @@ function hzAt(t) {
   o.slump = -0.035 * sm(T_CLENCH, tsto(T_CLENCH, 2.2), t) - (t > T_CLENCH ? 0.012 * stoWave(t, 0.5) * stoCrushEnv(t) : 0);
   for (const [t0, a, b, pk] of HZ_WAVES) { const u = (t - t0) / 0.9 / (t0 > T_STAB ? 1.29 : 1.5); if (u <= 0 || u >= 1) continue;
     _hzA.set(...a).normalize(); _hzB.set(...b).normalize(); _hzA.lerp(_hzB, u * u * (3 - 2 * u)).normalize();
-    const e = Math.sin(Math.PI * u); o.wx = _hzA.x; o.wy = _hzA.y; o.wz = _hzA.z; o.ws = pk * e * e; o.ww = 0.86; }
+    const e = Math.sin(Math.PI * u); o.wx = _hzA.x; o.wy = _hzA.y; o.wz = _hzA.z; o.ws = pk * e * e; o.ww = 0.8; }
   return o;
 }
 const HZ_LIGHTR = new THREE.Color(0xff3c1c);
 /* per frame, after gutAnim and dreadLight (17_game): set the layer's uniforms; the chamber's light warms and drops toward the glow's red */
 function hzFrame(t) {
+  if (!HZ_ON) return;                                                            // ("Victims: off": v33.2's stomach exactly)
   const h = hzAt(t), U = HZ.U; HZ.glow = h.glow; HZ.sil = h.sil;
   U.uHzGlow.value = h.glow; U.uHzSil.value = h.sil; U.uHzSlump.value = h.slump; U.uHzWave.value.set(h.wx, h.wy, h.wz, h.ws); U.uHzWW.value = h.ww;
   if (!HZ.set || !gutLight.color.equals(HZ.set)) HZ.base = gutLight.color.clone();                    // whatever else set it (the VHS gels, 16b) is the base
@@ -13661,9 +13663,9 @@ function shotList(t, P) {
     ["The machete", tsto(T_STAB, -0.52), () => [MACH_REST.clone().addScaledVector(side, 0.5).addScaledVector(away, 0.45).add(up(0.38)), MACH_REST.clone().add(up(0.1)).lerp(her.clone().add(up(0.45)), 0.5)], 0],
     ["The stab: it feels that", tsto(T_STAB, -0.05), () => [stoCam(-0.2, -0.84, -0.06, t), face(0.75, 0.45)], 0],
     ["Die, just die (her face)", tsto(T_STAB, 0.22), () => [stoCam(-1.14 + 0.05 * sm(tsto(T_STAB, 0.22), T_CLENCH, t), -0.42, 0.22, t), face(0.8, 0.45)], 0],
-    ["In the walls", tsto(T_STAB, 1.4), () => { const k = sm(tsto(T_STAB, 1.4), tsto(T_STAB, 2.1), t), hz = STO.clone().add(new V(-0.84, 0.42, -1.02));   // (round 11) what she sees: the wall lit from behind and the shapes in it (07e); over her shoulder, creeping in
-      return [gutSafe(STO.clone().add(new V(0.02 - 0.08 * k, 0.3, 0.32 - 0.1 * k)), t), hz]; }, 0],
-    ["Bones (her face)", tsto(T_STAB, 2.1), () => [stoCam(-1.08, -0.5, 0.3 + 0.06 * sm(tsto(T_STAB, 1.4), T_CLENCH, t), t), face(0.8, 0.45)], 0],   // the quiet before the clench: she looks round the chamber (every lens wider than this is behind her: she faces the wall)
+    ...(HZ_ON ? [["In the walls", tsto(T_STAB, 1.4), () => { const k = sm(tsto(T_STAB, 1.4), tsto(T_STAB, 2.1), t), hz = STO.clone().add(new V(-0.84, 0.42, -1.02));   // (round 11) what she sees: the wall lit from behind and the shapes in it (07e); over her shoulder, creeping in
+      return [gutSafe(STO.clone().add(new V(0.02 - 0.08 * k, 0.3, 0.32 - 0.1 * k)), t), hz]; }, 0]] : []),
+    ["Bones (her face)", tsto(T_STAB, HZ_ON ? 2.1 : 1.4), () => [stoCam(-1.08, -0.5, 0.3 + 0.06 * sm(tsto(T_STAB, 1.4), T_CLENCH, t), t), face(0.8, 0.45)], 0],   // the quiet before the clench: she looks round the chamber (every lens wider than this is behind her: she faces the wall)
     ["The walls close in", tsto(T_CLENCH, 0.1), () => [stoCam(-0.6 + 0.12 * sm(tsto(T_CLENCH, 0.1), TNB.roll0, t), 0.9, Math.max(-0.1, pool + 0.24), t), face(0.6, 0.3)], 0],   // side on to the haul: she looks back over this shoulder at what has her ankles
     ["The acid rises (wide)", tsto(T_FLOOD, -0.3), () => [stoCam(0.38 - 0.08 * sm(tsto(T_FLOOD, -0.3), tsto(T_RISE, 1), t), 0.8, pool + 0.3, t), face(0.7, 0.35)], 0],   // she has rolled over and sat up, facing the far end: three-quarter front, off the line of the ankle tentacles
     // ("Chin up (at the surface)" is gone: 0.15 s of scene time (6 frames at 0.75x) before the next shot, a flash cut. "The acid rises (wide)" holds until "The surface closes (from above)")
@@ -14991,7 +14993,7 @@ const CUES = [
   [tsto(T_POUND, 0.1), "pound"], [tsto(T_POUND, 0.58), "pound"], [tsto(T_POUND, 1.06), "pound"], [tsto(T_POUND, 1.3), "gurgle"], [tsto(T_STAB, -0.4), "splash"], [T_STAB, "stab"], [tsto(T_STAB, 0.15), "roar"], [T_CLENCH, "clench"], [tsto(T_CLENCH, 1.2), "gurgle"], [T_RISE, "fizz"], [tsto(T_RISE, 0.3), "gurgle"], [tsto(T_RISE, 0.4), "splash"], [tsto(T_RISE, 0.8), "fizz"], [tsto(T_RISE, 1), "splash"], [tsto(T_STILL, -0.3), "splash"], [tsto(T_STILL, 0.2), "gurgle"], [tsto(T_STILL, 1), "fizz"],
   // the stomach fight: every hold the tentacles take, the cut, the coils tightening, each crushing wave, the surface closing over her
   [TNB.emerge + 0.1, "slither", 0.9], [TNB.emerge + 0.75, "slither", 0.7], [tsto(T_POUND, -0.1), "slither", 0.6], [TNB.grabR - 0.14, "lash"], [TNB.grabR, "wetslap", 0.6], [TNB.grabR + 0.22, "creak", 0.6], [TNB.grabR + 0.75, "creak", 0.45],
-  [TNB.cutLunge, "lash"], [TNB.cutLunge + 0.2, "slither", 0.4], [TNB.cut, "cut"], [TNB.cut + 0.06, "sap"], [tsto(T_STAB, 0.3), "lash"], [tsto(T_STAB, 0.45), "slither", 0.8], [tsto(T_STAB, 0.9), "sap"], [tsto(T_STAB, 1.6), "drip", 0.35], [HZ_REV0 + 0.05, "walls", 1], ...HZ_WAVES.map((w) => [w[0] + 0.25, "walls", 0.45]), [tsto(T_STAB, 2.2), "drip", 0.3],
+  [TNB.cutLunge, "lash"], [TNB.cutLunge + 0.2, "slither", 0.4], [TNB.cut, "cut"], [TNB.cut + 0.06, "sap"], [tsto(T_STAB, 0.3), "lash"], [tsto(T_STAB, 0.45), "slither", 0.8], [tsto(T_STAB, 0.9), "sap"], [tsto(T_STAB, 1.6), "drip", 0.35], ...(HZ_ON ? [[HZ_REV0 + 0.05, "walls", 1], ...HZ_WAVES.map((w) => [w[0] + 0.25, "walls", 0.45])] : []), [tsto(T_STAB, 2.2), "drip", 0.3],
   [TNB.ankL - 0.12, "lash"], [TNB.ankL, "wetslap", 0.6], [TNB.ankR, "wetslap", 0.55], [TNB.yank1, "creak", 0.8], [TNB.yank1 + 0.05, "thud", 0.5], [TNB.waist - 0.1, "lash"], [TNB.waist, "wetslap", 0.75], [TNB.waist + 0.15, "creak", 0.8],
   [TNB.slip, "drag", 0.4], [TNB.roll0, "splash"], [TNB.sit1, "creak", 0.5], [TNB.pry0 + 0.3, "creak", 0.7], [TNB.wrR - 0.1, "lash"], [TNB.wrR, "wetslap", 0.65], [TNB.ank2R - 0.1, "lash"], [TNB.ank2R, "wetslap", 0.6], [TNB.wrL - 0.1, "lash"], [TNB.wrL, "wetslap", 0.7],
   [TNB.ank2L, "wetslap", 0.6], [TNB.wrL + 0.2, "creak", 0.9], [TNB.strain0 + 0.45, "creak", 0.8], [TNB.strain0 + 0.95, "creak", 0.9], [TNB.strain0 + 1.4, "creak", 1], [TNB.under0, "slither", 0.6], [TNB.under0 + 0.3, "creak", 1],
@@ -15285,6 +15287,8 @@ $("b-pulse").onclick = () => { try { localStorage.setItem("snaptrap-pulse", PULS
 $("b-walls").textContent = "Walls: " + (GPW.on ? "GPU" : GPW.req ? "CPU (no GPU: " + GPW.why + ")" : "CPU");
 $("b-walls").onclick = () => { try { localStorage.setItem("snaptrap-walls", GPW.req ? "cpu" : "gpu"); } catch (e) {} location.reload(); };
 $("b-stopace").textContent = "Stomach pace: " + (STO_PACE ? "slow" : "classic");
+$("b-victims").textContent = "Victims: " + (HZ_ON ? "on" : "off");
+$("b-victims").onclick = () => { try { localStorage.setItem("snaptrap-victims", HZ_ON ? "off" : "on"); } catch (e) {} location.reload(); };
 $("b-stopace").onclick = () => { try { localStorage.setItem("snaptrap-stopace", STO_PACE ? "classic" : "slow"); } catch (e) {} location.reload(); };
 $("b-sleeve").onclick = () => { try { localStorage.setItem("snaptrap-sleeve", SLV_ON ? "off" : "on"); } catch (e) {} location.reload(); };
 $("b-shots").textContent = "Shots: " + (SHOTS_MODE === "story" ? "storyboard" : "classic");

@@ -17,6 +17,7 @@ function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) /
    Act III THE MAW       hang, anchor, pop, haul, yank, fang, bite, lunge, the sky closes
    Act IV  THE SWALLOW   inside, the throat, the gullet, the squeeze, the second mouth, the stomach, the pool, the pounding, the machete, the clench, the dark, aftermath */
 const STO_PACE = (() => { try { return localStorage.getItem("snaptrap-stopace") !== "classic"; } catch (e) { return true; } })();   // "Stomach pace" button
+const HZ_ON = (() => { try { return localStorage.getItem("snaptrap-victims") !== "off"; } catch (e) { return true; } })();   // "Victims" button (round 11, 07e)
 const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T_KNEEL = 7.2, T_POKE = 8.0, T_TWITCH = 8.15,
       T_BURST = 9.0, T_SCRAMBLE = 9.4, T_FLEE = 9.8, T_WHIP = 10.2, T_LOG = 10.5, T_TRIP = 10.9, T_PRONE = 11.5,
       T_SLASH = 12.3, T_WRIST = 12.8, T_WAIST = 13.1, T_EDGE = 13.6, T_HANG = 14.5, T_ANCHOR = 14.8, T_POP = 15.6, T_DEEP = 15.8,
@@ -137,7 +138,7 @@ const BARKS = [
   [T_CARDIA + 0.75, T_CARDIA + 1.05, "*nnngh—*"], [T_SPHINCTER - 0.4, T_SPHINCTER - 0.22, "*hah—*"],
   [T_SPHINCTER - 0.1, T_SPHINCTER + 0.6, "…oh no. Oh no, what is that—"],
   [T_SPHINCTER + 1.0, T_SPHINCTER + 1.55, "No— it's pulling— it's PULLING me—"], [T_SPHINCTER + 2.05, T_SPHINCTER + 2.35, "*nnngh—*"], [tsto(T_SPLASH, 0.45), tsto(T_SPLASH, 0.95), "*cough* …no. No no no no."],
-  [tsto(T_POUND, 0.2), tsto(T_POUND, 0.9), "LET ME OUT— LET ME OUT—"], [tsto(T_POUND, 1), tsto(T_POUND, 1.4), "SOMEBODY—"], [tsto(T_STAB, -0.5), tsto(T_STAB, -0.1), "…my machete—"], [tsto(T_STAB, 0.1), tsto(T_STAB, 0.6), "DIE— just DIE—"], [tsto(T_STAB, 1.7), tsto(T_STAB, 2.35), "…those are bones…"],
+  [tsto(T_POUND, 0.2), tsto(T_POUND, 0.9), "LET ME OUT— LET ME OUT—"], [tsto(T_POUND, 1), tsto(T_POUND, 1.4), "SOMEBODY—"], [tsto(T_STAB, -0.5), tsto(T_STAB, -0.1), "…my machete—"], [tsto(T_STAB, 0.1), tsto(T_STAB, 0.6), "DIE— just DIE—"], [tsto(T_STAB, 1.7), tsto(T_STAB, 2.35), HZ_ON ? "…there are people in the walls…" : "…those are bones…"],
   [tsto(T_CLENCH, 0.5), tsto(T_CLENCH, 1.4), "…it's getting tighter…"], [T_RISE, tsto(T_RISE, 0.5), "What— it's wet— it's RISING—"], [tsto(T_RISE, 0.55), tsto(T_RISE, 0.9), "It BURNS— it burns, it—"],
   [tsto(T_RISE, 0.92), tsto(T_STILL, -0.67), "*gasp*— please— PLEASE—"], [tsto(T_STILL, -0.65), tsto(T_STILL, -0.25), "…somebody…"], [tsto(T_STILL, -0.2), tsto(T_STILL, 0.15), "*glk—*"],
 ];

@@ -1308,3 +1308,9 @@ e.g. 16b's VHS gel, is the base). PS1: a 32 px-wide-per-figure atlas, nearest-fi
   of a tile (~7 cm) as it heaves;
 * fade: the glow is gone over `T_RISE .. tsto(T_RISE, 1.4)` and the shapes sink into the dark by `tsto(T_STILL, -0.15)`.
 The film's length is unchanged. `window.__st.dbg.hz` = { HZ, hzAt, HZ_AT, HZ_WAVES }.
+
+**Toggle**: the page's "Victims" button (localStorage `snaptrap-victims` = "off", then a reload; on by default; `HZ_ON`, 01_core). Off is
+v33.2's stomach exactly: no shader layer (the hook is not installed), no light change, no `FX.walls` cues, no "In the walls" shot,
+"Bones (her face)" back at `tsto(T_STAB, 1.4)`, and the bark "…those are bones…" (on: "…there are people in the walls…").
+The hint glows peak at 0.9 (`HZ_WAVES`); in the pounding's shot the wall behind her is soft and mostly behind her body, so the first
+still reads as a passing glow more than a figure.
