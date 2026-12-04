@@ -1278,3 +1278,26 @@ The shot list is written up beat by beat in docs/STORYBOARD.md.
 * Tools: clip_check, motion_sheets, cam_lens, gut_check, wave_check, contact_check, flash_check, frame_profile take `--stopace
   slow|classic`; seek_test the env `SNAPTRAP_STOPACE`. gut_check's default times, pulse_check's and ring_check's default windows were
   moved through the same map (slow pace; pass --times / --t0 --t1 for classic).
+
+## Round 11 (session "sto11"): thrash against the coils, the struggle under the acid, tentacle strikes
+
+* **Timing** (01_core, slow tables only): a ninth anchor `C_SUB` (= `C_STILL - 0.2`, the moment her head goes under) splits rise>still;
+  the slow pace holds sub>still at 2.83 s (round 10: 0.33 s), so the film is 2.5 s longer from there on. Every scene time before `T_SUB`
+  is exactly as in round 10; every one after `T_STILL` is 2.5 s later; classic (all `PACE_PK` 1) is unchanged. `stoC` / `stoN` loop over
+  the table's length. A `tsto(T_STILL, d)` with -0.2 < d < 0 now lands inside the long under-stretch: key new beats there off `T_SUB`
+  (as 10b, the captions, the cues, the low-pass and the two last shots do), not off `T_STILL`.
+* **The thrash** (10b `STO_HEAVES`, `stoHeaveAt`): four heaves in the bound stretch. She gathers (0.15 s), surges (0.16 s: hips up and away
+  from W's root, arched, twisted, both held arms hauled in, knees drawn up then heels driven out), strains, and the coils snap her back
+  down (a jolt). Trunk lines go through the `stoHeavy` low-pass like the rest of the fight; head shake, kicks and face are after it.
+  `stoCoilGive(t)` tells 12c: every coil gives (cinch x (1 - 0.3 give), slack to 0) and cinches back taut.
+* **Under the acid** (`STO_UHEAVES`, `STO_HB`, `stoHandBreak`, `stoUnderRings`): four weaker heaves and a fading wriggle, her right hand up
+  through the surface (≈ 0.12 m above it) and dragged back under by B's coil; ripple rings from each heave and the hand and bursts of small
+  bubble rings (12a `poolPass` calls `stoUnderRings`). `limp` (slow) is keyed to `T_STILL`. Shots: "The surface closes (from above)" at
+  `T_SUB - 0.27`, "Under" at `T_SUB + 1.75`.
+* **Tentacle strikes** (12c `tnDrive`): `TN_REACH` 1.05 s = a wind-up (back toward its root, shorter and thicker, rearing, still and aimed)
+  then `TN_STRIKE` 0.2 s accelerating into her; a re-catch lunges in 0.45 s without a wind-up. **Constriction** (`tnBuild`, `D.taut`): the
+  wound turns thin 10-16 % as they cinch (a slow squeeze travelling round the coil) and the free span thins up to 20 % toward the coil.
+* **PS1 ear at 60.75**: the stomach clamp's spokes (`bodyRayExit`) had no `WALL_PAD` (only `bodyRayExitList` had), so the coarse PS1
+  chords cut the ear tip (-6.4 mm). `bodyRayExit(..., from, pad)` takes a pad factor; 12a passes `STO_PAD` (1 on PS1).
+* Open: a right-hand snap at `T_STILL + 0.4` (both builds): the IK target is constant, the arm's IK flips its elbow between two answers
+  frame to frame (11_apply_pose `ikBlend`).

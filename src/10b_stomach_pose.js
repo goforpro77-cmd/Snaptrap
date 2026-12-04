@@ -58,15 +58,16 @@ if (STO_PACE) Object.assign(TNB, {
 const STO_HEAVES = STO_PACE ? [[T_RISE + 0.95, 1, 1], [T_RISE + 1.38, 0.85, -1], [T_RISE + 1.86, 1, 1], [T_RISE + 2.17, 0.8, -1]] : [];
 const STO_UHEAVES = STO_PACE ? [[T_SUB + 0.55, 0.85, 1], [T_SUB + 1.16, 0.7, -1], [T_SUB + 1.85, 0.45, 1], [T_SUB + 2.4, 0.25, -1]] : [];
 const STO_HB = STO_PACE ? [T_SUB + 0.9, T_SUB + 1.7] : [1e9, 1e9];
-function stoHeaveAt(t, list) { const o = { s: 0, g: 0, j: 0, d: 0, e: 0 };
+function stoHeaveAt(t, list) { const o = { s: 0, g: 0, j: 0, d: 0, e: 0, a: 0 };
   for (const [t0, a, d] of list) { const u = t - t0; if (u < -0.22 || u > 0.8) continue;
     const s = a * (u < 0 ? 0 : sst(u / 0.16) * (1 - sst((u - 0.28) / 0.16))), g = a * sst((u + 0.2) / 0.15) * (1 - sst(u / 0.06));
-    if (s + g > o.s + o.g) o.d = d; o.s = Math.max(o.s, s); o.g = Math.max(o.g, g); o.j += a * kick(t0 + 0.36, 0.16, t); o.e = Math.max(o.e, a * sst((u + 0.2) / 0.1) * (1 - sst((u - 0.4) / 0.2))); }
+    if (s + g > o.s + o.g) o.d = d; o.s = Math.max(o.s, s); o.g = Math.max(o.g, g); o.j += a * kick(t0 + 0.36, 0.16, t); o.e = Math.max(o.e, a * sst((u + 0.2) / 0.1) * (1 - sst((u - 0.4) / 0.2)));
+    o.a = Math.max(o.a, a * sst((u + 0.05) / 0.32) * (1 - sst((u - 0.3) / 0.34))); }   // (a: the same heave, eased: what the arms' hauls and the coils' give follow, so the tentacles are not whipped)
   return o; }
 /* the hand at the surface: 0 .. 1 (up through it over 0.3 s, clawing, then hauled back under over 0.2 s) */
 const stoHandBreak = (t) => sst((t - STO_HB[0]) / 0.3) * (1 - sst((t - STO_HB[1] + 0.24) / 0.2));
 /* how much the coils give as she heaves (0..1; 12c: the coils slacken a little, then cinch back taut) */
-const stoCoilGive = (t) => { if (!STO_PACE) return 0; const a = stoHeaveAt(t, STO_HEAVES), b = stoHeaveAt(t, STO_UHEAVES); return Math.max(a.s, b.s, 0.8 * stoHandBreak(t)); };
+const stoCoilGive = (t) => { if (!STO_PACE) return 0; const a = stoHeaveAt(t, STO_HEAVES), b = stoHeaveAt(t, STO_UHEAVES); return Math.max(a.a, b.a, 0.8 * stoHandBreak(t)); };
 /* her surface disturbance under the acid (12a poolPass): rings where she heaves and where the hand breaks through, and her breath
    escaping in bursts of small bubbles; pushed onto `rings` as [x, z (from STO), age, amp] round (hx, hz) */
 function stoUnderRings(t, rings, hx, hz) {
@@ -243,7 +244,7 @@ function stomachFight(P, t, trunkOnly = false) {
     const fkL = [lerp(-0.12, flex - 0.1 + 0.25 * Math.sin(kc), kickW), lerp(0.3, 0.4 + 0.3 * Math.sin(kc + 1.1), kickW)], fkR = [lerp(-0.12, flex - 0.1 - 0.25 * Math.sin(kc), kickW), lerp(0.3, 0.4 - 0.3 * Math.sin(kc + 1.1), kickW)];   // (knees never up into the coil round her waist)
     P.lHip = lerp(P.lHip, fkL[0], y1); P.lKnee = lerp(P.lKnee, fkL[1], y1); P.rHip = lerp(P.rHip, fkR[0], y1); P.rKnee = lerp(P.rKnee, fkR[1], y1);
     const hint = new V(0, -Math.cos(Math.PI * rl), 0).addScaledVector(side, 0.9 * Math.sin(Math.PI * rl)).addScaledVector(away, 0.15);
-    const drag = sm(B.yank1 - 0.05, B.yank1 + 0.15, t) * (1 - sm(B.kickFree, B.kickFree + 0.16, t));
+    const drag = sm(B.yank1 - 0.1, B.yank1 + 0.32, t) * (1 - sm(B.kickFree, B.kickFree + 0.16, t));   // (round 11: the feet hauled out behind her over 0.42 s, was 0.2: her ankles went 7 m/s and the ankle tentacles whipped, 4000 m/s2)
     const cR = Math.max(sm(B.ank2R, B.ank2R + (STO_PACE ? 0.2 : 0.14), t) * (1 - sm(B.ank2Rfree, B.ank2Rfree + 0.15, t)), sm(B.ank3R, B.ank3R + 0.25, t)), cL = sm(B.ank2L, B.ank2L + 0.14, t);
     if (B.ank2Rfree < 1e8) { const dr = sm(B.ank2Rfree - 0.55, B.ank2Rfree - 0.1, t) * (1 - sm(B.ank2Rfree, B.ank2Rfree + 0.3, t));   // she draws the knee up against it, then drives the heel out and it slips off
       P.rKnee += 0.7 * dr - 0.9 * kickOff; P.rHip -= 0.35 * dr - 0.25 * kickOff; }
@@ -258,14 +259,14 @@ function stomachFight(P, t, trunkOnly = false) {
     if (armW > 0) {
       const eff = 0.5 + 0.5 * Math.sin(t * 9), hintA = (s) => new V(0, -0.35, 0).addScaledVector(away, -0.3).addScaledVector(side, 0.9 * s);   // elbows out and back (after the roll her right is +side)
       const pL = tnBodyPt(P, -0.12 - 0.03 * eff, 0.13, 0.2 + 0.04 * eff), pR = tnBodyPt(P, 0.11 + 0.03 * eff, 0.12, 0.2 + 0.04 * eff);   // fingers hooked under its lower edge
-      const hvH = clamp(0.95 * HS + 0.7 * US - 0.5 * HG, 0, 1);              // (round 11: each heave hauls both arms in against their coils; flung out as she gathers)
+      const hvH = clamp(0.95 * hv.a * (1 - under) + 0.7 * uh.a * under * (1 - limp), 0, 1);              // (round 11: each heave hauls both arms in against their coils; flung out as she gathers)
       const preR = sm(B.sit0, B.sit1, t), hR = Math.max(tnHaul(t, 81) * sm(B.wrR + 0.3, B.wrR + 0.5, t) * (1 - under), sm(B.wrRfree - 0.6, B.wrRfree - 0.05, t) * (1 - under), hvH * gR), hL = Math.max(tnHaul(t, 83) * sm(B.wrL + 0.3, B.wrL + 0.5, t) * (1 - under), hvH * gL);   // (hR: she hauls it all the way in, and it comes free)
       const drop = 0.5 * under;
       P.ikR = { p: pR.lerp(tnPull(P, 1, "B", t, hR, drop), gR), w: armW * Math.max(preR * (1 - gR), gR) * (1 - 0.45 * limp), hint: hintA(1) };
       P.ikL = { p: pL.lerp(tnPull(P, -1, "A", t, hL, drop), gL), w: armW * Math.max(preR * (1 - gL), gL) * (1 - 0.45 * limp), hint: hintA(-1) };
       if (hb > 0) {                                                           // round 11: under, her right hand comes up through the surface, clawing; B drags it back down
-        const sh = tnShoulder(P, 1), py = poolYAt(t), tgt = sh.clone().addScaledVector(side, 0.12).addScaledVector(away, 0.06); tgt.y = py + 0.1 + 0.03 * Math.sin(t * 13);
-        const d = tgt.sub(sh), L = d.length(); if (L > 0.6) d.multiplyScalar(0.6 / L); const p = sh.add(d);
+        const sh = tnShoulder(P, 1), py = poolYAt(t), tgt = sh.clone().addScaledVector(side, 0.12).addScaledVector(away, 0.06); tgt.y = py + 0.17 + 0.03 * Math.sin(t * 13);
+        const d = tgt.sub(sh), L = d.length(); if (L > 0.62) d.multiplyScalar(0.62 / L); const p = sh.add(d);
         P.ikR = { p: P.ikR.p.clone().lerp(p, hb), w: Math.max(P.ikR.w, hb), hint: P.ikR.hint }; P.clawR = Math.max(P.clawR || 0, hb); }
       // free arms (before a hand finds the coil) flail up and out
       P.lSh = mixA(P.lSh, [-2.0 + 0.4 * N(2.2, 91), 0.6], armW * (1 - limp)); P.rSh = mixA(P.rSh, [-2.0 + 0.4 * N(2.4, 92), -0.6], armW * (1 - limp)); P.lEl = lerp(P.lEl, -0.9, armW); P.rEl = lerp(P.rEl, -0.9, armW);

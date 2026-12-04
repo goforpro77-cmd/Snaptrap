@@ -489,7 +489,7 @@ function tnBuild(T, mesh, RG, k0, k1, suck0) {
    one pass of [1 2 1] along it takes out kinks, and then it is put clear of her and inside the wall once more (small moves now: it is
    next to where the projection put it). Rings wound on her, the root's and the two either side of the coil are drawn exactly where the
    projection put them. The radius follows the fit: down at once, back up over ~0.12 s. Reset on a seek (seek-safe as the rope is). */
-const TN_W0 = 13, TN_W1 = 34, TN_WV = 9;                                    // spring rate (rad/s) at rest .. at speed; per m/s of the target's speed
+const TN_W0 = 13, TN_W1 = 34, TN_WV = 9, TN_AMAX = 180;                                    // spring rate (rad/s) at rest .. at speed; per m/s of the target's speed
 let tnDt = 0, tnReset = true;
 function tnSettle(T, RG, NR, k0, root) {
   const C = RG.c, RR = RG.r, WW = RG.w;
@@ -498,7 +498,8 @@ function tnSettle(T, RG, NR, k0, root) {
   // how exactly each ring is drawn where the projection put it (1: wound on her, at the root, next to the coil)
   for (let j = 0; j < NR; j++) { const kf = k0 + j / TN_SUB; let b = clamp((WW[j] - 0.15) / 0.35, 0, 1); if (root) b = Math.max(b, 1 - clamp((kf - 1) / 1.5, 0, 1)); B[j] = b; }
   for (let j = 0; j < NR; j++) if (WW[j] > 0.5) for (let q = 1; q <= 2 * TN_SUB; q++) { const f = 1 - q / (2 * TN_SUB + 1); if (j - q >= 0) B[j - q] = Math.max(B[j - q], f); if (j + q < NR) B[j + q] = Math.max(B[j + q], f); }
-  if (reset) { RG.fn = NR; X.set(C.subarray(0, NR * 3)); Pp.set(C.subarray(0, NR * 3)); Vv.fill(0); Vt.fill(0); for (let j = 0; j < NR; j++) FR[j] = RR[j]; return; }
+  if (!RG.dp || RG.dp.length < NR * 3) { RG.dp = new Float32Array(NR * 3); RG.dv = new Float32Array(NR * 3); }
+  if (reset) { RG.fn = NR; X.set(C.subarray(0, NR * 3)); Pp.set(C.subarray(0, NR * 3)); Vv.fill(0); Vt.fill(0); for (let j = 0; j < NR; j++) FR[j] = RR[j]; RG.dp.set(C.subarray(0, NR * 3)); RG.dv.fill(0); return; }
   const ns = Math.max(1, Math.ceil(dt / (1 / 120) - 1e-6)), h = dt / ns, ka = 1 - Math.exp(-dt / 0.06);
   for (let j = 0; j < NR; j++) { const o = j * 3;
     let sp = 0; for (let c = 0; c < 3; c++) { Vt[o + c] += ((C[o + c] - Pp[o + c]) / dt - Vt[o + c]) * ka; Pp[o + c] = C[o + c]; sp += Vt[o + c] * Vt[o + c]; }
@@ -509,6 +510,13 @@ function tnSettle(T, RG, NR, k0, root) {
   // drawn: the spring's place, eased into the exact one where it must be; one pass of smoothing along the free span
   const Q = tnSettle.q.length >= NR * 3 ? tnSettle.q : (tnSettle.q = new Float32Array(NR * 3 + 96));
   for (let j = 0; j < NR * 3; j++) { const b = B[(j / 3) | 0]; Q[j] = X[j] + (C[j] - X[j]) * b; }
+  // round 11: what is drawn off her changes its velocity by at most TN_AMAX m/s2 a frame (less the more exactly it must sit): the blend
+  // between the spring and the exact place, and the contacts' corrections, threw single rings by 1000-4000 m/s2 for a frame
+  { const DP = RG.dp, DV = RG.dv;
+    for (let j = 0; j < NR; j++) { const o = j * 3, lim = TN_AMAX * dt * (1 + 6 * B[j] * B[j]);
+      const vx = (Q[o] - DP[o]) / dt, vy = (Q[o + 1] - DP[o + 1]) / dt, vz = (Q[o + 2] - DP[o + 2]) / dt; let ax = vx - DV[o], ay = vy - DV[o + 1], az = vz - DV[o + 2]; const am = Math.sqrt(ax * ax + ay * ay + az * az);
+      if (am > lim && B[j] < 1) { const f = lim / am; ax *= f; ay *= f; az *= f; Q[o] = DP[o] + (DV[o] + ax) * dt; Q[o + 1] = DP[o + 1] + (DV[o + 1] + ay) * dt; Q[o + 2] = DP[o + 2] + (DV[o + 2] + az) * dt; }
+      DV[o] += ax; DV[o + 1] += ay; DV[o + 2] += az; DP[o] = Q[o]; DP[o + 1] = Q[o + 1]; DP[o + 2] = Q[o + 2]; } }
   for (let j = 0; j < NR; j++) { const o = j * 3, f = j > 0 && j < NR - 1 ? 0.25 * (1 - B[j]) : 0; for (let c = 0; c < 3; c++) C[o + c] = Q[o + c] + (f > 0 ? f * (Q[o - 3 + c] + Q[o + 3 + c] - 2 * Q[o + c]) : 0); }
   // clear of her and inside the wall again; the radius as the fit allows it there
   const kd = 1 - Math.exp(-dt / 0.12);
