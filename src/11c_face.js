@@ -403,7 +403,7 @@ function faceMorphs(W) {
   pos.needsUpdate = true;
 }
 function lidPose(l, rim) {                                                   // stretch the lid from its socket edge so its rim sits at `rim` (eye-local y)
-  const u = l.userData, s = (u.top - rim) / (u.top - u.rim), ty = u.top - s * u.top, tz = 0.0048 * clamp((s - 1) / 0.35, 0, 1);   // and it rides forward over the bulge of the eye as it closes
+  const u = l.userData, s = (u.top - rim) / (u.top - u.rim), ty = u.top - s * u.top, tz = 0.0048 * PROP.eye * clamp((s - 1) / 0.35, 0, 1);   // and it rides forward over the bulge of the eye as it closes
   l.scale.set(1, s, 1); l.position.copy(u.p0).add(_fv.set(0, ty, tz).applyQuaternion(l.quaternion)); return tz;
 }
 function faceStep(P, t) {
@@ -425,12 +425,12 @@ function faceStep(P, t) {
   R.mouth.rotation.set(0.37 * F.jaw, 0, 0.05 * as * Math.max(F.teeth, F.snarl * 0.5));
   // eyes
   const ex = F.eyeX, ey = F.eyeY;
-  R.gaze.forEach((g) => { const u = g.userData, s = u.s, tx = ex * (ex * s > 0 ? 0.0095 : 0.0115);       // a little less travel toward the outer corner
-    g.position.copy(u.p0).add(_fv.set(tx, ey * 0.0062, -0.0012 * ex * ex - 0.001 * ey * ey).applyQuaternion(u.rest)); g.quaternion.copy(u.rest).multiply(_fq.setFromAxisAngle(_Y, ex * 0.22)); });
+  R.gaze.forEach((g) => { const u = g.userData, s = u.s, tx = ex * (ex * s > 0 ? 0.0095 : 0.0115) * PROP.eye;       // a little less travel toward the outer corner
+    g.position.copy(u.p0).add(_fv.set(tx, ey * 0.0062 * PROP.eye, -0.0012 * ex * ex - 0.001 * ey * ey).applyQuaternion(u.rest)); g.quaternion.copy(u.rest).multiply(_fq.setFromAxisAngle(_Y, ex * 0.22)); });
   R.pupils.forEach((p) => p.scale.set(lerp(0.42, 2.5, F.pupil), lerp(0.92, 1.55, F.pupil), 1));
-  const lowRimOf = (sq) => lerp(-0.0208, -0.0055, sq);
+  const lowRimOf = (sq) => lerp(-0.0208, -0.0055, sq) * PROP.eye;   // (eye-local heights scale with the eye: PROP.eye, round 11)
   R.lids.forEach((l, i) => { const u = l.userData, s = u.s, L = s < 0 ? blinkL : blinkR, sq = clamp(F.squint + 0.25 * F.cheek + 0.2 * Math.max(0, F.mouthSmile), 0, 1) * (1 - 0.0 * s), lo = lowRimOf(sq);
-    const rim = L < 0.28 ? lerp(0.0215, 0.0125, L / 0.28) : lerp(0.0125, lo + 0.0006, (L - 0.28) / 0.72);
+    const rim = L < 0.28 ? lerp(0.0215, 0.0125, L / 0.28) * PROP.eye : lerp(0.0125 * PROP.eye, lo + 0.0006, (L - 0.28) / 0.72);
     const slant = s * (0.2 * F.browKnit * (1 - 0.6 * F.browSad) - 0.17 * F.browSad) * (1 - 0.7 * sm(0.5, 1, L));                // angry lids slope in toward the nose, grieving ones out
     l.quaternion.copy(u.rest).multiply(_fq.setFromAxisAngle(_fZ, slant)); lidPose(l, rim);
     const ll = R.lidsLo[i]; ll.quaternion.copy(ll.userData.rest).multiply(_fq.setFromAxisAngle(_fZ, -s * 0.08 * sq)); const tz = lidPose(ll, lo);

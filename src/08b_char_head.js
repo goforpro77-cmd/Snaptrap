@@ -148,7 +148,7 @@ if (!LOOK.ps1) {
     const zA = headNrm(dir).lerp(new V(s * 0.25, 0, 1).normalize(), 0.55).normalize(), xA = new V(0, 1, 0).cross(zA).normalize(), yA = new V().crossVectors(zA, xA);
     const eq = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xA, yA, zA)).multiply(new THREE.Quaternion().setFromAxisAngle(new V(0, 0, 1), s * 0.12));
     const EM = (lx, ly, lz, sx, sy, sz) => new THREE.Matrix4().compose(E.clone().add(new V(lx, ly, lz).applyQuaternion(eq)), eq, new V(sx, sy, sz));
-    const EW = 0.0305, EH = 0.025, hb = bpos(R.head);
+    const EW = 0.0305 * PROP.eye, EH = 0.025 * PROP.eye, hb = bpos(R.head);   // (PROP.eye: a little smaller, round 11)
     const eyeBone = (name, lx = 0, ly = 0, lz = 0) => { const b = mkBone(R.head, 0, 0, 0, name); b.position.copy(E.clone().add(new V(lx, ly, lz).applyQuaternion(eq)).sub(hb)); b.quaternion.copy(eq); b.userData.rest = eq.clone(); b.userData.p0 = b.position.clone(); b.userData.s = s; return b; };
     addGeo("skin", "eye", new THREE.SphereGeometry(1, 20, 14), EM(0, 0, -0.0045, EW, EH, 0.0062), [[R.head, 1]], { uvPos: (p) => [0.04 + 0.02 * p.x, 0.22 + 0.2 * p.y] });   // the white: the pale corner of the iris texture, shaded darker under the lid
     const gz = eyeBone("gaze", 0, -0.001, 0.0008); R.gaze.push(gz);
@@ -158,8 +158,8 @@ if (!LOOK.ps1) {
       for (let k = 0; k < ip.count; k++) { const r = Math.hypot(ip.getX(k), ip.getZ(k)), up = 0.82 + 0.18 * sm(0.9, -0.2, -ip.getZ(k)), ray = 0.93 + 0.07 * Math.sin(Math.atan2(ip.getZ(k), ip.getX(k)) * 14);
         const c = r < 0.62 ? cMixc([1.0, 0.66, 0.1], [0.86, 0.42, 0.05], r / 0.62) : cMixc([0.86, 0.42, 0.05], [0.16, 0.07, 0.02], sm(0.62, 0.97, r)); ic.push(c[0] * up * ray, c[1] * up * ray, c[2] * up * ray); }
       ig.setAttribute("color", new THREE.Float32BufferAttribute(ic, 3));
-      addGeo("skin", "fluff", ig, new THREE.Matrix4().multiplyMatrices(gz.matrixWorld, M4(0, 0, 0, Math.PI / 2, 0, 0, 0.0178, 0.0022, 0.0186)), [[gz, 1]]); }
-    addGeo("skin", "dark", new THREE.SphereGeometry(1, 14, 8), new THREE.Matrix4().multiplyMatrices(pu.matrixWorld, M4(0, 0, 0, 0, 0, 0, 0.0056, 0.0098, 0.0017)), [[pu, 1]], { col: hexRGB(0x080404) });
+      addGeo("skin", "fluff", ig, new THREE.Matrix4().multiplyMatrices(gz.matrixWorld, M4(0, 0, 0, Math.PI / 2, 0, 0, 0.0178 * PROP.eye, 0.0022, 0.0186 * PROP.eye)), [[gz, 1]]); }
+    addGeo("skin", "dark", new THREE.SphereGeometry(1, 14, 8), new THREE.Matrix4().multiplyMatrices(pu.matrixWorld, M4(0, 0, 0, 0, 0, 0, 0.0056 * PROP.eye, 0.0098 * PROP.eye, 0.0017)), [[pu, 1]], { col: hexRGB(0x080404) });
     addGeo("skin", "glint", new THREE.SphereGeometry(1, 8, 6), EM(-s * 0.006, 0.0065, 0.0046, 0.0032, 0.0032, 0.001), [[R.head, 1]]);
     addGeo("skin", "glint", new THREE.SphereGeometry(1, 6, 4), EM(s * 0.005, -0.005, 0.0044, 0.0015, 0.0015, 0.0008), [[R.head, 1]]);
     // wet eyes: a bright line of water standing on the lower lid, a second big highlight, a drop gathering at the outer corner

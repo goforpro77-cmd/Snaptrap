@@ -5,7 +5,11 @@
      P.ikFootL, P.ikFootR  { p: world ankle (foot-bone origin) target, w: 0..1, hint: world knee direction,
                              yaw, pitch: world foot orientation (pitch > 0 toes down), flat: 0..1 how much of that orientation to take }
      P.ground              true while she stands on the clearing floor: legIKPass keeps soles out of the dirt */
-const FOOT_Y = 0.059, LEG_UP = 0.42, LEG_LO = 0.42, LEG_MAX = 0.83, _Y = new V(0, 1, 0);
+const FOOT_Y = 0.059, LEG_UP = 0.42 * PROP.leg, LEG_LO = 0.42 * PROP.leg, LEG_MAX = 0.83 * PROP.leg, _Y = new V(0, 1, 0);
+/* round 11: the legs are PROP.leg longer than the poses were keyed for; standing on the clearing floor the hips ride up by the difference
+   (all of it once she is upright, none lying down or kneeling low; eased out toward the pit's rim), so her knees bend as they were keyed */
+const LEG_DL = (LEG_UP + LEG_LO) - 0.84;
+const legLift = (P) => LEG_DL * sm(0.42, 0.8, P.hip.y) * sm(RIM + 0.1, RIM + 0.45, Math.hypot(P.hip.x - PIT.x, P.hip.z - PIT.z));
 const rightOf = (yaw) => new V(Math.cos(yaw), 0, -Math.sin(yaw)), fwdOf = (yaw) => new V(Math.sin(yaw), 0, Math.cos(yaw));
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const _eu = new THREE.Euler(0, 0, 0, "YXZ"), _lqa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
@@ -412,6 +416,7 @@ function liftFit(P, t) {
 }
 function poseNoRoot(t) {
   const P = poseRaw(t);
+  { const l = legLift(P); if (l > 0) { P.hip = P.hip.clone(); P.hip.y += l; } }   // (round 11: the longer legs)
   blendJumps(P, t); overlapLayer(P, t); logLayer(P, t);
   feetLayer(P, t); uncrossFeet(P); handLayer(P, t); lifeLayer(P, t); lookLayer(P, t); funnelFit(P, t); armFit(P, t);
   return P;

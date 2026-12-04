@@ -24,7 +24,11 @@
 const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], box: [0, 0, 0, 0, 0, 0], t: null, defs: [] };
 {
   const D = [];   // [bone, ax, ay, az, bx, by, bz, r, part, cluster, boneB (b is in its frame; default bone)]
-  const cap = (bone, a, b, r, part, cl, boneB) => D.push([bone, ...a, ...b, r, part, cl, boneB || bone]);
+  // (round 11: the offsets were measured on the v33 bones; 08f's proportion pass stretched some bones' frames (PROPX.S), and the head's
+  // capsules shrink with its run-time scale: the offsets through its matrixWorld, the radius here)
+  const pst = (bone, a) => { const k = PROPX.S.get(bone); return k ? [a[0] * k.x, a[1] * k.y, a[2] * k.z] : a; };
+  let hset = null; const inHead = (bone) => { if (!hset) { hset = new Set(); R.head.traverse((o) => hset.add(o)); } return hset.has(bone); };
+  const cap = (bone, a, b, r, part, cl, boneB) => { const k = PROPX.S.get(bone); D.push([bone, ...pst(bone, a), ...pst(boneB || bone, b), r * (inHead(bone) ? PROP.head : k ? Math.max(k.x, k.z) : 1), part, cl, boneB || bone]); };
   for (const s of [-1, 1]) cap(R.pelvis, [s * 0.07, -0.07, -0.005], [s * 0.065, 0.12, 0.02], 0.165, s < 0 ? "hipsL" : "hipsR", 0);
   for (const s of [-1, 1]) cap(R.spine, [s * 0.065, 0.06, 0.015], [s * 0.055, 0.4, -0.005], 0.13, s < 0 ? "chestL" : "chestR", 0);
   cap(R.pouch, [0, -0.03, 0.033], [0, -0.08, 0.033], 0.085, "pouch", 0);
@@ -36,8 +40,8 @@ const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], 
   [[[-0.035, -0.012, 0.02], [0.035, -0.012, 0.02]], [[-0.02, -0.035, -0.012], [-0.02, -0.08, -0.012]], [[0.02, -0.035, -0.012], [0.02, -0.08, -0.012]], [[-0.075, -0.07, 0.005], [0.075, -0.07, 0.005]]]
     .forEach(([a, b], i) => cap(R.hair[i], a, b, 0.045, "hair" + i, 1));
   for (const [A, sfx, k] of [[R.armL, "L", 2], [R.armR, "R", 3]]) {
-    cap(A.sh, [0, 0.03, 0], [0, -ARM_UP + 0.01, 0], 0.082, "upperArm" + sfx, k);
-    cap(A.el, [0, 0, 0], [0, -ARM_LO + 0.01, 0], 0.05, "foreArm" + sfx, k);
+    cap(A.sh, [0, 0.03, 0], [0, -ARM_UP / PROP.arm + 0.01, 0], 0.082, "upperArm" + sfx, k);
+    cap(A.el, [0, 0, 0], [0, -ARM_LO / PROP.arm + 0.01, 0], 0.05, "foreArm" + sfx, k);
     cap(A.hand, [0, -0.02, 0.003], [0, -0.03, 0], 0.066, "hand" + sfx, k, A.fingers[1][1]);   // palm to the middle fingertip: follows the curl
     cap(A.thumb[0], [0, 0, 0], [0, -0.03, 0], 0.022, "thumb" + sfx, k, A.thumb[1]);
   }

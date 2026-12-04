@@ -193,7 +193,7 @@ if (LOOK.ps1) {
         const a = put(u0, v0), b = put(u1, v0), c = put(u1, v1), e = put(u0, v0), f = put(u1, v1), g = put(u0, v1); B.idx.push(a, c, b, e, g, f); }
       return d; };
     for (const s of [-1, 1]) {
-      const ex = s * (EX + 0.002), EWd = 0.074, EHt = 0.0555;
+      const ex = s * (EX + 0.002), EWd = 0.074 * PROP.eye, EHt = 0.0555 * PROP.eye;   // (PROP.eye, round 11)
       F.eyes.push(decal(2, 1, (fu, fv) => ({ p: surf(ex + (fu - 0.5) * EWd - s * 0.001, EY + 0.003 + (0.5 - fv) * EHt, 0.0035), w: headW }), "eye_open_n_C", s < 0, { s }));
       F.tears.push(decal(1, 1, (fu, fv) => ({ p: surf(ex + s * 0.012 + (fu - 0.5) * 0.014, EY - 0.03 + (0.5 - fv) * 0.022, 0.004), w: headW }), "blank", s < 0, { s }));
       const br = R.brows.find((b) => b.userData.s === s) || R.brows[0], bc = bpos(br).sub(HCp);

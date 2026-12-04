@@ -4364,7 +4364,12 @@ function cmat(kind, skinned) {
    R.tail[] R.hair[] R.ears[] R.pupils R.lids R.mouth R.claws R.coatF R.coatB R.rag R.bandana. Bone lengths ARM_UP/ARM_LO, legs .42/.42, hip height .93. */
 const char = new THREE.Group(); char.rotation.order = "YXZ"; scene.add(char);
 const R = {};
-const ARM_UP = 0.28, ARM_LO = 0.25;
+let ARM_UP = 0.28, ARM_LO = 0.25;   // (let: the proportion pass in 08f lengthens them with the arms)
+/* adult proportions (round 11): every body chunk builds in the v33 proportions; 08f then retargets the bind pose (bones and every built
+   vertex) by these, and the head bone is scaled by PROP.head at run time (so the face rig's literal offsets shrink with it).
+   torso: spine length (pelvis to neck) · chestW: ribcage width · shoulder: shoulder-joint spread · arm: upper arm / forearm length ·
+   leg: thigh / shin length · face: the face below the eye line, longer (a longer muzzle and jaw) · eye: eye size (08b / 08e build it) */
+const PROP = { head: 0.9, torso: 1.06, chestW: 1.03, shoulder: 1.08, arm: 1.035, leg: 1.05, face: 1.08, eye: 0.92 };
 const BONES = [];
 const mkBone = (parent, x, y, z, name = "") => { const b = new THREE.Bone(); b.name = name; b.position.set(x, y, z); parent.add(b); BONES.push(b); return b; };
 {
@@ -4893,7 +4898,7 @@ if (!LOOK.ps1) {
     const zA = headNrm(dir).lerp(new V(s * 0.25, 0, 1).normalize(), 0.55).normalize(), xA = new V(0, 1, 0).cross(zA).normalize(), yA = new V().crossVectors(zA, xA);
     const eq = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xA, yA, zA)).multiply(new THREE.Quaternion().setFromAxisAngle(new V(0, 0, 1), s * 0.12));
     const EM = (lx, ly, lz, sx, sy, sz) => new THREE.Matrix4().compose(E.clone().add(new V(lx, ly, lz).applyQuaternion(eq)), eq, new V(sx, sy, sz));
-    const EW = 0.0305, EH = 0.025, hb = bpos(R.head);
+    const EW = 0.0305 * PROP.eye, EH = 0.025 * PROP.eye, hb = bpos(R.head);   // (PROP.eye: a little smaller, round 11)
     const eyeBone = (name, lx = 0, ly = 0, lz = 0) => { const b = mkBone(R.head, 0, 0, 0, name); b.position.copy(E.clone().add(new V(lx, ly, lz).applyQuaternion(eq)).sub(hb)); b.quaternion.copy(eq); b.userData.rest = eq.clone(); b.userData.p0 = b.position.clone(); b.userData.s = s; return b; };
     addGeo("skin", "eye", new THREE.SphereGeometry(1, 20, 14), EM(0, 0, -0.0045, EW, EH, 0.0062), [[R.head, 1]], { uvPos: (p) => [0.04 + 0.02 * p.x, 0.22 + 0.2 * p.y] });   // the white: the pale corner of the iris texture, shaded darker under the lid
     const gz = eyeBone("gaze", 0, -0.001, 0.0008); R.gaze.push(gz);
@@ -4903,8 +4908,8 @@ if (!LOOK.ps1) {
       for (let k = 0; k < ip.count; k++) { const r = Math.hypot(ip.getX(k), ip.getZ(k)), up = 0.82 + 0.18 * sm(0.9, -0.2, -ip.getZ(k)), ray = 0.93 + 0.07 * Math.sin(Math.atan2(ip.getZ(k), ip.getX(k)) * 14);
         const c = r < 0.62 ? cMixc([1.0, 0.66, 0.1], [0.86, 0.42, 0.05], r / 0.62) : cMixc([0.86, 0.42, 0.05], [0.16, 0.07, 0.02], sm(0.62, 0.97, r)); ic.push(c[0] * up * ray, c[1] * up * ray, c[2] * up * ray); }
       ig.setAttribute("color", new THREE.Float32BufferAttribute(ic, 3));
-      addGeo("skin", "fluff", ig, new THREE.Matrix4().multiplyMatrices(gz.matrixWorld, M4(0, 0, 0, Math.PI / 2, 0, 0, 0.0178, 0.0022, 0.0186)), [[gz, 1]]); }
-    addGeo("skin", "dark", new THREE.SphereGeometry(1, 14, 8), new THREE.Matrix4().multiplyMatrices(pu.matrixWorld, M4(0, 0, 0, 0, 0, 0, 0.0056, 0.0098, 0.0017)), [[pu, 1]], { col: hexRGB(0x080404) });
+      addGeo("skin", "fluff", ig, new THREE.Matrix4().multiplyMatrices(gz.matrixWorld, M4(0, 0, 0, Math.PI / 2, 0, 0, 0.0178 * PROP.eye, 0.0022, 0.0186 * PROP.eye)), [[gz, 1]]); }
+    addGeo("skin", "dark", new THREE.SphereGeometry(1, 14, 8), new THREE.Matrix4().multiplyMatrices(pu.matrixWorld, M4(0, 0, 0, 0, 0, 0, 0.0056 * PROP.eye, 0.0098 * PROP.eye, 0.0017)), [[pu, 1]], { col: hexRGB(0x080404) });
     addGeo("skin", "glint", new THREE.SphereGeometry(1, 8, 6), EM(-s * 0.006, 0.0065, 0.0046, 0.0032, 0.0032, 0.001), [[R.head, 1]]);
     addGeo("skin", "glint", new THREE.SphereGeometry(1, 6, 4), EM(s * 0.005, -0.005, 0.0044, 0.0015, 0.0015, 0.0008), [[R.head, 1]]);
     // wet eyes: a bright line of water standing on the lower lid, a second big highlight, a drop gathering at the outer corner
@@ -5748,7 +5753,7 @@ if (LOOK.ps1) {
         const a = put(u0, v0), b = put(u1, v0), c = put(u1, v1), e = put(u0, v0), f = put(u1, v1), g = put(u0, v1); B.idx.push(a, c, b, e, g, f); }
       return d; };
     for (const s of [-1, 1]) {
-      const ex = s * (EX + 0.002), EWd = 0.074, EHt = 0.0555;
+      const ex = s * (EX + 0.002), EWd = 0.074 * PROP.eye, EHt = 0.0555 * PROP.eye;   // (PROP.eye, round 11)
       F.eyes.push(decal(2, 1, (fu, fv) => ({ p: surf(ex + (fu - 0.5) * EWd - s * 0.001, EY + 0.003 + (0.5 - fv) * EHt, 0.0035), w: headW }), "eye_open_n_C", s < 0, { s }));
       F.tears.push(decal(1, 1, (fu, fv) => ({ p: surf(ex + s * 0.012 + (fu - 0.5) * 0.014, EY - 0.03 + (0.5 - fv) * 0.022, 0.004), w: headW }), "blank", s < 0, { s }));
       const br = R.brows.find((b) => b.userData.s === s) || R.brows[0], bc = bpos(br).sub(HCp);
@@ -5801,39 +5806,108 @@ window.__p1 = P1;   // look-dev hook: the atlas canvas (P1.cv), its rects, the f
    Each is a chain of BR_N bones off the head (R.braids[0] left, [1] right), hanging straight down in the bind pose; 11a swings them as
    secondary chains (gravity, the gullet's core, the stomach's wall, her back and the pack). The plait: a tube whose radius pulses three
    lobes to a turn with the centre swaying across them (the crossing strands), a dark tie near the end and a short flared tuft. */
-const BR_N = 6, BR_LB = 0.058, BR_R = 0.019, BR_DZ = -0.022;   // (each bone a little back: they lie off her shoulder blades)
+/* round 11: longer (to mid-back), thicker, rooted lower on the nape and closer together, a warmer, darker blonde than her hair with a real
+   three-strand plait (V-shaped lobes alternating either side of the seam, cut in as relief and shaded dark in the crossings), tied near the
+   end. The head is scaled by PROP.head at run time and the braids hang off it, so they are built 1 / PROP.head large here. */
+const BR_K = 1 / PROP.head, BR_N = 7, BR_LB = 0.066 * BR_K, BR_R = 0.0235 * BR_K, BR_DZ = -0.02 * BR_K, BR_P = 0.03 * BR_K;   // (BR_P: one lobe's pitch)
 R.braids = [-1, 1].map((s) => {
-  const root = mkBone(R.head, 0, 0, 0, "braid"); root.position.copy(bpos(R.head).add(new V(s * 0.055, 0.075, -0.098)).sub(bpos(R.head)));
+  const root = mkBone(R.head, 0, 0, 0, "braid"); root.position.copy(bpos(R.head).add(new V(s * 0.046, 0.05, -0.1)).sub(bpos(R.head)));
   const chain = [root]; for (let i = 1; i < BR_N; i++) chain.push(mkBone(chain[i - 1], 0, -BR_LB, BR_DZ, "braid"));
   chain.forEach((b) => { b.userData.s = s; }); return chain;
 });
 char.updateMatrixWorld(true);
-const BR_TOT = BR_LB * BR_N + 0.03;
-function braidRing(L) {   // radius and sideways sway at length L along a braid (m)
-  const taper = 1 - 0.35 * sm(0.05, BR_TOT - 0.05, L), tie = BR_TOT - 0.045, ph = L / 0.026 * Math.PI;
-  let r = BR_R * taper * (0.86 + 0.24 * Math.abs(Math.sin(ph)));
-  if (L > tie - 0.008 && L < tie + 0.008) r = BR_R * 0.55;                // the tie
-  else if (L >= tie + 0.008) r = BR_R * (0.55 + 0.5 * sm(tie + 0.008, BR_TOT - 0.01, L)) * (1 - sm(BR_TOT - 0.012, BR_TOT, L) * 0.6);   // the tuft
-  return { r, sway: L < tie - 0.008 ? 0.0035 * Math.sin(ph + 0.5 * Math.PI) : 0 };
+const BR_TOT = BR_LB * BR_N + 0.035 * BR_K, BR_TIE = BR_TOT - 0.05 * BR_K;
+function braidRing(L) {   // radius and sideways sway of the core at length L along a braid
+  const taper = 1 - 0.3 * sm(0.04, BR_TOT - 0.05, L), ph = L / BR_P * Math.PI, tw = 0.008 * BR_K;
+  let r = BR_R * taper * (0.9 + 0.14 * Math.abs(Math.sin(ph)));
+  if (L > BR_TIE - tw && L < BR_TIE + tw) r = BR_R * 0.5;                // the tie
+  else if (L >= BR_TIE + tw) r = BR_R * (0.5 + 0.45 * sm(BR_TIE + tw, BR_TOT - 0.012 * BR_K, L)) * (1 - sm(BR_TOT - 0.014 * BR_K, BR_TOT, L) * 0.6);   // the tuft
+  return { r, sway: L < BR_TIE - tw ? 0.12 * BR_R * taper * Math.sin(ph + 0.5 * Math.PI) : 0, plait: L > 0.01 * BR_K && L < BR_TIE - tw };
 }
+/* the plait at (L, a): a in the tube's frame (0 = straight back from her, sin a > 0 one side of the seam). Each side's lobes are half a pitch
+   behind the other's, and each lobe's lower edge slopes down to the seam: g is 0 in a crossing, 1 across a lobe */
+function braidPlait(L, a) { const sd = Math.sin(a) >= 0 ? 0 : 0.5, u = L / (2 * BR_P) + sd + 0.28 * (1 - Math.abs(Math.sin(a))), f = u - Math.floor(u), e = Math.min(f, 1 - f);
+  return 1 - Math.exp(-(e * e) / 0.008); }
+const BR_LIGHT = [0.9, 0.7, 0.42], BR_DARK = [0.46, 0.3, 0.15], BR_TIEC = [0.36, 0.2, 0.13];
 const braidW = (chain, p0, p) => { const x = (p0.y - p.y) / BR_LB, w = [[R.head, clamp(0.5 - x, 0, 1)]]; chain.forEach((b, i) => w.push([b, Math.max(0, 1 - Math.abs(x - (i + 0.5)))])); if (x > BR_N - 0.5) w.push([chain[BR_N - 1], 1]); return w; };
 for (const chain of R.braids) {
   const p0 = bpos(chain[0]);
   if (!LOOK.ps1) {
-    const tie = BR_TOT - 0.045;
-    loft("skin", "hair", { n: 64, seg: 10, capS: 2, capE: 3, ref: new V(0, 0, -1),
-      ring: (s) => { const L = lerp(-0.01, BR_TOT, s), b = braidRing(L); return { c: p0.clone().add(new V(b.sway, -L, L / BR_LB * BR_DZ)), rx: b.r, rz: b.r * 0.9 }; },
+    const ringAt = (s) => lerp(-0.012 * BR_K, BR_TOT, s);
+    loft("skin", "hair", { n: 150, seg: 14, capS: 2, capE: 3, ref: new V(0, 0, -1),
+      ring: (s) => { const L = ringAt(s), b = braidRing(L); return { c: p0.clone().add(new V(b.sway, -L, L / BR_LB * BR_DZ)), rx: b.r, rz: b.r * 0.88 }; },
+      bump: (p, d, s, a, cap) => { if (cap) return 0; const L = ringAt(s), b = braidRing(L); return b.plait ? -0.26 * b.r * (1 - braidPlait(L, a)) : 0; },
       w: (p) => braidW(chain, p0, p),
-      col: (p) => { const L = p0.y - p.y; return Math.abs(L - tie) < 0.009 ? [0.42, 0.24, 0.16] : cMixc([0.92, 0.8, 0.6], [1.04, 1.0, 0.92], 0.5 + 0.5 * Math.sin(L / 0.026 * Math.PI)); },
+      col: (p, s, a) => { const L = ringAt(s), b = braidRing(L); if (Math.abs(L - BR_TIE) < 0.009 * BR_K) return BR_TIEC;
+        const g = b.plait ? braidPlait(L, a) : 0.85, str = 0.94 + 0.06 * Math.sin(a * 11 + L * 900);   // (fine strands along each lobe)
+        return cMixc(BR_DARK, BR_LIGHT, (0.15 + 0.85 * g) * str); },
       uv: (s, a) => [a, clamp(s, 0, 0.995)] });
   } else {
-    const Ls = []; for (let L = -0.01; L <= BR_TOT + 1e-6; L += 0.013) Ls.push(L);
-    p1cTube({ rect: "hair", seg: 5, capE: { v: 1, push: 0.01 },
-      rings: Ls.map((L) => { const b = braidRing(L); return { c: p0.clone().add(new V(b.sway, -L, L / BR_LB * BR_DZ)), rx: b.r * 1.15, rz: b.r * 1.05, v: clamp(L / BR_TOT, 0, 1) }; }),
+    const Ls = []; for (let L = -0.01 * BR_K; L <= BR_TOT + 1e-6; L += 0.0075 * BR_K) Ls.push(L);
+    p1cTube({ rect: "hair", seg: 6, capE: { v: 1, push: 0.01 },
+      rings: Ls.map((L) => { const b = braidRing(L), z = Math.sin(L / BR_P * Math.PI);
+        return { c: p0.clone().add(new V(b.plait ? 0.3 * b.r * z : 0, -L, L / BR_LB * BR_DZ)), rx: b.r * 1.12, rz: b.r * 1.0, v: clamp(L / BR_TOT, 0, 1) }; }),
+      col: (q) => { const L = p0.y - q.y; if (Math.abs(L - BR_TIE) < 0.01 * BR_K) return BR_TIEC; const b = braidRing(L), sd = Math.sign(q.x - p0.x - 0.3 * b.r * Math.sin(L / BR_P * Math.PI)) || 1;
+        return b.plait ? cMixc(BR_DARK, BR_LIGHT, 0.2 + 0.8 * braidPlait(L, sd * 1.2)) : cMixc(BR_DARK, BR_LIGHT, 0.8); },
       w: (p) => braidW(chain, p0, p) });
   }
 }
 /* ===== 08f_char_build.js ===== */
+/* ---------- the proportion pass (round 11, PROP in 08_character): retarget the bind pose before the meshes are made ----------
+   Each bone b gets a bind-space stretch S_b (spine: longer and a little wider; upper arm / forearm, thigh / shin: longer); every node of the
+   rig is moved by its parent bone's stretch (the shoulder joints spread by PROP.shoulder), and every built vertex goes by the blend of its
+   bones' maps T_b(p) = b' + S_b (p - b) (the same weights it is skinned with; a rigid buffer by its target's bone). The bones themselves stay
+   unscaled, so the pose code sees an ordinary rig with longer bones. The head's own bones only move with the neck, apart from the face below
+   the eye line (PROP.face: a longer muzzle and jaw); the head is then scaled by PROP.head at run time, after the bind (below). */
+const PROPX = (() => {
+  char.updateMatrixWorld(true);
+  const S = new Map(), one = new V(1, 1, 1), old = new Map(), nw = new Map(), headSet = new Set();
+  S.set(R.spine, new V(PROP.chestW, PROP.torso, 1));
+  for (const A of [R.armL, R.armR]) { S.set(A.sh, new V(1, PROP.arm, 1)); S.set(A.el, new V(1, PROP.arm, 1)); }
+  for (const L of [R.legL, R.legR]) { S.set(L.hp, new V(1, PROP.leg, 1)); S.set(L.kn, new V(1, PROP.leg, 1)); }
+  R.head.traverse((o) => { if (o !== R.head && o.isBone && o.name !== "braid") headSet.add(o); }); headSet.add(R.head);
+  char.traverse((o) => old.set(o, o.getWorldPosition(new V())));
+  for (const B of GBUF.values()) if (typeof B.target !== "string") B.oldM = B.target.matrixWorld.clone();
+  const hb = old.get(R.head), yE = (LOOK.ps1 ? 0.118 : 0.119) + hb.y;     // the eye line (bind, char space)
+  const faceW = (p) => { const dy = p.y - yE; if (dy >= 0) return p; const k = (PROP.face - 1) * sm(0, 0.03, -dy); return new V(p.x, yE + dy * (1 + k), p.z); };
+  const boneOf = (o) => { while (o && !o.isBone) o = o.parent; return o; };
+  const T = (b, p) => {                                                       // bone b's map of a bind point p (char space)
+    if (!b) return p.clone();
+    const b0 = old.get(b), b1 = nw.get(b);
+    if (headSet.has(b) || b.name === "braid") return (headSet.has(b) ? faceW(p) : p).clone().sub(hb).add(nw.get(R.head));   // (the braids: carried, not reshaped)
+    const s = S.get(b) || one; return p.clone().sub(b0).multiply(s).add(b1); };
+  // the nodes, parents first
+  char.traverse((o) => { if (o === char) { nw.set(o, old.get(o).clone()); return; }
+    const pb = boneOf(o.parent);
+    let p = T(pb, old.get(o));
+    if (pb === R.spine && (o === R.armL.sh || o === R.armR.sh)) { const d = old.get(o).clone().sub(old.get(R.spine)); p = nw.get(R.spine).clone().add(d.multiply(new V(PROP.shoulder, PROP.torso, 1))); }
+    if (o.name === "braid" && pb === R.head) p = old.get(o).clone().sub(hb).add(nw.get(R.head));
+    nw.set(o, p); });
+  char.traverse((o) => { if (o === char) return; o.parent.updateMatrixWorld(true); o.position.copy(o.parent.worldToLocal(nw.get(o).clone()));
+    if (o.userData && o.userData.p0 && o.userData.p0.isVector3) o.userData.p0 = o.position.clone(); });
+  char.updateMatrixWorld(true);
+  ARM_UP *= PROP.arm; ARM_LO *= PROP.arm;
+  // the vertices
+  const nS = (b) => (S.get(b) || one), _p = new V(), _n = new V(), acc = new V(), accN = new V();
+  for (const B of GBUF.values()) {
+    const skinned = typeof B.target === "string", nv = B.pos.length / 3;
+    const tb = skinned ? null : boneOf(B.target), oldM = skinned ? null : B.oldM, newInv = skinned ? null : new THREE.Matrix4().copy(B.target.matrixWorld).invert();
+    for (let i = 0; i < nv; i++) {
+      _p.set(B.pos[i * 3], B.pos[i * 3 + 1], B.pos[i * 3 + 2]); _n.set(B.nrm[i * 3], B.nrm[i * 3 + 1], B.nrm[i * 3 + 2]);
+      if (skinned) { acc.set(0, 0, 0); accN.set(0, 0, 0);
+        for (let k = 0; k < 4; k++) { const w = B.sw[i * 4 + k]; if (w <= 0) continue; const b = BONES[B.si[i * 4 + k]];
+          acc.addScaledVector(T(b, _p), w); const s = headSet.has(b) && _p.y < yE ? new V(1, PROP.face, 1) : nS(b); accN.addScaledVector(_n.clone().divide(s), w); }
+        if (accN.lengthSq() > 1e-12) accN.normalize(); else accN.copy(_n);
+        B.pos[i * 3] = acc.x; B.pos[i * 3 + 1] = acc.y; B.pos[i * 3 + 2] = acc.z; B.nrm[i * 3] = accN.x; B.nrm[i * 3 + 1] = accN.y; B.nrm[i * 3 + 2] = accN.z;
+      } else {
+        const wp0 = _p.clone().applyMatrix4(oldM), q = T(tb, wp0).applyMatrix4(newInv);
+        B.pos[i * 3] = q.x; B.pos[i * 3 + 1] = q.y; B.pos[i * 3 + 2] = q.z;
+      }
+    }
+  }
+  return { S, yE };
+})();
+
 /* ---------- build the meshes: one per (target, material) buffer that the body / head / gear chunks filled (either model set) ---------- */
 {
   R.claws = [...R.armL.claws, ...R.armR.claws];
@@ -5868,6 +5942,7 @@ for (const chain of R.braids) {
     R.meshes.push(m);
   }
   R.stats = { tris, meshes: R.meshes.length, bones: BONES.length }; window.__charStats = R.stats;
+  R.head.scale.setScalar(PROP.head); char.updateMatrixWorld(true);    // (after the bind: the whole head, its face rig, ears, hat and braids, smaller)
   GBUF.clear();
 }
 window.__charDbg = { char, R, scene };   // look-dev hook (scratch scripts add lights / pose her in a neutral stance)
@@ -7024,7 +7099,11 @@ const _qL = new THREE.Quaternion(), _qR = new THREE.Quaternion();
      P.ikFootL, P.ikFootR  { p: world ankle (foot-bone origin) target, w: 0..1, hint: world knee direction,
                              yaw, pitch: world foot orientation (pitch > 0 toes down), flat: 0..1 how much of that orientation to take }
      P.ground              true while she stands on the clearing floor: legIKPass keeps soles out of the dirt */
-const FOOT_Y = 0.059, LEG_UP = 0.42, LEG_LO = 0.42, LEG_MAX = 0.83, _Y = new V(0, 1, 0);
+const FOOT_Y = 0.059, LEG_UP = 0.42 * PROP.leg, LEG_LO = 0.42 * PROP.leg, LEG_MAX = 0.83 * PROP.leg, _Y = new V(0, 1, 0);
+/* round 11: the legs are PROP.leg longer than the poses were keyed for; standing on the clearing floor the hips ride up by the difference
+   (all of it once she is upright, none lying down or kneeling low; eased out toward the pit's rim), so her knees bend as they were keyed */
+const LEG_DL = (LEG_UP + LEG_LO) - 0.84;
+const legLift = (P) => LEG_DL * sm(0.42, 0.8, P.hip.y) * sm(RIM + 0.1, RIM + 0.45, Math.hypot(P.hip.x - PIT.x, P.hip.z - PIT.z));
 const rightOf = (yaw) => new V(Math.cos(yaw), 0, -Math.sin(yaw)), fwdOf = (yaw) => new V(Math.sin(yaw), 0, Math.cos(yaw));
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const _eu = new THREE.Euler(0, 0, 0, "YXZ"), _lqa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
@@ -7431,6 +7510,7 @@ function liftFit(P, t) {
 }
 function poseNoRoot(t) {
   const P = poseRaw(t);
+  { const l = legLift(P); if (l > 0) { P.hip = P.hip.clone(); P.hip.y += l; } }   // (round 11: the longer legs)
   blendJumps(P, t); overlapLayer(P, t); logLayer(P, t);
   feetLayer(P, t); uncrossFeet(P); handLayer(P, t); lifeLayer(P, t); lookLayer(P, t); funnelFit(P, t); armFit(P, t);
   return P;
@@ -8106,11 +8186,19 @@ function secTargets(c, dst) {
   for (const b of [R.coatF, R.coatB]) secChain([b], s3([0, -0.06, 0.015]), { stiff: [0.14], damp: 0.08, grav: 2, maxAng: 0.6 });
   secChain([R.hatAnchor], s3([0, 0.12, 0]), { stiff: [0.4], damp: 0.14, grav: 0, maxAng: 0.25 });
   secChain([R.packAnchor], s3([0, -0.3, -0.06]), { stiff: [0.18], damp: 0.08, grav: 2.5, maxAng: 0.45 });
-  for (const b of R.braids) { const c = secChain(b, s3([0, -BR_LB, BR_DZ]), { stiff: [0.15, 0.03, 0.02, 0.015, 0.01, 0.01], damp: 0.1, grav: 12, maxAng: 2.0 }); c.gut = 1; c.braid = 1; }   // (v33.2: the braids)
+  for (const b of R.braids) { const c = secChain(b, s3([0, -BR_LB, BR_DZ]), { stiff: [0.15, 0.035, 0.022, 0.016, 0.012, 0.01, 0.01], damp: 0.1, grav: 12, maxAng: 2.0 }); c.gut = 1; c.braid = 1; }   // (v33.2: the braids)
 }
 /* the braids rest on her back and on the pack, never in them: her proxy (signed distance, pushed out along its gradient) and the pack's box */
-const BRD = { inv: new THREE.Matrix4(), pack: false }, _brq = new V();
-function braidPrep() { BRD.pack = R.pack.parent === R.packAnchor && R.pack.visible !== false; if (BRD.pack) BRD.inv.copy(R.packAnchor.matrixWorld).invert(); }
+const BRD = { inv: new THREE.Matrix4(), sInv: new THREE.Matrix4(), back: new V(), pack: false }, _brq = new V();
+function braidPrep() { BRD.pack = R.pack.parent === R.packAnchor && R.pack.visible !== false; if (BRD.pack) BRD.inv.copy(R.packAnchor.matrixWorld).invert();
+  BRD.sInv.copy(R.spine.matrixWorld).invert(); BRD.back.set(0, 0, -1).transformDirection(R.spine.matrixWorld); }
+/* round 11: they trail down her back. A braid point that has come round in front of her back plane, high on her (over a shoulder), is
+   pulled back toward her spine's -z and in toward its midline (accelerations, so it slides round the shoulder on her proxy rather than
+   jumping), out of the walls only */
+const BR_BACK = 10, _brs = new V();
+function braidBack(x, g2) { _brs.copy(x).applyMatrix4(BRD.sInv); if (_brs.y < 0.08) return;
+  const k = sm(-0.16, -0.02, _brs.z) * sm(0.04, 0.12, Math.abs(_brs.x) + 0.5 * Math.max(0, _brs.z + 0.1)); if (k > 0) x.addScaledVector(BRD.back, BR_BACK * k * g2);
+  const kx = sm(0.09, 0.2, Math.abs(_brs.x)); if (kx > 0) { _brs.set(-Math.sign(_brs.x), 0, 0).transformDirection(R.spine.matrixWorld); x.addScaledVector(_brs, 6 * kx * g2); } }   // (and in toward her spine)
 function braidPush(x) {
   const m = BR_R + 0.015, d = bodySD(x.x, x.y, x.z) - m;
   if (d < 0 && d > -0.12) { const e = 0.004, gx = bodySD(x.x + e, x.y, x.z) - bodySD(x.x - e, x.y, x.z), gy = bodySD(x.x, x.y + e, x.z) - bodySD(x.x, x.y - e, x.z), gz = bodySD(x.x, x.y, x.z + e) - bodySD(x.x, x.y, x.z - e), gl = Math.hypot(gx, gy, gz);
@@ -8118,7 +8206,9 @@ function braidPush(x) {
   if (BRD.pack) { _brq.copy(x).applyMatrix4(BRD.inv); const hx = 0.165 + m, hy = 0.18 + m, hz = 0.1 + m, cx = 0, cy = -0.175, cz = -0.1;
     const px = hx - Math.abs(_brq.x - cx), py = hy - Math.abs(_brq.y - cy), pz = hz - Math.abs(_brq.z - cz);
     if (px > 0 && py > 0 && pz > 0) { if (_brq.y - cy > hy - 0.04 && py < pz) _brq.y += py; else _brq.z = cz - hz;   // (over the top, else down its back face: they drape over the pack)
-      x.copy(_brq.applyMatrix4(R.packAnchor.matrixWorld)); } }
+      x.copy(_brq.applyMatrix4(R.packAnchor.matrixWorld)); }
+    else { const dy = _brq.y - 0.06, dz = _brq.z + 0.1, rr = Math.hypot(dy, dz), rm = 0.058 + m;   // (round 11) the bedroll on top: over it, not through it
+      if (rr < rm && Math.abs(_brq.x - 0.02) < 0.18 + m) { const k = rr > 1e-5 ? rm / rr : 0; if (k) { _brq.y = 0.06 + dy * k; _brq.z = -0.1 + dz * k; } else _brq.y = 0.06 + rm; x.copy(_brq.applyMatrix4(R.packAnchor.matrixWorld)); } } }
 }
 /* bones only the springs move: their analytic pose is their rest pose, restored before every solve so the springs never chase themselves */
 const SEC_REST = [R.hatAnchor, R.packAnchor, R.pouch, R.strapTab, ...R.bandanaTails]; SEC_REST.forEach((b) => { b.userData.rest0 = b.quaternion.clone(); });
@@ -8156,6 +8246,7 @@ function secStep(c, steps, h) {
       const vx = (x.x - c.Xp[i].x) * (1 - dmp), vy = (x.y - c.Xp[i].y) * (1 - dmp), vz = (x.z - c.Xp[i].z) * (1 - dmp);
       c.Xp[i].copy(x); x.x += vx; x.y += vy - c.grav * g2 * (1 - 0.6 * gw); x.z += vz;
       x.lerp(tgt, st);
+      if (c.braid && !SECG.on && !(SECG.soak > 0)) braidBack(x, g2);
       if (SECG.on && (gw > 0 || c.gut)) {                                  // the walls: knocked back up the tube on a blow, kept inside the clamped core
         const kk = SECG.kick * i / n; x.x += SECG.dx * kk; x.y += SECG.dy * kk; x.z += SECG.dz * kk;
         const d = gutDepth(x.x, x.y, x.z, SECG.t) - 0.025 - SECG.sq; if (d < 0) x.addScaledVector(GD.n, -d);
@@ -8190,7 +8281,7 @@ const hatLost = (tt) => tt >= T_HATOFF && (escapeAt === null || escapeAt > T_HAT
 const packLost = (tt) => tt >= T_PACKOFF && (escapeAt === null || escapeAt > T_PACKOFF);
 function lostPropsPrep(tt) {   // cache where the hat / pack were (world) at the moment they came off: the analytic pose at that instant
   if ((hatLost(tt) && !LOST.hat0) || (packLost(tt) && !LOST.pack0)) {
-    if (R.hat.parent !== R.hatAnchor) { R.hatAnchor.add(R.hat); R.hat.position.set(0, 0, 0); R.hat.quaternion.identity(); }
+    if (R.hat.parent !== R.hatAnchor) { R.hatAnchor.add(R.hat); R.hat.position.set(0, 0, 0); R.hat.quaternion.identity(); R.hat.scale.set(1, 1, 1); }
     if (R.pack.parent !== R.packAnchor) { R.packAnchor.add(R.pack); R.pack.position.set(0, 0, 0); R.pack.quaternion.identity(); }
     if (hatLost(tt) && !LOST.hat0) { applyPoseCore(poseBase(T_HATOFF), T_HATOFF); char.updateMatrixWorld(true); LOST.hat0 = R.hat.matrixWorld.clone(); }
     if (packLost(tt) && !LOST.pack0) { applyPoseCore(poseBase(T_PACKOFF), T_PACKOFF); char.updateMatrixWorld(true); LOST.pack0 = R.pack.matrixWorld.clone(); }
@@ -8205,7 +8296,7 @@ function placeLost(obj, M0, tau, v0, rest, restQ, flight) {
   const q = q0.clone().slerp(restQ, easeOut(u)); if (u < 1) q.multiply(_sq2.setFromAxisAngle(new V(1, 0.3, 0.2).normalize(), Math.sin(u * Math.PI) * 2.2));
   const settle = tau > flight ? Math.exp(-(tau - flight) * 9) * Math.sin((tau - flight) * 30) * 0.06 : 0;
   q.multiply(_sq2.setFromAxisAngle(new V(1, 0, 0), settle));
-  obj.position.copy(p); obj.quaternion.copy(q); obj.scale.set(1, 1, 1);
+  obj.position.copy(p); obj.quaternion.copy(q); obj.scale.copy(s0);   // (s0: the hat keeps the head's run-time scale, PROP.head)
 }
 /* the lowest point of a prop (its meshes' vertices, in its own frame) once turned by q: so it can be set down on the ground exactly */
 function lowestY(obj, q) {
@@ -8223,7 +8314,7 @@ function lostPropsAt(tt) {
     const restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, awayYaw + 2.1, 0.06, "YXZ"));
     const rest = S2.clone().addScaledVector(away, 0.95).addScaledVector(side, 0.55).setY(0.003 - lowestY(R.hat, restQ));   // the brim's lowest edge on the dirt, not in it
     placeLost(R.hat, LOST.hat0, tt - T_HATOFF, 1.6, rest, restQ, 0.55);
-  } else if (R.hat.parent !== R.hatAnchor) { R.hatAnchor.add(R.hat); R.hat.position.set(0, 0, 0); R.hat.quaternion.identity(); }
+  } else if (R.hat.parent !== R.hatAnchor) { R.hatAnchor.add(R.hat); R.hat.position.set(0, 0, 0); R.hat.quaternion.identity(); R.hat.scale.set(1, 1, 1); }
   if (packLost(tt) && LOST.pack0) {
     const restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 - 0.1, awayYaw + 0.7, 0, "YXZ"));
     const rest = PIT.clone().addScaledVector(away, RIM + 0.4).addScaledVector(side, 0.75).sub(new V(0, -0.175, -0.085).applyQuaternion(restQ).setY(0)).setY(0.003 - lowestY(R.pack, restQ));
@@ -8258,7 +8349,11 @@ function lostPropsAt(tt) {
 const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], box: [0, 0, 0, 0, 0, 0], t: null, defs: [] };
 {
   const D = [];   // [bone, ax, ay, az, bx, by, bz, r, part, cluster, boneB (b is in its frame; default bone)]
-  const cap = (bone, a, b, r, part, cl, boneB) => D.push([bone, ...a, ...b, r, part, cl, boneB || bone]);
+  // (round 11: the offsets were measured on the v33 bones; 08f's proportion pass stretched some bones' frames (PROPX.S), and the head's
+  // capsules shrink with its run-time scale: the offsets through its matrixWorld, the radius here)
+  const pst = (bone, a) => { const k = PROPX.S.get(bone); return k ? [a[0] * k.x, a[1] * k.y, a[2] * k.z] : a; };
+  let hset = null; const inHead = (bone) => { if (!hset) { hset = new Set(); R.head.traverse((o) => hset.add(o)); } return hset.has(bone); };
+  const cap = (bone, a, b, r, part, cl, boneB) => { const k = PROPX.S.get(bone); D.push([bone, ...pst(bone, a), ...pst(boneB || bone, b), r * (inHead(bone) ? PROP.head : k ? Math.max(k.x, k.z) : 1), part, cl, boneB || bone]); };
   for (const s of [-1, 1]) cap(R.pelvis, [s * 0.07, -0.07, -0.005], [s * 0.065, 0.12, 0.02], 0.165, s < 0 ? "hipsL" : "hipsR", 0);
   for (const s of [-1, 1]) cap(R.spine, [s * 0.065, 0.06, 0.015], [s * 0.055, 0.4, -0.005], 0.13, s < 0 ? "chestL" : "chestR", 0);
   cap(R.pouch, [0, -0.03, 0.033], [0, -0.08, 0.033], 0.085, "pouch", 0);
@@ -8270,8 +8365,8 @@ const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], 
   [[[-0.035, -0.012, 0.02], [0.035, -0.012, 0.02]], [[-0.02, -0.035, -0.012], [-0.02, -0.08, -0.012]], [[0.02, -0.035, -0.012], [0.02, -0.08, -0.012]], [[-0.075, -0.07, 0.005], [0.075, -0.07, 0.005]]]
     .forEach(([a, b], i) => cap(R.hair[i], a, b, 0.045, "hair" + i, 1));
   for (const [A, sfx, k] of [[R.armL, "L", 2], [R.armR, "R", 3]]) {
-    cap(A.sh, [0, 0.03, 0], [0, -ARM_UP + 0.01, 0], 0.082, "upperArm" + sfx, k);
-    cap(A.el, [0, 0, 0], [0, -ARM_LO + 0.01, 0], 0.05, "foreArm" + sfx, k);
+    cap(A.sh, [0, 0.03, 0], [0, -ARM_UP / PROP.arm + 0.01, 0], 0.082, "upperArm" + sfx, k);
+    cap(A.el, [0, 0, 0], [0, -ARM_LO / PROP.arm + 0.01, 0], 0.05, "foreArm" + sfx, k);
     cap(A.hand, [0, -0.02, 0.003], [0, -0.03, 0], 0.066, "hand" + sfx, k, A.fingers[1][1]);   // palm to the middle fingertip: follows the curl
     cap(A.thumb[0], [0, 0, 0], [0, -0.03, 0], 0.022, "thumb" + sfx, k, A.thumb[1]);
   }
@@ -9021,7 +9116,7 @@ function faceMorphs(W) {
   pos.needsUpdate = true;
 }
 function lidPose(l, rim) {                                                   // stretch the lid from its socket edge so its rim sits at `rim` (eye-local y)
-  const u = l.userData, s = (u.top - rim) / (u.top - u.rim), ty = u.top - s * u.top, tz = 0.0048 * clamp((s - 1) / 0.35, 0, 1);   // and it rides forward over the bulge of the eye as it closes
+  const u = l.userData, s = (u.top - rim) / (u.top - u.rim), ty = u.top - s * u.top, tz = 0.0048 * PROP.eye * clamp((s - 1) / 0.35, 0, 1);   // and it rides forward over the bulge of the eye as it closes
   l.scale.set(1, s, 1); l.position.copy(u.p0).add(_fv.set(0, ty, tz).applyQuaternion(l.quaternion)); return tz;
 }
 function faceStep(P, t) {
@@ -9043,12 +9138,12 @@ function faceStep(P, t) {
   R.mouth.rotation.set(0.37 * F.jaw, 0, 0.05 * as * Math.max(F.teeth, F.snarl * 0.5));
   // eyes
   const ex = F.eyeX, ey = F.eyeY;
-  R.gaze.forEach((g) => { const u = g.userData, s = u.s, tx = ex * (ex * s > 0 ? 0.0095 : 0.0115);       // a little less travel toward the outer corner
-    g.position.copy(u.p0).add(_fv.set(tx, ey * 0.0062, -0.0012 * ex * ex - 0.001 * ey * ey).applyQuaternion(u.rest)); g.quaternion.copy(u.rest).multiply(_fq.setFromAxisAngle(_Y, ex * 0.22)); });
+  R.gaze.forEach((g) => { const u = g.userData, s = u.s, tx = ex * (ex * s > 0 ? 0.0095 : 0.0115) * PROP.eye;       // a little less travel toward the outer corner
+    g.position.copy(u.p0).add(_fv.set(tx, ey * 0.0062 * PROP.eye, -0.0012 * ex * ex - 0.001 * ey * ey).applyQuaternion(u.rest)); g.quaternion.copy(u.rest).multiply(_fq.setFromAxisAngle(_Y, ex * 0.22)); });
   R.pupils.forEach((p) => p.scale.set(lerp(0.42, 2.5, F.pupil), lerp(0.92, 1.55, F.pupil), 1));
-  const lowRimOf = (sq) => lerp(-0.0208, -0.0055, sq);
+  const lowRimOf = (sq) => lerp(-0.0208, -0.0055, sq) * PROP.eye;   // (eye-local heights scale with the eye: PROP.eye, round 11)
   R.lids.forEach((l, i) => { const u = l.userData, s = u.s, L = s < 0 ? blinkL : blinkR, sq = clamp(F.squint + 0.25 * F.cheek + 0.2 * Math.max(0, F.mouthSmile), 0, 1) * (1 - 0.0 * s), lo = lowRimOf(sq);
-    const rim = L < 0.28 ? lerp(0.0215, 0.0125, L / 0.28) : lerp(0.0125, lo + 0.0006, (L - 0.28) / 0.72);
+    const rim = L < 0.28 ? lerp(0.0215, 0.0125, L / 0.28) * PROP.eye : lerp(0.0125 * PROP.eye, lo + 0.0006, (L - 0.28) / 0.72);
     const slant = s * (0.2 * F.browKnit * (1 - 0.6 * F.browSad) - 0.17 * F.browSad) * (1 - 0.7 * sm(0.5, 1, L));                // angry lids slope in toward the nose, grieving ones out
     l.quaternion.copy(u.rest).multiply(_fq.setFromAxisAngle(_fZ, slant)); lidPose(l, rim);
     const ll = R.lidsLo[i]; ll.quaternion.copy(ll.userData.rest).multiply(_fq.setFromAxisAngle(_fZ, -s * 0.08 * sq)); const tz = lidPose(ll, lo);
