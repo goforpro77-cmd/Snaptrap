@@ -385,19 +385,22 @@ function rpCollar(G, s, k) {
   return moved;
 }
 /* her capsules (this tick's track) push a node out, with friction against the capsule's own motion since the last tick */
+const RP_TACK = 0.014;   // (v33.1: every third rope is tacky: within this of her it is drawn onto her and dragged along, so it stretches off her and snaps)
 function rpBody(G, s, k, m) {
-  const P = s.sp, Q = s.sq, o = k * 3, bx = G.box; let x = P[o], y = P[o + 1], z = P[o + 2];
+  const P = s.sp, Q = s.sq, o = k * 3, bx = G.box, tack = s.i % 3 === 0; let x = P[o], y = P[o + 1], z = P[o + 2];
+  if (tack) m += RP_TACK;
   if (x < bx[0] - m || y < bx[1] - m || z < bx[2] - m || x > bx[3] + m || y > bx[4] + m || z > bx[5] + m) return false;
   const A = G.bA, B = G.bB, nb = BP.n; let hit = false;
   for (let i = 0; i < nb; i++) { const c = i * 3, ax = A[c], ay = A[c + 1], az = A[c + 2], ex = B[c] - ax, ey = B[c + 1] - ay, ez = B[c + 2] - az, R0 = BP.r[i] + m;
     const px = x - ax, py = y - ay, pz = z - az, ee = ex * ex + ey * ey + ez * ez; let h = ee > 1e-12 ? (px * ex + py * ey + pz * ez) / ee : 0; h = h < 0 ? 0 : h > 1 ? 1 : h;
     const qx = ax + ex * h, qy = ay + ey * h, qz = az + ez * h, dx = x - qx, dy = y - qy, dz = z - qz, d2 = dx * dx + dy * dy + dz * dz;
     if (d2 >= R0 * R0) continue;
-    const d = Math.sqrt(d2) || 1e-6, nx = d > 1e-5 ? dx / d : 0, ny = d > 1e-5 ? dy / d : 1, nz = d > 1e-5 ? dz / d : 0;
-    x = qx + nx * R0; y = qy + ny * R0; z = qz + nz * R0; hit = true;
+    const d = Math.sqrt(d2) || 1e-6, nx = d > 1e-5 ? dx / d : 0, ny = d > 1e-5 ? dy / d : 1, nz = d > 1e-5 ? dz / d : 0, Rs = tack ? R0 - RP_TACK : R0;
+    if (d < Rs) { x = qx + nx * Rs; y = qy + ny * Rs; z = qz + nz * Rs; } else if (tack) { const k2 = 0.35; x -= nx * (d - Rs) * k2; y -= ny * (d - Rs) * k2; z -= nz * (d - Rs) * k2; }   // (tacky: drawn onto her)
+    hit = true;
     if (G.herP) {   // friction: the node's motion this step against the surface's (wet: it slides, but it is dragged along)
       const sx = lerp(G.bA[c] - G.pA[c], G.bB[c] - G.pB[c], h), sy = lerp(G.bA[c + 1] - G.pA[c + 1], G.bB[c + 1] - G.pB[c + 1], h), sz = lerp(G.bA[c + 2] - G.pA[c + 2], G.bB[c + 2] - G.pB[c + 2], h);
-      const vx = x - Q[o] - sx, vy = y - Q[o + 1] - sy, vz = z - Q[o + 2] - sz, vn = vx * nx + vy * ny + vz * nz, tx = vx - vn * nx, ty = vy - vn * ny, tz = vz - vn * nz, mu = 0.25;
+      const vx = x - Q[o] - sx, vy = y - Q[o + 1] - sy, vz = z - Q[o + 2] - sz, vn = vx * nx + vy * ny + vz * nz, tx = vx - vn * nx, ty = vy - vn * ny, tz = vz - vn * nz, mu = tack ? 0.8 : 0.25;
       Q[o] += tx * mu; Q[o + 1] += ty * mu; Q[o + 2] += tz * mu; x -= tx * mu * 0.5; y -= ty * mu * 0.5; z -= tz * mu * 0.5; }
   }
   if (hit) { P[o] = x; P[o + 1] = y; P[o + 2] = z; }

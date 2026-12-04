@@ -215,7 +215,7 @@ function storyList(t, P) {
   const drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out.splice(i, 1); };
   const cone = (a, b, t0, r0 = 0.12, r1 = 0.5) => () => ({ mode: 1, a, b, r0, r1, open: sm(t0, t0 + 0.55, t), w: 0.07 });
   // the throat: from below, in the gullet's first bend, looking straight up the throat: her legs kick down at us, the ring at her ribs
-  { const t0 = T_GULP + 2.62, m = 2.05, lens = gutSafe(tubePt(m).addScaledVector(tubeFrame(m / GUL_LEN).gu, 0.06), t);
+  if (false) { const t0 = T_GULP + 2.62, m = 2.05, lens = gutSafe(tubePt(m).addScaledVector(tubeFrame(m / GUL_LEN).gu, 0.06), t);   // (off since v33: from the bend she sat at the frame's edge behind the folds of the turn; the classic trailing shot plays)
     drop("It takes her (trailing her)"); out.push(["From below: the throat ring", t0, () => [lens.clone(), tubePt(Math.max(0.05, herM(t) - 0.1)).add(up(0.05)), away.clone()], 0]);
     out.push(["It takes her (trailing her)", T_GULP + 4.4, by.get("It takes her (trailing her)")[2], 0]); }
   if (xr) {
@@ -239,7 +239,12 @@ function storyList(t, P) {
   // the cardia from below: low in the chamber under the second mouth, looking straight up at her legs coming through the bulbs
   { const lens = gutSafe(STO_TOP.clone().add(up(-1.02)).addScaledVector(side, 0.42), t);
     drop("Forced through (from the stomach)"); out.push(["From below: the bulbs", T_SPHINCTER + 2.6, () => [lens.clone(), STO_TOP.clone().add(up(-0.02)).lerp(her, 0.15)], 0]); }
-  return out.sort((a, b) => a[1] - b[1]);
+  out.sort((a, b) => a[1] - b[1]);
+  // the X-ray shots held longer (v33.1): up to 1 s more on either end, taken from the shots round them, which keep 0.6 s at least
+  for (let i = 1; i < out.length - 1; i++) { if (!out[i][4]) continue;
+    const s0 = Math.max(out[i][1] - 1, out[i - 1][1] + 0.6); if (s0 < out[i][1]) out[i] = [out[i][0], s0, ...out[i].slice(2)];
+    if (i + 2 < out.length) { const e1 = Math.min(out[i + 1][1] + 1, out[i + 2][1] - 0.6); if (e1 > out[i + 1][1]) out[i + 1] = [out[i + 1][0], e1, ...out[i + 1].slice(2)]; } }
+  return out;
 }
 /* shadow play: one held take across the whole fight at the lip. Camera inside the petal crown, across the hole from her, a hair above the rim,
    drifting down as she is dragged deeper, so she is always a dark cutout against the lit throat and every pull reads as a change of silhouette. */
