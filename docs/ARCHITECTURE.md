@@ -1378,9 +1378,14 @@ still reads as a passing glow more than a figure.
   braid out on the proxy is through the wall. In the gut each braid particle is therefore held inside the proxy's shell (`bodySD` between
   -(r + 0.04) and -(r + 0.004), r the braid's world radius): matted to her. This is also enforced after the length pass, and against THIS
   frame's proxy (`braidPrep` rebuilds it; 11b's own rebuild comes later in the frame, and the gulp moves her metres a second).
-  Before that change clip_check had 307 / 244 bad steps (detailed / PS1), every one a braid, up to -422 mm. After it: detailed 4 (3 braid
-  steps in the gullet, worst -35 mm at 39.35; the cardia-neck `ft` artifact at 49.9), PS1 0. With the pack on, each braid is pulled to
+  Before that change clip_check had 307 / 244 bad steps (detailed / PS1), every one a braid, up to -422 mm. After it: detailed 3 (braid steps:
+  2 in the funnel, worst -41 mm at 20.35, and 1 in the gullet, -9 mm at 33.7), PS1 2 (tail, -6.8 mm, late in the stomach; history-sensitive). With the pack on, each braid is pulled to
   its own side of the pack (spine x ±0.21, below the roll only; over the roll they just get extra gravity) and leaves the pack box sideways only below its top, so they hang down the pack without flaring out at its top corners.
+* **The knee in the cardia passage** (11b `KN_SWING`): `herContain` no longer swings the knee from `T_FALL - 1.5` to `T_FALL + 0.3`. Its
+  free-axis swing to the rest-shape depth (which flips at the cardia seam) fought the knee hinge, and the left knee flicked 0 <-> 2.5 rad
+  every other frame from 49.8 to 49.95 s. That was already in v33.2; with the longer shin the half-folded foot went up through the wall
+  (49.9 s, -337 mm, a real clip, not the checker's neck artifact). The hip and foot swings keep her legs in.
+  Images: docs/img/r11/char11/cardia_knee_{before,after}_{side,directed}.png.
 * **Open (end of round 11):** 3 braid steps in the detailed gullet run (-35 mm at 39.35 s); the braids flick out sideways at the pack top
   in the walk; tools: `window.__brDbg` (11a) exposes the braid chains for scratch checks.
 
