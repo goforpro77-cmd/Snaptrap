@@ -896,6 +896,7 @@ function gutAnim(t, real) {
   else if (!GUT_REST.gul) gulRest(t);                                       // outside its window it lies at rest (a seek never leaves it mid-squeeze)
   if (!(t > T_GULP - 0.7 && t < T_FALL + 0.6) && SLV.where === "gul") slvHide();
   gpwFrame(t);                                                              // round 10: the GPU wall over the CPU one, when "Walls: GPU" (12e)
+  if (gpwNearEnd()) gpwSync();                                              // (round 11: its rows read back before the stomach's neck reads the gullet's end; else just before the strands)
   // the stomach (shut away behind the second mouth until she nears it)
   const k0 = 1 - 0.2 * clench, sy0 = STO_R.y * (1 - 0.12 * clench), stoOn = t > T_SPHINCTER - 1.2;
   if (!stoOn) { const fr = !GUT_REST.sto || GUT_REST.stoC !== 0; if (fr) stoRest(t, 0); STO_WALL.t = t; if (fr || (seen && S.cam !== "cine")) poolPass(t, false, 0, 0, false); if (!GUT_REST.gul) stoNeckPatch(); }   // (the gullet moves: its end ring takes the neck with it)
@@ -926,7 +927,7 @@ function gutAnim(t, real) {
   else if (inTube) gutLamp(t, s);
   else gutLight.position.copy(STO).add(new V(0, 0.62, 0)).addScaledVector(side, 0.4);     // off-centre and high, so it grazes the folds
   gutLight2.position.copy(STO).addScaledVector(away, 0.25).setY(poolYAt(t) + 0.1);        // the acid's own sickly up-light
-  updateStrands(t); gutFluids(t);
+  gpwSync(); updateStrands(t); gutFluids(t);
 }
 /* the throat's iris of fangs (07c), one on each lobe: raked in and up, twisted round like an iris, while the throat is shut; they fold down the
    gullet as it opens, and stay folded while she lies on the throat and goes through it. Pure function of t and the ring's spring. */

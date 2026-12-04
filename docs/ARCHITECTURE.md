@@ -1241,6 +1241,33 @@ The shot list is written up beat by beat in docs/STORYBOARD.md.
   pass under the GPU one, make the read-back async (PBO + fence) or move the strands' clamp onto the GPU result; (4) the stomach.
 * **Tools**: `--walls gpu|cpu`; clip_check / wave_check / slam_check read the GPU wall back (`dbg.gpuWall.read()`); `GPW.prof` holds the
   per-frame breakdown (inputs, splat, passes, back).
+## Round 11 (session "gpu11"): the GPU wall, round 2 (still behind "Walls: GPU / CPU"; default CPU)
+* **Her drawn surface, rasterised** (12e `gpwRaster`, `GPW_RAST`): instead of splatting the sleeve's CPU-skinned samples (6 ms CPU a frame),
+  her meshes are drawn a second time, GPU-skinned, with an override material into `GPW.rtH`, a float target laid out as the spoke grid
+  supersampled (`GPW_SC` 2 per spoke, `GPW_SR` 4 per row). Per vertex: the row whose plane is just behind it among the rows within
+  `GPW_WIN` 1.6 m of herM (every 4th row, then the row; the nearest crossing wins: the coil's other run), its angle round that row's spokes
+  (`GPW.tFrm`: centre, tangent, the spoke frame e / b per row), x = angle, y = fractional row, depth = 1 - 2 rho: the depth test keeps her
+  OUTERMOST surface per texel. Margin by the capsule nearest the vertex (`gpwCapMargin`: trunk / legs GPW_TMG, limbs and gear + 8 mm, tail
+  + 15 mm, face + GPW_FACE). The angle wraps: three draws (cut at 0; cut at pi; that one a turn on) and a fragment whose interpolated
+  (cos, sin) disagrees with its column is discarded (a triangle across that draw's cut). Past the gullet's last plane (< 0.4 m, the cardia's
+  neck) a vertex takes the last row. A reduce pass (`GPW_RED`) writes `GPW.rtE`: per spoke the most of the texels between its two
+  neighbouring spokes and rows (a point anywhere in between lifts both ends of the chord / span), and the hands' and thumbs' capsules as
+  hard exits (`GPW_HANDS`, spheres along each within a row of the plane; the last ring also takes them past its end). Setup / EB read E from
+  it; `gpwRows` takes the rows she spans from her capsules' ends. **Sharp edge**: three r128 keeps one program per material whatever the
+  mesh (no skinning in its needsProgramChange), so the skinned and unskinned meshes need two override materials (`mRast`, `mRastN`): with
+  one, half her body was drawn in bind pose. Her meshes are lent to two scratch scenes as their children list (nothing reparented).
+* **The wrap's cone** (`GPW_TENT` 6 cm): where she touches, the wrap never draws the wall more than that in under the 45-degree dilation of her
+  push, so a limb reaching out gets a dome, not a one-spoke tent.
+* **Read-back without the stall**: `gpwBack` issues readPixels into a pixel-pack buffer + a fence right after the passes; `gpwSync` fetches
+  it late in the same frame (12a: before the stomach's neck when the rows read reach the gullet's end, else just before the strands; also at
+  the next gpwFrame and in gpwRead). Same frame, same solve: WS is what it was, seek-safety unchanged. `GPW.prof.wait` = the fetch's wait.
+* **Measured (headless, detailed)**: CPU side of the GPU wall 0.6 ms raster setup + 0.1 passes + 0.2 read issue (was 6.2 ms splat + a
+  synchronous read). SwiftShader runs the raster on the CPU (~150 ms for 42k vertices x 3 draws, + the reduce ~15 ms), so the headless
+  wait (~300 ms a frame) says nothing about a real GPU. Slam hold 39.3-39.6 (slam_check, medians): o25 / o50 / o75 19.0 / 31.5 / 54.6 mm ->
+  8.8 / 16.9 / 34.3; g50 26.7 -> 17.4. Every drawn vertex of hers (detailed 41.8k, PS1 8.8k) at or inside E (tools: GPW.fn.raster / red).
+  gut_check --walls gpu 33 / 42: everything inside (the labyrinth strand is gone).
+* **Not done**: the CPU wall's fine pass still runs under the GPU one (its RK targets, the cage's push and 07d's throat junction read it;
+  ~2.7 ms all told). See the gpu11 report for the open clip at 45.95 and the stomach plan.
 ## Round 10 (session "sto10"): the stomach's pace, the wrestle, the peak clench
 * **The pace** (01_core `STO_PACE`, localStorage `snaptrap-stopace` = "classic" for round 9's timing, anything else = "slow", the default;
   page button "Stomach pace", a reload). The stomach's anchors keep their classic values as `C_SPLASH .. C_BLACK`; each stretch between two
