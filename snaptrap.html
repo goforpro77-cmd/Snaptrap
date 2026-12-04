@@ -4533,7 +4533,7 @@ const torsoP = profile([
 const TORSO_E = 2.35;
 function torsoBump(p, d, cloth) {
   let b = 0;
-  for (const sx of [-1, 1]) b += 0.017 * gauss((p.x - sx * 0.068) ** 2 + (p.y - 0.4) ** 2, 0.0028) * Math.max(0, d.z);                 // modest bust
+  for (const sx of [-1, 1]) b += 0.025 * gauss((p.x - sx * 0.07) ** 2 + (p.y - 0.395) ** 2, 0.0032) * Math.max(0, d.z);                 // a modest adult bust (round 10: 1.7 -> 2.5 cm, so she reads clearly as a grown woman; still natural, under her shirt)
   for (const sx of [-1, 1]) b += 0.018 * gauss((p.x - sx * 0.075) ** 2 + (p.y + 0.035) ** 2, 0.0045) * Math.max(0, -d.z);             // glutes: a full seat
   for (const sx of [-1, 1]) b += 0.006 * gauss((p.x - sx * 0.075) ** 2 + (p.y - 0.43) ** 2, 0.004) * Math.max(0, -d.z);               // shoulder blades
   if (!cloth) {
@@ -7846,7 +7846,7 @@ function stomachFight(P, t, trunkOnly = false) {
     P.headX = lerp(P.headX, hx, wh); P.headY = lerp(P.headY, hy, wh); P.headZ = lerp(P.headZ, 0.1 * N(1.5, 71), wh);
     P.fear = lerp(P.fear, 1, 1 - limp); P.flail = lerp(P.flail, 1, (1 - limp) * (1 - 0.5 * under)); P.ear = lerp(P.ear, -1, 1 - limp);
     P.mouth = lerp(P.mouth, Math.max(P.mouth, 0.55 + 0.4 * Math.abs(N(3.1, 72)), 0.95 * Math.max(cj, tear)), (1 - under) * y1); P.squint = Math.max(P.squint, 0.9 * Math.max(cj, tear, kickOff) * (1 - under)); P.squint = lerp(P.squint, Math.max(P.squint * 0.5, 0.75 * pry * (0.5 + 0.5 * Math.sin(t * 9))), (1 - under) * y1);
-    P.tailBase = lerp(P.tailBase, 1.25, sit) + (STO_PACE ? 0.6 : 0) * pry * (1 - under);   // (the shoves pitch her back: the tail kept off the floor)
+    P.tailBase = lerp(P.tailBase, 1.25, sit) + (STO_PACE ? 0.6 + 0.5 * sm(B.wrR2 - 0.6, B.wrR2, t) * (1 - sm(B.wrR2 + 0.9, B.wrR2 + 1.4, t)) : 0) * Math.max(pry, 0.5 * strain) * (1 - under);   // (the shoves pitch her back: the tail kept off the floor; lifted further round the wrist re-catch, where the PS1 tail met the floor at 64.35) pitch her back: the tail kept off the floor)
     // legs: dragged out behind her by the ankles; free and kicking after the roll; caught again one at a time
     const kickW = sm(B.kickFree, B.kickFree + 0.15, t), kc = t * 10.5;
     const flex = -(1.42 - pt) * sit;                                       // sitting: thighs out in front of her
@@ -8042,7 +8042,7 @@ function applyPose(P, t) {
 const __sceneT = () => t;                                                     // the frame's scene time (17_game)
 const secIsMain = (tt) => { try { return tt === __sceneT(); } catch (e) { return false; } };
 const SEC = { lastT: null, chains: [] };
-const _sq = new THREE.Quaternion(), _sq2 = new THREE.Quaternion(), _sv = new V(), _sv2 = new V();
+const _sq = new THREE.Quaternion(), _sq2 = new THREE.Quaternion(), _sv = new V(), _sv2 = new V(), _sw3 = new V();
 /* down the gullet the tail and the hair are matted and shoved about by the walls: their particles are kept inside the tube's core, which
    narrows as the walls clamp (gulSq), they cling (wet: stiffer toward the pose, more damping), and each blow of the walls (gulJolt) knocks
    them back up the tube against the way she is driven. SECG is set per frame from scene time (secondaryMotion), so it is seek-safe. */
@@ -8108,6 +8108,8 @@ function secStep(c, steps, h) {
       if (SECG.on && (gw > 0 || c.gut)) {                                  // the walls: knocked back up the tube on a blow, kept inside the clamped core
         const kk = SECG.kick * i / n; x.x += SECG.dx * kk; x.y += SECG.dy * kk; x.z += SECG.dz * kk;
         const d = gutDepth(x.x, x.y, x.z, SECG.t) - 0.025 - SECG.sq; if (d < 0) x.addScaledVector(GD.n, -d);
+      } else if (c.gut && SECG.soak > 0 && SECG.t > T_FALL + 0.3) {         // the stomach (round 10): kept 8 cm inside the chamber's wall (the PS1 tail went 8 mm through its floor in the slow pace's wrestle)
+        _sv2.subVectors(x, STO); const r = _sv2.length(); if (r > 1e-4) { const rw = stoWallAt(_sv2, SECG.t, _sw3).distanceTo(STO) - 0.08; if (r > rw) x.copy(STO).addScaledVector(_sv2, rw / r); }
       }
     }
     for (let i = 1; i <= n; i++) { const d = _sv2.subVectors(c.X[i], c.X[i - 1]), l = d.length() || 1e-6; c.X[i].copy(c.X[i - 1]).addScaledVector(d, c.len[i] / l); }
