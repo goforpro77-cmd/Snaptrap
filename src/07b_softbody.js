@@ -228,7 +228,7 @@ sbMetric(funWall); sbMetric(gulWall); sbMetric(stoWall, STO_R.x, STO_R.y, STO_R.
 
 /* -- the stomach wall for other chunks (see the top of this file) -- */
 const STO_WALL = { t: null }, _swP = [new V(), new V(), new V(), new V(), new V()], _swA = new V(), _swB = new V();
-const stoClenchAt = (t) => sm(T_CLENCH, T_CLENCH + 1.4, t);
+const stoClenchAt = (t) => sm(T_CLENCH, tsto(T_CLENCH, 1.4), t);
 /* the fine-grid coordinates (fx: column, fy: row) of the rest bearing dir */
 function stoParam(dx, dy, dz, o) {
   const s = stomach.scale, bx = dx / s.x, by = dy / s.y, bz = dz / s.z, l = Math.sqrt(bx * bx + by * by + bz * bz) || 1;

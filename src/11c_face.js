@@ -193,26 +193,26 @@ const FACE_TRACK = [
   [T_SPHINCTER + 2.05, "crushed", 0.1, 0.45, { jaw: 0.3 }],                // stuck at her hips: it bites and bites
   [T_SPHINCTER + 2.5, "strain", 0.12, 0.5, { eyeY: 0.9, tear: 1 }],
   [T_FALL, "scream", 0.1, 0.45, { tear: 0.8 }],
-  [T_SPLASH - 0.03, "wince", 0.07, 0.45, { tear: 0.8 }],
-  [T_SPLASH + 0.2, "retch", 0.16, 0.5],                                    // *cough*
-  [T_SPLASH + 0.62, "denial", 0.22, 0.6],                                  // "…no. No no no no."
-  [T_POUND - 0.3, "denial", 0.2, 0.6, { browKnit: 0.95, snarl: 0.4, eyeY: 0.3, teeth: 0.4 }],   // it turns to anger on the way to the wall
-  [T_POUND + 0.05, "fury", 0.16, 0.45],                                    // "LET ME OUT— LET ME OUT—"
-  [T_POUND + 0.95, "breaking", 0.2, 0.55],                                 // "SOMEBODY—": the voice cracks
-  [T_STAB - 0.55, "spotted", 0.1, 0.4],                                    // "…my machete—"
-  [T_STAB - 0.14, "killing", 0.1, 0.4, { jaw: 0.1 }],
-  [T_STAB + 0.05, "killing", 0.08, 0.4, { jaw: 0.6, teeth: 0.4 }],         // "DIE— just DIE—"
-  [T_STAB + 0.7, "fury", 0.3, 0.6, { browSad: 0.6, jaw: 0.3, eyeX: -0.4, eyeY: -0.2, pupil: 0.5 }],   // the wall keeps the blade. She stares at her empty hand
-  [T_STAB + 1.15, "dread", 0.35, 0.6, { eyeY: 0.9, jaw: 0.25, pupil: 1 }],   // the quiet: she looks up, the size of it
-  [T_STAB + 1.75, "horror", 0.3, 0.6, { eyeY: -0.7, eyeX: 0.3, tear: 0.9 }],   // "…those are bones…"
-  [T_CLENCH - 0.35, "breaking", 0.4, 0.7, { jaw: 0.3, eyeY: -0.3 }],
-  [T_CLENCH + 0.3, "spent", 0.6, 0.8],                                     // "…it's getting tighter…"
-  [T_RISE - 0.02, "alarm", 0.14, 0.45],                                   // "What— it's wet— it's RISING—"
-  [T_RISE + 0.5, "burning", 0.12, 0.45],                                 // "It BURNS— it burns, it—"
-  [T_RISE + 0.88, "lastPlea", 0.18, 0.5],                                  // "*gasp*— please— PLEASE—"
-  [T_STILL - 0.75, "fading", 0.3, 0.7],                                    // "…somebody…"
-  [T_STILL - 0.22, "under", 0.12, 0.5],                                    // "*glk—*"
-  [T_STILL + 0.45, "gone", 0.9, 0.9],
+  [tsto(T_SPLASH, -0.03), "wince", 0.07, 0.45, { tear: 0.8 }],
+  [tsto(T_SPLASH, 0.2), "retch", 0.16, 0.5],                                    // *cough*
+  [tsto(T_SPLASH, 0.62), "denial", 0.22, 0.6],                                  // "…no. No no no no."
+  [tsto(T_POUND, -0.3), "denial", 0.2, 0.6, { browKnit: 0.95, snarl: 0.4, eyeY: 0.3, teeth: 0.4 }],   // it turns to anger on the way to the wall
+  [tsto(T_POUND, 0.05), "fury", 0.16, 0.45],                                    // "LET ME OUT— LET ME OUT—"
+  [tsto(T_POUND, 0.95), "breaking", 0.2, 0.55],                                 // "SOMEBODY—": the voice cracks
+  [tsto(T_STAB, -0.55), "spotted", 0.1, 0.4],                                    // "…my machete—"
+  [tsto(T_STAB, -0.14), "killing", 0.1, 0.4, { jaw: 0.1 }],
+  [tsto(T_STAB, 0.05), "killing", 0.08, 0.4, { jaw: 0.6, teeth: 0.4 }],         // "DIE— just DIE—"
+  [tsto(T_STAB, 0.7), "fury", 0.3, 0.6, { browSad: 0.6, jaw: 0.3, eyeX: -0.4, eyeY: -0.2, pupil: 0.5 }],   // the wall keeps the blade. She stares at her empty hand
+  [tsto(T_STAB, 1.15), "dread", 0.35, 0.6, { eyeY: 0.9, jaw: 0.25, pupil: 1 }],   // the quiet: she looks up, the size of it
+  [tsto(T_STAB, 1.75), "horror", 0.3, 0.6, { eyeY: -0.7, eyeX: 0.3, tear: 0.9 }],   // "…those are bones…"
+  [tsto(T_CLENCH, -0.35), "breaking", 0.4, 0.7, { jaw: 0.3, eyeY: -0.3 }],
+  [tsto(T_CLENCH, 0.3), "spent", 0.6, 0.8],                                     // "…it's getting tighter…"
+  [tsto(T_RISE, -0.02), "alarm", 0.14, 0.45],                                   // "What— it's wet— it's RISING—"
+  [tsto(T_RISE, 0.5), "burning", 0.12, 0.45],                                 // "It BURNS— it burns, it—"
+  [tsto(T_RISE, 0.88), "lastPlea", 0.18, 0.5],                                  // "*gasp*— please— PLEASE—"
+  [tsto(T_STILL, -0.75), "fading", 0.3, 0.7],                                    // "…somebody…"
+  [tsto(T_STILL, -0.22), "under", 0.12, 0.5],                                    // "*glk—*"
+  [tsto(T_STILL, 0.45), "gone", 0.9, 0.9],
 ];
 /* the branches: times are seconds after the escape. They take over from wherever her face was at that instant. */
 const FACE_TRACK_ESC = [
@@ -249,7 +249,7 @@ const fBump = (t0, a, r, t) => t <= t0 - a || t >= t0 + r ? 0 : t < t0 ? sm(t0 -
 /* the VHS '80s style's scream-queen pass: at the big beats every emotional field is pushed a little further from rest (brows higher and
    sadder, eyes wider, mouth wider, more tears), up to +35 % in a short swell after each beat. Only under that style (vhs80SQ); a pure function of t. */
 const SQ_BEATS = [T_BURST, T_TRIP, T_WRIST, T_WAIST, T_EDGE + 0.1, T_POP, T_YANK, T_TOOTH, T_BITEHIT + 0.26, T_LUNGE, T_POV, T_GULP, T_SQUEEZE, T_SHOVE, T_SLIP,
-  T_VALVE, T_VALVE + 0.85, T_POCKET + 0.3, T_SLAM, T_CHOKE, T_UNCHOKE, T_SPHINCTER - 0.2, T_FALL, T_POUND, T_STAB - 0.55, T_FLOOD, T_FLOOD + 1.6];
+  T_VALVE, T_VALVE + 0.85, T_POCKET + 0.3, T_SLAM, T_CHOKE, T_UNCHOKE, T_SPHINCTER - 0.2, T_FALL, T_POUND, tsto(T_STAB, -0.55), T_FLOOD, tsto(T_FLOOD, 1.6)];
 const SQ_F = ["browL", "browR", "browKnit", "browSad", "lidL", "lidR", "jaw", "mouthWide", "mouthSmile", "pupil", "tear", "earsBack", "cheek", "snarl"];
 const vhs80SQ = () => S.style === "vhs80";
 function sqGain(t) { let g = 0; for (const b of SQ_BEATS) { const d = t - b; if (d > -0.06 && d < 1.1) g = Math.max(g, sm(-0.06, 0.08, d) * (1 - sm(0.5, 1.1, d))); } return g; }
@@ -258,7 +258,7 @@ const FACE_HITS = [
   [T_TWITCH + 0.02, 0.04, 0.22, { blink: 1, squint: 0.5, earsBack: 0.8 }],
   [T_TRIP + 0.46, 0.05, 0.3, "wince"], [T_WRIST + 0.02, 0.04, 0.2, { squint: 0.8, blink: 0.7 }], [T_WAIST + 0.02, 0.04, 0.22, { squint: 0.8, blink: 0.8, jaw: 0.3 }],
   [T_POP + 0.02, 0.03, 0.14, { blink: 0.9 }], [T_YANK, 0.04, 0.2, { squint: 0.9, blink: 0.8, teeth: 0.5 }], [T_TOOTH + 0.02, 0.03, 0.12, { squint: 0.9, blink: 0.9, teeth: 0.6 }],
-  [T_SNAP, 0.05, 0.5, "wince"], [T_GULP + 0.06, 0.04, 0.2, { blink: 0.8 }], [T_SPLASH + 0.02, 0.04, 0.3, "wince"], [T_STAB + 0.01, 0.03, 0.16, { squint: 0.6, blink: 0.5 }],
+  [T_SNAP, 0.05, 0.5, "wince"], [T_GULP + 0.06, 0.04, 0.2, { blink: 0.8 }], [tsto(T_SPLASH, 0.02), 0.04, 0.3, "wince"], [tsto(T_STAB, 0.01), 0.03, 0.16, { squint: 0.6, blink: 0.5 }],
   ...[1, 2].map((i) => [T_SQUEEZE + i * GUL_BEAT, 0.08, 0.25, { squint: 0.7, teeth: 0.6, cheek: 0.5 }]),                            // each beat of the ring that holds her
   ...[0, 1, 2, 3, 4].map((i) => [T_CARDIA + i * GUL_BEAT2, 0.08, 0.25, { squint: 0.7, teeth: 0.6, cheek: 0.5 }]),                          // and of the last squeeze
   ...[0, 1, 2].map((i) => [T_VALVE + i * 0.7, 0.07, 0.22, { squint: 0.8, teeth: 0.7, cheek: 0.5 }]),                                 // the valve's blows
@@ -267,13 +267,13 @@ const FACE_HITS = [
   ...Array.from({ length: THR_N }, (_, i) => [T_GULP + 0.5 + i * THR_P, 0.06, 0.24, { squint: 0.8, teeth: 0.6, cheek: 0.5 }]),                    // each bite of the throat's ring
   ...Array.from({ length: CHEW_N }, (_, i) => [T_SPHINCTER - 0.05 + i * CHEW_P, 0.06, 0.24, { squint: 0.8, teeth: 0.6, cheek: 0.5 }]),           // and of the cardia's
   [T_SLAM, 0.04, 0.25, { squint: 0.9, blink: 0.9, jaw: 0.4 }],
-  ...[0, 1, 2, 3, 4, 5].map((i) => [T_POUND + 0.12 + i * (2 * Math.PI / 13), 0.05, 0.16, { squint: 0.45, blink: 0.35, teeth: 0.3 }]),   // every blow on the wall jars her
-  ...[0, 1, 2].map((i) => [T_SPLASH + 0.28 + i * 0.16, 0.05, 0.1, { jaw: 0.5, squint: 0.4, cheek: 0.4 }]),                           // coughing it up
-  ...[0, 1, 2, 3].map((i) => [T_CLENCH + 1.6 + i * 0.55, 0.12, 0.3, { browSad: 0.3, squint: 0.35, jaw: 0.12, pout: 0.4 }]),        // quiet sobs
+  ...[0, 1, 2, 3, 4, 5].map((i) => [tsto(T_POUND, 0.12) + i * (2 * Math.PI / 13), 0.05, 0.16, { squint: 0.45, blink: 0.35, teeth: 0.3 }]),   // every blow on the wall jars her
+  ...[0, 1, 2].map((i) => [tsto(T_SPLASH, 0.28) + i * 0.16, 0.05, 0.1, { jaw: 0.5, squint: 0.4, cheek: 0.4 }]),                           // coughing it up
+  ...[0, 1, 2, 3].map((i) => [tsto(T_CLENCH, 1.6) + i * 0.55, 0.12, 0.3, { browSad: 0.3, squint: 0.35, jaw: 0.12, pout: 0.4 }]),        // quiet sobs
 ].map(([t0, a, r, e]) => [t0, a, r, typeof e === "string" ? fExpr(e) : e, typeof e === "string"]);
 /* ---- blinks: on the beats (a thought, a turn of the head, a swallow), plus idle ones when she is calm enough to have them ---- */
 const FACE_BLINKS = [0.55, 1.75, 2.82, 3.62, 4.32, 5.2, T_SEE - 0.2, 6.75, 7.42, 8.28, 8.62, T_FLEE + 0.02, T_PRONE + 0.1, T_WRIST + 0.5, T_HANG + 0.1, T_DEEP + 0.15, 17.86, 18.14, 18.5, T_IN + 0.2, T_IN + 0.98, T_GULP + 1.0,
-  T_SHOVE + 0.25, T_BRACE - 0.15, T_SLIP + 0.9, T_VALVE + 1.95, T_DUCT + 0.75, T_POCKET + 0.05, T_FOLDS + 0.2, T_FOLDS + 1.6, T_RELIEF + 0.35, T_UNCHOKE + 0.2, T_CARDIA - 0.08, T_SPHINCTER + 0.15, T_SPLASH + 0.75, T_SPLASH + 0.88, T_STAB - 0.42, T_STAB + 0.85, T_CLENCH + 0.2, T_CLENCH + 0.9, T_CLENCH + 1.05, T_FLOOD + 1.55, T_STILL - 0.5];
+  T_SHOVE + 0.25, T_BRACE - 0.15, T_SLIP + 0.9, T_VALVE + 1.95, T_DUCT + 0.75, T_POCKET + 0.05, T_FOLDS + 0.2, T_FOLDS + 1.6, T_RELIEF + 0.35, T_UNCHOKE + 0.2, T_CARDIA - 0.08, T_SPHINCTER + 0.15, tsto(T_SPLASH, 0.75), tsto(T_SPLASH, 0.88), tsto(T_STAB, -0.42), tsto(T_STAB, 0.85), tsto(T_CLENCH, 0.2), tsto(T_CLENCH, 0.9), tsto(T_CLENCH, 1.05), tsto(T_FLOOD, 1.55), tsto(T_STILL, -0.5)];
 const FACE_BLINKS_ESC = [1.1, 2.6, 3.6, 3.82, 4.9, 5.6, 6.2, 7.0, 7.7, 8.4], FACE_BLINKS_CLAW = [2.5, 2.95, 4.6, 5.1, 5.35, 6.4, 7.3, 8.2];
 const blinkShape = (dt) => dt < -0.06 || dt > 0.13 ? 0 : dt < 0 ? sm(-0.06, 0, dt) : 1 - sm(0.015, 0.13, dt);
 function blinkAt(t, list, off, noBlink) {

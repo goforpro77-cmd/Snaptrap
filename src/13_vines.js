@@ -362,8 +362,8 @@ function macheteAt(t) {
   machete.visible = true;
   if (_mp.y > -3.4) { machete.matrix.compose(_mp, _mq, _ms); return; }
   if (escapeAt !== null) { machete.visible = false; return; }
-  if (t < T_STAB - 0.45) { machete.matrix.compose(MACH_REST, new THREE.Quaternion().setFromEuler(new THREE.Euler(2.6, 0.8, 0.5)), _ms); return; }   // it beat her down here: handle up out of the pool
-  if (t < T_STAB + 0.06) { R.armL.hand.updateWorldMatrix(true, false); machete.matrix.multiplyMatrices(R.armL.hand.matrixWorld, _mOff); return; }
+  if (t < tsto(T_STAB, -0.45)) { machete.matrix.compose(MACH_REST, new THREE.Quaternion().setFromEuler(new THREE.Euler(2.6, 0.8, 0.5)), _ms); return; }   // it beat her down here: handle up out of the pool
+  if (t < tsto(T_STAB, 0.06)) { R.armL.hand.updateWorldMatrix(true, false); machete.matrix.multiplyMatrices(R.armL.hand.matrixWorld, _mOff); return; }
   const q = new THREE.Quaternion().setFromUnitVectors(new V(0, -1, 0), away.clone().negate().add(new V(0, 0.15, 0)).normalize());   // buried to the guard in the wall, quivering with it
   const jitter = 0.04 * Math.exp(-(t - T_STAB) * 2) * Math.sin(t * 40);
   machete.matrix.compose(STAB_PT.clone().addScaledVector(away, 0.2), q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(jitter, 0, jitter))), _ms);

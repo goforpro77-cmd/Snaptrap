@@ -657,9 +657,9 @@ function pulsePose(P, t, tn, gu) {
 function swallowPose(P, t) {
   const P0h = P.hip.clone(), P0p = P.pitch, P0y = P.yaw;
   const slide = sm(T_IN - 0.3, T_IN + 0.7, t), gulp = sm(T_GULP, T_GULP + 0.45, t), s = herS(t);
-  const fall = sm(T_FALL, T_SPLASH, t), land = sm(T_SPLASH, T_SPLASH + 0.5, t), crawl = sm(T_POUND - 0.7, T_POUND - 0.05, t);
-  const pound = sm(T_POUND - 0.05, T_POUND + 0.25, t) * (1 - sm(T_STAB - 0.55, T_STAB - 0.4, t)), grab = sm(T_STAB - 0.5, T_STAB - 0.25, t), stab = sm(T_STAB - 0.1, T_STAB, t), stuck = sm(T_STAB + 0.1, T_STAB + 0.5, t);
-  const clench = sm(T_CLENCH, T_CLENCH + 1.4, t), still = sm(T_STILL - 0.6, T_STILL + 0.7, t), sq = pulse(T_SQUEEZE, 1.0, t);
+  const fall = sm(T_FALL, T_SPLASH, t), land = sm(T_SPLASH, tsto(T_SPLASH, 0.5), t), crawl = sm(tsto(T_POUND, -0.7), tsto(T_POUND, -0.05), t);
+  const pound = sm(tsto(T_POUND, -0.05), tsto(T_POUND, 0.25), t) * (1 - sm(tsto(T_STAB, -0.55), tsto(T_STAB, -0.4), t)), grab = sm(tsto(T_STAB, -0.5), tsto(T_STAB, -0.25), t), stab = sm(tsto(T_STAB, -0.1), T_STAB, t), stuck = sm(tsto(T_STAB, 0.1), tsto(T_STAB, 0.5), t);
+  const clench = sm(T_CLENCH, tsto(T_CLENCH, 1.4), t), still = sm(tsto(T_STILL, -0.6), tsto(T_STILL, 0.7), t), sq = pulse(T_SQUEEZE, 1.0, t);
   const throat = PIT.clone().setY(-3.05).addScaledVector(away, 0.2), poolY = poolYAt(t);
   P.ikL = P.ikR = null; P.twist = 0; P.ear = -1; P.fear = 1; P.crouchKnee = 0; P.flail = 1; P.tailBase = 1.6;
   if (t < T_GULP + 0.45) {                                                 // she slides off the wall onto her back at the bottom, head up the slope, eyes on the shut jaws; then the floor opens
@@ -759,7 +759,7 @@ function swallowPose(P, t) {
   const top = gulletCurve.getPointAt(1), dTop = gulletCurve.getTangentAt(0.98).negate();
   const shrink = 1 - 0.2 * clench;
   const landP = STO.clone().addScaledVector(away, 0.18).setY(POOL_Y0 + 0.42), wallP = STO.clone().addScaledVector(away, -0.72 * shrink).addScaledVector(side, 0.05).setY(POOL_Y0 + 0.56);
-  const flood = sm(T_RISE, T_RISE + 0.9, t), under = sm(T_STILL - 1.0, T_STILL - 0.2, t);
+  const flood = sm(T_RISE, tsto(T_RISE, 0.9), t), under = sm(tsto(T_STILL, -1), tsto(T_STILL, -0.2), t);
   P.hip.copy(top).lerp(landP, fall); P.hip.y = lerp(top.y, landP.y, fall * fall); P.hip.lerp(wallP, crawl);
   const Qf = {}; orientAlong(Qf, dTop, true);
   const kneelYaw = awayYaw + Math.PI;
@@ -768,7 +768,7 @@ function swallowPose(P, t) {
   P.tailBase = lerp(0.35, 1.6, fall);
   P.lHip = lerp(-0.1, -1.45, fall); P.rHip = lerp(-0.1, -1.35, fall); P.lKnee = lerp(0.2, 2.0, fall); P.rKnee = lerp(0.2, 2.05, fall);
   P.lHip = lerp(P.lHip, -1.6, crawl); P.rHip = lerp(P.rHip, -1.55, crawl); P.lKnee = lerp(P.lKnee, 2.25, crawl); P.rKnee = lerp(P.rKnee, 2.2, crawl);
-  const cr = t * 9, crawlAmt = crawl * (1 - sm(T_POUND - 0.1, T_POUND, t));
+  const cr = t * 9, crawlAmt = crawl * (1 - sm(tsto(T_POUND, -0.1), T_POUND, t));
   P.lHip += 0.35 * Math.sin(cr) * crawlAmt; P.rHip -= 0.35 * Math.sin(cr) * crawlAmt;
   P.lSh = [lerp(-2.9, -1.55, fall) + 0.5 * Math.sin(cr) * crawlAmt, lerp(0.5, 0.35, fall)]; P.rSh = [lerp(-2.9, -1.55, fall) - 0.5 * Math.sin(cr) * crawlAmt, lerp(-0.5, -0.35, fall)]; P.lEl = P.rEl = lerp(-0.2, -0.25, fall);
   const cough = land * (1 - crawl) * Math.max(0, Math.sin(t * 9)); P.spine = 0.25 * cough + 0.1 * land; P.headX = lerp(-0.6, 0.45, fall) - 0.5 * cough + 0.3 * Math.sin(t * 2.5) * land * (1 - crawl);
@@ -803,7 +803,7 @@ function swallowPose(P, t) {
     P.rSh = [lerp(P.rSh[0], -1.4, grab), lerp(P.rSh[1], -0.5, grab)]; P.rEl = lerp(P.rEl, -0.3, grab);
   }
   if (stab > 0) {                                                          // the stab: everything she has, into the wall; the wall takes the blade and keeps it
-    const g0 = P.ikL; P.ikL = { p: STAB_PT.clone().addScaledVector(away, 0.28 + 0.12 * stuck), w: stab * (1 - sm(T_CLENCH + 0.2, T_CLENCH + 1.0, t)), hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.3) };
+    const g0 = P.ikL; P.ikL = { p: STAB_PT.clone().addScaledVector(away, 0.28 + 0.12 * stuck), w: stab * (1 - sm(tsto(T_CLENCH, 0.2), tsto(T_CLENCH, 1), t)), hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.3) };
     if (g0 && g0.w > 0) {                                                  // from the grab straight into the stab, no drop
       const u = P.ikL.w / (P.ikL.w + g0.w); P.ikL.p = g0.p.clone().lerp(P.ikL.p, u); P.ikL.w = Math.max(grab, P.ikL.w);   // (max(g0.w, w) dipped to 0.5 mid-way)
       P.ikL.hint = g0.hint.clone().multiplyScalar(Math.cos(Math.PI * u)).add(new V(0, 0.95 * Math.sin(Math.PI * u), 0));   // the elbow comes up and over, not flipped from one side to the other in a frame (the hints are opposite)
@@ -814,8 +814,8 @@ function swallowPose(P, t) {
   }
   // the quiet before the clench (STO_X): still hanging on the handle, she takes in where she is: up at the dome, round the walls, down at
   // the bones in the acid; breathing hard, nothing moving yet
-  const tk = sm(T_STAB + 0.8, T_STAB + 1.1, t) * (1 - sm(T_CLENCH - 0.35, T_CLENCH - 0.05, t));
-  if (tk > 0) { const ph = clamp((t - T_STAB - 0.8) / Math.max(0.5, T_CLENCH - T_STAB - 1.1), 0, 1), br = Math.sin(t * 2.8);
+  const tk = sm(tsto(T_STAB, 0.8), tsto(T_STAB, 1.1), t) * (1 - sm(tsto(T_CLENCH, -0.35), tsto(T_CLENCH, -0.05), t));
+  if (tk > 0) { const ph = clamp((t - tsto(T_STAB, 0.8)) / Math.max(0.5, T_CLENCH - tsto(T_STAB, 1.1)), 0, 1), br = Math.sin(t * 2.8);
     P.headX = lerp(P.headX, lerp(-0.6, 0.5, sm(0.3, 0.75, ph)) + 0.03 * br, tk); P.headY = lerp(P.headY, lerp(-0.6, 0.8, sm(0.05, 0.6, ph)) + 0.08 * afbm(t * 1.4, 109), tk);
     P.spine = lerp(P.spine, 0.12 + 0.05 * br, tk); P.mouth = lerp(P.mouth, 0.45 + 0.15 * br, tk); P.squint = lerp(P.squint, 0.15, tk); P.twist = lerp(P.twist, 0.25 * Math.sin(Math.PI * ph), tk); }
   if (clench > 0) {                                                        // the walls come in and she goes quiet; then the acid comes up and she climbs for air
@@ -834,7 +834,7 @@ function swallowPose(P, t) {
       P.lSh = [lerp(P.lSh[0], -2.7 + 0.35 * climb, fl), lerp(P.lSh[1], 0.25, fl)]; P.rSh = [lerp(P.rSh[0], -2.7 - 0.35 * climb, fl), lerp(P.rSh[1], -0.25, fl)]; P.lEl = lerp(P.lEl, -0.6, fl); P.rEl = lerp(P.rEl, -0.6, fl);
       P.lKnee = lerp(P.lKnee, 2.2, fl); P.rKnee = lerp(P.rKnee, 2.2, fl); P.lHip = lerp(P.lHip, -1.5, fl); P.rHip = lerp(P.rHip, -1.5, fl);
       P.fear = lerp(P.fear, 1, fl); P.flail = lerp(P.flail, 1, fl); P.ear = lerp(P.ear, -1, fl); P.clawL = P.clawR = fl;   // (claws hooked into the wall)
-      const gone = sm(T_STILL - 0.2, T_STILL + 0.8, t);                     // under: everything lets go, slowly, and she settles to the floor
+      const gone = sm(tsto(T_STILL, -0.2), tsto(T_STILL, 0.8), t);                     // under: everything lets go, slowly, and she settles to the floor
       P.hip.y = lerp(P.hip.y, POOL_Y0 + 0.22, gone); P.pitch = lerp(P.pitch, 0.9, gone); P.headX = lerp(P.headX, 0.7, gone); P.mouth = lerp(P.mouth, 0.1, gone); P.squint = lerp(P.squint, 1, gone);
       P.lSh = [lerp(P.lSh[0], -0.6, gone), lerp(P.lSh[1], 0.3, gone)]; P.rSh = [lerp(P.rSh[0], -0.6, gone), lerp(P.rSh[1], -0.3, gone)]; P.lEl = lerp(P.lEl, -0.1, gone); P.rEl = lerp(P.rEl, -0.1, gone);
       P.flail = lerp(P.flail, 0.1, gone); P.fear = lerp(P.fear, 0.3, gone); P.spine = lerp(P.spine, 0.2, gone); P.roll = 0.25 * gone * Math.sin(t * 0.8);

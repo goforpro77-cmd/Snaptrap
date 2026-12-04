@@ -4,7 +4,7 @@
    clenches, then slowing to 40 once she is still. beastBeat(t) -> { ph (beats since 0), q (0..1 in this beat), pulse (0..1 swell on the
    lub, a smaller one on the dub) }: 17_game drives the beds, the veins' glow and the lamp's dip with it. */
 const BEAST_DT = 0.01, BEAST_PH = (() => { const n = Math.ceil((T_END + 20) / BEAST_DT), a = new Float32Array(n + 1); let ph = 0;
-  for (let i = 0; i <= n; i++) { a[i] = ph; const t = i * BEAST_DT, bpm = 46 + 12 * sm(T_GULP, T_SLAM, t) + 8 * sm(T_FALL, T_POUND, t) + 8 * sm(T_CLENCH - 0.5, T_CLENCH + 1, t) - 34 * sm(T_STILL, T_BLACK + 1, t); ph += bpm / 60 * BEAST_DT; }
+  for (let i = 0; i <= n; i++) { a[i] = ph; const t = i * BEAST_DT, bpm = 46 + 12 * sm(T_GULP, T_SLAM, t) + 8 * sm(T_FALL, T_POUND, t) + 8 * sm(tsto(T_CLENCH, -0.5), tsto(T_CLENCH, 1), t) - 34 * sm(T_STILL, T_BLACK + 1, t); ph += bpm / 60 * BEAST_DT; }
   return a; })();
 function beastBeat(t) { const x = clamp(t, 0, T_END + 19.9) / BEAST_DT, i = Math.floor(x), ph = BEAST_PH[i] + (BEAST_PH[i + 1] - BEAST_PH[i]) * (x - i), q = ph - Math.floor(ph);
   const lub = Math.exp(-q * 9) * sm(0, 0.03, q), dub = 0.6 * Math.exp(-Math.max(0, q - 0.3) * 10) * sm(0.28, 0.32, q);
@@ -52,7 +52,13 @@ const AU = (() => {
     // her breath: one noise source through a formant that opens on the in-breath; update() works the bellows
     const br = loopN(1, "bandpass", 1200, 1.4), br2 = ctx.createBiquadFilter(); br2.type = "highpass"; br2.frequency.value = 500; br.g.disconnect(); br.g.connect(br2); br2.connect(bus.amb);
     breath = { fl: br.fl, g: br.g, ph: 0 };
-    amb = { cg, dg, wg, churn, wet, hiss, fizz, tn1, tn2, tg }; heart = { g: hb, last: -1, ph: 0 };
+    // round 10: the peak of the clench: the muscle groans and creaks with strain: a low saw growl and a narrow creak, both shuddering at
+    // the wall's tremor rate (update's strain 0..1, strainHz)
+    const gr = ctx.createOscillator(), grf = ctx.createBiquadFilter(), grg = ctx.createGain(); gr.type = "sawtooth"; gr.frequency.value = 33; grf.type = "lowpass"; grf.frequency.value = 140; grf.Q.value = 3; grg.gain.value = 0;
+    gr.connect(grf); grf.connect(grg); grg.connect(bus.amb); gr.start();
+    const crk = loopN(0.22, "bandpass", 380, 9), trLfo = ctx.createOscillator(), trG = ctx.createGain(); trLfo.frequency.value = 9; trG.gain.value = 0; trLfo.connect(trG); trG.connect(grg.gain); trLfo.start();
+    const trG2 = ctx.createGain(); trG2.gain.value = 0; trLfo.connect(trG2); trG2.connect(crk.g.gain);
+    amb = { cg, dg, wg, churn, wet, hiss, fizz, tn1, tn2, tg, gr, grg, crk, trLfo, trG, trG2 }; heart = { g: hb, last: -1, ph: 0 };
     // the score (the VHS '80s style only: update() gets score = 0 otherwise): an analog-synth bed mixed under everything. A detuned saw
     // drone on D with a square sub, through a slowly swept resonant low-pass that opens with the danger; over it a 16th-note arpeggio
     // (D minor, B-flat, C) that comes in, brightens and quickens as she gets into trouble, with a tape-ish echo
@@ -169,7 +175,7 @@ const AU = (() => {
   const glide = (param, v, tc = 0.05) => param.setTargetAtTime(v, ctx.currentTime, tc);
   /* beds, once a frame. panic 0..1 (her face and body: 17_game) drives the heart and the breath; flesh 0..1 the stomach's churn, crush 0..1 the
      wave squeezing down it right now, acid 0..1 the pool's hiss, tension 0..1 the rising tone, muffle 0..1 the ear going under. */
-  function update(dt, { crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, muffle = 0, score: scoreAmt = 0, inside = 0, beast = 0, beastPh = 0, beastPan = 0 }) {
+  function update(dt, { crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, strain = 0, strainHz = 9, muffle = 0, score: scoreAmt = 0, inside = 0, beast = 0, beastPh = 0, beastPan = 0 }) {
     if (!ctx) return;
     master.gain.value += ((S.sound ? S.vol : 0) - master.gain.value) * Math.min(1, dt * 6);
     amb.cg.gain.value = crickets * 0.06; amb.dg.gain.value = drone * 0.35; amb.wg.gain.value = 0.05 + wind * 0.12;
@@ -180,6 +186,8 @@ const AU = (() => {
     glide(amb.churn.g.gain, 0.1 * flesh + 0.3 * crush); glide(amb.churn.fl.frequency, 170 + 260 * crush); glide(amb.wet.g.gain, 0.02 * flesh + 0.14 * crush); glide(amb.wet.fl.frequency, 620 - 360 * crush);
     glide(amb.hiss.g.gain, 0.05 * acid, 0.15); glide(amb.fizz.g.gain, 0.05 * acid * acid, 0.15);
     glide(amb.tg.gain, 0.085 * tension, 0.2); glide(amb.tn1.frequency, 55 * (1 + 0.16 * tension), 0.2); glide(amb.tn2.frequency, 82.9 * (1 + 0.19 * tension), 0.2);   // the fifth creeps sharp as it climbs
+    glide(amb.grg.gain, 0.16 * strain, 0.25); glide(amb.trG.gain, 0.12 * strain, 0.25); glide(amb.crk.g.gain, 0.09 * strain, 0.25); glide(amb.trG2.gain, 0.08 * strain, 0.25);
+    glide(amb.trLfo.frequency, strainHz, 0.1); glide(amb.gr.frequency, 33 + 6 * strain, 0.3); glide(amb.crk.fl.frequency, 330 + 140 * strain, 0.3);
     // heart: phase-accumulated so the rate can change under it; a harder second thump as she panics
     panicS += (panic - panicS) * Math.min(1, dt * 3);
     if (heartAmt > 0.01) { heart.ph += dt * heartRate / 60; if (heart.ph >= 1) { heart.ph %= 1; const t0 = now(), g = heartAmt * (0.42 + 0.2 * panicS);

@@ -1240,3 +1240,41 @@ The shot list is written up beat by beat in docs/STORYBOARD.md.
   pass under the GPU one, make the read-back async (PBO + fence) or move the strands' clamp onto the GPU result; (4) the stomach.
 * **Tools**: `--walls gpu|cpu`; clip_check / wave_check / slam_check read the GPU wall back (`dbg.gpuWall.read()`); `GPW.prof` holds the
   per-frame breakdown (inputs, splat, passes, back).
+## Round 10 (session "sto10"): the stomach's pace, the wrestle, the peak clench
+* **The pace** (01_core `STO_PACE`, localStorage `snaptrap-stopace` = "classic" for round 9's timing, anything else = "slow", the default;
+  page button "Stomach pace", a reload). The stomach's anchors keep their classic values as `C_SPLASH .. C_BLACK`; each stretch between two
+  anchors is lengthened by its `PACE_PK` factor (slow: pound>stab x1.5, stab>clench x1.29, clench>flood x2.17, flood>rise x2.29,
+  rise>still x1.67, still>black x1.4; classic: all 1), giving `T_SPLASH .. T_BLACK` (`PACE_NA`) and `PACE_X` (+5.5 s), which every later
+  constant (T_BONES .. T_END) carries through `END_X`.
+  **`tsto(T_X, d)`** is the scene time d *classic* seconds after a stomach anchor: `stoC` maps scene time to classic time, `stoN` back,
+  piecewise linear through the anchors (identity before T_SPLASH, a shift after T_BLACK). Every `T_X ± d` written from a stomach anchor in
+  src (261 of them: captions, beats `TNB`, shots, audio cues, fluids, face, wear, walls) goes through it, so beats inside a stretch spread
+  with it; durations written as plain numbers (a kick's 0.12 s, a yank's 0.4 s) do not. **New code keyed in the stomach: write
+  `tsto(T_CLENCH, 0.5)`, not `T_CLENCH + 0.5`** (the latter is fine for a duration that should not stretch). With classic, `tsto(T, d)` = T + d.
+  Old -> new (slow): SPLASH 51.3 = 51.3, POUND 52.25 = 52.25, STAB 53.85 -> 54.65, CLENCH 56.65 -> 58.25, FLOOD 57.85 -> 60.85,
+  RISE 58.55 -> 62.45, STILL 60.35 -> 65.45, BLACK 61.35 -> 66.85, END 75.75 -> 81.25.
+* **The waves** (10b): slow: `STO_CP` 1.55 s (was 1.15), each hit builds 0.3 s, lingers 0.72 s, lets go 0.38 s (hit mode); steady mode
+  scales the round-8 swell by the period. 12a3's rings (`STO_RG_V` = LAM / STO_CP) and 17_game's crush cues follow the period.
+  The acid rises over T_RISE .. T_STILL + 0.2 (07a `poolYAt`), now 3.2 s instead of 2.
+* **The wrestle** (slow only; 10b `TNB` overrides, 12c `TN_ACT`): `stoPryPush(t)`: she shoves the waist coil off her twice (T_FLOOD +
+  0..0.6, + 0.85..1.45), each push rising over 0.35 s; the coil (12c W: `cinch *= 1 - 0.4 push`) snaps back down over 0.13 s and
+  `stoCinchJolt` folds her over it (winded). B takes her right wrist (`wrR`), she hauls it all the way in and tears it free (`wrRfree`,
+  the coil giving as she hauls), and B comes back for it (`wrR2`); L1 takes her right ankle (`ank2R`), she draws the knee up and drives the
+  heel out (`ank2Rfree`), and it coils on again (`ank3R`). A grab entry `[limb, t0, t1, again]`: `again` lunges without the wind-up (it
+  coiled back into its own wall root). Grabs take hold over 0.55 s and cinch over 0.95 s (classic 0.42 / 0.75). Audio cues and her effort
+  voice on each (17_game). Classic: `wrRfree / ank2Rfree / wrR2 / ank3R` = 1e9 (never).
+* **The peak clench** (slow only): `stoPeakAt(t)` (10b) rises from T_RISE + 0.5 over 1.2 s (so it peaks while her face is still above the acid, with the re-catches), holds to T_STILL + 0.2, eases off by
+  T_BLACK - 0.2. 12a: the wrap's field is worked out a second time with her head, muzzle, ears, hair and upper arms in the set
+  (`STO_WRAPH` -> `STO_EXH / STO_EYH`, only while the peak is on) and the wall's wrap offset is blended toward it by the peak, so the
+  chamber comes down round her head and shoulders; the sight line's window at her face narrows (`STO_EYE_PK`). `stoTremorAt(t)` ->
+  [phase, amplitude, strength, Hz]: the strain tremor builds from T_RISE + 0.9 over 1.3 s, up to 4.5 mm, its rate gliding 8 -> 13 Hz
+  (the phase is the exact integral of the rate, so pure in t). It is added to the DRAWN wall after `stoFlesh` (the spring would smother
+  it), outward only (never into her), weighted toward where the wall is clenched in (`STO_OF`), faded out over the acid, not the neck,
+  with a broad phase drift across the wall (a shudder through the muscle, not a rigid pulse). Her pose (end of `stomachFight`): set jaw,
+  eyes screwed shut, a matched fine shudder in spine, shoulders, elbows and head. Audio (03): `strain` / `strainHz` drive a low saw
+  growl and a narrow creak, amplitude-modulated at the tremor's rate.
+* The storyboard's "The surface closes (from above)" lens is at (0.3, 0.3) in the stomach frame in slow pace (it cut in at 0.26 m
+  from her back, and the lens pocket put the wall through her spine for that frame).
+* Tools: clip_check, motion_sheets, cam_lens, gut_check, wave_check, contact_check, flash_check, frame_profile take `--stopace
+  slow|classic`; seek_test the env `SNAPTRAP_STOPACE`. gut_check's default times, pulse_check's and ring_check's default windows were
+  moved through the same map (slow pace; pass --times / --t0 --t1 for classic).

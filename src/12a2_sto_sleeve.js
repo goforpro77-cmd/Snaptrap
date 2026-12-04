@@ -20,7 +20,7 @@ const STO_SEAL_ON = false;
 const STO_SL = { on: false, t: null, a: 0, SE: STO_SE, SW: STO_SW, SX: STO_SX };
 const _ssP = new V();
 /* the seal's weight in time (0..1): comes on over the first hold of the clench, off as she goes still */
-const stoSealAt = (t) => sst((t - T_CLENCH - 0.15) / 1.1) * (1 - sst((t - T_RISE) / 0.7));   // (it lets go of her as the acid floods in)
+const stoSealAt = (t) => sst((t - tsto(T_CLENCH, 0.15)) / 1.1) * (1 - sst((t - T_RISE) / 0.7));   // (it lets go of her as the acid floods in)
 /* the gap it brings the wall to off her drawn surface at a row of latitude lat: tonic between the holds, sealed at a hold */
 const stoSealGap = (t, lat) => lerp(STO_SL_GT, STO_SL_GH, stoWave(t, lat) * stoCrushEnv(t));
 function stoSealPrep(t) {

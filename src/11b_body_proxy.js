@@ -265,7 +265,7 @@ function gutDepth(x, y, z, tt) {
   }
   if (fo < 1 && tt < T_GULP && y - floorY < best) { best = y - floorY; nx = 0; ny = 1; nz = 0; }   // (the sinking floor caps the union)
   if (tt > T_SPHINCTER - 0.6) {
-    const clench = sm(T_CLENCH, T_CLENCH + 1.4, tt), a = STO_R.x * (1 - 0.2 * clench) - 0.05, b = STO_R.y * (1 - 0.12 * clench) - 0.05, c = STO_R.z * (1 - 0.2 * clench) - 0.05;
+    const clench = sm(T_CLENCH, tsto(T_CLENCH, 1.4), tt), a = STO_R.x * (1 - 0.2 * clench) - 0.05, b = STO_R.y * (1 - 0.12 * clench) - 0.05, c = STO_R.z * (1 - 0.2 * clench) - 0.05;
     const dx = x - STO.x, dy = y - STO.y, dz = z - STO.z, rho = Math.hypot(dx, dy, dz) || 1e-6, f = Math.sqrt((dx / a) ** 2 + (dy / b) ** 2 + (dz / c) ** 2) || 1e-6;
     const d = rho / f - rho;                                                // along the ray from the centre: wall minus here
     if (d > best) { best = d; const gx = dx / (a * a), gy = dy / (b * b), gz = dz / (c * c), l = Math.hypot(gx, gy, gz) || 1e-6; nx = -gx / l; ny = -gy / l; nz = -gz / l; }

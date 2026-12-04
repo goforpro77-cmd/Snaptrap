@@ -101,7 +101,7 @@ function gutFluids(t) {
   }
   if (smoke.visible) {                                                      // faint smoke off her clothes where the mist and the acid have got into them
     if (BP.t !== t) updateBodyProxy();
-    const P = smokeGeo.attributes.position.array, C = smokeGeo.attributes.color.array, amt = clamp(WEAR.acid * 2.2, 0, 1) * (1 - sm(T_STILL - 0.4, T_STILL, t)), ids = GF.smokeIds || (GF.smokeIds = ["upperArmL", "upperArmR", "foreArmL", "foreArmR", "thighL", "thighR", "shinL", "shinR", "footL", "footR", "chestL", "chestR"].map((nm) => BP.part.indexOf(nm)).filter((i) => i >= 0));
+    const P = smokeGeo.attributes.position.array, C = smokeGeo.attributes.color.array, amt = clamp(WEAR.acid * 2.2, 0, 1) * (1 - sm(tsto(T_STILL, -0.4), T_STILL, t)), ids = GF.smokeIds || (GF.smokeIds = ["upperArmL", "upperArmR", "foreArmL", "foreArmR", "thighL", "thighR", "shinL", "shinR", "footL", "footR", "chestL", "chestR"].map((nm) => BP.part.indexOf(nm)).filter((i) => i >= 0));
     for (let q = 0; q < GF_N.smoke; q++) { const per = 1.3 + hash(q, 71), ph = ((t + hash(q, 72) * 5) / per) % 1, cyc = Math.floor((t + hash(q, 72) * 5) / per), bi = ids[(q + cyc * 5) % ids.length], o = bi * 3, f = hash(q * 13 + cyc, 73);
       const rr = BP.r[bi] * 0.9, ax = lerp(BP.a[o], BP.b[o], f), ay = lerp(BP.a[o + 1], BP.b[o + 1], f), az = lerp(BP.a[o + 2], BP.b[o + 2], f), an = hash(q, 74 + cyc) * 6.283;
       P[q * 3] = ax + Math.cos(an) * rr + 0.04 * Math.sin(t * 2 + q) * ph; P[q * 3 + 1] = ay + rr * 0.6 + ph * 0.16; P[q * 3 + 2] = az + Math.sin(an) * rr;
