@@ -185,7 +185,12 @@ const CUES = [
     [TNB.ank2Rfree, "slither", 0.6], [TNB.ank2Rfree + 0.05, "splash"], [TNB.wrR2 - 0.12, "lash"], [TNB.wrR2, "wetslap", 0.7], [TNB.wrR2 + 0.2, "creak", 0.8], [TNB.ank3R - 0.1, "lash"], [TNB.ank3R, "wetslap", 0.6],
     [TNB.pry0 + 0.63, "gasp", 0.9, "her"], [TNB.pry0 + 1.1, "groan", 0.6, "her"], [TNB.pry0 + 1.48, "gasp", 1, "her"], [TNB.wrRfree - 0.35, "groan", 0.8, "her"], [TNB.ank2Rfree - 0.25, "groan", 0.65, "her"]] : []),
   ...Array.from({ length: Math.ceil((tsto(T_STILL, 0.2) - (tsto(T_CLENCH, 0.35))) / STO_CP) }, (_, i) => [tsto(T_CLENCH, 0.35) + i * STO_CP, "crush", 0.5 + 0.12 * i]),
-  [T_STILL, "under"], [tsto(T_STILL, 0.45), "bubbles", 6], [tsto(T_STILL, 1.1), "bubbles", 3], [tsto(T_STILL, 0.3), "creak", 0.5],
+  // round 11 (slow pace): each heave against the coils: the coils creak taut and snap her back (a thud), her cry; under the acid: her breath
+  // going in bursts of bubbles, a muffled cry, the splash where her hand breaks the surface and is dragged back under
+  ...STO_HEAVES.flatMap(([h, a], i) => [[h + 0.05, "creak", 0.7 + 0.3 * a], [h + 0.36, "thud", 0.35 * a], [h + 0.02, "cry", i % 4, "her"]]),
+  ...STO_UHEAVES.flatMap(([h, a], i) => [[h + 0.1, "bubbles", Math.round(2 + 4 * a)], [h + 0.05, "creak", 0.5 * a], ...(i < 2 ? [[h, "cry", 1, "her"]] : [])]),
+  ...(STO_PACE ? [[STO_HB[0] + 0.24, "splash"], [STO_HB[1] - 0.22, "splash"], [STO_HB[1] - 0.2, "wetslap", 0.6]] : []),
+  [STO_PACE ? T_SUB + 0.05 : T_STILL, "under"], [tsto(T_STILL, 0.45), "bubbles", 6], [tsto(T_STILL, 1.1), "bubbles", 3], [tsto(T_STILL, 0.3), "creak", 0.5],
   // low stings under the big beats
   [T_BURST, "sting", 55], [T_SNAP, "sting", 41], [T_GULP, "sting", 49], [T_SLIP, "sting", 46], [T_VALVE, "sting", 44], [T_POCKET + 0.3, "sting", 52], [T_CHOKE, "sting", 39], [T_STAB, "sting", 58], [T_CLENCH, "sting", 37], [T_STILL, "sting", 33],
   [T_BONES + 0.4, "fizz"], [T_BONES + 1.8, "gurgle"], [T_BONES + 3.0, "fizz"],
@@ -388,7 +393,7 @@ function frameBody(now, force) {
   // audio beds. Her panic (the pose's fear and flail, the face's tears and blown pupils) drives her heart and her breath; across the stomach
   // everything ramps: the heart climbs, the churn thickens, each crushing wave swells the bed, the acid hisses louder as it rises, a low tone creeps up
   const hunt = escapeAt === null ? sm(T_TRIP, T_EDGE, t) * (1 - sm(T_SNAP, T_SNAP + 0.3, t)) : sm(T_TRIP, T_EDGE, Math.min(t, escapeAt)) * (1 - sm(escapeAt, escapeAt + 1.5, t));
-  const taken = escapeAt === null, inside = taken && inGut(t), ramp = taken ? sm(T_SPLASH, tsto(T_STILL, -0.4), t) : 0, underW = taken ? sm(tsto(T_STILL, -0.15), tsto(T_STILL, 0.25), t) : 0, gone = taken ? sm(tsto(T_STILL, 0.3), tsto(T_BLACK, -0.1), t) : 0;
+  const taken = escapeAt === null, inside = taken && inGut(t), ramp = taken ? sm(T_SPLASH, tsto(T_STILL, -0.4), t) : 0, underW = taken ? (STO_PACE ? sm(T_SUB - 0.05, T_SUB + 0.35, t) : sm(tsto(T_STILL, -0.15), tsto(T_STILL, 0.25), t)) : 0, gone = taken ? sm(tsto(T_STILL, 0.3), tsto(T_BLACK, -0.1), t) : 0;
   const calm = taken ? 0 : sm(escapeAt + 0.5, escapeAt + 4, t);
   const hush = taken ? chokeHush(t) : 0, hk = 1 - 0.88 * hush;           // the choke's long hold: everything drops away but her heart (and the creaks, cues)
   const panic = clamp((0.5 * P.fear + 0.2 * P.flail + 0.18 * (FACE.tear || 0) + 0.12 * (FACE.pupil > 0.6 ? 1 : 0) + 0.15 * ramp) * (1 - 0.7 * calm), 0, 1);
@@ -454,7 +459,7 @@ window.__st.follow = (on) => { if (on) { if (S.cam !== "free") setFree(true); if
 window.__st.audio = { selfTest: () => AU.selfTest(), probe: () => AU.probe(), cues: () => CUES.map((c) => [+c[0].toFixed(2), c[1]]) };
 window.__st.stepTo = (v) => { setT(v); playing = false; frameBody(performance.now(), true); };   // one whole frame at scene time v, synchronously (tools/cam_lens.js: what the very first frame after a cut shows)
 window.__st.dbg = { gpuWall: { GPW, read: gpwRead, on: () => GPW.on }, ROOTDBG, poolS, pool, fernGroups, logMesh, THREE, scene, cam, renderer, char, R, wp, pose, slowAt, FC, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, pump: { herM, pumpX, pumpQ, pumpLen, pumpGrip, pumpPush, pumpPushOff, pumpOn, ssWarp, ringAt, gulClampOff, cardRing, cardOff, gulSq, PUMP_MARKS, GUL_LEN, throatChew, sphChew, chewEnv, chewDrag, reliefSlack, reliefSt, chokeHush, THR_MK, CHEW_MK, CAR_M, pulseAt, pulseZone, pulseRing, pulseList, PULSE_HIT, stoShove }, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL, SHOTS_MODE, XRAY_ON, XRU, xrCaps, XR, xrSet, stagedShots,
-  T: { T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SHOVE, T_BRACE, T_SLIP, T_VALVE, T_DUCT, T_POCKET, T_FOLDS, T_RELIEF, T_SLAM, T_CHOKE, T_UNCHOKE, T_CARDIA, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };
+  T: { T_SUB, T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SHOVE, T_BRACE, T_SLIP, T_VALVE, T_DUCT, T_POCKET, T_FOLDS, T_RELIEF, T_SLAM, T_CHOKE, T_UNCHOKE, T_CARDIA, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };
 window.__st.dbg.hz = { HZ, hzAt, HZ_AT, HZ_WAVES };
 window.__st.dbg.gut = { gulWall, gulF, stoWall, stoHold: stoHoldAt, stoSeal: STO_SL, strands, GF, glandMesh, dripMesh, gutStuff, bones, pool, stoWallAt, GUT_REST, mist, throatRing, cardiaRing, mawLid, gutInView, GUL_R, slv: { SLV, SLV_SM, SLV_AX, slvMesh, slvShell, SLV_GH, SLV_SQ, slvSI0: () => SLV_SI0, slvHood, SLV_HOOD, GUL_XL, GK, SLV_SKIP, bodySD } };   // tools/gut_check.js, tools/sleeve_check.js
 window.__st.dbg.world = { logTop, LOG, LOG_R, LOG_HALF, RIM, PIT, vines, whipVine, lantern, machete, grabTooth, pitGroup, petals, teethRings, heaveRing, logMesh, ground, herCapsules, wearAt, T_HATOFF, T_PACKOFF,
