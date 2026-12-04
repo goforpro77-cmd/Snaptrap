@@ -287,7 +287,8 @@ const TN_ACT = {
   L1: { grow: (t) => 0.75 * sm(B_.emerge + 0.2, B_.emerge + 1.4, t) + 0.25 * sm(tsto(T_CLENCH, -0.2), tsto(T_CLENCH, 0.1), t), bias: 0.6, grabs: [["ankleL", B_.ankL, B_.kickFree], ["ankleR", B_.ank2R, B_.ank2Rfree], ["ankleR", B_.ank3R, 1e9, 1]], lashes: [[tsto(T_POUND, 0.05), 0.36]] },
   L2: { grow: (t) => 0.75 * sm(B_.emerge + 0.45, B_.emerge + 1.6, t) + 0.25 * sm(tsto(T_CLENCH, -0.2), tsto(T_CLENCH, 0.1), t), bias: 0.6, grabs: [["ankleR", B_.ankR, B_.kickFree + 0.04], ["ankleL", B_.ank2L, 1e9]], lashes: [[tsto(T_STAB, -1.15), 0.36]] },
 };
-const TN_REACH = 0.8, TN_SLOW = 2.1;                                    // a reach for a limb takes 0.8 s (it draws back a little first); a lash is 2.1x its old length, the same peak (they whipped)
+const TN_REACH = 1.05, TN_STRIKE = 0.2, TN_SLOW = 2.1;                 // a reach for a limb: round 11: a slow wind-up (it draws back toward its root, rears and holds still, aimed) over
+                                                                        // TN_REACH - TN_STRIKE, then a fast committed strike (TN_STRIKE, accelerating into her); a lash is 2.1x its old length, the same peak
 function tnDrive(T, t) {
   const A = TN_ACT[T.key], D = T.D || (T.D = { tip: new V(), home: new V() });
   const flinch = sm(T_STAB, tsto(T_STAB, 0.07), t) * (1 - sm(tsto(T_STAB, 0.45), tsto(T_CLENCH, -0.1), t)), calm = sm(T_STILL, tsto(T_STILL, 0.8), t);
@@ -311,14 +312,20 @@ function tnDrive(T, t) {
     if (t < t0 - TN_REACH || t > t1 + 0.8) continue;
     const W = sst(sm(t0 - 0.06, t0 + (STO_PACE ? 0.55 : 0.42), t)) * (1 - sst(sm(t1, t1 + 0.4, t))), back = sm(t1 + 0.1, t1 + 0.7, t);   // (slow pace: a heavier take)
     let cinch = sst(sm(t0 + 0.1, t0 + (STO_PACE ? 0.95 : 0.75), t));
+    const give = stoCoilGive(t);                                            // (round 11: as she heaves the coil gives a little, then snaps back taut)
+    if (W > 0.5) cinch *= 1 - 0.3 * give;
     if (limb === "waist") cinch *= !STO_PACE ? 1 - 0.35 * sm(B_.pry0 + 0.1, B_.pry0 + 0.4, t) * (1 - sm(B_.pry1 - 0.25, B_.pry1, t)) * (0.6 + 0.4 * Math.sin(t * 4.5))   // she gets her fingers under it
       : 1 - 0.4 * stoPryPush(t);                                            // (slow: she shoves it off her twice and each time it cinches back down)
     else if (t1 < 1e8) cinch *= 1 - 0.45 * sm(t1 - 0.6, t1, t);            // (a limb she is tearing out of it: the coil gives as she hauls)
     T.pin.fill(0, 1); tnWind(T, limb, W, cinch);
     const reach = sst(sm(t0 - TN_REACH, t0, t)) * (1 - back);
-    if (W > 0) { D.limb = limb; D.W = W; D.cinch = cinch; D.slack = 0.02 + 0.2 * (1 - cinch) + 0.05 * Math.max(0, afbm(t * 0.7, 400 + T.i)); D.ext = T.anchor.distanceTo(tnE.p) * (1 + D.slack); D.writhe *= 0.35; }
-    else { const pre = (again ? 0 : 1) * Math.sin(Math.PI * clamp((t - (t0 - TN_REACH)) / (0.45 * TN_REACH), 0, 1)) * (1 - back);   // the wind-up: it coils back before it goes
-      D.tip.lerp(T.anchor, 0.22 * pre).lerp(tnE.p, reach); D.tipW = lerp(D.tipW, 0.6, Math.max(reach, 0.5 * pre)); D.ext = lerp(D.ext * (1 - 0.25 * pre), D.tip.distanceTo(T.anchor) * 1.08, reach); }
+    if (W > 0) { D.limb = limb; D.W = W; D.cinch = cinch; D.slack = (0.02 + 0.2 * (1 - cinch) + 0.05 * Math.max(0, afbm(t * 0.7, 400 + T.i))) * (1 - 0.8 * give); D.ext = T.anchor.distanceTo(tnE.p) * (1 + D.slack); D.writhe *= 0.35; D.taut = cinch * (1 - 2.5 * Math.min(0.2, D.slack)) + 0.5 * give; }
+    else { // round 11: the wind-up (it draws back toward its root, shortens and thickens, rears, and goes still, aimed), then the strike
+      const xs = clamp((t - (t0 - TN_STRIKE)) / TN_STRIKE, 0, 1), sr = xs * xs * (1.6 - 0.6 * xs);
+      const pre = (again ? 0 : 1) * sst((t - (t0 - TN_REACH)) / (TN_REACH - TN_STRIKE - 0.1)) * (1 - sst((t - (t0 - TN_STRIKE)) / (0.6 * TN_STRIKE))) * (1 - back);
+      const rch = (again ? sst((t - t0 + 0.45) / 0.45) : sr) * (1 - back);   // (a re-catch straight after she tore free: no wind-up, a quick lunge)
+      D.tip.lerp(T.anchor, 0.3 * pre).addScaledVector(T.nIn, 0.05 * pre); D.tip.y += 0.07 * pre; D.tip.lerp(tnE.p, rch); D.tipW = lerp(D.tipW, 0.75, Math.max(rch, pre));
+      D.ext = lerp(D.ext * (1 - 0.3 * pre), D.tip.distanceTo(T.anchor) * 1.06, rch); D.writhe *= 1 - 0.9 * Math.max(pre, rch); }
   }
   if (T.key === "C") {                                                      // the lunge across the blade's path, the cut, the stump whipping back
     const w = easeIn(sm(B_.cutLunge + 0.1, B_.cut - 0.04, t)), X = _tv4.copy(STAB_PT).addScaledVector(away, 0.13).addScaledVector(_Y, 0.03), dA = X.distanceTo(T.anchor);
@@ -448,6 +455,9 @@ function tnBuild(T, mesh, RG, k0, k1, suck0) {
   const C = RG.c, RR = RG.r, WW = RG.w, NR = RG.n;
   const pos = mesh.geometry.attributes.position.array, nor = mesh.geometry.attributes.normal.array, tip = k1 === T.n - 1, root = k0 === 0;
   _tnN.set(0, -1, 0);
+  // round 11: a coil that is pulling constricts: its turns thin as it cinches (a slow squeeze running round them), and the free span thins
+  // under tension toward the coil (D.taut), thickening again toward its root
+  const D = T.D, taut = D && D.limb ? clamp(D.taut || 0, 0, 1.2) : 0; let jc = NR; if (taut > 0) for (let j = 0; j < NR; j++) if (WW[j] > 0.5) { jc = j; break; }
   for (let j = 0; j < NR; j++) {
     const o = j * 3, a = Math.max(0, j - 1) * 3, b = Math.min(NR - 1, j + 1) * 3;
     _tnT.set(C[b] - C[a], C[b + 1] - C[a + 1], C[b + 2] - C[a + 2]); if (_tnT.lengthSq() < 1e-12) _tnT.copy(T.nIn); _tnT.normalize();
@@ -457,6 +467,7 @@ function tnBuild(T, mesh, RG, k0, k1, suck0) {
     let r = RR[j] * (1 + 0.05 * Math.sin(kf * 1.2 - tnT * 2.6 + T.i));    // a pulse of muscle running out along it
     if (root && kf < 2) r *= lerp(1.45, 1, kf / 2);                        // it flares where it comes out of the wall
     if (tip && u > 0.985) r *= 0.3;
+    if (taut > 0) { if (j >= jc) r *= 1 - taut * (0.1 + 0.06 * Math.sin((j - jc) * 0.9 - tnT * 5.5)); else r *= 1 - 0.2 * taut * Math.exp(-(jc - j) / (3.5 * TN_SUB)); }
     for (let q = 0; q <= TN_RAD; q++) {
       const ca = TN_COS[q], sa = TN_SIN[q], v = (j * (TN_RAD + 1) + q) * 3;
       const nx = _tnN.x * ca + _tnB.x * sa, ny = _tnN.y * ca + _tnB.y * sa, nz = _tnN.z * ca + _tnB.z * sa, rr = r * (1 - 0.1 * ca);   // a little flatter under the belly

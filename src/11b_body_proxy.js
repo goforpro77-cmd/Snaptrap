@@ -139,16 +139,16 @@ function capRayExit(i, ox, oy, oz, dx, dy, dz, R0) {
 }
 /* the farthest exit along the ray of every capsule (inflated by margin) that the ray enters before maxEntry (a part of her wholly
    beyond maxEntry is outside the wall's rest shape: the pose post-pass keeps her in, the wall does not chase it) */
-function bodyRayExit(ox, oy, oz, dx, dy, dz, margin, maxEntry = 1e9, from = 0) {   // exits nearer than `from` are of no interest (returns <= from then)
-  let best = from; const CC = BP.cc, M = BP.m;
+function bodyRayExit(ox, oy, oz, dx, dy, dz, margin, maxEntry = 1e9, from = 0, pad = 0) {   // exits nearer than `from` are of no interest (returns <= from then); pad: x WALL_PAD (round 11: the PS1 stomach)
+  let best = from; const CC = BP.cc, M = BP.m, WP = BP.wp;
   for (let k = 0; k < BP.nc; k++) {
-    const cx = CC[k * 4] - ox, cy = CC[k * 4 + 1] - oy, cz = CC[k * 4 + 2] - oz, along = cx * dx + cy * dy + cz * dz, R0 = CC[k * 4 + 3] + margin;
+    const cx = CC[k * 4] - ox, cy = CC[k * 4 + 1] - oy, cz = CC[k * 4 + 2] - oz, along = cx * dx + cy * dy + cz * dz, R0 = CC[k * 4 + 3] + margin + 0.05 * pad;
     if (along + R0 <= best || along - R0 > maxEntry) continue;               // all of it nearer than what we have, or all of it beyond
     if (cx * cx + cy * cy + cz * cz - along * along > R0 * R0) continue;     // the ray passes wide of the group
     for (let i = BP.ci0[k]; i < BP.ci1[k]; i++) {
-      const mx = M[i * 4] - ox, my = M[i * 4 + 1] - oy, mz = M[i * 4 + 2] - oz, al = mx * dx + my * dy + mz * dz, R1 = M[i * 4 + 3] + margin;
+      const pw = pad * WP[i], mx = M[i * 4] - ox, my = M[i * 4 + 1] - oy, mz = M[i * 4 + 2] - oz, al = mx * dx + my * dy + mz * dz, R1 = M[i * 4 + 3] + margin + pw;
       if (al + R1 <= best || mx * mx + my * my + mz * mz - al * al > R1 * R1) continue;
-      const e = capRayExit(i, ox, oy, oz, dx, dy, dz, BP.r[i] + margin); if (e > best && _bpE.v < maxEntry) best = e;
+      const e = capRayExit(i, ox, oy, oz, dx, dy, dz, BP.r[i] + margin + pw); if (e > best && _bpE.v < maxEntry) best = e;
     }
   }
   return best;

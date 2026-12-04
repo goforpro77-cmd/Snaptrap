@@ -52,20 +52,24 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       // tsto(T_X, d) (below), so the beats inside a stretch spread with it; durations written as plain numbers (a kick's 0.12 s, a yank's 0.4 s) do not
       C_SPLASH = 39.45 + GUT_X, C_POUND = 40.4 + GUT_X, C_STAB = 42.0 + GUT_X, C_CLENCH = 43.3 + GUT_X + STO_X,
       C_FLOOD = 44.5 + GUT_X + STO_X, C_RISE = C_FLOOD + 0.7, C_STILL = 47.0 + GUT_X + STO_X, C_BLACK = 48.0 + GUT_X + STO_X,
-      //                 splash>pound  pound>stab  stab>clench  clench>flood  flood>rise  rise>still  still>black
-      PACE_PK = STO_PACE ? [1, 1.5, 1.2857142857142858, 2.1666666666666665, 2.2857142857142856, 1.6666666666666667, 1.4] : [1, 1, 1, 1, 1, 1, 1],
-      PACE_CA = [C_SPLASH, C_POUND, C_STAB, C_CLENCH, C_FLOOD, C_RISE, C_STILL, C_BLACK],
+      // round 11 ("sto11"): C_SUB, the moment her head goes under (0.2 classic s before the stillness), splits rise>still; slow pace holds
+      // the stretch after it (sub>still) 2.5 s longer than round 10: she fights on under the acid before she is still (10b stoUnderAt).
+      // Everything before T_SUB keeps its round-10 scene time exactly; everything after T_STILL is 2.5 s later; classic is unchanged
+      C_SUB = C_STILL - 0.2,
+      //                 splash>pound  pound>stab  stab>clench  clench>flood  flood>rise  rise>sub  sub>still  still>black
+      PACE_PK = STO_PACE ? [1, 1.5, 1.2857142857142858, 2.1666666666666665, 2.2857142857142856, 1.6666666666666667, (0.2 * 1.6666666666666667 + 2.5) / 0.2, 1.4] : [1, 1, 1, 1, 1, 1, 1, 1],
+      PACE_CA = [C_SPLASH, C_POUND, C_STAB, C_CLENCH, C_FLOOD, C_RISE, C_SUB, C_STILL, C_BLACK],
       PACE_NA = PACE_CA.reduce((a, c, i) => (a.push(i ? a[i - 1] + (c - PACE_CA[i - 1]) * PACE_PK[i - 1] : c), a), []),
-      PACE_X = PACE_NA[7] - PACE_CA[7],
+      PACE_X = PACE_NA[8] - PACE_CA[8],
       T_SPLASH = PACE_NA[0], T_POUND = PACE_NA[1], T_STAB = PACE_NA[2], T_CLENCH = PACE_NA[3], END_X = GUT_X + STO_X + PACE_X,
-      T_FLOOD = PACE_NA[4], T_STILL = PACE_NA[6], T_BLACK = PACE_NA[7], T_BONES = 48.8 + END_X, T_BONES_END = 52.4 + END_X, T_AFTER = 53.0 + END_X,
+      T_FLOOD = PACE_NA[4], T_SUB = PACE_NA[6], T_STILL = PACE_NA[7], T_BLACK = PACE_NA[8], T_BONES = 48.8 + END_X, T_BONES_END = 52.4 + END_X, T_AFTER = 53.0 + END_X,
       T_CARD = 56.0 + END_X, T_STATS = 58.0 + END_X, T_END = 62.4 + END_X,
       // the clench comes before the flood: the walls seal onto her while the acid is still low (T_CLENCH .. T_RISE), then it rises
       T_RISE = PACE_NA[5];
-/* tsto(T_X, d): the scene time d classic seconds after the stomach anchor T_X (T_SPLASH .. T_BLACK), the stretch between anchors applied:
+/* tsto(T_X, d): the scene time d classic seconds after the stomach anchor T_X (T_SPLASH .. T_BLACK, T_SUB between T_RISE and T_STILL), the stretch between anchors applied:
    piecewise linear through the anchors, identity before T_SPLASH, a plain shift after T_BLACK. tsto(T_X, 0) = T_X. Pure. */
-function stoC(t) { const N = PACE_NA, C = PACE_CA; if (t <= N[0]) return t; for (let i = 1; i < 8; i++) if (t <= N[i]) return C[i - 1] + (t - N[i - 1]) / PACE_PK[i - 1]; return t - PACE_X; }
-function stoN(c) { const N = PACE_NA, C = PACE_CA; if (c <= C[0]) return c; for (let i = 1; i < 8; i++) if (c <= C[i]) return N[i - 1] + (c - C[i - 1]) * PACE_PK[i - 1]; return c + PACE_X; }
+function stoC(t) { const N = PACE_NA, C = PACE_CA; if (t <= N[0]) return t; for (let i = 1; i < N.length; i++) if (t <= N[i]) return C[i - 1] + (t - N[i - 1]) / PACE_PK[i - 1]; return t - PACE_X; }
+function stoN(c) { const N = PACE_NA, C = PACE_CA; if (c <= C[0]) return c; for (let i = 1; i < N.length; i++) if (c <= C[i]) return N[i - 1] + (c - C[i - 1]) * PACE_PK[i - 1]; return c + PACE_X; }
 const tsto = (T, d) => d === 0 ? T : stoN(stoC(T) + d);
 const CHAPTERS = [[0, "I", "THE CLEARING"], [T_BURST, "II", "THE HUNT"], [T_EDGE, "III", "THE MAW"], [T_IN, "IV", "THE SWALLOW"], [T_BONES + 0.3, "", "LATER"]];
 const STYLES = {
@@ -139,7 +143,8 @@ const BARKS = [
   [T_SPHINCTER + 1.0, T_SPHINCTER + 1.55, "No— it's pulling— it's PULLING me—"], [T_SPHINCTER + 2.05, T_SPHINCTER + 2.35, "*nnngh—*"], [tsto(T_SPLASH, 0.45), tsto(T_SPLASH, 0.95), "*cough* …no. No no no no."],
   [tsto(T_POUND, 0.2), tsto(T_POUND, 0.9), "LET ME OUT— LET ME OUT—"], [tsto(T_POUND, 1), tsto(T_POUND, 1.4), "SOMEBODY—"], [tsto(T_STAB, -0.5), tsto(T_STAB, -0.1), "…my machete—"], [tsto(T_STAB, 0.1), tsto(T_STAB, 0.6), "DIE— just DIE—"], [tsto(T_STAB, 1.7), tsto(T_STAB, 2.35), "…those are bones…"],
   [tsto(T_CLENCH, 0.5), tsto(T_CLENCH, 1.4), "…it's getting tighter…"], [T_RISE, tsto(T_RISE, 0.5), "What— it's wet— it's RISING—"], [tsto(T_RISE, 0.55), tsto(T_RISE, 0.9), "It BURNS— it burns, it—"],
-  [tsto(T_RISE, 0.92), tsto(T_STILL, -0.67), "*gasp*— please— PLEASE—"], [tsto(T_STILL, -0.65), tsto(T_STILL, -0.25), "…somebody…"], [tsto(T_STILL, -0.2), tsto(T_STILL, 0.15), "*glk—*"],
+  [tsto(T_RISE, 0.92), tsto(T_STILL, -0.67), "*gasp*— please— PLEASE—"], [tsto(T_STILL, -0.65), tsto(T_STILL, -0.25), "…somebody…"], [T_SUB, STO_PACE ? T_SUB + 0.5 : tsto(T_STILL, 0.15), "*glk—*"],
+  ...(STO_PACE ? [[T_SUB + 1.05, T_SUB + 1.45, "*mmh— mmhh—*"], [T_SUB + 2.05, T_SUB + 2.4, "*mm…*"]] : []),   // (round 11: muffled, under the acid)
 ];
 const ESC_BARKS = [[0.15, 0.9, "GET OFF!"], [4.0, 5.2, "…not today."], [6.4, 7.6, "…not today."]];
 const CLAW_BARKS = [[0.1, 0.8, "RRAAGH—"], [1.5, 2.2, "…ha…"], [3.1, 4.3, "…ha. …ha ha…"], [5.5, 7.0, "…I'm keeping the tooth."]];
