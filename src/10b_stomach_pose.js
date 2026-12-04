@@ -200,7 +200,7 @@ function stomachFight(P, t, trunkOnly = false) {
     P.headX = lerp(P.headX, hx, wh); P.headY = lerp(P.headY, hy, wh); P.headZ = lerp(P.headZ, 0.1 * N(1.5, 71), wh);
     P.fear = lerp(P.fear, 1, 1 - limp); P.flail = lerp(P.flail, 1, (1 - limp) * (1 - 0.5 * under)); P.ear = lerp(P.ear, -1, 1 - limp);
     P.mouth = lerp(P.mouth, Math.max(P.mouth, 0.55 + 0.4 * Math.abs(N(3.1, 72)), 0.95 * Math.max(cj, tear)), (1 - under) * y1); P.squint = Math.max(P.squint, 0.9 * Math.max(cj, tear, kickOff) * (1 - under)); P.squint = lerp(P.squint, Math.max(P.squint * 0.5, 0.75 * pry * (0.5 + 0.5 * Math.sin(t * 9))), (1 - under) * y1);
-    P.tailBase = lerp(P.tailBase, 1.25, sit) + (STO_PACE ? 0.6 : 0) * pry * (1 - under);   // (the shoves pitch her back: the tail kept off the floor)
+    P.tailBase = lerp(P.tailBase, 1.25, sit) + (STO_PACE ? 0.6 + 0.5 * sm(B.wrR2 - 0.6, B.wrR2, t) * (1 - sm(B.wrR2 + 0.9, B.wrR2 + 1.4, t)) : 0) * Math.max(pry, 0.5 * strain) * (1 - under);   // (the shoves pitch her back: the tail kept off the floor; lifted further round the wrist re-catch, where the PS1 tail met the floor at 64.35) pitch her back: the tail kept off the floor)
     // legs: dragged out behind her by the ankles; free and kicking after the roll; caught again one at a time
     const kickW = sm(B.kickFree, B.kickFree + 0.15, t), kc = t * 10.5;
     const flex = -(1.42 - pt) * sit;                                       // sitting: thighs out in front of her
