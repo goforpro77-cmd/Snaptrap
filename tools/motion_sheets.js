@@ -6,7 +6,7 @@
      side      a fixed lens --dist m off her left side (or --az deg round her), aimed at her hips, rendered BARE: only her (and the lights),
                no walls, no post, so limbs inside the creature can be read; a 10 cm grid on her floor plane for slides
    usage: node tools/motion_sheets.js --html snaptrap.html --out DIR --win "9.3,9.9" [--win ...] [--cams directed,follow,side] [--models ps1]
-                                      [--size 400x250] [--cols 6] [--az 90] [--dist 2.4] [--prefix m] [--every 2] [--shots story|classic] [--xray on|off] [--nobark on] [--walls gpu|cpu]
+                                      [--size 400x250] [--cols 6] [--az 90] [--dist 2.4] [--prefix m] [--every 2] [--shots story|classic] [--xray on|off] [--nobark on] [--bare off] [--walls gpu|cpu]
    writes DIR/<prefix>_<cam>_<t0>-<t1>.png */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
@@ -27,6 +27,7 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--win') wins.push(a[++i].spli
   if (opt.xray) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-xray', m); } catch (e) {} }, opt.xray);   // (--xray on|off, 15b)
   if (opt.sleeve) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-sleeve', m); } catch (e) {} }, opt.sleeve);   // (--sleeve on|off: the gullet's contact sleeve, 12a1)
   await p.goto('file://' + path.resolve(opt.html), { waitUntil: 'domcontentloaded', timeout: 240000 }); await p.waitForFunction(() => window.__st && window.__st.dbg, null, { timeout: 240000 }); await p.waitForTimeout(1000);
+  if (opt.bare === 'off') await p.evaluate(() => { window.__msKeep = true; });
   if (opt.nobark === '1' || opt.nobark === 'on') await p.addStyleTag({ content: '#bark { display: none !important; }' });   // (--nobark on: no captions over the frames)
   await p.evaluate(`(() => { const s = window.__st; s.start('play'); ${opt.style ? `s.style(${JSON.stringify(opt.style)});` : ''} s.S.hand = 0; s.play(false); document.querySelectorAll('details.panel').forEach((d) => d.open = false); document.body.classList.add('clean'); })()`);
   await p.evaluate(`(() => { const d = window.__st.dbg, THREE = d.THREE;
@@ -36,8 +37,8 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--win') wins.push(a[++i].spli
       const c = d.char.position, yaw = d.char.rotation.y + az * Math.PI / 180, cam = d.cam;
       const ctr = d.R.pelvis.getWorldPosition(new THREE.Vector3()).add(d.R.neck.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
       cam.position.set(ctr.x + Math.sin(yaw) * dist, ctr.y + 0.35, ctr.z + Math.cos(yaw) * dist); cam.lookAt(ctr); cam.updateMatrixWorld();
-      const hid = []; for (const o of d.scene.children) if (o !== d.char && !o.isLight && o !== grid && o.visible) { o.visible = false; hid.push(o); }
-      grid.position.set(c.x, Math.min(...[d.R.legL.ft, d.R.legR.ft].map((f) => f.getWorldPosition(new THREE.Vector3()).y)) - 0.06, c.z); grid.visible = true;
+      const hid = []; if (!window.__msKeep) for (const o of d.scene.children) if (o !== d.char && !o.isLight && o !== grid && o.visible) { o.visible = false; hid.push(o); }   // (--bare off: the whole scene from the side lens: the feelers)
+      grid.position.set(c.x, Math.min(...[d.R.legL.ft, d.R.legR.ft].map((f) => f.getWorldPosition(new THREE.Vector3()).y)) - 0.06, c.z); grid.visible = !window.__msKeep;
       const r = d.renderer, bg = new THREE.Color(); r.getClearColor(bg); const ca = r.getClearAlpha(), vis = d.char.visible; d.char.visible = true;
       r.setRenderTarget(null); r.setClearColor(0x202830, 1); r0(d.scene, cam); r.setClearColor(bg, ca);
       hid.forEach((o) => (o.visible = true)); grid.visible = false; d.char.visible = vis;

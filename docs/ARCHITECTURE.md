@@ -1420,11 +1420,15 @@ still reads as a passing glow more than a figure.
   whichever way d is read (`ikBlendWin` is the old function, unchanged). (2) 10b: the held arms' elbow hint lay 96 % along the reach
   under the acid; where |hint . reach| > 0.5 it eases to elbow out and back. 65-70 s: no hand/elbow jump > 5 cm a frame except a 4-frame
   elbow swing at 65.2 (6-8 cm, pre-existing) and the fight's end at `TNB.end` (in the dark).
-* **The surface feelers** (13_vines): a wind-up (back and rearing over the lip) then an accelerating strike; the coil is laid on her whole
-  proxy + its drawn radius (`pushOffHer(p, m, k0)`, k0 1; it sat inside the 0.82 proxy, up to 97 mm in); what is drawn (`R3.d`) follows the
-  rope with an acceleration cap (`VINE_AMAX` 400) and is pushed off her proxy; `__anim.ropes` returns the drawn points, `ropesOn` which are
-  live (tent_check no longer reads a feeler's first frame back as a 5000-9800 m/s2 jump). Worst 9851 -> 1025 m/s2; into her -97 -> -26 mm
-  (v1, the right ankle; the others clear).
+* **The surface feelers** (13_vines; reworked after v34: "they flash and sproing too much"): v33.2's low arch and slither, no rearing;
+  a short low draw-back, then a lunge that brakes into her (`sst^0.7`: no overshoot) at her surface on its own side (`aim`), the tip
+  sliding onto its coil over 0.18 s; the rope's free-span rest length blends from the reach's onto the hold's over 0.25 s and each coil
+  turn's hold eases on (switched at once, the rope whipped as it took hold); the rope is damped harder (0.975). What is drawn (`R3.d`)
+  chases the rope as a first-order lag with its acceleration capped (`VINE_TAU` 0.05, `VINE_AMAX` 300: never past it, never ringing:
+  the round-11 capped-acceleration follower sprang past the rope and back), the free span at most `VINE_LAG` behind, no free segment
+  longer than `VINE_STR` 1.3 x rest; then pushed off her whole proxy. Its glands have their own steady, dull material (`glandMat` pulses
+  with the maw's heartbeat). `__anim.ropes` returns the drawn points, `ropesOn` which are live. tent_check surface: worst 1420-2340 m/s2
+  (the wrist / waist feelers 0.1-0.2 s after taking hold; p95 108-300, v4 728), no frame into her (nearest +2 .. +25 mm).
 
 ## Round 11 (session "perf11"): where the frame goes; the stomach's world cull; strands round her; the X-ray shaft
 - **Profiling.** `tools/cpu_profile.js` runs the V8 sampling profiler per stretch (CDP) while stepping like frame_profile and maps samples
