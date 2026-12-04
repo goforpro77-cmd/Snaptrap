@@ -160,7 +160,7 @@ const _hzA = new V(), _hzB = new V();
 function hzAt(t) {
   const o = { glow: 0, sil: 0, slump: 0, wx: 0, wy: 1, wz: 0, ww: 0.9, ws: 0 };
   if (t < T_FALL || t > T_STILL) return o;
-  const fade = 1 - sm(tsto(T_RISE, 0.3), tsto(T_STILL, -0.15), t);
+  const fade = 1 - sm(tsto(T_RISE, 0.3), tsto(T_SUB, -0.15), t);
   o.sil = sm(T_FALL, T_SPLASH, t) * fade;
   const rev = sm(HZ_REV0, HZ_REV1, t), hold = 1 - 0.55 * sm(HZ_HOLD, HZ_LOW, t);
   let g = rev * hold;
