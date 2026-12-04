@@ -33,7 +33,7 @@ function secTargets(c, dst) {
   for (const b of [R.coatF, R.coatB]) secChain([b], s3([0, -0.06, 0.015]), { stiff: [0.14], damp: 0.08, grav: 2, maxAng: 0.6 });
   secChain([R.hatAnchor], s3([0, 0.12, 0]), { stiff: [0.4], damp: 0.14, grav: 0, maxAng: 0.25 });
   secChain([R.packAnchor], s3([0, -0.3, -0.06]), { stiff: [0.18], damp: 0.08, grav: 2.5, maxAng: 0.45 });
-  for (const b of R.braids) { const c = secChain(b, s3([0, -BR_LB, BR_DZ]), { stiff: [0.15, 0.035, 0.022, 0.016, 0.012, 0.01, 0.01], damp: 0.1, grav: 12, maxAng: 2.0 }); c.gut = 1; c.braid = 1; }   // (v33.2: the braids)
+  for (const b of R.braids) { const c = secChain(b, s3([0, -BR_LB, BR_DZ]), { stiff: [0.1, 0.03, 0.02, 0.015, 0.012, 0.01, 0.01], damp: 0.1, grav: 12, maxAng: 2.0 }); c.gut = 1; c.braid = 1; }   // (v33.2: the braids)
 }
 /* the braids rest on her back and on the pack, never in them: her proxy (signed distance, pushed out along its gradient) and the pack's box */
 const BRD = { inv: new THREE.Matrix4(), sInv: new THREE.Matrix4(), back: new V(), pack: false }, _brq = new V();
@@ -42,7 +42,7 @@ function braidPrep() { BRD.pack = R.pack.parent === R.packAnchor && R.pack.visib
 /* round 11: they trail down her back. A braid point that has come round in front of her back plane, high on her (over a shoulder), is
    pulled back toward her spine's -z and in toward its midline (accelerations, so it slides round the shoulder on her proxy rather than
    jumping), out of the walls only */
-const BR_BACK = 10, _brs = new V();
+const BR_BACK = 18, _brs = new V();
 function braidBack(x, g2) { _brs.copy(x).applyMatrix4(BRD.sInv); if (_brs.y < 0.08) return;
   const k = sm(-0.16, -0.02, _brs.z) * sm(0.04, 0.12, Math.abs(_brs.x) + 0.5 * Math.max(0, _brs.z + 0.1)); if (k > 0) x.addScaledVector(BRD.back, BR_BACK * k * g2);
   const kx = sm(0.09, 0.2, Math.abs(_brs.x)); if (kx > 0) { _brs.set(-Math.sign(_brs.x), 0, 0).transformDirection(R.spine.matrixWorld); x.addScaledVector(_brs, 6 * kx * g2); } }   // (and in toward her spine)

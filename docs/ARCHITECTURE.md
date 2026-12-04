@@ -1278,3 +1278,34 @@ The shot list is written up beat by beat in docs/STORYBOARD.md.
 * Tools: clip_check, motion_sheets, cam_lens, gut_check, wave_check, contact_check, flash_check, frame_profile take `--stopace
   slow|classic`; seek_test the env `SNAPTRAP_STOPACE`. gut_check's default times, pulse_check's and ring_check's default windows were
   moved through the same map (slow pace; pass --times / --t0 --t1 for classic).
+
+## Round 11 (session "char11"): adult proportions and the braids
+
+* **`PROP`** (08_character.js): `head 0.9, torso 1.06, chestW 1.03, shoulder 1.08, arm 1.035, leg 1.05, face 1.08, eye 0.92`. Every body /
+  head / gear chunk still builds in the v33 proportions; **08f's proportion pass (`PROPX`)** then retargets the bind pose before the meshes
+  are made: each bone gets a bind-space stretch `S_b` (spine: x chestW, y torso; upper arm / forearm: y arm; thigh / shin: y leg), every
+  node of the rig is moved by its parent bone's map (the shoulder joints spread by `shoulder`), and every built vertex goes by the blend of
+  its bones' maps `T_b(p) = b' + S_b (p - b)` with its own skin weights (a rigid buffer by its target's bone). The head's own bones only
+  ride along, except below the eye line, where the face is stretched by `face` (a longer muzzle and jaw; the jaw / nose pivots move with
+  it and their `userData.p0` are re-read). The bones stay unscaled, so pose code sees an ordinary rig with longer bones.
+  `PROPX.S` (bone → stretch) is public: 11b scales its capsule offsets by it.
+* **The head is scaled by `PROP.head` at run time** (`R.head.scale`, set after the bind in 08f): the face rig, ears, hat, hair and braids
+  shrink with it, and every literal offset in head space (11c's lids / gaze, 11b's head capsules, 10a's contact points) scales through
+  `matrixWorld`. Radii do not: 11b multiplies the head-cluster radii by `PROP.head`. The lost hat keeps the head's scale (11a `placeLost`
+  copies the scale of `LOST.hat0`; the anchor resets it to 1 when the hat is put back). Nothing may reset `R.head.scale`.
+* `ARM_UP / ARM_LO` are `let` and lengthened by `PROP.arm` in 08f; 10a's `LEG_UP / LEG_LO / LEG_MAX` are scaled by `PROP.leg`. **Standing
+  on the clearing floor the hips ride up by the extra leg length** (`legLift` in `poseNoRoot`: all of it upright (hip.y > 0.8), none lying
+  or kneeling low (< 0.42), eased out between `RIM + 0.1` and `RIM + 0.45` from the pit), so the knees bend as they were keyed.
+* Eyes: 08b's `EW / EH`, iris and pupil, and 08e's eye decal are `x PROP.eye`; 11c's eye-local lid rims, gaze travel and lid ride are scaled
+  with them.
+* **Braids** (08eb + 11a): 7 bones, ~0.45 m world, radius ~21 mm, rooted low on the nape (±0.046), a darker warm blonde (`BR_LIGHT /
+  BR_DARK`), a three-strand plait (`braidPlait`: V lobes alternating across the seam, cut in by `bump` and shaded dark in the crossings;
+  PS1: the core zig-zags and the vertex colours carry the lobes), tie near the end. Built `1 / PROP.head` large (they hang off the head).
+  11a: out of the walls, a braid point in front of her back plane high on her is accelerated back (`BR_BACK`) and in toward her spine
+  (`braidBack`), and the bedroll on the pack is a cylinder obstacle as well as the pack's box, so they drape over the roll, not through it.
+* `tools/turnaround.js`: a neutral turnaround (scenery on another layer, plain backdrop) plus the bind-pose proportions (head height chin
+  to skull crown, height, heads, shoulder width).
+* **Open (end of round 11):** clip_check fails on the braids, in both model sets (the body itself is clean, and so are the tentacles).
+  Over the full gut run the braids poke through the walls by up to -184 mm in the gullet, -250 mm in the funnel and -422 mm in the
+  stomach (detailed: 307 bad steps; PS1: 244). v33.2 already had small braid clips at the same moments (-2.5 mm at 30 s, -7 mm at
+  47.25 s). Making the core margin for the braid particles bigger made it worse, so the cause is not the particle clamp; still undiagnosed.
