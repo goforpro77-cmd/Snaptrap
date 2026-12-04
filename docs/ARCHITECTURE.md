@@ -1278,3 +1278,34 @@ The shot list is written up beat by beat in docs/STORYBOARD.md.
 * Tools: clip_check, motion_sheets, cam_lens, gut_check, wave_check, contact_check, flash_check, frame_profile take `--stopace
   slow|classic`; seek_test the env `SNAPTRAP_STOPACE`. gut_check's default times, pulse_check's and ring_check's default windows were
   moved through the same map (slow pace; pass --times / --t0 --t1 for classic).
+
+## Round 11 (session "perf11"): where the frame goes; the stomach's world cull; strands round her; the X-ray shaft
+- **Profiling.** `tools/cpu_profile.js` runs the V8 sampling profiler per stretch (CDP) while stepping like frame_profile and maps samples
+  to `chunk:line` (`--three <unminified three.js>` for three's own names). Headless GL is SwiftShader and GPU-bound (the gpu process sits
+  at ~95% of a core, the page thread ~16%): ~70% of the sampled frame in Acts I-III is three's render waiting on the GL command buffer, so
+  vertex / draw work, not JS, is the lever there. In the gullet gutAnim is ~45% (the collars' sphUpdate ~20%, gulPass ~15%), render ~40%.
+  `frame_profile --quality low|high` now sets the quality. A whole-film frame_profile at 60 fps takes ~30 min here; compare builds at
+  `--fps 30`, run side by side so they share the load.
+- **World cull (15c_cull.js).** The surface world's merged env meshes (userData.envKey, ~300k triangles) have huge bounding spheres and
+  passed frustum culling in every gut frame. While the lens is inside the stomach's chamber (well inside its rest ellipsoid, below the
+  cardia), with no X-ray cut and a directed or follow lens, they are taken off layer 0 for the scene passes and put back right after.
+  NOT in the gullet: a gullet lens can sit where the walls part round it, and the 48 s shot sees the world through such a gap. NOT hidden
+  outright, and `renderer.shadowMap.render` is wrapped to put them back while it draws: three r128 tests a shadow caster's layers against
+  the LENS camera (WebGLShadowMap.renderObject), and the world is what shades her from the lantern down there. (So the lantern shadow's
+  `layers.set(1)` in 17_game never restricted its casters in r128: its cube draws every caster in range. Left as is: making it work would
+  change the picture.) `tools/cull_check.js` draws each played frame's state with and without the world and compares pixels: 0 differing
+  in the follow view; in the directed view 1-2 pixels in ~1% of stomach frames (hairline cracks in the wall where the world or the fog
+  shows). Tried and dropped: not redrawing the sun's shadow map while the sun is at 0 in the gut (`shadow.autoUpdate`): her shading
+  changed (still_ab 20.2 / 33 s), cause not found.
+- **Vines (13_vines).** herCapsules hands its capsules a bounding box (BP.box) and collidePoint skips them for a point farther than its
+  radius outside it: rope states identical to 9 decimals over 8-19.3 s.
+- **Strands vs her (12b rpDraw).** The walls' pass after her pass could leave a segment chording through a limb with both nodes outside
+  (strand_check: up to 52 mm at 20.2 s, throat#126 / throat80#193). Now a last her pass on each segment at sixths (`rpHerSeg`, her pass
+  wins over the walls there) and the radius clamp also along each segment (a segment still into her is drawn down to its gap, to nothing
+  inside her; the tube is straight between node rings, so that is what shows). Drawn pass only: the simulation and its seek safety are
+  untouched; the tacky ropes (RP_TACK) go through the same pass. `strand_check --why N` prints the worst frames' worst sample.
+- **X-ray from above ground (15b).** The live flashlight cut a hole in the ground and the sky dome's below-horizon haze (flat purple)
+  showed through it. With the lens above ground xrEarth is drawn only inside the (widened) beam and below the horizon (uShaft): a dark
+  shaft of earth down to the gut. In-gut and storyboard X-ray looks unchanged (still_ab). `xray_live_check.js OUT [models] [html]`.
+- **Stills A/B.** `tools/still_ab.js --a before.html --b after.html t...` freezes performance.now in both pages so the sway and flicker
+  match and compares the director's stills pixel for pixel (A | B | 4x diff strips).
