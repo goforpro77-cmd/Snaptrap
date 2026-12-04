@@ -533,7 +533,7 @@ function rpDraw(G, s, f, t) {
   strandCollide(s, P, 1, n - 2, false);
   // (round 11) the walls' pass above can put a segment back across her (both its nodes outside, its middle through a limb: up to 5 cm deep
   // at the throat, 20.2 s): once more out of her along the whole segment, finer; her pass wins over the walls' here
-  if (near && her) rpHerSeg(P, R, n, kb, hb, SEG_U6);
+  if (near && her) { rpHerSeg(P, R, n, kb, hb, SEG_U6); strandCollide(s, P, 1, n - 2, false); }   // (v34: then the walls once more, so the walls win: her pass alone pushed ropes up to 26 cm out of the gut at 42-49 s; what's left in her is thinned below)
   // where the walls left no room (a web pressed between her and the gullet's wall stays in the tube), it is smeared flat on her: no thicker
   // than its gap, at the nodes and (round 11) along each segment (the drawn tube is straight between its node rings: where a segment still
   // passes into her, its two rings are drawn down to the gap; inside her, to nothing)
