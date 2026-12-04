@@ -12868,15 +12868,13 @@ void main() { if (dot(vCS, vCS) < 0.25) discard;
   gl_FragColor = vec4(vRho, 0.0, 0.0, 1.0); }`;
 const GPW_RED = `uniform sampler2D tH, tDir, tCen; uniform vec4 uHa[4], uHb[4]; uniform float uDr, uRa, uRb;
 float px(float x, float y) { return texture2D(tH, (vec2(x, y) + 0.5) / vec2((PER + 1.0) * SC, RG * SR)).r; }
-float blk(float j, float y0, float y1) { float m = 0.0;   // spoke j's texels (and its twin a turn on), rows y0..y1
-  for (int a = 0; a < 2 * SRI; a++) { float y = y0 + float(a); if (y > y1) break; if (y < 0.0 || y >= RG * SR) continue;
-    for (int b = 0; b < SCI; b++) { m = max(m, px(j * SC + float(b), y)); if (j < 1.0) m = max(m, px(PER * SC + float(b), y)); } }
-  return m; }
+float col(float v, float y) { v = mod(v + PER * SC, PER * SC); float m = px(v, y); if (v < SC) m = max(m, px(v + PER * SC, y)); return m; }   // (a column and, round spoke 0, its twin a turn on)
 void main() { vec2 q = floor(gl_FragCoord.xy); float j = mod(q.x, PER), i = q.y, m = 0.0;
-  // the texels whose row lies between rows i - 1 and i + 1 (a point anywhere between two rows lifts both; texel row y holds rows (y + 0.5) / SR - 0.5)
-  float ya = (i - 0.5) * SR, yb = ya + 2.0 * SR - 1.0;
-  for (int d = -2; d <= 2; d++) { float jd = mod(j + float(d) + PER, PER), ad = max(0.0, abs(float(d)) - 0.5) * 6.2831853 / PER;
-    m = max(m, blk(jd, ya, yb) * cos(ad)); }
+  // the texels between this spoke's two neighbours and between its two neighbouring rows (a point anywhere between two spokes / rows
+  // lifts both ends of the chord / span over it): columns of angle j - 1 .. j + 1, rows i - 1 .. i + 1 (texel row y holds (y + 0.5) / SR - 0.5)
+  float ya = (i - 0.5) * SR;
+  for (int a = 0; a < 2 * SRI; a++) { float y = ya + float(a); if (y < 0.0 || y >= RG * SR) continue;
+    for (int b = 0; b < 2 * SCI; b++) m = max(m, col(j * SC + float(b) - 0.5 * SC, y)); }
   // the hands' capsules: a hard exit along this spoke (each sphere along the capsule taken as if it lay in the row's plane within a row of it)
   vec3 c = texture2D(tCen, vec2(0.5, (i + 0.5) / RG)).xyz, dir = texture2D(tDir, (q + 0.5) / vec2(CG, RG)).xyz, tn = texture2D(tCen, vec2(0.5, (min(i + 1.0, RG - 1.0) + 0.5) / RG)).xyz - texture2D(tCen, vec2(0.5, (max(i - 1.0, 0.0) + 0.5) / RG)).xyz;
   tn = normalize(tn);
