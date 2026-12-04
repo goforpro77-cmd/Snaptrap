@@ -49,7 +49,7 @@ function collidePoint(R3, k, rr, caps) {
   R3.p[k * 3] = x; R3.p[k * 3 + 1] = y; R3.p[k * 3 + 2] = z;
 }
 function ropeStep(R3, a, caps) {
-  const n = R3.n, damp = 0.992, gy = -GRAV * ROPE_H * ROPE_H, P = R3.p, O = R3.o;
+  const n = R3.n, damp = 0.975, gy = -GRAV * ROPE_H * ROPE_H, P = R3.p, O = R3.o;
   for (let k = 0; k < n; k++) {
     const i = k * 3, w = R3.pin[k];
     if (w >= 1) { O[i] = P[i]; O[i + 1] = P[i + 1]; O[i + 2] = P[i + 2]; for (let j = 0; j < 3; j++) P[i + j] = lerp(R3.tg0[i + j], R3.tg[i + j], a); continue; }
@@ -82,8 +82,8 @@ function vineDrive(v, t, T) {
   const D = { vis, relT, ret, rootVis: vis && ret < 1, stubVis: vis && relT !== null && t < relT + 2.6, attached: t >= v.t1 };
   if (!vis) return D;
   const [tp, axisEnd] = T[v.tgt];
-  const dur = v.t1 - v.t0, wa = clamp(0.4 * dur, 0.12, 0.35) / dur, xr = clamp((t - v.t0) / dur, 0, 1), yr = clamp((xr - wa) / (1 - wa), 0, 1);   // round 11 (sto11): a wind-up (it draws back and rears over the lip, still), then a strike that speeds up into her
-  const reach = xr < wa ? -0.06 * sst(xr / wa) : -0.06 + 1.06 * yr * yr * (1.6 - 0.6 * yr), rear = sst(xr / wa) * (1 - sst((xr - wa) / (0.35 * (1 - wa)))), flat = tp.clone().sub(PIT).setY(0), outside = flat.length() > RIM - 0.1;
+  const dur = v.t1 - v.t0, wa = clamp(0.4 * dur, 0.12, 0.3) / dur, xr = clamp((t - v.t0) / dur, 0, 1), yr = clamp((xr - wa) / (1 - wa), 0, 1);   // round 11 (sto11, after v34): a short low draw-back (it gathers itself along the ground), then a firm lunge that brakes into her: no overshoot, no recoil
+  const reach = xr < wa ? -0.05 * sst(xr / wa) : -0.05 + 1.05 * Math.pow(sst(yr), 0.7), low = xr < wa ? sst(xr / wa) : 1 - sst(yr / 0.4), flat = tp.clone().sub(PIT).setY(0), outside = flat.length() > RIM - 0.1;
   const lipPt = PIT.clone().addScaledVector(flat.clone().normalize(), RIM - 0.05).setY(0.22), start = outside ? lipPt : v.root;
   // the helix the tip winds onto: around the limb axis, cinching from loose to tight
   const ax = axisEnd.clone().sub(tp).normalize(), a1 = new V().crossVectors(ax, up); if (a1.lengthSq() < 1e-4) a1.set(1, 0, 0); a1.normalize();
@@ -91,7 +91,8 @@ function vineDrive(v, t, T) {
   const crad = v.coil * (1.5 - 0.5 * cinch) * loose * (1 + 0.06 * Math.sin(t * 9 + v.i) * cinch);
   const helixRaw = (j) => tp.clone().addScaledVector(a1, Math.cos(j * 1.15 + v.i) * crad).addScaledVector(a2, Math.sin(j * 1.15 + v.i) * crad).addScaledVector(ax, (j / ROPE_W - 0.4) * v.coil * 1.6);
   const helix = (j) => pushOffHer(helixRaw(j), v.r * 0.75, 1);              // the coil lies on her, not in her (hips are wider than the waist ring); round 11: on her whole proxy + the drawn radius (it sat 5-10 cm inside it)
-  const tipPath = start.clone().lerp(tp, reach).addScaledVector(up, Math.sin(Math.PI * clamp(reach, 0, 1)) * 0.8 + 0.3 * rear);
+  const aim = pushOffHer(tp.clone().addScaledVector(start.clone().sub(tp).setY(0).normalize(), v.coil + 0.5 * v.r), v.r * 0.75, 1);   // round 11: it strikes at her surface on its own side (aimed at the limb's axis, inside her, its tip then jumped the coil's radius in one frame as it took hold)
+  const tipPath = start.clone().lerp(aim, reach).addScaledVector(up, Math.sin(Math.PI * clamp(reach, 0, 1)) * 0.8 - 0.05 * low);   // (v33.2's arch; the round-11 rearing on top of it read as a tall pink bundle: gone, it draws back low instead)
   const cut = n - ROPE_W;                                                  // the first coil point; the span parts between cut-1 and cut
   const wind = sm(v.t1, v.t1 + 0.25, t);
   const ctrl = [v.root.clone()]; if (outside) { ctrl.push(v.root.clone().lerp(lipPt, 0.6).addScaledVector(flat.clone().normalize(), 0.08)); ctrl.push(lipPt.clone()); }
@@ -106,12 +107,13 @@ function vineDrive(v, t, T) {
     R3.pin[n - 1] = 1; setV(R3.tg, n - 1, tipPath);
     D.shape = resample(ctrl, n);
   } else {
-    const slack = lerp(1.22, 0.97, sm(v.t1, v.t1 + 0.4, t)) * (1.07 - 0.07 * vineTaut(v, t)), segL = spanLen * slack / (cut);   // it hauls taut, then goes slack while she hauls back
+    const slack = lerp(1.22, 0.97, sm(v.t1, v.t1 + 0.4, t)) * (1.07 - 0.07 * vineTaut(v, t)), segA = spanLen * slack / (cut);
+    const segR = Math.max(polyLen(ctrl.slice(0, -1).concat([aim])) * 1.12, 0.3) / (n - 1), segL = lerp(segR, segA, sst((t - v.t1) / 0.25));   // (round 11: from the reach's segment length onto the hold's over 0.25 s: switched at once, the rope whipped as it took hold, 2000-2900 m/s2)   // it hauls taut, then goes slack while she hauls back
     for (let k = 0; k < cut; k++) R3.rest[k] = segL;
     for (let j = 0; j < ROPE_W; j++) {                                     // j = 0 is the tip, deepest in the coil
       const k = n - 1 - j, chord = helix(j).distanceTo(helix(j + 1));
       if (k - 1 >= cut - 1) R3.rest[k - 1] = lerp(segL, j === ROPE_W - 1 ? segL * 0.5 : chord, wind);
-      R3.pin[k] = j === 0 ? 1 : (j < ROPE_W * wind ? lerp(0.25, 0.7, cinch) : 0); setV(R3.tg, k, helix(j));
+      R3.pin[k] = j === 0 ? 1 : lerp(0.25, 0.7, cinch) * sst(ROPE_W * wind - j);   // (round 11: each turn's hold eases on as the wind reaches it; switched on whole it jerked the rope, 1500-1800 m/s2) setV(R3.tg, k, j === 0 ? aim.clone().lerp(helix(0), sst((t - v.t1) / 0.18)) : helix(j));   // (the tip slides round onto its coil over 0.18 s)
     }
     const sh = resample(ctrl, cut); D.shape = sh.concat(Array.from({ length: ROPE_W }, (_, q) => helix(ROPE_W - 1 - q)));
   }
@@ -141,7 +143,10 @@ function whipDrive(t) {
   pts.push(end); D.shape = resample(pts, n); return D;
 }
 /* push a point out of her body proxy (capsule radii scaled to about her skin: the proxy is sized to her widest vertex) */
-const HER_K = 0.82, VINE_AMAX = 400;
+/* round 11 (sto11, after v34): the feelers' glands no longer share the maw's glands' material, whose emissive pulses with its heartbeat
+   (0.6 .. 1.4): bright yellow points with a hard white highlight blinking along every feeler read as flicker; here they glow steadily and dully */
+vineLeaves.material = glandMat.clone(); vineLeaves.material.emissiveIntensity = 0.45; vineLeaves.material.specular.setHex(0x8a7a50); vineLeaves.material.shininess = 60;
+const HER_K = 0.82, VINE_TAU = 0.05, VINE_LAG = 0.08, VINE_AMAX = 300, VINE_STR = 1.3;
 function pushOffHer(p, margin, k0 = HER_K) {
   if (BP.t === null || !char.visible) return p;
   for (let it = 0; it < 2; it++) for (let k = 0; k < BP.nc; k++) { if (!clNear(k, p.x, p.y, p.z, margin)) continue;
@@ -254,20 +259,28 @@ function updateVines(t, T) {
     } else for (let s = 0; s < steps; s++) ropeStep(R3, (s + 1) / steps, caps);
     R3.tg0.set(R3.tg);
   }
-  // round 11 (sto11): what is drawn of each feeler (R3.d) follows the rope with its velocity changing by at most VINE_AMAX m/s2 a frame
-  // (her limbs' own speed is passed through: the cap acts on the change), then is put clear of her proxy by its drawn radius. The rope
-  // itself is unchanged; a seek or a fresh rope draws the rope as it is
-  for (const [v, R3, D] of all) { if (!D.vis) continue; const n = R3.n;
-    if (!R3.d) { R3.d = new Float32Array(n * 3); R3.dv = new Float32Array(n * 3); R3.dt = -1; }
-    const fresh = reset || R3.dt < 0 || dt <= 0; R3.dt = 1;
-    if (fresh) { R3.d.set(R3.p); R3.dv.fill(0); continue; }
-    const lim = VINE_AMAX * dt;
-    for (let k = 0; k < n; k++) { const o = k * 3; if (R3.pin[k] >= 1 && k === 0) { for (let c = 0; c < 3; c++) { R3.dv[o + c] = (R3.p[o + c] - R3.d[o + c]) / dt; R3.d[o + c] = R3.p[o + c]; } continue; }
-      let ax = (R3.p[o] - R3.d[o]) / dt - R3.dv[o], ay = (R3.p[o + 1] - R3.d[o + 1]) / dt - R3.dv[o + 1], az = (R3.p[o + 2] - R3.d[o + 2]) / dt - R3.dv[o + 2]; const am = Math.hypot(ax, ay, az);
+  // round 11 (sto11, after v34): what is drawn of each feeler (R3.d) follows the rope on a first-order lag (VINE_TAU: never overshoots,
+  // never rings; the old capped-acceleration follower sprang past the rope and back), never more than VINE_LAG behind it, and no segment
+  // is drawn longer than VINE_STR x the rope's rest. A seek / a fresh rope: as is
+  for (const [v, R3, D] of all) { if (!D.vis) continue; const n = R3.n, P = R3.p;
+    if (!R3.d) { R3.d = new Float32Array(n * 3); R3.dt = -1; }
+    const Dd = R3.d, fresh = reset || R3.dt < 0 || dt <= 0; R3.dt = 1;
+    if (fresh) { Dd.set(P); if (R3.dv) R3.dv.fill(0); continue; }
+    const lim = VINE_AMAX * dt, Vv = R3.dv || (R3.dv = new Float32Array(n * 3));
+    for (let k = 0; k < n; k++) { const o = k * 3; if (k === 0) { for (let c = 0; c < 3; c++) { Vv[o + c] = (P[o + c] - Dd[o + c]) / dt; Dd[o + c] = P[o + c]; } continue; }
+      // the velocity it wants: closing its lag to the rope in VINE_TAU (never past it); the change of velocity capped at VINE_AMAX m/s2
+      let ax = (P[o] - Dd[o]) / VINE_TAU - Vv[o], ay = (P[o + 1] - Dd[o + 1]) / VINE_TAU - Vv[o + 1], az = (P[o + 2] - Dd[o + 2]) / VINE_TAU - Vv[o + 2]; const am = Math.hypot(ax, ay, az);
       if (am > lim) { const f = lim / am; ax *= f; ay *= f; az *= f; }
-      R3.dv[o] += ax; R3.dv[o + 1] += ay; R3.dv[o + 2] += az; R3.d[o] += R3.dv[o] * dt; R3.d[o + 1] += R3.dv[o + 1] * dt; R3.d[o + 2] += R3.dv[o + 2] * dt;
-      if (v) { _rc.set(R3.d[o], R3.d[o + 1], R3.d[o + 2]); const ox = _rc.x, oy = _rc.y, oz = _rc.z; pushOffHer(_rc, R3.rr[k] * 0.75, 1);
-        if (_rc.x !== ox || _rc.y !== oy || _rc.z !== oz) { R3.d[o] = _rc.x; R3.d[o + 1] = _rc.y; R3.d[o + 2] = _rc.z; } } } }
+      Vv[o] += ax; Vv[o + 1] += ay; Vv[o + 2] += az; Dd[o] += Vv[o] * dt; Dd[o + 1] += Vv[o + 1] * dt; Dd[o + 2] += Vv[o + 2] * dt;
+      let ex = Dd[o] - P[o], ey = Dd[o + 1] - P[o + 1], ez = Dd[o + 2] - P[o + 2]; const e = Math.hypot(ex, ey, ez);
+      if (e > VINE_LAG && (k < n - ROPE_W || !v)) { const f = VINE_LAG / e; Dd[o] = P[o] + ex * f; Dd[o + 1] = P[o + 1] + ey * f; Dd[o + 2] = P[o + 2] + ez * f; } }   // (the free span never further than VINE_LAG behind: it would draw out in lines; the coil and the stub chase on, where the rope can snap a few cm at a cut)
+    for (let pass = 0; pass < 2; pass++) for (let k = 1; k < (v ? n - ROPE_W : n); k++) { if (!R3.link[k - 1]) continue; const o = k * 3, q = o - 3, L = VINE_STR * R3.rest[k - 1];   // (from the root out, then once more; the free span only: in the coil, which end it moved flipped as the tip let go at a cut, a 3 cm jump)
+      const dx = Dd[o] - Dd[q], dy = Dd[o + 1] - Dd[q + 1], dz = Dd[o + 2] - Dd[q + 2], d = Math.hypot(dx, dy, dz); if (d <= L || d < 1e-6) continue;
+      const pinB = R3.pin[k] >= 1, f = (d - L) / d;
+      if (pinB) { Dd[q] += dx * f; Dd[q + 1] += dy * f; Dd[q + 2] += dz * f; } else { Dd[o] -= dx * f; Dd[o + 1] -= dy * f; Dd[o + 2] -= dz * f; } }
+    if (v) for (let k = 1; k < n; k++) { const o = k * 3; _rc.set(Dd[o], Dd[o + 1], Dd[o + 2]); const ox = _rc.x, oy = _rc.y, oz = _rc.z;
+      for (let it = 0; it < 4; it++) { pushOffHer(_rc, R3.rr[k] * 0.75 + 0.002 * it, 1); if (bodySD(_rc.x, _rc.y, _rc.z) >= 0.002) break; }   // (between her shins one push can land in the other: until clear)
+      if (_rc.x !== ox || _rc.y !== oy || _rc.z !== oz) { Dd[o] = _rc.x; Dd[o + 1] = _rc.y; Dd[o + 2] = _rc.z; } } }
   for (const [v, R3, D] of all) if (!D.vis && R3.d) R3.dt = -1;
   // draw
   vines.forEach((v, vi) => {
@@ -277,7 +290,7 @@ function updateVines(t, T) {
     if (D.rootVis) {
       const last = D.relT !== null ? cut - 1 : ROPE_N - 1, smp = {}, tipF = D.relT !== null ? 0.5 : 0.35;
       const tk = vineTaut(v, t), wv = vineWave(v, t);   // taut: drawn thin; each haul: a contraction swelling down it from her to the root
-      writeTube(v.mesh, { p: R3.d || R3.p }, 0, last, (u) => v.r * lerp(1.25, tipF, Math.pow(u, 1.4)) * (1 + 0.1 * Math.sin(u * 47 + v.i)) * (1 - 0.13 * tk + 0.3 * Math.exp(-Math.pow((u - wv) / 0.07, 2))) * vineGirth(u) * (1 + 0.07 * Math.pow(Math.abs(Math.sin(u * 70 + v.i)), 3) * (1 - sm(0.6, 0.67, u))) * (u > 0.97 ? lerp(1, 0.4, (u - 0.97) / 0.03) : 1), smp);
+      writeTube(v.mesh, { p: R3.d || R3.p }, 0, last, (u) => v.r * lerp(1.25, tipF, Math.pow(u, 1.4)) * (1 + 0.1 * Math.sin(u * 47 + v.i)) * (1 - 0.13 * tk + 0.15 * Math.exp(-Math.pow((u - wv) / 0.1, 2))) * vineGirth(u) * (1 + 0.07 * Math.pow(Math.abs(Math.sin(u * 70 + v.i)), 3) * (1 - sm(0.6, 0.67, u))) * (u > 0.97 ? lerp(1, 0.4, (u - 0.97) / 0.03) : 1), smp);
       const curve = tubeSampler(smp.c, smp.tg); placeThorns(v, curve, showThorns); placeVineLeaves(vi * VLEAF_N, curve, v.r, true, VLEAF_N, 0.06, 0.62, v.i * 7);
     } else { placeThorns(v, null, false); placeVineLeaves(vi * VLEAF_N, null, 0, false, VLEAF_N); }
     v.stub.visible = !!D.stubVis;
