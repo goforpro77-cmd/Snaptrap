@@ -266,7 +266,12 @@ function cmat(kind, skinned) {
    R.tail[] R.hair[] R.ears[] R.pupils R.lids R.mouth R.claws R.coatF R.coatB R.rag R.bandana. Bone lengths ARM_UP/ARM_LO, legs .42/.42, hip height .93. */
 const char = new THREE.Group(); char.rotation.order = "YXZ"; scene.add(char);
 const R = {};
-const ARM_UP = 0.28, ARM_LO = 0.25;
+let ARM_UP = 0.28, ARM_LO = 0.25;   // (let: the proportion pass in 08f lengthens them with the arms)
+/* adult proportions (round 11): every body chunk builds in the v33 proportions; 08f then retargets the bind pose (bones and every built
+   vertex) by these, and the head bone is scaled by PROP.head at run time (so the face rig's literal offsets shrink with it).
+   torso: spine length (pelvis to neck) · chestW: ribcage width · shoulder: shoulder-joint spread · arm: upper arm / forearm length ·
+   leg: thigh / shin length · face: the face below the eye line, longer (a longer muzzle and jaw) · eye: eye size (08b / 08e build it) */
+const PROP = { head: 0.9, torso: 1.06, chestW: 1.03, shoulder: 1.08, arm: 1.035, leg: 1.05, face: 1.08, eye: 0.92 };
 const BONES = [];
 const mkBone = (parent, x, y, z, name = "") => { const b = new THREE.Bone(); b.name = name; b.position.set(x, y, z); parent.add(b); BONES.push(b); return b; };
 {

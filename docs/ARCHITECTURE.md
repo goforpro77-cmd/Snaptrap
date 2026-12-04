@@ -1314,3 +1314,39 @@ v33.2's stomach exactly: no shader layer (the hook is not installed), no light c
 "Bones (her face)" back at `tsto(T_STAB, 1.4)`, and the bark "…those are bones…" (on: "…there are people in the walls…").
 The hint glows peak at 0.9 (`HZ_WAVES`); in the pounding's shot the wall behind her is soft and mostly behind her body, so the first
 still reads as a passing glow more than a figure.
+
+## Round 11 (session "char11"): adult proportions and the braids
+
+* **`PROP`** (08_character.js): `head 0.9, torso 1.06, chestW 1.03, shoulder 1.08, arm 1.035, leg 1.05, face 1.08, eye 0.92`. Every body /
+  head / gear chunk still builds in the v33 proportions; **08f's proportion pass (`PROPX`)** then retargets the bind pose before the meshes
+  are made: each bone gets a bind-space stretch `S_b` (spine: x chestW, y torso; upper arm / forearm: y arm; thigh / shin: y leg), every
+  node of the rig is moved by its parent bone's map (the shoulder joints spread by `shoulder`), and every built vertex goes by the blend of
+  its bones' maps `T_b(p) = b' + S_b (p - b)` with its own skin weights (a rigid buffer by its target's bone). The head's own bones only
+  ride along, except below the eye line, where the face is stretched by `face` (a longer muzzle and jaw; the jaw / nose pivots move with
+  it and their `userData.p0` are re-read). The bones stay unscaled, so pose code sees an ordinary rig with longer bones.
+  `PROPX.S` (bone → stretch) is public: 11b scales its capsule offsets by it.
+* **The head is scaled by `PROP.head` at run time** (`R.head.scale`, set after the bind in 08f): the face rig, ears, hat, hair and braids
+  shrink with it, and every literal offset in head space (11c's lids / gaze, 11b's head capsules, 10a's contact points) scales through
+  `matrixWorld`. Radii do not: 11b multiplies the head-cluster radii by `PROP.head`. The lost hat keeps the head's scale (11a `placeLost`
+  copies the scale of `LOST.hat0`; the anchor resets it to 1 when the hat is put back). Nothing may reset `R.head.scale`.
+* `ARM_UP / ARM_LO` are `let` and lengthened by `PROP.arm` in 08f; 10a's `LEG_UP / LEG_LO / LEG_MAX` are scaled by `PROP.leg`. **Standing
+  on the clearing floor the hips ride up by the extra leg length** (`legLift` in `poseNoRoot`: all of it upright (hip.y > 0.8), none lying
+  or kneeling low (< 0.42), eased out between `RIM + 0.1` and `RIM + 0.45` from the pit), so the knees bend as they were keyed.
+* Eyes: 08b's `EW / EH`, iris and pupil, and 08e's eye decal are `x PROP.eye`; 11c's eye-local lid rims, gaze travel and lid ride are scaled
+  with them.
+* **Braids** (08eb + 11a): 7 bones, ~0.45 m world, radius ~21 mm, rooted low on the nape (±0.046), a darker warm blonde (`BR_LIGHT /
+  BR_DARK`), a three-strand plait (`braidPlait`: V lobes alternating across the seam, cut in by `bump` and shaded dark in the crossings;
+  PS1: the core zig-zags and the vertex colours carry the lobes), tie near the end. Built `1 / PROP.head` large (they hang off the head).
+  11a: out of the walls, a braid point in front of her back plane high on her is accelerated back (`BR_BACK`) and in toward her spine
+  (`braidBack`), and the bedroll on the pack is a cylinder obstacle as well as the pack's box, so they drape over the roll, not through it.
+* `tools/turnaround.js`: a neutral turnaround (scenery on another layer, plain backdrop) plus the bind-pose proportions (head height chin
+  to skull crown, height, heads, shoulder width).
+* **Braids inside the creature** (11a, from `T_IN - 0.4`, `BRD.gut`): the walls wrap her body proxy and the braids are not in it, so a
+  braid out on the proxy is through the wall. In the gut each braid particle is therefore held inside the proxy's shell (`bodySD` between
+  -(r + 0.04) and -(r + 0.004), r the braid's world radius): matted to her. This is also enforced after the length pass, and against THIS
+  frame's proxy (`braidPrep` rebuilds it; 11b's own rebuild comes later in the frame, and the gulp moves her metres a second).
+  Before that change clip_check had 307 / 244 bad steps (detailed / PS1), every one a braid, up to -422 mm. After it: detailed 4 (3 braid
+  steps in the gullet, worst -35 mm at 39.35; the cardia-neck `ft` artifact at 49.9), PS1 0. With the pack on, each braid is pulled to
+  its own side of the pack (spine x ±0.25) and leaves the pack box sideways, so they hang down the pack's outside edges and read from behind.
+* **Open (end of round 11):** 3 braid steps in the detailed gullet run (-35 mm at 39.35 s); the braids flick out sideways at the pack top
+  in the walk; tools: `window.__brDbg` (11a) exposes the braid chains for scratch checks.
