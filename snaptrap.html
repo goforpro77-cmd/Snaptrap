@@ -13277,11 +13277,12 @@ function gpwRastBuild() {
   GPW.ccol = new THREE.Color();
 }
 function gpwClear(rt) { const prev = renderer.getRenderTarget(), ca0 = renderer.getClearAlpha(); renderer.getClearColor(GPW.ccol); renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(true, true, false); renderer.setClearColor(GPW.ccol, ca0); renderer.setRenderTarget(prev); }
+const GPW_TRUNK = MAW_LO ? GPW_TMG : 0.002;   // (round 11, detailed: her trunk and legs at 2 mm, their drawn surface is exact now; PS1 keeps GPW_TMG: at half it its gullet clip steps went 5 -> 8)
 // per capsule: the margin her surface keeps from the wall (by which part of her the vertex is nearest)
 function gpwCapMargin(nm) {
   if (GPW_FACEP.has(nm)) return GPW_TMG + GPW_FACE;
   if (nm.startsWith("tail")) return GPW_TMG + 0.015;
-  if (/^(hips|chest|pouch|neck|thigh|shin)/.test(nm)) return GPW_TMG;
+  if (/^(hips|chest|pouch|neck|thigh|shin)/.test(nm)) return GPW_TRUNK;
   return GPW_TMG + 0.008;
 }
 /* the rows she spans (her capsules' ends, +- their radius), the window the shader searches, and her capsules for the margins */
