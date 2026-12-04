@@ -1311,6 +1311,6 @@ The shot list is written up beat by beat in docs/STORYBOARD.md.
   frame's proxy (`braidPrep` rebuilds it; 11b's own rebuild comes later in the frame, and the gulp moves her metres a second).
   Before that change clip_check had 307 / 244 bad steps (detailed / PS1), every one a braid, up to -422 mm. After it: detailed 4 (3 braid
   steps in the gullet, worst -35 mm at 39.35; the cardia-neck `ft` artifact at 49.9), PS1 0. With the pack on, each braid is pulled to
-  its own side of the pack (spine x ±0.25) and leaves the pack box sideways, so they hang down the pack's outside edges and read from behind.
+  its own side of the pack (spine x ±0.21, below the roll only; over the roll they just get extra gravity) and leaves the pack box sideways only below its top, so they hang down the pack without flaring out at its top corners.
 * **Open (end of round 11):** 3 braid steps in the detailed gullet run (-35 mm at 39.35 s); the braids flick out sideways at the pack top
-  in the walk; tools: `window.__brDbg` (11a) exposes the braid chains for scratch checks.
+  in the walk; tools: `window.__st.dbg.braids` exposes the braid chains for scratch checks.

@@ -36,17 +36,18 @@ function secTargets(c, dst) {
   for (const b of R.braids) { const c = secChain(b, s3([0, -BR_LB, BR_DZ]), { stiff: [0.1, 0.03, 0.02, 0.015, 0.012, 0.01, 0.01], damp: 0.14, grav: 12, maxAng: 1.4 }); c.gut = 1; c.braid = 1; }   // (v33.2: the braids)
 }
 /* the braids rest on her back and on the pack, never in them: her proxy (signed distance, pushed out along its gradient) and the pack's box */
-const BRD = { inv: new THREE.Matrix4(), sInv: new THREE.Matrix4(), back: new V(), pack: false, gut: false }, _brq = new V();
+const BRD = { inv: new THREE.Matrix4(), sInv: new THREE.Matrix4(), back: new V(), down: new V(), pack: false, gut: false }, _brq = new V();
 function braidPrep() { if (BRD.gut) updateBodyProxy();   // (round 11: this frame's proxy, not the last one's; she moves metres a second in the gulp)
   BRD.pack = R.pack.parent === R.packAnchor && R.pack.visible !== false; if (BRD.pack) BRD.inv.copy(R.packAnchor.matrixWorld).invert();
-  BRD.sInv.copy(R.spine.matrixWorld).invert(); BRD.back.set(0, 0, -1).transformDirection(R.spine.matrixWorld); }
+  BRD.sInv.copy(R.spine.matrixWorld).invert(); BRD.back.set(0, 0, -1).transformDirection(R.spine.matrixWorld); BRD.down.set(0, -1, 0).transformDirection(R.spine.matrixWorld); }
 /* round 11: they trail down her back. A braid point that has come round in front of her back plane, high on her (over a shoulder), is
    pulled back toward her spine's -z and in toward its midline (accelerations, so it slides round the shoulder on her proxy rather than
    jumping), out of the walls only */
 const BR_BACK = 18, _brs = new V();
 function braidBack(x, g2, s) { _brs.copy(x).applyMatrix4(BRD.sInv); if (_brs.y < 0.08) return;
   const k = sm(-0.16, -0.02, _brs.z) * sm(0.04, 0.12, Math.abs(_brs.x) + 0.5 * Math.max(0, _brs.z + 0.1)); if (k > 0) x.addScaledVector(BRD.back, BR_BACK * k * g2);
-  if (BRD.pack) { const ex = s * 0.25 - _brs.x; { _brs.set(Math.sign(ex), 0, 0).transformDirection(R.spine.matrixWorld); x.addScaledVector(_brs, 14 * clamp(Math.abs(ex) / 0.08, 0, 1) * g2); } return; }   // (pack on: each down its own outside edge of the pack, where they read from behind)
+  if (BRD.pack) { if (_brs.y > 0.42) { x.addScaledVector(BRD.down, 6 * g2); return; }   // (over the roll: let them fall, no outward pull at the top corners)
+    const ex = s * 0.21 - _brs.x; x.addScaledVector(BRD.down, 6 * g2); { _brs.set(Math.sign(ex), 0, 0).transformDirection(R.spine.matrixWorld); x.addScaledVector(_brs, 8 * clamp(Math.abs(ex) / 0.08, 0, 1) * g2); } return; }   // (pack on: each down its own outside edge of the pack, where they read from behind)
   const kx = sm(0.09, 0.2, Math.abs(_brs.x)); if (kx > 0) { _brs.set(-Math.sign(_brs.x), 0, 0).transformDirection(R.spine.matrixWorld); x.addScaledVector(_brs, 6 * kx * g2); } }   // (and in toward her spine)
 function braidPush(x) {
   if (BRD.gut) {   // (round 11) inside her body proxy's shell, never out on it: the walls wrap the proxy, so a braid outside it is through them
@@ -59,7 +60,7 @@ function braidPush(x) {
     if (gl > 1e-6) { x.x -= gx / gl * d; x.y -= gy / gl * d; x.z -= gz / gl * d; } }
   if (BRD.pack) { _brq.copy(x).applyMatrix4(BRD.inv); const hx = 0.165 + m, hy = 0.18 + m, hz = 0.1 + m, cx = 0, cy = -0.175, cz = -0.1;
     const px = hx - Math.abs(_brq.x - cx), py = hy - Math.abs(_brq.y - cy), pz = hz - Math.abs(_brq.z - cz);
-    if (px > 0 && py > 0 && pz > 0) { if (px < Math.min(py, pz) + 0.03) _brq.x = cx + Math.sign(_brq.x - cx || 1) * hx; else if (_brq.y - cy > hy - 0.04 && py < pz) _brq.y += py; else _brq.z = cz - hz;   // (over the top, else down its back face: they drape over the pack)
+    if (px > 0 && py > 0 && pz > 0) { if (px < Math.min(py, pz) + 0.03 && _brq.y - cy < hy - 0.06) _brq.x = cx + Math.sign(_brq.x - cx || 1) * hx; else if (_brq.y - cy > hy - 0.04 && py < pz) _brq.y += py; else _brq.z = cz - hz;   // (over the top, else down its back face: they drape over the pack)
       x.copy(_brq.applyMatrix4(R.packAnchor.matrixWorld)); }
     else { const dy = _brq.y - 0.06, dz = _brq.z + 0.1, rr = Math.hypot(dy, dz), rm = 0.058 + m;   // (round 11) the bedroll on top: over it, not through it
       if (rr < rm && Math.abs(_brq.x - 0.02) < 0.18 + m) { const k = rr > 1e-5 ? rm / rr : 0; if (k) { _brq.y = 0.06 + dy * k; _brq.z = -0.1 + dz * k; } else _brq.y = 0.06 + rm; x.copy(_brq.applyMatrix4(R.packAnchor.matrixWorld)); } } }
@@ -177,4 +178,3 @@ function lostPropsAt(tt) {
   } else if (R.pack.parent !== R.packAnchor) { R.packAnchor.add(R.pack); R.pack.position.set(0, 0, 0); R.pack.quaternion.identity(); }
   (R.packStraps || []).forEach((m) => { m.visible = !packLost(tt); });
 }
-window.__brDbg = { SEC, BR_LB, BR_DZ, gutDepth: (x, y, z, t) => gutDepth(x, y, z, t) };   // (look-dev: tools/scratch read the braid chains)
