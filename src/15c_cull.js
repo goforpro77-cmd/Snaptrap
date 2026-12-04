@@ -1,7 +1,7 @@
 /* ---------- round 11 (session "perf11"): the surface world is not drawn while the lens is sealed in the gut ----------
    The world's merged meshes (envMat / ps1 world materials, userData.envKey: ruins, jungle, ground, ~300k triangles) have bounding spheres
    tens of metres wide, so frustum culling kept them in every gut frame: their vertices were transformed (and their fragments depth-rejected
-   behind the walls) at every pass for nothing. While the lens is inside the gut below the throat, with no X-ray cut (a cut can open a view
+   behind the walls) at every pass for nothing. While the lens is inside the stomach's chamber, with no X-ray cut (a cut can open a view
    out) and a directed or follow lens, nothing of them can show: they are taken off layer 0 (the lens's) for this frame's scene passes only
    and put back right after. The shadow maps still see them (three r128 tests a caster's layers against the LENS's camera, not the shadow
    camera's, and the world is what shades her from the lantern down there): shadowMap.render is wrapped to put them back on layer 0 while
@@ -11,7 +11,10 @@ const CULL = { on: true, hid: [], n: 0 };
 function worldSealed(t) {
   if (!CULL.on || escapeAt !== null || !inGut(t) || XRU.uXMode.value !== 0) return false;
   if (!(S.cam === "cine" || (S.cam === "free" && orbit.follow))) return false;
-  return cam.position.y < throatRing.position.y - 0.3;
+  // only from inside the stomach's chamber (well inside its rest ellipsoid, below the cardia). Not in the gullet: a lens in the tube can be
+  // where the walls are parted round it, and some shots there look out past the walls (48 s: the world showed in a gap below the cardia)
+  const c = cam.position, x = (c.x - STO.x) / STO_R.x, y = (c.y - STO.y) / STO_R.y, z = (c.z - STO.z) / STO_R.z;
+  return x * x + y * y + z * z < 0.85 * 0.85 && c.y < STO_TOP.y - 0.15;
 }
 function worldCullBegin(t) {
   CULL.hid.length = 0; if (!worldSealed(t)) return 0;

@@ -80,7 +80,7 @@ const xrEarth = new THREE.Mesh(new THREE.SphereGeometry(14, 24, 12), new THREE.S
     float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
     void main() {
-      float shaft = 1.0;
+      float shaft = 0.0;
       if (uShaft > 0.5) { vec3 ax = uXB - uXA; float l = max(length(ax), 1e-4), c = dot(vD, ax / l), tn = 1.6 * (uXR.y - uXR.x) / l * uXR.z + 0.12;   // (the beam, well wider than its hole and dithered rim: the earth only shows where nothing else is drawn)
         if (vD.y > -0.01 || c < 1.0 / sqrt(1.0 + tn * tn)) discard;
         shaft = smoothstep(-0.01, -0.5, vD.y); }                                // (dark at the lip, darker down the shaft)
