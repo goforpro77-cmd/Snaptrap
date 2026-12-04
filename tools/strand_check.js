@@ -26,7 +26,7 @@ const PAGE = `(() => {
       for (const s of X.strands) { if (!s.rope || !s.vis) continue; r.vis++; if (s.broken) r.broken++; const P = s.p, n = s.n; let len = 0;
         for (let k = 0; k < n - 1; k++) { if (k === s.kb) continue; const o = k * 3, l = Math.hypot(P[o + 3] - P[o], P[o + 4] - P[o + 1], P[o + 5] - P[o + 2]); len += l;
           if (her) for (let q = 0; q <= 3; q++) { const u = q / 3, rad = s.rad[k] + (s.rad[k + 1] - s.rad[k]) * u; if (rad <= 0) continue; const x = P[o] + (P[o + 3] - P[o]) * u, y = P[o + 1] + (P[o + 4] - P[o + 1]) * u, z = P[o + 2] + (P[o + 5] - P[o + 2]) * u;
-            const pen = rad - sd(x, y, z); if (pen > r.pen) { r.pen = pen; r.penAt = s.set + '#' + s.i + ':' + k; } } }
+            const pen = rad - sd(x, y, z); if (pen > r.pen) { r.pen = pen; r.penAt = s.set + '#' + s.i + ':' + k; r.penWhy = 'u ' + u.toFixed(2) + ' sd ' + (sd(x, y, z) * 1000).toFixed(1) + ' r ' + (rad * 1000).toFixed(1) + ' | nodes sd ' + (sd(P[o], P[o + 1], P[o + 2]) * 1000).toFixed(1) + ' / ' + (sd(P[o + 3], P[o + 4], P[o + 5]) * 1000).toFixed(1) + ' r ' + (s.rad[k] * 1000).toFixed(1) + ' / ' + (s.rad[k + 1] * 1000).toFixed(1) + ' mm'; } } }
         for (let k = 1; k < n - 1; k++) if (s.rad[k] > 0) r.thin = Math.min(r.thin, s.rad[k] / s.r0);
         if (!s.broken) r.stretch = Math.max(r.stretch, len / s.L0); if ((s.pin || 0) > r.pin) { r.pin = s.pin; r.pinAt = s.set + '#' + s.i; } }
       r.pen = r.pen < -1e8 ? null : +(r.pen * 1000).toFixed(1); r.stretch = +r.stretch.toFixed(2); r.pin = +(r.pin * 1000).toFixed(0); r.thin = r.thin > 8 ? null : +r.thin.toFixed(2); return r; },
@@ -89,6 +89,7 @@ const lensJS = (view, ring, dist) => `(() => { const D = window.__st.dbg, G = D.
     console.log(`frames ${rows.length}  t ${rows[0] && rows[0].t}..${rows.length && rows[rows.length - 1].t}`);
     console.log(`ropes drawn max ${mx('vis')}  snapped max ${mx('broken')}  snaps ${rows.reduce((a, r) => a + r.snaps, 0)}  joins ${rows.reduce((a, r) => a + r.joins, 0)}`);
     console.log(`penetration into her: frames > 0: ${bad.length}  > 3 mm: ${bad.filter((r) => r.pen > 3).length}  > 10 mm: ${bad.filter((r) => r.pen > 10).length}  worst ${pen.length ? Math.max(...pen.map((r) => r.pen)).toFixed(1) : '-'} mm ${bad.length ? 'at ' + bad.sort((x, y) => y.pen - x.pen)[0].t + ' ' + bad[0].penAt : ''}`);
+    for (const r of bad.slice(0, +(opt.why || 0))) console.log(`  t=${r.t} ${r.pen} mm ${r.penAt}: ${r.penWhy}`);   // (--why N: the N worst frames' worst segment sample)
     console.log(`stretch max ${mx('stretch')}  thinnest ${Math.min(...rows.map((r) => r.thin === null ? 9 : r.thin))}  pin max ${mx('pin')} mm (${(rows.find((r) => r.pin === mx('pin')) || {}).pinAt})  pin p95 ${rows.map((r) => r.pin).sort((x, y) => x - y)[Math.floor(rows.length * 0.95)]} mm  sim ms mean ${(rows.reduce((a, r) => a + r.sim, 0) / Math.max(1, rows.length)).toFixed(2)}  ms max ${mx('ms')}  ms mean ${(rows.reduce((a, r) => a + r.ms, 0) / Math.max(1, rows.length)).toFixed(2)}  ms p95 ${rows.map((r) => r.ms).sort((x, y) => x - y)[Math.floor(rows.length * 0.95)] || 0}`);
     const ev = rows.filter((r) => r.snaps || r.joins).map((r) => `${r.t}:${r.snaps ? 's' + r.snaps : ''}${r.joins ? 'j' + r.joins : ''}`); if (ev.length) console.log('events', ev.slice(0, 60).join(' '));
   }

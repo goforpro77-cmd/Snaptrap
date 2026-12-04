@@ -490,7 +490,16 @@ function rpPrewarm() {
   rpReset(G); setTimeout(rpPrewarm, 150);
 }
 /* the drawn rope at time t: interpolated between its two ticks, pinned to its anchors as the walls are this frame, kept out of her and in the walls */
-const _rpA = new V(), _rpB = new V(), SEG_U = [0.25, 0.5, 0.75];
+const _rpA = new V(), _rpB = new V(), SEG_U = [0.25, 0.5, 0.75], SEG_U6 = [1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6];
+/* each segment moved so that points of it (at the fractions U) are out of her by its radius + 4 mm (the roots stay on their anchors) */
+function rpHerSeg(P, R, n, kb, hb, U) {
+  for (let j = 0; j < n - 1; j++) { if (j === kb) continue; const o = j * 3;
+    for (const u of U) { const mx = P[o] + (P[o + 3] - P[o]) * u, my = P[o + 1] + (P[o + 4] - P[o + 1]) * u, mz = P[o + 2] + (P[o + 5] - P[o + 2]) * u;
+      if (mx < hb[0] - 0.05 || my < hb[1] - 0.05 || mz < hb[2] - 0.05 || mx > hb[3] + 0.05 || my > hb[4] + 0.05 || mz > hb[5] + 0.05) continue;
+      _sp.set(mx, my, mz); if (bodyPushOut(_sp, Math.max(R[j], R[j + 1]) + 0.004) <= 0) continue; const dx = _sp.x - mx, dy = _sp.y - my, dz = _sp.z - mz;   // (the segment moves so that this point of it is out)
+      const wa = j > 0 ? 1 - u : 0, wb = j + 1 < n - 1 ? u : 0, ww = wa * wa + wb * wb; if (ww < 1e-6) continue; const ka = wa / ww, kb2 = wb / ww;
+      P[o] += dx * ka; P[o + 1] += dy * ka; P[o + 2] += dz * ka; P[o + 3] += dx * kb2; P[o + 4] += dy * kb2; P[o + 5] += dz * kb2; } }
+}
 function rpDraw(G, s, f, t) {
   const n = s.n, P = s.p, pv = G.prev, o0 = s.off, o1 = o0 + 3 * n, kbP = pv[o0 + 6 * n + (n - 1)], kb = f < 0.5 ? kbP : s.st[0], pa = s.pa, paP = o0 + 6 * n + (n - 1) + 2 + 14;
   for (let i = 0; i < 3 * n; i++) P[i] = pv[o0 + i] + (s.sp[i] - pv[o0 + i]) * f;
@@ -516,20 +525,24 @@ function rpDraw(G, s, f, t) {
   const near = her && !(Math.min(_rpA.x, _rpB.x) > hb[3] + 0.6 || Math.max(_rpA.x, _rpB.x) < hb[0] - 0.6 || Math.min(_rpA.y, _rpB.y) > hb[4] + 0.6 || Math.max(_rpA.y, _rpB.y) < hb[1] - 0.6 || Math.min(_rpA.z, _rpB.z) > hb[5] + 0.6 || Math.max(_rpA.z, _rpB.z) < hb[2] - 0.6);
   for (let it = 0; it < (near ? (s.lod ? 2 : 4) : 0); it++) {   // (2 passes for a rope over 2.2 m from the lens: a mm there is not a pixel)
     strandCollide(s, P, 1, n - 2, false, true);
-    if (her) for (let j = 0; j < n - 1; j++) { if (j === kb) continue; const o = j * 3;
-      for (const u of SEG_U) { const mx = P[o] + (P[o + 3] - P[o]) * u, my = P[o + 1] + (P[o + 4] - P[o + 1]) * u, mz = P[o + 2] + (P[o + 5] - P[o + 2]) * u;
-        if (mx < hb[0] - 0.05 || my < hb[1] - 0.05 || mz < hb[2] - 0.05 || mx > hb[3] + 0.05 || my > hb[4] + 0.05 || mz > hb[5] + 0.05) continue;
-        _sp.set(mx, my, mz); if (bodyPushOut(_sp, Math.max(R[j], R[j + 1]) + 0.004) <= 0) continue; const dx = _sp.x - mx, dy = _sp.y - my, dz = _sp.z - mz;   // (the segment moves so that this point of it is out)
-        const wa = j > 0 ? 1 - u : 0, wb = j + 1 < n - 1 ? u : 0, ww = wa * wa + wb * wb; if (ww < 1e-6) continue; const ka = wa / ww, kb2 = wb / ww;
-        P[o] += dx * ka; P[o + 1] += dy * ka; P[o + 2] += dz * ka; P[o + 3] += dx * kb2; P[o + 4] += dy * kb2; P[o + 5] += dz * kb2; } }
+    if (her) rpHerSeg(P, R, n, kb, hb, SEG_U);
     for (let j = 0; j < n - 1; j++) { if (j === kb) continue; const o = j * 3, dx = P[o + 3] - P[o], dy = P[o + 4] - P[o + 1], dz = P[o + 5] - P[o + 2], d = Math.hypot(dx, dy, dz) || 1e-9;
       if (d <= DL[j] * 1.02) continue; const wa = j === 0 ? 0 : 1, wb = j + 1 === n - 1 ? 0 : 1, sw = wa + wb; if (!sw) continue; const ff = (d - DL[j] * 1.02) / (d * sw) * 0.8;
       P[o] += dx * ff * wa; P[o + 1] += dy * ff * wa; P[o + 2] += dz * ff * wa; P[o + 3] -= dx * ff * wb; P[o + 4] -= dy * ff * wb; P[o + 5] -= dz * ff * wb; }
   }
   strandCollide(s, P, 1, n - 2, false);
-  // where the walls left no room (a web pressed between her and the gullet's wall stays in the tube), it is smeared flat on her: no thicker than its gap
-  if (near) for (let k = 0; k < n; k++) { const o = k * 3, x = P[o], y = P[o + 1], z = P[o + 2]; if (x < hb[0] - 0.03 || y < hb[1] - 0.03 || z < hb[2] - 0.03 || x > hb[3] + 0.03 || y > hb[4] + 0.03 || z > hb[5] + 0.03) continue;
-    const g = bodySD(x, y, z) - 0.001; if (g < R[k]) R[k] = Math.max(0, g); }
+  // (round 11) the walls' pass above can put a segment back across her (both its nodes outside, its middle through a limb: up to 5 cm deep
+  // at the throat, 20.2 s): once more out of her along the whole segment, finer; her pass wins over the walls' here
+  if (near && her) rpHerSeg(P, R, n, kb, hb, SEG_U6);
+  // where the walls left no room (a web pressed between her and the gullet's wall stays in the tube), it is smeared flat on her: no thicker
+  // than its gap, at the nodes and (round 11) along each segment (the drawn tube is straight between its node rings: where a segment still
+  // passes into her, its two rings are drawn down to the gap; inside her, to nothing)
+  if (near) { for (let k = 0; k < n; k++) { const o = k * 3, x = P[o], y = P[o + 1], z = P[o + 2]; if (x < hb[0] - 0.03 || y < hb[1] - 0.03 || z < hb[2] - 0.03 || x > hb[3] + 0.03 || y > hb[4] + 0.03 || z > hb[5] + 0.03) continue;
+      const g = bodySD(x, y, z) - 0.001; if (g < R[k]) R[k] = Math.max(0, g); }
+    for (let j = 0; j < n - 1; j++) { if (j === kb || (R[j] <= 0 && R[j + 1] <= 0)) continue; const o = j * 3;
+      for (const u of SEG_U6) { const x = P[o] + (P[o + 3] - P[o]) * u, y = P[o + 1] + (P[o + 4] - P[o + 1]) * u, z = P[o + 2] + (P[o + 5] - P[o + 2]) * u;
+        if (x < hb[0] - 0.03 || y < hb[1] - 0.03 || z < hb[2] - 0.03 || x > hb[3] + 0.03 || y > hb[4] + 0.03 || z > hb[5] + 0.03) continue;
+        const g = bodySD(x, y, z) - 0.001; if (g < R[j] + (R[j + 1] - R[j]) * u) { const c = Math.max(0, g); if (R[j] > c) R[j] = c; if (R[j + 1] > c) R[j + 1] = c; } } } }
   if (kb >= 0) { R[kb] = 0; R[kb + 1] = 0; }
 }
 /* the beads of a rope: on each broken tip (it swells for a moment after the snap, the tip's own blob) and its two drips */

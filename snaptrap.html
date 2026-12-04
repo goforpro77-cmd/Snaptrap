@@ -11837,7 +11837,16 @@ function rpPrewarm() {
   rpReset(G); setTimeout(rpPrewarm, 150);
 }
 /* the drawn rope at time t: interpolated between its two ticks, pinned to its anchors as the walls are this frame, kept out of her and in the walls */
-const _rpA = new V(), _rpB = new V(), SEG_U = [0.25, 0.5, 0.75];
+const _rpA = new V(), _rpB = new V(), SEG_U = [0.25, 0.5, 0.75], SEG_U6 = [1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6];
+/* each segment moved so that points of it (at the fractions U) are out of her by its radius + 4 mm (the roots stay on their anchors) */
+function rpHerSeg(P, R, n, kb, hb, U) {
+  for (let j = 0; j < n - 1; j++) { if (j === kb) continue; const o = j * 3;
+    for (const u of U) { const mx = P[o] + (P[o + 3] - P[o]) * u, my = P[o + 1] + (P[o + 4] - P[o + 1]) * u, mz = P[o + 2] + (P[o + 5] - P[o + 2]) * u;
+      if (mx < hb[0] - 0.05 || my < hb[1] - 0.05 || mz < hb[2] - 0.05 || mx > hb[3] + 0.05 || my > hb[4] + 0.05 || mz > hb[5] + 0.05) continue;
+      _sp.set(mx, my, mz); if (bodyPushOut(_sp, Math.max(R[j], R[j + 1]) + 0.004) <= 0) continue; const dx = _sp.x - mx, dy = _sp.y - my, dz = _sp.z - mz;   // (the segment moves so that this point of it is out)
+      const wa = j > 0 ? 1 - u : 0, wb = j + 1 < n - 1 ? u : 0, ww = wa * wa + wb * wb; if (ww < 1e-6) continue; const ka = wa / ww, kb2 = wb / ww;
+      P[o] += dx * ka; P[o + 1] += dy * ka; P[o + 2] += dz * ka; P[o + 3] += dx * kb2; P[o + 4] += dy * kb2; P[o + 5] += dz * kb2; } }
+}
 function rpDraw(G, s, f, t) {
   const n = s.n, P = s.p, pv = G.prev, o0 = s.off, o1 = o0 + 3 * n, kbP = pv[o0 + 6 * n + (n - 1)], kb = f < 0.5 ? kbP : s.st[0], pa = s.pa, paP = o0 + 6 * n + (n - 1) + 2 + 14;
   for (let i = 0; i < 3 * n; i++) P[i] = pv[o0 + i] + (s.sp[i] - pv[o0 + i]) * f;
@@ -11863,20 +11872,24 @@ function rpDraw(G, s, f, t) {
   const near = her && !(Math.min(_rpA.x, _rpB.x) > hb[3] + 0.6 || Math.max(_rpA.x, _rpB.x) < hb[0] - 0.6 || Math.min(_rpA.y, _rpB.y) > hb[4] + 0.6 || Math.max(_rpA.y, _rpB.y) < hb[1] - 0.6 || Math.min(_rpA.z, _rpB.z) > hb[5] + 0.6 || Math.max(_rpA.z, _rpB.z) < hb[2] - 0.6);
   for (let it = 0; it < (near ? (s.lod ? 2 : 4) : 0); it++) {   // (2 passes for a rope over 2.2 m from the lens: a mm there is not a pixel)
     strandCollide(s, P, 1, n - 2, false, true);
-    if (her) for (let j = 0; j < n - 1; j++) { if (j === kb) continue; const o = j * 3;
-      for (const u of SEG_U) { const mx = P[o] + (P[o + 3] - P[o]) * u, my = P[o + 1] + (P[o + 4] - P[o + 1]) * u, mz = P[o + 2] + (P[o + 5] - P[o + 2]) * u;
-        if (mx < hb[0] - 0.05 || my < hb[1] - 0.05 || mz < hb[2] - 0.05 || mx > hb[3] + 0.05 || my > hb[4] + 0.05 || mz > hb[5] + 0.05) continue;
-        _sp.set(mx, my, mz); if (bodyPushOut(_sp, Math.max(R[j], R[j + 1]) + 0.004) <= 0) continue; const dx = _sp.x - mx, dy = _sp.y - my, dz = _sp.z - mz;   // (the segment moves so that this point of it is out)
-        const wa = j > 0 ? 1 - u : 0, wb = j + 1 < n - 1 ? u : 0, ww = wa * wa + wb * wb; if (ww < 1e-6) continue; const ka = wa / ww, kb2 = wb / ww;
-        P[o] += dx * ka; P[o + 1] += dy * ka; P[o + 2] += dz * ka; P[o + 3] += dx * kb2; P[o + 4] += dy * kb2; P[o + 5] += dz * kb2; } }
+    if (her) rpHerSeg(P, R, n, kb, hb, SEG_U);
     for (let j = 0; j < n - 1; j++) { if (j === kb) continue; const o = j * 3, dx = P[o + 3] - P[o], dy = P[o + 4] - P[o + 1], dz = P[o + 5] - P[o + 2], d = Math.hypot(dx, dy, dz) || 1e-9;
       if (d <= DL[j] * 1.02) continue; const wa = j === 0 ? 0 : 1, wb = j + 1 === n - 1 ? 0 : 1, sw = wa + wb; if (!sw) continue; const ff = (d - DL[j] * 1.02) / (d * sw) * 0.8;
       P[o] += dx * ff * wa; P[o + 1] += dy * ff * wa; P[o + 2] += dz * ff * wa; P[o + 3] -= dx * ff * wb; P[o + 4] -= dy * ff * wb; P[o + 5] -= dz * ff * wb; }
   }
   strandCollide(s, P, 1, n - 2, false);
-  // where the walls left no room (a web pressed between her and the gullet's wall stays in the tube), it is smeared flat on her: no thicker than its gap
-  if (near) for (let k = 0; k < n; k++) { const o = k * 3, x = P[o], y = P[o + 1], z = P[o + 2]; if (x < hb[0] - 0.03 || y < hb[1] - 0.03 || z < hb[2] - 0.03 || x > hb[3] + 0.03 || y > hb[4] + 0.03 || z > hb[5] + 0.03) continue;
-    const g = bodySD(x, y, z) - 0.001; if (g < R[k]) R[k] = Math.max(0, g); }
+  // (round 11) the walls' pass above can put a segment back across her (both its nodes outside, its middle through a limb: up to 5 cm deep
+  // at the throat, 20.2 s): once more out of her along the whole segment, finer; her pass wins over the walls' here
+  if (near && her) rpHerSeg(P, R, n, kb, hb, SEG_U6);
+  // where the walls left no room (a web pressed between her and the gullet's wall stays in the tube), it is smeared flat on her: no thicker
+  // than its gap, at the nodes and (round 11) along each segment (the drawn tube is straight between its node rings: where a segment still
+  // passes into her, its two rings are drawn down to the gap; inside her, to nothing)
+  if (near) { for (let k = 0; k < n; k++) { const o = k * 3, x = P[o], y = P[o + 1], z = P[o + 2]; if (x < hb[0] - 0.03 || y < hb[1] - 0.03 || z < hb[2] - 0.03 || x > hb[3] + 0.03 || y > hb[4] + 0.03 || z > hb[5] + 0.03) continue;
+      const g = bodySD(x, y, z) - 0.001; if (g < R[k]) R[k] = Math.max(0, g); }
+    for (let j = 0; j < n - 1; j++) { if (j === kb || (R[j] <= 0 && R[j + 1] <= 0)) continue; const o = j * 3;
+      for (const u of SEG_U6) { const x = P[o] + (P[o + 3] - P[o]) * u, y = P[o + 1] + (P[o + 4] - P[o + 1]) * u, z = P[o + 2] + (P[o + 5] - P[o + 2]) * u;
+        if (x < hb[0] - 0.03 || y < hb[1] - 0.03 || z < hb[2] - 0.03 || x > hb[3] + 0.03 || y > hb[4] + 0.03 || z > hb[5] + 0.03) continue;
+        const g = bodySD(x, y, z) - 0.001; if (g < R[j] + (R[j + 1] - R[j]) * u) { const c = Math.max(0, g); if (R[j] > c) R[j] = c; if (R[j + 1] > c) R[j + 1] = c; } } } }
   if (kb >= 0) { R[kb] = 0; R[kb + 1] = 0; }
 }
 /* the beads of a rope: on each broken tip (it swells for a moment after the snap, the tip's own blob) and its two drips */
@@ -13009,7 +13022,8 @@ function collidePoint(R3, k, rr, caps) {
   { const dx2 = x - LOG.x, dz2 = z - LOG.z, l = dx2 * side.x + dz2 * side.z;           // the log: a cylinder across the drag line
     if (Math.abs(l) < LOG_HALF) { const s = dx2 * away.x + dz2 * away.z, ey = y - 0.2, d = Math.hypot(s, ey), m = LOG_R + rr;
       if (d < m && d > 1e-6) { const s2 = s / d * m; x += away.x * (s2 - s); z += away.z * (s2 - s); y = 0.2 + ey / d * m; } } }
-  if (caps && !R3.skipCap[k]) for (const c of caps) {
+  const bx = caps && caps.box;   // (round 11: a point farther than rr outside her whole box is clear of every capsule (each lies in it with its full radius): skip them)
+  if (caps && !R3.skipCap[k] && !(bx && (x < bx[0] - rr - 1e-4 || y < bx[1] - rr - 1e-4 || z < bx[2] - rr - 1e-4 || x > bx[3] + rr + 1e-4 || y > bx[4] + rr + 1e-4 || z > bx[5] + rr + 1e-4))) for (const c of caps) {
     const abx = c[3] - c[0], aby = c[4] - c[1], abz = c[5] - c[2], l2 = abx * abx + aby * aby + abz * abz || 1e-6;
     const u = clamp(((x - c[0]) * abx + (y - c[1]) * aby + (z - c[2]) * abz) / l2, 0, 1);
     const qx = c[0] + abx * u, qy = c[1] + aby * u, qz = c[2] + abz * u, ex = x - qx, ey = y - qy, ez = z - qz, d = Math.hypot(ex, ey, ez), m = c[6] + rr;
@@ -13119,7 +13133,7 @@ function pushOffHer(p, margin) {
 /* capsules around her limbs: [ax, ay, az, bx, by, bz, radius]: her body proxy, a little inside its widest */
 function herCapsules() {
   if (!char.visible) return [];
-  if (BP.t !== null) { const C = []; for (let i = 0; i < BP.n; i++) { const o = i * 3; C.push([BP.a[o], BP.a[o + 1], BP.a[o + 2], BP.b[o], BP.b[o + 1], BP.b[o + 2], BP.r[i] * HER_K]); } return C; }
+  if (BP.t !== null) { const C = []; for (let i = 0; i < BP.n; i++) { const o = i * 3; C.push([BP.a[o], BP.a[o + 1], BP.a[o + 2], BP.b[o], BP.b[o + 1], BP.b[o + 2], BP.r[i] * HER_K]); } C.box = BP.box.slice(); return C; }   // (box: round 11, collidePoint's broad phase)
   const C = [], add = (a, b, r) => C.push([a.x, a.y, a.z, b.x, b.y, b.z, r]);
   for (const L of [R.legL, R.legR]) { add(wp(L.hp), wp(L.kn), 0.085); add(wp(L.kn), wp(L.ankle), 0.055); }
   for (const A of [R.armL, R.armR]) { add(wp(A.sh), wp(A.el), 0.048); add(wp(A.el), wp(A.hand), 0.038); }
@@ -14300,6 +14314,32 @@ function xrayFrame(t, P) {
   }
   return x.mode;
 }
+/* ===== 15c_cull.js ===== */
+/* ---------- round 11 (session "perf11"): the surface world is not drawn while the lens is sealed in the gut ----------
+   The world's merged meshes (envMat / ps1 world materials, userData.envKey: ruins, jungle, ground, ~300k triangles) have bounding spheres
+   tens of metres wide, so frustum culling kept them in every gut frame: their vertices were transformed (and their fragments depth-rejected
+   behind the walls) at every pass for nothing. While the lens is inside the gut below the throat, with no X-ray cut (a cut can open a view
+   out) and a directed or follow lens, nothing of them can show: they are taken off layer 0 (the lens's) for this frame's scene passes only
+   and put back right after. The shadow maps still see them (three r128 tests a caster's layers against the LENS's camera, not the shadow
+   camera's, and the world is what shades her from the lantern down there): shadowMap.render is wrapped to put them back on layer 0 while
+   it draws. Checked pixel for pixel: tools/cull_check.js renders each frame's state with and without them. */
+let CULL_LIST = null;
+const CULL = { on: true, hid: [], n: 0 };
+function worldSealed(t) {
+  if (!CULL.on || escapeAt !== null || !inGut(t) || XRU.uXMode.value !== 0) return false;
+  if (!(S.cam === "cine" || (S.cam === "free" && orbit.follow))) return false;
+  return cam.position.y < throatRing.position.y - 0.3;
+}
+function worldCullBegin(t) {
+  CULL.hid.length = 0; if (!worldSealed(t)) return 0;
+  if (!CULL_LIST) { CULL_LIST = []; scene.traverse((o) => { if (o.isMesh && o.material && [].concat(o.material).some((m) => m.userData && m.userData.envKey)) CULL_LIST.push(o); }); }
+  for (const o of CULL_LIST) if (o.visible && (o.layers.mask & 1)) { o.layers.disable(0); CULL.hid.push(o); }
+  CULL.n++; return CULL.hid.length;
+}
+function worldCullEnd() { for (const o of CULL.hid) o.layers.enable(0); CULL.hid.length = 0; }
+{ const sm0 = renderer.shadowMap.render.bind(renderer.shadowMap);
+  renderer.shadowMap.render = (lights, sc, c) => { const H = CULL.hid; if (!H.length) return sm0(lights, sc, c);
+    for (const o of H) o.layers.enable(0); try { sm0(lights, sc, c); } finally { for (const o of H) o.layers.disable(0); } }; }
 /* ===== 16_sky.js ===== */
 /* ---------- sky modes ----------
    dusk (default): a purple-pink sky dome with streaky lit clouds and a low sun behind the pyramid, warm key, violet fill,
@@ -15002,6 +15042,7 @@ function frameBody(now, force) {
   { const gap = Q.level === "high" ? 0 : Q.level === "medium" ? 30 : 46; if (force || !(now - (Q.shadowAt || 0) < gap)) { renderer.shadowMap.needsUpdate = true; Q.shadowAt = now; } }   // shadows refresh at 60/30/20 Hz of real time (it was every 2nd / 3rd FRAME: 15 Hz shadow steps, a flicker, on a 30 fps display)
   post.uniforms.time.value = real;
   const xrMode = xrayFrame(t, P);   // (15b: the storyboard's X-ray shots cut some walls away; uniforms only)
+  worldCullBegin(t);   // (15c: the surface world is not drawn while the lens is sealed in the gut; put back after the scene passes)
   renderer.setClearColor(clearCol, 1); renderer.setRenderTarget(rtColor); renderer.render(scene, cam);
   if (styleNeedsNormals()) {                                     // the normal pass only feeds the outline styles: skip a whole scene draw otherwise
     scene.overrideMaterial = normalMat; renderer.setClearColor(0x8080ff, 1); noOutline.visible = false;
@@ -15011,6 +15052,7 @@ function frameBody(now, force) {
     scene.fog = fogSave; scene.overrideMaterial = null; noOutline.visible = true;
     if (xrMode) { gullet.visible = xrVis[0]; stomach.visible = xrVis[1]; xrCaps.forEach((c, i) => { c.visible = xrVis[2][i]; }); }
   }
+  worldCullEnd();
   renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(rtOver); renderer.render(overlay, cam);
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
 
@@ -15084,6 +15126,7 @@ window.__st.audio = { selfTest: () => AU.selfTest(), probe: () => AU.probe(), cu
 window.__st.stepTo = (v) => { setT(v); playing = false; frameBody(performance.now(), true); };   // one whole frame at scene time v, synchronously (tools/cam_lens.js: what the very first frame after a cut shows)
 window.__st.dbg = { gpuWall: { GPW, read: gpwRead, on: () => GPW.on }, ROOTDBG, poolS, pool, fernGroups, logMesh, THREE, scene, cam, renderer, char, R, wp, pose, slowAt, FC, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, pump: { herM, pumpX, pumpQ, pumpLen, pumpGrip, pumpPush, pumpPushOff, pumpOn, ssWarp, ringAt, gulClampOff, cardRing, cardOff, gulSq, PUMP_MARKS, GUL_LEN, throatChew, sphChew, chewEnv, chewDrag, reliefSlack, reliefSt, chokeHush, THR_MK, CHEW_MK, CAR_M, pulseAt, pulseZone, pulseRing, pulseList, PULSE_HIT, stoShove }, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL, SHOTS_MODE, XRAY_ON, XRU, xrCaps, XR, xrSet, stagedShots,
   T: { T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SHOVE, T_BRACE, T_SLIP, T_VALVE, T_DUCT, T_POCKET, T_FOLDS, T_RELIEF, T_SLAM, T_CHOKE, T_UNCHOKE, T_CARDIA, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };
+window.__st.dbg.cull = { CULL, worldSealed, worldCullBegin, worldCullEnd, rtColor: () => rtColor };   // (round 11: tools/cull_check.js)
 window.__st.dbg.gut = { gulWall, gulF, stoWall, stoHold: stoHoldAt, stoSeal: STO_SL, strands, GF, glandMesh, dripMesh, gutStuff, bones, pool, stoWallAt, GUT_REST, mist, throatRing, cardiaRing, mawLid, gutInView, GUL_R, slv: { SLV, SLV_SM, SLV_AX, slvMesh, slvShell, SLV_GH, SLV_SQ, slvSI0: () => SLV_SI0, slvHood, SLV_HOOD, GUL_XL, GK, SLV_SKIP, bodySD } };   // tools/gut_check.js, tools/sleeve_check.js
 window.__st.dbg.world = { logTop, LOG, LOG_R, LOG_HALF, RIM, PIT, vines, whipVine, lantern, machete, grabTooth, pitGroup, petals, teethRings, heaveRing, logMesh, ground, herCapsules, wearAt, T_HATOFF, T_PACKOFF,
   T_ALL: { T_END, T_BLACK, T_AFTER, T_WALK, T_GEAR, T_SEE, T_KNEEL, T_POKE, T_BURST, T_FLEE, T_WHIP, T_LOG, T_TRIP, T_PRONE, T_SLASH, T_WRIST, T_WAIST, T_EDGE, T_HANG, T_ANCHOR, T_POP, T_DEEP, T_HAUL, T_YANK, T_TOOTH, T_BITE, T_BITEHIT, T_LUNGE, T_POV, T_SNAP, T_IN } };   // tools/clip_all.js
