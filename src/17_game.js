@@ -378,6 +378,7 @@ function frameBody(now, force) {
   { const gap = Q.level === "high" ? 0 : Q.level === "medium" ? 30 : 46; if (force || !(now - (Q.shadowAt || 0) < gap)) { renderer.shadowMap.needsUpdate = true; Q.shadowAt = now; } }   // shadows refresh at 60/30/20 Hz of real time (it was every 2nd / 3rd FRAME: 15 Hz shadow steps, a flicker, on a 30 fps display)
   post.uniforms.time.value = real;
   const xrMode = xrayFrame(t, P);   // (15b: the storyboard's X-ray shots cut some walls away; uniforms only)
+  worldCullBegin(t);   // (15c: the surface world is not drawn while the lens is sealed in the gut; put back after the scene passes)
   renderer.setClearColor(clearCol, 1); renderer.setRenderTarget(rtColor); renderer.render(scene, cam);
   if (styleNeedsNormals()) {                                     // the normal pass only feeds the outline styles: skip a whole scene draw otherwise
     scene.overrideMaterial = normalMat; renderer.setClearColor(0x8080ff, 1); noOutline.visible = false;
@@ -387,6 +388,7 @@ function frameBody(now, force) {
     scene.fog = fogSave; scene.overrideMaterial = null; noOutline.visible = true;
     if (xrMode) { gullet.visible = xrVis[0]; stomach.visible = xrVis[1]; xrCaps.forEach((c, i) => { c.visible = xrVis[2][i]; }); }
   }
+  worldCullEnd();
   renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(rtOver); renderer.render(overlay, cam);
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
 
@@ -462,6 +464,7 @@ window.__st.dbg = { gpuWall: { GPW, read: gpwRead, on: () => GPW.on }, ROOTDBG, 
   T: { T_SUB, T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SHOVE, T_BRACE, T_SLIP, T_VALVE, T_DUCT, T_POCKET, T_FOLDS, T_RELIEF, T_SLAM, T_CHOKE, T_UNCHOKE, T_CARDIA, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };
 window.__st.dbg.hz = { HZ, hzAt, HZ_AT, HZ_WAVES };
 window.__st.dbg.braids = { SEC, BR_LB, BR_DZ };   // (round 11: the braid chains, for scratch checks)
+window.__st.dbg.cull = { CULL, worldSealed, worldCullBegin, worldCullEnd, rtColor: () => rtColor };   // (round 11: tools/cull_check.js)
 window.__st.dbg.gut = { gulWall, gulF, stoWall, stoHold: stoHoldAt, stoSeal: STO_SL, strands, GF, glandMesh, dripMesh, gutStuff, bones, pool, stoWallAt, GUT_REST, mist, throatRing, cardiaRing, mawLid, gutInView, GUL_R, slv: { SLV, SLV_SM, SLV_AX, slvMesh, slvShell, SLV_GH, SLV_SQ, slvSI0: () => SLV_SI0, slvHood, SLV_HOOD, GUL_XL, GK, SLV_SKIP, bodySD } };   // tools/gut_check.js, tools/sleeve_check.js
 window.__st.dbg.world = { logTop, LOG, LOG_R, LOG_HALF, RIM, PIT, vines, whipVine, lantern, machete, grabTooth, pitGroup, petals, teethRings, heaveRing, logMesh, ground, herCapsules, wearAt, T_HATOFF, T_PACKOFF,
   T_ALL: { T_END, T_BLACK, T_AFTER, T_WALK, T_GEAR, T_SEE, T_KNEEL, T_POKE, T_BURST, T_FLEE, T_WHIP, T_LOG, T_TRIP, T_PRONE, T_SLASH, T_WRIST, T_WAIST, T_EDGE, T_HANG, T_ANCHOR, T_POP, T_DEEP, T_HAUL, T_YANK, T_TOOTH, T_BITE, T_BITEHIT, T_LUNGE, T_POV, T_SNAP, T_IN } };   // tools/clip_all.js

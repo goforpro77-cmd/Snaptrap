@@ -39,7 +39,8 @@ function collidePoint(R3, k, rr, caps) {
   { const dx2 = x - LOG.x, dz2 = z - LOG.z, l = dx2 * side.x + dz2 * side.z;           // the log: a cylinder across the drag line
     if (Math.abs(l) < LOG_HALF) { const s = dx2 * away.x + dz2 * away.z, ey = y - 0.2, d = Math.hypot(s, ey), m = LOG_R + rr;
       if (d < m && d > 1e-6) { const s2 = s / d * m; x += away.x * (s2 - s); z += away.z * (s2 - s); y = 0.2 + ey / d * m; } } }
-  if (caps && !R3.skipCap[k]) for (const c of caps) {
+  const bx = caps && caps.box;   // (round 11: a point farther than rr outside her whole box is clear of every capsule (each lies in it with its full radius): skip them)
+  if (caps && !R3.skipCap[k] && !(bx && (x < bx[0] - rr - 1e-4 || y < bx[1] - rr - 1e-4 || z < bx[2] - rr - 1e-4 || x > bx[3] + rr + 1e-4 || y > bx[4] + rr + 1e-4 || z > bx[5] + rr + 1e-4))) for (const c of caps) {
     const abx = c[3] - c[0], aby = c[4] - c[1], abz = c[5] - c[2], l2 = abx * abx + aby * aby + abz * abz || 1e-6;
     const u = clamp(((x - c[0]) * abx + (y - c[1]) * aby + (z - c[2]) * abz) / l2, 0, 1);
     const qx = c[0] + abx * u, qy = c[1] + aby * u, qz = c[2] + abz * u, ex = x - qx, ey = y - qy, ez = z - qz, d = Math.hypot(ex, ey, ez), m = c[6] + rr;
@@ -150,7 +151,7 @@ function pushOffHer(p, margin, k0 = HER_K) {
 /* capsules around her limbs: [ax, ay, az, bx, by, bz, radius]: her body proxy, a little inside its widest */
 function herCapsules() {
   if (!char.visible) return [];
-  if (BP.t !== null) { const C = []; for (let i = 0; i < BP.n; i++) { const o = i * 3; C.push([BP.a[o], BP.a[o + 1], BP.a[o + 2], BP.b[o], BP.b[o + 1], BP.b[o + 2], BP.r[i] * HER_K]); } return C; }
+  if (BP.t !== null) { const C = []; for (let i = 0; i < BP.n; i++) { const o = i * 3; C.push([BP.a[o], BP.a[o + 1], BP.a[o + 2], BP.b[o], BP.b[o + 1], BP.b[o + 2], BP.r[i] * HER_K]); } C.box = BP.box.slice(); return C; }   // (box: round 11, collidePoint's broad phase)
   const C = [], add = (a, b, r) => C.push([a.x, a.y, a.z, b.x, b.y, b.z, r]);
   for (const L of [R.legL, R.legR]) { add(wp(L.hp), wp(L.kn), 0.085); add(wp(L.kn), wp(L.ankle), 0.055); }
   for (const A of [R.armL, R.armR]) { add(wp(A.sh), wp(A.el), 0.048); add(wp(A.el), wp(A.hand), 0.038); }

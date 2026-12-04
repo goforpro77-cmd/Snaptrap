@@ -3,7 +3,7 @@
    window.__st.stepTo, the page's own loop stopped) and times every frame's CPU cost (real clock): the whole frame, and of it the strands
    (12b RPS.ms / simMs) and the tentacles (12c stats.ms). Reports p50 / p95 / max per --win s of scene time, and the --top worst frames with
    what they spent it on (a frame much dearer than its neighbours is a hitch: a first-use build, a cache fill, a shader compile, GC).
-   usage: node tools/frame_profile.js --html snaptrap.html [--models ps1] [--style color] [--fps 60] [--speed 0.75] [--win 5] [--top 15]
+   usage: node tools/frame_profile.js --html snaptrap.html [--models ps1] [--style color] [--quality low|high] [--fps 60] [--speed 0.75] [--win 5] [--top 15]
           [--t0 0] [--t1 T_END] [--json out.json]
    The headless GPU is SwiftShader (the draw is CPU too), so absolute numbers are high; compare builds on the same machine and load. */
 const { chromium } = require('playwright');
@@ -16,6 +16,7 @@ for (let i = 0; i < a.length; i++) opt[a[i].replace(/^--/, '')] = a[++i];
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: path.join(__dirname, 'vendor/three-r128.min.js'), contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
   if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
+  if (opt.quality) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-quality', m); } catch (e) {} }, opt.quality);   // (--quality low|high|auto, 17_game)
   if (opt.stopace) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-stopace', m); } catch (e) {} }, opt.stopace);   // (--stopace slow|classic: round 10)
   if (opt.shots) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-shots', m); } catch (e) {} }, opt.shots);   // (--shots story|classic, 14_camera)
   if (opt.xray) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-xray', m); } catch (e) {} }, opt.xray);   // (--xray on|off, 15b)
