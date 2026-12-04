@@ -35,7 +35,24 @@ function gripAt(t, left) {   // how closed each hand is: holding the machete / t
    An IK with its own twist weight (ik.tw >= w; the hang: its grip pops off in 0.07 s, and 180 deg of twist in four frames was a flip) is
    slerped by w and then twisted about the arm by what is left of d, x (tw - w) / (1 - w). */
 const D2R = Math.PI / 180, IKT_WIN = [[-150 * D2R, -180 * D2R], [-270 * D2R, -180 * D2R], [-120 * D2R, -360 * D2R]], _ikQs = new THREE.Quaternion(), _ikS = new THREE.Quaternion(), _ikT = new THREE.Quaternion(), _ikR = new THREE.Quaternion(), _ikA0 = new V(), _ikA1 = new V(), _ikDn = new V(0, -1, 0);
-function ikBlend(q, q0, w, left, t, tw) {                                // q: the IK solution (in, out); q0: the keyed shoulder; tw: the twist's own weight (optional)
+/* round 11 (sto11): in the stomach the right arm's d wanders right round (her hand hauled about by the tentacles) and crossed the window's
+   end at w ~ 0.75 (68.33: the slerp went the other way round, a 0.37 m hand snap). Within IKT_EDGE of either end of the window the result
+   is eased onto a swing-twist blend, the arm's direction swung by w and twisted whole (S_w Rot(a0, d) q0): the same arm whichever way d is
+   read, so the choice no longer jumps. Pure in t; before the stomach and away from the window's ends exactly as before */
+const IKT_EDGE = 0.7, _ikSt = new THREE.Quaternion(), _ikSw = new THREE.Quaternion(), _ikU = new THREE.Quaternion(), _ikB0 = new V(), _ikB1 = new V();
+function ikBlend(q, q0, w, left, t, tw) {
+  let b = 0;
+  if (t >= T_FALL && w < 1) {
+    _ikB0.copy(_ikDn).applyQuaternion(q0); _ikB1.copy(_ikDn).applyQuaternion(q); _ikSw.setFromUnitVectors(_ikB0, _ikB1);
+    _ikU.copy(q).multiply(_ikSt.copy(q0).invert()).premultiply(_ikSt.copy(_ikSw).invert());
+    const d = 2 * Math.atan2(_ikU.x * _ikB0.x + _ikU.y * _ikB0.y + _ikU.z * _ikB0.z, _ikU.w), lo = IKT_WIN[2][left ? 0 : 1], dw = ((d - lo) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) + lo;
+    b = 1 - sst(Math.min(dw - lo, lo + 2 * Math.PI - dw) / IKT_EDGE);
+    if (b > 0) { _ikU.identity().slerp(_ikSw, w); _ikSt.setFromAxisAngle(_ikB0, d).multiply(q0).premultiply(_ikU); }
+  }
+  ikBlendWin(q, q0, w, left, t, tw);
+  if (b > 0) q.slerp(_ikSt, b);
+}
+function ikBlendWin(q, q0, w, left, t, tw) {                             // q: the IK solution (in, out); q0: the keyed shoulder; tw: the twist's own weight (optional)
   _ikA0.copy(_ikDn).applyQuaternion(q0); _ikA1.copy(_ikDn).applyQuaternion(q);
   _ikS.setFromUnitVectors(_ikA0, _ikA1); _ikR.copy(q).multiply(_ikT.copy(q0).invert()).premultiply(_ikT.copy(_ikS).invert());   // S^-1 q q0^-1: the twist about a0
   const d = 2 * Math.atan2(_ikR.x * _ikA0.x + _ikR.y * _ikA0.y + _ikR.z * _ikA0.z, _ikR.w);   // (-2 pi, 2 pi]: which of q, -q this is

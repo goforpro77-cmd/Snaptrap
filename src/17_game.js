@@ -189,7 +189,7 @@ const CUES = [
   // going in bursts of bubbles, a muffled cry, the splash where her hand breaks the surface and is dragged back under
   ...STO_HEAVES.flatMap(([h, a], i) => [[h + 0.05, "creak", 0.7 + 0.3 * a], [h + 0.36, "thud", 0.35 * a], [h + 0.02, "cry", i % 4, "her"]]),
   ...STO_UHEAVES.flatMap(([h, a], i) => [[h + 0.1, "bubbles", Math.round(2 + 4 * a)], [h + 0.05, "creak", 0.5 * a], ...(i < 2 ? [[h, "cry", 1, "her"]] : [])]),
-  ...(STO_PACE ? [[STO_HB[0] + 0.24, "splash"], [STO_HB[1] - 0.22, "splash"], [STO_HB[1] - 0.2, "wetslap", 0.6]] : []),
+  ...(STO_PACE ? [[STO_HB[0] + 0.3, "splash"], [STO_HB[1] - 0.3, "splash"], [STO_HB[1] - 0.28, "wetslap", 0.6]] : []),
   [STO_PACE ? T_SUB + 0.05 : T_STILL, "under"], [tsto(T_STILL, 0.45), "bubbles", 6], [tsto(T_STILL, 1.1), "bubbles", 3], [tsto(T_STILL, 0.3), "creak", 0.5],
   // low stings under the big beats
   [T_BURST, "sting", 55], [T_SNAP, "sting", 41], [T_GULP, "sting", 49], [T_SLIP, "sting", 46], [T_VALVE, "sting", 44], [T_POCKET + 0.3, "sting", 52], [T_CHOKE, "sting", 39], [T_STAB, "sting", 58], [T_CLENCH, "sting", 37], [T_STILL, "sting", 33],

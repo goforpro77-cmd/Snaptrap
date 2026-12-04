@@ -1299,5 +1299,14 @@ The shot list is written up beat by beat in docs/STORYBOARD.md.
   wound turns thin 10-16 % as they cinch (a slow squeeze travelling round the coil) and the free span thins up to 20 % toward the coil.
 * **PS1 ear at 60.75**: the stomach clamp's spokes (`bodyRayExit`) had no `WALL_PAD` (only `bodyRayExitList` had), so the coarse PS1
   chords cut the ear tip (-6.4 mm). `bodyRayExit(..., from, pad)` takes a pad factor; 12a passes `STO_PAD` (1 on PS1).
-* Open: a right-hand snap at `T_STILL + 0.4` (both builds): the IK target is constant, the arm's IK flips its elbow between two answers
-  frame to frame (11_apply_pose `ikBlend`).
+* **The right-hand snap at `T_STILL + 0.4`** (0.37 m in a frame, both builds before): two causes. (1) 11_apply_pose `ikBlend`: in the
+  stomach the right arm's twist d wanders right round and crossed the window's end (IKT_WIN) at w ~ 0.75, so the slerp went the other
+  way; within `IKT_EDGE` (0.7 rad) of either end the result is now eased onto a swing-twist blend (`S_w Rot(a0, d) q0`), the same arm
+  whichever way d is read (`ikBlendWin` is the old function, unchanged). (2) 10b: the held arms' elbow hint lay 96 % along the reach
+  under the acid; where |hint . reach| > 0.5 it eases to elbow out and back. 65-70 s: no hand/elbow jump > 5 cm a frame except a 4-frame
+  elbow swing at 65.2 (6-8 cm, pre-existing) and the fight's end at `TNB.end` (in the dark).
+* **The surface feelers** (13_vines): a wind-up (back and rearing over the lip) then an accelerating strike; the coil is laid on her whole
+  proxy + its drawn radius (`pushOffHer(p, m, k0)`, k0 1; it sat inside the 0.82 proxy, up to 97 mm in); what is drawn (`R3.d`) follows the
+  rope with an acceleration cap (`VINE_AMAX` 400) and is pushed off her proxy; `__anim.ropes` returns the drawn points, `ropesOn` which are
+  live (tent_check no longer reads a feeler's first frame back as a 5000-9800 m/s2 jump). Worst 9851 -> 1025 m/s2; into her -97 -> -26 mm
+  (v1, the right ankle; the others clear).

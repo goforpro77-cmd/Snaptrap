@@ -57,9 +57,10 @@ const PAGE = `(() => {
           if (m < (r.oth ? r.oth[1] : 9)) r.oth = [k, m, wi + '/' + na + (Ta.rings.w[wi] > 0.5 ? 'W' : '') + ' ' + wj + '/' + nb + (Tb.rings.w[wj] > 0.5 ? 'W' : '')]; } }
     }
     const ropes = window.__anim && window.__anim.ropes ? window.__anim.ropes() : [];
+    const ron = window.__anim && window.__anim.ropesOn ? window.__anim.ropesOn() : null;   // (a hidden feeler is not measured: its first frame back read as a 5000-9800 m/s2 jump)
     const vis = (D.vines || []).map((v) => v.visible !== false);
     if (D.char.visible && !(TE && Object.keys(r.T).length)) { r.V = [];
-      ropes.forEach((P, vi) => { const n = P.length / 3; if (!P.some((x, i) => i % 3 === 1 && Math.abs(x) < 1e3)) return; const key = 'v' + vi, pr = prev.get(key), C = Float32Array.from(P);
+      ropes.forEach((P, vi) => { const n = P.length / 3; if (!P.some((x, i) => i % 3 === 1 && Math.abs(x) < 1e3) || (ron && !ron[vi])) return; const key = 'v' + vi, pr = prev.get(key), C = Float32Array.from(P);
         let A = [], J = 0, kap = 0, her = 9; const Acc = new Float32Array(n * 3);
         if (pr && pr.p2) for (let j = 1; j < n; j++) { const q = j * 3; for (let c = 0; c < 3; c++) Acc[q + c] = (C[q + c] - 2 * pr.p[q + c] + pr.p2[q + c]) / (dtd * dtd); A.push(Math.hypot(Acc[q], Acc[q + 1], Acc[q + 2]));
           if (pr.acc) J = Math.max(J, Math.hypot(Acc[q] - pr.acc[q], Acc[q + 1] - pr.acc[q + 1], Acc[q + 2] - pr.acc[q + 2]) / dtd); }
