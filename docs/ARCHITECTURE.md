@@ -1299,8 +1299,8 @@ also warms the chamber's light (`gutLight`) toward the glow's red and dims it by
 e.g. 16b's VHS gel, is the base). PS1: a 32 px-wide-per-figure atlas, nearest-filtered, hard-edged with a 2x2 Bayer threshold.
 
 **The beat** (`hzAt(t)`, pure in scene time, every anchor through `tsto`):
-* hint: two faint glows slide across the wall behind a figure (`HZ_WAVES`: in the pounding, the hanged one in the dome; after the stab,
-  the caver and the screamer) with a faint moan (03_audio `FX.walls` at g 0.45);
+* hint: two faint glows slide across the wall behind a figure (`HZ_WAVES`: in the pounding, the caver and the screamer; after the stab,
+  the hanged one in the dome; each aimed where the directed lens looks then) with a faint moan (03_audio `FX.walls` at g 0.45);
 * reveal: `tsto(T_STAB, 0.95 .. 1.5)` the wall lights up from behind and holds to `tsto(T_STAB, 2.45)`; the shot "In the walls"
   (14_camera, new, `tsto(T_STAB, 1.4)`: from the chamber's middle over her shoulder onto the screamer and the caver, creeping in), then
   "Bones (her face)" moved to `tsto(T_STAB, 2.1)` (her reaction); `FX.walls` (a muffled chorus of throats swelling under the flesh and a sub);

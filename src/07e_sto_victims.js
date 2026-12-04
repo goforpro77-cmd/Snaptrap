@@ -7,7 +7,8 @@
    wall is lit from behind (HZ.glow: a pulse of the creature's own glow through the membrane, warm blood-orange, veins dark against it) they
    stand out as dark shapes with a soft scattered halo, like something pressed against a lamp-lit membrane from the far side.
    The beat (hzAt(t), pure in scene time, so seek-safe):
-     hint     two faint glows sweep across the wall behind her while she pounds and after the stab (HZ_WAVES): a shape there, then gone
+     hint     two faint glows sweep across the wall behind her while she pounds (the caver, the screamer) and after the stab (the hanged one,
+              up in the dome) (HZ_WAVES): a shape there, then gone
      reveal   in the quiet after the stab the wall lights up from behind (tsto(T_STAB, 0.95 .. 1.5)) and holds: the shot of the wall and her
               face (14_camera "In the walls", "Bones (her face)"), the moan (03_audio FX.walls)
      clench   the glow sinks to a throb that swells with each crushing wave (stoWave, 10b, read only); the figures slump a little as it heaves
@@ -152,7 +153,7 @@ function hzPatch(sh) {
   Object.defineProperty(stomachMat, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => f() + "|hz"; }, set: k.set });
   stomachMat.needsUpdate = true; }
 /* the hints: [time, from (unit dir), to, peak]: a glow slides across behind a figure over ~0.9 s (classic seconds through tsto) */
-const HZ_WAVES = [[tsto(T_POUND, 0.85), [0.35, 0.95, -0.2], [-0.15, 0.75, -0.65], 0.55], [tsto(T_STAB, 0.45), [-0.95, 0.5, 0.2], [-0.55, 0.2, -0.82], 0.5]];
+const HZ_WAVES = [[tsto(T_POUND, 0.85), [-0.97, 0.3, -0.05], [-0.55, 0.1, -0.85], 0.5], [tsto(T_STAB, 0.45), [0.55, 0.8, -0.25], [-0.25, 0.75, -0.62], 0.5]];   // (aimed where the directed lens looks then: the caver and the screamer, then the hanged one)
 const HZ_REV0 = tsto(T_STAB, 0.95), HZ_REV1 = tsto(T_STAB, 1.5), HZ_HOLD = tsto(T_STAB, 2.45), HZ_LOW = tsto(T_CLENCH, 0.6);
 const _hzA = new V(), _hzB = new V();
 /* pure in scene time: { glow, sil, slump, wave: [dir, cos width, strength] } */
