@@ -168,6 +168,16 @@ const AU = (() => {
       if (stun) { const f = stun.frequency; f.cancelScheduledValues(t); f.setValueAtTime(20000, t); f.exponentialRampToValueAtTime(240, t + 0.04); f.setValueAtTime(240, t + 0.5); f.exponentialRampToValueAtTime(20000, t + 2.6); }   // her ears shut ...
       const o = ctx.createOscillator(); o.frequency.value = 3720; const o2 = ctx.createOscillator(); o2.frequency.value = 3745; const gn = ctx.createGain(); env(gn, t + 0.05, 0.12, 0.045, 2.9);   // ... and ring
       o.connect(gn); o2.connect(gn); gn.connect(bus.ear); o.start(t); o2.start(t); o.stop(t + 3.2); o2.stop(t + 3.2); },
+    // round 11 (07e): the shapes in the wall. A muffled chorus of throats (formant-filtered saws a semitone or less apart) swelling up
+    // under the flesh as the wall lights from behind, a low sub under it; `g` < 1 is the faint hint (one or two voices, short)
+    walls: (t, g = 1) => { const n = g < 0.7 ? 2 : 5, len = g < 0.7 ? 1.4 : 3.2, lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900; lp.Q.value = 0.5;
+      const gn = ctx.createGain(); env(gn, t, len * 0.35, 0.16 * g, len); lp.connect(gn); out(gn);
+      for (let i = 0; i < n; i++) { const f0 = [196, 207.6, 233, 185, 277][i], o = ctx.createOscillator(); o.type = "sawtooth";
+        o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * (1.02 + 0.02 * hash(i, 121)), t + len * 0.4); o.frequency.exponentialRampToValueAtTime(f0 * 0.82, t + len);   // a moan that sags
+        const vb = ctx.createOscillator(); vb.frequency.value = 4.5 + 1.7 * hash(i, 122); const vg = ctx.createGain(); vg.gain.value = f0 * 0.02; vb.connect(vg); vg.connect(o.frequency);
+        for (const [ff, q, a] of [[600, 5, 1], [1000, 7, 0.45]]) { const b = ctx.createBiquadFilter(); b.type = "bandpass"; b.frequency.value = ff * (0.9 + 0.2 * hash(i, 123)); b.Q.value = q; const bg = ctx.createGain(); bg.gain.value = a / n; o.connect(b); b.connect(bg); bg.connect(lp); }
+        const st = t + 0.12 * i * hash(i, 124); o.start(st); vb.start(st); o.stop(t + len + 0.2); vb.stop(t + len + 0.2); }
+      tone(t, { f: 36, f1: 31, a: len * 0.4, d: len * 0.7, g: 0.35 * g }); noise(t, { f: 300, q: 1.5, type: "lowpass", a: len * 0.4, d: len * 0.6, g: 0.12 * g, rate: 0.4 }); },
     clench: (t) => { tone(t, { f: 60, f1: 28, type: "triangle", a: 0.3, d: 2.6, g: 0.5, dist: 2 }); noise(t, { f: 260, q: 2, type: "lowpass", a: 0.4, d: 2.4, g: 0.5 }); },
   };
   function fire(name, ...args) { if (!ctx || !S.sound) return; try { FX[name](now() + 0.01, ...args); } catch (e) {} }

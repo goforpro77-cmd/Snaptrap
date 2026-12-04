@@ -22,6 +22,7 @@ suffix to slot between existing ones (e.g. `08a_physics.js` runs after `08_chara
 | 09_props.js, 10_pose.js, 10a_layer.js, 13_vines.js | props, pose keyframes, foot/hand/look layer + leg IK, the grabbing feelers (verlet ropes, still called vines), particles | animation |
 | 10b_stomach_pose.js, 12c_tentacles.js | the stomach fight: her body against the tentacles (a post-pass hooked onto `pose`; beats in `TNB`, roots in `TN_DIRS`), and the six tentacles themselves (PBD ropes hooked onto `gutAnim`; `window.__tent` for tests) | animation / creature |
 | 14_camera.js, 17_game.js | shots, game loop, HUD | lead |
+| 07e_sto_victims.js | round 11: the earlier victims' silhouettes inside the stomach wall (a layer on `stomachMat`: atlas `HZ.tex`, frames `HZ_AT`, the beat `hzAt(t)` / `hzFrame(t)`) | creature / look |
 | 16b_vhs80.js | the VHS '80s style's scene side: colour-gel lights, slime switch, sweat, tracking event, the PLAY OSD | look |
 | 15b_xray.js | X-ray views (round 9): cutaway cone / bounded section plane on the gut wall materials (uniforms `XRU`, `xrayFrame(t, P)`), the cap shell, the earth backdrop; toggle localStorage `snaptrap-xray` | lead |
 | 16c_dread.js | the dread pass: crash-zooms / dutch tilts / handheld drift (`dreadCam`), the veins on the creature's heart, the light dying as the rings close, her lamp's stutter (`dreadLight`), the earlier victims' remains in the side chambers (`dreadRemains`) | lead |
@@ -1278,3 +1279,32 @@ The shot list is written up beat by beat in docs/STORYBOARD.md.
 * Tools: clip_check, motion_sheets, cam_lens, gut_check, wave_check, contact_check, flash_check, frame_profile take `--stopace
   slow|classic`; seek_test the env `SNAPTRAP_STOPACE`. gut_check's default times, pulse_check's and ring_check's default windows were
   moved through the same map (slow pace; pass --times / --t0 --t1 for classic).
+
+## Round 11 (session "horror11"): the earlier victims in the stomach wall
+
+**What it is** (07e_sto_victims.js). Five earlier victims are embedded in the stomach's thin wall: three explorers (the screamer with her hat
+hanging off by its cord and a bedroll; the hanged one, upside down, a lantern still in one hand; the curled one with a rope coil and a pick),
+a caver (helmet lamp, canteen) reaching out across the wall, and a long-necked frilled grazer twisted round on itself. All original, all
+clothed outlines and gear, no anatomy, no gore. They are **not geometry**: `hzPatch` wraps the stomach material's composed hook (the same
+pattern as 15b's `xrHook`; the X-ray wraps it in turn) and reads a painted atlas (`HZ.tex`, 5 tiles of 1.2 x 2 m; R = a soft core, G = a
+wide scattered halo) through each figure's own tangent frame on the wall's **rest** ellipsoid. The rest point is rebuilt from the mesh's
+`uv` (three's SphereGeometry: u = longitude, v = latitude), so a figure is glued to the flesh it is painted on: it rides every wave, the
+wrap and the clench exactly, can never clip, and costs nothing on the CPU. `HZ_AT` places them (unit direction from `STO`, size, roll,
+mirror); the screamer is where her head's forward axis meets the wall in the quiet.
+
+**Lighting**: unlit they are a faint darker blotch (10-15 % darker diffuse). Lit from behind (`uHzGlow`: the creature's own glow through
+the membrane, centred on `uHzSpot` behind the screamer and the caver) the flesh transmits its own colour times `uHzCol` (blood-orange;
+veins dark against it, `uVein`), the rest of the diffuse drops 30 %, and the figures block it: dark cores with a soft halo. `hzFrame`
+also warms the chamber's light (`gutLight`) toward the glow's red and dims it by up to 30 % while it is up (the colour it found there,
+e.g. 16b's VHS gel, is the base). PS1: a 32 px-wide-per-figure atlas, nearest-filtered, hard-edged with a 2x2 Bayer threshold.
+
+**The beat** (`hzAt(t)`, pure in scene time, every anchor through `tsto`):
+* hint: two faint glows slide across the wall behind a figure (`HZ_WAVES`: in the pounding, the hanged one in the dome; after the stab,
+  the caver and the screamer) with a faint moan (03_audio `FX.walls` at g 0.45);
+* reveal: `tsto(T_STAB, 0.95 .. 1.5)` the wall lights up from behind and holds to `tsto(T_STAB, 2.45)`; the shot "In the walls"
+  (14_camera, new, `tsto(T_STAB, 1.4)`: from the chamber's middle over her shoulder onto the screamer and the caver, creeping in), then
+  "Bones (her face)" moved to `tsto(T_STAB, 2.1)` (her reaction); `FX.walls` (a muffled chorus of throats swelling under the flesh and a sub);
+* clench: the glow sinks to 45 % and swells with each crushing wave (`stoWave` x `stoCrushEnv`, 10b, read only); the figures slump up to 3.5 %
+  of a tile (~7 cm) as it heaves;
+* fade: the glow is gone over `T_RISE .. tsto(T_RISE, 1.4)` and the shapes sink into the dark by `tsto(T_STILL, -0.15)`.
+The film's length is unchanged. `window.__st.dbg.hz` = { HZ, hzAt, HZ_AT, HZ_WAVES }.
