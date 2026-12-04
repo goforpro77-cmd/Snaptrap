@@ -12773,7 +12773,8 @@ const GPW = { req: GPW_REQ, on: false, why: "", live: false, ms: 0, RG: 2 * GUL_
   }
   GPW.rk = new Float32Array(RC * CC); GPW.col = new Float32Array(RC * CC * 4); GPW.ex = new Float32Array(RG * CG); GPW.row = new Float32Array(RG * 4); GPW.px = new Float32Array(RG * CG * 4);
 }
-const GPW_DEF = "#define RG " + GPW.RG.toFixed(1) + "\n#define CG " + GPW.CG.toFixed(1) + "\n#define PER " + (GPW.CG - 1).toFixed(1) + "\n#define RC " + (GUL_SEGF + 1).toFixed(1) + "\n#define CC " + (GUL_RADF + 1).toFixed(1) + "\n";
+const GPW_TENT = 0.06;   // (round 11: the wrap never draws the wall more than this in under the 45-degree cone of her push: a hand reaching out gets a dome, not a tent one spoke wide)
+const GPW_DEF = "#define TENT " + GPW_TENT.toFixed(3) + "\n#define RG " + GPW.RG.toFixed(1) + "\n#define CG " + GPW.CG.toFixed(1) + "\n#define PER " + (GPW.CG - 1).toFixed(1) + "\n#define RC " + (GUL_SEGF + 1).toFixed(1) + "\n#define CC " + (GUL_RADF + 1).toFixed(1) + "\n";
 const GPW_S = GPW_DEF + "uniform sampler2D tS; uniform float uS, uDr;\nvec4 S(float j, float i) { j = mod(j + PER, PER); i = clamp(i, 0.0, RG - 1.0); return texture2D(tS, (vec2(j, i) + 0.5) / vec2(CG, RG)); }\n";
 // setup: rho = max(goal, E); E; Ed = E (dilated next); the goal K
 const GPW_SETUP = GPW_DEF + `uniform sampler2D tRK, tEx;
@@ -12794,7 +12795,7 @@ void main() { vec2 q = floor(gl_FragCoord.xy); float j = q.x, i = q.y; vec4 c = 
 const GPW_REL = GPW_S + `uniform sampler2D tRow; uniform float uFloor, uInit;
 void main() { vec2 q = floor(gl_FragCoord.xy); float j = q.x, i = q.y; vec4 c = S(j, i);
   float K = c.w, E = c.y, Ed = c.z; vec4 rw = texture2D(tRow, vec2(0.5, (i + 0.5) / RG)); float w = rw.x, g = rw.y;
-  float B = max(K, Ed), H = E > 0.0 ? E + g : max(Ed + g, K * uFloor), rt = mix(B, min(B, H), w);
+  float B = max(K, Ed), H = E > 0.0 ? max(E + g, Ed - TENT) : max(Ed + g, K * uFloor), rt = mix(B, min(B, H), w);
   float infl = max(w, 1.0 - smoothstep(0.0, 0.03, K - Ed)), wt = mix(16.0, E > 0.0 ? 1.0 : 0.35, infl);
   if (uInit > 0.5) { gl_FragColor = vec4(max(E, rt), E, Ed, K); return; }   // (the first pass: start from the target, not the open goal)
   float dc = max(c.x, 0.04) * 6.2831853 / PER, kc = clamp((uDr * uDr) / (dc * dc), 0.25, 4.0);
@@ -12848,6 +12849,7 @@ void main() {
   float fi = -1.0;
   if (ib >= 0.0) { float pa = dot(p - frm(0.0, ib).xyz, frm(1.0, ib).xyz);
     for (int k = 1; k <= 4; k++) { float i = ib + float(k), pb = dot(p - frm(0.0, i).xyz, frm(1.0, i).xyz); if (pa >= 0.0 && pb < 0.0) { fi = i - 1.0 + pa / (pa - pb); break; } pa = pb; } }
+  if (fi < 0.0 && uA + uN >= RG) { float pe = dot(p - frm(0.0, RG - 1.0).xyz, frm(1.0, RG - 1.0).xyz); if (pe >= 0.0 && pe < 0.4) fi = RG - 1.0; }   // (past the gullet's end, in the cardia's neck: her hand reaching on through it takes the last ring, as the CPU wall's capsules did)
   if (fi < 0.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); vRho = 0.0; vCS = vec2(0.0); return; }
   float i0 = floor(fi), s = fi - i0;
   vec3 c = mix(frm(0.0, i0).xyz, frm(0.0, i0 + 1.0).xyz, s), tn = normalize(mix(frm(1.0, i0).xyz, frm(1.0, i0 + 1.0).xyz, s));
@@ -12862,7 +12864,7 @@ void main() {
   gl_Position = vec4(x / ((PER + 1.0) * SC) * 2.0 - 1.0, y / (RG * SR) * 2.0 - 1.0, 1.0 - 2.0 * clamp(rho, 0.0, 0.999), 1.0);
 }`;
 const GPW_RAST_FS = `varying float vRho; varying vec2 vCS;
-void main() { if (dot(vCS, vCS) < 0.25) discard;
+void main() { if (dot(vCS, vCS) < 0.25 || vRho > CAP) discard;   // (past CAP: nothing of hers is that far out; a stray vertex)
   float th = atan(vCS.y, vCS.x), tc = (gl_FragCoord.x / SC - 0.5) / PER * 6.2831853, d = mod(th - tc + 9.42477796, 6.2831853) - 3.14159265;
   if (abs(d) > 0.3) discard;
   gl_FragColor = vec4(vRho, 0.0, 0.0, 1.0); }`;
@@ -12879,7 +12881,7 @@ void main() { vec2 q = floor(gl_FragCoord.xy); float j = mod(q.x, PER), i = q.y,
   vec3 c = texture2D(tCen, vec2(0.5, (i + 0.5) / RG)).xyz, dir = texture2D(tDir, (q + 0.5) / vec2(CG, RG)).xyz, tn = texture2D(tCen, vec2(0.5, (min(i + 1.0, RG - 1.0) + 0.5) / RG)).xyz - texture2D(tCen, vec2(0.5, (max(i - 1.0, 0.0) + 0.5) / RG)).xyz;
   tn = normalize(tn);
   if (i >= uRa && i <= uRb) for (int k = 0; k < 4; k++) { if (uHa[k].w <= 0.0) continue; for (int f = 0; f <= 4; f++) { vec3 sp = mix(uHa[k].xyz, uHb[k].xyz, float(f) * 0.25) - c; float al = dot(sp, tn), R = uHa[k].w + uHb[k].w;
-    if (abs(al) > uDr + R) continue; vec3 v = sp - al * tn; float tc = dot(v, dir), h2 = R * R - (dot(v, v) - tc * tc); if (h2 > 0.0 && tc > 0.0 && dot(v, v) < 1.0) m = max(m, tc + sqrt(h2)); } }
+    if (abs(al) > uDr + R && !(i > RG - 1.5 && al > 0.0 && al < 0.4)) continue; vec3 v = sp - al * tn; float tc = dot(v, dir), h2 = R * R - (dot(v, v) - tc * tc); if (h2 > 0.0 && tc > 0.0 && tc - sqrt(h2) < CAP) m = max(m, tc + sqrt(h2)); } }
   gl_FragColor = vec4(m, 0.0, 0.0, 1.0); }`;
 function gpwRastBuild() {
   const RG = GPW.RG, CG = GPW.CG, PER = CG - 1, D = GPW.dir, C = GPW.cen, T = GPW.tan, F = new Float32Array(RG * 16);
@@ -12889,7 +12891,7 @@ function gpwRastBuild() {
   GPW.tFrm = gpuTex(F, 4, RG);
   GPW.rtH = new THREE.WebGLRenderTarget(CG * GPW_SC, RG * GPW_SR, { type: THREE.FloatType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, stencilBuffer: false, generateMipmaps: false });
   GPW.rtE = gpuRT(CG, RG);
-  const def = GPW_DEF + "#define SC " + GPW_SC.toFixed(1) + "\n#define SR " + GPW_SR.toFixed(1) + "\n#define SCI " + GPW_SC + "\n#define SRI " + GPW_SR + "\n#define NCAP " + GPW_NCAP + "\n";
+  const def = GPW_DEF + "#define SC " + GPW_SC.toFixed(1) + "\n#define SR " + GPW_SR.toFixed(1) + "\n#define SCI " + GPW_SC + "\n#define SRI " + GPW_SR + "\n#define NCAP " + GPW_NCAP + "\n#define CAP " + (GUL_R + 0.8).toFixed(3) + "\n";
   GPW.mRast = new THREE.ShaderMaterial({ vertexShader: def + GPW_RAST_VS, fragmentShader: def + GPW_RAST_FS, side: THREE.DoubleSide, depthTest: true, depthWrite: true, blending: THREE.NoBlending,
     uniforms: { tFrm: { value: GPW.tFrm }, uA: { value: 0 }, uN: { value: 0 }, uBr: { value: 0 }, uNC: { value: 0 }, uCa: { value: new Float32Array(GPW_NCAP * 4) }, uCb: { value: new Float32Array(GPW_NCAP * 4) } } });
   GPW.mRastN = GPW.mRast.clone(); GPW.mRastN.uniforms = GPW.mRast.uniforms; GPW.mRast.skinning = true;   // (two: three r128 keeps one program per material whatever the mesh, so a skinned and an unskinned mesh cannot share it)
