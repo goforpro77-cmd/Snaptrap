@@ -5796,6 +5796,43 @@ function p1Finish(B) {
     if (!decal) { const k = lerp(0.68, 1.08, sn.y * 0.5 + 0.5); B.col[i * 3] *= k; B.col[i * 3 + 1] *= k; B.col[i * 3 + 2] *= k; } }
 }
 window.__p1 = P1;   // look-dev hook: the atlas canvas (P1.cv), its rects, the face decals
+/* ===== 08eb_braids.js ===== */
+/* ---------- braids (v33.2): two long plaits from the nape down her back, both model sets ----------
+   Each is a chain of BR_N bones off the head (R.braids[0] left, [1] right), hanging straight down in the bind pose; 11a swings them as
+   secondary chains (gravity, the gullet's core, the stomach's wall, her back and the pack). The plait: a tube whose radius pulses three
+   lobes to a turn with the centre swaying across them (the crossing strands), a dark tie near the end and a short flared tuft. */
+const BR_N = 6, BR_LB = 0.058, BR_R = 0.019, BR_DZ = -0.022;   // (each bone a little back: they lie off her shoulder blades)
+R.braids = [-1, 1].map((s) => {
+  const root = mkBone(R.head, 0, 0, 0, "braid"); root.position.copy(bpos(R.head).add(new V(s * 0.055, 0.075, -0.098)).sub(bpos(R.head)));
+  const chain = [root]; for (let i = 1; i < BR_N; i++) chain.push(mkBone(chain[i - 1], 0, -BR_LB, BR_DZ, "braid"));
+  chain.forEach((b) => { b.userData.s = s; }); return chain;
+});
+char.updateMatrixWorld(true);
+const BR_TOT = BR_LB * BR_N + 0.03;
+function braidRing(L) {   // radius and sideways sway at length L along a braid (m)
+  const taper = 1 - 0.35 * sm(0.05, BR_TOT - 0.05, L), tie = BR_TOT - 0.045, ph = L / 0.026 * Math.PI;
+  let r = BR_R * taper * (0.86 + 0.24 * Math.abs(Math.sin(ph)));
+  if (L > tie - 0.008 && L < tie + 0.008) r = BR_R * 0.55;                // the tie
+  else if (L >= tie + 0.008) r = BR_R * (0.55 + 0.5 * sm(tie + 0.008, BR_TOT - 0.01, L)) * (1 - sm(BR_TOT - 0.012, BR_TOT, L) * 0.6);   // the tuft
+  return { r, sway: L < tie - 0.008 ? 0.0035 * Math.sin(ph + 0.5 * Math.PI) : 0 };
+}
+const braidW = (chain, p0, p) => { const x = (p0.y - p.y) / BR_LB, w = [[R.head, clamp(0.5 - x, 0, 1)]]; chain.forEach((b, i) => w.push([b, Math.max(0, 1 - Math.abs(x - (i + 0.5)))])); if (x > BR_N - 0.5) w.push([chain[BR_N - 1], 1]); return w; };
+for (const chain of R.braids) {
+  const p0 = bpos(chain[0]);
+  if (!LOOK.ps1) {
+    const tie = BR_TOT - 0.045;
+    loft("skin", "hair", { n: 64, seg: 10, capS: 2, capE: 3, ref: new V(0, 0, -1),
+      ring: (s) => { const L = lerp(-0.01, BR_TOT, s), b = braidRing(L); return { c: p0.clone().add(new V(b.sway, -L, L / BR_LB * BR_DZ)), rx: b.r, rz: b.r * 0.9 }; },
+      w: (p) => braidW(chain, p0, p),
+      col: (p) => { const L = p0.y - p.y; return Math.abs(L - tie) < 0.009 ? [0.42, 0.24, 0.16] : cMixc([0.92, 0.8, 0.6], [1.04, 1.0, 0.92], 0.5 + 0.5 * Math.sin(L / 0.026 * Math.PI)); },
+      uv: (s, a) => [a, clamp(s, 0, 0.995)] });
+  } else {
+    const Ls = []; for (let L = -0.01; L <= BR_TOT + 1e-6; L += 0.013) Ls.push(L);
+    p1cTube({ rect: "hair", seg: 5, capE: { v: 1, push: 0.01 },
+      rings: Ls.map((L) => { const b = braidRing(L); return { c: p0.clone().add(new V(b.sway, -L, L / BR_LB * BR_DZ)), rx: b.r * 1.15, rz: b.r * 1.05, v: clamp(L / BR_TOT, 0, 1) }; }),
+      w: (p) => braidW(chain, p0, p) });
+  }
+}
 /* ===== 08f_char_build.js ===== */
 /* ---------- build the meshes: one per (target, material) buffer that the body / head / gear chunks filled (either model set) ---------- */
 {
@@ -8069,6 +8106,19 @@ function secTargets(c, dst) {
   for (const b of [R.coatF, R.coatB]) secChain([b], s3([0, -0.06, 0.015]), { stiff: [0.14], damp: 0.08, grav: 2, maxAng: 0.6 });
   secChain([R.hatAnchor], s3([0, 0.12, 0]), { stiff: [0.4], damp: 0.14, grav: 0, maxAng: 0.25 });
   secChain([R.packAnchor], s3([0, -0.3, -0.06]), { stiff: [0.18], damp: 0.08, grav: 2.5, maxAng: 0.45 });
+  for (const b of R.braids) { const c = secChain(b, s3([0, -BR_LB, BR_DZ]), { stiff: [0.15, 0.03, 0.02, 0.015, 0.01, 0.01], damp: 0.1, grav: 12, maxAng: 2.0 }); c.gut = 1; c.braid = 1; }   // (v33.2: the braids)
+}
+/* the braids rest on her back and on the pack, never in them: her proxy (signed distance, pushed out along its gradient) and the pack's box */
+const BRD = { inv: new THREE.Matrix4(), pack: false }, _brq = new V();
+function braidPrep() { BRD.pack = R.pack.parent === R.packAnchor && R.pack.visible !== false; if (BRD.pack) BRD.inv.copy(R.packAnchor.matrixWorld).invert(); }
+function braidPush(x) {
+  const m = BR_R + 0.015, d = bodySD(x.x, x.y, x.z) - m;
+  if (d < 0 && d > -0.12) { const e = 0.004, gx = bodySD(x.x + e, x.y, x.z) - bodySD(x.x - e, x.y, x.z), gy = bodySD(x.x, x.y + e, x.z) - bodySD(x.x, x.y - e, x.z), gz = bodySD(x.x, x.y, x.z + e) - bodySD(x.x, x.y, x.z - e), gl = Math.hypot(gx, gy, gz);
+    if (gl > 1e-6) { x.x -= gx / gl * d; x.y -= gy / gl * d; x.z -= gz / gl * d; } }
+  if (BRD.pack) { _brq.copy(x).applyMatrix4(BRD.inv); const hx = 0.165 + m, hy = 0.18 + m, hz = 0.1 + m, cx = 0, cy = -0.175, cz = -0.1;
+    const px = hx - Math.abs(_brq.x - cx), py = hy - Math.abs(_brq.y - cy), pz = hz - Math.abs(_brq.z - cz);
+    if (px > 0 && py > 0 && pz > 0) { if (_brq.y - cy > hy - 0.04 && py < pz) _brq.y += py; else _brq.z = cz - hz;   // (over the top, else down its back face: they drape over the pack)
+      x.copy(_brq.applyMatrix4(R.packAnchor.matrixWorld)); } }
 }
 /* bones only the springs move: their analytic pose is their rest pose, restored before every solve so the springs never chase themselves */
 const SEC_REST = [R.hatAnchor, R.packAnchor, R.pouch, R.strapTab, ...R.bandanaTails]; SEC_REST.forEach((b) => { b.userData.rest0 = b.quaternion.clone(); });
@@ -8082,6 +8132,7 @@ function secondaryMotion(tt, main, P) {
   SECG.on = escapeAt === null && tt > T_GULP + 0.3 && tt < T_FALL - 0.05; SECG.t = tt;
   if (SECG.on) { const s = herS(tt), tn = gulletCurve.getTangentAt(s); SECG.sq = 0.12 * gulSq(tt); SECG.wet = clamp(WEAR.wet, 0, 1); SECG.kick = 0.004 * gulJolt(tt); SECG.dx = -tn.x; SECG.dy = -tn.y; SECG.dz = -tn.z; }
   SECG.soak = escapeAt === null && tt > T_FALL - 0.15 && tt < T_BLACK + 0.2 ? sm(T_FALL - 0.15, T_FALL + 0.25, tt) : 0;   /* (from the drop, not the splash: freed of the tube's core at T_FALL, the wet tail whipped out through the gullet's mouth) */   // in the stomach the tail and hair are soaked: heavy, held to the pose (they whipped through the clenching wall)
+  braidPrep();
   for (const c of SEC.chains) {
     const n = c.bones.length;
     if (reset || !c.ok) {   // seek: snap to the pose, then pre-roll half a second against the still pose so sag and settle are already there
@@ -8111,6 +8162,7 @@ function secStep(c, steps, h) {
       } else if (c.gut && SECG.soak > 0 && SECG.t > T_FALL + 0.3) {         // the stomach (round 10): kept 8 cm inside the chamber's wall (the PS1 tail went 8 mm through its floor in the slow pace's wrestle)
         _sv2.subVectors(x, STO); const r = _sv2.length(); if (r > 1e-4) { const rw = stoWallAt(_sv2, SECG.t, _sw3).distanceTo(STO) - 0.08; if (r > rw) x.copy(STO).addScaledVector(_sv2, rw / r); }
       }
+      if (c.braid) braidPush(x);
     }
     for (let i = 1; i <= n; i++) { const d = _sv2.subVectors(c.X[i], c.X[i - 1]), l = d.length() || 1e-6; c.X[i].copy(c.X[i - 1]).addScaledVector(d, c.len[i] / l); }
   }

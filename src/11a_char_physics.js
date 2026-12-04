@@ -33,6 +33,19 @@ function secTargets(c, dst) {
   for (const b of [R.coatF, R.coatB]) secChain([b], s3([0, -0.06, 0.015]), { stiff: [0.14], damp: 0.08, grav: 2, maxAng: 0.6 });
   secChain([R.hatAnchor], s3([0, 0.12, 0]), { stiff: [0.4], damp: 0.14, grav: 0, maxAng: 0.25 });
   secChain([R.packAnchor], s3([0, -0.3, -0.06]), { stiff: [0.18], damp: 0.08, grav: 2.5, maxAng: 0.45 });
+  for (const b of R.braids) { const c = secChain(b, s3([0, -BR_LB, BR_DZ]), { stiff: [0.15, 0.03, 0.02, 0.015, 0.01, 0.01], damp: 0.1, grav: 12, maxAng: 2.0 }); c.gut = 1; c.braid = 1; }   // (v33.2: the braids)
+}
+/* the braids rest on her back and on the pack, never in them: her proxy (signed distance, pushed out along its gradient) and the pack's box */
+const BRD = { inv: new THREE.Matrix4(), pack: false }, _brq = new V();
+function braidPrep() { BRD.pack = R.pack.parent === R.packAnchor && R.pack.visible !== false; if (BRD.pack) BRD.inv.copy(R.packAnchor.matrixWorld).invert(); }
+function braidPush(x) {
+  const m = BR_R + 0.015, d = bodySD(x.x, x.y, x.z) - m;
+  if (d < 0 && d > -0.12) { const e = 0.004, gx = bodySD(x.x + e, x.y, x.z) - bodySD(x.x - e, x.y, x.z), gy = bodySD(x.x, x.y + e, x.z) - bodySD(x.x, x.y - e, x.z), gz = bodySD(x.x, x.y, x.z + e) - bodySD(x.x, x.y, x.z - e), gl = Math.hypot(gx, gy, gz);
+    if (gl > 1e-6) { x.x -= gx / gl * d; x.y -= gy / gl * d; x.z -= gz / gl * d; } }
+  if (BRD.pack) { _brq.copy(x).applyMatrix4(BRD.inv); const hx = 0.165 + m, hy = 0.18 + m, hz = 0.1 + m, cx = 0, cy = -0.175, cz = -0.1;
+    const px = hx - Math.abs(_brq.x - cx), py = hy - Math.abs(_brq.y - cy), pz = hz - Math.abs(_brq.z - cz);
+    if (px > 0 && py > 0 && pz > 0) { if (_brq.y - cy > hy - 0.04 && py < pz) _brq.y += py; else _brq.z = cz - hz;   // (over the top, else down its back face: they drape over the pack)
+      x.copy(_brq.applyMatrix4(R.packAnchor.matrixWorld)); } }
 }
 /* bones only the springs move: their analytic pose is their rest pose, restored before every solve so the springs never chase themselves */
 const SEC_REST = [R.hatAnchor, R.packAnchor, R.pouch, R.strapTab, ...R.bandanaTails]; SEC_REST.forEach((b) => { b.userData.rest0 = b.quaternion.clone(); });
@@ -46,6 +59,7 @@ function secondaryMotion(tt, main, P) {
   SECG.on = escapeAt === null && tt > T_GULP + 0.3 && tt < T_FALL - 0.05; SECG.t = tt;
   if (SECG.on) { const s = herS(tt), tn = gulletCurve.getTangentAt(s); SECG.sq = 0.12 * gulSq(tt); SECG.wet = clamp(WEAR.wet, 0, 1); SECG.kick = 0.004 * gulJolt(tt); SECG.dx = -tn.x; SECG.dy = -tn.y; SECG.dz = -tn.z; }
   SECG.soak = escapeAt === null && tt > T_FALL - 0.15 && tt < T_BLACK + 0.2 ? sm(T_FALL - 0.15, T_FALL + 0.25, tt) : 0;   /* (from the drop, not the splash: freed of the tube's core at T_FALL, the wet tail whipped out through the gullet's mouth) */   // in the stomach the tail and hair are soaked: heavy, held to the pose (they whipped through the clenching wall)
+  braidPrep();
   for (const c of SEC.chains) {
     const n = c.bones.length;
     if (reset || !c.ok) {   // seek: snap to the pose, then pre-roll half a second against the still pose so sag and settle are already there
@@ -75,6 +89,7 @@ function secStep(c, steps, h) {
       } else if (c.gut && SECG.soak > 0 && SECG.t > T_FALL + 0.3) {         // the stomach (round 10): kept 8 cm inside the chamber's wall (the PS1 tail went 8 mm through its floor in the slow pace's wrestle)
         _sv2.subVectors(x, STO); const r = _sv2.length(); if (r > 1e-4) { const rw = stoWallAt(_sv2, SECG.t, _sw3).distanceTo(STO) - 0.08; if (r > rw) x.copy(STO).addScaledVector(_sv2, rw / r); }
       }
+      if (c.braid) braidPush(x);
     }
     for (let i = 1; i <= n; i++) { const d = _sv2.subVectors(c.X[i], c.X[i - 1]), l = d.length() || 1e-6; c.X[i].copy(c.X[i - 1]).addScaledVector(d, c.len[i] / l); }
   }
