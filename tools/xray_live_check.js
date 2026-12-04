@@ -1,6 +1,6 @@
-/* Live X-ray (round 10): screenshots off / flash / section from three lenses. usage (from tools/): node xray_live_check.js OUTDIR [ps1] */
+/* Live X-ray (round 10): screenshots off / flash / section from three lenses. usage (from tools/): node xray_live_check.js OUTDIR [ps1|detailed] [html] */
 const { chromium } = require('playwright'); const path = require('path');
-const OUT = process.argv[2], MODELS = process.argv[3] || null;
+const OUT = process.argv[2], MODELS = process.argv[3] && process.argv[3] !== 'detailed' ? process.argv[3] : null, HTML = process.argv[4] || path.resolve(__dirname, '../snaptrap.html');   // ([html]: round 11)
 const VIEWS = [
   ['gul_side', 33, `const h=D.pose(33).hip.clone(); return [h.clone().addScaledVector(D.side,1.6).add(new D.THREE.Vector3(0,0.3,0)), h];`],
   ['gul_above', 33, `const h=D.pose(33).hip.clone(); return [new D.THREE.Vector3(h.x+1.5,1.6,h.z+1.5), h];`],
@@ -13,7 +13,7 @@ const VIEWS = [
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: path.join(__dirname, 'vendor/three-r128.min.js'), contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
   if (MODELS) await p.addInitScript((m) => { localStorage.setItem('snaptrap-models', m); }, MODELS);
-  await p.goto('file://' + path.resolve(__dirname, '../snaptrap.html'), { waitUntil: 'domcontentloaded', timeout: 240000 });
+  await p.goto('file://' + path.resolve(HTML), { waitUntil: 'domcontentloaded', timeout: 240000 });
   await p.waitForFunction(() => window.__st && window.__st.dbg, null, { timeout: 240000 }); await p.waitForTimeout(800);
   await p.evaluate(`(() => { const s = window.__st; s.start('director'); document.querySelectorAll('details.panel').forEach((d) => d.open = false); document.body.classList.add('clean', 'nohud'); })()`);
   for (const [name, t, code] of VIEWS) for (const m of ['off', 'flash', 'section']) {
