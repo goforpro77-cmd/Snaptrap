@@ -72,8 +72,8 @@ function secStep(c, steps, h) {
       if (SECG.on && (gw > 0 || c.gut)) {                                  // the walls: knocked back up the tube on a blow, kept inside the clamped core
         const kk = SECG.kick * i / n; x.x += SECG.dx * kk; x.y += SECG.dy * kk; x.z += SECG.dz * kk;
         const d = gutDepth(x.x, x.y, x.z, SECG.t) - 0.025 - SECG.sq; if (d < 0) x.addScaledVector(GD.n, -d);
-      } else if (c.gut && SECG.soak > 0 && SECG.t > T_FALL + 0.3) {         // the stomach (round 10): kept 4 cm inside the chamber's wall (the PS1 tail went 8 mm through its floor in the slow pace's wrestle)
-        _sv2.subVectors(x, STO); const r = _sv2.length(); if (r > 1e-4) { const rw = stoWallAt(_sv2, SECG.t, _sw3).distanceTo(STO) - 0.04; if (r > rw) x.copy(STO).addScaledVector(_sv2, rw / r); }
+      } else if (c.gut && SECG.soak > 0 && SECG.t > T_FALL + 0.3) {         // the stomach (round 10): kept 8 cm inside the chamber's wall (the PS1 tail went 8 mm through its floor in the slow pace's wrestle)
+        _sv2.subVectors(x, STO); const r = _sv2.length(); if (r > 1e-4) { const rw = stoWallAt(_sv2, SECG.t, _sw3).distanceTo(STO) - 0.08; if (r > rw) x.copy(STO).addScaledVector(_sv2, rw / r); }
       }
     }
     for (let i = 1; i <= n; i++) { const d = _sv2.subVectors(c.X[i], c.X[i - 1]), l = d.length() || 1e-6; c.X[i].copy(c.X[i - 1]).addScaledVector(d, c.len[i] / l); }
