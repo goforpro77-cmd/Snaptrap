@@ -75,6 +75,132 @@ void main() { vec2 q = floor(gl_FragCoord.xy); float j = q.x, i = q.y; vec4 c = 
   gl_FragColor = vec4(max(c.x, E), E, max(c.z, E), c.w); }`;
 const GPW_TOL = 0.003, GPW_EB_N = 4;
 const GPW_DIL_S = [4, 2, 1, 1], GPW_REL_S = [4, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1];   // (strides: the far reach first; with the GPW_EB_N bound passes an even count in all, so the solve ends in rtA)
+
+/* ---------- round 11 (session "gpu11"): her DRAWN surface rasterised onto the spokes (replaces the CPU splat of her samples) ----------
+   Her meshes (skinned on the GPU as they are drawn) are drawn once more, with one override material, into a float target laid out as the
+   spoke grid supersampled (GPW_SC per spoke round the tube, GPW_SR per row down it): each vertex finds the row whose plane is just behind
+   it (the rows round herM; nearest crossing wins: the coil's other run) and its angle round that row's spokes; x = the angle, y = the
+   fractional row, depth = 1 - 2 rho: the depth test keeps, per texel, her OUTERMOST surface on that spoke - her surface itself, not padded
+   samples (+ a margin by the capsule nearest the vertex: trunk/legs GPW_TMG, limbs/gear + 8 mm, tail + 15 mm, face + GPW_FACE).
+   The angle wraps: three draws (cut at 0, cut at pi, and that one shifted a turn), a fragment whose interpolated (cos, sin) disagrees with
+   its column (a triangle across that draw's cut) is discarded. A reduce pass (GPW_RED) takes per spoke the most of the texels between
+   its two neighbours, both ways (a point between two spokes / rows lifts both: the chords and the row's linear span between them still
+   clear it), x cos of the angle to the spoke, and the hands' and thumbs' capsules as hard exits (thin fingers can fall between texels).
+   No CPU work but the row window; stateless (a pure function of her pose), so as seek-safe as before. */
+const GPW_RAST = true, GPW_SC = 2, GPW_SR = 4, GPW_WIN = 1.6, GPW_NCAP = 40, GPW_HANDS = ["handL", "handR", "thumbL", "thumbR"], GPW_HMG = MAW_LO ? 0.006 : 0.004;
+const GPW_RAST_VS = `#include <common>
+#include <skinning_pars_vertex>
+uniform sampler2D tFrm; uniform float uA, uN, uBr, uNC; uniform vec4 uCa[NCAP], uCb[NCAP];
+varying float vRho; varying vec2 vCS;
+vec4 frm(float k, float i) { return texture2D(tFrm, vec2((k + 0.5) / 4.0, (i + 0.5) / RG)); }
+void main() {
+#include <skinbase_vertex>
+#include <begin_vertex>
+#include <skinning_vertex>
+  vec4 w4 = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+  w4 = instanceMatrix * w4;
+#endif
+  vec3 p = (modelMatrix * w4).xyz;
+  // coarse (every 4th row: the planes of a few rows are near parallel), the nearest crossing; then the row within it
+  float best = 1e9, ib = -1.0, plP = 0.0; vec3 cP = vec3(0.0);
+  for (int k = 0; k < 80; k++) { float i = uA + 4.0 * float(k); if (i > uA + uN - 1.0) break; vec4 c = frm(0.0, i); float pl = dot(p - c.xyz, frm(1.0, i).xyz);
+    if (k > 0 && plP >= 0.0 && pl < 0.0) { float d = min(distance(p, cP), distance(p, c.xyz)); if (d < best) { best = d; ib = i - 4.0; } }
+    plP = pl; cP = c.xyz; }
+  float fi = -1.0;
+  if (ib >= 0.0) { float pa = dot(p - frm(0.0, ib).xyz, frm(1.0, ib).xyz);
+    for (int k = 1; k <= 4; k++) { float i = ib + float(k), pb = dot(p - frm(0.0, i).xyz, frm(1.0, i).xyz); if (pa >= 0.0 && pb < 0.0) { fi = i - 1.0 + pa / (pa - pb); break; } pa = pb; } }
+  if (fi < 0.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); vRho = 0.0; vCS = vec2(0.0); return; }
+  float i0 = floor(fi), s = fi - i0;
+  vec3 c = mix(frm(0.0, i0).xyz, frm(0.0, i0 + 1.0).xyz, s), tn = normalize(mix(frm(1.0, i0).xyz, frm(1.0, i0 + 1.0).xyz, s));
+  vec3 e = mix(frm(2.0, i0).xyz, frm(2.0, i0 + 1.0).xyz, s), b = mix(frm(3.0, i0).xyz, frm(3.0, i0 + 1.0).xyz, s);
+  vec3 v = p - c; v -= dot(v, tn) * tn; float rho = length(v), th = atan(dot(v, b), dot(v, e));
+  if (uBr < 0.5) { if (th < 0.0) th += 6.2831853; } else if (uBr > 1.5) th += 6.2831853;
+  float mg = 0.0, dm = 1e9;
+  for (int k = 0; k < NCAP; k++) { if (float(k) >= uNC) break; vec3 a = uCa[k].xyz, ab = uCb[k].xyz - a; float l2 = dot(ab, ab), q = l2 > 1e-9 ? clamp(dot(p - a, ab) / l2, 0.0, 1.0) : 0.0;
+    float d = distance(p, a + q * ab) - uCa[k].w; if (d < dm) { dm = d; mg = uCb[k].w; } }
+  rho += mg; vRho = rho; vCS = vec2(cos(th), sin(th));
+  float x = (th / 6.2831853 * PER + 0.5) * SC, y = (fi + 0.5) * SR;
+  gl_Position = vec4(x / ((PER + 1.0) * SC) * 2.0 - 1.0, y / (RG * SR) * 2.0 - 1.0, 1.0 - 2.0 * clamp(rho, 0.0, 0.999), 1.0);
+}`;
+const GPW_RAST_FS = `varying float vRho; varying vec2 vCS;
+void main() { if (dot(vCS, vCS) < 0.25) discard;
+  float th = atan(vCS.y, vCS.x), tc = (gl_FragCoord.x / SC - 0.5) / PER * 6.2831853, d = mod(th - tc + 9.42477796, 6.2831853) - 3.14159265;
+  if (abs(d) > 0.3) discard;
+  gl_FragColor = vec4(vRho, 0.0, 0.0, 1.0); }`;
+const GPW_RED = `uniform sampler2D tH, tDir, tCen; uniform vec4 uHa[4], uHb[4]; uniform float uDr, uRa, uRb;
+float px(float x, float y) { return texture2D(tH, (vec2(x, y) + 0.5) / vec2((PER + 1.0) * SC, RG * SR)).r; }
+float blk(float j, float y0, float y1) { float m = 0.0;   // spoke j's texels (and its twin a turn on), rows y0..y1
+  for (int a = 0; a < 2 * SRI; a++) { float y = y0 + float(a); if (y > y1) break; if (y < 0.0 || y >= RG * SR) continue;
+    for (int b = 0; b < SCI; b++) { m = max(m, px(j * SC + float(b), y)); if (j < 1.0) m = max(m, px(PER * SC + float(b), y)); } }
+  return m; }
+void main() { vec2 q = floor(gl_FragCoord.xy); float j = mod(q.x, PER), i = q.y, m = 0.0;
+  // the texels whose row lies between rows i - 1 and i + 1 (a point anywhere between two rows lifts both; texel row y holds rows (y + 0.5) / SR - 0.5)
+  float ya = (i - 0.5) * SR, yb = ya + 2.0 * SR - 1.0;
+  for (int d = -2; d <= 2; d++) { float jd = mod(j + float(d) + PER, PER), ad = max(0.0, abs(float(d)) - 0.5) * 6.2831853 / PER;
+    m = max(m, blk(jd, ya, yb) * cos(ad)); }
+  // the hands' capsules: a hard exit along this spoke (each sphere along the capsule taken as if it lay in the row's plane within a row of it)
+  vec3 c = texture2D(tCen, vec2(0.5, (i + 0.5) / RG)).xyz, dir = texture2D(tDir, (q + 0.5) / vec2(CG, RG)).xyz, tn = texture2D(tCen, vec2(0.5, (min(i + 1.0, RG - 1.0) + 0.5) / RG)).xyz - texture2D(tCen, vec2(0.5, (max(i - 1.0, 0.0) + 0.5) / RG)).xyz;
+  tn = normalize(tn);
+  if (i >= uRa && i <= uRb) for (int k = 0; k < 4; k++) { if (uHa[k].w <= 0.0) continue; for (int f = 0; f <= 4; f++) { vec3 sp = mix(uHa[k].xyz, uHb[k].xyz, float(f) * 0.25) - c; float al = dot(sp, tn), R = uHa[k].w + uHb[k].w;
+    if (abs(al) > uDr + R) continue; vec3 v = sp - al * tn; float tc = dot(v, dir), h2 = R * R - (dot(v, v) - tc * tc); if (h2 > 0.0 && tc > 0.0 && dot(v, v) < 1.0) m = max(m, tc + sqrt(h2)); } }
+  gl_FragColor = vec4(m, 0.0, 0.0, 1.0); }`;
+function gpwRastBuild() {
+  const RG = GPW.RG, CG = GPW.CG, PER = CG - 1, D = GPW.dir, C = GPW.cen, T = GPW.tan, F = new Float32Array(RG * 16);
+  for (let I = 0; I < RG; I++) { const o = I * CG * 4, ex = D[o], ey = D[o + 1], ez = D[o + 2], fx = D[o + 4], fy = D[o + 5], fz = D[o + 6], tx = T[I * 3], ty = T[I * 3 + 1], tz = T[I * 3 + 2];
+    let bx = ty * ez - tz * ey, by = tz * ex - tx * ez, bz = tx * ey - ty * ex; if (fx * bx + fy * by + fz * bz < 0) { bx = -bx; by = -by; bz = -bz; }   // (which way round the spokes run: as gpwSplat)
+    F.set([C[I * 4], C[I * 4 + 1], C[I * 4 + 2], 1, tx, ty, tz, 0, ex, ey, ez, 0, bx, by, bz, 0], I * 16); }
+  GPW.tFrm = gpuTex(F, 4, RG);
+  GPW.rtH = new THREE.WebGLRenderTarget(CG * GPW_SC, RG * GPW_SR, { type: THREE.FloatType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, stencilBuffer: false, generateMipmaps: false });
+  GPW.rtE = gpuRT(CG, RG);
+  const def = GPW_DEF + "#define SC " + GPW_SC.toFixed(1) + "\n#define SR " + GPW_SR.toFixed(1) + "\n#define SCI " + GPW_SC + "\n#define SRI " + GPW_SR + "\n#define NCAP " + GPW_NCAP + "\n";
+  GPW.mRast = new THREE.ShaderMaterial({ vertexShader: def + GPW_RAST_VS, fragmentShader: def + GPW_RAST_FS, side: THREE.DoubleSide, depthTest: true, depthWrite: true, blending: THREE.NoBlending,
+    uniforms: { tFrm: { value: GPW.tFrm }, uA: { value: 0 }, uN: { value: 0 }, uBr: { value: 0 }, uNC: { value: 0 }, uCa: { value: new Float32Array(GPW_NCAP * 4) }, uCb: { value: new Float32Array(GPW_NCAP * 4) } } });
+  GPW.mRastN = GPW.mRast.clone(); GPW.mRastN.uniforms = GPW.mRast.uniforms; GPW.mRast.skinning = true;   // (two: three r128 keeps one program per material whatever the mesh, so a skinned and an unskinned mesh cannot share it)
+  GPW.mRed = gpuPass(def + GPW_RED, { tH: { value: GPW.rtH.texture }, tDir: { value: GPW.tDir }, tCen: { value: GPW.tCen }, uHa: { value: new Float32Array(16) }, uHb: { value: new Float32Array(16) }, uDr: { value: GUL_LEN / (RG - 1) }, uRa: { value: 0 }, uRb: { value: -1 } });
+  GPW.rScene = new THREE.Scene(); GPW.rScene.autoUpdate = false; GPW.rScene.overrideMaterial = GPW.mRast;
+  GPW.rSceneN = new THREE.Scene(); GPW.rSceneN.autoUpdate = false; GPW.rSceneN.overrideMaterial = GPW.mRastN; GPW.lsS = []; GPW.lsN = [];
+  GPW.rCam = new THREE.OrthographicCamera(-1e4, 1e4, 1e4, -1e4, -1e4, 1e4);   // (nothing culled: the shader places every vertex itself)
+  GPW.ccol = new THREE.Color();
+}
+function gpwClear(rt) { const prev = renderer.getRenderTarget(), ca0 = renderer.getClearAlpha(); renderer.getClearColor(GPW.ccol); renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(true, true, false); renderer.setClearColor(GPW.ccol, ca0); renderer.setRenderTarget(prev); }
+// per capsule: the margin her surface keeps from the wall (by which part of her the vertex is nearest)
+function gpwCapMargin(nm) {
+  if (GPW_FACEP.has(nm)) return GPW_TMG + GPW_FACE;
+  if (nm.startsWith("tail")) return GPW_TMG + 0.015;
+  if (/^(hips|chest|pouch|neck|thigh|shin)/.test(nm)) return GPW_TMG;
+  return GPW_TMG + 0.008;
+}
+/* the rows she spans (her capsules' ends, +- their radius), the window the shader searches, and her capsules for the margins */
+function gpwRaster(t) {
+  GPW.ra = 1; GPW.rb = 0;
+  if (!(gutS.body && t >= T_IN - 0.3 && t < T_FALL + 0.1) || BP.t === null) { gpwClear(GPW.rtE); return false; }
+  const RG = GPW.RG, CG = GPW.CG, dr = GUL_LEN / (RG - 1), hm = herM(t), a = Math.max(0, Math.floor((hm - GPW_WIN) / dr)), b = Math.min(RG - 1, Math.ceil((hm + GPW_WIN) / dr)), C = GPW.cen, T = GPW.tan;
+  const rowOf = (x, y, z) => { let best = 1e9, fi = -1;
+    for (let i = a; i < b; i++) { const p0 = (x - C[i * 4]) * T[i * 3] + (y - C[i * 4 + 1]) * T[i * 3 + 1] + (z - C[i * 4 + 2]) * T[i * 3 + 2], p1 = (x - C[i * 4 + 4]) * T[i * 3 + 3] + (y - C[i * 4 + 5]) * T[i * 3 + 4] + (z - C[i * 4 + 6]) * T[i * 3 + 5];
+      if (p0 >= 0 && p1 < 0) { const d = hyp3(x - C[i * 4], y - C[i * 4 + 1], z - C[i * 4 + 2]); if (d < best) { best = d; fi = i; } } }
+    return fi; };
+  const A = BP.a, B = BP.b, Rr = BP.r, ca = GPW.mRast.uniforms.uCa.value, cb = GPW.mRast.uniforms.uCb.value, nc = Math.min(GPW_NCAP, BP.n); let r0 = RG, r1 = -1;
+  for (let k = 0; k < nc; k++) { const o = k * 3; ca.set([A[o], A[o + 1], A[o + 2], Rr[k]], k * 4); cb.set([B[o], B[o + 1], B[o + 2], gpwCapMargin(BP.part[k])], k * 4);
+    const ext = Math.ceil((Rr[k] + 0.03) / dr) + 1;
+    for (const P of [A, B]) { const i = rowOf(P[o], P[o + 1], P[o + 2]); if (i < 0) continue; r0 = Math.min(r0, i - ext); r1 = Math.max(r1, i + 1 + ext); } }
+  if (r1 < 0) { gpwClear(GPW.rtE); return false; }
+  GPW.ra = Math.max(0, r0); GPW.rb = Math.min(RG - 1, r1);
+  const hu = GPW.mRed.uniforms, ha = hu.uHa.value, hb = hu.uHb.value; ha.fill(0); hb.fill(0); hu.uRa.value = GPW.ra; hu.uRb.value = GPW.rb;
+  GPW_HANDS.forEach((nm, q) => { const k = BP.part.indexOf(nm); if (k < 0) return; const o = k * 3; ha.set([A[o], A[o + 1], A[o + 2], BP.r[k]], q * 4); hb.set([B[o], B[o + 1], B[o + 2], GPW_HMG], q * 4); });
+  const u = GPW.mRast.uniforms; u.uA.value = a; u.uN.value = b - a + 1; u.uNC.value = nc;
+  // draw her (her own meshes, as they stand; nothing reparented: the scene only lends its children list)
+  const prev = renderer.getRenderTarget(), ac = renderer.autoClear, sh = renderer.shadowMap.autoUpdate, ca0 = renderer.getClearAlpha(); renderer.getClearColor(GPW.ccol);
+  renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(GPW.rtH); renderer.setClearColor(0x000000, 0); renderer.clear(true, true, false);
+  const LS = GPW.lsS, LN = GPW.lsN; LS.length = LN.length = 0;
+  char.traverse((m) => { if (!m.isMesh) return; for (let q = m; q && q !== char; q = q.parent) if (!q.visible) return; (m.isSkinnedMesh ? LS : LN).push(m); });
+  GPW.rScene.children = LS; GPW.rSceneN.children = LN;   // (her meshes themselves, already placed: nothing reparented, the scenes only lend their children lists)
+  for (let br = 0; br < 3; br++) { u.uBr.value = br; GPC_RENDER(GPW.rScene, GPW.rCam); GPC_RENDER(GPW.rSceneN, GPW.rCam); }
+  GPW.rScene.children = []; GPW.rSceneN.children = [];
+  renderer.setClearColor(GPW.ccol, ca0); renderer.setRenderTarget(prev); renderer.autoClear = ac; renderer.shadowMap.autoUpdate = sh;
+  gpuRun(GPW.mRed, GPW.rtE);
+  return true;
+}
 function gpwBuild() {
   const RG = GPW.RG, CG = GPW.CG, RC = GUL_SEGF + 1, CC = GUL_RADF + 1;
   GPW.rtA = gpuRT(CG, RG); GPW.rtB = gpuRT(CG, RG);
@@ -101,6 +227,7 @@ function gpwBuild() {
   const d = Object.getOwnPropertyDescriptor(mat, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(mat, "customProgramCacheKey");
   Object.defineProperty(mat, "onBeforeCompile", { configurable: true, get: () => { const f = d.get(); return (sh, r) => { gpwPatch(sh, gu); f(sh, r); }; }, set: d.set });
   Object.defineProperty(mat, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => "gpw|" + f(); }, set: k.set });
+  if (GPW_RAST) { gpwRastBuild(); GPW.mSetup.uniforms.tEx.value = GPW.mEB.uniforms.tEx.value = GPW.rtE.texture; }
   GPW.gu = gu; GPW.mat = mat; GPW.mesh = new THREE.Mesh(geo, mat); GPW.mesh.receiveShadow = true; GPW.mesh.visible = false; GPW.mesh.name = "gpuGullet"; gullet.add(GPW.mesh);
 }
 function gpwPatch(sh, gu) {
@@ -164,7 +291,7 @@ function gpwRows(t) {
   if (GPW.rb < GPW.ra) return;
   const near = gutS.body && t >= T_IN - 0.3, wrap0 = near ? lerp(gulWrap(t), 1, pulseZone(t)) * (1 - slvGulOn(t)) : 0; if (wrap0 <= 0) return;
   const pzW = near ? pulseZone(t) : 0, pR = pzW > 0 ? pulseAt(t) : null, pAll = pR ? 0.45 * pR.e * pR.s : 0, cp = GUT_REST.lens || cam.position, dr = GUL_LEN / (RG - 1);
-  GPW_HAS.fill(0); for (let r = GPW.ra; r <= GPW.rb; r++) { let h = 0; for (let j = 0; j < CG; j++) if (EX[r * CG + j] > 0) { h = 1; break; } GPW_HAS[r] = h; }
+  GPW_HAS.fill(0); if (GPW_RAST) GPW_HAS.fill(1, GPW.ra, GPW.rb + 1); else for (let r = GPW.ra; r <= GPW.rb; r++) { let h = 0; for (let j = 0; j < CG; j++) if (EX[r * CG + j] > 0) { h = 1; break; } GPW_HAS[r] = h; }
   for (let I = Math.max(0, GPW.ra - 12); I <= Math.min(RG - 1, GPW.rb + 12); I++) {
     let m = 0; for (let d = -12; d <= 12; d++) { const q = I + d; if (q >= 0 && q < RG && GPW_HAS[q]) m = Math.max(m, 1 - sst((Math.abs(d) - 2) / 10)); }
     if (m <= 0) continue; const um = I * dr, dc = hyp3(C[I * 4] - cp.x, C[I * 4 + 1] - cp.y, C[I * 4 + 2] - cp.z);
@@ -181,11 +308,11 @@ function gpwShow(on) {
 function gpwFrame(t) {
   const act = GPW.on && gullet.visible && t > T_GULP - 0.7 && t < T_FALL + 0.6;
   gpwShow(act); if (!act) return;
-  const t0 = performance.now(), m = GPW.mat, g = gutMat;
+  gpwSync(); const t0 = performance.now(), m = GPW.mat, g = gutMat;
   m.color.copy(g.color); m.specular.copy(g.specular); m.shininess = g.shininess; m.emissive.copy(g.emissive); m.bumpScale = g.bumpScale; m.map = g.map; m.bumpMap = g.bumpMap;   // (the styles retint the CPU wall's material)
   GPW.rk.set(GUL_RK); GPW.tRK.needsUpdate = true;
   { const ca = gullet.geometry.attributes.color.array, CO = GPW.col; for (let v = 0, n = ca.length / 3; v < n; v++) { CO[v * 4] = ca[v * 3]; CO[v * 4 + 1] = ca[v * 3 + 1]; CO[v * 4 + 2] = ca[v * 3 + 2]; CO[v * 4 + 3] = 1; } GPW.tCol.needsUpdate = true; }
-  const t1 = performance.now(); gpwSplat(t); GPW.tEx.needsUpdate = true; gpwRows(t); GPW.tRow.needsUpdate = true; const t2 = performance.now();
+  const t1 = performance.now(); if (GPW_RAST) gpwRaster(t); else { gpwSplat(t); GPW.tEx.needsUpdate = true; } gpwRows(t); GPW.tRow.needsUpdate = true; const t2 = performance.now();
   let src = GPW.rtA, dst = GPW.rtB;
   gpuRun(GPW.mSetup, src);
   const step = (mt, s) => { mt.uniforms.tS.value = src.texture; mt.uniforms.uS.value = s; gpuRun(mt, dst); const x = src; src = dst; dst = x; };
@@ -195,25 +322,44 @@ function gpwFrame(t) {
   for (const s of GPW_REL_S) step(GPW.mRel, s);
   GPW.fin = src; GPW.gu.gpuS.value = src.texture;   // (the draw reads the last target written)
   const t3 = performance.now(); gpwBack(); const t4 = performance.now();
-  GPW.prof = { inputs: t1 - t0, splat: t2 - t1, passes: t3 - t2, back: t4 - t3 };   // (ms; the read-back waits for the passes, so `back` holds the GPU's own time)
+  GPW.prof = { inputs: t1 - t0, splat: t2 - t1, passes: t3 - t2, back: t4 - t3, wait: 0 };   // (ms of CPU; `wait`: filled by gpwSync, how long the fetch waited for the GPU)
   GPW.ms = performance.now() - t0; GPW.t = t;
 }
 /* the rows round her back into the CPU wall's grid (gulWall.WS: every 2nd row and spoke of this one), so what sits on the wall - the
    labyrinth's strands and glands, the drips, the collars' feet, the checks that read WS - sits on the wall as drawn. Only the rows the
-   wrap or her push touched (a small synchronous read: ~100 rows) */
+   wrap or her push touched (~100 rows).
+   Round 11: no longer a synchronous read. gpwBack ISSUES it (readPixels into a pixel-pack buffer + a fence, right after the passes);
+   gpwSync FETCHES it as late as the frame allows (12a: before the stomach's neck when the rows read back reach the gullet's end, else
+   just before the strands), so the GPU solves while the CPU does the sphincters, the lobes, the rings. Same frame, same solve: WS is
+   exactly what it was (seek-safe as before); only the wait is gone where the GPU is quicker than that CPU work (any real GPU: ~0.3 ms
+   of passes). GPW.prof.wait says how long the fetch still waited; on SwiftShader (headless) the GPU is the CPU, so it waits. */
 function gpwBack() {
-  if (GPW.rb < GPW.ra) return;
-  const CG = GPW.CG, C = GPW.cen, D = GPW.dir, cols = gulWall.colsF, WS = gulWall.WS, i0 = Math.max(0, GPW.ra - 14) & ~1, i1 = Math.min(GPW.RG - 1, GPW.rb + 14), n = i1 - i0 + 1;
-  if (!GPW.bk || GPW.bk.length < n * CG * 4) GPW.bk = new Float32Array(GPW.RG * CG * 4);
-  renderer.readRenderTargetPixels(GPW.fin, 0, i0, CG, n, GPW.bk);
+  GPW.pend = false; if (GPW.rb < GPW.ra) return;
+  const CG = GPW.CG, i0 = Math.max(0, GPW.ra - 14) & ~1, i1 = Math.min(GPW.RG - 1, GPW.rb + 14), n = i1 - i0 + 1, gl = renderer.getContext();
+  if (!GPW.bk || GPW.bk.length < GPW.RG * CG * 4) GPW.bk = new Float32Array(GPW.RG * CG * 4);
+  if (!GPW.pbo) { GPW.pbo = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, GPW.pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, GPW.RG * CG * 16, gl.STREAM_READ); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); }
+  const prev = renderer.getRenderTarget(); renderer.setRenderTarget(GPW.fin);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, GPW.pbo); gl.readPixels(0, i0, CG, n, gl.RGBA, gl.FLOAT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  renderer.setRenderTarget(prev);
+  if (GPW.fence) gl.deleteSync(GPW.fence); GPW.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+  GPW.bi0 = i0; GPW.bi1 = i1; GPW.bn = n; GPW.pend = true;
+}
+// does this frame's read-back reach the gullet's last rows (the stomach's neck is sewn to the last one)?
+const gpwNearEnd = () => GPW.pend && GPW.bi1 >= GPW.RG - 3;
+function gpwSync() {
+  if (!GPW.pend) return; GPW.pend = false;
+  const t0 = performance.now(), gl = renderer.getContext(), CG = GPW.CG, C = GPW.cen, D = GPW.dir, cols = gulWall.colsF, WS = gulWall.WS, i0 = GPW.bi0, i1 = GPW.bi1, n = GPW.bn;
+  const st = gl.clientWaitSync(GPW.fence, 0, 0); GPW.ready = st === gl.ALREADY_SIGNALED || st === gl.CONDITION_SATISFIED;
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, GPW.pbo); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, GPW.bk, 0, n * CG * 4); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  gl.deleteSync(GPW.fence); GPW.fence = null;
   for (let I = i0; I <= i1; I += 2) { const r = I >> 1;
     for (let c = 0; c < cols; c++) { const J = 2 * c, rho = GPW.bk[((I - i0) * CG + J) * 4], o = (r * cols + c) * 3, d = (I * CG + J) * 4;
       WS[o] = C[I * 4] + D[d] * rho; WS[o + 1] = C[I * 4 + 1] + D[d + 1] * rho; WS[o + 2] = C[I * 4 + 2] + D[d + 2] * rho; } }
-  GPW.bi0 = i0; GPW.bi1 = i1;
+  if (GPW.prof) GPW.prof.wait = performance.now() - t0;
 }
 /* tools only: the solved grid read back to the CPU (positions, outward normals, the index, row centres) */
 function gpwRead() {
-  if (!GPW.live || !GPW.fin) return null;
+  if (!GPW.live || !GPW.fin) return null; gpwSync();
   const RG = GPW.RG, CG = GPW.CG, PER = CG - 1, px = GPW.px, C = GPW.cen, D = GPW.dir;
   renderer.readRenderTargetPixels(GPW.fin, 0, 0, CG, RG, px);
   if (!GPW.rgeo) { GPW.rgeo = new THREE.BufferGeometry(); GPW.rgeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(RG * CG * 3), 3)); GPW.rgeo.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(RG * CG * 3), 3)); GPW.rgeo.setIndex(Array.from(GPW.idx));
@@ -230,3 +376,4 @@ function gpwRead() {
   return { mesh: GPW.rmesh, geometry: GPW.rgeo, userData: { centers: GPW.centers }, visible: true, rows: RG, cols: CG, rho, ex: GPW.ex, row: GPW.row, t: GPW.t };
 }
 if (GPW.req) { if (gpuOK()) { try { gpwBuild(); GPW.on = true; } catch (e) { GPW.why = String(e && e.message || e); console.warn("GPU walls: falling back to the CPU walls:", GPW.why); } } else { GPW.why = GPC.why; console.warn("GPU walls: falling back to the CPU walls:", GPW.why); } }
+GPW.fn = { raster: (t) => gpwRaster(t), red: () => gpuRun(GPW.mRed, GPW.rtE), splat: (t) => gpwSplat(t) };   // (tools: timing / inspecting the raster alone)
