@@ -10,6 +10,9 @@
    With the contact sleeve on (--sleeve on), a gullet ring laid tight round her may not go round the tube's centre line: on the rings
    the sleeve lays, the inside reference is the sleeve's axis for the normals' sense and the nearest point on her own bones (her proxy
    capsules' axes) for the parity rays (W.cOut). (A wall wholly through her, bone and skin both outside it, would not show there.)
+   Round 11: a point of her (inside her proxy) whose nearest centre line is the coil's OTHER run (> 1.6 m along the tube from herM) takes
+   its parity ray from her own nearest bone axis (her bulge reaching into the other run read as outside from that run's centre); a point
+   past the gullet's end within its end ring (the cardia's neck passage) is excused from the stomach (its neck rows read it as deep inside-out).
    exit code 1 if anything pokes out deeper than --tol (default 0.001 m). */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
@@ -244,7 +247,12 @@ const MEASURE_SRC = `(() => {
   function insideOther(W, x, y, z) {                                     // inside W's own stretch of the passage
     if (W.name === 'sleeve') return false;                              // (the sleeve excuses nothing: it lies inside the others)
     if (W.name === 'funnel') { if (y < -3.5 || y > 0) return false; }
-    else if (W.name === 'gullet') { let bi = 0, bd = 1e9; curve.forEach((c, i) => { const d = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d < bd) { bd = d; bi = i; } }); if (bi === 0 || bi === curve.length - 1) return false; }
+    else if (W.name === 'gullet') { let bi = 0, bd = 1e9; curve.forEach((c, i) => { const d = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d < bd) { bd = d; bi = i; } }); if (bi === 0) return false;
+      if (bi === curve.length - 1) {   // round 11: past the gullet's end, in the cardia's neck passage (within 0.4 m along its end tangent and the end ring's radius + 2 cm): inside
+        const c = curve[bi], c2 = curve[bi - 1], tl = c.distanceTo(c2) || 1, tx = (c.x - c2.x) / tl, ty = (c.y - c2.y) / tl, tz = (c.z - c2.z) / tl, al = (x - c.x) * tx + (y - c.y) * ty + (z - c.z) * tz;
+        if (!(al >= -0.01 && al < 0.4)) return false;
+        let Re = 0; for (let k = 0; k < W.ring.length; k++) if (W.ring[k] === bi) Re = Math.max(Re, Math.hypot(W.x[k * 3] - c.x, W.x[k * 3 + 1] - c.y, W.x[k * 3 + 2] - c.z));
+        return Math.hypot(x - c.x - al * tx, y - c.y - al * ty, z - c.z - al * tz) < Re + 0.02; } }
     else if (!(y < G.STO.y + 0.95 || Math.hypot(x - G.STO.x, z - G.STO.z) < 0.42)) return false;
     return !outside(W, x, y, z);
   }
@@ -254,7 +262,15 @@ const MEASURE_SRC = `(() => {
     else if (W.name === 'funnel') _o.set(G.pitGroup.position.x, y, G.pitGroup.position.z);
     else if (W.name === 'sleeve') { const F = window.__st.dbg.gut.slv.SLV.F; let bd = 1e9; for (let f = 0; f < F.length; f += 12) { const d = (F[f] - x) ** 2 + (F[f + 1] - y) ** 2 + (F[f + 2] - z) ** 2; if (d < bd) { bd = d; _o.set(F[f], F[f + 1], F[f + 2]); } } }
     else { let bd = 1e9, bi = 0; curve.forEach((c, i) => { const d = c.distanceToSquared(_p); if (d < bd) { bd = d; bi = i; _o.copy(c); } });
-      if (W.cOut && W.cOut[bi]) { const BP = C.get().BP; let bb = 1e9;   // (a ring the sleeve laid: from the nearest point on her own bones - her proxy capsules' axes, inside her: the tube's centre line can lie
+      // round 11: where the coil's other run passes her (its centre line nearer than her own run's, >1.6 m along the tube from herM), a
+      // point of her reaching out lies in BOTH runs' cavities: parity from the other run's centre crosses her own run's bulge round it.
+      // From the nearest point on her own bones instead (her proxy capsules' axes, as for a sleeve ring)
+      const PU = window.__st.dbg.pump, otherRun = W.name === 'gullet' && Math.abs(bi / (curve.length - 1) * PU.GUL_LEN - PU.herM(window.__st.t)) > 1.6;
+      if (otherRun && C.sd && C.sd(x, y, z) < 0) { const BP = C.get().BP; let bb = 1e9;
+        for (let i = 0; i < BP.r.length; i++) { const o = i * 3, ax = BP.a[o], ay = BP.a[o + 1], az = BP.a[o + 2], ex = BP.b[o] - ax, ey = BP.b[o + 1] - ay, ez = BP.b[o + 2] - az, l2 = ex * ex + ey * ey + ez * ez || 1e-9;
+          const h = Math.min(1, Math.max(0, ((x - ax) * ex + (y - ay) * ey + (z - az) * ez) / l2)), qx = ax + ex * h, qy = ay + ey * h, qz = az + ez * h, d = Math.hypot(x - qx, y - qy, z - qz) - BP.r[i];
+          if (d < bb) { bb = d; _o.set(qx, qy, qz); } } }
+      else if (W.cOut && W.cOut[bi]) { const BP = C.get().BP; let bb = 1e9;   // (a ring the sleeve laid: from the nearest point on her own bones - her proxy capsules' axes, inside her: the tube's centre line can lie
         for (let i = 0; i < BP.r.length; i++) { const o = i * 3, ax = BP.a[o], ay = BP.a[o + 1], az = BP.a[o + 2], ex = BP.b[o] - ax, ey = BP.b[o + 1] - ay, ez = BP.b[o + 2] - az, l2 = ex * ex + ey * ey + ez * ez || 1e-9;   //  outside the tight skin, and the sleeve's axis outside her folded legs)
           const h = Math.min(1, Math.max(0, ((x - ax) * ex + (y - ay) * ey + (z - az) * ez) / l2)), qx = ax + ex * h, qy = ay + ey * h, qz = az + ez * h, d = Math.hypot(x - qx, y - qy, z - qz) - BP.r[i];
           if (d < bb) { bb = d; _o.set(qx, qy, qz); } } } }

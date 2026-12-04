@@ -1265,6 +1265,12 @@ The shot list is written up beat by beat in docs/STORYBOARD.md.
   wait (~300 ms a frame) says nothing about a real GPU. Slam hold 39.3-39.6 (slam_check, medians): o25 / o50 / o75 19.0 / 31.5 / 54.6 mm ->
   8.8 / 16.9 / 34.3; g50 26.7 -> 17.4. Every drawn vertex of hers (detailed 41.8k, PS1 8.8k) at or inside E (tools: GPW.fn.raster / red).
   gut_check --walls gpu 33 / 42: everything inside (the labyrinth strand is gone).
+* **Round 11, second pass**: detailed trunk / leg margin 2 mm (`GPW_TRUNK`; PS1 keeps GPW_TMG): slam o25 / o50 / o75 6.9 / 15.2 / 32.8 mm,
+  g50 16.2. clip_check: where the coil's other run passes her (its centre line nearer than her own run's), her parity ray starts on her own
+  bone; a point past the gullet's end within its end ring is in the cardia's neck passage (excused from the stomach). Full run 19.3-51.6,
+  GPU / CPU: gullet bad steps detailed 3 / 272, PS1 8 / 222 (the CPU's are braids); 45.95 is clean; left: detailed 21.25 strapTab 25 mm,
+  PS1 44.6 thumb 12 mm (in the other run's lumen: its rest wall passes through her hand), stomach detailed 11 / 7 (neck-passage reads, 49.5
+  pouch), PS1 0 / 7.
 * **Not done**: the CPU wall's fine pass still runs under the GPU one (its RK targets, the cage's push and 07d's throat junction read it;
   ~2.7 ms all told). See the gpu11 report for the open clip at 45.95 and the stomach plan.
 ## Round 10 (session "sto10"): the stomach's pace, the wrestle, the peak clench
