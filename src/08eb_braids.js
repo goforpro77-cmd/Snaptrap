@@ -24,7 +24,7 @@ function braidRing(L) {   // radius and sideways sway of the core at length L al
    behind the other's, and each lobe's lower edge slopes down to the seam: g is 0 in a crossing, 1 across a lobe */
 function braidPlait(L, a) { const sd = Math.sin(a) >= 0 ? 0 : 0.5, u = L / (2 * BR_P) + sd + 0.28 * (1 - Math.abs(Math.sin(a))), f = u - Math.floor(u), e = Math.min(f, 1 - f);
   return 1 - Math.exp(-(e * e) / 0.008); }
-const BR_LIGHT = [0.9, 0.7, 0.42], BR_DARK = [0.46, 0.3, 0.15], BR_TIEC = [0.36, 0.2, 0.13];
+const BR_LIGHT = [0.84, 0.56, 0.28], BR_DARK = [0.36, 0.2, 0.09], BR_TIEC = [0.62, 0.14, 0.1];   // (a dark honey, away from the khaki shirt and the orange fur; a red tie)
 const braidW = (chain, p0, p) => { const x = (p0.y - p.y) / BR_LB, w = [[R.head, clamp(0.5 - x, 0, 1)]]; chain.forEach((b, i) => w.push([b, Math.max(0, 1 - Math.abs(x - (i + 0.5)))])); if (x > BR_N - 0.5) w.push([chain[BR_N - 1], 1]); return w; };
 for (const chain of R.braids) {
   const p0 = bpos(chain[0]);

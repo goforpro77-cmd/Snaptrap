@@ -1305,7 +1305,12 @@ The shot list is written up beat by beat in docs/STORYBOARD.md.
   (`braidBack`), and the bedroll on the pack is a cylinder obstacle as well as the pack's box, so they drape over the roll, not through it.
 * `tools/turnaround.js`: a neutral turnaround (scenery on another layer, plain backdrop) plus the bind-pose proportions (head height chin
   to skull crown, height, heads, shoulder width).
-* **Open (end of round 11):** clip_check fails on the braids, in both model sets (the body itself is clean, and so are the tentacles).
-  Over the full gut run the braids poke through the walls by up to -184 mm in the gullet, -250 mm in the funnel and -422 mm in the
-  stomach (detailed: 307 bad steps; PS1: 244). v33.2 already had small braid clips at the same moments (-2.5 mm at 30 s, -7 mm at
-  47.25 s). Making the core margin for the braid particles bigger made it worse, so the cause is not the particle clamp; still undiagnosed.
+* **Braids inside the creature** (11a, from `T_IN - 0.4`, `BRD.gut`): the walls wrap her body proxy and the braids are not in it, so a
+  braid out on the proxy is through the wall. In the gut each braid particle is therefore held inside the proxy's shell (`bodySD` between
+  -(r + 0.04) and -(r + 0.004), r the braid's world radius): matted to her. This is also enforced after the length pass, and against THIS
+  frame's proxy (`braidPrep` rebuilds it; 11b's own rebuild comes later in the frame, and the gulp moves her metres a second).
+  Before that change clip_check had 307 / 244 bad steps (detailed / PS1), every one a braid, up to -422 mm. After it: detailed 4 (3 braid
+  steps in the gullet, worst -35 mm at 39.35; the cardia-neck `ft` artifact at 49.9), PS1 0. With the pack on, each braid is pulled to
+  its own side of the pack (spine x ±0.25) and leaves the pack box sideways, so they hang down the pack's outside edges and read from behind.
+* **Open (end of round 11):** 3 braid steps in the detailed gullet run (-35 mm at 39.35 s); the braids flick out sideways at the pack top
+  in the walk; tools: `window.__brDbg` (11a) exposes the braid chains for scratch checks.
