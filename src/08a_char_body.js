@@ -12,7 +12,7 @@ const torsoP = profile([
 const TORSO_E = 2.35;
 function torsoBump(p, d, cloth) {
   let b = 0;
-  for (const sx of [-1, 1]) b += 0.017 * gauss((p.x - sx * 0.068) ** 2 + (p.y - 0.4) ** 2, 0.0028) * Math.max(0, d.z);                 // modest bust
+  for (const sx of [-1, 1]) b += 0.025 * gauss((p.x - sx * 0.07) ** 2 + (p.y - 0.395) ** 2, 0.0032) * Math.max(0, d.z);                 // a modest adult bust (round 10: 1.7 -> 2.5 cm, so she reads clearly as a grown woman; still natural, under her shirt)
   for (const sx of [-1, 1]) b += 0.018 * gauss((p.x - sx * 0.075) ** 2 + (p.y + 0.035) ** 2, 0.0045) * Math.max(0, -d.z);             // glutes: a full seat
   for (const sx of [-1, 1]) b += 0.006 * gauss((p.x - sx * 0.075) ** 2 + (p.y - 0.43) ** 2, 0.004) * Math.max(0, -d.z);               // shoulder blades
   if (!cloth) {
