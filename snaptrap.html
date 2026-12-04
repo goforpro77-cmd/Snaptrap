@@ -11680,19 +11680,22 @@ function rpCollar(G, s, k) {
   return moved;
 }
 /* her capsules (this tick's track) push a node out, with friction against the capsule's own motion since the last tick */
+const RP_TACK = 0.014;   // (v33.1: every third rope is tacky: within this of her it is drawn onto her and dragged along, so it stretches off her and snaps)
 function rpBody(G, s, k, m) {
-  const P = s.sp, Q = s.sq, o = k * 3, bx = G.box; let x = P[o], y = P[o + 1], z = P[o + 2];
+  const P = s.sp, Q = s.sq, o = k * 3, bx = G.box, tack = s.i % 3 === 0; let x = P[o], y = P[o + 1], z = P[o + 2];
+  if (tack) m += RP_TACK;
   if (x < bx[0] - m || y < bx[1] - m || z < bx[2] - m || x > bx[3] + m || y > bx[4] + m || z > bx[5] + m) return false;
   const A = G.bA, B = G.bB, nb = BP.n; let hit = false;
   for (let i = 0; i < nb; i++) { const c = i * 3, ax = A[c], ay = A[c + 1], az = A[c + 2], ex = B[c] - ax, ey = B[c + 1] - ay, ez = B[c + 2] - az, R0 = BP.r[i] + m;
     const px = x - ax, py = y - ay, pz = z - az, ee = ex * ex + ey * ey + ez * ez; let h = ee > 1e-12 ? (px * ex + py * ey + pz * ez) / ee : 0; h = h < 0 ? 0 : h > 1 ? 1 : h;
     const qx = ax + ex * h, qy = ay + ey * h, qz = az + ez * h, dx = x - qx, dy = y - qy, dz = z - qz, d2 = dx * dx + dy * dy + dz * dz;
     if (d2 >= R0 * R0) continue;
-    const d = Math.sqrt(d2) || 1e-6, nx = d > 1e-5 ? dx / d : 0, ny = d > 1e-5 ? dy / d : 1, nz = d > 1e-5 ? dz / d : 0;
-    x = qx + nx * R0; y = qy + ny * R0; z = qz + nz * R0; hit = true;
+    const d = Math.sqrt(d2) || 1e-6, nx = d > 1e-5 ? dx / d : 0, ny = d > 1e-5 ? dy / d : 1, nz = d > 1e-5 ? dz / d : 0, Rs = tack ? R0 - RP_TACK : R0;
+    if (d < Rs) { x = qx + nx * Rs; y = qy + ny * Rs; z = qz + nz * Rs; } else if (tack) { const k2 = 0.35; x -= nx * (d - Rs) * k2; y -= ny * (d - Rs) * k2; z -= nz * (d - Rs) * k2; }   // (tacky: drawn onto her)
+    hit = true;
     if (G.herP) {   // friction: the node's motion this step against the surface's (wet: it slides, but it is dragged along)
       const sx = lerp(G.bA[c] - G.pA[c], G.bB[c] - G.pB[c], h), sy = lerp(G.bA[c + 1] - G.pA[c + 1], G.bB[c + 1] - G.pB[c + 1], h), sz = lerp(G.bA[c + 2] - G.pA[c + 2], G.bB[c + 2] - G.pB[c + 2], h);
-      const vx = x - Q[o] - sx, vy = y - Q[o + 1] - sy, vz = z - Q[o + 2] - sz, vn = vx * nx + vy * ny + vz * nz, tx = vx - vn * nx, ty = vy - vn * ny, tz = vz - vn * nz, mu = 0.25;
+      const vx = x - Q[o] - sx, vy = y - Q[o + 1] - sy, vz = z - Q[o + 2] - sz, vn = vx * nx + vy * ny + vz * nz, tx = vx - vn * nx, ty = vy - vn * ny, tz = vz - vn * nz, mu = tack ? 0.8 : 0.25;
       Q[o] += tx * mu; Q[o + 1] += ty * mu; Q[o + 2] += tz * mu; x -= tx * mu * 0.5; y -= ty * mu * 0.5; z -= tz * mu * 0.5; }
   }
   if (hit) { P[o] = x; P[o + 1] = y; P[o + 2] = z; }
@@ -13524,7 +13527,7 @@ function storyList(t, P) {
   const drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out.splice(i, 1); };
   const cone = (a, b, t0, r0 = 0.12, r1 = 0.5) => () => ({ mode: 1, a, b, r0, r1, open: sm(t0, t0 + 0.55, t), w: 0.07 });
   // the throat: from below, in the gullet's first bend, looking straight up the throat: her legs kick down at us, the ring at her ribs
-  { const t0 = T_GULP + 2.62, m = 2.05, lens = gutSafe(tubePt(m).addScaledVector(tubeFrame(m / GUL_LEN).gu, 0.06), t);
+  if (false) { const t0 = T_GULP + 2.62, m = 2.05, lens = gutSafe(tubePt(m).addScaledVector(tubeFrame(m / GUL_LEN).gu, 0.06), t);   // (off since v33: from the bend she sat at the frame's edge behind the folds of the turn; the classic trailing shot plays)
     drop("It takes her (trailing her)"); out.push(["From below: the throat ring", t0, () => [lens.clone(), tubePt(Math.max(0.05, herM(t) - 0.1)).add(up(0.05)), away.clone()], 0]);
     out.push(["It takes her (trailing her)", T_GULP + 4.4, by.get("It takes her (trailing her)")[2], 0]); }
   if (xr) {
@@ -13548,7 +13551,12 @@ function storyList(t, P) {
   // the cardia from below: low in the chamber under the second mouth, looking straight up at her legs coming through the bulbs
   { const lens = gutSafe(STO_TOP.clone().add(up(-1.02)).addScaledVector(side, 0.42), t);
     drop("Forced through (from the stomach)"); out.push(["From below: the bulbs", T_SPHINCTER + 2.6, () => [lens.clone(), STO_TOP.clone().add(up(-0.02)).lerp(her, 0.15)], 0]); }
-  return out.sort((a, b) => a[1] - b[1]);
+  out.sort((a, b) => a[1] - b[1]);
+  // the X-ray shots held longer (v33.1): up to 1 s more on either end, taken from the shots round them, which keep 0.6 s at least
+  for (let i = 1; i < out.length - 1; i++) { if (!out[i][4]) continue;
+    const s0 = Math.max(out[i][1] - 1, out[i - 1][1] + 0.6); if (s0 < out[i][1]) out[i] = [out[i][0], s0, ...out[i].slice(2)];
+    if (i + 2 < out.length) { const e1 = Math.min(out[i + 1][1] + 1, out[i + 2][1] - 0.6); if (e1 > out[i + 1][1]) out[i + 1] = [out[i + 1][0], e1, ...out[i + 1].slice(2)]; } }
+  return out;
 }
 /* shadow play: one held take across the whole fight at the lip. Camera inside the petal crown, across the hole from her, a hair above the rim,
    drifting down as she is dragged deeper, so she is always a dark cutout against the lit throat and every pull reads as a change of silhouette. */
