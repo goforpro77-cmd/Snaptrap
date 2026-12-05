@@ -1460,3 +1460,19 @@ still reads as a passing glow more than a figure.
   shaft of earth down to the gut. In-gut and storyboard X-ray looks unchanged (still_ab). `xray_live_check.js OUT [models] [html]`.
 - **Stills A/B.** `tools/still_ab.js --a before.html --b after.html t...` freezes performance.now in both pages so the sway and flicker
   match and compares the director's stills pixel for pixel (A | B | 4x diff strips).
+
+## Round 12 (session "feel"): the surface feelers' physics (13_vines)
+
+* **The bug behind "atrocious"**: in round 11 a comment was inserted in front of `setV(R3.tg, k, ...)` on the coil loop's line, so after a
+  grab the coil and tip targets were never updated again: each coil stayed where it first took hold while she was dragged off (up to 4 m
+  away), the drawn follower pulled taut lines to it, and the cuts snapped 10-13k m/s2. Fixed.
+* **Drawn = the sim**: the round-11 drawn follower and its 1.3x stretch cap are gone; the tube is the Catmull-Rom spline through the
+  rope's own nodes, tapered. The nodes are kept off her whole proxy (`HER_K` 1; `vineOffHer` after each update, moving the last position
+  too; coil, tip and slide targets through `offHer`, repeated until clear).
+* **Weight and curvature**: at its tautest the free span keeps ~5 % slack (a haul bows it, never pulls it into a wire); a slow muscular
+  wave travels root -> tip along the free span (`R3.wAmp`, `R3.lat`), calmer once it holds; coil holds 0.4 -> 0.88; the take is eased
+  (tip slide 0.3 s, wind and the free span's rest blend 0.4 s, cinch 0.6 s); a severed rope reels in heavily (`R3.damp` 0.82 -> 0.975,
+  `sst` reel) instead of whipping.
+* **tent_check** reports the free span's straightness (chord / arc, `__anim.ropesFree`), and `__anim.vineRope(i)` exposes a rope.
+  Surface, detailed: worst acceleration 1768 m/s2 (waist feeler 0.2 s after it takes hold; 1556 on the cut stub), p95 508-754; no frame
+  into her; chord/arc > 0.98 in 3 / 496 (wrist) and 4 / 78 (bite) frames.
