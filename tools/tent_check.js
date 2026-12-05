@@ -11,7 +11,8 @@
      other   the nearest two different tentacles' skins come (distance - r1 - r2; negative = through each other)
      lens    the nearest any skin comes to the lens (m)
      hover   frames a tentacle that holds nothing and is not striking (idle: D.tipW <= 0.08, no limb) lingers within 0.15 m of her
-   The feelers (--win surface): rope points of each vine (window.__anim.ropes): acc / jerk / kap, and the deepest point into her proxy.
+   The feelers (--win surface): rope points of each vine (window.__anim.ropes): acc / jerk / kap, the deepest point into her proxy, and
+   the straightness of the free span (window.__anim.ropesFree: chord / arc, 1 = a straight rod; frames over 0.98 counted).
    usage: node tools/tent_check.js --html snaptrap.html [--models ps1] [--win stomach|surface|t0,t1] [--fps 60] [--speed 1] [--cam cine|follow]
           [--rows] [--json out.json] [--top 12] */
 const { chromium } = require('playwright');
@@ -57,7 +58,8 @@ const PAGE = `(() => {
           if (m < (r.oth ? r.oth[1] : 9)) r.oth = [k, m, wi + '/' + na + (Ta.rings.w[wi] > 0.5 ? 'W' : '') + ' ' + wj + '/' + nb + (Tb.rings.w[wj] > 0.5 ? 'W' : '')]; } }
     }
     const ropes = window.__anim && window.__anim.ropes ? window.__anim.ropes() : [];
-    const ron = window.__anim && window.__anim.ropesOn ? window.__anim.ropesOn() : null;   // (a hidden feeler is not measured: its first frame back read as a 5000-9800 m/s2 jump)
+    const ron = window.__anim && window.__anim.ropesOn ? window.__anim.ropesOn() : null;
+    const rfree = window.__anim && window.__anim.ropesFree ? window.__anim.ropesFree() : null;   // (how many nodes from the root are the free span)   // (a hidden feeler is not measured: its first frame back read as a 5000-9800 m/s2 jump)
     const vis = (D.vines || []).map((v) => v.visible !== false);
     if (D.char.visible && !(TE && Object.keys(r.T).length)) { r.V = [];
       ropes.forEach((P, vi) => { const n = P.length / 3; if (!P.some((x, i) => i % 3 === 1 && Math.abs(x) < 1e3) || (ron && !ron[vi])) return; const key = 'v' + vi, pr = prev.get(key), C = Float32Array.from(P);
@@ -67,7 +69,9 @@ const PAGE = `(() => {
         for (let j = 1; j < n - 1; j++) { const q = j * 3, ax = C[q] - C[q - 3], ay = C[q + 1] - C[q - 2], az = C[q + 2] - C[q - 1], bx = C[q + 3] - C[q], by = C[q + 4] - C[q + 1], bz = C[q + 5] - C[q + 2];
           const la = Math.hypot(ax, ay, az), lb = Math.hypot(bx, by, bz); if (la < 1e-4 || lb < 1e-4) continue; kap = Math.max(kap, Math.acos(Math.max(-1, Math.min(1, (ax * bx + ay * by + az * bz) / (la * lb)))) / ((la + lb) / 2)); }
         for (let j = 0; j < n; j++) her = Math.min(her, sd(C[j * 3], C[j * 3 + 1], C[j * 3 + 2]));
-        A.sort((x, y) => x - y); r.V.push({ k: key, acc: A.length ? [A[Math.floor(A.length * 0.95)], A[A.length - 1]] : null, jerk: pr && pr.acc ? J : null, kap, her });
+        let str = null; { const nf = Math.min(n, rfree && rfree[vi] ? rfree[vi] : n); if (nf >= 4) { let arc = 0; for (let j = 1; j < nf; j++) arc += Math.hypot(C[j * 3] - C[j * 3 - 3], C[j * 3 + 1] - C[j * 3 - 2], C[j * 3 + 2] - C[j * 3 - 1]);
+          const q = (nf - 1) * 3; str = arc > 1e-4 ? Math.hypot(C[q] - C[0], C[q + 1] - C[1], C[q + 2] - C[2]) / arc : null; } }   // (round 12: straightness of the free span, chord / arc: 1 = a straight rod)
+        A.sort((x, y) => x - y); r.V.push({ k: key, acc: A.length ? [A[Math.floor(A.length * 0.95)], A[A.length - 1]] : null, jerk: pr && pr.acc ? J : null, kap, her, str });
         cur.set(key, { n, p: C, p2: pr ? pr.p : null, acc: pr && pr.p2 ? Acc : null }); }); }
     prev = cur; return r;
   }
@@ -121,9 +125,9 @@ const PAGE = `(() => {
   }
   const VR = rows.filter((r) => r.V && r.V.length);
   if (VR.length) { const vk = [...new Set(VR.flatMap((r) => r.V.map((v) => v.k)))];
-    console.log('  feeler  frames  acc p95/max(of per-frame max) m/s2   jerk p95/max   kap p95/max 1/m   nearest point to her proxy mm');
+    console.log('  feeler  frames  acc p95/max(of per-frame max) m/s2   jerk p95/max   kap p95/max 1/m   nearest point to her proxy mm   straightness chord/arc max (frames > 0.98)');
     for (const k of vk) { const R = VR.flatMap((r) => r.V.filter((v) => v.k === k)), am = R.map((o) => o.acc ? o.acc[1] : null), jm = R.map((o) => o.jerk), km = R.map((o) => o.kap);
-      console.log(`  ${k.padEnd(6)}  ${String(R.length).padStart(6)}  ${f(pct(am, 0.95))}/${f(pct(am, 1))}`.padEnd(54) + `${f(pct(jm, 0.95), 0)}/${f(pct(jm, 1), 0)}`.padEnd(15) + `${f(pct(km, 0.95))}/${f(pct(km, 1))}`.padEnd(18) + mm(Math.min(...R.map((o) => o.her)))); }
+      console.log(`  ${k.padEnd(6)}  ${String(R.length).padStart(6)}  ${f(pct(am, 0.95))}/${f(pct(am, 1))}`.padEnd(54) + `${f(pct(jm, 0.95), 0)}/${f(pct(jm, 1), 0)}`.padEnd(15) + `${f(pct(km, 0.95))}/${f(pct(km, 1))}`.padEnd(18) + mm(Math.min(...R.map((o) => o.her))).padEnd(32) + (() => { const S = R.map((o) => o.str).filter((x) => x !== null); return S.length ? `${Math.max(...S).toFixed(3)} (${S.filter((x) => x > 0.98).length}/${S.length})` : '-'; })()); }
     const worst = VR.flatMap((r) => r.V.map((v) => [r.t, v.k, v.acc ? v.acc[1] : 0])).sort((x, y) => y[2] - x[2]).slice(0, +opt.top);
     console.log('  worst acc frames: ' + worst.map(([t, k, a]) => `${t.toFixed(2)} ${k} ${a.toFixed(0)}`).join(', '));
   }
