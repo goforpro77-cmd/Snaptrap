@@ -243,7 +243,7 @@ function storyList(t, P) {
     // the choke, in section: side-on, the near half of the tube cut away along her; the wall's thickness shut round all of her
     { const t0 = T_CHOKE + 1.1, m0 = herM(t0), n = roomySide(m0), c = tubePt(m0), tn = gulletCurve.getTangentAt(m0 / GUL_LEN), lens = earthLens(m0, n, 1.45, 0.2), ch = chestAt(P);
       out.push(["The choke (cross-section)", t0, () => [lens.clone(), c.clone().lerp(ch, 0.8)], 0,
-        () => ({ mode: 2, p: c, n, axis: tn, len: 1.2, rad: 0.75, open: sm(t0, t0 + 0.35, t) })]); }
+        () => ({ mode: 2, p: c, n, axis: tn, len: 1.2, rad: 0.75, open: 1 })]); }   // (r12: fully open from the first frame: the shot starts up to 1 s before t0 (v33.1), and open 0 cut the whole tube away round her)
     // the acid rising, in section: the whole chamber from out in the earth, its near half cut away; the clenched walls, the pool, her in it
     { const t0 = tsto(T_FLOOD, 0.65), lens = STO.clone().addScaledVector(side, 2.2).addScaledVector(away, 0.45).add(up(0.25)), look = STO.clone().lerp(her, 0.75).add(up(-0.05)), n = lens.clone().sub(STO).setY(0).normalize();
       out.push(["The acid rises (cross-section)", t0, () => [lens.clone(), look.clone()], 0,

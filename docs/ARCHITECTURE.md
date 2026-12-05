@@ -936,6 +936,13 @@ What the check found and what fixed it:
   over `THR_OPEN` (0.2 s, ending at the old moment) while the gullet's tube grows in from nothing. Tried and dropped: a pure leg fit
   (funnelFit pattern, thigh up / knee folded against the floor) - tilting the thighs up drove the knees into the funnel's wall and
   herContain fought it harder (hips 160 deg, kFlips 90-150). Open: herContain still swings the legs per frame there (19.88 kFlip ~44).
+* **Her own run of the gullet** (11b `gutDepth`, r12): the gullet term looks for the nearest centre-line point only within `GD_RUN` (45)
+  points of her station (`herM(tt)`, cached per tt) from T_GULP - 0.3 to T_FALL + 0.5. Over the whole line, a hand braced ~0.5 m off the axis
+  near the coil's last turn was as near the run above it: the push flipped between frames and her arm swung 36 cm in one (48.72). All
+  callers are her limbs and proxy, so the window is always about her.
+* **VHS gels in the gut** (16b, r12): the teal kicker is off inside the creature; its glints on the lining's bumpy scales blinked frame to
+  frame (a cyan patch, 29.3 / 31.6-36.6). The slam's cut (17_game, SLAM_BLACK) is a dim frame (fade 0.45), not black. The stomach's flotsam
+  near a lens under the acid rises out of it instead of sinking toward the lens (12a).
 * **Planted pins stay put** (10a `uncrossFeet`): a foot on a keyed pose's pin (`ik.pin`) is not pushed to "its side" of the hips as they
   turn over it (the crouch by the pack slid a planted foot ~0.2 m through the dirt).
 
