@@ -247,7 +247,7 @@ function storyList(t, P) {
     // the acid rising, in section: the whole chamber from out in the earth, its near half cut away; the clenched walls, the pool, her in it
     { const t0 = tsto(T_FLOOD, 0.65), lens = STO.clone().addScaledVector(side, 2.2).addScaledVector(away, 0.45).add(up(0.25)), look = STO.clone().lerp(her, 0.75).add(up(-0.05)), n = lens.clone().sub(STO).setY(0).normalize();
       out.push(["The acid rises (cross-section)", t0, () => [lens.clone(), look.clone()], 0,
-        () => ({ mode: 2, p: STO.clone().addScaledVector(n, Math.max(0, her.clone().sub(STO).dot(n)) + 0.05), n, axis: up(1), len: 1.6, rad: 2.0, open: sm(t0, t0 + 0.4, t) })]);
+        () => ({ mode: 2, p: STO.clone().addScaledVector(n, Math.max(0, her.clone().sub(STO).dot(n)) + 0.05), n, axis: up(1), len: 1.6, rad: 2.0, open: 1 })]);   // (round 12: open from the shot's first frame; the X-ray hold starts it up to 1 s before t0, where the ramp gave open 0)
       // round 12: the section is held 2.6 s, not 4.5 (from t0 + 0.75 a tentacle lay across this lens until t0 + 1.6) (she was a small jumble in it, and her head went under, T_SUB, inside it). Then back in the chamber,
       // three-quarter front on her face at the surface, and "The surface closes (from above)" at its own time, before T_SUB, so the head going under reads
       out.push(["At the surface (her face)", t0 + 1.6, () => [stoCam(0.5, 0.5, 0.4, t), face(0.7, 0.35)], 0]); }
