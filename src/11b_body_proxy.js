@@ -244,7 +244,8 @@ function softSpread(m, rows, rs, cols, cs, r0, r1, rowH, colW, plat) {
    and the stomach, at rest shape less its folds (negative: outside); the inward direction is left in GD.n.
    herContain(tt): after the frame's pose, swing any limb, the tail, an ear or a lock that pokes out of that space back in, root to tip,
    about its own joint (a pure function of the current pose, so seek-safe). pitAnim calls it first thing in the creature pass. */
-const GD = { n: new V() }, THROAT_FLOOR = -3.36, THR_OPEN = 0.2, FLOOR_DROP = 1.0, GUL_IN = GUL_R * (1 - 0.105), CARDIA_R = 0.44;
+const GD_RUN = 45;   // (r12: gutDepth's gullet search window round her station, in centre-line points)
+const GD = { n: new V(), kt: null, kc: -1 }, THROAT_FLOOR = -3.36, THR_OPEN = 0.2, FLOOR_DROP = 1.0, GUL_IN = GUL_R * (1 - 0.105), CARDIA_R = 0.44;
 function gutDepth(x, y, z, tt) {
   let best = -1e9, nx = 0, ny = 0, nz = 0;
   /* the throat is shut under the funnel until the gulp: a floor. It opens over THR_OPEN s (it used to vanish in one frame at T_GULP - 0.1,
@@ -259,8 +260,12 @@ function gutDepth(x, y, z, tt) {
   if (shut) { GD.n.set(nx, ny, nz); return best; }
   const gIn = fo >= 1 ? GUL_IN : GUL_IN - (1 - fo) * (GUL_IN + 0.1);
   { const Cs = gullet.userData.centers, n = Cs.length; let k = 0, kd = 1e9;   // the gullet: nearest point of its centre line (open at both ends)
-    for (let i = 0; i < n; i += 4) { const c = Cs[i], d2 = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d2 < kd) { kd = d2; k = i; } }
-    for (let i = Math.max(0, k - 4); i <= Math.min(n - 1, k + 4); i++) { const c = Cs[i], d2 = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d2 < kd) { kd = d2; k = i; } }
+    // r12: only along her own run of the tube (her station +- GD_RUN points, ~2 m): a hand reaching out ~0.5 m from the axis near the coil's
+    // last turn was as near the run above it (48.72: the push flipped from up to down between frames and her arm jumped 36 cm)
+    if (GD.kt !== tt) { GD.kt = tt; GD.kc = tt > T_GULP - 0.3 && tt < T_FALL + 0.5 ? Math.round(clamp(herM(tt) / GUL_LEN, 0, 1) * (n - 1)) : -1; }
+    const i0 = GD.kc < 0 ? 0 : Math.max(0, GD.kc - GD_RUN), i1 = GD.kc < 0 ? n - 1 : Math.min(n - 1, GD.kc + GD_RUN); k = i0;
+    for (let i = i0; i <= i1; i += 4) { const c = Cs[i], d2 = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d2 < kd) { kd = d2; k = i; } }
+    for (let i = Math.max(i0, k - 4); i <= Math.min(i1, k + 4); i++) { const c = Cs[i], d2 = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d2 < kd) { kd = d2; k = i; } }
     let px = Cs[k].x, py = Cs[k].y, pz = Cs[k].z, inside = k > 0 && k < n - 1;
     for (let s = -1; s <= 1; s += 2) { const k2 = k + s; if (k2 < 0 || k2 >= n) continue;
       const a = Cs[k], b = Cs[k2], ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z, h = ((x - a.x) * ex + (y - a.y) * ey + (z - a.z) * ez) / (ex * ex + ey * ey + ez * ez);

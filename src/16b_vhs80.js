@@ -14,9 +14,11 @@ const gelRim = new THREE.DirectionalLight(0xff2a9a, 0), gelKick = new THREE.Dire
 gelRim.visible = gelKick.visible = false; scene.add(gelRim, gelRim.target, gelKick, gelKick.target);
 const GEL = { mag: new THREE.Color(0xff2a9a), teal: new THREE.Color(0x18d0c8), amber: new THREE.Color(0xffa040), violet: new THREE.Color(0x6a4ac8), deepTeal: new THREE.Color(0x0e5a5e),
   gutSky: new THREE.Color(0xff86b8), gutGround: new THREE.Color(0x1a7078), gutL: new THREE.Color(0xff3a8c), gutL2: new THREE.Color(0x50e0b8) };
+/* (r12: the gut walls' highlights broader (shininess 150/160 -> 60/70) and the kicker 1.0 -> 0.7 inside: the teal kicker's tight glints on the
+   lining's bumpy scales blinked on and off frame to frame as the walls worked (a cyan patch, 29.3, 31.6-36.6, 39.3, 48.7)) */
 function v80SlimeMats() {
   const f = pitGroup.userData.funnel;
-  return [[gutMat, 0x6a4652, 150], [stomachMat, 0x6a4652, 160], [f && f.material, 0x5a3a46, 120], [lipMat, 0x7a5060, 130], [gumMat, 0x7a5060, 140], [petalInMat, 0x5a4048, 110],
+  return [[gutMat, 0x6a4652, 60], [stomachMat, 0x6a4652, 70], [f && f.material, 0x5a3a46, 120], [lipMat, 0x7a5060, 130], [gumMat, 0x7a5060, 140], [petalInMat, 0x5a4048, 110],
     [toothMat, 0x9a9490, 120], [toothSkinMat, 0x9a9490, 120], [cystMat, 0x9a8a80, 150], [feelerMat, 0x7a5060, 140]].filter((e) => e[0]);
 }
 function vhs80Style(on) {
@@ -49,7 +51,7 @@ function vhs80Frame(t, real) {
   gelKick.position.copy(_gc).addScaledVector(_gd, lerp(3, -1.2, inside)).addScaledVector(_gr, lerp(-3, -3.2, inside)).add(new V(0, lerp(0.5, -0.4, inside), 0));
   gelRim.target.position.copy(_gc); gelKick.target.position.copy(_gc); gelRim.target.updateMatrixWorld(); gelKick.target.updateMatrixWorld();
   const after = escapeAt === null ? sm(T_AFTER, T_AFTER + 1, t) : 0;   // the aftermath and the card: the gels dim to a glow
-  gelRim.intensity = (1.3 * out + 0.7 * inside) * (1 - 0.5 * after); gelKick.intensity = (0.8 * out + 1.0 * inside) * (1 - 0.5 * after);
+  gelRim.intensity = (1.3 * out + 0.7 * inside) * (1 - 0.5 * after); gelKick.intensity = (0.8 * out + 0.7 * inside) * (1 - 0.5 * after);
   // the key goes amber, the sky's fill violet over a teal ground; in the plant the flesh ambient leans magenta over teal
   if (S.sky === "dusk") moon.color.lerp(GEL.amber, 0.55 * out);
   hemi.color.lerp(GEL.violet, 0.45 * out); hemi.groundColor.lerp(GEL.deepTeal, 0.55 * out); hemi.intensity *= 1 - 0.25 * out;
