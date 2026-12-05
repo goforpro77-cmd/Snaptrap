@@ -60,11 +60,11 @@ input[type=checkbox]:checked::before { content: ""; width: 6px; height: 6px; bac
 /* letterbox, chapter ribbon, subtitles, prompts */
 #letterbox i { position: fixed; left: 0; right: 0; height: var(--lb); background: #000; z-index: 3; pointer-events: none; transition: height .25s linear; }
 #letterbox i:first-child { top: 0; } #letterbox i:last-child { bottom: 0; }
-#chapter { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); top: calc(var(--lb) + 26px + env(safe-area-inset-top, 0px)); font: 400 clamp(13px, 2.4vw, 20px) var(--font-display); letter-spacing: .22em; text-align: center; color: var(--paper); text-shadow: 2px 2px 0 var(--ink); opacity: 0; transition: opacity .6s steps(5); pointer-events: none; white-space: nowrap; }
+#chapter { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); top: calc(max(6px, var(--lb) * 0.5 - 1.1em) + env(safe-area-inset-top, 0px)); font: 400 clamp(13px, 2.4vw, 20px) var(--font-display); letter-spacing: .22em; text-align: center; color: var(--paper); text-shadow: 2px 2px 0 var(--ink); opacity: 0; transition: opacity .6s steps(5); pointer-events: none; white-space: nowrap; }
 #chapter small { display: block; font-size: .55em; letter-spacing: .3em; opacity: .8; margin-bottom: 4px; }
 #chapter.show { opacity: 1; }
-#bark { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(var(--lb) + 150px + env(safe-area-inset-bottom, 0px)); margin: 0; padding: 4px 10px; background: var(--ink); color: var(--paper); font: 600 15px var(--font-ui); letter-spacing: .02em; max-width: calc(100% - 32px); text-align: center; pointer-events: none; }
-#bark.loud { font-size: 19px; letter-spacing: .06em; animation: shake .12s steps(2) infinite; }
+#bark { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(var(--lb) + 150px + env(safe-area-inset-bottom, 0px)); margin: 0; padding: 4px 10px; background: var(--ink); color: var(--paper); font: 600 clamp(11px, 2.3vw, 15px) var(--font-ui); letter-spacing: .02em; max-width: calc(100% - 32px); text-align: center; pointer-events: none; }
+#bark.loud { font-size: clamp(13px, 2.9vw, 19px); letter-spacing: .06em; animation: shake .12s steps(2) infinite; }
 @keyframes shake { 50% { transform: translateX(calc(-50% + 2px)); } }
 #qte { position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); display: grid; justify-items: center; gap: 6px; width: min(340px, calc(100% - 32px)); }
 #qte .qlabel { font: 400 13px var(--font-display); letter-spacing: .2em; background: var(--ink); padding: 2px 8px; }
@@ -76,6 +76,9 @@ input[type=checkbox]:checked::before { content: ""; width: 6px; height: 6px; bac
 #qte.danger .qlabel { animation: urge .3s steps(2) infinite; }
 body.clear #qte { left: auto; right: calc(var(--gap) + env(safe-area-inset-right, 0px)); transform: none; width: min(260px, 40vw); }
 body.clear #bark { bottom: calc(var(--lb) + 92px + env(safe-area-inset-bottom, 0px)); }
+/* round 12: the act title sits in the top letterbox band, the caption in the bottom one when the UI is hidden (they were upper-centre and
+   mid-frame on her face in the close-ups; the caption at 19.6 stacked on the ACT IV title). With the UI up the caption stays over the bar */
+body.clean #bark { bottom: calc(max(6px, var(--lb) * 0.5 - 13px) + env(safe-area-inset-bottom, 0px)); }
 #tq { position: fixed; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; pointer-events: none; }
 #tq .ring { width: 140px; height: 140px; border: 3px solid var(--paper); border-radius: 50%; display: grid; place-items: center; box-sizing: border-box; transform: scale(var(--tq, 1)); opacity: .9; }
 #tq .core { position: absolute; width: 72px; height: 72px; border: 2px dashed var(--paper); border-radius: 50%; }

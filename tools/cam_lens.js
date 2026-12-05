@@ -8,11 +8,17 @@
    usage: node tools/cam_lens.js --html build.html [--models ps1|detailed] [--shots story|classic] [--xray on|off] [--t0 19.3] [--t1 T_BLACK] [--dt 0.05] [--rows] [--follow]
                                  [--body 0.1] [--tent 0.14] [--wall 0.1] [--pool 0.05]     (thresholds a row is flagged under)
    Prints one line per shot (minima, mean face, flagged times) and, with --rows, every step. --follow plays "Follow her" forward in real
-   frames instead. Exit code 2 when anything is flagged or the page throws. */
+   frames instead. Exit code 2 when anything is flagged or the page throws.
+   Round 12 (--follow, or --rays in directed): two ray tests against every drawn mesh but her and the acid (gut walls, rings, lobes, folds,
+   tentacles), not just the gullet / stomach vertices, which missed the throat ring, the funnel, the folds and every face between vertices:
+     sight  her head -> the lens: the first surface the ray meets before the lens, as a fraction of the way (1 clear; < 1: the lens is
+            behind a wall or a tentacle, flagged as 'thru' when that is a wall and 'tentX' when it is a tentacle)
+     near   from the lens along the view axis and through the corners of a 0.06 m near box: the nearest surface (flagged under --near, 0.04 m)
+   both sides of every face count (a lens inside a wall sees its back faces). */
 const { chromium } = require('playwright');
 const path = require('path');
-const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, t0: '19.3', t1: null, dt: '0.05', body: '0.1', tent: '0.14', wall: '0.1', pool: '0.05' }, flags = {};
-for (let i = 0; i < a.length; i++) { if (['--rows', '--follow'].includes(a[i])) flags[a[i].slice(2)] = true; else if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i]; }
+const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, t0: '19.3', t1: null, dt: '0.05', body: '0.1', tent: '0.14', wall: '0.1', pool: '0.05', near: '0.04' }, flags = {};
+for (let i = 0; i < a.length; i++) { if (['--rows', '--follow', '--rays'].includes(a[i])) flags[a[i].slice(2)] = true; else if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i]; }
 const PAGE = String.raw`
 window.__lens = (() => {
   const d = window.__st.dbg, THREE = d.THREE, V = THREE.Vector3, v = new V(), q = new THREE.Quaternion();
@@ -32,7 +38,30 @@ window.__lens = (() => {
         const wx = e[0] * x + e[4] * y + e[8] * z + e[12] - c.x, wy = e[1] * x + e[5] * y + e[9] * z + e[13] - c.y, wz = e[2] * x + e[6] * y + e[10] * z + e[14] - c.z, dd = wx * wx + wy * wy + wz * wz; if (dd < best && !(xr && xrCut(wx + c.x, wy + c.y, wz + c.z) > 0)) best = dd; } }
     return Math.sqrt(best);
   }
-  function at() {
+  // round 12: ray tests against what is drawn (see the header). Her (d.char) and the acid (d.pool) are left out; X-ray shots are skipped
+  const rc = new THREE.Raycaster(), tentSet = new Set();
+  function drawn() {
+    const L = []; d.scene.traverse((o) => { if (!o.isMesh || o.isInstancedMesh) return; for (let q = o; q; q = q.parent) { if (!q.visible || q === d.char || q === d.pool) return; }
+      const m = o.material; if (!m || Array.isArray(m) || (m.transparent && m.opacity < 0.5) || m.colorWrite === false || m.depthWrite === false) return; L.push(o); });
+    return L;
+  }
+  function kind(o) { if (o === d.gullet) return 'gul'; if (o === d.stomach) return 'sto'; for (let q = o; q; q = q.parent) { if (q === d.gut.throatRing) return 'throat'; if (q === d.gut.cardiaRing) return 'cardia'; if (q.userData && q.userData.NR !== undefined) return 'tent'; }
+    return (o.name || o.geometry.type.replace('BufferGeometry', '') || 'mesh').slice(0, 10); }
+  function rays(c, hc) {
+    const L = drawn(), sides = new Map(); for (const o of L) { sides.set(o, o.material.side); o.material.side = THREE.DoubleSide; if (o.geometry.attributes.position.needsUpdate !== undefined) o.geometry.boundingSphere = null; o.geometry.computeBoundingSphere(); }
+    const out = { sight: 1, sk: '', near: 9, nk: '' };
+    try {
+      const dir = c.clone().sub(hc), L0 = dir.length(); dir.normalize(); rc.set(hc, dir); rc.near = 0.06; rc.far = L0;
+      const h = rc.intersectObjects(L, false)[0]; if (h) { out.sight = +(h.distance / L0).toFixed(2); out.sk = kind(h.object); }
+      d.cam.updateMatrixWorld(); const e = d.cam.matrixWorld.elements, fw = new V(-e[8], -e[9], -e[10]), rt = new V(e[0], e[1], e[2]), upv = new V(e[4], e[5], e[6]);
+      const ty = Math.tan(d.cam.fov * Math.PI / 360), tx = ty * d.cam.aspect;
+      for (const [x, y] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const r = fw.clone().addScaledVector(rt, x * tx).addScaledVector(upv, y * ty), l = r.length(); r.normalize(); rc.set(c, r); rc.near = 0; rc.far = 0.3 * l;
+        const g = rc.intersectObjects(L, false)[0]; if (g && g.distance / l < out.near) { out.near = +(g.distance / l).toFixed(3); out.nk = kind(g.object); } }   // (as depth along the view axis)
+    } finally { for (const [o, sd] of sides) o.material.side = sd; }
+    return out;
+  }
+  function at(withRays) {
     const t = window.__st.t, c = d.cam.position, T = d.T, o = { t: +t.toFixed(3) };
     d.cam.updateMatrixWorld(); d.char.updateMatrixWorld(true); d.updateBodyProxy();
     o.shot = window.__st.S.cam === 'cine' ? d.shotIndex(t, d.pose(t)) : -1;
@@ -48,6 +77,7 @@ window.__lens = (() => {
     o.face = +new V(0, 0, 1).applyQuaternion(hq).dot(c.clone().sub(hc).normalize()).toFixed(2);
     const n = hc.clone().project(d.cam); o.head = n.z > 1 ? 9 : +Math.max(Math.abs(n.x), Math.abs(n.y)).toFixed(2);
     o.dist = +c.distanceTo(hc).toFixed(2); o.vis = d.char.visible; o.xr = d.XRU ? d.XRU.uXMode.value : 0;
+    if (withRays && gut && o.xr < 0.5) Object.assign(o, rays(c, hc)); else Object.assign(o, { sight: 1, sk: '', near: 9, nk: '' });
     return o;
   }
   return { at, names() { return [...document.querySelectorAll('#shots button')].map((b) => b.textContent.replace(/^\s*\d+\s*/, '').replace(/\s*[\d.]+s\s*$/, '')); } };
@@ -71,28 +101,29 @@ window.__lens = (() => {
   if (flags.follow) {
     await p.evaluate(`window.__st.setT(${t0}); window.__st.follow(true);`); await p.waitForTimeout(300);
     await p.evaluate(`window.__st.S.speed = 0.5; window.__st.play(true)`);
-    for (;;) { const r = await p.evaluate(() => new Promise((res) => requestAnimationFrame(() => res(window.__lens.at())))); rows.push(r); if (r.t >= t1 || rows.length > 4000) break; }
+    for (;;) { const r = await p.evaluate(() => new Promise((res) => requestAnimationFrame(() => res(window.__lens.at(true))))); rows.push(r); if (r.t >= t1 || rows.length > 4000) break; }
     await p.evaluate(`window.__st.play(false)`);
   } else {
     await p.evaluate(`window.__st.cine(); window.__st.stepTo(${t0 - 0.3})`);
     const N = Math.round((t1 - t0) / dt);
     for (let i0 = 0; i0 <= N; i0 += 40) {
-      const part = await p.evaluate(([t0, dt, i0, i1]) => { const out = []; for (let i = i0; i < i1; i++) { window.__st.stepTo(t0 + i * dt); out.push(window.__lens.at()); } return out; }, [t0, dt, i0, Math.min(N + 1, i0 + 40)]);
+      const part = await p.evaluate(([t0, dt, i0, i1, rays]) => { const out = []; for (let i = i0; i < i1; i++) { window.__st.stepTo(t0 + i * dt); out.push(window.__lens.at(rays)); } return out; }, [t0, dt, i0, Math.min(N + 1, i0 + 40), !!flags.rays]);
       rows.push(...part);
     }
   }
   const names = await p.evaluate(`window.__lens.names()`);
   await b.close();
-  const th = { body: +opt.body, tent: +opt.tent, wall: +opt.wall, pool: +opt.pool };
-  const bad = (r) => { if (!r.vis) return ''; const f = []; if (r.body < th.body) f.push('body'); if (r.tent < th.tent) f.push('tent' + r.who); if (r.wall < th.wall) f.push('wall'); if (r.pool !== 9 && Math.abs(r.pool) < th.pool) f.push('pool'); return f.join('+'); };
-  if (flags.rows) for (const r of rows) console.log(`t=${r.t.toFixed(2)} #${r.shot} body ${r.body} tent ${r.tent}(${r.who}) wall ${r.wall} pool ${r.pool} clear ${r.clear} face ${r.face} head ${r.head} dist ${r.dist} ${bad(r)}`);
+  const th = { body: +opt.body, tent: +opt.tent, wall: +opt.wall, pool: +opt.pool, near: +opt.near };
+  const bad = (r) => { if (!r.vis) return ''; const f = []; if (r.body < th.body) f.push('body'); if (r.tent < th.tent) f.push('tent' + r.who); if (r.wall < th.wall) f.push('wall'); if (r.pool !== 9 && Math.abs(r.pool) < th.pool) f.push('pool');
+    if (r.sight < 0.97) f.push(r.sk === 'tent' ? 'blockTent' : 'thru:' + r.sk); if (r.near < th.near) f.push('near:' + r.nk); return f.join('+'); };
+  if (flags.rows) for (const r of rows) console.log(`t=${r.t.toFixed(2)} #${r.shot} body ${r.body} tent ${r.tent}(${r.who}) wall ${r.wall} pool ${r.pool} clear ${r.clear} face ${r.face} head ${r.head} dist ${r.dist} sight ${r.sight}${r.sk ? '(' + r.sk + ')' : ''} near ${r.near}${r.nk ? '(' + r.nk + ')' : ''} ${bad(r)}`);
   const per = new Map(); for (const r of rows) { const k = r.shot < 0 ? 'FOLLOW' : (names[r.shot] || '#' + r.shot); if (!per.has(k)) per.set(k, []); per.get(k).push(r); }
   let nBad = 0;
   console.log(`models ${opt.models || 'detailed'}  ${rows.length} frames  thresholds body ${th.body} tent ${th.tent} wall ${th.wall} pool ${th.pool}`);
-  console.log('shot'.padEnd(40) + 't0     n   body   tent   wall   pool   face  head>1  flagged');
+  console.log('shot'.padEnd(40) + 't0     n   body   tent   wall   pool   face  head>1 sight  near  flagged');
   for (const [k, v] of per) { const mn = (f) => Math.min(...v.map((r) => r[f])).toFixed(2).padStart(6), fl = v.filter((r) => bad(r)); nBad += fl.length;
     const pools = v.filter((r) => r.pool !== 9), pmin = pools.length ? pools.reduce((m, r) => (Math.abs(r.pool) < Math.abs(m) ? r.pool : m), 9).toFixed(2).padStart(6) : '     -';
-    console.log(k.slice(0, 39).padEnd(40) + v[0].t.toFixed(2).padStart(5) + String(v.length).padStart(4) + ' ' + mn('body') + ' ' + mn('tent') + ' ' + mn('wall') + ' ' + pmin + ' ' + (v.reduce((s, r) => s + r.face, 0) / v.length).toFixed(2).padStart(6) + String(v.filter((r) => r.head > 1).length).padStart(6) + '   ' +
+    console.log(k.slice(0, 39).padEnd(40) + v[0].t.toFixed(2).padStart(5) + String(v.length).padStart(4) + ' ' + mn('body') + ' ' + mn('tent') + ' ' + mn('wall') + ' ' + pmin + ' ' + (v.reduce((s, r) => s + r.face, 0) / v.length).toFixed(2).padStart(6) + String(v.filter((r) => r.head > 1).length).padStart(6) + ' ' + mn('sight') + mn('near') + '   ' +
       (fl.length ? fl.length + ': ' + fl.slice(0, 6).map((r) => r.t.toFixed(2) + ' ' + bad(r)).join(', ') : '')); }
   console.log(nBad ? `${nBad} flagged frames` : 'lens clear on every frame');
   if (errs.length) { console.log('ERRORS:\n' + errs.slice(0, 10).join('\n')); process.exitCode = 2; } else if (nBad) process.exitCode = 2;
