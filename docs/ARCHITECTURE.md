@@ -86,6 +86,10 @@ Inside the creature `gutClear`/`gutProject` (14_camera.js) describe the space a 
 camera one whole frame at a time (`window.__st.stepTo(t)`, so each sample is what the first frame after a cut shows) and reports, per shot, the
 lens's distance to her body proxy, the nearest drawn tentacle ring, the nearest gullet / stomach vertex and the pool, plus how much of her face
 is toward the lens; `--follow` plays "Follow her" forward instead. Exit code 2 when a frame is under the thresholds.
+Round 12: `--follow` (and `--rays` for the directed camera) adds two ray tests against everything drawn except her and the acid (gut walls,
+funnel, throat / cardia lobes, folds, tentacles): `sight`, from her head to the lens (flagged `thru:<mesh>` when a wall is in between,
+`blockTent` when a tentacle is), and `near`, from the lens through a 0.06 m near box (flagged `near:<mesh>` under `--near`). The old vertex
+distance missed the funnel, the lobes and every face between vertices.
 
 **The swallow's timeline** (01_core.js; scene seconds). Act IV: `T_IN` 19.35 inside, `T_GULP` 20.15 the throat parts under her as she reaches it
 (no lull): she drops in (`THR_DROP` 0.36 m) and the ring clamps back on her under her ribs, her arms free above it, flailing and bracing on
@@ -267,6 +271,13 @@ labyrinth: "The valve: her shoulders", "The valve: her hips", "Forced through (h
 reaches up it plus 0.3 m (`tubeReach`: her proxy projected on the tube's axis), so the lens is never among her raised hands. "Follow her" down the tube never comes in, behind her, past what of her reaches
 up it (her hands, clawing at the brace) plus a margin. `gutOpen` keeps the gullet's core counted as free space until `T_FALL` + 0.9, so
 a follow lens that came down the tube after her leaves it on the spring instead of being thrown into the chamber's neck in one frame.
+Round 12: a tube shot no longer follows this frame's `tubeReach` (her hands swing it 3-20 cm a frame and the lens jumped with them). It keeps
+`TUBE_REACH`, the most of her measured up the tube over that shot (both model sets), + 0.38 m. `tubeReach` + 0.2 stays as a safety
+(`withReach` in `stagedShots` sets `_tubeR` per shot). Re-measure the table if her gullet poses change a lot.
+Inside, "Follow her" is also tested against what is drawn, because `gutClear` is analytic and misses the funnel's chew, the lobes, the folds
+and the tentacles. `followWallU` is a vertex loop of about 0.2 ms: drawn vertices within 7 cm of the line from her head to the lens.
+`followClearGoal` swings the goal round her to the nearest clear angle. `followWallPull` pulls the lens in, but never nearer than 0.45 m to
+her head or 0.2 m to her body. Under the acid after `T_SUB` (`_fUnder`), the follow lens goes under with her.
 Outside, "Follow her" never has the crown between it and her: `sightBlock` (the flaps as spheres along their bones, `flapBlock`, and, while she
 is down in the pit, its lip) makes the orbit rise over them, then swing round her, then look straight down into the maw.
 Inside the creature the follow lens is never held above `groundH` (that is the open ground past the pit's rim: it once threw the lens up

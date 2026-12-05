@@ -90,7 +90,7 @@ function shotList(t, P) {
     ["The last squeeze", T_CARDIA - 0.08, () => { const sh = tubeShot(t, 1.15, 0.26, 0.06, 0.5, true); sh[1].lerp(headW(), 0.75); return sh; }, 0],   // the ring on her shoulders drives her chin down: from up the tube onto her bowed head and the ring (aimed at her head: the tube's centre line put her at the frame's edge)
     ["The last squeeze (her face)", T_CARDIA + 2 * GUL_BEAT2 + 0.2, () => { const sh = tubeShot(t, 1.0 + 0.08 * sm(T_CARDIA, T_SPHINCTER, t), 0.32, 0.1, 0.9, true); sh[1].lerp(headW(), 0.6); return sh; }, 0],   // her face comes up as it rides down onto her hips (it framed the crown of her head for two seconds)
     ["Her face: the second mouth", T_SPHINCTER - 0.1, () => tubeShot(t, 1.3, 0.12, 0, 0.62, true), 0],
-    ["The second mouth (from the stomach)", T_SPHINCTER + 0.18, () => [STO.clone().addScaledVector(away, 0.1).addScaledVector(side, 0.5).add(up(0.1)), STO_TOP.clone().add(up(0.05)).lerp(her, 0.5)], 0],   // low in the chamber, up through the ring as she is pushed through it (from above she is gone behind the lobes by now)
+    ["The second mouth (from the stomach)", T_SPHINCTER + 0.45, () => [STO.clone().addScaledVector(away, 0.1).addScaledVector(side, 0.5).add(up(0.1)), STO_TOP.clone().add(up(0.05)).lerp(her, 0.5)], 0],   // low in the chamber, up through the ring as she is pushed through it (from above she is gone behind the lobes by now) (round 12: 0.55 s, not 0.8: with "From below: the bulbs" it made ~4 s of dark cardia shots; her face up the tube holds the difference)
     ["It pulls her down (her face)", T_SPHINCTER + 1.0, () => { const sh = tubeShot(t, 1.1, 0.28, 0.06, 0.85, true); sh[1].lerp(headW(), 0.5); return sh; }, 0],   // the chew: her face up the tube, braced on the walls against it
     ["Forced through (from the stomach)", T_FALL - 0.55, () => [stoCam(0.25, 0.95, -0.12, t), STO_TOP.clone().add(up(0.05)).lerp(her, 0.2)], 0],   // the mouth bites down once more and spits her out into the chamber
     ["The drop", T_FALL + 0.15, () => [STO.clone().addScaledVector(away, -0.45).addScaledVector(side, 0.75).add(up(-0.3 + 0.1 * sm(T_FALL, T_SPLASH, t))), her.clone().add(up(0.1))], 0.25],   // the same lens tilts down with her into the pool
@@ -99,7 +99,7 @@ function shotList(t, P) {
     /* the stomach fight: low lenses close to the pool, to the side of her and a little ahead, so her face reads in profile against the wall she is
        fighting and comes round to the lens when she looks at what has her. Each sits in a gap between the tentacles' roots (TN_DIRS, 10b):
        A is high on -side, B and C high ahead on +side, W under the pool behind her right hip, L1 / L2 low at the far end. */
-    ["Pounding (her face)", T_POUND, () => [stoCam(-0.92, 0.5, 0.12 + 0.04 * sm(T_POUND, TNB.grabR, t), t), face(0.8, 0.45)], 0],   // at the height of her head: lower, her own arms are across her face. (round 12: her face in profile against the wall she pounds, from the side away from her swinging arm; between her face and the wall the lens was 0.5 m off her and her forearm crossed it, 52.73-53.20)
+    ["Pounding (her face)", T_POUND, () => [stoCam(-0.9, 0.48, 0.26 + 0.04 * sm(T_POUND, TNB.grabR, t), t), face(0.95, 0.45)], 0],   // at the height of her head: lower, her own arms are across her face. (round 12: her face in profile against the wall she pounds, from the side away from her swinging arm; between her face and the wall the lens was 0.5 m off her and her forearm crossed it, 52.73-53.20)
     ["The grab: her wrist", TNB.grabR - 0.06, () => [stoCam(-0.28, -0.84, 0.1, t), face(0.75, 0.45)], 0],   // her arm hauled back at us; she looks round at it: full face
     ["The machete", tsto(T_STAB, -0.52), () => [MACH_REST.clone().addScaledVector(side, 0.5).addScaledVector(away, 0.45).add(up(0.38)), MACH_REST.clone().add(up(0.1)).lerp(her.clone().add(up(0.45)), 0.5)], 0],
     ["The stab: it feels that", tsto(T_STAB, -0.05), () => [stoCam(-0.2, -0.84, -0.06, t), face(0.75, 0.45)], 0],
@@ -248,9 +248,9 @@ function storyList(t, P) {
     { const t0 = tsto(T_FLOOD, 0.65), lens = STO.clone().addScaledVector(side, 2.2).addScaledVector(away, 0.45).add(up(0.25)), look = STO.clone().lerp(her, 0.75).add(up(-0.05)), n = lens.clone().sub(STO).setY(0).normalize();
       out.push(["The acid rises (cross-section)", t0, () => [lens.clone(), look.clone()], 0,
         () => ({ mode: 2, p: STO.clone().addScaledVector(n, Math.max(0, her.clone().sub(STO).dot(n)) + 0.05), n, axis: up(1), len: 1.6, rad: 2.0, open: sm(t0, t0 + 0.4, t) })]);
-      // round 12: the section is held 1.75 s, not 4.5 (she was a small jumble in it, and her head went under, T_SUB, inside it). Then back in the chamber,
+      // round 12: the section is held 2.6 s, not 4.5 (from t0 + 0.75 a tentacle lay across this lens until t0 + 1.6) (she was a small jumble in it, and her head went under, T_SUB, inside it). Then back in the chamber,
       // three-quarter front on her face at the surface, and "The surface closes (from above)" at its own time, before T_SUB, so the head going under reads
-      out.push(["At the surface (her face)", t0 + 0.75, () => [stoCam(0.5, 0.5, 0.4, t), face(0.7, 0.35)], 0]); }
+      out.push(["At the surface (her face)", t0 + 1.6, () => [stoCam(0.5, 0.5, 0.4, t), face(0.7, 0.35)], 0]); }
   }
   // unchoked: the lens stays where she was; it drags her away from us down toward the second mouth
   drop("Dragged on"); out.push(["Dragged away (held)", T_UNCHOKE - 0.02, () => tubeShot(t, 1.2, 0.22, -0.05, 0.35, true, herS(Math.max(T_UNCHOKE - 0.02, t - 0.3))), 0]);   // (round 12: the lens lets her go, then trails her by 0.3 s; held still, she drifted out at the top-left round the bend, 42.4-42.8)
@@ -435,10 +435,24 @@ function followWallU(H, C) {
       const qx = px - u * dx, qy = py - u * dy, qz = pz - u * dz; if (qx * qx + qy * qy + qz * qz < e2) best = Math.min(best, u); } }
   return best;
 }
-/* pull a follow lens C in along her sight line to stand clear of the first thing drawn on it (her head H); true if it moved */
+/* a follow lens C with something drawn between it and her head H: pulled in along the line to stand clear of it, never nearer her head than
+   0.45 m (nearer, the lens was in her body); true if it moved */
 function followWallPull(H, C) {
   const u = followWallU(H, C); if (u >= 1) return false;
-  const L = H.distanceTo(C); C.copy(H).lerp(C, Math.max(0.3 / Math.max(L, 0.3), u - 0.12 / L)); return true;
+  const L = H.distanceTo(C); if (L <= 0.46) return false; const c = H.clone().lerp(C, Math.max(0.45 / L, u - 0.12 / L));
+  if (BP.t !== t) updateBodyProxy(); if (bodySD(c.x, c.y, c.z) < 0.2) return false;   // (not into her: a lens in her body is no better than one behind a wall)
+  C.copy(c); return true;
+}
+/* the follow GOAL with something drawn between it and her: swing round her at the same distance (round the tube's axis in the gullet, round
+   the vertical elsewhere; then a little over her) to the nearest clear angle off her body; only if none is clear, pull in (followWallPull) */
+const _fgAx = new V(), _fgD = new V();
+function followClearGoal(H, T, goal, t, fr) {
+  if (followWallU(H, goal) >= 1) return;
+  const ax = fr === "tube" ? _fgAx.copy(tubeFrame(herS(t)).tn) : _fgAx.set(0, 1, 0), d0 = _fgD.copy(goal).sub(T);
+  for (const a of [0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2.0, -2.0]) {
+    const c = T.clone().add(d0.clone().applyAxisAngle(ax, a)); gutProject(c, t, c); pushOutOfHer(c, 0.15);
+    if (c.distanceTo(H) > 0.45 && bodySD(c.x, c.y, c.z) > 0.2 && followWallU(H, c) >= 1) { goal.copy(c); return; } }
+  followWallPull(H, goal);
 }
 let _fUnder = false;   // (round 12) she is under the acid: the follow lens goes under with her (clStomach)
 function followCam(dt) {
@@ -455,7 +469,7 @@ function followCam(dt) {
     FC.frame = fr;
   }
   const goal = followGoal(t, T), _hw = gut ? wp(R.head) : null;
-  if (gut) followWallPull(_hw, goal);                                   // (round 12) the spring aims at a lens with nothing drawn between it and her
+  if (gut) followClearGoal(_hw, T, goal, t, fr);                       // (round 12) the spring aims at a lens with nothing drawn between it and her
   // gentle auto-frame: inside the creature, if the walls have pulled the lens right in on her and nobody is steering, ease toward a clear angle
   // and in the gullet a lens left beside her (dragged side-on, where the tube leaves no room) drifts back to trailing her or meeting her
   if (fr === "tube" && performance.now() - FC.dragAt > 1500 && Math.abs(Math.cos(orbit.phi)) < 0.8) { const c = Math.cos(orbit.phi); orbit.phi += ((c >= 0 ? 0.6 : Math.PI - 0.6) - orbit.phi) * (1 - Math.exp(-1.5 * dt)); }
@@ -473,7 +487,7 @@ function followCam(dt) {
       if (g.lengthSq() < 1e-10) break; FC.p.addScaledVector(g.normalize(), 0.02 - c1 + 0.002); c1 = gutClear(FC.p, t);
     }
   }
-  if (gut && followWallPull(_hw, FC.p)) { FC.v.multiplyScalar(0.5); pushOutOfHer(FC.p, 0.08); }   // (round 12) and the lens itself, after the analytic clamps
+  if (gut && followWallPull(_hw, FC.p)) { FC.v.multiplyScalar(0.5); pushOutOfHer(FC.p, 0.12); }   // (round 12) and the lens itself, after the analytic clamps
   _fUnder = false;
   // the drop: a lens still in the bottom of the gullet would look past the cardia's lip into the wall; draw it in to the tube's axis so it
   // looks straight down through the opening after her (and leaves the tube from its middle when it swings out into the chamber)
