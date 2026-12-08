@@ -33,7 +33,7 @@ function gulWave(t) {
   if (_gw.t === t) return GULW_OUT; _gw.t = t;
   const O = GULW_OUT, L = O.rings; L.length = 0; O.slack = 0;
   if (!GULWAVE) return O;
-  if (t < T_GULP + 0.3 || t > T_FALL) return O; const on = gulwOn(t);
+  if (t < T_GULP + 0.3 || t > T_FALL) return O; const on = gulwOn(t) * (1 - slamSt(t));   // (the slam is its own crush: the rings give way to it)
   const M = PUMP_MARKS, i0 = pumpI(t);
   for (let i = Math.max(0, i0 - 1); i <= Math.min(M.length - 1, i0 + 1) && L.length < GULW_MAXR && on > 0; i++) {
     const P = i + 1 < M.length ? M[i + 1] - M[i] : M[i] - M[i - 1], pace = 0.88 + 0.24 * gulwHash(i, 2);   // (its own pace: some roll faster than others)

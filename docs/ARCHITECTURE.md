@@ -1547,3 +1547,27 @@ press only run in classic).
 * **Audio**: `ringroll` (a ring forming), `shut` (the exit), `gush` (the spit-back) in 03; 17_game's CUES in waves mode: per ring a
   ringroll and a crush as it reaches her middle, the shut, the crush, its creak, the gush and splash, the clamp; the old per-period crush
   cues are classic only. The churn bed reads `stowAudio(t)`.
+## Round 14 (session "gul14w"): the rolling gullet, the wall (12a5_gul_wave.js) and the live section at the throat
+**Toggle** `GULWAVE` (localStorage `snaptrap-gulwave` = `waves`, the default, or `classic` = v35's gullet exactly; page button
+"Gullet: waves/classic" next to "Wave", a reload). Tools take `--gulwave waves|classic` (seek_test: env `SNAPTRAP_GULWAVE`);
+motion_sheets also takes `--live flash|section` (the viewer's own live X-ray on every frame).
+* **The interface** (shared with session "her", docs/briefs/r14/_gullet.md): `gulWave(t)` -> `{ rings: [{ m, width, depth }], slack }`
+  (m arc length as herM), `gulSqueezeAt(t, m)` 0..1, `gulPush(t)` metres for herM (never calls herM; 0 on every pump mark and where the
+  pumps are off), `gulwAudio(t)` (17's crush bed). All pure in t.
+* **The rings are the pump clock's** (10_pose PUMP API): one per pump mark, plus their own for the shove and the slip (`GULW_XR`, single
+  moves with the pumps off). Each forms `GULW_BACK` up the tube behind her head, rolls over her during the pump's surge (ssAdv: what moves
+  her) and `GULW_FWD` on past her feet; strength, width and pace from a hash of the mark's index; the slam's own crush suppresses them.
+* **The wall** (12a gulPass, waves only; every new term is 0 in classic, so classic is bit-identical): per row `gq = gulSqueezeAt`
+  (faded at the lens, the throat's weld and the cardia's mouth). Where the row crosses her the ring wraps the wall onto her own spoke exits
+  (`lerp(drape, EX, 0.9 gq)`, whatever the drape's own wrap is doing), so the shape of her shows; elsewhere it closes the tube to a waist
+  (`0.62 gq`, a little harder on one side: `gulwBias`). Between rings the wall eases `GULW_GAP` (5 cm) off her (`slack`). The lining's
+  longitudinal folds (`gulwFold`, `GULW_NF` meandering ridges) bunch where it is contracted, are flattened over her (rows that cross her) and
+  under the slam (they bit 2-3 cm into her braid at 39.3), and are lit at their crests / the ring's muscle darker in the vertex colour.
+* **One wall:** the contact sleeve (12a1) is forced off under waves (`SLV_ON` also needs `snaptrap-gulwave = classic`): no second tube.
+* **The live section at the throat (15b xrManual):** the directed lens at the gulp looks straight down the tube, so the plane "holding the
+  axis" was edge-on and its normal (the residue of a near-zero vector) flipped frame to frame: a ragged hole that came and went. Now when
+  the lens looks along the tube (`|cos| > 0.72`, smoothstep to 0.92) the plane turns into a cut ACROSS the tube at her chest, reaching back
+  to the lens; the axis is the gullet's tangent at her, eased to the throat's vertical while herM < 0.25. The throat's funnel (07_maw) now
+  takes the section shader and has its own cap (it stood whole round a gullet cut below it), and the throat's additive glow disc is hidden
+  in section (it read as a floor). Sheets: docs/img/r14/wall/.
+* **Not done:** the GPU wall (Walls: GPU, 12e) does not get the rings.
