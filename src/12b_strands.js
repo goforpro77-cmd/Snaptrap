@@ -501,6 +501,10 @@ function rpHerSeg(P, R, n, kb, hb, U) {
       const wa = j > 0 ? 1 - u : 0, wb = j + 1 < n - 1 ? u : 0, ww = wa * wa + wb * wb; if (ww < 1e-6) continue; const ka = wa / ww, kb2 = wb / ww;
       P[o] += dx * ka; P[o + 1] += dy * ka; P[o + 2] += dz * ka; P[o + 3] += dx * kb2; P[o + 4] += dy * kb2; P[o + 5] += dz * kb2; } }
 }
+/* round 15 ("pol15c"): the gap a rope is thinned to against her. Her pose settles a few mm more after the strands are drawn (the same
+   frame's later passes rebuild her proxy at the same t): a rope foot drawn 1 mm clear of her here was 6-9 mm into her by the end of the
+   frame (strand_check: throat#125 at 21.63, cardia80#201 at 50.54). 7 mm covers that settle; the ropes only read a hair thinner on her */
+const STR_HER_M = 0.007;
 function rpDraw(G, s, f, t) {
   const n = s.n, P = s.p, pv = G.prev, o0 = s.off, o1 = o0 + 3 * n, kbP = pv[o0 + 6 * n + (n - 1)], kb = f < 0.5 ? kbP : s.st[0], pa = s.pa, paP = o0 + 6 * n + (n - 1) + 2 + 14;
   for (let i = 0; i < 3 * n; i++) P[i] = pv[o0 + i] + (s.sp[i] - pv[o0 + i]) * f;
@@ -539,11 +543,11 @@ function rpDraw(G, s, f, t) {
   // than its gap, at the nodes and (round 11) along each segment (the drawn tube is straight between its node rings: where a segment still
   // passes into her, its two rings are drawn down to the gap; inside her, to nothing)
   if (near) { for (let k = 0; k < n; k++) { const o = k * 3, x = P[o], y = P[o + 1], z = P[o + 2]; if (x < hb[0] - 0.03 || y < hb[1] - 0.03 || z < hb[2] - 0.03 || x > hb[3] + 0.03 || y > hb[4] + 0.03 || z > hb[5] + 0.03) continue;
-      const g = bodySD(x, y, z) - 0.001; if (g < R[k]) R[k] = Math.max(0, g); }
+      const g = bodySD(x, y, z) - STR_HER_M; if (g < R[k]) R[k] = Math.max(0, g); }
     for (let j = 0; j < n - 1; j++) { if (j === kb || (R[j] <= 0 && R[j + 1] <= 0)) continue; const o = j * 3;
       for (const u of SEG_U6) { const x = P[o] + (P[o + 3] - P[o]) * u, y = P[o + 1] + (P[o + 4] - P[o + 1]) * u, z = P[o + 2] + (P[o + 5] - P[o + 2]) * u;
         if (x < hb[0] - 0.03 || y < hb[1] - 0.03 || z < hb[2] - 0.03 || x > hb[3] + 0.03 || y > hb[4] + 0.03 || z > hb[5] + 0.03) continue;
-        const g = bodySD(x, y, z) - 0.001; if (g < R[j] + (R[j + 1] - R[j]) * u) { const c = Math.max(0, g); if (R[j] > c) R[j] = c; if (R[j + 1] > c) R[j + 1] = c; } } } }
+        const g = bodySD(x, y, z) - STR_HER_M; if (g < R[j] + (R[j + 1] - R[j]) * u) { const c = Math.max(0, g); if (R[j] > c) R[j] = c; if (R[j + 1] > c) R[j + 1] = c; } } } }
   if (kb >= 0) { R[kb] = 0; R[kb + 1] = 0; }
 }
 /* the beads of a rope: on each broken tip (it swells for a moment after the snap, the tip's own blob) and its two drips */
