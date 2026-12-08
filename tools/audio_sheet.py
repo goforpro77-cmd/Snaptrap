@@ -25,5 +25,7 @@ for k, m in enumerate(modes):
     for axx in (ax, ax2):
         if opt['from']: axx.set_xlim(float(opt['from']), float(opt['to']))
         for t0, nm in rep.get('anchors', []): axx.axvline(t0, color='c', lw=0.6); 
-    for t0, nm in rep.get('anchors', []): ax.text(t0, 0, nm, fontsize=6, rotation=90, va='top')
+    lo, hi = (float(opt['from']), float(opt['to'])) if opt['from'] else (-1e9, 1e9)
+    for t0, nm in rep.get('anchors', []):
+        if lo <= t0 <= hi: ax.text(t0, 0, nm, fontsize=6, rotation=90, va='top')
 plt.tight_layout(); out = opt['out'] or os.path.join(d, opt['tag'] + 'sheet.png'); plt.savefig(out, dpi=70); print(out)

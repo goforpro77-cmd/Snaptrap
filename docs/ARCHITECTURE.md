@@ -1595,3 +1595,35 @@ motion_sheets also takes `--live flash|section` (the viewer's own live X-ray on 
   takes the section shader and has its own cap (it stood whole round a gullet cut below it), and the throat's additive glow disc is hidden
   in section (it read as a floor). Sheets: docs/img/r14/wall/.
 * **Not done:** the GPU wall (Walls: GPU, 12e) does not get the rings.
+
+## Round 15 (session "pol15a"): the gut's sound, 19-70 s (03_audio.js; cue hooks in 17_game.js)
+**Option** `GUTSND` (localStorage `snaptrap-gutsound` = `full`, the default, | `dread` | `heavy` | `synth` | `classic` = v36's sound
+exactly; page button "Gut sound", live, no reload: `AU.setMode`). Every option keeps the surface (before T_IN) as v36 except the output
+limiter. Pictures are untouched (still_ab: pixel-identical to v36, both model sets).
+* **AU is built by `makeAU(opt)`** (`opt.ctx` a context to use, `opt.mode`, `opt.mute` [bus names, for tools]); noise and the body's tail
+  come from a seeded generator. `AU.rec` (array or null) logs every `update()` and every scene `cue()` with a real-time stamp.
+  `auRenderOffline(rec, { mode, sr })` replays a recording on an OfflineAudioContext (suspended at each recorded frame, so the cues and
+  beds land exactly as live); `auStats` / `auWav`. 17_game: cues go through `AU.cue(ct, where, pan, fx, arg)` (the option's per-cue gain,
+  `gsCueGain`: her voice, the rings' groans/clamps, the thinned wet detail); `AU.update` also gets `gt` (scene time) and `gin` (taken,
+  playing, T_IN-0.3 .. T_BONES+0.5); `__st.tick(ms)` / `__st.manual(on)` drive frames by hand (the display loop stands aside).
+* **Pure timelines** (tabulated once at 50 Hz, seek-safe): `gsHer(t)` the squeeze of a ring on her (12a5 gulSqueezeAt at her head/hips/knees;
+  12a4 stwSqueezeS across her span on the axis), `gsHold(t)` her breath held (the squeeze on her chest, the choke, the slam). `gsCues()`
+  (17 adds them to CUES): per gullet ring (12a5's own placement: every other pump mark plus the shove's and slip's) `g_ron` as it reaches
+  her head, `g_rpass` on her hips (its pump's surge), `g_roff` leaving her feet; per stomach ring the same at s 0.3 / 0.62 / 0.97; her
+  breath from gsHold's crossings (`g_catch` rising, `g_gasp` falling after a hold > 0.4 s: full if the slack after it is long, a shallow
+  snatch if short; skipped within 0.4 s of her own INT_CUES); `g_crush` (STOW_CR full), `g_gush` (the retro), `g_clamp` (the finale),
+  `g_still` (T_STILL), `g_black` (the last heartbeat, T_BLACK + 0.32, past the duck).
+* **Beds** (`gsUpdate`, not under classic): a body drone (five low partials, two beating) and a blood-rush (dark noise) that swells on each
+  `beastBeat` pulse; the creature's heart (`gBeast`, deeper, louder and duller by gsHer); her breath bed times (1 - gsHold) and a trembling
+  strained throat hum while held; wet crackle (density by gsHer) and the acid's pops and bloops (by `acid`), Poisson-scheduled ~0.12 s
+  ahead from the seeded stream; the silence: the muffle closes from T_STILL, a duck (muffle -> duck -> master) to near silence over
+  T_BLACK .. T_BONES. In the gut v36's beds sit lower (38 Hz drone x0.3, churn x0.6, tension x0.7, score drone x0.6, her own heart x0.35)
+  and the bus compressor loosens (-9 dB 3:1 knee 10, from -14 dB 6:1) so the mix keeps its dynamics. Output (not classic): master -> 32 Hz
+  high-pass -> limiter (-6 dB, 20:1, 1 ms) -> soft clip (linear to 0.7, eased to 0.89 = -1 dBFS) -> out.
+* **Options:** `GS_MIX` (bus/layer gains). dread: effects and beds both duck in the slack and swell under the rings, the heart and drone
+  forward, wet detail thinned 75%, the VHS score low. heavy: crackle x2.4 density and louder, a peristaltic slurp bed, extra squelch and
+  sinew creak on every ring, a second surge in the gush. synth: the 03 score held up through the gut whatever the style, a bass pulse on
+  the creature's heartbeat (two notes a beat), a chord stab on each ring's pass, effects at 0.7.
+* **Tools:** `tools/audio_render.js` (record a play-through with drawing off, render each option to WAV, peak/RMS report:
+  docs/audio/r15/), `tools/audio_sheet.py` (level + spectrogram on scene time, anchors marked); seek_test env `SNAPTRAP_GUTSOUND`.
+* **Found:** v36 (classic) clips at the slam (+7.3 dBFS at 38.6 s scene, ~2600 samples at full scale); every new option peaks at -1.5 dBFS.

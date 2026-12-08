@@ -591,7 +591,7 @@ let GUTSND = (() => { try { const v = localStorage.getItem("snaptrap-gutsound");
 /* the mix of each option: buses and layers (1 = full) */
 const GS_MIX = {
   full:  { sfx: 1,    her: 1,    ring: 1,    wet: 1,   drone: 1,    heart: 1,    acid: 1,   synth: 0, thin: 0,    dread: 0, heavy: 0 },
-  dread: { sfx: 0.55, her: 0.85, ring: 0.6,  wet: 0.3, drone: 1.35, heart: 1.45, acid: 0.6, synth: 0, thin: 0.65, dread: 1, heavy: 0 },
+  dread: { sfx: 0.45, her: 0.75, ring: 0.5,  wet: 0.3, drone: 1.35, heart: 1.5,  acid: 0.6, synth: 0, thin: 0.75, dread: 1, heavy: 0 },
   heavy: { sfx: 1.05, her: 1,    ring: 1.35, wet: 2.4, drone: 1,    heart: 1.1,  acid: 1.6, synth: 0, thin: 0,    dread: 0, heavy: 1 },
   synth: { sfx: 0.7,  her: 0.8,  ring: 0.7,  wet: 0.5, drone: 0.45, heart: 0.75, acid: 0.7, synth: 1, thin: 0.25, dread: 0, heavy: 0 },
 };
@@ -868,16 +868,16 @@ function makeAU(opt = {}) {
     g_ron: (t, g = 0.7) => { const k = g * X().ring; tone(t, { f: 41, f1: 49, type: "triangle", a: 0.3, d: 0.75, g: 0.24 * k, dist: 2.2 }); noise(t, { f: 210, q: 4, a: 0.25, d: 0.6, g: 0.26 * k, sweep: 120, rate: 0.5 });
       const n = 6 + Math.round(4 * X().heavy); for (let i = 0; i < n; i++) { const u = i / (n - 1), tt = t + 0.12 + 0.45 * Math.pow(u, 0.75) + hash(i, 161 + Math.floor(t * 3)) * 0.015;
         tone(tt, { f: 82 + 70 * u + 14 * hash(i, 162), f1: 70 + 60 * u, type: "sawtooth", a: 0.003, d: 0.03 + 0.02 * u, g: 0.09 * k, dist: 3 }); }
-      noise(t + 0.4, { f: 760, q: 5, a: 0.02, d: 0.24, g: 0.22 * k * X().wet ** 0.5, sweep: 190 }); },
+      noise(t + 0.4, { f: 760, q: 4, a: 0.02, d: 0.24, g: 0.34 * k * X().wet ** 0.5, sweep: 190 }); },
     // the ring rolling over her middle: the wring. A deep pressure push, the flesh mass moving, a run of squelches falling in pitch, a mucus
     // squeak or two; heavy: a second run and a sinew creak; synth: a chord stab
     g_rpass: (t, g = 0.7) => { const k = g * X().ring, w = X().wet ** 0.5; tone(t - 0.1, { f: 37, f1: 26, a: 0.18, d: 0.95, g: 0.36 * k }); noise(t - 0.05, { f: 170, q: 0.9, type: "lowpass", a: 0.15, d: 0.7, g: 0.38 * k, rate: 0.6 });
-      const n = 4 + 3 * X().heavy; for (let i = 0; i < n; i++) { const tt = t + 0.03 + i * 0.075 + hash(i, 171 + Math.floor(t * 5)) * 0.05; noise(tt, { f: 950 - 90 * i + 200 * hash(i, 172), q: 6 + 3 * hash(i, 173), a: 0.006, d: 0.1 + 0.05 * hash(i, 174), g: (0.2 - 0.015 * i) * k * w, sweep: 170 }); }
+      const n = 4 + 3 * X().heavy; for (let i = 0; i < n; i++) { const tt = t + 0.03 + i * 0.075 + hash(i, 171 + Math.floor(t * 5)) * 0.05; noise(tt, { f: 950 - 90 * i + 200 * hash(i, 172), q: 4 + 3 * hash(i, 173), a: 0.006, d: 0.1 + 0.05 * hash(i, 174), g: (0.32 - 0.025 * i) * k * w, sweep: 170 }); }
       for (let i = 0; i < 1 + X().heavy; i++) tone(t + 0.18 + 0.21 * i, { f: 980 + 260 * hash(i, 175 + Math.floor(t)), f1: 620, a: 0.01, d: 0.07, g: 0.028 * k * w });
       if (X().heavy) { FX.creak(t + 0.1, 0.55 * k); noise(t + 0.3, { f: 300, q: 7, a: 0.03, d: 0.35, g: 0.25 * k, sweep: 90 }); }
       if (X().synth) synthStab(t, 0.5 * g); },
     // the ring letting go off her feet: the wall unsticking (a sucking slurp rising, wet pops), air drawn in
-    g_roff: (t, g = 0.7) => { const k = g * X().ring, w = X().wet ** 0.5; noise(t, { f: 240, q: 4, a: 0.07, d: 0.3, g: 0.2 * k * w, sweep: 1150 });
+    g_roff: (t, g = 0.7) => { const k = g * X().ring, w = X().wet ** 0.5; noise(t, { f: 240, q: 3, a: 0.07, d: 0.3, g: 0.3 * k * w, sweep: 1150 });
       const n = 4 + Math.round(3 * X().heavy); for (let i = 0; i < n; i++) { const tt = t + 0.05 + 0.4 * hash(i, 181 + Math.floor(t * 7)), f = 280 + 380 * hash(i, 182); tone(tt, { f, f1: f * 1.9, a: 0.002, d: 0.018, g: 0.1 * k * w }); }
       noise(t + 0.06, { f: 2600, q: 0.6, type: "highpass", a: 0.05, d: 0.35, g: 0.035 * k }); },
     // her breath catching as it closes on her: a short sharp in-breath bitten off (a tiny glottal stop); fear and effort, no voice
@@ -923,7 +923,7 @@ function makeAU(opt = {}) {
   const pop = (t0, g, f) => tone(t0, { f, f1: f * 1.7, a: 0.0015, d: 0.012 + 0.01 * (f < 1500), g });
   function bloop(t0, g, f) { const o = ctx.createOscillator(); o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(f * 2.1, t0 + 0.07); const gn = ctx.createGain(); env(gn, t0, 0.008, g, 0.07);
     const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 700; o.connect(lp); lp.connect(gn); out(gn); o.start(t0); o.stop(t0 + 0.12); }
-  const wtick = (t0, g, f) => noise(t0, { f, q: 7 + 5 * rnd(), a: 0.004, d: 0.02 + 0.04 * rnd(), g, sweep: f * 0.45 });
+  const wtick = (t0, g, f) => noise(t0, { f, q: 3.5 + 4 * rnd(), a: 0.003, d: 0.02 + 0.04 * rnd(), g, sweep: f * 0.45 });
   function synthStab(t0, g) { const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 6; lp.frequency.setValueAtTime(2600, t0); lp.frequency.exponentialRampToValueAtTime(320, t0 + 0.7);
     const gn = ctx.createGain(); env(gn, t0, 0.006, g * 0.08, 0.8); lp.connect(gn); gn.connect(score.af);
     for (const f of [146.83, 174.61, 220, 261.63]) for (const dt of [1, 1.006]) { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = f * dt; o.connect(lp); o.start(t0); o.stop(t0 + 0.9); } }
@@ -949,13 +949,14 @@ function makeAU(opt = {}) {
     const ins = clamp(p.inside || 0, 0, 1);
     glide(gs.dr.gain, 0.16 * Xm.drone * ins * (0.8 + 0.4 * (p.tension || 0)) * (1 - 0.6 * (1 - sil)), 0.3);
     const pb = beastBeat(gt).pulse; glide(gs.rush.g.gain, 0.11 * Xm.drone * ins * (0.35 + 0.9 * pb) * (0.6 + 0.6 * q), 0.03); glide(gs.rush.fl.frequency, 95 + 60 * pb, 0.03);
-    glide(gs.slurp.g.gain, 0.05 * Xm.heavy * ins * (0.4 + q), 0.2);
+    glide(gs.slurp.g.gain, 0.09 * Xm.heavy * ins * (0.4 + q), 0.2);
     const pan = clamp(p.panic || 0, 0, 1); glide(gs.strain.g.gain, 0.012 * Xm.her * hold * (0.4 + 0.6 * pan) * (p.breathAmt > 0.01 || hold > 0 ? 1 : 0) * sil, 0.06); glide(gs.strain.trm.gain, 0.008 * hold, 0.1);
+    glide(bus.sfx.gain, Xm.dread && gin ? 0.45 + 0.55 * Math.max(q, 1 - sil) : 1, 0.15);   // (dread: the effects too fall away in the slack)
     if (Xm.dread) glide(bus.amb.gain, 0.42 * (gin ? 0.25 + 0.75 * Math.max(q, 1 - sil) : 1), 0.12); else glide(bus.amb.gain, gin ? 0.42 : 0.5, 0.2);
     // the scheduled texture: crackle (density by the squeeze), pops and bloops (by the acid)
     const T1 = now() + 0.12, wetD = gin && gt < T_BLACK ? Xm.wet * (q > 0.05 ? 2 + 26 * q : 0.6) : 0, acid = gin ? clamp(p.acid || 0, 0, 1) : 0, popD = Xm.acid * acid * 55, blpD = Xm.acid * (0.4 + 3.5 * acid) * (acid > 0.03 ? 1 : 0);
     const step = (key, d, fn) => { if (d <= 0.01) { gs[key] = 0; return; } if (gs[key] < now()) gs[key] = now() + 0.02 + rnd() * 0.05; while (gs[key] < T1) { fn(gs[key]); gs[key] += -Math.log(1 - rnd() * 0.999) / d; } };
-    step("nWet", wetD, (tt) => wtick(tt, (0.035 + 0.05 * rnd()) * (0.5 + 0.5 * q) * sil, 700 + 1900 * rnd()));
+    step("nWet", wetD, (tt) => wtick(tt, (0.12 + 0.18 * rnd()) * (0.5 + 0.5 * q) * sil * (1 + 1.4 * Xm.heavy), 700 + 1900 * rnd()));
     step("nPop", popD, (tt) => pop(tt, (0.012 + 0.03 * rnd() * rnd()) * sil, 1300 + 3200 * rnd()));
     step("nBlp", blpD, (tt) => bloop(tt, (0.05 + 0.07 * rnd()) * sil, 120 + 260 * rnd()));
     if (Xm.synth && gin) { const ph2 = Math.floor(beastBeat(gt).ph * 2); if (gs.bassLast >= 0 && ph2 === gs.bassLast + 1 && gt < T_STILL) { const strong = ph2 % 2 === 0; bass(now() + 0.01, strong ? 36.71 : 73.42, 0.22, (0.5 + 0.4 * q) * (strong ? 1 : 0.6)); } gs.bassLast = ph2; }
@@ -967,7 +968,7 @@ function makeAU(opt = {}) {
   function cue(ct, where, pan, name, arg) { if (api.rec) api.rec.push({ k: "c", rt: recT, ct, where, pan, name, arg });
     if (name.startsWith("g_") && mode === "classic") return; const g = gsCueGain(mode, ct, name, where); if (g <= 0) return; CUEG = g; firePan(pan, name, arg); CUEG = 1; }
   function setMode(m) { if (!GS_MIX[m] && m !== "classic") return; mode = m; if (ctx) { gs.route(m !== "classic"); if (m === "classic") gsQuiet(); } }
-  function gsQuiet() { glide(gs.duck.gain, 1); for (const n of [gs.dr, gs.rush.g, gs.slurp.g, gs.strain.g]) glide(n.gain, 0); glide(bus.amb.gain, 0.5); gs.nWet = gs.nPop = gs.nBlp = 0; gs.bassLast = -1; gs.q = gs.hold = 0; }
+  function gsQuiet() { glide(gs.duck.gain, 1); glide(bus.sfx.gain, 1); for (const n of [gs.dr, gs.rush.g, gs.slurp.g, gs.strain.g]) glide(n.gain, 0); glide(bus.amb.gain, 0.5); gs.nWet = gs.nPop = gs.nBlp = 0; gs.bassLast = -1; gs.q = gs.hold = 0; }
   const glide = (param, v, tc = 0.05) => param.setTargetAtTime(v, ctx.currentTime, tc);
   /* beds, once a frame. panic 0..1 (her face and body: 17_game) drives the heart and the breath; flesh 0..1 the stomach's churn, crush 0..1 the
      wave squeezing down it right now, acid 0..1 the pool's hiss, tension 0..1 the rising tone, muffle 0..1 the ear going under. */
