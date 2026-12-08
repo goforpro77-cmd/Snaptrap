@@ -1508,7 +1508,7 @@ still reads as a passing glow more than a figure.
   end, the -away pole, s 1; the neck is at s ~0.48), `stoAxisS(p)`, `stoAxisPt(s, out)`, `stoWave(t)` (rings [{s, width, depth}],
   exitShut, crush, retro, churn, churnAngle, clamp; memoised, pure in t, keyed with tsto), `stoSqueezeAt(t, p)`. The old per-latitude
   crushing-wave envelope of 10b (`stoWave(tt, lat)`) is now `stoPulse(tt, lat)`. Timeline (slow): ring 1 (warning) 51.5-53.1; rings 2, 3
-  52.7-55.0; churn 55.4-58.0; ring 4 drives from 58.25, stalls for the crush 59.3-60.1, retro (spit-back) peak 60.25, rolls on past; ring
+  52.7-55.0; churn 55.4-58.0; ring 4 drives from 58.25, stalls behind her at s 0.62 for the crush 59.3-60.1, retro (spit-back) peak 60.25, rolls on past; ring
   5 60.7-62.3; finale clamp builds 61.6-63.0 and holds through T_SUB / T_STILL, eases to 0.65 by T_BLACK; exitShut from 58.5.
 * **The wall** (`stoWaveApply`, called by stoPass in place of 12a3's rings; stoPass's wrap, the cage's node wrap and the cage's
   per-latitude crushing waves are off in waves mode): each fine vertex moves only within its own slice across the axis (its s is kept),
@@ -1517,7 +1517,7 @@ still reads as a passing glow more than a figure.
   there (capsules sampled every 3 cm, smoothed along the axis) blended to the axis by how much of her is there; her outline round it is
   cast at 48 bearings (`bodyRayExit` + `STW_GAP`), tented across bearings (`STW_FALL` a bearing) and along the axis (`STW_SLOPE` a slice),
   so the ring closes onto all of her in that slice (shoulders, back, legs, arms), and where she is not, to `STW_RMIN` (a waist). The far
-  pole puckers shut by exitShut. Not below the acid (from the surface to 25 cm above it the squeeze fades in), not the neck rows, never
+  pole puckers shut by exitShut. Not below the acid (over the first 10 cm above the surface the squeeze fades in), not the neck rows, never
   within 0.32-0.8 m of the lens. A last bodyPushOut catches a corner the bearings missed; then the flesh's spring (stoFlesh) as before.
   The ring's band darkens the wall (`STO_RGS`). The cage (`stoWaveCage`): the churn grinds two lobes round the axis (by churnAngle) and the
   clamp shrinks the chamber; the rugae's roll phase advances with churnAngle (`STW_ROLL`).

@@ -28,11 +28,11 @@ const stoAxisPt = (s, out) => out.copy(STO_AX.A).addScaledVector(STO_AX.d, s * S
    on to STOW_S1 by its end and dissolves there; `stall` (0..1, or 0 for none) holds it at that s while she is crushed against the exit */
 const STOW_S0 = -0.1, STOW_S1 = 1.08, STOW_MAXR = 4;
 const STOW_RINGS = [
-  [T_SPLASH, 0.15, T_POUND, 0.6, 0.38, 0.11, 0],       // 1: a first slow ring rolls over her: a warning
-  [T_POUND, 0.3, T_POUND, 1.35, 0.62, 0.1, 0],         // 2, 3: tighter; the pounding rides on them
-  [T_POUND, 0.95, T_STAB, 0.3, 0.8, 0.09, 0],
-  [T_CLENCH, -0.1, T_CLENCH, 1.25, 1.0, 0.1, 0.84],    // 4: the big one: drives her into the shut exit, stalls there (the crush), she is spat back through it
-  [T_FLOOD, -0.1, T_FLOOD, 0.62, 0.95, 0.09, 0],       // 5: the next one, already coming
+  [T_SPLASH, 0.15, T_POUND, 0.6, 0.5, 0.13, 0],       // 1: a first slow ring rolls over her: a warning
+  [T_POUND, 0.3, T_POUND, 1.35, 0.7, 0.12, 0],         // 2, 3: tighter; the pounding rides on them
+  [T_POUND, 0.95, T_STAB, 0.3, 0.85, 0.11, 0],
+  [T_CLENCH, -0.1, T_CLENCH, 1.25, 1.0, 0.12, 0.62],    // 4: the big one: drives her into the shut exit, stalls there (the crush), she is spat back through it
+  [T_FLOOD, -0.1, T_FLOOD, 0.62, 0.95, 0.12, 0],       // 5: the next one, already coming
 ];
 /* the crush and the spit-back on ring 4: [crush on, full, off] and the retro pulse [start, peak, end], classic s after T_CLENCH */
 const STOW_CR = [0.4, 0.58, 0.86], STOW_RE = [0.84, 0.92, 1.12];
@@ -140,18 +140,18 @@ function stoWaveApply(t, near) {
     let q = Math.min(1, Math.max(rq, Wv.crush * sst((s - 0.35) / 0.4), Wv.clamp, 0.18 * Wv.churn));
     const qx = Wv.exitShut * sst((s - 0.88) / 0.1);                            // the exit: the far pole puckers shut round the axis
     if (q <= 0 && qx <= 0) continue;
-    const wet = sm(py - 0.02, py + 0.25, y); q *= wet;                         // (not below the acid: the floor and the pool's rim stay)
+    const wet = sm(py - 0.01, py + 0.1, y); q *= wet;                         // (not below the acid: the floor and the pool's rim stay; in over the first 10 cm above it)
     if (lens) { const dl = hyp3(x - cp.x, y - cp.y, z - cp.z); if (dl < 0.8) q *= sst((dl - 0.32) / 0.48); }   // (never closing over the lens)
     STO_RGS[vi] = Math.min(1, rq * wet * 1.1);                                 // (a ring's muscle shows dark: 12a's shading)
     const fi = clamp((s - STW_SA) / STW_DS, 0, NS - 1.001), j0 = Math.floor(fi), f = fi - j0, j1 = j0 + 1;
     const cx = C[j0 * 3] + (C[j1 * 3] - C[j0 * 3]) * f, cy = C[j0 * 3 + 1] + (C[j1 * 3 + 1] - C[j0 * 3 + 1]) * f, cz = C[j0 * 3 + 2] + (C[j1 * 3 + 2] - C[j0 * 3 + 2]) * f;
     let vx = x - cx, vy = y - cy, vz = z - cz; const al = vx * dX + vy * dY + vz * dZ; vx -= dX * al; vy -= dY * al; vz -= dZ * al;   // (in its own slice)
     const r = hyp3(vx, vy, vz); if (r < 1e-4) continue;
-    let tg = STW_RMIN;
+    let tg = STW_RMIN, hh = 0;
     if (STW.her) { const u = vx * STW_E1.x + vy * STW_E1.y + vz * STW_E1.z, w2 = vx * STW_E2.x + vy * STW_E2.y + vz * STW_E2.z, fa = ((Math.atan2(w2, u) / (2 * Math.PI) + 1) % 1) * NA, a0 = Math.floor(fa) % NA, a1 = (a0 + 1) % NA, g = fa - Math.floor(fa);
-      const h = (RH[j0 * NA + a0] * (1 - g) + RH[j0 * NA + a1] * g) * (1 - f) + (RH[j1 * NA + a0] * (1 - g) + RH[j1 * NA + a1] * g) * f; if (h > tg) tg = h; }
+      const h = (RH[j0 * NA + a0] * (1 - g) + RH[j0 * NA + a1] * g) * (1 - f) + (RH[j1 * NA + a0] * (1 - g) + RH[j1 * NA + a1] * g) * f; hh = h; if (h > tg) tg = h; }
     let rn = r - q * Math.max(0, r - tg);
-    if (qx > 0) rn = Math.min(rn, r - qx * Math.max(0, r - 0.03));
+    if (qx > 0) rn = Math.min(rn, r - qx * Math.max(0, r - Math.max(0.03, hh)));   // (shut, but never through her)
     if (rn >= r - 1e-5) continue;
     const k = rn / r; WS[o] = cx + dX * al + vx * k; WS[o + 1] = cy + dY * al + vy * k; WS[o + 2] = cz + dZ * al + vz * k; moved++;
     if (STW.her && q > 0.05) { _stwP.set(WS[o], WS[o + 1], WS[o + 2]); if (bodySD(_stwP.x, _stwP.y, _stwP.z) < STW_GAP * 0.9) { bodyPushOut(_stwP, STW_GAP * 0.9); WS[o] = _stwP.x; WS[o + 1] = _stwP.y; WS[o + 2] = _stwP.z; } }   // (a corner of her the bearings missed)
