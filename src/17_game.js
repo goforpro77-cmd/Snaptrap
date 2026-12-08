@@ -382,6 +382,7 @@ function frameBody(now, force) {
 
   { const gap = Q.level === "high" ? 0 : Q.level === "medium" ? 30 : 46; if (force || !(now - (Q.shadowAt || 0) < gap)) { renderer.shadowMap.needsUpdate = true; Q.shadowAt = now; } }   // shadows refresh at 60/30/20 Hz of real time (it was every 2nd / 3rd FRAME: 15 Hz shadow steps, a flicker, on a 30 fps display)
   post.uniforms.time.value = real;
+  if (GSQ_ON) gsqFrame(GSQ_T !== null ? GSQ_T : t);   // (round 14b, 12a6: her squash under the gullet's rings; uniforms only)
   const xrMode = xrayFrame(t, P);   // (15b: the storyboard's X-ray shots cut some walls away; uniforms only)
   worldCullBegin(t);   // (15c: the surface world is not drawn while the lens is sealed in the gut; put back after the scene passes)
   renderer.setClearColor(clearCol, 1); renderer.setRenderTarget(rtColor); renderer.render(scene, cam);
@@ -492,6 +493,8 @@ $("b-victims").onclick = () => { try { localStorage.setItem("snaptrap-victims", 
 $("b-stopace").onclick = () => { try { localStorage.setItem("snaptrap-stopace", STO_PACE ? "classic" : "slow"); } catch (e) {} location.reload(); };
 $("b-gulwave").textContent = "Gullet: " + (GULWAVE ? "waves" : "classic");
 $("b-gulwave").onclick = () => { try { localStorage.setItem("snaptrap-gulwave", GULWAVE ? "classic" : "waves"); } catch (e) {} location.reload(); };   // (round 14: the rolling gullet, 12a5)
+$("b-gulsquash").textContent = "Squash: " + (GSQ_ON ? "on" : GULWAVE ? "off" : "off (classic)");
+$("b-gulsquash").onclick = () => { try { localStorage.setItem("snaptrap-gulsquash", localStorage.getItem("snaptrap-gulsquash") === "off" ? "on" : "off"); } catch (e) {} location.reload(); };   // (round 14b: her squash under the rings, 12a6)
 $("b-stowave").textContent = "Stomach: " + (STOWAVE ? "waves" : "classic");
 $("b-stowave").onclick = () => { try { localStorage.setItem("snaptrap-stowave", STOWAVE ? "classic" : "waves"); } catch (e) {} location.reload(); };   // (round 13: the rolling stomach, 12a4)
 $("b-sleeve").onclick = () => { try { localStorage.setItem("snaptrap-sleeve", SLV_ON ? "off" : "on"); } catch (e) {} location.reload(); };

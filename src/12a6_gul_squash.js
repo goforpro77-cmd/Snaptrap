@@ -1,0 +1,147 @@
+/* ---------- round 14b (session "gul14s"): her silhouette deforms under each gullet ring ----------
+   v36's rings wrapped the wall onto her outline but her body kept its shape. Now, where a ring (12a5 gulWave) sits on her, her whole
+   cross-section is squeezed in toward the gullet's centre line, and just outside its band she bulges out a little (squeezed flesh and cloth,
+   not shrunk). It is ONE radial factor per point along the tube, k(s), the same for every part of her at that place (body, clothes, gear, tail,
+   hair, braids, both model sets): no body part is shaped on its own.
+   * The map, per ring i (centre c on the centre line at arc length m, tangent T, curvature vector K, half-width w, depth d):
+       a = (p - c).T, q = p - c - aT - a^2 K / 2, s = a / (1 - q.K)           (arc length past the ring's middle: the coil bends, R ~ 1 m)
+       r = the part of (p - c - sT - s^2 K / 2) across the tube's tangent there (T + sK): p' = p + (k(s) - 1) r
+       k(s) = 1 + d * gate(m + s) * (-GSQ_IN * prof(s) + GSQ_OUT * bulge(s) * (1 - prof(s)))
+     prof and bulge are 12a5's own (gulwProf: a flat top a third of the half-width and a smootherstep shoulder, the leading side longer; the
+     bulge 1.3 half-widths out), gate is 12a gulPass's (not on the throat's weld nor the cardia's mouth), and the depth fades in and out with
+     gulPass's gwF. So the ring that closes the wall is the ring that squeezes her. Rings are applied one after another (oldest first).
+     Normals: the map's Jacobian (radial scale k, its slope k' along the tube): n' = T (n.T - k' (n.r) / k) + n_perp / k, so the pinch lights.
+   * Where: a vertex stage on every material of hers (cmat's cache: both model sets; 08_character), after skinning, in world space; the uniforms
+     GSQU are set per frame from the pose's time (gsqFrame, 17_game). The JS twin gsqWarp is the same map on the CPU (clip_check through
+     window.__clip.squash), and gsqCaps shrinks her proxy capsules (11b updateBodyProxy: the ends mapped, the radius by the largest k within
+     half a radius of the axis along it, plus the bend of the mapped axis), so the wall's wrap, the tentacles, strands and lobes see the same
+     squeezed shape. 12b's body track maps its capsule ends too.
+   * Off: no ring on her (k = 1 beyond 2.3 half-widths), gulwave=classic (no rings), outside the gullet (the gate; no rings before T_GULP + 0.3
+     or after T_FALL), and localStorage `snaptrap-gulsquash` = "off" (A/B; default on). Pure in t (seek-safe).
+   * Not squeezed: the outline styles' normal pass (17_game overrideMaterial; the default PS1 style draws none) and her shadow map depth. */
+const GSQ_ON = GULWAVE && (() => { try { return localStorage.getItem("snaptrap-gulsquash") !== "off"; } catch (e) { return true; } })();
+const GSQ_IN = 0.30, GSQ_OUT = 0.08, GSQ_CW = 0.5;   // squeeze at full depth (share of her distance from the axis), the bulge outside the band, the proxy's look-around (radii)
+const GSQ = { t: NaN, n: 0, C: new Float64Array(GULW_MAXR * 3), T: new Float64Array(GULW_MAXR * 3), K: new Float64Array(GULW_MAXR * 3), P: new Float64Array(GULW_MAXR * 4) };
+const GSQU = { uGsqN: { value: 0 }, uGsqC: { value: Array.from({ length: GULW_MAXR }, () => new V()) }, uGsqT: { value: Array.from({ length: GULW_MAXR }, () => new V(0, 1, 0)) },
+  uGsqK: { value: Array.from({ length: GULW_MAXR }, () => new V()) }, uGsqP: { value: Array.from({ length: GULW_MAXR }, () => new THREE.Vector4(0, 0.3, 0, 0)) },
+  uGsqA: { value: new V(GSQ_IN, GSQ_OUT, GUL_LEN) } };
+const _gqA = new V(), _gqB = new V();
+/* the rings on her at scene time t (memoised on t): centre, tangent, curvature, (m, half-width, depth) */
+function gsqAt(t) {
+  if (GSQ.t === t) return GSQ; GSQ.t = t; GSQ.n = 0;
+  if (!GSQ_ON || !(t > T_GULP + 0.3 && t < T_FALL + 0.6)) return GSQ;
+  const f = sm(T_IN - 0.3, T_IN + 0.5, t) * (1 - sm(T_FALL + 0.2, T_FALL + 0.6, t)); if (f <= 0) return GSQ;   // (12a gulPass's gwF)
+  for (const g of gulWave(t).rings) { const d = g.depth * f; if (d < 1e-3) continue;
+    const n = GSQ.n, u = clamp(g.m / GUL_LEN, 0, 1), du = 0.06 / GUL_LEN, ua = Math.max(0, u - du), ub = Math.min(1, u + du);
+    const c = gulletCurve.getPointAt(u), T = gulletCurve.getTangentAt(u); _gqA.copy(gulletCurve.getTangentAt(ua)); _gqB.copy(gulletCurve.getTangentAt(ub));
+    const ik = 1 / ((ub - ua) * GUL_LEN);
+    GSQ.C[n * 3] = c.x; GSQ.C[n * 3 + 1] = c.y; GSQ.C[n * 3 + 2] = c.z; GSQ.T[n * 3] = T.x; GSQ.T[n * 3 + 1] = T.y; GSQ.T[n * 3 + 2] = T.z;
+    GSQ.K[n * 3] = (_gqB.x - _gqA.x) * ik; GSQ.K[n * 3 + 1] = (_gqB.y - _gqA.y) * ik; GSQ.K[n * 3 + 2] = (_gqB.z - _gqA.z) * ik;
+    GSQ.P[n * 4] = g.m; GSQ.P[n * 4 + 1] = g.width; GSQ.P[n * 4 + 2] = d; GSQ.P[n * 4 + 3] = 0; GSQ.n = n + 1; }
+  return GSQ;
+}
+/* one ring's radial factor at s (metres along the tube past its middle) */
+function gsqK(i, s) {
+  const P = GSQ.P, m = P[i * 4], w = P[i * 4 + 1], d = P[i * 4 + 2], mv = m + s, L = GUL_LEN;
+  const gate = sm(0.08, 0.4, mv) * (1 - sm(L - 0.6, L - 0.25, mv)); if (gate <= 0) return 1;
+  const a = Math.abs(s) / (w * (s > 0 ? 1.15 : 0.9)), pr = a <= 0.33 ? 1 : a >= 1 ? 0 : 1 - sst((a - 0.33) / 0.67);
+  const e = Math.abs(s) / w - 1.3, bg = Math.exp(-e * e / 0.18) * (1 - sm(1.9, 2.3, Math.abs(s) / w));
+  return 1 + d * gate * (-GSQ_IN * pr + GSQ_OUT * bg * (1 - pr));
+}
+/* the map for one ring: (x, y, z) -> out (and its s into _gsS); returns k */
+const _gsO = new Float64Array(3); let _gsS = 0;
+function gsqRing(i, x, y, z, out) {
+  const C = GSQ.C, T = GSQ.T, K = GSQ.K, o = i * 3, tx = T[o], ty = T[o + 1], tz = T[o + 2], kx = K[o], ky = K[o + 1], kz = K[o + 2];
+  const px = x - C[o], py = y - C[o + 1], pz = z - C[o + 2], a = px * tx + py * ty + pz * tz;
+  const qk = (px - a * tx - 0.5 * a * a * kx) * kx + (py - a * ty - 0.5 * a * a * ky) * ky + (pz - a * tz - 0.5 * a * a * kz) * kz;
+  const s = a / Math.max(0.6, 1 - qk); _gsS = s;
+  const k = gsqK(i, s); out[0] = x; out[1] = y; out[2] = z; if (k === 1) return 1;
+  let sx = tx + s * kx, sy = ty + s * ky, sz = tz + s * kz; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
+  let rx = px - s * tx - 0.5 * s * s * kx, ry = py - s * ty - 0.5 * s * s * ky, rz = pz - s * tz - 0.5 * s * s * kz; const rt = rx * sx + ry * sy + rz * sz;
+  rx -= rt * sx; ry -= rt * sy; rz -= rt * sz;
+  out[0] = x + (k - 1) * rx; out[1] = y + (k - 1) * ry; out[2] = z + (k - 1) * rz; return k;
+}
+/* the whole map at the time gsqAt was last called for: (x, y, z) -> out */
+function gsqWarp(x, y, z, out) { out[0] = x; out[1] = y; out[2] = z; for (let i = 0; i < GSQ.n; i++) gsqRing(i, out[0], out[1], out[2], out); return out; }
+/* a flat array of points (x, y, z, ...) in place, at scene time t (clip_check's CPU-skinned vertices) */
+function gsqWarpArray(P, t) { gsqAt(t); if (!GSQ.n) return 0; let mv = 0;
+  for (let j = 0; j < P.length; j += 3) { gsqWarp(P[j], P[j + 1], P[j + 2], _gsO); const d = Math.hypot(_gsO[0] - P[j], _gsO[1] - P[j + 1], _gsO[2] - P[j + 2]); if (d > mv) mv = d; P[j] = _gsO[0]; P[j + 1] = _gsO[1]; P[j + 2] = _gsO[2]; }
+  return mv; }
+/* her proxy capsules at scene time t: ends mapped; radius (from R0) scaled by the largest k of the axis within GSQ_CW radii along it, plus how far
+   the mapped axis bows off the straight line between the mapped ends (so every mapped vertex stays inside: the wall's wrap never goes through her) */
+const _gsE = new Float64Array(3), _gsF = new Float64Array(3), _gsM = new Float64Array(3);
+function gsqCaps(t, A, B, Rr, R0, n) {
+  gsqAt(t); if (!GSQ.n) { if (Rr) for (let i = 0; i < n; i++) Rr[i] = R0[i]; return false; }
+  for (let i = 0, o = 0; i < n; i++, o += 3) {
+    const ax = A[o], ay = A[o + 1], az = A[o + 2], bx = B[o], by = B[o + 1], bz = B[o + 2];
+    gsqWarp(ax, ay, az, _gsE); gsqWarp(bx, by, bz, _gsF);
+    if (Rr) { const r = R0[i]; let kk = 1, dev = 0;
+      for (let ri = 0; ri < GSQ.n; ri++) { let km = 0;
+        for (let f = 0; f <= 4; f++) { const u = f / 4; gsqRing(ri, ax + (bx - ax) * u, ay + (by - ay) * u, az + (bz - az) * u, _gsM); const s = _gsS;
+          for (const ds of [-GSQ_CW * r, 0, GSQ_CW * r]) km = Math.max(km, gsqK(ri, s + ds)); }
+        kk *= km; }
+      for (let f = 1; f <= 3; f++) { const u = f / 4; gsqWarp(ax + (bx - ax) * u, ay + (by - ay) * u, az + (bz - az) * u, _gsM);
+        dev = Math.max(dev, Math.hypot(_gsM[0] - (_gsE[0] + (_gsF[0] - _gsE[0]) * u), _gsM[1] - (_gsE[1] + (_gsF[1] - _gsE[1]) * u), _gsM[2] - (_gsE[2] + (_gsF[2] - _gsE[2]) * u))); }
+      Rr[i] = r * kk + dev; }
+    A[o] = _gsE[0]; A[o + 1] = _gsE[1]; A[o + 2] = _gsE[2]; B[o] = _gsF[0]; B[o + 1] = _gsF[1]; B[o + 2] = _gsF[2];
+  }
+  return true;
+}
+/* per frame (17_game, before the scene passes): the uniforms for the time her pose was applied for */
+function gsqFrame(t) {
+  const G = gsqAt(t), U = GSQU; U.uGsqN.value = G.n;
+  for (let i = 0; i < G.n; i++) { U.uGsqC.value[i].fromArray(G.C, i * 3); U.uGsqT.value[i].fromArray(G.T, i * 3); U.uGsqK.value[i].fromArray(G.K, i * 3); U.uGsqP.value[i].fromArray(G.P, i * 4); }
+  return G.n;
+}
+/* the vertex stage (GLSL twin of gsqK / gsqRing, plus the normal) */
+const GSQ_GLSL = `
+uniform float uGsqN; uniform vec3 uGsqC[${GULW_MAXR}]; uniform vec3 uGsqT[${GULW_MAXR}]; uniform vec3 uGsqK[${GULW_MAXR}]; uniform vec4 uGsqP[${GULW_MAXR}]; uniform vec3 uGsqA;
+float gsqSm(float a, float b, float x) { float u = clamp((x - a) / (b - a), 0.0, 1.0); return u * u * (3.0 - 2.0 * u); }
+float gsqSst(float u) { u = clamp(u, 0.0, 1.0); return u * u * u * (u * (u * 6.0 - 15.0) + 10.0); }
+float gsqK(vec4 P, float s) {
+  float mv = P.x + s, L = uGsqA.z, gate = gsqSm(0.08, 0.4, mv) * (1.0 - gsqSm(L - 0.6, L - 0.25, mv));
+  float a = abs(s) / (P.y * (s > 0.0 ? 1.15 : 0.9)), pr = a <= 0.33 ? 1.0 : a >= 1.0 ? 0.0 : 1.0 - gsqSst((a - 0.33) / 0.67);
+  float e = abs(s) / P.y - 1.3, bg = exp(-e * e / 0.18) * (1.0 - gsqSm(1.9, 2.3, abs(s) / P.y));
+  return 1.0 + P.z * gate * (-uGsqA.x * pr + uGsqA.y * bg * (1.0 - pr));
+}
+void gsqMap(inout vec3 p, inout vec3 n) {
+  for (int i = 0; i < ${GULW_MAXR}; i++) {
+    if (float(i) >= uGsqN) break;
+    vec3 T = uGsqT[i], K = uGsqK[i], q0 = p - uGsqC[i]; float a = dot(q0, T);
+    float s = a / max(0.6, 1.0 - dot(q0 - a * T - 0.5 * a * a * K, K));
+    float k = gsqK(uGsqP[i], s); if (k == 1.0) continue;
+    float kd = (gsqK(uGsqP[i], s + 0.01) - gsqK(uGsqP[i], s - 0.01)) / 0.02;
+    vec3 Ts = normalize(T + s * K), r = q0 - s * T - 0.5 * s * s * K; r -= Ts * dot(r, Ts);
+    p += (k - 1.0) * r;
+    float nt = dot(n, Ts); vec3 np = n - Ts * nt;
+    n = normalize(Ts * (nt - kd * dot(np, r) / k) + np / k);
+  }
+}
+`;
+/* her materials: the stage after skinning (world space; the displacement back through the model matrix's rotation and uniform scale) */
+function gsqPatch(sh, lit) {
+  const SK = "#include <skinning_vertex>"; if (!sh.vertexShader.includes(SK)) return;
+  Object.assign(sh.uniforms, GSQU);
+  const nrm = lit ? `
+    vec3 gsqNw = (vec4(transformedNormal, 0.0) * viewMatrix).xyz; vec3 gsqN0 = gsqNw;` : "vec3 gsqNw = vec3(0.0, 1.0, 0.0);";
+  const back = lit ? `
+    transformedNormal = (viewMatrix * vec4(gsqNw, 0.0)).xyz * length(gsqN0);
+    #if !defined(FLAT_SHADED) && defined(USE_NORMAL_VARYING)
+      vNormal = normalize(transformedNormal);
+    #endif` : "";
+  sh.vertexShader = GSQ_GLSL + sh.vertexShader.replace(SK, SK + `
+  if (uGsqN > 0.5) {
+    vec3 gsqW = (modelMatrix * vec4(transformed, 1.0)).xyz, gsqW0 = gsqW;${nrm}
+    gsqMap(gsqW, gsqNw);
+    mat3 gsqM = mat3(modelMatrix); vec3 gsqD = gsqW - gsqW0; transformed += vec3(dot(gsqM[0], gsqD), dot(gsqM[1], gsqD), dot(gsqM[2], gsqD)) / dot(gsqM[0], gsqM[0]);${back}
+  }`);
+}
+/* hook every material of hers (before 15_post's setSnap first wraps them: it keeps the hook it finds as its base) */
+if (GSQ_ON) {
+  const seen = new Set();
+  char.traverse((o) => { if (!o.isMesh) return; for (const m of [].concat(o.material)) { if (!m || seen.has(m) || m.isShaderMaterial) continue; seen.add(m);
+    const base = m.onBeforeCompile, key0 = m.customProgramCacheKey(), lit = !m.isMeshBasicMaterial, phong = !!m.isMeshPhongMaterial;
+    m.onBeforeCompile = (sh, r) => { if (base) base.call(m, sh, r); if (phong) sh.vertexShader = "#define USE_NORMAL_VARYING\n" + sh.vertexShader; gsqPatch(sh, lit); };
+    m.customProgramCacheKey = () => key0 + "|gsq"; m.needsUpdate = true; } });
+}
+_gsqReady = true;   // (11b declares it: updateBodyProxy maps her capsules from here on)

@@ -279,6 +279,7 @@ function btEnsure(ta, tb) {
     D.forEach((d, i) => { const o = i * 3;
       for (const [arr, x, y, z, bn] of [[A, d[1], d[2], d[3], d[0]], [B, d[4], d[5], d[6], d[10]]]) { const e = bn.matrixWorld.elements;
         arr[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; arr[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; arr[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } });
+    if (_gsqReady) gsqCaps(tt, A, B, null, null, n);   // (round 14b, 12a6: the ring's squeeze on her capsules at that moment)
     BT.S.set(j, { A, B });
   }
   O.forEach((o, i) => { const b = i * 45, r = o.rotation; o.position.fromArray(SV, b); o.quaternion.fromArray(SV, b + 3); o.scale.fromArray(SV, b + 7); o.matrix.fromArray(SV, b + 10); o.matrixWorld.fromArray(SV, b + 26); o.visible = vis[i];

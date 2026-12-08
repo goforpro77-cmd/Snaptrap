@@ -27,6 +27,7 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--quiet') opt.quiet = true; e
   if (opt.stopace) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-stopace', m); } catch (e) {} }, opt.stopace);   // (--stopace slow|classic: round 10)
   if (opt.stowave) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-stowave', m); } catch (e) {} }, opt.stowave);   // (--stowave waves|classic: round 13)
   if (opt.gulwave) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-gulwave', m); } catch (e) {} }, opt.gulwave);   // (--gulwave waves|classic: round 14, the gullet)
+  if (opt.gulsquash) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-gulsquash', m); } catch (e) {} }, opt.gulsquash);   // (--gulsquash on|off: round 14b, her squash under the gullet's rings, 12a6)
   if (opt.shots) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-shots', m); } catch (e) {} }, opt.shots);   // (--shots story|classic, 14_camera)
   if (opt.xray) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-xray', m); } catch (e) {} }, opt.xray);   // (--xray on|off, 15b)
   if (opt.pulse) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-pulse', m); } catch (e) {} }, opt.pulse);   // (--pulse hit|steady: round 9)
@@ -108,7 +109,8 @@ const MEASURE_SRC = `(() => {
         for (let i = 0; i < pos.count; i++) { tmp.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); P.push(tmp.x, tmp.y, tmp.z); N.push(nm || 'static'); }
       }
     }
-    return { P, N };
+    const P0 = C.squash ? P.slice() : null; if (C.squash) C.squash(P);   // (round 14b: 12a6's gullet squash, as the shader draws her; P0 the unsquashed positions, for the dump)
+    return { P, N, P0 };
   }
   // wall: world positions + inward normals in a hash grid
   const CELL = 0.1, key = (x, y, z) => (Math.floor(x / CELL) + 512) * 1048576 + (Math.floor(y / CELL) + 512) * 1024 + (Math.floor(z / CELL) + 512);
@@ -296,7 +298,7 @@ const MEASURE_SRC = `(() => {
     if (GUL.visible) walls.push(wallGrid('gullet'));
     if (G.stomach.visible) walls.push(wallGrid('stomach'));
     const SLm = window.__st.dbg.gut.slv.slvMesh; if (SLm.visible) walls.push(wallGrid('sleeve'));
-    const { P, N } = bodyVerts();
+    const BV = bodyVerts(), { P, N } = BV;
     for (const W of walls) { r.walls[W.name] = { min: 1e9, part: null }; const m = W.name === 'gullet' ? GUL.mesh : W.name === 'stomach' ? G.stomach : W.name === 'sleeve' ? window.__st.dbg.gut.slv.slvMesh : G.funnel; m.geometry.computeBoundingSphere(); W.mesh = m; }
     const cand = walls.map(() => []);
     for (let i = 0; i < P.length / 3; i++) {
@@ -331,7 +333,7 @@ const MEASURE_SRC = `(() => {
         if (dd >= -1e-4) continue;
         d = dd; conf++; outSet.add(i);
         const q = r.walls[W.name]; if (d < q.min) { q.min = d; q.part = N[i]; }
-        if (d < r.min) { r.min = d; r.wall = W.name; r.part = N[i]; r.dbg = { p: [x, y, z], bodySD: C.sd ? C.sd(x, y, z) : null };
+        if (d < r.min) { r.min = d; r.wall = W.name; r.part = N[i]; r.dbg = { p: [x, y, z], bodySD: C.sd ? C.sd(x, y, z) : null }; if (BV.P0) { r.dbg.p0 = BV.P0.slice(i * 3, i * 3 + 3); r.dbg.sdP0 = C.sd(BV.P0[i * 3], BV.P0[i * 3 + 1], BV.P0[i * 3 + 2]); }
           if (W.name === 'sleeve') { const S = window.__st.dbg.gut.slv, k = nearest(W, x, y, z), NC = S.SLV.R.length / S.SLV.W.length, rr = Math.floor(k / NC), jj = k % NC, F = S.SLV.F, f = rr * 12;   // (where on the sleeve: its row, presence, the row's place along her)
             r.dbg.slv = { row: rr, col: jj, rows: S.SLV.W.length, W: +S.SLV.W[rr].toFixed(3), s: +(S.SLV.s0 + rr * S.SLV.ds).toFixed(3), smin: +S.SLV_SM.smin.toFixed(3), smax: +S.SLV_SM.smax.toFixed(3), RA: +S.SLV.RA[k].toFixed(4), R: +S.SLV.R[k].toFixed(4), H2: +S.SLV.H2[rr * (NC - 1) + (jj % (NC - 1))].toFixed(4), HR: +S.SLV.HR[rr * (NC - 1) + (jj % (NC - 1))].toFixed(4), rad: +Math.hypot(x - F[f], y - F[f + 1], z - F[f + 2]).toFixed(4), dist: +Math.hypot(W.x[k * 3] - x, W.x[k * 3 + 1] - y, W.x[k * 3 + 2] - z).toFixed(4) }; }
           if (W.name === 'gullet' && window.__st.dbg.gut.slv.GK && !(GPUW && GPUW.GPW.live)) { const S = window.__st.dbg.gut.slv, k = nearest(W, x, y, z), cols = GUL.RAD + 1, ri = Math.floor(k / cols), cj = k % cols, GK = S.GK;   // (where the gullet wall is: the sleeve's skin bookkeeping round it)
