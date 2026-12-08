@@ -5,7 +5,7 @@
      follow    "Follow her" (the follow lens, stepped with the frames)
      side      a fixed lens --dist m off her left side (or --az deg round her), aimed at her hips, rendered BARE: only her (and the lights),
                no walls, no post, so limbs inside the creature can be read; a 10 cm grid on her floor plane for slides
-   usage: node tools/motion_sheets.js --html snaptrap.html --out DIR --win "9.3,9.9" [--win ...] [--cams directed,follow,side] [--models ps1]
+   usage: node tools/motion_sheets.js --html snaptrap.html --out DIR --win "9.3,9.9" [--win ...] [--cams directed,follow,side,xsec] [--models ps1]
                                       [--size 400x250] [--cols 6] [--az 90] [--dist 2.4] [--prefix m] [--every 2] [--shots story|classic] [--xray on|off] [--nobark on] [--bare off] [--walls gpu|cpu]
    writes DIR/<prefix>_<cam>_<t0>-<t1>.png */
 const { chromium } = require('playwright');
@@ -22,6 +22,7 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--win') wins.push(a[++i].spli
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
   if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
   if (opt.stopace) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-stopace', m); } catch (e) {} }, opt.stopace);   // (--stopace slow|classic: round 10)
+  if (opt.stowave) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-stowave', m); } catch (e) {} }, opt.stowave);   // (--stowave waves|classic: round 13)
   if (opt.shots) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-shots', m); } catch (e) {} }, opt.shots);   // (--shots story|classic, 14_camera)
   if (opt.walls) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-walls', m); } catch (e) {} }, opt.walls);   // (--walls gpu|cpu: round 11, 12e)
   if (opt.xray) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-xray', m); } catch (e) {} }, opt.xray);   // (--xray on|off, 15b)
@@ -42,6 +43,12 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--win') wins.push(a[++i].spli
       const r = d.renderer, bg = new THREE.Color(); r.getClearColor(bg); const ca = r.getClearAlpha(), vis = d.char.visible; d.char.visible = true;
       r.setRenderTarget(null); r.setClearColor(0x202830, 1); r0(d.scene, cam); r.setClearColor(bg, ca);
       hid.forEach((o) => (o.visible = true)); grid.visible = false; d.char.visible = vis;
+    }, xsec(h) {   // round 13 (--cams xsec): the stomach from above in the earth, cut level at her hips (X-ray section, normal up): the rings roll across the frame
+      const T = THREE, c = d.R.pelvis.getWorldPosition(new T.Vector3()), S = d.STO, cam = d.cam, U = d.XRU;
+      cam.position.set(S.x, S.y + 3.4, S.z).addScaledVector(d.away, -0.25); cam.up.set(d.away.x, 0, d.away.z); cam.lookAt(S.x - d.away.x * 0.25, S.y - 0.3, S.z - d.away.z * 0.25); cam.updateMatrixWorld();
+      U.uXMode.value = 2; U.uXP.value.set(c.x, c.y + h, c.z); U.uXN.value.set(0, 1, 0); U.uXT.value.copy(d.away); U.uXL.value.set(1.9, 2.4, 1); U.uXW.value = 0.04;
+      for (const k of d.xrCaps) { const m = k.userData.src; k.visible = m.visible; k.position.copy(m.position); k.quaternion.copy(m.quaternion); k.scale.copy(m.scale); }
+      r0(d.scene, cam); cam.up.set(0, 1, 0);
     } }; })()`);
   const sheet = (out, files, labels, cols) => execFileSync('python3', ['-c', `import sys,json\nfrom PIL import Image, ImageDraw\nf=json.loads(sys.argv[2]);L=json.loads(sys.argv[3]);c=int(sys.argv[4]);ims=[Image.open(x).convert('RGB') for x in f];w,h=ims[0].size;r=(len(ims)+c-1)//c\ns=Image.new('RGB',(w*c,h*r))\nfor i,m in enumerate(ims):\n  d=ImageDraw.Draw(m);d.rectangle([0,0,96,12],fill=(0,0,0));d.text((3,1),L[i],fill=(255,255,120));s.paste(m,((i%c)*w,(i//c)*h))\ns.save(sys.argv[1])\nimport os\nfor x in f: os.remove(x)`, out, JSON.stringify(files), JSON.stringify(labels), String(cols)]);
   const dt = 1 / 60, every = +opt.every;
@@ -50,11 +57,11 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--win') wins.push(a[++i].spli
     else { await p.evaluate(`window.__st.follow(false); window.__st.cine();`); }
     // pre-roll a second of frames so the springs (and the follow lens) are in their played state
     await p.evaluate(([s, e, dt]) => { for (let t = s; t < e - 1e-6; t += dt) window.__st.stepTo(t); }, [t0 - 1, t0, dt]);
-    await p.evaluate((m) => window.__ms.mute(m), cam === 'side');
+    await p.evaluate((m) => window.__ms.mute(m), cam === 'side' || cam === 'xsec');
     const files = [], labels = []; const N = Math.round((t1 - t0) / dt);
     for (let i = 0; i <= N; i++) {
       const t = t0 + i * dt;
-      await p.evaluate(([t, cam, az, dist]) => { window.__st.stepTo(t); if (cam === 'side') window.__ms.bare(az, dist); }, [t, cam, +opt.az, +opt.dist]);
+      await p.evaluate(([t, cam, az, dist]) => { window.__st.stepTo(t); if (cam === 'side') window.__ms.bare(az, dist); else if (cam === 'xsec') window.__ms.xsec(0.12); }, [t, cam, +opt.az, +opt.dist]);
       if (i % every) continue;
       const f = path.join(opt.out, `_${opt.prefix}_${cam}_f${i}.png`); await p.screenshot({ path: f, timeout: 120000 }); files.push(f); labels.push(`${cam[0]} ${t.toFixed(3)}`);
     }

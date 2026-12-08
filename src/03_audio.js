@@ -138,6 +138,13 @@ const AU = (() => {
     crush: (t, g = 0.5) => { tone(t, { f: 74, f1: 30, type: "triangle", a: 0.07, d: 0.6, g: 0.75 * g, dist: 2 }); noise(t, { f: 900, q: 3, a: 0.06, d: 0.3, g: 0.5 * g, sweep: 160 });     // a squeeze from the top down: the pitch falls with it
       noise(t + 0.09, { f: 420, q: 6, a: 0.05, d: 0.34, g: 0.55 * g, sweep: 90 }); noise(t + 0.2, { f: 230, q: 7, a: 0.05, d: 0.4, g: 0.45 * g, sweep: 70 }); noise(t + 0.02, { f: 150, q: 0.8, type: "lowpass", a: 0.1, d: 0.7, g: 0.5 * g });
       for (let i = 0; i < 4; i++) noise(t + 0.3 + i * 0.08 + hash(i, 31) * 0.05, { f: 500 + hash(i, 32) * 700, q: 9, a: 0.008, d: 0.07, g: 0.14 * g, sweep: 200 }); },   // and the wet pops as it lets go
+    // round 13 (the rolling stomach): a muscle ring forming and rolling (a long low wringing groan that drops as it tightens), the exit
+    // slamming shut, the spit-back (a pressure burst, the acid's roar through the ring, its slap and slosh after)
+    ringroll: (t, g = 0.5) => { tone(t, { f: 52, f1: 31, type: "triangle", a: 0.35, d: 1.1, g: 0.8 * g, dist: 2.5 }); noise(t, { f: 260, q: 4, a: 0.4, d: 0.9, g: 0.45 * g, sweep: 90 });
+      noise(t + 0.2, { f: 640, q: 6, a: 0.3, d: 0.7, g: 0.2 * g, sweep: 180 }); for (let i = 0; i < 4; i++) noise(t + 0.5 + i * 0.16 + hash(i, 101) * 0.06, { f: 450 + hash(i, 102) * 500, q: 9, a: 0.01, d: 0.08, g: 0.12 * g, sweep: 220 }); },
+    shut: (t, g = 0.6) => { tone(t, { f: 66, f1: 28, a: 0.01, d: 0.45, g: 0.9 * g, dist: 3 }); noise(t, { f: 180, q: 1, type: "lowpass", a: 0.008, d: 0.3, g: 0.7 * g }); noise(t + 0.02, { f: 900, q: 3, a: 0.01, d: 0.2, g: 0.35 * g, sweep: 260 }); },
+    gush: (t, g = 0.7) => { tone(t, { f: 44, f1: 24, a: 0.02, d: 0.9, g: 0.9 * g, dist: 2 }); noise(t, { f: 1800, q: 0.6, a: 0.03, d: 0.9, g: 0.75 * g, sweep: 420 }); noise(t + 0.04, { f: 520, q: 1.2, a: 0.05, d: 1.1, g: 0.6 * g, sweep: 160 });
+      for (let i = 0; i < 9; i++) noise(t + 0.35 + i * 0.09 + hash(i, 103) * 0.06, { f: 380 + hash(i, 104) * 700, q: 8, a: 0.01, d: 0.1, g: 0.16 * g, sweep: 180 }); noise(t + 0.6, { f: 3000, q: 0.5, type: "highpass", a: 0.2, d: 1.2, g: 0.08 * g }); },
     slither: (t, len = 0.7) => { noise(t, { f: 950, q: 2.2, a: len * 0.4, d: len * 0.6, g: 0.1, sweep: 520, rate: 0.7 }); noise(t + 0.05, { f: 320, q: 4, a: len * 0.3, d: len * 0.6, g: 0.12, sweep: 180, rate: 0.5 }); },
     lash: (t) => { noise(t, { f: 3400, q: 1.6, a: 0.05, d: 0.1, g: 0.28, sweep: 600 }); noise(t + 0.02, { f: 700, q: 2, a: 0.04, d: 0.12, g: 0.16, sweep: 220 }); },
     wetslap: (t, g = 0.5) => { noise(t, { f: 1500, q: 0.9, a: 0.002, d: 0.07, g: 0.9 * g, sweep: 380 }); noise(t + 0.012, { f: 520, q: 4, a: 0.004, d: 0.16, g: 0.7 * g, sweep: 130 }); tone(t, { f: 150, f1: 58, a: 0.003, d: 0.13, g: 0.5 * g }); },

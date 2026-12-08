@@ -52,7 +52,30 @@ function gulPastWall(x, y, z, i0, ext) {
   let wr = 0, best = -2; for (let j = 0; j < cols - 1; j++) { const o = (bi * cols + j) * 3, wx = WS[o] - cx, wy = WS[o + 1] - cy, wz = WS[o + 2] - cz, l = Math.hypot(wx, wy, wz) || 1, dt = (wx * rx + wy * ry + wz * rz) / (l * rho); if (dt > best) { best = dt; wr = l * dt; } }
   return rho + ext - wr;
 }
+/* round 13 (the rolling stomach, 12a4): the spit-back's gush. As the pressure blasts her back through the ring (stoWave retro), acid
+   sprays from the shut exit back toward the cardia, past her and over her (environmental): droplets each with its own launch time in the
+   pulse, flying on a ballistic arc from round the exit, plus a sour spray cloud. Pure in t (a seek shows the same droplets). */
+const GUSH_N = MAW_LO ? 60 : 140, GUSH_R = rnd(7313), GUSH = Array.from({ length: GUSH_N }, () => [GUSH_R(), GUSH_R(), GUSH_R(), GUSH_R(), GUSH_R()]);
+const gushGeo = new THREE.BufferGeometry(); gushGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(GUSH_N * 3), 3)); gushGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(GUSH_N * 3), 3));
+const gush = new THREE.Points(gushGeo, new THREE.PointsMaterial({ map: gfSoftTex, size: MAW_LO ? 0.1 : 0.065, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+gush.frustumCulled = false; gush.visible = false; gush.renderOrder = 4; gush.material.userData.noPs1 = true; noOutline.add(gush);
+const _gsA = new V(), _gsB = new V();
+function gushPass(t) {
+  const on = STOWAVE && inGut(t) && t > tsto(T_CLENCH, STOW_RE[0] - 0.05) && t < tsto(T_CLENCH, STOW_RE[2] + 1.2); gush.visible = on; if (!on) return;
+  const t0 = tsto(T_CLENCH, STOW_RE[0]), t1 = tsto(T_CLENCH, STOW_RE[2]), P = gushGeo.attributes.position.array, Cc = gushGeo.attributes.color.array, d = STO_AX.d, py = poolYAt(t);
+  stoAxisPt(0.97, _gsA);
+  for (let k = 0; k < GUSH_N; k++) { const [a, b, c, e, f] = GUSH[k], tl = lerp(t0, t1, Math.pow(a, 1.6)), age = t - tl, o = k * 3;   // (most of them early: the burst, then the tail of the gush)
+    if (age < 0 || age > 0.9 + 0.5 * e) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; continue; }
+    const th = 2 * Math.PI * b, rr = 0.12 + 0.35 * c, sp = 2.6 + 2.2 * e, up = 0.6 + 1.4 * f;   // out of the exit, back along the axis toward the cardia, fanned out
+    const ox = STW_E1.x * Math.cos(th) * rr + STW_E2.x * Math.sin(th) * rr, oy = STW_E1.y * Math.cos(th) * rr + STW_E2.y * Math.sin(th) * rr, oz = STW_E1.z * Math.cos(th) * rr + STW_E2.z * Math.sin(th) * rr;
+    let x = _gsA.x + ox * (1 + 1.6 * age) - d.x * sp * age, y = _gsA.y + oy * (1 + 1.6 * age) - d.y * sp * age + up * age - 4.9 * age * age, z = _gsA.z + oz * (1 + 1.6 * age) - d.z * sp * age;
+    if (y < py) y = py + 0.01;                                                // (it falls back into the acid)
+    P[o] = x; P[o + 1] = y; P[o + 2] = z; const fade = (1 - sm(0.5, 1.4, age)) * sm(0.25, 0.6, hyp3(x - cam.position.x, y - cam.position.y, z - cam.position.z)), g = 0.55 + 0.3 * e;   // (thinned out right at the lens: no blobs over the frame)
+    Cc[o] = 0.55 * g * fade; Cc[o + 1] = 0.75 * g * fade; Cc[o + 2] = 0.12 * g * fade; }
+  gushGeo.attributes.position.needsUpdate = true; gushGeo.attributes.color.needsUpdate = true;
+}
 function gutFluids(t) {
+  gushPass(t);
   const on = inGut(t), tube = on && t > T_GULP - 0.2 && t < T_FALL + 0.6, W = gulWall, WS = W.WS, m = tube ? herM(t) : 0, cp = cam.position;
   herLamp.visible = on && char.visible && t < T_FALL + 1.5; herLamp.userData.lens.material.color.setScalar(0.75 + 0.25 * LAMP.k);
   glandMesh.visible = gullet.visible; dripMesh.visible = tube && t > T_GULP;   // the glands are part of the wall: there whenever it is mist.visible = tube && t > T_VALVE - 0.5; smoke.visible = on && char.visible && WEAR.acid > 0.02 && t < T_BLACK;

@@ -1515,3 +1515,35 @@ press only run in classic).
   "Spat back (wide)"; times found once from the wave (`swTimes`), so they follow the wall's timeline; old shots inside them start after.
   The section follows "The grab: her wrist" (0.6 s kept) in place of "The machete"; the wide covers the crush and the spit-back and holds
   to the acid cross-section (in place of "The acid rises (wide)", whose pushed first frame met a strand); its X-ray pre-hold skips it (`SW_NOPRE`).
+## Round 13 (session "sto13w"): the rolling stomach, the wall (12a4_sto_wave.js)
+**Toggle** `STOWAVE` (localStorage `snaptrap-stowave` = `waves`, the default, or `classic` = v34.4's stomach exactly; page button
+"Stomach: waves/classic", a reload). Tools take `--stowave waves|classic` (seek_test: env `SNAPTRAP_STOWAVE`).
+* **Diagnosis (v34.4)**, stills in docs/img/r13/wall/diag_*.png: the stomach was always ONE mesh (the mesh slice, diag_slices.png, is a
+  single curve), but from the clench on stoPass's **wrap** (`STO_WRAPS`: trunk and thighs only, a dilated drape field) pulled a pocket of
+  wall in round her lower body while the rest of the chamber stayed wide, so the X-ray section showed two rims: the chamber and a sleeve
+  round her hips and legs. And every wall vertex moved only along its spoke from the chamber's centre `STO`: it could reach only the side
+  of her facing away from the centre (and only trunk and thighs), while 12a3's rings were timed to cross her chest at the middle of every
+  hold: the clench always landed on her back / one side.
+* **The interface** (shared with session "her"): `STO_AX` (a straight axis from the cardia end, the +away pole, s 0, to the far pyloric
+  end, the -away pole, s 1; the neck is at s ~0.48), `stoAxisS(p)`, `stoAxisPt(s, out)`, `stoWave(t)` (rings [{s, width, depth}],
+  exitShut, crush, retro, churn, churnAngle, clamp; memoised, pure in t, keyed with tsto), `stoSqueezeAt(t, p)`. The old per-latitude
+  crushing-wave envelope of 10b (`stoWave(tt, lat)`) is now `stoPulse(tt, lat)`. Timeline (slow): ring 1 (warning) 51.5-53.1; rings 2, 3
+  52.7-55.0; churn 55.4-58.0; ring 4 drives from 58.25, stalls behind her at s 0.62 for the crush 59.3-60.1, retro (spit-back) peak 60.25, rolls on past; ring
+  5 60.7-62.3; finale clamp builds 61.6-63.0 and holds through T_SUB / T_STILL, eases to 0.65 by T_BLACK; exitShut from 58.5.
+* **The wall** (`stoWaveApply`, called by stoPass in place of 12a3's rings; stoPass's wrap, the cage's node wrap and the cage's
+  per-latitude crushing waves are off in waves mode): each fine vertex moves only within its own slice across the axis (its s is kept),
+  toward the slice's centre along its bearing, by the squeeze at its s: so every slice stays a closed radial curve round its centre and
+  slices never cross: the wall cannot fold through itself however deep a ring closes. The centre of a slice is the middle of her proxy
+  there (capsules sampled every 3 cm, smoothed along the axis) blended to the axis by how much of her is there; her outline round it is
+  cast at 48 bearings (`bodyRayExit` + `STW_GAP`), tented across bearings (`STW_FALL` a bearing) and along the axis (`STW_SLOPE` a slice),
+  so the ring closes onto all of her in that slice (shoulders, back, legs, arms), and where she is not, to `STW_RMIN` (a waist). The far
+  pole puckers shut by exitShut. Not below the acid (over the first 10 cm above the surface the squeeze fades in), not the neck rows, never
+  within 0.32-0.8 m of the lens. The drawn tentacle rings (roots too) are tented into each slice's outline, so a ring closes over a tentacle
+  as a sheath, never through it (the squeeze only brings the wall in, so a root's tent cannot run away). A last bodyPushOut catches a corner the bearings missed; then the flesh's spring (stoFlesh) as before.
+  The ring's band darkens the wall (`STO_RGS`). The cage (`stoWaveCage`): the churn grinds two lobes round the axis (by churnAngle; the clamp is the fine pass's alone);
+  the rugae's roll phase advances with churnAngle (`STW_ROLL`).
+* **Acid** (12d `gushPass`): the spit-back's gush: droplets out of the exit, flung back along the axis toward the cardia on ballistic arcs,
+  each with its own launch time in the retro pulse (pure in t).
+* **Audio**: `ringroll` (a ring forming), `shut` (the exit), `gush` (the spit-back) in 03; 17_game's CUES in waves mode: per ring a
+  ringroll and a crush as it reaches her middle, the shut, the crush, its creak, the gush and splash, the clamp; the old per-period crush
+  cues are classic only. The churn bed reads `stowAudio(t)`.

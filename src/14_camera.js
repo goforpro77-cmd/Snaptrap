@@ -272,12 +272,12 @@ function storyList(t, P) {
      "The ring hits (her face)"           close on her face as the big ring hits and drives her into the shut end (fear and effort)
      "Spat back (wide)"                   wide from the cardia end down the axis: balled against the shut end, then blasted back toward us
    A shot of the old list that would start inside one of these (less than 0.6 s in) starts after it, or is dropped. ---- */
-let _swT = null; const SW_NOPRE = new Set(["Spat back (wide)"]);   // (an X-ray shot after it does not start early into it: the spit-back plays whole)
+let _swShotT = null; const SW_NOPRE = new Set(["Spat back (wide)"]);   // (an X-ray shot after it does not start early into it: the spit-back plays whole)
 function swTimes() {
-  if (_swT) return _swT; const T = { sec: null, hit: null, retro: null };
+  if (_swShotT) return _swShotT; const T = { sec: null, hit: null, retro: null };
   for (let t = tsto(T_POUND, 0.3); t < tsto(T_STAB, -0.5); t += 1 / 30) { if (stoSqueezeAt(t, pose(t).hip) > 0.3) { T.sec = t - 0.55; break; } }
   for (let t = T_CLENCH; t < T_RISE; t += 1 / 60) { const W = stoWave(t); if (T.hit === null && W.crush > 0.25) T.hit = t - 0.3; if (W.retro > 0.05) { T.retro = t - 0.08; break; } }
-  return (_swT = T);
+  return (_swShotT = T);
 }
 const _swAx = new V();
 function swShots(t, P, out, xr, face, drop) {
