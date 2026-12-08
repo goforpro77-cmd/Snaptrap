@@ -12,6 +12,7 @@ const VIEWS = [
   p.on('pageerror', (e) => errs.push(String(e)));
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: path.join(__dirname, 'vendor/three-r128.min.js'), contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
+  if (process.env.SNAPTRAP_GUTCUT) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-gutcut', m); } catch (e) {} }, process.env.SNAPTRAP_GUTCUT);   // (env SNAPTRAP_GUTCUT=tight|classic|longtake|handheld: round 15, 14_camera)
   if (MODELS) await p.addInitScript((m) => { localStorage.setItem('snaptrap-models', m); }, MODELS);
   await p.goto('file://' + path.resolve(HTML), { waitUntil: 'domcontentloaded', timeout: 240000 });
   await p.waitForFunction(() => window.__st && window.__st.dbg, null, { timeout: 240000 }); await p.waitForTimeout(800);

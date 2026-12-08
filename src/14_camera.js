@@ -133,7 +133,7 @@ function tubeShot(t, along, u, b, lookUp, flip, sAt) {                  // sAt: 
    frame by frame with the body proxy, v34.2). The lens keeps that + 0.38 m up the tube for the whole shot. It used to keep this frame's reach
    + 0.38, and her hands swing that 3-20 cm frame to frame: the lens jumped with them (32.27, 39.73, 45.93, 47.5-48.7). tubeReach stays as a
    safety at + 0.2 m, which a pose change would have to beat by 0.18 m to move the lens again */
-const TUBE_REACH = new Map([["Down the gullet (trailing her)", 1.28], ["Stuck in the throat (her face)", 1.30], ["It takes her (trailing her)", 1.31], ["The squeeze (behind her)", 0.95],
+const TUBE_REACH = new Map([["Down the gullet (trailing her)", 1.28], ["Stuck in the throat (her face)", 1.30], ["It takes her (trailing her)", 1.31], ["Chewed down (trailing her)", 1.22], ["The squeeze (behind her)", 0.95],
   ["Her face: the ring closes", 0.95], ["Shoved on", 1.06], ["Clawing back up (her face)", 0.96], ["Losing it (her face)", 1.16], ["The valve: her shoulders", 0.98], ["The valve: her hips", 0.96],
   ["Forced through (her face)", 0.85], ["The duct (trailing her)", 1.22], ["The duct: where it goes", 1.23], ["The side chamber (her face)", 0.85], ["Torn away", 0.86], ["The folds (her face)", 1.05],
   ["The folds: deeper", 1.02], ["It lets up (her face)", 1.16], ["The slam (behind her)", 1.14], ["The choke (her face)", 1.08], ["Dragged on", 1.01], ["Dragged away (held)", 1.01],
@@ -202,6 +202,10 @@ function stagedShots(t, P) { const clear = S.staging === "clear"; return withRea
    in the film's timing moves. New kinds of lens: locked-off lenses that wait ahead of her or stay behind as she is carried away (they pan,
    never travel), from below, and four X-ray shots (15b_xray.js: a shot's 5th field is its X-ray spec) seen from out in the earth beside the
    tube / the chamber. Without X-ray (the "X-ray" button) the X-ray shots are left out and the classic shots they replaced play instead. */
+/* round 15 ("pol15c"): the edit of the swallow and the stomach (19-70 s) behind the page's "Cut" button (localStorage snaptrap-gutcut, then a
+   reload): tight (default: the polished edit, cutEdit below), classic (exactly v36's storyboard), longtake (slow dread: fewer, longer, moving
+   takes) or handheld (found footage: an operator in there with her). Only the storyboard plays it; the QA-locked shots are left as they are. */
+const GUTCUT = (() => { try { const m = localStorage.getItem("snaptrap-gutcut"); return ["classic", "longtake", "handheld"].includes(m) ? m : "tight"; } catch (e) { return "tight"; } })();
 const SHOTS_MODE = (() => { try { return localStorage.getItem("snaptrap-shots") === "classic" ? "classic" : "story"; } catch (e) { return "story"; } })();
 const coilC = (y) => gulPt(GUL_COIL.a0, -GUL_COIL.R, y);                  // the coil's axis (it winds round this vertical line)
 const chestAt = (P) => lerp3(P.hip, headW(), 0.6);
@@ -223,7 +227,7 @@ function roomySide(m, reach = 1.6) {
 }
 const STORY_LOCKED = new Set(["The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)"]);   // locked-off: no handheld drift (16c)
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
-const STORY_NEW = new Set(["The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)"]);
+const STORY_NEW = new Set(["The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)"]);
 function storyList(t, P) {
   const L = shotList(t, P), by = new Map(L.map((s) => [s[0], s])), her = P.hip.clone(), xr = XRAY_ON, out = L.slice();
   const drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out.splice(i, 1); };
@@ -264,7 +268,7 @@ function storyList(t, P) {
   for (let i = 1; i < out.length - 1; i++) { if (!out[i][4]) continue;
     const s0 = SW_NOPRE.has(out[i - 1][0]) ? out[i][1] : Math.max(out[i][1] - 1, out[i - 1][1] + 0.6); if (s0 < out[i][1]) out[i] = [out[i][0], s0, ...out[i].slice(2)];
     if (i + 2 < out.length && !NO_HOLD.has(out[i + 1][0])) { const e1 = Math.min(out[i + 1][1] + 1, out[i + 2][1] - 0.6); if (e1 > out[i + 1][1]) out[i + 1] = [out[i + 1][0], e1, ...out[i + 1].slice(2)]; } }
-  return out;
+  return GUTCUT === "classic" ? out : cutEdit(t, P, out, by, face);
 }
 /* ---- round 13 ("sto13h"): the rolling stomach's shots (waves mode, storyboard). Their times are found once from the wave itself (12a4
    stoWave / stoSqueezeAt, pure), so they follow whatever timeline the wall plays:
@@ -515,6 +519,18 @@ function followClearGoal(H, T, goal, t, fr) {
     if (c.distanceTo(H) > 0.45 && bodySD(c.x, c.y, c.z) > 0.2 && followWallU(H, c) >= 1) { goal.copy(c); return; } }
   followWallPull(H, goal);
 }
+/* round 15: the funnel as drawn round the lens. At the gulp the throat's last chews draw the funnel's bottom in further than clFunnel's
+   margin (FUN_M), and the follow lens sat 4 cm behind it for 7 frames (20.23-20.34: a screen of flesh); followWallU's vertex test missed
+   it between the decimated rows. The drawn radius on the lens's bearing and height (the funnel's vertices within 7 cm of its height and
+   0.2 rad of its bearing: the smallest), and the lens pulled in toward the axis to stand `m` inside it. True if it moved */
+function funnelDrawnClamp(p, m) {
+  const f = pitGroup.userData.funnel; if (!f || p.y > -1.6) return false;
+  const e = f.matrixWorld.elements, A = f.geometry.attributes.position.array, cx = PIT.x, cz = PIT.z, dx = p.x - cx, dz = p.z - cz, r = Math.hypot(dx, dz), az = Math.atan2(dz, dx);
+  let rd = 9; for (let i = 0; i < A.length; i += 3) { const x = A[i], y = A[i + 1], z = A[i + 2], wy = e[1] * x + e[5] * y + e[9] * z + e[13]; if (Math.abs(wy - p.y) > 0.07) continue;
+    const wx = e[0] * x + e[4] * y + e[8] * z + e[12] - cx, wz = e[2] * x + e[6] * y + e[10] * z + e[14] - cz, da = Math.atan2(wz, wx) - az; if (Math.abs(Math.atan2(Math.sin(da), Math.cos(da))) > 0.2) continue;
+    const rr = Math.hypot(wx, wz); if (rr < rd) rd = rr; }
+  if (rd > 8 || r <= rd - m || r < 1e-4) return false; const k = Math.max(0, rd - m) / r; p.x = cx + dx * k; p.z = cz + dz * k; return true;
+}
 let _fUnder = false;   // (round 12) she is under the acid: the follow lens goes under with her (clStomach)
 function followCam(dt) {
   const gut = followInGut(t), seek = FC.lastT < 0 || Math.abs(t - FC.lastT) > 0.25 || t < FC.lastT - 1e-4;
@@ -549,6 +565,7 @@ function followCam(dt) {
     }
   }
   if (gut && followWallPull(_hw, FC.p)) { FC.v.multiplyScalar(0.5); pushOutOfHer(FC.p, 0.12); }   // (round 12) and the lens itself, after the analytic clamps
+  if (gut && t > T_GULP - 0.4 && t < T_GULP + 0.8 && funnelDrawnClamp(FC.p, 0.12)) FC.v.multiplyScalar(0.5);   // (round 15) and inside the funnel as DRAWN: its chew
   _fUnder = false;
   // the drop: a lens still in the bottom of the gullet would look past the cardia's lip into the wall; draw it in to the tube's axis so it
   // looks straight down through the opening after her (and leaves the tube from its middle when it swings out into the chamber)
@@ -660,3 +677,78 @@ canvas.addEventListener("wheel", (e) => {
   setFov(cam.fov * Math.exp(e.deltaY * 0.001));                           // the wheel zooms the lens; it never moves it
 }, { passive: false });
 
+/* ---------- round 15 ("pol15c"): cutEdit, the edit of 19-70 s for GUTCUT tight / longtake / handheld (classic plays storyList as v36) ----------
+   Every time is keyed to the T_ anchors, the pump / chew clocks (DREAD_PUNCH: the blows) and the stomach wave's own times (swTimes), so it
+   follows whatever timeline plays. The QA-locked shots (CUT_LOCK, and anything starting inside 48.9-51.0 / at 51.2 / 53.9) are never moved,
+   reframed or dropped, and no other shot is moved into them.
+   tight     cut ON the blows (a shot that started a few frames after a bite or a slam now starts a frame before it, so the blow lands on the
+             new shot's first frames), held only on the dread: the throat's bites, the duct, the unchoke (the choke's section gives way on
+             it), the cardia's chew (and a cut on its third), the clench; "The ring hits (her face)" reframed to her head and shoulders,
+             three-quarter front; "Spat back (wide)" from the crush through the gush to just before the clenched wall wipes across that lens (61.3), then
+             her face; "Under" before tentacle B's fold crosses the surface lens (66.4); the dark cardia shot from the stomach dropped.
+   longtake  slow dread: the gullet's intercuts dropped, every kept take creeping in on her (a dolly toward what it looks at, up to 18%)
+   handheld  found footage: the tight edit without the X-ray views (an operator in there with her: the classic shots they replaced), and the
+             handheld shake (16c) wider, on every lens but the QA-locked ones ---------- */
+const CUT_LOCK = new Set(["From below: the bulbs", "The drop", "The ring rolls over her (section)"]);
+const cutLocked = (s) => CUT_LOCK.has(s[0]) || (s[1] >= 48.85 && s[1] < 51.05) || Math.abs(s[1] - 51.2) < 0.15 || Math.abs(s[1] - 53.9) < 0.1;
+function cutHits() { if (CUT_HITS) return CUT_HITS; CUT_HITS = DREAD_PUNCH.map((p) => p[0]).filter((x) => x > T_IN && x < T_BLACK); return CUT_HITS; }
+function cutEdit(t, P, out, by, face) {
+  const find = (n) => out.find((s) => s[0] === n), drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0 && !cutLocked(out[i])) out.splice(i, 1); };
+  const move = (n, t1) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0 && !cutLocked(out[i])) out[i] = [out[i][0], t1, ...out[i].slice(2)]; };
+  const add = (s) => out.push(s);
+  const T = swTimes(), hand = GUTCUT === "handheld";
+  if (GUTCUT === "tight" || hand) {
+    // on the blows: the throat's bites at 20.65 / 21.25, the unchoke, the cardia's first chew, the clench
+    move("Down the gullet (trailing her)", T_GULP + 0.5 - 0.02); move("Stuck in the throat (her face)", T_GULP + 0.5 + THR_P - 0.02);
+    // the throat's grip: held through two bites, then "It takes her" on the fourth, held (the dread: the ring working her down) to the squeeze
+    // (a close cut on its seventh bite looked the same down the tube, and the ring then closed across the nearer lens, 25.1-25.2)
+    move("It takes her (trailing her)", T_GULP + 0.5 + 3 * THR_P - 0.02);
+    move("Dragged away (held)", T_UNCHOKE - 0.02);
+    drop("The second mouth (from the stomach)"); move("It pulls her down (her face)", T_SPHINCTER - 0.05 + CHEW_P - 0.02);
+    add(["Chewed down (trailing her)", T_SPHINCTER - 0.05 + 3 * CHEW_P - 0.02, () => tubeShot(t, 1.45, 0.08, 0.17, 0.55, true), 0]);   // the third chew: from up the tube and across it (on her line it read as a jump cut, a step back), the mouth working her down away from us
+    move("The walls close in", T_CLENCH - 0.02);
+    if (T.hit !== null && T.retro !== null) {
+      const ret = T.retro + 0.08 - 0.02;                                     // the gush itself
+      // the ring hits: in front of her face, head and shoulders, from the hit until the crush rolls her shoulder over it
+      const i = out.findIndex((s) => s[0] === "The ring hits (her face)"); if (i >= 0) out[i] = ["The ring hits (her face)", T.hit, () => ringHitLens(t), 0];
+      // the hit lands close (her head and shoulders); once the crush rolls her shoulder over that lens (59.5) the wide takes the crush and the gush
+      move("Spat back (wide)", Math.min(ret, T.hit + 0.53));
+      // the wide plays until just before the clenched wall closes across its lens (61.3); then her face, gasping, until the section
+      add(["Spat back (her face)", Math.min(ret + 1.1, tsto(T_FLOOD, 0.65) - 0.7), () => spatFaceLens(t), 0]);
+    }
+    // "Under" before tentacle B's fold crosses the surface lens (66.4): the head goes under at T_SUB, held 1.1 s, then the dark
+    if (STO_PACE) move("Under", T_SUB + 1.08);
+  }
+  if (hand) {                                                                // no X-ray views: the classic shots they replaced
+    const sw = (a, b) => { const s = find(a), c = by.get(b); if (s && c && !cutLocked(s)) { out.splice(out.indexOf(s), 1); out.push([b, s[1], c[2], 0]); } };
+    sw("Shoved on (cutaway)", "Shoved on"); sw("The coil (from its heart)", "The duct: where it goes"); sw("The ring rolls down her (gullet section)", "Dragged on");
+    sw("The acid rises (cross-section)", "The acid rises (wide)"); drop("The choke (cross-section)");
+  }
+  if (GUTCUT === "longtake") {
+    for (const n of ["Stuck in the throat (her face)", "The squeeze (behind her)", "Clawing back up (her face)", "The valve: her hips", "Forced through (her face)", "The duct (trailing her)",
+      "Torn away", "The folds: deeper", "The slam (behind her)", "The last squeeze (her face)", "The second mouth (from the stomach)", "The stab: it feels that", "The walls close in", "At the surface (her face)"]) drop(n);
+    out.sort((a, b) => a[1] - b[1]);
+    for (let i = 0; i < out.length; i++) { const s = out[i]; if (s[1] < T_IN || s[1] > T_BLACK || cutLocked(s) || s[4]) continue;
+      const t0 = s[1], t1 = i + 1 < out.length ? out[i + 1][1] : t0 + 4, f = s[2];
+      out[i] = [s[0], t0, () => { const a = f(); const k = 0.18 * sm(t0, t1 + 0.3, t); if (k > 0) { a[0] = a[0].clone().lerp(a[1], k); if (inGut(t)) { gutSafe(a[0], t); bodyPushOut(a[0], 0.3); } } return a; }, ...s.slice(3)]; }
+  }
+  out.sort((a, b) => a[1] - b[1]);
+  return out;
+}
+/* the ring hits (tight): head and shoulders, three-quarter front. She is balled face-down over the acid against the shut end, and the clenched
+   chamber leaves no room straight in front of her face (that lens projected out behind her crown, v36 and the first try here); 0.45 m out
+   along her face's own direction and 0.45 m to its left (cross(face, up): the side with the chamber's room, gutClear > 0 through the crush),
+   5 cm up, aimed 10 cm under her head so her shoulders are in frame */
+const _rhQ = new THREE.Quaternion();
+function ringHitLens(t) {
+  const hd = headW(), f = new V(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)), s2 = new V().crossVectors(f, up(1)); if (s2.lengthSq() < 1e-4) s2.copy(side); s2.normalize();
+  const L = gutSafe(hd.clone().addScaledVector(f, 0.45).addScaledVector(s2, 0.45).add(up(0.05)), t); bodyPushOut(L, 0.2);
+  return [L, hd.clone().add(up(-0.1))];
+}
+/* spat back (tight), after the wide: down the wave's axis from the cardia end like the wide, but in at 0.75 m on her head and shoulders */
+function spatFaceLens(t) {
+  const ax = swGrad(STO, _swAx).clone(); if (ax.lengthSq() < 0.5) ax.copy(away).negate(); ax.y = 0; ax.normalize();
+  const hd = headW(), L = gutSafe(hd.clone().addScaledVector(ax, -0.78).addScaledVector(side, 0.12).add(up(0.12)), t); bodyPushOut(L, 0.34);
+  return [L, hd.clone().add(up(-0.12))];
+}
+let CUT_HITS = null;
