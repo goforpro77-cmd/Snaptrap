@@ -19,13 +19,13 @@ const GUTLOOK_ON = GUTLOOK !== "classic";
    of the old highlight), sss (+ colour), glow (the veins' own light, + colour, + how much the dark beats add), slime (the VHS gel coat kept),
    lamp / room / acid (colours of her lamp, the chamber's light, the acid's up-light), acid pool (colour, emissive), post grade, dark (beats' depth) */
 const GL_MODES = {
-  wet: { amb: 0.34, ambT: [1.0, 0.5, 0.55], cav: 1.7, film: 0.55, glint: 1.6, phong: 0.35, sss: 0.9, sssC: [1.0, 0.16, 0.06], glow: 0.05, glowC: [0.9, 0.08, 0.1], glowD: 0.35,
+  wet: { amb: 0.34, ambT: [1.0, 0.5, 0.55], cav: 1.7, film: 0.55, glint: 0.8, phong: 0.35, sss: 0.9, sssC: [1.0, 0.16, 0.06], glow: 0.05, glowC: [0.9, 0.08, 0.1], glowD: 0.35,
     slime: 0.25, alb: [0.82, 0.46, 0.5], emis: 0.45, pit: 0.2, rim: 0xff2a50, rimK: 0.55, beam: 0.75, decay: 2.0, lamp: 0xfff0e4, lampK: 0.5, specK: 2.4, room: 0xd8604a, roomK: 0.6, acid: 0xa6e02a, acidK: 1.5, poolC: 0x6f9a14, poolE: 0x2c4a04,
     grade: [1, 0.3, 0.22, 0.0], shadow: [0.018, 0.004, 0.006], dark: 0.8, lampStomach: 0 },
   lamp: { amb: 0.07, ambT: [1.0, 0.55, 0.5], cav: 2.0, film: 0.7, glint: 2.0, phong: 0.3, sss: 1.25, sssC: [1.0, 0.2, 0.06], glow: 0.02, glowC: [0.9, 0.1, 0.1], glowD: 0.3,
     slime: 0.1, alb: [0.8, 0.5, 0.5], emis: 0.2, pit: 0.0, rim: 0xff4a30, rimK: 0.3, beam: 0.9, decay: 2.2, lamp: 0xffe4c8, lampK: 1.1, specK: 3.0, room: 0x401010, roomK: 0.15, acid: 0x9ad028, acidK: 0.6, poolC: 0x4a6a10, poolE: 0x142404,
     grade: [1, 0.5, 0.3, 0.0], shadow: [0.006, 0.002, 0.004], dark: 0.95, lampStomach: 1 },
-  biolum: { amb: 0.12, ambT: [0.35, 0.45, 0.8], cav: 1.8, film: 0.5, glint: 1.4, phong: 0.3, sss: 0.4, sssC: [0.2, 0.9, 0.8], glow: 0.9, glowC: [0.1, 0.95, 0.75], glowD: 0.8,
+  biolum: { amb: 0.12, ambT: [0.35, 0.45, 0.8], cav: 1.8, film: 0.5, glint: 1.4, phong: 0.3, sss: 0.4, sssC: [0.2, 0.9, 0.8], glow: 0.6, glowC: [0.1, 0.95, 0.75], glowD: 0.45,
     slime: 0.15, alb: [0.5, 0.45, 0.6], emis: 0.3, pit: 0.1, rim: 0x30c0ff, rimK: 0.5, beam: 0.6, decay: 2.0, lamp: 0xa8d8ff, lampK: 0.45, specK: 1.6, room: 0x1a6a70, roomK: 0.5, acid: 0x60ff90, acidK: 1.6, poolC: 0x1a7a4a, poolE: 0x0e5a30,
     grade: [1, 0.35, 0.3, 1.0], shadow: [0.0, 0.012, 0.02], dark: 0.7, lampStomach: 0 },
   gel: { amb: 0.6, ambT: [0.42, 0.8, 0.26], cav: 1.5, film: 1.1, glint: 2.2, phong: 0.6, sss: 0.8, sssC: [1.0, 0.55, 0.05], glow: 0.08, glowC: [0.6, 0.9, 0.1], glowD: 0.4,
@@ -59,7 +59,7 @@ const GL_FRAG = `
     float gndl = dot(gN, gL), gnh = max(dot(gN, normalize(gL + gV)), 0.0), gnv = max(dot(gN, gV), 0.0);
     float gfr = 0.06 + 0.94 * pow(1.0 - gnv, 4.0);
     float gfilm = pow(gnh, 40.0) * gb * (0.3 + gfr);              // the mucus film: a broad wet lobe that rides the folds
-    float gglint = pow(gnh, mix(260.0, 60.0, uGLs.z)) * gb * gb * (1.0 - 0.6 * uGLs.z);   // beads of slime: hard, broken, only where the film is thick
+    float gglint = pow(gnh, mix(120.0, 50.0, uGLs.z)) * gb * gb * (1.0 - 0.6 * uGLs.z);   // beads of slime: hard, broken, only where the film is thick
     float gcone = mix(uGLcone.z, 1.0, smoothstep(uGLcone.x, uGLcone.y, dot(-gL, uGLlampD)));   // her lamp is a beam: it carves a pool out of the dark
     vec3 glc = uGLlampC * gatt * step(0.0, gndl) * gcone;
     reflectedLight.directDiffuse += uGLk * uGLcone.w * material.diffuseColor * uGLalb * glc * max(gndl, 0.0) * gcav;

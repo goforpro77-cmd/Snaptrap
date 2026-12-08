@@ -7,6 +7,7 @@ const html = process.argv[2], VENDOR = process.argv[3];
   const p = await b.newPage({ viewport: { width: 320, height: 200 } });
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: VENDOR, contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
+  if (process.env.SNAPTRAP_GUTLOOK) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-gutlook', m); } catch (e) {} }, process.env.SNAPTRAP_GUTLOOK);   // (env SNAPTRAP_GUTLOOK wet|classic|lamp|biolum|gel: round 15, 12d1)
   if (process.argv[4]) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, process.argv[4]);   // optional third argument: ps1 | detailed
   if (process.env.SNAPTRAP_SHOTS) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-shots', m); } catch (e) {} }, process.env.SNAPTRAP_SHOTS);   // (env SNAPTRAP_SHOTS=classic|story, 14_camera)
   if (process.env.SNAPTRAP_STOPACE) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-stopace', m); } catch (e) {} }, process.env.SNAPTRAP_STOPACE);   // (env SNAPTRAP_STOPACE=slow|classic, round 10)
