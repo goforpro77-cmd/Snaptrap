@@ -1704,10 +1704,10 @@ flash_check / frame_profile take `--gutlook`, seek_test / xray_live_check the en
 * **tight (default).** Cuts land on the blows (a frame before them): the throat's bites (20.63, 21.23, 22.43), the unchoke (42.08: the choke's
   section gives way on it), the cardia's first chew (46.73) and its third (47.73, a new lens across the tube: "Chewed down (trailing her)"), the
   clench (58.23). The dread is held: the throat's grip (22.43-25.23), the sections, "Bones", "Under". "The ring hits (her face)" is
-  `ringHitLens`: three-quarter front on her head and shoulders (0.45 m along her face's direction and 0.45 m to cross(face, up), where the
-  clenched chamber has room; straight in front of her face the lens fell outside the free space and `gutSafe` put it behind her crown) until the
-  crush rolls her shoulder over it (hit + 0.53). "Spat back (wide)" then takes the crush and the gush until 61.2, before the clenched wall wipes
-  across that lens (61.3), and "Spat back (her face)" (`spatFaceLens`, down the wave's axis) holds her until the acid's section. "Under" comes
+  `ringHitLens`: head and shoulders, her face toward the lens (12 degrees off her face's own line, 0.62 m out). In front of her face is outside
+  `clStomach`'s clenched ellipsoid, where `gutSafe` put v36's lens behind her crown, but the drawn wall gives way round the lens (12a), so it is
+  only kept inside the chamber at rest and over the acid (`stoInside`). It holds until she turns her face away (hit + 0.45). "Spat back (wide)" then takes the crush and the gush until 61.2, before the clenched wall wipes
+  across that lens (61.3), and "Spat back (her face)" (`spatFaceLens`, down the wave's axis, 0.55 m: head and shoulders) holds her until the acid's section. "Under" comes
   at T_SUB + 1.08, before tentacle B's fold crosses the surface lens (66.4). The dark cardia shot from the stomach (46.77, the back of her head) is dropped.
 * **longtake.** Slow dread: the gullet's and stomach's intercuts dropped, each kept take creeping in on her (18% of the way to what it looks at
   over its length, `gutSafe` + `bodyPushOut`); the ring hit, the 61.3 wipe (the section takes over at retro + 1.16) and the 66.4 fold fixed as in tight.
@@ -1731,3 +1731,5 @@ flash_check / frame_profile take `--gutlook`, seek_test / xray_live_check the en
   - the hemisphere fill drops to `herFill`, so her side away from the light goes dark.
   The walls take neither gel (their Lambert term is subtracted exactly in the shader: `uGLkeyV/C`, `uGLrimV/C`), and their fill is divided
   back up, so only she changes. The lamp's beam / diffuse / sheen ease in and out of the tube (`tw`) instead of switching at T_GULP / T_FALL.
+  detailed) are unchanged from v36. clip_check detailed (tight): her bad steps 3, tentacles vs wall 1, as v36 (the tentacles yield to the
+  lens, `tnPushLens`, so their wall steps move with the edit: an earlier version of the ring-hit lens gave a second one, B at 63.75).

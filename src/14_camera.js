@@ -710,10 +710,10 @@ function cutEdit(t, P, out, by, face) {
     move("The walls close in", T_CLENCH - 0.02);
     if (T.hit !== null && T.retro !== null) {
       const ret = T.retro + 0.08 - 0.02;                                     // the gush itself
-      // the ring hits: in front of her face, head and shoulders, from the hit until the crush rolls her shoulder over it
+      // the ring hits: in front of her face, head and shoulders, from the hit until she turns her face from it (hit + 0.45)
       const i = out.findIndex((s) => s[0] === "The ring hits (her face)"); if (i >= 0) out[i] = ["The ring hits (her face)", T.hit, () => ringHitLens(t), 0];
       // the hit lands close (her head and shoulders); once the crush rolls her shoulder over that lens (59.5) the wide takes the crush and the gush
-      move("Spat back (wide)", Math.min(ret, T.hit + 0.53));
+      move("Spat back (wide)", Math.min(ret, T.hit + 0.45));   // (she turns her face from the lens at 59.42)
       // the wide plays until just before the clenched wall closes across its lens (61.3); then her face, gasping, until the section
       add(["Spat back (her face)", Math.min(ret + 1.1, tsto(T_FLOOD, 0.65) - 0.7), () => spatFaceLens(t), 0]);
     }
@@ -741,20 +741,29 @@ function cutEdit(t, P, out, by, face) {
   out.sort((a, b) => a[1] - b[1]);
   return out;
 }
-/* the ring hits (tight): head and shoulders, three-quarter front. She is balled face-down over the acid against the shut end, and the clenched
-   chamber leaves no room straight in front of her face (that lens projected out behind her crown, v36 and the first try here); 0.45 m out
-   along her face's own direction and 0.45 m to its left (cross(face, up): the side with the chamber's room, gutClear > 0 through the crush),
-   5 cm up, aimed 10 cm under her head so her shoulders are in frame */
+/* the ring hits (tight): head and shoulders, her face toward the lens as the ring lands. She is balled face-down over the acid against the
+   shut end (v36's lens projected out behind her crown). See RH_A below */
 const _rhQ = new THREE.Quaternion();
 function ringHitLens(t) {
   const hd = headW(), f = new V(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)), s2 = new V().crossVectors(f, up(1)); if (s2.lengthSq() < 1e-4) s2.copy(side); s2.normalize();
-  const L = gutSafe(hd.clone().addScaledVector(f, 0.5).addScaledVector(s2, 0.12).add(up(0.08)), t); bodyPushOut(L, 0.2);   // (v38: in front of her face, so the face carries it)
-  return [L, hd.clone().add(up(0.01))];
+  const dir = f.clone().multiplyScalar(Math.cos(RH_A)).addScaledVector(s2, Math.sin(RH_A)).normalize();
+  const L = hd.clone().addScaledVector(dir, RH_D).add(up(RH_Y)); stoInside(L, t); bodyPushOut(L, 0.25);
+  return [L, hd.clone().add(up(-0.07))];
 }
-/* spat back (tight), after the wide: down the wave's axis from the cardia end like the wide, but in at 0.75 m on her head and shoulders */
+/* (round 15, after the midpoint) her face must read as the ring lands: the lens is 12 degrees off her face's own line toward -cross(face, up)
+   (at 45 degrees the other way her near shoulder and the side of her head filled the frame; at 20 this side it was a close-up 7 cm off her),
+   0.62 m out, aimed 7 cm under the head. In front of her face is outside clStomach's clenched ellipsoid (gutSafe threw the lens behind her), but the drawn
+   wall gives way round the lens (12a: 0.28 m), so it is only kept inside the chamber at rest and over the acid (stoInside) */
+const RH_A = -12 * Math.PI / 180, RH_D = 0.62, RH_Y = 0.02;
+function stoInside(p, t) {
+  const R3 = new V(STO_R.x * 0.9, STO_R.y * 0.9, STO_R.z * 0.9), v = new V((p.x - STO.x) / R3.x, (p.y - STO.y) / R3.y, (p.z - STO.z) / R3.z), q = v.length();
+  if (q > 1) { p.set(STO.x + v.x / q * R3.x, STO.y + v.y / q * R3.y, STO.z + v.z / q * R3.z); }
+  p.y = Math.max(p.y, poolYAt(t) + 0.12); return p;
+}
+/* spat back (tight), after the wide: down the wave's axis from the cardia end like the wide, but in at 0.55 m on her head and shoulders */
 function spatFaceLens(t) {
   const ax = swGrad(STO, _swAx).clone(); if (ax.lengthSq() < 0.5) ax.copy(away).negate(); ax.y = 0; ax.normalize();
-  const hd = headW(), L = gutSafe(hd.clone().addScaledVector(ax, -0.55).addScaledVector(side, 0.1).add(up(0.08)), t); bodyPushOut(L, 0.3);   // (v38: in to head and shoulders)
-  return [L, hd.clone().add(up(0.0))];
+  const hd = headW(), L = gutSafe(hd.clone().addScaledVector(ax, -0.55).addScaledVector(side, 0.1).add(up(0.08)), t); bodyPushOut(L, 0.3);
+  return [L, hd.clone().add(up(-0.06))];   // (after the midpoint: 0.55 m, head and shoulders; 0.78 m aimed 12 cm low was half her torso)
 }
 let CUT_HITS = null;
