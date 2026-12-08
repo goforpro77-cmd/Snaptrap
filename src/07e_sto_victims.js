@@ -11,7 +11,7 @@
               up in the dome) (HZ_WAVES): a shape there, then gone
      reveal   in the quiet after the stab the wall lights up from behind (tsto(T_STAB, 0.95 .. 1.5)) and holds: the shot of the wall and her
               face (14_camera "In the walls", "Bones (her face)"), the moan (03_audio FX.walls)
-     clench   the glow sinks to a throb that swells with each crushing wave (stoWave, 10b, read only); the figures slump a little as it heaves
+     clench   the glow sinks to a throb that swells with each crushing wave (stoPulse, 10b, read only); the figures slump a little as it heaves
      fade     as the acid rises they sink back into the dark (gone by T_STILL)
    Both model sets: the detailed one draws the atlas soft (blurred core + a wide halo); PS1 a 32 px-wide-per-figure nearest-filtered atlas,
    hard-edged and Bayer-dithered, so they read as blocky shadows. Cost: one texture lookup per figure that covers the fragment (bounded by
@@ -164,9 +164,9 @@ function hzAt(t) {
   o.sil = sm(T_FALL, T_SPLASH, t) * fade;
   const rev = sm(HZ_REV0, HZ_REV1, t), hold = 1 - 0.55 * sm(HZ_HOLD, HZ_LOW, t);
   let g = rev * hold;
-  if (t > T_CLENCH) g += 0.35 * stoWave(t, 0.5) * stoCrushEnv(t) * sm(T_CLENCH, HZ_LOW, t);   // the light through the wall swells with each wave
+  if (t > T_CLENCH) g += 0.35 * stoPulse(t, 0.5) * stoCrushEnv(t) * sm(T_CLENCH, HZ_LOW, t);   // the light through the wall swells with each wave
   o.glow = g * (1 - sm(T_RISE, tsto(T_RISE, 1.4), t));
-  o.slump = -0.035 * sm(T_CLENCH, tsto(T_CLENCH, 2.2), t) - (t > T_CLENCH ? 0.012 * stoWave(t, 0.5) * stoCrushEnv(t) : 0);
+  o.slump = -0.035 * sm(T_CLENCH, tsto(T_CLENCH, 2.2), t) - (t > T_CLENCH ? 0.012 * stoPulse(t, 0.5) * stoCrushEnv(t) : 0);
   for (const [t0, a, b, pk] of HZ_WAVES) { const u = (t - t0) / 0.9 / (t0 > T_STAB ? 1.29 : 1.5); if (u <= 0 || u >= 1) continue;
     _hzA.set(...a).normalize(); _hzB.set(...b).normalize(); _hzA.lerp(_hzB, u * u * (3 - 2 * u)).normalize();
     const e = Math.sin(Math.PI * u); o.wx = _hzA.x; o.wy = _hzA.y; o.wz = _hzA.z; o.ws = pk * e * e; o.ww = 0.8; }

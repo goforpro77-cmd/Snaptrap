@@ -1,7 +1,7 @@
 /* ---------- the stomach's muscle rings: peristalsis that sweeps the whole chamber and, where a ring passes over her, closes onto her ----------
    The rings are planes across the chamber's long axis (`away`: she lies along it from the clench on, head toward -away, feet toward +away)
    that travel from the -away end to the +away end, STO_RG_LAM apart at STO_RG_V (one ring per crushing wave: a ring's middle passes her
-   chest, STO_RG_U0, at the middle of each hold of 10b stoWave), so the squeeze runs down her from her head to her feet, and from outside
+   chest, STO_RG_U0, at the middle of each hold of 10b stoPulse), so the squeeze runs down her from her head to her feet, and from outside
    the chamber is a series of travelling waists. Pure functions of scene time (10b reads the same clock for her pose: stoRingOn).
    Each ring (`stoRingProf`: a flat top STO_RG_W0 either side of its middle, a smootherstep shoulder STO_RG_W1 wide) does two things to the
    drawn wall, as a post pass at the end of 12a stoPass (after her clamp and its bulge, before the flesh's spring: `stoRingApply`):
@@ -22,7 +22,7 @@ const STO_RG_DU = 0.035, STO_RG_UMIN = -1.5, STO_RG_NS = Math.ceil(3.0 / STO_RG_
 const STO_RG_PAD = MAW_LO ? 0.008 : 0.004, STO_RG_GT = MAW_LO ? 0.02 : 0.015, STO_RG_GH = MAW_LO ? 0.01 : 0.005, STO_RG_GMIN = MAW_LO ? 0.006 : 0.003;
 const STO_RG_TOP = [0.5, 0.68];   // (the rings fade out over the dome: the webs hang from it, 12b)
 const STO_RG_HULL = 0.3, STO_RG_FALL = 0.05, STO_RG_LENS = 0.34, STO_RG_LENSU = 0.55, STO_RG_EYE = 0.11, STO_RG_POOL = [-0.02, 0.2], STO_RG_POOLF = [0.14, 0.45];
-const STO_RG_THOLD = STO_C0 + 0.125 + STO_BUILD + STO_HOLD / 2 - STO_BUILD;   // the middle of a hold (stoWave at lat 0.5)
+const STO_RG_THOLD = STO_C0 + 0.125 + STO_BUILD + STO_HOLD / 2 - STO_BUILD;   // the middle of a hold (stoPulse at lat 0.5)
 /* STO_RING_HUG_ON: the rings closing onto her (R&D, off: on the chamber's own grid the wall cannot go from ~1 m out to her within a ring's
    shoulder without folding wherever the hold is partial; see docs). Off, the rings still run over the whole chamber (waists, dark bands,
    fading out where she lies so they never push the wall into her) and still press her flat (10b reads stoRingOn). */

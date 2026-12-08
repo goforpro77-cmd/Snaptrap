@@ -17,7 +17,7 @@ const sst = (u) => { u = clamp(u, 0, 1); return u * u * u * (u * (u * 6 - 15) + 
 // (round 10, STO_PACE slow: the waves are slower and heavier: a 1.55 s period, each hit builds over 0.3 s, lingers 0.72 s, lets go over 0.38 s)
 const STO_CP = STO_PACE ? 1.55 : 1.15, STO_C0 = tsto(T_CLENCH, 0.35), STO_BUILD = PULSE_HIT ? (STO_PACE ? 0.3 : 0.18) : 0.42 * STO_CP / 1.15, STO_HOLD = PULSE_HIT ? (STO_PACE ? 0.72 : 0.5) : 0.3 * STO_CP / 1.15, STO_REL = PULSE_HIT ? (STO_PACE ? 0.38 : 0.3) : STO_CP - STO_BUILD - STO_HOLD;
 /* one crushing wave's envelope at scene time tt for a row at latitude lat (1 top .. 0 bottom): 0 .. 1 (the hold) .. 0 */
-function stoWave(tt, lat) {
+function stoPulse(tt, lat) {
   const tau = tt - STO_C0 - 0.25 * (1 - lat) + STO_BUILD; if (tau <= 0) return 0;
   const ph = tau % STO_CP; return ph < STO_BUILD ? sst(ph / STO_BUILD) : ph < STO_BUILD + STO_HOLD ? 1 : 1 - sst((ph - STO_BUILD - STO_HOLD) / STO_REL);
 }
@@ -33,7 +33,7 @@ function stoShoveRaw(t) { if (!PULSE_HIT) return [0, 0]; const tau = t - STO_C0 
 const stoShove = (t) => stoShoveRaw(t)[0], stoShoveHard = (t) => stoShoveRaw(t)[1];
 const stoCrushEnv = (tt) => stoClenchAt(tt) * (1 - sm(tsto(T_STILL, -0.3), tsto(T_STILL, 0.6), tt));
 /* the crushing hold she is in (0 .. 1 in each hold of a wave, at her middle's latitude): she is folded into a tight curl in it (stoCurl) */
-const stoHoldAt = (tt) => stoWave(tt, 0.5) * stoCrushEnv(tt);
+const stoHoldAt = (tt) => stoPulse(tt, 0.5) * stoCrushEnv(tt);
 const TNB = {
   emerge: tsto(T_SPLASH, 0.1),
   grabR: tsto(T_POUND, 0.7), cutLunge: tsto(T_STAB, -0.5), cut: tsto(T_STAB, -0.03), letGo: tsto(T_STAB, 0.04),
@@ -294,7 +294,7 @@ function stomachFight(P, t, trunkOnly = false) {
       P.tailBase = lerp(P.tailBase, 0.6, cw); P.headX = lerp(P.headX, -0.12, 0.6 * cw); } }
   // effort against the walls: in each crushing hold her free limbs shove out at the flesh (elbows and knees out, spine curled over,
   // teeth set, eyes screwed shut), and as it lets go she drags a breath, chin up (fear and effort only)
-  { const env = sm(tsto(T_CLENCH, 0.3), tsto(T_CLENCH, 0.9), t) * (1 - limp) * (1 - under), cr = stoWave(t, 0.6) * env, rel = stoWave(t - 0.35, 0.6) * (1 - stoWave(t, 0.6)) * env;
+  { const env = sm(tsto(T_CLENCH, 0.3), tsto(T_CLENCH, 0.9), t) * (1 - limp) * (1 - under), cr = stoPulse(t, 0.6) * env, rel = stoPulse(t - 0.35, 0.6) * (1 - stoPulse(t, 0.6)) * env;
     if (env > 0) { const tr = 0.04 * afbm(t * 19, 73) * cr;
       const cu = y1 > 0 ? stoCurlAt(t, under, limp) : 0, sh = cr * (1 - cu), out = STO_CURL_ON ? rel * sm(TNB.roll0, TNB.roll1 + 0.2, t) * (1 - sst((t - T_RISE) / 0.7)) : 0, kk = N(2.6, 74);   // (pinned in the curl: she strains against it; as it lets go she shoves out)
       P.lSh = [P.lSh[0] + tr, P.lSh[1] + 0.3 * sh + 0.35 * out]; P.rSh = [P.rSh[0] - tr, P.rSh[1] - 0.3 * sh - 0.35 * out]; P.lEl -= 0.3 * sh - 0.6 * out; P.rEl -= 0.3 * sh - 0.6 * out;

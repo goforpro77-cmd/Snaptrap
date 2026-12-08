@@ -368,7 +368,7 @@ body[data-style="vhs80"] #stats { background: rgba(11,7,22,.85); border-color: v
     <input type="range" id="scrub" min="0" max="1000" step="1" value="0">
   </div>
   <label for="speed">Speed
-    <input type="range" id="speed" min="0.25" max="1.5" step="0.05" value="0.75" style="width:80px;vertical-align:middle"> <output id="speedv">0.75×</output> <button id="b-sleeve" title="Experimental: the gullet's contact sleeve (muscle rings sealing round her). Reloads the page.">Sleeve: off</button> <button id="b-sph" title="The sphincters: rolling lobes (round 7) or the classic collar (rounds 5-6). Reloads the page.">Sphincters: classic</button> <button id="b-wave" title="The gullet's peristalsis: deep (default: rings of plump lobes that swell and clamp), lobes (the same, shallower) or classic (smooth waves). Reloads the page.">Wave: deep</button> <button id="b-pulse" title="The peristalsis on her: hit (default: the walls relax off her between pulses; each pulse hits, lingers and rolls on, hard ones shove her into the wall) or steady (round 8: a band always clamped round her). Reloads the page.">Pulses: hit</button> <button id="b-walls" title="Experimental (round 10): the gullet's wall solved on the GPU (finer, sealed onto her drawn body) or the CPU wall. Falls back to CPU without WebGL2 float targets. Reloads the page.">Walls: CPU</button> <button id="b-stopace" title="The stomach's pace: slow (default, round 10: every beat from the pounding to the dark breathes, slower heavier waves, a wrestle with the tentacles, the clench closing over her head and shaking with strain) or classic (round 9 timing). Reloads the page.">Stomach pace: slow</button> <button id="b-victims" title="Round 11: the earlier victims, shapes in the stomach wall when it is lit from behind (the reveal shot, the moan). Off restores v33.2's stomach. Reloads the page.">Victims: on</button> <button id="b-shots" title="The camera: storyboard (default: locked-off lenses ahead of / behind her, from below, X-ray views; docs/STORYBOARD.md) or classic (the round-8 shot list). Reloads the page.">Shots: storyboard</button> <button id="b-xray" title="Your own X-ray, live (key X): off, flashlight (aim with the pointer; Shift+wheel sizes the beam) or cross-section through her.">X-ray: off</button> <button id="b-xrshots" title="X-ray views in a few storyboard shots: walls between the lens and her cut away, or the tube cut in section. Reloads the page.">Shot X-rays: on</button>
+    <input type="range" id="speed" min="0.25" max="1.5" step="0.05" value="0.75" style="width:80px;vertical-align:middle"> <output id="speedv">0.75×</output> <button id="b-sleeve" title="Experimental: the gullet's contact sleeve (muscle rings sealing round her). Reloads the page.">Sleeve: off</button> <button id="b-sph" title="The sphincters: rolling lobes (round 7) or the classic collar (rounds 5-6). Reloads the page.">Sphincters: classic</button> <button id="b-wave" title="The gullet's peristalsis: deep (default: rings of plump lobes that swell and clamp), lobes (the same, shallower) or classic (smooth waves). Reloads the page.">Wave: deep</button> <button id="b-pulse" title="The peristalsis on her: hit (default: the walls relax off her between pulses; each pulse hits, lingers and rolls on, hard ones shove her into the wall) or steady (round 8: a band always clamped round her). Reloads the page.">Pulses: hit</button> <button id="b-walls" title="Experimental (round 10): the gullet's wall solved on the GPU (finer, sealed onto her drawn body) or the CPU wall. Falls back to CPU without WebGL2 float targets. Reloads the page.">Walls: CPU</button> <button id="b-stopace" title="The stomach's pace: slow (default, round 10: every beat from the pounding to the dark breathes, slower heavier waves, a wrestle with the tentacles, the clench closing over her head and shaking with strain) or classic (round 9 timing). Reloads the page.">Stomach pace: slow</button> <button id="b-stowave" title="Round 13: the stomach as a rolling wave: muscle rings roll down it and over her, crush her against the shut exit and spit her back in a gush of acid, the folds churn her over, and the whole chamber clamps down at the end. Classic restores v34.4's stomach. Reloads the page.">Stomach: waves</button> <button id="b-victims" title="Round 11: the earlier victims, shapes in the stomach wall when it is lit from behind (the reveal shot, the moan). Off restores v33.2's stomach. Reloads the page.">Victims: on</button> <button id="b-shots" title="The camera: storyboard (default: locked-off lenses ahead of / behind her, from below, X-ray views; docs/STORYBOARD.md) or classic (the round-8 shot list). Reloads the page.">Shots: storyboard</button> <button id="b-xray" title="Your own X-ray, live (key X): off, flashlight (aim with the pointer; Shift+wheel sizes the beam) or cross-section through her.">X-ray: off</button> <button id="b-xrshots" title="X-ray views in a few storyboard shots: walls between the lens and her cut away, or the tube cut in section. Reloads the page.">Shot X-rays: on</button>
   </label>
   <div id="chapters"></div>
   <div class="camseg" role="group" aria-label="Camera">
@@ -4128,7 +4128,7 @@ function sphUpdate(t) {
               up in the dome) (HZ_WAVES): a shape there, then gone
      reveal   in the quiet after the stab the wall lights up from behind (tsto(T_STAB, 0.95 .. 1.5)) and holds: the shot of the wall and her
               face (14_camera "In the walls", "Bones (her face)"), the moan (03_audio FX.walls)
-     clench   the glow sinks to a throb that swells with each crushing wave (stoWave, 10b, read only); the figures slump a little as it heaves
+     clench   the glow sinks to a throb that swells with each crushing wave (stoPulse, 10b, read only); the figures slump a little as it heaves
      fade     as the acid rises they sink back into the dark (gone by T_STILL)
    Both model sets: the detailed one draws the atlas soft (blurred core + a wide halo); PS1 a 32 px-wide-per-figure nearest-filtered atlas,
    hard-edged and Bayer-dithered, so they read as blocky shadows. Cost: one texture lookup per figure that covers the fragment (bounded by
@@ -4281,9 +4281,9 @@ function hzAt(t) {
   o.sil = sm(T_FALL, T_SPLASH, t) * fade;
   const rev = sm(HZ_REV0, HZ_REV1, t), hold = 1 - 0.55 * sm(HZ_HOLD, HZ_LOW, t);
   let g = rev * hold;
-  if (t > T_CLENCH) g += 0.35 * stoWave(t, 0.5) * stoCrushEnv(t) * sm(T_CLENCH, HZ_LOW, t);   // the light through the wall swells with each wave
+  if (t > T_CLENCH) g += 0.35 * stoPulse(t, 0.5) * stoCrushEnv(t) * sm(T_CLENCH, HZ_LOW, t);   // the light through the wall swells with each wave
   o.glow = g * (1 - sm(T_RISE, tsto(T_RISE, 1.4), t));
-  o.slump = -0.035 * sm(T_CLENCH, tsto(T_CLENCH, 2.2), t) - (t > T_CLENCH ? 0.012 * stoWave(t, 0.5) * stoCrushEnv(t) : 0);
+  o.slump = -0.035 * sm(T_CLENCH, tsto(T_CLENCH, 2.2), t) - (t > T_CLENCH ? 0.012 * stoPulse(t, 0.5) * stoCrushEnv(t) : 0);
   for (const [t0, a, b, pk] of HZ_WAVES) { const u = (t - t0) / 0.9 / (t0 > T_STAB ? 1.29 : 1.5); if (u <= 0 || u >= 1) continue;
     _hzA.set(...a).normalize(); _hzB.set(...b).normalize(); _hzA.lerp(_hzB, u * u * (3 - 2 * u)).normalize();
     const e = Math.sin(Math.PI * u); o.wx = _hzA.x; o.wy = _hzA.y; o.wz = _hzA.z; o.ws = pk * e * e; o.ww = 0.8; }
@@ -7984,7 +7984,7 @@ const sst = (u) => { u = clamp(u, 0, 1); return u * u * u * (u * (u * 6 - 15) + 
 // (round 10, STO_PACE slow: the waves are slower and heavier: a 1.55 s period, each hit builds over 0.3 s, lingers 0.72 s, lets go over 0.38 s)
 const STO_CP = STO_PACE ? 1.55 : 1.15, STO_C0 = tsto(T_CLENCH, 0.35), STO_BUILD = PULSE_HIT ? (STO_PACE ? 0.3 : 0.18) : 0.42 * STO_CP / 1.15, STO_HOLD = PULSE_HIT ? (STO_PACE ? 0.72 : 0.5) : 0.3 * STO_CP / 1.15, STO_REL = PULSE_HIT ? (STO_PACE ? 0.38 : 0.3) : STO_CP - STO_BUILD - STO_HOLD;
 /* one crushing wave's envelope at scene time tt for a row at latitude lat (1 top .. 0 bottom): 0 .. 1 (the hold) .. 0 */
-function stoWave(tt, lat) {
+function stoPulse(tt, lat) {
   const tau = tt - STO_C0 - 0.25 * (1 - lat) + STO_BUILD; if (tau <= 0) return 0;
   const ph = tau % STO_CP; return ph < STO_BUILD ? sst(ph / STO_BUILD) : ph < STO_BUILD + STO_HOLD ? 1 : 1 - sst((ph - STO_BUILD - STO_HOLD) / STO_REL);
 }
@@ -8000,7 +8000,7 @@ function stoShoveRaw(t) { if (!PULSE_HIT) return [0, 0]; const tau = t - STO_C0 
 const stoShove = (t) => stoShoveRaw(t)[0], stoShoveHard = (t) => stoShoveRaw(t)[1];
 const stoCrushEnv = (tt) => stoClenchAt(tt) * (1 - sm(tsto(T_STILL, -0.3), tsto(T_STILL, 0.6), tt));
 /* the crushing hold she is in (0 .. 1 in each hold of a wave, at her middle's latitude): she is folded into a tight curl in it (stoCurl) */
-const stoHoldAt = (tt) => stoWave(tt, 0.5) * stoCrushEnv(tt);
+const stoHoldAt = (tt) => stoPulse(tt, 0.5) * stoCrushEnv(tt);
 const TNB = {
   emerge: tsto(T_SPLASH, 0.1),
   grabR: tsto(T_POUND, 0.7), cutLunge: tsto(T_STAB, -0.5), cut: tsto(T_STAB, -0.03), letGo: tsto(T_STAB, 0.04),
@@ -8261,7 +8261,7 @@ function stomachFight(P, t, trunkOnly = false) {
       P.tailBase = lerp(P.tailBase, 0.6, cw); P.headX = lerp(P.headX, -0.12, 0.6 * cw); } }
   // effort against the walls: in each crushing hold her free limbs shove out at the flesh (elbows and knees out, spine curled over,
   // teeth set, eyes screwed shut), and as it lets go she drags a breath, chin up (fear and effort only)
-  { const env = sm(tsto(T_CLENCH, 0.3), tsto(T_CLENCH, 0.9), t) * (1 - limp) * (1 - under), cr = stoWave(t, 0.6) * env, rel = stoWave(t - 0.35, 0.6) * (1 - stoWave(t, 0.6)) * env;
+  { const env = sm(tsto(T_CLENCH, 0.3), tsto(T_CLENCH, 0.9), t) * (1 - limp) * (1 - under), cr = stoPulse(t, 0.6) * env, rel = stoPulse(t - 0.35, 0.6) * (1 - stoPulse(t, 0.6)) * env;
     if (env > 0) { const tr = 0.04 * afbm(t * 19, 73) * cr;
       const cu = y1 > 0 ? stoCurlAt(t, under, limp) : 0, sh = cr * (1 - cu), out = STO_CURL_ON ? rel * sm(TNB.roll0, TNB.roll1 + 0.2, t) * (1 - sst((t - T_RISE) / 0.7)) : 0, kk = N(2.6, 74);   // (pinned in the curl: she strains against it; as it lets go she shoves out)
       P.lSh = [P.lSh[0] + tr, P.lSh[1] + 0.3 * sh + 0.35 * out]; P.rSh = [P.rSh[0] - tr, P.rSh[1] - 0.3 * sh - 0.35 * out]; P.lEl -= 0.3 * sh - 0.6 * out; P.rEl -= 0.3 * sh - 0.6 * out;
@@ -10534,7 +10534,7 @@ const _ssP = new V();
 /* the seal's weight in time (0..1): comes on over the first hold of the clench, off as she goes still */
 const stoSealAt = (t) => sst((t - tsto(T_CLENCH, 0.15)) / 1.1) * (1 - sst((t - T_RISE) / 0.7));   // (it lets go of her as the acid floods in)
 /* the gap it brings the wall to off her drawn surface at a row of latitude lat: tonic between the holds, sealed at a hold */
-const stoSealGap = (t, lat) => lerp(STO_SL_GT, STO_SL_GH, stoWave(t, lat) * stoCrushEnv(t));
+const stoSealGap = (t, lat) => lerp(STO_SL_GT, STO_SL_GH, stoPulse(t, lat) * stoCrushEnv(t));
 function stoSealPrep(t) {
   const a = stoSealAt(t); STO_SL.a = a; STO_SL.on = a > 0 && gutS.body; STO_SL.t = t; if (!STO_SL.on) return false;
   const W = stoWall, rows = W.rowsF, cols = W.colsF, per = cols - 1, E = STO_SX, Q = STO_SQ, S = STO_SE, INF = 1e9, sX = STO.x, sY = STO.y, sZ = STO.z;
@@ -10601,7 +10601,7 @@ function stoSealPrep(t) {
 /* ---------- the stomach's muscle rings: peristalsis that sweeps the whole chamber and, where a ring passes over her, closes onto her ----------
    The rings are planes across the chamber's long axis (`away`: she lies along it from the clench on, head toward -away, feet toward +away)
    that travel from the -away end to the +away end, STO_RG_LAM apart at STO_RG_V (one ring per crushing wave: a ring's middle passes her
-   chest, STO_RG_U0, at the middle of each hold of 10b stoWave), so the squeeze runs down her from her head to her feet, and from outside
+   chest, STO_RG_U0, at the middle of each hold of 10b stoPulse), so the squeeze runs down her from her head to her feet, and from outside
    the chamber is a series of travelling waists. Pure functions of scene time (10b reads the same clock for her pose: stoRingOn).
    Each ring (`stoRingProf`: a flat top STO_RG_W0 either side of its middle, a smootherstep shoulder STO_RG_W1 wide) does two things to the
    drawn wall, as a post pass at the end of 12a stoPass (after her clamp and its bulge, before the flesh's spring: `stoRingApply`):
@@ -10622,7 +10622,7 @@ const STO_RG_DU = 0.035, STO_RG_UMIN = -1.5, STO_RG_NS = Math.ceil(3.0 / STO_RG_
 const STO_RG_PAD = MAW_LO ? 0.008 : 0.004, STO_RG_GT = MAW_LO ? 0.02 : 0.015, STO_RG_GH = MAW_LO ? 0.01 : 0.005, STO_RG_GMIN = MAW_LO ? 0.006 : 0.003;
 const STO_RG_TOP = [0.5, 0.68];   // (the rings fade out over the dome: the webs hang from it, 12b)
 const STO_RG_HULL = 0.3, STO_RG_FALL = 0.05, STO_RG_LENS = 0.34, STO_RG_LENSU = 0.55, STO_RG_EYE = 0.11, STO_RG_POOL = [-0.02, 0.2], STO_RG_POOLF = [0.14, 0.45];
-const STO_RG_THOLD = STO_C0 + 0.125 + STO_BUILD + STO_HOLD / 2 - STO_BUILD;   // the middle of a hold (stoWave at lat 0.5)
+const STO_RG_THOLD = STO_C0 + 0.125 + STO_BUILD + STO_HOLD / 2 - STO_BUILD;   // the middle of a hold (stoPulse at lat 0.5)
 /* STO_RING_HUG_ON: the rings closing onto her (R&D, off: on the chamber's own grid the wall cannot go from ~1 m out to her within a ring's
    shoulder without folding wherever the hold is partial; see docs). Off, the rings still run over the whole chamber (waists, dark bands,
    fading out where she lies so they never push the wall into her) and still press her flat (10b reads stoRingOn). */
@@ -10783,6 +10783,90 @@ function stoRingApply(t) {
   for (let r = 0; r < rows; r++) { const a = r * cols, b = a + per; STO_RGW[b] = STO_RGW[a]; WS[b * 3] = WS[a * 3]; WS[b * 3 + 1] = WS[a * 3 + 1]; WS[b * 3 + 2] = WS[a * 3 + 2]; }   // (the seam's twin)
 }
 window.__stoRing = { K: STO_RGK, G: STO_RG, W: STO_RGW, P: STO_RGP, off: stoRingOff, prof: stoRingProf, hug: stoRingHug, env: stoRingEnv, on: stoRingOn, SM: SLV_SM, skin: slvSkin, wall: stoWall, away, side, STO };   // (R&D measuring scripts)
+/* ===== 12a4_sto_wave.js ===== */
+/* ---------- round 13 (session "sto13w"): the rolling stomach: the wave timeline and the squeeze it puts on her ----------
+   The shared interface between the wall (12a stoPass, 12d acid, 03/17 audio; session "wall") and her (10b pose, 12c tentacles, 14
+   camera; session "her"). All of it is a pure function of scene time: seek-safe.
+   * STOWAVE: localStorage `snaptrap-stowave` = "waves" (default) | "classic" (exactly v34.4's stomach). Page button "Stomach: waves/classic".
+   * The chamber's long axis: a straight line through the chamber from its cardia end (STO_AX.A, s = 0: the +away pole, the fundus beside
+     the second mouth; the neck itself, top centre, sits at s ~ 0.48) to its far, pyloric end (STO_AX.B, s = 1: the -away pole, where her
+     head lies from the clench on). Rings are planes across it, so a ring at s rolls from +away to -away: over her feet, legs, hips, chest
+     and head in that order when she lies feet toward +away. stoAxisS(p) maps a world point to s (unclamped: < 0 / > 1 past the poles);
+     stoAxisPt(s, out) the point on the axis at s; STO_AX.d the unit direction A -> B, STO_AX.L its length (m).
+   * stoWave(t): what the wall is doing at scene time t (one shared object, memoised on t; do not keep it across calls or write to it):
+       rings      [{ s, width, depth }]: each travelling ring's middle along the axis, its half-width (in s), its squeeze 0..1; only
+                  the live ones (depth > 0), at most STOW_MAXR, ordered from the oldest
+       exitShut   0..1 how clamped the far (pyloric) end is
+       crush      0..1 how hard she is being compressed against the closed exit
+       retro      0..1 the spit-back pulse (she is blasted back toward the cardia)
+       churn      0..1 the rolling between the waves; churnAngle (rad) the roll so far (its exact integral: pure in t)
+       clamp      0..1 the whole-chamber finale clamp
+     In classic (STOWAVE false) everything is 0 and rings is empty.
+   * stoSqueezeAt(t, p): the squeeze at a world point, 0 (rest) .. 1 (the wall closed onto her). The wall closes by it, and her pose pins a
+     body part at p by it. Rings (by s), the crush (toward the far end), the clamp (everywhere); the churn adds a little.
+   Times: every beat is keyed with tsto(T_X, d) (d in classic seconds), so both paces keep the same order; slow pace stretches it. */
+const STOWAVE = (() => { try { return localStorage.getItem("snaptrap-stowave") !== "classic"; } catch (e) { return true; } })();
+const STO_AX = (() => { const A = STO.clone().addScaledVector(away, 1.2).add(new V(0, 0.1, 0)), B = STO.clone().addScaledVector(away, -1.3).add(new V(0, -0.18, 0));
+  const d = B.clone().sub(A), L = d.length(); d.multiplyScalar(1 / L); return { A, B, d, L }; })();
+const stoAxisS = (p) => ((p.x - STO_AX.A.x) * STO_AX.d.x + (p.y - STO_AX.A.y) * STO_AX.d.y + (p.z - STO_AX.A.z) * STO_AX.d.z) / STO_AX.L;
+const stoAxisPt = (s, out) => out.copy(STO_AX.A).addScaledVector(STO_AX.d, s * STO_AX.L);
+/* the rings: [anchor, d0 (classic s), anchor, d1, depth, half-width (s), stall]: it forms at the cardia end (s STOW_S0) as it starts, rolls
+   on to STOW_S1 by its end and dissolves there; `stall` (0..1, or 0 for none) holds it at that s while she is crushed against the exit */
+const STOW_S0 = -0.1, STOW_S1 = 1.08, STOW_MAXR = 4;
+const STOW_RINGS = [
+  [T_SPLASH, 0.15, T_POUND, 0.6, 0.38, 0.11, 0],       // 1: a first slow ring rolls over her: a warning
+  [T_POUND, 0.3, T_POUND, 1.35, 0.62, 0.1, 0],         // 2, 3: tighter; the pounding rides on them
+  [T_POUND, 0.95, T_STAB, 0.3, 0.8, 0.09, 0],
+  [T_CLENCH, -0.1, T_CLENCH, 1.25, 1.0, 0.1, 0.84],    // 4: the big one: drives her into the shut exit, stalls there (the crush), she is spat back through it
+  [T_FLOOD, -0.1, T_FLOOD, 0.62, 0.95, 0.09, 0],       // 5: the next one, already coming
+];
+/* the crush and the spit-back on ring 4: [crush on, full, off] and the retro pulse [start, peak, end], classic s after T_CLENCH */
+const STOW_CR = [0.4, 0.58, 0.86], STOW_RE = [0.84, 0.92, 1.12];
+const _sw = { t: null, rings: Array.from({ length: STOW_MAXR }, () => ({ s: 0, width: 0.1, depth: 0 })), live: [], exitShut: 0, crush: 0, retro: 0, churn: 0, churnAngle: 0, clamp: 0 };
+const STOW_OUT = { rings: _sw.live, exitShut: 0, crush: 0, retro: 0, churn: 0, churnAngle: 0, clamp: 0 };
+const _swT = STOW_RINGS.map((r) => [tsto(r[0], r[1]), tsto(r[2], r[3])]);
+const stowRise = (t, a, b) => sst((t - a) / Math.max(1e-4, b - a));
+/* the churn's envelope and its rate (rad/s), and the exact integral of the rate (sst ramps: their integral in closed form) */
+const STOW_CH = [tsto(T_STAB, 0.45), tsto(T_STAB, 0.95), tsto(T_CLENCH, -0.55), tsto(T_CLENCH, -0.1)], STOW_CHW = 1.05;
+const sstInt = (u) => { u = clamp(u, 0, 1); return u * u * u * u * (u * (u - 3) + 2.5); };   // the integral of sst from 0 to u (u^6 - 3u^5 + 2.5u^4)
+function stowChurnAngle(t) { const [a, b, c, d] = STOW_CH; if (t <= a) return 0;
+  let I = (b - a) * sstInt((t - a) / (b - a));                                 // ramp up
+  if (t > b) I += Math.min(t, c) - b;                                           // full
+  if (t > c) I += (d - c) * ((Math.min(t, d) - c) / (d - c) - sstInt((t - c) / (d - c)));   // ramp down
+  return STOW_CHW * I; }
+function stoWave(t) {
+  if (_sw.t === t) return STOW_OUT; _sw.t = t;
+  const O = STOW_OUT, L = _sw.live; L.length = 0;
+  O.exitShut = O.crush = O.retro = O.churn = O.churnAngle = O.clamp = 0;
+  if (!STOWAVE) return O;
+  const c0 = T_CLENCH, cr = stowRise(t, tsto(c0, STOW_CR[0]), tsto(c0, STOW_CR[1])) * (1 - stowRise(t, tsto(c0, STOW_CR[2] - 0.04), tsto(c0, STOW_CR[2] + 0.04)));
+  const re = stowRise(t, tsto(c0, STOW_RE[0]), tsto(c0, STOW_RE[1])) * (1 - stowRise(t, tsto(c0, STOW_RE[1]), tsto(c0, STOW_RE[2])));
+  O.crush = cr; O.retro = re;
+  for (let k = 0; k < STOW_RINGS.length && L.length < STOW_MAXR; k++) { const R = STOW_RINGS[k], [a, b] = _swT[k]; if (t <= a || t >= b) continue;
+    const u = (t - a) / (b - a); let depth = R[4] * sst(u / 0.16) * (1 - sst((u - 0.86) / 0.14)), s;
+    if (R[6] > 0) {                                                             // the drive: rolls to the stall by the crush, holds, then on past once she is spat back
+      const tS = tsto(c0, STOW_CR[1]), tG = tsto(c0, STOW_RE[1]), sA = clamp((t - a) / (tS - a), 0, 1), sB = clamp((t - tG) / (b - tG), 0, 1);
+      s = t < tS ? lerp(STOW_S0, R[6], 0.35 * sA + 0.65 * sst(sA)) : t < tG ? R[6] : lerp(R[6], STOW_S1, sst(sB));
+      depth *= 1 - 0.55 * re;                                                   // (it gives as the pressure blasts her back through it)
+    } else s = lerp(STOW_S0, STOW_S1, 0.6 * u + 0.4 * u * u * (3 - 2 * u));
+    if (depth <= 1e-4) continue;
+    const g = _sw.rings[L.length]; g.s = s; g.width = R[5]; g.depth = depth; L.push(g); }
+  O.exitShut = stowRise(t, tsto(c0, -0.35), tsto(c0, 0.25)) * (1 - 0.4 * stowRise(t, tsto(T_FLOOD, 0.1), tsto(T_FLOOD, 0.4)));
+  O.churn = stowRise(t, STOW_CH[0], STOW_CH[1]) * (1 - stowRise(t, STOW_CH[2], STOW_CH[3]));
+  O.churnAngle = stowChurnAngle(t);
+  O.clamp = stowRise(t, tsto(T_FLOOD, 0.35), tsto(T_RISE, 0.3)) * (1 - 0.35 * stowRise(t, tsto(T_STILL, 0.3), tsto(T_BLACK, -0.1)));
+  O.exitShut = Math.max(O.exitShut, O.clamp);
+  return O;
+}
+/* one ring's squeeze at axis place s: a flat top a third of its half-width, a smootherstep shoulder over the rest */
+const stowRingProf = (s, g) => { const a = Math.abs(s - g.s) / g.width; return a <= 0.33 ? 1 : a >= 1 ? 0 : 1 - sst((a - 0.33) / 0.67); };
+function stoSqueezeAt(t, p) {
+  if (!STOWAVE) return 0;
+  const W = stoWave(t), s = stoAxisS(p); let q = 0;
+  for (const g of W.rings) { const v = g.depth * stowRingProf(s, g); if (v > q) q = v; }
+  q = Math.max(q, W.crush * sst((s - 0.35) / 0.4), W.clamp, 0.18 * W.churn);
+  return q > 1 ? 1 : q;
+}
 /* ===== 12a_gut_anim.js ===== */
 /* ---------- the swallow: peristalsis down the gullet, the walls closing round her, the stomach breathing, folding, crushing and
    clenching, the pool rippling where she moves and where its bubbles burst, the two sphincters, the gut light.
@@ -11243,11 +11327,11 @@ function gulPass(t, write) {
       wave (not from a different side each time), and the fine pass wraps it onto her (stoWrap): firm in the hold, never quite off her
       between. The 17_game "crush" cues sit at the start of each hold. -- */
 const bump = (t0, a, len, t) => (t <= t0 ? 0 : sm(t0, t0 + a, t) * (1 - sm(t0 + a, t0 + a + len, t)));   // a smooth rise and fall (pulse() steps up at t0)
-// sst, STO_CP / STO_C0 / STO_BUILD / STO_HOLD, stoWave and stoCrushEnv live in 10b_stomach_pose.js (her effort reads the same waves)
+// sst, STO_CP / STO_C0 / STO_BUILD / STO_HOLD, stoPulse and stoCrushEnv live in 10b_stomach_pose.js (her effort reads the same waves)
 /* how hard the wall wraps onto her (0..1 of the way from where it is in to her surface + STO_MG): from the clench on, snug between the
    waves and fully home in each hold; after the stillness it stays clenched round her */
 const STO_TON = 0.025;   // (round 9, "Pulses: hit": the wrap's tonic gap off her proxy between the crushing waves)
-const stoWrapAt = (tt, lat) => sst((tt - tsto(T_CLENCH, 0.2)) / 1.2) * lerp(0.96 + 0.02 * sm(tsto(T_STILL, -0.3), tsto(T_STILL, 0.6), tt), 1, stoWave(tt, lat) * (1 - sm(tsto(T_STILL, -0.3), tsto(T_STILL, 0.6), tt)));
+const stoWrapAt = (tt, lat) => sst((tt - tsto(T_CLENCH, 0.2)) / 1.2) * lerp(0.96 + 0.02 * sm(tsto(T_STILL, -0.3), tsto(T_STILL, 0.6), tt), 1, stoPulse(tt, lat) * (1 - sm(tsto(T_STILL, -0.3), tsto(T_STILL, 0.6), tt)));
 /* the line from the lens to her face: the wall keeps out of it (stoGoals softly, stoPass for certain) */
 const stoEye = { c: new V(), h: new V(), d: new V(), len: 1, on: false };
 function stoEyeSet() { stoEye.c.copy(cam.position); R.head.getWorldPosition(stoEye.h); stoEye.h.y += 0.06; stoEye.d.copy(stoEye.h).sub(stoEye.c); stoEye.len = stoEye.d.length() || 1e-6; stoEye.d.multiplyScalar(1 / stoEye.len); stoEye.on = gutS.body && gutS.lensIn; }
@@ -11301,7 +11385,7 @@ function stoGoals(tt, g) {
   const hx = gutS.body ? gutS.coneX : 0, hy = gutS.body ? gutS.coneY : 0, hz = gutS.body ? gutS.coneZ : 0, eye = stoEye.on;   // toward her from the chamber's centre
   const NW = STO_NODEWRAP && gutS.body && tt > tsto(T_CLENCH, 0.2) ? stoNodeWrap() : null;      // the cage's own share of the wrap (through its springs: heavy, never a snap), just short of her
   for (let r = 0, i = 0; r < CR; r++) {
-    const lat = 1 - r / (CR - 1), wave = stoWave(tt, lat) * cEnv, wrN = NW ? 0.6 * stoWrapAt(tt, lat) : 0;
+    const lat = 1 - r / (CR - 1), wave = stoPulse(tt, lat) * cEnv, wrN = NW ? 0.6 * stoWrapAt(tt, lat) : 0;
     const band = 0.07 * clench * Math.pow(0.5 + 0.5 * Math.sin(lat * Math.PI * 2.2 + tt * 1.5), 2);   // slow contraction bands, rounded
     for (let c = 0; c < CC; c++, i++) {
       if (r < 2) { g[i] = 1; continue; }
@@ -11429,7 +11513,7 @@ function stoPass(t, write) {
   let r0 = 1e9, r1 = -1, l0 = 1e9, l1 = -1;
   for (let i = 0; i < rows; i++) {
     const lat = 1 - i / (rows - 1), roll = gutS.roll * Math.sin(t * 1.1 - lat * 5) + gutS.roll * 0.5 * Math.sin(t * 0.37), nr = W.nodeRow[i] * CC, wr = wrapOn ? stoWrapAt(t, lat) : 0;
-    const stoTon = PULSE_HIT && wr > 0 ? (STO_OVER + STO_TON) * (1 - stoWave(t, lat)) * stoCrushEnv(t) : 0;
+    const stoTon = PULSE_HIT && wr > 0 ? (STO_OVER + STO_TON) * (1 - stoPulse(t, lat)) * stoCrushEnv(t) : 0;
     for (let j = 0; j < cols; j++) {
       const vi = i * cols + j, o = vi * 3, x = base[o], y = base[o + 1], z = base[o + 2], kf = KF[vi], c = 0.5 + 0.5 * Math.cos(PH[vi] + roll), ru = c * c * Math.sqrt(c) * EN[vi];
       RU[vi] = ru;
@@ -11671,7 +11755,7 @@ function gutAnim(t, real) {
   const s = herS(t), inTube = t >= T_GULP && t < T_FALL;
   const sq = pulse(T_SQUEEZE, 1.0, t), fade = 1 - sm(T_STILL, T_BLACK, t);
   const clench = stoClenchAt(t), flood = sm(T_RISE, tsto(T_RISE, 1), t) * (1 - sm(tsto(T_STILL, 0.5), T_BLACK, t));
-  const crush = stoWave(t, 0.6) * stoCrushEnv(t);                          // the crushing wave as a whole (the light, the rugae, the churn)
+  const crush = stoPulse(t, 0.6) * stoCrushEnv(t);                          // the crushing wave as a whole (the light, the rugae, the churn)
   const gbeat = mawBeat(t, 1.4 - 0.6 * sm(T_CLENCH, T_STILL, t)) * (epilogue ? 0.3 : 1);
   fleshU.uBeat.value = Math.max(gbeat, 0.8 * crush); fleshU.uHunger.value = epilogue ? 0.2 : 0.55 + 0.45 * Math.max(sq, gulSq(t), clench);
   const body = char.visible && t < T_BLACK + 0.2;
@@ -12093,7 +12177,7 @@ function rpAnchorsAt(G, s, tt, k) {
       pa[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; pa[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pa[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } }
   else if (P.type === "gul") { for (const [f, o] of [[P.A, 0], [P.B, 3]]) { const sq = 1 - 0.05 * gulBeat(tt) * Math.exp(-Math.abs(f.m - herM(tt))), c = f.c, R = f.rest;   // (each pump draws the wall in a little near her)
       pa[o] = c.x + (R.x - c.x) * sq; pa[o + 1] = c.y + (R.y - c.y) * sq; pa[o + 2] = c.z + (R.z - c.z) * sq; } }
-  else { const cl = stoClenchAt(tt), ax = STO_R.x * (1 - 0.2 * cl), ay = STO_R.y * (1 - 0.12 * cl), az = STO_R.z * (1 - 0.2 * cl), wv = 1 - 0.035 - 0.03 * stoWave(tt, 0.6) * stoCrushEnv(tt);
+  else { const cl = stoClenchAt(tt), ax = STO_R.x * (1 - 0.2 * cl), ay = STO_R.y * (1 - 0.12 * cl), az = STO_R.z * (1 - 0.2 * cl), wv = 1 - 0.035 - 0.03 * stoPulse(tt, 0.6) * stoCrushEnv(tt);
     for (const [d, o, RA] of [[P.A, 0, P.RA], [P.B, 3, P.RB]]) {
       if (RA) { const k = wv / 0.965; pa[o] = STO.x + (RA.x - STO.x) * (1 - 0.2 * cl) * k; pa[o + 1] = STO.y + (RA.y - STO.y) * (1 - 0.12 * cl) * k; pa[o + 2] = STO.z + (RA.z - STO.z) * (1 - 0.2 * cl) * k; continue; }
       const f = wv / (Math.sqrt((d.x / ax) ** 2 + (d.y / ay) ** 2 + (d.z / az) ** 2) || 1); pa[o] = STO.x + d.x * f; pa[o + 1] = STO.y + d.y * f; pa[o + 2] = STO.z + d.z * f; } }
@@ -15786,6 +15870,7 @@ window.__st.stepTo = (v) => { setT(v); playing = false; frameBody(performance.no
 window.__st.dbg = { gpuWall: { GPW, read: gpwRead, on: () => GPW.on }, ROOTDBG, poolS, pool, fernGroups, logMesh, THREE, scene, cam, renderer, char, R, wp, pose, slowAt, FC, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, pump: { herM, pumpX, pumpQ, pumpLen, pumpGrip, pumpPush, pumpPushOff, pumpOn, ssWarp, ringAt, gulClampOff, cardRing, cardOff, gulSq, PUMP_MARKS, GUL_LEN, throatChew, sphChew, chewEnv, chewDrag, reliefSlack, reliefSt, chokeHush, THR_MK, CHEW_MK, CAR_M, pulseAt, pulseZone, pulseRing, pulseList, PULSE_HIT, stoShove }, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL, SHOTS_MODE, XRAY_ON, XRU, xrCaps, XR, xrSet, stagedShots,
   T: { T_SUB, T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SHOVE, T_BRACE, T_SLIP, T_VALVE, T_DUCT, T_POCKET, T_FOLDS, T_RELIEF, T_SLAM, T_CHOKE, T_UNCHOKE, T_CARDIA, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };
 window.__st.dbg.hz = { HZ, hzAt, HZ_AT, HZ_WAVES };
+window.__st.dbg.stow = { STOWAVE, STO_AX, stoWave, stoSqueezeAt, stoAxisS, stoAxisPt };   // (round 13: the rolling stomach, 12a4)
 window.__st.dbg.braids = { SEC, BR_LB, BR_DZ };   // (round 11: the braid chains, for scratch checks)
 window.__st.dbg.cull = { CULL, worldSealed, worldCullBegin, worldCullEnd, rtColor: () => rtColor };   // (round 11: tools/cull_check.js)
 window.__st.dbg.gut = { gulWall, gulF, stoWall, stoHold: stoHoldAt, stoSeal: STO_SL, strands, GF, glandMesh, dripMesh, gutStuff, bones, pool, stoWallAt, GUT_REST, mist, throatRing, cardiaRing, mawLid, gutInView, GUL_R, slv: { SLV, SLV_SM, SLV_AX, slvMesh, slvShell, SLV_GH, SLV_SQ, slvSI0: () => SLV_SI0, slvHood, SLV_HOOD, GUL_XL, GK, SLV_SKIP, bodySD } };   // tools/gut_check.js, tools/sleeve_check.js
@@ -15805,6 +15890,8 @@ $("b-stopace").textContent = "Stomach pace: " + (STO_PACE ? "slow" : "classic");
 $("b-victims").textContent = "Victims: " + (HZ_ON ? "on" : "off");
 $("b-victims").onclick = () => { try { localStorage.setItem("snaptrap-victims", HZ_ON ? "off" : "on"); } catch (e) {} location.reload(); };
 $("b-stopace").onclick = () => { try { localStorage.setItem("snaptrap-stopace", STO_PACE ? "classic" : "slow"); } catch (e) {} location.reload(); };
+$("b-stowave").textContent = "Stomach: " + (STOWAVE ? "waves" : "classic");
+$("b-stowave").onclick = () => { try { localStorage.setItem("snaptrap-stowave", STOWAVE ? "classic" : "waves"); } catch (e) {} location.reload(); };   // (round 13: the rolling stomach, 12a4)
 $("b-sleeve").onclick = () => { try { localStorage.setItem("snaptrap-sleeve", SLV_ON ? "off" : "on"); } catch (e) {} location.reload(); };
 $("b-shots").textContent = "Shots: " + (SHOTS_MODE === "story" ? "storyboard" : "classic");
 $("b-shots").onclick = () => { try { localStorage.setItem("snaptrap-shots", SHOTS_MODE === "story" ? "classic" : "story"); } catch (e) {} location.reload(); };
