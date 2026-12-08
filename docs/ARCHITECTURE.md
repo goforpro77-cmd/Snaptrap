@@ -1547,3 +1547,23 @@ press only run in classic).
 * **Audio**: `ringroll` (a ring forming), `shut` (the exit), `gush` (the spit-back) in 03; 17_game's CUES in waves mode: per ring a
   ringroll and a crush as it reaches her middle, the shut, the crush, its creak, the gush and splash, the clamp; the old per-period crush
   cues are classic only. The churn bed reads `stowAudio(t)`.
+
+## Round 14 (session "gul14h"): her body under the rolling gullet (waves mode)
+The ring timeline (`GULWAVE`, `gulWave(t)`, `gulSqueezeAt(t, m)`, `gulPush(t)`) lives in `12a5_gul_wave.js` (gul14w's chunk; interface in
+docs/briefs/r14/_gullet.md). Everything below is waves mode only; `snaptrap-gulwave = classic` leaves v35's gullet exactly.
+- **10_pose `herM(t)` = `herMBase(t)` + `gulPush(t)`.** `herMBase` is v35's staged travel (all the anchors); the push is 0 at every anchor
+  and under classic. Anything the ring timeline needs of her position reads `herMBase` (never `herM`: that would loop). `gulPush` is gated
+  by `_gulReady` (declared in 10_pose, set true at the end of 12a5) because herM is called while the chunks load.
+- **10_pose `gulWavePose(P, t, tn, gu)`** (last in the gullet branch of swallowPose, after pulsePose): each part of her reads
+  `gulSqueezeAt` at its own arc length (`GWP_PART`: head -0.55 .. feet +0.78 m from her hips; she goes feet first), averaged over 0.11 s
+  (`gwpQ`). Brace as a ring's front closes on her head from behind (arms up against it, chin up), arms at her sides pinned flat (arms
+  over her head are left alone: pressed in, a hand at the wall in the coil's bend tipped through it and 11b's swingIn swung it 0.9 m),
+  sqS / sqP from the squeeze on her chest / hips, spine curled or arched, sway pressed still, head forced down, legs pressed together and
+  bent, a jolt as the front lands on her head and shoulders, a fight and a gasp in the slack behind it, breath held under the press.
+  Fades out over the choke's hold, the slam, the cardia's chew and hold (`gwpLive`). `P.gulW` = { brace, press, gasp, jolt } for 11c.
+- **11c** blends alarm / crushed / gritted / gasp from `P.gulW`; under the press the jaw is held shut and the panting stops.
+- **14 `gwShots`** (storyboard, X-ray on): "The ring rolls down her (gullet section)": side-on from the earth (`roomySide`), locked off,
+  section plane along the tube at the middle of the take, `GW_TAKE` 2.5 s from just before a strong ring reaches her head. Its time is
+  found once from the ring timeline (`gwShotTime`: the drag to the cardia first, else the slip, else the duct).
+- Debug: `__st.dbg.gulh` = { herMBase, gulWavePose, gwpLive, GWP_PART, gulWave, gulSqueezeAt, gulPush, GULWAVE }.
+  Tools: `motion_sheets --gulwave`, `seek_test` env `SNAPTRAP_GULWAVE`.

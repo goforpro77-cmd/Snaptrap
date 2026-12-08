@@ -258,7 +258,7 @@ function slipCatch(L, t0, t) { const u = (t - t0) / L.T; if (u <= 0 || u >= 1.25
    position reads herMBase (no loop through gulPush). The tremble stays on top */
 function herM(t) { const m = herMBase(t); if (m <= 0 || m >= GUL_LEN) return m; return clamp(m + gulPushSafe(t), 0, GUL_LEN); }
 let _gulReady = false;                                                      // (12a5 sets it: herM is called before its consts exist while chunks load)
-const gulPushSafe = (t) => window.__gwpOff !== 'push' && _gulReady && t > T_GULP && t < T_FALL ? gulPush(t) : 0;
+const gulPushSafe = (t) => _gulReady && t > T_GULP && t < T_FALL ? gulPush(t) : 0;
 function herMBase(t) {
   // stick-slip (PUMP API below): every stretch she is worked down by the walls' pumps advances only in the pumps' surges (ssWarp), held
   // where a ring grips her and slowing to a stop between; the drop through the throat, the shove, the brace and the slip stay single moves
@@ -672,7 +672,6 @@ const GWP_PART = { hd: -0.55, sh: -0.38, ch: -0.22, hp: 0, th: 0.25, kn: 0.45, f
 function gwpQ(t, m) { let q = 0; for (const [d, w] of GWP_EASE) q += w * gulSqueezeAt(t - d, m); return q; }   // (a short causal average: no one-frame snaps)
 const gwpLive = (t) => sm(T_GULP + 0.6, T_GULP + 1.2, t) * (1 - sm(T_CARDIA + 0.6, T_SPHINCTER - 0.2, t)) * (1 - chokeSt(t)) * (1 - 0.7 * slamSt(t)) * (1 - chewEnv("car", t)) * (1 - carHold(t));
 function gulWavePose(P, t, tn, gu) {
-  if (window.__gwpOff === 'all') return;
   const live = gwpLive(t); if (live <= 0) { P.gulW = null; return; }
   const m = herM(t), mHead = m + GWP_PART.hd; let brace = 0;
   // the ring coming at her: its front still above her head, closing on it (read first: gulWave's object is shared, the calls below rewrite it)
@@ -692,7 +691,7 @@ function gulWavePose(P, t, tn, gu) {
     P.fear = Math.max(P.fear, brace); P.mouth = lerp(P.mouth, 0.7, 0.4 * brace); }
   // pinned as it passes: arms at her sides crushed flat to them (over her head they are already pinned by the tube)
   const qA = Math.max(q.sh, 0.8 * q.ch, 0.5 * q.hp);
-  if (qA > 0 && window.__gwpOff !== 'pin') { for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = qA * (1 - sm(-1.3, -1.9, a[0]));
+  if (qA > 0) { for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = qA * (1 - sm(-1.3, -1.9, a[0]));
       P[k] = [lerp(a[0], -0.14, 0.75 * w), lerp(a[1], sg * 0.04, 0.85 * w)]; P[e] = lerp(P[e], -0.3, 0.7 * w); P[c] = (P[c] || 0) * (1 - 0.6 * w); } }   // (arms over her head are left as they are: pressed in there, a hand already at the wall in the coil's bend tipped through it and the wall test swung it 0.9 m, 29.33)
   // the trunk squashed in it, the spine curled by a ring on her chest and arched by one on her hips; the sway pressed still
   P.sqS = Math.max(P.sqS || 0, SQ_MAX * Math.max(q.ch, 0.7 * q.sh)); P.sqP = Math.max(P.sqP || 0, SQ_MAX * Math.max(q.hp, 0.6 * q.th));
@@ -705,7 +704,7 @@ function gulWavePose(P, t, tn, gu) {
     P.lHip = lerp(P.lHip, lerp(mh, -0.55, 0.5), 0.8 * qL); P.rHip = lerp(P.rHip, lerp(mh, -0.52, 0.5), 0.8 * qL); P.lKnee = lerp(P.lKnee, lerp(mk, 0.75, 0.5), 0.8 * qL); P.rKnee = lerp(P.rKnee, lerp(mk, 0.72, 0.5), 0.8 * qL);
     P.tailBase = lerp(P.tailBase, 0.3, qL); }
   // the front slamming onto her: she is knocked on down the tube a hair, the breath driven out of her
-  if (jolt > 0 && window.__gwpOff !== 'jolt') { P.hip.addScaledVector(tn, 0.02 * jolt); P.headX += 0.18 * jolt; P.spine += 0.1 * jolt; }
+  if (jolt > 0) { P.hip.addScaledVector(tn, 0.02 * jolt); P.headX += 0.18 * jolt; P.spine += 0.1 * jolt; }
   // the slack: she fights it (short kicks, elbows out to the walls, hands clawing), and drags in a breath as it leaves her chest
   if (slack > 0) { const k = Math.sin(t * 9.7 + 1.6 * afbm(t * 0.8, 151)), e = afbm(t * 1.4, 152);
     P.lHip += 0.2 * slack * k; P.rHip -= 0.2 * slack * k; P.lKnee += 0.3 * slack * Math.max(0, k); P.rKnee += 0.3 * slack * Math.max(0, -k);
