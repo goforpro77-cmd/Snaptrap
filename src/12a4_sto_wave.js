@@ -127,7 +127,7 @@ function stwPrep(t, W) {
   // ring closes over them as a sheath, never through, in every slice a squeeze is on
   if (typeof tents !== "undefined" && tnGroup.visible) for (const T of tents) { if (!T.on || !T.mesh.visible) continue;
     for (const RG of [T.rings, T.mesh2 && T.mesh2.visible ? T.rings2 : null]) { if (!RG) continue;
-      for (let q = 0; q < RG.n; q++) { _stwP.set(RG.c[q * 3], RG.c[q * 3 + 1], RG.c[q * 3 + 2]); const rr = RG.r[q] + STW_GAP * 0.6, sq = stoAxisS(_stwP), jc = (sq - STW_SA) / STW_DS, dj = Math.ceil(rr / (STW_DS * STO_AX.L));
+      for (let q = 0; q < RG.n; q++) { _stwP.set(RG.c[q * 3], RG.c[q * 3 + 1], RG.c[q * 3 + 2]); const rr = RG.r[q] + STW_GAP * 1.2, sq = stoAxisS(_stwP), jc = (sq - STW_SA) / STW_DS, dj = Math.ceil(rr / (STW_DS * STO_AX.L));
         for (let j = Math.max(0, Math.floor(jc) - dj); j <= Math.min(NS - 1, Math.ceil(jc) + dj); j++) { if (Q[j] <= 0.002) continue;
           const vx = _stwP.x - C[j * 3], vy = _stwP.y - C[j * 3 + 1], vz = _stwP.z - C[j * 3 + 2], al = vx * STO_AX.d.x + vy * STO_AX.d.y + vz * STO_AX.d.z, ra = Math.sqrt(Math.max(0, rr * rr - al * al)); if (ra <= 0) continue;
           const px = vx - STO_AX.d.x * al, py = vy - STO_AX.d.y * al, pz = vz - STO_AX.d.z * al, d = hyp3(px, py, pz), u = px * STW_E1.x + py * STW_E1.y + pz * STW_E1.z, w = px * STW_E2.x + py * STW_E2.y + pz * STW_E2.z;
