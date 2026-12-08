@@ -132,7 +132,7 @@ closing from 1.45 m to 0.85 m above her hips through the surge), `ssWarp(ta, tb,
 down her one body part per 0.7 s pump: shoulders, chest, waist, hips, thighs). `gulBeatPh` / `gulBeat` / `gulSq` / `gulDrive` and 12a `gulGoals`
 read it; `window.__st.dbg.pump` exposes it. `CARDIA_X` (01_core.js, 1.4 s) lengthens the last squeeze by two pumps (included in the times above).
 **Her weight in the clench** (10b `stoHeavy`): her trunk is the keyed fight through a causal 2nd-order low-pass (8 rad/s, damping 0.72),
-memoised on a 1/60 s grid; the stomach's wave clock (`stoWave`, `STO_CP` ...) lives in 10b so her effort (shoving out in each hold) reads it.
+memoised on a 1/60 s grid; the stomach's wave clock (`stoPulse`, `STO_CP` ...) lives in 10b so her effort (shoving out in each hold) reads it.
 **The gullet's shape** (07a): down from the throat as before, then one full turn of a descending coil (`GUL_COIL`, radius 1.05 m; it passes ~1.1 m
 over its own lower run), then over the stomach's dome to the second mouth: `GUL_LEN` ~10.7 m (the old one was `GUL_L0` 4.26 m; `GUL_XL` is the
 ratio, and the shown / fine / cage rows, the rings' spacing, the lumps and the paint's UVs scale with it). Landmarks are in metres down the tube:
@@ -182,7 +182,7 @@ Checks: `node tools/gut_check.js --html build.html [--models ps1] [--times ...]`
 simulated wall on their bearing) and the stomach's webs outside the gut; exit 2 if any. `node tools/freecam_survey.js --html build.html
 --out DIR [--models ps1] [--times 5,12,...]` shoots one labelled sheet per time from a ring of free-camera viewpoints (round the pit at 2 m and
 6 m, high and low; down into the maw; under the pit looking up and across at the gut; inside the gullet up and down; round the stomach).
-**The stomach's peristalsis** (12a `stoGoals`, `stoWave`, `stoPass`; QA pass "stomach motion"). The crushing waves are heavy and even: each
+**The stomach's peristalsis** (12a `stoGoals`, `stoPulse`, `stoPass`; QA pass "stomach motion"). The crushing waves are heavy and even: each
 builds over `STO_BUILD` 0.42 s, holds `STO_HOLD` 0.3 s and lets go over the rest of `STO_CP` 1.15 s (from `STO_C0` = `T_CLENCH` + 0.35 - the build;
 17_game's "crush" cues sit at the start of each hold), rolling from the top down; every envelope is a smootherstep (`sst`, 12a) and no goal steps
 in time (`bump` replaces `pulse` in the goals; the stab is a recoil and a slow heave, not a 28 rad/s convulsion; no ripple finer than the cage).
@@ -786,7 +786,7 @@ round's scratch dir (per-frame gap of her outermost drawn vertex per spoke bin t
 **On**: peristalsis that sweeps the whole chamber. The rings are planes across the chamber's long axis (`away`: from the clench on she lies
 along it, head toward -away, feet toward +away) travelling from the -away end to the +away end, `STO_RG_LAM` 0.95 m apart at
 `STO_RG_V` = LAM / `STO_CP` (one ring per crushing wave; a ring's middle crosses her chest, `STO_RG_U0`, at the middle of each hold of 10b
-`stoWave`), so the squeeze runs down her from her head to her feet. Profile `stoRingProf`: flat top `STO_RG_W0` either side, smootherstep
+`stoPulse`), so the squeeze runs down her from her head to her feet. Profile `stoRingProf`: flat top `STO_RG_W0` either side, smootherstep
 shoulder `STO_RG_W1`. Strength `stoRingEnv`: a shallow ripple from the splash, full with the clench, easing after `T_STILL`. All pure in t.
 * **The waist** (`stoRingApply`, a post pass at the end of 12a `stoPass`, after her clamp and its bulge, before `stoFlesh`): every fine vertex
   of the stomach under a ring is drawn in toward the chamber's axis by `STO_RG_D` (0.18) of its distance (more in each hold), the ring laid
@@ -1207,7 +1207,7 @@ The shot list is written up beat by beat in docs/STORYBOARD.md.
   full in hit mode but stops `PULSE_TON` (22 mm) short of her drape (`EY`) and, where the cage is in tighter than that, lifts the wall
   back OFF her to it (tonic: wet, breathing, not clamped). Under the ring (`pRg` = 1.4 x pulseRing) the gap closes and the target goes
   60 % of the way from the drape onto her exits (all the way, -2 cm, put her drawn head 8 cm through at 35.3: it stands past its capsule), and 45 % of the gap closes all over her while it
-  holds. The stomach (`stoPass`): the wrap's target is `STO_OVER + STO_TON` (25 mm) further out between the waves (x 1 - stoWave).
+  holds. The stomach (`stoPass`): the wrap's target is `STO_OVER + STO_TON` (25 mm) further out between the waves (x 1 - stoPulse).
 * **The stomach's waves** (10b): in hit mode each crushing wave hits over 0.18 s, lingers 0.5 s, lets go over 0.3 s (`STO_REL`) and
   leaves ~0.17 s of breath; the period (1.15 s) and so every cue on it (12a3's rings, the audio's crush cues) are unchanged.
 * **The shove** (her body displacement only): gullet `pulsePose` (10_pose, after `gulletStages`): her hips across the tube along
@@ -1355,7 +1355,7 @@ e.g. 16b's VHS gel, is the base). PS1: a 32 px-wide-per-figure atlas, nearest-fi
 * reveal: `tsto(T_STAB, 0.95 .. 1.5)` the wall lights up from behind and holds to `tsto(T_STAB, 2.45)`; the shot "In the walls"
   (14_camera, new, `tsto(T_STAB, 1.4)`: from the chamber's middle over her shoulder onto the screamer and the caver, creeping in), then
   "Bones (her face)" moved to `tsto(T_STAB, 2.1)` (her reaction); `FX.walls` (a muffled chorus of throats swelling under the flesh and a sub);
-* clench: the glow sinks to 45 % and swells with each crushing wave (`stoWave` x `stoCrushEnv`, 10b, read only); the figures slump up to 3.5 %
+* clench: the glow sinks to 45 % and swells with each crushing wave (`stoPulse` x `stoCrushEnv`, 10b, read only); the figures slump up to 3.5 %
   of a tile (~7 cm) as it heaves;
 * fade: the glow is gone over `T_RISE .. tsto(T_RISE, 1.4)` and the shapes sink into the dark by `tsto(T_STILL, -0.15)`.
 The film's length is unchanged. `window.__st.dbg.hz` = { HZ, hzAt, HZ_AT, HZ_WAVES }.

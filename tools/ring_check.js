@@ -4,7 +4,7 @@
      hug    sample points on her trunk and thigh capsules (not inside another part of her, not under the acid) against the drawn wall's
             triangles: the gap per sample (mm). Reported as mean / median / p90 over all samples, split by the crushing phase:
             "pulse" (the wall's contraction at its peak) and "tonic" (between pulses). The phase is the page's own clock (gullet: gulBeat;
-            stomach: stoWave), and where the rings are on (window.__rings.GR / SR) also per sample by its nearest ring's contraction
+            stomach: stoPulse), and where the rings are on (window.__rings.GR / SR) also per sample by its nearest ring's contraction
             (c > 0.75 peak, c < 0.2 tonic).
      snaps  the near-quarter mean gap moving > 40 mm within 0.2 s (as stomach_check), and the wall's share of it.
      spike  roughness of the drawn wall within 0.35 m of her: per vertex |v - mean(its mesh neighbours)| (a discrete Laplacian), p95 / max (mm),

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Round 9 (session "pulse9"): the hit-and-linger pulses, per play frame (t += 1/fps x speed x slowAt(t), one whole stepTo each).
    Stomach (--sto, default the clench 57.9..62.5 (round 10 slow pace; classic 56.4..58.6)): the drawn stomach's vertices over her trunk and thighs (within 0.1 m of those capsules):
-     g25 / g50 their distance to her proxy (mm: the wall's air gap off her), n how many; wave stoWave at her middle (0..1), hips' place
+     g25 / g50 their distance to her proxy (mm: the wall's air gap off her), n how many; wave stoPulse at her middle (0..1), hips' place
      across the chamber (along `side`, mm, relative to the first frame) and the pulse's shove (sv, mm)
    Gullet: see slam_check.js (bg / bu: the tightest ring on her; pe: the pulse's clamp; lx / ly: her hips off the centre line).
    usage: node tools/pulse_check.js --html snaptrap.html [--models ps1] [--pulse hit|steady] [--t0 57.9] [--t1 62.5] [--fps 60] [--speed 0.75] [--json f] */

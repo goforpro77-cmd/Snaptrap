@@ -457,11 +457,11 @@ function gulPass(t, write) {
       wave (not from a different side each time), and the fine pass wraps it onto her (stoWrap): firm in the hold, never quite off her
       between. The 17_game "crush" cues sit at the start of each hold. -- */
 const bump = (t0, a, len, t) => (t <= t0 ? 0 : sm(t0, t0 + a, t) * (1 - sm(t0 + a, t0 + a + len, t)));   // a smooth rise and fall (pulse() steps up at t0)
-// sst, STO_CP / STO_C0 / STO_BUILD / STO_HOLD, stoWave and stoCrushEnv live in 10b_stomach_pose.js (her effort reads the same waves)
+// sst, STO_CP / STO_C0 / STO_BUILD / STO_HOLD, stoPulse and stoCrushEnv live in 10b_stomach_pose.js (her effort reads the same waves)
 /* how hard the wall wraps onto her (0..1 of the way from where it is in to her surface + STO_MG): from the clench on, snug between the
    waves and fully home in each hold; after the stillness it stays clenched round her */
 const STO_TON = 0.025;   // (round 9, "Pulses: hit": the wrap's tonic gap off her proxy between the crushing waves)
-const stoWrapAt = (tt, lat) => sst((tt - tsto(T_CLENCH, 0.2)) / 1.2) * lerp(0.96 + 0.02 * sm(tsto(T_STILL, -0.3), tsto(T_STILL, 0.6), tt), 1, stoWave(tt, lat) * (1 - sm(tsto(T_STILL, -0.3), tsto(T_STILL, 0.6), tt)));
+const stoWrapAt = (tt, lat) => sst((tt - tsto(T_CLENCH, 0.2)) / 1.2) * lerp(0.96 + 0.02 * sm(tsto(T_STILL, -0.3), tsto(T_STILL, 0.6), tt), 1, stoPulse(tt, lat) * (1 - sm(tsto(T_STILL, -0.3), tsto(T_STILL, 0.6), tt)));
 /* the line from the lens to her face: the wall keeps out of it (stoGoals softly, stoPass for certain) */
 const stoEye = { c: new V(), h: new V(), d: new V(), len: 1, on: false };
 function stoEyeSet() { stoEye.c.copy(cam.position); R.head.getWorldPosition(stoEye.h); stoEye.h.y += 0.06; stoEye.d.copy(stoEye.h).sub(stoEye.c); stoEye.len = stoEye.d.length() || 1e-6; stoEye.d.multiplyScalar(1 / stoEye.len); stoEye.on = gutS.body && gutS.lensIn; }
@@ -515,7 +515,7 @@ function stoGoals(tt, g) {
   const hx = gutS.body ? gutS.coneX : 0, hy = gutS.body ? gutS.coneY : 0, hz = gutS.body ? gutS.coneZ : 0, eye = stoEye.on;   // toward her from the chamber's centre
   const NW = STO_NODEWRAP && gutS.body && tt > tsto(T_CLENCH, 0.2) ? stoNodeWrap() : null;      // the cage's own share of the wrap (through its springs: heavy, never a snap), just short of her
   for (let r = 0, i = 0; r < CR; r++) {
-    const lat = 1 - r / (CR - 1), wave = stoWave(tt, lat) * cEnv, wrN = NW ? 0.6 * stoWrapAt(tt, lat) : 0;
+    const lat = 1 - r / (CR - 1), wave = stoPulse(tt, lat) * cEnv, wrN = NW ? 0.6 * stoWrapAt(tt, lat) : 0;
     const band = 0.07 * clench * Math.pow(0.5 + 0.5 * Math.sin(lat * Math.PI * 2.2 + tt * 1.5), 2);   // slow contraction bands, rounded
     for (let c = 0; c < CC; c++, i++) {
       if (r < 2) { g[i] = 1; continue; }
@@ -643,7 +643,7 @@ function stoPass(t, write) {
   let r0 = 1e9, r1 = -1, l0 = 1e9, l1 = -1;
   for (let i = 0; i < rows; i++) {
     const lat = 1 - i / (rows - 1), roll = gutS.roll * Math.sin(t * 1.1 - lat * 5) + gutS.roll * 0.5 * Math.sin(t * 0.37), nr = W.nodeRow[i] * CC, wr = wrapOn ? stoWrapAt(t, lat) : 0;
-    const stoTon = PULSE_HIT && wr > 0 ? (STO_OVER + STO_TON) * (1 - stoWave(t, lat)) * stoCrushEnv(t) : 0;
+    const stoTon = PULSE_HIT && wr > 0 ? (STO_OVER + STO_TON) * (1 - stoPulse(t, lat)) * stoCrushEnv(t) : 0;
     for (let j = 0; j < cols; j++) {
       const vi = i * cols + j, o = vi * 3, x = base[o], y = base[o + 1], z = base[o + 2], kf = KF[vi], c = 0.5 + 0.5 * Math.cos(PH[vi] + roll), ru = c * c * Math.sqrt(c) * EN[vi];
       RU[vi] = ru;
@@ -885,7 +885,7 @@ function gutAnim(t, real) {
   const s = herS(t), inTube = t >= T_GULP && t < T_FALL;
   const sq = pulse(T_SQUEEZE, 1.0, t), fade = 1 - sm(T_STILL, T_BLACK, t);
   const clench = stoClenchAt(t), flood = sm(T_RISE, tsto(T_RISE, 1), t) * (1 - sm(tsto(T_STILL, 0.5), T_BLACK, t));
-  const crush = stoWave(t, 0.6) * stoCrushEnv(t);                          // the crushing wave as a whole (the light, the rugae, the churn)
+  const crush = stoPulse(t, 0.6) * stoCrushEnv(t);                          // the crushing wave as a whole (the light, the rugae, the churn)
   const gbeat = mawBeat(t, 1.4 - 0.6 * sm(T_CLENCH, T_STILL, t)) * (epilogue ? 0.3 : 1);
   fleshU.uBeat.value = Math.max(gbeat, 0.8 * crush); fleshU.uHunger.value = epilogue ? 0.2 : 0.55 + 0.45 * Math.max(sq, gulSq(t), clench);
   const body = char.visible && t < T_BLACK + 0.2;

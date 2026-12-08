@@ -355,7 +355,7 @@ function rpAnchorsAt(G, s, tt, k) {
       pa[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; pa[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pa[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } }
   else if (P.type === "gul") { for (const [f, o] of [[P.A, 0], [P.B, 3]]) { const sq = 1 - 0.05 * gulBeat(tt) * Math.exp(-Math.abs(f.m - herM(tt))), c = f.c, R = f.rest;   // (each pump draws the wall in a little near her)
       pa[o] = c.x + (R.x - c.x) * sq; pa[o + 1] = c.y + (R.y - c.y) * sq; pa[o + 2] = c.z + (R.z - c.z) * sq; } }
-  else { const cl = stoClenchAt(tt), ax = STO_R.x * (1 - 0.2 * cl), ay = STO_R.y * (1 - 0.12 * cl), az = STO_R.z * (1 - 0.2 * cl), wv = 1 - 0.035 - 0.03 * stoWave(tt, 0.6) * stoCrushEnv(tt);
+  else { const cl = stoClenchAt(tt), ax = STO_R.x * (1 - 0.2 * cl), ay = STO_R.y * (1 - 0.12 * cl), az = STO_R.z * (1 - 0.2 * cl), wv = 1 - 0.035 - 0.03 * stoPulse(tt, 0.6) * stoCrushEnv(tt);
     for (const [d, o, RA] of [[P.A, 0, P.RA], [P.B, 3, P.RB]]) {
       if (RA) { const k = wv / 0.965; pa[o] = STO.x + (RA.x - STO.x) * (1 - 0.2 * cl) * k; pa[o + 1] = STO.y + (RA.y - STO.y) * (1 - 0.12 * cl) * k; pa[o + 2] = STO.z + (RA.z - STO.z) * (1 - 0.2 * cl) * k; continue; }
       const f = wv / (Math.sqrt((d.x / ax) ** 2 + (d.y / ay) ** 2 + (d.z / az) ** 2) || 1); pa[o] = STO.x + d.x * f; pa[o + 1] = STO.y + d.y * f; pa[o + 2] = STO.z + d.z * f; } }

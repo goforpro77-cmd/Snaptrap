@@ -350,6 +350,7 @@ function speechAt(t, tracks, out) {
 
 /* ---- faceAt(t): the whole face at scene time t, as a fresh object with FACE's fields ---- */
 const _fc = {};
+const F_SW = { alarm: fExpr("alarm"), crushed: fExpr("crushed"), gritted: fExpr("gritted"), scream: fExpr("scream"), gasp: fExpr("gasp") };
 function faceAt(t, P, out = {}) {
   const esc = escapeAt !== null && t >= escapeAt, tau = esc ? t - escapeAt : 0, c = _fc;
   for (const f of F_KEYS) c[f] = F_BASE[f];
@@ -359,6 +360,11 @@ function faceAt(t, P, out = {}) {
   let blinkHit = 0;
   if (!esc) for (const [t0, a, r, e, full] of FACE_HITS) { const w = fBump(t0, a, r, t); if (w <= 0) continue;
     if (full) { for (const f of F_KEYS) c[f] += (e[f] - c[f]) * w; } else for (const f in e) { if (f === "blink") blinkHit = Math.max(blinkHit, e[f] * w); else c[f] += (1 - c[f]) * e[f] * w; } }
+  // round 13: the rolling stomach on her face (10b P.stoW): alarm as a ring comes at her, crushed and gritted as it passes and in the
+  // finale clamp, a scream as she is spat back, a dragged gasp in each gap (fear and effort only)
+  if (!esc && P && P.stoW) { const w = P.stoW;
+    for (const [e, k] of [[F_SW.alarm, 0.65 * w.brace], [F_SW.crushed, 0.85 * w.press], [F_SW.gritted, 0.8 * w.clamp], [F_SW.crushed, w.crush], [F_SW.scream, 0.9 * w.retro], [F_SW.gasp, 0.85 * w.gasp]])
+      if (k > 0.002) for (const f of F_KEYS) c[f] += (e[f] - c[f]) * Math.min(1, k); }
   // breath, tremble, the eyes' own life
   const ex = P ? clamp(Math.max(P.flail, 0.7 * P.fear), 0, 1) : 0.5, br = lerp(Math.sin(t * 1.9), Math.sin(t * 8.5), ex), tr = c.tremble;
   const sp = speechAt(esc ? tau : t, esc ? (branch === "clawed" ? VIS_CLAW : VIS_ESC) : VIS_MAIN, _vz);

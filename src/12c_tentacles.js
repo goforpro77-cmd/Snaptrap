@@ -317,9 +317,12 @@ function tnDrive(T, t) {
     if (limb === "waist") cinch *= !STO_PACE ? 1 - 0.35 * sm(B_.pry0 + 0.1, B_.pry0 + 0.4, t) * (1 - sm(B_.pry1 - 0.25, B_.pry1, t)) * (0.6 + 0.4 * Math.sin(t * 4.5))   // she gets her fingers under it
       : 1 - 0.4 * stoPryPush(t);                                            // (slow: she shoves it off her twice and each time it cinches back down)
     else if (t1 < 1e8) cinch *= 1 - 0.45 * sm(t1 - 0.6, t1, t);            // (a limb she is tearing out of it: the coil gives as she hauls)
+    const swq = STOWAVE && W > 0 ? Math.min(1, stoSqueezeAt(t, char.position) + 0.6 * stoWave(t).crush) : 0;   // round 13: each wave cinches every coil on her tight (and the crush hardest)
+    if (swq > 0) cinch = lerp(cinch, 1, swq);
     T.pin.fill(0, 1); tnWind(T, limb, W, cinch);
     const reach = sst(sm(t0 - TN_REACH, t0, t)) * (1 - back);
-    if (W > 0) { D.limb = limb; D.W = W; D.cinch = cinch; D.slack = (0.02 + 0.2 * (1 - cinch) + 0.05 * Math.max(0, afbm(t * 0.7, 400 + T.i))) * (1 - 0.8 * give); D.ext = T.anchor.distanceTo(tnE.p) * (1 + D.slack); D.writhe *= 0.35; D.taut = cinch * (1 - 2.5 * Math.min(0.2, D.slack)) + 0.5 * give; }
+    if (W > 0) { D.limb = limb; D.W = W; D.cinch = cinch; D.slack = (0.02 + 0.2 * (1 - cinch) + 0.05 * Math.max(0, afbm(t * 0.7, 400 + T.i))) * (1 - 0.8 * give); D.ext = T.anchor.distanceTo(tnE.p) * (1 + D.slack); D.writhe *= 0.35; D.taut = cinch * (1 - 2.5 * Math.min(0.2, D.slack)) + 0.5 * give;
+      if (swq > 0) { D.slack *= 1 - 0.85 * swq; D.ext = T.anchor.distanceTo(tnE.p) * (1 + D.slack); D.taut = Math.max(D.taut, lerp(D.taut, 1.15, swq)); } }
     else { // round 11: the wind-up (it draws back toward its root, shortens and thickens, rears, and goes still, aimed), then the strike
       const xs = clamp((t - (t0 - TN_STRIKE)) / TN_STRIKE, 0, 1), sr = xs * xs * (1.6 - 0.6 * xs);
       const pre = (again ? 0 : 1) * sst((t - (t0 - TN_REACH)) / (TN_REACH - TN_STRIKE - 0.1)) * (1 - sst((t - (t0 - TN_STRIKE)) / (0.6 * TN_STRIKE))) * (1 - back);

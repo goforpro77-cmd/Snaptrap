@@ -221,9 +221,9 @@ function roomySide(m, reach = 1.6) {
     if (dmin > bd) { bd = dmin; best = dir; } }
   _sideCache.set(key, best); return best.clone();
 }
-const STORY_LOCKED = new Set(["From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)"]);   // locked-off: no handheld drift (16c)
+const STORY_LOCKED = new Set(["The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)"]);   // locked-off: no handheld drift (16c)
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
-const STORY_NEW = new Set(["From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)"]);
+const STORY_NEW = new Set(["The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)"]);
 function storyList(t, P) {
   const L = shotList(t, P), by = new Map(L.map((s) => [s[0], s])), her = P.hip.clone(), xr = XRAY_ON, out = L.slice();
   const drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out.splice(i, 1); };
@@ -257,12 +257,45 @@ function storyList(t, P) {
   // the cardia from below: low in the chamber under the second mouth, looking straight up at her legs coming through the bulbs
   { const lens = gutSafe(STO_TOP.clone().add(up(-1.02)).addScaledVector(side, 0.42), t);
     drop("Forced through (from the stomach)"); out.push(["From below: the bulbs", T_SPHINCTER + 2.6, () => [lens.clone(), STO_TOP.clone().add(up(-0.02)).lerp(her, 0.15)], 0]); }
+  if (STOWAVE) swShots(t, P, out, xr, face, drop);                        // round 13: the rolling stomach's three shots
   out.sort((a, b) => a[1] - b[1]);
   // the X-ray shots held longer (v33.1): up to 1 s more on either end, taken from the shots round them, which keep 0.6 s at least
   for (let i = 1; i < out.length - 1; i++) { if (!out[i][4]) continue;
     const s0 = Math.max(out[i][1] - 1, out[i - 1][1] + 0.6); if (s0 < out[i][1]) out[i] = [out[i][0], s0, ...out[i].slice(2)];
     if (i + 2 < out.length && !NO_HOLD.has(out[i + 1][0])) { const e1 = Math.min(out[i + 1][1] + 1, out[i + 2][1] - 0.6); if (e1 > out[i + 1][1]) out[i + 1] = [out[i + 1][0], e1, ...out[i + 1].slice(2)]; } }
   return out;
+}
+/* ---- round 13 ("sto13h"): the rolling stomach's shots (waves mode, storyboard). Their times are found once from the wave itself (12a4
+   stoWave / stoSqueezeAt, pure), so they follow whatever timeline the wall plays:
+     "The ring rolls over her (section)"  X-ray: the chamber cut in section along the wave's axis from out in the earth, locked off, as a
+                                          ring of the pounding rolls over her (from just before it reaches her)
+     "The ring hits (her face)"           close on her face as the big ring hits and drives her into the shut end (fear and effort)
+     "Spat back (wide)"                   wide from the cardia end down the axis as the pressure blasts her back toward us
+   A shot of the old list that would start inside one of these (less than 0.6 s in) starts after it, or is dropped. ---- */
+let _swT = null;
+function swTimes() {
+  if (_swT) return _swT; const T = { sec: null, hit: null, retro: null };
+  for (let t = tsto(T_POUND, 0.3); t < tsto(T_STAB, -0.5); t += 1 / 30) { if (stoSqueezeAt(t, pose(t).hip) > 0.3) { T.sec = t - 0.55; break; } }
+  for (let t = T_CLENCH; t < T_RISE; t += 1 / 60) { const W = stoWave(t); if (T.hit === null && W.crush > 0.25) T.hit = t - 0.3; if (W.retro > 0.05) { T.retro = t - 0.08; break; } }
+  return (_swT = T);
+}
+const _swAx = new V();
+function swShots(t, P, out, xr, face, drop) {
+  const T = swTimes(), her = P.hip.clone();
+  const fix = (t0, hold) => { for (let i = 0; i < out.length; i++) { const s = out[i]; if (s[1] >= t0 && s[1] < t0 + hold) out[i] = [s[0], t0 + hold, ...s.slice(2)]; } };
+  if (xr && T.sec !== null) {                                               // the section along the axis: the plane holds the axis and the vertical
+    const t0 = T.sec, h0 = pose(t0).hip, ax = swGrad(STO, _swAx).clone(); if (ax.lengthSq() < 0.5) ax.copy(away).negate();
+    let n = new V().crossVectors(ax, up(1)).normalize(); if (n.dot(side) < 0) n.negate();
+    const mid = STO.clone().addScaledVector(ax, 0.5 * h0.clone().sub(STO).dot(ax)), lens = mid.clone().addScaledVector(n, 2.3).add(up(0.3)), look = mid.clone().lerp(h0, 0.5).add(up(-0.05));
+    fix(t0, 1.2);
+    out.push(["The ring rolls over her (section)", t0, () => [lens.clone(), look.clone()], 0,
+      () => ({ mode: 2, p: STO.clone().addScaledVector(n, Math.max(0, her.clone().sub(STO).dot(n)) + 0.05), n, axis: ax, len: 1.8, rad: 2.0, open: 1 })]); }
+  if (T.hit !== null) { fix(T.hit, 0.7);
+    out.push(["The ring hits (her face)", T.hit, () => { const hd = headW(), d = STO.clone().sub(hd).setY(0); if (d.lengthSq() < 1e-4) d.copy(side); d.normalize();
+      return [gutSafe(hd.clone().addScaledVector(d, 0.62).add(up(0.06)), t), face(0.9, 0.4)]; }, 0]); }
+  if (T.retro !== null) { fix(T.retro, 0.9);
+    out.push(["Spat back (wide)", T.retro, () => { const ax = swGrad(STO, _swAx).clone(); if (ax.lengthSq() < 0.5) ax.copy(away).negate();
+      return [gutSafe(STO.clone().addScaledVector(ax, -1.05).addScaledVector(side, 0.25).add(up(0.32)), t), her.clone().add(up(0.12))]; }, 0]); }
 }
 /* shadow play: one held take across the whole fight at the lip. Camera inside the petal crown, across the hole from her, a hair above the rim,
    drifting down as she is dragged deeper, so she is always a dark cutout against the lit throat and every pull reads as a change of silhouette. */
