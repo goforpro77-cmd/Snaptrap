@@ -598,18 +598,18 @@ const GS_MIX = {
 /* the pure tables: q (the squeeze of a ring on her: the rolling gullet's rings at her head, hips and knees; the stomach's rings across her
    body's span on its axis, the crush, the clamp) and h (the squeeze on her chest: her breath held; the choke's hold, the slam), 50 Hz from
    T_IN to T_BONES */
-const GSQ = { dt: 0.02, t0: 0, n: 0, q: null, h: null };
+const GSQA = { dt: 0.02, t0: 0, n: 0, q: null, h: null };
 function gsTab() {
-  if (GSQ.q) return GSQ;
-  const t0 = T_IN, t1 = T_BONES + 0.5, n = Math.ceil((t1 - t0) / GSQ.dt) + 1, q = new Float32Array(n), h = new Float32Array(n);
-  for (let i = 0; i < n; i++) { const t = t0 + i * GSQ.dt; let a = 0, b = 0;
+  if (GSQA.q) return GSQA;
+  const t0 = T_IN, t1 = T_BONES + 0.5, n = Math.ceil((t1 - t0) / GSQA.dt) + 1, q = new Float32Array(n), h = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const t = t0 + i * GSQA.dt; let a = 0, b = 0;
     if (t > T_GULP && t < T_FALL) {
       if (GULWAVE) { const mh = gwM(t); a = Math.max(gulSqueezeAt(t, mh), 0.8 * gulSqueezeAt(t, mh - 0.45), 0.8 * gulSqueezeAt(t, mh + 0.35)); b = gulSqueezeAt(t, mh - 0.22); }
       else b = a = 0.85 * gulSq(t);
       b = Math.max(b, chokeSt(t), slamSt(t)); }
     else if (t >= T_SPLASH && t < T_BLACK && STOWAVE) { const W = stoWave(t); for (const s of [0.4, 0.55, 0.7, 0.85]) a = Math.max(a, stwSqueezeS(W, s)); b = stwSqueezeS(W, 0.78); }
     q[i] = Math.min(1, a); h[i] = Math.min(1, b); }
-  GSQ.t0 = t0; GSQ.n = n; GSQ.q = q; GSQ.h = h; return GSQ;
+  GSQA.t0 = t0; GSQA.n = n; GSQA.q = q; GSQA.h = h; return GSQA;
 }
 const gsLook = (A, t) => { const G = gsTab(), x = (t - G.t0) / G.dt; if (x <= 0 || x >= G.n - 1) return 0; const i = Math.floor(x); return A[i] + (A[i + 1] - A[i]) * (x - i); };
 const gsHer = (t) => gsLook(gsTab().q, t), gsHold = (t) => sst((gsLook(gsTab().h, t) - 0.35) / 0.3);
