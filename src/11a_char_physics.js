@@ -37,7 +37,8 @@ function secTargets(c, dst) {
 }
 /* the braids rest on her back and on the pack, never in them: her proxy (signed distance, pushed out along its gradient) and the pack's box */
 const BRD = { inv: new THREE.Matrix4(), sInv: new THREE.Matrix4(), back: new V(), down: new V(), pack: false, gut: false }, _brq = new V();
-function braidPrep() { if (BRD.gut) updateBodyProxy();   // (round 11: this frame's proxy, not the last one's; she moves metres a second in the gulp)
+function braidPrep() { if (BRD.gut) { GSQ_RAW = true; updateBodyProxy(); GSQ_RAW = false; }   // (round 14b: against her UNSQUASHED proxy: 12a6's squash then maps the braids with the rest of her, as one shape)
+    // (round 11: this frame's proxy, not the last one's; she moves metres a second in the gulp)
   BRD.pack = R.pack.parent === R.packAnchor && R.pack.visible !== false; if (BRD.pack) BRD.inv.copy(R.packAnchor.matrixWorld).invert();
   BRD.sInv.copy(R.spine.matrixWorld).invert(); BRD.back.set(0, 0, -1).transformDirection(R.spine.matrixWorld); BRD.down.set(0, -1, 0).transformDirection(R.spine.matrixWorld); }
 /* round 11: they trail down her back. A braid point that has come round in front of her back plane, high on her (over a shoulder), is

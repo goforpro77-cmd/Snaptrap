@@ -117,12 +117,15 @@ function applyPoseCore(P, t, noFace) {   // (noFace: 12b's body track poses her 
   }
   sqzApply(P);                                                            // the sphincters' squash: scale only, after every rotation and the IK
 }
+let GSQ_T = null;   // (round 14b: the time her pose was last applied for; 12a6's squash of her capsules and drawn body follows it)
 function applyPose(P, t) {
+  GSQ_T = t;
   const main = secIsMain(t);
   if (main) lostPropsPrep(t);
   applyPoseCore(P, t);
   char.updateMatrixWorld(true);
   secondaryMotion(t, main, P);
+  if (BP.raw) updateBodyProxy();   // (round 14b: the braids ran against her unsquashed proxy; the walls and the rest of the frame get the squashed one)
   if (main) { lostPropsAt(t); updateWear(t, P);
     const inside = escapeAt === null && t > T_SNAP + 0.1 && t < T_AFTER - 0.2;
     if (R.recvShadow !== inside) { R.recvShadow = inside; R.meshes.forEach((m) => { m.receiveShadow = inside && m.userData.recv; }); } }

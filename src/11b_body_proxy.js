@@ -64,18 +64,23 @@ const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], 
      the tail's fur, the chest strap's tabs) get that much more there */
   const WALL_PAD = { earL: LOOK.ps1 ? 0.046 : 0.034, earR: LOOK.ps1 ? 0.046 : 0.034, chestL: 0.02, chestR: 0.02, thighL: 0.016, thighR: 0.016, footL: LOOK.ps1 ? 0.022 : 0.016, footR: LOOK.ps1 ? 0.022 : 0.016 }; BP.wp = new Float32Array(BP.n); BP.part.forEach((nm, i) => { BP.wp[i] = WALL_PAD[nm] || (nm.startsWith("tail") ? 0.04 : 0); });
 }
+let _gsqReady = false, GSQ_RAW = false;   // (12a6 sets _gsqReady once its gullet squash exists; GSQ_RAW: build her proxy unsquashed (11a's braids, then rebuilt))
 const hyp3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
 const _bpv = new V(), WALL_SLACK = 0.2;   // a wall only goes round parts of her that start within its rest shape + this
 function updateBodyProxy() {
   char.updateMatrixWorld(true);
-  for (const [i, k] of BP.sqI) BP.r[i] = BP.r0[i] * (1 - 0.85 * SQZ[k]);
+  const RB = BP.rb || (BP.rb = new Float32Array(BP.n)); RB.set(BP.r0); for (const [i, k] of BP.sqI) RB[i] = BP.r0[i] * (1 - 0.85 * SQZ[k]);
   const A = BP.a, B = BP.b, box = BP.box; box[0] = box[1] = box[2] = 1e9; box[3] = box[4] = box[5] = -1e9;
   BP.defs.forEach((d, i) => {
     const o = i * 3;
     for (const [arr, x, y, z, bn] of [[A, d[1], d[2], d[3], d[0]], [B, d[4], d[5], d[6], d[10]]]) {
       const e = bn.matrixWorld.elements; arr[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; arr[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; arr[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
     }
-    const r = BP.r[i];
+  });
+  if (!(_gsqReady && GSQ_T !== null && !GSQ_RAW && gsqCaps(GSQ_T, A, B, BP.r, RB, BP.n))) BP.r.set(RB);
+  BP.raw = GSQ_RAW && _gsqReady && GSQ_T !== null && gsqAt(GSQ_T).n > 0;   // (unsquashed while a ring is on her: applyPose rebuilds it after her secondary motion)   // (round 14b, 12a6: a gullet ring squeezes her capsules as it squeezes her drawn body)
+  BP.defs.forEach((d, i) => {
+    const o = i * 3, r = BP.r[i];
     for (let k = 0; k < 3; k++) { box[k] = Math.min(box[k], A[o + k] - r, B[o + k] - r); box[k + 3] = Math.max(box[k + 3], A[o + k] + r, B[o + k] + r); }
   });
   for (const C of BP.clusters) {                                        // a bounding sphere per group: centre of the endpoints, radius to the farthest cap
@@ -393,4 +398,5 @@ window.__clip = {
   cpu: () => window.__clip.ms,
   get: () => ({ char, R, BP, herS, gulletUp, away, side, gulletCurve, STO, STO_R, STO_TOP, gullet, stomach, funnel: pitGroup.userData.funnel, pitGroup, cam, GUL_SEG, GUL_RAD, STO_W, STO_H, FUN_SEG, throatRing, cardiaRing }),
   proxy: () => updateBodyProxy(), sd: (x, y, z) => bodySD(x, y, z),
+  squash: (P) => _gsqReady && GSQ_T !== null ? gsqWarpArray(P, GSQ_T) : 0,   // (round 14b: her CPU-skinned vertices through 12a6's gullet squash, as the shader draws them)
 };
