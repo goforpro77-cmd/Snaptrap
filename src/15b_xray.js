@@ -48,7 +48,8 @@ function xrHook(mat) {
   mat.needsUpdate = true;
 }
 [gutMat, stomachMat, collarMat, bulbMat, tentMat, pool.material, M.ground, M.inner, lipMat, gumMat, petalMat, petalInMat, cystMat].forEach(xrHook);   // (always hooked since round 10: the viewer's live X-ray flashlight; uXMode 0 = a uniform branch, no cost to speak of)
-if (GPW.mat) xrHook(GPW.mat);   // (round 10: the GPU gullet, 12e)   // (round 10: the GPU gullet, 12e)
+if (GPW.mat) xrHook(GPW.mat);
+const xrFunnel = pitGroup.userData.funnel; if (xrFunnel) xrHook(xrFunnel.material);   // (round 14: the throat's funnel took no section: it stood whole round a gullet cut below it)   // (round 10: the GPU gullet, 12e)   // (round 10: the GPU gullet, 12e)
 /* the cap: the wall's own geometry drawn XRAY_TH out along its normals, unlit raw flesh, only where the cut opens it (see above) */
 const XRAY_TH = 0.045;
 const xrCapMat = new THREE.ShaderMaterial({
@@ -66,7 +67,8 @@ const xrCapMat = new THREE.ShaderMaterial({
       vec3 c = uXCap * fib * (0.75 + 0.35 * vF);
       gl_FragColor = vec4(c, 1.0); }`,
 });
-const xrCaps = [gullet, stomach].map((m) => { const c = new THREE.Mesh(m.geometry, xrCapMat);
+const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => { const c = new THREE.Mesh(m.geometry, m === xrFunnel ? xrCapMat.clone() : xrCapMat);
+  if (m === xrFunnel) { c.material.uniforms = Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: m.userData.nsign || 1 } }, XRU); c.matrixAutoUpdate = false; }   // (the funnel: a child of the pit, its own normal sign)
   c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1; scene.add(c); return c; });
 /* the earth round a lens outside the gut: a dark backdrop of packed soil and roots (the sky's fog colour showed there, a blue void) */
 /* round 11: the live flashlight from ABOVE the ground cut a hole in it, and through the hole showed the sky dome's below-horizon haze (a flat
@@ -110,12 +112,22 @@ function xrManual(t, P) {
     _xrB.copy(cam.position).addScaledVector(_xrD, depth);
     return { mode: 1, a: _xrA, b: _xrB, r0: 0.03, r1: 0.03 + depth * XR.beam, open, w: 0.07 };   // (beam = the cone's half-angle as a tangent: one size on screen near or far)
   }
-  const inTube = t < T_FALL; _xrN.copy(cam.position).sub(hip); if (!inTube) _xrN.y = 0;
-  if (_xrN.lengthSq() < 1e-6) _xrN.set(1, 0, 0); _xrN.normalize();
-  if (inTube && typeof herM === "function") _xrT.copy(gulletCurve.getTangentAt(Math.min(1, Math.max(0, herM(t) / GUL_LEN)))); else _xrT.set(0, 1, 0);
-  _xrN.addScaledVector(_xrT, -_xrN.dot(_xrT)); if (_xrN.lengthSq() < 1e-6) _xrN.set(1, 0, 0); _xrN.normalize();   // (the plane holds the axis)
-  _xrA.copy(hip).addScaledVector(_xrN, 0.05);
-  return { mode: 2, p: _xrA, n: _xrN, axis: _xrT, len: inTube ? 1.4 : 1.8, rad: inTube ? 0.8 : 2.2, open };
+  // round 14: the plane holds the tube's axis (a long section) unless the lens looks down the tube (the directed lens over the throat at the
+  // gulp: the long plane was edge-on, its normal the residue of a near-zero vector, and flipped frame to frame: a ragged hole that came and
+  // went); then it turns, smoothly, into a cut ACROSS the tube between the lens and her middle, reaching back to the lens, so the wall's
+  // cut ring is seen round her from above. The axis: the gullet's tangent at her (herM), eased to the throat's own up while she is above
+  // the gullet's start (herM ~ 0: the funnel), so it never swings.
+  const inTube = t < T_FALL; _xrD.copy(cam.position).sub(hip); const dl = Math.max(1e-4, _xrD.length());
+  if (inTube && typeof herM === "function") { const m = herM(t); _xrT.copy(gulletCurve.getTangentAt(Math.min(1, Math.max(0, m / GUL_LEN))));
+    const up = sst((0.25 - m) / 0.25); if (up > 0) { _xrT.lerp(_xrB.set(0, -1, 0), up).normalize(); } _xrT.negate(); }   // (the axis points UP the tube)
+  else _xrT.set(0, 1, 0);
+  _xrN.copy(_xrD); if (!inTube) _xrN.y = 0;
+  const al = inTube ? _xrD.dot(_xrT) / dl : 0, ax = inTube ? sst((Math.abs(al) - 0.72) / 0.2) : 0;   // (how much the lens looks along the tube)
+  _xrN.addScaledVector(_xrT, -_xrN.dot(_xrT)); if (_xrN.lengthSq() < 1e-8) _xrN.set(1, 0, 0).addScaledVector(_xrT, -_xrT.x); _xrN.normalize();   // (the long plane holds the axis)
+  if (ax > 0) _xrN.multiplyScalar(1 - ax).addScaledVector(_xrT, ax * Math.sign(al || 1)).normalize();
+  _xrA.copy(hip).addScaledVector(_xrN, 0.05 * (1 - ax)).addScaledVector(_xrT, 0.28 * ax * Math.sign(al || 1));   // (across the tube: at her chest, so the cut ring shows it round her)
+  const reach = inTube ? Math.max(1.4, ax * (Math.abs(_xrD.dot(_xrT)) + 0.35)) : 1.8;
+  return { mode: 2, p: _xrA, n: _xrN, axis: _xrT, len: reach, rad: inTube ? 0.8 + 0.5 * ax : 2.2, open };
 }
 function xrayFrame(t, P) {
   let x = XR_OFF;
@@ -126,7 +138,8 @@ function xrayFrame(t, P) {
   else if (x.mode === 2) { U.uXP.value.copy(x.p); U.uXN.value.copy(x.n).normalize(); U.uXT.value.copy(x.axis).normalize(); U.uXL.value.set(x.len, x.rad, x.open); U.uXW.value = 0.04; }
   const shaft = XR.mode === "flash" && cam.position.y >= -0.3;   // (round 11: the flashlight from above ground: the earth only down its beam)
   xrEarth.visible = x.mode > 0 && (XR.mode === "off" || cam.position.y < -0.3 || shaft); xrEarthU.uShaft.value = shaft ? 1 : 0; if (xrEarth.visible) xrEarth.position.copy(cam.position);
-  for (const c of xrCaps) { const m = c.userData.src; c.visible = x.mode > 0 && m.visible; c.position.copy(m.position); c.quaternion.copy(m.quaternion); c.scale.copy(m.scale);
-  }
+  for (const c of xrCaps) { const m = c.userData.src; c.visible = x.mode > 0 && m.visible && (c.matrixAutoUpdate || !!m.parent && m.parent.visible);
+    if (c.matrixAutoUpdate) { c.position.copy(m.position); c.quaternion.copy(m.quaternion); c.scale.copy(m.scale); } else { m.updateMatrixWorld(); c.matrix.copy(m.matrixWorld); c.matrixWorldNeedsUpdate = true; } }
+  if (typeof throatGlow !== "undefined") throatGlow.visible = x.mode !== 2;   // (round 14: the throat's additive glow disc read as a floor in the cut tube)
   return x.mode;
 }
