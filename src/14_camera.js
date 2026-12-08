@@ -748,13 +748,13 @@ function cutEdit(t, P, out, by, face) {
 const _rhQ = new THREE.Quaternion();
 function ringHitLens(t) {
   const hd = headW(), f = new V(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)), s2 = new V().crossVectors(f, up(1)); if (s2.lengthSq() < 1e-4) s2.copy(side); s2.normalize();
-  const L = gutSafe(hd.clone().addScaledVector(f, 0.45).addScaledVector(s2, 0.45).add(up(0.05)), t); bodyPushOut(L, 0.2);
-  return [L, hd.clone().add(up(-0.1))];
+  const L = gutSafe(hd.clone().addScaledVector(f, 0.5).addScaledVector(s2, 0.12).add(up(0.08)), t); bodyPushOut(L, 0.2);   // (v38: in front of her face, so the face carries it)
+  return [L, hd.clone().add(up(0.01))];
 }
 /* spat back (tight), after the wide: down the wave's axis from the cardia end like the wide, but in at 0.75 m on her head and shoulders */
 function spatFaceLens(t) {
   const ax = swGrad(STO, _swAx).clone(); if (ax.lengthSq() < 0.5) ax.copy(away).negate(); ax.y = 0; ax.normalize();
-  const hd = headW(), L = gutSafe(hd.clone().addScaledVector(ax, -0.78).addScaledVector(side, 0.12).add(up(0.12)), t); bodyPushOut(L, 0.34);
-  return [L, hd.clone().add(up(-0.12))];
+  const hd = headW(), L = gutSafe(hd.clone().addScaledVector(ax, -0.55).addScaledVector(side, 0.1).add(up(0.08)), t); bodyPushOut(L, 0.3);   // (v38: in to head and shoulders)
+  return [L, hd.clone().add(up(0.0))];
 }
 let CUT_HITS = null;
