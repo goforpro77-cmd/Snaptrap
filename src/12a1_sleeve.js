@@ -429,7 +429,7 @@ function slvGulBands() {
 }
 /* SLV_ON: the contact sleeve in the gullet (false leaves the gullet as it was before it). Off by default while it is being judged; the page's
    "Sleeve" button turns it on (localStorage snaptrap-sleeve, then a reload, like the model set) */
-const SLV_ON = (() => { try { return localStorage.getItem("snaptrap-sleeve") === "on"; } catch (e) { return false; } })();
+const SLV_ON = (() => { try { return localStorage.getItem("snaptrap-sleeve") === "on" && localStorage.getItem("snaptrap-gulwave") === "classic"; } catch (e) { return false; } })();   // (round 14: under "Gullet: waves" the sleeve is folded into the wall, 12a5: one wall, no second tube)
 const slvGulOn = (t) => !SLV_ON ? 0 : sm(T_GULP + 0.5, T_GULP + 1.1, t) * (1 - sm(T_FALL - 0.4, T_FALL - 0.1, t));
 /* a gullet ring at tube metre um lies wholly within the sleeve (its skin is laid by slvGulSkin, so gulPass skips its own clamp there): from
    her chest to her shins, clear of the stretch's ends; pure */
