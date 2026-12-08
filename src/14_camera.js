@@ -276,18 +276,21 @@ function storyList(t, P) {
 /* ---- round 14 ("gul14h"): the rolling gullet in section (waves mode, storyboard, X-ray on). "The ring rolls down her (gullet section)":
    side-on from out in the earth (the side with the most room), locked off, the near half of the tube cut away along her (the section's axis
    the tube's own at the middle of the take), from just before a strong ring reaches her head until it has rolled on past her hips. The take
-   is found once from the ring timeline itself (12a5 gulSqueezeAt, pure), first in the drag to the cardia, else the slip, else the duct, so
-   it follows whatever timeline the wall plays. A shot of the old list that would start inside it starts after it. ---- */
+   is found once from the ring timeline itself (12a5 gulSqueezeAt, pure), first in the drag to the cardia and the last squeeze (from 1.5 s after the choke lets go: "Dragged away" keeps
+   its beat), else the duct, so it follows whatever timeline the wall plays. Of the old shots that would start inside it the last
+   starts after it and the others are dropped. ---- */
 let _gwShotT; const GW_TAKE = 2.5;
 function gwShotTime() {
   if (_gwShotT !== undefined) return _gwShotT; _gwShotT = null;
-  for (const [a, b] of [[T_UNCHOKE + 0.3, T_CARDIA + 0.6], [T_SLIP + 0.4, T_VALVE - 0.9], [T_DUCT + 0.3, T_RELIEF - 1.6]]) {
+  for (const [a, b] of [[T_UNCHOKE + 1.5, T_SPHINCTER - 1.6], [T_DUCT + 0.3, T_RELIEF - 1.6]]) {
     for (let t = a; t <= b; t += 1 / 30) { const m = herM(t); if (gulSqueezeAt(t, m - 0.55) > 0.5 && gulSqueezeAt(t - 0.5, m - 0.55) < 0.2) { _gwShotT = t - 0.6; return _gwShotT; } } }
   return _gwShotT;
 }
 function gwShots(t, P, out) {
   const t0 = gwShotTime(); if (t0 === null) return;
-  for (let i = 0; i < out.length; i++) { const s = out[i]; if (s[1] >= t0 && s[1] < t0 + GW_TAKE) out[i] = [s[0], t0 + GW_TAKE, ...s.slice(2)]; }
+  const inside = out.filter((s) => s[1] >= t0 - 0.8 && s[1] < t0 + GW_TAKE && !s[4] && s[0] !== "Dragged away (held)"), last = inside.reduce((a, s) => (!a || s[1] > a[1] ? s : a), null);   // (the last shot starting inside it, or in the 0.8 s before it that its X-ray pre-hold eats, plays after it; the others are dropped; "Dragged away" keeps its 0.6 s)
+  for (const s of inside) out.splice(out.indexOf(s), 1);
+  if (last) out.push([last[0], t0 + GW_TAKE, ...last.slice(2)]);
   const mm = herM(t0 + 0.5 * GW_TAKE), c = tubePt(mm), n = roomySide(mm), tn = gulletCurve.getTangentAt(clamp(mm / GUL_LEN, 0, 1)), lens = earthLens(mm, n, 1.5, 0.2);
   out.push(["The ring rolls down her (gullet section)", t0, () => [lens.clone(), c.clone().lerp(chestAt(P), 0.6)], 0,
     () => ({ mode: 2, p: c, n, axis: tn, len: 1.5, rad: 0.75, open: 1 })]);

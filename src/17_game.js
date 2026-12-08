@@ -471,7 +471,7 @@ window.__st.dbg.hz = { HZ, hzAt, HZ_AT, HZ_WAVES };
 window.__st.dbg.stw = { STW, STW_Q, STW_C, STW_RH, stoAxisS, stoWave, stoSqueezeAt, stwClampIn, poolYAt };
 window.__st.dbg.stow = { STOWAVE, STO_AX, stoWave, stoSqueezeAt, stoAxisS, stoAxisPt };   // (round 13: the rolling stomach, 12a4)
 window.__st.dbg.braids = { SEC, BR_LB, BR_DZ };   // (round 11: the braid chains, for scratch checks)
- window.__st.dbg.gulh = { herMBase, gulWavePose, gwpLive, GWP_PART, gulWave: (t) => gulWave(t), gulSqueezeAt: (t, m) => gulSqueezeAt(t, m), gulPush: (t) => gulPush(t), GULWAVE };   // (round 14 "her": the rolling gullet as her pose reads it)
+ window.__st.dbg.gulh = { herMBase, gwShotTime, gulWavePose, gwpLive, GWP_PART, gulWave: (t) => gulWave(t), gulSqueezeAt: (t, m) => gulSqueezeAt(t, m), gulPush: (t) => gulPush(t), GULWAVE };   // (round 14 "her": the rolling gullet as her pose reads it)
 window.__st.dbg.cull = { CULL, worldSealed, worldCullBegin, worldCullEnd, rtColor: () => rtColor };   // (round 11: tools/cull_check.js)
 window.__st.dbg.gut = { gulWall, gulF, stoWall, stoHold: stoHoldAt, stoSeal: STO_SL, strands, GF, glandMesh, dripMesh, gutStuff, bones, pool, stoWallAt, GUT_REST, mist, throatRing, cardiaRing, mawLid, gutInView, GUL_R, slv: { SLV, SLV_SM, SLV_AX, slvMesh, slvShell, SLV_GH, SLV_SQ, slvSI0: () => SLV_SI0, slvHood, SLV_HOOD, GUL_XL, GK, SLV_SKIP, bodySD } };   // tools/gut_check.js, tools/sleeve_check.js
 window.__st.dbg.world = { logTop, LOG, LOG_R, LOG_HALF, RIM, PIT, vines, whipVine, lantern, machete, grabTooth, pitGroup, petals, teethRings, heaveRing, logMesh, ground, herCapsules, wearAt, T_HATOFF, T_PACKOFF,

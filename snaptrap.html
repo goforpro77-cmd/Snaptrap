@@ -7095,14 +7095,16 @@ function gulWavePose(P, t, tn, gu) {
   if (qA > 0) { for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = qA * (1 - sm(-1.3, -1.9, a[0]));
       P[k] = [lerp(a[0], -0.14, 0.75 * w), lerp(a[1], sg * 0.04, 0.85 * w)]; P[e] = lerp(P[e], -0.3, 0.7 * w); P[c] = (P[c] || 0) * (1 - 0.6 * w); } }   // (arms over her head are left as they are: pressed in there, a hand already at the wall in the coil's bend tipped through it and the wall test swung it 0.9 m, 29.33)
   // the trunk squashed in it, the spine curled by a ring on her chest and arched by one on her hips; the sway pressed still
-  P.sqS = Math.max(P.sqS || 0, SQ_MAX * Math.max(q.ch, 0.7 * q.sh)); P.sqP = Math.max(P.sqP || 0, SQ_MAX * Math.max(q.hp, 0.6 * q.th));
-  P.spine += 0.2 * q.ch * (1 - q.hp) - 0.14 * q.hp; P.roll *= 1 - 0.6 * qMax; P.twist *= 1 - 0.5 * qMax; P.spineY = (P.spineY || 0) * (1 - 0.6 * qMax); P.spineZ = (P.spineZ || 0) * (1 - 0.6 * qMax);
+  // (modest, and never on one part alone: the ring is on a stretch of her, and the rest of her is pinned with it)
+  P.sqS = Math.max(P.sqS || 0, 0.8 * SQ_MAX * Math.max(q.ch, 0.7 * q.sh, 0.5 * q.hp)); P.sqP = Math.max(P.sqP || 0, 0.8 * SQ_MAX * Math.max(q.hp, 0.6 * q.th, 0.5 * q.ch));
+  const flat = Math.max(q.sh, q.ch, q.hp, q.th);                           // forced flat along the tube: the curl and arch she had pressed out of her
+  P.spine = lerp(P.spine, 0, 0.6 * flat) + 0.08 * q.ch * (1 - q.hp) - 0.06 * q.hp; P.roll *= 1 - 0.6 * qMax; P.twist *= 1 - 0.5 * qMax; P.spineY = (P.spineY || 0) * (1 - 0.6 * qMax); P.spineZ = (P.spineZ || 0) * (1 - 0.6 * qMax);
   // head forced down (chin to chest) as it rides over her head and shoulders
   const qHd = Math.max(q.hd, 0.7 * q.sh); if (qHd > 0) { P.headX = lerp(P.headX, 0.25, 0.65 * qHd); P.headY *= 1 - 0.7 * qHd; P.headZ = (P.headZ || 0) * (1 - 0.7 * qHd); }
   // legs pressed together and bent (knees forced up a little), the kicking pressed out of them
   const qL = Math.max(q.th, q.kn, 0.8 * q.ft);
   if (qL > 0) { const mh = (P.lHip + P.rHip) / 2, mk = (P.lKnee + P.rKnee) / 2;
-    P.lHip = lerp(P.lHip, lerp(mh, -0.55, 0.5), 0.8 * qL); P.rHip = lerp(P.rHip, lerp(mh, -0.52, 0.5), 0.8 * qL); P.lKnee = lerp(P.lKnee, lerp(mk, 0.75, 0.5), 0.8 * qL); P.rKnee = lerp(P.rKnee, lerp(mk, 0.72, 0.5), 0.8 * qL);
+    P.lHip = lerp(P.lHip, lerp(mh, -0.5, 0.6), 0.9 * qL); P.rHip = lerp(P.rHip, lerp(mh, -0.47, 0.6), 0.9 * qL); P.lKnee = lerp(P.lKnee, lerp(mk, 0.65, 0.6), 0.9 * qL); P.rKnee = lerp(P.rKnee, lerp(mk, 0.62, 0.6), 0.9 * qL);
     P.tailBase = lerp(P.tailBase, 0.3, qL); }
   // the front slamming onto her: she is knocked on down the tube a hair, the breath driven out of her
   if (jolt > 0) { P.hip.addScaledVector(tn, 0.02 * jolt); P.headX += 0.18 * jolt; P.spine += 0.1 * jolt; }
@@ -14695,18 +14697,21 @@ function storyList(t, P) {
 /* ---- round 14 ("gul14h"): the rolling gullet in section (waves mode, storyboard, X-ray on). "The ring rolls down her (gullet section)":
    side-on from out in the earth (the side with the most room), locked off, the near half of the tube cut away along her (the section's axis
    the tube's own at the middle of the take), from just before a strong ring reaches her head until it has rolled on past her hips. The take
-   is found once from the ring timeline itself (12a5 gulSqueezeAt, pure), first in the drag to the cardia, else the slip, else the duct, so
-   it follows whatever timeline the wall plays. A shot of the old list that would start inside it starts after it. ---- */
+   is found once from the ring timeline itself (12a5 gulSqueezeAt, pure), first in the drag to the cardia and the last squeeze (from 1.5 s after the choke lets go: "Dragged away" keeps
+   its beat), else the duct, so it follows whatever timeline the wall plays. Of the old shots that would start inside it the last
+   starts after it and the others are dropped. ---- */
 let _gwShotT; const GW_TAKE = 2.5;
 function gwShotTime() {
   if (_gwShotT !== undefined) return _gwShotT; _gwShotT = null;
-  for (const [a, b] of [[T_UNCHOKE + 0.3, T_CARDIA + 0.6], [T_SLIP + 0.4, T_VALVE - 0.9], [T_DUCT + 0.3, T_RELIEF - 1.6]]) {
+  for (const [a, b] of [[T_UNCHOKE + 1.5, T_SPHINCTER - 1.6], [T_DUCT + 0.3, T_RELIEF - 1.6]]) {
     for (let t = a; t <= b; t += 1 / 30) { const m = herM(t); if (gulSqueezeAt(t, m - 0.55) > 0.5 && gulSqueezeAt(t - 0.5, m - 0.55) < 0.2) { _gwShotT = t - 0.6; return _gwShotT; } } }
   return _gwShotT;
 }
 function gwShots(t, P, out) {
   const t0 = gwShotTime(); if (t0 === null) return;
-  for (let i = 0; i < out.length; i++) { const s = out[i]; if (s[1] >= t0 && s[1] < t0 + GW_TAKE) out[i] = [s[0], t0 + GW_TAKE, ...s.slice(2)]; }
+  const inside = out.filter((s) => s[1] >= t0 - 0.8 && s[1] < t0 + GW_TAKE && !s[4] && s[0] !== "Dragged away (held)"), last = inside.reduce((a, s) => (!a || s[1] > a[1] ? s : a), null);   // (the last shot starting inside it, or in the 0.8 s before it that its X-ray pre-hold eats, plays after it; the others are dropped; "Dragged away" keeps its 0.6 s)
+  for (const s of inside) out.splice(out.indexOf(s), 1);
+  if (last) out.push([last[0], t0 + GW_TAKE, ...last.slice(2)]);
   const mm = herM(t0 + 0.5 * GW_TAKE), c = tubePt(mm), n = roomySide(mm), tn = gulletCurve.getTangentAt(clamp(mm / GUL_LEN, 0, 1)), lens = earthLens(mm, n, 1.5, 0.2);
   out.push(["The ring rolls down her (gullet section)", t0, () => [lens.clone(), c.clone().lerp(chestAt(P), 0.6)], 0,
     () => ({ mode: 2, p: c, n, axis: tn, len: 1.5, rad: 0.75, open: 1 })]);
@@ -16322,7 +16327,7 @@ window.__st.dbg.hz = { HZ, hzAt, HZ_AT, HZ_WAVES };
 window.__st.dbg.stw = { STW, STW_Q, STW_C, STW_RH, stoAxisS, stoWave, stoSqueezeAt, stwClampIn, poolYAt };
 window.__st.dbg.stow = { STOWAVE, STO_AX, stoWave, stoSqueezeAt, stoAxisS, stoAxisPt };   // (round 13: the rolling stomach, 12a4)
 window.__st.dbg.braids = { SEC, BR_LB, BR_DZ };   // (round 11: the braid chains, for scratch checks)
- window.__st.dbg.gulh = { herMBase, gulWavePose, gwpLive, GWP_PART, gulWave: (t) => gulWave(t), gulSqueezeAt: (t, m) => gulSqueezeAt(t, m), gulPush: (t) => gulPush(t), GULWAVE };   // (round 14 "her": the rolling gullet as her pose reads it)
+ window.__st.dbg.gulh = { herMBase, gwShotTime, gulWavePose, gwpLive, GWP_PART, gulWave: (t) => gulWave(t), gulSqueezeAt: (t, m) => gulSqueezeAt(t, m), gulPush: (t) => gulPush(t), GULWAVE };   // (round 14 "her": the rolling gullet as her pose reads it)
 window.__st.dbg.cull = { CULL, worldSealed, worldCullBegin, worldCullEnd, rtColor: () => rtColor };   // (round 11: tools/cull_check.js)
 window.__st.dbg.gut = { gulWall, gulF, stoWall, stoHold: stoHoldAt, stoSeal: STO_SL, strands, GF, glandMesh, dripMesh, gutStuff, bones, pool, stoWallAt, GUT_REST, mist, throatRing, cardiaRing, mawLid, gutInView, GUL_R, slv: { SLV, SLV_SM, SLV_AX, slvMesh, slvShell, SLV_GH, SLV_SQ, slvSI0: () => SLV_SI0, slvHood, SLV_HOOD, GUL_XL, GK, SLV_SKIP, bodySD } };   // tools/gut_check.js, tools/sleeve_check.js
 window.__st.dbg.world = { logTop, LOG, LOG_R, LOG_HALF, RIM, PIT, vines, whipVine, lantern, machete, grabTooth, pitGroup, petals, teethRings, heaveRing, logMesh, ground, herCapsules, wearAt, T_HATOFF, T_PACKOFF,
