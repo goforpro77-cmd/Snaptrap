@@ -10893,14 +10893,14 @@ function stwSqueezeS(W, s) { let q = 0; for (const g of W.rings) { const v = g.d
   return Math.min(1, Math.max(q, W.crush * sst((s - 0.35) / 0.4), W.clamp, 0.18 * W.churn)); }
 /* the cage's own share (12a stoGoals, k is the radius factor of a node of rest bearing b): the churn grinds lobes round the axis; the
    clamp shrinks the whole chamber a little (the fine pass brings it the rest of the way onto her) */
-function stoWaveCage(t, bx, by, bz, lat) { const W = stoWave(t); if (W.churn <= 0 && W.clamp <= 0) return 0;
+function stoWaveCage(t, bx, by, bz, lat) { const W = stoWave(t); if (W.churn <= 0) return 0;
   const u = bx * STW_E1.x + by * STW_E1.y + bz * STW_E1.z, v = bx * STW_E2.x + by * STW_E2.y + bz * STW_E2.z, ph = Math.atan2(v, u), a = bx * STO_AX.d.x + bz * STO_AX.d.z;
-  return 0.075 * W.churn * Math.pow(0.5 + 0.5 * Math.sin(2 * ph + 1.3 * W.churnAngle + 2.5 * a), 2) + 0.1 * W.clamp * sm(0.95, 0.6, lat); }
+  return 0.075 * W.churn * Math.pow(0.5 + 0.5 * Math.sin(2 * ph + 1.3 * W.churnAngle + 2.5 * a), 2) ; }   // (the clamp is the fine pass's alone: a cage shrink knew nothing of the tentacles and drove the wall through them)
 /* her per slice: the middle of her proxy there (sampled along every capsule) and her outline round it, for the slices any squeeze is on */
 function stwPrep(t, W) {
   const NS = STW_NS, NA = STW_NA, C = STW_C, CW = STW_CW, PR = STW_PR, RH = STW_RH, Q = STW_Q;
   CW.fill(0); RH.fill(0); STW.her = gutS.body && BP.t !== null; STW.t = t;
-  for (let i = 0; i < NS; i++) Q[i] = stwSqueezeS(W, STW_SA + i * STW_DS);
+  for (let i = 0; i < NS; i++) { const si = STW_SA + i * STW_DS; Q[i] = Math.max(stwSqueezeS(W, si), W.exitShut * sst((si - 0.88) / 0.1)); }   // (the exit's pucker too: her hand at the exit holds it off)
   if (!STW.her) { PR.fill(0); return; }
   const A = BP.a, B = BP.b;
   for (let i = 0, o = 0; i < BP.n; i++, o += 3) { const ax = A[o], ay = A[o + 1], az = A[o + 2], bx = B[o] - ax, by = B[o + 1] - ay, bz = B[o + 2] - az, L = hyp3(bx, by, bz), m = Math.max(1, Math.ceil(L / 0.03)), w = BP.r[i] * BP.r[i];

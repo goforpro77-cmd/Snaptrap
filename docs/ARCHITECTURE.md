@@ -1518,9 +1518,10 @@ still reads as a passing glow more than a figure.
   cast at 48 bearings (`bodyRayExit` + `STW_GAP`), tented across bearings (`STW_FALL` a bearing) and along the axis (`STW_SLOPE` a slice),
   so the ring closes onto all of her in that slice (shoulders, back, legs, arms), and where she is not, to `STW_RMIN` (a waist). The far
   pole puckers shut by exitShut. Not below the acid (over the first 10 cm above the surface the squeeze fades in), not the neck rows, never
-  within 0.32-0.8 m of the lens. A last bodyPushOut catches a corner the bearings missed; then the flesh's spring (stoFlesh) as before.
-  The ring's band darkens the wall (`STO_RGS`). The cage (`stoWaveCage`): the churn grinds two lobes round the axis (by churnAngle) and the
-  clamp shrinks the chamber; the rugae's roll phase advances with churnAngle (`STW_ROLL`).
+  within 0.32-0.8 m of the lens. The drawn tentacle rings (roots too) are tented into each slice's outline, so a ring closes over a tentacle
+  as a sheath, never through it (the squeeze only brings the wall in, so a root's tent cannot run away). A last bodyPushOut catches a corner the bearings missed; then the flesh's spring (stoFlesh) as before.
+  The ring's band darkens the wall (`STO_RGS`). The cage (`stoWaveCage`): the churn grinds two lobes round the axis (by churnAngle; the clamp is the fine pass's alone);
+  the rugae's roll phase advances with churnAngle (`STW_ROLL`).
 * **Acid** (12d `gushPass`): the spit-back's gush: droplets out of the exit, flung back along the axis toward the cardia on ballistic arcs,
   each with its own launch time in the retro pulse (pure in t).
 * **Audio**: `ringroll` (a ring forming), `shut` (the exit), `gush` (the spit-back) in 03; 17_game's CUES in waves mode: per ring a
