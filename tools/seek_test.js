@@ -10,6 +10,7 @@ const html = process.argv[2], VENDOR = process.argv[3];
   if (process.argv[4]) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, process.argv[4]);   // optional third argument: ps1 | detailed
   if (process.env.SNAPTRAP_SHOTS) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-shots', m); } catch (e) {} }, process.env.SNAPTRAP_SHOTS);   // (env SNAPTRAP_SHOTS=classic|story, 14_camera)
   if (process.env.SNAPTRAP_STOPACE) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-stopace', m); } catch (e) {} }, process.env.SNAPTRAP_STOPACE);   // (env SNAPTRAP_STOPACE=slow|classic, round 10)
+  if (process.env.SNAPTRAP_STOWAVE) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-stowave', m); } catch (e) {} }, process.env.SNAPTRAP_STOWAVE);   // (env SNAPTRAP_STOWAVE=waves|classic: round 13, 12a4)
   if (process.env.SNAPTRAP_XRAY) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-xray', m); } catch (e) {} }, process.env.SNAPTRAP_XRAY);   // (env SNAPTRAP_XRAY=on|off, 15b)
   if (process.env.SNAPTRAP_WAVE) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-wave', m); } catch (e) {} }, process.env.SNAPTRAP_WAVE);   // (env SNAPTRAP_WAVE=classic|lobes: the gullet's wave, 12a)
   if (process.env.SNAPTRAP_WALLS) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-walls', m); } catch (e) {} }, process.env.SNAPTRAP_WALLS);   // (env SNAPTRAP_WALLS=gpu|cpu: round 10, 12e)

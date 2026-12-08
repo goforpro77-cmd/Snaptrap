@@ -8316,7 +8316,7 @@ function stoWaveTrunk(P, t) {
   const shift = SW_FWD * Math.min(1, carry) * k + SW_CRUSH * crush - SW_RETRO * retro;
   if (shift !== 0) P.hip.addScaledVector(swGrad(P.hip, _swg), shift);
   P.twist = (P.twist || 0) + 0.55 * churn * Math.sin(ca) * k; P.roll += 0.22 * churn * Math.sin(0.5 * ca + 1.2);
-  P.spine += 0.5 * crush + 0.14 * cl - 0.32 * retro; P.pitch += 0.3 * crush - 0.22 * retro;
+  P.spine += 0.5 * crush + 0.14 * cl - 0.32 * retro;
 }
 /* the crush and the spit-back as her limbs take them: a causal triangular average over SW_EASE s (pure in t), so she is balled up and
    flung open over a few frames, not snapped between them in one (the wave's own pulses can be ~0.05 s) */
@@ -8336,7 +8336,10 @@ function stoWaveLimbs(P, t) {
   // the gap after a ring has passed: she drags a breath (chin up, mouth open)
   let qPast = 0; for (const dt of [0.25, 0.5, 0.8]) qPast = Math.max(qPast, stoSqueezeAt(t - dt, tnBodyPt(P, 0, 0.3, 0.02)) * (1 - dt * 0.6));
   const qNow = Math.max(qC, qH, qD), gasp = clamp(qPast - 1.6 * qNow, 0, 1) * (1 - crush) * live;
-  const qL = Math.max(qF, qK) * k * (1 - crush), qA = Math.max(qC, qH) * k * (1 - crush), qHd = qD * k * (1 - crush);
+  // (the finale clamp does not re-pose her limbs: her bound fight under the acid (the heaves, the hand at the surface) is v34.4's, inside a
+  // wrap already tight over her; pinning on top of it took her ear and fingers through the wall, 64.7-65.1. It holds her through the wall,
+  // her face and the coils)
+  const xc = 1 - cl, qL = Math.max(qF, qK) * k * (1 - crush) * xc, qA = Math.max(qC, qH) * k * (1 - crush) * xc, qHd = qD * k * (1 - crush) * xc;
   // brace: arms out to the walls, knees bent under her, head down into it
   if (brace > 0) { P.lSh = [P.lSh[0] - 0.25 * brace, P.lSh[1] + 0.45 * brace]; P.rSh = [P.rSh[0] - 0.25 * brace, P.rSh[1] - 0.45 * brace]; P.lEl -= 0.35 * brace; P.rEl -= 0.35 * brace;
     P.lKnee += 0.35 * brace * post; P.rKnee += 0.35 * brace * post; P.spine += 0.1 * brace; P.headX -= 0.12 * brace; P.fear = Math.max(P.fear, brace); }
@@ -8363,7 +8366,7 @@ function stoWaveLimbs(P, t) {
     if (P.ikL) P.ikL = Object.assign({}, P.ikL, { w: P.ikL.w * (1 - 0.6 * r) }); if (P.ikR) P.ikR = Object.assign({}, P.ikR, { w: P.ikR.w * (1 - 0.6 * r) });
     P.lKnee = lerp(P.lKnee, 0.4, 0.5 * r); P.rKnee = lerp(P.rKnee, 0.55, 0.5 * r); P.headX += 0.35 * r; P.fear = Math.max(P.fear, r); P.flail = Math.max(P.flail, r); }
   if (gasp > 0) { P.headX -= 0.22 * gasp; P.spine -= 0.07 * gasp; P.mouth = Math.max(P.mouth, 0.8 * gasp); }
-  P.squint = Math.max(P.squint, 0.9 * qNow * live); P.fear = Math.max(P.fear, qNow * live);
+  P.squint = Math.max(P.squint, 0.9 * qNow * live); P.fear = Math.max(P.fear, qNow * live);   // (the face still reads the clamp: P.stoW.clamp)
   P.stoW = { brace, press: qNow * (1 - crush) * live, crush: crush * live, retro: retro * live, gasp, clamp: cl * live };
 }
 /* hook: pose(t) is the keyed performance and its layers (10a); the fight goes on top (13_vines.js hooks applyPose the same way) */
