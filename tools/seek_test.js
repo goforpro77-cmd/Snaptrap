@@ -15,6 +15,7 @@ const html = process.argv[2], VENDOR = process.argv[3];
   if (process.env.SNAPTRAP_GULSQUASH) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-gulsquash', m); } catch (e) {} }, process.env.SNAPTRAP_GULSQUASH);   // (env SNAPTRAP_GULSQUASH=on|off: round 14b, 12a6)
   if (process.env.SNAPTRAP_XRAY) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-xray', m); } catch (e) {} }, process.env.SNAPTRAP_XRAY);   // (env SNAPTRAP_XRAY=on|off, 15b)
   if (process.env.SNAPTRAP_WAVE) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-wave', m); } catch (e) {} }, process.env.SNAPTRAP_WAVE);   // (env SNAPTRAP_WAVE=classic|lobes: the gullet's wave, 12a)
+  if (process.env.SNAPTRAP_GUTSOUND) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-gutsound', m); } catch (e) {} }, process.env.SNAPTRAP_GUTSOUND);   // (env SNAPTRAP_GUTSOUND=full|dread|heavy|synth|classic: round 15, 03)
   if (process.env.SNAPTRAP_WALLS) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-walls', m); } catch (e) {} }, process.env.SNAPTRAP_WALLS);   // (env SNAPTRAP_WALLS=gpu|cpu: round 10, 12e)
   const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + (e.stack || e)));
   await p.goto('file://' + path.resolve(html), { timeout: 300000 }); await p.waitForTimeout(1200);
