@@ -592,6 +592,7 @@ function tnRingsApart(live) {
 function tnGuard(RG, NR, root) {
   const C = RG.c, RR = RG.r, M = tnDraw.m, w0 = root ? Math.ceil(3.5 * TN_SUB) : 0;
   const okAt = (o, wallOn) => bodySD(C[o], C[o + 1], C[o + 2]) >= 0.002 && (!wallOn || tnWallGap(C, o, 0.006) >= 0.003);
+  if (STOWAVE) for (let j = w0; j < NR; j++) stwClampIn(C, j * 3, RR[j] + 0.035);   // (v35: inside the rolling rings' fitted outline too, 12a4; then the tests below)
   for (let j = 1; j < NR; j++) { const o = j * 3, wallOn = j >= w0; if (okAt(o, wallOn)) continue;   // a centre with no room at all (her pressed to the wall)
     for (let it = 0; it < 3; it++) { tnPushHard(C, o, 0.003); if (!wallOn || !tnClampWall(C, o, 0.004, true)) break; }
     if (!okAt(o, wallOn)) { C[o] = C[o - 3]; C[o + 1] = C[o - 2]; C[o + 2] = C[o - 1]; } }       // folded onto the ring before it: short a segment there, not through anything

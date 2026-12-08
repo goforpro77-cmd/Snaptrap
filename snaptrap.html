@@ -11045,6 +11045,23 @@ function stoWaveApply(t, near) {
   }
   STW.n = moved;
 }
+/* (v35) a point (arr at o) that moves after the wall was fitted this frame (the tentacles, 12c: their wall test looks for triangles by
+   bearing from STO, and the rings move the wall's vertices along their slices, so the nearest triangle can sit in a cell it never looks at):
+   in its slice, no further from the slice's centre than the fitted outline there (RH: her proxy + STW_GAP, and the tentacles' own tents)
+   less m, as far as a squeeze is on there. Returns true if it moved */
+function stwClampIn(arr, o, m) {
+  if (!STOWAVE || !STW.her || STW.n === 0) return false;
+  _stwP.set(arr[o], arr[o + 1], arr[o + 2]); const s = stoAxisS(_stwP), fi = (s - STW_SA) / STW_DS; if (fi < 0 || fi > STW_NS - 1.001) return false;
+  const j0 = Math.floor(fi), f = fi - j0, j1 = j0 + 1, q = STW_Q[j0] * (1 - f) + STW_Q[j1] * f; if (q <= 0.05) return false;
+  const C = STW_C, NA = STW_NA, RH = STW_RH, dX = STO_AX.d.x, dY = STO_AX.d.y, dZ = STO_AX.d.z;
+  const cx = C[j0 * 3] + (C[j1 * 3] - C[j0 * 3]) * f, cy = C[j0 * 3 + 1] + (C[j1 * 3 + 1] - C[j0 * 3 + 1]) * f, cz = C[j0 * 3 + 2] + (C[j1 * 3 + 2] - C[j0 * 3 + 2]) * f;
+  let vx = arr[o] - cx, vy = arr[o + 1] - cy, vz = arr[o + 2] - cz; const al = vx * dX + vy * dY + vz * dZ; vx -= dX * al; vy -= dY * al; vz -= dZ * al;
+  const r = hyp3(vx, vy, vz); if (r < 1e-4) return false;
+  const u = vx * STW_E1.x + vy * STW_E1.y + vz * STW_E1.z, w2 = vx * STW_E2.x + vy * STW_E2.y + vz * STW_E2.z, fa = ((Math.atan2(w2, u) / (2 * Math.PI) + 1) % 1) * NA, a0 = Math.floor(fa) % NA, a1 = (a0 + 1) % NA, g = fa - Math.floor(fa);
+  const h = (RH[j0 * NA + a0] * (1 - g) + RH[j0 * NA + a1] * g) * (1 - f) + (RH[j1 * NA + a0] * (1 - g) + RH[j1 * NA + a1] * g) * f, lim = Math.max(0.03, Math.max(h, STW_RMIN) - m);
+  if (r <= lim) return false; const k = 1 - Math.min(1, q * 1.5) * (1 - lim / r);
+  arr[o] = cx + dX * al + vx * k; arr[o + 1] = cy + dY * al + vy * k; arr[o + 2] = cz + dZ * al + vz * k; return true;
+}
 /* the stomach's churn bed (03 update, 17_game): how hard it works her now: the rings at her middle, the crush, the clamp, the churn */
 const _swH = new V();
 function stowAudio(t) { if (!STOWAVE || !gutS.body) return 0; const W = stoWave(t); R.pelvis.getWorldPosition(_swH); return Math.min(1, Math.max(stoSqueezeAt(t, _swH) * 0.85, W.crush, 0.6 * W.churn, 0.7 * W.clamp, W.retro)); }
@@ -13215,6 +13232,7 @@ function tnRingsApart(live) {
 function tnGuard(RG, NR, root) {
   const C = RG.c, RR = RG.r, M = tnDraw.m, w0 = root ? Math.ceil(3.5 * TN_SUB) : 0;
   const okAt = (o, wallOn) => bodySD(C[o], C[o + 1], C[o + 2]) >= 0.002 && (!wallOn || tnWallGap(C, o, 0.006) >= 0.003);
+  if (STOWAVE) for (let j = w0; j < NR; j++) stwClampIn(C, j * 3, RR[j] + 0.035);   // (v35: inside the rolling rings' fitted outline too, 12a4; then the tests below)
   for (let j = 1; j < NR; j++) { const o = j * 3, wallOn = j >= w0; if (okAt(o, wallOn)) continue;   // a centre with no room at all (her pressed to the wall)
     for (let it = 0; it < 3; it++) { tnPushHard(C, o, 0.003); if (!wallOn || !tnClampWall(C, o, 0.004, true)) break; }
     if (!okAt(o, wallOn)) { C[o] = C[o - 3]; C[o + 1] = C[o - 2]; C[o + 2] = C[o - 1]; } }       // folded onto the ring before it: short a segment there, not through anything
@@ -16123,6 +16141,7 @@ window.__st.stepTo = (v) => { setT(v); playing = false; frameBody(performance.no
 window.__st.dbg = { gpuWall: { GPW, read: gpwRead, on: () => GPW.on }, ROOTDBG, poolS, pool, fernGroups, logMesh, THREE, scene, cam, renderer, char, R, wp, pose, slowAt, FC, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, pump: { herM, pumpX, pumpQ, pumpLen, pumpGrip, pumpPush, pumpPushOff, pumpOn, ssWarp, ringAt, gulClampOff, cardRing, cardOff, gulSq, PUMP_MARKS, GUL_LEN, throatChew, sphChew, chewEnv, chewDrag, reliefSlack, reliefSt, chokeHush, THR_MK, CHEW_MK, CAR_M, pulseAt, pulseZone, pulseRing, pulseList, PULSE_HIT, stoShove }, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL, SHOTS_MODE, XRAY_ON, XRU, xrCaps, XR, xrSet, stagedShots,
   T: { T_SUB, T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SHOVE, T_BRACE, T_SLIP, T_VALVE, T_DUCT, T_POCKET, T_FOLDS, T_RELIEF, T_SLAM, T_CHOKE, T_UNCHOKE, T_CARDIA, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };
 window.__st.dbg.hz = { HZ, hzAt, HZ_AT, HZ_WAVES };
+window.__st.dbg.stw = { STW, STW_Q, STW_C, STW_RH, stoAxisS, stoWave, stoSqueezeAt, stwClampIn, poolYAt };
 window.__st.dbg.stow = { STOWAVE, STO_AX, stoWave, stoSqueezeAt, stoAxisS, stoAxisPt };   // (round 13: the rolling stomach, 12a4)
 window.__st.dbg.braids = { SEC, BR_LB, BR_DZ };   // (round 11: the braid chains, for scratch checks)
 window.__st.dbg.cull = { CULL, worldSealed, worldCullBegin, worldCullEnd, rtColor: () => rtColor };   // (round 11: tools/cull_check.js)

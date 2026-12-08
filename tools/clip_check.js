@@ -362,7 +362,7 @@ const MEASURE_SRC = `(() => {
         const ks = nearestK(W, x, y, z, 12); if (!ks.length) continue;         // nothing of the wall within 0.2 m
         let dw = triSD(W, ks, x, y, z); if (dw > 0.2) continue;
         if (dw < rad) { const out = outside(W, x, y, z); dw = out ? -Math.abs(dw) : Math.abs(dw); }   // near or past it: the sign from ray parity (a closest point's sign can lie in a fold)
-        dw -= rad; if (dw < T.wall) { T.wall = dw; T.wallBy = keys[S[i + 5]]; }
+        dw -= rad; if (dw < T.wall) { T.wall = dw; T.wallBy = keys[S[i + 5]]; T.wallAt = { i: i / 6, p: [x, y, z].map((v) => +v.toFixed(3)), rad: +rad.toFixed(3), fl }; }
       }
     }
     return r;

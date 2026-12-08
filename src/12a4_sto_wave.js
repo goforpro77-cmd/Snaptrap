@@ -170,6 +170,23 @@ function stoWaveApply(t, near) {
   }
   STW.n = moved;
 }
+/* (v35) a point (arr at o) that moves after the wall was fitted this frame (the tentacles, 12c: their wall test looks for triangles by
+   bearing from STO, and the rings move the wall's vertices along their slices, so the nearest triangle can sit in a cell it never looks at):
+   in its slice, no further from the slice's centre than the fitted outline there (RH: her proxy + STW_GAP, and the tentacles' own tents)
+   less m, as far as a squeeze is on there. Returns true if it moved */
+function stwClampIn(arr, o, m) {
+  if (!STOWAVE || !STW.her || STW.n === 0) return false;
+  _stwP.set(arr[o], arr[o + 1], arr[o + 2]); const s = stoAxisS(_stwP), fi = (s - STW_SA) / STW_DS; if (fi < 0 || fi > STW_NS - 1.001) return false;
+  const j0 = Math.floor(fi), f = fi - j0, j1 = j0 + 1, q = STW_Q[j0] * (1 - f) + STW_Q[j1] * f; if (q <= 0.05) return false;
+  const C = STW_C, NA = STW_NA, RH = STW_RH, dX = STO_AX.d.x, dY = STO_AX.d.y, dZ = STO_AX.d.z;
+  const cx = C[j0 * 3] + (C[j1 * 3] - C[j0 * 3]) * f, cy = C[j0 * 3 + 1] + (C[j1 * 3 + 1] - C[j0 * 3 + 1]) * f, cz = C[j0 * 3 + 2] + (C[j1 * 3 + 2] - C[j0 * 3 + 2]) * f;
+  let vx = arr[o] - cx, vy = arr[o + 1] - cy, vz = arr[o + 2] - cz; const al = vx * dX + vy * dY + vz * dZ; vx -= dX * al; vy -= dY * al; vz -= dZ * al;
+  const r = hyp3(vx, vy, vz); if (r < 1e-4) return false;
+  const u = vx * STW_E1.x + vy * STW_E1.y + vz * STW_E1.z, w2 = vx * STW_E2.x + vy * STW_E2.y + vz * STW_E2.z, fa = ((Math.atan2(w2, u) / (2 * Math.PI) + 1) % 1) * NA, a0 = Math.floor(fa) % NA, a1 = (a0 + 1) % NA, g = fa - Math.floor(fa);
+  const h = (RH[j0 * NA + a0] * (1 - g) + RH[j0 * NA + a1] * g) * (1 - f) + (RH[j1 * NA + a0] * (1 - g) + RH[j1 * NA + a1] * g) * f, lim = Math.max(0.03, Math.max(h, STW_RMIN) - m);
+  if (r <= lim) return false; const k = 1 - Math.min(1, q * 1.5) * (1 - lim / r);
+  arr[o] = cx + dX * al + vx * k; arr[o + 1] = cy + dY * al + vy * k; arr[o + 2] = cz + dZ * al + vz * k; return true;
+}
 /* the stomach's churn bed (03 update, 17_game): how hard it works her now: the rings at her middle, the crush, the clamp, the churn */
 const _swH = new V();
 function stowAudio(t) { if (!STOWAVE || !gutS.body) return 0; const W = stoWave(t); R.pelvis.getWorldPosition(_swH); return Math.min(1, Math.max(stoSqueezeAt(t, _swH) * 0.85, W.crush, 0.6 * W.churn, 0.7 * W.clamp, W.retro)); }
