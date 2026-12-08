@@ -215,7 +215,9 @@ const INT_CUES = [
   [T_SPHINCTER + 0.5, "cry", 0, "her"], [T_SPHINCTER + 1.9, "cry", 3, "her"], [T_FALL + 0.02, "cry", 2, "her"], [tsto(T_SPLASH, 0.35), "gasp", 1, "her"], [tsto(T_SPLASH, 0.8), "gasp", 0.7, "her"],
   [tsto(T_POUND, 0.3), "cry", 3, "her"], [tsto(T_STAB, 0.12), "cry", 2, "her"], [tsto(T_CLENCH, 0.5), "cry", 1, "her"], [tsto(T_FLOOD, 0.2), "cry", 0, "her"], [tsto(T_RISE, 0.5), "gasp", 0.8, "her"],
 ];
-CUES.push(...INT_CUES); CUES.sort((a, b) => a[0] - b[0]);
+CUES.push(...INT_CUES);
+CUES.push(...gsCues(CUES.filter((c) => c[3] === "her" || c[1] === "gasp" || c[1] === "cry").map((c) => c[0])));   // (round 15: the gut-sound's ring cues, 03 gsCues; silent under classic)
+CUES.sort((a, b) => a[0] - b[0]);
 const _panV = new V();
 function panOf(where) {   // -1 .. 1: which side of the lens a cue comes from (her pelvis, the stomach, the pit)
   if (!where) return 0; if (where === "her") R.pelvis.getWorldPosition(_panV); else _panV.copy(where === "sto" ? STO : PIT);
@@ -224,8 +226,8 @@ function panOf(where) {   // -1 .. 1: which side of the lens a cue comes from (h
 const ESC_CUES = { escaped: [[1.4, "step"], [1.6, "step"], [1.8, "step"], [2.0, "step"], [2.2, "step"], [2.4, "step"], [4.2, "win"]], clawed: [[0.1, "claws"], [0.8, "thud", 0.6], [1.2, "drag", 0.5], [2.0, "thud", 0.4], [4.2, "win"]] };
 function fireCues(t0, t1) {
   if (t1 - t0 > 0.5) return;                                              // a seek, not play: nothing to catch up on
-  if (escapeAt === null) { for (const [ct, fx, arg, wh] of CUES) if (ct > t0 && ct <= t1) AU.firePan(panOf(wh), fx, arg); if (S.sky === "storm") for (const s of STRIKES) if (s > t0 && s <= t1) AU.fire("thunder"); }
-  else { for (const [ct, fx, arg, wh] of CUES) if (ct > t0 && ct <= t1 && ct < escapeAt) AU.firePan(panOf(wh), fx, arg); for (const [ct, fx, arg] of ESC_CUES[branch]) { const a = ct + escapeAt; if (a > t0 && a <= t1) AU.fire(fx, arg); } }
+  if (escapeAt === null) { for (const [ct, fx, arg, wh] of CUES) if (ct > t0 && ct <= t1) AU.cue(ct, wh, panOf(wh), fx, arg); if (S.sky === "storm") for (const s of STRIKES) if (s > t0 && s <= t1) AU.fire("thunder"); }
+  else { for (const [ct, fx, arg, wh] of CUES) if (ct > t0 && ct <= t1 && ct < escapeAt) AU.cue(ct, wh, panOf(wh), fx, arg); for (const [ct, fx, arg] of ESC_CUES[branch]) { const a = ct + escapeAt; if (a > t0 && a <= t1) AU.fire(fx, arg); } }
 }
 
 /* ---------- frame ---------- */
@@ -270,7 +272,8 @@ function placeCam(P) {
   else if (S.cam === "cine") { const [pos, look, upv] = shotAt(t, P); cam.position.copy(pos); if (upv) cam.up.copy(upv); cam.lookAt(look); cam.up.set(0, 1, 0); }
   else if (!orbit.follow) { const o = orbit; cam.position.set(o.target.x + o.r * Math.sin(o.phi) * Math.sin(o.theta), o.target.y + o.r * Math.cos(o.phi), o.target.z + o.r * Math.sin(o.phi) * Math.cos(o.theta)); cam.lookAt(o.target); }
 }
-function frame(now) { frameBody(now); requestAnimationFrame(frame); }
+let manualClock = false;   // (tools/audio_render.js: frames are driven by __st.tick, not the display)
+function frame(now) { if (!manualClock) frameBody(now); requestAnimationFrame(frame); }
 function frameBody(now, force) {
   // frame cap: 30 fps on low quality and while paused (nothing moves but the ambience)
   const capMs = (Q.level === "low" || (!playing && !dragging && !flyKeysDown())) ? 31 : 0;
@@ -404,7 +407,7 @@ function frameBody(now, force) {
   const calm = taken ? 0 : sm(escapeAt + 0.5, escapeAt + 4, t);
   const hush = taken ? chokeHush(t) : 0, hk = 1 - 0.88 * hush;           // the choke's long hold: everything drops away but her heart (and the creaks, cues)
   const panic = clamp((0.5 * P.fear + 0.2 * P.flail + 0.18 * (FACE.tear || 0) + 0.12 * (FACE.pupil > 0.6 ? 1 : 0) + 0.15 * ramp) * (1 - 0.7 * calm), 0, 1);
-  AU.update(dt, { crickets: (t < T_TWITCH ? 1 : escapeAt !== null ? sm(escapeAt + 3, escapeAt + 6, t) : sm(T_AFTER + 1, T_AFTER + 3, t)) * (S.sky === "storm" ? 0.3 : 1), drone: hk * Math.max(sm(T_TWITCH, T_BURST, t) * (escapeAt === null ? 1 - sm(T_AFTER, T_AFTER + 1.5, t) : 1 - sm(escapeAt, escapeAt + 1, t)), escapeAt === null ? 1.3 * sm(T_IN - 0.3, T_IN + 0.5, t) * (1 - sm(T_STILL, T_BLACK, t)) + 0.6 * sm(T_BONES, T_BONES + 1, t) * (1 - sm(T_BONES_END, T_AFTER, t)) : 0), wind: S.sky === "storm" ? 1 : 0.3,
+  AU.update(dt, { gt: t, gin: taken && playing && t > T_IN - 0.3 && t < T_BONES + 0.5, crickets: (t < T_TWITCH ? 1 : escapeAt !== null ? sm(escapeAt + 3, escapeAt + 6, t) : sm(T_AFTER + 1, T_AFTER + 3, t)) * (S.sky === "storm" ? 0.3 : 1), drone: hk * Math.max(sm(T_TWITCH, T_BURST, t) * (escapeAt === null ? 1 - sm(T_AFTER, T_AFTER + 1.5, t) : 1 - sm(escapeAt, escapeAt + 1, t)), escapeAt === null ? 1.3 * sm(T_IN - 0.3, T_IN + 0.5, t) * (1 - sm(T_STILL, T_BLACK, t)) + 0.6 * sm(T_BONES, T_BONES + 1, t) * (1 - sm(T_BONES_END, T_AFTER, t)) : 0), wind: S.sky === "storm" ? 1 : 0.3,
     heartRate: taken && t > T_IN ? lerp(148 + 34 * ramp, 44, gone) : 68 + 62 * panic + 24 * hunt + 30 * (taken ? sm(T_POP, T_SNAP, t) : 0),
     heartAmt: playing ? Math.max(hunt, 0.95 * hush, 0.5 * sm(T_TWITCH, T_BURST + 0.3, t) * (t < T_TRIP ? 1 : 0), taken ? Math.max(sm(T_HANG, T_SNAP, t) * (1 - sm(T_SNAP, T_SNAP + 0.2, t)), sm(T_IN, T_IN + 1, t) * (0.6 + 0.4 * ramp) * (1 - sm(tsto(T_BLACK, -0.5), T_BLACK, t))) : 0) : 0,
     panic, breathAmt: playing && char.visible && t < endT() - 0.1 ? Math.max(0.25 * sm(T_TWITCH, T_BURST, t), panic) * (1 - 0.45 * (FACE.speak || 0)) * (1 - underW) * (1 - hush) * (taken && t >= T_BLACK ? 0 : 1) * (1 - 0.5 * calm) : 0,
@@ -463,7 +466,9 @@ requestAnimationFrame(frame);
 window.__st = { setT: (v) => { setT(v); playing = false; }, S, setFree, start: startGame, setMode, escapeNow: (at) => { setT(at); t = at; triggerEscape(); playing = false; }, get meter() { return meter; }, get t() { return t; }, get branch() { return branch; }, play: (on) => { playing = on; }, camAt: (p, l) => { S.cam = "fixed"; fixedCam = [p, l]; }, her: () => char.position.toArray(), style: (s) => applyStyle(s), sky: (s) => { S.sky = s; }, cine: () => { S.cam = "cine"; fixedCam = null; }, hands: () => [wp(R.armL.hand).toArray(), wp(R.armR.hand).toArray()] };
 // test hooks: follow mode as the button drives it, and the closure's camera-relevant internals for tools/cam_survey.js
 window.__st.follow = (on) => { if (on) { if (S.cam !== "free") setFree(true); if (!orbit.follow) setFollow(true); } else setFree(false); };
-window.__st.audio = { selfTest: () => AU.selfTest(), probe: () => AU.probe(), cues: () => CUES.map((c) => [+c[0].toFixed(2), c[1]]) };
+window.__st.audio = { selfTest: () => AU.selfTest(), probe: () => AU.probe(), cues: () => CUES.map((c) => [+c[0].toFixed(2), c[1]]), AU, gsHer, gsHold, gsCues, auRenderOffline, auStats, auWav, GS_MODES, setMode: (m) => AU.setMode(m) };
+/* round 15 (tools/audio_render.js): drive frames by hand at a fixed real-time step (ms), playing; the display loop stands aside */
+window.__st.tick = (ms) => { manualClock = true; frameBody(lastReal + ms, true); }; window.__st.manual = (on) => { manualClock = on; };
 window.__st.stepTo = (v) => { setT(v); playing = false; frameBody(performance.now(), true); };   // one whole frame at scene time v, synchronously (tools/cam_lens.js: what the very first frame after a cut shows)
 window.__st.dbg = { gpuWall: { GPW, read: gpwRead, on: () => GPW.on }, ROOTDBG, poolS, pool, fernGroups, logMesh, THREE, scene, cam, renderer, char, R, wp, pose, slowAt, FC, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, pump: { herM, pumpX, pumpQ, pumpLen, pumpGrip, pumpPush, pumpPushOff, pumpOn, ssWarp, ringAt, gulClampOff, cardRing, cardOff, gulSq, PUMP_MARKS, GUL_LEN, throatChew, sphChew, chewEnv, chewDrag, reliefSlack, reliefSt, chokeHush, THR_MK, CHEW_MK, CAR_M, pulseAt, pulseZone, pulseRing, pulseList, PULSE_HIT, stoShove }, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL, SHOTS_MODE, XRAY_ON, XRU, xrCaps, XR, xrSet, stagedShots,
   T: { T_SUB, T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SHOVE, T_BRACE, T_SLIP, T_VALVE, T_DUCT, T_POCKET, T_FOLDS, T_RELIEF, T_SLAM, T_CHOKE, T_UNCHOKE, T_CARDIA, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };
@@ -494,6 +499,8 @@ $("b-gulwave").textContent = "Gullet: " + (GULWAVE ? "waves" : "classic");
 $("b-gulwave").onclick = () => { try { localStorage.setItem("snaptrap-gulwave", GULWAVE ? "classic" : "waves"); } catch (e) {} location.reload(); };   // (round 14: the rolling gullet, 12a5)
 $("b-stowave").textContent = "Stomach: " + (STOWAVE ? "waves" : "classic");
 $("b-stowave").onclick = () => { try { localStorage.setItem("snaptrap-stowave", STOWAVE ? "classic" : "waves"); } catch (e) {} location.reload(); };   // (round 13: the rolling stomach, 12a4)
+$("b-gutsound").textContent = "Gut sound: " + AU.mode;   // (round 15: the gut's sound options, 03 GUTSND; live, no reload)
+$("b-gutsound").onclick = () => { const m = GS_MODES[(GS_MODES.indexOf(AU.mode) + 1) % GS_MODES.length]; AU.setMode(m); GUTSND = m; try { localStorage.setItem("snaptrap-gutsound", m); } catch (e) {} $("b-gutsound").textContent = "Gut sound: " + m; toast("GUT SOUND: " + m.toUpperCase()); };
 $("b-sleeve").onclick = () => { try { localStorage.setItem("snaptrap-sleeve", SLV_ON ? "off" : "on"); } catch (e) {} location.reload(); };
 $("b-shots").textContent = "Shots: " + (SHOTS_MODE === "story" ? "storyboard" : "classic");
 $("b-shots").onclick = () => { try { localStorage.setItem("snaptrap-shots", SHOTS_MODE === "story" ? "classic" : "story"); } catch (e) {} location.reload(); };
