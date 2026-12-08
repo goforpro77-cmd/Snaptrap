@@ -365,6 +365,12 @@ function faceAt(t, P, out = {}) {
   if (!esc && P && P.stoW) { const w = P.stoW;
     for (const [e, k] of [[F_SW.alarm, 0.65 * w.brace], [F_SW.crushed, 0.85 * w.press], [F_SW.gritted, 0.8 * w.clamp], [F_SW.crushed, w.crush], [F_SW.scream, 0.9 * w.retro], [F_SW.gasp, 0.85 * w.gasp]])
       if (k > 0.002) for (const f of F_KEYS) c[f] += (e[f] - c[f]) * Math.min(1, k); }
+  // round 14: the rolling gullet (10_pose P.gulW): alarm as a ring comes down at her, crushed with the breath held as it passes, a jolt of
+  // effort as its front lands, a dragged gasp in the slack behind it (fear and effort only)
+  if (!esc && P && P.gulW) { const w = P.gulW;
+    for (const [e, k] of [[F_SW.alarm, 0.7 * w.brace], [F_SW.crushed, 0.85 * w.press], [F_SW.gritted, 0.6 * w.jolt], [F_SW.gasp, 0.85 * w.gasp]])
+      if (k > 0.002) for (const f of F_KEYS) c[f] += (e[f] - c[f]) * Math.min(1, k);
+    if (w.press > 0.002) { c.jaw *= 1 - 0.85 * w.press * (1 - w.gasp); c.pant *= 1 - 0.8 * w.press; } }   // (the breath held: jaw shut, no panting)
   // breath, tremble, the eyes' own life
   const ex = P ? clamp(Math.max(P.flail, 0.7 * P.fear), 0, 1) : 0.5, br = lerp(Math.sin(t * 1.9), Math.sin(t * 8.5), ex), tr = c.tremble;
   const sp = speechAt(esc ? tau : t, esc ? (branch === "clawed" ? VIS_CLAW : VIS_ESC) : VIS_MAIN, _vz);

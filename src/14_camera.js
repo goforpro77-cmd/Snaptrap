@@ -221,9 +221,9 @@ function roomySide(m, reach = 1.6) {
     if (dmin > bd) { bd = dmin; best = dir; } }
   _sideCache.set(key, best); return best.clone();
 }
-const STORY_LOCKED = new Set(["The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)"]);   // locked-off: no handheld drift (16c)
+const STORY_LOCKED = new Set(["The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)"]);   // locked-off: no handheld drift (16c)
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
-const STORY_NEW = new Set(["The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)"]);
+const STORY_NEW = new Set(["The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)"]);
 function storyList(t, P) {
   const L = shotList(t, P), by = new Map(L.map((s) => [s[0], s])), her = P.hip.clone(), xr = XRAY_ON, out = L.slice();
   const drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out.splice(i, 1); };
@@ -258,6 +258,7 @@ function storyList(t, P) {
   { const lens = gutSafe(STO_TOP.clone().add(up(-1.02)).addScaledVector(side, 0.42), t);
     drop("Forced through (from the stomach)"); out.push(["From below: the bulbs", T_SPHINCTER + 2.6, () => [lens.clone(), STO_TOP.clone().add(up(-0.02)).lerp(her, 0.15)], 0]); }
   if (STOWAVE) swShots(t, P, out, xr, face, drop);                        // round 13: the rolling stomach's three shots
+  if (GULWAVE && xr) gwShots(t, P, out);                                  // round 14: the rolling gullet in section
   out.sort((a, b) => a[1] - b[1]);
   // the X-ray shots held longer (v33.1): up to 1 s more on either end, taken from the shots round them, which keep 0.6 s at least
   for (let i = 1; i < out.length - 1; i++) { if (!out[i][4]) continue;
@@ -272,6 +273,25 @@ function storyList(t, P) {
      "The ring hits (her face)"           close on her face as the big ring hits and drives her into the shut end (fear and effort)
      "Spat back (wide)"                   wide from the cardia end down the axis: balled against the shut end, then blasted back toward us
    A shot of the old list that would start inside one of these (less than 0.6 s in) starts after it, or is dropped. ---- */
+/* ---- round 14 ("gul14h"): the rolling gullet in section (waves mode, storyboard, X-ray on). "The ring rolls down her (gullet section)":
+   side-on from out in the earth (the side with the most room), locked off, the near half of the tube cut away along her (the section's axis
+   the tube's own at the middle of the take), from just before a strong ring reaches her head until it has rolled on past her hips. The take
+   is found once from the ring timeline itself (12a5 gulSqueezeAt, pure), first in the drag to the cardia, else the slip, else the duct, so
+   it follows whatever timeline the wall plays. A shot of the old list that would start inside it starts after it. ---- */
+let _gwShotT; const GW_TAKE = 2.5;
+function gwShotTime() {
+  if (_gwShotT !== undefined) return _gwShotT; _gwShotT = null;
+  for (const [a, b] of [[T_UNCHOKE + 0.3, T_CARDIA + 0.6], [T_SLIP + 0.4, T_VALVE - 0.9], [T_DUCT + 0.3, T_RELIEF - 1.6]]) {
+    for (let t = a; t <= b; t += 1 / 30) { const m = herM(t); if (gulSqueezeAt(t, m - 0.55) > 0.5 && gulSqueezeAt(t - 0.5, m - 0.55) < 0.2) { _gwShotT = t - 0.6; return _gwShotT; } } }
+  return _gwShotT;
+}
+function gwShots(t, P, out) {
+  const t0 = gwShotTime(); if (t0 === null) return;
+  for (let i = 0; i < out.length; i++) { const s = out[i]; if (s[1] >= t0 && s[1] < t0 + GW_TAKE) out[i] = [s[0], t0 + GW_TAKE, ...s.slice(2)]; }
+  const mm = herM(t0 + 0.5 * GW_TAKE), c = tubePt(mm), n = roomySide(mm), tn = gulletCurve.getTangentAt(clamp(mm / GUL_LEN, 0, 1)), lens = earthLens(mm, n, 1.5, 0.2);
+  out.push(["The ring rolls down her (gullet section)", t0, () => [lens.clone(), c.clone().lerp(chestAt(P), 0.6)], 0,
+    () => ({ mode: 2, p: c, n, axis: tn, len: 1.5, rad: 0.75, open: 1 })]);
+}
 let _swShotT = null; const SW_NOPRE = new Set(["Spat back (wide)"]);   // (an X-ray shot after it does not start early into it: the spit-back plays whole)
 function swTimes() {
   if (_swShotT) return _swShotT; const T = { sec: null, hit: null, retro: null };

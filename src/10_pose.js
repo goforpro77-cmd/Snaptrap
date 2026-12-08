@@ -253,7 +253,13 @@ function slipSpeed(L, t0, t) { const u = (t - t0) / L.T; if (u <= 0 || u >= 1) r
   for (const [ts, , sl] of L.S) { if (u < a + ts) { const v = (u - a) / (ts * sl); return v >= 1 ? 0 : 16 * v * v * (1 - v) * (1 - v); } a += ts; } return 0; }
 function slipCatch(L, t0, t) { const u = (t - t0) / L.T; if (u <= 0 || u >= 1.25) return 0; let a = 0, c = 0;
   for (const [ts, , sl] of L.S) { const e = (a + ts * sl) * L.T, x = (t - t0 - e) / 0.12; if (x > -0.6) c = Math.max(c, Math.exp(-x * x * (x < 0 ? 6 : 1.5))); a += ts; } return c; }
-function herM(t) {
+/* round 14 ("gul14h"): herM is herMBase (v35's staged travel, the anchors) plus the rolling rings' push (12a5 gulPush: 0 under classic and
+   at every anchor), so a ring passing over her carries her on and she stalls in the slack. Anything the ring timeline itself needs of her
+   position reads herMBase (no loop through gulPush). The tremble stays on top */
+function herM(t) { const m = herMBase(t); if (m <= 0 || m >= GUL_LEN) return m; return clamp(m + gulPushSafe(t), 0, GUL_LEN); }
+let _gulReady = false;                                                      // (12a5 sets it: herM is called before its consts exist while chunks load)
+const gulPushSafe = (t) => _gulReady && t > T_GULP && t < T_FALL ? gulPush(t) : 0;
+function herMBase(t) {
   // stick-slip (PUMP API below): every stretch she is worked down by the walls' pumps advances only in the pumps' surges (ssWarp), held
   // where a ring grips her and slowing to a stop between; the drop through the throat, the shove, the brace and the slip stay single moves
   let m = THR_DROP * slipIn(THR_SLIP, T_GULP + 0.02, t) + thrSteps(t) + 0.12 * ssWarp(T_SQUEEZE + GUL_BEAT, T_SHOVE - 0.1, t)   // the throat's ring chewing at her, then the squeeze: a pump at a time
@@ -654,6 +660,63 @@ function pulsePose(P, t, tn, gu) {
   P.roll += 0.3 * sd * sw; P.spineZ = (P.spineZ || 0) - 0.22 * sd * sw; P.headZ = (P.headZ || 0) + 0.2 * sd * sw * (0.6 + 0.4 * hd);
   P.lEl = lerp(P.lEl, Math.min(P.lEl, -1.3), 0.5 * hd); P.rEl = lerp(P.rEl, Math.min(P.rEl, -1.3), 0.5 * hd);   // braced: forearms up, elbows crushed in
 }
+/* ---- round 14 ("gul14h"): her body under the rolling gullet (12a5: gulWave, gulSqueezeAt; her travel is herM's gulPush). Pure in t,
+   waves mode only, applied last in the gullet. She lies feet first down the tube: each part of her sits at its own arc length (GWP_PART,
+   metres down the tube from her hips). As a ring comes down at her from behind her head she braces (arms up against it, chin up toward it,
+   eyes on it); as it passes each part of her is pinned in turn: head forced down, arms crushed in (to her sides, or together over her head
+   where they already are), ribcage and hips squashed (sqS / sqP), legs pressed together and bent; the ring's front landing on a part jolts
+   her; in the slack behind it she drags a breath and fights (kicks, elbows out, claws). The whole body reads the squeeze, never one part
+   (content limits). P.gulW carries it to her face (11c). The staged holds that are their own beats (the choke's long hold, the slam, the
+   cardia's chew and hold) keep v35's pose: the rings' pose fades out over them ---- */
+const GWP_PART = { hd: -0.55, sh: -0.38, ch: -0.22, hp: 0, th: 0.25, kn: 0.45, ft: 0.78 }, GWP_EASE = [[0, 0.5], [0.05, 0.3], [0.11, 0.2]];
+function gwpQ(t, m) { let q = 0; for (const [d, w] of GWP_EASE) q += w * gulSqueezeAt(t - d, m); return q; }   // (a short causal average: no one-frame snaps)
+const gwpLive = (t) => sm(T_GULP + 0.6, T_GULP + 1.2, t) * (1 - sm(T_CARDIA + 0.6, T_SPHINCTER - 0.2, t)) * (1 - chokeSt(t)) * (1 - 0.7 * slamSt(t)) * (1 - chewEnv("car", t)) * (1 - carHold(t));
+function gulWavePose(P, t, tn, gu) {
+  const live = gwpLive(t); if (live <= 0) { P.gulW = null; return; }
+  const m = herM(t), mHead = m + GWP_PART.hd; let brace = 0;
+  // the ring coming at her: its front still above her head, closing on it (read first: gulWave's object is shared, the calls below rewrite it)
+  for (const r of gulWave(t).rings) { const gap = mHead - (r.m + r.width); brace = Math.max(brace, Math.min(1, 1.3 * r.depth) * sm(0.45, 0.1, gap) * (1 - sm(0.05, -0.08, gap))); }
+  const W_slack = gulWave(t).slack, q = {}; let qMax = 0;
+  for (const k in GWP_PART) { q[k] = gwpQ(t, m + GWP_PART[k]) * live; if (q[k] > qMax) qMax = q[k]; }
+  brace *= live * (1 - 0.8 * qMax);
+  // the front landing on her (her head and shoulders take it first: she goes feet first): the rise of the squeeze there over the last 0.06 s
+  const m6 = herM(t - 0.06); let jolt = 0; for (const k of ["hd", "sh"]) jolt = Math.max(jolt, gulSqueezeAt(t, m + GWP_PART[k]) - gulSqueezeAt(t - 0.06, m6 + GWP_PART[k]));
+  jolt = clamp(jolt * 2.5, 0, 1) * live;
+  // the slack behind it: a breath, then the fight (rising over the half second after the ring leaves her chest)
+  let qPast = 0; for (const dt of [0.2, 0.45, 0.75]) qPast = Math.max(qPast, gulSqueezeAt(t - dt, herM(t - dt) + GWP_PART.ch) * (1 - 0.5 * dt));
+  const gasp = clamp(qPast - 1.5 * Math.max(q.ch, q.sh, q.hd), 0, 1) * live * (1 - 0.7 * q.hp), slack = clamp(W_slack, 0, 1) * live * (1 - qMax) * (1 - brace);
+  // brace: arms up over her head against the ring coming down at her, elbows out to the walls, chin up toward it
+  if (brace > 0) { P.lSh = [lerp(P.lSh[0], -2.6, 0.6 * brace), lerp(P.lSh[1], 0.55, 0.6 * brace)]; P.rSh = [lerp(P.rSh[0], -2.6, 0.6 * brace), lerp(P.rSh[1], -0.55, 0.6 * brace)];
+    P.lEl = lerp(P.lEl, -0.85, 0.5 * brace); P.rEl = lerp(P.rEl, -0.85, 0.5 * brace); P.headX = lerp(P.headX, -0.75, 0.5 * brace); P.clawL = Math.max(P.clawL || 0, brace); P.clawR = Math.max(P.clawR || 0, brace);
+    P.fear = Math.max(P.fear, brace); P.mouth = lerp(P.mouth, 0.7, 0.4 * brace); }
+  // pinned as it passes: the arms crushed in where they are (overhead together, or flat to her sides)
+  const qA = Math.max(q.sh, 0.8 * q.ch, 0.5 * q.hp);
+  if (qA > 0) { for (const [k, e, sg] of [["lSh", "lEl", 1], ["rSh", "rEl", -1]]) { const a = P[k], up = sm(-1.4, -2.1, a[0]);
+      P[k] = [lerp(a[0], lerp(-0.14, -2.95, up), 0.75 * qA), lerp(a[1], sg * lerp(0.04, 0.1, up), 0.85 * qA)]; P[e] = lerp(P[e], lerp(-0.3, -0.12, up), 0.7 * qA); }
+    P.clawL = (P.clawL || 0) * (1 - 0.6 * qA); P.clawR = (P.clawR || 0) * (1 - 0.6 * qA); }
+  // the trunk squashed in it, the spine curled by a ring on her chest and arched by one on her hips; the sway pressed still
+  P.sqS = Math.max(P.sqS || 0, SQ_MAX * Math.max(q.ch, 0.7 * q.sh)); P.sqP = Math.max(P.sqP || 0, SQ_MAX * Math.max(q.hp, 0.6 * q.th));
+  P.spine += 0.2 * q.ch * (1 - q.hp) - 0.14 * q.hp; P.roll *= 1 - 0.6 * qMax; P.twist *= 1 - 0.5 * qMax; P.spineY = (P.spineY || 0) * (1 - 0.6 * qMax); P.spineZ = (P.spineZ || 0) * (1 - 0.6 * qMax);
+  // head forced down (chin to chest) as it rides over her head and shoulders
+  const qHd = Math.max(q.hd, 0.7 * q.sh); if (qHd > 0) { P.headX = lerp(P.headX, 0.25, 0.65 * qHd); P.headY *= 1 - 0.7 * qHd; P.headZ = (P.headZ || 0) * (1 - 0.7 * qHd); }
+  // legs pressed together and bent (knees forced up a little), the kicking pressed out of them
+  const qL = Math.max(q.th, q.kn, 0.8 * q.ft);
+  if (qL > 0) { const mh = (P.lHip + P.rHip) / 2, mk = (P.lKnee + P.rKnee) / 2;
+    P.lHip = lerp(P.lHip, lerp(mh, -0.55, 0.5), 0.8 * qL); P.rHip = lerp(P.rHip, lerp(mh, -0.52, 0.5), 0.8 * qL); P.lKnee = lerp(P.lKnee, lerp(mk, 0.75, 0.5), 0.8 * qL); P.rKnee = lerp(P.rKnee, lerp(mk, 0.72, 0.5), 0.8 * qL);
+    P.tailBase = lerp(P.tailBase, 0.3, qL); }
+  // the front slamming onto her: she is knocked on down the tube a hair, the breath driven out of her
+  if (jolt > 0) { P.hip.addScaledVector(tn, 0.02 * jolt); P.headX += 0.18 * jolt; P.spine += 0.1 * jolt; }
+  // the slack: she fights it (short kicks, elbows out to the walls, hands clawing), and drags in a breath as it leaves her chest
+  if (slack > 0) { const k = Math.sin(t * 9.7 + 1.6 * afbm(t * 0.8, 151)), e = afbm(t * 1.4, 152);
+    P.lHip += 0.2 * slack * k; P.rHip -= 0.2 * slack * k; P.lKnee += 0.3 * slack * Math.max(0, k); P.rKnee += 0.3 * slack * Math.max(0, -k);
+    P.lSh = [P.lSh[0], P.lSh[1] + 0.25 * slack * Math.max(0, e)]; P.rSh = [P.rSh[0], P.rSh[1] - 0.25 * slack * Math.max(0, -e)];
+    P.clawL = Math.max(P.clawL || 0, 0.7 * slack); P.clawR = Math.max(P.clawR || 0, 0.7 * slack); P.flail = Math.max(P.flail, slack); }
+  if (gasp > 0) { P.headX = lerp(P.headX, -0.7, 0.6 * gasp); P.spine -= 0.08 * gasp; P.mouth = lerp(P.mouth, 0.95, 0.8 * gasp); P.squint = lerp(P.squint, 0.2, 0.6 * gasp); }
+  // held breath under the ring: lips pressed, eyes screwed shut
+  const press = Math.max(q.ch, q.sh, q.hd, 0.7 * q.hp);
+  P.mouth = lerp(P.mouth, 0.06, 0.8 * press * (1 - gasp)); P.squint = Math.max(P.squint, 0.95 * press); P.fear = Math.max(P.fear, press);
+  P.gulW = { brace, press, gasp, jolt };
+}
 function swallowPose(P, t) {
   const P0h = P.hip.clone(), P0p = P.pitch, P0y = P.yaw;
   const slide = sm(T_IN - 0.3, T_IN + 0.7, t), gulp = sm(T_GULP, T_GULP + 0.45, t), s = herS(t);
@@ -753,6 +816,7 @@ function swallowPose(P, t) {
     gulletStages(P, t, { vSh, vHip, vThru, dSt, chS, cSh, jo, shk });
     { const sl = slvSlam(t); if (sl > 1e-3) { P.hip.addScaledVector(tn, 0.014 * sl).addScaledVector(gu, -0.006 * sl); P.roll += 0.05 * sl * Math.sin(t * 17); } }   // each ring's slam jolts her
     if (PULSE_HIT) pulsePose(P, t, tn, gu);
+    if (GULWAVE) gulWavePose(P, t, tn, gu);
     return;
   }
   // the stomach: the drop, the pool, hands and knees, the crawl to the wall, the pounding, the machete, the clench, the dark
