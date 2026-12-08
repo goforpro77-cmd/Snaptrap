@@ -686,7 +686,8 @@ canvas.addEventListener("wheel", (e) => {
              it), the cardia's chew (and a cut on its third), the clench; "The ring hits (her face)" reframed to her head and shoulders,
              three-quarter front; "Spat back (wide)" from the crush through the gush to just before the clenched wall wipes across that lens (61.3), then
              her face; "Under" before tentacle B's fold crosses the surface lens (66.4); the dark cardia shot from the stomach dropped.
-   longtake  slow dread: the gullet's intercuts dropped, every kept take creeping in on her (a dolly toward what it looks at, up to 18%)
+   longtake  slow dread: the gullet's and the stomach's intercuts dropped, every kept take creeping in on her (a dolly toward what it looks at,
+             up to 18%); the ring hit, the 61.3 wipe and the 66.4 fold fixed as in tight (the acid's section takes over from the wide at 61.2)
    handheld  found footage: the tight edit without the X-ray views (an operator in there with her: the classic shots they replaced), and the
              handheld shake (16c) wider, on every lens but the QA-locked ones ---------- */
 const CUT_LOCK = new Set(["From below: the bulbs", "The drop", "The ring rolls over her (section)"]);
@@ -725,6 +726,11 @@ function cutEdit(t, P, out, by, face) {
     sw("The acid rises (cross-section)", "The acid rises (wide)"); drop("The choke (cross-section)");
   }
   if (GUTCUT === "longtake") {
+    // the fixes without the tight edit's cuts: the ring hit reframed, the section takes over from the wide before the wall wipes across it
+    // (61.3) and holds on the rising acid, "Under" before tentacle B's fold (66.4)
+    { const i = out.findIndex((s) => s[0] === "The ring hits (her face)"); if (i >= 0 && T.hit !== null) out[i] = ["The ring hits (her face)", T.hit, () => ringHitLens(t), 0]; }
+    if (T.retro !== null) move("The acid rises (cross-section)", T.retro + 1.16);
+    if (STO_PACE) move("Under", T_SUB + 1.08);
     for (const n of ["Stuck in the throat (her face)", "The squeeze (behind her)", "Clawing back up (her face)", "The valve: her hips", "Forced through (her face)", "The duct (trailing her)",
       "Torn away", "The folds: deeper", "The slam (behind her)", "The last squeeze (her face)", "The second mouth (from the stomach)", "The stab: it feels that", "The walls close in", "At the surface (her face)"]) drop(n);
     out.sort((a, b) => a[1] - b[1]);
