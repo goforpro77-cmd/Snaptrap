@@ -351,13 +351,17 @@ function stoWaveTrunk(P, t) {
   P.twist = (P.twist || 0) + 0.55 * churn * Math.sin(ca) * k; P.roll += 0.22 * churn * Math.sin(0.5 * ca + 1.2);
   P.spine += 0.5 * crush + 0.14 * cl - 0.32 * retro; P.pitch += 0.3 * crush - 0.22 * retro;
 }
+/* the crush and the spit-back as her limbs take them: a causal triangular average over SW_EASE s (pure in t), so she is balled up and
+   flung open over a few frames, not snapped between them in one (the wave's own pulses can be ~0.05 s) */
+const SW_EASE = 0.22, SW_EN = 8;
+function swEased(t) { let c = 0, r = 0, ws = 0; for (let i = 0; i < SW_EN; i++) { const w = SW_EN - i, W = stoWave(t - i * SW_EASE / (SW_EN - 1)); c += w * W.crush; r += w * W.retro; ws += w; } return [c / ws, r / ws]; }
 function stoWaveLimbs(P, t) {
   if (escapeAt !== null || t < T_SPLASH) return;
   const B = TNB, under = sm(B.under0, B.under1, t), limp = STO_PACE ? sm(T_STILL - 0.2, T_STILL + 0.9, t) : sm(tsto(T_STILL, -0.1), tsto(T_STILL, 0.6), t);
   const k = swPre(t), post = sm(T_CLENCH - 0.25, T_CLENCH + 0.25, t), live = (1 - limp) * (1 - 0.6 * under);
   const pF = tnBodyPt(P, 0, -0.78, 0.08), pK = tnBodyPt(P, 0, -0.42, 0.1), pH = tnBodyPt(P, 0, 0, 0), pC = tnBodyPt(P, 0, 0.3, 0.02), pD = tnBodyPt(P, 0, 0.62, 0.04);
   const qF = stoSqueezeAt(t, pF), qK = stoSqueezeAt(t, pK), qH = stoSqueezeAt(t, pH), qC = stoSqueezeAt(t, pC), qD = stoSqueezeAt(t, pD);
-  const W = stoWave(t), crush = W.crush, retro = W.retro, cl = W.clamp;
+  const [crush, retro] = swEased(t), cl = stoWave(t).clamp, W = stoWave(t);
   // the ring coming at her: from the end of her nearest the cardia (its centre still short of her)
   const sNear = Math.min(stoAxisS(pF), stoAxisS(pD)); let brace = 0;
   for (const r of W.rings) brace = Math.max(brace, Math.min(1, r.depth * 1.4) * sm(-0.32, -0.06, r.s - r.width - sNear) * (1 - sm(-0.06, 0.02, r.s - r.width - sNear)));

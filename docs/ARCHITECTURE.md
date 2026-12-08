@@ -1494,3 +1494,22 @@ still reads as a passing glow more than a figure.
 * **tent_check** reports the free span's straightness (chord / arc, `__anim.ropesFree`), and `__anim.vineRope(i)` exposes a rope.
   Surface, detailed: worst acceleration 1768 m/s2 (waist feeler 0.2 s after it takes hold; 1556 on the cut stub), p95 508-754; no frame
   into her; chord/arc > 0.98 in 3 / 496 (wrist) and 4 / 78 (bite) frames.
+
+## Round 13 (session "sto13h"): her body under the rolling stomach (waves mode)
+The wave itself (`STOWAVE`, `stoAxisS`, `stoWave(t)`, `stoSqueezeAt(t, p)`) lives in `12a4_sto_wave.js` (sto13w's chunk; the shared
+interface is in docs/briefs/r13/_wave.md). **Rename:** the old per-latitude crushing-wave envelope in 10b is now `stoPulse(tt, lat)` (it was
+also called `stoWave`, which the new interface needs); every caller was renamed and nothing else changed. Everything below is waves mode
+only; `snaptrap-stowave = classic` leaves v34.4's stomach exactly (10b's old effort-in-the-hold, the hard-clench shove and the 12a3 ring
+press only run in classic).
+- **10b `stoWaveTrunk(P, t)`** (before stoHeavy's low-pass, so she is carried like a body): every ring at or past her hips carries her on
+  along the axis's gradient (`swGrad`, at most `SW_FWD` 0.22 m), the crush drives her into the shut end (`SW_CRUSH`) and folds her, the
+  spit-back throws her back past where she lay (`SW_RETRO` 0.42 m) arched, the churn rolls her (twist and roll from `churnAngle`).
+  Before the clench (on her knees at the wall) it is applied at 0.4 (`swPre`).
+- **10b `stoWaveLimbs(P, t)`** (last in stomachFight): each part of her reads `stoSqueezeAt` at its own place (feet, knees, hips, chest,
+  head), so the press runs over her as the ring does: she braces as a ring comes at her (arms out, knees bent, head down), legs pressed
+  together and straight, arms pinned to her sides (the coils keep her wrists: the arm IK gives), head forced down; balled up in the crush;
+  flung open in the spit-back; a dragged breath in each gap (chin up). `P.stoW` = { brace, press, crush, retro, gasp, clamp } for 11c.
+- **11c** blends alarm / crushed / gritted / scream / gasp from `P.stoW` after the face hits (fear and effort only).
+- **12c**: each grab's cinch goes to 1 and its slack toward 0 with the squeeze at her (and the crush): the coils tighten on every wave.
+- **14 `swShots`** (storyboard): "The ring rolls over her (section)" (X-ray, the plane holding the wave axis), "The ring hits (her face)",
+  "Spat back (wide)"; times found once from the wave (`swTimes`), so they follow the wall's timeline; old shots inside them start after.
