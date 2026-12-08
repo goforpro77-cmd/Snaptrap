@@ -694,14 +694,16 @@ function gulWavePose(P, t, tn, gu) {
   if (qA > 0) { for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = qA * (1 - sm(-1.3, -1.9, a[0]));
       P[k] = [lerp(a[0], -0.14, 0.75 * w), lerp(a[1], sg * 0.04, 0.85 * w)]; P[e] = lerp(P[e], -0.3, 0.7 * w); P[c] = (P[c] || 0) * (1 - 0.6 * w); } }   // (arms over her head are left as they are: pressed in there, a hand already at the wall in the coil's bend tipped through it and the wall test swung it 0.9 m, 29.33)
   // the trunk squashed in it, the spine curled by a ring on her chest and arched by one on her hips; the sway pressed still
-  P.sqS = Math.max(P.sqS || 0, SQ_MAX * Math.max(q.ch, 0.7 * q.sh)); P.sqP = Math.max(P.sqP || 0, SQ_MAX * Math.max(q.hp, 0.6 * q.th));
-  P.spine += 0.2 * q.ch * (1 - q.hp) - 0.14 * q.hp; P.roll *= 1 - 0.6 * qMax; P.twist *= 1 - 0.5 * qMax; P.spineY = (P.spineY || 0) * (1 - 0.6 * qMax); P.spineZ = (P.spineZ || 0) * (1 - 0.6 * qMax);
+  // (modest, and never on one part alone: the ring is on a stretch of her, and the rest of her is pinned with it)
+  P.sqS = Math.max(P.sqS || 0, 0.8 * SQ_MAX * Math.max(q.ch, 0.7 * q.sh, 0.5 * q.hp)); P.sqP = Math.max(P.sqP || 0, 0.8 * SQ_MAX * Math.max(q.hp, 0.6 * q.th, 0.5 * q.ch));
+  const flat = Math.max(q.sh, q.ch, q.hp, q.th);                           // forced flat along the tube: the curl and arch she had pressed out of her
+  P.spine = lerp(P.spine, 0, 0.6 * flat) + 0.08 * q.ch * (1 - q.hp) - 0.06 * q.hp; P.roll *= 1 - 0.6 * qMax; P.twist *= 1 - 0.5 * qMax; P.spineY = (P.spineY || 0) * (1 - 0.6 * qMax); P.spineZ = (P.spineZ || 0) * (1 - 0.6 * qMax);
   // head forced down (chin to chest) as it rides over her head and shoulders
   const qHd = Math.max(q.hd, 0.7 * q.sh); if (qHd > 0) { P.headX = lerp(P.headX, 0.25, 0.65 * qHd); P.headY *= 1 - 0.7 * qHd; P.headZ = (P.headZ || 0) * (1 - 0.7 * qHd); }
   // legs pressed together and bent (knees forced up a little), the kicking pressed out of them
   const qL = Math.max(q.th, q.kn, 0.8 * q.ft);
   if (qL > 0) { const mh = (P.lHip + P.rHip) / 2, mk = (P.lKnee + P.rKnee) / 2;
-    P.lHip = lerp(P.lHip, lerp(mh, -0.55, 0.5), 0.8 * qL); P.rHip = lerp(P.rHip, lerp(mh, -0.52, 0.5), 0.8 * qL); P.lKnee = lerp(P.lKnee, lerp(mk, 0.75, 0.5), 0.8 * qL); P.rKnee = lerp(P.rKnee, lerp(mk, 0.72, 0.5), 0.8 * qL);
+    P.lHip = lerp(P.lHip, lerp(mh, -0.5, 0.6), 0.9 * qL); P.rHip = lerp(P.rHip, lerp(mh, -0.47, 0.6), 0.9 * qL); P.lKnee = lerp(P.lKnee, lerp(mk, 0.65, 0.6), 0.9 * qL); P.rKnee = lerp(P.rKnee, lerp(mk, 0.62, 0.6), 0.9 * qL);
     P.tailBase = lerp(P.tailBase, 0.3, qL); }
   // the front slamming onto her: she is knocked on down the tube a hair, the breath driven out of her
   if (jolt > 0) { P.hip.addScaledVector(tn, 0.02 * jolt); P.headX += 0.18 * jolt; P.spine += 0.1 * jolt; }
