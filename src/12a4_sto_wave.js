@@ -120,7 +120,7 @@ function stwPrep(t, W) {
     if (w > 1e-9) { _stwP.set(CW[j * 4] / w, CW[j * 4 + 1] / w, CW[j * 4 + 2] / w); _stwP.addScaledVector(STO_AX.d, -(_stwP.clone().sub(_stwA).dot(STO_AX.d))); _stwA.lerp(_stwP, p); }
     C[j * 3] = _stwA.x; C[j * 3 + 1] = _stwA.y; C[j * 3 + 2] = _stwA.z; }
   // her outline round each centre where a squeeze is on and she is there
-  for (let j = 0; j < NS; j++) { if (Q[j] <= 0.002) continue;   // (wherever a squeeze is on: a hand reaching into a slice where little else of her is still holds the wall off) const cx = C[j * 3], cy = C[j * 3 + 1], cz = C[j * 3 + 2];
+  for (let j = 0; j < NS; j++) { if (Q[j] <= 0.002) continue; const cx = C[j * 3], cy = C[j * 3 + 1], cz = C[j * 3 + 2];   // (wherever a squeeze is on: a hand alone in a slice still holds the wall off)
     for (let a = 0; a < NA; a++) { const th = 2 * Math.PI * a / NA, c = Math.cos(th), s = Math.sin(th), dx = STW_E1.x * c + STW_E2.x * s, dy = STW_E1.y * c + STW_E2.y * s, dz = STW_E1.z * c + STW_E2.z * s;
       RH[j * NA + a] = bodyRayExit(cx, cy, cz, dx, dy, dz, STW_GAP, 3, 0, STO_PAD); } }
   // the tentacles (every drawn ring, as last drawn, roots too: the squeeze only ever brings the wall in, so a root's tent holds it where it is and cannot run away): the
