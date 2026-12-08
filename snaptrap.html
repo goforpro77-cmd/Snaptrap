@@ -15171,7 +15171,7 @@ function cutEdit(t, P, out, by, face) {
     out.sort((a, b) => a[1] - b[1]);
     for (let i = 0; i < out.length; i++) { const s = out[i]; if (s[1] < T_IN || s[1] > T_BLACK || cutLocked(s) || s[4]) continue;
       const t0 = s[1], t1 = i + 1 < out.length ? out[i + 1][1] : t0 + 4, f = s[2];
-      out[i] = [s[0], t0, () => { const a = f(); const k = 0.18 * sm(t0, t1 + 0.3, t); if (k > 0) { a[0] = a[0].clone().lerp(a[1], k); if (inGut(t)) { gutSafe(a[0], t); bodyPushOut(a[0], 0.3); } } return a; }, ...s.slice(3)]; }
+      out[i] = [s[0], t0, () => { const a = f(); const k = 0.18 * sm(t0, t1 + 0.3, t); if (k > 1e-3) { const sd0 = bodySD(a[0].x, a[0].y, a[0].z); a[0] = a[0].clone().lerp(a[1], k); if (inGut(t)) { gutSafe(a[0], t); bodyPushOut(a[0], clamp(sd0, 0.1, 0.3)); } } return a; }, ...s.slice(3)]; }   // (no nearer her than the take's own lens was: a 0.3 m push moved one 0.17 m off her into a tentacle, 54.95)
   }
   out.sort((a, b) => a[1] - b[1]);
   return out;
