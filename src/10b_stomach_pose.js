@@ -349,7 +349,7 @@ function stoWaveTrunk(P, t) {
   const shift = SW_FWD * Math.min(1, carry) * k + SW_CRUSH * crush - SW_RETRO * retro;
   if (shift !== 0) P.hip.addScaledVector(swGrad(P.hip, _swg), shift);
   P.twist = (P.twist || 0) + 0.55 * churn * Math.sin(ca) * k; P.roll += 0.22 * churn * Math.sin(0.5 * ca + 1.2);
-  P.spine += 0.5 * crush + 0.14 * cl - 0.32 * retro;
+  P.spine += 0.5 * crush - 0.32 * retro;   // (the finale clamp holds her as she is: v34.4's wrap and its shots are already tight round her there)
 }
 /* the crush and the spit-back as her limbs take them: a causal triangular average over SW_EASE s (pure in t), so she is balled up and
    flung open over a few frames, not snapped between them in one (the wave's own pulses can be ~0.05 s) */

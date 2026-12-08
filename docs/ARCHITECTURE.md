@@ -1513,3 +1513,5 @@ press only run in classic).
 - **12c**: each grab's cinch goes to 1 and its slack toward 0 with the squeeze at her (and the crush): the coils tighten on every wave.
 - **14 `swShots`** (storyboard): "The ring rolls over her (section)" (X-ray, the plane holding the wave axis), "The ring hits (her face)",
   "Spat back (wide)"; times found once from the wave (`swTimes`), so they follow the wall's timeline; old shots inside them start after.
+  The section follows "The grab: her wrist" (0.6 s kept) in place of "The machete"; the wide covers the crush and the spit-back and holds
+  to the acid cross-section (in place of "The acid rises (wide)", whose pushed first frame met a strand); its X-ray pre-hold skips it (`SW_NOPRE`).

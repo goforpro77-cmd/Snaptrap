@@ -261,7 +261,7 @@ function storyList(t, P) {
   out.sort((a, b) => a[1] - b[1]);
   // the X-ray shots held longer (v33.1): up to 1 s more on either end, taken from the shots round them, which keep 0.6 s at least
   for (let i = 1; i < out.length - 1; i++) { if (!out[i][4]) continue;
-    const s0 = Math.max(out[i][1] - 1, out[i - 1][1] + 0.6); if (s0 < out[i][1]) out[i] = [out[i][0], s0, ...out[i].slice(2)];
+    const s0 = SW_NOPRE.has(out[i - 1][0]) ? out[i][1] : Math.max(out[i][1] - 1, out[i - 1][1] + 0.6); if (s0 < out[i][1]) out[i] = [out[i][0], s0, ...out[i].slice(2)];
     if (i + 2 < out.length && !NO_HOLD.has(out[i + 1][0])) { const e1 = Math.min(out[i + 1][1] + 1, out[i + 2][1] - 0.6); if (e1 > out[i + 1][1]) out[i + 1] = [out[i + 1][0], e1, ...out[i + 1].slice(2)]; } }
   return out;
 }
@@ -270,9 +270,9 @@ function storyList(t, P) {
      "The ring rolls over her (section)"  X-ray: the chamber cut in section along the wave's axis from out in the earth, locked off, as a
                                           ring of the pounding rolls over her (from just before it reaches her)
      "The ring hits (her face)"           close on her face as the big ring hits and drives her into the shut end (fear and effort)
-     "Spat back (wide)"                   wide from the cardia end down the axis as the pressure blasts her back toward us
+     "Spat back (wide)"                   wide from the cardia end down the axis: balled against the shut end, then blasted back toward us
    A shot of the old list that would start inside one of these (less than 0.6 s in) starts after it, or is dropped. ---- */
-let _swT = null;
+let _swT = null; const SW_NOPRE = new Set(["Spat back (wide)"]);   // (an X-ray shot after it does not start early into it: the spit-back plays whole)
 function swTimes() {
   if (_swT) return _swT; const T = { sec: null, hit: null, retro: null };
   for (let t = tsto(T_POUND, 0.3); t < tsto(T_STAB, -0.5); t += 1 / 30) { if (stoSqueezeAt(t, pose(t).hip) > 0.3) { T.sec = t - 0.55; break; } }
@@ -284,18 +284,23 @@ function swShots(t, P, out, xr, face, drop) {
   const T = swTimes(), her = P.hip.clone();
   const fix = (t0, hold) => { for (let i = 0; i < out.length; i++) { const s = out[i]; if (s[1] >= t0 && s[1] < t0 + hold) out[i] = [s[0], t0 + hold, ...s.slice(2)]; } };
   if (xr && T.sec !== null) {                                               // the section along the axis: the plane holds the axis and the vertical
-    const t0 = T.sec, h0 = pose(t0).hip, ax = swGrad(STO, _swAx).clone(); if (ax.lengthSq() < 0.5) ax.copy(away).negate();
+    const g = out.find((x) => x[0] === "The grab: her wrist");             // (the wrist grab keeps its shot: the section follows it, in place of "The machete")
+    let t0 = T.sec; if (g && t0 > g[1] - 1.5 && t0 < g[1] + 1.2) { t0 = Math.max(t0, g[1] + 0.6); drop("The machete"); }
+    const h0 = pose(t0).hip, ax = swGrad(STO, _swAx).clone(); if (ax.lengthSq() < 0.5) ax.copy(away).negate();
     let n = new V().crossVectors(ax, up(1)).normalize(); if (n.dot(side) < 0) n.negate();
     const mid = STO.clone().addScaledVector(ax, 0.5 * h0.clone().sub(STO).dot(ax)), lens = mid.clone().addScaledVector(n, 2.3).add(up(0.3)), look = mid.clone().lerp(h0, 0.5).add(up(-0.05));
-    fix(t0, 1.2);
+    fix(t0, 0.6);
     out.push(["The ring rolls over her (section)", t0, () => [lens.clone(), look.clone()], 0,
       () => ({ mode: 2, p: STO.clone().addScaledVector(n, Math.max(0, her.clone().sub(STO).dot(n)) + 0.05), n, axis: ax, len: 1.8, rad: 2.0, open: 1 })]); }
   if (T.hit !== null) { fix(T.hit, 0.7);
-    out.push(["The ring hits (her face)", T.hit, () => { const hd = headW(), d = STO.clone().sub(hd).setY(0); if (d.lengthSq() < 1e-4) d.copy(side); d.normalize();
-      return [gutSafe(hd.clone().addScaledVector(d, 0.62).add(up(0.06)), t), face(0.9, 0.4)]; }, 0]); }
-  if (T.retro !== null) { fix(T.retro, 0.9);
-    out.push(["Spat back (wide)", T.retro, () => { const ax = swGrad(STO, _swAx).clone(); if (ax.lengthSq() < 0.5) ax.copy(away).negate();
-      return [gutSafe(STO.clone().addScaledVector(ax, -1.05).addScaledVector(side, 0.25).add(up(0.32)), t), her.clone().add(up(0.12))]; }, 0]); }
+    out.push(["The ring hits (her face)", T.hit, () => { const hd = headW(), d = R.head.getWorldDirection(new V()); d.y *= 0.4; if (d.lengthSq() < 1e-4) d.copy(side); d.normalize();   // (in front of her face, as it faces)
+      const L = gutSafe(hd.clone().addScaledVector(d, 0.75).add(up(0.24)), t); bodyPushOut(L, 0.32); return [L, hd.clone().add(up(-0.03))];   // (her face alone: high and in front, looking down onto it) }, 0]); }
+    }, 0]); }
+  if (T.retro !== null) { const tw = T.hit !== null ? Math.min(T.retro, T.hit + 0.6) : T.retro;
+    { const w = out.find((x) => x[0] === "The acid rises (wide)"); if (w && w[1] >= tw - 0.3 && w[1] < T.retro + 1.2) drop("The acid rises (wide)"); }   // (it holds on to the cross-section: pushed past the spit-back, its first frame met a strand at the surface)
+    fix(tw, 0.9);   // (the wide takes the crush at its tightest too: balled against the shut end there is no room for a close lens)
+    out.push(["Spat back (wide)", tw, () => { const ax = swGrad(STO, _swAx).clone(); if (ax.lengthSq() < 0.5) ax.copy(away).negate();
+      return [gutSafe(STO.clone().addScaledVector(ax, -1.05).addScaledVector(side, 0.25).add(up(0.32)), t), face(0.5, 0.2)]; }, 0]); }
 }
 /* shadow play: one held take across the whole fight at the lip. Camera inside the petal crown, across the hole from her, a hair above the rim,
    drifting down as she is dragged deeper, so she is always a dark cutout against the lit throat and every pull reads as a change of silhouette. */
