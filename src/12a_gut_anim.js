@@ -364,6 +364,7 @@ function gulPass(t, write) {
     const um = i / (rows - 1) * GUL_LEN, kf = Math.floor(um / GUL_LAM), lens = sst((dc - GUL_LENS_R) / (GUL_LENS_F + 0.3));   // (not round the lens: it keeps the tube open there)
     let lOn = false;
     const gq = gwF > 0 ? gulSqueezeAt(t, um) * lens * sm(0.08, 0.4, um) * (1 - sm(GUL_LEN - 0.6, GUL_LEN - 0.25, um)) : 0; GULW_RQ[i] = gq;   // (not on the throat's weld nor the cardia's mouth)
+    const gb = gq < 0.95 && gwF > 0 ? gulBulgeAt(t, um) * lens * sm(0.08, 0.4, um) * (1 - sm(GUL_LEN - 0.6, GUL_LEN - 0.25, um)) * (1 - gq) : 0; GULW_BG[i] = gb;   // (the flesh shoved ahead of a ring and left behind it)
     for (let q = 0; q < 3; q++) { const kr = clamp(kf - 1 + q, 0, GUL_LK - 1), la = GUL_LA[kr], roll = la > 0 ? 0.22 * GUL_LAM * la : 0, dk = (um - kr * GUL_LAM - roll) / (0.85 * GUL_LAM);   // (and the one behind: its crest rolls down toward this row while it is in)
       const lb = Math.abs(dk) < 1 ? Math.cos(dk * Math.PI / 2) ** 2 : 0; GUL_LQ[q] = la * lb * lens * gulLobeEnds(um); GUL_LP[q] = (kr & 1) * Math.PI / GUL_LN + 0.35 * Math.sin(kr * 1.7); if (GUL_LQ[q] !== 0) lOn = true; }
     const sk = sF && NLR[i] && slvGulFull(t, i / (rows - 1) * GUL_LEN); if (write) SLV_SKIP[i] = sk ? 1 : 0;
@@ -394,9 +395,9 @@ function gulPass(t, write) {
       if (lOn) { const th = j / (cols - 1) * 2 * Math.PI; let dd = 0, ls = 0;   // a lobe: plump, creased between
         for (let q = 0; q < 3; q++) { const a = GUL_LQ[q]; if (a === 0) continue; const lo = gulLobeAt(GUL_LN * th + GUL_LP[q]); dd += a * (GUL_LD + GUL_LL * lo); if (a > 0) ls += a * (lo - 0.45); }
         kk *= 1 - dd * (1 - Math.min(1, 2.5 * pk)); GUL_LS[vi] = ls; } else GUL_LS[vi] = 0;
-      if (gwF > 0) { const th = j / (cols - 1) * 2 * Math.PI, fd = gulwFold(th, um), pkF = 1 - Math.min(1, 2.5 * pk);   // round 14: the ring's waist (a little harder on one side), and the folds: bunched deep where it is contracted
-        kk *= 1 - 0.62 * gq * gulwBias(th, um) * pkF; const fa = gwF * (0.025 + 0.075 * Math.max(gq, Math.min(1, Math.max(0, contr) * 2))) * pkF; kk *= 1 - fa * fd; GULW_FD[vi] = fd * fa * 12; } else GULW_FD[vi] = 0;
-      if (nL && wrE > 0 && EY[j] > 0) { const T0 = pRg > 0 && EX[j] > 0 ? lerp(EY[j], EX[j], 0.6 * pRg) : EY[j], gapW = gapR * (1 - gq) + GULW_GAP * gwS * (1 - gq), T = (gq > 0 && EX[j] > 0 ? lerp(T0, EX[j], 0.9 * gq) : T0) + gapW; if (T < GUL_R * kk) kk -= wrE * GUL_EW[j] * (1 - Math.min(1, 2.5 * pk)) * (kk - T * iR);   // in onto her: it wraps her (a ring: tight onto her own outline)
+      if (gwF > 0) { const th = j / (cols - 1) * 2 * Math.PI, fd = gulwFold(th, um), pkF = 1 - Math.min(1, 2.5 * pk);   // round 14: the ring's waist (a little harder on one side), and the folds: bunched deep where it is contracted, flattened where stretched over her (nL) and under the slam; the waist only where she is not (over her the wrap closes onto her); a bulge either side (gb)
+        kk *= (1 - (nL ? 0 : 0.62) * gq * gulwBias(th, um) * pkF) * (1 + 0.24 * gb); const fa = gwF * (0.025 + 0.075 * Math.max(gq, Math.min(1, Math.max(0, contr) * 2))) * pkF * (nL ? 0.2 : 1) * (1 - slamSt(t)); kk *= 1 - fa * fd; GULW_FD[vi] = fd * fa * 12; } else GULW_FD[vi] = 0;
+      if (nL && wrE > 0 && EY[j] > 0) { const T0 = pRg > 0 && EX[j] > 0 ? lerp(EY[j], EX[j], 0.6 * pRg) : EY[j], gapW = gapR * (1 - gq) + GULW_GAP * gwS * (1 - gq), T = (gq > 0 && EX[j] > 0 ? lerp(T0, EX[j], gq) : T0) + gapW, ew = gq > 0 ? 1 - (1 - GUL_EW[j]) * (1 - gq) : GUL_EW[j]; if (T < GUL_R * kk) kk -= wrE * ew * (1 - Math.min(1, 2.5 * pk)) * (kk - T * iR);   // (a ring: every spoke onto her outline, her proxy + GUL_MG)   // in onto her: it wraps her (a ring: tight onto her own outline)
         else if (gapW > 0) kk += wrE * GUL_EW[j] * (1 - Math.min(1, 2.5 * pk)) * (T * iR - kk); }                                         // (round 9: or, held in on her, back off her to the tonic gap)
       GUL_MR[vi] = nL && EX[j] > 0 ? EX[j] : 0; RK[vi] = GUL_R * kk; PR[vi] = Math.max(Math.min(fl, GUL_R * kk), pk > 0 ? GUL_R * kk * Math.min(1, 3 * pk) : 0);
     }
@@ -449,7 +450,7 @@ function gulPass(t, write) {
   const ca = gullet.geometry.attributes.color.array, sub = W.sub;          // crests lit, creases dark, deeper as it squeezes
   for (let r = 0, q = 0; r < W.rows; r++) for (let c = 0; c < W.cols; c++, q += 3) {
     const vi = r * sub * cols + c * sub, k = KF[vi], contr = k < 1.15 ? 1 - k : -0.15, fd = FD[vi];
-    const sh = Math.min(1.08, 0.38 + 0.3 * RG[vi] + (0.22 + 0.55 * contr) * fd) * (1 - 0.35 * contr * (1 - fd)) * (1 - 0.55 * Math.min(1, PK[vi] * 1.3)) * SLV_GSH[vi] * (1 + 0.45 * GUL_LS[vi]) * (1 - 0.22 * GULW_RQ[r * sub]) * (1 + 0.3 * GULW_FD[vi]);   // (round 14: a ring's muscle darker, the folds' crests lit)   // (the sleeve's bands, 12a1; the lobes' crests lit, their creases dark)
+    const sh = Math.min(1.08, 0.38 + 0.3 * RG[vi] + (0.22 + 0.55 * contr) * fd) * (1 - 0.35 * contr * (1 - fd)) * (1 - 0.55 * Math.min(1, PK[vi] * 1.3)) * SLV_GSH[vi] * (1 + 0.45 * GUL_LS[vi]) * (1 - 0.42 * GULW_RQ[r * sub] + 0.18 * GULW_BG[r * sub]) * (1 + 0.3 * GULW_FD[vi]);   // (round 14: a ring's muscle darker, the folds' crests lit)   // (the sleeve's bands, 12a1; the lobes' crests lit, their creases dark)
     const tn = gulF.tint; ca[q] = sh * tn[q]; ca[q + 1] = sh * (0.92 + 0.08 * fd) * tn[q + 1]; ca[q + 2] = sh * tn[q + 2];
   }
   gullet.geometry.attributes.color.needsUpdate = true;

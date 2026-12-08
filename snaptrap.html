@@ -11154,59 +11154,68 @@ function stowAudio(t) { if (!STOWAVE || !gutS.body) return 0; const W = stoWave(
      settling back a little in the slack after it. 0 under classic and 0 on every pump's mark (every herM anchor that is a mark: T_SQUEEZE,
      T_VALVE, T_DUCT + 0.1, T_SLAM, T_CHOKE, T_CARDIA, T_SPHINCTER - 0.05) and wherever the pumps are off (pumpOn 0: the shove, the brace,
      the relief, the choke's hold, after the fall). It never calls herM (herM calls it).
-   The rings are the pump clock's own (10_pose PUMP API): one ring per pump mark. It forms up the tube behind her head (her position at its
-   mark less GULW_BACK), rolls down over her (her hips as the pump's surge begins, her feet as it ends: the surge, ssAdv, is what moves her)
-   and on past her feet (her position at its end plus GULW_FWD), and dissolves. Each ring has its own strength, width and pace (a hash of its
-   mark's index), so no two are alike; the next forms while the last is still on her legs, and between them the wall round her relaxes. */
+   The rings ride the pump clock (10_pose PUMP API): one on every other pump mark (so ~1.5 s apart, the wall slack between), plus one each for
+   the shove and the slip. A ring travels WITH her (relative to herMBase, never herM: herM = herMBase + gulPush in gul14h's 10_pose) from
+   GULW_BACK up the tube behind her hips to GULW_FWD past them, linear in time over its life (~GULW_LIFE s), so it takes ~1.6-2 s to roll over
+   her body, on her hips through its pump's surge. Strength, width and pace from a hash of its mark. gulBulgeAt: the flesh shoved ahead of
+   it and left behind it. The file ends by setting gul14h's _gulReady. */
 const GULWAVE = (() => { try { return localStorage.getItem("snaptrap-gulwave") !== "classic"; } catch (e) { return true; } })();
-const GULW_MAXR = 4, GULW_BACK = 1.15, GULW_FWD = 1.0, GULW_PRE = 0.55, GULW_POST = 1.2;   // a ring's life: from GULW_PRE pumps before its mark to GULW_POST after
+const GULW_MAXR = 4, GULW_BACK = 1.45, GULW_FWD = 1.25, GULW_LIFE = 2.9;   // a ring rolls from GULW_BACK up the tube behind her hips to GULW_FWD past them, over ~GULW_LIFE s (its pace varies)
 const gulwHash = (k, s) => { const x = Math.sin(k * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); };
 const _gw = { t: null, rings: Array.from({ length: GULW_MAXR }, () => ({ m: 0, width: 0.3, depth: 0 })) }, GULW_OUT = { rings: [], slack: 0 };
-/* the shove (T_SHOVE: 0.9 m in one heave, the pumps off) and the slip (T_SLIP) are single moves: each gets its own ring [start, end, strength] */
-const GULW_XR = [[T_SHOVE - 0.45, T_SHOVE + 1.35, 0.95], [T_SLIP - 0.35, T_SLIP + 0.75, 0.8]];
+/* her own travel for the timeline: herMBase (gul14h's herM is herMBase + gulPush; reading herM here would loop herM -> gulPush -> gulWave) */
+const gwM = (t) => typeof herMBase === "function" ? herMBase(t) : herM(t);
+/* the shove (T_SHOVE: 0.9 m in one heave, the pumps off) and the slip (T_SLIP) are single moves: each gets its own ring [on her hips at, strength] */
+const GULW_XR = [[T_SHOVE + 0.45, 0.95], [T_SLIP + 0.2, 0.8]];
 const gulwOn = (t) => pumpOn(t) * sm(T_GULP + 0.35, T_GULP + 0.75, t);
 /* one ring's squeeze along the tube: a flat top a third of its half-width, a smootherstep shoulder over the rest; the leading side (down the
    tube) a little longer than the trailing (the muscle ahead of it is already gathering) */
 const gulwProf = (m, g) => { const d = m - g.m, a = Math.abs(d) / (g.width * (d > 0 ? 1.15 : 0.9)); return a <= 0.33 ? 1 : a >= 1 ? 0 : 1 - sst((a - 0.33) / 0.67); };
+/* the flesh it shoves ahead of it and leaves behind it: a bulge just outside its shoulders (0..1) */
+const gulwBulgeProf = (m, g) => { const a = Math.abs(m - g.m) / g.width - 1.3; return Math.exp(-a * a / 0.18); };
+/* one ring, travelling with her (relative to herMBase): from GULW_BACK behind her hips to GULW_FWD past them, linear in time so it takes
+   ~1.6-2 s over her body (head to feet), on her hips at tc; life D */
+function gulwPut(t, tc, D, str, width, on) { const a = tc - D * GULW_BACK / (GULW_BACK + GULW_FWD), u = (t - a) / D; if (u <= 0 || u >= 1) return;
+  const depth = on * str * sst(u / 0.2) * (1 - sst((u - 0.8) / 0.2)); if (depth <= 1e-4 || GULW_OUT.rings.length >= GULW_MAXR) return;
+  const g = _gw.rings[GULW_OUT.rings.length]; g.m = gwM(t) + lerp(-GULW_BACK, GULW_FWD, u); g.width = width; g.depth = depth; GULW_OUT.rings.push(g); }
 function gulWave(t) {
   if (_gw.t === t) return GULW_OUT; _gw.t = t;
   const O = GULW_OUT, L = O.rings; L.length = 0; O.slack = 0;
   if (!GULWAVE) return O;
-  if (t < T_GULP + 0.3 || t > T_FALL) return O; const on = gulwOn(t);
+  if (t < T_GULP + 0.3 || t > T_FALL) return O; const on = gulwOn(t) * (1 - slamSt(t));   // (the slam is its own crush: the rings give way to it)
   const M = PUMP_MARKS, i0 = pumpI(t);
-  for (let i = Math.max(0, i0 - 1); i <= Math.min(M.length - 1, i0 + 1) && L.length < GULW_MAXR && on > 0; i++) {
-    const P = i + 1 < M.length ? M[i + 1] - M[i] : M[i] - M[i - 1], pace = 0.88 + 0.24 * gulwHash(i, 2);   // (its own pace: some roll faster than others)
-    const a = M[i] - GULW_PRE * P * pace, b = M[i] + GULW_POST * P * pace; if (t <= a || t >= b) continue;
-    const u = (t - a) / (b - a), mA = herM(Math.max(T_GULP, a)), mB = herM(b);
-    const depth = on * (0.62 + 0.38 * gulwHash(i, 1)) * sst(u / 0.22) * (1 - sst((u - 0.78) / 0.22));      // (eases in as it gathers, out as it dissolves)
-    if (depth <= 1e-4) continue;
-    const g = _gw.rings[L.length]; g.m = lerp(mA - GULW_BACK, mB + GULW_FWD, 0.3 * u + 0.7 * u * u * (3 - 2 * u)); g.width = 0.26 + 0.12 * gulwHash(i, 3); g.depth = depth; L.push(g); }
-  for (let k = 0; k < GULW_XR.length && L.length < GULW_MAXR; k++) { const [a, b, str] = GULW_XR[k]; if (t <= a || t >= b) continue;   // the big single moves (the shove, the slip): a ring of their own
-    const u = (t - a) / (b - a), mA = herM(a), mB = herM(b), depth = str * sst(u / 0.25) * (1 - sst((u - 0.75) / 0.25)); if (depth <= 1e-4) continue;
-    const g = _gw.rings[L.length]; g.m = lerp(mA - GULW_BACK, mB + GULW_FWD, 0.3 * u + 0.7 * u * u * (3 - 2 * u)); g.width = 0.34; g.depth = depth; L.push(g); }
-  const mh = herM(t); let q = 0; for (const g of L) { const v = g.depth * Math.max(gulwProf(mh, g), 0.7 * gulwProf(mh - 0.45, g), 0.7 * gulwProf(mh + 0.35, g)); if (v > q) q = v; }   // (anywhere on her: hips, chest, knees)
+  // a ring on every other pump (the even marks): on her hips through the pump's surge; ~1.5 s apart, so the wall goes slack between them
+  if (on > 0) for (let i = Math.max(0, (i0 - 6) & ~1); i <= Math.min(M.length - 1, i0 + 4); i += 2) {
+    const P = i + 1 < M.length ? M[i + 1] - M[i] : M[i] - M[i - 1], D = GULW_LIFE * (0.88 + 0.24 * gulwHash(i, 2));   // (its own pace: some roll faster than others)
+    gulwPut(t, M[i] + 0.6 * P, D, 0.7 + 0.3 * gulwHash(i, 1), 0.27 + 0.1 * gulwHash(i, 3), on); }
+  for (const [tc, str] of GULW_XR) gulwPut(t, tc, GULW_LIFE * 0.9, str, 0.34, 1 - slamSt(t));   // the big single moves: a ring of their own
+  const mh = gwM(t); let q = 0; for (const g of L) { const v = g.depth * Math.max(gulwProf(mh, g), 0.7 * gulwProf(mh - 0.45, g), 0.7 * gulwProf(mh + 0.35, g)); if (v > q) q = v; }   // (anywhere on her: hips, chest, knees)
   O.slack = Math.max(on, L.length ? 1 : 0) * (1 - Math.min(1, q * 1.4));
   return O;
 }
 function gulSqueezeAt(t, m) { if (!GULWAVE) return 0; const W = gulWave(t); let q = 0;
   for (const g of W.rings) { const v = g.depth * gulwProf(m, g); if (v > q) q = v; }
   return q > 1 ? 1 : q; }
+/* the bulge of wall shoved ahead of a ring and left behind it, 0..1 (the wall, 12a gulPass) */
+function gulBulgeAt(t, m) { if (!GULWAVE) return 0; const W = gulWave(t); let b = 0;
+  for (const g of W.rings) { const v = g.depth * gulwBulgeProf(m, g); if (v > b) b = v; }
+  return b; }
 /* her travel offset: within each pump (pumpQ), ahead as the ring rolls over her middle, back to 0 by the next mark */
 function gulPush(t) { if (!GULWAVE) return 0; const on = gulwOn(t); if (on <= 0) return 0;
   const x = pumpX(t), k = Math.floor(x), q = x - k; if (k < 0) return 0;
   return on * (0.035 + 0.035 * gulwHash(k, 1)) * sst((q - 0.28) / 0.32) * (1 - sst((q - 0.62) / 0.36)); }
 /* the gullet's muscle bed for the audio (17_game): how hard a ring is on her now */
-function gulwAudio(t) { if (!GULWAVE || !gutS.body || t >= T_FALL) return 0; const mh = herM(t); return Math.min(1, Math.max(gulSqueezeAt(t, mh), gulSqueezeAt(t, mh - 0.45))); }
+function gulwAudio(t) { if (!GULWAVE || !gutS.body || t >= T_FALL) return 0; const mh = gwM(t); return Math.min(1, Math.max(gulSqueezeAt(t, mh), gulSqueezeAt(t, mh - 0.45))); }
 /* ---------- the wall (12a gulPass, under GULWAVE) ----------
    gulwRow(t, um): the squeeze on a ring of the tube (row) at um, for gulPass. Where a row crosses her, the ring wraps the wall onto her spoke
    exits (her proxy + GUL_MG: never through her, the clamp after holds it off her), tighter than the drape (toward her own exits, so her
    shoulders, arms and legs show pressed into it); where it misses her, the ring closes the tube to a waist. gulwFold: the lining's
    longitudinal mucosal folds, by bearing th (0..2pi) and um: GULW_NF ridges that meander down the tube; they bunch up deep where the wall
    is contracted and flatten where it is stretched (over her). Asymmetry: each ring bites a little harder on one side (gulwBias). */
-const GULW_GAP = 0.05, GULW_NF = 9, GULW_RQ = new Float32Array(gulWall.rowsF), GULW_FD = new Float32Array(gulWall.nF);
+const GULW_GAP = 0.05, GULW_NF = 9, GULW_RQ = new Float32Array(gulWall.rowsF), GULW_BG = new Float32Array(gulWall.rowsF), GULW_FD = new Float32Array(gulWall.nF);
 const gulwFold = (th, um) => { const c = 0.5 + 0.5 * Math.cos(GULW_NF * th + 0.9 * Math.sin(um * 2.3 + 1.1) + 0.5 * Math.sin(th * 2 + um * 0.7)); return c * c * c; };
 const gulwBias = (th, um) => 1 + 0.16 * Math.cos(th - 1.3 * um - 0.8);
-_gulReady = true;   // (round 14 "her": herM may add gulPush from here on; 10_pose declares it: herM is called while the chunks load)
+try { _gulReady = true; } catch (e) {}   // (gul14h's 10_pose declares it: herM may add gulPush from here on; herM is called while the chunks load)
 /* ===== 12a_gut_anim.js ===== */
 /* ---------- the swallow: peristalsis down the gullet, the walls closing round her, the stomach breathing, folding, crushing and
    clenching, the pool rippling where she moves and where its bubbles burst, the two sphincters, the gut light.
@@ -11574,6 +11583,7 @@ function gulPass(t, write) {
     const um = i / (rows - 1) * GUL_LEN, kf = Math.floor(um / GUL_LAM), lens = sst((dc - GUL_LENS_R) / (GUL_LENS_F + 0.3));   // (not round the lens: it keeps the tube open there)
     let lOn = false;
     const gq = gwF > 0 ? gulSqueezeAt(t, um) * lens * sm(0.08, 0.4, um) * (1 - sm(GUL_LEN - 0.6, GUL_LEN - 0.25, um)) : 0; GULW_RQ[i] = gq;   // (not on the throat's weld nor the cardia's mouth)
+    const gb = gq < 0.95 && gwF > 0 ? gulBulgeAt(t, um) * lens * sm(0.08, 0.4, um) * (1 - sm(GUL_LEN - 0.6, GUL_LEN - 0.25, um)) * (1 - gq) : 0; GULW_BG[i] = gb;   // (the flesh shoved ahead of a ring and left behind it)
     for (let q = 0; q < 3; q++) { const kr = clamp(kf - 1 + q, 0, GUL_LK - 1), la = GUL_LA[kr], roll = la > 0 ? 0.22 * GUL_LAM * la : 0, dk = (um - kr * GUL_LAM - roll) / (0.85 * GUL_LAM);   // (and the one behind: its crest rolls down toward this row while it is in)
       const lb = Math.abs(dk) < 1 ? Math.cos(dk * Math.PI / 2) ** 2 : 0; GUL_LQ[q] = la * lb * lens * gulLobeEnds(um); GUL_LP[q] = (kr & 1) * Math.PI / GUL_LN + 0.35 * Math.sin(kr * 1.7); if (GUL_LQ[q] !== 0) lOn = true; }
     const sk = sF && NLR[i] && slvGulFull(t, i / (rows - 1) * GUL_LEN); if (write) SLV_SKIP[i] = sk ? 1 : 0;
@@ -11604,9 +11614,9 @@ function gulPass(t, write) {
       if (lOn) { const th = j / (cols - 1) * 2 * Math.PI; let dd = 0, ls = 0;   // a lobe: plump, creased between
         for (let q = 0; q < 3; q++) { const a = GUL_LQ[q]; if (a === 0) continue; const lo = gulLobeAt(GUL_LN * th + GUL_LP[q]); dd += a * (GUL_LD + GUL_LL * lo); if (a > 0) ls += a * (lo - 0.45); }
         kk *= 1 - dd * (1 - Math.min(1, 2.5 * pk)); GUL_LS[vi] = ls; } else GUL_LS[vi] = 0;
-      if (gwF > 0) { const th = j / (cols - 1) * 2 * Math.PI, fd = gulwFold(th, um), pkF = 1 - Math.min(1, 2.5 * pk);   // round 14: the ring's waist (a little harder on one side), and the folds: bunched deep where it is contracted
-        kk *= 1 - 0.62 * gq * gulwBias(th, um) * pkF; const fa = gwF * (0.025 + 0.075 * Math.max(gq, Math.min(1, Math.max(0, contr) * 2))) * pkF; kk *= 1 - fa * fd; GULW_FD[vi] = fd * fa * 12; } else GULW_FD[vi] = 0;
-      if (nL && wrE > 0 && EY[j] > 0) { const T0 = pRg > 0 && EX[j] > 0 ? lerp(EY[j], EX[j], 0.6 * pRg) : EY[j], gapW = gapR * (1 - gq) + GULW_GAP * gwS * (1 - gq), T = (gq > 0 && EX[j] > 0 ? lerp(T0, EX[j], 0.9 * gq) : T0) + gapW; if (T < GUL_R * kk) kk -= wrE * GUL_EW[j] * (1 - Math.min(1, 2.5 * pk)) * (kk - T * iR);   // in onto her: it wraps her (a ring: tight onto her own outline)
+      if (gwF > 0) { const th = j / (cols - 1) * 2 * Math.PI, fd = gulwFold(th, um), pkF = 1 - Math.min(1, 2.5 * pk);   // round 14: the ring's waist (a little harder on one side), and the folds: bunched deep where it is contracted, flattened where stretched over her (nL) and under the slam; the waist only where she is not (over her the wrap closes onto her); a bulge either side (gb)
+        kk *= (1 - (nL ? 0 : 0.62) * gq * gulwBias(th, um) * pkF) * (1 + 0.24 * gb); const fa = gwF * (0.025 + 0.075 * Math.max(gq, Math.min(1, Math.max(0, contr) * 2))) * pkF * (nL ? 0.2 : 1) * (1 - slamSt(t)); kk *= 1 - fa * fd; GULW_FD[vi] = fd * fa * 12; } else GULW_FD[vi] = 0;
+      if (nL && wrE > 0 && EY[j] > 0) { const T0 = pRg > 0 && EX[j] > 0 ? lerp(EY[j], EX[j], 0.6 * pRg) : EY[j], gapW = gapR * (1 - gq) + GULW_GAP * gwS * (1 - gq), T = (gq > 0 && EX[j] > 0 ? lerp(T0, EX[j], gq) : T0) + gapW, ew = gq > 0 ? 1 - (1 - GUL_EW[j]) * (1 - gq) : GUL_EW[j]; if (T < GUL_R * kk) kk -= wrE * ew * (1 - Math.min(1, 2.5 * pk)) * (kk - T * iR);   // (a ring: every spoke onto her outline, her proxy + GUL_MG)   // in onto her: it wraps her (a ring: tight onto her own outline)
         else if (gapW > 0) kk += wrE * GUL_EW[j] * (1 - Math.min(1, 2.5 * pk)) * (T * iR - kk); }                                         // (round 9: or, held in on her, back off her to the tonic gap)
       GUL_MR[vi] = nL && EX[j] > 0 ? EX[j] : 0; RK[vi] = GUL_R * kk; PR[vi] = Math.max(Math.min(fl, GUL_R * kk), pk > 0 ? GUL_R * kk * Math.min(1, 3 * pk) : 0);
     }
@@ -11659,7 +11669,7 @@ function gulPass(t, write) {
   const ca = gullet.geometry.attributes.color.array, sub = W.sub;          // crests lit, creases dark, deeper as it squeezes
   for (let r = 0, q = 0; r < W.rows; r++) for (let c = 0; c < W.cols; c++, q += 3) {
     const vi = r * sub * cols + c * sub, k = KF[vi], contr = k < 1.15 ? 1 - k : -0.15, fd = FD[vi];
-    const sh = Math.min(1.08, 0.38 + 0.3 * RG[vi] + (0.22 + 0.55 * contr) * fd) * (1 - 0.35 * contr * (1 - fd)) * (1 - 0.55 * Math.min(1, PK[vi] * 1.3)) * SLV_GSH[vi] * (1 + 0.45 * GUL_LS[vi]) * (1 - 0.22 * GULW_RQ[r * sub]) * (1 + 0.3 * GULW_FD[vi]);   // (round 14: a ring's muscle darker, the folds' crests lit)   // (the sleeve's bands, 12a1; the lobes' crests lit, their creases dark)
+    const sh = Math.min(1.08, 0.38 + 0.3 * RG[vi] + (0.22 + 0.55 * contr) * fd) * (1 - 0.35 * contr * (1 - fd)) * (1 - 0.55 * Math.min(1, PK[vi] * 1.3)) * SLV_GSH[vi] * (1 + 0.45 * GUL_LS[vi]) * (1 - 0.42 * GULW_RQ[r * sub] + 0.18 * GULW_BG[r * sub]) * (1 + 0.3 * GULW_FD[vi]);   // (round 14: a ring's muscle darker, the folds' crests lit)   // (the sleeve's bands, 12a1; the lobes' crests lit, their creases dark)
     const tn = gulF.tint; ca[q] = sh * tn[q]; ca[q + 1] = sh * (0.92 + 0.08 * fd) * tn[q + 1]; ca[q + 2] = sh * tn[q + 2];
   }
   gullet.geometry.attributes.color.needsUpdate = true;

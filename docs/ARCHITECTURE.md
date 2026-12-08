@@ -1567,3 +1567,31 @@ docs/briefs/r14/_gullet.md). Everything below is waves mode only; `snaptrap-gulw
   found once from the ring timeline (`gwShotTime`: the drag to the cardia first, else the slip, else the duct).
 - Debug: `__st.dbg.gulh` = { herMBase, gulWavePose, gwpLive, GWP_PART, gulWave, gulSqueezeAt, gulPush, GULWAVE }.
   Tools: `motion_sheets --gulwave`, `seek_test` env `SNAPTRAP_GULWAVE`.
+
+## Round 14 (session "gul14w"): the rolling gullet, the wall (12a5_gul_wave.js) and the live section at the throat
+**Toggle** `GULWAVE` (localStorage `snaptrap-gulwave` = `waves`, the default, or `classic` = v35's gullet exactly; page button
+"Gullet: waves/classic" next to "Wave", a reload). Tools take `--gulwave waves|classic` (seek_test: env `SNAPTRAP_GULWAVE`);
+motion_sheets also takes `--live flash|section` (the viewer's own live X-ray on every frame).
+* **The interface** (shared with session "her", docs/briefs/r14/_gullet.md): `gulWave(t)` -> `{ rings: [{ m, width, depth }], slack }`
+  (m arc length as herM), `gulSqueezeAt(t, m)` 0..1, `gulPush(t)` metres for herM (never calls herM; 0 on every pump mark and where the
+  pumps are off), `gulwAudio(t)` (17's crush bed). All pure in t.
+* **The rings ride the pump clock** (10_pose PUMP API): one on every other pump mark (~1.5 s apart, slack between), plus one each for the
+  shove and the slip (`GULW_XR`, single moves with the pumps off). Each travels with her, relative to `herMBase` (gul14h: herM = herMBase +
+  gulPush; reading herM would loop), from `GULW_BACK` behind her hips to `GULW_FWD` past them, linear over ~`GULW_LIFE` s: ~1.6-2 s to roll
+  over her body, on her hips through its pump's surge. Strength, width and pace from a hash of its mark; the slam's own crush suppresses
+  them. 12a5 ends with `_gulReady = true` (in a try: 10_pose declares it on gul14h's branch).
+* **The wall** (12a gulPass, waves only; every new term is 0 in classic, so classic is bit-identical): per row `gq = gulSqueezeAt`
+  (faded at the lens, the throat's weld and the cardia's mouth). Where the row crosses her the ring wraps the wall onto her own spoke exits
+  (`lerp(drape, EX, gq)` on EVERY spoke under a ring, not only those next to her: her proxy + GUL_MG, the clamp still holds it off her), so
+  her shoulders, arms and legs show pressed into it; rows that miss her close to a waist (`0.62 gq`, a little harder on one side: `gulwBias`).
+  `gulBulgeAt`: the wall bulges out (+24%, lighter) just outside each ring's shoulders; the ring's band is drawn darker. Between rings the wall eases `GULW_GAP` (5 cm) off her (`slack`). The lining's
+  longitudinal folds (`gulwFold`, `GULW_NF` meandering ridges) bunch where it is contracted, are flattened over her (rows that cross her) and
+  under the slam (they bit 2-3 cm into her braid at 39.3), and are lit at their crests / the ring's muscle darker in the vertex colour.
+* **One wall:** the contact sleeve (12a1) is forced off under waves (`SLV_ON` also needs `snaptrap-gulwave = classic`): no second tube.
+* **The live section at the throat (15b xrManual):** the directed lens at the gulp looks straight down the tube, so the plane "holding the
+  axis" was edge-on and its normal (the residue of a near-zero vector) flipped frame to frame: a ragged hole that came and went. Now when
+  the lens looks along the tube (`|cos| > 0.72`, smoothstep to 0.92) the plane turns into a cut ACROSS the tube at her chest, reaching back
+  to the lens; the axis is the gullet's tangent at her, eased to the throat's vertical while herM < 0.25. The throat's funnel (07_maw) now
+  takes the section shader and has its own cap (it stood whole round a gullet cut below it), and the throat's additive glow disc is hidden
+  in section (it read as a floor). Sheets: docs/img/r14/wall/.
+* **Not done:** the GPU wall (Walls: GPU, 12e) does not get the rings.
