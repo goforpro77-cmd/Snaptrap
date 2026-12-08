@@ -1554,13 +1554,16 @@ motion_sheets also takes `--live flash|section` (the viewer's own live X-ray on 
 * **The interface** (shared with session "her", docs/briefs/r14/_gullet.md): `gulWave(t)` -> `{ rings: [{ m, width, depth }], slack }`
   (m arc length as herM), `gulSqueezeAt(t, m)` 0..1, `gulPush(t)` metres for herM (never calls herM; 0 on every pump mark and where the
   pumps are off), `gulwAudio(t)` (17's crush bed). All pure in t.
-* **The rings are the pump clock's** (10_pose PUMP API): one per pump mark, plus their own for the shove and the slip (`GULW_XR`, single
-  moves with the pumps off). Each forms `GULW_BACK` up the tube behind her head, rolls over her during the pump's surge (ssAdv: what moves
-  her) and `GULW_FWD` on past her feet; strength, width and pace from a hash of the mark's index; the slam's own crush suppresses them.
+* **The rings ride the pump clock** (10_pose PUMP API): one on every other pump mark (~1.5 s apart, slack between), plus one each for the
+  shove and the slip (`GULW_XR`, single moves with the pumps off). Each travels with her, relative to `herMBase` (gul14h: herM = herMBase +
+  gulPush; reading herM would loop), from `GULW_BACK` behind her hips to `GULW_FWD` past them, linear over ~`GULW_LIFE` s: ~1.6-2 s to roll
+  over her body, on her hips through its pump's surge. Strength, width and pace from a hash of its mark; the slam's own crush suppresses
+  them. 12a5 ends with `_gulReady = true` (in a try: 10_pose declares it on gul14h's branch).
 * **The wall** (12a gulPass, waves only; every new term is 0 in classic, so classic is bit-identical): per row `gq = gulSqueezeAt`
   (faded at the lens, the throat's weld and the cardia's mouth). Where the row crosses her the ring wraps the wall onto her own spoke exits
-  (`lerp(drape, EX, 0.9 gq)`, whatever the drape's own wrap is doing), so the shape of her shows; elsewhere it closes the tube to a waist
-  (`0.62 gq`, a little harder on one side: `gulwBias`). Between rings the wall eases `GULW_GAP` (5 cm) off her (`slack`). The lining's
+  (`lerp(drape, EX, gq)` on EVERY spoke under a ring, not only those next to her: her proxy + GUL_MG, the clamp still holds it off her), so
+  her shoulders, arms and legs show pressed into it; rows that miss her close to a waist (`0.62 gq`, a little harder on one side: `gulwBias`).
+  `gulBulgeAt`: the wall bulges out (+24%, lighter) just outside each ring's shoulders; the ring's band is drawn darker. Between rings the wall eases `GULW_GAP` (5 cm) off her (`slack`). The lining's
   longitudinal folds (`gulwFold`, `GULW_NF` meandering ridges) bunch where it is contracted, are flattened over her (rows that cross her) and
   under the slam (they bit 2-3 cm into her braid at 39.3), and are lit at their crests / the ring's muscle darker in the vertex colour.
 * **One wall:** the contact sleeve (12a1) is forced off under waves (`SLV_ON` also needs `snaptrap-gulwave = classic`): no second tube.
