@@ -1634,3 +1634,11 @@ flash_check / frame_profile take `--gutlook`, seek_test / xray_live_check the en
   - `lamp`: no fill; her lamp follows her into the stomach as its only light.
   - `biolum`: walls near black, cyan-green veins with the heartbeat, a toxic acid.
   - `gel`: an amber key, a green fill, a heavy gloss, green-shadow / amber-top grade.
+* **Pass 2 (parent's notes):** a grazing-angle sheen from her lamp (`uGLx.x`) so the folds read slick wherever the light grazes them. Deeper
+  crease crush (wet `cav` 2.2). Stretches of the tube vary (`gtv`, a slow world-space field): pale and thin vs dark and thick, which drives
+  both albedo and the subsurface. She is lit the same way as the walls (VHS style only), with the two gel lights now hers:
+  - `gelKick`: a key from up and to the side of the lens, steady (hung on her wrist lamp it swung across her every frame);
+  - `gelRim`: the wall's red as a rim from behind her;
+  - the hemisphere fill drops to `herFill`, so her side away from the light goes dark.
+  The walls take neither gel (their Lambert term is subtracted exactly in the shader: `uGLkeyV/C`, `uGLrimV/C`), and their fill is divided
+  back up, so only she changes. The lamp's beam / diffuse / sheen ease in and out of the tube (`tw`) instead of switching at T_GULP / T_FALL.
