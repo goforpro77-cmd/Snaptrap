@@ -1595,3 +1595,33 @@ motion_sheets also takes `--live flash|section` (the viewer's own live X-ray on 
   takes the section shader and has its own cap (it stood whole round a gullet cut below it), and the throat's additive glow disc is hidden
   in section (it read as a floor). Sheets: docs/img/r14/wall/.
 * **Not done:** the GPU wall (Walls: GPU, 12e) does not get the rings.
+
+## Round 15 (session "pol15c"): the edit of 19-70 s, "Cut: tight / longtake / handheld / classic"
+* **Switch.** `GUTCUT` (14_camera; localStorage `snaptrap-gutcut`, page button "Cut", a reload; tools take env `SNAPTRAP_GUTCUT`). Storyboard only:
+  `storyList` ends in `cutEdit(t, P, out, by, face)` unless `classic` (exactly v36's storyboard). Every time in it is keyed to the T_ anchors, the
+  blows (`DREAD_PUNCH`, 16c: the throat's bites every `THR_P`, the cardia's chew every `CHEW_P`, the unchoke, the clench) and the stomach wave's
+  own times (`swTimes`), so it follows whatever timeline plays. Film length and every T_ anchor are unchanged; all of it is pure in t.
+* **QA-locked shots** (`CUT_LOCK` / `cutLocked`: "From below: the bulbs", "The drop", "The ring rolls over her (section)", anything starting in
+  48.85-51.05, at 51.2 or 53.9): `cutEdit` never moves, reframes or drops them, in any option.
+* **tight (default).** Cuts land on the blows (a frame before them): the throat's bites (20.63, 21.23, 22.43), the unchoke (42.08: the choke's
+  section gives way on it), the cardia's first chew (46.73) and its third (47.73, a new lens across the tube: "Chewed down (trailing her)"), the
+  clench (58.23). The dread is held: the throat's grip (22.43-25.23), the sections, "Bones", "Under". "The ring hits (her face)" is
+  `ringHitLens`: three-quarter front on her head and shoulders (0.45 m along her face's direction and 0.45 m to cross(face, up), where the
+  clenched chamber has room; straight in front of her face the lens fell outside the free space and `gutSafe` put it behind her crown) until the
+  crush rolls her shoulder over it (hit + 0.53). "Spat back (wide)" then takes the crush and the gush until 61.2, before the clenched wall wipes
+  across that lens (61.3), and "Spat back (her face)" (`spatFaceLens`, down the wave's axis) holds her until the acid's section. "Under" comes
+  at T_SUB + 1.08, before tentacle B's fold crosses the surface lens (66.4). The dark cardia shot from the stomach (46.77, the back of her head) is dropped.
+* **longtake.** Slow dread: the gullet's and stomach's intercuts dropped, each kept take creeping in on her (18% of the way to what it looks at
+  over its length, `gutSafe` + `bodyPushOut`); the ring hit, the 61.3 wipe (the section takes over at retro + 1.16) and the 66.4 fold fixed as in tight.
+* **handheld.** Found footage: the tight edit without the X-ray views (the classic shots they replaced; the choke's section dropped), and in
+  16c `dreadCam` a wider, rougher handheld on every lens but the QA-locked ones, jolted by each blow (rotation only: the lens's clearance is untouched).
+* **Follow lens at the gulp.** `funnelDrawnClamp` (14_camera): from T_GULP - 0.4 to + 0.8 the follow lens is pulled toward the funnel's axis to
+  stand 12 cm inside the funnel as DRAWN on its bearing and height (the throat's chew draws the funnel's bottom in past `clFunnel`'s margin;
+  the lens sat 4 cm behind it for 7 frames, 20.23-20.34, and `followWallU`'s vertex test missed it between the decimated rows).
+* **Strands on her (12b).** `STR_HER_M` = 7 mm: ropes are thinned to 7 mm short of her proxy, not 1 mm. Her pose settles a few mm more after
+  the strands are drawn (later passes rebuild her proxy at the same t), so a rope foot drawn 1 mm clear was 6-9 mm into her by the end of the
+  frame. strand_check 19.6-50.9 (30 fps): worst 6.3 mm, 62 frames in her -> 1.8 mm, 4 frames.
+* **Open.** The 58.70-58.73 hand / thumb clip (up to 18 mm into the clenching wall, the wave's fit, 12a4) and the 63.5 L1 tentacle step (clip_check
+  detailed) are unchanged from v36. clip_check detailed (tight) reads tentacles vs wall 2 steps (v36 1): the new one is a single 0.05 s step of
+  tentacle B, one ring 12.5 mm into the wall at 63.75 inside the unchanged acid section. The tentacles yield to the lens (`tnPushLens`), so the new
+  lenses at 59-62.35 change their history; it shows only when walked from 19.3, not from 58.

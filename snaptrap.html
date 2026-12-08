@@ -15167,7 +15167,7 @@ function cutEdit(t, P, out, by, face) {
     if (T.retro !== null) move("The acid rises (cross-section)", T.retro + 1.16);
     if (STO_PACE) move("Under", T_SUB + 1.08);
     for (const n of ["Stuck in the throat (her face)", "The squeeze (behind her)", "Clawing back up (her face)", "The valve: her hips", "Forced through (her face)", "The duct (trailing her)",
-      "Torn away", "The folds: deeper", "The slam (behind her)", "The last squeeze (her face)", "The second mouth (from the stomach)", "The stab: it feels that", "The walls close in", "At the surface (her face)"]) drop(n);
+      "Torn away", "The folds: deeper", "The slam (behind her)", "The last squeeze (her face)", "The second mouth (from the stomach)", "The walls close in", "At the surface (her face)"]) drop(n);   // ("The stab" stays: without it the next lens arrived cold beside a tentacle, 12 cm, 54.95)
     out.sort((a, b) => a[1] - b[1]);
     for (let i = 0; i < out.length; i++) { const s = out[i]; if (s[1] < T_IN || s[1] > T_BLACK || cutLocked(s) || s[4]) continue;
       const t0 = s[1], t1 = i + 1 < out.length ? out[i + 1][1] : t0 + 4, f = s[2];
