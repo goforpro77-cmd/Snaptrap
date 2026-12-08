@@ -184,7 +184,12 @@ const CUES = [
   ...(STO_PACE ? [[TNB.pry0 + 0.6, "creak", 0.9], [TNB.pry0 + 0.62, "thud", 0.45], [TNB.pry0 + 1.45, "creak", 1], [TNB.pry0 + 1.47, "thud", 0.5], [TNB.wrRfree, "drag", 0.55], [TNB.wrRfree + 0.04, "slither", 0.7],
     [TNB.ank2Rfree, "slither", 0.6], [TNB.ank2Rfree + 0.05, "splash"], [TNB.wrR2 - 0.12, "lash"], [TNB.wrR2, "wetslap", 0.7], [TNB.wrR2 + 0.2, "creak", 0.8], [TNB.ank3R - 0.1, "lash"], [TNB.ank3R, "wetslap", 0.6],
     [TNB.pry0 + 0.63, "gasp", 0.9, "her"], [TNB.pry0 + 1.1, "groan", 0.6, "her"], [TNB.pry0 + 1.48, "gasp", 1, "her"], [TNB.wrRfree - 0.35, "groan", 0.8, "her"], [TNB.ank2Rfree - 0.25, "groan", 0.65, "her"]] : []),
-  ...Array.from({ length: Math.ceil((tsto(T_STILL, 0.2) - (tsto(T_CLENCH, 0.35))) / STO_CP) }, (_, i) => [tsto(T_CLENCH, 0.35) + i * STO_CP, "crush", 0.5 + 0.12 * i]),
+  ...(STOWAVE ? [] : Array.from({ length: Math.ceil((tsto(T_STILL, 0.2) - (tsto(T_CLENCH, 0.35))) / STO_CP) }, (_, i) => [tsto(T_CLENCH, 0.35) + i * STO_CP, "crush", 0.5 + 0.12 * i])),
+  // round 13 (the rolling stomach, 12a4): each ring groans as it forms and crushes as it reaches her middle; the exit slams shut; the crush
+  // against it; the spit-back's roar; the finale's clamp
+  ...(STOWAVE ? [...STOW_RINGS.flatMap((R, i) => { const [a, b] = _swT[i]; return [[a + 0.05, "ringroll", 0.35 + 0.15 * R[4]], [lerp(a, b, R[6] > 0 ? 0.55 : 0.5), "crush", 0.35 + 0.45 * R[4]]]; }),
+    [tsto(T_CLENCH, -0.05), "shut", 0.7], [tsto(T_CLENCH, STOW_CR[1]), "crush", 1], [tsto(T_CLENCH, STOW_CR[1] + 0.12), "creak", 1], [tsto(T_CLENCH, STOW_RE[0] + 0.03), "gush", 0.85], [tsto(T_CLENCH, STOW_RE[1]), "splash"],
+    [tsto(T_FLOOD, 0.45), "ringroll", 0.6], [tsto(T_RISE, 0.1), "crush", 0.8], [tsto(T_RISE, 0.25), "creak", 0.9], [tsto(T_STAB, 0.5), "slither", 1.2], [tsto(T_STAB, 1.6), "slither", 1.2], [tsto(T_CLENCH, -1.1), "slither", 1]] : []),
   // round 11 (slow pace): each heave against the coils: the coils creak taut and snap her back (a thud), her cry; under the acid: her breath
   // going in bursts of bubbles, a muffled cry, the splash where her hand breaks the surface and is dragged back under
   ...STO_HEAVES.flatMap(([h, a], i) => [[h + 0.05, "creak", 0.7 + 0.3 * a], [h + 0.36, "thud", 0.35 * a], [h + 0.02, "cry", i % 4, "her"]]),
@@ -403,7 +408,7 @@ function frameBody(now, force) {
     heartRate: taken && t > T_IN ? lerp(148 + 34 * ramp, 44, gone) : 68 + 62 * panic + 24 * hunt + 30 * (taken ? sm(T_POP, T_SNAP, t) : 0),
     heartAmt: playing ? Math.max(hunt, 0.95 * hush, 0.5 * sm(T_TWITCH, T_BURST + 0.3, t) * (t < T_TRIP ? 1 : 0), taken ? Math.max(sm(T_HANG, T_SNAP, t) * (1 - sm(T_SNAP, T_SNAP + 0.2, t)), sm(T_IN, T_IN + 1, t) * (0.6 + 0.4 * ramp) * (1 - sm(tsto(T_BLACK, -0.5), T_BLACK, t))) : 0) : 0,
     panic, breathAmt: playing && char.visible && t < endT() - 0.1 ? Math.max(0.25 * sm(T_TWITCH, T_BURST, t), panic) * (1 - 0.45 * (FACE.speak || 0)) * (1 - underW) * (1 - hush) * (taken && t >= T_BLACK ? 0 : 1) * (1 - 0.5 * calm) : 0,
-    flesh: inside && playing ? hk * sm(T_IN, T_IN + 0.8, t) * (0.35 + 0.65 * Math.max(gutS.clench, sm(T_SQUEEZE - 0.4, T_SQUEEZE + 0.2, t) * (1 - sm(T_SPHINCTER, T_FALL, t)))) * (1 - 0.6 * sm(T_BLACK, T_BONES, t)) : 0, crush: inside && playing ? hk * Math.max(gutS.crush, 0.6 * gulSq(t)) : 0,
+    flesh: inside && playing ? hk * sm(T_IN, T_IN + 0.8, t) * (0.35 + 0.65 * Math.max(gutS.clench, sm(T_SQUEEZE - 0.4, T_SQUEEZE + 0.2, t) * (1 - sm(T_SPHINCTER, T_FALL, t)))) * (1 - 0.6 * sm(T_BLACK, T_BONES, t)) : 0, crush: inside && playing ? hk * Math.max(gutS.crush * (STOWAVE ? 0.5 : 1), 0.6 * gulSq(t), stowAudio(t)) : 0,
     acid: inside && playing ? Math.max(0.12 * sm(T_SPLASH, tsto(T_SPLASH, 0.4), t), sm(tsto(T_RISE, -0.2), T_STILL, t)) * (1 - 0.55 * sm(T_BLACK, T_BONES, t)) : 0, tension: inside ? ramp * (1 - gone) : 0, strain: inside ? stoTremorAt(t)[2] : 0, strainHz: stoTremorAt(t)[3],
     muffle: taken ? underW * (1 - sm(T_BLACK + 0.3, T_BONES + 0.3, t)) : 0,
     // inside the creature it is dull and boomy; its heart is under everything once it has her (faint from under the ground while it hunts), from the stomach's side
