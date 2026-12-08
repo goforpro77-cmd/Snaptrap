@@ -1622,6 +1622,5 @@ motion_sheets also takes `--live flash|section` (the viewer's own live X-ray on 
   the strands are drawn (later passes rebuild her proxy at the same t), so a rope foot drawn 1 mm clear was 6-9 mm into her by the end of the
   frame. strand_check 19.6-50.9 (30 fps): worst 6.3 mm, 62 frames in her -> 1.8 mm, 4 frames.
 * **Open.** The 58.70-58.73 hand / thumb clip (up to 18 mm into the clenching wall, the wave's fit, 12a4) and the 63.5 L1 tentacle step (clip_check
-  detailed) are unchanged from v36. clip_check detailed (tight) reads tentacles vs wall 2 steps (v36 1): the new one is a single 0.05 s step of
-  tentacle B, one ring 12.5 mm into the wall at 63.75 inside the unchanged acid section. The tentacles yield to the lens (`tnPushLens`), so the new
-  lenses at 59-62.35 change their history; it shows only when walked from 19.3, not from 58.
+  detailed) are unchanged from v36. clip_check detailed (tight): her bad steps 3, tentacles vs wall 1, as v36 (the tentacles yield to the
+  lens, `tnPushLens`, so their wall steps move with the edit: an earlier version of the ring-hit lens gave a second one, B at 63.75).
