@@ -8,6 +8,7 @@ const post = new THREE.ShaderMaterial({
     cNear: { value: cam.near }, cFar: { value: cam.far }, exposure: { value: S.exposure }, edges: { value: 1 }, mode: { value: 0 },
     fade: { value: 1 }, flash: { value: 0 }, edgeFar: { value: 30 }, vigAmt: { value: 0.45 }, style: { value: 0 }, time: { value: 0 }, shock: { value: 0 }, pulseU: { value: 0 }, invert: { value: 0 },
     ps1Levels: { value: 31 }, ps1Dith: { value: 1 }, vhsMo: { value: 1 }, trackU: { value: 0 }, trackY: { value: 0.08 }, tearU: { value: 0 }, tearY: { value: 0.5 },
+    gutG: { value: new THREE.Vector4(0, 0, 0, 0) }, gutSh: { value: new THREE.Color(0) },   // round 15: the gut's grade (12d1 gutLookFrame; x 0 = off)
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `
@@ -15,7 +16,21 @@ const post = new THREE.ShaderMaterial({
     uniform vec2 res; uniform vec3 cDark; uniform vec3 cLight;
     uniform float cNear; uniform float cFar; uniform float exposure; uniform float edges; uniform float mode;
     uniform float fade; uniform float flash; uniform float edgeFar; uniform float vigAmt; uniform float style; uniform float time; uniform float shock; uniform float pulseU; uniform float invert; uniform float ps1Levels; uniform float ps1Dith; uniform float vhsMo; uniform float tearU; uniform float tearY; uniform float trackU; uniform float trackY;
+    uniform vec4 gutG; uniform vec3 gutSh;
     varying vec2 vUv;
+    // round 15 (12d1): inside the gut, the shadows crushed toward black, the hot magentas pulled to crimson / oxblood, a per-look tint
+    // (w: 0 none, 1 cold bioluminescent, 2 the 80s gel's green shadows and amber tops), a faint coloured floor
+    vec3 gutGrade(vec3 c){
+      float l = dot(c, vec3(0.299, 0.587, 0.114));
+      vec3 g = c * pow(clamp(l / 0.32, 0.0, 1.0), gutG.y);
+      float mg = clamp(2.0 * (min(g.r, g.b) - g.g), 0.0, 1.0);
+      g.b = mix(g.b, 0.55 * g.b + 0.15 * g.g, gutG.z * mg); g.r = mix(g.r, g.r * 1.06, gutG.z * mg);
+      float lg = dot(g, vec3(0.299, 0.587, 0.114));
+      if (gutG.w > 0.5 && gutG.w < 1.5) g = mix(g, g * vec3(0.75, 1.0, 1.12), 0.6);
+      else if (gutG.w > 1.5) g *= mix(vec3(0.8, 1.08, 0.7), vec3(1.12, 0.98, 0.72), smoothstep(0.15, 0.7, lg));
+      g += gutSh * (1.0 - smoothstep(0.0, 0.4, lg));
+      return mix(c, clamp(g, 0.0, 1.0), gutG.x);
+    }
     float bayer2(vec2 a){ a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
     float bayer4(vec2 a){ return bayer2(0.5 * a) * 0.25 + bayer2(a); }
     float bayer8(vec2 a){ return bayer4(0.5 * a) * 0.25 + bayer2(a); }
@@ -175,6 +190,7 @@ const post = new THREE.ShaderMaterial({
         if (o.a > 0.5) col = paper;
         col += (ign(gl_FragCoord.xy) - 0.5) * 0.05;
       }
+      if (gutG.x > 0.001 && (style < 2.5 || style > 10.5)) col = gutGrade(col);
       col = col * fade + flash;
       if (invert > 0.0) { float k = invert * 0.55; col = mix(col, (col - 0.5) * 1.35 + 0.5 + vec3(0.07, 0.0, -0.03), k); }   // impact: contrast + warmth, no hue flip
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);

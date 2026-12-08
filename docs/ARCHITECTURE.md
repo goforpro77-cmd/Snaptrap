@@ -1656,3 +1656,41 @@ limiter. Pictures are untouched (still_ab: pixel-identical to v36, both model se
 * **Tools:** `tools/audio_render.js` (record a play-through with drawing off, render each option to WAV, peak/RMS report:
   docs/audio/r15/), `tools/audio_sheet.py` (level + spectrogram on scene time, anchors marked); seek_test env `SNAPTRAP_GUTSOUND`.
 * **Found:** v36 (classic) clips at the slam (+7.3 dBFS at 38.6 s scene, ~2600 samples at full scale); every new option peaks at -1.5 dBFS.
+## Round 15 (session "pol15m"): the gut's look, materials and light (12d1_gut_look.js)
+**Toggle** `GUTLOOK` (localStorage `snaptrap-gutlook` = `wet`, the default, | `classic` (v36 exactly: the materials are not patched and
+`gutLookFrame` returns at once) | `lamp` | `biolum` | `gel`; page button "Gut look", a reload; it cycles through the five). Tools: motion_sheets /
+flash_check / frame_profile take `--gutlook`, seek_test / xray_live_check the env `SNAPTRAP_GUTLOOK`. Debug: `__st.dbg.look` = { GUTLOOK, GLM, GLU, GL_MODES, glDark }.
+* **Diagnosis (v36):** the interior was one magenta soup because every fill was magenta and flat. The VHS gel rim, a directional light, lit
+  the walls through themselves. The flesh's hemisphere ambient was pink. Her lamp (`gutLight`) was the gel magenta. The pit's orange
+  `pitGlow` and the camp lantern (`lampLight`, 9 m reach, up on the surface) lit the throat's funnel through the earth. On top of that, the fleshify rim and slime emissive
+  filled the creases, and the VHS post saturates x1.3.
+* **The patch** (`glPatch`): it wraps the composed onBeforeCompile of `gutMat`, `stomachMat`, `collarMat`, `bulbMat`, `tentMat` and the funnel
+  (as 07e / 15b do; 15b's X-ray and the PS1 snap chain over it; cache key `|gl`). The code goes in just before `<aomap_fragment>` (after
+  the lights) and is lerped by `uGLk`. `uGLk` is 0 before T_IN, so the feelers and the funnel seen from outside are unchanged. It does this:
+  - scales the old emissive (rim, slime, deep glow) down;
+  - darkens the indirect fill and tints it oxblood;
+  - deepens the albedo;
+  - crushes the creases: a power of the fold-shading vertex colour, so 12a4 / 12a5's darker ring bands read as dense dark muscle for free;
+  - breaks up Phong's highlight with the lining's own paint, sampled at another scale;
+  - adds a mucus sheen from her lamp: a film lobe plus beaded glints, with fresnel;
+  - casts her lamp as a beam (`uGLlampD`, from the lamp's lens axis): `beam` of its diffuse is drawn here through a cone, and Phong's
+    point light keeps the rest;
+  - adds a red subsurface glow at the terminator and where a wall is lit from behind;
+  - with a vein texture, adds the veins' own glow.
+* **Per frame** (`gutLookFrame(t, xrMode)`, called by 17_game right after `xrayFrame`), all pure in t; the lights' colours are rebuilt from the
+  style's base every frame, and 07e's victim red is re-applied:
+  - her lamp warm white, its diffuse held down (`lampK`) while its sheen stays bright (`specK`);
+  - the lamp's falloff decay 2;
+  - the chamber light a muted red, the acid's up-light bile green;
+  - the pool's colour and emissive set per look;
+  - the lantern off inside, `pitGlow` cut, the VHS rim gel shifted off magenta and dimmed;
+  - `fleshU.uSlime` scaled down;
+  - the post's `gutG` / `gutSh` set (15_post `gutGrade`: crushed shadows, magenta pulled to crimson, a per-look tint, colour and VHS styles only).
+  
+  `glDark(t)` gives the beats of real dark: the choke's hold, the relief, the stomach's quiet (STAB+0.9 to CLENCH) and going under (STILL to BLACK).
+  Each ramps over at least 0.35 s, so no 1-frame black. In them the fill drops and the veins' glow rises. In the X-ray views (`xrMode` > 0)
+  the fill and the room light come back, so the cutaways from the earth stay readable.
+* **The options:**
+  - `lamp`: no fill; her lamp follows her into the stomach as its only light.
+  - `biolum`: walls near black, cyan-green veins with the heartbeat, a toxic acid.
+  - `gel`: an amber key, a green fill, a heavy gloss, green-shadow / amber-top grade.

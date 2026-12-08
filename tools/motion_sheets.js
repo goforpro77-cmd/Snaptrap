@@ -6,7 +6,7 @@
      side      a fixed lens --dist m off her left side (or --az deg round her), aimed at her hips, rendered BARE: only her (and the lights),
                no walls, no post, so limbs inside the creature can be read; a 10 cm grid on her floor plane for slides
    usage: node tools/motion_sheets.js --html snaptrap.html --out DIR --win "9.3,9.9" [--win ...] [--cams directed,follow,side,xsec] [--models ps1]
-                                      [--size 400x250] [--cols 6] [--az 90] [--dist 2.4] [--prefix m] [--every 2] [--shots story|classic] [--xray on|off] [--nobark on] [--bare off] [--walls gpu|cpu] [--live flash|section] [--gulwave waves|classic]
+                                      [--size 400x250] [--cols 6] [--az 90] [--dist 2.4] [--prefix m] [--every 2] [--shots story|classic] [--xray on|off] [--nobark on] [--bare off] [--walls gpu|cpu] [--live flash|section] [--gulwave waves|classic] [--gutlook wet|classic|lamp|biolum|gel]
    writes DIR/<prefix>_<cam>_<t0>-<t1>.png */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
@@ -25,6 +25,7 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--win') wins.push(a[++i].spli
   if (opt.stowave) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-stowave', m); } catch (e) {} }, opt.stowave);   // (--stowave waves|classic: round 13)
   if (opt.gulwave) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-gulwave', m); } catch (e) {} }, opt.gulwave);   // (--gulwave waves|classic: round 14, the gullet)
   if (opt.gulsquash) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-gulsquash', m); } catch (e) {} }, opt.gulsquash);   // (--gulsquash on|off: round 14b, her squash under the gullet's rings, 12a6)
+  if (opt.gutlook) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-gutlook', m); } catch (e) {} }, opt.gutlook);   // (--gutlook wet|classic|lamp|biolum|gel: round 15, 12d1)
   if (opt.shots) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-shots', m); } catch (e) {} }, opt.shots);   // (--shots story|classic, 14_camera)
   if (opt.walls) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-walls', m); } catch (e) {} }, opt.walls);   // (--walls gpu|cpu: round 11, 12e)
   if (opt.xray) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-xray', m); } catch (e) {} }, opt.xray);   // (--xray on|off, 15b)
