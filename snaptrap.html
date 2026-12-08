@@ -11038,7 +11038,9 @@ function stoWaveApply(t, near) {
     let rn = r - q * Math.max(0, r - tg);
     if (qx > 0) rn = Math.min(rn, r - qx * Math.max(0, r - Math.max(0.03, hh)));   // (shut, but never through her)
     if (rn >= r - 1e-5) continue;
-    const k = rn / r; WS[o] = cx + dX * al + vx * k; WS[o + 1] = cy + dY * al + vy * k; WS[o + 2] = cz + dZ * al + vz * k; moved++;
+    const k = rn / r, nx = cx + dX * al + vx * k, ny = cy + dY * al + vy * k, nz = cz + dZ * al + vz * k;
+    if (lens) { const d1 = hyp3(nx - cp.x, ny - cp.y, nz - cp.z); if (d1 < 0.45 && d1 < hyp3(x - cp.x, y - cp.y, z - cp.z)) continue; }   // (never in toward the lens: it closed to 4 cm of it in the finale)
+    WS[o] = nx; WS[o + 1] = ny; WS[o + 2] = nz; moved++;
     if (STW.her) { _stwP.set(WS[o], WS[o + 1], WS[o + 2]); if (bodySD(_stwP.x, _stwP.y, _stwP.z) < STW_GAP * 0.9) { bodyPushOut(_stwP, STW_GAP * 0.9); WS[o] = _stwP.x; WS[o + 1] = _stwP.y; WS[o + 2] = _stwP.z; } }   // (a corner of her the bearings missed)
   }
   STW.n = moved;
