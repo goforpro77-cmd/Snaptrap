@@ -1595,3 +1595,31 @@ motion_sheets also takes `--live flash|section` (the viewer's own live X-ray on 
   takes the section shader and has its own cap (it stood whole round a gullet cut below it), and the throat's additive glow disc is hidden
   in section (it read as a floor). Sheets: docs/img/r14/wall/.
 * **Not done:** the GPU wall (Walls: GPU, 12e) does not get the rings.
+
+## Round 14b (session "gul14s"): her silhouette squeezed under each gullet ring (12a6_gul_squash.js)
+
+* **What.** Where a 12a5 ring sits on her, her whole cross-section is squeezed toward the gullet's centre line (up to `GSQ_IN` 30% of her
+  distance from it at full depth), and just outside the band she bulges out (`GSQ_OUT` 8%). It is one radial factor per place along the tube,
+  k(s): the same for every part of her there (body, clothes, gear, tail, hair, braids, both model sets). No part of her is shaped on its own.
+* **The map** (`gsqRing`, GLSL twin `gsqMap`): per ring, its centre, tangent T and curvature vector K on the centre line (`gsqAt(t)`, memoised).
+  For a point p: a = (p - c).T; the arc length past the ring's middle is s = a / (1 - q.K) (q the offset from the quadratic centre line: the coil
+  bends at R ~ 1 m); r is the part of p's offset from c(s) across the tangent T + sK; p' = p + (k(s) - 1) r. k uses 12a5's own profile
+  (`gulwProf`: flat top, smootherstep shoulders, the leading side longer) and bulge (`gulwBulgeProf`, cut off past 2.3 half-widths), gated as
+  12a gulPass gates the wall's ring (not on the throat's weld nor the cardia's mouth), the depth faded by gulPass's `gwF`. Rings apply one after
+  another. Normals: the map's Jacobian, n' = T (n.T - k'(n.r)/k) + n_perp / k, so the pinch lights.
+* **Where it runs.** A vertex stage after `skinning_vertex` on every material under `char` (cmat's cache), hooked before 15_post's setSnap
+  wraps them (it keeps the hook it finds as its base). World space; the displacement goes back through the model matrix's rotation and
+  uniform scale. Uniforms `GSQU`, set per frame by `gsqFrame` (17_game, before the scene passes) for `GSQ_T`, the time `applyPose` last
+  posed her for.
+* **Her proxy follows** (11b `updateBodyProxy` → `gsqCaps`): capsule ends mapped; radius = base x the largest k of the axis within
+  `GSQ_CW` (half) a radius along it, plus how far the mapped axis bows off the straight line between the mapped ends. So the mapped body
+  stays inside, and the wall's wrap, the lobes, tentacles and strands see the squeezed shape (`BP.rb` keeps the unsquashed radii; `BP.r0`
+  is still the calibrated ones). 12b's body track maps its capsule ends at each sample time.
+* **Braids** (11a `braidPrep`): they run against her UNSQUASHED proxy (`GSQ_RAW`), and the map then carries them with the rest of her, as one
+  shape. Against the squashed proxy they were squashed twice and ended up in the bulge zone, through the wall (25.8 s, -21 mm). `applyPose`
+  rebuilds the squashed proxy after her secondary motion (`BP.raw`).
+* **Checks.** `window.__clip.squash(P)` maps CPU-skinned vertices (`gsqWarpArray`); clip_check applies it and its dump shows `p0` / `sdP0`
+  (unsquashed). Tools take `--gulsquash on|off` (seek_test: env `SNAPTRAP_GULSQUASH`).
+* **Toggle.** localStorage `snaptrap-gulsquash` = on (default) | off, page button "Squash: on/off" (reload). Off under gulwave=classic, outside the
+  gullet, and when no ring is on her (k = 1). Pure in t.
+* **Not squeezed:** the outline styles' normal pass (a scene-wide override material) and her shadow-map depth.
