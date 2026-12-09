@@ -1629,7 +1629,11 @@ motion_sheets also takes `--live flash|section` (the viewer's own live X-ray on 
   (unsquashed). Tools take `--gulsquash on|off` (seek_test: env `SNAPTRAP_GULSQUASH`).
 * **Toggle.** localStorage `snaptrap-gulsquash` = on (default) | off, page button "Squash: on/off" (reload). Off under gulwave=classic, outside the
   gullet, and when no ring is on her (k = 1). Pure in t.
-* **Not squeezed:** the outline styles' normal pass (a scene-wide override material) and her shadow-map depth.
+* **Outline and shadow (round 14b3).** The outline styles' normal pass draws the scene with one override material (`normalMat`), so while a
+  ring is on her `gsqNormalPass` (12a6, called from 17_game) draws it with her hidden, then her meshes alone (a lent children list, no
+  reparenting) with `GSQ_NM`, a MeshNormalMaterial carrying the same stage, over the first draw's depth. 15_post's setSnap wraps `GSQ_NM`
+  like `normalMat` (vertex snap, no PS1 world look). The lantern's point-light shadow takes `GSQ_DM` (a MeshDistanceMaterial with the stage)
+  as each of her meshes' `customDistanceMaterial`. No ring on her: the one-draw normal pass as before.
 * **Cost, round 14b2** (0.50, frame_profile win 5, two runs each, headless, noisy): gullet windows 20-50 mean p50 +5%, p95 +3%; whole
   film p50 11.35 vs 10.9 ms (+4%). Before the per-time capsule cache (`GSQ_CC`: applyPose rebuilds the proxy twice a frame, `gsqCapR` is
   0.4-0.7 ms a call) and 8 x one-per-radius sampling it was about +20% in the gullet.
