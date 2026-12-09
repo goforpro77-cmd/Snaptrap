@@ -11503,7 +11503,7 @@ try { _gulReady = true; } catch (e) {}   // (gul14h's 10_pose declares it: herM 
      or after T_FALL), and localStorage `snaptrap-gulsquash` = "off" (A/B; default on). Pure in t (seek-safe).
    * Her outline (the styles' normal pass, gsqNormalPass) and her lantern shadow (GSQ_DM) pinch too (round 14b3). */
 const GSQ_ON = GULWAVE && (() => { try { return localStorage.getItem("snaptrap-gulsquash") !== "off"; } catch (e) { return true; } })();
-const GSQ_IN = 0.50, GSQ_OUT = 0.08, GSQ_BW = 1.4, GSQ_CW = 1.0;   // squeeze at full depth (share of her distance from the axis), the bulge outside the band, her band's width (x the ring's), the proxy's look-around (radii)
+const GSQ_IN = 0.34, GSQ_OUT = 0.11, GSQ_BW = 1.6, GSQ_CW = 1.0;   // squeeze at full depth (share of her distance from the axis), the bulge outside the band, her band's width (x the ring's), the proxy's look-around (radii)
 const GSQ = { t: NaN, n: 0, C: new Float64Array(GULW_MAXR * 3), T: new Float64Array(GULW_MAXR * 3), K: new Float64Array(GULW_MAXR * 3), P: new Float64Array(GULW_MAXR * 4) };
 const GSQU = { uGsqN: { value: 0 }, uGsqC: { value: Array.from({ length: GULW_MAXR }, () => new V()) }, uGsqT: { value: Array.from({ length: GULW_MAXR }, () => new V(0, 1, 0)) },
   uGsqK: { value: Array.from({ length: GULW_MAXR }, () => new V()) }, uGsqP: { value: Array.from({ length: GULW_MAXR }, () => new THREE.Vector4(0, 0.3, 0, 0)) },
@@ -11527,7 +11527,7 @@ function gsqAt(t) {
 function gsqK(i, s) {
   const P = GSQ.P, m = P[i * 4], w = P[i * 4 + 1], d = P[i * 4 + 2], mv = m + s, L = GUL_LEN;
   const gate = sm(0.08, 0.4, mv) * (1 - sm(L - 0.6, L - 0.25, mv)); if (gate <= 0) return 1;
-  const a = Math.abs(s) / (w * (s > 0 ? 1.15 : 0.9)), pr = a <= 0.33 ? 1 : a >= 1 ? 0 : 1 - sst((a - 0.33) / 0.67);
+  const a = Math.abs(s) / (w * (s > 0 ? 1.15 : 0.9)), pr = a >= 1 ? 0 : 1 - sst(a);   // (round 16: a rounded dip, no flat-bottomed cinch: flesh giving, not a band drawn tight)
   const e = Math.abs(s) / w - 1.3, bg = Math.exp(-e * e / 0.18) * (1 - sm(1.9, 2.3, Math.abs(s) / w));
   return 1 + d * gate * (-GSQ_IN * pr + GSQ_OUT * bg * (1 - pr));
 }
@@ -11601,7 +11601,7 @@ float gsqSm(float a, float b, float x) { float u = clamp((x - a) / (b - a), 0.0,
 float gsqSst(float u) { u = clamp(u, 0.0, 1.0); return u * u * u * (u * (u * 6.0 - 15.0) + 10.0); }
 float gsqK(vec4 P, float s) {
   float mv = P.x + s, L = uGsqA.z, gate = gsqSm(0.08, 0.4, mv) * (1.0 - gsqSm(L - 0.6, L - 0.25, mv));
-  float a = abs(s) / (P.y * (s > 0.0 ? 1.15 : 0.9)), pr = a <= 0.33 ? 1.0 : a >= 1.0 ? 0.0 : 1.0 - gsqSst((a - 0.33) / 0.67);
+  float a = abs(s) / (P.y * (s > 0.0 ? 1.15 : 0.9)), pr = a >= 1.0 ? 0.0 : 1.0 - gsqSst(a);
   float e = abs(s) / P.y - 1.3, bg = exp(-e * e / 0.18) * (1.0 - gsqSm(1.9, 2.3, abs(s) / P.y));
   return 1.0 + P.z * gate * (-uGsqA.x * pr + uGsqA.y * bg * (1.0 - pr));
 }
