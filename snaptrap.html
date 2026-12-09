@@ -11496,14 +11496,14 @@ try { _gulReady = true; } catch (e) {}   // (gul14h's 10_pose declares it: herM 
      Normals: the map's Jacobian (radial scale k, its slope k' along the tube): n' = T (n.T - k' (n.r) / k) + n_perp / k, so the pinch lights.
    * Where: a vertex stage on every material of hers (cmat's cache: both model sets; 08_character), after skinning, in world space; the uniforms
      GSQU are set per frame from the pose's time (gsqFrame, 17_game). The JS twin gsqWarp is the same map on the CPU (clip_check through
-     window.__clip.squash), and gsqCaps shrinks her proxy capsules (11b updateBodyProxy: the ends mapped, the radius by the largest k within
-     half a radius of the axis along it, plus the bend of the mapped axis), so the wall's wrap, the tentacles, strands and lobes see the same
+     window.__clip.squash), and gsqCaps maps her proxy capsules (11b updateBodyProxy: the ends mapped; a capsule a ring touches gets the
+     radius of its mapped surface about the mapped axis, gsqCapR), so the wall's wrap, the tentacles, strands and lobes see the same
      squeezed shape. 12b's body track maps its capsule ends too.
    * Off: no ring on her (k = 1 beyond 2.3 half-widths), gulwave=classic (no rings), outside the gullet (the gate; no rings before T_GULP + 0.3
      or after T_FALL), and localStorage `snaptrap-gulsquash` = "off" (A/B; default on). Pure in t (seek-safe).
    * Not squeezed: the outline styles' normal pass (17_game overrideMaterial; the default PS1 style draws none) and her shadow map depth. */
 const GSQ_ON = GULWAVE && (() => { try { return localStorage.getItem("snaptrap-gulsquash") !== "off"; } catch (e) { return true; } })();
-const GSQ_IN = 0.30, GSQ_OUT = 0.08, GSQ_CW = 0.5;   // squeeze at full depth (share of her distance from the axis), the bulge outside the band, the proxy's look-around (radii)
+const GSQ_IN = 0.50, GSQ_OUT = 0.08, GSQ_BW = 1.4, GSQ_CW = 1.0;   // squeeze at full depth (share of her distance from the axis), the bulge outside the band, her band's width (x the ring's), the proxy's look-around (radii)
 const GSQ = { t: NaN, n: 0, C: new Float64Array(GULW_MAXR * 3), T: new Float64Array(GULW_MAXR * 3), K: new Float64Array(GULW_MAXR * 3), P: new Float64Array(GULW_MAXR * 4) };
 const GSQU = { uGsqN: { value: 0 }, uGsqC: { value: Array.from({ length: GULW_MAXR }, () => new V()) }, uGsqT: { value: Array.from({ length: GULW_MAXR }, () => new V(0, 1, 0)) },
   uGsqK: { value: Array.from({ length: GULW_MAXR }, () => new V()) }, uGsqP: { value: Array.from({ length: GULW_MAXR }, () => new THREE.Vector4(0, 0.3, 0, 0)) },
@@ -11520,7 +11520,7 @@ function gsqAt(t) {
     const ik = 1 / ((ub - ua) * GUL_LEN);
     GSQ.C[n * 3] = c.x; GSQ.C[n * 3 + 1] = c.y; GSQ.C[n * 3 + 2] = c.z; GSQ.T[n * 3] = T.x; GSQ.T[n * 3 + 1] = T.y; GSQ.T[n * 3 + 2] = T.z;
     GSQ.K[n * 3] = (_gqB.x - _gqA.x) * ik; GSQ.K[n * 3 + 1] = (_gqB.y - _gqA.y) * ik; GSQ.K[n * 3 + 2] = (_gqB.z - _gqA.z) * ik;
-    GSQ.P[n * 4] = g.m; GSQ.P[n * 4 + 1] = g.width; GSQ.P[n * 4 + 2] = d; GSQ.P[n * 4 + 3] = 0; GSQ.n = n + 1; }
+    GSQ.P[n * 4] = g.m; GSQ.P[n * 4 + 1] = g.width * GSQ_BW; GSQ.P[n * 4 + 2] = d * (2 - d); GSQ.P[n * 4 + 3] = 0; GSQ.n = n + 1; }   // (her band wider than the wall's ring; the depth eased toward full)
   return GSQ;
 }
 /* one ring's radial factor at s (metres along the tube past its middle) */
@@ -11553,19 +11553,37 @@ function gsqWarpArray(P, t) { gsqAt(t); if (!GSQ.n) return 0; let mv = 0;
 /* her proxy capsules at scene time t: ends mapped; radius (from R0) scaled by the largest k of the axis within GSQ_CW radii along it, plus how far
    the mapped axis bows off the straight line between the mapped ends (so every mapped vertex stays inside: the wall's wrap never goes through her) */
 const _gsE = new Float64Array(3), _gsF = new Float64Array(3), _gsM = new Float64Array(3);
+/* a touched capsule's radius after the map: the farthest of its mapped surface (rings of GSQ_NA points every radius along it, and its
+   two end caps' poles) from the mapped axis segment (_gsE.._gsF), plus a little for the chords between samples. The map is smooth and
+   keeps her parts' order round the axis, so the mapped surface bounds the mapped inside: every vertex the capsule covered stays covered. */
+const GSQ_NA = 8, _gsU = new V(), _gsV = new V(), _gsW = new V();
+function gsqCapR(ax, ay, az, bx, by, bz, r) {
+  _gsW.set(bx - ax, by - ay, bz - az); const L = _gsW.length(); if (L > 1e-6) _gsW.multiplyScalar(1 / L); else _gsW.set(0, 1, 0);
+  _gsU.set(1, 0, 0); if (Math.abs(_gsW.x) > 0.9) _gsU.set(0, 1, 0); _gsU.cross(_gsW).normalize(); _gsV.crossVectors(_gsW, _gsU);
+  const ex = _gsE[0], ey = _gsE[1], ez = _gsE[2], dx = _gsF[0] - ex, dy = _gsF[1] - ey, dz = _gsF[2] - ez, dd = dx * dx + dy * dy + dz * dz || 1e-12;
+  let R = 0; const far = (x, y, z) => { gsqWarp(x, y, z, _gsM); const qx = _gsM[0] - ex, qy = _gsM[1] - ey, qz = _gsM[2] - ez, h = clamp((qx * dx + qy * dy + qz * dz) / dd, 0, 1);
+    const d = Math.hypot(qx - h * dx, qy - h * dy, qz - h * dz); if (d > R) R = d; };
+  const na = Math.max(1, Math.ceil(L / r));
+  for (let f = 0; f <= na; f++) { const u = f / na, cx = ax + (bx - ax) * u, cy = ay + (by - ay) * u, cz = az + (bz - az) * u;
+    for (let k = 0; k < GSQ_NA; k++) { const th = k / GSQ_NA * 2 * Math.PI, c = Math.cos(th) * r, sn = Math.sin(th) * r;
+      far(cx + _gsU.x * c + _gsV.x * sn, cy + _gsU.y * c + _gsV.y * sn, cz + _gsU.z * c + _gsV.z * sn); } }
+  far(ax - _gsW.x * r, ay - _gsW.y * r, az - _gsW.z * r); far(bx + _gsW.x * r, by + _gsW.y * r, bz + _gsW.z * r);
+  return R / Math.cos(Math.PI / GSQ_NA) + 0.002;
+}
+const GSQ_CC = { t: NaN, K: null, V: null };   // (per capsule at one time: its ends and base radius in, its mapped ends and radius out; applyPose rebuilds the proxy twice a frame)
 function gsqCaps(t, A, B, Rr, R0, n) {
   gsqAt(t); if (!GSQ.n) { if (Rr) for (let i = 0; i < n; i++) Rr[i] = R0[i]; return false; }
+  const C = GSQ_CC; if (Rr) { if (!C.K || C.K.length < n * 7) { C.K = new Float64Array(n * 7); C.V = new Float64Array(n * 7); C.t = NaN; } if (C.t !== t) { C.t = t; C.K.fill(NaN); } }
   for (let i = 0, o = 0; i < n; i++, o += 3) {
-    const ax = A[o], ay = A[o + 1], az = A[o + 2], bx = B[o], by = B[o + 1], bz = B[o + 2];
+    const ax = A[o], ay = A[o + 1], az = A[o + 2], bx = B[o], by = B[o + 1], bz = B[o + 2], q = i * 7;
+    if (Rr && C.K[q] === ax && C.K[q + 1] === ay && C.K[q + 2] === az && C.K[q + 3] === bx && C.K[q + 4] === by && C.K[q + 5] === bz && C.K[q + 6] === R0[i]) {
+      A[o] = C.V[q]; A[o + 1] = C.V[q + 1]; A[o + 2] = C.V[q + 2]; B[o] = C.V[q + 3]; B[o + 1] = C.V[q + 4]; B[o + 2] = C.V[q + 5]; Rr[i] = C.V[q + 6]; continue; }
     gsqWarp(ax, ay, az, _gsE); gsqWarp(bx, by, bz, _gsF);
-    if (Rr) { const r = R0[i]; let kk = 1, dev = 0;
-      for (let ri = 0; ri < GSQ.n; ri++) { let km = 0;
-        for (let f = 0; f <= 4; f++) { const u = f / 4; gsqRing(ri, ax + (bx - ax) * u, ay + (by - ay) * u, az + (bz - az) * u, _gsM); const s = _gsS;
-          for (const ds of [-GSQ_CW * r, 0, GSQ_CW * r]) km = Math.max(km, gsqK(ri, s + ds)); }
-        kk *= km; }
-      for (let f = 1; f <= 3; f++) { const u = f / 4; gsqWarp(ax + (bx - ax) * u, ay + (by - ay) * u, az + (bz - az) * u, _gsM);
-        dev = Math.max(dev, Math.hypot(_gsM[0] - (_gsE[0] + (_gsF[0] - _gsE[0]) * u), _gsM[1] - (_gsE[1] + (_gsF[1] - _gsE[1]) * u), _gsM[2] - (_gsE[2] + (_gsF[2] - _gsE[2]) * u))); }
-      Rr[i] = r * kk + dev; }
+    if (Rr) { const r = R0[i]; let hit = false;   // (does any ring touch this capsule? its axis samples' k within GSQ_CW radii along it)
+      for (let ri = 0; ri < GSQ.n && !hit; ri++) for (let f = 0; f <= 4 && !hit; f++) { const u = f / 4; gsqRing(ri, ax + (bx - ax) * u, ay + (by - ay) * u, az + (bz - az) * u, _gsM);
+        const s = _gsS; for (let e = -2; e <= 2; e++) if (gsqK(ri, s + e * 0.5 * GSQ_CW * r) !== 1) { hit = true; break; } }
+      Rr[i] = hit ? gsqCapR(ax, ay, az, bx, by, bz, r) : r;
+      C.K.set([ax, ay, az, bx, by, bz, r], q); C.V.set([_gsE[0], _gsE[1], _gsE[2], _gsF[0], _gsF[1], _gsF[2], Rr[i]], q); }
     A[o] = _gsE[0]; A[o + 1] = _gsE[1]; A[o + 2] = _gsE[2]; B[o] = _gsF[0]; B[o + 1] = _gsF[1]; B[o + 2] = _gsF[2];
   }
   return true;

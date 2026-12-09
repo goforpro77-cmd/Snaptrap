@@ -1598,8 +1598,10 @@ motion_sheets also takes `--live flash|section` (the viewer's own live X-ray on 
 
 ## Round 14b (session "gul14s"): her silhouette squeezed under each gullet ring (12a6_gul_squash.js)
 
-* **What.** Where a 12a5 ring sits on her, her whole cross-section is squeezed toward the gullet's centre line (up to `GSQ_IN` 30% of her
-  distance from it at full depth), and just outside the band she bulges out (`GSQ_OUT` 8%). It is one radial factor per place along the tube,
+* **What.** Where a 12a5 ring sits on her, her whole cross-section is squeezed toward the gullet's centre line (up to `GSQ_IN` 50% of her
+  distance from it at full depth; v37 shipped 30%), and just outside the band she bulges out (`GSQ_OUT` 8%). Her band is `GSQ_BW` 1.4x the
+  wall ring's half-width and the ring's depth is eased toward full, d(2 - d) (so a ring centred on her squeezes at 0.95-1.0), so it reads in
+  the directed camera at normal size (round 14b2). It is one radial factor per place along the tube,
   k(s): the same for every part of her there (body, clothes, gear, tail, hair, braids, both model sets). No part of her is shaped on its own.
 * **The map** (`gsqRing`, GLSL twin `gsqMap`): per ring, its centre, tangent T and curvature vector K on the centre line (`gsqAt(t)`, memoised).
   For a point p: a = (p - c).T; the arc length past the ring's middle is s = a / (1 - q.K) (q the offset from the quadratic centre line: the coil
@@ -1611,10 +1613,15 @@ motion_sheets also takes `--live flash|section` (the viewer's own live X-ray on 
   wraps them (it keeps the hook it finds as its base). World space; the displacement goes back through the model matrix's rotation and
   uniform scale. Uniforms `GSQU`, set per frame by `gsqFrame` (17_game, before the scene passes) for `GSQ_T`, the time `applyPose` last
   posed her for.
-* **Her proxy follows** (11b `updateBodyProxy` → `gsqCaps`): capsule ends mapped; radius = base x the largest k of the axis within
-  `GSQ_CW` (half) a radius along it, plus how far the mapped axis bows off the straight line between the mapped ends. So the mapped body
-  stays inside, and the wall's wrap, the lobes, tentacles and strands see the squeezed shape (`BP.rb` keeps the unsquashed radii; `BP.r0`
-  is still the calibrated ones). 12b's body track maps its capsule ends at each sample time.
+* **Her proxy follows** (11b `updateBodyProxy` → `gsqCaps`): capsule ends mapped. A capsule no ring touches (k = 1 at every axis sample
+  within `GSQ_CW` radii along it) keeps its radius; a touched one gets `gsqCapR`: the farthest of its mapped surface (rings of 10 points
+  every half radius along it, and the end poles) from the mapped axis segment, over cos(pi/10), + 2 mm. So the mapped body stays inside,
+  and the wall's wrap, the lobes, tentacles and strands see the squeezed shape (`BP.rb` keeps the unsquashed radii; `BP.r0` is still the
+  calibrated ones). 12b's body track maps its capsule ends at each sample time.
+  Round 14b2: the old radius (base x the largest k of the axis, plus the axis's bow) let fingers through at a deeper squeeze (0.45: detailed
+  -6.6 mm at 33.55, PS1 -8.2 at 30.5). The squeeze changes fast along the tube, and a hand far off the centre line is sheared against its
+  own capsule axis by k' x (its distance off the centre line) x (its radius), which the axis samples never see. An analytic shear bound
+  was far too loose near the cardia (radii +30 cm, the wall then pinned inside: PS1 -93 mm at 46.55); the surface samples are tight.
 * **Braids** (11a `braidPrep`): they run against her UNSQUASHED proxy (`GSQ_RAW`), and the map then carries them with the rest of her, as one
   shape. Against the squashed proxy they were squashed twice and ended up in the bulge zone, through the wall (25.8 s, -21 mm). `applyPose`
   rebuilds the squashed proxy after her secondary motion (`BP.raw`).
@@ -1623,7 +1630,10 @@ motion_sheets also takes `--live flash|section` (the viewer's own live X-ray on 
 * **Toggle.** localStorage `snaptrap-gulsquash` = on (default) | off, page button "Squash: on/off" (reload). Off under gulwave=classic, outside the
   gullet, and when no ring is on her (k = 1). Pure in t.
 * **Not squeezed:** the outline styles' normal pass (a scene-wide override material) and her shadow-map depth.
-* **Cost** (frame_profile, win 5, two runs each, headless, noisy): whole film p50 14.0 vs 13.5 ms (+4%); gullet windows 20-50 mean p50
+* **Cost, round 14b2** (0.50, frame_profile win 5, two runs each, headless, noisy): gullet windows 20-50 mean p50 +5%, p95 +3%; whole
+  film p50 11.35 vs 10.9 ms (+4%). Before the per-time capsule cache (`GSQ_CC`: applyPose rebuilds the proxy twice a frame, `gsqCapR` is
+  0.4-0.7 ms a call) and 8 x one-per-radius sampling it was about +20% in the gullet.
+* **Cost** (at 0.30, frame_profile, win 5, two runs each, headless, noisy): whole film p50 14.0 vs 13.5 ms (+4%); gullet windows 20-50 mean p50
   +6%, p95 +3.5%. The worst window is 30-35 (16.7 vs 13.5 ms, one off-run at 12.3 pulls it), where every ring is on her.
 ## Round 15 (session "pol15a"): the gut's sound, 19-70 s (03_audio.js; cue hooks in 17_game.js)
 **Option** `GUTSND` (localStorage `snaptrap-gutsound` = `full`, the default, | `dread` | `heavy` | `synth` | `classic` = v36's sound
