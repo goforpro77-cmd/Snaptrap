@@ -18,7 +18,7 @@
      squeezed shape. 12b's body track maps its capsule ends too.
    * Off: no ring on her (k = 1 beyond 2.3 half-widths), gulwave=classic (no rings), outside the gullet (the gate; no rings before T_GULP + 0.3
      or after T_FALL), and localStorage `snaptrap-gulsquash` = "off" (A/B; default on). Pure in t (seek-safe).
-   * Not squeezed: the outline styles' normal pass (17_game overrideMaterial; the default PS1 style draws none) and her shadow map depth. */
+   * Her outline (the styles' normal pass, gsqNormalPass) and her lantern shadow (GSQ_DM) pinch too (round 14b3). */
 const GSQ_ON = GULWAVE && (() => { try { return localStorage.getItem("snaptrap-gulsquash") !== "off"; } catch (e) { return true; } })();
 const GSQ_IN = 0.50, GSQ_OUT = 0.08, GSQ_BW = 1.4, GSQ_CW = 1.0;   // squeeze at full depth (share of her distance from the axis), the bulge outside the band, her band's width (x the ring's), the proxy's look-around (radii)
 const GSQ = { t: NaN, n: 0, C: new Float64Array(GULW_MAXR * 3), T: new Float64Array(GULW_MAXR * 3), K: new Float64Array(GULW_MAXR * 3), P: new Float64Array(GULW_MAXR * 4) };
@@ -161,5 +161,26 @@ if (GSQ_ON) {
     const base = m.onBeforeCompile, key0 = m.customProgramCacheKey(), lit = !m.isMeshBasicMaterial, phong = !!m.isMeshPhongMaterial;
     m.onBeforeCompile = (sh, r) => { if (base) base.call(m, sh, r); if (phong) sh.vertexShader = "#define USE_NORMAL_VARYING\n" + sh.vertexShader; gsqPatch(sh, lit); };
     m.customProgramCacheKey = () => key0 + "|gsq"; m.needsUpdate = true; } });
+}
+/* round 14b3: her outline and her shadow pinch too. The outline styles' normal pass draws the scene with one override material, so she is
+   drawn into it separately with GSQ_NM (17_game gsqNormalPass); the lantern's shadow (a point light: distance cube) takes GSQ_DM as each of her
+   meshes' customDistanceMaterial. Both carry the same stage as her own materials (skinning on: three drops it for unskinned meshes). */
+const GSQ_NM = GSQ_ON ? new THREE.MeshNormalMaterial({ side: THREE.DoubleSide, skinning: true }) : null, GSQ_DM = GSQ_ON ? new THREE.MeshDistanceMaterial({ skinning: true }) : null;
+if (GSQ_ON) {
+  GSQ_NM.onBeforeCompile = (sh) => { sh.vertexShader = "#define USE_NORMAL_VARYING\n" + sh.vertexShader; gsqPatch(sh, true); }; GSQ_NM.customProgramCacheKey = () => "gsqN";
+  GSQ_DM.onBeforeCompile = (sh) => gsqPatch(sh, false); GSQ_DM.customProgramCacheKey = () => "gsqD";
+  char.traverse((o) => { if (o.isMesh) o.customDistanceMaterial = GSQ_DM; });
+}
+const GSQ_NP = { scene: null, list: [] };
+/* the normal pass's second draw: her meshes alone (as they stand, nothing reparented: the scene only lends its children list), over the depth
+   of the first draw, which left her out. Returns false (nothing done) when no ring is on her: the one-draw pass then stands as before. */
+function gsqNormalPass(draw) {
+  if (!GSQ_ON || !(GSQU.uGsqN.value > 0) || !char.visible) return false;
+  const NP = GSQ_NP; if (!NP.scene) { NP.scene = new THREE.Scene(); NP.scene.autoUpdate = false; NP.scene.overrideMaterial = GSQ_NM; }
+  const L = NP.list; L.length = 0;
+  char.traverse((m) => { if (!m.isMesh) return; for (let q = m; q && q !== char; q = q.parent) if (!q.visible) return; L.push(m); });
+  char.visible = false; draw(); char.visible = true;
+  const ac = renderer.autoClear; renderer.autoClear = false; NP.scene.children = L; renderer.render(NP.scene, cam); NP.scene.children = []; renderer.autoClear = ac;
+  return true;
 }
 _gsqReady = true;   // (11b declares it: updateBodyProxy maps her capsules from here on)

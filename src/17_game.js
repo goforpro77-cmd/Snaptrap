@@ -394,7 +394,7 @@ function frameBody(now, force) {
     scene.overrideMaterial = normalMat; renderer.setClearColor(0x8080ff, 1); noOutline.visible = false;
     const xrVis = [gullet.visible, stomach.visible, xrCaps.map((c) => c.visible)]; if (xrMode) { gullet.visible = stomach.visible = false; for (const c of xrCaps) c.visible = false; }   // (the override material knows nothing of the cut: no outlines of the walls in an X-ray shot)
     const fogSave = scene.fog; scene.fog = null;
-    renderer.setRenderTarget(rtNormal); renderer.render(scene, cam);
+    renderer.setRenderTarget(rtNormal); if (!gsqNormalPass(() => renderer.render(scene, cam))) renderer.render(scene, cam);   // (14b3: her squash in the outline)
     scene.fog = fogSave; scene.overrideMaterial = null; noOutline.visible = true;
     if (xrMode) { gullet.visible = xrVis[0]; stomach.visible = xrVis[1]; xrCaps.forEach((c, i) => { c.visible = xrVis[2][i]; }); }
   }

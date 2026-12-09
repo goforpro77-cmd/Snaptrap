@@ -257,12 +257,12 @@ function setSnap(on) {
     if (!m.userData.snapBase) { const desc = Object.getOwnPropertyDescriptor(m, "onBeforeCompile");   // chainShader-style materials compose their own hook on assignment: don't wrap it twice
       const base = desc && desc.set ? () => {} : m.onBeforeCompile, key0 = m.customProgramCacheKey(); m.userData.snapBase = { base, key0 }; }
     const { base, key0 } = m.userData.snapBase;
-    const snap = on && !m.userData.noSnap, world = LOOK.ps1 && !m.userData.noPs1 && m !== normalMat;
+    const snap = on && !m.userData.noSnap, world = LOOK.ps1 && !m.userData.noPs1 && m !== normalMat && m !== GSQ_NM;
     m.onBeforeCompile = (sh, r) => { base.call(m, sh, r); ps1Shader(m, sh, snap, world); };
     m.customProgramCacheKey = () => key0 + (snap ? "|ps1" : "") + (world ? "|ps1w" : "");
     m.needsUpdate = true; };
   [scene, overlay].forEach((sc) => sc.traverse((o) => { if (o.material) [].concat(o.material).forEach(touch); }));
-  touch(normalMat);
+  touch(normalMat); if (GSQ_NM) touch(GSQ_NM);   // (14b3: her squashed outline pass, 12a6)
 }
 const clearCol = new THREE.Color(0x000000);
 function applyStyle(name) {
