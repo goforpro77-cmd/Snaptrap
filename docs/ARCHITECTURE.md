@@ -1630,5 +1630,8 @@ motion_sheets also takes `--live flash|section` (the viewer's own live X-ray on 
 * **Toggle.** localStorage `snaptrap-gulsquash` = on (default) | off, page button "Squash: on/off" (reload). Off under gulwave=classic, outside the
   gullet, and when no ring is on her (k = 1). Pure in t.
 * **Not squeezed:** the outline styles' normal pass (a scene-wide override material) and her shadow-map depth.
+* **Cost, round 14b2** (0.50, frame_profile win 5, two runs each, headless, noisy): gullet windows 20-50 mean p50 +5%, p95 +3%; whole
+  film p50 11.35 vs 10.9 ms (+4%). Before the per-time capsule cache (`GSQ_CC`: applyPose rebuilds the proxy twice a frame, `gsqCapR` is
+  0.4-0.7 ms a call) and 8 x one-per-radius sampling it was about +20% in the gullet.
 * **Cost** (at 0.30, frame_profile, win 5, two runs each, headless, noisy): whole film p50 14.0 vs 13.5 ms (+4%); gullet windows 20-50 mean p50
   +6%, p95 +3.5%. The worst window is 30-35 (16.7 vs 13.5 ms, one off-run at 12.3 pulls it), where every ring is on her.
