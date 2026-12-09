@@ -13,8 +13,8 @@
      Normals: the map's Jacobian (radial scale k, its slope k' along the tube): n' = T (n.T - k' (n.r) / k) + n_perp / k, so the pinch lights.
    * Where: a vertex stage on every material of hers (cmat's cache: both model sets; 08_character), after skinning, in world space; the uniforms
      GSQU are set per frame from the pose's time (gsqFrame, 17_game). The JS twin gsqWarp is the same map on the CPU (clip_check through
-     window.__clip.squash), and gsqCaps shrinks her proxy capsules (11b updateBodyProxy: the ends mapped, the radius by the largest k within
-     half a radius of the axis along it, plus the bend of the mapped axis), so the wall's wrap, the tentacles, strands and lobes see the same
+     window.__clip.squash), and gsqCaps maps her proxy capsules (11b updateBodyProxy: the ends mapped; a capsule a ring touches gets the
+     radius of its mapped surface about the mapped axis, gsqCapR), so the wall's wrap, the tentacles, strands and lobes see the same
      squeezed shape. 12b's body track maps its capsule ends too.
    * Off: no ring on her (k = 1 beyond 2.3 half-widths), gulwave=classic (no rings), outside the gullet (the gate; no rings before T_GULP + 0.3
      or after T_FALL), and localStorage `snaptrap-gulsquash` = "off" (A/B; default on). Pure in t (seek-safe).
