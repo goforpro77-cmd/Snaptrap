@@ -512,7 +512,10 @@ function gulletStages(P, t, o) {
     P.headX += 0.35 * bt * thr; P.squint = Math.max(P.squint, 0.9 * bt * thr); P.mouth = lerp(P.mouth, 0.35, 0.6 * bt * thr); P.spine += 0.12 * bt * thr;
     // and it FORCES her: while it is round her ribcage the torso is crushed in it (11_apply_pose sqS), held in the grip, harder on each bite
     const u = herM(t) - SQ_THR_M; P.sqS = Math.max(P.sqS || 0, SQ_MAX * thr * sm(0.06, 0.18, u) * (1 - sm(0.5, 0.62, u)) * (0.3 + 0.7 * Math.pow(bt, 1.3)));
-    const kk = Math.sin(t * 13); P.lHip = lerp(P.lHip, -0.4 + 0.35 * kk, thr); P.rHip = lerp(P.rHip, -0.4 - 0.35 * kk, thr); P.lKnee = lerp(P.lKnee, 0.5 + 0.5 * Math.max(0, kk), thr); P.rKnee = lerp(P.rKnee, 0.5 + 0.5 * Math.max(0, -kk), thr); }
+    // (round 16 bold gulp: her legs kick in bursts, a frantic scissor that comes and goes with her breath, bigger than the steady 2 Hz pedal:
+    //  the held moment stuck in the collar reads from below and in the section)
+    const kb = BOLD_GULP ? 0.5 + 0.5 * sm(-0.2, 0.4, afbm(t * 0.9, 133)) : 0, kk = Math.sin(BOLD_GULP ? t * 13 + 2.2 * afbm(t * 0.7, 134) : t * 13), ka = 0.35 + 0.17 * kb, kn = 0.5 + 0.3 * kb;
+    P.lHip = lerp(P.lHip, -0.4 + ka * kk, thr); P.rHip = lerp(P.rHip, -0.4 - ka * kk, thr); P.lKnee = lerp(P.lKnee, 0.5 + kn * Math.max(0, kk), thr); P.rKnee = lerp(P.rKnee, 0.5 + kn * Math.max(0, -kk), thr); }
   const pin = Math.max(o.vSh, o.cSh, o.chS * 0.8);                        // arms pinned to her sides, head driven down
   if (pin > 0) { P.lSh = [lerp(P.lSh[0], -0.12 + 0.05 * o.shk, pin), lerp(P.lSh[1], 0.04, pin)]; P.rSh = [lerp(P.rSh[0], -0.1 - 0.05 * o.shk, pin), lerp(P.rSh[1], -0.04, pin)];
     P.lEl = lerp(P.lEl, -0.35, pin); P.rEl = lerp(P.rEl, -0.3, pin); P.headX = lerp(P.headX, -0.4 + 0.45 * o.jo, pin); P.spine = lerp(P.spine, 0.05, pin); P.mouth = lerp(P.mouth, 0.25, pin); P.squint = Math.max(P.squint, 0.85 * pin); }

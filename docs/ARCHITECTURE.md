@@ -1747,3 +1747,22 @@ flash_check / frame_profile take `--gutlook`, seek_test / xray_live_check the en
   back up, so only she changes. The lamp's beam / diffuse / sheen ease in and out of the tube (`tw`) instead of switching at T_GULP / T_FALL.
   detailed) are unchanged from v36. clip_check detailed (tight): her bad steps 3, tentacles vs wall 1, as v36 (the tentacles yield to the
   lens, `tnPushLens`, so their wall steps move with the edit: an earlier version of the ring-hit lens gave a second one, B at 63.75).
+
+## Round 16 (session "b16t"): the swallow as one continuous pull, 17.6-25.5 s ("Gulp: bold / classic")
+`BOLD_GULP` (10_pose.js, localStorage `snaptrap-bold-gulp`; anything but "classic" is bold; the "Gulp" button in 00_page / 17_game reloads).
+Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s over 17.3-26 s: identical). The QA-locked 17.4 shot is untouched.
+- **Her haul (10_pose, Act III).** v38.2 teleported her hips from the lip (-0.64 m) to -2.1 m in 0.12 s at T_SNAP, hidden by the SNAP wide, a white flash,
+  `char.visible = false` for 0.2 s and a fade to black. Bold: one smoothstep from T_POV + 0.02 to T_IN - 0.3 to -2.1 m (she is below the shut lid,
+  hands and all, by T_SNAP), overlapped by a second 0.5 m ease (T_IN - 0.6 .. T_IN + 0.7) so she never stops before swallowPose's slide to the throat
+  takes over; she is kept 0.18 m inside the funnel's profile all the way down (the radius clamp goes to -2.4 m, not -1.6). She stays visible.
+  In the throat's hold her legs kick in bursts (afbm-gated, wider) instead of the steady 2 Hz pedal (gulletStages, `thr`).
+- **The snap (17_game).** Bold: no white flash, no inverted impact punch at T_SNAP, a smaller kick, no POV roll; the fade holds at the 0.58 the closing
+  crown left and rises to 0.9 by T_IN + 0.6 (no black). The tooth rows under the lens are hidden from T_POV - 0.1 (the lens is in the funnel then).
+- **The shots (14_camera `boldGulp`, last pass of storyList after cutEdit).** Drops "POV: the sky closes", "SNAP", "Inside: the jaws shut", "The throat
+  opens (from above)", "Down the gullet (trailing her)"; adds "Dragged down (one take)" (T_POV .. the 2nd bite: `bgTakeLens`, a pure path beside her in
+  profile, sinking with her and over her head as she slides on her back, within 0.36 m of the axis below -1.9 m because the drawn funnel chews in to
+  0.52 m there; at the gulp it tips over and dives after her, its up rolled to `away`), then cut on the throat's bites (`bgBite(i)`): "Stuck in the
+  throat (her face)" (classic, moved to bite 1), "The collar (section)" (bite 3, X-ray mode 2 side-on through the collar; without shot X-rays "It
+  takes her" keeps the slot), "From below: her legs kick" (bite 5, from the gullet's first bend with an X-ray cutaway cone, mode 1: the tube is shut
+  round her legs, without it the lens sees only wall), "Dragged under (held)" (bite 7, tubeShot held where she was: the collar works her down and
+  closes over her, 25.14-25.21, the same beat v38.2 had), then "The squeeze (behind her)" at its own time.

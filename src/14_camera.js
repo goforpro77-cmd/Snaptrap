@@ -225,9 +225,9 @@ function roomySide(m, reach = 1.6) {
     if (dmin > bd) { bd = dmin; best = dir; } }
   _sideCache.set(key, best); return best.clone();
 }
-const STORY_LOCKED = new Set(["Dragged under (from below)", "The collar (section)", "From below: her legs kick", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)"]);   // locked-off: no handheld drift (16c)
+const STORY_LOCKED = new Set(["Dragged down (one take)", "The collar (section)", "From below: her legs kick", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)"]);   // locked-off: no handheld drift (16c)
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
-const STORY_NEW = new Set(["Dragged under (from below)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)"]);
+const STORY_NEW = new Set(["Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)"]);
 function storyList(t, P) {
   const L = shotList(t, P), by = new Map(L.map((s) => [s[0], s])), her = P.hip.clone(), xr = XRAY_ON, out = L.slice();
   const drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out.splice(i, 1); };
@@ -274,38 +274,43 @@ function storyList(t, P) {
 /* ---- round 16 ("b16t"): the swallow as one continuous pull, 17.6-25.5 s (BOLD_GULP, 10_pose: localStorage snaptrap-bold-gulp; classic = v38.2).
    The QA-locked 17.4 shot ("The bite") and "Please (over the lip)" play as before. Then, instead of her POV of the sky, the SNAP wide from outside,
    a white flash, a black and a cut inside:
-     "Dragged under (from below)"   ONE take from T_POV to the throat's second bite: a lens low in the funnel across from her, looking up. She is
-                                    hauled down off the lip at us, a silhouette under the crown as it shuts over her, on down the narrowing
-                                    funnel onto the shut throat; when it parts the lens tips over and dives after her, looking down into the collar
+     "Dragged down (one take)"     ONE take from T_POV to the throat's second bite: a lens in the funnel beside her, level with her. She is
+                                    hauled down off the lip in profile under the crown as it shuts over her; the lens sinks with her and rises
+                                    over her head as she is dragged on her back down the narrowing funnel onto the shut throat (her face, never
+                                    along her legs); when it parts the lens tips over and dives after her, looking down into the collar
    then the throat's hold (nine bites, T_GULP .. T_SQUEEZE) broken into shots of different scale, cut on the bites (THR_P):
      "Stuck in the throat (her face)" (the classic shot, from the second bite) close over her face, her hands clawing up at the lens
      "The collar (section)"         X-ray, side-on, locked off: the collar clamped round her ribs, arms clawing above it, legs kicking below
      "From below: her legs kick"    from the gullet's first bend, looking straight up the throat's leg: her boots kicking at us, the collar over them
      "Dragged under (held)"         the lens stays above the collar where she was; it works her down through it and away from us
    and "The squeeze (behind her)" at its own time. Without shot X-rays the collar's slot keeps the classic "It takes her (trailing her)". ---- */
-const BG_NAMES = ["Dragged under (from below)", "The collar (section)", "From below: her legs kick", "Dragged under (held)"];
+const BG_NAMES = ["Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)"];
 const BG_DROP = ["Her eyes: the sky closes", "POV: the sky closes", "SNAP", "Inside: the jaws shut", "The throat opens (from above)", "Down the gullet (trailing her)", "From below: the throat ring"];
 const bgBite = (i) => T_GULP + 0.5 + i * THR_P - 0.02;                    // the throat's bites (as cutEdit keys them)
 function bgTakeLens(t, P) {
-  const her = P.hip, hd = headW(), dive = sm(T_GULP + 0.08, T_GULP + 0.7, t);
-  const L = PIT.clone().addScaledVector(away, -0.34).addScaledVector(side, 0.12).setY(-2.0)   // (0.36 m off the axis: the drawn funnel chews in to 0.52 m there, 18.95 / 20.3)
-    .lerp(PIT.clone().addScaledVector(away, 0.04).addScaledVector(side, 0.12).setY(-2.42), dive);
-  const look = lerp3(her.clone().add(up(0.15)), hd, 0.55 * (1 - dive)).add(up(0.12 * (1 - sm(T_SNAP, T_IN + 0.6, t))));   // (her face and reaching arms against the closing sky, then down onto her)
-  const uv = up(1).lerp(away, 0.85 * dive).normalize();                  // (looking down the throat the world's up is along the view: roll it to the slope)
+  const her = P.hip, hd = headW(), low = sm(T_SNAP - 0.1, T_IN + 0.3, t), dive = sm(T_GULP + 0.08, T_GULP + 0.7, t);
+  // beside her under the crown (a figure against the wall and the shutting petals), then up over her head as she is dragged on down the slope
+  // on her back, head up it: down onto her face, never along her legs (she slides feet first; from her feet the frame was her legs), and
+  // over and down the throat after her when it parts. Within 0.36 m of the axis below y -1.9 (the drawn funnel chews in to 0.52 m, 18.95 / 20.3)
+  const L = PIT.clone().addScaledVector(away, -0.1).addScaledVector(side, -0.72).setY(-0.8)   // (level with her: from lower down the frame's middle was her hips)
+    .lerp(PIT.clone().addScaledVector(away, 0.04).addScaledVector(side, -0.36).setY(-1.6), low)   // (her head passes 0.5 m off this)
+    .lerp(PIT.clone().addScaledVector(away, 0.06).addScaledVector(side, 0.08).setY(-2.42), dive);
+  const look = lerp3(her.clone().add(up(0.15)), hd, (0.9 - 0.15 * low) * (1 - dive));   // her face and shoulders; then down onto her in the collar
+  const uv = up(1).lerp(away, 0.85 * Math.max(low, dive)).normalize();   // (looking down the slope the world's up is along the view: her head at the top of the frame)
   return [gutSafe(L, t), look, uv];
 }
 function boldGulp(t, P, out, xr) {
   const drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out.splice(i, 1); };
   const move = (n, t1) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out[i] = [out[i][0], t1, ...out[i].slice(2)]; };
   for (const n of BG_DROP) drop(n);
-  out.push(["Dragged under (from below)", T_POV, () => bgTakeLens(t, P), 0]);
+  out.push(["Dragged down (one take)", T_POV, () => bgTakeLens(t, P), 0]);
   move("Stuck in the throat (her face)", bgBite(1));
   if (xr) { drop("It takes her (trailing her)");
-    const m0 = 0.3, c = tubePt(m0), n = roomySide(m0), tn = gulletCurve.getTangentAt(m0 / GUL_LEN), lens = earthLens(m0, n, 1.2, 0.12);
-    out.push(["The collar (section)", bgBite(3), () => [lens.clone(), c.clone().lerp(chestAt(P), 0.35).add(up(-0.12))], 0, () => ({ mode: 2, p: c, n, axis: tn, len: 1.5, rad: 0.75, open: 1 })]); }
+    const m0 = 0.3, c = tubePt(m0), n = roomySide(m0), tn = gulletCurve.getTangentAt(m0 / GUL_LEN), lens = earthLens(m0, n, 1.8, 0.35);
+    out.push(["The collar (section)", bgBite(3), () => [lens.clone(), chestAt(P).add(up(0.05))], 0, () => ({ mode: 2, p: c, n, axis: tn, len: 1.5, rad: 0.75, open: 1 })]); }
   else move("It takes her (trailing her)", bgBite(3));
   if (xr) { const lens = tubePt(1.95).addScaledVector(away, 0.1), ch = chestAt(P), t0 = bgBite(5);   // (the tube is shut round her legs below the collar: a cutaway cone up it to her, or the wall wrapped on her boots is all there is)
-    out.push(["From below: her legs kick", t0, () => [lens.clone(), tubePt(0.2).lerp(P.hip, 0.5)], 0, () => ({ mode: 1, a: lens, b: ch, r0: 0.1, r1: 0.42, open: 1, w: 0.07 })]); }
+    out.push(["From below: her legs kick", t0, () => [lens.clone(), lerp3(ch, headW(), 0.5)], 0, () => ({ mode: 1, a: lens, b: ch, r0: 0.1, r1: 0.42, open: 1, w: 0.07 })]); }
   out.push(["Dragged under (held)", bgBite(7), () => tubeShot(t, 1.3, 0.13, 0.06, 0.78, true, herS(bgBite(7))), 0]);
   out.sort((a, b) => a[1] - b[1]);
   return out;
