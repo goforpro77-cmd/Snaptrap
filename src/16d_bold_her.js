@@ -18,7 +18,7 @@ function herBoldFrame(t) {
   const esc = escapeAt !== null, ps1 = LOOK.ps1 ? 1 : 0;
   const k = esc ? 0 : sm(T_IN - 0.25, T_GULP, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t));
   const dark = GUTLOOK_ON ? glDark(t) * GLM.dark : 0, end = sm(T_STILL, T_BLACK, t);
-  const rim = (ps1 ? 1.6 : 2.0) * k * (1 - 0.35 * dark) * (1 - 0.5 * end);
+  const rim = (ps1 ? 1.2 : 2.0) * k * (1 - 0.35 * dark) * (1 - 0.5 * end);
   HERU.uHerRim.value.set(HB.rim.r * rim, HB.rim.g * rim, HB.rim.b * rim, ps1 ? 2.2 : 2.8);
   HERU.uHerFill.value.copy(HB.fill).multiplyScalar(0.12 * k * (1 - 0.6 * dark) * (1 - 0.5 * end));
   const wet = esc ? 0 : clamp(0.3 * sm(T_SNAP - 0.5, T_IN, t) + 0.35 * sm(T_GULP, T_FALL, t) + 0.35 * sm(T_FALL, T_SPLASH + 1.5, t), 0, 1) * (1 - sm(T_AFTER - 0.4, T_AFTER, t));
