@@ -388,6 +388,7 @@ function frameBody(now, force) {
   if (GSQ_ON) gsqFrame(GSQ_T !== null ? GSQ_T : t);   // (round 14b, 12a6: her squash under the gullet's rings; uniforms only)
   const xrMode = xrayFrame(t, P);   // (15b: the storyboard's X-ray shots cut some walls away; uniforms only)
   gutLookFrame(t, xrMode);   // (round 15, 12d1: the gut's look: its lights, the acid, the walls' uniforms, the post grade)
+  boldStoFrame(t, xrMode);   // (round 16, 12d2: the bold stomach: the acid, the chamber, the tentacles' skin)
   worldCullBegin(t);   // (15c: the surface world is not drawn while the lens is sealed in the gut; put back after the scene passes)
   renderer.setClearColor(clearCol, 1); renderer.setRenderTarget(rtColor); renderer.render(scene, cam);
   if (styleNeedsNormals()) {                                     // the normal pass only feeds the outline styles: skip a whole scene draw otherwise
@@ -505,6 +506,8 @@ $("b-gulwave").textContent = "Gullet: " + (GULWAVE ? "waves" : "classic");
 $("b-gulwave").onclick = () => { try { localStorage.setItem("snaptrap-gulwave", GULWAVE ? "classic" : "waves"); } catch (e) {} location.reload(); };   // (round 14: the rolling gullet, 12a5)
 $("b-gulsquash").textContent = "Squash: " + (GSQ_ON ? "on" : GULWAVE ? "off" : "off (classic)");
 $("b-gulsquash").onclick = () => { try { localStorage.setItem("snaptrap-gulsquash", localStorage.getItem("snaptrap-gulsquash") === "off" ? "on" : "off"); } catch (e) {} location.reload(); };   // (round 14b: her squash under the rings, 12a6)
+$("b-boldsto").textContent = "Stomach look: " + (BOLD_STO ? "bold" : "classic");
+$("b-boldsto").onclick = () => { try { localStorage.setItem("snaptrap-bold-sto", BOLD_STO ? "classic" : "bold"); } catch (e) {} location.reload(); };   // (round 16, 12c / 12d2)
 $("b-stowave").textContent = "Stomach: " + (STOWAVE ? "waves" : "classic");
 $("b-stowave").onclick = () => { try { localStorage.setItem("snaptrap-stowave", STOWAVE ? "classic" : "waves"); } catch (e) {} location.reload(); };   // (round 13: the rolling stomach, 12a4)
 $("b-gutsound").textContent = "Gut sound: " + AU.mode;   // (round 15: the gut's sound options, 03 GUTSND; live, no reload)
