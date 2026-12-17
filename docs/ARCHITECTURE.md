@@ -1747,3 +1747,24 @@ flash_check / frame_profile take `--gutlook`, seek_test / xray_live_check the en
   back up, so only she changes. The lamp's beam / diffuse / sheen ease in and out of the tube (`tw`) instead of switching at T_GULP / T_FALL.
   detailed) are unchanged from v36. clip_check detailed (tight): her bad steps 3, tentacles vs wall 1, as v36 (the tentacles yield to the
   lens, `tnPushLens`, so their wall steps move with the edit: an earlier version of the ring-hit lens gave a second one, B at 63.75).
+
+## Round 16 (session "b16h"): her readability and the 80s grade inside the gut, 19-70 s (16d_bold_her.js)
+**Toggle** `HERBOLD` (08_character.js; localStorage `snaptrap-bold-her` = `bold`, the default, | `classic` = v38.2 exactly: none of the shader
+code below is compiled in, the post's `herG` stays 0, 16b's tear list and tracking band and 11c's face are as before). Page button "Her: bold /
+classic" (made by 16d next to "Cut"; a reload). `tools/shoot.js --ls snaptrap-bold-her=classic` (any localStorage switch) for A/B stills.
+- **Her materials** (`wearShader`, every skinned mesh of hers, both model sets; the cache key gains `|hb`). Uniforms `HERU`, written by
+  `herBoldFrame(t)` (16d, called by 17_game right after `gutLookFrame`), a pure function of t:
+  - vertex (after project_vertex, after 12a6's squash has fixed `transformedNormal`): `vHer` = (rim, fill, spec, fresnel). The rim is a cold
+    steel-blue back light from a FIXED view-space direction (behind her, up, frame left: `uHerRimV`), so it never swings or flickers; the fill is
+    her lamp's warm bounce from the lens side. Double-sided cloth uses the normal turned to the viewer.
+  - fragment, colour stage (`HER_COAT`): the mucus / saliva coat, sheets long in her bind-pose height sliding slowly down (`uHerWet.y` = 0.05 t),
+    coverage grows with the amount; a faint milky lift; and wet cloth darkens less (0.24 / 0.12 in place of 0.4 / 0.18) so she is not mud-brown.
+  - fragment, after the lights (`HER_LIGHT`, at aomap_fragment): rim and fill as light on her albedo, plus emissive: the coat's sharp film lobe
+    and fresnel sheen, sparse beaded glints at fixed bind-space spots (only inside the spec lobe), and a little of the rim on the wet edge.
+  - amounts: rim / fill eased in T_IN-0.25..T_GULP, out by T_AFTER, a third down in 12d1's dark beats, half by T_BLACK; the coat from the lip
+    (T_SNAP-0.5) building through the gullet into the stomach (0.3 / 0.65 / 1.0). Escape: 0.
+- **Grade** (15_post `herGrade`, `herG` = (amount, cool lift, red-mid press, shadow floor)): after 12d1's `gutGrade`, colour styles and VHS only.
+- **Tape** (16b): inside the gut the tears are only the gulp, the slam, the fall, the stab and going under, lighter; the tracking band rides
+  scene-time beats (`V80_TRACK_GUT`: after the slam, the fall, the clench) instead of the 9.7 s wall-clock cycle (which was not seek-safe).
+- **Face** (11c `herFaceBold`): fear and effort channels pushed 1.35x from `F_BASE` inside the gut (eased in through the swallow, out at the
+  black); gaze and pupils untouched. Applied before `__face.force`.

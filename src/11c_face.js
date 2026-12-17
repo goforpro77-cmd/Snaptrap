@@ -399,7 +399,15 @@ function faceAt(t, P, out = {}) {
   out.earL = (1 - out.earsBack) * tw(241) + 0.25 * tr * afbm(t * 7, 243); out.earR = (1 - out.earsBack) * tw(251) + 0.25 * tr * afbm(t * 6.3, 253);
   return out;
 }
-function updateFace(P, t) { const o = window.__face.force; faceAt(t, P, FACE); if (o) Object.assign(FACE, typeof o === "function" ? o(t) : o); return FACE; }
+function updateFace(P, t) { const o = window.__face.force; faceAt(t, P, FACE); if (HERBOLD) herFaceBold(t, FACE); if (o) Object.assign(FACE, typeof o === "function" ? o(t) : o); return FACE; }
+/* round 16 (b16h, "bold"): inside the gut her fear and effort are played bigger so they read at normal framing in the face shots, not only in
+   close-up: every expressive channel is pushed away from F_BASE by up to 1.35x (brows, lids, squint, jaw, mouth, snarl / teeth, cheek, nose,
+   ears, tears), eased in through the swallow and out at the black; the eyes' aim and the pupils are left as they are. Pure in t. */
+const HER_FACE_K = ["browL", "browR", "browKnit", "browSad", "lidL", "lidR", "squint", "jaw", "mouthWide", "mouthSmile", "snarl", "teeth", "cheek", "nose", "earsBack", "tear"];
+function herFaceBold(t, F) {
+  const k = escapeAt === null ? 0.35 * sm(T_SNAP + 0.3, T_GULP, t) * (1 - sm(T_BLACK - 0.5, T_BLACK + 0.5, t)) : 0; if (k <= 0) return;
+  for (const n of HER_FACE_K) { const b = F_BASE[n], v = F[n] + (F[n] - b) * k; F[n] = n === "mouthSmile" ? clamp(v, -1, 1) : clamp(v, 0, 1); }
+}
 
 /* ---------- FACE -> the detailed head ---------- */
 const _fq = new THREE.Quaternion(), _fZ = new V(0, 0, 1), _fv = new V(), _fX = new V(1, 0, 0);

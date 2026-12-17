@@ -39,7 +39,13 @@ const _gc = new V(), _gd = new V(), _gr = new V();
 /* [scene time, strength, seconds]: the tape tears where it is worst (the bite, the gulp, the slip, the slam (as the picture comes back), the choke,
    the fall, the stab, the clench, going under) */
 const V80_TEARS = [[T_BITEHIT, 0.55, 0.3], [T_SNAP + 0.05, 0.8, 0.4], [T_GULP, 0.6, 0.35], [T_SLIP, 0.45, 0.3], [T_SLAM + 0.04, 1, 0.45], [T_CHOKE, 0.5, 0.3], [T_UNCHOKE, 0.4, 0.25],
-  [T_FALL, 0.7, 0.35], [T_STAB, 0.8, 0.35], [T_CLENCH, 0.5, 0.4], [T_STILL, 0.7, 0.5]];
+  [T_FALL, 0.7, 0.35], [T_STAB, 0.8, 0.35], [T_CLENCH, 0.5, 0.4], [T_STILL, 0.7, 0.5]].filter((e) => !HERBOLD || e[0] < T_IN).concat(!HERBOLD ? [] :
+  // (round 16, b16h "bold": inside the gut the tape only tears on the big beats, a shade lighter (the gulp, the slam, the fall, the stab, going under);
+  //  the slip / choke / unchoke / clench tears are gone: nine tears in 50 s read as noise, not as hits)
+  [[T_GULP, 0.5, 0.32], [T_SLAM + 0.04, 0.85, 0.42], [T_FALL, 0.55, 0.32], [T_STAB, 0.6, 0.32], [T_STILL, 0.55, 0.45]]);
+/* (round 16, b16h "bold": inside the gut the tracking band no longer crawls up every 9.7 s of wall-clock time (a tic, and not seek-safe); it
+   rides three beats of scene time instead, after the slam, the fall and the clench) */
+const V80_TRACK_GUT = [T_SLAM + 0.25, T_FALL + 0.35, T_CLENCH + 0.2];
 function vhs80Frame(t, real) {
   if (!V80.on) return;
   const inside = escapeAt === null ? sm(T_SNAP + 0.1, T_IN, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t)) : 0, out = 1 - inside;
@@ -59,7 +65,8 @@ function vhs80Frame(t, real) {
   // her sweat: a sheen on fur and face that builds with the fear (and the wet of the gut), tinted toward the gels
   WEARU.uSweat.value.set(1, 0.78, 0.9, (LOOK.ps1 ? 0.22 : 0.3) * clamp(0.15 * sm(T_TWITCH, T_BURST, t) + 0.45 * (escapeAt === null ? sm(T_BURST, T_SNAP, t) : sm(T_BURST, T_SNAP, Math.min(t, escapeAt)) * (1 - sm(escapeAt, escapeAt + 3, t))) + 0.3 * (FACE.tear || 0) + 0.25 * inside, 0, 1));
   // tape: now and then (about every 9.7 s, 0.9 s long) a tracking band crawls up the bottom of the frame. Off with reduced motion.
-  const ph = real % 9.7, ev = reduceMotion || ph > 0.9 ? 0 : Math.sin(Math.PI * ph / 0.9);
+  let ph = real % 9.7, ev = reduceMotion || ph > 0.9 ? 0 : Math.sin(Math.PI * ph / 0.9);
+  if (HERBOLD && inside > 0.5) { ev = 0; ph = 0; if (!reduceMotion) for (const t0 of V80_TRACK_GUT) { const u = t - t0; if (u > 0 && u < 0.9) { ph = u; ev = Math.sin(Math.PI * u / 0.9); } } }
   post.uniforms.trackU.value = ev; post.uniforms.trackY.value = 0.035 + 0.06 * ph / 0.9; post.uniforms.vhsMo.value = reduceMotion ? 0 : 1;
   // tracking tears and dropouts on the worst moments (scene time, so a seek shows the same frame): a short tear as each hit lands
   { let te = 0, ty = 0.5; if (!reduceMotion && escapeAt === null) for (let i = 0; i < V80_TEARS.length; i++) { const [t0, amp, len] = V80_TEARS[i], u = (t - t0) / len; if (u > 0 && u < 1) { const e = amp * Math.sin(Math.PI * Math.sqrt(u)) * (0.75 + 0.25 * Math.sin(t * 61 + i)); if (e > te) { te = e; ty = 0.22 + 0.56 * hash(i, 611) + 0.08 * u; } } }

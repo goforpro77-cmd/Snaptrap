@@ -158,6 +158,31 @@ function ctex(src, rep) { const k = src; if (texCache.has(k)) return texCache.ge
 const WEAR_ID = { none: 0, shirt: 1, sleeves: 2, shorts: 3, socks: 4, boots: 5, gloves: 6, bandana: 7, gear: 8, top: 9 };
 const WEARU = { uWearAmt: { value: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, uWearFx: { value: new THREE.Vector4() }, uWearPix: { value: LOOK.ps1 ? 1 : 0 },
   uSweat: { value: new THREE.Vector4(1, 0.8, 0.92, 0) } };   // sweat / sheen (rgb tint, amount): 0 except under the VHS '80s style (16b_vhs80.js)
+/* round 16 ("b16h"): HERBOLD (localStorage `snaptrap-bold-her` = "bold" (default) | "classic" (exactly v38.2: nothing below is even compiled in);
+   page button "Her: bold/classic", a reload). Inside the gut she pops off the red: a cold back / rim light and her lamp's warm bounce as a fill
+   (albedo-lit, so her khaki and tan read as khaki and tan, not brown), a mucus / saliva coat that sticks to all of her alike (fur, hair, face,
+   hands and clothes; sheets that slowly slide, a broad film lobe and beaded glints) building as she goes deeper, wet cloth darkening less.
+   HERU is written each frame by herBoldFrame(t) (16d_bold_her.js), a pure function of t. View-space directions are fixed (steady: no swing). */
+const HERBOLD = (() => { try { return localStorage.getItem("snaptrap-bold-her") !== "classic"; } catch (e) { return true; } })();
+const HERU = { uHerRim: { value: new THREE.Vector4(0, 0, 0, 2.2) }, uHerRimV: { value: new V(-0.55, 0.5, -0.65).normalize() }, uHerFill: { value: new THREE.Color(0) },
+  uHerSpecV: { value: new V(0.35, 0.75, 0.55).normalize() }, uHerWet: { value: new THREE.Vector4(0, 0, 0, 0) }, uHerWetC: { value: new THREE.Color(0) } };
+const HER_VERT = `
+  { vec3 hbN = normalize(transformedNormal), hbV = normalize(-mvPosition.xyz); float hbNV = dot(hbN, hbV); if (hbNV < 0.0) { hbN = -hbN; hbNV = -hbNV; }
+    float hbF = 1.0 - hbNV;
+    vHer = vec4(pow(hbF, uHerRim.w) * (0.45 + 0.55 * smoothstep(0.0, 0.7, dot(hbN, uHerRimV))), 0.3 + 0.7 * hbNV, pow(max(dot(hbN, normalize(uHerSpecV + hbV)), 0.0), 40.0), hbF); }`;
+// the coat: sheets long in her height (bind space), sliding slowly down; coverage grows with the amount; read in the colour stage (a milky lift)
+const HER_COAT = `
+  float hbWet = 0.0;
+  if (uHerWet.x > 0.001) { vec3 hq = vWearP; if (uWearPix > 0.5) hq = floor(hq * 128.0 + 0.5) / 128.0;
+    float hm = wf(hq * vec3(16.0, 5.0, 16.0) + vec3(0.0, uHerWet.y, 0.0));
+    hbWet = uHerWet.x * (0.12 + 0.88 * smoothstep(0.5, 0.62, hm + 0.2 * (uHerWet.x - 0.5)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.66, 0.62), 0.04 * hbWet); }`;
+const HER_LIGHT = `
+  { vec3 hbA = diffuseColor.rgb;
+    reflectedLight.directDiffuse += hbA * (0.6 * uHerRim.rgb * vHer.x + uHerFill * vHer.y);
+    float hbG = step(0.985, wh(floor(vWearP * 280.0) + 7.0)) * step(0.5, hbWet / max(uHerWet.x, 0.001));
+    totalEmissiveRadiance += uHerWetC * hbWet * (uHerWet.z * (vHer.z + 0.35 * pow(vHer.w, 4.0)) + uHerWet.w * hbG * 4.0 * vHer.z)
+                          + uHerRim.rgb * vHer.x * (0.4 + 0.3 * hbWet); }`;
 let WTAG = null;
 /* tag the geometry pushed from here on: wtag("shirt", vuln (number or fn(p, u, v)), under = 0 | 1 | 2, soil = 1); wtag() clears */
 function wtag(item, vuln = 0, under = 0, soil = 1) { WTAG = item ? { id: WEAR_ID[item], vuln, under, soil } : null; }
@@ -213,10 +238,15 @@ function wearShader(m) {
       .replace("#include <project_vertex>", "#include <project_vertex>\n  vSweat = pow(1.0 - abs(dot(normalize(transformedNormal), normalize(-mvPosition.xyz))), 2.2);");
     // sweat: a glisten at grazing angles with a sparkle of beads, on fur and skin more than on cloth (uSweat.w = how much; 0 = off)
     sh.fragmentShader = "uniform vec4 uWearFx; uniform float uWearPix; uniform vec4 uSweat; varying vec4 vWear; varying float vWearI; varying vec3 vWearP; varying float vSweat;\n" + WEAR_GLSL + "\n" + sh.fragmentShader
-      .replace("#include <color_fragment>", "#include <color_fragment>\n  " + WEAR_FRAG)
+      .replace("#include <color_fragment>", "#include <color_fragment>\n  " + (HERBOLD ? HER_COAT + "\n  " + WEAR_FRAG.replace("wet * (wid > 0 ? 0.4 : 0.18)", "wet * (wid > 0 ? 0.24 : 0.12)") : WEAR_FRAG))
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n  if (uSweat.w > 0.001) totalEmissiveRadiance += uSweat.rgb * uSweat.w * vSweat * (0.45 + 0.9 * step(0.93, wh(floor(vWearP * 240.0)))) * (vWearI < 0.5 ? 1.0 : 0.4);");
+    if (HERBOLD) {   // (round 16, b16h: the rim, the lamp's bounce and the mucus coat; see HERU)
+      Object.assign(sh.uniforms, HERU);
+      sh.vertexShader = "uniform vec4 uHerRim; uniform vec3 uHerRimV; uniform vec3 uHerSpecV; varying vec4 vHer;\n" + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n" + HER_VERT);
+      sh.fragmentShader = "uniform vec4 uHerRim; uniform vec3 uHerFill; uniform vec4 uHerWet; uniform vec3 uHerWetC; varying vec4 vHer;\n" + sh.fragmentShader.replace("#include <aomap_fragment>", "#include <aomap_fragment>\n" + HER_LIGHT);
+    }
   };
-  m.customProgramCacheKey = () => "wear";
+  m.customProgramCacheKey = () => HERBOLD ? "wear|hb" : "wear";
 }
 
 /* materials: Lambert/Phong only (the post passes expect plain forward rendering) */
