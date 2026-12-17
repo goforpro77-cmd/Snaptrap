@@ -1747,3 +1747,29 @@ flash_check / frame_profile take `--gutlook`, seek_test / xray_live_check the en
   back up, so only she changes. The lamp's beam / diffuse / sheen ease in and out of the tube (`tw`) instead of switching at T_GULP / T_FALL.
   detailed) are unchanged from v36. clip_check detailed (tight): her bad steps 3, tentacles vs wall 1, as v36 (the tentacles yield to the
   lens, `tnPushLens`, so their wall steps move with the edit: an earlier version of the ring-hit lens gave a second one, B at 63.75).
+
+## Round 16 (session "b16g"): the bold gullet, 25.5-48.85 s ("Gullet: bold / classic")
+localStorage `snaptrap-bold-gul` = "bold" (default) | "classic" (exactly v38.2); `BOLD_GUL` is declared in 12a5 (page button "Gullet: bold",
+17_game, a reload). Tools take it from the env: `SNAPTRAP_BOLDGUL=classic` (clip_check, seek_test, gut_check, cam_lens, flash_check,
+xray_live_check) or `--boldgul classic` (motion_sheets).
+* **Shots** (14_camera `boldGulShots`, after `cutEdit`; only with "Cut: tight", the default, and the storyboard). Nothing starting before
+  25.5 (b16t's swallow) or from 48.85 (the QA-locked cardia) moves; every time is an existing shot's own. The repeated axial tunnel shots
+  become side cross-section holds (`boldSect`: locked off in the earth on `roomySide`, X-ray mode 2 along the tube, lens 0.6 m above the
+  tube's station where the maw's teeth would saw into the frame from 0.2): "The valve (section)" (was the valve's two shots), "The folds
+  (section)" (was "Torn away" and the folds' two), "Chewed through (section)" (was "Chewed down": the cardia working her legs through, up to
+  the locked shot); and "Drawn down (from below)" (was "Losing it": the lens waits 1.6 m down the tube from where she slipped back to and
+  backs off to 1.95 m as she is drawn at it feet first; it plays without X-ray too). All four are in STORY_NEW and STORY_LOCKED. The steady
+  ring-from-behind takes are "The slam" and "Dragged away (held)"; the face-on-a-hit shots are kept.
+* **Ring bands** (12a gulPass colours): under a ring (`GULW_RQ`) the wall goes a further third darker, striated round the tube and shifted
+  toward oxblood-purple (green and blue drop more than red); the stretched flesh either side (`GULW_BG`) a shade paler.
+* **Her squeeze** (12a6, GSQ constants untouched): the trailing side of each ring's band (s < 0, the part of her it has passed) keeps
+  `GSQ_SPRING` 0.42 of the squeeze, easing out over `GSQ_SPRW` 2.6 half-widths: a slow spring-back (in gsqK and its GLSL twin, so the proxy,
+  the wall's wrap and clip_check see it). A crease: her lit materials darken by up to `GSQ_CREASE` 0.38 where a ring presses (deepest at the
+  band's shoulders, `gsqCrK`), a varying from the vertex stage. One factor per axial position, as the squash.
+* **The struggle** (12a5 `gulBrace`, shared): the brace against a ring coming at her head starts 0.75 m out (was 0.45); her pose (10_pose
+  gulWavePose) drives the elbows out to the walls, claws at the folds hand by hand and kicks; the wall (`gulBulgeAt`) is pushed out round
+  her head and arms by up to `GULB_K` of the bulge before the ring lands (`GULB_AT` -0.65 m from her hips, `GULB_W` 0.5). The brace is released over `GULB_REL`
+  0.3 s (a causal max over the last 0.3 s, memoised on t): cut off in ~0.1 s as the ring landed, her arms snapped back and flicked a braid
+  through the wall (33.2). A spine curl in the brace did the same at 33.25: it is left out.
+* **Collars** (12a5, composed over collarMat's and bulbMat's hooks): the throat's lobes and both collars desaturated toward oxblood, darker,
+  and shaded down where they turn from the lens, so they read as packed muscle, not a flat red flower under her lamp.

@@ -276,7 +276,8 @@ function storyList(t, P) {
    cut away along her), a from-below shot as the gullet draws her down onto the lens, the steady held lenses the rings roll in past ("The slam",
    "Dragged away"), and her face where a ring hits ("Her face: the ring closes", "Forced through", "The choke", "The last squeeze"). Times are
    the shots' own (so the T_ anchors and the pump clock), nothing before 25.5 (b16t's swallow) or from 48.85 (the QA-locked cardia) moves.
-     "Drawn down (from below)"   (was "Losing it"): the lens waits 1.9 m down the tube from where she slipped back to; she is drawn at it
+     "Drawn down (from below)"   (was "Losing it"): the lens waits 1.6 m down the tube from where she slipped back to and backs off
+                                 slowly to 1.95 m as she is drawn at it, feet first (at 1.45 her boots reached it; at 1.9 the bend hid her)
      "The valve (section)"       (was the valve's two tunnel shots): the collar on her shoulders, then her hips, in section
      "The folds (section)"       (was "Torn away" and the folds' two tunnel shots): a ring rolling down her through the folds, in section
      "Chewed through (section)"  (was "Chewed down"): the cardia working her legs through, in section, up to the locked shot
@@ -290,7 +291,7 @@ function boldGulShots(t, P, out, xr) {
   const at = (n) => { const s = out.find((x) => x[0] === n); return s && s[1] >= 25.5 && s[1] < 48.85 ? s[1] : null; };
   const drop = (n) => { const i = out.findIndex((x) => x[0] === n); if (i >= 0 && out[i][1] >= 25.5 && out[i][1] < 48.85) out.splice(i, 1); };
   { const t0 = at("Losing it (her face)"); if (t0 !== null) { drop("Losing it (her face)"); const sA = herS(t0);
-    out.push(["Drawn down (from below)", t0, () => tubeShot(t, -1.45, 0.1, 0.06, -0.15, false, sA), 0]); } }
+    out.push(["Drawn down (from below)", t0, () => tubeShot(t, -(1.6 + 0.35 * sm(t0, t0 + 1.15, t)), 0.1, 0.06, -0.15, false, sA), 0]); } }
   if (xr) {
     { const t0 = at("The valve: her shoulders"), t1 = at("Forced through (her face)"); if (t0 !== null && t1 !== null) { drop("The valve: her shoulders"); drop("The valve: her hips");
       out.push(boldSect(P, "The valve (section)", t0, 0.5 * (t0 + t1), 1.5, 0.6, 0.6)); } }   // (higher: from 0.2 the maw's teeth, up in the earth, sawed into the top of the frame)

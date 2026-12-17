@@ -7349,7 +7349,7 @@ function gulWavePose(P, t, tn, gu) {
       P.lSh = [P.lSh[0] + 0.16 * brace * c, lerp(P.lSh[1], 0.8, 0.5 * brace)]; P.rSh = [P.rSh[0] - 0.16 * brace * c, lerp(P.rSh[1], -0.8, 0.5 * brace)];
       P.lEl += 0.3 * brace * Math.max(0, c); P.rEl += 0.3 * brace * Math.max(0, -c);
       P.lHip += 0.22 * brace * k; P.rHip -= 0.22 * brace * k; P.lKnee += 0.35 * brace * Math.max(0, k); P.rKnee += 0.35 * brace * Math.max(0, -k);
-      P.spine -= 0.06 * brace; P.mouth = lerp(P.mouth, 0.85, 0.3 * brace); P.squint = Math.max(P.squint || 0, 0.45 * brace); } }
+      P.mouth = lerp(P.mouth, 0.85, 0.3 * brace); P.squint = Math.max(P.squint || 0, 0.45 * brace); } }
   // pinned as it passes: arms at her sides crushed flat to them (over her head they are already pinned by the tube)
   const qA = Math.max(q.sh, 0.8 * q.ch, 0.5 * q.hp);
   if (qA > 0) { for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = qA * (1 - sm(-1.3, -1.9, a[0]));
@@ -11478,10 +11478,16 @@ function gulBulgeAt(t, m) { if (!GULWAVE) return 0; const W = gulWave(t); let b 
 /* round 16 ("b16g", BOLD_GUL): how hard she braces against the ring coming down the tube at her head, 0..1 (pure in t). It rises as the
    ring's front closes from GULB_GAP m above her head and is gone once it is on her; her pose (10_pose gulWavePose: arms braced out to the
    walls, clawing at the folds, kicking) and the wall (gulBulgeAt: pushed out round her head and arms by up to GULB_K of the bulge) share it */
-const GULB_GAP = 0.75, GULB_AT = -0.45, GULB_W = 0.38, GULB_K = 0.65;
-function gulBrace(t) { if (!GULWAVE || !BOLD_GUL) return 0; const W = gulWave(t), mHead = gwM(t) - 0.55; let br = 0;
+const GULB_GAP = 0.75, GULB_AT = -0.65, GULB_W = 0.5, GULB_K = 0.65;
+function gulBraceRaw(t) { const W = gulWave(t), mHead = gwM(t) - 0.55; let br = 0;
   for (const r of W.rings) { const gap = mHead - (r.m + r.width); br = Math.max(br, Math.min(1, 1.3 * r.depth) * sm(GULB_GAP, 0.1, gap) * (1 - sm(0.05, -0.08, gap))); }
   return br; }
+/* released over GULB_REL s, never dropped in a frame (the ring landing cut it off over ~0.1 s: her arms snapped back and flicked a braid
+   through the wall, 33.2); memoised on t, and gulWave left at t for the callers after it */
+const GULB_REL = 0.3, _gbr = { t: NaN, v: 0 };
+function gulBrace(t) { if (!GULWAVE || !BOLD_GUL) return 0; if (_gbr.t === t) return _gbr.v; let br = 0;
+  for (let k = 0; k <= 5; k++) { const d = k * GULB_REL / 5; br = Math.max(br, gulBraceRaw(t - d) * (1 - sst(d / GULB_REL))); }
+  gulWave(t); _gbr.t = t; _gbr.v = br; return br; }
 /* her travel offset: within each pump (pumpQ), ahead as the ring rolls over her middle, back to 0 by the next mark */
 function gulPush(t) { if (!GULWAVE) return 0; const on = gulwOn(t); if (on <= 0) return 0;
   const x = pumpX(t), k = Math.floor(x), q = x - k; if (k < 0) return 0;
@@ -11498,6 +11504,21 @@ const GULW_GAP = 0.05, GULW_NF = 9, GULW_RQ = new Float32Array(gulWall.rowsF), G
 const gulwFold = (th, um) => { const c = 0.5 + 0.5 * Math.cos(GULW_NF * th + 0.9 * Math.sin(um * 2.3 + 1.1) + 0.5 * Math.sin(th * 2 + um * 0.7)); return c * c * c; };
 const gulwBias = (th, um) => 1 + 0.16 * Math.cos(th - 1.3 * um - 0.8);
 try { _gulReady = true; } catch (e) {}   // (gul14h's 10_pose declares it: herM may add gulPush from here on; herM is called while the chunks load)
+/* round 16 ("b16g", BOLD_GUL): the sphincters' collars (07d collarMat: the throat's and the cardia's) were a flat, saturated red under her
+   lamp (a flower of lobes with no form; the lobes are 07d bulbMat, the collar's lip collarMat). Darker and toward oxblood, their lobes shaded down where they turn from the lens (the creases
+   between them and the lip's fold go dark), so the collar reads as packed muscle. Composed over its hooks the way 12d1 / 15b wrap them. */
+if (BOLD_GUL) for (const m of [collarMat, bulbMat]) {
+  const d = Object.getOwnPropertyDescriptor(m, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(m, "customProgramCacheKey");
+  const patch = (sh) => { if (!sh.fragmentShader.includes("#include <dithering_fragment>") || !sh.fragmentShader.includes("vViewPosition")) return;
+    sh.fragmentShader = sh.fragmentShader.replace("#include <dithering_fragment>", `{ float bgNv = abs(dot(normalize(normal), normalize(vViewPosition)));
+      float bgL = dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)); vec3 bgC = mix(vec3(bgL), gl_FragColor.rgb, 0.62) * vec3(0.95, 0.72, 0.82);
+      gl_FragColor.rgb = bgC * (0.68 * mix(0.35, 1.0, smoothstep(0.08, 0.75, bgNv))); }
+#include <dithering_fragment>`); };
+  if (d && d.get && k && k.get) {
+    Object.defineProperty(m, "onBeforeCompile", { configurable: true, get: () => { const f = d.get(); return (sh, r) => { f(sh, r); patch(sh); }; }, set: d.set });
+    Object.defineProperty(m, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => f() + "|bgc"; }, set: k.set });
+    m.needsUpdate = true; }
+}
 /* ===== 12a6_gul_squash.js ===== */
 /* ---------- round 14b (session "gul14s"): her silhouette deforms under each gullet ring ----------
    v36's rings wrapped the wall onto her outline but her body kept its shape. Now, where a ring (12a5 gulWave) sits on her, her whole
@@ -15374,7 +15395,8 @@ function storyList(t, P) {
    cut away along her), a from-below shot as the gullet draws her down onto the lens, the steady held lenses the rings roll in past ("The slam",
    "Dragged away"), and her face where a ring hits ("Her face: the ring closes", "Forced through", "The choke", "The last squeeze"). Times are
    the shots' own (so the T_ anchors and the pump clock), nothing before 25.5 (b16t's swallow) or from 48.85 (the QA-locked cardia) moves.
-     "Drawn down (from below)"   (was "Losing it"): the lens waits 1.9 m down the tube from where she slipped back to; she is drawn at it
+     "Drawn down (from below)"   (was "Losing it"): the lens waits 1.6 m down the tube from where she slipped back to and backs off
+                                 slowly to 1.95 m as she is drawn at it, feet first (at 1.45 her boots reached it; at 1.9 the bend hid her)
      "The valve (section)"       (was the valve's two tunnel shots): the collar on her shoulders, then her hips, in section
      "The folds (section)"       (was "Torn away" and the folds' two tunnel shots): a ring rolling down her through the folds, in section
      "Chewed through (section)"  (was "Chewed down"): the cardia working her legs through, in section, up to the locked shot
@@ -15388,7 +15410,7 @@ function boldGulShots(t, P, out, xr) {
   const at = (n) => { const s = out.find((x) => x[0] === n); return s && s[1] >= 25.5 && s[1] < 48.85 ? s[1] : null; };
   const drop = (n) => { const i = out.findIndex((x) => x[0] === n); if (i >= 0 && out[i][1] >= 25.5 && out[i][1] < 48.85) out.splice(i, 1); };
   { const t0 = at("Losing it (her face)"); if (t0 !== null) { drop("Losing it (her face)"); const sA = herS(t0);
-    out.push(["Drawn down (from below)", t0, () => tubeShot(t, -1.45, 0.1, 0.06, -0.15, false, sA), 0]); } }
+    out.push(["Drawn down (from below)", t0, () => tubeShot(t, -(1.6 + 0.35 * sm(t0, t0 + 1.15, t)), 0.1, 0.06, -0.15, false, sA), 0]); } }
   if (xr) {
     { const t0 = at("The valve: her shoulders"), t1 = at("Forced through (her face)"); if (t0 !== null && t1 !== null) { drop("The valve: her shoulders"); drop("The valve: her hips");
       out.push(boldSect(P, "The valve (section)", t0, 0.5 * (t0 + t1), 1.5, 0.6, 0.6)); } }   // (higher: from 0.2 the maw's teeth, up in the earth, sawed into the top of the frame)

@@ -694,7 +694,7 @@ function gulWavePose(P, t, tn, gu) {
       P.lSh = [P.lSh[0] + 0.16 * brace * c, lerp(P.lSh[1], 0.8, 0.5 * brace)]; P.rSh = [P.rSh[0] - 0.16 * brace * c, lerp(P.rSh[1], -0.8, 0.5 * brace)];
       P.lEl += 0.3 * brace * Math.max(0, c); P.rEl += 0.3 * brace * Math.max(0, -c);
       P.lHip += 0.22 * brace * k; P.rHip -= 0.22 * brace * k; P.lKnee += 0.35 * brace * Math.max(0, k); P.rKnee += 0.35 * brace * Math.max(0, -k);
-      P.spine -= 0.06 * brace; P.mouth = lerp(P.mouth, 0.85, 0.3 * brace); P.squint = Math.max(P.squint || 0, 0.45 * brace); } }
+      P.mouth = lerp(P.mouth, 0.85, 0.3 * brace); P.squint = Math.max(P.squint || 0, 0.45 * brace); } }
   // pinned as it passes: arms at her sides crushed flat to them (over her head they are already pinned by the tube)
   const qA = Math.max(q.sh, 0.8 * q.ch, 0.5 * q.hp);
   if (qA > 0) { for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = qA * (1 - sm(-1.3, -1.9, a[0]));
