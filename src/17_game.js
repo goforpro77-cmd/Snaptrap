@@ -510,7 +510,11 @@ $("b-stowave").onclick = () => { try { localStorage.setItem("snaptrap-stowave", 
 $("b-gutsound").textContent = "Gut sound: " + AU.mode;   // (round 15: the gut's sound options, 03 GUTSND; live, no reload)
 $("b-gutsound").onclick = () => { const m = GS_MODES[(GS_MODES.indexOf(AU.mode) + 1) % GS_MODES.length]; AU.setMode(m); GUTSND = m; try { localStorage.setItem("snaptrap-gutsound", m); } catch (e) {} $("b-gutsound").textContent = "Gut sound: " + m; toast("GUT SOUND: " + m.toUpperCase()); };
 $("b-sleeve").onclick = () => { try { localStorage.setItem("snaptrap-sleeve", SLV_ON ? "off" : "on"); } catch (e) {} location.reload(); };
-if (GULWAVE) $("b-sleeve").style.display = "none";   // (round 16: under "Gullet: waves" the sleeve is folded into the one wall, so its button means nothing there)
+if (GULWAVE) $("b-sleeve").style.display = "none";
+const TITLE_COLD = (() => { try { return localStorage.getItem("snaptrap-title") !== "classic"; } catch (e) { return true; } })();   // (round 16: the cold-open title, 00_page body.tcold)
+document.body.classList.toggle("tcold", TITLE_COLD); $("b-title").textContent = "Title: " + (TITLE_COLD ? "cold" : "classic");
+if (TITLE_COLD) { $("start").textContent = "PLAY"; $("t-director").textContent = "director's cut"; }
+$("b-title").onclick = () => { try { localStorage.setItem("snaptrap-title", TITLE_COLD ? "classic" : "cold"); } catch (e) {} location.reload(); };   // (round 16: under "Gullet: waves" the sleeve is folded into the one wall, so its button means nothing there)
 $("b-shots").textContent = "Shots: " + (SHOTS_MODE === "story" ? "storyboard" : "classic");
 $("b-gutcut").textContent = "Cut: " + GUTCUT;   // (round 15: the edit of 19-70 s, 14_camera)
 $("b-gutcut").onclick = () => { try { localStorage.setItem("snaptrap-gutcut", { tight: "longtake", longtake: "handheld", handheld: "classic", classic: "tight" }[GUTCUT]); } catch (e) {} location.reload(); };
