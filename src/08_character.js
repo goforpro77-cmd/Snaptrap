@@ -169,7 +169,7 @@ const HERU = { uHerRim: { value: new THREE.Vector4(0, 0, 0, 2.2) }, uHerRimV: { 
 const HER_VERT = `
   { vec3 hbN = normalize(transformedNormal), hbV = normalize(-mvPosition.xyz); float hbNV = dot(hbN, hbV); if (hbNV < 0.0) { hbN = -hbN; hbNV = -hbNV; }
     float hbF = 1.0 - hbNV;
-    vHer = vec4(pow(hbF, uHerRim.w) * smoothstep(0.0, 0.7, dot(hbN, uHerRimV)), 0.3 + 0.7 * hbNV, pow(max(dot(hbN, normalize(uHerSpecV + hbV)), 0.0), 40.0), hbF); }`;
+    vHer = vec4(pow(hbF, uHerRim.w) * (0.45 + 0.55 * smoothstep(0.0, 0.7, dot(hbN, uHerRimV))), 0.3 + 0.7 * hbNV, pow(max(dot(hbN, normalize(uHerSpecV + hbV)), 0.0), 40.0), hbF); }`;
 // the coat: sheets long in her height (bind space), sliding slowly down; coverage grows with the amount; read in the colour stage (a milky lift)
 const HER_COAT = `
   float hbWet = 0.0;
