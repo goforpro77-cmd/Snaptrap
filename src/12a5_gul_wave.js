@@ -21,6 +21,10 @@
    her body, on her hips through its pump's surge. Strength, width and pace from a hash of its mark. gulBulgeAt: the flesh shoved ahead of
    it and left behind it. The file ends by setting gul14h's _gulReady. */
 const GULWAVE = (() => { try { return localStorage.getItem("snaptrap-gulwave") !== "classic"; } catch (e) { return true; } })();
+/* round 16 ("b16g", the bold pass): localStorage `snaptrap-bold-gul` = "bold" (default) | "classic" (exactly v38.2): the gullet's shots
+   25.5-48.85 s (14_camera boldGulShots), the ring bands' shading (12a gulPass), her squeeze's crease and spring-back (12a6) and her struggle
+   against each ring (10a). Page button "Gullet: bold/classic" (17_game, a reload). */
+const BOLD_GUL = (() => { try { return localStorage.getItem("snaptrap-bold-gul") !== "classic"; } catch (e) { return true; } })();
 const GULW_MAXR = 4, GULW_BACK = 1.45, GULW_FWD = 1.25, GULW_LIFE = 2.9;   // a ring rolls from GULW_BACK up the tube behind her hips to GULW_FWD past them, over ~GULW_LIFE s (its pace varies)
 const gulwHash = (k, s) => { const x = Math.sin(k * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); };
 const _gw = { t: null, rings: Array.from({ length: GULW_MAXR }, () => ({ m: 0, width: 0.3, depth: 0 })) }, GULW_OUT = { rings: [], slack: 0 };
@@ -60,7 +64,15 @@ function gulSqueezeAt(t, m) { if (!GULWAVE) return 0; const W = gulWave(t); let 
 /* the bulge of wall shoved ahead of a ring and left behind it, 0..1 (the wall, 12a gulPass) */
 function gulBulgeAt(t, m) { if (!GULWAVE) return 0; const W = gulWave(t); let b = 0;
   for (const g of W.rings) { const v = g.depth * gulwBulgeProf(m, g); if (v > b) b = v; }
+  if (BOLD_GUL) { const br = gulBrace(t); if (br > 0) { const d = (m - (gwM(t) + GULB_AT)) / GULB_W; b = Math.max(b, GULB_K * br * Math.exp(-d * d)); } }   // (round 16: her push: the wall round her head and arms bulged out as she braces, before the ring wins)
   return b; }
+/* round 16 ("b16g", BOLD_GUL): how hard she braces against the ring coming down the tube at her head, 0..1 (pure in t). It rises as the
+   ring's front closes from GULB_GAP m above her head and is gone once it is on her; her pose (10_pose gulWavePose: arms braced out to the
+   walls, clawing at the folds, kicking) and the wall (gulBulgeAt: pushed out round her head and arms by up to GULB_K of the bulge) share it */
+const GULB_GAP = 0.75, GULB_AT = -0.45, GULB_W = 0.38, GULB_K = 0.65;
+function gulBrace(t) { if (!GULWAVE || !BOLD_GUL) return 0; const W = gulWave(t), mHead = gwM(t) - 0.55; let br = 0;
+  for (const r of W.rings) { const gap = mHead - (r.m + r.width); br = Math.max(br, Math.min(1, 1.3 * r.depth) * sm(GULB_GAP, 0.1, gap) * (1 - sm(0.05, -0.08, gap))); }
+  return br; }
 /* her travel offset: within each pump (pumpQ), ahead as the ring rolls over her middle, back to 0 by the next mark */
 function gulPush(t) { if (!GULWAVE) return 0; const on = gulwOn(t); if (on <= 0) return 0;
   const x = pumpX(t), k = Math.floor(x), q = x - k; if (k < 0) return 0;
