@@ -65,7 +65,7 @@ const tents = TN_SPEC.map((s, i) => {
     T.caps = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CircleGeometry(1, TN_PS1 ? 5 : 10), tnPithMat); m.frustumCulled = false; tnGroup.add(m); return m; }); }
   return T;
 });
-if (BOLD_STO) for (const T of tents) T.r0 *= 1.38;                            // (bold: thicker, heavier muscle)
+if (BOLD_STO) for (const T of tents) T.r0 *= T.key === "W" ? 1.1 : 1.3;   // (W, the waist, less: thicker it crossed the lens's line to her face at 64.9)                            // (bold: thicker, heavier muscle)
 const tnByKey = {}; tents.forEach((T) => { tnByKey[T.key] = T; });
 { // static uvs: u round (belly at 0.5), v along the rest length
   for (const T of tents) for (const [mesh, k0] of [[T.mesh, 0], [T.mesh2, T.kc + 1]]) { if (!mesh) continue; const uv = mesh.geometry.attributes.uv.array, NR = mesh.userData.NR;

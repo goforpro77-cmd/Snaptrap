@@ -44,7 +44,7 @@ const BS_ACID = `
     vec3 col = deep + uBSglow * (0.22 * bfr + 0.85 * edge * (0.55 + 0.45 * n2)) + reflectedLight.directSpecular * (0.5 + 1.5 * bfr);
     col = mix(col, uBSfoam * (0.5 + 0.5 * n2) + 0.3 * reflectedLight.directSpecular, 0.85 * foam) + uBSglow * bub * 0.7;
     float ba = max(max(mix(uBSa.x, uBSa.y, bfr), 0.95 * foam), 0.92 * edge);
-    if (!gl_FrontFacing) { col = deep * 0.6 + uBSglow * (0.12 + 0.55 * pow(bnv, 3.0)) * (0.7 + 0.3 * n1) + 0.2 * reflectedLight.directSpecular; ba = 0.9; }   // from under it: murk, lit through the surface
+    if (!gl_FrontFacing) { col = deep * 0.6 + uBSglow * (0.015 + 0.07 * pow(bnv, 4.0)) * (0.6 + 0.4 * n1) + 0.03 * reflectedLight.directSpecular; ba = 0.95; }   // from under it: murk, lit through the surface
     outgoingLight = mix(outgoingLight, col, uBSk); diffuseColor.a = mix(diffuseColor.a, ba, uBSk);
   }
 `;
@@ -143,7 +143,7 @@ function boldStoFrame(t, xr) {
   BSU.uBSrimC.value.setRGB(0.3, 0.075, 0.06).multiplyScalar(lit * (1 - 0.6 * xk));
   BSU.uBSacidC.value.setRGB(0.2, 0.26, 0.03).multiplyScalar((0.55 + 0.45 * lit) * (1 - 0.6 * xk));
   BSU.uBSglow.value.setRGB(0.42, 0.56, 0.07).multiplyScalar(0.75 + 0.25 * lit);
-  BSU.uBShaze.value.set(0.7, 3.0, 0.72 * (1 - xk));
+  BSU.uBShaze.value.set(0.6, 2.8, 0.8 * (1 - xk));
   BSU.uBStent.value.set(0.06 * lit, 0.028 * lit, 0.03 * lit, 0.9);
   // the mucus strands in the chamber: dim and dark, not pink wire
   if (typeof strandMesh !== "undefined" && strandMesh && Array.isArray(strandMesh.material)) for (const m of strandMesh.material) {
@@ -164,3 +164,4 @@ function boldStoFrame(t, xr) {
   }
   for (; n < 12; n++) H[n].set(0, 0, 0, 0);
 }
+try { window.__bsu = BSU; } catch (e) {}   // (debug: the bold stomach's uniforms)
