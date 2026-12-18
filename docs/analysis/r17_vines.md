@@ -125,6 +125,7 @@ every vine_check number above is identical between the two builds except the wai
 | feelers to the directed lens (own probe, 45 Hz) | min 0.36 m, 0 frames < 0.3 m | min 0.21 m, 11 frames < 0.3 m | |
 | flash_check 9-18.75 | 8 region spikes, 1 flicker | 9 region spikes, 1 flicker | same shots, same 15.69 flicker |
 | frame_profile 9-18.75 (detailed) | p50 7.3 / 7.5, p95 9.9 / 10.7 ms (2 runs) | p50 7.4 / 7.6, p95 10.4 / 10.6 ms | level (gate +10 %) |
+| clip_check 17-21 (funnel / gullet) | funnel -72.5 mm at 17.65 (finger f1), 4 bad steps; gullet 22.6 mm, 0 | funnel -65.7 mm at 17.65, 5 bad steps; gullet 22.6 mm, 0 | 7 mm deeper on one step, one bad step fewer |
 | clip_all vine, worst (9-19, with escapes) | 121.6 mm | 276.5 mm (whip in the ground) | |
 | clip_all vine, part-steps > 5 mm | 1539 | 836 | see below |
 | clip_all prop / log / ground / pitEdge | 232.9 / 182.4 / 181.5 / 439.1 | 232.9 / 182.4 / 175.0 / 439.1 | her pose, not the feelers |
@@ -144,4 +145,6 @@ step (v39.3's coils slid off and spun away). The waist cinch was eased (0.62 -> 
   p95 stays 10-36 %.
 * **The whip's lash** has more acceleration spikes (68 frames vs 23); it is a whip crack by design, but it reads as busy in the sheets.
 * **The waist span dips 18 cm into the funnel wall at 14.11 for 8 frames** (vine_check gnd; the funnel wall, not the clearing).
+* **clip_check 17.65:** her finger f1 is 7 mm deeper in the funnel than in classic (one step; fewer bad steps overall). Not the bite
+  feeler's wrist pull (softening it changed nothing); likely the waist feeler's hip pull shifting her into the wall.
 * vine_check's ground test uses the smoothed logTop, so it can flag near the log where the rope sits on the exact cylinder.
