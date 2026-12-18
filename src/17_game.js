@@ -388,6 +388,8 @@ function frameBody(now, force) {
   if (GSQ_ON) gsqFrame(GSQ_T !== null ? GSQ_T : t);   // (round 14b, 12a6: her squash under the gullet's rings; uniforms only)
   const xrMode = xrayFrame(t, P);   // (15b: the storyboard's X-ray shots cut some walls away; uniforms only)
   gutLookFrame(t, xrMode);   // (round 15, 12d1: the gut's look: its lights, the acid, the walls' uniforms, the post grade)
+  herBoldFrame(t);   // (round 16, b16h: her rim / fill / mucus coat and the 80s grade; uniforms only)
+  boldStoFrame(t, xrMode);   // (round 16, 12d2: the bold stomach: the acid, the chamber, the tentacles' skin)
   worldCullBegin(t);   // (15c: the surface world is not drawn while the lens is sealed in the gut; put back after the scene passes)
   renderer.setClearColor(clearCol, 1); renderer.setRenderTarget(rtColor); renderer.render(scene, cam);
   if (styleNeedsNormals()) {                                     // the normal pass only feeds the outline styles: skip a whole scene draw otherwise
@@ -503,13 +505,22 @@ $("b-gulwave").textContent = "Gullet: " + (GULWAVE ? "waves" : "classic");
 { const GL_NEXT = { wet: "classic", classic: "lamp", lamp: "biolum", biolum: "gel", gel: "wet" };   // (round 15, 12d1: the gut's look)
   $("b-gutlook").textContent = "Gut look: " + GUTLOOK; $("b-gutlook").onclick = () => { try { localStorage.setItem("snaptrap-gutlook", GL_NEXT[GUTLOOK]); } catch (e) {} location.reload(); }; }
 $("b-gulwave").onclick = () => { try { localStorage.setItem("snaptrap-gulwave", GULWAVE ? "classic" : "waves"); } catch (e) {} location.reload(); };   // (round 14: the rolling gullet, 12a5)
+$("b-boldgul").textContent = "Gullet: " + (BOLD_GUL ? "bold" : "classic");
+$("b-boldgul").onclick = () => { try { localStorage.setItem("snaptrap-bold-gul", BOLD_GUL ? "classic" : "bold"); } catch (e) {} location.reload(); };   // (round 16, b16g: the bold gullet)
 $("b-gulsquash").textContent = "Squash: " + (GSQ_ON ? "on" : GULWAVE ? "off" : "off (classic)");
 $("b-gulsquash").onclick = () => { try { localStorage.setItem("snaptrap-gulsquash", localStorage.getItem("snaptrap-gulsquash") === "off" ? "on" : "off"); } catch (e) {} location.reload(); };   // (round 14b: her squash under the rings, 12a6)
+$("b-boldsto").textContent = "Stomach look: " + (BOLD_STO ? "bold" : "classic");
+$("b-boldsto").onclick = () => { try { localStorage.setItem("snaptrap-bold-sto", BOLD_STO ? "classic" : "bold"); } catch (e) {} location.reload(); };   // (round 16, 12c / 12d2)
 $("b-stowave").textContent = "Stomach: " + (STOWAVE ? "waves" : "classic");
 $("b-stowave").onclick = () => { try { localStorage.setItem("snaptrap-stowave", STOWAVE ? "classic" : "waves"); } catch (e) {} location.reload(); };   // (round 13: the rolling stomach, 12a4)
 $("b-gutsound").textContent = "Gut sound: " + AU.mode;   // (round 15: the gut's sound options, 03 GUTSND; live, no reload)
 $("b-gutsound").onclick = () => { const m = GS_MODES[(GS_MODES.indexOf(AU.mode) + 1) % GS_MODES.length]; AU.setMode(m); GUTSND = m; try { localStorage.setItem("snaptrap-gutsound", m); } catch (e) {} $("b-gutsound").textContent = "Gut sound: " + m; toast("GUT SOUND: " + m.toUpperCase()); };
 $("b-sleeve").onclick = () => { try { localStorage.setItem("snaptrap-sleeve", SLV_ON ? "off" : "on"); } catch (e) {} location.reload(); };
+if (GULWAVE) $("b-sleeve").style.display = "none";
+const TITLE_COLD = (() => { try { return localStorage.getItem("snaptrap-title") !== "classic"; } catch (e) { return true; } })();   // (round 16: the cold-open title, 00_page body.tcold)
+document.body.classList.toggle("tcold", TITLE_COLD); $("b-title").textContent = "Title: " + (TITLE_COLD ? "cold" : "classic");
+if (TITLE_COLD) { $("start").textContent = "PLAY"; $("t-director").textContent = "director's cut"; }
+$("b-title").onclick = () => { try { localStorage.setItem("snaptrap-title", TITLE_COLD ? "classic" : "cold"); } catch (e) {} location.reload(); };   // (round 16: under "Gullet: waves" the sleeve is folded into the one wall, so its button means nothing there)
 $("b-shots").textContent = "Shots: " + (SHOTS_MODE === "story" ? "storyboard" : "classic");
 $("b-gutcut").textContent = "Cut: " + GUTCUT;   // (round 15: the edit of 19-70 s, 14_camera)
 $("b-gutcut").onclick = () => { try { localStorage.setItem("snaptrap-gutcut", { tight: "longtake", longtake: "handheld", handheld: "classic", classic: "tight" }[GUTCUT]); } catch (e) {} location.reload(); };

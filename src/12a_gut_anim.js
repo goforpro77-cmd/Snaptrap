@@ -451,7 +451,10 @@ function gulPass(t, write) {
   for (let r = 0, q = 0; r < W.rows; r++) for (let c = 0; c < W.cols; c++, q += 3) {
     const vi = r * sub * cols + c * sub, k = KF[vi], contr = k < 1.15 ? 1 - k : -0.15, fd = FD[vi];
     const sh = Math.min(1.08, 0.38 + 0.3 * RG[vi] + (0.22 + 0.55 * contr) * fd) * (1 - 0.35 * contr * (1 - fd)) * (1 - 0.55 * Math.min(1, PK[vi] * 1.3)) * SLV_GSH[vi] * (1 + 0.45 * GUL_LS[vi]) * (1 - 0.42 * GULW_RQ[r * sub] + 0.18 * GULW_BG[r * sub]) * (1 + 0.3 * GULW_FD[vi]);   // (round 14: a ring's muscle darker, the folds' crests lit)   // (the sleeve's bands, 12a1; the lobes' crests lit, their creases dark)
-    const tn = gulF.tint; ca[q] = sh * tn[q]; ca[q + 1] = sh * (0.92 + 0.08 * fd) * tn[q + 1]; ca[q + 2] = sh * tn[q + 2];
+    const tn = gulF.tint;
+    if (BOLD_GUL) { const rq = GULW_RQ[r * sub], bk = (1 - 0.34 * rq * (0.8 + 0.2 * Math.cos(r * sub * 1.9 + 0.6 * Math.cos(c * 0.7)))) * (1 + 0.1 * GULW_BG[r * sub]);   // (round 16, b16g: a ring's muscle darker and denser than the wall between, its fibres striated round the tube; the stretched flesh either side a shade paler)
+      ca[q] = sh * bk * (1 - 0.06 * rq) * tn[q]; ca[q + 1] = sh * bk * (1 - 0.3 * rq) * (0.92 + 0.08 * fd) * tn[q + 1]; ca[q + 2] = sh * bk * (1 - 0.12 * rq) * tn[q + 2]; continue; }   // (toward oxblood-purple, not red)
+    ca[q] = sh * tn[q]; ca[q + 1] = sh * (0.92 + 0.08 * fd) * tn[q + 1]; ca[q + 2] = sh * tn[q + 2];
   }
   gullet.geometry.attributes.color.needsUpdate = true;
 }

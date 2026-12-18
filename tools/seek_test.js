@@ -7,6 +7,7 @@ const html = process.argv[2], VENDOR = process.argv[3];
   const p = await b.newPage({ viewport: { width: 320, height: 200 } });
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: VENDOR, contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
+  if (process.env.SNAPTRAP_BOLDSTO) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-bold-sto', m); } catch (e) {} }, process.env.SNAPTRAP_BOLDSTO);   // (env SNAPTRAP_BOLDSTO=bold|classic: round 16, 12c / 12d2)
   if (process.env.SNAPTRAP_GUTLOOK) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-gutlook', m); } catch (e) {} }, process.env.SNAPTRAP_GUTLOOK);   // (env SNAPTRAP_GUTLOOK wet|classic|lamp|biolum|gel: round 15, 12d1)
   if (process.env.SNAPTRAP_GUTCUT) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-gutcut', m); } catch (e) {} }, process.env.SNAPTRAP_GUTCUT);   // (env SNAPTRAP_GUTCUT=tight|classic|longtake|handheld: round 15, 14_camera)
   if (process.argv[4]) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, process.argv[4]);   // optional third argument: ps1 | detailed
@@ -20,6 +21,7 @@ const html = process.argv[2], VENDOR = process.argv[3];
   if (process.env.SNAPTRAP_GUTSOUND) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-gutsound', m); } catch (e) {} }, process.env.SNAPTRAP_GUTSOUND);   // (env SNAPTRAP_GUTSOUND=full|dread|heavy|synth|classic: round 15, 03)
   if (process.env.SNAPTRAP_WALLS) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-walls', m); } catch (e) {} }, process.env.SNAPTRAP_WALLS);   // (env SNAPTRAP_WALLS=gpu|cpu: round 10, 12e)
   const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + (e.stack || e)));
+  if (process.env.SNAPTRAP_BOLDGUL) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-bold-gul', m); } catch (e) {} }, process.env.SNAPTRAP_BOLDGUL);   // (env SNAPTRAP_BOLDGUL=bold|classic: round 16, b16g)
   await p.goto('file://' + path.resolve(html), { timeout: 300000 }); await p.waitForTimeout(1200);
   await p.evaluate(() => window.__st.start('director'));
   const check = async (label) => {

@@ -21,6 +21,10 @@
    her body, on her hips through its pump's surge. Strength, width and pace from a hash of its mark. gulBulgeAt: the flesh shoved ahead of
    it and left behind it. The file ends by setting gul14h's _gulReady. */
 const GULWAVE = (() => { try { return localStorage.getItem("snaptrap-gulwave") !== "classic"; } catch (e) { return true; } })();
+/* round 16 ("b16g", the bold pass): localStorage `snaptrap-bold-gul` = "bold" (default) | "classic" (exactly v38.2): the gullet's shots
+   25.5-48.85 s (14_camera boldGulShots), the ring bands' shading (12a gulPass), her squeeze's crease and spring-back (12a6) and her struggle
+   against each ring (10a). Page button "Gullet: bold/classic" (17_game, a reload). */
+const BOLD_GUL = (() => { try { return localStorage.getItem("snaptrap-bold-gul") !== "classic"; } catch (e) { return true; } })();
 const GULW_MAXR = 4, GULW_BACK = 1.45, GULW_FWD = 1.25, GULW_LIFE = 2.9;   // a ring rolls from GULW_BACK up the tube behind her hips to GULW_FWD past them, over ~GULW_LIFE s (its pace varies)
 const gulwHash = (k, s) => { const x = Math.sin(k * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); };
 const _gw = { t: null, rings: Array.from({ length: GULW_MAXR }, () => ({ m: 0, width: 0.3, depth: 0 })) }, GULW_OUT = { rings: [], slack: 0 };
@@ -60,7 +64,21 @@ function gulSqueezeAt(t, m) { if (!GULWAVE) return 0; const W = gulWave(t); let 
 /* the bulge of wall shoved ahead of a ring and left behind it, 0..1 (the wall, 12a gulPass) */
 function gulBulgeAt(t, m) { if (!GULWAVE) return 0; const W = gulWave(t); let b = 0;
   for (const g of W.rings) { const v = g.depth * gulwBulgeProf(m, g); if (v > b) b = v; }
+  if (BOLD_GUL) { const br = gulBrace(t); if (br > 0) { const d = (m - (gwM(t) + GULB_AT)) / GULB_W; b = Math.max(b, GULB_K * br * Math.exp(-d * d)); } }   // (round 16: her push: the wall round her head and arms bulged out as she braces, before the ring wins)
   return b; }
+/* round 16 ("b16g", BOLD_GUL): how hard she braces against the ring coming down the tube at her head, 0..1 (pure in t). It rises as the
+   ring's front closes from GULB_GAP m above her head and is gone once it is on her; her pose (10_pose gulWavePose: arms braced out to the
+   walls, clawing at the folds, kicking) and the wall (gulBulgeAt: pushed out round her head and arms by up to GULB_K of the bulge) share it */
+const GULB_GAP = 0.75, GULB_AT = -0.65, GULB_W = 0.5, GULB_K = 0.65;
+function gulBraceRaw(t) { const W = gulWave(t), mHead = gwM(t) - 0.55; let br = 0;
+  for (const r of W.rings) { const gap = mHead - (r.m + r.width); br = Math.max(br, Math.min(1, 1.3 * r.depth) * sm(GULB_GAP, 0.1, gap) * (1 - sm(0.05, -0.08, gap))); }
+  return br; }
+/* released over GULB_REL s, never dropped in a frame (the ring landing cut it off over ~0.1 s: her arms snapped back and flicked a braid
+   through the wall, 33.2); memoised on t, and gulWave left at t for the callers after it */
+const GULB_REL = 0.3, _gbr = { t: NaN, v: 0 };
+function gulBrace(t) { if (!GULWAVE || !BOLD_GUL) return 0; if (_gbr.t === t) return _gbr.v; let br = 0;
+  for (let k = 0; k <= 5; k++) { const d = k * GULB_REL / 5; br = Math.max(br, gulBraceRaw(t - d) * (1 - sst(d / GULB_REL))); }
+  gulWave(t); _gbr.t = t; _gbr.v = br; return br; }
 /* her travel offset: within each pump (pumpQ), ahead as the ring rolls over her middle, back to 0 by the next mark */
 function gulPush(t) { if (!GULWAVE) return 0; const on = gulwOn(t); if (on <= 0) return 0;
   const x = pumpX(t), k = Math.floor(x), q = x - k; if (k < 0) return 0;
@@ -77,3 +95,18 @@ const GULW_GAP = 0.05, GULW_NF = 9, GULW_RQ = new Float32Array(gulWall.rowsF), G
 const gulwFold = (th, um) => { const c = 0.5 + 0.5 * Math.cos(GULW_NF * th + 0.9 * Math.sin(um * 2.3 + 1.1) + 0.5 * Math.sin(th * 2 + um * 0.7)); return c * c * c; };
 const gulwBias = (th, um) => 1 + 0.16 * Math.cos(th - 1.3 * um - 0.8);
 try { _gulReady = true; } catch (e) {}   // (gul14h's 10_pose declares it: herM may add gulPush from here on; herM is called while the chunks load)
+/* round 16 ("b16g", BOLD_GUL): the sphincters' collars (07d collarMat: the throat's and the cardia's) were a flat, saturated red under her
+   lamp (a flower of lobes with no form; the lobes are 07d bulbMat, the collar's lip collarMat). Darker and toward oxblood, their lobes shaded down where they turn from the lens (the creases
+   between them and the lip's fold go dark), so the collar reads as packed muscle. Composed over its hooks the way 12d1 / 15b wrap them. */
+if (BOLD_GUL) for (const m of [collarMat, bulbMat]) {
+  const d = Object.getOwnPropertyDescriptor(m, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(m, "customProgramCacheKey");
+  const patch = (sh) => { if (!sh.fragmentShader.includes("#include <dithering_fragment>") || !sh.fragmentShader.includes("vViewPosition")) return;
+    sh.fragmentShader = sh.fragmentShader.replace("#include <dithering_fragment>", `{ float bgNv = abs(dot(normalize(normal), normalize(vViewPosition)));
+      float bgL = dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)); vec3 bgC = mix(vec3(bgL), gl_FragColor.rgb, 0.62) * vec3(0.95, 0.72, 0.82);
+      gl_FragColor.rgb = bgC * (0.68 * mix(0.35, 1.0, smoothstep(0.08, 0.75, bgNv))); }
+#include <dithering_fragment>`); };
+  if (d && d.get && k && k.get) {
+    Object.defineProperty(m, "onBeforeCompile", { configurable: true, get: () => { const f = d.get(); return (sh, r) => { f(sh, r); patch(sh); }; }, set: d.set });
+    Object.defineProperty(m, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => f() + "|bgc"; }, set: k.set });
+    m.needsUpdate = true; }
+}

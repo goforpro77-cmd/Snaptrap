@@ -1748,6 +1748,79 @@ flash_check / frame_profile take `--gutlook`, seek_test / xray_live_check the en
   detailed) are unchanged from v36. clip_check detailed (tight): her bad steps 3, tentacles vs wall 1, as v36 (the tentacles yield to the
   lens, `tnPushLens`, so their wall steps move with the edit: an earlier version of the ring-hit lens gave a second one, B at 63.75).
 
+## Round 16 (session "b16h"): her readability and the 80s grade inside the gut, 19-70 s (16d_bold_her.js)
+**Toggle** `HERBOLD` (08_character.js; localStorage `snaptrap-bold-her` = `bold`, the default, | `classic` = v38.2 exactly: none of the shader
+code below is compiled in, the post's `herG` stays 0, 16b's tear list and tracking band and 11c's face are as before). Page button "Her: bold /
+classic" (made by 16d next to "Cut"; a reload). `tools/shoot.js --ls snaptrap-bold-her=classic` (any localStorage switch) for A/B stills.
+- **Her materials** (`wearShader`, every skinned mesh of hers, both model sets; the cache key gains `|hb`). Uniforms `HERU`, written by
+  `herBoldFrame(t)` (16d, called by 17_game right after `gutLookFrame`), a pure function of t:
+  - vertex (after project_vertex, after 12a6's squash has fixed `transformedNormal`): `vHer` = (rim, fill, spec, fresnel). The rim is a cold
+    steel-blue back light from a FIXED view-space direction (behind her, up, frame left: `uHerRimV`), so it never swings or flickers; the fill is
+    her lamp's warm bounce from the lens side. Double-sided cloth uses the normal turned to the viewer.
+  - fragment, colour stage (`HER_COAT`): the mucus / saliva coat, sheets long in her bind-pose height sliding slowly down (`uHerWet.y` = 0.05 t),
+    coverage grows with the amount; a faint milky lift; and wet cloth darkens less (0.24 / 0.12 in place of 0.4 / 0.18) so she is not mud-brown.
+  - fragment, after the lights (`HER_LIGHT`, at aomap_fragment): rim and fill as light on her albedo, plus emissive: the coat's sharp film lobe
+    and fresnel sheen, sparse beaded glints at fixed bind-space spots (only inside the spec lobe), and a little of the rim on the wet edge.
+  - amounts: rim / fill eased in T_IN-0.25..T_GULP, out by T_AFTER, a third down in 12d1's dark beats, half by T_BLACK; the coat from the lip
+    (T_SNAP-0.5) building through the gullet into the stomach (0.3 / 0.65 / 1.0). Escape: 0.
+- **Grade** (15_post `herGrade`, `herG` = (amount, cool lift, red-mid press, shadow floor)): after 12d1's `gutGrade`, colour styles and VHS only.
+- **Tape** (16b): inside the gut the tears are only the gulp, the slam, the fall, the stab and going under, lighter; the tracking band rides
+  scene-time beats (`V80_TRACK_GUT`: after the slam, the fall, the clench) instead of the 9.7 s wall-clock cycle (which was not seek-safe).
+- **Face** (11c `herFaceBold`): fear and effort channels pushed 1.35x from `F_BASE` inside the gut (eased in through the swallow, out at the
+  black); gaze and pupils untouched. Applied before `__face.force`.
+## Round 16 (session "b16s"): the bold stomach, 51-70 s (12c motion, 12d2_bold_sto.js look)
+**Toggle** `BOLD_STO` (defined at the top of 12c; localStorage `snaptrap-bold-sto` = `bold`, the default, | `classic` (v38.2 exactly: 12c's
+constants and drive are as before, 12d2 patches nothing and `boldStoFrame` returns at once); page button "Stomach look", a reload). Tools take
+env `SNAPTRAP_BOLDSTO` (seek_test, clip_check, gut_check, cam_lens, flash_check, xray_live_check, frame_profile, motion_sheets). Debug: `window.__bsu` (the uniforms).
+* **Tentacles (12c).** Thicker (`r0` x1.3; W, the waist, x1.1: thicker it crossed the lens's line to her face at 64.9), slower and heavier
+  (`TN_REACH` 1.25, `TN_STRIKE` 0.32, lashes `TN_SLOW` 2.8, the idle sway at 0.6 the rate and 0.65 the reach, the swell along it at 0.55 the rate,
+  damping 0.8, gravity 4.2). **Fewer on screen:** `tnActive(T, t)` (pure in t) multiplies `D.grow`: a tentacle swells out of its fold over
+  `TN_OUT` 1.1 s before each of its lashes / reaches and sinks back over `TN_IN` 1.3 s after; nothing idles (W's periscope and the idle sway of
+  the rest before the clench are gone: 54.7-58 s has none). C keeps its cut; its stump sinks away from cut + 1.2 to cut + 3.2 (to 8%, so the
+  severed end stays drawn). Grips are unchanged (wrists, ankles, waist only).
+* **Their skin (12d2).** A new map (deep maroon back to bruise purple, a paler ribbed underside, small dark suckers), darker colour and
+  emissive, a soft wet lobe (specular 0x4a3a3c, 48) and a chained patch (`BS_TENT`): their diffuse halved and their fill cut (the VHS gels and the
+  pink hemisphere washed them lilac), a mucus film at grazing angles (`uBStent`). Suckers dark; the pith duller.
+* **The acid (12d2, `BS_ACID`, chained onto `pool.material` before 15b's X-ray hook).** It replaces the pool's final colour: a deep murky olive
+  (`uBSdeep`, mottled), opaque enough (`uBSa` 0.9 looking in .. 0.98 at grazing) to swallow what is under it; the sickly glow (`uBSglow`) only
+  at grazing angles, on the meniscus where it climbs the wall (the grid's outer rings, by uv radius) and in a collar round her where she
+  breaks it (`uBSher`: up to 12 circles, each capsule of her proxy cut by the surface, by size), a drifting scum and foam heavier at those
+  edges, small glinting bubbles; seen from under it, dark murk only faintly lit through the surface. Its domes (bubbles) murkier, the
+  spit-back's gush at half opacity.
+* **The chamber (12d2, `BS_WALL` / `BS_HAZE` on `stomachMat`, wrapped after 12d1's wet look).** The creases crushed further (fill x0.35,
+  direct x0.6 at the darkest), the rib crests outlined by a dim back rim from the cardia end (`uBSrimV/C`), the folds' undersides over the
+  acid catching its glow from below (`uBSacidC`, falling off over ~40 cm), and the far walls falling into a near-black red haze by distance
+  from the lens (0.6 .. 2.8 m, 80%). All dimmed in `glDark`'s beats; the haze and most of the rims are off in the X-ray views. The mucus
+  strands (12b) are dimmed in the stomach (colour x0.45, emissive x0.3), restored outside.
+* **Gates (v38.2 -> bold):** clip_check detailed her 3 bad steps (same) and tentacles vs wall 1 -> 0; PS1 0 / 0. cam_lens directed clear;
+  follow 17 -> 12 flagged frames. flash_check 50-70 (vhs80) 17 -> 16 short spikes, the one intended dark (going under). Frame cost 50-70 p50
+  12.7 -> 13.1 ms (+3%); one 30 ms frame at 51.75 (a tentacle's first lay, its 40-step pre-roll).
+## Round 16 (session "b16g"): the bold gullet, 25.5-48.85 s ("Gullet: bold / classic")
+localStorage `snaptrap-bold-gul` = "bold" (default) | "classic" (exactly v38.2); `BOLD_GUL` is declared in 12a5 (page button "Gullet: bold",
+17_game, a reload). Tools take it from the env: `SNAPTRAP_BOLDGUL=classic` (clip_check, seek_test, gut_check, cam_lens, flash_check,
+xray_live_check) or `--boldgul classic` (motion_sheets).
+* **Shots** (14_camera `boldGulShots`, after `cutEdit`; only with "Cut: tight", the default, and the storyboard). Nothing starting before
+  25.5 (b16t's swallow) or from 48.85 (the QA-locked cardia) moves; every time is an existing shot's own. The repeated axial tunnel shots
+  become side cross-section holds (`boldSect`: locked off in the earth on `roomySide`, X-ray mode 2 along the tube, lens 0.6 m above the
+  tube's station where the maw's teeth would saw into the frame from 0.2): "The valve (section)" (was the valve's two shots), "The folds
+  (section)" (was "Torn away" and the folds' two), "Chewed through (section)" (was "Chewed down": the cardia working her legs through, up to
+  the locked shot); and "Drawn down (from below)" (was "Losing it": the lens waits 1.6 m down the tube from where she slipped back to and
+  backs off to 1.95 m as she is drawn at it feet first; it plays without X-ray too). All four are in STORY_NEW and STORY_LOCKED. The steady
+  ring-from-behind takes are "The slam" and "Dragged away (held)"; the face-on-a-hit shots are kept.
+* **Ring bands** (12a gulPass colours): under a ring (`GULW_RQ`) the wall goes a further third darker, striated round the tube and shifted
+  toward oxblood-purple (green and blue drop more than red); the stretched flesh either side (`GULW_BG`) a shade paler.
+* **Her squeeze** (12a6, GSQ constants untouched): the trailing side of each ring's band (s < 0, the part of her it has passed) keeps
+  `GSQ_SPRING` 0.42 of the squeeze, easing out over `GSQ_SPRW` 2.6 half-widths: a slow spring-back (in gsqK and its GLSL twin, so the proxy,
+  the wall's wrap and clip_check see it). A crease: her lit materials darken by up to `GSQ_CREASE` 0.38 where a ring presses (deepest at the
+  band's shoulders, `gsqCrK`), a varying from the vertex stage. One factor per axial position, as the squash.
+* **The struggle** (12a5 `gulBrace`, shared): the brace against a ring coming at her head starts 0.75 m out (was 0.45); her pose (10_pose
+  gulWavePose) claws at the folds hand by hand and kicks; the wall (`gulBulgeAt`) is pushed out round
+  her head and arms by up to `GULB_K` of the bulge before the ring lands (`GULB_AT` -0.65 m from her hips, `GULB_W` 0.5). The brace is released over `GULB_REL`
+  0.3 s (a causal max over the last 0.3 s, memoised on t): cut off in ~0.1 s as the ring landed, her arms snapped back and flicked a braid
+  through the wall (33.2). A spine curl in the brace, and spreading her arms wider overhead, did the same at 33.2-33.25 over the full run: both
+  are left out (clip_check detailed then 3 bad steps, as v38.2).
+* **Collars** (12a5, composed over collarMat's and bulbMat's hooks): the throat's lobes and both collars desaturated toward oxblood, darker,
+  and shaded down where they turn from the lens, so they read as packed muscle, not a flat red flower under her lamp.
 ## Round 16 (session "b16t"): the swallow as one continuous pull, 17.6-25.5 s ("Gulp: bold / classic")
 `BOLD_GULP` (10_pose.js, localStorage `snaptrap-bold-gulp`; anything but "classic" is bold; the "Gulp" button in 00_page / 17_game reloads).
 Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s over 17.3-26 s: identical). The QA-locked 17.4 shot is untouched.

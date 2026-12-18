@@ -10,6 +10,10 @@
    Seek-safe: a jump in time relays every rope on its analytic line and pre-rolls it. LOOK.ps1: fewer points and sides, a small
    nearest-filtered texture, no sucker geometry.
    Hooked onto gutAnim (it runs right after it, so it sees this frame's walls and her final pose); nothing else needs to call it. */
+/* round 16 (session "b16s"): the bold stomach. localStorage `snaptrap-bold-sto` = bold (default) | classic (v38.2 exactly). Bold: the
+   tentacles are wet dark flesh (12d2 paints them), thicker, slower and heavier; one that has no limb to take or lash to make sinks back
+   into the wall (TN_ACTIVE), so only the ones at work are out. Pure in t. */
+const BOLD_STO = (() => { try { return localStorage.getItem("snaptrap-bold-sto") !== "classic"; } catch (e) { return true; } })();
 const TN_PS1 = LOOK.ps1, TN_H = 1 / 120, TN_IT = 5, TN_RAD = TN_PS1 ? 5 : 9, TN_SUB = TN_PS1 ? 1 : 2, TN_GAP = TN_PS1 ? 0.009 : 0.006;
 const tnTex = canvasTex(TN_PS1 ? 32 : 128, TN_PS1 ? 64 : 256, (g, w, h) => {
   // u: round the tentacle, the belly (suckers) in the middle; v: along it, tiling every 6 suckers
@@ -61,6 +65,7 @@ const tents = TN_SPEC.map((s, i) => {
     T.caps = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CircleGeometry(1, TN_PS1 ? 5 : 10), tnPithMat); m.frustumCulled = false; tnGroup.add(m); return m; }); }
   return T;
 });
+if (BOLD_STO) for (const T of tents) T.r0 *= T.key === "W" ? 1.1 : 1.3;   // (W, the waist, less: thicker it crossed the lens's line to her face at 64.9)                            // (bold: thicker, heavier muscle)
 const tnByKey = {}; tents.forEach((T) => { tnByKey[T.key] = T; });
 { // static uvs: u round (belly at 0.5), v along the rest length
   for (const T of tents) for (const [mesh, k0] of [[T.mesh, 0], [T.mesh2, T.kc + 1]]) { if (!mesh) continue; const uv = mesh.geometry.attributes.uv.array, NR = mesh.userData.NR;
@@ -287,18 +292,31 @@ const TN_ACT = {
   L1: { grow: (t) => 0.75 * sm(B_.emerge + 0.2, B_.emerge + 1.4, t) + 0.25 * sm(tsto(T_CLENCH, -0.2), tsto(T_CLENCH, 0.1), t), bias: 0.6, grabs: [["ankleL", B_.ankL, B_.kickFree], ["ankleR", B_.ank2R, B_.ank2Rfree], ["ankleR", B_.ank3R, 1e9, 1]], lashes: [[tsto(T_POUND, 0.05), 0.36]] },
   L2: { grow: (t) => 0.75 * sm(B_.emerge + 0.45, B_.emerge + 1.6, t) + 0.25 * sm(tsto(T_CLENCH, -0.2), tsto(T_CLENCH, 0.1), t), bias: 0.6, grabs: [["ankleR", B_.ankR, B_.kickFree + 0.04], ["ankleL", B_.ank2L, 1e9]], lashes: [[tsto(T_STAB, -1.15), 0.36]] },
 };
-const TN_REACH = 1.05, TN_STRIKE = 0.2, TN_SLOW = 2.1;                 // a reach for a limb: round 11: a slow wind-up (it draws back toward its root, rears and holds still, aimed) over
+const TN_REACH = BOLD_STO ? 1.25 : 1.05, TN_STRIKE = BOLD_STO ? 0.32 : 0.2, TN_SLOW = BOLD_STO ? 2.8 : 2.1;                 // a reach for a limb: round 11: a slow wind-up (it draws back toward its root, rears and holds still, aimed) over
                                                                         // TN_REACH - TN_STRIKE, then a fast committed strike (TN_STRIKE, accelerating into her); a lash is 2.1x its old length, the same peak
+/* bold: how far each tentacle is out of the wall (0 sunk back into it .. 1 out): out only from a little before each of its lashes /
+   reaches until a little after (it swells out of a fold over TN_OUT, and sinks back over TN_IN); C (the cut) keeps its story and its
+   stump sinks away after; W and a limb held to the end stay out. Pure in t. */
+const TN_OUT = 1.1, TN_IN = 1.3;
+function tnActive(T, t) {
+  if (!BOLD_STO) return 1;
+  const A = TN_ACT[T.key], win = (a, b) => sst(sm(a - TN_OUT, a, t)) * (1 - sst(sm(b, b + TN_IN, t)));
+  if (T.key === "C") return 1 - 0.92 * sm(B_.cut + 1.2, B_.cut + 3.2, t);
+  let v = 0;
+  for (const [t0, dur] of A.lashes) { const c = t0 + dur / 2, h = dur * TN_SLOW / 2; v = Math.max(v, win(c - h - 0.2, c + h + 0.25)); }
+  for (const [, t0, t1] of A.grabs) v = Math.max(v, win(t0 - TN_REACH - 0.15, t1 + 0.9));
+  return v;
+}
 function tnDrive(T, t) {
   const A = TN_ACT[T.key], D = T.D || (T.D = { tip: new V(), home: new V() });
   const flinch = sm(T_STAB, tsto(T_STAB, 0.07), t) * (1 - sm(tsto(T_STAB, 0.45), tsto(T_CLENCH, -0.1), t)), calm = sm(T_STILL, tsto(T_STILL, 0.8), t);
-  D.grow = A.grow(t) * (1 - 0.7 * flinch); D.writhe = (1 + 1.1 * flinch) * (1 - 0.8 * calm); D.limb = null; D.W = 0; D.cinch = 0; D.slack = 0.05; D.tipW = 0.07; D.cut = T.kc >= 0 && t >= B_.cut;
+  D.grow = A.grow(t) * (1 - 0.7 * flinch) * tnActive(T, t); D.writhe = (1 + 1.1 * flinch) * (1 - 0.8 * calm); D.limb = null; D.W = 0; D.cinch = 0; D.slack = 0.05; D.tipW = 0.07; D.cut = T.kc >= 0 && t >= B_.cut;
   const nat = Math.min(T.len * D.grow * (D.cut ? T.u[T.kc] : 1), 1.15); D.ext = nat;   // at rest it keeps itself short and thick
   // home: out from the wall, leaning toward her, swaying; never nearer her than a hand's breadth
   const her = _tv2.copy(char.position); her.y += 0.3;
   const shy = D.cut ? 1 : flinch;
   const aim = _tv3.copy(her).sub(T.anchor).normalize().multiplyScalar(A.bias * (1 - shy)).addScaledVector(T.nIn, 1 - A.bias * (1 - shy)).normalize();   // (flinching: straight back to its wall)
-  const sw = 0.14 * nat * D.writhe, f = 0.75 + 0.1 * T.i;                // a slow, heavy sway (it whipped about at twice this rate)
+  const sw = (BOLD_STO ? 0.09 : 0.14) * nat * D.writhe, f = (0.75 + 0.1 * T.i) * (BOLD_STO ? 0.6 : 1);                // a slow, heavy sway (it whipped about at twice this rate)
   D.home.copy(T.anchor).addScaledVector(aim, nat * 0.82).add(_tv4.set(afbm(t * 0.36 * f, 300 + T.i) * sw, afbm(t * 0.31 * f, 320 + T.i) * sw + 0.12 * nat, afbm(t * 0.4 * f, 340 + T.i) * sw));
   if (T.key === "W" && t < T_CLENCH) D.home.set(T.anchor.x + T.nIn.x * 0.2 + 0.08 * afbm(t * 0.3, 371), Math.min(poolYAt(t) + 0.3 * sm(0.05, 0.27, D.grow), T.anchor.y + nat), T.anchor.z + T.nIn.z * 0.2 + 0.08 * afbm(t * 0.25, 372));   // a periscope by her hip
   if (T.key[0] === "L") D.home.y = Math.min(D.home.y, poolYAt(t) + 0.05 + 0.03 * afbm(t * 0.5, 360 + T.i));   // the low ones slither along the surface
@@ -365,8 +383,8 @@ function tnLay(T, D) {                                                      // t
   T.tg0.set(T.tg);
 }
 function tnStep(T, D, a) {
-  const n = T.n, P = T.p, O = T.o, damp = 0.86, gy = -2.6 * TN_H * TN_H, tipK = D.cut ? T.kc : n - 1, py = poolYAt(tnT);
-  const wph = tnT * (2.1 + 0.25 * T.i) + T.i * 1.9, wamp = 0.00014 * D.writhe * D.grow;   // a slow swell along it, not a wiggle
+  const n = T.n, P = T.p, O = T.o, damp = BOLD_STO ? 0.8 : 0.86, gy = (BOLD_STO ? -4.2 : -2.6) * TN_H * TN_H, tipK = D.cut ? T.kc : n - 1, py = poolYAt(tnT);
+  const wph = tnT * (2.1 + 0.25 * T.i) * (BOLD_STO ? 0.55 : 1) + T.i * 1.9, wamp = 0.00014 * D.writhe * D.grow;   // a slow swell along it, not a wiggle
   for (let k = 0; k < n; k++) {
     const o = k * 3;
     if (k === 0) { P[0] = lerp(T.anchor0.x, T.anchor.x, a) - T.nIn.x * 0.05; P[1] = lerp(T.anchor0.y, T.anchor.y, a) - T.nIn.y * 0.05; P[2] = lerp(T.anchor0.z, T.anchor.z, a) - T.nIn.z * 0.05; O[0] = P[0]; O[1] = P[1]; O[2] = P[2]; continue; }
