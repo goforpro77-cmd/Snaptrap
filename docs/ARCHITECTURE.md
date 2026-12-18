@@ -1795,6 +1795,12 @@ env `SNAPTRAP_BOLDSTO` (seek_test, clip_check, gut_check, cam_lens, flash_check,
 * **Gates (v38.2 -> bold):** clip_check detailed her 3 bad steps (same) and tentacles vs wall 1 -> 0; PS1 0 / 0. cam_lens directed clear;
   follow 17 -> 12 flagged frames. flash_check 50-70 (vhs80) 17 -> 16 short spikes, the one intended dark (going under). Frame cost 50-70 p50
   12.7 -> 13.1 ms (+3%); one 30 ms frame at 51.75 (a tentacle's first lay, its 40-step pre-roll).
+* **Round 3c, no spikes (12c drawing + 12d2, bold only):** `tnSmoothRings` takes each ring's bend/tangent neighbours as the nearest rings
+  at least `TN_COINC` (1.5 mm) away (`.pa / .nb`, also used by `tnBuild`), so rings the clearance pass parked on each other (`C[o] = C[o-3]`)
+  no longer face different ways and cross the skin into fins; a collapsed run keeps one radius (0 at the tube's end); a pinch (ring under half
+  its size) caps the rings either side with a half-circle profile (a fingertip, not a cone); taper <= 1.2 x run. `tnBuild` parallel-transports
+  `_tnN` ring to ring (no ribbon twist). Suckers sunk (0.9 r) and flatter (0.3). The wall's crest rim in `BS_WALL` is pow 1.6 x 0.55 (was
+  pow 2.2: bright vertical blades at 64.2-64.8). Audit and crops: docs/analysis/r16_sto_tentacles.md, docs/sheets/r16s/r3/spikes/.
 ## Round 16 (session "b16g"): the bold gullet, 25.5-48.85 s ("Gullet: bold / classic")
 localStorage `snaptrap-bold-gul` = "bold" (default) | "classic" (exactly v38.2); `BOLD_GUL` is declared in 12a5 (page button "Gullet: bold",
 17_game, a reload). Tools take it from the env: `SNAPTRAP_BOLDGUL=classic` (clip_check, seek_test, gut_check, cam_lens, flash_check,
