@@ -1801,6 +1801,13 @@ env `SNAPTRAP_BOLDSTO` (seek_test, clip_check, gut_check, cam_lens, flash_check,
   its size) caps the rings either side with a half-circle profile (a fingertip, not a cone); taper <= 1.2 x run. `tnBuild` parallel-transports
   `_tnN` ring to ring (no ribbon twist). Suckers sunk (0.9 r) and flatter (0.3). The wall's crest rim in `BS_WALL` is pow 1.6 x 0.55 (was
   pow 2.2: bright vertical blades at 64.2-64.8). Audit and crops: docs/analysis/r16_sto_tentacles.md, docs/sheets/r16s/r3/spikes/.
+* **Round 4 (bold):** close stomach face shots get a per-shot lens offset round her head (`FACE_OFF`/`faceClear`/`fcShot` in 14_camera,
+  applied in `shotBase` to the shot's own lens; Pounding, Die just die, the ring hit, At the surface), chosen offline from rendered frames so her
+  own shoulder or arm no longer fills the frame from 0.2-0.35 m. tools/cam_lens.js `fill` is now rendered (her non-head pixels nearer the lens
+  than min(0.5 m, her head - 8 cm)), not raycast (three r128 raycasts a skinned mesh in its bind pose). 12a `flotOver`: flotsam is checked
+  vertex by vertex against the wall after the herd and moved in (or under) when a fold stands through it.
+  12b `writeStrand`: bold stomach ropes are drawn through a smoothed copy with a transported frame (no zig-zags). 12d2 at load: the flotsam's
+  boot / canteen / bones rounded and the boot and canteen darker; per frame the acid's up-light `gutLight2` at 45% in the stomach.
 ## Round 16 (session "b16g"): the bold gullet, 25.5-48.85 s ("Gullet: bold / classic")
 localStorage `snaptrap-bold-gul` = "bold" (default) | "classic" (exactly v38.2); `BOLD_GUL` is declared in 12a5 (page button "Gullet: bold",
 17_game, a reload). Tools take it from the env: `SNAPTRAP_BOLDGUL=classic` (clip_check, seek_test, gut_check, cam_lens, flash_check,
@@ -1997,3 +2004,14 @@ round 8's bulbs exactly as v39.3; button "Grip").
 * **Tools.** vine_check.js (new: stretch / arc / accel / slide in the gripped bone's frame / her / ground / pops per vine), `--vines` in
   vine_check, motion_sheets (+ `--aim`), clip_all; env `SNAPTRAP_VINES` in seek_test. Debug: `window.__anim.vineRope(i)` (13_vines; the rope each feeler draws, bold or classic) and `__st.dbg.world.vines`.
 * Measurements and open items: docs/analysis/r17_vines.md.
+* **Round 2 (t17v b).** In the applyPose post-pass after `vbPull`: `vbLegGap` (shins parted at the knees while the right ankle is held,
+  so the left shin clears its coil) and `vbTailTuck` (tail root swung toward her legs while the waist is held); both use `vbHeldW` (the
+  hold's eased weight) and `vbSwing`. Wound-turn targets (`helixT`) are lifted onto the lip's roll and kept inside the funnel's wall; the
+  coil's angle table uses each turn's own gap (`gapS`, from the wrap's progress `sigTip0`, now computed before it). Wound turns skip the
+  gripped limb's capsules but collide with the rest of her (`rope.capsX`, rebuilt per frame); the distance pass alternates direction;
+  `rope.dK / dD` damp the links behind the tip on the landing. The whip rises over `WR` 0.4 s, settles damped and reels in over 0.86 s.
+  vine_check rows carry `strK` / `strPin` (which link stretched, and its pins).
+* **Round 3 (t17v c).** `vbTailTuck` aims the tail down and out past her right hip (`VB_TUCK_DIR` = down, side, back in her pelvis
+  frame; `vbTuckAim` swings tail[0] so tail[3] lies on that line, then tail[3] so the tip does, at 0.7), instead of about her spine's
+  axis (which swung the tip back at the lens in the close 17.4-17.6 angles). It holds to `T_SNAP` (the tail is below frame there; easing
+  it out before the snap put it back through the waist coil); on an escape it first swings to the round-2 line, then lets go.

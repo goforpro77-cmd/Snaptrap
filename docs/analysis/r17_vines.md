@@ -148,3 +148,95 @@ step (v39.3's coils slid off and spun away). The waist cinch was eased (0.62 -> 
 * **clip_check 17.65:** her finger f1 is 7 mm deeper in the funnel than in classic (one step; fewer bad steps overall). Not the bite
   feeler's wrist pull (softening it changed nothing); likely the waist feeler's hip pull shifting her into the wall.
 * vine_check's ground test uses the smoothed logTop, so it can flag near the log where the rope sits on the exact cylinder.
+
+## Round 2 (from v39.6, the lead's five items)
+All in 13a_vines_bold.js, bold only; classic unchanged. No T_ anchor, film length or camera code changed (the locked shots at 4.3, 5.0,
+5.67, 15.6, 17.4 are identical: position, aim, fov).
+
+### What changed
+1. **Her left shin through the ankleR coil.** `vbLegGap` (in the applyPose post-pass, after the pulls; pure in t): while the right
+   ankle is held, her shins are parted at the knees just enough that the left one clears the coil's outside (wanted: coil outline +
+   1.7 x its radius + her shin radius). The left shin takes 65 %, the held right one 35 % the other way, eased in over 0.35 s and out
+   with the hold, at most 15 cm at the ankle, in two passes (a knee swing moves the ankle on an arc). Not at the hips: a hip swing
+   pushed her thigh into the waist coil. Her thighs are left where the pose has them. Also, the two links into the first wound turn
+   (allowed into its dent) now still keep off the rest of her (`capsX`): they lay in her left shin.
+2. **Her tail through the waist coil.** `vbTailTuck`: while the waist feeler holds her, the tail's root is swung 1 rad toward her legs
+   (tucked in fear), so it leaves her below the coil's band. Eased in over 0.3 s and out with the hold.
+3. **The waist span in the funnel wall at 14.11.** It was the coil's tip, pinned under the lip's roll as she was dragged over it.
+   Wound-turn targets are now lifted onto the roll's top (eased by depth and toward the roll's sides, so continuous) and kept inside
+   the funnel's wall below the clearing.
+4. **The whip.** It rises out of its hole over 0.4 s before the crack (was 0.1 s: ~1000 m/s2 for the whole rear); the crack is where it
+   was; after it the muscle wave dies out and it is damped hard (0.986 -> 0.95), so it drops onto the log and lies there a beat; the
+   tip lets go of the log over 0.16 s; then it drags back in, slow and even (0.86 s, half linear, was a 0.53 s smoothstep yank). The
+   switch in its length at 0.45 s that jumped its burrow pins is blended.
+5. **Stretch peaks at contact / cut.**
+   * The solver's distance pass alternates direction each iteration (a pinned tip's pull reaches the short coil links behind it).
+   * The strike lands closer to the coil's own tangent (approach blend 1.5 -> 0.7), eases in a touch less (exponent 1.7 -> 1.4), the
+     links behind the tip are dragged (damping 0.9) for 0.25 s after the grab, and a turn takes hold over 2.5 coil steps on the
+     landing (back to 0.6 by 0.45 s after it).
+   * The coil's angle table is laid with each turn's own gap (thicker turns, further back, lie wider): it was laid at the tip's gap,
+     which spaced the turns behind it up to 40 % wider than their links (unseen while they were fully held).
+   * A wound turn lies in its dent: it skips the gripped limb's capsules but keeps off the rest of her.
+   * A node that takes hold starts from its own target, not one left over from frames ago.
+   * Held turns over the lip's roll are lifted onto it, like their free neighbours (16.79).
+   * After a cut the root side reels in over 0.8 s (was 0.6), and the severed coil lets go over 0.12 s instead of in one frame.
+
+### Before / after (v39.6 = 259de0a -> round 2)
+vine_check, detailed (stretch max %, accel max m/s2, spike frames, waist ground):
+
+| feeler | strMax | str p95 | accMax | spikes | ground min |
+|---|---|---|---|---|---|
+| ankleL | 158 % @12.55 -> 73 % | 20 -> 9 | 493 -> 438 | 1 -> 1 | -18 -> -18 mm |
+| ankleR | 162 % @16.79 -> 51 % | 36 -> 15 | 575 -> 613 | 9 -> 12 | -71 -> -13 mm |
+| wristL | 191 % @12.84 -> 82 % @15.01 | 16 -> 22.5 | 666 -> 534 | 12 -> 17 | - |
+| waist | 58 -> 63 % | 22 -> 17 | 777 -> 875 | 25 -> 25 | -185 @14.11 -> -17 mm |
+| bite | 122 -> 134 % @17.85 | 10 -> 11.5 | 871 -> 919 | 5 -> 6 | - |
+| whip | 41 -> 47 % | 29 -> 42 | 1432 -> 1395 | 68 -> 35 | - |
+
+wristL contact pop 666 -> 494 m/s2, cut pop 102 -> 84. Whip spike frames are now the crack itself plus a few in the rise; the settle
+has none.
+
+clip_all 11-18.75 (steps > 5 mm): 1164 -> 650; her shinL in ankleR's coil 112 -> 28; tail in the waist coil ~105 -> 0; waist coil in
+her 109/94 mm -> 21/65 mm. Full 9-19 with escapes: vine worst 121.6 -> 113.1 mm, steps 1539 -> 889 (classic 276.5 mm / 836).
+
+Frames (left v39.6, right round 2): `docs/sheets/r17v/r2/` whip_crack_10.25, whip_settle_10.7, wrist_contact_12.84, waist_lip_14.11,
+legs_15.6, legs_16.79, waist_tail_17.45, bite_cut_17.85.
+
+### Gates
+* seek_test OK (detailed, ps1, classic). Locked cameras identical. cam_lens clear on both sets; feelers >= 0.32 m from the lens.
+* clip_check 17-21: funnel -72.7 mm / 5 bad steps (v39.6 -72.5 / 4, classic -65.7 / 5): unchanged within noise, not from the feelers.
+* flash_check 9-18.75: bold 11 rspike + 1 flicker, classic 9 + 0. Both cluster at 16.909-16.92, where the QTE prompt ("MASH SPACE OR
+  TAP") blinks in; frames there show no feeler change. Round 1 measured 8+1 vs 9+1, so the count varies run to run.
+* frame_profile 9-18.75: bold p50 7.7 / p95 11.0 / p99 13.6 ms, classic 7.7 / 11.5 / 14.0 (within +10 %).
+
+### Open
+* The bite's single-frame peak at its cut (17.85: 134 %, PS1 181 %): the body push widens its targets' spacing (about 1.2x); a
+  stronger fix (spacing-aware push) was not tried here.
+* Waist drift 106 -> 159 mm: it rides the lip lift.
+* Whip str p95 42 % is the slow-motion crack (many frames of one stretch).
+
+## Round 3 (from v39.8 = 18f5e5b): the tail tuck
+The lead: in waist_tail_17.45 the tucked tail swung toward the lens (its tip a big out-of-focus blob over her lower back in that close
+angle). Now `vbTailTuck` aims the tail down and out past her right hip (down 0.6, side 0.85, back 0.25 in her pelvis frame), the root
+first, then the tail's middle lays the tip along the same line (so its curl doesn't turn it back out). Her right hip measured better
+than her left (left: the film camera came within 0.75 m of the tip, 155 frames under 0.9 m). It holds until the snap (`T_SNAP`, tail
+below frame); round 2's ease-out over the last 0.3 s put the tail back through the waist coil (18.6-18.75, off screen). On an escape it
+first swings to round 2's line (down and back), then lets go.
+
+| | v39.8 | round 3 |
+|---|---|---|
+| tail tip nearest the film camera, 13-18.3 | 0.79 m @17.50 (nearer than her pelvis) | 0.84 m @16.79 (out of frame) |
+| close angle at 17.45: tail tip on screen | centre, 0.64 m from the lens | left edge, past her right hip |
+| tail into her thighs/shins (deepest) | 117 mm | 18 mm |
+| clip_all 11-18.75 tail in a coil | waist 5 steps (18.6-18.75), ankleR 5 (16.5-17.1) | 0 |
+
+Frames: `docs/sheets/r17v/r3/tail_close_17.3-17.6.jpg` (the close angle behind her, as in the round 2 sheet) and
+`tail_film_17.3-17.6.jpg` (the film's own camera; top v39.8, bottom round 3).
+
+Gates (on v39.8 + this): seek_test OK (detailed, ps1, classic); locked cameras identical to v39.8 (4.3, 5, 5.67, 15.6, 17.4, 17.6);
+cam_lens: feelers clear on both sets, the 8 (detailed) / 11 (ps1) flagged frames are face-fill flags v39.8 and classic flag
+identically (13.3, 14.2-14.35, 18.0-18.1), and her nearest point to the lens moved off (bite 0.67 -> 0.71 m, dragged 0.61 -> 0.81 m);
+clip_all 9-19 with escapes: no tail rows, vine steps 889 -> 859, worst unchanged 113.1 mm; clip_check 17-21: funnel -72.7 mm / 5
+(unchanged); flash_check: bold 11 rspike + 1 flicker vs classic 10 + 1, the only one in the bite at 17.447 (a small tail tip in the
+bottom-left corner, amp 0.12; round 2 had none there but its tail filled that corner at 17.5); frame_profile: p95 11.6 vs classic
+11.3 ms (+3 %).
