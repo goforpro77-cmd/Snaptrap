@@ -187,7 +187,7 @@ function pitAnim(t) {
   pitGroup.userData.funnel.material.userData.flesh.uGlowCol.value.copy(pitGroup.userData.funnel.userData.glow0).multiplyScalar(escapeAt === null ? 1 - 0.7 * sm(T_IN - 0.3, T_IN + 0.3, t) : 1);
   if (escapeAt === null) pitGlow.intensity *= 1 - 0.55 * sm(T_IN, T_GULP, t);   // in the throat with her it would flood the walls
   pitGlow.position.y = -1.8 + 0.7 * (escapeAt === null ? sm(T_POP, T_DEEP, t) : 0);
-  throatGlow.material.opacity = (0.12 + 0.18 * hunger + 0.3 * beat * (0.3 + hunger)) * fed * sm(0.3, 0.9, cam.position.distanceTo(throatGlow.position));   // (gone as a lens comes down on it: the lens trailing her through the ring passed 0.3 m over it and the additive disc washed the frame out pink, 25.1-25.2)
+  throatGlow.material.opacity = (0.12 + 0.18 * hunger + 0.3 * beat * (0.3 + hunger)) * fed * sm(0.3, 0.9, cam.position.distanceTo(throatGlow.position)) * (SPH17 && escapeAt === null ? 1 - sm(T_SQUEEZE - 0.34, T_SQUEEZE - 0.26, t) * (1 - sm(T_SQUEEZE - 0.12, T_SQUEEZE - 0.06, t)) : 1);   // (round 17b: out as she drops clear of the opened purse-string: over the empty ring it read as a flat orange blob, 25.07-25.20; kept while she fills it, where it warms the cold lining below the ring)   // (gone as a lens comes down on it: the lens trailing her through the ring passed 0.3 m over it and the additive disc washed the frame out pink, 25.1-25.2)
   throatGlow.scale.setScalar(0.85 + 0.25 * beat);
   // the ground around the maw heaves up with the roar and shudders with every big pull
   if (!skipFunnel) { feelerAnim(t); rimFeelerAnim(t); jawAnim(t); }

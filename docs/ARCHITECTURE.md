@@ -1956,6 +1956,25 @@ round 8's bulbs exactly as v39.3; button "Grip").
 - Measuring: `tools/contact_check.js` now measures the sphincter AS DRAWN (`throat/cardia as drawn`: 12 sectors' nearest and median gap,
   wrap within 4 cm, wrap jumps; `CT_SPH=1` prints every step). The old "lobes gap" line measures the hidden lobe children (unchanged).
   `tools/wave_check.js` reads the purse-string mesh where it is drawn.
+- **Round 17b** (the lead held 17 out of the film for spikes and jitter; rebased on v39.6):
+  - THE RELEASE (`psRel(k, t)`, pure in t: throat T_SQUEEZE-0.66..-0.13, cardia T_FALL-0.3..+0.65): as she leaves, the rim stops tracing
+    her outline bearing by bearing (her feet's corners pulled it into shards, 25.067) and clears one CIRCLE per row round her widest band
+    (at most the wall), the opening goes round (PS_OPEN of the mean wall radius, not of each bearing's: a star), the row centres fade to
+    the ring axis, and the guard / band caps drop from PS_WMAX of the wall to the wall itself. After she is clear the rim closes back.
+  - THE PUCKER: the pleats fade out toward the centre (`pf` = sm(PS_PF0, PS_PF1, the design radius)) so the closing opening is a soft
+    round pucker, never spokes converging to a point; the pleats' up/down wobble is scaled by the distance from the lip, so the upper half
+    never crosses into the lower one (the starburst from below, 25.17-25.20, was the two halves crossing in the pleat valleys).
+  - Fixed at the source of jitter: one profile height PS_HV round the ring (per-column heights snapped rows in and out, 46.73); a fixed
+    disc count per capsule (PS_CSN) sliding in from the axis as it enters the plane; the let-out is a SOFT max over the rows (PS_DSM; the
+    hard max jumped the whole lip as her widest row changed); the band falls off at PS_BSL m/rad past her hull's edge (a bearing just
+    missing her read 0 and the lip flicked 4 <-> 16 cm, 44.4); the guard walks out in steps of at most 3 cm and never past PS_WMAX of the
+    wall (a step of her depth at the drop threw rim points 1.5 m out, acc 11000 m/s2); PS_CMAX 0.5 (grazing chords off-axis).
+  - Her tail past its root (tail5-9) is left out of the BAND (its whipping tip, 8-11 cm a frame at 47.6, dragged the rim) but stays in the
+    GUARD: leaving it out of both brought the cardia's jitter to ~1180 m/s2 p99 but put the rim 33-37 mm into her tail on the bites.
+  - 12 `throatGlow` (the additive disc inside the throat) fades out while she drops clear of the released throat (T_SQUEEZE-0.34..-0.06):
+    over the empty opened ring it read as a flat orange blob, 25.07-25.20 (only with "Grip: new"; classic unchanged).
+  - Measuring: `tools/wave_check.js` is pleat-aware: each frame the rims are redrawn with their pleats at 0 (`window.__sph.psRedo(k, 0)`,
+    `psAmp`) and measured again: 'thrA' / 'carA' is the ACCIDENTAL crease; also an 'edge p99' per frame. Numbers, docs/qa/r17b_sph.md.
 
 ## Round 17 (session "t17v"): the bold feelers, 9.0-18.75 s (13a_vines_bold.js, "Feelers: bold / classic")
 `VINES_BOLD` (13a_vines_bold.js, localStorage `snaptrap-vines`; anything but "classic" is bold; the "Feelers" button `b-vines` in 00_page /
