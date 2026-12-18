@@ -53,10 +53,10 @@ const PAGE = `(() => {
           kap = Math.max(kap, Math.acos(c) * 180 / Math.PI); }
         A.sort((x, y) => x - y); AF.sort((x, y) => x - y); o.accF = AF.length ? AF[AF.length - 1] : null; o.acc = A.length ? [A[Math.floor(A.length * 0.95)], A[A.length - 1]] : null; o.jerk = pr && pr.acc ? J : null; o.kap = kap;
         { // round 16: strain, rubber, slide, wander
-          const P = T.p, n0 = T.n; let st = 0, arc = 0, nat = 0; const kc = T.kc;
-          for (let k = 3; k < n0 - 1; k++) { if (kc >= 0 && T.D.cut && k >= kc) break; if (T.pin[k] >= 1 || T.pin[k + 1] >= 1) continue; const q = k * 3, L = Math.hypot(P[q + 3] - P[q], P[q + 4] - P[q + 1], P[q + 5] - P[q + 2]);
-            st = Math.max(st, Math.abs(L / T.rest[k] - 1)); arc += L; nat += T.rest0[k]; }
-          o.strain = st; o.rub = nat > 0.05 ? arc / nat : null;
+          const P = T.p, n0 = T.n; let st = 0, sp = 0, sq = 0, arc = 0, nat = 0; const kc = T.kc;
+          for (let k = 3; k < n0 - 1; k++) { if (kc >= 0 && T.D.cut && k >= kc) break; if (T.pin[k] > 0 || T.pin[k + 1] > 0) continue; const q = k * 3, L = Math.hypot(P[q + 3] - P[q], P[q + 4] - P[q + 1], P[q + 5] - P[q + 2]);   // (free segments only: not the one onto a half-wound point)
+            const e = Math.abs(L / T.rest[k] - 1); if (e > st) { st = e; o.stK = [k, +(T.n - 1 - (T.D.W || 0) * T.wn).toFixed(2), T.n, +(L / T.rest[k] - 1).toFixed(3)]; } sp = Math.max(sp, L / T.rest[k] - 1); sq = Math.max(sq, 1 - L / T.rest[k]); arc += L; nat += T.rest0[k]; }
+          o.strain = st; o.stretch = sp; o.squash = sq; o.rub = nat > 0.05 ? arc / nat : null;
           const LB = { wristR: R.armR.el, wristL: R.armL.el, ankleR: R.legR.kn, ankleL: R.legL.kn, waist: R.spine }[T.D.limb || ''];
           let loc = null, sl = null;
           if (LB && T.D.W > 0.97) { const inv = new D.THREE.Matrix4().copy(LB.matrixWorld).invert(), v = new D.THREE.Vector3(); loc = [];

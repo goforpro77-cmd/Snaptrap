@@ -34,6 +34,8 @@ const stoShove = (t) => stoShoveRaw(t)[0], stoShoveHard = (t) => stoShoveRaw(t)[
 const stoCrushEnv = (tt) => stoClenchAt(tt) * (1 - sm(tsto(T_STILL, -0.3), tsto(T_STILL, 0.6), tt));
 /* the crushing hold she is in (0 .. 1 in each hold of a wave, at her middle's latitude): she is folded into a tight curl in it (stoCurl) */
 const stoHoldAt = (tt) => stoPulse(tt, 0.5) * stoCrushEnv(tt);
+/* round 16 (b16s): the bold stomach, localStorage `snaptrap-bold-sto` = bold (default) | classic (v38.2). Read here, in 12c and in 12d2. */
+const BOLD_STO = (() => { try { return localStorage.getItem("snaptrap-bold-sto") !== "classic"; } catch (e) { return true; } })();
 const TNB = {
   emerge: tsto(T_SPLASH, 0.1),
   grabR: tsto(T_POUND, 0.7), cutLunge: tsto(T_STAB, -0.5), cut: tsto(T_STAB, -0.03), letGo: tsto(T_STAB, 0.04),
@@ -50,6 +52,17 @@ if (STO_PACE) Object.assign(TNB, {
   pry0: T_FLOOD, pry1: T_FLOOD + 1.7, wrR: T_FLOOD + 1.0, ank2R: T_FLOOD + 1.25, wrRfree: T_RISE + 0.1, wrL: T_RISE + 0.35, ank2Rfree: T_RISE + 0.6,
   ank2L: T_RISE + 0.85, wrR2: T_RISE + 1.6, ank3R: T_RISE + 2.05, strain0: T_RISE + 0.5, under0: T_SUB - 0.42, under1: T_SUB + 0.4,   // (round 11: on T_SUB, the same scene times as round 10)
 });
+/* round 16 (bold): the yank. When a coil takes hold of a wrist or an ankle it takes up its slack with a jerk: the limb is hauled toward the
+   tentacle's root (STO_YANK m over ~0.12 s) and then held under a steady pull (45% of it). Per tentacle: [take time, side (+1 right)].
+   Only the wrists and ankles (and, in 12c, the waist coil's cinch) are pulled. Pure in t. */
+const STO_YANK = 0.085, TN_TAKES = { A: [[TNB.grabR, 1, TNB.letGo], [TNB.wrL, -1, 1e9]], B: [[TNB.wrR, 1, TNB.wrRfree], [TNB.wrR2, 1, 1e9]],
+  L1: [[TNB.ankL, -1, TNB.kickFree], [TNB.ank2R, 1, TNB.ank2Rfree], [TNB.ank3R, 1, 1e9]], L2: [[TNB.ankR, 1, TNB.kickFree + 0.04], [TNB.ank2L, -1, 1e9]] };
+function tnYank(key, s, t) {
+  if (!BOLD_STO) return 0; let y = 0;
+  for (const [t0, sd, t1] of TN_TAKES[key] || []) { if (sd !== s || t < t0 || t0 > 1e8) continue;
+    y = Math.max(y, sst((t - t0 - 0.06) / 0.12) * (1 - 0.55 * sst((t - t0 - 0.22) / 0.55)) * (1 - sst((t - t1) / 0.3))); }
+  return STO_YANK * y;
+}
 /* round 11 ("sto11", slow pace only; classic: none of this). She fights the binding harder, and keeps fighting under the acid.
    STO_HEAVES: in the bound stretch, violent heaves against the waist coil and the wrist / ankle grabs; STO_UHEAVES: under the acid, each
    weaker than the last (time, strength, which way she wrenches). Each heave: she gathers herself (0.15 s), surges (0.16 s, committed),
@@ -118,12 +131,12 @@ const tnHaul = (t, seed) => Math.pow(clamp(0.5 + 0.95 * afbm(t * 2.3, seed) + 0.
 function tnPull(P, s, key, t, haul, drop = 0) {
   const sh = tnShoulder(P, s), root = tnRootAt(key, t); root.y -= drop;
   const dist = root.sub(sh).length(), dir = root.normalize(), chest = tnBodyPt(P, s * 0.1, 0.52, 0.16);
-  return sh.addScaledVector(dir, clamp(dist - 0.38, 0.3, 0.5 - 0.07 * clamp(drop / 0.5, 0, 1))).lerp(chest.addScaledVector(dir, 0.26), haul * 0.55);   // (under (drop): never quite straight: at full stretch the arm's IK flipped its elbow between two answers frame to frame, a 0.37 m hand snap)   // (never right up to the root: there is always a span of it)
+  return sh.addScaledVector(dir, clamp(dist - 0.38, 0.3, 0.5 - 0.07 * clamp(drop / 0.5, 0, 1))).lerp(chest.addScaledVector(dir, 0.26), haul * 0.55).addScaledVector(dir, tnYank(key, s, t));   // (under (drop): never quite straight: at full stretch the arm's IK flipped its elbow between two answers frame to frame, a 0.37 m hand snap)   // (never right up to the root: there is always a span of it)
 }
 function tnFoot(P, s, key, t, len) {
   const hj = tnBodyPt(P, s * 0.088, -0.04, 0), mid = tnRootAt("L1", t).add(tnRootAt("L2", t)).multiplyScalar(0.5), root = tnRootAt(key, t).lerp(mid, 0.8);   // (her legs stay together: both pulled the same way)
   const dir = root.sub(tnBodyPt(P, 0, -0.04, 0)); dir.y = Math.max(dir.y, -0.1 * dir.length()); dir.normalize();
-  return hj.addScaledVector(dir, len);
+  return hj.addScaledVector(dir, len + tnYank(key, s, t));
 }
 /* ---- her weight in the clench (stoHeavy): her trunk (hips, pitch, roll, twist, spine) is the keyed fight passed through a causal
    second-order low-pass (HV_W rad/s, damping HV_Z: a little follow-through, ~0.18 s of lag), so she is hauled and rolled like a body,

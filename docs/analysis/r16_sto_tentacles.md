@@ -55,4 +55,58 @@ projected clear of her and the wall.
 4. A last pass over the drawn rings: where two tentacles' rings still overlap, both are thinned to fit (a dent where coils press together).
 5. Each heave of hers hauls the free span toward her (an impulse along the span); the spring and the rope pull it back, overshoot, settle.
 
-Results: see the "after" section below once measured.
+## After: what was done, and the numbers
+
+`tools/tent_check.js`, every frame at 60 fps, 51.30-69.35, directed camera, detailed models. Strain is now split: **stretch** = how much
+longer than its rest length any free segment is (both ends free, not the segment onto a half-wound point, root excluded, tentacle out,
+scale > 0.6); **squash** the same, shorter. Classic (v38.2) is unchanged by this round (bit-identical: tent_check over 52.3-52.8 matches
+the v38.2 build exactly), so "before" is v38.2 and bold v1 (the look pass alone).
+
+| | v38.2 | bold v1 | **after (bold)** |
+|---|---|---|---|
+| **segment stretch, max** | 469% | 484% | **75%** |
+| stretch p50 / p95 / p99 | 2.7 / 55 / 265% | 9.8 / 103 / 387% | **0.4 / 39 / 61%** |
+| frames with a segment > 10% long | 328 / 1183 | 324 / 654 | **93 / 543** |
+| squash p95 / max | 67 / 95% | 80 / 94% | 68 / **78%** |
+| coil slide on her limb, per frame (mm): p50 / p95 / max | 2.4 / 55 / 179 | 2.9 / 55 / 177 | **0.2 / 7.8 / 46** |
+| held frames sliding > 10 mm | 495 / 2174 | 540 / 2174 | **86 / 2174** |
+| tentacle-to-tentacle overlap (frames, worst) | 359, -94 mm | 395, -104 mm | **0** |
+| free-span acceleration (per-frame max, m/s2): p95 / p99 / max | 186 / 858 / 1758 | 582 / 1373 / 2405 | **177 / 434 / 895** |
+| idle tip speed p95 / max (m/s) | 3.0 / 7.3 | 3.0 / 4.3 | 2.5 / **3.2** |
+| drawn length change per frame, p95 | 3.8% | 4.3% | 3.6% |
+| through her (frames) | 0 | 0 | 0 |
+| clip_check tentacles vs wall, detailed / PS1 (steps) | 1 (L1 -17 mm) / 0 | 0 / 0 | 1 (B -34 mm, 63.7) / 0 |
+
+What changed (bold only, all in 12c unless noted):
+1. **Mass and inertia.** The tip is on a spring (30% of the old placement weight) and the rope damps at 0.93 per 120 Hz step (was 0.86), so
+   a strike carries through, overshoots and settles instead of stopping dead on a target. The wind-up coils further back (toward the root,
+   off the wall, up) before it comes. Accelerations of the free span came *down* (p99 858 -> 434, max 1758 -> 895 m/s2): heavier, not
+   whippier, because the spring absorbs what the placement used to snap.
+2. **Grip.** The slide had two causes, both fixed: the coil's start angle was the tangent toward the tentacle's root, so every move of hers
+   turned the whole coil round her limb (0.6 rad in 0.1 s at 59.25), and the test for "what else of her is under the coil" was
+   all-or-nothing, so a ray grazing her other shin or her upper arm flipped a coil point 45-55 mm frame to frame (65.3-65.5, B on her right
+   wrist). The coil is now laid in the bone's frame from a fixed angle, and `tnSoftExit` takes in nearby capsules by how deep the ray runs in
+   them. The coil cinches in 0.36 s and sits tighter (`loose` 0.025). At each take her wrist / ankle is jerked toward the root (10b
+   `tnYank`, 8.5 cm, then held at 45%), and the rope's span gets a follow-through impulse along itself (`D.K`).
+3. **No rubber-banding.** 8 iterations (was 5); contacts with her and the lens resolved three iterations before the end and the wall last,
+   so the rope ends each step near its length (the drawn rings are still guarded clear of her and the wall after). The rest scale eases
+   (80 ms) instead of being re-set every frame.
+4. **No interpenetration.** `tnRingsThin` after the rings are separated: where two tentacles' drawn rings still overlap (two coils on her
+   shins pressed together, the waist coil against an ankle coil), both are thinned to meet. Radii only, so nothing is pushed into her or
+   the wall. 359 -> 0 frames. The guard keeps bold rings 7 mm further off the wall (`TN_WM`).
+5. **She fights back.** Each of her heaves (`STO_HEAVES` / `STO_UHEAVES`) hauls the free span toward her (`D.K`, up to 16 cm along the span,
+   a half-sine, fed to the rope a step at a time); the rope, the root and the tip spring pull it back, past, and it settles.
+
+Gates on this build (bold, both model sets): seek_test OK (detailed, PS1, classic); clip_check her 3 bad steps (as v38.2), through her 0,
+tentacles vs wall detailed 1 step (as v38.2's count, deeper: B at 63.7 sits between her and a fold where the guard's fast wall field and
+the wall's triangles disagree by ~45 mm), PS1 0; gut_check everything inside; cam_lens directed clear (detailed and PS1), follow 7 flagged
+frames (v38.2 17); flash_check 50-70 vhs80 14 short spikes (v38.2 17), the one intended dark; xray_live_check no errors; frame_profile
+50-70 p50 13.3 ms vs 13.8 (v38.2, same run), no new hitch.
+
+Sheets (30 fps, directed, `--nobark on`, half size): `docs/sheets/r16s/physics/before_v38.2_directed_52-60.jpg`, `..._60-68.jpg`,
+`after_bold_directed_52-60.jpg`, `..._60-68.jpg`.
+
+Still open: the B wall step at 63.7 (above); squash near the coil entry is still up to 78% (a segment bunching where the rope meets the coil,
+under the drawn rings); W's free span has the highest accelerations left (p95 778 m/s2, 60.1-60.2 as L1 unwinds beside it and they are kept
+apart instead of passing through each other as before).
+
