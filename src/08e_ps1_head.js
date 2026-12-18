@@ -4,8 +4,8 @@
    lid / pupil / gaze tile, the mouth a shape or viseme tile, straight from FACE through R.faceApply (11c's faceStep calls it). Brows ride the brow bones, ears the ear bones, so whatever poses those poses these. */
 const p1HeadShape = (x, y, z) => {
   let px = x, py = y, pz = z;
-  const m = Math.exp(-((y + 0.36) ** 2) / 0.05 - (x * x) / 0.08) * Math.pow(Math.max(0, z), 2);
-  pz += 0.27 * m; py += 0.02 * m;
+  const m = Math.exp(-((y + 0.36) ** 2) / 0.05 - (x * x) / (FOPT.face === "4" ? 0.1 : 0.08)) * Math.pow(Math.max(0, z), 2);
+  pz += (FOPT.face === "4" ? 0.34 : 0.27) * m; py += 0.02 * m;
   pz -= 0.1 * x * x * Math.max(0, z) * sm(-0.6, 0.2, y);
   const low = Math.max(0, -y); px *= 1 - 0.36 * Math.pow(low, 1.4) * (0.55 + 0.45 * Math.max(0, z));
   for (const s of [-1, 1]) px += s * 0.09 * Math.exp(-((y + 0.14) ** 2) / 0.05) * Math.pow(Math.max(0, s * x), 2) * Math.max(0, z + 0.3);
@@ -69,14 +69,18 @@ if (LOOK.ps1) {
   const faceUV = (p) => [0.5 + (p.x - HCp.x) / FW, (FTOP - (p.y - HCp.y)) / FH];
   p1Px("face", (fu, fv, px, py) => {
     const x = (fu - 0.5) * FW, y = FTOP - fv * FH, ax = Math.abs(x);
-    let cr = sm(1.15, 0.75, Math.hypot(x / 0.05, (y - NOSE + 0.022) / 0.046));                                           // muzzle
+    const FO = FOPT.face, mz = FO === "4" ? 1.18 : 1;
+    let cr = sm(1.15, 0.75, Math.hypot(x / (0.05 * mz), (y - NOSE + 0.022) / (0.046 * mz)));                                           // muzzle
     cr = Math.max(cr, sm(-0.04, -0.062, y) * sm(0.075, 0.045, ax), 0.75 * sm(1.1, 0.85, Math.hypot((ax - EX) / 0.03, (y - EY + 0.012) / 0.022)));   // lower face, pale under the eyes
     let c = p1mix(C.fur, C.cream, clamp(cr, 0, 1));
     if (y > EY + 0.04) for (const k of [0.012, 0.034]) if (Math.abs(ax - k * (1 - (y - 0.05) * 2)) < 0.0045) c = C.spot;  // forehead stripes
     for (const [cx, cy, r] of [[0.082, -0.016, 0.0062], [0.094, -0.04, 0.0055], [0.074, -0.052, 0.005]]) if (Math.hypot(ax - cx, y - cy) < r) c = C.spot;   // cheek spots
     { const t = clamp((EY - 0.018 - y) / 0.035, 0, 1), lx = EX + 0.03 + 0.012 * t; if (y < EY - 0.016 && y > EY - 0.055 && Math.abs(ax - lx) < 0.004) c = C.spot; }   // the line from the eye down the cheek
-    for (const [dx, dy] of [[0.014, -0.014], [0.024, -0.017], [0.019, -0.024]]) if (Math.hypot(ax - dx, y - NOSE - dy) < 0.0028) c = p1mul(C.spot, 1.1);   // whisker dots
-    if (Math.abs(y - NOSE) < 0.0065 && ax < 0.011 * (1 - (NOSE + 0.0065 - y) / 0.02) + 0.001 && ax < 0.01) c = y > NOSE + 0.003 ? p1h(0x5a3024) : p1h(0x3a1c14);   // nose
+    for (const [dx, dy] of FO === "4" ? [[0.013, -0.013], [0.022, -0.015], [0.031, -0.017], [0.017, -0.021], [0.026, -0.024], [0.021, -0.03]] : [[0.014, -0.014], [0.024, -0.017], [0.019, -0.024]]) if (Math.hypot(ax - dx, y - NOSE - dy) < (FO === "4" ? 0.0032 : 0.0028)) c = p1mul(C.spot, 1.1);   // whisker dots
+    if (FO !== "1") { const tt = clamp((EY - 0.022 - y) / (EY - 0.022 - NOSE + 0.01), 0, 1); if (y < EY - 0.02 && y > NOSE - 0.012 && Math.abs(ax - lerp(EX - 0.021, 0.024, tt)) < 0.0034 * (1 - 0.4 * tt)) c = C.spot; }   // (round 17) the serval's tear marks
+    if (FO === "3") for (const [cx, cy] of [[0.005, 0.016], [0.011, 0.02], [0.009, 0.011], [0.017, 0.014], [0.024, 0.017], [0.021, 0.008], [0.03, 0.012]]) if (Math.hypot(ax - cx - (x > 0 ? 0.001 : 0), y - NOSE - cy) < 0.0021) c = p1mix(c, p1h(0x7a3e1e), 0.85);   // freckles
+    const nk = FO === "4" ? 1.4 : 1;
+    if (Math.abs(y - NOSE) < 0.0065 * nk && ax < 0.011 * nk * (1 - (NOSE + 0.0065 * nk - y) / (0.02 * nk)) + 0.001 && ax < 0.01 * nk) c = FO === "4" ? (y > NOSE + 0.003 ? p1h(0x9a5448) : p1h(0x6a3028)) : y > NOSE + 0.003 ? p1h(0x5a3024) : p1h(0x3a1c14);   // nose
     c = p1mul(c, 1 - 0.16 * sm(-0.075, -0.115, y) - 0.1 * sm(0.085, 0.12, ax));                                           // painted shade under the chin and round the cheeks
     return p1mul(c, 0.95 + 0.1 * p1n(px, py, 60));
   });
@@ -86,7 +90,10 @@ if (LOOK.ps1) {
     if (st2 > 0.55 && Math.abs(fv - 0.34 - 0.06 * hash(x, 63)) < 0.07) c = p1mix(c, C.hairL, 0.8); if (fv < 0.12) c = p1mix(c, C.hairD, 0.3); return p1mul(c, 0.95 + 0.08 * p1n(x, y, 64)); });
   p1Px("hairTip", (fu, fv, x, y) => { const st = hash(x * 5.1, 65); let c = p1mix(C.hair, C.hairD, 0.5 * (st < 0.33 ? 1 : 0) + 0.45 * sm(0.3, 1, fv)); if (st > 0.75 && fv < 0.4) c = p1mix(c, C.hairL, 0.6); return p1mul(c, 0.95 + 0.08 * p1n(x, y, 66)); });
   /* ears: inside pale with white tufts and an orange rim; the back black with the serval's white bar and an orange base */
-  p1Px("earIn", (fu, fv, x, y) => { const k = Math.abs(fu - 0.5) * 2, wEdge = fv * 0.9 + 0.12; if (fv < 0.12) return p1mul(C.spot, 0.8);
+  if (FOPT.ear !== "D") p1Px("earIn", (fu, fv, x, y) => { const k = Math.abs(fu - 0.5) * 2, v = 1 - fv, edge = earW(EARO, Math.min(0.985, v)) * 1.05 / (EARO.W * 1.05);   // (round 17: the round ear's inside, edged along its own outline)
+    if (k > edge - 0.2 || v > 0.9) return p1mul(v > 0.62 ? C.ink : C.fur, v > 0.62 ? 1.4 : 0.96 + 0.08 * p1n(x, y, 67));
+    let c = p1mix(p1h(0xf6e4d6), p1h(0xffc0a0), 0.5 * sm(edge - 0.45, edge - 0.2, k)); if (v < 0.5 && (((x * 3 + y) % 4 === 0) || k < 0.18 + 0.2 * (0.5 - v))) c = p1h(0xffffff); if (v < 0.1) c = p1mul(c, 0.8); return c; });
+  else p1Px("earIn", (fu, fv, x, y) => { const k = Math.abs(fu - 0.5) * 2, wEdge = fv * 0.9 + 0.12; if (fv < 0.12) return p1mul(C.spot, 0.8);
     if (k > wEdge - 0.26) return p1mul(fv < 0.45 ? C.spot : C.fur, 0.96 + 0.08 * p1n(x, y, 67));
     let c = p1h(0xf2d6c4); if (fv > 0.4 && ((x * 3 + y) % 5 === 0 || k < 0.14)) c = p1h(0xffffff); if (fv < 0.4) c = p1mul(c, 0.86); return c; });
   p1Px("earOut", (fu, fv, x, y) => { let c = p1mul(C.ink, 1.5); if (fv > 0.36 && fv < 0.6 - 0.1 * Math.abs(fu - 0.5)) c = p1h(0xf4ead8); if (fv > 0.8) c = C.fur; if (fv > 0.74 && fv <= 0.8 && (x & 1)) c = C.fur; return p1mul(c, 0.94 + 0.1 * p1n(x, y, 68)); });
@@ -102,7 +109,9 @@ if (LOOK.ps1) {
     if (r > 0.93) c = p1mul(C.feltD, 1.0); else if (Math.abs(r - 0.86) < 0.016 && (Math.floor(a * 14) & 1)) c = p1mix(c, C.lace, 0.35); if (r < 0.56) c = p1mul(c, 0.72); return c; });
   p1Px("goggle", (fu, fv, x, y) => { const r = Math.hypot(fu - 0.5, fv - 0.5) * 2; if (r > 0.98) return p1mul(C.leatherD, 1.0); if (r > 0.68) return p1mul(C.brass, (fv < 0.4 ? 1.2 : 0.85));
     let c = p1h(0x24343a); if (fv + fu < 0.82) c = p1h(0x4a6a72); if (Math.hypot(fu - 0.36, fv - 0.34) < 0.1) c = p1h(0xe8f4f4); return c; });
-  p1Px("brow", (fu, fv, x, y) => { const h = 0.5 + 0.34 * (1 - fu) + 0.06, mid = 0.6 - 0.25 * fu + 0.5 * fu * fu * 0.4; return Math.abs(fv - mid) < h * 0.5 * (1 - 0.55 * fu) && fu > 0.04 && fu < 0.97 ? [...p1h(0x50290e), 255] : [0, 0, 0, 0]; });
+  p1Px("brow", (fu, fv, x, y) => { if (FOPT.face === "3") return Math.abs(fv - 0.5 - 0.06 * fu) < 0.48 * (1 - 0.3 * fu) && fu > 0.03 && fu < 0.97 ? [...p1h(0x4a250c), 255] : [0, 0, 0, 0];   // (round 17, face 3: thick and level)
+    if (FOPT.face === "2") { const mid = 0.75 - 0.9 * fu * (1 - fu) * 1.6; return Math.abs(fv - mid) < 0.3 * (1 - 0.5 * fu) && fu > 0.05 && fu < 0.97 ? [...p1h(0x50290e), 255] : [0, 0, 0, 0]; }   // (face 2: high arches)
+    const h = 0.5 + 0.34 * (1 - fu) + 0.06, mid = 0.6 - 0.25 * fu + 0.5 * fu * fu * 0.4; return Math.abs(fv - mid) < h * 0.5 * (1 - 0.55 * fu) && fu > 0.04 && fu < 0.97 ? [...p1h(0x50290e), 255] : [0, 0, 0, 0]; });
   p1Px("tear", (fu, fv) => { const d = Math.hypot((fu - 0.5) * 1.5, fv - 0.62); return d < 0.3 || (fv < 0.6 && Math.abs(fu - 0.5) < 0.16 * fv + 0.06) ? (d < 0.14 ? [255, 255, 255, 255] : [150, 210, 240, 255]) : [0, 0, 0, 0]; });
   p1Px("blank", () => [0, 0, 0, 0]);
   /* eye tiles (32 x 24, painted for her +x eye: the outer corner and the liner's wing are on the right; the other eye mirrors the UVs) */
@@ -119,15 +128,15 @@ if (LOOK.ps1) {
       const tc = clamp(t, 0, 1), B = bot0(tc) - (bot0(tc) - top0(tc)) * lift, T = Math.max(1.2, B - (bot0(tc) - top0(tc)) * open * (1 - lift * 0.6));
       const linerW = 1.9 + 1.3 * sm(0.45, 0.95, tc);
       if (Y < T && Y >= T - linerW && T < B) return INK;
-      if ((x === 22 || x === 26) && Y < T - linerW + 0.5 && Y > T - linerW - 2.2) return INK;                               // lashes
+      if ((x === 22 || x === 26 || (FOPT.face === "2" && (x === 18 || x === 29))) && Y < T - linerW + 0.5 && Y > T - linerW - (FOPT.face === "2" ? 3.2 : 2.2)) return INK;                               // lashes
       if (wing) return INK;
       if (Y > B && Y <= B + 1.1 && tc > 0.3 && tc < 0.97) return [...p1h(0x5a3216), 255];
       if (Y < T || Y > B || t < 0 || t > 1) return NO;
-      const cx = 15.8 + gx * 4.4, cy = (lid === "wide" ? 11.6 : 11.9) - gy * 2.7, ir = lid === "wide" ? 5.5 : 6.3, d = Math.hypot(X - cx, Y - cy);
+      const cx = 15.8 + gx * 4.4, cy = (lid === "wide" ? 11.6 : 11.9) - gy * 2.7, ir = (lid === "wide" ? 5.5 : 6.3) * (FOPT.face === "2" ? 1.12 : 1), d = Math.hypot(X - cx, Y - cy);
       let c = Y < T + 1.6 ? p1h(0xc4bbb4) : p1h(0xf8f2e6);
       if (d < ir) { c = d > ir - 1.2 ? p1h(0x6a3a10) : Y > cy + 1 ? p1h(0xffc64a) : p1h(0xdb8a1c);
         const prx = pu === "d" ? 3.7 : 1.7, pry = pu === "d" ? 4.6 : 4.5; if (Math.hypot((X - cx) / prx, (Y - cy) / pry) < 1) c = p1h(0x0a0504);
-        if (X >= cx - 4 && X < cx - 2 && Y >= cy - 4 && Y < cy - 2) c = [255, 255, 255]; if (Math.abs(X - cx - 2.5) < 0.6 && Math.abs(Y - cy - 2.5) < 0.6) c = [255, 255, 255]; }
+        if (X >= cx - 4 && X < cx - 2 && Y >= cy - 4 && Y < cy - 2) c = [255, 255, 255]; if (FOPT.face === "2" && X >= cx + 1 && X < cx + 2.2 && Y >= cy - 4 && Y < cy - 2.8) c = [255, 255, 255]; if (Math.abs(X - cx - 2.5) < 0.6 && Math.abs(Y - cy - 2.5) < 0.6) c = [255, 255, 255]; }
       return [...c, 255];
     });
   }
@@ -148,6 +157,7 @@ if (LOOK.ps1) {
       E: open(10.6, 8.4, 3.3, { teeth: 1 }), clench: (X, Y) => { const ax = Math.abs(X - 16), c = open(11 + 0.12 * ax, 9.4, 4.3, { teeth: 1 })(X, Y); return c; },
       snarl: (X, Y) => { const k = sm(20, 9, X), top = 9.2 - 4.2 * k, bot = 12.6 + 0.6 * k; if (X < 5.5 || X > 26.5) return NO; if (Y < top - 1 || Y > bot + 1) return segD(X, Y, 16, 2.5, 16, top) < 0.85 ? LINE : NO;
         if (Y < top || Y > bot || X < 6.5 || X > 25.5) return LINE; if (Y < top + 1.4 && k > 0.3) return GUM; if (Math.abs(X - 10.5) < 1.6 - (Y - top) * 0.24 && Y < top + 6.5) return TOOTH; if (Math.floor(X) % 3 === 0 || Math.abs(Y - (top + bot) / 2 - 0.8) < 0.55) return [...p1h(0xb8b0a0), 255]; return TOOTH; } };
+    if (FOPT.face === "3") { const r0 = M.rest, sm1 = lines([[16, 7], [11.5, 9.9], [7, 7.2]]); M.rest = (X, Y) => (X > 16 ? sm1(X, Y) : r0(X, Y)); }   // (round 17, face 3: a lopsided half-grin at rest)
     for (const k of P1_MOUTHS) p1Px("mouth_" + k, (fu, fv, x, y) => M[k](x + 0.5, y + 0.5)); }
 
   /* ================= geometry: head ================= */
@@ -162,11 +172,18 @@ if (LOOK.ps1) {
     const rt = P1.rects.tuft, a = hp(s * 0.86, y0, 0.44, 1, -0.003), b = hp(s * 0.8, y1, 0.42, 1, -0.003), mid = a.clone().add(b).multiplyScalar(0.5), tip = mid.clone().add(new V(s * len, -dn - 0.012, -0.006));
     p1Tri("skin", "ps1c", { p: a, uv: p1UV(rt, 0, 0), w: headW }, { p: b, uv: p1UV(rt, 1, 0), w: headW }, { p: tip, uv: p1UV(rt, 0.5, 1), w: headW }, HCp.clone().add(new V(0, 0, -0.1))); }
   /* ears: tall, cupped, five-sided; the rim leans forward of a recessed inside, the back is a shallow pyramid */
-  R.ears.forEach((e) => { const s = e.userData.s, em = new THREE.Matrix4().multiplyMatrices(e.matrixWorld, M4(0, 0, 0, -0.08, s * 0.32, -s * 0.2)), w = [[e, 1]];
-    const O = [[-0.05, -0.012, 0.004], [-0.05, 0.075, 0.01], [0, 0.19, 0.002], [0.05, 0.075, 0.01], [0.05, -0.012, 0.004]], mid = new V(0, 0.07, -0.012).applyMatrix4(em);
-    const mk = (q, r) => ({ p: new V(...q).applyMatrix4(em), uv: p1UV(P1.rects[r], 0.5 + q[0] / 0.104, 1 - (q[1] + 0.012) / 0.205), w });
-    for (const [r, cz] of [["earIn", -0.004], ["earOut", -0.03]]) { const cv = mk([0, 0.06, cz], r), hint = cz > -0.01 ? new V(0, 0.07, -0.05).applyMatrix4(em) : new V(0, 0.07, 0.03).applyMatrix4(em);
-      for (let i = 0; i < 5; i++) { if (i === 4 && r === "earIn") continue; p1Tri("skin", "ps1", mk(O[i], r), mk(O[(i + 1) % 5], r), cv, hint); } }
+  R.ears.forEach((e) => { const s = e.userData.s, EO = EARO, em = new THREE.Matrix4().multiplyMatrices(e.matrixWorld, M4(0, 0, 0, EO.rot[0], s * EO.rot[1], s * EO.rot[2])), w = [[e, 1]];
+    /* (round 17) the classic five-sided ear, or the chosen design's outline: broad at the base, round at the top (EARD / earW in 08b) */
+    let O = [[-0.05, -0.012, 0.004], [-0.05, 0.075, 0.01], [0, 0.19, 0.002], [0.05, 0.075, 0.01], [0.05, -0.012, 0.004]], UW = 0.104, UH = 0.205;
+    if (FOPT.ear !== "D") { const vs = [0, 0.3, 0.55, 0.75, 0.9, 1], H = EO.H * 1.05, side = (sg) => vs.map((v) => { const wv = earW(EO, Math.min(v, 0.985)) * 1.05; return [sg * wv, v * H - 0.012, 0.004 + 0.008 * Math.min(1, wv / EO.W) * (1 - v)]; });
+      O = side(-1).concat(side(1).reverse().slice(1)); O[vs.length - 1] = [0, H - 0.012, 0.002]; O.splice(vs.length, 0); UW = EO.W * 2.1; UH = H + 0.001; }
+    const NO = O.length, mid = new V(0, 0.07, -0.012).applyMatrix4(em);
+    const mk = (q, r) => ({ p: new V(...q).applyMatrix4(em), uv: p1UV(P1.rects[r], clamp(0.5 + q[0] / UW, 0, 1), clamp(1 - (q[1] + 0.012) / UH, 0, 1)), w });
+    for (const [r, cz] of [["earIn", -0.004], ["earOut", -0.03]]) { const cv = mk([0, (FOPT.ear === "D" ? 0.06 : EO.H * 0.33), cz], r), hint = cz > -0.01 ? new V(0, 0.07, -0.05).applyMatrix4(em) : new V(0, 0.07, 0.03).applyMatrix4(em);
+      for (let i = 0; i < NO; i++) { if (i === NO - 1 && r === "earIn") continue; p1Tri("skin", "ps1", mk(O[i], r), mk(O[(i + 1) % NO], r), cv, hint); } }
+    if (FOPT.ear === "C") { const rt = P1.rects.tuft; for (const [x0, ang] of [[-0.012, 0.35], [0.012, -0.35], [0, 0]]) {   // long pale tufts out of the cup
+      const b0 = new V(x0 - 0.007, 0.0, 0.006), b1 = new V(x0 + 0.007, 0.0, 0.006), tp = new V(x0 - Math.sin(ang) * 0.07, 0.075, 0.02);
+      p1Tri("skin", "ps1c", { p: b0.applyMatrix4(em), uv: p1UV(rt, 0, 0), w }, { p: b1.applyMatrix4(em), uv: p1UV(rt, 1, 0), w }, { p: tp.applyMatrix4(em), uv: p1UV(rt, 0.5, 0.5), w }, new V(0, 0.04, -0.05).applyMatrix4(em)); } }
     void mid; });
   /* hair: a blonde bob. A cap over the skull (lower at the back), then chunky spikes: bangs, side locks, a flicked nape, each on its hair bone */
   { const [bangs, lockL, lockR, nape] = R.hair, HT = [0, 28, 55, 82, 106, 128], low = [2, 2, 3, 4, 5, 5, 5, 4, 3, 2], rh = P1.rects.hair, rt = P1.rects.hairTip;
