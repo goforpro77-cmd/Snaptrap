@@ -214,3 +214,29 @@ legs_15.6, legs_16.79, waist_tail_17.45, bite_cut_17.85.
   stronger fix (spacing-aware push) was not tried here.
 * Waist drift 106 -> 159 mm: it rides the lip lift.
 * Whip str p95 42 % is the slow-motion crack (many frames of one stretch).
+
+## Round 3 (from v39.8 = 18f5e5b): the tail tuck
+The lead: in waist_tail_17.45 the tucked tail swung toward the lens (its tip a big out-of-focus blob over her lower back in that close
+angle). Now `vbTailTuck` aims the tail down and out past her right hip (down 0.6, side 0.85, back 0.25 in her pelvis frame), the root
+first, then the tail's middle lays the tip along the same line (so its curl doesn't turn it back out). Her right hip measured better
+than her left (left: the film camera came within 0.75 m of the tip, 155 frames under 0.9 m). It holds until the snap (`T_SNAP`, tail
+below frame); round 2's ease-out over the last 0.3 s put the tail back through the waist coil (18.6-18.75, off screen). On an escape it
+first swings to round 2's line (down and back), then lets go.
+
+| | v39.8 | round 3 |
+|---|---|---|
+| tail tip nearest the film camera, 13-18.3 | 0.79 m @17.50 (nearer than her pelvis) | 0.84 m @16.79 (out of frame) |
+| close angle at 17.45: tail tip on screen | centre, 0.64 m from the lens | left edge, past her right hip |
+| tail into her thighs/shins (deepest) | 117 mm | 18 mm |
+| clip_all 11-18.75 tail in a coil | waist 5 steps (18.6-18.75), ankleR 5 (16.5-17.1) | 0 |
+
+Frames: `docs/sheets/r17v/r3/tail_close_17.3-17.6.jpg` (the close angle behind her, as in the round 2 sheet) and
+`tail_film_17.3-17.6.jpg` (the film's own camera; top v39.8, bottom round 3).
+
+Gates (on v39.8 + this): seek_test OK (detailed, ps1, classic); locked cameras identical to v39.8 (4.3, 5, 5.67, 15.6, 17.4, 17.6);
+cam_lens: feelers clear on both sets, the 8 (detailed) / 11 (ps1) flagged frames are face-fill flags v39.8 and classic flag
+identically (13.3, 14.2-14.35, 18.0-18.1), and her nearest point to the lens moved off (bite 0.67 -> 0.71 m, dragged 0.61 -> 0.81 m);
+clip_all 9-19 with escapes: no tail rows, vine steps 889 -> 859, worst unchanged 113.1 mm; clip_check 17-21: funnel -72.7 mm / 5
+(unchanged); flash_check: bold 11 rspike + 1 flicker vs classic 10 + 1, the only one in the bite at 17.447 (a small tail tip in the
+bottom-left corner, amp 0.12; round 2 had none there but its tail filled that corner at 17.5); frame_profile: p95 11.6 vs classic
+11.3 ms (+3 %).

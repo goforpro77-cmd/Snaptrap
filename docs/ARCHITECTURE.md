@@ -1963,3 +1963,7 @@ Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s ov
   gripped limb's capsules but collide with the rest of her (`rope.capsX`, rebuilt per frame); the distance pass alternates direction;
   `rope.dK / dD` damp the links behind the tip on the landing. The whip rises over `WR` 0.4 s, settles damped and reels in over 0.86 s.
   vine_check rows carry `strK` / `strPin` (which link stretched, and its pins).
+* **Round 3 (t17v c).** `vbTailTuck` aims the tail down and out past her right hip (`VB_TUCK_DIR` = down, side, back in her pelvis
+  frame; `vbTuckAim` swings tail[0] so tail[3] lies on that line, then tail[3] so the tip does, at 0.7), instead of about her spine's
+  axis (which swung the tip back at the lens in the close 17.4-17.6 angles). It holds to `T_SNAP` (the tail is below frame there; easing
+  it out before the snap put it back through the waist coil); on an escape it first swings to the round-2 line, then lets go.
