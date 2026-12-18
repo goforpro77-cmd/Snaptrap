@@ -1821,6 +1821,33 @@ xray_live_check) or `--boldgul classic` (motion_sheets).
   are left out (clip_check detailed then 3 bad steps, as v38.2).
 * **Collars** (12a5, composed over collarMat's and bulbMat's hooks): the throat's lobes and both collars desaturated toward oxblood, darker,
   and shaded down where they turn from the lens, so they read as packed muscle, not a flat red flower under her lamp.
+* **Follow-up (the lead's contact and wave measures), all under BOLD_GUL; classic unchanged:**
+  * *Struggle* (10_pose `gulStruggle`, after gulWavePose, T_GULP+0.8 to T_SPHINCTER-0.1; with BOLD_GULP on only from T_SQUEEZE-0.6..-0.1, b16t's collar `bgStruggle` having the throat hold): a wandering ~1 Hz cycle of push (shoulder pitch,
+    arms against each other), claw (elbows, claws), kick (hips only) and gasps. Its size is the more she is free, never under
+    `GST_MIN` 0.45 when pinned, so no 0.6 s window is still (the choke had held her still 1.7 s). Left out because each broke a gate: arm spread
+    (a braid swept out of her proxy, PS1 gullet 34.95) and knee bends in the kick (a foot through the wall, 906 m/s2 at 25.9 in a run from the gulp) and a head wrench (a braid through the wall, 45.25).
+  * *Flesh over the whole gullet* (12a `GUL_FBOLD`, `GUL_FR0` 2, from T_GULP+0.5; was the last 2.6 m from the second mouth): the rings'
+    pops riding her stick-slip travel are capped at FLESH_AMAX. Stiffer (x(1+2·ring squeeze)) under a ring's peak within 1.8 m of her, so it
+    still closes on her moving body. Rows 0-1 (the throat weld, 07d) stay exact. Trade-off: the wall's acceleration drops about a third, but the
+    dihedral p99 rises by about 10 deg (lagged vertices meeting the exact ones held off her by the clamp).
+  * *Eased contact* (12a): `gulSlamW` (the wall's slam closes over `GUL_SLAM_IN` 0.35 s, hands over to the choke over 0.9 s), `gulChokeW`
+    (lets go over 0.7 s), `gulSqW` (the squeeze, a 0.36 s triangle average), `gulDriveW` (the drive pulses, 0.15 s average), 12a5 `gwOnW` (the
+    pump rings back after the choke over ~0.7 s); 12a1's sleeve reads gulSqW/gulChokeW. Her pose, the thud, the cut and the hit-stop keep
+    10_pose's slamSt/chokeSt. A ring's peak also wraps further round her (`ewR`, dropT x(1-0.65 gq)).
+  * tools: contact_check reports the wrap under a ring's peak (12a5 squeeze > 0.6, via `window.__gulw`) and wrap jumps per step;
+    contact_check and wave_check take env SNAPTRAP_BOLDGUL.
+* **Round 3 (the dev head's list), all under BOLD_GUL / GUL_FBOLD; classic unchanged:**
+  * *Peak-ring wrap*: the wall under a ring's peak goes to her exits by `min(1, GUL_GQK·gq)` (12a, `GUL_GQK` 1.7), not gq, so the ring closes
+    round her at the peak instead of 65% (contact_check wrap 25.3-49: gullet 70%, valve 85%, labyrinth 70%, cardia 76%).
+  * *Lag smoothing* (12a `gulFleshSmooth`, end of gulFlesh): the lag field D = FP - exact is smoothed (`GUL_FSM` 2 Laplacian passes, vertices
+    the clamp/lens set exactly pinned at 0, seam column wrapped) and shown only on rows within `GUL_FBEH` 0.8 m behind her (faded over 0.6 m):
+    the ring rolling off her had folded the lagged rows behind her (26.38, 150 deg). Buffers GUL_FX / GUL_FD0 / GUL_FD1.
+  * *Choke snaps* (12a5): the ring wave's slack is `min(1, 3·deepest ring depth)`, not a 0/1 step when any ring existed (a 0.003-deep ring
+    stepped the whole labyrinth 35 mm in one frame, 40.1/41.8); her pose was ruled out (a run with every joint frozen kept the jumps).
+  * *Braid pokes* (11a, outside 12a but the braid only): in the bold gullet (`BRD.boldGul`) the braid's bone cap is 3.0 rad, not maxAng 1.4
+    (the cap held the drawn chain at its rest bend, outside her shell, 31.6/33.9/39.3/45.25), and braidPush runs once more after the length passes.
+  * tools: contact_check `CT_DUMP=t0,t1` dumps each step's peak rows (distances off her).
+
 ## Round 16 (session "b16t"): the swallow as one continuous pull, 17.6-25.5 s ("Gulp: bold / classic")
 `BOLD_GULP` (10_pose.js, localStorage `snaptrap-bold-gulp`; anything but "classic" is bold; the "Gulp" button in 00_page / 17_game reloads).
 Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s over 17.3-26 s: identical). The QA-locked 17.4 shot is untouched.

@@ -499,6 +499,25 @@ function tnDraw(T, mesh, RG, k0, k1, suck0) {
     } }
   tnSettle(T, RG, NR, k0, k0 === 0);
 }
+/* round 17 (bold): the tube read "spiky" up close: (1) where the drawn pass squeezed a ring thin to clear her or the wall, the radius jumped
+   ring to ring (fat, a thread, fat: shards), and (2) at a bend tighter than the tube is thick its rings crossed each other and the skin
+   folded through itself into fins. So, drawing only: no ring wider than ~0.8 of the bend's own radius there, the radius changing at most
+   about as fast as the tube runs (a taper, not a step), then a light 1-2-1 blur. Every step only THINS a ring (min with what it was), so
+   nothing the clearance passes kept off her or the wall is put back through it. */
+const tnSmoothRings = (() => { const R0 = new Float32Array(4096), SG = new Float32Array(4096), OUT = new Float32Array(4096);
+  return (C, RR0, NR) => { const RR = OUT;
+    for (let j = 0; j < NR; j++) R0[j] = RR[j] = RR0[j];
+    for (let j = 0; j < NR - 1; j++) { const o = j * 3; SG[j] = Math.hypot(C[o + 3] - C[o], C[o + 4] - C[o + 1], C[o + 5] - C[o + 2]); }
+    for (let j = 1; j < NR - 1; j++) { const a = SG[j - 1], b = SG[j]; if (a < 1e-5 || b < 1e-5) continue;
+      const o = j * 3, dot = ((C[o] - C[o - 3]) * (C[o + 3] - C[o]) + (C[o + 1] - C[o - 2]) * (C[o + 4] - C[o + 1]) + (C[o + 2] - C[o - 1]) * (C[o + 5] - C[o + 2])) / (a * b);
+      const th = Math.acos(Math.max(-1, Math.min(1, dot))); if (th < 0.05) continue;
+      const rb = 0.5 * (a + b) / (2 * Math.sin(th / 2)); RR[j] = Math.min(RR[j], Math.max(0.8 * rb, 0.3 * R0[j])); }
+    for (let j = 1; j < NR; j++) RR[j] = Math.min(RR[j], RR[j - 1] + 0.55 * Math.max(SG[j - 1], 0.004));
+    for (let j = NR - 2; j >= 0; j--) RR[j] = Math.min(RR[j], RR[j + 1] + 0.55 * Math.max(SG[j], 0.004));
+    for (let j = 0; j < NR; j++) SG[j] = RR[j];
+    for (let j = 1; j < NR - 1; j++) RR[j] = Math.min(SG[j], 0.25 * SG[j - 1] + 0.5 * SG[j] + 0.25 * SG[j + 1]);
+    return RR;
+  }; })();
 function tnBuild(T, mesh, RG, k0, k1, suck0) {
   const C = RG.c, RR = RG.r, WW = RG.w, NR = RG.n;
   const pos = mesh.geometry.attributes.position.array, nor = mesh.geometry.attributes.normal.array, tip = k1 === T.n - 1, root = k0 === 0;
@@ -506,13 +525,14 @@ function tnBuild(T, mesh, RG, k0, k1, suck0) {
   // round 11: a coil that is pulling constricts: its turns thin as it cinches (a slow squeeze running round them), and the free span thins
   // under tension toward the coil (D.taut), thickening again toward its root
   const D = T.D, taut = D && D.limb ? clamp(D.taut || 0, 0, 1.2) : 0; let jc = NR; if (taut > 0) for (let j = 0; j < NR; j++) if (WW[j] > 0.5) { jc = j; break; }
+  const RD = BOLD_STO ? tnSmoothRings(C, RR, NR) : RR;   // (drawn radii: a copy, RG.r itself is the settle spring's state)
   for (let j = 0; j < NR; j++) {
     const o = j * 3, a = Math.max(0, j - 1) * 3, b = Math.min(NR - 1, j + 1) * 3;
     _tnT.set(C[b] - C[a], C[b + 1] - C[a + 1], C[b + 2] - C[a + 2]); if (_tnT.lengthSq() < 1e-12) _tnT.copy(T.nIn); _tnT.normalize();
     const w = WW[j]; if (w > 0) { const k = Math.min(k1, k0 + Math.round(j / TN_SUB)) * 3; _tnN.multiplyScalar(1 - w).add(_tn0.set(T.inw[k], T.inw[k + 1], T.inw[k + 2]).multiplyScalar(w)); }
     _tnN.addScaledVector(_tnT, -_tnN.dot(_tnT)); if (_tnN.lengthSq() < 1e-8) _tnN.set(_tnT.y, _tnT.z, _tnT.x).addScaledVector(_tnT, -(_tnT.x * _tnT.y + _tnT.y * _tnT.z + _tnT.z * _tnT.x)); _tnN.normalize(); _tnB.crossVectors(_tnT, _tnN);
     const u = j / (NR - 1), kf = k0 + j / TN_SUB;
-    let r = RR[j] * (1 + 0.05 * Math.sin(kf * 1.2 - tnT * 2.6 + T.i));    // a pulse of muscle running out along it
+    let r = RD[j] * (1 + 0.05 * Math.sin(kf * 1.2 - tnT * 2.6 + T.i));    // a pulse of muscle running out along it
     if (root && kf < 2) r *= lerp(1.45, 1, kf / 2);                        // it flares where it comes out of the wall
     if (tip && u > 0.985) r *= 0.3;
     if (taut > 0) { if (j >= jc) r *= 1 - taut * (0.1 + 0.06 * Math.sin((j - jc) * 0.9 - tnT * 5.5)); else r *= 1 - 0.2 * taut * Math.exp(-(jc - j) / (3.5 * TN_SUB)); }

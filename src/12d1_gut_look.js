@@ -69,7 +69,12 @@ const GL_FRAG = `
     vec3 glc = uGLlampC * gatt * step(0.0, gndl) * gcone;
     reflectedLight.directDiffuse += uGLk * uGLcone.w * material.diffuseColor * galb * glc * max(gndl, 0.0) * gcav;
     float gsheen = pow(1.0 - gnv, 3.0) * smoothstep(-0.05, 0.5, gndl) * (0.45 + 0.55 * gb);   // slick wherever the lamp grazes the folds
-    reflectedLight.directSpecular += uGLk * glc * (uGLp.y * gfilm + uGLp.z * gglint + uGLx.x * gsheen) * mix(0.55, 1.0, gcav);
+    // (round 17: the grazing sheen and the film were near white: down the tube, where the wall wraps her, they drew a pale glassy band
+    // round her that read as a second, inner tube. Wet flesh under a warm lamp reflects warm: the broad terms take the flesh's red, and
+    // the grazing term is cut back; only the hard glints stay pale)
+    vec3 gwet = mix(vec3(1.0), vec3(1.0, 0.42, 0.36), 0.75);
+    reflectedLight.directSpecular += uGLk * glc * (gwet * (uGLp.y * gfilm + 0.4 * uGLx.x * gsheen) + uGLp.z * gglint * (0.3 + 0.7 * gnv)) * mix(0.55, 1.0, gcav);
+    reflectedLight.directSpecular *= mix(vec3(1.0), mix(vec3(1.0), vec3(1.0, 0.55, 0.5), 0.6), uGLk);   // (round 17b: every wall highlight warm, the glints too: the folded wall round her still drew a pale glassy lip, a second tube)
     float gter = smoothstep(-0.5, 0.0, gndl) * (1.0 - smoothstep(0.0, 0.45, gndl));      // light bleeding round the terminator, red
     float gback = smoothstep(0.0, -0.6, gndl);                                    // lit from behind (the far side of a fold, a wall between her lamp and the lens): through it
     reflectedLight.directDiffuse += uGLk * uGLs.x * uGLsss * uGLlampC * gatt * (0.5 * gter + 0.45 * gback * (0.5 + 0.5 * gthin)) * (0.3 + 0.7 * gcav);
