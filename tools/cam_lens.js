@@ -6,7 +6,7 @@
      face  her face toward the lens (-1 back of the head .. 1 full face)   head  her head inside the frame (NDC, 1 = at the edge)
    X-ray shots (15b): wall vertices inside the shot's cut are not drawn and do not count (the shader's own xrCut, mirrored here).
    usage: node tools/cam_lens.js --html build.html [--models ps1|detailed] [--shots story|classic] [--xray on|off] [--t0 19.3] [--t1 T_BLACK] [--dt 0.05] [--rows] [--follow]
-                                 [--body 0.1] [--tent 0.14] [--wall 0.1] [--pool 0.05]     (thresholds a row is flagged under)
+                                 [--body 0.1] [--tent 0.14] [--wall 0.1] [--pool 0.05] [--fill 0.2] [--filld 0.3]     (thresholds a row is flagged under)
    Prints one line per shot (minima, mean face, flagged times) and, with --rows, every step. --follow plays "Follow her" forward in real
    frames instead. Exit code 2 when anything is flagged or the page throws.
    Round 12 (--follow, or --rays in directed): two ray tests against every drawn mesh but her and the acid (gut walls, rings, lobes, folds,
@@ -17,7 +17,7 @@
    both sides of every face count (a lens inside a wall sees its back faces). */
 const { chromium } = require('playwright');
 const path = require('path');
-const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, t0: '19.3', t1: null, dt: '0.05', body: '0.1', tent: '0.14', wall: '0.1', pool: '0.05', near: '0.04' }, flags = {};
+const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, t0: '19.3', t1: null, dt: '0.05', body: '0.1', tent: '0.14', wall: '0.1', pool: '0.05', near: '0.04', fill: '0.2', filld: '0.3' }, flags = {};
 for (let i = 0; i < a.length; i++) { if (['--rows', '--follow', '--rays'].includes(a[i])) flags[a[i].slice(2)] = true; else if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i]; }
 const PAGE = String.raw`
 window.__lens = (() => {
@@ -61,6 +61,17 @@ window.__lens = (() => {
     } finally { for (const [o, sd] of sides) o.material.side = sd; }
     return out;
   }
+  // round 16 (b16s): how much of the frame her own drawn mesh fills within FILLD of the lens (a 9x5 grid of rays; only when the lens is
+  // within 0.5 m of her proxy). The proxy distance alone missed her shoulder filling a third of the frame 0.16-0.24 m off the lens.
+  function fill(c) {
+    const H = []; d.char.traverse((o) => { if (!o.isMesh) return; for (let q = o; q; q = q.parent) if (!q.visible) return; H.push(o); });
+    d.cam.updateMatrixWorld(); const e = d.cam.matrixWorld.elements, fw = new V(-e[8], -e[9], -e[10]), rt = new V(e[0], e[1], e[2]), upv = new V(e[4], e[5], e[6]);
+    const ty = Math.tan(d.cam.fov * Math.PI / 360), tx = ty * d.cam.aspect; let n = 0, k = 0;
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) { const x = -0.89 + i * 0.2225, y = -0.8 + j * 0.4;
+      const r = fw.clone().addScaledVector(rt, x * tx).addScaledVector(upv, y * ty); r.normalize(); rc.set(c, r); rc.near = 0; rc.far = __FILLD;
+      n++; if (rc.intersectObjects(H, false).length) k++; }
+    return k / n;
+  }
   function at(withRays) {
     const t = window.__st.t, c = d.cam.position, T = d.T, o = { t: +t.toFixed(3) };
     d.cam.updateMatrixWorld(); d.char.updateMatrixWorld(true); d.updateBodyProxy();
@@ -77,6 +88,7 @@ window.__lens = (() => {
     o.face = +new V(0, 0, 1).applyQuaternion(hq).dot(c.clone().sub(hc).normalize()).toFixed(2);
     const n = hc.clone().project(d.cam); o.head = n.z > 1 ? 9 : +Math.max(Math.abs(n.x), Math.abs(n.y)).toFixed(2);
     o.dist = +c.distanceTo(hc).toFixed(2); o.vis = d.char.visible; o.xr = d.XRU ? d.XRU.uXMode.value : 0;
+    o.fill = o.vis && o.xr < 0.5 && o.body < 0.5 ? +fill(c).toFixed(2) : 0;
     if (withRays && gut && o.xr < 0.5) Object.assign(o, rays(c, hc)); else Object.assign(o, { sight: 1, sk: '', near: 9, nk: '' });
     return o;
   }
@@ -102,7 +114,7 @@ window.__lens = (() => {
   if (process.env.SNAPTRAP_BOLDGUL) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-bold-gul', m); } catch (e) {} }, process.env.SNAPTRAP_BOLDGUL);   // (env SNAPTRAP_BOLDGUL=bold|classic: round 16, b16g)
   await p.goto('file://' + path.resolve(opt.html), { timeout: 300000 }); await p.waitForTimeout(1500);
   await p.evaluate(`(() => { const s = window.__st; s.start('play'); s.style('ps1'); s.S.hand = 0; s.play(false); })()`);
-  await p.evaluate(PAGE);
+  await p.evaluate(PAGE.replace('__FILLD', String(+opt.filld)));
   const t0 = +opt.t0, t1 = opt.t1 !== null ? +opt.t1 : await p.evaluate(() => window.__st.dbg.T.T_BLACK), dt = +opt.dt, rows = [];   // t1 defaults to the page's T_BLACK
   if (flags.follow) {
     await p.evaluate(`window.__st.setT(${t0}); window.__st.follow(true);`); await p.waitForTimeout(300);
@@ -119,17 +131,17 @@ window.__lens = (() => {
   }
   const names = await p.evaluate(`window.__lens.names()`);
   await b.close();
-  const th = { body: +opt.body, tent: +opt.tent, wall: +opt.wall, pool: +opt.pool, near: +opt.near };
+  const th = { body: +opt.body, tent: +opt.tent, wall: +opt.wall, pool: +opt.pool, near: +opt.near, fill: +opt.fill };
   const bad = (r) => { if (!r.vis) return ''; const f = []; if (r.body < th.body) f.push('body'); if (r.tent < th.tent) f.push('tent' + r.who); if (r.wall < th.wall) f.push('wall'); if (r.pool !== 9 && Math.abs(r.pool) < th.pool) f.push('pool');
-    if (r.sight < 0.97) f.push(r.sk === 'tent' ? 'blockTent' : 'thru:' + r.sk); if (r.near < th.near) f.push('near:' + r.nk); return f.join('+'); };
-  if (flags.rows) for (const r of rows) console.log(`t=${r.t.toFixed(2)} #${r.shot} body ${r.body} tent ${r.tent}(${r.who}) wall ${r.wall} pool ${r.pool} clear ${r.clear} face ${r.face} head ${r.head} dist ${r.dist} sight ${r.sight}${r.sk ? '(' + r.sk + ')' : ''} near ${r.near}${r.nk ? '(' + r.nk + ')' : ''} ${bad(r)}`);
+    if (r.sight < 0.97) f.push(r.sk === 'tent' ? 'blockTent' : 'thru:' + r.sk); if (r.near < th.near) f.push('near:' + r.nk); if (r.fill > th.fill) f.push('fill' + r.fill); return f.join('+'); };
+  if (flags.rows) for (const r of rows) console.log(`t=${r.t.toFixed(2)} #${r.shot} body ${r.body} tent ${r.tent}(${r.who}) wall ${r.wall} pool ${r.pool} clear ${r.clear} face ${r.face} head ${r.head} dist ${r.dist} sight ${r.sight}${r.sk ? '(' + r.sk + ')' : ''} near ${r.near}${r.nk ? '(' + r.nk + ')' : ''} fill ${r.fill} ${bad(r)}`);
   const per = new Map(); for (const r of rows) { const k = r.shot < 0 ? 'FOLLOW' : (names[r.shot] || '#' + r.shot); if (!per.has(k)) per.set(k, []); per.get(k).push(r); }
   let nBad = 0;
   console.log(`models ${opt.models || 'detailed'}  ${rows.length} frames  thresholds body ${th.body} tent ${th.tent} wall ${th.wall} pool ${th.pool}`);
-  console.log('shot'.padEnd(40) + 't0     n   body   tent   wall   pool   face  head>1 sight  near  flagged');
+  console.log('shot'.padEnd(40) + 't0     n   body   tent   wall   pool   face  head>1 sight  near  fill  flagged');
   for (const [k, v] of per) { const mn = (f) => Math.min(...v.map((r) => r[f])).toFixed(2).padStart(6), fl = v.filter((r) => bad(r)); nBad += fl.length;
     const pools = v.filter((r) => r.pool !== 9), pmin = pools.length ? pools.reduce((m, r) => (Math.abs(r.pool) < Math.abs(m) ? r.pool : m), 9).toFixed(2).padStart(6) : '     -';
-    console.log(k.slice(0, 39).padEnd(40) + v[0].t.toFixed(2).padStart(5) + String(v.length).padStart(4) + ' ' + mn('body') + ' ' + mn('tent') + ' ' + mn('wall') + ' ' + pmin + ' ' + (v.reduce((s, r) => s + r.face, 0) / v.length).toFixed(2).padStart(6) + String(v.filter((r) => r.head > 1).length).padStart(6) + ' ' + mn('sight') + mn('near') + '   ' +
+    console.log(k.slice(0, 39).padEnd(40) + v[0].t.toFixed(2).padStart(5) + String(v.length).padStart(4) + ' ' + mn('body') + ' ' + mn('tent') + ' ' + mn('wall') + ' ' + pmin + ' ' + (v.reduce((s, r) => s + r.face, 0) / v.length).toFixed(2).padStart(6) + String(v.filter((r) => r.head > 1).length).padStart(6) + ' ' + mn('sight') + mn('near') + Math.max(...v.map((r) => r.fill)).toFixed(2).padStart(6) + '   ' +
       (fl.length ? fl.length + ': ' + fl.slice(0, 6).map((r) => r.t.toFixed(2) + ' ' + bad(r)).join(', ') : '')); }
   console.log(nBad ? `${nBad} flagged frames` : 'lens clear on every frame');
   if (errs.length) { console.log('ERRORS:\n' + errs.slice(0, 10).join('\n')); process.exitCode = 2; } else if (nBad) process.exitCode = 2;

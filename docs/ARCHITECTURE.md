@@ -1915,4 +1915,9 @@ Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s ov
     underside is near black, and `BS_HAZE` darkens the stomach wall below the surface toward the bile.
   - motion_sheets waits 700 ms after its pre-roll: a sheet seeked straight into the stomach caught the t=0 Act I chapter card mid-fade
     (`#chapter` fades 0.6 s). Not in the film.
+  - *Round 3 (bold):* acid hue to bile olive (deep 0x060502, glow (0.44, 0.38, 0.05)), semi-opaque (alpha 0.9-0.99), and a depth
+    falloff under the surface in `BS_HAZE` (1 - exp(-9 depth)). 14_camera: `STO_CLR` 0.36 m keeps the close stomach lenses ("Pounding",
+    "The surface closes", the ring hit) off her body. `grabPush` no longer runs `gutSafe` on a stomach lens its shot keeps outside it
+    (it threw the ring-hit lens onto her shoulder). The acid's cross-section is framed tighter (1.7 m, aimed between her hips and head).
+    tools/cam_lens.js `fill`: how much of the frame her drawn mesh fills within 0.3 m of the lens (the proxy distance missed her shoulder).
 
