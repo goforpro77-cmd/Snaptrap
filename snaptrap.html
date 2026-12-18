@@ -15607,7 +15607,7 @@ const VB_CFG = [
   { len: 6.7, rho: 0.085, rise: 0.11, dir: 1, bone: () => R.legL.kn, strike: 0.24, parts: ["shinL", "footL"] },
   { len: 7.2, rho: 0.085, rise: 0.11, dir: -1, bone: () => R.legR.kn, strike: 0.24, parts: ["shinR", "footR"] },
   { len: 7.3, rho: 0.07, rise: 0.08, dir: 1, bone: () => R.armL.el, strike: 0.2, lead: 1.7, parts: ["foreArmL", "handL", "thumbL"] },
-  { len: 6.4, rho: 0.2, rise: 0.06, dir: -1, bone: () => R.pelvis, strike: 0.22, lead: 1.6, dth: 0.5, parts: ["hipsL", "hipsR", "pouch"] },
+  { len: 6.4, rho: 0.2, rise: 0.06, dir: -1, bone: () => R.pelvis, strike: 0.22, lead: 1.6, dth: 0.5, tight: 0.9, parts: ["hipsL", "hipsR", "pouch"] },
   { len: 2.9, rho: 0.07, rise: 0.08, dir: -1, bone: () => R.armL.el, strike: 0.18, lead: 1.15, parts: ["foreArmL", "handL", "thumbL"] },
 ];
 const vbMakeRope = (n) => ({ n, p: new Float32Array(n * 3), o: new Float32Array(n * 3), tg: new Float32Array(n * 3), tg0: new Float32Array(n * 3), pin: new Float32Array(n), pin0: new Float32Array(n),
@@ -15697,7 +15697,7 @@ function vbDrive(v, t, T) {
   const dur = v.t1 - t0, Ts = C.strike, tS = v.t1 - Ts, long = dur > 1;
   const taut = vineTaut(v, t), cinch = sm(v.t1 + 0.12, v.t1 + 0.5, t), pulse = 0.1 * taut;
   const loosen = relT !== null ? sm(relT, relT + 0.25, t) : 0;
-  const gapF = (k) => R3.rr[k] * (lerp(1.55, 0.62, cinch) - pulse) + 0.2 * v.r * loosen;   // (parted: a little give, the same for every turn so the held turns keep their spacing)
+  const gapF = (k) => R3.rr[k] * (lerp(1.55, C.tight || 0.62, cinch) - pulse) + 0.2 * v.r * loosen;   // (parted: a little give, the same for every turn so the held turns keep their spacing)
   // the coil: sigma (arc wound past the entry) -> a point; the entry E is sigma 0
   // the angle for an arc sigma comes from walking the coil on its real radius (it hugs her outline, which is not rho): the wound
   // material lies on the limb at its own length, never stretched round a thicker shin
@@ -15711,7 +15711,7 @@ function vbDrive(v, t, T) {
   // a wound turn's target: on the outline, then (live, outward only) clear of her as she bends now (a waist coil laid at the grab would
   // sink into her hip as she folds), and never under the clearing or the lip (her ankle lies on the ground once she is down)
   const helixT = (sig, k, out) => { const th = thAt(sig), g = gapF(k); vbCoilPt(F, ent, C, rs, th, g, out);
-    if (BP.t !== null && char.visible) for (let it = 0, ex = 0; it < 2; it++) { const d = bodySD(out.x, out.y, out.z); if (d >= g - 0.004) break; ex = Math.min(ex + g - d, 0.3 * C.rho); vbCoilPt(F, ent, C, rs, th, g + ex, out); }
+    if (BP.t !== null && char.visible) for (let it = 0, ex = 0; it < 2; it++) { const d = bodySD(out.x, out.y, out.z); if (d >= g - 0.004) break; ex = Math.min(ex + g - d, (C.push || 0.3) * C.rho); vbCoilPt(F, ent, C, rs, th, g + ex, out); }
     if (Math.hypot(out.x - PIT.x, out.z - PIT.z) > LIP_R + LIP_TUBE) { const fy = vbFloor(out.x, out.z, true) + 0.5 * R3.rr[k]; if (out.y < fy) out.y = fy; } return out; };   // (on the clearing only: over the lip's roll a clamp would jump the turn up as she slides across it)
   const E = helix(0, n - 1, new V());
   // where it hunts: her pelvis (it moves smoothly) plus the grab point's offset from it at the grab. The seek and the gather track that,

@@ -58,4 +58,59 @@ ankleR 679 @11.30, wristL 1130 @12.76, waist 1648 @13.35, bite 701 @17.40); cut 
   crossing the lens; no gathering beat before them, and after contact they wobble like rubber hoses (causes 1, 5). This is "wily".
 * 13.3-14 (`b_side_13-14`): the waist feeler takes her and she is dragged, but nothing at the coil reads as a pull.
 
-## Step 2: the bold feelers (see below, filled in after the fix)
+## Step 2: the bold feelers (src/13a_vines_bold.js, page button "Feelers")
+`localStorage snaptrap-vines`: anything but `classic` is bold (the default); `classic` runs 13_vines exactly as v39.3 (the bold chunk wraps
+`updateVines` / `applyPose` only when bold). No T_ anchor, no film length, no camera code changed.
+
+### Design (what each cause above became)
+* **Muscle, not rubber (causes 1, 2).** Each feeler is a fixed length of material (`VB_CFG.len`, 2.9-7.3 m). The length it needs comes out
+  of a burrow behind its root hole: `out` (metres outside the hole) is a pure function of t; the nodes still in the burrow are pinned along
+  it, out of sight. Feeding out is the feeler shooting from its hole; a haul is it reeling back in. Rest lengths never change.
+* **Weight and bend (cause 5).** 12 solver iterations at 1/120 s, damping 0.988 (was 0.975), a smoothing bend pull and a hard kink limit
+  (0.42 rad per node, run before the distance pass) so it moves as a heavy limb, not a string. A slow muscle wave rolls down it.
+* **Anticipation, strike, follow-through.** Each grab rears and cocks back first (the tip retreats along the approach direction while the
+  length is held, so the body bunches into an S), then strikes; the tip's path runs straight into the wrap along the coil's own tangent,
+  so it never stops at contact; the span behind it carries on over its slack (1.14 x path) and settles as it reels taut (1.07 x).
+  Long ankle feelers burst out, rear, slither after her, gather and strike. The short feelers (wrist, waist, bite) rise earlier
+  (`lead`, 1.15-1.7 s before their grab) and come over the lip on a routed path, not through the lens at 30 m/s.
+* **The coil lives in her limb's frame (causes 3, 4).** A helix fixed in the gripped bone's frame (shin, forearm, pelvis); its radius
+  comes from that limb's own capsules, sampled once per grab (`vbRadTab`), so it neither slides nor breathes; nodes behind the tip
+  follow the same arc-length path (a wound node is wound at helix(sigma_tip - its distance behind)); 0.8 rad steps (0.5 for the waist).
+  It cinches from loose (1.55 x the gap) to tight (0.62 x) and pulses tighter on each haul. Her skin is dented under each coil (a vertex
+  stage on her materials, both model sets) and darkened where squeezed.
+* **Contact friction / ground (cause 7).** Collisions every iteration; nodes and segment midpoints are lifted onto an exact heightfield
+  (the clearing, the lip's roll, the log's cylinder) with friction, so no span cuts the lip crease or tunnels under the log.
+* **Her limbs are dragged (cause 8).** `vbPull`, an applyPose post-pass, pure in t: on the grab the ankle / wrist chain is snatched
+  toward the feeler (a sharp kick that rings out) and drawn toward it on each haul; the waist feeler moves her hips. Ankles, wrist and
+  waist only; never pushed into the ground.
+* **Cut / torn (cause 6).** The root side reels back into its hole thrashing; the severed coil gives, is let go and falls off her.
+* **The whip** keeps its length (41 % worst, was 722 %), starts below the lip and lashes over 0.18 s.
+* **Seek (cause 9)** as before: a jump re-seeds each rope from its analytic shape and pre-rolls 24 steps.
+
+### Before / after (tools/vine_check.js, detailed models; before = `--vines classic`, identical to v39.3)
+str = worst segment stretch over rest; acc = worst node acceleration m/s2; spk = frames with an acceleration spike; slide / drift =
+a gripped node's motion in its bone's frame (mm per frame / mm total, from t1 + 0.6 s); her / gnd = deepest node into her proxy /
+the ground (mm; "her" includes the intended dent of 0.38 x the rope radius); pops = worst acceleration around strike / contact / cut.
+
+| feeler | str max | str p95 | acc max | spk | slide max | drift | her | gnd | pops s / c / cut |
+|---|---|---|---|---|---|---|---|---|---|
+| ankleL before | 566 % | 51 | 748 | 51 | 186 | 232 | -107 | -188 | 117 / 586 / 718 |
+| ankleL after | 158 % | 20 | 493 | 1 | 30 | 142 | -94 | -18 | 84 / 493 / 330 |
+| ankleR before | 331 % | 47 | 1234 | 164 | 209 | 266 | -103 | -87 | 115 / 679 / - |
+| ankleR after | 162 % | 36 | 575 | 9 | 75 | 88 | -95 | -71 (1 frame) | 68 / 446 / - |
+| wristL before | 169 % | 31 | 1430 | 44 | 134 | 180 | -104 | -66 | 204 / 1130 / 763 |
+| wristL after | 191 % | 16 | 666 | 12 | 21 | 22 | -144 | -16 | 109 / 666 / 102 |
+| waist before | 385 % | 277 | 1648 | 54 | 315 | 303 | -144 | -141 | 140 / 1648 / - |
+| waist after | 58 % | 24 | 777 | 25 | 86 | 93 | -115 | -178 (8 frames, 14.11) | 213 / 560 / - |
+| bite before | 513 % | 75 | 905 | 26 | - | - | -74 | -63 | 113 / 701 / 642 |
+| bite after | 122 % | 10 | 871 | 5 | - | - | -115 | 0 | 191 / 754 / 871 |
+| whip before | 722 % | 659 | 2277 | 23 | - | - | - | -358 | - |
+| whip after | 41 % | 29 | 1432 | 68 | - | - | -30 | 0 | - |
+
+Mean slide after: 0.3-4.7 mm per frame (v39.3 6-9). The remaining stretch maxima are single frames at a cut / contact handover
+(ankleL 12.55, ankleR 16.79, wristL 12.84); p95 is 10-36 %.
+
+### Sheets
+Before: `docs/sheets/r17v/before/` (Step 1). After: `docs/sheets/r17v/after/a_{side,directed,follow}_*.jpg` (9-19 s, `--vines bold`).
+
+GATES_PLACEHOLDER
