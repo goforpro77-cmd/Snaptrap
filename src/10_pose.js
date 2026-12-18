@@ -675,7 +675,7 @@ function gulWavePose(P, t, tn, gu) {
   const live = gwpLive(t); if (live <= 0) { P.gulW = null; return; }
   const m = herM(t), mHead = m + GWP_PART.hd; let brace = 0;
   // the ring coming at her: its front still above her head, closing on it (read first: gulWave's object is shared, the calls below rewrite it)
-  for (const r of gulWave(t).rings) { const gap = mHead - (r.m + r.width); brace = Math.max(brace, Math.min(1, 1.3 * r.depth) * sm(0.45, 0.1, gap) * (1 - sm(0.05, -0.08, gap))); }
+  if (BOLD_GUL) brace = gulBrace(t); else for (const r of gulWave(t).rings) { const gap = mHead - (r.m + r.width); brace = Math.max(brace, Math.min(1, 1.3 * r.depth) * sm(0.45, 0.1, gap) * (1 - sm(0.05, -0.08, gap))); }   // (round 16, BOLD_GUL: 12a5 gulBrace, earlier and shared with the wall's push)
   const W_slack = gulWave(t).slack, q = {}; let qMax = 0;
   for (const k in GWP_PART) { q[k] = gwpQ(t, m + GWP_PART[k]) * live; if (q[k] > qMax) qMax = q[k]; }
   brace *= live * (1 - 0.8 * qMax);
@@ -688,7 +688,13 @@ function gulWavePose(P, t, tn, gu) {
   // brace: arms up over her head against the ring coming down at her, elbows out to the walls, chin up toward it
   if (brace > 0) { P.lSh = [lerp(P.lSh[0], -2.6, 0.6 * brace), lerp(P.lSh[1], 0.55, 0.6 * brace)]; P.rSh = [lerp(P.rSh[0], -2.6, 0.6 * brace), lerp(P.rSh[1], -0.55, 0.6 * brace)];
     P.lEl = lerp(P.lEl, -0.85, 0.5 * brace); P.rEl = lerp(P.rEl, -0.85, 0.5 * brace); P.headX = lerp(P.headX, -0.75, 0.5 * brace); P.clawL = Math.max(P.clawL || 0, brace); P.clawR = Math.max(P.clawR || 0, brace);
-    P.fear = Math.max(P.fear, brace); P.mouth = lerp(P.mouth, 0.7, 0.4 * brace); }
+    P.fear = Math.max(P.fear, brace); P.mouth = lerp(P.mouth, 0.7, 0.4 * brace);
+    if (BOLD_GUL) {   // (round 16, b16g: she fights it: hands clawing at the folds in turn, elbows driven, legs kicking (arms spread wider overhead swept a braid through the wall, 33.2); the wall gives a little round her, 12a5 gulBrace)
+      const c = Math.sin(t * 10.3 + 1.7 * afbm(t * 0.9, 161)), k = Math.sin(t * 8.1 + 1.3 * afbm(t * 0.7, 162));
+      P.lSh = [P.lSh[0] + 0.16 * brace * c, P.lSh[1]]; P.rSh = [P.rSh[0] - 0.16 * brace * c, P.rSh[1]];
+      P.lEl += 0.3 * brace * Math.max(0, c); P.rEl += 0.3 * brace * Math.max(0, -c);
+      P.lHip += 0.22 * brace * k; P.rHip -= 0.22 * brace * k; P.lKnee += 0.35 * brace * Math.max(0, k); P.rKnee += 0.35 * brace * Math.max(0, -k);
+      P.mouth = lerp(P.mouth, 0.85, 0.3 * brace); P.squint = Math.max(P.squint || 0, 0.45 * brace); } }
   // pinned as it passes: arms at her sides crushed flat to them (over her head they are already pinned by the tube)
   const qA = Math.max(q.sh, 0.8 * q.ch, 0.5 * q.hp);
   if (qA > 0) { for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = qA * (1 - sm(-1.3, -1.9, a[0]));

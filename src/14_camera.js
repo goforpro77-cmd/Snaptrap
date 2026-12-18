@@ -225,9 +225,9 @@ function roomySide(m, reach = 1.6) {
     if (dmin > bd) { bd = dmin; best = dir; } }
   _sideCache.set(key, best); return best.clone();
 }
-const STORY_LOCKED = new Set(["The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)"]);   // locked-off: no handheld drift (16c)
+const STORY_LOCKED = new Set(["Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)"]);   // locked-off: no handheld drift (16c)
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
-const STORY_NEW = new Set(["The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)"]);
+const STORY_NEW = new Set(["Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)"]);
 function storyList(t, P) {
   const L = shotList(t, P), by = new Map(L.map((s) => [s[0], s])), her = P.hip.clone(), xr = XRAY_ON, out = L.slice();
   const drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out.splice(i, 1); };
@@ -268,7 +268,40 @@ function storyList(t, P) {
   for (let i = 1; i < out.length - 1; i++) { if (!out[i][4]) continue;
     const s0 = SW_NOPRE.has(out[i - 1][0]) ? out[i][1] : Math.max(out[i][1] - 1, out[i - 1][1] + 0.6); if (s0 < out[i][1]) out[i] = [out[i][0], s0, ...out[i].slice(2)];
     if (i + 2 < out.length && !NO_HOLD.has(out[i + 1][0])) { const e1 = Math.min(out[i + 1][1] + 1, out[i + 2][1] - 0.6); if (e1 > out[i + 1][1]) out[i + 1] = [out[i + 1][0], e1, ...out[i + 1].slice(2)]; } }
-  return GUTCUT === "classic" ? out : cutEdit(t, P, out, by, face);
+  const cut = GUTCUT === "classic" ? out : cutEdit(t, P, out, by, face);
+  return BOLD_GUL && GUTCUT === "tight" ? boldGulShots(t, P, cut, xr) : cut;
+}
+/* ---- round 16 ("b16g", the bold pass; BOLD_GUL, 12a5): the gullet 25.5-48.85 s. The repeated down-the-axis tunnel shots give way to
+   side cross-section holds on the squeeze (X-ray: locked off from out in the earth on the side with the most room, the near half of the tube
+   cut away along her), a from-below shot as the gullet draws her down onto the lens, the steady held lenses the rings roll in past ("The slam",
+   "Dragged away"), and her face where a ring hits ("Her face: the ring closes", "Forced through", "The choke", "The last squeeze"). Times are
+   the shots' own (so the T_ anchors and the pump clock), nothing before 25.5 (b16t's swallow) or from 48.85 (the QA-locked cardia) moves.
+     "Drawn down (from below)"   (was "Losing it"): the lens waits 1.6 m down the tube from where she slipped back to and backs off
+                                 slowly to 1.95 m as she is drawn at it, feet first (at 1.45 her boots reached it; at 1.9 the bend hid her)
+     "The valve (section)"       (was the valve's two tunnel shots): the collar on her shoulders, then her hips, in section
+     "The folds (section)"       (was "Torn away" and the folds' two tunnel shots): a ring rolling down her through the folds, in section
+     "Chewed through (section)"  (was "Chewed down"): the cardia working her legs through, in section, up to the locked shot
+   Without the X-ray (the "X-ray" button) only the from-below shot is new. ---- */
+const BOLD_SECT = new Set(["The valve (section)", "The folds (section)", "Chewed through (section)"]);
+function boldSect(P, name, t0, tm, d = 1.5, look = 0.6, y = 0.2) {
+  const mm = herM(tm), c = tubePt(mm), n = roomySide(mm), tn = gulletCurve.getTangentAt(clamp(mm / GUL_LEN, 0, 1)), lens = earthLens(mm, n, d, y);
+  return [name, t0, () => [lens.clone(), c.clone().lerp(chestAt(P), look)], 0, () => ({ mode: 2, p: c, n, axis: tn, len: 1.5, rad: 0.75, open: 1 })];
+}
+function boldGulShots(t, P, out, xr) {
+  const at = (n) => { const s = out.find((x) => x[0] === n); return s && s[1] >= 25.5 && s[1] < 48.85 ? s[1] : null; };
+  const drop = (n) => { const i = out.findIndex((x) => x[0] === n); if (i >= 0 && out[i][1] >= 25.5 && out[i][1] < 48.85) out.splice(i, 1); };
+  { const t0 = at("Losing it (her face)"); if (t0 !== null) { drop("Losing it (her face)"); const sA = herS(t0);
+    out.push(["Drawn down (from below)", t0, () => tubeShot(t, -(1.6 + 0.35 * sm(t0, t0 + 1.15, t)), 0.1, 0.06, -0.15, false, sA), 0]); } }
+  if (xr) {
+    { const t0 = at("The valve: her shoulders"), t1 = at("Forced through (her face)"); if (t0 !== null && t1 !== null) { drop("The valve: her shoulders"); drop("The valve: her hips");
+      out.push(boldSect(P, "The valve (section)", t0, 0.5 * (t0 + t1), 1.5, 0.6, 0.6)); } }   // (higher: from 0.2 the maw's teeth, up in the earth, sawed into the top of the frame)
+    { const t0 = at("Torn away"), t1 = at("It lets up (her face)"); if (t0 !== null && t1 !== null) { drop("Torn away"); drop("The folds (her face)"); drop("The folds: deeper");
+      out.push(boldSect(P, "The folds (section)", t0, 0.5 * (t0 + t1), 1.6, 0.6, 0.6)); } }
+    { const t0 = at("Chewed down (trailing her)"); if (t0 !== null) { drop("Chewed down (trailing her)");
+      out.push(boldSect(P, "Chewed through (section)", t0, Math.min(48.85, t0 + 0.6), 1.45, 0.3)); } }
+  }
+  out.sort((a, b) => a[1] - b[1]);
+  return out;
 }
 /* ---- round 13 ("sto13h"): the rolling stomach's shots (waves mode, storyboard). Their times are found once from the wave itself (12a4
    stoWave / stoSqueezeAt, pure), so they follow whatever timeline the wall plays:
