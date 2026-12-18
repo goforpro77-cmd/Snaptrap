@@ -408,7 +408,7 @@ function slvGulOwn(um, d, out) {
    clamps (ringAt's grip and push, gulSq, the choke) on the bands they cover */
 const _slX = { bq: 0, mc: 0, m: 0, A: 0, gs: 0, ch: 0, on: 0, t: -1, bc: new Map() };
 function slvGulPrep(t) {
-  const X = _slX; X.t = t; X.bc.clear(); X.m = herM(t); X.mc = X.m - gulClampOff(t); X.bq = pumpX(t); X.gs = gulSq(t); X.ch = chokeSt(t);
+  const X = _slX; X.t = t; X.bc.clear(); X.m = herM(t); X.mc = X.m - gulClampOff(t); X.bq = pumpX(t); X.gs = gulSqW(t); X.ch = gulChokeW(t);   // (round 16, b16g: the squeeze and the choke eased under BOLD_GUL, 12a)
   X.A = sm(T_GULP + 0.6, T_GULP + 1.2, t) * (1 - sm(T_FALL - 0.3, T_FALL, t));
 }
 const slvEnv = (f, bu, ho, re) => { f -= Math.floor(f); return f < bu ? sst(f / bu) : f < bu + ho ? 1 : f < bu + ho + re ? 1 - sst((f - bu - ho) / re) : 0; };

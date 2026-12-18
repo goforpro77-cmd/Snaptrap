@@ -758,6 +758,24 @@ function gulWavePose(P, t, tn, gu) {
   P.mouth = lerp(P.mouth, 0.06, 0.8 * press * (1 - gasp)); P.squint = Math.max(P.squint, 0.95 * press); P.fear = Math.max(P.fear, press);
   P.gulW = { brace, press, gasp, jolt };
 }
+/* round 16 ("b16g", BOLD_GUL; the lead's measure: through 26-30 s she glided in one held pose, and the choke held her still 1.6 s): a
+   struggle that never stops in the gullet. A cycle (~0.75 s, its phase wandering) of brace -> push -> claw -> kick -> gasp: shoulders and
+   elbows working in turn, the hips and knees kicking, the head wrenching; its size the more she is free (slack, a ring not on her) and
+   never under GST_MIN (pinned by a ring, or in the choke, she still strains against it: effort, not stillness). Every 0.6 s window moves
+   some joint by > 0.25 rad (tools: the scratch still.js). Fear and effort only; the whole body, no one part. */
+const GST_MIN = 0.45;
+function gulStruggle(P, t) {
+  const on = sm(T_GULP + 0.8, T_GULP + 1.4, t) * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER - 0.1, t)) * (BOLD_GULP ? sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.1, t) : 1); if (on <= 0) return;   // (with b16t's bold gulp its collar cycle, bgStruggle, has the throat: this takes over as it hands off)
+  const W = P.gulW, pin = W ? Math.max(W.press, 0.6 * W.brace) : 0.3, A = on * lerp(1, GST_MIN, clamp(pin, 0, 1)) * (1 + 0.2 * chokeSt(t));
+  const ph = t * 6.0 + 1.8 * afbm(t * 0.5, 171), c = Math.sin(ph), c2 = Math.sin(ph * 0.5 + 1.1), k = Math.sin(ph * 1.27 + 2.4 * afbm(t * 0.8, 172));
+  P.lSh = [P.lSh[0] + 0.14 * A * c, P.lSh[1]]; P.rSh = [P.rSh[0] - 0.14 * A * c, P.rSh[1]];   // push, the arms working against each other (pitch only: their spread swept a braid out of her proxy, the PS1 gullet 34.95)
+  P.lEl += 0.24 * A * Math.max(0, c); P.rEl += 0.24 * A * Math.max(0, -c);                                         // claw: the forearms drawn in and driven out
+  P.clawL = Math.max(P.clawL || 0, 0.5 * A * (0.5 + 0.5 * c)); P.clawR = Math.max(P.clawR || 0, 0.5 * A * (0.5 - 0.5 * c));
+  const Ak = on * lerp(1, 0.2, clamp(pin, 0, 1));   // (the legs kick the more she is free)
+  P.lHip += 0.14 * Ak * k; P.rHip -= 0.14 * Ak * k;   // kick, from the hips (a knee bent in the kick drove a foot through the wall: 906 m/s2 at 25.9 in a run from the gulp)
+  P.headY += 0.06 * A * c2; P.headX += 0.04 * A * Math.sin(ph * 0.5 + 0.3);                                         // wrench the head
+  P.mouth = lerp(P.mouth, 0.7 + 0.25 * Math.max(0, Math.sin(ph * 0.5 - 0.8)), 0.25 * A); P.fear = Math.max(P.fear || 0, 0.6 * A);   // effort, gasps between
+}
 function swallowPose(P, t) {
   const P0h = P.hip.clone(), P0p = P.pitch, P0y = P.yaw;
   const slide = sm(T_IN - 0.3, T_IN + 0.7, t), gulp = sm(T_GULP, T_GULP + 0.45, t), s = herS(t);
@@ -859,6 +877,7 @@ function swallowPose(P, t) {
     if (PULSE_HIT) pulsePose(P, t, tn, gu);
     if (GULWAVE) gulWavePose(P, t, tn, gu);
     if (BOLD_GULP) { const thr = sm(T_GULP + 0.3, T_GULP + 0.5, t) * (1 - sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.25, t)); bgStruggle(P, t, thr, Math.pow(throatChew(t), 4)); }   // (round 16: her struggle in the collar, gulletStages)
+    if (BOLD_GUL) gulStruggle(P, t);
     return;
   }
   // the stomach: the drop, the pool, hands and knees, the crawl to the wall, the pounding, the machete, the clench, the dark

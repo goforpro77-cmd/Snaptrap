@@ -26,6 +26,7 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--rows') opt.rows = true; els
   if (opt.gulwave) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-gulwave', m); } catch (e) {} }, opt.gulwave);   // (--gulwave waves|classic: round 14, the gullet)
   if (opt.sleeve) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-sleeve', m); } catch (e) {} }, opt.sleeve);   // (--sleeve on|off: the gullet's contact sleeve, 12a1)
   const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + String(e.stack || e).slice(0, 800)));
+  if (process.env.SNAPTRAP_BOLDGUL) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-bold-gul', m); } catch (e) {} }, process.env.SNAPTRAP_BOLDGUL);   // (env SNAPTRAP_BOLDGUL=bold|classic: round 16, b16g)
   await p.goto('file://' + path.resolve(opt.html), { timeout: 300000 }); await p.waitForTimeout(800);
   await p.evaluate(() => { window.__st.start('director'); window.__st.play(false); });
   await p.evaluate(SRC);
@@ -46,6 +47,14 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--rows') opt.rows = true; els
     const m = (k) => R.reduce((s, r) => s + r[k], 0) / R.length, L = R.flatMap((r) => r.lobes.filter((q) => q[0] === (z === 'cardia' ? 'cardia' : 'throat')).map((q) => q[1]));
     console.log(`  ${z.padEnd(9)} row gap mean ${f(m('gm'))} mm, worst-row mean ${f(m('gx'))} mm, max ${f(Math.max(...R.map((r) => r.gx)))} mm; whole-ring gap mean ${f(m('ga'))} mm; wrap ${(m('wr') * 100).toFixed(0)}%; min ${f(Math.min(...R.map((r) => r.gmin)))} mm` +
       (L.length ? `;  ${z === 'cardia' ? 'cardia' : 'throat'} lobes gap mean ${f(L.reduce((s, x) => s + x, 0) / L.length)} mm (${L.length} lobe-steps)` : ''));
+  }
+  // round 16: the wrap under a ring's peak (rows whose 12a5 squeeze > 0.6: mean and p90 of the per-step share), and the jumps in the
+  // whole-ring wrap between consecutive steps (points per step; "> 8 per 1/30 s" scaled to the step: the pops)
+  for (const [z, [za, zb]] of Object.entries(Z)) {
+    const R = rows.filter((r) => r.t >= za && r.t < zb && r.n > 0); if (!R.length) continue;
+    const P = R.filter((r) => r.pn > 0).map((r) => r.pk * 100).sort((x, y) => x - y), lim = 8 * (+dt) * 30;
+    let jm = 0, jn = 0; const ja = []; for (let i = 1; i < R.length; i++) { if (R[i].t - R[i - 1].t > +dt * 1.5) continue; const j = Math.abs(R[i].wr - R[i - 1].wr) * 100; if (j > jm) jm = j; if (j > lim) { jn++; if (ja.length < 8) ja.push(R[i].t.toFixed(2) + ' (' + j.toFixed(0) + ')'); } }
+    console.log(`  ${z.padEnd(9)} peak-ring wrap ${P.length ? (P.reduce((s, x) => s + x, 0) / P.length).toFixed(0) + '% mean, p90 ' + P[Math.floor(0.9 * (P.length - 1))].toFixed(0) + '% (' + P.length + ' steps)' : 'n/a'}; wrap jump max ${jm.toFixed(0)} pts/step, steps over ${lim.toFixed(0)}: ${jn}` + (ja.length ? ' at ' + ja.join(', ') : ''));
   }
   for (const [z, [za, zb]] of Object.entries(SZ)) {                         // the stomach: her trunk against the drawn wall
     const R = rows.filter((r) => r.t >= za && r.t < zb && r.sg !== undefined); if (!R.length) continue; const m = (k) => R.reduce((s, r) => s + r[k], 0) / R.length;
@@ -71,7 +80,7 @@ const SRC = `(() => {
   const lv = new V();
   window.__contact = (tt) => {
     C.step(tt); C.proxy();
-    const r = { t: tt, n: 0, ga: 0, gm: 0, gx: 0, wr: 0, gmin: 1e9, lobes: [] };
+    const r = { t: tt, n: 0, ga: 0, gm: 0, gx: 0, wr: 0, gmin: 1e9, lobes: [], pk: 0, pn: 0 };   // (round 16: pk/pn the wrap of the rows under a ring's peak, 12a5 squeeze > 0.6)
     if (!G.char.visible) return r;
     if (G.gullet.visible) {
       let i0 = 1e9, i1 = -1;
@@ -80,8 +89,9 @@ const SRC = `(() => {
       for (let i = Math.max(1, i0); i <= Math.min(NR - 1, i1); i++) {
         let mn = 1e9, near = 0, all = 0; for (let j = 0; j < NC - 1; j++) { const o = (i * NC + j) * 3, d = C.sd(A[o], A[o + 1], A[o + 2]); if (d < mn) mn = d; if (d < 0.04) near++; all += Math.min(d, 0.3); }
         r.n++; r.gm += mn; r.gx = Math.max(r.gx, mn); r.gmin = Math.min(r.gmin, mn); r.wr += near / (NC - 1); r.ga += all / (NC - 1);
+        if (window.__gulw && window.__gulw.sq(tt, i / NR * window.__gulw.LEN) > 0.6) { r.pk += near / (NC - 1); r.pn++; }
       }
-      if (r.n) { r.gm /= r.n; r.wr /= r.n; r.ga /= r.n; }
+      if (r.n) { r.gm /= r.n; r.wr /= r.n; r.ga /= r.n; } if (r.pn) r.pk /= r.pn;
     }
     for (const [name, ring] of [['throat', G.throatRing], ['cardia', G.cardiaRing]]) { if (!ring.visible) continue;
       ring.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(ring.matrixWorld).invert(), pa = new V(), pb = new V(); let cross = false;   // only while the ring's plane (its own frame: the cardia's lies across the gullet's mouth) cuts her trunk or legs (she is in it): then every lobe counts

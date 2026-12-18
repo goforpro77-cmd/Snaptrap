@@ -1847,3 +1847,18 @@ Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s ov
   takes her" keeps the slot), "From below: her legs kick" (bite 5, from the gullet's first bend with an X-ray cutaway cone, mode 1: the tube is shut
   round her legs, without it the lens sees only wall), "Dragged under (held)" (bite 7, tubeShot held where she was: the collar works her down and
   closes over her, 25.14-25.21, the same beat v38.2 had), then "The squeeze (behind her)" at its own time.
+* **Follow-up (the lead's contact and wave measures), all under BOLD_GUL; classic unchanged:**
+  * *Struggle* (10_pose `gulStruggle`, after gulWavePose, T_GULP+0.8 to T_SPHINCTER-0.1): a wandering ~1 Hz cycle of push (shoulder pitch,
+    arms against each other), claw (elbows, claws), kick (hips only), head wrench and gasps. Its size is the more she is free, never under
+    `GST_MIN` 0.45 when pinned, so no 0.6 s window is still (the choke had held her still 1.7 s). Left out because each broke a gate: arm spread
+    (a braid swept out of her proxy, PS1 gullet 34.95) and knee bends in the kick (a foot through the wall, 906 m/s2 at 25.9 in a run from the gulp).
+  * *Flesh over the whole gullet* (12a `GUL_FBOLD`, `GUL_FR0` 2, from T_GULP+0.5; was the last 2.6 m from the second mouth): the rings'
+    pops riding her stick-slip travel are capped at FLESH_AMAX. Stiffer (x(1+2·ring squeeze)) under a ring's peak within 1.8 m of her, so it
+    still closes on her moving body. Rows 0-1 (the throat weld, 07d) stay exact. Trade-off: the wall's acceleration drops about a third, but the
+    dihedral p99 rises by about 10 deg (lagged vertices meeting the exact ones held off her by the clamp).
+  * *Eased contact* (12a): `gulSlamW` (the wall's slam closes over `GUL_SLAM_IN` 0.35 s, hands over to the choke over 0.9 s), `gulChokeW`
+    (lets go over 0.7 s), `gulSqW` (the squeeze, a 0.36 s triangle average), `gulDriveW` (the drive pulses, 0.15 s average), 12a5 `gwOnW` (the
+    pump rings back after the choke over ~0.7 s); 12a1's sleeve reads gulSqW/gulChokeW. Her pose, the thud, the cut and the hit-stop keep
+    10_pose's slamSt/chokeSt. A ring's peak also wraps further round her (`ewR`, dropT x(1-0.65 gq)).
+  * tools: contact_check reports the wrap under a ring's peak (12a5 squeeze > 0.6, via `window.__gulw`) and wrap jumps per step;
+    contact_check and wave_check take env SNAPTRAP_BOLDGUL.
