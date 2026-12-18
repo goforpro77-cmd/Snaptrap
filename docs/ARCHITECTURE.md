@@ -1916,3 +1916,29 @@ Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s ov
   - motion_sheets waits 700 ms after its pre-roll: a sheet seeked straight into the stomach caught the t=0 Act I chapter card mid-fade
     (`#chapter` fades 0.6 s). Not in the film.
 
+
+## Round 17 (session "sph17"): the sphincters as one purse-string muscle that closes ON her ("Grip: new / classic")
+Lab first: `tools/lab/sphincter_lab.html` (self-contained, stand-in capsule body pushed through four candidate designs on a loop, time
+slider, cross-section, live contact numbers; `node tools/lab/lab_run.js` measures both rings at 30 fps and renders
+`docs/img/r17/sph_lab.png`). Purse-string was chosen; it is in the film behind `localStorage snaptrap-sph17` (`new` default, `classic` =
+round 8's bulbs exactly as v39.3; button "Grip").
+- 07d `psUpdate` (called from `sphCollarUpdate` in place of `sphBulbUpdate`): the collar still computes the profile (edges on the wall, the
+  lobes' opening as the design lip `C.raw`, the bite, the drag `CW.dy`) but its old "never on her" clearance and harmonic fit are skipped.
+  What is drawn is one grid (PS_NA columns x PS_NR profile rows, `bulbMat`) from the wall above the ring, through the lip, to the wall below.
+- HER BAND (`psLocalCaps`, `psHull`, `psRadii`): at PS_BY heights across the rim her proxy capsules are cut by the plane (each a chain of
+  spheres no farther apart than its radius: discs), the convex hull of the discs, its area and centroid; per row the rim has its own CENTRE
+  (the hull's centroid weighted in by area, at most PS_CMAX of the wall's radius off the ring axis, smoothed across rows), so when she
+  hangs off the axis the drawstring still gathers round her. Band radii from that centre on PS_BA bearings: the hull pulled PS_CONC of the
+  way into her concavities (round each leg rather than bridging between them), then filleted round the ring. `psBandAt` mixes only the
+  samples that have her (a 0 is "no constraint", not a radius).
+- THE FIT per column: the profile's inner part is let out as one piece by the least that keeps the lip rows (W >= PS_LET) PS_MG + gap
+  off the band, every row then laid on the band with a soft max (PS_SOFT), a fillet along the profile (rows only move out), and a last
+  guard: each row inside her box is checked against bodySD itself and walked out along its bearing until clear.
+- THE GRIP (`psGrip`, pure in t): gap = PS_GAP (1 - grip); grip = the chew (chewEnv x chewAt) and at least PS_SNUG while she is in the
+  ring; taken PS_PEEL s later on the far side of the ring (a peel, never the whole ring in one frame). While gripping, the design lip is
+  drawn in toward the axis so the rim always closes onto her.
+- THE LOOK: PS_PLEAT radial pleats gathered by how shut it is (dark valleys in the vertex colour), and the ring wrings: inner rows turn by
+  up to PS_TW rad on the pump clock (a spiral of pleats). The lip as drawn is written back to `C.inR` (the strands hang from it).
+- Measuring: `tools/contact_check.js` now measures the sphincter AS DRAWN (`throat/cardia as drawn`: 12 sectors' nearest and median gap,
+  wrap within 4 cm, wrap jumps; `CT_SPH=1` prints every step). The old "lobes gap" line measures the hidden lobe children (unchanged).
+  `tools/wave_check.js` reads the purse-string mesh where it is drawn.
