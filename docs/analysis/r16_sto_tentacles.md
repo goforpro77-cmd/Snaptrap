@@ -192,3 +192,44 @@ bag in the black earth. Her head stays in frame (head > 1: 0 frames; at 1.5 m it
 **B wall step at 63.7:** gone since round 2 (detailed tentacles vs wall 0 steps).
 
 Classic (`snaptrap-bold-sto=classic`) is unchanged: every camera and look change is behind `BOLD_STO`.
+
+## Round 3c: zero spikiness in the stomach
+
+On the v39.3 dev head (v39.1's `tnSmoothRings`, 12b's rope changes) with round 3 merged. Priority over the round-3 list.
+
+**Crossed fins at 61.6 (upper right) and 64.2 (lower left), 12c, bold.** Two causes, both in the drawn tube, not the rope:
+- *Coincident rings.* The clearance pass parks a ring it cannot place on the ring before it (`C[o] = C[o-3]`): a zero-length segment. Its
+  bend was skipped, and its tangent came from a different pair of rings than its twin's, so two rings in one place faced different ways and the
+  skin crossed itself. Now every ring's neighbours for the bend limit and the tangent are the nearest rings at least `TN_COINC` (1.5 mm) away
+  (`tnSmoothRings.pa / .nb`, shared with `tnBuild`); a collapsed run in the middle of the tube keeps one radius (the run's smallest), and a run
+  at the tube's end is radius 0, so the tube closes over the rings before it (at 61.6 about 50 concentric rings of 16-27 mm lay in one plane:
+  a flat disc).
+- *Squeezes.* A ring squeezed to 0.5 mm (the fit pass) was met by a linear taper 0.55 x run: from a 7-8 cm tube that is a 10-ring cone, a
+  blade with a point. A pinch (a ring under half its size) now caps the rings either side with a half-circle profile of their own radius
+  (a fingertip, not a cone), then a taper of at most 1.2 x run, then the 1-2-1 blur. All thin-only, so nothing the clearance kept off her or
+  the wall is pushed back through it.
+- *Frame.* `_tnN` is parallel-transported ring to ring (rotated by the turn between consecutive tangents, a zero tangent keeps the last one),
+  so the ring frame never twists the tube into a ribbon.
+
+**Audit, 51-69 at 30 fps (directed, `--nobark on`), everything that read as a spike:**
+
+| time | what | source | now |
+|---|---|---|---|
+| 53.4-53.8 | a tentacle side-on, its row of suckers standing out of the silhouette as saw teeth | 12c suckers | bold: suckers sunk (0.9 r, was 0.98) and flatter (0.3, was 0.45); a beaded edge |
+| 61.6-61.67 | upper-right blade (tentacle 1's end, flat disc + cone) | 12c drawn rings | fixed: rounded end |
+| 64.2 | lower-left crossed fins | 12c coincident rings | fixed |
+| 64.2-64.8 | bright vertical blades on the wall behind her | 12d2 crest rim (`BS_WALL`, pow 2.2) | softened: pow 1.6 x 0.55, reads as lit folds |
+| 59.5-60.0 | thin red zig-zag lines | mucus strands (12b, `strandMesh`) | not mine (12b): open |
+| 59.7, 60.9, 65.3-66.0 | pale boxes at the surface | flotsam props (12a, Lambert boxes) | not changed: open |
+| 52.2 | a flat "wing" with a point on top (right of her) | tentacle 1 (8 cm tube, 1.7 m off) lit flat; the point is a 12b mucus strand leaving it (not the root flare: tested without it, same) | open (12b strand) |
+| 60.2-61.2, 61.9 | dark tentacle bands at the top, one close to the lens | 12c, the tube seen close | round, beaded edge; reads as flesh |
+| 63.97-64.03 | dark red frames | the wall over the lens at the cut | 2 frames, a cut |
+
+Crops (left v39.3, right this build): `docs/sheets/r16s/r3/spikes/spike_<t>.jpg`. Sheets (30 fps, every 2nd frame, directed, `--nobark on`, half size):
+`docs/sheets/r16s/r3/before_v39.3_directed_51-60.jpg`, `..._60-69.jpg`, `after_r3c_bold_directed_51-60.jpg`, `..._60-69.jpg`.
+
+**Gates (detailed / PS1, final build):** tent_check identical to round 3 (drawing only: the rope is untouched). clip_check detailed 1 bad step
+(58.7, as classic), tentacles vs her 0, vs wall 0; PS1 0. seek_test OK (detailed, PS1, classic). gut_check detailed everything inside; PS1 the
+known flotsam torus 40 mm at 66.36 (open, see round 3). cam_lens directed: lens clear on every frame (both sets); follow 13 flagged (round 3
+16), PS1 follow 19. flash_check 50-70 vhs80: 15 short spikes (classic 16). xray_live_check: no errors (both). Frame cost 50-70 p50 13.8 vs
+classic 13.2 ms (+4.5%).

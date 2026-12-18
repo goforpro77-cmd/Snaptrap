@@ -13984,20 +13984,41 @@ function tnDraw(T, mesh, RG, k0, k1, suck0) {
    folded through itself into fins. So, drawing only: no ring wider than ~0.8 of the bend's own radius there, the radius changing at most
    about as fast as the tube runs (a taper, not a step), then a light 1-2-1 blur. Every step only THINS a ring (min with what it was), so
    nothing the clearance passes kept off her or the wall is put back through it. */
-const tnSmoothRings = (() => { const R0 = new Float32Array(4096), SG = new Float32Array(4096), OUT = new Float32Array(4096);
-  return (C, RR0, NR) => { const RR = OUT;
+const tnSmoothRings = (() => { const R0 = new Float32Array(4096), SG = new Float32Array(4096), OUT = new Float32Array(4096), PA = new Int32Array(4096), NB = new Int32Array(4096), AL = new Float32Array(4096), CP = new Float32Array(4096);
+  /* round 16c (b16s): the clearance pass draws a ring it cannot place up onto the ring before it (C[o] = C[o-3]): a zero-length segment. Its
+     bend was skipped and its tangent came from a different pair of rings than its twin's, so the two coincident rings faced different ways and
+     the skin crossed itself in fins (61.6 upper right, 64.2 lower left). So: every ring's neighbours for the bend and the tangent are the
+     nearest rings at least TN_COINC away (PA / NB, shared by tnBuild), coincident rings keep one radius, and the radius changes at most
+     TN_TAPER x the length run along the tube (a squeeze to a thread tapers in over 3-4 rings, not one). Still thin-only. */
+  const f = (C, RR0, NR) => { const RR = OUT;
     for (let j = 0; j < NR; j++) R0[j] = RR[j] = RR0[j];
     for (let j = 0; j < NR - 1; j++) { const o = j * 3; SG[j] = Math.hypot(C[o + 3] - C[o], C[o + 4] - C[o + 1], C[o + 5] - C[o + 2]); }
-    for (let j = 1; j < NR - 1; j++) { const a = SG[j - 1], b = SG[j]; if (a < 1e-5 || b < 1e-5) continue;
-      const o = j * 3, dot = ((C[o] - C[o - 3]) * (C[o + 3] - C[o]) + (C[o + 1] - C[o - 2]) * (C[o + 4] - C[o + 1]) + (C[o + 2] - C[o - 1]) * (C[o + 5] - C[o + 2])) / (a * b);
+    const d = (a, b) => Math.hypot(C[a * 3] - C[b * 3], C[a * 3 + 1] - C[b * 3 + 1], C[a * 3 + 2] - C[b * 3 + 2]);
+    for (let j = 0; j < NR; j++) { let a = j - 1; while (a > 0 && d(a, j) < TN_COINC) a--; let b = j + 1; while (b < NR - 1 && d(b, j) < TN_COINC) b++; PA[j] = Math.max(0, a); NB[j] = Math.min(NR - 1, b); }
+    for (let j = 1; j < NR - 1; j++) { const pa = PA[j], nb = NB[j], A = d(pa, j), B = d(j, nb); if (A < TN_COINC || B < TN_COINC) continue;
+      const o = j * 3, p = pa * 3, n = nb * 3, dot = ((C[o] - C[p]) * (C[n] - C[o]) + (C[o + 1] - C[p + 1]) * (C[n + 1] - C[o + 1]) + (C[o + 2] - C[p + 2]) * (C[n + 2] - C[o + 2])) / (A * B);
       const th = Math.acos(Math.max(-1, Math.min(1, dot))); if (th < 0.05) continue;
-      const rb = 0.5 * (a + b) / (2 * Math.sin(th / 2)); RR[j] = Math.min(RR[j], Math.max(0.8 * rb, 0.3 * R0[j])); }
-    for (let j = 1; j < NR; j++) RR[j] = Math.min(RR[j], RR[j - 1] + 0.55 * Math.max(SG[j - 1], 0.004));
-    for (let j = NR - 2; j >= 0; j--) RR[j] = Math.min(RR[j], RR[j + 1] + 0.55 * Math.max(SG[j], 0.004));
+      const rb = 0.5 * (A + B) / (2 * Math.sin(th / 2)); RR[j] = Math.min(RR[j], Math.max(0.8 * rb, 0.3 * R0[j])); }
+    // collapsed runs (rings drawn up onto one point): at the end of the tube it ends there, so the run is radius 0 and the taper below closes the
+    // tube over the rings before it (50 concentric rings of 16-27 mm in one plane were a flat disc, a fin: 61.6); in the middle one radius
+    for (let j = 1; j < NR;) { if (SG[j - 1] >= TN_COINC) { j++; continue; } let e = j; while (e + 1 < NR && SG[e] < TN_COINC) e++;
+      if (e === NR - 1) { for (let q = j - 1; q <= e; q++) RR[q] = 0; } else { let m = RR[j - 1]; for (let q = j; q <= e; q++) m = Math.min(m, RR[q]); for (let q = j - 1; q <= e; q++) RR[q] = m; }
+      j = e + 1; }
+    // a pinch (a ring thinned under half its size) closes the tube round it like a fingertip, not a cone: a linear taper from a 7 cm tube to a
+    // thread was a 10-ring blade with a point (61.6). Each pinch caps the rings either side with a half-circle profile of their own radius.
+    AL[0] = 0; for (let j = 1; j < NR; j++) AL[j] = AL[j - 1] + SG[j - 1];
+    for (let j = 0; j < NR; j++) CP[j] = RR[j];
+    for (let q = 0; q < NR; q++) { const rq = CP[q]; if (rq >= 0.5 * R0[q]) continue;
+      for (let dir = -1; dir <= 1; dir += 2) for (let j = q + dir; j >= 0 && j < NR; j += dir) { const ss = Math.abs(AL[j] - AL[q]), R = R0[j]; if (ss >= R) break;
+        RR[j] = Math.min(RR[j], rq + Math.sqrt(ss * (2 * R - ss))); } }
+    for (let j = 1; j < NR; j++) RR[j] = Math.min(RR[j], RR[j - 1] + TN_TAPER * SG[j - 1]);
+    for (let j = NR - 2; j >= 0; j--) RR[j] = Math.min(RR[j], RR[j + 1] + TN_TAPER * SG[j]);
     for (let j = 0; j < NR; j++) SG[j] = RR[j];
     for (let j = 1; j < NR - 1; j++) RR[j] = Math.min(SG[j], 0.25 * SG[j - 1] + 0.5 * SG[j] + 0.25 * SG[j + 1]);
     return RR;
-  }; })();
+  };
+  f.pa = PA; f.nb = NB; return f; })();
+const TN_COINC = 0.0015, TN_TAPER = 1.2, _tnTp = new V(), _tnRq = new THREE.Quaternion();
 function tnBuild(T, mesh, RG, k0, k1, suck0) {
   const C = RG.c, RR = RG.r, WW = RG.w, NR = RG.n;
   const pos = mesh.geometry.attributes.position.array, nor = mesh.geometry.attributes.normal.array, tip = k1 === T.n - 1, root = k0 === 0;
@@ -14007,8 +14028,9 @@ function tnBuild(T, mesh, RG, k0, k1, suck0) {
   const D = T.D, taut = D && D.limb ? clamp(D.taut || 0, 0, 1.2) : 0; let jc = NR; if (taut > 0) for (let j = 0; j < NR; j++) if (WW[j] > 0.5) { jc = j; break; }
   const RD = BOLD_STO ? tnSmoothRings(C, RR, NR) : RR;   // (drawn radii: a copy, RG.r itself is the settle spring's state)
   for (let j = 0; j < NR; j++) {
-    const o = j * 3, a = Math.max(0, j - 1) * 3, b = Math.min(NR - 1, j + 1) * 3;
-    _tnT.set(C[b] - C[a], C[b + 1] - C[a + 1], C[b + 2] - C[a + 2]); if (_tnT.lengthSq() < 1e-12) _tnT.copy(T.nIn); _tnT.normalize();
+    const o = j * 3, a = (BOLD_STO ? tnSmoothRings.pa[j] : Math.max(0, j - 1)) * 3, b = (BOLD_STO ? tnSmoothRings.nb[j] : Math.min(NR - 1, j + 1)) * 3;
+    _tnT.set(C[b] - C[a], C[b + 1] - C[a + 1], C[b + 2] - C[a + 2]); if (_tnT.lengthSq() < 1e-12) { if (BOLD_STO && j > 0) _tnT.copy(_tnTp); else _tnT.copy(T.nIn); } _tnT.normalize();
+    if (BOLD_STO) { if (j > 0) _tnN.applyQuaternion(_tnRq.setFromUnitVectors(_tnTp, _tnT)); _tnTp.copy(_tnT); }   // (round 16c) parallel transport: the frame turns with the tube, never twists it into a ribbon
     const w = WW[j]; if (w > 0) { const k = Math.min(k1, k0 + Math.round(j / TN_SUB)) * 3; _tnN.multiplyScalar(1 - w).add(_tn0.set(T.inw[k], T.inw[k + 1], T.inw[k + 2]).multiplyScalar(w)); }
     _tnN.addScaledVector(_tnT, -_tnN.dot(_tnT)); if (_tnN.lengthSq() < 1e-8) _tnN.set(_tnT.y, _tnT.z, _tnT.x).addScaledVector(_tnT, -(_tnT.x * _tnT.y + _tnT.y * _tnT.z + _tnT.z * _tnT.x)); _tnN.normalize(); _tnB.crossVectors(_tnT, _tnN);
     const u = j / (NR - 1), kf = k0 + j / TN_SUB;
@@ -14024,7 +14046,7 @@ function tnBuild(T, mesh, RG, k0, k1, suck0) {
     if (tnSuckers && suck0 >= 0 && j % TN_SUB === 0) {                     // a sucker per point, zig-zag along the belly; none where it grips (they are flat against her) or at the root
       const k = k0 + j / TN_SUB, show = k > 2 && k < T.n - 1 && w < 0.3 ? 1 : 0, zz = (k % 2 ? 1 : -1) * 0.42, sr = r * 0.3 * show;
       _tn1.copy(_tnN).multiplyScalar(Math.cos(zz)).addScaledVector(_tnB, Math.sin(zz));
-      if (sr > 0) { _tnQ.setFromUnitVectors(_Y, _tn1); _tnM.compose(_tn0.set(C[o], C[o + 1], C[o + 2]).addScaledVector(_tn1, r * 0.98), _tnQ, _tnS.set(sr, sr * 0.45, sr)); tnSuckers.setMatrixAt(suck0 + k, _tnM); }
+      if (sr > 0) { _tnQ.setFromUnitVectors(_Y, _tn1); _tnM.compose(_tn0.set(C[o], C[o + 1], C[o + 2]).addScaledVector(_tn1, r * (BOLD_STO ? 0.9 : 0.98)), _tnQ, _tnS.set(sr, sr * (BOLD_STO ? 0.3 : 0.45), sr)); tnSuckers.setMatrixAt(suck0 + k, _tnM); }   // (round 16c, bold: sunk in and flatter; side-on, a row standing out of the silhouette read as saw teeth, 53.6)
       else tnSuckers.setMatrixAt(suck0 + k, _tnZ);
     }
   }
@@ -14517,7 +14539,7 @@ const BS_WALL = `
   #endif
     float bcrest = smoothstep(0.92, 1.3, bc), bcrease = 1.0 - smoothstep(0.45, 0.95, bc);
     vec3 bN = normal, bV = normalize(vViewPosition);
-    float brim = pow(1.0 - max(dot(bN, bV), 0.0), 2.2);
+    float brim = pow(1.0 - max(dot(bN, bV), 0.0), 1.6) * 0.55;   // (round 16c: softer and wider; at 2.2 the crests' outline stood out as bright vertical blades, 64.2-64.8)
     float bback = brim * (0.2 + 0.8 * bcrest) * smoothstep(-0.3, 0.6, dot(bN, uBSrimV));                       // the ribs' crests outlined from the cardia end
     float bacid = smoothstep(0.05, -0.8, dot(bN, uBSupV)) * exp(-max(vFlW.y - uBSpy, 0.0) * 2.4) * step(uBSpy - 0.04, vFlW.y);   // the folds' undersides over the acid
     totalEmissiveRadiance += uBSk * (uBSrimC * bback + uBSacidC * bacid * (0.45 + 0.55 * bcrest));

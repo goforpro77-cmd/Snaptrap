@@ -57,7 +57,7 @@ const BS_WALL = `
   #endif
     float bcrest = smoothstep(0.92, 1.3, bc), bcrease = 1.0 - smoothstep(0.45, 0.95, bc);
     vec3 bN = normal, bV = normalize(vViewPosition);
-    float brim = pow(1.0 - max(dot(bN, bV), 0.0), 2.2);
+    float brim = pow(1.0 - max(dot(bN, bV), 0.0), 1.6) * 0.55;   // (round 16c: softer and wider; at 2.2 the crests' outline stood out as bright vertical blades, 64.2-64.8)
     float bback = brim * (0.2 + 0.8 * bcrest) * smoothstep(-0.3, 0.6, dot(bN, uBSrimV));                       // the ribs' crests outlined from the cardia end
     float bacid = smoothstep(0.05, -0.8, dot(bN, uBSupV)) * exp(-max(vFlW.y - uBSpy, 0.0) * 2.4) * step(uBSpy - 0.04, vFlW.y);   // the folds' undersides over the acid
     totalEmissiveRadiance += uBSk * (uBSrimC * bback + uBSacidC * bacid * (0.45 + 0.55 * bcrest));
