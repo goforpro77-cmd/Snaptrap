@@ -110,3 +110,48 @@ Still open: the B wall step at 63.7 (above); squash near the coil entry is still
 under the drawn rings); W's free span has the highest accelerations left (p95 778 m/s2, 60.1-60.2 as L1 unwinds beside it and they are kept
 apart instead of passing through each other as before).
 
+
+## Round 2: bolder look, no stretch, the chapter card
+
+Same harness (tent_check 51.30-69.35, 60 fps, directed, detailed). "Round 1" is c21d901; "round 2" is this commit (on the v38.8 dev head).
+
+| | v38.2 / classic | round 1 | **round 2** |
+|---|---|---|---|
+| **segment stretch, max** | 469% | 75% | **14.5%** |
+| stretch p50 / p95 / p99 | 2.7 / 55 / 265% | 0.4 / 39 / 61% | **0.0 / 1.7 / 4.2%** |
+| frames with a segment > 10% long | 328 / 1183 | 93 / 543 | **2 / 550** |
+| squash p95 / max | 67 / 95% | 68 / 78% | **0.2 / 0.7%** |
+| coil slide (mm): p50 / p95 / max | 2.4 / 55 / 179 | 0.2 / 7.8 / 46 | 0.2 / 7.7 / 46 |
+| tentacle-to-tentacle overlap (frames) | 359 | 0 | 0 |
+| free-span acceleration p95 / p99 / max (m/s2) | 186 / 858 / 1758 | 177 / 434 / 895 | 189 / 497 / 1153 |
+| clip_check tentacles vs wall, detailed / PS1 (steps) | 1 / 0 | 1 (B -34 mm) / 0 | **0 (worst +4.6 mm) / 0** |
+
+**Length (`tnLen`, 12c, bold only).** After each 120 Hz step (and in a fresh tentacle's pre-roll), every tentacle's free span from the root
+to the first held point gets 64 alternating sweeps of over-relaxed distance projection (x1.7, the last four plain). If the chord from the root
+to the held point is longer than the rope, the rest lengths grow to the chord (+1%) and the drawn scale follows, so the rope is taut, never
+stretched. A tentacle with nothing held gets an exact follow-the-leader pass from the root. The 2% target holds at p95 (1.7%). What remains over
+it is two moments: A's release at 54.90-54.96 (its tip leaves her wrist at speed) and C's first frames at 54.72 (14.5% at worst, 2 frames over 10%).
+Squash is gone. The wall: with the rope at its length, the guard no longer has to pull stretched rings back, and the B step at 63.7 is gone.
+
+**Strikes, grips, her yank** are as in round 1 (tip spring, follow-through, cinch over 0.36 s, the coil in the bone frame, the 10b yank toward
+the root at each take, heaves hauling the span). They now read on a rope that keeps its length: the strike's overshoot and settle no longer
+stretch the span, and when she heaves, the span gives and comes back instead of lengthening.
+
+**Look (12d2).** Tentacles: wet dark flesh, blood-brown on the back to a muddy rose belly (texture back [30,6,8], belly [88,52,40]); their
+diffuse x(0.44,0.38,0.36) and indirect x(0.3,0.22,0.2) in bold, so the stomach's warm light no longer lifts them to pink in the directed
+frames (60.5-61.5). Acid: deep 0x030401, opacity 0.985-0.995. The glow is only at the meniscus collar and the surface edges (`edge`), not
+across the plane. The underside of the pool is near black, and the stomach wall under the surface is darkened toward the bile (`BS_HAZE`).
+The "lit green plane" at 65.5-66.5 was mostly the submerged flesh and wall showing through 7% transmission at the stomach's exposure.
+
+**"ACT I / THE CLEARING" over the stomach (60.5 in the round-1 comparison sheet).** Not in the film: a sheet-tool artifact. The page shows
+the Act I card at t=0, and `#chapter` fades out over 0.6 s (`steps(5)`). motion_sheets seeks straight to 60.5, so its first screenshot
+caught the card mid-fade. motion_sheets now waits 700 ms after its pre-roll. In the film (played or seeked) the card is gone long before 51 s.
+
+Gates (final build, bold): seek_test OK (detailed, PS1); clip_check detailed 3 bad steps for her (gullet 2 at 39.3 from the v38.8 dev head, and
+stomach 1 at 58.7; classic on the same build gives the same 3), through her 0, tentacles vs wall 0 (classic 1, L1 -17 mm). clip_check PS1 all 0.
+gut_check everything inside (both sets). cam_lens directed clear (both sets), follow 12 flagged frames. flash_check 50-70 vhs80 21 short spikes
+vs 20 for classic on the same build. New in bold: 61.93 and 64.21, on her face at the acid surface (amp 0.12-0.15); three of classic's are gone.
+xray_live_check no errors (both sets). frame_profile 50-70 p50 13.5 ms vs 12.8 classic (+5%), p99 28.4 vs 32.8.
+
+Sheets (30 fps, directed, `--nobark on`, half size): `docs/sheets/r16s/physics/r2_before_classic_directed_52-60.jpg`, `..._60-68.jpg`,
+`r2_after_bold_directed_52-60.jpg`, `..._60-68.jpg`.

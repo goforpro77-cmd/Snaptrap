@@ -1875,6 +1875,22 @@ Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s ov
   takes her" keeps the slot), "From below: her legs kick" (bite 4.5, from the gullet's first bend with an X-ray cutaway cone, mode 1: the tube is shut
   round her legs, without it the lens sees only wall), "Dragged under (held)" (bite 7, tubeShot held where she was: the collar works her down and
   closes over her, 25.14-25.21, the same beat v38.2 had), then "The squeeze (behind her)" at its own time.
+* **Follow-up (the lead's contact and wave measures), all under BOLD_GUL; classic unchanged:**
+  * *Struggle* (10_pose `gulStruggle`, after gulWavePose, T_GULP+0.8 to T_SPHINCTER-0.1): a wandering ~1 Hz cycle of push (shoulder pitch,
+    arms against each other), claw (elbows, claws), kick (hips only), head wrench and gasps. Its size is the more she is free, never under
+    `GST_MIN` 0.45 when pinned, so no 0.6 s window is still (the choke had held her still 1.7 s). Left out because each broke a gate: arm spread
+    (a braid swept out of her proxy, PS1 gullet 34.95) and knee bends in the kick (a foot through the wall, 906 m/s2 at 25.9 in a run from the gulp).
+  * *Flesh over the whole gullet* (12a `GUL_FBOLD`, `GUL_FR0` 2, from T_GULP+0.5; was the last 2.6 m from the second mouth): the rings'
+    pops riding her stick-slip travel are capped at FLESH_AMAX. Stiffer (x(1+2·ring squeeze)) under a ring's peak within 1.8 m of her, so it
+    still closes on her moving body. Rows 0-1 (the throat weld, 07d) stay exact. Trade-off: the wall's acceleration drops about a third, but the
+    dihedral p99 rises by about 10 deg (lagged vertices meeting the exact ones held off her by the clamp).
+  * *Eased contact* (12a): `gulSlamW` (the wall's slam closes over `GUL_SLAM_IN` 0.35 s, hands over to the choke over 0.9 s), `gulChokeW`
+    (lets go over 0.7 s), `gulSqW` (the squeeze, a 0.36 s triangle average), `gulDriveW` (the drive pulses, 0.15 s average), 12a5 `gwOnW` (the
+    pump rings back after the choke over ~0.7 s); 12a1's sleeve reads gulSqW/gulChokeW. Her pose, the thud, the cut and the hit-stop keep
+    10_pose's slamSt/chokeSt. A ring's peak also wraps further round her (`ewR`, dropT x(1-0.65 gq)).
+  * tools: contact_check reports the wrap under a ring's peak (12a5 squeeze > 0.6, via `window.__gulw`) and wrap jumps per step;
+    contact_check and wave_check take env SNAPTRAP_BOLDGUL.
+
 * **Tentacle physics (12c, bold only; analysis and before/after numbers in `docs/analysis/r16_sto_tentacles.md`).**
   - *Mass:* the tip is on a spring (`tipW` x0.3) instead of placed, damping 0.93 per 120 Hz step (was 0.86), so it carries momentum,
     overshoots and settles. The wind-up draws back further (toward the root 0.4, off the wall 0.15, up 0.13) before the strike. `D.K`
@@ -1890,4 +1906,13 @@ Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s ov
   - *Contact:* `tnRingsThin` (after `tnRingsApart`): where two tentacles' drawn rings still overlap, both are thinned to meet (radii only,
     never a move). The guard keeps bold rings `TN_WM` 7 mm further off the wall (its fast wall field and the wall's triangles disagree in folds).
   - Classic is bit-identical to v38.2 (tent_check over 52.3-52.8 matches base exactly; every change is behind `BOLD_STO`).
+  - *Round 2, length:* `tnLen` after every step (and in a fresh tentacle's pre-roll): 64 alternating, over-relaxed (x1.7) distance sweeps on
+    the free span from the root to the first held point. A chord longer than the rope grows the rest lengths to it (taut, never stretched);
+    an unheld rope gets an exact follow-the-leader pass. Stretch p95 1.7%, max 14.5% (A's release 54.9, C's first frames 54.72); squash < 1%.
+    About +5% frame time over 50-70 s.
+  - *Round 2, look (12d2):* tentacles darker (texture back [30,6,8] to belly [88,52,40], diffuse x0.44 / indirect x0.3 in bold) so the warm
+    stomach light never lifts them to pink. Acid deep 0x030401 at opacity 0.985-0.995; glow only at the meniscus collar and edges. The pool
+    underside is near black, and `BS_HAZE` darkens the stomach wall below the surface toward the bile.
+  - motion_sheets waits 700 ms after its pre-roll: a sheet seeked straight into the stomach caught the t=0 Act I chapter card mid-fade
+    (`#chapter` fades 0.6 s). Not in the film.
 

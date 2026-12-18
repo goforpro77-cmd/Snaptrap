@@ -626,6 +626,25 @@ const tnLive = [];
    pushed apart, by how free each is; the bounding boxes skip pairs that are nowhere near */
 function tnBox(T, P, n, out) { let a = 1e9, b = 1e9, c = 1e9, d = -1e9, e = -1e9, f = -1e9; for (let k = 0; k < n; k++) { const o = k * 3; if (P[o] < a) a = P[o]; if (P[o] > d) d = P[o]; if (P[o + 1] < b) b = P[o + 1]; if (P[o + 1] > e) e = P[o + 1]; if (P[o + 2] < c) c = P[o + 2]; if (P[o + 2] > f) f = P[o + 2]; } out[0] = a; out[1] = b; out[2] = c; out[3] = d; out[4] = e; out[5] = f; return out; }
 const tnBA = new Float32Array(6), tnBB = new Float32Array(6), TN_APART = 0.012;
+/* round 16 (bold): the rope holds its length. After each step's contacts and the separation (which leave its segments up to 75% long or
+   short), distance-only sweeps over the free span, alternately from each end; a free tentacle's span then follow-the-leader from the
+   root (exact). Where its end is wound on her both ends are held and the sweeps converge onto them. What this leaves against her and the
+   wall is taken up by the drawn rings (tnSettle / tnGuard), as before. */
+const TN_LENIT = 64, TN_LENW = 1.7;   // (sweeps; over-relaxed: the held span converges in ~60, not ~600)
+function tnLen(T) {
+  const D = T.D, P = T.p, n = T.n; let kE = D.cut ? T.kc : n - 1;
+  for (let k = 1; k <= kE; k++) if (T.pin[k] > 0) { kE = k; break; }
+  const held = T.pin[kE] > 0, R = T.rest;
+  if (held) { let sum = 0; for (let k = 0; k < kE; k++) sum += R[k];            // both ends held further apart than it is long: it pays out (the muscle lengthens), it does not stretch
+    const ch = Math.hypot(P[kE * 3] - P[0], P[kE * 3 + 1] - P[1], P[kE * 3 + 2] - P[2]) * 1.01;
+    if (ch > sum && sum > 1e-4) { const f = ch / sum; for (let k = 0; k < kE; k++) R[k] *= f; T.scale *= f; } }
+  for (let sw = 0; sw < TN_LENIT; sw++) { const fwd = (sw & 1) === 0;
+    for (let q = 0; q < kE; q++) { const k = fwd ? q : kE - 1 - q, i = k * 3, j = i + 3, wa = k === 0 ? 0 : 1, wb = k + 1 === kE && held ? 0 : 1; if (wa + wb === 0) continue;
+      const dx = P[j] - P[i], dy = P[j + 1] - P[i + 1], dz = P[j + 2] - P[i + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, f = (sw < TN_LENIT - 4 ? TN_LENW : 1) * (d - R[k]) / d / (wa + wb);
+      P[i] += dx * f * wa; P[i + 1] += dy * f * wa; P[i + 2] += dz * f * wa; P[j] -= dx * f * wb; P[j + 1] -= dy * f * wb; P[j + 2] -= dz * f * wb; } }
+  if (!held) for (let k = 0; k < kE; k++) { const i = k * 3, j = i + 3, dx = P[j] - P[i], dy = P[j + 1] - P[i + 1], dz = P[j + 2] - P[i + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, f = R[k] / d;
+    P[j] = P[i] + dx * f; P[j + 1] = P[i + 1] + dy * f; P[j + 2] = P[i + 2] + dz * f; }
+}
 function tnApart(live, hard) {
   for (let x = 0; x < live.length; x++) for (let y = x + 1; y < live.length; y++) {
     const A = live[x], B = live[y], PA = A.p, PB = B.p; tnBox(A, PA, A.n, tnBA); tnBox(B, PB, B.n, tnBB);
@@ -724,9 +743,9 @@ function tentAnim(t) {
   }
   // the ropes step together, so each keeps clear of the others as it moves (a fresh one is laid and pre-rolled first)
   const T1 = performance.now();
-  if (live.some((T) => T.fresh)) for (let s = 0; s < 40; s++) { for (const T of live) if (T.fresh) tnStep(T, T.D, 1); tnApart(live, true); }
+  if (live.some((T) => T.fresh)) for (let s = 0; s < 40; s++) { for (const T of live) if (T.fresh) tnStep(T, T.D, 1); tnApart(live, true); if (BOLD_STO) for (const T of live) if (T.fresh) tnLen(T); }
   for (const T of live) { const D = T.D; D.dK = BOLD_STO && !T.fresh && steps > 0 ? clamp((D.K || 0) - (D.K0 || 0), -0.03, 0.03) / steps : 0; D.K0 = D.K || 0; }
-  for (let s = 0; s < steps; s++) { for (const T of live) if (!T.fresh) tnStep(T, T.D, (s + 1) / steps); tnApart(live, false); }
+  for (let s = 0; s < steps; s++) { for (const T of live) if (!T.fresh) tnStep(T, T.D, (s + 1) / steps); tnApart(live, false); if (BOLD_STO) for (const T of live) if (!T.fresh) tnLen(T); }
   tnStats.step += performance.now() - T1;
   for (const T of live) { const D = T.D;
     { // what is drawn eases after the rope (~70 ms) where it is free: the solver's contacts (her, the wall, the pool) nudge its points every

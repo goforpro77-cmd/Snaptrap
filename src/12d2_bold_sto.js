@@ -11,8 +11,8 @@
      of the folds near the acid catching its glow from below, and the far walls falling off into a dark red haze (by distance from the
      lens), so the wall reads as a mass round her, not red noise. Off in the X-ray views (the cutaways stay as they were).
    Everything is a lerp by uBSk (0 outside the stomach); per frame it is a pure function of t (boldStoFrame, 17_game after gutLookFrame). */
-const BSU = { uBSk: { value: 0 }, uBSt: { value: 0 }, uBSpy: { value: 0 }, uBSdeep: { value: new THREE.Color(0x0e1406) }, uBSglow: { value: new THREE.Color(0x6a8a12) },
-  uBSfoam: { value: new THREE.Color(0x56583a) }, uBSa: { value: new THREE.Vector2(0.9, 0.98) }, uBSher: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) },
+const BSU = { uBSk: { value: 0 }, uBSt: { value: 0 }, uBSpy: { value: 0 }, uBSdeep: { value: new THREE.Color(0x030401) }, uBSglow: { value: new THREE.Color(0x6a8a12) },
+  uBSfoam: { value: new THREE.Color(0x2c2e16) }, uBSa: { value: new THREE.Vector2(0.985, 0.995) }, uBSher: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) },
   uBSupV: { value: new V(0, 1, 0) }, uBSrimV: { value: new V(0, 1, 0) }, uBSrimC: { value: new THREE.Color(0) }, uBSacidC: { value: new THREE.Color(0) },
   uBShaze: { value: new THREE.Vector3(0.7, 3.0, 0.7) }, uBShazeC: { value: new THREE.Color(0x090103) }, uBStent: { value: new THREE.Vector4(0, 0, 0, 0) } };
 const BS_NOISE = `
@@ -32,19 +32,19 @@ const BS_ACID = `
   #ifdef USE_UV
     rr = length(vUv - 0.5) * 2.0;
   #endif
-    float men = smoothstep(0.84, 0.985, rr);                                        // where it climbs the wall
+    float men = smoothstep(0.93, 0.995, rr);                                        // where it climbs the wall
     float hd = 9.0;
     for (int i = 0; i < 12; i++) { vec4 c = uBSher[i]; if (c.z > 0.0) hd = min(hd, length(bq - c.xy) - c.z); }
     float hm = (1.0 - smoothstep(0.0, 0.075, hd)) * smoothstep(-0.03, 0.0, hd);    // a collar round her where she breaks the surface
-    float edge = max(men, hm);
+    float edge = max(0.7 * men, hm);
     float scum = smoothstep(0.6, 0.92, 0.55 * n1 + 0.35 * n2 + 0.1 * n3);
-    float foam = clamp(0.55 * scum + edge * smoothstep(0.3, 0.75, 0.6 * n2 + 0.4 * n3 + 0.2), 0.0, 1.0);
+    float foam = clamp(0.3 * scum * (0.4 + 0.6 * edge) + edge * smoothstep(0.3, 0.75, 0.6 * n2 + 0.4 * n3 + 0.2), 0.0, 1.0);
     float bub = smoothstep(0.82, 0.87, n3) * smoothstep(0.4, 0.7, n1) * (0.35 + 0.65 * edge);
     vec3 deep = uBSdeep * (0.7 + 0.6 * n1);
-    vec3 col = deep + uBSglow * (0.22 * bfr + 0.85 * edge * (0.55 + 0.45 * n2)) + reflectedLight.directSpecular * (0.5 + 1.5 * bfr);
+    vec3 col = deep + uBSglow * (0.05 * bfr + 0.85 * edge * (0.55 + 0.45 * n2)) + reflectedLight.directSpecular * (0.25 + 0.6 * bfr) * (0.3 + 0.7 * edge);   // (round 16b: the glow only at its edges; a lit plane from near it otherwise)
     col = mix(col, uBSfoam * (0.5 + 0.5 * n2) + 0.3 * reflectedLight.directSpecular, 0.85 * foam) + uBSglow * bub * 0.7;
     float ba = max(max(mix(uBSa.x, uBSa.y, bfr), 0.95 * foam), 0.92 * edge);
-    if (!gl_FrontFacing) { col = deep * 0.6 + uBSglow * (0.015 + 0.07 * pow(bnv, 4.0)) * (0.6 + 0.4 * n1) + 0.03 * reflectedLight.directSpecular; ba = 0.95; }   // from under it: murk, lit through the surface
+    if (!gl_FrontFacing) { col = deep * 0.18 + uBSglow * (0.004 + 0.02 * pow(bnv, 4.0)) * (0.6 + 0.4 * n1) + uBSglow * 0.12 * hm; ba = 0.985; }   // from under it: murk (the stomach's exposure made 0.6x deep a lit green ceiling), a glow only round her   // from under it: murk, lit through the surface
     outgoingLight = mix(outgoingLight, col, uBSk); diffuseColor.a = mix(diffuseColor.a, ba, uBSk);
   }
 `;
@@ -67,10 +67,12 @@ const BS_WALL = `
 `;
 const BS_HAZE = `
   if (uBSk > 0.001) { float bh = smoothstep(uBShaze.x, uBShaze.y, length(vViewPosition)) * uBShaze.z; gl_FragColor.rgb = mix(gl_FragColor.rgb, uBShazeC, bh * uBSk); }
+  if (uBSk > 0.001) { float bsub = smoothstep(0.0, 0.18, uBSpy - vFlW.y);              // (round 16b) under the acid: the floor in deep bile, not lit green (the X-ray cutaways look down through it)
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * vec3(0.16, 0.2, 0.08) + uBSdeep * 2.0, 0.9 * bsub * uBSk); }
 `;
 const BS_TENT = `
   { vec3 bN = normal, bV = normalize(vViewPosition); float bf = pow(1.0 - max(dot(bN, bV), 0.0), 3.0);
-    reflectedLight.directDiffuse *= mix(1.0, 0.5, uBSk); reflectedLight.indirectDiffuse *= mix(1.0, 0.4, uBSk);   // dark flesh: the gels and the pink fill do not wash it out
+    reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(0.44, 0.38, 0.36), uBSk); reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(0.3, 0.22, 0.2), uBSk);   // dark flesh: the gels and the pink fill do not wash it out
     totalEmissiveRadiance += uBStent.rgb * bf;                                       // the mucus film at grazing angles
     reflectedLight.directSpecular *= 1.0 + uBStent.w * bf; }
 `;
@@ -91,7 +93,7 @@ if (BOLD_STO) {
     sh.fragmentShader = "varying vec3 vBsW;\n" + BS_HEAD + BS_NOISE + sh.fragmentShader.replace(BS_OUT, BS_ACID + BS_OUT);
   });
   pool.material.needsUpdate = true;
-  domes.material.color.set(0x7a8034); domes.material.emissive.set(0x0c1004); domes.material.opacity = 0.55;   // (its bubbles: murky, not pale lamps)
+  domes.material.color.set(0x3c4214); domes.material.emissive.set(0x060800); domes.material.opacity = 0.5;   // (its bubbles: murky, not pale lamps)
   // the chamber
   bsWrap(stomachMat, "bswall", (sh) => {
     if (!sh.fragmentShader.includes("#include <aomap_fragment>") || !sh.fragmentShader.includes("vFlW")) return;
@@ -100,7 +102,7 @@ if (BOLD_STO) {
   });
   // the tentacles: wet dark flesh. u: round the tentacle, the underside in the middle; v: along it (12c's uvs)
   const ps1 = TN_PS1, tex = canvasTex(ps1 ? 32 : 128, ps1 ? 64 : 256, (g, w, h) => {
-    const r = rnd(1977), back = [38, 7, 14], bruise = [40, 10, 22], flank = [80, 22, 28], belly = [118, 82, 74];
+    const r = rnd(1977), back = [30, 6, 8], bruise = [32, 8, 14], flank = [62, 16, 14], belly = [88, 52, 40];
     for (let x = 0; x < w; x++) { const d = Math.abs((x + 0.5) / w - 0.5) * 2, u = sm(0.22, 0.55, d), q = sm(0.55, 1, d), c = [0, 1, 2].map((i) => Math.round(lerp(lerp(belly[i], flank[i], u), lerp(back[i], bruise[i], 0.5 + 0.5 * Math.sin(x * 0.21)), q)));
       g.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; g.fillRect(x, 0, 1, h); }
     for (let i = 0; i < (ps1 ? 30 : 240); i++) {                                    // bruising and veins on the back and flanks
@@ -119,12 +121,12 @@ if (BOLD_STO) {
     }
   });
   if (ps1) { tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.anisotropy = 1; }
-  tnMat.map = tex; tnMat.color.set(0x8c6c6a); tnMat.emissive.set(0x060104);
-  if (tnMat.specular) { tnMat.specular.set(0x4a3a3c); tnMat.shininess = 48; }        // a soft wet lobe, not a hard plastic glint
+  tnMat.map = tex; tnMat.color.set(0x6e4a42); tnMat.emissive.set(0x050100);
+  if (tnMat.specular) { tnMat.specular.set(0x3e3430); tnMat.shininess = 48; }        // a soft wet lobe, not a hard plastic glint
   chainShader(tnMat, "bstent", (sh) => { if (!sh.fragmentShader.includes("#include <aomap_fragment>")) return; Object.assign(sh.uniforms, BSU);
     sh.fragmentShader = BS_HEAD + sh.fragmentShader.replace("#include <aomap_fragment>", BS_TENT + "#include <aomap_fragment>"); });
   tnMat.needsUpdate = true;
-  if (tnSuckers) { const m = tnSuckers.material; m.color.set(0x4e2c32); m.emissive.set(0x060102); m.specular.set(0x3a2e30); m.shininess = 50; }
+  if (tnSuckers) { const m = tnSuckers.material; m.color.set(0x3a2018); m.emissive.set(0x040100); m.specular.set(0x30281f); m.shininess = 50; }
   tnPithMat.color.set(0xb8a874); tnPithMat.emissive.set(0x1a1608);
 }
 /* per frame (17_game, after gutLookFrame): pure in t */
@@ -141,10 +143,10 @@ function boldStoFrame(t, xr) {
   BS_S.rim.copy(away).multiplyScalar(-1).setY(0.7).normalize().transformDirection(cam.matrixWorldInverse); BSU.uBSrimV.value.copy(BS_S.rim);
   const lit = 1 - 0.7 * dark;
   BSU.uBSrimC.value.setRGB(0.3, 0.075, 0.06).multiplyScalar(lit * (1 - 0.6 * xk));
-  BSU.uBSacidC.value.setRGB(0.2, 0.26, 0.03).multiplyScalar((0.55 + 0.45 * lit) * (1 - 0.6 * xk));
+  BSU.uBSacidC.value.setRGB(0.13, 0.17, 0.02).multiplyScalar((0.55 + 0.45 * lit) * (1 - 0.6 * xk));
   BSU.uBSglow.value.setRGB(0.42, 0.56, 0.07).multiplyScalar(0.75 + 0.25 * lit);
   BSU.uBShaze.value.set(0.6, 2.8, 0.8 * (1 - xk));
-  BSU.uBStent.value.set(0.06 * lit, 0.028 * lit, 0.03 * lit, 0.9);
+  BSU.uBStent.value.set(0.04 * lit, 0.018 * lit, 0.012 * lit, 0.9);
   // the mucus strands in the chamber: dim and dark, not pink wire
   if (typeof strandMesh !== "undefined" && strandMesh && Array.isArray(strandMesh.material)) for (const m of strandMesh.material) {
     if (!m.userData.bs) m.userData.bs = { c: m.color.clone(), e: m.emissive.clone() };
