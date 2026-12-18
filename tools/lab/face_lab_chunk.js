@@ -24,6 +24,14 @@ if (window.__LAB) (() => {
     2: ["2  Scream queen", "Bigger eyes with a clear amber iris, a ring and two catchlights, lashes and a liner wing, high arched brows; serval tear marks under the eyes. Reads fear from across the frame."],
     3: ["3  Plucky explorer", "Thick, level, determined brows, freckle-like spots over the nose, tear marks, and a lopsided half-grin at rest: the one who goes into the ruins anyway."],
     4: ["4  Feline muzzle", "A rounder, fuller whisker-pad muzzle with spotted rows, a bigger pink-brown nose, a split upper lip, tear marks from the inner eye and white whiskers: more cat."] };
+  const TEETH = { 0: ["T0  Current", "The teeth in the film now: a picket row of separate pegs with a gap at each fang."],
+    1: ["T1  Band", "One solid upper and lower band of enamel along the lips, faint divisions, two small feline canines."],
+    2: ["T2  Hidden", "Small neat teeth set back behind the lips: you see dark mouth and lip, the canines just show in the scream."],
+    3: ["T3  Tidy row", "The current row cleaned up: no gaps, shorter, set further back, smaller fangs."] };
+  const HAIR = { 0: ["H0  Current", "The hair in the film now: card-like strands with needle tips, a helmet fringe, pale spikes at the sides."],
+    1: ["H1  Refined", "The current cut refined: a layered fringe with gaps, rounded lock ends, a rounder crown, short soft cheek tufts."],
+    2: ["H2  Shag", "A wilder adventurer's shag: a fringe swept to one side, choppy layered locks to the jaw, a fuller crown; the braids kept."],
+    3: ["H3  Tied back", "A short fringe swept off the brow and the sides drawn back into the twin braids: her face and ears read clearly in the dark."] };
   const XP = { neutral: ["Neutral", null], curious: ["Curious", { browL: 0.55, browR: 0.3, browKnit: 0.05, lidL: 0.2, lidR: 0.26, pupil: 0.55, earsUp: 1, earsBack: 0, earL: 0.3, earR: -0.1, eyeX: 0.25, eyeY: 0.15, jaw: 0.04, mouthSmile: 0.2, asym: 0.6, cheek: 0.15 }],
     fear: ["Fear", "terror"], effort: ["Effort", { ...window.__face.fExpr("strain"), earsBack: 0.5, earsUp: 0 }], scream: ["Scream", "scream"], panic: ["Panic", "panic"], pain: ["Pain", "pain"] };
   /* the option's resting face (applied under every expression, fading as it gets stronger) */
@@ -59,11 +67,13 @@ if (window.__LAB) (() => {
     <h2>Model set</h2><div class=row>${btn("Detailed", L.models === "detailed", "m:detailed")}${btn("PS1", L.models === "ps1", "m:ps1")}${btn("Hat", L.hat === "1", "h:" + (L.hat === "1" ? "0" : "1"))}</div>
     <h2>Ears</h2><div class=row>${Object.keys(EAR).map((k) => btn(EAR[k][0], L.ear === k, "e:" + k)).join("")}</div><p class=pitch>${EAR[L.ear][1]}</p>
     <h2>Face</h2><div class=row>${Object.keys(FACEO).map((k) => btn(FACEO[k][0], L.face === k, "f:" + k)).join("")}</div><p class=pitch>${FACEO[L.face][1]}</p>
+    <h2>Teeth</h2><div class=row>${Object.keys(TEETH).map((k) => btn(TEETH[k][0], L.teeth === k, "t:" + k)).join("")}</div><p class=pitch>${TEETH[L.teeth][1]}</p>
+    <h2>Hair</h2><div class=row>${Object.keys(HAIR).map((k) => btn(HAIR[k][0], L.hair === k, "r:" + k)).join("")}</div><p class=pitch>${HAIR[L.hair][1]}</p>
     <h2>Expression</h2><div class=row>${Object.keys(XP).map((k) => btn(XP[k][0], k === exprName, "x:" + k)).join("")}</div>
     <h2>View</h2><div class=row>${btn("Spin", spin, "spin")}${btn("Front", false, "y:0")}${btn("¾", false, "y:0.6")}${btn("Side", false, "y:1.5708")}${btn("Back ¾", false, "y:2.5")}${btn("Back", false, "y:3.1416")}${btn("Zoom", false, "z")}</div>
     <p>Fear, effort and scream are the film's own expressions (11c EXPR terror / strain / scream); ears pin back with them. Content limits as in the film: an adult woman, expressive, never childlike or sexualised.</p>`;
   ui.addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (!b) return; const [k, v] = b.dataset.f.split(":");
-    if (k === "m") go("models", v); else if (k === "h") go("hat", v); else if (k === "e") go("ear", v); else if (k === "f") go("face", v); else if (k === "x") setExpr(v);
+    if (k === "m") go("models", v); else if (k === "h") go("hat", v); else if (k === "e") go("ear", v); else if (k === "f") go("face", v); else if (k === "t") go("teeth", v); else if (k === "r") go("hair", v); else if (k === "x") setExpr(v);
     else if (k === "spin") { spin = !spin; mark(); } else if (k === "y") { yaw = +v; spin = false; mark(); } else if (k === "z") { zoom = zoom === 1 ? 0.62 : 1; } });
   const cv = renderer.domElement;
   cv.addEventListener("pointerdown", (e) => { drag = [e.clientX, yaw]; spin = false; mark(); cv.setPointerCapture(e.pointerId); });
@@ -74,7 +84,7 @@ if (window.__LAB) (() => {
     const W = innerWidth, H = innerHeight, side = W > 600 ? 290 : 0;
     renderer.setRenderTarget(null); renderer.setViewport(0, 0, W, H); renderer.setScissorTest(false);
     LC.aspect = (W - side) / Math.max(1, H * (W > 600 ? 1 : 0.56)); LC.updateProjectionMatrix();
-    const c = head0.clone().add(new V(0, 0.06 + (zoom < 1 ? 0.04 : 0), 0)), d = 1.2 * zoom;
+    const c = head0.clone().add(new V(0, zoom < 0.45 ? 0.045 : 0.06 + (zoom < 1 ? 0.04 : 0), 0)), d = 1.2 * zoom;
     LC.position.set(c.x + Math.sin(yaw) * d, c.y + 0.06, c.z + Math.cos(yaw) * d); LC.lookAt(c);
     const kd = new V(Math.sin(yaw + 0.7), 0.9, Math.cos(yaw + 0.7)).normalize(); key.position.copy(c).addScaledVector(kd, 3); key.target.position.copy(c);
     rim.position.copy(c).addScaledVector(new V(-Math.sin(yaw), 0.5, -Math.cos(yaw)).normalize(), 3); rim.target.position.copy(c); fill.target.position.copy(c);

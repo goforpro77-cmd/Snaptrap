@@ -1956,6 +1956,13 @@ The lab: `python3 tools/lab/build_face_lab.py` builds `tools/lab/face_lab.html` 
 studio scene, turntable, option and expression buttons; options reload the page with URL parameters). `node tools/lab/face_sheet_lab.js`
 shoots it headless (see its header). Known: on the PS1 set the bold stomach's tentacle material (12d2 `BS_TENT`) fails to compile its
 fragment shader (it reads `normal` / `vViewPosition`, which a Lambert fragment does not have); it shows in the lab's console.
+Revision 3 (teeth and hair options, lab-only): `FOPT.teeth` (0 classic, 1 band, 2 hidden, 3 tidy) and `FOPT.hair` (0 classic,
+1 refined, 2 shag, 3 tied back) come from `window.__LAB.teeth / .hair` like ear and face. 08b builds T1/T2 as curved enamel bands with
+faint divisions plus small canine cones (`band`, `fang`), T3 as a gap-free picket set back; H1-H3 are new strand lists with blunt,
+rounded strand ends (`strand(.., blunt)`), a fuller crown, and shorter softer cheek tufts. 08e paints matching mouth tiles (T1/T2
+divisions, T2 dark between the rows; canines hang from the lip edge so they show in the scream) and H1-H3 hair spikes (kTip <= 1.2).
+Sheets: `docs/img/r17/teeth_options.png` (mouth close-ups), `teeth_options_head.png`, `hair_options.png`. (The BS_TENT error above no
+longer shows after v40.0.)
 
 ## Round 17 (session "sph17"): the sphincters as one purse-string muscle that closes ON her ("Grip: new / classic")
 Lab first: `tools/lab/sphincter_lab.html` (self-contained, stand-in capsule body pushed through four candidate designs on a loop, time

@@ -400,7 +400,7 @@ body.tcold [data-mode="photo"], body.tcold [data-mode="attract"] { display: none
 
 <script>
 window.__LAB = (() => { const q = new URLSearchParams(location.search), g = (k, d, ok) => { const v = q.get(k); return v && ok.test(v) ? v : d; };
-  return { models: g("models", "detailed", /^(detailed|ps1)$/), ear: g("ear", "A", /^[ABCD]$/), face: g("face", "2", /^[1-4]$/), hat: g("hat", "0", /^[01]$/),
+  return { models: g("models", "detailed", /^(detailed|ps1)$/), ear: g("ear", "C", /^[ABCD]$/), face: g("face", "2", /^[1-4]$/), teeth: g("teeth", "0", /^[0-3]$/), hair: g("hair", "0", /^[0-3]$/), hat: g("hat", "0", /^[01]$/),
     expr: g("expr", "neutral", /^[a-z]+$/), yaw: +(q.get("yaw") || 0.5), spin: g("spin", "1", /^[01]$/) }; })();
 document.title = "Snaptrap face lab";
 </script>
@@ -5088,8 +5088,9 @@ let ARM_UP = 0.28, ARM_LO = 0.25;   // (let: the proportion pass in 08f lengthen
    leg: thigh / shin length · face: the face below the eye line, longer (a longer muzzle and jaw) · eye: eye size (08b / 08e build it) */
 const PROP = { head: 0.9, torso: 1.06, chestW: 1.03, shoulder: 1.08, arm: 1.035, leg: 1.05, face: 1.08, eye: 0.92 };
 /* round 17 (f17): her ear and face designs. ear A serval / B big-round / C tall tufted / D classic; face 1 classic / 2 scream queen /
-   3 plucky explorer / 4 feline muzzle. Classic (D, 1) unless the face lab (tools/lab/face_lab.html: window.__LAB) asks for another. */
-const FOPT = (() => { const o = { ear: "D", face: "1" }; try { const L = window.__LAB; if (L) { if (/^[ABCD]$/.test(L.ear)) o.ear = L.ear; if (/^[1-4]$/.test(L.face)) o.face = L.face; } } catch (e) {} return o; })();
+   3 plucky explorer / 4 feline muzzle; teeth and hair options too. Classic (D, 1, 0, 0) unless the face lab (tools/lab/face_lab.html: window.__LAB) asks for another. */
+const FOPT = (() => { const o = { ear: "D", face: "1", teeth: "0", hair: "0" }; try { const L = window.__LAB; if (L) { if (/^[ABCD]$/.test(L.ear)) o.ear = L.ear; if (/^[1-4]$/.test(L.face)) o.face = L.face;
+  if (/^[0-3]$/.test(L.teeth)) o.teeth = L.teeth; if (/^[0-3]$/.test(L.hair)) o.hair = L.hair; } } catch (e) {} return o; })();   // (+ teeth 0 classic / 1 band / 2 hidden / 3 tidy; hair 0 classic / 1 refined / 2 shag / 3 tied back)
 if (FOPT.face === "2") PROP.eye *= 1.1;                                     // (scream queen: bigger eyes; the lids, gaze and PS1 decals all scale with PROP.eye)
 const BONES = [];
 const mkBone = (parent, x, y, z, name = "") => { const b = new THREE.Bone(); b.name = name; b.position.set(x, y, z); parent.add(b); BONES.push(b); return b; };
@@ -5617,6 +5618,25 @@ if (!LOOK.ps1) {
     const tooth = (x, y0, y1, w, bone, off) => { const b0 = TB.n, zf = (y) => Math.sqrt(Math.max(0.05, 1 - x * x - y * y));
       const q = [[x - w, y0], [x + w, y0], [x - w * 0.72, y1], [x + w * 0.72, y1]].map(([qx, qy]) => hpt(qx, qy, zf(qy), off)), n = headNrm(new V(x, y0, zf(y0)).normalize());
       q.forEach((p, k) => pushVert(TB, p, n, 0, 0, [[bone, 1]], k < 2 ? SH : IV)); TB.idx.push(b0, b0 + 2, b0 + 1, b0 + 1, b0 + 2, b0 + 3); };
+    const TO = FOPT.teeth;
+    /* round 17 teeth: a curved strip of enamel along the lip (T1 a solid band with faint divisions, T2 the same, small and set back behind the lips) */
+    const band = (X, n, y0f, y1f, bone, off, divK) => { const b0 = TB.n, zf = (x, y) => Math.sqrt(Math.max(0.05, 1 - x * x - y * y));
+      for (let i = 0; i <= n; i++) { const x = lerp(-X, X, i / n), ya = y0f(x), yb = y1f(x), dv = divK && i % divK === 0 && i > 0 && i < n ? 0.84 : 1, nn = headNrm(new V(x, ya, zf(x, ya)).normalize());
+        pushVert(TB, hpt(x, ya, zf(x, ya), off(x)), nn, 0, 0, [[bone, 1]], SH.map((c) => c * dv)); pushVert(TB, hpt(x, yb, zf(x, yb), off(x)), nn, 0, 0, [[bone, 1]], IV.map((c) => c * dv)); }
+      for (let i = 0; i < n; i++) { const q = b0 + i * 2; TB.idx.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); } };
+    const fang = (s, upL, upR, loL, loR, back) => { const up = hpt(s * 0.096, LIP_MID + 0.05, 0.9, -0.0046 - back), lo = hpt(s * 0.083, LIP_MID - 0.045, 0.88, -0.0066 - back);
+      addGeo("skin", "fluff", new THREE.ConeGeometry(upR, upL, 6), M4(up.x, up.y - 0.0055 + (0.0135 - upL) * 0.75, up.z, 0.2, 0, Math.PI), [[R.head, 1]], { col: hexRGB(0xfffbee) });
+      addGeo("skin", "fluff", new THREE.ConeGeometry(loR, loL, 6), M4(lo.x, lo.y + 0.003 - (0.0085 - loL) * 0.5, lo.z, -0.1, 0, 0), [[R.mouth, 1]], { col: hexRGB(0xfffbee) }); };
+    if (TO === "1" || TO === "2") { const hid = TO === "2", q2 = (x, X) => (x / X) ** 2;
+      band(0.24, 24, () => LIP_MID + 0.1, (x) => LIP_MID + (hid ? 0.01 : -0.006) + 0.012 * q2(x, 0.24), R.head, (x) => (hid ? -0.0064 : -0.0047) - 0.0022 * q2(x, 0.24), 3);
+      band(0.21, 22, () => LIP_MID - 0.11, (x) => LIP_MID + (hid ? -0.012 : 0.002) - 0.01 * q2(x, 0.21), R.mouth, (x) => (hid ? -0.0078 : -0.0062) - 0.0022 * q2(x, 0.21), 3);
+      for (const s of [-1, 1]) hid ? fang(s, 0.009, 0.0024, 0.006, 0.002, 0.0012) : fang(s, 0.011, 0.003, 0.0075, 0.0026, 0.0004);
+    } else if (TO === "3") {                                                    // T3: the picket row tidied: no gap, shorter, set back, smaller fangs
+      for (let i = -5; i <= 5; i++) { const x = i * 0.042, k = Math.min(2, Math.abs(i));
+        tooth(x, LIP_MID + 0.1, LIP_MID - 0.005 + 0.012 * k * 0.5, 0.022, R.head, -0.0054 - 0.0006 * Math.abs(i));
+        tooth(x * 0.92, LIP_MID - 0.11, LIP_MID - 0.002 - 0.008 * k * 0.5, 0.021, R.mouth, -0.007 - 0.0006 * Math.abs(i)); }
+      for (const s of [-1, 1]) fang(s, 0.0105, 0.0029, 0.0072, 0.0025, 0.0008);
+    } else {
     for (let i = -5; i <= 5; i++) { const x = i * 0.047; if (Math.abs(i) === 2) continue;             // the gap is where the fang sits
       tooth(x, LIP_MID + 0.1, LIP_MID - 0.012 + 0.012 * Math.min(2, Math.abs(i)) * 0.5, 0.02, R.head, -0.0042 - 0.0006 * Math.abs(i));
       tooth(x * 0.92, LIP_MID - 0.11, LIP_MID + 0.004 - 0.008 * Math.min(2, Math.abs(i)) * 0.5, 0.019, R.mouth, -0.0058 - 0.0006 * Math.abs(i)); }
@@ -5624,6 +5644,7 @@ if (!LOOK.ps1) {
       const up = hpt(s * 0.096, LIP_MID + 0.05, 0.9, -0.0046), lo = hpt(s * 0.083, LIP_MID - 0.045, 0.88, -0.0066);
       addGeo("skin", "fluff", new THREE.ConeGeometry(0.0034, 0.0135, 6), M4(up.x, up.y - 0.0055, up.z, 0.2, 0, Math.PI), [[R.head, 1]], { col: hexRGB(0xfffbee) });
       addGeo("skin", "fluff", new THREE.ConeGeometry(0.0029, 0.0085, 6), M4(lo.x, lo.y + 0.003, lo.z, -0.1, 0, 0), [[R.mouth, 1]], { col: hexRGB(0xfffbee) });
+    }
     }
   }
   // nose: a small inverted triangle at the top of the muzzle, on its own bone so it lifts with the scrunch
@@ -5697,7 +5718,8 @@ if (!LOOK.ps1) {
   };
   for (const s of [-1, 1]) for (const [y, ox, len, wd] of [[-0.12, 0.0, 0.042, 0.016], [-0.27, 0.12, 0.04, 0.015], [-0.42, 0.25, 0.03, 0.012], [-0.2, 0.3, 0.035, 0.013]]) {
     const d = new V(s * 0.9, y, 0.42).normalize(), p0 = hpt(d.x, d.y, d.z, -0.004), out = headNrm(d).add(new V(0, -0.25 - ox, -0.1)).normalize();
-    tuftLoft("fluff", p0, out, len, wd, 0.004, 0.006, () => [[R.head, 1]], FUR_O, FUR_C, new V(0, 1, 0));
+    const soft = FOPT.hair !== "0";                                         // (round 17 hair options: shorter, softer cheek tufts, not pale spikes)
+    tuftLoft("fluff", p0, out, len * (soft ? 0.6 : 1), wd * (soft ? 1.1 : 1), 0.004, 0.006, () => [[R.head, 1]], FUR_O, soft ? cMixc(FUR_O, FUR_C, 0.55) : FUR_C, new V(0, 1, 0));
   }
 
   /* ---- ears: tall serval ears, dark backs with a pale spot, orange rims, pale insides with white tufts ---- */
@@ -5752,26 +5774,53 @@ if (!LOOK.ps1) {
     R.hair.forEach((h, i) => { h.userData.i = i; }); char.updateMatrixWorld(true);
     const capG = new THREE.SphereGeometry(1, 32, 22);
     const inHair = (d) => { const line = lerp(0.48, -0.55, sm(0.45, -0.5, d.z)) - 0.1 * sm(0.55, 0.85, Math.abs(d.x)) * sm(-0.2, 0.4, d.z); return d.y > line; };
-    addGeo("skin", "hair", capG, M4(HC.x, HC.y, HC.z), [[R.head, 1]], { shape: (p) => { const d = p.clone().normalize(); const k = inHair(d) ? 1.075 + 0.02 * Math.sin(d.x * 23) * Math.sin(d.z * 19) : 0.9; p.copy(headShape(d.x, d.y, d.z).multiplyScalar(k)); },
+    const HO = FOPT.hair, crown = HO === "0" ? 0 : HO === "2" ? 0.045 : 0.03;     // (round 17 hair options: a rounder, fuller crown)
+    addGeo("skin", "hair", capG, M4(HC.x, HC.y, HC.z), [[R.head, 1]], { shape: (p) => { const d = p.clone().normalize(); const k = inHair(d) ? 1.075 + crown * sm(0.3, 0.9, d.y) + 0.02 * Math.sin(d.x * 23) * Math.sin(d.z * 19) : 0.9; p.copy(headShape(d.x, d.y, d.z).multiplyScalar(k)); },
       col: (p) => { const d = p.clone().sub(HC).normalize(); return d.y < 0 ? [0.88, 0.8, 0.7] : [1, 1, 1]; } });
     // a strand that follows the scalp from root to tip, then lifts off at the end
-    const strand = (r0, r1, wid, thick, lift, bone, k0 = 1.07) => {
+    const strand = (r0, r1, wid, thick, lift, bone, k0 = 1.07, blunt = HO !== "0") => {   // (blunt: round 17, a rounded lock end, not a needle)
       const a = new V(...r0).normalize(), b = new V(...r1).normalize();
       loft("skin", "hair", { n: 9, seg: 6, capE: 1, capLen: 0.5,
-        ring: (t) => { const d = a.clone().lerp(b, t).normalize(); const p = HC.clone().add(headShape(d.x, d.y, d.z).multiplyScalar(k0)).addScaledVector(headNrm(d), 0.002 + lift * t * t); return { c: p, rx: Math.max(0.0007, wid * Math.pow(1 - t, 0.7)), rz: Math.max(0.0005, thick * (1 - 0.6 * t)), e: 2.4 }; },
+        ring: (t) => { const d = a.clone().lerp(b, t).normalize(); const p = HC.clone().add(headShape(d.x, d.y, d.z).multiplyScalar(k0)).addScaledVector(headNrm(d), 0.002 + lift * t * t); return { c: p, rx: Math.max(0.0007, wid * (blunt ? Math.sqrt(Math.max(0, 1 - Math.pow(t, 4))) * (1 - 0.3 * t) : Math.pow(1 - t, 0.7))), rz: Math.max(0.0005, thick * (1 - 0.6 * t)), e: 2.4 }; },
         ref: headNrm(a.clone().lerp(b, 0.5).normalize()), w: (p) => { const t = clamp(p.clone().sub(HC).normalize().angleTo(a) / Math.max(1e-3, a.angleTo(b)), 0, 1); const k = bone ? 0.85 * sm(0.1, 0.9, t) : 0; return [[R.head, 1 - k], [bone || R.head, k]]; },
-        col: (p) => { const t = clamp(p.clone().sub(HC).normalize().angleTo(a) / Math.max(1e-3, a.angleTo(b)), 0, 1); return cMixc([0.8, 0.68, 0.52], [1.04, 1.0, 0.92], sm(0, 0.8, t)); }, uv: (t, u) => [u, t] });
+        col: (p) => { const t = clamp(p.clone().sub(HC).normalize().angleTo(a) / Math.max(1e-3, a.angleTo(b)), 0, 1); return cMixc([0.8, 0.68, 0.52], blunt ? [1.02, 0.92, 0.7] : [1.04, 1.0, 0.92], sm(0, 0.8, t)); }, uv: (t, u) => [u, t] });
     };
     const [bangs, lockL, lockR, nape] = R.hair;
-    // bangs: choppy, uneven lengths, the middle ones reaching the brows
-    [[-0.44, 0.34, 0.017], [-0.29, 0.27, 0.02], [-0.13, 0.25, 0.021], [0.02, 0.22, 0.02], [0.16, 0.27, 0.021], [0.31, 0.26, 0.019], [0.45, 0.35, 0.016], [-0.21, 0.33, 0.014], [0.09, 0.32, 0.014], [0.38, 0.31, 0.013]]
-      .forEach(([x, y, w]) => strand([x * 0.8, 0.82, 0.5], [x * 1.12, y + 0.2, 0.95], w * 1.3, 0.0055, 0.008, bangs, 1.09));
-    for (const [s, lk] of [[-1, lockL], [1, lockR]]) {
-      [[0.55, 0.6, 0.35, 0.86, -0.42, 0.42, 0.012], [0.7, 0.5, 0.2, 0.93, -0.3, 0.25, 0.012], [0.62, 0.62, 0.45, 0.76, -0.5, 0.52, 0.01], [0.8, 0.4, 0.0, 0.97, -0.15, 0.0, 0.011]]
-        .forEach(([x0, y0, z0, x1, y1, z1, w]) => strand([s * x0, y0, z0], [s * x1, y1, z1], w * 1.7, 0.0055, 0.014, lk, 1.08));
+    if (HO === "1") {          // H1: the classic cut refined: a layered fringe with gaps, three rounded locks a side, no needles
+      [[-0.42, 0.36, 0.024], [-0.25, 0.28, 0.028], [-0.07, 0.25, 0.03], [0.11, 0.3, 0.028], [0.29, 0.27, 0.027], [0.45, 0.37, 0.022], [-0.16, 0.34, 0.02], [0.2, 0.36, 0.02]]
+        .forEach(([x, y, w]) => strand([x * 0.8, 0.84, 0.5], [x * 1.12, y + 0.2, 0.95], w * 1.3, 0.006, 0.007, bangs, 1.1));
+      for (const [s, lk] of [[-1, lockL], [1, lockR]]) [[0.55, 0.6, 0.35, 0.86, -0.3, 0.42, 0.015], [0.7, 0.5, 0.2, 0.93, -0.24, 0.25, 0.015], [0.8, 0.4, 0.0, 0.97, -0.12, 0.0, 0.013]]
+        .forEach(([x0, y0, z0, x1, y1, z1, w]) => strand([s * x0, y0, z0], [s * x1, y1, z1], w * 1.7, 0.006, 0.008, lk, 1.09));
+      for (let i = 0; i < 9; i++) { const x = lerp(-0.75, 0.75, i / 8), z = -Math.sqrt(Math.max(0.05, 1 - x * x)); strand([x * 0.7, 0.6, z * 0.8], [x * 1.05, -0.5 + 0.08 * Math.abs(Math.sin(i * 2.3)), z * 0.95], 0.03, 0.006, 0.014, nape, 1.08); }
+      for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; strand([0.1 * Math.cos(a), 1, 0.1 * Math.sin(a)], [0.6 * Math.cos(a + 0.5), 0.72, 0.6 * Math.sin(a + 0.5) - 0.1], 0.03, 0.006, 0.01, null, 1.1); }
+    } else if (HO === "2") {   // H2: an adventurer's shag: a fringe swept to her left, choppy layered locks to the jaw, a fuller crown
+      [[-0.46, 0.4, 0.026, 0.1], [-0.3, 0.3, 0.03, 0.14], [-0.12, 0.24, 0.032, 0.2], [0.06, 0.2, 0.032, 0.24], [0.24, 0.24, 0.03, 0.26], [0.42, 0.34, 0.026, 0.2], [-0.2, 0.36, 0.022, 0.18], [0.15, 0.32, 0.022, 0.24]]
+        .forEach(([x, y, w, sw]) => strand([x * 0.8, 0.86, 0.48], [x * 1.08 - sw, y + 0.18, 0.95], w * 1.3, 0.0065, 0.012, bangs, 1.12));
+      for (const [s, lk] of [[-1, lockL], [1, lockR]]) [[0.5, 0.66, 0.4, 0.84, -0.44, 0.45, 0.016], [0.64, 0.56, 0.25, 0.92, -0.58, 0.28, 0.016], [0.6, 0.66, 0.05, 0.95, -0.36, 0.08, 0.015],
+        [0.76, 0.46, -0.1, 0.9, -0.62, -0.25, 0.015], [0.7, 0.6, -0.3, 0.8, -0.5, -0.5, 0.014]]
+        .forEach(([x0, y0, z0, x1, y1, z1, w]) => strand([s * x0, y0, z0], [s * x1, y1, z1], w * 1.8, 0.0065, 0.022, lk, 1.11));
+      for (let i = 0; i < 11; i++) { const x = lerp(-0.78, 0.78, i / 10), z = -Math.sqrt(Math.max(0.05, 1 - x * x)); strand([x * 0.7, 0.62, z * 0.8], [x * 1.08, -0.66 + 0.16 * Math.abs(Math.sin(i * 2.7)), z * 0.96], 0.03, 0.0065, 0.03, nape, 1.1); }
+      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; strand([0.1 * Math.cos(a), 1, 0.1 * Math.sin(a)], [0.62 * Math.cos(a + 0.6), 0.68, 0.62 * Math.sin(a + 0.6) - 0.1], 0.032, 0.0065, 0.026, null, 1.12); }
+    } else if (HO === "3") {   // H3: tied back: a short fringe swept off the brow, the sides drawn back into the braids, two loose wisps at the temples
+      [[-0.36, 0.0], [-0.18, 0.0], [0.0, 0.0], [0.18, 0.0], [0.34, 0.0], [-0.08, 0.0]]
+        .forEach(([x], i) => strand([x * 0.75, 0.9, 0.42], [x * 1.1 + 0.22, 0.52 - 0.04 * (i % 2), 0.86], 0.034, 0.006, 0.006, bangs, 1.1));
+      for (const s of [-1, 1]) {
+        for (const [y0, z0, y1, z1] of [[0.55, 0.45, 0.22, -0.5], [0.4, 0.35, 0.05, -0.62], [0.68, 0.3, 0.35, -0.55], [0.25, 0.3, -0.05, -0.7]]) strand([s * 0.7, y0, z0], [s * 0.62, y1, z1], 0.034, 0.006, 0.004, nape, 1.08);
+        strand([s * 0.78, 0.42, 0.48], [s * 0.92, 0.02, 0.5], 0.012, 0.004, 0.01, s < 0 ? lockL : lockR, 1.08);
+      }
+      for (let i = 0; i < 7; i++) { const x = lerp(-0.6, 0.6, i / 6), z = -Math.sqrt(Math.max(0.05, 1 - x * x)); strand([x * 0.7, 0.62, z * 0.8], [x * 0.5, -0.1, z * 0.98], 0.034, 0.006, 0.006, nape, 1.08); }
+      for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; strand([0.1 * Math.cos(a), 1, 0.1 * Math.sin(a)], [0.58 * Math.cos(a + 0.4), 0.74, 0.58 * Math.sin(a + 0.4) - 0.12], 0.034, 0.006, 0.006, null, 1.09); }
+    } else {
+      // bangs: choppy, uneven lengths, the middle ones reaching the brows
+      [[-0.44, 0.34, 0.017], [-0.29, 0.27, 0.02], [-0.13, 0.25, 0.021], [0.02, 0.22, 0.02], [0.16, 0.27, 0.021], [0.31, 0.26, 0.019], [0.45, 0.35, 0.016], [-0.21, 0.33, 0.014], [0.09, 0.32, 0.014], [0.38, 0.31, 0.013]]
+        .forEach(([x, y, w]) => strand([x * 0.8, 0.82, 0.5], [x * 1.12, y + 0.2, 0.95], w * 1.3, 0.0055, 0.008, bangs, 1.09));
+      for (const [s, lk] of [[-1, lockL], [1, lockR]]) {
+        [[0.55, 0.6, 0.35, 0.86, -0.42, 0.42, 0.012], [0.7, 0.5, 0.2, 0.93, -0.3, 0.25, 0.012], [0.62, 0.62, 0.45, 0.76, -0.5, 0.52, 0.01], [0.8, 0.4, 0.0, 0.97, -0.15, 0.0, 0.011]]
+          .forEach(([x0, y0, z0, x1, y1, z1, w]) => strand([s * x0, y0, z0], [s * x1, y1, z1], w * 1.7, 0.0055, 0.014, lk, 1.08));
+      }
+      for (let i = 0; i < 9; i++) { const x = lerp(-0.75, 0.75, i / 8), z = -Math.sqrt(Math.max(0.05, 1 - x * x)); strand([x * 0.7, 0.55, z * 0.8], [x * 1.05, -0.62 + 0.1 * Math.abs(Math.sin(i * 2.3)), z * 0.95], 0.024, 0.0055, 0.024, nape, 1.07); }
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; strand([0.1 * Math.cos(a), 1, 0.1 * Math.sin(a)], [0.55 * Math.cos(a + 0.5), 0.75, 0.55 * Math.sin(a + 0.5) - 0.1], 0.024, 0.0055, 0.016, null, 1.07); }   // the crown, seen once the hat is gone
     }
-    for (let i = 0; i < 9; i++) { const x = lerp(-0.75, 0.75, i / 8), z = -Math.sqrt(Math.max(0.05, 1 - x * x)); strand([x * 0.7, 0.55, z * 0.8], [x * 1.05, -0.62 + 0.1 * Math.abs(Math.sin(i * 2.3)), z * 0.95], 0.024, 0.0055, 0.024, nape, 1.07); }
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; strand([0.1 * Math.cos(a), 1, 0.1 * Math.sin(a)], [0.55 * Math.cos(a + 0.5), 0.75, 0.55 * Math.sin(a + 0.5) - 0.1], 0.024, 0.0055, 0.016, null, 1.07); }   // the crown, seen once the hat is gone
   }
 
 } else {
@@ -6482,8 +6531,14 @@ if (LOOK.ps1) {
     const lines = (pts, th = 0.85) => (X, Y) => { const ax = 16 - Math.abs(X - 16); let d = segD(X, Y, 16, 2.5, 16, 7); for (let i = 0; i < pts.length - 1; i++) d = Math.min(d, segD(ax, Y, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1])); return d < th ? LINE : NO; };
     const open = (cy, rx, ry, o = {}) => (X, Y) => { const ax = Math.abs(X - 16), e = Math.hypot(ax / rx, (Y - cy) / ry);
       if (e > 1) return segD(X, Y, 16, 2.5, 16, cy - ry) < 0.85 ? LINE : NO; if (e > 1 - 1.3 / Math.min(rx, ry)) return LINE;
-      if (o.teeth) { if (Math.abs(Y - cy) < 0.6 || Math.floor(X) % 3 === 0) return [...p1h(0xb8b0a0), 255]; if (o.fang && Math.abs(ax - o.fang) < 1.3 && Math.abs(Y - cy) < ry - 0.5) return TOOTH; return TOOTH; }
-      if (o.fu && Math.abs(ax - o.fu) < 1.5 - (Y - (cy - ry)) * 0.32 && Y < cy - ry + (o.fl || 4)) return TOOTH;                 // upper fangs
+      if (o.teeth) { const TO = FOPT.teeth;                               // (round 17: T1 one band with faint divisions, T2 small teeth at the lips with the mouth dark between, T3 the classic row)
+        if (TO === "2" && Math.abs(Y - cy) < ry * 0.42) return DARK;
+        if (TO === "1" || TO === "2") { if (Math.abs(Y - cy) < 0.6 || Math.floor(X) % 5 === 0) return [...p1h(0xd8d0c2), 255]; return TOOTH; }
+        if (Math.abs(Y - cy) < 0.6 || Math.floor(X) % 3 === 0) return [...p1h(0xb8b0a0), 255]; if (o.fang && Math.abs(ax - o.fang) < 1.3 && Math.abs(Y - cy) < ry - 0.5) return TOOTH; return TOOTH; }
+      const fW = FOPT.teeth === "0" ? 1.5 : FOPT.teeth === "2" ? 1.0 : 1.2, fL = FOPT.teeth === "2" ? 0.6 : 1;   // (round 17: slimmer, shorter canines)
+      if (o.fu && FOPT.teeth !== "0") { const fu = Math.min(o.fu, rx * 0.46), yt = cy - ry * Math.sqrt(1 - (fu / rx) ** 2), q = (Y - yt) / ((o.fl || 4) * fL);   // (round 17: canines hang from the lip edge so they always show)
+        if (q > -0.2 && q < 1 && Math.abs(ax - fu) < (fW + 0.3) * (1 - Math.max(q, 0))) return TOOTH; }
+      else if (o.fu && Math.abs(ax - o.fu) < fW - (Y - (cy - ry)) * 0.32 && Y < cy - ry + (o.fl || 4) * fL) return TOOTH;            // upper fangs
       if (o.fd && Math.abs(ax - o.fd) < 1.2 - ((cy + ry) - Y) * 0.4 && Y > cy + ry - 3) return TOOTH;                           // lower fangs
       if (o.tg && Math.hypot(ax / (rx * 0.62), (Y - (cy + ry * 0.55)) / (ry * 0.42)) < 1) return TONGUE;
       return DARK; };
@@ -6492,7 +6547,7 @@ if (LOOK.ps1) {
       A: open(12.5, 6.4, 5.4, { fu: 4.2, fl: 3.5, tg: 1 }), scream: open(13.6, 8.4, 9.4, { fu: 5.4, fl: 5, fd: 4, tg: 1 }), O: open(11.6, 3.7, 4.6, {}), U: open(10.4, 2.7, 2.8, {}),
       E: open(10.6, 8.4, 3.3, { teeth: 1 }), clench: (X, Y) => { const ax = Math.abs(X - 16), c = open(11 + 0.12 * ax, 9.4, 4.3, { teeth: 1 })(X, Y); return c; },
       snarl: (X, Y) => { const k = sm(20, 9, X), top = 9.2 - 4.2 * k, bot = 12.6 + 0.6 * k; if (X < 5.5 || X > 26.5) return NO; if (Y < top - 1 || Y > bot + 1) return segD(X, Y, 16, 2.5, 16, top) < 0.85 ? LINE : NO;
-        if (Y < top || Y > bot || X < 6.5 || X > 25.5) return LINE; if (Y < top + 1.4 && k > 0.3) return GUM; if (Math.abs(X - 10.5) < 1.6 - (Y - top) * 0.24 && Y < top + 6.5) return TOOTH; if (Math.floor(X) % 3 === 0 || Math.abs(Y - (top + bot) / 2 - 0.8) < 0.55) return [...p1h(0xb8b0a0), 255]; return TOOTH; } };
+        if (Y < top || Y > bot || X < 6.5 || X > 25.5) return LINE; if (Y < top + 1.4 && k > 0.3) return GUM; if (Math.abs(X - 10.5) < 1.6 - (Y - top) * 0.24 && Y < top + 6.5) return TOOTH; if (FOPT.teeth === "2" && Math.abs(Y - (top + bot) / 2 - 0.8) < (bot - top) * 0.22) return DARK; if (Math.floor(X) % (FOPT.teeth === "0" || FOPT.teeth === "3" ? 3 : 5) === 0 || Math.abs(Y - (top + bot) / 2 - 0.8) < 0.55) return [...p1h(FOPT.teeth === "0" ? 0xb8b0a0 : 0xd8d0c2), 255]; return TOOTH; } };
     if (FOPT.face === "3") { const r0 = M.rest, sm1 = lines([[16, 7], [11.5, 9.9], [7, 7.2]]); M.rest = (X, Y) => (X > 16 ? sm1(X, Y) : r0(X, Y)); }   // (round 17, face 3: a lopsided half-grin at rest)
     for (const k of P1_MOUTHS) p1Px("mouth_" + k, (fu, fv, x, y) => M[k](x + 0.5, y + 0.5)); }
 
@@ -6505,7 +6560,7 @@ if (LOOK.ps1) {
     for (let i = 0; i < TH.length - 1; i++) for (let j = 0; j < NC; j++) { const a = vert(i, j), b = vert(i, j + 1), c = vert(i + 1, j + 1), d = vert(i + 1, j); if (i > 0) emit(a, b, c); if (i < TH.length - 2) emit(a, c, d); } }
   /* cheek tufts: two flat spikes each side */
   for (const s of [-1, 1]) for (const [y0, y1, len, dn] of [[-0.06, -0.3, 0.05, 0.012], [-0.3, -0.52, 0.04, 0.026]]) {
-    const rt = P1.rects.tuft, a = hp(s * 0.86, y0, 0.44, 1, -0.003), b = hp(s * 0.8, y1, 0.42, 1, -0.003), mid = a.clone().add(b).multiplyScalar(0.5), tip = mid.clone().add(new V(s * len, -dn - 0.012, -0.006));
+    const rt = P1.rects.tuft, a = hp(s * 0.86, y0, 0.44, 1, -0.003), b = hp(s * 0.8, y1, 0.42, 1, -0.003), mid = a.clone().add(b).multiplyScalar(0.5), sk = FOPT.hair === "0" ? 1 : 0.55, tip = mid.clone().add(new V(s * len * sk, (-dn - 0.012) * sk, -0.006));   // (round 17 hair options: short cheek tufts)
     p1Tri("skin", "ps1c", { p: a, uv: p1UV(rt, 0, 0), w: headW }, { p: b, uv: p1UV(rt, 1, 0), w: headW }, { p: tip, uv: p1UV(rt, 0.5, 1), w: headW }, HCp.clone().add(new V(0, 0, -0.1))); }
   /* ears: tall, cupped, five-sided; the rim leans forward of a recessed inside, the back is a shallow pyramid */
   R.ears.forEach((e) => { const s = e.userData.s, EO = EARO, em = new THREE.Matrix4().multiplyMatrices(e.matrixWorld, M4(0, 0, 0, EO.rot[0], s * EO.rot[1], s * EO.rot[2])), w = [[e, 1]];
@@ -6533,9 +6588,24 @@ if (LOOK.ps1) {
       const A = { p: hp(...sph(t0, p0).toArray(), hk(t0) + 0.005), uv: p1UV(rt, 0, 0), w: hw(bone, 0.1) }, B = { p: hp(...sph(t0, p1).toArray(), hk(t0) + 0.005), uv: p1UV(rt, 1, 0), w: hw(bone, 0.1) };
       const M = { p: hp(...sph(lerp(t0, tt, 0.4), lerp((p0 + p1) / 2, tp, 0.4)).toArray(), lerp(hk(t0), kTip, 0.4), 0.012), uv: p1UV(rt, 0.5, 0.4), w: hw(bone, 0.45) }, T = { p: hp(...sph(tt, tp).toArray(), kTip, lift), uv: p1UV(rt, 0.5, 1), w: hw(bone, 0.85) };
       p1Tri("skin", "ps1c", A, M, T, HCp); p1Tri("skin", "ps1c", M, B, T, HCp); p1Tri("skin", "ps1c", A, B, M, HCp); };
+    const HO = FOPT.hair;                                                    // (round 17: 1 refined, 2 shag, 3 tied back; chunky, no stray spikes)
+    if (HO === "1") {
+      for (const [p0, p1, tp, tt] of [[-64, -30, -47, 86], [-38, -6, -22, 80], [-16, 16, 0, 88], [6, 38, 22, 80], [30, 64, 47, 87]]) spike(p0, p1, 50, tp, tt, bangs, 1.08, 0.004);
+      for (const [s, lk] of [[-1, lockL], [1, lockR]]) { spike(s * 60, s * 84, 60, s * 80, 112, lk, 1.1, 0.005); spike(s * 80, s * 106, 78, s * 100, 132, lk, 1.11, 0.006); spike(s * 102, s * 128, 98, s * 118, 142, lk, 1.12, 0.006); }
+      for (const [p0, p1, tp] of [[122, 154, 138], [150, 182, 166], [178, 210, 194], [206, 238, 222]]) spike(p0, p1, 120, tp, 148, nape, 1.16, 0.008);
+    } else if (HO === "2") {
+      for (const [p0, p1, tp, tt] of [[-66, -34, -66, 96], [-40, -10, -42, 90], [-18, 14, -18, 96], [6, 38, 6, 88], [30, 64, 30, 92]]) spike(p0, p1, 48, tp, tt, bangs, 1.1, 0.006);
+      for (const [s, lk] of [[-1, lockL], [1, lockR]]) { spike(s * 58, s * 84, 58, s * 82, 128, lk, 1.12, 0.008); spike(s * 80, s * 106, 76, s * 102, 150, lk, 1.15, 0.01); spike(s * 102, s * 130, 96, s * 122, 160, lk, 1.16, 0.01); spike(s * 126, s * 152, 104, s * 142, 156, lk, 1.17, 0.01); }
+      for (const [p0, p1, tp] of [[124, 152, 138], [146, 174, 158], [170, 196, 186], [190, 218, 202], [212, 240, 226]]) spike(p0, p1, 118, tp, 162, nape, 1.2, 0.01);
+    } else if (HO === "3") {
+      for (const [p0, p1, tp, tt] of [[-56, -26, -24, 66], [-30, 0, 2, 62], [-6, 26, 26, 66], [20, 52, 50, 64]]) spike(p0, p1, 44, tp, tt, bangs, 1.08, 0.004);
+      for (const s of [-1, 1]) { spike(s * 60, s * 86, 62, s * 124, 104, nape, 1.09, 0.004); spike(s * 84, s * 110, 80, s * 146, 116, nape, 1.09, 0.004); spike(s * 74, s * 84, 84, s * 84, 120, s < 0 ? lockL : lockR, 1.06, 0.004); }
+      for (const [p0, p1, tp] of [[130, 160, 150], [160, 200, 180], [200, 230, 210]]) spike(p0, p1, 120, tp, 136, nape, 1.1, 0.004);
+    } else {
     for (const [p0, p1, tp, tt] of [[-58, -32, -44, 88], [-34, -10, -19, 80], [-12, 12, 3, 90], [10, 34, 24, 79], [32, 58, 47, 90]]) spike(p0, p1, 50, tp, tt, bangs, 1.07);
     for (const [s, lk] of [[-1, lockL], [1, lockR]]) { spike(s * 60, s * 82, 60, s * 80, 112, lk, 1.1, 0.01); spike(s * 80, s * 104, 78, s * 100, 138, lk, 1.2, 0.012); spike(s * 102, s * 126, 98, s * 118, 148, lk, 1.26, 0.012); }
     for (const [p0, p1, tp] of [[124, 152, 138], [150, 180, 166], [180, 210, 194], [208, 236, 222]]) spike(p0, p1, 120, tp, 154, nape, 1.3, 0.014);
+    }
   }
   /* ================= the face decals ================= */
   { const B = gbuf("skin", "ps1f"), F = { eyes: [], mouth: null, tears: [], brows: [], mesh: null, dirty: false };
@@ -18799,6 +18869,14 @@ if (window.__LAB) (() => {
     2: ["2  Scream queen", "Bigger eyes with a clear amber iris, a ring and two catchlights, lashes and a liner wing, high arched brows; serval tear marks under the eyes. Reads fear from across the frame."],
     3: ["3  Plucky explorer", "Thick, level, determined brows, freckle-like spots over the nose, tear marks, and a lopsided half-grin at rest: the one who goes into the ruins anyway."],
     4: ["4  Feline muzzle", "A rounder, fuller whisker-pad muzzle with spotted rows, a bigger pink-brown nose, a split upper lip, tear marks from the inner eye and white whiskers: more cat."] };
+  const TEETH = { 0: ["T0  Current", "The teeth in the film now: a picket row of separate pegs with a gap at each fang."],
+    1: ["T1  Band", "One solid upper and lower band of enamel along the lips, faint divisions, two small feline canines."],
+    2: ["T2  Hidden", "Small neat teeth set back behind the lips: you see dark mouth and lip, the canines just show in the scream."],
+    3: ["T3  Tidy row", "The current row cleaned up: no gaps, shorter, set further back, smaller fangs."] };
+  const HAIR = { 0: ["H0  Current", "The hair in the film now: card-like strands with needle tips, a helmet fringe, pale spikes at the sides."],
+    1: ["H1  Refined", "The current cut refined: a layered fringe with gaps, rounded lock ends, a rounder crown, short soft cheek tufts."],
+    2: ["H2  Shag", "A wilder adventurer's shag: a fringe swept to one side, choppy layered locks to the jaw, a fuller crown; the braids kept."],
+    3: ["H3  Tied back", "A short fringe swept off the brow and the sides drawn back into the twin braids: her face and ears read clearly in the dark."] };
   const XP = { neutral: ["Neutral", null], curious: ["Curious", { browL: 0.55, browR: 0.3, browKnit: 0.05, lidL: 0.2, lidR: 0.26, pupil: 0.55, earsUp: 1, earsBack: 0, earL: 0.3, earR: -0.1, eyeX: 0.25, eyeY: 0.15, jaw: 0.04, mouthSmile: 0.2, asym: 0.6, cheek: 0.15 }],
     fear: ["Fear", "terror"], effort: ["Effort", { ...window.__face.fExpr("strain"), earsBack: 0.5, earsUp: 0 }], scream: ["Scream", "scream"], panic: ["Panic", "panic"], pain: ["Pain", "pain"] };
   /* the option's resting face (applied under every expression, fading as it gets stronger) */
@@ -18834,11 +18912,13 @@ if (window.__LAB) (() => {
     <h2>Model set</h2><div class=row>${btn("Detailed", L.models === "detailed", "m:detailed")}${btn("PS1", L.models === "ps1", "m:ps1")}${btn("Hat", L.hat === "1", "h:" + (L.hat === "1" ? "0" : "1"))}</div>
     <h2>Ears</h2><div class=row>${Object.keys(EAR).map((k) => btn(EAR[k][0], L.ear === k, "e:" + k)).join("")}</div><p class=pitch>${EAR[L.ear][1]}</p>
     <h2>Face</h2><div class=row>${Object.keys(FACEO).map((k) => btn(FACEO[k][0], L.face === k, "f:" + k)).join("")}</div><p class=pitch>${FACEO[L.face][1]}</p>
+    <h2>Teeth</h2><div class=row>${Object.keys(TEETH).map((k) => btn(TEETH[k][0], L.teeth === k, "t:" + k)).join("")}</div><p class=pitch>${TEETH[L.teeth][1]}</p>
+    <h2>Hair</h2><div class=row>${Object.keys(HAIR).map((k) => btn(HAIR[k][0], L.hair === k, "r:" + k)).join("")}</div><p class=pitch>${HAIR[L.hair][1]}</p>
     <h2>Expression</h2><div class=row>${Object.keys(XP).map((k) => btn(XP[k][0], k === exprName, "x:" + k)).join("")}</div>
     <h2>View</h2><div class=row>${btn("Spin", spin, "spin")}${btn("Front", false, "y:0")}${btn("¾", false, "y:0.6")}${btn("Side", false, "y:1.5708")}${btn("Back ¾", false, "y:2.5")}${btn("Back", false, "y:3.1416")}${btn("Zoom", false, "z")}</div>
     <p>Fear, effort and scream are the film's own expressions (11c EXPR terror / strain / scream); ears pin back with them. Content limits as in the film: an adult woman, expressive, never childlike or sexualised.</p>`;
   ui.addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (!b) return; const [k, v] = b.dataset.f.split(":");
-    if (k === "m") go("models", v); else if (k === "h") go("hat", v); else if (k === "e") go("ear", v); else if (k === "f") go("face", v); else if (k === "x") setExpr(v);
+    if (k === "m") go("models", v); else if (k === "h") go("hat", v); else if (k === "e") go("ear", v); else if (k === "f") go("face", v); else if (k === "t") go("teeth", v); else if (k === "r") go("hair", v); else if (k === "x") setExpr(v);
     else if (k === "spin") { spin = !spin; mark(); } else if (k === "y") { yaw = +v; spin = false; mark(); } else if (k === "z") { zoom = zoom === 1 ? 0.62 : 1; } });
   const cv = renderer.domElement;
   cv.addEventListener("pointerdown", (e) => { drag = [e.clientX, yaw]; spin = false; mark(); cv.setPointerCapture(e.pointerId); });
@@ -18849,7 +18929,7 @@ if (window.__LAB) (() => {
     const W = innerWidth, H = innerHeight, side = W > 600 ? 290 : 0;
     renderer.setRenderTarget(null); renderer.setViewport(0, 0, W, H); renderer.setScissorTest(false);
     LC.aspect = (W - side) / Math.max(1, H * (W > 600 ? 1 : 0.56)); LC.updateProjectionMatrix();
-    const c = head0.clone().add(new V(0, 0.06 + (zoom < 1 ? 0.04 : 0), 0)), d = 1.2 * zoom;
+    const c = head0.clone().add(new V(0, zoom < 0.45 ? 0.045 : 0.06 + (zoom < 1 ? 0.04 : 0), 0)), d = 1.2 * zoom;
     LC.position.set(c.x + Math.sin(yaw) * d, c.y + 0.06, c.z + Math.cos(yaw) * d); LC.lookAt(c);
     const kd = new V(Math.sin(yaw + 0.7), 0.9, Math.cos(yaw + 0.7)).normalize(); key.position.copy(c).addScaledVector(kd, 3); key.target.position.copy(c);
     rim.position.copy(c).addScaledVector(new V(-Math.sin(yaw), 0.5, -Math.cos(yaw)).normalize(), 3); rim.target.position.copy(c); fill.target.position.copy(c);

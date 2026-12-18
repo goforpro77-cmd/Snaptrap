@@ -303,8 +303,9 @@ let ARM_UP = 0.28, ARM_LO = 0.25;   // (let: the proportion pass in 08f lengthen
    leg: thigh / shin length · face: the face below the eye line, longer (a longer muzzle and jaw) · eye: eye size (08b / 08e build it) */
 const PROP = { head: 0.9, torso: 1.06, chestW: 1.03, shoulder: 1.08, arm: 1.035, leg: 1.05, face: 1.08, eye: 0.92 };
 /* round 17 (f17): her ear and face designs. ear A serval / B big-round / C tall tufted / D classic; face 1 classic / 2 scream queen /
-   3 plucky explorer / 4 feline muzzle. Classic (D, 1) unless the face lab (tools/lab/face_lab.html: window.__LAB) asks for another. */
-const FOPT = (() => { const o = { ear: "D", face: "1" }; try { const L = window.__LAB; if (L) { if (/^[ABCD]$/.test(L.ear)) o.ear = L.ear; if (/^[1-4]$/.test(L.face)) o.face = L.face; } } catch (e) {} return o; })();
+   3 plucky explorer / 4 feline muzzle; teeth and hair options too. Classic (D, 1, 0, 0) unless the face lab (tools/lab/face_lab.html: window.__LAB) asks for another. */
+const FOPT = (() => { const o = { ear: "D", face: "1", teeth: "0", hair: "0" }; try { const L = window.__LAB; if (L) { if (/^[ABCD]$/.test(L.ear)) o.ear = L.ear; if (/^[1-4]$/.test(L.face)) o.face = L.face;
+  if (/^[0-3]$/.test(L.teeth)) o.teeth = L.teeth; if (/^[0-3]$/.test(L.hair)) o.hair = L.hair; } } catch (e) {} return o; })();   // (+ teeth 0 classic / 1 band / 2 hidden / 3 tidy; hair 0 classic / 1 refined / 2 shag / 3 tied back)
 if (FOPT.face === "2") PROP.eye *= 1.1;                                     // (scream queen: bigger eyes; the lids, gaze and PS1 decals all scale with PROP.eye)
 const BONES = [];
 const mkBone = (parent, x, y, z, name = "") => { const b = new THREE.Bone(); b.name = name; b.position.set(x, y, z); parent.add(b); BONES.push(b); return b; };

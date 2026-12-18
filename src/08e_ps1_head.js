@@ -146,8 +146,14 @@ if (LOOK.ps1) {
     const lines = (pts, th = 0.85) => (X, Y) => { const ax = 16 - Math.abs(X - 16); let d = segD(X, Y, 16, 2.5, 16, 7); for (let i = 0; i < pts.length - 1; i++) d = Math.min(d, segD(ax, Y, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1])); return d < th ? LINE : NO; };
     const open = (cy, rx, ry, o = {}) => (X, Y) => { const ax = Math.abs(X - 16), e = Math.hypot(ax / rx, (Y - cy) / ry);
       if (e > 1) return segD(X, Y, 16, 2.5, 16, cy - ry) < 0.85 ? LINE : NO; if (e > 1 - 1.3 / Math.min(rx, ry)) return LINE;
-      if (o.teeth) { if (Math.abs(Y - cy) < 0.6 || Math.floor(X) % 3 === 0) return [...p1h(0xb8b0a0), 255]; if (o.fang && Math.abs(ax - o.fang) < 1.3 && Math.abs(Y - cy) < ry - 0.5) return TOOTH; return TOOTH; }
-      if (o.fu && Math.abs(ax - o.fu) < 1.5 - (Y - (cy - ry)) * 0.32 && Y < cy - ry + (o.fl || 4)) return TOOTH;                 // upper fangs
+      if (o.teeth) { const TO = FOPT.teeth;                               // (round 17: T1 one band with faint divisions, T2 small teeth at the lips with the mouth dark between, T3 the classic row)
+        if (TO === "2" && Math.abs(Y - cy) < ry * 0.42) return DARK;
+        if (TO === "1" || TO === "2") { if (Math.abs(Y - cy) < 0.6 || Math.floor(X) % 5 === 0) return [...p1h(0xd8d0c2), 255]; return TOOTH; }
+        if (Math.abs(Y - cy) < 0.6 || Math.floor(X) % 3 === 0) return [...p1h(0xb8b0a0), 255]; if (o.fang && Math.abs(ax - o.fang) < 1.3 && Math.abs(Y - cy) < ry - 0.5) return TOOTH; return TOOTH; }
+      const fW = FOPT.teeth === "0" ? 1.5 : FOPT.teeth === "2" ? 1.0 : 1.2, fL = FOPT.teeth === "2" ? 0.6 : 1;   // (round 17: slimmer, shorter canines)
+      if (o.fu && FOPT.teeth !== "0") { const fu = Math.min(o.fu, rx * 0.46), yt = cy - ry * Math.sqrt(1 - (fu / rx) ** 2), q = (Y - yt) / ((o.fl || 4) * fL);   // (round 17: canines hang from the lip edge so they always show)
+        if (q > -0.2 && q < 1 && Math.abs(ax - fu) < (fW + 0.3) * (1 - Math.max(q, 0))) return TOOTH; }
+      else if (o.fu && Math.abs(ax - o.fu) < fW - (Y - (cy - ry)) * 0.32 && Y < cy - ry + (o.fl || 4) * fL) return TOOTH;            // upper fangs
       if (o.fd && Math.abs(ax - o.fd) < 1.2 - ((cy + ry) - Y) * 0.4 && Y > cy + ry - 3) return TOOTH;                           // lower fangs
       if (o.tg && Math.hypot(ax / (rx * 0.62), (Y - (cy + ry * 0.55)) / (ry * 0.42)) < 1) return TONGUE;
       return DARK; };
@@ -156,7 +162,7 @@ if (LOOK.ps1) {
       A: open(12.5, 6.4, 5.4, { fu: 4.2, fl: 3.5, tg: 1 }), scream: open(13.6, 8.4, 9.4, { fu: 5.4, fl: 5, fd: 4, tg: 1 }), O: open(11.6, 3.7, 4.6, {}), U: open(10.4, 2.7, 2.8, {}),
       E: open(10.6, 8.4, 3.3, { teeth: 1 }), clench: (X, Y) => { const ax = Math.abs(X - 16), c = open(11 + 0.12 * ax, 9.4, 4.3, { teeth: 1 })(X, Y); return c; },
       snarl: (X, Y) => { const k = sm(20, 9, X), top = 9.2 - 4.2 * k, bot = 12.6 + 0.6 * k; if (X < 5.5 || X > 26.5) return NO; if (Y < top - 1 || Y > bot + 1) return segD(X, Y, 16, 2.5, 16, top) < 0.85 ? LINE : NO;
-        if (Y < top || Y > bot || X < 6.5 || X > 25.5) return LINE; if (Y < top + 1.4 && k > 0.3) return GUM; if (Math.abs(X - 10.5) < 1.6 - (Y - top) * 0.24 && Y < top + 6.5) return TOOTH; if (Math.floor(X) % 3 === 0 || Math.abs(Y - (top + bot) / 2 - 0.8) < 0.55) return [...p1h(0xb8b0a0), 255]; return TOOTH; } };
+        if (Y < top || Y > bot || X < 6.5 || X > 25.5) return LINE; if (Y < top + 1.4 && k > 0.3) return GUM; if (Math.abs(X - 10.5) < 1.6 - (Y - top) * 0.24 && Y < top + 6.5) return TOOTH; if (FOPT.teeth === "2" && Math.abs(Y - (top + bot) / 2 - 0.8) < (bot - top) * 0.22) return DARK; if (Math.floor(X) % (FOPT.teeth === "0" || FOPT.teeth === "3" ? 3 : 5) === 0 || Math.abs(Y - (top + bot) / 2 - 0.8) < 0.55) return [...p1h(FOPT.teeth === "0" ? 0xb8b0a0 : 0xd8d0c2), 255]; return TOOTH; } };
     if (FOPT.face === "3") { const r0 = M.rest, sm1 = lines([[16, 7], [11.5, 9.9], [7, 7.2]]); M.rest = (X, Y) => (X > 16 ? sm1(X, Y) : r0(X, Y)); }   // (round 17, face 3: a lopsided half-grin at rest)
     for (const k of P1_MOUTHS) p1Px("mouth_" + k, (fu, fv, x, y) => M[k](x + 0.5, y + 0.5)); }
 
@@ -169,7 +175,7 @@ if (LOOK.ps1) {
     for (let i = 0; i < TH.length - 1; i++) for (let j = 0; j < NC; j++) { const a = vert(i, j), b = vert(i, j + 1), c = vert(i + 1, j + 1), d = vert(i + 1, j); if (i > 0) emit(a, b, c); if (i < TH.length - 2) emit(a, c, d); } }
   /* cheek tufts: two flat spikes each side */
   for (const s of [-1, 1]) for (const [y0, y1, len, dn] of [[-0.06, -0.3, 0.05, 0.012], [-0.3, -0.52, 0.04, 0.026]]) {
-    const rt = P1.rects.tuft, a = hp(s * 0.86, y0, 0.44, 1, -0.003), b = hp(s * 0.8, y1, 0.42, 1, -0.003), mid = a.clone().add(b).multiplyScalar(0.5), tip = mid.clone().add(new V(s * len, -dn - 0.012, -0.006));
+    const rt = P1.rects.tuft, a = hp(s * 0.86, y0, 0.44, 1, -0.003), b = hp(s * 0.8, y1, 0.42, 1, -0.003), mid = a.clone().add(b).multiplyScalar(0.5), sk = FOPT.hair === "0" ? 1 : 0.55, tip = mid.clone().add(new V(s * len * sk, (-dn - 0.012) * sk, -0.006));   // (round 17 hair options: short cheek tufts)
     p1Tri("skin", "ps1c", { p: a, uv: p1UV(rt, 0, 0), w: headW }, { p: b, uv: p1UV(rt, 1, 0), w: headW }, { p: tip, uv: p1UV(rt, 0.5, 1), w: headW }, HCp.clone().add(new V(0, 0, -0.1))); }
   /* ears: tall, cupped, five-sided; the rim leans forward of a recessed inside, the back is a shallow pyramid */
   R.ears.forEach((e) => { const s = e.userData.s, EO = EARO, em = new THREE.Matrix4().multiplyMatrices(e.matrixWorld, M4(0, 0, 0, EO.rot[0], s * EO.rot[1], s * EO.rot[2])), w = [[e, 1]];
@@ -197,9 +203,24 @@ if (LOOK.ps1) {
       const A = { p: hp(...sph(t0, p0).toArray(), hk(t0) + 0.005), uv: p1UV(rt, 0, 0), w: hw(bone, 0.1) }, B = { p: hp(...sph(t0, p1).toArray(), hk(t0) + 0.005), uv: p1UV(rt, 1, 0), w: hw(bone, 0.1) };
       const M = { p: hp(...sph(lerp(t0, tt, 0.4), lerp((p0 + p1) / 2, tp, 0.4)).toArray(), lerp(hk(t0), kTip, 0.4), 0.012), uv: p1UV(rt, 0.5, 0.4), w: hw(bone, 0.45) }, T = { p: hp(...sph(tt, tp).toArray(), kTip, lift), uv: p1UV(rt, 0.5, 1), w: hw(bone, 0.85) };
       p1Tri("skin", "ps1c", A, M, T, HCp); p1Tri("skin", "ps1c", M, B, T, HCp); p1Tri("skin", "ps1c", A, B, M, HCp); };
+    const HO = FOPT.hair;                                                    // (round 17: 1 refined, 2 shag, 3 tied back; chunky, no stray spikes)
+    if (HO === "1") {
+      for (const [p0, p1, tp, tt] of [[-64, -30, -47, 86], [-38, -6, -22, 80], [-16, 16, 0, 88], [6, 38, 22, 80], [30, 64, 47, 87]]) spike(p0, p1, 50, tp, tt, bangs, 1.08, 0.004);
+      for (const [s, lk] of [[-1, lockL], [1, lockR]]) { spike(s * 60, s * 84, 60, s * 80, 112, lk, 1.1, 0.005); spike(s * 80, s * 106, 78, s * 100, 132, lk, 1.11, 0.006); spike(s * 102, s * 128, 98, s * 118, 142, lk, 1.12, 0.006); }
+      for (const [p0, p1, tp] of [[122, 154, 138], [150, 182, 166], [178, 210, 194], [206, 238, 222]]) spike(p0, p1, 120, tp, 148, nape, 1.16, 0.008);
+    } else if (HO === "2") {
+      for (const [p0, p1, tp, tt] of [[-66, -34, -66, 96], [-40, -10, -42, 90], [-18, 14, -18, 96], [6, 38, 6, 88], [30, 64, 30, 92]]) spike(p0, p1, 48, tp, tt, bangs, 1.1, 0.006);
+      for (const [s, lk] of [[-1, lockL], [1, lockR]]) { spike(s * 58, s * 84, 58, s * 82, 128, lk, 1.12, 0.008); spike(s * 80, s * 106, 76, s * 102, 150, lk, 1.15, 0.01); spike(s * 102, s * 130, 96, s * 122, 160, lk, 1.16, 0.01); spike(s * 126, s * 152, 104, s * 142, 156, lk, 1.17, 0.01); }
+      for (const [p0, p1, tp] of [[124, 152, 138], [146, 174, 158], [170, 196, 186], [190, 218, 202], [212, 240, 226]]) spike(p0, p1, 118, tp, 162, nape, 1.2, 0.01);
+    } else if (HO === "3") {
+      for (const [p0, p1, tp, tt] of [[-56, -26, -24, 66], [-30, 0, 2, 62], [-6, 26, 26, 66], [20, 52, 50, 64]]) spike(p0, p1, 44, tp, tt, bangs, 1.08, 0.004);
+      for (const s of [-1, 1]) { spike(s * 60, s * 86, 62, s * 124, 104, nape, 1.09, 0.004); spike(s * 84, s * 110, 80, s * 146, 116, nape, 1.09, 0.004); spike(s * 74, s * 84, 84, s * 84, 120, s < 0 ? lockL : lockR, 1.06, 0.004); }
+      for (const [p0, p1, tp] of [[130, 160, 150], [160, 200, 180], [200, 230, 210]]) spike(p0, p1, 120, tp, 136, nape, 1.1, 0.004);
+    } else {
     for (const [p0, p1, tp, tt] of [[-58, -32, -44, 88], [-34, -10, -19, 80], [-12, 12, 3, 90], [10, 34, 24, 79], [32, 58, 47, 90]]) spike(p0, p1, 50, tp, tt, bangs, 1.07);
     for (const [s, lk] of [[-1, lockL], [1, lockR]]) { spike(s * 60, s * 82, 60, s * 80, 112, lk, 1.1, 0.01); spike(s * 80, s * 104, 78, s * 100, 138, lk, 1.2, 0.012); spike(s * 102, s * 126, 98, s * 118, 148, lk, 1.26, 0.012); }
     for (const [p0, p1, tp] of [[124, 152, 138], [150, 180, 166], [180, 210, 194], [208, 236, 222]]) spike(p0, p1, 120, tp, 154, nape, 1.3, 0.014);
+    }
   }
   /* ================= the face decals ================= */
   { const B = gbuf("skin", "ps1f"), F = { eyes: [], mouth: null, tears: [], brows: [], mesh: null, dirty: false };

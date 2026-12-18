@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /* Shoot the face lab headless: every (models, ear, face) combination asked for, each expression, at each yaw; then a labelled sheet.
    usage: node tools/lab/face_sheet_lab.js [--html tools/lab/face_lab.html] [--out DIR] [--models detailed,ps1] [--ears A,B,C,D] [--faces 1,2,3,4]
-          [--exprs neutral] [--yaws 0,0.7,1.57] [--shots expr@yaw,...] [--hat 0] [--zoom 1] [--size 420x420] [--sheet PATH] [--cols N] [--grid ears|faces|all]
+          [--exprs neutral] [--yaws 0,0.7,1.57] [--shots expr@yaw,...] [--hat 0] [--zoom 1] [--size 420x420] [--sheet PATH] [--cols N] [--teeth 0..3] [--hair 0..3] [--grid ears|faces|teeth|hair|all]
    Each combination is one page load (the head is built at load). Shots are cropped to the 3D view. Needs python3 + PIL for the sheet.
    --grid ears: the face is fixed (first of --faces), rows = ears; faces: rows = faces with the first ear; all: every pair (default). */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
-const a = process.argv.slice(2), o = { html: path.join(__dirname, 'face_lab.html'), out: 'shots/lab', models: 'detailed,ps1', ears: 'A,B,C,D', faces: '1,2,3,4', exprs: 'neutral', yaws: '0,0.7,1.57', hat: '0', zoom: '1', size: '420x420', sheet: null, grid: 'all', title: '' };
+const a = process.argv.slice(2), o = { html: path.join(__dirname, 'face_lab.html'), out: 'shots/lab', models: 'detailed,ps1', ears: 'A,B,C,D', faces: '1,2,3,4', teeth: '0', hair: '0', exprs: 'neutral', yaws: '0,0.7,1.57', hat: '0', zoom: '1', size: '420x420', sheet: null, grid: 'all', title: '' };
 for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) o[a[i].slice(2)] = a[++i];
 const L = (s) => String(s).split(',').filter(Boolean);
 (async () => {
@@ -21,11 +21,12 @@ const L = (s) => String(s).split(',').filter(Boolean);
   for (const m of L(o.models)) {
     if (o.grid === 'ears') for (const e of L(o.ears)) combos.push([m, e, L(o.faces)[0]]);
     else if (o.grid === 'faces') for (const f of L(o.faces)) combos.push([m, L(o.ears)[0], f]);
+    else if (o.grid === 'teeth' || o.grid === 'hair') for (const v of L(o[o.grid])) combos.push([m, L(o.ears)[0], L(o.faces)[0], o.grid === 'teeth' ? v : L(o.teeth)[0], o.grid === 'hair' ? v : L(o.hair)[0]]);
     else for (const e of L(o.ears)) for (const f of L(o.faces)) combos.push([m, e, f]);
   }
   const rows = [];
-  for (const [m, e, f] of combos) {
-    const url = 'file://' + path.resolve(o.html) + `?models=${m}&ear=${e}&face=${f}&hat=${o.hat}&spin=0`;
+  for (const [m, e, f, tt = L(o.teeth)[0], hh = L(o.hair)[0]] of combos) {
+    const url = 'file://' + path.resolve(o.html) + `?models=${m}&ear=${e}&face=${f}&teeth=${tt}&hair=${hh}&hat=${o.hat}&spin=0`;
     await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 300000 });
     await p.waitForFunction(() => window.__lab && window.__lab.ready, null, { timeout: 300000 });
     await p.evaluate(() => { window.__labHold = true; });
@@ -35,10 +36,10 @@ const L = (s) => String(s).split(',').filter(Boolean);
     for (const [x, y] of shots) {
       await p.evaluate(([x, y]) => { window.__lab.setYaw(y); window.__lab.setExpr(x); window.__lab.draw(); }, [x, +y]);
       await p.waitForTimeout(120);
-      const file = path.join(o.out, `${m}_${e}${f}_${String(n++).padStart(2, '0')}_${x}_${y}.png`);
+      const file = path.join(o.out, `${m}_${e}${f}t${tt}h${hh}_${String(n++).padStart(2, '0')}_${x}_${y}.png`);
       await p.screenshot({ path: file, clip: { x: side, y: 0, width: W, height: H } }); row.push(file);
     }
-    rows.push([`${m === 'ps1' ? 'PS1' : 'detailed'}  ear ${e}  face ${f}`, row]);
+    rows.push([`${m === 'ps1' ? 'PS1' : 'detailed'}  ` + (o.grid === 'teeth' ? `teeth T${tt}` : o.grid === 'hair' ? `hair H${hh}` : `ear ${e}  face ${f}`) + `  ${o.grid === 'teeth' || o.grid === 'hair' ? 'ear ' + e + ' face ' + f : ''}`, row]);
     console.log('shot', m, e, f);
   }
   await b.close();
