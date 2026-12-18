@@ -26,6 +26,16 @@ const mist = new THREE.Points(mistGeo, new THREE.PointsMaterial({ map: gfSoftTex
 const smokeGeo = new THREE.BufferGeometry(); smokeGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(GF_N.smoke * 3), 3)); smokeGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(GF_N.smoke * 3), 3));
 const smoke = new THREE.Points(smokeGeo, new THREE.PointsMaterial({ map: gfSoftTex, size: 0.16, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
 for (const m of [glandMesh, dripMesh]) { m.frustumCulled = false; m.visible = false; scene.add(m); }
+/* round 16 ("b16g", BOLD_GUL; the lead: "yellow floating dots" in the gullet's shots): the glands (opaque mustard lumps) and the drips
+   (opaque cream beads) read as pills floating in the tube. Bold: wet mucus. The glands are small flat blisters of it on the wall (GF_BG_K of
+   their size, flatter), the drips clear beads; both translucent and glossy, tinted toward the wall, the drips shrinking away within
+   GF_BD_LENS of the lens (one filled the frame's edge) */
+const GF_BG_K = 0.6, GF_BD_LENS = 0.45;
+if (BOLD_GUL) {
+  Object.assign(glandMesh.material, { transparent: true, opacity: 0.5, depthWrite: false, shininess: 140 }); glandMesh.material.color.setHex(0xb87870); glandMesh.material.emissive.setHex(0x1c0606); glandMesh.material.specular.setHex(0xfff4f0);
+  Object.assign(dripMesh.material, { opacity: 0.42, depthWrite: false, shininess: 200 }); dripMesh.material.color.setHex(0xc8a8a2); dripMesh.material.emissive.setHex(0x0c0404); dripMesh.material.specular.setHex(0xffffff);
+  glandMesh.renderOrder = dripMesh.renderOrder = 3;
+}
 for (const m of [mist, smoke]) { m.frustumCulled = false; m.visible = false; m.renderOrder = 4; noOutline.add(m); }
 mist.material.userData.noPs1 = smoke.material.userData.noPs1 = true;
 // her lamp: a small brass lamp strapped to the back of her left wrist, lit inside (gutLight sits at its lens)
@@ -83,10 +93,10 @@ function gutFluids(t) {
     for (let q = 0; q < GF.gl.length; q++) { const [vi, gm, h] = GF.gl[q], o = vi * 3, i = Math.floor(vi / W.colsF);
       let sc = 0; if (!tube || Math.abs(gm - m) < 4) {
         const cx = gulF.C[i * 3], cy = gulF.C[i * 3 + 1], cz = gulF.C[i * 3 + 2], px = WS[o], py = WS[o + 1], pz = WS[o + 2], dx = cx - px, dy = cy - py, dz = cz - pz, dl = Math.hypot(dx, dy, dz) || 1;
-        const sw = Math.pow(0.5 + 0.5 * Math.sin(t * (1.6 + h) - gm * 2.2 + h * 6), 4); sc = (0.022 + 0.02 * h) * (0.7 + 0.5 * sw);
+        const sw = Math.pow(0.5 + 0.5 * Math.sin(t * (1.6 + h) - gm * 2.2 + h * 6), 4); sc = (0.022 + 0.02 * h) * (0.7 + 0.5 * sw) * (BOLD_GUL ? GF_BG_K : 1);
         _gf2.set(px + dx / dl * sc * 0.62, py + dy / dl * sc * 0.62, pz + dz / dl * sc * 0.62);   // the dome stands on the inner face (its flattened half-height 0.55 sc), never out through the wall
         if (tube && char.visible && BP.t !== null && bodySD(_gf2.x, _gf2.y, _gf2.z) < sc + 0.015) sc *= 0.15;   // pressed flat where she lies on it
-        _gfq.setFromUnitVectors(_gfY, _gf3.set(dx / dl, dy / dl, dz / dl)); _gfm.compose(_gf2, _gfq, _gfs.set(sc, sc * 0.55, sc)); }
+        _gfq.setFromUnitVectors(_gfY, _gf3.set(dx / dl, dy / dl, dz / dl)); _gfm.compose(_gf2, _gfq, _gfs.set(sc, sc * (BOLD_GUL ? 0.35 : 0.55), sc)); }
       else _gfm.makeScale(1e-4, 1e-4, 1e-4);
       glandMesh.setMatrixAt(q, _gfm); }
     glandMesh.instanceMatrix.needsUpdate = true;
@@ -103,6 +113,7 @@ function gutFluids(t) {
         if (ok && gulPastWall(px, y, pz, i, Math.max(sx, sy) + 0.004) > 0) ok = false;                                     // (on whatever ring it is over now, as the wall is this frame)
         _gf2.set(px, y, pz);
         if (ok && char.visible && BP.t !== null && bodySD(px, y, pz) < sx) ok = false;                                // landed on her
+        if (ok && BOLD_GUL) { const k = sm(0.15, GF_BD_LENS, hyp3(px - cp.x, y - cp.y, pz - cp.z)); sx *= k; sy *= k; if (k <= 0) ok = false; }   // (away from the lens)
         if (ok) _gfm.compose(_gf2, _gfq.identity(), _gfs.set(sx, sy, sx)); }
       if (!ok) _gfm.makeScale(1e-4, 1e-4, 1e-4);
       dripMesh.setMatrixAt(q, _gfm); }

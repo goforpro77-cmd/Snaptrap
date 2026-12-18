@@ -1823,9 +1823,9 @@ xray_live_check) or `--boldgul classic` (motion_sheets).
   and shaded down where they turn from the lens, so they read as packed muscle, not a flat red flower under her lamp.
 * **Follow-up (the lead's contact and wave measures), all under BOLD_GUL; classic unchanged:**
   * *Struggle* (10_pose `gulStruggle`, after gulWavePose, T_GULP+0.8 to T_SPHINCTER-0.1; with BOLD_GULP on it fades in over T_SQUEEZE-0.6..-0.25 as b16t's collar `bgStruggle` fades out): a wandering ~1 Hz cycle of push (shoulder pitch,
-    arms against each other), claw (elbows, claws), kick (hips only), head wrench and gasps. Its size is the more she is free, never under
+    arms against each other), claw (elbows, claws), kick (hips only) and gasps. Its size is the more she is free, never under
     `GST_MIN` 0.45 when pinned, so no 0.6 s window is still (the choke had held her still 1.7 s). Left out because each broke a gate: arm spread
-    (a braid swept out of her proxy, PS1 gullet 34.95) and knee bends in the kick (a foot through the wall, 906 m/s2 at 25.9 in a run from the gulp).
+    (a braid swept out of her proxy, PS1 gullet 34.95) and knee bends in the kick (a foot through the wall, 906 m/s2 at 25.9 in a run from the gulp) and a head wrench (a braid through the wall, 45.25).
   * *Flesh over the whole gullet* (12a `GUL_FBOLD`, `GUL_FR0` 2, from T_GULP+0.5; was the last 2.6 m from the second mouth): the rings'
     pops riding her stick-slip travel are capped at FLESH_AMAX. Stiffer (x(1+2·ring squeeze)) under a ring's peak within 1.8 m of her, so it
     still closes on her moving body. Rows 0-1 (the throat weld, 07d) stay exact. Trade-off: the wall's acceleration drops about a third, but the
