@@ -765,7 +765,7 @@ function gulWavePose(P, t, tn, gu) {
    some joint by > 0.25 rad (tools: the scratch still.js). Fear and effort only; the whole body, no one part. */
 const GST_MIN = 0.45;
 function gulStruggle(P, t) {
-  const on = (BOLD_GULP ? sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.25, t) : sm(T_GULP + 0.8, T_GULP + 1.4, t)) * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER - 0.1, t));   // (with b16t's bold gulp on, its collar struggle, bgStruggle, has her until T_SQUEEZE - 0.25: this one takes over as it fades) if (on <= 0) return;
+  const on = sm(T_GULP + 0.8, T_GULP + 1.4, t) * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER - 0.1, t)) * (BOLD_GULP ? sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.1, t) : 1); if (on <= 0) return;   // (with b16t's bold gulp its collar cycle, bgStruggle, has the throat: this takes over as it hands off)
   const W = P.gulW, pin = W ? Math.max(W.press, 0.6 * W.brace) : 0.3, A = on * lerp(1, GST_MIN, clamp(pin, 0, 1)) * (1 + 0.2 * chokeSt(t));
   const ph = t * 6.0 + 1.8 * afbm(t * 0.5, 171), c = Math.sin(ph), c2 = Math.sin(ph * 0.5 + 1.1), k = Math.sin(ph * 1.27 + 2.4 * afbm(t * 0.8, 172));
   P.lSh = [P.lSh[0] + 0.14 * A * c, P.lSh[1]]; P.rSh = [P.rSh[0] - 0.14 * A * c, P.rSh[1]];   // push, the arms working against each other (pitch only: their spread swept a braid out of her proxy, the PS1 gullet 34.95)
@@ -876,7 +876,7 @@ function swallowPose(P, t) {
     { const sl = slvSlam(t); if (sl > 1e-3) { P.hip.addScaledVector(tn, 0.014 * sl).addScaledVector(gu, -0.006 * sl); P.roll += 0.05 * sl * Math.sin(t * 17); } }   // each ring's slam jolts her
     if (PULSE_HIT) pulsePose(P, t, tn, gu);
     if (GULWAVE) gulWavePose(P, t, tn, gu);
-    if (BOLD_GULP) { const thr = sm(T_GULP + 0.3, T_GULP + 0.5, t) * (1 - sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.25, t)); bgStruggle(P, t, thr, Math.pow(throatChew(t), 4)); }   // (round 16: her struggle in the collar, gulletStages)
+    if (BOLD_GULP) { const thr = sm(T_GULP + 0.3, T_GULP + 0.5, t) * (1 - sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.25, t)); bgStruggle(P, t, thr * (1 - sm(T_SQUEEZE - 1.2, T_SQUEEZE - 0.6, t)), Math.pow(throatChew(t), 4)); }   // (it lets go of the struggle before the throat stage hands her to the squeeze: blending both swept an arm across the frame in one frame)   // (round 16: her struggle in the collar, gulletStages)
     if (BOLD_GUL) gulStruggle(P, t);
     return;
   }

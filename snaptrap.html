@@ -7471,7 +7471,7 @@ function gulWavePose(P, t, tn, gu) {
    some joint by > 0.25 rad (tools: the scratch still.js). Fear and effort only; the whole body, no one part. */
 const GST_MIN = 0.45;
 function gulStruggle(P, t) {
-  const on = (BOLD_GULP ? sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.25, t) : sm(T_GULP + 0.8, T_GULP + 1.4, t)) * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER - 0.1, t));   // (with b16t's bold gulp on, its collar struggle, bgStruggle, has her until T_SQUEEZE - 0.25: this one takes over as it fades) if (on <= 0) return;
+  const on = sm(T_GULP + 0.8, T_GULP + 1.4, t) * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER - 0.1, t)) * (BOLD_GULP ? sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.1, t) : 1); if (on <= 0) return;   // (with b16t's bold gulp its collar cycle, bgStruggle, has the throat: this takes over as it hands off)
   const W = P.gulW, pin = W ? Math.max(W.press, 0.6 * W.brace) : 0.3, A = on * lerp(1, GST_MIN, clamp(pin, 0, 1)) * (1 + 0.2 * chokeSt(t));
   const ph = t * 6.0 + 1.8 * afbm(t * 0.5, 171), c = Math.sin(ph), c2 = Math.sin(ph * 0.5 + 1.1), k = Math.sin(ph * 1.27 + 2.4 * afbm(t * 0.8, 172));
   P.lSh = [P.lSh[0] + 0.14 * A * c, P.lSh[1]]; P.rSh = [P.rSh[0] - 0.14 * A * c, P.rSh[1]];   // push, the arms working against each other (pitch only: their spread swept a braid out of her proxy, the PS1 gullet 34.95)
@@ -7582,7 +7582,7 @@ function swallowPose(P, t) {
     { const sl = slvSlam(t); if (sl > 1e-3) { P.hip.addScaledVector(tn, 0.014 * sl).addScaledVector(gu, -0.006 * sl); P.roll += 0.05 * sl * Math.sin(t * 17); } }   // each ring's slam jolts her
     if (PULSE_HIT) pulsePose(P, t, tn, gu);
     if (GULWAVE) gulWavePose(P, t, tn, gu);
-    if (BOLD_GULP) { const thr = sm(T_GULP + 0.3, T_GULP + 0.5, t) * (1 - sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.25, t)); bgStruggle(P, t, thr, Math.pow(throatChew(t), 4)); }   // (round 16: her struggle in the collar, gulletStages)
+    if (BOLD_GULP) { const thr = sm(T_GULP + 0.3, T_GULP + 0.5, t) * (1 - sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.25, t)); bgStruggle(P, t, thr * (1 - sm(T_SQUEEZE - 1.2, T_SQUEEZE - 0.6, t)), Math.pow(throatChew(t), 4)); }   // (it lets go of the struggle before the throat stage hands her to the squeeze: blending both swept an arm across the frame in one frame)   // (round 16: her struggle in the collar, gulletStages)
     if (BOLD_GUL) gulStruggle(P, t);
     return;
   }
@@ -8438,6 +8438,8 @@ const stoShove = (t) => stoShoveRaw(t)[0], stoShoveHard = (t) => stoShoveRaw(t)[
 const stoCrushEnv = (tt) => stoClenchAt(tt) * (1 - sm(tsto(T_STILL, -0.3), tsto(T_STILL, 0.6), tt));
 /* the crushing hold she is in (0 .. 1 in each hold of a wave, at her middle's latitude): she is folded into a tight curl in it (stoCurl) */
 const stoHoldAt = (tt) => stoPulse(tt, 0.5) * stoCrushEnv(tt);
+/* round 16 (b16s): the bold stomach, localStorage `snaptrap-bold-sto` = bold (default) | classic (v38.2). Read here, in 12c and in 12d2. */
+const BOLD_STO = (() => { try { return localStorage.getItem("snaptrap-bold-sto") !== "classic"; } catch (e) { return true; } })();
 const TNB = {
   emerge: tsto(T_SPLASH, 0.1),
   grabR: tsto(T_POUND, 0.7), cutLunge: tsto(T_STAB, -0.5), cut: tsto(T_STAB, -0.03), letGo: tsto(T_STAB, 0.04),
@@ -8454,6 +8456,17 @@ if (STO_PACE) Object.assign(TNB, {
   pry0: T_FLOOD, pry1: T_FLOOD + 1.7, wrR: T_FLOOD + 1.0, ank2R: T_FLOOD + 1.25, wrRfree: T_RISE + 0.1, wrL: T_RISE + 0.35, ank2Rfree: T_RISE + 0.6,
   ank2L: T_RISE + 0.85, wrR2: T_RISE + 1.6, ank3R: T_RISE + 2.05, strain0: T_RISE + 0.5, under0: T_SUB - 0.42, under1: T_SUB + 0.4,   // (round 11: on T_SUB, the same scene times as round 10)
 });
+/* round 16 (bold): the yank. When a coil takes hold of a wrist or an ankle it takes up its slack with a jerk: the limb is hauled toward the
+   tentacle's root (STO_YANK m over ~0.12 s) and then held under a steady pull (45% of it). Per tentacle: [take time, side (+1 right)].
+   Only the wrists and ankles (and, in 12c, the waist coil's cinch) are pulled. Pure in t. */
+const STO_YANK = 0.085, TN_TAKES = { A: [[TNB.grabR, 1, TNB.letGo], [TNB.wrL, -1, 1e9]], B: [[TNB.wrR, 1, TNB.wrRfree], [TNB.wrR2, 1, 1e9]],
+  L1: [[TNB.ankL, -1, TNB.kickFree], [TNB.ank2R, 1, TNB.ank2Rfree], [TNB.ank3R, 1, 1e9]], L2: [[TNB.ankR, 1, TNB.kickFree + 0.04], [TNB.ank2L, -1, 1e9]] };
+function tnYank(key, s, t) {
+  if (!BOLD_STO) return 0; let y = 0;
+  for (const [t0, sd, t1] of TN_TAKES[key] || []) { if (sd !== s || t < t0 || t0 > 1e8) continue;
+    y = Math.max(y, sst((t - t0 - 0.06) / 0.12) * (1 - 0.55 * sst((t - t0 - 0.22) / 0.55)) * (1 - sst((t - t1) / 0.3))); }
+  return STO_YANK * y;
+}
 /* round 11 ("sto11", slow pace only; classic: none of this). She fights the binding harder, and keeps fighting under the acid.
    STO_HEAVES: in the bound stretch, violent heaves against the waist coil and the wrist / ankle grabs; STO_UHEAVES: under the acid, each
    weaker than the last (time, strength, which way she wrenches). Each heave: she gathers herself (0.15 s), surges (0.16 s, committed),
@@ -8522,12 +8535,12 @@ const tnHaul = (t, seed) => Math.pow(clamp(0.5 + 0.95 * afbm(t * 2.3, seed) + 0.
 function tnPull(P, s, key, t, haul, drop = 0) {
   const sh = tnShoulder(P, s), root = tnRootAt(key, t); root.y -= drop;
   const dist = root.sub(sh).length(), dir = root.normalize(), chest = tnBodyPt(P, s * 0.1, 0.52, 0.16);
-  return sh.addScaledVector(dir, clamp(dist - 0.38, 0.3, 0.5 - 0.07 * clamp(drop / 0.5, 0, 1))).lerp(chest.addScaledVector(dir, 0.26), haul * 0.55);   // (under (drop): never quite straight: at full stretch the arm's IK flipped its elbow between two answers frame to frame, a 0.37 m hand snap)   // (never right up to the root: there is always a span of it)
+  return sh.addScaledVector(dir, clamp(dist - 0.38, 0.3, 0.5 - 0.07 * clamp(drop / 0.5, 0, 1))).lerp(chest.addScaledVector(dir, 0.26), haul * 0.55).addScaledVector(dir, tnYank(key, s, t));   // (under (drop): never quite straight: at full stretch the arm's IK flipped its elbow between two answers frame to frame, a 0.37 m hand snap)   // (never right up to the root: there is always a span of it)
 }
 function tnFoot(P, s, key, t, len) {
   const hj = tnBodyPt(P, s * 0.088, -0.04, 0), mid = tnRootAt("L1", t).add(tnRootAt("L2", t)).multiplyScalar(0.5), root = tnRootAt(key, t).lerp(mid, 0.8);   // (her legs stay together: both pulled the same way)
   const dir = root.sub(tnBodyPt(P, 0, -0.04, 0)); dir.y = Math.max(dir.y, -0.1 * dir.length()); dir.normalize();
-  return hj.addScaledVector(dir, len);
+  return hj.addScaledVector(dir, len + tnYank(key, s, t));
 }
 /* ---- her weight in the clench (stoHeavy): her trunk (hips, pitch, roll, twist, spine) is the keyed fight passed through a causal
    second-order low-pass (HV_W rad/s, damping HV_Z: a little follow-through, ~0.18 s of lag), so she is hauled and rolled like a body,
@@ -13454,8 +13467,8 @@ window.__strands = { RG, RPS, BT, strands };
 /* round 16 (session "b16s"): the bold stomach. localStorage `snaptrap-bold-sto` = bold (default) | classic (v38.2 exactly). Bold: the
    tentacles are wet dark flesh (12d2 paints them), thicker, slower and heavier; one that has no limb to take or lash to make sinks back
    into the wall (TN_ACTIVE), so only the ones at work are out. Pure in t. */
-const BOLD_STO = (() => { try { return localStorage.getItem("snaptrap-bold-sto") !== "classic"; } catch (e) { return true; } })();
-const TN_PS1 = LOOK.ps1, TN_H = 1 / 120, TN_IT = 5, TN_RAD = TN_PS1 ? 5 : 9, TN_SUB = TN_PS1 ? 1 : 2, TN_GAP = TN_PS1 ? 0.009 : 0.006;
+/* (BOLD_STO itself is defined in 10b, which reads it first) */
+const TN_PS1 = LOOK.ps1, TN_H = 1 / 120, TN_IT = BOLD_STO ? 8 : 5, TN_ITC = BOLD_STO ? 5 : 4,   /* (TN_ITC: the iteration her contacts run in: classic the last) */ TN_RAD = TN_PS1 ? 5 : 9, TN_SUB = TN_PS1 ? 1 : 2, TN_GAP = TN_PS1 ? 0.009 : 0.006;
 const tnTex = canvasTex(TN_PS1 ? 32 : 128, TN_PS1 ? 64 : 256, (g, w, h) => {
   // u: round the tentacle, the belly (suckers) in the middle; v: along it, tiling every 6 suckers
   const r = rnd(77), col = (x) => { const d = Math.abs(x / w - 0.5) * 2;                      // 0 belly .. 1 spine
@@ -13693,22 +13706,24 @@ const tnAxis = (bone, c, sgn) => { const e = bone.matrixWorld.elements; return n
 const tnE = { p: new V() };
 /* wind the last W * wn points of T onto the limb: targets (tg), pins, inward directions; the point the free span arrives at into tnE.p */
 function tnWind(T, limb, W, cinch) {
-  const [a, b, lr, h0, hdir, ref, follow, cap = lr * 2.4 + 0.08] = TN_LIMBS[limb](), d = _tv2.copy(b).sub(a), L = d.length() || 1e-6; d.multiplyScalar(1 / L);
+  const [a, b, lr, h0, hdir, ref, follow0, cap = lr * 2.4 + 0.08] = TN_LIMBS[limb](), d = _tv2.copy(b).sub(a), L = d.length() || 1e-6; d.multiplyScalar(1 / L);
+  const follow = BOLD_STO ? 0 : follow0;                                    // (bold: the coil is laid in the limb bone's own frame: it grips, it does not turn round the limb as she moves)
   // the frame the coil is laid in: toward the root where that is well defined (the span then arrives at a tangent), else fixed to the bone
   const c0 = _tv3.copy(a).addScaledVector(d, h0 * L), e1 = _tv4.copy(T.anchor).sub(c0), far = e1.length() || 1e-6; e1.addScaledVector(d, -e1.dot(d));
   let D = e1.length(); ref.addScaledVector(d, -ref.dot(d)).normalize(); if (e1.dot(ref) < 0 && follow > 0) ref.negate();
   const wf = follow * sm(0.2, 0.5, D / far); e1.multiplyScalar(wf / Math.max(D, 1e-6)).addScaledVector(ref, 1 - wf); if (e1.lengthSq() < 1e-6) e1.copy(ref); e1.normalize(); D = Math.max(D, 0.02);
-  const e2 = new V().crossVectors(d, e1).multiplyScalar(T.hand), n = T.n, kb = n - 1 - W * T.wn, loose = (1 - cinch) * 0.05 + TN_GAP;
+  const e2 = new V().crossVectors(d, e1).multiplyScalar(T.hand), n = T.n, kb = n - 1 - W * T.wn, loose = (1 - cinch) * (BOLD_STO ? 0.025 : 0.05) + TN_GAP;
   const rE = T.rk[Math.max(1, Math.min(n - 1, Math.ceil(kb)))] || 0.02, rho0 = lr + rE + loose;
-  let th = Math.acos(Math.min(1, rho0 / Math.max(D, rho0))), h = h0 * L;
+  let th = BOLD_STO ? 1.25 : Math.acos(Math.min(1, rho0 / Math.max(D, rho0))), h = h0 * L;   // (bold: a fixed start in the bone's frame; the tangent toward a moving root turned the whole coil round her limb, 0.6 rad in 0.1 s)
   // each wound point's ray out from the bone: how far out her surface is there (the limb itself, and whatever is pressed against it:
   // a folded leg, the other shin, a hand under the coil: it goes round both)
   const SC = tnWind.s, k0 = Math.max(1, Math.ceil(kb)), m = n - k0 + 1; let j = 0;
   const ray = (k, rk) => {
     const cx = a.x + d.x * h, cy = a.y + d.y * h, cz = a.z + d.z * h, ct = Math.cos(th), st = Math.sin(th), ux = e1.x * ct + e2.x * st, uy = e1.y * ct + e2.y * st, uz = e1.z * ct + e2.z * st;
     const mg = rk + loose;                                                  // her capsules fattened by the tube's radius: where its centre line may run
-    let ex = bodyRayExit(cx, cy, cz, ux, uy, uz, mg, lr * 0.6); if (!(ex > 0.01)) ex = lr + mg;
-    for (let it = 0; it < 3; it++) { const e3 = bodyRayExit(cx, cy, cz, ux, uy, uz, mg, ex + rk, ex); if (e3 > ex + 1e-4) ex = e3; else break; }
+    let ex = BOLD_STO ? tnSoftExit(cx, cy, cz, ux, uy, uz, mg, lr * 0.6, 0, cap + mg) : bodyRayExit(cx, cy, cz, ux, uy, uz, mg, lr * 0.6); if (!(ex > 0.01)) ex = lr + mg;
+    if (BOLD_STO) { const e0 = ex; for (let it = 0; it < 3; it++) { const e3 = tnSoftExit(cx, cy, cz, ux, uy, uz, mg, e0 + rk * (it + 1), ex, cap + mg); if (e3 > ex + 1e-4) ex = e3; else break; } }   // (bold: by degrees, see tnSoftExit; the reach window from her limb's own surface, not from the last step, which fed back and snapped)
+    else for (let it = 0; it < 3; it++) { const e3 = bodyRayExit(cx, cy, cz, ux, uy, uz, mg, ex + rk, ex); if (e3 > ex + 1e-4) ex = e3; else break; }
     const o = j * 8; SC[o] = cx; SC[o + 1] = cy; SC[o + 2] = cz; SC[o + 3] = ux; SC[o + 4] = uy; SC[o + 5] = uz; SC[o + 6] = Math.min(ex, cap + mg); SC[o + 7] = k > 0 ? T.rest0[k - 1] : 0.03; j++;
   };
   ray(0, rE);                                                               // (the point the free span arrives at)
@@ -13717,11 +13732,26 @@ function tnWind(T, limb, W, cinch) {
   // no steps in it: where one ray finds more of her than the next, the coil ramps up to it (never below what its own ray needs)
   for (let q = 1; q < m; q++) SC[q * 8 + 6] = Math.max(SC[q * 8 + 6], SC[q * 8 - 2] - 0.8 * SC[q * 8 + 7]);
   for (let q = m - 2; q >= 0; q--) SC[q * 8 + 6] = Math.max(SC[q * 8 + 6], SC[q * 8 + 14] - 0.8 * SC[q * 8 + 15]);
+  if (BOLD_STO) for (let q = 1; q < m - 1; q++) SC[q * 8 + 6] = Math.max(SC[q * 8 + 6], Math.min(SC[q * 8 - 2], SC[q * 8 + 14]));   // (bold: no one-ray dents where a ray grazes the other shin's edge: it flickered 45 mm frame to frame)
   { const rho = SC[6]; tnE.p.set(SC[0] + SC[3] * rho, SC[1] + SC[4] * rho, SC[2] + SC[5] * rho); }
   for (let k = k0, q = 1; k < n; k++, q++) { const o = k * 3, c = q * 8, rho = SC[c + 6];
     T.tg[o] = SC[c] + SC[c + 3] * rho; T.tg[o + 1] = SC[c + 1] + SC[c + 4] * rho; T.tg[o + 2] = SC[c + 2] + SC[c + 5] * rho; T.inw[o] = -SC[c + 3]; T.inw[o + 1] = -SC[c + 4]; T.inw[o + 2] = -SC[c + 5]; T.pin[k] = Math.min(1, k - kb); }
 }
 tnWind.s = new Float32Array(48 * 8);
+/* bold: how far out past `from` the ray must go to clear what else of her lies just beyond (a hand, the other shin), taken in by degrees:
+   past `far` (what the coil may stand off her) it fades out. A capsule counts by how deep the ray runs inside it (a graze ~0, even one along its length) and how far inside the reach window it starts. bodyRayExit's all-or-nothing
+   flipped a coil point 45-55 mm frame to frame as a ray grazed an edge: the coil chattered on her. */
+function tnSoftExit(ox, oy, oz, dx, dy, dz, mg, maxEntry, from, far = 9) {
+  let best = from; const M = BP.m;
+  for (let i = 0; i < BP.n; i++) { const R1 = M[i * 4 + 3] + mg, mx = M[i * 4] - ox, my = M[i * 4 + 1] - oy, mz = M[i * 4 + 2] - oz, al = mx * dx + my * dy + mz * dz;
+    if (al + R1 <= from || mx * mx + my * my + mz * mz - al * al > R1 * R1) continue;
+    const e = capRayExit(i, ox, oy, oz, dx, dy, dz, BP.r[i] + mg); if (e <= from) continue; const en = _bpE.v;
+    const tm = (Math.max(en, from) + e) / 2, px = ox + dx * tm, py = oy + dy * tm, pz = oz + dz * tm, A = BP.a, B = BP.b, q = i * 3;   // how deep the ray runs in it, at the middle of its run
+    const bx = B[q] - A[q], by = B[q + 1] - A[q + 1], bz = B[q + 2] - A[q + 2], u = clamp(((px - A[q]) * bx + (py - A[q + 1]) * by + (pz - A[q + 2]) * bz) / Math.max(1e-9, bx * bx + by * by + bz * bz), 0, 1);
+    const dep = BP.r[i] + mg - Math.hypot(px - A[q] - bx * u, py - A[q + 1] - by * u, pz - A[q + 2] - bz * u);
+    const w = sm(0, 0.025, dep) * (1 - sm(maxEntry - 0.025, maxEntry + 0.025, en)) * (1 - sm(far - 0.04, far + 0.04, e)); best = Math.max(best, from + (e - from) * w); }   // (and not what runs on past the coil's reach: her upper arm along a wrist ray swung it 55 mm a frame)
+  return best;
+}
 
 /* ---- the drive: what each tentacle is doing at scene time t (a pure function of t and of her pose) ---- */
 const B_ = TNB;
@@ -13749,7 +13779,7 @@ function tnActive(T, t) {
   return v;
 }
 function tnDrive(T, t) {
-  const A = TN_ACT[T.key], D = T.D || (T.D = { tip: new V(), home: new V() });
+  const A = TN_ACT[T.key], D = T.D || (T.D = { tip: new V(), home: new V() }); if (!D.kDir) { D.kDir = new V(); D.K = 0; D.K0 = 0; }
   const flinch = sm(T_STAB, tsto(T_STAB, 0.07), t) * (1 - sm(tsto(T_STAB, 0.45), tsto(T_CLENCH, -0.1), t)), calm = sm(T_STILL, tsto(T_STILL, 0.8), t);
   D.grow = A.grow(t) * (1 - 0.7 * flinch) * tnActive(T, t); D.writhe = (1 + 1.1 * flinch) * (1 - 0.8 * calm); D.limb = null; D.W = 0; D.cinch = 0; D.slack = 0.05; D.tipW = 0.07; D.cut = T.kc >= 0 && t >= B_.cut;
   const nat = Math.min(T.len * D.grow * (D.cut ? T.u[T.kc] : 1), 1.15); D.ext = nat;   // at rest it keeps itself short and thick
@@ -13770,7 +13800,7 @@ function tnDrive(T, t) {
   for (const [limb, t0, t1, again] of A.grabs) {                          // (again: a re-catch straight after she tore free: it lunges without coiling back first)
     if (t < t0 - TN_REACH || t > t1 + 0.8) continue;
     const W = sst(sm(t0 - 0.06, t0 + (STO_PACE ? 0.55 : 0.42), t)) * (1 - sst(sm(t1, t1 + 0.4, t))), back = sm(t1 + 0.1, t1 + 0.7, t);   // (slow pace: a heavier take)
-    let cinch = sst(sm(t0 + 0.1, t0 + (STO_PACE ? 0.95 : 0.75), t));
+    let cinch = BOLD_STO ? sst(sm(t0 + 0.06, t0 + 0.42, t)) : sst(sm(t0 + 0.1, t0 + (STO_PACE ? 0.95 : 0.75), t));   // (bold: it snaps tight on the take)
     const give = stoCoilGive(t);                                            // (round 11: as she heaves the coil gives a little, then snaps back taut)
     if (W > 0.5) cinch *= 1 - 0.3 * give;
     if (limb === "waist") cinch *= !STO_PACE ? 1 - 0.35 * sm(B_.pry0 + 0.1, B_.pry0 + 0.4, t) * (1 - sm(B_.pry1 - 0.25, B_.pry1, t)) * (0.6 + 0.4 * Math.sin(t * 4.5))   // she gets her fingers under it
@@ -13786,7 +13816,7 @@ function tnDrive(T, t) {
       const xs = clamp((t - (t0 - TN_STRIKE)) / TN_STRIKE, 0, 1), sr = xs * xs * (1.6 - 0.6 * xs);
       const pre = (again ? 0 : 1) * sst((t - (t0 - TN_REACH)) / (TN_REACH - TN_STRIKE - 0.1)) * (1 - sst((t - (t0 - TN_STRIKE)) / (0.6 * TN_STRIKE))) * (1 - back);
       const rch = (again ? sst((t - t0 + 0.45) / 0.45) : sr) * (1 - back);   // (a re-catch straight after she tore free: no wind-up, a quick lunge)
-      D.tip.lerp(T.anchor, 0.3 * pre).addScaledVector(T.nIn, 0.05 * pre); D.tip.y += 0.07 * pre; D.tip.lerp(tnE.p, rch); D.tipW = lerp(D.tipW, 0.75, Math.max(rch, pre));
+      D.tip.lerp(T.anchor, (BOLD_STO ? 0.4 : 0.3) * pre).addScaledVector(T.nIn, (BOLD_STO ? 0.15 : 0.05) * pre); D.tip.y += (BOLD_STO ? 0.13 : 0.07) * pre; D.tip.lerp(tnE.p, rch); D.tipW = lerp(D.tipW, 0.75, Math.max(rch, pre));   // (bold: it coils right back, high and out off the wall (folded back onto the wall it went through it at 63.7), before it comes)
       D.ext = lerp(D.ext * (1 - 0.3 * pre), D.tip.distanceTo(T.anchor) * 1.06, rch); D.writhe *= 1 - 0.9 * Math.max(pre, rch); }
   }
   if (T.key === "C") {                                                      // the lunge across the blade's path, the cut, the stump whipping back
@@ -13796,6 +13826,13 @@ function tnDrive(T, t) {
     if (D.cut) { const rec = sm(B_.cut, B_.cut + 0.16, t), thr = 1 - sm(B_.cut + 0.3, B_.cut + 1.8, t);
       D.tip.copy(X).lerp(D.home, rec).add(_tv3.set(afbm(t * 5, 381), afbm(t * 4.3, 382), afbm(t * 4.7, 383)).multiplyScalar(0.16 * thr)); D.tipW = 0.25; D.ext = lerp(dA, nat, rec); }
   }
+  // round 16 (bold): momentum. K is a displacement (m) along the span toward her that the rope is given a little at a time: the follow-through
+  // of each strike as it lands (the span carries on past, bows, and the rope and the root pull it back: overshoot and settle) and each
+  // heave of hers (she hauls the span toward her, it resists, and swings back). 12c's step spreads K's change over the frame's steps.
+  if (BOLD_STO) { let K = 0;
+    for (const [, t0, t1, again] of A.grabs) { if (t < t0 - 0.1 || t > t1 + 0.5) continue; K += 0.1 * sst((t - t0 + 0.03) / 0.09) * (1 - sst((t - t0 - 0.12) / 0.5)); }
+    if (D.limb) { const h = stoHeaveAt(t, STO_HEAVES), u = stoHeaveAt(t, STO_UHEAVES); K += 0.16 * h.a + 0.08 * u.a; }
+    D.K = K; if (K > 1e-4) D.kDir.copy(tnE.p).sub(T.anchor).normalize(); }
   D.vis = D.grow > 0.02;
   return D;
 }
@@ -13809,7 +13846,8 @@ function tnRest(T, D) {                                                     // t
   const n = T.n, mFree = D.limb ? n - 1 - D.W * T.wn : (D.cut ? T.kc : n - 1);
   let sum = 0; for (let k = 0; k < Math.min(n - 1, Math.ceil(mFree)); k++) sum += T.rest0[k] * Math.min(1, mFree - k);
   const want = D.ext;
-  T.scale = clamp(want / Math.max(sum, 1e-4), 0.04, 2.4);
+  const sc = clamp(want / Math.max(sum, 1e-4), 0.04, 2.4);
+  T.scale = BOLD_STO && T.on && !tnReset ? lerp(T.scale, sc, 1 - Math.exp(-tnDt / 0.08)) : sc;   // (bold: the muscle lengthens and shortens, it is not re-sized every frame)
   for (let k = 0; k < n - 1; k++) T.rest[k] = T.rest0[k] * (k < mFree ? T.scale : (D.cut && k > T.kc ? 1 : Math.max(T.scale, 1)));
 }
 function tnLay(T, D) {                                                      // the analytic shape: a line from the root to the tip (or the coil), the coil on its helix
@@ -13824,7 +13862,7 @@ function tnLay(T, D) {                                                      // t
   T.tg0.set(T.tg);
 }
 function tnStep(T, D, a) {
-  const n = T.n, P = T.p, O = T.o, damp = BOLD_STO ? 0.8 : 0.86, gy = (BOLD_STO ? -4.2 : -2.6) * TN_H * TN_H, tipK = D.cut ? T.kc : n - 1, py = poolYAt(tnT);
+  const n = T.n, P = T.p, O = T.o, damp = BOLD_STO ? 0.93 : 0.86, gy = (BOLD_STO ? -4.2 : -2.6) * TN_H * TN_H, tipK = D.cut ? T.kc : n - 1, py = poolYAt(tnT);
   const wph = tnT * (2.1 + 0.25 * T.i) * (BOLD_STO ? 0.55 : 1) + T.i * 1.9, wamp = 0.00014 * D.writhe * D.grow;   // a slow swell along it, not a wiggle
   for (let k = 0; k < n; k++) {
     const o = k * 3;
@@ -13840,11 +13878,12 @@ function tnStep(T, D, a) {
       if (P[o + 1] < fy) P[o + 1] = lerp(P[o + 1], fy, 0.5); else if (P[o + 1] > fy + 0.02 && tnT > tsto(T_CLENCH, 0.2)) P[o + 1] -= 0.0015;
       if (tnT - B_.cut < 0.3) { P[o] += side.x * 0.00025 + away.x * 0.0001; P[o + 2] += side.z * 0.00025 + away.z * 0.0001; }   // flung clear of her by the blade
       const tw = 0.0016 * Math.exp(-(tnT - B_.cut) / 1.5) * Math.sin(tnT * 31 + k * 1.3) * (0.4 + 0.6 * Math.max(0, Math.sin(tnT * 4.1))); P[o] += side.x * tw; P[o + 2] += side.z * tw; P[o + 1] += Math.abs(tw) * 0.4; continue; }
+    if (D.dK && w < 1) { const fr = D.limb ? Math.min(1, k / Math.max(1, T.n - 1 - D.W * T.wn)) : T.u[k], bw = Math.sin(Math.PI * fr) * (1 - w) * D.dK; P[o] += D.kDir.x * bw; P[o + 1] += D.kDir.y * bw; P[o + 2] += D.kDir.z * bw; }
     const s = Math.sin(wph - T.u[k] * 9) * wamp * T.u[k], c = Math.cos(wph * 0.83 - T.u[k] * 7) * wamp * T.u[k];
     P[o] += side.x * s + away.x * c; P[o + 1] += 0.7 * c + 0.4 * s; P[o + 2] += side.z * s + away.z * c;
     if (k === 1) { const r = T.rest[0]; P[o] = lerp(P[o], P[0] + T.nIn.x * r, 0.6); P[o + 1] = lerp(P[o + 1], P[1] + T.nIn.y * r, 0.6); P[o + 2] = lerp(P[o + 2], P[2] + T.nIn.z * r, 0.6); }
     if (w > 0) { P[o] = lerp(P[o], lerp(T.tg0[o], T.tg[o], a), w); P[o + 1] = lerp(P[o + 1], lerp(T.tg0[o + 1], T.tg[o + 1], a), w); P[o + 2] = lerp(P[o + 2], lerp(T.tg0[o + 2], T.tg[o + 2], a), w); }
-    else if (k === tipK && !D.limb) { P[o] = lerp(P[o], D.tip.x, D.tipW); P[o + 1] = lerp(P[o + 1], D.tip.y, D.tipW); P[o + 2] = lerp(P[o + 2], D.tip.z, D.tipW); }
+    else if (k === tipK && !D.limb) { const wt = BOLD_STO ? D.tipW * 0.3 : D.tipW; P[o] = lerp(P[o], D.tip.x, wt); P[o + 1] = lerp(P[o + 1], D.tip.y, wt); P[o + 2] = lerp(P[o + 2], D.tip.z, wt); }   // (bold: a spring on the tip, not a placement: it carries its momentum)
   }
   for (let it = 0; it < TN_IT; it++) {
     for (let k = 0; k < n - 1; k++) {
@@ -13858,9 +13897,10 @@ function tnStep(T, D, a) {
       const o = k * 3, b = lerp(0.3, 0.14, T.u[k]);
       P[o] += ((P[o - 3] + P[o + 3]) * 0.5 - P[o]) * b; P[o + 1] += ((P[o - 2] + P[o + 4]) * 0.5 - P[o + 1]) * b; P[o + 2] += ((P[o - 1] + P[o + 5]) * 0.5 - P[o + 2]) * b;
     }
-    if (it === 1 || it === TN_IT - 1) for (let k = 2; k < n; k++) {
-      if (T.pin[k] >= 1) continue; const o = k * 3, rk = T.rk[k];
+    if (it === 1 || it === TN_ITC || it === TN_IT - 1) for (let k = 2; k < n; k++) {   // (bold: her and the lens three iterations before the end, so the rope ends each step near its length (the drawn rings are
+      if (T.pin[k] >= 1) continue; const o = k * 3, rk = T.rk[k];               //  kept clear of her after); the wall, a few mm at most, last)
       if (k > 2 && it === TN_IT - 1) tnClampWallFast(P, o, rk + 0.02);
+      if (it === TN_IT - 1 && TN_ITC !== it) continue;
       tnPushBody(P, o, rk + TN_GAP);
       tnPushLens(P, o, rk);
     }
@@ -14045,22 +14085,36 @@ function tnRingsApart(live) {
       if (fa > 0) tnKeep(A, i); if (fb > 0) tnKeep(B, j); } }
   }
   for (const RG of L) { tnSegClear(RG, RG.n, RG.fb); tnGuard(RG, RG.n, !!RG.root); }
+  if (BOLD_STO) tnRingsThin(L);
+}
+/* round 16 (bold): the last word between tentacles. The guard above re-lays rings it cannot clear, which can put two tentacles' rings back
+   into each other (two coils on her shins pressed together, the waist coil against an ankle coil when she is balled up). Radii only, never
+   a move (so nothing comes back into her or the wall): where two rings still overlap, both are thinned to just meet, a dent where they press. */
+function tnRingsThin(L) {
+  for (let x = 0; x < L.length; x++) for (let y = x + 1; y < L.length; y++) {
+    const A = L[x], B = L[y]; if (A.n < 1 || B.n < 1) continue; const CA = A.c, CB = B.c; tnBox(null, CA, A.n, tnBA); tnBox(null, CB, B.n, tnBB);
+    if (tnBA[0] > tnBB[3] + 0.2 || tnBB[0] > tnBA[3] + 0.2 || tnBA[1] > tnBB[4] + 0.2 || tnBB[1] > tnBA[4] + 0.2 || tnBA[2] > tnBB[5] + 0.2 || tnBB[2] > tnBA[5] + 0.2) continue;
+    for (let i = 0; i < A.n; i++) for (let j = 0; j < B.n; j++) { const oi = i * 3, oj = j * 3, ra = A.r[i], rb = B.r[j];
+      const dx = CB[oj] - CA[oi], dy = CB[oj + 1] - CA[oi + 1], dz = CB[oj + 2] - CA[oi + 2], m = ra + rb + 0.001, d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 >= m * m) continue; const k = Math.max(0, Math.sqrt(d2) - 0.001) / (ra + rb); A.r[i] = Math.max(0.0005, ra * k); B.r[j] = Math.max(0.0005, rb * k); }
+  }
 }
 /* last word: whatever ring or tube middle is still not clear of her (bodySD) or of the drawn wall at its size is drawn thinner there (down
    to a thread), never through either; the root's first points come out of the wall and are left to it */
+const TN_WM = BOLD_STO ? 0.007 : 0;                                         // (bold: 7 mm more room off the wall as drawn: the guard's wall field and the wall's triangles disagree by a few mm in its folds)
 function tnGuard(RG, NR, root) {
   const C = RG.c, RR = RG.r, M = tnDraw.m, w0 = root ? Math.ceil(3.5 * TN_SUB) : 0;
-  const okAt = (o, wallOn) => bodySD(C[o], C[o + 1], C[o + 2]) >= 0.002 && (!wallOn || tnWallGap(C, o, 0.006) >= 0.003);
+  const okAt = (o, wallOn) => bodySD(C[o], C[o + 1], C[o + 2]) >= 0.002 && (!wallOn || tnWallGap(C, o, 0.006 + TN_WM) >= 0.003 + TN_WM);
   if (STOWAVE) for (let j = w0; j < NR; j++) stwClampIn(C, j * 3, RR[j] + 0.035);   // (v35: inside the rolling rings' fitted outline too, 12a4; then the tests below)
   for (let j = 1; j < NR; j++) { const o = j * 3, wallOn = j >= w0; if (okAt(o, wallOn)) continue;   // a centre with no room at all (her pressed to the wall)
-    for (let it = 0; it < 3; it++) { tnPushHard(C, o, 0.003); if (!wallOn || !tnClampWall(C, o, 0.004, true)) break; }
+    for (let it = 0; it < 3; it++) { tnPushHard(C, o, 0.003); if (!wallOn || !tnClampWall(C, o, 0.004 + TN_WM, true)) break; }
     if (!okAt(o, wallOn)) { C[o] = C[o - 3]; C[o + 1] = C[o - 2]; C[o + 2] = C[o - 1]; } }       // folded onto the ring before it: short a segment there, not through anything
   for (let j = 0; j < NR; j++) { const o = j * 3; let r = RR[j];
     const sd = bodySD(C[o], C[o + 1], C[o + 2]) - 0.0015; if (sd < r) r = sd;
-    if (j >= w0) { const g = tnWallGap(C, o, r + 0.004) - 0.002; if (g < r) r = g; }
+    if (j >= w0) { const g = tnWallGap(C, o, r + 0.004 + TN_WM) - 0.002 - TN_WM; if (g < r) r = g; }
     RR[j] = Math.max(0.0005, r); }
   for (let j = 0; j < NR - 1; j++) { const o = j * 3; M[0] = (C[o] + C[o + 3]) / 2; M[1] = (C[o + 1] + C[o + 4]) / 2; M[2] = (C[o + 2] + C[o + 5]) / 2; const rm = (RR[j] + RR[j + 1]) / 2;
-    let lim = bodySD(M[0], M[1], M[2]) - 0.0015; if (j >= w0) lim = Math.min(lim, tnWallGap(M, 0, rm + 0.004) - 0.002);
+    let lim = bodySD(M[0], M[1], M[2]) - 0.0015; if (j >= w0) lim = Math.min(lim, tnWallGap(M, 0, rm + 0.004 + TN_WM) - 0.002 - TN_WM);
     if (lim < 0.0008) { const q = o + 3; C[q] = C[o]; C[q + 1] = C[o + 1]; C[q + 2] = C[o + 2]; RR[j + 1] = Math.min(RR[j + 1], RR[j]); continue; }   // the tube between two clear rings cuts her: folded
     if (lim < rm) { const k = Math.max(0, lim) / rm; RR[j] = Math.max(0.0005, RR[j] * k); RR[j + 1] = Math.max(0.0005, RR[j + 1] * k); } }
 }
@@ -14105,6 +14159,7 @@ function tentAnim(t) {
   // the ropes step together, so each keeps clear of the others as it moves (a fresh one is laid and pre-rolled first)
   const T1 = performance.now();
   if (live.some((T) => T.fresh)) for (let s = 0; s < 40; s++) { for (const T of live) if (T.fresh) tnStep(T, T.D, 1); tnApart(live, true); }
+  for (const T of live) { const D = T.D; D.dK = BOLD_STO && !T.fresh && steps > 0 ? clamp((D.K || 0) - (D.K0 || 0), -0.03, 0.03) / steps : 0; D.K0 = D.K || 0; }
   for (let s = 0; s < steps; s++) { for (const T of live) if (!T.fresh) tnStep(T, T.D, (s + 1) / steps); tnApart(live, false); }
   tnStats.step += performance.now() - T1;
   for (const T of live) { const D = T.D;
@@ -15778,7 +15833,7 @@ function bgTakeLens(t, P) {
   // over and down the throat after her when it parts. Within 0.36 m of the axis below y -1.9 (the drawn funnel chews in to 0.52 m, 18.95 / 20.3)
   const L = PIT.clone().addScaledVector(away, -0.1).addScaledVector(side, -0.72).setY(-0.8)   // (level with her: from lower down the frame's middle was her hips)
     .lerp(PIT.clone().addScaledVector(away, 0.04).addScaledVector(side, -0.36).setY(-1.6), low)   // (her head passes 0.5 m off this)
-    .lerp(PIT.clone().addScaledVector(away, 0.06).addScaledVector(side, 0.08).setY(-2.42), dive);
+    .lerp(PIT.clone().addScaledVector(away, 0.06).addScaledVector(side, 0.08).setY(-2.34), dive);
   const look = lerp3(her.clone().add(up(0.15)), hd, (0.9 - 0.15 * low) * (1 - dive));   // her face and shoulders; then down onto her in the collar
   const uv = up(1).lerp(away, 0.85 * Math.max(low, dive)).normalize();   // (looking down the slope the world's up is along the view: her head at the top of the frame)
   return [gutSafe(L, t), look, uv];
@@ -15790,10 +15845,10 @@ function boldGulp(t, P, out, xr) {
   out.push(["Dragged down (one take)", T_POV, () => bgTakeLens(t, P), 0]);
   move("Stuck in the throat (her face)", bgBite(1));
   if (xr) { drop("It takes her (trailing her)");
-    const m0 = 0.3, c = tubePt(m0), n = roomySide(m0), tn = gulletCurve.getTangentAt(m0 / GUL_LEN), lens = earthLens(m0, n, 1.8, 0.35);
-    out.push(["The collar (section)", bgBite(3), () => [lens.clone(), chestAt(P).add(up(0.05))], 0, () => ({ mode: 2, p: c, n, axis: tn, len: 1.5, rad: 0.75, open: 1 })]); }
-  else move("It takes her (trailing her)", bgBite(3));
-  if (xr) { const lens = tubePt(1.95).addScaledVector(away, 0.1), ch = chestAt(P), t0 = bgBite(5);   // (the tube is shut round her legs below the collar: a cutaway cone up it to her, or the wall wrapped on her boots is all there is)
+    const m0 = 0.3, c = tubePt(m0), n = roomySide(m0), tn = gulletCurve.getTangentAt(m0 / GUL_LEN), lens = earthLens(m0, n, 1.15, 0.38);   // (round 2: in close, the cut tube filling the frame, not her small against the earth and the pit's sky)
+    out.push(["The collar (section)", bgBite(2), () => [lens.clone(), lerp3(chestAt(P), headW(), 0.45)], 0, () => ({ mode: 2, p: c, n, axis: tn, len: 1.5, rad: 0.75, open: 1 })]); }
+  else move("It takes her (trailing her)", bgBite(2));
+  if (xr) { const lens = tubePt(1.95).addScaledVector(away, 0.1), ch = chestAt(P), t0 = bgBite(4.5);   // (the tube is shut round her legs below the collar: a cutaway cone up it to her, or the wall wrapped on her boots is all there is)
     out.push(["From below: her legs kick", t0, () => [lens.clone(), lerp3(ch, headW(), 0.5)], 0, () => ({ mode: 1, a: lens, b: ch, r0: 0.1, r1: 0.42, open: 1, w: 0.07 })]); }
   out.push(["Dragged under (held)", bgBite(7), () => tubeShot(t, 1.3, 0.13, 0.06, 0.78, true, herS(bgBite(7))), 0]);
   out.sort((a, b) => a[1] - b[1]);

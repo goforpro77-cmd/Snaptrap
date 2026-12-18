@@ -1769,7 +1769,7 @@ classic" (made by 16d next to "Cut"; a reload). `tools/shoot.js --ls snaptrap-bo
 - **Face** (11c `herFaceBold`): fear and effort channels pushed 1.35x from `F_BASE` inside the gut (eased in through the swallow, out at the
   black); gaze and pupils untouched. Applied before `__face.force`.
 ## Round 16 (session "b16s"): the bold stomach, 51-70 s (12c motion, 12d2_bold_sto.js look)
-**Toggle** `BOLD_STO` (defined at the top of 12c; localStorage `snaptrap-bold-sto` = `bold`, the default, | `classic` (v38.2 exactly: 12c's
+**Toggle** `BOLD_STO` (defined in 10b, which reads it first; localStorage `snaptrap-bold-sto` = `bold`, the default, | `classic` (v38.2 exactly: 12c's
 constants and drive are as before, 12d2 patches nothing and `boldStoFrame` returns at once); page button "Stomach look", a reload). Tools take
 env `SNAPTRAP_BOLDSTO` (seek_test, clip_check, gut_check, cam_lens, flash_check, xray_live_check, frame_profile, motion_sheets). Debug: `window.__bsu` (the uniforms).
 * **Tentacles (12c).** Thicker (`r0` x1.3; W, the waist, x1.1: thicker it crossed the lens's line to her face at 64.9), slower and heavier
@@ -1822,7 +1822,7 @@ xray_live_check) or `--boldgul classic` (motion_sheets).
 * **Collars** (12a5, composed over collarMat's and bulbMat's hooks): the throat's lobes and both collars desaturated toward oxblood, darker,
   and shaded down where they turn from the lens, so they read as packed muscle, not a flat red flower under her lamp.
 * **Follow-up (the lead's contact and wave measures), all under BOLD_GUL; classic unchanged:**
-  * *Struggle* (10_pose `gulStruggle`, after gulWavePose, T_GULP+0.8 to T_SPHINCTER-0.1; with BOLD_GULP on it fades in over T_SQUEEZE-0.6..-0.25 as b16t's collar `bgStruggle` fades out): a wandering ~1 Hz cycle of push (shoulder pitch,
+  * *Struggle* (10_pose `gulStruggle`, after gulWavePose, T_GULP+0.8 to T_SPHINCTER-0.1; with BOLD_GULP on only from T_SQUEEZE-0.6..-0.1, b16t's collar `bgStruggle` having the throat hold): a wandering ~1 Hz cycle of push (shoulder pitch,
     arms against each other), claw (elbows, claws), kick (hips only) and gasps. Its size is the more she is free, never under
     `GST_MIN` 0.45 when pinned, so no 0.6 s window is still (the choke had held her still 1.7 s). Left out because each broke a gate: arm spread
     (a braid swept out of her proxy, PS1 gullet 34.95) and knee bends in the kick (a foot through the wall, 906 m/s2 at 25.9 in a run from the gulp) and a head wrench (a braid through the wall, 45.25).
@@ -1847,7 +1847,7 @@ Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s ov
   The funnel's swallow mode (12_maw_anim: the walls clamp to her proxy and bulge round her) starts at T_POV + 0.1 under bold, not T_IN - 0.5: the
   hanging hug (cling) lagged her 1.4 m haul and closed on her boots (PS1 clip_check 31 mm at 18.75).
   In the throat's hold her legs kick in bursts (afbm-gated, wider) instead of the steady 2 Hz pedal (gulletStages, `thr`).
-  Stuck in the collar (the throat's `thr` stage, ~20.45-25.1) she never holds a pose: `bgStruggle` (10_pose, applied in swallowPose after
+  Stuck in the collar (the throat's `thr` stage, ~20.45-24.75; it lets go before the squeeze takes her) she never holds a pose: `bgStruggle` (10_pose, applied in swallowPose after
   gulWavePose, whose ring brace put her arms back up) cycles brace / push / claw left / claw right / kick-and-gasp, ~0.34 s a beat on a
   wandering clock, always moving between beats; a hard bite of the collar pulls it toward the brace. The beats keep her arms in the cone
   over her head: herContain swings an arm held out to the sides back inside the collar and funnel, so wider poses never showed.
@@ -1859,7 +1859,24 @@ Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s ov
   opens (from above)", "Down the gullet (trailing her)"; adds "Dragged down (one take)" (T_POV .. the 2nd bite: `bgTakeLens`, a pure path beside her in
   profile, sinking with her and over her head as she slides on her back, within 0.36 m of the axis below -1.9 m because the drawn funnel chews in to
   0.52 m there; at the gulp it tips over and dives after her, its up rolled to `away`), then cut on the throat's bites (`bgBite(i)`): "Stuck in the
-  throat (her face)" (classic, moved to bite 1), "The collar (section)" (bite 3, X-ray mode 2 side-on through the collar; without shot X-rays "It
-  takes her" keeps the slot), "From below: her legs kick" (bite 5, from the gullet's first bend with an X-ray cutaway cone, mode 1: the tube is shut
+  throat (her face)" (classic, moved to bite 1, one bite long), "The collar (section)" (bite 2, X-ray mode 2 side-on through the collar,
+  in close at 1.15 m so the cut tube fills the frame, not her small against the earth and the funnel's flare; without shot X-rays "It
+  takes her" keeps the slot), "From below: her legs kick" (bite 4.5, from the gullet's first bend with an X-ray cutaway cone, mode 1: the tube is shut
   round her legs, without it the lens sees only wall), "Dragged under (held)" (bite 7, tubeShot held where she was: the collar works her down and
   closes over her, 25.14-25.21, the same beat v38.2 had), then "The squeeze (behind her)" at its own time.
+* **Tentacle physics (12c, bold only; analysis and before/after numbers in `docs/analysis/r16_sto_tentacles.md`).**
+  - *Mass:* the tip is on a spring (`tipW` x0.3) instead of placed, damping 0.93 per 120 Hz step (was 0.86), so it carries momentum,
+    overshoots and settles. The wind-up draws back further (toward the root 0.4, off the wall 0.15, up 0.13) before the strike. `D.K`
+    (tnDrive) is a displacement along the span toward her, fed to the rope a little per step (`D.dK`, in tnStep, a half-sine along the
+    free span): a follow-through as each coil takes hold, and a haul at each of her heaves (`STO_HEAVES` / `STO_UHEAVES`) that the rope
+    and the root pull back. `TN_IT` 8 (was 5); her and the lens are pushed out at iteration `TN_ITC` (5), the wall clamped last (7), so
+    each step ends near rest length. The rest scale eases (80 ms) instead of being re-set each frame.
+  - *Grip:* the coil is laid in the limb bone's own frame (`follow` 0, a fixed start angle 1.25 rad: the tangent toward a moving root
+    turned the whole coil round her limb), tighter (`loose` 0.025) and cinched in 0.36 s. What else of her lies past the limb (the other
+    shin, a hand) is taken in by degrees (`tnSoftExit`: weighted by how deep the ray runs in each capsule and fading past the coil's
+    reach); one-ray dents are filled. Her limb is jerked toward the root at each take (10b `tnYank`, `STO_YANK` 0.085 m, then held at 45%),
+    wrists and ankles only, inside `tnPull` / `tnFoot`.
+  - *Contact:* `tnRingsThin` (after `tnRingsApart`): where two tentacles' drawn rings still overlap, both are thinned to meet (radii only,
+    never a move). The guard keeps bold rings `TN_WM` 7 mm further off the wall (its fast wall field and the wall's triangles disagree in folds).
+  - Classic is bit-identical to v38.2 (tent_check over 52.3-52.8 matches base exactly; every change is behind `BOLD_STO`).
+
