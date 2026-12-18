@@ -1916,3 +1916,19 @@ Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s ov
   - motion_sheets waits 700 ms after its pre-roll: a sheet seeked straight into the stomach caught the t=0 Act I chapter card mid-fade
     (`#chapter` fades 0.6 s). Not in the film.
 
+
+## Round 17 (session "f17"): her ears and face, design options and the face lab
+`FOPT` (08_character) picks her ear design (`ear`: A serval, B big round, C tall tufted, D classic) and face design (`face`: 1 classic,
+2 scream queen, 3 plucky explorer, 4 feline muzzle). It is classic (D, 1) unless `window.__LAB` asks otherwise, and only the face lab sets
+that, so the film is unchanged until a design is chosen and wired behind a page button (localStorage `snaptrap-face`, still to do).
+Ears: `EARD` / `EARO` / `earW` (08b, read by 08e) give each design's root on the head, its turn, height, half-width, where it is widest,
+how broad the base stays, cup and paint; the detailed ear is a lofted cupped shell up that outline (round oval top, black back with the
+white bar, pale inner skin warmer at the rim, white tufts); the PS1 ear is the same outline as a fan of flat triangles on the same atlas
+tiles. The ear bones move with the design (the springs in 11a, `BP.wp` and the contact pass still assume the classic ear: check them
+when a design goes into the film). Faces: 2 scales `PROP.eye` by 1.2 and adds lashes, a bigger iris and catchlight, high arched brows;
+3 thick level brows, freckles, a lopsided resting half-grin (a resting FACE bias, in the lab only so far); 4 a fuller muzzle with whisker
+pads, a bigger pink-brown nose and whiskers; 2-4 paint the serval's tear marks.
+The lab: `python3 tools/lab/build_face_lab.py` builds `tools/lab/face_lab.html` (the film's chunks + `tools/lab/face_lab_chunk.js`: a
+studio scene, turntable, option and expression buttons; options reload the page with URL parameters). `node tools/lab/face_sheet_lab.js`
+shoots it headless (see its header). Known: on the PS1 set the bold stomach's tentacle material (12d2 `BS_TENT`) fails to compile its
+fragment shader (it reads `normal` / `vViewPosition`, which a Lambert fragment does not have); it shows in the lab's console.

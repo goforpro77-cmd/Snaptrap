@@ -77,10 +77,10 @@ if (LOOK.ps1) {
     for (const [cx, cy, r] of [[0.082, -0.016, 0.0062], [0.094, -0.04, 0.0055], [0.074, -0.052, 0.005]]) if (Math.hypot(ax - cx, y - cy) < r) c = C.spot;   // cheek spots
     { const t = clamp((EY - 0.018 - y) / 0.035, 0, 1), lx = EX + 0.03 + 0.012 * t; if (y < EY - 0.016 && y > EY - 0.055 && Math.abs(ax - lx) < 0.004) c = C.spot; }   // the line from the eye down the cheek
     for (const [dx, dy] of FO === "4" ? [[0.013, -0.013], [0.022, -0.015], [0.031, -0.017], [0.017, -0.021], [0.026, -0.024], [0.021, -0.03]] : [[0.014, -0.014], [0.024, -0.017], [0.019, -0.024]]) if (Math.hypot(ax - dx, y - NOSE - dy) < (FO === "4" ? 0.0032 : 0.0028)) c = p1mul(C.spot, 1.1);   // whisker dots
-    if (FO !== "1") { const tt = clamp((EY - 0.022 - y) / (EY - 0.022 - NOSE + 0.01), 0, 1); if (y < EY - 0.02 && y > NOSE - 0.012 && Math.abs(ax - lerp(EX - 0.021, 0.024, tt)) < 0.0034 * (1 - 0.4 * tt)) c = C.spot; }   // (round 17) the serval's tear marks
-    if (FO === "3") for (const [cx, cy] of [[0.005, 0.016], [0.011, 0.02], [0.009, 0.011], [0.017, 0.014], [0.024, 0.017], [0.021, 0.008], [0.03, 0.012]]) if (Math.hypot(ax - cx - (x > 0 ? 0.001 : 0), y - NOSE - cy) < 0.0021) c = p1mix(c, p1h(0x7a3e1e), 0.85);   // freckles
-    const nk = FO === "4" ? 1.4 : 1;
-    if (Math.abs(y - NOSE) < 0.0065 * nk && ax < 0.011 * nk * (1 - (NOSE + 0.0065 * nk - y) / (0.02 * nk)) + 0.001 && ax < 0.01 * nk) c = FO === "4" ? (y > NOSE + 0.003 ? p1h(0x9a5448) : p1h(0x6a3028)) : y > NOSE + 0.003 ? p1h(0x5a3024) : p1h(0x3a1c14);   // nose
+    if (FO !== "1") { const tt = clamp((EY - 0.022 - y) / (EY - 0.022 - NOSE + 0.01), 0, 1); if (y < EY - 0.02 && y > NOSE + 0.008 && Math.abs(ax - lerp(EX - 0.02, 0.019, tt)) < 0.0024 * (1 - 0.3 * tt)) c = p1mix(c, C.spot, 0.85); }   // (round 17) the serval's tear marks
+    if (FO === "3") for (const [cx, cy] of [[0.006, 0.017], [0.013, 0.021], [0.028, 0.011], [0.034, 0.018], [0.041, 0.012]]) if (Math.hypot(ax - cx - (x > 0 ? 0.0015 : 0), y - NOSE - cy) < 0.0016) c = p1mix(c, p1h(0x8a4a24), 0.7);   // freckles
+    const nk = FO === "4" ? 1.2 : 1;
+    if (Math.abs(y - NOSE) < 0.0065 * nk && ax < 0.011 * nk * (1 - (NOSE + 0.0065 * nk - y) / (0.02 * nk)) + 0.001 && ax < 0.01 * nk) c = FO === "4" ? (y > NOSE + 0.003 ? p1h(0x7a4036) : p1h(0x4a2420)) : y > NOSE + 0.003 ? p1h(0x5a3024) : p1h(0x3a1c14);   // nose
     c = p1mul(c, 1 - 0.16 * sm(-0.075, -0.115, y) - 0.1 * sm(0.085, 0.12, ax));                                           // painted shade under the chin and round the cheeks
     return p1mul(c, 0.95 + 0.1 * p1n(px, py, 60));
   });
@@ -92,7 +92,7 @@ if (LOOK.ps1) {
   /* ears: inside pale with white tufts and an orange rim; the back black with the serval's white bar and an orange base */
   if (FOPT.ear !== "D") p1Px("earIn", (fu, fv, x, y) => { const k = Math.abs(fu - 0.5) * 2, v = 1 - fv, edge = earW(EARO, Math.min(0.985, v)) * 1.05 / (EARO.W * 1.05);   // (round 17: the round ear's inside, edged along its own outline)
     if (k > edge - 0.2 || v > 0.9) return p1mul(v > 0.62 ? C.ink : C.fur, v > 0.62 ? 1.4 : 0.96 + 0.08 * p1n(x, y, 67));
-    let c = p1mix(p1h(0xf6e4d6), p1h(0xffc0a0), 0.5 * sm(edge - 0.45, edge - 0.2, k)); if (v < 0.5 && (((x * 3 + y) % 4 === 0) || k < 0.18 + 0.2 * (0.5 - v))) c = p1h(0xffffff); if (v < 0.1) c = p1mul(c, 0.8); return c; });
+    let c = p1mix(p1h(0xf6e4d6), p1h(0xffc0a0), 0.5 * sm(edge - 0.45, edge - 0.2, k)); if (v < 0.5 && (((x * 5 + y * 3) % 11 === 0) || k < 0.16 + 0.24 * (0.5 - v))) c = p1h(0xffffff); if (v < 0.1) c = p1mul(c, 0.8); return c; });
   else p1Px("earIn", (fu, fv, x, y) => { const k = Math.abs(fu - 0.5) * 2, wEdge = fv * 0.9 + 0.12; if (fv < 0.12) return p1mul(C.spot, 0.8);
     if (k > wEdge - 0.26) return p1mul(fv < 0.45 ? C.spot : C.fur, 0.96 + 0.08 * p1n(x, y, 67));
     let c = p1h(0xf2d6c4); if (fv > 0.4 && ((x * 3 + y) % 5 === 0 || k < 0.14)) c = p1h(0xffffff); if (fv < 0.4) c = p1mul(c, 0.86); return c; });

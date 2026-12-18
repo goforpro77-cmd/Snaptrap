@@ -27,7 +27,7 @@ if (window.__LAB) (() => {
   const XP = { neutral: ["Neutral", null], curious: ["Curious", { browL: 0.55, browR: 0.3, browKnit: 0.05, lidL: 0.2, lidR: 0.26, pupil: 0.55, earsUp: 1, earsBack: 0, earL: 0.3, earR: -0.1, eyeX: 0.25, eyeY: 0.15, jaw: 0.04, mouthSmile: 0.2, asym: 0.6, cheek: 0.15 }],
     fear: ["Fear", "terror"], effort: ["Effort", "strain"], scream: ["Scream", "scream"], panic: ["Panic", "panic"], pain: ["Pain", "pain"] };
   /* the option's resting face (applied under every expression, fading as it gets stronger) */
-  const REST = { 1: {}, 2: { browL: 0.34, browR: 0.34, lidL: 0.2, lidR: 0.2, pupil: 0.42 }, 3: { browL: 0.18, browR: 0.3, browKnit: 0.28, mouthSmile: 0.42, asym: 0.85, cheek: 0.18, lidL: 0.32, lidR: 0.26 }, 4: { browL: 0.3, browR: 0.3 } };
+  const REST = { 1: {}, 2: { browL: 0.34, browR: 0.34, lidL: 0.2, lidR: 0.2, pupil: 0.42 }, 3: { browL: 0.16, browR: 0.34, browKnit: 0.3, mouthSmile: 0.7, asym: 1, cheek: 0.3, lidL: 0.32, lidR: 0.26 }, 4: { browL: 0.3, browR: 0.3 } };
   const base = () => Object.assign({ blink: 0, viseme: "rest", speak: 0, loud: 0, earL: 0, earR: 0 }, window.__face.fExpr("calm" in window.__face.EXPR ? "calm" : "pensive"));
   const exprVals = (k) => { const e = XP[k] ? XP[k][1] : null, F = window.__face, o = Object.assign({}, F.fExpr("pensive"), { browKnit: 0.1, browSad: 0, eyeY: 0, mouthSmile: 0, pout: 0, earsUp: 0.45, earsBack: 0, pupil: 0.32, lidL: 0.26, lidR: 0.26 });
     if (k !== "neutral") Object.assign(o, typeof e === "string" ? F.fExpr(e) : e);

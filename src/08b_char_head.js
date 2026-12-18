@@ -66,7 +66,7 @@ function headColor(x, y, z) {
   // round 17 faces: the serval's tear marks (inner corner of each eye down beside the muzzle), freckle spots (3), spotted whisker pads (4)
   if (FOPT.face !== "1" && front > 0.3) for (const s of [-1, 1]) { const t = clamp((-0.06 - y) / 0.27, 0, 1), lx = s * lerp(0.12, 0.2, t);
     if (y < -0.04 && y > -0.34 && Math.abs(x - lx) < 0.017 * (1 - 0.45 * t)) col = D; }
-  if (FOPT.face === "3" && front > 0.5) for (const s of [-1, 1]) for (const [cx, cy, r] of [[0.045, -0.15, 0.011], [0.1, -0.13, 0.012], [0.08, -0.19, 0.01], [0.15, -0.17, 0.011], [0.23, -0.15, 0.01], [0.2, -0.22, 0.009], [0.29, -0.12, 0.009]])
+  if (FOPT.face === "3" && front > 0.5) for (const s of [-1, 1]) for (const [cx, cy, r] of [[0.05, -0.16, 0.014], [0.1, -0.13, 0.015], [0.085, -0.2, 0.013], [0.15, -0.17, 0.014], [0.25, -0.14, 0.013], [0.21, -0.21, 0.012], [0.31, -0.1, 0.012]])
     if (Math.hypot(x - s * (cx + (s > 0 ? 0.008 : 0)), y - cy) < r) col = col.map((v, i) => lerp(v, [120, 62, 30][i], 0.85));
   if (FEL && front > 0.6) for (const s of [-1, 1]) for (const [dx, dy] of [[0.07, -0.33], [0.11, -0.32], [0.155, -0.335], [0.09, -0.37], [0.13, -0.37], [0.175, -0.375], [0.11, -0.41], [0.15, -0.415]]) if (Math.hypot(x - s * dx, y - dy) < 0.014) col = D;
   return col.map((v) => clamp(v * (0.93 + 0.12 * n), 0, 255));
