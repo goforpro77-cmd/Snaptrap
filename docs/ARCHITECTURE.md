@@ -1978,8 +1978,11 @@ round 8's bulbs exactly as v39.3; button "Grip").
     wall (a step of her depth at the drop threw rim points 1.5 m out, acc 11000 m/s2); PS_CMAX 0.5 (grazing chords off-axis).
   - Her tail past its root (tail5-9) is left out of the BAND (its whipping tip, 8-11 cm a frame at 47.6, dragged the rim) but stays in the
     GUARD: leaving it out of both brought the cardia's jitter to ~1180 m/s2 p99 but put the rim 33-37 mm into her tail on the bites.
-  - 12 `throatGlow` (the additive disc inside the throat) fades out while she drops clear of the released throat (T_SQUEEZE-0.34..-0.06):
-    over the empty opened ring it read as a flat orange blob, 25.07-25.20 (only with "Grip: new"; classic unchanged).
+  - THE DEPTHS (`psVoid(t)`, `psClearTint`, "Grip: new" only, T_SQUEEZE-0.66 .. T_SQUEEZE-0.04): opened round her, the ring shows past
+    her into nothing drawn: the renderer's clear colour (the fog's cold purple, graded to a pale blue-lavender ring round her, 24.93-25.10;
+    hide-test: no mesh, the clear colour forced green turned it green). 17 clears with `psClearTint(clearCol, t)`: on that clock it goes to
+    PS_VOID (dark wet flesh). 12's `throatGlow` (the additive disc inside the throat) is out on the same clock (over the opened ring it read
+    as a flat orange blob). Classic unchanged.
   - Measuring: `tools/wave_check.js` is pleat-aware: each frame the rims are redrawn with their pleats at 0 (`window.__sph.psRedo(k, 0)`,
     `psAmp`) and measured again: 'thrA' / 'carA' is the ACCIDENTAL crease; also an 'edge p99' per frame. Numbers, docs/qa/r17b_sph.md.
 

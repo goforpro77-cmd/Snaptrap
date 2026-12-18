@@ -346,6 +346,12 @@ function psGrip(k, t) { if (escapeAt !== null) return 0; const e = chewEnv(k, t)
   // and snug on her the whole time she is in it (the gap at most 0.4 PS_GAP): a wrap that wavered round the 4 cm line between the bites read as pops
   const base = PS_SNUG * (k === "thr" ? sm(T_GULP, T_GULP + 0.4, t) * (1 - sm(THR_MK[THR_MK.length - 2] - 0.1, THR_MK[THR_MK.length - 2] + 0.3, t)) : sm(T_CARDIA, T_CARDIA + 0.4, t) * (1 - sm(T_FALL - 0.3, T_FALL, t)));
   return Math.max(bite, base); }
+/* round 17b: the throat's depths while the purse-string has let her go. Opened round her, the ring shows down past her into nothing drawn
+   (the renderer's clear colour, the fog's cold purple, graded to a pale lavender ring round her, 24.93-25.10; classic's shut rim hid it):
+   on the release clock the clear colour goes to dark wet flesh, so the opening reads as the gullet's dark red depth ("Grip: new" only) */
+const PS_VOID = new THREE.Color(0x1a0504), _psClr = new THREE.Color();
+function psVoid(t) { return SPH17 && escapeAt === null ? sm(T_SQUEEZE - 0.66, T_SQUEEZE - 0.46, t) * (1 - sm(T_SQUEEZE - 0.1, T_SQUEEZE - 0.04, t)) : 0; }   // (the release and on until the rim has shut and the lens is through, 25.23)
+function psClearTint(col, t) { const w = psVoid(t); return w > 0 ? _psClr.copy(col).lerp(PS_VOID, w) : col; }
 let psAmp = 1;   // the pleats' amplitude: 1 as drawn; tools/wave_check.js redraws the rim at 0 to tell its pleats from accidental folds
 /* redraw the rim k as it was last drawn this frame, with its pleats at amplitude amp (0: none; 1: as drawn); pure in what it was given */
 function psRedo(k, amp) { const S = SPHW[k], C = S.collar, L = C && C.ps && C.ps.last; if (!L || !C.ps.mesh.visible) return false;

@@ -4417,6 +4417,12 @@ function psGrip(k, t) { if (escapeAt !== null) return 0; const e = chewEnv(k, t)
   // and snug on her the whole time she is in it (the gap at most 0.4 PS_GAP): a wrap that wavered round the 4 cm line between the bites read as pops
   const base = PS_SNUG * (k === "thr" ? sm(T_GULP, T_GULP + 0.4, t) * (1 - sm(THR_MK[THR_MK.length - 2] - 0.1, THR_MK[THR_MK.length - 2] + 0.3, t)) : sm(T_CARDIA, T_CARDIA + 0.4, t) * (1 - sm(T_FALL - 0.3, T_FALL, t)));
   return Math.max(bite, base); }
+/* round 17b: the throat's depths while the purse-string has let her go. Opened round her, the ring shows down past her into nothing drawn
+   (the renderer's clear colour, the fog's cold purple, graded to a pale lavender ring round her, 24.93-25.10; classic's shut rim hid it):
+   on the release clock the clear colour goes to dark wet flesh, so the opening reads as the gullet's dark red depth ("Grip: new" only) */
+const PS_VOID = new THREE.Color(0x1a0504), _psClr = new THREE.Color();
+function psVoid(t) { return SPH17 && escapeAt === null ? sm(T_SQUEEZE - 0.66, T_SQUEEZE - 0.46, t) * (1 - sm(T_SQUEEZE - 0.1, T_SQUEEZE - 0.04, t)) : 0; }   // (the release and on until the rim has shut and the lens is through, 25.23)
+function psClearTint(col, t) { const w = psVoid(t); return w > 0 ? _psClr.copy(col).lerp(PS_VOID, w) : col; }
 let psAmp = 1;   // the pleats' amplitude: 1 as drawn; tools/wave_check.js redraws the rim at 0 to tell its pleats from accidental folds
 /* redraw the rim k as it was last drawn this frame, with its pleats at amplitude amp (0: none; 1: as drawn); pure in what it was given */
 function psRedo(k, amp) { const S = SPHW[k], C = S.collar, L = C && C.ps && C.ps.last; if (!L || !C.ps.mesh.visible) return false;
@@ -10463,7 +10469,7 @@ function pitAnim(t) {
   pitGroup.userData.funnel.material.userData.flesh.uGlowCol.value.copy(pitGroup.userData.funnel.userData.glow0).multiplyScalar(escapeAt === null ? 1 - 0.7 * sm(T_IN - 0.3, T_IN + 0.3, t) : 1);
   if (escapeAt === null) pitGlow.intensity *= 1 - 0.55 * sm(T_IN, T_GULP, t);   // in the throat with her it would flood the walls
   pitGlow.position.y = -1.8 + 0.7 * (escapeAt === null ? sm(T_POP, T_DEEP, t) : 0);
-  throatGlow.material.opacity = (0.12 + 0.18 * hunger + 0.3 * beat * (0.3 + hunger)) * fed * sm(0.3, 0.9, cam.position.distanceTo(throatGlow.position)) * (SPH17 && escapeAt === null ? 1 - sm(T_SQUEEZE - 0.34, T_SQUEEZE - 0.26, t) * (1 - sm(T_SQUEEZE - 0.12, T_SQUEEZE - 0.06, t)) : 1);   // (round 17b: out as she drops clear of the opened purse-string: over the empty ring it read as a flat orange blob, 25.07-25.20; kept while she fills it, where it warms the cold lining below the ring)   // (gone as a lens comes down on it: the lens trailing her through the ring passed 0.3 m over it and the additive disc washed the frame out pink, 25.1-25.2)
+  throatGlow.material.opacity = (0.12 + 0.18 * hunger + 0.3 * beat * (0.3 + hunger)) * fed * sm(0.3, 0.9, cam.position.distanceTo(throatGlow.position)) * (1 - psVoid(t));   // (round 17b: out while the purse-string lets her go: over the opened ring this additive disc read as a flat orange blob, 24.93-25.20; the depths below are dark flesh then, 07d psClearTint)
   throatGlow.scale.setScalar(0.85 + 0.25 * beat);
   // the ground around the maw heaves up with the roar and shudders with every big pull
   if (!skipFunnel) { feelerAnim(t); rimFeelerAnim(t); jawAnim(t); }
@@ -18525,7 +18531,7 @@ function frameBody(now, force) {
   herBoldFrame(t);   // (round 16, b16h: her rim / fill / mucus coat and the 80s grade; uniforms only)
   boldStoFrame(t, xrMode);   // (round 16, 12d2: the bold stomach: the acid, the chamber, the tentacles' skin)
   worldCullBegin(t);   // (15c: the surface world is not drawn while the lens is sealed in the gut; put back after the scene passes)
-  renderer.setClearColor(clearCol, 1); renderer.setRenderTarget(rtColor); renderer.render(scene, cam);
+  renderer.setClearColor(psClearTint(clearCol, t), 1); renderer.setRenderTarget(rtColor); renderer.render(scene, cam);   // (07d: the throat's opened depths read as flesh, 24.9-25.2)
   if (styleNeedsNormals()) {                                     // the normal pass only feeds the outline styles: skip a whole scene draw otherwise
     scene.overrideMaterial = normalMat; renderer.setClearColor(0x8080ff, 1); noOutline.visible = false;
     const xrVis = [gullet.visible, stomach.visible, xrCaps.map((c) => c.visible)]; if (xrMode) { gullet.visible = stomach.visible = false; for (const c of xrCaps) c.visible = false; }   // (the override material knows nothing of the cut: no outlines of the walls in an X-ray shot)
