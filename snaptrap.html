@@ -15604,17 +15604,17 @@ const VINES_BOLD = (() => { try { return localStorage.getItem("snaptrap-vines") 
 const VB_NF = 34, VB_W = 12, VB_N = VB_NF + VB_W, VB_DTH = 0.8, VB_IT = 12, VB_DAMP = 0.988, VB_BEND = 0.03, VB_KINK = Math.cos(0.42), VB_PRE = 24;
 /* per vine (vines[] order): free material (m), the coil's nominal radius, its rise along the limb over the coil, wrap sense, the limb's bone */
 const VB_CFG = [
-  { len: 6.7, rho: 0.085, rise: 0.11, dir: 1, bone: () => R.legL.kn, strike: 0.24 },
-  { len: 7.2, rho: 0.085, rise: 0.11, dir: -1, bone: () => R.legR.kn, strike: 0.24 },
-  { len: 7.3, rho: 0.07, rise: 0.08, dir: 1, bone: () => R.armL.el, strike: 0.2, lead: 1.0 },
-  { len: 6.4, rho: 0.2, rise: 0.06, dir: -1, bone: () => R.pelvis, strike: 0.22, lead: 0.95 },
-  { len: 2.9, rho: 0.07, rise: 0.08, dir: -1, bone: () => R.armL.el, strike: 0.18, lead: 0.75 },
+  { len: 6.7, rho: 0.085, rise: 0.11, dir: 1, bone: () => R.legL.kn, strike: 0.24, parts: ["shinL", "footL"] },
+  { len: 7.2, rho: 0.085, rise: 0.11, dir: -1, bone: () => R.legR.kn, strike: 0.24, parts: ["shinR", "footR"] },
+  { len: 7.3, rho: 0.07, rise: 0.08, dir: 1, bone: () => R.armL.el, strike: 0.2, lead: 1.7, parts: ["foreArmL", "handL", "thumbL"] },
+  { len: 6.4, rho: 0.2, rise: 0.06, dir: -1, bone: () => R.pelvis, strike: 0.22, lead: 1.6, dth: 0.5, parts: ["hipsL", "hipsR", "pouch"] },
+  { len: 2.9, rho: 0.07, rise: 0.08, dir: -1, bone: () => R.armL.el, strike: 0.18, lead: 1.15, parts: ["foreArmL", "handL", "thumbL"] },
 ];
 const vbMakeRope = (n) => ({ n, p: new Float32Array(n * 3), o: new Float32Array(n * 3), tg: new Float32Array(n * 3), tg0: new Float32Array(n * 3), pin: new Float32Array(n), pin0: new Float32Array(n),
   rest: new Float32Array(n), link: new Uint8Array(n), rr: new Float32Array(n), skipCap: new Uint8Array(n), s: new Float32Array(n), on: false });
 const vbMat = VINES_BOLD ? fleshify(new THREE.MeshPhongMaterial({ color: 0x7e4c4c, map: tentTex, specular: 0x8a6058, shininess: 74 }), { vein: veinMaskTiled, rep: [1, 3], veinCol: 0xa0182c, veinBase: 0.03, wave: -6, waveK: 10, rimCol: 0x5a1422, rim: 0.14 }) : null;
 if (VINES_BOLD) {
-  vines.forEach((v, i) => { const C = VB_CFG[i], R3 = vbMakeRope(VB_N), sc = C.rho * VB_DTH, sf = C.len / (VB_NF - 1);
+  vines.forEach((v, i) => { const C = VB_CFG[i], R3 = vbMakeRope(VB_N), sc = C.rho * (C.dth || VB_DTH), sf = C.len / (VB_NF - 1);
     for (let k = 0; k < VB_N; k++) R3.s[k] = k < VB_NF ? k * sf : C.len + (k - VB_NF + 1) * sc;
     for (let k = 0; k < VB_N - 1; k++) R3.rest[k] = R3.s[k + 1] - R3.s[k];
     R3.L = R3.s[VB_N - 1]; R3.sc = sc; R3.sf = sf; R3.Lcoil = (VB_W - 1) * sc; v.rope = R3; v.cfg = C;
@@ -15652,23 +15652,27 @@ function vbPath(v, p, out) { const h = vbHole(v), flat = p.clone().sub(PIT).setY
   if (flat.length() > RIM - 0.1) { const n = flat.normalize(); out.push(PIT.clone().addScaledVector(n, RIM - 0.28).setY(-0.12)); out.push(PIT.clone().addScaledVector(n, RIM + 0.02).setY(0.2)); }
   out.push(p.clone()); return polyLen(out); }
 /* her limb's outline round the coil, sampled once per vine (cached like the entry) with her posed at the grab: the surface
-   radius at each angle th past the entry, in the limb's frame. The coil is laid on it plus its gap, so the wound turns are rigid with
+   radius at each angle th past the entry, in the limb's frame, from the capsules of the limb it grips (cfg.parts) only. The coil is laid on it plus its gap, so the wound turns are rigid with
    her limb: they cannot creep along it or flicker as her proxy shifts frame to frame (they hug her real outline: hips wider than the
    waist ring, the calf wider than the ankle) */
 const VB_RS_D = 0.08, VB_RS_N = 220;
-const vbCoilA = (C, th) => 0.012 + C.rise * (th / (VB_W * VB_DTH));
+const vbCoilA = (C, th) => (C.a0 || 0.012) + C.rise * (th / (VB_W * VB_DTH));
 function vbRadTab(v) {
   const key = escapeAt + branch; if (v.rsK === key) return v.rs; v.rsK = key;
   const ent = vbEntry(v), C = v.cfg, rs = new Float32Array(VB_RS_N), d = new V();
+  const ci = C.parts.map((p) => BP.part.indexOf(p)).filter((i) => i >= 0);
+  const sd = (x, y, z) => { let m = 1e9; for (const i of ci) m = Math.min(m, capAxisDist(i, x, y, z) - BP.r[i]); return m; };   // (this limb's own capsules: the outline of the limb it grips, not whatever lies against it then)
   rigAt(v.t1, () => { updateBodyProxy(); const F = vbFrame(v, vineTargets()); let r = C.rho;
     for (let j = 0; j < VB_RS_N; j++) { const th = ent.th + C.dir * j * VB_RS_D, a = vbCoilA(C, j * VB_RS_D);
       d.copy(F.e1).multiplyScalar(Math.cos(th)).addScaledVector(F.e2, Math.sin(th)); const ox = F.c.x + F.ax.x * a, oy = F.c.y + F.ax.y * a, oz = F.c.z + F.ax.z * a;
-      for (let it = 0; it < 8; it++) { const nr = clamp(r - bodySD(ox + d.x * r, oy + d.y * r, oz + d.z * r), 0.35 * C.rho, 2.4 * C.rho); if (Math.abs(nr - r) < 2e-4) { r = nr; break; } r = nr; }
+      for (let it = 0; it < 8; it++) { const nr = clamp(r - sd(ox + d.x * r, oy + d.y * r, oz + d.z * r), 0.35 * C.rho, 2.4 * C.rho); if (Math.abs(nr - r) < 2e-4) { r = nr; break; } r = nr; }
       rs[j] = r; }
     // the coil's tangent at its entry, in the world, at the grab: the strike's line (its cocked point is set back along this fixed
     // line, not along her ankle's live frame, which spins as she falls and would whip the cocked point round with a 1 m lever)
     const r0 = rs[0], th0 = ent.th, tg = F.e1.clone().multiplyScalar(-Math.sin(th0) * C.dir * r0).addScaledVector(F.e2, Math.cos(th0) * C.dir * r0).addScaledVector(F.ax, C.rise / (VB_W * VB_DTH));
-    v.tanRef = tg.normalize(); });
+    v.tanRef = tg.normalize();
+    v.offRef = vbCoilPt(F, ent, C, rs, 0, 0.8 * v.r, new V()).sub(R.pelvis.getWorldPosition(new V()));   // (the grab point off her pelvis at the grab: where it hunts)
+  });
   updateBodyProxy();
   for (let p = 0; p < 2; p++) for (let j = 1; j < VB_RS_N - 1; j++) rs[j] = 0.25 * rs[j - 1] + 0.5 * rs[j] + 0.25 * rs[j + 1];   // (no kinks in the outline)
   v.rs = rs; return rs;
@@ -15704,16 +15708,25 @@ function vbDrive(v, t, T) {
     th += dth * clamp(dSg / Math.max(1e-5, ch), 0.25, 1.5); thTab.push(th); }
   const thAt = (sig) => { const x = Math.max(0, sig) / dSg, j = Math.min(Math.floor(x), thTab.length - 2); return lerp(thTab[j], thTab[j + 1], x - j); };
   const helix = (sig, k, out) => vbCoilPt(F, ent, C, rs, thAt(sig), gapF(k), out);
+  // a wound turn's target: on the outline, then (live, outward only) clear of her as she bends now (a waist coil laid at the grab would
+  // sink into her hip as she folds), and never under the clearing or the lip (her ankle lies on the ground once she is down)
+  const helixT = (sig, k, out) => { const th = thAt(sig), g = gapF(k); vbCoilPt(F, ent, C, rs, th, g, out);
+    if (BP.t !== null && char.visible) for (let it = 0, ex = 0; it < 2; it++) { const d = bodySD(out.x, out.y, out.z); if (d >= g - 0.004) break; ex = Math.min(ex + g - d, 0.3 * C.rho); vbCoilPt(F, ent, C, rs, th, g + ex, out); }
+    if (Math.hypot(out.x - PIT.x, out.z - PIT.z) > LIP_R + LIP_TUBE) { const fy = vbFloor(out.x, out.z, true) + 0.5 * R3.rr[k]; if (out.y < fy) out.y = fy; } return out; };   // (on the clearing only: over the lip's roll a clamp would jump the turn up as she slides across it)
   const E = helix(0, n - 1, new V());
-  const tanE = v.tanRef.clone();
-  // the strike: the last Ts seconds before the grab; arrives at E going along the coil's tangent
-  const from = vbApproachFrom(v, F.c), dir = E.clone().sub(from).setY(0); if (dir.lengthSq() < 1e-6) dir.set(away.x, 0, away.z); dir.normalize();
-  // the cocked point: back along its approach and up, tangent-aligned so the strike comes in along the coil's tangent
+  // where it hunts: her pelvis (it moves smoothly) plus the grab point's offset from it at the grab. The seek and the gather track that,
+  // not her flailing wrist or striding ankle: tracking those swept the whole span round at their speed (30 m/s mid-span at the slash)
+  const A = T.waist[0].clone().add(v.offRef);
+  // the strike: the last Ts seconds before the grab; it comes from its own side (from the hole / over the lip) and turns onto the coil's
+  // tangent only in its last stretch (the tangent alone can point down into the ground or round the far side of her)
+  const from = vbApproachFrom(v, F.c), dir = A.clone().sub(from).setY(0); if (dir.lengthSq() < 1e-6) dir.set(away.x, 0, away.z); dir.normalize();
+  const tanS = v.tanRef.clone().addScaledVector(dir, 1.5).normalize();
+  // the cocked point: reared back along its approach and up, off where it hunts
   const back = long ? 1.15 : 0.85, hgt = long ? 0.42 : 0.55;
-  const Pc = E.clone().addScaledVector(tanE, -back).addScaledVector(dir, -0.25).addScaledVector(up, hgt); if (Pc.y < groundH(Pc.x, Pc.z) + 0.12) Pc.y = groundH(Pc.x, Pc.z) + 0.12;
-  const P2 = E.clone().addScaledVector(tanE, -0.35 * back).addScaledVector(up, 0.08), vArr = 3 * P2.distanceTo(E) * 1.7 / Ts;   // the tip's speed as it meets her (m/s)
+  const Pc = A.clone().addScaledVector(dir, -back).addScaledVector(up, hgt); if (Pc.y < groundH(Pc.x, Pc.z) + 0.12) Pc.y = groundH(Pc.x, Pc.z) + 0.12;
+  const P2 = E.clone().addScaledVector(tanS, -0.35 * back).addScaledVector(up, 0.08), vArr = 3 * P2.distanceTo(E) * 1.7 / Ts;   // the tip's speed as it meets her (m/s)
   const lipO = h.clone().setY(0).sub(PIT.clone().setY(0)).normalize(), lat = new V(-dir.z, 0, dir.x);
-  const PsAt = (gap, sway) => { const p = E.clone().addScaledVector(dir, -gap).addScaledVector(lat, sway); p.y = groundH(p.x, p.z) + 0.1 + 0.08 * Math.abs(Math.sin(t * 3 + v.i)); return p; };
+  const PsAt = (gap, sway) => { const p = A.clone().addScaledVector(dir, -gap).addScaledVector(lat, sway); p.y = groundH(p.x, p.z) + 0.1 + 0.08 * Math.abs(Math.sin(t * 3 + v.i)); return p; };
   const tC = tS - (long ? 0.4 : 0.28);    // the gathering beat: it draws back with its length held
   const em = long ? 0.5 : 0.32, sk0 = t0 + (long ? 0.45 : 0.24), sk1 = t0 + (long ? 0.95 : 0.52), gap0 = long ? 2.3 : 1.5;
   // the length it holds out of its hole while it gathers and strikes (so drawing its tip back bunches it)
@@ -15728,10 +15741,14 @@ function vbDrive(v, t, T) {
     } else {
       // before the strike: it bursts up out of the pit and rears, writhing; slithers after her, low; gathers (rears back, its length held)
       const rear = PIT.clone().addScaledVector(lipO, RIM * 0.55).setY(Math.min(1.05, E.y + 0.9));
-      const e = vbSt((t - t0) / em), seekW = sm(sk0, sk1, t);
+      const e = vbSt((t - t0) / em), seekW = sm(Math.max(sk0, t0 + 0.8 * em), sk1, t);   // (it has reared before it goes for her)
       const P = h.clone().lerp(rear, e).addScaledVector(side, 0.25 * Math.sin(t * 7 + v.i) * e);
       const gap = lerp(gap0, 0.75, sm(sk0 + 0.15, tC, t)), sway = (long ? 0.28 : 0.16) * Math.sin(t * 4.3 + v.i * 2) * (1 - sm(tC - 0.3, tC, t)), Ps = PsAt(gap, sway);
-      P.lerp(Ps, seekW);
+      if (seekW > 0) {   // over the lip to her, not through the funnel wall: along rear -> the lip's top toward her -> Ps
+        const fl = Ps.clone().sub(PIT).setY(0), out2 = fl.length() > RIM - 0.1;
+        if (out2) { const lp = PIT.clone().addScaledVector(fl.normalize(), RIM).setY(LIP_Y0 + LIP_TUBE + 0.25), a = P.distanceTo(lp), b = lp.distanceTo(Ps), d = seekW * (a + b);
+          if (d < a) P.lerp(lp, d / Math.max(1e-4, a)); else P.copy(lp).lerp(Ps, (d - a) / Math.max(1e-4, b)); }
+        else P.lerp(Ps, seekW); }
       outRef = lerp(vbPath(v, P, _vbPath) * 1.16 + 0.05, t < tC ? vbPath(v, Ps, _vbPath) * 1.22 : cockRef, seekW);
       const g = vbSt((t - tC) / (tS - tC)); if (g > 0) P.lerp(Pc, g);
       tip = P;
@@ -15759,22 +15776,23 @@ function vbDrive(v, t, T) {
   for (let k = 0; k <= Math.min(kH + 1, n - 1); k++) { const w = clamp((rootS - R3.s[k]) / (0.5 * R3.rest[Math.max(0, k - 1)] + 1e-4) + (k < kH ? 1 : 0), 0, 1); if (w > 0) { R3.pin[k] = k < kH ? 1 : w; setV(R3.tg, k, bur(k, _vb.a)); } }
   R3.pin[0] = 1;
   // muscle: a slow wave along the free span, stronger while it hunts and as it gathers; calm once it holds
-  R3.wAmp = D.attached ? lerp(18, 4, sm(v.t1, v.t1 + 0.6, t)) : (long ? 26 : 34); if (relT !== null) R3.wAmp = 60 * (1 - ret);
+  // (a force, m/s2: at the wave's ~5.4 rad/s a sway of about a / w^2, so 4.5 is ~15 cm; round 17 a3 had 26-34, ~1 m and 24 m/s mid-span)
+  R3.wAmp = D.attached ? lerp(3, 0.8, sm(v.t1, v.t1 + 0.6, t)) : (long ? 4 : 4.5); if (relT !== null) R3.wAmp = 22 * (1 - ret);
   R3.wPh = t * (relT !== null ? 14 : 5.4) + v.i * 1.7; R3.wK = relT !== null ? 11 : 6.5;
   R3.damp = relT !== null ? 0.982 : VB_DAMP; R3.waveN = relT !== null || D.attached ? NF : n;
   const tipK = n - 1;
-  if (!D.attached) { const gy = vbFloor(tip.x, tip.z) + R3.rr[tipK] + 0.03; if (tip.y < gy) tip.y = gy; R3.pin[tipK] = 1; setV(R3.tg, tipK, tip); D.tip = tip; }
+  if (!D.attached) { const gy = vbFloor(tip.x, tip.z, true) + R3.rr[tipK] + 0.03; if (tip.y < gy) tip.y = gy; R3.pin[tipK] = lerp(0.3, 1, sm(tS - 0.05, tS + 0.5 * Ts, t)); setV(R3.tg, tipK, tip); D.tip = tip; }   // (soft while it hunts: the tip trails its line, the body follows through)
   else {
     for (let k = NF; k < n; k++) { const sig = sigTip - (R3.L - R3.s[k]); if (sig < 0) continue;
       const w = clamp(sig / (0.6 * R3.sc), 0, 1); R3.pin[k] = relT !== null ? (t < relT + (v.tear ? 0.12 : 0.22) ? Math.min(w, 0.6) : 0) : (k === tipK ? 1 : w);
-      helix(sig, k, _vb.b); setV(R3.tg, k, _vb.b); if (relT !== null) R3.skipCap[k] = t < relT + 0.22 ? 1 : 0; }
+      helixT(sig, k, _vb.b); setV(R3.tg, k, _vb.b); if (relT !== null) R3.skipCap[k] = t < relT + 0.22 ? 1 : 0; }
     if (sigTip < 1e-4 && relT === null) { R3.pin[tipK] = 1; setV(R3.tg, tipK, E); }
   }
   if (relT !== null) R3.link[NF - 1] = 0;
-  else if (D.attached) for (let k = NF - 3; k < n; k++) if (R3.pin[k] < 1) R3.skipCap[k] = 1;   // (the junction lies in the coil's dent: it does not snag on her against the wound turns' pins)
+  else if (D.attached) { let kw = NF; while (kw < n - 1 && R3.pin[kw] <= 0) kw++; for (let k = Math.max(NF - 2, kw - 2); k < kw; k++) R3.skipCap[k] = 1; }   // (the two nodes into the first wound turn lie in its dent: they do not snag on her against its pin)
   if (D.attached && (relT === null || t < relT + 0.25)) { const rc = E.distanceTo(F.c.clone().addScaledVector(F.ax, F.ax.dot(E.clone().sub(F.c)))), rrC = R3.rr[n - 1];
     const k = sm(v.t1 + 0.05, v.t1 + 0.4, t) * (1 - loosen) * (1 + 0.35 * taut);
-    D.dent = { c: F.c.clone().addScaledVector(F.ax, 0.012 + C.rise * 0.5 * Math.min(1, sigTip / R3.Lcoil + 0.3)), ax: F.ax.clone(), half: C.rise * 0.5 + 1.2 * rrC,
+    D.dent = { c: F.c.clone().addScaledVector(F.ax, (C.a0 || 0.012) + C.rise * 0.5 * Math.min(1, sigTip / R3.Lcoil + 0.3)), ax: F.ax.clone(), half: C.rise * 0.5 + 1.2 * rrC,
       depth: (v.tgt === "waist" ? 0.016 : 0.011) * k, R: rc + rrC, crease: clamp(k, 0, 1) }; }
   // the analytic shape (a seek): buried nodes on the burrow, the free ones along the path, the wound ones on the coil
   const endP = D.attached ? E : tip; vbPath(v, endP, _vbPath);
@@ -15810,7 +15828,7 @@ function vbWhipDrive(t) {
   for (let k = 0; k <= kH; k++) { R3.pin[k] = 1; setV(R3.tg, k, _vb.a.copy(root).addScaledVector(bdir, sH - R3.s[k])); }
   R3.pin[0] = 1;
   if (wt < 0.46) { R3.pin[n - 1] = 1; setV(R3.tg, n - 1, tip); }
-  R3.wAmp = 30; R3.wPh = t * 6; R3.wK = 7; R3.damp = 0.986; R3.waveN = n; D.kH = kH; D.sH = sH;
+  R3.wAmp = 5; R3.wPh = t * 6; R3.wK = 7; R3.damp = 0.986; R3.waveN = n; D.kH = kH; D.sH = sH;
   const pts = [root.clone(), Pc.clone().lerp(root, 0.3), tip.clone()], sh = resample(pts, n - kH);
   D.shape = []; for (let k = 0; k < n; k++) D.shape.push(k < kH ? _vb.a.copy(root).addScaledVector(bdir, sH - R3.s[k]).clone() : sh[k - kH]);
   return D;
@@ -15851,21 +15869,28 @@ function vbStep(R3, a, caps) {
     if (it % 3 === 2 || it === VB_IT - 1) { for (let k = 0; k < n; k++) if (R3.pin[k] < 1) collidePoint(R3, k, R3.rr[k], caps); vbGround(R3); }
   }
 }
-/* the ground as a height field (the clearing, the lip's roll, the log's top): nodes and the midpoints of their
+/* the ground as a height field (the clearing and the lip's roll): nodes and the midpoints of their
    segments are lifted onto it, never pushed sideways, so a span that crosses the lip rides up over it instead of wedging in the crease
    between the lip and the wall (collidePoint resolves the lip and the wall one at a time); lifted nodes drag on it (friction) */
-function vbFloor(x, z) {   // (the clearing, the lip's roll and the log's top; inside the lip the funnel's steep wall is left to collidePoint's radial rule)
+function vbFloor(x, z, log) {   // (the clearing, the lip's roll (and the log's top for a target); inside the lip the funnel's steep wall is left to collidePoint's radial rule)
   const r = Math.hypot(x - PIT.x, z - PIT.z), dl = r - LIP_R;
   let h = r >= RIM - 0.02 ? 0 : -9; if (Math.abs(dl) < LIP_TUBE) h = Math.max(h, LIP_Y0 + Math.sqrt(LIP_TUBE * LIP_TUBE - dl * dl));
+  if (!log) return h;   // (simulated nodes meet the log as collidePoint's cylinder: its smoothed top as a floor too fights that and shakes them)
   const lt = logTop(x, z); return lt > 0 ? Math.max(h, lt) : h;   // (logTop is 0 off the log, not -inf)
+}
+/* the log's exact top (its drawn cylinder, as collidePoint has it) for a ball of radius rr at (x, z): a node or a segment that is in the
+   log goes up over it, never out through its underside into the ground (dragged across the log, a span tunnelled under it) */
+function vbLogTop(x, z, rr) {
+  const dx = x - LOG.x, dz = z - LOG.z, l = dx * side.x + dz * side.z; if (Math.abs(l) >= LOG_HALF) return -9;
+  const s = dx * away.x + dz * away.z, m = LOG_R + rr; return Math.abs(s) < m ? 0.2 + Math.sqrt(m * m - s * s) : -9;
 }
 function vbGround(R3) {
   const n = R3.n, P = R3.p, O = R3.o, k0 = (R3.kH || 0) + 1;   // (from the hole out: the burrow is under it by design)
-  for (let k = k0; k < n; k++) { if (R3.pin[k] >= 1) continue; const i = k * 3, g = vbFloor(P[i], P[i + 2]) + R3.rr[k] - P[i + 1];
+  for (let k = k0; k < n; k++) { if (R3.pin[k] >= 1) continue; const i = k * 3, g = Math.max(vbFloor(P[i], P[i + 2]) + R3.rr[k], vbLogTop(P[i], P[i + 2], R3.rr[k])) - P[i + 1];
     if (g > 0) { P[i + 1] += g; O[i] = lerp(O[i], P[i], 0.3); O[i + 2] = lerp(O[i + 2], P[i + 2], 0.3); } }
   for (let k = k0; k < n - 1; k++) { if (!R3.link[k]) continue; const wa = R3.pin[k] >= 1 ? 0 : 1, wb = R3.pin[k + 1] >= 1 ? 0 : 1; if (!wa && !wb) continue;
     const i = k * 3, j = i + 3, mx = (P[i] + P[j]) * 0.5, my = (P[i + 1] + P[j + 1]) * 0.5, mz = (P[i + 2] + P[j + 2]) * 0.5;
-    const g = vbFloor(mx, mz) + 0.5 * (R3.rr[k] + R3.rr[k + 1]) - my; if (g <= 0) continue;
+    const rm = 0.5 * (R3.rr[k] + R3.rr[k + 1]), g = Math.max(vbFloor(mx, mz) + rm, vbLogTop(mx, mz, rm)) - my; if (g <= 0) continue;
     const f = g * 2 / (wa + wb); P[i + 1] += f * wa; P[j + 1] += f * wb; }
 }
 function vbOffHer(R3) {
