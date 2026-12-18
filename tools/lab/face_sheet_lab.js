@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Shoot the face lab headless: every (models, ear, face) combination asked for, each expression, at each yaw; then a labelled sheet.
    usage: node tools/lab/face_sheet_lab.js [--html tools/lab/face_lab.html] [--out DIR] [--models detailed,ps1] [--ears A,B,C,D] [--faces 1,2,3,4]
-          [--exprs neutral] [--yaws 0,0.7,1.57] [--hat 0] [--zoom 1] [--size 420x420] [--sheet PATH] [--cols N] [--grid ears|faces|all]
+          [--exprs neutral] [--yaws 0,0.7,1.57] [--shots expr@yaw,...] [--hat 0] [--zoom 1] [--size 420x420] [--sheet PATH] [--cols N] [--grid ears|faces|all]
    Each combination is one page load (the head is built at load). Shots are cropped to the 3D view. Needs python3 + PIL for the sheet.
    --grid ears: the face is fixed (first of --faces), rows = ears; faces: rows = faces with the first ear; all: every pair (default). */
 const { chromium } = require('playwright');
@@ -30,11 +30,12 @@ const L = (s) => String(s).split(',').filter(Boolean);
     await p.waitForFunction(() => window.__lab && window.__lab.ready, null, { timeout: 300000 });
     await p.evaluate(() => { window.__labHold = true; });
     await p.evaluate((z) => window.__lab.zoom(z), +o.zoom);
-    const row = [];
-    for (const x of L(o.exprs)) for (const y of L(o.yaws)) {
+    const row = []; let n = 0;
+    const shots = o.shots ? L(o.shots).map((q) => q.split('@')) : L(o.exprs).flatMap((x) => L(o.yaws).map((y) => [x, y]));
+    for (const [x, y] of shots) {
       await p.evaluate(([x, y]) => { window.__lab.setYaw(y); window.__lab.setExpr(x); window.__lab.draw(); }, [x, +y]);
       await p.waitForTimeout(120);
-      const file = path.join(o.out, `${m}_${e}${f}_${x}_${y}.png`);
+      const file = path.join(o.out, `${m}_${e}${f}_${String(n++).padStart(2, '0')}_${x}_${y}.png`);
       await p.screenshot({ path: file, clip: { x: side, y: 0, width: W, height: H } }); row.push(file);
     }
     rows.push([`${m === 'ps1' ? 'PS1' : 'detailed'}  ear ${e}  face ${f}`, row]);
@@ -42,7 +43,7 @@ const L = (s) => String(s).split(',').filter(Boolean);
   }
   await b.close();
   if (o.sheet) {
-    const cols = +(o.cols || rows[0][1].length), spec = JSON.stringify({ rows, cols, title: o.title, labels: L(o.exprs).flatMap((x) => L(o.yaws).map((y) => `${x} · yaw ${y}`)) });
+    const cols = +(o.cols || rows[0][1].length), spec = JSON.stringify({ rows, cols, title: o.title, labels: o.shots ? L(o.shots).map((q) => q.replace('@', ' · yaw ')) : L(o.exprs).flatMap((x) => L(o.yaws).map((y) => `${x} · yaw ${y}`)) });
     execFileSync('python3', [path.join(__dirname, 'sheet.py'), o.sheet], { input: spec });
     console.log('sheet: ' + o.sheet);
   }

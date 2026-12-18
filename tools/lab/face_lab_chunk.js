@@ -25,7 +25,7 @@ if (window.__LAB) (() => {
     3: ["3  Plucky explorer", "Thick, level, determined brows, freckle-like spots over the nose, tear marks, and a lopsided half-grin at rest: the one who goes into the ruins anyway."],
     4: ["4  Feline muzzle", "A rounder, fuller whisker-pad muzzle with spotted rows, a bigger pink-brown nose, a split upper lip, tear marks from the inner eye and white whiskers: more cat."] };
   const XP = { neutral: ["Neutral", null], curious: ["Curious", { browL: 0.55, browR: 0.3, browKnit: 0.05, lidL: 0.2, lidR: 0.26, pupil: 0.55, earsUp: 1, earsBack: 0, earL: 0.3, earR: -0.1, eyeX: 0.25, eyeY: 0.15, jaw: 0.04, mouthSmile: 0.2, asym: 0.6, cheek: 0.15 }],
-    fear: ["Fear", "terror"], effort: ["Effort", "strain"], scream: ["Scream", "scream"], panic: ["Panic", "panic"], pain: ["Pain", "pain"] };
+    fear: ["Fear", "terror"], effort: ["Effort", { ...window.__face.fExpr("strain"), earsBack: 0.5, earsUp: 0 }], scream: ["Scream", "scream"], panic: ["Panic", "panic"], pain: ["Pain", "pain"] };
   /* the option's resting face (applied under every expression, fading as it gets stronger) */
   const REST = { 1: {}, 2: { browL: 0.34, browR: 0.34, lidL: 0.2, lidR: 0.2, pupil: 0.42 }, 3: { browL: 0.16, browR: 0.34, browKnit: 0.3, mouthSmile: 0.7, asym: 1, cheek: 0.3, lidL: 0.32, lidR: 0.26 }, 4: { browL: 0.3, browR: 0.3 } };
   const base = () => Object.assign({ blink: 0, viseme: "rest", speak: 0, loud: 0, earL: 0, earR: 0 }, window.__face.fExpr("calm" in window.__face.EXPR ? "calm" : "pensive"));

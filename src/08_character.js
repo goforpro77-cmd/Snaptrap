@@ -305,7 +305,7 @@ const PROP = { head: 0.9, torso: 1.06, chestW: 1.03, shoulder: 1.08, arm: 1.035,
 /* round 17 (f17): her ear and face designs. ear A serval / B big-round / C tall tufted / D classic; face 1 classic / 2 scream queen /
    3 plucky explorer / 4 feline muzzle. Classic (D, 1) unless the face lab (tools/lab/face_lab.html: window.__LAB) asks for another. */
 const FOPT = (() => { const o = { ear: "D", face: "1" }; try { const L = window.__LAB; if (L) { if (/^[ABCD]$/.test(L.ear)) o.ear = L.ear; if (/^[1-4]$/.test(L.face)) o.face = L.face; } } catch (e) {} return o; })();
-if (FOPT.face === "2") PROP.eye *= 1.2;                                     // (scream queen: bigger eyes; the lids, gaze and PS1 decals all scale with PROP.eye)
+if (FOPT.face === "2") PROP.eye *= 1.1;                                     // (scream queen: bigger eyes; the lids, gaze and PS1 decals all scale with PROP.eye)
 const BONES = [];
 const mkBone = (parent, x, y, z, name = "") => { const b = new THREE.Bone(); b.name = name; b.position.set(x, y, z); parent.add(b); BONES.push(b); return b; };
 {

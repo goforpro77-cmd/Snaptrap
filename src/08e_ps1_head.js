@@ -91,7 +91,7 @@ if (LOOK.ps1) {
   p1Px("hairTip", (fu, fv, x, y) => { const st = hash(x * 5.1, 65); let c = p1mix(C.hair, C.hairD, 0.5 * (st < 0.33 ? 1 : 0) + 0.45 * sm(0.3, 1, fv)); if (st > 0.75 && fv < 0.4) c = p1mix(c, C.hairL, 0.6); return p1mul(c, 0.95 + 0.08 * p1n(x, y, 66)); });
   /* ears: inside pale with white tufts and an orange rim; the back black with the serval's white bar and an orange base */
   if (FOPT.ear !== "D") p1Px("earIn", (fu, fv, x, y) => { const k = Math.abs(fu - 0.5) * 2, v = 1 - fv, edge = earW(EARO, Math.min(0.985, v)) * 1.05 / (EARO.W * 1.05);   // (round 17: the round ear's inside, edged along its own outline)
-    if (k > edge - 0.2 || v > 0.9) return p1mul(v > 0.62 ? C.ink : C.fur, v > 0.62 ? 1.4 : 0.96 + 0.08 * p1n(x, y, 67));
+    if (k > edge - 0.2 || v > 0.9) return k > edge - 0.08 || v > 0.7 ? p1mul(C.ink, 1.4) : p1mul(p1h(0x9a6a3e), 0.96 + 0.08 * p1n(x, y, 67));   // a matte tawny rim, dark at the edge
     let c = p1mix(p1h(0xf6e4d6), p1h(0xffc0a0), 0.5 * sm(edge - 0.45, edge - 0.2, k)); if (v < 0.5 && (((x * 5 + y * 3) % 11 === 0) || k < 0.16 + 0.24 * (0.5 - v))) c = p1h(0xffffff); if (v < 0.1) c = p1mul(c, 0.8); return c; });
   else p1Px("earIn", (fu, fv, x, y) => { const k = Math.abs(fu - 0.5) * 2, wEdge = fv * 0.9 + 0.12; if (fv < 0.12) return p1mul(C.spot, 0.8);
     if (k > wEdge - 0.26) return p1mul(fv < 0.45 ? C.spot : C.fur, 0.96 + 0.08 * p1n(x, y, 67));

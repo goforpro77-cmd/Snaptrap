@@ -10,7 +10,8 @@ const muzW = (x, y, z) => Math.exp(-((y + 0.37) ** 2) / (FEL ? 0.058 : 0.05) - (
 const EARD = {
   A: { pos: [0.5, 0.82, -0.06], rot: [-0.05, 0.22, -0.18], H: 0.185, W: 0.066, vc: 0.28, base: 0.96, th: 0.0065, cup: 1.35, inner: 0.8, bar: [0.4, 0.58], tufts: 1 },
   B: { pos: [0.56, 0.74, -0.04], rot: [-0.04, 0.3, -0.34], H: 0.15, W: 0.07, vc: 0.46, base: 0.82, th: 0.0075, cup: 1.6, inner: 0.78, bar: [0.42, 0.66], tufts: 0.7, spot: 1 },
-  C: { pos: [0.52, 0.8, -0.07], rot: [-0.06, 0.24, -0.17], H: 0.2, W: 0.058, vc: 0.34, base: 0.94, th: 0.006, cup: 1.3, inner: 0.82, bar: [0.38, 0.54], tufts: 1.7, wisp: 1 },
+  C: { pos: [0.44, 0.86, -0.04], rot: [-0.04, 0.2, -0.21], H: 0.17, W: 0.064, vc: 0.3, base: 0.97, th: 0.0065, cup: 1.75, inner: 0.8, bar: [0.36, 0.54], tufts: 1.5, wisp: 1,   // (r17 v2: broad as a serval's, 75 % of its height, high and close)
+       pose: { back: 1.25, out: 0.4, twist: 1.0, fwd: 0.3 } },
   D: { pos: [0.58, 0.74, -0.1], rot: [-0.08, 0.32, -0.2] } };
 const EARO = EARD[FOPT.ear] || EARD.D;
 const earW = (o, v) => o.W * (v < o.vc ? lerp(o.base, 1, Math.sin(Math.PI / 2 * v / o.vc)) : Math.sqrt(Math.max(0, 1 - ((v - o.vc) / (1 - o.vc)) ** 2)));   // the outline: broad base, oval top
@@ -179,7 +180,7 @@ if (!LOOK.ps1) {
       for (let k = 0; k < ip.count; k++) { const r = Math.hypot(ip.getX(k), ip.getZ(k)), up = 0.82 + 0.18 * sm(0.9, -0.2, -ip.getZ(k)), ray = 0.93 + 0.07 * Math.sin(Math.atan2(ip.getZ(k), ip.getX(k)) * 14);
         const c = r < 0.62 ? cMixc([1.0, 0.66, 0.1], [0.86, 0.42, 0.05], r / 0.62) : cMixc([0.86, 0.42, 0.05], [0.16, 0.07, 0.02], sm(0.62, 0.97, r)); ic.push(c[0] * up * ray, c[1] * up * ray, c[2] * up * ray); }
       ig.setAttribute("color", new THREE.Float32BufferAttribute(ic, 3));
-      addGeo("skin", "fluff", ig, new THREE.Matrix4().multiplyMatrices(gz.matrixWorld, M4(0, 0, 0, Math.PI / 2, 0, 0, 0.0178 * PROP.eye * (FOPT.face === "2" ? 1.08 : 1), 0.0022, 0.0186 * PROP.eye * (FOPT.face === "2" ? 1.08 : 1))), [[gz, 1]]); }
+      addGeo("skin", "fluff", ig, new THREE.Matrix4().multiplyMatrices(gz.matrixWorld, M4(0, 0, 0, Math.PI / 2, 0, 0, 0.0178 * PROP.eye * (FOPT.face === "2" ? 1.04 : 1), 0.0022, 0.0186 * PROP.eye * (FOPT.face === "2" ? 1.04 : 1))), [[gz, 1]]); }
     addGeo("skin", "dark", new THREE.SphereGeometry(1, 14, 8), new THREE.Matrix4().multiplyMatrices(pu.matrixWorld, M4(0, 0, 0, 0, 0, 0, 0.0056 * PROP.eye, 0.0098 * PROP.eye, 0.0017)), [[pu, 1]], { col: hexRGB(0x080404) });
     { const g = FOPT.face === "2" ? 1.35 : 1; addGeo("skin", "glint", new THREE.SphereGeometry(1, 8, 6), EM(-s * 0.006 * g, 0.0065 * g, 0.0046, 0.0032 * g, 0.0032 * g, 0.001), [[R.head, 1]]); }
     addGeo("skin", "glint", new THREE.SphereGeometry(1, 6, 4), EM(s * 0.005, -0.005, 0.0044, 0.0015, 0.0015, 0.0008), [[R.head, 1]]);
@@ -244,12 +245,13 @@ if (!LOOK.ps1) {
         cols.push(...(colf ? colf(x, v, z > -0.2) : [1, 1, 1])); } }
     for (let i = 0; i < NV; i++) for (let j = 0; j < NA; j++) { const a0 = i * NA + j, a1 = i * NA + (j + 1) % NA, b0 = a0 + NA, b1 = a1 + NA; idx.push(a0, b0, a1, a1, b0, b1); }
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
-  const BLK = hexRGB(0x17100b), WH = hexRGB(0xf6f0e4), TAWNY = FUR_O, RIMD = hexRGB(0x3a2416);
+  const BLK = hexRGB(0x17100b), WH = hexRGB(0xf6f0e4), TAWNY = FUR_O, RIMD = hexRGB(0x2e1c10), MATTE = hexRGB(0xa87648);   // (the rim: muted tawny fur, a dark edge; not the bright orange)
   const earPaint = (o) => (x, v, front) => {
     if (!front) { if (v < 0.1) return TAWNY; const bar = o.spot ? Math.hypot(x / 0.55, (v - (o.bar[0] + o.bar[1]) / 2) / ((o.bar[1] - o.bar[0]) / 2)) < 1 : v > o.bar[0] && v < o.bar[1] - 0.06 * x * x && Math.abs(x) < 0.85;
       return bar ? WH : v < 0.16 ? cMixc(TAWNY, BLK, (v - 0.1) / 0.06) : BLK; }
-    if (Math.abs(x) > 0.72) return v > 0.62 ? RIMD : cMixc(TAWNY, RIMD, sm(0.3, 0.62, v));     // the front rim: tawny, dark toward the tip
-    return v > 0.9 ? RIMD : TAWNY; };
+    if (Math.abs(x) > 0.86) return RIMD;                                                     // the front rim: a dark edge,
+    if (Math.abs(x) > 0.6) return cMixc(MATTE, RIMD, sm(0.45, 0.85, v));                     // matte tawny fur inside it, darker toward the tip
+    return v > 0.9 ? RIMD : MATTE; };
   for (const s of [-1, 1]) {
     const O = EARO, bp = hpt(s * O.pos[0], O.pos[1], O.pos[2], -0.014), e = mkBone(R.head, 0, 0, 0, "ear"); e.position.copy(bp.clone().sub(bpos(R.head))); e.userData.s = s; R.ears.push(e);
     char.updateMatrixWorld(true);

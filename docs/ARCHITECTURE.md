@@ -1946,6 +1946,12 @@ tiles. The ear bones move with the design (the springs in 11a, `BP.wp` and the c
 when a design goes into the film). Faces: 2 scales `PROP.eye` by 1.2 and adds lashes, a bigger iris and catchlight, high arched brows;
 3 thick level brows, freckles, a lopsided resting half-grin (a resting FACE bias, in the lab only so far); 4 a fuller muzzle with whisker
 pads, a bigger pink-brown nose and whiskers; 2-4 paint the serval's tear marks.
+Revision 2 (the user's pick, C + 2, still lab-only): ear C is broader (half-width 0.064 at H 0.17, base width ~75 % of the height),
+set higher and closer, cupped more, with a matte tawny rim and a dark edge; designs with an `EARD[..].pose` ({ back, out, twist, fwd })
+are posed by their own rule in 11c `faceStep`: fear swings them back, out and twisted so the black backs face out (pinned "airplane"
+ears, mostly hidden from the front), alert / curious tips them forward. The film's fear and effort both carry earsBack ~0.9-1: when C
+goes in, the effort expressions (strain, gritted, crushed, pain...) want earsBack ~0.5 (the lab does that for "effort"). Face 2's eyes
+are PROP.eye x1.1 (was 1.2) with the iris x1.04, so she reads adult.
 The lab: `python3 tools/lab/build_face_lab.py` builds `tools/lab/face_lab.html` (the film's chunks + `tools/lab/face_lab_chunk.js`: a
 studio scene, turntable, option and expression buttons; options reload the page with URL parameters). `node tools/lab/face_sheet_lab.js`
 shoots it headless (see its header). Known: on the PS1 set the bold stomach's tentacle material (12d2 `BS_TENT`) fails to compile its
