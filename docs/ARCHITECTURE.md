@@ -1949,3 +1949,10 @@ Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s ov
 * **Tools.** vine_check.js (new: stretch / arc / accel / slide in the gripped bone's frame / her / ground / pops per vine), `--vines` in
   vine_check, motion_sheets (+ `--aim`), clip_all; env `SNAPTRAP_VINES` in seek_test. Debug: `window.__anim.vineRope(i)` (13_vines; the rope each feeler draws, bold or classic) and `__st.dbg.world.vines`.
 * Measurements and open items: docs/analysis/r17_vines.md.
+* **Round 2 (t17v b).** In the applyPose post-pass after `vbPull`: `vbLegGap` (shins parted at the knees while the right ankle is held,
+  so the left shin clears its coil) and `vbTailTuck` (tail root swung toward her legs while the waist is held); both use `vbHeldW` (the
+  hold's eased weight) and `vbSwing`. Wound-turn targets (`helixT`) are lifted onto the lip's roll and kept inside the funnel's wall; the
+  coil's angle table uses each turn's own gap (`gapS`, from the wrap's progress `sigTip0`, now computed before it). Wound turns skip the
+  gripped limb's capsules but collide with the rest of her (`rope.capsX`, rebuilt per frame); the distance pass alternates direction;
+  `rope.dK / dD` damp the links behind the tip on the landing. The whip rises over `WR` 0.4 s, settles damped and reels in over 0.86 s.
+  vine_check rows carry `strK` / `strPin` (which link stretched, and its pins).

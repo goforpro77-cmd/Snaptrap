@@ -15826,10 +15826,10 @@ function vbDrive(v, t, T) {
     for (let k = NF; k < n; k++) { const sig = sigTip - (R3.L - R3.s[k]); if (sig < 0) continue;
       // (round 17 b: on the landing 2.5 coil steps (was 0.6): a turn takes hold as its free neighbours arrive, not at once 0.3 m ahead of them;
       //  back to 0.6 once it has landed, or the turns nearest the entry stay half held for good and stretch against each haul)
-      const w = clamp(sig / (lerp(2.5, 0.6, sm(v.t1 + 0.15, v.t1 + 0.45, t)) * R3.sc), 0, 1); R3.pin[k] = relT !== null ? (t < relT + (v.tear ? 0.12 : 0.22) ? Math.min(w, 0.6) : 0) : (k === tipK ? 1 : w);
-      helixT(sig, k, _vb.b); setV(R3.tg, k, _vb.b); R3.skipCap[k] = relT !== null ? (t < relT + 0.22 ? 1 : 0) : 1; }   // (round 17 b: a wound turn lies in its dent: it keeps off the rest of her (capsX) but not the limb it grips (a half-held turn was pushed out of it against its held neighbours, 200 %))
+      const w = clamp(sig / (lerp(2.5, 0.6, sm(v.t1 + 0.15, v.t1 + 0.45, t)) * R3.sc), 0, 1); R3.pin[k] = relT !== null ? Math.min(w, 0.6) * (1 - sm(relT + (v.tear ? 0.06 : 0.14), relT + (v.tear ? 0.18 : 0.26), t)) : (k === tipK ? 1 : w);   // (round 17 b: the cut coil lets go over 0.12 s, not in one frame (14.82, 17.85: 116-135 %))
+      helixT(sig, k, _vb.b); setV(R3.tg, k, _vb.b); R3.skipCap[k] = relT !== null ? (t < relT + 0.4 ? 1 : 0) : 1; }   // (round 17 b: a wound turn lies in its dent: it keeps off the rest of her (capsX) but not the limb it grips (a half-held turn was pushed out of it against its held neighbours, 200 %))
     if (sigTip < 1e-4 && relT === null) { R3.pin[tipK] = 1; setV(R3.tg, tipK, E); }
-    if (relT !== null && t < relT + 0.22) for (let k = NF; k < n; k++) R3.skipCap[k] = 1;   // (the whole severed coil, its loose end too, lies in its dent while it lets go (17.89: the bite's loose end snagged on her, 330 %))
+    if (relT !== null && t < relT + 0.4) for (let k = NF; k < n; k++) R3.skipCap[k] = 1;   // (the whole severed coil, its loose end too, lies in its dent while it lets go (17.89: the bite's loose end snagged on her, 330 %))
   }
   if (relT !== null) R3.link[NF - 1] = 0;
   else if (D.attached) { let kw = NF; while (kw < n - 1 && R3.pin[kw] <= 0) kw++; for (let k = Math.max(NF - 2, kw - 2); k < kw; k++) R3.skipCap[k] = 1; }   // (the two nodes into the first wound turn lie in its dent: they do not snag on her against its pin)
