@@ -10,6 +10,8 @@
             a hit-stop's tiny scene dt does not inflate it)
    Faces with no area to show a crease (< 0.2 cm^2, or slivers: 2 area / longest edge^2 < 0.03, e.g. the stomach's pole, the neck's
    rows sewn onto one ring) are left out of the dihedral.
+   'thrA' / 'carA' (round 17b, pleat-aware): the purse-string rims redrawn each frame with their pleats at 0 and measured again: the
+   ACCIDENTAL crease (what is not the deliberate pleats); 'edge p99' is the 99th-percentile edge angle within a frame.
    'stoB' is the stomach without its neck (the rows drawn up onto the gullet's mouth, lat > 0.85).
    Each with its place: the mesh, and on the gullet the metres down the tube (s), where that is from her hips (rel = s - herM: + ahead of
    her, - behind), the ring row and bearing (deg); on the stomach the row (latitude) and column; and how far from her (bodySD, m).
@@ -29,7 +31,7 @@ const PAGE = `(() => {
   // round 10: with "Walls: GPU" live, the gullet is the GPU wall read back (dbg.gpuWall.read(): its solved grid as a mesh-like object)
   const GPUW = { visible: true, parent: true, geometry: null, matrixWorld: new D.THREE.Matrix4(), updateMatrixWorld() {} };
   const gulM = () => { const G = D.gpuWall; if (G && G.GPW.live) { const r = G.read(); if (r) { GPUW.geometry = r.geometry; return GPUW; } } return D.gullet; };
-  const list = () => { const L = [['gul', gulM()], ['sto', D.stomach]]; const S = window.__sph; if (S && S.thr.collar) L.push(...['thr', 'car'].map((k) => [k, S[k].collar.bulb ? S[k].collar.bulb.mesh : S[k].collar.mesh]));   // (round 8: the bulbs where they are drawn)
+  const list = () => { const L = [['gul', gulM()], ['sto', D.stomach]]; const S = window.__sph; if (S && S.thr.collar) L.push(...['thr', 'car'].map((k) => [k, S[k].collar.ps ? S[k].collar.ps.mesh : S[k].collar.bulb ? S[k].collar.bulb.mesh : S[k].collar.mesh]));   // (round 17: the purse-string where it is drawn)   // (round 8: the bulbs where they are drawn)
     const sl = D.gut.slv && D.gut.slv.slvMesh; if (sl && sl.isMesh) L.push(['slv', sl]); const sh = D.gut.slv && D.gut.slv.slvShell; if (sh && sh.isMesh) L.push(['shl', sh]); return L; };   // (shl: the sleeve's outer side; the gullet's quads under it are degenerate, so no area: left out)
   const topo = new Map(), hist = new Map();
   function world(mesh, out) { mesh.updateMatrixWorld(true); const A = mesh.geometry.attributes.position.array, M = mesh.matrixWorld.elements; if (!out || out.length !== A.length) out = new Float32Array(A.length);
@@ -87,6 +89,18 @@ const PAGE = `(() => {
       out.w[name] = r;
       if (deB >= 0) out.w.stoB = { dih: +dmB.toFixed(1), dihF: +dmB.toFixed(1), d99: 0, lapN: 0, kap: 0, acc: null, dAt: where(name, mesh, rep[EF[deB]], W, t) };
       const spare = h.p2; hist.set(name, { p2: h.p1, p1: W, dt1: dt, spare: spare && spare.length === W.length ? spare : null });
+      // round 17b, pleat-aware: the purse-string redrawn with its pleats at 0 (window.__sph.psRedo) and measured again: what crease is left
+      // is ACCIDENTAL (her outline, the guard, the release, the lens iris); the as-drawn 'thr'/'car' less this is the deliberate pleats
+      const SP = window.__sph; if ((name === 'thr' || name === 'car') && SP && SP.psRedo && SP.psRedo(name, 0)) {
+        const W2 = world(mesh, null); let m2 = -1, e2 = -1, mF = -1, eF = -1; const l2 = [];
+        for (let f = 0, q = 0; f < I.length; f += 3, q++) { const i0 = I[f] * 3, i1 = I[f + 1] * 3, i2 = I[f + 2] * 3, ux = W2[i1] - W2[i0], uy = W2[i1 + 1] - W2[i0 + 1], uz = W2[i1 + 2] - W2[i0 + 2], vx = W2[i2] - W2[i0], vy = W2[i2 + 1] - W2[i0 + 1], vz = W2[i2 + 2] - W2[i0 + 2];
+          const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz); FA[q] = l * 0.5; FQ[q] = l / Math.max(1e-12, ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, (vx - ux) ** 2 + (vy - uy) ** 2 + (vz - uz) ** 2); const il = l > 1e-12 ? 1 / l : 0; FN[f] = nx * il; FN[f + 1] = ny * il; FN[f + 2] = nz * il; }
+        for (let e = 0; e < EF.length; e += 4) { const f1 = EF[e + 2], f2 = EF[e + 3]; if (FA[f1] < 2e-5 || FA[f2] < 2e-5 || FQ[f1] < 0.03 || FQ[f2] < 0.03) continue;
+          const c = FN[f1 * 3] * FN[f2 * 3] + FN[f1 * 3 + 1] * FN[f2 * 3 + 1] + FN[f1 * 3 + 2] * FN[f2 * 3 + 2], ang = Math.acos(Math.max(-1, Math.min(1, c))) * 57.29578; l2.push(ang);
+          if (ang > m2) { m2 = ang; e2 = e; } const v0 = rep[EF[e]] * 3; if (ang > mF && sd(W2[v0], W2[v0 + 1], W2[v0 + 2]) > near) { mF = ang; eF = e; } }
+        l2.sort((x, y) => x - y); SP.psRedo(name, 1);
+        out.w[name + 'A'] = { dih: +m2.toFixed(1), dihF: +mF.toFixed(1), d99: +(l2[Math.floor(l2.length * 0.99)] || 0).toFixed(1), lapN: 0, kap: 0, acc: null, dAt: e2 >= 0 ? where(name, mesh, rep[EF[e2]], W2, t) : null, dFAt: eF >= 0 ? where(name, mesh, rep[EF[eF]], W2, t) : null };
+        out.w[name].dPl = +(m2 >= 0 ? out.w[name].dih - m2 : 0).toFixed(1); }
     }
     return out; } };
 })();`;
@@ -147,12 +161,12 @@ const outCam = `(() => {   // a lens outside the tube / chamber, beside her, loo
   if (opt.json) fs.writeFileSync(opt.json, JSON.stringify(all));
 })();
 function report(view, rows) {
-  const thr = +opt.thr, top = +opt.top, names = ['gul', 'thr', 'car', 'sto', 'stoB', 'slv'];
+  const thr = +opt.thr, top = +opt.top, names = ['gul', 'thr', 'thrA', 'car', 'carA', 'sto', 'stoB', 'slv'];
   const pct = (A, q) => { const B = A.slice().sort((x, y) => x - y); return B.length ? B[Math.min(B.length - 1, Math.floor(B.length * q))] : NaN; };
   console.log(`wave_check (${opt.models || 'detailed'}, ${view}, ${opt.fps} Hz, speed ${opt.speed}) ${opt.t0}..${opt.t1}: ${rows.length} frames`);
   for (const nm of names) { const R = rows.filter((r) => r.w[nm]); if (!R.length) continue;
     const S = (k) => { const A = R.map((r) => r.w[nm][k]).filter((x) => x !== null && x !== undefined); return `max ${Math.max(...A).toFixed(1)} p99 ${pct(A, 0.99).toFixed(1)} p95 ${pct(A, 0.95).toFixed(1)} med ${pct(A, 0.5).toFixed(1)}`; };
-    console.log(`  ${nm} (${R.length} frames)  dihedral ${S('dih')} deg | off her ${S('dihF')} | lapN ${S('lapN')} mm | kappa ${S('kap')} 1/m | acc ${S('acc')} m/s2`);
+    console.log(`  ${nm} (${R.length} frames)  dihedral ${S('dih')} deg | edge p99 ${S('d99')} | off her ${S('dihF')} | lapN ${S('lapN')} mm | kappa ${S('kap')} 1/m | acc ${S('acc')} m/s2`);
     const over = R.filter((r) => r.w[nm].dih > thr); console.log(`     frames with dihedral > ${thr}: ${over.length}${over.length ? ' (' + over.slice(0, 40).map((r) => r.t.toFixed(3)).join(' ') + (over.length > 40 ? ' ...' : '') + ')' : ''}`);
     const worst = R.slice().sort((x, y) => y.w[nm].dih - x.w[nm].dih).slice(0, top);
     for (const r of worst) { const w = r.w[nm]; console.log(`     t ${r.t.toFixed(3)} her ${r.m.toFixed(2)} m  dih ${w.dih} @ ${JSON.stringify(w.dAt)}  offher ${w.dihF} @ ${JSON.stringify(w.dFAt)}  lapN ${w.lapN} kap ${w.kap}  acc ${w.acc} @ ${JSON.stringify(w.aAt)}`); }

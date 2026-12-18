@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sphincter lab</title>
+<style>
+  :root { --bg: #140c0d; --fg: #eadcd8; --dim: #a48f8b; --acc: #e0796a; --panel: #21151699; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 13px/1.35 system-ui, sans-serif; overflow: hidden; }
+  #bar { position: fixed; left: 0; right: 0; top: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 6px 10px; background: #1b1112; border-bottom: 1px solid #3a2627; z-index: 2; }
+  #bar label { display: flex; gap: 4px; align-items: center; color: var(--dim); }
+  #bar button, #bar select { background: #2c1c1d; color: var(--fg); border: 1px solid #5a3a3a; border-radius: 4px; padding: 3px 8px; font: inherit; cursor: pointer; }
+  #bar button.on { background: #6a2a28; border-color: var(--acc); }
+  #t { width: min(340px, 40vw); }
+  #tv { font-variant-numeric: tabular-nums; min-width: 4.5em; }
+  #view { position: fixed; left: 0; right: 0; bottom: 0; }
+  canvas#gl { display: block; width: 100%; height: 100%; }
+  .lab { position: absolute; pointer-events: none; padding: 4px 7px; font-size: 12px; background: var(--panel); border-radius: 3px; white-space: pre; font-variant-numeric: tabular-nums; }
+  .lab b { color: var(--acc); }
+  canvas.slice { position: absolute; pointer-events: none; border: 1px solid #5a3a3a55; border-radius: 3px; background: #0d0808cc; }
+  #out { position: fixed; right: 8px; bottom: 8px; max-width: min(760px, 94vw); max-height: 45vh; overflow: auto; background: #1b1112ee; border: 1px solid #5a3a3a; border-radius: 4px; padding: 8px; white-space: pre; font: 12px/1.35 ui-monospace, monospace; display: none; z-index: 3; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.THREE || document.write('<script src="../vendor/three-r128.min.js"><\/script>');</script>
+</head><body>
+<div id="bar">
+  <b>Sphincter lab</b>
+  <label>ring <select id="scn"><option value="throat">throat collar (under the chest)</option><option value="cardia">cardia (round the waist)</option></select></label>
+  <button id="play" class="on">pause</button>
+  <label>t <input id="t" type="range" min="0" max="10" step="0.0333"><span id="tv"></span></label>
+  <label>speed <select id="spd"><option>0.25</option><option>0.5</option><option selected>1</option></select></label>
+  <button id="sec">cross-section</button>
+  <button id="one">one / all</button>
+  <button id="meas">measure</button>
+  <button id="sheet">sheet</button>
+</div>
+<div id="view"><canvas id="gl"></canvas></div>
+<pre id="out"></pre>
+<script>
+/* Sphincter lab (round 17, sph17). A stand-in body (capsules, roughly her proportions, arms up) is pushed feet first through a
+   sphincter on a loop. Everything is a pure function of t (as in the film), so the measurements, the slider and play agree.
+   One shared contact operator, four mesh designs:
+     the BAND: at each height near the ring, her cross-section (rays in from the wall to her surface, every 5 deg), its convex hull
+       (a stretched muscle bridges her concavities, never traces into them), squeezed by the uniform squash; any vertex of a design
+       whose radius would go inside the band is laid ON it with a soft max (contact 2-6 mm, no corner as it meets her).
+     1 purse-string: one thick round muscle rim with radial pleats gathered as the drawstring closes; the pleats spiral as it wrings.
+     2 iris: seven fleshy petals rooted round the wall, overlapping like an iris (each over the next), curling and rolling over each
+       other as it closes.
+     3 lobe ring (film's current design, improved): a collar with twelve fat bulbs on its lip, the lip now laid on the band (the film's
+       lip is a raised low-order fit that only ever opens: it floats 5 cm off her).
+     4 two-stage: a thick muscle ring plus an inner mucosa sleeve that draws in round her above and below the ring and clings.
+   Measured per frame at 30 fps (button "measure", or window.__lab.measure(scn)):
+     sector gaps: 12 sectors round the ring; per sector the nearest drawn vertex (|y| < 10 cm) to her surface: nearest / median
+     wrap: share of 72 bearings whose nearest vertex is within 4 cm (wrap4) / 1.5 cm (wrap15) of her
+     dwrap: the largest change of wrap4 between consecutive 1/30 s frames (target <= 8 points)
+     crease: the largest angle between neighbouring faces (deg), p95 over frames; acc: vertex acceleration (m/s^2) per-frame max, p99 */
+'use strict';
+const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, f) => a + (b - a) * f;
+const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const smax = (a, b, k) => 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + k * k));   // soft max: >= max(a, b), + k/2 where they meet
+const LOOP = 10, RW = 0.40, R0 = 0.33, RMIN = 0.012, HS = 0.17, MARG = 0.002, SOFT = 0.008;   // tube radius, open lip, shut lip, half-height on the wall, contact margin, contact softness
+const NA = 72, BY0 = -0.30, BDY = 0.025, BNY = 25;                                         // band: bearings, rows from BY0 every BDY
+
+/* ---------------- the stand-in body (her local frame: feet at y 0, up +y, facing +z) ---------------- */
+const CAPS = [   // [ax, ay, az, bx, by, bz, r, core]   core: torso, head, legs (the ring closes round these; arms only bulge it)
+  [-0.075, 0.98, 0, 0.075, 0.98, 0, 0.135, 1],     // hips
+  [0, 1.02, 0.0, 0, 1.18, 0.0, 0.118, 1],          // belly
+  [-0.06, 1.30, 0.01, 0.06, 1.30, 0.01, 0.125, 1], // chest
+  [0, 1.20, -0.01, 0, 1.40, -0.01, 0.11, 1],       // ribs / back
+  [0, 1.44, 0, 0, 1.52, 0.01, 0.048, 1],           // neck
+  [0, 1.57, 0.01, 0, 1.65, 0.02, 0.092, 1],        // head
+  [-0.09, 0.95, 0, -0.1, 0.52, 0.01, 0.072, 1], [0.09, 0.95, 0, 0.1, 0.52, 0.01, 0.072, 1],   // thighs (posed)
+  [-0.1, 0.52, 0.01, -0.1, 0.09, -0.01, 0.05, 1], [0.1, 0.52, 0.01, 0.1, 0.09, -0.01, 0.05, 1], // shins (posed)
+  [-0.1, 0.06, 0.0, -0.1, 0.05, 0.12, 0.04, 1], [0.1, 0.06, 0.0, 0.1, 0.05, 0.12, 0.04, 1],     // feet (posed)
+  [-0.19, 1.42, 0, -0.21, 1.70, 0, 0.046, 0], [0.19, 1.42, 0, 0.21, 1.70, 0, 0.046, 0],         // upper arms (posed)
+  [-0.21, 1.70, 0, -0.19, 1.97, 0.02, 0.04, 0], [0.21, 1.70, 0, 0.19, 1.97, 0.02, 0.04, 0],     // forearms (posed)
+  [-0.19, 1.99, 0.02, -0.19, 2.06, 0.03, 0.042, 0], [0.19, 1.99, 0.02, 0.19, 2.06, 0.03, 0.042, 0], // hands (posed)
+];
+const NC = CAPS.length, CA = new Float64Array(NC * 3), CB = new Float64Array(NC * 3), CR = new Float64Array(NC);
+/* her pose at t: limbs flail (arms claw above, legs kick below), the whole body turns with the ring's twist and sinks to the ring */
+const POSE = { off: 0, tw: 0, sq: 0, cx: 0, cz: 0 };
+function rotX(p, o, a) { const y = p[1] - o[1], z = p[2] - o[2], c = Math.cos(a), s = Math.sin(a); p[1] = o[1] + c * y - s * z; p[2] = o[2] + s * y + c * z; }
+function rotZ(p, o, a) { const x = p[0] - o[0], y = p[1] - o[1], c = Math.cos(a), s = Math.sin(a); p[0] = o[0] + c * x - s * y; p[1] = o[1] + s * x + c * y; }
+function poseBody(t, st) {
+  const pa = [], pb = [];
+  for (let i = 0; i < NC; i++) { pa.push(CAPS[i].slice(0, 3)); pb.push(CAPS[i].slice(3, 6)); CR[i] = CAPS[i][6]; }
+  const fl = st.flail, kick = st.kick;
+  for (const sd of [-1, 1]) {                                   // arms: claw up and over, out of phase
+    const ph = t * 5.1 + (sd > 0 ? 0 : 2.1), sh = [0.19 * sd, 1.42, 0], ang = fl * (0.22 * Math.sin(ph) + 0.12 * Math.sin(2.3 * ph + 1)), fw = fl * 0.35 * Math.sin(ph + 0.9);
+    const iu = sd < 0 ? 12 : 13, ifo = iu + 2, ih = iu + 4;
+    for (const i of [iu, ifo, ih]) { rotZ(pa[i], sh, -sd * ang); rotZ(pb[i], sh, -sd * ang); rotX(pa[i], sh, fw); rotX(pb[i], sh, fw); }
+    const el = pb[iu].slice(), bend = fl * 0.5 * (0.5 + 0.5 * Math.sin(ph * 1.7 + 0.4));
+    for (const i of [ifo, ih]) { rotX(pa[i], el, -bend); rotX(pb[i], el, -bend); }
+  }
+  for (const sd of [-1, 1]) {                                   // legs: kick from the hip, knee bends
+    const ph = t * 4.3 + (sd > 0 ? 1.4 : 0), hip = [0.09 * sd, 0.95, 0], a = kick * (0.17 * Math.sin(ph) + 0.05 * Math.sin(2.7 * ph));
+    const it = sd < 0 ? 6 : 7, is = it + 2, ifo = it + 4;
+    for (const i of [it, is, ifo]) { rotX(pa[i], hip, a); rotX(pb[i], hip, a); }
+    const kn = pb[it].slice(), kb = kick * 0.38 * (0.5 + 0.5 * Math.sin(ph - 1.2));
+    for (const i of [is, ifo]) { rotX(pa[i], kn, kb); rotX(pb[i], kn, kb); }
+  }
+  const c = Math.cos(st.btw), s = Math.sin(st.btw);             // turned with the ring's twist, then sunk so the ring plane (y 0) is at her height st.off
+  for (let i = 0; i < NC; i++) for (const [P, A] of [[pa[i], CA], [pb[i], CB]]) { const x = P[0], z = P[2];
+    A[i * 3] = c * x + s * z; A[i * 3 + 1] = P[1] - st.off; A[i * 3 + 2] = -s * x + c * z; }
+  POSE.off = st.off; POSE.sq = st.sq;
+}
+/* the uniform squash: her whole cross-section scaled about her axis by sqAt(y) near the ring plane (her pressed waist) */
+const SQ_W = 0.11;
+const sqAt = (y) => 1 - POSE.sq * Math.exp(-(y / SQ_W) * (y / SQ_W));
+function capD(i, x, y, z) { const o = i * 3, ax = CA[o], ay = CA[o + 1], az = CA[o + 2], dx = CB[o] - ax, dy = CB[o + 1] - ay, dz = CB[o + 2] - az;
+  const L = dx * dx + dy * dy + dz * dz, h = L > 0 ? clamp(((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / L, 0, 1) : 0;
+  return Math.hypot(x - ax - dx * h, y - ay - dy * h, z - az - dz * h) - CR[i]; }
+/* her signed distance (squashed): the query mapped back through the squash, the distance scaled by it */
+function bodySD(x, y, z, coreOnly) { const s = sqAt(y), xs = x / s, zs = z / s; let m = 1e9;
+  for (let i = 0; i < NC; i++) { if (coreOnly && !CAPS[i][7]) continue; const d = capD(i, xs, y, zs); if (d < m) m = d; } return m * s; }
+
+/* ---------------- the band: her hull at each height near the ring ---------------- */
+const BAND = new Float32Array(BNY * NA), RC = new Float32Array(NA), HX = [], HZ = [];
+function rayIn(ca, sa, y) { let r = RW; for (let k = 0; k < 40 && r > 0; k++) { const d = bodySD(ca * r, y, sa * r, false); if (d < 0.0015) return r; r -= Math.max(d, 0.002); } return 0; }
+function hullRow(row, y) {
+  const pts = []; for (let a = 0; a < NA; a++) { const az = a / NA * TAU, r = RC[a] = rayIn(Math.cos(az), Math.sin(az), y); if (r > 0) pts.push([Math.cos(az) * r, Math.sin(az) * r]); }
+  const B = BAND.subarray(row * NA, row * NA + NA); if (pts.length < 3) { B.fill(0); return; }
+  pts.sort((p, q) => p[0] - q[0] || p[1] - q[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  const H = lo.slice(0, -1).concat(up.slice(0, -1)), n = H.length;
+  for (let a = 0; a < NA; a++) { const az = a / NA * TAU, dx = Math.cos(az), dz = Math.sin(az); let best = 0;
+    for (let i = 0; i < n; i++) { const p = H[i], q = H[(i + 1) % n], ex = q[0] - p[0], ez = q[1] - p[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-12) continue;
+      const s = (p[0] * ez - p[1] * ex) / den, u = (p[0] * dz - p[1] * dx) / den; if (s > 0 && u >= -1e-9 && u <= 1 + 1e-9 && s > best) best = s; }
+    B[a] = Math.max(best, RC[a]); }
+}
+function bandAll() { for (let k = 0; k < BNY; k++) hullRow(k, BY0 + k * BDY); }
+/* the band at bearing az, height y (bilinear; 0 where she is not) */
+function bandAt(az, y) { const u = (((az / TAU) % 1) + 1) % 1 * NA, a0 = Math.floor(u) % NA, a1 = (a0 + 1) % NA, fa = u - Math.floor(u), v = (y - BY0) / BDY;
+  if (v < 0 || v > BNY - 1) return 0; const k0 = Math.min(BNY - 2, Math.floor(v)), fk = v - k0, B = BAND;
+  const b00 = B[k0 * NA + a0], b01 = B[k0 * NA + a1], b10 = B[(k0 + 1) * NA + a0], b11 = B[(k0 + 1) * NA + a1];
+  return lerp(lerp(b00, b01, fa), lerp(b10, b11, fa), fk); }
+/* lay a point ON her: never inside the band at its height; the wall is the outer limit */
+const onHer = (az, y, r) => { const b = bandAt(az, y); return b > 0 ? Math.min(RW - 0.004, smax(r, b + MARG + gapAt(az), SOFT)) : r; };
+
+/* ---------------- the timelines (pure in t) ---------------- */
+/* a clench: in over 0.35 s, held with a twist, let go to 'rel' over 0.5 s */
+function clenchEnv(t, t0, hold) { return sm(t0, t0 + 0.35, t) * (1 - sm(t0 + 0.35 + hold, t0 + 0.85 + hold, t)); }
+const SCN = {
+  throat: { name: 'throat collar', marks: [2.0, 3.6, 5.2], hold: 0.75, drop: [7.0, 8.3], at: 1.16, sheetT: [1.2, 2.45, 3.0, 5.45, 7.35], secT: 4.1,
+    state(t) { const M = this.marks; let ce = 0, tw = 0, sink = 0;
+      M.forEach((m, i) => { const e = clenchEnv(t, m, this.hold); ce = Math.max(ce, e); tw += (i % 2 ? -1 : 1) * 0.32 * e * sm(m + 0.3, m + 0.9, t); sink += 0.03 * sm(m + 0.05, m + 0.45, t); });
+      const pre = sm(0.4, 1.9, t), drop = sm(this.drop[0], this.drop[1], t), away = sm(this.drop[0] - 0.1, this.drop[0] + 0.5, t);
+      const off = lerp(0.25, this.at, pre) + sink + drop * drop * 1.1;                        // ring climbs up her: shins -> under the chest, wrenched 3 cm a clench, then she drops
+      const c = lerp(0.22 + 0.45 * pre, 1, ce) * (1 - away) + 0.55 * sm(8.8, 9.9, t) * (t > 8 ? 1 : 0);   // loosely on her as she comes, the clenches, open as she drops, closed behind her
+      const press = sm(0.55, 1, c) * (1 - away);
+      return { off, c, sq: 0.16 * press, tw, btw: 0.55 * tw, flail: 1 - 0.55 * ce, kick: 1 - 0.3 * ce, press, ce }; } },
+  cardia: { name: 'cardia', marks: [2.4, 4.4], hold: 0.85, drop: [6.6, 7.5], at: 1.0, sheetT: [1.4, 2.8, 3.4, 4.85, 6.9], secT: 4.7,
+    state(t) { const M = this.marks; let ce = 0, tw = 0, sink = 0;
+      M.forEach((m, i) => { const e = clenchEnv(t, m, this.hold); ce = Math.max(ce, e); tw += (i % 2 ? -1 : 1) * 0.4 * e * sm(m + 0.3, m + 1.0, t); sink += 0.04 * sm(m + 0.05, m + 0.5, t); });
+      const pre = sm(0.3, 2.2, t), drop = sm(this.drop[0], this.drop[1], t), away = sm(this.drop[0] - 0.15, this.drop[0] + 0.35, t);
+      const off = lerp(0.15, this.at, pre) + sink + drop * drop * 1.35;
+      const c = lerp(0.2 + 0.5 * pre, 1, ce) * (1 - away) + 0.6 * sm(8.4, 9.8, t) * (t > 7.5 ? 1 : 0);
+      const press = sm(0.55, 1, c) * (1 - away);
+      return { off, c, sq: 0.18 * press, tw, btw: 0.5 * tw, flail: 1 - 0.4 * ce, kick: 1.15 - 0.2 * ce, press, ce }; } },
+};
+const ease = (c) => c * c * (3 - 2 * c);
+const lipOpen = (c) => lerp(R0, RMIN, ease(clamp(c, 0, 1)));
+/* the closure round the ring: it takes hold and lets go as a PEEL round her (one side first, the far side PEEL s later), never all
+   bearings at once (a whole-ring release is a 40-50 point wrap jump in one frame); per bearing bin, from the scene's own state at t - lag */
+const PEEL = 0.55, PEEL_AZ = 0.6, GRIP_GAP = 0.07, CA_ = new Float32Array(NA + 1), GAP_ = new Float32Array(NA + 1);
+/* per bearing: its closure, and how far off her the flesh stands there (GRIP_GAP loose, 0 gripping): grip peels on and off round her */
+function closures(S, t) { for (let a = 0; a <= NA; a++) { const az = a / NA * TAU, d = Math.abs(((az - PEEL_AZ) % TAU + 3 * Math.PI) % TAU - Math.PI), lag = PEEL * d / Math.PI;
+  CA_[a] = S.state(t - lag).c; GAP_[a] = GRIP_GAP * (1 - sm(0.42, 0.8, CA_[a])); } }
+const gapAt = (az) => { const u = (((az / TAU) % 1) + 1) % 1 * NA, a0 = Math.floor(u); return lerp(GAP_[a0], GAP_[a0 + 1], u - a0); };
+const cAt = (az) => { const u = (((az / TAU) % 1) + 1) % 1 * NA, a0 = Math.floor(u); return lerp(CA_[a0], CA_[a0 + 1], u - a0); };
+const lipAt = (az) => lipOpen(cAt(az));
+/* fit one column (a bearing) of a profile ON her: its inner part is let out as one piece (r += d w, w its share of the way in from the
+   wall) by the least that keeps each row clear of her band, then every row is laid on her with the soft max: the residual is small, so
+   pressing on her never folds the profile back on itself */
+function fitCol(AZ, R, Y, Wt, n) { let d = 0;
+  for (let k = 0; k < n; k++) { if (Wt[k] < 0.3) continue; const b = bandAt(AZ[k], Y[k]); if (b > 0) d = Math.max(d, (b + MARG + gapAt(AZ[k]) - R[k]) / Wt[k]); }
+  for (let k = 0; k < n; k++) R[k] = onHer(AZ[k], Y[k], Math.min(RW - 0.004, R[k] + d * Wt[k]));
+  // where it bends onto her the profile is rounded: a few passes of 'no lower than the mean of its neighbours' (it only ever moves out,
+  // off her, so the contact stays and the corner where the face turns onto her becomes a fillet)
+  if (d > 0 || bandAt(AZ[n >> 1], Y[n >> 1]) > 0) for (let it = 0; it < 3; it++) { let pv = R[0]; for (let k = 1; k < n - 1; k++) { const m = 0.5 * (pv + R[k + 1]); pv = R[k]; if (m > R[k]) R[k] = Math.min(RW - 0.004, m); } } }
+const COLR = new Float32Array(64), COLY = new Float32Array(64), COLW = new Float32Array(64), COLA = new Float32Array(64);
+
+/* ---------------- the designs: each fills a grid (columns round, rows along its profile) in the ring's frame ---------------- */
+function gridGeo(nc, nr) { const g = new THREE.BufferGeometry(), n = nc * nr, idx = [];
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+  for (let a = 0; a < nc - 1; a++) for (let k = 0; k < nr - 1; k++) { const q = a * nr + k, r = q + nr; idx.push(q, r, q + 1, q + 1, r, r + 1); }
+  g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3); return g; }
+const put = (P, v, az, r, y) => { P[v * 3] = Math.cos(az) * r; P[v * 3 + 1] = y; P[v * 3 + 2] = Math.sin(az) * r; };
+const tint = (C, v, sh, g) => { C[v * 3] = sh; C[v * 3 + 1] = sh * g; C[v * 3 + 2] = sh * g; };
+/* the thick rim's profile: s in [-1, 1] (top wall edge, lip, bottom wall edge); how far in from the wall (0..1): a round lip that leaves the wall tangent */
+const rimIn = (s) => { const q = 1 - s * s; return q * Math.sqrt(q) * (1 + 0.6 * s * s); };
+
+const DESIGNS = [
+  { key: 'purse', name: '1  purse-string', col: 0x8e3c3a,
+    blurb: 'one thick muscle rim; the drawstring gathers it into radial pleats that spiral as it wrings her',
+    make() { this.NCOL = 161; this.NROW = 33; this.geos = [gridGeo(this.NCOL, this.NROW)]; },
+    fill(st) { const P = this.geos[0].attributes.position.array, Cc = this.geos[0].attributes.color.array, NCOL = this.NCOL, NROW = this.NROW, NP = 14;
+      for (let a = 0; a < NCOL; a++) { const az0 = a / (NCOL - 1) * TAU, L = lipAt(az0), c = cAt(az0), H = HS * (0.8 + 0.3 * c), gat = clamp(1 - L / R0, 0, 1);
+        for (let k = 0; k < NROW; k++) { const s = 1 - 2 * k / (NROW - 1), as = Math.abs(s), w = Math.sin(Math.PI * Math.min(1, as * 1.1)) ** 2;   // (pleat weight: none on the wall or the lip)
+          const ph = NP * (az0 - 0.9 * st.tw * (1 - as) * Math.sign(s || 1)), pl = Math.cos(ph);                               // the pleats lean round as it wrings: a spiral
+          COLY[k] = s * H + gat * 0.02 * Math.sin(ph) * w * Math.sign(s || 1); COLW[k] = rimIn(s); COLR[k] = RW - (RW - L) * COLW[k] - gat * 0.02 * pl * w; COLA[k] = az0 + st.tw * (1 - as) ** 1.5; }
+        fitCol(COLA, COLR, COLY, COLW, NROW);
+        for (let k = 0; k < NROW; k++) { const s = 1 - 2 * k / (NROW - 1), v = a * NROW + k, ph = NP * (az0 - 0.9 * st.tw * (1 - Math.abs(s)) * Math.sign(s || 1));
+          put(P, v, COLA[k], COLR[k], COLY[k]); tint(Cc, v, 0.7 + 0.3 * (0.5 + 0.5 * Math.cos(ph) * gat), 0.92); } } } },
+  { key: 'iris', name: '2  iris of lobes', col: 0x93403f,
+    blurb: 'seven fleshy petals rooted round the wall, each lying over the next; they curl and roll over each other as it closes',
+    make() { this.K = 7; this.NB = 40; this.NL = 26; this.geos = []; for (let i = 0; i < this.K; i++) this.geos.push(gridGeo(this.NB + 1, this.NL)); },
+    fill(st) { const K = this.K, NB = this.NB, NL = this.NL;
+      for (let i = 0; i < K; i++) { const P = this.geos[i].attributes.position.array, Cc = this.geos[i].attributes.color.array, phi0 = i / K * TAU, c = cAt(phi0), phi = phi0 + 0.55 * c + 0.8 * st.tw;
+        const w0 = Math.PI / K * (1.3 + 0.45 * c), curl = 0.5 + 0.5 * c, T = 0.04, tipAz = phi + curl;
+        const Lt = Math.max(lipOpen(c) - 0.05, bandAt(tipAz, -0.04 * st.press) + MARG + gapAt(tipAz) - 0.01);                                  // the petal reaches to her (its tip on her) or as far in as it is shut
+        for (let b = 0; b <= NB; b++) { const b0 = b / NB * TAU, be = b0 - 0.38 * Math.sin(2 * b0), ub = Math.cos(be), vb = Math.sin(be);   // (samples crowd the petal's round edges)
+          for (let l = 0; l < NL; l++) { const g = l / (NL - 1) * Math.PI / 2, lam = Math.sin(g), kx = Math.pow(Math.cos(g), 0.5), v = b * NL + l;   // along it: root (wall) to its round tip
+            const az = phi + w0 * ub * (0.4 + 0.6 * kx) + curl * lam * lam, rr = lerp(RW - 0.006, Lt, lam);
+            const yc = 0.032 * ub * (1 - 0.5 * lam) - 0.07 * lam * lam * st.press + 0.015 * (1 - lam), th = T * vb * (0.5 + 0.5 * kx) * (0.55 + 0.45 * (1 - lam));   // leading edge up, trailing down: each over the next
+            put(P, v, az, Math.max(onHer(az, yc + Math.abs(th), rr), onHer(az, yc - Math.abs(th), rr)), yc + th); tint(Cc, v, 0.72 + 0.28 * (0.5 + 0.5 * vb) * (1 - 0.4 * lam * (1 - kx)), 0.9); } } } } },
+  { key: 'lobes', name: '3  lobe ring (improved)', col: 0x8a4744,
+    blurb: "the film's collar of 12 fat bulbs, the lip now laid ON her hull (the film's lip is a raised fit that floats 5 cm off her)",
+    make() { this.n = 12; this.SA = 12; this.NROW = 33; this.NCOL = this.n * this.SA + 1; this.geos = [gridGeo(this.NCOL, this.NROW)]; this.CM = new Float32Array(64); },
+    fill(st, t) { const P = this.geos[0].attributes.position.array, Cc = this.geos[0].attributes.color.array, n = this.n, NCOL = this.NCOL, NROW = this.NROW, CM = this.CM;
+      const H = HS * 0.8, ph = t * 0.9, AL = 0.05 * (1 + 0.45 * st.press), AF = 0.045, W = 0.62;
+      for (let a = 0; a < NCOL; a++) { const az0 = a / (NCOL - 1) * TAU, L = lipAt(az0), u = a / (NCOL - 1) * n, du = u - Math.round(u), uf = u - 0.5, dF = uf - Math.round(uf);
+        for (let k = 0; k < NROW; k++) { const s = 1 - 2 * k / (NROW - 1);
+          const qL = (du / W) ** 2 + (s / 0.5) ** 2, cL = qL < 1 ? Math.pow(1 - qL, 0.75) : 0; let D = AL * cL, cm = cL;
+          for (let j = 0; j < 2; j++) { const q = ((ph + j / 2) % 1), sc = s > 0 ? 1.04 - 0.82 * q : -(0.22 + 0.82 * q); if ((s > 0) !== (sc > 0)) continue;
+            const amp = sm(0, 0.3, q) * (1 - sm(0.85, 1, q)), qq = (dF / W) ** 2 + ((s - sc) / 0.3) ** 2; if (qq < 1) { const cc = amp * Math.pow(1 - qq, 0.75); if (AF * cc > D) D = AF * cc; cm = Math.max(cm, cc); } }
+          const edge = sm(1, 0.8, Math.abs(s)); COLY[k] = s * H + 0.4 * D * Math.sign(s) * edge; COLW[k] = rimIn(s); COLR[k] = RW - (RW - (L + 0.035)) * COLW[k] - D * edge; CM[k] = Math.max(cm, 1 - edge); COLA[k] = az0 + 0.6 * st.tw * (1 - Math.abs(s)); }
+        fitCol(COLA, COLR, COLY, COLW, NROW);
+        for (let k = 0; k < NROW; k++) { const s = 1 - 2 * k / (NROW - 1), v = a * NROW + k; put(P, v, COLA[k], COLR[k], COLY[k]); tint(Cc, v, 0.5 + 0.5 * Math.pow(CM[k], 0.6), 0.88); } } } },
+  { key: 'two', name: '4  two-stage (ring + mucosa)', col: 0x8c3b3a,
+    blurb: 'a thick muscle ring that closes to her hull, plus an inner mucosa sleeve that draws in round her above and below it and clings',
+    make() { this.NCOL = 161; this.NROW = 21; this.NM = 45; this.geos = [gridGeo(this.NCOL, this.NROW), gridGeo(this.NCOL, this.NM)]; },
+    fill(st) { const H = 0.11;
+      { const P = this.geos[0].attributes.position.array, Cc = this.geos[0].attributes.color.array;   // the muscle ring: rides 2.4 cm outside her (the mucosa between)
+        for (let a = 0; a < this.NCOL; a++) { const az0 = a / (this.NCOL - 1) * TAU, L = lipAt(az0);
+          for (let k = 0; k < this.NROW; k++) { const s = 1 - 2 * k / (this.NROW - 1); COLY[k] = s * H; COLW[k] = rimIn(s); COLR[k] = RW - (RW - L) * COLW[k]; }
+          let d = 0; for (let k = 0; k < this.NROW; k++) { if (COLW[k] < 0.3) continue; const b = bandAt(az0, COLY[k]); if (b > 0) d = Math.max(d, (b + 0.024 + gapAt(az0) - COLR[k]) / COLW[k]); }
+          for (let k = 0; k < this.NROW; k++) { const s = 1 - 2 * k / (this.NROW - 1), v = a * this.NROW + k; put(P, v, az0 + 0.5 * st.tw * (1 - Math.abs(s)), Math.min(RW - 0.004, COLR[k] + d * COLW[k]), COLY[k]); tint(Cc, v, 0.8, 0.88); } } }
+      { const P = this.geos[1].attributes.position.array, Cc = this.geos[1].attributes.color.array, NM = this.NM, YM = 0.28;   // the mucosa: wall to wall, drawn onto her round the ring
+        for (let a = 0; a < this.NCOL; a++) { const az0 = a / (this.NCOL - 1) * TAU, c = cAt(az0), L = lipOpen(c), gat = clamp(1 - L / R0, 0, 1), sg = 0.05 + 0.13 * ease(clamp(c, 0, 1));
+          for (let k = 0; k < NM; k++) { const s = 1 - 2 * k / (NM - 1), y = s * YM, v = a * NM + k, env = Math.exp(-((y / sg) ** 2)) * sm(1, 0.75, Math.abs(s)), az = az0 + 0.7 * st.tw * env;
+            const wr = Math.cos(22 * az0 + 3 * y) * gat * env * (1 - env) * 0.03, r0 = lerp(RW - 0.003, L + 0.01, env) + wr;
+            put(P, v, az, Math.min(RW - 0.003, onHer(az, y, r0)), y); tint(Cc, v, 0.82 + 0.18 * Math.cos(22 * az0 + 3 * y), 0.87); } } } } },
+];
+
+/* ---------------- rendering: one scene per design, all sharing her mesh's geometry ---------------- */
+const canvas = document.getElementById('gl'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.localClippingEnabled = true; renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.autoClear = false;
+const CAP_NU = 14, CAP_NV = 12;
+const bodyGeo = (() => { const g = new THREE.BufferGeometry(), nv = NC * (CAP_NU + 1) * CAP_NV, idx = [];
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
+  for (let i = 0; i < NC; i++) { const b = i * (CAP_NU + 1) * CAP_NV; for (let u = 0; u < CAP_NU; u++) for (let v = 0; v < CAP_NV - 1; v++) { const q = b + u * CAP_NV + v, r = q + CAP_NV; idx.push(q, r, q + 1, q + 1, r, r + 1); } }
+  g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 4); return g; })();
+function fillBody() { const P = bodyGeo.attributes.position.array, N = bodyGeo.attributes.normal.array; let v = 0;
+  for (let i = 0; i < NC; i++) { const o = i * 3, a = [CA[o], CA[o + 1], CA[o + 2]], b = [CB[o], CB[o + 1], CB[o + 2]], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d) || 1e-6;
+    d[0] /= L; d[1] /= L; d[2] /= L; const h = Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]; let e1 = [d[1] * h[2] - d[2] * h[1], d[2] * h[0] - d[0] * h[2], d[0] * h[1] - d[1] * h[0]]; const l1 = Math.hypot(...e1); e1 = e1.map((x) => x / l1);
+    const e2 = [d[1] * e1[2] - d[2] * e1[1], d[2] * e1[0] - d[0] * e1[2], d[0] * e1[1] - d[1] * e1[0]], r = CR[i];
+    for (let u = 0; u <= CAP_NU; u++) { const al = u / CAP_NU * TAU, cu = Math.cos(al), su = Math.sin(al);
+      for (let k = 0; k < CAP_NV; k++) { const half = k < CAP_NV / 2, f = half ? -Math.PI / 2 + (k / (CAP_NV / 2 - 1)) * Math.PI / 2 : (k - CAP_NV / 2) / (CAP_NV / 2 - 1) * Math.PI / 2, C = half ? a : b, cf = Math.cos(f), sf = Math.sin(f);
+        const nx = d[0] * sf + (e1[0] * cu + e2[0] * su) * cf, ny = d[1] * sf + (e1[1] * cu + e2[1] * su) * cf, nz = d[2] * sf + (e1[2] * cu + e2[2] * su) * cf;
+        let x = C[0] + nx * r, y = C[1] + ny * r, z = C[2] + nz * r; const s = sqAt(y); x *= s; z *= s;
+        P[v * 3] = x; P[v * 3 + 1] = y; P[v * 3 + 2] = z; N[v * 3] = nx; N[v * 3 + 1] = ny; N[v * 3 + 2] = nz; v++; } } }
+  bodyGeo.attributes.position.needsUpdate = bodyGeo.attributes.normal.needsUpdate = true; }
+const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+const tubeGeo = (() => { const g = new THREE.CylinderGeometry(RW, RW, 1.6, 72, 16, true); return g; })();
+const VIEWS = DESIGNS.map((D) => {
+  D.make(); const scene = new THREE.Scene(); scene.background = new THREE.Color(0x120a0b);
+  scene.add(new THREE.HemisphereLight(0xffe0d8, 0x301010, 0.55)); const dl = new THREE.DirectionalLight(0xfff0e8, 0.85); dl.position.set(1.5, 2.5, 2.2); scene.add(dl);
+  const pl = new THREE.PointLight(0xffd8c8, 0.5, 6); scene.add(pl);
+  const mat = new THREE.MeshStandardMaterial({ color: D.col, roughness: 0.42, metalness: 0.0, side: THREE.DoubleSide, vertexColors: true, clippingPlanes: [] });
+  const mucMat = new THREE.MeshStandardMaterial({ color: 0xc7706a, roughness: 0.3, side: THREE.DoubleSide, vertexColors: true, clippingPlanes: [] });
+  const meshes = D.geos.map((g, i) => { const m = new THREE.Mesh(g, D.key === 'two' && i === 1 ? mucMat : mat); scene.add(m); return m; });
+  const tubeMat = new THREE.MeshStandardMaterial({ color: 0x5a2224, roughness: 0.6, side: THREE.BackSide, transparent: true, opacity: 0.55, clippingPlanes: [], depthWrite: false });
+  const tubeU = new THREE.Mesh(tubeGeo, tubeMat), tubeD = new THREE.Mesh(tubeGeo, tubeMat); tubeU.position.y = HS + 0.8; tubeD.position.y = -HS - 0.8; scene.add(tubeU, tubeD);
+  const herMat = new THREE.MeshStandardMaterial({ color: 0x6f8396, roughness: 0.6, side: THREE.FrontSide, clippingPlanes: [] }), herIn = new THREE.MeshBasicMaterial({ color: 0x55657a, side: THREE.BackSide, clippingPlanes: [] });
+  scene.add(new THREE.Mesh(bodyGeo, herMat), new THREE.Mesh(bodyGeo, herIn));
+  const cam = new THREE.PerspectiveCamera(34, 1, 0.05, 30);
+  const lab = document.createElement('div'); lab.className = 'lab'; document.getElementById('view').appendChild(lab);
+  const sl = document.createElement('canvas'); sl.className = 'slice'; sl.width = sl.height = 150; document.getElementById('view').appendChild(sl);
+  return { D, scene, meshes, mats: [mat, mucMat, tubeMat, herMat, herIn], cam, pl, lab, sl, rect: [0, 0, 1, 1] };
+});
+
+/* ---------------- state ---------------- */
+const UI = { scn: 'throat', t: 0, play: true, speed: 1, section: false, one: -1, yaw: 0.55, pitch: 0.3, dist: 1.45 };
+try { const q = new URLSearchParams(location.search); if (q.get('scn')) UI.scn = q.get('scn'); if (q.has('section')) UI.section = true; if (q.has('t')) { UI.t = +q.get('t'); UI.play = false; } } catch (e) {}
+let ST = null;
+function update(t) {
+  const S = SCN[UI.scn]; ST = S.state(t); closures(S, t); poseBody(t, ST); bandAll(); fillBody();
+  for (const V of VIEWS) { V.D.fill(ST, t); for (const g of V.D.geos) { g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true; g.computeVertexNormals(); } }
+}
+function layout() {
+  const bar = document.getElementById('bar').getBoundingClientRect().height, W = innerWidth, H = innerHeight - bar; document.getElementById('view').style.top = bar + 'px';
+  renderer.setSize(W, H, false); canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  const two = W > 700, cols = UI.one >= 0 ? 1 : two ? 2 : 1, rows = UI.one >= 0 ? 1 : Math.ceil(4 / cols), cw = W / cols, ch = H / rows;
+  VIEWS.forEach((V, i) => { const show = UI.one < 0 || UI.one === i; V.show = show; V.lab.style.display = V.sl.style.display = show ? '' : 'none'; if (!show) return;
+    const j = UI.one >= 0 ? 0 : i, cx = (j % cols) * cw, cy = Math.floor(j / cols) * ch; V.rect = [cx, cy, cw, ch];
+    V.lab.style.left = (cx + 6) + 'px'; V.lab.style.top = (cy + 6) + 'px'; const ss = Math.min(150, ch * 0.34); V.sl.style.width = V.sl.style.height = ss + 'px'; V.sl.style.left = (cx + cw - ss - 6) + 'px'; V.sl.style.top = (cy + ch - ss - 6) + 'px'; });
+}
+function camFor(V, w, h, section) { const c = V.cam; c.aspect = w / h; c.updateProjectionMatrix();
+  if (section) { c.position.set(0, 0.05, 1.25); c.lookAt(0, 0, 0); }
+  else { const d = UI.dist; c.position.set(Math.sin(UI.yaw) * Math.cos(UI.pitch) * d, Math.sin(UI.pitch) * d + 0.05, Math.cos(UI.yaw) * Math.cos(UI.pitch) * d); c.lookAt(0, -0.03, 0); }
+  V.pl.position.copy(c.position); }
+function setClip(V, on) { for (const m of V.mats) m.clippingPlanes = on ? [clipPlane] : []; for (const m of V.mats) m.needsUpdate = true; }
+/* her cross-section at the ring plane and each design's nearest drawn points there, from above (the slice inset) */
+function drawSlice(V, cv, px) { const g = cv.getContext('2d'), S = cv.width, k = S / 2 / (RW + 0.02); g.clearRect(0, 0, S, S); g.save(); g.translate(S / 2, S / 2);
+  g.strokeStyle = '#6a3a3a'; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, RW * k, 0, TAU); g.stroke();
+  g.fillStyle = '#7d93a8'; for (let i = 0; i < 64; i++) for (let j = 0; j < 64; j++) { const x = (i / 63 * 2 - 1) * RW, z = (j / 63 * 2 - 1) * RW; if (bodySD(x, 0, z) < 0) g.fillRect(x * k - 1, z * k - 1, 2.6, 2.6); }
+  const M = metricsNow(V); g.fillStyle = '#e0796a'; for (const p of M.near) if (p) { g.fillRect(p[0] * k - 1.5, p[2] * k - 1.5, 3, 3); }
+  g.restore(); g.fillStyle = '#a48f8b'; g.font = (px || 10) + 'px system-ui'; g.fillText('from above, |y|<4 cm', 4, S - 4); return M; }
+/* the nearest drawn vertex per bearing bin (|y| < 0.10 m) and its gap to her */
+function metricsNow(V) { const bins = new Float32Array(NA).fill(1e9), near = new Array(NA).fill(null);
+  for (const g of V.D.geos) { const P = g.attributes.position.array; for (let i = 0; i < P.length; i += 3) { const y = P[i + 1]; if (y > 0.1 || y < -0.1) continue;
+      const x = P[i], z = P[i + 2], a = Math.floor((((Math.atan2(z, x) / TAU) % 1) + 1) % 1 * NA) % NA, d = bodySD(x, y, z); if (d < bins[a]) { bins[a] = d; near[a] = Math.abs(y) < 0.04 ? [x, y, z] : near[a]; } } }
+  const sec = []; for (let s = 0; s < 12; s++) { let m = 1e9; for (let a = s * 6; a < s * 6 + 6; a++) m = Math.min(m, bins[a]); sec.push(m); }
+  const ss = sec.slice().sort((a, b) => a - b), present = bandAt(0, 0) > 0 || BAND.subarray(Math.round(-BY0 / BDY) * NA, Math.round(-BY0 / BDY) * NA + NA).some((x) => x > 0);
+  let w4 = 0, w15 = 0; for (let a = 0; a < NA; a++) { if (bins[a] < 0.04) w4++; if (bins[a] < 0.015) w15++; }
+  return { present, nearest: ss[0], median: 0.5 * (ss[5] + ss[6]), wrap4: w4 / NA, wrap15: w15 / NA, near, minIn: Math.min(...bins) }; }
+function render() {
+  renderer.setScissorTest(true); const H = renderer.domElement.height / renderer.getPixelRatio();
+  for (const V of VIEWS) { if (!V.show) continue; const [x, y, w, h] = V.rect; renderer.setViewport(x, H - y - h, w, h); renderer.setScissor(x, H - y - h, w, h);
+    setClip(V, UI.section); camFor(V, w, h, UI.section); renderer.clear(); renderer.render(V.scene, V.cam);
+    const M = drawSlice(V, V.sl); const f = (x) => (x * 1000).toFixed(0).padStart(4);
+    V.lab.innerHTML = `<b>${V.D.name}</b>\n` + (M.present ? `nearest ${f(M.nearest)} mm  median ${f(M.median)} mm\nwrap(4cm) ${(M.wrap4 * 100).toFixed(0).padStart(3)}%  wrap(1.5cm) ${(M.wrap15 * 100).toFixed(0).padStart(3)}%` : 'she is not in the ring') + `\nclose ${ST.c.toFixed(2)}  squash ${(ST.sq * 100).toFixed(0)}%`; }
+  renderer.setScissorTest(false);
+}
+
+/* ---------------- measurement over the loop (30 fps) ---------------- */
+function dihedralMax(g, nearOut) { const P = g.attributes.position.array, I = g.index.array, nF = I.length / 3, FN = new Float32Array(nF * 3), FA = new Float32Array(nF), edge = new Map(); let worst = 0;
+  for (let f = 0; f < nF; f++) { const a = I[f * 3] * 3, b = I[f * 3 + 1] * 3, c = I[f * 3 + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz); FA[f] = l / 2; if (l > 0) { nx /= l; ny /= l; nz /= l; } FN[f * 3] = nx; FN[f * 3 + 1] = ny; FN[f * 3 + 2] = nz;
+    const L2 = Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, (P[c] - P[b]) ** 2 + (P[c + 1] - P[b + 1]) ** 2 + (P[c + 2] - P[b + 2]) ** 2); if (FA[f] < 2e-5 || 2 * FA[f] / L2 < 0.03) { FA[f] = 0; continue; }
+    for (const [p, q] of [[I[f * 3], I[f * 3 + 1]], [I[f * 3 + 1], I[f * 3 + 2]], [I[f * 3 + 2], I[f * 3]]]) { const k = p < q ? p * 1e6 + q : q * 1e6 + p, o = edge.get(k);
+      if (o === undefined) edge.set(k, f); else if (FA[o] > 0) { const d = FN[o * 3] * nx + FN[o * 3 + 1] * ny + FN[o * 3 + 2] * nz, ang = Math.acos(clamp(Math.abs(d) > 0 ? d : d, -1, 1)) * 180 / Math.PI; if (ang > worst) worst = ang; if (nearOut && ang > nearOut[0]) { const v = p * 3; if (bodySD(P[v], P[v + 1], P[v + 2]) < 0.03) nearOut[0] = ang; } } } }
+  return worst; }
+function pct(A, p) { const s = A.slice().sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(p * (s.length - 1)))] : NaN; }
+function measure(scn) {
+  const keep = { scn: UI.scn, t: UI.t }; UI.scn = scn; const dt = 1 / 30, out = {};
+  const R = VIEWS.map(() => ({ peak: [], all: [], dw: 0, dwAt: 0, cre: [], acc: [], prev: null, prev2: null, w4p: null, minIn: 1e9 }));
+  for (let f = 0; f * dt < LOOP - 1e-9; f++) { const t = f * dt; update(t);
+    VIEWS.forEach((V, i) => { const r = R[i], M = metricsNow(V);
+      if (M.present) { r.all.push(M); if (ST.ce > 0.85) r.peak.push(M); if (r.w4p !== null) { const j = Math.abs(M.wrap4 - r.w4p) * 100; if (j > r.dw) { r.dw = j; r.dwAt = t; } } r.w4p = M.wrap4; if (M.minIn < r.minIn) { r.minIn = M.minIn; r.minAt = t; } } else r.w4p = null;
+      let cr = 0; const nr = [0]; for (const g of V.D.geos) cr = Math.max(cr, dihedralMax(g, nr)); r.cre.push(cr); (r.creN || (r.creN = [])).push(nr[0]);
+      const cur = V.D.geos.map((g) => Float32Array.from(g.attributes.position.array));
+      if (r.prev && r.prev2) { let am = 0; cur.forEach((C, gi) => { const A = r.prev[gi], B = r.prev2[gi]; for (let k = 0; k < C.length; k += 3) { const ax = C[k] - 2 * A[k] + B[k], ay = C[k + 1] - 2 * A[k + 1] + B[k + 1], az = C[k + 2] - 2 * A[k + 2] + B[k + 2], a = Math.hypot(ax, ay, az) / (dt * dt); if (a > am) am = a; } }); r.acc.push(am); }
+      r.prev2 = r.prev; r.prev = cur; }); }
+  VIEWS.forEach((V, i) => { const r = R[i], P = r.peak, med = (k) => pct(P.map((m) => m[k]), 0.5);
+    out[V.D.key] = { name: V.D.name, peakFrames: P.length, nearest_mm: +(med('nearest') * 1000).toFixed(1), median_mm: +(med('median') * 1000).toFixed(1), wrap4: +(med('wrap4') * 100).toFixed(0), wrap15: +(med('wrap15') * 100).toFixed(0),
+      wrap4_all: +(pct(r.all.map((m) => m.wrap4), 0.5) * 100).toFixed(0), dwrap_max: +r.dw.toFixed(1), dwrap_at: +r.dwAt.toFixed(2), inside_min_mm: +(r.minIn * 1000).toFixed(1), inside_at: r.minAt,
+      crease_p95: +pct(r.cre, 0.95).toFixed(0), creaseNear_p95: +pct(r.creN, 0.95).toFixed(0), creaseNear_max: +Math.max(...r.creN).toFixed(0), crease_max: +Math.max(...r.cre).toFixed(0), acc_p99: +pct(r.acc, 0.99).toFixed(0), acc_max: +Math.max(...r.acc).toFixed(0) }; });
+  UI.scn = keep.scn; UI.t = keep.t; update(UI.t); return out; }
+function table(res, scn) { const rows = Object.values(res), h = `${SCN[scn].name}: at the clench (peak frames)          | whole loop\n` +
+  'design                         near  median  wrap4 wrap1.5 | wrap4 dwrap/frame  min   crease p95/max  on-her p95/max  acc p99/max\n';
+  return h + rows.map((r) => `${r.name.padEnd(30)} ${String(r.nearest_mm).padStart(5)} ${String(r.median_mm).padStart(6)}  ${String(r.wrap4).padStart(4)}% ${String(r.wrap15).padStart(5)}%  | ${String(r.wrap4_all).padStart(3)}%  ${String(r.dwrap_max).padStart(5)} @${r.dwrap_at.toFixed(2)} ${String(r.inside_min_mm).padStart(5)}  ${String(r.crease_p95).padStart(4)}/${String(r.crease_max).padStart(3)}     ${String(r.creaseNear_p95).padStart(4)}/${String(r.creaseNear_max).padStart(3)}       ${String(r.acc_p99).padStart(4)}/${r.acc_max}`).join('\n'); }
+
+/* ---------------- the comparison sheet: rows = designs, columns = moments (throat then cardia), section columns ---------------- */
+function sheet() {
+  const keep = { scn: UI.scn, t: UI.t, one: UI.one, section: UI.section }, CW = 260, CH = 230, HD = 34, LW = 150;
+  const cols = []; for (const s of ['throat', 'cardia']) { const S = SCN[s]; S.sheetT.forEach((t, i) => cols.push({ s, t, sec: false, lab: `${s} ${['coming in', 'clench', 'twist / hold', s === 'throat' ? '3rd clench' : '2nd chew', 'let go'][i]} ${t.toFixed(2)}s` })); cols.push({ s, t: S.secT, sec: true, lab: `${s} SECTION ${S.secT.toFixed(2)}s` }); }
+  const out = document.createElement('canvas'); out.width = LW + cols.length * CW; out.height = HD + VIEWS.length * CH; const g = out.getContext('2d'); g.fillStyle = '#120a0b'; g.fillRect(0, 0, out.width, out.height);
+  renderer.setPixelRatio(1); renderer.setSize(CW, CH, false); const sl = document.createElement('canvas'); sl.width = sl.height = 84;
+  g.font = '12px system-ui'; cols.forEach((c, j) => { g.fillStyle = c.sec ? '#e0796a' : '#eadcd8'; g.fillText(c.lab, LW + j * CW + 6, 22); });
+  cols.forEach((c, j) => { UI.scn = c.s; update(c.t);
+    VIEWS.forEach((V, i) => { renderer.setViewport(0, 0, CW, CH); renderer.setScissorTest(false); setClip(V, c.sec); camFor(V, CW, CH, c.sec); renderer.clear(); renderer.render(V.scene, V.cam);
+      g.drawImage(renderer.domElement, 0, 0, CW, CH, LW + j * CW, HD + i * CH, CW, CH); const M = drawSlice(V, sl, 8); g.drawImage(sl, LW + j * CW + CW - 88, HD + i * CH + CH - 88);
+      g.fillStyle = '#000a'; g.fillRect(LW + j * CW + 2, HD + i * CH + 2, 132, 30); g.fillStyle = '#eadcd8'; g.font = '11px system-ui';
+      g.fillText(M.present ? `near ${(M.nearest * 1000).toFixed(0)} med ${(M.median * 1000).toFixed(0)} mm` : '(not in the ring)', LW + j * CW + 6, HD + i * CH + 15);
+      g.fillText(M.present ? `wrap ${(M.wrap4 * 100).toFixed(0)}%  close ${ST.c.toFixed(2)}` : `close ${ST.c.toFixed(2)}`, LW + j * CW + 6, HD + i * CH + 28); }); });
+  VIEWS.forEach((V, i) => { g.fillStyle = '#e0796a'; g.font = 'bold 13px system-ui'; g.fillText(V.D.name, 8, HD + i * CH + 22); g.fillStyle = '#a48f8b'; g.font = '11px system-ui';
+    const words = V.D.blurb.split(' '); let line = '', y = HD + i * CH + 42; for (const w of words) { if (g.measureText(line + w).width > LW - 14) { g.fillText(line, 8, y); y += 14; line = ''; } line += w + ' '; } g.fillText(line, 8, y); });
+  g.strokeStyle = '#3a2627'; for (let j = 0; j <= cols.length; j++) { g.beginPath(); g.moveTo(LW + j * CW, HD); g.lineTo(LW + j * CW, out.height); g.stroke(); }
+  for (let i = 0; i <= VIEWS.length; i++) { g.beginPath(); g.moveTo(0, HD + i * CH); g.lineTo(out.width, HD + i * CH); g.stroke(); }
+  Object.assign(UI, keep); renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); layout(); update(UI.t); return out.toDataURL('image/png'); }
+
+/* ---------------- UI ---------------- */
+const $ = (id) => document.getElementById(id), tIn = $('t');
+tIn.value = UI.t; $('scn').value = UI.scn; $('sec').classList.toggle('on', UI.section); $('play').classList.toggle('on', UI.play); $('play').textContent = UI.play ? 'pause' : 'play';
+$('scn').onchange = (e) => { UI.scn = e.target.value; update(UI.t); };
+$('play').onclick = () => { UI.play = !UI.play; $('play').classList.toggle('on', UI.play); $('play').textContent = UI.play ? 'pause' : 'play'; };
+tIn.oninput = () => { UI.t = +tIn.value; UI.play = false; $('play').classList.remove('on'); $('play').textContent = 'play'; update(UI.t); };
+$('spd').onchange = (e) => { UI.speed = +e.target.value; };
+$('sec').onclick = () => { UI.section = !UI.section; $('sec').classList.toggle('on', UI.section); };
+$('one').onclick = () => { UI.one = UI.one < 0 ? 0 : UI.one < 3 ? UI.one + 1 : -1; layout(); };
+$('meas').onclick = () => { const o = $('out'); o.style.display = 'block'; o.textContent = 'measuring...'; setTimeout(() => { o.textContent = table(measure(UI.scn), UI.scn); }, 30); };
+$('out').onclick = () => { $('out').style.display = 'none'; };
+$('sheet').onclick = () => { const a = document.createElement('a'); a.href = sheet(); a.download = 'sph_lab.png'; a.click(); };
+let drag = null; canvas.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', (e) => { if (!drag) return; UI.yaw -= (e.clientX - drag[0]) * 0.01; UI.pitch = clamp(UI.pitch + (e.clientY - drag[1]) * 0.01, -1.2, 1.4); drag = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', () => { drag = null; });
+canvas.addEventListener('wheel', (e) => { UI.dist = clamp(UI.dist * (1 + e.deltaY * 0.001), 0.6, 5); e.preventDefault(); }, { passive: false });
+addEventListener('resize', layout);
+let last = performance.now();
+function loop(now) { const dt = Math.min(0.1, (now - last) / 1000); last = now; if (UI.play) { UI.t = (UI.t + dt * UI.speed) % LOOP; tIn.value = UI.t; update(UI.t); } $('tv').textContent = UI.t.toFixed(2) + ' s'; render(); requestAnimationFrame(loop); }
+layout(); update(UI.t); requestAnimationFrame(loop);
+window.__lab = { measure, table, sheet, setT: (t) => { UI.t = t; UI.play = false; update(t); render(); }, UI, SCN, DESIGNS, update, metricsNow: (i) => metricsNow(VIEWS[i]), bodySD, bandAt };
+</script>
+</body></html>

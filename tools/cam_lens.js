@@ -6,7 +6,7 @@
      face  her face toward the lens (-1 back of the head .. 1 full face)   head  her head inside the frame (NDC, 1 = at the edge)
    X-ray shots (15b): wall vertices inside the shot's cut are not drawn and do not count (the shader's own xrCut, mirrored here).
    usage: node tools/cam_lens.js --html build.html [--models ps1|detailed] [--shots story|classic] [--xray on|off] [--t0 19.3] [--t1 T_BLACK] [--dt 0.05] [--rows] [--follow]
-                                 [--body 0.1] [--tent 0.14] [--wall 0.1] [--pool 0.05]     (thresholds a row is flagged under)
+                                 [--body 0.1] [--tent 0.14] [--wall 0.1] [--pool 0.05] [--fill 0.05] [--filld 0.5]     (thresholds a row is flagged under)
    Prints one line per shot (minima, mean face, flagged times) and, with --rows, every step. --follow plays "Follow her" forward in real
    frames instead. Exit code 2 when anything is flagged or the page throws.
    Round 12 (--follow, or --rays in directed): two ray tests against every drawn mesh but her and the acid (gut walls, rings, lobes, folds,
@@ -17,7 +17,7 @@
    both sides of every face count (a lens inside a wall sees its back faces). */
 const { chromium } = require('playwright');
 const path = require('path');
-const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, t0: '19.3', t1: null, dt: '0.05', body: '0.1', tent: '0.14', wall: '0.1', pool: '0.05', near: '0.04' }, flags = {};
+const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, t0: '19.3', t1: null, dt: '0.05', body: '0.1', tent: '0.14', wall: '0.1', pool: '0.05', near: '0.04', fill: '0.05', filld: '0.5' }, flags = {};
 for (let i = 0; i < a.length; i++) { if (['--rows', '--follow', '--rays'].includes(a[i])) flags[a[i].slice(2)] = true; else if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i]; }
 const PAGE = String.raw`
 window.__lens = (() => {
@@ -61,6 +61,27 @@ window.__lens = (() => {
     } finally { for (const [o, sd] of sides) o.material.side = sd; }
     return out;
   }
+  // round 16 (b16s): how much of the frame her own drawn mesh fills within FILLD of the lens, from the rendered frame: her meshes only (layer 30),
+  // flat white, the lens's far plane at FILLD, into a 96x60 target; the share of lit pixels. (Round 3 cast a 9x5 grid of rays instead, but three
+  // r128 raycasts a skinned mesh in its bind pose, so her posed arm in front of the lens read 0.)
+  const FW = 96, FH = 60, FRT = new THREE.WebGLRenderTarget(FW, FH), FPX = new Uint8Array(FW * FH * 4), FMAT = new THREE.MeshBasicMaterial({ color: 0xffffff, skinning: true, side: THREE.DoubleSide }), FHU = { value: new V() };
+  FMAT.onBeforeCompile = (sh) => { sh.uniforms.uFHead = FHU;   // (her head itself is not a blob: pixels within 0.17 m of its centre are left out)
+    sh.vertexShader = 'varying vec3 vFW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vFW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'uniform vec3 uFHead; varying vec3 vFW;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n  if (distance(vFW, uFHead) < 0.17) discard;'); };
+  function fill(hc, fd) {
+    const r = d.renderer, cam = d.cam, sc = d.scene, H = []; d.char.traverse((o) => { if (o.isMesh) { H.push([o, o.layers.mask]); o.layers.enable(30); } });
+    const cm = cam.layers.mask, far = cam.far, prt = r.getRenderTarget(), ov = sc.overrideMaterial, bg = sc.background, cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), su = r.shadowMap.autoUpdate, sn = r.shadowMap.needsUpdate;
+    let k = 0;
+    try {
+      FHU.value.copy(hc); cam.layers.set(30); cam.far = Math.max(0.02, Math.min(fd, cam.position.distanceTo(hc) - 0.08)); cam.updateProjectionMatrix(); sc.overrideMaterial = FMAT; sc.background = null; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false;
+      r.setRenderTarget(FRT); r.setClearColor(0x000000, 1); r.clear(); r.render(sc, cam); r.readRenderTargetPixels(FRT, 0, 0, FW, FH, FPX);
+      for (let i = 0; i < FW * FH; i++) if (FPX[i * 4] > 128) k++;
+    } finally {
+      for (const [o, m] of H) o.layers.mask = m; cam.layers.mask = cm; cam.far = far; cam.updateProjectionMatrix(); sc.overrideMaterial = ov; sc.background = bg;
+      r.shadowMap.autoUpdate = su; r.shadowMap.needsUpdate = sn; r.setRenderTarget(prt); r.setClearColor(cc, ca);
+    }
+    return k / (FW * FH);
+  }
   function at(withRays) {
     const t = window.__st.t, c = d.cam.position, T = d.T, o = { t: +t.toFixed(3) };
     d.cam.updateMatrixWorld(); d.char.updateMatrixWorld(true); d.updateBodyProxy();
@@ -77,6 +98,7 @@ window.__lens = (() => {
     o.face = +new V(0, 0, 1).applyQuaternion(hq).dot(c.clone().sub(hc).normalize()).toFixed(2);
     const n = hc.clone().project(d.cam); o.head = n.z > 1 ? 9 : +Math.max(Math.abs(n.x), Math.abs(n.y)).toFixed(2);
     o.dist = +c.distanceTo(hc).toFixed(2); o.vis = d.char.visible; o.xr = d.XRU ? d.XRU.uXMode.value : 0;
+    o.fill = o.vis && o.xr < 0.5 ? +fill(hc, __FILLD).toFixed(2) : 0; o.fill35 = o.vis && o.xr < 0.5 ? +fill(hc, 0.35).toFixed(2) : 0;
     if (withRays && gut && o.xr < 0.5) Object.assign(o, rays(c, hc)); else Object.assign(o, { sight: 1, sk: '', near: 9, nk: '' });
     return o;
   }
@@ -102,7 +124,7 @@ window.__lens = (() => {
   if (process.env.SNAPTRAP_BOLDGUL) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-bold-gul', m); } catch (e) {} }, process.env.SNAPTRAP_BOLDGUL);   // (env SNAPTRAP_BOLDGUL=bold|classic: round 16, b16g)
   await p.goto('file://' + path.resolve(opt.html), { timeout: 300000 }); await p.waitForTimeout(1500);
   await p.evaluate(`(() => { const s = window.__st; s.start('play'); s.style('ps1'); s.S.hand = 0; s.play(false); })()`);
-  await p.evaluate(PAGE);
+  await p.evaluate(PAGE.replace('__FILLD', String(+opt.filld)));
   const t0 = +opt.t0, t1 = opt.t1 !== null ? +opt.t1 : await p.evaluate(() => window.__st.dbg.T.T_BLACK), dt = +opt.dt, rows = [];   // t1 defaults to the page's T_BLACK
   if (flags.follow) {
     await p.evaluate(`window.__st.setT(${t0}); window.__st.follow(true);`); await p.waitForTimeout(300);
@@ -119,17 +141,17 @@ window.__lens = (() => {
   }
   const names = await p.evaluate(`window.__lens.names()`);
   await b.close();
-  const th = { body: +opt.body, tent: +opt.tent, wall: +opt.wall, pool: +opt.pool, near: +opt.near };
+  const th = { body: +opt.body, tent: +opt.tent, wall: +opt.wall, pool: +opt.pool, near: +opt.near, fill: +opt.fill };
   const bad = (r) => { if (!r.vis) return ''; const f = []; if (r.body < th.body) f.push('body'); if (r.tent < th.tent) f.push('tent' + r.who); if (r.wall < th.wall) f.push('wall'); if (r.pool !== 9 && Math.abs(r.pool) < th.pool) f.push('pool');
-    if (r.sight < 0.97) f.push(r.sk === 'tent' ? 'blockTent' : 'thru:' + r.sk); if (r.near < th.near) f.push('near:' + r.nk); return f.join('+'); };
-  if (flags.rows) for (const r of rows) console.log(`t=${r.t.toFixed(2)} #${r.shot} body ${r.body} tent ${r.tent}(${r.who}) wall ${r.wall} pool ${r.pool} clear ${r.clear} face ${r.face} head ${r.head} dist ${r.dist} sight ${r.sight}${r.sk ? '(' + r.sk + ')' : ''} near ${r.near}${r.nk ? '(' + r.nk + ')' : ''} ${bad(r)}`);
+    if (r.sight < 0.97) f.push(r.sk === 'tent' ? 'blockTent' : 'thru:' + r.sk); if (r.near < th.near) f.push('near:' + r.nk); if (r.fill > th.fill) f.push('fill' + r.fill); return f.join('+'); };
+  if (flags.rows) for (const r of rows) console.log(`t=${r.t.toFixed(2)} #${r.shot} body ${r.body} tent ${r.tent}(${r.who}) wall ${r.wall} pool ${r.pool} clear ${r.clear} face ${r.face} head ${r.head} dist ${r.dist} sight ${r.sight}${r.sk ? '(' + r.sk + ')' : ''} near ${r.near}${r.nk ? '(' + r.nk + ')' : ''} fill ${r.fill} f35 ${r.fill35} ${bad(r)}`);
   const per = new Map(); for (const r of rows) { const k = r.shot < 0 ? 'FOLLOW' : (names[r.shot] || '#' + r.shot); if (!per.has(k)) per.set(k, []); per.get(k).push(r); }
   let nBad = 0;
   console.log(`models ${opt.models || 'detailed'}  ${rows.length} frames  thresholds body ${th.body} tent ${th.tent} wall ${th.wall} pool ${th.pool}`);
-  console.log('shot'.padEnd(40) + 't0     n   body   tent   wall   pool   face  head>1 sight  near  flagged');
+  console.log('shot'.padEnd(40) + 't0     n   body   tent   wall   pool   face  head>1 sight  near  fill  flagged');
   for (const [k, v] of per) { const mn = (f) => Math.min(...v.map((r) => r[f])).toFixed(2).padStart(6), fl = v.filter((r) => bad(r)); nBad += fl.length;
     const pools = v.filter((r) => r.pool !== 9), pmin = pools.length ? pools.reduce((m, r) => (Math.abs(r.pool) < Math.abs(m) ? r.pool : m), 9).toFixed(2).padStart(6) : '     -';
-    console.log(k.slice(0, 39).padEnd(40) + v[0].t.toFixed(2).padStart(5) + String(v.length).padStart(4) + ' ' + mn('body') + ' ' + mn('tent') + ' ' + mn('wall') + ' ' + pmin + ' ' + (v.reduce((s, r) => s + r.face, 0) / v.length).toFixed(2).padStart(6) + String(v.filter((r) => r.head > 1).length).padStart(6) + ' ' + mn('sight') + mn('near') + '   ' +
+    console.log(k.slice(0, 39).padEnd(40) + v[0].t.toFixed(2).padStart(5) + String(v.length).padStart(4) + ' ' + mn('body') + ' ' + mn('tent') + ' ' + mn('wall') + ' ' + pmin + ' ' + (v.reduce((s, r) => s + r.face, 0) / v.length).toFixed(2).padStart(6) + String(v.filter((r) => r.head > 1).length).padStart(6) + ' ' + mn('sight') + mn('near') + Math.max(...v.map((r) => r.fill)).toFixed(2).padStart(6) + '   ' +
       (fl.length ? fl.length + ': ' + fl.slice(0, 6).map((r) => r.t.toFixed(2) + ' ' + bad(r)).join(', ') : '')); }
   console.log(nBad ? `${nBad} flagged frames` : 'lens clear on every frame');
   if (errs.length) { console.log('ERRORS:\n' + errs.slice(0, 10).join('\n')); process.exitCode = 2; } else if (nBad) process.exitCode = 2;

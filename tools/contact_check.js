@@ -70,6 +70,14 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--rows') opt.rows = true; els
     for (let i = 0; i < R.length; i++) { let mx = 0; for (let j = i + 1; j < R.length && R[j].t - R[i].t <= 0.2 + 1e-6; j++) mx = Math.max(mx, Math.abs(R[j][gk] - R[i][gk])); if (mx > 0.04) { snaps++; if (at.length < 8) at.push(R[i].t.toFixed(2)); } }
     if (!rg.length) return; const q = (A, p) => A.slice().sort((x, y) => x - y)[Math.min(A.length - 1, Math.floor(A.length * p))];
     console.log(`  ${name.padEnd(9)} contact rate: gap p95 ${q(rg, 0.95).toFixed(0)} max ${Math.max(...rg).toFixed(0)} mm/s; wrap p95 ${q(rw, 0.95).toFixed(0)} max ${Math.max(...rw).toFixed(0)} %/s; snaps (> 40 mm in 0.2 s) ${snaps}` + (at.length ? ' at ' + at.join(', ') : '')); };
+  if (process.env.CT_SPH) for (const r of rows) if (r.sph) console.log(`  sph t=${r.t.toFixed(2)} ` + r.sph.map((q) => `${q.name} near ${(q.near * 1000).toFixed(0)} med ${(q.med * 1000).toFixed(0)} wrap ${(q.wrap * 100).toFixed(0)} bite ${q.bite.toFixed(2)}`).join(' | '));
+  // round 17: the sphincters as drawn, while she is in them: sector gaps (median over steps of each step's nearest / median sector), on the
+  // bites (chew > 0.6) and overall; the wrap; its largest jump between steps (points per step; the target is 8 per 1/30 s)
+  for (const nm of ['throat', 'cardia']) { const R = rows.filter((r) => r.sph && r.sph.some((q) => q.name === nm)).map((r) => ({ t: r.t, ...r.sph.find((q) => q.name === nm) })); if (!R.length) continue;
+    const md = (A) => { const s = A.slice().sort((x, y) => x - y); return s[Math.floor((s.length - 1) / 2)]; }, B = R.filter((q) => q.bite > 0.6);
+    let jm = 0, ja = 0; for (let i = 1; i < R.length; i++) { if (R[i].t - R[i - 1].t > dt * 1.5) continue; const j = Math.abs(R[i].wrap - R[i - 1].wrap) * 100; if (j > jm) { jm = j; ja = R[i].t; } }
+    const g = (A, k) => A.length ? (md(A.map((q) => q[k])) * 1000).toFixed(0).padStart(4) : ' n/a';
+    console.log(`  ${nm} as drawn (${R.length} steps, ${B.length} on a bite): nearest ${g(R, 'near')} mm, median sector ${g(R, 'med')} mm; on the bites nearest ${g(B, 'near')}, median ${g(B, 'med')} mm; wrap ${(md(R.map((q) => q.wrap)) * 100).toFixed(0)}% (bites ${B.length ? (md(B.map((q) => q.wrap)) * 100).toFixed(0) : '-'}%, min ${(Math.min(...R.map((q) => q.wrap)) * 100).toFixed(0)}%); wrap jump max ${jm.toFixed(0)} pts/step at ${ja.toFixed(2)}; deepest ${(Math.min(...R.map((q) => q.min)) * 1000).toFixed(1)} mm`); }
   for (const [z, [za, zb]] of Object.entries(Z)) smooth(z, rows.filter((r) => r.t >= za && r.t < zb && r.n > 0), 'gm', 'wr');
   for (const [z, [za, zb]] of Object.entries(SZ)) smooth(z, rows.filter((r) => r.t >= za && r.t < zb && r.sg !== undefined), 'sq', 'sw');
   if (errs.length) { console.log('ERRORS:\n' + errs.slice(0, 10).join('\n')); process.exitCode = 2; }
@@ -105,7 +113,15 @@ const SRC = `(() => {
       if (!cross) continue;
       for (const m of ring.children) { m.updateMatrixWorld(true); const pa = m.geometry.attributes.position; let mn = 1e9;
         for (let i = 0; i < pa.count; i += 2) { lv.fromBufferAttribute(pa, i).applyMatrix4(m.matrixWorld); mn = Math.min(mn, C.sd(lv.x, lv.y, lv.z)); }
-        r.lobes.push([name, mn]); } }
+        r.lobes.push([name, mn]); }
+      // round 17 (sph17): the sphincter AS DRAWN (the purse-string, or the bulbs / collar in classic): its vertices within 10 cm of the ring's
+      // plane binned by bearing (72 bins); per bin the nearest to her; 12 sectors' nearest ("sector gaps": nearest and median of the 12) and
+      // the wrap (bins within 4 cm of her)
+      { const SW = window.__sph && window.__sph[name === 'throat' ? 'thr' : 'car'], CL = SW && SW.collar, dm = CL && (CL.ps && CL.ps.mesh.visible ? CL.ps.mesh : CL.bulb && CL.bulb.mesh.visible ? CL.bulb.mesh : CL.mesh);
+        if (dm) { dm.updateMatrixWorld(true); const A = dm.geometry.attributes.position.array, bins = new Float64Array(72).fill(1e9);
+          for (let i = 0; i < A.length; i += 3) { if (Math.abs(A[i + 1]) > 0.1) continue; lv.set(A[i], A[i + 1], A[i + 2]).applyMatrix4(dm.matrixWorld); const b = Math.floor(((Math.atan2(A[i + 2], A[i]) / (2 * Math.PI)) % 1 + 1) % 1 * 72) % 72, d = C.sd(lv.x, lv.y, lv.z); if (d < bins[b]) bins[b] = d; }
+          const sec = []; for (let k = 0; k < 12; k++) { let m = 1e9; for (let b = k * 6; b < k * 6 + 6; b++) m = Math.min(m, bins[b]); sec.push(m); } sec.sort((x, y) => x - y);
+          (r.sph || (r.sph = [])).push({ name, near: sec[0], med: 0.5 * (sec[5] + sec[6]), wrap: bins.filter((x) => x < 0.04).length / 72, min: Math.min(...bins), bite: name === 'throat' ? window.__st.dbg.pump.throatChew(tt) : window.__st.dbg.pump.sphChew(tt) }); } } }
     const D = window.__st.dbg, tt0 = tt;                                     // the stomach: sample points on her trunk capsules' outside, against the wall as drawn (the tentacles' wall query)
     if (G.stomach.visible && tt0 > D.T.T_FALL + 0.45 && window.__tent && window.__tent.wallGap) {
       const gaps = [], py = D.poolYAt(tt0), e1 = new V(), e2 = new V(), d = new V();

@@ -1795,6 +1795,19 @@ env `SNAPTRAP_BOLDSTO` (seek_test, clip_check, gut_check, cam_lens, flash_check,
 * **Gates (v38.2 -> bold):** clip_check detailed her 3 bad steps (same) and tentacles vs wall 1 -> 0; PS1 0 / 0. cam_lens directed clear;
   follow 17 -> 12 flagged frames. flash_check 50-70 (vhs80) 17 -> 16 short spikes, the one intended dark (going under). Frame cost 50-70 p50
   12.7 -> 13.1 ms (+3%); one 30 ms frame at 51.75 (a tentacle's first lay, its 40-step pre-roll).
+* **Round 3c, no spikes (12c drawing + 12d2, bold only):** `tnSmoothRings` takes each ring's bend/tangent neighbours as the nearest rings
+  at least `TN_COINC` (1.5 mm) away (`.pa / .nb`, also used by `tnBuild`), so rings the clearance pass parked on each other (`C[o] = C[o-3]`)
+  no longer face different ways and cross the skin into fins; a collapsed run keeps one radius (0 at the tube's end); a pinch (ring under half
+  its size) caps the rings either side with a half-circle profile (a fingertip, not a cone); taper <= 1.2 x run. `tnBuild` parallel-transports
+  `_tnN` ring to ring (no ribbon twist). Suckers sunk (0.9 r) and flatter (0.3). The wall's crest rim in `BS_WALL` is pow 1.6 x 0.55 (was
+  pow 2.2: bright vertical blades at 64.2-64.8). Audit and crops: docs/analysis/r16_sto_tentacles.md, docs/sheets/r16s/r3/spikes/.
+* **Round 4 (bold):** close stomach face shots get a per-shot lens offset round her head (`FACE_OFF`/`faceClear`/`fcShot` in 14_camera,
+  applied in `shotBase` to the shot's own lens; Pounding, Die just die, the ring hit, At the surface), chosen offline from rendered frames so her
+  own shoulder or arm no longer fills the frame from 0.2-0.35 m. tools/cam_lens.js `fill` is now rendered (her non-head pixels nearer the lens
+  than min(0.5 m, her head - 8 cm)), not raycast (three r128 raycasts a skinned mesh in its bind pose). 12a `flotOver`: flotsam is checked
+  vertex by vertex against the wall after the herd and moved in (or under) when a fold stands through it.
+  12b `writeStrand`: bold stomach ropes are drawn through a smoothed copy with a transported frame (no zig-zags). 12d2 at load: the flotsam's
+  boot / canteen / bones rounded and the boot and canteen darker; per frame the acid's up-light `gutLight2` at 45% in the stomach.
 ## Round 16 (session "b16g"): the bold gullet, 25.5-48.85 s ("Gullet: bold / classic")
 localStorage `snaptrap-bold-gul` = "bold" (default) | "classic" (exactly v38.2); `BOLD_GUL` is declared in 12a5 (page button "Gullet: bold",
 17_game, a reload). Tools take it from the env: `SNAPTRAP_BOLDGUL=classic` (clip_check, seek_test, gut_check, cam_lens, flash_check,
@@ -1915,6 +1928,11 @@ Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s ov
     underside is near black, and `BS_HAZE` darkens the stomach wall below the surface toward the bile.
   - motion_sheets waits 700 ms after its pre-roll: a sheet seeked straight into the stomach caught the t=0 Act I chapter card mid-fade
     (`#chapter` fades 0.6 s). Not in the film.
+  - *Round 3 (bold):* acid hue to bile olive (deep 0x060502, glow (0.44, 0.38, 0.05)), semi-opaque (alpha 0.9-0.99), and a depth
+    falloff under the surface in `BS_HAZE` (1 - exp(-9 depth)). 14_camera: `STO_CLR` 0.36 m keeps the close stomach lenses ("Pounding",
+    "The surface closes", the ring hit) off her body. `grabPush` no longer runs `gutSafe` on a stomach lens its shot keeps outside it
+    (it threw the ring-hit lens onto her shoulder). The acid's cross-section is framed tighter (1.7 m, aimed between her hips and head).
+    tools/cam_lens.js `fill`: how much of the frame her drawn mesh fills within 0.3 m of the lens (the proxy distance missed her shoulder).
 
 
 ## Round 17 (session "f17"): her ears and face, design options and the face lab
@@ -1932,3 +1950,87 @@ The lab: `python3 tools/lab/build_face_lab.py` builds `tools/lab/face_lab.html` 
 studio scene, turntable, option and expression buttons; options reload the page with URL parameters). `node tools/lab/face_sheet_lab.js`
 shoots it headless (see its header). Known: on the PS1 set the bold stomach's tentacle material (12d2 `BS_TENT`) fails to compile its
 fragment shader (it reads `normal` / `vViewPosition`, which a Lambert fragment does not have); it shows in the lab's console.
+
+## Round 17 (session "sph17"): the sphincters as one purse-string muscle that closes ON her ("Grip: new / classic")
+Lab first: `tools/lab/sphincter_lab.html` (self-contained, stand-in capsule body pushed through four candidate designs on a loop, time
+slider, cross-section, live contact numbers; `node tools/lab/lab_run.js` measures both rings at 30 fps and renders
+`docs/img/r17/sph_lab.png`). Purse-string was chosen; it is in the film behind `localStorage snaptrap-sph17` (`new` default, `classic` =
+round 8's bulbs exactly as v39.3; button "Grip").
+- 07d `psUpdate` (called from `sphCollarUpdate` in place of `sphBulbUpdate`): the collar still computes the profile (edges on the wall, the
+  lobes' opening as the design lip `C.raw`, the bite, the drag `CW.dy`) but its old "never on her" clearance and harmonic fit are skipped.
+  What is drawn is one grid (PS_NA columns x PS_NR profile rows, `bulbMat`) from the wall above the ring, through the lip, to the wall below.
+- HER BAND (`psLocalCaps`, `psHull`, `psRadii`): at PS_BY heights across the rim her proxy capsules are cut by the plane (each a chain of
+  spheres no farther apart than its radius: discs), the convex hull of the discs, its area and centroid; per row the rim has its own CENTRE
+  (the hull's centroid weighted in by area, at most PS_CMAX of the wall's radius off the ring axis, smoothed across rows), so when she
+  hangs off the axis the drawstring still gathers round her. Band radii from that centre on PS_BA bearings: the hull pulled PS_CONC of the
+  way into her concavities (round each leg rather than bridging between them), then filleted round the ring. `psBandAt` mixes only the
+  samples that have her (a 0 is "no constraint", not a radius).
+- THE FIT per column: the profile's inner part is let out as one piece by the least that keeps the lip rows (W >= PS_LET) PS_MG + gap
+  off the band, every row then laid on the band with a soft max (PS_SOFT), a fillet along the profile (rows only move out), and a last
+  guard: each row inside her box is checked against bodySD itself and walked out along its bearing until clear.
+- THE GRIP (`psGrip`, pure in t): gap = PS_GAP (1 - grip); grip = the chew (chewEnv x chewAt) and at least PS_SNUG while she is in the
+  ring; taken PS_PEEL s later on the far side of the ring (a peel, never the whole ring in one frame). While gripping, the design lip is
+  drawn in toward the axis so the rim always closes onto her.
+- THE LOOK: PS_PLEAT radial pleats gathered by how shut it is (dark valleys in the vertex colour), and the ring wrings: inner rows turn by
+  up to PS_TW rad on the pump clock (a spiral of pleats). The lip as drawn is written back to `C.inR` (the strands hang from it).
+- THE LENS: when the camera comes within 0.85 m of the ring centre (fully by 0.6 m: inside the classic lip's 0.9 m), every row opens
+  round it like an iris to the lens's offset from the rim's centre + PS_LENS (never past the wall), so the follow camera passes through the
+  open middle after her instead of the shut rim crossing her and the lens (cam_lens --follow 25.07-25.30). Directed shots stay further out.
+- Measuring: `tools/contact_check.js` now measures the sphincter AS DRAWN (`throat/cardia as drawn`: 12 sectors' nearest and median gap,
+  wrap within 4 cm, wrap jumps; `CT_SPH=1` prints every step). The old "lobes gap" line measures the hidden lobe children (unchanged).
+  `tools/wave_check.js` reads the purse-string mesh where it is drawn.
+- **Round 17b** (the lead held 17 out of the film for spikes and jitter; rebased on v39.6):
+  - THE RELEASE (`psRel(k, t)`, pure in t: throat T_SQUEEZE-0.66..-0.13, cardia T_FALL-0.3..+0.65): as she leaves, the rim stops tracing
+    her outline bearing by bearing (her feet's corners pulled it into shards, 25.067) and clears one CIRCLE per row round her widest band
+    (at most the wall), the opening goes round (PS_OPEN of the mean wall radius, not of each bearing's: a star), the row centres fade to
+    the ring axis, and the guard / band caps drop from PS_WMAX of the wall to the wall itself. After she is clear the rim closes back.
+  - THE PUCKER: the pleats fade out toward the centre (`pf` = sm(PS_PF0, PS_PF1, the design radius)) so the closing opening is a soft
+    round pucker, never spokes converging to a point; the pleats' up/down wobble is scaled by the distance from the lip, so the upper half
+    never crosses into the lower one (the starburst from below, 25.17-25.20, was the two halves crossing in the pleat valleys).
+  - Fixed at the source of jitter: one profile height PS_HV round the ring (per-column heights snapped rows in and out, 46.73); a fixed
+    disc count per capsule (PS_CSN) sliding in from the axis as it enters the plane; the let-out is a SOFT max over the rows (PS_DSM; the
+    hard max jumped the whole lip as her widest row changed); the band falls off at PS_BSL m/rad past her hull's edge (a bearing just
+    missing her read 0 and the lip flicked 4 <-> 16 cm, 44.4); the guard walks out in steps of at most 3 cm and never past PS_WMAX of the
+    wall (a step of her depth at the drop threw rim points 1.5 m out, acc 11000 m/s2); PS_CMAX 0.5 (grazing chords off-axis).
+  - Her tail past its root (tail5-9) is left out of the BAND (its whipping tip, 8-11 cm a frame at 47.6, dragged the rim) but stays in the
+    GUARD: leaving it out of both brought the cardia's jitter to ~1180 m/s2 p99 but put the rim 33-37 mm into her tail on the bites.
+  - THE DEPTHS (`psVoid(t)`, `psClearTint`, "Grip: new" only, T_SQUEEZE-0.66 .. T_SQUEEZE-0.04): opened round her, the ring shows past
+    her into nothing drawn: the renderer's clear colour (the fog's cold purple, graded to a pale blue-lavender ring round her, 24.93-25.10;
+    hide-test: no mesh, the clear colour forced green turned it green). 17 clears with `psClearTint(clearCol, t)`: on that clock it goes to
+    PS_VOID (dark wet flesh). 12's `throatGlow` (the additive disc inside the throat) is out on the same clock (over the opened ring it read
+    as a flat orange blob). Classic unchanged.
+  - Measuring: `tools/wave_check.js` is pleat-aware: each frame the rims are redrawn with their pleats at 0 (`window.__sph.psRedo(k, 0)`,
+    `psAmp`) and measured again: 'thrA' / 'carA' is the ACCIDENTAL crease; also an 'edge p99' per frame. Numbers, docs/qa/r17b_sph.md.
+
+## Round 17 (session "t17v"): the bold feelers, 9.0-18.75 s (13a_vines_bold.js, "Feelers: bold / classic")
+`VINES_BOLD` (13a_vines_bold.js, localStorage `snaptrap-vines`; anything but "classic" is bold; the "Feelers" button `b-vines` in 00_page /
+17_game reloads). Classic runs 13_vines exactly as v39.3: the bold chunk only wraps `updateVines` (-> `updateVinesBold`) and `applyPose`
+(+ `vbPull`) and patches her materials' vertex stage (the dent) when bold. It reuses 13_vines' vines[] (t0 / t1 / cutAt / tgt / root),
+`vineTargets`, `vineTaut`, `collidePoint`, the meshes and the whip. No T_ anchor, film length or camera changed.
+* **Rope.** One verlet rope per feeler (`vbMakeRope`, VB_NF 34 free + VB_W 12 wound nodes), fixed material length (`VB_CFG.len`); the part
+  still in its burrow is pinned along a path behind the root hole, so `out` (metres outside) is a pure function of t and nothing stretches.
+  12 iterations at 1/120 s, damping 0.988, a bend pull and a kink limit (VB_KINK, before the distance pass), collisions each iteration
+  (collidePoint, then `vbGround`: nodes and segment midpoints onto an exact clearing / lip-roll / log-cylinder heightfield, with friction).
+* **Drive (`vbDrive`).** A hunt anchor in her pelvis frame (`offRef`), rear and cock back along the approach (anticipation), strike along
+  the coil's own tangent (`tanRef`), slack 1.14 x path settling to 1.07 x as it reels taut. Short feelers rise `lead` s before their grab
+  (`vbT0`; not a T_ anchor) and are routed over the lip, not through the lens.
+* **Coil.** A helix in the gripped bone's frame (`VB_CFG.bone`); radius from that limb's own capsules (`VB_CFG.parts`), sampled once per
+  grab at rigAt(t1) (`vbRadTab`, cached per escapeAt + branch); arc-length table so the chord matches the step; wound nodes trail the tip
+  along the same path. Cinch 1.55 -> `tight` (0.62, waist 0.9) x the rope radius; pulses on each haul.
+* **Her.** `vbPull` (applyPose post-pass, pure in t): ankle / wrist chains snatched and hauled toward their feeler, hips by the waist feeler;
+  wrists, ankles and waist only. The dent: `VB_GLSL` vertex stage on her materials (both model sets), up to VB_DN 5 bands (`VBU`).
+* **Seek.** A time jump re-seeds each rope from its analytic shape and pre-rolls VB_PRE 24 steps (pure in t, like round 12).
+* **Tools.** vine_check.js (new: stretch / arc / accel / slide in the gripped bone's frame / her / ground / pops per vine), `--vines` in
+  vine_check, motion_sheets (+ `--aim`), clip_all; env `SNAPTRAP_VINES` in seek_test. Debug: `window.__anim.vineRope(i)` (13_vines; the rope each feeler draws, bold or classic) and `__st.dbg.world.vines`.
+* Measurements and open items: docs/analysis/r17_vines.md.
+* **Round 2 (t17v b).** In the applyPose post-pass after `vbPull`: `vbLegGap` (shins parted at the knees while the right ankle is held,
+  so the left shin clears its coil) and `vbTailTuck` (tail root swung toward her legs while the waist is held); both use `vbHeldW` (the
+  hold's eased weight) and `vbSwing`. Wound-turn targets (`helixT`) are lifted onto the lip's roll and kept inside the funnel's wall; the
+  coil's angle table uses each turn's own gap (`gapS`, from the wrap's progress `sigTip0`, now computed before it). Wound turns skip the
+  gripped limb's capsules but collide with the rest of her (`rope.capsX`, rebuilt per frame); the distance pass alternates direction;
+  `rope.dK / dD` damp the links behind the tip on the landing. The whip rises over `WR` 0.4 s, settles damped and reels in over 0.86 s.
+  vine_check rows carry `strK` / `strPin` (which link stretched, and its pins).
+* **Round 3 (t17v c).** `vbTailTuck` aims the tail down and out past her right hip (`VB_TUCK_DIR` = down, side, back in her pelvis
+  frame; `vbTuckAim` swings tail[0] so tail[3] lies on that line, then tail[3] so the tip does, at 0.7), instead of about her spine's
+  axis (which swung the tip back at the lens in the close 17.4-17.6 angles). It holds to `T_SNAP` (the tail is below frame there; easing
+  it out before the snap put it back through the waist coil); on an escape it first swings to the round-2 line, then lets go.
