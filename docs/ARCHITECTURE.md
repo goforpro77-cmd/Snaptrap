@@ -1768,3 +1768,30 @@ classic" (made by 16d next to "Cut"; a reload). `tools/shoot.js --ls snaptrap-bo
   scene-time beats (`V80_TRACK_GUT`: after the slam, the fall, the clench) instead of the 9.7 s wall-clock cycle (which was not seek-safe).
 - **Face** (11c `herFaceBold`): fear and effort channels pushed 1.35x from `F_BASE` inside the gut (eased in through the swallow, out at the
   black); gaze and pupils untouched. Applied before `__face.force`.
+## Round 16 (session "b16s"): the bold stomach, 51-70 s (12c motion, 12d2_bold_sto.js look)
+**Toggle** `BOLD_STO` (defined at the top of 12c; localStorage `snaptrap-bold-sto` = `bold`, the default, | `classic` (v38.2 exactly: 12c's
+constants and drive are as before, 12d2 patches nothing and `boldStoFrame` returns at once); page button "Stomach look", a reload). Tools take
+env `SNAPTRAP_BOLDSTO` (seek_test, clip_check, gut_check, cam_lens, flash_check, xray_live_check, frame_profile, motion_sheets). Debug: `window.__bsu` (the uniforms).
+* **Tentacles (12c).** Thicker (`r0` x1.3; W, the waist, x1.1: thicker it crossed the lens's line to her face at 64.9), slower and heavier
+  (`TN_REACH` 1.25, `TN_STRIKE` 0.32, lashes `TN_SLOW` 2.8, the idle sway at 0.6 the rate and 0.65 the reach, the swell along it at 0.55 the rate,
+  damping 0.8, gravity 4.2). **Fewer on screen:** `tnActive(T, t)` (pure in t) multiplies `D.grow`: a tentacle swells out of its fold over
+  `TN_OUT` 1.1 s before each of its lashes / reaches and sinks back over `TN_IN` 1.3 s after; nothing idles (W's periscope and the idle sway of
+  the rest before the clench are gone: 54.7-58 s has none). C keeps its cut; its stump sinks away from cut + 1.2 to cut + 3.2 (to 8%, so the
+  severed end stays drawn). Grips are unchanged (wrists, ankles, waist only).
+* **Their skin (12d2).** A new map (deep maroon back to bruise purple, a paler ribbed underside, small dark suckers), darker colour and
+  emissive, a soft wet lobe (specular 0x4a3a3c, 48) and a chained patch (`BS_TENT`): their diffuse halved and their fill cut (the VHS gels and the
+  pink hemisphere washed them lilac), a mucus film at grazing angles (`uBStent`). Suckers dark; the pith duller.
+* **The acid (12d2, `BS_ACID`, chained onto `pool.material` before 15b's X-ray hook).** It replaces the pool's final colour: a deep murky olive
+  (`uBSdeep`, mottled), opaque enough (`uBSa` 0.9 looking in .. 0.98 at grazing) to swallow what is under it; the sickly glow (`uBSglow`) only
+  at grazing angles, on the meniscus where it climbs the wall (the grid's outer rings, by uv radius) and in a collar round her where she
+  breaks it (`uBSher`: up to 12 circles, each capsule of her proxy cut by the surface, by size), a drifting scum and foam heavier at those
+  edges, small glinting bubbles; seen from under it, dark murk only faintly lit through the surface. Its domes (bubbles) murkier, the
+  spit-back's gush at half opacity.
+* **The chamber (12d2, `BS_WALL` / `BS_HAZE` on `stomachMat`, wrapped after 12d1's wet look).** The creases crushed further (fill x0.35,
+  direct x0.6 at the darkest), the rib crests outlined by a dim back rim from the cardia end (`uBSrimV/C`), the folds' undersides over the
+  acid catching its glow from below (`uBSacidC`, falling off over ~40 cm), and the far walls falling into a near-black red haze by distance
+  from the lens (0.6 .. 2.8 m, 80%). All dimmed in `glDark`'s beats; the haze and most of the rims are off in the X-ray views. The mucus
+  strands (12b) are dimmed in the stomach (colour x0.45, emissive x0.3), restored outside.
+* **Gates (v38.2 -> bold):** clip_check detailed her 3 bad steps (same) and tentacles vs wall 1 -> 0; PS1 0 / 0. cam_lens directed clear;
+  follow 17 -> 12 flagged frames. flash_check 50-70 (vhs80) 17 -> 16 short spikes, the one intended dark (going under). Frame cost 50-70 p50
+  12.7 -> 13.1 ms (+3%); one 30 ms frame at 51.75 (a tentacle's first lay, its 40-step pre-roll).
