@@ -12853,7 +12853,7 @@ function irisAnim(t, open) {
      drawn, the gullet's / the stomach's simulated wall), the offset carried along the rope, and the nodes are pushed out of her proxy as
      it is this frame and kept inside the walls (12b hit: 3 the stomach, 4 the gullet), so none is drawn through her or a wall.
    window.__strands (stats, the groups) is for tools/strand_check.js. ---------- */
-const STR_H = 6, STR_S = MAW_LO ? 3 : 4, STR_DT = 1 / 60;
+const STR_H = 6, STR_S = MAW_LO ? 3 : 7, STR_DT = 1 / 60;   // (round 17: 7 sides on the detailed set: at 4 the ropes hanging in the stomach read as square slats, spikes)
 const RP_N = MAW_LO ? 10 : 16, RP_N2 = MAW_LO ? 8 : 12, RP_HZ = 60, RP_DT = 1 / RP_HZ, RP_IT = MAW_LO ? 6 : 8, RP_CK = 30, RP_DAMP = 0.972, RP_G = 9.81 * 0.75, RP_YIELD = 1.2, RP_CREEP = 0.1;
 const BT_HZ = 20;
 const strands = [];
@@ -13018,6 +13018,7 @@ function buildStrands() {
   for (let k = 0; k < 16; k++) { const lon = r(), lat = 0.58 + 0.28 * r(), dl = (0.03 + 0.04 * r()) * (r() < 0.5 ? 1 : -1), dt = (r() - 0.5) * 0.08;
     stoS("sto80", stoAnchor(lon, lat), stoAnchor(lon + dl, lat + dt), { slack: 1.45 + 0.4 * r(), snap: 1.9, r0: 0.01 + 0.006 * r(), col: gooIn, always: k % 3 === 2, hit: 3 }); }
   strands.forEach((s, i) => { s.soft = (i >= softA && i < softB) || i >= softC; });
+  if (BOLD_STO) strands.forEach((s) => { if (s.set === "sto" || s.set === "sto80") { s.stoCap = s.r0 * 0.55; s.col = [0.74, 0.62, 0.55]; } });   // (bold: thin, pale wet mucus threads, not flesh)
   strands.sort((a, b) => (a.soft - b.soft) || (a.i - b.i)); strands.forEach((s, i) => (s.i = i));   // (one draw group per material)
   // geometry: a ring of STR_S verts per node; segment k joins ring k to ring k + 1 (a broken segment has both its rings at radius 0)
   let nv = 0; for (const s of strands) { s.v0 = nv; nv += s.n * STR_S; }
@@ -13401,7 +13402,9 @@ const strLensK = (dx, dy, dz) => sm(STR_LENS0, STR_LENS1, Math.sqrt(dx * dx + dy
 function writeStrand(s) {
   const Pg = strandMesh.geometry.attributes.position.array, Ng = strandMesh.geometry.attributes.normal.array, n = s.n, p = s.p, R = s.rad, cp = cam.position, thin = s.rope && s.vis;
   for (let k = 0; k < n; k++) {
-    const o = k * 3, a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3, rad = s.vis ? R[k] * (thin ? strLensK(p[o] - cp.x, p[o + 1] - cp.y, p[o + 2] - cp.z) : 1) : 0;
+    const o = k * 3, a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3;
+    let rad = s.vis ? R[k] * (thin ? strLensK(p[o] - cp.x, p[o + 1] - cp.y, p[o + 2] - cp.z) : 1) : 0;
+    if (s.stoCap && rad > s.stoCap) rad = s.stoCap;   // (round 17, bold stomach: slack ropes thickened at constant volume into fat flesh-red pillars round her, a forest of spikes: kept threads)
     _rr.t.set(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]); if (_rr.t.lengthSq() < 1e-12) _rr.t.set(0, 1, 0); _rr.t.normalize();
     _rr.n.crossVectors(_rr.t, Math.abs(_rr.t.y) > 0.9 ? _sX : _sUp).normalize(); _rr.b.crossVectors(_rr.t, _rr.n);
     for (let j = 0; j < STR_S; j++) { const ph = (j / STR_S) * Math.PI * 2, cx = Math.cos(ph), cy = Math.sin(ph), vi = (s.v0 + k * STR_S + j) * 3;
@@ -13953,6 +13956,25 @@ function tnDraw(T, mesh, RG, k0, k1, suck0) {
     } }
   tnSettle(T, RG, NR, k0, k0 === 0);
 }
+/* round 17 (bold): the tube read "spiky" up close: (1) where the drawn pass squeezed a ring thin to clear her or the wall, the radius jumped
+   ring to ring (fat, a thread, fat: shards), and (2) at a bend tighter than the tube is thick its rings crossed each other and the skin
+   folded through itself into fins. So, drawing only: no ring wider than ~0.8 of the bend's own radius there, the radius changing at most
+   about as fast as the tube runs (a taper, not a step), then a light 1-2-1 blur. Every step only THINS a ring (min with what it was), so
+   nothing the clearance passes kept off her or the wall is put back through it. */
+const tnSmoothRings = (() => { const R0 = new Float32Array(4096), SG = new Float32Array(4096), OUT = new Float32Array(4096);
+  return (C, RR0, NR) => { const RR = OUT;
+    for (let j = 0; j < NR; j++) R0[j] = RR[j] = RR0[j];
+    for (let j = 0; j < NR - 1; j++) { const o = j * 3; SG[j] = Math.hypot(C[o + 3] - C[o], C[o + 4] - C[o + 1], C[o + 5] - C[o + 2]); }
+    for (let j = 1; j < NR - 1; j++) { const a = SG[j - 1], b = SG[j]; if (a < 1e-5 || b < 1e-5) continue;
+      const o = j * 3, dot = ((C[o] - C[o - 3]) * (C[o + 3] - C[o]) + (C[o + 1] - C[o - 2]) * (C[o + 4] - C[o + 1]) + (C[o + 2] - C[o - 1]) * (C[o + 5] - C[o + 2])) / (a * b);
+      const th = Math.acos(Math.max(-1, Math.min(1, dot))); if (th < 0.05) continue;
+      const rb = 0.5 * (a + b) / (2 * Math.sin(th / 2)); RR[j] = Math.min(RR[j], Math.max(0.8 * rb, 0.3 * R0[j])); }
+    for (let j = 1; j < NR; j++) RR[j] = Math.min(RR[j], RR[j - 1] + 0.55 * Math.max(SG[j - 1], 0.004));
+    for (let j = NR - 2; j >= 0; j--) RR[j] = Math.min(RR[j], RR[j + 1] + 0.55 * Math.max(SG[j], 0.004));
+    for (let j = 0; j < NR; j++) SG[j] = RR[j];
+    for (let j = 1; j < NR - 1; j++) RR[j] = Math.min(SG[j], 0.25 * SG[j - 1] + 0.5 * SG[j] + 0.25 * SG[j + 1]);
+    return RR;
+  }; })();
 function tnBuild(T, mesh, RG, k0, k1, suck0) {
   const C = RG.c, RR = RG.r, WW = RG.w, NR = RG.n;
   const pos = mesh.geometry.attributes.position.array, nor = mesh.geometry.attributes.normal.array, tip = k1 === T.n - 1, root = k0 === 0;
@@ -13960,13 +13982,14 @@ function tnBuild(T, mesh, RG, k0, k1, suck0) {
   // round 11: a coil that is pulling constricts: its turns thin as it cinches (a slow squeeze running round them), and the free span thins
   // under tension toward the coil (D.taut), thickening again toward its root
   const D = T.D, taut = D && D.limb ? clamp(D.taut || 0, 0, 1.2) : 0; let jc = NR; if (taut > 0) for (let j = 0; j < NR; j++) if (WW[j] > 0.5) { jc = j; break; }
+  const RD = BOLD_STO ? tnSmoothRings(C, RR, NR) : RR;   // (drawn radii: a copy, RG.r itself is the settle spring's state)
   for (let j = 0; j < NR; j++) {
     const o = j * 3, a = Math.max(0, j - 1) * 3, b = Math.min(NR - 1, j + 1) * 3;
     _tnT.set(C[b] - C[a], C[b + 1] - C[a + 1], C[b + 2] - C[a + 2]); if (_tnT.lengthSq() < 1e-12) _tnT.copy(T.nIn); _tnT.normalize();
     const w = WW[j]; if (w > 0) { const k = Math.min(k1, k0 + Math.round(j / TN_SUB)) * 3; _tnN.multiplyScalar(1 - w).add(_tn0.set(T.inw[k], T.inw[k + 1], T.inw[k + 2]).multiplyScalar(w)); }
     _tnN.addScaledVector(_tnT, -_tnN.dot(_tnT)); if (_tnN.lengthSq() < 1e-8) _tnN.set(_tnT.y, _tnT.z, _tnT.x).addScaledVector(_tnT, -(_tnT.x * _tnT.y + _tnT.y * _tnT.z + _tnT.z * _tnT.x)); _tnN.normalize(); _tnB.crossVectors(_tnT, _tnN);
     const u = j / (NR - 1), kf = k0 + j / TN_SUB;
-    let r = RR[j] * (1 + 0.05 * Math.sin(kf * 1.2 - tnT * 2.6 + T.i));    // a pulse of muscle running out along it
+    let r = RD[j] * (1 + 0.05 * Math.sin(kf * 1.2 - tnT * 2.6 + T.i));    // a pulse of muscle running out along it
     if (root && kf < 2) r *= lerp(1.45, 1, kf / 2);                        // it flares where it comes out of the wall
     if (tip && u > 0.985) r *= 0.3;
     if (taut > 0) { if (j >= jc) r *= 1 - taut * (0.1 + 0.06 * Math.sin((j - jc) * 0.9 - tnT * 5.5)); else r *= 1 - 0.2 * taut * Math.exp(-(jc - j) / (3.5 * TN_SUB)); }
@@ -14280,7 +14303,11 @@ const GL_FRAG = `
     vec3 glc = uGLlampC * gatt * step(0.0, gndl) * gcone;
     reflectedLight.directDiffuse += uGLk * uGLcone.w * material.diffuseColor * galb * glc * max(gndl, 0.0) * gcav;
     float gsheen = pow(1.0 - gnv, 3.0) * smoothstep(-0.05, 0.5, gndl) * (0.45 + 0.55 * gb);   // slick wherever the lamp grazes the folds
-    reflectedLight.directSpecular += uGLk * glc * (uGLp.y * gfilm + uGLp.z * gglint + uGLx.x * gsheen) * mix(0.55, 1.0, gcav);
+    // (round 17: the grazing sheen and the film were near white: down the tube, where the wall wraps her, they drew a pale glassy band
+    // round her that read as a second, inner tube. Wet flesh under a warm lamp reflects warm: the broad terms take the flesh's red, and
+    // the grazing term is cut back; only the hard glints stay pale)
+    vec3 gwet = mix(vec3(1.0), vec3(1.0, 0.42, 0.36), 0.75);
+    reflectedLight.directSpecular += uGLk * glc * (gwet * (uGLp.y * gfilm + 0.4 * uGLx.x * gsheen) + uGLp.z * gglint) * mix(0.55, 1.0, gcav);
     float gter = smoothstep(-0.5, 0.0, gndl) * (1.0 - smoothstep(0.0, 0.45, gndl));      // light bleeding round the terminator, red
     float gback = smoothstep(0.0, -0.6, gndl);                                    // lit from behind (the far side of a fold, a wall between her lamp and the lens): through it
     reflectedLight.directDiffuse += uGLk * uGLs.x * uGLsss * uGLlampC * gatt * (0.5 * gter + 0.45 * gback * (0.5 + 0.5 * gthin)) * (0.3 + 0.7 * gcav);
@@ -16679,7 +16706,7 @@ function xrPatch(sh) {
   sh.vertexShader = "varying vec3 vXrW;\n" + sh.vertexShader.replace(/}\s*$/, "  vXrW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n}");
   sh.fragmentShader = "varying vec3 vXrW;\n" + XRAY_GLSL + sh.fragmentShader
     .replace("void main() {", "void main() {\n  float xrU, xrS = xrCut(vXrW, xrU);\n  if (uXMode > 0.5 && xrS > -(uXMode < 1.5 ? uXW : 0.0) * xrBayer(gl_FragCoord.xy)) discard;")
-    .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n  if (uXMode > 0.5) { float xrE = 1.0 - smoothstep(0.0, 2.5 * uXW + 0.02, -xrS); gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.45 + uXCap * 0.12, 0.7 * xrE); }");
+    .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n  if (uXMode > 0.5) { float xrE = 1.0 - smoothstep(0.0, 2.5 * uXW + 0.02, -xrS); gl_FragColor.rgb = uXMode < 1.5 ? mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.45 + uXCap * 0.12, 0.7 * xrE) : mix(gl_FragColor.rgb, uXCap * 0.8, 0.95 * xrE); }");
 }
 function xrHook(mat) {
   if (!mat || mat.userData.xr) return; mat.userData.xr = true;
@@ -16705,9 +16732,9 @@ const xrCapMat = new THREE.ShaderMaterial({
       float xu, s = xrCut(vW, xu); bool outer = dot(vN, cameraPosition - vW) > 0.0;
       if (uXMode < 0.5) discard;
       if (uXMode < 1.5) { if (!outer || xu > 1.0 || s > -uXW * xrBayer(gl_FragCoord.xy) || s < -0.07) discard; }   // cutaway: a ring of cut flesh round the window, on the near side
-      else { if (outer || s > 0.0 || s < -0.3) discard; }                                                            // section: the inside of the wall, where the plane opens it
+      else { if (outer || s > 0.0 || s < -0.3) discard; }   // section: the inside of the wall, where the plane opens it (round 17: the lining is faded into this same raw red at the cut, no seam, so lining + cap read as one thick wall, not two tubes)
       float fib = 0.75 + 0.25 * sin(vW.x * 90.0 + vW.y * 70.0 + vF * 6.0) * sin(vW.z * 80.0 - vW.y * 50.0);
-      vec3 c = uXCap * fib * (0.75 + 0.35 * vF);
+      vec3 c = uXCap * (uXMode < 1.5 ? fib * (0.75 + 0.35 * vF) : 0.8 + 0.2 * (fib - 0.75) + 0.08 * (vF - 0.5));   // (section: the same raw red the lining fades into at the cut, a faint fibre only)
       gl_FragColor = vec4(c, 1.0); }`,
 });
 const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => { const c = new THREE.Mesh(m.geometry, m === xrFunnel ? xrCapMat.clone() : xrCapMat);
