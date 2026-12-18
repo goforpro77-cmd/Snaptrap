@@ -34,7 +34,7 @@ const PAGE = `(() => {
       const P = Float32Array.from(R3.p.subarray(0, n * 3)), o = { };
       // stretch
       let smax = 0; const ss = [];
-      for (let k = 0; k < n - 1; k++) { if (!R3.link[k] || (R3.pin[k] >= 1 && R3.pin[k + 1] >= 1) || !shown(k)) continue; const q = k * 3, L = Math.hypot(P[q + 3] - P[q], P[q + 4] - P[q + 1], P[q + 5] - P[q + 2]); const e = Math.abs(L / R3.rest[k] - 1); ss.push(e); if (e > smax) smax = e; }
+      for (let k = 0; k < n - 1; k++) { if (!R3.link[k] || (R3.pin[k] >= 1 && R3.pin[k + 1] >= 1) || !shown(k)) continue; const q = k * 3, L = Math.hypot(P[q + 3] - P[q], P[q + 4] - P[q + 1], P[q + 5] - P[q + 2]); const e = Math.abs(L / R3.rest[k] - 1); ss.push(e); if (e > smax) { smax = e; o.strK = k; o.strPin = [+R3.pin[k].toFixed(2), +R3.pin[k + 1].toFixed(2)]; } }
       o.str = smax;
       // free span arc
       const nf = Math.min(n, R3.free || n); let arc = 0; for (let k = kH + 1; k < nf; k++) { const q = k * 3; arc += Math.hypot(P[q] - P[q - 3], P[q + 1] - P[q - 2], P[q + 2] - P[q - 1]); } o.arc = arc;
