@@ -760,7 +760,7 @@ function gulWavePose(P, t, tn, gu) {
 }
 /* round 16 ("b16g", BOLD_GUL; the lead's measure: through 26-30 s she glided in one held pose, and the choke held her still 1.6 s): a
    struggle that never stops in the gullet. A cycle (~0.75 s, its phase wandering) of brace -> push -> claw -> kick -> gasp: shoulders and
-   elbows working in turn, the hips and knees kicking, the head wrenching; its size the more she is free (slack, a ring not on her) and
+   elbows working in turn, the hips kicking, gasping; its size the more she is free (slack, a ring not on her) and
    never under GST_MIN (pinned by a ring, or in the choke, she still strains against it: effort, not stillness). Every 0.6 s window moves
    some joint by > 0.25 rad (tools: the scratch still.js). Fear and effort only; the whole body, no one part. */
 const GST_MIN = 0.45;
@@ -773,7 +773,7 @@ function gulStruggle(P, t) {
   P.clawL = Math.max(P.clawL || 0, 0.5 * A * (0.5 + 0.5 * c)); P.clawR = Math.max(P.clawR || 0, 0.5 * A * (0.5 - 0.5 * c));
   const Ak = on * lerp(1, 0.2, clamp(pin, 0, 1));   // (the legs kick the more she is free)
   P.lHip += 0.14 * Ak * k; P.rHip -= 0.14 * Ak * k;   // kick, from the hips (a knee bent in the kick drove a foot through the wall: 906 m/s2 at 25.9 in a run from the gulp)
-  P.headY += 0.06 * A * c2; P.headX += 0.04 * A * Math.sin(ph * 0.5 + 0.3);                                         // wrench the head
+  // (no head wrench: the head's motion flicked a braid through the wall, 34.95 PS1 / 45.25 detailed)
   P.mouth = lerp(P.mouth, 0.7 + 0.25 * Math.max(0, Math.sin(ph * 0.5 - 0.8)), 0.25 * A); P.fear = Math.max(P.fear || 0, 0.6 * A);   // effort, gasps between
 }
 function swallowPose(P, t) {

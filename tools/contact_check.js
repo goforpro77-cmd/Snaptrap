@@ -20,6 +20,7 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--rows') opt.rows = true; els
   const p = await b.newPage({ viewport: { width: 160, height: 100 } });
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: path.join(__dirname, 'vendor/three-r128.min.js'), contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
+  if (process.env.CT_DUMP) await p.addInitScript(() => { window.__ctDump = 1; });
   if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
   if (opt.stopace) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-stopace', m); } catch (e) {} }, opt.stopace);   // (--stopace slow|classic: round 10)
   if (opt.stowave) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-stowave', m); } catch (e) {} }, opt.stowave);   // (--stowave waves|classic: round 13)
@@ -36,6 +37,7 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--rows') opt.rows = true; els
     const ts = []; for (let k = 0; k < 10; k++) { const x = +(tt + k * dt).toFixed(3); if (x <= t1 + 1e-9) ts.push(x); }
     rows.push(...(await p.evaluate((ts) => ts.map((x) => window.__contact(x)), ts)));
   }
+  if (process.env.CT_DUMP) { const [da, db] = process.env.CT_DUMP.split(',').map(Number); for (const r of rows) if (r.t >= da && r.t <= db) console.log(`  dump t=${r.t.toFixed(2)} rows ${r.n} (${r.i0}..${r.i1}) wrap ${(r.wr * 100).toFixed(0)}% gap ${(r.gm * 1000).toFixed(0)} mm peak ${r.pn ? (r.pk * 100).toFixed(0) + '% of ' + r.pn : '-'}` + (r.pd && r.pd.length ? ` off-her mm: ${r.pd.sort((x, y) => x - y).filter((x, k, A) => k % Math.max(1, Math.floor(A.length / 8)) === 0).join(' ')}` : '')); }   // (env CT_DUMP=t0,t1: per step)
   await b.close();
   const Z = T.T_VALVE ? { throat: [T.T_GULP, T.T_SQUEEZE], gullet: [T.T_SQUEEZE, T.T_VALVE], valve: [T.T_VALVE, T.T_DUCT], labyrinth: [T.T_DUCT, T.T_CARDIA], cardia: [T.T_CARDIA, T.T_FALL] } : { throat: [T.T_GULP, T.T_SQUEEZE], gullet: [T.T_SQUEEZE, T.T_CARDIA], cardia: [T.T_CARDIA, T.T_FALL] }, f = (x) => (x * 1000).toFixed(0).padStart(4);
   const SZ = { stomach: [T.T_FALL + 0.45, T.T_CLENCH], clench: [T.T_CLENCH, T.T_STILL], held: [T.T_STILL, T.T_BLACK] };
@@ -80,7 +82,7 @@ const SRC = `(() => {
   const lv = new V();
   window.__contact = (tt) => {
     C.step(tt); C.proxy();
-    const r = { t: tt, n: 0, ga: 0, gm: 0, gx: 0, wr: 0, gmin: 1e9, lobes: [], pk: 0, pn: 0 };   // (round 16: pk/pn the wrap of the rows under a ring's peak, 12a5 squeeze > 0.6)
+    const r = { t: tt, n: 0, ga: 0, gm: 0, gx: 0, wr: 0, gmin: 1e9, lobes: [], pk: 0, pn: 0, pd: window.__ctDump ? [] : null };   // (round 16: pk/pn the wrap of the rows under a ring's peak, 12a5 squeeze > 0.6)
     if (!G.char.visible) return r;
     if (G.gullet.visible) {
       let i0 = 1e9, i1 = -1;
@@ -89,8 +91,10 @@ const SRC = `(() => {
       for (let i = Math.max(1, i0); i <= Math.min(NR - 1, i1); i++) {
         let mn = 1e9, near = 0, all = 0; for (let j = 0; j < NC - 1; j++) { const o = (i * NC + j) * 3, d = C.sd(A[o], A[o + 1], A[o + 2]); if (d < mn) mn = d; if (d < 0.04) near++; all += Math.min(d, 0.3); }
         r.n++; r.gm += mn; r.gx = Math.max(r.gx, mn); r.gmin = Math.min(r.gmin, mn); r.wr += near / (NC - 1); r.ga += all / (NC - 1);
-        if (window.__gulw && window.__gulw.sq(tt, i / NR * window.__gulw.LEN) > 0.6) { r.pk += near / (NC - 1); r.pn++; }
+        if (window.__gulw && window.__gulw.sq(tt, i / NR * window.__gulw.LEN) > 0.6) { r.pk += near / (NC - 1); r.pn++;
+          if (r.pd) for (let j = 0; j < NC - 1; j++) { const o = (i * NC + j) * 3, d = C.sd(A[o], A[o + 1], A[o + 2]); if (d >= 0.04) r.pd.push(Math.round(d * 1000)); } }
       }
+      r.i0 = Math.max(1, i0); r.i1 = Math.min(NR - 1, i1);
       if (r.n) { r.gm /= r.n; r.wr /= r.n; r.ga /= r.n; } if (r.pn) r.pk /= r.pn;
     }
     for (const [name, ring] of [['throat', G.throatRing], ['cardia', G.cardiaRing]]) { if (!ring.visible) continue;
