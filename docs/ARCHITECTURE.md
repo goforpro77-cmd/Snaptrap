@@ -1767,9 +1767,10 @@ xray_live_check) or `--boldgul classic` (motion_sheets).
   the wall's wrap and clip_check see it). A crease: her lit materials darken by up to `GSQ_CREASE` 0.38 where a ring presses (deepest at the
   band's shoulders, `gsqCrK`), a varying from the vertex stage. One factor per axial position, as the squash.
 * **The struggle** (12a5 `gulBrace`, shared): the brace against a ring coming at her head starts 0.75 m out (was 0.45); her pose (10_pose
-  gulWavePose) drives the elbows out to the walls, claws at the folds hand by hand and kicks; the wall (`gulBulgeAt`) is pushed out round
+  gulWavePose) claws at the folds hand by hand and kicks; the wall (`gulBulgeAt`) is pushed out round
   her head and arms by up to `GULB_K` of the bulge before the ring lands (`GULB_AT` -0.65 m from her hips, `GULB_W` 0.5). The brace is released over `GULB_REL`
   0.3 s (a causal max over the last 0.3 s, memoised on t): cut off in ~0.1 s as the ring landed, her arms snapped back and flicked a braid
-  through the wall (33.2). A spine curl in the brace did the same at 33.25: it is left out.
+  through the wall (33.2). A spine curl in the brace, and spreading her arms wider overhead, did the same at 33.2-33.25 over the full run: both
+  are left out (clip_check detailed then 3 bad steps, as v38.2).
 * **Collars** (12a5, composed over collarMat's and bulbMat's hooks): the throat's lobes and both collars desaturated toward oxblood, darker,
   and shaded down where they turn from the lens, so they read as packed muscle, not a flat red flower under her lamp.
