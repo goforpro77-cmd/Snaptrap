@@ -528,6 +528,8 @@ $("b-gutcut").textContent = "Cut: " + GUTCUT;   // (round 15: the edit of 19-70 
 $("b-gutcut").onclick = () => { try { localStorage.setItem("snaptrap-gutcut", { tight: "longtake", longtake: "handheld", handheld: "classic", classic: "tight" }[GUTCUT]); } catch (e) {} location.reload(); };
 $("b-bold-gulp").textContent = "Gulp: " + (BOLD_GULP ? "bold" : "classic");   // (round 16 "b16t": the swallow 17.6-25.5 s, 10_pose / 14_camera boldGulp)
 $("b-bold-gulp").onclick = () => { try { localStorage.setItem("snaptrap-bold-gulp", BOLD_GULP ? "classic" : "bold"); } catch (e) {} location.reload(); };
+$("b-vines").textContent = "Feelers: " + (VINES_BOLD ? "bold" : "classic");   // (round 17 "t17v": the opening feelers 9-18.75 s, 13a_vines_bold)
+$("b-vines").onclick = () => { try { localStorage.setItem("snaptrap-vines", VINES_BOLD ? "classic" : "bold"); } catch (e) {} location.reload(); };
 $("b-shots").onclick = () => { try { localStorage.setItem("snaptrap-shots", SHOTS_MODE === "story" ? "classic" : "story"); } catch (e) {} location.reload(); };
 $("b-xray").textContent = "X-ray: " + XR.mode;
 $("b-xray").onclick = () => xrSet(XR_MODES[(XR_MODES.indexOf(XR.mode) + 1) % 3]);   // live (round 10)

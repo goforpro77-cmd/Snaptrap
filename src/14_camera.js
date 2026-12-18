@@ -7,6 +7,8 @@ let _hd = null; const hd = () => _hd || (_hd = poseBase(T_TOOTH + 0.02).hip.clon
 const up = (y) => new V(0, y, 0);
 const pitPt = (a, s, y) => PIT.clone().addScaledVector(away, a).addScaledVector(side, s).setY(y);   // the clearing in the pit's frame: toward her camp, across, up
 const stoCam = (a, s, y, t) => gutSafe(STO.clone().addScaledVector(away, a).addScaledVector(side, s).add(up(y)), t);   // the stomach's frame; never in a wall or the pool
+const STO_CLR = BOLD_STO ? 0.36 : 0;   // (round 16, b16s) a close shot's lens is kept this far off her body proxy: at 0.11-0.14 m her shoulder filled a third to a half of the frame (52.4, 59.0-59.2, 64.85)
+const stoCamClr = (a, s, y, t) => { const c = stoCam(a, s, y, t); if (!STO_CLR) return c; bodyPushOut(c, STO_CLR); return gutSafe(c, t); };
 const headW = () => wp(R.head).add(up(0.08));
 const _camQ = new THREE.Quaternion();
 /* a lens out on the ground kept out of the ferns by the path (06): eased out to FERN_CLEAR m from a fern's stem, level (a soft push, so a lens
@@ -99,7 +101,7 @@ function shotList(t, P) {
     /* the stomach fight: low lenses close to the pool, to the side of her and a little ahead, so her face reads in profile against the wall she is
        fighting and comes round to the lens when she looks at what has her. Each sits in a gap between the tentacles' roots (TN_DIRS, 10b):
        A is high on -side, B and C high ahead on +side, W under the pool behind her right hip, L1 / L2 low at the far end. */
-    ["Pounding (her face)", T_POUND, () => [stoCam(-0.9, 0.48, 0.26 + 0.04 * sm(T_POUND, TNB.grabR, t), t), face(0.95, 0.45)], 0],   // at the height of her head: lower, her own arms are across her face. (round 12: her face in profile against the wall she pounds, from the side away from her swinging arm; between her face and the wall the lens was 0.5 m off her and her forearm crossed it, 52.73-53.20)
+    ["Pounding (her face)", T_POUND, () => [stoCamClr(-0.9, 0.48, 0.26 + 0.04 * sm(T_POUND, TNB.grabR, t), t), face(0.95, 0.45)], 0],   // at the height of her head: lower, her own arms are across her face. (round 12: her face in profile against the wall she pounds, from the side away from her swinging arm; between her face and the wall the lens was 0.5 m off her and her forearm crossed it, 52.73-53.20)
     ["The grab: her wrist", TNB.grabR - 0.06, () => [stoCam(-0.28, -0.84, 0.1, t), face(0.75, 0.45)], 0],   // her arm hauled back at us; she looks round at it: full face
     ["The machete", tsto(T_STAB, -0.52), () => [MACH_REST.clone().addScaledVector(side, 0.5).addScaledVector(away, 0.45).add(up(0.38)), MACH_REST.clone().add(up(0.1)).lerp(her.clone().add(up(0.45)), 0.5)], 0],
     ["The stab: it feels that", tsto(T_STAB, -0.05), () => [stoCam(-0.2, -0.84, -0.06, t), face(0.75, 0.45)], 0],
@@ -110,7 +112,7 @@ function shotList(t, P) {
     ["The walls close in", tsto(T_CLENCH, 0.1), () => [stoCam(-0.6 + 0.12 * sm(tsto(T_CLENCH, 0.1), TNB.roll0, t), 0.9, Math.max(-0.1, pool + 0.24), t), face(0.6, 0.3)], 0],   // side on to the haul: she looks back over this shoulder at what has her ankles
     ["The acid rises (wide)", tsto(T_FLOOD, -0.3), () => [stoCam(0.38 - 0.08 * sm(tsto(T_FLOOD, -0.3), tsto(T_RISE, 1), t), 0.8, pool + 0.3, t), face(0.7, 0.35)], 0],   // she has rolled over and sat up, facing the far end: three-quarter front, off the line of the ankle tentacles
     // ("Chin up (at the surface)" is gone: 0.15 s of scene time (6 frames at 0.75x) before the next shot, a flash cut. "The acid rises (wide)" holds until "The surface closes (from above)")
-    ["The surface closes (from above)", STO_PACE ? T_SUB - 0.27 : tsto(T_STILL, -0.9), () => [stoCam(0.1, 0.1, Math.max(pool + 0.3, 0.45), t), wp(R.head).lerp(wp(R.armR.hand), 0.65 * sst((t - STO_HB[0] + 0.15) / 0.35) * (1 - sst((t - STO_HB[1] - 0.1) / 0.4)))], 0],   // (round 11: it turns to her hand as it breaks the surface)   // (in the clenched chamber the wall stood 5 cm from the old lens, (0.25, -0.2, 0.5), and across its sight line: the first two frames after the cut were wall while it gave way. Here the line to her face is 0.2 m clear before the cut, and it meets her face. Slow pace (round 10): cut later, at T_STILL - 0.6, once the wrestle is over and the dome unclenches; cut at -0.9 the lens sat in the clenched dome and its pocket folded the wall into a 0.5 m crest)
+    ["The surface closes (from above)", STO_PACE ? T_SUB - 0.27 : tsto(T_STILL, -0.9), () => [stoCamClr(0.1, 0.1, Math.max(pool + 0.3, 0.45), t), wp(R.head).lerp(wp(R.armR.hand), 0.65 * sst((t - STO_HB[0] + 0.15) / 0.35) * (1 - sst((t - STO_HB[1] - 0.1) / 0.4)))], 0],   // (round 11: it turns to her hand as it breaks the surface)   // (in the clenched chamber the wall stood 5 cm from the old lens, (0.25, -0.2, 0.5), and across its sight line: the first two frames after the cut were wall while it gave way. Here the line to her face is 0.2 m clear before the cut, and it meets her face. Slow pace (round 10): cut later, at T_STILL - 0.6, once the wrestle is over and the dome unclenches; cut at -0.9 the lens sat in the clenched dome and its pocket folded the wall into a 0.5 m crest)
     ["Under", STO_PACE ? T_SUB + 1.45 : tsto(T_STILL, -0.05), () => [STO.clone().addScaledVector(away, 0.12).addScaledVector(side, -0.04).add(up(0.14)), wp(R.head).add(up(0.02))], 0],   // under the surface, in front of her face, above her knees
     ["Later: the chamber, flooded", T_BONES, () => [STO.clone().addScaledVector(away, 0.95 - 0.45 * sm(T_BONES, T_BONES_END, t)).addScaledVector(side, 0.35 - 0.1 * sm(T_BONES, T_BONES_END, t)).setY(poolYAt(t) + 0.3 - 0.08 * sm(T_BONES, T_BONES_END, t)), bones.position.clone().add(up(0.12))], 0],
     ["Aftermath: the lantern", T_AFTER, () => [lantern.position.clone().addScaledVector(side, 1.3 - 0.25 * sm(T_AFTER, T_AFTER + 2.8, t)).addScaledVector(away, 0.6).add(up(0.3)), lantern.position.clone().add(up(0.05))], 0],
@@ -248,13 +250,15 @@ function storyList(t, P) {
     { const t0 = T_CHOKE + 1.1, m0 = herM(t0), n = roomySide(m0), c = tubePt(m0), tn = gulletCurve.getTangentAt(m0 / GUL_LEN), lens = earthLens(m0, n, 1.45, 0.2), ch = chestAt(P);
       out.push(["The choke (cross-section)", t0, () => [lens.clone(), c.clone().lerp(ch, 0.8)], 0,
         () => ({ mode: 2, p: c, n, axis: tn, len: 1.2, rad: 0.75, open: 1 })]); }   // (r12: fully open from the first frame: the shot starts up to 1 s before t0 (v33.1), and open 0 cut the whole tube away round her)
+    // (round 16, b16s, bold) tighter: from 2.2 m the cut chamber was a small bag in the black earth (a diagram); the acid and her fill the frame
+    const XS_D = BOLD_STO ? 1.7 : 2.2;
     // the acid rising, in section: the whole chamber from out in the earth, its near half cut away; the clenched walls, the pool, her in it
-    { const t0 = tsto(T_FLOOD, 0.65), lens = STO.clone().addScaledVector(side, 2.2).addScaledVector(away, 0.45).add(up(0.25)), look = STO.clone().lerp(her, 0.75).add(up(-0.05)), n = lens.clone().sub(STO).setY(0).normalize();
+    { const t0 = tsto(T_FLOOD, 0.65), lens = STO.clone().addScaledVector(side, XS_D).addScaledVector(away, BOLD_STO ? 0.3 : 0.45).add(up(BOLD_STO ? 0.12 : 0.25)), look = BOLD_STO ? lerp3(STO.clone().lerp(her, 0.85), headW(), 0.45).add(up(-0.05)) : STO.clone().lerp(her, 0.75).add(up(-0.05)), n = lens.clone().sub(STO).setY(0).normalize();
       out.push(["The acid rises (cross-section)", t0, () => [lens.clone(), look.clone()], 0,
         () => ({ mode: 2, p: STO.clone().addScaledVector(n, Math.max(0, her.clone().sub(STO).dot(n)) + 0.05), n, axis: up(1), len: 1.6, rad: 2.0, open: 1 })]);   // (round 12: open from the shot's first frame; the X-ray hold starts it up to 1 s before t0, where the ramp gave open 0)
       // round 12: the section is held 2.6 s, not 4.5 (from t0 + 0.75 a tentacle lay across this lens until t0 + 1.6) (she was a small jumble in it, and her head went under, T_SUB, inside it). Then back in the chamber,
       // three-quarter front on her face at the surface, and "The surface closes (from above)" at its own time, before T_SUB, so the head going under reads
-      out.push(["At the surface (her face)", t0 + 1.6, () => [stoCam(0.5, 0.5, 0.4, t), face(0.7, 0.35)], 0]); }
+      out.push(["At the surface (her face)", t0 + 1.6, () => [BOLD_STO ? gutSafe(stoCam(0.5, 0.5, 0.4, t).lerp(her, 0.3), t) : stoCam(0.5, 0.5, 0.4, t), face(0.7, 0.35)], 0]); }   // (lead, bold: from the full 0.5/0.5 its first two frames were behind a clenched fold of the wall, 63.95-64.0: a dark red flash)
   }
   // unchoked: the lens stays where she was; it drags her away from us down toward the second mouth
   drop("Dragged on"); out.push(["Dragged away (held)", T_UNCHOKE - 0.02, () => tubeShot(t, 1.2, 0.22, -0.05, 0.35, true, herS(Math.max(T_UNCHOKE - 0.02, t - 0.3))), 0]);   // (round 12: the lens lets her go, then trails her by 0.3 s; held still, she drifted out at the top-left round the bend, 42.4-42.8)
@@ -420,7 +424,12 @@ function shadowTake(t, her) {
 const GRAB_PUSH = [T_WRIST, T_WAIST, TNB.grabR, TNB.ankL, TNB.waist, TNB.wrR, TNB.ank2R, TNB.wrL];
 function grabPush(t, a) {
   let k = 0; for (const g of GRAB_PUSH) if (t > g - 0.03 && t < g + 0.75) k += 0.075 * sm(g - 0.03, g + 0.09, t) * (1 - sm(g + 0.09, g + 0.75, t));
-  if (k > 0 && !reduceMotion) { a[0].lerp(a[1], Math.min(0.12, k)); if (inGut(t) && t < tsto(T_STILL, -0.1)) gutSafe(a[0], t); }
+  if (k > 0 && !reduceMotion) { const a0 = a[0]; a[0] = a0.clone().lerp(a[1], Math.min(0.12, k));
+    if (inGut(t) && t < tsto(T_STILL, -0.1)) {
+      // (round 16, b16s, bold) a stomach lens that its shot keeps outside gutSafe's clenched ellipsoid (the ring hit's: the drawn wall gives way
+      // round it) keeps to the chamber (stoInside) and its clearance off her: gutSafe threw it 0.2 m in, onto her shoulder (half the frame, 59.0-59.2)
+      if (STO_CLR && t > T_FALL && gutSafe(a0.clone(), t).distanceTo(a0) > 0.02) { const sd0 = bodySD(a0.x, a0.y, a0.z); stoInside(a[0], t); bodyPushOut(a[0], Math.min(STO_CLR, sd0)); stoInside(a[0], t); }
+      else gutSafe(a[0], t); } }
   return a;
 }
 function shotBase(t, P) {
@@ -825,7 +834,7 @@ const _rhQ = new THREE.Quaternion();
 function ringHitLens(t) {
   const hd = headW(), f = new V(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)), s2 = new V().crossVectors(f, up(1)); if (s2.lengthSq() < 1e-4) s2.copy(side); s2.normalize();
   const dir = f.clone().multiplyScalar(Math.cos(RH_A)).addScaledVector(s2, Math.sin(RH_A)).normalize();
-  const L = hd.clone().addScaledVector(dir, RH_D).add(up(RH_Y)); stoInside(L, t); bodyPushOut(L, 0.25);
+  const L = hd.clone().addScaledVector(dir, RH_D).add(up(RH_Y)); stoInside(L, t); bodyPushOut(L, STO_CLR || 0.25); if (STO_CLR) stoInside(L, t);
   return [L, hd.clone().add(up(-0.07))];
 }
 /* (round 15, after the midpoint) her face must read as the ring lands: the lens is 12 degrees off her face's own line toward -cross(face, up)

@@ -1795,6 +1795,12 @@ env `SNAPTRAP_BOLDSTO` (seek_test, clip_check, gut_check, cam_lens, flash_check,
 * **Gates (v38.2 -> bold):** clip_check detailed her 3 bad steps (same) and tentacles vs wall 1 -> 0; PS1 0 / 0. cam_lens directed clear;
   follow 17 -> 12 flagged frames. flash_check 50-70 (vhs80) 17 -> 16 short spikes, the one intended dark (going under). Frame cost 50-70 p50
   12.7 -> 13.1 ms (+3%); one 30 ms frame at 51.75 (a tentacle's first lay, its 40-step pre-roll).
+* **Round 3c, no spikes (12c drawing + 12d2, bold only):** `tnSmoothRings` takes each ring's bend/tangent neighbours as the nearest rings
+  at least `TN_COINC` (1.5 mm) away (`.pa / .nb`, also used by `tnBuild`), so rings the clearance pass parked on each other (`C[o] = C[o-3]`)
+  no longer face different ways and cross the skin into fins; a collapsed run keeps one radius (0 at the tube's end); a pinch (ring under half
+  its size) caps the rings either side with a half-circle profile (a fingertip, not a cone); taper <= 1.2 x run. `tnBuild` parallel-transports
+  `_tnN` ring to ring (no ribbon twist). Suckers sunk (0.9 r) and flatter (0.3). The wall's crest rim in `BS_WALL` is pow 1.6 x 0.55 (was
+  pow 2.2: bright vertical blades at 64.2-64.8). Audit and crops: docs/analysis/r16_sto_tentacles.md, docs/sheets/r16s/r3/spikes/.
 ## Round 16 (session "b16g"): the bold gullet, 25.5-48.85 s ("Gullet: bold / classic")
 localStorage `snaptrap-bold-gul` = "bold" (default) | "classic" (exactly v38.2); `BOLD_GUL` is declared in 12a5 (page button "Gullet: bold",
 17_game, a reload). Tools take it from the env: `SNAPTRAP_BOLDGUL=classic` (clip_check, seek_test, gut_check, cam_lens, flash_check,
@@ -1915,6 +1921,11 @@ Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s ov
     underside is near black, and `BS_HAZE` darkens the stomach wall below the surface toward the bile.
   - motion_sheets waits 700 ms after its pre-roll: a sheet seeked straight into the stomach caught the t=0 Act I chapter card mid-fade
     (`#chapter` fades 0.6 s). Not in the film.
+  - *Round 3 (bold):* acid hue to bile olive (deep 0x060502, glow (0.44, 0.38, 0.05)), semi-opaque (alpha 0.9-0.99), and a depth
+    falloff under the surface in `BS_HAZE` (1 - exp(-9 depth)). 14_camera: `STO_CLR` 0.36 m keeps the close stomach lenses ("Pounding",
+    "The surface closes", the ring hit) off her body. `grabPush` no longer runs `gutSafe` on a stomach lens its shot keeps outside it
+    (it threw the ring-hit lens onto her shoulder). The acid's cross-section is framed tighter (1.7 m, aimed between her hips and head).
+    tools/cam_lens.js `fill`: how much of the frame her drawn mesh fills within 0.3 m of the lens (the proxy distance missed her shoulder).
 
 
 ## Round 17 (session "sph17"): the sphincters as one purse-string muscle that closes ON her ("Grip: new / classic")
@@ -1945,3 +1956,25 @@ round 8's bulbs exactly as v39.3; button "Grip").
 - Measuring: `tools/contact_check.js` now measures the sphincter AS DRAWN (`throat/cardia as drawn`: 12 sectors' nearest and median gap,
   wrap within 4 cm, wrap jumps; `CT_SPH=1` prints every step). The old "lobes gap" line measures the hidden lobe children (unchanged).
   `tools/wave_check.js` reads the purse-string mesh where it is drawn.
+
+## Round 17 (session "t17v"): the bold feelers, 9.0-18.75 s (13a_vines_bold.js, "Feelers: bold / classic")
+`VINES_BOLD` (13a_vines_bold.js, localStorage `snaptrap-vines`; anything but "classic" is bold; the "Feelers" button `b-vines` in 00_page /
+17_game reloads). Classic runs 13_vines exactly as v39.3: the bold chunk only wraps `updateVines` (-> `updateVinesBold`) and `applyPose`
+(+ `vbPull`) and patches her materials' vertex stage (the dent) when bold. It reuses 13_vines' vines[] (t0 / t1 / cutAt / tgt / root),
+`vineTargets`, `vineTaut`, `collidePoint`, the meshes and the whip. No T_ anchor, film length or camera changed.
+* **Rope.** One verlet rope per feeler (`vbMakeRope`, VB_NF 34 free + VB_W 12 wound nodes), fixed material length (`VB_CFG.len`); the part
+  still in its burrow is pinned along a path behind the root hole, so `out` (metres outside) is a pure function of t and nothing stretches.
+  12 iterations at 1/120 s, damping 0.988, a bend pull and a kink limit (VB_KINK, before the distance pass), collisions each iteration
+  (collidePoint, then `vbGround`: nodes and segment midpoints onto an exact clearing / lip-roll / log-cylinder heightfield, with friction).
+* **Drive (`vbDrive`).** A hunt anchor in her pelvis frame (`offRef`), rear and cock back along the approach (anticipation), strike along
+  the coil's own tangent (`tanRef`), slack 1.14 x path settling to 1.07 x as it reels taut. Short feelers rise `lead` s before their grab
+  (`vbT0`; not a T_ anchor) and are routed over the lip, not through the lens.
+* **Coil.** A helix in the gripped bone's frame (`VB_CFG.bone`); radius from that limb's own capsules (`VB_CFG.parts`), sampled once per
+  grab at rigAt(t1) (`vbRadTab`, cached per escapeAt + branch); arc-length table so the chord matches the step; wound nodes trail the tip
+  along the same path. Cinch 1.55 -> `tight` (0.62, waist 0.9) x the rope radius; pulses on each haul.
+* **Her.** `vbPull` (applyPose post-pass, pure in t): ankle / wrist chains snatched and hauled toward their feeler, hips by the waist feeler;
+  wrists, ankles and waist only. The dent: `VB_GLSL` vertex stage on her materials (both model sets), up to VB_DN 5 bands (`VBU`).
+* **Seek.** A time jump re-seeds each rope from its analytic shape and pre-rolls VB_PRE 24 steps (pure in t, like round 12).
+* **Tools.** vine_check.js (new: stretch / arc / accel / slide in the gripped bone's frame / her / ground / pops per vine), `--vines` in
+  vine_check, motion_sheets (+ `--aim`), clip_all; env `SNAPTRAP_VINES` in seek_test. Debug: `window.__anim.vineRope(i)` (13_vines; the rope each feeler draws, bold or classic) and `__st.dbg.world.vines`.
+* Measurements and open items: docs/analysis/r17_vines.md.
