@@ -21,6 +21,7 @@
    * Her outline (the styles' normal pass, gsqNormalPass) and her lantern shadow (GSQ_DM) pinch too (round 14b3). */
 const GSQ_ON = GULWAVE && (() => { try { return localStorage.getItem("snaptrap-gulsquash") !== "off"; } catch (e) { return true; } })();
 const GSQ_IN = 0.34, GSQ_OUT = 0.11, GSQ_BW = 1.6, GSQ_CW = 1.0;   // squeeze at full depth (share of her distance from the axis), the bulge outside the band, her band's width (x the ring's), the proxy's look-around (radii)
+const GSQ_SPRING = 0.42, GSQ_SPRW = 2.6, GSQ_CREASE = 0.38;   // (round 16, b16g, BOLD_GUL: the spring-back behind a ring (share of the squeeze held, over this many half-widths), the crease's shading at its band)
 const GSQ = { t: NaN, n: 0, C: new Float64Array(GULW_MAXR * 3), T: new Float64Array(GULW_MAXR * 3), K: new Float64Array(GULW_MAXR * 3), P: new Float64Array(GULW_MAXR * 4) };
 const GSQU = { uGsqN: { value: 0 }, uGsqC: { value: Array.from({ length: GULW_MAXR }, () => new V()) }, uGsqT: { value: Array.from({ length: GULW_MAXR }, () => new V(0, 1, 0)) },
   uGsqK: { value: Array.from({ length: GULW_MAXR }, () => new V()) }, uGsqP: { value: Array.from({ length: GULW_MAXR }, () => new THREE.Vector4(0, 0.3, 0, 0)) },
@@ -44,7 +45,8 @@ function gsqAt(t) {
 function gsqK(i, s) {
   const P = GSQ.P, m = P[i * 4], w = P[i * 4 + 1], d = P[i * 4 + 2], mv = m + s, L = GUL_LEN;
   const gate = sm(0.08, 0.4, mv) * (1 - sm(L - 0.6, L - 0.25, mv)); if (gate <= 0) return 1;
-  const a = Math.abs(s) / (w * (s > 0 ? 1.15 : 0.9)), pr = a >= 1 ? 0 : 1 - sst(a);   // (round 16: a rounded dip, no flat-bottomed cinch: flesh giving, not a band drawn tight)
+  const a = Math.abs(s) / (w * (s > 0 ? 1.15 : 0.9)); let pr = a >= 1 ? 0 : 1 - sst(a);   // (round 16: a rounded dip, no flat-bottomed cinch: flesh giving, not a band drawn tight)
+  if (BOLD_GUL && s < 0) pr += (1 - pr) * GSQ_SPRING * (1 - sst(-s / (w * GSQ_SPRW)));   // (b16g: behind the ring she springs back slowly, the flesh it has passed still giving)
   const e = Math.abs(s) / w - 1.3, bg = Math.exp(-e * e / 0.18) * (1 - sm(1.9, 2.3, Math.abs(s) / w));
   return 1 + d * gate * (-GSQ_IN * pr + GSQ_OUT * bg * (1 - pr));
 }
@@ -113,21 +115,27 @@ function gsqFrame(t) {
 }
 /* the vertex stage (GLSL twin of gsqK / gsqRing, plus the normal) */
 const GSQ_GLSL = `
+#define GSQ_BOLD ${BOLD_GUL ? '1.0' : '0.0'}
 uniform float uGsqN; uniform vec3 uGsqC[${GULW_MAXR}]; uniform vec3 uGsqT[${GULW_MAXR}]; uniform vec3 uGsqK[${GULW_MAXR}]; uniform vec4 uGsqP[${GULW_MAXR}]; uniform vec3 uGsqA;
 float gsqSm(float a, float b, float x) { float u = clamp((x - a) / (b - a), 0.0, 1.0); return u * u * (3.0 - 2.0 * u); }
 float gsqSst(float u) { u = clamp(u, 0.0, 1.0); return u * u * u * (u * (u * 6.0 - 15.0) + 10.0); }
 float gsqK(vec4 P, float s) {
   float mv = P.x + s, L = uGsqA.z, gate = gsqSm(0.08, 0.4, mv) * (1.0 - gsqSm(L - 0.6, L - 0.25, mv));
   float a = abs(s) / (P.y * (s > 0.0 ? 1.15 : 0.9)), pr = a >= 1.0 ? 0.0 : 1.0 - gsqSst(a);
+  if (GSQ_BOLD > 0.5 && s < 0.0) pr += (1.0 - pr) * ${GSQ_SPRING.toFixed(3)} * (1.0 - gsqSst(-s / (P.y * ${GSQ_SPRW.toFixed(3)})));
   float e = abs(s) / P.y - 1.3, bg = exp(-e * e / 0.18) * (1.0 - gsqSm(1.9, 2.3, abs(s) / P.y));
   return 1.0 + P.z * gate * (-uGsqA.x * pr + uGsqA.y * bg * (1.0 - pr));
 }
+float gsqCr = 0.0;   // (round 16: the crease's weight at this vertex: the band's shoulders darkest, the band itself a little)
+float gsqCrK(vec4 P, float s) { float mv = P.x + s, L = uGsqA.z, gate = gsqSm(0.08, 0.4, mv) * (1.0 - gsqSm(L - 0.6, L - 0.25, mv));
+  float a = abs(s) / (P.y * (s > 0.0 ? 1.15 : 0.9)), pr = a >= 1.0 ? 0.0 : 1.0 - gsqSst(a); return P.z * gate * (4.0 * pr * (1.0 - pr) + 0.45 * pr); }
 void gsqMap(inout vec3 p, inout vec3 n) {
   for (int i = 0; i < ${GULW_MAXR}; i++) {
     if (float(i) >= uGsqN) break;
     vec3 T = uGsqT[i], K = uGsqK[i], q0 = p - uGsqC[i]; float a = dot(q0, T);
     float s = a / max(0.6, 1.0 - dot(q0 - a * T - 0.5 * a * a * K, K));
     float k = gsqK(uGsqP[i], s); if (k == 1.0) continue;
+    gsqCr = max(gsqCr, gsqCrK(uGsqP[i], s));
     float kd = (gsqK(uGsqP[i], s + 0.01) - gsqK(uGsqP[i], s - 0.01)) / 0.02;
     vec3 Ts = normalize(T + s * K), r = q0 - s * T - 0.5 * s * s * K; r -= Ts * dot(r, Ts);
     p += (k - 1.0) * r;
@@ -147,10 +155,13 @@ function gsqPatch(sh, lit) {
     #if !defined(FLAT_SHADED) && defined(USE_NORMAL_VARYING)
       vNormal = normalize(transformedNormal);
     #endif` : "";
-  sh.vertexShader = GSQ_GLSL + sh.vertexShader.replace(SK, SK + `
+  const cr = BOLD_GUL && lit && sh.fragmentShader.includes("#include <dithering_fragment>"), crv = cr ? " vGsqCr = gsqCr;" : "";   // (round 16, b16g: the crease: her flesh and cloth darker where the ring presses in, deepest at its shoulders)
+  if (cr) { sh.uniforms.uGsqCrease = { value: GSQ_CREASE };
+    sh.fragmentShader = "varying float vGsqCr; uniform float uGsqCrease;\n" + sh.fragmentShader.replace("#include <dithering_fragment>", "gl_FragColor.rgb *= 1.0 - uGsqCrease * clamp(vGsqCr, 0.0, 1.0);\n#include <dithering_fragment>"); }
+  sh.vertexShader = (cr ? "varying float vGsqCr;\n" : "") + GSQ_GLSL + sh.vertexShader.replace(SK, SK + `${cr ? "\n  vGsqCr = 0.0;" : ""}
   if (uGsqN > 0.5) {
     vec3 gsqW = (modelMatrix * vec4(transformed, 1.0)).xyz, gsqW0 = gsqW;${nrm}
-    gsqMap(gsqW, gsqNw);
+    gsqMap(gsqW, gsqNw);${crv}
     mat3 gsqM = mat3(modelMatrix); vec3 gsqD = gsqW - gsqW0; transformed += vec3(dot(gsqM[0], gsqD), dot(gsqM[1], gsqD), dot(gsqM[2], gsqD)) / dot(gsqM[0], gsqM[0]);${back}
   }`);
 }

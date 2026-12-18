@@ -164,7 +164,7 @@ function pitAnim(t) {
   // on her and her body holds it off
   const inPit = !esc ? t >= T_EDGE && t < T_GULP + 0.6 : t >= T_EDGE && t < escapeAt + 0.6;
   const hugW = inPit ? (0.3 + 0.35 * quiver * 0.2 + 0.4 * sm(T_POP, T_DEEP, t) + 0.3 * sm(T_IN - 0.3, T_IN + 0.6, t)) * (esc ? 1 - sm(escapeAt, escapeAt + 0.5, t) : 1) : 0;
-  const swallow = !esc && t >= T_IN - 0.5;                                    // Act IV: the walls clamp to her proxy (11b) and bulge round her
+  const swallow = !esc && t >= (BOLD_GULP ? T_POV + 0.1 : T_IN - 0.5);   // (round 16 bold gulp: from the start of her haul down the funnel, 10_pose: the hanging hug lagged her 1.4 m drop and closed on her boots, PS1 18.75)                                    // Act IV: the walls clamp to her proxy (11b) and bulge round her
   const skipFunnel = !esc && t > T_GULP + THROAT_X + 1.5 && t < T_AFTER;               // the camera is down the gullet: nobody sees the funnel
   funS.swallow = swallow && t < T_GULP + THROAT_X + 1.5; funS.pre = null; funS.hugS = hugW;
   if (funS.swallow) { const b = (BP.t === t ? BP : updateBodyProxy()).box; funS.y0 = b[1]; funS.y1 = b[4]; }
@@ -310,12 +310,17 @@ function jawFlex(J, i, t) {
 const _jm = new THREE.Matrix4(), _jd = new V(), _jb = new V(), _jt = new V(), _jp = new V(), _jq = new V();
 function jawAnim(t) {
   const G = GROSS.jaws, im = G.mesh;
+  // (round 16 bold gulp: the one-take lens is down in the funnel beside her as they snap shut; a fang whose sweep passes through it is not
+  // drawn while it is there, as 17_game does for the tooth rows: it swung across the frame as a pale wedge. The others still snap.)
+  const lensIn = BOLD_GULP && escapeAt === null && S.cam === "cine" && t > T_POV - 0.1 && t < T_GULP + 0.2;
   G.list.forEach((J, i) => {
     const f = jawFlex(J, i, t), c = Math.cos(J.az), s = Math.sin(J.az), rad = funnelR(J.y) * (1 + funIrr(J.az, J.y)) * funKAt(J.y) - 0.03;
     _jt.set(-s, 0, c); _jp.set(c * rad, J.y, s * rad);
     _jd.set(-0.22 * c, -1, -0.22 * s).lerp(_jq.set(-c, 0.3, -s).addScaledVector(_jt, 0.15 * J.side), f).normalize();
     _jb.set(-c * (1 - f), -f, -s * (1 - f));
-    toothMatrix(_jp, _jd, _jb, J.len, J.thick, _jm); im.setMatrixAt(i, _jm);
+    toothMatrix(_jp, _jd, _jb, J.len, J.thick, _jm);
+    if (lensIn && _jq.copy(_jp).addScaledVector(_jd, 0.55 * J.len).add(_jt.set(PIT.x, 0, PIT.z)).distanceTo(cam.position) < 0.35 + 0.55 * J.len) _jm.makeScale(0, 0, 0);
+    im.setMatrixAt(i, _jm);
   });
   im.instanceMatrix.needsUpdate = true;
 }
