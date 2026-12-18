@@ -1,0 +1,167 @@
+/* ---------- round 16 (session "b16s"): the bold stomach, its look (51-70 s) ----------
+   Toggle BOLD_STO (12c; localStorage `snaptrap-bold-sto` = bold (default) | classic (v38.2 exactly: nothing here is patched and
+   boldStoFrame returns at once); page button "Stomach look", a reload). 12c holds the tentacles' motion (thicker, slower, heavier, sunk
+   back into the wall when idle); this chunk holds their skin, the acid and the chamber:
+   - the tentacles: wet dark flesh, deep maroon to bruise purple on the back, a paler ribbed underside, small dark suckers, and a mucus
+     film that catches the light at grazing angles (not the candy-pink, hard-highlit tubes they were);
+   - the acid: deep translucent bile. Looked into, it is murky dark olive and swallows what is under it; only its surface (fresnel), its
+     meniscus (where it climbs the wall, and a collar round her where she breaks it) and its foam glow sickly. A drifting scum of foam
+     and small bubbles; from under it, murk lit through the surface. Its bubbles' domes murkier to match;
+   - the chamber: shape and depth. Creases darkened, the crests of the ribs carved by a dim back rim from the cardia end and the undersides
+     of the folds near the acid catching its glow from below, and the far walls falling off into a dark red haze (by distance from the
+     lens), so the wall reads as a mass round her, not red noise. Off in the X-ray views (the cutaways stay as they were).
+   Everything is a lerp by uBSk (0 outside the stomach); per frame it is a pure function of t (boldStoFrame, 17_game after gutLookFrame). */
+const BSU = { uBSk: { value: 0 }, uBSt: { value: 0 }, uBSpy: { value: 0 }, uBSdeep: { value: new THREE.Color(0x0e1406) }, uBSglow: { value: new THREE.Color(0x6a8a12) },
+  uBSfoam: { value: new THREE.Color(0x56583a) }, uBSa: { value: new THREE.Vector2(0.9, 0.98) }, uBSher: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) },
+  uBSupV: { value: new V(0, 1, 0) }, uBSrimV: { value: new V(0, 1, 0) }, uBSrimC: { value: new THREE.Color(0) }, uBSacidC: { value: new THREE.Color(0) },
+  uBShaze: { value: new THREE.Vector3(0.7, 3.0, 0.7) }, uBShazeC: { value: new THREE.Color(0x090103) }, uBStent: { value: new THREE.Vector4(0, 0, 0, 0) } };
+const BS_NOISE = `
+float bsH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float bsN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(bsH(i), bsH(i + vec2(1.0, 0.0)), f.x), mix(bsH(i + vec2(0.0, 1.0)), bsH(i + vec2(1.0, 1.0)), f.x), f.y); }
+`;
+const BS_OUT = "gl_FragColor = vec4( outgoingLight, diffuseColor.a );";
+/* the acid */
+const BS_ACID = `
+  if (uBSk > 0.001) {
+    vec3 bN = normal, bV = normalize(vViewPosition);
+    float bnv = clamp(abs(dot(bN, bV)), 0.0, 1.0), bfr = 0.03 + 0.97 * pow(1.0 - bnv, 5.0);
+    vec2 bq = vBsW.xz; float bt = uBSt;
+    float n1 = bsN(bq * 7.0 + vec2(0.09, 0.05) * bt), n2 = bsN(bq * 19.0 - vec2(0.13, -0.08) * bt), n3 = bsN(bq * 43.0 + vec2(0.3, 0.21) * bt);
+    float rr = 0.0;
+  #ifdef USE_UV
+    rr = length(vUv - 0.5) * 2.0;
+  #endif
+    float men = smoothstep(0.84, 0.985, rr);                                        // where it climbs the wall
+    float hd = 9.0;
+    for (int i = 0; i < 12; i++) { vec4 c = uBSher[i]; if (c.z > 0.0) hd = min(hd, length(bq - c.xy) - c.z); }
+    float hm = (1.0 - smoothstep(0.0, 0.075, hd)) * smoothstep(-0.03, 0.0, hd);    // a collar round her where she breaks the surface
+    float edge = max(men, hm);
+    float scum = smoothstep(0.6, 0.92, 0.55 * n1 + 0.35 * n2 + 0.1 * n3);
+    float foam = clamp(0.55 * scum + edge * smoothstep(0.3, 0.75, 0.6 * n2 + 0.4 * n3 + 0.2), 0.0, 1.0);
+    float bub = smoothstep(0.82, 0.87, n3) * smoothstep(0.4, 0.7, n1) * (0.35 + 0.65 * edge);
+    vec3 deep = uBSdeep * (0.7 + 0.6 * n1);
+    vec3 col = deep + uBSglow * (0.22 * bfr + 0.85 * edge * (0.55 + 0.45 * n2)) + reflectedLight.directSpecular * (0.5 + 1.5 * bfr);
+    col = mix(col, uBSfoam * (0.5 + 0.5 * n2) + 0.3 * reflectedLight.directSpecular, 0.85 * foam) + uBSglow * bub * 0.7;
+    float ba = max(max(mix(uBSa.x, uBSa.y, bfr), 0.95 * foam), 0.92 * edge);
+    if (!gl_FrontFacing) { col = deep * 0.6 + uBSglow * (0.015 + 0.07 * pow(bnv, 4.0)) * (0.6 + 0.4 * n1) + 0.03 * reflectedLight.directSpecular; ba = 0.95; }   // from under it: murk, lit through the surface
+    outgoingLight = mix(outgoingLight, col, uBSk); diffuseColor.a = mix(diffuseColor.a, ba, uBSk);
+  }
+`;
+/* the chamber (before the aomap: after 12d1's wet look) and its haze (on the way out) */
+const BS_WALL = `
+  if (uBSk > 0.001) {
+    float bc = 1.0;
+  #ifdef USE_COLOR
+    bc = clamp(dot(vColor, vec3(0.3333)), 0.0, 1.6);
+  #endif
+    float bcrest = smoothstep(0.92, 1.3, bc), bcrease = 1.0 - smoothstep(0.45, 0.95, bc);
+    vec3 bN = normal, bV = normalize(vViewPosition);
+    float brim = pow(1.0 - max(dot(bN, bV), 0.0), 2.2);
+    float bback = brim * (0.2 + 0.8 * bcrest) * smoothstep(-0.3, 0.6, dot(bN, uBSrimV));                       // the ribs' crests outlined from the cardia end
+    float bacid = smoothstep(0.05, -0.8, dot(bN, uBSupV)) * exp(-max(vFlW.y - uBSpy, 0.0) * 2.4) * step(uBSpy - 0.04, vFlW.y);   // the folds' undersides over the acid
+    totalEmissiveRadiance += uBSk * (uBSrimC * bback + uBSacidC * bacid * (0.45 + 0.55 * bcrest));
+    reflectedLight.indirectDiffuse *= mix(1.0, mix(1.0, 0.35, bcrease), uBSk);
+    reflectedLight.directDiffuse *= mix(1.0, mix(1.0, 0.6, bcrease), uBSk);
+  }
+`;
+const BS_HAZE = `
+  if (uBSk > 0.001) { float bh = smoothstep(uBShaze.x, uBShaze.y, length(vViewPosition)) * uBShaze.z; gl_FragColor.rgb = mix(gl_FragColor.rgb, uBShazeC, bh * uBSk); }
+`;
+const BS_TENT = `
+  { vec3 bN = normal, bV = normalize(vViewPosition); float bf = pow(1.0 - max(dot(bN, bV), 0.0), 3.0);
+    reflectedLight.directDiffuse *= mix(1.0, 0.5, uBSk); reflectedLight.indirectDiffuse *= mix(1.0, 0.4, uBSk);   // dark flesh: the gels and the pink fill do not wash it out
+    totalEmissiveRadiance += uBStent.rgb * bf;                                       // the mucus film at grazing angles
+    reflectedLight.directSpecular *= 1.0 + uBStent.w * bf; }
+`;
+const BS_HEAD = "uniform float uBSk; uniform float uBSt; uniform float uBSpy; uniform vec3 uBSdeep; uniform vec3 uBSglow; uniform vec3 uBSfoam; uniform vec2 uBSa; uniform vec4 uBSher[12]; uniform vec3 uBSupV; uniform vec3 uBSrimV; uniform vec3 uBSrimC; uniform vec3 uBSacidC; uniform vec3 uBShaze; uniform vec3 uBShazeC; uniform vec4 uBStent;\n";
+const bsWrap = (m, key, patch) => {                                           // wrap a chainShader material's composed hook (as 12d1 / 15b do)
+  const d = Object.getOwnPropertyDescriptor(m, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(m, "customProgramCacheKey");
+  if (!d || !d.get || !k || !k.get) { chainShader(m, key, patch); m.needsUpdate = true; return; }
+  Object.defineProperty(m, "onBeforeCompile", { configurable: true, get: () => { const f = d.get(); return (sh, r) => { f(sh, r); patch(sh); }; }, set: d.set });
+  Object.defineProperty(m, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => f() + "|" + key; }, set: k.set });
+  m.needsUpdate = true;
+};
+if (BOLD_STO) {
+  // the acid (a plain material until now: 15b's X-ray hook chains over this one)
+  chainShader(pool.material, "bsacid", (sh) => {
+    if (!sh.fragmentShader.includes(BS_OUT)) return;
+    Object.assign(sh.uniforms, BSU);
+    sh.vertexShader = "varying vec3 vBsW;\n" + sh.vertexShader.replace("#include <project_vertex>", "vBsW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>");
+    sh.fragmentShader = "varying vec3 vBsW;\n" + BS_HEAD + BS_NOISE + sh.fragmentShader.replace(BS_OUT, BS_ACID + BS_OUT);
+  });
+  pool.material.needsUpdate = true;
+  domes.material.color.set(0x7a8034); domes.material.emissive.set(0x0c1004); domes.material.opacity = 0.55;   // (its bubbles: murky, not pale lamps)
+  // the chamber
+  bsWrap(stomachMat, "bswall", (sh) => {
+    if (!sh.fragmentShader.includes("#include <aomap_fragment>") || !sh.fragmentShader.includes("vFlW")) return;
+    Object.assign(sh.uniforms, BSU);
+    sh.fragmentShader = BS_HEAD + sh.fragmentShader.replace("#include <aomap_fragment>", BS_WALL + "#include <aomap_fragment>").replace(BS_OUT, BS_OUT + BS_HAZE);
+  });
+  // the tentacles: wet dark flesh. u: round the tentacle, the underside in the middle; v: along it (12c's uvs)
+  const ps1 = TN_PS1, tex = canvasTex(ps1 ? 32 : 128, ps1 ? 64 : 256, (g, w, h) => {
+    const r = rnd(1977), back = [38, 7, 14], bruise = [40, 10, 22], flank = [80, 22, 28], belly = [118, 82, 74];
+    for (let x = 0; x < w; x++) { const d = Math.abs((x + 0.5) / w - 0.5) * 2, u = sm(0.22, 0.55, d), q = sm(0.55, 1, d), c = [0, 1, 2].map((i) => Math.round(lerp(lerp(belly[i], flank[i], u), lerp(back[i], bruise[i], 0.5 + 0.5 * Math.sin(x * 0.21)), q)));
+      g.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; g.fillRect(x, 0, 1, h); }
+    for (let i = 0; i < (ps1 ? 30 : 240); i++) {                                    // bruising and veins on the back and flanks
+      const side = r() < 0.5 ? 0 : 1, x = (side ? 0.66 + 0.34 * r() : 0.34 * r()) * w, y = r() * h, rr = (0.01 + 0.035 * r()) * w * (ps1 ? 2 : 1);
+      g.fillStyle = r() < 0.6 ? "rgba(24,4,16,0.55)" : r() < 0.7 ? "rgba(70,24,72,0.45)" : "rgba(120,44,58,0.4)"; tileBlot(g, w, h, x, y, rr, rr * (0.5 + 1.2 * r()), r() * 3);
+    }
+    const ribs = ps1 ? 8 : 22;
+    for (let k = 0; k < ribs; k++) {                                             // the ribbed underside: muscle bands across the belly
+      const y = (k + 0.5) / ribs * h, hh = Math.max(1, h / 90);
+      g.fillStyle = "rgba(40,10,22,0.55)"; g.fillRect(w * 0.26, Math.round(y), w * 0.48, hh);
+      g.fillStyle = "rgba(196,150,150,0.35)"; g.fillRect(w * 0.28, Math.round(y) + hh, w * 0.44, hh);
+    }
+    for (let k = 0; k < 6; k++) for (const sx of [0.42, 0.58]) {                  // small dark suckers, a dull rim
+      const x = sx * w, y = (k + (sx < 0.5 ? 0 : 0.5)) / 6 * h, rr = w * 0.05;
+      g.fillStyle = "rgba(170,120,124,0.9)"; tileBlot(g, w, h, x, y, rr, rr * 1.1, 0); g.fillStyle = "#3a1020"; tileBlot(g, w, h, x, y, rr * 0.6, rr * 0.66, 0); g.fillStyle = "#12040a"; tileBlot(g, w, h, x, y, rr * 0.28, rr * 0.3, 0);
+    }
+  });
+  if (ps1) { tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.anisotropy = 1; }
+  tnMat.map = tex; tnMat.color.set(0x8c6c6a); tnMat.emissive.set(0x060104);
+  if (tnMat.specular) { tnMat.specular.set(0x4a3a3c); tnMat.shininess = 48; }        // a soft wet lobe, not a hard plastic glint
+  chainShader(tnMat, "bstent", (sh) => { if (!sh.fragmentShader.includes("#include <aomap_fragment>")) return; Object.assign(sh.uniforms, BSU);
+    sh.fragmentShader = BS_HEAD + sh.fragmentShader.replace("#include <aomap_fragment>", BS_TENT + "#include <aomap_fragment>"); });
+  tnMat.needsUpdate = true;
+  if (tnSuckers) { const m = tnSuckers.material; m.color.set(0x4e2c32); m.emissive.set(0x060102); m.specular.set(0x3a2e30); m.shininess = 50; }
+  tnPithMat.color.set(0xb8a874); tnPithMat.emissive.set(0x1a1608);
+}
+/* per frame (17_game, after gutLookFrame): pure in t */
+const BS_S = { up: new V(), rim: new V(), a: new V(), b: new V(), circ: [] };
+function boldStoFrame(t, xr) {
+  if (!BOLD_STO) return;
+  gush.material.opacity = 0.5;                                                  // (the spit-back's gush, 12d (after this chunk): less of a green firework)
+  const k = escapeAt === null && stomach.visible ? sm(T_FALL - 0.6, T_FALL, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t)) : 0;
+  BSU.uBSk.value = k;
+  if (k <= 0.001) { if (typeof strandMesh !== "undefined" && strandMesh && Array.isArray(strandMesh.material)) for (const m of strandMesh.material) if (m.userData.bs) { m.color.copy(m.userData.bs.c); m.emissive.copy(m.userData.bs.e); } return; }
+  const dark = typeof glDark === "function" && GUTLOOK_ON ? glDark(t) : 0, py = poolYAt(t), xk = xr ? 1 : 0;
+  BSU.uBSt.value = t; BSU.uBSpy.value = py;
+  BS_S.up.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); BSU.uBSupV.value.copy(BS_S.up);
+  BS_S.rim.copy(away).multiplyScalar(-1).setY(0.7).normalize().transformDirection(cam.matrixWorldInverse); BSU.uBSrimV.value.copy(BS_S.rim);
+  const lit = 1 - 0.7 * dark;
+  BSU.uBSrimC.value.setRGB(0.3, 0.075, 0.06).multiplyScalar(lit * (1 - 0.6 * xk));
+  BSU.uBSacidC.value.setRGB(0.2, 0.26, 0.03).multiplyScalar((0.55 + 0.45 * lit) * (1 - 0.6 * xk));
+  BSU.uBSglow.value.setRGB(0.42, 0.56, 0.07).multiplyScalar(0.75 + 0.25 * lit);
+  BSU.uBShaze.value.set(0.6, 2.8, 0.8 * (1 - xk));
+  BSU.uBStent.value.set(0.06 * lit, 0.028 * lit, 0.03 * lit, 0.9);
+  // the mucus strands in the chamber: dim and dark, not pink wire
+  if (typeof strandMesh !== "undefined" && strandMesh && Array.isArray(strandMesh.material)) for (const m of strandMesh.material) {
+    if (!m.userData.bs) m.userData.bs = { c: m.color.clone(), e: m.emissive.clone() };
+    m.color.copy(m.userData.bs.c).multiplyScalar(1 - 0.55 * k); m.emissive.copy(m.userData.bs.e).multiplyScalar(1 - 0.7 * k); }
+  // where she breaks the surface: each capsule of her proxy cut by the acid's plane, as a circle (x, z, r)
+  const H = BSU.uBSher.value; let n = 0;
+  if (char.visible && BP.n && BP.a) {
+    const C = BS_S.circ; C.length = 0;
+    for (let i = 0; i < BP.n; i++) { const o = i * 3, ay = BP.a[o + 1], by = BP.b[o + 1], r = BP.r[i];
+      let x, z, rr;
+      if ((ay - py) * (by - py) <= 0 && Math.abs(by - ay) > 1e-5) { const f = (py - ay) / (by - ay); x = lerp(BP.a[o], BP.b[o], f); z = lerp(BP.a[o + 2], BP.b[o + 2], f); rr = r; }
+      else { const lo = Math.abs(ay - py) < Math.abs(by - py) ? 0 : 1, y = lo ? by : ay, dy = Math.abs(y - py); if (dy >= r) continue;
+        x = lo ? BP.b[o] : BP.a[o]; z = lo ? BP.b[o + 2] : BP.a[o + 2]; rr = Math.sqrt(r * r - dy * dy); }
+      C.push([x, z, rr * 0.92]); }
+    C.sort((p, q) => q[2] - p[2]);
+    for (; n < Math.min(12, C.length); n++) H[n].set(C[n][0], C[n][1], C[n][2], 1);
+  }
+  for (; n < 12; n++) H[n].set(0, 0, 0, 0);
+}
+try { window.__bsu = BSU; } catch (e) {}   // (debug: the bold stomach's uniforms)

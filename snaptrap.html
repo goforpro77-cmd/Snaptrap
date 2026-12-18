@@ -186,6 +186,27 @@ body[data-style="vhs80"] #stats { background: rgba(11,7,22,.85); border-color: v
 @media (max-width: 420px) { body[data-style="vhs80"] #title .inner, body[data-style="vhs80"] #card .inner { padding: 14px 10px 12px; box-shadow: 0 0 0 4px var(--v80-mag); outline-width: 3px; } .v80.rating span { font-size: 10px; } }
 @media (max-height: 640px) and (min-width: 600px) { .v80.art { height: clamp(56px, 14vh, 120px); } body[data-style="vhs80"] #title .creds { display: none; } }
 @media (prefers-reduced-motion: reduce) { body[data-style="vhs80"] #title .press { animation: none; } }
+
+/* round 16: the cold-open title (default; localStorage snaptrap-title = classic restores the arcade box). The live jungle
+   behind it, darkened; a plain horror title bottom-left; one VHS "PLAY" prompt. Attract and photo modes are retired. */
+body.tcold #title { background: linear-gradient(180deg, rgba(0,0,0,.15) 0%, rgba(0,0,0,.25) 45%, rgba(0,0,0,.88) 100%), radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(0,0,0,.65) 100%); place-items: end start; }
+body.tcold #title .inner { all: unset; display: grid; gap: 10px; justify-items: start; text-align: left; padding: 0 0 calc(56px + env(safe-area-inset-bottom, 0px)) calc(clamp(16px, 6vw, 72px) + env(safe-area-inset-left, 0px)); max-width: calc(100% - 32px); }
+body.tcold #title .pcol { display: grid; gap: 10px; justify-items: start; }
+body.tcold #title .art, body.tcold #title .kicker, body.tcold #title .billing, body.tcold #title .rating, body.tcold #title .tag, body.tcold #title #t-attract, body.tcold #title #t-photo { display: none; }
+body.tcold #title h1 { margin: 0; font: 400 clamp(64px, 14vw, 168px)/.82 "Bebas Neue", Impact, sans-serif; letter-spacing: .06em; color: #efe3cf; background: none; -webkit-text-fill-color: #efe3cf; text-shadow: 0 0 1px #000, 0 6px 30px rgba(120,0,10,.55); filter: none; animation: tcoldIn 4s ease-out both; }
+body.tcold #title .tagline { order: -1; font: italic 400 clamp(14px, 2.2vw, 19px)/1.3 Georgia, "Times New Roman", serif; color: rgba(239,227,207,.75); letter-spacing: .02em; background: none; -webkit-text-fill-color: currentColor; text-shadow: 0 2px 8px #000; animation: tcoldIn 3s ease-out both; }
+body.tcold #title .deaths { font: 400 13px "VT323", var(--font-ui); letter-spacing: .2em; color: rgba(239,227,207,.55); }
+body.tcold #title .press { all: unset; cursor: pointer; margin-top: 8px; font: 400 clamp(22px, 3.4vw, 30px)/1 "VT323", var(--font-ui); letter-spacing: .18em; color: #f4f0e6; text-shadow: 2px 0 0 rgba(255,0,60,.55), -2px 0 0 rgba(0,200,255,.45); animation: urge 1.4s steps(2) infinite; }
+body.tcold #title .press::after { content: " \25B6"; }
+body.tcold #title .press:focus-visible { outline: 1px dashed #f4f0e6; outline-offset: 6px; }
+body.tcold #title .row { display: flex; gap: 14px; }
+body.tcold #title .row button { all: unset; cursor: pointer; font: 400 15px "VT323", var(--font-ui); letter-spacing: .16em; color: rgba(239,227,207,.6); text-decoration: underline dotted; text-underline-offset: 4px; }
+body.tcold #title .row button:hover, body.tcold #title .row button:focus-visible { color: #f4f0e6; }
+body.tcold #title .creds { font: 400 12px/1.5 "VT323", var(--font-ui); letter-spacing: .06em; color: rgba(239,227,207,.45); max-width: 460px; margin: 4px 0 0; }
+body.tcold:has(#title:not(.hide)) #chapter, body.tcold:has(#title:not(.hide)) #osd, body.tcold:has(#title:not(.hide)) #bar, body.tcold:has(#title:not(.hide)) #knobs { display: none; }
+body.tcold [data-mode="photo"], body.tcold [data-mode="attract"] { display: none; }
+@keyframes tcoldIn { from { opacity: 0; letter-spacing: .14em; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { body.tcold #title h1, body.tcold #title .tagline { animation: none; } }
 </style>
 
 <canvas id="view" aria-label="Animated scene: a serval explorer is caught by a carnivorous pit in a jungle clearing. Drag to look around."></canvas>
@@ -368,7 +389,7 @@ body[data-style="vhs80"] #stats { background: rgba(11,7,22,.85); border-color: v
     <input type="range" id="scrub" min="0" max="1000" step="1" value="0">
   </div>
   <label for="speed">Speed
-    <input type="range" id="speed" min="0.25" max="1.5" step="0.05" value="0.75" style="width:80px;vertical-align:middle"> <output id="speedv">0.75×</output> <button id="b-sleeve" title="Experimental: the gullet's contact sleeve (muscle rings sealing round her). Reloads the page.">Sleeve: off</button> <button id="b-sph" title="The sphincters: rolling lobes (round 7) or the classic collar (rounds 5-6). Reloads the page.">Sphincters: classic</button> <button id="b-wave" title="The gullet's peristalsis: deep (default: rings of plump lobes that swell and clamp), lobes (the same, shallower) or classic (smooth waves). Reloads the page.">Wave: deep</button> <button id="b-gulwave" title="Round 14: the gullet as rolling rings: thick muscle rings form behind her and roll down over her, carrying her on in pulses, the lining's folds bunching as they pass; one wall, no contact sleeve. Classic restores v35's gullet (and the Wave / Sleeve buttons). Reloads the page.">Gullet: waves</button> <button id="b-boldgul" title="Round 16, the bold pass: the gullet (25.5-48.9 s) as side cross-section holds, a ring rolling in from behind, from below, her face as the rings hit; darker ring bands, a crease and slow spring-back where a ring squeezes her, and her fighting each ring. Classic is v38.2. Reloads the page.">Gullet: bold</button> <button id="b-gulsquash" title="Round 14b: each gullet ring squeezes her whole cross-section in toward the tube&#39;s axis as it passes (her body, clothes and gear alike), and the wall closes onto the squeezed outline. Off keeps her shape (v36). Waves only. Reloads the page.">Squash: on</button> <button id="b-pulse" title="The peristalsis on her: hit (default: the walls relax off her between pulses; each pulse hits, lingers and rolls on, hard ones shove her into the wall) or steady (round 8: a band always clamped round her). Reloads the page.">Pulses: hit</button> <button id="b-walls" title="Experimental (round 10): the gullet's wall solved on the GPU (finer, sealed onto her drawn body) or the CPU wall. Falls back to CPU without WebGL2 float targets. Reloads the page.">Walls: CPU</button> <button id="b-stopace" title="The stomach's pace: slow (default, round 10: every beat from the pounding to the dark breathes, slower heavier waves, a wrestle with the tentacles, the clench closing over her head and shaking with strain) or classic (round 9 timing). Reloads the page.">Stomach pace: slow</button> <button id="b-stowave" title="Round 13: the stomach as a rolling wave: muscle rings roll down it and over her, crush her against the shut exit and spit her back in a gush of acid, the folds churn her over, and the whole chamber clamps down at the end. Classic restores v34.4's stomach. Reloads the page.">Stomach: waves</button> <button id="b-victims" title="Round 11: the earlier victims, shapes in the stomach wall when it is lit from behind (the reveal shot, the moan). Off restores v33.2's stomach. Reloads the page.">Victims: on</button> <button id="b-shots" title="The camera: storyboard (default: locked-off lenses ahead of / behind her, from below, X-ray views; docs/STORYBOARD.md) or classic (the round-8 shot list). Reloads the page.">Shots: storyboard</button> <button id="b-xray" title="Your own X-ray, live (key X): off, flashlight (aim with the pointer; Shift+wheel sizes the beam) or cross-section through her.">X-ray: off</button> <button id="b-xrshots" title="X-ray views in a few storyboard shots: walls between the lens and her cut away, or the tube cut in section. Reloads the page.">Shot X-rays: on</button> <button id="b-gutsound" title="Round 15: the sound of the gullet and the stomach: full (default: every ring heard as it gathers, wrings and lets go, her breath held under it, the heart rising in the clamp, the acid fizzing, a silence at the end), dread (sparse: near silence between the rings), heavy (body horror: wetter, denser), synth (an 80s analog score through the gut, its bass on the creature's heartbeat) or classic (v36). Live.">Gut sound: full</button> <button id="b-gutlook" title="Round 15: the gut's look (19-70 s): wet (default: dark, wet, contrasty flesh, her lamp carving it), classic (v36), lamp (near black, only her lamp), biolum (the walls' veins glow cold), gel (an 80s amber / green practical-gel look). Reloads the page.">Gut look: wet</button> <button id="b-gutcut" title="Round 15: the edit of the swallow and the stomach (storyboard only): tight (default: cut on the blows, held on the dread), longtake (slow dread: fewer, longer moving takes), handheld (found footage: an operator in there with her) or classic (v36's edit). Reloads the page.">Cut: tight</button>
+    <input type="range" id="speed" min="0.25" max="1.5" step="0.05" value="0.75" style="width:80px;vertical-align:middle"> <output id="speedv">0.75×</output> <button id="b-sleeve" title="Experimental: the gullet's contact sleeve (muscle rings sealing round her). Reloads the page.">Sleeve: off</button> <button id="b-sph" title="The sphincters: rolling lobes (round 7) or the classic collar (rounds 5-6). Reloads the page.">Sphincters: classic</button> <button id="b-wave" title="The gullet's peristalsis: deep (default: rings of plump lobes that swell and clamp), lobes (the same, shallower) or classic (smooth waves). Reloads the page.">Wave: deep</button> <button id="b-gulwave" title="Round 14: the gullet as rolling rings: thick muscle rings form behind her and roll down over her, carrying her on in pulses, the lining's folds bunching as they pass; one wall, no contact sleeve. Classic restores v35's gullet (and the Wave / Sleeve buttons). Reloads the page.">Gullet: waves</button> <button id="b-gulsquash" title="Round 14b: each gullet ring squeezes her whole cross-section in toward the tube&#39;s axis as it passes (her body, clothes and gear alike), and the wall closes onto the squeezed outline. Off keeps her shape (v36). Waves only. Reloads the page.">Squash: on</button> <button id="b-pulse" title="The peristalsis on her: hit (default: the walls relax off her between pulses; each pulse hits, lingers and rolls on, hard ones shove her into the wall) or steady (round 8: a band always clamped round her). Reloads the page.">Pulses: hit</button> <button id="b-walls" title="Experimental (round 10): the gullet's wall solved on the GPU (finer, sealed onto her drawn body) or the CPU wall. Falls back to CPU without WebGL2 float targets. Reloads the page.">Walls: CPU</button> <button id="b-stopace" title="The stomach's pace: slow (default, round 10: every beat from the pounding to the dark breathes, slower heavier waves, a wrestle with the tentacles, the clench closing over her head and shaking with strain) or classic (round 9 timing). Reloads the page.">Stomach pace: slow</button> <button id="b-stowave" title="Round 13: the stomach as a rolling wave: muscle rings roll down it and over her, crush her against the shut exit and spit her back in a gush of acid, the folds churn her over, and the whole chamber clamps down at the end. Classic restores v34.4's stomach. Reloads the page.">Stomach: waves</button> <button id="b-victims" title="Round 11: the earlier victims, shapes in the stomach wall when it is lit from behind (the reveal shot, the moan). Off restores v33.2's stomach. Reloads the page.">Victims: on</button> <button id="b-shots" title="The camera: storyboard (default: locked-off lenses ahead of / behind her, from below, X-ray views; docs/STORYBOARD.md) or classic (the round-8 shot list). Reloads the page.">Shots: storyboard</button> <button id="b-xray" title="Your own X-ray, live (key X): off, flashlight (aim with the pointer; Shift+wheel sizes the beam) or cross-section through her.">X-ray: off</button> <button id="b-xrshots" title="X-ray views in a few storyboard shots: walls between the lens and her cut away, or the tube cut in section. Reloads the page.">Shot X-rays: on</button> <button id="b-gutsound" title="Round 15: the sound of the gullet and the stomach: full (default: every ring heard as it gathers, wrings and lets go, her breath held under it, the heart rising in the clamp, the acid fizzing, a silence at the end), dread (sparse: near silence between the rings), heavy (body horror: wetter, denser), synth (an 80s analog score through the gut, its bass on the creature's heartbeat) or classic (v36). Live.">Gut sound: full</button> <button id="b-gutlook" title="Round 15: the gut's look (19-70 s): wet (default: dark, wet, contrasty flesh, her lamp carving it), classic (v36), lamp (near black, only her lamp), biolum (the walls' veins glow cold), gel (an 80s amber / green practical-gel look). Reloads the page.">Gut look: wet</button> <button id="b-title" title="Round 16: the start screen: cold (default: the live jungle, a plain horror title, one PLAY prompt) or classic (the arcade logo box with attract and photo modes). Reloads the page.">Title: cold</button> <button id="b-gutcut" title="Round 15: the edit of the swallow and the stomach (storyboard only): tight (default: cut on the blows, held on the dread), longtake (slow dread: fewer, longer moving takes), handheld (found footage: an operator in there with her) or classic (v36's edit). Reloads the page.">Cut: tight</button> <button id="b-boldsto" title="Round 16: the stomach (51-70 s): bold (default: dark wet tentacles, fewer and heavier, the acid a deep bile with a glowing meniscus and foam, the chamber carved by rim light and haze) or classic (v38.2). Reloads the page.">Stomach look</button> <button id="b-boldgul" title="Round 16, the bold pass: the gullet (25.5-48.9 s) as side cross-section holds, a ring rolling in from behind, from below, her face as the rings hit; darker ring bands, a crease and slow spring-back where a ring squeezes her, and her fighting each ring. Classic is v38.2. Reloads the page.">Gullet: bold</button> <button id="b-bold-gulp" title="Round 16: the swallow (17.6-25.5 s): bold (default: one continuous pull from the lip down into the throat, no sky cutaway, white flash or black; the throat&#39;s hold cut into shots of different scale: her face, the collar in section, her legs kicking from below, dragged under) or classic (v38.2). Reloads the page.">Gulp: bold</button>
   </label>
   <div id="chapters"></div>
   <div class="camseg" role="group" aria-label="Camera">
@@ -4721,6 +4742,31 @@ function ctex(src, rep) { const k = src; if (texCache.has(k)) return texCache.ge
 const WEAR_ID = { none: 0, shirt: 1, sleeves: 2, shorts: 3, socks: 4, boots: 5, gloves: 6, bandana: 7, gear: 8, top: 9 };
 const WEARU = { uWearAmt: { value: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, uWearFx: { value: new THREE.Vector4() }, uWearPix: { value: LOOK.ps1 ? 1 : 0 },
   uSweat: { value: new THREE.Vector4(1, 0.8, 0.92, 0) } };   // sweat / sheen (rgb tint, amount): 0 except under the VHS '80s style (16b_vhs80.js)
+/* round 16 ("b16h"): HERBOLD (localStorage `snaptrap-bold-her` = "bold" (default) | "classic" (exactly v38.2: nothing below is even compiled in);
+   page button "Her: bold/classic", a reload). Inside the gut she pops off the red: a cold back / rim light and her lamp's warm bounce as a fill
+   (albedo-lit, so her khaki and tan read as khaki and tan, not brown), a mucus / saliva coat that sticks to all of her alike (fur, hair, face,
+   hands and clothes; sheets that slowly slide, a broad film lobe and beaded glints) building as she goes deeper, wet cloth darkening less.
+   HERU is written each frame by herBoldFrame(t) (16d_bold_her.js), a pure function of t. View-space directions are fixed (steady: no swing). */
+const HERBOLD = (() => { try { return localStorage.getItem("snaptrap-bold-her") !== "classic"; } catch (e) { return true; } })();
+const HERU = { uHerRim: { value: new THREE.Vector4(0, 0, 0, 2.2) }, uHerRimV: { value: new V(-0.55, 0.5, -0.65).normalize() }, uHerFill: { value: new THREE.Color(0) },
+  uHerSpecV: { value: new V(0.35, 0.75, 0.55).normalize() }, uHerWet: { value: new THREE.Vector4(0, 0, 0, 0) }, uHerWetC: { value: new THREE.Color(0) } };
+const HER_VERT = `
+  { vec3 hbN = normalize(transformedNormal), hbV = normalize(-mvPosition.xyz); float hbNV = dot(hbN, hbV); if (hbNV < 0.0) { hbN = -hbN; hbNV = -hbNV; }
+    float hbF = 1.0 - hbNV;
+    vHer = vec4(pow(hbF, uHerRim.w) * (0.45 + 0.55 * smoothstep(0.0, 0.7, dot(hbN, uHerRimV))), 0.3 + 0.7 * hbNV, pow(max(dot(hbN, normalize(uHerSpecV + hbV)), 0.0), 40.0), hbF); }`;
+// the coat: sheets long in her height (bind space), sliding slowly down; coverage grows with the amount; read in the colour stage (a milky lift)
+const HER_COAT = `
+  float hbWet = 0.0;
+  if (uHerWet.x > 0.001) { vec3 hq = vWearP; if (uWearPix > 0.5) hq = floor(hq * 128.0 + 0.5) / 128.0;
+    float hm = wf(hq * vec3(16.0, 5.0, 16.0) + vec3(0.0, uHerWet.y, 0.0));
+    hbWet = uHerWet.x * (0.12 + 0.88 * smoothstep(0.5, 0.62, hm + 0.2 * (uHerWet.x - 0.5)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.66, 0.62), 0.04 * hbWet); }`;
+const HER_LIGHT = `
+  { vec3 hbA = diffuseColor.rgb;
+    reflectedLight.directDiffuse += hbA * (0.6 * uHerRim.rgb * vHer.x + uHerFill * vHer.y);
+    float hbG = step(0.985, wh(floor(vWearP * 280.0) + 7.0)) * step(0.5, hbWet / max(uHerWet.x, 0.001));
+    totalEmissiveRadiance += uHerWetC * hbWet * (uHerWet.z * (vHer.z + 0.35 * pow(vHer.w, 4.0)) + uHerWet.w * hbG * 4.0 * vHer.z)
+                          + uHerRim.rgb * vHer.x * (0.4 + 0.3 * hbWet); }`;
 let WTAG = null;
 /* tag the geometry pushed from here on: wtag("shirt", vuln (number or fn(p, u, v)), under = 0 | 1 | 2, soil = 1); wtag() clears */
 function wtag(item, vuln = 0, under = 0, soil = 1) { WTAG = item ? { id: WEAR_ID[item], vuln, under, soil } : null; }
@@ -4776,10 +4822,15 @@ function wearShader(m) {
       .replace("#include <project_vertex>", "#include <project_vertex>\n  vSweat = pow(1.0 - abs(dot(normalize(transformedNormal), normalize(-mvPosition.xyz))), 2.2);");
     // sweat: a glisten at grazing angles with a sparkle of beads, on fur and skin more than on cloth (uSweat.w = how much; 0 = off)
     sh.fragmentShader = "uniform vec4 uWearFx; uniform float uWearPix; uniform vec4 uSweat; varying vec4 vWear; varying float vWearI; varying vec3 vWearP; varying float vSweat;\n" + WEAR_GLSL + "\n" + sh.fragmentShader
-      .replace("#include <color_fragment>", "#include <color_fragment>\n  " + WEAR_FRAG)
+      .replace("#include <color_fragment>", "#include <color_fragment>\n  " + (HERBOLD ? HER_COAT + "\n  " + WEAR_FRAG.replace("wet * (wid > 0 ? 0.4 : 0.18)", "wet * (wid > 0 ? 0.24 : 0.12)") : WEAR_FRAG))
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n  if (uSweat.w > 0.001) totalEmissiveRadiance += uSweat.rgb * uSweat.w * vSweat * (0.45 + 0.9 * step(0.93, wh(floor(vWearP * 240.0)))) * (vWearI < 0.5 ? 1.0 : 0.4);");
+    if (HERBOLD) {   // (round 16, b16h: the rim, the lamp's bounce and the mucus coat; see HERU)
+      Object.assign(sh.uniforms, HERU);
+      sh.vertexShader = "uniform vec4 uHerRim; uniform vec3 uHerRimV; uniform vec3 uHerSpecV; varying vec4 vHer;\n" + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n" + HER_VERT);
+      sh.fragmentShader = "uniform vec4 uHerRim; uniform vec3 uHerFill; uniform vec4 uHerWet; uniform vec3 uHerWetC; varying vec4 vHer;\n" + sh.fragmentShader.replace("#include <aomap_fragment>", "#include <aomap_fragment>\n" + HER_LIGHT);
+    }
   };
-  m.customProgramCacheKey = () => "wear";
+  m.customProgramCacheKey = () => HERBOLD ? "wear|hb" : "wear";
 }
 
 /* materials: Lambert/Phong only (the post passes expect plain forward rendering) */
@@ -6653,6 +6704,11 @@ function updateBirds(t) {
 }
 
 /* ===== 10_pose.js ===== */
+/* round 16 ("b16t"): the swallow as one continuous pull (17.6-25.5 s), behind the page's "Gulp" button (localStorage snaptrap-bold-gulp):
+   bold (default) or classic (exactly v38.2). Here: she is dragged down from the lip under the closing crown and on to the throat in one
+   unbroken haul (T_POV .. T_IN - 0.3), not teleported 1.4 m in 0.12 s at the snap behind a white flash and a black. The rest is the
+   camera (14_camera boldGulp) and the snap's fade (17_game) */
+const BOLD_GULP = (() => { try { return localStorage.getItem("snaptrap-bold-gulp") !== "classic"; } catch (e) { return true; } })();
 /* ---------- animation toolkit ----------
    spr(a, d, t, z)   damped-spring step 0→1 starting at a, first crossing 1 at a+d, then overshooting and settling (z: 0.3 bouncy … 0.8 firm)
    kick(a, d, t, z)  a transient that springs out and back (jolts, whiplash, flinches)
@@ -6824,8 +6880,9 @@ function poseBase(t) {
     // the struggle comes in bursts: thrashing flat out, then hanging spent for a breath, never a steady wriggle
     const burst = sm(-0.25, 0.3, afbm(t * 1.15, 67)), swing = afbm(t * 1.9, 61), swingL = afbm((t - 0.11) * 1.9, 61), swingL2 = afbm((t - 0.2) * 1.9, 61);
     const lunge = spr(T_LUNGE, 0.25, t, 0.55), gather = windup(T_LUNGE, 0.3, t), fin = sm(T_SNAP - 0.1, T_SNAP + 0.02, t);
-    let depth = -0.42; depth = lerp(depth, -0.2, pull); depth = lerp(depth, -0.88, pop); depth = lerp(depth, -0.52, haul); depth = lerp(depth, -0.95, yank); depth = lerp(depth, -1.12, tooth); depth = lerp(depth, -1.0, bitten); depth = lerp(depth, -0.64, lunge); depth -= 0.07 * gather; depth = lerp(depth, -2.1, fin);
-    if (t >= T_HANG) P.hip.set(PIT.x, depth, PIT.z).addScaledVector(away, funnelR(Math.max(depth, -1.6)) - 0.18);
+    let depth = -0.42; depth = lerp(depth, -0.2, pull); depth = lerp(depth, -0.88, pop); depth = lerp(depth, -0.52, haul); depth = lerp(depth, -0.95, yank); depth = lerp(depth, -1.12, tooth); depth = lerp(depth, -1.0, bitten); depth = lerp(depth, -0.64, lunge); depth -= 0.07 * gather; depth = lerp(depth, -2.1, BOLD_GULP ? sm(T_POV + 0.02, T_IN - 0.3, t) : fin); if (BOLD_GULP) depth -= 0.5 * sm(T_IN - 0.6, T_IN + 0.7, t);   // (bold: one haul from the lip, under the crown as it shuts, on down the funnel without a stop: the second ease overlaps the first's end)
+    if (t >= T_HANG) P.hip.set(PIT.x, depth, PIT.z).addScaledVector(away, BOLD_GULP ? Math.min(funnelR(Math.max(depth, -2.4)) - 0.18, lerp(9, funnelR(Math.max(depth - 0.65, -3.0)) - 0.14, sm(T_POV + 0.02, T_POV + 0.3, t))) : funnelR(Math.max(depth, -1.6)) - 0.18);   // (bold: she is seen all the way down: kept against the funnel's wall as it narrows, not out through it, and in far enough that her
+    //  hanging boots, 0.65 m below her hips, clear the narrower funnel there too: PS1 clip_check, 18.75)
     const deep = clamp(Math.max(pop, haul, yank), 0, 1) * (1 - clamp(lunge, 0, 1)), w = t * 10, k = 1 + 0.8 * deep, hung = sm(T_HANG - 0.1, T_HANG + 0.1, t) * (1 - fin);
     // she swings under her hands like a pendulum: hips first, then her roll and her heading follow
     P.hip.addScaledVector(side, (0.075 * swing * k + 0.05 * afbm(t * 6.5, 62) * Math.min(1, yank) * (1 - clamp(tooth, 0, 1))) * hung + 0.035 * afbm(t * 2.2, 61) * (1 - hung));
@@ -7145,6 +7202,26 @@ const gulletUp = (s) => { const tn = gulletCurve.getTangentAt(clamp(s, 0, 1)); c
      folds   inched through hanging folds of lining: an arm up over her face, flinching from the burn
      choke   it shuts on her completely: folded small, arms crushed in, shaking; it lets go and she gasps as it drags her on
      cardia  the last squeeze takes her shoulders first: arms pinned to her sides, head down; then the hips (the gullet's own last stage) */
+/* (round 16 bold gulp) her struggle cycle in the throat's collar: beats [lSh pitch, lSh out, lEl, rSh pitch, rSh out, rEl, headX, mouth, spine, kick] */
+const BG_BEATS = [[-2.45, 0.8, -1.55, -2.45, -0.8, -1.55, 0.2, 0.3, 0.12, 0.3],   // brace: elbows bent hard, forearms jammed on the lip over her head, chin down
+  [-2.75, 0.6, -0.3, -2.75, -0.6, -0.3, -0.7, 0.75, -0.12, 0.55],                     // push: arms driven straight against it, head back
+  [-3.0, 0.3, -0.15, -2.35, -0.75, -1.65, -0.9, 0.9, -0.05, 0.6],                     // claw up: left hand high, right pulled down to her face
+  [-2.35, 0.75, -1.65, -3.0, -0.3, -0.15, -0.95, 0.9, -0.05, 0.7],                    // right hand high
+  [-2.6, 0.95, -0.9, -2.6, -0.95, -0.9, -1.0, 1.0, -0.15, 1.0]];                      // kick and gasp: arms thrown wide up the funnel
+// (her arms stay in the cone over her head: herContain swings anything held out to the sides back in, against the collar and the funnel)
+const _bgB = new Array(10);
+function bgStruggle(P, t, w, bite) {
+  if (!(w > 0)) return;
+  const ph = (t - T_GULP) / 0.34 + 0.6 * afbm(t * 0.45, 141), k = Math.floor(ph), f = ph - k, e = f * f * (3 - 2 * f), n = BG_BEATS.length;
+  const A = BG_BEATS[((k % n) + n) % n], B = BG_BEATS[(((k + 1) % n) + n) % n], tr = 0.06 * Math.sin(t * 23), tr2 = 0.06 * Math.sin(t * 19 + 1);
+  for (let i = 0; i < 10; i++) _bgB[i] = A[i] + (B[i] - A[i]) * e;
+  for (let i = 0; i < 9; i++) _bgB[i] += (BG_BEATS[0][i] - _bgB[i]) * 0.5 * bite;                   // a hard bite of the collar throws her toward the brace
+  P.lSh = [lerp(P.lSh[0], _bgB[0] + tr, w), lerp(P.lSh[1], _bgB[1], w)]; P.rSh = [lerp(P.rSh[0], _bgB[3] + tr2, w), lerp(P.rSh[1], _bgB[4], w)];
+  P.lEl = lerp(P.lEl, _bgB[2] - 0.08 * Math.abs(tr2), w); P.rEl = lerp(P.rEl, _bgB[5] - 0.08 * Math.abs(tr), w);
+  P.headX = lerp(P.headX, _bgB[6], w); P.mouth = lerp(P.mouth, _bgB[7], w); P.spine = lerp(P.spine, _bgB[8], w); P.headY += 0.25 * afbm(t * 1.6, 142) * w;
+  const kk = Math.sin(t * 15 + 2 * afbm(t, 143)), ka = 0.5 * _bgB[9] * w;                   // the kick beat throws her legs hardest
+  P.lHip += ka * kk; P.rHip -= ka * kk; P.lKnee += 0.6 * ka * Math.max(0, kk); P.rKnee += 0.6 * ka * Math.max(0, -kk);
+}
 function gulletStages(P, t, o) {
   const thr = sm(T_GULP + 0.3, T_GULP + 0.5, t) * (1 - sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.25, t)), cl = t * 11, hl = Math.max(0, Math.sin(cl)), hr = Math.max(0, -Math.sin(cl));
   if (thr > 0) { P.lSh = [lerp(P.lSh[0], -2.95 + 0.25 * hl, thr), lerp(P.lSh[1], 0.42, thr)]; P.rSh = [lerp(P.rSh[0], -2.95 + 0.25 * hr, thr), lerp(P.rSh[1], -0.42, thr)];
@@ -7162,7 +7239,15 @@ function gulletStages(P, t, o) {
     P.headX += 0.35 * bt * thr; P.squint = Math.max(P.squint, 0.9 * bt * thr); P.mouth = lerp(P.mouth, 0.35, 0.6 * bt * thr); P.spine += 0.12 * bt * thr;
     // and it FORCES her: while it is round her ribcage the torso is crushed in it (11_apply_pose sqS), held in the grip, harder on each bite
     const u = herM(t) - SQ_THR_M; P.sqS = Math.max(P.sqS || 0, SQ_MAX * thr * sm(0.06, 0.18, u) * (1 - sm(0.5, 0.62, u)) * (0.3 + 0.7 * Math.pow(bt, 1.3)));
-    const kk = Math.sin(t * 13); P.lHip = lerp(P.lHip, -0.4 + 0.35 * kk, thr); P.rHip = lerp(P.rHip, -0.4 - 0.35 * kk, thr); P.lKnee = lerp(P.lKnee, 0.5 + 0.5 * Math.max(0, kk), thr); P.rKnee = lerp(P.rKnee, 0.5 + 0.5 * Math.max(0, -kk), thr); }
+    // (round 16 bold gulp: her legs kick in bursts, a frantic scissor that comes and goes with her breath, bigger than the steady 2 Hz pedal:
+    //  the held moment stuck in the collar reads from below and in the section)
+    const kb = BOLD_GULP ? 0.5 + 0.5 * sm(-0.2, 0.4, afbm(t * 0.9, 133)) : 0, kk = Math.sin(BOLD_GULP ? t * 13 + 2.2 * afbm(t * 0.7, 134) : t * 13), ka = 0.35 + 0.17 * kb, kn = 0.5 + 0.3 * kb;
+    P.lHip = lerp(P.lHip, -0.4 + ka * kk, thr); P.rHip = lerp(P.rHip, -0.4 - ka * kk, thr); P.lKnee = lerp(P.lKnee, 0.5 + kn * Math.max(0, kk), thr); P.rKnee = lerp(P.rKnee, 0.5 + kn * Math.max(0, -kk), thr);
+    // (round 16 bold gulp: stuck in the collar she never holds a pose: a struggle cycle, ~0.34 s a beat, always moving from one beat to the
+    //  next: brace (elbows out on the walls), push (arms driving down on them, head back), claw up hand over hand (left, then right), kick and
+    //  gasp; the beat clock wanders (afbm) so it is not a metronome. The collar's bites still slam her arms out (sv) over it. Applied in
+    //  swallowPose after gulWavePose, whose ring brace would put her arms back up.)
+  }
   const pin = Math.max(o.vSh, o.cSh, o.chS * 0.8);                        // arms pinned to her sides, head driven down
   if (pin > 0) { P.lSh = [lerp(P.lSh[0], -0.12 + 0.05 * o.shk, pin), lerp(P.lSh[1], 0.04, pin)]; P.rSh = [lerp(P.rSh[0], -0.1 - 0.05 * o.shk, pin), lerp(P.rSh[1], -0.04, pin)];
     P.lEl = lerp(P.lEl, -0.35, pin); P.rEl = lerp(P.rEl, -0.3, pin); P.headX = lerp(P.headX, -0.4 + 0.45 * o.jo, pin); P.spine = lerp(P.spine, 0.05, pin); P.mouth = lerp(P.mouth, 0.25, pin); P.squint = Math.max(P.squint, 0.85 * pin); }
@@ -7386,7 +7471,7 @@ function gulWavePose(P, t, tn, gu) {
    some joint by > 0.25 rad (tools: the scratch still.js). Fear and effort only; the whole body, no one part. */
 const GST_MIN = 0.45;
 function gulStruggle(P, t) {
-  const on = sm(T_GULP + 0.8, T_GULP + 1.4, t) * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER - 0.1, t)); if (on <= 0) return;
+  const on = (BOLD_GULP ? sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.25, t) : sm(T_GULP + 0.8, T_GULP + 1.4, t)) * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER - 0.1, t));   // (with b16t's bold gulp on, its collar struggle, bgStruggle, has her until T_SQUEEZE - 0.25: this one takes over as it fades) if (on <= 0) return;
   const W = P.gulW, pin = W ? Math.max(W.press, 0.6 * W.brace) : 0.3, A = on * lerp(1, GST_MIN, clamp(pin, 0, 1)) * (1 + 0.2 * chokeSt(t));
   const ph = t * 6.0 + 1.8 * afbm(t * 0.5, 171), c = Math.sin(ph), c2 = Math.sin(ph * 0.5 + 1.1), k = Math.sin(ph * 1.27 + 2.4 * afbm(t * 0.8, 172));
   P.lSh = [P.lSh[0] + 0.14 * A * c, P.lSh[1]]; P.rSh = [P.rSh[0] - 0.14 * A * c, P.rSh[1]];   // push, the arms working against each other (pitch only: their spread swept a braid out of her proxy, the PS1 gullet 34.95)
@@ -7497,6 +7582,7 @@ function swallowPose(P, t) {
     { const sl = slvSlam(t); if (sl > 1e-3) { P.hip.addScaledVector(tn, 0.014 * sl).addScaledVector(gu, -0.006 * sl); P.roll += 0.05 * sl * Math.sin(t * 17); } }   // each ring's slam jolts her
     if (PULSE_HIT) pulsePose(P, t, tn, gu);
     if (GULWAVE) gulWavePose(P, t, tn, gu);
+    if (BOLD_GULP) { const thr = sm(T_GULP + 0.3, T_GULP + 0.5, t) * (1 - sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.25, t)); bgStruggle(P, t, thr, Math.pow(throatChew(t), 4)); }   // (round 16: her struggle in the collar, gulletStages)
     if (BOLD_GUL) gulStruggle(P, t);
     return;
   }
@@ -9843,7 +9929,15 @@ function faceAt(t, P, out = {}) {
   out.earL = (1 - out.earsBack) * tw(241) + 0.25 * tr * afbm(t * 7, 243); out.earR = (1 - out.earsBack) * tw(251) + 0.25 * tr * afbm(t * 6.3, 253);
   return out;
 }
-function updateFace(P, t) { const o = window.__face.force; faceAt(t, P, FACE); if (o) Object.assign(FACE, typeof o === "function" ? o(t) : o); return FACE; }
+function updateFace(P, t) { const o = window.__face.force; faceAt(t, P, FACE); if (HERBOLD) herFaceBold(t, FACE); if (o) Object.assign(FACE, typeof o === "function" ? o(t) : o); return FACE; }
+/* round 16 (b16h, "bold"): inside the gut her fear and effort are played bigger so they read at normal framing in the face shots, not only in
+   close-up: every expressive channel is pushed away from F_BASE by up to 1.35x (brows, lids, squint, jaw, mouth, snarl / teeth, cheek, nose,
+   ears, tears), eased in through the swallow and out at the black; the eyes' aim and the pupils are left as they are. Pure in t. */
+const HER_FACE_K = ["browL", "browR", "browKnit", "browSad", "lidL", "lidR", "squint", "jaw", "mouthWide", "mouthSmile", "snarl", "teeth", "cheek", "nose", "earsBack", "tear"];
+function herFaceBold(t, F) {
+  const k = escapeAt === null ? 0.35 * sm(T_SNAP + 0.3, T_GULP, t) * (1 - sm(T_BLACK - 0.5, T_BLACK + 0.5, t)) : 0; if (k <= 0) return;
+  for (const n of HER_FACE_K) { const b = F_BASE[n], v = F[n] + (F[n] - b) * k; F[n] = n === "mouthSmile" ? clamp(v, -1, 1) : clamp(v, 0, 1); }
+}
 
 /* ---------- FACE -> the detailed head ---------- */
 const _fq = new THREE.Quaternion(), _fZ = new V(0, 0, 1), _fv = new V(), _fX = new V(1, 0, 0);
@@ -10144,7 +10238,7 @@ function pitAnim(t) {
   // on her and her body holds it off
   const inPit = !esc ? t >= T_EDGE && t < T_GULP + 0.6 : t >= T_EDGE && t < escapeAt + 0.6;
   const hugW = inPit ? (0.3 + 0.35 * quiver * 0.2 + 0.4 * sm(T_POP, T_DEEP, t) + 0.3 * sm(T_IN - 0.3, T_IN + 0.6, t)) * (esc ? 1 - sm(escapeAt, escapeAt + 0.5, t) : 1) : 0;
-  const swallow = !esc && t >= T_IN - 0.5;                                    // Act IV: the walls clamp to her proxy (11b) and bulge round her
+  const swallow = !esc && t >= (BOLD_GULP ? T_POV + 0.1 : T_IN - 0.5);   // (round 16 bold gulp: from the start of her haul down the funnel, 10_pose: the hanging hug lagged her 1.4 m drop and closed on her boots, PS1 18.75)                                    // Act IV: the walls clamp to her proxy (11b) and bulge round her
   const skipFunnel = !esc && t > T_GULP + THROAT_X + 1.5 && t < T_AFTER;               // the camera is down the gullet: nobody sees the funnel
   funS.swallow = swallow && t < T_GULP + THROAT_X + 1.5; funS.pre = null; funS.hugS = hugW;
   if (funS.swallow) { const b = (BP.t === t ? BP : updateBodyProxy()).box; funS.y0 = b[1]; funS.y1 = b[4]; }
@@ -10290,12 +10384,17 @@ function jawFlex(J, i, t) {
 const _jm = new THREE.Matrix4(), _jd = new V(), _jb = new V(), _jt = new V(), _jp = new V(), _jq = new V();
 function jawAnim(t) {
   const G = GROSS.jaws, im = G.mesh;
+  // (round 16 bold gulp: the one-take lens is down in the funnel beside her as they snap shut; a fang whose sweep passes through it is not
+  // drawn while it is there, as 17_game does for the tooth rows: it swung across the frame as a pale wedge. The others still snap.)
+  const lensIn = BOLD_GULP && escapeAt === null && S.cam === "cine" && t > T_POV - 0.1 && t < T_GULP + 0.2;
   G.list.forEach((J, i) => {
     const f = jawFlex(J, i, t), c = Math.cos(J.az), s = Math.sin(J.az), rad = funnelR(J.y) * (1 + funIrr(J.az, J.y)) * funKAt(J.y) - 0.03;
     _jt.set(-s, 0, c); _jp.set(c * rad, J.y, s * rad);
     _jd.set(-0.22 * c, -1, -0.22 * s).lerp(_jq.set(-c, 0.3, -s).addScaledVector(_jt, 0.15 * J.side), f).normalize();
     _jb.set(-c * (1 - f), -f, -s * (1 - f));
-    toothMatrix(_jp, _jd, _jb, J.len, J.thick, _jm); im.setMatrixAt(i, _jm);
+    toothMatrix(_jp, _jd, _jb, J.len, J.thick, _jm);
+    if (lensIn && _jq.copy(_jp).addScaledVector(_jd, 0.55 * J.len).add(_jt.set(PIT.x, 0, PIT.z)).distanceTo(cam.position) < 0.35 + 0.55 * J.len) _jm.makeScale(0, 0, 0);
+    im.setMatrixAt(i, _jm);
   });
   im.instanceMatrix.needsUpdate = true;
 }
@@ -13352,6 +13451,10 @@ window.__strands = { RG, RPS, BT, strands };
    Seek-safe: a jump in time relays every rope on its analytic line and pre-rolls it. LOOK.ps1: fewer points and sides, a small
    nearest-filtered texture, no sucker geometry.
    Hooked onto gutAnim (it runs right after it, so it sees this frame's walls and her final pose); nothing else needs to call it. */
+/* round 16 (session "b16s"): the bold stomach. localStorage `snaptrap-bold-sto` = bold (default) | classic (v38.2 exactly). Bold: the
+   tentacles are wet dark flesh (12d2 paints them), thicker, slower and heavier; one that has no limb to take or lash to make sinks back
+   into the wall (TN_ACTIVE), so only the ones at work are out. Pure in t. */
+const BOLD_STO = (() => { try { return localStorage.getItem("snaptrap-bold-sto") !== "classic"; } catch (e) { return true; } })();
 const TN_PS1 = LOOK.ps1, TN_H = 1 / 120, TN_IT = 5, TN_RAD = TN_PS1 ? 5 : 9, TN_SUB = TN_PS1 ? 1 : 2, TN_GAP = TN_PS1 ? 0.009 : 0.006;
 const tnTex = canvasTex(TN_PS1 ? 32 : 128, TN_PS1 ? 64 : 256, (g, w, h) => {
   // u: round the tentacle, the belly (suckers) in the middle; v: along it, tiling every 6 suckers
@@ -13403,6 +13506,7 @@ const tents = TN_SPEC.map((s, i) => {
     T.caps = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CircleGeometry(1, TN_PS1 ? 5 : 10), tnPithMat); m.frustumCulled = false; tnGroup.add(m); return m; }); }
   return T;
 });
+if (BOLD_STO) for (const T of tents) T.r0 *= T.key === "W" ? 1.1 : 1.3;   // (W, the waist, less: thicker it crossed the lens's line to her face at 64.9)                            // (bold: thicker, heavier muscle)
 const tnByKey = {}; tents.forEach((T) => { tnByKey[T.key] = T; });
 { // static uvs: u round (belly at 0.5), v along the rest length
   for (const T of tents) for (const [mesh, k0] of [[T.mesh, 0], [T.mesh2, T.kc + 1]]) { if (!mesh) continue; const uv = mesh.geometry.attributes.uv.array, NR = mesh.userData.NR;
@@ -13629,18 +13733,31 @@ const TN_ACT = {
   L1: { grow: (t) => 0.75 * sm(B_.emerge + 0.2, B_.emerge + 1.4, t) + 0.25 * sm(tsto(T_CLENCH, -0.2), tsto(T_CLENCH, 0.1), t), bias: 0.6, grabs: [["ankleL", B_.ankL, B_.kickFree], ["ankleR", B_.ank2R, B_.ank2Rfree], ["ankleR", B_.ank3R, 1e9, 1]], lashes: [[tsto(T_POUND, 0.05), 0.36]] },
   L2: { grow: (t) => 0.75 * sm(B_.emerge + 0.45, B_.emerge + 1.6, t) + 0.25 * sm(tsto(T_CLENCH, -0.2), tsto(T_CLENCH, 0.1), t), bias: 0.6, grabs: [["ankleR", B_.ankR, B_.kickFree + 0.04], ["ankleL", B_.ank2L, 1e9]], lashes: [[tsto(T_STAB, -1.15), 0.36]] },
 };
-const TN_REACH = 1.05, TN_STRIKE = 0.2, TN_SLOW = 2.1;                 // a reach for a limb: round 11: a slow wind-up (it draws back toward its root, rears and holds still, aimed) over
+const TN_REACH = BOLD_STO ? 1.25 : 1.05, TN_STRIKE = BOLD_STO ? 0.32 : 0.2, TN_SLOW = BOLD_STO ? 2.8 : 2.1;                 // a reach for a limb: round 11: a slow wind-up (it draws back toward its root, rears and holds still, aimed) over
                                                                         // TN_REACH - TN_STRIKE, then a fast committed strike (TN_STRIKE, accelerating into her); a lash is 2.1x its old length, the same peak
+/* bold: how far each tentacle is out of the wall (0 sunk back into it .. 1 out): out only from a little before each of its lashes /
+   reaches until a little after (it swells out of a fold over TN_OUT, and sinks back over TN_IN); C (the cut) keeps its story and its
+   stump sinks away after; W and a limb held to the end stay out. Pure in t. */
+const TN_OUT = 1.1, TN_IN = 1.3;
+function tnActive(T, t) {
+  if (!BOLD_STO) return 1;
+  const A = TN_ACT[T.key], win = (a, b) => sst(sm(a - TN_OUT, a, t)) * (1 - sst(sm(b, b + TN_IN, t)));
+  if (T.key === "C") return 1 - 0.92 * sm(B_.cut + 1.2, B_.cut + 3.2, t);
+  let v = 0;
+  for (const [t0, dur] of A.lashes) { const c = t0 + dur / 2, h = dur * TN_SLOW / 2; v = Math.max(v, win(c - h - 0.2, c + h + 0.25)); }
+  for (const [, t0, t1] of A.grabs) v = Math.max(v, win(t0 - TN_REACH - 0.15, t1 + 0.9));
+  return v;
+}
 function tnDrive(T, t) {
   const A = TN_ACT[T.key], D = T.D || (T.D = { tip: new V(), home: new V() });
   const flinch = sm(T_STAB, tsto(T_STAB, 0.07), t) * (1 - sm(tsto(T_STAB, 0.45), tsto(T_CLENCH, -0.1), t)), calm = sm(T_STILL, tsto(T_STILL, 0.8), t);
-  D.grow = A.grow(t) * (1 - 0.7 * flinch); D.writhe = (1 + 1.1 * flinch) * (1 - 0.8 * calm); D.limb = null; D.W = 0; D.cinch = 0; D.slack = 0.05; D.tipW = 0.07; D.cut = T.kc >= 0 && t >= B_.cut;
+  D.grow = A.grow(t) * (1 - 0.7 * flinch) * tnActive(T, t); D.writhe = (1 + 1.1 * flinch) * (1 - 0.8 * calm); D.limb = null; D.W = 0; D.cinch = 0; D.slack = 0.05; D.tipW = 0.07; D.cut = T.kc >= 0 && t >= B_.cut;
   const nat = Math.min(T.len * D.grow * (D.cut ? T.u[T.kc] : 1), 1.15); D.ext = nat;   // at rest it keeps itself short and thick
   // home: out from the wall, leaning toward her, swaying; never nearer her than a hand's breadth
   const her = _tv2.copy(char.position); her.y += 0.3;
   const shy = D.cut ? 1 : flinch;
   const aim = _tv3.copy(her).sub(T.anchor).normalize().multiplyScalar(A.bias * (1 - shy)).addScaledVector(T.nIn, 1 - A.bias * (1 - shy)).normalize();   // (flinching: straight back to its wall)
-  const sw = 0.14 * nat * D.writhe, f = 0.75 + 0.1 * T.i;                // a slow, heavy sway (it whipped about at twice this rate)
+  const sw = (BOLD_STO ? 0.09 : 0.14) * nat * D.writhe, f = (0.75 + 0.1 * T.i) * (BOLD_STO ? 0.6 : 1);                // a slow, heavy sway (it whipped about at twice this rate)
   D.home.copy(T.anchor).addScaledVector(aim, nat * 0.82).add(_tv4.set(afbm(t * 0.36 * f, 300 + T.i) * sw, afbm(t * 0.31 * f, 320 + T.i) * sw + 0.12 * nat, afbm(t * 0.4 * f, 340 + T.i) * sw));
   if (T.key === "W" && t < T_CLENCH) D.home.set(T.anchor.x + T.nIn.x * 0.2 + 0.08 * afbm(t * 0.3, 371), Math.min(poolYAt(t) + 0.3 * sm(0.05, 0.27, D.grow), T.anchor.y + nat), T.anchor.z + T.nIn.z * 0.2 + 0.08 * afbm(t * 0.25, 372));   // a periscope by her hip
   if (T.key[0] === "L") D.home.y = Math.min(D.home.y, poolYAt(t) + 0.05 + 0.03 * afbm(t * 0.5, 360 + T.i));   // the low ones slither along the surface
@@ -13707,8 +13824,8 @@ function tnLay(T, D) {                                                      // t
   T.tg0.set(T.tg);
 }
 function tnStep(T, D, a) {
-  const n = T.n, P = T.p, O = T.o, damp = 0.86, gy = -2.6 * TN_H * TN_H, tipK = D.cut ? T.kc : n - 1, py = poolYAt(tnT);
-  const wph = tnT * (2.1 + 0.25 * T.i) + T.i * 1.9, wamp = 0.00014 * D.writhe * D.grow;   // a slow swell along it, not a wiggle
+  const n = T.n, P = T.p, O = T.o, damp = BOLD_STO ? 0.8 : 0.86, gy = (BOLD_STO ? -4.2 : -2.6) * TN_H * TN_H, tipK = D.cut ? T.kc : n - 1, py = poolYAt(tnT);
+  const wph = tnT * (2.1 + 0.25 * T.i) * (BOLD_STO ? 0.55 : 1) + T.i * 1.9, wamp = 0.00014 * D.writhe * D.grow;   // a slow swell along it, not a wiggle
   for (let k = 0; k < n; k++) {
     const o = k * 3;
     if (k === 0) { P[0] = lerp(T.anchor0.x, T.anchor.x, a) - T.nIn.x * 0.05; P[1] = lerp(T.anchor0.y, T.anchor.y, a) - T.nIn.y * 0.05; P[2] = lerp(T.anchor0.z, T.anchor.z, a) - T.nIn.z * 0.05; O[0] = P[0]; O[1] = P[1]; O[2] = P[2]; continue; }
@@ -14215,6 +14332,174 @@ function gutLookFrame(t, xr) {
   pool.material.color.copy(GL_S.poolC).lerp(GL_S._c || (GL_S._c = new THREE.Color(GLM.poolC)), k);
   pool.material.emissive.copy(GL_S.poolE).lerp(GL_S._e || (GL_S._e = new THREE.Color(GLM.poolE)), k).multiplyScalar(1 + 0.4 * dark);
 }
+/* ===== 12d2_bold_sto.js ===== */
+/* ---------- round 16 (session "b16s"): the bold stomach, its look (51-70 s) ----------
+   Toggle BOLD_STO (12c; localStorage `snaptrap-bold-sto` = bold (default) | classic (v38.2 exactly: nothing here is patched and
+   boldStoFrame returns at once); page button "Stomach look", a reload). 12c holds the tentacles' motion (thicker, slower, heavier, sunk
+   back into the wall when idle); this chunk holds their skin, the acid and the chamber:
+   - the tentacles: wet dark flesh, deep maroon to bruise purple on the back, a paler ribbed underside, small dark suckers, and a mucus
+     film that catches the light at grazing angles (not the candy-pink, hard-highlit tubes they were);
+   - the acid: deep translucent bile. Looked into, it is murky dark olive and swallows what is under it; only its surface (fresnel), its
+     meniscus (where it climbs the wall, and a collar round her where she breaks it) and its foam glow sickly. A drifting scum of foam
+     and small bubbles; from under it, murk lit through the surface. Its bubbles' domes murkier to match;
+   - the chamber: shape and depth. Creases darkened, the crests of the ribs carved by a dim back rim from the cardia end and the undersides
+     of the folds near the acid catching its glow from below, and the far walls falling off into a dark red haze (by distance from the
+     lens), so the wall reads as a mass round her, not red noise. Off in the X-ray views (the cutaways stay as they were).
+   Everything is a lerp by uBSk (0 outside the stomach); per frame it is a pure function of t (boldStoFrame, 17_game after gutLookFrame). */
+const BSU = { uBSk: { value: 0 }, uBSt: { value: 0 }, uBSpy: { value: 0 }, uBSdeep: { value: new THREE.Color(0x0e1406) }, uBSglow: { value: new THREE.Color(0x6a8a12) },
+  uBSfoam: { value: new THREE.Color(0x56583a) }, uBSa: { value: new THREE.Vector2(0.9, 0.98) }, uBSher: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) },
+  uBSupV: { value: new V(0, 1, 0) }, uBSrimV: { value: new V(0, 1, 0) }, uBSrimC: { value: new THREE.Color(0) }, uBSacidC: { value: new THREE.Color(0) },
+  uBShaze: { value: new THREE.Vector3(0.7, 3.0, 0.7) }, uBShazeC: { value: new THREE.Color(0x090103) }, uBStent: { value: new THREE.Vector4(0, 0, 0, 0) } };
+const BS_NOISE = `
+float bsH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float bsN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(bsH(i), bsH(i + vec2(1.0, 0.0)), f.x), mix(bsH(i + vec2(0.0, 1.0)), bsH(i + vec2(1.0, 1.0)), f.x), f.y); }
+`;
+const BS_OUT = "gl_FragColor = vec4( outgoingLight, diffuseColor.a );";
+/* the acid */
+const BS_ACID = `
+  if (uBSk > 0.001) {
+    vec3 bN = normal, bV = normalize(vViewPosition);
+    float bnv = clamp(abs(dot(bN, bV)), 0.0, 1.0), bfr = 0.03 + 0.97 * pow(1.0 - bnv, 5.0);
+    vec2 bq = vBsW.xz; float bt = uBSt;
+    float n1 = bsN(bq * 7.0 + vec2(0.09, 0.05) * bt), n2 = bsN(bq * 19.0 - vec2(0.13, -0.08) * bt), n3 = bsN(bq * 43.0 + vec2(0.3, 0.21) * bt);
+    float rr = 0.0;
+  #ifdef USE_UV
+    rr = length(vUv - 0.5) * 2.0;
+  #endif
+    float men = smoothstep(0.84, 0.985, rr);                                        // where it climbs the wall
+    float hd = 9.0;
+    for (int i = 0; i < 12; i++) { vec4 c = uBSher[i]; if (c.z > 0.0) hd = min(hd, length(bq - c.xy) - c.z); }
+    float hm = (1.0 - smoothstep(0.0, 0.075, hd)) * smoothstep(-0.03, 0.0, hd);    // a collar round her where she breaks the surface
+    float edge = max(men, hm);
+    float scum = smoothstep(0.6, 0.92, 0.55 * n1 + 0.35 * n2 + 0.1 * n3);
+    float foam = clamp(0.55 * scum + edge * smoothstep(0.3, 0.75, 0.6 * n2 + 0.4 * n3 + 0.2), 0.0, 1.0);
+    float bub = smoothstep(0.82, 0.87, n3) * smoothstep(0.4, 0.7, n1) * (0.35 + 0.65 * edge);
+    vec3 deep = uBSdeep * (0.7 + 0.6 * n1);
+    vec3 col = deep + uBSglow * (0.22 * bfr + 0.85 * edge * (0.55 + 0.45 * n2)) + reflectedLight.directSpecular * (0.5 + 1.5 * bfr);
+    col = mix(col, uBSfoam * (0.5 + 0.5 * n2) + 0.3 * reflectedLight.directSpecular, 0.85 * foam) + uBSglow * bub * 0.7;
+    float ba = max(max(mix(uBSa.x, uBSa.y, bfr), 0.95 * foam), 0.92 * edge);
+    if (!gl_FrontFacing) { col = deep * 0.6 + uBSglow * (0.015 + 0.07 * pow(bnv, 4.0)) * (0.6 + 0.4 * n1) + 0.03 * reflectedLight.directSpecular; ba = 0.95; }   // from under it: murk, lit through the surface
+    outgoingLight = mix(outgoingLight, col, uBSk); diffuseColor.a = mix(diffuseColor.a, ba, uBSk);
+  }
+`;
+/* the chamber (before the aomap: after 12d1's wet look) and its haze (on the way out) */
+const BS_WALL = `
+  if (uBSk > 0.001) {
+    float bc = 1.0;
+  #ifdef USE_COLOR
+    bc = clamp(dot(vColor, vec3(0.3333)), 0.0, 1.6);
+  #endif
+    float bcrest = smoothstep(0.92, 1.3, bc), bcrease = 1.0 - smoothstep(0.45, 0.95, bc);
+    vec3 bN = normal, bV = normalize(vViewPosition);
+    float brim = pow(1.0 - max(dot(bN, bV), 0.0), 2.2);
+    float bback = brim * (0.2 + 0.8 * bcrest) * smoothstep(-0.3, 0.6, dot(bN, uBSrimV));                       // the ribs' crests outlined from the cardia end
+    float bacid = smoothstep(0.05, -0.8, dot(bN, uBSupV)) * exp(-max(vFlW.y - uBSpy, 0.0) * 2.4) * step(uBSpy - 0.04, vFlW.y);   // the folds' undersides over the acid
+    totalEmissiveRadiance += uBSk * (uBSrimC * bback + uBSacidC * bacid * (0.45 + 0.55 * bcrest));
+    reflectedLight.indirectDiffuse *= mix(1.0, mix(1.0, 0.35, bcrease), uBSk);
+    reflectedLight.directDiffuse *= mix(1.0, mix(1.0, 0.6, bcrease), uBSk);
+  }
+`;
+const BS_HAZE = `
+  if (uBSk > 0.001) { float bh = smoothstep(uBShaze.x, uBShaze.y, length(vViewPosition)) * uBShaze.z; gl_FragColor.rgb = mix(gl_FragColor.rgb, uBShazeC, bh * uBSk); }
+`;
+const BS_TENT = `
+  { vec3 bN = normal, bV = normalize(vViewPosition); float bf = pow(1.0 - max(dot(bN, bV), 0.0), 3.0);
+    reflectedLight.directDiffuse *= mix(1.0, 0.5, uBSk); reflectedLight.indirectDiffuse *= mix(1.0, 0.4, uBSk);   // dark flesh: the gels and the pink fill do not wash it out
+    totalEmissiveRadiance += uBStent.rgb * bf;                                       // the mucus film at grazing angles
+    reflectedLight.directSpecular *= 1.0 + uBStent.w * bf; }
+`;
+const BS_HEAD = "uniform float uBSk; uniform float uBSt; uniform float uBSpy; uniform vec3 uBSdeep; uniform vec3 uBSglow; uniform vec3 uBSfoam; uniform vec2 uBSa; uniform vec4 uBSher[12]; uniform vec3 uBSupV; uniform vec3 uBSrimV; uniform vec3 uBSrimC; uniform vec3 uBSacidC; uniform vec3 uBShaze; uniform vec3 uBShazeC; uniform vec4 uBStent;\n";
+const bsWrap = (m, key, patch) => {                                           // wrap a chainShader material's composed hook (as 12d1 / 15b do)
+  const d = Object.getOwnPropertyDescriptor(m, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(m, "customProgramCacheKey");
+  if (!d || !d.get || !k || !k.get) { chainShader(m, key, patch); m.needsUpdate = true; return; }
+  Object.defineProperty(m, "onBeforeCompile", { configurable: true, get: () => { const f = d.get(); return (sh, r) => { f(sh, r); patch(sh); }; }, set: d.set });
+  Object.defineProperty(m, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => f() + "|" + key; }, set: k.set });
+  m.needsUpdate = true;
+};
+if (BOLD_STO) {
+  // the acid (a plain material until now: 15b's X-ray hook chains over this one)
+  chainShader(pool.material, "bsacid", (sh) => {
+    if (!sh.fragmentShader.includes(BS_OUT)) return;
+    Object.assign(sh.uniforms, BSU);
+    sh.vertexShader = "varying vec3 vBsW;\n" + sh.vertexShader.replace("#include <project_vertex>", "vBsW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>");
+    sh.fragmentShader = "varying vec3 vBsW;\n" + BS_HEAD + BS_NOISE + sh.fragmentShader.replace(BS_OUT, BS_ACID + BS_OUT);
+  });
+  pool.material.needsUpdate = true;
+  domes.material.color.set(0x7a8034); domes.material.emissive.set(0x0c1004); domes.material.opacity = 0.55;   // (its bubbles: murky, not pale lamps)
+  // the chamber
+  bsWrap(stomachMat, "bswall", (sh) => {
+    if (!sh.fragmentShader.includes("#include <aomap_fragment>") || !sh.fragmentShader.includes("vFlW")) return;
+    Object.assign(sh.uniforms, BSU);
+    sh.fragmentShader = BS_HEAD + sh.fragmentShader.replace("#include <aomap_fragment>", BS_WALL + "#include <aomap_fragment>").replace(BS_OUT, BS_OUT + BS_HAZE);
+  });
+  // the tentacles: wet dark flesh. u: round the tentacle, the underside in the middle; v: along it (12c's uvs)
+  const ps1 = TN_PS1, tex = canvasTex(ps1 ? 32 : 128, ps1 ? 64 : 256, (g, w, h) => {
+    const r = rnd(1977), back = [38, 7, 14], bruise = [40, 10, 22], flank = [80, 22, 28], belly = [118, 82, 74];
+    for (let x = 0; x < w; x++) { const d = Math.abs((x + 0.5) / w - 0.5) * 2, u = sm(0.22, 0.55, d), q = sm(0.55, 1, d), c = [0, 1, 2].map((i) => Math.round(lerp(lerp(belly[i], flank[i], u), lerp(back[i], bruise[i], 0.5 + 0.5 * Math.sin(x * 0.21)), q)));
+      g.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; g.fillRect(x, 0, 1, h); }
+    for (let i = 0; i < (ps1 ? 30 : 240); i++) {                                    // bruising and veins on the back and flanks
+      const side = r() < 0.5 ? 0 : 1, x = (side ? 0.66 + 0.34 * r() : 0.34 * r()) * w, y = r() * h, rr = (0.01 + 0.035 * r()) * w * (ps1 ? 2 : 1);
+      g.fillStyle = r() < 0.6 ? "rgba(24,4,16,0.55)" : r() < 0.7 ? "rgba(70,24,72,0.45)" : "rgba(120,44,58,0.4)"; tileBlot(g, w, h, x, y, rr, rr * (0.5 + 1.2 * r()), r() * 3);
+    }
+    const ribs = ps1 ? 8 : 22;
+    for (let k = 0; k < ribs; k++) {                                             // the ribbed underside: muscle bands across the belly
+      const y = (k + 0.5) / ribs * h, hh = Math.max(1, h / 90);
+      g.fillStyle = "rgba(40,10,22,0.55)"; g.fillRect(w * 0.26, Math.round(y), w * 0.48, hh);
+      g.fillStyle = "rgba(196,150,150,0.35)"; g.fillRect(w * 0.28, Math.round(y) + hh, w * 0.44, hh);
+    }
+    for (let k = 0; k < 6; k++) for (const sx of [0.42, 0.58]) {                  // small dark suckers, a dull rim
+      const x = sx * w, y = (k + (sx < 0.5 ? 0 : 0.5)) / 6 * h, rr = w * 0.05;
+      g.fillStyle = "rgba(170,120,124,0.9)"; tileBlot(g, w, h, x, y, rr, rr * 1.1, 0); g.fillStyle = "#3a1020"; tileBlot(g, w, h, x, y, rr * 0.6, rr * 0.66, 0); g.fillStyle = "#12040a"; tileBlot(g, w, h, x, y, rr * 0.28, rr * 0.3, 0);
+    }
+  });
+  if (ps1) { tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.anisotropy = 1; }
+  tnMat.map = tex; tnMat.color.set(0x8c6c6a); tnMat.emissive.set(0x060104);
+  if (tnMat.specular) { tnMat.specular.set(0x4a3a3c); tnMat.shininess = 48; }        // a soft wet lobe, not a hard plastic glint
+  chainShader(tnMat, "bstent", (sh) => { if (!sh.fragmentShader.includes("#include <aomap_fragment>")) return; Object.assign(sh.uniforms, BSU);
+    sh.fragmentShader = BS_HEAD + sh.fragmentShader.replace("#include <aomap_fragment>", BS_TENT + "#include <aomap_fragment>"); });
+  tnMat.needsUpdate = true;
+  if (tnSuckers) { const m = tnSuckers.material; m.color.set(0x4e2c32); m.emissive.set(0x060102); m.specular.set(0x3a2e30); m.shininess = 50; }
+  tnPithMat.color.set(0xb8a874); tnPithMat.emissive.set(0x1a1608);
+}
+/* per frame (17_game, after gutLookFrame): pure in t */
+const BS_S = { up: new V(), rim: new V(), a: new V(), b: new V(), circ: [] };
+function boldStoFrame(t, xr) {
+  if (!BOLD_STO) return;
+  gush.material.opacity = 0.5;                                                  // (the spit-back's gush, 12d (after this chunk): less of a green firework)
+  const k = escapeAt === null && stomach.visible ? sm(T_FALL - 0.6, T_FALL, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t)) : 0;
+  BSU.uBSk.value = k;
+  if (k <= 0.001) { if (typeof strandMesh !== "undefined" && strandMesh && Array.isArray(strandMesh.material)) for (const m of strandMesh.material) if (m.userData.bs) { m.color.copy(m.userData.bs.c); m.emissive.copy(m.userData.bs.e); } return; }
+  const dark = typeof glDark === "function" && GUTLOOK_ON ? glDark(t) : 0, py = poolYAt(t), xk = xr ? 1 : 0;
+  BSU.uBSt.value = t; BSU.uBSpy.value = py;
+  BS_S.up.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); BSU.uBSupV.value.copy(BS_S.up);
+  BS_S.rim.copy(away).multiplyScalar(-1).setY(0.7).normalize().transformDirection(cam.matrixWorldInverse); BSU.uBSrimV.value.copy(BS_S.rim);
+  const lit = 1 - 0.7 * dark;
+  BSU.uBSrimC.value.setRGB(0.3, 0.075, 0.06).multiplyScalar(lit * (1 - 0.6 * xk));
+  BSU.uBSacidC.value.setRGB(0.2, 0.26, 0.03).multiplyScalar((0.55 + 0.45 * lit) * (1 - 0.6 * xk));
+  BSU.uBSglow.value.setRGB(0.42, 0.56, 0.07).multiplyScalar(0.75 + 0.25 * lit);
+  BSU.uBShaze.value.set(0.6, 2.8, 0.8 * (1 - xk));
+  BSU.uBStent.value.set(0.06 * lit, 0.028 * lit, 0.03 * lit, 0.9);
+  // the mucus strands in the chamber: dim and dark, not pink wire
+  if (typeof strandMesh !== "undefined" && strandMesh && Array.isArray(strandMesh.material)) for (const m of strandMesh.material) {
+    if (!m.userData.bs) m.userData.bs = { c: m.color.clone(), e: m.emissive.clone() };
+    m.color.copy(m.userData.bs.c).multiplyScalar(1 - 0.55 * k); m.emissive.copy(m.userData.bs.e).multiplyScalar(1 - 0.7 * k); }
+  // where she breaks the surface: each capsule of her proxy cut by the acid's plane, as a circle (x, z, r)
+  const H = BSU.uBSher.value; let n = 0;
+  if (char.visible && BP.n && BP.a) {
+    const C = BS_S.circ; C.length = 0;
+    for (let i = 0; i < BP.n; i++) { const o = i * 3, ay = BP.a[o + 1], by = BP.b[o + 1], r = BP.r[i];
+      let x, z, rr;
+      if ((ay - py) * (by - py) <= 0 && Math.abs(by - ay) > 1e-5) { const f = (py - ay) / (by - ay); x = lerp(BP.a[o], BP.b[o], f); z = lerp(BP.a[o + 2], BP.b[o + 2], f); rr = r; }
+      else { const lo = Math.abs(ay - py) < Math.abs(by - py) ? 0 : 1, y = lo ? by : ay, dy = Math.abs(y - py); if (dy >= r) continue;
+        x = lo ? BP.b[o] : BP.a[o]; z = lo ? BP.b[o + 2] : BP.a[o + 2]; rr = Math.sqrt(r * r - dy * dy); }
+      C.push([x, z, rr * 0.92]); }
+    C.sort((p, q) => q[2] - p[2]);
+    for (; n < Math.min(12, C.length); n++) H[n].set(C[n][0], C[n][1], C[n][2], 1);
+  }
+  for (; n < 12; n++) H[n].set(0, 0, 0, 0);
+}
+try { window.__bsu = BSU; } catch (e) {}   // (debug: the bold stomach's uniforms)
 /* ===== 12d_gut_fluids.js ===== */
 /* ---------- the labyrinth's wet: what weeps, drips, pulses, hangs in the air and smokes, plus her lamp ----------
    All of it is environment (nothing is shot at her): glands on the duct's wall that swell and ooze, drips that bead on the upper wall, stretch,
@@ -15289,7 +15574,7 @@ function tubeShot(t, along, u, b, lookUp, flip, sAt) {                  // sAt: 
    + 0.38, and her hands swing that 3-20 cm frame to frame: the lens jumped with them (32.27, 39.73, 45.93, 47.5-48.7). tubeReach stays as a
    safety at + 0.2 m, which a pose change would have to beat by 0.18 m to move the lens again */
 const TUBE_REACH = new Map([["Down the gullet (trailing her)", 1.28], ["Stuck in the throat (her face)", 1.30], ["It takes her (trailing her)", 1.31], ["Chewed down (trailing her)", 1.22], ["The squeeze (behind her)", 0.95],
-  ["Her face: the ring closes", 0.95], ["Shoved on", 1.06], ["Clawing back up (her face)", 0.96], ["Losing it (her face)", 1.16], ["The valve: her shoulders", 0.98], ["The valve: her hips", 0.96],
+  ["Her face: the ring closes", 0.95], ["Shoved on", 1.06], ["Clawing back up (her face)", 0.96], ["Losing it (her face)", 1.16], ["Dragged under (held)", 1.16], ["The valve: her shoulders", 0.98], ["The valve: her hips", 0.96],
   ["Forced through (her face)", 0.85], ["The duct (trailing her)", 1.22], ["The duct: where it goes", 1.23], ["The side chamber (her face)", 0.85], ["Torn away", 0.86], ["The folds (her face)", 1.05],
   ["The folds: deeper", 1.02], ["It lets up (her face)", 1.16], ["The slam (behind her)", 1.14], ["The choke (her face)", 1.08], ["Dragged on", 1.01], ["Dragged away (held)", 1.01],
   ["The last squeeze", 0.95], ["The last squeeze (her face)", 1.22], ["Her face: the second mouth", 1.11], ["It pulls her down (her face)", 1.19]]);
@@ -15380,9 +15665,9 @@ function roomySide(m, reach = 1.6) {
     if (dmin > bd) { bd = dmin; best = dir; } }
   _sideCache.set(key, best); return best.clone();
 }
-const STORY_LOCKED = new Set(["Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)"]);   // locked-off: no handheld drift (16c)
+const STORY_LOCKED = new Set(["Dragged down (one take)", "The collar (section)", "From below: her legs kick", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);   // locked-off: no handheld drift (16c)
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
-const STORY_NEW = new Set(["Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)"]);
+const STORY_NEW = new Set(["Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
 function storyList(t, P) {
   const L = shotList(t, P), by = new Map(L.map((s) => [s[0], s])), her = P.hip.clone(), xr = XRAY_ON, out = L.slice();
   const drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out.splice(i, 1); };
@@ -15424,7 +15709,8 @@ function storyList(t, P) {
     const s0 = SW_NOPRE.has(out[i - 1][0]) ? out[i][1] : Math.max(out[i][1] - 1, out[i - 1][1] + 0.6); if (s0 < out[i][1]) out[i] = [out[i][0], s0, ...out[i].slice(2)];
     if (i + 2 < out.length && !NO_HOLD.has(out[i + 1][0])) { const e1 = Math.min(out[i + 1][1] + 1, out[i + 2][1] - 0.6); if (e1 > out[i + 1][1]) out[i + 1] = [out[i + 1][0], e1, ...out[i + 1].slice(2)]; } }
   const cut = GUTCUT === "classic" ? out : cutEdit(t, P, out, by, face);
-  return BOLD_GUL && GUTCUT === "tight" ? boldGulShots(t, P, cut, xr) : cut;
+  const ed = BOLD_GULP ? boldGulp(t, P, cut, xr) : cut;
+  return BOLD_GUL && GUTCUT === "tight" ? boldGulShots(t, P, ed, xr) : ed;
 }
 /* ---- round 16 ("b16g", the bold pass; BOLD_GUL, 12a5): the gullet 25.5-48.85 s. The repeated down-the-axis tunnel shots give way to
    side cross-section holds on the squeeze (X-ray: locked off from out in the earth on the side with the most room, the near half of the tube
@@ -15455,6 +15741,50 @@ function boldGulShots(t, P, out, xr) {
     { const t0 = at("Chewed down (trailing her)"); if (t0 !== null) { drop("Chewed down (trailing her)");
       out.push(boldSect(P, "Chewed through (section)", t0, Math.min(48.85, t0 + 0.6), 1.45, 0.3)); } }
   }
+  out.sort((a, b) => a[1] - b[1]);
+  return out;
+}
+/* ---- round 16 ("b16t"): the swallow as one continuous pull, 17.6-25.5 s (BOLD_GULP, 10_pose: localStorage snaptrap-bold-gulp; classic = v38.2).
+   The QA-locked 17.4 shot ("The bite") and "Please (over the lip)" play as before. Then, instead of her POV of the sky, the SNAP wide from outside,
+   a white flash, a black and a cut inside:
+     "Dragged down (one take)"     ONE take from T_POV to the throat's second bite: a lens in the funnel beside her, level with her. She is
+                                    hauled down off the lip in profile under the crown as it shuts over her; the lens sinks with her and rises
+                                    over her head as she is dragged on her back down the narrowing funnel onto the shut throat (her face, never
+                                    along her legs); when it parts the lens tips over and dives after her, looking down into the collar
+   then the throat's hold (nine bites, T_GULP .. T_SQUEEZE) broken into shots of different scale, cut on the bites (THR_P):
+     "Stuck in the throat (her face)" (the classic shot, from the second bite) close over her face, her hands clawing up at the lens
+     "The collar (section)"         X-ray, side-on, locked off: the collar clamped round her ribs, arms clawing above it, legs kicking below
+     "From below: her legs kick"    from the gullet's first bend, looking straight up the throat's leg: her boots kicking at us, the collar over them
+     "Dragged under (held)"         the lens stays above the collar where she was; it works her down through it and away from us
+   and "The squeeze (behind her)" at its own time. Without shot X-rays the collar's slot keeps the classic "It takes her (trailing her)". ---- */
+const BG_NAMES = ["Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)"];
+const BG_DROP = ["Her eyes: the sky closes", "POV: the sky closes", "SNAP", "Inside: the jaws shut", "The throat opens (from above)", "Down the gullet (trailing her)", "From below: the throat ring"];
+const bgBite = (i) => T_GULP + 0.5 + i * THR_P - 0.02;                    // the throat's bites (as cutEdit keys them)
+function bgTakeLens(t, P) {
+  const her = P.hip, hd = headW(), low = sm(T_SNAP - 0.1, T_IN + 0.3, t), dive = sm(T_GULP + 0.08, T_GULP + 0.7, t);
+  // beside her under the crown (a figure against the wall and the shutting petals), then up over her head as she is dragged on down the slope
+  // on her back, head up it: down onto her face, never along her legs (she slides feet first; from her feet the frame was her legs), and
+  // over and down the throat after her when it parts. Within 0.36 m of the axis below y -1.9 (the drawn funnel chews in to 0.52 m, 18.95 / 20.3)
+  const L = PIT.clone().addScaledVector(away, -0.1).addScaledVector(side, -0.72).setY(-0.8)   // (level with her: from lower down the frame's middle was her hips)
+    .lerp(PIT.clone().addScaledVector(away, 0.04).addScaledVector(side, -0.36).setY(-1.6), low)   // (her head passes 0.5 m off this)
+    .lerp(PIT.clone().addScaledVector(away, 0.06).addScaledVector(side, 0.08).setY(-2.42), dive);
+  const look = lerp3(her.clone().add(up(0.15)), hd, (0.9 - 0.15 * low) * (1 - dive));   // her face and shoulders; then down onto her in the collar
+  const uv = up(1).lerp(away, 0.85 * Math.max(low, dive)).normalize();   // (looking down the slope the world's up is along the view: her head at the top of the frame)
+  return [gutSafe(L, t), look, uv];
+}
+function boldGulp(t, P, out, xr) {
+  const drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out.splice(i, 1); };
+  const move = (n, t1) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out[i] = [out[i][0], t1, ...out[i].slice(2)]; };
+  for (const n of BG_DROP) drop(n);
+  out.push(["Dragged down (one take)", T_POV, () => bgTakeLens(t, P), 0]);
+  move("Stuck in the throat (her face)", bgBite(1));
+  if (xr) { drop("It takes her (trailing her)");
+    const m0 = 0.3, c = tubePt(m0), n = roomySide(m0), tn = gulletCurve.getTangentAt(m0 / GUL_LEN), lens = earthLens(m0, n, 1.8, 0.35);
+    out.push(["The collar (section)", bgBite(3), () => [lens.clone(), chestAt(P).add(up(0.05))], 0, () => ({ mode: 2, p: c, n, axis: tn, len: 1.5, rad: 0.75, open: 1 })]); }
+  else move("It takes her (trailing her)", bgBite(3));
+  if (xr) { const lens = tubePt(1.95).addScaledVector(away, 0.1), ch = chestAt(P), t0 = bgBite(5);   // (the tube is shut round her legs below the collar: a cutaway cone up it to her, or the wall wrapped on her boots is all there is)
+    out.push(["From below: her legs kick", t0, () => [lens.clone(), lerp3(ch, headW(), 0.5)], 0, () => ({ mode: 1, a: lens, b: ch, r0: 0.1, r1: 0.42, open: 1, w: 0.07 })]); }
+  out.push(["Dragged under (held)", bgBite(7), () => tubeShot(t, 1.3, 0.13, 0.06, 0.78, true, herS(bgBite(7))), 0]);
   out.sort((a, b) => a[1] - b[1]);
   return out;
 }
@@ -15967,6 +16297,7 @@ const post = new THREE.ShaderMaterial({
     fade: { value: 1 }, flash: { value: 0 }, edgeFar: { value: 30 }, vigAmt: { value: 0.45 }, style: { value: 0 }, time: { value: 0 }, shock: { value: 0 }, pulseU: { value: 0 }, invert: { value: 0 },
     ps1Levels: { value: 31 }, ps1Dith: { value: 1 }, vhsMo: { value: 1 }, trackU: { value: 0 }, trackY: { value: 0.08 }, tearU: { value: 0 }, tearY: { value: 0.5 },
     gutG: { value: new THREE.Vector4(0, 0, 0, 0) }, gutSh: { value: new THREE.Color(0) },   // round 15: the gut's grade (12d1 gutLookFrame; x 0 = off)
+    herG: { value: new THREE.Vector4(0, 0, 0, 0) },   // round 16 (b16h): the 80s grade inside the gut (16d herBoldFrame; x 0 = off, so "classic" is v38.2)
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `
@@ -15974,8 +16305,21 @@ const post = new THREE.ShaderMaterial({
     uniform vec2 res; uniform vec3 cDark; uniform vec3 cLight;
     uniform float cNear; uniform float cFar; uniform float exposure; uniform float edges; uniform float mode;
     uniform float fade; uniform float flash; uniform float edgeFar; uniform float vigAmt; uniform float style; uniform float time; uniform float shock; uniform float pulseU; uniform float invert; uniform float ps1Levels; uniform float ps1Dith; uniform float vhsMo; uniform float tearU; uniform float tearY; uniform float trackU; uniform float trackY;
-    uniform vec4 gutG; uniform vec3 gutSh;
+    uniform vec4 gutG; uniform vec3 gutSh; uniform vec4 herG;
     varying vec2 vUv;
+    // round 16 (b16h): the 80s creature-feature grade inside the gut: the cold hues (her rim / back light) kept clean and lifted off the red
+    // (y), the reds' mids pressed a little deeper and less saturated so the chamber is shape, not red noise (z), inky blue-black in the
+    // deepest shadows instead of plum (w), and a soft warm bloom on the wet glints' tops (x scales it all)
+    vec3 herGrade(vec3 c){
+      float l = dot(c, vec3(0.299, 0.587, 0.114));
+      float cool = clamp(2.2 * (max(c.b, c.g) - c.r) + 0.4 * (c.b - 0.5 * c.r) , 0.0, 1.0);
+      vec3 g = mix(c, c * vec3(0.96, 1.08, 1.22) + vec3(0.0, 0.01, 0.025), cool * herG.y);
+      float red = clamp(2.0 * (c.r - max(c.g, c.b)), 0.0, 1.0) * smoothstep(0.04, 0.2, l) * (1.0 - smoothstep(0.45, 0.8, l));
+      g = mix(g, mix(vec3(l), g, 0.82) * 0.86, red * herG.z);
+      g += vec3(-0.006, 0.0, 0.012) * (1.0 - smoothstep(0.0, 0.12, l)) * herG.w;
+      g = mix(g, g + vec3(0.06, 0.045, 0.03) * smoothstep(0.62, 0.95, l), herG.x);
+      return mix(c, clamp(g, 0.0, 1.0), herG.x);
+    }
     // round 15 (12d1): inside the gut, the shadows crushed toward black, the hot magentas pulled to crimson / oxblood, a per-look tint
     // (w: 0 none, 1 cold bioluminescent, 2 the 80s gel's green shadows and amber tops), a faint coloured floor
     vec3 gutGrade(vec3 c){
@@ -16149,6 +16493,7 @@ const post = new THREE.ShaderMaterial({
         col += (ign(gl_FragCoord.xy) - 0.5) * 0.05;
       }
       if (gutG.x > 0.001 && (style < 2.5 || style > 10.5)) col = gutGrade(col);
+      if (herG.x > 0.001 && (style < 2.5 || style > 10.5)) col = herGrade(col);
       col = col * fade + flash;
       if (invert > 0.0) { float k = invert * 0.55; col = mix(col, (col - 0.5) * 1.35 + 0.5 + vec3(0.07, 0.0, -0.03), k); }   // impact: contrast + warmth, no hue flip
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
@@ -16615,7 +16960,13 @@ const _gc = new V(), _gd = new V(), _gr = new V();
 /* [scene time, strength, seconds]: the tape tears where it is worst (the bite, the gulp, the slip, the slam (as the picture comes back), the choke,
    the fall, the stab, the clench, going under) */
 const V80_TEARS = [[T_BITEHIT, 0.55, 0.3], [T_SNAP + 0.05, 0.8, 0.4], [T_GULP, 0.6, 0.35], [T_SLIP, 0.45, 0.3], [T_SLAM + 0.04, 1, 0.45], [T_CHOKE, 0.5, 0.3], [T_UNCHOKE, 0.4, 0.25],
-  [T_FALL, 0.7, 0.35], [T_STAB, 0.8, 0.35], [T_CLENCH, 0.5, 0.4], [T_STILL, 0.7, 0.5]];
+  [T_FALL, 0.7, 0.35], [T_STAB, 0.8, 0.35], [T_CLENCH, 0.5, 0.4], [T_STILL, 0.7, 0.5]].filter((e) => !HERBOLD || e[0] < T_IN).concat(!HERBOLD ? [] :
+  // (round 16, b16h "bold": inside the gut the tape only tears on the big beats, a shade lighter (the gulp, the slam, the fall, the stab, going under);
+  //  the slip / choke / unchoke / clench tears are gone: nine tears in 50 s read as noise, not as hits)
+  [[T_GULP, 0.5, 0.32], [T_SLAM + 0.04, 0.85, 0.42], [T_FALL, 0.55, 0.32], [T_STAB, 0.6, 0.32], [T_STILL, 0.55, 0.45]]);
+/* (round 16, b16h "bold": inside the gut the tracking band no longer crawls up every 9.7 s of wall-clock time (a tic, and not seek-safe); it
+   rides three beats of scene time instead, after the slam, the fall and the clench) */
+const V80_TRACK_GUT = [T_SLAM + 0.25, T_FALL + 0.35, T_CLENCH + 0.2];
 function vhs80Frame(t, real) {
   if (!V80.on) return;
   const inside = escapeAt === null ? sm(T_SNAP + 0.1, T_IN, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t)) : 0, out = 1 - inside;
@@ -16635,7 +16986,8 @@ function vhs80Frame(t, real) {
   // her sweat: a sheen on fur and face that builds with the fear (and the wet of the gut), tinted toward the gels
   WEARU.uSweat.value.set(1, 0.78, 0.9, (LOOK.ps1 ? 0.22 : 0.3) * clamp(0.15 * sm(T_TWITCH, T_BURST, t) + 0.45 * (escapeAt === null ? sm(T_BURST, T_SNAP, t) : sm(T_BURST, T_SNAP, Math.min(t, escapeAt)) * (1 - sm(escapeAt, escapeAt + 3, t))) + 0.3 * (FACE.tear || 0) + 0.25 * inside, 0, 1));
   // tape: now and then (about every 9.7 s, 0.9 s long) a tracking band crawls up the bottom of the frame. Off with reduced motion.
-  const ph = real % 9.7, ev = reduceMotion || ph > 0.9 ? 0 : Math.sin(Math.PI * ph / 0.9);
+  let ph = real % 9.7, ev = reduceMotion || ph > 0.9 ? 0 : Math.sin(Math.PI * ph / 0.9);
+  if (HERBOLD && inside > 0.5) { ev = 0; ph = 0; if (!reduceMotion) for (const t0 of V80_TRACK_GUT) { const u = t - t0; if (u > 0 && u < 0.9) { ph = u; ev = Math.sin(Math.PI * u / 0.9); } } }
   post.uniforms.trackU.value = ev; post.uniforms.trackY.value = 0.035 + 0.06 * ph / 0.9; post.uniforms.vhsMo.value = reduceMotion ? 0 : 1;
   // tracking tears and dropouts on the worst moments (scene time, so a seek shows the same frame): a short tear as each hit lands
   { let te = 0, ty = 0.5; if (!reduceMotion && escapeAt === null) for (let i = 0; i < V80_TEARS.length; i++) { const [t0, amp, len] = V80_TEARS[i], u = (t - t0) / len; if (u > 0 && u < 1) { const e = amp * Math.sin(Math.PI * Math.sqrt(u)) * (0.75 + 0.25 * Math.sin(t * 61 + i)); if (e > te) { te = e; ty = 0.22 + 0.56 * hash(i, 611) + 0.08 * u; } } }
@@ -16750,6 +17102,39 @@ function dreadRemainsAt(t) {
     _drQ.setFromUnitVectors(_drY, _drN); _drQ2.setFromAxisAngle(_drY, u.spin); o.quaternion.copy(_drQ).multiply(_drQ2);
   }
 }
+/* ===== 16d_bold_her.js ===== */
+/* ---------- round 16 (session "b16h"): her readability and the 80s grade inside the gut (19-70 s) ----------
+   Toggle HERBOLD (08_character.js; localStorage `snaptrap-bold-her` = "bold" (default) | "classic" = v38.2 exactly; page button "Her: bold",
+   made here beside "Cut"; a reload). What "bold" does, all pure in scene time (seek-safe):
+     her rim    a cold steel-blue back light on her edges (view-space, from behind her, up and to frame left: steady, never swings), lit by
+                her own albedo plus a little on the wet edge, so she separates from the red walls; dimmed a third in the dark beats.
+     her fill   her lamp's warm bounce off the lining onto her front, albedo-lit: the khaki and tan read as themselves, not brown.
+     the coat   saliva / mucus sticking to all of her alike (sheets long in her height that slide slowly down, a milky lift, a broad film lobe
+                and beaded glints at fixed spots), from the lip (T_SNAP) building through the gullet into the stomach; wet cloth darkens less.
+     the grade  15_post herGrade: the cold hues lifted and kept clean, the reds' mids pressed deeper (shape, not red noise), blue-black
+                shadow floor, a warm bloom on the glints.
+     the tape   16b: inside the gut the tape tears only on the big beats (gulp, slam, fall, stab, going under), lighter; the tracking band
+                rides three beats of scene time instead of a 9.7 s wall-clock tic.
+     her face   11c herFaceBold: fear and effort pushed 1.35x from rest so they read at normal framing.
+   Her materials only (wearShader: every skinned mesh of hers on both model sets); the walls are untouched. */
+const HB = { rim: new THREE.Color(0x3a7cff), fill: new THREE.Color(0xffdcc0), wet: new THREE.Color(0xffdcd2) };
+function herBoldFrame(t) {
+  if (!HERBOLD) return;
+  const esc = escapeAt !== null, ps1 = LOOK.ps1 ? 1 : 0;
+  const k = esc ? 0 : sm(T_IN - 0.25, T_GULP, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t));
+  const dark = GUTLOOK_ON ? glDark(t) * GLM.dark : 0, end = sm(T_STILL, T_BLACK, t);
+  const rim = (ps1 ? 1.2 : 2.0) * k * (1 - 0.3 * sm(T_FALL, T_SPLASH, t)) * (1 - 0.35 * dark) * (1 - 0.5 * end);
+  HERU.uHerRim.value.set(HB.rim.r * rim, HB.rim.g * rim, HB.rim.b * rim, ps1 ? 2.2 : 2.8);
+  HERU.uHerFill.value.copy(HB.fill).multiplyScalar(0.12 * k * (1 - 0.6 * dark) * (1 - 0.5 * end));
+  const wet = esc ? 0 : clamp(0.3 * sm(T_SNAP - 0.5, T_IN, t) + 0.35 * sm(T_GULP, T_FALL, t) + 0.35 * sm(T_FALL, T_SPLASH + 1.5, t), 0, 1) * (1 - sm(T_AFTER - 0.4, T_AFTER, t));
+  HERU.uHerWet.value.set(wet, 0.05 * t, (ps1 ? 0.6 : 1.0) * (1 - 0.6 * dark), ps1 ? 0.8 : 1.4);
+  HERU.uHerWetC.value.copy(HB.wet).multiplyScalar(lerp(0.6, 1, k) * (1 - 0.6 * end));
+  post.uniforms.herG.value.set(k, 0.8, 0.5, 1);
+}
+{ const b = document.createElement("button"); b.id = "b-boldher"; b.textContent = "Her: " + (HERBOLD ? "bold" : "classic");
+  b.title = "Round 16: her inside the gut (19-70 s): bold (default: a cold rim / back light and her lamp's bounce so she reads off the red, saliva and mucus sticking to her and building as she goes deeper, an 80s grade, the tape tearing only on the big beats, her fear and effort played bigger) or classic (v38.2). Reloads the page.";
+  b.onclick = () => { try { localStorage.setItem("snaptrap-bold-her", HERBOLD ? "classic" : "bold"); } catch (e) {} location.reload(); };
+  const at = $("b-gutcut"); if (at) at.after(" ", b); }
 /* ===== 17_game.js ===== */
 /* ---------- game state, modes, UI ---------- */
 let fixedCam = null;
@@ -17049,7 +17434,7 @@ function frameBody(now, force) {
 
   const P = pose(t);
   applyPose(P, t);
-  char.visible = escapeAt !== null || t < T_SNAP + 0.085 || (t >= T_SNAP + 0.3 && t < T_BLACK + 0.2);
+  char.visible = escapeAt !== null || t < T_SNAP + 0.085 || (BOLD_GULP && t < T_SNAP + 0.3) || (t >= T_SNAP + 0.3 && t < T_BLACK + 0.2);   // (round 16 bold gulp: she is never gone at the snap)
   // (the follow lens is placed after the creature pass, but the walls below part round cam.position: a trial step here, on a copy of its
   //  state, puts the lens where that step will put it, so they part round THIS frame's lens. Placed only after them, it read last frame's,
   //  and in real-time play a wall stood in front of it, 60.42 / 60.45)
@@ -17060,9 +17445,9 @@ function frameBody(now, force) {
   // the tooth rows the lens is down among, and those under it, are not drawn while a lens is in the funnel over the throat in Act IV: seen
   // from there their fangs ringed the throat and the frame as a starburst of needles; every row from anywhere else is as before
   for (let i = 0; i < teethRings.length; i++) if (i !== 3 && i !== 4) teethRings[i].visible = true;
-  if (escapeAt === null && S.cam !== "free" && t > T_IN - 0.6 && t < T_GULP + THROAT_X + 1.6) { const c = cam.position;   // (directed lenses only: a free lens sees them all)
+  if (escapeAt === null && S.cam !== "free" && t > (BOLD_GULP ? T_POV - 0.1 : T_IN - 0.6) && t < T_GULP + THROAT_X + 1.6) { const c = cam.position;   // (directed lenses only: a free lens sees them all)
     if (c.y < -0.2 && c.y > -3.6 && Math.hypot(c.x - PIT.x, c.z - PIT.z) < funnelR(c.y)) for (const ring of teethRings) if (ring.userData.y < c.y + 0.5) ring.visible = false; }
-  const imp = impactAt(t); post.uniforms.invert.value = imp;   // 0..1: a punch, not a full inversion (see 15_post)
+  const imp = BOLD_GULP && escapeAt === null && t >= T_SNAP && t < T_SNAP + 0.1 ? 0 : impactAt(t); post.uniforms.invert.value = imp;   // (round 16 bold gulp: no inverted punch at the snap: the jaws shut over her in the dark, heard, not flashed)   // 0..1: a punch, not a full inversion (see 15_post)
   { const fx = $("impact-fx"), o = imp > 0 ? (0.35 * Math.pow(imp, 1.5)).toFixed(3) : "0"; if (fx.style.opacity !== o) fx.style.opacity = o; }   // the starburst lands with the blow and fades with it (it was on at full, then off: a hard pop on and off at every impact)
   scene.updateMatrixWorld(true);
   updateVines(t, vineTargets());
@@ -17095,7 +17480,7 @@ function frameBody(now, force) {
   if (!reduceMotion) {
     let a = 0;
     const kick = (t0, amp, k) => { if (t > t0 && t < t0 + 0.8) a = Math.max(a, 0.55 * amp * Math.exp(-(t - t0) * k)); };   // 0.55: hits read, without rattling the frame
-    kick(snapT(), 0.16, 6); kick(T_BURST, 0.12, 6); kick(T_TRIP + 0.45, 0.06, 8); kick(T_WHIP + 0.08, 0.05, 9); kick(T_LOG + 0.2, 0.03, 9); if (escapeAt !== null) kick(escapeAt, 0.09, 6);
+    kick(snapT(), BOLD_GULP && escapeAt === null ? 0.05 : 0.16, 6); kick(T_BURST, 0.12, 6); kick(T_TRIP + 0.45, 0.06, 8); kick(T_WHIP + 0.08, 0.05, 9); kick(T_LOG + 0.2, 0.03, 9); if (escapeAt !== null) kick(escapeAt, 0.09, 6);
     const pre = (x) => escapeAt === null || escapeAt > x;
     if (pre(T_POP)) { kick(T_GULP, 0.08, 7); kick(T_SHOVE, 0.05, 8); kick(T_SLIP, 0.05, 8); kick(T_VALVE, 0.05, 7); kick(T_VALVE + 1.7, 0.05, 8); for (let i = 0; i < DUCT_STEP.length; i++) kick(ductBeatT(i), 0.012 + 0.03 * Math.min(1, DUCT_STEP[i]), 9); kick(T_CHOKE, 0.04, 6); kick(T_UNCHOKE, 0.04, 8); kick(T_SLAM, 0.05, 8); for (let i = 0; i < 5; i++) kick(T_GULP + 0.5 + i * THR_P, 0.02, 9); for (let i = 0; i < 6; i++) kick(T_SPHINCTER - 0.05 + i * CHEW_P, 0.02, 9); kick(T_CARDIA, 0.04, 6); kick(T_SPLASH, 0.05, 8); kick(T_STAB, 0.09, 6); kick(T_CLENCH, 0.05, 3); for (let i = 0; i < 3; i++) kick(tsto(T_POUND, 0.1) + i * 0.48, 0.03, 10); }
     if (pre(T_POP)) kick(T_POP, 0.09, 7); if (pre(T_YANK)) kick(T_YANK, 0.07, 8); if (pre(T_TOOTH)) kick(T_TOOTH, 0.06, 9); if (pre(T_BITEHIT)) kick(T_BITEHIT, 0.07, 8); if (pre(T_LUNGE)) kick(T_LUNGE + 0.1, 0.04, 9);
@@ -17108,7 +17493,7 @@ function frameBody(now, force) {
       (Math.sin(real * 1.3 + 2.4) + 0.5 * Math.sin(real * 3.1 + 0.2)) * drift + Math.sin(real * 23 + 2) * kickA));
     if (S.cam === "cine") {
       const dutch = 0.15 * sm(T_POP, T_DEEP, t) * (1 - sm(T_SNAP + 0.05, T_SNAP + 0.3, t)) * (escapeAt === null ? 1 : 1 - sm(escapeAt, escapeAt + 0.6, t));
-      cam.rotateZ(dutch * (t < T_HAUL - 0.05 ? 1 : t < T_YANK + 0.25 ? -0.7 : t < T_POV ? 0.5 : 0.9) + 0.6 * sm(T_POV, T_POV + 0.2, t) * (1 - sm(T_SNAP, T_SNAP + 0.1, t)) * (escapeAt === null ? 1 : 0));
+      cam.rotateZ(dutch * (t < T_HAUL - 0.05 ? 1 : t < T_YANK + 0.25 ? -0.7 : t < T_POV ? 0.5 : 0.9) + (BOLD_GULP ? 0 : 0.6) * sm(T_POV, T_POV + 0.2, t) * (1 - sm(T_SNAP, T_SNAP + 0.1, t)) * (escapeAt === null ? 1 : 0));   // (the roll was her POV's; bold has no POV)
     }
   } else post.uniforms.shock.value = 0;
   dreadCam(t, P);   // (16c: crash-zooms and dutch tilts on the slams and bites, a handheld breathing drift inside; rotations and fov only)
@@ -17124,8 +17509,8 @@ function frameBody(now, force) {
     if (t >= snapT()) flash = reduceMotion ? 0 : Math.max(0, 1 - (t - snapT()) / 0.1) * 0.35;
     fade = 1 - 0.5 * sm(cardT(), cardT() + 1.2, t);
   } else if (t >= T_SNAP) {
-    flash = reduceMotion ? 0 : Math.max(0, 1 - (t - T_SNAP) / 0.12) * 0.5;
-    fade = 1 - sm(T_SNAP + 0.1, T_BLACK0, t);
+    flash = reduceMotion || BOLD_GULP ? 0 : Math.max(0, 1 - (t - T_SNAP) / 0.12) * 0.5;
+    fade = BOLD_GULP ? lerp(0.58, 0.9, sm(T_SNAP + 0.05, T_IN + 0.6, t)) : 1 - sm(T_SNAP + 0.1, T_BLACK0, t);   // (round 16 bold gulp: no white-out and no black: the light that was left as the crown closed stays, and the throat's glow takes over)
     fade = Math.max(fade, 0.9 * sm(T_IN - 0.25, T_IN + 0.6, t) * (1 - sm(tsto(T_BLACK, -1.1), T_BLACK, t)));
     fade = Math.max(fade, 0.75 * sm(T_BONES, T_BONES + 1.0, t) * (1 - sm(T_BONES_END - 0.7, T_BONES_END, t)));
     fade = Math.max(fade, 0.92 * sm(T_AFTER, T_AFTER + 0.5, t));
@@ -17141,6 +17526,8 @@ function frameBody(now, force) {
   if (GSQ_ON) gsqFrame(GSQ_T !== null ? GSQ_T : t);   // (round 14b, 12a6: her squash under the gullet's rings; uniforms only)
   const xrMode = xrayFrame(t, P);   // (15b: the storyboard's X-ray shots cut some walls away; uniforms only)
   gutLookFrame(t, xrMode);   // (round 15, 12d1: the gut's look: its lights, the acid, the walls' uniforms, the post grade)
+  herBoldFrame(t);   // (round 16, b16h: her rim / fill / mucus coat and the 80s grade; uniforms only)
+  boldStoFrame(t, xrMode);   // (round 16, 12d2: the bold stomach: the acid, the chamber, the tentacles' skin)
   worldCullBegin(t);   // (15c: the surface world is not drawn while the lens is sealed in the gut; put back after the scene passes)
   renderer.setClearColor(clearCol, 1); renderer.setRenderTarget(rtColor); renderer.render(scene, cam);
   if (styleNeedsNormals()) {                                     // the normal pass only feeds the outline styles: skip a whole scene draw otherwise
@@ -17260,14 +17647,23 @@ $("b-boldgul").textContent = "Gullet: " + (BOLD_GUL ? "bold" : "classic");
 $("b-boldgul").onclick = () => { try { localStorage.setItem("snaptrap-bold-gul", BOLD_GUL ? "classic" : "bold"); } catch (e) {} location.reload(); };   // (round 16, b16g: the bold gullet)
 $("b-gulsquash").textContent = "Squash: " + (GSQ_ON ? "on" : GULWAVE ? "off" : "off (classic)");
 $("b-gulsquash").onclick = () => { try { localStorage.setItem("snaptrap-gulsquash", localStorage.getItem("snaptrap-gulsquash") === "off" ? "on" : "off"); } catch (e) {} location.reload(); };   // (round 14b: her squash under the rings, 12a6)
+$("b-boldsto").textContent = "Stomach look: " + (BOLD_STO ? "bold" : "classic");
+$("b-boldsto").onclick = () => { try { localStorage.setItem("snaptrap-bold-sto", BOLD_STO ? "classic" : "bold"); } catch (e) {} location.reload(); };   // (round 16, 12c / 12d2)
 $("b-stowave").textContent = "Stomach: " + (STOWAVE ? "waves" : "classic");
 $("b-stowave").onclick = () => { try { localStorage.setItem("snaptrap-stowave", STOWAVE ? "classic" : "waves"); } catch (e) {} location.reload(); };   // (round 13: the rolling stomach, 12a4)
 $("b-gutsound").textContent = "Gut sound: " + AU.mode;   // (round 15: the gut's sound options, 03 GUTSND; live, no reload)
 $("b-gutsound").onclick = () => { const m = GS_MODES[(GS_MODES.indexOf(AU.mode) + 1) % GS_MODES.length]; AU.setMode(m); GUTSND = m; try { localStorage.setItem("snaptrap-gutsound", m); } catch (e) {} $("b-gutsound").textContent = "Gut sound: " + m; toast("GUT SOUND: " + m.toUpperCase()); };
 $("b-sleeve").onclick = () => { try { localStorage.setItem("snaptrap-sleeve", SLV_ON ? "off" : "on"); } catch (e) {} location.reload(); };
+if (GULWAVE) $("b-sleeve").style.display = "none";
+const TITLE_COLD = (() => { try { return localStorage.getItem("snaptrap-title") !== "classic"; } catch (e) { return true; } })();   // (round 16: the cold-open title, 00_page body.tcold)
+document.body.classList.toggle("tcold", TITLE_COLD); $("b-title").textContent = "Title: " + (TITLE_COLD ? "cold" : "classic");
+if (TITLE_COLD) { $("start").textContent = "PLAY"; $("t-director").textContent = "director's cut"; }
+$("b-title").onclick = () => { try { localStorage.setItem("snaptrap-title", TITLE_COLD ? "classic" : "cold"); } catch (e) {} location.reload(); };   // (round 16: under "Gullet: waves" the sleeve is folded into the one wall, so its button means nothing there)
 $("b-shots").textContent = "Shots: " + (SHOTS_MODE === "story" ? "storyboard" : "classic");
 $("b-gutcut").textContent = "Cut: " + GUTCUT;   // (round 15: the edit of 19-70 s, 14_camera)
 $("b-gutcut").onclick = () => { try { localStorage.setItem("snaptrap-gutcut", { tight: "longtake", longtake: "handheld", handheld: "classic", classic: "tight" }[GUTCUT]); } catch (e) {} location.reload(); };
+$("b-bold-gulp").textContent = "Gulp: " + (BOLD_GULP ? "bold" : "classic");   // (round 16 "b16t": the swallow 17.6-25.5 s, 10_pose / 14_camera boldGulp)
+$("b-bold-gulp").onclick = () => { try { localStorage.setItem("snaptrap-bold-gulp", BOLD_GULP ? "classic" : "bold"); } catch (e) {} location.reload(); };
 $("b-shots").onclick = () => { try { localStorage.setItem("snaptrap-shots", SHOTS_MODE === "story" ? "classic" : "story"); } catch (e) {} location.reload(); };
 $("b-xray").textContent = "X-ray: " + XR.mode;
 $("b-xray").onclick = () => xrSet(XR_MODES[(XR_MODES.indexOf(XR.mode) + 1) % 3]);   // live (round 10)

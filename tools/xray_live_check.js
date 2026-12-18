@@ -12,6 +12,7 @@ const VIEWS = [
   p.on('pageerror', (e) => errs.push(String(e)));
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: path.join(__dirname, 'vendor/three-r128.min.js'), contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
+  if (process.env.SNAPTRAP_BOLDSTO) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-bold-sto', m); } catch (e) {} }, process.env.SNAPTRAP_BOLDSTO);   // (env SNAPTRAP_BOLDSTO=bold|classic: round 16, 12c / 12d2)
   if (process.env.SNAPTRAP_GUTLOOK) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-gutlook', m); } catch (e) {} }, process.env.SNAPTRAP_GUTLOOK);   // (env SNAPTRAP_GUTLOOK wet|classic|lamp|biolum|gel: round 15, 12d1)
   if (process.env.SNAPTRAP_GUTCUT) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-gutcut', m); } catch (e) {} }, process.env.SNAPTRAP_GUTCUT);   // (env SNAPTRAP_GUTCUT=tight|classic|longtake|handheld: round 15, 14_camera)
   if (MODELS) await p.addInitScript((m) => { localStorage.setItem('snaptrap-models', m); }, MODELS);

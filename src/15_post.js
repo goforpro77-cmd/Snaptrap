@@ -9,6 +9,7 @@ const post = new THREE.ShaderMaterial({
     fade: { value: 1 }, flash: { value: 0 }, edgeFar: { value: 30 }, vigAmt: { value: 0.45 }, style: { value: 0 }, time: { value: 0 }, shock: { value: 0 }, pulseU: { value: 0 }, invert: { value: 0 },
     ps1Levels: { value: 31 }, ps1Dith: { value: 1 }, vhsMo: { value: 1 }, trackU: { value: 0 }, trackY: { value: 0.08 }, tearU: { value: 0 }, tearY: { value: 0.5 },
     gutG: { value: new THREE.Vector4(0, 0, 0, 0) }, gutSh: { value: new THREE.Color(0) },   // round 15: the gut's grade (12d1 gutLookFrame; x 0 = off)
+    herG: { value: new THREE.Vector4(0, 0, 0, 0) },   // round 16 (b16h): the 80s grade inside the gut (16d herBoldFrame; x 0 = off, so "classic" is v38.2)
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `
@@ -16,8 +17,21 @@ const post = new THREE.ShaderMaterial({
     uniform vec2 res; uniform vec3 cDark; uniform vec3 cLight;
     uniform float cNear; uniform float cFar; uniform float exposure; uniform float edges; uniform float mode;
     uniform float fade; uniform float flash; uniform float edgeFar; uniform float vigAmt; uniform float style; uniform float time; uniform float shock; uniform float pulseU; uniform float invert; uniform float ps1Levels; uniform float ps1Dith; uniform float vhsMo; uniform float tearU; uniform float tearY; uniform float trackU; uniform float trackY;
-    uniform vec4 gutG; uniform vec3 gutSh;
+    uniform vec4 gutG; uniform vec3 gutSh; uniform vec4 herG;
     varying vec2 vUv;
+    // round 16 (b16h): the 80s creature-feature grade inside the gut: the cold hues (her rim / back light) kept clean and lifted off the red
+    // (y), the reds' mids pressed a little deeper and less saturated so the chamber is shape, not red noise (z), inky blue-black in the
+    // deepest shadows instead of plum (w), and a soft warm bloom on the wet glints' tops (x scales it all)
+    vec3 herGrade(vec3 c){
+      float l = dot(c, vec3(0.299, 0.587, 0.114));
+      float cool = clamp(2.2 * (max(c.b, c.g) - c.r) + 0.4 * (c.b - 0.5 * c.r) , 0.0, 1.0);
+      vec3 g = mix(c, c * vec3(0.96, 1.08, 1.22) + vec3(0.0, 0.01, 0.025), cool * herG.y);
+      float red = clamp(2.0 * (c.r - max(c.g, c.b)), 0.0, 1.0) * smoothstep(0.04, 0.2, l) * (1.0 - smoothstep(0.45, 0.8, l));
+      g = mix(g, mix(vec3(l), g, 0.82) * 0.86, red * herG.z);
+      g += vec3(-0.006, 0.0, 0.012) * (1.0 - smoothstep(0.0, 0.12, l)) * herG.w;
+      g = mix(g, g + vec3(0.06, 0.045, 0.03) * smoothstep(0.62, 0.95, l), herG.x);
+      return mix(c, clamp(g, 0.0, 1.0), herG.x);
+    }
     // round 15 (12d1): inside the gut, the shadows crushed toward black, the hot magentas pulled to crimson / oxblood, a per-look tint
     // (w: 0 none, 1 cold bioluminescent, 2 the 80s gel's green shadows and amber tops), a faint coloured floor
     vec3 gutGrade(vec3 c){
@@ -191,6 +205,7 @@ const post = new THREE.ShaderMaterial({
         col += (ign(gl_FragCoord.xy) - 0.5) * 0.05;
       }
       if (gutG.x > 0.001 && (style < 2.5 || style > 10.5)) col = gutGrade(col);
+      if (herG.x > 0.001 && (style < 2.5 || style > 10.5)) col = herGrade(col);
       col = col * fade + flash;
       if (invert > 0.0) { float k = invert * 0.55; col = mix(col, (col - 0.5) * 1.35 + 0.5 + vec3(0.07, 0.0, -0.03), k); }   // impact: contrast + warmth, no hue flip
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
