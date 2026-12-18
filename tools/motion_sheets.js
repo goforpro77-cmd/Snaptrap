@@ -65,6 +65,7 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--win') wins.push(a[++i].spli
     else { await p.evaluate(`window.__st.follow(false); window.__st.cine();`); }
     // pre-roll a second of frames so the springs (and the follow lens) are in their played state
     await p.evaluate(([s, e, dt]) => { for (let t = s; t < e - 1e-6; t += dt) window.__st.stepTo(t); }, [t0 - 1, t0, dt]);
+    await p.waitForTimeout(700);   // (round 16: let the HUD's CSS fades settle: the page's opening "ACT I" card (shown at t 0) was still fading out (0.6 s) on a window's first frames)
     await p.evaluate((m) => window.__ms.mute(m), cam === 'side' || cam === 'xsec');
     const files = [], labels = []; const N = Math.round((t1 - t0) / dt);
     for (let i = 0; i <= N; i++) {
