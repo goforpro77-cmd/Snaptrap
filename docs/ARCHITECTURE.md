@@ -1927,3 +1927,25 @@ Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s ov
     (it threw the ring-hit lens onto her shoulder). The acid's cross-section is framed tighter (1.7 m, aimed between her hips and head).
     tools/cam_lens.js `fill`: how much of the frame her drawn mesh fills within 0.3 m of the lens (the proxy distance missed her shoulder).
 
+
+## Round 17 (session "t17v"): the bold feelers, 9.0-18.75 s (13a_vines_bold.js, "Feelers: bold / classic")
+`VINES_BOLD` (13a_vines_bold.js, localStorage `snaptrap-vines`; anything but "classic" is bold; the "Feelers" button `b-vines` in 00_page /
+17_game reloads). Classic runs 13_vines exactly as v39.3: the bold chunk only wraps `updateVines` (-> `updateVinesBold`) and `applyPose`
+(+ `vbPull`) and patches her materials' vertex stage (the dent) when bold. It reuses 13_vines' vines[] (t0 / t1 / cutAt / tgt / root),
+`vineTargets`, `vineTaut`, `collidePoint`, the meshes and the whip. No T_ anchor, film length or camera changed.
+* **Rope.** One verlet rope per feeler (`vbMakeRope`, VB_NF 34 free + VB_W 12 wound nodes), fixed material length (`VB_CFG.len`); the part
+  still in its burrow is pinned along a path behind the root hole, so `out` (metres outside) is a pure function of t and nothing stretches.
+  12 iterations at 1/120 s, damping 0.988, a bend pull and a kink limit (VB_KINK, before the distance pass), collisions each iteration
+  (collidePoint, then `vbGround`: nodes and segment midpoints onto an exact clearing / lip-roll / log-cylinder heightfield, with friction).
+* **Drive (`vbDrive`).** A hunt anchor in her pelvis frame (`offRef`), rear and cock back along the approach (anticipation), strike along
+  the coil's own tangent (`tanRef`), slack 1.14 x path settling to 1.07 x as it reels taut. Short feelers rise `lead` s before their grab
+  (`vbT0`; not a T_ anchor) and are routed over the lip, not through the lens.
+* **Coil.** A helix in the gripped bone's frame (`VB_CFG.bone`); radius from that limb's own capsules (`VB_CFG.parts`), sampled once per
+  grab at rigAt(t1) (`vbRadTab`, cached per escapeAt + branch); arc-length table so the chord matches the step; wound nodes trail the tip
+  along the same path. Cinch 1.55 -> `tight` (0.62, waist 0.9) x the rope radius; pulses on each haul.
+* **Her.** `vbPull` (applyPose post-pass, pure in t): ankle / wrist chains snatched and hauled toward their feeler, hips by the waist feeler;
+  wrists, ankles and waist only. The dent: `VB_GLSL` vertex stage on her materials (both model sets), up to VB_DN 5 bands (`VBU`).
+* **Seek.** A time jump re-seeds each rope from its analytic shape and pre-rolls VB_PRE 24 steps (pure in t, like round 12).
+* **Tools.** vine_check.js (new: stretch / arc / accel / slide in the gripped bone's frame / her / ground / pops per vine), `--vines` in
+  vine_check, motion_sheets (+ `--aim`), clip_all; env `SNAPTRAP_VINES` in seek_test. Debug: `window.__anim.vineRope(i)` (13_vines; the rope each feeler draws, bold or classic) and `__st.dbg.world.vines`.
+* Measurements and open items: docs/analysis/r17_vines.md.
