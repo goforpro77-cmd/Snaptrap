@@ -1878,4 +1878,13 @@ Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s ov
   - *Contact:* `tnRingsThin` (after `tnRingsApart`): where two tentacles' drawn rings still overlap, both are thinned to meet (radii only,
     never a move). The guard keeps bold rings `TN_WM` 7 mm further off the wall (its fast wall field and the wall's triangles disagree in folds).
   - Classic is bit-identical to v38.2 (tent_check over 52.3-52.8 matches base exactly; every change is behind `BOLD_STO`).
+  - *Round 2, length:* `tnLen` after every step (and in a fresh tentacle's pre-roll): 64 alternating, over-relaxed (x1.7) distance sweeps on
+    the free span from the root to the first held point. A chord longer than the rope grows the rest lengths to it (taut, never stretched);
+    an unheld rope gets an exact follow-the-leader pass. Stretch p95 1.7%, max 14.5% (A's release 54.9, C's first frames 54.72); squash < 1%.
+    About +5% frame time over 50-70 s.
+  - *Round 2, look (12d2):* tentacles darker (texture back [30,6,8] to belly [88,52,40], diffuse x0.44 / indirect x0.3 in bold) so the warm
+    stomach light never lifts them to pink. Acid deep 0x030401 at opacity 0.985-0.995; glow only at the meniscus collar and edges. The pool
+    underside is near black, and `BS_HAZE` darkens the stomach wall below the surface toward the bile.
+  - motion_sheets waits 700 ms after its pre-roll: a sheet seeked straight into the stomach caught the t=0 Act I chapter card mid-fade
+    (`#chapter` fades 0.6 s). Not in the film.
 
