@@ -1755,6 +1755,8 @@ Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s ov
   `char.visible = false` for 0.2 s and a fade to black. Bold: one smoothstep from T_POV + 0.02 to T_IN - 0.3 to -2.1 m (she is below the shut lid,
   hands and all, by T_SNAP), overlapped by a second 0.5 m ease (T_IN - 0.6 .. T_IN + 0.7) so she never stops before swallowPose's slide to the throat
   takes over; she is kept 0.18 m inside the funnel's profile all the way down (the radius clamp goes to -2.4 m, not -1.6). She stays visible.
+  The funnel's swallow mode (12_maw_anim: the walls clamp to her proxy and bulge round her) starts at T_POV + 0.1 under bold, not T_IN - 0.5: the
+  hanging hug (cling) lagged her 1.4 m haul and closed on her boots (PS1 clip_check 31 mm at 18.75).
   In the throat's hold her legs kick in bursts (afbm-gated, wider) instead of the steady 2 Hz pedal (gulletStages, `thr`).
 - **The snap (17_game).** Bold: no white flash, no inverted impact punch at T_SNAP, a smaller kick, no POV roll; the fade holds at the 0.58 the closing
   crown left and rises to 0.9 by T_IN + 0.6 (no black). The tooth rows under the lens are hidden from T_POV - 0.1 (the lens is in the funnel then).
