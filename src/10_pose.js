@@ -858,7 +858,7 @@ function swallowPose(P, t) {
     { const sl = slvSlam(t); if (sl > 1e-3) { P.hip.addScaledVector(tn, 0.014 * sl).addScaledVector(gu, -0.006 * sl); P.roll += 0.05 * sl * Math.sin(t * 17); } }   // each ring's slam jolts her
     if (PULSE_HIT) pulsePose(P, t, tn, gu);
     if (GULWAVE) gulWavePose(P, t, tn, gu);
-    if (BOLD_GULP) { const thr = sm(T_GULP + 0.3, T_GULP + 0.5, t) * (1 - sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.25, t)); bgStruggle(P, t, thr, Math.pow(throatChew(t), 4)); }   // (round 16: her struggle in the collar, gulletStages)
+    if (BOLD_GULP) { const thr = sm(T_GULP + 0.3, T_GULP + 0.5, t) * (1 - sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.25, t)); bgStruggle(P, t, thr * (1 - sm(T_SQUEEZE - 1.2, T_SQUEEZE - 0.6, t)), Math.pow(throatChew(t), 4)); }   // (it lets go of the struggle before the throat stage hands her to the squeeze: blending both swept an arm across the frame in one frame)   // (round 16: her struggle in the collar, gulletStages)
     return;
   }
   // the stomach: the drop, the pool, hands and knees, the crawl to the wall, the pounding, the machete, the clench, the dark

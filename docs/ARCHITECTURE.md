@@ -1831,7 +1831,7 @@ Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s ov
   The funnel's swallow mode (12_maw_anim: the walls clamp to her proxy and bulge round her) starts at T_POV + 0.1 under bold, not T_IN - 0.5: the
   hanging hug (cling) lagged her 1.4 m haul and closed on her boots (PS1 clip_check 31 mm at 18.75).
   In the throat's hold her legs kick in bursts (afbm-gated, wider) instead of the steady 2 Hz pedal (gulletStages, `thr`).
-  Stuck in the collar (the throat's `thr` stage, ~20.45-25.1) she never holds a pose: `bgStruggle` (10_pose, applied in swallowPose after
+  Stuck in the collar (the throat's `thr` stage, ~20.45-24.75; it lets go before the squeeze takes her) she never holds a pose: `bgStruggle` (10_pose, applied in swallowPose after
   gulWavePose, whose ring brace put her arms back up) cycles brace / push / claw left / claw right / kick-and-gasp, ~0.34 s a beat on a
   wandering clock, always moving between beats; a hard bite of the collar pulls it toward the brace. The beats keep her arms in the cone
   over her head: herContain swings an arm held out to the sides back inside the collar and funnel, so wider poses never showed.
@@ -1843,7 +1843,8 @@ Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s ov
   opens (from above)", "Down the gullet (trailing her)"; adds "Dragged down (one take)" (T_POV .. the 2nd bite: `bgTakeLens`, a pure path beside her in
   profile, sinking with her and over her head as she slides on her back, within 0.36 m of the axis below -1.9 m because the drawn funnel chews in to
   0.52 m there; at the gulp it tips over and dives after her, its up rolled to `away`), then cut on the throat's bites (`bgBite(i)`): "Stuck in the
-  throat (her face)" (classic, moved to bite 1), "The collar (section)" (bite 3, X-ray mode 2 side-on through the collar; without shot X-rays "It
-  takes her" keeps the slot), "From below: her legs kick" (bite 5, from the gullet's first bend with an X-ray cutaway cone, mode 1: the tube is shut
+  throat (her face)" (classic, moved to bite 1, one bite long), "The collar (section)" (bite 2, X-ray mode 2 side-on through the collar,
+  in close at 1.15 m so the cut tube fills the frame, not her small against the earth and the funnel's flare; without shot X-rays "It
+  takes her" keeps the slot), "From below: her legs kick" (bite 4.5, from the gullet's first bend with an X-ray cutaway cone, mode 1: the tube is shut
   round her legs, without it the lens sees only wall), "Dragged under (held)" (bite 7, tubeShot held where she was: the collar works her down and
   closes over her, 25.14-25.21, the same beat v38.2 had), then "The squeeze (behind her)" at its own time.
