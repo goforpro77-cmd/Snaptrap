@@ -6,8 +6,8 @@
               and 'grow': the arc's rate of change (m/s, max) - a rope growing / shrinking visibly
      tip      the tip node (last node, or the free end of the parted root side) speed (m/s) and acceleration (m/s2, scene time)
      acc      any node's acceleration (m/s2), max and p95; frames over 400 m/s2 counted ('spk')
-     slide    wound nodes (pin >= 0.85) in the gripped bone's frame, frame to frame (mm/frame), and their drift from where the
-              coil first held (mm): a coil sliding along the limb
+     slide    wound nodes (pin >= 0.85) in the frame of the limb segment they grip (shin, forearm, pelvis), frame to frame (mm/frame),
+              and their drift from where the coil held at grab + 0.6 s (mm), both from grab + 0.6 s (after the wrap): a coil sliding on the limb
      her      deepest node / segment midpoint into her proxy (bodySD - rr, mm; negative = into her)
      gnd      deepest node into the clearing floor (outside the rim) or through the funnel wall (inside it), mm
      pops     max node acceleration within the strike start [t0, t0+0.12], the contact [t1-0.05, t1+0.35] and the cut [cut, cut+0.35]
@@ -19,7 +19,7 @@ const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, wi
 const flags = {}; for (let i = 0; i < a.length; i++) { if (a[i] === '--rows') flags.rows = true; else opt[a[i].replace(/^--/, '')] = a[++i]; }
 const PAGE = `(() => {
   const D = window.__st.dbg, A = window.__anim, W = D.world, R = D.R, THREE = D.THREE, sd = D.bodySD;
-  const BONE = { ankleL: R.legL.ankle, ankleR: R.legR.ankle, wristL: R.armL.hand, wristR: R.armR.hand, waist: R.pelvis };
+  const BONE = { ankleL: R.legL.kn, ankleR: R.legR.kn, wristL: R.armL.el, wristR: R.armR.el, waist: R.pelvis };   // (the limb segment the coil sits on: shin, forearm, pelvis)
   const st = { prev: [], grip: [] };
   function rope(i) { return i < W.vines.length ? W.vines[i].rope : W.whipVine.userData.rope; }
   function at(dt) {
@@ -29,7 +29,7 @@ const PAGE = `(() => {
       const R3 = rope(i), v = W.vines[i], n = R3.n; if (!R3.on) { st.prev[i] = null; st.grip[i] = null; out.V.push(null); continue; }
       let cutIdx = -1; for (let k = 0; k < n - 1; k++) if (!R3.link[k]) { cutIdx = k; break; }
       const mv = v ? v.mesh.visible : W.whipVine.visible, sv = v ? v.stub.visible : false;
-      const shown = (k) => (cutIdx < 0 || k <= cutIdx) ? mv : sv;   // (only what is drawn: the root side while it shows, the severed coil while it shows)
+      const kH = R3.kH || 0, shown = (k) => k > kH && ((cutIdx < 0 || k <= cutIdx) ? mv : sv);   // (round 17 bold: nodes at or behind the hole are in the burrow, not drawn)   // (only what is drawn: the root side while it shows, the severed coil while it shows)
       if (!mv && !sv) { st.prev[i] = null; st.grip[i] = null; out.V.push(null); continue; }
       const P = Float32Array.from(R3.p.subarray(0, n * 3)), o = { };
       // stretch
@@ -37,7 +37,7 @@ const PAGE = `(() => {
       for (let k = 0; k < n - 1; k++) { if (!R3.link[k] || (R3.pin[k] >= 1 && R3.pin[k + 1] >= 1) || !shown(k)) continue; const q = k * 3, L = Math.hypot(P[q + 3] - P[q], P[q + 4] - P[q + 1], P[q + 5] - P[q + 2]); const e = Math.abs(L / R3.rest[k] - 1); ss.push(e); if (e > smax) smax = e; }
       o.str = smax;
       // free span arc
-      const nf = Math.min(n, R3.free || n); let arc = 0; for (let k = 1; k < nf; k++) { const q = k * 3; arc += Math.hypot(P[q] - P[q - 3], P[q + 1] - P[q - 2], P[q + 2] - P[q - 1]); } o.arc = arc;
+      const nf = Math.min(n, R3.free || n); let arc = 0; for (let k = kH + 1; k < nf; k++) { const q = k * 3; arc += Math.hypot(P[q] - P[q - 3], P[q + 1] - P[q - 2], P[q + 2] - P[q - 1]); } o.arc = arc;
       const tipK = cutIdx >= 0 ? cutIdx : n - 1; o.tipK = tipK;
       // kinematics
       const pr = st.prev[i];
@@ -52,14 +52,14 @@ const PAGE = `(() => {
         if (D.char.visible && !R3.skipCap[k]) { let d = sd(x, y, z) - rr; if (k < n - 1 && R3.link[k]) d = Math.min(d, sd((x + P[q + 3]) / 2, (y + P[q + 4]) / 2, (z + P[q + 5]) / 2) - (rr + R3.rr[k + 1]) / 2); if (d < her) { her = d; herK = k; } }
         const r = Math.hypot(x - PIT.x, z - PIT.z);
         if (r > RIM + 0.05) gnd = Math.min(gnd, y - A.groundH(x, z) - rr);
-        else if (y < -0.05) gnd = Math.min(gnd, D.funnelR(Math.max(y, -3.6)) - r - rr); }
+        else if (y < -0.05) { const g = D.funnelR(Math.max(y, -3.6)) - r - rr; if (g < gnd) { gnd = g; o.gndK = k; } } if (r > RIM + 0.05) { const g = y - A.groundH(x, z) - rr; if (g <= gnd) o.gndK = k; } }
       o.her = her; o.herK = herK; o.gnd = gnd;
       // slide in the bone frame
       if (v && BONE[v.tgt]) { const B = BONE[v.tgt], inv = new THREE.Matrix4().copy(B.matrixWorld).invert(), w = new THREE.Vector3(), loc = {};
-        for (let k = 0; k < n; k++) if (R3.pin[k] >= 0.85 && k > 0 && (cutIdx < 0)) { w.set(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]).applyMatrix4(inv); loc[k] = [w.x, w.y, w.z]; }
+        for (let k = 0; k < n; k++) if (R3.pin[k] >= 0.85 && k > kH + 1 && (cutIdx < 0)) { w.set(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]).applyMatrix4(inv); loc[k] = [w.x, w.y, w.z]; }
         const ks = Object.keys(loc);
-        if (ks.length >= 3) { const pl = pr && pr.loc; if (pl) { let m = 0, s = 0, c = 0; for (const k of ks) if (pl[k]) { const d = Math.hypot(loc[k][0] - pl[k][0], loc[k][1] - pl[k][1], loc[k][2] - pl[k][2]); m = Math.max(m, d); s += d; c++; } if (c) o.slide = [s / c, m]; }
-          if (!st.grip[i]) st.grip[i] = { loc, t: out.t }; else { let m = 0; for (const k of ks) if (st.grip[i].loc[k]) m = Math.max(m, Math.hypot(loc[k][0] - st.grip[i].loc[k][0], loc[k][1] - st.grip[i].loc[k][1], loc[k][2] - st.grip[i].loc[k][2])); o.drift = m; } }
+        if (ks.length >= 3) { const pl = pr && pr.loc; if (pl && out.t >= v.t1 + 0.6) { let m = 0, s = 0, c = 0; for (const k of ks) if (pl[k]) { const d = Math.hypot(loc[k][0] - pl[k][0], loc[k][1] - pl[k][1], loc[k][2] - pl[k][2]); m = Math.max(m, d); s += d; c++; } if (c) o.slide = [s / c, m]; }
+          if (!st.grip[i]) { if (out.t >= v.t1 + 0.6) st.grip[i] = { loc, t: out.t }; } else { let m = 0; for (const k of ks) if (st.grip[i].loc[k]) m = Math.max(m, Math.hypot(loc[k][0] - st.grip[i].loc[k][0], loc[k][1] - st.grip[i].loc[k][1], loc[k][2] - st.grip[i].loc[k][2])); o.drift = m; } }
         o.loc = ks.length >= 3 ? loc : null; }
       const shA = []; for (let k = 0; k < n; k++) shA.push(shown(k) && (!pr || pr.sh[k]));
       st.prev[i] = { p: P, p2: pr ? pr.p : null, dt, arc, loc: o.loc, sh: shA }; delete o.loc;
