@@ -72,7 +72,10 @@ const BS_HAZE = `
     gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * vec3(0.3, 0.27, 0.1) * (1.0 - 0.6 * bsub) + uBSdeep * 2.0, (0.35 + 0.6 * bsub) * step(0.002, bdep) * uBSk); }
 `;
 const BS_TENT = `
-  { vec3 bN = normal, bV = normalize(vViewPosition); float bf = pow(1.0 - max(dot(bN, bV), 0.0), 3.0);
+  { float bf = 0.15;                                                                // (lead: PS1's Lambert tentacles have no normal / vViewPosition here; the shader failed to compile and they were not drawn)
+  #if defined(PHONG) || defined(STANDARD) || defined(TOON)
+    vec3 bN = normal, bV = normalize(vViewPosition); bf = pow(1.0 - max(dot(bN, bV), 0.0), 3.0);
+  #endif
     reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(0.44, 0.38, 0.36), uBSk); reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(0.3, 0.22, 0.2), uBSk);   // dark flesh: the gels and the pink fill do not wash it out
     totalEmissiveRadiance += uBStent.rgb * bf;                                       // the mucus film at grazing angles
     reflectedLight.directSpecular *= 1.0 + uBStent.w * bf; }

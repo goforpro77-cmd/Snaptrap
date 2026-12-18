@@ -258,7 +258,7 @@ function storyList(t, P) {
         () => ({ mode: 2, p: STO.clone().addScaledVector(n, Math.max(0, her.clone().sub(STO).dot(n)) + 0.05), n, axis: up(1), len: 1.6, rad: 2.0, open: 1 })]);   // (round 12: open from the shot's first frame; the X-ray hold starts it up to 1 s before t0, where the ramp gave open 0)
       // round 12: the section is held 2.6 s, not 4.5 (from t0 + 0.75 a tentacle lay across this lens until t0 + 1.6) (she was a small jumble in it, and her head went under, T_SUB, inside it). Then back in the chamber,
       // three-quarter front on her face at the surface, and "The surface closes (from above)" at its own time, before T_SUB, so the head going under reads
-      out.push(["At the surface (her face)", t0 + 1.6, () => [stoCam(0.5, 0.5, 0.4, t), face(0.7, 0.35)], 0]); }
+      out.push(["At the surface (her face)", t0 + 1.6, () => [BOLD_STO ? gutSafe(stoCam(0.5, 0.5, 0.4, t).lerp(her, 0.3), t) : stoCam(0.5, 0.5, 0.4, t), face(0.7, 0.35)], 0]); }   // (lead, bold: from the full 0.5/0.5 its first two frames were behind a clenched fold of the wall, 63.95-64.0: a dark red flash)
   }
   // unchoked: the lens stays where she was; it drags her away from us down toward the second mouth
   drop("Dragged on"); out.push(["Dragged away (held)", T_UNCHOKE - 0.02, () => tubeShot(t, 1.2, 0.22, -0.05, 0.35, true, herS(Math.max(T_UNCHOKE - 0.02, t - 0.3))), 0]);   // (round 12: the lens lets her go, then trails her by 0.3 s; held still, she drifted out at the top-left round the bend, 42.4-42.8)
