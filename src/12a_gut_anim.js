@@ -801,6 +801,13 @@ const herdOver = (x, y, z, ext, t) => { let need = -1; for (const [a, b, c] of H
    (bisection: as the rings close round T_RISE the wall on a bearing is not monotonic, so the old fixed-step herd left pieces 0.1-0.4 m
    out); failing that, onto the pool's widest bearing (rimA: the pool's own angle; rimR its rim there); never up (the old fallback aimed at
    a point above the low acid and lifted pieces 0.1 m clear of it) */
+const _foV = new V(), _foD = new V(), _foW = new V();
+function flotOver(m, t) {   // how far the furthest vertex of a piece is out past the wall (less 1 cm) on its own bearing from the chamber's centre: > 0 is out
+  m.updateMatrixWorld(true); const P = m.geometry.attributes.position, st = Math.max(1, Math.floor(P.count / 24)); let w = -1;
+  for (let i = 0; i < P.count; i += st) { _foV.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); _foD.subVectors(_foV, STO); const l = _foD.length(); if (l < 1e-4) continue;
+    stoWallAt(_foD.divideScalar(l), t, _foW); w = Math.max(w, l - (_foW.distanceTo(STO) - 0.01)); }
+  return w;
+}
 function stoHerd(p, ext, t, rimA, rimR) {
   if (herdOver(p.x, p.y, p.z, ext, t) <= 0) return true;
   const hx = p.x - STO.x, hz = p.z - STO.z;
@@ -890,6 +897,11 @@ function poolPass(t, body, flood, crush, epilogue) {
       _bW.set(STO.x + u.x0 * f, u.y0 + (py - POOL_Y0) + 0.01 * Math.sin(t * 3 + u.x0 * 5), STO.z + u.z0 * f); m.visible = stoHerd(_bW, u.ext, t, rimA, rimR);   // (no room on the surface anywhere: under it, unseen)
       { const c = cam.position, dl = Math.hypot(_bW.x - c.x, _bW.y - c.y, _bW.z - c.z) - u.ext; if (dl < 0.75) _bW.y -= (c.y < py ? -1 : 1) * (2 * u.ext + 0.05) * (1 - sm(0.35, 0.75, dl)); }   // (r12: a lens under the acid ("Under", 66.9): up out of it, behind the surface; sinking it brought the boot, a flat dark box, down at the lens)   // under the surface as it nears the lens (the hat brim, herded in by the closing rim, and the boot after it, rode up 0.3-0.4 m from the lens as hard grey slabs, 60.1; the herd steps them in, so they go under well before)
       m.position.set(_bW.x - STO.x, _bW.y, _bW.z - STO.z);
+      if (BOLD_STO && m.visible && herdOver(_bW.x, _bW.y, _bW.z, u.ext, t) > -0.05 && flotOver(m, t) > 0) {   // (round 16 b16s, bold) herdOver's 15 points round its ball missed a clenched fold standing in between them through a ring (PS1 torus 40 mm out at 66.36): when its ball is within 10 cm of the wall, its vertices (up to 24), then in along its bearing until all are inside, or under, unseen
+        const x0 = m.position.x, z0 = m.position.z; let lo = 0, hi = 1; m.position.x = 0; m.position.z = 0;
+        if (flotOver(m, t) > 0) m.visible = false;
+        else { for (let k = 0; k < 7; k++) { const f = (lo + hi) / 2; m.position.x = x0 * f; m.position.z = z0 * f; if (flotOver(m, t) > 0) hi = f; else lo = f; } m.position.x = x0 * lo; m.position.z = z0 * lo; }
+      }
     }
     if (escapeAt === null && t >= T_BLACK) {                                                           // what is left of her is herded in the same way (it lay out past the clenched walls)
       bones.updateMatrixWorld(true); const inv = _bInv.copy(bones.matrixWorld).invert();

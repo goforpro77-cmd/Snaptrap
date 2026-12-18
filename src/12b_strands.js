@@ -567,14 +567,31 @@ const _rr = { t: new V(), n: new V(), b: new V() }, _sUp = new V(0, 1, 0), _sX =
    throat's ring went through its threads and beads at 5-30 cm: the frame washed out pale pink for four frames (25.1-25.2) */
 const STR_LENS0 = 0.12, STR_LENS1 = 0.45;
 const strLensK = (dx, dy, dz) => sm(STR_LENS0, STR_LENS1, Math.sqrt(dx * dx + dy * dy + dz * dz));
+const _sSP = new Float32Array(256), _sSQ = new Float32Array(256), _sTp = new V(), _sRq = new THREE.Quaternion();
+/* (round 16 b16s, bold stomach) a 12-node rope drawn straight through its nodes kinked into red zig-zags, lightning across the frame as it
+   whipped (59.5-60.0): drawn smoothed (three passes of the 1-2-1 average on the drawn copy s.p, its ends where they are; the simulation untouched),
+   its ring frame carried along it (parallel transport) */
+const _sOD = new V(), _sOW = new V();
+const strOut = (x, y, z) => { _sOD.set(x - STO.x, y - STO.y, z - STO.z); const l = _sOD.length(); if (l < 1e-5) return -1; stoWallAt(_sOD.divideScalar(l), strandNow, _sOW); return l - _sOW.distanceTo(STO); };   // > 0: out past the stomach wall
+function strandSmooth(p, n) {
+  for (let i = 0; i < n * 3; i++) _sSP[i] = p[i];
+  for (let it = 0; it < 3; it++) { for (let i = 0; i < n * 3; i++) _sSQ[i] = _sSP[i];
+    for (let k = 1; k < n - 1; k++) for (let c = 0; c < 3; c++) { const o = k * 3 + c; _sSP[o] = 0.25 * _sSQ[o - 3] + 0.5 * _sSQ[o] + 0.25 * _sSQ[o + 3]; } }
+  return _sSP;
+}
 function writeStrand(s) {
-  const Pg = strandMesh.geometry.attributes.position.array, Ng = strandMesh.geometry.attributes.normal.array, n = s.n, p = s.p, R = s.rad, cp = cam.position, thin = s.rope && s.vis;
+  const Pg = strandMesh.geometry.attributes.position.array, Ng = strandMesh.geometry.attributes.normal.array, n = s.n, R = s.rad, cp = cam.position, thin = s.rope && s.vis;
+  const sm3 = !!(s.stoCap && s.rope && s.vis && n <= 80), p = s.p;
+  if (sm3) { const q = strandSmooth(p, n);   // (a smoothed node that a clenched fold would put through the wall is drawn in toward the chamber's middle, the rope's radius inside it)
+    for (let k = 0; k < n; k++) { const o = k * 3; if (k > 0 && k < n - 1) { const qo = strOut(q[o], q[o + 1], q[o + 2]), mg = s.r0 + 0.004; if (qo > -mg) { const l = Math.hypot(q[o] - STO.x, q[o + 1] - STO.y, q[o + 2] - STO.z), f = Math.max(0, l - qo - mg) / l; q[o] = STO.x + (q[o] - STO.x) * f; q[o + 1] = STO.y + (q[o + 1] - STO.y) * f; q[o + 2] = STO.z + (q[o + 2] - STO.z) * f; } } p[o] = q[o]; p[o + 1] = q[o + 1]; p[o + 2] = q[o + 2]; } }   // (s.p is the drawn copy, rebuilt from the simulation each frame: the beads ride the smoothed thread)
   for (let k = 0; k < n; k++) {
     const o = k * 3, a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3;
     let rad = s.vis ? R[k] * (thin ? strLensK(p[o] - cp.x, p[o + 1] - cp.y, p[o + 2] - cp.z) : 1) : 0;
     if (s.stoCap && rad > s.stoCap) rad = s.stoCap;   // (round 17, bold stomach: slack ropes thickened at constant volume into fat flesh-red pillars round her, a forest of spikes: kept threads)
     _rr.t.set(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]); if (_rr.t.lengthSq() < 1e-12) _rr.t.set(0, 1, 0); _rr.t.normalize();
-    _rr.n.crossVectors(_rr.t, Math.abs(_rr.t.y) > 0.9 ? _sX : _sUp).normalize(); _rr.b.crossVectors(_rr.t, _rr.n);
+    if (sm3 && k > 0) { _rr.n.applyQuaternion(_sRq.setFromUnitVectors(_sTp, _rr.t)).addScaledVector(_rr.t, -_rr.n.dot(_rr.t)); if (_rr.n.lengthSq() < 1e-8) _rr.n.crossVectors(_rr.t, Math.abs(_rr.t.y) > 0.9 ? _sX : _sUp); _rr.n.normalize(); }
+    else _rr.n.crossVectors(_rr.t, Math.abs(_rr.t.y) > 0.9 ? _sX : _sUp).normalize();
+    _rr.b.crossVectors(_rr.t, _rr.n); _sTp.copy(_rr.t);
     for (let j = 0; j < STR_S; j++) { const ph = (j / STR_S) * Math.PI * 2, cx = Math.cos(ph), cy = Math.sin(ph), vi = (s.v0 + k * STR_S + j) * 3;
       const nx = _rr.n.x * cx + _rr.b.x * cy, ny = _rr.n.y * cx + _rr.b.y * cy, nz = _rr.n.z * cx + _rr.b.z * cy;
       Pg[vi] = p[o] + nx * rad; Pg[vi + 1] = p[o + 1] + ny * rad; Pg[vi + 2] = p[o + 2] + nz * rad; Ng[vi] = nx; Ng[vi + 1] = ny; Ng[vi + 2] = nz; }

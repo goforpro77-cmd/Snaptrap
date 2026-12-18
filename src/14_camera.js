@@ -432,17 +432,34 @@ function grabPush(t, a) {
       else gutSafe(a[0], t); } }
   return a;
 }
+/* (round 16 b16s, bold) close stomach face shots: her own near shoulder or arm, 0.2-0.35 m off the lens, filled a fifth to a half of the
+   frame as a brown out-of-focus mass (52.25-53.2, 54.95-56.4, 59.0-59.4; cam_lens "fill": her non-head pixels nearer the lens than
+   min(0.5 m, her head - 8 cm), from the rendered frame). The lens is moved, per shot, by a fixed offset round her head, chosen offline from
+   rendered frames (112 offsets: yaw -60..60 deg, lifted 0..45 deg, at the shot's own distance or 0.65/0.8/0.95 m; scored on the near fill,
+   how much of her head her body hides, how much less of her face it sees, the wall's push): drawing back along the shot's own line to 0.95 m
+   cleared Pounding (fill 0.20 -> 0.00) and Die (0.23 -> 0.06); the ring hit also swings 40 deg (0.47 -> 0.09). [yaw deg, lift deg, distance m] */
+const FACE_OFF = { "Pounding (her face)": [0, 0, 0.95], "Die, just die (her face)": [0, 0, 0.95], "The ring hits (her face)": [-40, 0, 0.95],
+  "At the surface (her face)": [-20, 0, 0.8] };   // (at the surface 0.28 -> 0.04. Spat back (0.22 at its last frames) and the surface closes (0.19 for
+  // 0.4 s) cleared too but drawn back a tentacle crossed her head and a wall fold filled a third of the frame: left as they were)
+const _fcO = new V(), _fcA = new V(), _fcQ = new THREE.Quaternion();
+function faceClear(a, t, o) {
+  const hc = headW(), off = a[0].clone().sub(hc), rad = off.length(); if (rad < 1e-4) return a; off.normalize();
+  _fcA.crossVectors(off, up(1)); if (_fcA.lengthSq() < 1e-4) _fcA.copy(side); _fcA.normalize();
+  _fcO.copy(off).applyQuaternion(_fcQ.setFromAxisAngle(_fcA, -o[1] * Math.PI / 180)).applyQuaternion(_fcQ.setFromAxisAngle(up(1), o[0] * Math.PI / 180));
+  return [stoInside(gutSafe(hc.clone().addScaledVector(_fcO, Math.max(rad, o[2])), t), t), a[1], a[2]];
+}
+const fcShot = (s, t) => { const r = s[2](), o = BOLD_STO && FACE_OFF[s[0]]; return o && inGut(t) && r[0] && !s[4] ? faceClear(r, t, o) : r; };
 function shotBase(t, P) {
   const shots = stagedShots(t, P);
   let i = 0; while (i < shots.length - 1 && t >= shots[i + 1][1]) i++;
-  const a = shots[i][2]();
+  const a = fcShot(shots[i], t);
   if (i === shots.length - 1) return a;
   const tb = shots[i + 1][1], blendLen = shots[i + 1][3] !== undefined ? shots[i + 1][3] : 0.9;
   if (shots[i][4]) return a;                                                // (an X-ray shot's lens is out in the earth: no grab push, which would pull it into the gut)
   if (blendLen <= 0.1) return grabPush(t, a);                               // a hard cut
   const u = sm(tb - blendLen, tb, t);
   if (u <= 0) return grabPush(t, a);
-  const b = shots[i + 1][2]();
+  const b = fcShot(shots[i + 1], t);
   if (!a[2] && !b[2]) return [lerp3(a[0], b[0], u), lerp3(a[1], b[1], u)];
   const ua = a[2] || new V(0, 1, 0), ub = b[2] || new V(0, 1, 0), uu = lerp3(ua, ub, u);   // a rolled lens (tubeShot) blends its up too
   return [lerp3(a[0], b[0], u), lerp3(a[1], b[1], u), uu.lengthSq() > 0.01 ? uu.normalize() : ub.clone()];
