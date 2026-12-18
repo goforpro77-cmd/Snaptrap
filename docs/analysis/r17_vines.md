@@ -113,4 +113,35 @@ Mean slide after: 0.3-4.7 mm per frame (v39.3 6-9). The remaining stretch maxima
 ### Sheets
 Before: `docs/sheets/r17v/before/` (Step 1). After: `docs/sheets/r17v/after/a_{side,directed,follow}_*.jpg` (9-19 s, `--vines bold`).
 
-GATES_PLACEHOLDER
+Note: the sheets were shot on the build before the last change (the waist coil's cinch eased from 0.62 to 0.9 x its radius);
+every vine_check number above is identical between the two builds except the waist (drift 93 -> 106 mm, slide max 86 -> 90).
+
+### Gates (bold vs classic on the same build; classic = v39.3)
+| gate | bold | classic | |
+|---|---|---|---|
+| seek_test detailed / ps1 / classic | OK / OK / OK | | pure in t |
+| QA-locked camera 4.3, 5.0, 5.67, 15.6, 17.4 | identical position, aim, fov | | 14_camera untouched |
+| cam_lens 9-18.75 detailed / ps1 | clear / clear | clear / clear | |
+| feelers to the directed lens (own probe, 45 Hz) | min 0.36 m, 0 frames < 0.3 m | min 0.21 m, 11 frames < 0.3 m | |
+| flash_check 9-18.75 | 8 region spikes, 1 flicker | 9 region spikes, 1 flicker | same shots, same 15.69 flicker |
+| frame_profile 9-18.75 (detailed) | p50 7.3 / 7.5, p95 9.9 / 10.7 ms (2 runs) | p50 7.4 / 7.6, p95 10.4 / 10.6 ms | level (gate +10 %) |
+| clip_all vine, worst (9-19, with escapes) | 121.6 mm | 276.5 mm (whip in the ground) | |
+| clip_all vine, part-steps > 5 mm | 1539 | 836 | see below |
+| clip_all prop / log / ground / pitEdge | 232.9 / 182.4 / 181.5 / 439.1 | 232.9 / 182.4 / 175.0 / 439.1 | her pose, not the feelers |
+
+clip_all's vine count is up because it measures the drawn tube against her undeformed mesh: the coils are meant to sit 0.38 x their
+radius into her (the dent stage presses her skin in on the GPU, which clip_all does not see), and a coil that holds on is there every
+step (v39.3's coils slid off and spun away). The waist cinch was eased (0.62 -> 0.9) to cut the deepest of these (94 -> 70 mm).
+
+### Open items
+* **Her other leg through the ankleR coil.** Her legs are together while dragged (10_pose), so shinL passes through the coil round shinR
+  (clip_all her>vine1@shinL median 27 mm, max 55; vine1>her max 82-108 mm). Pushing the coil round the other shin made the coil slide
+  and stretch (p95 36 -> 51 %, waist drift 93 -> 154 mm), so it was reverted. A real fix is in her pose (keep the dragged legs apart
+  a little) or wrapping both shins; both are outside this area or change the look.
+* **Her tail through the waist coil** (tail1 / tail2, ~40-50 mm, most of 13.4-18.75): the tail moves through the coil's fixed outline.
+  The same push trade-off applies.
+* **Single-frame stretch peaks** at a cut or contact handover (ankleL 158 % at 12.55, ankleR 162 % at 16.79, wristL 191 % at 12.84);
+  p95 stays 10-36 %.
+* **The whip's lash** has more acceleration spikes (68 frames vs 23); it is a whip crack by design, but it reads as busy in the sheets.
+* **The waist span dips 18 cm into the funnel wall at 14.11 for 8 frames** (vine_check gnd; the funnel wall, not the clearing).
+* vine_check's ground test uses the smoothed logTop, so it can flag near the log where the rope sits on the exact cylinder.
