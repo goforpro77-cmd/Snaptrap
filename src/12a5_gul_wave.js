@@ -56,7 +56,8 @@ function gulWave(t) {
     gulwPut(t, M[i] + 0.6 * P, D, 0.7 + 0.3 * gulwHash(i, 1), 0.27 + 0.1 * gulwHash(i, 3), on); }
   for (const [tc, str] of GULW_XR) gulwPut(t, tc, GULW_LIFE * 0.9, str, 0.34, 1 - gulSlamW(t));   // the big single moves: a ring of their own
   const mh = gwM(t); let q = 0; for (const g of L) { const v = g.depth * Math.max(gulwProf(mh, g), 0.7 * gulwProf(mh - 0.45, g), 0.7 * gulwProf(mh + 0.35, g)); if (v > q) q = v; }   // (anywhere on her: hips, chest, knees)
-  O.slack = Math.max(on, L.length ? 1 : 0) * (1 - Math.min(1, q * 1.4));
+  let dm = 0; if (BOLD_GUL) for (const g of L) dm = Math.max(dm, g.depth);
+  O.slack = Math.max(on, BOLD_GUL ? Math.min(1, dm * 3) : L.length ? 1 : 0) * (1 - Math.min(1, q * 1.4));   // (round 16, b16g: bold, by the rings' depth: a ring of depth 0.003 as the pumps came back made the slack jump 0 -> 1 and the wall let go of her 3 cm in a frame, 40.1 and 41.8)
   return O;
 }
 function gulSqueezeAt(t, m) { if (!GULWAVE) return 0; const W = gulWave(t); let q = 0;

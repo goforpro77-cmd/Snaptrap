@@ -36,6 +36,7 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--rows') opt.rows = true; els
     const ts = []; for (let k = 0; k < 10; k++) { const x = +(tt + k * dt).toFixed(3); if (x <= t1 + 1e-9) ts.push(x); }
     rows.push(...(await p.evaluate((ts) => ts.map((x) => window.__contact(x)), ts)));
   }
+  if (process.env.CT_DUMP) { const [da, db] = process.env.CT_DUMP.split(',').map(Number); for (const r of rows) if (r.t >= da && r.t <= db) console.log(`  dump t=${r.t.toFixed(2)} rows ${r.n} (${r.i0}..${r.i1}) wrap ${(r.wr * 100).toFixed(0)}% gap ${(r.gm * 1000).toFixed(0)} mm peak ${r.pn ? (r.pk * 100).toFixed(0) + '% of ' + r.pn : '-'}`); }   // (env CT_DUMP=t0,t1: per step)
   await b.close();
   const Z = T.T_VALVE ? { throat: [T.T_GULP, T.T_SQUEEZE], gullet: [T.T_SQUEEZE, T.T_VALVE], valve: [T.T_VALVE, T.T_DUCT], labyrinth: [T.T_DUCT, T.T_CARDIA], cardia: [T.T_CARDIA, T.T_FALL] } : { throat: [T.T_GULP, T.T_SQUEEZE], gullet: [T.T_SQUEEZE, T.T_CARDIA], cardia: [T.T_CARDIA, T.T_FALL] }, f = (x) => (x * 1000).toFixed(0).padStart(4);
   const SZ = { stomach: [T.T_FALL + 0.45, T.T_CLENCH], clench: [T.T_CLENCH, T.T_STILL], held: [T.T_STILL, T.T_BLACK] };
@@ -91,6 +92,7 @@ const SRC = `(() => {
         r.n++; r.gm += mn; r.gx = Math.max(r.gx, mn); r.gmin = Math.min(r.gmin, mn); r.wr += near / (NC - 1); r.ga += all / (NC - 1);
         if (window.__gulw && window.__gulw.sq(tt, i / NR * window.__gulw.LEN) > 0.6) { r.pk += near / (NC - 1); r.pn++; }
       }
+      r.i0 = Math.max(1, i0); r.i1 = Math.min(NR - 1, i1);
       if (r.n) { r.gm /= r.n; r.wr /= r.n; r.ga /= r.n; } if (r.pn) r.pk /= r.pn;
     }
     for (const [name, ring] of [['throat', G.throatRing], ['cardia', G.cardiaRing]]) { if (!ring.visible) continue;
