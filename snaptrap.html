@@ -4337,7 +4337,7 @@ function sphBulbUpdate(S, C, near, lensNear, open) {
      up to PS_TW rad on the pump clock, so the pleats spiral round her. Pure in t (seek-safe). The lip it ends at is written back to the
      collar's inR (the strands' anchors). ---------- */
 const SPH17 = (() => { try { return localStorage.getItem("snaptrap-sph17") !== "classic"; } catch (e) { return true; } })();
-const PS_NA = LOOK.ps1 ? 96 : 192, PS_NR = LOOK.ps1 ? 19 : 31, PS_PLEAT = 14, PS_BA = 144, PS_BY = LOOK.ps1 ? 17 : 25,
+const PS_NA = LOOK.ps1 ? 72 : 192, PS_NR = LOOK.ps1 ? 19 : 31, PS_PLEAT = 14, PS_BA = LOOK.ps1 ? 96 : 144, PS_BY = LOOK.ps1 ? 13 : 25,
   PS_GAP = 0.03, PS_PEEL = 0.45, PS_PAZ = 0.6, PS_MG = 0.006, PS_SOFT = 0.008, PS_AY = 0.016, PS_AR = 0.016, PS_TW = 0.22, PS_FIL = 3, PS_LET = 0.8, PS_SNUG = 0.6, PS_CONC = 0.6, PS_CMAX = 0.75, PS_LENS = 0.2, PS_END = 0.85;
 const psSmax = (a, b) => 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + PS_SOFT * PS_SOFT));
 function psMesh(S, C) {
@@ -4438,13 +4438,14 @@ function psUpdate(S, C, near, lensNear, open) {
       y += gat * PS_AY * Math.sin(ph) * w * sg; Y[q] = y; cAt(y, _c); CQ[q * 2] = _c[0]; CQ[q * 2 + 1] = _c[1]; W[q] = cb; RWk[q] = rw; PH[q] = ph; A[q] = az0 + tw * Math.pow(1 - as, 1.5);
       R[q] = q === 0 || q === NR - 1 ? rw : rw - (rw - Math.min(inR, rw)) * cb - gat * PS_AR * Math.cos(ph) * w * cb; }
     if (P.has) { let d = 0;                                                   // let the rim out onto her as one piece, then lay each row on her
-      for (let q = 0; q < NR; q++) { if (W[q] < PS_LET) continue; const b = psBandAt(P, A[q], Y[q]); if (b > 0) d = Math.max(d, (b + PS_MG + gp - R[q]) / W[q]); }
+      const BQ = P.bq || (P.bq = new Float32Array(PS_NR)); for (let q = 0; q < NR; q++) BQ[q] = psBandAt(P, A[q], Y[q]);   // (her band at each row, once)
+      for (let q = 0; q < NR; q++) { if (W[q] < PS_LET) continue; const b = BQ[q]; if (b > 0) d = Math.max(d, (b + PS_MG + gp - R[q]) / W[q]); }
       // rows past her end (above her head, below her feet) do not pucker shut round nothing: no tighter than PS_END of her nearest band row
       // on this bearing (a 180-degree star fold that jerked as she moved through, v39.4 dev)
       const BJ = P.bj || (P.bj = new Float32Array(PS_BY)); for (let j = 0; j < PS_BY; j++) BJ[j] = psBandAt(P, az0, P.by[j]);
-      for (let q = 1; q < NR - 1; q++) { if (psBandAt(P, A[q], Y[q]) > 0) continue; const v = clamp((Y[q] - P.by[0]) / ((P.by[PS_BY - 1] - P.by[0]) || 1e-6), 0, 1) * (PS_BY - 1); let best = 0, bd = 1e9;
+      for (let q = 1; q < NR - 1; q++) { if (BQ[q] > 0) continue; const v = clamp((Y[q] - P.by[0]) / ((P.by[PS_BY - 1] - P.by[0]) || 1e-6), 0, 1) * (PS_BY - 1); let best = 0, bd = 1e9;
         for (let j = 0; j < PS_BY; j++) if (BJ[j] > 0 && Math.abs(j - v) < bd) { bd = Math.abs(j - v); best = BJ[j]; } if (best > 0) R[q] = Math.max(R[q], Math.min(PS_END * best, RWk[q])); }
-      for (let q = 1; q < NR - 1; q++) { let r = R[q] + d * W[q]; const b = psBandAt(P, A[q], Y[q]); if (b > 0) { r = psSmax(r, b + PS_MG + gp); R[q] = Math.min(r, Math.max(RWk[q], b + PS_MG)); } else R[q] = Math.min(r, RWk[q]); }   // (where she presses the tube's wall out past its own radius, the rim stays on her, not inside her)
+      for (let q = 1; q < NR - 1; q++) { let r = R[q] + d * W[q]; const b = BQ[q]; if (b > 0) { r = psSmax(r, b + PS_MG + gp); R[q] = Math.min(r, Math.max(RWk[q], b + PS_MG)); } else R[q] = Math.min(r, RWk[q]); }   // (where she presses the tube's wall out past its own radius, the rim stays on her, not inside her)
       if (d > 0) for (let it = 0; it < PS_FIL; it++) { let pv = R[0]; for (let q = 1; q < NR - 1; q++) { const m = 0.5 * (pv + R[q + 1]); pv = R[q]; if (m > R[q]) R[q] = Math.min(m, RWk[q]); } } }
     let lip = 1e9;
     if (near) { const bx = BP.box; let Lx = 0, Ly = 0, Lz = 0, Ld = -1e9;   // the last guard: every row checked against her proxy itself and walked out along its bearing until clear (the band is
