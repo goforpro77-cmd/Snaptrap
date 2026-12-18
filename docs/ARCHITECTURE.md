@@ -1760,6 +1760,8 @@ Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s ov
   In the throat's hold her legs kick in bursts (afbm-gated, wider) instead of the steady 2 Hz pedal (gulletStages, `thr`).
 - **The snap (17_game).** Bold: no white flash, no inverted impact punch at T_SNAP, a smaller kick, no POV roll; the fade holds at the 0.58 the closing
   crown left and rises to 0.9 by T_IN + 0.6 (no black). The tooth rows under the lens are hidden from T_POV - 0.1 (the lens is in the funnel then).
+  The jaws (12_maw_anim `jawAnim`): while the directed lens is in the funnel (T_POV - 0.1 .. T_GULP + 0.2), a jaw whose fang passes within
+  0.35 m + 0.55 len of the lens is not drawn (scale 0); as they snapped shut one swept through the take's lens as a pale wedge. The rest still snap.
 - **The shots (14_camera `boldGulp`, last pass of storyList after cutEdit).** Drops "POV: the sky closes", "SNAP", "Inside: the jaws shut", "The throat
   opens (from above)", "Down the gullet (trailing her)"; adds "Dragged down (one take)" (T_POV .. the 2nd bite: `bgTakeLens`, a pure path beside her in
   profile, sinking with her and over her head as she slides on her back, within 0.36 m of the axis below -1.9 m because the drawn funnel chews in to
