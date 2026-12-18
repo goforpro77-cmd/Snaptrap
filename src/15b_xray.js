@@ -36,7 +36,7 @@ function xrPatch(sh) {
   sh.vertexShader = "varying vec3 vXrW;\n" + sh.vertexShader.replace(/}\s*$/, "  vXrW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n}");
   sh.fragmentShader = "varying vec3 vXrW;\n" + XRAY_GLSL + sh.fragmentShader
     .replace("void main() {", "void main() {\n  float xrU, xrS = xrCut(vXrW, xrU);\n  if (uXMode > 0.5 && xrS > -(uXMode < 1.5 ? uXW : 0.0) * xrBayer(gl_FragCoord.xy)) discard;")
-    .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n  if (uXMode > 0.5) { float xrE = 1.0 - smoothstep(0.0, 2.5 * uXW + 0.02, -xrS); gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.45 + uXCap * 0.12, 0.7 * xrE); }");
+    .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n  if (uXMode > 0.5) { float xrE = 1.0 - smoothstep(0.0, 2.5 * uXW + 0.02, -xrS); gl_FragColor.rgb = uXMode < 1.5 ? mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.45 + uXCap * 0.12, 0.7 * xrE) : mix(gl_FragColor.rgb, uXCap * 0.8, 0.95 * xrE); }");
 }
 function xrHook(mat) {
   if (!mat || mat.userData.xr) return; mat.userData.xr = true;
@@ -62,9 +62,9 @@ const xrCapMat = new THREE.ShaderMaterial({
       float xu, s = xrCut(vW, xu); bool outer = dot(vN, cameraPosition - vW) > 0.0;
       if (uXMode < 0.5) discard;
       if (uXMode < 1.5) { if (!outer || xu > 1.0 || s > -uXW * xrBayer(gl_FragCoord.xy) || s < -0.07) discard; }   // cutaway: a ring of cut flesh round the window, on the near side
-      else { if (outer || s > 0.0 || s < -0.3) discard; }                                                            // section: the inside of the wall, where the plane opens it
+      else { if (outer || s > 0.0 || s < -0.3) discard; }   // section: the inside of the wall, where the plane opens it (round 17: the lining is faded into this same raw red at the cut, no seam, so lining + cap read as one thick wall, not two tubes)
       float fib = 0.75 + 0.25 * sin(vW.x * 90.0 + vW.y * 70.0 + vF * 6.0) * sin(vW.z * 80.0 - vW.y * 50.0);
-      vec3 c = uXCap * fib * (0.75 + 0.35 * vF);
+      vec3 c = uXCap * (uXMode < 1.5 ? fib * (0.75 + 0.35 * vF) : 0.8 + 0.2 * (fib - 0.75) + 0.08 * (vF - 0.5));   // (section: the same raw red the lining fades into at the cut, a faint fibre only)
       gl_FragColor = vec4(c, 1.0); }`,
 });
 const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => { const c = new THREE.Mesh(m.geometry, m === xrFunnel ? xrCapMat.clone() : xrCapMat);
