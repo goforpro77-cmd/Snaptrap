@@ -29,7 +29,7 @@ const PAGE = `(() => {
   // round 10: with "Walls: GPU" live, the gullet is the GPU wall read back (dbg.gpuWall.read(): its solved grid as a mesh-like object)
   const GPUW = { visible: true, parent: true, geometry: null, matrixWorld: new D.THREE.Matrix4(), updateMatrixWorld() {} };
   const gulM = () => { const G = D.gpuWall; if (G && G.GPW.live) { const r = G.read(); if (r) { GPUW.geometry = r.geometry; return GPUW; } } return D.gullet; };
-  const list = () => { const L = [['gul', gulM()], ['sto', D.stomach]]; const S = window.__sph; if (S && S.thr.collar) L.push(...['thr', 'car'].map((k) => [k, S[k].collar.bulb ? S[k].collar.bulb.mesh : S[k].collar.mesh]));   // (round 8: the bulbs where they are drawn)
+  const list = () => { const L = [['gul', gulM()], ['sto', D.stomach]]; const S = window.__sph; if (S && S.thr.collar) L.push(...['thr', 'car'].map((k) => [k, S[k].collar.ps ? S[k].collar.ps.mesh : S[k].collar.bulb ? S[k].collar.bulb.mesh : S[k].collar.mesh]));   // (round 17: the purse-string where it is drawn)   // (round 8: the bulbs where they are drawn)
     const sl = D.gut.slv && D.gut.slv.slvMesh; if (sl && sl.isMesh) L.push(['slv', sl]); const sh = D.gut.slv && D.gut.slv.slvShell; if (sh && sh.isMesh) L.push(['shl', sh]); return L; };   // (shl: the sleeve's outer side; the gullet's quads under it are degenerate, so no area: left out)
   const topo = new Map(), hist = new Map();
   function world(mesh, out) { mesh.updateMatrixWorld(true); const A = mesh.geometry.attributes.position.array, M = mesh.matrixWorld.elements; if (!out || out.length !== A.length) out = new Float32Array(A.length);

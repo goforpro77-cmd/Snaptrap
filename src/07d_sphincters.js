@@ -267,7 +267,7 @@ function sphBulbUpdate(S, C, near, lensNear, open) {
      collar's inR (the strands' anchors). ---------- */
 const SPH17 = (() => { try { return localStorage.getItem("snaptrap-sph17") !== "classic"; } catch (e) { return true; } })();
 const PS_NA = LOOK.ps1 ? 96 : 192, PS_NR = LOOK.ps1 ? 19 : 31, PS_PLEAT = 14, PS_BA = 144, PS_BY = LOOK.ps1 ? 17 : 25,
-  PS_GAP = 0.03, PS_PEEL = 0.45, PS_PAZ = 0.6, PS_MG = 0.006, PS_SOFT = 0.008, PS_AY = 0.016, PS_AR = 0.016, PS_TW = 0.22, PS_FIL = 3, PS_LET = 0.8;
+  PS_GAP = 0.03, PS_PEEL = 0.45, PS_PAZ = 0.6, PS_MG = 0.006, PS_SOFT = 0.008, PS_AY = 0.016, PS_AR = 0.016, PS_TW = 0.22, PS_FIL = 3, PS_LET = 0.8, PS_SNUG = 0.6, PS_CONC = 0.6, PS_CMAX = 0.75;
 const psSmax = (a, b) => 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + PS_SOFT * PS_SOFT));
 function psMesh(S, C) {
   const NB = PS_NA, NR = PS_NR, nv = (NB + 1) * NR, geo = new THREE.BufferGeometry(), idx = [];
@@ -276,7 +276,7 @@ function psMesh(S, C) {
   for (let a = 0; a < NB; a++) for (let k = 0; k < NR - 1; k++) { const q = a * NR + k, r = q + NR; idx.push(q, r, q + 1, q + 1, r, r + 1); }
   geo.setIndex(idx); geo.boundingSphere = new THREE.Sphere(new V(), 0.95);
   const mesh = new THREE.Mesh(geo, bulbMat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.position.copy(C.mesh.position); mesh.quaternion.copy(C.mesh.quaternion); scene.add(mesh);
-  C.ps = { mesh, map: Array.from({ length: NB + 1 }, (_, a) => S.cols(a / NB * 2 * Math.PI)), band: new Float32Array(PS_BY * PS_BA), by: new Float32Array(PS_BY), has: false, gap: new Float32Array(PS_BA + 1), grip: new Float32Array(PS_BA + 1),
+  C.ps = { mesh, map: Array.from({ length: NB + 1 }, (_, a) => S.cols(a / NB * 2 * Math.PI)), band: new Float32Array(PS_BY * PS_BA), by: new Float32Array(PS_BY), has: false, rows: Array.from({ length: PS_BY }, () => ({ H: null })), gap: new Float32Array(PS_BA + 1), grip: new Float32Array(PS_BA + 1),
     R: new Float32Array(NR), Y: new Float32Array(NR), W: new Float32Array(NR), A: new Float32Array(NR), RW: new Float32Array(NR), PH: new Float32Array(NR), lip: new Float32Array(NB + 1) };
   S.drawn = mesh; return C.ps;
 }
@@ -289,21 +289,35 @@ function psLocalCaps(P, mesh) { const n = BP.n, la = P.la && P.la.length === n *
   for (const [W, L] of [[BP.a, la], [BP.b, lb]]) for (let i = 0; i < n * 3; i += 3) { const x = W[i], y = W[i + 1], z = W[i + 2];
     L[i] = E[0] * x + E[4] * y + E[8] * z + E[12]; L[i + 1] = E[1] * x + E[5] * y + E[9] * z + E[13]; L[i + 2] = E[2] * x + E[6] * y + E[10] * z + E[14]; } }
 function psHull(S, P, j, y) {
-  const BA = PS_BA, B = P.band, o = j * BA, la = P.la, lb = P.lb, pts = P.pts || (P.pts = []); let n = 0;
+  const la = P.la, lb = P.lb, pts = P.pts || (P.pts = []), DS = P.ds || (P.ds = []); let n = 0, nd = 0;
   for (let i = 0; i < BP.n; i++) { const R = BP.r[i], q = i * 3, ay = la[q + 1], by = lb[q + 1]; if (Math.min(ay, by) - R > y || Math.max(ay, by) + R < y) continue;
     const dx = lb[q] - la[q], dy = by - ay, dz = lb[q + 2] - la[q + 2], L = Math.hypot(dx, dy, dz), ns = Math.max(1, Math.ceil(L / Math.max(0.6 * R, 0.01)));
     for (let k = 0; k <= ns; k++) { const f = k / ns, cy = ay + dy * f, h = R * R - (cy - y) * (cy - y); if (h <= 0) continue; const rr = Math.sqrt(h), cx = la[q] + dx * f, cz = la[q + 2] + dz * f;
+      if (nd * 3 >= DS.length) DS.push(0, 0, 0); DS[nd * 3] = cx; DS[nd * 3 + 1] = cz; DS[nd * 3 + 2] = rr; nd++;
       for (let e = 0; e < 10; e++) { const an = e / 10 * 2 * Math.PI; if (n >= pts.length) pts.push([0, 0]); const pt = pts[n++]; pt[0] = cx + rr * Math.cos(an); pt[1] = cz + rr * Math.sin(an); } } }
-  if (n < 3) { for (let b = 0; b < BA; b++) B[o + b] = 0; return false; }
+  if (n < 3) { P.rows[j].H = null; return false; }
   const P2 = pts.slice(0, n).sort((p, q) => p[0] - q[0] || p[1] - q[1]), cr = (O, A, Bq) => (A[0] - O[0]) * (Bq[1] - O[1]) - (A[1] - O[1]) * (Bq[0] - O[0]), lo = [], up = [];
   for (const p of P2) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
   for (let i = P2.length - 1; i >= 0; i--) { const p = P2[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
-  const H = lo.slice(0, -1).concat(up.slice(0, -1)), h = H.length;
+  const H = lo.slice(0, -1).concat(up.slice(0, -1)).map((p) => [p[0], p[1]]), h = H.length; let ar = 0, gx = 0, gz = 0;   // (copies: the points are reused by the next row)
+  for (let i = 0; i < h; i++) { const p = H[i], q = H[(i + 1) % h], c = p[0] * q[1] - q[0] * p[1]; ar += c; gx += (p[0] + q[0]) * c; gz += (p[1] + q[1]) * c; }
+  const RW_ = P.rows[j]; RW_.H = H; RW_.nd = nd; RW_.D = DS.slice(0, nd * 3); RW_.area = Math.abs(ar) / 2; RW_.cx = Math.abs(ar) > 1e-9 ? gx / (3 * ar) : 0; RW_.cz = Math.abs(ar) > 1e-9 ? gz / (3 * ar) : 0;
+  return true;
+}
+/* row j's band as radii from the rim's centre (cx, cz) (her hull's, pulled in from the ring's axis: the drawstring gathers toward her, so
+   when she hangs off the axis it still closes ROUND her instead of beside her) */
+function psRadii(P, j, cx, cz) {
+  const BA = PS_BA, B = P.band, o = j * BA, RW_ = P.rows[j]; if (!RW_.H) { for (let b = 0; b < BA; b++) B[o + b] = 0; return; }
+  const H = RW_.H.map((p) => [p[0] - cx, p[1] - cz]), h = H.length, DS = RW_.D, nd = RW_.nd;
   for (let b = 0; b < BA; b++) { const az = b / BA * 2 * Math.PI, dx = Math.cos(az), dz = Math.sin(az); let best = 0;
     for (let i = 0; i < h; i++) { const p = H[i], q = H[(i + 1) % h], ex = q[0] - p[0], ez = q[1] - p[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-12) continue;
       const s = (p[0] * ez - p[1] * ex) / den, u = (p[0] * dz - p[1] * dx) / den; if (s > 0 && u >= -1e-9 && u <= 1 + 1e-9 && s > best) best = s; }
-    B[o + b] = best; }
-  return true;
+    // her own outline on this bearing (the far side of the farthest disc the ray crosses): the band goes PS_CONC of the way from the hull
+    // into her concavities (between her legs, under an arm), so it gathers round each leg instead of bridging the gap
+    let rc = 0; for (let d = 0; d < nd; d++) { const ex = DS[d * 3] - cx, ez = DS[d * 3 + 1] - cz, rr = DS[d * 3 + 2], pr = ex * dx + ez * dz, pp = ex * dz - ez * dx; if (pr <= 0 || Math.abs(pp) >= rr) continue; const e = pr + Math.sqrt(rr * rr - pp * pp); if (e > rc) rc = e; }
+    B[o + b] = best > 0 ? Math.max(rc, best - PS_CONC * (best - rc)) : 0; }
+  // no notch where a bearing just misses a leg: 'no lower than the mean of its neighbours', round the ring (it only moves out: still clear of her)
+  for (let it = 0; it < 4; it++) for (let b = 0; b < BA; b++) { const v = B[o + b]; if (v <= 0) continue; const l = B[o + (b + BA - 1) % BA], r = B[o + (b + 1) % BA]; if (l > 0 && r > 0) { const m = 0.5 * (l + r); if (m > v) B[o + b] = m; } }
 }
 function psBandAt(P, az, y) { if (!P.has) return 0; const BY = PS_BY, BA = PS_BA, Y = P.by; if (y < Y[0] || y > Y[BY - 1]) return 0;
   const u = (((az / (2 * Math.PI)) % 1) + 1) % 1 * BA, a0 = Math.floor(u) % BA, a1 = (a0 + 1) % BA, fa = u - Math.floor(u), v = (y - Y[0]) / ((Y[BY - 1] - Y[0]) || 1e-6) * (BY - 1), k0 = Math.min(BY - 2, Math.floor(v)), fk = v - k0, B = P.band;
@@ -313,38 +327,58 @@ function psBandAt(P, az, y) { if (!P.has) return 0; const BY = PS_BY, BA = PS_BA
   let sw = 0, sb = 0; if (b00 > 0) { sw += w00; sb += w00 * b00; } if (b01 > 0) { sw += w01; sb += w01 * b01; } if (b10 > 0) { sw += w10; sb += w10 * b10; } if (b11 > 0) { sw += w11; sb += w11 * b11; }
   return sw > 1e-6 ? sb / sw : 0; }
 /* the grip at t, 0..1 (pure): the ring has her (chewEnv), harder on each bite */
-function psGrip(k, t) { if (escapeAt !== null) return 0; const e = chewEnv(k, t); return e <= 0 ? 0 : e * (0.55 + 0.45 * sm(0.25, 0.85, chewAt(k, t) / Math.max(e, 1e-3))); }
+function psGrip(k, t) { if (escapeAt !== null) return 0; const e = chewEnv(k, t), bite = e <= 0 ? 0 : e * (0.55 + 0.45 * sm(0.25, 0.85, chewAt(k, t) / Math.max(e, 1e-3)));
+  // and snug on her the whole time she is in it (the gap at most 0.4 PS_GAP): a wrap that wavered round the 4 cm line between the bites read as pops
+  const base = PS_SNUG * (k === "thr" ? sm(T_GULP, T_GULP + 0.4, t) * (1 - sm(THR_MK[THR_MK.length - 2] - 0.1, THR_MK[THR_MK.length - 2] + 0.3, t)) : sm(T_CARDIA, T_CARDIA + 0.4, t) * (1 - sm(T_FALL - 0.3, T_FALL, t)));
+  return Math.max(bite, base); }
 function psUpdate(S, C, near, lensNear, open) {
   const P = C.ps || psMesh(S, C), mesh = P.mesh, g = S.ring; mesh.position.copy(C.mesh.position); mesh.quaternion.copy(C.mesh.quaternion); C.mesh.visible = false; mesh.visible = g.visible; if (!g.visible) return;
   mesh.updateMatrixWorld(); const M = mesh.matrixWorld.elements, NA = C.NA, NB = PS_NA, NR = PS_NR, y0 = S.y0, yT = C.yT, yB = C.yB, t = CW.t, k = CW.k, TW = 2 * Math.PI, lens = cam.position;
   P.has = false; if (near) { psLocalCaps(P, mesh); for (let j = 0; j < PS_BY; j++) { const y = yB + (yT - yB) * j / (PS_BY - 1); P.by[j] = y; if (psHull(S, P, j, y)) P.has = true; } }
+  // the rim's centre at each band row: her hull's centroid there (weighted in by its area as she comes into the ring, at most PS_CMAX of the
+  // wall's radius off the axis), smoothed across the rows; between rows it is interpolated
+  const CX = P.ccx || (P.ccx = new Float32Array(PS_BY)), CZ = P.ccz || (P.ccz = new Float32Array(PS_BY)), TX = P.tcx || (P.tcx = new Float32Array(PS_BY)), TZ = P.tcz || (P.tcz = new Float32Array(PS_BY));
+  CX.fill(0); CZ.fill(0);
+  if (P.has) { for (let j = 0; j < PS_BY; j++) { const rw = P.rows[j]; if (!rw.H) continue; const w = sm(0.003, 0.03, rw.area); let x = rw.cx * w, z = rw.cz * w; const l = Math.hypot(x, z), lim = PS_CMAX * sphWallR(S, Math.atan2(z, x), P.by[j]); if (l > lim) { x *= lim / l; z *= lim / l; } CX[j] = x; CZ[j] = z; }
+    for (let it = 0; it < 3; it++) { for (let j = 0; j < PS_BY; j++) { const a0 = Math.max(0, j - 1), a1 = Math.min(PS_BY - 1, j + 1); TX[j] = 0.25 * CX[a0] + 0.5 * CX[j] + 0.25 * CX[a1]; TZ[j] = 0.25 * CZ[a0] + 0.5 * CZ[j] + 0.25 * CZ[a1]; } CX.set(TX); CZ.set(TZ); }
+    for (let j = 0; j < PS_BY; j++) psRadii(P, j, CX[j], CZ[j]); }
+  const cAt = (y, out) => { if (!P.has) { out[0] = out[1] = 0; return; } const v = clamp((y - P.by[0]) / ((P.by[PS_BY - 1] - P.by[0]) || 1e-6), 0, 1) * (PS_BY - 1), j0 = Math.min(PS_BY - 2, Math.floor(v)), f = v - j0; out[0] = lerp(CX[j0], CX[j0 + 1], f); out[1] = lerp(CZ[j0], CZ[j0 + 1], f); };
+  const CQ = P.cq || (P.cq = new Float32Array(PS_NR * 2)), _c = [0, 0];
+  const rayW = (cx, cz, dx, dz, rw) => { const pr = cx * dx + cz * dz; return -pr + Math.sqrt(Math.max(0, pr * pr - cx * cx - cz * cz + rw * rw)); };   // (from a centre along a bearing to the wall at radius rw round the axis)
   for (let b = 0; b <= PS_BA; b++) { const az = b / PS_BA * TW, d = Math.abs(((az - PS_PAZ) % TW + 3 * Math.PI) % TW - Math.PI); const gr = psGrip(k, t - PS_PEEL * d / Math.PI); P.grip[b] = gr; P.gap[b] = PS_GAP * (1 - gr); }
   const gapAt = (az) => { const u = (((az / TW) % 1) + 1) % 1 * PS_BA, a0 = Math.floor(u); return lerp(P.gap[a0], P.gap[a0 + 1], u - a0); }, gripAt = (az) => { const u = (((az / TW) % 1) + 1) % 1 * PS_BA, a0 = Math.floor(u); return lerp(P.grip[a0], P.grip[a0 + 1], u - a0); };
   const tw = PS_TW * CW.ce * Math.sin(1.1 * pumpX(t)), geo = mesh.geometry, Q = geo.attributes.position.array, COLr = geo.attributes.color.array, UV = geo.attributes.uv.array;
   const R = P.R, Y = P.Y, W = P.W, A = P.A, RWk = P.RW, PH = P.PH;
   for (let a = 0; a <= NB; a++) {
-    const az0 = a / NB * TW, uc = a / NB * NA, c0 = Math.min(NA - 1, Math.floor(uc)), fc = uc - c0, inR = lerp(lerp(C.raw[c0], C.raw[c0 + 1], fc), 0.01, sm(0, 0.5, gripAt(az0))), hv = lerp(C.hv[c0], C.hv[c0 + 1], fc), Mc = P.map[a];
-    const wR = (y) => lerp(S.colR(Mc[0], y), S.colR(Mc[1], y), Mc[2]), rP = wR(y0), gat = clamp(1 - inR / (0.8 * rP), 0, 1), gp = gapAt(az0);
+    const az0 = a / NB * TW, dx0 = Math.cos(az0), dz0 = Math.sin(az0); cAt(y0, _c); const cx = _c[0], cz = _c[1], cc2 = cx * cx + cz * cz, th = cc2 > 0 ? Math.atan2(cz + dz0 * 0.3, cx + dx0 * 0.3) : az0, Mc = cc2 > 0 ? S.cols(th) : P.map[a];   // (the wall column this bearing from the centre reaches)
+    const ua = (((th / TW) % 1) + 1) % 1 * NA, c0 = Math.min(NA - 1, Math.floor(ua)), fc = ua - c0, inR = lerp(lerp(C.raw[c0], C.raw[c0 + 1], fc), 0.01, sm(0, 0.5, gripAt(az0))), hv = lerp(C.hv[c0], C.hv[c0 + 1], fc);
+    const wR = (y) => { cAt(y, _c); return rayW(_c[0], _c[1], dx0, dz0, lerp(S.colR(Mc[0], y), S.colR(Mc[1], y), Mc[2])); }, rP = wR(y0), gat = clamp(1 - inR / (0.8 * rP), 0, 1), gp = gapAt(az0);
     const hT = hv + COL_FIL, hB = Math.max(0.01, Math.min(hv + COL_FIL, y0 - yB));
     for (let q = 0; q < NR; q++) { const s = 1 - 2 * q / (NR - 1), as = Math.abs(s), sg = s >= 0 ? 1 : -1;
       const ph = PS_PLEAT * (az0 - 0.9 * tw * (1 - as) * sg), w = Math.pow(Math.sin(Math.PI * Math.min(1, as * 1.1)), 2);
       let y = clamp((s > 0 ? y0 + (yT - y0) * s : y0 + (y0 - yB) * s) + CW.dy * Math.pow(Math.max(0, 1 - s * s), 0.75), yB + 0.004, yT - 0.004);
       const qy = Math.min(1, y >= y0 ? (y - y0) / hT : (y0 - y) / hB), cb = Math.pow(1 - qy * qy, 1.5), rw = (q === 0 ? wR(yT) : q === NR - 1 ? wR(yB) : wR(y)) + COL_EMB;
-      y += gat * PS_AY * Math.sin(ph) * w * sg; Y[q] = y; W[q] = cb; RWk[q] = rw; PH[q] = ph; A[q] = az0 + tw * Math.pow(1 - as, 1.5);
+      y += gat * PS_AY * Math.sin(ph) * w * sg; Y[q] = y; cAt(y, _c); CQ[q * 2] = _c[0]; CQ[q * 2 + 1] = _c[1]; W[q] = cb; RWk[q] = rw; PH[q] = ph; A[q] = az0 + tw * Math.pow(1 - as, 1.5);
       R[q] = q === 0 || q === NR - 1 ? rw : rw - (rw - Math.min(inR, rw)) * cb - gat * PS_AR * Math.cos(ph) * w * cb; }
     if (P.has) { let d = 0;                                                   // let the rim out onto her as one piece, then lay each row on her
       for (let q = 0; q < NR; q++) { if (W[q] < PS_LET) continue; const b = psBandAt(P, A[q], Y[q]); if (b > 0) d = Math.max(d, (b + PS_MG + gp - R[q]) / W[q]); }
       for (let q = 1; q < NR - 1; q++) { let r = R[q] + d * W[q]; const b = psBandAt(P, A[q], Y[q]); if (b > 0) { r = psSmax(r, b + PS_MG + gp); R[q] = Math.min(r, Math.max(RWk[q], b + PS_MG)); } else R[q] = Math.min(r, RWk[q]); }   // (where she presses the tube's wall out past its own radius, the rim stays on her, not inside her)
       if (d > 0) for (let it = 0; it < PS_FIL; it++) { let pv = R[0]; for (let q = 1; q < NR - 1; q++) { const m = 0.5 * (pv + R[q + 1]); pv = R[q]; if (m > R[q]) R[q] = Math.min(m, RWk[q]); } } }
     let lip = 1e9;
+    if (near) { const bx = BP.box; let Lx = 0, Ly = 0, Lz = 0, Ld = -1e9;   // the last guard: every row checked against her proxy itself and walked out along its bearing until clear (the band is
+      for (let q = 1; q < NR - 1; q++) { const ca = Math.cos(A[q]), sa = Math.sin(A[q]), y = Y[q];   //  a sampled hull: where she is slanted through the ring, or thin limbs, it can miss her by cm)
+        for (let it = 0; it < 14; it++) { const x = CQ[q * 2] + ca * R[q], z = CQ[q * 2 + 1] + sa * R[q], px = M[0] * x + M[4] * y + M[8] * z + M[12], py = M[1] * x + M[5] * y + M[9] * z + M[13], pz = M[2] * x + M[6] * y + M[10] * z + M[14];
+          if (px < bx[0] - 0.02 || px > bx[3] + 0.02 || py < bx[1] - 0.02 || py > bx[4] + 0.02 || pz < bx[2] - 0.02 || pz > bx[5] + 0.02) break;
+          if (Ld - Math.hypot(px - Lx, py - Ly, pz - Lz) >= PS_MG) break;
+          const d = bodySD(px, py, pz); Lx = px; Ly = py; Lz = pz; Ld = d; if (d >= 0.5 * PS_MG) break; R[q] += Math.max(PS_MG - d, 0.003); } } }
     for (let q = 0; q < NR; q++) { let r = Math.max(R[q], 0.0015); const ca = Math.cos(A[q]), sa = Math.sin(A[q]), y = Y[q];
-      if (lensNear) { const x = ca * r, z = sa * r, px = M[0] * x + M[4] * y + M[8] * z + M[12], py = M[1] * x + M[5] * y + M[9] * z + M[13], pz = M[2] * x + M[6] * y + M[10] * z + M[14];
+      if (lensNear) { const x = CQ[q * 2] + ca * r, z = CQ[q * 2 + 1] + sa * r, px = M[0] * x + M[4] * y + M[8] * z + M[12], py = M[1] * x + M[5] * y + M[9] * z + M[13], pz = M[2] * x + M[6] * y + M[10] * z + M[14];
         if (Math.hypot(px - lens.x, py - lens.y, pz - lens.z) < LOBE_LENS) r = RWk[q]; }
       if (r < lip) lip = r;
-      const v = a * NR + q, o = v * 3; Q[o] = ca * r; Q[o + 1] = y; Q[o + 2] = sa * r;
+      const v = a * NR + q, o = v * 3; Q[o] = CQ[q * 2] + ca * r; Q[o + 1] = y; Q[o + 2] = CQ[q * 2 + 1] + sa * r;
       const fold = 0.5 + 0.5 * Math.cos(PH[q]) * gat * W[q], sh = 0.55 + 0.45 * fold * (0.75 + 0.25 * W[q]), sgc = 0.85 * sh + 0.15 * sh * sh; COLr[o] = sh; COLr[o + 1] = sgc; COLr[o + 2] = sgc;   // (pleat valleys dark)
       UV[v * 2] = (Q[o] + 0.35 * y) * BLB_TU; UV[v * 2 + 1] = (Q[o + 2] - 0.35 * y) * BLB_TV; }
-    P.lip[a] = lip;
+    P.lip[a] = Math.hypot(cx + dx0 * lip, cz + dz0 * lip);
   }
   for (let c = 0; c <= NA; c++) C.inR[c] = P.lip[Math.round(c / NA * NB)];   // (the strands hang from the lip as drawn)
   if (!P.nsign) { geo.computeVertexNormals(); const N0 = Float32Array.from(geo.attributes.normal.array); sbGridNormals(Q, geo.attributes.normal.array, NR, NB + 1, 1, NR, 1);
