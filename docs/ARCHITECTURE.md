@@ -1769,7 +1769,7 @@ classic" (made by 16d next to "Cut"; a reload). `tools/shoot.js --ls snaptrap-bo
 - **Face** (11c `herFaceBold`): fear and effort channels pushed 1.35x from `F_BASE` inside the gut (eased in through the swallow, out at the
   black); gaze and pupils untouched. Applied before `__face.force`.
 ## Round 16 (session "b16s"): the bold stomach, 51-70 s (12c motion, 12d2_bold_sto.js look)
-**Toggle** `BOLD_STO` (defined at the top of 12c; localStorage `snaptrap-bold-sto` = `bold`, the default, | `classic` (v38.2 exactly: 12c's
+**Toggle** `BOLD_STO` (defined in 10b, which reads it first; localStorage `snaptrap-bold-sto` = `bold`, the default, | `classic` (v38.2 exactly: 12c's
 constants and drive are as before, 12d2 patches nothing and `boldStoFrame` returns at once); page button "Stomach look", a reload). Tools take
 env `SNAPTRAP_BOLDSTO` (seek_test, clip_check, gut_check, cam_lens, flash_check, xray_live_check, frame_profile, motion_sheets). Debug: `window.__bsu` (the uniforms).
 * **Tentacles (12c).** Thicker (`r0` x1.3; W, the waist, x1.1: thicker it crossed the lens's line to her face at 64.9), slower and heavier
@@ -1863,3 +1863,19 @@ Classic is v38.2 exactly (her hips and the directed lens compared every 0.1 s ov
     10_pose's slamSt/chokeSt. A ring's peak also wraps further round her (`ewR`, dropT x(1-0.65 gq)).
   * tools: contact_check reports the wrap under a ring's peak (12a5 squeeze > 0.6, via `window.__gulw`) and wrap jumps per step;
     contact_check and wave_check take env SNAPTRAP_BOLDGUL.
+* **Tentacle physics (12c, bold only; analysis and before/after numbers in `docs/analysis/r16_sto_tentacles.md`).**
+  - *Mass:* the tip is on a spring (`tipW` x0.3) instead of placed, damping 0.93 per 120 Hz step (was 0.86), so it carries momentum,
+    overshoots and settles. The wind-up draws back further (toward the root 0.4, off the wall 0.15, up 0.13) before the strike. `D.K`
+    (tnDrive) is a displacement along the span toward her, fed to the rope a little per step (`D.dK`, in tnStep, a half-sine along the
+    free span): a follow-through as each coil takes hold, and a haul at each of her heaves (`STO_HEAVES` / `STO_UHEAVES`) that the rope
+    and the root pull back. `TN_IT` 8 (was 5); her and the lens are pushed out at iteration `TN_ITC` (5), the wall clamped last (7), so
+    each step ends near rest length. The rest scale eases (80 ms) instead of being re-set each frame.
+  - *Grip:* the coil is laid in the limb bone's own frame (`follow` 0, a fixed start angle 1.25 rad: the tangent toward a moving root
+    turned the whole coil round her limb), tighter (`loose` 0.025) and cinched in 0.36 s. What else of her lies past the limb (the other
+    shin, a hand) is taken in by degrees (`tnSoftExit`: weighted by how deep the ray runs in each capsule and fading past the coil's
+    reach); one-ray dents are filled. Her limb is jerked toward the root at each take (10b `tnYank`, `STO_YANK` 0.085 m, then held at 45%),
+    wrists and ankles only, inside `tnPull` / `tnFoot`.
+  - *Contact:* `tnRingsThin` (after `tnRingsApart`): where two tentacles' drawn rings still overlap, both are thinned to meet (radii only,
+    never a move). The guard keeps bold rings `TN_WM` 7 mm further off the wall (its fast wall field and the wall's triangles disagree in folds).
+  - Classic is bit-identical to v38.2 (tent_check over 52.3-52.8 matches base exactly; every change is behind `BOLD_STO`).
+
