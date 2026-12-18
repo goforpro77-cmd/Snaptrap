@@ -155,3 +155,40 @@ xray_live_check no errors (both sets). frame_profile 50-70 p50 13.5 ms vs 12.8 c
 
 Sheets (30 fps, directed, `--nobark on`, half size): `docs/sheets/r16s/physics/r2_before_classic_directed_52-60.jpg`, `..._60-68.jpg`,
 `r2_after_bold_directed_52-60.jpg`, `..._60-68.jpg`.
+
+## Round 3: the acid's colour, the close-up blobs, the overhead section
+
+On the v39.0 dev head with round 2 (785e6fc) merged.
+
+**Acid (12d2, bold).** Bile, not lime: deep 0x060502 (olive-brown), glow (0.44, 0.38, 0.05) (bile yellow-olive, was (0.42, 0.56, 0.07)),
+foam 0x2a2410, the folds over it (0.15, 0.13, 0.02). The collar glow is at 0.6 (was 0.85). It is semi-opaque: alpha 0.9 head-on to 0.99
+at grazing (was 0.985-0.995), so what is under it shows, darkened. A depth falloff on everything under the surface (`BS_HAZE`): just under it
+the wall is still there, tinted olive (x(0.3, 0.27, 0.1)), and by ~0.3 m down it is lost in the bile (1 - exp(-9 depth)). Under the surface
+("Under") the pool's underside stays near-black murk, so it does not wash the frame. Pixel check at 65.7: the open acid (27, 25, 8) to
+(16, 18, 12) olive-brown; only the collar where she breaks the surface is lit.
+
+**"ACT I" card.** In the film the card shows only for 1.4 s after each chapter start (0, T_BURST, T_EDGE, T_IN; "LATER" at 70.45), so never
+in 51-70 in playback. Seeking from the title straight to 60.5 (`setT`, the chapter buttons) clears it on the first drawn frame: screenshots
+0-450 ms after such a seek show no card, in v39.0 and in this build. The sheet tool was the only place it showed (it stepped the scene without
+the page's frame loop running for a while); fixed in round 2 (motion_sheets waits 700 ms).
+
+**Close-up blobs (14_camera, bold only).** Raycasts from the lens: at 52.47-53.17 ("Pounding (her face)") and 59.0-59.23 ("The ring hits
+(her face)") the big rounded shape was **her own near shoulder**, 0.16-0.24 m off the lens. cam_lens missed it because it measures the lens
+against her body proxy (0.14 m and 0.11 m, above its 0.1 m flag), not against what is drawn. Fixes:
+- `STO_CLR` 0.36 m: "Pounding" and "The surface closes (from above)" use `stoCamClr` (`bodyPushOut` 0.36 m, then `gutSafe`); the ring-hit
+  lens pushes out 0.36 m (was 0.25).
+- The ring-hit lens was then still thrown 0.2 m onto her shoulder by the grab push-in at 58.9-59.2: `grabPush` ran `gutSafe` on it, and
+  `gutSafe`'s clenched ellipsoid pulls in a lens that the ring-hit shot keeps outside it on purpose (the drawn wall gives way round it).
+  In bold, a stomach lens that was outside gutSafe before the push now keeps to `stoInside` and its own clearance instead.
+- tools/cam_lens.js: a `fill` measure: the share of a 9x5 ray grid that hits her drawn mesh within `--filld` (0.3 m), computed when the lens
+  is within 0.5 m of her proxy; flagged over `--fill` (0.2). On v39.0 it flags Pounding 52.40 (0.24), the ring hit 59.00-59.20 (0.42-0.51)
+  and "The surface closes" 64.85-65.05 (0.24-0.62). On this build: 0 (max 0.20, "Die, just die" at 54.95, at the limit).
+- At 59.1 her near shoulder is now 0.37 m off, in a head-and-shoulders frame (the shot's intent).
+
+**The 62.35-63.9 section ("The acid rises (cross-section)", bold).** The lens is 1.7 m off the chamber's middle (was 2.2), lower (0.12, was 0.25)
+and aimed between her hips and her head (was 75% of the way to her hips). The cut chamber, the acid and her fill the frame instead of a small
+bag in the black earth. Her head stays in frame (head > 1: 0 frames; at 1.5 m it left the frame for 7).
+
+**B wall step at 63.7:** gone since round 2 (detailed tentacles vs wall 0 steps).
+
+Classic (`snaptrap-bold-sto=classic`) is unchanged: every camera and look change is behind `BOLD_STO`.
