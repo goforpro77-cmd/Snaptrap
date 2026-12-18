@@ -10,6 +10,10 @@
      wall    the deepest any ring (not the root's) goes through the stomach wall (window.__tent.wallGap - r)
      other   the nearest two different tentacles' skins come (distance - r1 - r2; negative = through each other)
      lens    the nearest any skin comes to the lens (m)
+     strain  (round 16) the rope's segments off her (both ends free): |length / rest - 1| max (the solver's stretch error), and
+             'rub': the free span's drawn length over its natural length (rest0: how far it is stretched / shrunk as a whole: rubber)
+     slide   (round 16) the wound points' motion in the limb's own bone frame, frame to frame (mm per frame: a coil sliding on her limb)
+     wander  (round 16) an idle tentacle's tip path (m/s) while it holds nothing and strikes at nothing
      hover   frames a tentacle that holds nothing and is not striking (idle: D.tipW <= 0.08, no limb) lingers within 0.15 m of her
    The feelers (--win surface): rope points of each vine (window.__anim.ropes): acc / jerk / kap, the deepest point into her proxy, and
    the straightness of the free span (window.__anim.ropesFree: chord / arc, 1 = a straight rod; frames over 0.98 counted).
@@ -20,7 +24,7 @@ const path = require('path'), fs = require('fs');
 const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, fps: '60', speed: '1', win: 'stomach', cam: 'cine', json: null, top: '12', pre: '1.0' };
 const flags = {}; for (let i = 0; i < a.length; i++) { if (a[i] === '--rows') flags.rows = true; else opt[a[i].replace(/^--/, '')] = a[++i]; }
 const PAGE = `(() => {
-  const D = window.__st.dbg, sd = D.bodySD; let prev = new Map();
+  const D = window.__st.dbg, sd = D.bodySD, R = D.R; let prev = new Map(), prevL = new Map(), prevTip = new Map(); const curL = new Map(), curTip = new Map();
   function at(dtd) {
     const r = { t: +window.__st.t.toFixed(4), T: {}, V: null }, TE = window.__tent, cam = D.cam.position;
     D.updateBodyProxy();
@@ -48,6 +52,21 @@ const PAGE = `(() => {
           const la = Math.hypot(ax, ay, az), lb = Math.hypot(bx, by, bz); if (la < 0.004 || lb < 0.004) continue; const c = Math.max(-1, Math.min(1, (ax * bx + ay * by + az * bz) / (la * lb)));
           kap = Math.max(kap, Math.acos(c) * 180 / Math.PI); }
         A.sort((x, y) => x - y); AF.sort((x, y) => x - y); o.accF = AF.length ? AF[AF.length - 1] : null; o.acc = A.length ? [A[Math.floor(A.length * 0.95)], A[A.length - 1]] : null; o.jerk = pr && pr.acc ? J : null; o.kap = kap;
+        { // round 16: strain, rubber, slide, wander
+          const P = T.p, n0 = T.n; let st = 0, arc = 0, nat = 0; const kc = T.kc;
+          for (let k = 3; k < n0 - 1; k++) { if (kc >= 0 && T.D.cut && k >= kc) break; if (T.pin[k] >= 1 || T.pin[k + 1] >= 1) continue; const q = k * 3, L = Math.hypot(P[q + 3] - P[q], P[q + 4] - P[q + 1], P[q + 5] - P[q + 2]);
+            st = Math.max(st, Math.abs(L / T.rest[k] - 1)); arc += L; nat += T.rest0[k]; }
+          o.strain = st; o.rub = nat > 0.05 ? arc / nat : null;
+          const LB = { wristR: R.armR.el, wristL: R.armL.el, ankleR: R.legR.kn, ankleL: R.legL.kn, waist: R.spine }[T.D.limb || ''];
+          let loc = null, sl = null;
+          if (LB && T.D.W > 0.97) { const inv = new D.THREE.Matrix4().copy(LB.matrixWorld).invert(), v = new D.THREE.Vector3(); loc = [];
+            for (let k = 0; k < n0; k++) if (T.pin[k] >= 1) { v.set(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]).applyMatrix4(inv); loc.push(k, v.x, v.y, v.z); }
+            const pl = prevL.get(T.key); if (pl && pl.limb === T.D.limb) { let m = 0, c = 0, sum = 0; const M = new Map(); for (let i = 0; i < pl.loc.length; i += 4) M.set(pl.loc[i], i);
+              for (let i = 0; i < loc.length; i += 4) { const j = M.get(loc[i]); if (j === undefined) continue; const d = Math.hypot(loc[i + 1] - pl.loc[j + 1], loc[i + 2] - pl.loc[j + 2], loc[i + 3] - pl.loc[j + 3]); m = Math.max(m, d); sum += d; c++; }
+              if (c) sl = [sum / c, m]; } }
+          curL.set(T.key, loc ? { limb: T.D.limb, loc } : null); o.slide = sl;
+          const tip = (T.D.cut ? T.kc : n0 - 1) * 3, pt = prevTip.get(T.key); const idle = !T.D.limb && (T.D.tipW || 0) <= 0.08;
+          o.wander = idle && pt ? Math.hypot(P[tip] - pt[0], P[tip + 1] - pt[1], P[tip + 2] - pt[2]) / dtd : null; curTip.set(T.key, [P[tip], P[tip + 1], P[tip + 2]]); }
         o.hov = !T.D.limb && (T.D.tipW || 0) <= 0.08 && free < 0.15 ? free : null;
         cur.set(T.key, { n, p: C, p2: pr && pr.n === n ? pr.p : null, acc: pr && pr.n === n && pr.p2 ? Acc : null });
         live.push([T.key, C, Rr, n]); r.T[T.key] = o; }
@@ -73,9 +92,9 @@ const PAGE = `(() => {
           const q = (nf - 1) * 3; str = arc > 1e-4 ? Math.hypot(C[q] - C[0], C[q + 1] - C[1], C[q + 2] - C[2]) / arc : null; } }   // (round 12: straightness of the free span, chord / arc: 1 = a straight rod)
         A.sort((x, y) => x - y); r.V.push({ k: key, acc: A.length ? [A[Math.floor(A.length * 0.95)], A[A.length - 1]] : null, jerk: pr && pr.acc ? J : null, kap, her, str });
         cur.set(key, { n, p: C, p2: pr ? pr.p : null, acc: pr && pr.p2 ? Acc : null }); }); }
-    prev = cur; return r;
+    prev = cur; prevL = new Map(curL); curL.clear(); prevTip = new Map(curTip); curTip.clear(); return r;
   }
-  window.__tc = { at, reset() { prev = new Map(); } };
+  window.__tc = { at, reset() { prev = new Map(); prevL = new Map(); prevTip = new Map(); } };
 })();`;
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -83,6 +102,7 @@ const PAGE = `(() => {
   await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: path.join(__dirname, 'vendor/three-r128.min.js'), contentType: 'text/javascript' }));
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
   if (process.env.SNAPTRAP_GUTCUT) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-gutcut', m); } catch (e) {} }, process.env.SNAPTRAP_GUTCUT);   // (env SNAPTRAP_GUTCUT=tight|classic|longtake|handheld: round 15, 14_camera)
+  if (process.env.SNAPTRAP_BOLDSTO) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-bold-sto', m); } catch (e) {} }, process.env.SNAPTRAP_BOLDSTO);   // (env SNAPTRAP_BOLDSTO=bold|classic: round 16)
   if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
   if (opt.sleeve) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-sleeve', m); } catch (e) {} }, opt.sleeve);   // (--sleeve on|off: the gullet's contact sleeve, 12a1)
   const errs = []; p.on('pageerror', (e) => errs.push('pageerror: ' + String(e.stack || e).slice(0, 800))); p.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 300)); });
@@ -115,6 +135,11 @@ const PAGE = `(() => {
       const her = Math.min(...R.map((o) => o.her)), wall = Math.min(...R.map((o) => o.wall)), oth = Math.min(...R.map((o) => o.other ?? 9)), lens = Math.min(...R.map((o) => o.lens));
       console.log(`  ${k.padEnd(8)}  ${String(R.length).padStart(6)}  ${f(pct(ap, 0.95)).padStart(6)}/${f(pct(am, 0.95))}/${f(pct(am, 1))}`.padEnd(60) + `${f(pct(jm, 0.95), 0)}/${f(pct(jm, 1), 0)}`.padEnd(20) + `${f(pct(km, 0.95))}/${f(pct(km, 1))}`.padEnd(18) +
         `${mm(her)} (${R.filter((o) => o.her < -0.002).length})`.padEnd(23) + `${mm(wall)} (${R.filter((o) => o.wall < -0.002).length})`.padEnd(24) + `${oth < 9 ? mm(oth) : '-'} (${R.filter((o) => (o.other ?? 9) < 0).length})`.padEnd(22) + `${mm(lens)}`.padEnd(14) + `${mm(cm)}/${mm(cx)}`.padEnd(24) + R.filter((o) => o.hov !== null).length); }
+    { console.log('  round 16 metrics  tentacle: strain max %  (p99) | rubber (drawn/natural free length) min..max, p95 |dr|/frame | slide mean/p95/max mm per frame | wander p95/max m/s');
+      for (const k of keys) { const R = rows.filter((r) => r.T[k]).map((r) => r.T[k]); const sv = R.map((o) => o.strain), rb = R.map((o) => o.rub).filter((x) => x !== null);
+        const drb = []; for (let i = 1; i < R.length; i++) if (R[i].rub !== null && R[i - 1].rub !== null) drb.push(Math.abs(R[i].rub - R[i - 1].rub));
+        const sl = R.filter((o) => o.slide).map((o) => o.slide), wd = R.map((o) => o.wander);
+        console.log(`    ${k.padEnd(4)} ${f(100 * pct(sv, 1), 1)}% (${f(100 * pct(sv, 0.99), 1)}) | ${rb.length ? f(Math.min(...rb), 2) + '..' + f(Math.max(...rb), 2) : '-'}, ${f(pct(drb, 0.95), 3)} | ${sl.length ? f(1000 * sl.reduce((a, x) => a + x[0], 0) / sl.length, 2) + '/' + f(1000 * pct(sl.map((x) => x[1]), 0.95), 1) + '/' + f(1000 * pct(sl.map((x) => x[1]), 1), 1) : '-'} | ${f(pct(wd, 0.95), 2)}/${f(pct(wd, 1), 2)}`); } }
     { const af = rows.flatMap((r) => Object.values(r.T).map((o) => o.accF)); console.log(`  FREE SPAN (rings >= 4 from any coil ring, off the root): per-frame max acc p50 ${f(pct(af, 0.5))} p95 ${f(pct(af, 0.95))} p99 ${f(pct(af, 0.99))} max ${f(pct(af, 1))} m/s2;  per tentacle p95/max: ` + keys.map((k) => { const a2 = rows.filter((r) => r.T[k]).map((r) => r.T[k].accF); return `${k} ${f(pct(a2, 0.95), 0)}/${f(pct(a2, 1), 0)}`; }).join(', ')); }
     console.log(`  ALL: acc (per-frame max) p50 ${f(pct(all.acc, 0.5))} p95 ${f(pct(all.acc, 0.95))} p99 ${f(pct(all.acc, 0.99))} max ${f(pct(all.acc, 1))} m/s2; jerk p95 ${f(pct(all.jerk, 0.95), 0)} max ${f(pct(all.jerk, 1), 0)}; bend deg p95 ${f(pct(all.kap, 0.95))} max ${f(pct(all.kap, 1))}`);
     { const ot = rows.filter((r) => r.oth && r.oth[1] < 0).sort((x, y) => x.oth[1] - y.oth[1]).slice(0, +opt.top); if (ot.length) console.log('  worst overlaps: ' + ot.map((r) => `${r.t.toFixed(2)} ${r.oth[0]} ${mm(r.oth[1])} (${r.oth[2]})`).join(', ')); }
