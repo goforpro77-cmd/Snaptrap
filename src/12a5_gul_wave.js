@@ -32,7 +32,8 @@ const _gw = { t: null, rings: Array.from({ length: GULW_MAXR }, () => ({ m: 0, w
 const gwM = (t) => typeof herMBase === "function" ? herMBase(t) : herM(t);
 /* the shove (T_SHOVE: 0.9 m in one heave, the pumps off) and the slip (T_SLIP) are single moves: each gets its own ring [on her hips at, strength] */
 const GULW_XR = [[T_SHOVE + 0.45, 0.95], [T_SLIP + 0.2, 0.8]];
-const gulwOn = (t) => pumpOn(t) * sm(T_GULP + 0.35, T_GULP + 0.75, t);
+const gulwOn = (t) => (BOLD_GUL ? gwOnW(t) : pumpOn(t)) * sm(T_GULP + 0.35, T_GULP + 0.75, t);
+function gwOnW(t) { let a = 0; for (let k = -3; k <= 3; k++) a += pumpOn(t + k * 0.07) * (4 - Math.abs(k)); return a / 16; }   // (round 16, b16g: the rings come back after the choke over ~0.7 s, not 0.25: the wrap jumped 29 points in 0.05 s at 42.05)
 /* one ring's squeeze along the tube: a flat top a third of its half-width, a smootherstep shoulder over the rest; the leading side (down the
    tube) a little longer than the trailing (the muscle ahead of it is already gathering) */
 const gulwProf = (m, g) => { const d = m - g.m, a = Math.abs(d) / (g.width * (d > 0 ? 1.15 : 0.9)); return a <= 0.33 ? 1 : a >= 1 ? 0 : 1 - sst((a - 0.33) / 0.67); };
@@ -47,13 +48,13 @@ function gulWave(t) {
   if (_gw.t === t) return GULW_OUT; _gw.t = t;
   const O = GULW_OUT, L = O.rings; L.length = 0; O.slack = 0;
   if (!GULWAVE) return O;
-  if (t < T_GULP + 0.3 || t > T_FALL) return O; const on = gulwOn(t) * (1 - slamSt(t));   // (the slam is its own crush: the rings give way to it)
+  if (t < T_GULP + 0.3 || t > T_FALL) return O; const on = gulwOn(t) * (1 - gulSlamW(t));   // (the slam is its own crush: the rings give way to it)
   const M = PUMP_MARKS, i0 = pumpI(t);
   // a ring on every other pump (the even marks): on her hips through the pump's surge; ~1.5 s apart, so the wall goes slack between them
   if (on > 0) for (let i = Math.max(0, (i0 - 6) & ~1); i <= Math.min(M.length - 1, i0 + 4); i += 2) {
     const P = i + 1 < M.length ? M[i + 1] - M[i] : M[i] - M[i - 1], D = GULW_LIFE * (0.88 + 0.24 * gulwHash(i, 2));   // (its own pace: some roll faster than others)
     gulwPut(t, M[i] + 0.6 * P, D, 0.7 + 0.3 * gulwHash(i, 1), 0.27 + 0.1 * gulwHash(i, 3), on); }
-  for (const [tc, str] of GULW_XR) gulwPut(t, tc, GULW_LIFE * 0.9, str, 0.34, 1 - slamSt(t));   // the big single moves: a ring of their own
+  for (const [tc, str] of GULW_XR) gulwPut(t, tc, GULW_LIFE * 0.9, str, 0.34, 1 - gulSlamW(t));   // the big single moves: a ring of their own
   const mh = gwM(t); let q = 0; for (const g of L) { const v = g.depth * Math.max(gulwProf(mh, g), 0.7 * gulwProf(mh - 0.45, g), 0.7 * gulwProf(mh + 0.35, g)); if (v > q) q = v; }   // (anywhere on her: hips, chest, knees)
   O.slack = Math.max(on, L.length ? 1 : 0) * (1 - Math.min(1, q * 1.4));
   return O;
@@ -110,3 +111,4 @@ if (BOLD_GUL) for (const m of [collarMat, bulbMat]) {
     Object.defineProperty(m, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => f() + "|bgc"; }, set: k.set });
     m.needsUpdate = true; }
 }
+try { window.__gulw = { sq: (t, m) => gulSqueezeAt(t, m), brace: (t) => gulBrace(t), LEN: GUL_LEN }; } catch (e) {}   // (round 16: tools/contact_check.js's peak-ring wrap)

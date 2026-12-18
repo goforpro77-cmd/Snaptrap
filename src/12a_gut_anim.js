@@ -3,6 +3,7 @@
    All of the flesh is the soft body of 07b_softbody.js: this file states what the creature is trying to do (the goals of each
    wall's cage) and skins / sculpts / clamps the fine grids; how the walls get there (lag, overshoot, wobble, the bulge round her,
    the squeeze back) is the simulation's. ---------- */
+const GUL_FBOLD = (() => { try { return localStorage.getItem("snaptrap-bold-gul") !== "classic"; } catch (e) { return true; } })();   // (round 16, b16g: BOLD_GUL, read here: 12a5 loads after this)
 const GUL_MG = MAW_LO ? 0.018 : 0.009, STO_MG = MAW_LO ? 0.06 : 0.05, STO_PAD = LOOK.ps1 ? 1 : 0;   // (STO_PAD, round 11: the PS1 stomach's clamp spokes add 11b's WALL_PAD (ear tips): its coarse chords cut the ear at 60.75)    // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in;
                                                                            // round her thin tail the chamber's ~12 cm rows sag ~4.5 cm)
 const GUT_SCULPT = MAW_LO ? 0.5 : 1;
@@ -180,16 +181,16 @@ function stoNeckPatch() {
 const GUL_NW = Math.max(3, Math.round(GUL_LEN / 1.42));                     // travelling waves, ~1.4 m apart, ~0.85 m/s (as before)
 function gulGoals(tt, g) {
   const C = gulWall.cage, CR = C.CR, CC = C.CC, L = GUL_LEN, m = herM(tt), hug = sm(T_GULP, T_GULP + 0.5, tt) * (1 - sm(T_FALL + 0.15, T_FALL + 0.55, tt)) /* held on her till her trailing tail is out of the bottom */, sq = pulse(T_SQUEEZE, 1.0, tt);
-  const gs = gulSq(tt), drv = gulDrive(tt), gb = mawBeat(tt, 1.4), ahead = hug * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER, tt)), cp = cam.position, cc = gulF.cc;
-  const vSh = valveSh(tt), vHip = valveHip(tt), dSt = ductSt(tt), chS = chokeSt(tt), ring = Math.max(vSh, vHip, cardRing(tt)), mc = m - gulClampOff(tt);
+  const gs = gulSqW(tt), drv = gulDrive(tt), gb = mawBeat(tt, 1.4), ahead = hug * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER, tt)), cp = cam.position, cc = gulF.cc;
+  const vSh = valveSh(tt), vHip = valveHip(tt), dSt = ductSt(tt), chS = gulChokeW(tt), ring = Math.max(vSh, vHip, cardRing(tt)), mc = m - gulClampOff(tt);
   const wvA = Math.max(sm(T_SQUEEZE - 0.4, T_SQUEEZE, tt) * (1 - sm(T_SHOVE - 0.2, T_SHOVE + 0.2, tt)), sm(T_CARDIA - 0.4, T_CARDIA, tt) * (1 - sm(T_SPHINCTER - 0.4, T_SPHINCTER, tt)),
-    sm(T_VALVE - 0.4, T_VALVE, tt) * (1 - sm(T_DUCT - 0.3, T_DUCT, tt)), 0.8 * dSt, sm(T_CHOKE - 0.3, T_CHOKE, tt) * (1 - sm(T_UNCHOKE, T_UNCHOKE + 0.3, tt)));
+    sm(T_VALVE - 0.4, T_VALVE, tt) * (1 - sm(T_DUCT - 0.3, T_DUCT, tt)), 0.8 * dSt, sm(T_CHOKE - 0.3, T_CHOKE, tt) * (1 - sm(T_UNCHOKE, T_UNCHOKE + (GUL_FBOLD ? 0.7 : 0.3), tt)));
   const wvP = gulBeatPh(tt) / pumpLen(tt), wvU = m - pumpPushOff(tt), wvK = 0.4 + 0.6 * pumpPush(tt);   // each pump's push ring comes down onto her (behind her head) and drives her on (PUMP API, 10_pose)
   // through the duct the walls round her open wide between the beats (a breath of space, the ribs standing out), and clamp on each
   const slack = reliefSlack(tt), bq = wvP < 0 ? 0 : wvP, open = dSt * (1 - chS) * sm(0.3, 0.55, bq) * (1 - sm(0.8, 0.98, bq));
   let mCam = -1, dCam = 0.6; for (let r = 0; r < CR; r++) { const d = cc[r].distanceTo(cp); if (d < dCam) { dCam = d; mCam = r / (CR - 1) * L; } }
   const mcW = 1 - sst((dCam - 0.42) / 0.18);
-  const sl = slamSt(tt), mS = herM(T_SLAM), slR = tt >= T_SLAM && tt < T_SLAM + 0.9;
+  const sl = gulSlamW(tt), mS = herM(T_SLAM), slR = tt >= T_SLAM && tt < T_SLAM + 0.9;
   const pz = pulseZone(tt), pzH = 1 - 0.75 * pz, pzQ = 1 - 0.7 * pz;   // (round 9, "Pulses: hit": the bands round her ease to tonic; the pulses' rings do the clamping)   // the slam (10_pose): the stretch round her and the ring behind her smash in; the shock runs out both ways
   for (let r = 0, i = 0; r < CR; r++) {
     const um = r / (CR - 1) * L;
@@ -250,7 +251,7 @@ function gulLobes(tt, mHer) {
       for (let w = 0; w < GUL_NW; w++) { const x = tt * GUL_LV + w * L / GUL_NW, ph = x % L, n = Math.floor(x / L) * GUL_NW + w; let d = ph - uk; if (d < -0.5 * L) d += L;
         const e = gulLobeEnv(d / GUL_LV) * gulWaveStr(n); if (e > a) a = e; if (e < neg) neg = e; }
       const ra = ringAt(tt, uk); if (ra > a) a = ra;                                                   // (the pump's own rings: the grip at her and the push behind her)
-      const sl = slamSt(tt); if (sl > 0) a = Math.max(a, sl * Math.exp(-Math.pow((uk - (mHer - 0.2)) / 0.9, 2)));
+      const sl = gulSlamW(tt); if (sl > 0) a = Math.max(a, sl * Math.exp(-Math.pow((uk - (mHer - 0.2)) / 0.9, 2)));
       a = (a > 0 ? a : neg) * on;
     }
     GUL_LA[kr] = a;
@@ -262,7 +263,16 @@ const GUL_RK = new Float32Array(gulWall.nF), GUL_PROT = new Float32Array(gulWall
 const GUL_EX = new Float32Array(GUL_RADF + 1), GUL_EY = new Float32Array(GUL_RADF + 1), GUL_EW = new Float32Array(GUL_RADF + 1), GUL_DROP = (MAW_LO ? 0.022 : 0.016) / GUL_SPF, GUL_DN = Math.round(6 * GUL_SPF);   // (per spoke: the same fall-off round the ring in metres per radian at any spoke count; how many spokes the dilation reaches)   // per spoke: her exit, and that dilated round the ring
 /* how hard the gullet wraps onto her (0..1 of the way from its own goal in to her surface + GUL_MG): a snug grip all the way down, slammed
    fully home on each beat of the ring (gulBeat's fast attack), at the squeeze and when the ring behind her drives her on */
-const gulWrap = (t) => sm(T_GULP + 0.02, T_GULP + 0.4, t) * (1 - sm(T_FALL + 0.1, T_FALL + 0.55, t)) * (1 - 0.5 * reliefSlack(t)) * ((MAW_LO ? 0.97 : 0.92) + (MAW_LO ? 0.03 : 0.08) * Math.max(gulBeat(t) * sm(0.05, 0.3, gulSq(t)), pulse(T_SQUEEZE, 1.0, t), Math.min(1, gulDrive(t)), valveSh(t), valveHip(t), chokeSt(t), cardRing(t), slamSt(t)));
+/* round 16 ("b16g", BOLD_GUL, the lead's contact measure: the wrap jumped 25-70 points in 0.05 s at the slam and the unchoke): the WALL's
+   share of the slam and the choke, eased (her pose, the thud, the black cut and the hit-stop keep 10_pose's slamSt / chokeSt): the slam
+   closes over GUL_SLAM_IN (accelerating, fastest on the impact, as before) and hands over to the choke over 0.9 s, the choke lets go over 0.7 s from T_UNCHOKE - 0.25 */
+const GUL_SLAM_IN = 0.35;
+const gulSlamW = (t) => { if (!GUL_FBOLD) return slamSt(t); if (t <= T_SLAM - GUL_SLAM_IN || t >= T_SLAM + SLAM_HOLD + 0.8) return 0; const u = clamp((t - T_SLAM + GUL_SLAM_IN) / GUL_SLAM_IN, 0, 1);
+  return u * u * (1 - sm(T_SLAM + SLAM_HOLD - 0.1, T_SLAM + SLAM_HOLD + 0.8, t)); };
+const gulDriveW = (t) => { if (!GUL_FBOLD) return gulDrive(t); let a = 0; for (let k = 0; k < 6; k++) a += gulDrive(t - k * 0.03); return a / 6; };   // (its pulses start as a step: averaged over 0.15 s, the wrap's share eases in)
+const gulSqW = (t) => { if (!GUL_FBOLD) return gulSq(t); let a = 0; for (let k = -3; k <= 3; k++) a += gulSq(t + k * 0.06) * (4 - Math.abs(k)); return a / 16; };   // (the squeeze's grip on the wall: its 0.25 s let-go at the unchoke, eased over ~0.6 s)
+const gulChokeW = (t) => GUL_FBOLD ? sm(T_CHOKE - 0.2, T_CHOKE + 0.15, t) * (1 - sm(T_UNCHOKE - 0.25, T_UNCHOKE + 0.45, t)) : chokeSt(t);
+const gulWrap = (t) => sm(T_GULP + 0.02, T_GULP + 0.4, t) * (1 - sm(T_FALL + 0.1, T_FALL + 0.55, t)) * (1 - 0.5 * reliefSlack(t)) * ((MAW_LO ? 0.97 : 0.92) + (MAW_LO ? 0.03 : 0.08) * Math.max(gulBeat(t) * sm(0.05, 0.3, gulSqW(t)), pulse(T_SQUEEZE, 1.0, t), Math.min(1, gulDriveW(t)), valveSh(t), valveHip(t), gulChokeW(t), cardRing(t), gulSlamW(t)));
 /* one vertex of flesh on its spring toward where the pass wants it (FP/FV at q, the target WS at o): critically damped at w, and never
    accelerated harder than FLESH_AMAX (a target that jumps half a metre in a frame, the neck let go by her body, is crossed in ~0.15 s) */
 const FLESH_AMAX = 70;
@@ -282,18 +292,23 @@ function fleshOut(FP, FV, q, WS, o, mg, dt) {
 }
 /* the gullet's run over the dome down to its mouth (the cardia's end) carries the stomach's inertia too (stoFlesh, STO_FW): as she
    dropped out of it the clamp that held it round her let go in one frame, and the mouth, the collar and the neck sewn to it jumped back */
-const GUL_FR0 = Math.round(GUL_SEGF * (1 - 2.6 / GUL_LEN)), GUL_FP = new Float32Array((GUL_SEGF + 1 - GUL_FR0) * gulWall.colsF * 3), GUL_FV = new Float32Array(GUL_FP.length), GUL_FT = { t: null };
+/* round 16 ("b16g", BOLD_GUL; read here from localStorage, 12a5 loads after this): the flesh's inertia over the WHOLE gullet from the
+   gulp on (it was the last 2.6 m from the second mouth on): no wall vertex is flung faster than FLESH_AMAX except where it is held off her
+   (the clamp, exact) or opened round the lens, so the rings' pops (a ring riding her stick-slip travel) and the hug / let-go snaps ease */
+const GUL_FR0 = GUL_FBOLD ? 2 : Math.round(GUL_SEGF * (1 - 2.6 / GUL_LEN)), GUL_FP = new Float32Array((GUL_SEGF + 1 - GUL_FR0) * gulWall.colsF * 3), GUL_FV = new Float32Array(GUL_FP.length), GUL_FT = { t: null };
 function gulFlesh(t) {
   const W = gulWall, WS = W.WS, o0 = GUL_FR0 * W.colsF * 3, n = GUL_FP.length, FP = GUL_FP, FV = GUL_FV, lt = GUL_FT.t;
-  if (lt === null || t < lt - 1e-6 || t - lt > 0.25 || t < T_SPHINCTER - 0.3) { FP.set(WS.subarray(o0, o0 + n)); FV.fill(0); GUL_FT.t = t; return; }   // (from the second mouth on: the drop)
+  if (lt === null || t < lt - 1e-6 || t - lt > 0.25 || t < (GUL_FBOLD ? T_GULP + 0.5 : T_SPHINCTER - 0.3)) { FP.set(WS.subarray(o0, o0 + n)); FV.fill(0); GUL_FT.t = t; return; }   // (from the second mouth on: the drop)
   const dt = t - lt; GUL_FT.t = t; if (dt < 1e-5) { WS.set(FP, o0); return; }
   const steps = Math.max(1, Math.ceil(dt / (1 / 60))), h = dt / steps, w = STO_FW, w2 = w * w, her = gutS.body && BP.t !== null, box = BP.box;
-  const PM = W.PM, GC = gulF.C, cols = W.colsF, cp = cam.position;
+  const PM = W.PM, GC = gulF.C, cols = W.colsF, cp = cam.position, hm = GUL_FBOLD ? herM(t) : 0, rM = GUL_LEN / (W.rowsF - 1);
   for (let q = 0; q < n; q += 3) { const o = o0 + q, vi = o / 3, r = (vi / cols) | 0;
-    if (PM[vi] > 0 || (WS[o] - cp.x) ** 2 + (WS[o + 1] - cp.y) ** 2 + (WS[o + 2] - cp.z) ** 2 < 0.36) {   // (held off her by the clamp or its dome, or opened round the lens: exactly there, never inside it)
+    const lensN = (WS[o] - cp.x) ** 2 + (WS[o + 1] - cp.y) ** 2 + (WS[o + 2] - cp.z) ** 2 < 0.36;
+    const wv = GUL_FBOLD ? w * (1 + 2 * GULW_RQ[r] * (1 - sm(1.2, 1.8, Math.abs(r * rM - hm)))) : w, sv = wv > w ? Math.max(steps, Math.ceil(dt * wv / 0.4)) : steps;   // (bold: stiffer under a ring's peak on her (within 1.8 m of her along the tube: the coil brings rows far down it past her), which must close on her moving body: at STO_FW it trailed her by 2v/w, a third of the grip lost)
+    if (PM[vi] > 0 || lensN) {   // (held off her by the clamp or its dome, or opened round the lens: exactly there, never inside it)
       const cx = GC[r * 3], cy = GC[r * 3 + 1], cz = GC[r * 3 + 2];
       if ((FP[q] - cx) ** 2 + (FP[q + 1] - cy) ** 2 + (FP[q + 2] - cz) ** 2 < (WS[o] - cx) ** 2 + (WS[o + 1] - cy) ** 2 + (WS[o + 2] - cz) ** 2) { for (let c = 0; c < 3; c++) { FV[q + c] = clamp((WS[o + c] - FP[q + c]) / dt * 0.5 + FV[q + c] * 0.5, -1.5, 1.5); FP[q + c] = WS[o + c]; } continue; } }
-    fleshStep(FP, FV, q, WS, o, steps, h, w);
+    fleshStep(FP, FV, q, WS, o, sv, dt / sv, wv);
     if (her) { const x = FP[q], y = FP[q + 1], z = FP[q + 2]; if (x > box[0] - 0.12 && y > box[1] - 0.12 && z > box[2] - 0.12 && x < box[3] + 0.12 && y < box[4] + 0.12 && z < box[5] + 0.12) {
       if (bodySD(x, y, z) < GUL_MG * 0.9) fleshOut(FP, FV, q, WS, o, GUL_MG * 0.9, dt); } }   // (never into her margin)
   }
@@ -315,7 +330,7 @@ function gulTightCls() { const SM = SLV_SM, c = new Uint8Array(SM.n), B = new Se
   for (const E of SM.list) { if (!E.sk) continue; const bones = E.m.skeleton.bones;
     for (let q = 0; q < E.k; q++) { let bb = 0, bw = -1; for (let f = 0; f < 4; f++) if (E.bW[q * 4 + f] > bw) { bw = E.bW[q * 4 + f]; bb = E.bI[q * 4 + f]; } if (B.has(bones[bb]) && bw > 0.6) c[E.o + q] = 1; else if (R.tail && R.tail.includes(bones[bb])) c[E.o + q] = 2; } }
   return c; }
-const gulTight = (t) => slamSt(t);
+const gulTight = (t) => gulSlamW(t);
 gulWall.TX = GUL_TX; gulWall.TF = GUL_TF;   // (tools: tools/slam_check.js)
 function gulTightField(t, a, b) {
   if (GUL_TF.t === t && GUL_TF.a === a && GUL_TF.b === b) return; GUL_TF.t = t; GUL_TF.a = a; GUL_TF.b = b;
@@ -378,9 +393,9 @@ function gulPass(t, write) {
       for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3; EX[j] = bodyRayExitList(nL, cx, cy, cz, (base[o] - cx) * iR, (base[o + 1] - cy) * iR, (base[o + 2] - cz) * iR, GUL_MG, GUL_R + WALL_SLACK, 0); }
       if (tau > 0) for (let j = 0; j < cols - 1; j++) { const x = GUL_TX[i * cols + j]; if (x > 0 && EX[j] > 0 && GUL_TF.a <= i && i <= GUL_TF.b) EX[j] = lerp(EX[j], Math.min(x, EX[j]), tau); }
       EX[cols - 1] = EX[0];
-      if (wrE > 0) { const per = cols - 1, EW = GUL_EW, dropT = GUL_DROP * (1 + GUL_TDROP * tau);   // (the slam: her exits off her drawn surface on every spoke near her, so the wall may fall away between them faster)
+      if (wrE > 0) { const per = cols - 1, EW = GUL_EW, dropT = GUL_DROP * (1 + GUL_TDROP * tau) * (GUL_FBOLD ? 1 - 0.65 * gq : 1), ewR = GUL_FBOLD ? 1 + 1.5 * gq : 1;   // (bold: under a ring's peak the wall stays on her between the spokes that meet her, and the wrap reaches further round: it closed on a third of her)   // (the slam: her exits off her drawn surface on every spoke near her, so the wall may fall away between them faster)
         for (let j = 0; j < per; j++) { let m = EX[j], dm = EX[j] > 0 ? 0 : 99; for (let d = 1; d <= GUL_DN; d++) { const ea = EX[(j + d) % per], eb = EX[(j - d + per) % per], q = Math.max(ea, eb) - dropT * d; if (q > m) m = q; if (dm > d && (ea > 0 || eb > 0)) dm = d; } EY[j] = m;
-          EW[j] = 1 - sst((dm - 2.5 * GUL_SPF) / (3.5 * GUL_SPF)); }                              // (how much of the wrap a spoke takes: all of it within 2.5 spokes of one that meets her, none 6 out)
+          EW[j] = 1 - sst((dm - 2.5 * GUL_SPF * ewR) / (3.5 * GUL_SPF * ewR)); }                              // (how much of the wrap a spoke takes: all of it within 2.5 spokes of one that meets her, none 6 out)
         // round off the creases where the dilation meets: two passes of a [1 2 1] blur round the ring (over the spokes it reaches: a spoke it
         // never reached took the neighbours' drape down to nothing), never in past where a spoke leaves her
         for (let it = 0, nIt = Math.round(2 * GUL_SPF * GUL_SPF * (1 - GUL_TBLUR * tau)); it < nIt; it++) { let prev = EY[per - 1]; const first = EY[0]; for (let j = 0; j < per; j++) { const c = EY[j], nx = j + 1 < per ? EY[j + 1] : first; if (c > 0) { const b = 0.25 * (prev > 0 ? prev : c) + 0.5 * c + 0.25 * (nx > 0 ? nx : c); EY[j] = Math.max(b, EX[j]); } prev = c; } }
@@ -396,7 +411,7 @@ function gulPass(t, write) {
         for (let q = 0; q < 3; q++) { const a = GUL_LQ[q]; if (a === 0) continue; const lo = gulLobeAt(GUL_LN * th + GUL_LP[q]); dd += a * (GUL_LD + GUL_LL * lo); if (a > 0) ls += a * (lo - 0.45); }
         kk *= 1 - dd * (1 - Math.min(1, 2.5 * pk)); GUL_LS[vi] = ls; } else GUL_LS[vi] = 0;
       if (gwF > 0) { const th = j / (cols - 1) * 2 * Math.PI, fd = gulwFold(th, um), pkF = 1 - Math.min(1, 2.5 * pk);   // round 14: the ring's waist (a little harder on one side), and the folds: bunched deep where it is contracted, flattened where stretched over her (nL) and under the slam; the waist only where she is not (over her the wrap closes onto her); a bulge either side (gb)
-        kk *= (1 - (nL ? 0 : 0.62) * gq * gulwBias(th, um) * pkF) * (1 + 0.24 * gb); const fa = gwF * (0.025 + 0.075 * Math.max(gq, Math.min(1, Math.max(0, contr) * 2))) * pkF * (nL ? 0.2 : 1) * (1 - slamSt(t)); kk *= 1 - fa * fd; GULW_FD[vi] = fd * fa * 12; } else GULW_FD[vi] = 0;
+        kk *= (1 - (nL ? 0 : 0.62) * gq * gulwBias(th, um) * pkF) * (1 + 0.24 * gb); const fa = gwF * (0.025 + 0.075 * Math.max(gq, Math.min(1, Math.max(0, contr) * 2))) * pkF * (nL ? 0.2 : 1) * (1 - gulSlamW(t)); kk *= 1 - fa * fd; GULW_FD[vi] = fd * fa * 12; } else GULW_FD[vi] = 0;
       if (nL && wrE > 0 && EY[j] > 0) { const T0 = pRg > 0 && EX[j] > 0 ? lerp(EY[j], EX[j], 0.6 * pRg) : EY[j], gapW = gapR * (1 - gq) + GULW_GAP * gwS * (1 - gq), T = (gq > 0 && EX[j] > 0 ? lerp(T0, EX[j], gq) : T0) + gapW, ew = gq > 0 ? 1 - (1 - GUL_EW[j]) * (1 - gq) : GUL_EW[j]; if (T < GUL_R * kk) kk -= wrE * ew * (1 - Math.min(1, 2.5 * pk)) * (kk - T * iR);   // (a ring: every spoke onto her outline, her proxy + GUL_MG)   // in onto her: it wraps her (a ring: tight onto her own outline)
         else if (gapW > 0) kk += wrE * GUL_EW[j] * (1 - Math.min(1, 2.5 * pk)) * (T * iR - kk); }                                         // (round 9: or, held in on her, back off her to the tonic gap)
       GUL_MR[vi] = nL && EX[j] > 0 ? EX[j] : 0; RK[vi] = GUL_R * kk; PR[vi] = Math.max(Math.min(fl, GUL_R * kk), pk > 0 ? GUL_R * kk * Math.min(1, 3 * pk) : 0);
