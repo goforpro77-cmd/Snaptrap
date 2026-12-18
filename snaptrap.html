@@ -12656,6 +12656,13 @@ const herdOver = (x, y, z, ext, t) => { let need = -1; for (const [a, b, c] of H
    (bisection: as the rings close round T_RISE the wall on a bearing is not monotonic, so the old fixed-step herd left pieces 0.1-0.4 m
    out); failing that, onto the pool's widest bearing (rimA: the pool's own angle; rimR its rim there); never up (the old fallback aimed at
    a point above the low acid and lifted pieces 0.1 m clear of it) */
+const _foV = new V(), _foD = new V(), _foW = new V();
+function flotOver(m, t) {   // how far the furthest vertex of a piece is out past the wall (less 1 cm) on its own bearing from the chamber's centre: > 0 is out
+  m.updateMatrixWorld(true); const P = m.geometry.attributes.position, st = Math.max(1, Math.floor(P.count / 24)); let w = -1;
+  for (let i = 0; i < P.count; i += st) { _foV.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); _foD.subVectors(_foV, STO); const l = _foD.length(); if (l < 1e-4) continue;
+    stoWallAt(_foD.divideScalar(l), t, _foW); w = Math.max(w, l - (_foW.distanceTo(STO) - 0.01)); }
+  return w;
+}
 function stoHerd(p, ext, t, rimA, rimR) {
   if (herdOver(p.x, p.y, p.z, ext, t) <= 0) return true;
   const hx = p.x - STO.x, hz = p.z - STO.z;
@@ -12745,6 +12752,11 @@ function poolPass(t, body, flood, crush, epilogue) {
       _bW.set(STO.x + u.x0 * f, u.y0 + (py - POOL_Y0) + 0.01 * Math.sin(t * 3 + u.x0 * 5), STO.z + u.z0 * f); m.visible = stoHerd(_bW, u.ext, t, rimA, rimR);   // (no room on the surface anywhere: under it, unseen)
       { const c = cam.position, dl = Math.hypot(_bW.x - c.x, _bW.y - c.y, _bW.z - c.z) - u.ext; if (dl < 0.75) _bW.y -= (c.y < py ? -1 : 1) * (2 * u.ext + 0.05) * (1 - sm(0.35, 0.75, dl)); }   // (r12: a lens under the acid ("Under", 66.9): up out of it, behind the surface; sinking it brought the boot, a flat dark box, down at the lens)   // under the surface as it nears the lens (the hat brim, herded in by the closing rim, and the boot after it, rode up 0.3-0.4 m from the lens as hard grey slabs, 60.1; the herd steps them in, so they go under well before)
       m.position.set(_bW.x - STO.x, _bW.y, _bW.z - STO.z);
+      if (BOLD_STO && m.visible && herdOver(_bW.x, _bW.y, _bW.z, u.ext, t) > -0.05 && flotOver(m, t) > 0) {   // (round 16 b16s, bold) herdOver's 15 points round its ball missed a clenched fold standing in between them through a ring (PS1 torus 40 mm out at 66.36): when its ball is within 10 cm of the wall, its vertices (up to 24), then in along its bearing until all are inside, or under, unseen
+        const x0 = m.position.x, z0 = m.position.z; let lo = 0, hi = 1; m.position.x = 0; m.position.z = 0;
+        if (flotOver(m, t) > 0) m.visible = false;
+        else { for (let k = 0; k < 7; k++) { const f = (lo + hi) / 2; m.position.x = x0 * f; m.position.z = z0 * f; if (flotOver(m, t) > 0) hi = f; else lo = f; } m.position.x = x0 * lo; m.position.z = z0 * lo; }
+      }
     }
     if (escapeAt === null && t >= T_BLACK) {                                                           // what is left of her is herded in the same way (it lay out past the clenched walls)
       bones.updateMatrixWorld(true); const inv = _bInv.copy(bones.matrixWorld).invert();
@@ -13422,14 +13434,31 @@ const _rr = { t: new V(), n: new V(), b: new V() }, _sUp = new V(0, 1, 0), _sX =
    throat's ring went through its threads and beads at 5-30 cm: the frame washed out pale pink for four frames (25.1-25.2) */
 const STR_LENS0 = 0.12, STR_LENS1 = 0.45;
 const strLensK = (dx, dy, dz) => sm(STR_LENS0, STR_LENS1, Math.sqrt(dx * dx + dy * dy + dz * dz));
+const _sSP = new Float32Array(256), _sSQ = new Float32Array(256), _sTp = new V(), _sRq = new THREE.Quaternion();
+/* (round 16 b16s, bold stomach) a 12-node rope drawn straight through its nodes kinked into red zig-zags, lightning across the frame as it
+   whipped (59.5-60.0): drawn smoothed (three passes of the 1-2-1 average on the drawn copy s.p, its ends where they are; the simulation untouched),
+   its ring frame carried along it (parallel transport) */
+const _sOD = new V(), _sOW = new V();
+const strOut = (x, y, z) => { _sOD.set(x - STO.x, y - STO.y, z - STO.z); const l = _sOD.length(); if (l < 1e-5) return -1; stoWallAt(_sOD.divideScalar(l), strandNow, _sOW); return l - _sOW.distanceTo(STO); };   // > 0: out past the stomach wall
+function strandSmooth(p, n) {
+  for (let i = 0; i < n * 3; i++) _sSP[i] = p[i];
+  for (let it = 0; it < 3; it++) { for (let i = 0; i < n * 3; i++) _sSQ[i] = _sSP[i];
+    for (let k = 1; k < n - 1; k++) for (let c = 0; c < 3; c++) { const o = k * 3 + c; _sSP[o] = 0.25 * _sSQ[o - 3] + 0.5 * _sSQ[o] + 0.25 * _sSQ[o + 3]; } }
+  return _sSP;
+}
 function writeStrand(s) {
-  const Pg = strandMesh.geometry.attributes.position.array, Ng = strandMesh.geometry.attributes.normal.array, n = s.n, p = s.p, R = s.rad, cp = cam.position, thin = s.rope && s.vis;
+  const Pg = strandMesh.geometry.attributes.position.array, Ng = strandMesh.geometry.attributes.normal.array, n = s.n, R = s.rad, cp = cam.position, thin = s.rope && s.vis;
+  const sm3 = !!(s.stoCap && s.rope && s.vis && n <= 80), p = s.p;
+  if (sm3) { const q = strandSmooth(p, n);   // (a smoothed node that a clenched fold would put through the wall is drawn in toward the chamber's middle, the rope's radius inside it)
+    for (let k = 0; k < n; k++) { const o = k * 3; if (k > 0 && k < n - 1) { const qo = strOut(q[o], q[o + 1], q[o + 2]), mg = s.r0 + 0.004; if (qo > -mg) { const l = Math.hypot(q[o] - STO.x, q[o + 1] - STO.y, q[o + 2] - STO.z), f = Math.max(0, l - qo - mg) / l; q[o] = STO.x + (q[o] - STO.x) * f; q[o + 1] = STO.y + (q[o + 1] - STO.y) * f; q[o + 2] = STO.z + (q[o + 2] - STO.z) * f; } } p[o] = q[o]; p[o + 1] = q[o + 1]; p[o + 2] = q[o + 2]; } }   // (s.p is the drawn copy, rebuilt from the simulation each frame: the beads ride the smoothed thread)
   for (let k = 0; k < n; k++) {
     const o = k * 3, a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3;
     let rad = s.vis ? R[k] * (thin ? strLensK(p[o] - cp.x, p[o + 1] - cp.y, p[o + 2] - cp.z) : 1) : 0;
     if (s.stoCap && rad > s.stoCap) rad = s.stoCap;   // (round 17, bold stomach: slack ropes thickened at constant volume into fat flesh-red pillars round her, a forest of spikes: kept threads)
     _rr.t.set(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]); if (_rr.t.lengthSq() < 1e-12) _rr.t.set(0, 1, 0); _rr.t.normalize();
-    _rr.n.crossVectors(_rr.t, Math.abs(_rr.t.y) > 0.9 ? _sX : _sUp).normalize(); _rr.b.crossVectors(_rr.t, _rr.n);
+    if (sm3 && k > 0) { _rr.n.applyQuaternion(_sRq.setFromUnitVectors(_sTp, _rr.t)).addScaledVector(_rr.t, -_rr.n.dot(_rr.t)); if (_rr.n.lengthSq() < 1e-8) _rr.n.crossVectors(_rr.t, Math.abs(_rr.t.y) > 0.9 ? _sX : _sUp); _rr.n.normalize(); }
+    else _rr.n.crossVectors(_rr.t, Math.abs(_rr.t.y) > 0.9 ? _sX : _sUp).normalize();
+    _rr.b.crossVectors(_rr.t, _rr.n); _sTp.copy(_rr.t);
     for (let j = 0; j < STR_S; j++) { const ph = (j / STR_S) * Math.PI * 2, cx = Math.cos(ph), cy = Math.sin(ph), vi = (s.v0 + k * STR_S + j) * 3;
       const nx = _rr.n.x * cx + _rr.b.x * cy, ny = _rr.n.y * cx + _rr.b.y * cy, nz = _rr.n.z * cx + _rr.b.z * cy;
       Pg[vi] = p[o] + nx * rad; Pg[vi + 1] = p[o + 1] + ny * rad; Pg[vi + 2] = p[o + 2] + nz * rad; Ng[vi] = nx; Ng[vi + 1] = ny; Ng[vi + 2] = nz; }
@@ -14630,6 +14659,7 @@ function boldStoFrame(t, xr) {
   const lit = 1 - 0.7 * dark;
   BSU.uBSrimC.value.setRGB(0.3, 0.075, 0.06).multiplyScalar(lit * (1 - 0.6 * xk));
   BSU.uBSacidC.value.setRGB(0.15, 0.13, 0.02).multiplyScalar((0.55 + 0.45 * lit) * (1 - 0.6 * xk));
+  gutLight2.intensity *= 1 - 0.55 * k;   // (round 16 b16s: the acid's yellow up-light, edge-on along the clenched folds, drew a fan of bright yellow blades round her (59.5-60.0): the folds' undersides keep uBSacidC's glow)
   BSU.uBSglow.value.setRGB(0.44, 0.38, 0.05).multiplyScalar(0.75 + 0.25 * lit);
   BSU.uBShaze.value.set(0.6, 2.8, 0.8 * (1 - xk));
   BSU.uBStent.value.set(0.04 * lit, 0.018 * lit, 0.012 * lit, 0.9);
@@ -14653,6 +14683,22 @@ function boldStoFrame(t, xr) {
   for (; n < 12; n++) H[n].set(0, 0, 0, 0);
 }
 try { window.__bsu = BSU; } catch (e) {}   // (debug: the bold stomach's uniforms)
+/* (round 16 b16s, bold) the flotsam's hard shapes read as spikes and shards on the acid (pale boxes at 59.7, 60.9, 65.3-66.0): the boot
+   (a box) becomes a rounded lump of its size, the bones (six-sided cylinders) rounded capsules, the canteen (a disc, a pale rectangle edge-on) a flat round flask, the boot and
+   the canteen darker. Same sizes, materials and
+   places (12a herds them by their bounding spheres, measured on first use, after this) */
+if (BOLD_STO) {
+  const capsule = (r0, r1, h, seg) => { const pts = [], r = Math.max(r0, r1), n = 5;
+    for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + (i / n) * Math.PI / 2; pts.push(new THREE.Vector2(Math.cos(a) * r1, -h / 2 + Math.sin(a) * r1 + r1)); }
+    for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI / 2; pts.push(new THREE.Vector2(Math.cos(a) * r0, h / 2 - r0 + Math.sin(a) * r0)); }
+    if (h < 2 * r) return new THREE.SphereGeometry(r, seg, 6);
+    return new THREE.LatheGeometry(pts, seg); };
+  for (const m of gutStuff.children) { if (m === pool || !m.geometry) continue; const g = m.geometry, P = g.parameters || {};
+    if (g.type === "BoxGeometry") { const ng = new THREE.SphereGeometry(0.5, 14, 10); ng.scale(P.width, P.height, P.depth); m.geometry = ng; g.dispose(); }
+    else if (g.type === "CylinderGeometry" && P.radiusBottom < 0.03) { m.geometry = capsule(P.radiusTop, P.radiusBottom, P.height, 10); g.dispose(); }
+    else if (g.type === "CylinderGeometry") { const ng = new THREE.SphereGeometry(1, 20, 12); ng.scale(P.radiusBottom, P.height / 2, P.radiusBottom); m.geometry = ng; g.dispose(); }   // (the canteen: a flat round flask, not a disc edge-on)
+    if (m.material && m.material.color && (g.type === "BoxGeometry" || (g.type === "CylinderGeometry" && P.radiusBottom >= 0.03))) { m.material = m.material.clone(); m.material.color.multiplyScalar(0.45); } }   // (and darker: the chamber's lamp lit the boot and the canteen pale as paper)
+}
 /* ===== 12d_gut_fluids.js ===== */
 /* ---------- the labyrinth's wet: what weeps, drips, pulses, hangs in the air and smokes, plus her lamp ----------
    All of it is environment (nothing is shot at her): glands on the duct's wall that swell and ooze, drips that bead on the upper wall, stretch,
@@ -16518,17 +16564,34 @@ function grabPush(t, a) {
       else gutSafe(a[0], t); } }
   return a;
 }
+/* (round 16 b16s, bold) close stomach face shots: her own near shoulder or arm, 0.2-0.35 m off the lens, filled a fifth to a half of the
+   frame as a brown out-of-focus mass (52.25-53.2, 54.95-56.4, 59.0-59.4; cam_lens "fill": her non-head pixels nearer the lens than
+   min(0.5 m, her head - 8 cm), from the rendered frame). The lens is moved, per shot, by a fixed offset round her head, chosen offline from
+   rendered frames (112 offsets: yaw -60..60 deg, lifted 0..45 deg, at the shot's own distance or 0.65/0.8/0.95 m; scored on the near fill,
+   how much of her head her body hides, how much less of her face it sees, the wall's push): drawing back along the shot's own line to 0.95 m
+   cleared Pounding (fill 0.20 -> 0.00) and Die (0.23 -> 0.06); the ring hit also swings 40 deg (0.47 -> 0.09). [yaw deg, lift deg, distance m] */
+const FACE_OFF = { "Pounding (her face)": [0, 0, 0.95], "Die, just die (her face)": [0, 0, 0.95], "The ring hits (her face)": [-40, 0, 0.95],
+  "At the surface (her face)": [-20, 0, 0.8] };   // (at the surface 0.28 -> 0.04. Spat back (0.22 at its last frames) and the surface closes (0.19 for
+  // 0.4 s) cleared too but drawn back a tentacle crossed her head and a wall fold filled a third of the frame: left as they were)
+const _fcO = new V(), _fcA = new V(), _fcQ = new THREE.Quaternion();
+function faceClear(a, t, o) {
+  const hc = headW(), off = a[0].clone().sub(hc), rad = off.length(); if (rad < 1e-4) return a; off.normalize();
+  _fcA.crossVectors(off, up(1)); if (_fcA.lengthSq() < 1e-4) _fcA.copy(side); _fcA.normalize();
+  _fcO.copy(off).applyQuaternion(_fcQ.setFromAxisAngle(_fcA, -o[1] * Math.PI / 180)).applyQuaternion(_fcQ.setFromAxisAngle(up(1), o[0] * Math.PI / 180));
+  return [stoInside(gutSafe(hc.clone().addScaledVector(_fcO, Math.max(rad, o[2])), t), t), a[1], a[2]];
+}
+const fcShot = (s, t) => { const r = s[2](), o = BOLD_STO && FACE_OFF[s[0]]; return o && inGut(t) && r[0] && !s[4] ? faceClear(r, t, o) : r; };
 function shotBase(t, P) {
   const shots = stagedShots(t, P);
   let i = 0; while (i < shots.length - 1 && t >= shots[i + 1][1]) i++;
-  const a = shots[i][2]();
+  const a = fcShot(shots[i], t);
   if (i === shots.length - 1) return a;
   const tb = shots[i + 1][1], blendLen = shots[i + 1][3] !== undefined ? shots[i + 1][3] : 0.9;
   if (shots[i][4]) return a;                                                // (an X-ray shot's lens is out in the earth: no grab push, which would pull it into the gut)
   if (blendLen <= 0.1) return grabPush(t, a);                               // a hard cut
   const u = sm(tb - blendLen, tb, t);
   if (u <= 0) return grabPush(t, a);
-  const b = shots[i + 1][2]();
+  const b = fcShot(shots[i + 1], t);
   if (!a[2] && !b[2]) return [lerp3(a[0], b[0], u), lerp3(a[1], b[1], u)];
   const ua = a[2] || new V(0, 1, 0), ub = b[2] || new V(0, 1, 0), uu = lerp3(ua, ub, u);   // a rolled lens (tubeShot) blends its up too
   return [lerp3(a[0], b[0], u), lerp3(a[1], b[1], u), uu.lengthSq() > 0.01 ? uu.normalize() : ub.clone()];

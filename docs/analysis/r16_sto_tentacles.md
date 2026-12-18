@@ -233,3 +233,68 @@ Crops (left v39.3, right this build): `docs/sheets/r16s/r3/spikes/spike_<t>.jpg`
 known flotsam torus 40 mm at 66.36 (open, see round 3). cam_lens directed: lens clear on every frame (both sets); follow 13 flagged (round 3
 16), PS1 follow 19. flash_check 50-70 vhs80: 15 short spikes (classic 16). xray_live_check: no errors (both). Frame cost 50-70 p50 13.8 vs
 classic 13.2 ms (+4.5%).
+
+## Round 4: the close-up blobs measured on the rendered frame; the PS1 flotsam
+
+On v39.4 (2774f84: round 3 merged, the PS1 tentacle shader guard, the 63.95 wall-flash fix).
+
+**The measure (tools/cam_lens.js `fill`).** Round 3's fill cast a 9x5 grid of rays at her meshes, but three r128 raycasts a skinned mesh in its
+*bind pose*, so her posed arm in front of the lens read 0. Now it is taken from a rendered frame: her meshes only (layer 30), flat white, into a
+96x60 target, with the lens's far plane at min(0.5 m, her head - 8 cm) and her head itself (pixels within 0.17 m of its centre) left out: the
+share of the frame that is her body nearer the lens than her face. Flagged over 0.05. On v39.4: Pounding 52.25-53.2 up to 0.22, Die, just die
+54.95-56.4 0.24, the ring hit 59.0-59.4 0.24, At the surface 63.95-64.8 0.30 (the plain "under 0.5 m" share also counts a head-and-shoulders
+frame's own torso, 0.2-0.3 on shots that read well, so it cannot be the gate).
+
+**The fix (14_camera `FACE_OFF`, bold).** A per-shot offset round her head (yaw, lift, at least this far), applied to the shot's own lens
+(then `gutSafe`, `stoInside`), so it is continuous through the shot and pure in t. Chosen offline from rendered frames: 112 offsets per
+shot (yaw -60..60, lift 0..45, distance own / 0.65 / 0.8 / 0.95 m), each scored over the shot's frames on the near fill, how much of her head
+her own body hides, how much less of her face it sees than the shot's own lens, and the wall's push. (A run-time search on her capsule proxy
+was tried first and disagreed with the rendered frames: it swung lenses behind her head or put her arm across her face.)
+- Pounding (her face): drawn back to 0.95 m on its own line: fill 0.22 -> 0.00.
+- Die, just die (her face): 0.95 m: 0.24 -> 0.05.
+- The ring hits (her face): 40 deg round and 0.95 m: 0.24 -> 0.10 at its last frames (0 through 59.25). Her face is three-quarter / profile
+  here, not full face: no lens inside the chamber sees her full face past her raised shoulder.
+- At the surface (her face): 20 deg, 0.8 m: 0.30 -> 0.04.
+- Spat back (her face) and The surface closes cleared too when drawn back, but a tentacle then crossed her head / a wall fold filled a third
+  of the frame: left as they were (their fill is her arms at the frame's edges, 0.17 / 0.19 for a few frames).
+
+**PS1 flotsam (12a, bold).** `herdOver` tests 15 points of a piece's bounding ball (5 cm margin); at 66.36 a clenched fold stood in between them
+through the torus (40 mm out). After the herd, a piece is now checked vertex by vertex against the wall on each vertex's own bearing
+(`flotOver`, 1 cm); if any is out, it is bisected in along its bearing until all are inside, or drawn under (hidden) if not even the axis fits.
+gut_check PS1 at 57.41, 62.34, 66.36 (the path that showed it): everything inside.
+
+**The other spike sources (area widened by the lead for these), bold only:**
+- *Strand zig-zags (12b, 59.5-60.0, 52.2).* A stomach rope has 12 nodes, drawn straight through them: whipping, it kinked into red lightning
+  bolts. `writeStrand` now smooths the drawn copy (`s.p`, rebuilt from the simulation each frame; three 1-2-1 passes, ends pinned), so the beads
+  ride the drawn thread, and carries the ring frame along it (parallel transport). The simulation is untouched.
+- *Pale boxes on the acid (12d2, 59.7, 60.9, 65.3-66.0).* Raycast: the canteen (a flat khaki cylinder: a pale rectangle edge-on) and the boot
+  (a box, dark grey but lit pale). At load the boot becomes a rounded lump of its size, the canteen a flat round flask, the bones (six-sided
+  cylinders) rounded capsules; boot and canteen darker (x0.45). Same sizes and places.
+- *A fan of bright yellow blades on the wall round her (59.5-60.0).* Not the acid underglow, the crest rim or the wet glints (each switched off:
+  no change): the acid's yellow up-light (`gutLight2`, 0xd0b860) raking the clenched folds edge-on. In the stomach it is at 45%
+  (`boldStoFrame`); the folds' undersides keep their glow from `uBSacidC`.
+
+  A smoothed node that a clenched fold would put through the wall is drawn in toward the chamber's middle until it clears it by the rope's
+  radius (gut_check: stomach webs inside on both sets; reverting such a node to the raw rope put the kink back).
+
+**Shader errors.** Checked on both model sets: flash_check (detailed, PS1, classic) prints the page's console errors (a failed shader compile
+logs there): none (only the blocked web font).
+
+**Gates (final build, v39.5 + round 4):**
+- seek_test: OK (detailed, PS1, classic).
+- clip_check:
+  - detailed: 1 bad step (58.7, as classic); tentacles vs her 0 and vs the wall 0.
+  - PS1: 0.
+- gut_check (all 20 times): everything inside on both sets, including the PS1 torus at 66.36.
+- cam_lens (the new rendered fill):
+  - directed: 34 flagged frames vs v39.5's 107 (PS1 39 vs 105). Left: the QA-locked "The drop" 51.35-51.6 (0.07), "The grab: her wrist"
+    (her arm is the subject, 0.07), "Spat back" / "The surface closes" (above).
+  - follow: 85 vs 90.
+- flash_check 50-70 vhs80: 15 short spikes (detailed), 17 (PS1), classic 19-20.
+- xray_live_check: no errors (both sets).
+- tent_check: unchanged in kind (the tentacles keep off the lens, so a moved lens moves them a little).
+- Frame cost 50-70 p50: 14.8 ms vs classic 13.5 (+9.6%). v39.5 bold measured 14.8 in the same session, so round 4 adds nothing measurable;
+  the vertex checks only run on a piece within 10 cm of the wall.
+
+Before/after frames: `docs/sheets/r16s/r4/` (blob_52.5, blob_55.5, blob_59.1, blob_64.0, strands_59.6, strands_59.9,
+strands_boxes_59.7, boxes_60.9, boxes_65.6).

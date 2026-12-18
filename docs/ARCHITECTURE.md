@@ -1801,6 +1801,13 @@ env `SNAPTRAP_BOLDSTO` (seek_test, clip_check, gut_check, cam_lens, flash_check,
   its size) caps the rings either side with a half-circle profile (a fingertip, not a cone); taper <= 1.2 x run. `tnBuild` parallel-transports
   `_tnN` ring to ring (no ribbon twist). Suckers sunk (0.9 r) and flatter (0.3). The wall's crest rim in `BS_WALL` is pow 1.6 x 0.55 (was
   pow 2.2: bright vertical blades at 64.2-64.8). Audit and crops: docs/analysis/r16_sto_tentacles.md, docs/sheets/r16s/r3/spikes/.
+* **Round 4 (bold):** close stomach face shots get a per-shot lens offset round her head (`FACE_OFF`/`faceClear`/`fcShot` in 14_camera,
+  applied in `shotBase` to the shot's own lens; Pounding, Die just die, the ring hit, At the surface), chosen offline from rendered frames so her
+  own shoulder or arm no longer fills the frame from 0.2-0.35 m. tools/cam_lens.js `fill` is now rendered (her non-head pixels nearer the lens
+  than min(0.5 m, her head - 8 cm)), not raycast (three r128 raycasts a skinned mesh in its bind pose). 12a `flotOver`: flotsam is checked
+  vertex by vertex against the wall after the herd and moved in (or under) when a fold stands through it.
+  12b `writeStrand`: bold stomach ropes are drawn through a smoothed copy with a transported frame (no zig-zags). 12d2 at load: the flotsam's
+  boot / canteen / bones rounded and the boot and canteen darker; per frame the acid's up-light `gutLight2` at 45% in the stomach.
 ## Round 16 (session "b16g"): the bold gullet, 25.5-48.85 s ("Gullet: bold / classic")
 localStorage `snaptrap-bold-gul` = "bold" (default) | "classic" (exactly v38.2); `BOLD_GUL` is declared in 12a5 (page button "Gullet: bold",
 17_game, a reload). Tools take it from the env: `SNAPTRAP_BOLDGUL=classic` (clip_check, seek_test, gut_check, cam_lens, flash_check,

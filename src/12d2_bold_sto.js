@@ -148,6 +148,7 @@ function boldStoFrame(t, xr) {
   const lit = 1 - 0.7 * dark;
   BSU.uBSrimC.value.setRGB(0.3, 0.075, 0.06).multiplyScalar(lit * (1 - 0.6 * xk));
   BSU.uBSacidC.value.setRGB(0.15, 0.13, 0.02).multiplyScalar((0.55 + 0.45 * lit) * (1 - 0.6 * xk));
+  gutLight2.intensity *= 1 - 0.55 * k;   // (round 16 b16s: the acid's yellow up-light, edge-on along the clenched folds, drew a fan of bright yellow blades round her (59.5-60.0): the folds' undersides keep uBSacidC's glow)
   BSU.uBSglow.value.setRGB(0.44, 0.38, 0.05).multiplyScalar(0.75 + 0.25 * lit);
   BSU.uBShaze.value.set(0.6, 2.8, 0.8 * (1 - xk));
   BSU.uBStent.value.set(0.04 * lit, 0.018 * lit, 0.012 * lit, 0.9);
@@ -171,3 +172,19 @@ function boldStoFrame(t, xr) {
   for (; n < 12; n++) H[n].set(0, 0, 0, 0);
 }
 try { window.__bsu = BSU; } catch (e) {}   // (debug: the bold stomach's uniforms)
+/* (round 16 b16s, bold) the flotsam's hard shapes read as spikes and shards on the acid (pale boxes at 59.7, 60.9, 65.3-66.0): the boot
+   (a box) becomes a rounded lump of its size, the bones (six-sided cylinders) rounded capsules, the canteen (a disc, a pale rectangle edge-on) a flat round flask, the boot and
+   the canteen darker. Same sizes, materials and
+   places (12a herds them by their bounding spheres, measured on first use, after this) */
+if (BOLD_STO) {
+  const capsule = (r0, r1, h, seg) => { const pts = [], r = Math.max(r0, r1), n = 5;
+    for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + (i / n) * Math.PI / 2; pts.push(new THREE.Vector2(Math.cos(a) * r1, -h / 2 + Math.sin(a) * r1 + r1)); }
+    for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI / 2; pts.push(new THREE.Vector2(Math.cos(a) * r0, h / 2 - r0 + Math.sin(a) * r0)); }
+    if (h < 2 * r) return new THREE.SphereGeometry(r, seg, 6);
+    return new THREE.LatheGeometry(pts, seg); };
+  for (const m of gutStuff.children) { if (m === pool || !m.geometry) continue; const g = m.geometry, P = g.parameters || {};
+    if (g.type === "BoxGeometry") { const ng = new THREE.SphereGeometry(0.5, 14, 10); ng.scale(P.width, P.height, P.depth); m.geometry = ng; g.dispose(); }
+    else if (g.type === "CylinderGeometry" && P.radiusBottom < 0.03) { m.geometry = capsule(P.radiusTop, P.radiusBottom, P.height, 10); g.dispose(); }
+    else if (g.type === "CylinderGeometry") { const ng = new THREE.SphereGeometry(1, 20, 12); ng.scale(P.radiusBottom, P.height / 2, P.radiusBottom); m.geometry = ng; g.dispose(); }   // (the canteen: a flat round flask, not a disc edge-on)
+    if (m.material && m.material.color && (g.type === "BoxGeometry" || (g.type === "CylinderGeometry" && P.radiusBottom >= 0.03))) { m.material = m.material.clone(); m.material.color.multiplyScalar(0.45); } }   // (and darker: the chamber's lamp lit the boot and the canteen pale as paper)
+}
