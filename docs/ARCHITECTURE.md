@@ -1939,6 +1939,9 @@ round 8's bulbs exactly as v39.3; button "Grip").
   drawn in toward the axis so the rim always closes onto her.
 - THE LOOK: PS_PLEAT radial pleats gathered by how shut it is (dark valleys in the vertex colour), and the ring wrings: inner rows turn by
   up to PS_TW rad on the pump clock (a spiral of pleats). The lip as drawn is written back to `C.inR` (the strands hang from it).
+- THE LENS: when the camera comes within 0.85 m of the ring centre (fully by 0.6 m: inside the classic lip's 0.9 m), every row opens
+  round it like an iris to the lens's offset from the rim's centre + PS_LENS (never past the wall), so the follow camera passes through the
+  open middle after her instead of the shut rim crossing her and the lens (cam_lens --follow 25.07-25.30). Directed shots stay further out.
 - Measuring: `tools/contact_check.js` now measures the sphincter AS DRAWN (`throat/cardia as drawn`: 12 sectors' nearest and median gap,
   wrap within 4 cm, wrap jumps; `CT_SPH=1` prints every step). The old "lobes gap" line measures the hidden lobe children (unchanged).
   `tools/wave_check.js` reads the purse-string mesh where it is drawn.

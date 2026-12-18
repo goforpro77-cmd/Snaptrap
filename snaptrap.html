@@ -4338,7 +4338,7 @@ function sphBulbUpdate(S, C, near, lensNear, open) {
      collar's inR (the strands' anchors). ---------- */
 const SPH17 = (() => { try { return localStorage.getItem("snaptrap-sph17") !== "classic"; } catch (e) { return true; } })();
 const PS_NA = LOOK.ps1 ? 96 : 192, PS_NR = LOOK.ps1 ? 19 : 31, PS_PLEAT = 14, PS_BA = 144, PS_BY = LOOK.ps1 ? 17 : 25,
-  PS_GAP = 0.03, PS_PEEL = 0.45, PS_PAZ = 0.6, PS_MG = 0.006, PS_SOFT = 0.008, PS_AY = 0.016, PS_AR = 0.016, PS_TW = 0.22, PS_FIL = 3, PS_LET = 0.8, PS_SNUG = 0.6, PS_CONC = 0.6, PS_CMAX = 0.75, PS_END = 0.85;
+  PS_GAP = 0.03, PS_PEEL = 0.45, PS_PAZ = 0.6, PS_MG = 0.006, PS_SOFT = 0.008, PS_AY = 0.016, PS_AR = 0.016, PS_TW = 0.22, PS_FIL = 3, PS_LET = 0.8, PS_SNUG = 0.6, PS_CONC = 0.6, PS_CMAX = 0.75, PS_LENS = 0.2, PS_END = 0.85;
 const psSmax = (a, b) => 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + PS_SOFT * PS_SOFT));
 function psMesh(S, C) {
   const NB = PS_NA, NR = PS_NR, nv = (NB + 1) * NR, geo = new THREE.BufferGeometry(), idx = [];
@@ -4420,6 +4420,12 @@ function psUpdate(S, C, near, lensNear, open) {
   const gapAt = (az) => { const u = (((az / TW) % 1) + 1) % 1 * PS_BA, a0 = Math.floor(u); return lerp(P.gap[a0], P.gap[a0 + 1], u - a0); }, gripAt = (az) => { const u = (((az / TW) % 1) + 1) % 1 * PS_BA, a0 = Math.floor(u); return lerp(P.grip[a0], P.grip[a0 + 1], u - a0); };
   const tw = PS_TW * CW.ce * Math.sin(1.1 * pumpX(t)), geo = mesh.geometry, Q = geo.attributes.position.array, COLr = geo.attributes.color.array, UV = geo.attributes.uv.array;
   const R = P.R, Y = P.Y, W = P.W, A = P.A, RWk = P.RW, PH = P.PH;
+  // the lens coming through the ring (the follow camera after her): the rim opens round it like an iris, so the camera passes through the
+  // open middle instead of the rim crossing the lens and her (cam_lens --follow 25.07-25.30, v39.4 dev); faded in by the lens's distance (0.85 m in to 0.6 m: inside the classic lip's 0.9 m)
+  let LX = 0, LY = 0, LZ = 0, LW = 0;
+  if (lensNear) { const E = _psL.copy(mesh.matrixWorld).invert().elements, x = lens.x, y = lens.y, z = lens.z;
+    LX = E[0] * x + E[4] * y + E[8] * z + E[12]; LY = E[1] * x + E[5] * y + E[9] * z + E[13]; LZ = E[2] * x + E[6] * y + E[10] * z + E[14];
+    LW = 1 - sm(0.6, 0.85, Math.hypot(LX, LY - y0, LZ)); }
   for (let a = 0; a <= NB; a++) {
     const az0 = a / NB * TW, dx0 = Math.cos(az0), dz0 = Math.sin(az0); cAt(y0, _c); const cx = _c[0], cz = _c[1], cc2 = cx * cx + cz * cz, th = cc2 > 0 ? Math.atan2(cz + dz0 * 0.3, cx + dx0 * 0.3) : az0, Mc = cc2 > 0 ? S.cols(th) : P.map[a];   // (the wall column this bearing from the centre reaches)
     const ua = (((th / TW) % 1) + 1) % 1 * NA, c0 = Math.min(NA - 1, Math.floor(ua)), fc = ua - c0, inR = lerp(lerp(C.raw[c0], C.raw[c0 + 1], fc), 0.01, sm(0, 0.5, gripAt(az0))), hv = lerp(C.hv[c0], C.hv[c0 + 1], fc);
@@ -4447,6 +4453,8 @@ function psUpdate(S, C, near, lensNear, open) {
           if (px < bx[0] - 0.02 || px > bx[3] + 0.02 || py < bx[1] - 0.02 || py > bx[4] + 0.02 || pz < bx[2] - 0.02 || pz > bx[5] + 0.02) break;
           if (Ld - Math.hypot(px - Lx, py - Ly, pz - Lz) >= PS_MG) break;
           const d = bodySD(px, py, pz); Lx = px; Ly = py; Lz = pz; Ld = d; if (d >= 0.5 * PS_MG) break; R[q] += Math.max(PS_MG - d, 0.003); } } }
+    if (LW > 0) for (let q = 1; q < NR - 1; q++) { const w = LW * W[q];
+      const need = Math.hypot(LX - CQ[q * 2], LZ - CQ[q * 2 + 1]) + PS_LENS; R[q] = Math.max(R[q], Math.min(RWk[q], lerp(R[q], need, w))); }
     for (let q = 0; q < NR; q++) { let r = Math.max(R[q], 0.0015); const ca = Math.cos(A[q]), sa = Math.sin(A[q]), y = Y[q];
       if (lensNear) { const x = CQ[q * 2] + ca * r, z = CQ[q * 2 + 1] + sa * r, px = M[0] * x + M[4] * y + M[8] * z + M[12], py = M[1] * x + M[5] * y + M[9] * z + M[13], pz = M[2] * x + M[6] * y + M[10] * z + M[14];
         if (Math.hypot(px - lens.x, py - lens.y, pz - lens.z) < LOBE_LENS) r = RWk[q]; }
