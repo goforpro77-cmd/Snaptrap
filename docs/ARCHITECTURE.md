@@ -1963,6 +1963,15 @@ rounded strand ends (`strand(.., blunt)`), a fuller crown, and shorter softer ch
 divisions, T2 dark between the rows; canines hang from the lip edge so they show in the scream) and H1-H3 hair spikes (kTip <= 1.2).
 Sheets: `docs/img/r17/teeth_options.png` (mouth close-ups), `teeth_options_head.png`, `hair_options.png`. (The BS_TENT error above no
 longer shows after v40.0.)
+Revision 4 (in the film, "Face: new / classic", localStorage `snaptrap-face`, new = default): `FACE17` (08_character) picks
+ear C + face 2 + teeth T2 with the classic hair (H1-H3 stay lab-only); classic is v40.0's (D, 1, 0, 0) and builds the same rig and
+meshes. The pinned ear's "white disc" fix: the pale inside of the cup (08b inner shell + tufts; 08e `earIn` fan + tufts) is skinned to a
+child bone `ear.userData.cup` ("earCup") that 11c `faceStep` shrinks (scale 1 - pose.cup x the pin) into the shell, and a dark fan behind
+the PS1 inside (`earDark`) shows instead; pose is { back 1.2, out 0.5, twist 1.4 }. `earTip(s, t)` (08b) is a point up the chosen ear's
+spine in the ear bone's frame, used for the ear springs (11a), the body-proxy ear capsules (11b) and the ear contact point (10a);
+classic keeps its old constants. With the new ears, strain / gritted / crushed / pain carry earsBack 0.5 (11c), fear and scream 1.
+Edits outside f17's files: 08_character (FACE17 / FOPT), 10a_layer (ear contact point), 11a_char_physics (ear spring tip),
+11b_body_proxy (ear capsules), 17_game + 00_page.html (the button).
 
 ## Round 17 (session "sph17"): the sphincters as one purse-string muscle that closes ON her ("Grip: new / classic")
 Lab first: `tools/lab/sphincter_lab.html` (self-contained, stand-in capsule body pushed through four candidate designs on a loop, time

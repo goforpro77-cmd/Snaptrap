@@ -6,7 +6,7 @@
    --grid ears: the face is fixed (first of --faces), rows = ears; faces: rows = faces with the first ear; all: every pair (default). */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
-const a = process.argv.slice(2), o = { html: path.join(__dirname, 'face_lab.html'), out: 'shots/lab', models: 'detailed,ps1', ears: 'A,B,C,D', faces: '1,2,3,4', teeth: '0', hair: '0', exprs: 'neutral', yaws: '0,0.7,1.57', hat: '0', zoom: '1', size: '420x420', sheet: null, grid: 'all', title: '' };
+const a = process.argv.slice(2), o = { html: path.join(__dirname, 'face_lab.html'), out: 'shots/lab', models: 'detailed,ps1', ears: 'A,B,C,D', faces: '1,2,3,4', teeth: '0', hair: '0', exprs: 'neutral', yaws: '0,0.7,1.57', hat: '0', zoom: '1', size: '420x420', sheet: null, grid: 'all', title: '', pose: '' };
 for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) o[a[i].slice(2)] = a[++i];
 const L = (s) => String(s).split(',').filter(Boolean);
 (async () => {
@@ -21,12 +21,13 @@ const L = (s) => String(s).split(',').filter(Boolean);
   for (const m of L(o.models)) {
     if (o.grid === 'ears') for (const e of L(o.ears)) combos.push([m, e, L(o.faces)[0]]);
     else if (o.grid === 'faces') for (const f of L(o.faces)) combos.push([m, L(o.ears)[0], f]);
+    else if (o.grid === 'pose') for (const v of o.pose.split(';')) combos.push([m, L(o.ears)[0], L(o.faces)[0], L(o.teeth)[0], L(o.hair)[0], v]);
     else if (o.grid === 'teeth' || o.grid === 'hair') for (const v of L(o[o.grid])) combos.push([m, L(o.ears)[0], L(o.faces)[0], o.grid === 'teeth' ? v : L(o.teeth)[0], o.grid === 'hair' ? v : L(o.hair)[0]]);
     else for (const e of L(o.ears)) for (const f of L(o.faces)) combos.push([m, e, f]);
   }
   const rows = [];
-  for (const [m, e, f, tt = L(o.teeth)[0], hh = L(o.hair)[0]] of combos) {
-    const url = 'file://' + path.resolve(o.html) + `?models=${m}&ear=${e}&face=${f}&teeth=${tt}&hair=${hh}&hat=${o.hat}&spin=0`;
+  for (const [m, e, f, tt = L(o.teeth)[0], hh = L(o.hair)[0], pz = o.grid === 'pose' ? '' : o.pose] of combos) {
+    const url = 'file://' + path.resolve(o.html) + `?models=${m}&ear=${e}&face=${f}&teeth=${tt}&hair=${hh}&hat=${o.hat}&spin=0&pose=${pz}`;
     await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 300000 });
     await p.waitForFunction(() => window.__lab && window.__lab.ready, null, { timeout: 300000 });
     await p.evaluate(() => { window.__labHold = true; });
@@ -39,7 +40,7 @@ const L = (s) => String(s).split(',').filter(Boolean);
       const file = path.join(o.out, `${m}_${e}${f}t${tt}h${hh}_${String(n++).padStart(2, '0')}_${x}_${y}.png`);
       await p.screenshot({ path: file, clip: { x: side, y: 0, width: W, height: H } }); row.push(file);
     }
-    rows.push([`${m === 'ps1' ? 'PS1' : 'detailed'}  ` + (o.grid === 'teeth' ? `teeth T${tt}` : o.grid === 'hair' ? `hair H${hh}` : `ear ${e}  face ${f}`) + `  ${o.grid === 'teeth' || o.grid === 'hair' ? 'ear ' + e + ' face ' + f : ''}`, row]);
+    rows.push([`${m === 'ps1' ? 'PS1' : 'detailed'}  ` + (o.grid === 'pose' ? `pose ${pz || 'default'}` : o.grid === 'teeth' ? `teeth T${tt}` : o.grid === 'hair' ? `hair H${hh}` : `ear ${e}  face ${f}`) + `  ${o.grid === 'teeth' || o.grid === 'hair' ? 'ear ' + e + ' face ' + f : ''}`, row]);
     console.log('shot', m, e, f);
   }
   await b.close();

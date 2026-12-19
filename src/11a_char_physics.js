@@ -25,7 +25,8 @@ function secTargets(c, dst) {
 {
   const s3 = (a) => new V(...a);
   secChain(R.tail, s3([0, -0.07, 0]), { stiff: [0.2, 0.17, 0.14, 0.11, 0.09, 0.075, 0.065, 0.055, 0.05], damp: 0.045, grav: 1.2, maxAng: 0.9 }).gut = 1;
-  R.ears.forEach((e) => secChain([e], new V(0, 0.13, 0).applyEuler(new THREE.Euler(-0.08, e.userData.s * 0.32, -e.userData.s * 0.2)), { stiff: [0.3], damp: 0.12, grav: 0.4, maxAng: 0.5 }));
+  R.ears.forEach((e) => secChain([e], FOPT.ear === "D" ? new V(0, 0.13, 0).applyEuler(new THREE.Euler(-0.08, e.userData.s * 0.32, -e.userData.s * 0.2)) : earTip(e.userData.s, 0.85),   // (round 17: the chosen ear's own tip)
+    { stiff: [0.3], damp: 0.12, grav: 0.4, maxAng: 0.5 }));
   R.hair.forEach((h, i) => { secChain([h], [s3([0, -0.035, 0.012]), s3([0, -0.05, 0]), s3([0, -0.05, 0]), s3([0, -0.05, -0.012])][i], { stiff: [0.1], damp: 0.08, grav: 3, maxAng: 0.6 }).gut = 1; });
   R.bandanaTails.forEach((b) => secChain([b], s3([0, -0.045, 0]), { stiff: [0.05], damp: 0.05, grav: 6, maxAng: 1.2 }));
   secChain([R.pouch], s3([0, -0.08, 0.025]), { stiff: [0.09], damp: 0.07, grav: 4, maxAng: 0.7 });

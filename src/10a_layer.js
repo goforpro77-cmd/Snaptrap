@@ -601,7 +601,7 @@ function contactPass(P, t) {
       if (q.distanceToSquared(o) > 1e-8) swingTo(R.armL.hand, o, q); }
   }
   // ears and hair locks lying on the dirt bend up off it
-  R.ears.forEach((e) => { const p = wpt(e, _ctEar), n = surfLift(p, 0.025); if (n > 1e-4) swingUp(e, p, n); });
+  R.ears.forEach((e) => { const p = wpt(e, FOPT.ear === "D" ? _ctEar : (e.userData.ct || (e.userData.ct = earTip(e.userData.s, 0.85)))), n = surfLift(p, 0.025); if (n > 1e-4) swingUp(e, p, n); });   // (round 17: the chosen ear's tip)
   R.hair.forEach((h) => { const p = wpt(h, _ctHair), n = surfLift(p, 0.03); if (n > 1e-4) swingUp(h, p, n); });
   // the tail: each bone lifts the next joint (the last its tip) onto the surface
   R.tail.forEach((b, i) => { const p = i < R.tail.length - 1 ? wpt(R.tail[i + 1]) : wpt(b, new V(0, -0.17, 0)), n = surfLift(p, 0.05); if (n > 1e-4) swingUp(b, p, n); });

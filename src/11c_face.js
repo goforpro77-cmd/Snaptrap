@@ -79,6 +79,7 @@ const EXPR = {
   laughing:  { browL: 0.75, browR: 0.7, browKnit: 0.35, browSad: 0.9, lidL: 0.82, lidR: 0.88, squint: 1, jaw: 0.4, mouthSmile: 1, mouthWide: 0.75, cheek: 1, snarl: 0.3, earsBack: 0.5, earsUp: 0.3, tear: 1, pant: 0.9, tremble: 0.6 },
   wry:       { browL: 0.9, browR: 0.2, browKnit: 0.3, browSad: 0.2, lidL: 0.3, lidR: 0.46, squint: 0.45, jaw: 0.1, mouthSmile: 0.8, mouthWide: 0.4, asym: 0.8, cheek: 0.6, snarl: 0.25, earsBack: 0.1, earsUp: 0.9, tear: 0.6, pant: 0.5, pupil: 0.45, eyeX: 0.25, eyeY: 0.55 },
 };
+if (FOPT.ear !== "D") for (const k of ["strain", "gritted", "crushed", "pain"]) EXPR[k] = Object.assign({}, EXPR[k], { earsBack: 0.5 });   // (round 17: effort lays the new ears halfway back; fear and the scream pin them flat)
 const fExpr = (name, over) => Object.assign({}, F_BASE, EXPR[name], over || null);
 /* ---- the performance: [time, expression, how long the face takes to get there, spring damping (lower = snappier, with overshoot), overrides].
    Each key springs the whole face toward its expression; later keys take over from wherever the face has got to. ---- */
@@ -430,7 +431,7 @@ function faceStep(P, t) {
   const F = updateFace(P, t), main = secIsMain(t);
   const eb = F.earsBack, eu = F.earsUp;
   const EP = FOPT.ear !== "D" && EARO.pose;                                // (round 17 designs that have their own ear pose)
-  R.ears.forEach((e) => { const s = e.userData.s, tw = s < 0 ? F.earL : F.earR, a = clamp(eu + Math.max(0, tw), 0, 1.2), f = clamp(eb + Math.max(0, -tw) * 0.6, 0, 1); if (EP) { e.rotation.set(EP.fwd * a - EP.back * f, s * (0.25 * tw + EP.twist * f), -s * (0.02 * a + EP.out * f)); return; }   // pinned back and down in fear (airplane ears), forward and up when alert
+  R.ears.forEach((e) => { const s = e.userData.s, tw = s < 0 ? F.earL : F.earR, a = clamp(eu + Math.max(0, tw), 0, 1.2), f = clamp(eb + Math.max(0, -tw) * 0.6, 0, 1); if (EP) { e.rotation.set(EP.fwd * a - EP.back * f, s * (0.25 * tw + EP.twist * f), -s * (0.02 * a + EP.out * f)); if (e.userData.cup) e.userData.cup.scale.setScalar(1 - (EP.cup || 0) * sm(0.15, 0.85, f)); return; }   // pinned back and down in fear (airplane ears), forward and up when alert
     e.rotation.set(0.18 * a - 0.55 * f, s * 0.12 * a + s * 0.25 * tw, -s * (0.05 * a + 0.55 * f)); });
   const blinkL = 1 - (1 - F.lidL) * (1 - F.blink), blinkR = 1 - (1 - F.lidR) * (1 - F.blink);
   if (typeof R.faceApply === "function") { R.faceApply(F, P, t); return; }      // another head (the PS1 one) poses its own face from FACE

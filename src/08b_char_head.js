@@ -11,9 +11,11 @@ const EARD = {
   A: { pos: [0.5, 0.82, -0.06], rot: [-0.05, 0.22, -0.18], H: 0.185, W: 0.066, vc: 0.28, base: 0.96, th: 0.0065, cup: 1.35, inner: 0.8, bar: [0.4, 0.58], tufts: 1 },
   B: { pos: [0.56, 0.74, -0.04], rot: [-0.04, 0.3, -0.34], H: 0.15, W: 0.07, vc: 0.46, base: 0.82, th: 0.0075, cup: 1.6, inner: 0.78, bar: [0.42, 0.66], tufts: 0.7, spot: 1 },
   C: { pos: [0.44, 0.86, -0.04], rot: [-0.04, 0.2, -0.21], H: 0.17, W: 0.064, vc: 0.3, base: 0.97, th: 0.0065, cup: 1.75, inner: 0.8, bar: [0.36, 0.54], tufts: 1.5, wisp: 1,   // (r17 v2: broad as a serval's, 75 % of its height, high and close)
-       pose: { back: 1.25, out: 0.4, twist: 1.0, fwd: 0.3 } },
+       pose: { back: 1.2, out: 0.5, twist: 1.4, fwd: 0.3, cup: 0.85 } },   // (r17 v3: pinned further round so the dark back faces out, the pale cup shrinks into the shell)
   D: { pos: [0.58, 0.74, -0.1], rot: [-0.08, 0.32, -0.2] } };
 const EARO = EARD[FOPT.ear] || EARD.D;
+const earTip = (s, t) => new V(0, (EARO.H || 0.17) * t, 0).applyEuler(new THREE.Euler(EARO.rot[0], s * EARO.rot[1], s * EARO.rot[2]));   // (a point up the ear's spine at fraction t, in the ear bone's frame: springs 11a, proxy 11b, contact 10a)
+try { const LP = window.__LAB && window.__LAB.pose; if (LP && EARO.pose) LP.split(",").forEach((v, i) => { if (v !== "" && isFinite(+v)) EARO.pose[["back", "out", "twist", "fwd", "cup"][i]] = +v; }); } catch (e) {}   // (lab only: ?pose=back,out,twist,fwd,cup)
 const earW = (o, v) => o.W * (v < o.vc ? lerp(o.base, 1, Math.sin(Math.PI / 2 * v / o.vc)) : Math.sqrt(Math.max(0, 1 - ((v - o.vc) / (1 - o.vc)) ** 2)));   // the outline: broad base, oval top
 function headShape(x, y, z) {
   let px = x, py = y, pz = z;
@@ -274,7 +276,7 @@ if (!LOOK.ps1) {
     if (Math.abs(x) > 0.6) return cMixc(MATTE, RIMD, sm(0.45, 0.85, v));                     // matte tawny fur inside it, darker toward the tip
     return v > 0.9 ? RIMD : MATTE; };
   for (const s of [-1, 1]) {
-    const O = EARO, bp = hpt(s * O.pos[0], O.pos[1], O.pos[2], -0.014), e = mkBone(R.head, 0, 0, 0, "ear"); e.position.copy(bp.clone().sub(bpos(R.head))); e.userData.s = s; R.ears.push(e);
+    const O = EARO, bp = hpt(s * O.pos[0], O.pos[1], O.pos[2], -0.014), e = mkBone(R.head, 0, 0, 0, "ear"); e.position.copy(bp.clone().sub(bpos(R.head))); e.userData.s = s; R.ears.push(e); if (O.pose) e.userData.cup = mkBone(e, 0, 0, 0, "earCup");   // (round 17: the inside of the cup, shrunk into the shell as the ear pins)
     char.updateMatrixWorld(true);
     const em = new THREE.Matrix4().multiplyMatrices(e.matrixWorld, M4(0, 0, 0, O.rot[0], s * O.rot[1], s * O.rot[2]));
     if (FOPT.ear === "D") {
@@ -286,13 +288,14 @@ if (!LOOK.ps1) {
       continue;
     }
     addGeo("skin", "fluff", earShell(O, 1, O.th, earPaint(O)), em, [[e, 1]]);
+    const wc = [[e.userData.cup || e, 1]];
     // the inside: thin pale skin (warmer toward the rim, where the light comes through), standing in the cup
     addGeo("skin", "fluff", earShell(O, O.inner, O.th * 0.5, (x, v) => cMixc(hexRGB(0xf6e6d8), hexRGB(0xffc2a4), 0.45 * sm(0.45, 0.95, Math.abs(x)) * sm(0.15, 0.6, v))),
-      new THREE.Matrix4().multiplyMatrices(em, M4(0, O.H * 0.07, O.th * 0.9 + 0.004)), [[e, 1]]);
+      new THREE.Matrix4().multiplyMatrices(em, M4(0, O.H * 0.07, O.th * 0.9 + 0.004)), wc);
     // white fur tufts fanning up and out from the bottom of the inside
     const tf = O.tufts;
     for (const [x, y, ang, len] of [[0, 0.012, 0.05, 0.05], [-0.013, 0.01, 0.42, 0.042], [0.013, 0.01, -0.42, 0.042], [-0.007, 0.028, 0.22, 0.045], [0.007, 0.028, -0.22, 0.045], [-0.018, 0.03, 0.6, 0.035], [0.018, 0.03, -0.6, 0.035]]) {
-      const L2 = len * tf; addGeo("skin", "fluff", new THREE.ConeGeometry(0.0062, L2, 5), new THREE.Matrix4().multiplyMatrices(em, M4(x, y + L2 / 2, O.th + 0.011, 0.3 + 0.1 * tf, 0, ang, 1, 1, 0.5)), [[e, 1]], { col: [1, 1, 1] }); }
+      const L2 = len * tf; addGeo("skin", "fluff", new THREE.ConeGeometry(0.0062, L2, 5), new THREE.Matrix4().multiplyMatrices(em, M4(x, y + L2 / 2, O.th + 0.011, 0.3 + 0.1 * tf, 0, ang, 1, 1, 0.5)), wc, { col: [1, 1, 1] }); }
     if (O.wisp) addGeo("skin", "fluff", new THREE.ConeGeometry(0.004, 0.035, 5), new THREE.Matrix4().multiplyMatrices(em, M4(0, O.H + 0.012, 0, -0.1, 0, 0, 1, 1, 0.6)), [[e, 1]], { col: hexRGB(0x1a120c) });
   }
 
@@ -354,7 +357,7 @@ if (!LOOK.ps1) {
 } else {
   /* PS1 model set: no detailed head. The rig both sets share still has to exist for the springs (11a), the body proxy (11b) and the poses,
      so if the PS1 head has not already made them, the ear and hair bones are put where the detailed head has them (no geometry). */
-  if (!R.ears.length) for (const s of [-1, 1]) { const e = mkBone(R.head, 0, 0, 0, "ear"); e.position.copy(hpt(s * EARO.pos[0], EARO.pos[1], EARO.pos[2], -0.014).sub(bpos(R.head))); e.userData.s = s; R.ears.push(e); }
+  if (!R.ears.length) for (const s of [-1, 1]) { const e = mkBone(R.head, 0, 0, 0, "ear"); e.position.copy(hpt(s * EARO.pos[0], EARO.pos[1], EARO.pos[2], -0.014).sub(bpos(R.head))); e.userData.s = s; R.ears.push(e); if (EARO.pose) e.userData.cup = mkBone(e, 0, 0, 0, "earCup"); }
   if (!R.hair.length) { [[0, 0.62, 0.78, "bangs"], [-0.78, 0.25, 0.45, "lockL"], [0.78, 0.25, 0.45, "lockR"], [0, 0.2, -0.95, "nape"]].forEach(([x, y, z, name], i) => { const b = mkBone(R.head, 0, 0, 0, name); b.position.copy(hpt(x, y, z).sub(bpos(R.head))); b.userData.i = i; R.hair.push(b); }); }
   char.updateMatrixWorld(true);
 }

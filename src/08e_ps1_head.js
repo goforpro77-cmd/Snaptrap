@@ -184,12 +184,16 @@ if (LOOK.ps1) {
     if (FOPT.ear !== "D") { const vs = [0, 0.3, 0.55, 0.75, 0.9, 1], H = EO.H * 1.05, side = (sg) => vs.map((v) => { const wv = earW(EO, Math.min(v, 0.985)) * 1.05; return [sg * wv, v * H - 0.012, 0.004 + 0.008 * Math.min(1, wv / EO.W) * (1 - v)]; });
       O = side(-1).concat(side(1).reverse().slice(1)); O[vs.length - 1] = [0, H - 0.012, 0.002]; O.splice(vs.length, 0); UW = EO.W * 2.1; UH = H + 0.001; }
     const NO = O.length, mid = new V(0, 0.07, -0.012).applyMatrix4(em);
-    const mk = (q, r) => ({ p: new V(...q).applyMatrix4(em), uv: p1UV(P1.rects[r], clamp(0.5 + q[0] / UW, 0, 1), clamp(1 - (q[1] + 0.012) / UH, 0, 1)), w });
-    for (const [r, cz] of [["earIn", -0.004], ["earOut", -0.03]]) { const cv = mk([0, (FOPT.ear === "D" ? 0.06 : EO.H * 0.33), cz], r), hint = cz > -0.01 ? new V(0, 0.07, -0.05).applyMatrix4(em) : new V(0, 0.07, 0.03).applyMatrix4(em);
-      for (let i = 0; i < NO; i++) { if (i === NO - 1 && r === "earIn") continue; p1Tri("skin", "ps1", mk(O[i], r), mk(O[(i + 1) % NO], r), cv, hint); } }
+    const wc = e.userData.cup ? [[e.userData.cup, 1]] : w;   // (round 17: the pale inside rides the cup bone, which shrinks it as the ear pins; a dark fan behind it shows instead)
+    const mk = (q, r, ww = w, uvAt) => ({ p: new V(...q).applyMatrix4(em), uv: uvAt || p1UV(P1.rects[r], clamp(0.5 + q[0] / UW, 0, 1), clamp(1 - (q[1] + 0.012) / UH, 0, 1)), w: ww });
+    const fans = [["earIn", -0.004], ["earOut", -0.03]]; if (e.userData.cup) fans.push(["earDark", -0.009]);
+    for (const [r, cz] of fans) { const dk = r === "earDark", rr = dk ? "earOut" : r, ww = r === "earIn" ? wc : w, uvAt = dk ? p1UV(P1.rects.earOut, 0.5, 0.06) : null;
+      const cv = mk([0, (FOPT.ear === "D" ? 0.06 : EO.H * 0.33), cz], rr, ww, uvAt), hint = cz > -0.01 ? new V(0, 0.07, -0.05).applyMatrix4(em) : new V(0, 0.07, 0.03).applyMatrix4(em);
+      for (let i = 0; i < NO; i++) { if (i === NO - 1 && r !== "earOut") continue; const q0 = dk ? [O[i][0] * 0.92, O[i][1], cz] : O[i], q1 = dk ? [O[(i + 1) % NO][0] * 0.92, O[(i + 1) % NO][1], cz] : O[(i + 1) % NO];
+        p1Tri("skin", "ps1", mk(q0, rr, ww, uvAt), mk(q1, rr, ww, uvAt), cv, hint); } }
     if (FOPT.ear === "C") { const rt = P1.rects.tuft; for (const [x0, ang] of [[-0.012, 0.35], [0.012, -0.35], [0, 0]]) {   // long pale tufts out of the cup
       const b0 = new V(x0 - 0.007, 0.0, 0.006), b1 = new V(x0 + 0.007, 0.0, 0.006), tp = new V(x0 - Math.sin(ang) * 0.07, 0.075, 0.02);
-      p1Tri("skin", "ps1c", { p: b0.applyMatrix4(em), uv: p1UV(rt, 0, 0), w }, { p: b1.applyMatrix4(em), uv: p1UV(rt, 1, 0), w }, { p: tp.applyMatrix4(em), uv: p1UV(rt, 0.5, 0.5), w }, new V(0, 0.04, -0.05).applyMatrix4(em)); } }
+      p1Tri("skin", "ps1c", { p: b0.applyMatrix4(em), uv: p1UV(rt, 0, 0), w: wc }, { p: b1.applyMatrix4(em), uv: p1UV(rt, 1, 0), w: wc }, { p: tp.applyMatrix4(em), uv: p1UV(rt, 0.5, 0.5), w: wc }, new V(0, 0.04, -0.05).applyMatrix4(em)); } }
     void mid; });
   /* hair: a blonde bob. A cap over the skull (lower at the back), then chunky spikes: bangs, side locks, a flicked nape, each on its hair bone */
   { const [bangs, lockL, lockR, nape] = R.hair, HT = [0, 28, 55, 82, 106, 128], low = [2, 2, 3, 4, 5, 5, 5, 4, 3, 2], rh = P1.rects.hair, rt = P1.rects.hairTip;

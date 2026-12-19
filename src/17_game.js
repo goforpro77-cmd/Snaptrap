@@ -530,6 +530,8 @@ $("b-bold-gulp").textContent = "Gulp: " + (BOLD_GULP ? "bold" : "classic");   //
 $("b-bold-gulp").onclick = () => { try { localStorage.setItem("snaptrap-bold-gulp", BOLD_GULP ? "classic" : "bold"); } catch (e) {} location.reload(); };
 $("b-vines").textContent = "Feelers: " + (VINES_BOLD ? "bold" : "classic");   // (round 17 "t17v": the opening feelers 9-18.75 s, 13a_vines_bold)
 $("b-vines").onclick = () => { try { localStorage.setItem("snaptrap-vines", VINES_BOLD ? "classic" : "bold"); } catch (e) {} location.reload(); };
+$("b-face").textContent = "Face: " + (FACE17 ? "new" : "classic");   // (round 17 "f17": her ears, face and teeth, 08b / 08e / 11c)
+$("b-face").onclick = () => { try { localStorage.setItem("snaptrap-face", FACE17 ? "classic" : "new"); } catch (e) {} location.reload(); };
 $("b-shots").onclick = () => { try { localStorage.setItem("snaptrap-shots", SHOTS_MODE === "story" ? "classic" : "story"); } catch (e) {} location.reload(); };
 $("b-xray").textContent = "X-ray: " + XR.mode;
 $("b-xray").onclick = () => xrSet(XR_MODES[(XR_MODES.indexOf(XR.mode) + 1) % 3]);   // live (round 10)

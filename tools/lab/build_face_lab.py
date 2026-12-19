@@ -22,8 +22,8 @@ CDN = '<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.m
 assert CDN in page, "three.js tag not found in 00_page.html"
 pre = """<script>
 window.__LAB = (() => { const q = new URLSearchParams(location.search), g = (k, d, ok) => { const v = q.get(k); return v && ok.test(v) ? v : d; };
-  return { models: g("models", "detailed", /^(detailed|ps1)$/), ear: g("ear", "C", /^[ABCD]$/), face: g("face", "2", /^[1-4]$/), teeth: g("teeth", "0", /^[0-3]$/), hair: g("hair", "0", /^[0-3]$/), hat: g("hat", "0", /^[01]$/),
-    expr: g("expr", "neutral", /^[a-z]+$/), yaw: +(q.get("yaw") || 0.5), spin: g("spin", "1", /^[01]$/) }; })();
+  return { models: g("models", "detailed", /^(detailed|ps1)$/), ear: g("ear", "C", /^[ABCD]$/), face: g("face", "2", /^[1-4]$/), teeth: g("teeth", "2", /^[0-3]$/), hair: g("hair", "0", /^[0-3]$/), hat: g("hat", "0", /^[01]$/),
+    expr: g("expr", "neutral", /^[a-z]+$/), yaw: +(q.get("yaw") || 0.5), spin: g("spin", "1", /^[01]$/), pose: g("pose", "", /^[0-9.,-]+$/) }; })();
 document.title = "Snaptrap face lab";
 </script>
 """
