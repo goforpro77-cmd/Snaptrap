@@ -2121,3 +2121,43 @@ body ... forcing her to conform around it rather than vice versa." Everything el
   strained (eyes screwed shut, teeth set, fear). Pinned, her own struggle (gulStruggle) drops to 0.3 (bold GST_MIN 0.45).
 * tools: `wrack_check.js` (ring speed over her, radius spread and hug under the ring's peak, her squash peak, the lab's jitter p95);
   `window.__gsq` (12a6). The lab (tools/lab/gut_lab.html) has a "Wrack (user's pick)" button on the Gullet tab and a "Ring force" slider.
+
+- Round 18, third pass (parent's round-3 notes):
+  - "Hide controls" in the header (or H) hides the panel, views, readout and transport.
+  - Presets are named buttons above the pickers. User picks have an accent border.
+    - Sphincter "Slam (user's pick)": a purse-string that slams shut fast and hard, with a jolt through her and one or two heavy, damped wobbles (3-5 Hz, about 0.5 s). It then lets up only partly.
+      - New sliders: "Slam speed" (how fast it shuts) and "Release amount" (1 = opens fully; 0.3 = backs off about 30% and never springs open). The floor is set in lip-opening space, so the squash drops from about 28% to 19% rather than to 0.
+    - Gullet "Wrack (user's pick)": one long, soft rolling ring.
+      - New slider "Ring force: she gives / the wall gives": at 0 the ring keeps its round tight bore and her squash (uniform per height) makes up the rest. Her arms are pinned overhead, legs together and torso flexing.
+    - Also "Acid slide" (gullet) and "Acid sprayers" (stomach).
+  - New types, each with a one-line description:
+    - Sphincter "Ratchet": the rim grips her, hauls her down a notch, eases off a little and grips again, five times, never letting go.
+    - Sphincter "Valve flap": a hinged lid of muscle that slams down. Its angle stops at her contact, and a dent pass keeps it out of her; she braces against it. The flap's own vertices give the readout.
+    - Gullet "Corkscrew": a helical ring, wrung around her in whole turns per loop.
+    - Gullet "Double ring": a pair pinching from her ends toward her middle.
+    - Gullet "Inchworm": the tube grips behind her head and shoulders, hauls her a stride, then lets go and grips again.
+    - Stomach "Slow kneading": travelling lumps.
+    - Stomach "Full-chamber clench": the whole wall closing on her at once.
+    - Stomach "Tumble drum": the chamber rolls her in whole turns in the rising acid.
+  - "Acid sprayers" (gullet and stomach), redone after the user's direction (tentacles, mouths, nozzles, nodules, nothing symmetrical):
+    - Kinds:
+      - Nozzle: a fleshy stalk with a puckered tip that swivels toward her and sprays arcs.
+      - Nodule: a fat, low lump with a pore that spits short.
+      - Tentacle: a long, writhing feeler whose tip drools ropy strands every cycle and spits an arc on some cycles.
+      - Mouth: a thick stalk with a lopsided, pursed, toothless lip. A slow swell climbs the stalk, then it gushes a thick stream that fans as it lands.
+    - The stomach has 4 tentacles, 2 or 3 mouths, and "Sprayer count" nozzles and nodules. The gullet has nozzles and nodules only (the water slide).
+    - Layout and tempo are seeded and uneven (`sprLayout`): clustered placement, random sizes, per-emitter rates, one lazy emitter and one over-eager one. Every emitter fires a whole number of times per loop, so the loop is seamless and the scrubber works.
+    - Aiming (`aimPoint`) picks her head, shoulders and arms, her upper back (only when it faces the emitter) or her shins. It never picks her chest, hips or groin.
+    - Wet patches are masked off her chest, belly, hips, thighs and tail root (`WET_OFF`). Fluids stay environmental: no damage and no marks there.
+    - Streams, drool ropes and sheets are connected tubes, never particles. A rope stretches down until it lands on her or the floor, beaded at its end, and thins away rather than breaking off.
+    - Wet trails run down the wall and her, with ambient drips on the walls. Thin steam ribbons curl up off the acid.
+    - Stomach "coat (how slick she is)" readout: pulses that have landed so far this loop add to it, so it builds before the pool covers her. Her material gets a uniform wet olive sheen from it (lower roughness, tint).
+    - In the gullet, the sprayed stretch is a water slide: she slides faster through it (the warp is tied to spray strength x slipperiness).
+    - Sliders: count, strength, rate and aim.
+    - Fixed: the stomach's "acid over her" used the wrong sign for height (local +x is up).
+  - Flesh: one `MeshPhysicalMaterial` (clearcoat wet sheen, warm emissive, a grazing-light warmth patch) on every wall, with darker folds.
+  - Sound ("Sound: off" in the header): WebAudio only, off until pressed. A low rumble follows how hard the wall works, with a soft wet squelch at clench onsets and a hiss while sprayers run.
+  - "Compare" splits the view: the left half shows the current type and the right half the one picked under "Compare with".
+    - The right half is updated and drawn first, then the left, so the readout stays the left's. Shake is not measured in this mode.
+    - Sphincter design meshes are cached per type so both halves can be drawn every frame.
+  - `gut_lab_run.js` also sweeps the new types and presets and turns the sprayers on before testing their sliders. It writes `docs/img/r18/gut_lab_r3.png` (each new type, the two user presets and the sprayers).
