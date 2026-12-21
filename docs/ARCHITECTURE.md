@@ -2080,3 +2080,14 @@ value, all tabs, `gutlab1 | tail=1 | sph: type=purse ...`) and "Apply pasted lin
 - `node tools/lab/gut_lab_run.js [--shots DIR] [--sheet PNG] [--nosliders] [--nobench]`: errors, external requests, every tab x view,
   every slider/choice changes the picture, frame cost, the whole loop at 60 Hz (shake and the deepest the wall goes into her, film and
   harsh settings), and the preview sheet docs/img/r18/gut_lab_preview.png.
+- Round 18, second pass (parent's round-2 notes):
+  - Two-stage is now two thick rounded bands with a fold between them. The upper band clamps under her chest first, then the lower one closes; the fold is a shallow creased sag of lining. It uses an asymmetric span (`span` above, `spanLo` below).
+  - Iris petals have blunt superelliptic edges.
+  - Lobe ring: the bulbs use smooth C1 bumps and are laid on her after the collar is fitted. Film shake p95 went from 2.43 to 0.36 mm/frame (low).
+  - Contact smoothing:
+    - The radial far hit fades over 4 mm instead of snapping.
+    - The iris tip uses a soft max.
+    - The collar lands softly.
+    - In the sphincter tab her limbs fold in as she drops.
+  - Acid: murky olive-brown with a glossy surface. Alpha and darkness follow depth below the level (shader patch, `uLevel`), so it is nearly opaque 15 cm down.
+  - `gut_lab_run.js` also writes `docs/img/r18/gut_lab_thick.png` (5 types, side and cross-section).

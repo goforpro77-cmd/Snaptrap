@@ -193,7 +193,7 @@ function rowBand(y, out, o, na, conc) {
     for (let k = 0; k < na; k++) { const ck = C[k]; if (ck > 0.02) { const v = HS_[(a + k) % na] / ck; if (v < s1) s1 = v; } else if (ck < -0.02) { const v = HS_[(a + k) % na] / ck; if (v > s0) s0 = v; } }
     out[o + a] = s1 > 0 && s1 >= s0 ? s1 : 0; }
   if (conc > 0) {
-    for (let a = 0; a < na; a++) { let best = 0; for (let d = 0; d < nd; d++) { const pu = DX[d] * C[a] + DZ[d] * S[a], pp = DX[d] * DX[d] + DZ[d] * DZ[d] - pu * pu, q = DR[d] * DR[d] - pp; if (q > 0) { const f = pu + Math.sqrt(q); if (f > best) best = f; } } RAD[a] = best;
+    for (let a = 0; a < na; a++) { let best = 0; for (let d = 0; d < nd; d++) { const pu = DX[d] * C[a] + DZ[d] * S[a], pp = DX[d] * DX[d] + DZ[d] * DZ[d] - pu * pu, q = DR[d] * DR[d] - pp; const f = q > 0 ? pu + Math.sqrt(q) : pu * (1 - sm(0, 0.004, Math.sqrt(pp) - DR[d])); if (f > best) best = f; } RAD[a] = best;   // (a ray just missing a disc still feels it, fading over 4 mm, so the far hit never snaps)
       const H = out[o + a]; DIP[a] = H > 0 ? H - Math.max(H - conc * (H - best), H * (1 - 0.5 * conc)) : 0; }
     for (let it = 0; it < 2; it++) { let p = DIP[na - 1]; const f = DIP[0]; for (let a = 0; a < na; a++) { const c = DIP[a], n = a + 1 < na ? DIP[a + 1] : f; DIP[a] = 0.25 * p + 0.5 * c + 0.25 * n; p = c; } }
     for (let a = 0; a < na; a++) { const H = out[o + a]; if (H > 0) out[o + a] = Math.max(H - DIP[a], RAD[a]); } }
@@ -301,7 +301,7 @@ function sphState(t) { const P = SP, L = SPL; let ce = 0, tw = 0, sink = 0, wb =
   const off = lerp(0.25, L.at, pre) + sink + drop * drop * L.fall;
   const c = lerp(0.22 + 0.45 * pre, 1, ce) * (1 - away) + 0.55 * sm(dE + 0.1, dE + 0.7, t) * (1 - sm(L.loop - 0.7, L.loop, t)) + 0.22 * sm(L.loop - 0.7, L.loop, t) * 0;
   const press = sm(0.55, 1, c) * (1 - away);
-  return { off, c: clamp(c + 0.22 * wb, 0, 1.08), sq: P.squeeze * press, tw, btw: tw * (1 - 0.6 * P.slip), flail: P.struggle * (1 - 0.55 * ce), kick: P.struggle * (1 - 0.3 * ce), press, ce, wb }; }
+  return { off, c: clamp(c + 0.22 * wb, 0, 1.08), sq: P.squeeze * press, tw, btw: tw * (1 - 0.6 * P.slip), flail: P.struggle * (1 - 0.55 * ce), kick: P.struggle * (1 - 0.3 * ce), press, ce, wb, away }; }
 const lipOpen = (c) => lerp(R0, RMIN, ease(clamp(c, 0, 1)));
 const PEEL = 0.5, PEEL_AZ = 0.6, CA_ = new Float32Array(SNA + 1), GAP_ = new Float32Array(SNA + 1), WB_ = new Float32Array(SNA + 1);
 /* per bearing: the closure and the gap off her; the grip peels on and off round her (the far side PEEL s later), never all at once */
@@ -316,7 +316,7 @@ function fitCol(AZ, R, Y, Wt, n) { let d = -1;
   d = d > -1 ? smax(d, 0, 0.03) - 0.0 : 0;   // (a soft start: the rim eases onto her instead of a kink the frame it first touches)
   for (let k = 0; k < n; k++) R[k] = onHer(AZ[k], Y[k], Math.min(RW - 0.004, R[k] + d * Wt[k]));
   if (d > 0 || bandAt(AZ[n >> 1], Y[n >> 1]) > 0) for (let it = 0; it < 3; it++) { let pv = R[0]; for (let k = 1; k < n - 1; k++) { const m = 0.5 * (pv + R[k + 1]); pv = R[k]; if (m > R[k]) R[k] = Math.min(RW - 0.004, m); } } }
-const COLR = new Float32Array(64), COLY = new Float32Array(64), COLW = new Float32Array(64), COLA = new Float32Array(64), COLM = new Float32Array(64);
+const COLR = new Float32Array(64), COLY = new Float32Array(64), COLW = new Float32Array(64), COLA = new Float32Array(64), COLM = new Float32Array(64), COLD = new Float32Array(64);
 const rimIn = (s) => { const q = 1 - s * s; return q * Math.sqrt(q) * (1 + 0.6 * s * s); };
 /* every ring is a closed solid: per column its inner profile (wall above, lip on her, wall below) runs back up along the wall as a
    slight outward bulge (the muscle seen from outside), so the cut shows filled flesh and the ring grows out of the tube wall */
@@ -346,8 +346,8 @@ const DESIGNS = {
     fill(st, t, P) { const K = this.K, NB = this.NB, NL = this.NL;
       for (let i = 0; i < K; i++) { const g = this.geos[i], Pp = g.attributes.position.array, Cc = g.attributes.color.array, phi0 = i / K * TAU, c = cAt(phi0), phi = phi0 + 0.55 * c + 2.4 * st.tw;
         const w0 = Math.PI / K * (1.3 + 0.45 * c), curl = (0.5 + 0.5 * c) * 7 / K, T = 0.075 * P.thick, tipAz = phi + curl;
-        const Lt = Math.max(lipOpen(c) - 0.05, bandAt(tipAz, -0.04 * st.press) + MARG + gapAt(tipAz) - 0.01);
-        for (let b = 0; b <= NB; b++) { const b0 = b / NB * TAU, be = b0 - 0.38 * Math.sin(2 * b0), ub = Math.cos(be), vb = Math.sin(be);
+        const Lt = smax(lipOpen(c) - 0.05, bandAt(tipAz, -0.04 * st.press) + MARG + gapAt(tipAz) - 0.01, 0.03);
+        for (let b = 0; b <= NB; b++) { const b0 = b / NB * TAU, be = b0 - 0.38 * Math.sin(2 * b0), spw = (x) => Math.sign(x) * Math.pow(Math.abs(x), 0.55), ub = spw(Math.cos(be)), vb = spw(Math.sin(be));   // (a blunt, rounded petal edge, not a knife edge)
           put(Pp, b * (NL + 1), phi, RW - 0.004, 0.015); tint(Cc, b * (NL + 1), 0.72, 0.9);   // (its root: closed against the wall)
           for (let l = 0; l < NL; l++) { const gg = l / (NL - 1) * Math.PI / 2, lam = Math.sin(gg), kx = Math.pow(Math.cos(gg), 0.5), v = b * (NL + 1) + l + 1;
             const az = phi + w0 * ub * (0.4 + 0.6 * kx) + curl * lam * lam, rr = lerp(RW - 0.004, Lt, lam);
@@ -360,25 +360,32 @@ const DESIGNS = {
       const H = HS * 0.8 * P.thick, ph = t * 0.9, AL = 0.05 * P.thick * (1 + 0.45 * st.press), AF = 0.045 * P.thick, W = 0.62;
       for (let a = 0; a < NCOL; a++) { const az0 = a / (NCOL - 1) * TAU, L = lipAt(az0), u = a / (NCOL - 1) * n, du = u - Math.round(u), uf = u - 0.5, dF = uf - Math.round(uf), wy = 0.03 * wbAt(az0);
         for (let k = 0; k < NROW; k++) { const s = 1 - 2 * k / (NROW - 1);
-          const qL = (du / W) ** 2 + (s / 0.5) ** 2, cL = qL < 1 ? Math.pow(1 - qL, 0.75) : 0; let D = AL * cL, cm = cL;
+          const qL = (du / W) ** 2 + (s / 0.5) ** 2, cL = qL < 1 ? (1 - qL) * (1 - qL) * (1 + qL) : 0; let D = AL * cL, cm = cL;
           for (let j = 0; j < 2; j++) { const q = ((ph + j / 2) % 1), sc = s > 0 ? 1.04 - 0.82 * q : -(0.22 + 0.82 * q); if ((s > 0) !== (sc > 0)) continue;
-            const amp = sm(0, 0.3, q) * (1 - sm(0.85, 1, q)), qq = (dF / W) ** 2 + ((s - sc) / 0.3) ** 2; if (qq < 1) { const cc = amp * Math.pow(1 - qq, 0.75); if (AF * cc > D) D = AF * cc; cm = Math.max(cm, cc); } }
-          const edge = sm(1, 0.8, Math.abs(s)); COLY[k] = s * H + 0.4 * D * Math.sign(s) * edge + wy * (1 - Math.abs(s)); COLW[k] = rimIn(s); COLR[k] = RW - (RW - (L + 0.035)) * COLW[k] - D * edge; COLM[k] = Math.max(cm, 1 - edge); COLA[k] = az0 + 0.6 * st.tw * (1 - Math.abs(s)); }
-        fitCol(COLA, COLR, COLY, COLW, NROW);
-        for (let k = 0; k < NROW; k++) { const v = a * this.NR + k; put(Pp, v, COLA[k], COLR[k], COLY[k]); tint(Cc, v, 0.5 + 0.5 * Math.pow(COLM[k], 0.6), 0.88); }
+            const amp = sm(0, 0.3, q) * (1 - sm(0.85, 1, q)), qq = (dF / W) ** 2 + ((s - sc) / 0.3) ** 2; if (qq < 1) { const cc = amp * (1 - qq) * (1 - qq) * (1 + qq); D += AF * cc * (1 - 0.5 * cL); cm = Math.max(cm, cc); } }
+          const edge = sm(1, 0.8, Math.abs(s)); COLY[k] = s * H + 0.4 * D * Math.sign(s) * edge + wy * (1 - Math.abs(s)); COLW[k] = rimIn(s); COLR[k] = RW - (RW - (L + 0.035)) * COLW[k]; COLD[k] = D * edge; COLM[k] = Math.max(cm, 1 - edge); COLA[k] = az0 + 0.6 * st.tw * (1 - Math.abs(s)); }
+        fitCol(COLA, COLR, COLY, COLW, NROW);   // (the collar is fitted without its bulbs, so a rolling bulb never jerks the whole column; the bulbs then lie on her)
+        for (let k = 0; k < NROW; k++) { const v = a * this.NR + k; put(Pp, v, COLA[k], onHer(COLA[k], COLY[k], COLR[k] - COLD[k]), COLY[k]); tint(Cc, v, 0.5 + 0.5 * Math.pow(COLM[k], 0.6), 0.88); }
         bandRows(Pp, Cc, a * this.NR, NROW, az0, COLY[0], COLY[NROW - 1], P.thick); } } },
-  two: { name: 'Two-stage ring + lining', blurb: 'One tall muscle sleeve: its thick core clamps round her first, then its lining draws in round her above and below the core and clings.', banded: true,
-    span: (P) => 0.28 * (0.75 + 0.25 * P.thick),
-    make(P) { this.NCOL = 121; this.NROW = 41; this.NR = this.NROW + NBAND; this.geos = [loopGeo(this.NCOL, this.NROW, NBAND)]; },
-    fill(st, t, P) { const g = this.geos[0], Pp = g.attributes.position.array, Cc = g.attributes.color.array, H = 0.11 * P.thick, NP = Math.round(P.pleats * 1.6), YM = this.span(P), NROW = this.NROW;
-      for (let a = 0; a < this.NCOL; a++) { const az0 = a / (this.NCOL - 1) * TAU, c = cAt(az0), L = lipOpen(c), gat = clamp(1 - L / R0, 0, 1), c2 = clamp((c - 0.35) / 0.65, 0, 1), sg = 0.05 + 0.15 * ease(c2), wy = 0.03 * wbAt(az0);
-        // stage 1, the core: a purse-like profile that stops 2.4 cm off her
-        let d = 0; for (let k = 0; k < NROW; k++) { const s = 1 - 2 * k / (NROW - 1), y = s * YM; COLY[k] = y + wy * Math.max(0, 1 - Math.abs(y) / H); const q = Math.abs(y) < H ? rimIn(y / H) : 0; COLW[k] = q; COLR[k] = RW - (RW - L) * q;
-          if (q >= 0.3) { const b = bandAt(az0, COLY[k]); if (b > 0) d = Math.max(d, (b + 0.024 + gapAt(az0) - COLR[k]) / q); } }
-        for (let k = 0; k < NROW; k++) { const s = 1 - 2 * k / (NROW - 1), y = COLY[k], v = a * this.NR + k, env = Math.exp(-((y / sg) ** 2)) * sm(1, 0.75, Math.abs(s)), az = az0 + 0.5 * st.tw * Math.max(COLW[k], env);
-          const core = Math.min(RW - 0.004, COLR[k] + d * COLW[k]), wr = Math.cos(NP * az0 + 3 * y) * gat * env * (1 - env) * 0.03, lin = lerp(RW - 0.004, L + 0.01, env * c2) + wr;   // stage 2, the lining
-          const r0 = Math.min(core, lin), bl = bandAt(az, y); put(Pp, v, az, Math.min(RW - 0.004, bl > 0 ? smax(r0, bl + 0.005 + gapAt(az), SOFT) : r0), y);
-          tint(Cc, v, lerp(0.95 + 0.05 * Math.cos(NP * az0 + 3 * y), 0.62, COLW[k]), lerp(0.8, 0.9, COLW[k])); }
+  two: { name: 'Two-stage ring + lining', blurb: 'Two thick rounded muscle bands with a fold between them: the upper band clamps under her chest first, then the lower one closes round her below it.', banded: true,
+    span: (P) => 0.08 * (0.75 + 0.25 * P.thick) * 1.25, spanLo: (P) => (0.23 + 0.08) * (0.75 + 0.25 * P.thick) * 1.06,
+    make(P) { this.NCOL = 121; this.NROW = 45; this.NR = this.NROW + NBAND; this.geos = [loopGeo(this.NCOL, this.NROW, NBAND)]; },
+    fill(st, t, P) { const g = this.geos[0], Pp = g.attributes.position.array, Cc = g.attributes.color.array, sc = 0.75 + 0.25 * P.thick, H = 0.08 * sc, YB = 0.115 * sc, YM = this.span(P), YL = this.spanLo(P), NROW = this.NROW, NP = Math.round(P.pleats);
+      const R1 = COLR, R2 = COLD, W1 = COLW, W2 = COLM;
+      for (let a = 0; a < this.NCOL; a++) { const az0 = a / (this.NCOL - 1) * TAU, c = cAt(az0), c2 = clamp((c - 0.3) / 0.7, 0, 1), L1 = lipOpen(c), L2 = lipOpen(c2), wy = 0.03 * wbAt(az0);
+        // each band: a rounded muscle rim (purse-like), let out as one piece by the least that keeps it off her
+        let d1 = -1, d2 = -1;
+        for (let k = 0; k < NROW; k++) { const y = lerp(YM, -YL, k / (NROW - 1)), u1 = y / H, u2 = (y + 2 * YB) / H; COLY[k] = y + wy * Math.max(0, 1 - Math.abs(y) / YL);
+          W1[k] = Math.abs(u1) < 1 ? rimIn(u1) : 0; W2[k] = Math.abs(u2) < 1 ? rimIn(u2) : 0; R1[k] = RW - (RW - L1) * W1[k]; R2[k] = RW - (RW - L2) * W2[k];
+          const b = bandAt(az0, COLY[k]); if (b > 0) { if (W1[k] >= 0.3) d1 = Math.max(d1, (b + MARG + gapAt(az0) - R1[k]) / W1[k]); if (W2[k] >= 0.3) d2 = Math.max(d2, (b + MARG + gapAt(az0) - R2[k]) / W2[k]); } }
+        d1 = d1 > -1 ? smax(d1, 0, 0.03) : 0; d2 = d2 > -1 ? smax(d2, 0, 0.03) : 0;
+        for (let k = 0; k < NROW; k++) { const y = COLY[k], v = a * this.NR + k, w = Math.max(W1[k], W2[k]);
+          // the fold between: lining that sags in from the wall once both bands are shut, creased in pleats
+          const fe = Math.exp(-(((y + YB) / (0.45 * YB)) ** 2)), fold = RW - 0.004 - (0.03 + 0.07 * c2) * fe + 0.01 * Math.cos(NP * az0) * fe * c2;
+          const r1 = Math.min(RW - 0.004, R1[k] + d1 * W1[k]), r2 = Math.min(RW - 0.004, R2[k] + d2 * W2[k]);
+          const r0 = -smax(-r1, smax(-r2, -fold, 0.02), 0.02), az = az0 + 0.5 * st.tw * w;
+          put(Pp, v, az, onHer(az, y, Math.min(RW - 0.004, r0)), y);
+          tint(Cc, v, lerp(0.95 + 0.05 * Math.cos(NP * az0 + 3 * y), 0.62, w), lerp(0.8, 0.9, w)); }
         bandRows(Pp, Cc, a * this.NR, NROW, az0, COLY[0], COLY[NROW - 1], P.thick); } } },
   collar: { name: 'Rolling throat collar (new)', blurb: 'A thick ring of muscle like a donut: it closes onto her and rolls along her as she is drawn through it.',
     span: () => 0,
@@ -387,9 +394,9 @@ const DESIGNS = {
       const roll = -(st.off - 0.25) / rm0, NP = Math.round(P.pleats);
       for (let a = 0; a < NCOL; a++) { const az0 = a / (NCOL - 1) * TAU, c = cAt(az0), az = az0 + 0.6 * st.tw, yc = -0.03 * st.ce + 0.03 * wbAt(az0);
         const rm = rm0 * (1 + 0.07 * Math.cos(NP * az0) * ease(clamp(c, 0, 1))) * (1 + 0.12 * ease(clamp(c, 0, 1)));   // muscle bundles; it fattens as it clenches
-        let Rc = lerp(RW - rm - 0.006, rm + 0.012, ease(clamp(c, 0, 1))), d = 0;
+        let Rc = lerp(RW - rm - 0.006, rm + 0.012, ease(clamp(c, 0, 1))), d = -1;
         for (let k = 0; k < NR; k++) { const th = k / (NR - 1) * TAU, cs = Math.cos(th); if (cs < 0.15) continue; const y = yc + rm * Math.sin(th), r = Rc - rm * cs, b = bandAt(az, y); if (b > 0) d = Math.max(d, b + MARG + gapAt(az) - r); }
-        Rc = Math.min(RW - rm - 0.004, Rc + d);
+        Rc = Math.min(RW - rm - 0.004, d > -1 ? smax(Rc, Rc + d, 0.03) : Rc);   // (a soft landing on her, not a dead stop)
         for (let k = 0; k < NR; k++) { const th = k / (NR - 1) * TAU, v = a * NR + k, y = yc + rm * Math.sin(th);
           const r = Math.min(RW - 0.004, onHer(az, y, Rc - rm * Math.cos(th)));
           put(Pp, v, az, r, y); tint(Cc, v, 0.66 + 0.34 * (0.5 + 0.5 * Math.cos(5 * (th + roll))), 0.9); } } } },
@@ -468,9 +475,14 @@ const STO = (() => {
   for (let k = 0; k < SNR - 1; k++) for (let j = 0; j < NPA; j++) { const q = k * NPA + j, r = k * NPA + (j + 1) % NPA; idx.push(q, q + NPA, r, r, q + NPA, r + NPA); }
   const c0 = SNR * NPA, c1 = c0 + 1; for (let j = 0; j < NPA; j++) { idx.push(c0, (j + 1) % NPA, j); const L = (SNR - 1) * NPA; idx.push(c1, L + j, L + (j + 1) % NPA); }
   acid.setIndex(idx); acid.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 6);
-  const aMat = mat({ color: 0x55602a, emissive: 0x141c04, roughness: 0.25, side: THREE.DoubleSide, vertexColors: true, transparent: true, opacity: 0.66, depthWrite: false });
+  // murky olive-brown; its surface catches the light, and it goes opaque with depth (nearly so 15 cm below the surface)
+  const aMat = mat({ color: 0x3d3216, emissive: 0x070601, roughness: 0.16, metalness: 0.05, side: THREE.DoubleSide, vertexColors: true, transparent: true, opacity: 1, depthWrite: false });
+  const uLevel = { value: 0 }; aMat.customProgramCacheKey = () => 'acid-depth';
+  aMat.onBeforeCompile = (sh) => { sh.uniforms.uLevel = uLevel;
+    sh.vertexShader = 'uniform float uLevel;\nvarying float vDep;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDep = uLevel - position.x;');
+    sh.fragmentShader = 'varying float vDep;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n float dk = smoothstep(0.0, 0.15, vDep); diffuseColor.a *= mix(0.62, 0.97, dk); diffuseColor.rgb *= mix(1.0, 0.38, smoothstep(0.0, 0.22, vDep));'); };
   const aMesh = new THREE.Mesh(acid, aMat); aMesh.renderOrder = 2; W.mIn.renderOrder = 1; grp.add(aMesh);
-  return { scene, grp, W, wIn, acid, NPA, NARC };
+  return { scene, grp, W, wIn, acid, NPA, NARC, uLevel };
 })();
 
 /* =============================== the tabs: sliders, choices, film values =============================== */
@@ -544,14 +556,14 @@ function planIfNeeded() { const sig = UI.tab + JSON.stringify(TABS[UI.tab].P) + 
       const D = DESIGNS[CH.sph.type]; D.make(SP); SPH.design = D;
       SPH.meshes = D.geos.map((g) => { const m = new THREE.Mesh(g, D.banded ? [SPH.rimMat, SPH.bandMat] : SPH.rimMat); SPH.scene.add(m); stencilPair(g, SPH.scene, SPH.stDesign); return m; }); }
     const span = SPH.design.span(SP), cont = span === 0; SPH.tubeAll.visible = cont; SPH.tubeU.visible = SPH.tubeD.visible = !cont;
-    SPH.tubeU.position.y = span + 0.75; SPH.tubeD.position.y = -span - 0.75; }
+    SPH.tubeU.position.y = span + 0.75; SPH.tubeD.position.y = -(SPH.design.spanLo ? SPH.design.spanLo(SP) : span) - 0.75; }
   else if (UI.tab === 'gul') { gulPlan(GP, CH.gul.wave); if (!CUT) GUL.wIn.opacity = gulOpacity(); }
   else stoPlan(TP);
   const L = TABS[UI.tab].loop(); tIn.max = L.toFixed(2); if (UI.t > L) UI.t = UI.t % L; }
 
 function updateSph(t) {
   const st = sphState(t); closures(t); SQF = (y) => 1 - st.sq * Math.exp(-(y / SQ_W) * (y / SQ_W));
-  poseBody(t, { flail: st.flail, kick: st.kick, spread: 0, reach: RW - 0.05 }); placeBody(rotYm(st.btw), [0, 0, 0], [0, -st.off, 0]); buildSpheres();
+  poseBody(t, { flail: st.flail, kick: st.kick * (1 - 0.4 * st.away), spread: 0, reach: RW - 0.1 - 0.06 * st.away }); placeBody(rotYm(st.btw), [0, 0, 0], [0, -st.off, 0]); buildSpheres();   // (as she drops through the open ring her limbs fold in and miss its lip)
   const conc = clamp(0.45 - 0.35 * (SP.thick - 1), 0, 0.8); sphBand(conc); fillBody();
   SPH.design.fill(st, t, SP); for (const g of SPH.design.geos) refresh(g);
   // readout: per bearing bin the nearest drawn point near the ring plane, its gap to her
@@ -624,7 +636,7 @@ function updateSto(t) {
   W.update();
   // the acid: level rising over the loop; world height h is local -x
   const h0 = -0.5, h1 = lerp(-0.45, 0.42, P.acid), h = lerp(h0, Math.max(h0, h1), sst(t / (S_LOOP * 0.85)));
-  fillAcid(h, t);
+  fillAcid(h, t); STO.uLevel.value = h;
   let sub = 0, tot = 0; for (let j = 0; j < NSPH; j++) { const r = SR[j]; if (r <= 0) continue; const w = r * r * r; tot += w; const top = -SX[j]; sub += w * clamp((h - top + r) / (2 * r), 0, 1); }
   const use = gaps.length > 6 ? gaps : all, res = { present: all.length > 0, ring: gaps.length > 6, acidOn: tot ? sub / tot : 0, level: h };
   if (use.length) { const s = use.slice().sort((a, b) => a - b); res.gap = s[s.length >> 1]; res.wrap = use.filter((d) => d < 0.02).length / use.length; }
@@ -642,11 +654,11 @@ function fillAcid(h, t) { const W = STO.W, NPA = STO.NPA, NARC = STO.NARC, NCH =
       if (!full) { let b = Math.PI; while (b < TAU && isBelow(b + st)) b += st; let x0 = b, x1 = b + st; for (let i = 0; i < 8; i++) { const m = 0.5 * (x0 + x1); if (isBelow(m)) x0 = m; else x1 = m; } hi = x0; } else { lo = 0; hi = TAU; } }
     let sx = 0, sz = 0;
     for (let j = 0; j < NARC; j++) { const az = lerp(lo, hi, j / (NARC - 1)), r = none ? 0 : rAt(k, az), v = k * NPA + j; let x = Math.cos(az) * r, z = Math.sin(az) * r; if (none) { x = -Math.max(0, rAt(k, Math.PI)); z = 0; }
-      P[v * 3] = x; P[v * 3 + 1] = y; P[v * 3 + 2] = z; C[v * 3] = 0.42; C[v * 3 + 1] = 0.44; C[v * 3 + 2] = 0.3; sx += x; sz += z; }
+      P[v * 3] = x; P[v * 3 + 1] = y; P[v * 3 + 2] = z; C[v * 3] = 0.8; C[v * 3 + 1] = 0.74; C[v * 3 + 2] = 0.62; sx += x; sz += z; }
     const ex = P[(k * NPA + NARC - 1) * 3], ez = P[(k * NPA + NARC - 1) * 3 + 2], bx = P[(k * NPA) * 3], bz = P[(k * NPA) * 3 + 2];
     for (let j = 0; j < NCH; j++) { const f = (j + 1) / (NCH + 1), v = k * NPA + NARC + j, x = lerp(ex, bx, f), z = lerp(ez, bz, f);
       const rip = none || full ? 0 : 0.008 * Math.sin(3.1 * y + 2.3 * t + 9 * z) + 0.005 * Math.sin(5.3 * y - 3.1 * t);
-      P[v * 3] = x + rip; P[v * 3 + 1] = y; P[v * 3 + 2] = z; C[v * 3] = 0.9; C[v * 3 + 1] = 1.0; C[v * 3 + 2] = 0.55; }
+      P[v * 3] = x + rip; P[v * 3 + 1] = y; P[v * 3 + 2] = z; C[v * 3] = 1.0; C[v * 3 + 1] = 0.96; C[v * 3 + 2] = 0.8; }
     if (k === 0) { cx0 = -0.0 + (none ? P[0] : lerp(h, P[0], 0.5)); cy0 = y; cz0 = 0; }
     if (k === SNR - 1) { cx1 = none ? P[(k * NPA) * 3] : lerp(h, P[(k * NPA) * 3], 0.5); cy1 = y; cz1 = 0; } }
   const c0 = SNR * NPA; P[c0 * 3] = Math.min(cx0, 0); P[c0 * 3 + 1] = cy0; P[c0 * 3 + 2] = cz0; P[c0 * 3 + 3] = Math.min(cx1, 0); P[c0 * 3 + 4] = cy1; P[c0 * 3 + 5] = cz1;
@@ -771,7 +783,7 @@ window.__lab = { UI, TABS, CH, setTab, setView, setCut, film, settingsLine, appl
   render: () => { render(); return true; }, last: () => LAST, readout: () => $('readout').innerText,
   /* frame cost: update + render for n frames stepping time by dt (ms per frame) */
   bench: (n, dt) => { const a = performance.now(); for (let i = 0; i < n; i++) { UI.t = (UI.t + dt) % TABS[UI.tab].loop(); update(UI.t); render(); } renderer.getContext().finish(); return (performance.now() - a) / n; },
-  bodySD, minGap,
+  bodySD, minGap, geoPos: (i) => SPH.design.geos[i || 0].attributes.position.array.slice(),
   probe: () => { const geos = UI.tab === 'sph' ? SPH.design.geos : [UI.tab === 'gul' ? GUL.W.mIn.geometry : STO.W.mIn.geometry]; let m = 1e9, at = null;
     for (const g of geos) { const P = g.attributes.position.array; for (let i = 0; i < P.length; i += 3) { const d = bodySD(P[i], P[i + 1], P[i + 2]); if (d < m) { m = d; at = [P[i], P[i + 1], P[i + 2]]; } } }
     let ci = -1, cm = 1e9; const s = SQF(at[1]); for (let i = 0; i < NC; i++) { if (CR[i] <= 0) continue; const d = capD(i, at[0] / s, at[1], at[2] / s); if (d < cm) { cm = d; ci = i; } }

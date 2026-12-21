@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /* Drive tools/lab/gut_lab.html headless (round 18, lab18).
-   usage: node tools/lab/gut_lab_run.js [--shots DIR] [--sheet docs/img/r18/gut_lab_preview.png] [--nosliders] [--nosheet] [--w 1280 --h 760]
+   usage: node tools/lab/gut_lab_run.js [--shots DIR] [--sheet docs/img/r18/gut_lab_preview.png] [--thick docs/img/r18/gut_lab_thick.png] [--nosliders] [--nosheet] [--w 1280 --h 760]
    Checks: no page / console / shader errors; every tab x camera preset renders (non-blank); every slider and choice changes the picture
    (pixel difference at a fixed t against the film settings); the frame time (update + render, ms per frame, at the film settings);
    shake readout while playing. Writes a preview sheet: each tab at two settings (film, and a contrasting one), side and cross-section. */
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
-const a = process.argv.slice(2), opt = { shots: null, sheet: 'docs/img/r18/gut_lab_preview.png', w: 1280, h: 760 };
+const a = process.argv.slice(2), opt = { shots: null, sheet: 'docs/img/r18/gut_lab_preview.png', thick: 'docs/img/r18/gut_lab_thick.png', w: 1280, h: 760 };
 for (let i = 0; i < a.length; i++) { const k = a[i].replace(/^--/, ''); if (['nosliders', 'nosheet', 'nobench'].includes(k)) opt[k] = true; else opt[k] = a[++i]; }
 const HTML = path.join(__dirname, 'gut_lab.html'), VENDOR = path.join(__dirname, '../vendor/three-r128.min.js');
 (async () => {
@@ -76,7 +76,7 @@ const HTML = path.join(__dirname, 'gut_lab.html'), VENDOR = path.join(__dirname,
     const SET = { sph: [['film (purse, throat)', null], ['iris, stomach entrance, wobbly', { type: 'iris', ring: 'cardia', stiff: 0.2, squeeze: 0.28, struggle: 1.6 }], ['rolling collar, throat', { type: 'collar', thick: 1.3, twist: 0.5 }]],
       gul: [['film (rolling rings)', null], ['slow long squeeze, thin wall', { wave: 'long', thick: 0.025, squeeze: 0.45, struggle: 1.6, stiff: 0.2 }]],
       sto: [['film', null], ['strong churn, high acid', { churn: 1, waveCount: 3, acid: 1, tumble: 1, stiff: 0.2 }]] };
-    const TT = { sph: 4.0, gul: 4.2, sto: 9.5 };
+    const TT = { sph: 3.2, gul: 4.2, sto: 9.5 };
     const tiles = [];
     for (const tab of ['sph', 'gul', 'sto']) for (const [lab, set] of SET[tab]) {
       await p.evaluate(([tab, set, t]) => { const L = window.__lab; L.setTab(tab); L.film(); if (set) for (const k in set) L.set(k, set[k]); let tt = Math.min(t, L.TABS[tab].loop() - 0.05);
@@ -84,14 +84,21 @@ const HTML = path.join(__dirname, 'gut_lab.html'), VENDOR = path.join(__dirname,
         L.setT(tt); window.__tt = tt; }, [tab, set, TT[tab]]);
       for (const v of ['side', 'section']) { await p.evaluate((v) => window.__lab.setView(v), v); const u = await shot(), ro = await p.evaluate(() => window.__lab.readout());
         const tt = await p.evaluate(() => window.__tt); tiles.push({ u, lab: `${{ sph: 'SPHINCTER', gul: 'GULLET', sto: 'STOMACH' }[tab]}: ${lab} - ${v === 'side' ? 'side' : 'cross-section'}  t=${tt.toFixed(2)}s`, ro }); } }
-    const url = await p.evaluate(async (tiles) => { const W = 560, H = Math.round(560 * 0.56), cols = 4, rows = Math.ceil(tiles.length / cols), o = document.createElement('canvas'); o.width = cols * W; o.height = rows * (H + 22);
+    const compose = (tiles, cols) => p.evaluate(async ([tiles, cols]) => { const W = 560, H = Math.round(560 * 0.56), rows = Math.ceil(tiles.length / cols), o = document.createElement('canvas'); o.width = cols * W; o.height = rows * (H + 22);
       const g = o.getContext('2d'); g.fillStyle = '#120a0b'; g.fillRect(0, 0, o.width, o.height);
       for (let i = 0; i < tiles.length; i++) { const im = new Image(); im.src = tiles[i].u; await im.decode(); const x = (i % cols) * W, y = Math.floor(i / cols) * (H + 22);
         const s = Math.max(W / im.width, H / im.height), sw = W / s, sh = H / s; g.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, x, y + 22, W, H);
         g.fillStyle = '#eadcd8'; g.font = '13px sans-serif'; g.fillText(tiles[i].lab, x + 6, y + 15); g.fillStyle = '#000a'; g.fillRect(x + 4, y + 26, 250, 16 * tiles[i].ro.split('\n').length + 6); g.fillStyle = '#eadcd8'; g.font = '12px sans-serif';
         tiles[i].ro.split('\n').forEach((l, j) => g.fillText(l, x + 9, y + 42 + j * 16)); g.strokeStyle = '#3a2627'; g.strokeRect(x + 0.5, y + 0.5, W - 1, H + 21); }
-      return o.toDataURL('image/png'); }, tiles);
-    fs.mkdirSync(path.dirname(opt.sheet), { recursive: true }); fs.writeFileSync(opt.sheet, Buffer.from(url.split(',')[1], 'base64')); console.log('sheet', opt.sheet);
+      return o.toDataURL('image/png'); }, [tiles, cols]);
+    const save = (f, url) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64')); console.log('sheet', f); };
+    save(opt.sheet, await compose(tiles, 4));
+    // the ring sheet: every sphincter type at film settings (throat, mid-clench), side and cross-section
+    const ring = [];
+    for (const v of ['side', 'section']) for (const ty of ['purse', 'iris', 'lobes', 'two', 'collar']) {
+      await p.evaluate(([ty, v]) => { const L = window.__lab; L.setTab('sph'); L.film(); L.set('type', ty); L.setT(3.2); L.setView(v); }, [ty, v]);
+      ring.push({ u: await shot(), lab: `${ty} - ${v === 'side' ? 'side' : 'cross-section'}  t=3.20s (film, throat)`, ro: await p.evaluate(() => window.__lab.readout()) }); }
+    save(opt.thick, await compose(ring, 5));
   }
   console.log(ext.length ? 'EXTERNAL REQUESTS\n' + ext.join('\n') : 'external requests: none (three.js routed to the vendored copy)');
   console.log(errs.length ? 'ERRORS\n' + errs.join('\n') : 'errors: none');
