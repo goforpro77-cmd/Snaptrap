@@ -41,8 +41,15 @@
   .desc { margin: -2px 0 10px; font-size: 13px; color: var(--fg); background: #241617; border-left: 3px solid var(--acc); padding: 5px 8px; border-radius: 3px; }
   .desc:empty { display: none; }
   .note { color: var(--dim); font-size: 12px; margin: 8px 0 0; }
+  .presets { margin: 0 0 10px; } .presets button { font-size: 13px; padding: 4px 8px; } .presets button.user { border-color: var(--acc); }
   .tick { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 13px; margin: 4px 0 10px; }
+  #cmp { margin-left: auto; } #cmp, #snd, #hide { margin-right: 4px; } #cmp.on, #snd.on { border-color: var(--acc); }
+  .cmpl { position: absolute; bottom: 8px; padding: 3px 8px; background: #1b1112d0; border: 1px solid var(--line); border-radius: 4px; font-size: 12px; pointer-events: none; }
+  #cmpA { left: 8px; } #cmpB { left: calc(50% + 8px); } body.bare .cmpl { display: none; }
+  #cmprow label { display: block; font-size: 13px; margin-bottom: 3px; } #cmprow select { width: 100%; }
+  #hide { } body.bare #panel, body.bare #views, body.bare #readout, body.bare #transport { display: none !important; } body.bare #main { grid-template-columns: minmax(0, 1fr); }
   @media (max-width: 760px) {
+    body.bare #stage { height: calc(100vh - 48px); }
     body { overflow: auto; display: block; }
     header { position: sticky; top: 0; z-index: 3; flex-wrap: wrap; padding: 6px 16px; }
     #main { display: block; }
@@ -56,10 +63,10 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>window.THREE || document.write('<script src="../vendor/three-r128.min.js"><\/script>');</script>
 </head><body>
-<header><b>Gut lab</b><nav id="tabs"><button data-tab="sph" class="on">Sphincter</button><button data-tab="gul">Gullet</button><button data-tab="sto">Stomach</button></nav></header>
+<header><b>Gut lab</b><nav id="tabs"><button data-tab="sph" class="on">Sphincter</button><button data-tab="gul">Gullet</button><button data-tab="sto">Stomach</button></nav><button id="cmp" title="Split the view: this type on the left, another on the right">Compare</button><button id="snd" title="Soft sound (WebAudio, off by default)">Sound: off</button><button id="hide" title="Hide or show the sliders and buttons (H)">Hide controls</button></header>
 <div id="main">
   <section id="stage">
-    <div id="view"><canvas id="gl"></canvas><div id="readout"></div>
+    <div id="view"><canvas id="gl"></canvas><div id="readout"></div><span class="cmpl" id="cmpA" hidden></span><span class="cmpl" id="cmpB" hidden></span>
       <div id="views"><button data-v="side">Side</button><button data-v="below">From below</button><button data-v="end">Down the tube</button><button data-v="section">Cross-section</button><button id="cut">Cut open</button></div>
     </div>
     <div id="transport"><button id="play" class="on">Pause</button><input id="t" type="range" min="0" max="10" step="0.01" value="0" aria-label="time"><span id="tv">0.00 s</span>
@@ -67,11 +74,13 @@
   </section>
   <aside id="panel">
     <h3 id="ptitle"></h3>
+    <div class="row presets" id="presets"></div>
     <div id="choices"></div>
+    <div class="row" id="cmprow" hidden></div>
     <p class="desc" id="cdesc"></p>
     <label class="tick"><input type="checkbox" id="tail" checked> Serval tail</label>
     <div id="sliders"></div>
-    <div class="row"><button id="film">Film settings</button><button id="slam" title="The sphincter tab: the user's pick, as the film's Grip: slam">Slam (user's pick)</button><button id="copy">Copy settings</button><button id="apply">Apply pasted line</button></div>
+    <div class="row"><button id="film">Film settings</button><button id="copy">Copy settings</button><button id="apply">Apply pasted line</button></div>
     <textarea id="settings" spellcheck="false" placeholder="Press Copy settings: the line appears here. Paste a line here and press Apply to load it."></textarea>
     <p class="note" id="pnote"></p>
   </aside>
@@ -122,23 +131,29 @@ function poseBody(t, o) {
   for (let i = 0; i < NC; i++) { const C = CAPS[i]; PA[i][0] = C[0]; PA[i][1] = C[1]; PA[i][2] = C[2]; PB[i][0] = C[3]; PB[i][1] = C[4]; PB[i][2] = C[5]; CR[i] = C[6]; }
   const fl = o.flail, kick = o.kick, rt = o.rate || 1;
   for (const sd of [-1, 1]) {
-    const ph = t * 5.1 * rt + (sd > 0 ? 0 : 2.1), sh = [0.19 * sd, 1.42, 0], ang = (o.spread || 0) + fl * (0.22 * Math.sin(ph) + 0.12 * Math.sin(2.3 * ph + 1)), fw = fl * 0.35 * Math.sin(ph + 0.9);
+    const pa = o.pinArms || 0, ph = t * 5.1 * rt + (sd > 0 ? 0 : 2.1), sh = [0.19 * sd, 1.42, 0];
+    // pinned: the arms are forced straight up together over her head, only straining a little
+    const ang = lerp((o.spread || 0) + fl * (0.22 * Math.sin(ph) + 0.12 * Math.sin(2.3 * ph + 1)), -0.2 + 0.03 * fl * Math.sin(ph), pa), fw = fl * (0.35 - 0.3 * pa) * Math.sin(ph + 0.9);
     const iu = sd < 0 ? 12 : 13, ifo = iu + 2, ih = iu + 4;
     for (const i of [iu, ifo, ih]) { rotZ(PA[i], sh, -sd * ang); rotZ(PB[i], sh, -sd * ang); rotX(PA[i], sh, fw); rotX(PB[i], sh, fw); }
-    const el = PB[iu].slice(), bend = fl * 0.55 * (0.5 + 0.5 * Math.sin(ph * 1.7 + 0.4));          // the claw: elbow and hand curl down and back up
+    const cw = o.cower || 0; if (cw > 0) for (const i of [iu, ifo, ih]) { rotX(PA[i], sh, 1.0 * cw); rotX(PB[i], sh, 1.0 * cw); }   // (cowering: arms forward and over her head)
+    const el = PB[iu].slice(), bend = fl * (0.55 - 0.45 * pa) * (0.5 + 0.5 * Math.sin(ph * 1.7 + 0.4)) * (1 - cw) + 1.5 * cw;          // the claw: elbow and hand curl down and back up
     for (const i of [ifo, ih]) { rotX(PA[i], el, -bend); rotX(PB[i], el, -bend); }
     const wr = PB[ifo].slice(), cl = fl * 0.6 * (0.5 + 0.5 * Math.sin(ph * 2.3));
     rotX(PA[ih], wr, -cl); rotX(PB[ih], wr, -cl);
     reachLimit([iu, ifo, ih], sh, o.reach);
   }
   for (const sd of [-1, 1]) {
-    const ph = t * 4.3 * rt + (sd > 0 ? 1.4 : 0), hip = [0.09 * sd, 0.95, 0], a = kick * (0.17 * Math.sin(ph) + 0.05 * Math.sin(2.7 * ph));
+    const lt = o.legsTog || 0, ph = t * 4.3 * rt + (sd > 0 ? 1.4 : 0), hip = [0.09 * sd, 0.95, 0], a = kick * (1 - 0.7 * lt) * (0.17 * Math.sin(ph) + 0.05 * Math.sin(2.7 * ph));
     const it = sd < 0 ? 6 : 7, is = it + 2, ifo = it + 4;
-    for (const i of [it, is, ifo]) { rotX(PA[i], hip, a); rotX(PB[i], hip, a); }
+    for (const i of [it, is, ifo]) { rotX(PA[i], hip, a); rotX(PB[i], hip, a); if (lt > 0) { rotZ(PA[i], hip, sd * 0.06 * lt); rotZ(PB[i], hip, sd * 0.06 * lt); } }   // (pressed together)
     const kn = PB[it].slice(), kb = kick * 0.38 * (0.5 + 0.5 * Math.sin(ph - 1.2));
     for (const i of [is, ifo]) { rotX(PA[i], kn, kb); rotX(PB[i], kn, kb); }
     reachLimit([it, is, ifo], hip, o.reach);
   }
+  // the strain: her upper body flexes and arches against what holds her (a slow writhe about the hips)
+  if (o.flex) { const f = o.flex, pv = [0, 1.0, 0], ax = f * (0.09 * Math.sin(t * 1.9) + 0.04 * Math.sin(t * 3.3 + 1)), az = f * 0.06 * Math.sin(t * 1.3 + 0.5);
+    for (const i of [1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17]) { rotX(PA[i], pv, ax); rotX(PB[i], pv, ax); rotZ(PA[i], pv, az); rotZ(PB[i], pv, az); } }
   // the tail: a short serval tail, lashing side to side (more when she fights)
   let px = 0, py = 0.95, pz = -0.12, dx = 0, dy = -0.45, dz = -0.89;
   for (let k = 0; k < NTAIL; k++) { const i = TAIL0 + k, sw = (0.25 + 0.45 * fl) * Math.sin(t * 2.6 * rt - 0.8 * k), c = Math.cos(sw * 0.6), s = Math.sin(sw * 0.6);
@@ -152,7 +167,7 @@ function reachLimit(idx, root, reach) { if (!reach) return; let rho = 0; for (co
   const w = 0.06, a = reach - w; if (rho <= a) return; const rr = a + w * (1 - Math.exp(-(rho - a) / w)), r0 = Math.hypot(root[0], root[2]), k = clamp((rr - r0) / Math.max(1e-6, rho - r0), 0, 1);
   for (const i of idx) for (const P of [PA[i], PB[i]]) { P[0] = root[0] + (P[0] - root[0]) * k; P[2] = root[2] + (P[2] - root[2]) * k; } }
 /* place her in the tube's frame: p' = R (p - pivot) + T  (R row-major 3x3) */
-function placeBody(R, pivot, T) {
+function placeBody(R, pivot, T) { PLACE_R = R;
   for (let i = 0; i < NC; i++) for (const [P, A] of [[PA[i], CA], [PB[i], CB]]) { const x = P[0] - pivot[0], y = P[1] - pivot[1], z = P[2] - pivot[2];
     A[i * 3] = R[0] * x + R[1] * y + R[2] * z + T[0]; A[i * 3 + 1] = R[3] * x + R[4] * y + R[5] * z + T[1]; A[i * 3 + 2] = R[6] * x + R[7] * y + R[8] * z + T[2]; } }
 const rotYm = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 1, 0, -s, 0, c]; };
@@ -215,7 +230,7 @@ function refresh(g) { g.attributes.position.needsUpdate = true; if (g.attributes
 /* her mesh: one capsule per part, squashed by SQF (the same map as her band) */
 const CAP_NU = 14, CAP_NV = 12;
 const bodyGeo = (() => { const g = new THREE.BufferGeometry(), nv = NC * (CAP_NU + 1) * CAP_NV, idx = [];
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(nv * 3).fill(1), 3));
   for (let i = 0; i < NC; i++) { const b = i * (CAP_NU + 1) * CAP_NV; for (let u = 0; u < CAP_NU; u++) for (let v = 0; v < CAP_NV - 1; v++) { const q = b + u * CAP_NV + v, r = q + CAP_NV; idx.push(q, r, q + 1, q + 1, r, r + 1); } }
   g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 6); return g; })();
 function fillBody() { const P = bodyGeo.attributes.position.array, N = bodyGeo.attributes.normal.array; let v = 0;
@@ -236,12 +251,13 @@ function makeWall(nr, na, matIn, matOut) {
   cut.setAttribute('position', new THREE.BufferAttribute(new Float32Array(2 * nr * 2 * 3), 3));
   for (let s = 0; s < 2; s++) for (let k = 0; k < nr - 1; k++) { const q = s * nr * 2 + k * 2; ci.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
   cut.setIndex(ci); cut.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 6);
-  const W = { nr, na, R: new Float32Array(nr * na), Y: new Float32Array(nr), TH: new Float32Array(nr), COL: new Float32Array(nr * na).fill(1),
+  const W = { nr, na, R: new Float32Array(nr * na), Y: new Float32Array(nr), TH: new Float32Array(nr), COL: new Float32Array(nr * na).fill(1), WET: new Float32Array(nr * na),
     mIn: new THREE.Mesh(inner, matIn), mOut: new THREE.Mesh(outer, matOut), mCut: new THREE.Mesh(cut, matOut), showOuter: false };
   W.update = () => { const P = inner.attributes.position.array, Cc = inner.attributes.color.array, PO = outer.attributes.position.array, CO = outer.attributes.color.array, T = trig(na);
     for (let a = 0; a < nc; a++) { const aa = a % na, c = T.c[aa], s = T.s[aa];
       for (let k = 0; k < nr; k++) { const v = a * nr + k, r = W.R[k * na + aa], y = W.Y[k], sh = W.COL[k * na + aa];
-        P[v * 3] = c * r; P[v * 3 + 1] = y; P[v * 3 + 2] = s * r; Cc[v * 3] = sh; Cc[v * 3 + 1] = sh * 0.93; Cc[v * 3 + 2] = sh * 0.93;
+        const wt = Math.min(1, W.WET[k * na + aa]);   // (wet: acid or slime running on it, a murky olive-brown film)
+        P[v * 3] = c * r; P[v * 3 + 1] = y; P[v * 3 + 2] = s * r; Cc[v * 3] = sh * (1 - 0.45 * wt); Cc[v * 3 + 1] = sh * (0.93 - 0.2 * wt); Cc[v * 3 + 2] = sh * (0.93 - 0.62 * wt);
         if (W.showOuter) { const ro = r + W.TH[k]; PO[v * 3] = c * ro; PO[v * 3 + 1] = y; PO[v * 3 + 2] = s * ro; CO[v * 3] = CO[v * 3 + 1] = CO[v * 3 + 2] = 0.8; } } }
     refresh(inner);
     if (W.showOuter) { refresh(outer); const PC = cut.attributes.position.array;
@@ -259,9 +275,14 @@ function mkScene() { const s = new THREE.Scene(); s.background = new THREE.Color
   const pl = new THREE.PointLight(0xffd8c8, 0.55, 9); s.add(pl); s.userData.pl = pl; return s; }
 const MATS = [];   // every material that the cross-section cuts
 const mat = (o) => { const m = new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.5, metalness: 0, clippingPlanes: [] }, o)); MATS.push(m); return m; };
-const herMat = () => mat({ color: 0x8b8f96, roughness: 0.62, side: THREE.FrontSide });
+/* flesh: a wet clear-coat sheen over the muscle, warm light bleeding through at grazing angles (a cheap stand-in for subsurface
+   scattering), and the vertex shading darkening the folds */
+const flesh = (o) => { const m = new THREE.MeshPhysicalMaterial(Object.assign({ roughness: 0.5, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.28, emissive: 0x1a0504, clippingPlanes: [] }, o)); MATS.push(m);
+  m.customProgramCacheKey = () => 'flesh'; m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <output_fragment>',
+    'float fr = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2); outgoingLight += vec3(0.30, 0.045, 0.035) * fr * (0.35 + diffuseColor.rgb);\n#include <output_fragment>'); }; return m; };
+const herMat = () => mat({ color: 0x8b8f96, roughness: 0.62, side: THREE.FrontSide, vertexColors: true });
 const herInMat = () => { const m = new THREE.MeshBasicMaterial({ color: 0x55585e, side: THREE.BackSide, clippingPlanes: [] }); MATS.push(m); return m; };
-function addHer(parent) { parent.add(new THREE.Mesh(bodyGeo, herMat()), new THREE.Mesh(bodyGeo, herInMat())); }
+function addHer(parent) { const m = herMat(); parent.add(new THREE.Mesh(bodyGeo, m), new THREE.Mesh(bodyGeo, herInMat())); return m; }
 let CUT = false; const TABS_CUT_HOOKS = [];
 function setCut(on) { CUT = on; for (const m of MATS) { m.clippingPlanes = on ? [clipPlane] : []; m.needsUpdate = true; } for (const k in TABS) TABS[k].onCut && TABS[k].onCut(on); for (const f of TABS_CUT_HOOKS) f(on); if (typeof LAST !== 'undefined' && LAST) update(UI.t); }
 
@@ -284,33 +305,38 @@ let GRIP_GAP = 0.03;
 const onHer = (az, y, r) => { const b = bandAt(az, y); return b > 0 ? Math.min(RW - 0.004, smax(r, b + MARG + gapAt(az), SOFT)) : r; };
 /* the timeline: she comes up into the ring feet first, it clamps (in, held with a twist, let go) three times, then drops her through */
 function sphPlan(P, ring) {
-  const tIn = 0.35 / P.gripSpeed / P.slamSpeed, tOut = 0.5 / P.gripSpeed, per = tIn + P.hold + tOut + 0.3, m0 = Math.max(2.0, 0.4 + 1.2 / P.entry), n = 3, marks = [];   // (a slow entry: it starts on her once she is most of the way in)
+  // slam: the clench closes faster and harder (a slam speed of 1 is the film's even grip); release: how far it backs off between clenches
+  // (below 1 it never springs open, and lets up more slowly the less it lets go). The ratchet type grips, hauls a notch, re-grips.
+  const rat = DESIGNS[CH.sph.type] && DESIGNS[CH.sph.type].ratchet, slam = clamp((P.slamSpeed - 1) / 3, 0, 1), rel = rat ? Math.min(P.release, 0.45) : P.release;
+  const tIn = (rat ? 0.25 : 0.35) / (P.gripSpeed * P.slamSpeed), tOut = (rat ? 0.3 : 0.5 + 0.9 * (1 - rel)) / P.gripSpeed, hold = rat ? Math.min(P.hold, 0.45) : P.hold;
+  const per = tIn + hold + tOut + (rat ? 0.12 : 0.3), m0 = 2.0, n = rat ? 5 : 3, marks = [];
   for (let i = 0; i < n; i++) marks.push(m0 + i * per);
   const drop0 = m0 + n * per + 0.1, dropD = lerp(1.7, 0.8, P.slip), loop = drop0 + dropD + 1.8;
-  return { tIn, tOut, marks, drop0, dropD, loop, at: ring === 'throat' ? 1.16 : 1.0, fall: ring === 'throat' ? 1.1 : 1.35 };
+  return { tIn, tOut, hold, marks, drop0, dropD, loop, slam, rel, rat, at: ring === 'throat' ? 1.16 : 1.0, fall: ring === 'throat' ? 1.1 : 1.35 };
 }
 let SPL = null;
-// (the quiver after a clench: about 4 Hz, damped within ~0.5 s: one or two slow heavy wobbles, as the film's "Grip: slam")
-function wob(x) { return x > 0 ? Math.exp(-6 * x) * Math.sin(25 * x) * sm(0, 0.04, x) : 0; }
-// (a slam shuts accelerating into the blow (ease-in), a clamp eases in and out; Release amount: how far it lets up after each clench but
-//  the last (1: springs open, as before; 0.3: stays mostly shut), and the less it lets up the longer she is dragged on by each one)
-const slamIn = (a, b, t) => { const u = clamp((t - a) / (b - a), 0, 1); return u * u; };
-function sphState(t) { const P = SP, L = SPL, R = P.release, n = L.marks.length, hard = sm(1.5, 4, P.slamSpeed); let ce = 0, tw = 0, sink = 0, wb = 0;
-  L.marks.forEach((m, i) => { const r = i < n - 1 ? R : 1, close = lerp(sm(m, m + L.tIn, t), slamIn(m, m + L.tIn, t), hard), e = close * (1 - r * sm(m + L.tIn + P.hold, m + L.tIn + P.hold + L.tOut, t)); ce = Math.max(ce, e);
-    tw += (i % 2 ? -1 : 1) * P.twist * e * sm(m + 0.8 * L.tIn, m + L.tIn + 0.6, t);
-    sink += 0.07 * (0.25 + P.slip) * sm(m + 0.05, m + L.tIn + 0.15 + (1 - R) * 0.6 * L.tOut, t);
-    wb += wob(t - m - L.tIn) - 0.6 * r * wob(t - m - L.tIn - P.hold - L.tOut); });
-  wb *= (1 - P.stiff);
-  const dE = L.drop0 + L.dropD, pre = sm(0.4, 0.4 + 1.5 / P.entry, t);
-  const drop = sm(L.drop0, dE, t), away = sm(L.drop0 - 0.1, L.drop0 + 0.4, t);
+/* the wobble after a clench: a damped quiver; a slam rings faster (about 4 Hz) and dies sooner (gone in about half a second) */
+function wob(x, sl) { return x > 0 ? Math.exp(-lerp(3.2, 7, sl) * x) * Math.sin(lerp(15, 25, sl) * x) * sm(0, 0.06, x) : 0; }
+/* the jolt a slam sends through her: a short shove down and squash that dies away */
+const jolt = (x) => x > 0 ? Math.exp(-9 * x) * sm(0, 0.04, x) : 0;
+function closeCurve(x, sl) { x = clamp(x, 0, 1); return lerp(x * x * (3 - 2 * x), Math.sin(x * Math.PI / 2) ** 0.8, sl); }
+function sphState(t) { const P = SP, L = SPL; let ce = 0, tw = 0, sink = 0, wb = 0, jl = 0;
+  let held = 0;   // (a partial release: the lip backs off only `rel` of the film's full let-go, until the drop)
+  L.marks.forEach((m, i) => { const cl = closeCurve((t - m) / L.tIn, L.slam), e = cl * (1 - sm(m + L.tIn + L.hold, m + L.tIn + L.hold + L.tOut, t)); ce = Math.max(ce, e); held = Math.max(held, cl);
+    tw += (i % 2 ? -1 : 1) * P.twist * e * sm(m + 0.8 * L.tIn, m + L.tIn + 0.6, t) * (L.rat ? 0.4 : 1);
+    sink += (L.rat ? 0.075 : 0.07 * (0.25 + P.slip)) * sm(m + 0.05, m + L.tIn + (L.rat ? 0.3 : 0.15), t);   // (each clench drags her down a notch)
+    jl += L.slam * jolt(t - m - L.tIn);
+    wb += wob(t - m - L.tIn, L.slam) * (1 + L.slam) - 0.6 * L.rel * wob(t - m - L.tIn - L.hold - L.tOut, L.slam); });
+  wb *= (1 - P.stiff); sink += 0.035 * jl + 0.012 * wb * L.slam;
+  const dE = L.drop0 + L.dropD, pre = sm(0.4, 1.9, t), drop = sm(L.drop0, dE, t), away = sm(L.drop0 - 0.1, L.drop0 + 0.4, t);
   const off = lerp(0.25, L.at, pre) + sink + drop * drop * L.fall;
-  const c = lerp(0.22 + 0.45 * pre, 1, ce) * (1 - away) + 0.55 * sm(dE + 0.1, dE + 0.7, t) * (1 - sm(L.loop - 0.7, L.loop, t)) + 0.22 * sm(L.loop - 0.7, L.loop, t) * 0;
+  const c = Math.max(lerp(0.22 + 0.45 * pre, 1, ce), L.rel < 1 ? held * (0.5 - Math.sin(Math.asin(clamp(1 - 2 * (1 - L.rel * (1 - ease(0.22 + 0.45 * pre))), -1, 1)) / 3)) : 0) * (1 - away) + 0.55 * sm(dE + 0.1, dE + 0.7, t) * (1 - sm(L.loop - 0.7, L.loop, t)) + 0.22 * sm(L.loop - 0.7, L.loop, t) * 0;
   const press = sm(0.55, 1, c) * (1 - away);
-  return { off, c: clamp(c + 0.22 * wb, 0, 1.08), sq: P.squeeze * press, tw, btw: tw * (1 - 0.6 * P.slip), flail: P.struggle * (1 - 0.55 * ce), kick: P.struggle * (1 - 0.3 * ce), press, ce, wb, away }; }
+  return { off, c: clamp(c + 0.22 * wb, 0, 1.08), sq: Math.min(0.42, P.squeeze * press * (1 + 0.6 * jl)), jl, tw, btw: tw * (1 - 0.6 * P.slip), flail: P.struggle * (1 - 0.55 * ce), kick: P.struggle * (1 - 0.3 * ce), press, ce, wb, away }; }
 const lipOpen = (c) => lerp(R0, RMIN, ease(clamp(c, 0, 1)));
 const PEEL = 0.5, PEEL_AZ = 0.6, CA_ = new Float32Array(SNA + 1), GAP_ = new Float32Array(SNA + 1), WB_ = new Float32Array(SNA + 1);
 /* per bearing: the closure and the gap off her; the grip peels on and off round her (the far side PEEL s later), never all at once */
-function closures(t) { const P = SP; for (let a = 0; a <= SNA; a++) { const az = a / SNA * TAU, d = Math.abs(((az - PEEL_AZ) % TAU + 3 * Math.PI) % TAU - Math.PI), lag = PEEL * d / Math.PI / Math.max(0.4, P.gripSpeed * P.slamSpeed);
+function closures(t) { const P = SP; for (let a = 0; a <= SNA; a++) { const az = a / SNA * TAU, d = Math.abs(((az - PEEL_AZ) % TAU + 3 * Math.PI) % TAU - Math.PI), lag = PEEL * d / Math.PI / Math.max(0.4, P.gripSpeed);
   const s = sphState(t - lag); CA_[a] = s.c; WB_[a] = s.wb; GAP_[a] = GRIP_GAP * (1 - sm(0.42, 0.8, s.c)); } }
 const binAt = (A, az) => { const u = (((az / TAU) % 1) + 1) % 1 * SNA, a0 = Math.floor(u); return lerp(A[a0], A[a0 + 1], u - a0); };
 const gapAt = (az) => binAt(GAP_, az), cAt = (az) => binAt(CA_, az), lipAt = (az) => lipOpen(cAt(az)), wbAt = (az) => binAt(WB_, az);
@@ -406,6 +432,35 @@ const DESIGNS = {
           const r = Math.min(RW - 0.004, onHer(az, y, Rc - rm * Math.cos(th)));
           put(Pp, v, az, r, y); tint(Cc, v, 0.66 + 0.34 * (0.5 + 0.5 * Math.cos(5 * (th + roll))), 0.9); } } } },
 };
+DESIGNS.ratchet = Object.assign(Object.create(DESIGNS.purse), { name: 'Ratchet (new)', ratchet: true,
+  blurb: 'A ratchet: the purse rim grips her, hauls her down a notch, eases off a little and grips again, five times, never letting go.' });
+/* the valve flap: a thick tongue of muscle hinged on the wall above her; it slams down like a lid and stops where it lands on her
+   (her head, shoulders and arms), shoving her down through. Its angle is the least of the clench's and the first contact with her. */
+const VF = { XH: -0.31, LEN: 0.7, NB: 26, NL: 24 };
+DESIGNS.valve = { name: 'Valve flap (new)', blurb: 'A valve flap: a thick tongue of muscle hinged on the wall above her slams down like a lid; she braces her arms against it as it bears down and shoves her through.',
+  span: () => 0, valve: true, camY: 0.4, camK: 1.3,
+  make(P) { this.geos = [gridGeo(VF.NB + 1, VF.NL + 2)]; },
+  fill(st, t, P) { const g = this.geos[0], Pp = g.attributes.position.array, Cc = g.attributes.color.array, T0 = 0.045 * P.thick, yh = 0.66, NB = VF.NB, NL = VF.NL;
+    const cn = clamp((st.c - 0.62) / 0.4, 0, 1.12), tgt = Math.PI / 2 * ease(Math.min(1, cn)) + 0.12 * (cn - Math.min(1, cn)) * 8;
+    // first contact: per sphere, the angle at which the flap's lower face (2 T0 off its hinge line) reaches it
+    // first contact: per sphere, the angle at which the flap's lower face (2 T0 off its hinge line) reaches it; combined as a soft minimum
+    // with smooth weights (beyond the tip, outside its width, below the hinge, behind it, right at the hinge), so no sphere pops in or out and the lid never jumps
+    const KS = 0.03; let acc = Math.exp(-2 / KS);
+    for (let j = 0; j < NSPH; j++) { const r = SR[j]; if (r <= 0) continue; const dx = SX[j] - VF.XH, dy = SY[j] - yh, rho = Math.hypot(dx, dy), q = Math.min(0.999, (2 * T0 + r + 0.012) / rho);
+      const th = Math.acos(q) - Math.atan2(dy, dx), al = dx * Math.sin(th) + dy * Math.cos(th), wz = Math.sqrt(Math.max(0, RW * RW - Math.min(RW * RW, (VF.XH + Math.max(0, al)) ** 2)));
+      const w = sm(-(2 * T0 + r) - 0.04, -(2 * T0 + r) + 0.01, dy) * sm(-0.06, 0.02, th) * sm(0.03, 0.1, al) * (1 - sm(VF.LEN + r - 0.02, VF.LEN + r + 0.06, al)) * (1 - sm(wz + r - 0.03, wz + r + 0.03, Math.abs(SZ[j])));
+      if (w > 1e-4) acc += w * Math.exp(-Math.max(0, th) / KS); }
+    const thc = Math.max(0, -KS * Math.log(acc));
+    const th = -smax(-tgt, -thc, 0.05), sd = Math.sin(th), cd = Math.cos(th); this.th = th; this.thc = thc; this.tgt = tgt;
+    for (let b = 0; b <= NB; b++) { const be = b / NB * TAU, spw = (x) => Math.sign(x) * Math.pow(Math.abs(x), 0.55), ub = spw(Math.cos(be)), vb = spw(Math.sin(be)), c0 = b * (NL + 2);
+      Pp[c0 * 3] = VF.XH + 0.004; Pp[c0 * 3 + 1] = yh; Pp[c0 * 3 + 2] = 0; tint(Cc, c0, 0.7, 0.9);   // (its root, closed on the hinge line)
+      for (let l = 0; l <= NL; l++) { const sN = l / NL, s = 0.02 + 0.98 * Math.sin(sN * Math.PI / 2), x0 = VF.XH + s * VF.LEN, W = (Math.sqrt(Math.max(0, RW * RW - x0 * x0)) - 0.02) * Math.sqrt(Math.max(0, 1 - s ** 4)),
+          Tk = T0 * (1 - 0.35 * s) * Math.sqrt(Math.max(0, 1 - s ** 6)), u = s * VF.LEN, o = Tk * (1 + vb), ruck = 0.006 * Math.sin(9 * ub + 5 * s) * (0.5 + 0.5 * vb), v = c0 + 1 + l;
+        Pp[v * 3] = VF.XH + sd * u + cd * (o + ruck); Pp[v * 3 + 1] = yh + cd * u - sd * (o + ruck); Pp[v * 3 + 2] = W * ub;
+        tint(Cc, v, 0.62 + 0.3 * (0.5 + 0.5 * vb) + 0.08 * Math.cos(9 * ub), 0.88); } }
+    // where she presses into it (a hand clawing near the hinge, the lid resting on her) the flesh dents back along its face normal
+    const n = Pp.length / 3; for (let v = 0; v < n; v++) { for (let it = 0; it < 2; it++) { const d = bodySD(Pp[v * 3], Pp[v * 3 + 1], Pp[v * 3 + 2]); if (d >= 0.006) break;
+      Pp[v * 3] -= cd * (0.008 - d); Pp[v * 3 + 1] += sd * (0.008 - d); } } } };
 /* the cut: each solid's inside at the section plane is filled by counting its faces in the stencil (back +1, front -1 along each ray), then a
    flesh-coloured plane at the cut is drawn where the count is not 0 (three.js' clipping-stencil method) */
 const stMat = (side, op) => new THREE.MeshBasicMaterial({ side, colorWrite: false, depthWrite: false, depthTest: false, stencilWrite: true, stencilFunc: THREE.AlwaysStencilFunc, stencilFail: op, stencilZFail: op, stencilZPass: op, clippingPlanes: [clipPlane] });
@@ -413,9 +468,9 @@ const ST_BACK = stMat(THREE.BackSide, THREE.IncrementWrapStencilOp), ST_FRONT = 
 function stencilPair(geo, parent, list) { const a = new THREE.Mesh(geo, ST_BACK), b = new THREE.Mesh(geo, ST_FRONT); a.renderOrder = b.renderOrder = 5; a.visible = b.visible = CUT; parent.add(a, b); list.push(a, b); return [a, b]; }
 const annulus = (h) => new THREE.LatheGeometry([new THREE.Vector2(RW + 0.002, -h / 2), new THREE.Vector2(RW + 0.05, -h / 2), new THREE.Vector2(RW + 0.05, h / 2), new THREE.Vector2(RW + 0.002, h / 2), new THREE.Vector2(RW + 0.002, -h / 2)], 72);
 const SPH = (() => {
-  const scene = mkScene(), rimMat = mat({ color: 0x8e3c3a, roughness: 0.42, side: THREE.DoubleSide, vertexColors: true });
-  const bandMat = mat({ color: 0x7a2c2c, roughness: 0.55, side: THREE.DoubleSide, vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false });
-  const tubeMat = mat({ color: 0x5a2224, roughness: 0.6, side: THREE.BackSide, transparent: true, opacity: 0.5, depthWrite: false });
+  const scene = mkScene(), rimMat = flesh({ color: 0x8e3c3a, roughness: 0.42, side: THREE.DoubleSide, vertexColors: true });
+  const bandMat = flesh({ color: 0x7a2c2c, roughness: 0.55, side: THREE.DoubleSide, vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false });
+  const tubeMat = flesh({ color: 0x5a2224, roughness: 0.6, side: THREE.BackSide, transparent: true, opacity: 0.5, depthWrite: false });
   const st = [], tube = (h) => { const G = new THREE.Group(); G.add(new THREE.Mesh(new THREE.CylinderGeometry(RW + 0.002, RW + 0.002, h, 72, 1, true), tubeMat)); stencilPair(annulus(h), G, st); scene.add(G); return G; };
   const tubeU = tube(1.5), tubeD = tube(1.5), tubeAll = tube(3.4);
   const cap = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 4.4), new THREE.MeshStandardMaterial({ color: 0x6e2426, roughness: 0.75, stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.ReplaceStencilOp, stencilZFail: THREE.ReplaceStencilOp, stencilZPass: THREE.ReplaceStencilOp }));
@@ -426,7 +481,7 @@ TABS_CUT_HOOKS.push((on) => { SPH.cap.visible = on; for (const m of SPH.st.conca
 
 /* =============================== tab 2: the gullet =============================== */
 const GR = 0.27, GY0 = -2.6, GY1 = 2.6, GNR = 131, GNA = 48, GDY = (GY1 - GY0) / (GNR - 1);
-const GP = {}, GBAND = new Float32Array(GNR * GNA), GQ = new Float32Array(GNR), GQR = new Float32Array(GNR), GSQ = new Float32Array(GNR);
+const GP = {}, GSF = new Float32Array(GNR), GQN = new Float32Array(GNR), GBAND = new Float32Array(GNR * GNA), GQ = new Float32Array(GNR), GQR = new Float32Array(GNR), GSQ = new Float32Array(GNR);
 const G_BACK = 1.45, G_FWD = 1.25, G_LOOP = 12, G_TRAVEL = 1.9, G_HIPS0 = 0.95;
 let GPL = null;
 /* the rings for the whole loop (from the wave type and sliders): each { tc (on her hips), D (life), str, w, still (a gulp: no travel), pos } */
@@ -435,23 +490,42 @@ function gulPlan(P, wave) {
   if (wave === 'single') sp = D + 0.6 / P.waveSpeed;
   else if (wave === 'rolling') sp = D / P.waveCount;
   else if (wave === 'long') { D = (G_BACK + G_FWD + 0.8) / (0.38 * P.waveSpeed); w = P.waveWidth * 2.6; sp = D / Math.max(1, P.waveCount * 0.6); }
+  else if (wave === 'corkscrew') { D = (G_BACK + G_FWD) / (0.7 * P.waveSpeed); sp = D / P.waveCount; }
+  else if (wave === 'double') { D = 2.2 / P.waveSpeed; sp = D * (1.25 - 0.1 * P.waveCount); w = P.waveWidth * 0.75; }
+  else if (wave === 'inch') { D = 1.15 / P.waveSpeed; sp = D * (1.3 - 0.06 * P.waveCount); }
   else { D = 0.75 / P.waveSpeed; sp = D * (1.15 - 0.15 * P.waveCount); }
   for (let i = -6; ; i++) { const tc = 1.0 + i * sp; if (tc - D > G_LOOP + 0.5) break; if (tc + D < -0.5) continue;
-    rings.push({ i, tc, D, str: wave === 'rolling' ? 0.7 + 0.3 * hash(i, 1) : 0.95, w: wave === 'rolling' ? w * (0.85 + 0.3 * hash(i, 3)) : w, still: wave === 'gulps', pos: [1.05, 0.5, -0.05, -0.55][((i % 4) + 4) % 4] }); }
-  const pl = { wave, rings, F0: 0, F1: 1 }; GPL = pl; pl.F0 = gulF(0); pl.F1 = gulF(G_LOOP); if (pl.F1 - pl.F0 < 1e-6) pl.F1 = pl.F0 + 1; return pl; }
+    const base = { i, tc, D, str: wave === 'rolling' ? 0.7 + 0.3 * hash(i, 1) : 0.95, w: wave === 'rolling' ? w * (0.85 + 0.3 * hash(i, 3)) : w, still: wave === 'gulps', pos: [1.05, 0.5, -0.05, -0.55][((i % 4) + 4) % 4] };
+    if (wave === 'corkscrew') base.helix = 1;
+    if (wave === 'inch') Object.assign(base, { still: true, glue: true, pos: 0.95, str: 1 });
+    if (wave === 'double') { rings.push(Object.assign({}, base, { dbl: 1, still: true, str: 0.35 })); rings.push(Object.assign({}, base, { dbl: -1, still: true, str: 0.35, i: i + 0.5 })); continue; }
+    rings.push(base); }
+  const pl = { wave, rings, F0: 0, F1: 1 }; GPL = pl; pl.F0 = gulF(0); pl.F1 = gulF(G_LOOP); if (pl.F1 - pl.F0 < 1e-6) pl.F1 = pl.F0 + 1;
+  // the sprayed stretch is slick: she slides faster through the middle of her run (more so the stronger the spray and the more slippery
+  // the tube). A fixed warp of her progress, so it stays pure in t.
+  const k = CH.gul.spray === 'on' ? 1.8 * P.sprayStr * (0.4 + P.slip) : 0; pl.slick = null;
+  if (k > 0) { const n = 64, S = new Float32Array(n + 1); for (let i = 1; i <= n; i++) { const u = (i - 0.5) / n; S[i] = S[i - 1] + sm(0.2, 0.35, u) * (1 - sm(0.65, 0.8, u)) / n; }
+    pl.slick = (u) => { const x = clamp(u, 0, 1) * n, i = Math.min(n - 1, Math.floor(x)), s = lerp(S[i], S[i + 1], x - i); return (u + k * s) / (1 + k * S[n]); }; }
+  return pl; }
 /* her travel: each ring shoves her as it crosses her (stick-slip); slipperiness turns part of it into a steady glide. Normalised so she
    crosses the same stretch of tube in every loop. */
 function gulF(t) { const P = GP; let F = 0, n = 0; for (const g of GPL.rings) { n += g.str; F += g.str * sst((t - g.tc) / (g.still ? g.D : g.D * 0.55) + 0.5); } return F * (1 - 0.8 * P.slip) + 0.8 * P.slip * n * t / G_LOOP; }
-const gulHips = (t) => G_HIPS0 - G_TRAVEL * (gulF(t) - GPL.F0) / (GPL.F1 - GPL.F0);
+const gulHips = (t) => { const u = (gulF(t) - GPL.F0) / (GPL.F1 - GPL.F0); return G_HIPS0 - G_TRAVEL * (GPL.slick ? GPL.slick(u) : u); };
 /* a ring at t: its middle along the tube and its squeeze (0..1) */
 function ringNow(g, t, hips) { const u = (t - (g.tc - g.D * (g.still ? 0.5 : G_BACK / (G_BACK + G_FWD)))) / g.D; if (u <= 0 || u >= 1) return null;
+  if (g.dbl) return { m: hips + 0.3 + g.dbl * lerp(1.15, 0.22, sst(u * 1.3)), d: sst(u / 0.15) * (1 - sst((u - 0.85) / 0.15)), w: g.w };   // (two rings pinch in from her ends toward her middle)
+  if (g.glue) return { m: hips + g.pos, d: sst(u / 0.22) * (1 - sst((u - 0.72) / 0.28)), w: g.w };   // (inchworm: it grips behind her and hauls her with it)
   if (g.still) { return { m: gulHips(g.tc) + g.pos, d: g.str * Math.sin(Math.PI * u) ** 2, w: g.w }; }
+  if (g.helix) return { m: hips + lerp(G_BACK, -G_FWD, u), d: sst(u / 0.2) * (1 - sst((u - 0.8) / 0.2)), w: g.w, helix: 1, spin: 4.2 * u };
   return { m: hips + lerp(G_BACK, -G_FWD, u), d: g.str * sst(u / 0.2) * (1 - sst((u - 0.8) / 0.2)), w: g.w }; }
 const ringProf = (y, R) => { const dd = y - R.m, a = Math.abs(dd) / (R.w * (dd < 0 ? 1.15 : 0.9)); return a <= 0.33 ? 1 : a >= 1 ? 0 : 1 - sst((a - 0.33) / 0.67); };
+/* a corkscrew ring: the band runs round the tube as a helix (one turn over `hp` along it); copies a turn apart fade out, so there is no seam */
+function helixProf(y, az, R) { const hp = 0.55 * R.w, f = ((((az + R.spin) / TAU) % 1) + 1) % 1; let v = 0;
+  for (let n = -2; n <= 1; n++) { const o = hp * (f + n + 0.5), e = 1 - sm(0.45 * hp, 1.3 * hp, Math.abs(o)); if (e > 0) v = Math.max(v, e * ringProf(y - o, R)); } return v; }
 const GUL = (() => {
   const scene = mkScene(), grp = new THREE.Group(); grp.rotation.z = Math.PI / 2; scene.add(grp);
-  const wIn = mat({ color: 0x9a3a36, roughness: 0.45, side: THREE.DoubleSide, vertexColors: true, transparent: true, opacity: 0.4, depthWrite: false });
-  const wOut = mat({ color: 0x5e2022, roughness: 0.7, side: THREE.DoubleSide, vertexColors: true });
+  const wIn = flesh({ color: 0x9a3a36, roughness: 0.45, side: THREE.DoubleSide, vertexColors: true, transparent: true, opacity: 0.4, depthWrite: false });
+  const wOut = flesh({ color: 0x5e2022, roughness: 0.7, side: THREE.DoubleSide, vertexColors: true });
   const W = makeWall(GNR, GNA, wIn, wOut); for (let k = 0; k < GNR; k++) W.Y[k] = GY1 - k * GDY;
   grp.add(W.mIn, W.mOut, W.mCut); W.mOut.visible = W.mCut.visible = false; addHer(grp);
   return { scene, grp, W, wIn };
@@ -470,10 +544,10 @@ function stoRing(g, t) { const u = (t - g.t0) / g.D; if (u <= 0 || u >= 1) retur
 function stoTurn(t) { let r = 0; for (const g of TPL.rings) r += g.str * sst((t - g.t0) / g.D * 1.6 - 0.3); return r; }
 const STO = (() => {
   const scene = mkScene(), grp = new THREE.Group(); grp.rotation.z = Math.PI / 2; scene.add(grp);
-  const wIn = mat({ color: 0x92383a, roughness: 0.42, side: THREE.DoubleSide, vertexColors: true, transparent: true, opacity: 0.4, depthWrite: false });
-  const wOut = mat({ color: 0x5a1f22, roughness: 0.7, side: THREE.DoubleSide, vertexColors: true });
+  const wIn = flesh({ color: 0x92383a, roughness: 0.42, side: THREE.DoubleSide, vertexColors: true, transparent: true, opacity: 0.4, depthWrite: false });
+  const wOut = flesh({ color: 0x5a1f22, roughness: 0.7, side: THREE.DoubleSide, vertexColors: true });
   const W = makeWall(SNR, SNA2, wIn, wOut); for (let k = 0; k < SNR; k++) { W.Y[k] = LS - k * SDY; W.TH[k] = 0.07; }
-  grp.add(W.mIn, W.mOut, W.mCut); W.mOut.visible = W.mCut.visible = false; addHer(grp);
+  grp.add(W.mIn, W.mOut, W.mCut); W.mOut.visible = W.mCut.visible = false; const herM = addHer(grp);
   // the acid: a closed volume per station (the wall below the level, and the flat surface), with end caps
   const NPA = 40, NARC = 28, acid = new THREE.BufferGeometry(), nv = SNR * NPA + 2, idx = [];
   acid.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); acid.setAttribute('color', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
@@ -487,13 +561,172 @@ const STO = (() => {
     sh.vertexShader = 'uniform float uLevel;\nvarying float vDep;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDep = uLevel - position.x;');
     sh.fragmentShader = 'varying float vDep;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n float dk = smoothstep(0.0, 0.15, vDep); diffuseColor.a *= mix(0.62, 0.97, dk); diffuseColor.rgb *= mix(1.0, 0.38, smoothstep(0.0, 0.22, vDep));'); };
   const aMesh = new THREE.Mesh(acid, aMat); aMesh.renderOrder = 2; W.mIn.renderOrder = 1; grp.add(aMesh);
-  return { scene, grp, W, wIn, acid, NPA, NARC, uLevel };
+  return { scene, grp, W, wIn, acid, NPA, NARC, uLevel, herM };
 })();
+
+/* =============================== acid sprayers, drools, spews and wet sheets (gullet and stomach) =============================== */
+/* emitters grow from the wall and put murky olive-brown acid on her: no particles anywhere, only connected tubes, ropes and sheets.
+   Kinds: nozzle (a fleshy stalk with a puckered tip that swivels toward her and sprays arcs), nodule (a fat low lump with a pore that spits
+   short), tentacle (a long writhing feeler whose tip drools ropy strands and now and then spits an arc), mouth (a thick stalk with a lipped,
+   toothless pucker: a slow swell climbs it, then it gushes onto her). Deliberately uneven: seeded clusters, sizes and tempos, one lazy and
+   one over-eager. Anything that aims at her picks a point on her head, shoulders, upper back, arms or shins, never her chest, hips or groin.
+   Everything is a function of t: each emitter fires a whole number of times per loop, so the loop is seamless and the scrubber works. */
+const SPR_MAX = 18, SPR_NI = 16, SPR_NJ = 10, STR_NS = 22, STR_NR = 8, STEAM_N = 9, STEAM_NR = 14;
+let PLACE_R = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+function multiGrid(count, nc, nr) { const g = new THREE.BufferGeometry(), n = count * nc * nr, idx = [];
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+  for (let m = 0; m < count; m++) { const o = m * nc * nr; for (let a = 0; a < nc - 1; a++) for (let k = 0; k < nr - 1; k++) { const q = o + a * nr + k, r = q + nr; idx.push(q, r, q + 1, q + 1, r, r + 1); } }
+  g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 8); g.userData.per = (nc - 1) * (nr - 1) * 6; g.userData.nv = nc * nr; return g; }
+function makeSprayers(parent, steam) {
+  const stalkMat = flesh({ color: 0xc07068, roughness: 0.26, side: THREE.DoubleSide, vertexColors: true });
+  const streamMat = mat({ color: 0x3f3416, emissive: 0x080602, roughness: 0.1, side: THREE.DoubleSide, vertexColors: true, transparent: true, opacity: 0.88, depthWrite: false });
+  const stalks = new THREE.Mesh(multiGrid(SPR_MAX, SPR_NJ + 1, SPR_NI + 1), stalkMat), streams = new THREE.Mesh(multiGrid(SPR_MAX * 2, STR_NR + 1, STR_NS + 1), streamMat);
+  streams.renderOrder = 3; parent.add(stalks, streams); stalks.visible = streams.visible = false;
+  let steamM = null; if (steam) { steamM = new THREE.Mesh(multiGrid(STEAM_N, 3, STEAM_NR), new THREE.MeshBasicMaterial({ color: 0x8a8a70, vertexColors: true, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
+    steamM.renderOrder = 4; parent.add(steamM); }
+  return { stalks, streams, steam: steamM, her: [], wall: [], coat: 0 }; }
+const v3 = (x, y, z) => [x, y, z], vadd = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], vlen = (a) => Math.hypot(a[0], a[1], a[2]);
+const vnorm = (a) => { const l = vlen(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, vdot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const vcross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/* the wall's inner radius at (y, az) from a wall grid (rows from Y[0] down in steps dy) */
+function wallR(W, y, az, y0, dy) { const na = W.na, u = clamp((y0 - y) / dy, 0, W.nr - 1.001), k = Math.floor(u), f = u - k, ua = (((az / TAU) % 1) + 1) % 1 * na, a0 = Math.floor(ua) % na, a1 = (a0 + 1) % na, fa = ua - Math.floor(ua);
+  const r0 = lerp(W.R[k * na + a0], W.R[k * na + a1], fa), r1 = lerp(W.R[(k + 1) * na + a0], W.R[(k + 1) * na + a1], fa); return lerp(r0, r1, f); }
+/* the layout: seeded, clustered, uneven. cfg: seed, yA..yB (the stretch), az0, az1 (bearing band, either side of the top), tent, mouths */
+function sprLayout(cfg, P) { const out = [], s = cfg.seed, N = Math.round(P.sprayN), L = cfg.loop;
+  const CL = [0, 1, 2].map((c) => ({ y: lerp(cfg.yA, cfg.yB, 0.1 + 0.8 * hash(c, s + 1)), az: (hash(c, s + 2) < 0.45 ? -1 : 1) * (cfg.az0 + cfg.az1 * hash(c, s + 3)) }));
+  const tempo = (j, base) => { const m = j === cfg.eager ? 2.4 : j === cfg.lazy ? 0.35 : base * (0.6 + 0.8 * hash(j, s + 8)); return Math.max(1, Math.round(P.sprayRate * L * m)); };
+  let j = 0;
+  for (let k = 0; k < (cfg.tent || 0); k++, j++) out.push({ kind: 'tent', j, y: lerp(cfg.yA, cfg.yB, (k + 0.2 + 0.6 * hash(k, s + 11)) / cfg.tent), az: (hash(k, s + 12) < 0.5 ? -1 : 1) * (0.25 + 1.0 * hash(k, s + 13)), sz: 0.75 + 0.5 * hash(k, s + 14), n: tempo(j, 0.8) });
+  for (let k = 0; k < (cfg.mouths || 0); k++, j++) out.push({ kind: 'mouth', j, y: lerp(cfg.yA, cfg.yB, 0.15 + 0.7 * hash(k, s + 21)), az: (k % 2 ? -1 : 1) * (0.1 + 0.55 * hash(k, s + 22)), sz: 0.8 + 0.45 * hash(k, s + 23), n: Math.max(1, Math.round(tempo(j, 0.6) * 0.7)) });
+  for (let k = 0; k < N && j < SPR_MAX; k++, j++) { const c = Math.min(2, Math.floor(Math.pow(hash(k, s + 4), 1.7) * 3)), C = CL[c], nod = hash(k, s + 9) < 0.42;
+    out.push({ kind: nod ? 'nodule' : 'nozzle', j, y: C.y + (hash(k, s + 5) - 0.5) * 0.45, az: C.az + (hash(k, s + 6) - 0.5) * 0.7, sz: 0.6 + 0.8 * hash(k, s + 7), n: tempo(j, nod ? 1.3 : 1) }); }
+  return out; }
+/* where on her may it aim: points on her head, shoulders, upper back, arms and shins (never chest, hips or groin), facing the emitter */
+const AIM_CAPS = [5, 12, 13, 14, 15, 3, 8, 9];
+function aimPoint(B, pick) { const back = [-PLACE_R[2], -PLACE_R[5], -PLACE_R[8]]; let best = null, bs = -1e9;
+  for (let q = 0; q < AIM_CAPS.length; q++) { const i = AIM_CAPS[q], o = i * 3, f = i === 3 ? 0.8 : 0.5; if (CR[i] <= 0) continue;
+    let C = [lerp(CA[o], CB[o], f), lerp(CA[o + 1], CB[o + 1], f), lerp(CA[o + 2], CB[o + 2], f)]; const s = SQF(C[1]); C = [C[0] * s, C[1], C[2] * s];
+    let dir = vnorm(vadd(B, C, -1)); if (i === 3) { if (vdot(dir, back) < 0.2) continue; dir = back; }   // (her back only when it faces the emitter)
+    const sc = -vlen(vadd(B, C, -1)) + 0.25 * hash(q, pick) + (i === 5 || i === 3 ? 0.06 : 0); if (sc > bs) { bs = sc; best = vadd(C, dir, CR[i] * s * 0.95); } }
+  return best; }
+/* one connected tube along a curve (stream, rope or sheet): u from s0 to s1, radius rad(u), flattened by flat(u) across e1 */
+function tubeOut(TP_, TC, slot, curve, s0, s1, rad, flat, t, tint) { const nT = (STR_NR + 1) * (STR_NS + 1), up = [1, 0, 0];
+  for (let i = 0; i <= STR_NS; i++) { const u = lerp(s0, s1, i / STR_NS), c = curve(u), tg = vnorm(vadd(curve(Math.min(1, u + 0.01)), curve(Math.max(0, u - 0.01)), -1));
+    let e1 = vcross(tg, up); if (vlen(e1) < 0.2) e1 = vcross(tg, [0, 0, 1]); e1 = vnorm(e1); const e2 = vcross(e1, tg), r = rad(u), fl = flat(u);
+    for (let a = 0; a <= STR_NR; a++) { const th = a / STR_NR * TAU, wob = 1 + 0.15 * Math.sin(3 * th + 20 * u - 9 * t), v = slot * nT + a * (STR_NS + 1) + i;
+      const p = vadd(vadd(c, e1, Math.cos(th) * r * fl * wob), e2, Math.sin(th) * r * wob); TP_[v * 3] = p[0]; TP_[v * 3 + 1] = p[1]; TP_[v * 3 + 2] = p[2];
+      const g = (0.85 + 0.25 * Math.sin(th + 12 * u - 7 * t)) * tint; TC[v * 3] = g; TC[v * 3 + 1] = g * 0.95; TC[v * 3 + 2] = g * 0.8; } } }
+function tubeNone(TP_, slot) { const nT = (STR_NR + 1) * (STR_NS + 1); TP_.fill(0, slot * nT * 3, (slot + 1) * nT * 3); }
+function sprayUpdate(S, t, P, W, cfg) { const on = cfg.on; S.stalks.visible = S.streams.visible = on; S.her.length = 0; S.wall.length = 0; S.coat = 0; if (!on) return 0;
+  const L = cfg.loop, up = [1, 0, 0], str = P.sprayStr, aim = P.sprayAim, EM = sprLayout(cfg, P);
+  const SP_ = S.stalks.geometry.attributes.position.array, SC = S.stalks.geometry.attributes.color.array, TP_ = S.streams.geometry.attributes.position.array, TC = S.streams.geometry.attributes.color.array;
+  const nS = (SPR_NJ + 1) * (SPR_NI + 1); let act = 0, coat = 0;
+  for (const E of EM) { const j = E.j, y = E.y, az = E.az, rw = wallR(W, y, az, cfg.y0, cfg.dy), B = [Math.cos(az) * rw, y, Math.sin(az) * rw], Nn = [-Math.cos(az), 0, -Math.sin(az)];
+    const x = t * E.n / L + hash(j, 21), cyc = ((Math.floor(x) % E.n) + E.n) % E.n, ph = x - Math.floor(x), per = L / E.n;
+    const kind = E.kind, tent = kind === 'tent', mouth = kind === 'mouth', nod = kind === 'nodule';
+    // what it aims at this pulse (a fixed choice per pulse; the point follows her as she moves)
+    const tgt = aimPoint(B, 100 + j * 7 + cyc), aimK = mouth ? 0.85 + 0.15 * aim : tent ? 0.35 + 0.5 * aim : nod ? 0.15 + 0.4 * aim : 0.3 + 0.65 * aim;
+    const toHer = tgt ? vnorm(vadd(tgt, B, -1)) : Nn, D = vnorm(vadd(vadd([0, 0, 0], Nn, 1 - aimK), toHer, aimK));
+    // the pulse: swell, fire, ebb. Mouths build slowly (the swell climbs the stalk) then gush; tentacles drool every cycle and spit on some
+    const spit = tent ? hash(cyc, 300 + j) < 0.4 : true;
+    const swell = mouth ? sm(0.02, 0.42, ph) * (1 - sm(0.46, 0.56, ph)) : sm(0, 0.12, ph) * (1 - sm(0.12, 0.3, ph));
+    const fire = mouth ? sm(0.42, 0.5, ph) * (1 - sm(0.7, 0.86, ph)) : tent ? (spit ? sm(0.55, 0.6, ph) * (1 - sm(0.72, 0.8, ph)) : 0) : sm(0.1, 0.17, ph) * (1 - sm(0.5, 0.64, ph));
+    const [f0, f1] = mouth ? [0.44, 0.58] : tent ? [0.56, 0.64] : [0.1, 0.24], [g0, g1] = mouth ? [0.72, 0.9] : tent ? [0.72, 0.82] : [0.44, 0.62];
+    const s1 = sm(f0, f1, ph), s0 = sm(g0, g1, ph);
+    // the stalk's centreline: out of the wall along its normal, bending toward her; shortened so its tip stays clear of her
+    const writhe = tent ? TAU * Math.max(1, Math.round(0.35 * L)) / L : 0, wv = tent ? vnorm(vcross(D, [0, 1, 0])) : [0, 0, 0];
+    let Ls = (tent ? 0.3 + 0.16 * E.sz : mouth ? 0.17 + 0.06 * E.sz : nod ? 0.045 * E.sz : 0.11 * E.sz) * (1 + 0.06 * swell);
+    const clf = (f, LL) => { let p = vadd(vadd(B, Nn, LL * 0.35 * f - 0.02), D, LL * 0.65 * Math.pow(f, 1.3));
+      if (tent) { const w = Math.sin(writhe * t + 3.2 * f + j * 1.7) * f * f; p = vadd(vadd(p, wv, 0.07 * w), [0, 1, 0], 0.05 * Math.sin(writhe * t * 0.5 + 2.4 * f + j) * f); }   // (a slow writhe, more toward the tip)
+      return p; };
+    for (let it = 0; it < 4; it++) { if (bodySD(...clf(1, Ls)) > 0.04) break; Ls *= 0.72; }
+    const cl = (f) => clf(f, Ls), base = tent ? 0.026 : mouth ? 0.04 : nod ? 0.034 : 0.04, bpos = mouth ? lerp(0.15, 0.82, sm(0.02, 0.44, ph)) : 0.72;
+    for (let i = 0; i <= SPR_NI; i++) { const f = i / SPR_NI, c = cl(f), tg = vnorm(vadd(cl(Math.min(1, f + 0.02)), cl(Math.max(0, f - 0.02)), -1)), e1 = vnorm(vcross(tg, Math.abs(tg[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), e2 = vcross(tg, e1);
+      const bulb = Math.exp(-(((f - bpos) / (mouth ? 0.11 : 0.14)) ** 2));
+      let rad = tent ? (base * (1 - 0.62 * f) + 0.006) * (1 + 0.07 * Math.sin(38 * f)) * E.sz
+        : mouth ? (base * (0.7 + 0.55 * sm(0.35, 0.75, f)) + 0.01 + 0.03 * bulb * swell) * E.sz
+        : nod ? (base * Math.sqrt(Math.max(0, 1 - f * f * 0.85)) + 0.01) * E.sz
+        : (base * (1 - sm(0, 0.35, f)) + 0.017 + 0.016 * bulb * (1 + 0.6 * swell)) * (f > 0.96 ? lerp(1, 0.35, (f - 0.96) / 0.04) : 1);
+      for (let a = 0; a <= SPR_NJ; a++) { const th = a / SPR_NJ * TAU, v = j * nS + a * (SPR_NI + 1) + i; let rr2, cc = c, dark = 0;
+        if (mouth && f > 0.78) { // the lips: a lopsided rolled rim that folds in to the opening (wider while it gushes); no teeth
+          const lip = (1 + 0.2 * Math.cos(2 * th + 0.5 + j) + 0.08 * Math.cos(3 * th + 2 * j)) * (1 + 0.1 * Math.cos(9 * th + j) * sm(0.3, 0.9, (f - 0.78) / 0.22)), ap = (0.008 + 0.018 * fire) * E.sz, k = (f - 0.78) / 0.22;
+          const ap2 = ap * (1 + 0.3 * Math.cos(2 * th + j)); rr2 = ap2 + Math.max(0, rad * 1.08 * lip - ap2) * Math.pow(Math.cos(k * Math.PI / 2), 0.6); dark = sm(0.75, 1, k); }   // (a rounded, pursed end closing to the small opening)
+        else if (tent) rr2 = i === SPR_NI ? 0.002 : rad;
+        else if (nod) rr2 = i === SPR_NI ? 0.004 : rad * (f > 0.85 ? 1 + 0.12 * Math.cos(5 * th + j) : 1);
+        else { const pk = f > 0.86 ? 1 + 0.22 * Math.cos(7 * th) * sm(0.86, 0.95, f) : 1; rr2 = i === SPR_NI ? 0.004 : rad * pk; }
+        const p = vadd(vadd(cc, e1, Math.cos(th) * rr2), e2, Math.sin(th) * rr2); SP_[v * 3] = p[0]; SP_[v * 3 + 1] = p[1]; SP_[v * 3 + 2] = p[2];
+        const sh = (0.75 + 0.2 * Math.cos(5 * th + 9 * f) * (1 - f) + 0.25 * bulb * swell) * (1 - 0.55 * dark), stain = tent ? sm(0.6, 1, f) : sm(0.8, 1, f);
+        SC[v * 3] = sh * (1 - 0.5 * stain); SC[v * 3 + 1] = sh * (0.62 - 0.1 * stain); SC[v * 3 + 2] = sh * (0.6 - 0.4 * stain); } }
+    const tip = cl(1);
+    // the arc (spray, spit or gush): a quadratic from the tip to where it lands (on her as much as it aims, else the wall across)
+    const azW = az + Math.PI * (0.65 + 0.25 * hash(j, 5)), yW = y + 0.3 * (hash(j, 6) - 0.5), rW = wallR(W, yW, azW, cfg.y0, cfg.dy), LwP = [Math.cos(azW) * rW * 0.97, yW, Math.sin(azW) * rW * 0.97];
+    const hit = tgt ? clamp(mouth ? 1 : nod ? 0.2 + 0.5 * aim : 0.15 + 0.85 * aim, 0, 1) : 0, Land = tgt ? vadd(vadd([0, 0, 0], LwP, 1 - hit), tgt, hit) : LwP;
+    const sStr = str * (mouth ? 1.25 : nod ? 0.5 : tent ? 0.7 : 1), dist = vlen(vadd(Land, tip, -1));
+    const P1 = vadd(vadd(vadd(vadd([0, 0, 0], tip, 0.5), Land, 0.5), up, (0.05 + (mouth ? 0.06 : 0.14) * sStr) * dist), D, 0.16 * dist * sStr);
+    const bez = (u) => [0, 1, 2].map((c) => (1 - u) * (1 - u) * tip[c] + 2 * u * (1 - u) * P1[c] + u * u * Land[c]);
+    const R0 = (mouth ? 0.014 + 0.016 * str : 0.006 + 0.01 * str * (nod ? 0.7 : 1)) * fire * (mouth ? E.sz : 1); act += fire * sStr;
+    if (fire > 0.002 && s1 - s0 > 1e-4) tubeOut(TP_, TC, 2 * j, bez, s0, s1, (u) => { const e = Math.sqrt(Math.max(0, Math.sin(Math.PI * clamp((u - s0) / (s1 - s0), 0, 1)))); return R0 * e * (1 + 1.2 * u); },
+      (u) => 1 + (mouth ? 1.5 : 1.1) * u * u, t, 1); else tubeNone(TP_, 2 * j);
+    // the drool (tentacles, mouths after a gush, nodules now and then): a ropy strand hanging from the tip, swaying, stretching down until
+    // it lands on her or the floor, beaded at its end, thinning away at the end of the cycle (never breaking off into a floating drop)
+    const dr = tent ? 1 : mouth ? sm(0.8, 0.9, ph) : nod && hash(cyc, 400 + j) < 0.5 ? 1 : 0, dph = tent ? ph : mouth ? (ph - 0.8) / 0.2 : ph;
+    if (dr > 0 && dph > 0) { const grow = sm(0.02, 0.7, dph), fade = 1 - sm(0.82, 1, dph), dn = [-1, 0, 0], wg = TAU * E.n / L;
+      let len = 0.04 + 0.5 * grow, land = null; for (let d = 0.03; d < len; d += 0.02) { const q = vadd(tip, dn, d); if (bodySD(q[0], q[1], q[2]) < 0.008) { len = d; land = q; break; } }
+      const rope = (u) => { const sway = Math.sin(wg * t * 2 + j + 2.5 * u) * 0.03 * u * (1 - (land ? u : 0)), q = vadd(tip, dn, len * u); return [q[0], q[1] + 0.6 * sway, q[2] + sway]; };
+      const rr = (u) => (0.0035 + 0.004 * (1 - sm(0, 0.3, u)) + 0.007 * sm(0.8, 1, u) * (land ? 0.4 : 1)) * fade * dr * (tent ? 1 : 1.3);
+      tubeOut(TP_, TC, 2 * j + 1, rope, 0, 1, rr, () => 1, t, 0.9);
+      if (land) S.her.push({ p: land, run: 0.05 + 0.15 * grow, w: 0.04, a: 0.6 * fade * dr }); }
+    else tubeNone(TP_, 2 * j + 1);
+    // the wet sheets it leaves (this pulse and the last), running down from where it landed; and how coated she is getting
+    for (const back of [0, 1]) { const tau = (ph - f1) * per + back * per; if (tau < 0) continue; const fd = sm(0, 0.25, tau) * Math.exp(-tau / (2.2 + 1.5 * str)) * str; if (fd < 0.01) continue;
+      const run = 0.08 + 0.35 * sm(0, 2.5, tau);
+      if (tgt && hit > 0.05 && (!tent || spit)) S.her.push({ p: tgt, run, w: mouth ? 0.11 + 0.06 * str : 0.07 + 0.06 * str, a: Math.min(1, 2.2 * fd * hit) });
+      if (hit < 0.95) S.wall.push({ y: yW, az: azW, run, w: 0.04 + 0.05 * str, a: fd * (1 - hit) }); }
+    S.wall.push({ y, az: az + 0.05, run: (tent ? 0.08 : 0.15) + 0.1 * swell, w: 0.025, a: 0.5 });   // (its own glistening drip down the wall)
+    // the coat: each pulse that has landed on her so far this loop adds to it (pure in t; resets with the loop, as the acid level does)
+    if (tgt) { const w = (mouth ? 0.2 : tent ? 0.05 : nod ? 0.02 : 0.05) * str * hit; for (let k = 0; k < E.n; k++) { const on0 = ((k - hash(j, 21)) / E.n - Math.floor((k - hash(j, 21)) / E.n)) * L + f1 * per; coat += w * sm(on0, on0 + 0.8, t); }
+      if (tent) coat += 0.04 * str * sm(0, L, t); }
+  }
+  S.coat = 1 - Math.exp(-coat);
+  const g1 = S.stalks.geometry, g2 = S.streams.geometry, NE = EM.length; g1.setDrawRange(0, NE * g1.userData.per); g2.setDrawRange(0, 2 * NE * g2.userData.per); refresh(g1); refresh(g2);
+  return act / Math.max(1, NE); }
+/* steam off the acid: a few thin translucent ribbons curling up from the surface (connected sheets that taper to nothing), whole-loop sway */
+function steamUpdate(S, t, h, W, cfg) { if (!S.steam) return; const g = S.steam.geometry, Pp = g.attributes.position.array, C = g.attributes.color.array, L = cfg.loop, nv = 3 * STEAM_NR;
+  for (let m = 0; m < STEAM_N; m++) { const y = lerp(cfg.yA, cfg.yB, (m + 0.3 + 0.4 * hash(m, 61)) / STEAM_N), rs = wallR(W, y, Math.PI / 2, cfg.y0, cfg.dy), half = Math.sqrt(Math.max(0, rs * rs - h * h)) * 0.8;
+    const z0 = (hash(m, 62) * 2 - 1) * half, w0 = TAU * Math.max(1, Math.round(L / (5 + 3 * hash(m, 63)))) / L, ht = 0.28 + 0.2 * hash(m, 64), puff = 0.6 + 0.4 * Math.sin(w0 * t + m * 2.3);
+    for (let k = 0; k < STEAM_NR; k++) { const u = k / (STEAM_NR - 1), xx = h + 0.01 + ht * u * puff, sw = 0.06 * u * Math.sin(w0 * t * 2 + 4 * u + m), wdt = 0.05 * Math.sin(Math.PI * Math.min(1, u * 1.4 + 0.05)) * (1 - u);
+      for (let a = 0; a < 3; a++) { const v = m * nv + a * STEAM_NR + k, off = (a - 1) * wdt; Pp[v * 3] = xx; Pp[v * 3 + 1] = y + sw * 0.7 + off * 0.5; Pp[v * 3 + 2] = z0 + sw + off;
+        const b = (1 - u) * (a === 1 ? 1 : 0.4); C[v * 3] = b; C[v * 3 + 1] = b; C[v * 3 + 2] = b * 0.9; } } }
+  refresh(g); }
+/* the wall's ambient drips: thin slime trails that creep down round the wall to its floor, whole cycles per loop */
+function wallDrips(S, t, cfg) { const L = cfg.loop; for (let d = 0; d < cfg.nDrip; d++) { const per = L / Math.max(1, Math.round(L / (3.5 + 2 * hash(d, 31)))), ph = (((t / per + hash(d, 32)) % 1) + 1) % 1;
+  const [y, az] = cfg.dripAt(d), run = 0.6 * sm(0, 0.8, ph); S.wall.push({ y, az, run, w: 0.012 + 0.008 * hash(d, 33), a: 0.75 * (1 - sm(0.8, 1, ph)) * sm(0, 0.05, ph), drip: true }); } }
+/* paint the wet sheets: on the wall in (y, arc) from where they start, running round toward the floor (bearing pi); on her, from where
+   it landed downward (local -x) */
+function paintWet(S, W, wy0, wdy) { const na = W.na, T = trig(na); W.WET.fill(0);
+  for (const tr of S.wall) { const k0 = clamp(Math.floor((wy0 - (tr.y + tr.w * 3)) / wdy), 0, W.nr - 1), k1 = clamp(Math.ceil((wy0 - (tr.y - tr.w * 3)) / wdy), 0, W.nr - 1), sg = Math.sin(tr.az) >= 0 ? 1 : -1;
+    const a0 = ((tr.az % TAU) + TAU) % TAU, r = 0.35, span = Math.min(Math.PI - Math.abs(Math.atan2(Math.sin(a0), Math.cos(a0))), tr.run / r);
+    for (let k = k0; k <= k1; k++) { const dy = W.Y[k] - tr.y, wy = Math.exp(-(dy * dy) / (tr.w * tr.w)); if (wy < 0.02) continue;
+      for (let a = 0; a < na; a++) { let da = Math.atan2(T.s[a] * Math.cos(a0) - T.c[a] * Math.sin(a0), T.c[a] * Math.cos(a0) + T.s[a] * Math.sin(a0)) * sg;   // (signed bearing from the start, toward the floor)
+        const along = clamp(da, 0, span), off = (da - along) * r, v = tr.a * wy * Math.exp(-(off * off) / (tr.w * tr.w * (tr.drip ? 1 : 2)));
+        if (v > 0.01) W.WET[k * na + a] = Math.max(W.WET[k * na + a], v); } } } }
+/* her wet patches: where acid landed, running down her (local -x). Masked off her chest, belly, hips, thighs and tail root: the acid there
+   stays on the wall (the rule: nothing lands on or marks those); her back only where it faces away from her front */
+const WET_OFF = new Set([0, 1, 2, 6, 7, 18]);
+function paintHer(S) { const P = bodyGeo.attributes.position.array, Nm = bodyGeo.attributes.normal.array, C = bodyGeo.attributes.color.array, n = P.length / 3, per = (CAP_NU + 1) * CAP_NV;
+  if (!S || !S.her.length) { if (!paintHer.clean) { C.fill(1); bodyGeo.attributes.color.needsUpdate = true; paintHer.clean = true; } return; } paintHer.clean = false;
+  const back = [-PLACE_R[2], -PLACE_R[5], -PLACE_R[8]];
+  for (let v = 0; v < n; v++) { let wet = 0; const ci = Math.floor(v / per), x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
+    if (!WET_OFF.has(ci) && !(ci === 3 && Nm[v * 3] * back[0] + Nm[v * 3 + 1] * back[1] + Nm[v * 3 + 2] * back[2] < 0.35))
+      for (const tr of S.her) { const dx = x - tr.p[0], dy = y - tr.p[1], dz = z - tr.p[2], along = clamp(-dx, 0, tr.run), ex = dx + along, d2 = ex * ex + dy * dy + dz * dz; wet = Math.max(wet, tr.a * Math.exp(-d2 / (tr.w * tr.w))); }
+    wet = Math.min(1, wet); C[v * 3] = 1 - 0.6 * wet; C[v * 3 + 1] = 1 - 0.58 * wet; C[v * 3 + 2] = 1 - 0.8 * wet; }
+  bodyGeo.attributes.color.needsUpdate = true; }
+const GSPR = makeSprayers(GUL.grp), TSPR = makeSprayers(STO.grp, true);
 
 /* =============================== the tabs: sliders, choices, film values =============================== */
 const TABS = {
   sph: { title: 'Sphincter', P: SP,
-    choices: [{ key: 'type', label: 'Sphincter type', opts: [['purse', 'Purse-string (the film\u2019s)'], ['iris', 'Iris of lobes'], ['lobes', 'Lobe ring'], ['two', 'Two-stage ring + lining'], ['collar', 'Rolling throat collar (new idea)']] },
+    choices: [{ key: 'type', label: 'Sphincter type', opts: [['purse', 'Purse-string (the film\u2019s)'], ['iris', 'Iris of lobes'], ['lobes', 'Lobe ring'], ['two', 'Two-stage ring + lining'], ['collar', 'Rolling throat collar (new idea)'], ['ratchet', 'Ratchet (new)'], ['valve', 'Valve flap (new)']] },
       { key: 'ring', label: 'Which ring', opts: [['throat', 'Throat: closes under her chest, arms free above'], ['cardia', 'Stomach entrance: round her waist, legs through']] }],
     sliders: [
       ['squeeze', 'Squeeze strength', 0, 0.35, 0.01, 'How much it squashes her where it grips (evenly, all the way round).'],
@@ -503,23 +736,19 @@ const TABS = {
       ['stiff', 'Wall stiffness', 0, 1, 0.01, 'Low = the muscle wobbles and quivers after each clench.'],
       ['thick', 'Wall thickness', 0.5, 1.8, 0.05, 'How thick and tall the muscle is.'],
       ['pleats', 'Pleat / fold count', 4, 24, 1, 'How many folds it gathers into (petals or bulbs for those types).'],
+      ['slamSpeed', 'Slam speed', 1, 5, 0.1, 'How fast and hard each clench slams shut (1 = the film\u2019s even grip); a slam jolts through her.'],
+      ['release', 'Release amount', 0.1, 1, 0.01, 'How far it lets up between clenches (1 = fully open; 0.3 = backs off a third, slowly).'],
       ['twist', 'Twist', 0, 0.8, 0.01, 'How far it wrings round while it holds her.'],
       ['slip', 'Slipperiness', 0, 1, 0.01, 'High = she slides further with each clench and drops faster.'],
-      ['struggle', 'Her struggle', 0, 2, 0.05, 'How hard she claws and kicks.'],
-      ['release', 'Release amount', 0, 1, 0.01, 'How far it lets up after each clench: 1 = springs fully open, 0.3 = stays mostly shut and only eases off.'],
-      ['slamSpeed', 'Slam speed', 0.5, 8, 0.1, 'How fast each clench slams shut (high = a sharp, heavy blow). Letting go keeps the grip speed.'],
-      ['entry', 'Entry speed', 0.3, 2, 0.05, 'How fast she slips into the ring before it starts on her (low = slowly).']],
-    film: { throat: { type: 'purse', ring: 'throat', squeeze: 0.16, gripSpeed: 1, hold: 0.75, gap: 30, stiff: 1, thick: 1, pleats: 14, twist: 0.22, slip: 0.4, struggle: 1, release: 1, slamSpeed: 1, entry: 1 },
-      cardia: { type: 'purse', ring: 'cardia', squeeze: 0.18, gripSpeed: 1, hold: 0.85, gap: 30, stiff: 1, thick: 1, pleats: 14, twist: 0.22, slip: 0.5, struggle: 1.1, release: 1, slamSpeed: 1, entry: 1 } },
-    // round 18 (sph18): the user's pick, as the film's default "Grip: slam": slips in slowly; each clench slams shut fast and hard and lets up
-    // slowly and only ~30%; low slipperiness (a little further each clench, dragged, never gliding); low-medium firmness (a short heavy quiver)
-    slam: { throat: { type: 'purse', ring: 'throat', squeeze: 0.17, gripSpeed: 0.6, hold: 0.1, gap: 10, stiff: 0.45, thick: 1, pleats: 14, twist: 0.22, slip: 0.1, struggle: 1, release: 0.3, slamSpeed: 8, entry: 0.5 },
-      cardia: { type: 'purse', ring: 'cardia', squeeze: 0.18, gripSpeed: 0.6, hold: 0.1, gap: 10, stiff: 0.45, thick: 1, pleats: 14, twist: 0.22, slip: 0.12, struggle: 1.1, release: 0.3, slamSpeed: 8, entry: 0.5 } },
-    note: 'Film settings: the purse-string as "Grip: new" (v40.1: 30 mm loose gap, 14 pleats, 0.22 rad wring, a peel round her as it grips, no wobble). Slam (user\u2019s pick): the film\u2019s default since round 18, "Grip: slam": she slips in slowly, each clench slams shut and lets up only ~30%, she is dragged a little each time, a short heavy quiver.',
+      ['struggle', 'Her struggle', 0, 2, 0.05, 'How hard she claws and kicks.']],
+    film: { throat: { type: 'purse', ring: 'throat', squeeze: 0.16, gripSpeed: 1, hold: 0.75, gap: 30, stiff: 1, thick: 1, pleats: 14, twist: 0.22, slip: 0.4, struggle: 1, slamSpeed: 1, release: 1 },
+      cardia: { type: 'purse', ring: 'cardia', squeeze: 0.18, gripSpeed: 1, hold: 0.85, gap: 30, stiff: 1, thick: 1, pleats: 14, twist: 0.22, slip: 0.5, struggle: 1.1, slamSpeed: 1, release: 1 } },
+    presets: [['Slam (user\u2019s pick)', { type: 'purse', ring: 'throat', squeeze: 0.28, gripSpeed: 0.8, slamSpeed: 4, release: 0.3, hold: 0.9, gap: 30, stiff: 0.35, thick: 1.1, pleats: 14, twist: 0.15, slip: 0.15, struggle: 1.2 }, true]],
+    note: 'Film settings: purse-string as in the film (30 mm loose gap, 14 pleats, 0.22 rad wring, a peel round her as it grips). The film has no wobble, so stiffness is 1.',
     views: { side: { yaw: 0.95, pitch: 0.22, dist: 1.75 }, below: { yaw: 0.5, pitch: -0.62, dist: 2.3 }, end: { yaw: 0.2, pitch: 1.3, dist: 1.8, label: 'From above' }, section: { yaw: 0, pitch: 0.05, dist: 1.45, cut: true } },
     loop: () => SPL.loop },
   gul: { title: 'Gullet', P: GP,
-    choices: [{ key: 'wave', label: 'Wave type', opts: [['rolling', 'Several rolling rings (the film\u2019s)'], ['single', 'Single squeezing ring'], ['long', 'Slow long squeeze'], ['gulps', 'Pulsing gulps']] }],
+    choices: [{ key: 'wave', label: 'Wave type', opts: [['rolling', 'Several rolling rings (the film\u2019s)'], ['single', 'Single squeezing ring'], ['long', 'Slow long squeeze'], ['gulps', 'Pulsing gulps'], ['corkscrew', 'Corkscrew (new)'], ['double', 'Double ring (new)'], ['inch', 'Inchworm (new)']] }, { key: 'spray', label: 'Acid sprayers', opts: [['off', 'Off'], ['on', 'On: wall nozzles and nodules spray acid (new)']] }],
     sliders: [
       ['squeeze', 'Squeeze strength', 0, 0.5, 0.01, 'How much each ring squashes her (evenly across her).'],
       ['waveSpeed', 'Wave speed', 0.3, 2.5, 0.05, 'How fast the rings roll along the tube.'],
@@ -529,12 +758,18 @@ const TABS = {
       ['thick', 'Wall thickness (m)', 0.02, 0.12, 0.005, 'Thick walls bridge over her shape; thin walls cling into it.'],
       ['folds', 'Fold count', 0, 20, 1, 'Lengthwise folds in the lining.'],
       ['slip', 'Slipperiness', 0, 1, 0.01, 'High = she glides; low = she sticks, then lurches with each ring.'],
+      ['sprayN', 'Sprayer count', 2, 10, 1, 'How many nozzles and nodules sit on the wall, scattered in uneven clusters (with Acid sprayers on).'],
+      ['sprayStr', 'Spray strength', 0.1, 1, 0.01, 'How thick and far the acid streams shoot, and how wet they leave her.'],
+      ['sprayRate', 'Spray rate (per s)', 0.15, 1.2, 0.01, 'How often each stalk swells and sprays.'],
+      ['sprayAim', 'How much they aim at her', 0, 1, 0.01, 'Low = they spray the walls around her; high = they swivel and hit her.'],
+      ['ringForce', 'Ring force: she gives / the wall gives', 0, 1, 0.01, 'Low = each ring keeps its own tight round bore and squashes her to fit it; high = the wall moulds round her shape.'],
       ['struggle', 'Her struggle', 0, 2, 0.05, 'How hard she claws at the wall, pushes and kicks.']],
-    film: { _: { wave: 'rolling', squeeze: 0.34, waveSpeed: 1, waveCount: 2, waveWidth: 0.32, stiff: 0.58, thick: 0.06, folds: 8, slip: 0.3, struggle: 1 } },
+    film: { _: { wave: 'rolling', squeeze: 0.34, waveSpeed: 1, waveCount: 2, waveWidth: 0.32, stiff: 0.58, thick: 0.06, folds: 8, slip: 0.3, struggle: 1, ringForce: 1, spray: 'off', sprayN: 4, sprayStr: 0.6, sprayRate: 0.5, sprayAim: 0.7 } },
+    presets: [['Wrack (user\u2019s pick)', { wave: 'rolling', squeeze: 0.34, waveSpeed: 1, waveCount: 1, waveWidth: 0.8, stiff: 0.14, thick: 0.06, folds: 8, slip: 0.3, struggle: 1, ringForce: 0.1 }, true], ['Acid slide', { wave: 'rolling', spray: 'on', sprayN: 6, sprayStr: 0.75, sprayRate: 0.55, sprayAim: 0.75, slip: 0.6 }]],
     note: 'Film settings: rings on every other pump (about 1.5 s apart, ~2.9 s to roll over her), 34% squeeze, 42% spring-back behind each ring.',
     views: { side: { yaw: 0, pitch: 0.12, dist: 2.9, wide: true, follow: true }, below: { yaw: 0.12, pitch: -1.15, dist: 2.7, wide: true, follow: true }, end: { yaw: Math.PI / 2, pitch: 0.06, dist: 3.4 }, section: { yaw: 0, pitch: 0.04, dist: 2.7, cut: true, wide: true, follow: true } },
     loop: () => G_LOOP },
-  sto: { title: 'Stomach', P: TP, choices: [],
+  sto: { title: 'Stomach', P: TP, choices: [{ key: 'mode', label: 'Churn type', opts: [['rolling', 'Rolling churn waves (the film\u2019s)'], ['knead', 'Slow kneading (new)'], ['clench', 'Full-chamber clench (new)'], ['drum', 'Tumble drum (new)']] }, { key: 'spray', label: 'Acid sprayers', opts: [['off', 'Off'], ['on', 'On: tentacles drool and spit, mouths spew, nozzles spray (new)']] }],
     sliders: [
       ['churn', 'Churn strength', 0, 1, 0.01, 'How deep the rolling waves squeeze in.'],
       ['waveSpeed', 'Wave speed', 0.3, 2.5, 0.05, 'How fast the waves roll from end to end.'],
@@ -545,8 +780,13 @@ const TABS = {
       ['acid', 'Acid level', 0, 1, 0.01, 'How high the acid rises by the end of the loop.'],
       ['tumble', 'Tumble', 0, 1, 0.01, 'How much the waves roll and turn her.'],
       ['squeeze', 'Squeeze strength', 0, 0.4, 0.01, 'How much a wave squashes her (evenly across her).'],
+      ['sprayN', 'Sprayer count', 2, 10, 1, 'How many nozzles and nodules sit on the wall, besides the 4 drooling tentacles and the mouthed spewers (2, or 3 from a count of 6).'],
+      ['sprayStr', 'Spray strength', 0.1, 1, 0.01, 'How thick and far the acid streams shoot, and how wet they leave her.'],
+      ['sprayRate', 'Spray rate (per s)', 0.15, 1.2, 0.01, 'How often each stalk swells and sprays.'],
+      ['sprayAim', 'How much they aim at her', 0, 1, 0.01, 'Low = they spray the walls around her; high = they swivel and hit her.'],
       ['struggle', 'Her struggle', 0, 2, 0.05, 'How hard she claws and kicks.']],
-    film: { _: { churn: 0.8, waveSpeed: 1, waveCount: 2, waveWidth: 0.32, stiff: 0.6, folds: 12, acid: 0.6, tumble: 0.45, squeeze: 0.2, struggle: 0.8 } },
+    film: { _: { mode: 'rolling', churn: 0.8, waveSpeed: 1, waveCount: 2, waveWidth: 0.32, stiff: 0.6, folds: 12, acid: 0.6, tumble: 0.45, squeeze: 0.2, struggle: 0.8, spray: 'off', sprayN: 4, sprayStr: 0.6, sprayRate: 0.5, sprayAim: 0.7 } },
+    presets: [['Acid sprayers', { mode: 'rolling', spray: 'on', sprayN: 6, sprayStr: 0.7, sprayRate: 0.45, sprayAim: 0.8 }]],
     note: 'Film settings are an approximation of the slow-pace stomach: two or three rings rolling end to end, the acid rising over her, the wall turning her.',
     views: { side: { yaw: 0.2, pitch: 0.2, dist: 3.0, wide: true }, below: { yaw: 0.2, pitch: -1.1, dist: 2.9, wide: true }, end: { yaw: Math.PI / 2, pitch: 0.12, dist: 2.7 }, section: { yaw: 0, pitch: 0.04, dist: 2.7, cut: true, wide: true } },
     loop: () => S_LOOP },
@@ -554,7 +794,7 @@ const TABS = {
 const gulOpacity = () => clamp(0.22 + 3.2 * (GP.thick || 0.06), 0.25, 0.65);
 TABS.gul.onCut = (on) => { const W = GUL.W; W.showOuter = on; W.mOut.visible = W.mCut.visible = on; GUL.wIn.transparent = !on; GUL.wIn.opacity = on ? 1 : gulOpacity(); GUL.wIn.depthWrite = on; GUL.wIn.needsUpdate = true; };
 TABS.sto.onCut = (on) => { const W = STO.W; W.showOuter = on; W.mOut.visible = W.mCut.visible = on; STO.wIn.transparent = !on; STO.wIn.opacity = on ? 1 : 0.4; STO.wIn.depthWrite = on; STO.wIn.needsUpdate = true; };
-const CH = { sph: { type: 'purse', ring: 'throat' }, gul: { wave: 'rolling' }, sto: {} };
+const CH = { sph: { type: 'purse', ring: 'throat' }, gul: { wave: 'rolling', spray: 'off' }, sto: { mode: 'rolling', spray: 'off' } };
 function filmValues(tab) { const F = TABS[tab].film; return tab === 'sph' ? F[CH.sph.ring] : F._; }
 for (const k in TABS) { const f = k === 'sph' ? TABS.sph.film.throat : TABS[k].film._; for (const s of TABS[k].sliders) TABS[k].P[s[0]] = f[s[0]]; for (const c of TABS[k].choices) CH[k][c.key] = f[c.key]; }
 
@@ -564,9 +804,12 @@ const RD = { lines: [] };   // the readout
 let DIRTY = true, PLAN_SIG = '';
 function planIfNeeded() { const sig = UI.tab + JSON.stringify(TABS[UI.tab].P) + JSON.stringify(CH[UI.tab]) + TAIL_ON; if (sig === PLAN_SIG) return; PLAN_SIG = sig;
   if (UI.tab === 'sph') { SPL = sphPlan(SP, CH.sph.ring); GRIP_GAP = SP.gap / 1000; const dsig = CH.sph.type + (CH.sph.type === 'iris' || CH.sph.type === 'lobes' ? Math.round(SP.pleats) : '');
-    if (dsig !== SPH.sig) { SPH.sig = dsig; for (const m of SPH.meshes.concat(SPH.stDesign)) SPH.scene.remove(m); for (const m of SPH.meshes) m.geometry.dispose(); SPH.stDesign = [];
-      const D = DESIGNS[CH.sph.type]; D.make(SP); SPH.design = D;
-      SPH.meshes = D.geos.map((g) => { const m = new THREE.Mesh(g, D.banded ? [SPH.rimMat, SPH.bandMat] : SPH.rimMat); SPH.scene.add(m); stencilPair(g, SPH.scene, SPH.stDesign); return m; }); }
+    if (dsig !== SPH.sig) { SPH.sig = dsig; for (const m of SPH.meshes.concat(SPH.stDesign)) m.visible = false;   // (each design's meshes are kept, so Compare can flip between two)
+      SPH.cache = SPH.cache || {}; let E = SPH.cache[dsig];
+      if (!E) { for (const k in SPH.cache) if (SPH.cache[k].D === DESIGNS[CH.sph.type]) { const O = SPH.cache[k]; for (const m of O.meshes.concat(O.st)) SPH.scene.remove(m); for (const g of O.geos) g.dispose(); delete SPH.cache[k]; }
+        const D = DESIGNS[CH.sph.type]; D.make(SP); const st = [], ms = D.geos.map((g) => { const m = new THREE.Mesh(g, D.banded ? [SPH.rimMat, SPH.bandMat] : SPH.rimMat); SPH.scene.add(m); stencilPair(g, SPH.scene, st); return m; });
+        E = SPH.cache[dsig] = { D, geos: D.geos, meshes: ms, st }; }
+      E.D.geos = E.geos; SPH.design = E.D; SPH.meshes = E.meshes; SPH.stDesign = E.st; for (const m of E.meshes) m.visible = true; for (const m of E.st) m.visible = CUT; }
     const span = SPH.design.span(SP), cont = span === 0; SPH.tubeAll.visible = cont; SPH.tubeU.visible = SPH.tubeD.visible = !cont;
     SPH.tubeU.position.y = span + 0.75; SPH.tubeD.position.y = -(SPH.design.spanLo ? SPH.design.spanLo(SP) : span) - 0.75; }
   else if (UI.tab === 'gul') { gulPlan(GP, CH.gul.wave); if (!CUT) GUL.wIn.opacity = gulOpacity(); }
@@ -574,11 +817,10 @@ function planIfNeeded() { const sig = UI.tab + JSON.stringify(TABS[UI.tab].P) + 
   const L = TABS[UI.tab].loop(); tIn.max = L.toFixed(2); if (UI.t > L) UI.t = UI.t % L; }
 
 function updateSph(t) {
-  const st = sphState(t); closures(t);
-  // (a slam: her squash takes the blow over ~0.1 s, as the film's spsSq: squashed in 4 frames she threw the rim on her about)
-  if (SP.slamSpeed > 1.5) { const hw = 0.05 * sm(1.5, 4, SP.slamSpeed); let a = 0, w = 0; for (let j = -3; j <= 3; j++) { const k = 4 - Math.abs(j); a += k * sphState(t + j * hw / 3).sq; w += k; } st.sq = a / w; } SQF = (y) => 1 - st.sq * Math.exp(-(y / SQ_W) * (y / SQ_W));
-  poseBody(t, { flail: st.flail, kick: st.kick * (1 - 0.4 * st.away), spread: 0, reach: RW - 0.1 - 0.06 * st.away }); placeBody(rotYm(st.btw), [0, 0, 0], [0, -st.off, 0]); buildSpheres();   // (as she drops through the open ring her limbs fold in and miss its lip)
-  const conc = clamp(0.45 - 0.35 * (SP.thick - 1), 0, 0.8); sphBand(conc); fillBody();
+  const st = sphState(t); closures(t); SQF = (y) => 1 - st.sq * Math.exp(-(y / SQ_W) * (y / SQ_W));
+  const vlv = SPH.design.valve ? sm(0.72, 0.95, st.c) : 0; if (vlv) st.sq = 0;
+  poseBody(t, { flail: st.flail * (SPH.design.valve ? 0.08 : 1), kick: st.kick * (1 - 0.4 * st.away), spread: 0, reach: RW - 0.1 - 0.06 * st.away, cower: SPH.design.valve ? 1 : 0 }); placeBody(rotYm(st.btw), [0, 0, 0], [SPH.design.valve ? 0.06 : 0, -st.off, 0]); buildSpheres();   // (as she drops through the open ring her limbs fold in and miss its lip; under the valve flap she is set 6 cm off the hinge-side wall, where the open flap lies, and cowers)
+  const conc = clamp(0.45 - 0.35 * (SP.thick - 1), 0, 0.8); sphBand(conc); fillBody(); paintHer(null);
   SPH.design.fill(st, t, SP); for (const g of SPH.design.geos) refresh(g);
   // readout: per bearing bin the nearest drawn point near the ring plane, its gap to her
   const NB = 36, bins = new Float32Array(NB).fill(1e9); for (const g of SPH.design.geos) { const P = g.attributes.position.array;
@@ -586,53 +828,82 @@ function updateSph(t) {
   const her = []; for (let a = 0; a < NB; a++) if (bandAt((a + 0.5) / NB * TAU, 0) > 0 && bins[a] < 1e8) her.push(bins[a]);
   const res = { present: her.length > 0 && SBAND.subarray(12 * SNA, 13 * SNA).some((x) => x > 0) };
   if (res.present) { her.sort((a, b) => a - b); res.gap = her[her.length >> 1]; res.wrap = her.filter((d) => d < 0.02).length / NB; }
+  if (SPH.design.valve) { const P = SPH.design.geos[0].attributes.position.array; let n = 0, on = 0, m = 1e9;   // (the flap: its gap and how much of its underside lies on her)
+    for (let i = 0; i < P.length; i += 3) { const d = bodySD(P[i], P[i + 1], P[i + 2]); m = Math.min(m, d); if (d < 0.12) { n++; if (d < 0.02) on++; } }
+    res.present = true; res.gap = m; res.wrap = n ? on / n : 0; }
   res.c = st.c; res.sq = st.sq; return res; }
 
 function updateGul(t) {
   const P = GP, hips = gulHips(t), W = GUL.W; GUL_MID = hips + 0.1; const R = []; for (const g of GPL.rings) { const r = ringNow(g, t, hips); if (r && r.d > 1e-4) R.push(r); }
   // per row: the squeeze (rings + spring-back), her squash, the ripples
   const spr = clamp(1 - P.stiff, 0, 1);   // the share of the squeeze a ring leaves behind it (film: 0.42 at stiffness 0.58)
-  for (let k = 0; k < GNR; k++) { const y = W.Y[k]; let q = 0, qr = 0, rip = 0, bul = 0;
-    for (const g of R) { const p = ringProf(y, g), v = g.d * p; if (v > qr) qr = v; let qq = v; const dd = (y - g.m) / g.w;
-      if (dd > 0.33) { qq = Math.max(qq, g.d * spr * Math.exp(-(dd - 0.33) / 2.6) * sm(0.33, 0.9, dd)); rip += spr * 0.03 * g.d * Math.exp(-(dd - 0.33) / 2.2) * Math.sin(16 * y - 7 * t) * sm(0.33, 1.2, dd); }
-      if (qq > q) q = qq; const ab = Math.abs(dd) - 1.3; bul += g.d * Math.exp(-ab * ab / 0.18) * (0.6 + 6 * P.thick) * 0.05; }
-    GQ[k] = Math.min(1, q); GQR[k] = qr; GSQ[k] = P.squeeze * Math.min(1, q * 1.15); W.TH[k] = P.thick * (1 + 0.8 * Math.min(1, q)); GUL_RIP[k] = rip; GUL_BUL[k] = Math.min(0.05, bul); }
-  SQF = (y) => { const u = (GY1 - y) / GDY, k0 = clamp(Math.floor(u), 0, GNR - 2), f = clamp(u - k0, 0, 1); return 1 - lerp(GSQ[k0], GSQ[k0 + 1], f); };
+  const HX = R.filter((g) => g.helix);
+  for (let k = 0; k < GNR; k++) { const y = W.Y[k]; let q = 0, qn = 0, qr = 0, rip = 0, bul = 0;
+    for (const g of R) { let p = 0; if (g.helix) { for (let j = 0; j < 8; j++) p = Math.max(p, helixProf(y, j / 8 * TAU, g)); } else p = ringProf(y, g);
+      const v = g.d * p; if (v > qr) qr = v; let qq = v, qs = 0; const dd = (y - g.m) / g.w;
+      if (dd > 0.33) { qs = g.d * spr * Math.exp(-(dd - 0.33) / 2.6) * sm(0.33, 0.9, dd); qq = Math.max(qq, qs); rip += spr * 0.03 * g.d * Math.exp(-(dd - 0.33) / 2.2) * Math.sin(16 * y - 7 * t) * sm(0.33, 1.2, dd); }
+      if (qq > q) q = qq; const qx = g.helix ? qs : qq; if (qx > qn) qn = qx; const ab = Math.abs(dd) - 1.3; bul += g.d * Math.exp(-ab * ab / 0.18) * (0.6 + 6 * P.thick) * 0.05; }
+    GQN[k] = Math.min(1, qn); GQ[k] = Math.min(1, q); GQR[k] = qr; GSQ[k] = P.squeeze * Math.min(1, q * 1.15); W.TH[k] = P.thick * (1 + 0.8 * Math.min(1, q)); GUL_RIP[k] = rip; GUL_BUL[k] = Math.min(0.05, bul); }
   // her pose: arms overhead (she is drawn feet first, the rings come at her head); she braces and claws at the wall when a ring nears her head
   let brace = 0; for (const g of R) { const head = hips + 0.7, dd = g.m - head; if (dd > -0.3 && dd < 0.9) brace = Math.max(brace, g.d * sm(0.9, 0.2, dd) * (dd < 0 ? sm(-0.3, 0, dd) : 1)); }
   const pin = Math.max(...Array.from({ length: 6 }, (_, j) => { const u = (GY1 - (hips + 0.2 * j - 0.2)) / GDY, k = clamp(Math.round(u), 0, GNR - 1); return GQ[k]; }));
-  const fr = P.struggle * Math.max(0.45, 1 - 0.6 * pin);
-  poseBody(t, { flail: 0.55 * fr * (1 + 0.35 * brace), kick: 0.5 * fr * (1 - 0.4 * pin), spread: 0.12 + 0.16 * P.struggle * brace, reach: GR + 0.05 });   // (her rate stays fixed: a rate that changes multiplies t inside the sine and whips her limbs late in the loop)
+  const fr = P.struggle * Math.max(0.45, 1 - 0.6 * pin), wk = (1 - P.ringForce) * sm(0.05, 0.5, pin);   // wk: she is being forced to fit the ring (arms pinned overhead, legs together, straining)
+  poseBody(t, { flail: 0.55 * fr * (1 + 0.35 * brace), kick: 0.5 * fr * (1 - 0.4 * pin), spread: 0.12 + 0.16 * P.struggle * brace, reach: GR + 0.05, pinArms: wk, legsTog: wk, flex: wk * (0.6 + 0.4 * P.struggle) });   // (her rate stays fixed: a rate that changes multiplies t inside the sine and whips her limbs late in the loop)
   const sway = 0.03 * P.struggle * Math.sin(1.3 * t);
-  placeBody(mul3(rotYm(0.25 * Math.sin(0.4 * t)), rotZm(sway)), [0, G_HIPS0, 0], [0, hips, 0]); buildSpheres(); fillBody();
-  // her band on the rows she spans
-  const conc = clamp((0.12 - P.thick) / 0.1, 0, 1) * 0.9, kA = clamp(Math.floor((GY1 - EXT.y1 - 0.25) / GDY), 0, GNR - 1), kB = clamp(Math.ceil((GY1 - EXT.y0 + 0.25) / GDY), 0, GNR - 1);
+  let wring = 0; if (GPL.wave === 'corkscrew') { const Wr = (u) => { let w = 0; for (const g of GPL.rings) w += 0.9 * sst((u - g.tc) / g.D + 0.4); return w; }, w0 = Wr(0), tot = Wr(G_LOOP) - w0;
+    wring = (Wr(t) - w0) * (tot > 0.1 ? TAU * Math.max(1, Math.round(tot / TAU)) / tot : 0); }   // (each corkscrew ring wrings her round further; whole turns per loop, so the loop is seamless)
+  placeBody(mul3(rotYm(0.25 * Math.sin(0.4 * t) + wring), rotZm(sway)), [0, G_HIPS0, 0], [0, hips, 0]); buildSpheres();
+  // her band on the rows she spans, first unsquashed (a uniform squash about the axis scales a row's band by the same factor)
+  SQF = () => 1;
+  const conc = clamp((0.12 - P.thick) / 0.1, 0, 1) * 0.9 * P.ringForce, kA = clamp(Math.floor((GY1 - EXT.y1 - 0.25) / GDY), 0, GNR - 1), kB = clamp(Math.ceil((GY1 - EXT.y0 + 0.25) / GDY), 0, GNR - 1);
   GBAND.fill(0); for (let k = kA; k <= kB; k++) rowBand(W.Y[k], GBAND, k * GNA, GNA, conc);
+  // ring force: where she gives, the ring keeps its own round bore and she is squashed (evenly, per height) to fit inside it
+  for (let k = 0; k < GNR; k++) { let bm = 0; if (k >= kA && k <= kB) for (let a = 0; a < GNA; a++) bm = Math.max(bm, GBAND[k * GNA + a]);
+    const bore = GR * (1 - 0.82 * GQ[k]) - 0.006, fit = bm > 0 ? clamp(bore / bm, 0.5, 1) : 1; GSF[k] = Math.min(1 - GSQ[k], lerp(fit, 1, P.ringForce)); }
+  for (let it = 0; it < 3; it++) { let pv = GSF[0]; for (let k = 1; k < GNR - 1; k++) { const c = GSF[k]; GSF[k] = Math.min(c, 0.25 * pv + 0.5 * c + 0.25 * GSF[k + 1]); pv = c; } }
+  for (let k = 0; k < GNR; k++) { GSQ[k] = 1 - GSF[k]; if (k >= kA && k <= kB && GSF[k] < 1) for (let a = 0; a < GNA; a++) GBAND[k * GNA + a] *= GSF[k]; }
+  SQF = (y) => { const u = (GY1 - y) / GDY, k0 = clamp(Math.floor(u), 0, GNR - 2), f = clamp(u - k0, 0, 1); return 1 - lerp(GSQ[k0], GSQ[k0 + 1], f); };
+  fillBody();
   tentRows(GBAND.subarray(kA * GNA, (kB + 1) * GNA), kB - kA + 1, GNA, GDY, 1.1);
   // the wall: rest radius closed by the squeeze, the flesh shoved ahead/behind, ripples, folds; laid on her band
   const T = trig(GNA), NF = Math.round(P.folds), gaps = [], all = [];
-  for (let k = 0; k < GNR; k++) { const q = GQ[k], r0 = GR * (1 - 0.82 * q) + GUL_BUL[k] + GUL_RIP[k], ends = sm(GY0, GY0 + 0.25, W.Y[k]) * sm(GY1, GY1 - 0.25, W.Y[k]);
+  for (let k = 0; k < GNR; k++) { const q = GQ[k], ends = sm(GY0, GY0 + 0.25, W.Y[k]) * sm(GY1, GY1 - 0.25, W.Y[k]); let r0 = GR * (1 - 0.82 * q) + GUL_BUL[k] + GUL_RIP[k];
     const gap = 0.004 + 0.032 * (1 - Math.min(1, q * 1.6)), fa = NF > 0 ? 0.016 * (1 - 0.6 * q) : 0;
-    for (let a = 0; a < GNA; a++) { const az = a / GNA * TAU, fd = fa * (0.5 + 0.5 * Math.cos(NF * az + 0.8 * W.Y[k])), rr = lerp(GR, r0 - fd, ends), b = GBAND[k * GNA + a];
+    for (let a = 0; a < GNA; a++) { const az = a / GNA * TAU;
+      if (HX.length) { let qa = GQN[k]; for (const g of HX) qa = Math.max(qa, g.d * helixProf(W.Y[k], az, g)); r0 = GR * (1 - 0.82 * qa) + GUL_BUL[k] + GUL_RIP[k]; }   // (the corkscrew closes along its helix)
+      const fd = fa * (0.5 + 0.5 * Math.cos(NF * az + 0.8 * W.Y[k])), rr = lerp(GR, r0 - fd, ends), b = GBAND[k * GNA + a];
       let r = rr; if (b > 0) { r = Math.max(b + 0.002, Math.min(GR * 1.6, smax(rr, b + gap, 0.012))); const gp = r - b; if (GQR[k] > 0.5) gaps.push(gp); if (W.Y[k] < EXT.y1 && W.Y[k] > EXT.y0) all.push(gp); }
-      W.R[k * GNA + a] = r; W.COL[k * GNA + a] = (0.78 + 0.22 * (NF > 0 ? 0.5 + 0.5 * Math.cos(NF * az + 0.8 * W.Y[k]) : 1)) * (1 - 0.32 * q) * (1 - 0.25 * sm(0.0, 0.03, b > 0 ? 0.03 - (r - b) : 0)); } }
-  W.update();
+      W.R[k * GNA + a] = r; W.COL[k * GNA + a] = (0.6 + 0.4 * (NF > 0 ? Math.pow(0.5 + 0.5 * Math.cos(NF * az + 0.8 * W.Y[k]), 0.7) : 1)) * (1 - 0.32 * q) * (1 - 0.25 * sm(0.0, 0.03, b > 0 ? 0.03 - (r - b) : 0)); } }
+  const sprOn = CH.gul.spray === 'on', act = sprayUpdate(GSPR, t, P, W, { on: sprOn, loop: G_LOOP, y0: GY1, dy: GDY, seed: 500, yA: 1.25, yB: -0.95, az0: 0.3, az1: 1.0, eager: 2, lazy: 0 });
+  wallDrips(GSPR, t, { loop: G_LOOP, nDrip: 9, dripAt: (d) => [lerp(2.2, -2.2, (d + 0.5) / 9) + 0.1 * hash(d, 8), (d % 2 ? -1 : 1) * (0.2 + 0.8 * hash(d, 9))] });
+  paintWet(GSPR, W, GY1, GDY);
+  if (sprOn) { const T2 = trig(GNA); for (let k = 0; k < GNR; k++) { const y = W.Y[k], band = sm(-1.4, -0.9, y) * (1 - sm(1.3, 1.7, y)) * 0.45 * P.sprayStr; if (band < 0.01) continue;   // (the slicked floor of the sprayed stretch)
+    for (let a = 0; a < GNA; a++) { const fl = sm(-0.2, -0.75, T2.c[a]); W.WET[k * GNA + a] = Math.max(W.WET[k * GNA + a], band * fl); } } }
+  W.update(); paintHer(GSPR);
   const use = gaps.length > 6 ? gaps : all, res = { present: all.length > 0, ring: gaps.length > 6 };
   if (use.length) { const s = use.slice().sort((a, b) => a - b); res.gap = s[s.length >> 1]; res.wrap = use.filter((d) => d < 0.02).length / use.length; }
-  res.q = Math.max(...GQR); return res; }
+  res.q = Math.max(...GQR); res.spray = act; return res; }
 let GUL_MID = 0; const GUL_RIP = new Float32Array(GNR), GUL_BUL = new Float32Array(GNR);
 
 function updateSto(t) {
-  const P = TP, W = STO.W, R = []; for (const g of TPL.rings) { const r = stoRing(g, t); if (r && r.d > 1e-4) R.push(r); }
+  const P = TP, W = STO.W, R = [], md = CH.sto.mode; for (const g of TPL.rings) { const r = stoRing(g, t); if (r && r.d > 1e-4) { if (md === 'drum') r.d *= 0.35; if (md === 'rolling' || md === 'drum') R.push(r); } }
   const spr = clamp(1 - P.stiff, 0, 1), RIPS = STO_RIP;
+  // the other churns: a full-chamber clench (contract, hold, relax), slow kneading lumps, a drum that turns her over and over (all pure in t, whole cycles per loop)
+  const ncl = Math.max(1, Math.round(1.4 * P.waveSpeed * P.waveCount)), cph = (t / S_LOOP * ncl) % 1, clench = md === 'clench' ? P.churn * sm(0.05, 0.3, cph) * (1 - sm(0.62, 0.9, cph)) : 0;
+  const NL = md === 'knead' ? P.waveCount + 2 : 0; STO_L.length = 0;
+  for (let j = 0; j < NL; j++) { const f = (j + 1) * 0.37, w1 = TAU * Math.max(1, Math.round(1.6 * P.waveSpeed + j * 0.4)) / S_LOOP, w2 = TAU * Math.max(1, Math.round(1.1 * P.waveSpeed + j * 0.3)) / S_LOOP;
+    STO_L.push({ y: 0.6 * LS * Math.sin(w1 * t + j * 2.1), az: j * TAU / NL + 0.8 * Math.sin(w2 * t + j), a: Math.min(1, 1.2 * P.churn) * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(w2 * 2 * t + f * 9)) ** 2), wy: 0.2 + 0.5 * P.waveWidth }); }
+  const drum = md === 'drum' ? TAU * Math.max(1, Math.round((1 + 2 * P.tumble) * P.waveSpeed)) * t / S_LOOP : 0;
   for (let k = 0; k < SNR; k++) { const y = W.Y[k]; let q = 0, rip = 0;
     for (const g of R) { const p = ringProf(y, g), v = g.d * p * P.churn; let qq = v; const dd = (g.m - y) / g.w;   // (waves roll toward -y: behind is +y)
       if (dd < -0.33) { const e = -dd - 0.33; qq = Math.max(qq, g.d * P.churn * 0.6 * spr * Math.exp(-e / 2.4) * sm(0, 0.5, e)); rip += spr * 0.035 * g.d * P.churn * Math.exp(-e / 2.0) * Math.sin(11 * y + 6 * t) * sm(0, 0.8, e); }
       if (qq > q) q = qq; }
+    if (clench > 0) q = Math.max(q, 0.97 * clench * sm(0.1, 0.35, stoRest(y)));
+    if (NL) { let lq = 0; for (const L of STO_L) lq = Math.max(lq, L.a * Math.exp(-(((y - L.y) / L.wy) ** 2))); q = Math.max(q, 0.45 * lq); }
     TQ[k] = Math.min(1, q); TSQ[k] = P.squeeze * Math.min(1, q * 1.2); RIPS[k] = rip; }
   SQF = (y) => { const u = (LS - y) / SDY, k0 = clamp(Math.floor(u), 0, SNR - 2), f = clamp(u - k0, 0, 1); return 1 - lerp(TSQ[k0], TSQ[k0 + 1], f); };
   // her: lying along the chamber, sagging toward the floor, turned by the waves (roll about her long axis, a slow pitch), pushed along and back
-  const turn = stoTurn(t), roll = P.tumble * 2.2 * turn + 0.12 * P.struggle * Math.sin(0.9 * t), pitch = P.tumble * 0.22 * Math.sin(0.8 * turn + 0.4 * t);
+  const turn = md === 'rolling' ? stoTurn(t) : 0.3 * stoTurn(t), roll = P.tumble * 2.2 * turn + 0.12 * P.struggle * Math.sin(0.9 * t) + drum, pitch = P.tumble * 0.22 * Math.sin(0.8 * turn + 0.4 * t);
   let push = 0; for (const g of R) push += g.d * P.churn * Math.exp(-((g.m - 0.2) ** 2) / 0.5);
   const yc = 0.22 * Math.sin(TAU * t / S_LOOP) - 0.18 * push;
   const pin = Math.max(0, ...Array.from(TQ));
@@ -644,18 +915,23 @@ function updateSto(t) {
   tentRows(TBAND.subarray(kA * SNA2, (kB + 1) * SNA2), kB - kA + 1, SNA2, SDY, 1.0);
   const NF = Math.round(P.folds), gaps = [], all = [];
   for (let k = 0; k < SNR; k++) { const y = W.Y[k], R0s = stoRest(y), q = TQ[k], r0 = Math.max(0.06, R0s * (1 - 0.86 * q) + RIPS[k] * sm(0.1, 0.3, R0s)), gap = 0.004 + 0.04 * (1 - Math.min(1, q * 1.6));
-    for (let a = 0; a < SNA2; a++) { const az = a / SNA2 * TAU, rug = NF > 0 ? 0.5 + 0.5 * Math.cos(NF * az + 2.2 * Math.sin(2.1 * y + 0.6 * az)) : 1, fd = NF > 0 ? 0.024 * (1 - 0.5 * q) * rug * sm(0.12, 0.3, R0s) : 0, b = TBAND[k * SNA2 + a];
-      let r = r0 - fd; if (b > 0) { r = Math.max(b + 0.002, Math.min(R0s * 1.2 + 0.06, smax(r, b + gap, 0.014))); const gp = r - b; if (q > 0.45) gaps.push(gp); if (y < EXT.y1 && y > EXT.y0) all.push(gp); }
-      W.R[k * SNA2 + a] = r; W.COL[k * SNA2 + a] = (0.72 + 0.28 * rug) * (1 - 0.3 * q); } }
-  W.update();
-  // the acid: level rising over the loop; world height h is local -x
+    for (let a = 0; a < SNA2; a++) { const az = a / SNA2 * TAU, azr = az - drum, rug = NF > 0 ? 0.5 + 0.5 * Math.cos(NF * azr + 2.2 * Math.sin(2.1 * y + 0.6 * azr)) : 1, fd = NF > 0 ? 0.024 * (1 - 0.5 * q) * rug * sm(0.12, 0.3, R0s) : 0, b = TBAND[k * SNA2 + a];
+      let lump = 0; if (NL) for (const L of STO_L) { const da = Math.atan2(Math.sin(az - L.az), Math.cos(az - L.az)); lump = Math.max(lump, L.a * Math.exp(-(((y - L.y) / L.wy) ** 2) - (da / 0.75) ** 2)); }
+      let r = (NL ? R0s * (1 - 0.88 * lump) : r0) - fd; if (b > 0) { r = Math.max(b + 0.002, Math.min(R0s * 1.2 + 0.06, smax(r, b + gap, 0.014))); const gp = r - b; if (q > 0.45) gaps.push(gp); if (y < EXT.y1 && y > EXT.y0) all.push(gp); }
+      W.R[k * SNA2 + a] = r; W.COL[k * SNA2 + a] = (0.56 + 0.44 * Math.pow(rug, 0.7)) * (1 - 0.3 * q); } }
+  const sOn = CH.sto.spray === 'on', act = sprayUpdate(TSPR, t, P, W, { on: sOn, loop: S_LOOP, y0: LS, dy: SDY, seed: 700, yA: 0.95, yB: -0.95, az0: 0.15, az1: 1.1, tent: 4, mouths: Math.round(P.sprayN) >= 6 ? 3 : 2, eager: 5, lazy: 2 });
+  wallDrips(TSPR, t, { loop: S_LOOP, nDrip: 10, dripAt: (d) => [lerp(1.2, -1.2, (d + 0.5) / 10) + 0.1 * hash(d, 18), (d % 2 ? -1 : 1) * (0.1 + 0.9 * hash(d, 19))] });
+  paintWet(TSPR, W, LS, SDY); W.update(); paintHer(TSPR);
+  // the acid: level rising over the loop; world height is local +x
   const h0 = -0.5, h1 = lerp(-0.45, 0.42, P.acid), h = lerp(h0, Math.max(h0, h1), sst(t / (S_LOOP * 0.85)));
-  fillAcid(h, t); STO.uLevel.value = h;
-  let sub = 0, tot = 0; for (let j = 0; j < NSPH; j++) { const r = SR[j]; if (r <= 0) continue; const w = r * r * r; tot += w; const top = -SX[j]; sub += w * clamp((h - top + r) / (2 * r), 0, 1); }
-  const use = gaps.length > 6 ? gaps : all, res = { present: all.length > 0, ring: gaps.length > 6, acidOn: tot ? sub / tot : 0, level: h };
+  fillAcid(h, t); STO.uLevel.value = h; steamUpdate(TSPR, t, h, W, { loop: S_LOOP, y0: LS, dy: SDY, yA: 1.1, yB: -1.1 });
+  // her coat: a wet olive sheen that builds over her as the acid lands, before the pool covers her (uniform over her: a sheen, no marks)
+  const co = TSPR.coat, hm = STO.herM; hm.roughness = lerp(0.62, 0.14, co); hm.color.setHex(0x8b8f96).lerp(COAT_COL, 0.4 * co); hm.metalness = 0.08 * co;
+  let sub = 0, tot = 0; for (let j = 0; j < NSPH; j++) { const r = SR[j]; if (r <= 0) continue; const w = r * r * r; tot += w; sub += w * clamp((h - SX[j] + r) / (2 * r), 0, 1); }
+  const use = gaps.length > 6 ? gaps : all, res = { present: all.length > 0, ring: gaps.length > 6, acidOn: tot ? sub / tot : 0, level: h, spray: act, coat: sOn ? TSPR.coat : undefined };
   if (use.length) { const s = use.slice().sort((a, b) => a - b); res.gap = s[s.length >> 1]; res.wrap = use.filter((d) => d < 0.02).length / use.length; }
   return res; }
-const STO_RIP = new Float32Array(SNR);
+const STO_RIP = new Float32Array(SNR), STO_L = [], COAT_COL = new THREE.Color(0x5a5634);
 /* per station the acid's cross-section: the wall below the level (a little inside it) and the flat surface across */
 function fillAcid(h, t) { const W = STO.W, NPA = STO.NPA, NARC = STO.NARC, NCH = NPA - NARC, P = STO.acid.attributes.position.array, C = STO.acid.attributes.color.array, na = SNA2, T = trig(na);
   const rAt = (k, az) => { const u = (((az / TAU) % 1) + 1) % 1 * na, a0 = Math.floor(u) % na, a1 = (a0 + 1) % na, f = u - Math.floor(u); return lerp(W.R[k * na + a0], W.R[k * na + a1], f) - 0.014; };
@@ -685,7 +961,7 @@ function fillAcid(h, t) { const W = STO.W, NPA = STO.NPA, NARC = STO.NARC, NCH =
 const SHK = { t: [], P: [], sig: '', val: null };
 function shake(geo, t, sig) { if (sig !== SHK.sig) { SHK.sig = sig; SHK.t = []; SHK.P = []; SHK.val = null; }
   const A = geo.attributes.position.array, n = Math.floor(A.length / 3 / 5), S = new Float32Array(n * 3); for (let i = 0; i < n; i++) { S[i * 3] = A[i * 15]; S[i * 3 + 1] = A[i * 15 + 1]; S[i * 3 + 2] = A[i * 15 + 2]; }
-  const lt = SHK.t[SHK.t.length - 1]; if (lt !== undefined && (t <= lt || t - lt > 0.12)) { SHK.t = []; SHK.P = []; }
+  const lt = SHK.t[SHK.t.length - 1]; if (lt !== undefined && (t <= lt || t - lt > 0.12)) { SHK.t = []; SHK.P = []; SHK.val = null; }   // (a jump: a new measurement)
   SHK.t.push(t); SHK.P.push(S); if (SHK.t.length > 4) { SHK.t.shift(); SHK.P.shift(); }
   if (SHK.t.length === 4) { const [p0, p1, p2, p3] = SHK.P, j = new Float32Array(n);
     for (let i = 0; i < n * 3; i += 3) { let d = 0; for (let c = 0; c < 3; c++) d += (p2[i + c] - 2 * p1[i + c] + p0[i + c]) * (p3[i + c] - 2 * p2[i + c] + p1[i + c]); j[i / 3] = d < 0 ? Math.sqrt(-d) * 1000 : 0; }
@@ -700,7 +976,7 @@ let LAST = null;
 function update(t) { planIfNeeded(); let res;
   if (UI.tab === 'sph') res = updateSph(t); else if (UI.tab === 'gul') res = updateGul(t); else res = updateSto(t);
   const geo = UI.tab === 'sph' ? SPH.design.geos[0] : UI.tab === 'gul' ? GUL.W.mIn.geometry : STO.W.mIn.geometry;
-  res.shake = shake(geo, t, PLAN_SIG); LAST = res; writeReadout(res); DIRTY = true; return res; }
+  res.shake = CMP.on ? undefined : shake(geo, t, PLAN_SIG); if (CMP.inB) return res; LAST = res; writeReadout(res); DIRTY = true; return res; }
 const mm = (x) => (x * 1000).toFixed(0);
 function writeReadout(r) { const L = [];
   const sh = r.shake === null || r.shake === undefined ? '<span class="k">(play to measure)</span>' : r.shake < SHAKE_MED ? `<span class="lo">low</span>` : r.shake < SHAKE_HIGH ? `<span class="md">med</span>` : `<span class="hi">high</span>`;
@@ -712,6 +988,7 @@ function writeReadout(r) { const L = [];
     if (r.present && r.gap !== undefined) { L.push(`<span class="k">gap to her${r.ring ? ' (at the ring)' : ''}</span> ${mm(r.gap)} mm`); L.push(`<span class="k">how much of her it wraps</span> ${(r.wrap * 100).toFixed(0)}%`); }
     L.push(`<span class="k">shake</span> ${sh}`);
     if (UI.tab === 'sto') L.push(`<span class="k">acid over her</span> ${(r.acidOn * 100).toFixed(0)}%`);
+    if (UI.tab === 'sto' && r.coat !== undefined) L.push(`<span class="k">coat (how slick she is)</span> ${(r.coat * 100).toFixed(0)}%`);
   }
   document.getElementById('readout').innerHTML = L.map((x) => `<div>${x}</div>`).join(''); }
 
@@ -719,20 +996,40 @@ function writeReadout(r) { const L = [];
 const cam = new THREE.PerspectiveCamera(34, 1, 0.03, 40), target = new THREE.Vector3();
 function scene() { return UI.tab === 'sph' ? SPH.scene : UI.tab === 'gul' ? GUL.scene : STO.scene; }
 function size() { const v = document.getElementById('view'), w = Math.max(1, v.clientWidth), h = Math.max(1, v.clientHeight); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-function render() { const V = TABS[UI.tab].views[UI.view] || {}, a = cam.aspect, wide = V.wide && a < 1.5 ? 1.5 / a : 1, d = UI.dist * wide;
-  target.set(UI.tab === 'gul' && V.follow ? clamp(-(GUL_MID + 0.1), -1.3, 1.3) : 0, UI.tab === 'sph' ? -0.02 : 0, 0);
+function camPlace() { const V = TABS[UI.tab].views[UI.view] || {}, a = cam.aspect, wide = V.wide && a < 1.5 ? 1.5 / a : 1, d = UI.dist * wide * (UI.tab === 'sph' && SPH.design && SPH.design.camK || 1);
+  target.set(UI.tab === 'gul' && V.follow ? clamp(-(GUL_MID + 0.1), -1.3, 1.3) : 0, UI.tab === 'sph' ? (SPH.design && SPH.design.camY || -0.02) : 0, 0);
   cam.position.set(target.x + Math.sin(UI.yaw) * Math.cos(UI.pitch) * d, target.y + Math.sin(UI.pitch) * d, target.z + Math.cos(UI.yaw) * Math.cos(UI.pitch) * d); cam.up.set(0, 1, 0);
-  if (Math.abs(Math.cos(UI.pitch)) < 0.05) cam.up.set(0, 0, -1); cam.lookAt(target);
-  const s = scene(); s.userData.pl.position.copy(cam.position); renderer.render(s, cam); DIRTY = false; }
+  if (Math.abs(Math.cos(UI.pitch)) < 0.05) cam.up.set(0, 0, -1); cam.lookAt(target); }
+function drawScene() { const s = scene(); s.userData.pl.position.copy(cam.position); renderer.render(s, cam); }
+/* compare: the view split in two, the left with the current choice, the right with another (the main picker's other option): the right
+   is updated and drawn first, then the left, so the state (and the readout) stays the left's */
+const CMP = { on: false, b: null, inB: false };
+const cmpKey = () => TABS[UI.tab].choices[0].key;
+function render() { const v = document.getElementById('view'), W = Math.max(1, v.clientWidth), H = Math.max(1, v.clientHeight);
+  if (!CMP.on) { renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); cam.aspect = W / H; cam.updateProjectionMatrix(); camPlace(); drawScene(); DIRTY = false; return; }
+  const hw = Math.floor(W / 2), key = cmpKey(), a = CH[UI.tab][key]; renderer.setScissorTest(true); cam.aspect = hw / H; cam.updateProjectionMatrix();
+  CH[UI.tab][key] = CMP.b; CMP.inB = true; update(UI.t); camPlace(); renderer.setViewport(hw, 0, W - hw, H); renderer.setScissor(hw, 0, W - hw, H); drawScene();
+  CH[UI.tab][key] = a; CMP.inB = false; update(UI.t); camPlace(); renderer.setViewport(0, 0, hw, H); renderer.setScissor(0, 0, hw, H); drawScene();
+  renderer.setScissorTest(false); DIRTY = false; }
+function cmpLabels() { const T = TABS[UI.tab], c = T.choices[0], nm = (v) => (c.opts.find((o) => o[0] === v) || [0, v])[1];
+  $('cmpA').textContent = CMP.on ? 'A: ' + nm(CH[UI.tab][c.key]) : ''; $('cmpB').textContent = CMP.on ? 'B: ' + nm(CMP.b) : ''; $('cmpA').hidden = $('cmpB').hidden = !CMP.on; }
+function setCompare(on) { const T = TABS[UI.tab], c = T.choices[0]; CMP.on = on; $('cmp').classList.toggle('on', on);
+  if (on && (!CMP.b || !c.opts.some((o) => o[0] === CMP.b) || CMP.b === CH[UI.tab][c.key])) CMP.b = c.opts.find((o) => o[0] !== CH[UI.tab][c.key])[0];
+  buildCmpRow(); cmpLabels(); PLAN_SIG = ''; DIRTY = true; if (!on) update(UI.t); }
+function buildCmpRow() { const r = $('cmprow'), c = TABS[UI.tab].choices[0]; r.hidden = !CMP.on; if (!CMP.on) return;
+  r.innerHTML = '<label>Compare with (right half)</label>'; const s = document.createElement('select'); for (const [v, l] of c.opts) { const o = document.createElement('option'); o.value = v; o.textContent = l; s.appendChild(o); }
+  s.value = CMP.b; s.onchange = () => { CMP.b = s.value; cmpLabels(); DIRTY = true; }; r.appendChild(s); }
 function setView(v) { const V = TABS[UI.tab].views[v]; if (!V) return; UI.view = v; UI.yaw = V.yaw; UI.pitch = V.pitch; UI.dist = V.dist; if (!!V.cut !== CUT) setCut(!!V.cut);
   document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); document.getElementById('cut').classList.toggle('on', CUT); DIRTY = true; }
 
 /* =============================== the panel =============================== */
 const $ = (id) => document.getElementById(id), tIn = $('t');
 function buildPanel() { const T = TABS[UI.tab]; $('ptitle').textContent = T.title + ' settings'; $('pnote').textContent = T.note;
+  const pr = $('presets'); pr.innerHTML = ''; for (const [name, vals, user] of (T.presets || [])) { const b = document.createElement('button'); b.textContent = name; if (user) b.className = 'user';
+    b.title = 'Load these settings'; b.onclick = () => preset(vals); pr.appendChild(b); }
   const ch = $('choices'); ch.innerHTML = ''; for (const c of T.choices) { const d = document.createElement('div'); d.className = 'choice'; d.innerHTML = `<label>${c.label}</label>`;
     const s = document.createElement('select'); s.dataset.key = c.key; for (const [v, l] of c.opts) { const o = document.createElement('option'); o.value = v; o.textContent = l; s.appendChild(o); } s.value = CH[UI.tab][c.key];
-    s.onchange = () => { CH[UI.tab][c.key] = s.value; refreshAll(); showDesc(); }; d.appendChild(s); ch.appendChild(d); }
+    s.onchange = () => { CH[UI.tab][c.key] = s.value; refreshAll(); showDesc(); if (CMP.on) setCompare(true); }; d.appendChild(s); ch.appendChild(d); }
   const sl = $('sliders'); sl.innerHTML = ''; for (const [k, name, lo, hi, step, hint] of T.sliders) { const d = document.createElement('div'); d.className = 'sl';
     d.innerHTML = `<div class="top"><span class="nm">${name}</span><span class="val" id="v_${k}"></span></div><input type="range" min="${lo}" max="${hi}" step="${step}" id="s_${k}" aria-label="${name}"><div class="hint">${hint}</div>`; sl.appendChild(d);
     const inp = d.querySelector('input'); inp.value = T.P[k]; inp.oninput = () => { T.P[k] = +inp.value; showVal(k); refreshAll(); }; }
@@ -741,14 +1038,21 @@ function buildPanel() { const T = TABS[UI.tab]; $('ptitle').textContent = T.titl
   document.querySelectorAll('#views button[data-v]').forEach((b) => { const V = T.views[b.dataset.v]; b.textContent = (V && V.label) || { side: 'Side', below: 'From below', end: 'Down the tube', section: 'Cross-section' }[b.dataset.v]; }); }
 const WAVE_DESC = { rolling: 'Rings of muscle roll along the tube one after another, about 1.5 s apart, each one squeezing her as it passes over her (the film\u2019s).',
   single: 'One ring at a time rolls the length of her, then a pause before the next.', long: 'A long, slow band of squeeze creeps over her: a drawn-out crush rather than a pulse.',
-  gulps: 'The tube clamps in short pulses at fixed spots that step down her body, each gulp shoving her along.' };
+  gulps: 'The tube clamps in short pulses at fixed spots that step down her body, each gulp shoving her along.',
+  corkscrew: 'A spiral band of muscle screws along the tube over her, wringing her round as it travels.',
+  double: 'Two rings close on her at once, one at each end, and squeeze in toward her middle before letting go.',
+  inch: 'Inchworm: the tube grips behind her head and shoulders, hauls her forward a stride while it holds, then lets go and grips again.' };
 const RING_DESC = { throat: 'Throat: it closes under her chest; her arms stay free above it.', cardia: 'Stomach entrance: it closes round her waist with her legs through, chews three times, then drops her.' };
 function showDesc() { const el = $('cdesc'); if (!el) return;
-  el.textContent = UI.tab === 'sph' ? DESIGNS[CH.sph.type].blurb + ' ' + RING_DESC[CH.sph.ring] : UI.tab === 'gul' ? WAVE_DESC[CH.gul.wave] : 'Rolling churn waves run from end to end of the chamber while the acid rises; the wall turns her as each wave passes.'; }
+  el.textContent = UI.tab === 'sph' ? DESIGNS[CH.sph.type].blurb + ' ' + RING_DESC[CH.sph.ring] : UI.tab === 'gul' ? WAVE_DESC[CH.gul.wave] : CHURN_DESC[CH.sto.mode]; }
+const CHURN_DESC = { rolling: 'Rolling churn waves run from end to end of the chamber while the acid rises; the wall turns her as each wave passes (the film\u2019s).',
+  knead: 'Slow kneading: fat lumps of wall press in on her from all sides and roll over her like hands working dough.',
+  clench: 'The whole stomach contracts round her at once, holds her crushed in the middle, then slowly relaxes.',
+  drum: 'Tumble drum: the chamber turns and rolls her over and over in the rising acid, with only weak waves.' };
 function showVal(k) { const T = TABS[UI.tab], s = T.sliders.find((x) => x[0] === k), v = T.P[k]; $('v_' + k).textContent = s[4] >= 1 ? String(Math.round(v)) : (+v).toFixed(s[4] < 0.01 ? 3 : 2); }
 function refreshAll() { planIfNeeded(); update(UI.t); }
 function setTab(tab) { UI.tab = tab; document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab)); buildPanel(); PLAN_SIG = ''; planIfNeeded();
-  if (UI.t > TABS[tab].loop()) UI.t = 0; setView('side'); update(UI.t); }
+  if (UI.t > TABS[tab].loop()) UI.t = 0; setView('side'); if (CMP.on) setCompare(true); update(UI.t); }
 function settingsLine() { const parts = ['gutlab1', 'tail=' + (TAIL_ON ? 1 : 0)];
   for (const k of ['sph', 'gul', 'sto']) { const T = TABS[k], seg = [k + ':']; for (const c of T.choices) seg.push(`${c.key}=${CH[k][c.key]}`); for (const s of T.sliders) seg.push(`${s[0]}=${+(+T.P[s[0]]).toFixed(3)}`); parts.push(seg.join(' ')); }
   return parts.join(' | '); }
@@ -757,14 +1061,34 @@ function applyLine(line) { let cur = null, n = 0; for (const tok of line.replace
     const T = TABS[cur]; if (T.choices.some((c) => c.key === m[1] && c.opts.some((o) => o[0] === m[2]))) { CH[cur][m[1]] = m[2]; n++; }
     else { const s = T.sliders.find((x) => x[0] === m[1]); if (s && isFinite(+m[2])) { T.P[m[1]] = clamp(+m[2], s[2], s[3]); n++; } } }
   buildPanel(); PLAN_SIG = ''; refreshAll(); return n; }
-function slamPick() { if (UI.tab !== 'sph') setTab('sph'); const f = TABS.sph.slam[CH.sph.ring], T = TABS.sph; for (const s of T.sliders) T.P[s[0]] = f[s[0]]; for (const c of T.choices) CH.sph[c.key] = f[c.key]; buildPanel(); refreshAll(); }
+function preset(vals) { const T = TABS[UI.tab]; film(); for (const c of T.choices) if (vals[c.key] !== undefined) CH[UI.tab][c.key] = vals[c.key]; film2(); for (const k in vals) if (k in T.P) T.P[k] = vals[k]; buildPanel(); refreshAll(); }
+function film2() { const f = filmValues(UI.tab), T = TABS[UI.tab]; for (const s of T.sliders) T.P[s[0]] = f[s[0]]; }
 function film() { const f = filmValues(UI.tab), T = TABS[UI.tab]; for (const s of T.sliders) T.P[s[0]] = f[s[0]]; for (const c of T.choices) CH[UI.tab][c.key] = f[c.key]; buildPanel(); refreshAll(); }
 
 document.querySelectorAll('#tabs button').forEach((b) => b.onclick = () => setTab(b.dataset.tab));
 document.querySelectorAll('#views button[data-v]').forEach((b) => b.onclick = () => setView(b.dataset.v));
 $('cut').onclick = () => { setCut(!CUT); $('cut').classList.toggle('on', CUT); DIRTY = true; };
 $('tail').onchange = () => { TAIL_ON = $('tail').checked; refreshAll(); };
-$('film').onclick = film; $('slam').onclick = slamPick;
+$('film').onclick = film;
+function toggleBare() { const on = document.body.classList.toggle('bare'); $('hide').textContent = on ? 'Show controls' : 'Hide controls'; size(); DIRTY = true; }
+$('hide').onclick = toggleBare;
+$('cmp').onclick = () => setCompare(!CMP.on);
+$('snd').onclick = () => { SND.toggle(); $('snd').textContent = SND.on ? 'Sound: on' : 'Sound: off'; $('snd').classList.toggle('on', SND.on); };
+/* soft sound: WebAudio only, off until pressed. A low rumble (filtered noise) that swells with how hard the wall is working, a soft wet
+   squelch at each clench onset, and a hiss while the sprayers run. Read from the last update's result, so it follows the scrubber too. */
+const SND = (() => { let ac = null, g, rum, rumF, hiss, hissF, sq, sqF, last = 0, on = false;
+  function noise() { const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); let br = 0; for (let i = 0; i < d.length; i++) { br = 0.98 * br + 0.02 * (Math.random() * 2 - 1); d[i] = br * 6; }
+    const n = ac.createBufferSource(); n.buffer = b; n.loop = true; n.start(); return n; }
+  function chain(type, f, q) { const src = noise(), fl = ac.createBiquadFilter(), gg = ac.createGain(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; gg.gain.value = 0; src.connect(fl); fl.connect(gg); gg.connect(g); return [gg, fl]; }
+  function init() { ac = new (window.AudioContext || window.webkitAudioContext)(); g = ac.createGain(); g.gain.value = 0.5; g.connect(ac.destination);
+    [rum, rumF] = chain('lowpass', 90, 0.7); [sq, sqF] = chain('bandpass', 260, 3); [hiss, hissF] = chain('highpass', 2600, 0.5); }
+  return { get on() { return on; },
+    toggle() { on = !on; try { if (on && !ac) init(); if (ac) { if (on) ac.resume(); else ac.suspend(); } } catch (e) { on = false; } },
+    tick() { if (!on || !ac || !LAST) return; const r = LAST, now = ac.currentTime, work = clamp(r.c !== undefined ? r.c : r.q !== undefined ? r.q * 1.6 : r.churn || 0.5, 0, 1);
+      rum.gain.setTargetAtTime(0.05 + 0.25 * work, now, 0.15); rumF.frequency.setTargetAtTime(60 + 80 * work, now, 0.2);
+      if (work - last > 0.06) { sq.gain.cancelScheduledValues(now); sq.gain.setTargetAtTime(0.35 * Math.min(1, (work - last) * 5), now, 0.02); sq.gain.setTargetAtTime(0, now + 0.08, 0.12); sqF.frequency.setValueAtTime(200 + 160 * Math.random(), now); }
+      last = last + (work - last) * 0.3; hiss.gain.setTargetAtTime(0.06 * clamp(r.spray || 0, 0, 1), now, 0.1); } }; })();
+addEventListener('keydown', (e) => { if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) toggleBare(); });
 $('copy').onclick = () => { const s = settingsLine(), ta = $('settings'); ta.value = s; ta.focus(); ta.select(); try { navigator.clipboard && navigator.clipboard.writeText(s).catch(() => {}); } catch (e) {} };
 $('apply').onclick = () => { const n = applyLine($('settings').value); $('pnote').textContent = n ? `Loaded ${n} values from the line.` : 'No values found in that line.'; };
 const setPlay = (p) => { UI.play = p; $('play').classList.toggle('on', p); $('play').textContent = p ? 'Pause' : 'Play'; };
@@ -786,19 +1110,22 @@ addEventListener('resize', () => { size(); DIRTY = true; });
 const FT = { upd: [], ren: [] };
 let last = performance.now();
 function loop(now) { const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  if (UI.play) { const L = TABS[UI.tab].loop(); UI.t = (UI.t + dt * UI.speed) % L; tIn.value = UI.t; const a = performance.now(); update(UI.t); FT.upd.push(performance.now() - a); if (FT.upd.length > 240) FT.upd.shift(); }
+  if (UI.play) { const L = TABS[UI.tab].loop(); UI.t = (UI.t + dt * UI.speed) % L; tIn.value = UI.t; if (CMP.on) DIRTY = true; else { const a = performance.now(); update(UI.t); FT.upd.push(performance.now() - a); if (FT.upd.length > 240) FT.upd.shift(); } }
+  SND.tick(dt);
   $('tv').textContent = UI.t.toFixed(2) + ' s';
   if (DIRTY) { const a = performance.now(); render(); FT.ren.push(performance.now() - a); if (FT.ren.length > 240) FT.ren.shift(); }
   requestAnimationFrame(loop); }
 try { const q = new URLSearchParams(location.search); if (q.get('tab')) UI.tab = q.get('tab'); if (q.has('t')) { UI.t = +q.get('t'); UI.play = false; } } catch (e) {}
 buildPanel(); size(); setTab(UI.tab); setPlay(UI.play); requestAnimationFrame(loop);
-window.__lab = { UI, TABS, CH, setTab, setView, setCut, film, slamPick, settingsLine, applyLine, FT,
+window.__lab = { UI, TABS, CH, setTab, setView, setCut, film, settingsLine, applyLine, FT,
   setT: (t) => { UI.t = t; setPlay(false); const r = update(t); render(); return r; },
   set: (k, v) => { if (k in CH[UI.tab]) CH[UI.tab][k] = v; else TABS[UI.tab].P[k] = v; buildPanel(); refreshAll(); render(); },
   render: () => { render(); return true; }, last: () => LAST, readout: () => $('readout').innerText,
   /* frame cost: update + render for n frames stepping time by dt (ms per frame) */
   bench: (n, dt) => { const a = performance.now(); for (let i = 0; i < n; i++) { UI.t = (UI.t + dt) % TABS[UI.tab].loop(); update(UI.t); render(); } renderer.getContext().finish(); return (performance.now() - a) / n; },
-  bodySD, minGap, geoPos: (i) => SPH.design.geos[i || 0].attributes.position.array.slice(),
+  sprDbg: () => ({ gh: GSPR.her.map((h) => [h.a.toFixed(2), h.run.toFixed(2)]), th: TSPR.her.map((h) => [h.a.toFixed(2), h.run.toFixed(2)]), tw: TSPR.wall.length, coat: TSPR.coat, col: Math.min(...bodyGeo.attributes.color.array) }),
+  stoDbg: () => ({ L: STO_L.map((l) => [l.y, l.az, l.a].map((x) => +x.toFixed(2))), rmin: Math.min(...STO.W.R), mode: CH.sto.mode }),
+  dsg: () => SPH.design, bodySD, minGap, geoPos: (i) => SPH.design.geos[i || 0].attributes.position.array.slice(),
   probe: () => { const geos = UI.tab === 'sph' ? SPH.design.geos : [UI.tab === 'gul' ? GUL.W.mIn.geometry : STO.W.mIn.geometry]; let m = 1e9, at = null;
     for (const g of geos) { const P = g.attributes.position.array; for (let i = 0; i < P.length; i += 3) { const d = bodySD(P[i], P[i + 1], P[i + 2]); if (d < m) { m = d; at = [P[i], P[i + 1], P[i + 2]]; } } }
     let ci = -1, cm = 1e9; const s = SQF(at[1]); for (let i = 0; i < NC; i++) { if (CR[i] <= 0) continue; const d = capD(i, at[0] / s, at[1], at[2] / s); if (d < cm) { cm = d; ci = i; } }

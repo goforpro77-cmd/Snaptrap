@@ -752,7 +752,7 @@ function pulsePose(P, t, tn, gu) {
    (content limits). P.gulW carries it to her face (11c). The staged holds that are their own beats (the choke's long hold, the slam, the
    cardia's chew and hold) keep v35's pose: the rings' pose fades out over them ---- */
 const GWP_PART = { hd: -0.55, sh: -0.38, ch: -0.22, hp: 0, th: 0.25, kn: 0.45, ft: 0.78 }, GWP_EASE = [[0, 0.5], [0.05, 0.3], [0.11, 0.2]];
-function gwpQ(t, m) { let q = 0; for (const [d, w] of GWP_EASE) q += w * gulSqueezeAt(t - d, m); return q; }   // (a short causal average: no one-frame snaps)
+function gwpQ(t, m) { let q = 0; for (const [d, w] of GWP_EASE) q += w * gulSqueezeAt(t - d, m, GUL_WRACK ? WR_TAIL : 1); return q; }   // (round 18 wrack: half the slow spring-back's hold reaches her pose)   // (a short causal average: no one-frame snaps)
 const gwpLive = (t) => sm(T_GULP + 0.6, T_GULP + 1.2, t) * (1 - sm(T_CARDIA + 0.6, T_SPHINCTER - 0.2, t)) * (1 - chokeSt(t)) * (1 - 0.7 * slamSt(t)) * (1 - chewEnv("car", t)) * (1 - carHold(t));
 function gulWavePose(P, t, tn, gu) {
   const live = gwpLive(t); if (live <= 0) { P.gulW = null; return; }
@@ -805,7 +805,26 @@ function gulWavePose(P, t, tn, gu) {
   // held breath under the ring: lips pressed, eyes screwed shut
   const press = Math.max(q.ch, q.sh, q.hd, 0.7 * q.hp);
   P.mouth = lerp(P.mouth, 0.06, 0.8 * press * (1 - gasp)); P.squint = Math.max(P.squint, 0.95 * press); P.fear = Math.max(P.fear, press);
+  if (GUL_WRACK) gulWrackPose(P, t, q, press, gasp);
   P.gulW = { brace, press, gasp, jolt };
+}
+/* round 18 ("gul18", GUL_WRACK): the one big ring drives her body as it rolls over her (q: the squeeze at each part of her, gwpQ):
+   arms over her head forced together and straight up the tube (at her sides they are crushed flat to them, above); legs pressed together;
+   her trunk flexed by the ring on her chest and arched by it on her hips, writhing a little to the side; and a shudder (a fine tremor
+   through her spine, shoulders and head, ~3.5 Hz) that grows with the pressure; the face strained (eyes screwed shut, teeth set, fear). The whole
+   body, every part as the ring reaches it: nothing on one part alone. Pure in t. */
+const WRP_FLEX = 0.3, WRP_SHUD = 0.018;
+function gulWrackPose(P, t, q, press, gasp) {
+  const qU = Math.max(q.hd, q.sh, 0.8 * q.ch), qT = Math.max(q.sh, q.ch, q.hp, q.th), qD = Math.max(q.hp, q.th, q.kn, 0.8 * q.ft);
+  for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = qU * sm(-1.3, -1.9, a[0]);   // (only arms already over her head: forced together and straight)
+    if (w > 0) { P[k] = [lerp(a[0], -2.95, 0.55 * w), lerp(a[1], sg * 0.14, 0.7 * w)]; P[e] = lerp(P[e], -0.12, 0.65 * w); P[c] = (P[c] || 0) * (1 - 0.5 * w); } }
+  if (qD > 0) { const mh = (P.lHip + P.rHip) / 2, mk = (P.lKnee + P.rKnee) / 2; P.lHip = lerp(P.lHip, mh, 0.8 * qD); P.rHip = lerp(P.rHip, mh, 0.8 * qD); P.lKnee = lerp(P.lKnee, Math.min(mk, 0.45), 0.6 * qD); P.rKnee = lerp(P.rKnee, Math.min(mk, 0.42), 0.6 * qD); }
+  P.spine += WRP_FLEX * (q.ch * (1 - 0.7 * q.hp) - 1.1 * q.hp * (1 - 0.5 * q.ch)); P.headX += 0.25 * WRP_FLEX * (q.sh - q.hp);
+  P.spineZ = (P.spineZ || 0) + 0.12 * qT * Math.sin(t * 1.7 + 2.0 * afbm(t * 0.6, 181));
+  const sh = WRP_SHUD * Math.min(1, 1.2 * press + 0.5 * qT), ph = t * 22 + 2 * afbm(t * 0.5, 182), n1 = Math.sin(ph), n2 = Math.sin(ph * 0.83 + 1.9), n3 = Math.sin(ph * 1.13 + 4.1);   // (~3.5 Hz, its phase wandering: a tremor, never frame-to-frame noise)
+  P.spine += sh * n1; P.spineZ += 0.7 * sh * n2; P.headX += sh * n3; P.headY = (P.headY || 0) + 0.8 * sh * n2;
+  P.lSh = [P.lSh[0] + sh * n2, P.lSh[1]]; P.rSh = [P.rSh[0] + sh * n3, P.rSh[1]];
+  const strain = Math.max(press, 0.7 * qT) * (1 - gasp); P.squint = Math.max(P.squint || 0, strain); P.mouth = lerp(P.mouth, 0.16 + 0.06 * n1, 0.7 * strain); P.fear = Math.max(P.fear || 0, 0.85 * qT + 0.15);
 }
 /* round 16 ("b16g", BOLD_GUL; the lead's measure: through 26-30 s she glided in one held pose, and the choke held her still 1.6 s): a
    struggle that never stops in the gullet. A cycle (~0.75 s, its phase wandering) of brace -> push -> claw -> kick -> gasp: shoulders and
@@ -815,7 +834,7 @@ function gulWavePose(P, t, tn, gu) {
 const GST_MIN = 0.45;
 function gulStruggle(P, t) {
   const on = sm(T_GULP + 0.8, T_GULP + 1.4, t) * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER - 0.1, t)) * (BOLD_GULP ? sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.1, t) : 1); if (on <= 0) return;   // (with b16t's bold gulp its collar cycle, bgStruggle, has the throat: this takes over as it hands off)
-  const W = P.gulW, pin = W ? Math.max(W.press, 0.6 * W.brace) : 0.3, A = on * lerp(1, GST_MIN, clamp(pin, 0, 1)) * (1 + 0.2 * chokeSt(t));
+  const W = P.gulW, pin = W ? Math.max(W.press, 0.6 * W.brace) : 0.3, A = on * lerp(1, GUL_WRACK ? 0.3 : GST_MIN, clamp(pin, 0, 1)) * (1 + 0.2 * chokeSt(t));   // (round 18 wrack: pinned under the ring her own struggle gives way to its drive and the shudder)
   const ph = t * 6.0 + 1.8 * afbm(t * 0.5, 171), c = Math.sin(ph), c2 = Math.sin(ph * 0.5 + 1.1), k = Math.sin(ph * 1.27 + 2.4 * afbm(t * 0.8, 172));
   P.lSh = [P.lSh[0] + 0.14 * A * c, P.lSh[1]]; P.rSh = [P.rSh[0] - 0.14 * A * c, P.rSh[1]];   // push, the arms working against each other (pitch only: their spread swept a braid out of her proxy, the PS1 gullet 34.95)
   P.lEl += 0.24 * A * Math.max(0, c); P.rEl += 0.24 * A * Math.max(0, -c);                                         // claw: the forearms drawn in and driven out

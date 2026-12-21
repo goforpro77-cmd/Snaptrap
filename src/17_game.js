@@ -100,6 +100,7 @@ addEventListener("keydown", (e) => {
   if (e.code === "KeyE") { if (tqActive(t) && playing) slashTry(); else if (qteActive(t) && playing) mash(); }
   if (e.code === "KeyR") restart();
   if (e.code === "Enter" && t < T_BURST - 0.6) skipIntro();
+  if (e.code === "KeyK") ctlToggle();
   if (e.code === "KeyH") { uiHidden = !uiHidden; document.body.classList.toggle("clean", uiHidden); }
   if (FLY[e.code] || e.code === "ShiftLeft" || e.code === "ShiftRight") { keys[e.code] = true; if (FLY[e.code]) e.preventDefault(); }
   if (e.code === "KeyC") centreOnHer();
@@ -113,6 +114,8 @@ addEventListener("keydown", (e) => {
 });
 function skipIntro() { if (t >= T_BURST - 0.6) return; setT(T_BURST - 0.55); playing = true; $("play").textContent = "Pause"; AU.fire("ui"); }
 $("skip").onclick = skipIntro;
+const ctlToggle = () => { const on = document.body.classList.toggle("noctl"); $("b-hideui").textContent = on ? "SHOW CONTROLS" : "HIDE CONTROLS"; if (document.activeElement) document.activeElement.blur(); };   // (v40.2) the user: hide the controls with a button; prompts and subtitles stay
+$("b-hideui").onclick = ctlToggle;
 function mash() {
   if (!qteActive(t) || !playing) return;
   const d = DIFF[S.diff];
@@ -500,15 +503,13 @@ $("b-pulse").onclick = () => { try { localStorage.setItem("snaptrap-pulse", PULS
 $("b-walls").textContent = "Walls: " + (GPW.on ? "GPU" : GPW.req ? "CPU (no GPU: " + GPW.why + ")" : "CPU");
 $("b-walls").onclick = () => { try { localStorage.setItem("snaptrap-walls", GPW.req ? "cpu" : "gpu"); } catch (e) {} location.reload(); };
 $("b-stopace").textContent = "Stomach pace: " + (STO_PACE ? "slow" : "classic");
-$("b-victims").textContent = "Victims: " + (HZ_ON ? "on" : "off");
-$("b-victims").onclick = () => { try { localStorage.setItem("snaptrap-victims", HZ_ON ? "off" : "on"); } catch (e) {} location.reload(); };
 $("b-stopace").onclick = () => { try { localStorage.setItem("snaptrap-stopace", STO_PACE ? "classic" : "slow"); } catch (e) {} location.reload(); };
 $("b-gulwave").textContent = "Gullet: " + (GULWAVE ? "waves" : "classic");
 { const GL_NEXT = { wet: "classic", classic: "lamp", lamp: "biolum", biolum: "gel", gel: "wet" };   // (round 15, 12d1: the gut's look)
   $("b-gutlook").textContent = "Gut look: " + GUTLOOK; $("b-gutlook").onclick = () => { try { localStorage.setItem("snaptrap-gutlook", GL_NEXT[GUTLOOK]); } catch (e) {} location.reload(); }; }
 $("b-gulwave").onclick = () => { try { localStorage.setItem("snaptrap-gulwave", GULWAVE ? "classic" : "waves"); } catch (e) {} location.reload(); };   // (round 14: the rolling gullet, 12a5)
-$("b-boldgul").textContent = "Gullet: " + (BOLD_GUL ? "bold" : "classic");
-$("b-boldgul").onclick = () => { try { localStorage.setItem("snaptrap-bold-gul", BOLD_GUL ? "classic" : "bold"); } catch (e) {} location.reload(); };   // (round 16, b16g: the bold gullet)
+$("b-boldgul").textContent = "Gullet: " + GUL_MODE;
+$("b-boldgul").onclick = () => { try { localStorage.setItem("snaptrap-bold-gul", GUL_MODE === "wrack" ? "bold" : GUL_MODE === "bold" ? "classic" : "wrack"); } catch (e) {} location.reload(); };   // (round 16, b16g: the bold gullet; round 18, gul18: wrack (default) -> bold (v40.1) -> classic (v38.2) -> wrack)
 $("b-gulsquash").textContent = "Squash: " + (GSQ_ON ? "on" : GULWAVE ? "off" : "off (classic)");
 $("b-gulsquash").onclick = () => { try { localStorage.setItem("snaptrap-gulsquash", localStorage.getItem("snaptrap-gulsquash") === "off" ? "on" : "off"); } catch (e) {} location.reload(); };   // (round 14b: her squash under the rings, 12a6)
 $("b-boldsto").textContent = "Stomach look: " + (BOLD_STO ? "bold" : "classic");
