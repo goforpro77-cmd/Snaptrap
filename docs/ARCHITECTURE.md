@@ -2117,7 +2117,7 @@ body ... forcing her to conform around it rather than vice versa." Everything el
   only compiled in wrack: bold and classic GLSL are unchanged).
 * **Her body driven by it** (10_pose `gulWrackPose`, after gulWavePose's pins): arms over her head forced together and straight up the tube
   (at her sides they are crushed flat, as bold); legs pressed together; her trunk flexed by the ring on her chest and arched by it on her
-  hips (`WRP_FLEX`), writhing a little to the side; a ~5 Hz shudder (`WRP_SHUD` 0.02 rad, phase wandering) growing with the pressure; the face
+  hips (`WRP_FLEX`), writhing a little to the side; a ~3.5 Hz shudder (`WRP_SHUD` 0.018 rad, phase wandering) growing with the pressure; the face
   strained (eyes screwed shut, teeth set, fear). Pinned, her own struggle (gulStruggle) drops to 0.3 (bold GST_MIN 0.45).
 * tools: `wrack_check.js` (ring speed over her, radius spread and hug under the ring's peak, her squash peak, the lab's jitter p95);
   `window.__gsq` (12a6). The lab (tools/lab/gut_lab.html) has a "Wrack (user's pick)" button on the Gullet tab and a "Ring force" slider.

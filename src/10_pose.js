@@ -762,9 +762,9 @@ function gulWavePose(P, t, tn, gu) {
 /* round 18 ("gul18", GUL_WRACK): the one big ring drives her body as it rolls over her (q: the squeeze at each part of her, gwpQ):
    arms over her head forced together and straight up the tube (at her sides they are crushed flat to them, above); legs pressed together;
    her trunk flexed by the ring on her chest and arched by it on her hips, writhing a little to the side; and a shudder (a fine tremor
-   through her spine, shoulders and head, ~5 Hz) that grows with the pressure; the face strained (eyes screwed shut, teeth set, fear). The whole
+   through her spine, shoulders and head, ~3.5 Hz) that grows with the pressure; the face strained (eyes screwed shut, teeth set, fear). The whole
    body, every part as the ring reaches it: nothing on one part alone. Pure in t. */
-const WRP_FLEX = 0.3, WRP_SHUD = 0.02;
+const WRP_FLEX = 0.3, WRP_SHUD = 0.018;
 function gulWrackPose(P, t, q, press, gasp) {
   const qU = Math.max(q.hd, q.sh, 0.8 * q.ch), qT = Math.max(q.sh, q.ch, q.hp, q.th), qD = Math.max(q.hp, q.th, q.kn, 0.8 * q.ft);
   for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = qU * sm(-1.3, -1.9, a[0]);   // (only arms already over her head: forced together and straight)
@@ -772,7 +772,7 @@ function gulWrackPose(P, t, q, press, gasp) {
   if (qD > 0) { const mh = (P.lHip + P.rHip) / 2, mk = (P.lKnee + P.rKnee) / 2; P.lHip = lerp(P.lHip, mh, 0.8 * qD); P.rHip = lerp(P.rHip, mh, 0.8 * qD); P.lKnee = lerp(P.lKnee, Math.min(mk, 0.45), 0.6 * qD); P.rKnee = lerp(P.rKnee, Math.min(mk, 0.42), 0.6 * qD); }
   P.spine += WRP_FLEX * (q.ch * (1 - 0.7 * q.hp) - 1.1 * q.hp * (1 - 0.5 * q.ch)); P.headX += 0.25 * WRP_FLEX * (q.sh - q.hp);
   P.spineZ = (P.spineZ || 0) + 0.12 * qT * Math.sin(t * 1.7 + 2.0 * afbm(t * 0.6, 181));
-  const sh = WRP_SHUD * Math.min(1, 1.2 * press + 0.5 * qT), ph = t * 31 + 3 * afbm(t * 0.7, 182), n1 = Math.sin(ph), n2 = Math.sin(ph * 0.83 + 1.9), n3 = Math.sin(ph * 1.13 + 4.1);   // (~5 Hz, its phase wandering: a tremor, never frame-to-frame noise)
+  const sh = WRP_SHUD * Math.min(1, 1.2 * press + 0.5 * qT), ph = t * 22 + 2 * afbm(t * 0.5, 182), n1 = Math.sin(ph), n2 = Math.sin(ph * 0.83 + 1.9), n3 = Math.sin(ph * 1.13 + 4.1);   // (~3.5 Hz, its phase wandering: a tremor, never frame-to-frame noise)
   P.spine += sh * n1; P.spineZ += 0.7 * sh * n2; P.headX += sh * n3; P.headY = (P.headY || 0) + 0.8 * sh * n2;
   P.lSh = [P.lSh[0] + sh * n2, P.lSh[1]]; P.rSh = [P.rSh[0] + sh * n3, P.rSh[1]];
   const strain = Math.max(press, 0.7 * qT) * (1 - gasp); P.squint = Math.max(P.squint || 0, strain); P.mouth = lerp(P.mouth, 0.16 + 0.06 * n1, 0.7 * strain); P.fear = Math.max(P.fear || 0, 0.85 * qT + 0.15);
