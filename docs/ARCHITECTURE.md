@@ -2121,3 +2121,5 @@ body ... forcing her to conform around it rather than vice versa." Everything el
   strained (eyes screwed shut, teeth set, fear). Pinned, her own struggle (gulStruggle) drops to 0.3 (bold GST_MIN 0.45).
 * tools: `wrack_check.js` (ring speed over her, radius spread and hug under the ring's peak, her squash peak, the lab's jitter p95);
   `window.__gsq` (12a6). The lab (tools/lab/gut_lab.html) has a "Wrack (user's pick)" button on the Gullet tab and a "Ring force" slider.
+
+Round 18 final (gul18): her head is never squashed below 0.8 in the ring fit (12a6 GSQ_KHEAD). The fit table bins that cover her head cluster (BP.cl 1, plus 0.12 m on each side, softened over one bin) get a floor of 0.8 instead of GSQ_KMIN 0.55, so she is crushed but never cartoon-flat in close shots. It is still one factor per height. Her joint jitter p95 went from 7.70 to 5.03 mm/frame, the squash peak is still 45%, and wave max went from 176 to 137. tools/lab/gut_lab.html is back at the dev head; lab18 owns it and the "Wrack" preset.

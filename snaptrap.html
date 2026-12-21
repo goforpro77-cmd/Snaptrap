@@ -12128,18 +12128,18 @@ function gsqFitAt(i, u) { const x = (u + GSQ_FB) / (GSQ_FB + GSQ_FF) * (GSQ_FN -
   const j = Math.floor(x), f = x - j, F = GSQ_FIT.F, o = i * GSQ_FN; return F[o + j] + (F[o + j + 1] - F[o + j]) * f; }
 /* (gul18) build the fit tables from her unsquashed capsules (A, B, radii R0; n of them), for the rings gsqAt last found. Returns true if any
    table changed. */
-const _gfE = new Float64Array(GSQ_FN);
+const _gfE = new Float64Array(GSQ_FN), _gfH = new Float64Array(GSQ_FN), GSQ_KHEAD = 0.8;   // (gul18 final: her head's bins never under 0.8: crushed, never cartoon-flat; still one factor per height)
 function gsqFitBuild(A, B, R0, n) {
   const FT = GSQ_FIT, F = FT.F, C = GSQ.C, T = GSQ.T, K = GSQ.K, P = GSQ.P, NB = GSQ_FN, du = (GSQ_FB + GSQ_FF) / (NB - 1); let changed = FT.n !== GSQ.n;
   for (let i = 0; i < GSQ.n; i++) {
-    const o = i * 3, tx = T[o], ty = T[o + 1], tz = T[o + 2], kx = K[o], ky = K[o + 1], kz = K[o + 2], m = P[i * 4], w = P[i * 4 + 1], d = P[i * 4 + 2], E = _gfE; E.fill(0);
-    for (let c = 0, q = 0; c < n; c++, q += 3) { const r = R0[c], ax = A[q], ay = A[q + 1], az = A[q + 2], bx = B[q], by = B[q + 1], bz = B[q + 2], L = Math.hypot(bx - ax, by - ay, bz - az), ns = Math.max(1, Math.ceil(L / 0.04));
+    const o = i * 3, tx = T[o], ty = T[o + 1], tz = T[o + 2], kx = K[o], ky = K[o + 1], kz = K[o + 2], m = P[i * 4], w = P[i * 4 + 1], d = P[i * 4 + 2], E = _gfE; E.fill(0); _gfH.fill(0);
+    for (let c = 0, q = 0; c < n; c++, q += 3) { const hd = BP.cl && BP.cl[c] === 1, r = R0[c], ax = A[q], ay = A[q + 1], az = A[q + 2], bx = B[q], by = B[q + 1], bz = B[q + 2], L = Math.hypot(bx - ax, by - ay, bz - az), ns = Math.max(1, Math.ceil(L / 0.04));
       for (let f = 0; f <= ns; f++) { const u = f / ns, x = ax + (bx - ax) * u - C[o], y = ay + (by - ay) * u - C[o + 1], z = az + (bz - az) * u - C[o + 2], a = x * tx + y * ty + z * tz;
         const qk = (x - a * tx - 0.5 * a * a * kx) * kx + (y - a * ty - 0.5 * a * a * ky) * ky + (z - a * tz - 0.5 * a * a * kz) * kz, sv = a / Math.max(0.6, 1 - qk);
         let sx = tx + sv * kx, sy = ty + sv * ky, sz = tz + sv * kz; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
         let rx = x - sv * tx - 0.5 * sv * sv * kx, ry = y - sv * ty - 0.5 * sv * sv * ky, rz = z - sv * tz - 0.5 * sv * sv * kz; const rt = rx * sx + ry * sy + rz * sz; rx -= rt * sx; ry -= rt * sy; rz -= rt * sz;
         const rho = Math.hypot(rx, ry, rz), u0 = (sv - r) / w, u1 = (sv + r) / w;
-        for (let j = Math.max(0, Math.ceil((u0 + GSQ_FB) / du)); j <= Math.min(NB - 1, Math.floor((u1 + GSQ_FB) / du)); j++) { const ds = (j * du - GSQ_FB) * w - sv, e = rho + Math.sqrt(Math.max(0, r * r - ds * ds)); if (e > E[j]) E[j] = e; } } }
+        for (let j = Math.max(0, Math.ceil((u0 + GSQ_FB) / du)); j <= Math.min(NB - 1, Math.floor((u1 + GSQ_FB) / du)); j++) { const ds = (j * du - GSQ_FB) * w - sv, e = rho + Math.sqrt(Math.max(0, r * r - ds * ds)); if (e > E[j]) E[j] = e; } if (hd) for (let j = Math.max(0, Math.floor((u0 - 0.12 / w + GSQ_FB) / du)); j <= Math.min(NB - 1, Math.ceil((u1 + 0.12 / w + GSQ_FB) / du)); j++) _gfH[j] = 1; } }
     // the ring's own radius at each bin (12a5 wrProf with its tail: the wall 12a closes to it), and the factor that fits her inside it
     const g = { m, width: w / GSQ_WBW }, o2 = i * NB;
     for (let j = 0; j < NB; j++) { const sv = (j * du - GSQ_FB) * w, R = GUL_R * (1 - WR_C * d * wrProf(m + sv, g, 1)), e = E[j];
@@ -12147,7 +12147,7 @@ function gsqFitBuild(A, B, R0, n) {
     // smoothed along the tube (three [1 2 1] passes, then never steeper than 0.9 per metre): no kinks in her where her width changes
     const S = FT.E; for (let it = 0; it < 3; it++) { let pv = S[0]; for (let j = 0; j < NB; j++) { const c = S[j], nx = j + 1 < NB ? S[j + 1] : c; S[j] = Math.min(c, 0.25 * pv + 0.5 * c + 0.25 * nx); pv = c; } }
     const sl = 0.9 * du * w; for (let j = 1; j < NB; j++) S[j] = Math.min(S[j], S[j - 1] + sl); for (let j = NB - 2; j >= 0; j--) S[j] = Math.min(S[j], S[j + 1] + sl);
-    for (let j = 0; j < NB; j++) { const v = Math.max(GSQ_KMIN, 1 - (1 - S[j]) * sm(0, 3, j) * sm(0, 3, NB - 1 - j)); if (Math.abs(F[o2 + j] - v) > 1e-9) changed = true; F[o2 + j] = v; } }
+    for (let j = 0; j < NB; j++) { const hj = Math.max(_gfH[j], 0.5 * (j > 0 ? _gfH[j - 1] : 0), 0.5 * (j + 1 < NB ? _gfH[j + 1] : 0)), v = Math.max(GSQ_KMIN + (GSQ_KHEAD - GSQ_KMIN) * hj, 1 - (1 - S[j]) * sm(0, 3, j) * sm(0, 3, NB - 1 - j)); if (Math.abs(F[o2 + j] - v) > 1e-9) changed = true; F[o2 + j] = v; } }
   FT.n = GSQ.n; FT.t = GSQ.t; return changed;
 }
 /* the map for one ring: (x, y, z) -> out (and its s into _gsS); returns k */
