@@ -491,8 +491,8 @@ $("b-cine").onclick = () => { setFree(false); };
 $("b-sleeve").textContent = "Sleeve: " + (SLV_ON ? "on" : "off") + (GULWAVE ? " (classic gullet only)" : "");
 $("b-sph").textContent = "Sphincters: " + (SPH_LOBES ? "lobes" : "classic");
 $("b-sph").onclick = () => { try { localStorage.setItem("snaptrap-sph", SPH_LOBES ? "classic" : "lobes"); } catch (e) {} location.reload(); };
-$("b-sph17").textContent = "Grip: " + (SPH17 ? "new" : "classic");   // (round 17, sph17: the purse-string sphincters, 07d)
-$("b-sph17").onclick = () => { try { localStorage.setItem("snaptrap-sph17", SPH17 ? "classic" : "new"); } catch (e) {} location.reload(); };
+$("b-sph17").textContent = "Grip: " + SPH_MODE;   // (round 17, sph17: the purse-string sphincters, 07d; round 18, sph18: slam (default) / new (v40.1's purse) / classic)
+$("b-sph17").onclick = () => { try { localStorage.setItem("snaptrap-sph17", SPH_MODE === "slam" ? "new" : SPH_MODE === "new" ? "classic" : "slam"); } catch (e) {} location.reload(); };
 $("b-wave").textContent = "Wave: " + WAVE_MODE;
 $("b-wave").onclick = () => { try { localStorage.setItem("snaptrap-wave", { deep: "lobes", lobes: "classic", classic: "deep" }[WAVE_MODE]); } catch (e) {} location.reload(); };
 $("b-pulse").textContent = "Pulses: " + (PULSE_HIT ? "hit" : "steady");

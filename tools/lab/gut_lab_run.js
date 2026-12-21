@@ -61,25 +61,25 @@ const HTML = path.join(__dirname, 'gut_lab.html'), VENDOR = path.join(__dirname,
       // deepest the drawn wall goes into her (mm, negative = into her)
       const HARSH = { sph: { stiff: 0, squeeze: 0.35, struggle: 2, gripSpeed: 3, twist: 0.8, hold: 0.2 }, gul: { stiff: 0, squeeze: 0.5, struggle: 2, waveSpeed: 2.5, waveWidth: 0.12, thick: 0.02 }, sto: { stiff: 0, churn: 1, struggle: 2, tumble: 1, waveSpeed: 2.5, squeeze: 0.4 } };
       const sweep = async (set, types) => p.evaluate(([set, types]) => { const L = window.__lab, R = {};
-        for (const ty of types) { L.film(); if (ty) for (const k in ty) L.set(k, ty[k]); if (set) for (const k in set) L.set(k, set[k]);
+        for (const ty of types) { L.film(); if (ty && ty.slam) { L.set('ring', ty.slam); L.slamPick(); } else if (ty) for (const k in ty) L.set(k, ty[k]); if (set) for (const k in set) L.set(k, set[k]);
           const Lp = L.TABS[L.UI.tab].loop(), v = []; let mg = 1e9, mgAt = 0, f = 0;
           for (let t = 0.02; t < Lp - 0.02; t += 1 / 60, f++) { L.UI.t = t; const r = L.setT(t); if (r.shake !== null && r.shake !== undefined) v.push(r.shake); if (f % 3 === 0) { const g = L.minGap(); if (g < mg) { mg = g; mgAt = t; } } }
-          v.sort((a, b) => a - b); R[ty && !(ty.ring === 'throat' && !ty.type) ? Object.values(ty).join('/') : 'film'] = { shake_p50: +v[v.length >> 1].toFixed(2), shake_p95: +v[Math.floor(v.length * 0.95)].toFixed(2), shake_max: +v[v.length - 1].toFixed(2), minGap_mm: +(mg * 1000).toFixed(1), at: +mgAt.toFixed(2) }; }
+          v.sort((a, b) => a - b); R[ty && ty.slam ? 'slam/' + ty.slam : ty && !(ty.ring === 'throat' && !ty.type) ? Object.values(ty).join('/') : 'film'] = { shake_p50: +v[v.length >> 1].toFixed(2), shake_p95: +v[Math.floor(v.length * 0.95)].toFixed(2), shake_max: +v[v.length - 1].toFixed(2), minGap_mm: +(mg * 1000).toFixed(1), at: +mgAt.toFixed(2) }; }
         L.film(); return R; }, [set, types]);
-      const TYPES = { sph: [{ ring: 'throat' }, { type: 'iris' }, { type: 'lobes' }, { type: 'two' }, { type: 'collar' }, { ring: 'cardia' }, { ring: 'cardia', type: 'collar' }], gul: [null, { wave: 'single' }, { wave: 'long' }, { wave: 'gulps' }], sto: [null] };
+      const TYPES = { sph: [{ ring: 'throat' }, { type: 'iris' }, { type: 'lobes' }, { type: 'two' }, { type: 'collar' }, { ring: 'cardia' }, { ring: 'cardia', type: 'collar' }, { slam: 'throat' }, { slam: 'cardia' }], gul: [null, { wave: 'single' }, { wave: 'long' }, { wave: 'gulps' }], sto: [null] };
       out.shake[tab] = await sweep(null, TYPES[tab]);
       out.shake[tab + '_harsh'] = await sweep(HARSH[tab], TYPES[tab]);
     }
   }
   console.log(JSON.stringify(out, null, 1));
   if (!opt.nosheet) {
-    const SET = { sph: [['film (purse, throat)', null], ['iris, stomach entrance, wobbly', { type: 'iris', ring: 'cardia', stiff: 0.2, squeeze: 0.28, struggle: 1.6 }], ['rolling collar, throat', { type: 'collar', thick: 1.3, twist: 0.5 }]],
+    const SET = { sph: [['film (purse, throat)', null], ['slam (user\u2019s pick), throat', { slam: 'throat' }], ['iris, stomach entrance, wobbly', { type: 'iris', ring: 'cardia', stiff: 0.2, squeeze: 0.28, struggle: 1.6 }], ['rolling collar, throat', { type: 'collar', thick: 1.3, twist: 0.5 }]],
       gul: [['film (rolling rings)', null], ['slow long squeeze, thin wall', { wave: 'long', thick: 0.025, squeeze: 0.45, struggle: 1.6, stiff: 0.2 }]],
       sto: [['film', null], ['strong churn, high acid', { churn: 1, waveCount: 3, acid: 1, tumble: 1, stiff: 0.2 }]] };
     const TT = { sph: 3.2, gul: 4.2, sto: 9.5 };
     const tiles = [];
     for (const tab of ['sph', 'gul', 'sto']) for (const [lab, set] of SET[tab]) {
-      await p.evaluate(([tab, set, t]) => { const L = window.__lab; L.setTab(tab); L.film(); if (set) for (const k in set) L.set(k, set[k]); let tt = Math.min(t, L.TABS[tab].loop() - 0.05);
+      await p.evaluate(([tab, set, t]) => { const L = window.__lab; L.setTab(tab); L.film(); if (set && set.slam) { L.set('ring', set.slam); L.slamPick(); } else if (set) for (const k in set) L.set(k, set[k]); let tt = Math.min(t, L.TABS[tab].loop() - 0.05);
         if (tab !== 'sph') { let best = -1; for (let u = 1; u < L.TABS[tab].loop() - 0.5; u += 0.2) { const r = L.setT(u), sc = r.gap === undefined ? -1 : (r.ring ? 1 : 0) + r.wrap - r.gap; if (sc > best) { best = sc; tt = u; } } }   // (gullet, stomach: the moment a ring holds her best)
         L.setT(tt); window.__tt = tt; }, [tab, set, TT[tab]]);
       for (const v of ['side', 'section']) { await p.evaluate((v) => window.__lab.setView(v), v); const u = await shot(), ro = await p.evaluate(() => window.__lab.readout());

@@ -3,7 +3,7 @@
    returns one fixed value, so the operator sway, flicker and ambience are the same in both), its own loop is stopped, and each still is a
    seek to t (window.__st.stepTo, the director's lens, the UI hidden). Prints per t the share of pixels that differ and the largest step,
    and writes A | B | |A-B| x4 strips to --out for the times that differ.
-   usage: node tools/still_ab.js --a before.html --b after.html [--models ps1] [--quality high|low] [--out DIR] [--w 480 --h 300] t1 t2 ... */
+   usage: node tools/still_ab.js --a before.html --b after.html [--models ps1] [--quality high|low] [--out DIR] [--w 480 --h 300] [--lsa k=v,.. --lsb k=v,..] t1 t2 ... */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const a = process.argv.slice(2), opt = { a: null, b: 'snaptrap.html', models: null, quality: null, out: null, w: '480', h: '300' }, ts = [];
@@ -15,6 +15,7 @@ for (let i = 0; i < a.length; i++) { if (a[i].startsWith('--')) opt[a[i].slice(2
     const p = await b.newPage({ viewport: { width: +opt.w, height: +opt.h } });
     await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: path.join(__dirname, 'vendor/three-r128.min.js'), contentType: 'text/javascript' }));
     await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
+    const lsk = opt['ls' + which]; if (lsk) await p.addInitScript((kv) => { try { for (const e of kv.split(',')) { const [k, v] = e.split('='); localStorage.setItem(k, v); } } catch (e) {} }, lsk);   // (--lsa / --lsb key=value[,key=value]: localStorage for page a / b only)
     for (const [k, ls] of [['models', 'snaptrap-models'], ['quality', 'snaptrap-quality']]) if (opt[k]) await p.addInitScript(([m, l]) => { try { localStorage.setItem(l, m); } catch (e) {} }, [opt[k], ls]);
     await p.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); window.__rafOff = false; window.requestAnimationFrame = (f) => (window.__rafOff ? 0 : raf(f));
       const pn = performance.now.bind(performance); let fz = null; performance.now = () => (fz !== null ? fz : pn()); window.__freeze = (v) => { fz = v; }; });

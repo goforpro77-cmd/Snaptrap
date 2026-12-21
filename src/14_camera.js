@@ -331,7 +331,7 @@ function bgTakeLens(t, P) {
   // over and down the throat after her when it parts. Within 0.36 m of the axis below y -1.9 (the drawn funnel chews in to 0.52 m, 18.95 / 20.3)
   const L = PIT.clone().addScaledVector(away, -0.1).addScaledVector(side, -0.72).setY(-0.8)   // (level with her: from lower down the frame's middle was her hips)
     .lerp(PIT.clone().addScaledVector(away, 0.04).addScaledVector(side, -0.36).setY(-1.6), low)   // (her head passes 0.5 m off this)
-    .lerp(PIT.clone().addScaledVector(away, 0.06).addScaledVector(side, 0.08).setY(-2.34), dive);
+    .lerp(PIT.clone().addScaledVector(away, 0.06).addScaledVector(side, 0.08).setY(SPH_SLAM ? -2.14 : -2.34), dive);   // (sph18 "Grip: slam": she sinks into the throat slowly, ~0.2 m higher at 21 s: the lens dives 0.2 m less, or it came within 8 cm of her)
   const look = lerp3(her.clone().add(up(0.15)), hd, (0.9 - 0.15 * low) * (1 - dive));   // her face and shoulders; then down onto her in the collar
   const uv = up(1).lerp(away, 0.85 * Math.max(low, dive)).normalize();   // (looking down the slope the world's up is along the view: her head at the top of the frame)
   return [gutSafe(L, t), look, uv];

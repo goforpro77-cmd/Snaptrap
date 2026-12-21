@@ -265,9 +265,14 @@ function sphBulbUpdate(S, C, near, lensNear, open) {
    * the drawstring gathers the rim into PS_PLEAT radial pleats (deeper the more it is shut), and the ring WRINGS: its inner rows turn by
      up to PS_TW rad on the pump clock, so the pleats spiral round her. Pure in t (seek-safe). The lip it ends at is written back to the
      collar's inR (the strands' anchors). ---------- */
-const SPH17 = (() => { try { return localStorage.getItem("snaptrap-sph17") !== "classic"; } catch (e) { return true; } })();
+/* round 18 (sph18): the purse-string has two grips: "slam" (the default, the user's pick: she slips into it slowly, each clench slams shut fast
+   and hard, the squash peaks on her and the blow carries through her, then it lets up slowly and only a little, a short heavy quiver in the
+   muscle; 10_pose spsL0 / spsHit / spsQv, 12a6 sphincter rings) and "new" (v40.1's purse exactly). "classic" = round 8's bulbs. */
+const SPH_MODE = (() => { try { const v = localStorage.getItem("snaptrap-sph17"); return v === "classic" || v === "new" ? v : "slam"; } catch (e) { return "slam"; } })();
+const SPH17 = SPH_MODE !== "classic", SPH_SLAM = SPH_MODE === "slam";
+const SPH_SLAM_SQ = SPH_SLAM && (() => { try { return localStorage.getItem("snaptrap-gulwave") !== "classic" && localStorage.getItem("snaptrap-gulsquash") !== "off"; } catch (e) { return true; } })();   // (her squash at the rings is 12a6's uniform map when it is on; else her trunk's sqS / sqP)
 const PS_NA = LOOK.ps1 ? 72 : 160, PS_NR = LOOK.ps1 ? 19 : 31, PS_PLEAT = 14, PS_BA = LOOK.ps1 ? 96 : 144, PS_BY = LOOK.ps1 ? 13 : 25,
-  PS_GAP = 0.03, PS_PEEL = 0.45, PS_PAZ = 0.6, PS_MG = 0.006, PS_SOFT = 0.008, PS_AY = 0.016, PS_AR = 0.016, PS_TW = 0.22, PS_FIL = 3, PS_LET = 0.8, PS_SNUG = 0.6, PS_CONC = 0.35, PS_CMAX = 0.5, PS_OPEN = 0.6, PS_CSN = LOOK.ps1 ? 8 : 14, PS_HV = 0.1, PS_DSM = 0.012, PS_BSL = 0.3, PS_WMAX = 1.35, PS_PF0 = 0.03, PS_PF1 = 0.24, PS_LENS = 0.2, PS_END = 0.85;
+  PS_GAP = 0.03, PS_PEEL = 0.45, PS_PAZ = 0.6, PS_MG = 0.006, PS_SOFT = 0.008, PS_AY = 0.016, PS_AR = 0.016, PS_TW = 0.22, PS_FIL = 3, PS_LET = 0.8, PS_SNUG = 0.6, PS_CONC = 0.35, PS_CMAX = 0.5, PS_OPEN = 0.6, PS_CSN = LOOK.ps1 ? 8 : 14, PS_HV = 0.1, PS_DSM = 0.012, PS_BSL = 0.3, PS_WMAX = 1.35, PS_PF0 = 0.03, PS_PF1 = 0.24, PS_LENS = 0.2, PS_END = 0.85, PS_PEEL_S = 0.05, PS_QY = 0.018, PS_QR = 0.012;   // (sph18 slam: it shuts round her nearly at once; the quiver: the muscle mass shudders along the tube / in and out)
 const psSmax = (a, b) => 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + PS_SOFT * PS_SOFT));
 function psMesh(S, C) {
   const NB = PS_NA, NR = PS_NR, nv = (NB + 1) * NR, geo = new THREE.BufferGeometry(), idx = [];
@@ -342,7 +347,9 @@ function psBandAt(P, az, y) { if (!P.has) return 0; const BY = PS_BY, BA = PS_BA
 function psRel(k, t) { return k === "thr" ? sm(T_SQUEEZE - 0.66, T_SQUEEZE - 0.46, t) * (1 - sm(T_SQUEEZE - 0.26, T_SQUEEZE - 0.13, t))
   : sm(T_FALL - 0.3, T_FALL - 0.1, t) * (1 - sm(T_FALL + 0.32, T_FALL + 0.65, t)); }
 /* the grip at t, 0..1 (pure): the ring has her (chewEnv), harder on each bite */
-function psGrip(k, t) { if (escapeAt !== null) return 0; const e = chewEnv(k, t), bite = e <= 0 ? 0 : e * (0.55 + 0.45 * sm(0.25, 0.85, chewAt(k, t) / Math.max(e, 1e-3)));
+function psGrip(k, t) { if (escapeAt !== null) return 0;
+  if (SPH_SLAM) { const L = chewEnv(k, t) * spsL0(k, t); return Math.max(L, PS_SNUG * chewEnv(k, t)); }   // (sph18: the slam's closure, with its quiver; it never lets up past ~30%)
+  const e = chewEnv(k, t), bite = e <= 0 ? 0 : e * (0.55 + 0.45 * sm(0.25, 0.85, chewAt(k, t) / Math.max(e, 1e-3)));
   // and snug on her the whole time she is in it (the gap at most 0.4 PS_GAP): a wrap that wavered round the 4 cm line between the bites read as pops
   const base = PS_SNUG * (k === "thr" ? sm(T_GULP, T_GULP + 0.4, t) * (1 - sm(THR_MK[THR_MK.length - 2] - 0.1, THR_MK[THR_MK.length - 2] + 0.3, t)) : sm(T_CARDIA, T_CARDIA + 0.4, t) * (1 - sm(T_FALL - 0.3, T_FALL, t)));
   return Math.max(bite, base); }
@@ -377,8 +384,9 @@ function psUpdate(S, C, near, lensNear, open) {
   const cAt = (y, out) => { if (!P.has) { out[0] = out[1] = 0; return; } const v = clamp((y - P.by[0]) / ((P.by[PS_BY - 1] - P.by[0]) || 1e-6), 0, 1) * (PS_BY - 1), j0 = Math.min(PS_BY - 2, Math.floor(v)), f = v - j0; out[0] = lerp(CX[j0], CX[j0 + 1], f); out[1] = lerp(CZ[j0], CZ[j0 + 1], f); };
   const CQ = P.cq || (P.cq = new Float32Array(PS_NR * 2)), _c = [0, 0];
   const rayW = (cx, cz, dx, dz, rw) => { const pr = cx * dx + cz * dz; return -pr + Math.sqrt(Math.max(0, pr * pr - cx * cx - cz * cz + rw * rw)); };   // (from a centre along a bearing to the wall at radius rw round the axis)
-  for (let b = 0; b <= PS_BA; b++) { const az = b / PS_BA * TW, d = Math.abs(((az - PS_PAZ) % TW + 3 * Math.PI) % TW - Math.PI); const gr = psGrip(k, t - PS_PEEL * d / Math.PI); P.grip[b] = gr; P.gap[b] = PS_GAP * (1 - gr); }
+  for (let b = 0; b <= PS_BA; b++) { const az = b / PS_BA * TW, d = Math.abs(((az - PS_PAZ) % TW + 3 * Math.PI) % TW - Math.PI); const gr = psGrip(k, t - (SPH_SLAM ? PS_PEEL_S : PS_PEEL) * d / Math.PI); P.grip[b] = gr; P.gap[b] = PS_GAP * (1 - gr); }
   const gapAt = (az) => { const u = (((az / TW) % 1) + 1) % 1 * PS_BA, a0 = Math.floor(u); return lerp(P.gap[a0], P.gap[a0 + 1], u - a0); }, gripAt = (az) => { const u = (((az / TW) % 1) + 1) % 1 * PS_BA, a0 = Math.floor(u); return lerp(P.grip[a0], P.grip[a0 + 1], u - a0); };
+  const qv = SPH_SLAM ? spsQv(k, t) : 0, qY = PS_QY * qv, qR = PS_QR * qv;   // (sph18: the slam's quiver, one or two slow damped wobbles of the muscle mass)
   const tw = PS_TW * CW.ce * Math.sin(1.1 * pumpX(t)), geo = mesh.geometry, Q = geo.attributes.position.array, COLr = geo.attributes.color.array, UV = geo.attributes.uv.array;
   const R = P.R, Y = P.Y, W = P.W, A = P.A, RWk = P.RW, PH = P.PH, PFq = P.pfq || (P.pfq = new Float32Array(PS_NR));
   // the lens coming through the ring (the follow camera after her): the rim opens round it like an iris, so the camera passes through the
@@ -394,7 +402,7 @@ function psUpdate(S, C, near, lensNear, open) {
     const hT = hv + COL_FIL, hB = Math.max(0.01, Math.min(hv + COL_FIL, y0 - yB));
     for (let q = 0; q < NR; q++) { const s = 1 - 2 * q / (NR - 1), as = Math.abs(s), sg = s >= 0 ? 1 : -1;
       const ph = PS_PLEAT * (az0 - 0.9 * tw * (1 - as) * sg), w = Math.pow(Math.sin(Math.PI * Math.min(1, as * 1.1)), 2);
-      let y = clamp((s > 0 ? y0 + (yT - y0) * s : y0 + (y0 - yB) * s) + CW.dy * Math.pow(Math.max(0, 1 - s * s), 0.75), yB + 0.004, yT - 0.004);
+      let y = clamp((s > 0 ? y0 + (yT - y0) * s : y0 + (y0 - yB) * s) + (CW.dy + qY) * Math.pow(Math.max(0, 1 - s * s), 0.75), yB + 0.004, yT - 0.004);
       const qy = Math.min(1, y >= y0 ? (y - y0) / hT : (y0 - y) / hB), cb = Math.pow(1 - qy * qy, 1.5), rw = (q === 0 ? wR(yT) : q === NR - 1 ? wR(yB) : wR(y)) + COL_EMB;
       // (the pleats fade out toward the centre: as the opening shuts they flatten into a soft round pucker instead of converging to a
       //  starburst of spokes; round 17b)
@@ -402,7 +410,7 @@ function psUpdate(S, C, near, lensNear, open) {
       // (the wobble never carries a row across the lip into the other half: the upper half poking through the lower one in the pleat
       //  valleys read as a bright starburst from below, 25.17-25.20)
       const dy0 = Math.abs(y - y0); y += psAmp * gat * PS_AY * Math.sin(ph) * w * sg * pf * dy0 / (dy0 + PS_AY); PFq[q] = pf; Y[q] = y; cAt(y, _c); CQ[q * 2] = _c[0]; CQ[q * 2 + 1] = _c[1]; W[q] = cb; RWk[q] = rw; PH[q] = ph; A[q] = az0 + tw * Math.pow(1 - as, 1.5);
-      R[q] = q === 0 || q === NR - 1 ? rw : R0 - psAmp * gat * PS_AR * Math.cos(ph) * w * cb * pf; }
+      R[q] = q === 0 || q === NR - 1 ? rw : R0 - psAmp * gat * PS_AR * Math.cos(ph) * w * cb * pf - qR * cb * (1 - cb) * 4; }
     if (P.has) { let d = 0;                                                   // let the rim out onto her as one piece, then lay each row on her
       const BQ = P.bq || (P.bq = new Float32Array(PS_NR)); for (let q = 0; q < NR; q++) BQ[q] = psBandAt(P, A[q], Y[q]);   // (her band at each row, once)
       // released: each row clears a circle round her instead of her outline bearing by bearing (her feet's corners pushed it into spikes)
@@ -473,7 +481,7 @@ function sphJunction() {
   fp.needsUpdate = true; fn.geometry.attributes.normal.needsUpdate = true;
 }
 sphCollar(SPHW.thr); sphCollar(SPHW.car);
-window.__sph = SPHW; SPHW.collarUpdate = sphCollarUpdate; SPHW.psRedo = SPH17 ? psRedo : null; SPHW.bulbUpdate = SPH_LOBES ? sphBulbUpdate : null; SPHW.sph17 = SPH17; SPHW.psBand = (S, az, y) => psBandAt(S.collar.ps, az, y); SPHW.iris = GROSS.iris; SPHW.teeth = teethRings; SPHW.stoCols = STO_W + 1; window.__stoDbg = () => ({ OF: STO_OF, EY: STO_EY });                                                           // (tools/stomach_check.js: the collars)
+window.__sph = SPHW; SPHW.collarUpdate = sphCollarUpdate; SPHW.psRedo = SPH17 ? psRedo : null; SPHW.bulbUpdate = SPH_LOBES ? sphBulbUpdate : null; SPHW.sph17 = SPH17; SPHW.mode = SPH_MODE; SPHW.slam = SPH_SLAM; SPHW.psBand = (S, az, y) => psBandAt(S.collar.ps, az, y); SPHW.iris = GROSS.iris; SPHW.teeth = teethRings; SPHW.stoCols = STO_W + 1; window.__stoDbg = () => ({ OF: STO_OF, EY: STO_EY });                                                           // (tools/stomach_check.js: the collars)
 /* the funnel's tooth rings stay inside its wall: a root that stood out past the wall's rest shape on its own bearing and height is pressed
    flat against the inside of it (from under the ground their roots and the backs of the teeth that grow wrong showed through the tube) */
 { const W = funWall, B = W.base, np = W.rowsF, restR = (c, y) => { const b = c * np; let j = 0; while (j < np - 2 && B[(b + j + 1) * 3 + 1] < y) j++;

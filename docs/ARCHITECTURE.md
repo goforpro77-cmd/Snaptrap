@@ -2091,3 +2091,34 @@ value, all tabs, `gutlab1 | tail=1 | sph: type=purse ...`) and "Apply pasted lin
     - In the sphincter tab her limbs fold in as she drops.
   - Acid: murky olive-brown with a glossy surface. Alpha and darkness follow depth below the level (shader patch, `uLevel`), so it is nearly opaque 15 cm down.
   - `gut_lab_run.js` also writes `docs/img/r18/gut_lab_thick.png` (5 types, side and cross-section).
+
+## Round 18 (session "sph18"): "Grip: slam", the user's pick of the purse-string (default; "new" = v40.1's purse, "classic" = round 8)
+The user: "I like the purse string one, it should move her through slowly, and really slam into her each time, only letting up slowly and
+slightly, low slipperiness but low-medium firmness. she should slip into it slowly." `localStorage snaptrap-sph17`: `slam` (default, any
+other value) / `new` (v40.1's purse-string, pixel-identical) / `classic`; the "Grip" button cycles them. 07d `SPH_MODE`, `SPH_SLAM`,
+`SPH_SLAM_SQ` (the squash through 12a6 when gulwave and gulsquash are on). No T_ anchor, mark, camera or film length changed.
+- THE CLENCH (10_pose `SPS`, pure in t): one per mark of THR_MK (the throat's first THR_N - 1: its last mark is the let-go) / CHEW_MK.
+  `spsL0(r, t)` the closure: in over `rise` 0.05 s accelerating into the blow (u^2), held `hold`, then let up slowly and slightly,
+  1 - rel (1 - exp(-(s - hold) / tau)) (rel 0.4, tau 0.35: ~27-31% back off by the next clench, never open), minus the quiver
+  `qa` x `spsQ` (4 Hz, damped over 0.14 s, eased in over 0.035 s so its speed does not step). `chewAt` returns env x spsL0 in slam
+  (the walls' opening, the strands, CW.bite read it); `psGrip` is max(that, PS_SNUG env); the grip's peel round the ring is 0.05 s.
+- HER TRAVEL: `THR_SLIP` one slow 2 s sink of THR_DROP 0.22 m (was 1 s, 0.36 m in three slides); THR_D / CHEW_D: the same totals (0.68 m
+  through the throat's hold, 0.97 m through the cardia) spread a little on every clench, no slip-backs; `spsAdv` per clench: dragged on by
+  the blow (1 - (1 - u)^3 (1 + 3u) over 0.9 of the clench), the cardia's first two with a slow slip under it (her feet going in). The
+  throat's last step (the lurch out, 24.85-25.35) and the squeeze keep ssWarp. While a sphincter has her the gullet rings' push
+  (gulPush) is faded out (it slid her back 4 cm between clenches).
+- THE SQUASH (12a6): `gsqAt` adds a ring per sphincter (centre the ring, tangent its axis, no curvature, half-width GSQ_SPHW 0.16 m,
+  depth `spsSq` = SPS.sq 0.7 x the closure through a +-0.05 s triangular window: ~24% of her radius at the blow, ~17% between), flag
+  P.w = 1: not gated to the gullet's middle, no spring-back, and only within GSQ_SPHR 0.32 m of its axis (faded out by 0.51 m: in the
+  stomach her sprawled legs were pushed out through the gullet wall by its bulge, 50.85). So her whole cross-section is squeezed by one factor per height (body,
+  clothes, gear; both model sets; proxy capsules via gsqCaps, so the rim and walls lay on the squeezed shape). sqS / sqP off in slam.
+- THE BLOW THROUGH HER (`spsPose`, after gulStruggle): head down, curl, squint, breath out on `spsHit` (exp 0.12 s); arms whip on
+  `spsWhip` (3.2 Hz, damped 0.16 s); legs too at the throat (below the ring), only a quarter at the cardia (her legs are IN that ring).
+  The squash fades out over T_SQUEEZE - 1.0 .. - 0.45 at the throat (`spsEnv`: it jumped the wrap 88 points at the let-go).
+  Her pose's bite terms read `chewPose` (env x (0.3 + 0.7 hit)): she flinches on the blow and settles.
+- THE RIM (07d psUpdate): the quiver also shudders the muscle mass, PS_QY 1.8 cm along the tube and PS_QR 1.2 cm in/out.
+- CAMERA (14_camera): only the unlocked "Dragged down (one take)" dive point is raised 0.2 m in slam (-2.14, was -2.34): she sinks
+  slower, so the lens came within 8 cm of her. No QA-locked shot changed.
+- Tools: `tools/slam_measure.js` (closure peak rate, release fraction per clench, her travel per clench, the rim's lip, rim jitter with the
+  lens's iris excluded, `--grip`, `--only`, `--set sq=0`); `still_ab.js --lsa/--lsb k=v` (localStorage per page). Gut lab: sliders
+  "Release amount", "Slam speed", "Entry speed" (film values 1 / 1 / 1 leave the v40.1 picture) and a "Slam (user's pick)" button.
