@@ -139,6 +139,7 @@ body.clean #skip { display: none !important; }
 #b-hideui:hover, #b-hideui:focus-visible { opacity: 1; }
 body.noctl #knobs, body.noctl #bar, body.noctl #director, body.noctl #slate, body.noctl #skip, body.noctl #photo { display: none !important; }
 body.noctl #b-hideui { opacity: .3; }
+body.clean #b-hideui { display: none !important; }
 #impact-fx { position: fixed; inset: -20vmax; z-index: 2; pointer-events: none; opacity: 0; background: repeating-conic-gradient(from 0deg at 50% 50%, transparent 0deg 7deg, var(--paper) 7deg 8.2deg); mask: radial-gradient(circle at 50% 50%, transparent 24%, #000 62%); -webkit-mask: radial-gradient(circle at 50% 50%, transparent 24%, #000 62%); mix-blend-mode: difference; }
 #impact-fx { transition: opacity .05s linear; }   /* (opacity set per frame from the impact, 17_game) */
 #toast { position: fixed; z-index: 9; left: 50%; top: 14px; transform: translateX(-50%); background: var(--paper); color: var(--ink); font: 400 11px var(--font-display); letter-spacing: .12em; padding: 6px 12px; opacity: 0; transition: opacity .3s; pointer-events: none; }
