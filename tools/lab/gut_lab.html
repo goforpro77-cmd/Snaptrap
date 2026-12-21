@@ -41,8 +41,11 @@
   .desc { margin: -2px 0 10px; font-size: 13px; color: var(--fg); background: #241617; border-left: 3px solid var(--acc); padding: 5px 8px; border-radius: 3px; }
   .desc:empty { display: none; }
   .note { color: var(--dim); font-size: 12px; margin: 8px 0 0; }
+  .presets { margin: 0 0 10px; } .presets button { font-size: 13px; padding: 4px 8px; } .presets button.user { border-color: var(--acc); }
   .tick { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 13px; margin: 4px 0 10px; }
+  #hide { margin-left: auto; } body.bare #panel, body.bare #views, body.bare #readout, body.bare #transport { display: none !important; } body.bare #main { grid-template-columns: minmax(0, 1fr); }
   @media (max-width: 760px) {
+    body.bare #stage { height: calc(100vh - 48px); }
     body { overflow: auto; display: block; }
     header { position: sticky; top: 0; z-index: 3; flex-wrap: wrap; padding: 6px 16px; }
     #main { display: block; }
@@ -56,7 +59,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>window.THREE || document.write('<script src="../vendor/three-r128.min.js"><\/script>');</script>
 </head><body>
-<header><b>Gut lab</b><nav id="tabs"><button data-tab="sph" class="on">Sphincter</button><button data-tab="gul">Gullet</button><button data-tab="sto">Stomach</button></nav></header>
+<header><b>Gut lab</b><nav id="tabs"><button data-tab="sph" class="on">Sphincter</button><button data-tab="gul">Gullet</button><button data-tab="sto">Stomach</button></nav><button id="hide" title="Hide or show the sliders and buttons (H)">Hide controls</button></header>
 <div id="main">
   <section id="stage">
     <div id="view"><canvas id="gl"></canvas><div id="readout"></div>
@@ -67,6 +70,7 @@
   </section>
   <aside id="panel">
     <h3 id="ptitle"></h3>
+    <div class="row presets" id="presets"></div>
     <div id="choices"></div>
     <p class="desc" id="cdesc"></p>
     <label class="tick"><input type="checkbox" id="tail" checked> Serval tail</label>
@@ -122,23 +126,28 @@ function poseBody(t, o) {
   for (let i = 0; i < NC; i++) { const C = CAPS[i]; PA[i][0] = C[0]; PA[i][1] = C[1]; PA[i][2] = C[2]; PB[i][0] = C[3]; PB[i][1] = C[4]; PB[i][2] = C[5]; CR[i] = C[6]; }
   const fl = o.flail, kick = o.kick, rt = o.rate || 1;
   for (const sd of [-1, 1]) {
-    const ph = t * 5.1 * rt + (sd > 0 ? 0 : 2.1), sh = [0.19 * sd, 1.42, 0], ang = (o.spread || 0) + fl * (0.22 * Math.sin(ph) + 0.12 * Math.sin(2.3 * ph + 1)), fw = fl * 0.35 * Math.sin(ph + 0.9);
+    const pa = o.pinArms || 0, ph = t * 5.1 * rt + (sd > 0 ? 0 : 2.1), sh = [0.19 * sd, 1.42, 0];
+    // pinned: the arms are forced straight up together over her head, only straining a little
+    const ang = lerp((o.spread || 0) + fl * (0.22 * Math.sin(ph) + 0.12 * Math.sin(2.3 * ph + 1)), -0.2 + 0.03 * fl * Math.sin(ph), pa), fw = fl * (0.35 - 0.3 * pa) * Math.sin(ph + 0.9);
     const iu = sd < 0 ? 12 : 13, ifo = iu + 2, ih = iu + 4;
     for (const i of [iu, ifo, ih]) { rotZ(PA[i], sh, -sd * ang); rotZ(PB[i], sh, -sd * ang); rotX(PA[i], sh, fw); rotX(PB[i], sh, fw); }
-    const el = PB[iu].slice(), bend = fl * 0.55 * (0.5 + 0.5 * Math.sin(ph * 1.7 + 0.4));          // the claw: elbow and hand curl down and back up
+    const el = PB[iu].slice(), bend = fl * (0.55 - 0.45 * pa) * (0.5 + 0.5 * Math.sin(ph * 1.7 + 0.4));          // the claw: elbow and hand curl down and back up
     for (const i of [ifo, ih]) { rotX(PA[i], el, -bend); rotX(PB[i], el, -bend); }
     const wr = PB[ifo].slice(), cl = fl * 0.6 * (0.5 + 0.5 * Math.sin(ph * 2.3));
     rotX(PA[ih], wr, -cl); rotX(PB[ih], wr, -cl);
     reachLimit([iu, ifo, ih], sh, o.reach);
   }
   for (const sd of [-1, 1]) {
-    const ph = t * 4.3 * rt + (sd > 0 ? 1.4 : 0), hip = [0.09 * sd, 0.95, 0], a = kick * (0.17 * Math.sin(ph) + 0.05 * Math.sin(2.7 * ph));
+    const lt = o.legsTog || 0, ph = t * 4.3 * rt + (sd > 0 ? 1.4 : 0), hip = [0.09 * sd, 0.95, 0], a = kick * (1 - 0.7 * lt) * (0.17 * Math.sin(ph) + 0.05 * Math.sin(2.7 * ph));
     const it = sd < 0 ? 6 : 7, is = it + 2, ifo = it + 4;
-    for (const i of [it, is, ifo]) { rotX(PA[i], hip, a); rotX(PB[i], hip, a); }
+    for (const i of [it, is, ifo]) { rotX(PA[i], hip, a); rotX(PB[i], hip, a); if (lt > 0) { rotZ(PA[i], hip, sd * 0.06 * lt); rotZ(PB[i], hip, sd * 0.06 * lt); } }   // (pressed together)
     const kn = PB[it].slice(), kb = kick * 0.38 * (0.5 + 0.5 * Math.sin(ph - 1.2));
     for (const i of [is, ifo]) { rotX(PA[i], kn, kb); rotX(PB[i], kn, kb); }
     reachLimit([it, is, ifo], hip, o.reach);
   }
+  // the strain: her upper body flexes and arches against what holds her (a slow writhe about the hips)
+  if (o.flex) { const f = o.flex, pv = [0, 1.0, 0], ax = f * (0.09 * Math.sin(t * 1.9) + 0.04 * Math.sin(t * 3.3 + 1)), az = f * 0.06 * Math.sin(t * 1.3 + 0.5);
+    for (const i of [1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17]) { rotX(PA[i], pv, ax); rotX(PB[i], pv, ax); rotZ(PA[i], pv, az); rotZ(PB[i], pv, az); } }
   // the tail: a short serval tail, lashing side to side (more when she fights)
   let px = 0, py = 0.95, pz = -0.12, dx = 0, dy = -0.45, dz = -0.89;
   for (let k = 0; k < NTAIL; k++) { const i = TAIL0 + k, sw = (0.25 + 0.45 * fl) * Math.sin(t * 2.6 * rt - 0.8 * k), c = Math.cos(sw * 0.6), s = Math.sin(sw * 0.6);
@@ -284,24 +293,34 @@ let GRIP_GAP = 0.03;
 const onHer = (az, y, r) => { const b = bandAt(az, y); return b > 0 ? Math.min(RW - 0.004, smax(r, b + MARG + gapAt(az), SOFT)) : r; };
 /* the timeline: she comes up into the ring feet first, it clamps (in, held with a twist, let go) three times, then drops her through */
 function sphPlan(P, ring) {
-  const tIn = 0.35 / P.gripSpeed, tOut = 0.5 / P.gripSpeed, per = tIn + P.hold + tOut + 0.3, m0 = 2.0, n = 3, marks = [];
+  // slam: the clench closes faster and harder (a slam speed of 1 is the film's even grip); release: how far it backs off between clenches
+  // (below 1 it never springs open, and lets up more slowly the less it lets go). The ratchet type grips, hauls a notch, re-grips.
+  const rat = DESIGNS[CH.sph.type] && DESIGNS[CH.sph.type].ratchet, slam = clamp((P.slamSpeed - 1) / 3, 0, 1), rel = rat ? Math.min(P.release, 0.45) : P.release;
+  const tIn = (rat ? 0.25 : 0.35) / (P.gripSpeed * P.slamSpeed), tOut = (rat ? 0.3 : 0.5 + 0.9 * (1 - rel)) / P.gripSpeed, hold = rat ? Math.min(P.hold, 0.45) : P.hold;
+  const per = tIn + hold + tOut + (rat ? 0.12 : 0.3), m0 = 2.0, n = rat ? 5 : 3, marks = [];
   for (let i = 0; i < n; i++) marks.push(m0 + i * per);
   const drop0 = m0 + n * per + 0.1, dropD = lerp(1.7, 0.8, P.slip), loop = drop0 + dropD + 1.8;
-  return { tIn, tOut, marks, drop0, dropD, loop, at: ring === 'throat' ? 1.16 : 1.0, fall: ring === 'throat' ? 1.1 : 1.35 };
+  return { tIn, tOut, hold, marks, drop0, dropD, loop, slam, rel, rat, at: ring === 'throat' ? 1.16 : 1.0, fall: ring === 'throat' ? 1.1 : 1.35 };
 }
 let SPL = null;
-function wob(x) { return x > 0 ? Math.exp(-3.2 * x) * Math.sin(15 * x) * sm(0, 0.06, x) : 0; }
-function sphState(t) { const P = SP, L = SPL; let ce = 0, tw = 0, sink = 0, wb = 0;
-  L.marks.forEach((m, i) => { const e = sm(m, m + L.tIn, t) * (1 - sm(m + L.tIn + P.hold, m + L.tIn + P.hold + L.tOut, t)); ce = Math.max(ce, e);
-    tw += (i % 2 ? -1 : 1) * P.twist * e * sm(m + 0.8 * L.tIn, m + L.tIn + 0.6, t);
-    sink += 0.07 * (0.25 + P.slip) * sm(m + 0.05, m + L.tIn + 0.15, t);
-    wb += wob(t - m - L.tIn) - 0.6 * wob(t - m - L.tIn - P.hold - L.tOut); });
-  wb *= (1 - P.stiff);
+/* the wobble after a clench: a damped quiver; a slam rings faster (about 4 Hz) and dies sooner (gone in about half a second) */
+function wob(x, sl) { return x > 0 ? Math.exp(-lerp(3.2, 7, sl) * x) * Math.sin(lerp(15, 25, sl) * x) * sm(0, 0.06, x) : 0; }
+/* the jolt a slam sends through her: a short shove down and squash that dies away */
+const jolt = (x) => x > 0 ? Math.exp(-9 * x) * sm(0, 0.04, x) : 0;
+function closeCurve(x, sl) { x = clamp(x, 0, 1); return lerp(x * x * (3 - 2 * x), Math.sin(x * Math.PI / 2) ** 0.8, sl); }
+function sphState(t) { const P = SP, L = SPL; let ce = 0, tw = 0, sink = 0, wb = 0, jl = 0;
+  let held = 0;   // (a partial release: the lip backs off only `rel` of the film's full let-go, until the drop)
+  L.marks.forEach((m, i) => { const cl = closeCurve((t - m) / L.tIn, L.slam), e = cl * (1 - sm(m + L.tIn + L.hold, m + L.tIn + L.hold + L.tOut, t)); ce = Math.max(ce, e); held = Math.max(held, cl);
+    tw += (i % 2 ? -1 : 1) * P.twist * e * sm(m + 0.8 * L.tIn, m + L.tIn + 0.6, t) * (L.rat ? 0.4 : 1);
+    sink += (L.rat ? 0.075 : 0.07 * (0.25 + P.slip)) * sm(m + 0.05, m + L.tIn + (L.rat ? 0.3 : 0.15), t);   // (each clench drags her down a notch)
+    jl += L.slam * jolt(t - m - L.tIn);
+    wb += wob(t - m - L.tIn, L.slam) * (1 + L.slam) - 0.6 * L.rel * wob(t - m - L.tIn - L.hold - L.tOut, L.slam); });
+  wb *= (1 - P.stiff); sink += 0.035 * jl + 0.012 * wb * L.slam;
   const dE = L.drop0 + L.dropD, pre = sm(0.4, 1.9, t), drop = sm(L.drop0, dE, t), away = sm(L.drop0 - 0.1, L.drop0 + 0.4, t);
   const off = lerp(0.25, L.at, pre) + sink + drop * drop * L.fall;
-  const c = lerp(0.22 + 0.45 * pre, 1, ce) * (1 - away) + 0.55 * sm(dE + 0.1, dE + 0.7, t) * (1 - sm(L.loop - 0.7, L.loop, t)) + 0.22 * sm(L.loop - 0.7, L.loop, t) * 0;
+  const c = Math.max(lerp(0.22 + 0.45 * pre, 1, ce), L.rel < 1 ? held * (0.5 - Math.sin(Math.asin(clamp(1 - 2 * (1 - L.rel * (1 - ease(0.22 + 0.45 * pre))), -1, 1)) / 3)) : 0) * (1 - away) + 0.55 * sm(dE + 0.1, dE + 0.7, t) * (1 - sm(L.loop - 0.7, L.loop, t)) + 0.22 * sm(L.loop - 0.7, L.loop, t) * 0;
   const press = sm(0.55, 1, c) * (1 - away);
-  return { off, c: clamp(c + 0.22 * wb, 0, 1.08), sq: P.squeeze * press, tw, btw: tw * (1 - 0.6 * P.slip), flail: P.struggle * (1 - 0.55 * ce), kick: P.struggle * (1 - 0.3 * ce), press, ce, wb, away }; }
+  return { off, c: clamp(c + 0.22 * wb, 0, 1.08), sq: Math.min(0.42, P.squeeze * press * (1 + 0.6 * jl)), jl, tw, btw: tw * (1 - 0.6 * P.slip), flail: P.struggle * (1 - 0.55 * ce), kick: P.struggle * (1 - 0.3 * ce), press, ce, wb, away }; }
 const lipOpen = (c) => lerp(R0, RMIN, ease(clamp(c, 0, 1)));
 const PEEL = 0.5, PEEL_AZ = 0.6, CA_ = new Float32Array(SNA + 1), GAP_ = new Float32Array(SNA + 1), WB_ = new Float32Array(SNA + 1);
 /* per bearing: the closure and the gap off her; the grip peels on and off round her (the far side PEEL s later), never all at once */
@@ -421,7 +440,7 @@ TABS_CUT_HOOKS.push((on) => { SPH.cap.visible = on; for (const m of SPH.st.conca
 
 /* =============================== tab 2: the gullet =============================== */
 const GR = 0.27, GY0 = -2.6, GY1 = 2.6, GNR = 131, GNA = 48, GDY = (GY1 - GY0) / (GNR - 1);
-const GP = {}, GBAND = new Float32Array(GNR * GNA), GQ = new Float32Array(GNR), GQR = new Float32Array(GNR), GSQ = new Float32Array(GNR);
+const GP = {}, GSF = new Float32Array(GNR), GBAND = new Float32Array(GNR * GNA), GQ = new Float32Array(GNR), GQR = new Float32Array(GNR), GSQ = new Float32Array(GNR);
 const G_BACK = 1.45, G_FWD = 1.25, G_LOOP = 12, G_TRAVEL = 1.9, G_HIPS0 = 0.95;
 let GPL = null;
 /* the rings for the whole loop (from the wave type and sliders): each { tc (on her hips), D (life), str, w, still (a gulp: no travel), pos } */
@@ -498,11 +517,14 @@ const TABS = {
       ['stiff', 'Wall stiffness', 0, 1, 0.01, 'Low = the muscle wobbles and quivers after each clench.'],
       ['thick', 'Wall thickness', 0.5, 1.8, 0.05, 'How thick and tall the muscle is.'],
       ['pleats', 'Pleat / fold count', 4, 24, 1, 'How many folds it gathers into (petals or bulbs for those types).'],
+      ['slamSpeed', 'Slam speed', 1, 5, 0.1, 'How fast and hard each clench slams shut (1 = the film\u2019s even grip); a slam jolts through her.'],
+      ['release', 'Release amount', 0.1, 1, 0.01, 'How far it lets up between clenches (1 = fully open; 0.3 = backs off a third, slowly).'],
       ['twist', 'Twist', 0, 0.8, 0.01, 'How far it wrings round while it holds her.'],
       ['slip', 'Slipperiness', 0, 1, 0.01, 'High = she slides further with each clench and drops faster.'],
       ['struggle', 'Her struggle', 0, 2, 0.05, 'How hard she claws and kicks.']],
-    film: { throat: { type: 'purse', ring: 'throat', squeeze: 0.16, gripSpeed: 1, hold: 0.75, gap: 30, stiff: 1, thick: 1, pleats: 14, twist: 0.22, slip: 0.4, struggle: 1 },
-      cardia: { type: 'purse', ring: 'cardia', squeeze: 0.18, gripSpeed: 1, hold: 0.85, gap: 30, stiff: 1, thick: 1, pleats: 14, twist: 0.22, slip: 0.5, struggle: 1.1 } },
+    film: { throat: { type: 'purse', ring: 'throat', squeeze: 0.16, gripSpeed: 1, hold: 0.75, gap: 30, stiff: 1, thick: 1, pleats: 14, twist: 0.22, slip: 0.4, struggle: 1, slamSpeed: 1, release: 1 },
+      cardia: { type: 'purse', ring: 'cardia', squeeze: 0.18, gripSpeed: 1, hold: 0.85, gap: 30, stiff: 1, thick: 1, pleats: 14, twist: 0.22, slip: 0.5, struggle: 1.1, slamSpeed: 1, release: 1 } },
+    presets: [['Slam (user\u2019s pick)', { type: 'purse', ring: 'throat', squeeze: 0.28, gripSpeed: 0.8, slamSpeed: 4, release: 0.3, hold: 0.9, gap: 30, stiff: 0.35, thick: 1.1, pleats: 14, twist: 0.15, slip: 0.15, struggle: 1.2 }, true]],
     note: 'Film settings: purse-string as in the film (30 mm loose gap, 14 pleats, 0.22 rad wring, a peel round her as it grips). The film has no wobble, so stiffness is 1.',
     views: { side: { yaw: 0.95, pitch: 0.22, dist: 1.75 }, below: { yaw: 0.5, pitch: -0.62, dist: 2.3 }, end: { yaw: 0.2, pitch: 1.3, dist: 1.8, label: 'From above' }, section: { yaw: 0, pitch: 0.05, dist: 1.45, cut: true } },
     loop: () => SPL.loop },
@@ -517,8 +539,10 @@ const TABS = {
       ['thick', 'Wall thickness (m)', 0.02, 0.12, 0.005, 'Thick walls bridge over her shape; thin walls cling into it.'],
       ['folds', 'Fold count', 0, 20, 1, 'Lengthwise folds in the lining.'],
       ['slip', 'Slipperiness', 0, 1, 0.01, 'High = she glides; low = she sticks, then lurches with each ring.'],
+      ['ringForce', 'Ring force: she gives / the wall gives', 0, 1, 0.01, 'Low = each ring keeps its own tight round bore and squashes her to fit it; high = the wall moulds round her shape.'],
       ['struggle', 'Her struggle', 0, 2, 0.05, 'How hard she claws at the wall, pushes and kicks.']],
-    film: { _: { wave: 'rolling', squeeze: 0.34, waveSpeed: 1, waveCount: 2, waveWidth: 0.32, stiff: 0.58, thick: 0.06, folds: 8, slip: 0.3, struggle: 1 } },
+    film: { _: { wave: 'rolling', squeeze: 0.34, waveSpeed: 1, waveCount: 2, waveWidth: 0.32, stiff: 0.58, thick: 0.06, folds: 8, slip: 0.3, struggle: 1, ringForce: 1 } },
+    presets: [['Wrack (user\u2019s pick)', { wave: 'rolling', squeeze: 0.34, waveSpeed: 1, waveCount: 1, waveWidth: 0.8, stiff: 0.14, thick: 0.06, folds: 8, slip: 0.3, struggle: 1, ringForce: 0.1 }, true]],
     note: 'Film settings: rings on every other pump (about 1.5 s apart, ~2.9 s to roll over her), 34% squeeze, 42% spring-back behind each ring.',
     views: { side: { yaw: 0, pitch: 0.12, dist: 2.9, wide: true, follow: true }, below: { yaw: 0.12, pitch: -1.15, dist: 2.7, wide: true, follow: true }, end: { yaw: Math.PI / 2, pitch: 0.06, dist: 3.4 }, section: { yaw: 0, pitch: 0.04, dist: 2.7, cut: true, wide: true, follow: true } },
     loop: () => G_LOOP },
@@ -583,17 +607,24 @@ function updateGul(t) {
       if (dd > 0.33) { qq = Math.max(qq, g.d * spr * Math.exp(-(dd - 0.33) / 2.6) * sm(0.33, 0.9, dd)); rip += spr * 0.03 * g.d * Math.exp(-(dd - 0.33) / 2.2) * Math.sin(16 * y - 7 * t) * sm(0.33, 1.2, dd); }
       if (qq > q) q = qq; const ab = Math.abs(dd) - 1.3; bul += g.d * Math.exp(-ab * ab / 0.18) * (0.6 + 6 * P.thick) * 0.05; }
     GQ[k] = Math.min(1, q); GQR[k] = qr; GSQ[k] = P.squeeze * Math.min(1, q * 1.15); W.TH[k] = P.thick * (1 + 0.8 * Math.min(1, q)); GUL_RIP[k] = rip; GUL_BUL[k] = Math.min(0.05, bul); }
-  SQF = (y) => { const u = (GY1 - y) / GDY, k0 = clamp(Math.floor(u), 0, GNR - 2), f = clamp(u - k0, 0, 1); return 1 - lerp(GSQ[k0], GSQ[k0 + 1], f); };
   // her pose: arms overhead (she is drawn feet first, the rings come at her head); she braces and claws at the wall when a ring nears her head
   let brace = 0; for (const g of R) { const head = hips + 0.7, dd = g.m - head; if (dd > -0.3 && dd < 0.9) brace = Math.max(brace, g.d * sm(0.9, 0.2, dd) * (dd < 0 ? sm(-0.3, 0, dd) : 1)); }
   const pin = Math.max(...Array.from({ length: 6 }, (_, j) => { const u = (GY1 - (hips + 0.2 * j - 0.2)) / GDY, k = clamp(Math.round(u), 0, GNR - 1); return GQ[k]; }));
-  const fr = P.struggle * Math.max(0.45, 1 - 0.6 * pin);
-  poseBody(t, { flail: 0.55 * fr * (1 + 0.35 * brace), kick: 0.5 * fr * (1 - 0.4 * pin), spread: 0.12 + 0.16 * P.struggle * brace, reach: GR + 0.05 });   // (her rate stays fixed: a rate that changes multiplies t inside the sine and whips her limbs late in the loop)
+  const fr = P.struggle * Math.max(0.45, 1 - 0.6 * pin), wk = (1 - P.ringForce) * sm(0.05, 0.5, pin);   // wk: she is being forced to fit the ring (arms pinned overhead, legs together, straining)
+  poseBody(t, { flail: 0.55 * fr * (1 + 0.35 * brace), kick: 0.5 * fr * (1 - 0.4 * pin), spread: 0.12 + 0.16 * P.struggle * brace, reach: GR + 0.05, pinArms: wk, legsTog: wk, flex: wk * (0.6 + 0.4 * P.struggle) });   // (her rate stays fixed: a rate that changes multiplies t inside the sine and whips her limbs late in the loop)
   const sway = 0.03 * P.struggle * Math.sin(1.3 * t);
-  placeBody(mul3(rotYm(0.25 * Math.sin(0.4 * t)), rotZm(sway)), [0, G_HIPS0, 0], [0, hips, 0]); buildSpheres(); fillBody();
-  // her band on the rows she spans
-  const conc = clamp((0.12 - P.thick) / 0.1, 0, 1) * 0.9, kA = clamp(Math.floor((GY1 - EXT.y1 - 0.25) / GDY), 0, GNR - 1), kB = clamp(Math.ceil((GY1 - EXT.y0 + 0.25) / GDY), 0, GNR - 1);
+  placeBody(mul3(rotYm(0.25 * Math.sin(0.4 * t)), rotZm(sway)), [0, G_HIPS0, 0], [0, hips, 0]); buildSpheres();
+  // her band on the rows she spans, first unsquashed (a uniform squash about the axis scales a row's band by the same factor)
+  SQF = () => 1;
+  const conc = clamp((0.12 - P.thick) / 0.1, 0, 1) * 0.9 * P.ringForce, kA = clamp(Math.floor((GY1 - EXT.y1 - 0.25) / GDY), 0, GNR - 1), kB = clamp(Math.ceil((GY1 - EXT.y0 + 0.25) / GDY), 0, GNR - 1);
   GBAND.fill(0); for (let k = kA; k <= kB; k++) rowBand(W.Y[k], GBAND, k * GNA, GNA, conc);
+  // ring force: where she gives, the ring keeps its own round bore and she is squashed (evenly, per height) to fit inside it
+  for (let k = 0; k < GNR; k++) { let bm = 0; if (k >= kA && k <= kB) for (let a = 0; a < GNA; a++) bm = Math.max(bm, GBAND[k * GNA + a]);
+    const bore = GR * (1 - 0.82 * GQ[k]) - 0.006, fit = bm > 0 ? clamp(bore / bm, 0.5, 1) : 1; GSF[k] = Math.min(1 - GSQ[k], lerp(fit, 1, P.ringForce)); }
+  for (let it = 0; it < 3; it++) { let pv = GSF[0]; for (let k = 1; k < GNR - 1; k++) { const c = GSF[k]; GSF[k] = Math.min(c, 0.25 * pv + 0.5 * c + 0.25 * GSF[k + 1]); pv = c; } }
+  for (let k = 0; k < GNR; k++) { GSQ[k] = 1 - GSF[k]; if (k >= kA && k <= kB && GSF[k] < 1) for (let a = 0; a < GNA; a++) GBAND[k * GNA + a] *= GSF[k]; }
+  SQF = (y) => { const u = (GY1 - y) / GDY, k0 = clamp(Math.floor(u), 0, GNR - 2), f = clamp(u - k0, 0, 1); return 1 - lerp(GSQ[k0], GSQ[k0 + 1], f); };
+  fillBody();
   tentRows(GBAND.subarray(kA * GNA, (kB + 1) * GNA), kB - kA + 1, GNA, GDY, 1.1);
   // the wall: rest radius closed by the squeeze, the flesh shoved ahead/behind, ripples, folds; laid on her band
   const T = trig(GNA), NF = Math.round(P.folds), gaps = [], all = [];
@@ -716,6 +747,8 @@ function setView(v) { const V = TABS[UI.tab].views[v]; if (!V) return; UI.view =
 /* =============================== the panel =============================== */
 const $ = (id) => document.getElementById(id), tIn = $('t');
 function buildPanel() { const T = TABS[UI.tab]; $('ptitle').textContent = T.title + ' settings'; $('pnote').textContent = T.note;
+  const pr = $('presets'); pr.innerHTML = ''; for (const [name, vals, user] of (T.presets || [])) { const b = document.createElement('button'); b.textContent = name; if (user) b.className = 'user';
+    b.title = 'Load these settings'; b.onclick = () => preset(vals); pr.appendChild(b); }
   const ch = $('choices'); ch.innerHTML = ''; for (const c of T.choices) { const d = document.createElement('div'); d.className = 'choice'; d.innerHTML = `<label>${c.label}</label>`;
     const s = document.createElement('select'); s.dataset.key = c.key; for (const [v, l] of c.opts) { const o = document.createElement('option'); o.value = v; o.textContent = l; s.appendChild(o); } s.value = CH[UI.tab][c.key];
     s.onchange = () => { CH[UI.tab][c.key] = s.value; refreshAll(); showDesc(); }; d.appendChild(s); ch.appendChild(d); }
@@ -743,6 +776,8 @@ function applyLine(line) { let cur = null, n = 0; for (const tok of line.replace
     const T = TABS[cur]; if (T.choices.some((c) => c.key === m[1] && c.opts.some((o) => o[0] === m[2]))) { CH[cur][m[1]] = m[2]; n++; }
     else { const s = T.sliders.find((x) => x[0] === m[1]); if (s && isFinite(+m[2])) { T.P[m[1]] = clamp(+m[2], s[2], s[3]); n++; } } }
   buildPanel(); PLAN_SIG = ''; refreshAll(); return n; }
+function preset(vals) { const T = TABS[UI.tab]; film(); for (const c of T.choices) if (vals[c.key] !== undefined) CH[UI.tab][c.key] = vals[c.key]; film2(); for (const k in vals) if (k in T.P) T.P[k] = vals[k]; buildPanel(); refreshAll(); }
+function film2() { const f = filmValues(UI.tab), T = TABS[UI.tab]; for (const s of T.sliders) T.P[s[0]] = f[s[0]]; }
 function film() { const f = filmValues(UI.tab), T = TABS[UI.tab]; for (const s of T.sliders) T.P[s[0]] = f[s[0]]; for (const c of T.choices) CH[UI.tab][c.key] = f[c.key]; buildPanel(); refreshAll(); }
 
 document.querySelectorAll('#tabs button').forEach((b) => b.onclick = () => setTab(b.dataset.tab));
@@ -750,6 +785,9 @@ document.querySelectorAll('#views button[data-v]').forEach((b) => b.onclick = ()
 $('cut').onclick = () => { setCut(!CUT); $('cut').classList.toggle('on', CUT); DIRTY = true; };
 $('tail').onchange = () => { TAIL_ON = $('tail').checked; refreshAll(); };
 $('film').onclick = film;
+function toggleBare() { const on = document.body.classList.toggle('bare'); $('hide').textContent = on ? 'Show controls' : 'Hide controls'; size(); DIRTY = true; }
+$('hide').onclick = toggleBare;
+addEventListener('keydown', (e) => { if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) toggleBare(); });
 $('copy').onclick = () => { const s = settingsLine(), ta = $('settings'); ta.value = s; ta.focus(); ta.select(); try { navigator.clipboard && navigator.clipboard.writeText(s).catch(() => {}); } catch (e) {} };
 $('apply').onclick = () => { const n = applyLine($('settings').value); $('pnote').textContent = n ? `Loaded ${n} values from the line.` : 'No values found in that line.'; };
 const setPlay = (p) => { UI.play = p; $('play').classList.toggle('on', p); $('play').textContent = p ? 'Pause' : 'Play'; };
