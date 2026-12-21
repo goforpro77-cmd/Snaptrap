@@ -961,7 +961,7 @@ function fillAcid(h, t) { const W = STO.W, NPA = STO.NPA, NARC = STO.NARC, NCH =
 const SHK = { t: [], P: [], sig: '', val: null };
 function shake(geo, t, sig) { if (sig !== SHK.sig) { SHK.sig = sig; SHK.t = []; SHK.P = []; SHK.val = null; }
   const A = geo.attributes.position.array, n = Math.floor(A.length / 3 / 5), S = new Float32Array(n * 3); for (let i = 0; i < n; i++) { S[i * 3] = A[i * 15]; S[i * 3 + 1] = A[i * 15 + 1]; S[i * 3 + 2] = A[i * 15 + 2]; }
-  const lt = SHK.t[SHK.t.length - 1]; if (lt !== undefined && (t <= lt || t - lt > 0.12)) { SHK.t = []; SHK.P = []; }
+  const lt = SHK.t[SHK.t.length - 1]; if (lt !== undefined && (t <= lt || t - lt > 0.12)) { SHK.t = []; SHK.P = []; SHK.val = null; }   // (a jump: a new measurement)
   SHK.t.push(t); SHK.P.push(S); if (SHK.t.length > 4) { SHK.t.shift(); SHK.P.shift(); }
   if (SHK.t.length === 4) { const [p0, p1, p2, p3] = SHK.P, j = new Float32Array(n);
     for (let i = 0; i < n * 3; i += 3) { let d = 0; for (let c = 0; c < 3; c++) d += (p2[i + c] - 2 * p1[i + c] + p0[i + c]) * (p3[i + c] - 2 * p2[i + c] + p1[i + c]); j[i / 3] = d < 0 ? Math.sqrt(-d) * 1000 : 0; }
