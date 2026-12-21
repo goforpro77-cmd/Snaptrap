@@ -71,7 +71,7 @@
     <p class="desc" id="cdesc"></p>
     <label class="tick"><input type="checkbox" id="tail" checked> Serval tail</label>
     <div id="sliders"></div>
-    <div class="row"><button id="film">Film settings</button><button id="copy">Copy settings</button><button id="apply">Apply pasted line</button></div>
+    <div class="row"><button id="film">Film settings</button><button id="wrack" hidden>Wrack (user’s pick)</button><button id="copy">Copy settings</button><button id="apply">Apply pasted line</button></div>
     <textarea id="settings" spellcheck="false" placeholder="Press Copy settings: the line appears here. Paste a line here and press Apply to load it."></textarea>
     <p class="note" id="pnote"></p>
   </aside>
@@ -517,9 +517,13 @@ const TABS = {
       ['thick', 'Wall thickness (m)', 0.02, 0.12, 0.005, 'Thick walls bridge over her shape; thin walls cling into it.'],
       ['folds', 'Fold count', 0, 20, 1, 'Lengthwise folds in the lining.'],
       ['slip', 'Slipperiness', 0, 1, 0.01, 'High = she glides; low = she sticks, then lurches with each ring.'],
-      ['struggle', 'Her struggle', 0, 2, 0.05, 'How hard she claws at the wall, pushes and kicks.']],
-    film: { _: { wave: 'rolling', squeeze: 0.34, waveSpeed: 1, waveCount: 2, waveWidth: 0.32, stiff: 0.58, thick: 0.06, folds: 8, slip: 0.3, struggle: 1 } },
-    note: 'Film settings: rings on every other pump (about 1.5 s apart, ~2.9 s to roll over her), 34% squeeze, 42% spring-back behind each ring.',
+      ['struggle', 'Her struggle', 0, 2, 0.05, 'How hard she claws at the wall, pushes and kicks.'],
+      ['force', 'Ring force (she conforms vs the wall conforms)', 0, 1, 0.01, '0 = the wall moulds itself round her shape. 1 = the ring stays round and tight, and she is squeezed to fit inside it.']],
+    film: { _: { wave: 'rolling', squeeze: 0.34, waveSpeed: 1, waveCount: 2, waveWidth: 0.32, stiff: 0.58, thick: 0.06, folds: 8, slip: 0.3, struggle: 1, force: 0 } },
+    /* round 18 (gul18): the user's pick, as the film now plays it ("Gullet: wrack", the default): one big ring at a time, rolling over her at
+       about 0.83 m/s (the film's ring starts behind her raised hands and leaves past her feet), squeeze 0.34, a slow spring-back with ripples */
+    wrack: { wave: 'rolling', squeeze: 0.34, waveSpeed: 0.9, waveCount: 1, waveWidth: 0.8, stiff: 0.14, thick: 0.06, folds: 8, slip: 0.3, struggle: 1, force: 1 },
+    note: 'Film settings: the "bold" gullet (v40.1): rings on every other pump (about 1.5 s apart, ~2.9 s to roll over her), 34% squeeze, 42% spring-back behind each ring. "Wrack (user\u2019s pick)" is the film\u2019s default now: one wide ring at a time, slow, round and forceful, she is squeezed to fit inside it.',
     views: { side: { yaw: 0, pitch: 0.12, dist: 2.9, wide: true, follow: true }, below: { yaw: 0.12, pitch: -1.15, dist: 2.7, wide: true, follow: true }, end: { yaw: Math.PI / 2, pitch: 0.06, dist: 3.4 }, section: { yaw: 0, pitch: 0.04, dist: 2.7, cut: true, wide: true, follow: true } },
     loop: () => G_LOOP },
   sto: { title: 'Stomach', P: TP, choices: [],
@@ -590,23 +594,36 @@ function updateGul(t) {
   const fr = P.struggle * Math.max(0.45, 1 - 0.6 * pin);
   poseBody(t, { flail: 0.55 * fr * (1 + 0.35 * brace), kick: 0.5 * fr * (1 - 0.4 * pin), spread: 0.12 + 0.16 * P.struggle * brace, reach: GR + 0.05 });   // (her rate stays fixed: a rate that changes multiplies t inside the sine and whips her limbs late in the loop)
   const sway = 0.03 * P.struggle * Math.sin(1.3 * t);
-  placeBody(mul3(rotYm(0.25 * Math.sin(0.4 * t)), rotZm(sway)), [0, G_HIPS0, 0], [0, hips, 0]); buildSpheres(); fillBody();
+  placeBody(mul3(rotYm(0.25 * Math.sin(0.4 * t)), rotZm(sway)), [0, G_HIPS0, 0], [0, hips, 0]); buildSpheres();
+  // ring force (round 18): the ring has its own round radius per row, and wherever her widest point would stand past it her whole
+  // cross-section there is squeezed further to fit (one factor per height, never under 0.55 of her), smoothed along the tube
+  const FO = P.force || 0;
+  if (FO > 0) { const S0 = SQF; SQF = () => 1; const kA0 = clamp(Math.floor((GY1 - EXT.y1) / GDY), 0, GNR - 1), kB0 = clamp(Math.ceil((GY1 - EXT.y0) / GDY), 0, GNR - 1);
+    GFIT.fill(0); for (let k = kA0; k <= kB0; k++) { if (!rowBand(W.Y[k], GROW, 0, GNA, 0)) continue; let e = 0; for (let a = 0; a < GNA; a++) e = Math.max(e, GROW[a]);
+      const R = GR * (1 - lerp(0.82, 0.5, FO) * GQ[k]); GFIT[k] = e > 1e-3 ? FO * clamp(1 - (R - 0.012) / e, 0, 0.45) * Math.min(1, GQ[k] * 2) : 0; }
+    for (let it = 0; it < 3; it++) { let pv = GFIT[0]; for (let k = 0; k < GNR; k++) { const c = GFIT[k], nx = k + 1 < GNR ? GFIT[k + 1] : c; GFIT[k] = Math.max(c, 0.25 * pv + 0.5 * c + 0.25 * nx); pv = c; } }
+    for (let k = 0; k < GNR; k++) GSQ[k] = Math.max(GSQ[k], GFIT[k]); SQF = S0; }
+  fillBody();
   // her band on the rows she spans
   const conc = clamp((0.12 - P.thick) / 0.1, 0, 1) * 0.9, kA = clamp(Math.floor((GY1 - EXT.y1 - 0.25) / GDY), 0, GNR - 1), kB = clamp(Math.ceil((GY1 - EXT.y0 + 0.25) / GDY), 0, GNR - 1);
   GBAND.fill(0); for (let k = kA; k <= kB; k++) rowBand(W.Y[k], GBAND, k * GNA, GNA, conc);
   tentRows(GBAND.subarray(kA * GNA, (kB + 1) * GNA), kB - kA + 1, GNA, GDY, 1.1);
   // the wall: rest radius closed by the squeeze, the flesh shoved ahead/behind, ripples, folds; laid on her band
   const T = trig(GNA), NF = Math.round(P.folds), gaps = [], all = [];
-  for (let k = 0; k < GNR; k++) { const q = GQ[k], r0 = GR * (1 - 0.82 * q) + GUL_BUL[k] + GUL_RIP[k], ends = sm(GY0, GY0 + 0.25, W.Y[k]) * sm(GY1, GY1 - 0.25, W.Y[k]);
+  for (let k = 0; k < GNR; k++) { const q = GQ[k], r0 = GR * (1 - lerp(0.82, 0.5, FO) * q) + GUL_BUL[k] + GUL_RIP[k], ends = sm(GY0, GY0 + 0.25, W.Y[k]) * sm(GY1, GY1 - 0.25, W.Y[k]);
     const gap = 0.004 + 0.032 * (1 - Math.min(1, q * 1.6)), fa = NF > 0 ? 0.016 * (1 - 0.6 * q) : 0;
+    let bx = 0; if (FO > 0) for (let a = 0; a < GNA; a++) bx = Math.max(bx, GBAND[k * GNA + a]);   // (her widest point on this row: the round ring stands just past it)
+    const rnd = FO * Math.min(1, q * 1.7), rR = Math.max(lerp(GR, r0, ends), bx > 0 ? bx + gap : 0);
     for (let a = 0; a < GNA; a++) { const az = a / GNA * TAU, fd = fa * (0.5 + 0.5 * Math.cos(NF * az + 0.8 * W.Y[k])), rr = lerp(GR, r0 - fd, ends), b = GBAND[k * GNA + a];
-      let r = rr; if (b > 0) { r = Math.max(b + 0.002, Math.min(GR * 1.6, smax(rr, b + gap, 0.012))); const gp = r - b; if (GQR[k] > 0.5) gaps.push(gp); if (W.Y[k] < EXT.y1 && W.Y[k] > EXT.y0) all.push(gp); }
+      let r = rr; if (b > 0) { r = Math.max(b + 0.002, Math.min(GR * 1.6, smax(rr, b + gap, 0.012))); }
+      if (rnd > 0) r = Math.max(b > 0 ? b + 0.002 : 0, lerp(r, rR - fd * (1 - rnd), rnd));
+      if (b > 0) { const gp = r - b; if (GQR[k] > 0.5) gaps.push(gp); if (W.Y[k] < EXT.y1 && W.Y[k] > EXT.y0) all.push(gp); }
       W.R[k * GNA + a] = r; W.COL[k * GNA + a] = (0.78 + 0.22 * (NF > 0 ? 0.5 + 0.5 * Math.cos(NF * az + 0.8 * W.Y[k]) : 1)) * (1 - 0.32 * q) * (1 - 0.25 * sm(0.0, 0.03, b > 0 ? 0.03 - (r - b) : 0)); } }
   W.update();
   const use = gaps.length > 6 ? gaps : all, res = { present: all.length > 0, ring: gaps.length > 6 };
   if (use.length) { const s = use.slice().sort((a, b) => a - b); res.gap = s[s.length >> 1]; res.wrap = use.filter((d) => d < 0.02).length / use.length; }
   res.q = Math.max(...GQR); return res; }
-let GUL_MID = 0; const GUL_RIP = new Float32Array(GNR), GUL_BUL = new Float32Array(GNR);
+let GUL_MID = 0; const GUL_RIP = new Float32Array(GNR), GUL_BUL = new Float32Array(GNR), GFIT = new Float32Array(GNR), GROW = new Float32Array(GNA);
 
 function updateSto(t) {
   const P = TP, W = STO.W, R = []; for (const g of TPL.rings) { const r = stoRing(g, t); if (r && r.d > 1e-4) R.push(r); }
@@ -724,6 +741,7 @@ function buildPanel() { const T = TABS[UI.tab]; $('ptitle').textContent = T.titl
     const inp = d.querySelector('input'); inp.value = T.P[k]; inp.oninput = () => { T.P[k] = +inp.value; showVal(k); refreshAll(); }; }
   for (const s of T.sliders) showVal(s[0]);
   showDesc();
+  $('wrack').hidden = UI.tab !== 'gul';
   document.querySelectorAll('#views button[data-v]').forEach((b) => { const V = T.views[b.dataset.v]; b.textContent = (V && V.label) || { side: 'Side', below: 'From below', end: 'Down the tube', section: 'Cross-section' }[b.dataset.v]; }); }
 const WAVE_DESC = { rolling: 'Rings of muscle roll along the tube one after another, about 1.5 s apart, each one squeezing her as it passes over her (the film\u2019s).',
   single: 'One ring at a time rolls the length of her, then a pause before the next.', long: 'A long, slow band of squeeze creeps over her: a drawn-out crush rather than a pulse.',
@@ -743,13 +761,14 @@ function applyLine(line) { let cur = null, n = 0; for (const tok of line.replace
     const T = TABS[cur]; if (T.choices.some((c) => c.key === m[1] && c.opts.some((o) => o[0] === m[2]))) { CH[cur][m[1]] = m[2]; n++; }
     else { const s = T.sliders.find((x) => x[0] === m[1]); if (s && isFinite(+m[2])) { T.P[m[1]] = clamp(+m[2], s[2], s[3]); n++; } } }
   buildPanel(); PLAN_SIG = ''; refreshAll(); return n; }
-function film() { const f = filmValues(UI.tab), T = TABS[UI.tab]; for (const s of T.sliders) T.P[s[0]] = f[s[0]]; for (const c of T.choices) CH[UI.tab][c.key] = f[c.key]; buildPanel(); refreshAll(); }
+function film(vals) { const f = vals || filmValues(UI.tab), T = TABS[UI.tab]; for (const s of T.sliders) T.P[s[0]] = f[s[0]]; for (const c of T.choices) CH[UI.tab][c.key] = f[c.key]; buildPanel(); refreshAll(); }
 
 document.querySelectorAll('#tabs button').forEach((b) => b.onclick = () => setTab(b.dataset.tab));
 document.querySelectorAll('#views button[data-v]').forEach((b) => b.onclick = () => setView(b.dataset.v));
 $('cut').onclick = () => { setCut(!CUT); $('cut').classList.toggle('on', CUT); DIRTY = true; };
 $('tail').onchange = () => { TAIL_ON = $('tail').checked; refreshAll(); };
-$('film').onclick = film;
+$('film').onclick = () => film();
+$('wrack').onclick = () => { if (UI.tab === 'gul') film(TABS.gul.wrack); };
 $('copy').onclick = () => { const s = settingsLine(), ta = $('settings'); ta.value = s; ta.focus(); ta.select(); try { navigator.clipboard && navigator.clipboard.writeText(s).catch(() => {}); } catch (e) {} };
 $('apply').onclick = () => { const n = applyLine($('settings').value); $('pnote').textContent = n ? `Loaded ${n} values from the line.` : 'No values found in that line.'; };
 const setPlay = (p) => { UI.play = p; $('play').classList.toggle('on', p); $('play').textContent = p ? 'Pause' : 'Play'; };

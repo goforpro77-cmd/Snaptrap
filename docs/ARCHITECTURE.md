@@ -2091,3 +2091,33 @@ value, all tabs, `gutlab1 | tail=1 | sph: type=purse ...`) and "Apply pasted lin
     - In the sphincter tab her limbs fold in as she drops.
   - Acid: murky olive-brown with a glossy surface. Alpha and darkness follow depth below the level (shader patch, `uLevel`), so it is nearly opaque 15 cm down.
   - `gut_lab_run.js` also writes `docs/img/r18/gut_lab_thick.png` (5 types, side and cross-section).
+
+## Round 18 (session "gul18"): the wracking gullet ring ("Gullet: wrack", the new default)
+localStorage `snaptrap-bold-gul` = "wrack" (default, also any unknown value) | "bold" (exactly v40.1) | "classic" (exactly v38.2). `GUL_MODE`,
+`BOLD_GUL` (true for bold and wrack) and `GUL_WRACK` are declared in 12a5; the page button cycles wrack -> bold -> classic (17_game, a reload).
+Tools take env `SNAPTRAP_BOLDGUL=wrack|bold|classic`. It is the user's lab pick (Gullet tab: rolling rings, one at a time, squeeze 0.34, speed 1,
+width 0.80 m, stiffness 0.14, thickness 0.06, 8 folds, slipperiness 0.3): "the wave should clearly slide into her slowly and really wrack her
+body ... forcing her to conform around it rather than vice versa." Everything else of bold (shots, shading, struggle, flesh) stays on.
+* **One big slow ring at a time** (12a5 `gulwWrack`, `WR_*`): half-width `WR_W` 0.8 m; each slides from `WR_BACK` 2.05 m behind her hips (its front
+  just behind her raised hands) to `WR_FWD` 1.75 m past them over `WR_LIFE` 5 s (~0.76 m/s over her); on her hips at `WR_TC` (T_SHOVE+0.05,
+  +4.3, +8.4, T_UNCHOKE+2.9): the shove's heave rides the first; the relief, the slam and the choke keep their own beats (`wrOn`: off in the
+  relief's slack, the choke's hold and before the cardia opens, eased over ~0.5 s; x(1 - gulSlamW)); the last rolls her on to the cardia (and starts "The ring rolls down her (gullet section)": 14_camera gwShotTime, wrack, the first
+  t from T_UNCHOKE+1.5 where the squeeze at her head passes 0.5).
+  No pump-ring timeline in wrack (the shove/slip rings and the every-other-pump rings are bold's). gulPush (her travel pulses) is unchanged.
+* **Slow spring-back** (stiffness 0.14): behind a ring (`wrTail`, `wrProf`) `WR_SPR` 0.86 of its squeeze is held, easing out over `WR_SPRW` 2.6
+  half-widths (exp), in the wall's squeeze (gulSqueezeAt), her squash (12a6 gsqK and its GLSL twin) and, at `WR_TAIL` 0.5, her pose.
+  Ripples (`gulRipAt`, `WR_RIP` 22 mm, travelling) ride the wall behind it.
+* **The ring is round; she conforms** (12a gulPass, 12a6). Under a ring the wall row no longer wraps her outline: every spoke of a row that
+  crosses her goes to one radius, `max(GUL_R (1 - WR_C gq) + ripple, her widest exit on the row + WR_GAPW)` (`WR_C` 0.5, `WR_GAPW` 8 mm),
+  blended in by min(1, GUL_GQK gq); rows that miss her close round to GUL_R (1 - WR_C gq) (no one-sided bias). Her squash then fits her into
+  it: 12a6's per-ring fit table (`GSQ_FIT`, `gsqFitBuild`, rebuilt with every proxy build from her unsquashed capsules, so pure in t):
+  per position s along the band her widest point about the tube's axis E(s), and k = (R(s) - GSQ_FG) / E(s) (never under `GSQ_KMIN` 0.55),
+  smoothed along the tube, soft-min'd (`GSQ_SMK`) with the ring's own squeeze. Her band is the wall's own ring (`GSQ_WBW` 1.0, not 1.6). One
+  factor per position along the tube: uniform across her cross-section, as always. The shader reads the table as `uGsqF` (vec4 x 8 per ring;
+  only compiled in wrack: bold and classic GLSL are unchanged).
+* **Her body driven by it** (10_pose `gulWrackPose`, after gulWavePose's pins): arms over her head forced together and straight up the tube
+  (at her sides they are crushed flat, as bold); legs pressed together; her trunk flexed by the ring on her chest and arched by it on her
+  hips (`WRP_FLEX`), writhing a little to the side; a ~3.5 Hz shudder (`WRP_SHUD` 0.018 rad, phase wandering) growing with the pressure; the face
+  strained (eyes screwed shut, teeth set, fear). Pinned, her own struggle (gulStruggle) drops to 0.3 (bold GST_MIN 0.45).
+* tools: `wrack_check.js` (ring speed over her, radius spread and hug under the ring's peak, her squash peak, the lab's jitter p95);
+  `window.__gsq` (12a6). The lab (tools/lab/gut_lab.html) has a "Wrack (user's pick)" button on the Gullet tab and a "Ring force" slider.
