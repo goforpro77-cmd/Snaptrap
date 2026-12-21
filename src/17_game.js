@@ -100,6 +100,7 @@ addEventListener("keydown", (e) => {
   if (e.code === "KeyE") { if (tqActive(t) && playing) slashTry(); else if (qteActive(t) && playing) mash(); }
   if (e.code === "KeyR") restart();
   if (e.code === "Enter" && t < T_BURST - 0.6) skipIntro();
+  if (e.code === "KeyK") ctlToggle();
   if (e.code === "KeyH") { uiHidden = !uiHidden; document.body.classList.toggle("clean", uiHidden); }
   if (FLY[e.code] || e.code === "ShiftLeft" || e.code === "ShiftRight") { keys[e.code] = true; if (FLY[e.code]) e.preventDefault(); }
   if (e.code === "KeyC") centreOnHer();
@@ -113,6 +114,8 @@ addEventListener("keydown", (e) => {
 });
 function skipIntro() { if (t >= T_BURST - 0.6) return; setT(T_BURST - 0.55); playing = true; $("play").textContent = "Pause"; AU.fire("ui"); }
 $("skip").onclick = skipIntro;
+const ctlToggle = () => { const on = document.body.classList.toggle("noctl"); $("b-hideui").textContent = on ? "SHOW CONTROLS" : "HIDE CONTROLS"; if (document.activeElement) document.activeElement.blur(); };   // (v40.2) the user: hide the controls with a button; prompts and subtitles stay
+$("b-hideui").onclick = ctlToggle;
 function mash() {
   if (!qteActive(t) || !playing) return;
   const d = DIFF[S.diff];
@@ -500,8 +503,6 @@ $("b-pulse").onclick = () => { try { localStorage.setItem("snaptrap-pulse", PULS
 $("b-walls").textContent = "Walls: " + (GPW.on ? "GPU" : GPW.req ? "CPU (no GPU: " + GPW.why + ")" : "CPU");
 $("b-walls").onclick = () => { try { localStorage.setItem("snaptrap-walls", GPW.req ? "cpu" : "gpu"); } catch (e) {} location.reload(); };
 $("b-stopace").textContent = "Stomach pace: " + (STO_PACE ? "slow" : "classic");
-$("b-victims").textContent = "Victims: " + (HZ_ON ? "on" : "off");
-$("b-victims").onclick = () => { try { localStorage.setItem("snaptrap-victims", HZ_ON ? "off" : "on"); } catch (e) {} location.reload(); };
 $("b-stopace").onclick = () => { try { localStorage.setItem("snaptrap-stopace", STO_PACE ? "classic" : "slow"); } catch (e) {} location.reload(); };
 $("b-gulwave").textContent = "Gullet: " + (GULWAVE ? "waves" : "classic");
 { const GL_NEXT = { wet: "classic", classic: "lamp", lamp: "biolum", biolum: "gel", gel: "wet" };   // (round 15, 12d1: the gut's look)
