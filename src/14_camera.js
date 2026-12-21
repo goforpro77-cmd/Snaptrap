@@ -288,7 +288,7 @@ function sprShots(t, P, out, face) {
   const her = P.hip.clone();
   out.push(["It uncoils over her", T_SPRAY - 0.15, () => [stoCam(-0.3, -0.72, -0.3, t), headW().lerp(STO.clone().addScaledVector(away, 0.1).add(up(0.62)), 0.55 - 0.15 * sm(T_SPRAY + 0.6, T_SPRAY + 1.3, t))], 0]);   // (her head low in frame, the roof over it)
   out.push(["The first gush", T_SPRAY + 1.3, () => [stoCam(0.12, 0.62, 0.12, t), headW().add(up(0.24))], 0]);   // (~1 m off her, from behind her right: her head and shoulders and the mouth over them)
-  out.push(["Her face, under it", T_SPRAY + 2.05, () => [stoCam(-1.1, -0.42, 0.24, t), face(0.8, 0.45)], 0]);
+  out.push(["Her face, under it", T_SPRAY + 2.05, () => [stoCamClr(-0.62, -0.9, -0.05, t), face(0.75, 0.42)], 0]);
   out.push(["The second spewer (wide)", T_SPRAY + 2.7, () => [stoCam(0.55, -0.55, 0.32, t), her.clone().add(up(0.4))], 0]);
 }
 /* her face as it runs down it: 25 degrees off her face's own line, 0.62 m out, a little above (as ringHitLens) */

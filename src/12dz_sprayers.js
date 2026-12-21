@@ -391,8 +391,8 @@ function sprReact(P, t) {
   const live = 1 - sm(T_STILL - 0.4, T_STILL + 0.4, t), free = (1 - sm(T_CLENCH - 0.7, T_CLENCH - 0.3, t)) * sm(T_SPRAY - 0.5, T_SPRAY, t);
   fl *= live; gasp *= live;
   // the flinch: head down and turned from the side it hit, shoulders hunched in
-  if (fl > 0) { P.headX -= 0.32 * fl; P.headY = (P.headY || 0) - 0.3 * turn * fl; P.spine += 0.12 * fl;
-    P.lSh = [P.lSh[0], P.lSh[1] + 0.12 * fl]; P.rSh = [P.rSh[0], P.rSh[1] - 0.12 * fl]; }
+  if (fl > 0) { const fb = fl * free; P.headX -= 0.32 * fl; P.headY = (P.headY || 0) - 0.3 * turn * fl; P.spine += 0.12 * fb;   // (bound, only her head flinches: her shoulders
+    P.lSh = [P.lSh[0], P.lSh[1] + 0.12 * fb]; P.rSh = [P.rSh[0], P.rSh[1] - 0.12 * fb]; }                                     // dragged B's grip into the shut wall, 66.15)
   if (gasp > 0) { P.mouth = Math.max(P.mouth || 0, 0.75 * gasp); P.headX += 0.12 * gasp * (1 - fl); }
   P.squint = Math.max(P.squint || 0, Math.max(0.95 * fl, 0.75 * sh, 0.85 * wipe, 0.5 * gasp) * live);
   P.fear = Math.max(P.fear || 0, Math.max(sh, fl, gasp) * live);
