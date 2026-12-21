@@ -18960,6 +18960,73 @@ setTimeout(() => { try {
   renderer.setRenderTarget(prev); rt.dispose();
   R.meshes.forEach((m, i) => { m.receiveShadow = rs[i]; }); for (const o of hid) o.visible = false; for (const o of cul) o.frustumCulled = true;
 } catch (e) { console.warn("prewarm", e); } }, 600);
+/* ===== 17z_setup.js ===== */
+/* ---------- run setup (v40.3): every setting that needs a restart, chosen in one place before a run, or after one for the next ----------
+   The user: "for all the settings that force it to restart ... prompt you for which ones you want before a run and after", "to requeue the
+   next one". A SETUP button on the title screen and NEXT RUN SETUP on the end card open one panel. It lists every reload setting as a plain
+   dropdown, shows its current value, and marks the ones you changed. "Apply & restart" writes them all and reloads once, onto the title.
+   The old per-setting buttons in the panels still work as before (each still reloads at once).
+   SETUP_LIST: [localStorage key, label, [[value, label], ...] with the DEFAULT first, group]. A stored value the list doesn't know reads as
+   the default. To add a new toggle, add one row here. */
+const SETUP_LIST = [
+  ["snaptrap-models", "Models", [["detailed", "Detailed"], ["ps1", "PS1 (low-poly)"]], "Look"],
+  ["snaptrap-gutlook", "Gut look", [["wet", "Wet"], ["classic", "Classic"], ["lamp", "Lamp"], ["biolum", "Bioluminescent"], ["gel", "Gel"]], "Look"],
+  ["snaptrap-face", "Her face", [["new", "New"], ["classic", "Classic"]], "Her"],
+  ["snaptrap-bold-her", "Her look", [["bold", "Bold"], ["classic", "Classic"]], "Her"],
+  ["snaptrap-title", "Opening", [["cold", "Cold open"], ["classic", "Classic"]], "Opening"],
+  ["snaptrap-vines", "Feelers", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
+  ["snaptrap-bold-gulp", "Gulp", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
+  ["snaptrap-sph17", "Grip (sphincters)", [["new", "Purse-string"], ["classic", "Classic"]], "Throat and gullet"],
+  ["snaptrap-sph", "Classic grip style", [["lobes", "Bulbs"], ["classic", "Plain"]], "Throat and gullet"],
+  ["snaptrap-bold-gul", "Gullet", [["wrack", "Wrack (one big slow ring)"], ["bold", "Bold"], ["classic", "Classic"]], "Throat and gullet"],
+  ["snaptrap-gulwave", "Gullet waves", [["waves", "Rolling"], ["classic", "Classic"]], "Throat and gullet"],
+  ["snaptrap-gulsquash", "Gullet squash", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
+  ["snaptrap-sleeve", "Gullet sleeve", [["off", "Off"], ["on", "On"]], "Throat and gullet"],
+  ["snaptrap-wave", "Wave shape", [["deep", "Deep"], ["lobes", "Lobes"], ["classic", "Classic"]], "Throat and gullet"],
+  ["snaptrap-pulse", "Pulse", [["hit", "Hit"], ["steady", "Steady"]], "Throat and gullet"],
+  ["snaptrap-bold-sto", "Stomach", [["bold", "Bold"], ["classic", "Classic"]], "Stomach"],
+  ["snaptrap-stopace", "Stomach pace", [["slow", "Slow"], ["classic", "Classic"]], "Stomach"],
+  ["snaptrap-stowave", "Stomach waves", [["waves", "Rolling"], ["classic", "Classic"]], "Stomach"],
+  ["snaptrap-shots", "Shots", [["story", "Story"], ["classic", "Classic"]], "Camera"],
+  ["snaptrap-gutcut", "Gut camera", [["tight", "Tight"], ["longtake", "Long takes"], ["handheld", "Handheld"], ["classic", "Classic"]], "Camera"],
+  ["snaptrap-xray", "X-ray shots", [["on", "On"], ["off", "Off"]], "Camera"],
+  ["snaptrap-walls", "Wall physics", [["cpu", "CPU"], ["gpu", "GPU"]], "Performance"],
+];
+const setupGet = (k, opts) => { let v = null; try { v = localStorage.getItem(k); } catch (e) {} return opts.some((o) => o[0] === v) ? v : opts[0][0]; };
+const SETUP_NOW = Object.fromEntries(SETUP_LIST.map(([k, , o]) => [k, setupGet(k, o)]));   // what this run was loaded with
+{ const dlg = document.createElement("div"); dlg.id = "setup"; dlg.className = "panel"; dlg.hidden = true; dlg.setAttribute("role", "dialog"); dlg.setAttribute("aria-label", "Run setup");
+  const st = document.createElement("style"); st.textContent = `
+#setup { position: fixed; z-index: 9; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 32px)); max-height: calc(100% - 48px); overflow: auto; padding: 14px 16px; pointer-events: auto; }
+#setup h3 { margin: 0 0 4px; font: 400 16px var(--font-display); letter-spacing: .14em; }
+#setup .note { font-size: 11px; opacity: .75; margin: 0 0 10px; }
+#setup h4 { margin: 12px 0 4px; font: 400 10px var(--font-display); letter-spacing: .14em; text-transform: uppercase; opacity: .7; border-bottom: 1px dashed var(--paper); padding-bottom: 3px; }
+#setup .srow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px; align-items: center; margin: 4px 0; font-size: 12px; }
+#setup .srow.chg label::after { content: " \\2022 changed"; color: #ffb04a; font-size: 10px; }
+#setup select { width: 100%; font: inherit; }
+#setup .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 14px; position: sticky; bottom: -14px; padding: 8px 0; background: inherit; }
+#setup .acts button { font: 400 12px var(--font-display); letter-spacing: .12em; padding: 8px 14px; }`;
+  document.head.appendChild(st);
+  let html = `<h3>RUN SETUP</h3><p class="note">Settings that need a restart. Pick them all here, then restart once. Changed ones are marked.</p>`, grp = "";
+  SETUP_LIST.forEach(([k, lab, opts, g], i) => { if (g !== grp) { grp = g; html += `<h4>${g}</h4>`; }
+    html += `<div class="srow" data-k="${k}"><label for="su${i}">${lab}</label><select id="su${i}" data-k="${k}">${opts.map(([v, l], j) => `<option value="${v}">${l}${j === 0 ? " (default)" : ""}</option>`).join("")}</select></div>`; });
+  html += `<div class="acts"><button type="button" id="su-def">Defaults</button><button type="button" id="su-close">Close</button><button type="button" id="su-go">Apply &amp; restart</button></div>`;
+  dlg.innerHTML = html; document.body.appendChild(dlg);
+  const sel = () => [...dlg.querySelectorAll("select")];
+  const mark = () => sel().forEach((s) => s.parentElement.classList.toggle("chg", s.value !== SETUP_NOW[s.dataset.k]));
+  const open = () => { sel().forEach((s) => { s.value = setupGet(s.dataset.k, SETUP_LIST.find((r) => r[0] === s.dataset.k)[2]); }); mark(); dlg.hidden = false; const f = dlg.querySelector("select"); if (f) f.focus(); };
+  const close = () => { dlg.hidden = true; };
+  dlg.addEventListener("change", mark);
+  dlg.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") close(); });   // (the game's keys stay out while it is open)
+  dlg.addEventListener("pointerdown", (e) => e.stopPropagation());
+  $("su-close").onclick = close;
+  $("su-def").onclick = () => { sel().forEach((s) => { s.value = SETUP_LIST.find((r) => r[0] === s.dataset.k)[2][0][0]; }); mark(); };
+  $("su-go").onclick = () => { try { sel().forEach((s) => localStorage.setItem(s.dataset.k, s.value));
+    const m = dlg.querySelector('select[data-k="snaptrap-models"]').value; if (m === "ps1" && SETUP_NOW["snaptrap-models"] !== "ps1") localStorage.setItem("snaptrap-style", "ps1"); } catch (e) {}   // (as the Models button does)
+    location.reload(); };
+  const mk = (id, txt, after) => { const b = document.createElement("button"); b.type = "button"; b.id = id; b.textContent = txt; b.onclick = (e) => { e.stopPropagation(); open(); }; after.appendChild(b); return b; };
+  mk("t-setup", "Setup", document.querySelector("#title .row"));
+  mk("c-setup", "NEXT RUN SETUP", $("cont").parentElement);
+  window.__st && (window.__st.setup = { open, close, list: SETUP_LIST, now: SETUP_NOW }); }
 })();
 </script>
 
