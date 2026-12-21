@@ -38,6 +38,8 @@
   .sl .hint { color: var(--dim); font-size: 12px; }
   .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 6px; }
   textarea { width: 100%; min-height: 70px; background: #0f0909; color: var(--fg); border: 1px solid var(--btnb); border-radius: 5px; font: 12px/1.35 ui-monospace, Menlo, monospace; padding: 6px; resize: vertical; }
+  .desc { margin: -2px 0 10px; font-size: 13px; color: var(--fg); background: #241617; border-left: 3px solid var(--acc); padding: 5px 8px; border-radius: 3px; }
+  .desc:empty { display: none; }
   .note { color: var(--dim); font-size: 12px; margin: 8px 0 0; }
   .tick { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 13px; margin: 4px 0 10px; }
   @media (max-width: 760px) {
@@ -66,6 +68,7 @@
   <aside id="panel">
     <h3 id="ptitle"></h3>
     <div id="choices"></div>
+    <p class="desc" id="cdesc"></p>
     <label class="tick"><input type="checkbox" id="tail" checked> Serval tail</label>
     <div id="sliders"></div>
     <div class="row"><button id="film">Film settings</button><button id="copy">Copy settings</button><button id="apply">Apply pasted line</button></div>
@@ -259,8 +262,8 @@ const mat = (o) => { const m = new THREE.MeshStandardMaterial(Object.assign({ ro
 const herMat = () => mat({ color: 0x8b8f96, roughness: 0.62, side: THREE.FrontSide });
 const herInMat = () => { const m = new THREE.MeshBasicMaterial({ color: 0x55585e, side: THREE.BackSide, clippingPlanes: [] }); MATS.push(m); return m; };
 function addHer(parent) { parent.add(new THREE.Mesh(bodyGeo, herMat()), new THREE.Mesh(bodyGeo, herInMat())); }
-let CUT = false;
-function setCut(on) { CUT = on; for (const m of MATS) { m.clippingPlanes = on ? [clipPlane] : []; m.needsUpdate = true; } for (const k in TABS) TABS[k].onCut && TABS[k].onCut(on); if (typeof LAST !== 'undefined' && LAST) update(UI.t); }
+let CUT = false; const TABS_CUT_HOOKS = [];
+function setCut(on) { CUT = on; for (const m of MATS) { m.clippingPlanes = on ? [clipPlane] : []; m.needsUpdate = true; } for (const k in TABS) TABS[k].onCut && TABS[k].onCut(on); for (const f of TABS_CUT_HOOKS) f(on); if (typeof LAST !== 'undefined' && LAST) update(UI.t); }
 
 /* =============================== tab 1: the sphincter =============================== */
 const RW = 0.40, R0 = 0.33, RMIN = 0.012, HS = 0.17, MARG = 0.002, SOFT = 0.008, SQ_W = 0.11;
@@ -315,9 +318,19 @@ function fitCol(AZ, R, Y, Wt, n) { let d = -1;
   if (d > 0 || bandAt(AZ[n >> 1], Y[n >> 1]) > 0) for (let it = 0; it < 3; it++) { let pv = R[0]; for (let k = 1; k < n - 1; k++) { const m = 0.5 * (pv + R[k + 1]); pv = R[k]; if (m > R[k]) R[k] = Math.min(RW - 0.004, m); } } }
 const COLR = new Float32Array(64), COLY = new Float32Array(64), COLW = new Float32Array(64), COLA = new Float32Array(64), COLM = new Float32Array(64);
 const rimIn = (s) => { const q = 1 - s * s; return q * Math.sqrt(q) * (1 + 0.6 * s * s); };
+/* every ring is a closed solid: per column its inner profile (wall above, lip on her, wall below) runs back up along the wall as a
+   slight outward bulge (the muscle seen from outside), so the cut shows filled flesh and the ring grows out of the tube wall */
+function loopGeo(nc, nProf, nb) { const g = new THREE.BufferGeometry(), nr = nProf + nb, n = nc * nr, i0 = [], i1 = [];
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+  for (let a = 0; a < nc - 1; a++) for (let k = 0; k < nr; k++) { const k2 = (k + 1) % nr, q = a * nr + k, q2 = a * nr + k2, r = q + nr, r2 = q2 + nr; (k < nProf - 1 ? i0 : i1).push(q, r, q2, q2, r, r2); }
+  g.setIndex(i0.concat(i1)); g.addGroup(0, i0.length, 0); g.addGroup(i0.length, i1.length, 1); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 6); return g; }
+const NBAND = 9;
+function bandRows(Pp, Cc, base, nProf, az, yTop, yBot, th) { for (let j = 0; j < NBAND; j++) { const u = (j + 1) / (NBAND + 1), v = base + nProf + j;
+  put(Pp, v, az, RW + 0.004 + 0.034 * th * Math.sin(Math.PI * u), lerp(yBot, yTop, u)); tint(Cc, v, 0.6, 0.88); } }
 const DESIGNS = {
-  purse: { name: 'Purse-string (the film\u2019s)', blurb: 'One thick muscle rim; the drawstring gathers it into pleats that spiral as it wrings her.',
-    make(P) { this.NCOL = 121; this.NROW = 31; this.geos = [gridGeo(this.NCOL, this.NROW)]; },
+  purse: { name: 'Purse-string (the film\u2019s)', blurb: 'One thick round muscle rim grown out of the wall; a drawstring gathers it shut on her in pleats that spiral as it wrings.', banded: true,
+    span: (P) => HS * P.thick * 1.13,
+    make(P) { this.NCOL = 121; this.NROW = 31; this.NR = this.NROW + NBAND; this.geos = [loopGeo(this.NCOL, this.NROW, NBAND)]; },
     fill(st, t, P) { const g = this.geos[0], Pp = g.attributes.position.array, Cc = g.attributes.color.array, NCOL = this.NCOL, NROW = this.NROW, NP = Math.round(P.pleats), th = P.thick;
       for (let a = 0; a < NCOL; a++) { const az0 = a / (NCOL - 1) * TAU, L = lipAt(az0), c = cAt(az0), H = HS * th * (0.8 + 0.3 * c), gat = clamp(1 - L / R0, 0, 1), wy = 0.03 * wbAt(az0);
         for (let k = 0; k < NROW; k++) { const s = 1 - 2 * k / (NROW - 1), as = Math.abs(s), w = Math.sin(Math.PI * Math.min(1, as * 1.1)) ** 2, pf = sm(0.03, 0.12, L) * 0.6 + 0.4 * (1 - as);
@@ -325,20 +338,24 @@ const DESIGNS = {
           COLY[k] = s * H + gat * 0.02 * th * Math.sin(ph) * w * pf * Math.sign(s || 1) * (1 - as) + wy * (1 - as);
           COLW[k] = rimIn(s); COLR[k] = RW - (RW - L) * COLW[k] - gat * 0.022 * th * pl * w * pf; COLA[k] = az0 + st.tw * (1 - as) ** 1.5; COLM[k] = 0.5 + 0.5 * pl * gat * w; }
         fitCol(COLA, COLR, COLY, COLW, NROW);
-        for (let k = 0; k < NROW; k++) { const v = a * NROW + k; put(Pp, v, COLA[k], COLR[k], COLY[k]); tint(Cc, v, 0.62 + 0.38 * COLM[k], 0.9); } } } },
-  iris: { name: 'Iris of lobes', blurb: 'Fleshy petals rooted round the wall, each lying over the next; they curl and roll over each other as it closes.',
-    make(P) { this.K = clamp(Math.round(P.pleats / 2), 4, 10); this.NB = 30; this.NL = 22; this.geos = []; for (let i = 0; i < this.K; i++) this.geos.push(gridGeo(this.NB + 1, this.NL)); },
+        for (let k = 0; k < NROW; k++) { const v = a * this.NR + k; put(Pp, v, COLA[k], COLR[k], COLY[k]); tint(Cc, v, 0.62 + 0.38 * COLM[k], 0.9); }
+        bandRows(Pp, Cc, a * this.NR, NROW, az0, COLY[0], COLY[NROW - 1], th); } } },
+  iris: { name: 'Iris of lobes', blurb: 'Thick fleshy petals rooted in the wall, each lying over the next; they curl and roll over each other as it closes.',
+    span: () => 0,
+    make(P) { this.K = clamp(Math.round(P.pleats / 2), 4, 10); this.NB = 30; this.NL = 22; this.geos = []; for (let i = 0; i < this.K; i++) this.geos.push(gridGeo(this.NB + 1, this.NL + 1)); },
     fill(st, t, P) { const K = this.K, NB = this.NB, NL = this.NL;
       for (let i = 0; i < K; i++) { const g = this.geos[i], Pp = g.attributes.position.array, Cc = g.attributes.color.array, phi0 = i / K * TAU, c = cAt(phi0), phi = phi0 + 0.55 * c + 2.4 * st.tw;
-        const w0 = Math.PI / K * (1.3 + 0.45 * c), curl = (0.5 + 0.5 * c) * 7 / K, T = 0.04 * P.thick, tipAz = phi + curl;
+        const w0 = Math.PI / K * (1.3 + 0.45 * c), curl = (0.5 + 0.5 * c) * 7 / K, T = 0.075 * P.thick, tipAz = phi + curl;
         const Lt = Math.max(lipOpen(c) - 0.05, bandAt(tipAz, -0.04 * st.press) + MARG + gapAt(tipAz) - 0.01);
         for (let b = 0; b <= NB; b++) { const b0 = b / NB * TAU, be = b0 - 0.38 * Math.sin(2 * b0), ub = Math.cos(be), vb = Math.sin(be);
-          for (let l = 0; l < NL; l++) { const gg = l / (NL - 1) * Math.PI / 2, lam = Math.sin(gg), kx = Math.pow(Math.cos(gg), 0.5), v = b * NL + l;
-            const az = phi + w0 * ub * (0.4 + 0.6 * kx) + curl * lam * lam, rr = lerp(RW - 0.006, Lt, lam);
-            const yc = 0.032 * ub * (1 - 0.5 * lam) - 0.07 * lam * lam * st.press + 0.015 * (1 - lam) + 0.03 * wbAt(az) * lam, thk = T * vb * (0.5 + 0.5 * kx) * (0.55 + 0.45 * (1 - lam));
-            put(Pp, v, az, Math.max(onHer(az, yc + Math.abs(thk), rr), onHer(az, yc - Math.abs(thk), rr)), yc + thk); tint(Cc, v, 0.72 + 0.28 * (0.5 + 0.5 * vb) * (1 - 0.4 * lam * (1 - kx)), 0.9); } } } } },
-  lobes: { name: 'Lobe ring', blurb: 'A collar of fat bulbs on its lip, the lip laid on her outline; the bulbs roll as it chews.',
-    make(P) { this.n = clamp(Math.round(P.pleats * 0.85), 6, 18); this.SA = 8; this.NROW = 29; this.NCOL = this.n * this.SA + 1; this.geos = [gridGeo(this.NCOL, this.NROW)]; },
+          put(Pp, b * (NL + 1), phi, RW - 0.004, 0.015); tint(Cc, b * (NL + 1), 0.72, 0.9);   // (its root: closed against the wall)
+          for (let l = 0; l < NL; l++) { const gg = l / (NL - 1) * Math.PI / 2, lam = Math.sin(gg), kx = Math.pow(Math.cos(gg), 0.5), v = b * (NL + 1) + l + 1;
+            const az = phi + w0 * ub * (0.4 + 0.6 * kx) + curl * lam * lam, rr = lerp(RW - 0.004, Lt, lam);
+            const yc = 0.04 * ub * (1 - 0.5 * lam) - 0.07 * lam * lam * st.press + 0.015 * (1 - lam) + 0.03 * wbAt(az) * lam, thk = T * vb * (0.55 + 0.45 * kx) * (0.6 + 0.4 * (1 - lam)) * Math.sqrt(Math.max(0, 1 - lam * lam * lam));
+            put(Pp, v, az, Math.min(RW - 0.004, Math.max(onHer(az, yc + Math.abs(thk), rr), onHer(az, yc - Math.abs(thk), rr))), yc + thk); tint(Cc, v, 0.72 + 0.28 * (0.5 + 0.5 * vb) * (1 - 0.4 * lam * (1 - kx)), 0.9); } } } } },
+  lobes: { name: 'Lobe ring', blurb: 'A muscle collar with fat bulbs on its lip that roll as it chews. It grips in bulbs, so it wraps only about two thirds of her at the throat (a variant).', banded: true,
+    span: (P) => HS * 0.8 * P.thick * 1.12,
+    make(P) { this.n = clamp(Math.round(P.pleats * 0.85), 6, 18); this.SA = 8; this.NROW = 29; this.NR = this.NROW + NBAND; this.NCOL = this.n * this.SA + 1; this.geos = [loopGeo(this.NCOL, this.NROW, NBAND)]; },
     fill(st, t, P) { const g = this.geos[0], Pp = g.attributes.position.array, Cc = g.attributes.color.array, n = this.n, NCOL = this.NCOL, NROW = this.NROW;
       const H = HS * 0.8 * P.thick, ph = t * 0.9, AL = 0.05 * P.thick * (1 + 0.45 * st.press), AF = 0.045 * P.thick, W = 0.62;
       for (let a = 0; a < NCOL; a++) { const az0 = a / (NCOL - 1) * TAU, L = lipAt(az0), u = a / (NCOL - 1) * n, du = u - Math.round(u), uf = u - 0.5, dF = uf - Math.round(uf), wy = 0.03 * wbAt(az0);
@@ -348,21 +365,23 @@ const DESIGNS = {
             const amp = sm(0, 0.3, q) * (1 - sm(0.85, 1, q)), qq = (dF / W) ** 2 + ((s - sc) / 0.3) ** 2; if (qq < 1) { const cc = amp * Math.pow(1 - qq, 0.75); if (AF * cc > D) D = AF * cc; cm = Math.max(cm, cc); } }
           const edge = sm(1, 0.8, Math.abs(s)); COLY[k] = s * H + 0.4 * D * Math.sign(s) * edge + wy * (1 - Math.abs(s)); COLW[k] = rimIn(s); COLR[k] = RW - (RW - (L + 0.035)) * COLW[k] - D * edge; COLM[k] = Math.max(cm, 1 - edge); COLA[k] = az0 + 0.6 * st.tw * (1 - Math.abs(s)); }
         fitCol(COLA, COLR, COLY, COLW, NROW);
-        for (let k = 0; k < NROW; k++) { const v = a * NROW + k; put(Pp, v, COLA[k], COLR[k], COLY[k]); tint(Cc, v, 0.5 + 0.5 * Math.pow(COLM[k], 0.6), 0.88); } } } },
-  two: { name: 'Two-stage ring + lining', blurb: 'A thick muscle ring that closes to her outline, plus an inner lining that draws in round her above and below it and clings.',
-    make(P) { this.NCOL = 121; this.NROW = 19; this.NM = 39; this.geos = [gridGeo(this.NCOL, this.NROW), gridGeo(this.NCOL, this.NM)]; },
-    fill(st, t, P) { const H = 0.11 * P.thick, NP = Math.round(P.pleats * 1.6);
-      { const g = this.geos[0], Pp = g.attributes.position.array, Cc = g.attributes.color.array;   // the muscle ring: rides 2.4 cm outside her (the lining between)
-        for (let a = 0; a < this.NCOL; a++) { const az0 = a / (this.NCOL - 1) * TAU, L = lipAt(az0), wy = 0.03 * wbAt(az0);
-          for (let k = 0; k < this.NROW; k++) { const s = 1 - 2 * k / (this.NROW - 1); COLY[k] = s * H + wy * (1 - Math.abs(s)); COLW[k] = rimIn(s); COLR[k] = RW - (RW - L) * COLW[k]; }
-          let d = 0; for (let k = 0; k < this.NROW; k++) { if (COLW[k] < 0.3) continue; const b = bandAt(az0, COLY[k]); if (b > 0) d = Math.max(d, (b + 0.024 + gapAt(az0) - COLR[k]) / COLW[k]); }
-          for (let k = 0; k < this.NROW; k++) { const s = 1 - 2 * k / (this.NROW - 1), v = a * this.NROW + k; const azm = az0 + 0.5 * st.tw * (1 - Math.abs(s)), bm = bandAt(azm, COLY[k]), rm = Math.min(RW - 0.004, COLR[k] + d * COLW[k]); put(Pp, v, azm, bm > 0 ? Math.min(RW - 0.004, smax(rm, bm + 0.024 + gapAt(azm), SOFT)) : rm, COLY[k]); tint(Cc, v, 0.78, 0.88); } } }
-      { const g = this.geos[1], Pp = g.attributes.position.array, Cc = g.attributes.color.array, NM = this.NM, YM = 0.28;   // the lining: wall to wall, drawn onto her round the ring
-        for (let a = 0; a < this.NCOL; a++) { const az0 = a / (this.NCOL - 1) * TAU, c = cAt(az0), L = lipOpen(c), gat = clamp(1 - L / R0, 0, 1), sg = 0.05 + 0.13 * ease(clamp(c, 0, 1));
-          for (let k = 0; k < NM; k++) { const s = 1 - 2 * k / (NM - 1), y = s * YM, v = a * NM + k, env = Math.exp(-((y / sg) ** 2)) * sm(1, 0.75, Math.abs(s)), az = az0 + 0.7 * st.tw * env;
-            const wr = Math.cos(NP * az0 + 3 * y) * gat * env * (1 - env) * 0.03, r0 = lerp(RW - 0.003, L + 0.01, env) + wr;
-            const bl = bandAt(az, y); put(Pp, v, az, Math.min(RW - 0.003, bl > 0 ? smax(r0, bl + 0.005 + gapAt(az), SOFT) : r0), y); tint(Cc, v, 0.84 + 0.16 * Math.cos(NP * az0 + 3 * y), 0.86); } } } } },   // (the lining: 5 mm off her, it reaches 28 cm up and down her, between the band's rows)
+        for (let k = 0; k < NROW; k++) { const v = a * this.NR + k; put(Pp, v, COLA[k], COLR[k], COLY[k]); tint(Cc, v, 0.5 + 0.5 * Math.pow(COLM[k], 0.6), 0.88); }
+        bandRows(Pp, Cc, a * this.NR, NROW, az0, COLY[0], COLY[NROW - 1], P.thick); } } },
+  two: { name: 'Two-stage ring + lining', blurb: 'One tall muscle sleeve: its thick core clamps round her first, then its lining draws in round her above and below the core and clings.', banded: true,
+    span: (P) => 0.28 * (0.75 + 0.25 * P.thick),
+    make(P) { this.NCOL = 121; this.NROW = 41; this.NR = this.NROW + NBAND; this.geos = [loopGeo(this.NCOL, this.NROW, NBAND)]; },
+    fill(st, t, P) { const g = this.geos[0], Pp = g.attributes.position.array, Cc = g.attributes.color.array, H = 0.11 * P.thick, NP = Math.round(P.pleats * 1.6), YM = this.span(P), NROW = this.NROW;
+      for (let a = 0; a < this.NCOL; a++) { const az0 = a / (this.NCOL - 1) * TAU, c = cAt(az0), L = lipOpen(c), gat = clamp(1 - L / R0, 0, 1), c2 = clamp((c - 0.35) / 0.65, 0, 1), sg = 0.05 + 0.15 * ease(c2), wy = 0.03 * wbAt(az0);
+        // stage 1, the core: a purse-like profile that stops 2.4 cm off her
+        let d = 0; for (let k = 0; k < NROW; k++) { const s = 1 - 2 * k / (NROW - 1), y = s * YM; COLY[k] = y + wy * Math.max(0, 1 - Math.abs(y) / H); const q = Math.abs(y) < H ? rimIn(y / H) : 0; COLW[k] = q; COLR[k] = RW - (RW - L) * q;
+          if (q >= 0.3) { const b = bandAt(az0, COLY[k]); if (b > 0) d = Math.max(d, (b + 0.024 + gapAt(az0) - COLR[k]) / q); } }
+        for (let k = 0; k < NROW; k++) { const s = 1 - 2 * k / (NROW - 1), y = COLY[k], v = a * this.NR + k, env = Math.exp(-((y / sg) ** 2)) * sm(1, 0.75, Math.abs(s)), az = az0 + 0.5 * st.tw * Math.max(COLW[k], env);
+          const core = Math.min(RW - 0.004, COLR[k] + d * COLW[k]), wr = Math.cos(NP * az0 + 3 * y) * gat * env * (1 - env) * 0.03, lin = lerp(RW - 0.004, L + 0.01, env * c2) + wr;   // stage 2, the lining
+          const r0 = Math.min(core, lin), bl = bandAt(az, y); put(Pp, v, az, Math.min(RW - 0.004, bl > 0 ? smax(r0, bl + 0.005 + gapAt(az), SOFT) : r0), y);
+          tint(Cc, v, lerp(0.95 + 0.05 * Math.cos(NP * az0 + 3 * y), 0.62, COLW[k]), lerp(0.8, 0.9, COLW[k])); }
+        bandRows(Pp, Cc, a * this.NR, NROW, az0, COLY[0], COLY[NROW - 1], P.thick); } } },
   collar: { name: 'Rolling throat collar (new)', blurb: 'A thick ring of muscle like a donut: it closes onto her and rolls along her as she is drawn through it.',
+    span: () => 0,
     make(P) { this.NCOL = 97; this.NR = 29; this.geos = [gridGeo(this.NCOL, this.NR)]; },
     fill(st, t, P) { const g = this.geos[0], Pp = g.attributes.position.array, Cc = g.attributes.color.array, NCOL = this.NCOL, NR = this.NR, rm0 = 0.075 * P.thick;
       const roll = -(st.off - 0.25) / rm0, NP = Math.round(P.pleats);
@@ -375,13 +394,23 @@ const DESIGNS = {
           const r = Math.min(RW - 0.004, onHer(az, y, Rc - rm * Math.cos(th)));
           put(Pp, v, az, r, y); tint(Cc, v, 0.66 + 0.34 * (0.5 + 0.5 * Math.cos(5 * (th + roll))), 0.9); } } } },
 };
+/* the cut: each solid's inside at the section plane is filled by counting its faces in the stencil (back +1, front -1 along each ray), then a
+   flesh-coloured plane at the cut is drawn where the count is not 0 (three.js' clipping-stencil method) */
+const stMat = (side, op) => new THREE.MeshBasicMaterial({ side, colorWrite: false, depthWrite: false, depthTest: false, stencilWrite: true, stencilFunc: THREE.AlwaysStencilFunc, stencilFail: op, stencilZFail: op, stencilZPass: op, clippingPlanes: [clipPlane] });
+const ST_BACK = stMat(THREE.BackSide, THREE.IncrementWrapStencilOp), ST_FRONT = stMat(THREE.FrontSide, THREE.DecrementWrapStencilOp);
+function stencilPair(geo, parent, list) { const a = new THREE.Mesh(geo, ST_BACK), b = new THREE.Mesh(geo, ST_FRONT); a.renderOrder = b.renderOrder = 5; a.visible = b.visible = CUT; parent.add(a, b); list.push(a, b); return [a, b]; }
+const annulus = (h) => new THREE.LatheGeometry([new THREE.Vector2(RW + 0.002, -h / 2), new THREE.Vector2(RW + 0.05, -h / 2), new THREE.Vector2(RW + 0.05, h / 2), new THREE.Vector2(RW + 0.002, h / 2), new THREE.Vector2(RW + 0.002, -h / 2)], 72);
 const SPH = (() => {
-  const scene = mkScene(), rimMat = mat({ color: 0x8e3c3a, roughness: 0.42, side: THREE.DoubleSide, vertexColors: true }), linMat = mat({ color: 0xc7706a, roughness: 0.3, side: THREE.DoubleSide, vertexColors: true });
+  const scene = mkScene(), rimMat = mat({ color: 0x8e3c3a, roughness: 0.42, side: THREE.DoubleSide, vertexColors: true });
+  const bandMat = mat({ color: 0x7a2c2c, roughness: 0.55, side: THREE.DoubleSide, vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false });
   const tubeMat = mat({ color: 0x5a2224, roughness: 0.6, side: THREE.BackSide, transparent: true, opacity: 0.5, depthWrite: false });
-  const tubeU = new THREE.Mesh(new THREE.CylinderGeometry(RW + 0.002, RW + 0.002, 1.5, 72, 1, true), tubeMat), tubeD = tubeU.clone(), tubeAll = new THREE.Mesh(new THREE.CylinderGeometry(RW + 0.002, RW + 0.002, 3.4, 72, 1, true), tubeMat);
-  scene.add(tubeU, tubeD, tubeAll); addHer(scene);
-  return { scene, rimMat, linMat, tubeU, tubeD, tubeAll, meshes: [], design: null, sig: '' };
+  const st = [], tube = (h) => { const G = new THREE.Group(); G.add(new THREE.Mesh(new THREE.CylinderGeometry(RW + 0.002, RW + 0.002, h, 72, 1, true), tubeMat)); stencilPair(annulus(h), G, st); scene.add(G); return G; };
+  const tubeU = tube(1.5), tubeD = tube(1.5), tubeAll = tube(3.4);
+  const cap = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 4.4), new THREE.MeshStandardMaterial({ color: 0x6e2426, roughness: 0.75, stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.ReplaceStencilOp, stencilZFail: THREE.ReplaceStencilOp, stencilZPass: THREE.ReplaceStencilOp }));
+  cap.renderOrder = 6; cap.visible = false; scene.add(cap); addHer(scene);
+  return { scene, rimMat, bandMat, tubeU, tubeD, tubeAll, cap, st, stDesign: [], meshes: [], design: null, sig: '' };
 })();
+TABS_CUT_HOOKS.push((on) => { SPH.cap.visible = on; for (const m of SPH.st.concat(SPH.stDesign)) m.visible = on; SPH.bandMat.transparent = !on; SPH.bandMat.opacity = on ? 1 : 0.55; SPH.bandMat.depthWrite = on; SPH.bandMat.needsUpdate = true; });
 
 /* =============================== tab 2: the gullet =============================== */
 const GR = 0.27, GY0 = -2.6, GY1 = 2.6, GNR = 131, GNA = 48, GDY = (GY1 - GY0) / (GNR - 1);
@@ -511,10 +540,11 @@ const RD = { lines: [] };   // the readout
 let DIRTY = true, PLAN_SIG = '';
 function planIfNeeded() { const sig = UI.tab + JSON.stringify(TABS[UI.tab].P) + JSON.stringify(CH[UI.tab]) + TAIL_ON; if (sig === PLAN_SIG) return; PLAN_SIG = sig;
   if (UI.tab === 'sph') { SPL = sphPlan(SP, CH.sph.ring); GRIP_GAP = SP.gap / 1000; const dsig = CH.sph.type + (CH.sph.type === 'iris' || CH.sph.type === 'lobes' ? Math.round(SP.pleats) : '');
-    if (dsig !== SPH.sig) { SPH.sig = dsig; for (const m of SPH.meshes) { SPH.scene.remove(m); m.geometry.dispose(); } const D = DESIGNS[CH.sph.type]; D.make(SP); SPH.design = D;
-      SPH.meshes = D.geos.map((g, i) => { const m = new THREE.Mesh(g, CH.sph.type === 'two' && i === 1 ? SPH.linMat : SPH.rimMat); SPH.scene.add(m); return m; }); }
-    const col = CH.sph.type === 'collar'; SPH.tubeAll.visible = col; SPH.tubeU.visible = SPH.tubeD.visible = !col;
-    const h = HS * SP.thick * 0.8; SPH.tubeU.position.y = h + 0.75; SPH.tubeD.position.y = -h - 0.75; }
+    if (dsig !== SPH.sig) { SPH.sig = dsig; for (const m of SPH.meshes.concat(SPH.stDesign)) SPH.scene.remove(m); for (const m of SPH.meshes) m.geometry.dispose(); SPH.stDesign = [];
+      const D = DESIGNS[CH.sph.type]; D.make(SP); SPH.design = D;
+      SPH.meshes = D.geos.map((g) => { const m = new THREE.Mesh(g, D.banded ? [SPH.rimMat, SPH.bandMat] : SPH.rimMat); SPH.scene.add(m); stencilPair(g, SPH.scene, SPH.stDesign); return m; }); }
+    const span = SPH.design.span(SP), cont = span === 0; SPH.tubeAll.visible = cont; SPH.tubeU.visible = SPH.tubeD.visible = !cont;
+    SPH.tubeU.position.y = span + 0.75; SPH.tubeD.position.y = -span - 0.75; }
   else if (UI.tab === 'gul') { gulPlan(GP, CH.gul.wave); if (!CUT) GUL.wIn.opacity = gulOpacity(); }
   else stoPlan(TP);
   const L = TABS[UI.tab].loop(); tIn.max = L.toFixed(2); if (UI.t > L) UI.t = UI.t % L; }
@@ -676,12 +706,19 @@ const $ = (id) => document.getElementById(id), tIn = $('t');
 function buildPanel() { const T = TABS[UI.tab]; $('ptitle').textContent = T.title + ' settings'; $('pnote').textContent = T.note;
   const ch = $('choices'); ch.innerHTML = ''; for (const c of T.choices) { const d = document.createElement('div'); d.className = 'choice'; d.innerHTML = `<label>${c.label}</label>`;
     const s = document.createElement('select'); s.dataset.key = c.key; for (const [v, l] of c.opts) { const o = document.createElement('option'); o.value = v; o.textContent = l; s.appendChild(o); } s.value = CH[UI.tab][c.key];
-    s.onchange = () => { CH[UI.tab][c.key] = s.value; refreshAll(); }; d.appendChild(s); ch.appendChild(d); }
+    s.onchange = () => { CH[UI.tab][c.key] = s.value; refreshAll(); showDesc(); }; d.appendChild(s); ch.appendChild(d); }
   const sl = $('sliders'); sl.innerHTML = ''; for (const [k, name, lo, hi, step, hint] of T.sliders) { const d = document.createElement('div'); d.className = 'sl';
     d.innerHTML = `<div class="top"><span class="nm">${name}</span><span class="val" id="v_${k}"></span></div><input type="range" min="${lo}" max="${hi}" step="${step}" id="s_${k}" aria-label="${name}"><div class="hint">${hint}</div>`; sl.appendChild(d);
     const inp = d.querySelector('input'); inp.value = T.P[k]; inp.oninput = () => { T.P[k] = +inp.value; showVal(k); refreshAll(); }; }
   for (const s of T.sliders) showVal(s[0]);
+  showDesc();
   document.querySelectorAll('#views button[data-v]').forEach((b) => { const V = T.views[b.dataset.v]; b.textContent = (V && V.label) || { side: 'Side', below: 'From below', end: 'Down the tube', section: 'Cross-section' }[b.dataset.v]; }); }
+const WAVE_DESC = { rolling: 'Rings of muscle roll along the tube one after another, about 1.5 s apart, each one squeezing her as it passes over her (the film\u2019s).',
+  single: 'One ring at a time rolls the length of her, then a pause before the next.', long: 'A long, slow band of squeeze creeps over her: a drawn-out crush rather than a pulse.',
+  gulps: 'The tube clamps in short pulses at fixed spots that step down her body, each gulp shoving her along.' };
+const RING_DESC = { throat: 'Throat: it closes under her chest; her arms stay free above it.', cardia: 'Stomach entrance: it closes round her waist with her legs through, chews three times, then drops her.' };
+function showDesc() { const el = $('cdesc'); if (!el) return;
+  el.textContent = UI.tab === 'sph' ? DESIGNS[CH.sph.type].blurb + ' ' + RING_DESC[CH.sph.ring] : UI.tab === 'gul' ? WAVE_DESC[CH.gul.wave] : 'Rolling churn waves run from end to end of the chamber while the acid rises; the wall turns her as each wave passes.'; }
 function showVal(k) { const T = TABS[UI.tab], s = T.sliders.find((x) => x[0] === k), v = T.P[k]; $('v_' + k).textContent = s[4] >= 1 ? String(Math.round(v)) : (+v).toFixed(s[4] < 0.01 ? 3 : 2); }
 function refreshAll() { planIfNeeded(); update(UI.t); }
 function setTab(tab) { UI.tab = tab; document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab)); buildPanel(); PLAN_SIG = ''; planIfNeeded();

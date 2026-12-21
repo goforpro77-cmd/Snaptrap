@@ -2073,6 +2073,10 @@ value, all tabs, `gutlab1 | tail=1 | sph: type=purse ...`) and "Apply pasted lin
   bearing (thin limbs between samples). Walls are laid on it with a soft max. Her squash is one factor per height, about the tube axis.
 - Readouts: gap to her (median of the nearest wall per bearing, at the ring), how much of her it wraps (share within 20 mm), shake
   (per-vertex reversal of acceleration between consecutive frames, sqrt(max(0, -a1.a2)), p95 in mm/frame: low < 0.4, high > 1.5).
+- Rings are closed solids (lab18b, the lead's notes): per column the inner profile runs back up along the wall as a slight outward
+  muscle bulge (`loopGeo`, `bandRows`), iris petals have closed roots, the two-stage is one sleeve (core first, lining after); the cut is
+  filled by three.js' clipping-stencil method (back faces +1, front -1, a flesh plane where the count is not 0), tube walls included.
+  A one-line description of each type / wave sits under the pickers.
 - `node tools/lab/gut_lab_run.js [--shots DIR] [--sheet PNG] [--nosliders] [--nobench]`: errors, external requests, every tab x view,
   every slider/choice changes the picture, frame cost, the whole loop at 60 Hz (shake and the deepest the wall goes into her, film and
   harsh settings), and the preview sheet docs/img/r18/gut_lab_preview.png.
