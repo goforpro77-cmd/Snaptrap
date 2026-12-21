@@ -256,6 +256,8 @@ function makeAU(opt = {}) {
     spew: (t, g = 1) => { g = Math.min(1.2, g); noise(t, { f: 260, q: 2.5, a: 0.03, d: 0.35, g: 0.55 * g, sweep: 90 }); tone(t, { f: 70, f1: 38, type: "triangle", a: 0.02, d: 0.3, g: 0.4 * g });
       noise(t + 0.08, { f: 900, q: 1.1, a: 0.06, d: 1.1, g: 0.3 * g, sweep: 260 }); for (let i = 0; i < 5; i++) noise(t + 0.12 + i * 0.13 + hash(i, 181) * 0.06, { f: 500 + hash(i, 182) * 600, q: 9, a: 0.01, d: 0.1, g: 0.14 * g, sweep: 140 }); },
     hiss: (t, g = 0.6) => { noise(t, { f: 4200, q: 0.6, type: "highpass", a: 0.08, d: 1.3, g: 0.12 * g }); for (let i = 0; i < 7; i++) noise(t + 0.05 + i * 0.12 + hash(i, 183) * 0.08, { f: 2200 + hash(i, 184) * 2600, q: 12, a: 0.004, d: 0.035, g: 0.06 * g }); },
+    squelch: (t, g = 0.7) => { noise(t, { f: 320, q: 4, a: 0.02, d: 0.28, g: 0.4 * g, sweep: -120 }); noise(t + 0.05, { f: 1100, q: 6, a: 0.01, d: 0.14, g: 0.16 * g, sweep: 400 });
+      for (let i = 0; i < 3; i++) noise(t + 0.12 + i * 0.09 + hash(i, 185) * 0.04, { f: 700 + hash(i, 186) * 500, q: 10, a: 0.005, d: 0.06, g: 0.1 * g, sweep: 200 }); },   // a wet mouth parting, strings snapping
     squirt: (t, g = 0.5) => { noise(t, { f: 1700, q: 3, a: 0.004, d: 0.16, g: 0.32 * g, sweep: 900 }); noise(t + 0.05, { f: 600, q: 5, a: 0.01, d: 0.22, g: 0.2 * g, sweep: 200 }); },
     // --- the stomach fight ---
     crush: (t, g = 0.5) => { tone(t, { f: 74, f1: 30, type: "triangle", a: 0.07, d: 0.6, g: 0.75 * g, dist: 2 }); noise(t, { f: 900, q: 3, a: 0.06, d: 0.3, g: 0.5 * g, sweep: 160 });     // a squeeze from the top down: the pitch falls with it

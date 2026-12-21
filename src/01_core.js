@@ -64,7 +64,7 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       // round 18 ("acid18", SPRAY_ON): a tenth anchor C_SPRAY (2.45 classic s after the stab: the bones bark is over) splits stab>clench; the
       // stretch after it (spray>clench, 0.35 classic s) is held SPRAY_X s longer: a spewer uncoils over her and gushes the first acid on her.
       // Every scene time before T_SPRAY is unchanged; every one from T_CLENCH on is SPRAY_X later. Off: the table is v40.2's exactly
-      SPRAY_X = SPRAY_ON ? 3.0 : 0, C_SPRAY = C_STAB + 2.45,
+      SPRAY_X = SPRAY_ON ? 5.0 : 0, C_SPRAY = C_STAB + 2.45,
       //                 splash>pound  pound>stab  stab>clench  clench>flood  flood>rise  rise>sub  sub>still  still>black
       PACE_PK0 = STO_PACE ? [1, 1.5, 1.2857142857142858, 2.1666666666666665, 2.2857142857142856, 1.6666666666666667, (0.2 * 1.6666666666666667 + 2.5) / 0.2, 1.4] : [1, 1, 1, 1, 1, 1, 1, 1],
       PACE_PK = SPRAY_ON ? [PACE_PK0[0], PACE_PK0[1], PACE_PK0[2], ((C_CLENCH - C_SPRAY) * PACE_PK0[2] + SPRAY_X) / (C_CLENCH - C_SPRAY), ...PACE_PK0.slice(3)] : PACE_PK0,
