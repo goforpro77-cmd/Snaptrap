@@ -2108,11 +2108,22 @@ value, all tabs, `gutlab1 | tail=1 | sph: type=purse ...`) and "Apply pasted lin
     - Stomach "Slow kneading": travelling lumps.
     - Stomach "Full-chamber clench": the whole wall closing on her at once.
     - Stomach "Tumble drum": the chamber rolls her in whole turns in the rising acid.
-  - "Acid sprayers" (gullet and stomach):
-    - Fleshy nozzle stalks on the wall swivel toward her, pulse and spray arcs of murky olive-brown fluid.
-    - The streams are connected Bezier tubes and sheets, never particles. They land as wet trails that run down her and the wall (vertex tint, environmental only, no damage), plus ambient drips.
-    - Sliders: count, strength, rate (whole pulses per loop, so the scrubber works) and aim.
-    - In the gullet the sprayed stretch is a water slide: she slides faster through it (warp tied to spray strength x slipperiness).
+  - "Acid sprayers" (gullet and stomach), redone after the user's direction (tentacles, mouths, nozzles, nodules, nothing symmetrical):
+    - Kinds:
+      - Nozzle: a fleshy stalk with a puckered tip that swivels toward her and sprays arcs.
+      - Nodule: a fat, low lump with a pore that spits short.
+      - Tentacle: a long, writhing feeler whose tip drools ropy strands every cycle and spits an arc on some cycles.
+      - Mouth: a thick stalk with a lopsided, pursed, toothless lip. A slow swell climbs the stalk, then it gushes a thick stream that fans as it lands.
+    - The stomach has 4 tentacles, 2 or 3 mouths, and "Sprayer count" nozzles and nodules. The gullet has nozzles and nodules only (the water slide).
+    - Layout and tempo are seeded and uneven (`sprLayout`): clustered placement, random sizes, per-emitter rates, one lazy emitter and one over-eager one. Every emitter fires a whole number of times per loop, so the loop is seamless and the scrubber works.
+    - Aiming (`aimPoint`) picks her head, shoulders and arms, her upper back (only when it faces the emitter) or her shins. It never picks her chest, hips or groin.
+    - Wet patches are masked off her chest, belly, hips, thighs and tail root (`WET_OFF`). Fluids stay environmental: no damage and no marks there.
+    - Streams, drool ropes and sheets are connected tubes, never particles. A rope stretches down until it lands on her or the floor, beaded at its end, and thins away rather than breaking off.
+    - Wet trails run down the wall and her, with ambient drips on the walls. Thin steam ribbons curl up off the acid.
+    - Stomach "coat (how slick she is)" readout: pulses that have landed so far this loop add to it, so it builds before the pool covers her. Her material gets a uniform wet olive sheen from it (lower roughness, tint).
+    - In the gullet, the sprayed stretch is a water slide: she slides faster through it (the warp is tied to spray strength x slipperiness).
+    - Sliders: count, strength, rate and aim.
+    - Fixed: the stomach's "acid over her" used the wrong sign for height (local +x is up).
   - Flesh: one `MeshPhysicalMaterial` (clearcoat wet sheen, warm emissive, a grazing-light warmth patch) on every wall, with darker folds.
   - Sound ("Sound: off" in the header): WebAudio only, off until pressed. A low rumble follows how hard the wall works, with a soft wet squelch at clench onsets and a hiss while sprayers run.
   - "Compare" splits the view: the left half shows the current type and the right half the one picked under "Compare with".

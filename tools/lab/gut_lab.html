@@ -167,7 +167,7 @@ function reachLimit(idx, root, reach) { if (!reach) return; let rho = 0; for (co
   const w = 0.06, a = reach - w; if (rho <= a) return; const rr = a + w * (1 - Math.exp(-(rho - a) / w)), r0 = Math.hypot(root[0], root[2]), k = clamp((rr - r0) / Math.max(1e-6, rho - r0), 0, 1);
   for (const i of idx) for (const P of [PA[i], PB[i]]) { P[0] = root[0] + (P[0] - root[0]) * k; P[2] = root[2] + (P[2] - root[2]) * k; } }
 /* place her in the tube's frame: p' = R (p - pivot) + T  (R row-major 3x3) */
-function placeBody(R, pivot, T) {
+function placeBody(R, pivot, T) { PLACE_R = R;
   for (let i = 0; i < NC; i++) for (const [P, A] of [[PA[i], CA], [PB[i], CB]]) { const x = P[0] - pivot[0], y = P[1] - pivot[1], z = P[2] - pivot[2];
     A[i * 3] = R[0] * x + R[1] * y + R[2] * z + T[0]; A[i * 3 + 1] = R[3] * x + R[4] * y + R[5] * z + T[1]; A[i * 3 + 2] = R[6] * x + R[7] * y + R[8] * z + T[2]; } }
 const rotYm = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 1, 0, -s, 0, c]; };
@@ -282,7 +282,7 @@ const flesh = (o) => { const m = new THREE.MeshPhysicalMaterial(Object.assign({ 
     'float fr = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2); outgoingLight += vec3(0.30, 0.045, 0.035) * fr * (0.35 + diffuseColor.rgb);\n#include <output_fragment>'); }; return m; };
 const herMat = () => mat({ color: 0x8b8f96, roughness: 0.62, side: THREE.FrontSide, vertexColors: true });
 const herInMat = () => { const m = new THREE.MeshBasicMaterial({ color: 0x55585e, side: THREE.BackSide, clippingPlanes: [] }); MATS.push(m); return m; };
-function addHer(parent) { parent.add(new THREE.Mesh(bodyGeo, herMat()), new THREE.Mesh(bodyGeo, herInMat())); }
+function addHer(parent) { const m = herMat(); parent.add(new THREE.Mesh(bodyGeo, m), new THREE.Mesh(bodyGeo, herInMat())); return m; }
 let CUT = false; const TABS_CUT_HOOKS = [];
 function setCut(on) { CUT = on; for (const m of MATS) { m.clippingPlanes = on ? [clipPlane] : []; m.needsUpdate = true; } for (const k in TABS) TABS[k].onCut && TABS[k].onCut(on); for (const f of TABS_CUT_HOOKS) f(on); if (typeof LAST !== 'undefined' && LAST) update(UI.t); }
 
@@ -542,7 +542,7 @@ const STO = (() => {
   const wIn = flesh({ color: 0x92383a, roughness: 0.42, side: THREE.DoubleSide, vertexColors: true, transparent: true, opacity: 0.4, depthWrite: false });
   const wOut = flesh({ color: 0x5a1f22, roughness: 0.7, side: THREE.DoubleSide, vertexColors: true });
   const W = makeWall(SNR, SNA2, wIn, wOut); for (let k = 0; k < SNR; k++) { W.Y[k] = LS - k * SDY; W.TH[k] = 0.07; }
-  grp.add(W.mIn, W.mOut, W.mCut); W.mOut.visible = W.mCut.visible = false; addHer(grp);
+  grp.add(W.mIn, W.mOut, W.mCut); W.mOut.visible = W.mCut.visible = false; const herM = addHer(grp);
   // the acid: a closed volume per station (the wall below the level, and the flat surface), with end caps
   const NPA = 40, NARC = 28, acid = new THREE.BufferGeometry(), nv = SNR * NPA + 2, idx = [];
   acid.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); acid.setAttribute('color', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
@@ -556,72 +556,143 @@ const STO = (() => {
     sh.vertexShader = 'uniform float uLevel;\nvarying float vDep;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDep = uLevel - position.x;');
     sh.fragmentShader = 'varying float vDep;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n float dk = smoothstep(0.0, 0.15, vDep); diffuseColor.a *= mix(0.62, 0.97, dk); diffuseColor.rgb *= mix(1.0, 0.38, smoothstep(0.0, 0.22, vDep));'); };
   const aMesh = new THREE.Mesh(acid, aMat); aMesh.renderOrder = 2; W.mIn.renderOrder = 1; grp.add(aMesh);
-  return { scene, grp, W, wIn, acid, NPA, NARC, uLevel };
+  return { scene, grp, W, wIn, acid, NPA, NARC, uLevel, herM };
 })();
 
-/* =============================== acid sprayers, drips and wet sheets (gullet and stomach) =============================== */
-/* fleshy stalks grow from the wall, swivel toward her, swell and spray arcs of murky acid onto her. The streams are connected tubes (no
-   particles): each shoots out from the nozzle, arcs under gravity (world down is local -x) and lands; where it lands a wet sheet runs down
-   her or the wall. Everything is a function of t (each stalk fires a whole number of times per loop, so the loop is seamless). */
-const SPR_MAX = 10, SPR_NI = 12, SPR_NJ = 10, STR_NS = 22, STR_NR = 8;
+/* =============================== acid sprayers, drools, spews and wet sheets (gullet and stomach) =============================== */
+/* emitters grow from the wall and put murky olive-brown acid on her: no particles anywhere, only connected tubes, ropes and sheets.
+   Kinds: nozzle (a fleshy stalk with a puckered tip that swivels toward her and sprays arcs), nodule (a fat low lump with a pore that spits
+   short), tentacle (a long writhing feeler whose tip drools ropy strands and now and then spits an arc), mouth (a thick stalk with a lipped,
+   toothless pucker: a slow swell climbs it, then it gushes onto her). Deliberately uneven: seeded clusters, sizes and tempos, one lazy and
+   one over-eager. Anything that aims at her picks a point on her head, shoulders, upper back, arms or shins, never her chest, hips or groin.
+   Everything is a function of t: each emitter fires a whole number of times per loop, so the loop is seamless and the scrubber works. */
+const SPR_MAX = 18, SPR_NI = 16, SPR_NJ = 10, STR_NS = 22, STR_NR = 8, STEAM_N = 9, STEAM_NR = 14;
+let PLACE_R = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 function multiGrid(count, nc, nr) { const g = new THREE.BufferGeometry(), n = count * nc * nr, idx = [];
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
   for (let m = 0; m < count; m++) { const o = m * nc * nr; for (let a = 0; a < nc - 1; a++) for (let k = 0; k < nr - 1; k++) { const q = o + a * nr + k, r = q + nr; idx.push(q, r, q + 1, q + 1, r, r + 1); } }
-  g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 8); g.userData.per = (nc - 1) * (nr - 1) * 6; return g; }
-function makeSprayers(parent) {
+  g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 8); g.userData.per = (nc - 1) * (nr - 1) * 6; g.userData.nv = nc * nr; return g; }
+function makeSprayers(parent, steam) {
   const stalkMat = flesh({ color: 0xc07068, roughness: 0.26, side: THREE.DoubleSide, vertexColors: true });
-  const streamMat = mat({ color: 0x3f3416, emissive: 0x080602, roughness: 0.12, side: THREE.DoubleSide, vertexColors: true, transparent: true, opacity: 0.88, depthWrite: false });
-  const stalks = new THREE.Mesh(multiGrid(SPR_MAX, SPR_NJ + 1, SPR_NI + 1), stalkMat), streams = new THREE.Mesh(multiGrid(SPR_MAX, STR_NR + 1, STR_NS + 1), streamMat);
+  const streamMat = mat({ color: 0x3f3416, emissive: 0x080602, roughness: 0.1, side: THREE.DoubleSide, vertexColors: true, transparent: true, opacity: 0.88, depthWrite: false });
+  const stalks = new THREE.Mesh(multiGrid(SPR_MAX, SPR_NJ + 1, SPR_NI + 1), stalkMat), streams = new THREE.Mesh(multiGrid(SPR_MAX * 2, STR_NR + 1, STR_NS + 1), streamMat);
   streams.renderOrder = 3; parent.add(stalks, streams); stalks.visible = streams.visible = false;
-  return { stalks, streams, her: [], wall: [], level: 0 }; }
+  let steamM = null; if (steam) { steamM = new THREE.Mesh(multiGrid(STEAM_N, 3, STEAM_NR), new THREE.MeshBasicMaterial({ color: 0x8a8a70, vertexColors: true, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
+    steamM.renderOrder = 4; parent.add(steamM); }
+  return { stalks, streams, steam: steamM, her: [], wall: [], coat: 0 }; }
 const v3 = (x, y, z) => [x, y, z], vadd = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], vlen = (a) => Math.hypot(a[0], a[1], a[2]);
 const vnorm = (a) => { const l = vlen(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, vdot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const vcross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 /* the wall's inner radius at (y, az) from a wall grid (rows from Y[0] down in steps dy) */
 function wallR(W, y, az, y0, dy) { const na = W.na, u = clamp((y0 - y) / dy, 0, W.nr - 1.001), k = Math.floor(u), f = u - k, ua = (((az / TAU) % 1) + 1) % 1 * na, a0 = Math.floor(ua) % na, a1 = (a0 + 1) % na, fa = ua - Math.floor(ua);
   const r0 = lerp(W.R[k * na + a0], W.R[k * na + a1], fa), r1 = lerp(W.R[(k + 1) * na + a0], W.R[(k + 1) * na + a1], fa); return lerp(r0, r1, f); }
-/* per stalk: its spray cycle at t (ph 0..1), whole cycles per loop */
-const sprPhase = (t, P, j, L) => { const n = Math.max(1, Math.round(P.sprayRate * L)); return (((t * n / L + hash(j, 21)) % 1) + 1) % 1; };
-function sprayUpdate(S, t, P, W, cfg) { const on = cfg.on; S.stalks.visible = S.streams.visible = on; S.her.length = 0; S.wall.length = 0; if (!on) return 0;
-  const N = Math.round(P.sprayN), L = cfg.loop, up = [1, 0, 0], str = P.sprayStr, aim = P.sprayAim;
+/* the layout: seeded, clustered, uneven. cfg: seed, yA..yB (the stretch), az0, az1 (bearing band, either side of the top), tent, mouths */
+function sprLayout(cfg, P) { const out = [], s = cfg.seed, N = Math.round(P.sprayN), L = cfg.loop;
+  const CL = [0, 1, 2].map((c) => ({ y: lerp(cfg.yA, cfg.yB, 0.1 + 0.8 * hash(c, s + 1)), az: (hash(c, s + 2) < 0.45 ? -1 : 1) * (cfg.az0 + cfg.az1 * hash(c, s + 3)) }));
+  const tempo = (j, base) => { const m = j === cfg.eager ? 2.4 : j === cfg.lazy ? 0.35 : base * (0.6 + 0.8 * hash(j, s + 8)); return Math.max(1, Math.round(P.sprayRate * L * m)); };
+  let j = 0;
+  for (let k = 0; k < (cfg.tent || 0); k++, j++) out.push({ kind: 'tent', j, y: lerp(cfg.yA, cfg.yB, (k + 0.2 + 0.6 * hash(k, s + 11)) / cfg.tent), az: (hash(k, s + 12) < 0.5 ? -1 : 1) * (0.25 + 1.0 * hash(k, s + 13)), sz: 0.75 + 0.5 * hash(k, s + 14), n: tempo(j, 0.8) });
+  for (let k = 0; k < (cfg.mouths || 0); k++, j++) out.push({ kind: 'mouth', j, y: lerp(cfg.yA, cfg.yB, 0.15 + 0.7 * hash(k, s + 21)), az: (k % 2 ? -1 : 1) * (0.1 + 0.55 * hash(k, s + 22)), sz: 0.8 + 0.45 * hash(k, s + 23), n: Math.max(1, Math.round(tempo(j, 0.6) * 0.7)) });
+  for (let k = 0; k < N && j < SPR_MAX; k++, j++) { const c = Math.min(2, Math.floor(Math.pow(hash(k, s + 4), 1.7) * 3)), C = CL[c], nod = hash(k, s + 9) < 0.42;
+    out.push({ kind: nod ? 'nodule' : 'nozzle', j, y: C.y + (hash(k, s + 5) - 0.5) * 0.45, az: C.az + (hash(k, s + 6) - 0.5) * 0.7, sz: 0.6 + 0.8 * hash(k, s + 7), n: tempo(j, nod ? 1.3 : 1) }); }
+  return out; }
+/* where on her may it aim: points on her head, shoulders, upper back, arms and shins (never chest, hips or groin), facing the emitter */
+const AIM_CAPS = [5, 12, 13, 14, 15, 3, 8, 9];
+function aimPoint(B, pick) { const back = [-PLACE_R[2], -PLACE_R[5], -PLACE_R[8]]; let best = null, bs = -1e9;
+  for (let q = 0; q < AIM_CAPS.length; q++) { const i = AIM_CAPS[q], o = i * 3, f = i === 3 ? 0.8 : 0.5; if (CR[i] <= 0) continue;
+    let C = [lerp(CA[o], CB[o], f), lerp(CA[o + 1], CB[o + 1], f), lerp(CA[o + 2], CB[o + 2], f)]; const s = SQF(C[1]); C = [C[0] * s, C[1], C[2] * s];
+    let dir = vnorm(vadd(B, C, -1)); if (i === 3) { if (vdot(dir, back) < 0.2) continue; dir = back; }   // (her back only when it faces the emitter)
+    const sc = -vlen(vadd(B, C, -1)) + 0.25 * hash(q, pick) + (i === 5 || i === 3 ? 0.06 : 0); if (sc > bs) { bs = sc; best = vadd(C, dir, CR[i] * s * 0.95); } }
+  return best; }
+/* one connected tube along a curve (stream, rope or sheet): u from s0 to s1, radius rad(u), flattened by flat(u) across e1 */
+function tubeOut(TP_, TC, slot, curve, s0, s1, rad, flat, t, tint) { const nT = (STR_NR + 1) * (STR_NS + 1), up = [1, 0, 0];
+  for (let i = 0; i <= STR_NS; i++) { const u = lerp(s0, s1, i / STR_NS), c = curve(u), tg = vnorm(vadd(curve(Math.min(1, u + 0.01)), curve(Math.max(0, u - 0.01)), -1));
+    let e1 = vcross(tg, up); if (vlen(e1) < 0.2) e1 = vcross(tg, [0, 0, 1]); e1 = vnorm(e1); const e2 = vcross(e1, tg), r = rad(u), fl = flat(u);
+    for (let a = 0; a <= STR_NR; a++) { const th = a / STR_NR * TAU, wob = 1 + 0.15 * Math.sin(3 * th + 20 * u - 9 * t), v = slot * nT + a * (STR_NS + 1) + i;
+      const p = vadd(vadd(c, e1, Math.cos(th) * r * fl * wob), e2, Math.sin(th) * r * wob); TP_[v * 3] = p[0]; TP_[v * 3 + 1] = p[1]; TP_[v * 3 + 2] = p[2];
+      const g = (0.85 + 0.25 * Math.sin(th + 12 * u - 7 * t)) * tint; TC[v * 3] = g; TC[v * 3 + 1] = g * 0.95; TC[v * 3 + 2] = g * 0.8; } } }
+function tubeNone(TP_, slot) { const nT = (STR_NR + 1) * (STR_NS + 1); TP_.fill(0, slot * nT * 3, (slot + 1) * nT * 3); }
+function sprayUpdate(S, t, P, W, cfg) { const on = cfg.on; S.stalks.visible = S.streams.visible = on; S.her.length = 0; S.wall.length = 0; S.coat = 0; if (!on) return 0;
+  const L = cfg.loop, up = [1, 0, 0], str = P.sprayStr, aim = P.sprayAim, EM = sprLayout(cfg, P);
   const SP_ = S.stalks.geometry.attributes.position.array, SC = S.stalks.geometry.attributes.color.array, TP_ = S.streams.geometry.attributes.position.array, TC = S.streams.geometry.attributes.color.array;
-  const nS = (SPR_NJ + 1) * (SPR_NI + 1), nT = (STR_NR + 1) * (STR_NS + 1); let act = 0;
-  for (let j = 0; j < N; j++) { const [y, az] = cfg.place(j, N), rw = wallR(W, y, az, cfg.y0, cfg.dy), B = [Math.cos(az) * rw, y, Math.sin(az) * rw], Nn = [-Math.cos(az), 0, -Math.sin(az)];
-    // soft-nearest point of her (smooth as she moves): the weighted mean of her spheres near the stalk, and her surface toward the stalk
-    let sw = 0, C = [0, 0, 0], rr = 0; for (let i = 0; i < NSPH; i += 2) { const R = SR[i]; if (R <= 0) continue; const s = SQF(SY[i]), d2 = (SX[i] * s - B[0]) ** 2 + (SY[i] - B[1]) ** 2 + (SZ[i] * s - B[2]) ** 2, w = Math.exp(-d2 / 0.08);
-      sw += w; C[0] += w * SX[i] * s; C[1] += w * SY[i]; C[2] += w * SZ[i] * s; rr += w * R * s; }
-    let Lh = null; if (sw > 1e-6) { C = C.map((x) => x / sw); rr /= sw; Lh = vadd(C, vnorm(vadd(B, C, -1)), rr * 0.9); }
-    const ph = sprPhase(t, P, j, L), swell = sm(0, 0.12, ph) * (1 - sm(0.12, 0.3, ph)), env = sm(0.1, 0.17, ph) * (1 - sm(0.5, 0.64, ph)), s1 = sm(0.1, 0.24, ph), s0 = sm(0.44, 0.62, ph);
-    const toHer = Lh ? vnorm(vadd(Lh, B, -1)) : Nn, D = vnorm(vadd(vadd([0, 0, 0], Nn, 1 - (0.3 + 0.65 * aim)), toHer, 0.3 + 0.65 * aim));
-    // the stalk: leaves the wall along its normal, bends toward her; shortened so its tip stays clear of her
-    let Ls = 0.12 + 0.02 * swell; for (let it = 0; it < 3; it++) { const tip = vadd(vadd(B, Nn, Ls * 0.35), D, Ls * 0.65); if (bodySD(tip[0], tip[1], tip[2]) > 0.035) break; Ls *= 0.7; }
-    const cl = (f) => vadd(vadd(B, Nn, Ls * 0.35 * f - 0.02), D, Ls * 0.65 * Math.pow(f, 1.3));
+  const nS = (SPR_NJ + 1) * (SPR_NI + 1); let act = 0, coat = 0;
+  for (const E of EM) { const j = E.j, y = E.y, az = E.az, rw = wallR(W, y, az, cfg.y0, cfg.dy), B = [Math.cos(az) * rw, y, Math.sin(az) * rw], Nn = [-Math.cos(az), 0, -Math.sin(az)];
+    const x = t * E.n / L + hash(j, 21), cyc = ((Math.floor(x) % E.n) + E.n) % E.n, ph = x - Math.floor(x), per = L / E.n;
+    const kind = E.kind, tent = kind === 'tent', mouth = kind === 'mouth', nod = kind === 'nodule';
+    // what it aims at this pulse (a fixed choice per pulse; the point follows her as she moves)
+    const tgt = aimPoint(B, 100 + j * 7 + cyc), aimK = mouth ? 0.85 + 0.15 * aim : tent ? 0.35 + 0.5 * aim : nod ? 0.15 + 0.4 * aim : 0.3 + 0.65 * aim;
+    const toHer = tgt ? vnorm(vadd(tgt, B, -1)) : Nn, D = vnorm(vadd(vadd([0, 0, 0], Nn, 1 - aimK), toHer, aimK));
+    // the pulse: swell, fire, ebb. Mouths build slowly (the swell climbs the stalk) then gush; tentacles drool every cycle and spit on some
+    const spit = tent ? hash(cyc, 300 + j) < 0.4 : true;
+    const swell = mouth ? sm(0.02, 0.42, ph) * (1 - sm(0.46, 0.56, ph)) : sm(0, 0.12, ph) * (1 - sm(0.12, 0.3, ph));
+    const fire = mouth ? sm(0.42, 0.5, ph) * (1 - sm(0.7, 0.86, ph)) : tent ? (spit ? sm(0.55, 0.6, ph) * (1 - sm(0.72, 0.8, ph)) : 0) : sm(0.1, 0.17, ph) * (1 - sm(0.5, 0.64, ph));
+    const [f0, f1] = mouth ? [0.44, 0.58] : tent ? [0.56, 0.64] : [0.1, 0.24], [g0, g1] = mouth ? [0.72, 0.9] : tent ? [0.72, 0.82] : [0.44, 0.62];
+    const s1 = sm(f0, f1, ph), s0 = sm(g0, g1, ph);
+    // the stalk's centreline: out of the wall along its normal, bending toward her; shortened so its tip stays clear of her
+    const writhe = tent ? TAU * Math.max(1, Math.round(0.35 * L)) / L : 0, wv = tent ? vnorm(vcross(D, [0, 1, 0])) : [0, 0, 0];
+    let Ls = (tent ? 0.3 + 0.16 * E.sz : mouth ? 0.17 + 0.06 * E.sz : nod ? 0.045 * E.sz : 0.11 * E.sz) * (1 + 0.06 * swell);
+    const clf = (f, LL) => { let p = vadd(vadd(B, Nn, LL * 0.35 * f - 0.02), D, LL * 0.65 * Math.pow(f, 1.3));
+      if (tent) { const w = Math.sin(writhe * t + 3.2 * f + j * 1.7) * f * f; p = vadd(vadd(p, wv, 0.07 * w), [0, 1, 0], 0.05 * Math.sin(writhe * t * 0.5 + 2.4 * f + j) * f); }   // (a slow writhe, more toward the tip)
+      return p; };
+    for (let it = 0; it < 4; it++) { if (bodySD(...clf(1, Ls)) > 0.04) break; Ls *= 0.72; }
+    const cl = (f) => clf(f, Ls), base = tent ? 0.026 : mouth ? 0.04 : nod ? 0.034 : 0.04, bpos = mouth ? lerp(0.15, 0.82, sm(0.02, 0.44, ph)) : 0.72;
     for (let i = 0; i <= SPR_NI; i++) { const f = i / SPR_NI, c = cl(f), tg = vnorm(vadd(cl(Math.min(1, f + 0.02)), cl(Math.max(0, f - 0.02)), -1)), e1 = vnorm(vcross(tg, Math.abs(tg[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), e2 = vcross(tg, e1);
-      const bulb = Math.exp(-(((f - 0.72) / 0.14) ** 2)), rad = (0.04 * (1 - sm(0, 0.35, f)) + 0.017 + 0.016 * bulb * (1 + 0.6 * swell)) * (f > 0.96 ? lerp(1, 0.35, (f - 0.96) / 0.04) : 1);
-      for (let a = 0; a <= SPR_NJ; a++) { const th = a / SPR_NJ * TAU, pk = f > 0.86 ? 1 + 0.22 * Math.cos(7 * th) * sm(0.86, 0.95, f) : 1, v = j * nS + a * (SPR_NI + 1) + i, rr2 = (i === SPR_NI ? 0.004 : rad * pk);
-        const p = vadd(vadd(c, e1, Math.cos(th) * rr2), e2, Math.sin(th) * rr2); SP_[v * 3] = p[0]; SP_[v * 3 + 1] = p[1]; SP_[v * 3 + 2] = p[2];
-        const sh = 0.75 + 0.2 * Math.cos(5 * th + 9 * f) * (1 - f) + 0.25 * bulb * swell, stain = sm(0.8, 1, f); SC[v * 3] = sh * (1 - 0.5 * stain); SC[v * 3 + 1] = sh * (0.62 - 0.1 * stain); SC[v * 3 + 2] = sh * (0.6 - 0.4 * stain); } }
-    // the stream: a quadratic arc from the nozzle to where it lands (on her as much as it aims at her, else on the wall across)
-    const tip = cl(1), azW = az + Math.PI * (0.7 + 0.2 * hash(j, 5)), yW = y + 0.25 * (hash(j, 6) - 0.5), rW = wallR(W, yW, azW, cfg.y0, cfg.dy), LwP = [Math.cos(azW) * rW * 0.97, yW, Math.sin(azW) * rW * 0.97];
-    const hit = Lh ? clamp(0.15 + 0.85 * aim, 0, 1) : 0, Land = Lh ? vadd(vadd([0, 0, 0], LwP, 1 - hit), Lh, hit) : LwP, dist = vlen(vadd(Land, tip, -1));
-    const P1 = vadd(vadd(vadd(vadd([0, 0, 0], tip, 0.5), Land, 0.5), up, (0.06 + 0.14 * str) * dist), D, 0.18 * dist * str);
+      const bulb = Math.exp(-(((f - bpos) / (mouth ? 0.11 : 0.14)) ** 2));
+      let rad = tent ? (base * (1 - 0.62 * f) + 0.006) * (1 + 0.07 * Math.sin(38 * f)) * E.sz
+        : mouth ? (base * (0.7 + 0.55 * sm(0.35, 0.75, f)) + 0.01 + 0.03 * bulb * swell) * E.sz
+        : nod ? (base * Math.sqrt(Math.max(0, 1 - f * f * 0.85)) + 0.01) * E.sz
+        : (base * (1 - sm(0, 0.35, f)) + 0.017 + 0.016 * bulb * (1 + 0.6 * swell)) * (f > 0.96 ? lerp(1, 0.35, (f - 0.96) / 0.04) : 1);
+      for (let a = 0; a <= SPR_NJ; a++) { const th = a / SPR_NJ * TAU, v = j * nS + a * (SPR_NI + 1) + i; let rr2, cc = c, dark = 0;
+        if (mouth && f > 0.78) { // the lips: a lopsided rolled rim that folds in to the opening (wider while it gushes); no teeth
+          const lip = (1 + 0.2 * Math.cos(2 * th + 0.5 + j) + 0.08 * Math.cos(3 * th + 2 * j)) * (1 + 0.1 * Math.cos(9 * th + j) * sm(0.3, 0.9, (f - 0.78) / 0.22)), ap = (0.008 + 0.018 * fire) * E.sz, k = (f - 0.78) / 0.22;
+          const ap2 = ap * (1 + 0.3 * Math.cos(2 * th + j)); rr2 = ap2 + Math.max(0, rad * 1.08 * lip - ap2) * Math.pow(Math.cos(k * Math.PI / 2), 0.6); dark = sm(0.75, 1, k); }   // (a rounded, pursed end closing to the small opening)
+        else if (tent) rr2 = i === SPR_NI ? 0.002 : rad;
+        else if (nod) rr2 = i === SPR_NI ? 0.004 : rad * (f > 0.85 ? 1 + 0.12 * Math.cos(5 * th + j) : 1);
+        else { const pk = f > 0.86 ? 1 + 0.22 * Math.cos(7 * th) * sm(0.86, 0.95, f) : 1; rr2 = i === SPR_NI ? 0.004 : rad * pk; }
+        const p = vadd(vadd(cc, e1, Math.cos(th) * rr2), e2, Math.sin(th) * rr2); SP_[v * 3] = p[0]; SP_[v * 3 + 1] = p[1]; SP_[v * 3 + 2] = p[2];
+        const sh = (0.75 + 0.2 * Math.cos(5 * th + 9 * f) * (1 - f) + 0.25 * bulb * swell) * (1 - 0.55 * dark), stain = tent ? sm(0.6, 1, f) : sm(0.8, 1, f);
+        SC[v * 3] = sh * (1 - 0.5 * stain); SC[v * 3 + 1] = sh * (0.62 - 0.1 * stain); SC[v * 3 + 2] = sh * (0.6 - 0.4 * stain); } }
+    const tip = cl(1);
+    // the arc (spray, spit or gush): a quadratic from the tip to where it lands (on her as much as it aims, else the wall across)
+    const azW = az + Math.PI * (0.65 + 0.25 * hash(j, 5)), yW = y + 0.3 * (hash(j, 6) - 0.5), rW = wallR(W, yW, azW, cfg.y0, cfg.dy), LwP = [Math.cos(azW) * rW * 0.97, yW, Math.sin(azW) * rW * 0.97];
+    const hit = tgt ? clamp(mouth ? 1 : nod ? 0.2 + 0.5 * aim : 0.15 + 0.85 * aim, 0, 1) : 0, Land = tgt ? vadd(vadd([0, 0, 0], LwP, 1 - hit), tgt, hit) : LwP;
+    const sStr = str * (mouth ? 1.25 : nod ? 0.5 : tent ? 0.7 : 1), dist = vlen(vadd(Land, tip, -1));
+    const P1 = vadd(vadd(vadd(vadd([0, 0, 0], tip, 0.5), Land, 0.5), up, (0.05 + (mouth ? 0.06 : 0.14) * sStr) * dist), D, 0.16 * dist * sStr);
     const bez = (u) => [0, 1, 2].map((c) => (1 - u) * (1 - u) * tip[c] + 2 * u * (1 - u) * P1[c] + u * u * Land[c]);
-    const R0 = (0.006 + 0.01 * str) * env; act += env * str;
-    for (let i = 0; i <= STR_NS; i++) { const u = lerp(s0, s1, i / STR_NS), c = bez(u), tg = vnorm(vadd(bez(Math.min(1, u + 0.01)), bez(Math.max(0, u - 0.01)), -1)), e1 = vnorm(vcross(tg, up)), e2 = vcross(e1, tg);
-      const span = s1 - s0, endR = span > 1e-4 ? Math.sqrt(Math.max(0, Math.sin(Math.PI * clamp((u - s0) / span, 0, 1)))) : 0, rad = R0 * endR * (1 + 1.2 * u), flat = 1 + 2.2 * u * u;   // (it fans into a sheet as it lands)
-      for (let a = 0; a <= STR_NR; a++) { const th = a / STR_NR * TAU, wob = 1 + 0.15 * Math.sin(3 * th + 20 * u - 9 * t), v = j * nT + a * (STR_NS + 1) + i;
-        const p = vadd(vadd(c, e1, Math.cos(th) * rad * flat * wob), e2, Math.sin(th) * rad * wob); TP_[v * 3] = p[0]; TP_[v * 3 + 1] = p[1]; TP_[v * 3 + 2] = p[2];
-        const g = 0.85 + 0.25 * Math.sin(th + 12 * u - 7 * t); TC[v * 3] = g; TC[v * 3 + 1] = g * 0.95; TC[v * 3 + 2] = g * 0.8; } }
-    // the wet sheets it leaves (this pulse and the last), running down from where it landed
-    const per = L / Math.max(1, Math.round(P.sprayRate * L));
-    for (const back of [0, 1]) { const tau = (ph - 0.24) * per + back * per; if (tau < 0) continue; const fade = sm(0, 0.25, tau) * Math.exp(-tau / (2.2 + 1.5 * str)) * str; if (fade < 0.01) continue;
+    const R0 = (mouth ? 0.014 + 0.016 * str : 0.006 + 0.01 * str * (nod ? 0.7 : 1)) * fire * (mouth ? E.sz : 1); act += fire * sStr;
+    if (fire > 0.002 && s1 - s0 > 1e-4) tubeOut(TP_, TC, 2 * j, bez, s0, s1, (u) => { const e = Math.sqrt(Math.max(0, Math.sin(Math.PI * clamp((u - s0) / (s1 - s0), 0, 1)))); return R0 * e * (1 + 1.2 * u); },
+      (u) => 1 + (mouth ? 1.5 : 1.1) * u * u, t, 1); else tubeNone(TP_, 2 * j);
+    // the drool (tentacles, mouths after a gush, nodules now and then): a ropy strand hanging from the tip, swaying, stretching down until
+    // it lands on her or the floor, beaded at its end, thinning away at the end of the cycle (never breaking off into a floating drop)
+    const dr = tent ? 1 : mouth ? sm(0.8, 0.9, ph) : nod && hash(cyc, 400 + j) < 0.5 ? 1 : 0, dph = tent ? ph : mouth ? (ph - 0.8) / 0.2 : ph;
+    if (dr > 0 && dph > 0) { const grow = sm(0.02, 0.7, dph), fade = 1 - sm(0.82, 1, dph), dn = [-1, 0, 0], wg = TAU * E.n / L;
+      let len = 0.04 + 0.5 * grow, land = null; for (let d = 0.03; d < len; d += 0.02) { const q = vadd(tip, dn, d); if (bodySD(q[0], q[1], q[2]) < 0.008) { len = d; land = q; break; } }
+      const rope = (u) => { const sway = Math.sin(wg * t * 2 + j + 2.5 * u) * 0.03 * u * (1 - (land ? u : 0)), q = vadd(tip, dn, len * u); return [q[0], q[1] + 0.6 * sway, q[2] + sway]; };
+      const rr = (u) => (0.0035 + 0.004 * (1 - sm(0, 0.3, u)) + 0.007 * sm(0.8, 1, u) * (land ? 0.4 : 1)) * fade * dr * (tent ? 1 : 1.3);
+      tubeOut(TP_, TC, 2 * j + 1, rope, 0, 1, rr, () => 1, t, 0.9);
+      if (land) S.her.push({ p: land, run: 0.05 + 0.15 * grow, w: 0.04, a: 0.6 * fade * dr }); }
+    else tubeNone(TP_, 2 * j + 1);
+    // the wet sheets it leaves (this pulse and the last), running down from where it landed; and how coated she is getting
+    for (const back of [0, 1]) { const tau = (ph - f1) * per + back * per; if (tau < 0) continue; const fd = sm(0, 0.25, tau) * Math.exp(-tau / (2.2 + 1.5 * str)) * str; if (fd < 0.01) continue;
       const run = 0.08 + 0.35 * sm(0, 2.5, tau);
-      if (Lh && hit > 0.05) S.her.push({ p: Lh, run, w: 0.07 + 0.06 * str, a: Math.min(1, 2.2 * fade * hit) });
-      if (hit < 0.95) S.wall.push({ y: yW, az: azW, run, w: 0.04 + 0.05 * str, a: fade * (1 - hit) }); }
-    S.wall.push({ y, az: az + 0.05, run: 0.15 + 0.1 * swell, w: 0.025, a: 0.5 });   // (the stalk's own glistening drip down the wall)
+      if (tgt && hit > 0.05 && (!tent || spit)) S.her.push({ p: tgt, run, w: mouth ? 0.11 + 0.06 * str : 0.07 + 0.06 * str, a: Math.min(1, 2.2 * fd * hit) });
+      if (hit < 0.95) S.wall.push({ y: yW, az: azW, run, w: 0.04 + 0.05 * str, a: fd * (1 - hit) }); }
+    S.wall.push({ y, az: az + 0.05, run: (tent ? 0.08 : 0.15) + 0.1 * swell, w: 0.025, a: 0.5 });   // (its own glistening drip down the wall)
+    // the coat: each pulse that has landed on her so far this loop adds to it (pure in t; resets with the loop, as the acid level does)
+    if (tgt) { const w = (mouth ? 0.2 : tent ? 0.05 : nod ? 0.02 : 0.05) * str * hit; for (let k = 0; k < E.n; k++) { const on0 = ((k - hash(j, 21)) / E.n - Math.floor((k - hash(j, 21)) / E.n)) * L + f1 * per; coat += w * sm(on0, on0 + 0.8, t); }
+      if (tent) coat += 0.04 * str * sm(0, L, t); }
   }
-  const g1 = S.stalks.geometry, g2 = S.streams.geometry; g1.setDrawRange(0, N * g1.userData.per); g2.setDrawRange(0, N * g2.userData.per); refresh(g1); refresh(g2);
-  return act / Math.max(1, N); }
+  S.coat = 1 - Math.exp(-coat);
+  const g1 = S.stalks.geometry, g2 = S.streams.geometry, NE = EM.length; g1.setDrawRange(0, NE * g1.userData.per); g2.setDrawRange(0, 2 * NE * g2.userData.per); refresh(g1); refresh(g2);
+  return act / Math.max(1, NE); }
+/* steam off the acid: a few thin translucent ribbons curling up from the surface (connected sheets that taper to nothing), whole-loop sway */
+function steamUpdate(S, t, h, W, cfg) { if (!S.steam) return; const g = S.steam.geometry, Pp = g.attributes.position.array, C = g.attributes.color.array, L = cfg.loop, nv = 3 * STEAM_NR;
+  for (let m = 0; m < STEAM_N; m++) { const y = lerp(cfg.yA, cfg.yB, (m + 0.3 + 0.4 * hash(m, 61)) / STEAM_N), rs = wallR(W, y, Math.PI / 2, cfg.y0, cfg.dy), half = Math.sqrt(Math.max(0, rs * rs - h * h)) * 0.8;
+    const z0 = (hash(m, 62) * 2 - 1) * half, w0 = TAU * Math.max(1, Math.round(L / (5 + 3 * hash(m, 63)))) / L, ht = 0.28 + 0.2 * hash(m, 64), puff = 0.6 + 0.4 * Math.sin(w0 * t + m * 2.3);
+    for (let k = 0; k < STEAM_NR; k++) { const u = k / (STEAM_NR - 1), xx = h + 0.01 + ht * u * puff, sw = 0.06 * u * Math.sin(w0 * t * 2 + 4 * u + m), wdt = 0.05 * Math.sin(Math.PI * Math.min(1, u * 1.4 + 0.05)) * (1 - u);
+      for (let a = 0; a < 3; a++) { const v = m * nv + a * STEAM_NR + k, off = (a - 1) * wdt; Pp[v * 3] = xx; Pp[v * 3 + 1] = y + sw * 0.7 + off * 0.5; Pp[v * 3 + 2] = z0 + sw + off;
+        const b = (1 - u) * (a === 1 ? 1 : 0.4); C[v * 3] = b; C[v * 3 + 1] = b; C[v * 3 + 2] = b * 0.9; } } }
+  refresh(g); }
 /* the wall's ambient drips: thin slime trails that creep down round the wall to its floor, whole cycles per loop */
 function wallDrips(S, t, cfg) { const L = cfg.loop; for (let d = 0; d < cfg.nDrip; d++) { const per = L / Math.max(1, Math.round(L / (3.5 + 2 * hash(d, 31)))), ph = (((t / per + hash(d, 32)) % 1) + 1) % 1;
   const [y, az] = cfg.dripAt(d), run = 0.6 * sm(0, 0.8, ph); S.wall.push({ y, az, run, w: 0.012 + 0.008 * hash(d, 33), a: 0.75 * (1 - sm(0.8, 1, ph)) * sm(0, 0.05, ph), drip: true }); } }
@@ -634,13 +705,18 @@ function paintWet(S, W, wy0, wdy) { const na = W.na, T = trig(na); W.WET.fill(0)
       for (let a = 0; a < na; a++) { let da = Math.atan2(T.s[a] * Math.cos(a0) - T.c[a] * Math.sin(a0), T.c[a] * Math.cos(a0) + T.s[a] * Math.sin(a0)) * sg;   // (signed bearing from the start, toward the floor)
         const along = clamp(da, 0, span), off = (da - along) * r, v = tr.a * wy * Math.exp(-(off * off) / (tr.w * tr.w * (tr.drip ? 1 : 2)));
         if (v > 0.01) W.WET[k * na + a] = Math.max(W.WET[k * na + a], v); } } } }
-function paintHer(S) { const P = bodyGeo.attributes.position.array, C = bodyGeo.attributes.color.array, n = P.length / 3;
+/* her wet patches: where acid landed, running down her (local -x). Masked off her chest, belly, hips, thighs and tail root: the acid there
+   stays on the wall (the rule: nothing lands on or marks those); her back only where it faces away from her front */
+const WET_OFF = new Set([0, 1, 2, 6, 7, 18]);
+function paintHer(S) { const P = bodyGeo.attributes.position.array, Nm = bodyGeo.attributes.normal.array, C = bodyGeo.attributes.color.array, n = P.length / 3, per = (CAP_NU + 1) * CAP_NV;
   if (!S || !S.her.length) { if (!paintHer.clean) { C.fill(1); bodyGeo.attributes.color.needsUpdate = true; paintHer.clean = true; } return; } paintHer.clean = false;
-  for (let v = 0; v < n; v++) { let wet = 0; const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
-    for (const tr of S.her) { const dx = x - tr.p[0], dy = y - tr.p[1], dz = z - tr.p[2], along = clamp(-dx, 0, tr.run), ex = dx + along, d2 = ex * ex + dy * dy + dz * dz; wet = Math.max(wet, tr.a * Math.exp(-d2 / (tr.w * tr.w))); }
+  const back = [-PLACE_R[2], -PLACE_R[5], -PLACE_R[8]];
+  for (let v = 0; v < n; v++) { let wet = 0; const ci = Math.floor(v / per), x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
+    if (!WET_OFF.has(ci) && !(ci === 3 && Nm[v * 3] * back[0] + Nm[v * 3 + 1] * back[1] + Nm[v * 3 + 2] * back[2] < 0.35))
+      for (const tr of S.her) { const dx = x - tr.p[0], dy = y - tr.p[1], dz = z - tr.p[2], along = clamp(-dx, 0, tr.run), ex = dx + along, d2 = ex * ex + dy * dy + dz * dz; wet = Math.max(wet, tr.a * Math.exp(-d2 / (tr.w * tr.w))); }
     wet = Math.min(1, wet); C[v * 3] = 1 - 0.6 * wet; C[v * 3 + 1] = 1 - 0.58 * wet; C[v * 3 + 2] = 1 - 0.8 * wet; }
   bodyGeo.attributes.color.needsUpdate = true; }
-const GSPR = makeSprayers(GUL.grp), TSPR = makeSprayers(STO.grp);
+const GSPR = makeSprayers(GUL.grp), TSPR = makeSprayers(STO.grp, true);
 
 /* =============================== the tabs: sliders, choices, film values =============================== */
 const TABS = {
@@ -667,7 +743,7 @@ const TABS = {
     views: { side: { yaw: 0.95, pitch: 0.22, dist: 1.75 }, below: { yaw: 0.5, pitch: -0.62, dist: 2.3 }, end: { yaw: 0.2, pitch: 1.3, dist: 1.8, label: 'From above' }, section: { yaw: 0, pitch: 0.05, dist: 1.45, cut: true } },
     loop: () => SPL.loop },
   gul: { title: 'Gullet', P: GP,
-    choices: [{ key: 'wave', label: 'Wave type', opts: [['rolling', 'Several rolling rings (the film\u2019s)'], ['single', 'Single squeezing ring'], ['long', 'Slow long squeeze'], ['gulps', 'Pulsing gulps'], ['corkscrew', 'Corkscrew (new)'], ['double', 'Double ring (new)'], ['inch', 'Inchworm (new)']] }, { key: 'spray', label: 'Acid sprayers', opts: [['off', 'Off'], ['on', 'On: stalks on the wall spray acid (new)']] }],
+    choices: [{ key: 'wave', label: 'Wave type', opts: [['rolling', 'Several rolling rings (the film\u2019s)'], ['single', 'Single squeezing ring'], ['long', 'Slow long squeeze'], ['gulps', 'Pulsing gulps'], ['corkscrew', 'Corkscrew (new)'], ['double', 'Double ring (new)'], ['inch', 'Inchworm (new)']] }, { key: 'spray', label: 'Acid sprayers', opts: [['off', 'Off'], ['on', 'On: wall nozzles and nodules spray acid (new)']] }],
     sliders: [
       ['squeeze', 'Squeeze strength', 0, 0.5, 0.01, 'How much each ring squashes her (evenly across her).'],
       ['waveSpeed', 'Wave speed', 0.3, 2.5, 0.05, 'How fast the rings roll along the tube.'],
@@ -677,7 +753,7 @@ const TABS = {
       ['thick', 'Wall thickness (m)', 0.02, 0.12, 0.005, 'Thick walls bridge over her shape; thin walls cling into it.'],
       ['folds', 'Fold count', 0, 20, 1, 'Lengthwise folds in the lining.'],
       ['slip', 'Slipperiness', 0, 1, 0.01, 'High = she glides; low = she sticks, then lurches with each ring.'],
-      ['sprayN', 'Sprayer count', 2, 10, 1, 'How many acid-spraying stalks grow from the wall (with Acid sprayers on).'],
+      ['sprayN', 'Sprayer count', 2, 10, 1, 'How many nozzles and nodules sit on the wall, scattered in uneven clusters (with Acid sprayers on).'],
       ['sprayStr', 'Spray strength', 0.1, 1, 0.01, 'How thick and far the acid streams shoot, and how wet they leave her.'],
       ['sprayRate', 'Spray rate (per s)', 0.15, 1.2, 0.01, 'How often each stalk swells and sprays.'],
       ['sprayAim', 'How much they aim at her', 0, 1, 0.01, 'Low = they spray the walls around her; high = they swivel and hit her.'],
@@ -688,7 +764,7 @@ const TABS = {
     note: 'Film settings: rings on every other pump (about 1.5 s apart, ~2.9 s to roll over her), 34% squeeze, 42% spring-back behind each ring.',
     views: { side: { yaw: 0, pitch: 0.12, dist: 2.9, wide: true, follow: true }, below: { yaw: 0.12, pitch: -1.15, dist: 2.7, wide: true, follow: true }, end: { yaw: Math.PI / 2, pitch: 0.06, dist: 3.4 }, section: { yaw: 0, pitch: 0.04, dist: 2.7, cut: true, wide: true, follow: true } },
     loop: () => G_LOOP },
-  sto: { title: 'Stomach', P: TP, choices: [{ key: 'mode', label: 'Churn type', opts: [['rolling', 'Rolling churn waves (the film\u2019s)'], ['knead', 'Slow kneading (new)'], ['clench', 'Full-chamber clench (new)'], ['drum', 'Tumble drum (new)']] }, { key: 'spray', label: 'Acid sprayers', opts: [['off', 'Off'], ['on', 'On: stalks on the wall spray acid (new)']] }],
+  sto: { title: 'Stomach', P: TP, choices: [{ key: 'mode', label: 'Churn type', opts: [['rolling', 'Rolling churn waves (the film\u2019s)'], ['knead', 'Slow kneading (new)'], ['clench', 'Full-chamber clench (new)'], ['drum', 'Tumble drum (new)']] }, { key: 'spray', label: 'Acid sprayers', opts: [['off', 'Off'], ['on', 'On: tentacles drool and spit, mouths spew, nozzles spray (new)']] }],
     sliders: [
       ['churn', 'Churn strength', 0, 1, 0.01, 'How deep the rolling waves squeeze in.'],
       ['waveSpeed', 'Wave speed', 0.3, 2.5, 0.05, 'How fast the waves roll from end to end.'],
@@ -699,7 +775,7 @@ const TABS = {
       ['acid', 'Acid level', 0, 1, 0.01, 'How high the acid rises by the end of the loop.'],
       ['tumble', 'Tumble', 0, 1, 0.01, 'How much the waves roll and turn her.'],
       ['squeeze', 'Squeeze strength', 0, 0.4, 0.01, 'How much a wave squashes her (evenly across her).'],
-      ['sprayN', 'Sprayer count', 2, 10, 1, 'How many acid-spraying stalks grow from the wall (with Acid sprayers on).'],
+      ['sprayN', 'Sprayer count', 2, 10, 1, 'How many nozzles and nodules sit on the wall, besides the 4 drooling tentacles and the mouthed spewers (2, or 3 from a count of 6).'],
       ['sprayStr', 'Spray strength', 0.1, 1, 0.01, 'How thick and far the acid streams shoot, and how wet they leave her.'],
       ['sprayRate', 'Spray rate (per s)', 0.15, 1.2, 0.01, 'How often each stalk swells and sprays.'],
       ['sprayAim', 'How much they aim at her', 0, 1, 0.01, 'Low = they spray the walls around her; high = they swivel and hit her.'],
@@ -793,7 +869,7 @@ function updateGul(t) {
       const fd = fa * (0.5 + 0.5 * Math.cos(NF * az + 0.8 * W.Y[k])), rr = lerp(GR, r0 - fd, ends), b = GBAND[k * GNA + a];
       let r = rr; if (b > 0) { r = Math.max(b + 0.002, Math.min(GR * 1.6, smax(rr, b + gap, 0.012))); const gp = r - b; if (GQR[k] > 0.5) gaps.push(gp); if (W.Y[k] < EXT.y1 && W.Y[k] > EXT.y0) all.push(gp); }
       W.R[k * GNA + a] = r; W.COL[k * GNA + a] = (0.6 + 0.4 * (NF > 0 ? Math.pow(0.5 + 0.5 * Math.cos(NF * az + 0.8 * W.Y[k]), 0.7) : 1)) * (1 - 0.32 * q) * (1 - 0.25 * sm(0.0, 0.03, b > 0 ? 0.03 - (r - b) : 0)); } }
-  const sprOn = CH.gul.spray === 'on', act = sprayUpdate(GSPR, t, P, W, { on: sprOn, loop: G_LOOP, y0: GY1, dy: GDY, place: (j, N) => [lerp(1.35, -1.1, (j + 0.5) / N), (j % 2 ? -1 : 1) * (0.35 + 0.9 * hash(j, 3))] });
+  const sprOn = CH.gul.spray === 'on', act = sprayUpdate(GSPR, t, P, W, { on: sprOn, loop: G_LOOP, y0: GY1, dy: GDY, seed: 500, yA: 1.25, yB: -0.95, az0: 0.3, az1: 1.0, eager: 2, lazy: 0 });
   wallDrips(GSPR, t, { loop: G_LOOP, nDrip: 9, dripAt: (d) => [lerp(2.2, -2.2, (d + 0.5) / 9) + 0.1 * hash(d, 8), (d % 2 ? -1 : 1) * (0.2 + 0.8 * hash(d, 9))] });
   paintWet(GSPR, W, GY1, GDY);
   if (sprOn) { const T2 = trig(GNA); for (let k = 0; k < GNR; k++) { const y = W.Y[k], band = sm(-1.4, -0.9, y) * (1 - sm(1.3, 1.7, y)) * 0.45 * P.sprayStr; if (band < 0.01) continue;   // (the slicked floor of the sprayed stretch)
@@ -838,17 +914,19 @@ function updateSto(t) {
       let lump = 0; if (NL) for (const L of STO_L) { const da = Math.atan2(Math.sin(az - L.az), Math.cos(az - L.az)); lump = Math.max(lump, L.a * Math.exp(-(((y - L.y) / L.wy) ** 2) - (da / 0.75) ** 2)); }
       let r = (NL ? R0s * (1 - 0.88 * lump) : r0) - fd; if (b > 0) { r = Math.max(b + 0.002, Math.min(R0s * 1.2 + 0.06, smax(r, b + gap, 0.014))); const gp = r - b; if (q > 0.45) gaps.push(gp); if (y < EXT.y1 && y > EXT.y0) all.push(gp); }
       W.R[k * SNA2 + a] = r; W.COL[k * SNA2 + a] = (0.56 + 0.44 * Math.pow(rug, 0.7)) * (1 - 0.3 * q); } }
-  const act = sprayUpdate(TSPR, t, P, W, { on: CH.sto.spray === 'on', loop: S_LOOP, y0: LS, dy: SDY, place: (j, N) => [lerp(1.0, -1.0, (j + 0.5) / N), (j % 2 ? -1 : 1) * (0.15 + 1.0 * hash(j, 13))] });
+  const sOn = CH.sto.spray === 'on', act = sprayUpdate(TSPR, t, P, W, { on: sOn, loop: S_LOOP, y0: LS, dy: SDY, seed: 700, yA: 0.95, yB: -0.95, az0: 0.15, az1: 1.1, tent: 4, mouths: Math.round(P.sprayN) >= 6 ? 3 : 2, eager: 5, lazy: 2 });
   wallDrips(TSPR, t, { loop: S_LOOP, nDrip: 10, dripAt: (d) => [lerp(1.2, -1.2, (d + 0.5) / 10) + 0.1 * hash(d, 18), (d % 2 ? -1 : 1) * (0.1 + 0.9 * hash(d, 19))] });
   paintWet(TSPR, W, LS, SDY); W.update(); paintHer(TSPR);
-  // the acid: level rising over the loop; world height h is local -x
+  // the acid: level rising over the loop; world height is local +x
   const h0 = -0.5, h1 = lerp(-0.45, 0.42, P.acid), h = lerp(h0, Math.max(h0, h1), sst(t / (S_LOOP * 0.85)));
-  fillAcid(h, t); STO.uLevel.value = h;
-  let sub = 0, tot = 0; for (let j = 0; j < NSPH; j++) { const r = SR[j]; if (r <= 0) continue; const w = r * r * r; tot += w; const top = -SX[j]; sub += w * clamp((h - top + r) / (2 * r), 0, 1); }
-  const use = gaps.length > 6 ? gaps : all, res = { present: all.length > 0, ring: gaps.length > 6, acidOn: tot ? sub / tot : 0, level: h, spray: act };
+  fillAcid(h, t); STO.uLevel.value = h; steamUpdate(TSPR, t, h, W, { loop: S_LOOP, y0: LS, dy: SDY, yA: 1.1, yB: -1.1 });
+  // her coat: a wet olive sheen that builds over her as the acid lands, before the pool covers her (uniform over her: a sheen, no marks)
+  const co = TSPR.coat, hm = STO.herM; hm.roughness = lerp(0.62, 0.14, co); hm.color.setHex(0x8b8f96).lerp(COAT_COL, 0.4 * co); hm.metalness = 0.08 * co;
+  let sub = 0, tot = 0; for (let j = 0; j < NSPH; j++) { const r = SR[j]; if (r <= 0) continue; const w = r * r * r; tot += w; sub += w * clamp((h - SX[j] + r) / (2 * r), 0, 1); }
+  const use = gaps.length > 6 ? gaps : all, res = { present: all.length > 0, ring: gaps.length > 6, acidOn: tot ? sub / tot : 0, level: h, spray: act, coat: sOn ? TSPR.coat : undefined };
   if (use.length) { const s = use.slice().sort((a, b) => a - b); res.gap = s[s.length >> 1]; res.wrap = use.filter((d) => d < 0.02).length / use.length; }
   return res; }
-const STO_RIP = new Float32Array(SNR), STO_L = [];
+const STO_RIP = new Float32Array(SNR), STO_L = [], COAT_COL = new THREE.Color(0x5a5634);
 /* per station the acid's cross-section: the wall below the level (a little inside it) and the flat surface across */
 function fillAcid(h, t) { const W = STO.W, NPA = STO.NPA, NARC = STO.NARC, NCH = NPA - NARC, P = STO.acid.attributes.position.array, C = STO.acid.attributes.color.array, na = SNA2, T = trig(na);
   const rAt = (k, az) => { const u = (((az / TAU) % 1) + 1) % 1 * na, a0 = Math.floor(u) % na, a1 = (a0 + 1) % na, f = u - Math.floor(u); return lerp(W.R[k * na + a0], W.R[k * na + a1], f) - 0.014; };
@@ -905,6 +983,7 @@ function writeReadout(r) { const L = [];
     if (r.present && r.gap !== undefined) { L.push(`<span class="k">gap to her${r.ring ? ' (at the ring)' : ''}</span> ${mm(r.gap)} mm`); L.push(`<span class="k">how much of her it wraps</span> ${(r.wrap * 100).toFixed(0)}%`); }
     L.push(`<span class="k">shake</span> ${sh}`);
     if (UI.tab === 'sto') L.push(`<span class="k">acid over her</span> ${(r.acidOn * 100).toFixed(0)}%`);
+    if (UI.tab === 'sto' && r.coat !== undefined) L.push(`<span class="k">coat (how slick she is)</span> ${(r.coat * 100).toFixed(0)}%`);
   }
   document.getElementById('readout').innerHTML = L.map((x) => `<div>${x}</div>`).join(''); }
 
@@ -1039,7 +1118,7 @@ window.__lab = { UI, TABS, CH, setTab, setView, setCut, film, settingsLine, appl
   render: () => { render(); return true; }, last: () => LAST, readout: () => $('readout').innerText,
   /* frame cost: update + render for n frames stepping time by dt (ms per frame) */
   bench: (n, dt) => { const a = performance.now(); for (let i = 0; i < n; i++) { UI.t = (UI.t + dt) % TABS[UI.tab].loop(); update(UI.t); render(); } renderer.getContext().finish(); return (performance.now() - a) / n; },
-  sprDbg: () => ({ gh: GSPR.her.map((h) => [h.a.toFixed(2), h.run.toFixed(2)]), th: TSPR.her.map((h) => [h.a.toFixed(2), h.run.toFixed(2)]), tw: TSPR.wall.length, col: Math.min(...bodyGeo.attributes.color.array) }),
+  sprDbg: () => ({ gh: GSPR.her.map((h) => [h.a.toFixed(2), h.run.toFixed(2)]), th: TSPR.her.map((h) => [h.a.toFixed(2), h.run.toFixed(2)]), tw: TSPR.wall.length, coat: TSPR.coat, col: Math.min(...bodyGeo.attributes.color.array) }),
   stoDbg: () => ({ L: STO_L.map((l) => [l.y, l.az, l.a].map((x) => +x.toFixed(2))), rmin: Math.min(...STO.W.R), mode: CH.sto.mode }),
   bodySD, minGap, geoPos: (i) => SPH.design.geos[i || 0].attributes.position.array.slice(),
   probe: () => { const geos = UI.tab === 'sph' ? SPH.design.geos : [UI.tab === 'gul' ? GUL.W.mIn.geometry : STO.W.mIn.geometry]; let m = 1e9, at = null;
