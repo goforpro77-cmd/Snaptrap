@@ -219,6 +219,7 @@ const INT_CUES = [
   [tsto(T_POUND, 0.3), "cry", 3, "her"], [tsto(T_STAB, 0.12), "cry", 2, "her"], [tsto(T_CLENCH, 0.5), "cry", 1, "her"], [tsto(T_FLOOD, 0.2), "cry", 0, "her"], [tsto(T_RISE, 0.5), "gasp", 0.8, "her"],
 ];
 CUES.push(...INT_CUES);
+CUES.push(...SPR_CUES);   // (round 18, 12dz: the sprayers' gurgles, spews, squirts and hisses)
 CUES.push(...gsCues(CUES.filter((c) => c[3] === "her" || c[1] === "gasp" || c[1] === "cry").map((c) => c[0])));   // (round 15: the gut-sound's ring cues, 03 gsCues; silent under classic)
 CUES.sort((a, b) => a[0] - b[0]);
 const _panV = new V();
@@ -393,6 +394,7 @@ function frameBody(now, force) {
   gutLookFrame(t, xrMode);   // (round 15, 12d1: the gut's look: its lights, the acid, the walls' uniforms, the post grade)
   herBoldFrame(t);   // (round 16, b16h: her rim / fill / mucus coat and the 80s grade; uniforms only)
   boldStoFrame(t, xrMode);   // (round 16, 12d2: the bold stomach: the acid, the chamber, the tentacles' skin)
+  sprayFrame(t, xrMode);   // (round 18, 12dz: the sprayers: spewers, drool, spits, nozzles, runs, her acid coat)
   worldCullBegin(t);   // (15c: the surface world is not drawn while the lens is sealed in the gut; put back after the scene passes)
   renderer.setClearColor(psClearTint(clearCol, t), 1); renderer.setRenderTarget(rtColor); renderer.render(scene, cam);   // (07d: the throat's opened depths read as flesh, 24.9-25.2)
   if (styleNeedsNormals()) {                                     // the normal pass only feeds the outline styles: skip a whole scene draw otherwise
@@ -513,6 +515,8 @@ $("b-boldgul").onclick = () => { try { localStorage.setItem("snaptrap-bold-gul",
 $("b-gulsquash").textContent = "Squash: " + (GSQ_ON ? "on" : GULWAVE ? "off" : "off (classic)");
 $("b-gulsquash").onclick = () => { try { localStorage.setItem("snaptrap-gulsquash", localStorage.getItem("snaptrap-gulsquash") === "off" ? "on" : "off"); } catch (e) {} location.reload(); };   // (round 14b: her squash under the rings, 12a6)
 $("b-boldsto").textContent = "Stomach look: " + (BOLD_STO ? "bold" : "classic");
+$("b-sprayers").textContent = "Sprayers: " + (SPRAY_ON ? "on" : "off");
+$("b-sprayers").onclick = () => { try { localStorage.setItem("snaptrap-sprayers", SPRAY_ON ? "off" : "on"); } catch (e) {} location.reload(); };   // (round 18, 12dz)
 $("b-boldsto").onclick = () => { try { localStorage.setItem("snaptrap-bold-sto", BOLD_STO ? "classic" : "bold"); } catch (e) {} location.reload(); };   // (round 16, 12c / 12d2)
 $("b-stowave").textContent = "Stomach: " + (STOWAVE ? "waves" : "classic");
 $("b-stowave").onclick = () => { try { localStorage.setItem("snaptrap-stowave", STOWAVE ? "classic" : "waves"); } catch (e) {} location.reload(); };   // (round 13: the rolling stomach, 12a4)

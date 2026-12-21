@@ -196,6 +196,7 @@ const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last 
   "The valve: her shoulders", "The valve: her hips", "Forced through (her face)", "The duct (trailing her)", "The duct: where it goes", "The side chamber (her face)", "Torn away", "The folds (her face)", "The folds: deeper", "The choke (her face)", "Dragged on", "The last squeeze", "The last squeeze (her face)", "Her face: the second mouth", "The second mouth (from the stomach)",
   "The drop", "Wide: where she is", "Pounding (her face)", "The grab: her wrist", "The machete", "The stab: it feels that", "Die, just die (her face)", "In the walls", "The walls close in", "The acid rises (wide)",
   "The surface closes (from above)", "Under", "Later: the chamber, flooded", "Aftermath: the lantern", "Aftermath: wide, it waits"]);
+if (SPRAY_ON) for (const n of ["It uncoils over her", "The first gush", "Her face, under it", "The second spewer (wide)"]) ESSENTIAL.add(n);   // (round 18: the sprayers' beat, sprShots)
 const CLEAR_ONLY = new Set(["Shadow play: the fight at the lip", "Under the lip (her face)", "Please (over the lip)"]);
 function stagedShots(t, P) { const clear = S.staging === "clear"; return withReach(SHOTS_MODE === "story" ? storyList(t, P) : shotList(t, P)).filter((s) => (clear ? ESSENTIAL.has(s[0]) || STORY_NEW.has(s[0]) : !CLEAR_ONLY.has(s[0]))); }
 /* ---------- the storyboard (round 9, session "story9"; docs/STORYBOARD.md) ----------
@@ -266,6 +267,7 @@ function storyList(t, P) {
   { const lens = gutSafe(STO_TOP.clone().add(up(-1.02)).addScaledVector(side, 0.42), t);
     drop("Forced through (from the stomach)"); out.push(["From below: the bulbs", T_SPHINCTER + 2.6, () => [lens.clone(), STO_TOP.clone().add(up(-0.02)).lerp(her, 0.15)], 0]); }
   if (STOWAVE) swShots(t, P, out, xr, face, drop);                        // round 13: the rolling stomach's three shots
+  if (SPRAY_ON) sprShots(t, P, out, face);                                 // round 18: the sprayers' beat (12dz), T_SPRAY .. T_CLENCH
   if (GULWAVE && xr) gwShots(t, P, out);                                  // round 14: the rolling gullet in section
   out.sort((a, b) => a[1] - b[1]);
   // the X-ray shots held longer (v33.1): up to 1 s more on either end, taken from the shots round them, which keep 0.6 s at least
@@ -276,6 +278,20 @@ function storyList(t, P) {
   const ed = BOLD_GULP ? boldGulp(t, P, cut, xr) : cut;
   return BOLD_GUL && GUTCUT === "tight" ? boldGulShots(t, P, ed, xr) : ed;
 }
+/* ---- round 18 ("acid18", SPRAY_ON, 12dz): the beat SPRAY_X inserts before the clench. Wide and medium lenses while the acid comes down on
+   her (never close on her body); her face for the reaction. In the stomach's frame (stoCam: never in a wall or the pool):
+     "It uncoils over her"        T_SPRAY - 0.15: low on her left, looking up across her at the roof where the first spewer comes out
+     "The first gush"             T_SPRAY + 1.3: side-on and level, her head and shoulders low in frame, the mouth swelling over them
+     "Her face, under it"         T_SPRAY + 2.05: three-quarter front on her face (the "Die, just die" lens, its face offset) as it runs down
+     "The second spewer (wide)"   T_SPRAY + 2.7: wide from the far end, high: the second gush on her back as she claws at the wall ---- */
+function sprShots(t, P, out, face) {
+  const her = P.hip.clone();
+  out.push(["It uncoils over her", T_SPRAY - 0.15, () => [stoCam(-0.3, -0.72, -0.3, t), headW().lerp(STO.clone().addScaledVector(away, 0.1).add(up(0.62)), 0.55 - 0.15 * sm(T_SPRAY + 0.6, T_SPRAY + 1.3, t))], 0]);   // (her head low in frame, the roof over it)
+  out.push(["The first gush", T_SPRAY + 1.3, () => [stoCam(0.12, 0.62, 0.12, t), headW().add(up(0.24))], 0]);   // (~1 m off her, from behind her right: her head and shoulders and the mouth over them)
+  out.push(["Her face, under it", T_SPRAY + 2.05, () => [stoCam(-1.1, -0.42, 0.24, t), face(0.8, 0.45)], 0]);
+  out.push(["The second spewer (wide)", T_SPRAY + 2.7, () => [stoCam(0.55, -0.55, 0.32, t), her.clone().add(up(0.4))], 0]);
+}
+/* her face as it runs down it: 25 degrees off her face's own line, 0.62 m out, a little above (as ringHitLens) */
 /* ---- round 16 ("b16g", the bold pass; BOLD_GUL, 12a5): the gullet 25.5-48.85 s. The repeated down-the-axis tunnel shots give way to
    side cross-section holds on the squeeze (X-ray: locked off from out in the earth on the side with the most room, the near half of the tube
    cut away along her), a from-below shot as the gullet draws her down onto the lens, the steady held lenses the rings roll in past ("The slam",

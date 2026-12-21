@@ -1,0 +1,418 @@
+/* ---------- round 18 (session "acid18"): the sprayers, the stomach from her landing to the dark ----------
+   Toggle SPRAY_ON (01_core; localStorage `snaptrap-sprayers` = "on" (default) | "off" = v40.2 exactly: nothing here is built or drawn,
+   sprayFrame returns at once, the timeline has no T_SPRAY beat); page button "Sprayers", a reload. Where the rising acid comes from:
+   - the tentacles (12c) drool: from the lowest point of each one's free span (or its tip when it is free) slow ropy strands stretch down,
+     neck, and break, the lower half falling away; now and then a free tip swells (12c tnRadii: sprTipSwell) and spits an arc of acid that
+     lands on the wall or the pool near her and runs down;
+   - three mouthed spewers (SPW): thick stalks out of the upper wall, ending in a puckered, ringed, wet lip round a dark throat. Each uncoils
+     out of the wall, rears back as a swallow-bulge runs up its stalk, the lips part and it spews a heavy gush of murky olive bile onto her
+     head, shoulders, back or arms (never her front: they hang behind and above her, SPR_PART), dribbles, and later sinks back;
+   - small puckered nozzles and glistening nodules in the wall (NZ), seeded, clustered and uneven: some dormant, most lazy, two over-eager.
+     Each swells and squirts a short arc onto the wall below or dribbles; everything that lands on the wall runs down it as a rivulet that
+     rides the wall (stoWallAt each frame) into the pool;
+   - her coat (SPRU, read by 08's wear shader): every gush that lands leaves a slick olive sheen on all of her alike (whole-body, uniform),
+     fresh runs sliding down after each hit. Wetness only: nothing is damaged.
+   Everything drawn is connected (tubes: streams, ropes, runs; a short-lived crown of sheets where a gush lands; a faint steam): no droplet
+   clouds, no flashes. Pure in t (and in this frame's walls, her proxy and the tentacles as drawn): a seek draws the same frame.
+   The schedule (SPR_*) is in scene time from the stomach's anchors (T_SPRAY, T_CLENCH, T_FLOOD, T_RISE, T_SUB). sprayFrame(t, xr) runs in
+   17_game after boldStoFrame. Debug: window.__spr. */
+const SPR_PS1 = LOOK.ps1, SPR_Y = new V(0, 1, 0);
+const sprAt = (a, s, u) => new V().addScaledVector(away, a).addScaledVector(side, s).add(new V(0, u, 0)).normalize();   // a direction from STO in the stomach's frame
+/* ---- the schedule ---- */
+// each spewer: its root (direction from STO), stalk length cap, girth, side lean of where it hangs over her (+side), when it is out
+// [t0 out .. t1 back in], its gushes [t bulge starts, t lips part, flow s, her part]
+const SPW = !SPRAY_ON ? [] : [
+  { key: "S1", dir: sprAt(0.42, -0.3, 0.9), len: 1.75, r0: SPR_PS1 ? 0.07 : 0.066, lean: -0.16, out: [T_SPRAY - 0.35, T_SUB - 0.3],
+    gush: [[T_SPRAY + 1.05, T_SPRAY + 1.75, 0.95, "head"], [tsto(T_CLENCH, 1.25), tsto(T_CLENCH, 1.25) + 0.55, 0.7, "shoulderR"], [T_RISE + 0.15, T_RISE + 0.65, 0.75, "head"]] },
+  { key: "S2", dir: sprAt(0.55, 0.62, 0.75), len: 1.6, r0: SPR_PS1 ? 0.062 : 0.058, lean: 0.18, out: [T_SPRAY + 1.3, T_SUB - 0.1],
+    gush: [[T_SPRAY + 2.35, T_SPRAY + 2.95, 0.8, "back"], [tsto(T_FLOOD, 0.35), tsto(T_FLOOD, 0.35) + 0.5, 0.7, "armL"], [T_RISE + 1.25, T_RISE + 1.7, 0.6, "shoulderL"]] },
+  { key: "S3", dir: sprAt(0.95, -0.55, 0.6), len: 1.55, r0: SPR_PS1 ? 0.058 : 0.052, lean: -0.08, out: [tsto(T_CLENCH, 0.3), T_SUB + 0.2],
+    gush: [[tsto(T_CLENCH, 1.9), tsto(T_CLENCH, 1.9) + 0.5, 0.65, "back"], [T_RISE + 0.7, T_RISE + 1.15, 0.7, "armR"]] },
+];
+const SPR_HITS = SPW.flatMap((S) => S.gush.map((g) => [g[1] + 0.16, g[2], S.key, g[3]])).sort((a, b) => a[0] - b[0]);   // [t it lands on her, flow, spewer, part]
+/* how coated she is (0..1, whole body, uniform) and how fresh the runs are: pure in t */
+function sprCoat(t) {
+  if (!SPRAY_ON || t < T_FALL) return [0, 0];
+  let c = 0.1 * sm(T_SPLASH, T_SPRAY, t) + 0.08 * sm(T_SPRAY, T_RISE, t), run = 0;   // (drool, splashes and the nozzles' spray: a light film from the start)
+  for (const [th, fl] of SPR_HITS) { if (t < th) continue; const a = sm(th, th + 0.35 + 0.4 * fl, t); c += (1 - c) * 0.36 * a; run = Math.max(run, sm(th, th + 0.12, t) * Math.exp(-(t - th) / 1.6)); }
+  return [clamp(c, 0, 1), run];
+}
+/* ---- nozzles and nodules in the wall: seeded, clustered, uneven ---- */
+const NZ = (() => {
+  if (!SPRAY_ON) return [];
+  const r = rnd(18018), out = [], N = SPR_PS1 ? 12 : 19, avoid = Object.values(TN_DIR).concat(SPW.map((S) => S.dir));
+  const ok = (d) => d.y > -0.32 && d.y < 0.78 && avoid.every((a) => a.dot(d) < 0.93);
+  const C = [];                                                               // cluster centres: three clumps and loners, unevenly
+  while (C.length < 4) { const d = sprAt(r() * 2 - 1, r() * 2 - 1, -0.15 + 0.8 * r()); if (ok(d) && C.every((c) => c.dot(d) < 0.8)) C.push(d); }
+  const per = [7, 4, 3, 2]; let guard = 0;
+  for (let ci = 0; ci < C.length && out.length < N; ci++) for (let k = 0; k < per[ci] && guard++ < 2000;) {
+    const sp = ci < 3 ? 0.1 + 0.22 * r() : 0.5, d = C[ci].clone().add(new V(r() - 0.5, (r() - 0.5) * 0.7, r() - 0.5).multiplyScalar(2 * sp)).normalize();
+    if (!ok(d) || out.some((n) => n.dir.dot(d) > 0.996)) continue;
+    out.push({ dir: d, sz: 0.55 + 1.15 * Math.pow(r(), 1.6), pucker: r() < 0.62, seed: r() * 1000 }); k++;
+  }
+  while (out.length < N && guard++ < 4000) { const d = sprAt(r() * 2 - 1, r() * 2 - 1, -0.2 + 0.9 * r()); if (ok(d) && out.every((n) => n.dir.dot(d) < 0.99)) out.push({ dir: d, sz: 0.55 + 1.1 * r(), pucker: r() < 0.6, seed: r() * 1000 }); }
+  // temperaments: dormant (it only pulses), lazy (every 4-9 s), over-eager (every 1.1-1.9 s: two of them); when each wakes
+  const eager = [3, 11 % out.length];
+  out.forEach((n, i) => { const h = hash(i, 707), h2 = hash(i, 708);
+    n.kind = eager.includes(i) ? "eager" : h < 0.26 ? "dormant" : "lazy";
+    n.per = n.kind === "eager" ? 1.1 + 0.8 * h2 : 4 + 5 * h2; n.wake = n.kind === "eager" ? T_SPRAY - 1.5 + 3 * h : h2 < 0.35 ? T_SPLASH + 0.8 + 2 * h : h2 < 0.7 ? T_SPRAY + 0.5 * h : tsto(T_CLENCH, 0.3 * h);
+    n.fires = []; if (n.kind !== "dormant") { let tk = n.wake + n.per * hash(i, 709);
+      for (let k = 0; tk < T_SUB + 1 && k < 60; k++) { const q = hash(i * 31 + k, 710); n.fires.push([tk, n.pucker && q < 0.6 ? "squirt" : "dribble", 0.6 + 0.6 * hash(i * 31 + k, 711)]);
+        tk += n.per * (0.55 + 0.9 * hash(i * 31 + k, 712)) * (tk > T_CLENCH ? 0.75 : 1); } } });   // (after the clench they work harder)
+  return out;
+})();
+/* the tentacles' spits: from a free tip, in its wind-up before a reach (it rears back, holds, swells and spits) and after a lash */
+const SPR_SPIT = !SPRAY_ON ? [] : (() => { const L = [];
+  for (const k in TN_ACT) { const A = TN_ACT[k];
+    for (const [, t0, , again] of A.grabs) if (!again && t0 < 1e8) L.push([t0 - TN_REACH * 0.62, k]);
+    for (const [t0, dur] of A.lashes) L.push([t0 + dur * TN_SLOW * 0.42, k]); }
+  return L.filter((s) => s[0] > T_SPLASH + 0.3 && s[0] < T_SUB).sort((a, b) => a[0] - b[0]); })();
+const SPR_SPIT_DUR = 0.42;   // the swell before a spit
+/* (12c tnRadii) how much a tentacle's tip is swollen at t (0..1): it swells over SPR_SPIT_DUR and spits */
+function sprTipSwell(key, t) { if (!SPRAY_ON) return 0; let v = 0; for (const [ts, k] of SPR_SPIT) if (k === key && t > ts - SPR_SPIT_DUR && t < ts + 0.2) v = Math.max(v, t < ts ? sst((t - ts + SPR_SPIT_DUR) / SPR_SPIT_DUR) : 1 - sst((t - ts) / 0.2)); return v; }
+/* ---- the sound: cues for 17_game's CUES list (03: spew, hiss, squirt, gurgle) ---- */
+const SPR_CUES = !SPRAY_ON ? [] : [
+  ...SPW.flatMap((S) => S.gush.flatMap(([tb, tg, fl]) => [[tb + 0.1, "gurgle"], [tg - 0.02, "spew", fl], [tg + 0.18, "hiss", 0.9], [tg + 0.7, "hiss", 0.5]])),
+  ...SPW.map((S) => [S.out[0] + 0.2, "slither", 0.9]),
+  ...SPR_SPIT.flatMap(([ts]) => [[ts, "squirt", 0.7], [ts + 0.3, "hiss", 0.45]]),
+  ...NZ.flatMap((n, i) => n.fires.filter((f, k) => f[1] === "squirt" && (n.kind !== "eager" || k % 3 === 0)).map((f) => [f[0], "squirt", 0.25 + 0.15 * n.sz])),
+].filter((c) => c[0] > T_FALL && c[0] < T_SUB + 0.3);
+
+/* ---- what is drawn ---- */
+const SPR_MAT = SPR_PS1 ? new THREE.MeshLambertMaterial({ color: 0x33280f, emissive: 0x0e0a03, transparent: true, opacity: 0.93 })
+  : new THREE.MeshPhongMaterial({ color: 0x241b0a, emissive: 0x0a0702, specular: 0xb8a070, shininess: 80, transparent: true, opacity: 0.9 });   // (dark: her lamp is right by it, and lit it tan; it reads by its gloss)   // murky olive-brown, glossy: the b16s acid
+SPR_MAT.depthWrite = true;
+/* its gloss and the nodules': the highlight kept olive-brown whatever colour of light makes it (the VHS style's green gel turned it lime) */
+const SPR_GLINT = (sh) => { if (!sh.fragmentShader.includes("#include <aomap_fragment>") || !sh.fragmentShader.includes("directSpecular")) return;
+  sh.fragmentShader = sh.fragmentShader.replace("#include <aomap_fragment>", "reflectedLight.directSpecular = vec3(dot(reflectedLight.directSpecular, vec3(0.34))) * vec3(1.0, 0.8, 0.48);\n  reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, vec3(dot(reflectedLight.directDiffuse, vec3(0.34))) * vec3(1.05, 0.85, 0.55), 0.6);\n#include <aomap_fragment>"); };
+const SPR_THROAT = SPR_PS1 ? new THREE.MeshLambertMaterial({ color: 0x1a0406, emissive: 0x050001, side: THREE.DoubleSide }) : new THREE.MeshPhongMaterial({ color: 0x1c0507, emissive: 0x040001, specular: 0x4a3030, shininess: 40, side: THREE.DoubleSide });
+const SPR_NZM = SPR_PS1 ? new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x0c0203 }) : new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x080102, specular: 0x6a4a40, shininess: 60 });
+const SPR_NDM = SPR_PS1 ? new THREE.MeshLambertMaterial({ color: 0x4a3c16, emissive: 0x100c03 }) : new THREE.MeshPhongMaterial({ color: 0x423412, emissive: 0x0c0902, specular: 0xd8c890, shininess: 110, transparent: true, opacity: 0.88 });
+const sprGroup = new THREE.Group(); sprGroup.visible = false; if (SPRAY_ON) scene.add(sprGroup);
+/* a tube mesh with room for np rings of ns sides (positions, normals, uvs written per frame; unused rings collapse onto the last) */
+function sprTubeMesh(np, ns, mat) {
+  const nv = np * (ns + 1), g = new THREE.BufferGeometry(), idx = [];
+  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(nv * 2), 2));
+  for (let j = 0; j < np - 1; j++) for (let a = 0; a < ns; a++) { const p = j * (ns + 1) + a, q = p + ns + 1; idx.push(p, p + 1, q, p + 1, q + 1, q); }   // (outward: (p+1 - p) x (q - p) is the ring's radial)
+  g.setIndex(idx); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.visible = false; m.userData.np = np; m.userData.ns = ns; sprGroup.add(m); return m;
+}
+const _sp0 = new V(), _sp1 = new V(), _sp2 = new V(), _sp3 = new V(), _spT = new V(), _spN = new V(), _prB = new V(), _prQ = new THREE.Quaternion(), _prM = new THREE.Matrix4(), _spS = new V();
+/* write a tube through C (n points, xyz) with radii Rr (and an optional per-ring radial profile fn(j, a) -> scale, and sign -1 for a surface seen from inside) */
+function sprWriteTube(mesh, C, Rr, n, vScale, prof, inward) {
+  const g = mesh.geometry, P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv.array, np = mesh.userData.np, ns = mesh.userData.ns;
+  n = Math.min(n, np); if (n < 2) { mesh.visible = false; return; }
+  let px = 0, py = 1, pz = 0, len = 0;
+  for (let j = 0; j < np; j++) {
+    const jj = Math.min(j, n - 1), o = jj * 3, a = Math.max(0, jj - 1) * 3, b = Math.min(n - 1, jj + 1) * 3;
+    let tx = C[b] - C[a], ty = C[b + 1] - C[a + 1], tz = C[b + 2] - C[a + 2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+    if (j === 0) { if (Math.abs(ty) > 0.9) { px = 1; py = 0; pz = 0; } else { px = 0; py = 1; pz = 0; } }
+    const d = px * tx + py * ty + pz * tz; px -= d * tx; py -= d * ty; pz -= d * tz; const pl = Math.hypot(px, py, pz) || 1; px /= pl; py /= pl; pz /= pl;   // (transported: no twist)
+    const bx = ty * pz - tz * py, by = tz * px - tx * pz, bz = tx * py - ty * px;
+    if (j > 0 && j < n) len += Math.hypot(C[o] - C[o - 3], C[o + 1] - C[o - 2], C[o + 2] - C[o - 1]);
+    const r = j < n ? Rr[jj] : 0;
+    for (let q = 0; q <= ns; q++) { const th = q / ns * Math.PI * 2, c = Math.cos(th), s = Math.sin(th), k = prof ? prof(jj, th) : 1, v = (j * (ns + 1) + q) * 3;
+      const nx = px * c + bx * s, ny = py * c + by * s, nz = pz * c + bz * s;
+      P[v] = C[o] + nx * r * k; P[v + 1] = C[o + 1] + ny * r * k; P[v + 2] = C[o + 2] + nz * r * k;
+      const sg = inward && inward(jj) ? -1 : 1; N[v] = nx * sg; N[v + 1] = ny * sg; N[v + 2] = nz * sg;
+      const w = (j * (ns + 1) + q) * 2; U[w] = q / ns; U[w + 1] = len * vScale; }
+  }
+  g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; g.attributes.uv.needsUpdate = true; mesh.visible = true;
+}
+// the acid's tubes: streams (gushes, spits, squirts), ropes (drool) and runs (down the wall) share a pool
+const SPR_NP = SPR_PS1 ? 12 : 22, SPR_NS = SPR_PS1 ? 4 : 7, SPR_POOLN = SPR_PS1 ? 22 : 36;
+const sprPool = Array.from({ length: SPRAY_ON ? SPR_POOLN : 0 }, () => sprTubeMesh(SPR_NP, SPR_NS, SPR_MAT));
+let sprUsed = 0;
+const SPR_C = new Float32Array(SPR_NP * 3), SPR_R = new Float32Array(SPR_NP);
+function sprEmit(n, vS = 4) { if (sprUsed >= sprPool.length || n < 2) return; const m = sprPool[sprUsed++]; sprWriteTube(m, SPR_C, SPR_R, n, vS); }
+// the spewers: stalk (tnMat, the tentacles' own skin), the lip's crest, and the throat inside (dark)
+const SPW_NC = SPR_PS1 ? 14 : 28, SPW_NS = SPR_PS1 ? 7 : 14, SPW_LIP = 4;
+const spwMeshes = SPW.map(() => ({ stalk: sprTubeMesh(SPW_NC + SPW_LIP, SPW_NS, typeof tnMat !== "undefined" ? tnMat : SPR_THROAT), throat: sprTubeMesh(6, SPW_NS, SPR_THROAT) }));
+// nozzles (a puckered rim round a dark hole, lathed) and nodules (glistening blisters), instanced on the wall
+const nzGeo = (() => { const pr = [[0.001, -0.006], [0.004, 0.002], [0.007, 0.009], [0.0105, 0.0125], [0.0145, 0.011], [0.019, 0.006], [0.023, 0.0015], [0.026, -0.004]].map(([x, y]) => new THREE.Vector2(x, y));
+  const g = new THREE.LatheGeometry(pr, SPR_PS1 ? 6 : 12), pos = g.attributes.position, col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) { const rr = Math.hypot(pos.getX(i), pos.getZ(i)), dk = 1 - sm(0.003, 0.012, rr); col[i * 3] = lerp(0.42, 0.05, dk); col[i * 3 + 1] = lerp(0.13, 0.015, dk); col[i * 3 + 2] = lerp(0.12, 0.02, dk); }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3)); return g; })();
+const nzMesh = SPRAY_ON ? new THREE.InstancedMesh(nzGeo, SPR_NZM, NZ.length) : null, ndMesh = SPRAY_ON ? new THREE.InstancedMesh(new THREE.SphereGeometry(1, SPR_PS1 ? 6 : 12, SPR_PS1 ? 4 : 8), SPR_NDM, NZ.length) : null;
+if (nzMesh) for (const m of [nzMesh, ndMesh]) { m.frustumCulled = false; sprGroup.add(m); }
+// the crown where a gush lands: short sheets thrown out round the hit, drooping as they fall; and a faint steam off it
+const SPL_N = SPR_PS1 ? 30 : 60, splMesh = SPRAY_ON ? new THREE.InstancedMesh((() => { const g = new THREE.ConeGeometry(1, 1, SPR_PS1 ? 4 : 6, 1, true); g.translate(0, 0.5, 0); return g; })(), SPR_MAT, SPL_N) : null;
+if (splMesh) { splMesh.frustumCulled = false; sprGroup.add(splMesh); }
+const STM_N = SPR_PS1 ? 12 : 22, stmGeo = new THREE.BufferGeometry(); stmGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(STM_N * 3).fill(PARK_Y), 3)); stmGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(STM_N * 3), 3));
+const sprSteam = new THREE.Points(stmGeo, new THREE.PointsMaterial({ map: gfSoftTex, size: SPR_PS1 ? 0.34 : 0.3, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+sprSteam.frustumCulled = false; sprSteam.visible = false; sprSteam.renderOrder = 4; sprSteam.material.userData.noPs1 = true; if (SPRAY_ON) noOutline.add(sprSteam);
+if (SPRAY_ON) { chainShader(SPR_MAT, "sprglint", SPR_GLINT); chainShader(SPR_NDM, "sprglint", SPR_GLINT); [SPR_MAT, SPR_THROAT, SPR_NZM, SPR_NDM].forEach((m) => { if (typeof xrHook === "function") xrHook(m); }); }   // (the X-ray's section cuts them with the wall)
+
+/* ---- geometry helpers ---- */
+const _prW = new V(), _swn = new V(), _swd = new V();
+/* the wall at direction d (unit, from STO) as the flesh is this frame, and its inward normal */
+function sprWall(d, t, out, nrm) { stoWallAt(d, t, out); if (nrm) { stoWallNormal(d, t, nrm); if (nrm.dot(_swd.copy(STO).sub(out)) < 0) nrm.negate(); nrm.normalize(); } return out; }
+/* her part's point facing p (on the proxy capsule's surface toward p) */
+function sprHerPt(part, from, out) {
+  const ids = { head: ["head"], shoulderR: ["upperArmR", "chestR"], shoulderL: ["upperArmL", "chestL"], back: ["chestL", "chestR", "neck"], armL: ["upperArmL", "foreArmL"], armR: ["upperArmR", "foreArmR"] }[part] || ["head"];
+  let best = 1e9; const q = _sp3;
+  for (const nm of ids) { const i = BP.part.indexOf(nm); if (i < 0) continue; const o = i * 3, ax = BP.a[o], ay = BP.a[o + 1], az = BP.a[o + 2], bx = BP.b[o] - ax, by = BP.b[o + 1] - ay, bz = BP.b[o + 2] - az, l2 = bx * bx + by * by + bz * bz || 1;
+    const f = part === "shoulderR" || part === "shoulderL" ? (nm.startsWith("upper") ? 0.1 : 0.85) : part.startsWith("arm") ? 0.5 : 0.5;
+    q.set(ax + bx * f, ay + by * f, az + bz * f); const d = q.distanceTo(from); if (d < best) { best = d; out.copy(q).addScaledVector(_spS.copy(from).sub(q).normalize(), BP.r[i]); } }
+  if (best > 1e8) out.copy(char.position).add(new V(0, 0.6, 0));
+  return out;
+}
+/* her facing (horizontal): from her head to her muzzle */
+function sprHerFront(out) { const h = BP.part.indexOf("head"), m = BP.part.indexOf("muzzle"); if (h < 0 || m < 0) return out.copy(side);
+  out.set(BP.b[m * 3] - BP.a[h * 3], 0, BP.b[m * 3 + 2] - BP.a[h * 3 + 2]); if (out.lengthSq() < 1e-6) out.copy(side); return out.normalize(); }
+/* is p clear inside the chamber (m in from the wall)? keeps it so */
+function sprInside(p, t, m) { _sp2.copy(p).sub(STO); const l = _sp2.length() || 1e-6; _sp2.multiplyScalar(1 / l); sprWall(_sp2, t, _prW); const w = _prW.distanceTo(STO) - m; if (l > w) p.copy(STO).addScaledVector(_sp2, Math.max(0.1, w)); return p; }
+const sprLensK = (x, y, z) => sm(0.16, 0.38, hyp3(x - cam.position.x, y - cam.position.y, z - cam.position.z));   // (thin to nothing at the lens: no blob over the frame)
+
+/* ---- a run down the wall: from direction d0, started at ts, its head moving down at sp rad/s for dur s of flow; flow env by emission time ---- */
+const _rv = new V(), _rvh = new V(), _rvp = new V(), _rvn = new V();
+function sprRun(d0, ts, t, flow, rr, seed, py) {
+  const age = t - ts; if (age <= 0) return;
+  const sp = 0.26 + 0.14 * hash(seed, 1), life = flow + 2.2;   // (rad/s down the wall; it thins and is gone 2.2 s after the flow stops)
+  if (age > life + 1.2) return;
+  const phi0 = Math.asin(clamp(d0.y, -1, 1)); _rvh.set(d0.x, 0, d0.z); if (_rvh.lengthSq() < 1e-6) _rvh.copy(away); _rvh.normalize();
+  const head = Math.min(age * sp * (1 - 0.25 * sm(0, 2.5, age)), phi0 + 1.2), tail = Math.max(0, (age - flow) * sp * 0.8);
+  let n = 0;
+  for (let j = 0; j < SPR_NP; j++) { const sg = lerp(tail, head, j / (SPR_NP - 1)), phi = phi0 - sg, mw = 0.07 * Math.sin(sg * 6 + seed) * sm(0, 0.3, sg);
+    _rv.copy(_rvh).applyAxisAngle(SPR_Y, mw).multiplyScalar(Math.cos(phi)).setY(Math.sin(phi)).normalize();
+    sprWall(_rv, t, _rvp, _rvn); if (_rvp.y < py - 0.01) break;
+    const te = age - sg / sp, env = te < 0 ? 0 : sm(0, 0.12, te) * (1 - sm(flow, flow + 1.6, te)) * (0.75 + 0.25 * Math.sin(sg * 23 + seed));   // (what came out at that moment: the flow's own swell, then thinning)
+    const r = rr * (0.35 + 0.65 * env) * (j === SPR_NP - 1 || sg >= head - 1e-4 ? 0.85 : 1) * (age > flow + 2.2 ? 1 - sm(flow + 2.2, flow + 3.4, age) : 1);
+    if (r < 0.0012) { if (n) break; else continue; }
+    const o = n * 3; SPR_C[o] = _rvp.x + _rvn.x * r * 0.45; SPR_C[o + 1] = _rvp.y + _rvn.y * r * 0.45; SPR_C[o + 2] = _rvp.z + _rvn.z * r * 0.45; SPR_R[n] = r * sprLensK(SPR_C[o], SPR_C[o + 1], SPR_C[o + 2]); n++; }
+  if (n >= 2) { SPR_R[n - 1] *= 0.5; sprEmit(n, 3); }
+}
+/* ---- a ballistic arc from p0 with velocity v (gravity g), emitted from ts for flow s; it stops where it meets the wall, the pool or her;
+   returns the hit [kind 0 none / 1 wall / 2 pool / 3 her, x, y, z, time of flight] (from the path, whatever is drawn) ---- */
+const _ba = new V(), _bd = new V(), _bw = new V(), SPR_HIT = [0, 0, 0, 0, 0];
+function sprArcHit(p0, v, t, py, maxT, herToo) {
+  SPR_HIT[0] = 0; const steps = 18;
+  for (let i = 1; i <= steps; i++) { const tau = maxT * i / steps; _ba.set(p0.x + v.x * tau, p0.y + v.y * tau - 4.9 * tau * tau, p0.z + v.z * tau);
+    if (_ba.y < py) { SPR_HIT[0] = 2; } else if (herToo && BP.t !== null && bodySD(_ba.x, _ba.y, _ba.z) < 0) { SPR_HIT[0] = 3; }
+    else { _bd.copy(_ba).sub(STO); const l = _bd.length() || 1; _bd.multiplyScalar(1 / l); sprWall(_bd, t, _bw); if (l > _bw.distanceTo(STO) - 0.005) SPR_HIT[0] = 1; }
+    if (SPR_HIT[0]) { SPR_HIT[1] = _ba.x; SPR_HIT[2] = _ba.y; SPR_HIT[3] = _ba.z; SPR_HIT[4] = tau; return SPR_HIT; } }
+  SPR_HIT[4] = maxT; return SPR_HIT;
+}
+function sprArc(p0, v, ts, t, flow, rr, tf, seed) {
+  const age = t - ts; if (age <= 0 || age > flow + tf + 0.05) return;
+  let n = 0; const t0 = Math.max(0, age - flow), t1 = Math.min(tf, age);   // flight times on show: emitted between ts and ts + flow
+  for (let j = 0; j < SPR_NP; j++) { const tau = lerp(t0, t1, j / (SPR_NP - 1)), te = age - tau, env = sm(0, 0.06, te) * (1 - sm(flow * 0.6, flow, te));
+    const x = p0.x + v.x * tau, y = p0.y + v.y * tau - 4.9 * tau * tau, z = p0.z + v.z * tau, r = rr * (0.3 + 0.7 * env) * (0.85 + 0.25 * Math.sin(tau * 40 + seed + age * 9)) * sprLensK(x, y, z);
+    const o = n * 3; SPR_C[o] = x; SPR_C[o + 1] = y; SPR_C[o + 2] = z; SPR_R[n] = r; n++; }
+  if (n >= 2) { SPR_R[0] *= 0.7; SPR_R[n - 1] *= 0.6; sprEmit(n, 4); }
+}
+/* ---- a ropy strand hanging from p: it stretches down over a cycle, necks, and breaks; the lower half falls away; pure in its cycle ---- */
+function sprDrool(p, t, per, seed, rr, py, len0) {
+  const ph = ((t / per + hash(seed, 3)) % 1 + 1) % 1, cyc = Math.floor(t / per + hash(seed, 3)), L = len0 * (0.7 + 0.6 * hash(seed * 7 + cyc, 4));
+  const grow = ph < 0.72 ? sst(ph / 0.72) : 1, brk = ph < 0.72 ? 0 : (ph - 0.72) / 0.28, fall = brk * per * 0.28;
+  const len = Math.min(L * (0.15 + 0.85 * grow), Math.max(0.01, p.y - py - 0.004));
+  const sx = 0.03 * afbm(t * 0.6, seed), sz = 0.03 * afbm(t * 0.55, seed + 9);   // (a slow sway, more at the bottom)
+  // the upper part: from p down to the neck (it snaps back up a little when it breaks)
+  const up = brk > 0 ? len * (0.55 - 0.25 * sm(0, 0.4, brk)) : len, nU = Math.max(3, Math.round(SPR_NP * 0.6));
+  let n = 0;
+  for (let j = 0; j < nU; j++) { const f = j / (nU - 1), y = p.y - up * f, s2 = f * f, o = n * 3;
+    SPR_C[o] = p.x + sx * s2; SPR_C[o + 1] = y; SPR_C[o + 2] = p.z + sz * s2;
+    const neck = brk > 0 ? lerp(1, 0.18, sm(0.6, 1, f)) : 1 - 0.5 * sm(0.45, 0.75, f) * sm(0.4, 0.72, ph) + 0.6 * sm(0.82, 1, f) * (1 - sm(0.4, 0.72, ph) * 0.4);   // (a bead at the end that necks off)
+    SPR_R[n] = rr * neck * lerp(1, 0.55, f) * sprLensK(SPR_C[o], y, SPR_C[o + 2]); n++; }
+  if (n >= 2) sprEmit(n, 6);
+  if (brk > 0 && brk < 1) {                                                   // the broken lower half falling, a stretched bead
+    const y0 = p.y - len * 0.6 - 4.9 * fall * fall, seg = len * 0.45 * (1 - 0.5 * brk); if (y0 - seg < py) return;
+    n = 0; for (let j = 0; j < 6; j++) { const f = j / 5, o = n * 3; SPR_C[o] = p.x + sx; SPR_C[o + 1] = y0 - seg * f; SPR_C[o + 2] = p.z + sz; SPR_R[n] = rr * (0.35 + 0.9 * sm(0.5, 1, f)) * Math.sin(Math.PI * clamp(f * 0.95 + 0.05, 0, 1)) * sprLensK(SPR_C[o], SPR_C[o + 1], SPR_C[o + 2]); n++; }
+    sprEmit(n, 6);
+  }
+}
+
+/* ---- the spewers ---- */
+const _sR = new V(), _sN = new V(), _sH = new V(), _sD = new V(), _sTg = new V(), _sF = new V(), _sW = new V(), _sA = new V(), _sB = new V(), _sC = new V(), _sE = new V();
+const SPW_PC = new Float32Array((SPW_NC + SPW_LIP) * 3), SPW_PR = new Float32Array(SPW_NC + SPW_LIP), SPW_TC = new Float32Array(6 * 3), SPW_TR = new Float32Array(6);
+const SPW_ST = SPW.map(() => ({ M: new V(), D: new V(), open: 0, tg: new V(), on: false }));   // this frame's mouth (for the gush)
+/* where spewer S stands at t: 0 sunk .. 1 out (uncoiled); the gush in progress */
+function spwOut(S, t) { return sst((t - S.out[0]) / 1.6) * (1 - sst((t - S.out[1]) / 1.4)); }
+function spwPhase(S, t) {   // -> [bulge position 0..1 (or -1), pre (rear back), gush envelope, open, which gush]
+  let bulge = -1, pre = 0, gsh = 0, open = 0, gi = -1;
+  S.gush.forEach(([tb, tg, fl], i) => { if (t > tb - 0.4 && t < tg + fl + 2.2) gi = i;
+    if (t > tb && t < tg) bulge = sst((t - tb) / (tg - tb)) * 1.05;
+    pre = Math.max(pre, sst((t - tb + 0.2) / 0.5) * (1 - sst((t - tg + 0.05) / 0.12)));
+    if (t > tg - 0.1) { const a = t - tg; gsh = Math.max(gsh, sst((a + 0.1) / 0.14) * (1 - sst((a - fl) / 0.5)));
+      open = Math.max(open, sst((a + 0.15) / 0.2) * (1 - sst((a - fl - 0.6) / 0.9))); } });
+  return [bulge, pre, gsh, open, gi];
+}
+function spwFrame(S, i, t, py) {
+  const M = spwMeshes[i], st = SPW_ST[i], u = spwOut(S, t); st.on = false;
+  if (u < 0.01) { M.stalk.visible = M.throat.visible = false; return; }
+  const [bulge, pre, gsh, open, gi] = spwPhase(S, t), part = gi >= 0 ? S.gush[gi][3] : "head";
+  sprWall(S.dir, t, _sR, _sN);
+  // where it hangs: behind and above her part, leaning aside; aimed at it
+  sprHerFront(_sF); _sTg.copy(char.position).add(new V(0, 0.55, 0)); sprHerPt(part, _sE.copy(_sTg).addScaledVector(_sF, -0.6).add(new V(0, 0.8, 0)), _sTg);
+  _sH.copy(_sTg).add(new V(0, 0.5 + 0.06 * Math.sin(t * 0.7 + i), 0)).addScaledVector(_sF, -0.34).addScaledVector(_sW.crossVectors(_sF, SPR_Y).normalize(), S.lean);
+  sprInside(_sH, t, 0.22);
+  _sD.copy(_sTg).sub(_sH).normalize();
+  _sH.addScaledVector(_sD, -0.14 * pre + 0.07 * gsh).add(new V(0, 0.06 * pre, 0));                 // it rears back as it swallows, and lunges as it spews
+  const reach = _sH.distanceTo(_sR); if (reach > S.len) { _sC.copy(_sH).sub(_sR).normalize(); _sH.copy(_sR).addScaledVector(_sC, S.len); }
+  const L = _sH.distanceTo(_sR), g = sst(u * 2.2), un = sst((u - 0.25) / 0.75);                   // it swells out of the wall, then uncoils
+  // the aim shape (a cubic from the root along the wall's normal to the mouth along the aim) and the coil (a spiral against the wall)
+  _sA.copy(_sR).addScaledVector(_sN, 0.38 * L); _sB.copy(_sH).addScaledVector(_sD, -0.32 * L);
+  _sW.copy(_sH).sub(_sR); _sW.addScaledVector(_sN, -_sW.dot(_sN)); if (_sW.lengthSq() < 1e-6) _sW.copy(side); _sW.normalize();
+  const n = SPW_NC, wr = (1 - 0.75 * Math.max(pre, gsh)) * 0.035;
+  for (let j = 0; j < n; j++) { const s = j / (n - 1), a = 1 - s, o = j * 3;
+    const bx = a * a * a * _sR.x + 3 * a * a * s * _sA.x + 3 * a * s * s * _sB.x + s * s * s * _sH.x, by = a * a * a * _sR.y + 3 * a * a * s * _sA.y + 3 * a * s * s * _sB.y + s * s * s * _sH.y, bz = a * a * a * _sR.z + 3 * a * a * s * _sA.z + 3 * a * s * s * _sB.z + s * s * s * _sH.z;
+    const th = s * 5.2, rho = 0.16 * (1 - 0.55 * s), cx = _sR.x + _sN.x * 0.17, cy = _sR.y + _sN.y * 0.17, cz = _sR.z + _sN.z * 0.17;
+    const qx = cx + rho * (-Math.cos(th) * _sN.x + Math.sin(th) * _sW.x), qy = cy + rho * (-Math.cos(th) * _sN.y + Math.sin(th) * _sW.y), qz = cz + rho * (-Math.cos(th) * _sN.z + Math.sin(th) * _sW.z);
+    const w = sst(un * 1.35 - s * 0.35);
+    let x = lerp(qx, bx, w), y = lerp(qy, by, w), z = lerp(qz, bz, w);
+    x = _sR.x + (x - _sR.x) * g; y = _sR.y + (y - _sR.y) * g; z = _sR.z + (z - _sR.z) * g;
+    const wv = wr * s * (1 - s * 0.5) * g; x += wv * afbm(t * 0.5 + s * 1.3, 900 + i * 7); y += wv * afbm(t * 0.45 + s * 1.1, 910 + i * 7) - 0.05 * Math.sin(Math.PI * s) * g * w; z += wv * afbm(t * 0.52 + s * 1.2, 920 + i * 7);
+    SPW_PC[o] = x; SPW_PC[o + 1] = y; SPW_PC[o + 2] = z;
+    let r = S.r0 * (1 - 0.32 * s) * (0.3 + 0.7 * g) * (1 + 0.045 * Math.sin(s * L * 38 + i) * (1 - sm(0.75, 0.85, s)));   // (the stalk's muscle in slack bands)
+    r *= 1 + 0.5 * sm(0.8, 0.97, s) + 0.07 * Math.max(0, Math.sin((s - 0.86) * 90)) * sm(0.86, 0.9, s);   // the head: a swollen bulb, ringed with muscle, before the lip
+    if (bulge >= 0) r += S.r0 * 0.75 * Math.exp(-Math.pow((s - bulge) / 0.075, 2));                // the swallow running up it
+    r *= 1 + 0.18 * pre * sm(0.75, 1, s);
+    SPW_PR[j] = r; }
+  if (j0Bury(SPW_PC, _sR, _sN)) {}
+  // the lip: out from the head along the mouth's axis: a puckered, ringed crest round the opening
+  const hx = SPW_PC[(n - 1) * 3], hy = SPW_PC[(n - 1) * 3 + 1], hz = SPW_PC[(n - 1) * 3 + 2];
+  _sD.set(hx - SPW_PC[(n - 3) * 3], hy - SPW_PC[(n - 3) * 3 + 1], hz - SPW_PC[(n - 3) * 3 + 2]).normalize();
+  const rh = SPW_PR[n - 1], op = 0.2 + 0.8 * open, lipA = [[0.02, 1.02], [0.045, 1.1 - 0.06 * op], [0.064, 0.9 - 0.05 * op], [0.07, 0.42 + 0.36 * op]];   // (a fat lip rolled out round the opening)
+  for (let k = 0; k < SPW_LIP; k++) { const o = (n + k) * 3; SPW_PC[o] = hx + _sD.x * lipA[k][0] * (S.r0 / 0.06); SPW_PC[o + 1] = hy + _sD.y * lipA[k][0] * (S.r0 / 0.06); SPW_PC[o + 2] = hz + _sD.z * lipA[k][0] * (S.r0 / 0.06); SPW_PR[n + k] = rh * lipA[k][1]; }
+  const puck = (j, th) => j < n ? 1 : 1 + (0.16 * (1 - op) + 0.04) * Math.cos(7 * th + i * 1.3) * (j === n + 1 || j === n + 2 ? 1 : 0.4);
+  sprWriteTube(M.stalk, SPW_PC, SPW_PR, n + SPW_LIP, 1 / 0.3, puck);
+  // the throat: in from the lip's inner edge, down into the dark, closed at the bottom
+  const ri = rh * lipA[SPW_LIP - 1][1], lo = (n + SPW_LIP - 1) * 3, dep = [0, 0.03, 0.07, 0.12, 0.17, 0.2], rad = [1, 0.85, 0.7, 0.5, 0.25, 0];
+  for (let k = 0; k < 6; k++) { const o = k * 3; SPW_TC[o] = SPW_PC[lo] - _sD.x * dep[k] * (S.r0 / 0.06); SPW_TC[o + 1] = SPW_PC[lo + 1] - _sD.y * dep[k] * (S.r0 / 0.06); SPW_TC[o + 2] = SPW_PC[lo + 2] - _sD.z * dep[k] * (S.r0 / 0.06); SPW_TR[k] = ri * rad[k] * 0.98; }
+  sprWriteTube(M.throat, SPW_TC, SPW_TR, 6, 2, (j, th) => 1 + 0.12 * (1 - op) * Math.cos(7 * th + i * 1.3) * (j < 2 ? 1 : 0.3));
+  M.throat.visible = op > 0.05 && g > 0.5;
+  st.M.set(SPW_PC[lo], SPW_PC[lo + 1], SPW_PC[lo + 2]).addScaledVector(_sD, 0.01); st.D.copy(_sD); st.open = open; st.tg.copy(_sTg); st.on = true; st.gsh = gsh; st.gi = gi;
+}
+function j0Bury(C, R0, N) { C[0] = R0.x - N.x * 0.05; C[1] = R0.y - N.y * 0.05; C[2] = R0.z - N.z * 0.05; return true; }   // (the root starts in the flesh: it grows out of it)
+/* the gush from spewer i: a heavy stream from its mouth onto her part, its thickness travelling down it from the lips by emission time */
+function spwGush(S, i, t, py) {
+  const st = SPW_ST[i]; if (!st.on || st.gi < 0) return;
+  const [tb, tg, fl, part] = S.gush[st.gi], age = t - tg; if (age < -0.05) return;
+  const M = st.M, Lp = sprHerPt(part, M, _sE), dist = M.distanceTo(Lp), tr = 0.14 + 0.08 * dist;   // (travel time down it)
+  _sA.copy(M).addScaledVector(st.D, 0.42 * dist); _sB.copy(Lp).add(new V(0, 0.28 * dist, 0)).addScaledVector(st.D, -0.12 * dist);
+  const env = (te) => te < 0 ? 0 : sst(te / 0.1) * (1.15 - 0.45 * sm(0.1, fl, te)) * (1 - sst((te - fl) / 0.45)) + 0.22 * sm(fl, fl + 0.3, te) * (1 - sm(fl + 0.4, fl + 2.0, te));   // (the burst, then it thins; a dribble after)
+  const rg = S.r0 * (SPR_PS1 ? 0.6 : 0.56); let n = 0;
+  const sMax = clamp(age / tr, 0, 1), dribble = age > fl + 0.4;
+  for (let j = 0; j < SPR_NP; j++) { const s = sMax * j / (SPR_NP - 1), te = age - s * tr, e = env(te); if (e < 0.04 && j > 0 && n > 1) break;
+    const a = 1 - s; let x = a * a * a * M.x + 3 * a * a * s * _sA.x + 3 * a * s * s * _sB.x + s * s * s * Lp.x, y = a * a * a * M.y + 3 * a * a * s * _sA.y + 3 * a * s * s * _sB.y + s * s * s * Lp.y, z = a * a * a * M.z + 3 * a * a * s * _sA.z + 3 * a * s * s * _sB.z + s * s * s * Lp.z;
+    if (dribble) { const hang = sm(0, 1, s); x = lerp(x, M.x, 0.7 * hang); z = lerp(z, M.z, 0.7 * hang); y = Math.min(y, M.y - 0.25 * s); }   // (the dribble falls from the lips, not along the arc)
+    const o = n * 3; SPR_C[o] = x; SPR_C[o + 1] = Math.max(y, py); SPR_C[o + 2] = z;
+    SPR_R[n] = rg * e * (0.82 + 0.3 * Math.sin(s * 19 - t * 11 + i)) * (1 - 0.35 * s) * sprLensK(x, y, z); n++; }
+  if (n >= 2) sprEmit(n, 2);
+}
+/* ---- per frame ---- */
+const SPR_DBG = { n: 0, ms: 0, coat: 0 };
+function sprayFrame(t, xr) {
+  if (!SPRAY_ON) return;
+  const on = escapeAt === null && stomach.visible && t > T_FALL - 0.2 && t < T_BLACK + 0.3;
+  sprGroup.visible = on; sprSteam.visible = on;
+  const [coat, run] = on || (escapeAt === null && t < T_AFTER) ? sprCoat(t) : [0, 0], dark = typeof glDark === "function" && GUTLOOK_ON ? glDark(t) : 0;
+  SPRU.uSprCoat.value.set(coat * (1 - sm(T_AFTER - 0.4, T_AFTER, t)), run, t, LOOK.ps1 ? 1 : 0); SPRU.uSprC.value.setRGB(0.3, 0.27, 0.08).multiplyScalar(1 - 0.6 * dark);
+  SPR_DBG.coat = coat;
+  if (!on) return;
+  const T0 = performance.now(); if (BP.t !== t) updateBodyProxy();
+  const py = poolYAt(t); sprUsed = 0;
+  for (let i = 0; i < SPW.length; i++) spwFrame(SPW[i], i, t, py);
+  for (let i = 0; i < SPW.length; i++) spwGush(SPW[i], i, t, py);
+  for (let i = 0; i < SPW.length; i++) { const st = SPW_ST[i]; if (st.on && spwOut(SPW[i], t) > 0.6 && st.gsh < 0.05) sprDrool(st.M, t, 2.6 + 0.7 * i, 40 + i, 0.009, py, 0.3); }   // (the lips drool between gushes)
+  // the tentacles: drool from the lowest point of each free span; spits from free tips (12c's drawn rings)
+  if (typeof tents !== "undefined" && tnGroup.visible) for (const T of tents) { if (!T.drawn || !T.mesh.visible || !T.rings || T.rings.n < 4) continue;
+    const RG = T.rings, D = T.D || {}; let lo = -1, ly = 1e9;
+    for (let j = Math.floor(RG.n * 0.45); j < RG.n; j++) { if (RG.w[j] > 0.5) break; if (RG.c[j * 3 + 1] < ly) { ly = RG.c[j * 3 + 1]; lo = j; } }
+    if (lo < 0) continue;
+    _sC.set(RG.c[lo * 3], RG.c[lo * 3 + 1] - RG.r[lo] * 0.85, RG.c[lo * 3 + 2]);
+    if (_sC.y > py + 0.03) sprDrool(_sC, t, 2.1 + 0.37 * T.i, 70 + T.i, Math.max(0.008, RG.r[lo] * 0.2), py, 0.28 + 0.06 * (T.i % 3));
+    if (!D.limb) for (const [ts, k] of SPR_SPIT) { if (k !== T.key || t < ts || t > ts + 1.4) continue;
+      const j = RG.n - 1, tip = _sA.set(RG.c[j * 3], RG.c[j * 3 + 1], RG.c[j * 3 + 2]), dj = Math.max(0, j - 3);
+      _sD.set(tip.x - RG.c[dj * 3], tip.y - RG.c[dj * 3 + 1], tip.z - RG.c[dj * 3 + 2]).normalize();
+      _sB.copy(char.position).addScaledVector(_sF.set(hash(ts * 10, 5) - 0.5, 0, hash(ts * 10, 6) - 0.5).normalize(), 0.3 + 0.25 * hash(ts * 10, 7)); _sB.y = Math.max(py, char.position.y - 0.2) + 0.25 * hash(ts * 10, 8);   // (near her, not on her)
+      const tf = 0.42, v = _sE.copy(_sB).sub(tip).add(new V(0, 4.9 * tf * tf, 0)).multiplyScalar(1 / tf).lerp(_sD.multiplyScalar(2.4), 0.25);
+      const h = sprArcHit(tip, v, t, py, 0.9, false), tfl = h[4];
+      sprArc(tip, v, ts, t, 0.16, Math.max(0.006, T.r0 * 0.12), tfl, T.i);
+      if (h[0] === 1) { _sW.set(h[1], h[2], h[3]).sub(STO).normalize(); sprRun(_sW, ts + tfl, t, 0.25, 0.01, ts * 3 + T.i, py); }
+      if (h[0]) sprSplash(h[1], h[2], h[3], ts + tfl, t, 0.6, ts); }
+  }
+  // the nozzles and nodules: ride the wall; pulse, then squirt or dribble
+  if (nzMesh) { let ni = 0;
+    for (let q = 0; q < NZ.length; q++) { const z = NZ[q]; sprWall(z.dir, t, _sR, _sN);
+      let sw = 0.15 * Math.sin(t * (0.9 + 0.3 * hash(q, 2)) + z.seed) * (z.kind === "dormant" ? 1 : 0.5), ev = null;
+      for (const f of z.fires) { const a = t - f[0]; if (a > -0.55 && a < 0.18) sw = Math.max(sw, a < 0 ? sst((a + 0.55) / 0.55) : 1 - sst(a / 0.18)); if (a > -0.1 && a < 6) ev = f; if (f[0] > t) break; }
+      const s = z.sz * (1 + 0.28 * sw), bury = 0.004 * s;
+      _sp0.copy(_sR).addScaledVector(_sN, -bury); _prQ.setFromUnitVectors(SPR_Y, _sN);
+      if (z.pucker) { _prM.compose(_sp0, _prQ, _spS.set(s, s * (1 + 0.3 * sw), s)); nzMesh.setMatrixAt(q, _prM); ndMesh.setMatrixAt(q, _prM.makeScale(0, 0, 0)); }
+      else { _prM.compose(_sp0, _prQ, _spS.set(0.016 * s, 0.009 * s * (1 + 0.5 * sw), 0.016 * s)); ndMesh.setMatrixAt(q, _prM); nzMesh.setMatrixAt(q, _prM.makeScale(0, 0, 0)); }
+      for (const f of z.fires) { const a = t - f[0]; if (a < 0) break; if (a > 7) continue;
+        const mouth = _sp1.copy(_sR).addScaledVector(_sN, 0.012 * s);
+        if (f[1] === "squirt") { const v = _sE.copy(_sN).multiplyScalar(0.9 + 0.6 * f[2]).add(new V(0, 0.35, 0)), h = sprArcHit(mouth, v, t, py, 0.7, true);
+          sprArc(mouth, v, f[0], t, 0.12 + 0.1 * f[2], 0.0035 * z.sz + 0.002, h[4], q);
+          if (h[0] === 1) { _sW.set(h[1], h[2], h[3]).sub(STO).normalize(); sprRun(_sW, f[0] + h[4], t, 0.2 + 0.2 * f[2], 0.008 + 0.003 * z.sz, q * 13 + f[0], py); } }
+        else { _sW.copy(_sR).sub(STO).normalize(); sprRun(_sW, f[0], t, 0.5 + 0.8 * f[2], 0.008 + 0.003 * z.sz, q * 17 + f[0], py); } }
+      ni++; }
+    nzMesh.instanceMatrix.needsUpdate = true; ndMesh.instanceMatrix.needsUpdate = true; }
+  // where a gush lands on her: the crown of sheets and the steam; runs on her are the coat's (08)
+  for (const [th, fl, key] of SPR_HITS) { if (t < th - 0.02 || t > th + fl + 2.5) continue; const S = SPW.find((s) => s.key === key), i = SPW.indexOf(S), st = SPW_ST[i];
+    if (!st.on) continue; const p = sprHerPt(S.gush[st.gi >= 0 ? st.gi : 0][3], st.M, _sC); sprSplash(p.x, p.y, p.z, th, t, 1.4, th + i); }
+  for (let k = sprUsed; k < sprPool.length; k++) sprPool[k].visible = false;
+  sprSplashEnd(t);
+  SPR_DBG.n = sprUsed; SPR_DBG.ms = performance.now() - T0;
+}
+/* the crown: short sheets thrown out and drooping round the hit over ~0.4 s (repeated in small bursts while the flow lasts); steam rises off it */
+let splUsed = 0, stmUsed = 0;
+const _spl = new V(), _splD = new V();
+function sprSplash(x, y, z, th, t, big, seed) {
+  if (!splMesh) return;
+  for (let b = 0; b < 3; b++) { const tb = th + b * 0.22 * big, a = t - tb; if (a < 0 || a > 0.42) continue;
+    const k = 4 + Math.round(2 * big);
+    for (let q = 0; q < k && splUsed < SPL_N; q++) { const an = (q / k + hash(seed * 7 + b, q)) * Math.PI * 2, len = (0.035 + 0.05 * hash(seed + b, q + 9)) * big * sst(a / 0.12) * (1 - 0.5 * sm(0.2, 0.42, a)), droop = sm(0.05, 0.42, a);
+      _splD.set(Math.cos(an), 0.9 - 1.6 * droop, Math.sin(an)).normalize(); _prQ.setFromUnitVectors(SPR_Y, _splD);
+      const w = 0.006 * big * (1 - sm(0.25, 0.42, a)) * sprLensK(x, y, z); _spl.set(x, y, z);
+      _prM.compose(_spl, _prQ, _spS.set(w, Math.max(1e-4, len), w * 0.5)); splMesh.setMatrixAt(splUsed++, _prM); } }
+  const a = t - th; if (a > 0 && a < 2.4) for (let q = 0; q < 2 && stmUsed < STM_N; q++) { const P = stmGeo.attributes.position.array, C = stmGeo.attributes.color.array, o = stmUsed * 3, ph = ((a / 1.6 + q * 0.5) % 1);
+    P[o] = x + 0.05 * (hash(seed, q + 20) - 0.5) + 0.04 * Math.sin(t + q); P[o + 1] = y + 0.04 + ph * 0.26; P[o + 2] = z + 0.05 * (hash(seed, q + 21) - 0.5);
+    const al = 0.045 * Math.sin(Math.PI * ph) * (1 - sm(1.6, 2.4, a)) * sm(0.35, 0.8, hyp3(P[o] - cam.position.x, P[o + 1] - cam.position.y, P[o + 2] - cam.position.z)); C[o] = al * 0.85; C[o + 1] = al * 0.9; C[o + 2] = al * 0.7; stmUsed++; }
+}
+function sprSplashEnd(t) {
+  if (!splMesh) return; for (let q = splUsed; q < SPL_N; q++) splMesh.setMatrixAt(q, _prM.makeScale(0, 0, 0)); splMesh.instanceMatrix.needsUpdate = true; splUsed = 0;
+  const P = stmGeo.attributes.position.array; for (let q = stmUsed; q < STM_N; q++) P[q * 3 + 1] = PARK_Y; stmGeo.attributes.position.needsUpdate = true; stmGeo.attributes.color.needsUpdate = true; stmUsed = 0;
+}
+/* ---- her reactions (a pose post-pass on top of 10b's stomachFight; pure in t). Fear and effort only. Per hit (SPR_HITS): she sees the
+   throat swell and her free arm comes up over her face (shield), she flinches as it lands (head down and away, shoulders in), gasps after,
+   squints, and ~1.2 s on drags her wrist across her eyes. Between hits, before the clench, her free hand claws at the wall over her
+   (reach high, drag down, lose it). Before the clench her left wrist is in a coil (10b) and her right hand is free (the machete is in the
+   wall); from the clench both are bound, so only the flinch, the gasp and the squint are left. ---- */
+const _rxA = new V(), _rxB = new V(), _rxC = new V();
+function sprReact(P, t) {
+  if (!SPRAY_ON || escapeAt !== null || t < T_SPRAY - 0.6 || t > T_SUB + 0.6) return P;
+  let fl = 0, sh = 0, wipe = 0, gasp = 0, turn = 0;
+  for (const [th, , , part] of SPR_HITS) { const d = t - th; if (d < -0.7 || d > 3.2) continue;
+    const f = sm(-0.04, 0.05, d) * Math.exp(-Math.max(0, d - 0.05) / 0.4); if (f > fl) { fl = f; turn = part === "armL" || part === "shoulderL" ? -1 : 1; }
+    sh = Math.max(sh, sm(-0.5, -0.05, d) * (1 - sm(0.9, 1.4, d)));
+    wipe = Math.max(wipe, sm(1.1, 1.35, d) * (1 - sm(2.3, 2.8, d)));
+    gasp = Math.max(gasp, sm(0.08, 0.3, d) * (1 - sm(1.3, 2.4, d))); }
+  const live = 1 - sm(T_STILL - 0.4, T_STILL + 0.4, t), free = (1 - sm(T_CLENCH - 0.7, T_CLENCH - 0.3, t)) * sm(T_SPRAY - 0.5, T_SPRAY, t);
+  fl *= live; gasp *= live;
+  // the flinch: head down and turned from the side it hit, shoulders hunched in
+  if (fl > 0) { P.headX -= 0.32 * fl; P.headY = (P.headY || 0) - 0.3 * turn * fl; P.spine += 0.12 * fl;
+    P.lSh = [P.lSh[0], P.lSh[1] + 0.12 * fl]; P.rSh = [P.rSh[0], P.rSh[1] - 0.12 * fl]; }
+  if (gasp > 0) { P.mouth = Math.max(P.mouth || 0, 0.75 * gasp); P.headX += 0.12 * gasp * (1 - fl); }
+  P.squint = Math.max(P.squint || 0, Math.max(0.95 * fl, 0.75 * sh, 0.85 * wipe, 0.5 * gasp) * live);
+  P.fear = Math.max(P.fear || 0, Math.max(sh, fl, gasp) * live);
+  // the right hand (free until the clench): shield, wipe, claw
+  const wS = sh * free, wW = wipe * free * (1 - sh), cyc = 1.35, ph = ((t - T_SPRAY) / cyc % 1 + 1) % 1, ci = Math.floor((t - T_SPRAY) / cyc);
+  const wC = free * live * sm(T_SPRAY + 0.2, T_SPRAY + 0.7, t) * (1 - Math.max(sh, wipe)) * (1 - 0.6 * fl);
+  const w = Math.max(wS, wW, wC); if (w < 0.01) return P;
+  const tgt = _rxA.set(0, 0, 0); let tw = 0;
+  if (wS > 0) { tgt.addScaledVector(tnBodyPt(P, 0.0, 0.72, 0.24, _rxB), wS); tw += wS; }                   // the forearm across her face
+  if (wW > 0) { tgt.addScaledVector(tnBodyPt(P, 0.06 * Math.sin(t * 8.5), 0.7, 0.17, _rxB), wW); tw += wW; }   // her wrist over her eyes
+  if (wC > 0) { const e = 0.35 + 0.25 * hash(ci, 431), lat = 0.18 * (hash(ci, 432) - 0.5);                // the wall over her: reach, drag down, lose it
+    const reach = sst(ph / 0.3), drag = sst((ph - 0.3) / 0.5), back = sst((ph - 0.82) / 0.18);
+    tnShoulder(P, 1, _rxC); _rxB.copy(_rxC).addScaledVector(away, -0.5).addScaledVector(side, lat).addScaledVector(_Y, e - 0.28 * drag);
+    _rxB.lerp(_rxC.addScaledVector(away, -0.15).addScaledVector(_Y, -0.1), 1 - reach + back * 0.85);
+    tgt.addScaledVector(_rxB, wC); tw += wC; }
+  tgt.multiplyScalar(1 / tw);
+  const hint = tnBodyPt(P, 0.7, -0.35, 0.25, _rxC).sub(P.hip).normalize();
+  const cur = P.ikR && P.ikR.w > 0 ? P.ikR : null;
+  P.ikR = cur ? { p: cur.p.clone().lerp(tgt, w), w: Math.max(cur.w, w), hint: cur.hint.clone().lerp(hint, w).normalize() } : { p: tgt.clone(), w, hint: hint.clone() };
+  return P;
+}
+try { const _pose1 = pose; pose = function (t) { return sprReact(_pose1(t), t); }; } catch (e) {}
+try { window.__spr = { P: (t) => { const P = pose(t); return [t, P.ikL ? +P.ikL.w.toFixed(2) : -1, P.ikR ? +P.ikR.w.toFixed(2) : -1, +(P.fear||0).toFixed(2), P.stoW ? +P.stoW.crush.toFixed(2) : -1]; }, SPW, NZ, SPR_HITS, SPR_SPIT, SPR_CUES, sprCoat, dbg: SPR_DBG, st: SPW_ST, T_SPRAY }; } catch (e) {}
