@@ -450,7 +450,7 @@ DESIGNS.valve = { name: 'Valve flap (new)', blurb: 'A valve flap: a thick tongue
       const th = Math.acos(q) - Math.atan2(dy, dx), al = dx * Math.sin(th) + dy * Math.cos(th), wz = Math.sqrt(Math.max(0, RW * RW - Math.min(RW * RW, (VF.XH + Math.max(0, al)) ** 2)));
       const w = sm(-(2 * T0 + r) - 0.04, -(2 * T0 + r) + 0.01, dy) * sm(-0.06, 0.02, th) * sm(0.03, 0.1, al) * (1 - sm(VF.LEN + r - 0.02, VF.LEN + r + 0.06, al)) * (1 - sm(wz + r - 0.03, wz + r + 0.03, Math.abs(SZ[j])));
       if (w > 1e-4) acc += w * Math.exp(-Math.max(0, th) / KS); }
-    const thc = -KS * Math.log(acc);
+    const thc = Math.max(0, -KS * Math.log(acc));
     const th = -smax(-tgt, -thc, 0.05), sd = Math.sin(th), cd = Math.cos(th); this.th = th; this.thc = thc; this.tgt = tgt;
     for (let b = 0; b <= NB; b++) { const be = b / NB * TAU, spw = (x) => Math.sign(x) * Math.pow(Math.abs(x), 0.55), ub = spw(Math.cos(be)), vb = spw(Math.sin(be)), c0 = b * (NL + 2);
       Pp[c0 * 3] = VF.XH + 0.004; Pp[c0 * 3 + 1] = yh; Pp[c0 * 3 + 2] = 0; tint(Cc, c0, 0.7, 0.9);   // (its root, closed on the hinge line)
@@ -819,7 +819,7 @@ function planIfNeeded() { const sig = UI.tab + JSON.stringify(TABS[UI.tab].P) + 
 function updateSph(t) {
   const st = sphState(t); closures(t); SQF = (y) => 1 - st.sq * Math.exp(-(y / SQ_W) * (y / SQ_W));
   const vlv = SPH.design.valve ? sm(0.72, 0.95, st.c) : 0; if (vlv) st.sq = 0;
-  poseBody(t, { flail: st.flail * (1 - 0.6 * vlv), kick: st.kick * (1 - 0.4 * st.away), spread: 0, reach: SPH.design.valve ? 0.17 : RW - 0.1 - 0.06 * st.away, cower: SPH.design.valve ? 1 : 0 }); placeBody(rotYm(st.btw), [0, 0, 0], [SPH.design.valve ? 0.06 : 0, -st.off, 0]); buildSpheres();   // (as she drops through the open ring her limbs fold in and miss its lip; under the valve flap her arms stay in off the hinge-side wall, where the open flap lies)
+  poseBody(t, { flail: st.flail * (SPH.design.valve ? 0.08 : 1), kick: st.kick * (1 - 0.4 * st.away), spread: 0, reach: RW - 0.1 - 0.06 * st.away, cower: SPH.design.valve ? 1 : 0 }); placeBody(rotYm(st.btw), [0, 0, 0], [SPH.design.valve ? 0.06 : 0, -st.off, 0]); buildSpheres();   // (as she drops through the open ring her limbs fold in and miss its lip; under the valve flap she is set 6 cm off the hinge-side wall, where the open flap lies, and cowers)
   const conc = clamp(0.45 - 0.35 * (SP.thick - 1), 0, 0.8); sphBand(conc); fillBody(); paintHer(null);
   SPH.design.fill(st, t, SP); for (const g of SPH.design.geos) refresh(g);
   // readout: per bearing bin the nearest drawn point near the ring plane, its gap to her

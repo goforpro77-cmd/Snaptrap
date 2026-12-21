@@ -88,7 +88,7 @@ const HTML = path.join(__dirname, 'gut_lab.html'), VENDOR = path.join(__dirname,
     for (const tab of ['sph', 'gul', 'sto']) for (const [lab, set] of SET[tab]) {
       await p.evaluate(([tab, set, t]) => { const L = window.__lab; L.setTab(tab); L.film(); if (set) for (const k in set) L.set(k, set[k]); let tt = Math.min(t, L.TABS[tab].loop() - 0.05);
         if (tab !== 'sph') { let best = -1; for (let u = 1; u < L.TABS[tab].loop() - 0.5; u += 0.2) { const r = L.setT(u), sc = r.gap === undefined ? -1 : (r.ring ? 1 : 0) + r.wrap - r.gap; if (sc > best) { best = sc; tt = u; } } }   // (gullet, stomach: the moment a ring holds her best)
-        L.setT(tt); window.__tt = tt; }, [tab, set, TT[tab]]);
+        for (let u = Math.max(0.01, tt - 0.2); u < tt; u += 1 / 60) L.setT(u); L.setT(tt); window.__tt = tt; }, [tab, set, TT[tab]]);
       for (const v of ['side', 'section']) { await p.evaluate((v) => window.__lab.setView(v), v); const u = await shot(), ro = await p.evaluate(() => window.__lab.readout());
         const tt = await p.evaluate(() => window.__tt); tiles.push({ u, lab: `${{ sph: 'SPHINCTER', gul: 'GULLET', sto: 'STOMACH' }[tab]}: ${lab} - ${v === 'side' ? 'side' : 'cross-section'}  t=${tt.toFixed(2)}s`, ro }); } }
     const compose = (tiles, cols) => p.evaluate(async ([tiles, cols]) => { const W = 560, H = Math.round(560 * 0.56), rows = Math.ceil(tiles.length / cols), o = document.createElement('canvas'); o.width = cols * W; o.height = rows * (H + 22);
@@ -103,7 +103,7 @@ const HTML = path.join(__dirname, 'gut_lab.html'), VENDOR = path.join(__dirname,
     // the ring sheet: every sphincter type at film settings (throat, mid-clench), side and cross-section
     const ring = [];
     for (const v of ['side', 'section']) for (const ty of ['purse', 'iris', 'lobes', 'two', 'collar']) {
-      await p.evaluate(([ty, v]) => { const L = window.__lab; L.setTab('sph'); L.film(); L.set('type', ty); L.setT(3.2); L.setView(v); }, [ty, v]);
+      await p.evaluate(([ty, v]) => { const L = window.__lab; L.setTab('sph'); L.film(); L.set('type', ty); for (let u = 3.0; u < 3.2; u += 1 / 60) L.setT(u); L.setT(3.2); L.setView(v); }, [ty, v]);
       ring.push({ u: await shot(), lab: `${ty} - ${v === 'side' ? 'side' : 'cross-section'}  t=3.20s (film, throat)`, ro: await p.evaluate(() => window.__lab.readout()) }); }
     save(opt.thick, await compose(ring, 5));
     // round 3: each new type and the two user presets, and the acid sprayers in action (gullet and stomach)
@@ -118,7 +118,7 @@ const HTML = path.join(__dirname, 'gut_lab.html'), VENDOR = path.join(__dirname,
       await p.evaluate(([tab, set, v, pick]) => { const L = window.__lab; L.setTab(tab); L.film(); for (const k in set) L.set(k, set[k]); L.setView(v); const Lp = L.TABS[tab].loop(); let tt = 3.2, best = -1e9;
         if (pick === 'slam') { for (let u = 0.2; u < Lp - 0.2; u += 0.02) { const r = L.setT(u); if (r.c > 0.95) { tt = u + 0.06; break; } } }
         else for (let u = 0.6; u < Lp - 0.3; u += 0.1) { const r = L.setT(u); const sc = pick === 'spray' ? (r.spray || 0) * 2 + (r.ring ? 0.5 : 0) - (r.gap || 0) : pick === 'grip' ? (r.c || 0) + (r.wrap || 0) * 0.5 : (r.gap === undefined ? -1 : (r.ring ? 1 : 0) + r.wrap - r.gap); if (sc > best) { best = sc; tt = u; } }
-        L.setT(tt); window.__tt = tt; }, [tab, set, v, pick]);
+        for (let u = Math.max(0.01, tt - 0.2); u < tt; u += 1 / 60) L.setT(u); L.setT(tt); window.__tt = tt; }, [tab, set, v, pick]);
       r3.push({ u: await shot(), lab: `${{ sph: 'SPHINCTER', gul: 'GULLET', sto: 'STOMACH' }[tab]}: ${lab}  t=${(await p.evaluate(() => window.__tt)).toFixed(2)}s`, ro: await p.evaluate(() => window.__lab.readout()) }); }
     save(opt.r3, await compose(r3, 4));
   }
