@@ -5,6 +5,9 @@
    (pixel difference at a fixed t against the film settings); the frame time (update + render, ms per frame, at the film settings);
    shake readout while playing. Writes a preview sheet: each tab at two settings (film, and a contrasting one), side and cross-section. */
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
+// the two user presets (as in the lab's preset buttons)
+const SLAM = { type: 'purse', ring: 'throat', squeeze: 0.28, gripSpeed: 0.8, slamSpeed: 4, release: 0.3, hold: 0.9, gap: 30, stiff: 0.35, thick: 1.1, pleats: 14, twist: 0.15, slip: 0.15, struggle: 1.2 };
+const WRACK = { wave: 'rolling', squeeze: 0.34, waveSpeed: 1, waveCount: 1, waveWidth: 0.8, stiff: 0.14, thick: 0.06, folds: 8, slip: 0.3, struggle: 1, ringForce: 0.1 };
 const a = process.argv.slice(2), opt = { shots: null, sheet: 'docs/img/r18/gut_lab_preview.png', thick: 'docs/img/r18/gut_lab_thick.png', r3: 'docs/img/r18/gut_lab_r3.png', w: 1280, h: 760 };
 for (let i = 0; i < a.length; i++) { const k = a[i].replace(/^--/, ''); if (['nosliders', 'nosheet', 'nobench'].includes(k)) opt[k] = true; else opt[k] = a[++i]; }
 const HTML = path.join(__dirname, 'gut_lab.html'), VENDOR = path.join(__dirname, '../vendor/three-r128.min.js');
@@ -68,8 +71,6 @@ const HTML = path.join(__dirname, 'gut_lab.html'), VENDOR = path.join(__dirname,
           for (let t = 0.02; t < Lp - 0.02; t += 1 / 60, f++) { L.UI.t = t; const r = L.setT(t); if (r.shake !== null && r.shake !== undefined) v.push(r.shake); if (f % 3 === 0) { const g = L.minGap(); if (g < mg) { mg = g; mgAt = t; } } }
           v.sort((a, b) => a - b); R[ty === SLAM_ ? 'Slam preset' : ty === WRACK_ ? 'Wrack preset' : ty && !(ty.ring === 'throat' && !ty.type) ? Object.values(ty).join('/') : 'film'] = { shake_p50: +v[v.length >> 1].toFixed(2), shake_p95: +v[Math.floor(v.length * 0.95)].toFixed(2), shake_max: +v[v.length - 1].toFixed(2), minGap_mm: +(mg * 1000).toFixed(1), at: +mgAt.toFixed(2) }; }
         L.film(); return R; }, [set, types]);
-      const SLAM = { type: 'purse', ring: 'throat', squeeze: 0.28, gripSpeed: 0.8, slamSpeed: 4, release: 0.3, hold: 0.9, gap: 30, stiff: 0.35, thick: 1.1, pleats: 14, twist: 0.15, slip: 0.15, struggle: 1.2 };
-      const WRACK = { wave: 'rolling', squeeze: 0.34, waveSpeed: 1, waveCount: 1, waveWidth: 0.8, stiff: 0.14, thick: 0.06, folds: 8, slip: 0.3, struggle: 1, ringForce: 0.1 };
       const TYPES = { sph: [{ ring: 'throat' }, { type: 'iris' }, { type: 'lobes' }, { type: 'two' }, { type: 'collar' }, { type: 'ratchet' }, { type: 'valve' }, { ring: 'cardia' }, { ring: 'cardia', type: 'collar' }, SLAM],
         gul: [null, { wave: 'single' }, { wave: 'long' }, { wave: 'gulps' }, { wave: 'corkscrew' }, { wave: 'double' }, { wave: 'inch' }, WRACK, { spray: 'on', slip: 0.6 }],
         sto: [null, { mode: 'knead' }, { mode: 'clench' }, { mode: 'drum' }, { spray: 'on' }] };

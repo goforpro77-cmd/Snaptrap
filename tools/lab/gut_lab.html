@@ -443,10 +443,15 @@ DESIGNS.valve = { name: 'Valve flap (new)', blurb: 'A valve flap: a thick tongue
   fill(st, t, P) { const g = this.geos[0], Pp = g.attributes.position.array, Cc = g.attributes.color.array, T0 = 0.045 * P.thick, yh = 0.66, NB = VF.NB, NL = VF.NL;
     const cn = clamp((st.c - 0.62) / 0.4, 0, 1.12), tgt = Math.PI / 2 * ease(Math.min(1, cn)) + 0.12 * (cn - Math.min(1, cn)) * 8;
     // first contact: per sphere, the angle at which the flap's lower face (2 T0 off its hinge line) reaches it
-    let thc = 2; for (let j = 0; j < NSPH; j++) { const r = SR[j]; if (r <= 0) continue; const dx = SX[j] - VF.XH, dy = SY[j] - yh, rho = Math.hypot(dx, dy), q = Math.min(0.999, (2 * T0 + r + 0.012) / rho);
-      if (dy < -(2 * T0 + r)) continue; const th = Math.acos(q) - Math.atan2(dy, dx); if (th < 0) continue; const al = dx * Math.sin(th) + dy * Math.cos(th);
-      if (al < 0 || al > VF.LEN + r) continue; const xa = VF.XH + al * Math.sin(th) * 0 + al, wz = Math.sqrt(Math.max(0, RW * RW - Math.min(RW * RW, (VF.XH + al) ** 2))); if (Math.abs(SZ[j]) > wz + r) continue; thc = Math.min(thc, th); }
-    const th = -smax(-tgt, -thc, 0.05), sd = Math.sin(th), cd = Math.cos(th); this.th = th; this.thc = thc;
+    // first contact: per sphere, the angle at which the flap's lower face (2 T0 off its hinge line) reaches it; combined as a soft minimum
+    // with smooth weights (beyond the tip, outside its width, below the hinge, behind it, right at the hinge), so no sphere pops in or out and the lid never jumps
+    const KS = 0.03; let acc = Math.exp(-2 / KS);
+    for (let j = 0; j < NSPH; j++) { const r = SR[j]; if (r <= 0) continue; const dx = SX[j] - VF.XH, dy = SY[j] - yh, rho = Math.hypot(dx, dy), q = Math.min(0.999, (2 * T0 + r + 0.012) / rho);
+      const th = Math.acos(q) - Math.atan2(dy, dx), al = dx * Math.sin(th) + dy * Math.cos(th), wz = Math.sqrt(Math.max(0, RW * RW - Math.min(RW * RW, (VF.XH + Math.max(0, al)) ** 2)));
+      const w = sm(-(2 * T0 + r) - 0.04, -(2 * T0 + r) + 0.01, dy) * sm(-0.06, 0.02, th) * sm(0.03, 0.1, al) * (1 - sm(VF.LEN + r - 0.02, VF.LEN + r + 0.06, al)) * (1 - sm(wz + r - 0.03, wz + r + 0.03, Math.abs(SZ[j])));
+      if (w > 1e-4) acc += w * Math.exp(-Math.max(0, th) / KS); }
+    const thc = -KS * Math.log(acc);
+    const th = -smax(-tgt, -thc, 0.05), sd = Math.sin(th), cd = Math.cos(th); this.th = th; this.thc = thc; this.tgt = tgt;
     for (let b = 0; b <= NB; b++) { const be = b / NB * TAU, spw = (x) => Math.sign(x) * Math.pow(Math.abs(x), 0.55), ub = spw(Math.cos(be)), vb = spw(Math.sin(be)), c0 = b * (NL + 2);
       Pp[c0 * 3] = VF.XH + 0.004; Pp[c0 * 3 + 1] = yh; Pp[c0 * 3 + 2] = 0; tint(Cc, c0, 0.7, 0.9);   // (its root, closed on the hinge line)
       for (let l = 0; l <= NL; l++) { const sN = l / NL, s = 0.02 + 0.98 * Math.sin(sN * Math.PI / 2), x0 = VF.XH + s * VF.LEN, W = (Math.sqrt(Math.max(0, RW * RW - x0 * x0)) - 0.02) * Math.sqrt(Math.max(0, 1 - s ** 4)),
@@ -814,7 +819,7 @@ function planIfNeeded() { const sig = UI.tab + JSON.stringify(TABS[UI.tab].P) + 
 function updateSph(t) {
   const st = sphState(t); closures(t); SQF = (y) => 1 - st.sq * Math.exp(-(y / SQ_W) * (y / SQ_W));
   const vlv = SPH.design.valve ? sm(0.72, 0.95, st.c) : 0; if (vlv) st.sq = 0;
-  poseBody(t, { flail: st.flail * (1 - 0.6 * vlv), kick: st.kick * (1 - 0.4 * st.away), spread: 0, reach: RW - 0.1 - 0.06 * st.away, cower: vlv }); placeBody(rotYm(st.btw), [0, 0, 0], [0, -st.off, 0]); buildSpheres();   // (as she drops through the open ring her limbs fold in and miss its lip)
+  poseBody(t, { flail: st.flail * (1 - 0.6 * vlv), kick: st.kick * (1 - 0.4 * st.away), spread: 0, reach: SPH.design.valve ? 0.17 : RW - 0.1 - 0.06 * st.away, cower: SPH.design.valve ? 1 : 0 }); placeBody(rotYm(st.btw), [0, 0, 0], [SPH.design.valve ? 0.06 : 0, -st.off, 0]); buildSpheres();   // (as she drops through the open ring her limbs fold in and miss its lip; under the valve flap her arms stay in off the hinge-side wall, where the open flap lies)
   const conc = clamp(0.45 - 0.35 * (SP.thick - 1), 0, 0.8); sphBand(conc); fillBody(); paintHer(null);
   SPH.design.fill(st, t, SP); for (const g of SPH.design.geos) refresh(g);
   // readout: per bearing bin the nearest drawn point near the ring plane, its gap to her
@@ -1120,7 +1125,7 @@ window.__lab = { UI, TABS, CH, setTab, setView, setCut, film, settingsLine, appl
   bench: (n, dt) => { const a = performance.now(); for (let i = 0; i < n; i++) { UI.t = (UI.t + dt) % TABS[UI.tab].loop(); update(UI.t); render(); } renderer.getContext().finish(); return (performance.now() - a) / n; },
   sprDbg: () => ({ gh: GSPR.her.map((h) => [h.a.toFixed(2), h.run.toFixed(2)]), th: TSPR.her.map((h) => [h.a.toFixed(2), h.run.toFixed(2)]), tw: TSPR.wall.length, coat: TSPR.coat, col: Math.min(...bodyGeo.attributes.color.array) }),
   stoDbg: () => ({ L: STO_L.map((l) => [l.y, l.az, l.a].map((x) => +x.toFixed(2))), rmin: Math.min(...STO.W.R), mode: CH.sto.mode }),
-  bodySD, minGap, geoPos: (i) => SPH.design.geos[i || 0].attributes.position.array.slice(),
+  dsg: () => SPH.design, bodySD, minGap, geoPos: (i) => SPH.design.geos[i || 0].attributes.position.array.slice(),
   probe: () => { const geos = UI.tab === 'sph' ? SPH.design.geos : [UI.tab === 'gul' ? GUL.W.mIn.geometry : STO.W.mIn.geometry]; let m = 1e9, at = null;
     for (const g of geos) { const P = g.attributes.position.array; for (let i = 0; i < P.length; i += 3) { const d = bodySD(P[i], P[i + 1], P[i + 2]); if (d < m) { m = d; at = [P[i], P[i + 1], P[i + 2]]; } } }
     let ci = -1, cm = 1e9; const s = SQF(at[1]); for (let i = 0; i < NC; i++) { if (CR[i] <= 0) continue; const d = capD(i, at[0] / s, at[1], at[2] / s); if (d < cm) { cm = d; ci = i; } }
