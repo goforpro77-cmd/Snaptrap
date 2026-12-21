@@ -507,8 +507,8 @@ $("b-gulwave").textContent = "Gullet: " + (GULWAVE ? "waves" : "classic");
 { const GL_NEXT = { wet: "classic", classic: "lamp", lamp: "biolum", biolum: "gel", gel: "wet" };   // (round 15, 12d1: the gut's look)
   $("b-gutlook").textContent = "Gut look: " + GUTLOOK; $("b-gutlook").onclick = () => { try { localStorage.setItem("snaptrap-gutlook", GL_NEXT[GUTLOOK]); } catch (e) {} location.reload(); }; }
 $("b-gulwave").onclick = () => { try { localStorage.setItem("snaptrap-gulwave", GULWAVE ? "classic" : "waves"); } catch (e) {} location.reload(); };   // (round 14: the rolling gullet, 12a5)
-$("b-boldgul").textContent = "Gullet: " + (BOLD_GUL ? "bold" : "classic");
-$("b-boldgul").onclick = () => { try { localStorage.setItem("snaptrap-bold-gul", BOLD_GUL ? "classic" : "bold"); } catch (e) {} location.reload(); };   // (round 16, b16g: the bold gullet)
+$("b-boldgul").textContent = "Gullet: " + GUL_MODE;
+$("b-boldgul").onclick = () => { try { localStorage.setItem("snaptrap-bold-gul", GUL_MODE === "wrack" ? "bold" : GUL_MODE === "bold" ? "classic" : "wrack"); } catch (e) {} location.reload(); };   // (round 16, b16g: the bold gullet; round 18, gul18: wrack (default) -> bold (v40.1) -> classic (v38.2) -> wrack)
 $("b-gulsquash").textContent = "Squash: " + (GSQ_ON ? "on" : GULWAVE ? "off" : "off (classic)");
 $("b-gulsquash").onclick = () => { try { localStorage.setItem("snaptrap-gulsquash", localStorage.getItem("snaptrap-gulsquash") === "off" ? "on" : "off"); } catch (e) {} location.reload(); };   // (round 14b: her squash under the rings, 12a6)
 $("b-boldsto").textContent = "Stomach look: " + (BOLD_STO ? "bold" : "classic");
