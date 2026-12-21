@@ -79,9 +79,11 @@ const HTML = path.join(__dirname, 'gut_lab.html'), VENDOR = path.join(__dirname,
     const TT = { sph: 4.0, gul: 4.2, sto: 9.5 };
     const tiles = [];
     for (const tab of ['sph', 'gul', 'sto']) for (const [lab, set] of SET[tab]) {
-      await p.evaluate(([tab, set, t]) => { const L = window.__lab; L.setTab(tab); L.film(); if (set) for (const k in set) L.set(k, set[k]); L.setT(Math.min(t, L.TABS[tab].loop() - 0.05)); }, [tab, set, TT[tab]]);
+      await p.evaluate(([tab, set, t]) => { const L = window.__lab; L.setTab(tab); L.film(); if (set) for (const k in set) L.set(k, set[k]); let tt = Math.min(t, L.TABS[tab].loop() - 0.05);
+        if (tab !== 'sph') { let best = -1; for (let u = 1; u < L.TABS[tab].loop() - 0.5; u += 0.2) { const r = L.setT(u), sc = r.gap === undefined ? -1 : (r.ring ? 1 : 0) + r.wrap - r.gap; if (sc > best) { best = sc; tt = u; } } }   // (gullet, stomach: the moment a ring holds her best)
+        L.setT(tt); window.__tt = tt; }, [tab, set, TT[tab]]);
       for (const v of ['side', 'section']) { await p.evaluate((v) => window.__lab.setView(v), v); const u = await shot(), ro = await p.evaluate(() => window.__lab.readout());
-        tiles.push({ u, lab: `${{ sph: 'SPHINCTER', gul: 'GULLET', sto: 'STOMACH' }[tab]}: ${lab} - ${v === 'side' ? 'side' : 'cross-section'}`, ro }); } }
+        const tt = await p.evaluate(() => window.__tt); tiles.push({ u, lab: `${{ sph: 'SPHINCTER', gul: 'GULLET', sto: 'STOMACH' }[tab]}: ${lab} - ${v === 'side' ? 'side' : 'cross-section'}  t=${tt.toFixed(2)}s`, ro }); } }
     const url = await p.evaluate(async (tiles) => { const W = 560, H = Math.round(560 * 0.56), cols = 4, rows = Math.ceil(tiles.length / cols), o = document.createElement('canvas'); o.width = cols * W; o.height = rows * (H + 22);
       const g = o.getContext('2d'); g.fillStyle = '#120a0b'; g.fillRect(0, 0, o.width, o.height);
       for (let i = 0; i < tiles.length; i++) { const im = new Image(); im.src = tiles[i].u; await im.decode(); const x = (i % cols) * W, y = Math.floor(i / cols) * (H + 22);

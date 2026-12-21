@@ -308,8 +308,9 @@ const binAt = (A, az) => { const u = (((az / TAU) % 1) + 1) % 1 * SNA, a0 = Math
 const gapAt = (az) => binAt(GAP_, az), cAt = (az) => binAt(CA_, az), lipAt = (az) => lipOpen(cAt(az)), wbAt = (az) => binAt(WB_, az);
 /* fit one column of a profile ON her: its inner part let out as one piece by the least that keeps it off her band, then each row laid on
    her with the soft max, then a fillet (rows only move out) */
-function fitCol(AZ, R, Y, Wt, n) { let d = 0;
+function fitCol(AZ, R, Y, Wt, n) { let d = -1;
   for (let k = 0; k < n; k++) { if (Wt[k] < 0.3) continue; const b = bandAt(AZ[k], Y[k]); if (b > 0) d = Math.max(d, (b + MARG + gapAt(AZ[k]) - R[k]) / Wt[k]); }
+  d = d > -1 ? smax(d, 0, 0.03) - 0.0 : 0;   // (a soft start: the rim eases onto her instead of a kink the frame it first touches)
   for (let k = 0; k < n; k++) R[k] = onHer(AZ[k], Y[k], Math.min(RW - 0.004, R[k] + d * Wt[k]));
   if (d > 0 || bandAt(AZ[n >> 1], Y[n >> 1]) > 0) for (let it = 0; it < 3; it++) { let pv = R[0]; for (let k = 1; k < n - 1; k++) { const m = 0.5 * (pv + R[k + 1]); pv = R[k]; if (m > R[k]) R[k] = Math.min(RW - 0.004, m); } } }
 const COLR = new Float32Array(64), COLY = new Float32Array(64), COLW = new Float32Array(64), COLA = new Float32Array(64), COLM = new Float32Array(64);
@@ -360,7 +361,7 @@ const DESIGNS = {
         for (let a = 0; a < this.NCOL; a++) { const az0 = a / (this.NCOL - 1) * TAU, c = cAt(az0), L = lipOpen(c), gat = clamp(1 - L / R0, 0, 1), sg = 0.05 + 0.13 * ease(clamp(c, 0, 1));
           for (let k = 0; k < NM; k++) { const s = 1 - 2 * k / (NM - 1), y = s * YM, v = a * NM + k, env = Math.exp(-((y / sg) ** 2)) * sm(1, 0.75, Math.abs(s)), az = az0 + 0.7 * st.tw * env;
             const wr = Math.cos(NP * az0 + 3 * y) * gat * env * (1 - env) * 0.03, r0 = lerp(RW - 0.003, L + 0.01, env) + wr;
-            put(Pp, v, az, Math.min(RW - 0.003, onHer(az, y, r0)), y); tint(Cc, v, 0.84 + 0.16 * Math.cos(NP * az0 + 3 * y), 0.86); } } } } },
+            const bl = bandAt(az, y); put(Pp, v, az, Math.min(RW - 0.003, bl > 0 ? smax(r0, bl + 0.005 + gapAt(az), SOFT) : r0), y); tint(Cc, v, 0.84 + 0.16 * Math.cos(NP * az0 + 3 * y), 0.86); } } } } },   // (the lining: 5 mm off her, it reaches 28 cm up and down her, between the band's rows)
   collar: { name: 'Rolling throat collar (new)', blurb: 'A thick ring of muscle like a donut: it closes onto her and rolls along her as she is drawn through it.',
     make(P) { this.NCOL = 97; this.NR = 29; this.geos = [gridGeo(this.NCOL, this.NR)]; },
     fill(st, t, P) { const g = this.geos[0], Pp = g.attributes.position.array, Cc = g.attributes.color.array, NCOL = this.NCOL, NR = this.NR, rm0 = 0.075 * P.thick;
@@ -383,7 +384,7 @@ const SPH = (() => {
 })();
 
 /* =============================== tab 2: the gullet =============================== */
-const GR = 0.32, GY0 = -2.6, GY1 = 2.6, GNR = 131, GNA = 48, GDY = (GY1 - GY0) / (GNR - 1);
+const GR = 0.27, GY0 = -2.6, GY1 = 2.6, GNR = 131, GNA = 48, GDY = (GY1 - GY0) / (GNR - 1);
 const GP = {}, GBAND = new Float32Array(GNR * GNA), GQ = new Float32Array(GNR), GQR = new Float32Array(GNR), GSQ = new Float32Array(GNR);
 const G_BACK = 1.45, G_FWD = 1.25, G_LOOP = 12, G_TRAVEL = 1.9, G_HIPS0 = 0.95;
 let GPL = null;
@@ -416,7 +417,7 @@ const GUL = (() => {
 })();
 
 /* =============================== tab 3: the stomach =============================== */
-const RS = 0.74, LS = 1.5, SNR = 76, SNA2 = 56, SDY = 2 * LS / (SNR - 1), S_LOOP = 14;
+const RS = 0.64, LS = 1.5, SNR = 76, SNA2 = 56, SDY = 2 * LS / (SNR - 1), S_LOOP = 14;
 const TP = {}, TBAND = new Float32Array(SNR * SNA2), TQ = new Float32Array(SNR), TSQ = new Float32Array(SNR);
 const stoRest = (y) => Math.max(0.09, RS * Math.pow(Math.max(0, 1 - (y / LS) ** 2), 0.42));
 let TPL = null;
@@ -478,7 +479,7 @@ const TABS = {
       ['struggle', 'Her struggle', 0, 2, 0.05, 'How hard she claws at the wall, pushes and kicks.']],
     film: { _: { wave: 'rolling', squeeze: 0.34, waveSpeed: 1, waveCount: 2, waveWidth: 0.32, stiff: 0.58, thick: 0.06, folds: 8, slip: 0.3, struggle: 1 } },
     note: 'Film settings: rings on every other pump (about 1.5 s apart, ~2.9 s to roll over her), 34% squeeze, 42% spring-back behind each ring.',
-    views: { side: { yaw: 0, pitch: 0.12, dist: 3.6, wide: true }, below: { yaw: 0.12, pitch: -1.15, dist: 3.3, wide: true }, end: { yaw: Math.PI / 2, pitch: 0.06, dist: 3.4 }, section: { yaw: 0, pitch: 0.04, dist: 3.2, cut: true, wide: true } },
+    views: { side: { yaw: 0, pitch: 0.12, dist: 2.9, wide: true, follow: true }, below: { yaw: 0.12, pitch: -1.15, dist: 2.7, wide: true, follow: true }, end: { yaw: Math.PI / 2, pitch: 0.06, dist: 3.4 }, section: { yaw: 0, pitch: 0.04, dist: 2.7, cut: true, wide: true, follow: true } },
     loop: () => G_LOOP },
   sto: { title: 'Stomach', P: TP, choices: [],
     sliders: [
@@ -494,7 +495,7 @@ const TABS = {
       ['struggle', 'Her struggle', 0, 2, 0.05, 'How hard she claws and kicks.']],
     film: { _: { churn: 0.8, waveSpeed: 1, waveCount: 2, waveWidth: 0.32, stiff: 0.6, folds: 12, acid: 0.6, tumble: 0.45, squeeze: 0.2, struggle: 0.8 } },
     note: 'Film settings are an approximation of the slow-pace stomach: two or three rings rolling end to end, the acid rising over her, the wall turning her.',
-    views: { side: { yaw: 0.2, pitch: 0.2, dist: 3.4, wide: true }, below: { yaw: 0.2, pitch: -1.1, dist: 3.2, wide: true }, end: { yaw: Math.PI / 2, pitch: 0.12, dist: 3.0 }, section: { yaw: 0, pitch: 0.04, dist: 3.0, cut: true, wide: true } },
+    views: { side: { yaw: 0.2, pitch: 0.2, dist: 3.0, wide: true }, below: { yaw: 0.2, pitch: -1.1, dist: 2.9, wide: true }, end: { yaw: Math.PI / 2, pitch: 0.12, dist: 2.7 }, section: { yaw: 0, pitch: 0.04, dist: 2.7, cut: true, wide: true } },
     loop: () => S_LOOP },
 };
 const gulOpacity = () => clamp(0.22 + 3.2 * (GP.thick || 0.06), 0.25, 0.65);
@@ -532,7 +533,7 @@ function updateSph(t) {
   res.c = st.c; res.sq = st.sq; return res; }
 
 function updateGul(t) {
-  const P = GP, hips = gulHips(t), W = GUL.W, R = []; for (const g of GPL.rings) { const r = ringNow(g, t, hips); if (r && r.d > 1e-4) R.push(r); }
+  const P = GP, hips = gulHips(t), W = GUL.W; GUL_MID = hips + 0.1; const R = []; for (const g of GPL.rings) { const r = ringNow(g, t, hips); if (r && r.d > 1e-4) R.push(r); }
   // per row: the squeeze (rings + spring-back), her squash, the ripples
   const spr = clamp(1 - P.stiff, 0, 1);   // the share of the squeeze a ring leaves behind it (film: 0.42 at stiffness 0.58)
   for (let k = 0; k < GNR; k++) { const y = W.Y[k]; let q = 0, qr = 0, rip = 0, bul = 0;
@@ -545,7 +546,7 @@ function updateGul(t) {
   let brace = 0; for (const g of R) { const head = hips + 0.7, dd = g.m - head; if (dd > -0.3 && dd < 0.9) brace = Math.max(brace, g.d * sm(0.9, 0.2, dd) * (dd < 0 ? sm(-0.3, 0, dd) : 1)); }
   const pin = Math.max(...Array.from({ length: 6 }, (_, j) => { const u = (GY1 - (hips + 0.2 * j - 0.2)) / GDY, k = clamp(Math.round(u), 0, GNR - 1); return GQ[k]; }));
   const fr = P.struggle * Math.max(0.45, 1 - 0.6 * pin);
-  poseBody(t, { flail: 0.55 * fr, kick: 0.5 * fr * (1 - 0.4 * pin), spread: 0.12 + 0.16 * P.struggle * brace, rate: 1 + 0.4 * brace, reach: GR + 0.05 });
+  poseBody(t, { flail: 0.55 * fr * (1 + 0.35 * brace), kick: 0.5 * fr * (1 - 0.4 * pin), spread: 0.12 + 0.16 * P.struggle * brace, reach: GR + 0.05 });   // (her rate stays fixed: a rate that changes multiplies t inside the sine and whips her limbs late in the loop)
   const sway = 0.03 * P.struggle * Math.sin(1.3 * t);
   placeBody(mul3(rotYm(0.25 * Math.sin(0.4 * t)), rotZm(sway)), [0, G_HIPS0, 0], [0, hips, 0]); buildSpheres(); fillBody();
   // her band on the rows she spans
@@ -563,7 +564,7 @@ function updateGul(t) {
   const use = gaps.length > 6 ? gaps : all, res = { present: all.length > 0, ring: gaps.length > 6 };
   if (use.length) { const s = use.slice().sort((a, b) => a - b); res.gap = s[s.length >> 1]; res.wrap = use.filter((d) => d < 0.02).length / use.length; }
   res.q = Math.max(...GQR); return res; }
-const GUL_RIP = new Float32Array(GNR), GUL_BUL = new Float32Array(GNR);
+let GUL_MID = 0; const GUL_RIP = new Float32Array(GNR), GUL_BUL = new Float32Array(GNR);
 
 function updateSto(t) {
   const P = TP, W = STO.W, R = []; for (const g of TPL.rings) { const r = stoRing(g, t); if (r && r.d > 1e-4) R.push(r); }
@@ -586,7 +587,7 @@ function updateSto(t) {
   TBAND.fill(0); for (let k = kA; k <= kB; k++) rowBand(W.Y[k], TBAND, k * SNA2, SNA2, 0.3);
   tentRows(TBAND.subarray(kA * SNA2, (kB + 1) * SNA2), kB - kA + 1, SNA2, SDY, 1.0);
   const NF = Math.round(P.folds), gaps = [], all = [];
-  for (let k = 0; k < SNR; k++) { const y = W.Y[k], R0s = stoRest(y), q = TQ[k], r0 = Math.max(0.06, R0s * (1 - 0.62 * q) + RIPS[k] * sm(0.1, 0.3, R0s)), gap = 0.004 + 0.04 * (1 - Math.min(1, q * 1.6));
+  for (let k = 0; k < SNR; k++) { const y = W.Y[k], R0s = stoRest(y), q = TQ[k], r0 = Math.max(0.06, R0s * (1 - 0.86 * q) + RIPS[k] * sm(0.1, 0.3, R0s)), gap = 0.004 + 0.04 * (1 - Math.min(1, q * 1.6));
     for (let a = 0; a < SNA2; a++) { const az = a / SNA2 * TAU, rug = NF > 0 ? 0.5 + 0.5 * Math.cos(NF * az + 2.2 * Math.sin(2.1 * y + 0.6 * az)) : 1, fd = NF > 0 ? 0.024 * (1 - 0.5 * q) * rug * sm(0.12, 0.3, R0s) : 0, b = TBAND[k * SNA2 + a];
       let r = r0 - fd; if (b > 0) { r = Math.max(b + 0.002, Math.min(R0s * 1.2 + 0.06, smax(r, b + gap, 0.014))); const gp = r - b; if (q > 0.45) gaps.push(gp); if (y < EXT.y1 && y > EXT.y0) all.push(gp); }
       W.R[k * SNA2 + a] = r; W.COL[k * SNA2 + a] = (0.72 + 0.28 * rug) * (1 - 0.3 * q); } }
@@ -663,7 +664,7 @@ const cam = new THREE.PerspectiveCamera(34, 1, 0.03, 40), target = new THREE.Vec
 function scene() { return UI.tab === 'sph' ? SPH.scene : UI.tab === 'gul' ? GUL.scene : STO.scene; }
 function size() { const v = document.getElementById('view'), w = Math.max(1, v.clientWidth), h = Math.max(1, v.clientHeight); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 function render() { const V = TABS[UI.tab].views[UI.view] || {}, a = cam.aspect, wide = V.wide && a < 1.5 ? 1.5 / a : 1, d = UI.dist * wide;
-  target.set(0, UI.tab === 'sph' ? -0.02 : 0, 0);
+  target.set(UI.tab === 'gul' && V.follow ? clamp(-(GUL_MID + 0.1), -1.3, 1.3) : 0, UI.tab === 'sph' ? -0.02 : 0, 0);
   cam.position.set(target.x + Math.sin(UI.yaw) * Math.cos(UI.pitch) * d, target.y + Math.sin(UI.pitch) * d, target.z + Math.cos(UI.yaw) * Math.cos(UI.pitch) * d); cam.up.set(0, 1, 0);
   if (Math.abs(Math.cos(UI.pitch)) < 0.05) cam.up.set(0, 0, -1); cam.lookAt(target);
   const s = scene(); s.userData.pl.position.copy(cam.position); renderer.render(s, cam); DIRTY = false; }

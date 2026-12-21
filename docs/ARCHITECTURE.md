@@ -2056,3 +2056,23 @@ round 8's bulbs exactly as v39.3; button "Grip").
   frame; `vbTuckAim` swings tail[0] so tail[3] lies on that line, then tail[3] so the tip does, at 0.7), instead of about her spine's
   axis (which swung the tip back at the lens in the close 17.4-17.6 angles). It holds to `T_SNAP` (the tail is below frame there; easing
   it out before the snap put it back through the waist coil); on an escape it first swings to the round-2 line, then lets go.
+
+## Round 18 (session "lab18"): the gut lab, `tools/lab/gut_lab.html`
+A standalone playground (one file, three r128 from cdnjs with a `../vendor` fallback, no other requests, no localStorage), built on
+sph17's sphincter lab. Three tabs on a grey capsule stand-in (optional serval tail): **Sphincter** (Purse-string, Iris of lobes, Lobe
+ring, Two-stage + lining, and a new Rolling throat collar; Throat or Stomach entrance), **Gullet** (a 5.2 m tube, rest radius 0.27 m;
+waves: several rolling rings as the film, single ring, slow long squeeze, pulsing gulps) and **Stomach** (a chamber with rolling churn
+rings, rising acid, the wall turning her). 9-10 plain-English sliders per tab, "Film settings", "Copy settings" (a one-line text of every
+value, all tabs, `gutlab1 | tail=1 | sph: type=purse ...`) and "Apply pasted line". Views: side / from below / down the tube / cross-section
+(cut open: an outer shell and solid cut faces), drag to orbit, wheel or pinch to zoom; play, scrubber, speed.
+- Pure in t and the sliders (seek-safe); only the "shake" readout uses the last four drawn frames.
+- One contact operator for all tabs (`rowBand`): her capsules as fixed sphere chains (each sphere grown by half its spacing, so the
+  chain covers the capsule cut at any angle), cut by the plane at each height; the hull's support function seen from the tube axis
+  gives an outer bound per bearing (never inside her; bearings that miss her when she is off the axis read 0); thin walls are pulled part
+  way into her concavities; tented along the tube (a dome over her head and feet). The sphincter band is also widened by its neighbour
+  bearing (thin limbs between samples). Walls are laid on it with a soft max. Her squash is one factor per height, about the tube axis.
+- Readouts: gap to her (median of the nearest wall per bearing, at the ring), how much of her it wraps (share within 20 mm), shake
+  (per-vertex reversal of acceleration between consecutive frames, sqrt(max(0, -a1.a2)), p95 in mm/frame: low < 0.4, high > 1.5).
+- `node tools/lab/gut_lab_run.js [--shots DIR] [--sheet PNG] [--nosliders] [--nobench]`: errors, external requests, every tab x view,
+  every slider/choice changes the picture, frame cost, the whole loop at 60 Hz (shake and the deepest the wall goes into her, film and
+  harsh settings), and the preview sheet docs/img/r18/gut_lab_preview.png.
