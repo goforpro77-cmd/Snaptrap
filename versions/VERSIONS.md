@@ -59,3 +59,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.5 | Gullet acid nozzles bolder (glugging 15-20 mm streams, drops, splashes, wet runs) + nozzle shot 31.15 |
 | v40.6 | Stomach acid sprayers (snaptrap-sprayers, default on, +5 s beat before the clench): 3 taunting mouthed spewers with glugging fluid, tentacle drool/spits, wall nozzles, her coat and reactions; darker gullet nozzle streams |
 | v40.7 | Grip: slam default (purse-string slams, slow slight release); cardia exit under slam (+4 s: stuck at the waist, hope beat, slow mucus slide, ropes, side/three-quarter framing); neck underside lip + pleats; no sky through X-ray cuts |
+| v40.8 | Slam sphincters clamp right onto her (throat median gap 26 -> 4 mm, cardia 16 -> 3 mm); arms forced up together in the throat, legs and tail pressed together in the cardia |
