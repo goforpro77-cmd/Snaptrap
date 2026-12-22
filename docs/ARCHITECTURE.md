@@ -2402,3 +2402,20 @@ Round 18 r3 (gul18: the gullet acid, bolder; the fluid look matched to acid18's 
 - Measures (tools/wrack_check.js, 30 fps, 25.6–42.9): ring rows' spread median 0.0% / p90 1.7% outside the side chamber and the duct
   (31.9–36.9 s, their sacs bulge by design; 72% with them); the grip's squash 27/27/31% (p10/median/p90); jitter (wall / her) p95 3.2 / 6.0
   mm/frame (v40.7 on the same tool: 6.3 / 9.6). Bold and classic unchanged (num.js: 0 of 93 steps differ vs v40.7).
+### sph18e: the slam rims close right down onto her
+
+The user said the throat and cardia rims don't close on her. Measured per frame round each ring, as the gap (to her body proxy) from the rim on each of 160 bearings, nearest row (slam):
+
+| | gap p50 | gap p95 | max (frame median) |
+|---|---|---|---|
+| throat shut 23.83-24.73, before | 25.9 mm | 39.9 mm | 44.0 mm |
+| throat shut, after | 3.8 mm | 7.0 mm | 10.6 mm |
+| cardia shut 46.23-51.1, before | 16.4 mm | 26.5 mm | 31.2 mm |
+| cardia shut, after | 3.0 mm | 3.8 mm | 5.1 mm |
+
+* Main cause: the column let-out's soft max over the rows (PS_DSM 12 mm, `- DSM ln 2`). With every row of a column on her, as a good wrap has, it overshot by `DSM ln(n/2)`, 10-30 mm, standing the whole rim off her. Under slam, DSM is 4 mm, normalised by the rows counted. A row it leaves short is laid on her by its own soft max, and the guard still walks it out of her.
+* Clearances under slam (PS_SL, 07d): PS_MG 6 to 1.5 mm and PS_GAP 30 to 4 mm. It eases between the slams by its squash on her, not by standing off her. PS_SOFT 8 to 4 mm, the pleats' radial swell 16 to 4 mm (the y wobble and the dark valleys stay), PS_CONC 0.35 to 1, and the anti-notch pass once, not 4 times.
+* Pose (10_pose spsCompact, slam only): while a ring holds her, the throat forces her raised arms together, straight up the tube against her head. The cardia presses her legs together at the hips (their kick together is kept), closes the knees' split, and lays her tail along her legs.
+* Left as it is: the throat's let-go from 24.73 (the rim opens off her on purpose as she is dragged out), and the cardia before its first clench (46.0-46.2). Also the throat's armpit/chest hollow beside her raised arms (p95 per frame up to ~15 mm). And her tail past tail5, which the rim deliberately does not grip (it whips too fast to track), so it can poke through the rim (47.43, one frame).
+* "new" and classic are pixel-identical (still_ab 0% at 24.3 / 47.4 / 49 / 50.3).
+* The braids are history-dependent: her arms forced in at the throat move where they are 25 s later. Full clip_check detailed: the old braid step at 39.45 is gone, and a new one is at 51.65 (-12.9 mm, one 0.05 s step, in "The ring on her waist (section)"). ps1: clean but for the 55.2 false positive. Not chased; a damping of her flail tried for it moved the ps1 braid through instead (51.65, -3.5 mm).

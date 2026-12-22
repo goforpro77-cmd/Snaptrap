@@ -496,6 +496,19 @@ function spsPose(P, t, tn) {
   if (sl > 0) { P.lEl = lerp(P.lEl, -0.25, 0.6 * sl); P.rEl = lerp(P.rEl, -0.25, 0.6 * sl); P.lHip = lerp(P.lHip, 0.1, 0.5 * sl); P.rHip = lerp(P.rHip, 0.05, 0.5 * sl); P.lKnee = lerp(P.lKnee, 0.35, 0.5 * sl); P.rKnee = lerp(P.rKnee, 0.5, 0.5 * sl);
     P.mouth = Math.max(P.mouth, 0.6 * sl); P.squint = Math.max(P.squint, 0.5 * sl); P.flail = Math.max(P.flail || 0, 0.5 * sl); }
 }
+/* sph18e (slam only): as a ring closes on her it forces her compact, the way gul18's wrack does in the gullet, so the rim closes round her
+   body and never dents or bulges round a limb. The throat (it has her shoulders and head, her arms over her head): her arms forced together
+   and straight up the tube against her head. The cardia (her hips and thighs, then her waist): her legs pressed together at the hips (their
+   kick together kept: it is the split that goes) and her tail laid down along her legs. Weighted by the ring's hold (spsEnv), off as it
+   lets her go. Pure in t */
+function spsCompact(P, t) { if (!SPH_SLAM || escapeAt !== null) return;
+  const wt = spsEnv("thr", t);
+  if (wt > 0) for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = 0.9 * wt * sm(-1.1, -1.7, a[0]);
+    if (w > 0) { P[k] = [lerp(a[0], -2.95, w), lerp(a[1], sg * 0.06, w)]; P[e] = lerp(P[e], -0.06, w); P[c] = (P[c] || 0) * (1 - 0.6 * w); } }
+  const wc = spsEnv("car", t) * (1 - sm(T_FALL - 0.3, T_FALL, t));
+  if (wc > 0) { const mh = 0.5 * (P.lHip + P.rHip), d = 0.5 * (P.lHip - P.rHip) * (1 - 0.9 * wc); P.lHip = mh + d; P.rHip = mh - d;
+    const mk = 0.5 * (P.lKnee + P.rKnee), dk = 0.5 * (P.lKnee - P.rKnee) * (1 - 0.6 * wc); P.lKnee = mk + dk; P.rKnee = mk - dk;
+    P.tailBase = lerp(P.tailBase, 0.3, 0.9 * wc); } }   // (not her flail: it also swings her braids, and damping it put one through the gullet wall, PS1 51.65)
 if (window.__sph) window.__sph.slamApi = { SPS, spsL0, spsHit, spsWhip, spsQv, spsSq, spsEnv, chewPose, spsN };   // (tools: sph18 measurements)
 /* round 5, the cardia: carHold the stage held right up to the drop (chewEnv fades its bites out over the last 0.3 s; her pose must not);
    carWaist the ring forced on to her waist and clamped there (pump CHEW_N - 2 on); corkAt the corkscrew: it wrenches her round its axis a
@@ -1017,6 +1030,7 @@ function swallowPose(P, t) {
     spsPose(P, t, tn);                                                     // (sph18: each slam of a sphincter carries through her)
     spsSlide(P, t);                                                        // (sph18: the slow slide out of the cardia)
     spsLegs(P, t);                                                         // (sph18b: no wide-split legs through the cardia)
+    spsCompact(P, t);                                                      // (sph18e: the ring that has her forces her compact)
     return;
   }
   // the stomach: the drop, the pool, hands and knees, the crawl to the wall, the pounding, the machete, the clench, the dark
