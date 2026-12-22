@@ -17654,10 +17654,11 @@ function sprFaceLens(t, P, yaw, dist, lift, toArm) {   // (toArm: only that side
 /* a medium three-quarter front on her face at 1.2 m: she faces the near wall here, so the lens is out beyond it, seen through an X-ray
    cutaway cone (15b, mode 1) to her head; on her free (right) side, ~30 deg off her face's line. Without X-ray: sprFaceLens. */
 function sprFaceXr(t) {
-  const hd = headW(); _sfF.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)); _sfF.y = clamp(_sfF.y, -0.25, 0.25); _sfF.normalize();
+  const hd = headW(); _sfF.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)); _sfF.y = 0; if (_sfF.lengthSq() < 1e-4) _sfF.copy(away); _sfF.normalize();
   _sfS.crossVectors(_sfF, up(1)); if (_sfS.lengthSq() < 1e-4) _sfS.copy(side); _sfS.normalize();
   const sg = _sfS.dot(wp(R.armR.sh).sub(hd)) > 0 ? 1 : -1, a = 30 * Math.PI / 180;
-  return [hd.clone().addScaledVector(_sfF, Math.cos(a) * 1.25).addScaledVector(_sfS, sg * Math.sin(a) * 1.25).add(up(-0.08)), hd.clone().add(up(0.03))];   // (just under her eye line: her head is bowed in the flinch)
+  return [hd.clone().addScaledVector(_sfF, Math.cos(a) * 1.25).addScaledVector(_sfS, sg * Math.sin(a) * 1.25).add(up(0.14)), hd.clone().add(up(-0.06))];   // (level with her, a hand over her eye line, looking a little down: the top of the
+  // frame stays under ~20 deg, well below the ground ~7 m over the chamber (the earth backdrop masks all past 14 m), so only earth shows past the cut)
 }
 /* the spewer, as she sees it: its mouth over her, aimed at her */
 function sprMonsterLens(i, t) {
@@ -18645,7 +18646,7 @@ const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => {
    purple disc). From up there the earth is drawn only inside the beam and below the horizon (uShaft 1): the hole looks down a shaft of packed
    earth, darkening with depth, to whatever of the gut the beam reaches; everything else (sky, ground round the hole) is as it was */
 const xrEarthU = Object.assign({ uShaft: { value: 0 } }, XRU);
-const xrEarth = new THREE.Mesh(new THREE.SphereGeometry(14, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, fog: false, depthWrite: false, uniforms: xrEarthU,
+const xrEarth = new THREE.Mesh(new THREE.SphereGeometry(14, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, fog: false, depthWrite: true, uniforms: xrEarthU,   // (round 18: it writes depth, so nothing past it (the ground and sky over a lens deep in the earth) shows through an X-ray cut)
   vertexShader: "varying vec3 vD; void main() { vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
   fragmentShader: `varying vec3 vD; uniform float uShaft; uniform vec3 uXA; uniform vec3 uXB; uniform vec3 uXR;
     float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
