@@ -42,7 +42,8 @@ const V80_TEARS = [[T_BITEHIT, 0.55, 0.3], [T_SNAP + 0.05, 0.8, 0.4], [T_GULP, 0
   [T_FALL, 0.7, 0.35], [T_STAB, 0.8, 0.35], [T_CLENCH, 0.5, 0.4], [T_STILL, 0.7, 0.5]].filter((e) => !HERBOLD || e[0] < T_IN).concat(!HERBOLD ? [] :
   // (round 16, b16h "bold": inside the gut the tape only tears on the big beats, a shade lighter (the gulp, the slam, the fall, the stab, going under);
   //  the slip / choke / unchoke / clench tears are gone: nine tears in 50 s read as noise, not as hits)
-  [[T_GULP, 0.5, 0.32], [T_SLAM + 0.04, 0.85, 0.42], [T_FALL, 0.55, 0.32], [T_STAB, 0.6, 0.32], [T_STILL, 0.55, 0.45]]);
+  [[T_GULP, 0.5, 0.32], [T_SLAM + 0.04, 0.85, 0.42], [T_FALL, 0.55, 0.32], [T_STAB, 0.6, 0.32], [T_STILL, 0.55, 0.45]]).filter((e) => !(EXIT_X > 0 && e[0] === T_FALL));
+// (sph18, "Grip: slam": she slides out of the cardia slowly and hangs; the drop after it has no tear (it read as a glitch frame))
 /* (round 16, b16h "bold": inside the gut the tracking band no longer crawls up every 9.7 s of wall-clock time (a tic, and not seek-safe); it
    rides three beats of scene time instead, after the slam, the fall and the clench) */
 const V80_TRACK_GUT = [T_SLAM + 0.25, T_FALL + 0.35, T_CLENCH + 0.2];

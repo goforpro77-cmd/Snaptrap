@@ -85,6 +85,7 @@ const SETS = {
   maw: (t) => !inGut(t) || t < T_IN - 0.2,
   throat: (t) => inGut(t) && t > T_IN - 0.4 && t < Math.min(T_GULP + THROAT_X + 2, T_SQUEEZE - 0.15),   // (gone by the time a lens follows her down under the ring)
   cardia: (t) => inGut(t) && t > T_CARDIA - 0.8 && t < T_FALL + 1.2,
+  cardiaEx: (t) => EXIT_X > 0 && inGut(t) && t > T_EXIT - 0.25 && t < T_FALL + 1.2,   // (sph18, slam: the exit's ropes, lip to her)
   sto: (t) => inGut(t) && t > T_SPHINCTER - 0.6,
   gut: (t) => inGut(t) && t > T_VALVE - 0.8 && t < T_FALL + 0.3,          // the labyrinth: webs across the side chambers' mouths, between the duct's ribs, across the folds
   // the VHS '80s style's extra slime (thicker, ropier, more of it): only drawn under that style
@@ -94,7 +95,7 @@ const SETS = {
 /* the rope groups: the sets each simulates and its window (pure constants: the reset is at t0) */
 const RG = [
   { name: "throat", sets: ["throat", "throat80"], t0: T_IN - 0.45, t1: Math.min(T_GULP + THROAT_X + 2, T_SQUEEZE - 0.15) + 0.05, ring: "thr" },
-  { name: "cardia", sets: ["cardia", "cardia80"], t0: T_CARDIA - 0.85, t1: T_FALL + 1.25, ring: "car" },
+  { name: "cardia", sets: ["cardia", "cardia80", "cardiaEx"], t0: T_CARDIA - 0.85, t1: T_FALL + 1.25, ring: "car" },
   { name: "gut", sets: ["gut", "gut80"], t0: T_VALVE - 0.85, t1: T_FALL + 0.35 },
   { name: "sto", sets: ["sto", "sto80"], t0: T_SPHINCTER - 0.65, t1: T_AFTER + 0.05 },
 ];
@@ -185,6 +186,13 @@ function buildStrands() {
   for (let i = 0; i < 6; i++) sphS("cardia80", "car", i * 2 + 1, i * 2 + 7, i % 2 ? 1 : -1, { slack: 1.45, snap: 2.0 + 0.2 * r(), r0: 0.0095, col: gooIn });
   for (let k = 0; k < 16; k++) { const lon = r(), lat = 0.58 + 0.28 * r(), dl = (0.03 + 0.04 * r()) * (r() < 0.5 ? 1 : -1), dt = (r() - 0.5) * 0.08;
     stoS("sto80", stoAnchor(lon, lat), stoAnchor(lon + dl, lat + dt), { slack: 1.45 + 0.4 * r(), snap: 1.9, r0: 0.01 + 0.006 * r(), col: gooIn, always: k % 3 === 2, hit: 3 }); }
+  // 7. (sph18, "Grip: slam") the cardia's exit: mucus ropes from the lip's stomach face onto her, each born short as that part of her comes
+  //    to the lip (her hips and thighs while she is stuck at the waist, her chest and arms as she slides), drawn out long and thin as she
+  //    slides and snapping one by one. Only under slam (the strand list, and every other strand's index, is as it was otherwise); pure in t
+  if (EXIT_X > 0) [["hipsL", 0.35, 0], ["hipsR", 0.35, 0.06], ["thighL", 0.12, 0.12], ["thighR", 0.12, 0.2], ["hipsL", 0.85, 0.3], ["hipsR", 0.85, 0.38], ["pouch", 0.5, 0.45],
+    ["chestL", 0.3, T_FALL - T_EXIT - 1.1], ["chestR", 0.3, T_FALL - T_EXIT - 1.0], ["upperArmL", 0.5, T_FALL - T_EXIT - 0.55], ["upperArmR", 0.5, T_FALL - T_EXIT - 0.45]].forEach(([part, u, dt], q) => {
+    const ia = (q * 7 + 3) % 24, A = sphAnchor("car", ia % sphRingOf("car").ring.children.length, -1);
+    addStrand("cardiaEx", A, A, { slack: 1, snap: 3.0 + 0.8 * hash(q, 71), r0: 0.006 + 0.004 * hash(q, 72), col: sphGoo, pure: { type: "ex", ia, part, u, c: -1, face: -1, tb: T_EXIT - 0.2 + dt, L: 0.05 + 0.03 * hash(q, 73) } }); });
   strands.forEach((s, i) => { s.soft = (i >= softA && i < softB) || i >= softC; });
   if (BOLD_STO) strands.forEach((s) => { if (s.set === "sto" || s.set === "sto80") { s.stoCap = s.r0 * 0.55; s.col = [0.74, 0.62, 0.55]; } });   // (bold: thin, pale wet mucus threads, not flesh)
   strands.sort((a, b) => (a.soft - b.soft) || (a.i - b.i)); strands.forEach((s, i) => (s.i = i));   // (one draw group per material)
@@ -309,6 +317,7 @@ function rpBuild() {
     for (const s of G.list) {
       const n = s.n;
       if (s.pure.type === "sph") { const rel = 0.075 + SPH_AOFF, da = Math.abs(angD(G.az[s.pure.ia], G.az[s.pure.ib])); s.L0 = 2 * rel * Math.sin(da / 2) * s.slack; }
+      else if (s.pure.type === "ex") { s.pure.ia %= G.nl; s.pure.c = BP.defs.findIndex((d) => d[8] === s.pure.part); s.L0 = s.pure.L; }
       else { rpAnchorsAt(G, s, (G.k0) / RP_HZ, null); s.L0 = Math.hypot(s.pa[3] - s.pa[0], s.pa[4] - s.pa[1], s.pa[5] - s.pa[2]) * s.slack; }
       s.l0 = s.L0 / (n - 1);
       const h = hash(s.i, 311); s.emax = 2.1 + 0.5 * h + 0.4 * (s.snap - 1.7); s.dmax = 2.4 * s.snap + 0.8 * hash(s.i, 312);   // (each its own limits: they do not all go at once)
@@ -355,6 +364,12 @@ function rpAnchorsAt(G, s, tt, k) {
   if (P.type === "sph") { const e = G.M.elements, beat = G.ring === "thr" ? 0.6 * throatChew(tt) + 0.4 * gulBeat(tt) : 0.5 * sphChew(tt) + 0.6 * gulBeat(tt), wob = 0.012 * beat;
     for (const [i, o, ph] of [[P.ia, 0, 0], [P.ib, 3, 1.7]]) { const a = G.az[i], rr = G.lip[i] + SPH_AOFF + 0.004 * Math.sin(9 * tt + ph + s.i) * beat, x = Math.cos(a) * rr, y = P.face * (sphFaceY(rr, G.lip[i], Math.max(G.wall[i], rr + 0.01), G.hT) + 0.002 + wob), z = Math.sin(a) * rr;
       pa[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; pa[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pa[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } }
+  else if (P.type === "ex") { const e = G.M.elements, i = P.ia, a = G.az[i], rr = G.lip[i] + SPH_AOFF, x = Math.cos(a) * rr, z = Math.sin(a) * rr, y = -(sphFaceY(rr, G.lip[i], Math.max(G.wall[i], rr + 0.01), G.hT) + 0.002);
+    pa[0] = pa[3] = e[0] * x + e[4] * y + e[8] * z + e[12]; pa[1] = pa[4] = e[1] * x + e[5] * y + e[9] * z + e[13]; pa[2] = pa[5] = e[2] * x + e[6] * y + e[10] * z + e[14];
+    const born = P.c >= 0 && G.her ? sm(P.tb, P.tb + 0.25, tt) : 0;   // (born at the lip, then out onto her: her surface on that capsule, at u along it, on the side facing the lip)
+    if (born > 0) { const c = P.c * 3, A = G.bA, B = G.bB, qx = lerp(A[c], B[c], P.u), qy = lerp(A[c + 1], B[c + 1], P.u), qz = lerp(A[c + 2], B[c + 2], P.u);
+      let dx = pa[0] - qx, dy = pa[1] - qy, dz = pa[2] - qz; const dl = Math.hypot(dx, dy, dz) || 1, rr2 = BP.r[P.c] + 0.004; dx /= dl; dy /= dl; dz /= dl;
+      pa[3] = lerp(pa[0], qx + dx * rr2, born); pa[4] = lerp(pa[1], qy + dy * rr2, born); pa[5] = lerp(pa[2], qz + dz * rr2, born); } }
   else if (P.type === "gul") { for (const [f, o] of [[P.A, 0], [P.B, 3]]) { const sq = 1 - 0.05 * gulBeat(tt) * Math.exp(-Math.abs(f.m - herM(tt))), c = f.c, R = f.rest;   // (each pump draws the wall in a little near her)
       pa[o] = c.x + (R.x - c.x) * sq; pa[o + 1] = c.y + (R.y - c.y) * sq; pa[o + 2] = c.z + (R.z - c.z) * sq; } }
   else { const cl = stoClenchAt(tt), ax = STO_R.x * (1 - 0.2 * cl), ay = STO_R.y * (1 - 0.12 * cl), az = STO_R.z * (1 - 0.2 * cl), wv = 1 - 0.035 - 0.03 * stoPulse(tt, 0.6) * stoCrushEnv(tt);
@@ -421,6 +436,7 @@ function rpStep(G, k) {
 function rpStepRope(G, s, k, tt, dt) {
   const n = s.n, P = s.sp, Q = s.sq, L = s.sl, st = s.st, g = RP_G * dt * dt;
   rpAnchorsAt(G, s, tt, k); const pa = s.pa;
+  if (s.pure.type === "ex" && tt < s.pure.tb) { rpLay(s); return; }   // (an exit rope is not there till it is born: laid fresh at the lip each tick)
   let kb = st[0];
   for (let j = 1; j < n - 1; j++) { const o = j * 3; for (let c = 0; c < 3; c++) { const v = (P[o + c] - Q[o + c]) * RP_DAMP; Q[o + c] = P[o + c]; P[o + c] += v; } P[o + 1] -= g; }
   const e = (n - 1) * 3;

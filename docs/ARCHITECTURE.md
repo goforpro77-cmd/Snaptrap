@@ -2192,3 +2192,38 @@ other value) / `new` (v40.1's purse-string, pixel-identical) / `classic`; the "G
 - Tools: `tools/slam_measure.js` (closure peak rate, release fraction per clench, her travel per clench, the rim's lip, rim jitter with the
   lens's iris excluded, `--grip`, `--only`, `--set sq=0`); `still_ab.js --lsa/--lsb k=v` (localStorage per page). (The gut lab's
   "Slam" preset is lab18's; sph18's lab edits were dropped in the merge with v40.3.) Run setup (17z) row: slam / new / classic.
+
+### Round 18b (sph18, second pass): the cardia's exit, seen from inside the stomach (slam only), and two shared fixes
+The user: "view the second sphincter from inside the stomach, it's still not great when she pops through, and I want her to slide out of
+it covered in the saliva/mucus, slowly. with just her butt stuck out at first for a few seconds as she tries to wiggle free so it appears she
+may get out!" / "don't replace existing shots, but yeah I don't want you to make it fully center on her butt." / "You can absolutely add
+shots and extend stuff."
+- TIMELINE (01_core): `EXIT_X` = 3.0 s under slam, 0 under new / classic (they are unchanged). `T_EXIT` = T_FALL - EXIT_X (the old drop,
+  50.95); T_FALL = 39.1 + LAB_X + CHEW_X + EXIT_X (53.95 under slam); GUT_X carries EXIT_X, so every stomach anchor, tsto(), the end and the
+  run's length move +3.0 s. CAR_SLIP, CHEW_P and cardPumpT keep reading T_EXIT (the chew is where it was).
+- THE EXIT (10_pose, pure in t): CHEW_D slam reaches her waist by mark 6 (~49.75). `SPS_CAR_MK` adds three clenches after the chew
+  (T_EXIT - 0.2, T_EXIT + 0.5, T_SLIDE). `spsExitU` (her hips along the ring's axis via sphAlign): the hope beat (T_EXIT - 0.12 .. + 0.6:
+  she hauls back EXIT_HOPE 7 cm, elbows heaving, head up, `spsHope`), then the next slam drags her EXIT_DRAG 11 cm on. `spsRelax` opens
+  the ring 55% from T_SLIDE (= T_FALL - 2.0). `spsSlide` (after spsPose): from her pose at T_SLIDE (slideStart, once) her hips sink
+  EXIT_SINK 0.66 m straight down in three little catches (smootherstep of v - 0.75 sin(6 pi v) / 6 pi) while her body lies from her hips
+  up through the lip (CAR_PIV up the tube), turning upright as she comes out; at T_FALL she hangs under the ring, her head at the lip, and
+  fallStart / the drop take her on from there (no pop). `spsPose`: kicks and a tail lash while stuck; arms trailing, legs hanging sliding.
+- MUCUS: 16d her wet coat full from T_EXIT - 0.2 (film and glints x1.5) until after the splash. 12b set `cardiaEx` (cardia rope group):
+  11 ropes from the lip's stomach face onto her (`pure.type "ex"`: her capsule `part` at `u`, on the side facing the lip), each laid
+  fresh at the lip till it is born (`tb`: hips and thighs while she is stuck, chest and arms as she slides), then drawn out and snapping one
+  by one (51.0 .. 54.3); the broken halves hang off the lip after the drop. Only built under slam (every other strand's index is as it was).
+- THE RING FROM INSIDE (12a light): gutLight2 (the acid's sickly up-light) under the cardia's lip from T_EXIT - 0.3, sinking back to the
+  acid over the drop, so the pleated ring reads from the floor. The drop's tape tear (16b) and dread zoom punch (16c) at T_FALL are off
+  under slam (they read as a glitch frame after the slow slide); new / classic keep them.
+- SHOTS (14_camera, all in STORY_NEW: "clear" staging keeps only those and ESSENTIAL): "She might get out (her face)" T_EXIT + 0.02 and
+  "Sliding out (her face)" T_SLIDE + 0.45 (X-ray: a cone cut 0.7 m out along her face's own line; else up the tube), "The second mouth,
+  from the floor (wide)" T_EXIT + 0.85 and "It lets her go (wide)" T_SLIDE + 1.15 (across the stomach's floor, 1.05 m out from the centre
+  on the far side, up at the ring: the ring, her legs and hips under it). The two wides are NO_HOLD; the floor wide and "From below: the
+  bulbs" do not let an X-ray shot start early into them (SW_NOPRE). No existing shot replaced. `cutLocked` reads a shot after T_EXIT at
+  s[1] - EXIT_X, so the QA-locked 48.9-51.0 / 51.2 / 53.9 shots keep their lock on the shifted timeline.
+- THE CARDIA'S FIRST SLAM (46.72-46.95): SPS.rise 0.05 -> 0.09 s (the close over ~5 frames, still accelerating into the blow).
+- SHARED FIX (every grip): `stoNeckUnfold` (12a, after the stomach's flesh, while she is at the cardia): the neck's columns under the tube
+  folded back up to ~150 deg where they land on the dome (cols 15-21 of 65, rows 5-7, 49-50 s): eased toward their neighbours' midpoint
+  (STO_UNF: past 40 deg, 6 passes), then out of her. Now <= ~57 deg. (The flat look of the neck from the locked "From below" lens is the
+  neck's elbow seen nearly edge-on plus the dome's first rows stretched round the opening; not fixed here.)
+- Tools: motion_sheets env `SNAPTRAP_LS=key=value,...` (any toggles). Sheets: docs/img/r18/sph_exit_{slam,new,v403}_directed_*.png.

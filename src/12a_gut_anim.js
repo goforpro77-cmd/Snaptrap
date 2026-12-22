@@ -178,6 +178,7 @@ function stoNeckPatch() {
       her hips (the valve, the cardia); the ring behind her drives her on. The valve's collar is a standing ring of muscle; through the duct
       the walls clamp on every beat and open wide between (the ribs stand out); the choke shuts the whole stretch round her. Rings near
       the lens, and between the lens and her, stay open. -- */
+const _exL = new V(), _exU = new V();
 const GUL_NW = Math.max(3, Math.round(GUL_LEN / 1.42));                     // travelling waves, ~1.4 m apart, ~0.85 m/s (as before)
 function gulGoals(tt, g) {
   const C = gulWall.cage, CR = C.CR, CC = C.CC, L = GUL_LEN, m = herM(tt), hug = sm(T_GULP, T_GULP + 0.5, tt) * (1 - sm(T_FALL + 0.15, T_FALL + 0.55, tt)) /* held on her till her trailing tail is out of the bottom */, sq = pulse(T_SQUEEZE, 1.0, tt);
@@ -676,6 +677,28 @@ function stoWrapCached(t, write) {
   if (!write || W.q !== q || W.t === null || t < W.t - 1e-6 || t - W.t > 0.25) { W.ok = stoWrapField(); W.okH = W.ok && stoPeakAt(t) > 0 && stoWrapField(STO_WRAPH, STO_EXH, STO_EYH); W.q = q; W.fresh = true; } else W.fresh = false;
   W.t = t; return W.ok;
 }
+/* round 18 (sph18): seen from the stomach's floor as she comes through the cardia (48.6-50.3, the locked "From below" shot), the neck's
+   columns on the side under the tube folded back on themselves where they land on the dome (up to ~150 deg at its first rows, 15-21 of
+   65): a flat slab of wall with a hard straight edge across the second mouth. Each such bend is eased out toward its neighbours' midpoint
+   (along the column, a little across it), a few passes, and whatever that brings into her goes back out of her. Only the neck and the
+   dome's first rows below it, only while she is at the cardia; pure in t (the drawn wall, after its flesh) */
+const STO_UNF = { a0: 40, a1: 120, k: 0.6, it: 6, rx: 5 };
+function stoNeckUnfold(her) {
+  const W = stoWall, WS = W.WS, cols = W.colsF, per = cols - 1, r1 = Math.min(W.rowsF - 2, stoF.iC + STO_UNF.rx), box = BP.box;
+  const ang = (o0, o1, o2) => { const ux = WS[o1] - WS[o0], uy = WS[o1 + 1] - WS[o0 + 1], uz = WS[o1 + 2] - WS[o0 + 2], vx = WS[o2] - WS[o1], vy = WS[o2 + 1] - WS[o1 + 1], vz = WS[o2 + 2] - WS[o1 + 2], lu = hyp3(ux, uy, uz), lv = hyp3(vx, vy, vz);
+    return lu < 1e-6 || lv < 1e-6 ? 0 : Math.acos(clamp((ux * vx + uy * vy + uz * vz) / (lu * lv), -1, 1)) * 57.29578; };
+  let moved = false;
+  for (let it = 0; it < STO_UNF.it; it++) { let any = false;
+    for (let r = 1; r <= r1; r++) for (let j = 0; j < per; j++) { const o = (r * cols + j) * 3, oa = o - cols * 3, ob = o + cols * 3, a = ang(oa, o, ob); if (a <= STO_UNF.a0) continue;
+      const jl = (r * cols + (j + per - 1) % per) * 3, jr = (r * cols + (j + 1) % per) * 3, k = STO_UNF.k * sm(STO_UNF.a0, STO_UNF.a1, a);
+      for (let c = 0; c < 3; c++) { const mid = 0.8 * 0.5 * (WS[oa + c] + WS[ob + c]) + 0.2 * 0.5 * (WS[jl + c] + WS[jr + c]); WS[o + c] += (mid - WS[o + c]) * k; }
+      any = moved = true; }
+    for (let r = 1; r <= r1; r++) { const o = r * cols * 3, e = (r * cols + per) * 3; WS[e] = WS[o]; WS[e + 1] = WS[o + 1]; WS[e + 2] = WS[o + 2]; }   // (the seam column is the first's)
+    if (!any) break; }
+  if (!moved || !her) return;
+  for (let r = 1; r <= r1; r++) for (let j = 0; j < cols; j++) { const o = (r * cols + j) * 3; if (!(WS[o] > box[0] - 0.1 && WS[o + 1] > box[1] - 0.1 && WS[o + 2] > box[2] - 0.1 && WS[o] < box[3] + 0.1 && WS[o + 1] < box[4] + 0.1 && WS[o + 2] < box[5] + 0.1)) continue;
+    _cl.set(WS[o], WS[o + 1], WS[o + 2]); if (bodyPushOut(_cl, STO_MG) > 0) { WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; } }
+}
 /* the stomach's fine grid: skin, sculpt (the rugae roll and buckle deeper where the wall is squeezed), the neck, the lens, clamp out past her */
 function stoPass(t, write) {
   const W = stoWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, PH = stoF.PH, EN = stoF.EN, RU = stoF.RU, NW = stoF.NW, NP = stoF.NP;
@@ -771,6 +794,7 @@ function stoPass(t, write) {
   { const D = W.despike; D.r0 = Math.max(2, Math.min(r0, l0, W.sr0 === undefined || r1 < 0 ? 1e9 : W.sr0) - 4); D.r1 = Math.max(r1, l1, r1 < 0 ? -1 : W.sr1) + 4; }   // (only round her clamp and the lens: the rugae elsewhere are folds it should not soften)
   stoFlesh(t, near, r1 >= 0);
   stoNeckCurve(near, cp);                                                   // (again onto the dome's row as its flesh left it)
+  if (near && t < T_FALL + 0.6) stoNeckUnfold(near);                        // (sph18: no column of the neck folds back where it lands on the dome)
   { const [tph, tA] = stoTremorAt(t);                                         // round 10: the strain tremor at the peak of the clench, on the drawn wall (after its
     if (tA > 1e-5) { const py = poolYAt(t), OFa = STO_OF;                      // spring, which would smother it): outward only (never into her), hardest where the wall is clenched in on her,
       for (let vi = 0; vi < W.nF; vi++) { if (NW[vi] > 0) continue; const o = vi * 3, x = WS[o] - sX, y = WS[o + 1] - sY, z = WS[o + 2] - sZ;   // not the neck, faded out over the acid (the pool's rim)
@@ -992,6 +1016,9 @@ function gutAnim(t, real) {
   else if (inTube) gutLamp(t, s);
   else gutLight.position.copy(STO).add(new V(0, 0.62, 0)).addScaledVector(side, 0.4);     // off-centre and high, so it grazes the folds
   gutLight2.position.copy(STO).addScaledVector(away, 0.25).setY(poolYAt(t) + 0.1);        // the acid's own sickly up-light
+  if (EXIT_X > 0) { const ex = sm(T_EXIT - 0.3, T_EXIT + 0.4, t) * (1 - sm(T_FALL + 0.3, T_FALL + 1.0, t)), lip = 1 - sm(T_FALL - 0.4, T_FALL + 0.6, t);   // (sph18, slam: the cardia's exit lit from the
+    if (ex > 0) { gutLight2.intensity = Math.max(gutLight2.intensity, (0.7 + 0.2 * gbeat) * on1 * ex);                                   // pool's glow under its lip, so the pleated
+      _exL.copy(cardiaRing.position).addScaledVector(SPH_AX.car, -0.32).add(_exU.set(0, -0.3, 0)); gutLight2.position.lerp(_exL, lip); } }   // ring reads from the floor; it sinks back to the acid as she drops)
   gpwSync(); updateStrands(t); gutFluids(t);
 }
 /* the throat's iris of fangs (07c), one on each lobe: raked in and up, twisted round like an iris, while the throat is shut; they fold down the
