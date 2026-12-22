@@ -8715,8 +8715,30 @@ function poseNoRoot(t) {
   feetLayer(P, t); uncrossFeet(P); handLayer(P, t); lifeLayer(P, t); lookLayer(P, t); funnelFit(P, t); armFit(P, t);
   return P;
 }
+/* round 18 r5 ("gul18", GUL_WRACK): under the grip she is drawn in onto the tube's centre line, so the round bore closes on her all round, not
+   on one side: her root moves by the mean of how far her trunk, head and knees stand off the centre line (each across the tube where it is,
+   fkTrunk / fkLeg from P), GRIP_CTR of it, eased in and out with the pin (10_pose gulPinOn). A pure function of P and t: no pops.
+   The centre line: gulletCurve as a 2 cm polyline (once), searched within GRIP_WIN m of her. */
+const GRIP_CTR = 0.9, GRIP_WIN = 1.7, GRIP_DS = 0.02; let _gcPL = null;
+function gripAxisOff(x, y, z, m0, out) {   // out = the point's offset from the centre line, across it
+  if (!_gcPL) { const n = Math.ceil(GUL_LEN / GRIP_DS); _gcPL = new Float64Array((n + 1) * 3); for (let i = 0; i <= n; i++) { const p = gulletCurve.getPointAt(i / n); _gcPL[i * 3] = p.x; _gcPL[i * 3 + 1] = p.y; _gcPL[i * 3 + 2] = p.z; } }
+  const PL = _gcPL, N = PL.length / 3 - 1, i0 = Math.max(0, Math.floor((m0 - GRIP_WIN) / GUL_LEN * N)), i1 = Math.min(N - 1, Math.ceil((m0 + GRIP_WIN) / GUL_LEN * N)); let bd = 1e9;
+  for (let i = i0; i <= i1; i++) { const ax = PL[i * 3], ay = PL[i * 3 + 1], az = PL[i * 3 + 2], dx = PL[i * 3 + 3] - ax, dy = PL[i * 3 + 4] - ay, dz = PL[i * 3 + 5] - az, l2 = dx * dx + dy * dy + dz * dz;
+    const h = clamp(((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / l2, 0, 1), ox = x - ax - h * dx, oy = y - ay - h * dy, oz = z - az - h * dz, d = ox * ox + oy * oy + oz * oz;
+    if (d < bd) { bd = d; out.set(ox, oy, oz); } }
+  return out;
+}
+const _gcO = new V(), _gcS = new V();
+function gripCentre(P, t) {
+  const w = GUL_WRACK ? GRIP_CTR * gulPinOn(t) : 0; if (w <= 0) return;
+  const T = fkTrunk(P), m0 = herM(t); _gcS.set(0, 0, 0); let n = 0;
+  const add = (x, y, z) => { gripAxisOff(x, y, z, m0, _gcO); _gcS.add(_gcO); n++; };
+  for (const k of [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11]) add(T[k][0], T[k][1], T[k][2]);
+  for (const i of [0, 1]) { const L = fkLeg(P, i); add(L.knee.x, L.knee.y, L.knee.z); add(L.ankle.x, L.ankle.y, L.ankle.z); }
+  P.hip = P.hip.clone().addScaledVector(_gcS, -w / n);
+}
 function pose(t) {
-  const P = poseNoRoot(t); rootFit(P, t); liftFit(P, t);
+  const P = poseNoRoot(t); rootFit(P, t); liftFit(P, t); gripCentre(P, t);
   const r = Math.hypot(P.hip.x - PIT.x, P.hip.z - PIT.z); P.ground = r > RIM + 0.2 && P.hip.y > 0;
   return P;
 }
@@ -12365,19 +12387,20 @@ function gsqFitAt(i, u) { const x = (u + GSQ_FB) / (GSQ_FB + GSQ_FF) * (GSQ_FN -
   const j = Math.floor(x), f = x - j, F = GSQ_FIT.F, o = i * GSQ_FN; return F[o + j] + (F[o + j + 1] - F[o + j]) * f; }
 /* (gul18) build the fit tables from her unsquashed capsules (A, B, radii R0; n of them), for the rings gsqAt last found. Returns true if any
    table changed. */
-const _gfE = new Float64Array(GSQ_FN), _gfH = new Float64Array(GSQ_FN), GSQ_KHEAD = 0.8;   // (gul18 final: her head's bins never under 0.8: crushed, never cartoon-flat; still one factor per height)
+const _gfE = new Float64Array(GSQ_FN), _gfH = new Float64Array(GSQ_FN), GSQ_KHEAD = 0.8, GSQ_HPAD = 0.03, GSQ_HSPILL = 0.25;   // (gul18 r5: the head's bins padded 3 cm (was 12) and a quarter (was half) onto the next: it held her shoulders at 0.8)
+   // (gul18 final: her head's bins never under 0.8: crushed, never cartoon-flat; still one factor per height)
 function gsqFitBuild(A, B, R0, n) {
   const FT = GSQ_FIT, F = FT.F, C = GSQ.C, T = GSQ.T, K = GSQ.K, P = GSQ.P, NB = GSQ_FN, du = (GSQ_FB + GSQ_FF) / (NB - 1); let changed = FT.n !== GSQ.n;
   for (let i = 0; i < GSQ.n; i++) {
     if (P[i * 4 + 3] > 0.5) { for (let j = 0, o2 = i * NB; j < NB; j++) { if (F[o2 + j] !== 1) changed = true; F[o2 + j] = 1; } continue; }   // (sph18: a sphincter's ring, no fit)
     const o = i * 3, tx = T[o], ty = T[o + 1], tz = T[o + 2], kx = K[o], ky = K[o + 1], kz = K[o + 2], m = P[i * 4], w = P[i * 4 + 1], d = P[i * 4 + 2], E = _gfE; E.fill(0); _gfH.fill(0);
-    for (let c = 0, q = 0; c < n; c++, q += 3) { const hd = BP.cl && BP.cl[c] === 1, r = R0[c], ax = A[q], ay = A[q + 1], az = A[q + 2], bx = B[q], by = B[q + 1], bz = B[q + 2], L = Math.hypot(bx - ax, by - ay, bz - az), ns = Math.max(1, Math.ceil(L / 0.04));
+    for (let c = 0, q = 0; c < n; c++, q += 3) { const hd = BP.cl && BP.cl[c] === 1 && !/^hair/.test(BP.part[c]), r = R0[c],   /* (gul18 r5: the head floor from her head, muzzle and ears only: the hair down her back spread it onto her shoulders) */ ax = A[q], ay = A[q + 1], az = A[q + 2], bx = B[q], by = B[q + 1], bz = B[q + 2], L = Math.hypot(bx - ax, by - ay, bz - az), ns = Math.max(1, Math.ceil(L / 0.04));
       for (let f = 0; f <= ns; f++) { const u = f / ns, x = ax + (bx - ax) * u - C[o], y = ay + (by - ay) * u - C[o + 1], z = az + (bz - az) * u - C[o + 2], a = x * tx + y * ty + z * tz;
         const qk = (x - a * tx - 0.5 * a * a * kx) * kx + (y - a * ty - 0.5 * a * a * ky) * ky + (z - a * tz - 0.5 * a * a * kz) * kz, sv = a / Math.max(0.6, 1 - qk);
         let sx = tx + sv * kx, sy = ty + sv * ky, sz = tz + sv * kz; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
         let rx = x - sv * tx - 0.5 * sv * sv * kx, ry = y - sv * ty - 0.5 * sv * sv * ky, rz = z - sv * tz - 0.5 * sv * sv * kz; const rt = rx * sx + ry * sy + rz * sz; rx -= rt * sx; ry -= rt * sy; rz -= rt * sz;
         const rho = Math.hypot(rx, ry, rz), u0 = (sv - r) / w, u1 = (sv + r) / w;
-        for (let j = Math.max(0, Math.ceil((u0 + GSQ_FB) / du)); j <= Math.min(NB - 1, Math.floor((u1 + GSQ_FB) / du)); j++) { const ds = (j * du - GSQ_FB) * w - sv, e = rho + Math.sqrt(Math.max(0, r * r - ds * ds)); if (e > E[j]) E[j] = e; } if (hd) for (let j = Math.max(0, Math.floor((u0 - 0.12 / w + GSQ_FB) / du)); j <= Math.min(NB - 1, Math.ceil((u1 + 0.12 / w + GSQ_FB) / du)); j++) _gfH[j] = 1; } }
+        for (let j = Math.max(0, Math.ceil((u0 + GSQ_FB) / du)); j <= Math.min(NB - 1, Math.floor((u1 + GSQ_FB) / du)); j++) { const ds = (j * du - GSQ_FB) * w - sv, e = rho + Math.sqrt(Math.max(0, r * r - ds * ds)); if (e > E[j]) E[j] = e; } if (hd) for (let j = Math.max(0, Math.floor((u0 - GSQ_HPAD / w + GSQ_FB) / du)); j <= Math.min(NB - 1, Math.ceil((u1 + GSQ_HPAD / w + GSQ_FB) / du)); j++) _gfH[j] = 1; } }
     // the ring's own radius at each bin (12a5 wrProf with its tail: the wall 12a closes to it), and the factor that fits her inside it
     const g = { m, width: w / GSQ_WBW }, o2 = i * NB;
     for (let j = 0; j < NB; j++) { const sv = (j * du - GSQ_FB) * w, R = GUL_R * (1 - WR_C * d * (P[i * 4 + 3] < -0.5 ? WR_GRIP * gulGripProf(sv + gulGripSlotO(P[i * 4 + 3])) : wrProf(m + sv, g, 1))), e = E[j];
@@ -12385,7 +12408,7 @@ function gsqFitBuild(A, B, R0, n) {
     // smoothed along the tube (three [1 2 1] passes, then never steeper than 0.9 per metre): no kinks in her where her width changes
     const S = FT.E; for (let it = 0; it < 3; it++) { let pv = S[0]; for (let j = 0; j < NB; j++) { const c = S[j], nx = j + 1 < NB ? S[j + 1] : c; S[j] = Math.min(c, 0.25 * pv + 0.5 * c + 0.25 * nx); pv = c; } }
     const sl = 0.9 * du * w; for (let j = 1; j < NB; j++) S[j] = Math.min(S[j], S[j - 1] + sl); for (let j = NB - 2; j >= 0; j--) S[j] = Math.min(S[j], S[j + 1] + sl);
-    for (let j = 0; j < NB; j++) { const hj = Math.max(_gfH[j], 0.5 * (j > 0 ? _gfH[j - 1] : 0), 0.5 * (j + 1 < NB ? _gfH[j + 1] : 0)), v = Math.max(GSQ_KMIN + (GSQ_KHEAD - GSQ_KMIN) * hj, 1 - (1 - S[j]) * sm(0, 3, j) * sm(0, 3, NB - 1 - j)); if (Math.abs(F[o2 + j] - v) > 1e-9) changed = true; F[o2 + j] = v; } }
+    for (let j = 0; j < NB; j++) { const hj = Math.max(_gfH[j], GSQ_HSPILL * (j > 0 ? _gfH[j - 1] : 0), GSQ_HSPILL * (j + 1 < NB ? _gfH[j + 1] : 0)), v = Math.max(GSQ_KMIN + (GSQ_KHEAD - GSQ_KMIN) * hj, 1 - (1 - S[j]) * sm(0, 3, j) * sm(0, 3, NB - 1 - j)); if (Math.abs(F[o2 + j] - v) > 1e-9) changed = true; F[o2 + j] = v; } }
   FT.n = GSQ.n; FT.t = GSQ.t; return changed;
 }
 /* the map for one ring: (x, y, z) -> out (and its s into _gsS); returns k */
@@ -12985,7 +13008,7 @@ function gulTightField(t, a, b) {
   for (let r = a; r <= b; r++) TX[r * cols + per] = TX[r * cols];
 }
 const GUL_LENS_R = 0.45, GUL_LENS_F = 0.4;
-const GUL_GQK = 1.7, WR_GAPW = 0.008, WR_TWMIN = 0.42;   // (round 18, gul18, GUL_WRACK: under a ring or the grip the row is round, WR_GAPW past her widest point at least: r4, with her arms, legs and tail pinned in to her (10_pose gulGripPin) that is her pinned outline, never an outstretched limb)
+const GUL_GQK = 1.7, WR_GAPW = 0.0, WR_TWMIN = 0.42;   // (round 18, gul18, GUL_WRACK: under a ring or the grip the row is round, WR_GAPW past her widest point at least: r4, with her arms, legs and tail pinned in to her (10_pose gulGripPin) that is her pinned outline, never an outstretched limb)
    // (round 18, gul18, GUL_WRACK: under a ring the row is round, WR_GAPW past her widest point at least)   // (round 16, b16g, GUL_GQK: bold, how fast a ring's squeeze takes the wall all the way onto her outline: at its peak (> 0.6) fully, released as it eases)
 const gulLensK = (dc, iR) => dc < GUL_LENS_R ? Math.min(1, (dc + 0.16) * iR) : 1 - sst((dc - GUL_LENS_R) / GUL_LENS_F);
 function gulPass(t, write) {
