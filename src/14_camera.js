@@ -278,8 +278,18 @@ function storyList(t, P) {
     if (i + 2 < out.length && !NO_HOLD.has(out[i + 1][0])) { const e1 = Math.min(out[i + 1][1] + 1, out[i + 2][1] - 0.6); if (e1 > out[i + 1][1]) out[i + 1] = [out[i + 1][0], e1, ...out[i + 1].slice(2)]; } }
   const cut = GUTCUT === "classic" ? out : cutEdit(t, P, out, by, face);
   const ed = BOLD_GULP ? boldGulp(t, P, cut, xr) : cut;
-  return BOLD_GUL && GUTCUT === "tight" ? boldGulShots(t, P, ed, xr) : ed;
+  const bg = BOLD_GUL && GUTCUT === "tight" ? boldGulShots(t, P, ed, xr) : ed;
+  return GUL_SPRAY && GUTCUT === "tight" ? gspShots(t, P, bg) : bg;   // (gul18 r3: the nozzle shot, 15d)
 }
+/* gul18 r3 (15d, snaptrap-gulspray): "The nozzle (it spits)": the last 0.93 s before "Forced through (her face)" (taken from the end of the
+   valve's beat, nothing replaced or moved): a locked-off lens a little down the tube from nozzle 3, looking back up past it at her legs as she
+   is driven down at it; it swells and squirts onto her, then the cut to her face */
+function gspShots(t, P, out) {
+  const i = out.findIndex((s) => s[0] === "Forced through (her face)" && s[1] > 31.5 && s[1] < 32.6); if (i < 1) return out;
+  const t0 = out[i][1] - 0.93; if (t0 < out[i - 1][1] + 0.6) return out;
+  const r = out.slice(); r.splice(i, 0, ["The nozzle (it spits)", t0, () => gspShotLens(t, t0), 0]); return r;
+}
+STORY_NEW.add("The nozzle (it spits)");   // (kept by the "clear" staging, like the storyboard's other new shots)
 /* ---- round 16 ("b16g", the bold pass; BOLD_GUL, 12a5): the gullet 25.5-48.85 s. The repeated down-the-axis tunnel shots give way to
    side cross-section holds on the squeeze (X-ray: locked off from out in the earth on the side with the most room, the near half of the tube
    cut away along her), a from-below shot as the gullet draws her down onto the lens, the steady held lenses the rings roll in past ("The slam",
