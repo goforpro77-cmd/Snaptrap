@@ -2138,6 +2138,24 @@ spewers' state, `P(t)`: her IK weights and fear at t).
   per hit, a run that decays after each). `SPR_COAT` darkens her diffuse toward olive (42% at full) with runs streaking down (by bind
   position); `SPR_GLOSS` adds an olive sheen (`uSprC`) at grazing angles and a few glints. Wetness only: no wear, no damage, uniform over her.
   Program key `wear|spr` (`wear|hb|spr` with b16h).
+* **The acid as fluid (round 18b; the user: "doesn't look like fluid well enough, maybe some particle effects and unevenness").** All
+  pure in t, all behind the toggle. *Stream* (`spwGush`): its radius is a function of when that bit left the lips (`gushEnv` x `gushGlug`),
+  so fat slugs and thin pinches travel down it; a ragged leading blob; a wobbling cross-section (`sprGProf`, 2- and 3-lobe noise whose
+  phase runs along it, so it twists as it falls; detailed only); widening as it falls; at its end the tail thins to a string that necks
+  into 2-4 beads (a Plateau break) that run on down, then a dribble off the lips. Drawn as connected segments: where it pinches off there
+  is a gap. *Unevenness*: each real gush its own volume (x0.8-1.25) and length (x0.88-1.18), hashed from the schedule; some sputter first
+  (`SPR_SPURT`: 2-3 weak spurts in the last 0.36 s that fall short off the lips, the lips flicking open for each, a small squirt sound;
+  always on S1's first real gush, after its fake-outs). *Spray* (`sprSpray`, `drpMesh`, at most 150 / ps1 70 instanced blobs stretched
+  along their velocity): off the stream's edges where it glugs, off its leading front, a crown thrown low and out of where it hits her (a
+  burst as it arrives, then while it pours), the tail's last beads, a few off each spurt. Each is hashed from its spawn index and follows a
+  ballistic arc in its age; it is gone on reaching her, the wall or the pool, or within 0.3-0.6 s (the tail beads 1 s): they always fall,
+  never hang. A duller gloss than the stream (`SPR_DRM`: in a close lens the stream's highlight lit them gold). *Bubbles* swell and pop on
+  the pool under where it hit her. *Runs* (`sprHerRuns`): a sheet near the hit fingering into 6 (ps1 4) uneven rivulets down her along
+  gravity, each its own width, speed, length and wander, beaded where it gathers, a fat drop at its head, a film half sunk in her proxy.
+  *Material* (`SPR_FLUID`, Phong): thicker reads darker (the core facing the lens x0.62, the edges x1.45 where you see through it), pale
+  foamy flecks carried along it (value noise in its own uv, flowing with time). ps1 (Lambert, lit per vertex): her lamp blew the dark acid
+  out to ochre, so its light is soft-clipped and tinted murky olive-brown (`SPR_PS1CLIP`), and it is opaque. The existing crown sheets and
+  steam stay.
 * **Her reactions (`sprReact`, a pose post-pass wrapped round 10b's `pose` at the end of 12dz).** While it toys with her she watches it,
   chin up, breath shaking (fear); at each fake-out she shrinks back, arm half up. Per hit: her free arm (her right until the clench; the left
   is in a coil) comes up over her brow as the throat swells (her face stays visible under it) and comes down again just after it lands; she
@@ -2161,7 +2179,7 @@ spewers' state, `P(t)`: her IK weights and fear at t).
   directed detailed: the four new shots clear (bar 1 frame fill 0.06 in "The first gush"); ps1 33 flagged, the rest as before. flash_check
   50-73 vhs80: 17 short region spikes (off 19 over 50-70), no flicker, no flash cuts. xray_live_check: no errors, both sets. Frame cost
   (headless, detailed): p50 at the busiest (all three spewers, 65-70 s) 35 ms vs ~29-30 off over the same beats. Motion sheets
-  `docs/img/r18/acid_new_directed_*.png` vs `acid_v402_directed_*.png`.
+  `docs/img/r18/acid_new_directed_*.png` vs `acid_v402_directed_*.png`. A 30 fps clip of the reveal and the first gush (57.6-63.4, directed, vhs80, 854x480): `docs/img/r18/acid_reveal_gush_30fps.mp4`.
 
 ## Round 18 (session "gul18"): the wracking gullet ring ("Gullet: wrack", the new default)
 localStorage `snaptrap-bold-gul` = "wrack" (default, also any unknown value) | "bold" (exactly v40.1) | "classic" (exactly v38.2). `GUL_MODE`,
