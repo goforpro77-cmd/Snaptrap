@@ -32,6 +32,11 @@ const SPW = !SPRAY_ON ? [] : [
   { key: "S3", dir: sprAt(0.95, -0.55, 0.6), len: 1.55, r0: SPR_PS1 ? 0.08 : 0.078, lean: -0.08, out: [tsto(T_CLENCH, 0.3), T_SUB + 0.2],
     gush: [[tsto(T_CLENCH, 1.25), tsto(T_CLENCH, 1.25) + 0.42, 0, "back", 1], [tsto(T_CLENCH, 1.9), tsto(T_CLENCH, 1.9) + 0.5, 0.65, "back"], [T_RISE + 0.7, T_RISE + 1.15, 0.7, "armR"]] },
 ];
+/* unevenness (round 18b): each real gush its own volume (thickness) and length, and some sputter first (2-3 weak spurts in the last moments
+   before it: the first one always, after its fake-outs). Tuple [tb, tg, flow, part, fake, volume, spurts]. Pure: hashed from the schedule. */
+SPW.forEach((S, si) => S.gush.forEach((g, k) => { if (g[4]) return; const h1 = hash(si * 11 + k, 41), h2 = hash(si * 11 + k, 42), first = si === 0 && k === 2;
+  g[4] = 0; g[2] *= 0.88 + 0.3 * h1; g[5] = 0.8 + 0.45 * h2; g[6] = first ? 3 : hash(si * 11 + k, 43) > 0.45 ? 2 : 0; }));
+const SPR_SPURT = [0.36, 0.22, 0.11];   // (the spurts, s before the gush)
 const SPR_HITS = SPW.flatMap((S) => S.gush.filter((g) => !g[4]).map((g) => [g[1] + 0.16, g[2], S.key, g[3]])).sort((a, b) => a[0] - b[0]);   // [t it lands on her, flow, spewer, part]
 const SPR_FAKES = SPW.flatMap((S) => S.gush.filter((g) => g[4]).map((g) => [g[0], g[1], S.key])).sort((a, b) => a[0] - b[0]);   // [swell starts, mouth dilates most, spewer]
 /* how coated she is (0..1, whole body, uniform) and how fresh the runs are: pure in t */
@@ -76,14 +81,14 @@ const SPR_SPIT_DUR = 0.42;   // the swell before a spit
 function sprTipSwell(key, t) { if (!SPRAY_ON) return 0; let v = 0; for (const [ts, k] of SPR_SPIT) if (k === key && t > ts - SPR_SPIT_DUR && t < ts + 0.2) v = Math.max(v, t < ts ? sst((t - ts + SPR_SPIT_DUR) / SPR_SPIT_DUR) : 1 - sst((t - ts) / 0.2)); return v; }
 /* ---- the sound: cues for 17_game's CUES list (03: spew, hiss, squirt, gurgle) ---- */
 const SPR_CUES = !SPRAY_ON ? [] : [
-  ...SPW.flatMap((S) => S.gush.flatMap(([tb, tg, fl, , fake]) => fake ? [[tb + 0.1, "gurgle"], [tg - 0.25, "squelch", 0.6]] : [[tb + 0.1, "gurgle"], [tg - 0.14, "squelch", 1], [tg - 0.02, "spew", fl], [tg + 0.18, "hiss", 0.9], [tg + 0.7, "hiss", 0.5]])),
+  ...SPW.flatMap((S) => S.gush.flatMap(([tb, tg, fl, , fake]) => fake ? [[tb + 0.1, "gurgle"], [tg - 0.25, "squelch", 0.6]] : [[tb + 0.1, "gurgle"], ...SPR_SPURT.slice(0, S.gush.find((q) => q[1] === tg)[6]).map((o) => [tg - o, "squirt", 0.4]), [tg - 0.14, "squelch", 1], [tg - 0.02, "spew", fl], [tg + 0.18, "hiss", 0.9], [tg + 0.7, "hiss", 0.5]])),
   ...SPW.map((S) => [S.out[0] + 0.2, "slither", 0.9]),
   ...SPR_SPIT.flatMap(([ts]) => [[ts, "squirt", 0.7], [ts + 0.3, "hiss", 0.45]]),
   ...NZ.flatMap((n, i) => n.fires.filter((f, k) => f[1] === "squirt" && (n.kind !== "eager" || k % 3 === 0)).map((f) => [f[0], "squirt", 0.25 + 0.15 * n.sz])),
 ].filter((c) => c[0] > T_FALL && c[0] < T_SUB + 0.3);
 
 /* ---- what is drawn ---- */
-const SPR_MAT = SPR_PS1 ? new THREE.MeshLambertMaterial({ color: 0x26170a, emissive: 0x0a0602, transparent: true, opacity: 0.93 })   // (ps1: browner, little green: the gels made the olive lime)
+const SPR_MAT = SPR_PS1 ? new THREE.MeshLambertMaterial({ color: 0x150d06, emissive: 0x0a0602 })   // (ps1: browner, little green: the gels made the olive lime)
   : new THREE.MeshPhongMaterial({ color: 0x1f170a, emissive: 0x080602, specular: 0xa89070, shininess: 80, transparent: true, opacity: 0.92 });   // (dark: her lamp is right by it, and lit it tan; it reads by its gloss)   // murky olive-brown, glossy: the b16s acid
 SPR_MAT.depthWrite = true;
 /* its gloss and the nodules': the highlight kept olive-brown whatever colour of light makes it (the VHS style's green gel turned it lime) */
@@ -129,7 +134,7 @@ const SPR_NP = SPR_PS1 ? 12 : 22, SPR_NS = SPR_PS1 ? 4 : 7, SPR_POOLN = SPR_PS1 
 const sprPool = Array.from({ length: SPRAY_ON ? SPR_POOLN : 0 }, () => sprTubeMesh(SPR_NP, SPR_NS, SPR_MAT));
 let sprUsed = 0;
 const SPR_C = new Float32Array(SPR_NP * 3), SPR_R = new Float32Array(SPR_NP);
-function sprEmit(n, vS = 4) { if (sprUsed >= sprPool.length || n < 2) return; const m = sprPool[sprUsed++]; sprWriteTube(m, SPR_C, SPR_R, n, vS); }
+function sprEmit(n, vS = 4, prof) { if (sprUsed >= sprPool.length || n < 2) return; const m = sprPool[sprUsed++]; sprWriteTube(m, SPR_C, SPR_R, n, vS, prof); }
 // the spewers: the stalk and the lip's crest (their own skin: vertex colours written per frame, bruised maroon and purple, sickly pale where
 // it stretches, dark veins that swell with each pulse, the murky acid showing through a swallow-bulge; a wet sheen and a warm rim that pulls
 // its silhouette off the dark roof), and the throat inside (dark)
@@ -152,7 +157,19 @@ if (splMesh) { splMesh.frustumCulled = false; sprGroup.add(splMesh); }
 const STM_N = SPR_PS1 ? 12 : 22, stmGeo = new THREE.BufferGeometry(); stmGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(STM_N * 3).fill(PARK_Y), 3)); stmGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(STM_N * 3), 3));
 const sprSteam = new THREE.Points(stmGeo, new THREE.PointsMaterial({ map: gfSoftTex, size: SPR_PS1 ? 0.34 : 0.3, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
 sprSteam.frustumCulled = false; sprSteam.visible = false; sprSteam.renderOrder = 4; sprSteam.material.userData.noPs1 = true; if (SPRAY_ON) noOutline.add(sprSteam);
-if (SPRAY_ON) { chainShader(SPR_MAT, "sprglint", SPR_GLINT); chainShader(SPR_NDM, "sprglint", SPR_GLINT); chainShader(SPW_MAT, "sprrim", (sh) => { SPR_GLINT(sh, "0.85, 0.6, 0.55", "1.0, 0.62, 0.66", "0.18"); SPW_RIM(sh); });   /* (its gloss warm and fleshy, never yellow-green) */ [SPR_MAT, SPR_THROAT, SPR_NZM, SPR_NDM, SPW_MAT].forEach((m) => { if (typeof xrHook === "function") xrHook(m); }); }   // (the X-ray's section cuts them with the wall)
+/* the acid's body (round 18b): viscous, not watery. Thicker reads darker (its core, facing the lens), the edges lighter where you see
+   through it; pale foamy flecks carried along it at the turbulent bits (noise in its own uv, flowing with time). Phong only (ps1: Lambert). */
+const SPR_FLUID = (sh) => { if (!sh.fragmentShader.includes("#include <aomap_fragment>") || !sh.fragmentShader.includes("vViewPosition") || !sh.vertexShader.includes("#include <uv_vertex>")) return;
+  sh.uniforms.uSprCoat = SPRU.uSprCoat;
+  sh.vertexShader = "varying vec2 vSprUv;\n" + sh.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\n  vSprUv = uv;");
+  sh.fragmentShader = "varying vec2 vSprUv;\nuniform vec4 uSprCoat;\nfloat sprH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat sprN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sprH(i), sprH(i + vec2(1.0, 0.0)), f.x), mix(sprH(i + vec2(0.0, 1.0)), sprH(i + vec2(1.0, 1.0)), f.x), f.y); }\n" + sh.fragmentShader.replace("#include <aomap_fragment>",
+    "float sfz = abs(dot(normalize(normal), normalize(vViewPosition)));\n  float score = mix(1.45, 0.62, sfz * sfz);\n  reflectedLight.directDiffuse *= score; reflectedLight.indirectDiffuse *= score;\n" +
+    "  float sfn = sprN(vec2(vSprUv.x * 6.0, vSprUv.y * 11.0 - uSprCoat.z * 5.0)) * 0.65 + sprN(vec2(vSprUv.x * 13.0 + 3.0, vSprUv.y * 23.0 - uSprCoat.z * 9.0)) * 0.35;\n  float sfoam = smoothstep(0.66, 0.8, sfn) * (0.4 + 0.6 * sfz);\n" +
+    "  reflectedLight.directDiffuse += vec3(0.5, 0.42, 0.3) * sfoam * 0.35; totalEmissiveRadiance += vec3(0.07, 0.055, 0.035) * sfoam;\n#include <aomap_fragment>"); };
+/* ps1 (Lambert, lit per vertex): her lamp right over it blew the dark acid out to ochre; its light soft-clipped and kept murky olive-brown */
+const SPR_PS1CLIP = (sh) => { if (!sh.fragmentShader.includes("#include <aomap_fragment>") || sh.fragmentShader.includes("directSpecular")) return;
+  sh.fragmentShader = sh.fragmentShader.replace("#include <aomap_fragment>", "{ vec3 sdd = vec3(dot(reflectedLight.directDiffuse, vec3(0.34))) * vec3(0.95, 0.8, 0.5); reflectedLight.directDiffuse = 0.09 * sdd / (0.09 + sdd); }\n#include <aomap_fragment>"); };
+if (SPRAY_ON) { chainShader(SPR_MAT, "sprfluid", (sh) => { SPR_GLINT(sh); SPR_FLUID(sh); SPR_PS1CLIP(sh); }); chainShader(SPR_NDM, "sprglint", SPR_GLINT); chainShader(SPW_MAT, "sprrim", (sh) => { SPR_GLINT(sh, "0.85, 0.6, 0.55", "1.0, 0.62, 0.66", "0.18"); SPW_RIM(sh); });   /* (its gloss warm and fleshy, never yellow-green) */ [SPR_MAT, SPR_THROAT, SPR_NZM, SPR_NDM, SPW_MAT].forEach((m) => { if (typeof xrHook === "function") xrHook(m); }); }   // (the X-ray's section cuts them with the wall)
 
 /* ---- geometry helpers ---- */
 const _prW = new V(), _swn = new V(), _swd = new V();
@@ -249,6 +266,7 @@ function spwPhase(S, t) {   // -> [bulge position 0..1 (or -1), pre (rear back),
       if (t > tb - 0.4 && t < tg + 0.8 && gi < 0) gi = i; busy = Math.max(busy, sst((t - tb + 0.4) / 0.4) * (1 - sst((t - tg - 0.4) / 0.4)) * 0.5);
       return; }
     if (t > tb - 0.4 && t < tg + fl + 2.2) gi = i;
+    for (let q = 0; q < (S.gush[i][6] || 0); q++) { const a = t - tg + SPR_SPURT[q]; if (a > -0.06 && a < 0.14) open = Math.max(open, 0.42 * sst((a + 0.06) / 0.05) * (1 - sst((a - 0.03) / 0.1))); }
     if (t > tb && t < tg) bulge = sst((t - tb) / (tg - tb)) * 1.05;
     pre = Math.max(pre, sst((t - tb + 0.2) / 0.5) * (1 - sst((t - tg + 0.05) / 0.12)));
     if (t > tg - 0.1) { const a = t - tg; gsh = Math.max(gsh, sst((a + 0.1) / 0.14) * (1 - sst((a - fl) / 0.5)));
@@ -336,21 +354,107 @@ function spwFrame(S, i, t, py) {
 }
 function j0Bury(C, R0, N) { C[0] = R0.x - N.x * 0.05; C[1] = R0.y - N.y * 0.05; C[2] = R0.z - N.z * 0.05; return true; }   // (the root starts in the flesh: it grows out of it)
 /* the gush from spewer i: a heavy stream from its mouth onto her part, its thickness travelling down it from the lips by emission time */
+/* the gush (round 18b, "it should look like fluid"): a viscous pour that glugs: fat slugs and thin pinches carried down it (its radius a
+   function of when that bit left the lips), a ragged leading blob, a wobbling cross-section that twists as it falls, widening as it falls;
+   at its end the tail thins to a string that necks into 2-4 beads (a Plateau break) and they run on down; then a dribble off the lips. Weak
+   spurts before some (falling short, off the lips). Drawn in connected segments: where it pinches off, a gap. */
+const _gL = new V(), _gA = new V(), _gB = new V(), _gP = new V(), _gT = new V(), _gQ = new V(), _gU = new V(), SPR_PH = new Float32Array(SPR_NP), SPR_WB = new Float32Array(SPR_NP);
+const sprGProf = (j, th) => 1 + SPR_WB[j] * (0.6 * Math.sin(2 * th + SPR_PH[j]) + 0.4 * Math.sin(3 * th - 1.7 * SPR_PH[j] + 1));
+function gushCurve(S, i, g) {   // the path from its lips to her (cubic): sets _gL (on her), _gA, _gB; -> its length
+  const st = SPW_ST[i], M = st.M; sprHerPt(g[3], M, _gL); const dist = M.distanceTo(_gL);
+  _gA.copy(M).addScaledVector(st.D, 0.42 * dist); _gB.copy(_gL).add(_gU.set(0, 0.28 * dist, 0)).addScaledVector(st.D, -0.12 * dist); return dist;
+}
+function gushBez(M, s, out) { const a = 1 - s, b0 = a * a * a, b1 = 3 * a * a * s, b2 = 3 * a * s * s, b3 = s * s * s;
+  return out.set(b0 * M.x + b1 * _gA.x + b2 * _gB.x + b3 * _gL.x, b0 * M.y + b1 * _gA.y + b2 * _gB.y + b3 * _gL.y, b0 * M.z + b1 * _gA.z + b2 * _gB.z + b3 * _gL.z); }
+function gushTan(M, s, out) { const a = 1 - s, c0 = -3 * a * a, c1 = 3 * a * a - 6 * a * s, c2 = 6 * a * s - 3 * s * s, c3 = 3 * s * s;
+  return out.set(c0 * M.x + c1 * _gA.x + c2 * _gB.x + c3 * _gL.x, c0 * M.y + c1 * _gA.y + c2 * _gB.y + c3 * _gL.y, c0 * M.z + c1 * _gA.z + c2 * _gB.z + c3 * _gL.z); }
+const gushEnv = (te, fl) => te < 0 ? 0 : sst(te / 0.1) * (1.15 - 0.45 * sm(0.1, fl, te)) * (1 - sst((te - fl) / 0.45)) + 0.22 * sm(fl, fl + 0.3, te) * (1 - sm(fl + 0.4, fl + 2.0, te));   // (the burst, then it thins; a dribble after)
+const gushGlug = (te, sd) => { const m = 0.5 + 0.5 * Math.sin(te * 13 + sd), m2 = 0.5 + 0.5 * Math.sin(te * 5.3 + 2 * sd), pn = Math.pow(Math.max(0, Math.sin(te * 7.1 + 3 * sd)), 8);
+  return Math.max(0.25, 0.5 + 0.7 * m * m * m + 0.25 * m2 - 0.3 * pn); };   // (glugs: fat slugs, thin pinches)
+const gushSpurt = (te, n) => { let v = 0; for (let q = 0; q < n; q++) { const a = te + SPR_SPURT[q]; if (a > 0 && a < 0.1) v = Math.max(v, (0.34 + 0.08 * q) * sst(a / 0.025) * (1 - sst((a - 0.035) / 0.05))); } return v; };
 function spwGush(S, i, t, py) {
   const st = SPW_ST[i]; if (!st.on || st.gi < 0) return;
-  const [tb, tg, fl, part, fake] = S.gush[st.gi], age = t - tg; if (fake || age < -0.05) return;
-  const M = st.M, Lp = sprHerPt(part, M, _sE), dist = M.distanceTo(Lp), tr = 0.14 + 0.08 * dist;   // (travel time down it)
-  _sA.copy(M).addScaledVector(st.D, 0.42 * dist); _sB.copy(Lp).add(new V(0, 0.28 * dist, 0)).addScaledVector(st.D, -0.12 * dist);
-  const env = (te) => te < 0 ? 0 : sst(te / 0.1) * (1.15 - 0.45 * sm(0.1, fl, te)) * (1 - sst((te - fl) / 0.45)) + 0.22 * sm(fl, fl + 0.3, te) * (1 - sm(fl + 0.4, fl + 2.0, te));   // (the burst, then it thins; a dribble after)
-  const rg = S.r0 * (SPR_PS1 ? 0.78 : 0.75); let n = 0;   // (rope-thick at the lips, widening as it falls)
-  const sMax = clamp(age / tr, 0, 1), dribble = age > fl + 0.4;
-  for (let j = 0; j < SPR_NP; j++) { const s = sMax * j / (SPR_NP - 1), te = age - s * tr, e = env(te); if (e < 0.04 && j > 0 && n > 1) break;
-    const a = 1 - s; let x = a * a * a * M.x + 3 * a * a * s * _sA.x + 3 * a * s * s * _sB.x + s * s * s * Lp.x, y = a * a * a * M.y + 3 * a * a * s * _sA.y + 3 * a * s * s * _sB.y + s * s * s * Lp.y, z = a * a * a * M.z + 3 * a * a * s * _sA.z + 3 * a * s * s * _sB.z + s * s * s * Lp.z;
-    if (dribble) { const hang = sm(0, 1, s); x = lerp(x, M.x, 0.7 * hang); z = lerp(z, M.z, 0.7 * hang); y = Math.min(y, M.y - 0.25 * s); }   // (the dribble falls from the lips, not along the arc)
-    const o = n * 3; SPR_C[o] = x; SPR_C[o + 1] = Math.max(y, py); SPR_C[o + 2] = z;
-    SPR_R[n] = rg * e * (0.85 + 0.22 * Math.sin(s * 19 - t * 11 + i)) * (0.8 + 0.6 * s) * sprLensK(x, y, z); n++; }
-  if (n >= 2) sprEmit(n, 2);
+  const g = S.gush[st.gi], [tb, tg, fl, part, fake, vol, nsp] = g, age = t - tg; if (fake || age < -0.4) return;
+  const M = st.M, dist = gushCurve(S, i, g), tr = 0.14 + 0.08 * dist, rg = S.r0 * (SPR_PS1 ? 0.78 : 0.75) * vol, sd = i * 2.3 + st.gi * 1.7;
+  let n = 0; const flush = () => { if (n >= 2) { SPR_R[0] *= 0.85; sprEmit(n, 2, SPR_PS1 ? null : sprGProf); } n = 0; };
+  for (let j = 0; j < SPR_NP; j++) { const s = j / (SPR_NP - 1), te = age - s * tr;
+    const E = gushEnv(te, fl), Sp = gushSpurt(te, nsp), w = Sp / (Sp + E + 1e-4);
+    gushBez(M, s, _gP);
+    if (w > 0.01) { _gQ.copy(M).addScaledVector(st.D, 0.45 * dist * s); _gQ.y -= 1.1 * dist * s * s; _gP.lerp(_gQ, w); }   // (a spurt falls short, off the lips)
+    const dw = sm(fl + 0.25, fl + 0.55, te) * s; if (dw > 0) { _gP.x = lerp(_gP.x, M.x, 0.7 * dw); _gP.z = lerp(_gP.z, M.z, 0.7 * dw); _gP.y = Math.min(_gP.y, M.y - 0.25 * s); }   // (the dribble falls from the lips, not along the arc)
+    const brk = sm(fl + 0.05, fl + 0.35, te) * (1 - sm(fl + 0.6, fl + 0.9, te)), bead = 0.5 + 0.5 * Math.cos(te * TAU / 0.075 + sd);
+    const front = te >= 0 && te < 0.045 && w < 0.5 ? 1 + 0.7 * (1 - te / 0.045) : 1;
+    let r = rg * (E * gushGlug(te, sd) + Sp * (1 - sm(0.3, 0.75, s))) * (0.8 + 0.6 * s) * lerp(1, 0.1 + 1.5 * bead * bead, brk) * front;
+    r *= sprLensK(_gP.x, _gP.y, _gP.z);
+    if (r < 0.0016 || _gP.y < py) { flush(); continue; }
+    const o = n * 3; SPR_C[o] = _gP.x; SPR_C[o + 1] = _gP.y; SPR_C[o + 2] = _gP.z; SPR_R[n] = r;
+    SPR_PH[n] = s * 9 - t * 7 + sd; SPR_WB[n] = front > 1 ? 0.3 : 0.14; n++; }
+  flush();
 }
+/* ---- the spray (round 18b): short-lived droplets, small elongated blobs stretched along their velocity on ballistic arcs, dying on impact
+   (her, the wall, the pool) or within ~0.6 s; they always fall, never hang. Pure in t: each is hashed from its spawn index, and its path is
+   a function of its age. Peel off the gush's edges and its leading front; a crown thrown up where it hits her; the tail's last beads off the
+   lips; a few off each spurt. And bubbles on the pool under her, rising and popping. ---- */
+const SPR_DRM = SPR_PS1 ? SPR_MAT : new THREE.MeshPhongMaterial({ color: 0x1a1308, emissive: 0x060401, specular: 0x5c4c3a, shininess: 60 });   // (the drops: a duller gloss; in a close lens the stream's lit them gold)
+if (SPRAY_ON && !SPR_PS1) { chainShader(SPR_DRM, "sprfluid", (sh) => { SPR_GLINT(sh, "0.8, 0.66, 0.5", "1.0, 0.8, 0.52", "0.7"); SPR_FLUID(sh); }); if (typeof xrHook === "function") xrHook(SPR_DRM); }
+const DRP_N = SPR_PS1 ? 70 : 150, drpMesh = SPRAY_ON ? new THREE.InstancedMesh(new THREE.SphereGeometry(1, SPR_PS1 ? 5 : 7, SPR_PS1 ? 3 : 5), SPR_DRM, DRP_N) : null;
+if (drpMesh) { drpMesh.frustumCulled = false; sprGroup.add(drpMesh); }
+let drpUsed = 0; const _dP = new V(), _dV = new V(), _dW = new V(), _dR = new V();
+function sprDrop(p0, v0, a, r, life, py, t, herAfter) {
+  if (a < 0 || a > life || drpUsed >= DRP_N) return;
+  _dP.set(p0.x + v0.x * a, p0.y + v0.y * a - 4.9 * a * a, p0.z + v0.z * a); if (_dP.y < py) return;
+  if (a > herAfter && BP.t !== null && (bodySD(_dP.x, _dP.y, _dP.z) < 0 || bodySD(p0.x + v0.x * a * 0.6, p0.y + v0.y * a * 0.6 - 1.764 * a * a, p0.z + v0.z * a * 0.6) < 0)) return;
+  _dW.copy(_dP).sub(STO); const l = _dW.length() || 1; sprWall(_dW.multiplyScalar(1 / l), t, _dR); if (l > _dR.distanceTo(STO) - 0.004) return;
+  _dV.set(v0.x, v0.y - 9.8 * a, v0.z); const sp = _dV.length() || 1e-6; _dV.multiplyScalar(1 / sp);
+  const rr = r * (1 - sm(life - 0.15, life, a)) * sprLensK(_dP.x, _dP.y, _dP.z); if (rr < 0.0008) return;
+  _prQ.setFromUnitVectors(SPR_Y, _dV); _prM.compose(_dP, _prQ, _spS.set(rr, rr + sp * 0.016, rr * 0.85)); drpMesh.setMatrixAt(drpUsed++, _prM);
+}
+const _dT = new V(), _dX = new V(), _dZ = new V(), _dO = new V(), _dK = new V();
+function sprRadial(T, an, out) { _dX.set(0, 1, 0).cross(T); if (_dX.lengthSq() < 1e-5) _dX.set(1, 0, 0); _dX.normalize(); _dZ.crossVectors(T, _dX); return out.copy(_dX).multiplyScalar(Math.cos(an)).addScaledVector(_dZ, Math.sin(an)); }
+function sprSpray(t, py) {
+  if (!drpMesh) return;
+  const RB = SPR_PS1 ? 26 : 55, RF = SPR_PS1 ? 40 : 90, RC = SPR_PS1 ? 28 : 60;
+  for (let i = 0; i < SPW.length; i++) { const S = SPW[i], st = SPW_ST[i]; if (!st.on || st.gi < 0) continue;
+    const g = S.gush[st.gi], [tb, tg, fl, part, fake, vol, nsp] = g, age = t - tg; if (fake || age < -0.45 || age > fl + 2.2) continue;
+    const M = st.M, dist = gushCurve(S, i, g), tr = 0.14 + 0.08 * dist, rg = S.r0 * 0.75 * vol, sd = i * 2.3 + st.gi * 1.7, sp0 = 1 / tr, key = i * 1000 + st.gi * 100;
+    // off its edges where it glugs
+    for (let k = Math.max(0, Math.ceil((age - 0.6 - tr) * RB)); k <= Math.floor(Math.min(age, fl + 0.1) * RB); k++) { const te = k / RB, s = hash(key + k, 1), a = t - (tg + te + s * tr);
+      const E = gushEnv(te, fl) * gushGlug(te, sd); if (E * hash(key + k, 2) < 0.38 || a < 0) continue;
+      gushTan(M, s, _dT); const spd = _dT.length() * sp0; _dT.normalize(); sprRadial(_dT, TAU * hash(key + k, 3), _dK);
+      _dO.copy(gushBez(M, s, _dO)).addScaledVector(_dK, rg * E * 0.9);
+      _dV.copy(_dT).multiplyScalar(spd * 0.45).addScaledVector(_dK, 0.5 + 0.7 * hash(key + k, 4)); _dV.y += 0.25;
+      sprDrop(_dO, _dV.clone(), a, rg * (0.05 + 0.07 * hash(key + k, 5)), 0.3 + 0.2 * hash(key + k, 6), py, t, 0.06); }
+    // its leading front, ragged
+    for (let k = Math.max(0, Math.ceil((age - 0.55) * RF)); k <= Math.floor(Math.min(age, tr) * RF); k++) { const tk = k / RF, s = tk / tr, a = age - tk; if (s > 1) break;
+      gushTan(M, s, _dT); const spd = _dT.length() * sp0; _dT.normalize(); sprRadial(_dT, TAU * hash(key + k, 7), _dK);
+      gushBez(M, s, _dO).addScaledVector(_dK, rg * 0.8);
+      _dV.copy(_dT).multiplyScalar(spd * 0.7).addScaledVector(_dK, 0.7 + 0.9 * hash(key + k, 8)); _dV.y += 0.2;
+      sprDrop(_dO, _dV.clone(), a, rg * (0.06 + 0.09 * hash(key + k, 9)), 0.28 + 0.2 * hash(key + k, 10), py, t, 0.05); }
+    // the crown where it hits her: thrown up and out in a cone, falling back (a burst as it arrives, then as long as it pours)
+    gushTan(M, 1, _dW).normalize(); _dW.y = 0; const hl = _dW.length(); if (hl > 1e-3) _dW.multiplyScalar(1 / hl);
+    const tc = tr, tcl = fl + tr;
+    for (let k = Math.max(0, Math.ceil((age - tc - 0.6) * RC)); k <= Math.floor(Math.min(age - tc, tcl - tc) * RC); k++) { const tk = tc + k / RC, a = age - tk, burst = k < 6;
+      const an = TAU * hash(key + k, 11), up = 0.45 + 0.6 * hash(key + k, 12), out = (0.7 + 0.8 * hash(key + k, 13)) * (burst ? 1.4 : 1);   // (low and out: quick to fall, never hanging at the top of an arc)
+      _dV.set(Math.cos(an) * out + _dW.x * 0.6, up * (burst ? 1.25 : 1), Math.sin(an) * out + _dW.z * 0.6);
+      _dO.copy(_gL).add(_dK.set(0, 0.012, 0));
+      sprDrop(_dO, _dV.clone(), a, rg * (0.05 + 0.08 * hash(key + k, 14)) * (burst ? 1.3 : 1), 0.35 + 0.15 * hash(key + k, 15), py, t, 0.14); }
+    // the tail's last beads off the lips (2-4)
+    const nd = 2 + Math.floor(3 * hash(key, 16));
+    for (let k = 0; k < nd; k++) { const a = age - (fl + 0.42 + 0.14 * k + 0.05 * hash(key + k, 17)); _dO.copy(M).addScaledVector(st.D, 0.03);
+      _dV.copy(st.D).multiplyScalar(0.3 + 0.3 * hash(key + k, 18)); sprDrop(_dO, _dV.clone(), a, rg * (0.2 + 0.08 * hash(key + k, 19)), 1.0, py, t, 0.1); }
+    // a few off each spurt
+    for (let q = 0; q < (nsp || 0); q++) for (let k = 0; k < 4; k++) { const a = age + SPR_SPURT[q] - 0.02 * k; sprRadial(st.D, TAU * hash(key + q * 10 + k, 20), _dK);
+      _dV.copy(st.D).multiplyScalar(0.9 + 0.6 * hash(key + q * 10 + k, 21)).addScaledVector(_dK, 0.4);
+      sprDrop(_dO.copy(M), _dV.clone(), a, rg * (0.13 + 0.06 * hash(key + q * 10 + k, 22)), 0.55, py, t, 0.05); } }
+  // bubbles on the pool under where it hit her: they swell and pop
+  for (const [th, fl, key] of SPR_HITS) { const age = t - th; if (age < 0.3 || age > fl + 3) continue; const ii = SPW.findIndex((q) => q.key === key), st = SPW_ST[ii]; if (!st.on) continue;
+    sprHerPt(S_PART(ii, th), st.M, _dO); if (_dO.y - py > 1.3) continue;
+    for (let b = 0; b < 6 && drpUsed < DRP_N; b++) { const per = 0.55 + 0.4 * hash(th * 10 + b, 23), ph = ((age / per + hash(th * 10 + b, 24)) % 1);
+      const rb = (0.006 + 0.012 * hash(th * 10 + b, 25)) * sst(ph / 0.85) * (ph < 0.85 ? 1 : 0) * (1 - sm(fl + 2, fl + 3, age)); if (rb < 0.001) continue;
+      _dP.set(_dO.x + 0.22 * (hash(th * 10 + b, 26) - 0.5), py - rb * 0.3, _dO.z + 0.22 * (hash(th * 10 + b, 27) - 0.5)); _prM.compose(_dP, _prQ.identity(), _spS.set(rb, rb * 0.65, rb)); drpMesh.setMatrixAt(drpUsed++, _prM); } }
+}
+const S_PART = (ii, th) => { const S = SPW[ii], g = S.gush.find((q) => !q[4] && Math.abs(q[1] + 0.16 - th) < 1e-6); return g ? g[3] : "head"; };
+function sprSprayEnd() { if (!drpMesh) return; for (let q = drpUsed; q < DRP_N; q++) drpMesh.setMatrixAt(q, _prM.makeScale(0, 0, 0)); drpMesh.instanceMatrix.needsUpdate = true; drpUsed = 0; }
 /* the spewer's mucus: ropes off its lip rim that stretch, neck and snap (sprDrool), and strings across its mouth as it opens, thinning in
    the middle and snapping as it opens wider. Connected strands only. */
 function spwMucus(S, i, t, py) {
@@ -370,19 +474,24 @@ function spwMucus(S, i, t, py) {
       SPR_R[j] = (0.006 - 0.0015 * k) * life * (1 - 0.55 * sg) * sprLensK(SPR_C[o], SPR_C[o + 1], SPR_C[o + 2]); }
     sprEmit(7, 6); }
 }
-/* after a gush lands: sheets of it running down her from where it hit (her head, shoulders, back, arms), clinging (pushed out of her proxy) */
+/* after a gush lands: a sheet spreading down her from where it hit (her head, shoulders, back, arms) along gravity, fingering into uneven
+   rivulets: each its own width, speed, length and wander, beaded where it gathers, the fast ones racing ahead; clinging (out of her proxy) */
 function sprHerRuns(t, py) {
-  for (const [th, fl, key, part] of SPR_HITS) { const age = t - th; if (age < 0 || age > fl + 1.7) continue;
+  const NR = SPR_PS1 ? 4 : 6;
+  for (const [th, fl, key, part] of SPR_HITS) { const age = t - th; if (age < 0 || age > fl + 2.0) continue;
     const ii = SPW.findIndex((q) => q.key === key), st = SPW_ST[ii]; if (!st.on) continue;
     sprHerPt(part, st.M, _sA);
-    const env = sm(0, 0.15, age) * (1 - sm(fl + 0.6, fl + 1.7, age)), len = Math.min(0.55, 0.34 * age + 0.05);
-    for (let k = 0; k < 3; k++) { const rr = (0.017 - 0.003 * k) * (SPR_PS1 ? 1.15 : 1); let n = 0;
-      for (let j = 0; j < 9; j++) { const f = j / 8;
-        _sB.set(_sA.x + 0.035 * (k - 1) + 0.035 * Math.sin(f * 5 + k + th) * f, _sA.y - len * f, _sA.z + 0.03 * Math.cos(f * 4 + k * 1.3 + th) * f);
-        _sB.x += (char.position.x - _sB.x) * 0.06 * f; _sB.z += (char.position.z - _sB.z) * 0.06 * f;     // (in toward her, then out onto her skin)
-        bodyPushOut(_sB, rr * 0.45); if (_sB.y < py) break;
-        const o = n * 3; SPR_C[o] = _sB.x; SPR_C[o + 1] = _sB.y; SPR_C[o + 2] = _sB.z; SPR_R[n] = rr * (1 - 0.45 * f) * env * sprLensK(_sB.x, _sB.y, _sB.z); n++; }
-      sprEmit(n, 5); } }
+    for (let k = 0; k < NR; k++) { const hk = (c) => hash(th * 13 + k, 60 + c), d0 = 0.06 * hk(0);   // (they start a little apart in time)
+      const a = age - d0; if (a <= 0) continue;
+      const spd = 0.22 + 0.32 * hk(1), lmax = 0.3 + 0.35 * hk(2), len = Math.min(lmax, spd * a * (1 - 0.3 * sm(0, 1.5, a)) + 0.03);
+      const env = sm(0, 0.12, a) * (1 - sm(fl + 0.5 + 0.4 * hk(3), fl + 1.6 + 0.4 * hk(3), age)), rr = (0.004 + 0.007 * hk(4) * hk(4)) * (SPR_PS1 ? 1.5 : 1);   // (a film, not tubes: thin, half sunk in her proxy)
+      const ang = TAU * (k / NR + 0.15 * hk(5)), sx = Math.cos(ang), sz = Math.sin(ang), wf = 4 + 5 * hk(6); let n = 0;
+      for (let j = 0; j < 11; j++) { const f = j / 10, spread = 0.03 + 0.05 * f;   // (a sheet near the hit, fingers further down)
+        _sB.set(_sA.x + sx * spread + 0.025 * Math.sin(f * wf + k + th) * f, _sA.y - len * f, _sA.z + sz * spread + 0.025 * Math.cos(f * (wf - 1.3) + k * 1.3 + th) * f);
+        bodyPushOut(_sB, rr * 0.3); if (_sB.y < py) break;
+        const bead = 1 + 0.35 * Math.max(0, Math.sin(f * 17 + 3 * k + th - a * 3)) + 0.5 * sm(0.75, 1, f) * (1 - sm(0.92, 1, f));   // (beads where it gathers, a fat drop at its head)
+        const o = n * 3; SPR_C[o] = _sB.x; SPR_C[o + 1] = _sB.y; SPR_C[o + 2] = _sB.z; SPR_R[n] = rr * lerp(1.5, 0.55, f) * bead * env * sprLensK(_sB.x, _sB.y, _sB.z); n++; }
+      SPR_R[n - 1] *= 0.6; sprEmit(n, 5); } }
 }
 /* ---- per frame ---- */
 const SPR_DBG = { n: 0, ms: 0, coat: 0 };
@@ -398,6 +507,7 @@ function sprayFrame(t, xr) {
   const py = poolYAt(t); sprUsed = 0;
   for (let i = 0; i < SPW.length; i++) spwFrame(SPW[i], i, t, py);
   for (let i = 0; i < SPW.length; i++) spwGush(SPW[i], i, t, py);
+  sprSpray(t, py);
   for (let i = 0; i < SPW.length; i++) spwMucus(SPW[i], i, t, py);
   sprHerRuns(t, py);
   // the tentacles: drool from the lowest point of each free span; spits from free tips (12c's drawn rings)
@@ -438,7 +548,7 @@ function sprayFrame(t, xr) {
   for (const [th, fl, key] of SPR_HITS) { if (t < th - 0.02 || t > th + fl + 2.5) continue; const S = SPW.find((s) => s.key === key), i = SPW.indexOf(S), st = SPW_ST[i];
     if (!st.on) continue; const p = sprHerPt(S.gush[st.gi >= 0 ? st.gi : 0][3], st.M, _sC); sprSplash(p.x, p.y, p.z, th, t, 1.4, th + i); }
   for (let k = sprUsed; k < sprPool.length; k++) sprPool[k].visible = false;
-  sprSplashEnd(t);
+  sprSplashEnd(t); sprSprayEnd();
   SPR_DBG.n = sprUsed; SPR_DBG.ms = performance.now() - T0;
 }
 /* the crown: short sheets thrown out and drooping round the hit over ~0.4 s (repeated in small bursts while the flow lasts); steam rises off it */
