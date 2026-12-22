@@ -15071,8 +15071,10 @@ function tnRingsThin(L) {
 }
 /* last word: whatever ring or tube middle is still not clear of her (bodySD) or of the drawn wall at its size is drawn thinner there (down
    to a thread), never through either; the root's first points come out of the wall and are left to it */
-const TN_WM = BOLD_STO ? 0.007 : 0;                                         // (bold: 7 mm more room off the wall as drawn: the guard's wall field and the wall's triangles disagree by a few mm in its folds)
+const TN_WM0 = BOLD_STO ? 0.007 : 0;                                         // (bold: 7 mm more room off the wall as drawn: the guard's wall field and the wall's triangles disagree by a few mm in its folds)
+const TN_WMB = 0.004;   // (sph18g, slam only: tentacle B's rings drawn 4 mm further off the wall still: its ring went 4.2 mm through it for one step at 72.55 (clip_check PS1, sph18e), insurance where the guard's field and the wall's triangles disagree)
 function tnGuard(RG, NR, root) {
+  const TN_WM = TN_WM0 + (SPH_SLAM && tnByKey.B && RG === tnByKey.B.rings ? TN_WMB : 0);
   const C = RG.c, RR = RG.r, M = tnDraw.m, w0 = root ? Math.ceil(3.5 * TN_SUB) : 0;
   const okAt = (o, wallOn) => bodySD(C[o], C[o + 1], C[o + 2]) >= 0.002 && (!wallOn || tnWallGap(C, o, 0.006 + TN_WM) >= 0.003 + TN_WM);
   if (STOWAVE) for (let j = w0; j < NR; j++) stwClampIn(C, j * 3, RR[j] + 0.035);   // (v35: inside the rolling rings' fitted outline too, 12a4; then the tests below)

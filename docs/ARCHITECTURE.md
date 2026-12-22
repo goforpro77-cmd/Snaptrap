@@ -2453,3 +2453,7 @@ Cardia shut 46.23-51.1: 1.7 / 2.0 / 2.7 (worst 26.3, her whipping tail tip) mm, 
 Under slam, in continuous play (full clip_check, detailed), a braid swung 12.9 mm through the gullet wall at 51.65, in "The ring on her waist (section)". Braids were kept only inside her proxy's shell, and the shell is not the wall. `braidWall` (11a, slam only) now keeps each braid point inside the gullet wall as the simulation has it this frame, using the ring nearest her head (BRD.gi) ±8 and 12d gulPastWall's ring-and-bearing rule. It moves only a point that would otherwise be through the wall, so no other braid changes. Her flail is not damped.
 
 Full clip_check: detailed and ps1 are both clean except the known 55.2 false positive. The ps1 tentacle step at 72.55 is gone too (3.6 mm clear). "new" stills are pixel-identical, and so are slam's seeked stills: a seek resets the braids.
+
+#### sph18g: insurance on tentacle B's wall clearance (slam only)
+
+tnGuard (12c) draws tentacle B's rings TN_WMB = 4 mm further inside the stomach wall under slam (TN_WM0 + 4 mm, for B's rings only). In ps1, B's ring went 4.2 mm through the wall for one step at 72.55 in the sph18e build. It cleared in sph18f only because the run's history changed. "new" and classic are unchanged, and so is every other tentacle. Full clip_check on both models: tentacles clean, B's closest approach 3.6 mm clear at 72.55.
