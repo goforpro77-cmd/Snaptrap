@@ -16,6 +16,7 @@ for (let i = 0; i < a.length; i++) { if (a[i].startsWith('--')) opt[a[i].slice(2
     await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: path.join(__dirname, 'vendor/three-r128.min.js'), contentType: 'text/javascript' }));
     await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
     const lsk = opt['ls' + which]; if (lsk) await p.addInitScript((kv) => { try { for (const e of kv.split(',')) { const [k, v] = e.split('='); localStorage.setItem(k, v); } } catch (e) {} }, lsk);   // (--lsa / --lsb key=value[,key=value]: localStorage for page a / b only)
+    if (process.env.SNAPTRAP_SPRAYERS) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-sprayers', m); } catch (e) {} }, process.env.SNAPTRAP_SPRAYERS);   // (env SNAPTRAP_SPRAYERS=on|off: round 18, acid18; both pages)
     for (const [k, ls] of [['models', 'snaptrap-models'], ['quality', 'snaptrap-quality']]) if (opt[k]) await p.addInitScript(([m, l]) => { try { localStorage.setItem(l, m); } catch (e) {} }, [opt[k], ls]);
     await p.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); window.__rafOff = false; window.requestAnimationFrame = (f) => (window.__rafOff ? 0 : raf(f));
       const pn = performance.now.bind(performance); let fz = null; performance.now = () => (fz !== null ? fz : pn()); window.__freeze = (v) => { fz = v; }; });

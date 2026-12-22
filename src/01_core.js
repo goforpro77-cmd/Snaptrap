@@ -17,6 +17,10 @@ function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) /
    Act III THE MAW       hang, anchor, pop, haul, yank, fang, bite, lunge, the sky closes
    Act IV  THE SWALLOW   inside, the throat, the gullet, the squeeze, the second mouth, the stomach, the pool, the pounding, the machete, the clench, the dark, aftermath */
 const STO_PACE = (() => { try { return localStorage.getItem("snaptrap-stopace") !== "classic"; } catch (e) { return true; } })();   // "Stomach pace" button
+/* round 18 ("acid18"): the sprayers (12dz_sprayers.js, 10c_spray_pose.js): the stomach's tentacles drool and spit acid, mouthed spewers gush it onto
+   her, nozzles in the wall squirt it, and it coats her. localStorage `snaptrap-sprayers` = "on" (default) | "off" (v40.2 exactly); page button
+   "Sprayers", a reload. On, the stomach gains a beat: SPRAY_X scene seconds inserted at C_SPRAY (the quiet after the bones, before the clench) */
+const SPRAY_ON = (() => { try { return localStorage.getItem("snaptrap-sprayers") !== "off"; } catch (e) { return true; } })();
 const HZ_ON = false;   // the earlier victims in the walls (round 11, 07e) are PARKED (v40.2, the user: "the victims in the walls, entirely"). The code stays as an allotment for a better future proposal; see docs/proposals/wall_victims.md
 const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T_KNEEL = 7.2, T_POKE = 8.0, T_TWITCH = 8.15,
       T_BURST = 9.0, T_SCRAMBLE = 9.4, T_FLEE = 9.8, T_WHIP = 10.2, T_LOG = 10.5, T_TRIP = 10.9, T_PRONE = 11.5,
@@ -61,16 +65,22 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       // the stretch after it (sub>still) 2.5 s longer than round 10: she fights on under the acid before she is still (10b stoUnderAt).
       // Everything before T_SUB keeps its round-10 scene time exactly; everything after T_STILL is 2.5 s later; classic is unchanged
       C_SUB = C_STILL - 0.2,
+      // round 18 ("acid18", SPRAY_ON): a tenth anchor C_SPRAY (2.45 classic s after the stab: the bones bark is over) splits stab>clench; the
+      // stretch after it (spray>clench, 0.35 classic s) is held SPRAY_X s longer: a spewer uncoils over her and gushes the first acid on her.
+      // Every scene time before T_SPRAY is unchanged; every one from T_CLENCH on is SPRAY_X later. Off: the table is v40.2's exactly
+      SPRAY_X = SPRAY_ON ? 5.0 : 0, C_SPRAY = C_STAB + 2.45,
       //                 splash>pound  pound>stab  stab>clench  clench>flood  flood>rise  rise>sub  sub>still  still>black
-      PACE_PK = STO_PACE ? [1, 1.5, 1.2857142857142858, 2.1666666666666665, 2.2857142857142856, 1.6666666666666667, (0.2 * 1.6666666666666667 + 2.5) / 0.2, 1.4] : [1, 1, 1, 1, 1, 1, 1, 1],
-      PACE_CA = [C_SPLASH, C_POUND, C_STAB, C_CLENCH, C_FLOOD, C_RISE, C_SUB, C_STILL, C_BLACK],
+      PACE_PK0 = STO_PACE ? [1, 1.5, 1.2857142857142858, 2.1666666666666665, 2.2857142857142856, 1.6666666666666667, (0.2 * 1.6666666666666667 + 2.5) / 0.2, 1.4] : [1, 1, 1, 1, 1, 1, 1, 1],
+      PACE_PK = SPRAY_ON ? [PACE_PK0[0], PACE_PK0[1], PACE_PK0[2], ((C_CLENCH - C_SPRAY) * PACE_PK0[2] + SPRAY_X) / (C_CLENCH - C_SPRAY), ...PACE_PK0.slice(3)] : PACE_PK0,
+      PACE_CA = SPRAY_ON ? [C_SPLASH, C_POUND, C_STAB, C_SPRAY, C_CLENCH, C_FLOOD, C_RISE, C_SUB, C_STILL, C_BLACK] : [C_SPLASH, C_POUND, C_STAB, C_CLENCH, C_FLOOD, C_RISE, C_SUB, C_STILL, C_BLACK],
       PACE_NA = PACE_CA.reduce((a, c, i) => (a.push(i ? a[i - 1] + (c - PACE_CA[i - 1]) * PACE_PK[i - 1] : c), a), []),
-      PACE_X = PACE_NA[8] - PACE_CA[8],
-      T_SPLASH = PACE_NA[0], T_POUND = PACE_NA[1], T_STAB = PACE_NA[2], T_CLENCH = PACE_NA[3], END_X = GUT_X + STO_X + PACE_X,
-      T_FLOOD = PACE_NA[4], T_SUB = PACE_NA[6], T_STILL = PACE_NA[7], T_BLACK = PACE_NA[8], T_BONES = 48.8 + END_X, T_BONES_END = 52.4 + END_X, T_AFTER = 53.0 + END_X,
+      PI_ = (c) => PACE_CA.indexOf(c),
+      PACE_X = PACE_NA[PI_(C_BLACK)] - C_BLACK,
+      T_SPLASH = PACE_NA[0], T_POUND = PACE_NA[1], T_STAB = PACE_NA[2], T_SPRAY = SPRAY_ON ? PACE_NA[3] : 1e9, T_CLENCH = PACE_NA[PI_(C_CLENCH)], END_X = GUT_X + STO_X + PACE_X,
+      T_FLOOD = PACE_NA[PI_(C_FLOOD)], T_SUB = PACE_NA[PI_(C_SUB)], T_STILL = PACE_NA[PI_(C_STILL)], T_BLACK = PACE_NA[PI_(C_BLACK)], T_BONES = 48.8 + END_X, T_BONES_END = 52.4 + END_X, T_AFTER = 53.0 + END_X,
       T_CARD = 56.0 + END_X, T_STATS = 58.0 + END_X, T_END = 62.4 + END_X,
       // the clench comes before the flood: the walls seal onto her while the acid is still low (T_CLENCH .. T_RISE), then it rises
-      T_RISE = PACE_NA[5];
+      T_RISE = PACE_NA[PI_(C_RISE)];
 /* tsto(T_X, d): the scene time d classic seconds after the stomach anchor T_X (T_SPLASH .. T_BLACK, T_SUB between T_RISE and T_STILL), the stretch between anchors applied:
    piecewise linear through the anchors, identity before T_SPLASH, a plain shift after T_BLACK. tsto(T_X, 0) = T_X. Pure. */
 function stoC(t) { const N = PACE_NA, C = PACE_CA; if (t <= N[0]) return t; for (let i = 1; i < N.length; i++) if (t <= N[i]) return C[i - 1] + (t - N[i - 1]) / PACE_PK[i - 1]; return t - PACE_X; }

@@ -2092,6 +2092,100 @@ value, all tabs, `gutlab1 | tail=1 | sph: type=purse ...`) and "Apply pasted lin
   - Acid: murky olive-brown with a glossy surface. Alpha and darkness follow depth below the level (shader patch, `uLevel`), so it is nearly opaque 15 cm down.
   - `gut_lab_run.js` also writes `docs/img/r18/gut_lab_thick.png` (5 types, side and cross-section).
 
+## Round 18 (session "acid18"): the stomach's acid sprayers, 51 s to the end (12dz_sprayers.js, "Sprayers: on / off")
+**Toggle** `SPRAY_ON` (01_core; localStorage `snaptrap-sprayers` = `on`, the default, | `off`, which is v40.2 exactly: the pace tables are
+v40.2's, no mesh is added to the scene, her shader is unpatched (its program cache key is unchanged), 12c's tip swell is skipped and no cue is
+pushed); page button "Sprayers", a reload. Tools take env `SNAPTRAP_SPRAYERS` (seek_test, clip_check, gut_check, cam_lens, flash_check,
+tent_check, xray_live_check, frame_profile, motion_sheets). Debug: `window.__spr` (SPW, NZ, SPR_HITS, SPR_SPIT, SPR_CUES, sprCoat, the
+spewers' state, `P(t)`: her IK weights and fear at t).
+* **Timing (01_core).** A new pace anchor `C_SPRAY` (classic `C_STAB + 2.45`) between the stab and the clench: the beat from it to the clench
+  is `SPRAY_X` (5.0 s) longer (`PACE_PK` gets one more segment, sized so that span plays SPRAY_X longer than before). Every scene time before
+  `T_SPRAY` (57.80) is unchanged (51.2 and 53.9 stay QA-locked); every one from `T_CLENCH` on is 5.0 s later (CLENCH 63.25, FLOOD 65.85, RISE
+  67.45, SUB 70.12, STILL 72.95, BLACK 74.35, END 88.75). Nothing in 12dz, the shots or the cues is an absolute time: all are offsets from
+  T_SPRAY or `tsto(T_X, d)` / `T_X + d` of the stomach's anchors, so they move with them (and with anything inserted before T_FALL). `T_SPRAY` is 1e9 when off. All anchors are found by `PI_(C_X)` in `PACE_CA`, so a
+  later anchor (sph18's ~3 s before the stomach) only has to go into the tables. Beats keyed `tsto(T_CLENCH, -d)` for d < 0.35 now stretch
+  across the new beat; ramps that end on `T_CLENCH` (her look round the chamber) run 3 s longer.
+* **Spewers (`SPW`, 3).** Thick (r0 ~0.08-0.1 m at the root, tapering; a swollen ringed head ~0.2 m across) tentacles with a puckered,
+  wrinkled, ringed lip round a dark throat (no teeth), on their own skin (`SPW_MAT`, vertex colours written per frame by `sprWriteTube`'s
+  `colf`: bruised maroon and purple, a paler ribbed underside, sickly pale where a bulge stretches it, the murky acid sloshing visibly inside
+  a swallow-bulge, dark veins that swell with each pulse; lumpy, knotted skin; a dull wet gloss tinted warm (`SPR_GLINT` with its own tint)
+  and a warm fresnel rim (`SPW_RIM`) that lifts its silhouette off the dark roof; ps1: Lambert, the colours x0.55). Detailed: 52 rings x 36 sides and a 9-ring lip sampled smoothly (Catmull-Rom)
+  from its profile, so its close lens shows no facets; the lips bruised maroon, dark in the creases of their folds, a strong wet specular. Each coils out of the
+  wall (S1 from the roof at `T_SPRAY - 0.35`, S2 at `T_SPRAY + 2.0`, S3 after the clench) and hangs over her, a cubic Bezier from its root
+  (along the wall's normal) to a hover point above-behind her (clamped inside the wall and to its length), with a curl that uncoils from the
+  root and a slow corkscrew turning along it, a sag; peristaltic bulges travel up and down it and its base throbs (slow, eased: no jitter).
+  **Taunting** (`spwPhase` -> taunt): while no gush is coming its head weaves slowly side to side and bobs, its aim wandering over her, as if
+  choosing; **fake-outs** (`S.gush` entries with `fake`: S1 x2 before its first gush, S2 x1, S3 x1): the lips dilate, a swell starts up the
+  stalk, stalls and sinks back, the mouth closes; after a real gush it lingers, then slowly pulls back and half coils (ret) until it comes in
+  for the next. A real gush: the swell runs up, it rears back, the lips part, and a heavy, rope-thick murky olive-brown stream (r0 x0.75 at
+  the lips, widening as it falls) runs from the mouth to `sprHerPt(part)` (head, shoulders, back or arms, never the chest, hips or groin) and
+  dribbles off; where it lands, sheets run down her (`sprHerRuns`, pushed out of her proxy so they cling). **Mucus** (`spwMucus`): ropes off
+  the lip rim that stretch, neck and snap (`sprDrool`), and strings across the mouth as it opens that thin and snap. Hits (`SPR_HITS`):
+  61.91 head (S1), 63.11 back (S2), then 66.67, 67.31, 68.11, 68.26, 68.76, 69.31.
+* **Drool and spits (the existing tentacles, 12c).** The lowest free ring of each drawn tentacle drools a ropy strand (`sprDrool`: it
+  grows, necks, breaks, the lower half falls and the upper snaps back), per tentacle on its own period. Spits (`SPR_SPIT`, 13, 52.4-65.5 s,
+  from TN_ACT's wind-ups and lashes): `sprTipSwell(key, t)` swells the tip (12c's `tnRadii` multiplies the last 30% of the radii, bold and
+  classic both) and it spits an arc (`sprArcHit`, marched against the pool, her proxy and the wall) that lands near her (not on her) and
+  runs down the wall.
+* **Nozzles and nodules (`NZ`).** 19 (detailed) / 12 (ps1) from a seeded hash (`rnd(18018)`) in four uneven clusters (7/4/3/2) away from
+  the tentacle and spewer roots, latitude -0.32..0.78, random sizes: 26% dormant, lazy ones (4-9 s period), two over-eager ones (1.1-1.9 s),
+  each with its own wake time, a little faster after the clench. Each pulses, then squirts (an arc, then a rivulet) or dribbles (a rivulet
+  `sprRun`, down the wall by elevation). They sit on `stoWallAt` / `stoWallNormal` each frame, so they ride the wall's deformation.
+* **Drawing.** Every stream, rope and rivulet is a tube (`sprWriteTube`, a parallel-transport frame, radii thinned near the lens by
+  `sprLensK`) out of one pool (`SPR_POOLN` 36 / 22 tubes); splashes are a few instanced crown cones and a faint additive steam (`gfSoftTex`)
+  where acid lands. No droplet clouds, no particles. `SPR_MAT` (Phong 0x241b0a, specular tinted olive-brown by the `SPR_GLINT` patch so the
+  VHS green gel does not turn it lime; Lambert on ps1). All four materials are `xrHook`ed (the section cut applies).
+* **Her coat (08_character).** `SPRU.uSprCoat` = (coat, run, t, ps1) from `sprCoat(t)` (a base film from `T_SPRAY`, +36% of what is left
+  per hit, a run that decays after each). `SPR_COAT` darkens her diffuse toward olive (42% at full) with runs streaking down (by bind
+  position); `SPR_GLOSS` adds an olive sheen (`uSprC`) at grazing angles and a few glints. Wetness only: no wear, no damage, uniform over her.
+  Program key `wear|spr` (`wear|hb|spr` with b16h).
+* **The acid as fluid (round 18b; the user: "doesn't look like fluid well enough, maybe some particle effects and unevenness").** All
+  pure in t, all behind the toggle. *Stream* (`spwGush`): its radius is a function of when that bit left the lips (`gushEnv` x `gushGlug`),
+  so fat slugs and thin pinches travel down it; a ragged leading blob; a wobbling cross-section (`sprGProf`, 2-, 3- and 5-lobe noise whose
+  phase runs along it, so it twists as it falls; hardest at the lips, so it never leaves them as a clean cone; 14-sided tubes; detailed only),
+  ragged along its length; widening as it falls; at its end the tail thins to a string that necks
+  into 2-4 beads (a Plateau break) that run on down, then a dribble off the lips. Drawn as connected segments: where it pinches off there
+  is a gap. *Unevenness*: each real gush its own volume (x0.8-1.25) and length (x0.88-1.18), hashed from the schedule; some sputter first
+  (`SPR_SPURT`: 2-3 weak spurts in the last 0.36 s that fall short off the lips, the lips flicking open for each, a small squirt sound;
+  always on S1's first real gush, after its fake-outs). *Spray* (`sprSpray`, `drpMesh`, at most 150 / ps1 70 instanced blobs stretched
+  along their velocity): off the stream's edges where it glugs, off its leading front, a crown thrown low and out of where it hits her (a
+  burst as it arrives, then while it pours), the tail's last beads, a few off each spurt. Each is hashed from its spawn index and follows a
+  ballistic arc in its age; it is gone on reaching her, the wall or the pool, or within 0.3-0.6 s (the tail beads 1 s): they always fall,
+  never hang. A duller gloss than the stream (`SPR_DRM`: in a close lens the stream's highlight lit them gold). *Bubbles* swell and pop on
+  the pool under where it hit her. *Runs* (`sprHerRuns`): a sheet near the hit fingering into 6 (ps1 4) uneven rivulets down her along
+  gravity, each its own width, speed, length and wander, beaded where it gathers, a fat drop at its head, a film half sunk in her proxy.
+  *Material* (`SPR_FLUID`, Phong): thicker reads darker (the core facing the lens x0.62, the edges x1.45 where you see through it), pale
+  foamy flecks carried along it (value noise in its own uv, flowing with time). ps1 (Lambert, lit per vertex): her lamp blew the dark acid
+  out to ochre, so its light is soft-clipped and tinted murky olive-brown (`SPR_PS1CLIP`), and it is opaque. The existing crown sheets and
+  steam stay.
+* **Her reactions (`sprReact`, a pose post-pass wrapped round 10b's `pose` at the end of 12dz).** While it toys with her she watches it,
+  chin up, breath shaking (fear); at each fake-out she shrinks back, arm half up. Per hit: her free arm (her right until the clench; the left
+  is in a coil) comes up over her brow as the throat swells (her face stays visible under it) and comes down again just after it lands; she
+  flinches (head down and away from the side it hit, shoulders in), gasps, squints, and ~1.2 s later drags her wrist across her eyes. Between
+  hits, before the clench, her right hand claws at the wall over her. From the clench (both wrists bound) only her head flinches (her
+  shoulders dragged B's grip into the shut wall), the gasp and the squint.
+* **Shots (14_camera `sprShots`, all in `ESSENTIAL`; offsets from T_SPRAY).** "It uncoils over her" -0.15 (low on her right, up at the roof; from her left a fold of the far wall took the vhs80 green gel as a yellow blob);
+  "It toys with her" +1.4 (`sprMonsterLens`: ~0.55 m off its mouth in the line it aims down at her, ~30 deg off it: into the lips and throat,
+  its head and some stalk behind, as it weaves and fakes); "Her face, under it" +4.5 (`sprFaceXr`: she faces the near wall there, so a medium three-quarter front at 1.25 m, level with her and a
+  hand over her eye line, looking a little down, from out beyond it, through a 15b X-ray cutaway cone to her head (the top of the frame stays
+  under ~20 deg, so nothing on the ground ~7 m up comes in; 15b's earth backdrop now writes depth, so nothing past 14 m, the ground and the
+  sky, shows through any X-ray cut: it also took the same purple leak out of "The collar (section)" and "The acid rises"); without X-ray `sprFaceLens`); "Her face: it is choosing" +2.25 (`sprFaceLens`: three-quarter front off her head's
+  +z, both sides tried and blended toward the one the clamps move least, so it never pops); "The first gush" +3.15 (~1.7 m behind her right, medium:
+  her head and shoulders and the mouth over them); "The second spewer (wide)" +5.0. The later gushes play under the existing (shifted) shots.
+* **Sound (03_audio, `SPR_CUES` pushed onto 17_game's `CUES`).** New FX `spew` (a wet glut and its pour), `hiss` (where it lands), `squirt`
+  (a nozzle or a spit), `squelch` (the mouth parting, at every gush and fake-out); `gurgle` before each gush, `slither` as each spewer comes out.
+* **Edits outside 12dz:** 01_core (toggle, anchor, tables), 08_character (coat), 12c (tip swell), 14_camera (shots), 17_game (frame call,
+  cues, button), 00_page (button), 03_audio (FX), tools/* (env `SNAPTRAP_SPRAYERS`).
+* **Gates (sprayers on vs off).** Off = v40.2 pixel for pixel (`still_ab`, 12 stills 51.5-75 detailed, 6 ps1: max step 0). seek_test OK
+  both sets; a stomach probe (40 random seeks 50-75, then 7 times re-reached from different seeks) identical, no console or shader errors,
+  both sets. clip_check ps1: her 0 bad steps, tentacles 0 / 0 (same as off); detailed: her 0, tentacles vs her 0, vs the wall 2 steps
+  (B, 66.10-66.15, worst 4.6 mm, off 0): B reaching for her wrist (T_RISE + 1.6) where the shut wall is a little tighter after the longer
+  beat (her flinch is head-only once she is bound; with it her shoulders dragged B 21 mm in). gut_check: everything inside. cam_lens
+  directed detailed: the four new shots clear (bar 1 frame fill 0.06 in "The first gush"); ps1 33 flagged, the rest as before. flash_check
+  50-73 vhs80: 17 short region spikes (off 19 over 50-70), no flicker, no flash cuts. xray_live_check: no errors, both sets. Frame cost
+  (headless, detailed): p50 at the busiest (all three spewers, 65-70 s) 35 ms vs ~29-30 off over the same beats. Motion sheets
+  `docs/img/r18/acid_new_directed_*.png` vs `acid_v402_directed_*.png`. A 30 fps clip of the reveal and the first gush (57.6-63.4, directed, vhs80, 854x480): `docs/img/r18/acid_reveal_gush_30fps.mp4`.
+
 ## Round 18 (session "gul18"): the wracking gullet ring ("Gullet: wrack", the new default)
 localStorage `snaptrap-bold-gul` = "wrack" (default, also any unknown value) | "bold" (exactly v40.1) | "classic" (exactly v38.2). `GUL_MODE`,
 `BOLD_GUL` (true for bold and wrack) and `GUL_WRACK` are declared in 12a5; the page button cycles wrack -> bold -> classic (17_game, a reload).
@@ -2261,7 +2355,7 @@ shots and extend stuff."
   chamber's look still keyed to the drop.
   THE SKY IN THE SECTIONS (15b, every grip): the X-ray earth backdrop (a 14 m sphere round the lens, drawn first) wrote no depth, so from an
   underground lens the pit floor, the hills and the night sky beyond it drew through the cut (a purple band, top right of the exit's sections).
-  It now writes depth whenever the lens is underground and not in the flashlight's shaft mode.
+  Fixed on dev by acid18c the same way (the backdrop always writes depth); after merging dev (v40.6) that fix is the one kept.
 - THE NECK UNDER THE RING (sph18c, every grip; 12a `stoNeckShape`, end of stoNeckCurve). Why it looked wrong from below: the gullet comes in
   sideways, so the ring stands near upright (normal along `away`, radius 0.31) with its lowest point level with the dome row the neck is
   sewn to (49.6: 0.94 vs 0.95 m over STO). The neck's underside therefore ran flat and level from the ring's bottom to the dome, a slab the
@@ -2278,3 +2372,17 @@ shots and extend stuff."
   -framerate 30 -i DIR/%05d.png); clip_check env `SNAPTRAP_LS`, and its gullet check lets off points within 0.6 m of STO (her knees hang
   1.1 m under the cardia as she slides out: inside the stomach, not out of the gullet). Sheets: docs/img/r18/sph_exit_{slam,new,v403}_directed_*.png;
   the 30 fps clip docs/img/r18/sph_exit.mp4 (48.5-56, slam, directed).
+Round 18 final (gul18): her head is never squashed below 0.8 in the ring fit (12a6 GSQ_KHEAD). The fit table bins that cover her head cluster (BP.cl 1, plus 0.12 m on each side, softened over one bin) get a floor of 0.8 instead of GSQ_KMIN 0.55, so she is crushed but never cartoon-flat in close shots. It is still one factor per height. Her joint jitter p95 went from 7.70 to 5.03 mm/frame, the squash peak is still 45%, and wave max went from 176 to 137. tools/lab/gut_lab.html is back at the dev head; lab18 owns it and the "Wrack" preset.
+
+Round 18 r2 (gul18 follow-up)
+- Her jumps (28.56 and 29.21 s, up to 233 mm in a frame) are fixed. A wrack ring whose depth faded below 1e-3 was dropped from the squash list (12a6 gsqAt) with its whole fit, so the squash on her trunk vanished in one frame and herContain's push jumped 50+ mm. Now the fit fades with the ring's depth (sm(0.001, GSQ_FDF 0.15, d), JS and GLSL). Also, under wrack only (11b herContain) the push's direction blends toward the depth²-weighted mean of every penetrating point's normal, so it no longer flips when the deepest point changes. The blend ramps in after T_IN and out between T_CARDIA and T_SPHINCTER - 0.8, so bold, classic and the stomach's shots are unchanged. Her spine/head jitter p95 is 3.49 mm/frame (bold 4.73), p99 9.9.
+- Lens fill: "Forced through (her face)" under wrack has its own reach (14 TUBE_REACH_WR, 1.24 m). Her overhead arms reach 1.11 m up the tube, and the lens sat 0.2 m past her hands. "Clawing back up" is clean after the jitter fix.
+- The gullet's cut rim in the X-ray views (wrack only, 15b): the Bayer-dithered 5 cm window edge on the tight ring's grazing flanks read as a comb of red teeth. gutMat (and the GPU wall) take a hard edge (xrHook(mat, hard)). The gullet's cap has its own material (xrCapMatW): both sides of the shell, a solid band of cut flesh with smooth shading and a low-frequency mottle, no fine fibre. The other materials and the bold/classic shader strings are unchanged.
+- The acid nozzles, "water slide" (15d_gul_spray.js, toggle snaptrap-gulspray, default on, wrack only; it is also a row in 17z SETUP_LIST): seven small lopsided nodules with tilted nozzles on wall vertices (GSP_LIST). Ten squirts, at the ring's crossings while she is near (scanned once from gulSqueezeAt and herM). Each squirt comes as the ring arrives: one connected 8 mm tube from the nozzle's tip toward her body proxy, sagging, with bulges riding down it. Its tail lets go before the wall clamps. The streams are not X-ray cut, but they hide while their nozzle is cut away (gspCut, the JS twin of xrCut). Off: nothing is built.
+- tools/page_eval.js takes --ls "key=value;key=value" for any reload setting. It used to ignore SNAPTRAP_BOLDGUL, so an earlier "same under bold" probe had run wrack twice.
+
+Round 18 r3 (gul18: the gullet acid, bolder; the fluid look matched to acid18's stomach acid, 12dz)
+- 15d's stream is now 15-20 mm thick, with glugs riding down it (a 9 cm slug train pulsing with the squeeze), an oval section that wobbles and twists, a fat ragged front and a sagging arc; the tail necks into beads on a thinning thread as it lets go. Murky olive-brown (measured hue ~36 deg in the film's grade, RGB ~115/89/55). Its highlight and diffuse are kept olive-brown under any light (GSP_GLINT, as acid18's SPR_GLINT), and it has a dim olive rim glow so its full width reads against the dark red wall. ps1: Lambert with acid18's light soft-clip.
+- Drops (instanced, GSP_DN): peeled off its edges at the glugs, off its front as it shoots out, a crown thrown up where it hits her, and the tail's last beads. Each flies a ballistic arc and dies on her (bodySD), at the wall (the tube's radius at its nozzle) or within 0.6 s; none hangs. Splash: short drooping petals where it lands, a bigger one as it arrives and a smaller one on each of 3 glugs. Runs: 3 thin glossy rivulets per squirt creep down round the part it hit (re-hugged to that capsule's skin each step), beaded at their heads, over 2.6 s.
+- Each squirt lands on a fixed part of her (GSP_PART, in gspEvents' order, never her head), chosen from a probe as 0.2-0.45 m from its nozzle. The nearest parts were 5-15 cm away and gave a dab no one could see; squirt #8 has nothing in reach and does not fire. The landing point rides on her.
+- New shot, "The nozzle (it spits)" (14 gspShots + 15d gspShotLens; storyboard "tight" cut and spray on only; in STORY_NEW): the last 0.93 s before "Forced through (her face)" (31.15-32.08), taken from the end of "The valve (section)". Nothing is replaced and no anchor moves. A locked-off lens 0.6-0.7 m down the tube from nozzle 3 looks back up past it at her legs coming down at it: it swells and squirts onto her shin, and its tail lets go at the cut to her face.

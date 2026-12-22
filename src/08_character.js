@@ -166,6 +166,18 @@ const WEARU = { uWearAmt: { value: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, uWearFx: { 
 const HERBOLD = (() => { try { return localStorage.getItem("snaptrap-bold-her") !== "classic"; } catch (e) { return true; } })();
 const HERU = { uHerRim: { value: new THREE.Vector4(0, 0, 0, 2.2) }, uHerRimV: { value: new V(-0.55, 0.5, -0.65).normalize() }, uHerFill: { value: new THREE.Color(0) },
   uHerSpecV: { value: new V(0.35, 0.75, 0.55).normalize() }, uHerWet: { value: new THREE.Vector4(0, 0, 0, 0) }, uHerWetC: { value: new THREE.Color(0) } };
+/* round 18 ("acid18", SPRAY_ON): the acid's coat on her (12dz sprayFrame writes SPRU from sprCoat(t)): x how coated (0..1, the same all over
+   her: whole body, uniform), y how fresh the runs are, z scene time (the runs slide down), w ps1. A slick olive film: glossy at grazing
+   angles and in sliding runs, the cloth and fur a little darker and olive under it. Wetness only (nothing here touches the wear). Off: not compiled */
+const SPRU = { uSprCoat: { value: new THREE.Vector4(0, 0, 0, 0) }, uSprC: { value: new THREE.Color(0) } };
+const SPR_COAT = `
+  float spC = 0.0;
+  if (uSprCoat.x > 0.001) { vec3 sq = vWearP; if (uWearPix > 0.5) sq = floor(sq * 128.0 + 0.5) / 128.0;
+    float sr = wf(vec3(sq.x * 34.0, sq.y * 2.2 + uSprCoat.z * 0.55, sq.z * 34.0)), srun = smoothstep(0.58, 0.7, sr) * uSprCoat.y;
+    spC = clamp(uSprCoat.x * (0.75 + 0.25 * wf(sq * 9.0 + 4.0)) + 0.8 * srun, 0.0, 1.2);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.66, 0.62, 0.4) + vec3(0.02, 0.018, 0.004), 0.42 * min(spC, 1.0)); }`;
+const SPR_GLOSS = `
+  if (spC > 0.001) totalEmissiveRadiance += uSprC * spC * (0.12 + 1.5 * pow(vSweat, 1.6) + 1.4 * step(0.965, wh(floor(vWearP * 220.0) + 11.0)) * vSweat);`;
 const HER_VERT = `
   { vec3 hbN = normalize(transformedNormal), hbV = normalize(-mvPosition.xyz); float hbNV = dot(hbN, hbV); if (hbNV < 0.0) { hbN = -hbN; hbNV = -hbNV; }
     float hbF = 1.0 - hbNV;
@@ -238,15 +250,19 @@ function wearShader(m) {
       .replace("#include <project_vertex>", "#include <project_vertex>\n  vSweat = pow(1.0 - abs(dot(normalize(transformedNormal), normalize(-mvPosition.xyz))), 2.2);");
     // sweat: a glisten at grazing angles with a sparkle of beads, on fur and skin more than on cloth (uSweat.w = how much; 0 = off)
     sh.fragmentShader = "uniform vec4 uWearFx; uniform float uWearPix; uniform vec4 uSweat; varying vec4 vWear; varying float vWearI; varying vec3 vWearP; varying float vSweat;\n" + WEAR_GLSL + "\n" + sh.fragmentShader
-      .replace("#include <color_fragment>", "#include <color_fragment>\n  " + (HERBOLD ? HER_COAT + "\n  " + WEAR_FRAG.replace("wet * (wid > 0 ? 0.4 : 0.18)", "wet * (wid > 0 ? 0.24 : 0.12)") : WEAR_FRAG))
+      .replace("#include <color_fragment>", "#include <color_fragment>\n  " + (HERBOLD ? HER_COAT + "\n  " + WEAR_FRAG.replace("wet * (wid > 0 ? 0.4 : 0.18)", "wet * (wid > 0 ? 0.24 : 0.12)") : WEAR_FRAG) + (SPRAY_ON ? SPR_COAT : ""))
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n  if (uSweat.w > 0.001) totalEmissiveRadiance += uSweat.rgb * uSweat.w * vSweat * (0.45 + 0.9 * step(0.93, wh(floor(vWearP * 240.0)))) * (vWearI < 0.5 ? 1.0 : 0.4);");
+    if (SPRAY_ON) {   // (round 18, acid18: the acid's coat; see SPRU)
+      Object.assign(sh.uniforms, SPRU);
+      sh.fragmentShader = "uniform vec4 uSprCoat; uniform vec3 uSprC;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n" + SPR_GLOSS);
+    }
     if (HERBOLD) {   // (round 16, b16h: the rim, the lamp's bounce and the mucus coat; see HERU)
       Object.assign(sh.uniforms, HERU);
       sh.vertexShader = "uniform vec4 uHerRim; uniform vec3 uHerRimV; uniform vec3 uHerSpecV; varying vec4 vHer;\n" + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n" + HER_VERT);
       sh.fragmentShader = "uniform vec4 uHerRim; uniform vec3 uHerFill; uniform vec4 uHerWet; uniform vec3 uHerWetC; varying vec4 vHer;\n" + sh.fragmentShader.replace("#include <aomap_fragment>", "#include <aomap_fragment>\n" + HER_LIGHT);
     }
   };
-  m.customProgramCacheKey = () => HERBOLD ? "wear|hb" : "wear";
+  m.customProgramCacheKey = () => (HERBOLD ? "wear|hb" : "wear") + (SPRAY_ON ? "|spr" : "");
 }
 
 /* materials: Lambert/Phong only (the post passes expect plain forward rendering) */

@@ -30,25 +30,27 @@ float xrBayer(vec2 f) { vec2 q = mod(floor(f), 4.0); float i = q.x + q.y * 4.0;
   return (i < 0.5 ? 0.0 : i < 1.5 ? 8.0 : i < 2.5 ? 2.0 : i < 3.5 ? 10.0 : i < 4.5 ? 12.0 : i < 5.5 ? 4.0 : i < 6.5 ? 14.0 : i < 7.5 ? 6.0 : i < 8.5 ? 3.0 : i < 9.5 ? 11.0 : i < 10.5 ? 1.0 : i < 11.5 ? 9.0 : i < 12.5 ? 15.0 : i < 13.5 ? 7.0 : i < 14.5 ? 13.0 : 5.0) / 16.0 + 1.0 / 32.0; }
 `;
 /* the wall materials: discard inside the cut (a dithered band uXW wide on its edge in a cutaway, so the window is soft), darken toward it */
-function xrPatch(sh) {
+function xrPatch(sh, hard) {
   if (!sh.fragmentShader.includes("void main() {")) return;
   Object.assign(sh.uniforms, XRU);
   sh.vertexShader = "varying vec3 vXrW;\n" + sh.vertexShader.replace(/}\s*$/, "  vXrW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n}");
   sh.fragmentShader = "varying vec3 vXrW;\n" + XRAY_GLSL + sh.fragmentShader
-    .replace("void main() {", "void main() {\n  float xrU, xrS = xrCut(vXrW, xrU);\n  if (uXMode > 0.5 && xrS > -(uXMode < 1.5 ? uXW : 0.0) * xrBayer(gl_FragCoord.xy)) discard;")
+    .replace("void main() {", hard ? "void main() {\n  float xrU, xrS = xrCut(vXrW, xrU);\n  if (uXMode > 0.5 && xrS > -(uXMode < 1.5 ? 0.5 * uXW : 0.0)) discard;"   // (gul18 r2: the wrack gullet's window: a clean edge, no Bayer comb)
+      : "void main() {\n  float xrU, xrS = xrCut(vXrW, xrU);\n  if (uXMode > 0.5 && xrS > -(uXMode < 1.5 ? uXW : 0.0) * xrBayer(gl_FragCoord.xy)) discard;")
     .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n  if (uXMode > 0.5) { float xrE = 1.0 - smoothstep(0.0, 2.5 * uXW + 0.02, -xrS); gl_FragColor.rgb = uXMode < 1.5 ? mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.45 + uXCap * 0.12, 0.7 * xrE) : mix(gl_FragColor.rgb, uXCap * 0.8, 0.95 * xrE); }");
 }
-function xrHook(mat) {
-  if (!mat || mat.userData.xr) return; mat.userData.xr = true;
+function xrHook(mat, hard) {
+  if (!mat || mat.userData.xr) return; mat.userData.xr = true; const P = hard ? (sh) => xrPatch(sh, true) : xrPatch, key = hard ? "|xrw" : "|xr";
   const d = Object.getOwnPropertyDescriptor(mat, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(mat, "customProgramCacheKey");
   if (d && d.get && k && k.get) {                                       // a chainShader material (07 fleshify): wrap its composed hook, keep its setter (ps1, 15_post)
-    Object.defineProperty(mat, "onBeforeCompile", { configurable: true, get: () => { const f = d.get(); return (sh, r) => { f(sh, r); xrPatch(sh); }; }, set: d.set });
-    Object.defineProperty(mat, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => f() + "|xr"; }, set: k.set });
-  } else chainShader(mat, "xr", xrPatch);
+    Object.defineProperty(mat, "onBeforeCompile", { configurable: true, get: () => { const f = d.get(); return (sh, r) => { f(sh, r); P(sh); }; }, set: d.set });
+    Object.defineProperty(mat, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => f() + key; }, set: k.set });
+  } else chainShader(mat, hard ? "xrw" : "xr", P);
   mat.needsUpdate = true;
 }
-[gutMat, stomachMat, collarMat, bulbMat, tentMat, pool.material, M.ground, M.inner, lipMat, gumMat, petalMat, petalInMat, cystMat].forEach(xrHook);   // (always hooked since round 10: the viewer's live X-ray flashlight; uXMode 0 = a uniform branch, no cost to speak of)
-if (GPW.mat) xrHook(GPW.mat);
+xrHook(gutMat, GUL_WRACK);   // (gul18 r2: under wrack the gullet's cutaway window gets a clean edge; see xrCapMatW)
+[stomachMat, collarMat, bulbMat, tentMat, pool.material, M.ground, M.inner, lipMat, gumMat, petalMat, petalInMat, cystMat].forEach((m) => xrHook(m));   // (always hooked since round 10: the viewer's live X-ray flashlight; uXMode 0 = a uniform branch, no cost to speak of)
+if (GPW.mat) xrHook(GPW.mat, GUL_WRACK);
 const xrFunnel = pitGroup.userData.funnel; if (xrFunnel) xrHook(xrFunnel.material);   // (round 14: the throat's funnel took no section: it stood whole round a gullet cut below it)   // (round 10: the GPU gullet, 12e)   // (round 10: the GPU gullet, 12e)
 /* the cap: the wall's own geometry drawn XRAY_TH out along its normals, unlit raw flesh, only where the cut opens it (see above) */
 const XRAY_TH = 0.045;
@@ -67,7 +69,25 @@ const xrCapMat = new THREE.ShaderMaterial({
       vec3 c = uXCap * (uXMode < 1.5 ? fib * (0.75 + 0.35 * vF) : 0.8 + 0.2 * (fib - 0.75) + 0.08 * (vF - 0.5));   // (section: the same raw red the lining fades into at the cut, a faint fibre only)
       gl_FragColor = vec4(c, 1.0); }`,
 });
-const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => { const c = new THREE.Mesh(m.geometry, m === xrFunnel ? xrCapMat.clone() : xrCapMat);
+/* gul18 r2 (wrack only): the gullet's section cap as a smooth band. Round the tight wrack ring the wall's flanks are steep, and the cap's fine
+   fibre aliased there, and above all the "inside of the wall" test (which side of the shell faces the lens) flipped from triangle to triangle on
+   the ring's rippled flanks at grazing angles: every other sliver was dropped, a comb of radial red teeth. Here both sides of the shell are
+   drawn near the cut (its outer side shows as the wall's 4.5 cm thickness past the lining's edge: a solid capped band), a plain raw red
+   darkening smoothly into the wall, no fibre. The cutaway branch is as it was */
+const xrCapMatW = GUL_WRACK ? new THREE.ShaderMaterial({
+  uniforms: Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: 1 } }, XRU), side: THREE.DoubleSide, fog: false,
+  vertexShader: xrCapMat.vertexShader,
+  fragmentShader: XRAY_GLSL + `varying vec3 vW; varying vec3 vN; varying float vF;
+    void main() {
+      float xu, s = xrCut(vW, xu); bool outer = dot(vN, cameraPosition - vW) > 0.0;
+      if (uXMode < 0.5) discard;
+      vec3 c;
+      if (uXMode < 1.5) { if (xu > 1.0 || s > -0.5 * uXW || s < -0.09) discard;   // (a solid band of cut flesh round the window, both sides of the shell: no Bayer comb, no facing flips)
+        c = uXCap * mix(0.95, 0.7, smoothstep(0.5 * uXW, 0.09, -s)) * (outer ? 1.0 : 0.85) * (0.9 + 0.1 * sin(dot(vW, vec3(9.0, 7.0, 8.0)) + 2.0 * vF)); }
+      else { if (s > 0.0 || s < -0.3) discard; c = uXCap * mix(0.86, 0.66, smoothstep(0.0, 0.2, -s)) * (gl_FrontFacing ? 0.9 : 1.0); }
+      gl_FragColor = vec4(c, 1.0); }`,
+}) : null;
+const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => { const c = new THREE.Mesh(m.geometry, m === xrFunnel ? xrCapMat.clone() : m === gullet && xrCapMatW ? xrCapMatW : xrCapMat);
   if (m === xrFunnel) { c.material.uniforms = Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: m.userData.nsign || 1 } }, XRU); c.matrixAutoUpdate = false; }   // (the funnel: a child of the pit, its own normal sign)
   c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1; scene.add(c); return c; });
 /* the earth round a lens outside the gut: a dark backdrop of packed soil and roots (the sky's fog colour showed there, a blue void) */
@@ -75,7 +95,7 @@ const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => {
    purple disc). From up there the earth is drawn only inside the beam and below the horizon (uShaft 1): the hole looks down a shaft of packed
    earth, darkening with depth, to whatever of the gut the beam reaches; everything else (sky, ground round the hole) is as it was */
 const xrEarthU = Object.assign({ uShaft: { value: 0 } }, XRU);
-const xrEarth = new THREE.Mesh(new THREE.SphereGeometry(14, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, fog: false, depthWrite: false, uniforms: xrEarthU,
+const xrEarth = new THREE.Mesh(new THREE.SphereGeometry(14, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, fog: false, depthWrite: true, uniforms: xrEarthU,   // (round 18: it writes depth, so nothing past it (the ground and sky over a lens deep in the earth) shows through an X-ray cut)
   vertexShader: "varying vec3 vD; void main() { vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
   fragmentShader: `varying vec3 vD; uniform float uShaft; uniform vec3 uXA; uniform vec3 uXB; uniform vec3 uXR;
     float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -138,7 +158,6 @@ function xrayFrame(t, P) {
   else if (x.mode === 2) { U.uXP.value.copy(x.p); U.uXN.value.copy(x.n).normalize(); U.uXT.value.copy(x.axis).normalize(); U.uXL.value.set(x.len, x.rad, x.open); U.uXW.value = 0.04; }
   const shaft = XR.mode === "flash" && cam.position.y >= -0.3;   // (round 11: the flashlight from above ground: the earth only down its beam)
   xrEarth.visible = x.mode > 0 && (XR.mode === "off" || cam.position.y < -0.3 || shaft); xrEarthU.uShaft.value = shaft ? 1 : 0; if (xrEarth.visible) xrEarth.position.copy(cam.position);
-  xrEarth.material.depthWrite = xrEarth.visible && !shaft && cam.position.y < -0.3;   // (sph18d: from a lens underground the earth is the far wall: past it (14 m) the pit's floor, the hills and the night sky drew through the cut, a purple band over the exit's sections)
   for (const c of xrCaps) { const m = c.userData.src; c.visible = x.mode > 0 && m.visible && (c.matrixAutoUpdate || !!m.parent && m.parent.visible);
     if (c.matrixAutoUpdate) { c.position.copy(m.position); c.quaternion.copy(m.quaternion); c.scale.copy(m.scale); } else { m.updateMatrixWorld(); c.matrix.copy(m.matrixWorld); c.matrixWorldNeedsUpdate = true; } }
   if (typeof throatGlow !== "undefined") throatGlow.visible = x.mode !== 2;   // (round 14: the throat's additive glow disc read as a floor in the cut tube)

@@ -387,6 +387,7 @@ function tnDrive(T, t) { const tq = t - EXIT_X;   // (sph18b: its sway on the st
 function tnRadii(T, D) {
   const st = clamp(1 / Math.sqrt(Math.max(T.scale, 0.3)), 0.78, 1.15), g = sm(0, 0.25, D.grow);
   for (let k = 0; k < T.n; k++) { const u = T.u[k]; T.rk[k] = T.r0 * (1 - 0.68 * Math.pow(u, 1.25)) * (k === T.n - 1 ? 0.6 : 1) * lerp(1, st, sm(0.02, 0.2, u)) * (0.35 + 0.65 * g); }
+  if (SPRAY_ON && !D.limb) { const sw = sprTipSwell(T.key, tnT); if (sw > 0) for (let k = 0; k < T.n; k++) T.rk[k] *= 1 + 0.85 * sw * sm(0.72, 0.93, T.u[k]) * (k === T.n - 1 ? 0.75 : 1); }   // (round 18, acid18: the tip swells and spits, 12dz)
 }
 function tnRest(T, D) {                                                     // the free span stretches / contracts to the length the drive asks for
   const n = T.n, mFree = D.limb ? n - 1 - D.W * T.wn : (D.cut ? T.kc : n - 1);
