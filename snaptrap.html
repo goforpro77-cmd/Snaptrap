@@ -7620,7 +7620,7 @@ function spsCompact(P, t) { if (!SPH_SLAM || escapeAt !== null) return;
   const wc = spsEnv("car", t) * (1 - sm(T_FALL - 0.3, T_FALL, t));
   if (wc > 0) { const mh = 0.5 * (P.lHip + P.rHip), d = 0.5 * (P.lHip - P.rHip) * (1 - 0.9 * wc); P.lHip = mh + d; P.rHip = mh - d;
     const mk = 0.5 * (P.lKnee + P.rKnee), dk = 0.5 * (P.lKnee - P.rKnee) * (1 - 0.6 * wc); P.lKnee = mk + dk; P.rKnee = mk - dk;
-    P.tailBase = lerp(P.tailBase, 0.3, 0.9 * wc); P.flail = (P.flail || 0) * (1 - 0.7 * wc); } }
+    P.tailBase = lerp(P.tailBase, 0.3, 0.9 * wc); } }   // (not her flail: it also swings her braids, and damping it put one through the gullet wall, PS1 51.65)
 if (window.__sph) window.__sph.slamApi = { SPS, spsL0, spsHit, spsWhip, spsQv, spsSq, spsEnv, chewPose, spsN };   // (tools: sph18 measurements)
 /* round 5, the cardia: carHold the stage held right up to the drop (chewEnv fades its bites out over the last 0.3 s; her pose must not);
    carWaist the ring forced on to her waist and clamped there (pump CHEW_N - 2 on); corkAt the corkscrew: it wrenches her round its axis a
