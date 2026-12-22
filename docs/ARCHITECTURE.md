@@ -2386,3 +2386,20 @@ Round 18 r3 (gul18: the gullet acid, bolder; the fluid look matched to acid18's 
 - Drops (instanced, GSP_DN): peeled off its edges at the glugs, off its front as it shoots out, a crown thrown up where it hits her, and the tail's last beads. Each flies a ballistic arc and dies on her (bodySD), at the wall (the tube's radius at its nozzle) or within 0.6 s; none hangs. Splash: short drooping petals where it lands, a bigger one as it arrives and a smaller one on each of 3 glugs. Runs: 3 thin glossy rivulets per squirt creep down round the part it hit (re-hugged to that capsule's skin each step), beaded at their heads, over 2.6 s.
 - Each squirt lands on a fixed part of her (GSP_PART, in gspEvents' order, never her head), chosen from a probe as 0.2-0.45 m from its nozzle. The nearest parts were 5-15 cm away and gave a dab no one could see; squirt #8 has nothing in reach and does not fire. The landing point rides on her.
 - New shot, "The nozzle (it spits)" (14 gspShots + 15d gspShotLens; storyboard "tight" cut and spray on only; in STORY_NEW): the last 0.93 s before "Forced through (her face)" (31.15-32.08), taken from the end of "The valve (section)". Nothing is replaced and no anchor moves. A locked-off lens 0.6-0.7 m down the tube from nozzle 3 looks back up past it at her legs coming down at it: it swells and squirts onto her shin, and its tail lets go at the cut to her face.
+
+### sph18e: the slam rims close right down onto her
+
+The user said the throat and cardia rims don't close on her. Measured per frame round each ring, as the gap (to her body proxy) from the rim on each of 160 bearings, nearest row (slam):
+
+| | gap p50 | gap p95 | max (frame median) |
+|---|---|---|---|
+| throat shut 23.83-24.73, before | 25.9 mm | 39.9 mm | 44.0 mm |
+| throat shut, after | 3.8 mm | 7.0 mm | 10.6 mm |
+| cardia shut 46.23-51.1, before | 16.4 mm | 26.5 mm | 31.2 mm |
+| cardia shut, after | 3.0 mm | 3.8 mm | 5.1 mm |
+
+* Main cause: the column let-out's soft max over the rows (PS_DSM 12 mm, `- DSM ln 2`). With every row of a column on her, as a good wrap has, it overshot by `DSM ln(n/2)`, 10-30 mm, standing the whole rim off her. Under slam, DSM is 4 mm, normalised by the rows counted. A row it leaves short is laid on her by its own soft max, and the guard still walks it out of her.
+* Clearances under slam (PS_SL, 07d): PS_MG 6 to 1.5 mm and PS_GAP 30 to 4 mm. It eases between the slams by its squash on her, not by standing off her. PS_SOFT 8 to 4 mm, the pleats' radial swell 16 to 4 mm (the y wobble and the dark valleys stay), PS_CONC 0.35 to 1, and the anti-notch pass once, not 4 times.
+* Pose (10_pose spsCompact, slam only): while a ring holds her, the throat forces her raised arms together, straight up the tube against her head. The cardia presses her legs together at the hips (their kick together is kept), closes the knees' split, and lays her tail along her legs.
+* Left as it is: the throat's let-go from 24.73 (the rim opens off her on purpose as she is dragged out), and the cardia before its first clench (46.0-46.2). Also the throat's armpit/chest hollow beside her raised arms (p95 per frame up to ~15 mm). And her tail past tail5, which the rim deliberately does not grip (it whips too fast to track), so it can poke through the rim (47.43, one frame).
+* "new" and classic are pixel-identical (still_ab 0% at 24.3 / 47.4 / 49 / 50.3).

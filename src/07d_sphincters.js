@@ -271,8 +271,14 @@ function sphBulbUpdate(S, C, near, lensNear, open) {
 const SPH_MODE = (() => { try { const v = localStorage.getItem("snaptrap-sph17"); return v === "classic" || v === "new" ? v : "slam"; } catch (e) { return "slam"; } })();
 const SPH17 = SPH_MODE !== "classic", SPH_SLAM = SPH_MODE === "slam";
 const SPH_SLAM_SQ = SPH_SLAM && (() => { try { return localStorage.getItem("snaptrap-gulwave") !== "classic" && localStorage.getItem("snaptrap-gulsquash") !== "off"; } catch (e) { return true; } })();   // (her squash at the rings is 12a6's uniform map when it is on; else her trunk's sqS / sqP)
+/* sph18e (slam only): the rim closes RIGHT DOWN onto her: no air gap round her (the parent's target: <= 5 mm all round both rings at every
+   clench). Its clearance PS_MG 6 -> 1.5 mm and the grip's gap PS_GAP 30 -> 4 mm (it eases between the slams by its squash on her, not by
+   standing off her), the band into her concavities PS_CONC 0.35 -> 0.9 (round each leg, under an arm, not bridging), a soft max half as
+   soft, and the drawstring's pleats lie flat where the rim is on her (their radial swell 16 -> 4 mm; the y wobble and the dark valleys stay) */
+const PS_SL = { gap: 0.004, mg: 0.0015, soft: 0.004, ar: 0.004, conc: 1.0, nit: 1, dsm: 0.004 };   // (dsm: the let-out's soft max over the rows, 12 -> 4 mm and normalised by the rows counted: with every row of
+   //  the column on her, as a good wrap has, the soft max of v40.7 stood the whole rim 10-30 mm off her; a row it leaves short is laid on her by the row's own soft max)   // (nit: the anti-notch pass once, not 4 times: four refilled every hollow the band had just gone into)
 const PS_NA = LOOK.ps1 ? 72 : 160, PS_NR = LOOK.ps1 ? 19 : 31, PS_PLEAT = 14, PS_BA = LOOK.ps1 ? 96 : 144, PS_BY = LOOK.ps1 ? 13 : 25,
-  PS_GAP = 0.03, PS_PEEL = 0.45, PS_PAZ = 0.6, PS_MG = 0.006, PS_SOFT = 0.008, PS_AY = 0.016, PS_AR = 0.016, PS_TW = 0.22, PS_FIL = 3, PS_LET = 0.8, PS_SNUG = 0.6, PS_CONC = 0.35, PS_CMAX = 0.5, PS_OPEN = 0.6, PS_CSN = LOOK.ps1 ? 8 : 14, PS_HV = 0.1, PS_DSM = 0.012, PS_BSL = 0.3, PS_WMAX = 1.35, PS_PF0 = 0.03, PS_PF1 = 0.24, PS_LENS = 0.2, PS_END = 0.85, PS_PEEL_S = 0.05, PS_QY = 0.018, PS_QR = 0.012;   // (sph18 slam: it shuts round her nearly at once; the quiver: the muscle mass shudders along the tube / in and out)
+  PS_GAP = SPH_SLAM ? PS_SL.gap : 0.03, PS_PEEL = 0.45, PS_PAZ = 0.6, PS_MG = SPH_SLAM ? PS_SL.mg : 0.006, PS_SOFT = SPH_SLAM ? PS_SL.soft : 0.008, PS_AY = 0.016, PS_AR = SPH_SLAM ? PS_SL.ar : 0.016, PS_TW = 0.22, PS_FIL = 3, PS_LET = 0.8, PS_SNUG = 0.6, PS_CONC = SPH_SLAM ? PS_SL.conc : 0.35, PS_CMAX = 0.5, PS_OPEN = 0.6, PS_CSN = LOOK.ps1 ? 8 : 14, PS_HV = 0.1, PS_DSM = 0.012, PS_BSL = 0.3, PS_WMAX = 1.35, PS_PF0 = 0.03, PS_PF1 = 0.24, PS_LENS = 0.2, PS_END = 0.85, PS_PEEL_S = 0.05, PS_QY = 0.018, PS_QR = 0.012;   // (sph18 slam: it shuts round her nearly at once; the quiver: the muscle mass shudders along the tube / in and out)
 const psSmax = (a, b) => 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + PS_SOFT * PS_SOFT));
 function psMesh(S, C) {
   const NB = PS_NA, NR = PS_NR, nv = (NB + 1) * NR, geo = new THREE.BufferGeometry(), idx = [];
@@ -331,7 +337,7 @@ function psRadii(P, j, cx, cz) {
   { const dk = PS_BSL * 2 * Math.PI / BA; for (let pass = 0; pass < 2; pass++) { for (let b = 1; b < 2 * BA; b++) { const i = o + b % BA, v = B[o + (b - 1) % BA] - dk; if (v > B[i]) B[i] = v; }
     for (let b = 2 * BA - 2; b >= 0; b--) { const i = o + b % BA, v = B[o + (b + 1) % BA] - dk; if (v > B[i]) B[i] = v; } } }
   // no notch where a bearing just misses a leg: 'no lower than the mean of its neighbours', round the ring (it only moves out: still clear of her)
-  for (let it = 0; it < 4; it++) for (let b = 0; b < BA; b++) { const v = B[o + b]; if (v <= 0) continue; const l = B[o + (b + BA - 1) % BA], r = B[o + (b + 1) % BA]; if (l > 0 && r > 0) { const m = 0.5 * (l + r); if (m > v) B[o + b] = m; } }
+  for (let it = 0; it < (SPH_SLAM ? PS_SL.nit : 4); it++) for (let b = 0; b < BA; b++) { const v = B[o + b]; if (v <= 0) continue; const l = B[o + (b + BA - 1) % BA], r = B[o + (b + 1) % BA]; if (l > 0 && r > 0) { const m = 0.5 * (l + r); if (m > v) B[o + b] = m; } }
 }
 function psBandAt(P, az, y) { if (!P.has) return 0; const BY = PS_BY, BA = PS_BA, Y = P.by; if (y < Y[0] || y > Y[BY - 1]) return 0;
   const u = (((az / (2 * Math.PI)) % 1) + 1) % 1 * BA, a0 = Math.floor(u) % BA, a1 = (a0 + 1) % BA, fa = u - Math.floor(u), v = (y - Y[0]) / ((Y[BY - 1] - Y[0]) || 1e-6) * (BY - 1), k0 = Math.min(BY - 2, Math.floor(v)), fk = v - k0, B = P.band;
@@ -416,8 +422,8 @@ function psUpdate(S, C, near, lensNear, open) {
       // released: each row clears a circle round her instead of her outline bearing by bearing (her feet's corners pushed it into spikes)
       if (rel > 0) { const wr = sm(0, 0.5, rel); for (let q = 0; q < NR; q++) { const v = clamp((Y[q] - P.by[0]) / ((P.by[PS_BY - 1] - P.by[0]) || 1e-6), 0, 1) * (PS_BY - 1), j0 = Math.min(PS_BY - 2, Math.floor(v)), f = v - j0;
         const bm = f < 0.5 ? (BM[j0] > 0 ? BM[j0] : BM[j0 + 1]) : (BM[j0 + 1] > 0 ? BM[j0 + 1] : BM[j0]); if (bm > 0) BQ[q] = lerp(BQ[q], Math.min(bm, RWk[q]), wr); } }   // (at most PS_WMAX of the wall: her legs spread 1.8 m wide as she drops into the stomach and threw the rim out with them)
-      { let dm = 0, se = 0; for (let q = 0; q < NR; q++) { if (W[q] < PS_LET) continue; const b = BQ[q]; if (b > 0) dm = Math.max(dm, (b + PS_MG + gp - R[q]) / W[q]); }   // (a SOFT max over the rows: the hard max jumped the whole lip
-        if (dm > 0) { for (let q = 0; q < NR; q++) { if (W[q] < PS_LET) continue; const b = BQ[q]; if (b > 0) se += Math.exp(((b + PS_MG + gp - R[q]) / W[q] - dm) / PS_DSM); } d = Math.max(0, dm + PS_DSM * Math.log(Math.max(1, se)) - PS_DSM * Math.LN2); } }   //  as the widest row of her changed, 44.4-44.5)
+      { let dm = 0, se = 0, nse = 0; const DSM = SPH_SLAM ? PS_SL.dsm : PS_DSM; for (let q = 0; q < NR; q++) { if (W[q] < PS_LET) continue; const b = BQ[q]; if (b > 0) dm = Math.max(dm, (b + PS_MG + gp - R[q]) / W[q]); }   // (a SOFT max over the rows: the hard max jumped the whole lip
+        if (dm > 0) { for (let q = 0; q < NR; q++) { if (W[q] < PS_LET) continue; const b = BQ[q]; if (b > 0) { se += Math.exp(((b + PS_MG + gp - R[q]) / W[q] - dm) / DSM); nse++; } } d = Math.max(0, dm + DSM * Math.log(Math.max(1, se)) - DSM * (SPH_SLAM ? Math.log(Math.max(2, nse)) : Math.LN2)); } }   //  as the widest row of her changed, 44.4-44.5)
       // rows past her end (above her head, below her feet) do not pucker shut round nothing: no tighter than PS_END of her nearest band row
       // on this bearing (a 180-degree star fold that jerked as she moved through, v39.4 dev)
       const BJ = P.bj || (P.bj = new Float32Array(PS_BY)); for (let j = 0; j < PS_BY; j++) BJ[j] = psBandAt(P, az0, P.by[j]);
