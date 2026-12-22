@@ -196,14 +196,14 @@ function stoNeckMouth() {
 const STO_NK = { t: null, mouth: false, nm: 3, rM: 0.27, drop: 0.14, fwd: 0.06, kA: 0.45, kB: 0.4, kC: 0.12, kD: 0.35, sag: 0.15, sp: 1.4, pl: 0.025, n: 11, pw: 0.9 }, STO_NK_P = new Float32Array(stoWall.colsF * 3);
 function stoNeckShape() {
   const W = stoWall, WS = W.WS, cols = W.colsF, per = cols - 1, iC = stoF.iC, RL = stoF.RL; if (!(STO_NK.sag > 0 || STO_NK.pl > 0)) return;
-  const tt = STO_NK.t, gone = tt === null ? 0 : sm(T_FALL - 0.35, T_FALL - 0.05, tt) * (1 - sm(T_FALL + 1.0, T_FALL + 1.6, tt)), sag = STO_NK.sag * (1 - gone);   // (the lip lifts out of her way as she drops through it, and sags again once she is in the pool)
+  const tt = STO_NK.t, gone = tt === null ? 0 : sm(T_FALL - 0.35, T_FALL - 0.05, tt), sag = STO_NK.sag * (1 - gone);   // (the lip lifts out of her way as she drops through it, and stays up: the tentacles work that neck later)
   let cy = 0, ry = 0; for (let j = 0; j < per; j++) cy += RL[j * 3 + 1]; cy /= per; for (let j = 0; j < per; j++) ry = Math.max(ry, Math.abs(RL[j * 3 + 1] - cy)); ry = ry || 1;
   for (let i = 1; i < iC; i++) { const e = Math.sin(Math.PI * i / iC);
     for (let j = 0; j < per; j++) { const b = clamp((cy - RL[j * 3 + 1]) / ry, 0, 1); WS[(i * cols + j) * 3 + 1] -= sag * Math.pow(e, 0.8) * Math.pow(b, STO_NK.sp); } }
-  if (STO_NK.pl > 0) for (let i = 1; i < iC; i++) { const e = Math.pow(Math.sin(Math.PI * i / iC), STO_NK.pw), P = STO_NK_P;
+  if (STO_NK.pl > 0 && gone < 1) for (let i = 1; i < iC; i++) { const e = Math.pow(Math.sin(Math.PI * i / iC), STO_NK.pw), P = STO_NK_P;
     for (let j = 0; j < per; j++) { const o = (i * cols + j) * 3, a = (i * cols + (j + per - 1) % per) * 3, c = (i * cols + (j + 1) % per) * 3, u = ((i - 1) * cols + j) * 3, d = ((i + 1) * cols + j) * 3;
       const tx = WS[c] - WS[a], ty = WS[c + 1] - WS[a + 1], tz = WS[c + 2] - WS[a + 2], sx = WS[d] - WS[u], sy = WS[d + 1] - WS[u + 1], sz = WS[d + 2] - WS[u + 2];
-      let nx = ty * sz - tz * sy, ny = tz * sx - tx * sz, nz = tx * sy - ty * sx; const l = hyp3(nx, ny, nz) || 1, k = STO_NK.pl * e * Math.cos(STO_NK.n * 2 * Math.PI * j / per) / l;
+      let nx = ty * sz - tz * sy, ny = tz * sx - tx * sz, nz = tx * sy - ty * sx; const l = hyp3(nx, ny, nz) || 1, k = STO_NK.pl * (1 - gone) * e * Math.cos(STO_NK.n * 2 * Math.PI * j / per) / l;
       P[j * 3] = nx * k; P[j * 3 + 1] = ny * k; P[j * 3 + 2] = nz * k; }
     for (let j = 0; j < per; j++) { const o = (i * cols + j) * 3; WS[o] += P[j * 3]; WS[o + 1] += P[j * 3 + 1]; WS[o + 2] += P[j * 3 + 2]; } }
   for (let i = 1; i < iC; i++) { const o = (i * cols + per) * 3, q = (i * cols) * 3; WS[o] = WS[q]; WS[o + 1] = WS[q + 1]; WS[o + 2] = WS[q + 2]; }   // (the seam column)
