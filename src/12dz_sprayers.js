@@ -83,7 +83,7 @@ const SPR_CUES = !SPRAY_ON ? [] : [
 ].filter((c) => c[0] > T_FALL && c[0] < T_SUB + 0.3);
 
 /* ---- what is drawn ---- */
-const SPR_MAT = SPR_PS1 ? new THREE.MeshLambertMaterial({ color: 0x33280f, emissive: 0x0e0a03, transparent: true, opacity: 0.93 })
+const SPR_MAT = SPR_PS1 ? new THREE.MeshLambertMaterial({ color: 0x26170a, emissive: 0x0a0602, transparent: true, opacity: 0.93 })   // (ps1: browner, little green: the gels made the olive lime)
   : new THREE.MeshPhongMaterial({ color: 0x1f170a, emissive: 0x080602, specular: 0xa89070, shininess: 80, transparent: true, opacity: 0.92 });   // (dark: her lamp is right by it, and lit it tan; it reads by its gloss)   // murky olive-brown, glossy: the b16s acid
 SPR_MAT.depthWrite = true;
 /* its gloss and the nodules': the highlight kept olive-brown whatever colour of light makes it (the VHS style's green gel turned it lime) */
@@ -134,8 +134,8 @@ function sprEmit(n, vS = 4) { if (sprUsed >= sprPool.length || n < 2) return; co
 // it stretches, dark veins that swell with each pulse, the murky acid showing through a swallow-bulge; a wet sheen and a warm rim that pulls
 // its silhouette off the dark roof), and the throat inside (dark)
 const SPW_NC = SPR_PS1 ? 18 : 40, SPW_NS = SPR_PS1 ? 8 : 20, SPW_LIP = 4;
-const SPW_MAT = SPR_PS1 ? new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x120406 })
-  : new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x060102, specular: 0x5a4444, shininess: 55 });
+const SPW_MAT = SPR_PS1 ? new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x070103 })
+  : new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x060102, specular: 0x3e2c2c, shininess: 32 });
 const SPW_RIM = (sh) => { if (!sh.fragmentShader.includes("#include <aomap_fragment>") || !sh.fragmentShader.includes("vViewPosition")) return;
   sh.fragmentShader = sh.fragmentShader.replace("#include <aomap_fragment>", "{ float sfr = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition))); totalEmissiveRadiance += vec3(0.5, 0.2, 0.13) * pow(sfr, 2.6) * 0.6 * vColor; }\n#include <aomap_fragment>"); };
 const spwMeshes = SPW.map(() => ({ stalk: sprTubeMesh(SPW_NC + SPW_LIP, SPW_NS, SPW_MAT), throat: sprTubeMesh(6, SPW_NS, SPR_THROAT) }));
@@ -312,10 +312,10 @@ function spwFrame(S, i, t, py) {
   const lipA = [[0.02, 1.04], [0.045, 1.14 - 0.06 * op], [0.064, 0.92 - 0.04 * op], [0.072, 0.36 + 0.44 * op]];
   for (let k = 0; k < SPW_LIP; k++) { const o = (n + k) * 3; SPW_PC[o] = hx + _sD.x * lipA[k][0] * sc; SPW_PC[o + 1] = hy + _sD.y * lipA[k][0] * sc; SPW_PC[o + 2] = hz + _sD.z * lipA[k][0] * sc; SPW_PR[n + k] = rh * lipA[k][1] * qv; SPW_BASE[n + k] = SPW_PR[n + k]; SPW_BG[n + k] = 0; SPW_PU[n + k] = 0; }
   const puckA = (0.18 * (1 - op) + 0.04) * (1 + 0.25 * Math.sin(t * 3.7 + i * 2));
-  const puck = (j, th) => j < n ? 1 : 1 + puckA * Math.cos(7 * th + i * 1.3) * (j === n + 1 || j === n + 2 ? 1 : 0.4) + 0.04 * Math.cos(15 * th + i);
+  const puck = (j, th) => j < n ? 1 + 0.07 * Math.sin(th * 5 + j * 1.9 + i) * Math.sin(j * 1.1 + th * 3 + 2 * i) * sm(0.1, 0.3, j / n) : 1 + /* (lumpy, knotted skin) */ puckA * Math.cos(7 * th + i * 1.3) * (j === n + 1 || j === n + 2 ? 1 : 0.4) + 0.04 * Math.cos(15 * th + i);
   const colf = (j, th, nx, ny, nz, c) => {
     if (j >= n) { const k = j - n, wk = 0.5 + 0.5 * Math.cos(15 * th + i), fold = 0.72 + 0.28 * wk, inner = k === 3 ? 0.45 : k === 2 ? 0.8 : 1;   // wrinkled folds, darker into the mouth
-      c[0] = 0.46 * fold * inner; c[1] = 0.17 * fold * inner; c[2] = 0.19 * fold * inner; return; }
+      const kk = SPR_PS1 ? 0.6 : 1; c[0] = 0.46 * fold * inner * kk; c[1] = 0.17 * fold * inner * kk; c[2] = 0.19 * fold * inner * kk; return; }
     const s = j / (n - 1), b1 = 0.5 + 0.5 * Math.sin(th * 3 + s * 11 + i * 1.7) * Math.sin(s * 23 - th * 2 + i);
     let r = lerp(0.24, 0.15, b1), gg = lerp(0.03, 0.035, b1), bb = lerp(0.05, 0.15, b1);                // bruised maroon .. purple
     const und = clamp((-ny - 0.15) / 0.5, 0, 1) * (0.75 + 0.25 * Math.sin(s * L * 55)) * 0.6;          // the paler ribbed underside
@@ -324,8 +324,8 @@ function spwFrame(S, i, t, py) {
     r = lerp(r, 0.56, str * 0.75); gg = lerp(gg, 0.4, str * 0.75); bb = lerp(bb, 0.38, str * 0.75);
     const ac = 0.72 * SPW_BG[j] * (0.8 + 0.2 * Math.sin(th * 3 - t * 4 + s * 20));                       // the acid sloshing inside the bulge, through the skin
     r = lerp(r, 0.36, ac); gg = lerp(gg, 0.29, ac); bb = lerp(bb, 0.1, ac);
-    const vv = Math.abs(Math.sin(th * 2.5 + 2.2 * Math.sin(s * 6.5 + i) + s * 3)), vein = (vv < 0.3 ? 1 - vv / 0.3 : 0) * (0.45 + 0.55 * SPW_PU[j]);   // dark veins, swelling with each pulse
-    c[0] = lerp(r, 0.05, 0.9 * vein); c[1] = lerp(gg, 0.008, 0.9 * vein); c[2] = lerp(bb, 0.06, 0.9 * vein); };
+    const vv = Math.abs(Math.sin(th * 2.5 + 2.2 * Math.sin(s * 6.5 + i) + s * 3)), vein = Math.min(1, (vv < 0.34 ? 1 - vv / 0.34 : 0) * (0.6 + 0.6 * SPW_PU[j]));   // dark veins, swelling with each pulse
+    const kk = SPR_PS1 ? 0.55 : 1; c[0] = lerp(r, 0.05, 0.9 * vein) * kk; c[1] = lerp(gg, 0.008, 0.9 * vein) * kk; c[2] = lerp(bb, 0.06, 0.9 * vein) * kk; };   // (ps1: its flat light lit it candy pink)
   sprWriteTube(M.stalk, SPW_PC, SPW_PR, n + SPW_LIP, 1 / 0.3, puck, null, colf);
   // the throat: in from the lip's inner edge, down into the dark, closed at the bottom
   const ri = rh * lipA[SPW_LIP - 1][1] * qv, lo = (n + SPW_LIP - 1) * 3, dep = [0, 0.03, 0.07, 0.12, 0.17, 0.2], rad = [1, 0.85, 0.7, 0.5, 0.25, 0];
@@ -490,7 +490,8 @@ function sprReact(P, t) {
   P.fear = Math.max(P.fear || 0, Math.max(sh, fl, gasp) * live);
   // the right hand (free until the clench): shield, wipe, claw
   const wS = sh * free, wW = wipe * free * (1 - sh), cyc = 1.35, ph = ((t - T_SPRAY) / cyc % 1 + 1) % 1, ci = Math.floor((t - T_SPRAY) / cyc);
-  const wC = free * live * sm(T_SPRAY + 0.2, T_SPRAY + 0.7, t) * (1 - Math.max(sh, wipe)) * (1 - 0.6 * fl);
+  let rec = 0; for (const [th] of SPR_HITS) { const d = t - th; if (d > -0.8 && d < 2) rec = Math.max(rec, sm(-0.8, -0.3, d) * (1 - sm(1.1, 1.7, d))); }   // (no clawing just before and after a hit: she cowers, gasps)
+  const wC = free * live * sm(T_SPRAY + 0.2, T_SPRAY + 0.7, t) * (1 - Math.max(sh, wipe)) * (1 - 0.6 * fl) * (1 - rec);
   const w = Math.max(wS, wW, wC); if (w < 0.01) return P;
   const tgt = _rxA.set(0, 0, 0); let tw = 0;
   if (wS > 0) { tgt.addScaledVector(tnBodyPt(P, 0.0, 0.86, 0.2, _rxB), wS); tw += wS; }                    // the forearm up over her brow (her face under it)

@@ -281,7 +281,7 @@ function storyList(t, P) {
 /* ---- round 18 ("acid18", SPRAY_ON, 12dz): the beat SPRAY_X inserts before the clench. Wide and medium lenses on her while the acid comes
    down (never close on her body); the monster close (its mouth, as she sees it); her face for the reaction. Times from T_SPRAY:
      "It uncoils over her"        -0.15: low on her left, looking up across her at the roof where the first spewer comes out
-     "It toys with her"           +1.2: her eye-line, up into its mouth as it weaves over her: the first fake-out (lips dilate, swell stalls)
+     "It toys with her"           +1.4: her eye-line, up into its mouth as it weaves over her: the first fake-out (lips dilate, swell stalls)
      "Her face: it is choosing"   +2.25: her face, three-quarter front, watching it (the second fake-out: she shrinks back)
      "The first gush"             +3.15: ~1 m behind her right, level: her head and shoulders and the mouth over them; the swell, the gush
      "Her face, under it"         +4.5: her face again as it runs down her (the gasp, eyes screwed shut)
@@ -289,22 +289,22 @@ function storyList(t, P) {
 function sprShots(t, P, out, face) {
   const her = P.hip.clone();
   out.push(["It uncoils over her", T_SPRAY - 0.15, () => [stoCam(-0.3, -0.72, -0.3, t), headW().lerp(STO.clone().addScaledVector(away, 0.1).add(up(0.62)), 0.55 - 0.15 * sm(T_SPRAY + 0.6, T_SPRAY + 1.3, t))], 0]);   // (her head low in frame, the roof over it)
-  out.push(["It toys with her", T_SPRAY + 1.2, () => sprMonsterLens(0, t), 0]);
-  out.push(["Her face: it is choosing", T_SPRAY + 2.25, () => sprFaceLens(t, P, 30, 0.85, 0.02), 0]);
+  out.push(["It toys with her", T_SPRAY + 1.4, () => sprMonsterLens(0, t), 0]);
+  out.push(["Her face: it is choosing", T_SPRAY + 2.25, () => sprFaceLens(t, P, 32, 1.05, 0.1), 0]);
   out.push(["The first gush", T_SPRAY + 3.15, () => [stoCam(0.12, 0.62, 0.12, t), headW().add(up(0.24))], 0]);   // (~1 m off her, from behind her right: her head and shoulders and the mouth over them)
-  out.push(["Her face, under it", T_SPRAY + 4.5, () => sprFaceLens(t, P, 28, 0.85, 0.0), 0]);
+  out.push(["Her face, under it", T_SPRAY + 4.5, () => sprFaceLens(t, P, 36, 1.05, 0.08, R.armR), 0]);
   out.push(["The second spewer (wide)", T_SPRAY + 5.0, () => [stoCam(0.55, -0.55, 0.32, t), her.clone().add(up(0.4))], 0]);
 }
 /* her face, three-quarter front: yaw degrees off her face's own line (the head's +z, as cam_lens scores it), dist m out, lift m up; kept in
    the chamber, off her body (STO_CLR) and out of the walls. Both sides are tried and the lens leans to the one the clamps move least
    (a smooth blend, so it never pops) */
 const _sfF = new V(), _sfS = new V();
-function sprFaceLens(t, P, yaw, dist, lift) {
+function sprFaceLens(t, P, yaw, dist, lift, toArm) {   // (toArm: only that side of her (her left wrist is in a coil, pulled out to the left))
   const hd = headW(); _sfF.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)); _sfF.y = clamp(_sfF.y, -0.3, 0.3); _sfF.normalize();
   _sfS.crossVectors(_sfF, up(1)); if (_sfS.lengthSq() < 1e-4) _sfS.copy(side); _sfS.normalize();
   const a = yaw * Math.PI / 180, cand = [1, -1].map((sg) => { const L0 = hd.clone().addScaledVector(_sfF, Math.cos(a) * dist).addScaledVector(_sfS, sg * Math.sin(a) * dist).add(up(lift)), L = L0.clone();
     stoInside(L, t); bodyPushOut(L, STO_CLR || 0.3); gutSafe(L, t); return [L, L.distanceTo(L0)]; });
-  const w = sm(-0.08, 0.08, cand[0][1] - cand[1][1]);
+  const w = toArm ? (_sfS.dot(wp(toArm.sh).sub(hd)) > 0 ? 0 : 1) : sm(-0.08, 0.08, cand[0][1] - cand[1][1]);
   return [cand[0][0].lerp(cand[1][0], w), hd.clone().add(up(-0.03))];
 }
 /* the spewer, as she sees it: its mouth over her, aimed at her */
@@ -313,7 +313,9 @@ function sprMonsterLens(i, t) {
   // her eye-line: from just over her head, up the line its mouth aims down, into the lips and the throat (the stalk behind it to the roof)
   const M = st.M, dn = M.clone().sub(hd).normalize(), pp = new V().crossVectors(dn, up(1)); if (pp.lengthSq() < 1e-4) pp.copy(side); pp.normalize();
   if (pp.dot(wp(R.armL.sh).sub(hd)) < 0) pp.negate();
-  const L = M.clone().lerp(hd, 0.62).addScaledVector(pp, 0.1); stoInside(L, t); bodyPushOut(L, STO_CLR || 0.3); gutSafe(L, t);
+  const L = M.clone().lerp(hd, 0.74).addScaledVector(pp, 0.16), kH = L.clone().sub(M), dH = kH.length(), cH = SPW[i].r0 * 3.2 + 0.16;
+  if (dH < cH) L.addScaledVector(kH.normalize(), cH - dH);   // (never in its swollen head: at least ~0.45 m off its mouth)
+  stoInside(L, t); bodyPushOut(L, STO_CLR || 0.3); gutSafe(L, t);
   return [L, M.clone().addScaledVector(st.D, -0.05)];
 }
 /* ---- round 16 ("b16g", the bold pass; BOLD_GUL, 12a5): the gullet 25.5-48.85 s. The repeated down-the-axis tunnel shots give way to

@@ -2099,19 +2099,28 @@ pushed); page button "Sprayers", a reload. Tools take env `SNAPTRAP_SPRAYERS` (s
 tent_check, xray_live_check, frame_profile, motion_sheets). Debug: `window.__spr` (SPW, NZ, SPR_HITS, SPR_SPIT, SPR_CUES, sprCoat, the
 spewers' state, `P(t)`: her IK weights and fear at t).
 * **Timing (01_core).** A new pace anchor `C_SPRAY` (classic `C_STAB + 2.45`) between the stab and the clench: the beat from it to the clench
-  is `SPRAY_X` (3.0 s) longer (`PACE_PK` gets one more segment, sized so that span plays SPRAY_X longer than before). Every scene time before
-  `T_SPRAY` (57.80) is unchanged (51.2 and 53.9 stay QA-locked); every one from `T_CLENCH` on is 3.0 s later (CLENCH 61.25, FLOOD 63.85, RISE
-  65.45, SUB 68.12, STILL 70.95, BLACK 72.35, END 86.75). `T_SPRAY` is 1e9 when off. All anchors are found by `PI_(C_X)` in `PACE_CA`, so a
+  is `SPRAY_X` (5.0 s) longer (`PACE_PK` gets one more segment, sized so that span plays SPRAY_X longer than before). Every scene time before
+  `T_SPRAY` (57.80) is unchanged (51.2 and 53.9 stay QA-locked); every one from `T_CLENCH` on is 5.0 s later (CLENCH 63.25, FLOOD 65.85, RISE
+  67.45, SUB 70.12, STILL 72.95, BLACK 74.35, END 88.75). Nothing in 12dz, the shots or the cues is an absolute time: all are offsets from
+  T_SPRAY or `tsto(T_X, d)` / `T_X + d` of the stomach's anchors, so they move with them (and with anything inserted before T_FALL). `T_SPRAY` is 1e9 when off. All anchors are found by `PI_(C_X)` in `PACE_CA`, so a
   later anchor (sph18's ~3 s before the stomach) only has to go into the tables. Beats keyed `tsto(T_CLENCH, -d)` for d < 0.35 now stretch
   across the new beat; ramps that end on `T_CLENCH` (her look round the chamber) run 3 s longer.
-* **Spewers (`SPW`, 3).** Thick tentacles with a puckered, lipped, ringed mouth (no teeth) that coil out of the wall (S1 from the roof at
-  `T_SPRAY - 0.35`, S2 at `T_SPRAY + 1.3`, S3 after the clench) and hang over her, each a cubic Bezier from its root (along the wall's normal)
-  to a hover point above-behind her (clamped inside the wall and to its length), with a curl that uncoils from the root, a writhe, a sag and
-  muscle bands; it is drawn with the tentacles' material (`tnMat`), its throat with `SPR_THROAT` (dark, double-sided). Each gush in `S.gush`
-  ([bulge t, gush t, flow, part]) sends a swell up the stalk (the throat bulge), a rear-back, then the lips open and a heavy murky
-  olive-brown stream (a cubic tube from the mouth to `sprHerPt(part)`, a point on her proxy facing it: head, shoulders, back or arms, never
-  the chest, hips or groin) runs for `flow` seconds and dribbles off. Between gushes the lips drool. Hits (`SPR_HITS`, gush + 0.16 s):
-  59.71 head, 60.91 back, 64.67 right shoulder, 65.31 left arm, 66.11 back, 66.26 head, 66.76 right arm, 67.31 left shoulder.
+* **Spewers (`SPW`, 3).** Thick (r0 ~0.08-0.1 m at the root, tapering; a swollen ringed head ~0.2 m across) tentacles with a puckered,
+  wrinkled, ringed lip round a dark throat (no teeth), on their own skin (`SPW_MAT`, vertex colours written per frame by `sprWriteTube`'s
+  `colf`: bruised maroon and purple, a paler ribbed underside, sickly pale where a bulge stretches it, the murky acid sloshing visibly inside
+  a swallow-bulge, dark veins that swell with each pulse; lumpy, knotted skin; a dull wet gloss tinted warm (`SPR_GLINT` with its own tint)
+  and a warm fresnel rim (`SPW_RIM`) that lifts its silhouette off the dark roof; ps1: Lambert, the colours x0.55). Each coils out of the
+  wall (S1 from the roof at `T_SPRAY - 0.35`, S2 at `T_SPRAY + 2.0`, S3 after the clench) and hangs over her, a cubic Bezier from its root
+  (along the wall's normal) to a hover point above-behind her (clamped inside the wall and to its length), with a curl that uncoils from the
+  root and a slow corkscrew turning along it, a sag; peristaltic bulges travel up and down it and its base throbs (slow, eased: no jitter).
+  **Taunting** (`spwPhase` -> taunt): while no gush is coming its head weaves slowly side to side and bobs, its aim wandering over her, as if
+  choosing; **fake-outs** (`S.gush` entries with `fake`: S1 x2 before its first gush, S2 x1, S3 x1): the lips dilate, a swell starts up the
+  stalk, stalls and sinks back, the mouth closes; after a real gush it lingers, then slowly pulls back and half coils (ret) until it comes in
+  for the next. A real gush: the swell runs up, it rears back, the lips part, and a heavy, rope-thick murky olive-brown stream (r0 x0.75 at
+  the lips, widening as it falls) runs from the mouth to `sprHerPt(part)` (head, shoulders, back or arms, never the chest, hips or groin) and
+  dribbles off; where it lands, sheets run down her (`sprHerRuns`, pushed out of her proxy so they cling). **Mucus** (`spwMucus`): ropes off
+  the lip rim that stretch, neck and snap (`sprDrool`), and strings across the mouth as it opens that thin and snap. Hits (`SPR_HITS`):
+  61.91 head (S1), 63.11 back (S2), then 66.67, 67.31, 68.11, 68.26, 68.76, 69.31.
 * **Drool and spits (the existing tentacles, 12c).** The lowest free ring of each drawn tentacle drools a ropy strand (`sprDrool`: it
   grows, necks, breaks, the lower half falls and the upper snaps back), per tentacle on its own period. Spits (`SPR_SPIT`, 13, 52.4-65.5 s,
   from TN_ACT's wind-ups and lashes): `sprTipSwell(key, t)` swells the tip (12c's `tnRadii` multiplies the last 30% of the radii, bold and
@@ -2129,16 +2138,19 @@ spewers' state, `P(t)`: her IK weights and fear at t).
   per hit, a run that decays after each). `SPR_COAT` darkens her diffuse toward olive (42% at full) with runs streaking down (by bind
   position); `SPR_GLOSS` adds an olive sheen (`uSprC`) at grazing angles and a few glints. Wetness only: no wear, no damage, uniform over her.
   Program key `wear|spr` (`wear|hb|spr` with b16h).
-* **Her reactions (`sprReact`, a pose post-pass wrapped round 10b's `pose` at the end of 12dz).** Per hit: the free arm (her right until
-  the clench; the left is in a coil) comes up across her face as the throat swells, she flinches as it lands (head down and away from the
-  side it hit, shoulders in), gasps, squints, and ~1.2 s later drags her wrist across her eyes. Between hits, before the clench, her right
-  hand claws at the wall over her (reach high, drag down, slip). From the clench (both wrists bound) only the flinch, the gasp and the squint.
-* **Shots (14_camera `sprShots`, all in `ESSENTIAL`).** "It uncoils over her" `T_SPRAY - 0.15` (low on her left looking up at the roof),
-  "The first gush" `T_SPRAY + 1.3` (~1 m behind her right, her head and shoulders and the mouth over them), "Her face, under it"
-  `T_SPRAY + 2.05` (medium, three-quarter from her left and low, the "Bones" lens kept 0.36 m off her: the stream onto her head, her arm over her face), "The second spewer (wide)" `T_SPRAY + 2.7`. The later gushes play under the existing
-  (shifted) stomach shots.
+* **Her reactions (`sprReact`, a pose post-pass wrapped round 10b's `pose` at the end of 12dz).** While it toys with her she watches it,
+  chin up, breath shaking (fear); at each fake-out she shrinks back, arm half up. Per hit: her free arm (her right until the clench; the left
+  is in a coil) comes up over her brow as the throat swells (her face stays visible under it) and comes down again just after it lands; she
+  flinches (head down and away from the side it hit, shoulders in), gasps, squints, and ~1.2 s later drags her wrist across her eyes. Between
+  hits, before the clench, her right hand claws at the wall over her. From the clench (both wrists bound) only her head flinches (her
+  shoulders dragged B's grip into the shut wall), the gasp and the squint.
+* **Shots (14_camera `sprShots`, all in `ESSENTIAL`; offsets from T_SPRAY).** "It uncoils over her" -0.15 (low on her left, up at the roof);
+  "It toys with her" +1.4 (`sprMonsterLens`: her eye-line, up the line its mouth aims down, into the lips and throat as it weaves and fakes;
+  kept out of its head); "Her face: it is choosing" +2.25 and "Her face, under it" +4.5 (`sprFaceLens`: three-quarter front off her head's
+  +z, both sides tried and blended toward the one the clamps move least, so it never pops); "The first gush" +3.15 (~1 m behind her right:
+  her head and shoulders and the mouth over them); "The second spewer (wide)" +5.0. The later gushes play under the existing (shifted) shots.
 * **Sound (03_audio, `SPR_CUES` pushed onto 17_game's `CUES`).** New FX `spew` (a wet glut and its pour), `hiss` (where it lands), `squirt`
-  (a nozzle or a spit); `gurgle` before each gush, `slither` as each spewer comes out.
+  (a nozzle or a spit), `squelch` (the mouth parting, at every gush and fake-out); `gurgle` before each gush, `slither` as each spewer comes out.
 * **Edits outside 12dz:** 01_core (toggle, anchor, tables), 08_character (coat), 12c (tip swell), 14_camera (shots), 17_game (frame call,
   cues, button), 00_page (button), 03_audio (FX), tools/* (env `SNAPTRAP_SPRAYERS`).
 * **Gates (sprayers on vs off).** Off = v40.2 pixel for pixel (`still_ab`, 12 stills 51.5-75 detailed, 6 ps1: max step 0). seek_test OK
