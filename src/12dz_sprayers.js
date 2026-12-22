@@ -130,7 +130,7 @@ function sprWriteTube(mesh, C, Rr, n, vScale, prof, inward, colf) {   // (colf(j
   g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; g.attributes.uv.needsUpdate = true; if (CA) g.attributes.color.needsUpdate = true; mesh.visible = true;
 }
 // the acid's tubes: streams (gushes, spits, squirts), ropes (drool) and runs (down the wall) share a pool
-const SPR_NP = SPR_PS1 ? 12 : 22, SPR_NS = SPR_PS1 ? 4 : 7, SPR_POOLN = SPR_PS1 ? 30 : 52;
+const SPR_NP = SPR_PS1 ? 12 : 22, SPR_NS = SPR_PS1 ? 4 : 14, SPR_POOLN = SPR_PS1 ? 30 : 52;
 const sprPool = Array.from({ length: SPRAY_ON ? SPR_POOLN : 0 }, () => sprTubeMesh(SPR_NP, SPR_NS, SPR_MAT));
 let sprUsed = 0;
 const SPR_C = new Float32Array(SPR_NP * 3), SPR_R = new Float32Array(SPR_NP);
@@ -361,7 +361,7 @@ function j0Bury(C, R0, N) { C[0] = R0.x - N.x * 0.05; C[1] = R0.y - N.y * 0.05; 
    at its end the tail thins to a string that necks into 2-4 beads (a Plateau break) and they run on down; then a dribble off the lips. Weak
    spurts before some (falling short, off the lips). Drawn in connected segments: where it pinches off, a gap. */
 const _gL = new V(), _gA = new V(), _gB = new V(), _gP = new V(), _gT = new V(), _gQ = new V(), _gU = new V(), SPR_PH = new Float32Array(SPR_NP), SPR_WB = new Float32Array(SPR_NP);
-const sprGProf = (j, th) => 1 + SPR_WB[j] * (0.6 * Math.sin(2 * th + SPR_PH[j]) + 0.4 * Math.sin(3 * th - 1.7 * SPR_PH[j] + 1));
+const sprGProf = (j, th) => 1 + SPR_WB[j] * (0.5 * Math.sin(2 * th + SPR_PH[j]) + 0.35 * Math.sin(3 * th - 1.7 * SPR_PH[j] + 1) + 0.3 * Math.sin(5 * th + 2.3 * SPR_PH[j] + 2));   // (lobed: never a clean round tube)
 function gushCurve(S, i, g) {   // the path from its lips to her (cubic): sets _gL (on her), _gA, _gB; -> its length
   const st = SPW_ST[i], M = st.M; sprHerPt(g[3], M, _gL); const dist = M.distanceTo(_gL);
   _gA.copy(M).addScaledVector(st.D, 0.42 * dist); _gB.copy(_gL).add(_gU.set(0, 0.28 * dist, 0)).addScaledVector(st.D, -0.12 * dist); return dist;
@@ -386,11 +386,12 @@ function spwGush(S, i, t, py) {
     const dw = sm(fl + 0.25, fl + 0.55, te) * s; if (dw > 0) { _gP.x = lerp(_gP.x, M.x, 0.7 * dw); _gP.z = lerp(_gP.z, M.z, 0.7 * dw); _gP.y = Math.min(_gP.y, M.y - 0.25 * s); }   // (the dribble falls from the lips, not along the arc)
     const brk = sm(fl + 0.05, fl + 0.35, te) * (1 - sm(fl + 0.6, fl + 0.9, te)), bead = 0.5 + 0.5 * Math.cos(te * TAU / 0.075 + sd);
     const front = te >= 0 && te < 0.045 && w < 0.5 ? 1 + 0.7 * (1 - te / 0.045) : 1;
-    let r = rg * (E * gushGlug(te, sd) + Sp * (1 - sm(0.3, 0.75, s))) * (0.8 + 0.6 * s) * lerp(1, 0.1 + 1.5 * bead * bead, brk) * front;
+    const rag = 0.8 + 0.2 * Math.sin(s * 19 - t * 9 + sd) + 0.08 * Math.sin(s * 11 + t * 6 + 2 * sd);   // (ragged along it, not a smooth flare)
+    let r = rg * (E * gushGlug(te, sd) + Sp * (1 - sm(0.3, 0.75, s))) * (0.72 + 0.4 * s) * rag * lerp(1, 0.1 + 1.5 * bead * bead, brk) * front;
     r *= sprLensK(_gP.x, _gP.y, _gP.z);
     if (r < 0.0016 || _gP.y < py) { flush(); continue; }
     const o = n * 3; SPR_C[o] = _gP.x; SPR_C[o + 1] = _gP.y; SPR_C[o + 2] = _gP.z; SPR_R[n] = r;
-    SPR_PH[n] = s * 9 - t * 7 + sd; SPR_WB[n] = front > 1 ? 0.3 : 0.14; n++; }
+    SPR_PH[n] = s * 9 - t * 7 + sd; SPR_WB[n] = front > 1 ? 0.34 : 0.2 + 0.14 * (1 - sm(0, 0.35, s)); n++; }   // (wobbling hardest at the lips, where it glugs out)
   flush();
 }
 /* ---- the spray (round 18b): short-lived droplets, small elongated blobs stretched along their velocity on ballistic arcs, dying on impact
@@ -409,7 +410,7 @@ function sprDrop(p0, v0, a, r, life, py, t, herAfter) {
   _dW.copy(_dP).sub(STO); const l = _dW.length() || 1; sprWall(_dW.multiplyScalar(1 / l), t, _dR); if (l > _dR.distanceTo(STO) - 0.004) return;
   _dV.set(v0.x, v0.y - 9.8 * a, v0.z); const sp = _dV.length() || 1e-6; _dV.multiplyScalar(1 / sp);
   const rr = r * (1 - sm(life - 0.15, life, a)) * sprLensK(_dP.x, _dP.y, _dP.z); if (rr < 0.0008) return;
-  _prQ.setFromUnitVectors(SPR_Y, _dV); _prM.compose(_dP, _prQ, _spS.set(rr, rr + sp * 0.016, rr * 0.85)); drpMesh.setMatrixAt(drpUsed++, _prM);
+  _prQ.setFromUnitVectors(SPR_Y, _dV); _prM.compose(_dP, _prQ, _spS.set(rr, rr + sp * 0.011, rr * 0.85)); drpMesh.setMatrixAt(drpUsed++, _prM);
 }
 const _dT = new V(), _dX = new V(), _dZ = new V(), _dO = new V(), _dK = new V();
 function sprRadial(T, an, out) { _dX.set(0, 1, 0).cross(T); if (_dX.lengthSq() < 1e-5) _dX.set(1, 0, 0); _dX.normalize(); _dZ.crossVectors(T, _dX); return out.copy(_dX).multiplyScalar(Math.cos(an)).addScaledVector(_dZ, Math.sin(an)); }

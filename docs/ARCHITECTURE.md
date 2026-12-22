@@ -2141,8 +2141,9 @@ spewers' state, `P(t)`: her IK weights and fear at t).
   Program key `wear|spr` (`wear|hb|spr` with b16h).
 * **The acid as fluid (round 18b; the user: "doesn't look like fluid well enough, maybe some particle effects and unevenness").** All
   pure in t, all behind the toggle. *Stream* (`spwGush`): its radius is a function of when that bit left the lips (`gushEnv` x `gushGlug`),
-  so fat slugs and thin pinches travel down it; a ragged leading blob; a wobbling cross-section (`sprGProf`, 2- and 3-lobe noise whose
-  phase runs along it, so it twists as it falls; detailed only); widening as it falls; at its end the tail thins to a string that necks
+  so fat slugs and thin pinches travel down it; a ragged leading blob; a wobbling cross-section (`sprGProf`, 2-, 3- and 5-lobe noise whose
+  phase runs along it, so it twists as it falls; hardest at the lips, so it never leaves them as a clean cone; 14-sided tubes; detailed only),
+  ragged along its length; widening as it falls; at its end the tail thins to a string that necks
   into 2-4 beads (a Plateau break) that run on down, then a dribble off the lips. Drawn as connected segments: where it pinches off there
   is a gap. *Unevenness*: each real gush its own volume (x0.8-1.25) and length (x0.88-1.18), hashed from the schedule; some sputter first
   (`SPR_SPURT`: 2-3 weak spurts in the last 0.36 s that fall short off the lips, the lips flicking open for each, a small squirt sound;
