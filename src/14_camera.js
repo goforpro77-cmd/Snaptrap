@@ -141,7 +141,11 @@ const TUBE_REACH = new Map([["Down the gullet (trailing her)", 1.28], ["Stuck in
   ["The folds: deeper", 1.02], ["It lets up (her face)", 1.16], ["The slam (behind her)", 1.14], ["The choke (her face)", 1.08], ["Dragged on", 1.01], ["Dragged away (held)", 1.01],
   ["The last squeeze", 0.95], ["The last squeeze (her face)", 1.22], ["Her face: the second mouth", 1.11], ["It pulls her down (her face)", 1.19]]);
 let _tubeR = 0;
-const withReach = (L) => L.map((s) => (TUBE_REACH.has(s[0]) ? [s[0], s[1], ((f, r) => () => { _tubeR = r; try { return f(); } finally { _tubeR = 0; } })(s[2], TUBE_REACH.get(s[0])), ...s.slice(3)] : s));
+/* gul18 r2: under the wrack ring her arms go overhead and reach further up the tube (Forced through: 1.11 m, not 0.85): the lens sat 0.2 m past her
+   hands and they filled the frame (cam_lens fill 0.11, 32.2-32.7). Wrack only, this shot only: reach 1.24, so her hands stay > 0.5 m off the lens */
+const TUBE_REACH_WR = new Map([["Forced through (her face)", 1.24]]);
+const tubeReachOf = (nm) => (GUL_WRACK && TUBE_REACH_WR.has(nm) ? TUBE_REACH_WR.get(nm) : TUBE_REACH.get(nm));
+const withReach = (L) => L.map((s) => (TUBE_REACH.has(s[0]) ? [s[0], s[1], ((f, r) => () => { _tubeR = r; try { return f(); } finally { _tubeR = 0; } })(s[2], tubeReachOf(s[0])), ...s.slice(3)] : s));
 /* how far up the tube (metres, from her hips' station) any part of her reaches: her proxy's capsules projected on the tube's axis there */
 function tubeReach(s) {
   if (BP.t === null || !char.visible) return 0.9;

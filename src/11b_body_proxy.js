@@ -289,7 +289,7 @@ function gutDepth(x, y, z, tt) {
   }
   GD.n.set(nx, ny, nz); return best;
 }
-const _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _ho = new V(), _hp0 = new V(), _hn0 = new V(), _hv0 = new V(), _hv1 = new V();
+const _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _ho = new V(), _hp0 = new V(), _hn0 = new V(), _hn1 = new V(), _hv0 = new V(), _hv1 = new V();
 /* swing bone (about its own origin) so the proxy capsule ends ids come inside by at least their radius + IN */
 function swingIn(bone, ids, tt, maxA, yMax = 1e9) {
   for (let it = 0; it < 3; it++) {
@@ -332,12 +332,19 @@ function herContain(tt) {
   if (escapeAt !== null || tt < T_IN - 0.3 || tt > T_BLACK + 0.2 || !char.visible) return;
   char.updateMatrixWorld(true);
   const ci = (...names) => names.map((nm) => BP.part.indexOf(nm));
+  // (gul18 r2, wrack only, the gullet only: the push's direction blends toward the depth^2-weighted mean of every penetrating point's normal, so
+  //  it no longer flips when the deepest point changes (her trunk jumped 50+ mm in a frame); in 1 - sm(T_CARDIA, T_SPHINCTER - 0.8) out before
+  //  the stomach, so bold, classic and the stomach's shots run the old push unchanged)
+  const wS = GUL_WRACK ? sm(T_IN - 0.3, T_IN + 0.2, tt) * (1 - sm(T_CARDIA, T_SPHINCTER - 0.8, tt)) : 0;
   for (let it = 0; it < 3; it++) {                                        // her trunk and head: shift all of her back in (the squeeze can't move her bones)
-    updateBodyProxy(); let worst = 0;
+    updateBodyProxy(); let worst = 0, ws = 0;
+    if (wS > 0) _hn1.set(0, 0, 0);
     for (const i of ci("hipsL", "hipsR", "chestL", "chestR", "neck", "head", "muzzle")) for (const E of [BP.a, BP.b]) {
-      const d = gutDepth(E[i * 3], E[i * 3 + 1], E[i * 3 + 2], tt) - BP.r[i] - 0.012; if (d < worst) { worst = d; _hn0.copy(GD.n); } }
+      const d = gutDepth(E[i * 3], E[i * 3 + 1], E[i * 3 + 2], tt) - BP.r[i] - 0.012; if (d < worst) { worst = d; _hn0.copy(GD.n); }
+      if (wS > 0 && d < 0) { _hn1.addScaledVector(GD.n, d * d); ws += d * d; } }
     if (worst >= 0) break;
-    char.position.addScaledVector(_hn0, 0.004 - worst); char.updateMatrixWorld(true);
+    if (wS > 0 && ws > 0) { _hn1.multiplyScalar(1 / ws); _hn0.multiplyScalar(1 - wS).addScaledVector(_hn1, wS); const l = _hn0.length(); if (l > 1e-9) _hn0.multiplyScalar(1 / l); }
+    char.position.addScaledVector(_hn0, -worst + 0.004 * (1 - wS + wS * sm(0, 0.004, -worst))); char.updateMatrixWorld(true);
   }
   for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { swingIn(A.sh, ci("upperArm" + s, "foreArm" + s, "hand" + s), tt, 1.2); swingIn(A.el, ci("hand" + s, "thumb" + s), tt, 1.2); }
   for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { swingIn(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0); swingIn(L.kn, ci("shin" + s, "foot" + s), tt, KN_SWING(tt)); swingIn(L.ft, ci("foot" + s), tt, 0.8); }
