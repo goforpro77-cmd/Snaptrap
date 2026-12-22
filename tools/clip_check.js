@@ -25,6 +25,7 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--quiet') opt.quiet = true; e
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
   if (process.env.SNAPTRAP_BOLDSTO) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-bold-sto', m); } catch (e) {} }, process.env.SNAPTRAP_BOLDSTO);   // (env SNAPTRAP_BOLDSTO=bold|classic: round 16, 12c / 12d2)
   if (process.env.SNAPTRAP_GUTCUT) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-gutcut', m); } catch (e) {} }, process.env.SNAPTRAP_GUTCUT);   // (env SNAPTRAP_GUTCUT=tight|classic|longtake|handheld: round 15, 14_camera)
+  if (process.env.SNAPTRAP_LS) await p.addInitScript((kv) => { try { for (const s of kv.split(',')) { const i = s.indexOf('='); localStorage.setItem(s.slice(0, i), s.slice(i + 1)); } } catch (e) {} }, process.env.SNAPTRAP_LS);   // (env SNAPTRAP_LS=key=value,...: any toggles)
   if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
   if (opt.stopace) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-stopace', m); } catch (e) {} }, opt.stopace);   // (--stopace slow|classic: round 10)
   if (opt.stowave) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-stowave', m); } catch (e) {} }, opt.stowave);   // (--stowave waves|classic: round 13)
@@ -313,6 +314,9 @@ const MEASURE_SRC = `(() => {
           const ring = W.ring[k];
           if (ring <= 1 || ring >= GUL.SEG - 1) { const e = ring <= 1 ? 0 : curve.length - 1, e2 = ring <= 1 ? 1 : curve.length - 2, c = curve[e], c2 = curve[e2];
             const tx = c.x - c2.x, ty = c.y - c2.y, tz = c.z - c2.z; if ((x - c.x) * tx + (y - c.y) * ty + (z - c.z) * tz > -0.01) return; }
+          // (round 18, sph18: deep in the stomach (within 0.6 m of its centre) she is not in the tube: under slam she hangs under the cardia's
+          //  mouth before T_FALL, below its end plane (the tube arrives nearly level), and her knees read as 0.1-0.17 m "outside" the gullet)
+          const SC = window.__st.dbg.STO; if (Math.hypot(x - SC.x, y - SC.y, z - SC.z) < 0.6) return;
         }
         if (W.name === 'funnel' && y < -3.5) return;                 // its open bottom rim: the gullet's business
         if (W.name === 'funnel' && y > -0.02 && Math.hypot(x - G.pitGroup.position.x, z - G.pitGroup.position.z) > 1.55) return;   // on the lip / the ground past the rim (her hands gripping it): clip_all's pitEdge, not the wall below (they read as 0.1-0.3 m "outside")

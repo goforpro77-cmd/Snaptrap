@@ -63,6 +63,7 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--win') wins.push(a[++i].spli
   const sheet = (out, files, labels, cols) => execFileSync('python3', ['-c', `import sys,json\nfrom PIL import Image, ImageDraw\nf=json.loads(sys.argv[2]);L=json.loads(sys.argv[3]);c=int(sys.argv[4]);ims=[Image.open(x).convert('RGB') for x in f];w,h=ims[0].size;r=(len(ims)+c-1)//c\ns=Image.new('RGB',(w*c,h*r))\nfor i,m in enumerate(ims):\n  d=ImageDraw.Draw(m);d.rectangle([0,0,96,12],fill=(0,0,0));d.text((3,1),L[i],fill=(255,255,120));s.paste(m,((i%c)*w,(i//c)*h))\ns.save(sys.argv[1])\nimport os\nfor x in f: os.remove(x)`, out, JSON.stringify(files), JSON.stringify(labels), String(cols)]);
   const dt = 1 / 60, every = +opt.every;
   if (opt.live) await p.evaluate((m) => { const D = window.__st.dbg; D.xrSet(m); D.XR.on0 = -1e9; }, opt.live);   // (--live flash|section: round 14, the viewer's own live X-ray on every frame)
+  let FRN = 0;
   for (const cam of opt.cams.split(',')) for (const [t0, t1] of wins) {
     if (cam === 'follow') { await p.evaluate(`window.__st.setT(${t0 - 0.6}); window.__st.follow(true);`); }
     else { await p.evaluate(`window.__st.follow(false); window.__st.cine();`); }
@@ -75,7 +76,7 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--win') wins.push(a[++i].spli
       const t = t0 + i * dt;
       await p.evaluate(([t, cam, az, dist]) => { window.__st.stepTo(t); if (cam === 'side') window.__ms.bare(az, dist); else if (cam === 'xsec') window.__ms.xsec(0.12); }, [t, cam, +opt.az, +opt.dist]);
       if (i % every) continue;
-      const f = path.join(opt.out, `_${opt.prefix}_${cam}_f${i}.png`); await p.screenshot({ path: f, timeout: 120000 }); files.push(f); labels.push(`${cam[0]} ${t.toFixed(3)}`);
+      const f = path.join(opt.out, `_${opt.prefix}_${cam}_f${i}.png`); await p.screenshot({ path: f, timeout: 120000 }); files.push(f); if (opt.frames) { fs.mkdirSync(opt.frames, { recursive: true }); fs.copyFileSync(f, path.join(opt.frames, `${String(FRN++).padStart(5, '0')}.png`)); } labels.push(`${cam[0]} ${t.toFixed(3)}`);   // (--frames DIR: every shot frame kept in order, for a clip: ffmpeg -framerate 30 -i DIR/%05d.png)
     }
     const out = path.join(opt.out, `${opt.prefix}_${cam}_${t0}-${t1}.png`); sheet(out, files, labels, +opt.cols); console.log(out);
   }

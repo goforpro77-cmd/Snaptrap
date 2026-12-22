@@ -2221,7 +2221,7 @@ shots and extend stuff."
   on the far side, up at the ring: the ring, her legs and hips under it). The two wides are NO_HOLD; the floor wide and "From below: the
   bulbs" do not let an X-ray shot start early into them (SW_NOPRE). No existing shot replaced. `cutLocked` reads a shot after T_EXIT at
   s[1] - EXIT_X, so the QA-locked 48.9-51.0 / 51.2 / 53.9 shots keep their lock on the shifted timeline.
-- THE CARDIA'S FIRST SLAM (46.72-46.95): SPS.rise 0.05 -> 0.09 s (the close over ~5 frames, still accelerating into the blow).
+- THE CARDIA'S FIRST SLAM (46.72-46.95): `SPS.riseCar` 0.09 s for the cardia (`spsRise`; the throat keeps SPS.rise 0.05): the close over ~5 frames, still accelerating into the blow.
 - SHARED FIX (every grip): `stoNeckUnfold` (12a, after the stomach's flesh, while she is at the cardia): the neck's columns under the tube
   folded back up to ~150 deg where they land on the dome (cols 15-21 of 65, rows 5-7, 49-50 s): eased toward their neighbours' midpoint
   (STO_UNF: past 40 deg, 6 passes), then out of her. Now <= ~57 deg. (The flat look of the neck from the locked "From below" lens is the

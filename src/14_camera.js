@@ -268,14 +268,15 @@ function storyList(t, P) {
   // round 18 (sph18, "Grip: slam"): the exit's inserted time (EXIT_X, 10_pose spsExitU) gets its own shots; every shot before and after is
   // kept. Her face up the tube as she hauls herself back (the hope); then wide and low from the chamber's floor, the whole mouth in the
   // dome with her legs and hips hanging out of it (the mouth is the subject, she its prey); her face again as she slides; the wide to the drop
-  if (EXIT_X > 0) { const wl = gutSafe(STO.clone().addScaledVector(away, -1.05).add(up(-0.38)), t), wide = () => [wl.clone(), STO_TOP.clone().add(up(-0.3))];   // (from across the stomach's floor: the ring, her legs and hips under it)
+  if (EXIT_X > 0) { const wl = gutSafe(STO.clone().addScaledVector(away, -1.05).add(up(-0.38)), t), wide = () => [wl.clone(), STO_TOP.clone().add(up(-0.3))];
+    const ws = gutSafe(STO.clone().addScaledVector(side, 1.0).addScaledVector(away, -0.25).add(up(-0.05)), t), wideS = () => [ws.clone(), cardiaRing.position.clone().add(up(-0.45))];   // (the slide: from the side at her height, the ring above her, her body in profile; not up between her legs)   // (from across the stomach's floor: the ring, her legs and hips under it)
     // her face: X-ray, 0.7 m out along her face's own line, a cone cut through the wall to it; without
     // the X-ray, up the tube on her
     const hd = headW(), hf = new V(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(new THREE.Quaternion())), fl = hd.clone().addScaledVector(hf, 0.7).add(up(0.06));
     const exFace = xr ? () => [fl.clone(), hd.clone().add(up(-0.03))] : () => { const sh = tubeShot(t, 1.05, 0.26, 0.06, 0.85, true); sh[1].lerp(headW(), 0.65); return sh; };
-    const exX = xr ? () => ({ mode: 1, a: fl, b: hd, r0: 0.1, r1: 0.4, open: 1, w: 0.07 }) : undefined;
+    const fa = hd.clone().addScaledVector(hf, 1.0).add(up(0.08)), exX = xr ? () => ({ mode: 1, a: fa, b: hd, r0: 0.16, r1: 0.4, open: 1, w: 0.07 }) : undefined;   // (the cut starts 0.3 m behind the lens: the wall round it is cut too)
     out.push(["She might get out (her face)", T_EXIT + 0.02, exFace, 0, exX], ["The second mouth, from the floor (wide)", T_EXIT + 0.85, wide, 0],
-      ["Sliding out (her face)", T_SLIDE + 0.45, exFace, 0, exX], ["It lets her go (wide)", T_SLIDE + 1.15, wide, 0]); }
+      ["Sliding out (her face)", T_SLIDE + 0.45, exFace, 0, exX], ["It lets her go (wide)", T_SLIDE + 1.15, wideS, 0]); }
   if (STOWAVE) swShots(t, P, out, xr, face, drop);                        // round 13: the rolling stomach's three shots
   if (GULWAVE && xr) gwShots(t, P, out);                                  // round 14: the rolling gullet in section
   out.sort((a, b) => a[1] - b[1]);

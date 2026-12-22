@@ -411,7 +411,7 @@ const chewDrag = (r, t) => { const e = chewEnv(r, t); return e <= 0 ? 0 : e * cl
    spsSq(r, t)   her squash at the ring (12a6's uniform map), peaking at the grip
    spsAdv(M, i, t, creep)  her advance in clench i, 0..1: dragged on by the blow (fastest ~0.15 s after it, then sticking); creep: a slow
                   slip under it as well (the cardia's first two, onto her feet) */
-const SPS = { rise: 0.09, hold: 0.03, rel: 0.4, tau: 0.35, qa: 0.12, qf: 4, qd: 0.14, hit: 0.12, wf: 3.2, wd: 0.16, sq: 0.7, sqw: 0.05, drag: 0.9 };
+const SPS = { rise: 0.05, riseCar: 0.09, hold: 0.03, rel: 0.4, tau: 0.35, qa: 0.12, qf: 4, qd: 0.14, hit: 0.12, wf: 3.2, wd: 0.16, sq: 0.7, sqw: 0.05, drag: 0.9 };
 /* THE EXIT (slam only: EXIT_X, 01_core, inserted at the old drop T_EXIT). Wedged at the waist, her legs and hips hanging into the stomach:
    two more clenches (T_EXIT - 0.2, T_EXIT + 0.5); between them the ring lets up and she hauls herself back up the tube EXIT_HOPE m (she
    might get out), then the next slam drags her down EXIT_DRAG m further. From T_SLIDE the ring relaxes slowly (spsRelax) and she slides out
@@ -445,12 +445,13 @@ function spsSlide(P, t) { if (!SPH_SLAM || t <= T_SLIDE || t >= T_FALL) return;
   const dir = _slv.copy(cardiaRing.position).addScaledVector(SPH_AX.car, CAR_PIV).sub(P.hip).normalize().lerp(_slv2.set(0, 1, 0), sm(0.45 * CAR_BODY, CAR_BODY, F.hip.y - P.hip.y)).normalize();
   _slq.setFromUnitVectors(F.d0, dir).multiply(F.q).multiply(_slq2.setFromAxisAngle(_slv2.set(0, 1, 0), -F.twist)); _sle.setFromQuaternion(_slq, "YXZ");
   const yw = P.yaw; P.pitch = _sle.x; P.yaw = yw + wrapA(_sle.y - yw); P.roll = _sle.z; P.twist = F.twist; }
-function spsI(r, t) { const M = spsMk(r), n = spsN(r); let i = -1; while (i + 1 < n && t >= M[i + 1] - SPS.rise) i++; return i; }
+const spsRise = (r) => r === "car" ? SPS.riseCar : SPS.rise;   // (sph18: the cardia's close over ~5 frames, 46.72 jittered on 3; the throat's as in round 18)
+function spsI(r, t) { const M = spsMk(r), n = spsN(r), R = spsRise(r); let i = -1; while (i + 1 < n && t >= M[i + 1] - R) i++; return i; }
 const spsBase = (s) => 1 - SPS.rel * (1 - Math.exp(-Math.max(0, s - SPS.hold) / SPS.tau));
 const spsQ = (s) => s <= 0 ? 0 : (1 - Math.exp(-s / 0.035)) * Math.exp(-s / SPS.qd) * Math.sin(2 * Math.PI * SPS.qf * s);   // (eased in: no step in its speed the frame after the blow)
 const spsW = (s) => s <= 0 ? 0 : Math.exp(-s / SPS.wd) * Math.sin(2 * Math.PI * SPS.wf * s);
 function spsL0(r, t) { const i = spsI(r, t); if (i < 0) return 0; const M = spsMk(r), s = t - M[i];
-  if (s < 0) { const u = (s + SPS.rise) / SPS.rise, sp = i > 0 ? M[i] - SPS.rise - M[i - 1] : 0, Lp = i > 0 ? spsBase(sp) - SPS.qa * spsQ(sp) : 0; return (Lp + (1 - Lp) * u * u) * spsRelax(r, t); }
+  if (s < 0) { const R = spsRise(r), u = (s + R) / R, sp = i > 0 ? M[i] - R - M[i - 1] : 0, Lp = i > 0 ? spsBase(sp) - SPS.qa * spsQ(sp) : 0; return (Lp + (1 - Lp) * u * u) * spsRelax(r, t); }
   return (spsBase(s) - SPS.qa * spsQ(s)) * spsRelax(r, t); }
 // (the s since the last blow, for the tails: in a clench's rise, the previous one's)
 function spsS(r, t) { const i = spsI(r, t); if (i < 0) return -1; const M = spsMk(r), s = t - M[i]; return s >= 0 ? s : i > 0 ? t - M[i - 1] : -1; }
