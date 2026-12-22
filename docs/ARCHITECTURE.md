@@ -2435,3 +2435,9 @@ Cardia shut 46.23-51.1: 1.7 / 2.0 / 2.7 (worst 26.3, her whipping tail tip) mm, 
 * The throat no longer opens off her to let her go (psRel 0 for "thr" under slam). That release was the "ton of loose space" in the one shot that sees the throat rim (24.83-25.10, from below). It stays on her round her head, arms and hands as she is dragged through, and shuts behind her (25.2). Her legs are pressed together while she is in it (spsCompact). Her arms stay pressed in only while the ring holds her: held on longer, the rim stood further off her hands (measured).
 * Tried and dropped: closing her outline per ray (it stood the rim off her convex edges: p50 6.5 mm), and depth for rays that miss her (no change).
 * clip_check ps1: tentacle B 4.2 mm through the stomach wall for one step at 72.55 (it was 0.2 mm). This depends on the whole run's history, like the braids. Not chased.
+
+#### sph18f: the 51.65 braid kept inside the gullet
+
+Under slam, in continuous play (full clip_check, detailed), a braid swung 12.9 mm through the gullet wall at 51.65, in "The ring on her waist (section)". Braids were kept only inside her proxy's shell, and the shell is not the wall. `braidWall` (11a, slam only) now keeps each braid point inside the gullet wall as the simulation has it this frame, using the ring nearest her head (BRD.gi) ±8 and 12d gulPastWall's ring-and-bearing rule. It moves only a point that would otherwise be through the wall, so no other braid changes. Her flail is not damped.
+
+Full clip_check: detailed and ps1 are both clean except the known 55.2 false positive. The ps1 tentacle step at 72.55 is gone too (3.6 mm clear). "new" stills are pixel-identical, and so are slam's seeked stills: a seek resets the braids.
