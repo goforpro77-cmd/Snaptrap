@@ -275,7 +275,7 @@ const SPH_SLAM_SQ = SPH_SLAM && (() => { try { return localStorage.getItem("snap
    clench). Its clearance PS_MG 6 -> 1.5 mm and the grip's gap PS_GAP 30 -> 4 mm (it eases between the slams by its squash on her, not by
    standing off her), the band into her concavities PS_CONC 0.35 -> 0.9 (round each leg, under an arm, not bridging), a soft max half as
    soft, and the drawstring's pleats lie flat where the rim is on her (their radial swell 16 -> 4 mm; the y wobble and the dark valleys stay) */
-const PS_SL = { gap: 0.004, mg: 0.0015, soft: 0.004, ar: 0.004, conc: 1.0, nit: 1, dsm: 0.004 };   // (dsm: the let-out's soft max over the rows, 12 -> 4 mm and normalised by the rows counted: with every row of
+const PS_SL = { gap: 0.004, mg: 0.0015, soft: 0.004, ar: 0.004, conc: 1.0, nit: 1, dsm: 0.004, hol: 0.04, hug: 1 };   // (dsm: the let-out's soft max over the rows, 12 -> 4 mm and normalised by the rows counted: with every row of
    //  the column on her, as a good wrap has, the soft max of v40.7 stood the whole rim 10-30 mm off her; a row it leaves short is laid on her by the row's own soft max)   // (nit: the anti-notch pass once, not 4 times: four refilled every hollow the band had just gone into)
 const PS_NA = LOOK.ps1 ? 72 : 160, PS_NR = LOOK.ps1 ? 19 : 31, PS_PLEAT = 14, PS_BA = LOOK.ps1 ? 96 : 144, PS_BY = LOOK.ps1 ? 13 : 25,
   PS_GAP = SPH_SLAM ? PS_SL.gap : 0.03, PS_PEEL = 0.45, PS_PAZ = 0.6, PS_MG = SPH_SLAM ? PS_SL.mg : 0.006, PS_SOFT = SPH_SLAM ? PS_SL.soft : 0.008, PS_AY = 0.016, PS_AR = SPH_SLAM ? PS_SL.ar : 0.016, PS_TW = 0.22, PS_FIL = 3, PS_LET = 0.8, PS_SNUG = 0.6, PS_CONC = SPH_SLAM ? PS_SL.conc : 0.35, PS_CMAX = 0.5, PS_OPEN = 0.6, PS_CSN = LOOK.ps1 ? 8 : 14, PS_HV = 0.1, PS_DSM = 0.012, PS_BSL = 0.3, PS_WMAX = 1.35, PS_PF0 = 0.03, PS_PF1 = 0.24, PS_LENS = 0.2, PS_END = 0.85, PS_PEEL_S = 0.05, PS_QY = 0.018, PS_QR = 0.012;   // (sph18 slam: it shuts round her nearly at once; the quiver: the muscle mass shudders along the tube / in and out)
@@ -329,7 +329,10 @@ function psRadii(P, j, cx, cz) {
       const s = (p[0] * ez - p[1] * ex) / den, u = (p[0] * dz - p[1] * dx) / den; if (s > 0 && u >= -1e-9 && u <= 1 + 1e-9 && s > best) best = s; }
     // her own outline on this bearing (the far side of the farthest disc the ray crosses): the band goes PS_CONC of the way from the hull
     // into her concavities (between her legs, under an arm), so it gathers round each leg instead of bridging the gap
-    let rc = 0; for (let d = 0; d < nd; d++) { const ex = DS[d * 3] - cx, ez = DS[d * 3 + 1] - cz, rr = DS[d * 3 + 2], pr = ex * dx + ez * dz, pp = ex * dz - ez * dx; if (pr <= 0 || Math.abs(pp) >= rr) continue; const e = pr + Math.sqrt(rr * rr - pp * pp); if (e > rc) rc = e; }
+    let rc = 0, ca = 1e9, cp = 0; for (let d = 0; d < nd; d++) { const ex = DS[d * 3] - cx, ez = DS[d * 3 + 1] - cz, rr = DS[d * 3 + 2], pr = ex * dx + ez * dz, pp = ex * dz - ez * dx; if (pr <= 0) continue; if (Math.abs(pp) >= rr) { const g = Math.abs(pp) - rr; if (g < ca) { ca = g; cp = pr; } continue; } const e = pr + Math.sqrt(rr * rr - pp * pp); if (e > rc) rc = e; }
+    // (sph18e, slam: a ray through a hollow of hers (beside an arm, between her legs) that misses every disc takes the depth of its closest
+    //  approach to her, when that is within PS_SL.hol: the rim goes down into the hollow instead of bridging it; the guard keeps it out of her)
+    if (SPH_SLAM && rc === 0 && ca < PS_SL.hol) rc = cp;
     B[o + b] = best > 0 ? Math.max(rc, best - PS_CONC * (best - rc)) : 0; }
   // no cliff at the hull's edge: where the centre is outside her (she is off to one side), a bearing that just misses her hull read 0
   // (the lip shut to the design pucker) and the next one the far side of her (the lip wrapped out round her): as she swayed the lip
@@ -350,7 +353,8 @@ function psBandAt(P, az, y) { if (!P.has) return 0; const BY = PS_BY, BA = PS_BA
    on the clock, so it never rides her fast-moving body out (round 17b: the rim tracking her yank out of the throat read as shards and a
    starburst at 25.07-25.20 and as jitter, acc p99 1618 / 3611 m/s2). The throat: the bold gulp drags her out of its hold over
    T_SQUEEZE - 0.6 .. - 0.25 (she is clear by T_SQUEEZE - 0.18: the rim shuts behind her feet in the last frames before the cut into the gullet); the cardia drops her at T_FALL (clear by T_FALL + 0.32) */
-function psRel(k, t) { return k === "thr" ? sm(T_SQUEEZE - 0.66, T_SQUEEZE - 0.46, t) * (1 - sm(T_SQUEEZE - 0.26, T_SQUEEZE - 0.13, t))
+function psRel(k, t) { if (SPH_SLAM && k === "thr") return 0;   // (sph18e, slam: the throat does not open off her to let her go: it stays on her, hugging her, as she is dragged through, and shuts behind her feet; the user: "it should always completely hug her body")
+  return k === "thr" ? sm(T_SQUEEZE - 0.66, T_SQUEEZE - 0.46, t) * (1 - sm(T_SQUEEZE - 0.26, T_SQUEEZE - 0.13, t))
   : sm(T_FALL - 0.3, T_FALL - 0.1, t) * (1 - sm(T_FALL + 0.32, T_FALL + 0.65, t)); }
 /* the grip at t, 0..1 (pure): the ring has her (chewEnv), harder on each bite */
 function psGrip(k, t) { if (escapeAt !== null) return 0;
@@ -430,7 +434,8 @@ function psUpdate(S, C, near, lensNear, open) {
       for (let q = 1; q < NR - 1; q++) { if (BQ[q] > 0) continue; const v = clamp((Y[q] - P.by[0]) / ((P.by[PS_BY - 1] - P.by[0]) || 1e-6), 0, 1) * (PS_BY - 1); let best = 0, bd = 1e9;
         for (let j = 0; j < PS_BY; j++) if (BJ[j] > 0 && Math.abs(j - v) < bd) { bd = Math.abs(j - v); best = BJ[j]; }
         if (best > 0) R[q] = Math.max(R[q], Math.min(lerp(best + PS_MG + gp, PS_END * best, sm(1, 2.5, bd)), RWk[q])); }   // (a max over every band row, tapered, held the cardia's lip steadier at 44.4 but held the throat open too long at the exit: acc 820 vs 580)   // (handed over from her band without a step: the floor starts where the band fit left off and tapers to PS_END over 1.5 rows; a flat PS_END floor stepped 3-4 cm in a frame as her end crossed a row, 47.70)
-      for (let q = 1; q < NR - 1; q++) { let r = R[q] + d * W[q]; const b = BQ[q]; if (b > 0) { r = psSmax(r, b + PS_MG + gp); R[q] = Math.min(r, Math.max(RWk[q], Math.min(b + PS_MG, wmx * RWk[q]))); } else R[q] = Math.min(r, RWk[q]); }   // (where she presses the tube's wall out past its own radius, the rim stays on her, not inside her)
+      const hug = SPH_SLAM ? PS_SL.hug * gripAt(az0) : 0;   // (sph18e: shut, a row that has her to lie on hugs her outline, not the one let-out sized by her widest row: on her chest's dome the rows above it stood 15-20 mm off her)
+      for (let q = 1; q < NR - 1; q++) { const b = BQ[q]; let r = R[q] + d * W[q] * (b > 0 ? 1 - hug : 1); if (b > 0) { r = psSmax(r, b + PS_MG + gp); R[q] = Math.min(r, Math.max(RWk[q], Math.min(b + PS_MG, wmx * RWk[q]))); } else R[q] = Math.min(r, RWk[q]); }   // (where she presses the tube's wall out past its own radius, the rim stays on her, not inside her)
       if (d > 0) for (let it = 0; it < PS_FIL; it++) { let pv = R[0]; for (let q = 1; q < NR - 1; q++) { const m = 0.5 * (pv + R[q + 1]); pv = R[q]; if (m > R[q]) R[q] = Math.min(m, RWk[q]); } } }
     let lip = 1e9;
     if (near) { const bx = BP.box; let Lx = 0, Ly = 0, Lz = 0, Ld = -1e9;   // the last guard: every row checked against her proxy itself and walked out along its bearing until clear (the band is

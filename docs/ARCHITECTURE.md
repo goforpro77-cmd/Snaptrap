@@ -2432,3 +2432,18 @@ The user said the throat and cardia rims don't close on her. Measured per frame 
   On that measure (30 fps, 25.6–42.9): the wall touches her on 76% of the rows across her (v40.9: 52%); vertex hug median 8% under the ring,
   6% along the grip (v40.9: 4% / 0%); her jitter p95 2.7 mm/frame (v40.9 6.0). A round bore still meets her non-round cross-section only at
   her widest (her pinned arms, the tail behind her legs).
+#### sph18e (2): the throat hugs her (the user: "it should always completely hug her body when clenched, there's a ton of loose space")
+
+| throat, slam | gap p50 | gap p95 | frame max (median / worst) |
+|---|---|---|---|
+| shut 23.83-24.73, v40.7 | 25.9 mm | 39.9 mm | 44.0 / 51.5 mm |
+| shut, sph18e | 1.8 mm | 2.8 mm | 7.0 / 9.5 mm |
+| dragged through 24.73-25.2, v40.7 (it opened off her) | 114.9 mm | 172.4 mm | 191 / 233 mm |
+| dragged through, sph18e (it stays on her) | 3.1 mm | 41.0 mm (her hands, last through) | 56 / 104 mm |
+
+Cardia shut 46.23-51.1: 1.7 / 2.0 / 2.7 (worst 26.3, her whipping tail tip) mm, v40.7: 16.4 / 26.5 / 31.2 mm.
+
+* Rows hug her (PS_SL.hug): shut, a row that has her to lie on is laid on her own outline, not on the one let-out the column takes for her widest row. On the dome of her chest the rows above it stood 15-20 mm off her.
+* The throat no longer opens off her to let her go (psRel 0 for "thr" under slam). That release was the "ton of loose space" in the one shot that sees the throat rim (24.83-25.10, from below). It stays on her round her head, arms and hands as she is dragged through, and shuts behind her (25.2). Her legs are pressed together while she is in it (spsCompact). Her arms stay pressed in only while the ring holds her: held on longer, the rim stood further off her hands (measured).
+* Tried and dropped: closing her outline per ray (it stood the rim off her convex edges: p50 6.5 mm), and depth for rays that miss her (no change).
+* clip_check ps1: tentacle B 4.2 mm through the stomach wall for one step at 72.55 (it was 0.2 mm). This depends on the whole run's history, like the braids. Not chased.
