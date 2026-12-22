@@ -503,8 +503,11 @@ function spsPose(P, t, tn) {
    lets her go. Pure in t */
 function spsCompact(P, t) { if (!SPH_SLAM || escapeAt !== null) return;
   const wt = spsEnv("thr", t);
-  if (wt > 0) for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = 0.9 * wt * sm(-1.1, -1.7, a[0]);
+  const wl = Math.max(wt, chewEnv("thr", t) > 0 || (t > T_SQUEEZE - 1.2 && t < T_SQUEEZE) ? sm(T_SQUEEZE - 1.2, T_SQUEEZE - 0.9, t) * (1 - sm(T_SQUEEZE - 0.2, T_SQUEEZE - 0.05, t)) : 0);   // (the throat hugs her legs and feet out through it too: pressed together till she is through)
+  if (wt > 0) for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = 0.9 * wt * sm(-1.1, -1.7, a[0]);   // (held on past the hold, as her hands go through last, the rim stood further off them: measured, 25.1)
     if (w > 0) { P[k] = [lerp(a[0], -2.95, w), lerp(a[1], sg * 0.06, w)]; P[e] = lerp(P[e], -0.06, w); P[c] = (P[c] || 0) * (1 - 0.6 * w); } }
+  if (wl > 0) { const mh = 0.5 * (P.lHip + P.rHip), d = 0.5 * (P.lHip - P.rHip) * (1 - 0.9 * wl); P.lHip = mh + d; P.rHip = mh - d;
+    const mk = 0.5 * (P.lKnee + P.rKnee), dk = 0.5 * (P.lKnee - P.rKnee) * (1 - 0.8 * wl); P.lKnee = mk + dk; P.rKnee = mk - dk; P.tailBase = lerp(P.tailBase, 0.3, 0.9 * wl); }
   const wc = spsEnv("car", t) * (1 - sm(T_FALL - 0.3, T_FALL, t));
   if (wc > 0) { const mh = 0.5 * (P.lHip + P.rHip), d = 0.5 * (P.lHip - P.rHip) * (1 - 0.9 * wc); P.lHip = mh + d; P.rHip = mh - d;
     const mk = 0.5 * (P.lKnee + P.rKnee), dk = 0.5 * (P.lKnee - P.rKnee) * (1 - 0.6 * wc); P.lKnee = mk + dk; P.rKnee = mk - dk;
