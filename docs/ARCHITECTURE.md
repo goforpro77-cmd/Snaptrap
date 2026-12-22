@@ -2420,6 +2420,18 @@ The user said the throat and cardia rims don't close on her. Measured per frame 
 * "new" and classic are pixel-identical (still_ab 0% at 24.3 / 47.4 / 49 / 50.3).
 * The braids are history-dependent: her arms forced in at the throat move where they are 25 s later. Full clip_check detailed: the old braid step at 39.45 is gone, and a new one is at 51.65 (-12.9 mm, one 0.05 s step, in "The ring on her waist (section)"). ps1: clean but for the 55.2 false positive. Not chased; a damping of her flail tried for it moved the ps1 braid through instead (51.65, -3.5 mm).
 
+### Round 18 r5 (gul18): wrack — the grip closes on her all round
+- **Drawn onto the centre line** (10a `gripCentre`, after rootFit/liftFit in `pose`): under the pin her root moves by GRIP_CTR (0.9) of the
+  mean offset of her trunk, head, knees and ankles (fkTrunk / fkLeg from P) from the gullet's centre line (gulletCurve as a 2 cm polyline,
+  searched within GRIP_WIN of herM), eased with gulPinOn: pure in t, no pops (her root's peak acceleration over 24.6–26.4 and 45.4–47.0 is
+  unchanged from v40.9: 65.4 / 88.4 m/s², both the film's own moves).
+- **The head floor stays on her head** (12a6 gsqFitBuild): only head, muzzle and ears mark the floor's bins (the hair down her back spread it
+  onto her shoulders), padded GSQ_HPAD 3 cm (was 12) and GSQ_HSPILL a quarter onto the next bin (was half).
+- **No air gap**: under wrack the round row lies on her padded outline (WR_GAPW 0; it was 8 mm on top of the wall's own margin).
+- wrack_check's hug and contact now measure to her drawn surface (proxy + 11b's wall pad BP.wp: the tail's fur 4 cm, ears, boots, chest strap).
+  On that measure (30 fps, 25.6–42.9): the wall touches her on 76% of the rows across her (v40.9: 52%); vertex hug median 8% under the ring,
+  6% along the grip (v40.9: 4% / 0%); her jitter p95 2.7 mm/frame (v40.9 6.0). A round bore still meets her non-round cross-section only at
+  her widest (her pinned arms, the tail behind her legs).
 #### sph18e (2): the throat hugs her (the user: "it should always completely hug her body when clenched, there's a ton of loose space")
 
 | throat, slam | gap p50 | gap p95 | frame max (median / worst) |

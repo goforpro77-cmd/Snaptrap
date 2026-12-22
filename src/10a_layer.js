@@ -421,8 +421,30 @@ function poseNoRoot(t) {
   feetLayer(P, t); uncrossFeet(P); handLayer(P, t); lifeLayer(P, t); lookLayer(P, t); funnelFit(P, t); armFit(P, t);
   return P;
 }
+/* round 18 r5 ("gul18", GUL_WRACK): under the grip she is drawn in onto the tube's centre line, so the round bore closes on her all round, not
+   on one side: her root moves by the mean of how far her trunk, head and knees stand off the centre line (each across the tube where it is,
+   fkTrunk / fkLeg from P), GRIP_CTR of it, eased in and out with the pin (10_pose gulPinOn). A pure function of P and t: no pops.
+   The centre line: gulletCurve as a 2 cm polyline (once), searched within GRIP_WIN m of her. */
+const GRIP_CTR = 0.9, GRIP_WIN = 1.7, GRIP_DS = 0.02; let _gcPL = null;
+function gripAxisOff(x, y, z, m0, out) {   // out = the point's offset from the centre line, across it
+  if (!_gcPL) { const n = Math.ceil(GUL_LEN / GRIP_DS); _gcPL = new Float64Array((n + 1) * 3); for (let i = 0; i <= n; i++) { const p = gulletCurve.getPointAt(i / n); _gcPL[i * 3] = p.x; _gcPL[i * 3 + 1] = p.y; _gcPL[i * 3 + 2] = p.z; } }
+  const PL = _gcPL, N = PL.length / 3 - 1, i0 = Math.max(0, Math.floor((m0 - GRIP_WIN) / GUL_LEN * N)), i1 = Math.min(N - 1, Math.ceil((m0 + GRIP_WIN) / GUL_LEN * N)); let bd = 1e9;
+  for (let i = i0; i <= i1; i++) { const ax = PL[i * 3], ay = PL[i * 3 + 1], az = PL[i * 3 + 2], dx = PL[i * 3 + 3] - ax, dy = PL[i * 3 + 4] - ay, dz = PL[i * 3 + 5] - az, l2 = dx * dx + dy * dy + dz * dz;
+    const h = clamp(((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / l2, 0, 1), ox = x - ax - h * dx, oy = y - ay - h * dy, oz = z - az - h * dz, d = ox * ox + oy * oy + oz * oz;
+    if (d < bd) { bd = d; out.set(ox, oy, oz); } }
+  return out;
+}
+const _gcO = new V(), _gcS = new V();
+function gripCentre(P, t) {
+  const w = GUL_WRACK ? GRIP_CTR * gulPinOn(t) : 0; if (w <= 0) return;
+  const T = fkTrunk(P), m0 = herM(t); _gcS.set(0, 0, 0); let n = 0;
+  const add = (x, y, z) => { gripAxisOff(x, y, z, m0, _gcO); _gcS.add(_gcO); n++; };
+  for (const k of [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11]) add(T[k][0], T[k][1], T[k][2]);
+  for (const i of [0, 1]) { const L = fkLeg(P, i); add(L.knee.x, L.knee.y, L.knee.z); add(L.ankle.x, L.ankle.y, L.ankle.z); }
+  P.hip = P.hip.clone().addScaledVector(_gcS, -w / n);
+}
 function pose(t) {
-  const P = poseNoRoot(t); rootFit(P, t); liftFit(P, t);
+  const P = poseNoRoot(t); rootFit(P, t); liftFit(P, t); gripCentre(P, t);
   const r = Math.hypot(P.hip.x - PIT.x, P.hip.z - PIT.z); P.ground = r > RIM + 0.2 && P.hip.y > 0;
   return P;
 }
