@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spewer concepts</title>
+<style>
+  :root { --bg: #121013; --fg: #e8e2da; --dim: #9a928a; --line: #34303a; --acc: #b58a4a; --btn: #221e25; --btnOn: #4a3a2a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  #cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #bar { position: fixed; left: 0; right: 0; top: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 8px 12px; background: linear-gradient(#121013ee, #12101300); z-index: 2; }
+  #bar h1 { font-size: 15px; margin: 0 8px 0 0; font-weight: 600; letter-spacing: .02em; }
+  .grp { display: flex; gap: 2px; background: var(--line); border-radius: 7px; padding: 2px; }
+  button { font: inherit; color: var(--fg); background: var(--btn); border: 0; border-radius: 5px; padding: 5px 10px; cursor: pointer; min-height: 30px; }
+  button.on { background: var(--btnOn); color: #fff; }
+  button:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+  #scrub { width: 160px; accent-color: var(--acc); }
+  #phase { min-width: 120px; color: var(--acc); font-variant-numeric: tabular-nums; }
+  #notes { position: fixed; right: 12px; bottom: 12px; width: min(420px, calc(100% - 24px)); max-height: 46vh; overflow: auto; background: #18151bf0; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; z-index: 2; }
+  #notes h2 { font-size: 15px; margin: 0 0 6px; }
+  #notes h3 { font-size: 12px; margin: 10px 0 2px; color: var(--acc); text-transform: uppercase; letter-spacing: .06em; }
+  #notes p, #notes li { margin: 0 0 4px; color: #d6cfc6; }
+  #notes ul { margin: 0; padding-left: 18px; }
+  #notes.hide { display: none; }
+  #stats { position: fixed; left: 12px; bottom: 12px; color: var(--dim); font: 12px ui-monospace, monospace; z-index: 2; }
+  #hint { color: var(--dim); font-size: 12px; }
+  @media (max-width: 700px) { #scrub { width: 110px; } #hint { display: none; } #notes { max-height: 38vh; } }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="bar">
+  <h1>Spewer heads</h1>
+  <div class="grp" id="designs" role="group" aria-label="Head design"></div>
+  <div class="grp" role="group" aria-label="Lighting"><button id="litS" class="on">Stomach-lit</button><button id="litL">Lit</button></div>
+  <div class="grp"><button id="play" aria-label="Play or pause">Pause</button><button id="spd">1×</button></div>
+  <input id="scrub" type="range" min="0" max="6" step="0.01" value="0" aria-label="Cycle time">
+  <span id="phase"></span>
+  <button id="noteBtn">Notes</button>
+  <span id="hint">drag: orbit · wheel / pinch: zoom · right-drag / two fingers: pan</span>
+</div>
+<div id="notes"></div>
+<div id="stats"></div>
+<script>/*THREE*/</script>
+<script>/*SRC*/</script>
+</body>
+</html>
