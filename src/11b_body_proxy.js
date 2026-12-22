@@ -311,7 +311,11 @@ function swingIn(bone, ids, tt, maxA, yMax = 1e9) {
 /* (round 11) the knee's own swing through the cardia passage (T_FALL - 1.5 .. + 0.3): none. Its swing (about any axis, x3 iterations, to the rest-shape depth, which flips at
    the cardia seam from frame to frame) fought the knee hinge: the knee flicked 0 <-> 2.5 rad every other frame from 49.8 to 49.95 s (in v33.2
    too), and with the longer shin the half-folded foot went up through the wall (49.9, -337 mm). The hip and foot swings keep her legs in */
-const KN_SWING = (tt) => (tt > T_FALL - 1.5 && tt < T_FALL + 0.3 ? 0 : 1.2);   // (only through the cardia passage; the old 1.2 elsewhere)
+/* sph18b ("Grip: slam" only): through the chew and the exit her legs come through the ring at its height, out past the passage this depth
+   models (0.55 m out at 49.5): the hip's and foot's swings could not bring them in, and one frame in a while their 3 passes found a big swing
+   and the leg popped up 0.6-0.8 m for that frame (49.57). There, no swing: her legs as posed */
+const LEG_SWING = (tt) => (EXIT_X > 0 && tt > T_SPHINCTER - 0.6 && tt < T_FALL + 0.3 ? 0 : 1);
+const KN_SWING = (tt) => (tt > T_EXIT - 1.5 && tt < T_FALL + 0.3 ? 0 : 1.2);   // (only through the cardia passage; the old 1.2 elsewhere. sph18b: from T_EXIT, the old drop: under slam the passage is EXIT_X longer and the knee flicked up 0.8 m at 49.57)
 function herContain(tt) {
   if (escapeAt === null && tt >= T_HANG - 0.2 && tt < T_IN - 0.3 && char.visible) {   // hanging in the maw: her legs and tail kick inside the funnel, not through its wall
     char.updateMatrixWorld(true); const ci = (...names) => names.map((nm) => BP.part.indexOf(nm)), c0 = char.position.clone();
@@ -340,7 +344,7 @@ function herContain(tt) {
     char.position.addScaledVector(_hn0, 0.004 - worst); char.updateMatrixWorld(true);
   }
   for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { swingIn(A.sh, ci("upperArm" + s, "foreArm" + s, "hand" + s), tt, 1.2); swingIn(A.el, ci("hand" + s, "thumb" + s), tt, 1.2); }
-  for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { swingIn(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0); swingIn(L.kn, ci("shin" + s, "foot" + s), tt, KN_SWING(tt)); swingIn(L.ft, ci("foot" + s), tt, 0.8); }
+  { const lw = LEG_SWING(tt); for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { swingIn(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * lw); swingIn(L.kn, ci("shin" + s, "foot" + s), tt, KN_SWING(tt)); swingIn(L.ft, ci("foot" + s), tt, 0.8 * lw); } }
   R.tail.forEach((b, i) => swingIn(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8));
   R.ears.forEach((e) => swingIn(e, ci(e.userData.s < 0 ? "earL" : "earR"), tt, 0.8));
   R.hair.forEach((h, i) => swingIn(h, ci("hair" + i), tt, 0.8));

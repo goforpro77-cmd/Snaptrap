@@ -2215,15 +2215,34 @@ shots and extend stuff."
 - THE RING FROM INSIDE (12a light): gutLight2 (the acid's sickly up-light) under the cardia's lip from T_EXIT - 0.3, sinking back to the
   acid over the drop, so the pleated ring reads from the floor. The drop's tape tear (16b) and dread zoom punch (16c) at T_FALL are off
   under slam (they read as a glitch frame after the slow slide); new / classic keep them.
-- SHOTS (14_camera, all in STORY_NEW: "clear" staging keeps only those and ESSENTIAL): "She might get out (her face)" T_EXIT + 0.02 and
-  "Sliding out (her face)" T_SLIDE + 0.45 (X-ray: a cone cut 0.7 m out along her face's own line; else up the tube), "The second mouth,
-  from the floor (wide)" T_EXIT + 0.85 and "It lets her go (wide)" T_SLIDE + 1.15 (across the stomach's floor, 1.05 m out from the centre
-  on the far side, up at the ring: the ring, her legs and hips under it). The two wides are NO_HOLD; the floor wide and "From below: the
-  bulbs" do not let an X-ray shot start early into them (SW_NOPRE). No existing shot replaced. `cutLocked` reads a shot after T_EXIT at
-  s[1] - EXIT_X, so the QA-locked 48.9-51.0 / 51.2 / 53.9 shots keep their lock on the shifted timeline.
+- SHOTS (14_camera, slam only; all in STORY_NEW: "clear" staging keeps only those and ESSENTIAL). sph18b rule (review of the first
+  cut, which looked up from under her hips while she hung, legs apart): every shot of the stuck beat, the slide and the drop is from her
+  SIDE or a three-quarter on her face, the lens at her chest's height or above, never under her pelvis looking up; the ring and her whole
+  body in frame. With the X-ray, sections: the lens out in the earth, a plane cut (mode 2) through the ring 0.25 m down, normal `side`,
+  along `away` (len 1.5, rad 1.25), so the ring is seen gripping her waist, her upper body straining up the tube, her legs in the chamber.
+  "The ring on her waist (section)" T_SPHINCTER + 3.6 (takes the second half of "From below: the bulbs", which keeps 49.0-50.0 and
+  hides the neck's flat underside sooner), "She might get out (her face)" T_EXIT + 0.02 (three-quarter, ahead of her face at its
+  height), "The second mouth (section, wide)" T_EXIT + 0.85, "Sliding out (her face)" T_SLIDE + 0.45, "It lets her go (wide)" T_SLIDE
+  + 1.15 (profile at 1.25 m up: the ring above, her whole body hanging). Without the X-ray: up the tube on her (tubeShot). "The drop"
+  under slam: T_FALL + 0.28, the lens 1.08 m out to the side and 0.45 m up (from above her hips, tilting down with her), aimed at her
+  chest. The exit's shots are NO_HOLD and SW_NOPRE (no X-ray pre-roll or hold among them; they keep their own times). No existing shot
+  replaced. `cutLocked` reads a shot after T_EXIT at s[1] - EXIT_X, so the QA-locked 48.9-51.0 / 51.2 / 53.9 shots keep their lock on the
+  shifted timeline. Checked per frame at 60 Hz (48.5-56): the lens is at or above her pelvis in every shot from 50.0; only the kept
+  "From below: the bulbs" (49.0-50.0) looks up.
+- HER LEGS (slam only): `spsLegs` (10_pose, after spsSlide, T_SPHINCTER - 0.5 .. T_FALL + 0.4): the two hips' pitch kept within LEG_SPL
+  0.42 rad of each other and the knees' bend within KNEE_SPL 0.45 (softly, tanh): kicks fore and aft, no wide split (feet <= ~0.5 m
+  apart, was 0.83). 11b herContain: `KN_SWING` is off from T_EXIT - 1.5 (was T_FALL - 1.5: under slam the knee's swing came back on
+  through the chew); `LEG_SWING` turns the hip's and foot's swings off through the chew and the exit (her legs come through the ring at its
+  height, 0.55 m outside the passage gutDepth models; the swings could not bring them in, and one frame in a while found a big one: the
+  left leg popped 0.6-0.8 m up for a frame at 49.57).
+- TENTACLES (12c, slam only in effect): their sway and pulses run on `t - EXIT_X` (the stomach's own clock): under slam the same draw as
+  "new", 3 s on (a fresh draw put B 17.5 mm through the wall for a step at 66.85). Identical under new / classic (EXIT_X 0).
 - THE CARDIA'S FIRST SLAM (46.72-46.95): `SPS.riseCar` 0.09 s for the cardia (`spsRise`; the throat keeps SPS.rise 0.05): the close over ~5 frames, still accelerating into the blow.
 - SHARED FIX (every grip): `stoNeckUnfold` (12a, after the stomach's flesh, while she is at the cardia): the neck's columns under the tube
   folded back up to ~150 deg where they land on the dome (cols 15-21 of 65, rows 5-7, 49-50 s): eased toward their neighbours' midpoint
   (STO_UNF: past 40 deg, 6 passes), then out of her. Now <= ~57 deg. (The flat look of the neck from the locked "From below" lens is the
   neck's elbow seen nearly edge-on plus the dome's first rows stretched round the opening; not fixed here.)
-- Tools: motion_sheets env `SNAPTRAP_LS=key=value,...` (any toggles). Sheets: docs/img/r18/sph_exit_{slam,new,v403}_directed_*.png.
+- Tools: motion_sheets env `SNAPTRAP_LS=key=value,...` (any toggles) and `--frames DIR` (every shot frame in order, for a clip: ffmpeg
+  -framerate 30 -i DIR/%05d.png); clip_check env `SNAPTRAP_LS`, and its gullet check lets off points within 0.6 m of STO (her knees hang
+  1.1 m under the cardia as she slides out: inside the stomach, not out of the gullet). Sheets: docs/img/r18/sph_exit_{slam,new,v403}_directed_*.png;
+  the 30 fps clip docs/img/r18/sph_exit.mp4 (48.5-56, slam, directed).

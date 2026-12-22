@@ -7511,6 +7511,13 @@ function slideStart() { if (SLIDE0) return SLIDE0;
   return (SLIDE0 = F); }
 const _slq = new THREE.Quaternion(), _slq2 = new THREE.Quaternion(), _sle = new THREE.Euler(), _slv = new V(), _slv2 = new V();
 const spsSlideAt = (t) => { const v = clamp((t - T_SLIDE) / (T_FALL - T_SLIDE), 0, 1), w = v - 0.75 * Math.sin(6 * Math.PI * v) / (6 * Math.PI); return w * w * w * (w * (w * 6 - 15) + 10); };
+/* sph18b: through the cardia (slam only) her legs kick fore and aft, knees near together: the two hips' pitch kept within LEG_SPL of each
+   other (softly: d -> LEG_SPL tanh(d / LEG_SPL)), the knees' bend likewise, so no wide split is seen from any lens */
+const LEG_SPL = 0.42, KNEE_SPL = 0.45;
+function spsLegs(P, t) { if (!SPH_SLAM || t < T_SPHINCTER - 0.5 || t > T_FALL + 0.4) return;
+  const w = sm(T_SPHINCTER - 0.5, T_SPHINCTER, t) * (1 - sm(T_FALL, T_FALL + 0.4, t)), soft = (a, b, L) => { const m = 0.5 * (a + b), d = 0.5 * L * Math.tanh((a - b) / L); return [m + d, m - d]; };
+  const [lh, rh] = soft(P.lHip, P.rHip, LEG_SPL), [lk, rk] = soft(P.lKnee, P.rKnee, KNEE_SPL);
+  P.lHip = lerp(P.lHip, lh, w); P.rHip = lerp(P.rHip, rh, w); P.lKnee = lerp(P.lKnee, lk, w); P.rKnee = lerp(P.rKnee, rk, w); }
 function spsSlide(P, t) { if (!SPH_SLAM || t <= T_SLIDE || t >= T_FALL) return;
   const F = slideStart(), sl = spsSlideAt(t);
   P.hip.set(F.hip.x, F.hip.y - EXIT_SINK * sl, F.hip.z);
@@ -8063,6 +8070,7 @@ function swallowPose(P, t) {
     if (BOLD_GUL) gulStruggle(P, t);
     spsPose(P, t, tn);                                                     // (sph18: each slam of a sphincter carries through her)
     spsSlide(P, t);                                                        // (sph18: the slow slide out of the cardia)
+    spsLegs(P, t);                                                         // (sph18b: no wide-split legs through the cardia)
     return;
   }
   // the stomach: the drop, the pool, hands and knees, the crawl to the wall, the pounding, the machete, the clench, the dark
@@ -9932,7 +9940,11 @@ function swingIn(bone, ids, tt, maxA, yMax = 1e9) {
 /* (round 11) the knee's own swing through the cardia passage (T_FALL - 1.5 .. + 0.3): none. Its swing (about any axis, x3 iterations, to the rest-shape depth, which flips at
    the cardia seam from frame to frame) fought the knee hinge: the knee flicked 0 <-> 2.5 rad every other frame from 49.8 to 49.95 s (in v33.2
    too), and with the longer shin the half-folded foot went up through the wall (49.9, -337 mm). The hip and foot swings keep her legs in */
-const KN_SWING = (tt) => (tt > T_FALL - 1.5 && tt < T_FALL + 0.3 ? 0 : 1.2);   // (only through the cardia passage; the old 1.2 elsewhere)
+/* sph18b ("Grip: slam" only): through the chew and the exit her legs come through the ring at its height, out past the passage this depth
+   models (0.55 m out at 49.5): the hip's and foot's swings could not bring them in, and one frame in a while their 3 passes found a big swing
+   and the leg popped up 0.6-0.8 m for that frame (49.57). There, no swing: her legs as posed */
+const LEG_SWING = (tt) => (EXIT_X > 0 && tt > T_SPHINCTER - 0.6 && tt < T_FALL + 0.3 ? 0 : 1);
+const KN_SWING = (tt) => (tt > T_EXIT - 1.5 && tt < T_FALL + 0.3 ? 0 : 1.2);   // (only through the cardia passage; the old 1.2 elsewhere. sph18b: from T_EXIT, the old drop: under slam the passage is EXIT_X longer and the knee flicked up 0.8 m at 49.57)
 function herContain(tt) {
   if (escapeAt === null && tt >= T_HANG - 0.2 && tt < T_IN - 0.3 && char.visible) {   // hanging in the maw: her legs and tail kick inside the funnel, not through its wall
     char.updateMatrixWorld(true); const ci = (...names) => names.map((nm) => BP.part.indexOf(nm)), c0 = char.position.clone();
@@ -9961,7 +9973,7 @@ function herContain(tt) {
     char.position.addScaledVector(_hn0, 0.004 - worst); char.updateMatrixWorld(true);
   }
   for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { swingIn(A.sh, ci("upperArm" + s, "foreArm" + s, "hand" + s), tt, 1.2); swingIn(A.el, ci("hand" + s, "thumb" + s), tt, 1.2); }
-  for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { swingIn(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0); swingIn(L.kn, ci("shin" + s, "foot" + s), tt, KN_SWING(tt)); swingIn(L.ft, ci("foot" + s), tt, 0.8); }
+  { const lw = LEG_SWING(tt); for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { swingIn(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * lw); swingIn(L.kn, ci("shin" + s, "foot" + s), tt, KN_SWING(tt)); swingIn(L.ft, ci("foot" + s), tt, 0.8 * lw); } }
   R.tail.forEach((b, i) => swingIn(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8));
   R.ears.forEach((e) => swingIn(e, ci(e.userData.s < 0 ? "earL" : "earR"), tt, 0.8));
   R.hair.forEach((h, i) => swingIn(h, ci("hair" + i), tt, 0.8));
@@ -14456,7 +14468,7 @@ function tnActive(T, t) {
   for (const [, t0, t1] of A.grabs) v = Math.max(v, win(t0 - TN_REACH - 0.15, t1 + 0.9));
   return v;
 }
-function tnDrive(T, t) {
+function tnDrive(T, t) { const tq = t - EXIT_X;   // (sph18b: its sway on the stomach's own clock: under slam the same draw as "new", 3 s on; a fresh draw put B through the wall at 66.85)
   const A = TN_ACT[T.key], D = T.D || (T.D = { tip: new V(), home: new V() }); if (!D.kDir) { D.kDir = new V(); D.K = 0; D.K0 = 0; }
   const flinch = sm(T_STAB, tsto(T_STAB, 0.07), t) * (1 - sm(tsto(T_STAB, 0.45), tsto(T_CLENCH, -0.1), t)), calm = sm(T_STILL, tsto(T_STILL, 0.8), t);
   D.grow = A.grow(t) * (1 - 0.7 * flinch) * tnActive(T, t); D.writhe = (1 + 1.1 * flinch) * (1 - 0.8 * calm); D.limb = null; D.W = 0; D.cinch = 0; D.slack = 0.05; D.tipW = 0.07; D.cut = T.kc >= 0 && t >= B_.cut;
@@ -14466,9 +14478,9 @@ function tnDrive(T, t) {
   const shy = D.cut ? 1 : flinch;
   const aim = _tv3.copy(her).sub(T.anchor).normalize().multiplyScalar(A.bias * (1 - shy)).addScaledVector(T.nIn, 1 - A.bias * (1 - shy)).normalize();   // (flinching: straight back to its wall)
   const sw = (BOLD_STO ? 0.09 : 0.14) * nat * D.writhe, f = (0.75 + 0.1 * T.i) * (BOLD_STO ? 0.6 : 1);                // a slow, heavy sway (it whipped about at twice this rate)
-  D.home.copy(T.anchor).addScaledVector(aim, nat * 0.82).add(_tv4.set(afbm(t * 0.36 * f, 300 + T.i) * sw, afbm(t * 0.31 * f, 320 + T.i) * sw + 0.12 * nat, afbm(t * 0.4 * f, 340 + T.i) * sw));
-  if (T.key === "W" && t < T_CLENCH) D.home.set(T.anchor.x + T.nIn.x * 0.2 + 0.08 * afbm(t * 0.3, 371), Math.min(poolYAt(t) + 0.3 * sm(0.05, 0.27, D.grow), T.anchor.y + nat), T.anchor.z + T.nIn.z * 0.2 + 0.08 * afbm(t * 0.25, 372));   // a periscope by her hip
-  if (T.key[0] === "L") D.home.y = Math.min(D.home.y, poolYAt(t) + 0.05 + 0.03 * afbm(t * 0.5, 360 + T.i));   // the low ones slither along the surface
+  D.home.copy(T.anchor).addScaledVector(aim, nat * 0.82).add(_tv4.set(afbm(tq * 0.36 * f, 300 + T.i) * sw, afbm(tq * 0.31 * f, 320 + T.i) * sw + 0.12 * nat, afbm(tq * 0.4 * f, 340 + T.i) * sw));
+  if (T.key === "W" && t < T_CLENCH) D.home.set(T.anchor.x + T.nIn.x * 0.2 + 0.08 * afbm(tq * 0.3, 371), Math.min(poolYAt(t) + 0.3 * sm(0.05, 0.27, D.grow), T.anchor.y + nat), T.anchor.z + T.nIn.z * 0.2 + 0.08 * afbm(tq * 0.25, 372));   // a periscope by her hip
+  if (T.key[0] === "L") D.home.y = Math.min(D.home.y, poolYAt(t) + 0.05 + 0.03 * afbm(tq * 0.5, 360 + T.i));   // the low ones slither along the surface
   tnClearView(D.home, 0.05); bodyPushOut(D.home, 0.5); D.tip.copy(D.home);   // (idle, it keeps its distance: it used to hover a hand's breadth off her)
   for (const [t0, dur] of A.lashes) {                                       // a lash: out at her and back (it falls short, or she is not there any more)
     const x = (t - t0 + (TN_SLOW - 1) / 2 * dur) / (dur * TN_SLOW); if (x <= 0 || x >= 1) continue;   // (longer, about the same peak: her flinches are timed on it)
@@ -14481,14 +14493,14 @@ function tnDrive(T, t) {
     let cinch = BOLD_STO ? sst(sm(t0 + 0.06, t0 + 0.42, t)) : sst(sm(t0 + 0.1, t0 + (STO_PACE ? 0.95 : 0.75), t));   // (bold: it snaps tight on the take)
     const give = stoCoilGive(t);                                            // (round 11: as she heaves the coil gives a little, then snaps back taut)
     if (W > 0.5) cinch *= 1 - 0.3 * give;
-    if (limb === "waist") cinch *= !STO_PACE ? 1 - 0.35 * sm(B_.pry0 + 0.1, B_.pry0 + 0.4, t) * (1 - sm(B_.pry1 - 0.25, B_.pry1, t)) * (0.6 + 0.4 * Math.sin(t * 4.5))   // she gets her fingers under it
+    if (limb === "waist") cinch *= !STO_PACE ? 1 - 0.35 * sm(B_.pry0 + 0.1, B_.pry0 + 0.4, t) * (1 - sm(B_.pry1 - 0.25, B_.pry1, t)) * (0.6 + 0.4 * Math.sin(tq * 4.5))   // she gets her fingers under it
       : 1 - 0.4 * stoPryPush(t);                                            // (slow: she shoves it off her twice and each time it cinches back down)
     else if (t1 < 1e8) cinch *= 1 - 0.45 * sm(t1 - 0.6, t1, t);            // (a limb she is tearing out of it: the coil gives as she hauls)
     const swq = STOWAVE && W > 0 ? Math.min(1, stoSqueezeAt(t, char.position) + 0.6 * stoWave(t).crush) : 0;   // round 13: each wave cinches every coil on her tight (and the crush hardest)
     if (swq > 0) cinch = lerp(cinch, 1, swq);
     T.pin.fill(0, 1); tnWind(T, limb, W, cinch);
     const reach = sst(sm(t0 - TN_REACH, t0, t)) * (1 - back);
-    if (W > 0) { D.limb = limb; D.W = W; D.cinch = cinch; D.slack = (0.02 + 0.2 * (1 - cinch) + 0.05 * Math.max(0, afbm(t * 0.7, 400 + T.i))) * (1 - 0.8 * give); D.ext = T.anchor.distanceTo(tnE.p) * (1 + D.slack); D.writhe *= 0.35; D.taut = cinch * (1 - 2.5 * Math.min(0.2, D.slack)) + 0.5 * give;
+    if (W > 0) { D.limb = limb; D.W = W; D.cinch = cinch; D.slack = (0.02 + 0.2 * (1 - cinch) + 0.05 * Math.max(0, afbm(tq * 0.7, 400 + T.i))) * (1 - 0.8 * give); D.ext = T.anchor.distanceTo(tnE.p) * (1 + D.slack); D.writhe *= 0.35; D.taut = cinch * (1 - 2.5 * Math.min(0.2, D.slack)) + 0.5 * give;
       if (swq > 0) { D.slack *= 1 - 0.85 * swq; D.ext = T.anchor.distanceTo(tnE.p) * (1 + D.slack); D.taut = Math.max(D.taut, lerp(D.taut, 1.15, swq)); } }
     else { // round 11: the wind-up (it draws back toward its root, shortens and thickens, rears, and goes still, aimed), then the strike
       const xs = clamp((t - (t0 - TN_STRIKE)) / TN_STRIKE, 0, 1), sr = xs * xs * (1.6 - 0.6 * xs);
@@ -14502,7 +14514,7 @@ function tnDrive(T, t) {
     if (!D.cut && w > 0) { const sc = dA / (T.u[T.kc] * T.len), tgt = _tv3.copy(X).sub(T.anchor).multiplyScalar((dA + (1 - T.u[T.kc]) * T.len * sc * 0.98) / dA).add(T.anchor);
       D.tip.lerp(tgt, w); D.tipW = lerp(D.tipW, 0.6, w); D.ext = lerp(nat, T.len * sc, w); D.writhe *= 1 - 0.8 * w; }
     if (D.cut) { const rec = sm(B_.cut, B_.cut + 0.16, t), thr = 1 - sm(B_.cut + 0.3, B_.cut + 1.8, t);
-      D.tip.copy(X).lerp(D.home, rec).add(_tv3.set(afbm(t * 5, 381), afbm(t * 4.3, 382), afbm(t * 4.7, 383)).multiplyScalar(0.16 * thr)); D.tipW = 0.25; D.ext = lerp(dA, nat, rec); }
+      D.tip.copy(X).lerp(D.home, rec).add(_tv3.set(afbm(tq * 5, 381), afbm(tq * 4.3, 382), afbm(tq * 4.7, 383)).multiplyScalar(0.16 * thr)); D.tipW = 0.25; D.ext = lerp(dA, nat, rec); }
   }
   // round 16 (bold): momentum. K is a displacement (m) along the span toward her that the rope is given a little at a time: the follow-through
   // of each strike as it lands (the span carries on past, bows, and the rope and the root pull it back: overshoot and settle) and each
@@ -14541,7 +14553,7 @@ function tnLay(T, D) {                                                      // t
 }
 function tnStep(T, D, a) {
   const n = T.n, P = T.p, O = T.o, damp = BOLD_STO ? 0.93 : 0.86, gy = (BOLD_STO ? -4.2 : -2.6) * TN_H * TN_H, tipK = D.cut ? T.kc : n - 1, py = poolYAt(tnT);
-  const wph = tnT * (2.1 + 0.25 * T.i) * (BOLD_STO ? 0.55 : 1) + T.i * 1.9, wamp = 0.00014 * D.writhe * D.grow;   // a slow swell along it, not a wiggle
+  const wph = (tnT - EXIT_X) * (2.1 + 0.25 * T.i) * (BOLD_STO ? 0.55 : 1) + T.i * 1.9, wamp = 0.00014 * D.writhe * D.grow;   // a slow swell along it, not a wiggle
   for (let k = 0; k < n; k++) {
     const o = k * 3;
     if (k === 0) { P[0] = lerp(T.anchor0.x, T.anchor.x, a) - T.nIn.x * 0.05; P[1] = lerp(T.anchor0.y, T.anchor.y, a) - T.nIn.y * 0.05; P[2] = lerp(T.anchor0.z, T.anchor.z, a) - T.nIn.z * 0.05; O[0] = P[0]; O[1] = P[1]; O[2] = P[2]; continue; }
@@ -14555,7 +14567,7 @@ function tnStep(T, D, a) {
       const fy = py - 0.004 - 0.3 * sm(tsto(T_CLENCH, 0.2), tsto(T_CLENCH, 1.1), tnT);   // it floats; when the acid starts to rise it goes under
       if (P[o + 1] < fy) P[o + 1] = lerp(P[o + 1], fy, 0.5); else if (P[o + 1] > fy + 0.02 && tnT > tsto(T_CLENCH, 0.2)) P[o + 1] -= 0.0015;
       if (tnT - B_.cut < 0.3) { P[o] += side.x * 0.00025 + away.x * 0.0001; P[o + 2] += side.z * 0.00025 + away.z * 0.0001; }   // flung clear of her by the blade
-      const tw = 0.0016 * Math.exp(-(tnT - B_.cut) / 1.5) * Math.sin(tnT * 31 + k * 1.3) * (0.4 + 0.6 * Math.max(0, Math.sin(tnT * 4.1))); P[o] += side.x * tw; P[o + 2] += side.z * tw; P[o + 1] += Math.abs(tw) * 0.4; continue; }
+      const tw = 0.0016 * Math.exp(-(tnT - B_.cut) / 1.5) * Math.sin((tnT - EXIT_X) * 31 + k * 1.3) * (0.4 + 0.6 * Math.max(0, Math.sin((tnT - EXIT_X) * 4.1))); P[o] += side.x * tw; P[o + 2] += side.z * tw; P[o + 1] += Math.abs(tw) * 0.4; continue; }
     if (D.dK && w < 1) { const fr = D.limb ? Math.min(1, k / Math.max(1, T.n - 1 - D.W * T.wn)) : T.u[k], bw = Math.sin(Math.PI * fr) * (1 - w) * D.dK; P[o] += D.kDir.x * bw; P[o + 1] += D.kDir.y * bw; P[o + 2] += D.kDir.z * bw; }
     const s = Math.sin(wph - T.u[k] * 9) * wamp * T.u[k], c = Math.cos(wph * 0.83 - T.u[k] * 7) * wamp * T.u[k];
     P[o] += side.x * s + away.x * c; P[o + 1] += 0.7 * c + 0.4 * s; P[o + 2] += side.z * s + away.z * c;
@@ -14686,10 +14698,10 @@ function tnBuild(T, mesh, RG, k0, k1, suck0) {
     const w = WW[j]; if (w > 0) { const k = Math.min(k1, k0 + Math.round(j / TN_SUB)) * 3; _tnN.multiplyScalar(1 - w).add(_tn0.set(T.inw[k], T.inw[k + 1], T.inw[k + 2]).multiplyScalar(w)); }
     _tnN.addScaledVector(_tnT, -_tnN.dot(_tnT)); if (_tnN.lengthSq() < 1e-8) _tnN.set(_tnT.y, _tnT.z, _tnT.x).addScaledVector(_tnT, -(_tnT.x * _tnT.y + _tnT.y * _tnT.z + _tnT.z * _tnT.x)); _tnN.normalize(); _tnB.crossVectors(_tnT, _tnN);
     const u = j / (NR - 1), kf = k0 + j / TN_SUB;
-    let r = RD[j] * (1 + 0.05 * Math.sin(kf * 1.2 - tnT * 2.6 + T.i));    // a pulse of muscle running out along it
+    let r = RD[j] * (1 + 0.05 * Math.sin(kf * 1.2 - (tnT - EXIT_X) * 2.6 + T.i));    // a pulse of muscle running out along it
     if (root && kf < 2) r *= lerp(1.45, 1, kf / 2);                        // it flares where it comes out of the wall
     if (tip && u > 0.985) r *= 0.3;
-    if (taut > 0) { if (j >= jc) r *= 1 - taut * (0.1 + 0.06 * Math.sin((j - jc) * 0.9 - tnT * 5.5)); else r *= 1 - 0.2 * taut * Math.exp(-(jc - j) / (3.5 * TN_SUB)); }
+    if (taut > 0) { if (j >= jc) r *= 1 - taut * (0.1 + 0.06 * Math.sin((j - jc) * 0.9 - (tnT - EXIT_X) * 5.5)); else r *= 1 - 0.2 * taut * Math.exp(-(jc - j) / (3.5 * TN_SUB)); }
     for (let q = 0; q <= TN_RAD; q++) {
       const ca = TN_COS[q], sa = TN_SIN[q], v = (j * (TN_RAD + 1) + q) * 3;
       const nx = _tnN.x * ca + _tnB.x * sa, ny = _tnN.y * ca + _tnB.y * sa, nz = _tnN.z * ca + _tnB.z * sa, rr = r * (1 - 0.1 * ca);   // a little flatter under the belly
@@ -16940,7 +16952,7 @@ function shotList(t, P) {
     ["The second mouth (from the stomach)", T_SPHINCTER + 0.45, () => [STO.clone().addScaledVector(away, 0.1).addScaledVector(side, 0.5).add(up(0.1)), STO_TOP.clone().add(up(0.05)).lerp(her, 0.5)], 0],   // low in the chamber, up through the ring as she is pushed through it (from above she is gone behind the lobes by now) (round 12: 0.55 s, not 0.8: with "From below: the bulbs" it made ~4 s of dark cardia shots; her face up the tube holds the difference)
     ["It pulls her down (her face)", T_SPHINCTER + 1.0, () => { const sh = tubeShot(t, 1.1, 0.28, 0.06, 0.85, true); sh[1].lerp(headW(), 0.5); return sh; }, 0],   // the chew: her face up the tube, braced on the walls against it
     ["Forced through (from the stomach)", T_FALL - 0.55, () => [stoCam(0.25, 0.95, -0.12, t), STO_TOP.clone().add(up(0.05)).lerp(her, 0.2)], 0],   // the mouth bites down once more and spits her out into the chamber
-    ["The drop", T_FALL + 0.15, () => [STO.clone().addScaledVector(away, -0.45).addScaledVector(side, 0.75).add(up(-0.3 + 0.1 * sm(T_FALL, T_SPLASH, t))), her.clone().add(up(0.1))], 0.25],   // the same lens tilts down with her into the pool
+    ["The drop", T_FALL + (EXIT_X > 0 ? 0.28 : 0.15), () => [STO.clone().addScaledVector(away, EXIT_X > 0 ? -0.6 : -0.45).addScaledVector(side, EXIT_X > 0 ? 1.08 : 0.75).add(up(EXIT_X > 0 ? 0.45 - 0.55 * sm(T_FALL + 0.1, T_SPLASH, t) : -0.3 + 0.1 * sm(T_FALL, T_SPLASH, t))), (EXIT_X > 0 ? her.clone().lerp(headW(), 0.7) : her.clone().add(up(0.1)))], 0.25],   // (sph18b, slam: aimed at her chest: from above her hips, tilting down with her, not up under her)   // the same lens tilts down with her into the pool
     // ("The pool" is gone: 0.15 s of scene time (6 frames at 0.75x) before the next shot, a flash cut. "The drop" (tilting down with her into the pool) holds until "Wide: where she is")
     ["Wide: where she is", tsto(T_POUND, -0.5), () => [STO.clone().addScaledVector(away, 0.82).addScaledVector(side, 0.42).add(up(0.38)), her.clone().add(up(0.3))], 0],
     /* the stomach fight: low lenses close to the pool, to the side of her and a little ahead, so her face reads in profile against the wall she is
@@ -17074,11 +17086,11 @@ function roomySide(m, reach = 1.6) {
 }
 const STORY_LOCKED = new Set(["Dragged down (one take)", "The collar (section)", "From below: her legs kick", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);   // locked-off: no handheld drift (16c)
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
-const STORY_NEW = new Set(["She might get out (her face)", "The second mouth, from the floor (wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
+const STORY_NEW = new Set(["The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
 function storyList(t, P) {
   const L = shotList(t, P), by = new Map(L.map((s) => [s[0], s])), her = P.hip.clone(), xr = XRAY_ON, out = L.slice();
   const drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out.splice(i, 1); };
-  const NO_HOLD = new Set(["At the surface (her face)", "The second mouth, from the floor (wide)", "It lets her go (wide)"]), face = (k, y) => lerp3(her.clone().add(up(y)), headW(), k);   // (round 12: shots the X-ray hold below must not push back)
+  const NO_HOLD = new Set(["At the surface (her face)", ...(EXIT_X > 0 ? ["The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "The drop"] : [])]), face = (k, y) => lerp3(her.clone().add(up(y)), headW(), k);   // (round 12: shots the X-ray hold below must not push back)
   const cone = (a, b, t0, r0 = 0.12, r1 = 0.5) => () => ({ mode: 1, a, b, r0, r1, open: sm(t0, t0 + 0.55, t), w: 0.07 });
   // the throat: from below, in the gullet's first bend, looking straight up the throat: her legs kick down at us, the ring at her ribs
   if (false) { const t0 = T_GULP + 2.62, m = 2.05, lens = gutSafe(tubePt(m).addScaledVector(tubeFrame(m / GUL_LEN).gu, 0.06), t);   // (off since v33: from the bend she sat at the frame's edge behind the folds of the turn; the classic trailing shot plays)
@@ -17111,17 +17123,22 @@ function storyList(t, P) {
   { const lens = gutSafe(STO_TOP.clone().add(up(-1.02)).addScaledVector(side, 0.42), t);
     drop("Forced through (from the stomach)"); out.push(["From below: the bulbs", T_SPHINCTER + 2.6, () => [lens.clone(), STO_TOP.clone().add(up(-0.02)).lerp(her, 0.15)], 0]); }
   // round 18 (sph18, "Grip: slam"): the exit's inserted time (EXIT_X, 10_pose spsExitU) gets its own shots; every shot before and after is
-  // kept. Her face up the tube as she hauls herself back (the hope); then wide and low from the chamber's floor, the whole mouth in the
-  // dome with her legs and hips hanging out of it (the mouth is the subject, she its prey); her face again as she slides; the wide to the drop
-  if (EXIT_X > 0) { const wl = gutSafe(STO.clone().addScaledVector(away, -1.05).add(up(-0.38)), t), wide = () => [wl.clone(), STO_TOP.clone().add(up(-0.3))];
-    const ws = gutSafe(STO.clone().addScaledVector(side, 1.0).addScaledVector(away, -0.25).add(up(-0.05)), t), wideS = () => [ws.clone(), cardiaRing.position.clone().add(up(-0.45))];   // (the slide: from the side at her height, the ring above her, her body in profile; not up between her legs)   // (from across the stomach's floor: the ring, her legs and hips under it)
-    // her face: X-ray, 0.7 m out along her face's own line, a cone cut through the wall to it; without
-    // the X-ray, up the tube on her
-    const hd = headW(), hf = new V(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(new THREE.Quaternion())), fl = hd.clone().addScaledVector(hf, 0.7).add(up(0.06));
-    const exFace = xr ? () => [fl.clone(), hd.clone().add(up(-0.03))] : () => { const sh = tubeShot(t, 1.05, 0.26, 0.06, 0.85, true); sh[1].lerp(headW(), 0.65); return sh; };
-    const fa = hd.clone().addScaledVector(hf, 1.0).add(up(0.08)), exX = xr ? () => ({ mode: 1, a: fa, b: hd, r0: 0.16, r1: 0.4, open: 1, w: 0.07 }) : undefined;   // (the cut starts 0.3 m behind the lens: the wall round it is cut too)
-    out.push(["She might get out (her face)", T_EXIT + 0.02, exFace, 0, exX], ["The second mouth, from the floor (wide)", T_EXIT + 0.85, wide, 0],
-      ["Sliding out (her face)", T_SLIDE + 0.45, exFace, 0, exX], ["It lets her go (wide)", T_SLIDE + 1.15, wideS, 0]); }
+  // kept. sph18b: all from her SIDE (or a three-quarter on her face), the lens at her chest's height or above, never under her hips looking
+  // up; the ring and her whole body in frame. X-ray sections: the lens out in the earth, a plane cut through the ring along the tube's end
+  // (mode 2), so the ring is seen gripping her waist with her upper body straining in the tube above it and her legs in the chamber below.
+  // "The ring on her waist (section)" takes the second half of "From below: the bulbs" (slam only), which then keeps 49.0-50.0.
+  // Without the X-ray: up the tube on her (tubeShot), never from the chamber's floor
+  if (EXIT_X > 0) { const O = (sd, u, aw) => STO.clone().addScaledVector(side, sd).addScaledVector(away, aw).add(up(u));
+    const cut = () => ({ mode: 2, p: cardiaRing.position.clone().add(up(-0.25)), n: side.clone(), axis: away.clone(), len: 1.5, rad: 1.25, open: 1 });
+    const tube = () => { const sh = tubeShot(t, 1.05, 0.26, 0.06, 0.85, true); sh[1].lerp(headW(), 0.65); return sh; };
+    const sect = (lens, tgt) => xr ? [() => [lens.clone(), tgt()], 0, cut] : [tube, 0];
+    const hd = headW(), ring = cardiaRing.position;
+    const wideA = sect(O(2.05, 1.5, 0.2), () => O(0, 1.02, 0.12)),                                            // the stuck beat: ring, her torso up the tube, legs hanging
+      faceA = sect(hd.clone().addScaledVector(side, 0.7).addScaledVector(away, 0.8).add(up(0.02)), () => hd.clone().lerp(ring, 0.25).add(up(-0.05))),   // three-quarter on her face and arms, the ring in the frame's corner
+      faceB = sect(hd.clone().addScaledVector(side, 0.8).addScaledVector(away, 0.75).add(up(0.04)), () => hd.clone().lerp(ring, 0.4).add(up(-0.08))),
+      wideB = sect(O(2.0, 1.25, 0.05), () => O(0, 0.86, 0.05));                                                // the slide: ring above, her whole body hanging from it in profile
+    out.push(["The ring on her waist (section)", T_SPHINCTER + 3.6, ...wideA], ["She might get out (her face)", T_EXIT + 0.02, ...faceA],
+      ["The second mouth (section, wide)", T_EXIT + 0.85, ...wideA], ["Sliding out (her face)", T_SLIDE + 0.45, ...faceB], ["It lets her go (wide)", T_SLIDE + 1.15, ...wideB]); }
   if (STOWAVE) swShots(t, P, out, xr, face, drop);                        // round 13: the rolling stomach's three shots
   if (GULWAVE && xr) gwShots(t, P, out);                                  // round 14: the rolling gullet in section
   out.sort((a, b) => a[1] - b[1]);
@@ -17239,7 +17256,7 @@ function gwShots(t, P, out) {
   out.push(["The ring rolls down her (gullet section)", t0, () => [lens.clone(), c.clone().lerp(chestAt(P), 0.6)], 0,
     () => ({ mode: 2, p: c, n, axis: tn, len: 1.5, rad: 0.75, open: 1 })]);
 }
-let _swShotT = null; const SW_NOPRE = new Set(["Spat back (wide)", "From below: the bulbs", "The second mouth, from the floor (wide)"]);   // (an X-ray shot after it does not start early into it: the spit-back plays whole)
+let _swShotT = null; const SW_NOPRE = new Set(["Spat back (wide)", "From below: the bulbs", ...(EXIT_X > 0 ? ["The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "The drop"] : [])]);   // (sph18b: the exit's shots keep their own times: no X-ray pre-roll or hold among them)   // (an X-ray shot after it does not start early into it: the spit-back plays whole)
 function swTimes() {
   if (_swShotT) return _swShotT; const T = { sec: null, hit: null, retro: null };
   for (let t = tsto(T_POUND, 0.3); t < tsto(T_STAB, -0.5); t += 1 / 30) { if (stoSqueezeAt(t, pose(t).hip) > 0.3) { T.sec = t - 0.55; break; } }

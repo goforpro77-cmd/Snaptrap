@@ -95,7 +95,7 @@ function shotList(t, P) {
     ["The second mouth (from the stomach)", T_SPHINCTER + 0.45, () => [STO.clone().addScaledVector(away, 0.1).addScaledVector(side, 0.5).add(up(0.1)), STO_TOP.clone().add(up(0.05)).lerp(her, 0.5)], 0],   // low in the chamber, up through the ring as she is pushed through it (from above she is gone behind the lobes by now) (round 12: 0.55 s, not 0.8: with "From below: the bulbs" it made ~4 s of dark cardia shots; her face up the tube holds the difference)
     ["It pulls her down (her face)", T_SPHINCTER + 1.0, () => { const sh = tubeShot(t, 1.1, 0.28, 0.06, 0.85, true); sh[1].lerp(headW(), 0.5); return sh; }, 0],   // the chew: her face up the tube, braced on the walls against it
     ["Forced through (from the stomach)", T_FALL - 0.55, () => [stoCam(0.25, 0.95, -0.12, t), STO_TOP.clone().add(up(0.05)).lerp(her, 0.2)], 0],   // the mouth bites down once more and spits her out into the chamber
-    ["The drop", T_FALL + 0.15, () => [STO.clone().addScaledVector(away, -0.45).addScaledVector(side, 0.75).add(up(-0.3 + 0.1 * sm(T_FALL, T_SPLASH, t))), her.clone().add(up(0.1))], 0.25],   // the same lens tilts down with her into the pool
+    ["The drop", T_FALL + (EXIT_X > 0 ? 0.28 : 0.15), () => [STO.clone().addScaledVector(away, EXIT_X > 0 ? -0.6 : -0.45).addScaledVector(side, EXIT_X > 0 ? 1.08 : 0.75).add(up(EXIT_X > 0 ? 0.45 - 0.55 * sm(T_FALL + 0.1, T_SPLASH, t) : -0.3 + 0.1 * sm(T_FALL, T_SPLASH, t))), (EXIT_X > 0 ? her.clone().lerp(headW(), 0.7) : her.clone().add(up(0.1)))], 0.25],   // (sph18b, slam: aimed at her chest: from above her hips, tilting down with her, not up under her)   // the same lens tilts down with her into the pool
     // ("The pool" is gone: 0.15 s of scene time (6 frames at 0.75x) before the next shot, a flash cut. "The drop" (tilting down with her into the pool) holds until "Wide: where she is")
     ["Wide: where she is", tsto(T_POUND, -0.5), () => [STO.clone().addScaledVector(away, 0.82).addScaledVector(side, 0.42).add(up(0.38)), her.clone().add(up(0.3))], 0],
     /* the stomach fight: low lenses close to the pool, to the side of her and a little ahead, so her face reads in profile against the wall she is
@@ -229,11 +229,11 @@ function roomySide(m, reach = 1.6) {
 }
 const STORY_LOCKED = new Set(["Dragged down (one take)", "The collar (section)", "From below: her legs kick", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);   // locked-off: no handheld drift (16c)
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
-const STORY_NEW = new Set(["She might get out (her face)", "The second mouth, from the floor (wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
+const STORY_NEW = new Set(["The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
 function storyList(t, P) {
   const L = shotList(t, P), by = new Map(L.map((s) => [s[0], s])), her = P.hip.clone(), xr = XRAY_ON, out = L.slice();
   const drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out.splice(i, 1); };
-  const NO_HOLD = new Set(["At the surface (her face)", "The second mouth, from the floor (wide)", "It lets her go (wide)"]), face = (k, y) => lerp3(her.clone().add(up(y)), headW(), k);   // (round 12: shots the X-ray hold below must not push back)
+  const NO_HOLD = new Set(["At the surface (her face)", ...(EXIT_X > 0 ? ["The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "The drop"] : [])]), face = (k, y) => lerp3(her.clone().add(up(y)), headW(), k);   // (round 12: shots the X-ray hold below must not push back)
   const cone = (a, b, t0, r0 = 0.12, r1 = 0.5) => () => ({ mode: 1, a, b, r0, r1, open: sm(t0, t0 + 0.55, t), w: 0.07 });
   // the throat: from below, in the gullet's first bend, looking straight up the throat: her legs kick down at us, the ring at her ribs
   if (false) { const t0 = T_GULP + 2.62, m = 2.05, lens = gutSafe(tubePt(m).addScaledVector(tubeFrame(m / GUL_LEN).gu, 0.06), t);   // (off since v33: from the bend she sat at the frame's edge behind the folds of the turn; the classic trailing shot plays)
@@ -266,17 +266,22 @@ function storyList(t, P) {
   { const lens = gutSafe(STO_TOP.clone().add(up(-1.02)).addScaledVector(side, 0.42), t);
     drop("Forced through (from the stomach)"); out.push(["From below: the bulbs", T_SPHINCTER + 2.6, () => [lens.clone(), STO_TOP.clone().add(up(-0.02)).lerp(her, 0.15)], 0]); }
   // round 18 (sph18, "Grip: slam"): the exit's inserted time (EXIT_X, 10_pose spsExitU) gets its own shots; every shot before and after is
-  // kept. Her face up the tube as she hauls herself back (the hope); then wide and low from the chamber's floor, the whole mouth in the
-  // dome with her legs and hips hanging out of it (the mouth is the subject, she its prey); her face again as she slides; the wide to the drop
-  if (EXIT_X > 0) { const wl = gutSafe(STO.clone().addScaledVector(away, -1.05).add(up(-0.38)), t), wide = () => [wl.clone(), STO_TOP.clone().add(up(-0.3))];
-    const ws = gutSafe(STO.clone().addScaledVector(side, 1.0).addScaledVector(away, -0.25).add(up(-0.05)), t), wideS = () => [ws.clone(), cardiaRing.position.clone().add(up(-0.45))];   // (the slide: from the side at her height, the ring above her, her body in profile; not up between her legs)   // (from across the stomach's floor: the ring, her legs and hips under it)
-    // her face: X-ray, 0.7 m out along her face's own line, a cone cut through the wall to it; without
-    // the X-ray, up the tube on her
-    const hd = headW(), hf = new V(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(new THREE.Quaternion())), fl = hd.clone().addScaledVector(hf, 0.7).add(up(0.06));
-    const exFace = xr ? () => [fl.clone(), hd.clone().add(up(-0.03))] : () => { const sh = tubeShot(t, 1.05, 0.26, 0.06, 0.85, true); sh[1].lerp(headW(), 0.65); return sh; };
-    const fa = hd.clone().addScaledVector(hf, 1.0).add(up(0.08)), exX = xr ? () => ({ mode: 1, a: fa, b: hd, r0: 0.16, r1: 0.4, open: 1, w: 0.07 }) : undefined;   // (the cut starts 0.3 m behind the lens: the wall round it is cut too)
-    out.push(["She might get out (her face)", T_EXIT + 0.02, exFace, 0, exX], ["The second mouth, from the floor (wide)", T_EXIT + 0.85, wide, 0],
-      ["Sliding out (her face)", T_SLIDE + 0.45, exFace, 0, exX], ["It lets her go (wide)", T_SLIDE + 1.15, wideS, 0]); }
+  // kept. sph18b: all from her SIDE (or a three-quarter on her face), the lens at her chest's height or above, never under her hips looking
+  // up; the ring and her whole body in frame. X-ray sections: the lens out in the earth, a plane cut through the ring along the tube's end
+  // (mode 2), so the ring is seen gripping her waist with her upper body straining in the tube above it and her legs in the chamber below.
+  // "The ring on her waist (section)" takes the second half of "From below: the bulbs" (slam only), which then keeps 49.0-50.0.
+  // Without the X-ray: up the tube on her (tubeShot), never from the chamber's floor
+  if (EXIT_X > 0) { const O = (sd, u, aw) => STO.clone().addScaledVector(side, sd).addScaledVector(away, aw).add(up(u));
+    const cut = () => ({ mode: 2, p: cardiaRing.position.clone().add(up(-0.25)), n: side.clone(), axis: away.clone(), len: 1.5, rad: 1.25, open: 1 });
+    const tube = () => { const sh = tubeShot(t, 1.05, 0.26, 0.06, 0.85, true); sh[1].lerp(headW(), 0.65); return sh; };
+    const sect = (lens, tgt) => xr ? [() => [lens.clone(), tgt()], 0, cut] : [tube, 0];
+    const hd = headW(), ring = cardiaRing.position;
+    const wideA = sect(O(2.05, 1.5, 0.2), () => O(0, 1.02, 0.12)),                                            // the stuck beat: ring, her torso up the tube, legs hanging
+      faceA = sect(hd.clone().addScaledVector(side, 0.7).addScaledVector(away, 0.8).add(up(0.02)), () => hd.clone().lerp(ring, 0.25).add(up(-0.05))),   // three-quarter on her face and arms, the ring in the frame's corner
+      faceB = sect(hd.clone().addScaledVector(side, 0.8).addScaledVector(away, 0.75).add(up(0.04)), () => hd.clone().lerp(ring, 0.4).add(up(-0.08))),
+      wideB = sect(O(2.0, 1.25, 0.05), () => O(0, 0.86, 0.05));                                                // the slide: ring above, her whole body hanging from it in profile
+    out.push(["The ring on her waist (section)", T_SPHINCTER + 3.6, ...wideA], ["She might get out (her face)", T_EXIT + 0.02, ...faceA],
+      ["The second mouth (section, wide)", T_EXIT + 0.85, ...wideA], ["Sliding out (her face)", T_SLIDE + 0.45, ...faceB], ["It lets her go (wide)", T_SLIDE + 1.15, ...wideB]); }
   if (STOWAVE) swShots(t, P, out, xr, face, drop);                        // round 13: the rolling stomach's three shots
   if (GULWAVE && xr) gwShots(t, P, out);                                  // round 14: the rolling gullet in section
   out.sort((a, b) => a[1] - b[1]);
@@ -394,7 +399,7 @@ function gwShots(t, P, out) {
   out.push(["The ring rolls down her (gullet section)", t0, () => [lens.clone(), c.clone().lerp(chestAt(P), 0.6)], 0,
     () => ({ mode: 2, p: c, n, axis: tn, len: 1.5, rad: 0.75, open: 1 })]);
 }
-let _swShotT = null; const SW_NOPRE = new Set(["Spat back (wide)", "From below: the bulbs", "The second mouth, from the floor (wide)"]);   // (an X-ray shot after it does not start early into it: the spit-back plays whole)
+let _swShotT = null; const SW_NOPRE = new Set(["Spat back (wide)", "From below: the bulbs", ...(EXIT_X > 0 ? ["The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "The drop"] : [])]);   // (sph18b: the exit's shots keep their own times: no X-ray pre-roll or hold among them)   // (an X-ray shot after it does not start early into it: the spit-back plays whole)
 function swTimes() {
   if (_swShotT) return _swShotT; const T = { sec: null, hit: null, retro: null };
   for (let t = tsto(T_POUND, 0.3); t < tsto(T_STAB, -0.5); t += 1 / 30) { if (stoSqueezeAt(t, pose(t).hip) > 0.3) { T.sec = t - 0.55; break; } }

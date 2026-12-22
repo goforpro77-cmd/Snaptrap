@@ -439,6 +439,13 @@ function slideStart() { if (SLIDE0) return SLIDE0;
   return (SLIDE0 = F); }
 const _slq = new THREE.Quaternion(), _slq2 = new THREE.Quaternion(), _sle = new THREE.Euler(), _slv = new V(), _slv2 = new V();
 const spsSlideAt = (t) => { const v = clamp((t - T_SLIDE) / (T_FALL - T_SLIDE), 0, 1), w = v - 0.75 * Math.sin(6 * Math.PI * v) / (6 * Math.PI); return w * w * w * (w * (w * 6 - 15) + 10); };
+/* sph18b: through the cardia (slam only) her legs kick fore and aft, knees near together: the two hips' pitch kept within LEG_SPL of each
+   other (softly: d -> LEG_SPL tanh(d / LEG_SPL)), the knees' bend likewise, so no wide split is seen from any lens */
+const LEG_SPL = 0.42, KNEE_SPL = 0.45;
+function spsLegs(P, t) { if (!SPH_SLAM || t < T_SPHINCTER - 0.5 || t > T_FALL + 0.4) return;
+  const w = sm(T_SPHINCTER - 0.5, T_SPHINCTER, t) * (1 - sm(T_FALL, T_FALL + 0.4, t)), soft = (a, b, L) => { const m = 0.5 * (a + b), d = 0.5 * L * Math.tanh((a - b) / L); return [m + d, m - d]; };
+  const [lh, rh] = soft(P.lHip, P.rHip, LEG_SPL), [lk, rk] = soft(P.lKnee, P.rKnee, KNEE_SPL);
+  P.lHip = lerp(P.lHip, lh, w); P.rHip = lerp(P.rHip, rh, w); P.lKnee = lerp(P.lKnee, lk, w); P.rKnee = lerp(P.rKnee, rk, w); }
 function spsSlide(P, t) { if (!SPH_SLAM || t <= T_SLIDE || t >= T_FALL) return;
   const F = slideStart(), sl = spsSlideAt(t);
   P.hip.set(F.hip.x, F.hip.y - EXIT_SINK * sl, F.hip.z);
@@ -991,6 +998,7 @@ function swallowPose(P, t) {
     if (BOLD_GUL) gulStruggle(P, t);
     spsPose(P, t, tn);                                                     // (sph18: each slam of a sphincter carries through her)
     spsSlide(P, t);                                                        // (sph18: the slow slide out of the cardia)
+    spsLegs(P, t);                                                         // (sph18b: no wide-split legs through the cardia)
     return;
   }
   // the stomach: the drop, the pool, hands and knees, the crawl to the wall, the pounding, the machete, the clench, the dark
