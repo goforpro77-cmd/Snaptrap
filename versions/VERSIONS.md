@@ -57,3 +57,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.3 | Gullet "wrack" default (one big slow ring, she conforms; bold/classic kept), Run setup panel (title SETUP / end card NEXT RUN SETUP), HIDE CONTROLS hidden in clean mode |
 | v40.4 | Gullet wrack round 2: smooth cut rim, steady squash (no jumps), face shots clear of the lens, gullet acid nozzles (snaptrap-gulspray) |
 | v40.5 | Gullet acid nozzles bolder (glugging 15-20 mm streams, drops, splashes, wet runs) + nozzle shot 31.15 |
+| v40.6 | Stomach acid sprayers (snaptrap-sprayers, default on, +5 s beat before the clench): 3 taunting mouthed spewers with glugging fluid, tentacle drool/spits, wall nozzles, her coat and reactions; darker gullet nozzle streams |
