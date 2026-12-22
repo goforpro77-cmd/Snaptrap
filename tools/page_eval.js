@@ -13,6 +13,7 @@ for (let i = 0; i < a.length; i++) { if (a[i].startsWith('--')) opt[a[i].slice(2
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
   if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
   if (opt.boldgulp) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-bold-gulp', m); } catch (e) {} }, opt.boldgulp);   // (--boldgulp bold|classic: round 16)
+  if (opt.ls) for (const kv of String(opt.ls).split(';')) { const j = kv.indexOf('='); if (j > 0) await p.addInitScript(([k, v]) => { try { localStorage.setItem(k, v); } catch (e) {} }, [kv.slice(0, j), kv.slice(j + 1)]); }   // (--ls "snaptrap-bold-gul=bold;key=value": any reload settings, round 18)
   if (opt.wave) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-wave', m); } catch (e) {} }, opt.wave);   // (--wave deep|lobes|classic)
   await p.goto('file://' + path.resolve(opt.html), { waitUntil: 'domcontentloaded', timeout: 240000 });
   await p.waitForFunction(() => window.__st && window.__st.dbg, null, { timeout: 240000 }); await p.waitForTimeout(800);

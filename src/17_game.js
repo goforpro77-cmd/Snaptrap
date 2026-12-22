@@ -390,6 +390,7 @@ function frameBody(now, force) {
   post.uniforms.time.value = real;
   if (GSQ_ON) gsqFrame(GSQ_T !== null ? GSQ_T : t);   // (round 14b, 12a6: her squash under the gullet's rings; uniforms only)
   const xrMode = xrayFrame(t, P);   // (15b: the storyboard's X-ray shots cut some walls away; uniforms only)
+  if (GUL_SPRAY) gulSprayFrame(t);   // (gul18 r2, 15d: the gullet's acid nozzles, after the X-ray uniforms (a stream hides with its cut-away nozzle); off: nothing built)
   gutLookFrame(t, xrMode);   // (round 15, 12d1: the gut's look: its lights, the acid, the walls' uniforms, the post grade)
   herBoldFrame(t);   // (round 16, b16h: her rim / fill / mucus coat and the 80s grade; uniforms only)
   boldStoFrame(t, xrMode);   // (round 16, 12d2: the bold stomach: the acid, the chamber, the tentacles' skin)

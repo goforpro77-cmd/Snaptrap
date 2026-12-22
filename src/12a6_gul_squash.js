@@ -28,7 +28,7 @@ const GSQ_SPRING = 0.42, GSQ_SPRW = 2.6, GSQ_CREASE = 0.38;   // (round 16, b16g
    past R(s) - GSQ_FG, her whole cross-section there is squeezed further, k = (R - GSQ_FG) / E, never under GSQ_KMIN; soft-min with the
    ring's own squeeze. One factor per position along the tube, as always. The table is rebuilt with every proxy build (gsqCaps with radii:
    her pose at that time, so pure in t) and goes to the shader as uGsqF. Her band is the wall's own ring (GSQ_WBW), not 1.6 x wider. */
-const GSQ_FN = 32, GSQ_FB = 2.6, GSQ_FF = 1.2, GSQ_FG = 0.012, GSQ_KMIN = 0.55, GSQ_WBW = 1.0, GSQ_SMK = 0.04;
+const GSQ_FDF = 0.15, GSQ_FN = 32, GSQ_FB = 2.6, GSQ_FF = 1.2, GSQ_FG = 0.012, GSQ_KMIN = 0.55, GSQ_WBW = 1.0, GSQ_SMK = 0.04;
 const GSQ_FIT = { t: NaN, n: 0, F: new Float64Array(GULW_MAXR * GSQ_FN).fill(1), E: new Float64Array(GSQ_FN), E0: new Float64Array(GSQ_FN) };
 const GSQ = { t: NaN, n: 0, C: new Float64Array(GULW_MAXR * 3), T: new Float64Array(GULW_MAXR * 3), K: new Float64Array(GULW_MAXR * 3), P: new Float64Array(GULW_MAXR * 4) };
 const GSQU = { uGsqN: { value: 0 }, uGsqC: { value: Array.from({ length: GULW_MAXR }, () => new V()) }, uGsqT: { value: Array.from({ length: GULW_MAXR }, () => new V(0, 1, 0)) },
@@ -59,7 +59,7 @@ function gsqK(i, s) {
   const e = Math.abs(s) / w - 1.3, bg = Math.exp(-e * e / 0.18) * (1 - sm(1.9, 2.3, Math.abs(s) / w));
   const k = 1 + d * gate * (-GSQ_IN * pr + GSQ_OUT * bg * (1 - pr));
   if (!GUL_WRACK || GSQ_FIT.n !== GSQ.n) return k;
-  const f = 1 - gate * (1 - gsqFitAt(i, s / w)); return f >= k ? k : gsqSmin(k, f);
+  const f = 1 - gate * sm(0.001, GSQ_FDF, d) * (1 - gsqFitAt(i, s / w)); return f >= k ? k : gsqSmin(k, f);   // (gul18 r2: the fit fades with the ring's depth: a ring dropped at depth 1e-3 took its whole fit with it in one frame, 29.21 s, her trunk 56 mm)
 }
 /* (gul18) a soft min (C1), and the fit table read at u = s / (her band's half-width) */
 function gsqSmin(a, b) { const h = Math.max(GSQ_SMK - Math.abs(a - b), 0) / GSQ_SMK; return Math.min(a, b) - h * h * GSQ_SMK * 0.25; }
@@ -170,7 +170,7 @@ float gsqK(${GUL_WRACK ? "int i, " : ""}vec4 P, float s) {
   float a = abs(s) / (P.y * (s > 0.0 ? 1.15 : 0.9)), pr = a >= 1.0 ? 0.0 : 1.0 - gsqSst(a);
   ${GUL_WRACK ? `{ float dd = -s / P.y; if (dd > 0.33) pr = max(pr, ${WR_SPR.toFixed(3)} * exp(-(dd - 0.33) / ${WR_SPRW.toFixed(3)}) * gsqSm(0.33, 0.9, dd)); }` : `if (GSQ_BOLD > 0.5 && s < 0.0) pr += (1.0 - pr) * ${GSQ_SPRING.toFixed(3)} * (1.0 - gsqSst(-s / (P.y * ${GSQ_SPRW.toFixed(3)})));`}
   float e = abs(s) / P.y - 1.3, bg = exp(-e * e / 0.18) * (1.0 - gsqSm(1.9, 2.3, abs(s) / P.y));
-  ${GUL_WRACK ? `float k = 1.0 + P.z * gate * (-uGsqA.x * pr + uGsqA.y * bg * (1.0 - pr)), f = 1.0 - gate * (1.0 - gsqFit(i, s / P.y));
+  ${GUL_WRACK ? `float k = 1.0 + P.z * gate * (-uGsqA.x * pr + uGsqA.y * bg * (1.0 - pr)), f = 1.0 - gate * smoothstep(0.001, ${GSQ_FDF.toFixed(3)}, P.z) * (1.0 - gsqFit(i, s / P.y));
   return f >= k ? k : gsqSmin(k, f);` : `return 1.0 + P.z * gate * (-uGsqA.x * pr + uGsqA.y * bg * (1.0 - pr));`}
 }
 float gsqCr = 0.0;   // (round 16: the crease's weight at this vertex: the band's shoulders darkest, the band itself a little)

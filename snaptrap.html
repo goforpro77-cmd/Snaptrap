@@ -9805,7 +9805,7 @@ function gutDepth(x, y, z, tt) {
   }
   GD.n.set(nx, ny, nz); return best;
 }
-const _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _ho = new V(), _hp0 = new V(), _hn0 = new V(), _hv0 = new V(), _hv1 = new V();
+const _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _ho = new V(), _hp0 = new V(), _hn0 = new V(), _hn1 = new V(), _hv0 = new V(), _hv1 = new V();
 /* swing bone (about its own origin) so the proxy capsule ends ids come inside by at least their radius + IN */
 function swingIn(bone, ids, tt, maxA, yMax = 1e9) {
   for (let it = 0; it < 3; it++) {
@@ -9848,12 +9848,19 @@ function herContain(tt) {
   if (escapeAt !== null || tt < T_IN - 0.3 || tt > T_BLACK + 0.2 || !char.visible) return;
   char.updateMatrixWorld(true);
   const ci = (...names) => names.map((nm) => BP.part.indexOf(nm));
+  // (gul18 r2, wrack only, the gullet only: the push's direction blends toward the depth^2-weighted mean of every penetrating point's normal, so
+  //  it no longer flips when the deepest point changes (her trunk jumped 50+ mm in a frame); in 1 - sm(T_CARDIA, T_SPHINCTER - 0.8) out before
+  //  the stomach, so bold, classic and the stomach's shots run the old push unchanged)
+  const wS = GUL_WRACK ? sm(T_IN - 0.3, T_IN + 0.2, tt) * (1 - sm(T_CARDIA, T_SPHINCTER - 0.8, tt)) : 0;
   for (let it = 0; it < 3; it++) {                                        // her trunk and head: shift all of her back in (the squeeze can't move her bones)
-    updateBodyProxy(); let worst = 0;
+    updateBodyProxy(); let worst = 0, ws = 0;
+    if (wS > 0) _hn1.set(0, 0, 0);
     for (const i of ci("hipsL", "hipsR", "chestL", "chestR", "neck", "head", "muzzle")) for (const E of [BP.a, BP.b]) {
-      const d = gutDepth(E[i * 3], E[i * 3 + 1], E[i * 3 + 2], tt) - BP.r[i] - 0.012; if (d < worst) { worst = d; _hn0.copy(GD.n); } }
+      const d = gutDepth(E[i * 3], E[i * 3 + 1], E[i * 3 + 2], tt) - BP.r[i] - 0.012; if (d < worst) { worst = d; _hn0.copy(GD.n); }
+      if (wS > 0 && d < 0) { _hn1.addScaledVector(GD.n, d * d); ws += d * d; } }
     if (worst >= 0) break;
-    char.position.addScaledVector(_hn0, 0.004 - worst); char.updateMatrixWorld(true);
+    if (wS > 0 && ws > 0) { _hn1.multiplyScalar(1 / ws); _hn0.multiplyScalar(1 - wS).addScaledVector(_hn1, wS); const l = _hn0.length(); if (l > 1e-9) _hn0.multiplyScalar(1 / l); }
+    char.position.addScaledVector(_hn0, -worst + 0.004 * (1 - wS + wS * sm(0, 0.004, -worst))); char.updateMatrixWorld(true);
   }
   for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { swingIn(A.sh, ci("upperArm" + s, "foreArm" + s, "hand" + s), tt, 1.2); swingIn(A.el, ci("hand" + s, "thumb" + s), tt, 1.2); }
   for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { swingIn(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0); swingIn(L.kn, ci("shin" + s, "foot" + s), tt, KN_SWING(tt)); swingIn(L.ft, ci("foot" + s), tt, 0.8); }
@@ -12095,7 +12102,7 @@ const GSQ_SPRING = 0.42, GSQ_SPRW = 2.6, GSQ_CREASE = 0.38;   // (round 16, b16g
    past R(s) - GSQ_FG, her whole cross-section there is squeezed further, k = (R - GSQ_FG) / E, never under GSQ_KMIN; soft-min with the
    ring's own squeeze. One factor per position along the tube, as always. The table is rebuilt with every proxy build (gsqCaps with radii:
    her pose at that time, so pure in t) and goes to the shader as uGsqF. Her band is the wall's own ring (GSQ_WBW), not 1.6 x wider. */
-const GSQ_FN = 32, GSQ_FB = 2.6, GSQ_FF = 1.2, GSQ_FG = 0.012, GSQ_KMIN = 0.55, GSQ_WBW = 1.0, GSQ_SMK = 0.04;
+const GSQ_FDF = 0.15, GSQ_FN = 32, GSQ_FB = 2.6, GSQ_FF = 1.2, GSQ_FG = 0.012, GSQ_KMIN = 0.55, GSQ_WBW = 1.0, GSQ_SMK = 0.04;
 const GSQ_FIT = { t: NaN, n: 0, F: new Float64Array(GULW_MAXR * GSQ_FN).fill(1), E: new Float64Array(GSQ_FN), E0: new Float64Array(GSQ_FN) };
 const GSQ = { t: NaN, n: 0, C: new Float64Array(GULW_MAXR * 3), T: new Float64Array(GULW_MAXR * 3), K: new Float64Array(GULW_MAXR * 3), P: new Float64Array(GULW_MAXR * 4) };
 const GSQU = { uGsqN: { value: 0 }, uGsqC: { value: Array.from({ length: GULW_MAXR }, () => new V()) }, uGsqT: { value: Array.from({ length: GULW_MAXR }, () => new V(0, 1, 0)) },
@@ -12126,7 +12133,7 @@ function gsqK(i, s) {
   const e = Math.abs(s) / w - 1.3, bg = Math.exp(-e * e / 0.18) * (1 - sm(1.9, 2.3, Math.abs(s) / w));
   const k = 1 + d * gate * (-GSQ_IN * pr + GSQ_OUT * bg * (1 - pr));
   if (!GUL_WRACK || GSQ_FIT.n !== GSQ.n) return k;
-  const f = 1 - gate * (1 - gsqFitAt(i, s / w)); return f >= k ? k : gsqSmin(k, f);
+  const f = 1 - gate * sm(0.001, GSQ_FDF, d) * (1 - gsqFitAt(i, s / w)); return f >= k ? k : gsqSmin(k, f);   // (gul18 r2: the fit fades with the ring's depth: a ring dropped at depth 1e-3 took its whole fit with it in one frame, 29.21 s, her trunk 56 mm)
 }
 /* (gul18) a soft min (C1), and the fit table read at u = s / (her band's half-width) */
 function gsqSmin(a, b) { const h = Math.max(GSQ_SMK - Math.abs(a - b), 0) / GSQ_SMK; return Math.min(a, b) - h * h * GSQ_SMK * 0.25; }
@@ -12237,7 +12244,7 @@ float gsqK(${GUL_WRACK ? "int i, " : ""}vec4 P, float s) {
   float a = abs(s) / (P.y * (s > 0.0 ? 1.15 : 0.9)), pr = a >= 1.0 ? 0.0 : 1.0 - gsqSst(a);
   ${GUL_WRACK ? `{ float dd = -s / P.y; if (dd > 0.33) pr = max(pr, ${WR_SPR.toFixed(3)} * exp(-(dd - 0.33) / ${WR_SPRW.toFixed(3)}) * gsqSm(0.33, 0.9, dd)); }` : `if (GSQ_BOLD > 0.5 && s < 0.0) pr += (1.0 - pr) * ${GSQ_SPRING.toFixed(3)} * (1.0 - gsqSst(-s / (P.y * ${GSQ_SPRW.toFixed(3)})));`}
   float e = abs(s) / P.y - 1.3, bg = exp(-e * e / 0.18) * (1.0 - gsqSm(1.9, 2.3, abs(s) / P.y));
-  ${GUL_WRACK ? `float k = 1.0 + P.z * gate * (-uGsqA.x * pr + uGsqA.y * bg * (1.0 - pr)), f = 1.0 - gate * (1.0 - gsqFit(i, s / P.y));
+  ${GUL_WRACK ? `float k = 1.0 + P.z * gate * (-uGsqA.x * pr + uGsqA.y * bg * (1.0 - pr)), f = 1.0 - gate * smoothstep(0.001, ${GSQ_FDF.toFixed(3)}, P.z) * (1.0 - gsqFit(i, s / P.y));
   return f >= k ? k : gsqSmin(k, f);` : `return 1.0 + P.z * gate * (-uGsqA.x * pr + uGsqA.y * bg * (1.0 - pr));`}
 }
 float gsqCr = 0.0;   // (round 16: the crease's weight at this vertex: the band's shoulders darkest, the band itself a little)
@@ -16826,7 +16833,11 @@ const TUBE_REACH = new Map([["Down the gullet (trailing her)", 1.28], ["Stuck in
   ["The folds: deeper", 1.02], ["It lets up (her face)", 1.16], ["The slam (behind her)", 1.14], ["The choke (her face)", 1.08], ["Dragged on", 1.01], ["Dragged away (held)", 1.01],
   ["The last squeeze", 0.95], ["The last squeeze (her face)", 1.22], ["Her face: the second mouth", 1.11], ["It pulls her down (her face)", 1.19]]);
 let _tubeR = 0;
-const withReach = (L) => L.map((s) => (TUBE_REACH.has(s[0]) ? [s[0], s[1], ((f, r) => () => { _tubeR = r; try { return f(); } finally { _tubeR = 0; } })(s[2], TUBE_REACH.get(s[0])), ...s.slice(3)] : s));
+/* gul18 r2: under the wrack ring her arms go overhead and reach further up the tube (Forced through: 1.11 m, not 0.85): the lens sat 0.2 m past her
+   hands and they filled the frame (cam_lens fill 0.11, 32.2-32.7). Wrack only, this shot only: reach 1.24, so her hands stay > 0.5 m off the lens */
+const TUBE_REACH_WR = new Map([["Forced through (her face)", 1.24]]);
+const tubeReachOf = (nm) => (GUL_WRACK && TUBE_REACH_WR.has(nm) ? TUBE_REACH_WR.get(nm) : TUBE_REACH.get(nm));
+const withReach = (L) => L.map((s) => (TUBE_REACH.has(s[0]) ? [s[0], s[1], ((f, r) => () => { _tubeR = r; try { return f(); } finally { _tubeR = 0; } })(s[2], tubeReachOf(s[0])), ...s.slice(3)] : s));
 /* how far up the tube (metres, from her hips' station) any part of her reaches: her proxy's capsules projected on the tube's axis there */
 function tubeReach(s) {
   if (BP.t === null || !char.visible) return 0.9;
@@ -17890,25 +17901,27 @@ float xrBayer(vec2 f) { vec2 q = mod(floor(f), 4.0); float i = q.x + q.y * 4.0;
   return (i < 0.5 ? 0.0 : i < 1.5 ? 8.0 : i < 2.5 ? 2.0 : i < 3.5 ? 10.0 : i < 4.5 ? 12.0 : i < 5.5 ? 4.0 : i < 6.5 ? 14.0 : i < 7.5 ? 6.0 : i < 8.5 ? 3.0 : i < 9.5 ? 11.0 : i < 10.5 ? 1.0 : i < 11.5 ? 9.0 : i < 12.5 ? 15.0 : i < 13.5 ? 7.0 : i < 14.5 ? 13.0 : 5.0) / 16.0 + 1.0 / 32.0; }
 `;
 /* the wall materials: discard inside the cut (a dithered band uXW wide on its edge in a cutaway, so the window is soft), darken toward it */
-function xrPatch(sh) {
+function xrPatch(sh, hard) {
   if (!sh.fragmentShader.includes("void main() {")) return;
   Object.assign(sh.uniforms, XRU);
   sh.vertexShader = "varying vec3 vXrW;\n" + sh.vertexShader.replace(/}\s*$/, "  vXrW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n}");
   sh.fragmentShader = "varying vec3 vXrW;\n" + XRAY_GLSL + sh.fragmentShader
-    .replace("void main() {", "void main() {\n  float xrU, xrS = xrCut(vXrW, xrU);\n  if (uXMode > 0.5 && xrS > -(uXMode < 1.5 ? uXW : 0.0) * xrBayer(gl_FragCoord.xy)) discard;")
+    .replace("void main() {", hard ? "void main() {\n  float xrU, xrS = xrCut(vXrW, xrU);\n  if (uXMode > 0.5 && xrS > -(uXMode < 1.5 ? 0.5 * uXW : 0.0)) discard;"   // (gul18 r2: the wrack gullet's window: a clean edge, no Bayer comb)
+      : "void main() {\n  float xrU, xrS = xrCut(vXrW, xrU);\n  if (uXMode > 0.5 && xrS > -(uXMode < 1.5 ? uXW : 0.0) * xrBayer(gl_FragCoord.xy)) discard;")
     .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n  if (uXMode > 0.5) { float xrE = 1.0 - smoothstep(0.0, 2.5 * uXW + 0.02, -xrS); gl_FragColor.rgb = uXMode < 1.5 ? mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.45 + uXCap * 0.12, 0.7 * xrE) : mix(gl_FragColor.rgb, uXCap * 0.8, 0.95 * xrE); }");
 }
-function xrHook(mat) {
-  if (!mat || mat.userData.xr) return; mat.userData.xr = true;
+function xrHook(mat, hard) {
+  if (!mat || mat.userData.xr) return; mat.userData.xr = true; const P = hard ? (sh) => xrPatch(sh, true) : xrPatch, key = hard ? "|xrw" : "|xr";
   const d = Object.getOwnPropertyDescriptor(mat, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(mat, "customProgramCacheKey");
   if (d && d.get && k && k.get) {                                       // a chainShader material (07 fleshify): wrap its composed hook, keep its setter (ps1, 15_post)
-    Object.defineProperty(mat, "onBeforeCompile", { configurable: true, get: () => { const f = d.get(); return (sh, r) => { f(sh, r); xrPatch(sh); }; }, set: d.set });
-    Object.defineProperty(mat, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => f() + "|xr"; }, set: k.set });
-  } else chainShader(mat, "xr", xrPatch);
+    Object.defineProperty(mat, "onBeforeCompile", { configurable: true, get: () => { const f = d.get(); return (sh, r) => { f(sh, r); P(sh); }; }, set: d.set });
+    Object.defineProperty(mat, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => f() + key; }, set: k.set });
+  } else chainShader(mat, hard ? "xrw" : "xr", P);
   mat.needsUpdate = true;
 }
-[gutMat, stomachMat, collarMat, bulbMat, tentMat, pool.material, M.ground, M.inner, lipMat, gumMat, petalMat, petalInMat, cystMat].forEach(xrHook);   // (always hooked since round 10: the viewer's live X-ray flashlight; uXMode 0 = a uniform branch, no cost to speak of)
-if (GPW.mat) xrHook(GPW.mat);
+xrHook(gutMat, GUL_WRACK);   // (gul18 r2: under wrack the gullet's cutaway window gets a clean edge; see xrCapMatW)
+[stomachMat, collarMat, bulbMat, tentMat, pool.material, M.ground, M.inner, lipMat, gumMat, petalMat, petalInMat, cystMat].forEach((m) => xrHook(m));   // (always hooked since round 10: the viewer's live X-ray flashlight; uXMode 0 = a uniform branch, no cost to speak of)
+if (GPW.mat) xrHook(GPW.mat, GUL_WRACK);
 const xrFunnel = pitGroup.userData.funnel; if (xrFunnel) xrHook(xrFunnel.material);   // (round 14: the throat's funnel took no section: it stood whole round a gullet cut below it)   // (round 10: the GPU gullet, 12e)   // (round 10: the GPU gullet, 12e)
 /* the cap: the wall's own geometry drawn XRAY_TH out along its normals, unlit raw flesh, only where the cut opens it (see above) */
 const XRAY_TH = 0.045;
@@ -17927,7 +17940,25 @@ const xrCapMat = new THREE.ShaderMaterial({
       vec3 c = uXCap * (uXMode < 1.5 ? fib * (0.75 + 0.35 * vF) : 0.8 + 0.2 * (fib - 0.75) + 0.08 * (vF - 0.5));   // (section: the same raw red the lining fades into at the cut, a faint fibre only)
       gl_FragColor = vec4(c, 1.0); }`,
 });
-const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => { const c = new THREE.Mesh(m.geometry, m === xrFunnel ? xrCapMat.clone() : xrCapMat);
+/* gul18 r2 (wrack only): the gullet's section cap as a smooth band. Round the tight wrack ring the wall's flanks are steep, and the cap's fine
+   fibre aliased there, and above all the "inside of the wall" test (which side of the shell faces the lens) flipped from triangle to triangle on
+   the ring's rippled flanks at grazing angles: every other sliver was dropped, a comb of radial red teeth. Here both sides of the shell are
+   drawn near the cut (its outer side shows as the wall's 4.5 cm thickness past the lining's edge: a solid capped band), a plain raw red
+   darkening smoothly into the wall, no fibre. The cutaway branch is as it was */
+const xrCapMatW = GUL_WRACK ? new THREE.ShaderMaterial({
+  uniforms: Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: 1 } }, XRU), side: THREE.DoubleSide, fog: false,
+  vertexShader: xrCapMat.vertexShader,
+  fragmentShader: XRAY_GLSL + `varying vec3 vW; varying vec3 vN; varying float vF;
+    void main() {
+      float xu, s = xrCut(vW, xu); bool outer = dot(vN, cameraPosition - vW) > 0.0;
+      if (uXMode < 0.5) discard;
+      vec3 c;
+      if (uXMode < 1.5) { if (xu > 1.0 || s > -0.5 * uXW || s < -0.09) discard;   // (a solid band of cut flesh round the window, both sides of the shell: no Bayer comb, no facing flips)
+        c = uXCap * mix(0.95, 0.7, smoothstep(0.5 * uXW, 0.09, -s)) * (outer ? 1.0 : 0.85) * (0.9 + 0.1 * sin(dot(vW, vec3(9.0, 7.0, 8.0)) + 2.0 * vF)); }
+      else { if (s > 0.0 || s < -0.3) discard; c = uXCap * mix(0.86, 0.66, smoothstep(0.0, 0.2, -s)) * (gl_FrontFacing ? 0.9 : 1.0); }
+      gl_FragColor = vec4(c, 1.0); }`,
+}) : null;
+const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => { const c = new THREE.Mesh(m.geometry, m === xrFunnel ? xrCapMat.clone() : m === gullet && xrCapMatW ? xrCapMatW : xrCapMat);
   if (m === xrFunnel) { c.material.uniforms = Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: m.userData.nsign || 1 } }, XRU); c.matrixAutoUpdate = false; }   // (the funnel: a child of the pit, its own normal sign)
   c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1; scene.add(c); return c; });
 /* the earth round a lens outside the gut: a dark backdrop of packed soil and roots (the sky's fog colour showed there, a blue void) */
@@ -18032,6 +18063,123 @@ function worldCullEnd() { for (const o of CULL.hid) o.layers.enable(0); CULL.hid
 { const sm0 = renderer.shadowMap.render.bind(renderer.shadowMap);
   renderer.shadowMap.render = (lights, sc, c) => { const H = CULL.hid; if (!H.length) return sm0(lights, sc, c);
     for (const o of H) o.layers.enable(0); try { sm0(lights, sc, c); } finally { for (const o of H) o.layers.disable(0); } }; }
+/* ===== 15d_gul_spray.js ===== */
+/* ---------- round 18 (session "gul18"): the gullet's acid nozzles, the "water slide" ----------
+   The user: acid-spraying appendages in the gullet. A few small, asymmetric nodules sit in the gullet wall, each with a short tilted nozzle.
+   As the wrack ring rolls over her and clamps the wall round a nozzle, it squirts a thin, connected stream of murky olive-brown acid onto her.
+   - Where: GSP_LIST, [metres down the tube, column round it (0..1 of the wall's spokes), size, tilt along the tube (rad)], placed where the ring
+     passes her (27.0 s at m 2.0, 31.25 s at 3.35, 35.3 s at 7.1, 45 s at 9.6) and away from the valve, the side pockets and the folds.
+     A nodule sits on one vertex of the wall (12a moves the wall's CPU grid each frame), so it rides the wall as the ring squeezes it; with the
+     GPU walls it sits at the ring's own radius there (12a5 gulSqueezeAt) instead.
+   - When: the moments the ring's middle crosses each nozzle while she is within 1.1 m of it (scanned once from gulSqueezeAt and herM, pure
+     functions of t), so the film's timing is unchanged and seeking stays exact. Each squirt comes as the ring arrives (from ~1 s before its
+     middle is over the nozzle): the stream shoots out (0.3 s), bulges ride down it (the squeeze pumping), it holds as the ring closes in, then
+     its tail lets go and falls onto her (0.25 s) just before the wall clamps over the nozzle.
+   - What: one tube per nozzle (GSP_SEG x GSP_SIDES), from the nozzle's tip along a sagging curve to the nearest point of her body proxy (11b BP);
+     no droplets. Thin (8 mm, swelling to ~13 mm in a bulge), tapered at its front; thinner as she moves away from the nozzle (none past 0.45 m).
+   - Not in the outline pass (noOutline), cut by the X-ray views like the walls (15b xrHook). Pure in t.
+   Toggle: localStorage snaptrap-gulspray ("off" = none of this is built: the film is pixel-identical without it). Under the wrack gullet only
+   (bold and classic stay as they were). The run setup panel (17z) lists it. */
+const GUL_SPRAY = GUL_WRACK && (() => { try { return localStorage.getItem("snaptrap-gulspray") !== "off"; } catch (e) { return true; } })();
+const GSP_LIST = [[1.55, 0.44, 1.0, 0.45], [2.55, 0.75, 0.8, -0.3], [3.05, 0.375, 1.15, 0.6], [4.35, 0.0, 0.9, 0.35], [6.15, 0.375, 1.05, -0.5], [7.55, 0.31, 0.85, 0.4], [9.05, 0.0, 1.0, 0.55]];   // (columns: the widest gap to her at each squirt, measured)
+const GSP_SEG = 28, GSP_SIDES = 6, GSP_R = 0.008, GSP_REACH = 0.45, GSP_COL = 0x6e5c2a;
+const GSP = { built: false, list: [], ev: null };
+function gspEvents() {   // the squirts: [nozzle, the time the ring's middle is over it]
+  const ev = []; for (let n = 0; n < GSP_LIST.length; n++) { const m = GSP_LIST[n][0]; let q0 = 0, q1 = 0;
+    for (let t = T_SQUEEZE; t < T_SPHINCTER; t += 0.02) { const q = gulSqueezeAt(t, m);
+      if (q1 > 0.6 && q1 >= q0 && q1 > q && Math.abs(herM(t - 0.02) - m) < 1.1) { const pv = ev[ev.length - 1];
+        if (pv && pv[0] === n && t - 0.02 - pv[2] < 0.7) { pv[2] = t - 0.02; pv[1] = 0.5 * (pv[3] + pv[2]); }   // (the squeeze's double crest under one pass: one squirt, at its middle)
+        else ev.push([n, t - 0.02, t - 0.02, t - 0.02]); } q0 = q1; q1 = q; } }
+  return ev;
+}
+function gspBuild() {
+  GSP.built = true; if (!GUL_SPRAY) return;
+  GSP.ev = gspEvents();
+  const nodMat = new THREE.MeshPhongMaterial({ color: 0x7a463c, specular: 0x2a1410, shininess: 70, flatShading: false });
+  const tipMat = new THREE.MeshPhongMaterial({ color: 0x3e2c1a, specular: 0x2a2414, shininess: 50 });
+  const strMat = new THREE.MeshPhongMaterial({ color: GSP_COL, specular: 0x8a8460, shininess: 110, emissive: 0x1c1708, transparent: true, opacity: 0.92 });   // (murky olive-brown, wet: a hard highlight, a little of its own light to read against the red)
+  for (const m of [nodMat, tipMat]) xrHook(m);   // (the nodules are wall: cut with it. A stream is the tube's contents, like her: drawn whole, but only while its nozzle is not cut away, gspCut)
+  GSP_LIST.forEach(([m, col, sz, tilt], n) => {
+    // a lumpy, lopsided nodule: an icosphere pushed out by a fixed hash per vertex, squat along its normal
+    const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), h = 0.82 + 0.3 * (0.5 + 0.5 * Math.sin(x * 5.1 + y * 3.7 + z * 4.3 + n * 1.9)) + 0.12 * Math.sin(x * 11 - z * 9 + n);
+      p.setXYZ(i, x * h * (1.25 + 0.2 * Math.sin(n * 2.3)), Math.max(-0.2, y) * h * 0.62, z * h * (0.95 + 0.15 * Math.cos(n * 1.7))); }
+    g.computeVertexNormals();
+    const nod = new THREE.Group(), body = new THREE.Mesh(g, nodMat); body.scale.setScalar(0.034 * sz); nod.add(body);
+    const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.013, 0.032, 8, 1, true), tipMat); tip.position.y = 0.026 * sz; tip.rotation.z = tilt; nod.add(tip);
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(0.0068, 0.0025, 5, 10), tipMat); lip.rotation.x = Math.PI / 2; tip.add(lip); lip.position.y = 0.016;
+    for (const o of [body, tip, lip]) { o.castShadow = false; o.receiveShadow = true; }
+    nod.visible = false; noOutline.add(nod);
+    const sg = new THREE.BufferGeometry(), nv = (GSP_SEG + 1) * GSP_SIDES, idx = [];
+    for (let i = 0; i < GSP_SEG; i++) for (let j = 0; j < GSP_SIDES; j++) { const a = i * GSP_SIDES + j, b = i * GSP_SIDES + (j + 1) % GSP_SIDES, c = a + GSP_SIDES, d = b + GSP_SIDES; idx.push(a, c, b, b, c, d); }
+    sg.setIndex(idx); sg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); sg.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
+    const str = new THREE.Mesh(sg, strMat); str.frustumCulled = false; str.visible = false; str.castShadow = false; noOutline.add(str);
+    const row = clamp(Math.round(m / GUL_LEN * GUL_SEG), 1, GUL_SEG - 1), j = Math.round(col * GUL_RAD) % GUL_RAD;
+    GSP.list.push({ m, sz, tilt, nod, tip, str, vi: row * (GUL_RAD + 1) + j, row, seed: n * 2.71 });
+  });
+}
+const _gpP = new V(), _gpC = new V(), _gpN = new V(), _gpT = new V(), _gpX = new V(), _gpZ = new V(), _gpM = new THREE.Matrix4(), _gpA = new V(), _gpB = new V(), _gpQ = new V(), _gpD = new V(),
+  _gp0 = new V(), _gp1 = new V(), _gp2 = new V(), _gpU = new V(), _gpW1 = new V(), _gpW2 = new V(), _gpTip = new V();
+/* 15b xrCut in JS (the same uniforms): > 0 where the X-ray view cuts p away */
+function gspCut(p) {
+  const U = XRU, md = U.uXMode.value; if (md < 0.5) return -1;
+  if (md < 1.5) { const A = U.uXA.value, B = U.uXB.value, R = U.uXR.value; _gpD.subVectors(B, A); const l2 = Math.max(_gpD.lengthSq(), 1e-6), xu = _gpQ.subVectors(p, A).dot(_gpD) / l2, c = clamp(xu, 0, 1);
+    const r = lerp(R.x, R.y, c) * R.z, d = _gpQ.copy(A).addScaledVector(_gpD, c).distanceTo(p); return Math.min(r - d, xu * 4, (1 - xu) * 0.6); }
+  const P = U.uXP.value, Nn = U.uXN.value, T = U.uXT.value, L = U.uXL.value; _gpQ.subVectors(p, P); const a = _gpQ.dot(T), off = _gpD.copy(_gpQ).addScaledVector(T, -a).length();
+  return Math.min(_gpQ.dot(Nn) + 0.5 * (1 - L.z), L.x - Math.abs(a), L.y - off);
+}
+/* the nearest point of her body proxy to p (a little inside her skin), and how far her skin is; null when she is not there */
+function gspHer(p, out) {
+  if (BP.t === null || !char.visible || !BP.n) return -1; let best = 1e9;
+  for (let i = 0; i < BP.n; i++) { _gpA.fromArray(BP.a, i * 3); _gpB.fromArray(BP.b, i * 3); _gpD.subVectors(_gpB, _gpA); const l2 = _gpD.lengthSq();
+    const h = l2 > 1e-9 ? clamp(_gpQ.subVectors(p, _gpA).dot(_gpD) / l2, 0, 1) : 0; _gpQ.copy(_gpA).addScaledVector(_gpD, h); const d = _gpQ.distanceTo(p) - BP.r[i];
+    if (d < best) { best = d; out.copy(p).sub(_gpQ).normalize().multiplyScalar(Math.max(0, BP.r[i] - 0.008)).add(_gpQ); } }
+  return best;
+}
+function gulSprayFrame(t) {
+  if (!GUL_SPRAY) return; if (!GSP.built) gspBuild();
+  const seen = gullet.visible && t > T_SQUEEZE - 0.5 && t < T_SPHINCTER + 0.5, pos = gullet.geometry.attributes.position.array, base = gullet.userData.base, C = gullet.userData.centers;
+  for (const N of GSP.list) {
+    N.nod.visible = seen; N.str.visible = false; if (!seen) continue;
+    // where the nodule sits: its wall vertex (CPU walls), or the ring's radius along the rest spoke (GPU walls)
+    _gpC.copy(C[N.row]); const u = N.row / GUL_SEG;
+    if (GPW.on) { _gpN.fromArray(base, N.vi * 3).sub(_gpC); const l = _gpN.length() || 1; _gpP.copy(_gpC).addScaledVector(_gpN, GUL_R * (1 - WR_C * gulSqueezeAt(t, N.m)) / l); }
+    else _gpP.fromArray(pos, N.vi * 3);
+    _gpN.subVectors(_gpC, _gpP); const rr = _gpN.length(); if (rr < 1e-4) { N.nod.visible = false; continue; } _gpN.multiplyScalar(1 / rr);   // inward
+    _gpT.copy(gulletCurve.getTangentAt(clamp(u, 0, 1))); _gpX.copy(_gpT).addScaledVector(_gpN, -_gpT.dot(_gpN)).normalize(); _gpZ.crossVectors(_gpX, _gpN);
+    // its squirts: the envelope (out, hold, let go) and where the stream is
+    let e = 0, hd = 0, tl = 1, tc = 0;
+    // (as the ring ARRIVES: by the time its middle is over the nozzle the wall there is clamped onto her and there is no room for a stream)
+    for (const [n, c] of GSP.ev) { if (GSP.list[n] !== N || t < c - 1.1 || t > c + 0.1) continue; tc = c;
+      e = sm(c - 1.05, c - 0.88, t) * (1 - sm(c - 0.2, c - 0.04, t)); hd = sm(c - 1.02, c - 0.72, t); tl = sm(c - 0.34, c - 0.08, t); }
+    const sw = 1 + 0.22 * e + 0.05 * e * Math.sin(t * 19 + N.seed);   // it swells and twitches as it pumps
+    _gpM.makeBasis(_gpX, _gpN, _gpZ).setPosition(_gpP.x + _gpN.x * 0.006, _gpP.y + _gpN.y * 0.006, _gpP.z + _gpN.z * 0.006);
+    N.nod.matrixAutoUpdate = false; N.nod.matrix.copy(_gpM).scale(_gpU.set(sw, sw * (1 + 0.1 * e), sw)); N.nod.updateMatrixWorld(true);
+    if (e <= 0 || hd <= tl) continue;
+    // the stream: from the nozzle's tip to her, a quadratic curve sagging down and bowing in toward the tube's middle
+    N.tip.updateMatrixWorld(true); _gp0.set(0, 0.018, 0).applyMatrix4(N.tip.matrixWorld);
+    if (gspCut(_gp0) > -0.01) continue;   // (its nozzle is cut away in this X-ray view: no jet out of nowhere)
+    const dh = gspHer(_gp0, _gp2); if (dh < 0) continue; const reach = 1 - sm(GSP_REACH * 0.66, GSP_REACH, dh); if (reach <= 0) continue;
+    _gpQ.copy(_gp0).addScaledVector(_gpN, 0.12).addScaledVector(_gpX, -0.22 * Math.sign(N.tilt || 1)); gspHer(_gpQ, _gp2);   // (aimed along the slide, the way its nozzle leans: a squirt down her, not a dab)
+    const L = _gp0.distanceTo(_gp2); if (L < 0.02) continue;
+    _gp1.addVectors(_gp0, _gp2).multiplyScalar(0.5).addScaledVector(_gpN, 0.1 * L); _gp1.y -= 0.12 * L;
+    const P = N.str.geometry.attributes.position.array, NR = N.str.geometry.attributes.normal.array, R0 = GSP_R * reach * (0.8 + 0.25 * N.sz);
+    const pt = (s, o) => { const a = 1 - s; o.set(0, 0, 0).addScaledVector(_gp0, a * a).addScaledVector(_gp1, 2 * a * s).addScaledVector(_gp2, s * s); return o; };
+    for (let i = 0; i <= GSP_SEG; i++) {
+      const f = i / GSP_SEG, s = tl + (hd - tl) * f;                         // along the curve: from the tail (0 at the nozzle) to the front
+      pt(s, _gpA); pt(Math.min(1, s + 0.02), _gpB); if (s + 0.02 > 1) { pt(s - 0.02, _gpB); _gpD.subVectors(_gpA, _gpB); } else _gpD.subVectors(_gpB, _gpA); _gpD.normalize();
+      _gpW1.crossVectors(_gpD, Math.abs(_gpD.y) < 0.9 ? _gpU.set(0, 1, 0) : _gpU.set(1, 0, 0)).normalize(); _gpW2.crossVectors(_gpD, _gpW1);
+      const wob = 0.011 * 4 * s * (1 - s), w1 = wob * Math.sin(9 * s - 14 * t + N.seed), w2 = 0.6 * wob * Math.cos(7 * s - 11 * t + 2 * N.seed);
+      _gpA.addScaledVector(_gpW1, w1).addScaledVector(_gpW2, w2);
+      const bulge = Math.max(0, Math.sin(2 * Math.PI * (3.2 * (t - tc) - 2.5 * s))), front = sm(0, 0.04, (hd - s) * L), back = tl > 0 ? sm(0, 0.04, (s - tl) * L) : 1;   // (its front and a let-go tail taper over 4 cm)
+      const r = R0 * (0.85 + 0.75 * bulge * bulge) * (0.25 + 0.75 * front) * (0.35 + 0.65 * back) * (0.7 + 0.3 * e);
+      for (let j = 0; j < GSP_SIDES; j++) { const a = (j / GSP_SIDES) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), k = (i * GSP_SIDES + j) * 3;
+        const nx = _gpW1.x * ca + _gpW2.x * sa, ny = _gpW1.y * ca + _gpW2.y * sa, nz = _gpW1.z * ca + _gpW2.z * sa;
+        P[k] = _gpA.x + nx * r; P[k + 1] = _gpA.y + ny * r; P[k + 2] = _gpA.z + nz * r; NR[k] = nx; NR[k + 1] = ny; NR[k + 2] = nz; } }
+    N.str.geometry.attributes.position.needsUpdate = true; N.str.geometry.attributes.normal.needsUpdate = true; N.str.visible = true;
+  }
+}
+try { window.__gsp = { GSP, on: GUL_SPRAY, build: () => { if (!GSP.built) gspBuild(); return GSP.ev; } }; } catch (e) {}   // (tools / probes)
 /* ===== 16_sky.js ===== */
 /* ---------- sky modes ----------
    dusk (default): a purple-pink sky dome with streaky lit clouds and a low sun behind the pyramid, warm key, violet fill,
@@ -18800,6 +18948,7 @@ function frameBody(now, force) {
   post.uniforms.time.value = real;
   if (GSQ_ON) gsqFrame(GSQ_T !== null ? GSQ_T : t);   // (round 14b, 12a6: her squash under the gullet's rings; uniforms only)
   const xrMode = xrayFrame(t, P);   // (15b: the storyboard's X-ray shots cut some walls away; uniforms only)
+  if (GUL_SPRAY) gulSprayFrame(t);   // (gul18 r2, 15d: the gullet's acid nozzles, after the X-ray uniforms (a stream hides with its cut-away nozzle); off: nothing built)
   gutLookFrame(t, xrMode);   // (round 15, 12d1: the gut's look: its lights, the acid, the walls' uniforms, the post grade)
   herBoldFrame(t);   // (round 16, b16h: her rim / fill / mucus coat and the 80s grade; uniforms only)
   boldStoFrame(t, xrMode);   // (round 16, 12d2: the bold stomach: the acid, the chamber, the tentacles' skin)
@@ -18981,6 +19130,7 @@ const SETUP_LIST = [
   ["snaptrap-bold-gul", "Gullet", [["wrack", "Wrack (one big slow ring)"], ["bold", "Bold"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-gulwave", "Gullet waves", [["waves", "Rolling"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-gulsquash", "Gullet squash", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
+  ["snaptrap-gulspray", "Gullet acid spray (wrack)", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-sleeve", "Gullet sleeve", [["off", "Off"], ["on", "On"]], "Throat and gullet"],
   ["snaptrap-wave", "Wave shape", [["deep", "Deep"], ["lobes", "Lobes"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-pulse", "Pulse", [["hit", "Hit"], ["steady", "Steady"]], "Throat and gullet"],
