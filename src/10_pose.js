@@ -417,14 +417,15 @@ const SPS = { rise: 0.05, riseCar: 0.09, hold: 0.03, rel: 0.4, tau: 0.35, qa: 0.
    might get out), then the next slam drags her down EXIT_DRAG m further. From T_SLIDE the ring relaxes slowly (spsRelax) and she slides out
    of it along its axis over 2 s, in little catches, to her hips EXIT_OUT m past its middle (her head at the lip) when it lets her drop.
    spsExitU(t): her hips' extra distance down its axis (sphAlign); spsExitSt(t): the stuck beat 0..1; spsHope(t): the haul back up */
+const EXIT_PAD = Math.max(0, EXIT_X - 3.0), T_HOPE = T_EXIT + EXIT_PAD;   // (sph18d: her haul and the next slam wait EXIT_PAD s, the ring's section on her waist; the locked bulbs shot up to T_EXIT as it was)
 const T_SLIDE = T_FALL - 2.0, EXIT_HOPE = 0.07, EXIT_DRAG = 0.11, EXIT_OUT = 0.68;
-const SPS_CAR_MK = SPH_SLAM ? CHEW_MK.slice(0, CHEW_N).concat([T_EXIT - 0.2, T_EXIT + 0.5, T_SLIDE]) : CHEW_MK;
+const SPS_CAR_MK = SPH_SLAM ? CHEW_MK.slice(0, CHEW_N).concat([T_EXIT - 0.2, T_HOPE + 0.5, T_SLIDE]) : CHEW_MK;
 const spsN = (r) => r === "thr" ? THR_N - 1 : SPS_CAR_MK.length - 1, spsMk = (r) => r === "thr" ? THR_MK : SPS_CAR_MK;
 const spsRelax = (r, t) => r === "car" && SPH_SLAM ? 1 - 0.55 * sm(T_SLIDE - 0.1, T_SLIDE + 1.5, t) : 1;
-const spsHope = (t) => SPH_SLAM ? sm(T_EXIT - 0.12, T_EXIT + 0.45, t) * (1 - sm(T_EXIT + 0.48, T_EXIT + 0.62, t)) : 0;
+const spsHope = (t) => SPH_SLAM ? sm(T_HOPE - 0.12, T_HOPE + 0.45, t) * (1 - sm(T_HOPE + 0.48, T_HOPE + 0.62, t)) : 0;
 const spsExitSt = (t) => SPH_SLAM ? sm(CHEW_MK[6] + 0.1, CHEW_MK[6] + 0.5, t) * (1 - sm(T_SLIDE + 0.2, T_SLIDE + 0.8, t)) : 0;
 function spsExitU(t) { if (!SPH_SLAM || t < T_EXIT - 0.15) return 0;
-  return -EXIT_HOPE * sm(T_EXIT - 0.12, T_EXIT + 0.45, t) + (EXIT_HOPE + EXIT_DRAG) * spsAdv(SPS_CAR_MK, CHEW_N + 1, t, false); }
+  return -EXIT_HOPE * sm(T_HOPE - 0.12, T_HOPE + 0.45, t) + (EXIT_HOPE + EXIT_DRAG) * spsAdv(SPS_CAR_MK, CHEW_N + 1, t, false); }
 /* the slide (T_SLIDE .. T_FALL): the drop's own geometry (the stomach branch below), slowed to 2 s and held by the ring: from how she hangs
    at T_SLIDE (slideStart, worked out once) her hips sink EXIT_SINK m straight down while her body lies from her hips up through the ring's
    lip (CAR_PIV up the tube), turning upright as she comes out, in three little catches; at T_FALL she hangs under it, her head at the lip,
@@ -489,7 +490,7 @@ function spsPose(P, t, tn) {
   const st = spsExitSt(t), ho = spsHope(t), sl = SPH_SLAM ? sm(T_SLIDE, T_SLIDE + 0.6, t) * (t < T_FALL ? 1 : 0) : 0;
   if (st > 0) { const k1 = Math.sin(t * 8.3 + 1.3 * Math.sin(t * 2.1)), k2 = Math.sin(t * 7.1 + 2.0);
     P.lHip += 0.32 * st * k1; P.rHip -= 0.3 * st * k2; P.lKnee += 0.45 * st * Math.max(0, k1); P.rKnee += 0.45 * st * Math.max(0, -k2); P.flail = Math.max(P.flail || 0, 0.9 * st); }
-  if (ho > 0) { const hv = Math.sin(Math.PI * clamp((t - T_EXIT + 0.12) / 0.57, 0, 1));
+  if (ho > 0) { const hv = Math.sin(Math.PI * clamp((t - T_HOPE + 0.12) / 0.57, 0, 1));
     P.lEl = lerp(P.lEl, -1.3 + 0.9 * hv, ho); P.rEl = lerp(P.rEl, -1.2 + 0.9 * hv, ho); P.spine = lerp(P.spine, -0.12, ho); P.headX = lerp(P.headX, -0.35, ho);
     P.mouth = Math.max(P.mouth, 0.45 * ho); P.squint = Math.max(P.squint, 0.85 * ho); }
   if (sl > 0) { P.lEl = lerp(P.lEl, -0.25, 0.6 * sl); P.rEl = lerp(P.rEl, -0.25, 0.6 * sl); P.lHip = lerp(P.lHip, 0.1, 0.5 * sl); P.rHip = lerp(P.rHip, 0.05, 0.5 * sl); P.lKnee = lerp(P.lKnee, 0.35, 0.5 * sl); P.rKnee = lerp(P.rKnee, 0.5, 0.5 * sl);

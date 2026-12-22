@@ -126,7 +126,10 @@ function tnShoulder(P, s, out = new V()) {
   return out.applyQuaternion(bodyQ(P, _tnq).multiply(_tnq2.setFromAxisAngle(_Y, P.twist || 0))).add(P.hip);
 }
 /* how far she has hauled a held arm in (1) against the pull (0): effort in surges, never a loop */
-const tnHaul = (t, seed) => Math.pow(clamp(0.5 + 0.95 * afbm(t * 2.3, seed) + 0.25 * Math.sin(t * 7.3 + seed), 0, 1), 1.4);
+/* sph18d: the chamber's own clock for its noise (her struggle, the tentacles' haul): under slam the drop is EXIT_X s later than under
+   new, and on the scene clock every wobble after it was a fresh draw (tentacle L2 through the wall at 65.4). Timings stay on t */
+const tS = (t) => t - EXIT_X;
+const tnHaul = (t, seed) => Math.pow(clamp(0.5 + 0.95 * afbm(tS(t) * 2.3, seed) + 0.25 * Math.sin(tS(t) * 7.3 + seed), 0, 1), 1.4);
 /* a held hand: pulled out along the line from the shoulder to the tentacle's root; when she hauls, the elbow folds and the fist comes in */
 function tnPull(P, s, key, t, haul, drop = 0) {
   const sh = tnShoulder(P, s), root = tnRootAt(key, t); root.y -= drop;
@@ -172,7 +175,7 @@ const STO_CURL_ON = false, STO_CURL_Y = -0.04;   // (the middle of her curl this
 const stoCurlAt = (t, under, limp) => !STO_CURL_ON ? 0 : sm(TNB.roll0, TNB.roll1 + 0.2, t) * (1 - sst((t - T_RISE) / 0.7)) * (1 - under) * (1 - limp) * (0.5 + 0.5 * stoHoldAt(t));   // (as the acid floods in she uncurls and strains up for air)
 function stomachFight(P, t, trunkOnly = false) {
   if (escapeAt !== null || t < T_SPLASH || t > TNB.end) return P;
-  const B = TNB, N = (f, s) => afbm(t * f, s), up = _Y;
+  const B = TNB, N = (f, s) => afbm(tS(t) * f, s), up = _Y;
   const mixA = (a, b, w) => [lerp(a[0], b[0], w), lerp(a[1], b[1], w)];
   // ---- the first lashes: she flinches from them
   { const f1 = kick(B.emerge + 0.62, 0.12, t), f2 = kick(tsto(T_POUND, 0.32), 0.1, t);
@@ -234,8 +237,8 @@ function stomachFight(P, t, trunkOnly = false) {
     if (STO_PACE) {                                                         // round 11: she wrenches up against the waist coil, arches and twists; it snaps her back down
       const dW = tnRootAt("W", t).sub(P.hip).setY(0).normalize(), jj = hv.j * (1 - under) + 0.6 * uh.j * under;
       P.hip.y += 0.075 * HS - 0.02 * HG - 0.035 * jj + 0.05 * US + 0.02 * hb; P.hip.addScaledVector(dW, -0.05 * HS - 0.03 * US);
-      P.pitch -= 0.3 * HS + 0.2 * US; P.spine += -0.26 * HS + 0.14 * HG + 0.12 * jj - 0.18 * US + 0.025 * wrig * afbm(t * 3.1, 621);
-      P.roll += 0.2 * hv.d * HS + 0.14 * uh.d * US + 0.04 * wrig * afbm(t * 2.6, 622); P.twist += 0.22 * hv.d * HS + 0.12 * uh.d * US; P.spineZ = (P.spineZ || 0) + 0.1 * hv.d * HS;
+      P.pitch -= 0.3 * HS + 0.2 * US; P.spine += -0.26 * HS + 0.14 * HG + 0.12 * jj - 0.18 * US + 0.025 * wrig * afbm(tS(t) * 3.1, 621);
+      P.roll += 0.2 * hv.d * HS + 0.14 * uh.d * US + 0.04 * wrig * afbm(tS(t) * 2.6, 622); P.twist += 0.22 * hv.d * HS + 0.12 * uh.d * US; P.spineZ = (P.spineZ || 0) + 0.1 * hv.d * HS;
     }
     const cw = stoCurlAt(t, under, limp); P.spine += 0.42 * cw; P.pitch += 0.25 * cw; P.spineZ *= 1 - 0.7 * cw;
     const aw = !STO_CURL_ON ? 0 : sm(B.slip, B.roll1 + 0.35, t) * (1 - sst((t - T_RISE) / 0.7)) * (1 - under); if (aw > 0) P.hip.addScaledVector(STO.clone().setY(STO.y + STO_CURL_Y).sub(tnBodyPt(P, 0, 0.17, 0.12)), aw);
@@ -250,7 +253,7 @@ function stomachFight(P, t, trunkOnly = false) {
     const wh = sm(B.slip, B.slip + 0.2, t) * (1 - limp);
     P.headX = lerp(P.headX, hx, wh); P.headY = lerp(P.headY, hy, wh); P.headZ = lerp(P.headZ, 0.1 * N(1.5, 71), wh);
     P.fear = lerp(P.fear, 1, 1 - limp); P.flail = lerp(P.flail, 1, (1 - limp) * (1 - 0.5 * under)); P.ear = lerp(P.ear, -1, 1 - limp);
-    P.mouth = lerp(P.mouth, Math.max(P.mouth, 0.55 + 0.4 * Math.abs(N(3.1, 72)), 0.95 * Math.max(cj, tear)), (1 - under) * y1); P.squint = Math.max(P.squint, 0.9 * Math.max(cj, tear, kickOff) * (1 - under)); P.squint = lerp(P.squint, Math.max(P.squint * 0.5, 0.75 * pry * (0.5 + 0.5 * Math.sin(t * 9))), (1 - under) * y1);
+    P.mouth = lerp(P.mouth, Math.max(P.mouth, 0.55 + 0.4 * Math.abs(N(3.1, 72)), 0.95 * Math.max(cj, tear)), (1 - under) * y1); P.squint = Math.max(P.squint, 0.9 * Math.max(cj, tear, kickOff) * (1 - under)); P.squint = lerp(P.squint, Math.max(P.squint * 0.5, 0.75 * pry * (0.5 + 0.5 * Math.sin(tS(t) * 9))), (1 - under) * y1);
     P.tailBase = lerp(P.tailBase, 1.25, sit) + (STO_PACE ? 0.6 + 0.5 * sm(B.wrR2 - 0.6, B.wrR2, t) * (1 - sm(B.wrR2 + 0.9, B.wrR2 + 1.4, t)) : 0) * Math.max(pry, 0.5 * strain) * (1 - under);   // (the shoves pitch her back: the tail kept off the floor; lifted further round the wrist re-catch, where the PS1 tail met the floor at 64.35) pitch her back: the tail kept off the floor)
     // legs: dragged out behind her by the ankles; free and kicking after the roll; caught again one at a time
     const kickW = sm(B.kickFree, B.kickFree + 0.15, t), kc = t * 10.5;
@@ -262,16 +265,16 @@ function stomachFight(P, t, trunkOnly = false) {
     const cR = Math.max(sm(B.ank2R, B.ank2R + (STO_PACE ? 0.2 : 0.14), t) * (1 - sm(B.ank2Rfree, B.ank2Rfree + 0.15, t)), sm(B.ank3R, B.ank3R + 0.25, t)), cL = sm(B.ank2L, B.ank2L + 0.14, t);
     if (B.ank2Rfree < 1e8) { const dr = sm(B.ank2Rfree - 0.55, B.ank2Rfree - 0.1, t) * (1 - sm(B.ank2Rfree, B.ank2Rfree + 0.3, t));   // she draws the knee up against it, then drives the heel out and it slips off
       P.rKnee += 0.7 * dr - 0.9 * kickOff; P.rHip -= 0.35 * dr - 0.25 * kickOff; }
-    const lenR = 0.74 + 0.06 * Math.sin(t * 8.3) * (1 - under) + 0.04 * under - (B.ank2Rfree < 1e8 ? 0.16 * sm(B.ank2Rfree - 0.55, B.ank2Rfree - 0.1, t) : 0), lenL = 0.73 - 0.06 * Math.sin(t * 7.1 + 1) * (1 - under) + 0.05 * under;
+    const lenR = 0.74 + 0.06 * Math.sin(tS(t) * 8.3) * (1 - under) + 0.04 * under - (B.ank2Rfree < 1e8 ? 0.16 * sm(B.ank2Rfree - 0.55, B.ank2Rfree - 0.1, t) : 0), lenL = 0.73 - 0.06 * Math.sin(tS(t) * 7.1 + 1) * (1 - under) + 0.05 * under;
     if (drag > 0) { P.ikFootL = { p: tnFoot(P, -1, "L1", t, 0.79), w: drag, hint, flat: 0 }; P.ikFootR = { p: tnFoot(P, 1, "L2", t, 0.77), w: drag, hint, flat: 0 }; }
     // round 11: on each heave she draws her knees up against the ankle coils and drives her heels out (a hard, quick kick: the coils give and snap back)
-    const kk = STO_PACE ? 0.14 * HG - 0.1 * HS + 0.07 * Math.sin(t * 15.5) * (hv.e * (1 - under) + 0.6 * uh.e * under) : 0;
+    const kk = STO_PACE ? 0.14 * HG - 0.1 * HS + 0.07 * Math.sin(tS(t) * 15.5) * (hv.e * (1 - under) + 0.6 * uh.e * under) : 0;
     if (cR > 0) P.ikFootR = { p: tnFoot(P, 1, "L1", t, lenR - kk), w: cR * (1 - 0.3 * limp), hint: hint.clone().addScaledVector(side, 0.25), flat: 0 };
-    if (cL > 0) P.ikFootL = { p: tnFoot(P, -1, "L2", t, lenL - kk * (STO_PACE ? -0.6 + 1.6 * (0.5 + 0.5 * Math.sin(t * 15.5 + 2)) : 1)), w: cL * (1 - 0.3 * limp), hint: hint.clone().addScaledVector(side, -0.25), flat: 0 };
+    if (cL > 0) P.ikFootL = { p: tnFoot(P, -1, "L2", t, lenL - kk * (STO_PACE ? -0.6 + 1.6 * (0.5 + 0.5 * Math.sin(tS(t) * 15.5 + 2)) : 1)), w: cL * (1 - 0.3 * limp), hint: hint.clone().addScaledVector(side, -0.25), flat: 0 };
     // arms: after the roll, both hands to the coil round her waist; then each wrist is taken and hauled out to its wall
     const armW = sm(B.roll0 + 0.2, B.roll1 + 0.1, t);
     if (armW > 0) {
-      const eff = 0.5 + 0.5 * Math.sin(t * 9), hintA = (s) => new V(0, -0.35, 0).addScaledVector(away, -0.3).addScaledVector(side, 0.9 * s);   // elbows out and back (after the roll her right is +side)
+      const eff = 0.5 + 0.5 * Math.sin(tS(t) * 9), hintA = (s) => new V(0, -0.35, 0).addScaledVector(away, -0.3).addScaledVector(side, 0.9 * s);   // elbows out and back (after the roll her right is +side)
       const pL = tnBodyPt(P, -0.12 - 0.03 * eff, 0.13, 0.2 + 0.04 * eff), pR = tnBodyPt(P, 0.11 + 0.03 * eff, 0.12, 0.2 + 0.04 * eff);   // fingers hooked under its lower edge
       const hvH = clamp(0.95 * hv.a * (1 - under) + 0.7 * uh.a * under * (1 - limp), 0, 1);              // (round 11: each heave hauls both arms in against their coils; flung out as she gathers)
       const preR = sm(B.sit0, B.sit1, t), hR = Math.max(tnHaul(t, 81) * sm(B.wrR + 0.3, B.wrR + 0.5, t) * (1 - under), sm(B.wrRfree - 0.6, B.wrRfree - 0.05, t) * (1 - under), hvH * gR), hL = Math.max(tnHaul(t, 83) * sm(B.wrL + 0.3, B.wrL + 0.5, t) * (1 - under), hvH * gL);   // (hR: she hauls it all the way in, and it comes free)
@@ -279,7 +282,7 @@ function stomachFight(P, t, trunkOnly = false) {
       P.ikR = { p: pR.lerp(tnPull(P, 1, "B", t, hR, drop), gR), w: armW * Math.max(preR * (1 - gR), gR) * (1 - 0.45 * limp), hint: hintA(1) };
       P.ikL = { p: pL.lerp(tnPull(P, -1, "A", t, hL, drop), gL), w: armW * Math.max(preR * (1 - gL), gL) * (1 - 0.45 * limp), hint: hintA(-1) };
       if (hb > 0) {                                                           // round 11: under, her right hand comes up through the surface, clawing; B drags it back down
-        const sh = tnShoulder(P, 1), py = poolYAt(t), tgt = sh.clone().addScaledVector(side, 0.12).addScaledVector(away, 0.06); tgt.y = py + 0.17 + 0.03 * Math.sin(t * 13);
+        const sh = tnShoulder(P, 1), py = poolYAt(t), tgt = sh.clone().addScaledVector(side, 0.12).addScaledVector(away, 0.06); tgt.y = py + 0.17 + 0.03 * Math.sin(tS(t) * 13);
         const d = tgt.sub(sh), L = d.length(); if (L > 0.62) d.multiplyScalar(0.62 / L); const p = sh.add(d);
         P.ikR = { p: P.ikR.p.clone().lerp(p, hb), w: Math.max(P.ikR.w, hb), hint: P.ikR.hint }; P.clawR = Math.max(P.clawR || 0, hb); }
       // round 11: an elbow hint that lies along the reach (|hint . reach| > 0.5 .. 0.95: under, the coils haul her hands down along it) leaves the
@@ -292,7 +295,7 @@ function stomachFight(P, t, trunkOnly = false) {
     }
   }
   if (y1 > 0 && STO_PACE) {                                                // round 11: head thrown back and shaking on each heave (fear and effort only), jaw set under the acid
-    const he = hv.e * (1 - under), ue = uh.e * under * (1 - limp), sk = Math.sin(t * 2 * Math.PI * 4.6) * (0.55 * he + 0.3 * ue) + 0.1 * wrig * afbm(t * 2.2, 623);
+    const he = hv.e * (1 - under), ue = uh.e * under * (1 - limp), sk = Math.sin(tS(t) * 2 * Math.PI * 4.6) * (0.55 * he + 0.3 * ue) + 0.1 * wrig * afbm(tS(t) * 2.2, 623);
     P.headY += 0.42 * sk; P.headX -= 0.3 * HS + 0.18 * US - 0.12 * HG; P.headZ = (P.headZ || 0) + 0.12 * sk;
     P.squint = Math.max(P.squint, 0.95 * Math.max(he, ue), 0.8 * under * (1 - limp)); P.fear = Math.max(P.fear, he, under * (1 - limp));
     P.mouth = Math.max(lerp(P.mouth, 0.12, under * (1 - limp)), 0.95 * HS, 0.5 * US); P.flail = Math.max(P.flail, he, 0.7 * wrig);
@@ -309,7 +312,7 @@ function stomachFight(P, t, trunkOnly = false) {
   // effort against the walls: in each crushing hold her free limbs shove out at the flesh (elbows and knees out, spine curled over,
   // teeth set, eyes screwed shut), and as it lets go she drags a breath, chin up (fear and effort only)
   if (!STOWAVE) { const env = sm(tsto(T_CLENCH, 0.3), tsto(T_CLENCH, 0.9), t) * (1 - limp) * (1 - under), cr = stoPulse(t, 0.6) * env, rel = stoPulse(t - 0.35, 0.6) * (1 - stoPulse(t, 0.6)) * env;
-    if (env > 0) { const tr = 0.04 * afbm(t * 19, 73) * cr;
+    if (env > 0) { const tr = 0.04 * afbm(tS(t) * 19, 73) * cr;
       const cu = y1 > 0 ? stoCurlAt(t, under, limp) : 0, sh = cr * (1 - cu), out = STO_CURL_ON ? rel * sm(TNB.roll0, TNB.roll1 + 0.2, t) * (1 - sst((t - T_RISE) / 0.7)) : 0, kk = N(2.6, 74);   // (pinned in the curl: she strains against it; as it lets go she shoves out)
       P.lSh = [P.lSh[0] + tr, P.lSh[1] + 0.3 * sh + 0.35 * out]; P.rSh = [P.rSh[0] - tr, P.rSh[1] - 0.3 * sh - 0.35 * out]; P.lEl -= 0.3 * sh - 0.6 * out; P.rEl -= 0.3 * sh - 0.6 * out;
       P.lHip -= 0.12 * sh - 0.35 * out * (0.8 + 0.4 * kk); P.rHip -= 0.12 * sh - 0.35 * out * (0.8 - 0.4 * kk); P.lKnee += 0.2 * sh - 0.6 * out; P.rKnee += 0.2 * sh - 0.55 * out; P.spine += 0.08 * cr - 0.12 * out;

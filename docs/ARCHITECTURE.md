@@ -2242,6 +2242,26 @@ shots and extend stuff."
   folded back up to ~150 deg where they land on the dome (cols 15-21 of 65, rows 5-7, 49-50 s): eased toward their neighbours' midpoint
   (STO_UNF: past 40 deg, 6 passes), then out of her. Now <= ~57 deg. (The flat look of the neck from the locked "From below" lens is the
   neck's elbow seen nearly edge-on plus the dome's first rows stretched round the opening; not fixed here.)
+- sph18d (slam only unless said): EXIT_X 3.0 -> 4.0. The extra second (`EXIT_PAD`, 10_pose; `T_HOPE` = T_EXIT + EXIT_PAD) is "The ring on
+  her waist (section)", now from T_EXIT + 0.15 (it was at T_SPHINCTER + 3.6 and cut the QA-locked "From below: the bulbs" to 1.0 s): the
+  bulbs run 48.90-51.10 as under new; her haul ("She might get out") and the next slam wait EXIT_PAD; everything up to T_EXIT is as it was.
+  "The drop" (the 51.2 lock) starts at T_FALL + 0.15 again, its full 0.52 -> 0.65 s, as under new. Its slam lens moved to her front and
+  above (side -0.5, away -0.9, up 0.5 - 0.1 sm): from the old side lens (side 1.08, away -0.6) she hangs and falls with her back to it, her
+  hips filling the frame (and its first 0.08 s were 1-7 cm under her pelvis, looking up). The 53.9 lock and every later shot: +4.0, lengths
+  as under new. Cut list (slam): bulbs 48.90, the ring on her waist 51.10, she might get out 51.98, the second mouth 52.82, sliding out 53.42,
+  it lets her go 54.10, the drop 55.10, wide 55.75, ... the ring rolls over her 57.85.
+  THE CHAMBER'S CLOCK (10b, 12a): her struggle's noise in the stomach (10b `tS(t)`: every afbm / sin of t) and the chamber's roll and rugae
+  ripple (12a) run on t - EXIT_X, as the tentacles' drive already did (12c tq): with EXIT_X 4 the scene-clock draws put tentacle L2 44 mm
+  and B 25 mm through the wall (65.4, 67.9). New / classic: EXIT_X 0, unchanged. Timings stay on t.
+  clip_check false positive (slam, 55.2, one sample): her tail tip (t2; ps1 a finger) 1.4 m past the gullet's end, inside the chamber,
+  read against the far loop of the gullet beyond the chamber's wall (the end's neck-passage excuse reaches 0.4 m; the chamber's parity
+  from its centre crossed a fold). A side view with the chamber hidden shows no tube near her.
+  THE ACID IN THE SECTIONS (12d2): 12d1 tints the pool lime (`GLM.poolC`) and only the bold acid shader made it murky, from T_FALL - 0.6; the
+  exit's sections look down on it 4 s before that. The acid shader now has its own weight `uBSkA` = max(uBSk, slam: from T_EXIT - 0.6), the
+  chamber's look still keyed to the drop.
+  THE SKY IN THE SECTIONS (15b, every grip): the X-ray earth backdrop (a 14 m sphere round the lens, drawn first) wrote no depth, so from an
+  underground lens the pit floor, the hills and the night sky beyond it drew through the cut (a purple band, top right of the exit's sections).
+  It now writes depth whenever the lens is underground and not in the flashlight's shaft mode.
 - THE NECK UNDER THE RING (sph18c, every grip; 12a `stoNeckShape`, end of stoNeckCurve). Why it looked wrong from below: the gullet comes in
   sideways, so the ring stands near upright (normal along `away`, radius 0.31) with its lowest point level with the dome row the neck is
   sewn to (49.6: 0.94 vs 0.95 m over STO). The neck's underside therefore ran flat and level from the ring's bottom to the dome, a slab the

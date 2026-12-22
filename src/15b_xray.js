@@ -138,6 +138,7 @@ function xrayFrame(t, P) {
   else if (x.mode === 2) { U.uXP.value.copy(x.p); U.uXN.value.copy(x.n).normalize(); U.uXT.value.copy(x.axis).normalize(); U.uXL.value.set(x.len, x.rad, x.open); U.uXW.value = 0.04; }
   const shaft = XR.mode === "flash" && cam.position.y >= -0.3;   // (round 11: the flashlight from above ground: the earth only down its beam)
   xrEarth.visible = x.mode > 0 && (XR.mode === "off" || cam.position.y < -0.3 || shaft); xrEarthU.uShaft.value = shaft ? 1 : 0; if (xrEarth.visible) xrEarth.position.copy(cam.position);
+  xrEarth.material.depthWrite = xrEarth.visible && !shaft && cam.position.y < -0.3;   // (sph18d: from a lens underground the earth is the far wall: past it (14 m) the pit's floor, the hills and the night sky drew through the cut, a purple band over the exit's sections)
   for (const c of xrCaps) { const m = c.userData.src; c.visible = x.mode > 0 && m.visible && (c.matrixAutoUpdate || !!m.parent && m.parent.visible);
     if (c.matrixAutoUpdate) { c.position.copy(m.position); c.quaternion.copy(m.quaternion); c.scale.copy(m.scale); } else { m.updateMatrixWorld(); c.matrix.copy(m.matrixWorld); c.matrixWorldNeedsUpdate = true; } }
   if (typeof throatGlow !== "undefined") throatGlow.visible = x.mode !== 2;   // (round 14: the throat's additive glow disc read as a floor in the cut tube)
