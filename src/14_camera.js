@@ -200,6 +200,7 @@ const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last 
   "The valve: her shoulders", "The valve: her hips", "Forced through (her face)", "The duct (trailing her)", "The duct: where it goes", "The side chamber (her face)", "Torn away", "The folds (her face)", "The folds: deeper", "The choke (her face)", "Dragged on", "The last squeeze", "The last squeeze (her face)", "Her face: the second mouth", "The second mouth (from the stomach)",
   "The drop", "Wide: where she is", "Pounding (her face)", "The grab: her wrist", "The machete", "The stab: it feels that", "Die, just die (her face)", "In the walls", "The walls close in", "The acid rises (wide)",
   "The surface closes (from above)", "Under", "Later: the chamber, flooded", "Aftermath: the lantern", "Aftermath: wide, it waits"]);
+if (SPRAY_ON) for (const n of ["It uncoils over her", "It toys with her", "Her face: it is choosing", "The first gush", "Her face, under it", "The second spewer (wide)"]) ESSENTIAL.add(n);   // (round 18: the sprayers' beat, sprShots)
 const CLEAR_ONLY = new Set(["Shadow play: the fight at the lip", "Under the lip (her face)", "Please (over the lip)"]);
 function stagedShots(t, P) { const clear = S.staging === "clear"; return withReach(SHOTS_MODE === "story" ? storyList(t, P) : shotList(t, P)).filter((s) => (clear ? ESSENTIAL.has(s[0]) || STORY_NEW.has(s[0]) : !CLEAR_ONLY.has(s[0]))); }
 /* ---------- the storyboard (round 9, session "story9"; docs/STORYBOARD.md) ----------
@@ -270,6 +271,7 @@ function storyList(t, P) {
   { const lens = gutSafe(STO_TOP.clone().add(up(-1.02)).addScaledVector(side, 0.42), t);
     drop("Forced through (from the stomach)"); out.push(["From below: the bulbs", T_SPHINCTER + 2.6, () => [lens.clone(), STO_TOP.clone().add(up(-0.02)).lerp(her, 0.15)], 0]); }
   if (STOWAVE) swShots(t, P, out, xr, face, drop);                        // round 13: the rolling stomach's three shots
+  if (SPRAY_ON) sprShots(t, P, out, face);                                 // round 18: the sprayers' beat (12dz), T_SPRAY .. T_CLENCH
   if (GULWAVE && xr) gwShots(t, P, out);                                  // round 14: the rolling gullet in section
   out.sort((a, b) => a[1] - b[1]);
   // the X-ray shots held longer (v33.1): up to 1 s more on either end, taken from the shots round them, which keep 0.6 s at least
@@ -290,6 +292,56 @@ function gspShots(t, P, out) {
   const r = out.slice(); r.splice(i, 0, ["The nozzle (it spits)", t0, () => gspShotLens(t, t0), 0]); return r;
 }
 STORY_NEW.add("The nozzle (it spits)");   // (kept by the "clear" staging, like the storyboard's other new shots)
+
+/* ---- round 18 ("acid18", SPRAY_ON, 12dz): the beat SPRAY_X inserts before the clench. Wide and medium lenses on her while the acid comes
+   down (never close on her body); the monster close (its mouth, as she sees it); her face for the reaction. Times from T_SPRAY:
+     "It uncoils over her"        -0.15: low on her right, looking up across her at the roof (from her left the far wall's fold took the green gel as a yellow blob) where the first spewer comes out
+     "It toys with her"           +1.4: her eye-line, up into its mouth as it weaves over her: the first fake-out (lips dilate, swell stalls)
+     "Her face: it is choosing"   +2.25: her face, three-quarter front, watching it (the second fake-out: she shrinks back)
+     "The first gush"             +3.15: ~1.7 m behind her right, level, medium: her head and shoulders and the mouth over them; the swell, the gush
+     "Her face, under it"         +4.5: medium three-quarter front on her face at 1.2 m, through an X-ray cutaway (sprFaceXr: she faces the near wall) as it runs down her
+     "The second spewer (wide)"   +5.0: wide from the far end, high: the second gush on her back, to the clench ---- */
+function sprShots(t, P, out, face) {
+  const her = P.hip.clone();
+  out.push(["It uncoils over her", T_SPRAY - 0.15, () => [stoCam(-0.3, 0.72, -0.3, t), headW().lerp(STO.clone().addScaledVector(away, 0.1).add(up(0.62)), 0.55 - 0.15 * sm(T_SPRAY + 0.6, T_SPRAY + 1.3, t))], 0]);   // (her head low in frame, the roof over it)
+  out.push(["It toys with her", T_SPRAY + 1.4, () => sprMonsterLens(0, t), 0]);
+  out.push(["Her face: it is choosing", T_SPRAY + 2.25, () => sprFaceLens(t, P, 32, 1.05, 0.1), 0]);
+  out.push(["The first gush", T_SPRAY + 3.15, () => { const h = headW(), c = gutSafe(h.clone().lerp(stoCam(0.12, 0.62, 0.12, t), 1.7), t); bodyPushOut(c, STO_CLR || 0.3); return [gutSafe(c, t), h.add(up(0.26))]; }, 0]);   // (~1 m off her, from behind her right: her head and shoulders and the mouth over them)
+  out.push(["Her face, under it", T_SPRAY + 4.5, () => XRAY_ON ? sprFaceXr(t) : sprFaceLens(t, P, 36, 1.05, 0.08, R.armR), 0, XRAY_ON ? () => { const [L, h] = sprFaceXr(t); return { mode: 1, a: L, b: h, r0: 0.12, r1: 0.55, open: 1, w: 0.07 }; } : undefined]);
+  out.push(["The second spewer (wide)", T_SPRAY + 5.0, () => [stoCam(0.55, -0.55, 0.32, t), her.clone().add(up(0.4))], 0]);
+}
+/* her face, three-quarter front: yaw degrees off her face's own line (the head's +z, as cam_lens scores it), dist m out, lift m up; kept in
+   the chamber, off her body (STO_CLR) and out of the walls. Both sides are tried and the lens leans to the one the clamps move least
+   (a smooth blend, so it never pops) */
+const _sfF = new V(), _sfS = new V();
+function sprFaceLens(t, P, yaw, dist, lift, toArm) {   // (toArm: only that side of her (her left wrist is in a coil, pulled out to the left))
+  const hd = headW(); _sfF.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)); _sfF.y = clamp(_sfF.y, -0.3, 0.3); _sfF.normalize();
+  _sfS.crossVectors(_sfF, up(1)); if (_sfS.lengthSq() < 1e-4) _sfS.copy(side); _sfS.normalize();
+  const a = yaw * Math.PI / 180, cand = [1, -1].map((sg) => { const L0 = hd.clone().addScaledVector(_sfF, Math.cos(a) * dist).addScaledVector(_sfS, sg * Math.sin(a) * dist).add(up(lift)), L = L0.clone();
+    stoInside(L, t); bodyPushOut(L, STO_CLR || 0.3); gutSafe(L, t); return [L, L.distanceTo(L0)]; });
+  const w = toArm ? (_sfS.dot(wp(toArm.sh).sub(hd)) > 0 ? 0 : 1) : sm(-0.08, 0.08, cand[0][1] - cand[1][1]);
+  return [cand[0][0].lerp(cand[1][0], w), hd.clone().add(up(-0.03))];
+}
+/* a medium three-quarter front on her face at 1.2 m: she faces the near wall here, so the lens is out beyond it, seen through an X-ray
+   cutaway cone (15b, mode 1) to her head; on her free (right) side, ~30 deg off her face's line. Without X-ray: sprFaceLens. */
+function sprFaceXr(t) {
+  const hd = headW(); _sfF.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)); _sfF.y = clamp(_sfF.y, -0.25, 0.25); _sfF.normalize();
+  _sfS.crossVectors(_sfF, up(1)); if (_sfS.lengthSq() < 1e-4) _sfS.copy(side); _sfS.normalize();
+  const sg = _sfS.dot(wp(R.armR.sh).sub(hd)) > 0 ? 1 : -1, a = 30 * Math.PI / 180;
+  return [hd.clone().addScaledVector(_sfF, Math.cos(a) * 1.2).addScaledVector(_sfS, sg * Math.sin(a) * 1.2).add(up(0.16)), hd.clone().add(up(-0.02))];
+}
+/* the spewer, as she sees it: its mouth over her, aimed at her */
+function sprMonsterLens(i, t) {
+  const st = SPW_ST[i], hd = headW(); if (!st || !st.on) return [stoCam(-0.3, -0.72, -0.3, t), hd.clone().add(up(0.3))];
+  // her eye-line: from just over her head, up the line its mouth aims down, into the lips and the throat (the stalk behind it to the roof)
+  const M = st.M, dn = M.clone().sub(hd).normalize(), pp = new V().crossVectors(dn, up(1)); if (pp.lengthSq() < 1e-4) pp.copy(side); pp.normalize();
+  if (pp.dot(wp(R.armL.sh).sub(hd)) < 0) pp.negate();
+  // ~0.55 m off its mouth, in the line it aims down at her but ~30 deg off it (to her left): into its lips and throat, its head and some
+  // of its stalk behind
+  const L = M.clone().addScaledVector(dn, -Math.min(0.46, 0.75 * M.distanceTo(hd))).addScaledVector(pp, 0.27).add(up(-0.04));
+  stoInside(L, t); bodyPushOut(L, STO_CLR || 0.3); gutSafe(L, t);
+  return [L, M.clone().addScaledVector(st.D, -0.05)];
+}
 /* ---- round 16 ("b16g", the bold pass; BOLD_GUL, 12a5): the gullet 25.5-48.85 s. The repeated down-the-axis tunnel shots give way to
    side cross-section holds on the squeeze (X-ray: locked off from out in the earth on the side with the most room, the near half of the tube
    cut away along her), a from-below shot as the gullet draws her down onto the lens, the steady held lenses the rings roll in past ("The slam",
