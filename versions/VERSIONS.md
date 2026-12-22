@@ -61,3 +61,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.7 | Grip: slam default (purse-string slams, slow slight release); cardia exit under slam (+4 s: stuck at the waist, hope beat, slow mucus slide, ropes, side/three-quarter framing); neck underside lip + pleats; no sky through X-ray cuts |
 | v40.8 | Slam sphincters clamp right onto her (throat median gap 26 -> 4 mm, cardia 16 -> 3 mm); arms forced up together in the throat, legs and tail pressed together in the cardia |
 | v40.9 | Gullet wrack grips her the whole way (round bore, ~27% squash, ring peak 45%); arms pinned at her sides, legs together, tail along her legs |
+| v40.10 | Throat and cardia rims laid on her own outline when shut (throat median 1.8 mm, cardia 1.7 mm); throat stays clamped on her as she is dragged through |
