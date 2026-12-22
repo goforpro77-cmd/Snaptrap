@@ -2166,7 +2166,7 @@ spewers' state, `P(t)`: her IK weights and fear at t).
   shoulders dragged B's grip into the shut wall), the gasp and the squint.
 * **Shots (14_camera `sprShots`, all in `ESSENTIAL`; offsets from T_SPRAY).** "It uncoils over her" -0.15 (low on her right, up at the roof; from her left a fold of the far wall took the vhs80 green gel as a yellow blob);
   "It toys with her" +1.4 (`sprMonsterLens`: ~0.55 m off its mouth in the line it aims down at her, ~30 deg off it: into the lips and throat,
-  its head and some stalk behind, as it weaves and fakes); "Her face, under it" +4.5 (`sprFaceXr`: she faces the near wall there, so a medium three-quarter front at 1.2 m from out
+  its head and some stalk behind, as it weaves and fakes); "Her face, under it" +4.5 (`sprFaceXr`: she faces the near wall there, so a medium three-quarter front at 1.25 m at her eye line from out
   beyond it, through a 15b X-ray cutaway cone to her head; without X-ray `sprFaceLens`); "Her face: it is choosing" +2.25 (`sprFaceLens`: three-quarter front off her head's
   +z, both sides tried and blended toward the one the clamps move least, so it never pops); "The first gush" +3.15 (~1.7 m behind her right, medium:
   her head and shoulders and the mouth over them); "The second spewer (wide)" +5.0. The later gushes play under the existing (shifted) shots.

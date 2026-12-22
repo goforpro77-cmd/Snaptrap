@@ -284,7 +284,7 @@ function storyList(t, P) {
      "It toys with her"           +1.4: her eye-line, up into its mouth as it weaves over her: the first fake-out (lips dilate, swell stalls)
      "Her face: it is choosing"   +2.25: her face, three-quarter front, watching it (the second fake-out: she shrinks back)
      "The first gush"             +3.15: ~1.7 m behind her right, level, medium: her head and shoulders and the mouth over them; the swell, the gush
-     "Her face, under it"         +4.5: medium three-quarter front on her face at 1.2 m, through an X-ray cutaway (sprFaceXr: she faces the near wall) as it runs down her
+     "Her face, under it"         +4.5: medium three-quarter front on her face at 1.25 m, at her eye line, through an X-ray cutaway (sprFaceXr: she faces the near wall) as it runs down her
      "The second spewer (wide)"   +5.0: wide from the far end, high: the second gush on her back, to the clench ---- */
 function sprShots(t, P, out, face) {
   const her = P.hip.clone();
@@ -313,7 +313,7 @@ function sprFaceXr(t) {
   const hd = headW(); _sfF.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)); _sfF.y = clamp(_sfF.y, -0.25, 0.25); _sfF.normalize();
   _sfS.crossVectors(_sfF, up(1)); if (_sfS.lengthSq() < 1e-4) _sfS.copy(side); _sfS.normalize();
   const sg = _sfS.dot(wp(R.armR.sh).sub(hd)) > 0 ? 1 : -1, a = 30 * Math.PI / 180;
-  return [hd.clone().addScaledVector(_sfF, Math.cos(a) * 1.2).addScaledVector(_sfS, sg * Math.sin(a) * 1.2).add(up(0.16)), hd.clone().add(up(-0.02))];
+  return [hd.clone().addScaledVector(_sfF, Math.cos(a) * 1.25).addScaledVector(_sfS, sg * Math.sin(a) * 1.25).add(up(-0.08)), hd.clone().add(up(0.03))];   // (just under her eye line: her head is bowed in the flinch)
 }
 /* the spewer, as she sees it: its mouth over her, aimed at her */
 function sprMonsterLens(i, t) {
