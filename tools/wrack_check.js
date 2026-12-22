@@ -31,7 +31,7 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
     const Cs = G.gullet.userData.centers, NR = G.GUL_SEG, NC = G.GUL_RAD + 1, BP = D.BP;
     const nearRing = (x, y, z) => { let bi = 0, bd = 1e9; for (let i = 0; i <= NR; i++) { const c = Cs[i], d = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; };
     const J = ['pelvis', 'spine', 'chest', 'neck', 'head'].filter((k) => D.R[k]);
-    const out = { bad: [], spd: [], rel: [], spread: [], spreadMM: [], hug: [], sq: [], jw: [], jh: [], frames: 0 };
+    const out = { bad: [], spd: [], rel: [], spread: [], spreadMM: [], hug: [], sq: [], gSp: [], gHug: [], gSq: [], touch: [], badT: {}, spX: [], jw: [], jh: [], frames: 0 };
     let t = t0, prevR = null, idxW = null;
     for (let w = 0; w < 30; w++) st.stepTo(t0 - (30 - w) / fps * speed);
     while (t <= t1) {
@@ -44,12 +44,16 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
       let i0 = 1e9, i1 = -1; for (let i = 0; i < BP.n; i++) { if (/^tail|^braid|^ear/.test(BP.part[i])) continue; for (const E of [BP.a, BP.b]) { const k = nearRing(E[i * 3], E[i * 3 + 1], E[i * 3 + 2]); i0 = Math.min(i0, k); i1 = Math.max(i1, k); } }
       const A = G.gullet.geometry.attributes.position.array, cp = D.cam.position;
       if (G.gullet.visible && i1 >= 0) for (let i = Math.max(1, i0); i <= Math.min(NR - 1, i1); i++) {
-        if (Gw.sq(t, i / NR * Gw.LEN) <= 0.6) continue; const c = Cs[i]; if (Math.hypot(c.x - cp.x, c.y - cp.y, c.z - cp.z) < 1.0) continue; let mn = 1e9, mx = 0, sum = 0, near = 0;   // (not the rows the film holds open round the lens)
+        const ring = Gw.sq(t, i / NR * Gw.LEN) > 0.6; const c = Cs[i]; if (Math.hypot(c.x - cp.x, c.y - cp.y, c.z - cp.z) < 1.0) continue; let mn = 1e9, mx = 0, sum = 0, near = 0;   // (not the rows the film holds open round the lens)
         for (let j = 0; j < NC - 1; j++) { const o = (i * NC + j) * 3, r = Math.hypot(A[o] - c.x, A[o + 1] - c.y, A[o + 2] - c.z); mn = Math.min(mn, r); mx = Math.max(mx, r); sum += r; if (C.sd(A[o], A[o + 1], A[o + 2]) < 0.02) near++; }
-        out.spread.push((mx - mn) / (sum / (NC - 1)) * 100); if ((mx - mn) / (sum / (NC - 1)) > 0.3 && out.bad.length < 400) out.bad.push([+t.toFixed(2), +(i / NR * Gw.LEN - hm).toFixed(2), Math.round((mx - mn) * 1000)]); out.spreadMM.push((mx - mn) * 1000); out.hug.push(near / (NC - 1) * 100); }
+        { let dmin = 1e9; for (let j = 0; j < NC - 1; j++) { const o = (i * NC + j) * 3; dmin = Math.min(dmin, C.sd(A[o], A[o + 1], A[o + 2])); } out.touch.push(dmin < 0.02 ? 100 : 0); }   // (r4: the wall on her somewhere round this row)
+        if (!ring) { out.gSp.push((mx - mn) / (sum / (NC - 1)) * 100); out.gHug.push(near / (NC - 1) * 100); continue; }   // (r4: the grip: the rows across her off the ring's peak)
+        if ((mx - mn) / (sum / (NC - 1)) > 0.3) { const k = (Math.floor(t * 2) / 2).toFixed(1); out.badT[k] = (out.badT[k] || 0) + 1; }
+        out.spread.push((mx - mn) / (sum / (NC - 1)) * 100); if (t < 31.9 || t > 36.9) out.spX.push((mx - mn) / (sum / (NC - 1)) * 100); if ((mx - mn) / (sum / (NC - 1)) > 0.3 && out.bad.length < 400) out.bad.push([+t.toFixed(2), +(i / NR * Gw.LEN - hm).toFixed(2), Math.round((mx - mn) * 1000)]); out.spreadMM.push((mx - mn) * 1000); out.hug.push(near / (NC - 1) * 100); }
       // her squash peak
       const S = Q.at(t); let kmin = 1; for (let i = 0; i < S.n; i++) { const w = S.P[i * 4 + 1]; for (let s = -3 * w; s <= 1.3 * w; s += 0.02) kmin = Math.min(kmin, Q.k(i, s)); }
       if (S.n) out.sq.push(1 - kmin);
+      { const gi = []; for (let i = 0; i < S.n; i++) if (S.P[i * 4 + 3] < -0.5) gi.push(i); if (gi.length) { const ks = []; for (let s = -0.8; s <= 0.8; s += 0.1) { let k = 1; for (const i of gi) k *= Q.k(i, hm + 0.1 + s - S.P[i * 4]); ks.push(k); } ks.sort(); out.gSq.push(1 - ks[ks.length >> 1]); } }   // (r4: the grip's squash (its slots together), median along her)
       // jitter: the wall rows within 1.5 m of her, her joints
       const ia = Math.max(0, nearRing(...D.R.pelvis.getWorldPosition(new D.THREE.Vector3()).toArray()) - Math.round(1.5 / Gw.LEN * NR)), ib = Math.min(NR, ia + Math.round(3 / Gw.LEN * NR));
       const cur = new Float64Array((ib - ia + 1) * NC * 3); cur.set(A.subarray(ia * NC * 3, (ib + 1) * NC * 3));
@@ -65,7 +69,7 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
     delete out._W; delete out._H;
     const q = (A, f) => { if (!A.length) return NaN; const s = Float64Array.from(A).sort(); return s[Math.min(s.length - 1, Math.floor(f * s.length))]; }, mean = (A) => A.reduce((x, y) => x + y, 0) / (A.length || 1);
     return { bad: out.bad, frames: out.frames, ringAbs: [mean(out.spd), q(out.spd, 0.5)], ringRel: [mean(out.rel), q(out.rel, 0.1), q(out.rel, 0.9)], n: out.spread.length,
-      spread: [q(out.spread, 0.5), q(out.spread, 0.9)], spreadMM: [q(out.spreadMM, 0.5), q(out.spreadMM, 0.9)], hug: [q(out.hug, 0.5), q(out.hug, 0.9)],
+      spread: [q(out.spread, 0.5), q(out.spread, 0.9)], spreadMM: [q(out.spreadMM, 0.5), q(out.spreadMM, 0.9)], hug: [q(out.hug, 0.5), q(out.hug, 0.9)], gSp: [q(out.gSp, 0.5), q(out.gSp, 0.9)], gHug: [q(out.gHug, 0.1), q(out.gHug, 0.5), q(out.gHug, 0.9)], touch: mean(out.touch), spX: [q(out.spX, 0.5), q(out.spX, 0.9)], badT: out.badT, gSq: [q(out.gSq, 0.1), q(out.gSq, 0.5), q(out.gSq, 0.9), out.gSq.length],
       sq: [Math.max(0, ...out.sq), mean(out.sq)], jw: [q(out.jw, 0.95), q(out.jw, 0.99)], jh: [q(out.jh, 0.95), q(out.jh, 0.99)] };
   }, [+opt.t0, +opt.t1, +opt.fps, +opt.speed]);
   await b.close();
@@ -73,6 +77,9 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
   console.log(`wrack_check (${process.env.SNAPTRAP_BOLDGUL || 'default'}, ${opt.models || 'detailed'}) ${opt.t0}..${opt.t1}, ${res.frames} frames`);
   console.log(`  ring speed (depth > 0.5): along the tube ${f(res.ringAbs[0], 2)} m/s (median ${f(res.ringAbs[1], 2)}); over her ${f(res.ringRel[0], 2)} m/s (p10 ${f(res.ringRel[1], 2)}, p90 ${f(res.ringRel[2], 2)})`);
   console.log(`  under the ring's peak (${res.n} row-frames): radius spread median ${f(res.spread[0])}% / p90 ${f(res.spread[1])}%  (${f(res.spreadMM[0], 0)} / ${f(res.spreadMM[1], 0)} mm); hug (within 20 mm of her) median ${f(res.hug[0], 0)}% / p90 ${f(res.hug[1], 0)}%`);
+  if (res.gSq) console.log(`  the grip (rows across her off the peak): spread median ${f(res.gSp[0])}% / p90 ${f(res.gSp[1])}%; hug p10/median/p90 ${f(res.gHug[0], 0)}/${f(res.gHug[1], 0)}/${f(res.gHug[2], 0)}%; her grip squash p10/median/p90 ${f(res.gSq[0] * 100, 0)}/${f(res.gSq[1] * 100, 0)}/${f(res.gSq[2] * 100, 0)}% (${res.gSq[3]} frames)`);
+  if (res.spX) console.log(`  under the ring's peak, outside the side chamber and the duct (31.9-36.9 s, their sacs bulge by design): spread median ${f(res.spX[0])}% / p90 ${f(res.spX[1])}%`);
+  if (res.badT) console.log(`  rows on her the wall touches her (within 20 mm): ${f(res.touch, 0)}%; ring rows > 30% spread by time: ${JSON.stringify(res.badT)}`);
   console.log(`  her squash peak ${f(res.sq[0] * 100, 0)}% (mean while a ring is on her ${f(res.sq[1] * 100, 0)}%)`);
   console.log(`  jitter p95 / p99 (mm/frame): wall near her ${f(res.jw[0], 2)} / ${f(res.jw[1], 2)}; her spine and head ${f(res.jh[0], 2)} / ${f(res.jh[1], 2)}`);
   if (process.env.WC_DUMP) { const by = {}; for (const [t, r, mm] of res.bad) { const k = Math.floor(t * 2) / 2; (by[k] = by[k] || []).push(r + ':' + mm); } for (const k in by) console.log('  not round t~' + k + ': ' + by[k].slice(0, 12).join(' ')); }

@@ -37,7 +37,21 @@ const BOLD_GUL = GUL_MODE !== "classic", GUL_WRACK = GUL_MODE === "wrack";
    (WR_RIP m, gulRipAt). WR_C: how far the ring closes the tube (share of GUL_R) at full squeeze. */
 const WR_W = 0.8, WR_BACK = 2.05, WR_FWD = 1.75, WR_LIFE = 5.0, WR_SPR = 0.86, WR_SPRW = 2.6, WR_RIP = 0.022, WR_C = 0.5, WR_TAIL = 0.5;
 const WR_TC = [T_SHOVE + 0.05, T_SHOVE + 4.3, T_SHOVE + 8.4, T_UNCHOKE + 2.9];
-const GULW_MAXR = 4, GULW_BACK = 1.45, GULW_FWD = 1.25, GULW_LIFE = 2.9;   // a ring rolls from GULW_BACK up the tube behind her hips to GULW_FWD past them, over ~GULW_LIFE s (its pace varies)
+/* round 18 r4 (gul18, wrack): the GRIP. The whole gullet holds her all the time: a firm, uniform, round squeeze along the whole of her (her
+   station herM + WR_GRIPC, flat over +-WR_GRIPW m, easing off over WR_GRIPS m past it), as a squeeze of WR_GRIP (the wall's radius
+   GUL_R (1 - WR_C WR_GRIP), 12a gulPass; her own squash WR_GSQ, 12a6), from the squeeze (T_SQUEEZE) until the rings let go before the
+   cardia. The ring is the peak on top of it; behind the ring the wall springs back to the grip, never loose. Pure in t. */
+const WR_GRIP = 0.78, WR_GSQ = 0.27, WR_GRIPC = 0.1, WR_GRIPW = 0.95, WR_GRIPS = 0.35;
+function gulGripOn(t) { return GUL_WRACK ? sm(T_SQUEEZE - 0.5, T_SQUEEZE + 0.3, t) * (1 - sm(T_SPHINCTER - 0.6, T_SPHINCTER - 0.15, t)) : 0; }
+function gulGripProf(s) { const a = Math.abs(s) - WR_GRIPW; return a <= 0 ? 1 : 1 - sst(a / WR_GRIPS); }
+/* (12a6) the grip on her body goes in three overlapping slots along her (head side, middle, feet side: P.w = -2, -1, -3, centred
+   WR_GSLOT m apart), each with the tube's own centre, tangent and curvature where it sits (one straight slot was 0.3 m off the coil's bend at
+   her feet); cos^2 windows that sum to 1, the end slots flat out past her ends. s: past the slot's centre (m) */
+const WR_GSLOT = 0.6;
+function gulGripSlotW(ty, s) { const d = s / WR_GSLOT; if ((ty === -2 && d <= 0) || (ty === -3 && d >= 0)) return 1; return Math.abs(d) < 1 ? Math.cos(d * Math.PI / 2) ** 2 : 0; }
+const gulGripSlotO = (ty) => ty === -2 ? -WR_GSLOT : ty === -3 ? WR_GSLOT : 0;
+function gulGripAt(t, m) { const on = gulGripOn(t); return on > 0 ? WR_GRIP * on * gulGripProf(m - herM(t) - WR_GRIPC) : 0; }
+const GULW_MAXR = GUL_WRACK ? 7 : 4, GULW_BACK = 1.45, GULW_FWD = 1.25, GULW_LIFE = 2.9;   // a ring rolls from GULW_BACK up the tube behind her hips to GULW_FWD past them, over ~GULW_LIFE s (its pace varies)
 const gulwHash = (k, s) => { const x = Math.sin(k * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); };
 const _gw = { t: null, rings: Array.from({ length: GULW_MAXR }, () => ({ m: 0, width: 0.3, depth: 0 })) }, GULW_OUT = { rings: [], slack: 0 };
 /* her own travel for the timeline: herMBase (gul14h's herM is herMBase + gulPush; reading herM here would loop herM -> gulPush -> gulWave) */
@@ -124,7 +138,7 @@ function gulwAudio(t) { if (!GULWAVE || !gutS.body || t >= T_FALL) return 0; con
    shoulders, arms and legs show pressed into it); where it misses her, the ring closes the tube to a waist. gulwFold: the lining's
    longitudinal mucosal folds, by bearing th (0..2pi) and um: GULW_NF ridges that meander down the tube; they bunch up deep where the wall
    is contracted and flatten where it is stretched (over her). Asymmetry: each ring bites a little harder on one side (gulwBias). */
-const GULW_GAP = 0.05, GULW_NF = 9, GULW_RQ = new Float32Array(gulWall.rowsF), GULW_BG = new Float32Array(gulWall.rowsF), GULW_FD = new Float32Array(gulWall.nF);
+const GULW_GAP = 0.05, GULW_NF = 9, GULW_RQ = new Float32Array(gulWall.rowsF), GULW_GE = new Float32Array(gulWall.rowsF), GULW_BG = new Float32Array(gulWall.rowsF), GULW_FD = new Float32Array(gulWall.nF);
 const gulwFold = (th, um) => { const c = 0.5 + 0.5 * Math.cos(GULW_NF * th + 0.9 * Math.sin(um * 2.3 + 1.1) + 0.5 * Math.sin(th * 2 + um * 0.7)); return c * c * c; };
 const gulwBias = (th, um) => 1 + 0.16 * Math.cos(th - 1.3 * um - 0.8);
 try { _gulReady = true; } catch (e) {}   // (gul14h's 10_pose declares it: herM may add gulPush from here on; herM is called while the chunks load)
@@ -143,4 +157,4 @@ if (BOLD_GUL) for (const m of [collarMat, bulbMat]) {
     Object.defineProperty(m, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => f() + "|bgc"; }, set: k.set });
     m.needsUpdate = true; }
 }
-try { window.__gulw = { sq: (t, m) => gulSqueezeAt(t, m), brace: (t) => gulBrace(t), LEN: GUL_LEN }; } catch (e) {}   // (round 16: tools/contact_check.js's peak-ring wrap)
+try { window.__gulw = { sq: (t, m) => gulSqueezeAt(t, m), grip: (t, m) => gulGripAt(t, m), brace: (t) => gulBrace(t), LEN: GUL_LEN }; } catch (e) {}   // (round 16: tools/contact_check.js's peak-ring wrap)

@@ -36,17 +36,22 @@ const GSQU = { uGsqN: { value: 0 }, uGsqC: { value: Array.from({ length: GULW_MA
   uGsqK: { value: Array.from({ length: GULW_MAXR }, () => new V()) }, uGsqP: { value: Array.from({ length: GULW_MAXR }, () => new THREE.Vector4(0, 0.3, 0, 0)) },
   uGsqA: { value: new V(GSQ_IN, GSQ_OUT, GUL_LEN) }, uGsqF: { value: Array.from({ length: GULW_MAXR * GSQ_FN / 4 }, () => new THREE.Vector4(1, 1, 1, 1)) } };
 const _gqA = new V(), _gqB = new V();
+/* a slot's centre, tangent and curvature at arc length m */
+function gsqSlot(n, m) { const u = clamp(m / GUL_LEN, 0, 1), du = 0.06 / GUL_LEN, ua = Math.max(0, u - du), ub = Math.min(1, u + du);
+  const c = gulletCurve.getPointAt(u), T = gulletCurve.getTangentAt(u); _gqA.copy(gulletCurve.getTangentAt(ua)); _gqB.copy(gulletCurve.getTangentAt(ub));
+  const ik = 1 / ((ub - ua) * GUL_LEN);
+  GSQ.C[n * 3] = c.x; GSQ.C[n * 3 + 1] = c.y; GSQ.C[n * 3 + 2] = c.z; GSQ.T[n * 3] = T.x; GSQ.T[n * 3 + 1] = T.y; GSQ.T[n * 3 + 2] = T.z;
+  GSQ.K[n * 3] = (_gqB.x - _gqA.x) * ik; GSQ.K[n * 3 + 1] = (_gqB.y - _gqA.y) * ik; GSQ.K[n * 3 + 2] = (_gqB.z - _gqA.z) * ik; }
+const WR_GSW = 0.8;   // (gul18 r4: a grip slot's fit bins span -2.6 .. +1.2 of this, m)
 /* the rings on her at scene time t (memoised on t): centre, tangent, curvature, (m, half-width, depth) */
 function gsqAt(t) {
   if (GSQ.t === t) return GSQ; GSQ.t = t; GSQ.n = 0;
   if (!GSQ_ON || !(t > T_GULP + 0.3 && t < T_FALL + 0.6)) return GSQ;
   const f = sm(T_IN - 0.3, T_IN + 0.5, t) * (1 - sm(T_FALL + 0.2, T_FALL + 0.6, t)); if (f <= 0) return GSQ;   // (12a gulPass's gwF)
+  if (GUL_WRACK) { const d = gulGripOn(t) * f; if (d >= 1e-3) for (const ty of [-2, -1, -3]) {   // (gul18 r4: the grip, slots 0-2 (12a5 gulGripSlotW): flat along her, her own fit into its round bore; the rings soft-min with it, gsqRing)
+    const n = GSQ.n, mg = herM(t) + WR_GRIPC + gulGripSlotO(ty); gsqSlot(n, mg); GSQ.P[n * 4] = mg; GSQ.P[n * 4 + 1] = WR_GSW; GSQ.P[n * 4 + 2] = d; GSQ.P[n * 4 + 3] = ty; GSQ.n = n + 1; } }
   for (const g of gulWave(t).rings) { const d = g.depth * f; if (d < 1e-3) continue;
-    const n = GSQ.n, u = clamp(g.m / GUL_LEN, 0, 1), du = 0.06 / GUL_LEN, ua = Math.max(0, u - du), ub = Math.min(1, u + du);
-    const c = gulletCurve.getPointAt(u), T = gulletCurve.getTangentAt(u); _gqA.copy(gulletCurve.getTangentAt(ua)); _gqB.copy(gulletCurve.getTangentAt(ub));
-    const ik = 1 / ((ub - ua) * GUL_LEN);
-    GSQ.C[n * 3] = c.x; GSQ.C[n * 3 + 1] = c.y; GSQ.C[n * 3 + 2] = c.z; GSQ.T[n * 3] = T.x; GSQ.T[n * 3 + 1] = T.y; GSQ.T[n * 3 + 2] = T.z;
-    GSQ.K[n * 3] = (_gqB.x - _gqA.x) * ik; GSQ.K[n * 3 + 1] = (_gqB.y - _gqA.y) * ik; GSQ.K[n * 3 + 2] = (_gqB.z - _gqA.z) * ik;
+    const n = GSQ.n; gsqSlot(n, g.m);
     GSQ.P[n * 4] = g.m; GSQ.P[n * 4 + 1] = g.width * (GUL_WRACK ? GSQ_WBW : GSQ_BW); GSQ.P[n * 4 + 2] = d * (2 - d); GSQ.P[n * 4 + 3] = 0; GSQ.n = n + 1; }   // (her band wider than the wall's ring; the depth eased toward full)
   // round 18 (sph18, "Grip: slam"): the sphincters squeeze her the same way: one radial factor per height about the ring's own axis, the
   // same for every part of her there, peaking on each slam (10_pose spsSq). P.w = 1: not gated to the gullet's middle, no spring-back, no
@@ -61,6 +66,8 @@ function gsqAt(t) {
 function gsqK(i, s) {
   const P = GSQ.P, m = P[i * 4], w = P[i * 4 + 1], d = P[i * 4 + 2], mv = m + s, L = GUL_LEN;
   const sph = P[i * 4 + 3] > 0.5, gate = sph ? 1 : sm(0.08, 0.4, mv) * (1 - sm(L - 0.6, L - 0.25, mv)); if (gate <= 0) return 1;
+  const ty = P[i * 4 + 3]; if (ty < -0.5) { const sw = gulGripSlotW(ty, s), pr = sw * gulGripProf(s + gulGripSlotO(ty)); if (pr <= 0) return 1; const k = 1 - WR_GSQ * d * gate * pr; if (GSQ_FIT.n !== GSQ.n) return k;   // (gul18 r4: a grip slot: its share of the grip, and of her fit)
+    const f = 1 - sw * gate * sm(0.001, GSQ_FDF, d) * (1 - gsqFitAt(i, s / w)); return f >= k ? k : gsqSmin(k, f); }
   const a = Math.abs(s) / (w * (s > 0 ? 1.15 : 0.9)); let pr = a >= 1 ? 0 : 1 - sst(a);   // (round 16: a rounded dip, no flat-bottomed cinch: flesh giving, not a band drawn tight)
   if (sph) { /* (sph18: no spring-back) */ }
   else if (GUL_WRACK) { const dd = -s / w; if (dd > 0.33) pr = Math.max(pr, WR_SPR * Math.exp(-(dd - 0.33) / WR_SPRW) * sm(0.33, 0.9, dd)); }   // (gul18: the slow spring-back, stiffness 0.14, as the wall's: 12a5 wrTail)
@@ -91,7 +98,7 @@ function gsqFitBuild(A, B, R0, n) {
         for (let j = Math.max(0, Math.ceil((u0 + GSQ_FB) / du)); j <= Math.min(NB - 1, Math.floor((u1 + GSQ_FB) / du)); j++) { const ds = (j * du - GSQ_FB) * w - sv, e = rho + Math.sqrt(Math.max(0, r * r - ds * ds)); if (e > E[j]) E[j] = e; } if (hd) for (let j = Math.max(0, Math.floor((u0 - 0.12 / w + GSQ_FB) / du)); j <= Math.min(NB - 1, Math.ceil((u1 + 0.12 / w + GSQ_FB) / du)); j++) _gfH[j] = 1; } }
     // the ring's own radius at each bin (12a5 wrProf with its tail: the wall 12a closes to it), and the factor that fits her inside it
     const g = { m, width: w / GSQ_WBW }, o2 = i * NB;
-    for (let j = 0; j < NB; j++) { const sv = (j * du - GSQ_FB) * w, R = GUL_R * (1 - WR_C * d * wrProf(m + sv, g, 1)), e = E[j];
+    for (let j = 0; j < NB; j++) { const sv = (j * du - GSQ_FB) * w, R = GUL_R * (1 - WR_C * d * (P[i * 4 + 3] < -0.5 ? WR_GRIP * gulGripProf(sv + gulGripSlotO(P[i * 4 + 3])) : wrProf(m + sv, g, 1))), e = E[j];
       if (i === 0) FT.E0[j] = e; FT.E[j] = e > 1e-3 ? clamp((R - GSQ_FG) / e, GSQ_KMIN, 1) : 1; }
     // smoothed along the tube (three [1 2 1] passes, then never steeper than 0.9 per metre): no kinks in her where her width changes
     const S = FT.E; for (let it = 0; it < 3; it++) { let pv = S[0]; for (let j = 0; j < NB; j++) { const c = S[j], nx = j + 1 < NB ? S[j + 1] : c; S[j] = Math.min(c, 0.25 * pv + 0.5 * c + 0.25 * nx); pv = c; } }
@@ -100,13 +107,14 @@ function gsqFitBuild(A, B, R0, n) {
   FT.n = GSQ.n; FT.t = GSQ.t; return changed;
 }
 /* the map for one ring: (x, y, z) -> out (and its s into _gsS); returns k */
-const _gsO = new Float64Array(3); let _gsS = 0;
+const _gsO = new Float64Array(3); let _gsS = 0, _gsKG = 1;
 function gsqRing(i, x, y, z, out) {
   const C = GSQ.C, T = GSQ.T, K = GSQ.K, o = i * 3, tx = T[o], ty = T[o + 1], tz = T[o + 2], kx = K[o], ky = K[o + 1], kz = K[o + 2];
   const px = x - C[o], py = y - C[o + 1], pz = z - C[o + 2], a = px * tx + py * ty + pz * tz;
   const qk = (px - a * tx - 0.5 * a * a * kx) * kx + (py - a * ty - 0.5 * a * a * ky) * ky + (pz - a * tz - 0.5 * a * a * kz) * kz;
   const s = a / Math.max(0.6, 1 - qk); _gsS = s;
-  const k = gsqK(i, s); out[0] = x; out[1] = y; out[2] = z; if (k === 1) return 1;
+  let k = gsqK(i, s); const pw = GSQ.P[i * 4 + 3]; if (pw < -0.5) _gsKG *= k; else if (pw < 0.5 && _gsKG < 1) k = Math.min(1, gsqSmin(k, _gsKG) / _gsKG);   // (gul18 r4: a ring on top of the grip: her squash the deeper of the two, not their product)
+  out[0] = x; out[1] = y; out[2] = z; if (k === 1) return 1;
   let sx = tx + s * kx, sy = ty + s * ky, sz = tz + s * kz; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
   let rx = px - s * tx - 0.5 * s * s * kx, ry = py - s * ty - 0.5 * s * s * ky, rz = pz - s * tz - 0.5 * s * s * kz; const rt = rx * sx + ry * sy + rz * sz;
   rx -= rt * sx; ry -= rt * sy; rz -= rt * sz;
@@ -114,7 +122,7 @@ function gsqRing(i, x, y, z, out) {
   out[0] = x + (kk - 1) * rx; out[1] = y + (kk - 1) * ry; out[2] = z + (kk - 1) * rz; return kk;
 }
 /* the whole map at the time gsqAt was last called for: (x, y, z) -> out */
-function gsqWarp(x, y, z, out) { out[0] = x; out[1] = y; out[2] = z; for (let i = 0; i < GSQ.n; i++) gsqRing(i, out[0], out[1], out[2], out); return out; }
+function gsqWarp(x, y, z, out) { out[0] = x; out[1] = y; out[2] = z; _gsKG = 1; for (let i = 0; i < GSQ.n; i++) gsqRing(i, out[0], out[1], out[2], out); return out; }
 /* a flat array of points (x, y, z, ...) in place, at scene time t (clip_check's CPU-skinned vertices) */
 function gsqWarpArray(P, t) { gsqAt(t); if (!GSQ.n) return 0; let mv = 0;
   for (let j = 0; j < P.length; j += 3) { gsqWarp(P[j], P[j + 1], P[j + 2], _gsO); const d = Math.hypot(_gsO[0] - P[j], _gsO[1] - P[j + 1], _gsO[2] - P[j + 2]); if (d > mv) mv = d; P[j] = _gsO[0]; P[j + 1] = _gsO[1]; P[j + 2] = _gsO[2]; }
@@ -125,7 +133,7 @@ const _gsE = new Float64Array(3), _gsF = new Float64Array(3), _gsM = new Float64
 /* a touched capsule's radius after the map: the farthest of its mapped surface (rings of GSQ_NA points every radius along it, and its
    two end caps' poles) from the mapped axis segment (_gsE.._gsF), plus a little for the chords between samples. The map is smooth and
    keeps her parts' order round the axis, so the mapped surface bounds the mapped inside: every vertex the capsule covered stays covered. */
-const GSQ_NA = 8, _gsU = new V(), _gsV = new V(), _gsW = new V();
+const GSQ_NA = 8, _gsU = new V(), _gsV = new V(), _gsW = new V(); let _gsXA = 0, _gsXB = 0;
 function gsqCapR(ax, ay, az, bx, by, bz, r) {
   _gsW.set(bx - ax, by - ay, bz - az); const L = _gsW.length(); if (L > 1e-6) _gsW.multiplyScalar(1 / L); else _gsW.set(0, 1, 0);
   _gsU.set(1, 0, 0); if (Math.abs(_gsW.x) > 0.9) _gsU.set(0, 1, 0); _gsU.cross(_gsW).normalize(); _gsV.crossVectors(_gsW, _gsU);
@@ -136,6 +144,12 @@ function gsqCapR(ax, ay, az, bx, by, bz, r) {
   for (let f = 0; f <= na; f++) { const u = f / na, cx = ax + (bx - ax) * u, cy = ay + (by - ay) * u, cz = az + (bz - az) * u;
     for (let k = 0; k < GSQ_NA; k++) { const th = k / GSQ_NA * 2 * Math.PI, c = Math.cos(th) * r, sn = Math.sin(th) * r;
       far(cx + _gsU.x * c + _gsV.x * sn, cy + _gsU.y * c + _gsV.y * sn, cz + _gsU.z * c + _gsV.z * sn); } }
+  if (GUL_WRACK) {   // (gul18 r4: the squash is across the tube only, so an end cap along it keeps its reach r while the rest of the capsule thins to ~k r: the
+    // caps go in as a longer axis (_gsXA / _gsXB, m past each mapped end) with the thin radius, not as a radius as fat as before the squash: that held the wall
+    // ~7 cm off her squashed body. The thin capsule holds the squashed cap: an ellipsoid (r along, k r across) inside a capsule of radius k r lengthened r - k r)
+    const Rs = R / Math.cos(Math.PI / GSQ_NA) + 0.002, pole = (x, y, z, ex, ey, ez) => { gsqWarp(x, y, z, _gsM); return Math.hypot(_gsM[0] - ex, _gsM[1] - ey, _gsM[2] - ez); };
+    _gsXA = Math.max(0, pole(ax - _gsW.x * r, ay - _gsW.y * r, az - _gsW.z * r, ex, ey, ez) - Rs); _gsXB = Math.max(0, pole(bx + _gsW.x * r, by + _gsW.y * r, bz + _gsW.z * r, _gsF[0], _gsF[1], _gsF[2]) - Rs);
+    return Rs; }
   far(ax - _gsW.x * r, ay - _gsW.y * r, az - _gsW.z * r); far(bx + _gsW.x * r, by + _gsW.y * r, bz + _gsW.z * r);
   return R / Math.cos(Math.PI / GSQ_NA) + 0.002;
 }
@@ -152,7 +166,10 @@ function gsqCaps(t, A, B, Rr, R0, n) {
     if (Rr) { const r = R0[i]; let hit = false;   // (does any ring touch this capsule? its axis samples' k within GSQ_CW radii along it)
       for (let ri = 0; ri < GSQ.n && !hit; ri++) for (let f = 0; f <= 4 && !hit; f++) { const u = f / 4; gsqRing(ri, ax + (bx - ax) * u, ay + (by - ay) * u, az + (bz - az) * u, _gsM);
         const s = _gsS; for (let e = -2; e <= 2; e++) if (gsqK(ri, s + e * 0.5 * GSQ_CW * r) !== 1) { hit = true; break; } }
-      Rr[i] = hit ? gsqCapR(ax, ay, az, bx, by, bz, r) : r;
+      _gsXA = _gsXB = 0; Rr[i] = hit ? gsqCapR(ax, ay, az, bx, by, bz, r) : r;
+      if (_gsXA > 0 || _gsXB > 0) { let dx = _gsF[0] - _gsE[0], dy = _gsF[1] - _gsE[1], dz = _gsF[2] - _gsE[2]; const l = Math.hypot(dx, dy, dz);   // (gul18 r4: the caps' reach along her axis)
+        if (l > 1e-6) { dx /= l; dy /= l; dz /= l; } else { dx = _gsW.x; dy = _gsW.y; dz = _gsW.z; }
+        _gsE[0] -= dx * _gsXA; _gsE[1] -= dy * _gsXA; _gsE[2] -= dz * _gsXA; _gsF[0] += dx * _gsXB; _gsF[1] += dy * _gsXB; _gsF[2] += dz * _gsXB; }
       C.K.set([ax, ay, az, bx, by, bz, r], q); C.V.set([_gsE[0], _gsE[1], _gsE[2], _gsF[0], _gsF[1], _gsF[2], Rr[i]], q); }
     A[o] = _gsE[0]; A[o + 1] = _gsE[1]; A[o + 2] = _gsE[2]; B[o] = _gsF[0]; B[o + 1] = _gsF[1]; B[o + 2] = _gsF[2];
   }
@@ -177,7 +194,11 @@ uniform float uGsqN; uniform vec3 uGsqC[${GULW_MAXR}]; uniform vec3 uGsqT[${GULW
 float gsqSm(float a, float b, float x) { float u = clamp((x - a) / (b - a), 0.0, 1.0); return u * u * (3.0 - 2.0 * u); }
 float gsqSst(float u) { u = clamp(u, 0.0, 1.0); return u * u * u * (u * (u * 6.0 - 15.0) + 10.0); }
 float gsqK(${GUL_WRACK ? "int i, " : ""}vec4 P, float s) {
-  float mv = P.x + s, L = uGsqA.z, gate = max(gsqSm(0.08, 0.4, mv) * (1.0 - gsqSm(L - 0.6, L - 0.25, mv)), step(0.5, P.w));
+  float mv = P.x + s, L = uGsqA.z, gate = max(gsqSm(0.08, 0.4, mv) * (1.0 - gsqSm(L - 0.6, L - 0.25, mv)), step(0.5, P.w));${GUL_WRACK ? `
+  if (P.w < -0.5) { float gd = s / ${WR_GSLOT.toFixed(3)}, go = P.w < -2.5 ? ${WR_GSLOT.toFixed(3)} : P.w < -1.5 ? ${(-WR_GSLOT).toFixed(3)} : 0.0;
+    float sw = (P.w < -1.5 && P.w > -2.5 && gd <= 0.0) || (P.w < -2.5 && gd >= 0.0) ? 1.0 : abs(gd) < 1.0 ? pow(cos(gd * 1.5707963), 2.0) : 0.0;
+    float ga = abs(s + go) - ${WR_GRIPW.toFixed(3)}, gp = sw * (ga <= 0.0 ? 1.0 : 1.0 - gsqSst(ga / ${WR_GRIPS.toFixed(3)})); if (gp <= 0.0) return 1.0;
+    float gk = 1.0 - ${WR_GSQ.toFixed(3)} * P.z * gate * gp, gf = 1.0 - sw * gate * smoothstep(0.001, ${GSQ_FDF.toFixed(3)}, P.z) * (1.0 - gsqFit(i, s / P.y)); return gf >= gk ? gk : gsqSmin(gk, gf); }` : ""}
   float a = abs(s) / (P.y * (s > 0.0 ? 1.15 : 0.9)), pr = a >= 1.0 ? 0.0 : 1.0 - gsqSst(a);
   ${GUL_WRACK ? `if (P.w < 0.5) { float dd = -s / P.y; if (dd > 0.33) pr = max(pr, ${WR_SPR.toFixed(3)} * exp(-(dd - 0.33) / ${WR_SPRW.toFixed(3)}) * gsqSm(0.33, 0.9, dd)); }` : `if (GSQ_BOLD > 0.5 && s < 0.0 && P.w < 0.5) pr += (1.0 - pr) * ${GSQ_SPRING.toFixed(3)} * (1.0 - gsqSst(-s / (P.y * ${GSQ_SPRW.toFixed(3)})));`}
   float e = abs(s) / P.y - 1.3, bg = exp(-e * e / 0.18) * (1.0 - gsqSm(1.9, 2.3, abs(s) / P.y));
@@ -185,15 +206,17 @@ float gsqK(${GUL_WRACK ? "int i, " : ""}vec4 P, float s) {
   return f >= k ? k : gsqSmin(k, f);` : `return 1.0 + P.z * gate * (-uGsqA.x * pr + uGsqA.y * bg * (1.0 - pr));`}
 }
 float gsqCr = 0.0;   // (round 16: the crease's weight at this vertex: the band's shoulders darkest, the band itself a little)
-float gsqCrK(vec4 P, float s) { float mv = P.x + s, L = uGsqA.z, gate = max(gsqSm(0.08, 0.4, mv) * (1.0 - gsqSm(L - 0.6, L - 0.25, mv)), step(0.5, P.w));
+float gsqCrK(vec4 P, float s) { if (P.w < -0.5) return 0.0; float mv = P.x + s, L = uGsqA.z, gate = max(gsqSm(0.08, 0.4, mv) * (1.0 - gsqSm(L - 0.6, L - 0.25, mv)), step(0.5, P.w));
   float a = abs(s) / (P.y * (s > 0.0 ? 1.15 : 0.9)), pr = a >= 1.0 ? 0.0 : 1.0 - gsqSst(a); return P.z * gate * (4.0 * pr * (1.0 - pr) + 0.45 * pr); }
-void gsqMap(inout vec3 p, inout vec3 n) {
+void gsqMap(inout vec3 p, inout vec3 n) {${GUL_WRACK ? `
+  float gsqKG = 1.0;` : ""}
   for (int i = 0; i < ${GULW_MAXR}; i++) {
     if (float(i) >= uGsqN) break;
     vec3 T = uGsqT[i], K = uGsqK[i], q0 = p - uGsqC[i]; float a = dot(q0, T);
     float s = a / max(0.6, 1.0 - dot(q0 - a * T - 0.5 * a * a * K, K));
     float k = gsqK(${GUL_WRACK ? "i, " : ""}uGsqP[i], s); if (k == 1.0) continue;
-    float kd = (gsqK(${GUL_WRACK ? "i, " : ""}uGsqP[i], s + 0.01) - gsqK(${GUL_WRACK ? "i, " : ""}uGsqP[i], s - 0.01)) / 0.02;
+    float kd = (gsqK(${GUL_WRACK ? "i, " : ""}uGsqP[i], s + 0.01) - gsqK(${GUL_WRACK ? "i, " : ""}uGsqP[i], s - 0.01)) / 0.02;${GUL_WRACK ? `
+    if (uGsqP[i].w < -0.5) gsqKG *= k; else if (uGsqP[i].w < 0.5 && gsqKG < 1.0) { float kc = min(1.0, gsqSmin(k, gsqKG) / gsqKG); kd = kc < 1.0 ? kd * kc / k : 0.0; k = kc; if (k == 1.0) continue; }` : ""}
     vec3 Ts = normalize(T + s * K), r = q0 - s * T - 0.5 * s * s * K; r -= Ts * dot(r, Ts);
     float fr = uGsqP[i].w > 0.5 ? 1.0 - gsqSm(${GSQ_SPHR.toFixed(3)}, ${(1.6 * GSQ_SPHR).toFixed(3)}, length(r)) : 1.0; k = 1.0 + (k - 1.0) * fr; kd *= fr;   // (sph18: a sphincter's ring: only near its axis)
     gsqCr = max(gsqCr, fr * gsqCrK(uGsqP[i], s));

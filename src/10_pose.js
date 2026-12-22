@@ -899,6 +899,22 @@ function gulWrackPose(P, t, q, press, gasp) {
    never under GST_MIN (pinned by a ring, or in the choke, she still strains against it: effort, not stillness). Every 0.6 s window moves
    some joint by > 0.25 rad (tools: the scratch still.js). Fear and effort only; the whole body, no one part. */
 const GST_MIN = 0.45;
+/* round 18 r4 ("gul18", GUL_WRACK): the grip (12a5 gulGripOn) holds her the whole way down: her arms forced flat down her sides (elbows
+   straight, hands at her hips), her legs pressed together, her tail flat along the backs of her legs; so every part of her is already inside
+   the round bore and the wall never bulges round a hand, foot or tail. Her own struggle and the ring's drive are left only as a strain in
+   them (WRP_PINF of it), plus the shudder. The arms come down once, as the squeeze takes her (T_SQUEEZE), and are held. Pure in t. */
+const WRP_PIN = 0.92, WRP_PINF = 0.12;
+const gulPinOn = (t) => sm(T_SQUEEZE - 0.15, T_SQUEEZE + 0.45, t) * (1 - sm(T_SPHINCTER - 0.25, T_SPHINCTER + 0.35, t));
+function gulGripPin(P, t) {
+  const w = WRP_PIN * gulPinOn(t); if (w <= 0) return;
+  const sh = WRP_SHUD * (0.6 + 0.4 * Math.sin(t * 1.3 + afbm(t * 0.4, 191))), ph = t * 22 + 2 * afbm(t * 0.5, 182), n2 = Math.sin(ph * 0.83 + 1.9), n3 = Math.sin(ph * 1.13 + 4.1);
+  for (const [k, e, c, sg, n] of [["lSh", "lEl", "clawL", 1, n2], ["rSh", "rEl", "clawR", -1, n3]]) { const a = P[k];
+    P[k] = [lerp(a[0], -0.06 + WRP_PINF * (a[0] + 0.06), w) + sh * n, lerp(a[1], sg * 0.02, w)]; P[e] = lerp(P[e], -0.12 + WRP_PINF * (P[e] + 0.12), w); P[c] = (P[c] || 0) * (1 - 0.7 * w); }
+  const mh = WRP_HIP + WRP_PINF * ((P.lHip + P.rHip) / 2 - WRP_HIP), mk = WRP_KNEE + WRP_PINF * ((P.lKnee + P.rKnee) / 2 - WRP_KNEE);   // (legs straight down the tube, together: knees bent or hips flexed stood her feet and knees out past the bore)
+  P.lHip = lerp(P.lHip, mh, w); P.rHip = lerp(P.rHip, mh, w); P.lKnee = lerp(P.lKnee, mk, w); P.rKnee = lerp(P.rKnee, mk, w);
+  P.tailBase = lerp(P.tailBase, WRP_TAIL, w); P.flail = (P.flail || 0) * (1 - 0.8 * w);
+}
+const WRP_TAIL = 0.35, WRP_TCURL = 0.0, WRP_HIP = -0.08, WRP_KNEE = 0.12;
 function gulStruggle(P, t) {
   const on = sm(T_GULP + 0.8, T_GULP + 1.4, t) * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER - 0.1, t)) * (BOLD_GULP ? sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.1, t) : 1); if (on <= 0) return;   // (with b16t's bold gulp its collar cycle, bgStruggle, has the throat: this takes over as it hands off)
   const W = P.gulW, pin = W ? Math.max(W.press, 0.6 * W.brace) : 0.3, A = on * lerp(1, GUL_WRACK ? 0.3 : GST_MIN, clamp(pin, 0, 1)) * (1 + 0.2 * chokeSt(t));   // (round 18 wrack: pinned under the ring her own struggle gives way to its drive and the shudder)
@@ -1013,6 +1029,7 @@ function swallowPose(P, t) {
     if (GULWAVE) gulWavePose(P, t, tn, gu);
     if (BOLD_GULP) { const thr = sm(T_GULP + 0.3, T_GULP + 0.5, t) * (1 - sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.25, t)); bgStruggle(P, t, thr * (1 - sm(T_SQUEEZE - 1.2, T_SQUEEZE - 0.6, t)), Math.pow(chewPose("thr", t), 4)); }   // (it lets go of the struggle before the throat stage hands her to the squeeze: blending both swept an arm across the frame in one frame)   // (round 16: her struggle in the collar, gulletStages)
     if (BOLD_GUL) gulStruggle(P, t);
+    if (GUL_WRACK) gulGripPin(P, t);                                       // (gul18 r4: the grip pins her arms, legs and tail)
     spsPose(P, t, tn);                                                     // (sph18: each slam of a sphincter carries through her)
     spsSlide(P, t);                                                        // (sph18: the slow slide out of the cardia)
     spsLegs(P, t);                                                         // (sph18b: no wide-split legs through the cardia)
