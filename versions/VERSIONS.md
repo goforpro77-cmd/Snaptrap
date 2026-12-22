@@ -56,3 +56,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.2 | snaptrap-v40.2.html | — | v40.1 + the wall victims removed (HZ_ON off, Victims button gone; skull and ribs stay; docs/proposals/wall_victims.md); HIDE CONTROLS button top-right (K) hides the panels, bar and director (prompts and subtitles stay); gut lab tools/lab/gut_lab.html |
 | v40.3 | Gullet "wrack" default (one big slow ring, she conforms; bold/classic kept), Run setup panel (title SETUP / end card NEXT RUN SETUP), HIDE CONTROLS hidden in clean mode |
 | v40.4 | Gullet wrack round 2: smooth cut rim, steady squash (no jumps), face shots clear of the lens, gullet acid nozzles (snaptrap-gulspray) |
+| v40.5 | Gullet acid nozzles bolder (glugging 15-20 mm streams, drops, splashes, wet runs) + nozzle shot 31.15 |
