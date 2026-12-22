@@ -2242,6 +2242,18 @@ shots and extend stuff."
   folded back up to ~150 deg where they land on the dome (cols 15-21 of 65, rows 5-7, 49-50 s): eased toward their neighbours' midpoint
   (STO_UNF: past 40 deg, 6 passes), then out of her. Now <= ~57 deg. (The flat look of the neck from the locked "From below" lens is the
   neck's elbow seen nearly edge-on plus the dome's first rows stretched round the opening; not fixed here.)
+- THE NECK UNDER THE RING (sph18c, every grip; 12a `stoNeckShape`, end of stoNeckCurve). Why it looked wrong from below: the gullet comes in
+  sideways, so the ring stands near upright (normal along `away`, radius 0.31) with its lowest point level with the dome row the neck is
+  sewn to (49.6: 0.94 vs 0.95 m over STO). The neck's underside therefore ran flat and level from the ring's bottom to the dome, a slab the
+  locked "From below" lens saw face on, with the ring edge on beside it. Now (rows 1 .. iC-1; the ring's row and the dome's row untouched)
+  the underside sags into a round lip (STO_NK.sag 0.15 m, weighted by how near the ring's bottom a column starts, ^1.4, and sin(pi i/iC)^0.8
+  along it), and the whole neck takes 11 shallow pleats (2.5 cm along its normal) running into the ring. The lip lifts out of her way as
+  she drops through it (T_FALL - 0.35 .. - 0.05; under new it lay across her spine at 51.2, -394 mm) and sags again once she is in the
+  pool (T_FALL + 1.0 .. + 1.6). `stoNeckUnfold` is kept (it only acts past 40 deg). Tried and dropped: an elbow turning the neck down
+  into a level mouth under the ring (`STO_NK.mouth`, off): from below it read as a real downward mouth, but her legs leave the ring
+  sideways at its height and went through the elbow's wall (49.9). Still there: the ring seen edge on from the locked lens (geometry: her
+  path runs along its axis), and the dark far side of the neck. Before / after: docs/img/r18/sph_neck_before_after.png (graded, her in)
+  and sph_neck_shape_before_after.png (her hidden, brightened).
 - Tools: motion_sheets env `SNAPTRAP_LS=key=value,...` (any toggles) and `--frames DIR` (every shot frame in order, for a clip: ffmpeg
   -framerate 30 -i DIR/%05d.png); clip_check env `SNAPTRAP_LS`, and its gullet check lets off points within 0.6 m of STO (her knees hang
   1.1 m under the cardia as she slides out: inside the stomach, not out of the gullet). Sheets: docs/img/r18/sph_exit_{slam,new,v403}_directed_*.png;
