@@ -410,6 +410,7 @@ function boldGulp(t, P, out, xr) {
 let _gwShotT; const GW_TAKE = 2.5;
 function gwShotTime() {
   if (_gwShotT !== undefined) return _gwShotT; _gwShotT = null;
+  if (GUL_WRACK) for (let t = T_UNCHOKE + 1.5; t <= T_SPHINCTER - 1.6; t += 1 / 30) if (gulSqueezeAt(t, herM(t) - 0.55) > 0.5) { _gwShotT = t - 0.6; return _gwShotT; }   // (round 18, gul18: the wrack ring is wide and slides on slowly, so its arrival is a rise, not a jump; the take stays after the choke, where bold has it)
   for (const [a, b] of [[T_UNCHOKE + 1.5, T_SPHINCTER - 1.6], [T_DUCT + 0.3, T_RELIEF - 1.6]]) {
     for (let t = a; t <= b; t += 1 / 30) { const m = herM(t); if (gulSqueezeAt(t, m - 0.55) > 0.5 && gulSqueezeAt(t - 0.5, m - 0.55) < 0.2) { _gwShotT = t - 0.6; return _gwShotT; } } }
   return _gwShotT;
