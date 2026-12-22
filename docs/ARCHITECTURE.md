@@ -2419,3 +2419,19 @@ The user said the throat and cardia rims don't close on her. Measured per frame 
 * Left as it is: the throat's let-go from 24.73 (the rim opens off her on purpose as she is dragged out), and the cardia before its first clench (46.0-46.2). Also the throat's armpit/chest hollow beside her raised arms (p95 per frame up to ~15 mm). And her tail past tail5, which the rim deliberately does not grip (it whips too fast to track), so it can poke through the rim (47.43, one frame).
 * "new" and classic are pixel-identical (still_ab 0% at 24.3 / 47.4 / 49 / 50.3).
 * The braids are history-dependent: her arms forced in at the throat move where they are 25 s later. Full clip_check detailed: the old braid step at 39.45 is gone, and a new one is at 51.65 (-12.9 mm, one 0.05 s step, in "The ring on her waist (section)"). ps1: clean but for the 55.2 false positive. Not chased; a damping of her flail tried for it moved the ps1 braid through instead (51.65, -3.5 mm).
+
+#### sph18e (2): the throat hugs her (the user: "it should always completely hug her body when clenched, there's a ton of loose space")
+
+| throat, slam | gap p50 | gap p95 | frame max (median / worst) |
+|---|---|---|---|
+| shut 23.83-24.73, v40.7 | 25.9 mm | 39.9 mm | 44.0 / 51.5 mm |
+| shut, sph18e | 1.8 mm | 2.8 mm | 7.0 / 9.5 mm |
+| dragged through 24.73-25.2, v40.7 (it opened off her) | 114.9 mm | 172.4 mm | 191 / 233 mm |
+| dragged through, sph18e (it stays on her) | 3.1 mm | 41.0 mm (her hands, last through) | 56 / 104 mm |
+
+Cardia shut 46.23-51.1: 1.7 / 2.0 / 2.7 (worst 26.3, her whipping tail tip) mm, v40.7: 16.4 / 26.5 / 31.2 mm.
+
+* Rows hug her (PS_SL.hug): shut, a row that has her to lie on is laid on her own outline, not on the one let-out the column takes for her widest row. On the dome of her chest the rows above it stood 15-20 mm off her.
+* The throat no longer opens off her to let her go (psRel 0 for "thr" under slam). That release was the "ton of loose space" in the one shot that sees the throat rim (24.83-25.10, from below). It stays on her round her head, arms and hands as she is dragged through, and shuts behind her (25.2). Her legs are pressed together while she is in it (spsCompact). Her arms stay pressed in only while the ring holds her: held on longer, the rim stood further off her hands (measured).
+* Tried and dropped: closing her outline per ray (it stood the rim off her convex edges: p50 6.5 mm), and depth for rays that miss her (no change).
+* clip_check ps1: tentacle B 4.2 mm through the stomach wall for one step at 72.55 (it was 0.2 mm). This depends on the whole run's history, like the braids. Not chased.
