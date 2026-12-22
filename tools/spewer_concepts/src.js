@@ -85,16 +85,18 @@ const FLESH_COLOR = `{
     col *= 0.8 + 0.34 * pap;
     rough = 0.2 + 0.16 * pap; gBump = 0.0014;
   } else if (reg < 3.5) {
-    col = mix(s2l(vec3(0.68, 0.58, 0.41)), s2l(vec3(0.44, 0.35, 0.22)), m1);
-    col = mix(col, maroon * 0.7, vX.y * 0.9);
-    h = 0.4 * fine; rough = 0.3; gBump = 0.0004;
+    col = mix(s2l(vec3(0.80, 0.73, 0.58)), s2l(vec3(0.60, 0.49, 0.27)), smoothstep(0.3, 0.75, m1));   // ivory to yellowed
+    col = mix(col, s2l(vec3(0.42, 0.30, 0.16)), smoothstep(0.62, 0.85, m3) * 0.5);
+    col = mix(col, maroon * 0.8, smoothstep(0.88, 1.0, vX.y));                                       // gum at the root
+    h = 0.15 * fine; rough = 0.16; gBump = 0.0002;
   } else {
-    col = mix(s2l(vec3(0.56, 0.49, 0.41)), s2l(vec3(0.40, 0.31, 0.28)), m1);
-    col = mix(col, bruise, smoothstep(0.55, 0.8, m2) * 0.5);
-    h = -0.6 * crease + 0.25 * pap + 0.5 * vein + 0.2 * fine;
+    col = mix(s2l(vec3(0.50, 0.21, 0.19)), s2l(vec3(0.33, 0.11, 0.12)), smoothstep(0.3, 0.7, m1));   // raw, inside-out gut: wet pinkish maroon
+    col = mix(col, ochre * 0.9, smoothstep(0.55, 0.8, m2) * 0.4);
+    col = mix(col, bruise, smoothstep(0.55, 0.8, m3) * 0.5);
+    h = -0.6 * crease + 0.5 * pap + 0.5 * vein + 0.25 * fine;
     col *= 0.86 + 0.16 * (1.0 - crease);
     col = mix(col, s2l(vec3(0.24, 0.13, 0.26)), vein * 0.5);
-    rough = mix(0.45, 0.24, crease);
+    rough = mix(0.32, 0.16, crease);
   }
   if (reg < 2.5 || reg > 3.5) col *= 1.0 - 0.9 * vX.y;                       // dark into the throat
   float thin = vX.x;                                                           // thin skin: waxy, the dark fluid moving inside it
@@ -119,19 +121,22 @@ function patchCommon(sh, pars, color, extraVert) {
 function fleshMat(fill) {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.22, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => { sh.uniforms.uFill = fill; patchCommon(sh, 'uniform float uFill; float gH, gRough, gBump; vec3 gSSS;\n', FLESH_COLOR); };
-  m.customProgramCacheKey = () => 'flesh5'; m.extensions = { derivatives: true }; return m;
+  m.customProgramCacheKey = () => 'flesh6'; m.extensions = { derivatives: true }; return m;
 }
 /* the acid: murky olive-brown, glossy, thicker reads darker (the core facing the lens), edges lighter; foam flecks carried along it */
 const ACID_COLOR = `{
-  float fc = abs(dot(normalize(vNormal), normalize(vViewPosition)));
-  vec3 col = s2l(vec3(0.21, 0.17, 0.075)) * mix(1.3, 0.5, pow(fc, 1.2));
-  float f = fbm(vec3(vSt.x * 60.0 - uTime * 2.5, cos(vSt.y) * 2.2, sin(vSt.y) * 2.2 + vX.y * 3.0));
-  col = mix(col, s2l(vec3(0.46, 0.41, 0.29)), smoothstep(0.7, 0.82, f) * 0.55 * (1.0 - vX.x));
-  gH = f; gRough = 0.12; gBump = 0.0006; gSSS = vec3(0.0);
-  diffuseColor.rgb = col;
+  float fc = abs(dot(normalize(vNormal), normalize(vViewPosition))), edge = 1.0 - fc;
+  float f = fbm(vec3(vSt.x * 40.0 - uTime * 3.0, cos(vSt.y) * 1.6, sin(vSt.y) * 1.6 + vX.y * 4.0)), f2 = fbm(vec3(vSt.x * 110.0, cos(vSt.y) * 3.0, sin(vSt.y) * 3.0 + vX.y * 9.0));
+  vec3 bile = s2l(vec3(0.13, 0.095, 0.03)), amber = s2l(vec3(0.62, 0.42, 0.1)), murk = s2l(vec3(0.3, 0.24, 0.08));
+  vec3 col = mix(bile, murk, smoothstep(0.35, 0.75, f) * 0.6);                           // cloudy: darker and lighter swirls carried along
+  col = mix(col, amber, pow(edge, 1.6) * 0.85);                                            // thin at the edges: light comes through, amber
+  col = mix(col, s2l(vec3(0.5, 0.45, 0.3)), smoothstep(0.74, 0.86, f2) * 0.4 * (1.0 - vX.x)); // scum flecks
+  gH = 0.6 * f + 0.4 * f2; gRough = 0.07; gBump = 0.0009;
+  gSSS = amber * pow(edge, 2.0) * 0.55 + amber * 0.06;                                    // glowing where it is thin
+  diffuseColor.rgb = col; diffuseColor.a = mix(0.97, 0.62, pow(edge, 1.5));
 }`;
-const acidMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.15, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, side: THREE.DoubleSide });
-acidMat.onBeforeCompile = (sh) => patchCommon(sh, 'float gH, gRough, gBump; vec3 gSSS;\n', ACID_COLOR); acidMat.customProgramCacheKey = () => 'acid4'; acidMat.extensions = { derivatives: true };
+const acidMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.1, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, side: THREE.FrontSide });
+acidMat.onBeforeCompile = (sh) => patchCommon(sh, 'float gH, gRough, gBump; vec3 gSSS;\n', ACID_COLOR); acidMat.customProgramCacheKey = () => 'acid5'; acidMat.extensions = { derivatives: true };
 /* mucus: ochre-grey slime, glossy and a little see-through */
 const mucusMat = new THREE.MeshPhysicalMaterial({ color: s2l(0x4e4636), roughness: 0.08, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide });
 /* the pool: the acid's colour; ripples spreading from where the gush lands, foam flecks round it, a slow swell everywhere */
@@ -147,11 +152,11 @@ poolMat.onBeforeCompile = (sh) => {
     gH = 0.8 * rip + 0.6 * sw; gBump = 0.004; gRough = 0.1; gSSS = vec3(0.0);
     float fo = smoothstep(0.66, 0.8, fbm(vec3(xz * 34.0 + vec2(uTime * 0.12, -uTime * 0.07), uTime * 0.2)));
     float near = exp(-d * 3.5) * (0.35 + uFlow) + exp(-d2 * 3.5) * (0.35 + uImp2.z) * uImp2.w;
-    vec3 col = s2l(vec3(0.15, 0.125, 0.05)) * (0.85 + 0.3 * sw);
+    vec3 col = s2l(vec3(0.13, 0.095, 0.03)) * (0.85 + 0.3 * sw);
     col = mix(col, s2l(vec3(0.44, 0.39, 0.27)), fo * clamp(near, 0.0, 1.0) * 0.6);
     diffuseColor.rgb = col; }`, ['varying vec3 vWp;', 'vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;']);
 };
-poolMat.customProgramCacheKey = () => 'pool4'; poolMat.extensions = { derivatives: true };
+poolMat.customProgramCacheKey = () => 'pool5'; poolMat.extensions = { derivatives: true };
 /* the chamber wall (stomach-lit only): rugae folds, wet, maroon-brown */
 const wallMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.4, side: THREE.BackSide });
 wallMat.onBeforeCompile = (sh) => {
@@ -249,24 +254,25 @@ function revolve(surf, F, prof, nR, ang, u0 = 0) {
 }
 
 /* ================= particles: droplets (stretched along their velocity) and pool bubbles, pure in t ================= */
-const DRP_N = 150, BUB_N = 40;
+const DRP_N = 170, BUB_N = 40, SPL_N = 40;
 const sphGeo = new THREE.IcosahedronGeometry(1, 1); sphGeo.setAttribute('aSt', new THREE.BufferAttribute(new Float32Array(sphGeo.attributes.position.count * 3), 3)); sphGeo.setAttribute('aX', new THREE.BufferAttribute(new Float32Array(sphGeo.attributes.position.count * 3).fill(0.5), 3));
 const _q = new THREE.Quaternion(), _m4 = new THREE.Matrix4(), _sc = new V3(), _yA = new V3(0, 1, 0), _vt = new V3();
 class Parts {
   constructor(parent) {
-    this.drp = new THREE.InstancedMesh(sphGeo, acidMat, DRP_N); this.bub = new THREE.InstancedMesh(sphGeo, acidMat, BUB_N);
-    for (const m of [this.drp, this.bub]) { m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); parent.add(m); }
-    this.nd = 0; this.nb = 0;
+    this.drp = new THREE.InstancedMesh(sphGeo, acidMat, DRP_N); this.bub = new THREE.InstancedMesh(sphGeo, acidMat, BUB_N); this.spl = new THREE.InstancedMesh(sphGeo, acidMat, SPL_N);
+    for (const m of [this.drp, this.bub, this.spl]) { m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); parent.add(m); }
+    this.nd = 0; this.nb = 0; this.ns = 0;
   }
-  begin() { this.nd = 0; this.nb = 0; }
+  begin() { this.nd = 0; this.nb = 0; this.ns = 0; }
   drop(x, y, z, vx, vy, vz, r) {
     if (this.nd >= DRP_N || r < 0.0006) return; const sp = Math.hypot(vx, vy, vz);
     _vt.set(vx, vy, vz); if (sp > 1e-5) _q.setFromUnitVectors(_yA, _vt.multiplyScalar(1 / sp)); else _q.identity();
     _m4.compose(_vt.set(x, y, z), _q, _sc.set(r, r + sp * 0.0045, r)); this.drp.setMatrixAt(this.nd++, _m4);
   }
+  splat(x, z, r, rot, el) { if (this.ns >= SPL_N || r < 0.001) return; _q.setFromAxisAngle(_yA, rot); _m4.compose(_vt.set(x, POOL_Y + r * 0.05, z), _q, _sc.set(r * el, r * 0.12, r)); this.spl.setMatrixAt(this.ns++, _m4); }
   bubble(x, z, r) { if (this.nb >= BUB_N || r < 0.0005) return; _q.identity(); _m4.compose(_vt.set(x, POOL_Y + r * 0.25, z), _q, _sc.set(r, r * 0.8, r)); this.bub.setMatrixAt(this.nb++, _m4); }
   end() {
-    _m4.makeScale(0, 0, 0); for (let i = this.nd; i < DRP_N; i++) this.drp.setMatrixAt(i, _m4); for (let i = this.nb; i < BUB_N; i++) this.bub.setMatrixAt(i, _m4);
+    _m4.makeScale(0, 0, 0); for (let i = this.nd; i < DRP_N; i++) this.drp.setMatrixAt(i, _m4); for (let i = this.nb; i < BUB_N; i++) this.bub.setMatrixAt(i, _m4); for (let i = this.ns; i < SPL_N; i++) this.spl.setMatrixAt(i, _m4); this.spl.instanceMatrix.needsUpdate = true;
     this.drp.instanceMatrix.needsUpdate = true; this.bub.instanceMatrix.needsUpdate = true;
   }
 }
@@ -303,7 +309,7 @@ function stringRope(rA, rB, pA, pB, c, t, thr, openFn, r, seed) {
   if (L < 0.004) { rA.off(); rB.off(); return; }
   if (tb < 0 || c < tb) { const stretch = clamp(L / 0.12, 0, 1), form = sm(0.0, 0.9, c) * (1 - sm(5.6, 5.98, c));
     if (form < 0.05) { rA.off(); rB.off(); return; }
-    rA.span(pA, pB, r * form * (1 - 0.35 * stretch), 0.012 + 0.05 * L, 0.18 + 0.5 * (1 - stretch)); rB.off(); return; }
+    rA.span(pA, pB, r * form * (1 - 0.35 * stretch), 0.012 + 0.05 * L, 0.34 + 0.4 * (1 - stretch)); rB.off(); return; }
   const age = c - tb, len = (0.12 + 0.14 * hash(seed, 3)) * Math.max(0.03, L) * (1 + 0.6 * sm(0, 0.7, age)) * (1 - 0.6 * sm(0.8, 1.6, age)) * (1 - sm(5.3, 5.9, c));
   if (len < 0.004) { rA.off(); rB.off(); return; }
   rA.hang(pA, len, r * 1.1, t, seed); rB.hang(pB, len * (0.6 + 0.6 * hash(seed, 4)), r, t, seed + 1);
@@ -409,7 +415,10 @@ class Spewer {
     for (let j = 0; j < nR; j++) {
       const s = j / (nR - 1), tau = s * (tH + 0.03), e = c - tau, f = flow(e);
       const spd = Math.hypot(D.x * v0, D.y * v0 - G * tau, D.z * v0); SP[j] = spd;
-      let r = rS * f * glug(e) * Math.sqrt(v0 / spd) * (0.78 + 0.22 * Math.sin(s * 17 - t * 8 + sd) + 0.08 * Math.sin(s * 11 + t * 6 + 2 * sd));
+      let r = 0.8 * rS * f * glug(e) * Math.sqrt(v0 / spd) * (0.7 + 0.3 * Math.sin(TAU * e * 6.3 + sd) * Math.sin(TAU * e * 2.1 + 2 * sd)) * (1 + 0.32 * Math.sin(TAU * e * 13 + 2 * n1(e * 6, sd)) * sm(0, 0.03, tau));   // varicose swells from the lips down
+      const tb = 0.035 + 0.035 * hash(Math.floor(e * 4.5), sd + 5), brk = sm(tb, tb + 0.06, tau);                 // further down it necks and breaks into gobbets
+      if (brk > 0) { const ph = TAU * e * 11 + sd + 1.8 * n1(e * 3, sd + 3), pin = sm(-0.15, 0.6, Math.sin(ph)) * (0.75 + 0.5 * hash(Math.floor(ph / TAU), sd + 7));
+        r *= 1 - brk + brk * pin; }
       if (e > S1 - 0.28 && e < S1) r *= 0.25 + 0.75 * Math.pow(Math.abs(Math.sin(tau * 55 + sd)), 0.7);       // the tail necks into beads
       const tf = c - S0; if (tf > 0 && tau < tf && tau > tf - 0.035) r *= 1 + 0.4 * sst((tau - tf + 0.035) / 0.025);   // the front: a fat blob
       RR[j] = r < 0.0012 ? 0 : r;
@@ -422,7 +431,10 @@ class Spewer {
       const s = j / (nR - 1), tau = s * (tH + 0.03), e = c - tau, r = RE[j];
       at(tau, p); T.set(D.x * v0, D.y * v0 - G * tau, D.z * v0).normalize();
       Nn.set(0, 1, 0).cross(T); if (Nn.lengthSq() < 1e-6) Nn.set(1, 0, 0); Nn.normalize(); Bn.crossVectors(T, Nn);
-      const wb = 0.34 * (1 - 0.45 * sm(0, 0.4, s)) + 0.1, phs = tau * 14 + e * 5 + sd;
+      const aw = rS * (0.25 + 4.5 * tau) * (0.6 + 0.4 * Math.sin(t * 2.3 + sd));                            // the column whips: each slug keeps the sideways kick it left with
+      const wx = aw * (Math.sin(TAU * e * 3.1 + sd) + 0.5 * Math.sin(TAU * e * 7.3 + 2 * sd)), wy = aw * 0.8 * (Math.cos(TAU * e * 2.3 + 3 * sd) + 0.4 * Math.sin(TAU * e * 5.9 + sd));
+      p.addScaledVector(Nn, wx).addScaledVector(Bn, wy);
+      const wb = 0.16 * (1 - 0.4 * sm(0, 0.4, s)) + 0.05, phs = tau * 14 + e * 5 + sd;
       for (let q = 0; q < nc; q++) { const th = q / nc * TAU, pf = 1 + wb * (0.5 * Math.sin(2 * th + phs) + 0.35 * Math.sin(3 * th - 1.7 * phs + 1) + 0.3 * Math.sin(5 * th + 2.3 * phs + 2)), rr = r * pf;
         const cx = Math.cos(th) * rr, cy = Math.sin(th) * rr;
         st.set(j, q, p.x + Nn.x * cx + Bn.x * cy, p.y + Nn.y * cx + Bn.y * cy, p.z + Nn.z * cx + Bn.z * cy, tau * 2.2, th, 5, 0, e, rr); }
@@ -444,9 +456,16 @@ class Spewer {
     }
     for (let i = Math.floor((c - 0.5 - S0) * 75); i <= Math.floor((c - S0 + 0.3) * 75); i++) {
       const te = S0 + i / 75, age = c - te; if (age < 0 || age > 0.5) continue;
-      const fe = flow(te - tH); if (fe < 0.2 || hash(i, sd + 21) > 0.8) continue;
+      const fe = flow(te - tH); if (fe < 0.2 || hash(i, sd + 21) > 0.9) continue;
       const an = hash(i, sd + 22) * TAU, up = 0.45 + 0.6 * hash(i, sd + 23), out = 0.4 + 0.8 * hash(i, sd + 24);
-      drop(I.x, POOL_Y + 0.004, I.z, Math.cos(an) * out, up, Math.sin(an) * out, rS * (0.12 + 0.22 * hash(i, sd + 25)) * Math.min(1, fe), age);
+      drop(I.x, POOL_Y + 0.004, I.z, Math.cos(an) * out, up, Math.sin(an) * out, rS * (0.14 + 0.3 * hash(i, sd + 25)) * Math.min(1, fe), age);
+    }
+    // spatter: flat gobs flung round where it lands, spreading and sinking back into the pool
+    for (let i = Math.floor((c - 1.0 - S0) * 30); i <= Math.floor((c - S0 + 0.2) * 30); i++) {
+      const te = S0 + i / 30, age = c - te - 0.05; if (age < 0 || age > 0.9) continue;
+      const fe = flow(te - tH); if (fe < 0.3 || hash(i, sd + 51) > 0.7) continue;
+      const an = hash(i, sd + 52) * TAU, rd = 0.04 + 0.16 * hash(i, sd + 53), sz = rS * (0.5 + 1.1 * hash(i, sd + 54)) * sst(age / 0.08) * (1 - sm(0.45, 0.9, age));
+      pr.splat(I.x + Math.cos(an) * rd, I.z + Math.sin(an) * rd, sz * (1 + 0.6 * sst(age / 0.3)), an, 1.3 + 0.8 * hash(i, sd + 55));
     }
     // the drool's falling bead
     if (this.droolDrop) { const [x, y, z, age, r] = this.droolDrop; drop(x, y, z, 0, -0.1, 0, r, age); }
@@ -536,9 +555,9 @@ HEADS.split = (sp) => {
       for (let i = 0; i < NP; i++) { const i2 = (i + 1) % NP;
         for (const [u, thr] of [[0.62, 0.25 + 0.35 * hash(i, 51)]]) {
           ptLocal(i, u, 1, true, c, t, _pb); ptLocal(i2, u, 0, true, c, t, _pc);
-          stringRope(sp.ropes[ri], sp.ropes[ri + 1], _pb, _pc, c, t, thr, open0, 0.003, i * 7 + u * 10); ri += 2; }
+          stringRope(sp.ropes[ri], sp.ropes[ri + 1], _pb, _pc, c, t, thr, open0, 0.0048, i * 7 + u * 10); ri += 2; }
         ptLocal(i, 0.93, 0.5, true, c, t, _pb); ptLocal(i2, 0.9, 0.5, true, c, t, _pc);
-        stringRope(sp.ropes[ri], sp.ropes[ri + 1], _pb, _pc, c, t, 0.75 + 0.3 * hash(i, 53), open0, 0.0034, i * 13 + 5); ri += 2;
+        stringRope(sp.ropes[ri], sp.ropes[ri + 1], _pb, _pc, c, t, 0.75 + 0.3 * hash(i, 53), open0, 0.0052, i * 13 + 5); ri += 2;
       }
       for (; ri < sp.ropes.length; ri++) sp.ropes[ri].off();
       sp.droolFrom(ptLocal(1, 0.98, 0.5, false, c, t, _pa), c, t);
@@ -547,14 +566,23 @@ HEADS.split = (sp) => {
 };
 
 /* ---- B. LAMPREY: a round sucker disc ringed with small hooked teeth that rasp (rings counter-turning) and flex; it dilates to spew ---- */
-const toothGeo = (() => {   // a hooked tooth, unit height: a curved cone curling toward -x (toward the mouth's centre)
-  const nr = 7, nc = 7, pos = [], st = [], X = [], idx = [];
-  for (let j = 0; j < nr; j++) { const v = j / (nr - 1), cx = -0.38 * v * v, cy = v, r = 0.3 * Math.pow(1 - v, 1.1) + 0.012;
-    const tx = -0.76 * v, ty = 1, tl = Math.hypot(tx, ty), nx = ty / tl, ny = -tx / tl;
-    for (let k = 0; k <= nc; k++) { const th = k / nc * TAU, c = Math.cos(th) * r, s = Math.sin(th) * r;
-      pos.push(cx + nx * c, cy + ny * c, s); st.push(v * 0.02, th, 3); X.push(0, 1 - sm(0, 0.4, v), 0.004); } }
-  for (let j = 0; j < nr - 1; j++) for (let k = 0; k < nc; k++) { const a = j * (nc + 1) + k, b = a + 1, c = a + nc + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
-  const g = new THREE.BufferGeometry(); g.setIndex(idx); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aSt', new THREE.Float32BufferAttribute(st, 3)); g.setAttribute('aX', new THREE.Float32BufferAttribute(X, 3)); g.computeVertexNormals(); return g;
+const toothGeo = (() => {   // a hooked tooth, unit height: a solid curved cone (capped, closed to a point, smooth normals) curling toward -x
+  const nr = 12, nc = 12, pos = [], st = [], X = [], idx = [];
+  const cen = (v) => [-0.55 * v * v * v - 0.12 * v * v, v], tan = (v) => { const tx = -1.65 * v * v - 0.24 * v, l = Math.hypot(tx, 1); return [tx / l, 1 / l]; };
+  pos.push(0, -0.06, 0); st.push(0, 0, 3); X.push(0, 1, 0.004);                                       // 0: the base cap's centre (sunk in the gum)
+  for (let j = 0; j < nr; j++) { const v = j / (nr - 1) * 0.97, [cx, cy] = cen(v), [tx, ty] = tan(v), nx = ty, ny = -tx, r = 0.26 * Math.pow(1 - v / 0.97, 0.85) * (1 + 0.25 * (1 - sm(0, 0.25, v)));
+    for (let k = 0; k < nc; k++) { const th = k / nc * TAU, c = Math.cos(th) * r * (1 + 0.12 * Math.cos(th)), sn = Math.sin(th) * r * 0.85;
+      pos.push(cx + nx * c, cy + ny * c - (j === 0 ? 0.06 : 0), sn); st.push(v * 0.02, th, 3); X.push(0, 1 - sm(0, 0.35, v), 0.004); } }
+  const tip = pos.length / 3, [tx0, ty0] = cen(1); pos.push(tx0, ty0, 0); st.push(0.02, 0, 3); X.push(0, 0, 0.004);
+  const V = (j, k) => 1 + j * nc + (k % nc);
+  for (let k = 0; k < nc; k++) idx.push(0, V(0, k + 1), V(0, k));
+  for (let j = 0; j < nr - 1; j++) for (let k = 0; k < nc; k++) { const a = V(j, k), b = V(j, k + 1), c = V(j + 1, k), d = V(j + 1, k + 1); idx.push(a, b, c, b, d, c); }
+  for (let k = 0; k < nc; k++) idx.push(V(nr - 1, k), V(nr - 1, k + 1), tip);
+  const g = new THREE.BufferGeometry(); g.setIndex(idx); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aSt', new THREE.Float32BufferAttribute(st, 3)); g.setAttribute('aX', new THREE.Float32BufferAttribute(X, 3)); g.computeVertexNormals();
+  // make sure the winding faces out (the flesh material is double-sided, but the normals must point out)
+  const P = g.attributes.position, Nn = g.attributes.normal; let dot = 0; for (let i = 1; i < P.count - 1; i++) dot += (P.getX(i)) * Nn.getX(i) + P.getZ(i) * Nn.getZ(i);
+  if (dot < 0) { for (let i = 0; i < idx.length; i += 3) { const t2 = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t2; } g.setIndex(idx); g.computeVertexNormals(); }
+  return g;
 })();
 HEADS.lamprey = (sp) => {
   const NR = 46, disc = new Surf(NR, 48, sp.mat, sp.g), RINGS = [[0.1, 8], [0.28, 11], [0.47, 14], [0.66, 17], [0.85, 20]], NT = RINGS.reduce((s, r) => s + r[1], 0) + 9;
@@ -599,7 +627,7 @@ HEADS.lamprey = (sp) => {
         const turn = (ri % 2 ? 1 : -1) * 0.09 * Math.sin(rph * 1.7) * rs;
         for (let q = 0; q < cnt; q++) { const hq = hash(ri * 40 + q, sd + 61), th = (q + 0.5 * (ri % 2) + 0.3 * hq) / cnt * TAU + turn;
           const h = (0.01 + 0.014 * f) * (0.7 + 0.55 * hq), flex = 0.28 * Math.sin(rph * 2.1 - f * 4 + q * 0.7) * rs;
-          place(a, r, th, h, 0.4 + flex - 0.75 * dl + 0.6 * rake, nrm); } }
+          place(a, r, th, h, 0.7 + flex - 0.6 * dl + 0.5 * rake, nrm); } }
       for (let q = 0; q < 9; q++) { const th = (q + 0.5) / 9 * TAU - 0.12 * Math.sin(rph * 1.7) * rs, hq = hash(q, sd + 71);   // the throat's ring
         place(0.128 - fz, ra * 0.92, th, 0.011 * (0.8 + 0.4 * hq), 1.1 + 0.3 * Math.sin(rph * 2 + q), [-1, 0.25]); }
       teeth.count = n; teeth.instanceMatrix.needsUpdate = true;
@@ -608,7 +636,7 @@ HEADS.lamprey = (sp) => {
       let ri = 0;
       for (let q = 0; q < 4; q++) { const th = q * 1.6 + 0.3 + hash(q, 81), f = 0.25 + 0.35 * hash(q, 82), [a, r] = fa(f);
         headPt(F, a + 0.002, r, th, _pb); headPt(F, a + 0.002, r * (0.8 + 0.3 * hash(q, 83)), th + Math.PI + 0.5 * (hash(q, 84) - 0.5), _pc);
-        stringRope(sp.ropes[ri], sp.ropes[ri + 1], _pb, _pc, c, t, 0.55 + 0.4 * hash(q, 85), dil, 0.002, q * 17 + 3); ri += 2; }
+        stringRope(sp.ropes[ri], sp.ropes[ri + 1], _pb, _pc, c, t, 0.55 + 0.4 * hash(q, 85), dil, 0.0028, q * 17 + 3); ri += 2; }
       for (; ri < sp.ropes.length; ri++) sp.ropes[ri].off();
       sp.droolFrom(headPt(F, 0.152, Rd * 0.98, -Math.PI / 2 - F.roll + 0.3, _pa), c, t);
     },
@@ -629,24 +657,26 @@ HEADS.sphincter = (sp) => {
     update(c, t, F, r0, L) {
       const idle = 1 - sm(1.7, 2.2, c) + sm(5.5, 6.0, c), cl = clench(c), op = openF(c), arrive = gauss(c - 3.82, 0.12);
       const hs = 1 + 0.05 * Math.sin(t * 1.1 + sp.seed) * idle + 0.2 * sm(2.0, 3.6, c) * (1 - sm(4.0, 4.6, c)) + 0.12 * arrive + 0.05 * cl;
-      const ap = Math.max(0.0015, 0.006 + 0.003 * Math.sin(t * 1.6) * idle - 0.006 * cl + 0.028 * op), dz = -0.012 * cl + 0.01 * op;
-      const ctrl = [[0, r0, 0, 0, 0], [0.05, r0 * 1.22 * hs, 0, 0.1, 0], [0.1, 0.073 * hs, 1, 0.45, 0], [0.15, 0.078 * hs, 1, 0.8, 0], [0.185, 0.066 * hs, 1, 0.9, 0], [0.198, 0.052 * hs, 1, 0.8, 0],
-        [0.19, 0.043 * hs, 2, 0.45, 0.05], [0.166, 0.04, 2, 0.15, 0.22], [0.14 + dz, 0.036, 1, 0, 0.35], [0.153 + dz, 0.028 + 0.005 * cl, 1, 0, 0.18],
-        [0.15 + dz, lerp(0.016, ap * 1.6 + 0.008, op), 1, 0, 0.25], [0.143 + dz, ap, 2, 0, 0.5], [0.1, ap * 0.8, 2, 0, 0.85], [0.06, 0, 2, 0, 1]];
+      const ap = Math.max(0.0015, 0.006 + 0.003 * Math.sin(t * 1.6) * idle - 0.006 * cl + 0.028 * op), dz = 0.008 * op;
+      // the hood peels back as it winds up and the muscle ring pushes forward out of it, swelling with each clench: you see it pulse
+      const wind = sm(1.9, 2.5, c) * (1 - sm(4.7, 5.5, c)), bk = 0.01 + 0.032 * wind, fw = 0.006 + 0.016 * wind + 0.009 * cl + 0.003 * Math.sin(t * 1.6) * idle;
+      const ctrl = [[0, r0, 0, 0, 0], [0.05, r0 * 1.22 * hs, 0, 0.1, 0], [0.1, 0.073 * hs, 1, 0.45, 0], [0.145, 0.078 * hs, 1, 0.8, 0], [0.176 - bk * 0.5, 0.068 * hs, 1, 0.9, 0], [0.188 - bk, 0.056 * hs, 1, 0.8, 0],
+        [0.18 - bk, 0.049 * hs, 2, 0.45, 0.05], [0.16 - bk, 0.045, 2, 0.15, 0.2], [0.148 + dz + fw * 0.6, 0.041 + 0.003 * cl, 1, 0, 0.25], [0.166 + dz + fw, 0.03 + 0.007 * cl, 1, 0.2, 0.08],
+        [0.164 + dz + fw, lerp(0.015, ap * 1.6 + 0.008, op), 1, 0.3, 0.2], [0.156 + dz + fw, ap, 2, 0, 0.5], [0.11, ap * 0.8, 2, 0, 0.85], [0.07, 0, 2, 0, 1]];
       profile(ctrl, NR, prof);
-      const sd = sp.seed, pk = 0.12 + 0.2 * cl + 0.05 * (1 - op), thUp = Math.atan2(F.B.y, F.N.y);
+      const sd = sp.seed, pk = 0.06 + 0.1 * cl + 0.03 * (1 - op), thUp = Math.atan2(F.B.y, F.N.y);
       revolve(hood, F, prof, NR, (j, th, pr) => { const ci = pr[6], ring = sm(7.4, 8.2, ci) * (1 - sm(11.2, 12, ci)), lip = gauss(ci - 5, 1.2);
-        const fold = Math.cos(11 * th + 0.35 * Math.sin(3 * th + sd));
+        const fold = 0.7 * Math.cos(9 * th + 0.5 * Math.sin(3 * th + sd)) + 0.3 * Math.cos(5 * th + 2 * sd);
         const top = 0.5 + 0.5 * Math.cos(th + F.roll - thUp), hood = sm(2.5, 4.5, ci) * (1 - sm(6.5, 7.5, ci));
         return [1 + pk * fold * ring + 0.07 * Math.cos(5 * th + sd + 0.6 * Math.sin(2 * th)) * lip + 0.08 * Math.sin(2 * th + 2 * sd) * hood + 0.05 * Math.cos(4 * th + 3 * sd) * hood + 0.05 * Math.sin(3 * th - sd) * sm(1, 4, ci) * (1 - sm(6, 7, ci)),
-          0.004 * fold * ring + 0.026 * (top - 0.35) * hood * sm(3.5, 5, ci)]; }, L);
-      sp.M.copy(F.H).addScaledVector(F.T, 0.143 + dz); sp.MD.copy(F.T); sp.ra = ap;
+          0.004 * fold * ring + 0.012 * (top - 0.35) * hood * sm(3.5, 5, ci)]; }, L);
+      sp.M.copy(F.H).addScaledVector(F.T, 0.156 + dz + fw); sp.MD.copy(F.T); sp.ra = ap;
       let ri = 0;
       for (let q = 0; q < 3; q++) { const th = q * 2.1 + hash(q, 91);
-        headPt(F, 0.152 + dz, 0.02 + 0.01 * op, th, _pb); headPt(F, 0.152 + dz, 0.02 + 0.01 * op, th + Math.PI + 0.6 * (hash(q, 92) - 0.5), _pc);
-        stringRope(sp.ropes[ri], sp.ropes[ri + 1], _pb, _pc, c, t, 0.35 + 0.5 * hash(q, 93), openF, 0.0018, q * 19 + 7); ri += 2; }
+        headPt(F, 0.164 + dz + fw, 0.02 + 0.01 * op, th, _pb); headPt(F, 0.164 + dz + fw, 0.02 + 0.01 * op, th + Math.PI + 0.6 * (hash(q, 92) - 0.5), _pc);
+        stringRope(sp.ropes[ri], sp.ropes[ri + 1], _pb, _pc, c, t, 0.35 + 0.5 * hash(q, 93), openF, 0.0026, q * 19 + 7); ri += 2; }
       for (; ri < sp.ropes.length; ri++) sp.ropes[ri].off();
-      sp.droolFrom(headPt(F, 0.196, 0.052 * hs, -Math.PI / 2 - F.roll + 0.5, _pa), c, t);
+      sp.droolFrom(headPt(F, 0.186 - bk, 0.054 * hs, -Math.PI / 2 - F.roll + 0.5, _pa), c, t);
     },
   };
 };
@@ -676,21 +706,27 @@ HEADS.everter = (sp) => {
       if (E < 0.004) { prob.hide(true); } else {
         prob.hide(false);
         const fl = frill(c), writhe = 1 - 0.6 * sm(3.9, 4.1, c) * (1 - sm(5.0, 5.3, c)), nb = 30, nf = NB - nb;
-        for (let j = 0; j < nb; j++) { const v = E * j / (nb - 1), w = v / Math.max(E, 1e-4);
+        for (let j = 0; j < nb; j++) { const v = E * j / (nb - 1), w = v / Math.max(E, 1e-4), bend = Math.pow(v / 0.22, 1.5) * 0.22;
+          // a wave of bending runs out along it (the tip lags the root) and it sags under its own weight
           C[j].copy(F.H).addScaledVector(F.T, 0.176 + v)
-            .addScaledVector(F.N, (0.32 * Math.sin(t * 1.3 + sd) * writhe + 0.1) * v * v * 4)
-            .addScaledVector(F.B, 0.25 * Math.cos(t * 1.05 + 2 * sd) * writhe * v * v * 4);
-          const rib = Math.pow(Math.max(0, Math.sin((E - v) * TAU / 0.019 + 1.6 * Math.sin((E - v) * 70 + sd))), 2) * (0.6 + 0.4 * Math.sin((E - v) * 31 + 2 * sd));
-          R[j] = lerp(rs * 0.95, 0.021 * (1 + 0.16 * rib) * (1 + 0.15 * gauss(w - 0.75, 0.15) * fl), sm(0, 0.12, w)); A[j] = E - v; RG[j] = 4; D2[j] = 0; }
+            .addScaledVector(F.N, (0.45 * Math.sin(t * 2.0 - v * 22 + sd) * writhe + 0.15) * bend)
+            .addScaledVector(F.B, 0.38 * Math.cos(t * 1.55 - v * 17 + 2 * sd) * writhe * bend);
+          C[j].y -= 0.5 * bend * bend / 0.22;
+          const a = E - v, rib = Math.pow(Math.max(0, Math.sin(a * TAU / 0.017 + 1.8 * Math.sin(a * 70 + sd))), 1.5) * (0.5 + 0.5 * Math.sin(a * 31 + 2 * sd));
+          const tap = lerp(0.027, 0.016, sm(0.1, 1, w)) * (1 + 0.1 * Math.sin(a * 45 + sd)) * (1 + 0.2 * gauss(w - 0.9, 0.08) * fl);
+          R[j] = lerp(rs * 0.95, tap * (1 + 0.3 * rib), sm(0, 0.12, w)); A[j] = a; RG[j] = 4; D2[j] = 0; }
         // the frill: flares out to a ragged rim, then folds back into the bore
         const tipT = _pa.copy(C[nb - 1]).sub(C[nb - 2]).normalize(), FR = [[0.006, 1.25, 4, 0], [0.012, 0.042 / 0.021 * lerp(0.6, 1, fl), 2, 0], [0.01, 0.047 / 0.021 * lerp(0.6, 1, fl), 2, 0.05], [0.004, 0.032 / 0.021 * lerp(0.7, 1, fl), 2, 0.25],
           [0.002, 0.016 / 0.021, 2, 0.5], [-0.02, 0.012 / 0.021, 2, 0.8], [-0.05, 0.006 / 0.021, 2, 0.95], [-0.07, 0.001, 2, 1], [-0.075, 0.0002, 2, 1], [-0.078, 0, 2, 1]];
         for (let q = 0; q < nf; q++) { const [da, rsc, rg, dk] = FR[q]; C[nb + q].copy(C[nb - 1]).addScaledVector(tipT, da); R[nb + q] = 0.021 * rsc; A[nb + q] = -da; RG[nb + q] = rg; D2[nb + q] = dk; }
         frames(C, NB, T, N, Bv, F.N);
-        for (let j = 0; j < NB; j++) { const rim = j >= nb + 1 && j <= nb + 3 ? 1 : 0, thin = j < nb ? 0.85 * sm(0, 0.15, j / nb) : rim * 0.6;
-          for (let k = 0; k < prob.nc; k++) { const th = k / prob.nc * TAU, rag = rim ? 1 + 0.2 * Math.sin(7 * th + 2 * Math.sin(3 * th + sd)) * fl + 0.08 * Math.sin(13 * th + sd) : 1 + 0.04 * Math.sin(2 * th + A[j] * 40);
-            const rr = R[j] * rag, cx = Math.cos(th) * rr, cy = Math.sin(th) * rr, p = C[j];
-            prob.set(j, k, p.x + N[j].x * cx + Bv[j].x * cy, p.y + N[j].y * cx + Bv[j].y * cy, p.z + N[j].z * cx + Bv[j].z * cy, L + 0.3 + A[j], th, RG[j], thin, D2[j], Math.max(R[j], 0.006)); } }
+        for (let j = 0; j < NB; j++) { const rim = j >= nb + 1 && j <= nb + 3 ? (j === nb + 2 ? 1 : 0.6) : 0, thin = j < nb ? 0.35 * sm(0, 0.15, j / nb) : rim * 0.7;
+          for (let k = 0; k < prob.nc; k++) { const th = k / prob.nc * TAU;
+            const lobe = 0.5 * Math.sin(5 * th + 1.5 * Math.sin(2 * th + sd)) + 0.3 * Math.sin(9 * th + 3 * sd) + 0.2 * Math.sin(3 * th - t * 2 + sd);
+            const rag = rim ? 1 + (0.32 * lobe + 0.1 * Math.sin(17 * th + sd)) * fl * rim : 1 + 0.05 * Math.sin(2 * th + A[j] * 40) + 0.03 * Math.sin(3 * th - A[j] * 25);
+            const ruf = rim ? 0.012 * lobe * fl * rim + 0.004 * Math.sin(11 * th + t * 3) * fl * rim : 0;           // the ruffle: the rim waves up and down
+            const rr = R[j] * rag, cx = Math.cos(th) * rr, cy = Math.sin(th) * rr, p = C[j], Tj = T[j];
+            prob.set(j, k, p.x + N[j].x * cx + Bv[j].x * cy + Tj.x * ruf, p.y + N[j].y * cx + Bv[j].y * cy + Tj.y * ruf, p.z + N[j].z * cx + Bv[j].z * cy + Tj.z * ruf, L + 0.3 + A[j], th, RG[j], thin, D2[j], Math.max(R[j], 0.006)); } }
         prob.finish(NB);
         sp.M.copy(C[nb - 1]).addScaledVector(tipT, 0.004); sp.MD.copy(tipT); sp.ra = 0.016;
       }
@@ -701,7 +737,7 @@ HEADS.everter = (sp) => {
         headPt(F, 0.177, rs * 1.2, th, _pb);
         if (E < 0.01) { sp.ropes[ri].off(); sp.ropes[ri + 1].off(); ri += 2; continue; }
         const j = Math.min(29, Math.floor(29 * (0.25 + 0.2 * q))); _pc.copy(C[j]).addScaledVector(N[j], Math.cos(th) * R[j]).addScaledVector(Bv[j], Math.sin(th) * R[j]);
-        stringRope(sp.ropes[ri], sp.ropes[ri + 1], _pb, _pc, c, t, 0.06 + 0.07 * hash(q, 102), ext, 0.0018, q * 23 + 9); ri += 2; }
+        stringRope(sp.ropes[ri], sp.ropes[ri + 1], _pb, _pc, c, t, 0.06 + 0.07 * hash(q, 102), ext, 0.0024, q * 23 + 9); ri += 2; }
       for (; ri < sp.ropes.length; ri++) sp.ropes[ri].off();
       sp.droolFrom(E > 0.02 ? _pa.copy(sp.M).addScaledVector(F.T, -0.004) : headPt(F, 0.172, rs * 1.3, -Math.PI / 2 - F.roll, _pa), c, t);
     },
