@@ -2386,3 +2386,19 @@ Round 18 r3 (gul18: the gullet acid, bolder; the fluid look matched to acid18's 
 - Drops (instanced, GSP_DN): peeled off its edges at the glugs, off its front as it shoots out, a crown thrown up where it hits her, and the tail's last beads. Each flies a ballistic arc and dies on her (bodySD), at the wall (the tube's radius at its nozzle) or within 0.6 s; none hangs. Splash: short drooping petals where it lands, a bigger one as it arrives and a smaller one on each of 3 glugs. Runs: 3 thin glossy rivulets per squirt creep down round the part it hit (re-hugged to that capsule's skin each step), beaded at their heads, over 2.6 s.
 - Each squirt lands on a fixed part of her (GSP_PART, in gspEvents' order, never her head), chosen from a probe as 0.2-0.45 m from its nozzle. The nearest parts were 5-15 cm away and gave a dab no one could see; squirt #8 has nothing in reach and does not fire. The landing point rides on her.
 - New shot, "The nozzle (it spits)" (14 gspShots + 15d gspShotLens; storyboard "tight" cut and spray on only; in STORY_NEW): the last 0.93 s before "Forced through (her face)" (31.15-32.08), taken from the end of "The valve (section)". Nothing is replaced and no anchor moves. A locked-off lens 0.6-0.7 m down the tube from nozzle 3 looks back up past it at her legs coming down at it: it swells and squirts onto her shin, and its tail lets go at the cut to her face.
+
+### Round 18 r4 (gul18): wrack — her arms, legs and tail pinned; the gullet always grips her
+- **The grip** (12a5 `gulGripOn`/`gulGripAt`, `WR_GRIP` 0.78, `WR_GSQ` 0.27): from T_SQUEEZE until the rings let go before the cardia the
+  whole gullet holds her: the wall over her is a round row (12a gulPass's wrack branch takes `gqE = max(ring, grip)`) at the grip's radius
+  GUL_R (1 - WR_C WR_GRIP) ≈ 0.24 m, closed down onto her widest point where she is narrower (`WR_TWMIN`), and as stiff in gulFlesh as under a
+  ring (`GULW_GE`). The ring (~45%) is the peak on top: her squash is the deeper of the two (soft-min), not their product.
+- **Her squash under the grip** (12a6): three overlapping grip slots along her (`P.w` -2/-1/-3, `gulGripSlotW` cos² windows that sum to 1),
+  each with the tube's own centre, tangent and curvature (one straight slot was 0.3 m off the coil's bend at her feet), each with its share of
+  her fit into the round bore. ~27% squash along her, uniform. `GULW_MAXR` is 7 under wrack (4 otherwise). Her proxy capsules under the squash
+  keep their end caps' reach as a longer axis with the thin radius (`gsqCapR`, `_gsXA/_gsXB`), not as a radius as fat as before the squash.
+- **The pin** (10_pose `gulGripPin`, after gulStruggle): arms straight down her sides, legs straight and together, tail flat along the backs
+  of her legs (11_apply_pose damps its wag and sway under `gulPinOn`); 12% of her struggle and the shudder left in. 10a armFit no longer folds
+  her elbows up to her chest while she is pinned. The row's bore is her pinned outline, so it never widens for an outstretched limb.
+- Measures (tools/wrack_check.js, 30 fps, 25.6–42.9): ring rows' spread median 0.0% / p90 1.7% outside the side chamber and the duct
+  (31.9–36.9 s, their sacs bulge by design; 72% with them); the grip's squash 27/27/31% (p10/median/p90); jitter (wall / her) p95 3.2 / 6.0
+  mm/frame (v40.7 on the same tool: 6.3 / 9.6). Bold and classic unchanged (num.js: 0 of 93 steps differ vs v40.7).

@@ -340,7 +340,7 @@ function armGrid(n) {
 }
 function armFit(P, t) {
   if (!afitOn(t)) return;
-  const w = sm(T_SQUEEZE - 0.2, T_SQUEEZE, t) * (1 - sm(T_CARDIA - 0.25, T_CARDIA, t)); if (w <= 0) return;
+  const w = sm(T_SQUEEZE - 0.2, T_SQUEEZE, t) * (1 - sm(T_CARDIA - 0.25, T_CARDIA, t)) * (GUL_WRACK ? 1 - gulPinOn(t) : 1); if (w <= 0) return;   // (gul18 r4: under the grip her arms are pinned straight down her sides and squeezed in with her (12a6), not folded up to her chest)
   const n0 = Math.round(t / FIT_DT), u = [0, 0];
   for (let k = -AFIT_K; k <= AFIT_K; k++) { const g = armGrid(n0 + k), d = AFIT_SLOPE * Math.abs(t - (n0 + k) * FIT_DT); u[0] = Math.max(u[0], g[0] - d); u[1] = Math.max(u[1], g[1] - d); }
   for (const i of [0, 1]) { if (i ? P.ikR : P.ikL) continue; const ek = i ? "rEl" : "lEl", a = Math.min(1, u[i]) * w;
