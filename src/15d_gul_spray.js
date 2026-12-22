@@ -40,13 +40,13 @@ function gspEvents() {   // the squirts: [nozzle, the time the ring's middle is 
 /* the acid's look (acid18's, 12dz): dark murky olive-brown, glossy; its gloss and diffuse kept olive-brown whatever colour the light is (the VHS
    style's green gel turned it lime), brighter at its grazing edges (it is translucent there), a few slow flecks of froth riding down it */
 const GSP_GLINT = (sh) => { if (!sh.fragmentShader.includes("#include <aomap_fragment>")) return;
-  const spec = sh.fragmentShader.includes("directSpecular") ? "reflectedLight.directSpecular = vec3(dot(reflectedLight.directSpecular, vec3(0.34))) * vec3(0.85, 0.7, 0.45);\n  " : "";
-  const face = sh.fragmentShader.includes("vViewPosition") && sh.fragmentShader.includes("vNormal") ? "float gsz = abs(dot(normalize(vNormal), normalize(vViewPosition))); float gsc = mix(1.5, 0.66, gsz * gsz);\n  reflectedLight.directDiffuse *= gsc; reflectedLight.indirectDiffuse *= gsc;\n  totalEmissiveRadiance += vec3(0.16, 0.12, 0.055) * (1.0 - gsz) * (1.0 - gsz);\n  " : "";
-  sh.fragmentShader = sh.fragmentShader.replace("#include <aomap_fragment>", spec + "reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, vec3(dot(reflectedLight.directDiffuse, vec3(0.34))) * vec3(0.86, 0.66, 0.42), 0.8);\n  " + face + "#include <aomap_fragment>"); };
+  const spec = sh.fragmentShader.includes("directSpecular") ? "reflectedLight.directSpecular = vec3(dot(reflectedLight.directSpecular, vec3(0.34))) * vec3(0.72, 0.68, 0.5);\n  " : "";
+  const face = sh.fragmentShader.includes("vViewPosition") && sh.fragmentShader.includes("vNormal") ? "float gsz = abs(dot(normalize(vNormal), normalize(vViewPosition))); float gsc = mix(1.2, 0.66, gsz * gsz);\n  reflectedLight.directDiffuse *= gsc; reflectedLight.indirectDiffuse *= gsc;\n  totalEmissiveRadiance += vec3(0.1, 0.085, 0.05) * (1.0 - gsz) * (1.0 - gsz);\n  " : "";
+  sh.fragmentShader = sh.fragmentShader.replace("#include <aomap_fragment>", spec + "reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, vec3(dot(reflectedLight.directDiffuse, vec3(0.34))) * vec3(0.74, 0.7, 0.5), 0.85);\n  " + face + "#include <aomap_fragment>"); };
 const GSP_PS1CLIP = (sh) => { if (!sh.fragmentShader.includes("#include <aomap_fragment>") || sh.fragmentShader.includes("directSpecular")) return;   // (ps1: her lamp right over it would blow it out to ochre)
   sh.fragmentShader = sh.fragmentShader.replace("#include <aomap_fragment>", "{ vec3 gdd = vec3(dot(reflectedLight.directDiffuse, vec3(0.34))) * vec3(0.95, 0.8, 0.5); reflectedLight.directDiffuse = 0.09 * gdd / (0.09 + gdd); }\n#include <aomap_fragment>"); };
 function gspMat(o) {
-  const m = GSP_PS1 ? new THREE.MeshLambertMaterial({ color: o.ps1, emissive: 0x0b0803 })
+  const m = GSP_PS1 ? new THREE.MeshLambertMaterial({ color: o.ps1, emissive: 0x0a0602 })
     : new THREE.MeshPhongMaterial({ color: o.col, emissive: o.em, specular: o.spec, shininess: o.sh, transparent: o.op < 1, opacity: o.op });
   chainShader(m, "gspfluid" + (GSP_PS1 ? "1" : ""), (sh) => { GSP_GLINT(sh); GSP_PS1CLIP(sh); }); return m;
 }
@@ -62,9 +62,9 @@ function gspBuild() {
   GSP.ev = gspEvents();
   const nodMat = new THREE.MeshPhongMaterial({ color: 0x7a463c, specular: 0x2a1410, shininess: 70, flatShading: false });
   const tipMat = new THREE.MeshPhongMaterial({ color: 0x3e2c1a, specular: 0x2a2414, shininess: 50 });
-  const strMat = gspMat({ col: 0x5e4c22, em: 0x171107, spec: 0xb09670, sh: 90, op: 0.95, ps1: 0x2c1f0c });   // the stream
-  const dropMat = gspMat({ col: 0x4a3a1a, em: 0x110c05, spec: 0x5c4c3a, sh: 60, op: 1, ps1: 0x2c1f0c });     // the drops and the splash (a duller gloss)
-  const runMat = gspMat({ col: 0x4e3e1c, em: 0x0e0a04, spec: 0xd0bc88, sh: 130, op: 0.88, ps1: 0x30220d });  // the runs down her: a wet film, the glossiest
+  const strMat = gspMat({ col: 0x272010, em: 0x060504, spec: 0x6e6244, sh: 70, op: 0.95, ps1: 0x150d06 });   // the stream
+  const dropMat = gspMat({ col: 0x221c0e, em: 0x050403, spec: 0x5c4c3a, sh: 60, op: 1, ps1: 0x150d06 });     // the drops and the splash (a duller gloss)
+  const runMat = gspMat({ col: 0x282011, em: 0x060504, spec: 0xd0bc88, sh: 130, op: 0.88, ps1: 0x1a1008 });  // the runs down her: a wet film, the glossiest
   for (const m of [nodMat, tipMat]) xrHook(m);   // (the nodules are wall: cut with it. The acid is the tube's contents, like her: drawn whole, but only while its nozzle is not cut away, gspCut)
   GSP_LIST.forEach(([m, col, sz, tilt], n) => {
     // a lumpy, lopsided nodule: an icosphere pushed out by a fixed hash per vertex, squat along its normal
