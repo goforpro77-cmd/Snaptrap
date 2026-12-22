@@ -284,7 +284,7 @@ function storyList(t, P) {
      "It toys with her"           +1.4: her eye-line, up into its mouth as it weaves over her: the first fake-out (lips dilate, swell stalls)
      "Her face: it is choosing"   +2.25: her face, three-quarter front, watching it (the second fake-out: she shrinks back)
      "The first gush"             +3.15: ~1.7 m behind her right, level, medium: her head and shoulders and the mouth over them; the swell, the gush
-     "Her face, under it"         +4.5: her face again as it runs down her (the gasp, eyes screwed shut)
+     "Her face, under it"         +4.5: medium three-quarter front on her face at 1.2 m, through an X-ray cutaway (sprFaceXr: she faces the near wall) as it runs down her
      "The second spewer (wide)"   +5.0: wide from the far end, high: the second gush on her back, to the clench ---- */
 function sprShots(t, P, out, face) {
   const her = P.hip.clone();
@@ -292,7 +292,7 @@ function sprShots(t, P, out, face) {
   out.push(["It toys with her", T_SPRAY + 1.4, () => sprMonsterLens(0, t), 0]);
   out.push(["Her face: it is choosing", T_SPRAY + 2.25, () => sprFaceLens(t, P, 32, 1.05, 0.1), 0]);
   out.push(["The first gush", T_SPRAY + 3.15, () => { const h = headW(), c = gutSafe(h.clone().lerp(stoCam(0.12, 0.62, 0.12, t), 1.7), t); bodyPushOut(c, STO_CLR || 0.3); return [gutSafe(c, t), h.add(up(0.26))]; }, 0]);   // (~1 m off her, from behind her right: her head and shoulders and the mouth over them)
-  out.push(["Her face, under it", T_SPRAY + 4.5, () => sprFaceLens(t, P, 36, 1.05, 0.08, R.armR), 0]);
+  out.push(["Her face, under it", T_SPRAY + 4.5, () => XRAY_ON ? sprFaceXr(t) : sprFaceLens(t, P, 36, 1.05, 0.08, R.armR), 0, XRAY_ON ? () => { const [L, h] = sprFaceXr(t); return { mode: 1, a: L, b: h, r0: 0.12, r1: 0.55, open: 1, w: 0.07 }; } : undefined]);
   out.push(["The second spewer (wide)", T_SPRAY + 5.0, () => [stoCam(0.55, -0.55, 0.32, t), her.clone().add(up(0.4))], 0]);
 }
 /* her face, three-quarter front: yaw degrees off her face's own line (the head's +z, as cam_lens scores it), dist m out, lift m up; kept in
@@ -306,6 +306,14 @@ function sprFaceLens(t, P, yaw, dist, lift, toArm) {   // (toArm: only that side
     stoInside(L, t); bodyPushOut(L, STO_CLR || 0.3); gutSafe(L, t); return [L, L.distanceTo(L0)]; });
   const w = toArm ? (_sfS.dot(wp(toArm.sh).sub(hd)) > 0 ? 0 : 1) : sm(-0.08, 0.08, cand[0][1] - cand[1][1]);
   return [cand[0][0].lerp(cand[1][0], w), hd.clone().add(up(-0.03))];
+}
+/* a medium three-quarter front on her face at 1.2 m: she faces the near wall here, so the lens is out beyond it, seen through an X-ray
+   cutaway cone (15b, mode 1) to her head; on her free (right) side, ~30 deg off her face's line. Without X-ray: sprFaceLens. */
+function sprFaceXr(t) {
+  const hd = headW(); _sfF.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)); _sfF.y = clamp(_sfF.y, -0.25, 0.25); _sfF.normalize();
+  _sfS.crossVectors(_sfF, up(1)); if (_sfS.lengthSq() < 1e-4) _sfS.copy(side); _sfS.normalize();
+  const sg = _sfS.dot(wp(R.armR.sh).sub(hd)) > 0 ? 1 : -1, a = 30 * Math.PI / 180;
+  return [hd.clone().addScaledVector(_sfF, Math.cos(a) * 1.2).addScaledVector(_sfS, sg * Math.sin(a) * 1.2).add(up(0.16)), hd.clone().add(up(-0.02))];
 }
 /* the spewer, as she sees it: its mouth over her, aimed at her */
 function sprMonsterLens(i, t) {
