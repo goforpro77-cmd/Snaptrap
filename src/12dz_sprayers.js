@@ -138,9 +138,9 @@ function sprEmit(n, vS = 4, prof) { if (sprUsed >= sprPool.length || n < 2) retu
 // the spewers: the stalk and the lip's crest (their own skin: vertex colours written per frame, bruised maroon and purple, sickly pale where
 // it stretches, dark veins that swell with each pulse, the murky acid showing through a swallow-bulge; a wet sheen and a warm rim that pulls
 // its silhouette off the dark roof), and the throat inside (dark)
-const SPW_NC = SPR_PS1 ? 18 : 40, SPW_NS = SPR_PS1 ? 8 : 20, SPW_LIP = 4;
+const SPW_NC = SPR_PS1 ? 18 : 52, SPW_NS = SPR_PS1 ? 8 : 36, SPW_LIP = SPR_PS1 ? 4 : 9;   // (detailed: fine enough that its close lens shows no facets)
 const SPW_MAT = SPR_PS1 ? new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x070103 })
-  : new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x060102, specular: 0x3e2c2c, shininess: 32 });
+  : new THREE.MeshPhongMaterial({ vertexColors: true, emissive: 0x050102, specular: 0x8c6e6e, shininess: 64 });   // (slick: a strong wet highlight)
 const SPW_RIM = (sh) => { if (!sh.fragmentShader.includes("#include <aomap_fragment>") || !sh.fragmentShader.includes("vViewPosition")) return;
   sh.fragmentShader = sh.fragmentShader.replace("#include <aomap_fragment>", "{ float sfr = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition))); totalEmissiveRadiance += vec3(0.5, 0.2, 0.13) * pow(sfr, 2.6) * 0.6 * vColor; }\n#include <aomap_fragment>"); };
 const spwMeshes = SPW.map(() => ({ stalk: sprTubeMesh(SPW_NC + SPW_LIP, SPW_NS, SPW_MAT), throat: sprTubeMesh(6, SPW_NS, SPR_THROAT) }));
@@ -327,19 +327,21 @@ function spwFrame(S, i, t, py) {
   const hx = SPW_PC[(n - 1) * 3], hy = SPW_PC[(n - 1) * 3 + 1], hz = SPW_PC[(n - 1) * 3 + 2];
   _sD.set(hx - SPW_PC[(n - 3) * 3], hy - SPW_PC[(n - 3) * 3 + 1], hz - SPW_PC[(n - 3) * 3 + 2]).normalize();
   const rh = SPW_PR[n - 1], op = 0.15 + 0.85 * open, qv = 1 + 0.035 * Math.sin(t * 4.3 + i) * (1 - open), sc = S.r0 / 0.06;
-  const lipA = [[0.02, 1.04], [0.045, 1.14 - 0.06 * op], [0.064, 0.92 - 0.04 * op], [0.072, 0.36 + 0.44 * op]];
+  const lpP = [[0, 1], [0.02, 1.04], [0.045, 1.14 - 0.06 * op], [0.064, 0.92 - 0.04 * op], [0.072, 0.36 + 0.44 * op]], lipA = [];   // (sampled smoothly, Catmull-Rom, into SPW_LIP rings)
+  for (let k = 0; k < SPW_LIP; k++) { const u = (k + 1) / SPW_LIP * 4, sg = Math.min(3, Math.floor(u)), f = u - sg, p0 = lpP[Math.max(0, sg - 1)], p1 = lpP[sg], p2 = lpP[sg + 1], p3 = lpP[Math.min(4, sg + 2)];
+    const cr = (a, b, c, d) => 0.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f * f * f); lipA.push([cr(p0[0], p1[0], p2[0], p3[0]), cr(p0[1], p1[1], p2[1], p3[1])]); }
   for (let k = 0; k < SPW_LIP; k++) { const o = (n + k) * 3; SPW_PC[o] = hx + _sD.x * lipA[k][0] * sc; SPW_PC[o + 1] = hy + _sD.y * lipA[k][0] * sc; SPW_PC[o + 2] = hz + _sD.z * lipA[k][0] * sc; SPW_PR[n + k] = rh * lipA[k][1] * qv; SPW_BASE[n + k] = SPW_PR[n + k]; SPW_BG[n + k] = 0; SPW_PU[n + k] = 0; }
   const puckA = (0.18 * (1 - op) + 0.04) * (1 + 0.25 * Math.sin(t * 3.7 + i * 2));
-  const puck = (j, th) => j < n ? 1 + 0.07 * Math.sin(th * 5 + j * 1.9 + i) * Math.sin(j * 1.1 + th * 3 + 2 * i) * sm(0.1, 0.3, j / n) : 1 + /* (lumpy, knotted skin) */ puckA * Math.cos(7 * th + i * 1.3) * (j === n + 1 || j === n + 2 ? 1 : 0.4) + 0.04 * Math.cos(15 * th + i);
+  const puck = (j, th) => j < n ? 1 + 0.07 * Math.sin(th * 5 + j * 1.9 + i) * Math.sin(j * 1.1 + th * 3 + 2 * i) * sm(0.1, 0.3, j / n) : 1 + /* (lumpy, knotted skin) */ puckA * Math.cos(7 * th + i * 1.3) * (0.4 + 0.6 * sm(0.1, 0.4, (j - n) / (SPW_LIP - 1)) * (1 - sm(0.7, 0.95, (j - n) / (SPW_LIP - 1)))) + 0.045 * Math.cos(15 * th + i) * (0.6 + 0.4 * Math.sin(5 * th + j));
   const colf = (j, th, nx, ny, nz, c) => {
-    if (j >= n) { const k = j - n, wk = 0.5 + 0.5 * Math.cos(15 * th + i), fold = 0.72 + 0.28 * wk, inner = k === 3 ? 0.45 : k === 2 ? 0.8 : 1;   // wrinkled folds, darker into the mouth
-      const kk = SPR_PS1 ? 0.6 : 1; c[0] = 0.46 * fold * inner * kk; c[1] = 0.17 * fold * inner * kk; c[2] = 0.19 * fold * inner * kk; return; }
+    if (j >= n) { const k = j - n, wk = 0.5 + 0.5 * Math.cos(15 * th + i), fold = 0.6 + 0.4 * wk, inner = 1 - 0.6 * sm(0.5, 1, k / (SPW_LIP - 1));   // wrinkled folds (dark in the creases), darker into the mouth
+      const kk = SPR_PS1 ? 0.6 : 1; c[0] = 0.27 * fold * inner * kk; c[1] = 0.045 * fold * inner * kk; c[2] = 0.085 * fold * inner * kk; return; }   // (bruised maroon: pink lips read sweet)
     const s = j / (n - 1), b1 = 0.5 + 0.5 * Math.sin(th * 3 + s * 11 + i * 1.7) * Math.sin(s * 23 - th * 2 + i);
-    let r = lerp(0.24, 0.15, b1), gg = lerp(0.03, 0.035, b1), bb = lerp(0.05, 0.15, b1);                // bruised maroon .. purple
+    let r = lerp(0.19, 0.12, b1), gg = lerp(0.022, 0.028, b1), bb = lerp(0.045, 0.13, b1);                // bruised maroon .. purple
     const und = clamp((-ny - 0.15) / 0.5, 0, 1) * (0.75 + 0.25 * Math.sin(s * L * 55)) * 0.6;          // the paler ribbed underside
-    r = lerp(r, 0.42, und); gg = lerp(gg, 0.2, und); bb = lerp(bb, 0.22, und);
+    r = lerp(r, 0.32, und); gg = lerp(gg, 0.13, und); bb = lerp(bb, 0.15, und);
     const str = clamp((SPW_PR[j] / Math.max(1e-4, SPW_BASE[j]) - 1) * 1.8, 0, 1);                      // sickly pale where it stretches
-    r = lerp(r, 0.56, str * 0.75); gg = lerp(gg, 0.4, str * 0.75); bb = lerp(bb, 0.38, str * 0.75);
+    r = lerp(r, 0.46, str * 0.7); gg = lerp(gg, 0.32, str * 0.7); bb = lerp(bb, 0.3, str * 0.7);
     const ac = 0.72 * SPW_BG[j] * (0.8 + 0.2 * Math.sin(th * 3 - t * 4 + s * 20));                       // the acid sloshing inside the bulge, through the skin
     r = lerp(r, 0.36, ac); gg = lerp(gg, 0.29, ac); bb = lerp(bb, 0.1, ac);
     const vv = Math.abs(Math.sin(th * 2.5 + 2.2 * Math.sin(s * 6.5 + i) + s * 3)), vein = Math.min(1, (vv < 0.34 ? 1 - vv / 0.34 : 0) * (0.6 + 0.6 * SPW_PU[j]));   // dark veins, swelling with each pulse

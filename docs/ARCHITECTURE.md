@@ -2109,7 +2109,8 @@ spewers' state, `P(t)`: her IK weights and fear at t).
   wrinkled, ringed lip round a dark throat (no teeth), on their own skin (`SPW_MAT`, vertex colours written per frame by `sprWriteTube`'s
   `colf`: bruised maroon and purple, a paler ribbed underside, sickly pale where a bulge stretches it, the murky acid sloshing visibly inside
   a swallow-bulge, dark veins that swell with each pulse; lumpy, knotted skin; a dull wet gloss tinted warm (`SPR_GLINT` with its own tint)
-  and a warm fresnel rim (`SPW_RIM`) that lifts its silhouette off the dark roof; ps1: Lambert, the colours x0.55). Each coils out of the
+  and a warm fresnel rim (`SPW_RIM`) that lifts its silhouette off the dark roof; ps1: Lambert, the colours x0.55). Detailed: 52 rings x 36 sides and a 9-ring lip sampled smoothly (Catmull-Rom)
+  from its profile, so its close lens shows no facets; the lips bruised maroon, dark in the creases of their folds, a strong wet specular. Each coils out of the
   wall (S1 from the roof at `T_SPRAY - 0.35`, S2 at `T_SPRAY + 2.0`, S3 after the clench) and hangs over her, a cubic Bezier from its root
   (along the wall's normal) to a hover point above-behind her (clamped inside the wall and to its length), with a curl that uncoils from the
   root and a slow corkscrew turning along it, a sag; peristaltic bulges travel up and down it and its base throbs (slow, eased: no jitter).
@@ -2162,10 +2163,10 @@ spewers' state, `P(t)`: her IK weights and fear at t).
   flinches (head down and away from the side it hit, shoulders in), gasps, squints, and ~1.2 s later drags her wrist across her eyes. Between
   hits, before the clench, her right hand claws at the wall over her. From the clench (both wrists bound) only her head flinches (her
   shoulders dragged B's grip into the shut wall), the gasp and the squint.
-* **Shots (14_camera `sprShots`, all in `ESSENTIAL`; offsets from T_SPRAY).** "It uncoils over her" -0.15 (low on her left, up at the roof);
-  "It toys with her" +1.4 (`sprMonsterLens`: her eye-line, up the line its mouth aims down, into the lips and throat as it weaves and fakes;
-  kept out of its head); "Her face: it is choosing" +2.25 and "Her face, under it" +4.5 (`sprFaceLens`: three-quarter front off her head's
-  +z, both sides tried and blended toward the one the clamps move least, so it never pops); "The first gush" +3.15 (~1 m behind her right:
+* **Shots (14_camera `sprShots`, all in `ESSENTIAL`; offsets from T_SPRAY).** "It uncoils over her" -0.15 (low on her right, up at the roof; from her left a fold of the far wall took the vhs80 green gel as a yellow blob);
+  "It toys with her" +1.4 (`sprMonsterLens`: ~0.55 m off its mouth in the line it aims down at her, ~30 deg off it: into the lips and throat,
+  its head and some stalk behind, as it weaves and fakes); "Her face: it is choosing" +2.25 and "Her face, under it" +4.5 (`sprFaceLens`: three-quarter front off her head's
+  +z, both sides tried and blended toward the one the clamps move least, so it never pops); "The first gush" +3.15 (~1.7 m behind her right, medium:
   her head and shoulders and the mouth over them); "The second spewer (wide)" +5.0. The later gushes play under the existing (shifted) shots.
 * **Sound (03_audio, `SPR_CUES` pushed onto 17_game's `CUES`).** New FX `spew` (a wet glut and its pour), `hiss` (where it lands), `squirt`
   (a nozzle or a spit), `squelch` (the mouth parting, at every gush and fake-out); `gurgle` before each gush, `slither` as each spewer comes out.
