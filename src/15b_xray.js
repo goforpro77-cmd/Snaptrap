@@ -95,7 +95,7 @@ const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => {
    purple disc). From up there the earth is drawn only inside the beam and below the horizon (uShaft 1): the hole looks down a shaft of packed
    earth, darkening with depth, to whatever of the gut the beam reaches; everything else (sky, ground round the hole) is as it was */
 const xrEarthU = Object.assign({ uShaft: { value: 0 } }, XRU);
-const xrEarth = new THREE.Mesh(new THREE.SphereGeometry(14, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, fog: false, depthWrite: false, uniforms: xrEarthU,
+const xrEarth = new THREE.Mesh(new THREE.SphereGeometry(14, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, fog: false, depthWrite: true, uniforms: xrEarthU,   // (round 18: it writes depth, so nothing past it (the ground and sky over a lens deep in the earth) shows through an X-ray cut)
   vertexShader: "varying vec3 vD; void main() { vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
   fragmentShader: `varying vec3 vD; uniform float uShaft; uniform vec3 uXA; uniform vec3 uXB; uniform vec3 uXR;
     float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
