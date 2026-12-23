@@ -473,10 +473,10 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       //   EXIT_X    (round 18, sph18, "Grip: slam" only) the cardia's exit, inserted at the old drop (T_EXIT): she is wedged at the waist in
       //             it, hauls herself back up once, is slammed down again, then slides slowly out of it (10_pose spsExit); 0 under new / classic
       //             (sph18d: 4.0, was 3.0: the extra second is EXIT_PAD, the section on her waist after the QA-locked bulbs shot, before the haul)
-      //   CSHOT_X   (round 18, sph18 round 7b, slam: 1.75 s; localStorage "snaptrap-cardiashot" = seconds 1.5 .. 2, or "off"): an added shot after
+      //   CSHOT_X   (round 18, sph18 round 7b, PAUSED, off by default; localStorage "snaptrap-cardiashot" = seconds 1.5 .. 2): an added shot after
       //             the bulbs, the cardia's lip clamped round her waist from the chamber's side; the exit's pause grows by this much (more
       //             clenches in it, 10_pose SPS_CAR_MK) and everything after T_EXIT is that much later. Slam only
-      CSHOT_X = (() => { try { const v = localStorage.getItem("snaptrap-sph17"); if (v === "new" || v === "classic") return 0; const r = localStorage.getItem("snaptrap-cardiashot"); if (r === "off") return 0; const c = r === null ? 1.75 : +r; return c > 0 ? Math.min(2, Math.max(1.5, c)) : 0; } catch (e) { return 1.75; } })(),
+      CSHOT_X = (() => { try { const v = localStorage.getItem("snaptrap-sph17"); if (v === "new" || v === "classic") return 0; const r = localStorage.getItem("snaptrap-cardiashot"); if (r === "off") return 0; const c = r === null ? 0 : +r; return c > 0 ? Math.min(2, Math.max(1.5, c)) : 0; } catch (e) { return 0; } })(),
       EXIT_X = (() => { try { const v = localStorage.getItem("snaptrap-sph17"); return v === "new" || v === "classic" ? 0 : 4.0 + CSHOT_X; } catch (e) { return 4.0 + CSHOT_X; } })(),
       T_SPHINCTER = 38.3 + LAB_X, T_FALL = 39.1 + LAB_X + CHEW_X + EXIT_X, T_EXIT = T_FALL - EXIT_X, GUT_X = LAB_X + CHEW_X + EXIT_X,
       // the stomach's pace (round 10, "sto10"): each stretch of the stomach is lengthened by its PACE_PK factor (STO_PACE "slow", the
@@ -4405,7 +4405,7 @@ const PS_NA = LOOK.ps1 ? 72 : 160, PS_NR = LOOK.ps1 ? 19 : 31, PS_PLEAT = 14, PS
    share of the profile that lies on her; sp: the crest's fullness; ng / ga: its gathers and their depth (share of d); ov: how far the
    crest rolls back out over the rim; ext: her band reaches this far under the lip (m); sag: the stomach neck's sag lip meanwhile (12a) */
 const PS_PO = { d: 0.08, hit: 0.3, u0: 0.3, hp: 1.15, sp: 0.75, ng: 9, ga: 0.22, ov: 0.22, ext: 0.2, sag: 0.25 };
-function psPout(t) { if (!SPH_SLAM) return 0; const e = spsEnv("car", t); return e > 0 ? PS_PO.d * e * (1 + PS_PO.hit * spsHit("car", t)) : 0; }
+function psPout(t, k = "car") { if (!SPH_SLAM) return 0; const e = k === "thr" ? chewEnv("thr", t) : spsEnv("car", t); return e > 0 ? PS_PO.d * e * (1 + PS_PO.hit * spsHit(k, t)) : 0; }   // (batch 1: the throat's too, on the ring's own hold: its lip rolled up onto her, toward the funnel)
 const psSmax = (a, b) => 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + PS_SOFT * PS_SOFT));
 function psMesh(S, C) {
   const NB = PS_NA, NR = PS_NR, nv = (NB + 1) * NR, geo = new THREE.BufferGeometry(), idx = [];
@@ -4504,7 +4504,7 @@ function psUpdate(S, C, near, lensNear, open) {
   const P = C.ps || psMesh(S, C), mesh = P.mesh, g = S.ring; P.last = [near, lensNear, open, Object.assign(P.last ? P.last[3] : {}, CW)];   // (for psRedo)
   mesh.position.copy(C.mesh.position); mesh.quaternion.copy(C.mesh.quaternion); C.mesh.visible = false; mesh.visible = g.visible; if (!g.visible) return;
   mesh.updateMatrixWorld(); const M = mesh.matrixWorld.elements, NA = C.NA, NB = PS_NA, NR = PS_NR, y0 = S.y0, yT = y0 + PS_HV + COL_FIL, yB = Math.max(y0 - PS_HV - COL_FIL, S === SPHW.thr ? THR_YJ - S.ring.position.y + 0.004 : -1e9), t = CW.t, k = CW.k, TW = 2 * Math.PI, lens = cam.position;
-  const po = S === SPHW.car ? psPout(t) : 0, hs = po > 0 ? (M[4] * (STO.x - M[12]) + M[5] * (STO.y - M[13]) + M[6] * (STO.z - M[14]) > 0 ? 1 : -1) : 0;   // (round 7: the pout; hs: which half of the profile faces the chamber)
+  const po = S === SPHW.car ? psPout(t) : psPout(t, "thr"), hs = po > 0 ? (S === SPHW.thr ? 1 : M[4] * (STO.x - M[12]) + M[5] * (STO.y - M[13]) + M[6] * (STO.z - M[14]) > 0 ? 1 : -1) : 0;   // (the throat: +1, its local y up the funnel)   // (round 7: the pout; hs: which half of the profile faces the chamber)
   const bB = yB - (hs < 0 ? PS_PO.ext : 0), bT = yT + (hs > 0 ? PS_PO.ext : 0);   // (her band reaches out under the pouted lip)
   P.has = false; if (near) { psLocalCaps(P, mesh); for (let j = 0; j < PS_BY; j++) { const y = bB + (bT - bB) * j / (PS_BY - 1); P.by[j] = y; if (psHull(S, P, j, y)) P.has = true; } }
   // the rim's centre at each band row: her hull's centroid there (weighted in by its area as she comes into the ring, at most PS_CMAX of the
@@ -7628,8 +7628,15 @@ const spsWhip = (r, t) => spsEnv(r, t) * spsW(spsS(r, t));
 const spsQv = (r, t) => spsEnv(r, t) * spsQ(spsS(r, t));
 // (her squash takes the blow over ~0.1 s: the closure through a triangular window of +-SPS.sqw s. Her legs squeezed in 3 frames threw the
 //  rim on them about, 330 mm/frame reversals at the cardia; the grip itself still slams)
-function spsSq(r, t) { if (!SPH_SLAM) return 0; const e = spsEnv(r, t); if (e <= 0) return 0; let s = 0, w = 0;
-  for (let j = -3; j <= 3; j++) { const k = 4 - Math.abs(j); s += k * spsL0(r, t + j * SPS.sqw / 3); w += k; } return SPS.sq * e * s / w; }
+/* r18 sph18 batch 1 (the throat "hovers round her instead of squeezing her"): at the throat her squash held 17-22% of her radius the whole
+   time (6 mm more on a slam: no bite to see) and was eased off from 24.35 s, before the ring had let her out. So for the throat, the
+   held closure carries less (SPS_TQ.l) and each slam's blow bites hard on top of it (SPS_TQ.h, the blow's own decay slowed by ^SPS_TQ.p)
+   up to the squash's full depth (34% of her radius), and it stays on her until the ring lets her go (chewEnv, out by 25.65, as she is
+   hauled through). The cardia as before. Her proxy is squashed with her (11b gsqCaps), so the rim the ring closes onto digs in with her */
+const SPS_TQ = { l: 0.7, h: 0.6, p: 0.6 };
+function spsSq(r, t) { if (!SPH_SLAM) return 0; const th = r === "thr", e = th ? chewEnv(r, t) : spsEnv(r, t); if (e <= 0) return 0; let s = 0, h = 0, w = 0;
+  for (let j = -3; j <= 3; j++) { const k = 4 - Math.abs(j), tj = t + j * SPS.sqw / 3; s += k * spsL0(r, tj); if (th) h += k * Math.pow(spsHit(r, tj), SPS_TQ.p); w += k; }
+  return th ? e * Math.min(1, SPS_TQ.l * s / w + SPS_TQ.h * h / w) : SPS.sq * e * s / w; }
 function spsAdv(M, i, t, creep) { const s = t - M[i], P = M[i + 1] - M[i]; if (s <= 0) return 0; if (s >= P) return 1;
   const u = Math.min(1, s / (SPS.drag * P)), f = 1 - (1 - u) * (1 - u) * (1 - u) * (1 + 3 * u); const v = s / P; return creep ? 0.5 * f + 0.5 * v * v * v * (v * (v * 6 - 15) + 10) : f; }
 /* what her pose reads of the ring working at her: the slam's blow (slam), the bite (new / classic) */
@@ -18701,10 +18708,10 @@ function tubeReach(s) {
   for (let i = 0; i < BP.n; i++) for (const E of [BP.a, BP.b]) { const d = -((E[i * 3] - c.x) * tn.x + (E[i * 3 + 1] - c.y) * tn.y + (E[i * 3 + 2] - c.z) * tn.z) + BP.r[i]; if (d > r) r = d; }
   return r;
 }
-/* r18 round 7b, option (a) (slam; CLENS_DEF deg, localStorage "snaptrap-cardialens" = degrees or "off"): the locked "From below: the bulbs" lens swung
+/* r18 round 7b, option (a) (slam; CLENS_DEF = 55 deg, localStorage "snaptrap-cardialens" = degrees or "off"): the locked "From below: the bulbs" lens swung
    round the cardia's centre, at the same distance, toward the chamber's end of its axis until it sees the ring that far off its axis (74 deg
    as built, so near edge on); the look is kept */
-const CLENS_DEF = 45, CLENS_DEG = (() => { try { if (!SPH_SLAM) return 0; const r = localStorage.getItem("snaptrap-cardialens"); if (r === "off") return 0; const d = r === null ? CLENS_DEF : +r; return d > 0 && d < 74 ? d : 0; } catch (e) { return CLENS_DEF; } })();
+const CLENS_DEF = 55, CLENS_DEG = (() => { try { if (!SPH_SLAM) return 0; const r = localStorage.getItem("snaptrap-cardialens"); if (r === "off") return 0; const d = r === null ? CLENS_DEF : +r; return d > 0 && d < 74 ? d : 0; } catch (e) { return CLENS_DEF; } })();
 function clensTilt(p) { const c = cardiaRing.position, v = p.clone().sub(c), d = v.length(), ax = SPH_AX.car.clone(); if (v.dot(ax) < 0) ax.negate();
   const pr = v.clone().addScaledVector(ax, -v.dot(ax)).normalize(), a = CLENS_DEG * Math.PI / 180;
   return c.clone().addScaledVector(ax, d * Math.cos(a)).addScaledVector(pr, d * Math.sin(a)); }
@@ -21262,6 +21269,7 @@ const SETUP_LIST = [
   ["snaptrap-vines", "Feelers", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
   ["snaptrap-bold-gulp", "Gulp", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
   ["snaptrap-sph17", "Grip (sphincters)", [["slam", "Slam (slow, heavy clenches)"], ["new", "Purse-string (v40.1)"], ["classic", "Classic"]], "Throat and gullet"],
+  ["snaptrap-cardialens", "Cardia lens tilt (slam)", [["55", "55\u00b0 (pucker reads)"], ["74", "74\u00b0 (original)"]], "Throat and gullet"],
   ["snaptrap-sph", "Classic grip style", [["lobes", "Bulbs"], ["classic", "Plain"]], "Throat and gullet"],
   ["snaptrap-bold-gul", "Gullet", [["wrack", "Wrack (one big slow ring)"], ["bold", "Bold"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-gulwave", "Gullet waves", [["waves", "Rolling"], ["classic", "Classic"]], "Throat and gullet"],

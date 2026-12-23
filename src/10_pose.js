@@ -472,8 +472,15 @@ const spsWhip = (r, t) => spsEnv(r, t) * spsW(spsS(r, t));
 const spsQv = (r, t) => spsEnv(r, t) * spsQ(spsS(r, t));
 // (her squash takes the blow over ~0.1 s: the closure through a triangular window of +-SPS.sqw s. Her legs squeezed in 3 frames threw the
 //  rim on them about, 330 mm/frame reversals at the cardia; the grip itself still slams)
-function spsSq(r, t) { if (!SPH_SLAM) return 0; const e = spsEnv(r, t); if (e <= 0) return 0; let s = 0, w = 0;
-  for (let j = -3; j <= 3; j++) { const k = 4 - Math.abs(j); s += k * spsL0(r, t + j * SPS.sqw / 3); w += k; } return SPS.sq * e * s / w; }
+/* r18 sph18 batch 1 (the throat "hovers round her instead of squeezing her"): at the throat her squash held 17-22% of her radius the whole
+   time (6 mm more on a slam: no bite to see) and was eased off from 24.35 s, before the ring had let her out. So for the throat, the
+   held closure carries less (SPS_TQ.l) and each slam's blow bites hard on top of it (SPS_TQ.h, the blow's own decay slowed by ^SPS_TQ.p)
+   up to the squash's full depth (34% of her radius), and it stays on her until the ring lets her go (chewEnv, out by 25.65, as she is
+   hauled through). The cardia as before. Her proxy is squashed with her (11b gsqCaps), so the rim the ring closes onto digs in with her */
+const SPS_TQ = { l: 0.7, h: 0.6, p: 0.6 };
+function spsSq(r, t) { if (!SPH_SLAM) return 0; const th = r === "thr", e = th ? chewEnv(r, t) : spsEnv(r, t); if (e <= 0) return 0; let s = 0, h = 0, w = 0;
+  for (let j = -3; j <= 3; j++) { const k = 4 - Math.abs(j), tj = t + j * SPS.sqw / 3; s += k * spsL0(r, tj); if (th) h += k * Math.pow(spsHit(r, tj), SPS_TQ.p); w += k; }
+  return th ? e * Math.min(1, SPS_TQ.l * s / w + SPS_TQ.h * h / w) : SPS.sq * e * s / w; }
 function spsAdv(M, i, t, creep) { const s = t - M[i], P = M[i + 1] - M[i]; if (s <= 0) return 0; if (s >= P) return 1;
   const u = Math.min(1, s / (SPS.drag * P)), f = 1 - (1 - u) * (1 - u) * (1 - u) * (1 + 3 * u); const v = s / P; return creep ? 0.5 * f + 0.5 * v * v * v * (v * (v * 6 - 15) + 10) : f; }
 /* what her pose reads of the ring working at her: the slam's blow (slam), the bite (new / classic) */
