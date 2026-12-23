@@ -39,7 +39,9 @@ const D2R = Math.PI / 180, IKT_WIN = [[-150 * D2R, -180 * D2R], [-270 * D2R, -18
    end at w ~ 0.75 (68.33: the slerp went the other way round, a 0.37 m hand snap). Within IKT_EDGE of either end of the window the result
    is eased onto a swing-twist blend, the arm's direction swung by w and twisted whole (S_w Rot(a0, d) q0): the same arm whichever way d is
    read, so the choice no longer jumps. Pure in t; before the stomach and away from the window's ends exactly as before */
-const IKT_EDGE = 0.7, _ikSt = new THREE.Quaternion(), _ikSw = new THREE.Quaternion(), _ikU = new THREE.Quaternion(), _ikB0 = new V(), _ikB1 = new V();
+/* fix18 (r18, lab18): at 73.38 the right arm's twist crossed the 0.7 band in ONE frame (0.7 rad per frame as she curls), so b went 0.995 -> 0
+   and her elbow jumped 0.36 m. The band is 2.4 rad under fix18: the swing-twist blend eases in and out over ~3-4 frames each side at that speed. */
+const IKT_EDGE = FIX18 ? 2.4 : 0.7, _ikSt = new THREE.Quaternion(), _ikSw = new THREE.Quaternion(), _ikU = new THREE.Quaternion(), _ikB0 = new V(), _ikB1 = new V();
 function ikBlend(q, q0, w, left, t, tw) {
   let b = 0;
   if (t >= T_FALL && w < 1) {
