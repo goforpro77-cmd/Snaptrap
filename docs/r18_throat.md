@@ -30,3 +30,24 @@
 
 Files: `docs/img/r18/throat/throat_before_after_21.5-26.5_30fps.mp4` (left before, right after), `throat_after_21.5-26.5_sheet.png`,
 `throat_before_after_stills.png`.
+
+## Batch 2: the section's cut faces, and folds on each slam (slam only)
+- **Why the cut faces looked plain.** In "The collar (section)" the funnel's cut used the one-sided cap: round the throat's collar
+  (where the funnel folds) it left hollow pink frames. The ring's own band had no cap at all: the section cut it clean away, so the
+  sphincter vanished there. The gullet sections (under wrack) use a solid two-sided cap band that darkens smoothly into the wall.
+- **Fix.**
+  - The funnel's cap now uses the gullet's section shading (15b xrCapMatF, sharing XR_CAPW_FRAG with xrCapMatW).
+  - The throat's purse-string band gets the same cap (15b xrCapAdd, called from 07d psMesh), so where the section slices the ring its
+    cut shows as a solid slab of flesh round her pinched waist.
+  - Tried and dropped: drawing the ring whole in the section. Its band spans the bore, so it read as a dark drum hiding her.
+- **Folds on the slam.** On each throat slam the pouted lip's gathers bunch: their height and roll go up to 3.2x with the blow
+  (07d PS_TF, gk), then ease back. The lip now bunches rather than jumping as one piece.
+  - Honest limit: from these lenses the folds read only faintly. The section sees the lip edge-on, and the from-above shots barely
+    overlap a slam (the last one lands at 24.25).
+- **Gates.**
+  - clip_check 19.3-27, both models: no failing steps.
+  - Against dev (v40.19): slam 0.000% outside the throat (20, 46.8, 49.8, 53.9, 60); "new" and classic 0.000% at 22.5, 24.97, 49.8
+    and 53.9.
+  - seek_test OK on both models; shader probe clean.
+- **Files.** `docs/img/r18/throat/throat_b2_before_after_21.5-26.5_30fps.mp4` (left v40.19, right after),
+  `throat_b2_section_cut_before_after.png`, `throat_b2_slam_frames.jpg`.
