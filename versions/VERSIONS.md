@@ -75,3 +75,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.21 | Spewer batch 3: stalks keep off the lens-to-face line in "The surface closes", stalks pushed off tentacles; cardia setup rows accept on/off |
 | v40.22 | Throat section: solid flesh cut caps on the funnel and the ring band; the lip's gathers bunch on each slam |
 | v40.23 | Big stomach: claw-through-wall at 63.95 and fingers at 70.0 fixed (her wall offset), L1 step gone |
+| v40.24 | Spewer batch 4: stalks keep off a cone to her upper body in "The surface closes" (she reads whole); stalk-through-stalk back below v40.18 |
