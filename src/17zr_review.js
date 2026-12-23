@@ -33,7 +33,7 @@ body.reviewing #bar { display: none !important; }
 #rv-note .meta { font-size: 11px; opacity: .8; }
 #rv-list { position: fixed; z-index: 9; right: calc(var(--gap) + env(safe-area-inset-right, 0px)); top: calc(var(--lb) + 112px + env(safe-area-inset-top, 0px)); width: min(360px, calc(100% - 24px)); max-height: calc(100% - 260px); overflow: auto; padding: 8px; display: grid; gap: 8px; font-size: 11px; pointer-events: auto; }
 #rv-list .it { display: grid; grid-template-columns: 96px 1fr; gap: 6px; border-top: 1px dashed var(--paper); padding-top: 6px; }
-#rv-list .it.done { opacity: .5; } #rv-list .it.done .tx { text-decoration: line-through; }
+#rv-list .it.done { opacity: .5; filter: grayscale(1); } #rv-list .it.done .tx { text-decoration: line-through; }
 #rv-list .it img { width: 96px; height: auto; display: block; cursor: pointer; border: 1px solid var(--paper); }
 #rv-list .it .hd { font-variant-numeric: tabular-nums; opacity: .85; cursor: pointer; }
 #rv-list .it .tx { white-space: pre-wrap; word-break: break-word; margin: 2px 0 4px; }
@@ -48,8 +48,8 @@ body.reviewing #bar { display: none !important; }
 
   // ---- what is on screen now
   const shotName = (tt) => { try { const P = pose(tt), si = shotIndex(tt, P), sh = stagedShots(tt, P); return (sh[si] && sh[si][0]) || ""; } catch (e) { return ""; } };
-  const camNow = () => { const p = cam.position.clone(), d = new V(); cam.getWorldDirection(d);
-    let dist = S.cam === "free" && !orbit.follow ? cam.position.distanceTo(orbit.target) : 2; if (!(dist > 0.05)) dist = 2;
+  const camNow = () => { const p = camBase.p.clone(), d = new V(0, 0, -1).applyQuaternion(camBase.q);   // (the lens before the shake: goto puts it back exactly)
+    let dist = S.cam === "free" && !orbit.follow ? p.distanceTo(orbit.target) : 2; if (!(dist > 0.05)) dist = 2;
     return { cam: S.cam === "free" ? "free" : "film", pos: p.toArray().map((v) => +v.toFixed(4)), look: p.addScaledVector(d, dist).toArray().map((v) => +v.toFixed(4)), fov: +cam.fov.toFixed(2) }; };
   const setupDiff = () => { const out = {}; try { for (const [k, , opts] of SETUP_LIST) if (SETUP_NOW[k] !== opts[0][0]) out[k.replace(/^snaptrap-/, "")] = SETUP_NOW[k]; } catch (e) {} return out; };
   const model = () => { try { return SETUP_NOW["snaptrap-models"]; } catch (e) { return LOOK.ps1 ? "ps1" : "detailed"; } };
@@ -120,7 +120,7 @@ body.reviewing #bar { display: none !important; }
   const bDoImport = btn("Import", () => importText(inBox.value)); bDoImport.hidden = true;
   function listDraw() { if (list.hidden) return; list.replaceChildren();
     list.append(el("div", { className: "acts" }, [el("h3", { textContent: `NOTES (${RV.notes.length})` }), btn("Copy all", copyAll), btn("Import\u2026", () => { inBox.hidden = !inBox.hidden; bDoImport.hidden = inBox.hidden; if (!inBox.hidden) inBox.focus(); }), btn("Close", () => { list.hidden = true; })]), outBox, inBox, bDoImport);
-    RV.notes.forEach((n, i) => { const it = el("div", { className: "it" + (n.done ? " done" : "") }), img = el("img", { src: n.thumb || "", alt: `note ${i + 1}` }); img.onclick = () => goto(i);
+    RV.notes.map((n, i) => [n, i]).sort((x, y) => (x[0].done ? 1 : 0) - (y[0].done ? 1 : 0) || x[1] - y[1]).forEach(([n, i]) => { const it = el("div", { className: "it" + (n.done ? " done" : "") }), img = el("img", { src: n.thumb || "", alt: `note ${i + 1}` }); img.onclick = () => goto(i);
       const hd = el("div", { className: "hd", textContent: `#${i + 1} \u00b7 ${n.t.toFixed(2)} s \u00b7 ${n.cam} \u00b7 ${n.shot || ""}` }); hd.onclick = () => goto(i);
       it.append(n.thumb ? img : el("div"), el("div", {}, [hd, el("div", { className: "tx", textContent: n.text || "(no text)" }),
         el("div", { className: "acts" }, [btn("Go", () => goto(i)), btn("Edit", () => noteOpen(i)), btn(n.done ? "Reopen" : "Done", () => { n.done = !n.done; save(); listDraw(); }), btn("Delete", () => { if (confirmDel(i)) { RV.notes.splice(i, 1); save(); listDraw(); } })])]));
@@ -149,7 +149,7 @@ body.reviewing #bar { display: none !important; }
     requestAnimationFrame(() => requestAnimationFrame(() => markerAt(n.pt))); return true; }
 
   // ---- open / close
-  function open() { if (RV.open) return; if (!$("title").classList.contains("hide")) { startGame("play"); playing = false; }
+  function open() { if (RV.open) return; if (!$("title").classList.contains("hide")) { startGame("play"); playing = false; $("play").textContent = "Play"; setT(0); }
     RV.open = true; document.body.classList.add("reviewing"); bar.hidden = false; rb.setAttribute("aria-pressed", "true"); loop(); }
   function close() { RV.open = false; cancelAnimationFrame(RV.raf); document.body.classList.remove("reviewing"); bar.hidden = true; list.hidden = true; noteClose(); mark.hidden = true; rb.setAttribute("aria-pressed", "false"); }
   addEventListener("keydown", (e) => { if (!RV.open || !dlg.hidden) return; const tg = e.target.tagName; if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT") return;

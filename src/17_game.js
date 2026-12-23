@@ -277,6 +277,7 @@ function placeCam(P) {
   else if (S.cam === "cine") { const [pos, look, upv] = shotAt(t, P); cam.position.copy(pos); if (upv) cam.up.copy(upv); cam.lookAt(look); cam.up.set(0, 1, 0); }
   else if (!orbit.follow) { const o = orbit; cam.position.set(o.target.x + o.r * Math.sin(o.phi) * Math.sin(o.theta), o.target.y + o.r * Math.cos(o.phi), o.target.z + o.r * Math.sin(o.phi) * Math.cos(o.theta)); cam.lookAt(o.target); }
 }
+const camBase = { p: new V(), q: new THREE.Quaternion() };
 let manualClock = false;   // (tools/audio_render.js: frames are driven by __st.tick, not the display)
 function frame(now) { if (!manualClock) frameBody(now); requestAnimationFrame(frame); }
 /* the scene's step per drawn frame: real time, up to SCENE_DT_MAX (round 18 perf: was 0.05 s, so below 20 fps the film ran in slow motion).
@@ -354,6 +355,7 @@ function frameBody(now, force) {
     $("slateNo").textContent = `SHOT ${String(si + 1).padStart(2, "0")} · ${t.toFixed(2)}s`; $("slateName").textContent = shots[si][0];
     [...$("shots").children].forEach((b, i) => b.setAttribute("aria-pressed", i === si));
   }
+  camBase.p.copy(cam.position); camBase.q.copy(cam.quaternion);   // (r18 review: the lens before the shake / dread, for 17zr notes)
   if (!reduceMotion) {
     let a = 0;
     const kick = (t0, amp, k) => { if (t > t0 && t < t0 + 0.8) a = Math.max(a, 0.55 * amp * Math.exp(-(t - t0) * k)); };   // 0.55: hits read, without rattling the frame
