@@ -476,7 +476,7 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       //   CSHOT_X   (round 18, sph18 round 7b, PAUSED, off by default; localStorage "snaptrap-cardiashot" = seconds 1.5 .. 2): an added shot after
       //             the bulbs, the cardia's lip clamped round her waist from the chamber's side; the exit's pause grows by this much (more
       //             clenches in it, 10_pose SPS_CAR_MK) and everything after T_EXIT is that much later. Slam only
-      CSHOT_X = (() => { try { const v = localStorage.getItem("snaptrap-sph17"); if (v === "new" || v === "classic") return 0; const r = localStorage.getItem("snaptrap-cardiashot"); if (r === "off") return 0; const c = r === null ? 0 : +r; return c > 0 ? Math.min(2, Math.max(1.5, c)) : 0; } catch (e) { return 0; } })(),
+      CSHOT_X = (() => { try { const v = localStorage.getItem("snaptrap-sph17"); if (v === "new" || v === "classic") return 0; const r = localStorage.getItem("snaptrap-cardiashot"); if (r === "off") return 0; const c = r === null ? 1.75 : +r; return c > 0 ? Math.min(2, Math.max(1.5, c)) : 0; } catch (e) { return 1.75; } })(),
       EXIT_X = (() => { try { const v = localStorage.getItem("snaptrap-sph17"); return v === "new" || v === "classic" ? 0 : 4.0 + CSHOT_X; } catch (e) { return 4.0 + CSHOT_X; } })(),
       T_SPHINCTER = 38.3 + LAB_X, T_FALL = 39.1 + LAB_X + CHEW_X + EXIT_X, T_EXIT = T_FALL - EXIT_X, GUT_X = LAB_X + CHEW_X + EXIT_X,
       // the stomach's pace (round 10, "sto10"): each stretch of the stomach is lengthened by its PACE_PK factor (STO_PACE "slow", the
@@ -18711,7 +18711,7 @@ function tubeReach(s) {
 /* r18 round 7b, option (a) (slam; CLENS_DEF = 55 deg, localStorage "snaptrap-cardialens" = degrees or "off"): the locked "From below: the bulbs" lens swung
    round the cardia's centre, at the same distance, toward the chamber's end of its axis until it sees the ring that far off its axis (74 deg
    as built, so near edge on); the look is kept */
-const CLENS_DEF = 55, CLENS_DEG = (() => { try { if (!SPH_SLAM) return 0; const r = localStorage.getItem("snaptrap-cardialens"); if (r === "off") return 0; const d = r === null ? CLENS_DEF : +r; return d > 0 && d < 74 ? d : 0; } catch (e) { return CLENS_DEF; } })();
+const CLENS_DEF = 45, CLENS_DEG = (() => { try { if (!SPH_SLAM) return 0; const r = localStorage.getItem("snaptrap-cardialens"); if (r === "off") return 0; const d = r === null ? CLENS_DEF : +r; return d > 0 && d < 74 ? d : 0; } catch (e) { return CLENS_DEF; } })();
 function clensTilt(p) { const c = cardiaRing.position, v = p.clone().sub(c), d = v.length(), ax = SPH_AX.car.clone(); if (v.dot(ax) < 0) ax.negate();
   const pr = v.clone().addScaledVector(ax, -v.dot(ax)).normalize(), a = CLENS_DEG * Math.PI / 180;
   return c.clone().addScaledVector(ax, d * Math.cos(a)).addScaledVector(pr, d * Math.sin(a)); }
@@ -21269,7 +21269,8 @@ const SETUP_LIST = [
   ["snaptrap-vines", "Feelers", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
   ["snaptrap-bold-gulp", "Gulp", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
   ["snaptrap-sph17", "Grip (sphincters)", [["slam", "Slam (slow, heavy clenches)"], ["new", "Purse-string (v40.1)"], ["classic", "Classic"]], "Throat and gullet"],
-  ["snaptrap-cardialens", "Cardia lens tilt (slam)", [["55", "55\u00b0 (pucker reads)"], ["74", "74\u00b0 (original)"]], "Throat and gullet"],
+  ["snaptrap-cardialens", "Cardia lens tilt (slam)", [["45", "45\u00b0 (default)"], ["55", "55\u00b0"], ["74", "74\u00b0 (original)"]], "Throat and gullet"],
+  ["snaptrap-cardiashot", "Cardia side shot (slam)", [["1.75", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-sph", "Classic grip style", [["lobes", "Bulbs"], ["classic", "Plain"]], "Throat and gullet"],
   ["snaptrap-bold-gul", "Gullet", [["wrack", "Wrack (one big slow ring)"], ["bold", "Bold"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-gulwave", "Gullet waves", [["waves", "Rolling"], ["classic", "Classic"]], "Throat and gullet"],
