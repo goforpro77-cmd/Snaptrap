@@ -261,3 +261,11 @@ The pale vertical band at 49.92-50.0, upper left of the ring, is in v40.13 too (
   - It holds steady, with no pops, and cuts cleanly into the section at 53.0.
   - Weak point: the pleats are dark on dark, so the clench reads as a pulse of the collar rather than as folds.
 - Nothing after the shot moves differently from the film before the shot was added (see "the film's clock" above).
+
+### Round 7b, revised after the parent's later messages
+- **(a)** is now **55 deg** by default (CLENS_DEF). There is a setup row, "Cardia lens tilt (slam)": 55 (the pucker reads) or 74
+  (the original lens).
+- **(b)** is **PAUSED** and off by default (localStorage "snaptrap-cardiashot" = 1.5..2 turns it on). The shot and the sway-clock
+  fix stay in the code. With CSHOT_X = 0 they change nothing; against round 7, slam is 0.000% at 24.3, 46.8, 48.5, 51.2, 53.9, 60
+  and 72.
+- Gates for this push: "new" and classic 0.000% against v40.13 at 9 times; seek_test OK on both models.
