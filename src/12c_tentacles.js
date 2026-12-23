@@ -782,7 +782,7 @@ function tentAnim(t) {
   const key = String(escapeAt) + branch, dt = tnLast === null ? 1 : t - tnLast, reset = tnLast === null || dt < 0 || dt > 0.25 || key !== tnKey;
   tnLast = t; tnKey = key; tnDt = reset ? 0 : dt; tnReset = reset;
   let steps = 0;
-  if (!reset) { tnAcc += dt; steps = Math.min(8, Math.floor(tnAcc / TN_H)); tnAcc -= steps * TN_H; if (tnAcc > TN_H) tnAcc = 0; } else tnAcc = 0;
+  if (!reset) { tnAcc += dt; steps = Math.min(24, Math.floor(tnAcc / TN_H)); tnAcc -= steps * TN_H; if (tnAcc > TN_H) tnAcc = 0; } else tnAcc = 0;
   let suck0 = 0; const live = tnLive; live.length = 0;
   for (const T of tents) {
     T.anchor0.copy(T.anchor); T.suck0 = suck0; suck0 += T.n;

@@ -348,7 +348,7 @@ function lanternAt(t) {
     if (lant.t === null || dt < 0 || dt > 0.25) {                          // seek: hang straight, settle a moment
       lant.p.copy(piv).add(new V(0, -LANT_L, 0)); lant.o.copy(lant.p); lant.piv0.copy(piv); lant.acc = 0;
     } else {
-      lant.acc += dt; const n = Math.min(30, Math.floor(lant.acc / (1 / 240))); lant.acc -= n / 240;
+      lant.acc += dt; const n = Math.min(48, Math.floor(lant.acc / (1 / 240))); lant.acc -= n / 240;
       for (let s = 0; s < n; s++) {
         const pv = lant.piv0.clone().lerp(piv, (s + 1) / n), vel = lant.p.clone().sub(lant.o).multiplyScalar(0.985);
         lant.o.copy(lant.p); lant.p.add(vel).add(new V(0, -GRAV / (240 * 240), 0));

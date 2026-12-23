@@ -618,7 +618,7 @@ function updateStrands(t) {
   const t0 = performance.now();
   pitGroup.updateMatrixWorld(true); throatRing.updateMatrixWorld(true); cardiaRing.updateMatrixWorld(true); stomach.updateMatrixWorld(true);
   const seek = strandLastT === null || t < strandLastT - 1e-6 || t - strandLastT > 0.25, dT = seek ? 0 : t - strandLastT; strandLastT = t;
-  const steps = seek ? 0 : Math.min(6, Math.round(dT / STR_DT)), dt = steps ? dT / steps : 0;
+  const steps = seek ? 0 : Math.min(12, Math.round(dT / STR_DT)), dt = steps ? dT / steps : 0;
   const beads = [];
   // the maw's strands
   for (const s of strands) { if (s.rope) continue;
