@@ -180,9 +180,13 @@ const mists = [];
   for (let i = 0; i < (LOOK.ps1 ? 9 : 15); i++) {
     const a = r() * Math.PI * 2, rad = 2.6 + r() * 6.5, sz = 3.5 + r() * 4;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz), mistMat);
-    m.rotation.set(-Math.PI / 2, 0, r() * 6.3); m.position.set(PIT.x + Math.cos(a) * rad, 0.18 + r() * 0.35, PIT.z + Math.sin(a) * rad);
+    m.rotation.set(-Math.PI / 2, 0, r() * 6.3); { const ry = r(); m.position.set(PIT.x + Math.cos(a) * rad, FIX18 ? 0.035 + ry * 0.06 : 0.18 + ry * 0.35, PIT.z + Math.sin(a) * rad); }
     m.userData = { x: m.position.x, z: m.position.z, ph: r() * 6.3, sp: 0.1 + r() * 0.12 };
     noOutline.add(m); mists.push(m);
+    /* fix18: the sheets hung at 0.18-0.53 m, through her waist as she lay or crawled, and a sheet seen edge-on drew as a flat translucent slab.
+       They now hug the ground, and each fades out as the lens comes level with it (own copy of mistMat, which 16_sky still drives). */
+    if (FIX18) { m.material = mistMat.clone(); m.onBeforeRender = (rr, sc, cam) => { const e = cam.matrixWorld.elements, dy = Math.abs(e[13] - m.position.y), dh = Math.hypot(e[12] - m.position.x, e[14] - m.position.z);
+      m.material.color.copy(mistMat.color); m.material.opacity = mistMat.opacity * sm(0.06, 0.25, dy / Math.max(dh, 0.5)); }; }
   }
 }
 const FF_N = 60, ffPos = new Float32Array(FF_N * 3), ffGeo = new THREE.BufferGeometry(); ffGeo.setAttribute("position", new THREE.BufferAttribute(ffPos, 3));
