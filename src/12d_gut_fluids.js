@@ -94,7 +94,7 @@ function gutFluids(t) {
       let sc = 0; if (!tube || Math.abs(gm - m) < 4) {
         const cx = gulF.C[i * 3], cy = gulF.C[i * 3 + 1], cz = gulF.C[i * 3 + 2], px = WS[o], py = WS[o + 1], pz = WS[o + 2], dx = cx - px, dy = cy - py, dz = cz - pz, dl = Math.hypot(dx, dy, dz) || 1;
         const sw = Math.pow(0.5 + 0.5 * Math.sin(t * (1.6 + h) - gm * 2.2 + h * 6), 4); sc = (0.022 + 0.02 * h) * (0.7 + 0.5 * sw) * (BOLD_GUL ? GF_BG_K : 1);
-        _gf2.set(px + dx / dl * sc * 0.62, py + dy / dl * sc * 0.62, pz + dz / dl * sc * 0.62);   // the dome stands on the inner face (its flattened half-height 0.55 sc), never out through the wall
+        const gin = FIX18 && BOLD_GUL ? 0.3 : 0.62; _gf2.set(px + dx / dl * sc * gin, py + dy / dl * sc * gin, pz + dz / dl * sc * gin);   // (fix18: the bold blister is 0.35 sc high, so at 0.62 sc in it stood off the wall as a pale bead in the tube, 35-46 s: now just into the wall)   // the dome stands on the inner face (its flattened half-height 0.55 sc), never out through the wall
         if (tube && char.visible && BP.t !== null && bodySD(_gf2.x, _gf2.y, _gf2.z) < sc + 0.015) sc *= 0.15;   // pressed flat where she lies on it
         _gfq.setFromUnitVectors(_gfY, _gf3.set(dx / dl, dy / dl, dz / dl)); _gfm.compose(_gf2, _gfq, _gfs.set(sc, sc * (BOLD_GUL ? 0.35 : 0.55), sc)); }
       else _gfm.makeScale(1e-4, 1e-4, 1e-4);
@@ -106,11 +106,11 @@ function gutFluids(t) {
       if (ok) { const P = 1.1 + 1.6 * h, ph = ((t + h * 7.3) / P) % 1, cx = gulF.C[i * 3], cy = gulF.C[i * 3 + 1], cz = gulF.C[i * 3 + 2], tx = gulF.T[i * 3], ty = gulF.T[i * 3 + 1], tz = gulF.T[i * 3 + 2];
         let sx = 0.006 + 0.006 * h, sy = sx;
         // it hangs from the inner face: its root is the wall vertex brought in along the spoke by its own size
-        const ox = WS[o] - cx, oy = WS[o + 1] - cy, oz = WS[o + 2] - cz, wr = Math.hypot(ox, oy, oz) || 1, inset = Math.max(0, 1 - (0.012 + 2.6 * sx) / wr), px = cx + ox * inset, py = cy + oy * inset, pz = cz + oz * inset;
+        const ox = WS[o] - cx, oy = WS[o + 1] - cy, oz = WS[o + 2] - cz, wr = Math.hypot(ox, oy, oz) || 1, inset = Math.max(0, 1 - (FIX18 ? 0.003 + 0.5 * sx : 0.012 + 2.6 * sx) / wr), px = cx + ox * inset, py = cy + oy * inset, pz = cz + oz * inset;
         let y = py - 0.004;
         if (ph < 0.7) { const g = ph / 0.7; sx *= 0.4 + 0.6 * g; sy = sx * (1 + 2.2 * g * g); y = py - sy * 0.8; }      // beads and stretches
         else { const f = (ph - 0.7) * P; y = py - 0.02 - 4.9 * f * f; sy = sx * 1.7; if (y < cy - GUL_R) ok = false; }   // falls, and is gone where it meets the wall below
-        if (ok && gulPastWall(px, y, pz, i, Math.max(sx, sy) + 0.004) > 0) ok = false;                                     // (on whatever ring it is over now, as the wall is this frame)
+        if (ok && !(FIX18 && ph < 0.7) && gulPastWall(px, y, pz, i, Math.max(sx, sy) + 0.004) > 0) ok = false;   // (fix18: a bead still forming hangs from the wall itself, its top inside it: the 3-4 cm inset left it still in the tube, a floating dot; once it lets go it is checked as before)                                     // (on whatever ring it is over now, as the wall is this frame)
         _gf2.set(px, y, pz);
         if (ok && char.visible && BP.t !== null && bodySD(px, y, pz) < sx) ok = false;                                // landed on her
         if (ok && BOLD_GUL) { const k = sm(0.15, GF_BD_LENS, hyp3(px - cp.x, y - cp.y, pz - cp.z)); sx *= k; sy *= k; if (k <= 0) ok = false; }   // (away from the lens)

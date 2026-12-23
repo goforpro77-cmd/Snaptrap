@@ -21,7 +21,7 @@
      drawn, the gullet's / the stomach's simulated wall), the offset carried along the rope, and the nodes are pushed out of her proxy as
      it is this frame and kept inside the walls (12b hit: 3 the stomach, 4 the gullet), so none is drawn through her or a wall.
    window.__strands (stats, the groups) is for tools/strand_check.js. ---------- */
-const STR_H = 6, STR_S = MAW_LO ? 3 : 7, STR_DT = 1 / 60;   // (round 17: 7 sides on the detailed set: at 4 the ropes hanging in the stomach read as square slats, spikes)
+const STR_H = 6, STR_S = MAW_LO ? (FIX18 ? 5 : 3) : 7, STR_DT = 1 / 60;   // (round 17: 7 sides on the detailed set: at 4 the ropes hanging in the stomach read as square slats, spikes; fix18: 5 on the ps1 set, whose 3-sided ropes drew as flat pale ribbons, zig-zags along the gullet wall)
 const RP_N = MAW_LO ? 10 : 16, RP_N2 = MAW_LO ? 8 : 12, RP_HZ = 60, RP_DT = 1 / RP_HZ, RP_IT = MAW_LO ? 6 : 8, RP_CK = 30, RP_DAMP = 0.972, RP_G = 9.81 * 0.75, RP_YIELD = 1.2, RP_CREEP = 0.1;
 const BT_HZ = 20;
 const strands = [];
@@ -598,9 +598,11 @@ function strandSmooth(p, n) {
 }
 function writeStrand(s) {
   const Pg = strandMesh.geometry.attributes.position.array, Ng = strandMesh.geometry.attributes.normal.array, n = s.n, R = s.rad, cp = cam.position, thin = s.rope && s.vis;
-  const sm3 = !!(s.stoCap && s.rope && s.vis && n <= 80), p = s.p;
+  let sm3 = !!((s.stoCap || (FIX18 && s.set.startsWith("gut"))) && s.rope && s.vis && n <= 80), p = s.p;   // (fix18: the gullet's webs too: drawn straight through their 8 nodes, with the ring frame turning at each, they read as flat pale zig-zags along the wall, 35-41 s; a smoothed node inside the tube moves toward the chord, off the wall)
+  if (sm3 && !s.stoCap && char.visible && BP.t === strandNow) { const q = strandSmooth(p, n);   // (fix18, the gullet's webs: a rope any of whose smoothed nodes would come within 2 cm of her is drawn as the drawn pass left it)
+    for (let k = 1; k < n - 1; k++) if (bodySD(q[k * 3], q[k * 3 + 1], q[k * 3 + 2]) - STR_HER_M < R[k] + 0.02) { sm3 = false; break; } }
   if (sm3) { const q = strandSmooth(p, n);   // (a smoothed node that a clenched fold would put through the wall is drawn in toward the chamber's middle, the rope's radius inside it)
-    for (let k = 0; k < n; k++) { const o = k * 3; if (k > 0 && k < n - 1) { const qo = strOut(q[o], q[o + 1], q[o + 2]), mg = s.r0 + 0.004; if (qo > -mg) { const l = Math.hypot(q[o] - STO.x, q[o + 1] - STO.y, q[o + 2] - STO.z), f = Math.max(0, l - qo - mg) / l; q[o] = STO.x + (q[o] - STO.x) * f; q[o + 1] = STO.y + (q[o + 1] - STO.y) * f; q[o + 2] = STO.z + (q[o + 2] - STO.z) * f; } } p[o] = q[o]; p[o + 1] = q[o + 1]; p[o + 2] = q[o + 2]; } }   // (s.p is the drawn copy, rebuilt from the simulation each frame: the beads ride the smoothed thread)
+    for (let k = 0; k < n; k++) { const o = k * 3; if (s.stoCap && k > 0 && k < n - 1) { const qo = strOut(q[o], q[o + 1], q[o + 2]), mg = s.r0 + 0.004; if (qo > -mg) { const l = Math.hypot(q[o] - STO.x, q[o + 1] - STO.y, q[o + 2] - STO.z), f = Math.max(0, l - qo - mg) / l; q[o] = STO.x + (q[o] - STO.x) * f; q[o + 1] = STO.y + (q[o + 1] - STO.y) * f; q[o + 2] = STO.z + (q[o + 2] - STO.z) * f; } } p[o] = q[o]; p[o + 1] = q[o + 1]; p[o + 2] = q[o + 2]; } }   // (s.p is the drawn copy, rebuilt from the simulation each frame: the beads ride the smoothed thread)
   for (let k = 0; k < n; k++) {
     const o = k * 3, a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3;
     let rad = s.vis ? R[k] * (thin ? strLensK(p[o] - cp.x, p[o + 1] - cp.y, p[o + 2] - cp.z) : 1) : 0;

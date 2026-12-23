@@ -14203,7 +14203,7 @@ function irisAnim(t, open) {
      drawn, the gullet's / the stomach's simulated wall), the offset carried along the rope, and the nodes are pushed out of her proxy as
      it is this frame and kept inside the walls (12b hit: 3 the stomach, 4 the gullet), so none is drawn through her or a wall.
    window.__strands (stats, the groups) is for tools/strand_check.js. ---------- */
-const STR_H = 6, STR_S = MAW_LO ? 3 : 7, STR_DT = 1 / 60;   // (round 17: 7 sides on the detailed set: at 4 the ropes hanging in the stomach read as square slats, spikes)
+const STR_H = 6, STR_S = MAW_LO ? (FIX18 ? 5 : 3) : 7, STR_DT = 1 / 60;   // (round 17: 7 sides on the detailed set: at 4 the ropes hanging in the stomach read as square slats, spikes; fix18: 5 on the ps1 set, whose 3-sided ropes drew as flat pale ribbons, zig-zags along the gullet wall)
 const RP_N = MAW_LO ? 10 : 16, RP_N2 = MAW_LO ? 8 : 12, RP_HZ = 60, RP_DT = 1 / RP_HZ, RP_IT = MAW_LO ? 6 : 8, RP_CK = 30, RP_DAMP = 0.972, RP_G = 9.81 * 0.75, RP_YIELD = 1.2, RP_CREEP = 0.1;
 const BT_HZ = 20;
 const strands = [];
@@ -14780,9 +14780,11 @@ function strandSmooth(p, n) {
 }
 function writeStrand(s) {
   const Pg = strandMesh.geometry.attributes.position.array, Ng = strandMesh.geometry.attributes.normal.array, n = s.n, R = s.rad, cp = cam.position, thin = s.rope && s.vis;
-  const sm3 = !!(s.stoCap && s.rope && s.vis && n <= 80), p = s.p;
+  let sm3 = !!((s.stoCap || (FIX18 && s.set.startsWith("gut"))) && s.rope && s.vis && n <= 80), p = s.p;   // (fix18: the gullet's webs too: drawn straight through their 8 nodes, with the ring frame turning at each, they read as flat pale zig-zags along the wall, 35-41 s; a smoothed node inside the tube moves toward the chord, off the wall)
+  if (sm3 && !s.stoCap && char.visible && BP.t === strandNow) { const q = strandSmooth(p, n);   // (fix18, the gullet's webs: a rope any of whose smoothed nodes would come within 2 cm of her is drawn as the drawn pass left it)
+    for (let k = 1; k < n - 1; k++) if (bodySD(q[k * 3], q[k * 3 + 1], q[k * 3 + 2]) - STR_HER_M < R[k] + 0.02) { sm3 = false; break; } }
   if (sm3) { const q = strandSmooth(p, n);   // (a smoothed node that a clenched fold would put through the wall is drawn in toward the chamber's middle, the rope's radius inside it)
-    for (let k = 0; k < n; k++) { const o = k * 3; if (k > 0 && k < n - 1) { const qo = strOut(q[o], q[o + 1], q[o + 2]), mg = s.r0 + 0.004; if (qo > -mg) { const l = Math.hypot(q[o] - STO.x, q[o + 1] - STO.y, q[o + 2] - STO.z), f = Math.max(0, l - qo - mg) / l; q[o] = STO.x + (q[o] - STO.x) * f; q[o + 1] = STO.y + (q[o + 1] - STO.y) * f; q[o + 2] = STO.z + (q[o + 2] - STO.z) * f; } } p[o] = q[o]; p[o + 1] = q[o + 1]; p[o + 2] = q[o + 2]; } }   // (s.p is the drawn copy, rebuilt from the simulation each frame: the beads ride the smoothed thread)
+    for (let k = 0; k < n; k++) { const o = k * 3; if (s.stoCap && k > 0 && k < n - 1) { const qo = strOut(q[o], q[o + 1], q[o + 2]), mg = s.r0 + 0.004; if (qo > -mg) { const l = Math.hypot(q[o] - STO.x, q[o + 1] - STO.y, q[o + 2] - STO.z), f = Math.max(0, l - qo - mg) / l; q[o] = STO.x + (q[o] - STO.x) * f; q[o + 1] = STO.y + (q[o + 1] - STO.y) * f; q[o + 2] = STO.z + (q[o + 2] - STO.z) * f; } } p[o] = q[o]; p[o + 1] = q[o + 1]; p[o + 2] = q[o + 2]; } }   // (s.p is the drawn copy, rebuilt from the simulation each frame: the beads ride the smoothed thread)
   for (let k = 0; k < n; k++) {
     const o = k * 3, a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3;
     let rad = s.vis ? R[k] * (thin ? strLensK(p[o] - cp.x, p[o + 1] - cp.y, p[o + 2] - cp.z) : 1) : 0;
@@ -16197,7 +16199,7 @@ function gutFluids(t) {
       let sc = 0; if (!tube || Math.abs(gm - m) < 4) {
         const cx = gulF.C[i * 3], cy = gulF.C[i * 3 + 1], cz = gulF.C[i * 3 + 2], px = WS[o], py = WS[o + 1], pz = WS[o + 2], dx = cx - px, dy = cy - py, dz = cz - pz, dl = Math.hypot(dx, dy, dz) || 1;
         const sw = Math.pow(0.5 + 0.5 * Math.sin(t * (1.6 + h) - gm * 2.2 + h * 6), 4); sc = (0.022 + 0.02 * h) * (0.7 + 0.5 * sw) * (BOLD_GUL ? GF_BG_K : 1);
-        _gf2.set(px + dx / dl * sc * 0.62, py + dy / dl * sc * 0.62, pz + dz / dl * sc * 0.62);   // the dome stands on the inner face (its flattened half-height 0.55 sc), never out through the wall
+        const gin = FIX18 && BOLD_GUL ? 0.3 : 0.62; _gf2.set(px + dx / dl * sc * gin, py + dy / dl * sc * gin, pz + dz / dl * sc * gin);   // (fix18: the bold blister is 0.35 sc high, so at 0.62 sc in it stood off the wall as a pale bead in the tube, 35-46 s: now just into the wall)   // the dome stands on the inner face (its flattened half-height 0.55 sc), never out through the wall
         if (tube && char.visible && BP.t !== null && bodySD(_gf2.x, _gf2.y, _gf2.z) < sc + 0.015) sc *= 0.15;   // pressed flat where she lies on it
         _gfq.setFromUnitVectors(_gfY, _gf3.set(dx / dl, dy / dl, dz / dl)); _gfm.compose(_gf2, _gfq, _gfs.set(sc, sc * (BOLD_GUL ? 0.35 : 0.55), sc)); }
       else _gfm.makeScale(1e-4, 1e-4, 1e-4);
@@ -16209,11 +16211,11 @@ function gutFluids(t) {
       if (ok) { const P = 1.1 + 1.6 * h, ph = ((t + h * 7.3) / P) % 1, cx = gulF.C[i * 3], cy = gulF.C[i * 3 + 1], cz = gulF.C[i * 3 + 2], tx = gulF.T[i * 3], ty = gulF.T[i * 3 + 1], tz = gulF.T[i * 3 + 2];
         let sx = 0.006 + 0.006 * h, sy = sx;
         // it hangs from the inner face: its root is the wall vertex brought in along the spoke by its own size
-        const ox = WS[o] - cx, oy = WS[o + 1] - cy, oz = WS[o + 2] - cz, wr = Math.hypot(ox, oy, oz) || 1, inset = Math.max(0, 1 - (0.012 + 2.6 * sx) / wr), px = cx + ox * inset, py = cy + oy * inset, pz = cz + oz * inset;
+        const ox = WS[o] - cx, oy = WS[o + 1] - cy, oz = WS[o + 2] - cz, wr = Math.hypot(ox, oy, oz) || 1, inset = Math.max(0, 1 - (FIX18 ? 0.003 + 0.5 * sx : 0.012 + 2.6 * sx) / wr), px = cx + ox * inset, py = cy + oy * inset, pz = cz + oz * inset;
         let y = py - 0.004;
         if (ph < 0.7) { const g = ph / 0.7; sx *= 0.4 + 0.6 * g; sy = sx * (1 + 2.2 * g * g); y = py - sy * 0.8; }      // beads and stretches
         else { const f = (ph - 0.7) * P; y = py - 0.02 - 4.9 * f * f; sy = sx * 1.7; if (y < cy - GUL_R) ok = false; }   // falls, and is gone where it meets the wall below
-        if (ok && gulPastWall(px, y, pz, i, Math.max(sx, sy) + 0.004) > 0) ok = false;                                     // (on whatever ring it is over now, as the wall is this frame)
+        if (ok && !(FIX18 && ph < 0.7) && gulPastWall(px, y, pz, i, Math.max(sx, sy) + 0.004) > 0) ok = false;   // (fix18: a bead still forming hangs from the wall itself, its top inside it: the 3-4 cm inset left it still in the tube, a floating dot; once it lets go it is checked as before)                                     // (on whatever ring it is over now, as the wall is this frame)
         _gf2.set(px, y, pz);
         if (ok && char.visible && BP.t !== null && bodySD(px, y, pz) < sx) ok = false;                                // landed on her
         if (ok && BOLD_GUL) { const k = sm(0.15, GF_BD_LENS, hyp3(px - cp.x, y - cp.y, pz - cp.z)); sx *= k; sy *= k; if (k <= 0) ok = false; }   // (away from the lens)
