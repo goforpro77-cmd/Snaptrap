@@ -914,7 +914,10 @@ const GST_MIN = 0.45;
    the round bore and the wall never bulges round a hand, foot or tail. Her own struggle and the ring's drive are left only as a strain in
    them (WRP_PINF of it), plus the shudder. The arms come down once, as the squeeze takes her (T_SQUEEZE), and are held. Pure in t. */
 const WRP_PIN = 0.92, WRP_PINF = 0.12;
-const gulPinOn = (t) => sm(T_SQUEEZE - 0.15, T_SQUEEZE + 0.45, t) * (1 - sm(T_SPHINCTER - 0.25, T_SPHINCTER + 0.35, t));
+const gulPinOn = (t) => (SPH_SLAM ? Math.max(sm(T_SQUEEZE - 0.15, T_SQUEEZE + 0.45, t), sm(THR_CL0, THR_CL1, t)) : sm(T_SQUEEZE - 0.15, T_SQUEEZE + 0.45, t)) * (1 - sm(T_SPHINCTER - 0.25, T_SPHINCTER + 0.35, t));
+/* sph18 batch 3 (slam): from the gulp the throat clamps her: her arms pinned in against her body as soon as she is through the ring (as
+   under gul18's grip, which takes over at the squeeze), the wall laid onto her drawn surface the whole way (12a gulThrClamp) */
+const THR_CL0 = T_GULP + 0.4, THR_CL1 = T_GULP + 0.9;
 function gulGripPin(P, t) {
   const w = WRP_PIN * gulPinOn(t); if (w <= 0) return;
   const sh = WRP_SHUD * (0.6 + 0.4 * Math.sin(t * 1.3 + afbm(t * 0.4, 191))), ph = t * 22 + 2 * afbm(t * 0.5, 182), n2 = Math.sin(ph * 0.83 + 1.9), n3 = Math.sin(ph * 1.13 + 4.1);
