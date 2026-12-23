@@ -28,4 +28,7 @@ function herBoldFrame(t) {
   HERU.uHerWetC.value.copy(HB.wet).multiplyScalar(lerp(0.6, 1, k) * (1 - 0.6 * end));
   post.uniforms.herG.value.set(k, 0.8, 0.5, 1);
 }
-// (round 18 settings audit: the "Her: bold/classic" title button went: Run setup "Her look" sets snaptrap-bold-her)
+{ const b = document.createElement("button"); b.id = "b-boldher"; b.textContent = "Her: " + (HERBOLD ? "bold" : "classic");
+  b.title = "Round 16: her inside the gut (19-70 s): bold (default: a cold rim / back light and her lamp's bounce so she reads off the red, saliva and mucus sticking to her and building as she goes deeper, an 80s grade, the tape tearing only on the big beats, her fear and effort played bigger) or classic (v38.2). Reloads the page.";
+  b.onclick = () => { try { localStorage.setItem("snaptrap-bold-her", HERBOLD ? "classic" : "bold"); } catch (e) {} location.reload(); };
+  const at = $("b-gutcut"); if (at) at.after(" ", b); }
