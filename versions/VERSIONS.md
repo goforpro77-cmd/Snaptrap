@@ -69,3 +69,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.15 | Under mix: lime acid light, pool, glow and spit-back gush recoloured to bile amber/olive; stalks kept clear of the lens at ~75–76 |
 | v40.16 | Cardia from below: rolled lip, no balloon or dark mass, pops fixed; bulbs lens tilted 45°; added shot "The lip on her waist (from the side)" 1.75 s |
 | v40.17 | Bigger stomach (snaptrap-stosize big default: 2.10×1.55×1.75, ~0.85 m over her head, deeper clench, tentacles +25%); classic size kept |
+| v40.18 | Stomach clipping batches 1+2 (mix): stalks kept off her, lunge-then-recoil at the surface, streams stop at her skin, no blue-sky frames at the cut |
