@@ -87,3 +87,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.33 | Fix: v40.32 had switched off the gullet's flesh lag (wall shook ~3x in motion under the default); restored, motion matches v40.31 exactly |
 | v40.34 | Stomach tentacles calmer (tentcalm: slower sway/wander, speed caps, softer drawn rings); peak speeds down 25-40% |
 | v40.35 | Review mode: scrub/step/speed, free cam, notes with thumbnails and point markers, copy/import notes |
+| v40.36 | Clean-up batch 1: pink lip slats gone (18 s), ground mist no longer slices her (12-14 s), VHS dropout streaks gone (39.4, 60.5) |
