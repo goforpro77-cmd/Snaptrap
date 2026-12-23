@@ -269,3 +269,13 @@ The pale vertical band at 49.92-50.0, upper left of the ring, is in v40.13 too (
   fix stay in the code. With CSHOT_X = 0 they change nothing; against round 7, slam is 0.000% at 24.3, 46.8, 48.5, 51.2, 53.9, 60
   and 72.
 - Gates for this push: "new" and classic 0.000% against v40.13 at 9 times; seek_test OK on both models.
+
+## Does the cardia's wall touch her? (sph18, measured on v40.25, nothing changed)
+- **Meter.** `tools/throat_gap.cjs` now also counts any wall no deeper than 10 cm behind her edge (so it works on lenses that are not
+  sections), and reports the rows the cardia's band covers on screen. At 640x360, from the film lens, 17 samples over 46.55-55.8.
+- **Results.**
+  - Median gap is 0 px in every shot.
+  - The sections (47.75, 52.9, 54.6) and the side shot (51.15) have p90 3-5 px.
+  - Two places show daylight (cyan in `docs/img/r18/cardia/cardia_gap_46.55_50.05.png`):
+    - The from-above face shots (46.3-47.55): p90 7-8 px. The cardia's hole is wider than her head and shoulders as they enter it.
+    - "From below: the bulbs" (49.05-51.05, QA-locked): p90 7-8 px. A dark hollow round her calves just inside the ring.
