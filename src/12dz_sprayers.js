@@ -413,7 +413,7 @@ const _hT0 = new V(), _hL0 = new V();
 /* the lens kept clear (mix only; lab18's flesh audit: in "The surface closes (from above)" a stalk passed 2-6 cm from the lens and filled
    95-97% of the frame, a clip): the stalk's path is pushed out from the camera this frame (set before sprayFrame: pure in t in the
    directed lenses) to a smooth minimum of SPW_LC m plus its girth, so it bends round the lens; the head rides on its tip */
-const SPW_LC = 0.3, SPW_LH = 0.12;
+const SPW_LC = 0.3, SPW_LH = 0.12; let SPR_REC = null;
 function spwLensClear(n) {
   const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
   for (let j = 0; j < n; j++) { const o = j * 3, R = SPW_LC + 1.6 * SPW_PR[j];
@@ -423,10 +423,33 @@ function spwLensClear(n) {
     const e = R + SPW_LH - d, d2 = d + (e * e) / (4 * SPW_LH);                        // a smooth max(d, R): no kink where it starts to bend
     SPW_PC[o] = cx + dx * d2; SPW_PC[o + 1] = cy + dy * d2; SPW_PC[o + 2] = cz + dz * d2; }
 }
+/* off her and off each other (mix; the clipping sweep, round 18c batch 1: in "At the surface" and "The surface closes" the stalks drove
+   12-17 cm into her face, head and chest, the heads sat inside her head in "Spat back (her face)", and stalks ran through each other):
+   each stalk's path is pushed out of her body proxy to its radius + 12 mm (its last rings to the head's size), and off the stalks already
+   placed this frame (lower index: pure in t), the push smoothed along the path so it bends rather than kinks. The root stays in the wall. */
+const SPW_PATH = [], SPW_DSP = new Float32Array((SPW_NC + SPW_LIP) * 3);
+function spwKeepOff(i, n, t, headR) {
+  const C = SPW_PC, D = SPW_DSP, e = 0.008;
+  for (let it = 0; it < 3; it++) {
+    D.fill(0, 0, n * 3);
+    for (let j = 2; j < n; j++) { const o = j * 3, x = C[o], y = C[o + 1], z = C[o + 2]; let r = SPW_PR[j] + 0.012; if (j >= n - 3) r = Math.max(r, headR);
+      const d = bodySD(x, y, z);
+      if (d < r) { let gx = bodySD(x + e, y, z) - bodySD(x - e, y, z), gy = bodySD(x, y + e, z) - bodySD(x, y - e, z), gz = bodySD(x, y, z + e) - bodySD(x, y, z - e); const gl = Math.hypot(gx, gy, gz);
+        if (gl > 1e-6) { const m = (r - d) / gl; D[o] += gx * m; D[o + 1] += gy * m; D[o + 2] += gz * m; } }
+      for (let q = 0; q < i; q++) { const Pq = SPW_PATH[q]; if (!Pq || Pq.t !== t) continue; const Q = Pq.c;
+        for (let w = 0; w < Pq.n; w++) { const ow = w * 3, dx = x - Q[ow], dy = y - Q[ow + 1], dz = z - Q[ow + 2], m = r + Pq.r[w] + 0.004, dd = Math.hypot(dx, dy, dz);
+          if (dd < m && dd > 1e-5) { const f = (m - dd) / dd; D[o] += dx * f; D[o + 1] += dy * f; D[o + 2] += dz * f; } } } }
+    for (let j = 2; j < n; j++) { const o = j * 3, a = j > 2 ? 0.25 : 0, b = j < n - 1 ? 0.25 : 0, c = 1 - a - b;   // (smoothed along the path, so a push bends it)
+      for (let ax = 0; ax < 3; ax++) C[o + ax] += 1.15 * (c * D[o + ax] + a * D[o - 3 + ax] + b * (j < n - 1 ? D[o + 3 + ax] : 0)); } }
+  const Pi = SPW_PATH[i] || (SPW_PATH[i] = { c: new Float32Array((SPW_NC + SPW_LIP) * 3), r: new Float32Array(SPW_NC + SPW_LIP), n: 0, t: null });
+  Pi.c.set(C.subarray(0, n * 3)); Pi.r.set(SPW_PR.subarray(0, n)); Pi.n = n; Pi.t = t;
+}
 function spwFrameH(S, i, t, n, gi, gsh, open, g, part, gq) {
   const M = spwMeshes[i], st = SPW_ST[i], sp = SPW_H[i]; M.stalk.visible = M.throat.visible = false;
   const k = S.r0 * 0.6 * (0.3 + 0.7 * g) * gq / 0.043, c = sphC(S, t), o = (n - 1) * 3;
+  spwKeepOff(i, n, t, (S.over ? 0.1 : 0.09) * k);
   spwLensClear(n);
+  if (SPR_REC) SPR_REC[i] = { c: SPW_PC.slice(0, n * 3), r: SPW_PR.slice(0, n) };   // (tools: the clipping sweep reads each stalk's path this frame)
   _hT0.set(SPW_PC[o], SPW_PC[o + 1], SPW_PC[o + 2]); sprHerPt(part, _hT0, _hL0);
   sp.maxExt = clamp((_hT0.distanceTo(_hL0) - 0.3) / k - 0.19, 0.008, 0.22);   // (its mouth stays >= 0.3 m off her: a pour, not a kiss)
   SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k);
@@ -775,4 +798,4 @@ function sprReact(P, t) {
   return P;
 }
 try { const _pose1 = pose; pose = function (t) { return sprReact(_pose1(t), t); }; } catch (e) {}
-try { window.__spr = { m: spwMeshes, P: (t) => { const P = pose(t); return [t, P.ikL ? +P.ikL.w.toFixed(2) : -1, P.ikR ? +P.ikR.w.toFixed(2) : -1, +(P.fear||0).toFixed(2), P.stoW ? +P.stoW.crush.toFixed(2) : -1]; }, SPW, NZ, SPR_HITS, SPR_SPIT, SPR_CUES, sprCoat, dbg: SPR_DBG, st: SPW_ST, T_SPRAY, H: SPW_H, sphC }; } catch (e) {}
+try { window.__spr = { m: spwMeshes, P: (t) => { const P = pose(t); return [t, P.ikL ? +P.ikL.w.toFixed(2) : -1, P.ikR ? +P.ikR.w.toFixed(2) : -1, +(P.fear||0).toFixed(2), P.stoW ? +P.stoW.crush.toFixed(2) : -1]; }, SPW, NZ, rec: (on) => { SPR_REC = on ? [] : null; return SPR_REC; }, recGet: () => SPR_REC, wallGap: (x, y, z) => { const a = [x, y, z]; return tnWallGap(a, 0, 0.5); }, wallGrid: () => tnWallGrid(), tents: () => (typeof tents !== "undefined" ? tents : []), SPR_HITS, SPR_SPIT, SPR_CUES, sprCoat, dbg: SPR_DBG, st: SPW_ST, T_SPRAY, H: SPW_H, sphC }; } catch (e) {}
