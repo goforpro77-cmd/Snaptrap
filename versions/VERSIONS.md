@@ -88,3 +88,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.34 | Stomach tentacles calmer (tentcalm: slower sway/wander, speed caps, softer drawn rings); peak speeds down 25-40% |
 | v40.35 | Review mode: scrub/step/speed, free cam, notes with thumbnails and point markers, copy/import notes |
 | v40.36 | Clean-up batch 1: pink lip slats gone (18 s), ground mist no longer slices her (12-14 s), VHS dropout streaks gone (39.4, 60.5) |
+| v40.37 | Settings audit batch 1: 2 dead Run setup rows and 21 duplicate title-panel buttons removed; film unchanged |
