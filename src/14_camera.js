@@ -200,7 +200,7 @@ const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last 
   "The valve: her shoulders", "The valve: her hips", "Forced through (her face)", "The duct (trailing her)", "The duct: where it goes", "The side chamber (her face)", "Torn away", "The folds (her face)", "The folds: deeper", "The choke (her face)", "Dragged on", "The last squeeze", "The last squeeze (her face)", "Her face: the second mouth", "The second mouth (from the stomach)",
   "The drop", "Wide: where she is", "Pounding (her face)", "The grab: her wrist", "The machete", "The stab: it feels that", "Die, just die (her face)", "In the walls", "The walls close in", "The acid rises (wide)",
   "The surface closes (from above)", "Under", "Later: the chamber, flooded", "Aftermath: the lantern", "Aftermath: wide, it waits"]);
-if (SPRAY_ON) for (const n of ["It uncoils over her", "It toys with her", "Her face: it is choosing", "The first gush", "Her face, under it", "The second spewer (wide)"]) ESSENTIAL.add(n);   // (round 18: the sprayers' beat, sprShots)
+if (SPRAY_ON) for (const n of ["It uncoils over her", "It toys with her", "Her face: it is choosing", "The first gush", "Her face, under it", "The second spewer (wide)", "It hangs over her (side)"]) ESSENTIAL.add(n);   // (round 18: the sprayers' beat, sprShots)
 const CLEAR_ONLY = new Set(["Shadow play: the fight at the lip", "Under the lip (her face)", "Please (over the lip)"]);
 function stagedShots(t, P) { const clear = S.staging === "clear"; return withReach(SHOTS_MODE === "story" ? storyList(t, P) : shotList(t, P)).filter((s) => (clear ? ESSENTIAL.has(s[0]) || STORY_NEW.has(s[0]) : !CLEAR_ONLY.has(s[0]))); }
 /* ---------- the storyboard (round 9, session "story9"; docs/STORYBOARD.md) ----------
@@ -326,7 +326,17 @@ function sprShots(t, P, out, face) {
   out.push(["The first gush", T_SPRAY + 3.15, () => { const h = headW(), c = gutSafe(h.clone().lerp(stoCam(0.12, 0.62, 0.12, t), 1.7), t); bodyPushOut(c, STO_CLR || 0.3); return [gutSafe(c, t), h.add(up(0.26))]; }, 0]);   // (~1 m off her, from behind her right: her head and shoulders and the mouth over them)
   out.push(["Her face, under it", T_SPRAY + 4.5, () => XRAY_ON ? sprFaceXr(t) : sprFaceLens(t, P, 36, 1.05, 0.08, R.armR), 0, XRAY_ON ? () => { const [L, h] = sprFaceXr(t); return { mode: 1, a: L, b: h, r0: 0.12, r1: 0.55, open: 1, w: 0.07 }; } : undefined]);
   out.push(["The second spewer (wide)", T_SPRAY + 5.0, () => [stoCam(0.55, -0.55, 0.32, t), her.clone().add(up(0.4))], 0]);
+  if (SPHD) out.push(["It hangs over her (side)", T_SPRAY + 5.5, () => sprOverLens(t), 0]);   // (round 18c: SPRAY_X 1.5 s longer for it)
 }
+/* round 18c (12dy, not classic): "It hangs over her (side)": medium, from her side (~90 deg off her face's line), level with her head, ~0.9 m
+   out (the chamber is tight here: ~1.2 m): her head and shoulders in the lower half, the sphincter hung over her in the upper half as its hood
+   peels back, it clenches and spews down onto her head. Locked off but for a slow drift up and in. */
+function sprOverLens(t) {
+  const k = sm(T_SPRAY + 5.5, T_SPRAY + 6.9, t), hd = headW(), S4 = SPW.find((q) => q.over);
+  const aim = S4 ? hd.clone().lerp(sprWall(S4.dir, t, new V()), 0.4) : hd.add(up(0.3));   // (between her head and its root: both in frame)
+  return [stoCamClr(-0.25 + 0.06 * k, 1.0, 0.42 + 0.05 * k, t), aim];
+}
+try { window.__sprCam = { stoCam, stoCamClr, sprOverLens }; } catch (e) {}   // (tools: scratch lens scans)
 /* her face, three-quarter front: yaw degrees off her face's own line (the head's +z, as cam_lens scores it), dist m out, lift m up; kept in
    the chamber, off her body (STO_CLR) and out of the walls. Both sides are tried and the lens leans to the one the clamps move least
    (a smooth blend, so it never pops) */

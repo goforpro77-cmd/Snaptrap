@@ -26,6 +26,7 @@ const SETUP_LIST = [
   ["snaptrap-stopace", "Stomach pace", [["slow", "Slow"], ["classic", "Classic"]], "Stomach"],
   ["snaptrap-stowave", "Stomach waves", [["waves", "Rolling"], ["classic", "Classic"]], "Stomach"],
   ["snaptrap-sprayers", "Acid sprayers", [["on", "On"], ["off", "Off"]], "Stomach"],
+  ["snaptrap-spewhead", "Spewer head", [["mix", "Mix (everters + one sphincter overhead)"], ["everter", "Everter"], ["sphincter", "Sphincter"], ["split", "Split mouth"], ["lamprey", "Lamprey"], ["classic", "Classic"]], "Stomach"],
   ["snaptrap-shots", "Shots", [["story", "Story"], ["classic", "Classic"]], "Camera"],
   ["snaptrap-gutcut", "Gut camera", [["tight", "Tight"], ["longtake", "Long takes"], ["handheld", "Handheld"], ["classic", "Classic"]], "Camera"],
   ["snaptrap-xray", "X-ray shots", [["on", "On"], ["off", "Off"]], "Camera"],

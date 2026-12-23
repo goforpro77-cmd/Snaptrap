@@ -65,3 +65,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.11 | Braids kept inside the gullet wall under slam (51.65 step fixed); ps1 tentacle step at 72.55 gone |
 | v40.12 | Gullet wrack: she is drawn onto the tube's centre line under the grip, so the round bore closes on her all round (wall on her across 76% of rows, was 52%); head floor no longer spills onto her shoulders |
 | v40.13 | Tentacle B's drawn rings kept 4 mm further inside the stomach wall under slam (insurance for the 72.55 ps1 step) |
+| v40.14 | Spewer heads in the film (Spewer head: mix default = everters with their own timing + a sphincter spewer over her head; concept acid stream); added shot "It hangs over her (side)"; spray beat +1.5 s |
