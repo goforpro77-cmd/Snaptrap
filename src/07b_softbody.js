@@ -244,14 +244,14 @@ function stoSample(fx, fy, out) {
 const _swQ = { x: 0, y: 0 };
 function stoWallAt(dir, t, out) {
   if (STO_WALL.t === null || Math.abs(t - STO_WALL.t) > 0.3) {             // not simulated for this time: the analytic chamber
-    const c = stoClenchAt(t), ax = STO_R.x * (1 - 0.2 * c), ay = STO_R.y * (1 - 0.12 * c), az = STO_R.z * (1 - 0.2 * c), f = 1 / (Math.sqrt((dir.x / ax) ** 2 + (dir.y / ay) ** 2 + (dir.z / az) ** 2) || 1);
+    const c = stoClenchAt(t), ax = STO_R.x * (1 - STO_CX * c), ay = STO_R.y * (1 - STO_CY * c), az = STO_R.z * (1 - STO_CX * c), f = 1 / (Math.sqrt((dir.x / ax) ** 2 + (dir.y / ay) ** 2 + (dir.z / az) ** 2) || 1);
     return out.set(STO.x + dir.x * f, STO.y + dir.y * f, STO.z + dir.z * f);
   }
   stoParam(dir.x, dir.y, dir.z, _swQ); return stoSample(_swQ.x, _swQ.y, out);
 }
 function stoWallNormal(dir, t, out) {
   if (STO_WALL.t === null || Math.abs(t - STO_WALL.t) > 0.3) {
-    const c = stoClenchAt(t), ax = STO_R.x * (1 - 0.2 * c), ay = STO_R.y * (1 - 0.12 * c), az = STO_R.z * (1 - 0.2 * c), f = 1 / (Math.sqrt((dir.x / ax) ** 2 + (dir.y / ay) ** 2 + (dir.z / az) ** 2) || 1);
+    const c = stoClenchAt(t), ax = STO_R.x * (1 - STO_CX * c), ay = STO_R.y * (1 - STO_CY * c), az = STO_R.z * (1 - STO_CX * c), f = 1 / (Math.sqrt((dir.x / ax) ** 2 + (dir.y / ay) ** 2 + (dir.z / az) ** 2) || 1);
     return out.set(-dir.x * f / (ax * ax), -dir.y * f / (ay * ay), -dir.z * f / (az * az)).normalize();
   }
   stoParam(dir.x, dir.y, dir.z, _swQ); const fx = _swQ.x, fy = clamp(_swQ.y, 1.2, STO_HF - 1.2);

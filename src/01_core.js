@@ -16,6 +16,11 @@ function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) /
    Act II THE HUNT       roar, run, whip, log, trip, drag, slash, wrist, waist, the lip
    Act III THE MAW       hang, anchor, pop, haul, yank, fang, bite, lunge, the sky closes
    Act IV  THE SWALLOW   inside, the throat, the gullet, the squeeze, the second mouth, the stomach, the pool, the pounding, the machete, the clench, the dark, aftermath */
+/* round 18 (stomach size): localStorage `snaptrap-stosize` = "big" (default) | "classic" (exactly v40.15's chamber). Big: the chamber's
+   half-axes 1.55 x 1.05 x 1.3 -> 2.10 x 1.55 x 1.75, its centre 0.5 m lower so its roof (the cardia, the gullet) stays where it was, the acid
+   as deep under her as before (she and the pool keep their place against STO), the clench deeper (x0.62 / x0.70 at its peak: about the
+   classic chamber relaxed), the ring waves and the tentacles scaled to it, the wall she reaches (the pounding, the machete) as far from her */
+const STO_BIG = (() => { try { return localStorage.getItem("snaptrap-stosize") !== "classic"; } catch (e) { return true; } })();   // "Stomach size" (17z)
 const STO_PACE = (() => { try { return localStorage.getItem("snaptrap-stopace") !== "classic"; } catch (e) { return true; } })();   // "Stomach pace" button
 /* round 18 ("acid18"): the sprayers (12dz_sprayers.js, 10c_spray_pose.js): the stomach's tentacles drool and spit acid, mouthed spewers gush it onto
    her, nozzles in the wall squirt it, and it coats her. localStorage `snaptrap-sprayers` = "on" (default) | "off" (v40.2 exactly); page button

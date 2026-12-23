@@ -188,7 +188,7 @@ function gulNear(p) {                                                     // nea
   return { s: bs, d: best };
 }
 const gutOpen = (t) => t >= T_GULP - 0.05 && t < T_FALL + 0.9;              // the throat ring has parted: funnel and gullet are one space (until she is well out the bottom of it and a lens that followed her down has come out after her)
-const stoShape = (t) => { const c = sm(T_CLENCH, tsto(T_CLENCH, 1.4), t), k = 0.8 * (1 - 0.2 * c); return new V(STO_R.x * k, STO_R.y * (1 - 0.12 * c) * 0.8, STO_R.z * k); };
+const stoShape = (t) => { const c = sm(T_CLENCH, tsto(T_CLENCH, 1.4), t), k = 0.8 * (1 - STO_CX * c); return new V(STO_R.x * k, STO_R.y * (1 - STO_CY * c) * 0.8, STO_R.z * k); };
 function clFunnel(p, t) { const r = Math.hypot(p.x - PIT.x, p.z - PIT.z); return Math.min(funnelR(clamp(p.y, -3.62, 0)) - FUN_M - r, p.y - (gutOpen(t) ? -3.8 : -3.35), LID_Y - p.y); }
 function clStomach(p, t) { const R3 = stoShape(t), q = Math.hypot((p.x - STO.x) / R3.x, (p.y - STO.y) / R3.y, (p.z - STO.z) / R3.z); return Math.min((1 - q) * R3.y, _fUnder ? poolYAt(t) - 0.1 - p.y : p.y - poolYAt(t) - 0.12); }   // (_fUnder: the follow lens under the acid with her, round 12)
 function gutClear(p, t) {
@@ -279,7 +279,7 @@ function storyList(t, P) {
     // the acid rising, in section: the whole chamber from out in the earth, its near half cut away; the clenched walls, the pool, her in it
     { const t0 = tsto(T_FLOOD, 0.65), lens = STO.clone().addScaledVector(side, XS_D).addScaledVector(away, BOLD_STO ? 0.3 : 0.45).add(up(BOLD_STO ? 0.12 : 0.25)), look = BOLD_STO ? lerp3(STO.clone().lerp(her, 0.85), headW(), 0.45).add(up(-0.05)) : STO.clone().lerp(her, 0.75).add(up(-0.05)), n = lens.clone().sub(STO).setY(0).normalize();
       out.push(["The acid rises (cross-section)", t0, () => [lens.clone(), look.clone()], 0,
-        () => ({ mode: 2, p: STO.clone().addScaledVector(n, Math.max(0, her.clone().sub(STO).dot(n)) + 0.05), n, axis: up(1), len: 1.6, rad: 2.0, open: 1 })]);   // (round 12: open from the shot's first frame; the X-ray hold starts it up to 1 s before t0, where the ramp gave open 0)
+        () => ({ mode: 2, p: STO.clone().addScaledVector(n, Math.max(0, her.clone().sub(STO).dot(n)) + 0.05), n, axis: up(1), len: 1.6 * STO_R.y / 1.05, rad: 2.0 * STO_KH, open: 1 })]);   // (round 12: open from the shot's first frame; the X-ray hold starts it up to 1 s before t0, where the ramp gave open 0)
       // round 12: the section is held 2.6 s, not 4.5 (from t0 + 0.75 a tentacle lay across this lens until t0 + 1.6) (she was a small jumble in it, and her head went under, T_SUB, inside it). Then back in the chamber,
       // three-quarter front on her face at the surface, and "The surface closes (from above)" at its own time, before T_SUB, so the head going under reads
       out.push(["At the surface (her face)", t0 + 1.6, () => [BOLD_STO ? gutSafe(stoCam(0.5, 0.5, 0.4, t).lerp(her, 0.3), t) : stoCam(0.5, 0.5, 0.4, t), face(0.7, 0.35)], 0]); }   // (lead, bold: from the full 0.5/0.5 its first two frames were behind a clenched fold of the wall, 63.95-64.0: a dark red flash)
@@ -516,7 +516,7 @@ function swShots(t, P, out, xr, face, drop) {
     const mid = STO.clone().addScaledVector(ax, 0.5 * h0.clone().sub(STO).dot(ax)), lens = mid.clone().addScaledVector(n, 2.3).add(up(0.3)), look = mid.clone().lerp(h0, 0.5).add(up(-0.05));
     fix(t0, 0.6);
     out.push(["The ring rolls over her (section)", t0, () => [lens.clone(), look.clone()], 0,
-      () => ({ mode: 2, p: STO.clone().addScaledVector(n, Math.max(0, her.clone().sub(STO).dot(n)) + 0.05), n, axis: ax, len: 1.8, rad: 2.0, open: 1 })]); }
+      () => ({ mode: 2, p: STO.clone().addScaledVector(n, Math.max(0, her.clone().sub(STO).dot(n)) + 0.05), n, axis: ax, len: 1.8 * STO_KH, rad: 2.0 * STO_KH, open: 1 })]); }
   if (T.hit !== null) { fix(T.hit, 0.7);
     out.push(["The ring hits (her face)", T.hit, () => { const hd = headW(), d = R.head.getWorldDirection(new V()); d.y *= 0.4; if (d.lengthSq() < 1e-4) d.copy(side); d.normalize();   // (in front of her face, as it faces)
       const L = gutSafe(hd.clone().addScaledVector(d, 0.75).add(up(0.24)), t); bodyPushOut(L, 0.32); return [L, hd.clone().add(up(-0.03))];   // (her face alone: high and in front, looking down onto it) }, 0]); }

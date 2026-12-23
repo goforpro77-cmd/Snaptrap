@@ -43,8 +43,7 @@ const tnGroup = new THREE.Group(); tnGroup.visible = false; scene.add(tnGroup);
 const TN_SPEC = [
   { key: "A", n: 30, wn: 13, len: 1.9, r0: 0.06, hand: 1 }, { key: "B", n: 30, wn: 13, len: 1.9, r0: 0.06, hand: -1 },
   { key: "C", n: 26, wn: 0, len: 1.25, r0: 0.054, hand: 1 }, { key: "W", n: 38, wn: 21, len: 3.0, r0: 0.07, hand: 1 },
-  { key: "L1", n: 32, wn: 15, len: 2.15, r0: 0.055, hand: 1 }, { key: "L2", n: 32, wn: 15, len: 2.15, r0: 0.055, hand: -1 },
-];
+  { key: "L1", n: 32, wn: 15, len: 2.15, r0: 0.055, hand: 1 }, { key: "L2", n: 32, wn: 15, len: 2.15, r0: 0.055, hand: -1 },].map((s) => !STO_BIG ? s : { ...s, n: Math.round(s.n * 1.25), len: s.len * 1.25 });   // (big chamber, 01 STO_BIG: their roots ~0.5 m further from her: +25% length and points, the wrap (wn) as it was)
 function tnMesh(nPts) {
   const NR = (nPts - 1) * TN_SUB + 1, nv = NR * (TN_RAD + 1), g = new THREE.BufferGeometry(), idx = [];
   g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(nv * 2), 2));
@@ -160,7 +159,7 @@ function tnWallGrid() {
 /* distance from STO to the wall along the unit direction (dx, dy, dz); the wall point goes into out */
 function tnWallAt(dx, dy, dz, out, low) {
   const sc = stomach.scale;
-  if (!tnWallOK) { const c = sm(T_CLENCH, tsto(T_CLENCH, 1.4), tnT), kx = 1 - 0.2 * c, rho = 0.86 / Math.hypot(dx / (STO_R.x * kx), dy / (STO_R.y * (1 - 0.12 * c)), dz / (STO_R.z * kx)); out.set(STO.x + dx * rho, STO.y + dy * rho, STO.z + dz * rho); return rho; }
+  if (!tnWallOK) { const c = sm(T_CLENCH, tsto(T_CLENCH, 1.4), tnT), kx = 1 - STO_CX * c, rho = 0.86 / Math.hypot(dx / (STO_R.x * kx), dy / (STO_R.y * (1 - STO_CY * c)), dz / (STO_R.z * kx)); out.set(STO.x + dx * rho, STO.y + dy * rho, STO.z + dz * rho); return rho; }
   let qx = dx / sc.x, qy = dy / sc.y, qz = dz / sc.z; const l = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1e-9; qx /= l; qy /= l; qz /= l;
   let fv = Math.acos(qy < -1 ? -1 : qy > 1 ? 1 : qy) / Math.PI * STO_H, fu = Math.atan2(qz, -qx) / (2 * Math.PI); if (fu < 0) fu += 1; fu *= STO_W;
   const iv = Math.min(STO_H - 1, Math.floor(fv)), iu = Math.min(STO_W - 1, Math.floor(fu)), a = fv - iv, b = fu - iu, o = iv * (STO_W + 1) + iu;
