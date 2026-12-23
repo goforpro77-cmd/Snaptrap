@@ -90,3 +90,26 @@ Gates:
 - Classic vs v40.13 still_ab (72, 73, 73.4, 74): 0.000% on both models.
 
 Clip: `docs/img/r18d/clip_batch2_before_after.mp4` (73.5–76.5, 30 fps; v40.15 on the left, batches 1 + 2 on the right).
+
+# Batch 3 (on v40.18: the big stomach, and +1.75 s from the cardia side shot), mix only
+- **Sight line in "The surface closes (from above)"** (77.10–78.45; times from 14_camera's own expressions, `T_CLS0` / `T_CLS1`):
+  - the stalks keep off the line from the lens to her head, to their radius + 9 cm;
+  - this is eased off over the last 0.25 s before "Under";
+  - before, a fat stalk crossed the centre of frame over her face at 77.6–78.1; after, her face stays visible, with the stalks bent to
+    either side.
+- **Stalk vs tentacle**: spwKeepOff now also pushes each stalk off the tentacles' rings as they are this frame (12c runs in gutAnim,
+  before sprayFrame, so this stays pure in t). The last two of its 5 passes push off her body only, so her body wins where a
+  tentacle or the sight line would push a stalk back into her.
+
+Sweep under big, detailed, 72.5–79 (events / worst depth):
+| | head in her | stalk in her | stalk through stalk | stalk through tentacle | stream through her |
+|---|---|---|---|---|---|
+| v40.18 | 18 / 122 mm | 65 / 148 mm | 61 / 134 mm | 102 / 143 mm | 48 / 107 mm |
+| batch 3 | 13 / 123 mm | 37 / 112 mm | 75 / 134 mm | 35 / 112 mm | 51 / 123 mm |
+
+Gates:
+- seek_test (mix): OK on detailed and on ps1.
+- Shader probe: 0 unlinked programs and 0 errors on mix (detailed and ps1) and on classic.
+- Classic spewhead, this build vs v40.18 (74, 76.5, 77.6, 78): 0.000% on both models.
+
+Clip: `docs/img/r18d/clip_batch3_before_after.mp4` (75.7–78.45, 30 fps; v40.18 on the left, batch 3 on the right).
