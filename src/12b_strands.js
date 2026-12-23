@@ -607,7 +607,8 @@ function writeStrand(s) {
   for (let k = 0; k < n; k++) {
     const o = k * 3, a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3;
     let rad = s.vis ? R[k] * (thin ? strLensK(p[o] - cp.x, p[o + 1] - cp.y, p[o + 2] - cp.z) : 1) : 0;
-    if (s.stoCap && rad > s.stoCap) rad = s.stoCap;   // (round 17, bold stomach: slack ropes thickened at constant volume into fat flesh-red pillars round her, a forest of spikes: kept threads)
+    if (s.stoCap && rad > s.stoCap) rad = s.stoCap;
+    if (FIX18 && MAW_LO && s.i === 127 && s.set === "gut80") rad *= 1 - sm(39.55, 39.85, strandNow) * (1 - sm(41.93, 42.23, strandNow));   // (fix18: the choke shots (39.7-42.08): this web hangs across the lens beside her face as a pale bar; faded out over 0.3 s about each cut)   // (round 17, bold stomach: slack ropes thickened at constant volume into fat flesh-red pillars round her, a forest of spikes: kept threads)
     _rr.t.set(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]); if (_rr.t.lengthSq() < 1e-12) _rr.t.set(0, 1, 0); _rr.t.normalize();
     if (sm3 && k > 0) { _rr.n.applyQuaternion(_sRq.setFromUnitVectors(_sTp, _rr.t)).addScaledVector(_rr.t, -_rr.n.dot(_rr.t)); if (_rr.n.lengthSq() < 1e-8) _rr.n.crossVectors(_rr.t, Math.abs(_rr.t.y) > 0.9 ? _sX : _sUp); _rr.n.normalize(); }
     else _rr.n.crossVectors(_rr.t, Math.abs(_rr.t.y) > 0.9 ? _sX : _sUp).normalize();
