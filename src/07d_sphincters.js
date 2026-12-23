@@ -78,7 +78,7 @@ const CW = { bite: 0, dy: 0, roll: 0, ph: 0, lb: 0 };
 /* SPH_LOBES: the fat rolling bulbs drawn on the collar ("lobes", the default since round 8) or the round-5/6 collar drawn ("classic"): the
    page's "Sphincters" button (localStorage snaptrap-sph, then a reload, like the sleeve). The grip-and-slip slides and the gullet mouth's
    parting are in both */
-const SPH_LOBES = true;   // (round 18 settings audit: "Classic grip style" (snaptrap-sph) removed: it only showed under Grip = classic, where the bulbs are now fixed on. TODO: the plain collar path (SPH_LOBES false) is dead code)
+const SPH_LOBES = (() => { try { return localStorage.getItem("snaptrap-sph") !== "classic"; } catch (e) { return true; } })();   // (round 8: the fat bulbs are the default)
 function sphCollarUpdate(S, open) {
   const C = S.collar || sphCollar(S), g = S.ring, n = C.n, NA = C.NA, mesh = C.mesh; mesh.visible = g.visible; if (C.bulb) C.bulb.mesh.visible = false; if (C.ps) C.ps.mesh.visible = false; if (!g.visible) return;
   mesh.position.copy(g.position); mesh.quaternion.copy(g.quaternion);   // (in the ring's frame as it is now: if the tube's end moves, the ring and what is drawn of it go with it)
