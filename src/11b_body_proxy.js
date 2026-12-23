@@ -444,6 +444,8 @@ window.__clip = {
   step: (tt, withCam = true) => {
     window.__st.setT(tt);
     const P = pose(tt); applyPose(P, tt);
+    if (escapeAt === null && tt >= T_SNAP + 0.3) char.visible = tt < T_BLACK + 0.2;   // (as the frame loop sets it (17_game): from T_BLACK + 0.2 she is not drawn. The hook
+    //  left her as the last rendered frame had, and measured her undrawn, parked pose 0.3 m through the stomach wall, 83.6-83.95)
     if (withCam) { const [p, l] = shotAt(tt, P); cam.position.copy(p); cam.lookAt(l); }
     const T1 = performance.now(); pitAnim(tt); const T2 = performance.now(); gutAnim(tt, 0); const T3 = performance.now();
     window.__clip.ms = { pit: T2 - T1, gut: T3 - T2 };
