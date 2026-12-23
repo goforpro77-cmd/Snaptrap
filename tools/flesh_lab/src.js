@@ -25,22 +25,28 @@ function filmTex(key, which, rep, ps1) {
     t.needsUpdate = true; DIRTY = true;
   };
   img.src = d.url;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); if (rep.length > 2) t.offset.set(rep[2], rep[3]);
   if (ps1) { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; } else t.anisotropy = 4;
   return (TEXC[id] = t);
 }
 
 /* ---------- geometry: a grid (u, v) -> position, with the fold depth per vertex (for the fold shading and the "dark" input) ---------- */
 function grid(nu, nv, fn, o = {}) {
-  const P = [], UV = [], T = [], C = [], I = [], p = new V3();
+  const P = [], UV = [], T = [], C = [], I = [], E = [], p = new V3();
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
     const u = i / nu, v = j / nv, r = fn(u, v, p);
     P.push(p.x, p.y, p.z); UV.push(u * (o.ru || 1), v * (o.rv || 1));
     const dark = r ? r.dark || 0 : 0, thin = r ? (r.thin == null ? 0.3 : r.thin) : 0.3;
-    T.push(thin, dark); const sh = 1 - 0.55 * dark; C.push(sh, sh * 0.96, sh * 0.96);
+    T.push(thin, dark); const sh = 1 - 0.55 * dark; C.push(sh, sh * 0.96, sh * 0.96); E.push(r && r.edge != null ? r.edge : 0);
+    if (r && r.uv) UV.splice(UV.length - 2, 2, r.uv[0], r.uv[1]);
   }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; I.push(a, c, b, b, c, d); }
-  const g = new THREE.BufferGeometry(); g.setIndex(I);
+  const g = new THREE.BufferGeometry();
+  if (o.split) {                                                                // (two materials: triangles wholly at edge 1 are the neighbour (group 1), the rest the surface (group 0))
+    const A = [], B = []; for (let k = 0; k < I.length; k += 3) (E[I[k]] > 0.999 && E[I[k + 1]] > 0.999 && E[I[k + 2]] > 0.999 ? B : A).push(I[k], I[k + 1], I[k + 2]);
+    g.setIndex(A.concat(B)); g.addGroup(0, A.length, 0); g.addGroup(A.length, B.length, 1);
+  } else g.setIndex(I);
+  g.setAttribute('aFlE', new THREE.Float32BufferAttribute(E, 1));
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
   g.setAttribute('aFlT', new THREE.Float32BufferAttribute(T, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   g.computeVertexNormals(); return g;
@@ -89,9 +95,11 @@ const SURF = [
     film: 't 14.75 "Hanging on (her face)": 42% of the frame at 0.43 m',
     note: 'Crimson-black palate with painted ridges and glands. Proposed: the concept\u2019s mottle and creases at skin scale, warts toward the lip, wet in the folds.',
     geo: (n) => grid(n, n, (u, v, p) => { const x = (u - 0.5) * 0.9, y = (v - 0.5) * 0.7, rd = 0.12 * Math.sin(y * 11 + wob(x * 6, y * 4)) * sm(0.0, 0.3, v) * sm(1, 0.7, v); p.set(x, y, -0.35 * x * x - 0.5 * y * y + 0.025 * rd); return { dark: Math.max(0, -rd * 4), thin: 0.2 }; }, { ru: 1, rv: 1 }) },
-  { id: 'lip', name: 'Maw: the lip she hangs on (there is no tongue)', prof: 'lip', light: 'surface', tex: 'lip', rep: [2, 1], cam: [0.1, 0.25, 0.6], tgt: [0, 0, 0],
-    film: 't 16.75 "Under the lip": 32% at 0.49 m', note: 'The film has no tongue: the lure flaps are soil-crusted hide. The lip is the wettest flesh up top. Proposed: papillae, a crease along it, glossy.',
-    geo: (n) => grid(n, n, (u, v, p) => { const x = (u - 0.5) * 0.5, y = (v - 0.5) * 0.8, w = 0.25 * (1 - Math.pow(Math.abs(y / 0.4), 3)); const ex = Math.min(1, Math.abs(x) / Math.max(0.05, w)); const mid = Math.exp(-Math.pow(x / 0.02, 2)); p.set(x * (0.5 + 0.5 * (1 - Math.abs(y))), y, 0.09 * Math.sqrt(Math.max(0, 1 - ex * ex)) - 0.012 * mid); return { dark: mid * 0.7, thin: 0.15 }; }) },
+  { id: 'lip', name: 'Maw: the lip she hangs on, against the palate (there is no tongue)', prof: 'lip', light: 'surface', tex: 'lip', rep: [3, 1.48, 0, -0.345], cam: [0.05, -0.32, 0.5], tgt: [0, 0, 0],
+    nb: { tex: 'petalIn', rep: [1, 0.42], prof: 'maw' },
+    film: 't 16.75 "Under the lip": 32% at 0.49 m', note: 'A blend: the lip keeps its old fibrous streaks inside the new wet, veined flesh, and goes fully new where it meets the palate (the same flesh as the palate there), so there is no seam in colour, gloss or detail. The film has no tongue: the lure flaps are soil-crusted hide.',
+    geo: (n) => grid(n, n, (u, v, p) => { const x = (u - 0.5) * 0.9, y = (v - 0.5) * 0.7, ay = Math.abs(y - 0.02 * Math.sin(x * 7)), rim = Math.pow(Math.max(0, 1 - Math.pow(ay / 0.13, 2)), 1.5);
+      p.set(x, y, -0.3 * x * x - 0.25 * y * y + 0.06 * rim); return { dark: 0.15 * (1 - rim) * sm(0.13, 0.08, ay), thin: 0.15 * rim, edge: sm(0.05, 0.13, ay) }; }, { split: true }) },
   { id: 'throat', name: 'Throat: the funnel below the lip', prof: 'throat', light: 'throat', tex: 'throat', rep: [3, 1], cam: [0.55, 0, 0.02], tgt: [-0.4, 0, 0], inside: true,
     film: 't 20.5 "Dragged down (one take)": 90% of the frame at 0.71 m', note: 'Ring pleats darkening into the depth. Proposed: mucosal folds that wander and fork, thin pale skin on the crests, darker down the throat.',
     geo: (n) => tube(n, n, 1.2, (u, th) => { const rr = 0.18 + 0.32 * u * u, pl = Math.sin(u * 36 + 0.8 * Math.sin(th * 3)) * 0.5 + 0.5; return [rr * (1 - 0.06 * pl), (1 - pl) * 0.6 + (1 - u) * 0.4, pl * 0.5]; }, true, { ru: 1, rv: 1 }) },
@@ -99,10 +107,10 @@ const SURF = [
     film: 't 25.0 "Dragged under (held)": 34% of the frame at 0.73 m', note: 'Today: the gullet\u2019s painting stretched round a pucker. Proposed: radial pleats, muscle banding, stretched pale skin on the folds and bruising in them.',
     geo: (n) => grid(n, n, (u, v, p) => { const th = v * TAU, r = 0.04 + 0.34 * u, pl = 0.5 + 0.5 * Math.cos(th * 11 + 1.2 * Math.sin(th * 3) + 3 * u), z = -0.18 * (1 - u) * (1 - u) + 0.035 * pl * (1 - u) * sm(0, 0.3, u); p.set(Math.cos(th) * r, Math.sin(th) * r, z); return { dark: (1 - pl) * (1 - u) * 0.9 + (1 - u) * 0.3, thin: pl * (1 - u) }; }, { ru: 1, rv: 1 }) },
   { id: 'gulletIn', name: 'Gullet lining (inside, by her lamp)', prof: 'gulletIn', light: 'tube', tex: 'gut', rep: [6, 3], cam: [0.15, 0.02, 0], tgt: [-0.5, -0.05, 0.25], inside: true,
-    film: 't 42.75 "Dragged away (held)": 97% of the frame at 0.24 m', note: 'The film\u2019s closest flesh. Proposed: folds and ring bands with fine wrinkles between, a wet film broken by drier patches, thin skin glowing in her lamp.',
+    film: 't 42.75 "Dragged away (held)": 97% of the frame at 0.24 m', note: 'Blended half and half with the film\u2019s lining (the agreed pick). The film\u2019s closest flesh. New side: folds and ring bands with fine wrinkles between, a wet film broken by drier patches, thin skin glowing in her lamp.',
     geo: (n) => tube(n, n, 1.6, (u, th) => { const b = 0.5 + 0.5 * Math.sin(u * 46 + 0.7 * wob(th * 2, u * 3)), f = 0.5 + 0.5 * Math.sin(th * 7 + u * 4 + 0.6 * wob(u * 5, th)); return [0.3 * (1 - 0.07 * b - 0.05 * f), (1 - b) * 0.5 + (1 - f) * 0.35, b * 0.4]; }, true, { ru: 1, rv: 1 }) },
   { id: 'gulletOut', name: 'Gullet, outside (the x-ray cutaways)', prof: 'gulletOut', light: 'xray', tex: 'gut', rep: [6, 3], cam: [0.1, 0.25, 0.75], tgt: [0, 0, 0],
-    film: 't 33.25 "The coil (from its heart)": 40% at 0.72 m', note: 'Today the back face of the lining. Proposed: its own outer skin: greyer, veined, translucent where she stretches it.',
+    film: 't 33.25 "The coil (from its heart)": 40% at 0.72 m', note: 'Blended half and half with the film\u2019s material (the agreed pick). Today the back face of the lining. New side: its own outer skin: greyer, veined, translucent where she stretches it.',
     geo: (n) => tube(n, n, 1.4, (u, th) => { const b = 0.5 + 0.5 * Math.sin(u * 18 + 0.5 * wob(th, u * 2)); return [0.24 * (1 + 0.025 * b) * (1 + 0.18 * Math.exp(-Math.pow((u - 0.55) / 0.15, 2))), (1 - b) * 0.25, 0.3 + 0.6 * Math.exp(-Math.pow((u - 0.55) / 0.15, 2))]; }, false, { ru: 1, rv: 1 }) },
   { id: 'cardia', name: 'Cardia (the stomach\u2019s entrance)', prof: 'cardia', light: 'stomach', tex: 'bulb', rep: [3, 2], cam: [0.1, 0.1, 0.9], tgt: [0, 0, 0], ring: true,
     film: 't 63.75 "It toys with her": 13% at 1.16 m (never framed big)', note: 'Same material as the throat ring today. Proposed: tighter pleats, more bruise and ochre (acid-stained), the stomach\u2019s light grazing it.',
@@ -120,6 +128,7 @@ const SURF = [
 
 /* ---------- materials ---------- */
 function nowMat(s, ps1) {
+  if (s.nb) return [nowMat({ tex: s.tex, rep: s.rep }, ps1), nowMat({ tex: s.nb.tex, rep: s.nb.rep }, ps1)];
   const f = FILM[s.tex] || null, m = new THREE.MeshPhongMaterial({ color: f ? f.color : new THREE.Color().setRGB(...s.color).getHex(), vertexColors: true, side: THREE.DoubleSide });
   if (f) {
     m.specular.setHex(f.spec || 0x202020); m.shininess = f.shin || 30;
@@ -130,14 +139,19 @@ function nowMat(s, ps1) {
   if (ps1) { m.shininess = Math.min(10, m.shininess); m.specular.multiplyScalar(0.3); }   // (16a_ps1_finish: every Phong highlight capped)
   return m;
 }
-function newMat(s, ps1) {
-  const P = FLESH.PROFILES[s.prof];
-  if (ps1) { const m = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }); s.U = FLESH.ps1(m, P, SH, { thinAttr: true }); return m; }
-  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12, side: THREE.DoubleSide });
-  s.U = FLESH.detailed(m, P, SH, { thinAttr: true, lod: 2 }); return m;
+/* the new flesh, carrying the film's own inputs (colour, map, fold shading, bump map, shininess) for the old <-> new blend (FLESH.setMix) */
+function newMat(s, ps1, prof = s.prof, mix = s.mix, edge = false, tex = s.tex, rep = s.rep) {
+  if (s.nb && !edge && prof === s.prof) { const a = newMat(s, ps1, s.prof, mix, true), U = s.U, b = newMat(s, ps1, s.nb.prof, 1, false, s.nb.tex, s.nb.rep); s.U = U; s.mixMat = a; return [a, b]; }
+  const P = FLESH.PROFILES[prof], f = FILM[tex] || null, col = f ? f.color : (s.color ? new THREE.Color().setRGB(...s.color).getHex() : 0xffffff);
+  const m = ps1 ? new THREE.MeshLambertMaterial({ color: col, vertexColors: true, side: THREE.DoubleSide })
+    : new THREE.MeshPhysicalMaterial({ color: col, vertexColors: true, roughness: 0.45, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12, side: THREE.DoubleSide });
+  if (f) { m.map = filmTex(tex, 'map', rep, ps1); if (f.bump && !ps1) { m.bumpMap = filmTex(tex, 'bump', rep, false); m.bumpScale = (f.bumpScale || 0.01) * 0.25; } }
+  const o = { thinAttr: true, lod: 2, mix, edgeAttr: edge, oldShininess: f ? f.shin : 64 };
+  s.U = ps1 ? FLESH.ps1(m, P, SH, o) : FLESH.detailed(m, P, SH, o); s.mixMat = m; return m;
 }
 function build(s) {
-  if (s.scene) { s.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+  if (s.mix == null) s.mix = FLESH.mixFor(s.id);
+  if (s.scene) { s.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => m.dispose()); }); }
   const sc = new THREE.Scene(); sc.background = new THREE.Color(0x050304); rig(sc, s.light);
   const geo = s.geo(MODE.ps1 ? 36 : 140), grp = new THREE.Group(); sc.add(grp);
   s.now = new THREE.Mesh(geo, nowMat(s, MODE.ps1)); s.neu = new THREE.Mesh(geo, newMat(s, MODE.ps1)); grp.add(s.now, s.neu);
@@ -155,11 +169,14 @@ function draw(s, which, r, w, h) {
 const cards = document.getElementById('cards');
 for (const s of SURF) {
   const el = document.createElement('section'); el.className = 'card';
-  el.innerHTML = `<div class="pair" title="Look closer"><figure><canvas width="${CW}" height="${CH}"></canvas><figcaption>Now</figcaption></figure><figure><canvas width="${CW}" height="${CH}"></canvas><figcaption>Proposed</figcaption></figure></div><h2></h2><p class="f"></p><p class="n"></p>`;
+  el.innerHTML = `<div class="pair" title="Look closer"><figure><canvas width="${CW}" height="${CH}"></canvas><figcaption>Now</figcaption></figure><figure><canvas width="${CW}" height="${CH}"></canvas><figcaption>Proposed</figcaption></figure></div><h2></h2><label class="sl mixrow">Old <input type="range" min="0" max="1" step="0.01" aria-label="Old to new blend"> New <b></b></label><p class="f"></p><p class="n"></p>`;
   el.querySelector('h2').textContent = s.name; el.querySelector('.f').textContent = 'Film: ' + s.film; el.querySelector('.n').textContent = s.note;
+  s.mix = FLESH.mixFor(s.id); const mi = el.querySelector('.mixrow input'), mb = el.querySelector('.mixrow b'); mi.value = s.mix; mb.textContent = s.mix.toFixed(2);
+  mi.addEventListener('input', () => { setMixOf(s, +mi.value); mb.textContent = (+mi.value).toFixed(2); }); s.mixIn = mi; s.mixB = mb;
   [s.cvA, s.cvB] = el.querySelectorAll('canvas'); el.querySelector('.pair').addEventListener('click', () => openFocus(s));
   cards.appendChild(el); build(s);
 }
+function setMixOf(s, v) { s.mix = v; FLESH.setMix(s.mixMat, s.U, v); if (s.mixIn) { s.mixIn.value = v; s.mixB.textContent = v.toFixed(2); } DIRTY = true; }
 let DIRTY = true;
 function renderCards() {
   const lw = MODE.ps1 ? 133 : CW, lh = MODE.ps1 ? 100 : CH;                     // (ps1: a third of the size, drawn back up with nearest: the film's 320-px frame)
@@ -233,7 +250,7 @@ requestAnimationFrame(loop);
 
 /* ---------- for the headless runner ---------- */
 window.__lab = {
-  SURF, SH, setModels, setKnob, renderCards, ready: () => Object.values(TEXC).every((t) => t.image),
+  SURF, SH, setModels, setKnob, renderCards, setMix: (id, v) => setMixOf(SURF.find((x) => x.id === id), v), ready: () => Object.values(TEXC).every((t) => t.image),
   /* one surface, one look, at w x h, n frames: ms a frame (gl.finish each) */
   bench(id, which, w, h, n) { const s = SURF.find((x) => x.id === id); rend.setSize(w, h, false); draw(s, which, rend, w, h); rend.getContext().finish(); const t0 = performance.now(); for (let i = 0; i < n; i++) { draw(s, which, rend, w, h); rend.getContext().readPixels(0, 0, 1, 1, rend.getContext().RGBA, rend.getContext().UNSIGNED_BYTE, new Uint8Array(4)); } return (performance.now() - t0) / n; },
   /* one card as a PNG data URL: the pair side by side */

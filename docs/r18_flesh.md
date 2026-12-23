@@ -29,6 +29,31 @@ Phase 1 changes nothing in `src/`. It delivers the audit below, a lab and a cost
   - `flesh_sheet_detailed.jpg` and `flesh_sheet_ps1.jpg`: one row per surface showing the film still, the lab's now and the lab's proposed.
   - `lab_page.jpg`.
 
+## The user's picks, and the old ↔ new blend
+
+The user's picks from the lab:
+
+- **Gullet lining and gullet outside:** a blend of the film's current material and the new one. The default is **0.5**.
+- **The maw lip:** a blend too, at **0.6**. It keeps some of its old fibrous streaking inside the new wet, veined flesh. Where it meets the palate it is fully new: the lip uses the maw's profile, and a per-vertex edge mask (`aFlE`) takes the blend to 1 there, so there is no step in colour, gloss or detail.
+- **Everything else:** new, at **1**.
+
+The defaults are in `FLESH.MIX`. Phase 2 uses them.
+
+**How the blend works.** It blends the inputs, not pixels, so there is no dither and no pattern. The new material keeps the film's own inputs:
+- colour × painting × fold-shading vertex colour;
+- the bump map;
+- Phong shininess, converted to the roughness with the same lobe width.
+
+Every output is then a lerp by `uFlMix`:
+- **albedo:** a straight lerp;
+- **roughness:** a straight lerp;
+- **bump:** the film's bump map is scaled by 1 − mix, the detail's by mix;
+- **clearcoat and glow:** scaled by mix.
+
+**In the lab** each card has an Old ↔ New slider, set to these defaults. `docs/img/r18/flesh/blend_lip_gullet.jpg` shows the lip, the gullet lining and the gullet outside at blends of 0, 0.45 and 1.
+
+**In the film,** a surface at blend 1 can leave the film's map and bump map off, so it costs nothing extra.
+
 ## Three corrections to the brief
 
 1. **There is no tongue.** The nearest things are the two lure flaps (`lureInMat`, 07_maw.js:671), and they are soil-crusted hide (the painting is dirt and moss), plus the feelers in 07c. The lab shows the lip she hangs on instead, the wettest flesh above ground.
@@ -120,18 +145,18 @@ The lab pairs are geometry-matched swatches, not the film's meshes.
 
 **Measured in the lab** (software GL, 960×600, the swatch filling 60-100% of the frame; relative only):
 
-| surface | now ms | proposed ms | × |
+| surface | now ms | new ms | × |
 |---|---|---|---|
-| maw | 170 | 978 | 5.7 |
-| lip | 160 | 617 | 3.8 |
-| throat | 176 | 861 | 4.9 |
-| throat sphincter | 344 | 701 | 2.0 |
-| gullet lining | 197 | 472 | 2.4 |
-| gullet outside | 167 | 530 | 3.2 |
-| cardia | 289 | 595 | 2.1 |
-| stomach | 302 | 943 | 3.1 |
-| tentacle | 92 | 262 | 2.8 |
-| sprayer / nozzle | 132 | 863 | 6.5 |
+| maw | 206 | 927 | 4.5 |
+| lip (blend 0.6, with the palate) | 207 | 890 | 4.3 |
+| throat | 187 | 868 | 4.6 |
+| throat sphincter | 342 | 959 | 2.8 |
+| gullet lining (blend 0.5) | 198 | 564 | 2.8 |
+| gullet outside (blend 0.5) | 178 | 682 | 3.8 |
+| cardia | 349 | 826 | 2.4 |
+| stomach | 330 | 1193 | 3.6 |
+| tentacle | 65 | 377 | 5.8 |
+| sprayer / nozzle | 148 | 719 | 4.8 |
 
 On a GPU, the flesh's share of a frame at the closest shot is coverage × pixels × about 1.5k instructions:
 
@@ -159,14 +184,15 @@ These are estimates from instruction counts, not measurements on hardware.
 ## Phase 2 plan (waiting for the go after the gullet, cardia and spewer rounds merge)
 
 1. **Add the library as a src file** before the materials that use it. Add the toggle `snaptrap-flesh` = `detail` (default) | `classic`. Classic is the current code path, untouched, so it is pixel-identical by construction.
-2. **Detailed:** swap each flesh Phong for a Physical material carrying the same `fleshify` chain, or keep Phong and drive shininess/specular from `gFl`. The choice turns on how the hooks behave:
+2. **Defaults:** use the agreed blend from `FLESH.MIX` (gullet inside and out 0.5, lip 0.6, everything else 1).
+3. **Detailed:** swap each flesh Phong for a Physical material carrying the same `fleshify` chain, or keep Phong and drive shininess/specular from `gFl`. The choice turns on how the hooks behave:
    - Most hooks anchor on includes that Physical shares: `emissivemap_fragment`, `aomap_fragment`, `dithering_fragment`, `project_vertex`, `fog_fragment`.
    - 12d1 reads `vColor`, `vUv` and the vein uniform.
    - So the port keeps those varyings alive and chains through `chainShader`; it never assigns `onBeforeCompile` directly.
-3. **Rest coordinates:**
+4. **Rest coordinates:**
    - Surfaces with stable UVs (funnel, gullet, stomach, lip, tentacles) derive `q` from UV and rest radius, with no new attribute.
    - The sphincter rims, the sleeve and the spewers get an `aFlQ` attribute written with their positions.
    - Fold shading moves from vertex colour into `aFlT.dark`, and is still written to vertex colour for 12d1 and 12d2.
-4. **ps1:** chain `FLESH.ps1` onto the existing ps1 materials (Lambert for the tentacles and sprayers). Leave the snap, affine and fog hooks as they are.
-5. **Order of the port:** sprayers and tentacles first (closest to the concept, no gut-look interplay), then the stomach, the gullet, the throat and sphincters, then the maw.
+5. **ps1:** chain `FLESH.ps1` onto the existing ps1 materials (Lambert for the tentacles and sprayers). Leave the snap, affine and fog hooks as they are.
+6. **Order of the port:** sprayers and tentacles first (closest to the concept, no gut-look interplay), then the stomach, the gullet, the throat and sphincters, then the maw.
    - Each step gets A/B stills with `tools/still_ab.js`, a check of the classic toggle for pixel identity, and frame-time checks.
