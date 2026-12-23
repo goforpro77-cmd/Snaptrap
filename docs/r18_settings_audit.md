@@ -1,5 +1,7 @@
 # r18 settings audit (batch 1)
 
+> **REVERTED in dev v40.43:** the user wants nothing removed. Every row and every title-panel toggle is back, and no setting or button is to be removed. This table is kept as a record of what each option does. The "rec." column is void.
+
 **Base:** dev v40.35.
 
 **Scope:**
