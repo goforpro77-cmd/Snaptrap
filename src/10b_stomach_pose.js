@@ -261,7 +261,7 @@ function stomachFight(P, t, trunkOnly = false) {
     const fkL = [lerp(-0.12, flex - 0.1 + 0.25 * Math.sin(kc), kickW), lerp(0.3, 0.4 + 0.3 * Math.sin(kc + 1.1), kickW)], fkR = [lerp(-0.12, flex - 0.1 - 0.25 * Math.sin(kc), kickW), lerp(0.3, 0.4 - 0.3 * Math.sin(kc + 1.1), kickW)];   // (knees never up into the coil round her waist)
     P.lHip = lerp(P.lHip, fkL[0], y1); P.lKnee = lerp(P.lKnee, fkL[1], y1); P.rHip = lerp(P.rHip, fkR[0], y1); P.rKnee = lerp(P.rKnee, fkR[1], y1);
     const hint = new V(0, -Math.cos(Math.PI * rl), 0).addScaledVector(side, 0.9 * Math.sin(Math.PI * rl)).addScaledVector(away, 0.15);
-    const drag = sm(B.yank1 - 0.1, B.yank1 + 0.32, t) * (1 - sm(B.kickFree, B.kickFree + 0.16, t));   // (round 11: the feet hauled out behind her over 0.42 s, was 0.2: her ankles went 7 m/s and the ankle tentacles whipped, 4000 m/s2)
+    const drag = sm(FIX18 ? B.yank1 : B.yank1 - 0.1, B.yank1 + 0.32, t) * (1 - sm(B.kickFree, B.kickFree + 0.16, t));   // (fix18: from yank1, as the y1 block it sits in opens there: from yank1 - 0.1 it came on at w 0.19 in one frame, a 13 cm foot snap at 73.13) (round 11: the feet hauled out behind her over 0.42 s, was 0.2: her ankles went 7 m/s and the ankle tentacles whipped, 4000 m/s2)
     const cR = Math.max(sm(B.ank2R, B.ank2R + (STO_PACE ? 0.2 : 0.14), t) * (1 - sm(B.ank2Rfree, B.ank2Rfree + 0.15, t)), sm(B.ank3R, B.ank3R + 0.25, t)), cL = sm(B.ank2L, B.ank2L + 0.14, t);
     if (B.ank2Rfree < 1e8) { const dr = sm(B.ank2Rfree - 0.55, B.ank2Rfree - 0.1, t) * (1 - sm(B.ank2Rfree, B.ank2Rfree + 0.3, t));   // she draws the knee up against it, then drives the heel out and it slips off
       P.rKnee += 0.7 * dr - 0.9 * kickOff; P.rHip -= 0.35 * dr - 0.25 * kickOff; }
@@ -303,7 +303,7 @@ function stomachFight(P, t, trunkOnly = false) {
   if (y1 > 0) { const cw = stoCurlAt(t, under, limp);
     if (cw > 0) {                                                          // the curl: knees to her chest, arms pinned in over it; the coils go with her wrists and ankles
       const fwd = (x, y, z) => tnBodyPt(P, x, y, z), hk = fwd(0, 0.5, 0.6).sub(P.hip).normalize(), ha = fwd(0, -0.3, 0.5).sub(P.hip).normalize();
-      const ik = (cur, p, hint, foot) => { const o = cur && cur.w > 0 ? { p: cur.p.clone().lerp(p, cw), w: Math.max(cur.w, cw), hint: cur.hint.clone().lerp(hint, cw) } : { p, w: cw, hint }; if (foot) o.flat = 0; return o; };
+      const ik = (cur, p, hint, foot) => { const k = FIX18 && cur ? cw + (1 - cw) * (1 - Math.min(1, cur.w)) : cw, o = cur && cur.w > 0 ? { p: cur.p.clone().lerp(p, k), w: Math.max(cur.w, cw), hint: cur.hint.clone().lerp(hint, k) } : { p, w: cw, hint }; if (foot) o.flat = 0; return o; };   // (fix18: k eases from cw to 1 as the IK it takes over fades, so the target no longer jumps when that one ends: a 19 cm foot jump at 74.15)
       P.ikFootL = ik(P.ikFootL, fwd(-0.1, -0.12, 0.2), hk, true); P.ikFootR = ik(P.ikFootR, fwd(0.1, -0.1, 0.22), hk, true);
       P.ikL = ik(P.ikL, fwd(-0.07, 0.4, 0.2), ha); P.ikR = ik(P.ikR, fwd(0.08, 0.36, 0.21), ha);
       P.lHip = lerp(P.lHip, -2.1, cw); P.rHip = lerp(P.rHip, -2.0, cw); P.lKnee = lerp(P.lKnee, 2.4, cw); P.rKnee = lerp(P.rKnee, 2.35, cw);
@@ -403,7 +403,7 @@ function stoWaveLimbs(P, t) {
   if (qHd > 0) { P.headX -= 0.2 * qHd; P.headY *= 1 - 0.4 * qHd; }
   // the crush: balled up against the shut end, knees to her chest, arms pinned in over them
   if (crush > 0) { const cw = crush, fwd = (x, y, z) => tnBodyPt(P, x, y, z), hk = fwd(0, 0.5, 0.6).sub(P.hip).normalize(), ha = fwd(0, -0.3, 0.5).sub(P.hip).normalize();
-    const ik = (cur, p, hint, foot) => { const o = cur && cur.w > 0 ? { p: cur.p.clone().lerp(p, cw), w: Math.max(cur.w, cw), hint: cur.hint.clone().lerp(hint, cw) } : { p, w: cw, hint }; if (foot) o.flat = 0; return o; };
+    const ik = (cur, p, hint, foot) => { const k = FIX18 && cur ? cw + (1 - cw) * (1 - Math.min(1, cur.w)) : cw, o = cur && cur.w > 0 ? { p: cur.p.clone().lerp(p, k), w: Math.max(cur.w, cw), hint: cur.hint.clone().lerp(hint, k) } : { p, w: cw, hint }; if (foot) o.flat = 0; return o; };   // (fix18: k eases from cw to 1 as the IK it takes over fades, so the target no longer jumps when that one ends: a 19 cm foot jump at 74.15)
     P.ikFootL = ik(P.ikFootL, fwd(-0.1, -0.12, 0.2), hk, true); P.ikFootR = ik(P.ikFootR, fwd(0.1, -0.1, 0.22), hk, true);
     P.ikL = ik(P.ikL, fwd(-0.07, 0.4, 0.2), ha); P.ikR = ik(P.ikR, fwd(0.08, 0.36, 0.21), ha);
     P.lHip = lerp(P.lHip, -2.0, cw); P.rHip = lerp(P.rHip, -1.95, cw); P.lKnee = lerp(P.lKnee, 2.35, cw); P.rKnee = lerp(P.rKnee, 2.3, cw);

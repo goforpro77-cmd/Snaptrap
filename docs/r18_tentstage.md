@@ -1,0 +1,116 @@
+# Round 18 (sph18): the stomach's tentacles, tentstage batch 1 (contractions)
+
+## The meter
+
+`node tools/tent_move.js --html page.html [--from 57] [--to 85] [--fps 60] [--trace t0,t1] [--json out.json]`
+
+It plays the stomach section at a fixed frame rate in real time, the same way `tools/tent_calm.js` does. Every frame it measures each
+drawn ring's move since the last frame, in cm. Rings fall into three classes:
+- **wound:** drawn exactly on her (the coil);
+- **strike:** the tentacle is reaching, striking or lashing, or it's the take while the coil closes, or C's cut. These moves are
+  deliberate and not counted against it;
+- **free:** everything else.
+
+`--trace` prints, per frame, the worst ring with its simulated point beside it: where each is and how far each moved.
+
+## Dev v40.34 (tentcalm on), 60 fps, 57-85 s
+
+| class | p95 | p99 | max | ring-frames over 3 cm |
+|-|-|-|-|-|
+| free | 1.7 cm | 3.7 cm | 110 cm | 1.5% |
+| wound | 2.7 cm | 6.5 cm | 76 cm | 4.2% |
+
+The worst half-seconds:
+- 60.5-61.1, A's tip just after it lets go of her wrist ("Die, just die (her face)"): ~1 m in a frame.
+- 72.5-74.5, the coils on her ankles and waist in the crush and the spit-back ("The ring hits", "Spat back (wide)"): 35-76 cm.
+- 76-82, the coils while the acid rises and she is under: 30-40 cm.
+
+## What it is
+
+It isn't the simulation. At those frames the simulated points move 1-6 cm. The drawn ring is up to 1-2 m from its point, and
+in the next frame it jumps back or to another place. The guards re-place every drawn ring every frame, with no memory:
+- tnFree and tnPushHard push it out of her; tnPushHard's fallback goes straight out of the nearest capsule, up to 48 cm;
+- tnClampWall keeps it inside the wall;
+- tnPushLens keeps it off the lens;
+- tnGuard folds it onto the ring before where there is no room. In a chain, the whole tail goes back onto one ring.
+
+Where a point sits on a boundary, consecutive frames alternate between two placements far apart. Two examples:
+- A's tip at 61.0: the point sits at her wrist after the let-go, and the guard flips between a fold 1 m back and the point itself.
+- L1's coil at 73.4: her other leg presses into the ankle coil, so the coil's place is genuinely taken by her. tnPushHard puts the
+  ring 30-40 cm away, each frame somewhere else.
+
+## Tried: easing the drawn rings after the guards (not shipped)
+
+The patch is `docs/r18_tentstage/ease_attempt.patch`, behind `snaptrap-tentstage`. Each ring keeps its guard offset (drawn minus raw)
+and eases toward each new one over about 5 frames, with the change capped. Where the eased place has no room, it tries, in order:
+- last frame's place moved at most 3 cm toward the target;
+- last frame's place pushed just out of her;
+- the first clear point on the line from last frame's place to the guard's;
+- a fold onto the ring before;
+- only then, the guard's place.
+
+| build | free p99 / max | wound p99 / max | clip_check tentacles |
+|-|-|-|-|
+| dev | 3.7 / 110 | 6.5 / 76 | clean |
+| ease, best moves (c12) | 2.8 / 39 | 4.7 / 60 | **through her by 91 mm** (22 steps) |
+| ease plus a last check that puts a tentacle back where the guards put it when any ring or tube middle lacks room (c13) | 3.3 / 117 | 5.4 / 67 | her clean; wall -13 mm (2 steps) |
+
+It doesn't get there. In the crush there is no clear place near where the ring was: the eased places run through her, and once
+the last check (which keeps her clean) is added, the jumps come back. Easing after the fact can't fix it. The points themselves
+have to stay where there is room, so that the guards rarely have to act.
+
+## Next
+
+The fix belongs in the simulation (tnStep and tnDrive):
+- **Free spans:** keep them well inside the chamber, so the wall guard has nothing to do. This is batch 2's staging anyway: the
+  spans rise 0.5-0.9 m off the wall into the open chamber.
+- **Coils:** when her own limbs close on a coil, let it slide along the limb and loosen, rather than holding its points where she
+  now is. The guard then thins the coil where it is instead of throwing it.
+- **A's let-go (61.0):** the tip springs off her wrist and back to its home rather than being released at her wrist.
+
+## Batch 1: (a) + (c), behind `snaptrap-tentstage` (default on; "off" = dev v40.36 pixel for pixel)
+
+What changed (src/12c_tentacles.js, all under TN_STAGE):
+- (a) soft margins in tnStep: a free point drifting within 12 cm of the wall or 6 cm of her is eased back 20% a step, so the hard guards fire less.
+- (c) A's let-go: for 1.4 s after letGo the tip springs back toward a point 0.35·length off its anchor (out of the lens), and the writhe is damped.
+- The fix that did the work: the drawn rings' acceleration limit (tnSettle) had no damping. A ring thrown once swung round its target by up to 80 cm a frame
+  (A's tail at 60.5-61.6, traced per stage: tnSettle was moving it, every other stage held). With tentstage on, a ring can't be pulled more than 4 cm from
+  where it's going in a frame (TN_DGAP), and its velocity is what it actually moved.
+
+Meter (tools/tent_move.js, 57-85 s at 60 fps, cm a frame):
+
+| | free p95 | free p99 | free max | wound p99 | wound max |
+|---|---|---|---|---|---|
+| dev v40.36 | 1.68 | 3.73 | 109.7 | 6.48 | 76.4 |
+| batch 1 | 1.64 | 3.63 | 48.8 | 6.41 | 76.4 |
+
+- A at 60.5 / 61.0 / 61.5: 95 / 110 / 13 → 24 / 10 / 2. Also 75.0 (23 → 2), 76.0 (22 → 4), 78.0 (14 → 5).
+- Still over 15: L1's emerge at 57.0 (49, the same as dev), A's strike tail at 60.0 (15 → 27), and the 73-83 s coils (free 16-24, wound 20-76).
+- The coil jumps are her other leg pressing into a coil wound on one leg: tnFree pushes the ring out the nearest way, which flips between her legs
+  frame to frame. Pushing it out along the coil's own normal instead made it worse (wound max 84). That's (b): the coil has to slide/loosen, not be pushed.
+
+Gates: still_ab with tentstage off 0.000% at 57.5, 60.9, 66, 73.4, 76, 80, 84. seek_test OK, both models. wrack_check the same as dev.
+clip_check 57-85, both models: tentacles 1.5 mm worst on her, 9 mm on the wall, 0 bad steps (the same as dev); the ear -377 mm at 83.85 is dev's own.
+
+Clips (left dev, right batch 1, real speed): docs/r18_tentstage/b1_60_61.5.mp4, docs/r18_tentstage/b1_72.5_75.mp4.
+
+## Batch 2: (b) the coils, step 1 (behind `snaptrap-tentstage`, on v40.39)
+
+Cause, traced per stage: when she balls up in the crush, a shin coil's targets sit 10-12 cm inside her thigh (and the other shin). Every ring is
+then shoved out of her the nearest way, which flips between her body parts frame to frame. Where the push failed, the fold guards folded the
+ring onto the one before it, and that cascaded down the coil (a waist coil's rings all thrown 70 cm onto one ring at 78.05).
+
+What changed (src/12c_tentacles.js, all under TN_STAGE):
+- tnSlide: the whole coil slides along the limb to where the least of it is in her (up to 14 cm), at up to 1 m/s and back at 0.3 m/s.
+- tnLoosen: what is still in her loosens out round it (up to 15 cm), at up to 1.5 m/s and back at 0.35 m/s.
+- The fold guards (tnDraw's fold pass and tnGuard) draw a ring only as far toward the ring before it as they have to, not all the way onto it.
+
+Meter, 57-85 s (cm a frame), dev v40.39 → batch 2: wound p99 6.41 → 6.05, wound max 76.4 → 55.9; free unchanged (p99 3.63 → 3.60, max 48.8).
+By half-second: 72.5: 36 → 8, 73.0: 76 → 56, 73.5: 44 → 25, 74.0: 47 → 32, 82.0: 35 → 25; worse at 75.0 (20 → 26), 77.5 (14 → 26),
+82.5 (28 → 40). The share of wound ring moves over 3 cm went up a little (4.16% → 4.41%).
+Still over 15 cm: L1/L2 at 73.4 (the ring hits; the coil is still partly inside her thigh and the slide can't clear it in time),
+the waist coil at 74-77, and L2's tail against the wall at 81.7-82.6 (her pressed to the wall, no room; it flips between two places).
+
+Gates: still_ab with tentstage off on both sides 0.000% at 60.9, 73.4, 76, 78, 82. seek_test OK, both models. wrack_check the same as dev.
+clip_check 57-85, both models: tentacles 1.5 mm worst on her, 9 mm on the wall, 0 bad steps (the same as dev).
+Clips (left dev, right batch 2): docs/r18_tentstage/b2_72.5_75.mp4, docs/r18_tentstage/b2_76.5_78.5.mp4.
