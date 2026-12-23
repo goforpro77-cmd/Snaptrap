@@ -16,20 +16,11 @@ function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) /
    Act II THE HUNT       roar, run, whip, log, trip, drag, slash, wrist, waist, the lip
    Act III THE MAW       hang, anchor, pop, haul, yank, fang, bite, lunge, the sky closes
    Act IV  THE SWALLOW   inside, the throat, the gullet, the squeeze, the second mouth, the stomach, the pool, the pounding, the machete, the clench, the dark, aftermath */
-/* round 18 (stomach size): localStorage `snaptrap-stosize` = "big" (default) | "classic" (exactly v40.15's chamber). Big: the chamber's
-   half-axes 1.55 x 1.05 x 1.3 -> 2.10 x 1.55 x 1.75, its centre 0.5 m lower so its roof (the cardia, the gullet) stays where it was, the acid
-   as deep under her as before (she and the pool keep their place against STO), the clench deeper (x0.62 / x0.70 at its peak: about the
-   classic chamber relaxed), the ring waves and the tentacles scaled to it, the wall she reaches (the pounding, the machete) as far from her */
-const STO_BIG = (() => { try { return localStorage.getItem("snaptrap-stosize") !== "classic"; } catch (e) { return true; } })();   // "Stomach size" (17z)
 const STO_PACE = (() => { try { return localStorage.getItem("snaptrap-stopace") !== "classic"; } catch (e) { return true; } })();   // "Stomach pace" button
 /* round 18 ("acid18"): the sprayers (12dz_sprayers.js, 10c_spray_pose.js): the stomach's tentacles drool and spit acid, mouthed spewers gush it onto
    her, nozzles in the wall squirt it, and it coats her. localStorage `snaptrap-sprayers` = "on" (default) | "off" (v40.2 exactly); page button
    "Sprayers", a reload. On, the stomach gains a beat: SPRAY_X scene seconds inserted at C_SPRAY (the quiet after the bones, before the clench) */
 const SPRAY_ON = (() => { try { return localStorage.getItem("snaptrap-sprayers") !== "off"; } catch (e) { return true; } })();
-/* round 18c ("acid18"): the spewers' heads (12dy_spewheads.js, 12dz): localStorage `snaptrap-spewhead` = "mix" (default: everters, each its own timing,
-   and one sphincter hung over her) | "everter" | "sphincter" | "split" | "lamprey" | "classic" (v40.13 exactly); page button "Spewers", a reload */
-const SPW_HEAD = (() => { let v = "mix"; try { v = localStorage.getItem("snaptrap-spewhead") || "mix"; } catch (e) {} return ["mix", "everter", "sphincter", "split", "lamprey", "classic"].includes(v) ? v : "mix"; })();
-const SPW_AMBER = SPRAY_ON && SPW_HEAD !== "classic";   // (acid18c: under the spewer heads the stomach acid's light and pool are bile amber / olive, not the gut look's lime (lab18's audit); classic keeps v40.13's)
 const HZ_ON = false;   // the earlier victims in the walls (round 11, 07e) are PARKED (v40.2, the user: "the victims in the walls, entirely"). The code stays as an allotment for a better future proposal; see docs/proposals/wall_victims.md
 const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T_KNEEL = 7.2, T_POKE = 8.0, T_TWITCH = 8.15,
       T_BURST = 9.0, T_SCRAMBLE = 9.4, T_FLEE = 9.8, T_WHIP = 10.2, T_LOG = 10.5, T_TRIP = 10.9, T_PRONE = 11.5,
@@ -63,10 +54,10 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       //   EXIT_X    (round 18, sph18, "Grip: slam" only) the cardia's exit, inserted at the old drop (T_EXIT): she is wedged at the waist in
       //             it, hauls herself back up once, is slammed down again, then slides slowly out of it (10_pose spsExit); 0 under new / classic
       //             (sph18d: 4.0, was 3.0: the extra second is EXIT_PAD, the section on her waist after the QA-locked bulbs shot, before the haul)
-      //   CSHOT_X   (round 18, sph18 round 7b, PAUSED, off by default; localStorage "snaptrap-cardiashot" = seconds 1.5 .. 2): an added shot after
+      //   CSHOT_X   (round 18, sph18 round 7b, slam: 1.75 s by default; localStorage "snaptrap-cardiashot" = "on" / "off" (17z setup) or seconds 1.5 .. 2): an added shot after
       //             the bulbs, the cardia's lip clamped round her waist from the chamber's side; the exit's pause grows by this much (more
       //             clenches in it, 10_pose SPS_CAR_MK) and everything after T_EXIT is that much later. Slam only
-      CSHOT_X = (() => { try { const v = localStorage.getItem("snaptrap-sph17"); if (v === "new" || v === "classic") return 0; const r = localStorage.getItem("snaptrap-cardiashot"); if (r === "off") return 0; const c = r === null ? 1.75 : +r; return c > 0 ? Math.min(2, Math.max(1.5, c)) : 0; } catch (e) { return 1.75; } })(),
+      CSHOT_X = (() => { try { const v = localStorage.getItem("snaptrap-sph17"); if (v === "new" || v === "classic") return 0; const r = localStorage.getItem("snaptrap-cardiashot"); if (r === "off") return 0; const c = r === null || r === "on" ? 1.75 : +r; return c > 0 ? Math.min(2, Math.max(1.5, c)) : 0; } catch (e) { return 1.75; } })(),
       EXIT_X = (() => { try { const v = localStorage.getItem("snaptrap-sph17"); return v === "new" || v === "classic" ? 0 : 4.0 + CSHOT_X; } catch (e) { return 4.0 + CSHOT_X; } })(),
       T_SPHINCTER = 38.3 + LAB_X, T_FALL = 39.1 + LAB_X + CHEW_X + EXIT_X, T_EXIT = T_FALL - EXIT_X, GUT_X = LAB_X + CHEW_X + EXIT_X,
       // the stomach's pace (round 10, "sto10"): each stretch of the stomach is lengthened by its PACE_PK factor (STO_PACE "slow", the
@@ -81,9 +72,7 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       // round 18 ("acid18", SPRAY_ON): a tenth anchor C_SPRAY (2.45 classic s after the stab: the bones bark is over) splits stab>clench; the
       // stretch after it (spray>clench, 0.35 classic s) is held SPRAY_X s longer: a spewer uncoils over her and gushes the first acid on her.
       // Every scene time before T_SPRAY is unchanged; every one from T_CLENCH on is SPRAY_X later. Off: the table is v40.2's exactly
-      // round 18c (12dy, SPW_HEAD not "classic"): 1.5 s more, for one added shot after "The second spewer (wide)": "It hangs over her (side)",
-      // the sphincter hung from the roof spewing down onto her head (14_camera sprShots). Classic keeps 5.0 (v40.13 exactly)
-      SPRAY_X = SPRAY_ON ? (SPW_HEAD === "classic" ? 5.0 : 6.5) : 0, C_SPRAY = C_STAB + 2.45,
+      SPRAY_X = SPRAY_ON ? 5.0 : 0, C_SPRAY = C_STAB + 2.45,
       //                 splash>pound  pound>stab  stab>clench  clench>flood  flood>rise  rise>sub  sub>still  still>black
       PACE_PK0 = STO_PACE ? [1, 1.5, 1.2857142857142858, 2.1666666666666665, 2.2857142857142856, 1.6666666666666667, (0.2 * 1.6666666666666667 + 2.5) / 0.2, 1.4] : [1, 1, 1, 1, 1, 1, 1, 1],
       PACE_PK = SPRAY_ON ? [PACE_PK0[0], PACE_PK0[1], PACE_PK0[2], ((C_CLENCH - C_SPRAY) * PACE_PK0[2] + SPRAY_X) / (C_CLENCH - C_SPRAY), ...PACE_PK0.slice(3)] : PACE_PK0,
