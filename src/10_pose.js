@@ -1052,8 +1052,8 @@ function swallowPose(P, t) {
      through the wall at 69.45 and tentacle C through her at 69.9). The beats themselves (tsto, T_*) stay on t. 0 under new/classic */
   const tq = CSHOT_X > 0 && t > T_EXIT + 0.15 ? t - CSHOT_X : t;
   const top = gulletCurve.getPointAt(1), dTop = gulletCurve.getTangentAt(0.98).negate();
-  const shrink = 1 - 0.2 * clench;
-  const landP = STO.clone().addScaledVector(away, 0.18).setY(POOL_Y0 + 0.42), wallP = STO.clone().addScaledVector(away, -0.72 * shrink).addScaledVector(side, 0.05).setY(POOL_Y0 + 0.56);
+  const shrink = 1 - 0.2 * clench;   // (classic's clench; in the big chamber she is STO_WX further out at the wall until the clench takes her off it, T_CLENCH -0.35 .. +0.15 s: the deeper clench and the big ring closed on her there)
+  const landP = STO.clone().addScaledVector(away, 0.18).setY(POOL_Y0 + 0.42), wallP = STO.clone().addScaledVector(away, -0.72 * shrink - STO_WX * (1 - sm(T_CLENCH - 0.35, T_CLENCH + 0.15, t))).addScaledVector(side, 0.05).setY(POOL_Y0 + 0.56);
   const flood = sm(T_RISE, tsto(T_RISE, 0.9), t), under = sm(tsto(T_STILL, -1), tsto(T_STILL, -0.2), t);
   P.hip.copy(top).lerp(landP, fall); P.hip.y = lerp(top.y, landP.y, fall * fall); P.hip.lerp(wallP, crawl);
   const Qf = {}; orientAlong(Qf, dTop, true);

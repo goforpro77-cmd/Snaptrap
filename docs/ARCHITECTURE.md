@@ -2469,3 +2469,32 @@ Full clip_check: detailed and ps1 are both clean except the known 55.2 false pos
 #### sph18g: insurance on tentacle B's wall clearance (slam only)
 
 tnGuard (12c) draws tentacle B's rings TN_WMB = 4 mm further inside the stomach wall under slam (TN_WM0 + 4 mm, for B's rings only). In ps1, B's ring went 4.2 mm through the wall for one step at 72.55 in the sph18e build. It cleared in sph18f only because the run's history changed. "new" and classic are unchanged, and so is every other tentacle. Full clip_check on both models: tentacles clean, B's closest approach 3.6 mm clear at 72.55.
+
+### Round 18c (acid18): the spewer heads in the film (12dy_spewheads.js, 12dz; "Spewer head" / page button "Spewers")
+- **Toggle** `snaptrap-spewhead` (01_core `SPW_HEAD`): `mix` (default) | `everter` | `sphincter` | `split` | `lamprey` | `classic`. Classic
+  builds none of it (`SPHD` null; every 12dz branch takes its v40.13 path; SPRAY_X stays 5.0): pixel-identical to v40.13 on both models.
+- **12dy** is the concept page's head code (tools/spewer_concepts/src.js: NOISE, FLESH_COLOR, ACID_COLOR, Surf, frames, profile, revolve,
+  Rope, HEADS) in one IIFE exporting `SPHD = { mk, frame, hide, U, MATS, acidMat, acidTube, mucusMat, ... }`. Materials are Phong patched
+  through `chainShader` (xrHook'd in 12dz), ps1 without the bump and darkened x0.55 (flat light lit the flesh candy pink).
+- **Driving a head** (12dz `sphC`): each spewer's gush schedule is mapped onto the head's cycle c (0-2 idle, 2-3.9 wind-up, 3.9-5.1 spew,
+  5.1-6 recover). Real gush: wind-up over its own 0.9-1.6 s (hashed per spewer and gush) to tg (c = 3.9: the lips part exactly where the
+  classic gush starts), spew for its flow, recover 0.9 s. Fake-out: c 2 -> 2.6 -> 2. Between: idle swing with its own period 3.2-5.6 s and
+  phase. The everter's lurches (2-4, their spacing and size) are hashed per spewer (`sp.jerks`). Pure in t.
+- **Placing it**: the stalk keeps 12dz's path (uncoil, weave, rear, lunge, peristalsis, the swallow-bulge) with no lip; the head is a group
+  at the tip, scaled k = the tip's girth / 0.043 (the concept's neck), unrotated (gravity still down). Under the heads the spewers hang
+  1.35x further off her and the everter's reach is capped so its mouth stays >= 0.3 m off her (`sp.maxExt`). Their facing comes from her
+  torso (`sprBodyFront`), not her head: her flinch on a hit flung them round 0.2 m in a frame.
+- **S4** (`over`, not classic): a short cord from the roof just above and in front of her head (`spwHang`: the roof is ~0.55-0.7 m over her
+  head here), its tip turned down onto her head; draws up into the roof while S1 toys with her (T_SPRAY+1.0 .. +4.5) and where the clench
+  brings the roof down onto her. Gushes: a fake-out in "It uncoils over her", its own in the added shot (head), one as the acid rises (back).
+- **Added shot** "It hangs over her (side)" (14 `sprOverLens`, T_SPRAY+5.5, 1.43 s): SPRAY_X is 6.5 under the heads (5.0 classic), so
+  everything from T_CLENCH on is 1.5 s later; no shot is shortened or replaced ("The second spewer (wide)" gains 0.14 s).
+- **The fluid** (12dz `spwGushH`): the concept's stream on a ballistic arc solved to land on her part in tf = 0.13-0.24 s; glugs, varicose
+  swells, necking into gobbets past ~1/3 of the way, whip, lobed twisting section; a thin ragged front (the gel-capsule blob is gone) with
+  drops flung ahead; sputters that fall short; the tail necks into beads. Droplets peel off where it breaks up, a crown of drops where it
+  hits her, flat spatter spreading on the pool under her. Material: 12dy's ACID_COLOR (amber edges, bile core, scum, gloss). Under the
+  heads the classic sprayers' arcs, runs, drops and splash cones (SPR_MAT, SPR_DRM) use the same material.
+- **Detail**: S1 (its close lens) and S4 full concept resolution; S2, S3 x0.55 columns; ps1 x0.42 and 7-column streams.
+- **Follow-up (lab18's audit), mix only:** `spwLensClear` (12dz) bends each stalk round the lens: a smooth minimum of 0.3 m plus
+  1.6x its radius from `cam.position` (set before sprayFrame, so pure in t in the directed lenses). `SPW_AMBER` (01_core) turns the
+  acid bile amber where it read lime: 12d1's acid up-light and pool, 12d2's pool glow, acid rim and bubbles, and 12d's spit-back gush.

@@ -2,8 +2,13 @@
 const mawLid = new THREE.Mesh(new THREE.CircleGeometry(RIM + 0.12, 40), new THREE.MeshLambertMaterial({ color: 0x5a3030, side: THREE.FrontSide })); mawLid.rotation.x = Math.PI / 2;   // one-sided, facing down: from above it never hides the maw mawLid.position.y = 0.04; mawLid.visible = false; pitGroup.add(mawLid);
 
 /* ---------- under the maw: the throat, the gullet, the stomach. Always there (at rest whenever she is not in it: 12a GUT_REST). ---------- */
-const STO = PIT.clone().addScaledVector(away, -3.2).setY(-7.3);
-const STO_R = new V(1.55, 1.05, 1.3);
+const STO = PIT.clone().addScaledVector(away, -3.2).setY(STO_BIG ? -7.8 : -7.3);   // (big: 0.5 m lower, so STO_TOP, below, stays put: 01 STO_BIG)
+const STO_R = STO_BIG ? new V(2.1, 1.55, 1.75) : new V(1.55, 1.05, 1.3);
+/* the clench: the half-axes close by (1 - STO_CX c, 1 - STO_CY c, 1 - STO_CX c), c = stoClenchAt (07b); STO_KH: the chamber's width over
+   the classic's (what lengths across it scale by: 12a3's ring waves, 12c's tentacles); STO_WX: how much further the wall is, at her, along
+   -away (relaxed), than in the classic chamber (the wall she crawls to and pounds, the machete in it: 10, 07a STAB_PT) */
+const STO_CX = STO_BIG ? 0.38 : 0.2, STO_CY = STO_BIG ? 0.3 : 0.12, STO_KH = STO_R.x / 1.55;
+const STO_WX = !STO_BIG ? 0 : (() => { const e = (r) => 1 / Math.hypot(away.x / r.x, away.z / r.z); return e(STO_R) - e(new V(1.55, 1.05, 1.3)); })();
 const STO_TOP = STO.clone().add(new V(0, STO_R.y - 0.08, 0));
 const POOL_Y0 = STO.y - 0.58;
 const poolYAt = (t) => t >= T_BLACK ? POOL_Y0 + 0.2 : POOL_Y0 + 0.05 * sm(T_CLENCH, T_RISE, t) + 1.05 * sm(T_RISE, tsto(T_STILL, 0.2), t);   // (low through the clench: it rises after, T_RISE)
@@ -76,7 +81,7 @@ const pool = (() => {
   return new THREE.Mesh(g, new THREE.MeshPhongMaterial({ color: 0x5a6020, map: poolTex, emissive: 0x141c04, specular: 0xffffe0, shininess: 120, side: THREE.DoubleSide, transparent: true, opacity: 0.84, depthWrite: false }));
 })();
 pool.renderOrder = 2;
-pool.rotation.x = -Math.PI / 2; pool.position.y = POOL_Y0; gutStuff.add(pool); pool.geometry.boundingSphere = new THREE.Sphere(new V(), 1.7);   // (its rim is laid along the stomach wall every frame: 12a)
+pool.rotation.x = -Math.PI / 2; pool.position.y = POOL_Y0; gutStuff.add(pool); pool.geometry.boundingSphere = new THREE.Sphere(new V(), 1.7 * STO_KH);   // (its rim is laid along the stomach wall every frame: 12a)
 pool.userData.base = Float32Array.from(pool.geometry.attributes.position.array);
 { // what it has kept: a skull, ribs, a boot, a canteen, a hat brim, a coil of rope; the last camper is down here
   const boneM = lam(0xd8d0b8), r = rnd(404);
@@ -131,7 +136,7 @@ function setSphincter(g, open, bulb) { const W = sphLobeWall(g);
     m.position.set(Math.cos(m.userData.a) * rr, 0, Math.sin(m.userData.a) * rr); m.scale.set(sx, bulb * 0.6 * lerp(1, 0.8, open), bulb * lerp(1.25, 0.85, open)); }); }
 // where her machete ends up and where it goes in
 const MACH_REST = STO.clone().addScaledVector(away, -0.42).addScaledVector(side, 0.42).setY(POOL_Y0 + 0.02);
-const STAB_PT = STO.clone().addScaledVector(away, -1.02).addScaledVector(side, -0.12).setY(POOL_Y0 + 0.82);
+const STAB_PT = STO.clone().addScaledVector(away, -1.02 - STO_WX).addScaledVector(side, -0.12).setY(POOL_Y0 + 0.82);
 const gutLight = new THREE.PointLight(0xff7a58, 0, 8, 1.25); scene.add(gutLight);
 const gutLight2 = new THREE.PointLight(0xd0b860, 0, 3.2, 1.5); scene.add(gutLight2);
 gullet.visible = stomach.visible = gutStuff.visible = cardiaRing.visible = false;   // until gutAnim decides (gutInView)

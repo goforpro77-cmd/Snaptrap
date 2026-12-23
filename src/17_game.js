@@ -518,6 +518,8 @@ $("b-gulsquash").onclick = () => { try { localStorage.setItem("snaptrap-gulsquas
 $("b-boldsto").textContent = "Stomach look: " + (BOLD_STO ? "bold" : "classic");
 $("b-sprayers").textContent = "Sprayers: " + (SPRAY_ON ? "on" : "off");
 $("b-sprayers").onclick = () => { try { localStorage.setItem("snaptrap-sprayers", SPRAY_ON ? "off" : "on"); } catch (e) {} location.reload(); };   // (round 18, 12dz)
+{ const HV = ["mix", "everter", "sphincter", "split", "lamprey", "classic"]; $("b-spewhead").textContent = "Spewers: " + SPW_HEAD;   // (round 18c, 12dy / 12dz: cycles the heads)
+  $("b-spewhead").onclick = () => { try { localStorage.setItem("snaptrap-spewhead", HV[(HV.indexOf(SPW_HEAD) + 1) % HV.length]); } catch (e) {} location.reload(); }; }
 $("b-boldsto").onclick = () => { try { localStorage.setItem("snaptrap-bold-sto", BOLD_STO ? "classic" : "bold"); } catch (e) {} location.reload(); };   // (round 16, 12c / 12d2)
 $("b-stowave").textContent = "Stomach: " + (STOWAVE ? "waves" : "classic");
 $("b-stowave").onclick = () => { try { localStorage.setItem("snaptrap-stowave", STOWAVE ? "classic" : "waves"); } catch (e) {} location.reload(); };   // (round 13: the rolling stomach, 12a4)
