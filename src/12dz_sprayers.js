@@ -23,9 +23,11 @@ const sprAt = (a, s, u) => new V().addScaledVector(away, a).addScaledVector(side
 // [t0 out .. t1 back in], its gushes [t bulge starts, t lips part, flow s, her part]
 // [.., fake]: a fake-out: the lips dilate and a swell starts up the stalk, stalls and sinks back, the mouth closes (no gush). Every time is
 // relative to the stomach's anchors (T_SPRAY, T_CLENCH, T_FLOOD, T_RISE): nothing absolute.
+const T_EVC = T_CLENCH - 1.77;   // (r18d batch 5: "The everter (close)" starts here: the 1.75 s SPRAY_X gains under SPW_EVC, just before "The walls close in" (T_CLENCH - 0.02))
 const SPW = !SPRAY_ON ? [] : [
   { key: "S1", dir: sprAt(0.42, -0.3, 0.9), len: 1.75, r0: SPR_PS1 ? 0.1 : 0.098, lean: -0.16, out: [T_SPRAY - 0.35, T_SUB - 0.3],
     gush: [[T_SPRAY + 1.45, T_SPRAY + 2.0, 0, "head", 1], [T_SPRAY + 2.4, T_SPRAY + 2.85, 0, "head", 1], [T_SPRAY + 3.2, T_SPRAY + 3.95, 1.05, "head"],
+      ...(SPW_EVC ? [[T_EVC + 0.1, T_EVC + 0.9, 0.7, "head"]] : []),   // (r18d batch 5: its own close-up, "The everter (close)": lips roll out, the throat pushes, the gush)
       [tsto(T_CLENCH, 1.25), tsto(T_CLENCH, 1.25) + 0.55, 0.7, "shoulderR"], [T_RISE + 0.15, T_RISE + 0.65, 0.75, "head"]] },
   { key: "S2", dir: sprAt(0.55, 0.62, 0.75), len: 1.6, r0: SPR_PS1 ? 0.088 : 0.086, lean: 0.18, out: [T_SPRAY + 2.0, T_SUB - 0.1],
     gush: [[T_SPRAY + 3.25, T_SPRAY + 3.7, 0, "back", 1], [T_SPRAY + 4.7, T_SPRAY + 5.15, 0.75, "back"], [tsto(T_FLOOD, 0.35), tsto(T_FLOOD, 0.35) + 0.5, 0.7, "armL"], [T_RISE + 1.25, T_RISE + 1.7, 0.6, "shoulderL"]] },
@@ -397,10 +399,18 @@ const _hgH = new V(), _hgT = new V();
 /* r18d batch 4: in "The surface closes" S4's root sits in the roof just by the lens, inside the cone to her head and shoulders, where the
    keep-off can't move it (roots are fixed). So when its root is in that cone it draws up into the roof, the same way it clears S1's lens
    (away4), and comes down again once it is clear. Smooth in the root's clearance and in time: no snap. Mix only (SPHD). */
+/* the sight cone's aim this frame, into _slH; -> its weight (0: none). "The surface closes": her head and shoulders (batch 4). "The everter
+   (close)" (batch 5, SPW_EVC): S1's head, for the others (S1 is the subject: it is placed first, so its head is this frame's) */
+function spwConeAim(t, i) {
+  if (t >= T_CLS0 - 0.02 && t < T_CLS1) { R.neck.getWorldPosition(_slH); _slH.y += 0.05; return 1 - sm(T_CLS1 - 0.25, T_CLS1, t); }
+  if (SPW_EVC && i !== 0 && t >= T_EVC - 0.02 && t < T_CLENCH - 0.02 && SPW_ST[0].on) { _slH.copy(SPW_ST[0].H).lerp(headW(), 0.25); return 1; }
+  return 0;
+}
 function spwConeAway(t) {
-  if (!SPHD || t < T_CLS0 - 0.3 || t > T_CLS1 + 0.3) return 0;
-  const env = sm(T_CLS0 - 0.3, T_CLS0, t) * (1 - sm(T_CLS1 - 0.25, T_CLS1 + 0.25, t)); if (env <= 0) return 0;
-  R.neck.getWorldPosition(_slH); _slH.y += 0.05; const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z, lx = _slH.x - cx, ly = _slH.y - cy, lz = _slH.z - cz, ll = lx * lx + ly * ly + lz * lz || 1;
+  if (!SPHD) return 0;
+  const ev = SPW_EVC && t >= T_EVC - 0.3 && t < T_CLENCH + 0.3, env = ev ? sm(T_EVC - 0.3, T_EVC, t) * (1 - sm(T_CLENCH - 0.25, T_CLENCH + 0.25, t))
+    : t < T_CLS0 - 0.3 || t > T_CLS1 + 0.3 ? 0 : sm(T_CLS0 - 0.3, T_CLS0, t) * (1 - sm(T_CLS1 - 0.25, T_CLS1 + 0.25, t)); if (env <= 0) return 0;
+  if (!(spwConeAim(ev ? clamp(t, T_EVC, T_CLENCH - 0.05) : clamp(t, T_CLS0, T_CLS1 - 0.01), -1) > 0)) return 0; const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z, lx = _slH.x - cx, ly = _slH.y - cy, lz = _slH.z - cz, ll = lx * lx + ly * ly + lz * lz || 1;
   const u = clamp(((_sR.x - cx) * lx + (_sR.y - cy) * ly + (_sR.z - cz) * lz) / ll, 0, 1), d = Math.hypot(_sR.x - cx - lx * u, _sR.y - cy - ly * u, _sR.z - cz - lz * u) - (0.06 + 0.28 * u);
   return env * (1 - sm(0.05, 0.3, d));
 }
@@ -479,9 +489,9 @@ const _spwCP = new V(), _slA = new V(), _spwO = new V(), _spwRC = new THREE.Rayc
 const SPW_PATH = [], SPW_DSP = new Float32Array((SPW_NC + SPW_LIP) * 3);
 function spwKeepOff(i, n, t, headR) {
   const C = SPW_PC, D = SPW_DSP, e = 0.008;
-  const sl = t >= T_CLS0 - 0.02 && t < T_CLS1 ? 1 - sm(T_CLS1 - 0.25, T_CLS1, t) : 0;   // (the sight line: on from the cut, eased off before the next)
+  const sl = spwConeAim(t, i);   // (the sight cone: on from the cut, eased off before the next; aimed into _slH)
   let cx = 0, cy = 0, cz = 0, lx = 0, ly = 0, lz = 0, ll = 1; SPW_CN[0] = sl;
-  if (sl > 0) { R.neck.getWorldPosition(_slH); _slH.y += 0.05;   // (batch 4: a cone to her head and shoulders, not a line to her head)
+  if (sl > 0) {
     cx = cam.position.x; cy = cam.position.y; cz = cam.position.z; lx = _slH.x - cx; ly = _slH.y - cy; lz = _slH.z - cz; ll = lx * lx + ly * ly + lz * lz || 1; }
   if (sl > 0) { SPW_CN.set([sl, cx, cy, cz, lx, ly, lz, ll]); spwConeSide(n); }
   for (let it = 0; it < 5; it++) { const bo = it >= 3;   // (the last two passes: off her and the other stalks only, so her body and the stalks win where a tentacle or the sight cone pushes back)
@@ -735,19 +745,20 @@ function spwMucus(S, i, t, py) {
 /* after a gush lands: a sheet spreading down her from where it hit (her head, shoulders, back, arms) along gravity, fingering into uneven
    rivulets: each its own width, speed, length and wander, beaded where it gathers, the fast ones racing ahead; clinging (out of her proxy) */
 function sprHerRuns(t, py) {
-  const NR = SPR_PS1 ? 4 : 6;
+  const NR = SPHD ? (SPR_PS1 ? 3 : 4) : SPR_PS1 ? 4 : 6, RW = SPHD ? 1.9 : 1;   // (batch 5, mix: fewer, fatter, clumping runs; thin ones read as hair)
   for (const [th, fl, key, part] of SPR_HITS) { const age = t - th; if (age < 0 || age > fl + 2.0) continue;
     const ii = SPW.findIndex((q) => q.key === key), st = SPW_ST[ii]; if (!st.on) continue;
     sprHerPt(part, st.M, _sA);
     for (let k = 0; k < NR; k++) { const hk = (c) => hash(th * 13 + k, 60 + c), d0 = 0.06 * hk(0);   // (they start a little apart in time)
       const a = age - d0; if (a <= 0) continue;
       const spd = 0.22 + 0.32 * hk(1), lmax = 0.3 + 0.35 * hk(2), len = Math.min(lmax, spd * a * (1 - 0.3 * sm(0, 1.5, a)) + 0.03);
-      const env = sm(0, 0.12, a) * (1 - sm(fl + 0.5 + 0.4 * hk(3), fl + 1.6 + 0.4 * hk(3), age)), rr = (0.004 + 0.007 * hk(4) * hk(4)) * (SPR_PS1 ? 1.5 : 1);   // (a film, not tubes: thin, half sunk in her proxy)
+      const env = sm(0, 0.12, a) * (1 - sm(fl + 0.5 + 0.4 * hk(3), fl + 1.6 + 0.4 * hk(3), age)), rr = (0.004 + 0.007 * hk(4) * hk(4)) * (SPR_PS1 ? 1.5 : 1) * RW;   // (a film, not tubes: thin, half sunk in her proxy)
       const ang = TAU * (k / NR + 0.15 * hk(5)), sx = Math.cos(ang), sz = Math.sin(ang), wf = 4 + 5 * hk(6); let n = 0;
       for (let j = 0; j < 11; j++) { const f = j / 10, spread = 0.03 + 0.05 * f;   // (a sheet near the hit, fingers further down)
         _sB.set(_sA.x + sx * spread + 0.025 * Math.sin(f * wf + k + th) * f, _sA.y - len * f, _sA.z + sz * spread + 0.025 * Math.cos(f * (wf - 1.3) + k * 1.3 + th) * f);
         bodyPushOut(_sB, rr * 0.3); if (_sB.y < py) break;
-        const bead = 1 + 0.35 * Math.max(0, Math.sin(f * 17 + 3 * k + th - a * 3)) + 0.5 * sm(0.75, 1, f) * (1 - sm(0.92, 1, f));   // (beads where it gathers, a fat drop at its head)
+        const bead = SPHD ? 1 + 0.7 * Math.pow(Math.max(0, Math.sin(f * 9 + 3 * k + th - a * 2.2)), 3) + 0.9 * sm(0.7, 1, f) * (1 - sm(0.93, 1, f)) - 0.35 * Math.max(0, Math.sin(f * 23 + k))   // (mix: clumps and necks, a fat gathering drop at its head)
+          : 1 + 0.35 * Math.max(0, Math.sin(f * 17 + 3 * k + th - a * 3)) + 0.5 * sm(0.75, 1, f) * (1 - sm(0.92, 1, f));   // (beads where it gathers, a fat drop at its head)
         const o = n * 3; SPR_C[o] = _sB.x; SPR_C[o + 1] = _sB.y; SPR_C[o + 2] = _sB.z; SPR_R[n] = rr * lerp(1.5, 0.55, f) * bead * env * sprLensK(_sB.x, _sB.y, _sB.z); n++; }
       SPR_R[n - 1] *= 0.6; sprEmit(n, 5); } }
 }
@@ -758,7 +769,7 @@ function sprayFrame(t, xr) {
   const on = escapeAt === null && stomach.visible && t > T_FALL - 0.2 && t < T_BLACK + 0.3;
   sprGroup.visible = on; sprSteam.visible = on;
   const [coat, run] = on || (escapeAt === null && t < T_AFTER) ? sprCoat(t) : [0, 0], dark = typeof glDark === "function" && GUTLOOK_ON ? glDark(t) : 0;
-  SPRU.uSprCoat.value.set(coat * (1 - sm(T_AFTER - 0.4, T_AFTER, t)), run, t, LOOK.ps1 ? 1 : 0); SPRU.uSprC.value.setRGB(0.3, 0.27, 0.08).multiplyScalar(1 - 0.6 * dark);
+  SPRU.uSprCoat.value.set(coat * (1 - sm(T_AFTER - 0.4, T_AFTER, t)), run, t, LOOK.ps1 ? 1 : 0); SPRU.uSprC.value.setRGB(...(SPW_AMBER ? [0.34, 0.19, 0.04] : [0.3, 0.27, 0.08])).multiplyScalar(1 - 0.6 * dark);   // (batch 5: bile amber under the heads, not olive)
   SPR_DBG.coat = coat;
   if (!on) return;
   const T0 = performance.now(); if (BP.t !== t) updateBodyProxy();

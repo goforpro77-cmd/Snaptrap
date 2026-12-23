@@ -76,7 +76,7 @@ const TN_SUCK = TN_PS1 ? 0 : tents.reduce((a, T) => a + T.n, 0);
 const tnSuckers = TN_SUCK ? new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 5), new THREE.MeshPhongMaterial({ color: 0xf0cfc2, specular: 0xa08080, shininess: 90, emissive: 0x1a0808 }), TN_SUCK) : null;
 if (tnSuckers) { tnSuckers.frustumCulled = false; tnGroup.add(tnSuckers); }
 const TN_SAP = 44, tnSapPos = new Float32Array(TN_SAP * 3).fill(PARK_Y), tnSapGeo = new THREE.BufferGeometry(); tnSapGeo.setAttribute("position", new THREE.BufferAttribute(tnSapPos, 3));
-const tnSap = new THREE.Points(tnSapGeo, new THREE.PointsMaterial({ color: 0xdfe676, size: 3, sizeAttenuation: false })); tnSap.frustumCulled = false; tnSap.visible = false; noOutline.add(tnSap);
+const tnSap = new THREE.Points(tnSapGeo, new THREE.PointsMaterial({ color: SPW_AMBER ? 0xc08a30 : 0xdfe676, size: 3, sizeAttenuation: false })); tnSap.frustumCulled = false; tnSap.visible = false; noOutline.add(tnSap);
 
 /* ---- the wall: where it is along a ray from the chamber's centre ---- */
 const TNW = new Float32Array((STO_W + 1) * (STO_H + 1)); let tnWallOK = false, tnT = 0;

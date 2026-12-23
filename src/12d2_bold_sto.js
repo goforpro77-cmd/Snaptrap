@@ -44,6 +44,17 @@ const BS_ACID = `
     vec3 col = deep + uBSglow * (0.05 * bfr + 0.6 * edge * (0.55 + 0.45 * n2)) + reflectedLight.directSpecular * (0.25 + 0.6 * bfr) * (0.3 + 0.7 * edge);   // (round 16b: the glow only at its edges; a lit plane from near it otherwise)
     col = mix(col, uBSfoam * (0.5 + 0.5 * n2) + 0.3 * reflectedLight.directSpecular, 0.85 * foam) + uBSglow * bub * 0.7;
     float ba = max(max(mix(uBSa.x, uBSa.y, bfr), 0.95 * foam), 0.92 * edge);
+  #ifdef BS_AMBER
+    {   // (r18d batch 5, acid18, mix only: the flesh-lab acid: thick bile amber, glossy, its thickness varying in slow drifting pools; it
+        //  catches the light (a strong specular and the red chamber in its fresnel); no scum dots or bubble specks, no lime; a soft amber meniscus)
+      float th = bsN(bq * 2.2 + vec2(0.03, -0.02) * bt) * 0.6 + n1 * 0.4;
+      vec3 amb = mix(vec3(0.022, 0.009, 0.002), vec3(0.11, 0.055, 0.01), smoothstep(0.3, 0.9, th));
+      float rip = bsN(bq * 5.0 - vec2(0.05, 0.02) * bt) * 0.6 + n2 * 0.4, glint = smoothstep(0.58, 0.8, rip);
+      col = amb + vec3(0.26, 0.04, 0.03) * bfr * 0.5 + reflectedLight.directSpecular * (0.12 + 0.55 * bfr) * (0.2 + 1.3 * glint)
+          + vec3(0.5, 0.3, 0.08) * glint * bfr * 0.18 + vec3(0.36, 0.2, 0.045) * edge * (0.3 + 0.3 * n2);
+      ba = max(mix(uBSa.x, uBSa.y, bfr), 0.9 * edge);
+    }
+  #endif
     if (!gl_FrontFacing) { col = deep * 0.18 + uBSglow * (0.004 + 0.02 * pow(bnv, 4.0)) * (0.6 + 0.4 * n1) + uBSglow * 0.12 * hm; ba = 0.985; }   // from under it: murk (the stomach's exposure made 0.6x deep a lit green ceiling), a glow only round her   // from under it: murk, lit through the surface
     outgoingLight = mix(outgoingLight, col, uBSkA); diffuseColor.a = mix(diffuseColor.a, ba, uBSkA);
   }
@@ -94,7 +105,7 @@ if (BOLD_STO) {
     if (!sh.fragmentShader.includes(BS_OUT)) return;
     Object.assign(sh.uniforms, BSU);
     sh.vertexShader = "varying vec3 vBsW;\n" + sh.vertexShader.replace("#include <project_vertex>", "vBsW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>");
-    sh.fragmentShader = "varying vec3 vBsW;\n" + BS_HEAD + BS_NOISE + sh.fragmentShader.replace(BS_OUT, BS_ACID + BS_OUT);
+    sh.fragmentShader = (SPW_AMBER ? "#define BS_AMBER\n" : "") + "varying vec3 vBsW;\n" + BS_HEAD + BS_NOISE + sh.fragmentShader.replace(BS_OUT, BS_ACID + BS_OUT);   // (BS_AMBER: acid18 batch 5, mix only)
   });
   pool.material.needsUpdate = true;
   domes.material.color.set(SPW_AMBER ? 0x40301a : 0x3c4214); domes.material.emissive.set(SPW_AMBER ? 0x080400 : 0x060800); domes.material.opacity = 0.5;   // (its bubbles: murky, not pale lamps)

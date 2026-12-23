@@ -76,3 +76,5 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.22 | Throat section: solid flesh cut caps on the funnel and the ring band; the lip's gathers bunch on each slam |
 | v40.23 | Big stomach: claw-through-wall at 63.95 and fingers at 70.0 fixed (her wall offset), L1 step gone |
 | v40.24 | Spewer batch 4: stalks keep off a cone to her upper body in "The surface closes" (she reads whole); stalk-through-stalk back below v40.18 |
+| v40.25 | Throat clamps her: arms pinned from the gulp, gullet spokes and funnel rows laid on her body (section gap median 25–38 px → 0); tentacle B wall guard |
+| v40.26 | Added shot "The everter (close)" 1.75 s (mix/everter); acid pool and coat redone in bile amber (no specks or lime); tentacle sap amber |
