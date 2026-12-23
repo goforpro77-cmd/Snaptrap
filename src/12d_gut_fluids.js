@@ -81,7 +81,7 @@ function gushPass(t) {
     let x = _gsA.x + ox * (1 + 1.6 * age) - d.x * sp * age, y = _gsA.y + oy * (1 + 1.6 * age) - d.y * sp * age + up * age - 4.9 * age * age, z = _gsA.z + oz * (1 + 1.6 * age) - d.z * sp * age;
     if (y < py) y = py + 0.01;                                                // (it falls back into the acid)
     P[o] = x; P[o + 1] = y; P[o + 2] = z; const fade = (1 - sm(0.5, 1.4, age)) * sm(0.25, 0.6, hyp3(x - cam.position.x, y - cam.position.y, z - cam.position.z)), g = 0.55 + 0.3 * e;   // (thinned out right at the lens: no blobs over the frame)
-    Cc[o] = 0.55 * g * fade; Cc[o + 1] = 0.75 * g * fade; Cc[o + 2] = 0.12 * g * fade; }
+    if (SPW_AMBER) { Cc[o] = 0.72 * g * fade; Cc[o + 1] = 0.46 * g * fade; Cc[o + 2] = 0.1 * g * fade; } else { Cc[o] = 0.55 * g * fade; Cc[o + 1] = 0.75 * g * fade; Cc[o + 2] = 0.12 * g * fade; } }   // (acid18c: bile amber under the spewer heads, not lime)
   gushGeo.attributes.position.needsUpdate = true; gushGeo.attributes.color.needsUpdate = true;
 }
 function gutFluids(t) {

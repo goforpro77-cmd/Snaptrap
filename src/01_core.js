@@ -24,6 +24,7 @@ const SPRAY_ON = (() => { try { return localStorage.getItem("snaptrap-sprayers")
 /* round 18c ("acid18"): the spewers' heads (12dy_spewheads.js, 12dz): localStorage `snaptrap-spewhead` = "mix" (default: everters, each its own timing,
    and one sphincter hung over her) | "everter" | "sphincter" | "split" | "lamprey" | "classic" (v40.13 exactly); page button "Spewers", a reload */
 const SPW_HEAD = (() => { let v = "mix"; try { v = localStorage.getItem("snaptrap-spewhead") || "mix"; } catch (e) {} return ["mix", "everter", "sphincter", "split", "lamprey", "classic"].includes(v) ? v : "mix"; })();
+const SPW_AMBER = SPRAY_ON && SPW_HEAD !== "classic";   // (acid18c: under the spewer heads the stomach acid's light and pool are bile amber / olive, not the gut look's lime (lab18's audit); classic keeps v40.13's)
 const HZ_ON = false;   // the earlier victims in the walls (round 11, 07e) are PARKED (v40.2, the user: "the victims in the walls, entirely"). The code stays as an allotment for a better future proposal; see docs/proposals/wall_victims.md
 const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T_KNEEL = 7.2, T_POKE = 8.0, T_TWITCH = 8.15,
       T_BURST = 9.0, T_SCRAMBLE = 9.4, T_FLEE = 9.8, T_WHIP = 10.2, T_LOG = 10.5, T_TRIP = 10.9, T_PRONE = 11.5,

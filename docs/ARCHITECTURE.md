@@ -2483,3 +2483,6 @@ tnGuard (12c) draws tentacle B's rings TN_WMB = 4 mm further inside the stomach 
   hits her, flat spatter spreading on the pool under her. Material: 12dy's ACID_COLOR (amber edges, bile core, scum, gloss). Under the
   heads the classic sprayers' arcs, runs, drops and splash cones (SPR_MAT, SPR_DRM) use the same material.
 - **Detail**: S1 (its close lens) and S4 full concept resolution; S2, S3 x0.55 columns; ps1 x0.42 and 7-column streams.
+- **Follow-up (lab18's audit), mix only:** `spwLensClear` (12dz) bends each stalk round the lens: a smooth minimum of 0.3 m plus
+  1.6x its radius from `cam.position` (set before sprayFrame, so pure in t in the directed lenses). `SPW_AMBER` (01_core) turns the
+  acid bile amber where it read lime: 12d1's acid up-light and pool, 12d2's pool glow, acid rim and bubbles, and 12d's spit-back gush.

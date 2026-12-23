@@ -24,7 +24,7 @@ her" to "The surface closes (from above)", under mix; `det_all.mp4` / `ps1_all.m
     chased (12c is not my area); v40.13 from t0 60: clear.
   - ps1: clean except the known 55.2 false positive. Tentacles: 0 steps through her or the wall.
 - **Content**: no lime in anything I added (stream, drops, spatter, heads); amber/bile throughout. The lime dots and the lime-green
-  pool in "Spat back (wide)" are v40.13's own (the same shot in the base build shows them). No flashes; no spiky walls added.
+  pool in "Spat back (wide)" were v40.13's own; under mix they are now amber (follow-up below). No flashes; no spiky walls added.
 
 ## Per-frame cost (61.4-76.6, every 0.1 s; spray pass = 12dz sprayFrame incl. heads and stream; tris = head + stalk + stream drawn)
 | model | mode | spray ms mean / p50 / p95 / max | head tris mean / p95 / max |
@@ -36,6 +36,17 @@ her" to "The surface closes (from above)", under mix; `det_all.mp4` / `ps1_all.m
 Mix costs +1.2 ms a frame on detailed and +0.7 ms on ps1 (headless swiftshader timings, so the ratio is what matters). Level of detail:
 S1 (the close lens) and S4 at full concept resolution; S2/S3 at 0.55 of the columns; ps1 0.42 of that and 7-sided streams.
 
+
+## Follow-up (parent: lab18's flesh audit)
+- **A stalk in the lens.** In "The surface closes (from above)" a stalk passed 2-6 cm from the lens (classic 73.85-74.85, matching lab18's
+  74.0-74.75; mix 75.35-76.4). Fixed under mix: 12dz `spwLensClear` pushes each stalk's path out from the camera to a smooth minimum of
+  0.3 m plus 1.6x its radius, so it bends round the lens and the head rides on the tip. Probe (every 0.05 s, 73-77, nearest stalk or
+  head vertex to the lens): mix had 25 steps under 0.25 m (min 1.5 cm); now 0. Classic is unchanged: it was there in v40.13.
+- **"Lime" acid.** It was pre-existing, not a regression: 12d1's gut look ("wet") lights the acid with 0xa6e02a and colours the pool
+  0x6f9a14 / 0x2c4a04, 12d2's pool glow is yellow-green, and 12d's spit-back gush (the floating dots in "Spat back") was additive
+  lime (0.55, 0.75, 0.12). Under mix (01_core `SPW_AMBER`) all four are now bile amber / olive: up-light 0xd8962e, pool 0x7a5c18 /
+  0x2e1e06, glow and acid rim less green, the bubbles (domes) brown, the gush (0.72, 0.46, 0.1). Classic keeps v40.13: still_ab classic
+  vs v40.13 at 12 times (30-80) is 0.000% / max 0 on both models after this change.
 
 ## Self-review (both clips watched at full speed, then sampled every 0.1-0.2 s)
 **Works**
@@ -56,9 +67,8 @@ S1 (the close lens) and S4 at full concept resolution; S2/S3 at 0.55 of the colu
   dark sheath, so it briefly covers her face (about 72.3-72.5).
 - "The second spewer (wide)" is 0.48 s. S2's gush lands in it, but it is quick.
 - S2/S3 at the lighter level of detail are only ever seen at mid distance, so I could not see the cut in detail.
-- The lime dots and the lime-green pool in "Spat back (wide)" are pre-existing (v40.13). I did not touch them.
-- The detailed clip was recorded in two runs (the worker restarted). The splice is at the cut into "The acid rises (cross-section)"
-  (72.85), so no shot mixes the two runs.
+- The lime dots and the lime-green pool in "Spat back (wide)" are pre-existing (v40.13); under mix they are now amber (see the follow-up).
+- Both clips were re-recorded in one continuous run each after the follow-up fixes.
 
 ## Edits outside 12dy/12dz
 01_core (SPW_HEAD; SPRAY_X 6.5 under the heads), 17z_setup (the "Spewer head" row), 00_page (the "Spewers" button), 17_game (its
