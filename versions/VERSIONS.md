@@ -95,3 +95,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.41 | Clean-up batch 3: throat cutaway no longer shows uncut teeth/ropes as white sticks (21.8-24.8) |
 | v40.42 | Spewers: calm stalks (no flipping, keep off her face), heads lit with key/rim/wall light, everter close framed whole; choke rope fades; dread remains deterministic |
 | v40.43 | All settings and title-panel toggles removed in the audit restored (user: remove nothing) |
+| v40.44 | Her pose snaps in the clench smoothed: right hand 52 cm (71.77), elbow 36 cm (73.38), foot 13 cm (73.13) jumps removed |
