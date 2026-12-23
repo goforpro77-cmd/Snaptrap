@@ -30,3 +30,47 @@
 
 Files: `docs/img/r18/throat/throat_before_after_21.5-26.5_30fps.mp4` (left before, right after), `throat_after_21.5-26.5_sheet.png`,
 `throat_before_after_stills.png`.
+
+## Batch 2: the section's cut faces, and folds on each slam (slam only)
+- **Why the cut faces looked plain.** In "The collar (section)" the funnel's cut used the one-sided cap: round the throat's collar
+  (where the funnel folds) it left hollow pink frames. The ring's own band had no cap at all: the section cut it clean away, so the
+  sphincter vanished there. The gullet sections (under wrack) use a solid two-sided cap band that darkens smoothly into the wall.
+- **Fix.**
+  - The funnel's cap now uses the gullet's section shading (15b xrCapMatF, sharing XR_CAPW_FRAG with xrCapMatW).
+  - The throat's purse-string band gets the same cap (15b xrCapAdd, called from 07d psMesh), so where the section slices the ring its
+    cut shows as a solid slab of flesh round her pinched waist.
+  - Tried and dropped: drawing the ring whole in the section. Its band spans the bore, so it read as a dark drum hiding her.
+- **Folds on the slam.** On each throat slam the pouted lip's gathers bunch: their height and roll go up to 3.2x with the blow
+  (07d PS_TF, gk), then ease back. The lip now bunches rather than jumping as one piece.
+  - Honest limit: from these lenses the folds read only faintly. The section sees the lip edge-on, and the from-above shots barely
+    overlap a slam (the last one lands at 24.25).
+- **Gates.**
+  - clip_check 19.3-27, both models: no failing steps.
+  - Against dev (v40.19): slam 0.000% outside the throat (20, 46.8, 49.8, 53.9, 60); "new" and classic 0.000% at 22.5, 24.97, 49.8
+    and 53.9.
+  - seek_test OK on both models; shader probe clean.
+- **Files.** `docs/img/r18/throat/throat_b2_before_after_21.5-26.5_30fps.mp4` (left v40.19, right after),
+  `throat_b2_section_cut_before_after.png`, `throat_b2_slam_frames.jpg`.
+
+## Batch 3: the throat clamps her (slam only)
+- **Why it didn't touch her.** In "The collar (section)" the tube was about twice her width.
+  - Under the wave rings, gul18's round-ring rule set every row at her widest exit. Her arms were thrown up, so each narrower spoke
+    stood 10-30 cm off her.
+  - The funnel's bottom, round her head and shoulders, was never brought in at all.
+  - The batch 1 gap meter measured the sphincter rim, not the wall the viewer sees.
+- **Fix.** From the gulp (T_GULP + 0.4 .. + 0.9) until gul18's grip takes over at the squeeze:
+  - Her arms are pinned against her body (gul18's own pin, 10_pose gulPinOn, started early).
+  - Every gullet row round her is laid on her body capsules: wrapped all the way, no tonic gap, and under a wave ring each spoke goes
+    onto her rather than round at her widest exit (12a gulThrClamp).
+  - The funnel rows her body spans are laid on her the same way, dilated round the row (12_maw_anim funPass).
+  - Tried and dropped: her drawn surface (gulTightField, as the stomach slam uses). The chords between spokes cut 9 mm into her elbows
+    (clip_check failed at 21.0-24.35).
+- **Measured what the viewer sees.** `node tools/throat_gap.cjs page.html t1,t2,...`: from the film lens at 640x360, per screen row
+  through her, the pixels from her silhouette's edge to the first cut-wall pixel.
+  - At 22.6, 23.0, 23.4, 23.8 and 24.2, the median gap went from 25-38 px to 0 px, and the p90 from 84-102 px to 9-32 px.
+  - What is left is the rows just above her head top, where the funnel opens out, and the back wall's inner face beside her arm.
+  - From above (21.0-21.5, 24.83-25.1) she now fills a tight hole instead of reaching across a wide ring.
+- **Real speed.** The after clip was rendered at sim dt 1/60 and at 1/30. They match, and the largest frame-to-frame changes are the
+  existing cuts.
+- **Files.** `docs/img/r18/throat/throat_b3_clamp_before_after_19-27_30fps.mp4` (before v40.22 | after dt 1/60 | after dt 1/30),
+  `throat_b3_clamp_frames.jpg`.

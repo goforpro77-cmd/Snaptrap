@@ -4406,6 +4406,7 @@ const PS_NA = LOOK.ps1 ? 72 : 160, PS_NR = LOOK.ps1 ? 19 : 31, PS_PLEAT = 14, PS
    run from the wall in onto her. d: how far the crest stands past the mouth (m), on its envelope and hit more on each clench; u0: the
    share of the profile that lies on her; sp: the crest's fullness; ng / ga: its gathers and their depth (share of d); ov: how far the
    crest rolls back out over the rim; ext: her band reaches this far under the lip (m); sag: the stomach neck's sag lip meanwhile (12a) */
+const PS_TF = { k: 2.2, p: 0.6 };   // (batch 2: the throat lip's folds on a slam, 07d psUpdate gk)
 const PS_PO = { d: 0.08, hit: 0.3, u0: 0.3, hp: 1.15, sp: 0.75, ng: 9, ga: 0.22, ov: 0.22, ext: 0.2, sag: 0.25 };
 function psPout(t, k = "car") { if (!SPH_SLAM) return 0; const e = k === "thr" ? chewEnv("thr", t) : spsEnv("car", t); return e > 0 ? PS_PO.d * e * (1 + PS_PO.hit * spsHit(k, t)) : 0; }   // (batch 1: the throat's too, on the ring's own hold: its lip rolled up onto her, toward the funnel)
 const psSmax = (a, b) => 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + PS_SOFT * PS_SOFT));
@@ -4416,6 +4417,7 @@ function psMesh(S, C) {
   for (let a = 0; a < NB; a++) for (let k = 0; k < NR - 1; k++) { const q = a * NR + k, r = q + NR; idx.push(q, r, q + 1, q + 1, r, r + 1); }
   geo.setIndex(idx); geo.boundingSphere = new THREE.Sphere(new V(), 0.95);
   const mesh = new THREE.Mesh(geo, bulbMat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.position.copy(C.mesh.position); mesh.quaternion.copy(C.mesh.quaternion); scene.add(mesh);
+  if (S === SPHW.thr && typeof xrCapAdd === "function") xrCapAdd(mesh);   // (batch 2, slam: its section cap, 15b)
   C.ps = { mesh, map: Array.from({ length: NB + 1 }, (_, a) => S.cols(a / NB * 2 * Math.PI)), band: new Float32Array(PS_BY * PS_BA), by: new Float32Array(PS_BY), has: false, rows: Array.from({ length: PS_BY }, () => ({ H: null })), gap: new Float32Array(PS_BA + 1), grip: new Float32Array(PS_BA + 1),
     R: new Float32Array(NR), Y: new Float32Array(NR), W: new Float32Array(NR), A: new Float32Array(NR), RW: new Float32Array(NR), PH: new Float32Array(NR), lip: new Float32Array(NB + 1) };
   S.drawn = mesh; return C.ps;
@@ -4508,6 +4510,9 @@ function psUpdate(S, C, near, lensNear, open) {
   mesh.updateMatrixWorld(); const M = mesh.matrixWorld.elements, NA = C.NA, NB = PS_NA, NR = PS_NR, y0 = S.y0, yT = y0 + PS_HV + COL_FIL, yB = Math.max(y0 - PS_HV - COL_FIL, S === SPHW.thr ? THR_YJ - S.ring.position.y + 0.004 : -1e9), t = CW.t, k = CW.k, TW = 2 * Math.PI, lens = cam.position;
   const po = S === SPHW.car ? psPout(t) : psPout(t, "thr"), hs = po > 0 ? (S === SPHW.thr ? 1 : M[4] * (STO.x - M[12]) + M[5] * (STO.y - M[13]) + M[6] * (STO.z - M[14]) > 0 ? 1 : -1) : 0;   // (the throat: +1, its local y up the funnel)   // (round 7: the pout; hs: which half of the profile faces the chamber)
   const bB = yB - (hs < 0 ? PS_PO.ext : 0), bT = yT + (hs > 0 ? PS_PO.ext : 0);   // (her band reaches out under the pouted lip)
+  /* batch 2: the throat's lip on a slam: its gathers bunch into deep folds (gk x the gathers' height and roll) as the blow lands and ease
+     back with it, so each slam reads as the muscle bunching on her, not the whole lip jumping. The cardia as before (gk 1) */
+  const gk = po > 0 && S === SPHW.thr ? 1 + PS_TF.k * Math.pow(spsHit("thr", t), PS_TF.p) : 1;
   P.has = false; if (near) { psLocalCaps(P, mesh); for (let j = 0; j < PS_BY; j++) { const y = bB + (bT - bB) * j / (PS_BY - 1); P.by[j] = y; if (psHull(S, P, j, y)) P.has = true; } }
   // the rim's centre at each band row: her hull's centroid there (weighted in by its area as she comes into the ring, at most PS_CMAX of the
   // wall's radius off the axis), smoothed across the rows; between rows it is interpolated
@@ -4553,8 +4558,8 @@ function psUpdate(S, C, near, lensNear, open) {
         // (gathered: PS_PO.ng broad round gathers round the lip, not the rim's 14 pleats: seen edge on from below, its outline is a row of
         //  round lobes, never a saw edge; they run from the crest in onto her, darker in their valleys; the crest rolls back out over the
         //  rim (PS_PO.ov of the way out again) so its outline, not the rim's straight edge, is what the lens sees round her)
-        y = y0 + (yE - y0) * as + hs * po * Math.pow(Math.sin(Math.PI * as), PS_PO.sp) * (1 + PS_PO.ga * gq * sm(0.1, 0.5, as)) + (CW.dy + qY) * Math.pow(Math.max(0, 1 - s * s), 0.75);
-        rw = rE; cb = 1 - h; R0 = rw - (rw - Math.min(inR, rw)) * cb + pw * PS_PO.ov * (rw - Math.min(inR, rw)) * Math.pow(Math.sin(Math.PI * sm(0.4, 1, as)), 1.5) * (1 + 0.5 * gq); pf = 1;
+        y = y0 + (yE - y0) * as + hs * po * Math.pow(Math.sin(Math.PI * as), PS_PO.sp) * (1 + PS_PO.ga * gk * gq * sm(0.1, 0.5, as)) + (CW.dy + qY) * Math.pow(Math.max(0, 1 - s * s), 0.75);
+        rw = rE; cb = 1 - h; R0 = rw - (rw - Math.min(inR, rw)) * cb + pw * PS_PO.ov * (rw - Math.min(inR, rw)) * Math.pow(Math.sin(Math.PI * sm(0.4, 1, as)), 1.5) * (1 + 0.5 * gk * gq); pf = 1;
         ph = pg; cb = Math.max(cb, 0.35 * (1 - sm(0.85, 1, as))); }
       // (the wobble never carries a row across the lip into the other half: the upper half poking through the lower one in the pleat
       //  valleys read as a bright starburst from below, 25.17-25.20)
@@ -8074,7 +8079,10 @@ const GST_MIN = 0.45;
    the round bore and the wall never bulges round a hand, foot or tail. Her own struggle and the ring's drive are left only as a strain in
    them (WRP_PINF of it), plus the shudder. The arms come down once, as the squeeze takes her (T_SQUEEZE), and are held. Pure in t. */
 const WRP_PIN = 0.92, WRP_PINF = 0.12;
-const gulPinOn = (t) => sm(T_SQUEEZE - 0.15, T_SQUEEZE + 0.45, t) * (1 - sm(T_SPHINCTER - 0.25, T_SPHINCTER + 0.35, t));
+const gulPinOn = (t) => (SPH_SLAM ? Math.max(sm(T_SQUEEZE - 0.15, T_SQUEEZE + 0.45, t), sm(THR_CL0, THR_CL1, t)) : sm(T_SQUEEZE - 0.15, T_SQUEEZE + 0.45, t)) * (1 - sm(T_SPHINCTER - 0.25, T_SPHINCTER + 0.35, t));
+/* sph18 batch 3 (slam): from the gulp the throat clamps her: her arms pinned in against her body as soon as she is through the ring (as
+   under gul18's grip, which takes over at the squeeze), the wall laid onto her drawn surface the whole way (12a gulThrClamp) */
+const THR_CL0 = T_GULP + 0.4, THR_CL1 = T_GULP + 0.9;
 function gulGripPin(P, t) {
   const w = WRP_PIN * gulPinOn(t); if (w <= 0) return;
   const sh = WRP_SHUD * (0.6 + 0.4 * Math.sin(t * 1.3 + afbm(t * 0.4, 191))), ph = t * 22 + 2 * afbm(t * 0.5, 182), n2 = Math.sin(ph * 0.83 + 1.9), n3 = Math.sin(ph * 1.13 + 4.1);
@@ -8212,8 +8220,8 @@ function swallowPose(P, t) {
      through the wall at 69.45 and tentacle C through her at 69.9). The beats themselves (tsto, T_*) stay on t. 0 under new/classic */
   const tq = CSHOT_X > 0 && t > T_EXIT + 0.15 ? t - CSHOT_X : t;
   const top = gulletCurve.getPointAt(1), dTop = gulletCurve.getTangentAt(0.98).negate();
-  const shrink = 1 - 0.2 * clench;   // (classic's clench; in the big chamber she is STO_WX further out at the wall until the clench takes her off it, T_CLENCH -0.35 .. +0.15 s: the deeper clench and the big ring closed on her there)
-  const landP = STO.clone().addScaledVector(away, 0.18).setY(POOL_Y0 + 0.42), wallP = STO.clone().addScaledVector(away, -0.72 * shrink - STO_WX * (1 - sm(T_CLENCH - 0.35, T_CLENCH + 0.15, t))).addScaledVector(side, 0.05).setY(POOL_Y0 + 0.56);
+  const shrink = 1 - 0.2 * clench;   // (classic's clench; in the big chamber she is STO_WX further out at the wall less 2 cm (a claw grazed the wall at the pounding), until the clench takes her off it, T_CLENCH -0.9 .. +0.1 s: later, the deeper clench and the big ring closed on her hand there, and her right hand, let go of the handle, swung into the wall)
+  const landP = STO.clone().addScaledVector(away, 0.18).setY(POOL_Y0 + 0.42), wallP = STO.clone().addScaledVector(away, -0.72 * shrink - (STO_BIG ? STO_WX - 0.02 + 0.2 * sm(T_CLENCH - 7.4, T_CLENCH - 6.9, t) * (1 - sm(T_CLENCH - 6.1, T_CLENCH - 5.5, t)) : 0) * (1 - sm(T_CLENCH - 0.9, T_CLENCH + 0.1, t))).addScaledVector(side, 0.05).setY(POOL_Y0 + 0.56);
   const flood = sm(T_RISE, tsto(T_RISE, 0.9), t), under = sm(tsto(T_STILL, -1), tsto(T_STILL, -0.2), t);
   P.hip.copy(top).lerp(landP, fall); P.hip.y = lerp(top.y, landP.y, fall * fall); P.hip.lerp(wallP, crawl);
   const Qf = {}; orientAlong(Qf, dTop, true);
@@ -10884,16 +10892,25 @@ function funGoals(tt, g) {
   }
 }
 /* -- the funnel's fine grid: skinned from the cage, then clamped out past her (pitGroup space) -- */
+/* sph18 batch 3 (slam): the throat's clamp reaches up the funnel's bottom round her head and shoulders: each row her body spans is laid on
+   where its spokes leave her (dilated FUN_THN columns, falling away FUN_THDROP a column, two [1 2 1] passes; never in past her) */
+const FUN_THE = new Float32Array(funWall.colsF + 1), FUN_THD = new Float32Array(funWall.colsF + 1), FUN_THN = 4, FUN_THDROP = 0.02;
 function funPass(t, write) {
   const W = funWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, np = W.rowsF, cols = W.colsF, CC = FUN_CC, lipF = funS.lipF, R0 = funS.rho0, sw = funS.swallow, pre = funS.pre, box = funS.box;
   const mx = W.nMax, sx = W.nSum, ct = W.nCnt, by0 = sw ? BP.box[1] - FUN_MG : 0, by1 = sw ? BP.box[4] + FUN_MG : 0;
   let r0 = 1e9, r1 = -1;
+  const thC = SPH_SLAM && sw ? gulThrClamp(t) : 0, FE = FUN_THE, FD = FUN_THD, per = cols - 1;   // (sph18 batch 3, slam: the throat's clamp, 12a)
   for (let j = 0; j < np; j++) {
-    const lf = lipF[j], y = base[j * 3 + 1], rays = sw && y > by0 && y < by1, nr = W.nodeRow[j] * CC;
+    const lf = lipF[j], y = base[j * 3 + 1], rays = sw && y > by0 && y < by1, nr = W.nodeRow[j] * CC, thW = rays ? thC * sm(by0, by0 + 0.12, y) * (1 - sm(by1 - 0.12, by1, y)) : 0;
+    if (rays) { for (let i = 0; i < cols; i++) { const vi = i * np + j, o = vi * 3, q0 = R0[vi]; FE[i] = bodyRayExit(PIT.x, y, PIT.z, base[o] / q0, 0, base[o + 2] / q0, FUN_MG, q0 + WALL_SLACK, 0); }
+      if (thW > 0) { for (let i = 0; i < per; i++) { let m = FE[i]; for (let d = 1; d <= FUN_THN; d++) { const q = Math.max(FE[(i + d) % per], FE[(i - d + per) % per]) - FUN_THDROP * d; if (q > m) m = q; } FD[i] = m; }
+        for (let it = 0; it < 2; it++) { let prev = FD[per - 1]; const first = FD[0]; for (let i = 0; i < per; i++) { const c = FD[i], nx = i + 1 < per ? FD[i + 1] : first; if (c > 0) FD[i] = Math.max(0.25 * (prev > 0 ? prev : c) + 0.5 * c + 0.25 * (nx > 0 ? nx : c), FE[i]); prev = c; } }
+        FD[per] = FD[0]; } }
     for (let i = 0; i < cols; i++) {
       const vi = i * np + j, o = vi * 3, k = 1 + (KF[vi] - 1) * lf; let x = base[o] * k, z = base[o + 2] * k, push = 0;
+      if (thW > 0 && FD[i] > 0) { const q0 = R0[vi], rr = q0 * k; if (FD[i] < rr) { const f = lerp(rr, FD[i], thW) / rr; x *= f; z *= f; } }   // (onto her: her exit on this spoke, dilated round the row)
       if (rays) {
-        const q0 = R0[vi], e = bodyRayExit(PIT.x, y, PIT.z, base[o] / q0, 0, base[o + 2] / q0, FUN_MG, q0 + WALL_SLACK, 0);
+        const q0 = R0[vi], e = FE[i];
         if (e > 0) { const kq = e / q0, nd = nr + W.nodeCol[i]; if (kq > mx[nd]) mx[nd] = kq; sx[nd] += kq; ct[nd]++; if (e > q0 * k) { push = e - q0 * k; if (j < r0) r0 = j; if (j > r1) r1 = j; } }
       } else if (pre && inBox(box, x, y, z)) { cling(x, y, z, pre, 0, 0.45, _cl); PM[vi] = 0; WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; continue; }
       PM[vi] = push; WS[o] = x; WS[o + 1] = y; WS[o + 2] = z;
@@ -13110,6 +13127,11 @@ function gulTightCls() { const SM = SLV_SM, c = new Uint8Array(SM.n), B = new Se
     for (let q = 0; q < E.k; q++) { let bb = 0, bw = -1; for (let f = 0; f < 4; f++) if (E.bW[q * 4 + f] > bw) { bw = E.bW[q * 4 + f]; bb = E.bI[q * 4 + f]; } if (B.has(bones[bb]) && bw > 0.6) c[E.o + q] = 1; else if (R.tail && R.tail.includes(bones[bb])) c[E.o + q] = 2; } }
   return c; }
 const gulTight = (t) => gulSlamW(t);
+/* sph18 batch 3 (slam): the throat's clamp. From the gulp until gul18's grip takes over (12a5 gulGripOn), every row round her lies on her
+   (on her body's capsules, as the rest of the gullet: on her drawn surface, gulTightField, the chords between spokes cut 9 mm into her
+   elbows): wrapped all the way, no tonic gap off her, and under a wave's ring each spoke goes onto
+   her (not round at her widest exit: that stood the wall off her narrow side by up to 30 cm, the tube twice her width in the section) */
+const gulThrClamp = (t) => SPH_SLAM ? sm(THR_CL0, THR_CL1, t) * (1 - gulGripOn(t)) * (1 - sm(T_SPHINCTER - 0.6, T_SPHINCTER - 0.15, t)) : 0;
 gulWall.TX = GUL_TX; gulWall.TF = GUL_TF;   // (tools: tools/slam_check.js)
 function gulTightField(t, a, b) {
   if (GUL_TF.t === t && GUL_TF.a === a && GUL_TF.b === b) return; GUL_TF.t = t; GUL_TF.a = a; GUL_TF.b = b;
@@ -13135,7 +13157,7 @@ const GUL_GQK = 1.7, WR_GAPW = 0.0, WR_TWMIN = 0.42;   // (round 18, gul18, GUL_
 const gulLensK = (dc, iR) => dc < GUL_LENS_R ? Math.min(1, (dc + 0.16) * iR) : 1 - sst((dc - GUL_LENS_R) / GUL_LENS_F);
 function gulPass(t, write) {
   const W = gulWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, RG = gulF.ring, FD = gulF.fold, GC = gulF.C, GT = gulF.T, LU = gulF.lump, PK = gulF.pok;
-  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = GUT_REST.lens || cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93), EX = GUL_EX, EY = GUL_EY, wrap0 = near ? lerp(gulWrap(t), 1, pulseZone(t)) * (1 - slvGulOn(t)) : 0;   // (where the contact sleeve lies round her, 12a1, the tube's own wrap is its outer skin instead)
+  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = GUT_REST.lens || cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93), EX = GUL_EX, EY = GUL_EY, thC = near ? gulThrClamp(t) : 0, wrap0 = near ? lerp(lerp(gulWrap(t), 1, pulseZone(t)), 1, thC) * (1 - slvGulOn(t)) : 0;   // (where the contact sleeve lies round her, 12a1, the tube's own wrap is its outer skin instead)
   let r0 = 1e9, r1 = -1, w0 = 1e9, w1 = -1, l0 = 1e9, l1 = -1;
   const RK = GUL_RK, PR = GUL_PROT, NLR = GUL_NLR, LW = GUL_LW, BC = gulF.bcap;
   const sF = write && near && slvGulOn(t) >= 0.999;                     // (the write pass only: the sleeve lays the skin after it)
@@ -13171,7 +13193,7 @@ function gulPass(t, write) {
     // her side, falls away from its neighbours' at GUL_DROP a column), so the wall lies on her silhouette without its chords cutting into her.
     // Not where the lens is (that ring stays open round it), and faded off at the tube's two open ends
     const wr = nL ? wrap0 * sm(0, 4, i) * sm(0, 6, rows - 1 - i) * sst((dc - GUL_LENS_R) / 0.3) : 0, wrE = gqE > 0 && nL ? Math.max(wr, (GUL_WRACK ? Math.min(1, GUL_GQK * gqE) : gqE) * sm(0, 4, i) * sm(0, 6, rows - 1 - i) * sst((dc - GUL_LENS_R) / 0.3)) : wr;   // (a ring wraps her whatever the drape is doing)
-    const pRg = nL && pzW > 0 ? Math.min(1, 1.4 * pulseRing(t, um)) : 0, gapR = nL && pzW > 0 ? PULSE_TON * pzW * (1 - Math.max(pRg, pAll)) : 0;   // (pRg: under the ring it clamps most of the way from her drape onto her exits; all the way, her drawn head stood past its capsule there: 8 cm through at 35.3)   // (eased off toward the lens over 0.3 m: it used to switch off on the first ring within reach, a step in the wall)
+    const pRg = nL && pzW > 0 ? Math.min(1, 1.4 * pulseRing(t, um)) : 0, gapR = nL && pzW > 0 ? PULSE_TON * pzW * (1 - Math.max(pRg, pAll)) * (1 - thC) : 0;   // (pRg: under the ring it clamps most of the way from her drape onto her exits; all the way, her drawn head stood past its capsule there: 8 cm through at 35.3)   // (eased off toward the lens over 0.3 m: it used to switch off on the first ring within reach, a step in the wall)
     if (nL) {
       for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3; EX[j] = bodyRayExitList(nL, cx, cy, cz, (base[o] - cx) * iR, (base[o + 1] - cy) * iR, (base[o + 2] - cz) * iR, GUL_MG, GUL_R + WALL_SLACK, 0); }
       if (tau > 0) for (let j = 0; j < cols - 1; j++) { const x = GUL_TX[i * cols + j]; if (x > 0 && EX[j] > 0 && GUL_TF.a <= i && i <= GUL_TF.b) EX[j] = lerp(EX[j], Math.min(x, EX[j]), tau); }
@@ -13197,9 +13219,9 @@ function gulPass(t, write) {
         if (GUL_WRACK) kk = kk * (1 - (nL ? 0 : WR_C) * gqE * pkF) * (1 + 0.24 * gb) + (nL ? 0 : wRip * iR * pkF);   // (round 18, gul18: the ring closes the tube round, no bias to one side)
         else kk *= (1 - (nL ? 0 : 0.62) * gq * gulwBias(th, um) * pkF) * (1 + 0.24 * gb); const fa = gwF * (0.025 + 0.075 * Math.max(gq, Math.min(1, Math.max(0, contr) * 2))) * pkF * (nL ? 0.2 : 1) * (1 - gulSlamW(t)); kk *= 1 - fa * fd; GULW_FD[vi] = fd * fa * 12; } else GULW_FD[vi] = 0;
       if (GUL_WRACK && nL && wrE > 0 && gqE > 0) {   // (round 18, gul18: under a ring the row goes ROUND: the ring's own radius, or just past her widest point if she is wider; she is fitted into it, 12a6)
-        const gqW = Math.min(1, GUL_GQK * gqE), T0 = EY[j] > 0 ? (pRg > 0 && EX[j] > 0 ? lerp(EY[j], EX[j], 0.6 * pRg) : EY[j]) : GUL_R * kk, Rr = GUL_R * (1 - WR_C * gqE) + wRip, Tw = wMx > 0 ? Math.max(wMx + WR_GAPW, Math.min(Rr, WR_TWMIN * GUL_R)) : Rr;   // (r4: round, and closed down onto her widest point where she is narrower than the bore: it grips her, never under WR_TWMIN of the tube)
-        const T = lerp(T0, Tw, gqW) + (gapR + GULW_GAP * gwS) * (1 - gqE), ew = 1 - (1 - GUL_EW[j]) * (1 - gqW); kk -= wrE * ew * (1 - Math.min(1, 2.5 * pk)) * (kk - T * iR); }
-      else if (nL && wrE > 0 && EY[j] > 0) { const T0 = pRg > 0 && EX[j] > 0 ? lerp(EY[j], EX[j], 0.6 * pRg) : EY[j], gapW = gapR * (1 - gq) + GULW_GAP * gwS * (1 - gq), gqW = GUL_FBOLD ? Math.min(1, GUL_GQK * gq) : gq, T = (gq > 0 && EX[j] > 0 ? lerp(T0, EX[j], gqW) : T0) + gapW, ew = gq > 0 ? 1 - (1 - GUL_EW[j]) * (1 - gqW) : GUL_EW[j]; if (T < GUL_R * kk) kk -= wrE * ew * (1 - Math.min(1, 2.5 * pk)) * (kk - T * iR);   // (a ring: every spoke onto her outline, her proxy + GUL_MG)   // in onto her: it wraps her (a ring: tight onto her own outline)
+        const gqW = Math.min(1, GUL_GQK * gqE), T0 = EY[j] > 0 ? (pRg > 0 && EX[j] > 0 ? lerp(EY[j], EX[j], 0.6 * pRg) : EY[j]) : GUL_R * kk, Rr = GUL_R * (1 - WR_C * gqE) + wRip, Tw0 = wMx > 0 ? Math.max(wMx + WR_GAPW, Math.min(Rr, WR_TWMIN * GUL_R)) : Rr, Tw = thC > 0 && EY[j] > 0 ? lerp(Tw0, EY[j], thC) : Tw0;   // (r4: round, and closed down onto her widest point where she is narrower than the bore: it grips her, never under WR_TWMIN of the tube)
+        const T = lerp(T0, Tw, gqW) + (gapR + GULW_GAP * gwS * (1 - thC)) * (1 - gqE), ew = 1 - (1 - GUL_EW[j]) * (1 - gqW); kk -= wrE * ew * (1 - Math.min(1, 2.5 * pk)) * (kk - T * iR); }
+      else if (nL && wrE > 0 && EY[j] > 0) { const T0 = pRg > 0 && EX[j] > 0 ? lerp(EY[j], EX[j], 0.6 * pRg) : EY[j], gapW = gapR * (1 - gq) + GULW_GAP * gwS * (1 - gq) * (1 - thC), gqW = GUL_FBOLD ? Math.min(1, GUL_GQK * gq) : gq, T = (gq > 0 && EX[j] > 0 ? lerp(T0, EX[j], gqW) : T0) + gapW, ew = gq > 0 ? 1 - (1 - GUL_EW[j]) * (1 - gqW) : GUL_EW[j]; if (T < GUL_R * kk) kk -= wrE * ew * (1 - Math.min(1, 2.5 * pk)) * (kk - T * iR);   // (a ring: every spoke onto her outline, her proxy + GUL_MG)   // in onto her: it wraps her (a ring: tight onto her own outline)
         else if (gapW > 0) kk += wrE * GUL_EW[j] * (1 - Math.min(1, 2.5 * pk)) * (T * iR - kk); }                                         // (round 9: or, held in on her, back off her to the tonic gap)
       GUL_MR[vi] = nL && EX[j] > 0 ? EX[j] : 0; RK[vi] = GUL_R * kk; PR[vi] = Math.max(Math.min(fl, GUL_R * kk), pk > 0 ? GUL_R * kk * Math.min(1, 3 * pk) : 0);
     }
@@ -14552,7 +14574,11 @@ const _tw = new V(), _tw2 = new V(), _tv = new V(), _tv2 = new V(), _tv3 = new V
 /* the wall as it is drawn: the stomach mesh's triangles this frame (STO-relative world space) with their unit normals into the chamber, and
    which triangles each grid cell has. A point's clearance is its distance to the nearest of the triangles round its bearing (3 x 3
    cells), signed by that triangle's side: a true distance, so it holds where the flesh bulges in round her and in the folds. */
-const TNP = { cell: null, n: 0, pl: null, v: null, idx: null, bs: null, st: null, frame: 1, flip: 0 };
+/* (lab18) wall vertices folded deep into the chamber (the cardia's lip, drawn in round her at the pounding, 75.95 on v40.23: its fold hung
+   0.26 m from the centre, rows away from the bearing of the tentacle beside it, so the quick test below said "clear"): listed each frame, and a
+   point that comes near one also tests the triangles round it */
+const TN_DEEP = 0.55, TN_DEEP_MAX = 256;
+const TNP = { nd: 0, deep: null, cell: null, n: 0, pl: null, v: null, idx: null, bs: null, st: null, frame: 1, flip: 0 };
 function tnWallPlanes() {
   const g = stomach.geometry, idx = g.index.array, a = g.attributes.position.array, sc = stomach.scale, nt = idx.length / 3, cols = STO_W + 1;
   if (!TNP.cell || TNP.n !== nt) {                                           // once: the triangles of each cell (row, col of its least corner; the seam column wraps)
@@ -14560,8 +14586,9 @@ function tnWallPlanes() {
     for (let f = 0; f < nt; f++) { let r = 1e9, c = 1e9; for (let k = 0; k < 3; k++) { const v = idx[f * 3 + k]; r = Math.min(r, Math.floor(v / cols)); c = Math.min(c, v % cols); }
       if (r >= STO_H || c >= STO_W) continue; const q = (r * STO_W + c) * 2; if (TNP.cell[q] < 0) TNP.cell[q] = f; else TNP.cell[q + 1] = f; }
   }
-  const WV = TNP.v;
-  for (let i = 0; i < a.length; i += 3) { WV[i] = a[i] * sc.x; WV[i + 1] = a[i + 1] * sc.y; WV[i + 2] = a[i + 2] * sc.z; }
+  const WV = TNP.v, dthr = TN_DEEP * Math.min(STO_R.x, STO_R.y, STO_R.z); TNP.nd = 0; if (!TNP.deep) TNP.deep = new Int32Array(TN_DEEP_MAX);
+  for (let i = 0; i < a.length; i += 3) { WV[i] = a[i] * sc.x; WV[i + 1] = a[i + 1] * sc.y; WV[i + 2] = a[i + 2] * sc.z;
+    if (TNP.nd < TN_DEEP_MAX && WV[i] * WV[i] + WV[i + 1] * WV[i + 1] + WV[i + 2] * WV[i + 2] < dthr * dthr) TNP.deep[TNP.nd++] = i / 3; }
   TNP.frame++;                                                               // (each triangle's plane and bounding sphere are worked out when first asked for this frame)
   if (!TNP.flip) { let vote = 0; for (let f = 0; f < nt; f += 3) { tnTriPrep(f); if (TNP.pl[f * 4 + 3] < 1e8) vote += TNP.pl[f * 4 + 3] > 0 ? 1 : -1; }   // the winding is consistent: which way it faces is settled once, by a vote (the centre is inside)
     TNP.flip = vote < 0 ? -1 : 1; TNP.frame++; }
@@ -14599,6 +14626,16 @@ function tnTri(f) {                                                          // 
 }
 /* clearance of the point (STO-relative) from the drawn wall (negative: through it); the direction to move it to gain clearance into tnWN.
    `enough`: any answer at or above this is as good as another (a point well clear costs only the plane tests) */
+function tnDeepNear(x, y, z, reach) {                                       // a deep-folded wall vertex within reach (+10 cm for its triangles' size)
+  const WV = TNP.v, D = TNP.deep, lim = (reach + 0.1) * (reach + 0.1); for (let k = 0; k < TNP.nd; k++) { const i = D[k] * 3, dx = x - WV[i], dy = y - WV[i + 1], dz = z - WV[i + 2]; if (dx * dx + dy * dy + dz * dz < lim) return true; }
+  return false;
+}
+function tnDeepTris(x, y, z) {                                              // the triangles round each deep vertex within 0.3 m
+  const WV = TNP.v, D = TNP.deep, CL = TNP.cell, cols = STO_W + 1;
+  for (let k = 0; k < TNP.nd; k++) { const i = D[k] * 3, dx = x - WV[i], dy = y - WV[i + 1], dz = z - WV[i + 2]; if (dx * dx + dy * dy + dz * dz > 0.09) continue;
+    const r0 = Math.floor(D[k] / cols), c0 = D[k] % cols;
+    for (let r = Math.max(0, r0 - 1); r <= Math.min(STO_H - 1, r0); r++) for (let c1 = c0 - 1; c1 <= c0; c1++) { const c = ((c1 % STO_W) + STO_W) % STO_W, q = (r * STO_W + c) * 2; if (CL[q] >= 0) tnTri(CL[q]); if (CL[q + 1] >= 0) tnTri(CL[q + 1]); } }
+}
 function tnWallClear(x, y, z, enough, wide) {
   const sc = stomach.scale; let qx = x / sc.x, qy = y / sc.y, qz = z / sc.z; const l = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1e-9; qy /= l;
   let fu = Math.atan2(qz, -qx) / (2 * Math.PI); if (fu < 0) fu += 1;
@@ -14606,9 +14643,10 @@ function tnWallClear(x, y, z, enough, wide) {
   { // well short of the wall on its own ray and the rays round it: no need to look at triangles (the planes and triangles are for the last 10 cm)
     const rho = Math.sqrt(x * x + y * y + z * z), wr = rho / l; let kmin = 1e9;   // wr: world length of a unit-sphere radius along this ray
     for (let r = Math.max(0, iv - 1); r <= Math.min(STO_H, iv + 2); r++) for (let c = iu - 1; c <= iu + 2; c++) { const v = TNW[r * (STO_W + 1) + (c < 0 ? c + STO_W : c > STO_W ? c - STO_W : c)]; if (v < kmin) kmin = v; }
-    const quick = (kmin - l) * wr; if (quick > enough + 0.05) return quick; }
+    const quick = (kmin - l) * wr; if (quick > enough + 0.05 && !tnDeepNear(x, y, z, enough + 0.05)) return quick; }
   const sn = Math.max(0.15, Math.sqrt(1 - qy * qy)), pole = iv < 2 || iv > STO_H - 3;   // columns crowd toward the poles: as many more as cover the same ground; right round at a pole
   tnQ.x = x; tnQ.y = y; tnQ.z = z; tnQ.best = 1e9; tnQ.s = 1;
+  tnDeepTris(x, y, z);
   { const q = (iv * STO_W + iu) * 2; if (CL[q] >= 0) tnTri(CL[q]); if (CL[q + 1] >= 0) tnTri(CL[q + 1]); }   // the cell on its own bearing first: a good bound for the rest
   for (let RH = 1; RH <= 2; RH++) {                                        // the cells round it; one ring of cells farther only if nothing nearer than those reach was found
     const cw = pole ? STO_W >> 1 : Math.min(STO_W >> 1, Math.ceil(RH / sn)), cin = RH === 1 ? 0 : pole ? STO_W : Math.min(STO_W >> 1, Math.ceil(1 / sn));
@@ -20054,10 +20092,7 @@ const xrCapMat = new THREE.ShaderMaterial({
    the ring's rippled flanks at grazing angles: every other sliver was dropped, a comb of radial red teeth. Here both sides of the shell are
    drawn near the cut (its outer side shows as the wall's 4.5 cm thickness past the lining's edge: a solid capped band), a plain raw red
    darkening smoothly into the wall, no fibre. The cutaway branch is as it was */
-const xrCapMatW = GUL_WRACK ? new THREE.ShaderMaterial({
-  uniforms: Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: 1 } }, XRU), side: THREE.DoubleSide, fog: false,
-  vertexShader: xrCapMat.vertexShader,
-  fragmentShader: XRAY_GLSL + `varying vec3 vW; varying vec3 vN; varying float vF;
+const XR_CAPW_FRAG = { fragmentShader: XRAY_GLSL + `varying vec3 vW; varying vec3 vN; varying float vF;
     void main() {
       float xu, s = xrCut(vW, xu); bool outer = dot(vN, cameraPosition - vW) > 0.0;
       if (uXMode < 0.5) discard;
@@ -20065,11 +20100,25 @@ const xrCapMatW = GUL_WRACK ? new THREE.ShaderMaterial({
       if (uXMode < 1.5) { if (xu > 1.0 || s > -0.5 * uXW || s < -0.09) discard;   // (a solid band of cut flesh round the window, both sides of the shell: no Bayer comb, no facing flips)
         c = uXCap * mix(0.95, 0.7, smoothstep(0.5 * uXW, 0.09, -s)) * (outer ? 1.0 : 0.85) * (0.9 + 0.1 * sin(dot(vW, vec3(9.0, 7.0, 8.0)) + 2.0 * vF)); }
       else { if (s > 0.0 || s < -0.3) discard; c = uXCap * mix(0.86, 0.66, smoothstep(0.0, 0.2, -s)) * (gl_FrontFacing ? 0.9 : 1.0); }
-      gl_FragColor = vec4(c, 1.0); }`,
+      gl_FragColor = vec4(c, 1.0); }`, };
+const xrCapMatW = GUL_WRACK ? new THREE.ShaderMaterial({
+  uniforms: Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: 1 } }, XRU), side: THREE.DoubleSide, fog: false,
+  vertexShader: xrCapMat.vertexShader,
+  fragmentShader: XR_CAPW_FRAG.fragmentShader,
 }) : null;
-const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => { const c = new THREE.Mesh(m.geometry, m === xrFunnel ? xrCapMat.clone() : m === gullet && xrCapMatW ? xrCapMatW : xrCapMat);
+/* sph18 batch 2 (slam): the funnel's section cap as the gullet's (xrCapMatW): a solid band of cut flesh, both sides of the shell, darkening
+   smoothly into the wall. Its one-sided cap left hollow pink frames round the throat's collar (the funnel's folds there) in "The collar
+   (section)". Its own normal sign (uNs) kept. "new" / classic: the old cap */
+const xrCapMatF = SPH_SLAM ? new THREE.ShaderMaterial({ uniforms: Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: 1 } }, XRU), side: THREE.DoubleSide, fog: false,
+  vertexShader: xrCapMat.vertexShader, fragmentShader: XR_CAPW_FRAG.fragmentShader }) : null;
+const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => { const c = new THREE.Mesh(m.geometry, m === xrFunnel ? (xrCapMatF || xrCapMat.clone()) : m === gullet && xrCapMatW ? xrCapMatW : xrCapMat);
   if (m === xrFunnel) { c.material.uniforms = Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: m.userData.nsign || 1 } }, XRU); c.matrixAutoUpdate = false; }   // (the funnel: a child of the pit, its own normal sign)
   c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1; scene.add(c); return c; });
+/* sph18 batch 2 (slam): the throat's purse-string band gets the same cap, so where a section slices the ring its cut shows as a thick
+   band of flesh round her (it was cut clean away: the ring vanished from "The collar (section)"). 07d psMesh calls this when it builds
+   the band (after this chunk has run) */
+function xrCapAdd(m) { if (!xrCapMatF) return; const c = new THREE.Mesh(m.geometry, xrCapMatF); c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1;
+  c.position.copy(m.position); c.quaternion.copy(m.quaternion); scene.add(c); xrCaps.push(c); }
 /* the earth round a lens outside the gut: a dark backdrop of packed soil and roots (the sky's fog colour showed there, a blue void) */
 /* round 11: the live flashlight from ABOVE the ground cut a hole in it, and through the hole showed the sky dome's below-horizon haze (a flat
    purple disc). From up there the earth is drawn only inside the beam and below the horizon (uShaft 1): the hole looks down a shaft of packed
