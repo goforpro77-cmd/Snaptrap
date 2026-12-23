@@ -113,3 +113,35 @@ Gates:
 - Classic spewhead, this build vs v40.18 (74, 76.5, 77.6, 78): 0.000% on both models.
 
 Clip: `docs/img/r18d/clip_batch3_before_after.mp4` (75.7–78.45, 30 fps; v40.18 on the left, batch 3 on the right).
+
+# Batch 4 (on v40.21): she reads whole in "The surface closes"; stalk-through-stalk back down. Mix only
+- **A cone, not a line**: the stalks keep off a cone from the lens to her upper body, aimed at her neck + 5 cm. The cone's radius grows
+  from 6 cm at the lens to 34 cm at her, plus each stalk's radius.
+- **Pushed to one side**: v40.21 pushed each ring straight out from the line. Neighbouring rings could go to opposite sides, and the
+  stretch of tube between them then crossed the line. That was the fat stalk at 77.8–78.05 (S3). Now each stalk is pushed only to the
+  side its root is on, and the midpoints between rings are tested as well as the rings.
+- **A final pass**: `spwConeFinal` runs after the lens clearance, so nothing later in the frame can push a stalk back into the cone.
+- **The head as drawn**: after placing the head, rays from the lens to her head, neck, crown, chest and both shoulders are cast against
+  it. If one hits, the last rows are bent away and the head is placed again (up to 3 times, and only in this shot).
+- **S4 draws up into the roof** (`spwConeAway`) while its root is in the cone. It uses the same draw-up it already uses to clear S1's
+  lens, and is smooth in time and in the root's clearance.
+- **Stalk through stalk**: each stalk's stored path is now recorded after the lens clearance, as drawn, so later stalks avoid the real
+  path. The last two keep-off passes push off her body and off the other stalks.
+- **Sweep tool**: the stalk-vs-stalk test now skips the first 3 rows of each stalk (roots buried in the wall), as the other tests already
+  did.
+
+Sweep under big, detailed, 72.5–79, with the fixed tool (events / worst depth):
+| | head in her | stalk in her | stalk through stalk | stalk through tentacle | stream through her |
+|---|---|---|---|---|---|
+| v40.18 | 18 / 122 mm | 65 / 148 mm | 21 / 78 mm | 102 / 143 mm | 48 / 107 mm |
+| v40.21 | 12 / 124 mm | 38 / 141 mm | 42 / 109 mm | 38 / 102 mm | 49 / 116 mm |
+| batch 4 | 12 / 124 mm | 43 / 141 mm | 19 / 54 mm | 37 / 102 mm | 49 / 116 mm |
+
+Rays from the lens to her head, neck and both shoulders (film mode) at 77.7, 77.85 and 78.0 reach her with no stalk in front.
+
+Gates:
+- seek_test (mix): OK on detailed and on ps1.
+- Shader probe: 0 unlinked programs and 0 errors on mix (detailed and ps1) and on classic.
+- Classic spewhead vs v40.21 (74, 76.5, 77.6, 78): 0.000% on both models.
+
+Clip: `docs/img/r18d/clip_batch4_before_after.mp4` (76.6–78.45, 30 fps; v40.21 on the left, batch 4 on the right).

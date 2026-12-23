@@ -394,10 +394,20 @@ function spwFrame(S, i, t, py) {
    here), reaching down toward her head so its mouth hangs ~0.3 m off it; swaying like a pendulum, drawn up as it winds up, dropping as it
    spews. Where the clench brings the roof down onto her, and while S1 toys with her, it draws up into the roof (gq) */
 const _hgH = new V(), _hgT = new V();
+/* r18d batch 4: in "The surface closes" S4's root sits in the roof just by the lens, inside the cone to her head and shoulders, where the
+   keep-off can't move it (roots are fixed). So when its root is in that cone it draws up into the roof, the same way it clears S1's lens
+   (away4), and comes down again once it is clear. Smooth in the root's clearance and in time: no snap. Mix only (SPHD). */
+function spwConeAway(t) {
+  if (!SPHD || t < T_CLS0 - 0.3 || t > T_CLS1 + 0.3) return 0;
+  const env = sm(T_CLS0 - 0.3, T_CLS0, t) * (1 - sm(T_CLS1 - 0.25, T_CLS1 + 0.25, t)); if (env <= 0) return 0;
+  R.neck.getWorldPosition(_slH); _slH.y += 0.05; const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z, lx = _slH.x - cx, ly = _slH.y - cy, lz = _slH.z - cz, ll = lx * lx + ly * ly + lz * lz || 1;
+  const u = clamp(((_sR.x - cx) * lx + (_sR.y - cy) * ly + (_sR.z - cz) * lz) / ll, 0, 1), d = Math.hypot(_sR.x - cx - lx * u, _sR.y - cy - ly * u, _sR.z - cz - lz * u) - (0.06 + 0.28 * u);
+  return env * (1 - sm(0.05, 0.3, d));
+}
 function spwHang(S, i, t, n, pre, gsh, tw, g) {
   sprHerPt("head", _sE.copy(char.position).add(new V(0, 2, 0)), _hgT);
   const away4 = sm(T_SPRAY + 1.0, T_SPRAY + 1.35, t) * (1 - sm(T_SPRAY + 4.0, T_SPRAY + 4.5, t));   // (after its fake-out it draws up into the roof, out of S1's close lens, and comes down again for its own gush)
-  const D = _sR.distanceTo(_hgT), gq = sm(0.42, 0.58, D) * (1 - away4);
+  const D = _sR.distanceTo(_hgT), gq = sm(0.42, 0.58, D) * (1 - Math.max(away4, spwConeAway(t)));
   const f = (clamp((D - 0.56) / Math.max(D, 1e-3), 0.06, 0.6) * (0.35 + 0.65 * g) - 0.05 * pre + 0.04 * gsh) * gq;
   const sw1 = 0.035 * Math.sin(t * 0.9 + 1.3) * tw, sw2 = 0.03 * Math.sin(t * 0.67 + 0.4) * tw;
   _hgH.copy(_sR).lerp(_hgT, f).addScaledVector(_sW, sw1).addScaledVector(_sF, sw2);
@@ -442,22 +452,47 @@ function spwRecoil(n, t) {
    shot the stalks keep off the lens-to-her-face line (to their radius + 9 cm). Its times are 14_camera's own. */
 const T_CLS0 = STO_PACE ? T_SUB - 0.27 : tsto(T_STILL, -0.9), T_CLS1 = STO_PACE ? T_SUB + 1.45 : tsto(T_STILL, -0.05);
 const _slH = new V();
+const SPW_CN = new Float64Array(8);   // (the sight cone this frame, as spwKeepOff set it: sl, lens xyz, lens-to-her xyz, its length^2)
+function spwConeFinal(n) {   // (r18d batch 4: the sight cone has the last word over the stalk's rows, after the lens clearance: a smoothed pass, then a strict one)
+  if (SPW_CN[0] <= 0) return; const C = SPW_PC, D = SPW_DSP;
+  for (let it = 0; it < 4; it++) { const strict = it === 3; let any = false; D.fill(0, 0, n * 3);
+    for (let j = 2; j < n; j++) { const o = j * 3; if (spwConeHit(C[o], C[o + 1], C[o + 2], SPW_PR[j] + 0.01)) { any = true; D[o] = _spwCP.x; D[o + 1] = _spwCP.y; D[o + 2] = _spwCP.z; }
+      if (j < n - 1 && spwConeHit((C[o] + C[o + 3]) / 2, (C[o + 1] + C[o + 4]) / 2, (C[o + 2] + C[o + 5]) / 2, SPW_PR[j] + 0.01)) { any = true; for (let ax = 0; ax < 3; ax++) { const v = _spwCP.getComponent(ax); D[o + ax] = Math.abs(v) > Math.abs(D[o + ax]) ? v : D[o + ax]; D[o + 3 + ax] = v; } } }
+    if (!any) return;
+    for (let j = 2; j < n; j++) { const o = j * 3; if (strict) { C[o] += D[o]; C[o + 1] += D[o + 1]; C[o + 2] += D[o + 2]; continue; }
+      const a = j > 2 ? 0.3 : 0, b = j < n - 1 ? 0.3 : 0; for (let ax = 0; ax < 3; ax++) C[o + ax] += 1.2 * (D[o + ax] * (1 - 0.5 * a - 0.5 * b) + 0.5 * a * D[o - 3 + ax] + 0.5 * b * (j < n - 1 ? D[o + 3 + ax] : 0)); } }
+}
+function spwConeHit(x, y, z, pad) {   // -> the push (into _spwCP) that takes this point out of the sight cone, or false
+  const [sl, cx, cy, cz, lx, ly, lz, ll] = SPW_CN; if (sl <= 0) return false;
+  const u0 = ((x - cx) * lx + (y - cy) * ly + (z - cz) * lz) / ll, u = clamp(u0, 0.04, 1), px = x - cx - lx * u, py = y - cy - ly * u, pz = z - cz - lz * u, dd = Math.hypot(px, py, pz), m = (pad + 0.06 + 0.28 * u) * sl;
+  if (u0 >= 1.05 || dd >= m) return false;
+  if (SPW_SD.lengthSq() < 0.5) { if (dd < 1e-5) return false; const f = (m - dd) / dd; _spwCP.set(px * f, py * f, pz * f); return true; }
+  const a = px * SPW_SD.x + py * SPW_SD.y + pz * SPW_SD.z, s = -a + Math.sqrt(Math.max(0, a * a - dd * dd + m * m)); _spwCP.copy(SPW_SD).multiplyScalar(s); return true;   // (all to one side: the stalk's own)
+}
+const SPW_SD = new V();   // (the side the stalk being placed is pushed to, off the cone: its root's side; unset = straight out)
+function spwConeSide(n) {   // (sets SPW_SD from the root row's offset from the cone's axis, made square to the axis)
+  SPW_SD.set(0, 0, 0); const [sl, cx, cy, cz, lx, ly, lz, ll] = SPW_CN; if (sl <= 0) return;
+  const x = SPW_PC[3], y = SPW_PC[4], z = SPW_PC[5], u = ((x - cx) * lx + (y - cy) * ly + (z - cz) * lz) / ll; SPW_SD.set(x - cx - lx * u, y - cy - ly * u, z - cz - lz * u);
+  if (SPW_SD.lengthSq() < 1e-6) SPW_SD.set(-lz, 0, lx); SPW_SD.normalize();
+}
+const _spwCP = new V(), _slA = new V(), _spwO = new V(), _spwRC = new THREE.Raycaster(), SPW_RAYS = [[0, 0], [0.16, -0.06], [-0.16, -0.06], [0, 0.1], [0, -0.12]];   // (offsets at her: head, shoulders, crown, chest)
 const SPW_PATH = [], SPW_DSP = new Float32Array((SPW_NC + SPW_LIP) * 3);
 function spwKeepOff(i, n, t, headR) {
   const C = SPW_PC, D = SPW_DSP, e = 0.008;
   const sl = t >= T_CLS0 - 0.02 && t < T_CLS1 ? 1 - sm(T_CLS1 - 0.25, T_CLS1, t) : 0;   // (the sight line: on from the cut, eased off before the next)
-  let cx = 0, cy = 0, cz = 0, lx = 0, ly = 0, lz = 0, ll = 1;
-  if (sl > 0) { R.head.getWorldPosition(_slH); cx = cam.position.x; cy = cam.position.y; cz = cam.position.z; lx = _slH.x - cx; ly = _slH.y - cy; lz = _slH.z - cz; ll = lx * lx + ly * ly + lz * lz || 1; }
-  for (let it = 0; it < 5; it++) { const bo = it >= 3;   // (the last two passes: off her only, so her body wins where a tentacle or the sight line pushes it back in)
+  let cx = 0, cy = 0, cz = 0, lx = 0, ly = 0, lz = 0, ll = 1; SPW_CN[0] = sl;
+  if (sl > 0) { R.neck.getWorldPosition(_slH); _slH.y += 0.05;   // (batch 4: a cone to her head and shoulders, not a line to her head)
+    cx = cam.position.x; cy = cam.position.y; cz = cam.position.z; lx = _slH.x - cx; ly = _slH.y - cy; lz = _slH.z - cz; ll = lx * lx + ly * ly + lz * lz || 1; }
+  if (sl > 0) { SPW_CN.set([sl, cx, cy, cz, lx, ly, lz, ll]); spwConeSide(n); }
+  for (let it = 0; it < 5; it++) { const bo = it >= 3;   // (the last two passes: off her and the other stalks only, so her body and the stalks win where a tentacle or the sight cone pushes back)
     D.fill(0, 0, n * 3);
     for (let j = 2; j < n; j++) { const o = j * 3, x = C[o], y = C[o + 1], z = C[o + 2]; let r = SPW_PR[j] + 0.012; if (j >= n - 5) r = Math.max(r, headR * (0.6 + 0.4 * (j - n + 6) / 5));
       const d = bodySD(x, y, z);
       if (d < r) { let gx = bodySD(x + e, y, z) - bodySD(x - e, y, z), gy = bodySD(x, y + e, z) - bodySD(x, y - e, z), gz = bodySD(x, y, z + e) - bodySD(x, y, z - e); const gl = Math.hypot(gx, gy, gz);
         if (gl > 1e-6) { const m = (r - d) / gl; D[o] += gx * m; D[o + 1] += gy * m; D[o + 2] += gz * m; } }
-      if (bo) continue;
-      if (sl > 0) { const u = clamp(((x - cx) * lx + (y - cy) * ly + (z - cz) * lz) / ll, 0.04, 1), px = x - cx - lx * u, py = y - cy - ly * u, pz = z - cz - lz * u, dd = Math.hypot(px, py, pz), m = (r + 0.09) * sl;
-        if (dd < m && dd > 1e-5) { const f = (m - dd) / dd; D[o] += px * f; D[o + 1] += py * f; D[o + 2] += pz * f; } }
-      if (tnGroup.visible) for (const T of tents) { if (!T.mesh.visible) continue;   // (r18d batch 3: off the tentacles too, as they are this frame: 12c runs in gutAnim, before this)
+      if (!bo && sl > 0 && spwConeHit(x, y, z, r)) { D[o] += _spwCP.x; D[o + 1] += _spwCP.y; D[o + 2] += _spwCP.z; }
+      if (!bo && sl > 0 && j < n - 1 && spwConeHit((x + C[o + 3]) / 2, (y + C[o + 4]) / 2, (z + C[o + 5]) / 2, r)) { D[o] += 0.5 * _spwCP.x; D[o + 1] += 0.5 * _spwCP.y; D[o + 2] += 0.5 * _spwCP.z; D[o + 3] += 0.5 * _spwCP.x; D[o + 4] += 0.5 * _spwCP.y; D[o + 5] += 0.5 * _spwCP.z; }
+      if (!bo && tnGroup.visible) for (const T of tents) { if (!T.mesh.visible) continue;   // (r18d batch 3: off the tentacles too, as they are this frame: 12c runs in gutAnim, before this)
         for (const RG of [T.rings, T.mesh2 && T.mesh2.visible ? T.rings2 : null]) { if (!RG) continue; const Q = RG.c, QR = RG.r;
           for (let w = 0; w < RG.n; w++) { const ow = w * 3, dx = x - Q[ow], dy = y - Q[ow + 1], dz = z - Q[ow + 2], m = r + QR[w] + 0.004; if (dx > m || dx < -m || dy > m || dy < -m || dz > m || dz < -m) continue;
             const dd = Math.hypot(dx, dy, dz); if (dd < m && dd > 1e-5) { const f = (m - dd) / dd; D[o] += dx * f; D[o + 1] += dy * f; D[o + 2] += dz * f; } } } }
@@ -466,19 +501,34 @@ function spwKeepOff(i, n, t, headR) {
           if (dd < m && dd > 1e-5) { const f = (m - dd) / dd; D[o] += dx * f; D[o + 1] += dy * f; D[o + 2] += dz * f; } } } }
     for (let j = 2; j < n; j++) { const o = j * 3, a = j > 2 ? 0.25 : 0, b = j < n - 1 ? 0.25 : 0, c = 1 - a - b;   // (smoothed along the path, so a push bends it)
       for (let ax = 0; ax < 3; ax++) C[o + ax] += 1.15 * (c * D[o + ax] + a * D[o - 3 + ax] + b * (j < n - 1 ? D[o + 3 + ax] : 0)); } }
+}
+function spwPathRec(i, n, t) {   // (this stalk's final path this frame, for the ones placed after it: after the lens clearance, as drawn)
   const Pi = SPW_PATH[i] || (SPW_PATH[i] = { c: new Float32Array((SPW_NC + SPW_LIP) * 3), r: new Float32Array(SPW_NC + SPW_LIP), n: 0, t: null });
-  Pi.c.set(C.subarray(0, n * 3)); Pi.r.set(SPW_PR.subarray(0, n)); Pi.n = n; Pi.t = t;
+  Pi.c.set(SPW_PC.subarray(0, n * 3)); Pi.r.set(SPW_PR.subarray(0, n)); Pi.n = n; Pi.t = t;
 }
 function spwFrameH(S, i, t, n, gi, gsh, open, g, part, gq) {
   const M = spwMeshes[i], st = SPW_ST[i], sp = SPW_H[i]; M.stalk.visible = M.throat.visible = false;
   const k = S.r0 * 0.6 * (0.3 + 0.7 * g) * gq / 0.043, c = sphC(S, t), o = (n - 1) * 3;
   if (!S.over) spwRecoil(n, t);
   spwKeepOff(i, n, t, (S.over ? 0.14 : 0.15) * k);
-  spwLensClear(n);
+  spwLensClear(n); spwConeFinal(n); spwPathRec(i, n, t);
   if (SPR_REC) SPR_REC[i] = { c: SPW_PC.slice(0, n * 3), r: SPW_PR.slice(0, n) };   // (tools: the clipping sweep reads each stalk's path this frame)
   _hT0.set(SPW_PC[o], SPW_PC[o + 1], SPW_PC[o + 2]); sprHerPt(part, _hT0, _hL0);
   sp.maxExt = clamp((_hT0.distanceTo(_hL0) - 0.3) / k - 0.19, 0.008, 0.22);   // (its mouth stays >= 0.3 m off her: a pour, not a kiss)
   SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k);
+  /* r18d batch 4: the head runs on past the path's end (sheath and everted mouth) along the head's own axis: where that is in the sight
+     cone (SPW_CN, "The surface closes"), bend the last rows off it and place the head again (twice at most; only in that shot) */
+  for (let it = 0; it < 3 && SPW_CN[0] > 0; it++) {   // (rays from the lens to her head and shoulders, against the head as drawn)
+    const [, cx, cy, cz, lx, ly, lz] = SPW_CN; sp.w.updateMatrixWorld(true); sp.w.traverse((m) => { if (m.isMesh) m.geometry.computeBoundingSphere(); }); _spwRC.far = Math.sqrt(SPW_CN[7]); let hit = false;
+    for (const [ox, oy] of SPW_RAYS) { _slA.set(lx, ly, lz); _spwCP.set(-lz, 0, lx).normalize(); _slA.addScaledVector(_spwCP, ox).y += oy; _spwRC.set(_spwO.set(cx, cy, cz), _slA.normalize());
+      if (_spwRC.intersectObject(sp.w, true).length) { hit = true; break; } }
+    if (!hit) break;
+    _spwO.copy(sp.Mw).add(_hT0.set(SPW_PC[o], SPW_PC[o + 1], SPW_PC[o + 2])).multiplyScalar(0.5);   // (the head's middle: push it off the axis, to clear its own size)
+    const u = clamp(((_spwO.x - cx) * lx + (_spwO.y - cy) * ly + (_spwO.z - cz) * lz) / SPW_CN[7], 0.04, 1); _slA.set(_spwO.x - cx - lx * u, _spwO.y - cy - ly * u, _spwO.z - cz - lz * u);
+    const dd = _slA.length() || 1e-3, need = (0.06 + 0.28 * u) + 0.16 * k + 0.03 - dd; if (need <= 0) _slA.multiplyScalar(0.04 / dd); else _slA.multiplyScalar(need / dd);
+    for (let j = Math.max(2, n - 12); j < n; j++) { const w = sm(0, 1, (j - n + 13) / 12), oj = j * 3; SPW_PC[oj] += _slA.x * w; SPW_PC[oj + 1] += _slA.y * w; SPW_PC[oj + 2] += _slA.z * w; }
+    spwPathRec(i, n, t); if (SPR_REC) SPR_REC[i] = { c: SPW_PC.slice(0, n * 3), r: SPW_PR.slice(0, n) };
+    SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k); }
   st.M.copy(sp.Mw); st.D.copy(sp.MD).normalize(); st.open = open; st.tg.copy(_sTg); st.on = true; st.gsh = gsh; st.gi = gi; st.ri = sp.ra * k; st.H.copy(_hT0); st.c = c; st.k = k;
 }
 function j0Bury(C, R0, N) { C[0] = R0.x - N.x * 0.05; C[1] = R0.y - N.y * 0.05; C[2] = R0.z - N.z * 0.05; return true; }   // (the root starts in the flesh: it grows out of it)
@@ -827,4 +877,4 @@ function sprReact(P, t) {
   return P;
 }
 try { const _pose1 = pose; pose = function (t) { return sprReact(_pose1(t), t); }; } catch (e) {}
-try { window.__spr = { m: spwMeshes, P: (t) => { const P = pose(t); return [t, P.ikL ? +P.ikL.w.toFixed(2) : -1, P.ikR ? +P.ikR.w.toFixed(2) : -1, +(P.fear||0).toFixed(2), P.stoW ? +P.stoW.crush.toFixed(2) : -1]; }, SPW, NZ, rec: (on) => { SPR_REC = on ? [] : null; return SPR_REC; }, recGet: () => SPR_REC, wallGap: (x, y, z) => { const a = [x, y, z]; return tnWallGap(a, 0, 0.5); }, wallGrid: () => tnWallGrid(), tents: () => (typeof tents !== "undefined" ? tents : []), SPR_HITS, SPR_SPIT, SPR_CUES, sprCoat, dbg: SPR_DBG, st: SPW_ST, T_SPRAY, H: SPW_H, sphC }; } catch (e) {}
+try { window.__spr = { cls: () => [T_CLS0, T_CLS1, T_SURF, typeof T_SUB !== "undefined" ? T_SUB : null], m: spwMeshes, P: (t) => { const P = pose(t); return [t, P.ikL ? +P.ikL.w.toFixed(2) : -1, P.ikR ? +P.ikR.w.toFixed(2) : -1, +(P.fear||0).toFixed(2), P.stoW ? +P.stoW.crush.toFixed(2) : -1]; }, SPW, NZ, rec: (on) => { SPR_REC = on ? [] : null; return SPR_REC; }, recGet: () => SPR_REC, wallGap: (x, y, z) => { const a = [x, y, z]; return tnWallGap(a, 0, 0.5); }, wallGrid: () => tnWallGrid(), tents: () => (typeof tents !== "undefined" ? tents : []), SPR_HITS, SPR_SPIT, SPR_CUES, sprCoat, dbg: SPR_DBG, st: SPW_ST, T_SPRAY, H: SPW_H, sphC }; } catch (e) {}
