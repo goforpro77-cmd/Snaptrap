@@ -97,7 +97,7 @@ if (BOLD_STO) {
     sh.fragmentShader = "varying vec3 vBsW;\n" + BS_HEAD + BS_NOISE + sh.fragmentShader.replace(BS_OUT, BS_ACID + BS_OUT);
   });
   pool.material.needsUpdate = true;
-  domes.material.color.set(0x3c4214); domes.material.emissive.set(0x060800); domes.material.opacity = 0.5;   // (its bubbles: murky, not pale lamps)
+  domes.material.color.set(SPW_AMBER ? 0x40301a : 0x3c4214); domes.material.emissive.set(SPW_AMBER ? 0x080400 : 0x060800); domes.material.opacity = 0.5;   // (its bubbles: murky, not pale lamps)
   // the chamber
   bsWrap(stomachMat, "bswall", (sh) => {
     if (!sh.fragmentShader.includes("#include <aomap_fragment>") || !sh.fragmentShader.includes("vFlW")) return;
@@ -150,9 +150,9 @@ function boldStoFrame(t, xr) {
   BS_S.rim.copy(away).multiplyScalar(-1).setY(0.7).normalize().transformDirection(cam.matrixWorldInverse); BSU.uBSrimV.value.copy(BS_S.rim);
   const lit = 1 - 0.7 * dark;
   BSU.uBSrimC.value.setRGB(0.3, 0.075, 0.06).multiplyScalar(lit * (1 - 0.6 * xk));
-  BSU.uBSacidC.value.setRGB(0.15, 0.13, 0.02).multiplyScalar((0.55 + 0.45 * lit) * (1 - 0.6 * xk));
+  BSU.uBSacidC.value.setRGB(0.15, SPW_AMBER ? 0.1 : 0.13, 0.02).multiplyScalar((0.55 + 0.45 * lit) * (1 - 0.6 * xk));
   gutLight2.intensity *= 1 - 0.55 * k;   // (round 16 b16s: the acid's yellow up-light, edge-on along the clenched folds, drew a fan of bright yellow blades round her (59.5-60.0): the folds' undersides keep uBSacidC's glow)
-  BSU.uBSglow.value.setRGB(0.44, 0.38, 0.05).multiplyScalar(0.75 + 0.25 * lit);
+  BSU.uBSglow.value.setRGB(0.44, SPW_AMBER ? 0.28 : 0.38, 0.05).multiplyScalar(0.75 + 0.25 * lit);
   BSU.uBShaze.value.set(0.6, 2.8, 0.8 * (1 - xk));
   BSU.uBStent.value.set(0.04 * lit, 0.018 * lit, 0.012 * lit, 0.9);
   // the mucus strands in the chamber: dim and dark, not pink wire

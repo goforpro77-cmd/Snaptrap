@@ -33,6 +33,7 @@ const GL_MODES = {
     grade: [1, 0.25, 0.1, 2.0], shadow: [0.0, 0.016, 0.004], dark: 0.65, lampStomach: 0 },
 };
 const GLM = GL_MODES[GUTLOOK] || GL_MODES.wet;
+if (SPW_AMBER) Object.assign(GLM, { acid: 0xd8962e, poolC: 0x7a5c18, poolE: 0x2e1e06 });   // (acid18c: the acid's up-light and pool bile amber, not lime; see 01_core SPW_AMBER)
 const GLU = { uGLk: { value: 0 }, uGLamb: { value: new THREE.Vector3(1, 1, 1) }, uGLp: { value: new THREE.Vector4(1, 0, 0, 1) }, uGLs: { value: new THREE.Vector4(0, 0, 0, 0) },
   uGLsss: { value: new THREE.Color(0) }, uGLglow: { value: new THREE.Color(0) }, uGLlampV: { value: new V() }, uGLlampC: { value: new THREE.Color(0) }, uGLlampR: { value: 3 },
   uGLlampD: { value: new V(0, 0, -1) }, uGLalb: { value: new THREE.Vector3(1, 1, 1) }, uGLcone: { value: new THREE.Vector4(0.35, 0.8, 1, 0) },
