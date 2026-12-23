@@ -80,3 +80,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.26 | Added shot "The everter (close)" 1.75 s (mix/everter); acid pool and coat redone in bile amber (no specks or lime); tentacle sap amber |
 | v40.27 | Perf pass 1 (pixel-identical): throat/gullet/stomach sims 9–27% faster; fps + quality readout in Run setup |
 | v40.28 | Acid on her reads as liquid (see-through film, soft edges, drops), everter proboscis ribbed/veined with papillae lip and reframed, steam glow blob off |
+| v40.29 | Gullet's last stretch clamps her while the cardia holds her (from above and "Chewed through (section)"), easing off before the locked bulbs shot |
