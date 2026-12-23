@@ -419,13 +419,16 @@ const SPS = { rise: 0.05, riseCar: 0.09, hold: 0.03, rel: 0.4, tau: 0.35, qa: 0.
    spsExitU(t): her hips' extra distance down its axis (sphAlign); spsExitSt(t): the stuck beat 0..1; spsHope(t): the haul back up */
 const EXIT_PAD = Math.max(0, EXIT_X - 3.0), T_HOPE = T_EXIT + EXIT_PAD;   // (sph18d: her haul and the next slam wait EXIT_PAD s, the ring's section on her waist; the locked bulbs shot up to T_EXIT as it was)
 const T_SLIDE = T_FALL - 2.0, EXIT_HOPE = 0.07, EXIT_DRAG = 0.11, EXIT_OUT = 0.68;
-const SPS_CAR_MK = SPH_SLAM ? CHEW_MK.slice(0, CHEW_N).concat([T_EXIT - 0.2, T_HOPE + 0.5, T_SLIDE]) : CHEW_MK;
+// (option (b), CSHOT_X > 0: the added pause clenches on, about every 0.55 s like the chew, without moving her: only the haul's slam (index
+//  CHEW_N + 1 + CSHOT_N) drags her on)
+const CSHOT_N = CSHOT_X > 0 ? Math.max(2, Math.round(CSHOT_X / 0.55)) : 0, CSHOT_MK = Array.from({ length: CSHOT_N }, (_, k) => T_EXIT - 0.2 + (k + 1) * CSHOT_X / CSHOT_N);
+const SPS_CAR_MK = SPH_SLAM ? CHEW_MK.slice(0, CHEW_N).concat([T_EXIT - 0.2, ...CSHOT_MK, T_HOPE + 0.5, T_SLIDE]) : CHEW_MK;
 const spsN = (r) => r === "thr" ? THR_N - 1 : SPS_CAR_MK.length - 1, spsMk = (r) => r === "thr" ? THR_MK : SPS_CAR_MK;
 const spsRelax = (r, t) => r === "car" && SPH_SLAM ? 1 - 0.55 * sm(T_SLIDE - 0.1, T_SLIDE + 1.5, t) : 1;
 const spsHope = (t) => SPH_SLAM ? sm(T_HOPE - 0.12, T_HOPE + 0.45, t) * (1 - sm(T_HOPE + 0.48, T_HOPE + 0.62, t)) : 0;
 const spsExitSt = (t) => SPH_SLAM ? sm(CHEW_MK[6] + 0.1, CHEW_MK[6] + 0.5, t) * (1 - sm(T_SLIDE + 0.2, T_SLIDE + 0.8, t)) : 0;
 function spsExitU(t) { if (!SPH_SLAM || t < T_EXIT - 0.15) return 0;
-  return -EXIT_HOPE * sm(T_HOPE - 0.12, T_HOPE + 0.45, t) + (EXIT_HOPE + EXIT_DRAG) * spsAdv(SPS_CAR_MK, CHEW_N + 1, t, false); }
+  return -EXIT_HOPE * sm(T_HOPE - 0.12, T_HOPE + 0.45, t) + (EXIT_HOPE + EXIT_DRAG) * spsAdv(SPS_CAR_MK, CHEW_N + 1 + CSHOT_N, t, false); }
 /* the slide (T_SLIDE .. T_FALL): the drop's own geometry (the stomach branch below), slowed to 2 s and held by the ring: from how she hangs
    at T_SLIDE (slideStart, worked out once) her hips sink EXIT_SINK m straight down while her body lies from her hips up through the ring's
    lip (CAR_PIV up the tube), turning upright as she comes out, in three little catches; at T_FALL she hangs under it, her head at the lip,

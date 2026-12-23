@@ -194,7 +194,7 @@ function stoNeckMouth() {
    a level slab that the locked lens from below saw face on, the ring edge on beside it. Here (rows 1 .. iC-1, nothing at the ring's row or
    the dome's) the underside sags into a round lip (STO_NK.sag, the more the nearer the ring's bottom), and the whole neck takes STO_NK.n
    shallow pleats running into the ring (STO_NK.pl along its surface normal), so from inside the opening reads as a puckered mouth */
-const STO_NK = { t: null, mouth: false, gn: 9, ga: 0.04, gs: 1.8, kd: 1, k0: 0.48, k1: 0.42, wr: 1, wt: 0.05, e0: 0.08, e1: 0.5, wk: 110, nm: 3, rM: 0.27, drop: 0.14, fwd: 0.06, kA: 0.45, kB: 0.4, kC: 0.12, kD: 0.35, sag: 0.15, sp: 1.4, pl: 0.025, n: 11, pw: 0.9 }, STO_NK_P = new Float32Array(stoWall.colsF * 3);
+const STO_NK = { t: null, mouth: false, gn: 9, ga: 0.04, gs: 1.8, kd: 1, k0: 0.48, k1: 0.42, wr: 1, wf: 0.15, wt: 0.05, e0: 0.08, e1: 0.5, wk: 110, nm: 3, rM: 0.27, drop: 0.14, fwd: 0.06, kA: 0.45, kB: 0.4, kC: 0.12, kD: 0.35, sag: 0.15, sp: 1.4, pl: 0.025, n: 11, pw: 0.9 }, STO_NK_P = new Float32Array(stoWall.colsF * 3);
 function stoNeckShape() {
   const W = stoWall, WS = W.WS, cols = W.colsF, per = cols - 1, iC = stoF.iC, RL = stoF.RL; if (!(STO_NK.sag > 0 || STO_NK.pl > 0)) return;
   const tt = STO_NK.t, gone = tt === null ? 0 : sm(T_FALL - 0.35, T_FALL - 0.05, tt), sag = STO_NK.sag * (1 - gone) * (SPH_SLAM && tt !== null ? 1 - (1 - PS_PO.sag) * sm(T_SPHINCTER - 0.8, T_SPHINCTER - 0.2, tt) : 1);   // (round 7, slam: the cardia pouts instead; the lip's sag under it ballooned at the lens, 49.8-50.6)   // (the lip lifts out of her way as she drops through it, and stays up: the tentacles work that neck later)
@@ -219,14 +219,15 @@ function stoNeckShape() {
    straight cut (docs/r18_cardia.md). Every neck vertex behind the ring's plane, over the tube, has its height off the tube's wall
    remapped e -> e sm(e0, e1, e) (STO_NK.wt of wall between): near the tube it lies on it, past e1 (the chamber's own wall turning away)
    it is left alone; so the neck is draped over the tube and rolls over at the ring, and swells round her only by her and the wall */
-const STO_NK_G = { x: new Float32Array(160), r: new Float32Array(160), c: new Float32Array(480), t: new Float32Array(480) };
+const STO_NK_G = { x: new Float32Array(160), r: new Float32Array(160), c: new Float32Array(480), t: new Float32Array(480), o: null };   // (o: each sampled ring's wall offsets from its centre)
 function stoNeckWrap() {
   const tt = STO_NK.t; if (!SPH_SLAM || !(STO_NK.wr > 0) || tt === null) return;
   const w = STO_NK.wr * sm(T_SPHINCTER - 0.8, T_SPHINCTER - 0.2, tt) * (1 - sm(T_FALL + 0.3, T_FALL + 1.0, tt)); if (w <= 0) return;
   const W = stoWall, WS = W.WS, cols = W.colsF, per = cols - 1, iC = stoF.iC, RL = stoF.RL, tE = stoF.tE, G = gulWall, GS = G.WS, gr = G.rowsF, gc = G.colsF, GC = gulF.C, GT = gulF.T, K = Math.min(STO_NK.wk, gr - 1), A = STO_NK_G;
   let rx = 0, ry = 0, rz = 0; for (let j = 0; j < per; j++) { rx += RL[j * 3]; ry += RL[j * 3 + 1]; rz += RL[j * 3 + 2]; } rx = STO.x + rx / per; ry = STO.y + ry / per; rz = STO.z + rz / per;
   for (let k = 0; k <= K; k++) { const i = gr - 1 - k, o = i * 3; let cx = 0, cy = 0, cz = 0; for (let j = 0; j < gc - 1; j++) { const q = (i * gc + j) * 3; cx += GS[q]; cy += GS[q + 1]; cz += GS[q + 2]; } cx /= gc - 1; cy /= gc - 1; cz /= gc - 1;
-    let r = 0; for (let j = 0; j < gc - 1; j++) { const q = (i * gc + j) * 3; r += hyp3(GS[q] - cx, GS[q + 1] - cy, GS[q + 2] - cz); } A.r[k] = r / (gc - 1);
+    if (!A.o) A.o = new Float32Array(160 * (gc - 1) * 3);
+    let r = 0; for (let j = 0; j < gc - 1; j++) { const q = (i * gc + j) * 3, u = (k * (gc - 1) + j) * 3; A.o[u] = GS[q] - cx; A.o[u + 1] = GS[q + 1] - cy; A.o[u + 2] = GS[q + 2] - cz; r += hyp3(A.o[u], A.o[u + 1], A.o[u + 2]); } A.r[k] = r / (gc - 1);
     A.c[k * 3] = cx; A.c[k * 3 + 1] = cy; A.c[k * 3 + 2] = cz; A.t[k * 3] = GT[o]; A.t[k * 3 + 1] = GT[o + 1]; A.t[k * 3 + 2] = GT[o + 2]; A.x[k] = (cx - rx) * tE.x + (cy - ry) * tE.y + (cz - rz) * tE.z; }
   const e0 = STO_NK.e0, e1 = STO_NK.e1;
   for (let i = 1; i < iC; i++) { const wi = w * (1 - sm(0.75, 1, i / iC));
@@ -234,8 +235,14 @@ function stoNeckWrap() {
       if (x >= A.x[0] || x <= A.x[K]) continue; let k = 0; while (k < K - 1 && A.x[k + 1] > x) k++; const f = (A.x[k] - x) / ((A.x[k] - A.x[k + 1]) || 1e-6);
       const cx = lerp(A.c[k * 3], A.c[k * 3 + 3], f), cy = lerp(A.c[k * 3 + 1], A.c[k * 3 + 4], f), cz = lerp(A.c[k * 3 + 2], A.c[k * 3 + 5], f), r = lerp(A.r[k], A.r[k + 1], f) + STO_NK.wt;
       let tx = lerp(A.t[k * 3], A.t[k * 3 + 3], f), ty = lerp(A.t[k * 3 + 1], A.t[k * 3 + 4], f), tz = lerp(A.t[k * 3 + 2], A.t[k * 3 + 5], f); const tl = hyp3(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
-      const vx = px - cx, vy = py - cy, vz = pz - cz, va = vx * tx + vy * ty + vz * tz, qx = vx - tx * va, qy = vy - ty * va, qz = vz - tz * va, d = hyp3(qx, qy, qz), e = d - r;
-      if (e <= 0 || d < 1e-6) continue; const e2 = lerp(e, e * sm(e0, e1, e), wi), g = (r + e2) / d;
+      const vx = px - cx, vy = py - cy, vz = pz - cz, va = vx * tx + vy * ty + vz * tz, qx = vx - tx * va, qy = vy - ty * va, qz = vz - tz * va, d = hyp3(qx, qy, qz);
+      // (the tube's own extent toward this vertex (its section's support along q), not its mean radius: she flares it unevenly, and
+      //  draped at the mean the neck let the tube's flared side through it, a flap at 49.97 / 50.6)
+      let rs = 0; if (d > 1e-6) { const ux = qx / d, uy = qy / d, uz = qz / d, n = gc - 1, b0 = k * n * 3, b1 = b0 + n * 3; let s0 = 0, s1 = 0;
+        for (let jj = 0; jj < n; jj++) { const u = jj * 3, p0 = A.o[b0 + u] * ux + A.o[b0 + u + 1] * uy + A.o[b0 + u + 2] * uz, p1 = A.o[b1 + u] * ux + A.o[b1 + u + 1] * uy + A.o[b1 + u + 2] * uz; if (p0 > s0) s0 = p0; if (p1 > s1) s1 = p1; }
+        rs = lerp(s0, s1, f); }
+      const rr = Math.max(r, rs + STO_NK.wt), e = d - rr;
+      if (d < 1e-6) continue; const e2 = e < 0 ? lerp(e, 0, wi) : lerp(e, e * sm(e0, e1, e), wi * sm(0, STO_NK.wf, A.x[0] - x) * sm(0, STO_NK.wf, x - A.x[K])), g = (rr + e2) / d;   // (inside the tube's flare: pushed out onto it)   // (faded in over wf from the tube's end and its far sample: a hard stop there folded the neck into a flap, 49.97 / 50.6)
       WS[o] = cx + tx * va + qx * g; WS[o + 1] = cy + ty * va + qy * g; WS[o + 2] = cz + tz * va + qz * g; }
     const o = (i * cols + per) * 3, q = (i * cols) * 3; WS[o] = WS[q]; WS[o + 1] = WS[q + 1]; WS[o + 2] = WS[q + 2]; }
 }

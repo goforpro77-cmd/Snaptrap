@@ -286,7 +286,7 @@ const PS_NA = LOOK.ps1 ? 72 : 160, PS_NR = LOOK.ps1 ? 19 : 31, PS_PLEAT = 14, PS
    run from the wall in onto her. d: how far the crest stands past the mouth (m), on its envelope and hit more on each clench; u0: the
    share of the profile that lies on her; sp: the crest's fullness; ng / ga: its gathers and their depth (share of d); ov: how far the
    crest rolls back out over the rim; ext: her band reaches this far under the lip (m); sag: the stomach neck's sag lip meanwhile (12a) */
-const PS_PO = { d: 0.13, hit: 0.3, u0: 0.3, hp: 1.15, sp: 0.75, ng: 9, ga: 0.22, ov: 0.22, ext: 0.2, sag: 0.25 };
+const PS_PO = { d: 0.08, hit: 0.3, u0: 0.3, hp: 1.15, sp: 0.75, ng: 9, ga: 0.22, ov: 0.22, ext: 0.2, sag: 0.25 };
 function psPout(t) { if (!SPH_SLAM) return 0; const e = spsEnv("car", t); return e > 0 ? PS_PO.d * e * (1 + PS_PO.hit * spsHit("car", t)) : 0; }
 const psSmax = (a, b) => 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + PS_SOFT * PS_SOFT));
 function psMesh(S, C) {

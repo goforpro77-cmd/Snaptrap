@@ -156,3 +156,62 @@ See `throat_23.4-25.8.png`.
 3. The clench is weak from the lens (D).
 4. Dark radial streaks below and right at 49.8: the chamber's rugae (C). I judge them acceptable.
 5. The pouted lip at its peak overlaps her hips by up to 49 mm (gap "deepest"), down from 69 mm before. It is hidden by her from the lens.
+
+## Round 7b: the flap pops, and two prepared options for the edge-on line
+
+### The pops at 49.97 and 50.57-50.77 (fixed)
+ID renders at 49.967 and 50.633 show two separate causes.
+
+1. **The gullet's tail through the neck** (most of it; the large sheet). `stoNeckWrap` laid the neck at the tube's *mean* radius + 5 cm.
+   Her legs flare the tube unevenly (R up to 0.37 on one side), so the flared side came through the neck as a sheet. Measured as gullet
+   pixels in the lens crop at 50.633: 1993.
+   - Fix: the wrap now uses the tube's own extent toward each neck vertex (the support of its section along that direction, interpolated
+     between sampled rings) plus 5 cm.
+   - Neck vertices that were inside the flare are pushed out onto it.
+   - The wrap fades in over 15 cm from the tube's end and from its last sample (`STO_NK.wf`). A hard stop there left a step.
+   - Gullet pixels at 50.633: 1993 -> 487. The rest is the ring's own sewn row, the purse-string's band.
+2. **The pouted lip's crest seen edge on** (the thin sheet left of her at 50.6). The pout is cut from 0.13 to 0.08 m (`PS_PO.d`), so the
+   crest no longer stands proud of the neck as a flap.
+
+Check: every frame 48.9-51.2 at 60 Hz (139 frames) was looked at, against v40.13 (`popcheck_48.9-51.2_60hz_frames.png`, `popcheck_48.9-51.2_60fps.mp4`;
+`cardia_44-56_30fps.mp4` above is from before this fix). No flaps or pops remain. The frame-to-frame change in
+the ring region matches v40.13 within 0.01 everywhere (the big step at 51.100 is the cut).
+
+The pale vertical band at 49.92-50.0, upper left of the ring, is in v40.13 too (the chamber's light). It is not new.
+
+### Option (a): the locked lens tilted (prepared, OFF)
+- Toggle: `localStorage "snaptrap-cardialens"` = the angle in degrees between the line of sight and the ring's axis (now 74).
+- The lens swings round the cardia's centre at the same distance, toward the chamber's end of the axis. The look target is unchanged.
+- Stills at 55, 45 and 38 deg (49.0 / 49.8 / 50.6): `docs/img/r18/cardia/optA_lens_tilt_55_45_38.png`.
+- **55 deg is the smallest tilt where the pucker reads.** The ring is a round mouth with the lip all round her hips, and the straight
+  edge is gone.
+- At 45 and 38 deg, by 50.6 her legs and boots come at the lens from below. That is closer to framing rule 1, so I don't recommend them.
+- Note: at any angle this is still the from-below lens (it is the QA-locked shot, so it was already allowed). Tilting it does not change
+  that.
+
+### Option (b): an added shot (prepared, OFF)
+- Toggle: `localStorage "snaptrap-cardiashot"` = seconds, 1.5 .. 2. Slam only.
+- **Timing:**
+  - `CSHOT_X` is added to `EXIT_X`, so the exit's pause after the bulbs is that much longer. Everything from T_EXIT on is that much later.
+    The film is longer; nothing is cut or sped up.
+  - The new shot "The lip on her waist (from the side)" runs T_EXIT + 0.15 .. + 0.15 + CSHOT_X, between "From below: the bulbs" and
+    "The ring on her waist (section)". Every other shot keeps its length.
+- **Clenches:**
+  - In the added time the cardia clenches on about every 0.55 s: `CSHOT_N` = 3 for 1.75 s (extra markers in `SPS_CAR_MK`).
+  - The clenches are pure clench and squeeze; they don't move her. Only the haul's slam drags her on, as before.
+  - Each one has a "clamp" sound.
+- **Lens (`CSHOT` in 14_camera; tries in `docs/img/r18/cardia/optB_lens_tries.png`):**
+  - Inside the chamber: there's no room. The wall-safe projection pushed the lens onto her hip (close-up, her hip filling the frame).
+  - Out in the earth with a slab cut, like the exit's sections: the slab slices the gullet, and its flat cap hides the ring.
+  - Out in the earth with a **window** cut: a tube of radius 0.5 m along the line of sight, from 0.45 m off the ring's centre out to the
+    lens. This opens the near wall and leaves the ring, the gullet and her whole. Kept settings: 2.2 m out, 35 deg off the cardia's axis on
+    the chamber side, 0.35 m above the ring's centre, framed 0.45 m toward the tube.
+  - Without the X-ray it falls back to the exit's tube shot.
+- **It does not pass the brief yet, and I don't think a chamber-side lens can.**
+  - The pouted lip is on the ring's chamber face, and from the chamber that face holds her hips and legs.
+  - Any three-quarter on it looks at her lower body from behind. On the other side (c9) it is her rear, outright. That is rejected.
+  - At a wide/medium size the lip is too small to read as a pucker.
+- **What would work:** a three-quarter from her torso's side (up the tube, her face and arms), with the ring clamped round her waist.
+  That needs the purse-string's gullet half to pout as well (today only the chamber half does). It is a design call for the parent.
+- 30 fps clip of the kept settings, for reference only: `docs/img/r18/cardia/optB_added_shot_30fps.mp4` (50.6-53.4, toggle on, 1.75 s).
+- Toggles off: pixel-identical to the build with these fixes (still_ab, 9 times, 0.000%).
