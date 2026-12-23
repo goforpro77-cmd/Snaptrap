@@ -84,3 +84,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.30 | Plays at real time down to 5 fps (no slow motion on weak machines); auto quality decides in ~1.5 s |
 | v40.31 | Her kick while hanging from the cardia soft-limited: boots no longer go into the gullet (53.0) or through the stomach wall (54.5) |
 | v40.32 | Gullet "Peristalsis" mode added as opt-in (Run setup → Gullet; in progress); default wrack unchanged |
+| v40.33 | Fix: v40.32 had switched off the gullet's flesh lag (wall shook ~3x in motion under the default); restored, motion matches v40.31 exactly |
