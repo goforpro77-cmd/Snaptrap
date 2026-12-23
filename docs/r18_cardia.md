@@ -308,3 +308,24 @@ The pale vertical band at 49.92-50.0, upper left of the ring, is in v40.13 too (
   - clip_check 45.5-57, both models: four failing steps, all on dev v40.25 too with the same numbers: her feet through the gullet at
     53.0-54.1 (-56 mm), through the stomach at 54.5 (-287 mm). Pre-existing, not from this change.
 - **Files.** `docs/img/r18/cardia/cardia_clamp_before_after_45.8-51.2_30fps.mp4`, `cardia_clamp_frames.jpg`.
+
+## Batch 5: her boots through the walls under the cardia (slam only)
+- **What clip_check flagged** (dev v40.29, 45.5-57): her boots through the gullet at 53.0-53.08 and 54.02-54.13 (to -74 mm at 1/60),
+  and on ps1 through the stomach at 54.5 (-287 mm).
+- **Cause: her kicks while she hangs from the ring.** Both ends of one swing, in spsLegs (10_pose):
+  - Forward: her thighs flexed up to -1.78 rad (53.03, 54.05) and the boots rose into the gullet's lip, the 16 cm of tube that hangs
+    below the ring. The soft wall lags a 2-4 frame kick.
+  - Back: the thighs swung back to -0.5 rad with the knees bent to 1.48 (54.45). With her body level this lifts the boots up behind
+    her, through the stomach's wall under the cardia. Ray parity confirms it: on ps1 the boot bones are outside the stomach mesh by
+    up to 22 cm at 54.4-54.5. The detailed model's boots come within 1 cm at the same frames.
+- **Fix: soft floors on the kick**, same shape as the legs' spread limits there (tanh, untouched inside the range).
+  - Hip flex: untouched above -1.52 rad, never past -1.58 (SPS_HIPF, SPS_HIPL). Over the whole hang.
+  - Knee bend: untouched below 1.0 rad, never past 1.08 (SPS_KNF, SPS_KNL), only from 54.1. The knees also pass 1.0 at 50.9 and
+    52.5, inside the locked shots, and the boots clear the walls there.
+- **Gates.**
+  - clip_check 45.5-57, both models: clean. Also ps1 at 1/60 over 45.5-55.2: clean.
+  - Slam vs v40.29 (still_ab, deterministic: the same build twice is 0.000%): 49.8 0.000% (locked); 51.2 0.4%; 53.0 7.4% and 54.45
+    5.4%, the fix itself. 53.9 5.9%: her legs and hips in the locked face shot (53.75-54.6), the shot where her boots went through
+    at 54.05 and 54.5, so it can't stay identical with those fixed. The lens and timing are unchanged.
+  - "new" and classic 0.000%; seek_test OK on both models; shader probe clean.
+- **Files.** `docs/img/r18/cardia/kick_before_after_52-56_30fps.mp4`, `kick_frames.jpg`.

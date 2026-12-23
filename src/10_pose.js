@@ -449,7 +449,17 @@ const LEG_SPL = 0.42, KNEE_SPL = 0.45;
 function spsLegs(P, t) { if (!SPH_SLAM || t < T_SPHINCTER - 0.5 || t > T_FALL + 0.4) return;
   const w = sm(T_SPHINCTER - 0.5, T_SPHINCTER, t) * (1 - sm(T_FALL, T_FALL + 0.4, t)), soft = (a, b, L) => { const m = 0.5 * (a + b), d = 0.5 * L * Math.tanh((a - b) / L); return [m + d, m - d]; };
   const [lh, rh] = soft(P.lHip, P.rHip, LEG_SPL), [lk, rk] = soft(P.lKnee, P.rKnee, KNEE_SPL);
-  P.lHip = lerp(P.lHip, lh, w); P.rHip = lerp(P.rHip, rh, w); P.lKnee = lerp(P.lKnee, lk, w); P.rKnee = lerp(P.rKnee, rk, w); }
+  P.lHip = lerp(P.lHip, lh, w); P.rHip = lerp(P.rHip, rh, w); P.lKnee = lerp(P.lKnee, lk, w); P.rKnee = lerp(P.rKnee, rk, w);
+  // (sph18 batch 5: hanging from the cardia her kicks swung her thighs up past -1.52 rad (to -1.78 at 53.03, 54.05) and her boots went up
+  //  into the gullet's lip, the 16 cm it hangs below the ring: through it by up to 74 mm for 2-4 frames, the soft wall lagging the kick.
+  //  A soft floor on the flexion: untouched above SPS_HIPF, never past SPS_HIPF - SPS_HIPL)
+  const hf = (h) => h >= SPS_HIPF ? h : SPS_HIPF - SPS_HIPL * Math.tanh((SPS_HIPF - h) / SPS_HIPL); P.lHip = lerp(P.lHip, hf(P.lHip), w); P.rHip = lerp(P.rHip, hf(P.rHip), w);
+  // (and on the back swing, from 54.1 (not earlier: the locked face shot 53.9 stays as it was): her thighs swung back with the knees bent past 1.3 rad
+  //  (1.48 at 54.45) lifted her boots up behind her through the stomach's wall under the cardia, by up to 29 cm on ps1 (54.35-54.5).
+  //  The same soft floor on the knee's bend, never past SPS_KNF + SPS_KNL)
+  const wk = w * sm(T_FALL - 2.6, T_FALL - 2.45, t), kf = (k) => k <= SPS_KNF ? k : SPS_KNF + SPS_KNL * Math.tanh((k - SPS_KNF) / SPS_KNL);
+  if (wk > 0) { P.lKnee = lerp(P.lKnee, kf(P.lKnee), wk); P.rKnee = lerp(P.rKnee, kf(P.rKnee), wk); } }
+const SPS_HIPF = -1.52, SPS_HIPL = 0.06, SPS_KNF = 1.0, SPS_KNL = 0.08;
 function spsSlide(P, t) { if (!SPH_SLAM || t <= T_SLIDE || t >= T_FALL) return;
   const F = slideStart(), sl = spsSlideAt(t);
   P.hip.set(F.hip.x, F.hip.y - EXIT_SINK * sl, F.hip.z);
