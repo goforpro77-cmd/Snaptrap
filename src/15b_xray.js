@@ -103,7 +103,11 @@ const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => {
 /* sph18 batch 2 (slam): the throat's purse-string band gets the same cap, so where a section slices the ring its cut shows as a thick
    band of flesh round her (it was cut clean away: the ring vanished from "The collar (section)"). 07d psMesh calls this when it builds
    the band (after this chunk has run) */
-function xrCapAdd(m) { if (!xrCapMatF) return; const c = new THREE.Mesh(m.geometry, xrCapMatF); c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1;
+/* fix18: the throat's purse-string band is a thin lip, not a wall: its cap is drawn on the band itself (no 4.5 cm push out along its normals) and
+   only 3 cm in from the cut. Pushed out and 9 cm deep, the cap of its underside stood below it in the gullet as a flat pale disc (21.8-24.8) */
+const xrCapMatB = FIX18 && xrCapMatF ? new THREE.ShaderMaterial({ uniforms: Object.assign({ uTh: { value: 0.004 }, uNs: { value: 1 } }, XRU), side: THREE.DoubleSide, fog: false,
+  vertexShader: xrCapMatF.vertexShader, fragmentShader: xrCapMatF.fragmentShader.replace("s < -0.09) discard;", "s < -0.03) discard;").replace("smoothstep(0.5 * uXW, 0.09, -s)", "smoothstep(0.5 * uXW, 0.03, -s)") }) : null;
+function xrCapAdd(m) { if (!xrCapMatF) return; const c = new THREE.Mesh(m.geometry, xrCapMatB || xrCapMatF); c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1;
   c.position.copy(m.position); c.quaternion.copy(m.quaternion); scene.add(c); xrCaps.push(c); }
 /* the earth round a lens outside the gut: a dark backdrop of packed soil and roots (the sky's fog colour showed there, a blue void) */
 /* round 11: the live flashlight from ABOVE the ground cut a hole in it, and through the hole showed the sky dome's below-horizon haze (a flat

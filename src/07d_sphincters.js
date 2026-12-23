@@ -434,7 +434,11 @@ function psUpdate(S, C, near, lensNear, open) {
     for (let q = 0; q < NR; q++) { const s = 1 - 2 * q / (NR - 1), as = Math.abs(s), sg = s >= 0 ? 1 : -1;
       let ph = PS_PLEAT * (az0 - 0.9 * tw * (1 - as) * sg); const w = Math.pow(Math.sin(Math.PI * Math.min(1, as * 1.1)), 2);
       let y = clamp((s > 0 ? y0 + (yT - y0) * s : y0 + (y0 - yB) * s) + (CW.dy + qY) * Math.pow(Math.max(0, 1 - s * s), 0.75), yB + 0.004, yT - 0.004);
-      const qy = Math.min(1, y >= y0 ? (y - y0) / hT : (y0 - y) / hB); let cb = Math.pow(1 - qy * qy, 1.5), rw = (q === 0 ? wYT : q === NR - 1 ? wYB : wR(y, q)) + COL_EMB;
+      if (FIX18 && s < 0 && S === SPHW.thr) { const wb = Math.max(CW.dy + qY, 0.012 - (y0 - yB)); if (wb < 0) y = Math.max(yB + 0.004, y0 + (y0 - yB) * s + wb * Math.min(Math.pow(1 - s * s, 0.75), 1 + s)); }
+      // (fix18: the throat's lower half has only the 5 cm down to the junction: a slam's dip pushed its last rows down onto yB, where they
+      //  stacked into a flat annulus 3-4 cm wide under the lip, seen from below as a flat disc (21.8-24.8). Its dip now eases off toward the
+      //  bottom edge, so the rows keep their order, and its rows run out to the wall evenly down that height (cb): the underside slopes into the wall)
+      const qy = Math.min(1, y >= y0 ? (y - y0) / hT : (y0 - y) / hB); let cb = FIX18 && s < 0 && S === SPHW.thr ? 1 - qy : Math.pow(1 - qy * qy, 1.5), rw = (q === 0 ? wYT : q === NR - 1 ? wYB : wR(y, q)) + COL_EMB;
       // (the pleats fade out toward the centre: as the opening shuts they flatten into a soft round pucker instead of converging to a
       //  starburst of spokes; round 17b)
       let R0 = rw - (rw - Math.min(inR, rw)) * cb, pf = sm(PS_PF0, PS_PF1, R0);
