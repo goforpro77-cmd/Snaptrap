@@ -98,6 +98,10 @@ const PERI_W = 0.32, PERI_BORN = 1.9, PERI_GONE = 2.6, PERI_VR = 0.33, PERI_VX =
 function periMs(t) { let a = 0, w = 0; for (let k = -6; k <= 6; k++) { const c = 7 - Math.abs(k); a += c * gwM(t + 0.05 * k); w += c; } return a / w; }   // (her travel over +-0.3 s: over +-1.5 s the wave lagged the duct's surge and sat on her knees for a second, 33.4-34.0)
 const periRel = (u) => PERI_VR * u * (1 + PERI_VX * Math.max(0, Math.abs(u) - 2) ** 2 / Math.max(1e-6, Math.abs(u) - 1.0));   // (u = t - tc: 0 at her hips; past +-2 s it speeds up, so it never lingers far off her)
 const periOn = (t) => sm(T_SQUEEZE - 1.2, T_SQUEEZE - 0.6, t) * (1 - chokeSt(t)) * (1 - sm(T_SPHINCTER - 0.6, T_SPHINCTER - 0.15, t));
+/* round 18 r6 hook for sph18 (07d, the cardia): seconds since the last wave's middle crossed her hips (PERI_TC[3], 44.60 s), pure in t; negative
+   before it. From then the wave drives her on into the cardia: her hips are crushed ~50% to ~+0.5, easing to ~30% by +1.2, and it is gone by
+   ~+1.4 (46.0 s: it fades out over T_SPHINCTER - 0.6 .. -0.15, periOn). null when the gullet is not "peri" (keep the cardia's own timing then) */
+function gulPeriCardiaT(t) { return GUL_PERI ? t - PERI_TC[3] : null; }
 function gulwPeri(t, O) {
   const on = periOn(t) * (1 - gulSlamW(t)); if (on <= 0) return; let ms = NaN;
   for (let k = 0; k < PERI_TC.length; k++) { const u = t - PERI_TC[k]; if (u < -12 || u > 12 || O.rings.length >= GULW_MAXR) continue; const r = periRel(u); if (r <= -PERI_BORN || r >= PERI_GONE) continue;

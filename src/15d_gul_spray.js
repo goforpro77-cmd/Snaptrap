@@ -29,12 +29,20 @@ const GSP_LIST = [[1.55, 0.44, 1.0, 0.45], [2.55, 0.75, 0.8, -0.3], [3.05, 0.375
 const GSP_PART = ["thighR", "shinR", "upperArmL", "hipsR", "thighL", "shinL", "upperArmL", "shinL", "shinR", "hipsR"];
 const GSP_PS1 = LOOK.ps1, GSP_SEG = GSP_PS1 ? 24 : 40, GSP_SIDES = GSP_PS1 ? 6 : 10, GSP_R = 0.0098, GSP_REACH = 0.62, GSP_DN = GSP_PS1 ? 70 : 130, GSP_PN = 36, GSP_RUNS = 3, GSP_RNP = 12, GSP_RNS = GSP_PS1 ? 4 : 6;
 const GSP = { built: false, list: [], ev: null, drops: null, petals: null, runs: [], dUsed: 0, pUsed: 0, rUsed: 0 };
+const GSP_PERI_LAG = 1.25;   // (round 18 r6, peri: the squirt follows the wave over the nozzle by this, not leads it)
+// (round 18 r6, peri: the same measure per squirt of gspEvents under peri: a part of her 0.2-0.45 m from the nozzle through it; never her head, chest or
+// pouch; #1 has nothing in reach: no squirt)
+const GSP_PART_PERI = ["upperArmR", "", "upperArmR", "upperArmL", "thighR", "upperArmR", "shinL", "upperArmR", "hipsR", "foreArmL", "shinR", "foreArmR", "hipsL"];
 function gspEvents() {   // the squirts: [nozzle, the time the ring's middle is over it]
   const ev = []; for (let n = 0; n < GSP_LIST.length; n++) { const m = GSP_LIST[n][0]; let q0 = 0, q1 = 0;
     for (let t = T_SQUEEZE; t < T_SPHINCTER; t += 0.02) { const q = gulSqueezeAt(t, m);
       if (q1 > 0.6 && q1 >= q0 && q1 > q && Math.abs(herM(t - 0.02) - m) < 1.1) { const pv = ev[ev.length - 1];
         if (pv && pv[0] === n && t - 0.02 - pv[2] < 0.7) { pv[2] = t - 0.02; pv[1] = 0.5 * (pv[3] + pv[2]); }   // (the squeeze's double crest under one pass: one squirt, at its middle)
         else ev.push([n, t - 0.02, t - 0.02, t - 0.02]); } q0 = q1; q1 = q; } }
+  if (GUL_PERI) {   // (round 18 r6, peri: into the relaxed wall just behind the wave, once it has passed: the stream runs c+0.20 .. c+1.21; none into the slam's or the choke's clamp)
+    for (const e of ev) e[1] += GSP_PERI_LAG;
+    for (const e of ev) if (e[0] === 3 && e[1] > T_VALVE && e[1] < T_DUCT) e[1] = Math.max(e[1], T_VALVE + 1.9);   // (the one "The nozzle (it spits)" watches: held a little longer, so its stream fills the shot, 31.25-32.26)
+    return ev.filter((e) => { let h = 0; for (let t = e[1] - 1.1; t <= e[1]; t += 0.05) h = Math.max(h, slamSt(t), chokeSt(t)); return h < 0.3; }); }
   return ev;
 }
 /* the acid's look (acid18's, 12dz): dark murky olive-brown, glossy; its gloss and diffuse kept olive-brown whatever colour the light is (the VHS
@@ -195,7 +203,7 @@ function gulSprayFrame(t) {
     N.tip.updateMatrixWorld(true); _gp0.set(0, 0.022, 0).applyMatrix4(N.tip.matrixWorld);
     if (gspCut(_gp0) > -0.01) continue;   // (its nozzle is cut away in this X-ray view: no jet out of nowhere)
     // where it lands on her
-    const part = GSP_PART[ei] || "chestR", hh = 0.3 + 0.4 * hash(ei, 31), ci = gspLand(part, hh, _gp0, _gp2, _gpHn); if (ci < 0) continue;
+    const part = GUL_PERI ? GSP_PART_PERI[ei] : GSP_PART[ei] || "chestR", hh = 0.3 + 0.4 * hash(ei, 31), ci = gspLand(part, hh, _gp0, _gp2, _gpHn); if (ci < 0) continue;
     const L = _gp0.distanceTo(_gp2), reach = 1 - sm(GSP_REACH * 0.7, GSP_REACH, L), sd = ei * 3.1 + 0.7, big = (0.8 + 0.4 * hash(ei, 32)) * reach;
     const ta = tc - 0.82;   // (when its front reaches her: hd ramps c-1.02 .. c-0.72)
     // the runs down her and the splashes (after it lands; the runs outlive the stream)

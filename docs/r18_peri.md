@@ -114,3 +114,11 @@ section following her, X-ray cut, brightened: W2 and W3 over her), key frames `d
 6. The choke and the slam now squash her ~39% too (their own hold, x10 the drape). The choke's release eases over 0.85 s, but the wall
    springs off at once, so for ~0.5 s her body is still smaller than the bore.
 7. Roundness under the peak: spread p90 91%. At the wave's waist the rows next to her (one side on her, one side shut) are uneven.
+
+## Addendum: the acid nozzles under peri, and the cardia hook
+
+- 15d under peri: each squirt follows the wave over its nozzle (`GSP_PERI_LAG` 1.25 s after the wave's middle passes it), into the relaxed wall just
+  behind the wave: the stream runs from 0.2 s to 1.2 s after. None runs into the slam's or the choke's clamp. 12 squirts. Where each lands was
+  measured again (`GSP_PART_PERI`: a part of her 0.2-0.45 m from the nozzle; never her head, chest or pouch). The one "The nozzle (it spits)"
+  watches (nozzle 3) is held to 32.30, so its stream fills the shot: out at 31.25, on her shin from ~31.5 to the cut at 32.10. Wrack's timing is unchanged.
+- 12a5 `gulPeriCardiaT(t)` for sph18 (07d): seconds since the last wave's middle crossed her hips (44.60 s), pure in t; null unless peri.
