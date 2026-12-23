@@ -15167,6 +15167,7 @@ function tnWind(T, limb, W, cinch) {
   ray(0, rE);                                                               // (the point the free span arrives at)
   for (let k = k0; k < n; k++) { const frac = k - kb, rk = T.rk[k], dth = T.rest0[k - 1] / (lr + rk + TN_GAP) * Math.min(1, frac);
     th += dth; h = clamp(h + hdir * 2.25 * rk * dth / (2 * Math.PI), 0.02, L); ray(k, rk); }
+  if (TN_STAGE) { tnSlide(T, SC, k0, n, d); tnLoosen(T, SC, k0, n); }
   // no steps in it: where one ray finds more of her than the next, the coil ramps up to it (never below what its own ray needs)
   for (let q = 1; q < m; q++) SC[q * 8 + 6] = Math.max(SC[q * 8 + 6], SC[q * 8 - 2] - 0.8 * SC[q * 8 + 7]);
   for (let q = m - 2; q >= 0; q--) SC[q * 8 + 6] = Math.max(SC[q * 8 + 6], SC[q * 8 + 14] - 0.8 * SC[q * 8 + 15]);
@@ -15176,6 +15177,43 @@ function tnWind(T, limb, W, cinch) {
     T.tg[o] = SC[c] + SC[c + 3] * rho; T.tg[o + 1] = SC[c + 1] + SC[c + 4] * rho; T.tg[o + 2] = SC[c + 2] + SC[c + 5] * rho; T.inw[o] = -SC[c + 3]; T.inw[o + 1] = -SC[c + 4]; T.inw[o + 2] = -SC[c + 5]; T.pin[k] = Math.min(1, k - kb); }
 }
 tnWind.s = new Float32Array(48 * 8);
+/* sph18 tentstage: a ring whose tube to the ring before it cuts her (or the wall) is drawn up toward that ring only as far as it must be (the
+   furthest point along the way where it and the tube's middle are clear), not all the way onto it: the whole fold shortened the next
+   tube to a chord that cut her too, and the fold ran on down the coil (a waist coil's rings thrown 70 cm onto one ring, 78.05 s) */
+function tnFoldPart(C, o, ok, wallOn, RR, j) {
+  const px = C[o - 3], py = C[o - 2], pz = C[o - 1], dx = C[o] - px, dy = C[o + 1] - py, dz = C[o + 2] - pz, need = Math.max(RR[j], RR[j - 1]);
+  const good = (u) => ok(px + dx * u, py + dy * u, pz + dz * u, wallOn, RR[j]) && ok(px + dx * u / 2, py + dy * u / 2, pz + dz * u / 2, wallOn, need);
+  let lo = 0, hi = 1; for (let it = 0; it < 7; it++) { const u = (lo + hi) / 2; if (good(u)) lo = u; else hi = u; }
+  if (lo <= 0) return false; C[o] = px + dx * lo; C[o + 1] = py + dy * lo; C[o + 2] = pz + dz * lo; return true;
+}
+/* sph18 tentstage (b): where her other leg (or whatever of her) closes on a coil, the coil loosens out round it, by degrees: its targets
+   were left up to 12 cm inside the other shin (the reach cap), and the drawn rings were shoved out of her the nearest way, which flipped
+   between her two legs frame to frame (40-76 cm a frame at 73-83 s). Out at up to TN_LUP m/s, back in (it cinches again) at TN_LDN. */
+const TN_LUP = 1.5, TN_LDN = 0.35, TN_LMAX = 0.15;
+/* and first the whole coil slides along the limb, off what has closed on it (her thigh when she balls up: the shin coil's rings sat 10-12 cm
+   in it, out of reach of loosening), the shorter way, by degrees (TN_SUP m/s off, TN_SDN back) */
+const TN_SUP = 1.0, TN_SDN = 0.3, TN_SMAX = 0.14;
+function tnSlide(T, SC, k0, n, d) {
+  const m = n - k0 + 1, cost = (sl) => { let w = 0;
+    for (let q = 1; q < m; q++) { const c = q * 8, mg = T.rk[k0 + q - 1] + TN_GAP * 0.5, rho = SC[c + 6];
+      w += Math.max(0, mg - bodySD(SC[c] + d.x * sl + SC[c + 3] * rho, SC[c + 1] + d.y * sl + SC[c + 4] * rho, SC[c + 2] + d.z * sl + SC[c + 5] * rho)); }
+    return w + 0.05 * Math.abs(sl); };   // (how deep the coil is in her, slid by sl; a little against sliding at all)
+  const prev = T.sld || 0, valid = !tnReset && tnDt > 0 && tnT - (T.sldT ?? -1e9) > 0 && tnT - T.sldT < 0.1;
+  let tgt = 0, best = cost(0);
+  if (best > 0.002) for (let q = 1; q <= TN_SMAX / 0.01 + 1e-6; q++) for (const sg of [1, -1]) { const sl = sg * q * 0.01, c = cost(sl) - (Math.sign(sl) === Math.sign(prev) ? 0.003 : 0); if (c < best - 1e-4) { best = c; tgt = sl; } }
+  let sl = tgt; if (valid) { const fast = Math.abs(tgt) > Math.abs(prev) || Math.sign(tgt) !== Math.sign(prev) ? TN_SUP : TN_SDN; sl = clamp(tgt, prev - fast * tnDt, prev + fast * tnDt); }
+  T.sld = sl; T.sldT = tnT;
+  if (sl) for (let q = 0; q < m; q++) { const c = q * 8; SC[c] += d.x * sl; SC[c + 1] += d.y * sl; SC[c + 2] += d.z * sl; }
+}
+function tnLoosen(T, SC, k0, n) {
+  if (!T.rh || T.rh.length < n) { T.rh = new Float32Array(n); T.rhT = new Float32Array(n).fill(-1e9); }
+  const RH = T.rh, RT = T.rhT, dt = tnDt;
+  for (let k = k0, q = 1; k < n; k++, q++) { const c = q * 8, mg = T.rk[k] + TN_GAP * 0.5; let rho = SC[c + 6];
+    if (bodySD(SC[c] + SC[c + 3] * rho, SC[c + 1] + SC[c + 4] * rho, SC[c + 2] + SC[c + 5] * rho) < mg) { let r2 = rho;   // (only out round what is close: up to TN_LMAX, else as it was)
+      for (let s = 0; s < TN_LMAX / 0.01; s++) { r2 += 0.01; if (bodySD(SC[c] + SC[c + 3] * r2, SC[c + 1] + SC[c + 4] * r2, SC[c + 2] + SC[c + 5] * r2) >= mg) { rho = r2; break; } } }
+    if (!tnReset && dt > 0 && tnT - RT[k] > 0 && tnT - RT[k] < 0.1) rho = clamp(rho, RH[k] - TN_LDN * dt, RH[k] + TN_LUP * dt);
+    RH[k] = rho; RT[k] = tnT; SC[c + 6] = rho; }
+}
 /* bold: how far out past `from` the ray must go to clear what else of her lies just beyond (a hand, the other shin), taken in by degrees:
    past `far` (what the coil may stand off her) it fades out. A capsule counts by how deep the ray runs inside it (a graze ~0, even one along its length) and how far inside the reach window it starts. bodyRayExit's all-or-nothing
    flipped a coil point 45-55 mm frame to frame as a ray grazed an edge: the coil chattered on her. */
@@ -15398,9 +15436,9 @@ function tnDraw(T, mesh, RG, k0, k1, suck0) {
     for (let j = 1; j < NR; j++) { const o = j * 3, wallOn = j >= r0; G2[j] = 1;
       if (!ok(C[o], C[o + 1], C[o + 2], wallOn, RR[j])) { TH[j] = 1;
         for (let it = 0; it < 3; it++) { tnPushHard(C, o, 0.003); if (!wallOn || !tnClampWall(C, o, 0.004)) break; }
-        if (!ok(C[o], C[o + 1], C[o + 2], wallOn, RR[j]) && (j - 1 >= r0 || !wallOn)) { C[o] = C[o - 3]; C[o + 1] = C[o - 2]; C[o + 2] = C[o - 1]; GP[j] = GP[j - 1]; continue; } }
+        if (!ok(C[o], C[o + 1], C[o + 2], wallOn, RR[j]) && (j - 1 >= r0 || !wallOn)) { if (!(TN_STAGE && tnFoldPart(C, o, ok, wallOn, RR, j))) { C[o] = C[o - 3]; C[o + 1] = C[o - 2]; C[o + 2] = C[o - 1]; } GP[j] = GP[j - 1]; continue; } }
       GP[j] = gap;
-      if (j - 1 >= r0) { if (!ok((C[o] + C[o - 3]) / 2, (C[o + 1] + C[o - 2]) / 2, (C[o + 2] + C[o - 1]) / 2, true, Math.max(RR[j], RR[j - 1]))) { C[o] = C[o - 3]; C[o + 1] = C[o - 2]; C[o + 2] = C[o - 1]; TH[j] = 1; GP[j] = GP[j - 1]; } else G2[j] = gap; }
+      if (j - 1 >= r0) { if (!ok((C[o] + C[o - 3]) / 2, (C[o + 1] + C[o - 2]) / 2, (C[o + 2] + C[o - 1]) / 2, true, Math.max(RR[j], RR[j - 1]))) { if (!(TN_STAGE && tnFoldPart(C, o, ok, true, RR, j))) { C[o] = C[o - 3]; C[o + 1] = C[o - 2]; C[o + 2] = C[o - 1]; } TH[j] = 1; GP[j] = GP[j - 1]; } else G2[j] = gap; }
     }
     for (let j = 0; j < NR; j++) for (let h = 0; h < 2; h++) {
       if (h && j === NR - 1) continue;
@@ -15649,7 +15687,10 @@ function tnGuard(RG, NR, root) {
   if (STOWAVE) for (let j = w0; j < NR; j++) stwClampIn(C, j * 3, RR[j] + 0.035);   // (v35: inside the rolling rings' fitted outline too, 12a4; then the tests below)
   for (let j = 1; j < NR; j++) { const o = j * 3, wallOn = j >= w0; if (okAt(o, wallOn)) continue;   // a centre with no room at all (her pressed to the wall)
     for (let it = 0; it < 3; it++) { tnPushHard(C, o, 0.003); if (!wallOn || !tnClampWall(C, o, 0.004 + TN_WM, true)) break; }
-    if (!okAt(o, wallOn)) { C[o] = C[o - 3]; C[o + 1] = C[o - 2]; C[o + 2] = C[o - 1]; } }       // folded onto the ring before it: short a segment there, not through anything
+    if (!okAt(o, wallOn)) { if (TN_STAGE) { const px = C[o - 3], py = C[o - 2], pz = C[o - 1], dx = C[o] - px, dy = C[o + 1] - py, dz = C[o + 2] - pz; let lo = 0, hi = 1;   // (sph18 tentstage: only as far toward it as it must)
+        for (let it = 0; it < 7; it++) { const u = (lo + hi) / 2; C[o] = px + dx * u; C[o + 1] = py + dy * u; C[o + 2] = pz + dz * u; if (okAt(o, wallOn)) lo = u; else hi = u; }
+        C[o] = px + dx * lo; C[o + 1] = py + dy * lo; C[o + 2] = pz + dz * lo; }
+      else { C[o] = C[o - 3]; C[o + 1] = C[o - 2]; C[o + 2] = C[o - 1]; } } }       // folded onto the ring before it: short a segment there, not through anything
   for (let j = 0; j < NR; j++) { const o = j * 3; let r = RR[j];
     const sd = bodySD(C[o], C[o + 1], C[o + 2]) - 0.0015; if (sd < r) r = sd;
     if (j >= w0) { const g = tnWallGap(C, o, r + 0.004 + TN_WM) - 0.002 - TN_WM; if (g < r) r = g; }

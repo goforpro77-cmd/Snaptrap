@@ -93,3 +93,24 @@ Gates: still_ab with tentstage off 0.000% at 57.5, 60.9, 66, 73.4, 76, 80, 84. s
 clip_check 57-85, both models: tentacles 1.5 mm worst on her, 9 mm on the wall, 0 bad steps (the same as dev); the ear -377 mm at 83.85 is dev's own.
 
 Clips (left dev, right batch 1, real speed): docs/r18_tentstage/b1_60_61.5.mp4, docs/r18_tentstage/b1_72.5_75.mp4.
+
+## Batch 2: (b) the coils, step 1 (behind `snaptrap-tentstage`, on v40.39)
+
+Cause, traced per stage: when she balls up in the crush, a shin coil's targets sit 10-12 cm inside her thigh (and the other shin). Every ring is
+then shoved out of her the nearest way, which flips between her body parts frame to frame. Where the push failed, the fold guards folded the
+ring onto the one before it, and that cascaded down the coil (a waist coil's rings all thrown 70 cm onto one ring at 78.05).
+
+What changed (src/12c_tentacles.js, all under TN_STAGE):
+- tnSlide: the whole coil slides along the limb to where the least of it is in her (up to 14 cm), at up to 1 m/s and back at 0.3 m/s.
+- tnLoosen: what is still in her loosens out round it (up to 15 cm), at up to 1.5 m/s and back at 0.35 m/s.
+- The fold guards (tnDraw's fold pass and tnGuard) draw a ring only as far toward the ring before it as they have to, not all the way onto it.
+
+Meter, 57-85 s (cm a frame), dev v40.39 → batch 2: wound p99 6.41 → 6.05, wound max 76.4 → 55.9; free unchanged (p99 3.63 → 3.60, max 48.8).
+By half-second: 72.5: 36 → 8, 73.0: 76 → 56, 73.5: 44 → 25, 74.0: 47 → 32, 82.0: 35 → 25; worse at 75.0 (20 → 26), 77.5 (14 → 26),
+82.5 (28 → 40). The share of wound ring moves over 3 cm went up a little (4.16% → 4.41%).
+Still over 15 cm: L1/L2 at 73.4 (the ring hits; the coil is still partly inside her thigh and the slide can't clear it in time),
+the waist coil at 74-77, and L2's tail against the wall at 81.7-82.6 (her pressed to the wall, no room; it flips between two places).
+
+Gates: still_ab with tentstage off on both sides 0.000% at 60.9, 73.4, 76, 78, 82. seek_test OK, both models. wrack_check the same as dev.
+clip_check 57-85, both models: tentacles 1.5 mm worst on her, 9 mm on the wall, 0 bad steps (the same as dev).
+Clips (left dev, right batch 2): docs/r18_tentstage/b2_72.5_75.mp4, docs/r18_tentstage/b2_76.5_78.5.mp4.
