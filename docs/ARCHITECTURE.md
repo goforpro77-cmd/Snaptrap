@@ -2391,6 +2391,18 @@ shots and extend stuff."
   -framerate 30 -i DIR/%05d.png); clip_check env `SNAPTRAP_LS`, and its gullet check lets off points within 0.6 m of STO (her knees hang
   1.1 m under the cardia as she slides out: inside the stomach, not out of the gullet). Sheets: docs/img/r18/sph_exit_{slam,new,v403}_directed_*.png;
   the 30 fps clip docs/img/r18/sph_exit.mp4 (48.5-56, slam, directed).
+- THE CARDIA FROM BELOW, round 7 (sph18, slam only; docs/r18_cardia.md). The ring sits 74 deg off the locked lens, so it is seen edge on.
+  The neck's lens side ran back over the gullet 0.2-0.3 m off it (dome row behind the ring's plane): a balloon lobe ending in a straight cut.
+  Its rows were dark (no rugae, stretch-darkened): the "black ragged mass". Now: 07d `psPout` pouts the rim's chamber half into a rolled,
+  gathered lip (PS_PO) keyed to spsEnv/spsHit "car"; 12a `stoNeckWrap` drapes the neck over the tube's end (e -> e sm(e0, e1, e) off the
+  tube); sag x0.25 and 9 gathers at the ring (STO_NK.gn/ga/gs); the neck lit as its gathers, not stretch-darkened (STO_NK.kd/k0/k1).
+  Round 7b: the flaps were the gullet's flared tail through the wrapped neck (now wrapped to the tube's own extent per direction, pushed
+  out of the flare, faded in at its ends: STO_NK.wf) and the lip's crest edge on (PS_PO.d 0.13 -> 0.08). Still there: a softened edge at
+  the ring (the lens), a weak clench from the lens. ON under slam (user's choice): the bulbs lens tilted to 45 deg off the
+  ring's axis (14 CLENS_DEF / clensTilt; localStorage "snaptrap-cardialens" deg or "off"), and an added 1.75 s shot after it (01 CSHOT_X,
+  folded into EXIT_X, so the film is that much longer; 10 CSHOT_MK clenches in the pause; 14 "The lip on her waist (from the side)": the
+  exit's section three-quarter from her torso's side, the rims drawn whole through the cut: 15b uXOff, bulbMat.userData.xrOff, x.whole;
+  localStorage "snaptrap-cardiashot" s or "off"). "new"/classic pixel-identical.
 Round 18 final (gul18): her head is never squashed below 0.8 in the ring fit (12a6 GSQ_KHEAD). The fit table bins that cover her head cluster (BP.cl 1, plus 0.12 m on each side, softened over one bin) get a floor of 0.8 instead of GSQ_KMIN 0.55, so she is crushed but never cartoon-flat in close shots. It is still one factor per height. Her joint jitter p95 went from 7.70 to 5.03 mm/frame, the squash peak is still 45%, and wave max went from 176 to 137. tools/lab/gut_lab.html is back at the dev head; lab18 owns it and the "Wrack" preset.
 
 Round 18 r2 (gul18 follow-up)
@@ -2476,3 +2488,32 @@ Full clip_check: detailed and ps1 are both clean except the known 55.2 false pos
 #### sph18g: insurance on tentacle B's wall clearance (slam only)
 
 tnGuard (12c) draws tentacle B's rings TN_WMB = 4 mm further inside the stomach wall under slam (TN_WM0 + 4 mm, for B's rings only). In ps1, B's ring went 4.2 mm through the wall for one step at 72.55 in the sph18e build. It cleared in sph18f only because the run's history changed. "new" and classic are unchanged, and so is every other tentacle. Full clip_check on both models: tentacles clean, B's closest approach 3.6 mm clear at 72.55.
+
+### Round 18c (acid18): the spewer heads in the film (12dy_spewheads.js, 12dz; "Spewer head" / page button "Spewers")
+- **Toggle** `snaptrap-spewhead` (01_core `SPW_HEAD`): `mix` (default) | `everter` | `sphincter` | `split` | `lamprey` | `classic`. Classic
+  builds none of it (`SPHD` null; every 12dz branch takes its v40.13 path; SPRAY_X stays 5.0): pixel-identical to v40.13 on both models.
+- **12dy** is the concept page's head code (tools/spewer_concepts/src.js: NOISE, FLESH_COLOR, ACID_COLOR, Surf, frames, profile, revolve,
+  Rope, HEADS) in one IIFE exporting `SPHD = { mk, frame, hide, U, MATS, acidMat, acidTube, mucusMat, ... }`. Materials are Phong patched
+  through `chainShader` (xrHook'd in 12dz), ps1 without the bump and darkened x0.55 (flat light lit the flesh candy pink).
+- **Driving a head** (12dz `sphC`): each spewer's gush schedule is mapped onto the head's cycle c (0-2 idle, 2-3.9 wind-up, 3.9-5.1 spew,
+  5.1-6 recover). Real gush: wind-up over its own 0.9-1.6 s (hashed per spewer and gush) to tg (c = 3.9: the lips part exactly where the
+  classic gush starts), spew for its flow, recover 0.9 s. Fake-out: c 2 -> 2.6 -> 2. Between: idle swing with its own period 3.2-5.6 s and
+  phase. The everter's lurches (2-4, their spacing and size) are hashed per spewer (`sp.jerks`). Pure in t.
+- **Placing it**: the stalk keeps 12dz's path (uncoil, weave, rear, lunge, peristalsis, the swallow-bulge) with no lip; the head is a group
+  at the tip, scaled k = the tip's girth / 0.043 (the concept's neck), unrotated (gravity still down). Under the heads the spewers hang
+  1.35x further off her and the everter's reach is capped so its mouth stays >= 0.3 m off her (`sp.maxExt`). Their facing comes from her
+  torso (`sprBodyFront`), not her head: her flinch on a hit flung them round 0.2 m in a frame.
+- **S4** (`over`, not classic): a short cord from the roof just above and in front of her head (`spwHang`: the roof is ~0.55-0.7 m over her
+  head here), its tip turned down onto her head; draws up into the roof while S1 toys with her (T_SPRAY+1.0 .. +4.5) and where the clench
+  brings the roof down onto her. Gushes: a fake-out in "It uncoils over her", its own in the added shot (head), one as the acid rises (back).
+- **Added shot** "It hangs over her (side)" (14 `sprOverLens`, T_SPRAY+5.5, 1.43 s): SPRAY_X is 6.5 under the heads (5.0 classic), so
+  everything from T_CLENCH on is 1.5 s later; no shot is shortened or replaced ("The second spewer (wide)" gains 0.14 s).
+- **The fluid** (12dz `spwGushH`): the concept's stream on a ballistic arc solved to land on her part in tf = 0.13-0.24 s; glugs, varicose
+  swells, necking into gobbets past ~1/3 of the way, whip, lobed twisting section; a thin ragged front (the gel-capsule blob is gone) with
+  drops flung ahead; sputters that fall short; the tail necks into beads. Droplets peel off where it breaks up, a crown of drops where it
+  hits her, flat spatter spreading on the pool under her. Material: 12dy's ACID_COLOR (amber edges, bile core, scum, gloss). Under the
+  heads the classic sprayers' arcs, runs, drops and splash cones (SPR_MAT, SPR_DRM) use the same material.
+- **Detail**: S1 (its close lens) and S4 full concept resolution; S2, S3 x0.55 columns; ps1 x0.42 and 7-column streams.
+- **Follow-up (lab18's audit), mix only:** `spwLensClear` (12dz) bends each stalk round the lens: a smooth minimum of 0.3 m plus
+  1.6x its radius from `cam.position` (set before sprayFrame, so pure in t in the directed lenses). `SPW_AMBER` (01_core) turns the
+  acid bile amber where it read lime: 12d1's acid up-light and pool, 12d2's pool glow, acid rim and bubbles, and 12d's spit-back gush.

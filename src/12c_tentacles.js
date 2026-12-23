@@ -43,8 +43,7 @@ const tnGroup = new THREE.Group(); tnGroup.visible = false; scene.add(tnGroup);
 const TN_SPEC = [
   { key: "A", n: 30, wn: 13, len: 1.9, r0: 0.06, hand: 1 }, { key: "B", n: 30, wn: 13, len: 1.9, r0: 0.06, hand: -1 },
   { key: "C", n: 26, wn: 0, len: 1.25, r0: 0.054, hand: 1 }, { key: "W", n: 38, wn: 21, len: 3.0, r0: 0.07, hand: 1 },
-  { key: "L1", n: 32, wn: 15, len: 2.15, r0: 0.055, hand: 1 }, { key: "L2", n: 32, wn: 15, len: 2.15, r0: 0.055, hand: -1 },
-];
+  { key: "L1", n: 32, wn: 15, len: 2.15, r0: 0.055, hand: 1 }, { key: "L2", n: 32, wn: 15, len: 2.15, r0: 0.055, hand: -1 },].map((s) => !STO_BIG ? s : { ...s, n: Math.round(s.n * 1.25), len: s.len * 1.25 });   // (big chamber, 01 STO_BIG: their roots ~0.5 m further from her: +25% length and points, the wrap (wn) as it was)
 function tnMesh(nPts) {
   const NR = (nPts - 1) * TN_SUB + 1, nv = NR * (TN_RAD + 1), g = new THREE.BufferGeometry(), idx = [];
   g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(nv * 2), 2));
@@ -77,7 +76,7 @@ const TN_SUCK = TN_PS1 ? 0 : tents.reduce((a, T) => a + T.n, 0);
 const tnSuckers = TN_SUCK ? new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 5), new THREE.MeshPhongMaterial({ color: 0xf0cfc2, specular: 0xa08080, shininess: 90, emissive: 0x1a0808 }), TN_SUCK) : null;
 if (tnSuckers) { tnSuckers.frustumCulled = false; tnGroup.add(tnSuckers); }
 const TN_SAP = 44, tnSapPos = new Float32Array(TN_SAP * 3).fill(PARK_Y), tnSapGeo = new THREE.BufferGeometry(); tnSapGeo.setAttribute("position", new THREE.BufferAttribute(tnSapPos, 3));
-const tnSap = new THREE.Points(tnSapGeo, new THREE.PointsMaterial({ color: 0xdfe676, size: 3, sizeAttenuation: false })); tnSap.frustumCulled = false; tnSap.visible = false; noOutline.add(tnSap);
+const tnSap = new THREE.Points(tnSapGeo, new THREE.PointsMaterial({ color: SPW_AMBER ? 0xc08a30 : 0xdfe676, size: 3, sizeAttenuation: false })); tnSap.frustumCulled = false; tnSap.visible = false; noOutline.add(tnSap);
 
 /* ---- the wall: where it is along a ray from the chamber's centre ---- */
 const TNW = new Float32Array((STO_W + 1) * (STO_H + 1)); let tnWallOK = false, tnT = 0;
@@ -85,7 +84,11 @@ const _tw = new V(), _tw2 = new V(), _tv = new V(), _tv2 = new V(), _tv3 = new V
 /* the wall as it is drawn: the stomach mesh's triangles this frame (STO-relative world space) with their unit normals into the chamber, and
    which triangles each grid cell has. A point's clearance is its distance to the nearest of the triangles round its bearing (3 x 3
    cells), signed by that triangle's side: a true distance, so it holds where the flesh bulges in round her and in the folds. */
-const TNP = { cell: null, n: 0, pl: null, v: null, idx: null, bs: null, st: null, frame: 1, flip: 0 };
+/* (lab18) wall vertices folded deep into the chamber (the cardia's lip, drawn in round her at the pounding, 75.95 on v40.23: its fold hung
+   0.26 m from the centre, rows away from the bearing of the tentacle beside it, so the quick test below said "clear"): listed each frame, and a
+   point that comes near one also tests the triangles round it */
+const TN_DEEP = 0.55, TN_DEEP_MAX = 256;
+const TNP = { nd: 0, deep: null, cell: null, n: 0, pl: null, v: null, idx: null, bs: null, st: null, frame: 1, flip: 0 };
 function tnWallPlanes() {
   const g = stomach.geometry, idx = g.index.array, a = g.attributes.position.array, sc = stomach.scale, nt = idx.length / 3, cols = STO_W + 1;
   if (!TNP.cell || TNP.n !== nt) {                                           // once: the triangles of each cell (row, col of its least corner; the seam column wraps)
@@ -93,8 +96,10 @@ function tnWallPlanes() {
     for (let f = 0; f < nt; f++) { let r = 1e9, c = 1e9; for (let k = 0; k < 3; k++) { const v = idx[f * 3 + k]; r = Math.min(r, Math.floor(v / cols)); c = Math.min(c, v % cols); }
       if (r >= STO_H || c >= STO_W) continue; const q = (r * STO_W + c) * 2; if (TNP.cell[q] < 0) TNP.cell[q] = f; else TNP.cell[q + 1] = f; }
   }
-  const WV = TNP.v;
-  for (let i = 0; i < a.length; i += 3) { WV[i] = a[i] * sc.x; WV[i + 1] = a[i + 1] * sc.y; WV[i + 2] = a[i + 2] * sc.z; }
+  const WV = TNP.v, dthr = TN_DEEP * Math.min(STO_R.x, STO_R.y, STO_R.z); TNP.nd = 0; if (!TNP.deep) TNP.deep = new Int32Array(TN_DEEP_MAX);
+  for (let i = 0; i < a.length; i += 3) { WV[i] = a[i] * sc.x; WV[i + 1] = a[i + 1] * sc.y; WV[i + 2] = a[i + 2] * sc.z;
+    if (TNP.nd < TN_DEEP_MAX && WV[i] * WV[i] + WV[i + 1] * WV[i + 1] + WV[i + 2] * WV[i + 2] < dthr * dthr) TNP.deep[TNP.nd++] = i / 3; }
+  tnDeepHash();
   TNP.frame++;                                                               // (each triangle's plane and bounding sphere are worked out when first asked for this frame)
   if (!TNP.flip) { let vote = 0; for (let f = 0; f < nt; f += 3) { tnTriPrep(f); if (TNP.pl[f * 4 + 3] < 1e8) vote += TNP.pl[f * 4 + 3] > 0 ? 1 : -1; }   // the winding is consistent: which way it faces is settled once, by a vote (the centre is inside)
     TNP.flip = vote < 0 ? -1 : 1; TNP.frame++; }
@@ -132,6 +137,35 @@ function tnTri(f) {                                                          // 
 }
 /* clearance of the point (STO-relative) from the drawn wall (negative: through it); the direction to move it to gain clearance into tnWN.
    `enough`: any answer at or above this is as good as another (a point well clear costs only the plane tests) */
+/* (perf) the deep vertices bucketed in 0.3 m cells (rebuilt each frame with the list), so a query visits the buckets round it, not all of them */
+const TDH = { head: new Int32Array(1024), next: new Int32Array(TN_DEEP_MAX), key: new Int32Array(TN_DEEP_MAX), cand: new Int32Array(TN_DEEP_MAX), seen: new Int32Array(STO_W * STO_H), stamp: 0 }, TDH_S = 0.3;
+const tdhKey = (ix, iy, iz) => ((ix + 64) & 127) * 16384 + ((iy + 64) & 127) * 128 + ((iz + 64) & 127), tdhSlot = (k) => (Math.imul(k, 0x9E3779B1) >>> 22) & 1023;
+function tnDeepHash() {
+  const WV = TNP.v, D = TNP.deep, H = TDH.head; H.fill(-1);
+  for (let k = 0; k < TNP.nd; k++) { const i = D[k] * 3, key = tdhKey(Math.floor(WV[i] / TDH_S), Math.floor(WV[i + 1] / TDH_S), Math.floor(WV[i + 2] / TDH_S)), sl = tdhSlot(key); TDH.key[k] = key; TDH.next[k] = H[sl]; H[sl] = k; }
+}
+function tnDeepGather(x, y, z, rad) {                                       // the deep vertices within rad of the point, in the list's own order
+  if (!TNP.nd) return 0;
+  const WV = TNP.v, D = TNP.deep, H = TDH.head, C = TDH.cand, r2 = rad * rad, n = Math.ceil(rad / TDH_S), cx = Math.floor(x / TDH_S), cy = Math.floor(y / TDH_S), cz = Math.floor(z / TDH_S); let m = 0;
+  for (let ix = cx - n; ix <= cx + n; ix++) for (let iy = cy - n; iy <= cy + n; iy++) for (let iz = cz - n; iz <= cz + n; iz++) { const key = tdhKey(ix, iy, iz);
+    for (let k = H[tdhSlot(key)]; k >= 0; k = TDH.next[k]) { if (TDH.key[k] !== key) continue; const i = D[k] * 3, dx = x - WV[i], dy = y - WV[i + 1], dz = z - WV[i + 2]; if (dx * dx + dy * dy + dz * dz <= r2) C[m++] = k; } }
+  if (m > 1) C.subarray(0, m).sort();
+  return m;
+}
+function tnDeepNear(x, y, z, reach) {                                       // a deep-folded wall vertex within reach (+10 cm for its triangles' size)
+  if (!TNP.nd) return false;
+  const WV = TNP.v, D = TNP.deep, H = TDH.head, rad = reach + 0.1, r2 = rad * rad, n = Math.ceil(rad / TDH_S), cx = Math.floor(x / TDH_S), cy = Math.floor(y / TDH_S), cz = Math.floor(z / TDH_S);
+  for (let ix = cx - n; ix <= cx + n; ix++) for (let iy = cy - n; iy <= cy + n; iy++) for (let iz = cz - n; iz <= cz + n; iz++) { const key = tdhKey(ix, iy, iz);
+    for (let k = H[tdhSlot(key)]; k >= 0; k = TDH.next[k]) { if (TDH.key[k] !== key) continue; const i = D[k] * 3, dx = x - WV[i], dy = y - WV[i + 1], dz = z - WV[i + 2]; if (dx * dx + dy * dy + dz * dz < r2) return true; } }
+  return false;
+}
+function tnDeepTris(x, y, z) {                                              // the triangles round each deep vertex within 0.3 m (each cell once)
+  const m = tnDeepGather(x, y, z, 0.3); if (!m) return;
+  const D = TNP.deep, CL = TNP.cell, cols = STO_W + 1, C = TDH.cand, SN = TDH.seen, st = ++TDH.stamp;
+  for (let j = 0; j < m; j++) { const v = D[C[j]], r0 = Math.floor(v / cols), c0 = v % cols;
+    for (let r = Math.max(0, r0 - 1); r <= Math.min(STO_H - 1, r0); r++) for (let c1 = c0 - 1; c1 <= c0; c1++) { const c = ((c1 % STO_W) + STO_W) % STO_W, cell = r * STO_W + c; if (SN[cell] === st) continue; SN[cell] = st;
+      const q = cell * 2; if (CL[q] >= 0) tnTri(CL[q]); if (CL[q + 1] >= 0) tnTri(CL[q + 1]); } }
+}
 function tnWallClear(x, y, z, enough, wide) {
   const sc = stomach.scale; let qx = x / sc.x, qy = y / sc.y, qz = z / sc.z; const l = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1e-9; qy /= l;
   let fu = Math.atan2(qz, -qx) / (2 * Math.PI); if (fu < 0) fu += 1;
@@ -139,9 +173,10 @@ function tnWallClear(x, y, z, enough, wide) {
   { // well short of the wall on its own ray and the rays round it: no need to look at triangles (the planes and triangles are for the last 10 cm)
     const rho = Math.sqrt(x * x + y * y + z * z), wr = rho / l; let kmin = 1e9;   // wr: world length of a unit-sphere radius along this ray
     for (let r = Math.max(0, iv - 1); r <= Math.min(STO_H, iv + 2); r++) for (let c = iu - 1; c <= iu + 2; c++) { const v = TNW[r * (STO_W + 1) + (c < 0 ? c + STO_W : c > STO_W ? c - STO_W : c)]; if (v < kmin) kmin = v; }
-    const quick = (kmin - l) * wr; if (quick > enough + 0.05) return quick; }
+    const quick = (kmin - l) * wr; if (quick > enough + 0.05 && !tnDeepNear(x, y, z, enough + 0.05)) return quick; }
   const sn = Math.max(0.15, Math.sqrt(1 - qy * qy)), pole = iv < 2 || iv > STO_H - 3;   // columns crowd toward the poles: as many more as cover the same ground; right round at a pole
   tnQ.x = x; tnQ.y = y; tnQ.z = z; tnQ.best = 1e9; tnQ.s = 1;
+  tnDeepTris(x, y, z);
   { const q = (iv * STO_W + iu) * 2; if (CL[q] >= 0) tnTri(CL[q]); if (CL[q + 1] >= 0) tnTri(CL[q + 1]); }   // the cell on its own bearing first: a good bound for the rest
   for (let RH = 1; RH <= 2; RH++) {                                        // the cells round it; one ring of cells farther only if nothing nearer than those reach was found
     const cw = pole ? STO_W >> 1 : Math.min(STO_W >> 1, Math.ceil(RH / sn)), cin = RH === 1 ? 0 : pole ? STO_W : Math.min(STO_W >> 1, Math.ceil(1 / sn));
@@ -160,7 +195,7 @@ function tnWallGrid() {
 /* distance from STO to the wall along the unit direction (dx, dy, dz); the wall point goes into out */
 function tnWallAt(dx, dy, dz, out, low) {
   const sc = stomach.scale;
-  if (!tnWallOK) { const c = sm(T_CLENCH, tsto(T_CLENCH, 1.4), tnT), kx = 1 - 0.2 * c, rho = 0.86 / Math.hypot(dx / (STO_R.x * kx), dy / (STO_R.y * (1 - 0.12 * c)), dz / (STO_R.z * kx)); out.set(STO.x + dx * rho, STO.y + dy * rho, STO.z + dz * rho); return rho; }
+  if (!tnWallOK) { const c = sm(T_CLENCH, tsto(T_CLENCH, 1.4), tnT), kx = 1 - STO_CX * c, rho = 0.86 / Math.hypot(dx / (STO_R.x * kx), dy / (STO_R.y * (1 - STO_CY * c)), dz / (STO_R.z * kx)); out.set(STO.x + dx * rho, STO.y + dy * rho, STO.z + dz * rho); return rho; }
   let qx = dx / sc.x, qy = dy / sc.y, qz = dz / sc.z; const l = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1e-9; qx /= l; qy /= l; qz /= l;
   let fv = Math.acos(qy < -1 ? -1 : qy > 1 ? 1 : qy) / Math.PI * STO_H, fu = Math.atan2(qz, -qx) / (2 * Math.PI); if (fu < 0) fu += 1; fu *= STO_W;
   const iv = Math.min(STO_H - 1, Math.floor(fv)), iu = Math.min(STO_W - 1, Math.floor(fu)), a = fv - iv, b = fu - iu, o = iv * (STO_W + 1) + iu;
@@ -747,7 +782,7 @@ function tentAnim(t) {
   const key = String(escapeAt) + branch, dt = tnLast === null ? 1 : t - tnLast, reset = tnLast === null || dt < 0 || dt > 0.25 || key !== tnKey;
   tnLast = t; tnKey = key; tnDt = reset ? 0 : dt; tnReset = reset;
   let steps = 0;
-  if (!reset) { tnAcc += dt; steps = Math.min(8, Math.floor(tnAcc / TN_H)); tnAcc -= steps * TN_H; if (tnAcc > TN_H) tnAcc = 0; } else tnAcc = 0;
+  if (!reset) { tnAcc += dt; steps = Math.min(24, Math.floor(tnAcc / TN_H)); tnAcc -= steps * TN_H; if (tnAcc > TN_H) tnAcc = 0; } else tnAcc = 0;
   let suck0 = 0; const live = tnLive; live.length = 0;
   for (const T of tents) {
     T.anchor0.copy(T.anchor); T.suck0 = suck0; suck0 += T.n;

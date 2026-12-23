@@ -279,6 +279,16 @@ const PS_SL = { gap: 0.004, mg: 0.0015, soft: 0.004, ar: 0.004, conc: 1.0, nit: 
    //  the column on her, as a good wrap has, the soft max of v40.7 stood the whole rim 10-30 mm off her; a row it leaves short is laid on her by the row's own soft max)   // (nit: the anti-notch pass once, not 4 times: four refilled every hollow the band had just gone into)
 const PS_NA = LOOK.ps1 ? 72 : 160, PS_NR = LOOK.ps1 ? 19 : 31, PS_PLEAT = 14, PS_BA = LOOK.ps1 ? 96 : 144, PS_BY = LOOK.ps1 ? 13 : 25,
   PS_GAP = SPH_SLAM ? PS_SL.gap : 0.03, PS_PEEL = 0.45, PS_PAZ = 0.6, PS_MG = SPH_SLAM ? PS_SL.mg : 0.006, PS_SOFT = SPH_SLAM ? PS_SL.soft : 0.008, PS_AY = 0.016, PS_AR = SPH_SLAM ? PS_SL.ar : 0.016, PS_TW = 0.22, PS_FIL = 3, PS_LET = 0.8, PS_SNUG = 0.6, PS_CONC = SPH_SLAM ? PS_SL.conc : 0.35, PS_CMAX = 0.5, PS_OPEN = 0.6, PS_CSN = LOOK.ps1 ? 8 : 14, PS_HV = 0.1, PS_DSM = 0.012, PS_BSL = 0.3, PS_WMAX = 1.35, PS_PF0 = 0.03, PS_PF1 = 0.24, PS_LENS = 0.2, PS_END = 0.85, PS_PEEL_S = 0.05, PS_QY = 0.018, PS_QR = 0.012;   // (sph18 slam: it shuts round her nearly at once; the quiver: the muscle mass shudders along the tube / in and out)
+/* r18 round 7 (slam only): the cardia POUTS. The gullet comes in sideways and the locked lens is under it, so the rim's flat face was seen
+   edge on: a straight vertical cut at her hips, the stomach's neck ballooning out on one side of it and fanned into it on the other (docs/r18_cardia.md).
+   While it has her, the rim's stomach half is everted past the mouth into the chamber as a thick ROLLED LIP: from where it holds her it runs
+   along her body a little way (rolled onto her), then rolls out and back to the wall; its pleats are cut deep into the lip's face so the folds
+   run from the wall in onto her. d: how far the crest stands past the mouth (m), on its envelope and hit more on each clench; u0: the
+   share of the profile that lies on her; sp: the crest's fullness; ng / ga: its gathers and their depth (share of d); ov: how far the
+   crest rolls back out over the rim; ext: her band reaches this far under the lip (m); sag: the stomach neck's sag lip meanwhile (12a) */
+const PS_TF = { k: 2.2, p: 0.6 };   // (batch 2: the throat lip's folds on a slam, 07d psUpdate gk)
+const PS_PO = { d: 0.08, hit: 0.3, u0: 0.3, hp: 1.15, sp: 0.75, ng: 9, ga: 0.22, ov: 0.22, ext: 0.2, sag: 0.25 };
+function psPout(t, k = "car") { if (!SPH_SLAM) return 0; const e = k === "thr" ? chewEnv("thr", t) : spsEnv("car", t); return e > 0 ? PS_PO.d * e * (1 + PS_PO.hit * spsHit(k, t)) : 0; }   // (batch 1: the throat's too, on the ring's own hold: its lip rolled up onto her, toward the funnel)
 const psSmax = (a, b) => 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + PS_SOFT * PS_SOFT));
 function psMesh(S, C) {
   const NB = PS_NA, NR = PS_NR, nv = (NB + 1) * NR, geo = new THREE.BufferGeometry(), idx = [];
@@ -287,6 +297,7 @@ function psMesh(S, C) {
   for (let a = 0; a < NB; a++) for (let k = 0; k < NR - 1; k++) { const q = a * NR + k, r = q + NR; idx.push(q, r, q + 1, q + 1, r, r + 1); }
   geo.setIndex(idx); geo.boundingSphere = new THREE.Sphere(new V(), 0.95);
   const mesh = new THREE.Mesh(geo, bulbMat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.position.copy(C.mesh.position); mesh.quaternion.copy(C.mesh.quaternion); scene.add(mesh);
+  if (S === SPHW.thr && typeof xrCapAdd === "function") xrCapAdd(mesh);   // (batch 2, slam: its section cap, 15b)
   C.ps = { mesh, map: Array.from({ length: NB + 1 }, (_, a) => S.cols(a / NB * 2 * Math.PI)), band: new Float32Array(PS_BY * PS_BA), by: new Float32Array(PS_BY), has: false, rows: Array.from({ length: PS_BY }, () => ({ H: null })), gap: new Float32Array(PS_BA + 1), grip: new Float32Array(PS_BA + 1),
     R: new Float32Array(NR), Y: new Float32Array(NR), W: new Float32Array(NR), A: new Float32Array(NR), RW: new Float32Array(NR), PH: new Float32Array(NR), lip: new Float32Array(NB + 1) };
   S.drawn = mesh; return C.ps;
@@ -299,6 +310,7 @@ function psLocalCaps(P, mesh) { const n = BP.n, la = P.la && P.la.length === n *
   const E = _psL.copy(mesh.matrixWorld).invert().elements;
   for (const [W, L] of [[BP.a, la], [BP.b, lb]]) for (let i = 0; i < n * 3; i += 3) { const x = W[i], y = W[i + 1], z = W[i + 2];
     L[i] = E[0] * x + E[4] * y + E[8] * z + E[12]; L[i + 1] = E[1] * x + E[5] * y + E[9] * z + E[13]; L[i + 2] = E[2] * x + E[6] * y + E[10] * z + E[14]; } }
+const PS_C10 = Array.from({ length: 10 }, (_, e) => Math.cos(e / 10 * 2 * Math.PI)), PS_S10 = Array.from({ length: 10 }, (_, e) => Math.sin(e / 10 * 2 * Math.PI));   // (perf: the disc outline's bearings, the same values)
 function psHull(S, P, j, y) {
   const la = P.la, lb = P.lb, pts = P.pts || (P.pts = []), DS = P.ds || (P.ds = []); let n = 0, nd = 0;
   const TS = P.tailSkip || (P.tailSkip = BP.part.map((nm) => /^tail[5-9]/.test(nm)));   // (her tail past its root is not gripped: the rim chased its whipping tip, 8-11 cm a frame, 47.70)
@@ -309,7 +321,7 @@ function psHull(S, P, j, y) {
       //  threw the hull out to it in one frame, her band jumping 7 cm, 47.72)
       const sl = sm(0, 0.5 * R, rr); cx *= sl; cz *= sl;
       if (nd * 3 >= DS.length) DS.push(0, 0, 0); DS[nd * 3] = cx; DS[nd * 3 + 1] = cz; DS[nd * 3 + 2] = rr; nd++;
-      for (let e = 0; e < 10; e++) { const an = e / 10 * 2 * Math.PI; if (n >= pts.length) pts.push([0, 0]); const pt = pts[n++]; pt[0] = cx + rr * Math.cos(an); pt[1] = cz + rr * Math.sin(an); } } }
+      for (let e = 0; e < 10; e++) { if (n >= pts.length) pts.push([0, 0]); const pt = pts[n++]; pt[0] = cx + rr * PS_C10[e]; pt[1] = cz + rr * PS_S10[e]; } } }
   if (n < 3) { P.rows[j].H = null; return false; }
   const P2 = pts.slice(0, n).sort((p, q) => p[0] - q[0] || p[1] - q[1]), cr = (O, A, Bq) => (A[0] - O[0]) * (Bq[1] - O[1]) - (A[1] - O[1]) * (Bq[0] - O[0]), lo = [], up = [];
   for (const p of P2) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
@@ -377,7 +389,12 @@ function psUpdate(S, C, near, lensNear, open) {
   const P = C.ps || psMesh(S, C), mesh = P.mesh, g = S.ring; P.last = [near, lensNear, open, Object.assign(P.last ? P.last[3] : {}, CW)];   // (for psRedo)
   mesh.position.copy(C.mesh.position); mesh.quaternion.copy(C.mesh.quaternion); C.mesh.visible = false; mesh.visible = g.visible; if (!g.visible) return;
   mesh.updateMatrixWorld(); const M = mesh.matrixWorld.elements, NA = C.NA, NB = PS_NA, NR = PS_NR, y0 = S.y0, yT = y0 + PS_HV + COL_FIL, yB = Math.max(y0 - PS_HV - COL_FIL, S === SPHW.thr ? THR_YJ - S.ring.position.y + 0.004 : -1e9), t = CW.t, k = CW.k, TW = 2 * Math.PI, lens = cam.position;
-  P.has = false; if (near) { psLocalCaps(P, mesh); for (let j = 0; j < PS_BY; j++) { const y = yB + (yT - yB) * j / (PS_BY - 1); P.by[j] = y; if (psHull(S, P, j, y)) P.has = true; } }
+  const po = S === SPHW.car ? psPout(t) : psPout(t, "thr"), hs = po > 0 ? (S === SPHW.thr ? 1 : M[4] * (STO.x - M[12]) + M[5] * (STO.y - M[13]) + M[6] * (STO.z - M[14]) > 0 ? 1 : -1) : 0;   // (the throat: +1, its local y up the funnel)   // (round 7: the pout; hs: which half of the profile faces the chamber)
+  const bB = yB - (hs < 0 ? PS_PO.ext : 0), bT = yT + (hs > 0 ? PS_PO.ext : 0);   // (her band reaches out under the pouted lip)
+  /* batch 2: the throat's lip on a slam: its gathers bunch into deep folds (gk x the gathers' height and roll) as the blow lands and ease
+     back with it, so each slam reads as the muscle bunching on her, not the whole lip jumping. The cardia as before (gk 1) */
+  const gk = po > 0 && S === SPHW.thr ? 1 + PS_TF.k * Math.pow(spsHit("thr", t), PS_TF.p) : 1;
+  P.has = false; if (near) { psLocalCaps(P, mesh); for (let j = 0; j < PS_BY; j++) { const y = bB + (bT - bB) * j / (PS_BY - 1); P.by[j] = y; if (psHull(S, P, j, y)) P.has = true; } }
   // the rim's centre at each band row: her hull's centroid there (weighted in by its area as she comes into the ring, at most PS_CMAX of the
   // wall's radius off the axis), smoothed across the rows; between rows it is interpolated
   const CX = P.ccx || (P.ccx = new Float32Array(PS_BY)), CZ = P.ccz || (P.ccz = new Float32Array(PS_BY)), TX = P.tcx || (P.tcx = new Float32Array(PS_BY)), TZ = P.tcz || (P.tcz = new Float32Array(PS_BY));
@@ -405,21 +422,33 @@ function psUpdate(S, C, near, lensNear, open) {
   if (lensNear) { const E = _psL.copy(mesh.matrixWorld).invert().elements, x = lens.x, y = lens.y, z = lens.z;
     LX = E[0] * x + E[4] * y + E[8] * z + E[12]; LY = E[1] * x + E[5] * y + E[9] * z + E[13]; LZ = E[2] * x + E[6] * y + E[10] * z + E[14];
     LW = 1 - sm(0.6, 0.85, Math.hypot(LX, LY - y0, LZ)); }
+  // (perf, lab18: the wall's radius at column c, height y, worked out once in this call: the rows' heights are the same on every bearing
+  //  and neighbouring bearings share columns. A slot holds the height it was asked at; any other height is worked out afresh: the same values)
+  const NS = NR + 3, nC = S.colN || (S.colN = S === SPHW.thr ? funWall.colsF : gulWall.colsF), CRY = S.cry || (S.cry = new Float64Array(nC * NS)), CRV = S.crv || (S.crv = new Float64Array(nC * NS)); CRY.fill(NaN);
+  const colRm = (c, y, sl) => { const o = c * NS + sl; if (CRY[o] === y) return CRV[o]; const v = S.colR(c, y); CRY[o] = y; CRV[o] = v; return v; };   // (slot: the row q, or NR / NR+1 / NR+2 for the rim's middle / top / bottom)
   for (let a = 0; a <= NB; a++) {
     const az0 = a / NB * TW, dx0 = Math.cos(az0), dz0 = Math.sin(az0); cAt(y0, _c); const cx = _c[0], cz = _c[1], cc2 = cx * cx + cz * cz, th = cc2 > 0 ? Math.atan2(cz + dz0 * 0.3, cx + dx0 * 0.3) : az0, Mc = cc2 > 0 ? S.cols(th) : P.map[a];   // (the wall column this bearing from the centre reaches)
     const ua = (((th / TW) % 1) + 1) % 1 * NA, c0 = Math.min(NA - 1, Math.floor(ua)), fc = ua - c0, inG = lerp(lerp(C.raw[c0], C.raw[c0 + 1], fc), 0.01, sm(0, 0.5, gripAt(az0))), hv = hvM;   // (one profile height round the ring: per column, a bearing changing column snapped rows in and out of the profile, 46.73)
-    const wR = (y) => { cAt(y, _c); return rayW(_c[0], _c[1], dx0, dz0, lerp(S.colR(Mc[0], y), S.colR(Mc[1], y), Mc[2])); }, rP = wR(y0), inR = lerp(inG, Math.max(inG, Math.min(PS_OPEN * rMean, 0.9 * rP)), rel), gat = clamp(1 - inR / (0.8 * rP), 0, 1), gp = gapAt(az0);
+    const wR = (y, sl) => { cAt(y, _c); return rayW(_c[0], _c[1], dx0, dz0, lerp(colRm(Mc[0], y, sl), colRm(Mc[1], y, sl), Mc[2])); }, rP = wR(y0, NR), wYT = wR(yT, NR + 1), wYB = wR(yB, NR + 2), inR = lerp(inG, Math.max(inG, Math.min(PS_OPEN * rMean, 0.9 * rP)), rel), gat = clamp(1 - inR / (0.8 * rP), 0, 1), gp = gapAt(az0);
     const hT = hv + COL_FIL, hB = Math.max(0.01, Math.min(hv + COL_FIL, y0 - yB));
     for (let q = 0; q < NR; q++) { const s = 1 - 2 * q / (NR - 1), as = Math.abs(s), sg = s >= 0 ? 1 : -1;
-      const ph = PS_PLEAT * (az0 - 0.9 * tw * (1 - as) * sg), w = Math.pow(Math.sin(Math.PI * Math.min(1, as * 1.1)), 2);
+      let ph = PS_PLEAT * (az0 - 0.9 * tw * (1 - as) * sg); const w = Math.pow(Math.sin(Math.PI * Math.min(1, as * 1.1)), 2);
       let y = clamp((s > 0 ? y0 + (yT - y0) * s : y0 + (y0 - yB) * s) + (CW.dy + qY) * Math.pow(Math.max(0, 1 - s * s), 0.75), yB + 0.004, yT - 0.004);
-      const qy = Math.min(1, y >= y0 ? (y - y0) / hT : (y0 - y) / hB), cb = Math.pow(1 - qy * qy, 1.5), rw = (q === 0 ? wR(yT) : q === NR - 1 ? wR(yB) : wR(y)) + COL_EMB;
+      const qy = Math.min(1, y >= y0 ? (y - y0) / hT : (y0 - y) / hB); let cb = Math.pow(1 - qy * qy, 1.5), rw = (q === 0 ? wYT : q === NR - 1 ? wYB : wR(y, q)) + COL_EMB;
       // (the pleats fade out toward the centre: as the opening shuts they flatten into a soft round pucker instead of converging to a
       //  starburst of spokes; round 17b)
-      const R0 = rw - (rw - Math.min(inR, rw)) * cb, pf = sm(PS_PF0, PS_PF1, R0);
+      let R0 = rw - (rw - Math.min(inR, rw)) * cb, pf = sm(PS_PF0, PS_PF1, R0);
+      if (po > 0 && sg === hs && as > 0) {   // (round 7: the chamber's half pouts: along her, rolled out past the mouth, back to the wall)
+        const yE = hs > 0 ? yT : yB, rE = (hs > 0 ? wYT : wYB) + COL_EMB, h = Math.pow(sm(PS_PO.u0, 1, as), PS_PO.hp), pg = PS_PO.ng * (az0 - 0.9 * tw * (1 - as) * sg), gq = Math.cos(pg), pw = po / PS_PO.d;
+        // (gathered: PS_PO.ng broad round gathers round the lip, not the rim's 14 pleats: seen edge on from below, its outline is a row of
+        //  round lobes, never a saw edge; they run from the crest in onto her, darker in their valleys; the crest rolls back out over the
+        //  rim (PS_PO.ov of the way out again) so its outline, not the rim's straight edge, is what the lens sees round her)
+        y = y0 + (yE - y0) * as + hs * po * Math.pow(Math.sin(Math.PI * as), PS_PO.sp) * (1 + PS_PO.ga * gk * gq * sm(0.1, 0.5, as)) + (CW.dy + qY) * Math.pow(Math.max(0, 1 - s * s), 0.75);
+        rw = rE; cb = 1 - h; R0 = rw - (rw - Math.min(inR, rw)) * cb + pw * PS_PO.ov * (rw - Math.min(inR, rw)) * Math.pow(Math.sin(Math.PI * sm(0.4, 1, as)), 1.5) * (1 + 0.5 * gk * gq); pf = 1;
+        ph = pg; cb = Math.max(cb, 0.35 * (1 - sm(0.85, 1, as))); }
       // (the wobble never carries a row across the lip into the other half: the upper half poking through the lower one in the pleat
       //  valleys read as a bright starburst from below, 25.17-25.20)
-      const dy0 = Math.abs(y - y0); y += psAmp * gat * PS_AY * Math.sin(ph) * w * sg * pf * dy0 / (dy0 + PS_AY); PFq[q] = pf; Y[q] = y; cAt(y, _c); CQ[q * 2] = _c[0]; CQ[q * 2 + 1] = _c[1]; W[q] = cb; RWk[q] = rw; PH[q] = ph; A[q] = az0 + tw * Math.pow(1 - as, 1.5);
+      const dy0 = Math.abs(y - y0); if (!(po > 0 && sg === hs)) y += psAmp * gat * PS_AY * Math.sin(ph) * w * sg * pf * dy0 / (dy0 + PS_AY); PFq[q] = pf; Y[q] = y; cAt(y, _c); CQ[q * 2] = _c[0]; CQ[q * 2 + 1] = _c[1]; W[q] = cb; RWk[q] = rw; PH[q] = ph; A[q] = az0 + tw * Math.pow(1 - as, 1.5);
       R[q] = q === 0 || q === NR - 1 ? rw : R0 - psAmp * gat * PS_AR * Math.cos(ph) * w * cb * pf - qR * cb * (1 - cb) * 4; }
     if (P.has) { let d = 0;                                                   // let the rim out onto her as one piece, then lay each row on her
       const BQ = P.bq || (P.bq = new Float32Array(PS_NR)); for (let q = 0; q < NR; q++) BQ[q] = psBandAt(P, A[q], Y[q]);   // (her band at each row, once)
@@ -492,7 +521,7 @@ function sphJunction() {
   fp.needsUpdate = true; fn.geometry.attributes.normal.needsUpdate = true;
 }
 sphCollar(SPHW.thr); sphCollar(SPHW.car);
-window.__sph = SPHW; SPHW.collarUpdate = sphCollarUpdate; SPHW.psRedo = SPH17 ? psRedo : null; SPHW.bulbUpdate = SPH_LOBES ? sphBulbUpdate : null; SPHW.sph17 = SPH17; SPHW.mode = SPH_MODE; SPHW.slam = SPH_SLAM; SPHW.psBand = (S, az, y) => psBandAt(S.collar.ps, az, y); SPHW.iris = GROSS.iris; SPHW.teeth = teethRings; SPHW.stoCols = STO_W + 1; window.__stoDbg = () => ({ OF: STO_OF, EY: STO_EY });                                                           // (tools/stomach_check.js: the collars)
+window.__sph = SPHW; SPHW.psPout = psPout; SPHW.psGrip = psGrip; SPHW.collarUpdate = sphCollarUpdate; SPHW.psRedo = SPH17 ? psRedo : null; SPHW.bulbUpdate = SPH_LOBES ? sphBulbUpdate : null; SPHW.sph17 = SPH17; SPHW.mode = SPH_MODE; SPHW.slam = SPH_SLAM; SPHW.psBand = (S, az, y) => psBandAt(S.collar.ps, az, y); SPHW.iris = GROSS.iris; SPHW.teeth = teethRings; SPHW.stoCols = STO_W + 1; window.__stoDbg = () => ({ OF: STO_OF, EY: STO_EY });                                                           // (tools/stomach_check.js: the collars)
 /* the funnel's tooth rings stay inside its wall: a root that stood out past the wall's rest shape on its own bearing and height is pressed
    flat against the inside of it (from under the ground their roots and the backs of the teeth that grow wrong showed through the tube) */
 { const W = funWall, B = W.base, np = W.rowsF, restR = (c, y) => { const b = c * np; let j = 0; while (j < np - 2 && B[(b + j + 1) * 3 + 1] < y) j++;

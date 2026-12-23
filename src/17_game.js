@@ -175,7 +175,7 @@ const CUES = [
   ...Array.from({ length: 24 }, (_, i) => [T_SLIP + 0.6 + i * 0.57 + 0.25 * hash(i, 401), "drip", 0.25 + 0.25 * hash(i, 402)]).filter((c) => c[0] < T_CARDIA && !(c[0] > T_CHOKE + 0.3 && c[0] < T_UNCHOKE)),
   [T_CARDIA - 0.2, "peristalsis", 0.55], ...[0, 1, 2, 3, 4].map((i) => [T_CARDIA + i * GUL_BEAT2 - 0.05, "clamp", 0.6 + 0.08 * i]), [T_CARDIA + 2.3, "gurgle"], [T_SPHINCTER - 0.2, "coil"],
   // the cardia chews her through: a bite on each of its pumps, a squelch as it regrips, her legs out into the stomach's air
-  ...Array.from({ length: CHEW_N }, (_, i) => [T_SPHINCTER - 0.05 + i * CHEW_P - 0.04, "clamp", Math.min(0.8, 0.45 + 0.04 * i)]), ...CHEW_STUCK.map((i) => [T_SPHINCTER - 0.05 + (i + 0.58) * CHEW_P - 0.03, "squelch", 0.4]), [T_SPHINCTER + 1.1, "scrabble", 0.5], [T_SPHINCTER + 0.3, "squelch", 0.6], [T_FALL, "pop"], [T_SPLASH, "splash"], [tsto(T_SPLASH, 0.6), "gurgle"],
+  ...Array.from({ length: CHEW_N }, (_, i) => [T_SPHINCTER - 0.05 + i * CHEW_P - 0.04, "clamp", Math.min(0.8, 0.45 + 0.04 * i)]), ...CHEW_STUCK.map((i) => [T_SPHINCTER - 0.05 + (i + 0.58) * CHEW_P - 0.03, "squelch", 0.4]), [T_SPHINCTER + 1.1, "scrabble", 0.5], ...CSHOT_MK.map((m) => [m - 0.04, "clamp", 0.7]),   // (option (b): the added pause's clenches) [T_SPHINCTER + 0.3, "squelch", 0.6], [T_FALL, "pop"], [T_SPLASH, "splash"], [tsto(T_SPLASH, 0.6), "gurgle"],
   [tsto(T_POUND, 0.1), "pound"], [tsto(T_POUND, 0.58), "pound"], [tsto(T_POUND, 1.06), "pound"], [tsto(T_POUND, 1.3), "gurgle"], [tsto(T_STAB, -0.4), "splash"], [T_STAB, "stab"], [tsto(T_STAB, 0.15), "roar"], [T_CLENCH, "clench"], [tsto(T_CLENCH, 1.2), "gurgle"], [T_RISE, "fizz"], [tsto(T_RISE, 0.3), "gurgle"], [tsto(T_RISE, 0.4), "splash"], [tsto(T_RISE, 0.8), "fizz"], [tsto(T_RISE, 1), "splash"], [tsto(T_STILL, -0.3), "splash"], [tsto(T_STILL, 0.2), "gurgle"], [tsto(T_STILL, 1), "fizz"],
   // the stomach fight: every hold the tentacles take, the cut, the coils tightening, each crushing wave, the surface closing over her
   [TNB.emerge + 0.1, "slither", 0.9], [TNB.emerge + 0.75, "slither", 0.7], [tsto(T_POUND, -0.1), "slither", 0.6], [TNB.grabR - 0.14, "lash"], [TNB.grabR, "wetslap", 0.6], [TNB.grabR + 0.22, "creak", 0.6], [TNB.grabR + 0.75, "creak", 0.45],
@@ -279,19 +279,29 @@ function placeCam(P) {
 }
 let manualClock = false;   // (tools/audio_render.js: frames are driven by __st.tick, not the display)
 function frame(now) { if (!manualClock) frameBody(now); requestAnimationFrame(frame); }
+/* the scene's step per drawn frame: real time, up to SCENE_DT_MAX (round 18 perf: was 0.05 s, so below 20 fps the film ran in slow motion).
+   Every simulation sub-steps its own clock (softbody 12 x 1/60, strands 12 x 1/60, tentacles 24 x 1/120, ropes 30 x 1/120, the lantern
+   48 x 1/240, her secondary 30 x 1/120, the walls' flesh ceil(dt*60)): 0.2 s is covered, and stays under the 0.25 s that each reads as a seek. */
+const SCENE_DT_MAX = 0.2;
 function frameBody(now, force) {
   // frame cap: 30 fps on low quality and while paused (nothing moves but the ambience)
   const capMs = (Q.level === "low" || (!playing && !dragging && !flyKeysDown())) ? 31 : 0;
   if (!force && capMs && now - Q.lastDrawn < capMs) return;
   if (Q.lastDrawn && playing && Q.pref === "auto" && Q.level !== "low" && !document.hidden) {        // auto: sample real frame times while playing
-    const ft = now - Q.lastDrawn; if (ft < 250) { Q.acc += ft; Q.n++; }
-    if (Q.n >= 90) { if (Q.acc / Q.n > 26 && now - Q.since > 3000) setQuality("auto", "low"); Q.acc = 0; Q.n = 0; }
+    const ft = now - Q.lastDrawn; if (ft < 1000) { Q.acc += ft; Q.n++; }   // (round 18: decided on 1.5 s of play, not 90 frames: that was 30 s at 3 fps; and a frame up to 1 s counts, a 3 fps machine's did not)
+    if (Q.acc >= 1500 && Q.n >= 6) { if (Q.acc / Q.n > 26 && now - Q.since > 1500) setQuality("auto", "low"); Q.acc = 0; Q.n = 0; }
   }
+  if (Q.lastDrawn && playing && !document.hidden) { const ft = now - Q.lastDrawn; if (ft > 0 && ft < 500) Q.fps = Q.fps > 0 ? Q.fps + (1000 / ft - Q.fps) * 0.05 : 1000 / ft; }   // (the Run setup panel's readout)
   Q.lastDrawn = now; Q.frameN++;
-  const dt = Math.min(0.05, (now - lastReal) / 1000); lastReal = now;
+  const rdt = Math.max(0, (now - lastReal) / 1000), dt = Math.min(0.05, rdt); lastReal = now;   // dt: the camera's and the sound's step (as ever)
   const real = now / 1000;
   if (playing) {
-    const sdt = dt * S.speed * slowAt(t);
+    let sdt = dt * S.speed * slowAt(t);   // (20 fps and up: as ever)
+    if (rdt > 0.05) {                     // slower: real time down to 5 fps (a slow machine drops frames, the film keeps its pace; it was held to 0.05 s, slow motion),
+      sdt = 0; let r = Math.min(SCENE_DT_MAX, rdt);   // the film's own slow motion and hit-stops integrated at 1/60 s through the frame, so a long frame does not step over them
+      while (r > 1e-9 && sdt < SCENE_DT_MAX) { const h = Math.min(r, 1 / 60); sdt += h * S.speed * slowAt(t + sdt); r -= h; }
+      sdt = Math.min(SCENE_DT_MAX, sdt);
+    }
     if (qteActive(t)) meter = Math.max(0, meter - DIFF[S.diff].drain * sdt);
     const t0 = t; t += sdt; if (t >= endT()) { t = endT(); playing = false; $("play").textContent = "Replay"; if (S.mode === "attract") { attractTimer = attractTimer || setTimeout(() => { attractTimer = null; const keys = Object.keys(STYLES); applyStyle(keys[Math.floor(Math.random() * keys.length)]); restart(); }, 2200); } }
     fireCues(t0, t);
@@ -519,6 +529,8 @@ $("b-gulsquash").onclick = () => { try { localStorage.setItem("snaptrap-gulsquas
 $("b-boldsto").textContent = "Stomach look: " + (BOLD_STO ? "bold" : "classic");
 $("b-sprayers").textContent = "Sprayers: " + (SPRAY_ON ? "on" : "off");
 $("b-sprayers").onclick = () => { try { localStorage.setItem("snaptrap-sprayers", SPRAY_ON ? "off" : "on"); } catch (e) {} location.reload(); };   // (round 18, 12dz)
+{ const HV = ["mix", "everter", "sphincter", "split", "lamprey", "classic"]; $("b-spewhead").textContent = "Spewers: " + SPW_HEAD;   // (round 18c, 12dy / 12dz: cycles the heads)
+  $("b-spewhead").onclick = () => { try { localStorage.setItem("snaptrap-spewhead", HV[(HV.indexOf(SPW_HEAD) + 1) % HV.length]); } catch (e) {} location.reload(); }; }
 $("b-boldsto").onclick = () => { try { localStorage.setItem("snaptrap-bold-sto", BOLD_STO ? "classic" : "bold"); } catch (e) {} location.reload(); };   // (round 16, 12c / 12d2)
 $("b-stowave").textContent = "Stomach: " + (STOWAVE ? "waves" : "classic");
 $("b-stowave").onclick = () => { try { localStorage.setItem("snaptrap-stowave", STOWAVE ? "classic" : "waves"); } catch (e) {} location.reload(); };   // (round 13: the rolling stomach, 12a4)

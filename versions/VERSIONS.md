@@ -65,3 +65,21 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.11 | Braids kept inside the gullet wall under slam (51.65 step fixed); ps1 tentacle step at 72.55 gone |
 | v40.12 | Gullet wrack: she is drawn onto the tube's centre line under the grip, so the round bore closes on her all round (wall on her across 76% of rows, was 52%); head floor no longer spills onto her shoulders |
 | v40.13 | Tentacle B's drawn rings kept 4 mm further inside the stomach wall under slam (insurance for the 72.55 ps1 step) |
+| v40.14 | Spewer heads in the film (Spewer head: mix default = everters with their own timing + a sphincter spewer over her head; concept acid stream); added shot "It hangs over her (side)"; spray beat +1.5 s |
+| v40.15 | Under mix: lime acid light, pool, glow and spit-back gush recoloured to bile amber/olive; stalks kept clear of the lens at ~75–76 |
+| v40.16 | Cardia from below: rolled lip, no balloon or dark mass, pops fixed; bulbs lens tilted 45°; added shot "The lip on her waist (from the side)" 1.75 s |
+| v40.17 | Bigger stomach (snaptrap-stosize big default: 2.10×1.55×1.75, ~0.85 m over her head, deeper clench, tentacles +25%); classic size kept |
+| v40.18 | Stomach clipping batches 1+2 (mix): stalks kept off her, lunge-then-recoil at the surface, streams stop at her skin, no blue-sky frames at the cut |
+| v40.19 | Throat sphincter bites: each slam squashes her 15→34% of her radius and holds until release; lip pouts up onto her; cardia setup rows (45/55/74, side shot on/off) |
+| v40.20 | Big stomach lenses: #23 kick in section, #62/#67/#71 re-angled onto her, #75 Under split into face (1.5 s) + section |
+| v40.21 | Spewer batch 3: stalks keep off the lens-to-face line in "The surface closes", stalks pushed off tentacles; cardia setup rows accept on/off |
+| v40.22 | Throat section: solid flesh cut caps on the funnel and the ring band; the lip's gathers bunch on each slam |
+| v40.23 | Big stomach: claw-through-wall at 63.95 and fingers at 70.0 fixed (her wall offset), L1 step gone |
+| v40.24 | Spewer batch 4: stalks keep off a cone to her upper body in "The surface closes" (she reads whole); stalk-through-stalk back below v40.18 |
+| v40.25 | Throat clamps her: arms pinned from the gulp, gullet spokes and funnel rows laid on her body (section gap median 25–38 px → 0); tentacle B wall guard |
+| v40.26 | Added shot "The everter (close)" 1.75 s (mix/everter); acid pool and coat redone in bile amber (no specks or lime); tentacle sap amber |
+| v40.27 | Perf pass 1 (pixel-identical): throat/gullet/stomach sims 9–27% faster; fps + quality readout in Run setup |
+| v40.28 | Acid on her reads as liquid (see-through film, soft edges, drops), everter proboscis ribbed/veined with papillae lip and reframed, steam glow blob off |
+| v40.29 | Gullet's last stretch clamps her while the cardia holds her (from above and "Chewed through (section)"), easing off before the locked bulbs shot |
+| v40.30 | Plays at real time down to 5 fps (no slow motion on weak machines); auto quality decides in ~1.5 s |
+| v40.31 | Her kick while hanging from the cardia soft-limited: boots no longer go into the gullet (53.0) or through the stomach wall (54.5) |

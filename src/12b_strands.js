@@ -373,9 +373,9 @@ function rpAnchorsAt(G, s, tt, k) {
       pa[3] = lerp(pa[0], qx + dx * rr2, born); pa[4] = lerp(pa[1], qy + dy * rr2, born); pa[5] = lerp(pa[2], qz + dz * rr2, born); } }
   else if (P.type === "gul") { for (const [f, o] of [[P.A, 0], [P.B, 3]]) { const sq = 1 - 0.05 * gulBeat(tt) * Math.exp(-Math.abs(f.m - herM(tt))), c = f.c, R = f.rest;   // (each pump draws the wall in a little near her)
       pa[o] = c.x + (R.x - c.x) * sq; pa[o + 1] = c.y + (R.y - c.y) * sq; pa[o + 2] = c.z + (R.z - c.z) * sq; } }
-  else { const cl = stoClenchAt(tt), ax = STO_R.x * (1 - 0.2 * cl), ay = STO_R.y * (1 - 0.12 * cl), az = STO_R.z * (1 - 0.2 * cl), wv = 1 - 0.035 - 0.03 * stoPulse(tt, 0.6) * stoCrushEnv(tt);
+  else { const cl = stoClenchAt(tt), ax = STO_R.x * (1 - STO_CX * cl), ay = STO_R.y * (1 - STO_CY * cl), az = STO_R.z * (1 - STO_CX * cl), wv = 1 - 0.035 - 0.03 * stoPulse(tt, 0.6) * stoCrushEnv(tt);
     for (const [d, o, RA] of [[P.A, 0, P.RA], [P.B, 3, P.RB]]) {
-      if (RA) { const k = wv / 0.965; pa[o] = STO.x + (RA.x - STO.x) * (1 - 0.2 * cl) * k; pa[o + 1] = STO.y + (RA.y - STO.y) * (1 - 0.12 * cl) * k; pa[o + 2] = STO.z + (RA.z - STO.z) * (1 - 0.2 * cl) * k; continue; }
+      if (RA) { const k = wv / 0.965; pa[o] = STO.x + (RA.x - STO.x) * (1 - STO_CX * cl) * k; pa[o + 1] = STO.y + (RA.y - STO.y) * (1 - STO_CY * cl) * k; pa[o + 2] = STO.z + (RA.z - STO.z) * (1 - STO_CX * cl) * k; continue; }
       const f = wv / (Math.sqrt((d.x / ax) ** 2 + (d.y / ay) ** 2 + (d.z / az) ** 2) || 1); pa[o] = STO.x + d.x * f; pa[o + 1] = STO.y + d.y * f; pa[o + 2] = STO.z + d.z * f; } }
 }
 /* lay a rope between its anchors: a sagging arc, or two halves hanging from them */
@@ -619,7 +619,7 @@ function updateStrands(t) {
   const t0 = performance.now();
   pitGroup.updateMatrixWorld(true); throatRing.updateMatrixWorld(true); cardiaRing.updateMatrixWorld(true); stomach.updateMatrixWorld(true);
   const seek = strandLastT === null || t < strandLastT - 1e-6 || t - strandLastT > 0.25, dT = seek ? 0 : t - strandLastT; strandLastT = t;
-  const steps = seek ? 0 : Math.min(6, Math.round(dT / STR_DT)), dt = steps ? dT / steps : 0;
+  const steps = seek ? 0 : Math.min(12, Math.round(dT / STR_DT)), dt = steps ? dT / steps : 0;
   const beads = [];
   // the maw's strands
   for (const s of strands) { if (s.rope) continue;
