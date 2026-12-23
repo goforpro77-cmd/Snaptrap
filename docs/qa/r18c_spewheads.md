@@ -68,8 +68,7 @@ S1 (the close lens) and S4 at full concept resolution; S2/S3 at 0.55 of the colu
 - "The second spewer (wide)" is 0.48 s. S2's gush lands in it, but it is quick.
 - S2/S3 at the lighter level of detail are only ever seen at mid distance, so I could not see the cut in detail.
 - The lime dots and the lime-green pool in "Spat back (wide)" are pre-existing (v40.13); under mix they are now amber (see the follow-up).
-- The detailed clip was recorded in two runs (the worker restarted). The splice is at the cut into "The acid rises (cross-section)"
-  (72.85), so no shot mixes the two runs.
+- Both clips were re-recorded in one continuous run each after the follow-up fixes.
 
 ## Edits outside 12dy/12dz
 01_core (SPW_HEAD; SPRAY_X 6.5 under the heads), 17z_setup (the "Spewer head" row), 00_page (the "Spewers" button), 17_game (its
