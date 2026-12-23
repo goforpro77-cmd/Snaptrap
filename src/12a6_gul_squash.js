@@ -21,7 +21,7 @@
    * Her outline (the styles' normal pass, gsqNormalPass) and her lantern shadow (GSQ_DM) pinch too (round 14b3). */
 const GSQ_ON = GULWAVE && (() => { try { return localStorage.getItem("snaptrap-gulsquash") !== "off"; } catch (e) { return true; } })();
 const GSQ_IN = GUL_PERI ? 0.5 : 0.34, GSQ_OUT = 0.11, GSQ_BW = 1.6, GSQ_CW = 1.0;   // squeeze at full depth (share of her distance from the axis), the bulge outside the band, her band's width (x the ring's), the proxy's look-around (radii)
-const GSQ_SPHW = 0.16, GSQ_SPHR = 0.32;   // (round 18, sph18: the sphincters' band on her, half-width, and how far round its axis it reaches, m)
+const GSQ_SPHW = 0.16, GSQ_SPHR = 0.32, GSQ_RUN0 = 0.55, GSQ_RUN1 = 0.75;   // (GSQ_RUN*, r7 peri: a gullet ring reaches no further from its own axis than this: on the coil's next turn (0.9 m+ off) its parabola mapped her hips into its band (37.2: her hip capsule jumped 9 cm a frame, the drawn body with it))   // (round 18, sph18: the sphincters' band on her, half-width, and how far round its axis it reaches, m)
 const GSQ_SPRING = 0.42, GSQ_SPRW = 2.6, GSQ_CREASE = 0.38;   // (round 16, b16g, BOLD_GUL: the spring-back behind a ring (share of the squeeze held, over this many half-widths), the crease's shading at its band)
 /* round 18 ("gul18", GUL_WRACK): SHE conforms to the ring, not the wall to her. Each wrack ring has its own round profile along the tube,
    R(s) = GUL_R (1 - WR_C q(s)) (12a5; q with its slow spring-back tail); per ring a fit table over s (GSQ_FN bins from -GSQ_FB to +GSQ_FF of
@@ -97,8 +97,10 @@ function gsqFitBuild(A, B, R0, n) {
         const qk = (x - a * tx - 0.5 * a * a * kx) * kx + (y - a * ty - 0.5 * a * a * ky) * ky + (z - a * tz - 0.5 * a * a * kz) * kz, sv = a / Math.max(0.6, 1 - qk);
         let sx = tx + sv * kx, sy = ty + sv * ky, sz = tz + sv * kz; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
         let rx = x - sv * tx - 0.5 * sv * sv * kx, ry = y - sv * ty - 0.5 * sv * sv * ky, rz = z - sv * tz - 0.5 * sv * sv * kz; const rt = rx * sx + ry * sy + rz * sz; rx -= rt * sx; ry -= rt * sy; rz -= rt * sz;
-        const rho = Math.hypot(rx, ry, rz), u0 = (sv - r) / w, u1 = (sv + r) / w;
-        for (let j = Math.max(0, Math.ceil((u0 + GSQ_FB) / du)); j <= Math.min(NB - 1, Math.floor((u1 + GSQ_FB) / du)); j++) { const ds = (j * du - GSQ_FB) * w - sv, e = rho + Math.sqrt(Math.max(0, r * r - ds * ds)); if (e > E[j]) E[j] = e; } if (hd) for (let j = Math.max(0, Math.floor((u0 - GSQ_HPAD / w + GSQ_FB) / du)); j <= Math.min(NB - 1, Math.ceil((u1 + GSQ_HPAD / w + GSQ_FB) / du)); j++) _gfH[j] = 1; } }
+        const rho = Math.hypot(rx, ry, rz), u0 = (sv - r) / w, u1 = (sv + r) / w; if (GUL_PERI && rho > GSQ_RUN0) continue;   // (r7, peri: a part of her by the coil's next turn is not in this ring's bore: it dropped the fit, her head's cap jumped 3 cm a frame (27.53))
+        for (let j = Math.max(0, Math.ceil((u0 + GSQ_FB) / du)); j <= Math.min(NB - 1, Math.floor((u1 + GSQ_FB) / du)); j++) { const ds = (j * du - GSQ_FB) * w - sv, e = rho + Math.sqrt(Math.max(0, r * r - ds * ds)); if (e > E[j]) E[j] = e; } if (hd && GUL_PERI) { const ua = u0 - GSQ_HPAD / w, ub = u1 + GSQ_HPAD / w;   // (r7, peri: the head's bins fade in over a bin's width, not a bin flipped whole as she slides: her head's cap jumped 3 cm a frame (27.53))
+          for (let j = Math.max(0, Math.floor((ua + GSQ_FB) / du) - 1); j <= Math.min(NB - 1, Math.ceil((ub + GSQ_FB) / du) + 1); j++) { const uj = j * du - GSQ_FB, h = 1 - sm(0, du, Math.max(0, ua - uj, uj - ub)); if (h > _gfH[j]) _gfH[j] = h; } }
+        else if (hd) for (let j = Math.max(0, Math.floor((u0 - GSQ_HPAD / w + GSQ_FB) / du)); j <= Math.min(NB - 1, Math.ceil((u1 + GSQ_HPAD / w + GSQ_FB) / du)); j++) _gfH[j] = 1; } }
     // the ring's own radius at each bin (12a5 wrProf with its tail: the wall 12a closes to it), and the factor that fits her inside it
     const g = { m, width: w / GSQ_WBW }, o2 = i * NB;
     for (let j = 0; j < NB; j++) { const sv = (j * du - GSQ_FB) * w, R = GUL_R * (1 - WR_C * d * (P[i * 4 + 3] < -0.5 ? WR_GRIP * gulGripProf(sv + gulGripSlotO(P[i * 4 + 3])) : wrProf(m + sv, g, 1))), e = E[j];
@@ -132,7 +134,7 @@ function gsqRing(i, x, y, z, out) {
   let sx = tx + s * kx, sy = ty + s * ky, sz = tz + s * kz; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
   let rx = px - s * tx - 0.5 * s * s * kx, ry = py - s * ty - 0.5 * s * s * ky, rz = pz - s * tz - 0.5 * s * s * kz; const rt = rx * sx + ry * sy + rz * sz;
   rx -= rt * sx; ry -= rt * sy; rz -= rt * sz;
-  const kk = GSQ.P[i * 4 + 3] > 0.5 ? 1 + (k - 1) * (1 - sm(GSQ_SPHR, 1.6 * GSQ_SPHR, Math.hypot(rx, ry, rz))) : k;   // (sph18: a sphincter's ring: only what is within GSQ_SPHR of its axis)
+  const kk = GSQ.P[i * 4 + 3] > 0.5 ? 1 + (k - 1) * (1 - sm(GSQ_SPHR, 1.6 * GSQ_SPHR, Math.hypot(rx, ry, rz))) : GUL_PERI ? 1 + (k - 1) * (1 - sm(GSQ_RUN0, GSQ_RUN1, Math.hypot(rx, ry, rz))) : k;   // (sph18: a sphincter's ring: only what is within GSQ_SPHR of its axis)
   out[0] = x + (kk - 1) * rx; out[1] = y + (kk - 1) * ry; out[2] = z + (kk - 1) * rz; return kk;
 }
 /* the whole map at the time gsqAt was last called for: (x, y, z) -> out */
@@ -155,12 +157,15 @@ function gsqCapR(ax, ay, az, bx, by, bz, r) {
   let R = 0; const far = (x, y, z) => { gsqWarp(x, y, z, _gsM); const qx = _gsM[0] - ex, qy = _gsM[1] - ey, qz = _gsM[2] - ez, h = clamp((qx * dx + qy * dy + qz * dz) / dd, 0, 1);
     const d = Math.hypot(qx - h * dx, qy - h * dy, qz - h * dz); if (d > R) R = d; };
   const na = Math.max(1, Math.ceil(L / r));
-  if (GUL_PERI) {   // (round 18 r6, peri: the wave is narrow, so the squash changes fast along a capsule and its mapped middle bends off the line through its
-    // mapped ends; measured off that line the radius swelled to cover the bend (a thigh 16 cm), and the wall stood 10 cm off her crushed body. Here the
-    // radius is her squashed thickness: each cross-section's farthest mapped point from its own mapped centre)
+  if (GUL_PERI) {   // (round 18 r6, peri: the wave is narrow, so the squash changes fast along a capsule; measured off the line through its mapped ends the
+    // radius swelled to cover the bend (a thigh 16 cm), and the wall stood 10 cm off her crushed body. r7: her squashed thickness is the map's own radial
+    // scale at each axis sample, probed 3 cm outward (away from the axis the map pulls it toward): a rim point r out could map by another run of the coil,
+    // and a hip's radius read 0.58 m for two frames and herContain threw her 0.3 m (37.11))
+    const eps = Math.min(r, 0.03); let kM = 0;
     for (let f = 0; f <= na; f++) { const u = f / na, cx = ax + (bx - ax) * u, cy = ay + (by - ay) * u, cz = az + (bz - az) * u; gsqWarp(cx, cy, cz, _gsM); const mx = _gsM[0], my = _gsM[1], mz = _gsM[2];
-      for (let k = 0; k < GSQ_NA; k++) { const th = k / GSQ_NA * 2 * Math.PI, c = Math.cos(th) * r, sn = Math.sin(th) * r; gsqWarp(cx + _gsU.x * c + _gsV.x * sn, cy + _gsU.y * c + _gsV.y * sn, cz + _gsU.z * c + _gsV.z * sn, _gsM);
-        const d = Math.hypot(_gsM[0] - mx, _gsM[1] - my, _gsM[2] - mz); if (d > R) R = d; } }
+      let ox = cx - mx, oy = cy - my, oz = cz - mz; const ol = Math.hypot(ox, oy, oz); if (ol < 1e-5) { kM = Math.max(kM, 1); continue; } ox /= ol; oy /= ol; oz /= ol;
+      gsqWarp(cx + ox * eps, cy + oy * eps, cz + oz * eps, _gsM); kM = Math.max(kM, Math.hypot(_gsM[0] - mx, _gsM[1] - my, _gsM[2] - mz) / eps); }
+    R = r * Math.min(1.3, kM);
   } else
   for (let f = 0; f <= na; f++) { const u = f / na, cx = ax + (bx - ax) * u, cy = ay + (by - ay) * u, cz = az + (bz - az) * u;
     for (let k = 0; k < GSQ_NA; k++) { const th = k / GSQ_NA * 2 * Math.PI, c = Math.cos(th) * r, sn = Math.sin(th) * r;
@@ -295,7 +300,7 @@ void gsqMap(inout vec3 p, inout vec3 n) {${GUL_WRACK ? `
     float kd = (gsqK(${GUL_WRACK ? "i, " : ""}uGsqP[i], s + 0.01) - gsqK(${GUL_WRACK ? "i, " : ""}uGsqP[i], s - 0.01)) / 0.02;${GUL_WRACK ? `
     if (uGsqP[i].w < -0.5) gsqKG *= k; else if (uGsqP[i].w < 0.5 && gsqKG < 1.0) { float kc = min(1.0, gsqSmin(k, gsqKG) / gsqKG); kd = kc < 1.0 ? kd * kc / k : 0.0; k = kc; if (k == 1.0) continue; }` : ""}
     vec3 Ts = normalize(T + s * K), r = q0 - s * T - 0.5 * s * s * K; r -= Ts * dot(r, Ts);
-    float fr = uGsqP[i].w > 0.5 ? 1.0 - gsqSm(${GSQ_SPHR.toFixed(3)}, ${(1.6 * GSQ_SPHR).toFixed(3)}, length(r)) : 1.0; k = 1.0 + (k - 1.0) * fr; kd *= fr;   // (sph18: a sphincter's ring: only near its axis)
+    float fr = uGsqP[i].w > 0.5 ? 1.0 - gsqSm(${GSQ_SPHR.toFixed(3)}, ${(1.6 * GSQ_SPHR).toFixed(3)}, length(r)) : ${GUL_PERI ? `1.0 - gsqSm(${GSQ_RUN0.toFixed(3)}, ${GSQ_RUN1.toFixed(3)}, length(r))` : "1.0"}; k = 1.0 + (k - 1.0) * fr; kd *= fr;   // (sph18: a sphincter's ring: only near its axis)
     gsqCr = max(gsqCr, fr * gsqCrK(uGsqP[i], s));
     p += (k - 1.0) * r;
     float nt = dot(n, Ts); vec3 np = n - Ts * nt;

@@ -274,6 +274,12 @@ function gutDepth(x, y, z, tt) {
     for (let i = i0; i <= i1; i += 4) { const c = Cs[i], d2 = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d2 < kd) { kd = d2; k = i; } }
     for (let i = Math.max(i0, k - 4); i <= Math.min(i1, k + 4); i++) { const c = Cs[i], d2 = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d2 < kd) { kd = d2; k = i; } }
     let px = Cs[k].x, py = Cs[k].y, pz = Cs[k].z, inside = k > 0 && k < n - 1;
+    if (GUL_PERI) { let bd = kd;   // (r7, peri: the nearer of the two segments at k, not the first one the point projects onto: that one stood 2.5 cm off for her head and the push came and went (27.5))
+      for (let s = -1; s <= 1; s += 2) { const k2 = k + s; if (k2 < 0 || k2 >= n) continue;
+        const a = Cs[k], b = Cs[k2], ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z, h = ((x - a.x) * ex + (y - a.y) * ey + (z - a.z) * ez) / (ex * ex + ey * ey + ez * ez);
+        if (h <= 0) continue; const hh = Math.min(1, h), qx = a.x + ex * hh, qy = a.y + ey * hh, qz = a.z + ez * hh, d2 = (qx - x) ** 2 + (qy - y) ** 2 + (qz - z) ** 2;
+        if (d2 < bd) { bd = d2; px = qx; py = qy; pz = qz; inside = h < 1 || (k2 > 0 && k2 < n - 1); } } }
+    else
     for (let s = -1; s <= 1; s += 2) { const k2 = k + s; if (k2 < 0 || k2 >= n) continue;
       const a = Cs[k], b = Cs[k2], ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z, h = ((x - a.x) * ex + (y - a.y) * ey + (z - a.z) * ez) / (ex * ex + ey * ey + ez * ez);
       if (h > 0) { const hh = Math.min(1, h); px = a.x + ex * hh; py = a.y + ey * hh; pz = a.z + ez * hh; inside = h < 1 || (k2 > 0 && k2 < n - 1); break; } }
@@ -316,6 +322,7 @@ function swingIn(bone, ids, tt, maxA, yMax = 1e9) {
    models (0.55 m out at 49.5): the hip's and foot's swings could not bring them in, and one frame in a while their 3 passes found a big swing
    and the leg popped up 0.6-0.8 m for that frame (49.57). There, no swing: her legs as posed */
 const LEG_SWING = (tt) => (EXIT_X > 0 && tt > T_SPHINCTER - 0.6 && tt < T_FALL + 0.3 ? 0 : 1);
+const HC_SOFT = 0.02;   // (r7, peri: herContain's push grows in over 2 cm either side of the limit (quadratic, then linear), not on at the limit: her root jerked 20-40 mm a frame as points crossed it)
 const KN_SWING = (tt) => (tt > T_EXIT - 1.5 && tt < T_FALL + 0.3 ? 0 : 1.2);   // (only through the cardia passage; the old 1.2 elsewhere. sph18b: from T_EXIT, the old drop: under slam the passage is EXIT_X longer and the knee flicked up 0.8 m at 49.57)
 function herContain(tt) {
   if (escapeAt === null && tt >= T_HANG - 0.2 && tt < T_IN - 0.3 && char.visible) {   // hanging in the maw: her legs and tail kick inside the funnel, not through its wall
@@ -340,22 +347,29 @@ function herContain(tt) {
   // (gul18 r2, wrack only, the gullet only: the push's direction blends toward the depth^2-weighted mean of every penetrating point's normal, so
   //  it no longer flips when the deepest point changes (her trunk jumped 50+ mm in a frame); in 1 - sm(T_CARDIA, T_SPHINCTER - 0.8) out before
   //  the stomach, so bold, classic and the stomach's shots run the old push unchanged)
-  const wS = GUL_WRACK ? sm(T_IN - 0.3, T_IN + 0.2, tt) * (1 - sm(T_CARDIA, T_SPHINCTER - 0.8, tt)) : 0;
+  const rawP = GUL_PERI && _gsqReady, rawP0 = GSQ_RAW; if (rawP) GSQ_RAW = true;   // (r7, peri: her trunk is held in by her unsquashed body: the squash only draws her in toward the axis, and through the fit it moved as the push moved her (the push and her head's cap flipped together, 3 cm a frame, 27.53))
+  const wS = GUL_WRACK || GUL_PERI ? sm(T_IN - 0.3, T_IN + 0.2, tt) * (1 - sm(T_CARDIA, T_SPHINCTER - 0.8, tt)) : 0;
   for (let it = 0; it < 3; it++) {                                        // her trunk and head: shift all of her back in (the squeeze can't move her bones)
     updateBodyProxy(); let worst = 0, ws = 0;
     if (wS > 0) _hn1.set(0, 0, 0);
     for (const i of ci("hipsL", "hipsR", "chestL", "chestR", "neck", "head", "muzzle")) for (const E of [BP.a, BP.b]) {
-      const d = gutDepth(E[i * 3], E[i * 3 + 1], E[i * 3 + 2], tt) - BP.r[i] - 0.012; if (d < worst) { worst = d; _hn0.copy(GD.n); }
-      if (wS > 0 && d < 0) { _hn1.addScaledVector(GD.n, d * d); ws += d * d; } }
-    if (worst >= 0) break;
+      const d = gutDepth(E[i * 3], E[i * 3 + 1], E[i * 3 + 2], tt) - BP.r[i] - 0.012; if (d < worst) { worst = d; _hn0.copy(GD.n); /*GDBG*/ window.__hcw = [BP.part[i], E === BP.a ? 'a' : 'b', E[i*3].toFixed(3), E[i*3+1].toFixed(3), E[i*3+2].toFixed(3), BP.r[i].toFixed(3)]; }
+      /*GDBG*/ if (window.__hcd && it === 0 && BP.part[i] === 'head' && E === BP.a) (window.__hhs = window.__hhs || []).push([tt, GSQ_T, BP.r[i], GSQ_RAWC.A[i*3], GSQ_RAWC.A[i*3+1], GSQ_RAWC.A[i*3+2], GSQ_RAWC.R[i], E[i*3], E[i*3+1], E[i*3+2], d, GD.kc, char.position.x, char.position.y, char.position.z]);
+      if (GUL_PERI && wS > 0) { const p = d <= -HC_SOFT ? -d : d < HC_SOFT ? (HC_SOFT - d) * (HC_SOFT - d) / (4 * HC_SOFT) : 0; if (p > 0) { _hn1.addScaledVector(GD.n, p * p * p); ws += p * p; } }
+      else if (wS > 0 && d < 0) { _hn1.addScaledVector(GD.n, d * d); ws += d * d; } }
+    /*GDBG*/ if (window.__hcd) window.__hcd.push([tt, it, worst, GD.kc, window.__hcw || []]);
+    if (worst >= 0 && !(GUL_PERI && wS > 0 && ws > 0)) break;
+    if (GUL_PERI && wS > 0 && ws > 0) { char.position.addScaledVector(_hn0, Math.max(0, -worst) * (1 - wS)).addScaledVector(_hn1, wS / ws); char.updateMatrixWorld(true); continue; }   // (r7, peri: the push is the penetration-weighted mean of every point's own push (sum d^3 n / sum d^2), a smooth function of her pose: the hard worst point flipped between head, hips and chest and shook her 2-4 cm a frame)
     if (wS > 0 && ws > 0) { _hn1.multiplyScalar(1 / ws); _hn0.multiplyScalar(1 - wS).addScaledVector(_hn1, wS); const l = _hn0.length(); if (l > 1e-9) _hn0.multiplyScalar(1 / l); }
     char.position.addScaledVector(_hn0, -worst + 0.004 * (1 - wS + wS * sm(0, 0.004, -worst))); char.updateMatrixWorld(true);
   }
+  /*GDBG*/ if (window.__hcd) window.__hcpos = [tt, ...char.position.toArray()];
   for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { swingIn(A.sh, ci("upperArm" + s, "foreArm" + s, "hand" + s), tt, 1.2); swingIn(A.el, ci("hand" + s, "thumb" + s), tt, 1.2); }
   { const lw = LEG_SWING(tt); for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { swingIn(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * lw); swingIn(L.kn, ci("shin" + s, "foot" + s), tt, KN_SWING(tt)); swingIn(L.ft, ci("foot" + s), tt, 0.8 * lw); } }
   R.tail.forEach((b, i) => swingIn(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8));
   R.ears.forEach((e) => swingIn(e, ci(e.userData.s < 0 ? "earL" : "earR"), tt, 0.8));
   R.hair.forEach((h, i) => swingIn(h, ci("hair" + i), tt, 0.8));
+  if (rawP) GSQ_RAW = rawP0;
   updateBodyProxy();
 }
 

@@ -431,7 +431,7 @@ const GUL_LENS_R = 0.45, GUL_LENS_F = 0.4;
    (the hull closes round her, never through the centre). (The dilation GUL_EY is a max over the neighbouring spokes less GUL_DROP a spoke: on
    a convex outline steeper than the drop it stood 3-8 cm off her all round) */
 const PERI_HOLD = new Float32Array((GUL_SEGF + 1) * (GUL_RADF + 1)), PERI_KR = new Float32Array(GUL_SEGF + 1), PERI_RX = new Float32Array(GUL_RADF + 1), PERI_HY = new Float32Array(GUL_RADF + 1), _phX = new Float32Array(GUL_RADF + 1), _phY = new Float32Array(GUL_RADF + 1), _phK = new Int32Array(GUL_RADF + 2), PERI_SAG = 0.8;
-function periHull(EX, per, wMx) {
+function periHull(EX, per, wMx, sag = PERI_SAG) {
   const r0 = 0.5 * wMx, rr = (j) => EX[j] > 0 ? EX[j] : r0; let n = 0;
   for (let j = 0; j < per; j++) { const th = j / per * 2 * Math.PI, r = rr(j); _phX[j] = r * Math.cos(th); _phY[j] = r * Math.sin(th); }
   // the hull of a star-shaped ring of points about the origin: drop every reflex vertex (the ring is short: 48), starting from the widest (on the hull)
@@ -442,9 +442,9 @@ function periHull(EX, per, wMx) {
   for (let h = 0; h < n; h++) { const a = _phK[h], c = _phK[h + 1], span = (c - a + per) % per || per, ex = _phX[c] - _phX[a], ey = _phY[c] - _phY[a];
     for (let s = 0; s <= span; s++) { const j = (a + s) % per, th = j / per * 2 * Math.PI, ux = Math.cos(th), uy = Math.sin(th), den = ux * ey - uy * ex;
       const R = Math.abs(den) > 1e-9 ? (_phX[a] * ey - _phY[a] * ex) / den : rr(j), own = EX[j] > 0 ? EX[j] : 0;
-      PERI_HY[j] = own > 0 ? Math.max(own, R - PERI_SAG * (R - own)) : R; } }
+      PERI_HY[j] = own > 0 ? Math.max(own, R - sag * (R - own)) : R; } }
   PERI_HY[per] = PERI_HY[0]; }
-const GUL_GQK = 1.7, WR_GAPW = 0.0, WR_TWMIN = 0.42, PERI_PAD = 0.002, PERI_DRAPE = 0.0, PERI_GB = 0.1, PERI_BPAD = 0.015, PERI_RMIN = 0.3 * GUL_R;   // (PERI_RMIN: where the tube's centre line runs close by her surface (her body off to one side, legs folded) the drape's radius there never under this: the radial wall folded on the centre line)   // (round 18, gul18, GUL_WRACK: under a ring or the grip the row is round, WR_GAPW past her widest point at least: r4, with her arms, legs and tail pinned in to her (10_pose gulGripPin) that is her pinned outline, never an outstretched limb)
+const GUL_GQK = 1.7, WR_GAPW = 0.0, WR_TWMIN = 0.42, PERI_PAD = 0.002, PERI_DRAPE = 0.0, PERI_GB = 0.1, PERI_BPAD = 0.004, PERI_RMIN = 0.3 * GUL_R;   // (PERI_RMIN: where the tube's centre line runs close by her surface (her body off to one side, legs folded) the drape's radius there never under this: the radial wall folded on the centre line)   // (round 18, gul18, GUL_WRACK: under a ring or the grip the row is round, WR_GAPW past her widest point at least: r4, with her arms, legs and tail pinned in to her (10_pose gulGripPin) that is her pinned outline, never an outstretched limb)
    // (round 18, gul18, GUL_WRACK: under a ring the row is round, WR_GAPW past her widest point at least)   // (round 16, b16g, GUL_GQK: bold, how fast a ring's squeeze takes the wall all the way onto her outline: at its peak (> 0.6) fully, released as it eases)
 const gulLensK = (dc, iR) => dc < GUL_LENS_R ? Math.min(1, (dc + 0.16) * iR) : 1 - sst((dc - GUL_LENS_R) / GUL_LENS_F);
 function gulPass(t, write) {
@@ -494,7 +494,7 @@ function gulPass(t, write) {
         const F = gsqFine(t);
         if (F.n > 0) { let mr = 0; pkR = gsqRowK(t, um); const nF = gsqFineDiscs(F, cx, cy, cz, GT[i * 3], GT[i * 3 + 1], GT[i * 3 + 2], GUL_MG + PERI_BPAD * Math.min(1, 2 * Math.max(0, 1 - pkR)));   // (squashed: the map's curvature off the fine pieces, a little more room)
           for (let j = 0; j < per; j++) { const o = (i * cols + j) * 3; PERI_RX[j] = gsqFineExit(nF, cx, cy, cz, (base[o] - cx) * iR, (base[o + 1] - cy) * iR, (base[o + 2] - cz) * iR, GUL_R + WALL_SLACK); if (PERI_RX[j] > mr) mr = PERI_RX[j]; }
-          if (mr > 0) periHull(PERI_RX, per, mr); else periHull(EX, per, wMx); pRaw = mr > 0; if (pRaw) PERI_KR[i] = Math.max(0.05, pkR); }   // (only where she is squashed: elsewhere her proxy is exact, and its push-out stands)
+          if (mr > 0) periHull(PERI_RX, per, mr, PERI_SAG + (1 - PERI_SAG) * Math.min(1, GUL_GQK * gqR)); else periHull(EX, per, wMx); pRaw = mr > 0; if (pRaw) PERI_KR[i] = Math.max(0.05, pkR); }   // (only where she is squashed: elsewhere her proxy is exact, and its push-out stands)   // (under a wave: her own outline, no bridge across her hollows)
         else { pkR = 1; pRaw = false; periHull(EX, per, wMx); } }
       if (wrE > 0) { const per = cols - 1, EW = GUL_EW, dropT = GUL_DROP * (1 + GUL_TDROP * tau) * (GUL_FBOLD ? 1 - 0.65 * gq : 1), ewR = GUL_FBOLD ? 1 + 1.5 * gq : 1;   // (bold: under a ring's peak the wall stays on her between the spokes that meet her, and the wrap reaches further round: it closed on a third of her)   // (the slam: her exits off her drawn surface on every spoke near her, so the wall may fall away between them faster)
         for (let j = 0; j < per; j++) { let m = EX[j], dm = EX[j] > 0 ? 0 : 99; for (let d = 1; d <= GUL_DN; d++) { const ea = EX[(j + d) % per], eb = EX[(j - d + per) % per], q = Math.max(ea, eb) - dropT * d; if (q > m) m = q; if (dm > d && (ea > 0 || eb > 0)) dm = d; } EY[j] = m;

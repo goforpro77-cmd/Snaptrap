@@ -281,7 +281,7 @@ const PERI_SURGE = 0.15, PERI_SW = 0.7;
 const PERI_TC = (() => { const a = T_SHOVE + 0.45, b = PERI_BX > 0 ? T_DUCT - 1.9 : clamp(a + 4.5 + periHash(1, 9), T_VALVE + 1.3, T_DUCT - 0.4),
     c = PERI_AX > 0 ? ductBeatT(4) + 1.34 : clamp(b + 4.5 + periHash(2, 9), T_FOLDS + 0.4, T_RELIEF - 0.6);
   return [a, b, c, PERI_AX > 0 ? T_SPHINCTER - 1.95 : T_CARDIA + 1.7]; })();
-const PERI_CH = [[T_SQUEEZE, T_SHOVE - 0.05], [T_SLIP + 0.55, T_VALVE], [T_VALVE + 0.8, T_DUCT + 0.1, T_POCKET, T_FOLDS, T_RELIEF]];
+const PERI_CH = [[T_SQUEEZE, T_SHOVE - 0.05], [T_SLIP + 0.55, T_VALVE], [T_VALVE + 0.8, T_DUCT + 0.1, T_POCKET, T_FOLDS, T_RELIEF, T_SLAM, T_CHOKE, T_CARDIA]];   // (r7 review: on through the slam and the choke to the cardia: their pumps' stick-slip jerked her hips 26 mm a frame at 43.81)
 let _periK = null;
 function periKnots() { if (_periK) return _periK; const d = (x) => (herMRaw(x + 1e-3) - herMRaw(x - 1e-3)) / 2e-3;
   _periK = PERI_CH.map((X) => { const Y = X.map(herMRaw), n = X.length, D = new Array(n), sc = [];
@@ -328,10 +328,12 @@ const THR_P = 0.6, CHEW_N = 9, CHEW_P = (T_EXIT - 0.15 - T_SPHINCTER) / CHEW_N; 
 // [first mark, period]: each runs until the next starts (-0.1 s); period 0: no marks (the relief's slack: the walls do not pump)
 const GUL_SEQ = [[T_SQUEEZE, GUL_BEAT], [T_VALVE, 0.7], ...(PERI_BX > 0 ? [[T_DUCT - PERI_BX - 0.2, 0]] : []), [T_DUCT + 0.1, DUCT_P],   // (r6 peri: no valve beats through PERI_BX's inserted 3 s: the wave works her there)
    [T_RELIEF, 0], [T_SLAM, 0.5], [T_CHOKE, 0.62], [T_CARDIA, GUL_BEAT2], [T_SPHINCTER - 0.05, CHEW_P]];
-function gulBeatPh(t) { const M = PUMP_MARKS, i = pumpI(t), L = GUL_PERI ? 0.15 : 0.06;   // seconds from the nearest pump mark (-0.06..): the marks of the PUMP API below
+function gulBeatPh(t) { const M = PUMP_MARKS, i = pumpI(t), L = GUL_PERI ? 0.3 : 0.06;   // seconds from the nearest pump mark (-0.06..): the marks of the PUMP API below
   if (i < 0) return t - M[0] >= -L ? t - M[0] : 1; const nx = i + 1 < M.length ? M[i + 1] : Infinity; return nx - t < L ? t - nx : t - M[i]; }
-const gulBeat = (t) => { const q = gulBeatPh(t); return q < 0 ? sm(GUL_PERI ? -0.15 : -0.06, 0, q) : Math.exp(-q / 0.13); };   // (round 18 r6, peri: each beat eases in over 0.15 s, not 60 ms: it folded her legs in a frame, her root 179 m/s2 at 36.90)
-const gulJolt = (t) => { const q = gulBeatPh(t); return q < 0 ? sm(GUL_PERI ? -0.1 : -0.04, 0, q) : Math.exp(-q / (GUL_PERI ? 0.09 : 0.05)); };
+function periBump(t, sg) { const M = PUMP_MARKS, i = pumpI(t), qa = i < 0 ? -1 : t - M[i], nx = i + 1 < M.length ? M[i + 1] : Infinity;   // (r7 review, peri: a beat's bump from both marks round t, the larger: the one-mark phase switched to the next mark 0.3 s ahead while the last one's fall was still at 0.3 (44.02))
+  return Math.max(qa < 0 ? 0 : Math.exp(-(qa / sg) * (qa / sg)), sm(-0.3, 0, t - nx)); }
+const gulBeat = (t) => { const q = gulBeatPh(t); return GUL_PERI ? periBump(t, 0.2) : q < 0 ? sm(-0.06, 0, q) : Math.exp(-q / 0.13); };   // (round 18 r6, peri: each beat eases in over 0.15 s, not 60 ms: it folded her legs in a frame, her root 179 m/s2 at 36.90)
+const gulJolt = (t) => { const q = gulBeatPh(t); return GUL_PERI ? periBump(t, 0.18) : q < 0 ? sm(-0.04, 0, q) : Math.exp(-q / 0.05); };   // (r7 review, peri: no jitter: each beat a smooth bump, in over 0.3 s and out with no corner at its peak (the exp's kink shook her neck 50-65 mm a frame on every mark))
 /* ---------- PUMP API: one clock for the gullet's peristalsis, her stick-slip progress and the walls (seek-safe: pure functions of t) ----------
    PUMP_MARKS        every pump's mark (scene s, ascending): the gulp's pumps through the throat's ring (from T_GULP + 0.5, every THR_P), then
                      GUL_SEQ's beats (squeeze, valve, duct, choke, cardia); an outgoing beat closer than 0.6 of its period to the next
@@ -572,11 +574,12 @@ function reliefM(t) { if (t < T_RELIEF) return 0; const u = sm(T_RELIEF + 0.75, 
    muscle grinding on her, fading); slamRip(t, d) the shock running out along the tube both ways from her, d metres from her (0..1).
    gulSq / gulWrap / 12a gulGoals and her pose (gulletStages) all read these. */
 const SLAM_IN = 0.1, SLAM_HOLD = 0.5, SLAM_V = 3.6;
-const slamSt = (t) => { if (t <= T_SLAM - SLAM_IN || t >= T_SLAM + SLAM_HOLD + 0.35) return 0; const u = clamp((t - T_SLAM + SLAM_IN) / SLAM_IN, 0, 1);
+const slamSt = (t) => { if (GUL_PERI) return sm(T_SLAM - 0.35, T_SLAM, t) * (1 - sm(T_SLAM + SLAM_HOLD, T_SLAM + SLAM_HOLD + 0.35, t));   // (r7 review, peri: eased in over 0.35 s: the 0.1 s u^2, cornered where it reached 1, snapped her head 18 mm a frame)
+  if (t <= T_SLAM - SLAM_IN || t >= T_SLAM + SLAM_HOLD + 0.35) return 0; const u = clamp((t - T_SLAM + SLAM_IN) / SLAM_IN, 0, 1);
   return u * u * (1 - sm(T_SLAM + SLAM_HOLD, T_SLAM + SLAM_HOLD + 0.35, t)); };
 /* round 18 r6 (peri, 12a6): how hard the slam's and the choke's holds squash her: the choke's lets her go over 0.85 s (the wall springs off at once, her body comes back slower) */
 const periHoldSq = (t) => Math.max(slamSt(t), sm(T_CHOKE - 0.12, T_CHOKE + 0.1, t) * (1 - sm(T_UNCHOKE - 0.1, T_UNCHOKE + 0.75, t)));
-const slamHit = (t) => t < T_SLAM - 0.02 ? 0 : sm(T_SLAM - 0.02, T_SLAM, t) * Math.exp(-Math.max(0, t - T_SLAM) / 0.09);
+const slamHit = (t) => GUL_PERI ? (t < T_SLAM ? sm(T_SLAM - 0.25, T_SLAM, t) : Math.exp(-((t - T_SLAM) / 0.2) * ((t - T_SLAM) / 0.2))) : t < T_SLAM - 0.02 ? 0 : sm(T_SLAM - 0.02, T_SLAM, t) * Math.exp(-Math.max(0, t - T_SLAM) / 0.09);   // (r7 review, peri: a smooth blow: the 20 ms rise threw her head 60 mm in a frame)
 const slamGrind = (t) => { if (t < T_SLAM || t > T_SLAM + SLAM_HOLD + 0.35) return 0; const d = t - T_SLAM;
   return Math.exp(-d / 0.16) * Math.sin(2 * Math.PI * 9 * d) + 0.35 * sm(0.05, 0.2, d) * (1 - sm(SLAM_HOLD, SLAM_HOLD + 0.35, d)) * Math.sin(2 * Math.PI * 2.6 * d + 1.3 * Math.sin(2 * Math.PI * 0.9 * d)); };
 const slamRip = (t, d) => { if (t < T_SLAM) return 0; const e = t - T_SLAM, f = Math.abs(d) - SLAM_V * e; if (e > 0.9) return 0;
@@ -626,7 +629,7 @@ function pulseList() {
 const pulseZone = (t) => PULSE_HIT ? sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.1, t) * (1 - sm(T_SPHINCTER - 0.3, T_SPHINCTER + 0.1, t)) * (1 - slamSt(t)) * (1 - chokeSt(t)) * (1 - reliefSlack(t)) : 0;   // (not in the relief: the walls are slack there anyway)
 const PULSE_R = { t: null, e: 0, a: 0, s: 0, off: 0, sx: 0, sy: 0, x: 0, hard: 0 };
 function pulseAt(t) {
-  const R = PULSE_R; if (R.t === t) return R; R.t = t; R.e = 0; R.a = 0; R.s = 0; R.off = 0.6; R.sx = 0; R.sy = 0; R.x = 9; R.hard = 0;
+  const R = PULSE_R; if (R.t === t) return R; R.t = t; R.e = 0; R.a = 0; R.s = 0; R.off = 0.6; R.sx = 0; R.sy = 0; R.x = 9; R.hard = 0; R.eS = 0; R.hS = 0;
   if (!PULSE_HIT || t < T_SQUEEZE - 0.8 || t > T_SPHINCTER + 0.8) return R;
   const L = pulseList();
   for (const h of L) { const x = t - h.M; if (x < -0.5 || x > h.L + PULSE_OUT + PULSE_BACK) continue;
@@ -638,8 +641,10 @@ function pulseAt(t) {
     const sh = h.D > 0 ? sst((x + 0.08) / 0.3) * (x < h.L ? 1 : 1 - sst((x - h.L) / (PULSE_OUT + PULSE_BACK))) : 0;   // the shove, and her drift back
     R.sx += h.D * sh * Math.sin(h.ph); R.sy += h.D * sh * Math.cos(h.ph);
     if (a * h.s > R.a * R.s) { R.a = a; R.e = e; R.s = h.s; R.off = off; R.x = x; }
-    if (h.hard) R.hard = Math.max(R.hard, e); }
-  const z = pulseZone(t); R.e *= z; R.a *= z; R.sx *= z; R.sy *= z; R.hard *= z; return R;
+    if (h.hard) R.hard = Math.max(R.hard, e);
+    if (GUL_PERI) { const eS = (x < 0 ? sm(-0.3, 0, x) : x < h.L ? 1 - 0.1 * sst(x / h.L) : 0.9 * (1 - sst((x - h.L) / PULSE_OUT))) * h.s, hS = (x < 0 ? sm(-0.25, 0, x) : Math.exp(-(x / 0.14) * (x / 0.14))) * eS;   // (r7 review, peri: her pose reads a smooth envelope: in over 0.3 s, no 7 Hz grind, the max over the pulses (not the strongest one's own, which switched): it snapped her head 20 mm a frame)
+      if (eS > R.eS) R.eS = eS; if (hS > R.hS) R.hS = hS; } }
+  const z = pulseZone(t); R.eS *= z; R.hS *= z; R.e *= z; R.a *= z; R.sx *= z; R.sy *= z; R.hard *= z; return R;
 }
 function pulseRing(t, um) { const R = pulseAt(t); if (R.a <= 0) return 0; const d = (um - (herM(t) - R.off)) / PULSE_W; return R.a * R.s * Math.exp(-d * d); }
 const gulletUp = (s) => { const tn = gulletCurve.getTangentAt(clamp(s, 0, 1)); const u = new V(0, 1, 0).addScaledVector(tn, -tn.y); return u.lengthSq() < 1e-4 ? away.clone() : u.normalize(); };
@@ -838,14 +843,14 @@ const pocketSt = (t) => sm(T_POCKET + 0.25, T_POCKET + 0.55, t) * (1 - sm(ductBe
    that side, bent away from the side that clenched, head knocked over, braced there until it lets go and she drifts back */
 const _pbn = new V();
 function pulsePose(P, t, tn, gu) {
-  const R = pulseAt(t); if (R.e <= 0 && R.sx === 0 && R.sy === 0) return;
+  const R = pulseAt(t); if ((GUL_PERI ? R.eS : R.e) <= 0 && R.sx === 0 && R.sy === 0) return;
   _pbn.crossVectors(tn, gu).normalize();
   // (the tube has room for her to be thrown ~15 cm off its middle: where she already lies off it toward the shove, less of the shove lands;
   // at 35.3 a 14 cm shove on top of her own lean put her head through the wall in front of the lens and creased it, 179 deg)
   const pt = gulletCurve.getPointAt(herS(t)), oa = (P.hip.x - pt.x) * _pbn.x + (P.hip.y - pt.y) * _pbn.y + (P.hip.z - pt.z) * _pbn.z, ou = (P.hip.x - pt.x) * gu.x + (P.hip.y - pt.y) * gu.y + (P.hip.z - pt.z) * gu.z;
   const room = (o, d) => d * o > 0 ? d * clamp(1 - Math.abs(o) / PULSE_ROOM, 0, 1) : d;
   P.hip.addScaledVector(_pbn, room(oa, R.sx)).addScaledVector(gu, room(ou, R.sy));
-  const e = R.e * R.s, hd = R.hard, sd = Math.hypot(R.sx, R.sy) > 1e-4 ? Math.sign(R.sx || 1) : 0, sw = clamp(Math.abs(R.sx) / 0.1, 0, 1), hit = R.x > -0.02 ? Math.exp(-Math.max(0, R.x) / 0.08) * e : 0;
+  const e = GUL_PERI ? R.eS : R.e * R.s, hd = R.hard, sd = Math.hypot(R.sx, R.sy) > 1e-4 ? Math.sign(R.sx || 1) : 0, sw = clamp(Math.abs(R.sx) / 0.1, 0, 1), hit = GUL_PERI ? R.hS : R.x > -0.02 ? Math.exp(-Math.max(0, R.x) / 0.08) * e : 0;   // (r7 review, peri: the blow lands as a smooth bump: the step at -0.02 snapped her spine 0.14 rad and her head 50-65 mm in a frame on each pump mark)
   P.mouth = lerp(P.mouth, 0.62, 0.55 * hit + 0.25 * e); P.squint = Math.max(P.squint, 0.35 + 0.6 * e); P.spine += 0.1 * e + 0.12 * hit; P.headX += 0.12 * e + 0.2 * hit;
   for (const a of [P.lSh, P.rSh]) a[1] *= 1 - 0.35 * e;
   P.roll += 0.3 * sd * sw; P.spineZ = (P.spineZ || 0) - 0.22 * sd * sw; P.headZ = (P.headZ || 0) + 0.2 * sd * sw * (0.6 + 0.4 * hd);
@@ -1239,3 +1244,4 @@ function poseRaw(t) {
   return escHandOff(P, P0, tau);
 }
 const _qL = new THREE.Quaternion(), _qR = new THREE.Quaternion();
+/*GDBG*/ window.__gb = { gulBeat, gulJolt, gulBeatPh, M: () => PUMP_MARKS };
