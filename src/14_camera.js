@@ -308,7 +308,7 @@ function gspShots(t, P, out) {
   const t0 = out[i][1] - 0.93; if (t0 < out[i - 1][1] + 0.6) return out;
   const r = out.slice(); r.splice(i, 0, ["The nozzle (it spits)", t0, () => gspShotLens(t, t0), 0]); return r;
 }
-STORY_NEW.add("The nozzle (it spits)");   // (kept by the "clear" staging, like the storyboard's other new shots)
+STORY_NEW.add("The nozzle (it spits)"); STORY_NEW.add("The wave (section)"); STORY_NEW.add("The wave (trailing her)");   // (kept by the "clear" staging, like the storyboard's other new shots)
 
 /* ---- round 18 ("acid18", SPRAY_ON, 12dz): the beat SPRAY_X inserts before the clench. Wide and medium lenses on her while the acid comes
    down (never close on her body); the monster close (its mouth, as she sees it); her face for the reaction. Times from T_SPRAY:
@@ -371,23 +371,25 @@ function sprMonsterLens(i, t) {
      "The folds (section)"       (was "Torn away" and the folds' two tunnel shots): a ring rolling down her through the folds, in section
      "Chewed through (section)"  (was "Chewed down"): the cardia working her legs through, in section, up to the locked shot
    Without the X-ray (the "X-ray" button) only the from-below shot is new. ---- */
-const BOLD_SECT = new Set(["The valve (section)", "The folds (section)", "Chewed through (section)"]);
+const BOLD_SECT = new Set(["The wave (section)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
 function boldSect(P, name, t0, tm, d = 1.5, look = 0.6, y = 0.2) {
   const mm = herM(tm), c = tubePt(mm), n = roomySide(mm), tn = gulletCurve.getTangentAt(clamp(mm / GUL_LEN, 0, 1)), lens = earthLens(mm, n, d, y);
   return [name, t0, () => [lens.clone(), c.clone().lerp(chestAt(P), look)], 0, () => ({ mode: 2, p: c, n, axis: tn, len: 1.5, rad: 0.75, open: 1 })];
 }
 function boldGulShots(t, P, out, xr) {
-  const at = (n) => { const s = out.find((x) => x[0] === n); return s && s[1] >= 25.5 && s[1] < 48.85 ? s[1] : null; };
-  const drop = (n) => { const i = out.findIndex((x) => x[0] === n); if (i >= 0 && out[i][1] >= 25.5 && out[i][1] < 48.85) out.splice(i, 1); };
+  const at = (n) => { const s = out.find((x) => x[0] === n); return s && s[1] >= 25.5 && s[1] < 48.85 + PERI_X ? s[1] : null; };
+  const drop = (n) => { const i = out.findIndex((x) => x[0] === n); if (i >= 0 && out[i][1] >= 25.5 && out[i][1] < 48.85 + PERI_X) out.splice(i, 1); };
   { const t0 = at("Losing it (her face)"); if (t0 !== null) { drop("Losing it (her face)"); const sA = herS(t0);
     out.push(["Drawn down (from below)", t0, () => tubeShot(t, -(1.6 + 0.35 * sm(t0, t0 + 1.15, t)), 0.1, 0.06, -0.15, false, sA), 0]); } }
+  if (!xr && PERI_BX > 0) out.push(["The wave (trailing her)", T_DUCT - PERI_BX - 0.3, () => tubeShot(t, 1.4, 0.16, 0.08, 0.74, true), 0]);   // (round 18 r6, peri, no X-ray: down the tube after her through the wave)
   if (xr) {
     { const t0 = at("The valve: her shoulders"), t1 = at("Forced through (her face)"); if (t0 !== null && t1 !== null) { drop("The valve: her shoulders"); drop("The valve: her hips");
       out.push(boldSect(P, "The valve (section)", t0, 0.5 * (t0 + t1), 1.5, 0.6, 0.6)); } }   // (higher: from 0.2 the maw's teeth, up in the earth, sawed into the top of the frame)
     { const t0 = at("Torn away"), t1 = at("It lets up (her face)"); if (t0 !== null && t1 !== null) { drop("Torn away"); drop("The folds (her face)"); drop("The folds: deeper");
       out.push(boldSect(P, "The folds (section)", t0, 0.5 * (t0 + t1), 1.6, 0.6, 0.6)); } }
+    if (PERI_BX > 0) { const t0 = T_DUCT - PERI_BX - 0.3; out.push(boldSect(P, "The wave (section)", t0, t0 + 0.5 * (PERI_BX + 0.25), 1.55, 0.5, 0.45)); }   // (round 18 r6, peri: PERI_BX's 3 s: a wave crosses her whole body, side-on)
     { const t0 = at("Chewed down (trailing her)"); if (t0 !== null) { drop("Chewed down (trailing her)");
-      out.push(boldSect(P, "Chewed through (section)", t0, Math.min(48.85, t0 + 0.6), 1.45, 0.3)); } }
+      out.push(boldSect(P, "Chewed through (section)", t0, Math.min(48.85 + PERI_X, t0 + 0.6), 1.45, 0.3)); } }
   }
   out.sort((a, b) => a[1] - b[1]);
   return out;
@@ -452,7 +454,7 @@ function boldGulp(t, P, out, xr) {
 let _gwShotT; const GW_TAKE = 2.5;
 function gwShotTime() {
   if (_gwShotT !== undefined) return _gwShotT; _gwShotT = null;
-  if (GUL_PERI) { _gwShotT = PERI_TC[3] - 1.55; return _gwShotT; }   // (round 18 r6, peri: the section on the cardia's wave, from just before it reaches her head: as wrack's, 43.05)
+  if (GUL_PERI) { _gwShotT = T_CARDIA + 0.15; return _gwShotT; }   // (round 18 r6, peri: the section on the cardia's wave, from just before it reaches her head: as wrack's, 43.05)
   if (GUL_WRACK) for (let t = T_UNCHOKE + 1.5; t <= T_SPHINCTER - 1.6; t += 1 / 30) if (gulSqueezeAt(t, herM(t) - 0.55) > 0.5) { _gwShotT = t - 0.6; return _gwShotT; }   // (round 18, gul18: the wrack ring is wide and slides on slowly, so its arrival is a rise, not a jump; the take stays after the choke, where bold has it)
   for (const [a, b] of [[T_UNCHOKE + 1.5, T_SPHINCTER - 1.6], [T_DUCT + 0.3, T_RELIEF - 1.6]]) {
     for (let t = a; t <= b; t += 1 / 30) { const m = herM(t); if (gulSqueezeAt(t, m - 0.55) > 0.5 && gulSqueezeAt(t - 0.5, m - 0.55) < 0.2) { _gwShotT = t - 0.6; return _gwShotT; } } }
@@ -882,7 +884,7 @@ canvas.addEventListener("wheel", (e) => {
              handheld shake (16c) wider, on every lens but the QA-locked ones ---------- */
 const CUT_LOCK = new Set(["From below: the bulbs", "The drop", "The ring rolls over her (section)"]);
 const cutLocked = (s) => { const x = s[1] > T_EXIT + 0.05 ? s[1] - EXIT_X : s[1];   // (sph18: the locks are on v40's times; after the slam's exit, its time back out)
-  return CUT_LOCK.has(s[0]) || (x >= 48.85 && x < 51.05) || Math.abs(x - 51.2) < 0.15 || Math.abs(x - 53.9) < 0.1; };
+  return CUT_LOCK.has(s[0]) || (x >= 48.85 + PERI_X && x < 51.05 + PERI_X) || Math.abs(x - 51.2 - PERI_X) < 0.15 || Math.abs(x - 53.9 - PERI_X) < 0.1; };   // (+ PERI_X: round 18 r6, the peri gullet's inserted time)
 function cutHits() { if (CUT_HITS) return CUT_HITS; CUT_HITS = DREAD_PUNCH.map((p) => p[0]).filter((x) => x > T_IN && x < T_BLACK); return CUT_HITS; }
 function cutEdit(t, P, out, by, face) {
   const find = (n) => out.find((s) => s[0] === n), drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0 && !cutLocked(out[i])) out.splice(i, 1); };

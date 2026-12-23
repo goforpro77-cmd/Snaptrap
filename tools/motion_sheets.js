@@ -60,13 +60,13 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--win') wins.push(a[++i].spli
       U.uXMode.value = 2; U.uXP.value.set(c.x, c.y + h, c.z); U.uXN.value.set(0, 1, 0); U.uXT.value.copy(d.away); U.uXL.value.set(1.9, 2.4, 1); U.uXW.value = 0.04;
       for (const k of d.xrCaps) { const m = k.userData.src; k.visible = m.visible; k.position.copy(m.position); k.quaternion.copy(m.quaternion); k.scale.copy(m.scale); }
       r0(d.scene, cam); cam.up.set(0, 1, 0);
-    }, gsec(t) {   // round 18 r6 (--cams gsec): the gullet cut lengthwise beside her (X-ray section through the tube's axis), the lens square-on to the cut,
+    }, gsec(t, cl) {   // round 18 r6 (--cams gsec; gsecc: r6 review, the CLOSE one, 1.45 m off, framed on her): the gullet cut lengthwise beside her (X-ray section through the tube's axis), the lens square-on to the cut,
       // riding her travel smoothed over +-1.5 s (so the tube slides past and a wave runs through the frame on its own; her jolts are hers), level, steady
       const T = THREE, D = d, H = D.pump.herM, L = window.__gulw.LEN; let m = 0, w = 0; for (let k = -6; k <= 6; k++) { const c = 7 - Math.abs(k); m += c * H(t + 0.25 * k); w += c; } m /= w;
       const u = Math.min(1, Math.max(0, m / L)), C = D.gulletCurve.getPointAt(u), Tg = D.gulletCurve.getTangentAt(u).normalize(), N = new T.Vector3().crossVectors(Tg, new T.Vector3(0, 1, 0));
       if (N.lengthSq() < 1e-4) N.set(1, 0, 0); N.normalize(); const cam = D.cam, U = D.XRU;
-      cam.position.copy(C).addScaledVector(N, 3.4).add(new T.Vector3(0, 0.25, 0)); cam.up.set(0, 1, 0); cam.lookAt(C); cam.updateMatrixWorld();
-      U.uXMode.value = 2; U.uXP.value.copy(C); U.uXN.value.copy(N); U.uXT.value.copy(Tg); U.uXL.value.set(2.8, 0.9, 1); U.uXW.value = 0.04;
+      cam.position.copy(C).addScaledVector(N, cl ? 1.45 : 3.4).add(new T.Vector3(0, cl ? 0.08 : 0.25, 0)); cam.up.set(0, 1, 0); cam.lookAt(C); cam.updateMatrixWorld();
+      U.uXMode.value = 2; U.uXP.value.copy(C); U.uXN.value.copy(N); U.uXT.value.copy(Tg); U.uXL.value.set(cl ? 1.7 : 2.8, 0.9, 1); U.uXW.value = 0.04;
       for (const k of D.xrCaps) { const mm = k.userData.src; k.visible = mm.visible; k.position.copy(mm.position); k.quaternion.copy(mm.quaternion); k.scale.copy(mm.scale); }
       r0(D.scene, cam);
     } }; })()`);
@@ -80,11 +80,11 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--win') wins.push(a[++i].spli
     // pre-roll a second of frames so the springs (and the follow lens) are in their played state
     await p.evaluate(([s, e, dt]) => { for (let t = s; t < e - 1e-6; t += dt) window.__st.stepTo(t); }, [t0 - 1, t0, dt]);
     await p.waitForTimeout(700);   // (round 16: let the HUD's CSS fades settle: the page's opening "ACT I" card (shown at t 0) was still fading out (0.6 s) on a window's first frames)
-    await p.evaluate((m) => window.__ms.mute(m), cam === 'side' || cam === 'xsec' || cam === 'gsec');
+    await p.evaluate((m) => window.__ms.mute(m), cam === 'side' || cam === 'xsec' || cam === 'gsec' || cam === 'gsecc');
     const files = [], labels = []; const N = Math.round((t1 - t0) / dt);
     for (let i = 0; i <= N; i++) {
       const t = t0 + i * dt;
-      await p.evaluate(([t, cam, az, dist]) => { if (cam === 'gsec') { const G = window.__st.dbg.gut.GUT_REST; G.lens = G.far; } window.__st.stepTo(t); if (cam === 'side') window.__ms.bare(az, dist); else if (cam === 'xsec') window.__ms.xsec(0.12); else if (cam === 'gsec') window.__ms.gsec(t); }, [t, cam, +opt.az, +opt.dist]);
+      await p.evaluate(([t, cam, az, dist]) => { if (cam === 'gsec' || cam === 'gsecc') { const G = window.__st.dbg.gut.GUT_REST; G.lens = G.far; } window.__st.stepTo(t); if (cam === 'side') window.__ms.bare(az, dist); else if (cam === 'xsec') window.__ms.xsec(0.12); else if (cam === 'gsec' || cam === 'gsecc') window.__ms.gsec(t, cam === 'gsecc'); }, [t, cam, +opt.az, +opt.dist]);
       if (i % every) continue;
       const f = path.join(opt.out, `_${opt.prefix}_${cam}_f${i}.png`); await p.screenshot({ path: f, timeout: 120000 }); files.push(f); if (opt.frames) { fs.mkdirSync(opt.frames, { recursive: true }); fs.copyFileSync(f, path.join(opt.frames, `${String(FRN++).padStart(5, '0')}.png`)); } labels.push(`${cam[0]} ${t.toFixed(3)}`);   // (--frames DIR: every shot frame kept in order, for a clip: ffmpeg -framerate 30 -i DIR/%05d.png)
     }

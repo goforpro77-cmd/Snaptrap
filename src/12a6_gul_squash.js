@@ -175,7 +175,38 @@ function gsqCapR(ax, ay, az, bx, by, bz, r) {
   return R / Math.cos(Math.PI / GSQ_NA) + 0.002;
 }
 const GSQ_CC = { t: NaN, K: null, V: null };   // (per capsule at one time: its ends and base radius in, its mapped ends and radius out; applyPose rebuilds the proxy twice a frame)
+/* round 18 r6 review (gul18, GUL_PERI only): her capsules as they stand unsquashed at the last proxy build (11b), so the peri wall can lie on her
+   squashed body exactly: the exits of a spoke through these, times the row's squash factor (gsqRowK: the radial map is about the tube's axis,
+   so a ring scales her outline about it). The squashed proxy can't give it: a capsule the band only crosses at one end keeps its fat end's
+   radius (gsqCapR), and held the crushed wall a quarter of her width off her */
+const GSQ_RAWC = { t: NaN, n: 0, A: new Float64Array(64 * 3), B: new Float64Array(64 * 3), R: new Float64Array(64) };
+function gsqRowK(t, m) {
+  if (!GUL_PERI || GSQ.t !== t) return 1; let k = 1;   // (the rings applied one after another, as the map: their factors multiply; a bulge ahead > 1)
+  for (let i = 0; i < GSQ.n; i++) { if (GSQ.P[i * 4 + 3] > 0.5) continue; k *= gsqK(i, m - GSQ.P[i * 4]); }
+  return k; }
+/* the farthest exit of the ray o + t d (d unit) from her unsquashed capsules in list L (n of them), each grown by margin + its wall pad; 0 if none.
+   (Only capsules entered within maxEntry, as 11b bodyRayExitList) */
+function gsqRawExit(L, n, ox, oy, oz, dx, dy, dz, margin, maxEntry) {
+  const C = GSQ_RAWC, A = C.A, B = C.B; let best = 0;
+  for (let k = 0; k < n; k++) { const i = L[k], o = i * 3, R = C.R[i] + margin + BP.wp[i];
+    const ax = A[o], ay = A[o + 1], az = A[o + 2]; let ux = B[o] - ax, uy = B[o + 1] - ay, uz = B[o + 2] - az; const Ln = Math.hypot(ux, uy, uz);
+    const wx = ox - ax, wy = oy - ay, wz = oz - az; let te = 0, ti = 1e9;
+    const sph = (cx, cy, cz) => { const vx = ox - cx, vy = oy - cy, vz = oz - cz, b = vx * dx + vy * dy + vz * dz, q = b * b - (vx * vx + vy * vy + vz * vz - R * R); if (q < 0) return; const r = Math.sqrt(q); if (-b + r > te) { te = -b + r; ti = Math.min(ti, -b - r); } };
+    sph(ax, ay, az); sph(B[o], B[o + 1], B[o + 2]);
+    if (Ln > 1e-6) { ux /= Ln; uy /= Ln; uz /= Ln; const du = dx * ux + dy * uy + dz * uz, wu = wx * ux + wy * uy + wz * uz, ex = dx - du * ux, ey = dy - du * uy, ez = dz - du * uz, fx = wx - wu * ux, fy = wy - wu * uy, fz = wz - wu * uz;
+      const a2 = ex * ex + ey * ey + ez * ez, b2 = 2 * (ex * fx + ey * fy + ez * fz), c2 = fx * fx + fy * fy + fz * fz - R * R, q = b2 * b2 - 4 * a2 * c2;
+      if (a2 > 1e-12 && q >= 0) { const r = Math.sqrt(q), t1 = (-b2 + r) / (2 * a2), t0 = (-b2 - r) / (2 * a2), h = wu + t1 * du; if (h >= 0 && h <= Ln && t1 > te) { te = t1; ti = Math.min(ti, t0); } } }
+    if (te > best && ti < maxEntry) best = te; }
+  return best; }
+/* her signed distance at p, from her unsquashed capsules, on a row of the tube centred at c whose squash factor is k (the point mapped back
+   out by 1 / k about c, the distance scaled by k: her drawn squashed body's, to first order) */
+function gsqRawSD(x, y, z, cx, cy, cz, k) {
+  const C = GSQ_RAWC, A = C.A, B = C.B, ik = 1 / k, px = cx + (x - cx) * ik, py = cy + (y - cy) * ik, pz = cz + (z - cz) * ik; let m = 1e9;
+  for (let i = 0; i < C.n; i++) { const o = i * 3, ax = A[o], ay = A[o + 1], az = A[o + 2], dx = B[o] - ax, dy = B[o + 1] - ay, dz = B[o + 2] - az, l2 = dx * dx + dy * dy + dz * dz;
+    const h = l2 > 1e-12 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy + (pz - az) * dz) / l2)) : 0, d = Math.hypot(px - ax - h * dx, py - ay - h * dy, pz - az - h * dz) - C.R[i] - BP.wp[i]; if (d < m) m = d; }
+  return m * k; }
 function gsqCaps(t, A, B, Rr, R0, n) {
+  if (GUL_PERI && Rr && n <= 64) { const C = GSQ_RAWC; C.t = t; C.n = n; for (let i = 0; i < n * 3; i++) { C.A[i] = A[i]; C.B[i] = B[i]; } for (let i = 0; i < n; i++) C.R[i] = R0[i]; }
   gsqAt(t); if (!GSQ.n) { if (Rr) for (let i = 0; i < n; i++) Rr[i] = R0[i]; return false; }
   const C = GSQ_CC; if (Rr) { if (!C.K || C.K.length < n * 7) { C.K = new Float64Array(n * 7); C.V = new Float64Array(n * 7); C.t = NaN; } if (C.t !== t) { C.t = t; C.K.fill(NaN); } }
   if (GUL_WRACK && Rr && gsqFitBuild(A, B, R0, n)) C.K.fill(NaN);   // (gul18: her fit into the ring, from these capsules as they stand unsquashed; a new fit re-maps every capsule)

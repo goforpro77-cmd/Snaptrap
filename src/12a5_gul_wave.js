@@ -94,10 +94,10 @@ function gulwWrack(t, O) {
    over +-1.5 s (periMs: none of her jolts, surges or the slam reach it) plus a steady overtake PERI_VR m/s past her (faster once clear of
    her, PERI_VX), so it comes down from well above her head (PERI_BORN m), overtakes her head to feet in ~4 s and runs on down the tube
    ahead of her (to PERI_GONE m past her hips) and fades. Its speed in the tube is never under PERI_VR - her smoothed back-crawl. */
-const PERI_W = 0.32, PERI_BORN = 1.9, PERI_GONE = 2.6, PERI_VR = 0.33, PERI_VX = 0.25;
+const PERI_W = 0.32, PERI_BORN = 1.9, PERI_GONE = 2.6, PERI_VR = 0.5, PERI_VX = 0.25;
 function periMs(t) { let a = 0, w = 0; for (let k = -6; k <= 6; k++) { const c = 7 - Math.abs(k); a += c * gwM(t + 0.05 * k); w += c; } return a / w; }   // (her travel over +-0.3 s: over +-1.5 s the wave lagged the duct's surge and sat on her knees for a second, 33.4-34.0)
 const periRel = (u) => PERI_VR * u * (1 + PERI_VX * Math.max(0, Math.abs(u) - 2) ** 2 / Math.max(1e-6, Math.abs(u) - 1.0));   // (u = t - tc: 0 at her hips; past +-2 s it speeds up, so it never lingers far off her)
-const periOn = (t) => sm(T_SQUEEZE - 1.2, T_SQUEEZE - 0.6, t) * (1 - chokeSt(t)) * (1 - sm(T_SPHINCTER - 0.6, T_SPHINCTER - 0.15, t));
+const periOn = (t) => sm(T_SQUEEZE - 1.2, T_SQUEEZE - 0.6, t) * (1 - chokeSt(t)) * (1 - sm(T_SPHINCTER - 0.45, T_SPHINCTER - 0.05, t));   // (r6 review: W4 hands her to the cardia as it leaves her feet)
 /* round 18 r6 hook for sph18 (07d, the cardia): seconds since the last wave's middle crossed her hips (PERI_TC[3], 44.60 s), pure in t; negative
    before it. From then the wave drives her on into the cardia: her hips are crushed ~50% to ~+0.5, easing to ~30% by +1.2, and it is gone by
    ~+1.4 (46.0 s: it fades out over T_SPHINCTER - 0.6 .. -0.15, periOn). null when the gullet is not "peri" (keep the cardia's own timing then) */
@@ -185,4 +185,4 @@ if (BOLD_GUL) for (const m of [collarMat, bulbMat]) {
     Object.defineProperty(m, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => f() + "|bgc"; }, set: k.set });
     m.needsUpdate = true; }
 }
-try { window.__gulw = { cue: () => periCueT(), pin: (t) => Object.assign({}, periPinQ(t)), sq: (t, m) => gulSqueezeAt(t, m), grip: (t, m) => gulGripAt(t, m), brace: (t) => gulBrace(t), LEN: GUL_LEN }; } catch (e) {}   // (round 16: tools/contact_check.js's peak-ring wrap)
+try { window.__gulw = { cue: () => periCueT(), rk: (t, m) => gsqRowK(t, m), raw: () => GSQ_RAWC, pin: (t) => Object.assign({}, periPinQ(t)), sq: (t, m) => gulSqueezeAt(t, m), grip: (t, m) => gulGripAt(t, m), brace: (t) => gulBrace(t), LEN: GUL_LEN }; } catch (e) {}   // (round 16: tools/contact_check.js's peak-ring wrap)

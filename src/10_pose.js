@@ -274,8 +274,13 @@ const gulPushSafe = (t) => _gulReady && t > T_GULP && t < T_FALL ? gulPush(t) : 
    stretch (smootherstep: zero added at both anchors, and at their slopes). Never backward (the slide outruns the take-back). Pure in t. */
 const periHash = (k, s) => { const x = Math.sin(k * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); };
 const PERI_SURGE = 0.15, PERI_SW = 0.7;
-const PERI_TC = (() => { const a = T_SHOVE + 0.45, b = clamp(a + 4.5 + periHash(1, 9), T_VALVE + 1.3, T_DUCT - 0.4), c = clamp(b + 4.5 + periHash(2, 9), T_FOLDS + 0.4, T_RELIEF - 0.6);
-  return [a, b, c, T_CARDIA + 1.7]; })();
+/* (r6 review: each of the middle two crosses her whole body inside its section shot: W2 in "The wave (section)" (PERI_BX's 3 s, from
+   T_DUCT - PERI_BX - 0.3), landing on her head 0.3 s in and off her feet 0.3 s before the cut; W3 the same in "The folds (section)" from the duct's 5th
+   beat. W4 leaves her feet as they reach the cardia (T_SPHINCTER - 0.39) and fades: it hands her over (12a5 gulPeriCardiaT). Head to feet at
+   PERI_VR 0.5: -1.1 .. +1.56 s about her hips) */
+const PERI_TC = (() => { const a = T_SHOVE + 0.45, b = PERI_BX > 0 ? T_DUCT - 1.9 : clamp(a + 4.5 + periHash(1, 9), T_VALVE + 1.3, T_DUCT - 0.4),
+    c = PERI_AX > 0 ? ductBeatT(4) + 1.34 : clamp(b + 4.5 + periHash(2, 9), T_FOLDS + 0.4, T_RELIEF - 0.6);
+  return [a, b, c, PERI_AX > 0 ? T_SPHINCTER - 1.95 : T_CARDIA + 1.7]; })();
 const PERI_CH = [[T_SQUEEZE, T_SHOVE - 0.05], [T_SLIP + 0.55, T_VALVE], [T_VALVE + 0.8, T_DUCT + 0.1, T_POCKET, T_FOLDS, T_RELIEF]];
 let _periK = null;
 function periKnots() { if (_periK) return _periK; const d = (x) => (herMRaw(x + 1e-3) - herMRaw(x - 1e-3)) / 2e-3;
@@ -321,7 +326,8 @@ const herS = (t) => herM(t) / GUL_LEN;
 const GUL_BEAT = 0.8, GUL_BEAT2 = 0.7;
 const THR_P = 0.6, CHEW_N = 9, CHEW_P = (T_EXIT - 0.15 - T_SPHINCTER) / CHEW_N;   // the throat's pumps; the cardia's chew: CHEW_N pumps from T_SPHINCTER - 0.05 to T_EXIT - 0.2 (T_EXIT = T_FALL but under slam: sph18)
 // [first mark, period]: each runs until the next starts (-0.1 s); period 0: no marks (the relief's slack: the walls do not pump)
-const GUL_SEQ = [[T_SQUEEZE, GUL_BEAT], [T_VALVE, 0.7], [T_DUCT + 0.1, DUCT_P], [T_RELIEF, 0], [T_SLAM, 0.5], [T_CHOKE, 0.62], [T_CARDIA, GUL_BEAT2], [T_SPHINCTER - 0.05, CHEW_P]];
+const GUL_SEQ = [[T_SQUEEZE, GUL_BEAT], [T_VALVE, 0.7], ...(PERI_BX > 0 ? [[T_DUCT - PERI_BX - 0.2, 0]] : []), [T_DUCT + 0.1, DUCT_P],   // (r6 peri: no valve beats through PERI_BX's inserted 3 s: the wave works her there)
+   [T_RELIEF, 0], [T_SLAM, 0.5], [T_CHOKE, 0.62], [T_CARDIA, GUL_BEAT2], [T_SPHINCTER - 0.05, CHEW_P]];
 function gulBeatPh(t) { const M = PUMP_MARKS, i = pumpI(t), L = GUL_PERI ? 0.15 : 0.06;   // seconds from the nearest pump mark (-0.06..): the marks of the PUMP API below
   if (i < 0) return t - M[0] >= -L ? t - M[0] : 1; const nx = i + 1 < M.length ? M[i + 1] : Infinity; return nx - t < L ? t - nx : t - M[i]; }
 const gulBeat = (t) => { const q = gulBeatPh(t); return q < 0 ? sm(GUL_PERI ? -0.15 : -0.06, 0, q) : Math.exp(-q / 0.13); };   // (round 18 r6, peri: each beat eases in over 0.15 s, not 60 ms: it folded her legs in a frame, her root 179 m/s2 at 36.90)

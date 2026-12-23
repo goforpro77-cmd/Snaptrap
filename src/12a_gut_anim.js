@@ -4,7 +4,8 @@
    wall's cage) and skins / sculpts / clamps the fine grids; how the walls get there (lag, overshoot, wobble, the bulge round her,
    the squeeze back) is the simulation's. ---------- */
 const GUL_FBOLD = (() => { try { return localStorage.getItem("snaptrap-bold-gul") !== "classic"; } catch (e) { return true; } })();   // (round 16, b16g: BOLD_GUL, read here: 12a5 loads after this)
-const GUL_MG = MAW_LO ? 0.018 : 0.009, STO_MG = MAW_LO ? 0.06 : 0.05, STO_PAD = LOOK.ps1 ? 1 : 0;   // (STO_PAD, round 11: the PS1 stomach's clamp spokes add 11b's WALL_PAD (ear tips): its coarse chords cut the ear at 60.75)    // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in;
+const GUL_MG = MAW_LO ? (GUL_PERI ? 0.008 : 0.018) : (GUL_PERI ? 0.004 : 0.009),   // (round 18 r6 review, peri: the wall lies ON her, 4 mm off her drawn surface (ps1 8))
+      STO_MG = MAW_LO ? 0.06 : 0.05, STO_PAD = LOOK.ps1 ? 1 : 0;   // (STO_PAD, round 11: the PS1 stomach's clamp spokes add 11b's WALL_PAD (ear tips): its coarse chords cut the ear at 60.75)    // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in;
                                                                            // round her thin tail the chamber's ~12 cm rows sag ~4.5 cm)
 const GUT_SCULPT = MAW_LO ? 0.5 : 1;
 gulWall.despike = { mg: GUL_MG * 0.9 }; stoWall.despike = { mg: STO_MG * 0.9, r0: 2, hold: STO_RGW };   // (07b sbDespike: what is drawn never shows a crease sharper than its grid can; the neck's rows on the ring stay sewn)                                       // (the low-poly build leaves most of the rings and folds to the paint)
@@ -335,9 +336,9 @@ function fleshStep(FP, FV, q, WS, o, steps, h, w) {
 }
 /* a vertex the spring left inside her margin: only as far toward the target (which is clear of her) as it takes to be clear, and the
    spring keeps that motion as its velocity (a hard reset each frame made the flesh resting on her buzz) */
-function fleshOut(FP, FV, q, WS, o, mg, dt) {
+function fleshOut(FP, FV, q, WS, o, mg, dt, sdf = bodySD) {
   const x0 = FP[q], y0 = FP[q + 1], z0 = FP[q + 2], dx = WS[o] - x0, dy = WS[o + 1] - y0, dz = WS[o + 2] - z0; let lo = 0, hi = 1;
-  for (let k = 0; k < 5; k++) { const m = (lo + hi) / 2; if (bodySD(x0 + dx * m, y0 + dy * m, z0 + dz * m) >= mg) hi = m; else lo = m; }
+  for (let k = 0; k < 5; k++) { const m = (lo + hi) / 2; if (sdf(x0 + dx * m, y0 + dy * m, z0 + dz * m) >= mg) hi = m; else lo = m; }
   FP[q] = x0 + dx * hi; FP[q + 1] = y0 + dy * hi; FP[q + 2] = z0 + dz * hi;
   const k = hi / Math.max(dt, 1e-3); for (let c = 0; c < 3; c++) FV[q + c] = clamp(FV[q + c] + [dx, dy, dz][c] * k, -1.5, 1.5);
 }
@@ -363,7 +364,8 @@ function gulFlesh(t) {
       if ((FP[q] - cx) ** 2 + (FP[q + 1] - cy) ** 2 + (FP[q + 2] - cz) ** 2 < (WS[o] - cx) ** 2 + (WS[o + 1] - cy) ** 2 + (WS[o + 2] - cz) ** 2) { for (let c = 0; c < 3; c++) { FV[q + c] = clamp((WS[o + c] - FP[q + c]) / dt * 0.5 + FV[q + c] * 0.5, -1.5, 1.5); FP[q + c] = WS[o + c]; } GUL_FX[q / 3] = 1; continue; } }
     fleshStep(FP, FV, q, WS, o, sv, dt / sv, wv);
     if (her) { const x = FP[q], y = FP[q + 1], z = FP[q + 2]; if (x > box[0] - 0.12 && y > box[1] - 0.12 && z > box[2] - 0.12 && x < box[3] + 0.12 && y < box[4] + 0.12 && z < box[5] + 0.12) {
-      if (bodySD(x, y, z) < GUL_MG * 0.9) fleshOut(FP, FV, q, WS, o, GUL_MG * 0.9, dt); } }   // (never into her margin)
+      const pk = GUL_PERI ? PERI_KR[r] : 0, sdf = pk > 0 ? (a, b, c) => gsqRawSD(a, b, c, GC[r * 3], GC[r * 3 + 1], GC[r * 3 + 2], pk) : bodySD;
+      if (sdf(x, y, z) < GUL_MG * 0.9) fleshOut(FP, FV, q, WS, o, GUL_MG * 0.9, dt, sdf); } }   // (never into her margin)   (r6 review, peri: her drawn squashed body, 12a6 gsqRawSD: the squashed proxy's capsule ends stand fat)
   }
   if (GUL_FBOLD) { gulFleshSmooth(WS, o0, cols, hm, rM); return; }
   WS.set(FP, o0);
@@ -422,7 +424,26 @@ function gulTightField(t, a, b) {
   for (let r = a; r <= b; r++) TX[r * cols + per] = TX[r * cols];
 }
 const GUL_LENS_R = 0.45, GUL_LENS_F = 0.4;
-const GUL_GQK = 1.7, WR_GAPW = 0.0, WR_TWMIN = 0.42, PERI_PAD = 0.03;   // (round 18, gul18, GUL_WRACK: under a ring or the grip the row is round, WR_GAPW past her widest point at least: r4, with her arms, legs and tail pinned in to her (10_pose gulGripPin) that is her pinned outline, never an outstretched limb)
+/* round 18 r6 review (peri): the relaxed wall is a soft drape ON her. Per row the radial function of the convex hull of her ray exits round
+   the tube's centre (a membrane stretched over her: exact on her convex outline, straight across a hollow, between her legs or an arm and her
+   side), then sagged PERI_SAG of the way back into each hollow toward her own exit there. Spokes that miss her take a point at half her widest
+   (the hull closes round her, never through the centre). (The dilation GUL_EY is a max over the neighbouring spokes less GUL_DROP a spoke: on
+   a convex outline steeper than the drop it stood 3-8 cm off her all round) */
+const PERI_KR = new Float32Array(GUL_SEGF + 1), PERI_RX = new Float32Array(GUL_RADF + 1), PERI_HY = new Float32Array(GUL_RADF + 1), _phX = new Float32Array(GUL_RADF + 1), _phY = new Float32Array(GUL_RADF + 1), _phK = new Int32Array(GUL_RADF + 2), PERI_SAG = 0.8;
+function periHull(EX, per, wMx) {
+  const r0 = 0.5 * wMx, rr = (j) => EX[j] > 0 ? EX[j] : r0; let n = 0;
+  for (let j = 0; j < per; j++) { const th = j / per * 2 * Math.PI, r = rr(j); _phX[j] = r * Math.cos(th); _phY[j] = r * Math.sin(th); }
+  // the hull of a star-shaped ring of points about the origin: drop every reflex vertex (the ring is short: 48), starting from the widest (on the hull)
+  let jm = 0; for (let j = 1; j < per; j++) if (rr(j) > rr(jm)) jm = j;
+  const crs = (a, b, c) => (_phX[b] - _phX[a]) * (_phY[c] - _phY[a]) - (_phY[b] - _phY[a]) * (_phX[c] - _phX[a]);
+  for (let k = 0; k <= per; k++) { const j = (jm + k) % per; while (n >= 2 && crs(_phK[n - 2], _phK[n - 1], j) <= 0) n--; if (k < per) _phK[n++] = j; }
+  _phK[n] = _phK[0];
+  for (let h = 0; h < n; h++) { const a = _phK[h], c = _phK[h + 1], span = (c - a + per) % per || per, ex = _phX[c] - _phX[a], ey = _phY[c] - _phY[a];
+    for (let s = 0; s <= span; s++) { const j = (a + s) % per, th = j / per * 2 * Math.PI, ux = Math.cos(th), uy = Math.sin(th), den = ux * ey - uy * ex;
+      const R = Math.abs(den) > 1e-9 ? (_phX[a] * ey - _phY[a] * ex) / den : rr(j), own = EX[j] > 0 ? EX[j] : 0;
+      PERI_HY[j] = own > 0 ? Math.max(own, R - PERI_SAG * (R - own)) : R; } }
+  PERI_HY[per] = PERI_HY[0]; }
+const GUL_GQK = 1.7, WR_GAPW = 0.0, WR_TWMIN = 0.42, PERI_PAD = 0.002, PERI_DRAPE = 0.0, PERI_GB = 0.1;   // (round 18, gul18, GUL_WRACK: under a ring or the grip the row is round, WR_GAPW past her widest point at least: r4, with her arms, legs and tail pinned in to her (10_pose gulGripPin) that is her pinned outline, never an outstretched limb)
    // (round 18, gul18, GUL_WRACK: under a ring the row is round, WR_GAPW past her widest point at least)   // (round 16, b16g, GUL_GQK: bold, how fast a ring's squeeze takes the wall all the way onto her outline: at its peak (> 0.6) fully, released as it eases)
 const gulLensK = (dc, iR) => dc < GUL_LENS_R ? Math.min(1, (dc + 0.16) * iR) : 1 - sst((dc - GUL_LENS_R) / GUL_LENS_F);
 function gulPass(t, write) {
@@ -454,7 +475,7 @@ function gulPass(t, write) {
     const gq = gwF > 0 ? gulSqueezeAt(t, um) * lens * sm(0.08, 0.4, um) * (1 - sm(GUL_LEN - 0.6, GUL_LEN - 0.25, um)) : 0; GULW_RQ[i] = gq;   // (not on the throat's weld nor the cardia's mouth)
     const gqE = GUL_WRACK && gwF > 0 ? Math.max(gq, gulGripAt(t, um) * lens * sm(0.08, 0.4, um) * (1 - sm(GUL_LEN - 0.6, GUL_LEN - 0.25, um))) : gq; GULW_GE[i] = gqE; const gqR = GUL_PERI ? gq : gqE;   // (round 18 r6, peri: only the wave goes round and shuts the tube; the grip is the drape, her outline)   // (gul18 r4: the grip under the ring: the wall never lets go of her; as stiff on her as a ring, gulFlesh)
     const gb = gq < 0.95 && gwF > 0 ? gulBulgeAt(t, um) * lens * sm(0.08, 0.4, um) * (1 - sm(GUL_LEN - 0.6, GUL_LEN - 0.25, um)) * (1 - gq) : 0; GULW_BG[i] = gb;   // (the flesh shoved ahead of a ring and left behind it)
-    const wRip = GUL_WRACK && gwF > 0 ? gulRipAt(t, um) * lens * sm(0.08, 0.4, um) * (1 - sm(GUL_LEN - 0.6, GUL_LEN - 0.25, um)) : 0; let wMx = 0;   // (round 18, gul18: the ripples of the slow spring-back behind a ring; her widest exit on this row)
+    const wRip = GUL_WRACK && gwF > 0 ? gulRipAt(t, um) * lens * sm(0.08, 0.4, um) * (1 - sm(GUL_LEN - 0.6, GUL_LEN - 0.25, um)) : 0; let wMx = 0, pkR = 1, pRaw = false; if (GUL_PERI) PERI_KR[i] = 0;   // (round 18, gul18: the ripples of the slow spring-back behind a ring; her widest exit on this row)
     for (let q = 0; q < 3; q++) { const kr = clamp(kf - 1 + q, 0, GUL_LK - 1), la = GUL_LA[kr], roll = la > 0 ? 0.22 * GUL_LAM * la : 0, dk = (um - kr * GUL_LAM - roll) / (0.85 * GUL_LAM);   // (and the one behind: its crest rolls down toward this row while it is in)
       const lb = Math.abs(dk) < 1 ? Math.cos(dk * Math.PI / 2) ** 2 : 0; GUL_LQ[q] = la * lb * lens * gulLobeEnds(um); GUL_LP[q] = (kr & 1) * Math.PI / GUL_LN + 0.35 * Math.sin(kr * 1.7); if (GUL_LQ[q] !== 0) lOn = true; }
     const sk = sF && NLR[i] && slvGulFull(t, i / (rows - 1) * GUL_LEN); if (write) SLV_SKIP[i] = sk ? 1 : 0;
@@ -468,6 +489,10 @@ function gulPass(t, write) {
       for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3; EX[j] = bodyRayExitList(nL, cx, cy, cz, (base[o] - cx) * iR, (base[o + 1] - cy) * iR, (base[o + 2] - cz) * iR, GUL_MG, GUL_R + WALL_SLACK, 0); }
       if (tau > 0) for (let j = 0; j < cols - 1; j++) { const x = GUL_TX[i * cols + j]; if (x > 0 && EX[j] > 0 && GUL_TF.a <= i && i <= GUL_TF.b) EX[j] = lerp(EX[j], Math.min(x, EX[j]), tau); }
       EX[cols - 1] = EX[0]; if (GUL_WRACK) for (let j = 0; j < cols - 1; j++) if (EX[j] > wMx) wMx = EX[j];
+      if (GUL_PERI && wMx > 0) { const per = cols - 1;   // (r6 review: her drape from her unsquashed capsules x the row's squash (12a6 GSQ_RAWC, gsqRowK): the wall necks exactly as she does)
+        if (GSQ_RAWC.t === t) { let mr = 0; for (let j = 0; j < per; j++) { const o = (i * cols + j) * 3; PERI_RX[j] = gsqRawExit(BP_LIST, nL, cx, cy, cz, (base[o] - cx) * iR, (base[o + 1] - cy) * iR, (base[o + 2] - cz) * iR, GUL_MG, GUL_R + WALL_SLACK); if (PERI_RX[j] > mr) mr = PERI_RX[j]; }
+          pkR = gsqRowK(t, um); if (mr > 0) { periHull(PERI_RX, per, mr); for (let j = 0; j <= per; j++) PERI_HY[j] = PERI_HY[j] * pkR + GUL_MG * (1 - pkR); } else periHull(EX, per, wMx); pRaw = mr > 0; if (pRaw) PERI_KR[i] = pkR; }
+        else { pkR = 1; pRaw = false; periHull(EX, per, wMx); } }
       if (wrE > 0) { const per = cols - 1, EW = GUL_EW, dropT = GUL_DROP * (1 + GUL_TDROP * tau) * (GUL_FBOLD ? 1 - 0.65 * gq : 1), ewR = GUL_FBOLD ? 1 + 1.5 * gq : 1;   // (bold: under a ring's peak the wall stays on her between the spokes that meet her, and the wrap reaches further round: it closed on a third of her)   // (the slam: her exits off her drawn surface on every spoke near her, so the wall may fall away between them faster)
         for (let j = 0; j < per; j++) { let m = EX[j], dm = EX[j] > 0 ? 0 : 99; for (let d = 1; d <= GUL_DN; d++) { const ea = EX[(j + d) % per], eb = EX[(j - d + per) % per], q = Math.max(ea, eb) - dropT * d; if (q > m) m = q; if (dm > d && (ea > 0 || eb > 0)) dm = d; } EY[j] = m;
           EW[j] = 1 - sst((dm - 2.5 * GUL_SPF * ewR) / (3.5 * GUL_SPF * ewR)); }                              // (how much of the wrap a spoke takes: all of it within 2.5 spokes of one that meets her, none 6 out)
@@ -490,18 +515,19 @@ function gulPass(t, write) {
       if (gwF > 0) { const th = j / (cols - 1) * 2 * Math.PI, fd = gulwFold(th, um), pkF = 1 - Math.min(1, 2.5 * pk);   // round 14: the ring's waist (a little harder on one side), and the folds: bunched deep where it is contracted, flattened where stretched over her (nL) and under the slam; the waist only where she is not (over her the wrap closes onto her); a bulge either side (gb)
         if (GUL_WRACK) kk = kk * (1 - (nL ? 0 : WR_C) * gqR * pkF) * (1 + (GUL_PERI ? 0.34 : 0.24) * gb) + (nL ? 0 : wRip * iR * pkF);   // (round 18, gul18: the ring closes the tube round, no bias to one side)
         else kk *= (1 - (nL ? 0 : 0.62) * gq * gulwBias(th, um) * pkF) * (1 + 0.24 * gb); const fa = gwF * (0.025 + 0.075 * Math.max(gq, Math.min(1, Math.max(0, contr) * 2))) * pkF * (nL ? 0.2 : 1) * (1 - gulSlamW(t)); kk *= 1 - fa * fd; GULW_FD[vi] = fd * fa * 12; } else GULW_FD[vi] = 0;
-      if (GUL_PERI && nL && wrE > 0 && gqE > 0) {   // (round 18 r6, peri: the row is round about the tube's axis. Relaxed (between waves) it rests on her widest point only (her proxy's
+      if (GUL_PERI && nL && wrE > 0) {   // (round 18 r6, peri: the row is round about the tube's axis. Relaxed (between waves) it rests on her widest point only (her proxy's
         // widest exit on this row: one side of her touches it, the rest of her lies free in the bore); under a wave it closes all round onto her crushed outline (12a6
         // gsqOutline + PERI_PAD), and her capsules may not hold it off her there (mrCap: one capsule has one radius, its fat end's)
-        const gqW = Math.min(1, GUL_GQK * gqR), Rr = GUL_R * (1 - WR_C * gqR) + wRip, Tc = wOut > 0 ? Math.max(wOut + PERI_PAD, Rr) : Math.max(wMx, Rr), Tl = (wMx > 0 ? wMx : GUL_R * kk) + wRip, T = lerp(Tl, Tc, gqW);
-        if (wOut > 0) mrCap = Tc + 0.3 * (1 - gqW);
+        const gqW = Math.min(1, GUL_GQK * gqR), Rr = GUL_R * (1 - WR_C * gqR) + wRip, Tc = pRaw ? Math.max(PERI_HY[j] + PERI_PAD, Rr) : wOut > 0 ? Math.max(wOut + PERI_PAD, Rr) : Math.max(wMx, Rr),   /* (r6 review: the crushed ring lies on her squashed outline, not a round bore at her widest) */ Tl = (wMx > 0 ? PERI_HY[j] + PERI_DRAPE : GUL_R * kk) + wRip, T = lerp(Tl, Tc, gqW) * (1 + PERI_GB * gb);   // (r6 review: relaxed, a soft drape laid on her own outline spoke by spoke, PERI_DRAPE off it: no air round her)
+        if (pRaw) mrCap = T; else if (wOut > 0) mrCap = Tc + 0.3 * (1 - gqW);   // (r6 review: the squashed proxy's fat capsule ends never hold the wall off her squashed body)
+        /*GDBG*/ if (window.__gd && j === 0) window.__gd[i] = [+PERI_RX[0].toFixed(3), +pkR.toFixed(3), +PERI_HY[0].toFixed(3), +gqR.toFixed(2), +T.toFixed(3), +wrE.toFixed(2), pRaw];
         kk -= wrE * (1 - Math.min(1, 2.5 * pk)) * (kk - T * iR); }
       else if (GUL_WRACK && nL && wrE > 0 && gqR > 0) {   // (round 18, gul18: under a ring the row goes ROUND: the ring's own radius, or just past her widest point if she is wider; she is fitted into it, 12a6)
         const gqW = Math.min(1, GUL_GQK * gqR), T0 = EY[j] > 0 ? (pRg > 0 && EX[j] > 0 ? lerp(EY[j], EX[j], 0.6 * pRg) : EY[j]) : GUL_R * kk, Rr = GUL_R * (1 - WR_C * gqR) + wRip, Tw = wMx > 0 ? (GUL_PERI && wOut > 0 ? Math.max(wOut + PERI_PAD, Rr) : Math.max(wMx + WR_GAPW, GUL_PERI ? Rr : Math.min(Rr, WR_TWMIN * GUL_R))) : Rr; if (GUL_PERI && wOut > 0) mrCap = Tw + 0.3 * (1 - gqW);   /* (round 18 r6, peri: no floor: the wave closes right down onto her crushed body) */   // (r4: round, and closed down onto her widest point where she is narrower than the bore: it grips her, never under WR_TWMIN of the tube)
         const T = lerp(T0, Tw, gqW) + (gapR + GULW_GAP * gwS) * (1 - gqE), ew = 1 - (1 - GUL_EW[j]) * (1 - gqW); kk -= wrE * ew * (1 - Math.min(1, 2.5 * pk)) * (kk - T * iR); }
       else if (nL && wrE > 0 && EY[j] > 0) { const T0 = pRg > 0 && EX[j] > 0 ? lerp(EY[j], EX[j], 0.6 * pRg) : EY[j], gapW = gapR * (1 - gq) + GULW_GAP * gwS * (1 - gq), gqW = GUL_FBOLD ? Math.min(1, GUL_GQK * gq) : gq, T = (gq > 0 && EX[j] > 0 ? lerp(T0, EX[j], gqW) : T0) + gapW, ew = gq > 0 ? 1 - (1 - GUL_EW[j]) * (1 - gqW) : GUL_EW[j]; if (T < GUL_R * kk) kk -= wrE * ew * (1 - Math.min(1, 2.5 * pk)) * (kk - T * iR);   // (a ring: every spoke onto her outline, her proxy + GUL_MG)   // in onto her: it wraps her (a ring: tight onto her own outline)
         else if (gapW > 0) kk += wrE * GUL_EW[j] * (1 - Math.min(1, 2.5 * pk)) * (T * iR - kk); }                                         // (round 9: or, held in on her, back off her to the tonic gap)
-      GUL_MR[vi] = nL && EX[j] > 0 ? Math.min(EX[j], mrCap) : 0; RK[vi] = GUL_R * kk; PR[vi] = Math.max(Math.min(fl, GUL_R * kk), pk > 0 ? GUL_R * kk * Math.min(1, 3 * pk) : 0);
+      GUL_MR[vi] = nL && EX[j] > 0 ? Math.min(EX[j], mrCap) : 0; RK[vi] = GUL_R * kk; /*GDBG*/ if (window.__gd2 && window.__gd2.row === i) { window.__gd2.K[j] = +(GUL_R * kk).toFixed(3); window.__gd2.M[j] = +GUL_MR[vi].toFixed(3); window.__gd2.E[j] = +EX[j].toFixed(3); } PR[vi] = Math.max(Math.min(fl, GUL_R * kk), pk > 0 ? GUL_R * kk * Math.min(1, 3 * pk) : 0);
     }
     if (nL) { if (i < w0) w0 = i; w1 = i; }
   }

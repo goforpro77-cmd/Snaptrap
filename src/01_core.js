@@ -44,13 +44,19 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       //             stomach, stuck, slipping back, regripped, dragged in to the thighs, then onto her hips and crushed there, before the rest
       //             of her is forced through and drops (10_pose.js sphChew)
       //   STO_X     the stomach, before the clench: a quiet moment after the stab where she takes in where she is, before the walls move
+      //   PERI_BX   (round 18 r6, gul18, "Gullet: peri" only) 3 s inserted at old 32.5 (T_DUCT - 0.3: the valve's last beat is done, the duct's
+      //             first not begun) for "The wave (section)": one full crush and release crossing her, side-on
+      //   PERI_AX   (the same) 1.5 s inserted at old 36.1 (T_FOLDS - 0.1): "The folds (section)" keeps its start (the duct's 5th beat) and runs
+      //             1.5 s longer, so a whole wave crosses her in it. 0 under wrack, bold and classic (v40.13's timing exactly)
+      PERI_ON = (() => { try { const v = localStorage.getItem("snaptrap-bold-gul"); return v !== "classic" && v !== "bold" && v !== "wrack"; } catch (e) { return true; } })(),
+      PERI_BX = PERI_ON ? 3.0 : 0, PERI_AX = PERI_ON ? 1.5 : 0, PERI_X = PERI_BX + PERI_AX,
       THROAT_X = 3.8, RELIEF_X = 1.8, CHOKE_X = 1.0, CARDIA_X = 1.4, CHEW_X = 3.85, STO_X = 1.5,
       T_SQUEEZE = 21.55 + THROAT_X, T_SHOVE = 23.1 + THROAT_X, T_BRACE = 24.3 + THROAT_X, T_SLIP = 25.4 + THROAT_X,
-      T_VALVE = 26.6 + THROAT_X, T_DUCT = 29.0 + THROAT_X, T_POCKET = 30.6 + THROAT_X, T_FOLDS = 32.4 + THROAT_X, T_RELIEF = 33.8 + THROAT_X,
-      T_CHOKE = 34.2 + THROAT_X + RELIEF_X, T_CARDIA = 36.3 + THROAT_X + RELIEF_X + CHOKE_X,
+      T_VALVE = 26.6 + THROAT_X, T_DUCT = 29.0 + THROAT_X + PERI_BX, T_POCKET = 30.6 + THROAT_X + PERI_BX, T_FOLDS = 32.4 + THROAT_X + PERI_X, T_RELIEF = 33.8 + THROAT_X + PERI_X,
+      T_CHOKE = 34.2 + THROAT_X + RELIEF_X + PERI_X, T_CARDIA = 36.3 + THROAT_X + RELIEF_X + CHOKE_X + PERI_X,
       T_SLAM = T_RELIEF + RELIEF_X - 0.1, T_UNCHOKE = T_CHOKE + 1.3 + CHOKE_X,   // the ring that ends the relief slams down behind her; the choke lets go
       // from the second mouth on, everything is 9.0 s later than before the labyrinth (it was 30.1 .. 53.4), plus the pacing above
-      LAB_X = THROAT_X + RELIEF_X + CHOKE_X + CARDIA_X,
+      LAB_X = THROAT_X + RELIEF_X + CHOKE_X + CARDIA_X + PERI_X,
       //   EXIT_X    (round 18, sph18, "Grip: slam" only) the cardia's exit, inserted at the old drop (T_EXIT): she is wedged at the waist in
       //             it, hauls herself back up once, is slammed down again, then slides slowly out of it (10_pose spsExit); 0 under new / classic
       //             (sph18d: 4.0, was 3.0: the extra second is EXIT_PAD, the section on her waist after the QA-locked bulbs shot, before the haul)
