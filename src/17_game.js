@@ -208,7 +208,8 @@ const CUES = [
    ring's muscle on every pump that works her (PUMP_MARKS), the slam (a deep thud, her ears shut and ring), all from where they are:
    the 4th field says where ("her", "sto", "pit") and fireCues pans the effect by that point's side of the lens */
 const INT_CUES = [
-  ...PUMP_MARKS.filter((m) => m > T_GULP && m < T_FALL - 0.1 && !(m > T_CHOKE + 0.1 && m < T_UNCHOKE - 0.2)).map((m, i) => [m - 0.06, "groan", 0.3 + 0.2 * hash(i, 501) + 0.25 * gulSq(m), "her"]),
+  ...(GUL_PERI ? periCueT().flatMap(([a, c], i) => [[a - 0.06, "groan", 0.55 + 0.2 * hash(i, 501), "her"], [c - 0.06, "groan", 0.45 + 0.15 * hash(i, 502), "her"]])   // (round 18 r6, peri: the muscle groans as each wave lands on her and as it crosses her hips, not on the pump's clock)
+    : PUMP_MARKS.filter((m) => m > T_GULP && m < T_FALL - 0.1 && !(m > T_CHOKE + 0.1 && m < T_UNCHOKE - 0.2)).map((m, i) => [m - 0.06, "groan", 0.3 + 0.2 * hash(i, 501) + 0.25 * gulSq(m), "her"])),
   [T_SNAP + 0.35, "cry", 2, "her"], [T_GULP + 0.12, "cry", 2, "her"], [T_GULP + 1.4, "cry", 3, "her"], [T_GULP + 2.6, "gasp", 0.6, "her"], [T_SQUEEZE + 0.35, "cry", 0, "her"],
   [T_SHOVE + 0.15, "cry", 3, "her"], [T_BRACE + 0.4, "cry", 3, "her"], [T_SLIP + 0.12, "cry", 2, "her"], [T_VALVE + 0.75, "cry", 3, "her"], [T_VALVE + 1.75, "cry", 0, "her"],
   [T_DUCT + 0.95, "gasp", 0.5, "her"], [T_POCKET + 0.75, "cry", 3, "her"], [ductBeatT(4) + 0.12, "cry", 2, "her"], [T_FOLDS + 0.6, "cry", 1, "her"],
@@ -512,7 +513,7 @@ $("b-gulwave").textContent = "Gullet: " + (GULWAVE ? "waves" : "classic");
   $("b-gutlook").textContent = "Gut look: " + GUTLOOK; $("b-gutlook").onclick = () => { try { localStorage.setItem("snaptrap-gutlook", GL_NEXT[GUTLOOK]); } catch (e) {} location.reload(); }; }
 $("b-gulwave").onclick = () => { try { localStorage.setItem("snaptrap-gulwave", GULWAVE ? "classic" : "waves"); } catch (e) {} location.reload(); };   // (round 14: the rolling gullet, 12a5)
 $("b-boldgul").textContent = "Gullet: " + GUL_MODE;
-$("b-boldgul").onclick = () => { try { localStorage.setItem("snaptrap-bold-gul", GUL_MODE === "wrack" ? "bold" : GUL_MODE === "bold" ? "classic" : "wrack"); } catch (e) {} location.reload(); };   // (round 16, b16g: the bold gullet; round 18, gul18: wrack (default) -> bold (v40.1) -> classic (v38.2) -> wrack)
+$("b-boldgul").onclick = () => { try { localStorage.setItem("snaptrap-bold-gul", GUL_MODE === "peri" ? "wrack" : GUL_MODE === "wrack" ? "bold" : GUL_MODE === "bold" ? "classic" : "peri"); } catch (e) {} location.reload(); };   // (round 16, b16g: the bold gullet; round 18, gul18: wrack (default) -> bold (v40.1) -> classic (v38.2) -> wrack)
 $("b-gulsquash").textContent = "Squash: " + (GSQ_ON ? "on" : GULWAVE ? "off" : "off (classic)");
 $("b-gulsquash").onclick = () => { try { localStorage.setItem("snaptrap-gulsquash", localStorage.getItem("snaptrap-gulsquash") === "off" ? "on" : "off"); } catch (e) {} location.reload(); };   // (round 14b: her squash under the rings, 12a6)
 $("b-boldsto").textContent = "Stomach look: " + (BOLD_STO ? "bold" : "classic");

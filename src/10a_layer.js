@@ -340,7 +340,7 @@ function armGrid(n) {
 }
 function armFit(P, t) {
   if (!afitOn(t)) return;
-  const w = sm(T_SQUEEZE - 0.2, T_SQUEEZE, t) * (1 - sm(T_CARDIA - 0.25, T_CARDIA, t)) * (GUL_WRACK ? 1 - gulPinOn(t) : 1); if (w <= 0) return;   // (gul18 r4: under the grip her arms are pinned straight down her sides and squeezed in with her (12a6), not folded up to her chest)
+  const w = sm(T_SQUEEZE - 0.2, T_SQUEEZE, t) * (1 - sm(T_CARDIA - 0.25, T_CARDIA, t)) * (GUL_WRACK ? 1 - (GUL_PERI ? periPinQ(t).a : gulPinOn(t)) : 1); if (w <= 0) return;   // (gul18 r4: under the grip her arms are pinned straight down her sides and squeezed in with her (12a6), not folded up to her chest)
   const n0 = Math.round(t / FIT_DT), u = [0, 0];
   for (let k = -AFIT_K; k <= AFIT_K; k++) { const g = armGrid(n0 + k), d = AFIT_SLOPE * Math.abs(t - (n0 + k) * FIT_DT); u[0] = Math.max(u[0], g[0] - d); u[1] = Math.max(u[1], g[1] - d); }
   for (const i of [0, 1]) { if (i ? P.ikR : P.ikL) continue; const ek = i ? "rEl" : "lEl", a = Math.min(1, u[i]) * w;
@@ -431,12 +431,18 @@ function gripAxisOff(x, y, z, m0, out) {   // out = the point's offset from the 
   const PL = _gcPL, N = PL.length / 3 - 1, i0 = Math.max(0, Math.floor((m0 - GRIP_WIN) / GUL_LEN * N)), i1 = Math.min(N - 1, Math.ceil((m0 + GRIP_WIN) / GUL_LEN * N)); let bd = 1e9;
   for (let i = i0; i <= i1; i++) { const ax = PL[i * 3], ay = PL[i * 3 + 1], az = PL[i * 3 + 2], dx = PL[i * 3 + 3] - ax, dy = PL[i * 3 + 4] - ay, dz = PL[i * 3 + 5] - az, l2 = dx * dx + dy * dy + dz * dz;
     const h = clamp(((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / l2, 0, 1), ox = x - ax - h * dx, oy = y - ay - h * dy, oz = z - az - h * dz, d = ox * ox + oy * oy + oz * oz;
+    if (GUL_PERI) { _gcD[i - i0] = Math.sqrt(d); _gcX[(i - i0) * 3] = ox; _gcX[(i - i0) * 3 + 1] = oy; _gcX[(i - i0) * 3 + 2] = oz; }
     if (d < bd) { bd = d; out.set(ox, oy, oz); } }
+  if (GUL_PERI) {   // (round 18 r6, peri: a soft nearest point, every segment weighted by how near it is, within ~3 cm of the nearest: the hard one jumped segments on the inside of a bend (her root 176 m/s2 at 36.90))
+    const b0 = Math.sqrt(bd); let sw = 0, sx = 0, sy = 0, sz = 0;
+    for (let i = 0; i <= i1 - i0; i++) { const wq = Math.exp(-(_gcD[i] - b0) / 0.03); if (wq < 1e-4) continue; sw += wq; sx += wq * _gcX[i * 3]; sy += wq * _gcX[i * 3 + 1]; sz += wq * _gcX[i * 3 + 2]; }
+    out.set(sx / sw, sy / sw, sz / sw); }
   return out;
 }
+const _gcD = new Float64Array(512), _gcX = new Float64Array(1536);
 const _gcO = new V(), _gcS = new V();
 function gripCentre(P, t) {
-  const w = GUL_WRACK ? GRIP_CTR * gulPinOn(t) : 0; if (w <= 0) return;
+  const w = GUL_WRACK ? GRIP_CTR * (GUL_PERI ? periPinQ(t).c : gulPinOn(t)) : 0; if (w <= 0) return;   // (round 18 r6, peri: only while a wave is on her)
   const T = fkTrunk(P), m0 = herM(t); _gcS.set(0, 0, 0); let n = 0;
   const add = (x, y, z) => { gripAxisOff(x, y, z, m0, _gcO); _gcS.add(_gcO); n++; };
   for (const k of [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11]) add(T[k][0], T[k][1], T[k][2]);

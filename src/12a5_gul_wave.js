@@ -28,20 +28,27 @@ const GULWAVE = (() => { try { return localStorage.getItem("snaptrap-gulwave") !
    0.34, wave speed 1, width 0.80 m, stiffness 0.14, thickness 0.06, 8 folds, slipperiness 0.3). "bold" stays exactly v40.1. GUL_WRACK is
    bold plus: one big slow ring at a time (WR_*, gulwWrack), a round ring that SHE is fitted into (12a6's fit, 12a's round row), a slow
    spring-back with ripples behind it, and her body driven by it (10_pose). BOLD_GUL is true for both "bold" and "wrack". */
-const GUL_MODE = (() => { try { const v = localStorage.getItem("snaptrap-bold-gul"); return v === "classic" ? "classic" : v === "bold" ? "bold" : "wrack"; } catch (e) { return "wrack"; } })();
-const BOLD_GUL = GUL_MODE !== "classic", GUL_WRACK = GUL_MODE === "wrack";
+/* round 18 r6 ("gul18", "peri", the new default): real peristalsis. Each wave is a contraction ring IN THE TUBE'S FRAME: born in the tube
+   above her head, it travels down the tube at its own fixed speed (faster than she moves: it overtakes her head to feet in ~4 s), crushes
+   her as it passes (uniform squash to ~50%, the lumen shut to a waist where she is not), springs open behind her in ~0.6-1 s with ripples,
+   and runs on down the tube ahead of her and fades. One on her at a time (PERI_TC, 10_pose: her hips' crossings, 4.5-5.5 s apart from a
+   hash; the shove is the first, the cardia's last squeeze the last). Between waves the wall lies loosely on her (a light drape, ~5% squash)
+   and she fights it; each wave carries her a few cm as it passes her hips (10_pose herMBase). GUL_WRACK stays true under "peri" (the round
+   bore, her fit, the proxy pads, the section caps are shared); everything that differs is under GUL_PERI. "wrack" is exactly v40.13. */
+const GUL_MODE = (() => { try { const v = localStorage.getItem("snaptrap-bold-gul"); return v === "classic" ? "classic" : v === "bold" ? "bold" : v === "wrack" ? "wrack" : "peri"; } catch (e) { return "peri"; } })();
+const BOLD_GUL = GUL_MODE !== "classic", GUL_PERI = GUL_MODE === "peri", GUL_WRACK = GUL_MODE === "wrack" || GUL_PERI;
 /* the wrack rings: half-width WR_W (m); each slides from WR_BACK m behind her hips (its front just behind her raised hands) to WR_FWD past
    them (its back clear of her feet) over WR_LIFE s (0.76 m/s over her); on her hips at each WR_TC (one ring at a time: each is gone before
    the next is in; the shove's heave rides the first, the relief and the slam/choke stay their own beats, the last rolls her on to the cardia).
    Behind each ring the squeeze is let go slowly (WR_SPR of it held, easing out over WR_SPRW half-widths: stiffness 0.14) with ripples
    (WR_RIP m, gulRipAt). WR_C: how far the ring closes the tube (share of GUL_R) at full squeeze. */
-const WR_W = 0.8, WR_BACK = 2.05, WR_FWD = 1.75, WR_LIFE = 5.0, WR_SPR = 0.86, WR_SPRW = 2.6, WR_RIP = 0.022, WR_C = 0.5, WR_TAIL = 0.5;
+const WR_W = 0.8, WR_BACK = 2.05, WR_FWD = 1.75, WR_LIFE = 5.0, WR_SPR = GUL_PERI ? 0.35 : 0.86, WR_SPRW = GUL_PERI ? 0.45 : 2.6, WR_RIP = GUL_PERI ? 0.03 : 0.022, WR_RIPW = GUL_PERI ? 1.6 : 2.2, WR_C = GUL_PERI ? 0.84 : 0.5, WR_TAIL = 0.5;   // (peri: the spring-back WR_SPR held, e-folding over 0.6 half-widths: ~0.6-1 s at the waves' speeds; the waist shuts to 0.16 of the bore)
 const WR_TC = [T_SHOVE + 0.05, T_SHOVE + 4.3, T_SHOVE + 8.4, T_UNCHOKE + 2.9];
 /* round 18 r4 (gul18, wrack): the GRIP. The whole gullet holds her all the time: a firm, uniform, round squeeze along the whole of her (her
    station herM + WR_GRIPC, flat over +-WR_GRIPW m, easing off over WR_GRIPS m past it), as a squeeze of WR_GRIP (the wall's radius
    GUL_R (1 - WR_C WR_GRIP), 12a gulPass; her own squash WR_GSQ, 12a6), from the squeeze (T_SQUEEZE) until the rings let go before the
    cardia. The ring is the peak on top of it; behind the ring the wall springs back to the grip, never loose. Pure in t. */
-const WR_GRIP = 0.78, WR_GSQ = 0.27, WR_GRIPC = 0.1, WR_GRIPW = 0.95, WR_GRIPS = 0.35;
+const WR_GRIP = 0.78, WR_GSQ = GUL_PERI ? 0.04 : 0.27, WR_GRIPC = 0.1, WR_GRIPW = 0.95, WR_GRIPS = 0.35;
 function gulGripOn(t) { return GUL_WRACK ? sm(T_SQUEEZE - 0.5, T_SQUEEZE + 0.3, t) * (1 - sm(T_SPHINCTER - 0.6, T_SPHINCTER - 0.15, t)) : 0; }
 function gulGripProf(s) { const a = Math.abs(s) - WR_GRIPW; return a <= 0 ? 1 : 1 - sst(a / WR_GRIPS); }
 /* (12a6) the grip on her body goes in three overlapping slots along her (head side, middle, feet side: P.w = -2, -1, -3, centred
@@ -51,7 +58,7 @@ const WR_GSLOT = 0.6;
 function gulGripSlotW(ty, s) { const d = s / WR_GSLOT; if ((ty === -2 && d <= 0) || (ty === -3 && d >= 0)) return 1; return Math.abs(d) < 1 ? Math.cos(d * Math.PI / 2) ** 2 : 0; }
 const gulGripSlotO = (ty) => ty === -2 ? -WR_GSLOT : ty === -3 ? WR_GSLOT : 0;
 function gulGripAt(t, m) { const on = gulGripOn(t); return on > 0 ? WR_GRIP * on * gulGripProf(m - herM(t) - WR_GRIPC) : 0; }
-const GULW_MAXR = GUL_WRACK ? 7 : 4, GULW_BACK = 1.45, GULW_FWD = 1.25, GULW_LIFE = 2.9;   // a ring rolls from GULW_BACK up the tube behind her hips to GULW_FWD past them, over ~GULW_LIFE s (its pace varies)
+const GULW_MAXR = GUL_WRACK ? (GUL_PERI ? 8 : 7) : 4, GULW_BACK = 1.45, GULW_FWD = 1.25, GULW_LIFE = 2.9;   // a ring rolls from GULW_BACK up the tube behind her hips to GULW_FWD past them, over ~GULW_LIFE s (its pace varies)
 const gulwHash = (k, s) => { const x = Math.sin(k * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); };
 const _gw = { t: null, rings: Array.from({ length: GULW_MAXR }, () => ({ m: 0, width: 0.3, depth: 0 })) }, GULW_OUT = { rings: [], slack: 0 };
 /* her own travel for the timeline: herMBase (gul14h's herM is herMBase + gulPush; reading herM here would loop herM -> gulPush -> gulWave) */
@@ -67,7 +74,7 @@ const gulwProf = (m, g) => { const d = m - g.m, a = Math.abs(d) / (g.width * (d 
 const wrTail = (m, g) => { const dd = (g.m - m) / g.width; return dd <= 0.33 ? 0 : WR_SPR * Math.exp(-(dd - 0.33) / WR_SPRW) * sm(0.33, 0.9, dd); };
 const wrProf = (m, g, tk) => Math.max(gulwProf(m, g), tk * wrTail(m, g));
 /* the flesh it shoves ahead of it and leaves behind it: a bulge just outside its shoulders (0..1) */
-const gulwBulgeProf = (m, g) => { const a = Math.abs(m - g.m) / g.width - 1.3; return Math.exp(-a * a / 0.18); };
+const gulwBulgeProf = (m, g) => { const a = Math.abs(m - g.m) / g.width - 1.3; return GUL_PERI && m < g.m ? 0.45 * Math.exp(-a * a / 0.18) : Math.exp(-a * a / 0.18); };   // (peri: the flesh is shoved on ahead of the wave; little is left behind it)
 /* one ring, travelling with her (relative to herMBase): from GULW_BACK behind her hips to GULW_FWD past them, linear in time so it takes
    ~1.6-2 s over her body (head to feet), on her hips at tc; life D */
 function gulwPut(t, tc, D, str, width, on, bk = GULW_BACK, fw = GULW_FWD) { const a = tc - D * bk / (bk + fw), u = (t - a) / D; if (u <= 0 || u >= 1) return;
@@ -83,10 +90,27 @@ function gulwWrack(t, O) {
   const mh = gwM(t); let q = 0, dm = 0; for (const g of O.rings) { dm = Math.max(dm, g.depth); const v = g.depth * Math.max(gulwProf(mh, g), 0.7 * gulwProf(mh - 0.45, g), 0.7 * gulwProf(mh + 0.35, g)); if (v > q) q = v; }
   O.slack = Math.max(wrOn(t), Math.min(1, dm * 3)) * (1 - Math.min(1, q * 1.4));
 }
+/* (peri) the waves: PERI_TC (10_pose) her hips' crossing times. A wave moves down the TUBE, not with her: its station is her travel smoothed
+   over +-1.5 s (periMs: none of her jolts, surges or the slam reach it) plus a steady overtake PERI_VR m/s past her (faster once clear of
+   her, PERI_VX), so it comes down from well above her head (PERI_BORN m), overtakes her head to feet in ~4 s and runs on down the tube
+   ahead of her (to PERI_GONE m past her hips) and fades. Its speed in the tube is never under PERI_VR - her smoothed back-crawl. */
+const PERI_W = 0.32, PERI_BORN = 1.9, PERI_GONE = 2.6, PERI_VR = 0.33, PERI_VX = 0.25;
+function periMs(t) { let a = 0, w = 0; for (let k = -6; k <= 6; k++) { const c = 7 - Math.abs(k); a += c * gwM(t + 0.05 * k); w += c; } return a / w; }   // (her travel over +-0.3 s: over +-1.5 s the wave lagged the duct's surge and sat on her knees for a second, 33.4-34.0)
+const periRel = (u) => PERI_VR * u * (1 + PERI_VX * Math.max(0, Math.abs(u) - 2) ** 2 / Math.max(1e-6, Math.abs(u) - 1.0));   // (u = t - tc: 0 at her hips; past +-2 s it speeds up, so it never lingers far off her)
+const periOn = (t) => sm(T_SQUEEZE - 1.2, T_SQUEEZE - 0.6, t) * (1 - chokeSt(t)) * (1 - sm(T_SPHINCTER - 0.6, T_SPHINCTER - 0.15, t));
+function gulwPeri(t, O) {
+  const on = periOn(t) * (1 - gulSlamW(t)); if (on <= 0) return; let ms = NaN;
+  for (let k = 0; k < PERI_TC.length; k++) { const u = t - PERI_TC[k]; if (u < -12 || u > 12 || O.rings.length >= GULW_MAXR) continue; const r = periRel(u); if (r <= -PERI_BORN || r >= PERI_GONE) continue;
+    const depth = on * sst((r + PERI_BORN) / 0.4) * (1 - sst((r - PERI_GONE + 0.6) / 0.6)); if (depth <= 1e-4) continue;
+    if (ms !== ms) ms = periMs(t); const g = _gw.rings[O.rings.length]; g.m = ms + r; g.width = PERI_W * (0.94 + 0.12 * gulwHash(k, 3)); g.depth = depth; O.rings.push(g); }
+  const mh = gwM(t); let q = 0; for (const g of O.rings) { const v = g.depth * Math.max(gulwProf(mh, g), gulwProf(mh - 0.45, g), gulwProf(mh + 0.4, g)); if (v > q) q = v; }
+  O.slack = on * (1 - Math.min(1, q * 1.4));
+}
 function gulWave(t) {
   if (_gw.t === t) return GULW_OUT; _gw.t = t;
   const O = GULW_OUT, L = O.rings; L.length = 0; O.slack = 0;
   if (!GULWAVE) return O;
+  if (GUL_PERI) { if (t >= T_GULP + 0.3 && t <= T_FALL) gulwPeri(t, O); return O; }
   if (GUL_WRACK) { if (t >= T_GULP + 0.3 && t <= T_FALL) gulwWrack(t, O); return O; }
   if (t < T_GULP + 0.3 || t > T_FALL) return O; const on = gulwOn(t) * (1 - gulSlamW(t));   // (the slam is its own crush: the rings give way to it)
   const M = PUMP_MARKS, i0 = pumpI(t);
@@ -106,7 +130,7 @@ function gulSqueezeAt(t, m, tk = 1) { if (!GULWAVE) return 0; const W = gulWave(
   return q > 1 ? 1 : q; }
 /* (wrack) the ripples the slow spring-back leaves in the wall behind a ring (m, radial; + out): pure in t */
 function gulRipAt(t, m) { if (!GUL_WRACK) return 0; const W = gulWave(t); let r = 0;
-  for (const g of W.rings) { const dd = (g.m - m) / g.width; if (dd <= 0.33) continue; r += WR_RIP * g.depth * Math.exp(-(dd - 0.33) / 2.2) * sm(0.33, 1.2, dd) * Math.sin(16 * m - 7 * t); }
+  for (const g of W.rings) { const dd = (g.m - m) / g.width; if (dd <= 0.33) continue; r += WR_RIP * g.depth * Math.exp(-(dd - 0.33) / WR_RIPW) * sm(0.33, 1.2, dd) * Math.sin(16 * m - 7 * t); }
   return r; }
 /* the bulge of wall shoved ahead of a ring and left behind it, 0..1 (the wall, 12a gulPass) */
 function gulBulgeAt(t, m) { if (!GULWAVE) return 0; const W = gulWave(t); let b = 0;
@@ -126,8 +150,8 @@ const GULB_REL = 0.3, _gbr = { t: NaN, v: 0 };
 function gulBrace(t) { if (!GULWAVE || !BOLD_GUL) return 0; if (_gbr.t === t) return _gbr.v; let br = 0;
   for (let k = 0; k <= 5; k++) { const d = k * GULB_REL / 5; br = Math.max(br, gulBraceRaw(t - d) * (1 - sst(d / GULB_REL))); }
   gulWave(t); _gbr.t = t; _gbr.v = br; return br; }
-/* her travel offset: within each pump (pumpQ), ahead as the ring rolls over her middle, back to 0 by the next mark */
-function gulPush(t) { if (!GULWAVE) return 0; const on = gulwOn(t); if (on <= 0) return 0;
+/* her travel offset: within each pump (pumpQ), ahead as the ring rolls over her middle, back to 0 by the next mark (peri: none; her surges are in herMBase itself, forward only) */
+function gulPush(t) { if (!GULWAVE || GUL_PERI) return 0; const on = gulwOn(t); if (on <= 0) return 0;
   const x = pumpX(t), k = Math.floor(x), q = x - k; if (k < 0) return 0;
   return on * (0.035 + 0.035 * gulwHash(k, 1)) * sst((q - 0.28) / 0.32) * (1 - sst((q - 0.62) / 0.36)); }
 /* the gullet's muscle bed for the audio (17_game): how hard a ring is on her now */
@@ -157,4 +181,4 @@ if (BOLD_GUL) for (const m of [collarMat, bulbMat]) {
     Object.defineProperty(m, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => f() + "|bgc"; }, set: k.set });
     m.needsUpdate = true; }
 }
-try { window.__gulw = { sq: (t, m) => gulSqueezeAt(t, m), grip: (t, m) => gulGripAt(t, m), brace: (t) => gulBrace(t), LEN: GUL_LEN }; } catch (e) {}   // (round 16: tools/contact_check.js's peak-ring wrap)
+try { window.__gulw = { cue: () => periCueT(), pin: (t) => Object.assign({}, periPinQ(t)), sq: (t, m) => gulSqueezeAt(t, m), grip: (t, m) => gulGripAt(t, m), brace: (t) => gulBrace(t), LEN: GUL_LEN }; } catch (e) {}   // (round 16: tools/contact_check.js's peak-ring wrap)

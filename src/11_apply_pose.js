@@ -93,7 +93,7 @@ function applyPoseCore(P, t, noFace) {   // (noFace: 12b's body track poses her 
   R.hair.forEach((h, i) => { const amp = 0.05 + 0.12 * P.flail; h.rotation.set((i === 3 ? -0.1 : 0.05) * Math.min(1, Math.abs(tot)) + amp * osc(4, 10, -i * 1.3), 0, (i === 1 ? -1 : i === 2 ? 1 : 0) * 0.04 * P.flail * Math.sin(t * 5 - i)); });
   // tail: eight bones; same shape as the old five-bone curl, spread along the extra joints
   const k = 5 / R.tail.length;
-  const tp = GUL_WRACK ? gulPinOn(t) : 0;   // (gul18 r4: under the grip the tail lies flat along her legs: its curl, wag and sway pressed out)
+  const tp = GUL_WRACK ? (GUL_PERI ? periPinQ(t).tl : gulPinOn(t)) : 0;   // (gul18 r4: under the grip the tail lies flat along her legs: its curl, wag and sway pressed out)
   if (tp > 0) R.tail.forEach((s, i) => { s.rotation.set((i === 0 ? P.tailBase : lerp(0.15, WRP_TCURL, tp) * k) + (1 - 0.85 * tp) * (0.1 + 0.25 * P.flail) * k * osc(3, 11, -i * 0.9 * k), 0, (1 - 0.85 * tp) * 0.2 * k * Math.sin(t * 2.3 - i * k)); });
   else R.tail.forEach((s, i) => { s.rotation.set((i === 0 ? P.tailBase : 0.15 * k) + (0.1 + 0.25 * P.flail) * k * osc(3, 11, -i * 0.9 * k), 0, 0.2 * k * Math.sin(t * 2.3 - i * k)); });
   // the face (ears, eyes, lids, brows, jaw, lips): 11c_face.js writes FACE for this moment and poses the head from it

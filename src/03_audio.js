@@ -58,6 +58,18 @@ const gsHer = (t) => gsLook(gsTab().q, t), gsHold = (t) => sst((gsLook(gsTab().h
    roll from her head to her feet: gathering on her head (onset), on her hips at its pump's surge (pass), leaving her feet (release); a gasp
    in the slack after it unless another ring is already on her or one of her own cues (INT_CUES) is near. The stomach's rings (12a4) cross
    her body's span on the axis (s 0.3 .. 0.97); the drive ring's crush and spit-back, the finale clamp, the stillness and the dark. */
+/* round 18 r6 (peri): each wave's [lands on her head, on her hips (PERI_TC), leaves her feet, strength]: from the squeeze itself (12a5 gulSqueezeAt
+   at her head and feet, pure), so the sound follows the crush. Memoised */
+let _periCue = null;
+function periCueT() {
+  if (_periCue) return _periCue; _periCue = [];
+  for (const tc of PERI_TC) { const at = (t, d) => gulSqueezeAt(t, gwM(t) + d); let tOn = -1, tOff = -1;
+    for (let t = tc - 3; t < tc; t += 0.01) if (at(t, GWP_PART.hd) > 0.5) { tOn = t; break; }
+    let was = false; for (let t = tc; t < tc + 3.5; t += 0.01) { const q = at(t, GWP_PART.ft); if (q > 0.5) was = true; else if (was && q < 0.3) { tOff = t; break; } }
+    if (tOff < 0) for (let t = tc; t < tc + 3; t += 0.01) if (at(t, 0) < 0.3) { tOff = t; break; }   // (the last: still on her hips as she goes into the cardia)
+    if (tOn < 0 || tOff < 0 || tOn < T_GULP + 0.3 || tOff > T_FALL - 0.05) continue; _periCue.push([tOn, tc, tOff, 0.75 + 0.25 * at(tc, 0)]); }
+  return _periCue;
+}
 function gsCues(herCueTimes = []) {
   const C = [], near = (t, d) => herCueTimes.some((c) => Math.abs(c - t) < d);
   const ring = (a, b, c, g) => { if (g < 0.2) return; C.push([a, "g_ron", g, "her"], [b, "g_rpass", g, "her"], [c, "g_roff", g, "her"]); };
@@ -71,7 +83,8 @@ function gsCues(herCueTimes = []) {
     for (const t of ups) if (!near(t, 0.3)) C.push([t, "g_catch", 0.8, "her"]);
     for (const [t, held] of downs) { const nx = ups.find((u) => u > t), slack = nx === undefined ? 9 : nx - t; if (near(t + 0.05, 0.4)) continue;
       C.push([t + 0.05, "g_gasp", clamp(0.25 + 0.22 * held + 0.3 * Math.min(1, slack / 1.2), 0.3, 1), "her"]); } }
-  if (GULWAVE) {
+  if (GULWAVE && GUL_PERI) for (const [tOn, tc, tOff, g] of periCueT()) ring(tOn, tc, tOff, g);   // (round 18 r6, peri: each wave as it lands on her head, crosses her hips, leaves her feet)
+  else if (GULWAVE) {
     const M = PUMP_MARKS, put = (tc, D, str) => { const a = tc - D * GULW_BACK / (GULW_BACK + GULW_FWD), u2t = (u) => a + u * D;   // (12a5 gulwPut: the ring at her - GULW_BACK + u (GULW_BACK + GULW_FWD))
         const on = gulwOn(tc) * (1 - slamSt(tc)), tOn = u2t(0.27), tOff = u2t(0.78);
         if (tOn < T_GULP + 0.3 || tOff > T_FALL - 0.05) return; ring(tOn, tc, tOff, str * on); };

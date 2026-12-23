@@ -266,7 +266,40 @@ function slipCatch(L, t0, t) { const u = (t - t0) / L.T; if (u <= 0 || u >= 1.25
 function herM(t) { const m = herMBase(t); if (m <= 0 || m >= GUL_LEN) return m; const gp = gulPushSafe(t); return clamp(m + (SPH_SLAM && gp !== 0 ? gp * (1 - Math.max(chewEnv("thr", t), chewEnv("car", t))) : gp), 0, GUL_LEN); }   // (sph18 slam: while a sphincter has her it alone moves her: the gullet's rings' push slid her back 4 cm between its clenches)
 let _gulReady = false;                                                      // (12a5 sets it: herM is called before its consts exist while chunks load)
 const gulPushSafe = (t) => _gulReady && t > T_GULP && t < T_FALL ? gulPush(t) : 0;
+/* round 18 r6 ("gul18", 12a5 GUL_PERI): the peristaltic waves' clock and her travel under them. PERI_TC: when each wave's middle crosses her
+   hips (the shove's heave is the first; then 4.5-5.5 s apart from a hash; the cardia's last squeeze the last; the relief, slam and choke
+   stay their own beats between). Her travel: on the stretches the pumps used to work her down in stick-slip (PERI_CH: chains of anchor
+   times, every value at them unchanged), a slow steady slide (a monotone cubic through the anchors, its end slopes the old curve's, so no
+   kink where it joins) plus a forward surge of up to PERI_SURGE m as a wave passes her hips, taken back out of the slide over the same
+   stretch (smootherstep: zero added at both anchors, and at their slopes). Never backward (the slide outruns the take-back). Pure in t. */
+const periHash = (k, s) => { const x = Math.sin(k * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); };
+const PERI_SURGE = 0.15, PERI_SW = 0.7;
+const PERI_TC = (() => { const a = T_SHOVE + 0.45, b = clamp(a + 4.5 + periHash(1, 9), T_VALVE + 1.3, T_DUCT - 0.4), c = clamp(b + 4.5 + periHash(2, 9), T_FOLDS + 0.4, T_RELIEF - 0.6);
+  return [a, b, c, T_CARDIA + 1.7]; })();
+const PERI_CH = [[T_SQUEEZE, T_SHOVE - 0.05], [T_SLIP + 0.55, T_VALVE], [T_VALVE + 0.8, T_DUCT + 0.1, T_POCKET, T_FOLDS, T_RELIEF]];
+let _periK = null;
+function periKnots() { if (_periK) return _periK; const d = (x) => (herMRaw(x + 1e-3) - herMRaw(x - 1e-3)) / 2e-3;
+  _periK = PERI_CH.map((X) => { const Y = X.map(herMRaw), n = X.length, D = new Array(n), sc = [];
+    for (let i = 0; i < n - 1; i++) sc.push((Y[i + 1] - Y[i]) / (X[i + 1] - X[i]));
+    for (let i = 0; i < n; i++) { if (i === 0 || i === n - 1) { const s0 = sc[i === 0 ? 0 : n - 2]; D[i] = clamp(d(X[i]), 0, 3 * Math.max(0, s0)); continue; }
+      const a = sc[i - 1], b = sc[i]; D[i] = a * b <= 0 ? 0 : 2 / (1 / a + 1 / b); }   // (Fritsch-Carlson: monotone)
+    const C = X.slice(0, -1).map((x0, i) => PERI_TC.find((c) => c - 0.5 * PERI_SW > x0 + 0.1 && c + 0.5 * PERI_SW < X[i + 1] - 0.1));
+    const S = C.map((c, i) => c === undefined ? 0 : Math.min(PERI_SURGE, 0.3 * Math.max(0, Y[i + 1] - Y[i])));
+    return { X, Y, D, S, C }; });
+  return _periK; }
+function herMPeri(t) {
+  for (const K of periKnots()) { const X = K.X, n = X.length; if (t <= X[0] || t >= X[n - 1]) continue;
+    let i = 0; while (t > X[i + 1]) i++; const h = X[i + 1] - X[i], u = (t - X[i]) / h, u2 = u * u, u3 = u2 * u;
+    let m = (2 * u3 - 3 * u2 + 1) * K.Y[i] + (u3 - 2 * u2 + u) * h * K.D[i] + (-2 * u3 + 3 * u2) * K.Y[i + 1] + (u3 - u2) * h * K.D[i + 1];
+    if (K.S[i] > 0) m += K.S[i] * (sst((t - K.C[i] + 0.5 * PERI_SW) / PERI_SW) - sst(u));   // (the wave passing her hips carries her on; the slide gives it back)
+    return m; }
+  return herMRaw(t); }
 function herMBase(t) {
+  let m = GUL_PERI ? herMPeri(t) : herMRaw(t);
+  if (m > 0.04 && m < GUL_LEN - 0.04) m += 0.008 * Math.sin(t * 9) + 0.005 * Math.sin(t * 23) * pumpGrip(t) * sm(0.05, 0.3, gulSq(t, true));   // trembling in the grip, not sliding about
+  return clamp(m, 0, GUL_LEN);
+}
+function herMRaw(t) {
   // stick-slip (PUMP API below): every stretch she is worked down by the walls' pumps advances only in the pumps' surges (ssWarp), held
   // where a ring grips her and slowing to a stop between; the drop through the throat, the shove, the brace and the slip stay single moves
   let m = THR_DROP * slipIn(THR_SLIP, T_GULP + 0.02, t) + thrSteps(t) + 0.12 * ssWarp(T_SQUEEZE + GUL_BEAT, T_SHOVE - 0.1, t)   // the throat's ring chewing at her, then the squeeze: a pump at a time
@@ -277,8 +310,7 @@ function herMBase(t) {
         + ductLurch(t) + reliefM(t)
         + 0.05 * sm(T_CHOKE, T_UNCHOKE, t) + HER_M.release * sm(T_UNCHOKE, T_CARDIA - 0.1, t);   // the choke holds her, then lets go and the wave drags her on to the cardia (one long drag)
   for (let i = 0; i < CARD_D.length; i++) m += SPH_SLAM && i >= 4 ? CARD_D[i] * spsAdv(CHEW_MK, i - 4, t, i < 6) : i === 4 ? (CARD_D[4] + CARD_D[5]) * slipIn(CAR_SLIP, cardPumpT(4), t) : i === 5 ? 0 : CARD_D[i] * ssWarp(cardPumpT(i), cardPumpT(i + 1, true), t);   // (the first of the chew: grip-and-slip onto her feet)   // the last squeeze: a pump per body part (held at the shut mouth until it opens), then the cardia chews her through
-  if (m > 0.04 && m < GUL_LEN - 0.04) m += 0.008 * Math.sin(t * 9) + 0.005 * Math.sin(t * 23) * pumpGrip(t) * sm(0.05, 0.3, gulSq(t));   // trembling in the grip, not sliding about
-  return clamp(m, 0, GUL_LEN);
+  return m;
 }
 const herS = (t) => herM(t) / GUL_LEN;
 /* the gullet's staged peristalsis, one clock for her pose, the walls (12a) and the audio (17): gulSq is how hard the ring round her clamps
@@ -290,10 +322,10 @@ const GUL_BEAT = 0.8, GUL_BEAT2 = 0.7;
 const THR_P = 0.6, CHEW_N = 9, CHEW_P = (T_EXIT - 0.15 - T_SPHINCTER) / CHEW_N;   // the throat's pumps; the cardia's chew: CHEW_N pumps from T_SPHINCTER - 0.05 to T_EXIT - 0.2 (T_EXIT = T_FALL but under slam: sph18)
 // [first mark, period]: each runs until the next starts (-0.1 s); period 0: no marks (the relief's slack: the walls do not pump)
 const GUL_SEQ = [[T_SQUEEZE, GUL_BEAT], [T_VALVE, 0.7], [T_DUCT + 0.1, DUCT_P], [T_RELIEF, 0], [T_SLAM, 0.5], [T_CHOKE, 0.62], [T_CARDIA, GUL_BEAT2], [T_SPHINCTER - 0.05, CHEW_P]];
-function gulBeatPh(t) { const M = PUMP_MARKS, i = pumpI(t);   // seconds from the nearest pump mark (-0.06..): the marks of the PUMP API below
-  if (i < 0) return t - M[0] >= -0.06 ? t - M[0] : 1; const nx = i + 1 < M.length ? M[i + 1] : Infinity; return nx - t < 0.06 ? t - nx : t - M[i]; }
-const gulBeat = (t) => { const q = gulBeatPh(t); return q < 0 ? sm(-0.06, 0, q) : Math.exp(-q / 0.13); };
-const gulJolt = (t) => { const q = gulBeatPh(t); return q < 0 ? sm(-0.04, 0, q) : Math.exp(-q / 0.05); };
+function gulBeatPh(t) { const M = PUMP_MARKS, i = pumpI(t), L = GUL_PERI ? 0.15 : 0.06;   // seconds from the nearest pump mark (-0.06..): the marks of the PUMP API below
+  if (i < 0) return t - M[0] >= -L ? t - M[0] : 1; const nx = i + 1 < M.length ? M[i + 1] : Infinity; return nx - t < L ? t - nx : t - M[i]; }
+const gulBeat = (t) => { const q = gulBeatPh(t); return q < 0 ? sm(GUL_PERI ? -0.15 : -0.06, 0, q) : Math.exp(-q / 0.13); };   // (round 18 r6, peri: each beat eases in over 0.15 s, not 60 ms: it folded her legs in a frame, her root 179 m/s2 at 36.90)
+const gulJolt = (t) => { const q = gulBeatPh(t); return q < 0 ? sm(GUL_PERI ? -0.1 : -0.04, 0, q) : Math.exp(-q / (GUL_PERI ? 0.09 : 0.05)); };
 /* ---------- PUMP API: one clock for the gullet's peristalsis, her stick-slip progress and the walls (seek-safe: pure functions of t) ----------
    PUMP_MARKS        every pump's mark (scene s, ascending): the gulp's pumps through the throat's ring (from T_GULP + 0.5, every THR_P), then
                      GUL_SEQ's beats (squeeze, valve, duct, choke, cardia); an outgoing beat closer than 0.6 of its period to the next
@@ -536,17 +568,19 @@ function reliefM(t) { if (t < T_RELIEF) return 0; const u = sm(T_RELIEF + 0.75, 
 const SLAM_IN = 0.1, SLAM_HOLD = 0.5, SLAM_V = 3.6;
 const slamSt = (t) => { if (t <= T_SLAM - SLAM_IN || t >= T_SLAM + SLAM_HOLD + 0.35) return 0; const u = clamp((t - T_SLAM + SLAM_IN) / SLAM_IN, 0, 1);
   return u * u * (1 - sm(T_SLAM + SLAM_HOLD, T_SLAM + SLAM_HOLD + 0.35, t)); };
+/* round 18 r6 (peri, 12a6): how hard the slam's and the choke's holds squash her: the choke's lets her go over 0.85 s (the wall springs off at once, her body comes back slower) */
+const periHoldSq = (t) => Math.max(slamSt(t), sm(T_CHOKE - 0.12, T_CHOKE + 0.1, t) * (1 - sm(T_UNCHOKE - 0.1, T_UNCHOKE + 0.75, t)));
 const slamHit = (t) => t < T_SLAM - 0.02 ? 0 : sm(T_SLAM - 0.02, T_SLAM, t) * Math.exp(-Math.max(0, t - T_SLAM) / 0.09);
 const slamGrind = (t) => { if (t < T_SLAM || t > T_SLAM + SLAM_HOLD + 0.35) return 0; const d = t - T_SLAM;
   return Math.exp(-d / 0.16) * Math.sin(2 * Math.PI * 9 * d) + 0.35 * sm(0.05, 0.2, d) * (1 - sm(SLAM_HOLD, SLAM_HOLD + 0.35, d)) * Math.sin(2 * Math.PI * 2.6 * d + 1.3 * Math.sin(2 * Math.PI * 0.9 * d)); };
 const slamRip = (t, d) => { if (t < T_SLAM) return 0; const e = t - T_SLAM, f = Math.abs(d) - SLAM_V * e; if (e > 0.9) return 0;
   return Math.exp(-e / 0.3) * (Math.exp(-((f / 0.2) ** 2)) - 0.45 * Math.exp(-(((f + 0.55) / 0.22) ** 2))); };   // (a crest, then a weaker trough behind it)
-function gulSq(t) {
+function gulSq(t, raw) {   // (raw: the pump's own grip, for herM's tremble, which periPinQ reads back)
   if (t < T_SQUEEZE - 0.15 || t > T_SPHINCTER + 0.15) return 0;
   const hold = sm(T_SQUEEZE - 0.1, T_SQUEEZE + 0.1, t) * (1 - sm(T_SHOVE - 0.15, T_SHOVE + 0.25, t)), fin = sm(T_CARDIA - 0.1, T_CARDIA + 0.3, t) * (1 - sm(T_SPHINCTER - 0.35, T_SPHINCTER + 0.1, t));
   const grip = 0.35 * sm(T_BRACE - 0.1, T_BRACE + 0.4, t) * (1 - sm(T_SLIP - 0.15, T_SLIP + 0.05, t)), b = gulBeat(t);
   const valve = Math.max(valveSh(t), valveHip(t)), duct = ductSt(t), ch = chokeSt(t);
-  const g = pumpGrip(t);                                                   // the grip of each pump (it holds her, then lets go for the surge)
+  const g = GUL_PERI && !raw ? periPinQ(t).c : pumpGrip(t);                      // the grip of each pump (it holds her, then lets go for the surge) (round 18 r6, peri: the wave on her, eased: the pump's 60 ms stick folded her legs in a frame)
   return Math.max(hold * (0.45 + 0.2 * b + 0.35 * g), fin * (0.4 + 0.25 * b + 0.35 * g), grip, valve * (0.65 + 0.15 * b + 0.2 * g), duct * (0.2 + 0.6 * b), ch * lerp(0.85 + 0.15 * b, 1, chokeHush(t)), slamSt(t) * (0.94 + 0.06 * slamGrind(t)));
 }
 const gulDrive = (t) => { let d = pulse(T_SHOVE - 0.05, 0.9, t) + 0.8 * pulse(T_SLIP - 0.05, 0.7, t) + 0.9 * pulse(T_VALVE + 1.7, 0.7, t) + 0.9 * pulse(T_UNCHOKE, 0.8, t) + 1.1 * pulse(T_SLAM - 0.04, 0.6, t);
@@ -768,13 +802,14 @@ function gulletStages(P, t, o) {
   // lining as it takes her (the elbow straightening behind the trailing hand); short hard kicks at nothing while the ring is not gripping;
   // on each beat it holds her, her back shoved into the wall and her head thrown back. Fear and effort only
   const gr = pumpGrip(t), dsp = sm(T_GULP + 0.2, T_GULP + 0.5, t) * (1 - sm(T_FALL - 0.3, T_FALL, t));
+  const PQ = GUL_PERI ? periPinQ(t) : null, grA = PQ ? PQ.a : gr, grL = PQ ? PQ.l : gr, grC = PQ ? PQ.c : gr;   // (round 18 r6, peri: she fights between the waves, not the pump's clock: its grip slammed her kicking off in 30 ms)
   if (dsp > 0) {
     const hk = Math.sin(t * 6.1 + 1.7 * afbm(t * 0.6, 121)), dL = sm(-0.2, 0.9, hk), dR = sm(-0.2, 0.9, -hk), up = (a) => sm(-1.5, -2.3, a[0]);
     P.clawL = Math.max(P.clawL || 0, dsp * (0.55 + 0.45 * dL)); P.clawR = Math.max(P.clawR || 0, dsp * (0.55 + 0.45 * dR));
-    P.lEl = lerp(P.lEl, Math.max(P.lEl, -0.15), 0.5 * dL * up(P.lSh) * dsp * (1 - gr)); P.rEl = lerp(P.rEl, Math.max(P.rEl, -0.15), 0.5 * dR * up(P.rSh) * dsp * (1 - gr));
-    const kick = 0.6 * dsp * (1 - gr) * (1 - o.chS) * (1 - Math.max(o.vHip, o.cSh)), kp = Math.sin(t * 11.3 + 2 * afbm(t, 122));
+    P.lEl = lerp(P.lEl, Math.max(P.lEl, -0.15), 0.5 * dL * up(P.lSh) * dsp * (1 - grA)); P.rEl = lerp(P.rEl, Math.max(P.rEl, -0.15), 0.5 * dR * up(P.rSh) * dsp * (1 - grA));
+    const kick = 0.6 * dsp * (1 - grL) * (1 - o.chS) * (1 - Math.max(o.vHip, o.cSh)), kp = Math.sin(t * 11.3 + 2 * afbm(t, 122));
     P.lHip += 0.22 * kick * kp; P.rHip -= 0.22 * kick * kp; P.lKnee += 0.35 * kick * Math.max(0, kp); P.rKnee += 0.35 * kick * Math.max(0, -kp);
-    const bp = gulBeat(t) * gr * dsp * (1 - o.chS); P.spine -= 0.14 * bp; P.headX -= 0.12 * bp; P.squint = Math.max(P.squint, 0.8 * bp); P.mouth = Math.max(P.mouth, 0.5 * bp);
+    const bp = gulBeat(t) * grC * dsp * (1 - o.chS); P.spine -= 0.14 * bp; P.headX -= 0.12 * bp; P.squint = Math.max(P.squint, 0.8 * bp); P.mouth = Math.max(P.mouth, 0.5 * bp);
   }
   // the choke's long hold: she cannot move or breathe; the restless sway and the shaking go still, lips pressed shut
   const hu = chokeHush(t);
@@ -906,14 +941,30 @@ const GST_MIN = 0.45;
 const WRP_PIN = 0.92, WRP_PINF = 0.12;
 const gulPinOn = (t) => sm(T_SQUEEZE - 0.15, T_SQUEEZE + 0.45, t) * (1 - sm(T_SPHINCTER - 0.25, T_SPHINCTER + 0.35, t));
 function gulGripPin(P, t) {
-  const w = WRP_PIN * gulPinOn(t); if (w <= 0) return;
+  let wa, wl, wt; if (GUL_PERI) { const Q = periPinQ(t); wa = WRP_PIN * Q.a; wl = WRP_PIN * Q.l; wt = WRP_PIN * Q.tl; } else wa = wl = wt = WRP_PIN * gulPinOn(t);
+  const w = Math.max(wa, wl, wt); if (w <= 0) return;
   const sh = WRP_SHUD * (0.6 + 0.4 * Math.sin(t * 1.3 + afbm(t * 0.4, 191))), ph = t * 22 + 2 * afbm(t * 0.5, 182), n2 = Math.sin(ph * 0.83 + 1.9), n3 = Math.sin(ph * 1.13 + 4.1);
-  for (const [k, e, c, sg, n] of [["lSh", "lEl", "clawL", 1, n2], ["rSh", "rEl", "clawR", -1, n3]]) { const a = P[k];
+  if (wa > 0) for (const [k, e, c, sg, n] of [["lSh", "lEl", "clawL", 1, n2], ["rSh", "rEl", "clawR", -1, n3]]) { const a = P[k];
+    if (GUL_PERI) { const ov = sm(-1.2, -1.9, a[0]), x0 = lerp(-0.06, -2.95, ov), y0 = sg * lerp(0.02, 0.14, ov);   // (peri: arms already up over her head, braced against the wave coming, are pinned there, together, straight up the tube)
+      P[k] = [lerp(a[0], x0 + WRP_PINF * (a[0] - x0), wa) + sh * n * wa, lerp(a[1], y0, wa)]; P[e] = lerp(P[e], -0.12 + WRP_PINF * (P[e] + 0.12), wa); P[c] = (P[c] || 0) * (1 - 0.7 * wa); continue; }
     P[k] = [lerp(a[0], -0.06 + WRP_PINF * (a[0] + 0.06), w) + sh * n, lerp(a[1], sg * 0.02, w)]; P[e] = lerp(P[e], -0.12 + WRP_PINF * (P[e] + 0.12), w); P[c] = (P[c] || 0) * (1 - 0.7 * w); }
   const mh = WRP_HIP + WRP_PINF * ((P.lHip + P.rHip) / 2 - WRP_HIP), mk = WRP_KNEE + WRP_PINF * ((P.lKnee + P.rKnee) / 2 - WRP_KNEE);   // (legs straight down the tube, together: knees bent or hips flexed stood her feet and knees out past the bore)
-  P.lHip = lerp(P.lHip, mh, w); P.rHip = lerp(P.rHip, mh, w); P.lKnee = lerp(P.lKnee, mk, w); P.rKnee = lerp(P.rKnee, mk, w);
-  P.tailBase = lerp(P.tailBase, WRP_TAIL, w); P.flail = (P.flail || 0) * (1 - 0.8 * w);
+  P.lHip = lerp(P.lHip, mh, wl); P.rHip = lerp(P.rHip, mh, wl); P.lKnee = lerp(P.lKnee, mk, wl); P.rKnee = lerp(P.rKnee, mk, wl);
+  P.tailBase = lerp(P.tailBase, WRP_TAIL, wt); P.flail = (P.flail || 0) * (1 - 0.8 * w);
 }
+/* round 18 r6 (peri): how hard the wave pins each part of her, 0..1 (eased with the squeeze there, with half the spring-back's hold): arms (a),
+   legs (l), tail (tl), her root drawn onto the axis (c: while the wave is anywhere on her, her feet included). Averaged over +-0.24 s (a triangle,
+   centred a little early so a limb is in before the wall closes on it): where she claws back up the tube against it, the wave crossed her knees
+   in 0.1 s and the raw weights stepped (her root 118 m/s2). Memoised on t */
+const _ppq = { t: NaN, a: 0, l: 0, tl: 0, c: 0 }, _ppr = { a: 0, l: 0, tl: 0, c: 0 }, PPQ_K = [[-2, 1], [-1, 2], [0, 3], [1, 2], [2, 1]];
+function periPinRaw(t) { const m0 = herM(t), Q = {};
+  for (const k in GWP_PART) Q[k] = gulSqueezeAt(t, m0 + GWP_PART[k], WR_TAIL);
+  const w = (x) => sm(0.05, 0.5, x);
+  _ppr.a = w(Math.max(0.6 * Q.hd, Q.sh, Q.ch, 0.7 * Q.hp)); _ppr.l = w(Math.max(Q.th, Q.kn, 0.8 * Q.ft)); _ppr.tl = w(Math.max(Q.hp, Q.th, Q.kn)); _ppr.c = w(Math.max(Q.sh, Q.ch, Q.hp, Q.th, Q.kn, 0.8 * Q.ft)); return _ppr; }
+function periPinQ(t) { if (_ppq.t === t) return _ppq; let a = 0, l = 0, tl = 0, c = 0;
+  for (const [k, wt] of PPQ_K) { const r = periPinRaw(t + 0.06 + 0.12 * k); a += wt * r.a; l += wt * r.l; tl += wt * r.tl; c += wt * r.c; }
+  gulWave(t); const on = gulPinOn(t), hold = Math.max(chokeSt(t), slamSt(t)), f = (x) => on * Math.max(x / 9, hold);   // (the choke's and the slam's holds at t, not averaged: averaged, the slam's own ramp rocked the centring)
+  _ppq.a = f(a); _ppq.l = f(l); _ppq.tl = f(tl); _ppq.c = f(c); _ppq.t = t; return _ppq; }
 const WRP_TAIL = 0.35, WRP_TCURL = 0.0, WRP_HIP = -0.08, WRP_KNEE = 0.12;
 function gulStruggle(P, t) {
   const on = sm(T_GULP + 0.8, T_GULP + 1.4, t) * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER - 0.1, t)) * (BOLD_GULP ? sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.1, t) : 1); if (on <= 0) return;   // (with b16t's bold gulp its collar cycle, bgStruggle, has the throat: this takes over as it hands off)

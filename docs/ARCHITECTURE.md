@@ -2256,6 +2256,25 @@ body ... forcing her to conform around it rather than vice versa." Everything el
     - Sphincter design meshes are cached per type so both halves can be drawn every frame.
   - `gut_lab_run.js` also sweeps the new types and presets and turns the sprayers on before testing their sliders. It writes `docs/img/r18/gut_lab_r3.png` (each new type, the two user presets and the sprayers).
 
+## Round 18 r6 (session "gul18"): peristalsis ("Gullet: peri", the new default)
+localStorage `snaptrap-bold-gul` = "peri" (default, also any unknown value) | "wrack" (exactly v40.13) | "bold" | "classic". 12a5: `GUL_PERI`;
+`GUL_WRACK` is true under peri too (it shares the round bore, the 12a6 fit, the proxy pads and the X-ray caps); everything that differs is under
+`GUL_PERI`. Button and setup row cycle peri -> wrack -> bold -> classic. Tools: env `SNAPTRAP_BOLDGUL=peri|wrack|bold|classic`. Investigation,
+measures, self-review: `docs/r18_peri.md`.
+* **Waves in the tube** (12a5 `gulwPeri`): one at a time, crossing her hips at 10_pose `PERI_TC` (T_SHOVE+0.45, then +4.5 s +hash, clamped
+  into the valve/duct and the folds, and T_CARDIA+1.7); each moves with her travel smoothed over ±0.3 s (`periMs`) plus 0.33 m/s overtaking
+  her (`periRel`, faster once >2 s off her), born above her head, gone past her feet; half-width `PERI_W` 0.32 m. Off by `periOn` (the choke,
+  the sphincter) and the slam. No grip sleeve: between waves a 5% drape (12a6 `GSQ_PDRAPE`).
+* **Crush** (12a6 `GSQ_IN` 0.5): her drawn body squashed uniformly across each cross-section, ~50% under a wave. 12a `gulPass`: off her, the
+  wave's waist closes the lumen to a few cm; over her, the round row closes onto her squashed outline (12a6 `gsqOutline` + `PERI_PAD`), with her
+  capsules' floor capped there (`mrCap`). Relaxed it rests on her widest point. The spring-back: `WR_SPR` 0.35 with ripples (`WR_RIP`, `WR_RIPW`).
+* **Her** (10_pose `periPinQ`, ±0.24 s averaged; the choke's and slam's holds at t): arms (`a`), legs (`l`), tail (`tl`) pinned and her root
+  drawn onto the axis (`c`, 10a `gripCentre`, with a soft nearest axis point) only under a wave; her kicks, arms and flinch and gulSq's grip follow them, not
+  the pump clock; pump beats ease in over 0.15 s. Travel (`herMPeri`): PCHIP through herM's anchors, plus a forward surge (≤0.15 m) as each
+  wave passes her hips, never backward; every anchor and mark kept. `periHoldSq`: the choke's squash lets go over 0.85 s.
+* **Sound** (03_audio `periCueT`): the ring cues and the muscle groans (17_game INT_CUES) at each wave's landing on her head, her hips, leaving her.
+* **Camera**: 14_camera `gwShotTime` = PERI_TC[3] - 1.55 (43.05, as wrack). tools/motion_sheets `--cams gsec`: a locked side section of the gullet.
+
 ## Round 18 (session "sph18"): "Grip: slam", the user's pick of the purse-string (default; "new" = v40.1's purse, "classic" = round 8)
 The user: "I like the purse string one, it should move her through slowly, and really slam into her each time, only letting up slowly and
 slightly, low slipperiness but low-medium firmness. she should slip into it slowly." `localStorage snaptrap-sph17`: `slam` (default, any
