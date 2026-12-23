@@ -15243,6 +15243,10 @@ function tnDrive(T, t) { const tq = t - EXIT_X;   // (sph18b: its sway on the st
       D.tip.lerp(T.anchor, (BOLD_STO ? 0.4 : 0.3) * pre).addScaledVector(T.nIn, (BOLD_STO ? 0.15 : 0.05) * pre); D.tip.y += (BOLD_STO ? 0.13 : 0.07) * pre; D.tip.lerp(tnE.p, rch); D.tipW = lerp(D.tipW, 0.75, Math.max(rch, pre));   // (bold: it coils right back, high and out off the wall (folded back onto the wall it went through it at 63.7), before it comes)
       D.ext = lerp(D.ext * (1 - 0.3 * pre), D.tip.distanceTo(T.anchor) * 1.06, rch); D.writhe *= 1 - 0.9 * Math.max(pre, rch); }
   }
+  if (TN_STAGE) for (const [, , t1] of A.grabs) {                          // sph18 tentstage: let go, it recoils to its own wall (out along its normal, up), not back past her toward the lens
+    if (t1 > 1e8 || t < t1 || t > t1 + TN_REC) continue;
+    const u = (t - t1) / TN_REC, w = sst(sm(0, 0.25, u)) * (1 - sst(sm(0.7, 1, u))), R = _tv4.copy(T.anchor).addScaledVector(T.nIn, 0.35 * nat + 0.15).add(_tv3.set(0, 0.18, 0));
+    tnClearView(R, 0.1); D.tip.lerp(R, w); D.tipW = Math.max(D.tipW, 0.12 * w); D.ext = lerp(D.ext, R.distanceTo(T.anchor) * 1.08, w); D.writhe *= 1 - 0.6 * w; }
   if (T.key === "C") {                                                      // the lunge across the blade's path, the cut, the stump whipping back
     const w = easeIn(sm(B_.cutLunge + 0.1, B_.cut - 0.04, t)), X = _tv4.copy(STAB_PT).addScaledVector(away, 0.13).addScaledVector(_Y, 0.03), dA = X.distanceTo(T.anchor);
     if (!D.cut && w > 0) { const sc = dA / (T.u[T.kc] * T.len), tgt = _tv3.copy(X).sub(T.anchor).multiplyScalar((dA + (1 - T.u[T.kc]) * T.len * sc * 0.98) / dA).add(T.anchor);
@@ -15329,6 +15333,13 @@ function tnStep(T, D, a) {
       tnPushBody(P, o, rk + TN_GAP);
       tnPushLens(P, o, rk);
     }
+  }
+  if (TN_STAGE) {   // the soft margins: the free span eased off the wall and off her (not the coil, its lead-in, the root's first points, the cut end)
+    const mF = D.limb ? Math.floor(n - 1 - D.W * T.wn) - 4 : n - 1, striking = !D.limb && D.tipW > 0.2;
+    for (let k = 3; k < n; k++) { if (T.pin[k] > 0 || k > mF || (D.cut && k >= T.kc)) continue; const o = k * 3, rk = T.rk[k];
+      const dx = P[o] - STO.x, dy = P[o + 1] - STO.y, dz = P[o + 2] - STO.z, rho = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (rho > 0.15) { const rw = tnWallAt(dx / rho, dy / rho, dz / rho, _tw, true), want = rw - rk - TN_SMW; if (rho > want) { const f = 1 - TN_SMK * (rho - Math.max(want, 0.1)) / rho; P[o] = STO.x + dx * f; P[o + 1] = STO.y + dy * f; P[o + 2] = STO.z + dz * f; } }
+      if (!striking) { const sd = bodySD(P[o], P[o + 1], P[o + 2]), m = rk + TN_SMB; if (sd < m) { _tv3.set(P[o], P[o + 1], P[o + 2]); bodyPushOut(_tv3, m); P[o] += (_tv3.x - P[o]) * TN_SMK; P[o + 1] += (_tv3.y - P[o + 1]) * TN_SMK; P[o + 2] += (_tv3.z - P[o + 2]) * TN_SMK; } } }
   }
   if (TN_CALM) {   // each free point's step (O: where it began it) capped in speed and in its change from the last step; then out of her again
     const DQ = T.dq || (T.dq = new Float32Array(n * 3)), vl = TN_CVMAX * TN_H, al = TN_CAMAX * TN_H * TN_H;
@@ -15473,6 +15484,12 @@ function tnBuild(T, mesh, RG, k0, k1, suck0) {
    the next frame was tried: it threw A's middle about, 27 -> 118 m/s2 p95.) */
 const TN_CALM = (() => { try { return localStorage.getItem("snaptrap-tentcalm") !== "off"; } catch (e) { return true; } })();
 const TN_CVMAX = 1.3, TN_CAMAX = 28;
+/* sph18 (round 18, tentstage): localStorage "snaptrap-tentstage", on unless "off" (off: as v40.36). The drawn rings jumped up to 1 m a frame
+   (tools/tent_move.js) where a simulated point sat on a guard's boundary: the guards (out of her, inside the wall, folded onto the ring before)
+   re-place every ring every frame, and a point a few mm off the wall or her flipped between placements. On: the free span keeps a margin
+   off the wall (TN_SMW) and off her (TN_SMB), a spring over a few steps (TN_SMK a step) before the guards ever see it. */
+const TN_STAGE = (() => { try { return localStorage.getItem("snaptrap-tentstage") !== "off"; } catch (e) { return true; } })();
+const TN_SMW = 0.12, TN_SMB = 0.06, TN_SMK = 0.2, TN_REC = 1.4, TN_DGAP = 0.04;
 const TN_W0 = TN_CALM ? 8 : 13, TN_W1 = TN_CALM ? 20 : 34, TN_WV = TN_CALM ? 6 : 9, TN_AMAX = TN_CALM ? 60 : 180;                                    // spring rate (rad/s) at rest .. at speed; per m/s of the target's speed
 let tnDt = 0, tnReset = true;
 function tnSettle(T, RG, NR, k0, root) {
@@ -15499,8 +15516,14 @@ function tnSettle(T, RG, NR, k0, root) {
   { const DP = RG.dp, DV = RG.dv;
     for (let j = 0; j < NR; j++) { const o = j * 3, lim = TN_AMAX * dt * (1 + 6 * B[j] * B[j]);
       const vx = (Q[o] - DP[o]) / dt, vy = (Q[o + 1] - DP[o + 1]) / dt, vz = (Q[o + 2] - DP[o + 2]) / dt; let ax = vx - DV[o], ay = vy - DV[o + 1], az = vz - DV[o + 2]; const am = Math.sqrt(ax * ax + ay * ay + az * az);
+      const qx = Q[o], qy = Q[o + 1], qz = Q[o + 2];
       if (am > lim && B[j] < 1) { const f = lim / am; ax *= f; ay *= f; az *= f; Q[o] = DP[o] + (DV[o] + ax) * dt; Q[o + 1] = DP[o + 1] + (DV[o + 1] + ay) * dt; Q[o + 2] = DP[o + 2] + (DV[o + 2] + az) * dt; }
-      DV[o] += ax; DV[o + 1] += ay; DV[o + 2] += az; DP[o] = Q[o]; DP[o + 1] = Q[o + 1]; DP[o + 2] = Q[o + 2]; } }
+      if (TN_STAGE) {   // (sph18 tentstage: never more than TN_DGAP from where it is going, its velocity what it moved: the limit alone has no damping, and a
+                        //  ring thrown once swung on round its target by up to 80 cm a frame (A's tail at 61.2-61.6), which the guards then flipped)
+        const gx = Q[o] - qx, gy = Q[o + 1] - qy, gz = Q[o + 2] - qz, gm = Math.sqrt(gx * gx + gy * gy + gz * gz); if (gm > TN_DGAP) { const f = TN_DGAP / gm; Q[o] = qx + gx * f; Q[o + 1] = qy + gy * f; Q[o + 2] = qz + gz * f; }
+        DV[o] = (Q[o] - DP[o]) / dt; DV[o + 1] = (Q[o + 1] - DP[o + 1]) / dt; DV[o + 2] = (Q[o + 2] - DP[o + 2]) / dt; }
+      else { DV[o] += ax; DV[o + 1] += ay; DV[o + 2] += az; }
+      DP[o] = Q[o]; DP[o + 1] = Q[o + 1]; DP[o + 2] = Q[o + 2]; } }
   for (let j = 0; j < NR; j++) { const o = j * 3, f = j > 0 && j < NR - 1 ? (TN_CALM ? 0.35 : 0.25) * (1 - B[j]) : 0; for (let c = 0; c < 3; c++) C[o + c] = Q[o + c] + (f > 0 ? f * (Q[o - 3 + c] + Q[o + 3 + c] - 2 * Q[o + c]) : 0); }
   // clear of her and inside the wall again; the radius as the fit allows it there
   const kd = 1 - Math.exp(-dt / 0.12);
@@ -15709,6 +15732,7 @@ window.__tent = {
           if (j < RG.n - 1) out.push((RG.c[o] + RG.c[o + 3]) / 2, (RG.c[o + 1] + RG.c[o + 4]) / 2, (RG.c[o + 2] + RG.c[o + 5]) / 2, (RG.r[j] + RG.r[j + 1]) / 2, fl, T.i); } } }
     return out; },
   points: () => tents.filter((T) => T.on).map((T) => Array.from(T.p)),
+  squeeze: () => { const W = stoWave(tnT); return [stoSqueezeAt(tnT, char.position), W.crush, W.rings.length]; },   // (sph18 tentstage: tools/tent_move.js)
   wallGap: (x, y, z) => { tnDraw.m[0] = x; tnDraw.m[1] = y; tnDraw.m[2] = z; return tnWallGap(tnDraw.m, 0); },
 };
 setTimeout(() => { try { const r0 = window.__anim.ropes; window.__anim.ropes = () => r0().concat(window.__tent.points()); } catch (e) {} }, 0);
