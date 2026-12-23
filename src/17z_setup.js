@@ -15,7 +15,7 @@ const SETUP_LIST = [
   ["snaptrap-bold-gulp", "Gulp", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
   ["snaptrap-sph17", "Grip (sphincters)", [["slam", "Slam (slow, heavy clenches)"], ["new", "Purse-string (v40.1)"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-sph", "Classic grip style", [["lobes", "Bulbs"], ["classic", "Plain"]], "Throat and gullet"],
-  ["snaptrap-bold-gul", "Gullet", [["peri", "Peristalsis (waves crush and release)"], ["wrack", "Wrack (one big slow ring)"], ["bold", "Bold"], ["classic", "Classic"]], "Throat and gullet"],
+  ["snaptrap-bold-gul", "Gullet", [["wrack", "Wrack (one big slow ring)"], ["peri", "Peristalsis (waves crush and release, in progress)"], ["bold", "Bold"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-gulwave", "Gullet waves", [["waves", "Rolling"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-gulsquash", "Gullet squash", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-gulspray", "Gullet acid spray (wrack)", [["on", "On"], ["off", "Off"]], "Throat and gullet"],

@@ -335,7 +335,7 @@ function swingInSoft(bone, ids, tt, maxA, yMax = 1e9, tol = 0) {
     bone.updateMatrixWorld(true);
   }
 }
-const PERI_ARMTOL = 0.2, swingG = (tt) => (GUL_PERI && tt < T_CARDIA ? swingInSoft : swingIn);
+const PERI_ARMTOL = 0, swingG = (tt) => (GUL_PERI && tt < T_CARDIA ? swingInSoft : swingIn);
 /* (round 11) the knee's own swing through the cardia passage (T_FALL - 1.5 .. + 0.3): none. Its swing (about any axis, x3 iterations, to the rest-shape depth, which flips at
    the cardia seam from frame to frame) fought the knee hinge: the knee flicked 0 <-> 2.5 rad every other frame from 49.8 to 49.95 s (in v33.2
    too), and with the longer shin the half-folded foot went up through the wall (49.9, -337 mm). The hip and foot swings keep her legs in */
@@ -374,17 +374,14 @@ function herContain(tt) {
     updateBodyProxy(); let worst = 0, ws = 0;
     if (wS > 0) _hn1.set(0, 0, 0);
     for (const i of ci("hipsL", "hipsR", "chestL", "chestR", "neck", "head", "muzzle")) for (const E of [BP.a, BP.b]) {
-      const d = gutDepth(E[i * 3], E[i * 3 + 1], E[i * 3 + 2], tt) - BP.r[i] - 0.012; if (d < worst) { worst = d; _hn0.copy(GD.n); /*GDBG*/ window.__hcw = [BP.part[i], E === BP.a ? 'a' : 'b', E[i*3].toFixed(3), E[i*3+1].toFixed(3), E[i*3+2].toFixed(3), BP.r[i].toFixed(3)]; }
-      /*GDBG*/ if (window.__hcd && it === 0 && BP.part[i] === 'head' && E === BP.a) (window.__hhs = window.__hhs || []).push([tt, GSQ_T, BP.r[i], GSQ_RAWC.A[i*3], GSQ_RAWC.A[i*3+1], GSQ_RAWC.A[i*3+2], GSQ_RAWC.R[i], E[i*3], E[i*3+1], E[i*3+2], d, GD.kc, char.position.x, char.position.y, char.position.z]);
+      const d = gutDepth(E[i * 3], E[i * 3 + 1], E[i * 3 + 2], tt) - BP.r[i] - 0.012; if (d < worst) { worst = d; _hn0.copy(GD.n); }
       if (GUL_PERI && wS > 0) { const p = d <= -HC_SOFT ? -d : d < HC_SOFT ? (HC_SOFT - d) * (HC_SOFT - d) / (4 * HC_SOFT) : 0; if (p > 0) { _hn1.addScaledVector(GD.n, p * p * p); ws += p * p; } }
       else if (wS > 0 && d < 0) { _hn1.addScaledVector(GD.n, d * d); ws += d * d; } }
-    /*GDBG*/ if (window.__hcd) window.__hcd.push([tt, it, worst, GD.kc, window.__hcw || []]);
     if (worst >= 0 && !(GUL_PERI && wS > 0 && ws > 0)) break;
     if (GUL_PERI && wS > 0 && ws > 0) { char.position.addScaledVector(_hn0, Math.max(0, -worst) * (1 - wS)).addScaledVector(_hn1, wS / ws); char.updateMatrixWorld(true); continue; }   // (r7, peri: the push is the penetration-weighted mean of every point's own push (sum d^3 n / sum d^2), a smooth function of her pose: the hard worst point flipped between head, hips and chest and shook her 2-4 cm a frame)
     if (wS > 0 && ws > 0) { _hn1.multiplyScalar(1 / ws); _hn0.multiplyScalar(1 - wS).addScaledVector(_hn1, wS); const l = _hn0.length(); if (l > 1e-9) _hn0.multiplyScalar(1 / l); }
     char.position.addScaledVector(_hn0, -worst + 0.004 * (1 - wS + wS * sm(0, 0.004, -worst))); char.updateMatrixWorld(true);
   }
-  /*GDBG*/ if (window.__hcd) window.__hcpos = [tt, ...char.position.toArray()];
   const sw = swingG(tt);   // (r7, peri: the soft swing through the gullet)
   const aT = sw === swingInSoft ? PERI_ARMTOL : 0;   // (r7, peri: her arms may press the soft wall out (the drape follows her fine body out): swung across the tube they point straight at the wall, and holding them inside it swung them up or down, whichever way the push fell, a frame at a time (26.99))
   for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { sw(A.sh, ci("upperArm" + s, "foreArm" + s, "hand" + s), tt, 1.2, 1e9, aT); sw(A.el, ci("hand" + s, "thumb" + s), tt, 1.2, 1e9, aT); }

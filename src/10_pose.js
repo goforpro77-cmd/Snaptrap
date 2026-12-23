@@ -1246,4 +1246,3 @@ function poseRaw(t) {
   return escHandOff(P, P0, tau);
 }
 const _qL = new THREE.Quaternion(), _qR = new THREE.Quaternion();
-/*GDBG*/ window.__gb = { gulBeat, gulJolt, gulBeatPh, M: () => PUMP_MARKS, chokeSt, cardSh, valveSh, cardRing, pumpPush, pumpGrip, periPinQ, T: { T_SHOVE, T_CHOKE, T_UNCHOKE, T_CARDIA, T_SPHINCTER, T_SLAM } };
