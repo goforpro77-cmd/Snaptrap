@@ -67,3 +67,29 @@ The fix belongs in the simulation (tnStep and tnDrive):
 - **Coils:** when her own limbs close on a coil, let it slide along the limb and loosen, rather than holding its points where she
   now is. The guard then thins the coil where it is instead of throwing it.
 - **A's let-go (61.0):** the tip springs off her wrist and back to its home rather than being released at her wrist.
+
+## Batch 1: (a) + (c), behind `snaptrap-tentstage` (default on; "off" = dev v40.36 pixel for pixel)
+
+What changed (src/12c_tentacles.js, all under TN_STAGE):
+- (a) soft margins in tnStep: a free point drifting within 12 cm of the wall or 6 cm of her is eased back 20% a step, so the hard guards fire less.
+- (c) A's let-go: for 1.4 s after letGo the tip springs back toward a point 0.35·length off its anchor (out of the lens), and the writhe is damped.
+- The fix that did the work: the drawn rings' acceleration limit (tnSettle) had no damping. A ring thrown once swung round its target by up to 80 cm a frame
+  (A's tail at 60.5-61.6, traced per stage: tnSettle was moving it, every other stage held). With tentstage on, a ring can't be pulled more than 4 cm from
+  where it's going in a frame (TN_DGAP), and its velocity is what it actually moved.
+
+Meter (tools/tent_move.js, 57-85 s at 60 fps, cm a frame):
+
+| | free p95 | free p99 | free max | wound p99 | wound max |
+|---|---|---|---|---|---|
+| dev v40.36 | 1.68 | 3.73 | 109.7 | 6.48 | 76.4 |
+| batch 1 | 1.64 | 3.63 | 48.8 | 6.41 | 76.4 |
+
+- A at 60.5 / 61.0 / 61.5: 95 / 110 / 13 → 24 / 10 / 2. Also 75.0 (23 → 2), 76.0 (22 → 4), 78.0 (14 → 5).
+- Still over 15: L1's emerge at 57.0 (49, the same as dev), A's strike tail at 60.0 (15 → 27), and the 73-83 s coils (free 16-24, wound 20-76).
+- The coil jumps are her other leg pressing into a coil wound on one leg: tnFree pushes the ring out the nearest way, which flips between her legs
+  frame to frame. Pushing it out along the coil's own normal instead made it worse (wound max 84). That's (b): the coil has to slide/loosen, not be pushed.
+
+Gates: still_ab with tentstage off 0.000% at 57.5, 60.9, 66, 73.4, 76, 80, 84. seek_test OK, both models. wrack_check the same as dev.
+clip_check 57-85, both models: tentacles 1.5 mm worst on her, 9 mm on the wall, 0 bad steps (the same as dev); the ear -377 mm at 83.85 is dev's own.
+
+Clips (left dev, right batch 1, real speed): docs/r18_tentstage/b1_60_61.5.mp4, docs/r18_tentstage/b1_72.5_75.mp4.
