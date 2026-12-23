@@ -200,3 +200,70 @@ Edits outside 12dz: 12dy (`acidFilm`, the proboscis shader and geometry; 12dy is
 (the lens of "The everter (close)").
 
 Clip: `docs/img/r18d/clip_batch6_before_after.mp4`: 63.3–80.35, real speed, v40.26 on the left. No timing change.
+
+# Batch 7 (the user: "too much tentacle spazzing around her"; "do the spewers not look a bit worse than your preview?"). Mix only, two toggles
+- **Toggles:** `snaptrap-spwcalm=off` and `snaptrap-spwlit=off` (localStorage) each bring back v40.35's version of their items. With both
+  off, mix is pixel-identical to v40.35 (64, 67, 70.9, 72.6, 74, 76.5 and 78.2; detailed and ps1). Classic is identical too.
+## 1. Calm stalks (`SPW_CALM`)
+- **Measured first** (scratchpad `motion.js`: film mode, per stalk, its rows at s = 0.5, 0.75 and 1). Direction flips per second count
+  successive velocities more than 90° apart, both above 3 cm/s; acceleration is real-time m/s².
+- **Cause:** the raw path was smooth (1–8 cm a frame), but the drawn one jumped 20–200 cm, and in places metres. spwKeepOff summed every
+  push from every tentacle ring and from every row of the stalks already placed, five passes over, so it could push a stalk metres. Where
+  the lunge drove a stalk into her, the push-out side flipped on a tick's difference. Her pose also snaps 15 cm in one frame at 72.65,
+  in her animation, not 12dz.
+- **Fixes:**
+  - `spwReach`: before the keep-off, the stalk's reach is cut (the path scaled about its root, the tip most) to the longest that keeps
+    every row clear of her and of the sight cone. That reach is eased (in over 0.06 s, out over 0.3 s).
+  - `spwEase`: the keep-off's push is eased per row (in over 0.07 s, out over 0.3 s). A body-only check after it keeps her body winning.
+  - The keep-off moves a row at most 5 cm a pass.
+  - `spwVEase`: the stalk's aim at her and its hang point follow her eased (0.12 s).
+  - The idle sway runs on a slower clock (×0.55) and is 25% smaller; the lunge and its draw-back keep their times.
+  - The eased states are kept per distinct time, so drawing one time twice gives the same frame; a seek resets them.
+## 2. Her face kept clear ("At the surface (her face)", 77.94–78.85)
+- The sight cone from batch 4 is now aimed at her face over this shot too, and S4 draws up if its root is in that cone. The reach cut
+  stops the lunge short of the cone, rather than having it pushed out to one side.
+## 3. The heads lit (`SPW_LIT`), like the concept's stomach-lit mode
+- **Key:** a warm point light (`spwKeyL`, 2.6, 1.7 m) on the lens side of the head nearest the middle of the frame.
+- **Wall:** a dim warm light (`spwWallL`, 2.6, 1.6 m) placed against the chamber wall behind that head, seen past it from the lens.
+- **Rim:** the flesh rim is ×2.2 (12dy `uRimK`).
+- **Framing:** "The everter (close)" is framed from what must be in it: the whole bulb (stalk end to lip, plus its girth) and her head
+  and shoulders. The lens distance comes from the field of view, with a slow 6% push in.
+- The wall's own texture is dark, so the wall reads only a little lighter. Making it lighter still would mean the wall material (07a /
+  12a), which isn't mine.
+## 4. Cost
+- spwKeepOff gets bounding-box rejects for each tentacle's rings and each placed stalk's path, and an axis test before each square root.
+  The output is identical (0.000%), and frames are 11–16% cheaper than without them.
+- Against v40.35 (perf_ab, detailed), the frame is −5% at 72, −10% at 76 and 0% at 78, with the two lights and the reach step included.
+## Results (scratchpad motion.js; worst stalk per shot; v40.35 → batch 7)
+
+At 30 fps:
+
+| Shot | Flips/s | p95 accel (m/s²) |
+|---|---|---|
+| The walls close in | 1.38 → 0.00 | 434 → 52 |
+| Spat back (wide) | 7.18 → 1.83 | 1291 → 69 |
+| The acid rises | 11.90 → 3.65 | 2080 → 114 |
+| At the surface (her face) | 11.94 → 4.17 | 2881 → 182 |
+
+At 60 fps:
+
+| Shot | Flips/s | p95 accel (m/s²) |
+|---|---|---|
+| The walls close in | 1.02 → 0.34 | 107 → 44 |
+| Spat back (wide) | 8.17 → 1.55 | 2777 → 68 |
+| The acid rises | 18.90 → 4.25 | 7638 → 231 |
+| At the surface (her face) | 16.67 → 4.17 | 5681 → 408 |
+
+- "Under (section)": no spewer stalk is on there; its motion is 12c's tentacles.
+- **Determinism:** in the face beat, a run started 4 ms later differs per stalk by up to 52 / 102 / 436 cm before, and 4.8 / 12.3 /
+  25.2 cm after.
+
+Gates:
+- seek_test (mix): OK on detailed and ps1.
+- Shader probe: 0 unlinked programs and 0 errors on mix (detailed and ps1), classic and everter.
+- Mix with both toggles off vs v40.35: 0.000% on both models (7 times).
+- Classic vs v40.35: 0.000% on both models.
+
+Clip: `docs/img/r18d/clip_batch7_before_after.mp4`: 63.3–83.2, real speed, v40.35 on the left.
+
+Edits outside 12dz: 12dy (`uRimK`) and 14_camera (the everter lens, under `SPW_LIT`).
