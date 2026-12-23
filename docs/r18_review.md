@@ -64,3 +64,52 @@ To reproduce a note: `__st.setT(t)`, then `__st.camAt(pos, look)` (or `__st.revi
   - seek_test: OK on both models.
 
 ![notes list with a done note](img/r18/review/notes_done.png)
+
+## Drawing on the frame (round 18)
+
+The user asked: "I need to be able to draw on the screen and leave notes that you can read so you can see specific problem areas."
+
+**Drawing in the note editor.** While the note editor is open (press N), the frame becomes a drawing surface.
+- **Pens:** freehand, by mouse or touch, in red, yellow or cyan.
+- **Arrow** toggle: a stroke drawn with it on ends in an arrowhead.
+- **Undo** (or Ctrl+Z) removes the last stroke. **Clear** removes every stroke and the ring.
+- A **tap** with no drag still marks the orange point ring.
+- The editor now sits at the right, under the REVIEW button, so most of the frame is free to draw on.
+
+**How strokes are saved.**
+- Each stroke is stored in 0–1 frame coordinates, simplified with Ramer–Douglas–Peucker and rounded to 3 decimals.
+- Each stroke is capped at 40 points.
+- If one note's draw text is over 1.5 KB, the tolerance is raised for all its strokes until it fits.
+- The thumbnail is 320 px wide, with the strokes and ring drawn in.
+
+**Go** shows the note's marks over its frame. They clear on the next step, scrub, play or camera change. Edit opens the note at its frame with its strokes, which can be added to or undone.
+
+**Export format.** Copy all adds `draw=[[c,x,y,x,y,...],...]` to each line.
+- `c` is `r`, `y` or `c`; upper case means the stroke ends in an arrowhead.
+- Import reads it back.
+- A demo note with a 25-point loop, an arrow and a squiggle came to 578 bytes for the whole line.
+
+**`tools/review_render.js`.** Paste the Copy all text into a file (or pipe it on stdin) and run:
+
+```
+node tools/review_render.js notes.txt --out review_out [--w 960 --h 540]
+```
+
+For each note it:
+- loads the page with that note's `settings=`, set as localStorage `snaptrap-<k>`, with one page per distinct settings string;
+- freezes the clock and turns off shake (S.hand 0), since notes store the lens from before the shake;
+- places the film camera at t, or the free camera's stored position, look point and fov, using `review.place`, the same call Go uses;
+- draws the strokes and ring with review mode's own painter, plus a caption strip: #n, t, shot, camera, status and the text.
+
+It writes `note_<n>.png` for each note and `contact.png` with all of them.
+
+**Gates.**
+- Review mode closed: still_ab against v40.37 at 5, 22, 35, 46, 55, 66 and 76 s gives 0.000% on both models, except jungle noise at 5 s (0.04% / 0.001%).
+- seek_test: OK on both models.
+- `tools/review_draw_test.js` checks drawing, the ring, undo, export, the parse round trip, Go showing the marks and a step clearing them.
+
+**Demo files.**
+- Clip: `img/r18/review/review_draw_demo.mp4`. It is sped up 8×, because the software renderer redraws the scene on every pointer move.
+- Render: `img/r18/review/review_render_contact.png`.
+
+![render contact sheet](img/r18/review/review_render_contact.png)
