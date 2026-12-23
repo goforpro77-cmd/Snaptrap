@@ -78,10 +78,12 @@ const FLESH_COLOR = `{
     col = mix(s2l(vec3(0.50, 0.21, 0.19)), s2l(vec3(0.33, 0.11, 0.12)), smoothstep(0.3, 0.7, m1));   // raw, inside-out gut: wet pinkish maroon
     col = mix(col, ochre * 0.9, smoothstep(0.55, 0.8, m2) * 0.4);
     col = mix(col, bruise, smoothstep(0.55, 0.8, m3) * 0.5);
-    h = -0.6 * crease + 0.5 * pap + 0.5 * vein + 0.25 * fine;
-    col *= 0.86 + 0.16 * (1.0 - crease);
-    col = mix(col, s2l(vec3(0.24, 0.13, 0.26)), vein * 0.5);
-    rough = mix(0.32, 0.16, crease);
+    float rg4 = pow(0.5 + 0.5 * sin(vSt.x * 370.0 + 1.8 * sin(vSt.x * 70.0 + vSt.y)), 2.0);   // (batch 6: its ring ribs, fixed to the tip like the geometry's; the grooves dark, the crests pale and glossy)
+    h = -0.6 * crease + 0.5 * pap + 0.8 * vein + 0.25 * fine + 0.9 * rg4;
+    col *= (0.86 + 0.16 * (1.0 - crease)) * (0.55 + 0.6 * rg4);
+    col = mix(col, s2l(vec3(0.58, 0.34, 0.3)), rg4 * smoothstep(0.4, 0.8, m2) * 0.35);
+    col = mix(col, s2l(vec3(0.17, 0.07, 0.2)), vein * 0.8);
+    rough = mix(0.26, 0.1, max(crease, rg4)); gBump = 0.0032;
   }
   if (reg < 2.5 || reg > 3.5) col *= 1.0 - 0.9 * vX.y;                       // dark into the throat
   float thin = vX.x;                                                           // thin skin: waxy, the dark fluid moving inside it
@@ -124,12 +126,15 @@ function fleshMat(fill) {
   chainShader(m, 'sphflesh', (sh) => { sh.uniforms.uFill = fill; patchCommon(sh, 'uniform float uFill; float gH, gRough, gBump; vec3 gSSS;\n', FLESH_COLOR, false, true); });
   return m;
 }
-const acidMk = (tube) => { const m = phong({ specular: 0xb09070, shininess: PS ? 10 : 90, transparent: true, side: THREE.FrontSide }); m.extensions = { derivatives: true }; m.depthWrite = true;
-  chainShader(m, tube ? 'sphacidt' : 'sphacid', (sh) => patchCommon(sh, 'float gH, gRough, gBump; vec3 gSSS;\n', ACID_COLOR, tube, false)); return m; };
-const acidMat = acidMk(false), acidTube = acidMk(true);
+const acidMk = (tube, film) => { const m = phong({ specular: 0xb09070, shininess: PS ? 10 : 90, transparent: true, side: THREE.FrontSide }); m.extensions = { derivatives: true }; m.depthWrite = !film;
+  chainShader(m, film ? 'sphacidf' : tube ? 'sphacidt' : 'sphacid', (sh) => patchCommon(sh, 'float gH, gRough, gBump; vec3 gSSS;\n', ACID_COLOR + (film ? ACID_FILM : ''), tube, false)); return m; };
+/* (r18d batch 6) the film on her: the runs as a liquid sheet, not straps: see-through where it faces the lens, fading out to soft edges, still glossy */
+const ACID_FILM = `\n{ float fcF = abs(dot(normalize(vNormal), normalize(vViewPosition)));
+  diffuseColor.a = 0.62 * smoothstep(0.08, 0.6, fcF); gSSS *= 0.5; diffuseColor.rgb = mix(diffuseColor.rgb, s2l(vec3(0.42, 0.27, 0.07)), 0.35); }`;
+const acidMat = acidMk(false), acidTube = acidMk(true), acidFilm = acidMk(true, true);
 /* mucus: ochre-grey slime, glossy and a little see-through */
 const mucusMat = phong({ color: 0x4e4636, specular: 0x907860, shininess: PS ? 10 : 90, transparent: true, opacity: 0.62, depthWrite: false });
-const MATS = [acidMat, acidTube, mucusMat];
+const MATS = [acidMat, acidTube, acidFilm, mucusMat];
 /* ================= a surface rewritten per frame: nr rings of nc vertices round a closed loop ================= */
 class Surf {
   constructor(nr, nc, mat, parent) {
@@ -472,7 +477,7 @@ HEADS.everter = (sp) => {
           C[j].y -= 0.5 * bend * bend / 0.22;
           const a = E - v, rib = Math.pow(Math.max(0, Math.sin(a * TAU / 0.017 + 1.8 * Math.sin(a * 70 + sd))), 1.5) * (0.5 + 0.5 * Math.sin(a * 31 + 2 * sd));
           const tap = lerp(0.027, 0.016, sm(0.1, 1, w)) * (1 + 0.1 * Math.sin(a * 45 + sd)) * (1 + 0.2 * gauss(w - 0.9, 0.08) * fl);
-          R[j] = lerp(rs * 0.95, tap * (1 + 0.3 * rib), sm(0, 0.12, w)); A[j] = a; RG[j] = 4; D2[j] = 0; }
+          R[j] = lerp(rs * 0.95, tap * (1 + 0.45 * rib), sm(0, 0.12, w)); A[j] = a; RG[j] = 4; D2[j] = 0; }
         // the frill: flares out to a ragged rim, then folds back into the bore
         const tipT = _pa.copy(C[nb - 1]).sub(C[nb - 2]).normalize(), FR = [[0.006, 1.25, 4, 0], [0.012, 0.042 / 0.021 * lerp(0.6, 1, fl), 2, 0], [0.01, 0.047 / 0.021 * lerp(0.6, 1, fl), 2, 0.05], [0.004, 0.032 / 0.021 * lerp(0.7, 1, fl), 2, 0.25],
           [0.002, 0.016 / 0.021, 2, 0.5], [-0.02, 0.012 / 0.021, 2, 0.8], [-0.05, 0.006 / 0.021, 2, 0.95], [-0.07, 0.001, 2, 1], [-0.075, 0.0002, 2, 1], [-0.078, 0, 2, 1]];
@@ -481,7 +486,8 @@ HEADS.everter = (sp) => {
         for (let j = 0; j < NB; j++) { const rim = j >= nb + 1 && j <= nb + 3 ? (j === nb + 2 ? 1 : 0.6) : 0, thin = j < nb ? 0.35 * sm(0, 0.15, j / nb) : rim * 0.7;
           for (let k = 0; k < prob.nc; k++) { const th = k / prob.nc * TAU;
             const lobe = 0.5 * Math.sin(5 * th + 1.5 * Math.sin(2 * th + sd)) + 0.3 * Math.sin(9 * th + 3 * sd) + 0.2 * Math.sin(3 * th - t * 2 + sd);
-            const rag = rim ? 1 + (0.32 * lobe + 0.1 * Math.sin(17 * th + sd)) * fl * rim : 1 + 0.05 * Math.sin(2 * th + A[j] * 40) + 0.03 * Math.sin(3 * th - A[j] * 25);
+            const rag = rim ? 1 + (0.32 * lobe + 0.1 * Math.sin(17 * th + sd) + 0.28 * Math.pow(Math.max(0, Math.sin(23 * th + 2 * sd)), 8)) * fl * rim :   // (+ batch 6: a ring of papillae, small points round the lip)
+              1 + 0.05 * Math.sin(2 * th + A[j] * 40) + 0.03 * Math.sin(3 * th - A[j] * 25);
             const ruf = rim ? 0.012 * lobe * fl * rim + 0.004 * Math.sin(11 * th + t * 3) * fl * rim : 0;           // the ruffle: the rim waves up and down
             const rr = R[j] * rag, cx = Math.cos(th) * rr, cy = Math.sin(th) * rr, p = C[j], Tj = T[j];
             prob.set(j, k, p.x + N[j].x * cx + Bv[j].x * cy + Tj.x * ruf, p.y + N[j].y * cx + Bv[j].y * cy + Tj.y * ruf, p.z + N[j].z * cx + Bv[j].z * cy + Tj.z * ruf, L + 0.3 + A[j], th, RG[j], thin, D2[j], Math.max(R[j], 0.006)); } }
@@ -550,5 +556,5 @@ function frame(sp, c, t, PC, PR, n, BG, k) {
   sp.Mw.copy(sp.M).multiplyScalar(k).add(sp.g.position);
 }
 function hide(sp) { sp.g.visible = sp.w.visible = false; }
-return { mk, frame, hide, U, MATS, acidMat, acidTube, mucusMat, Surf, hash, n1, S0, S1 };
+return { mk, frame, hide, U, MATS, acidMat, acidTube, acidFilm, mucusMat, Surf, hash, n1, S0, S1 };
 })();

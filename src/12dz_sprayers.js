@@ -159,6 +159,10 @@ const sprPool = Array.from({ length: SPRAY_ON ? SPR_POOLN : 0 }, () => sprTubeMe
 let sprUsed = 0;
 const SPR_C = new Float32Array(SPR_NP * 3), SPR_R = new Float32Array(SPR_NP);
 function sprEmit(n, vS = 4, prof) { if (sprUsed >= sprPool.length || n < 2) return; const m = sprPool[sprUsed++]; sprWriteTube(m, SPR_C, SPR_R, n, vS, prof); }
+/* (r18d batch 6, mix) her runs in their own see-through, soft-edged film (12dy acidFilm), so they read as liquid on her, not straps */
+const sprFilmPool = Array.from({ length: SPRAY_ON && SPHD ? 12 : 0 }, () => sprTubeMesh(SPR_NP, SPR_NS, SPHD.acidFilm));
+let sprFilmUsed = 0;
+function sprEmitFilm(n, vS) { if (!sprFilmPool.length) return sprEmit(n, vS); if (sprFilmUsed >= sprFilmPool.length || n < 2) return; sprWriteTube(sprFilmPool[sprFilmUsed++], SPR_C, SPR_R, n, vS); }
 // the spewers: the stalk and the lip's crest (their own skin: vertex colours written per frame, bruised maroon and purple, sickly pale where
 // it stretches, dark veins that swell with each pulse, the murky acid showing through a swallow-bulge; a wet sheen and a warm rim that pulls
 // its silhouette off the dark roof), and the throat inside (dark)
@@ -745,35 +749,35 @@ function spwMucus(S, i, t, py) {
 /* after a gush lands: a sheet spreading down her from where it hit (her head, shoulders, back, arms) along gravity, fingering into uneven
    rivulets: each its own width, speed, length and wander, beaded where it gathers, the fast ones racing ahead; clinging (out of her proxy) */
 function sprHerRuns(t, py) {
-  const NR = SPHD ? (SPR_PS1 ? 3 : 4) : SPR_PS1 ? 4 : 6, RW = SPHD ? 1.9 : 1;   // (batch 5, mix: fewer, fatter, clumping runs; thin ones read as hair)
+  const NR = SPHD ? (SPR_PS1 ? 3 : 4) : SPR_PS1 ? 4 : 6, RW = SPHD ? 0.75 : 1;   // (batch 6, mix: fewer runs; thin films that fatten to a drop at the tip; the sheet itself is her coat (08 SPR_COAT): fat tubes read as straps)
   for (const [th, fl, key, part] of SPR_HITS) { const age = t - th; if (age < 0 || age > fl + 2.0) continue;
     const ii = SPW.findIndex((q) => q.key === key), st = SPW_ST[ii]; if (!st.on) continue;
     sprHerPt(part, st.M, _sA);
     for (let k = 0; k < NR; k++) { const hk = (c) => hash(th * 13 + k, 60 + c), d0 = 0.06 * hk(0);   // (they start a little apart in time)
       const a = age - d0; if (a <= 0) continue;
-      const spd = 0.22 + 0.32 * hk(1), lmax = 0.3 + 0.35 * hk(2), len = Math.min(lmax, spd * a * (1 - 0.3 * sm(0, 1.5, a)) + 0.03);
+      const spd = 0.22 + 0.32 * hk(1), lmax = SPHD ? 0.16 + 0.24 * hk(2) : 0.3 + 0.35 * hk(2), len = Math.min(lmax, spd * a * (1 - 0.3 * sm(0, 1.5, a)) + 0.03);
       const env = sm(0, 0.12, a) * (1 - sm(fl + 0.5 + 0.4 * hk(3), fl + 1.6 + 0.4 * hk(3), age)), rr = (0.004 + 0.007 * hk(4) * hk(4)) * (SPR_PS1 ? 1.5 : 1) * RW;   // (a film, not tubes: thin, half sunk in her proxy)
       const ang = TAU * (k / NR + 0.15 * hk(5)), sx = Math.cos(ang), sz = Math.sin(ang), wf = 4 + 5 * hk(6); let n = 0;
       for (let j = 0; j < 11; j++) { const f = j / 10, spread = 0.03 + 0.05 * f;   // (a sheet near the hit, fingers further down)
         _sB.set(_sA.x + sx * spread + 0.025 * Math.sin(f * wf + k + th) * f, _sA.y - len * f, _sA.z + sz * spread + 0.025 * Math.cos(f * (wf - 1.3) + k * 1.3 + th) * f);
         bodyPushOut(_sB, rr * 0.3); if (_sB.y < py) break;
-        const bead = SPHD ? 1 + 0.7 * Math.pow(Math.max(0, Math.sin(f * 9 + 3 * k + th - a * 2.2)), 3) + 0.9 * sm(0.7, 1, f) * (1 - sm(0.93, 1, f)) - 0.35 * Math.max(0, Math.sin(f * 23 + k))   // (mix: clumps and necks, a fat gathering drop at its head)
+        const bead = SPHD ? (0.5 + 0.5 * f) * (1 + 0.25 * Math.sin(f * 7 + 2 * k + th - a * 1.5)) + 1.6 * sm(0.72, 0.95, f) * (1 - sm(0.97, 1, f))   // (mix: a thin film from the hit, fattening down to a gathering drop at its tip)
           : 1 + 0.35 * Math.max(0, Math.sin(f * 17 + 3 * k + th - a * 3)) + 0.5 * sm(0.75, 1, f) * (1 - sm(0.92, 1, f));   // (beads where it gathers, a fat drop at its head)
-        const o = n * 3; SPR_C[o] = _sB.x; SPR_C[o + 1] = _sB.y; SPR_C[o + 2] = _sB.z; SPR_R[n] = rr * lerp(1.5, 0.55, f) * bead * env * sprLensK(_sB.x, _sB.y, _sB.z); n++; }
-      SPR_R[n - 1] *= 0.6; sprEmit(n, 5); } }
+        const o = n * 3; SPR_C[o] = _sB.x; SPR_C[o + 1] = _sB.y; SPR_C[o + 2] = _sB.z; SPR_R[n] = rr * (SPHD ? 1 : lerp(1.5, 0.55, f)) * bead * env * sprLensK(_sB.x, _sB.y, _sB.z); n++; }
+      SPR_R[n - 1] *= SPHD ? 0.85 : 0.6; sprEmitFilm(n, 5); } }
 }
 /* ---- per frame ---- */
 const SPR_DBG = { n: 0, ms: 0, coat: 0 };
 function sprayFrame(t, xr) {
   if (!SPRAY_ON) return;
   const on = escapeAt === null && stomach.visible && t > T_FALL - 0.2 && t < T_BLACK + 0.3;
-  sprGroup.visible = on; sprSteam.visible = on;
+  sprGroup.visible = on; sprSteam.visible = on && !SPHD;   // (r18d batch 6, mix: no steam sprites: its soft additive puffs read as a floating glow dot by her head)
   const [coat, run] = on || (escapeAt === null && t < T_AFTER) ? sprCoat(t) : [0, 0], dark = typeof glDark === "function" && GUTLOOK_ON ? glDark(t) : 0;
   SPRU.uSprCoat.value.set(coat * (1 - sm(T_AFTER - 0.4, T_AFTER, t)), run, t, LOOK.ps1 ? 1 : 0); SPRU.uSprC.value.setRGB(...(SPW_AMBER ? [0.34, 0.19, 0.04] : [0.3, 0.27, 0.08])).multiplyScalar(1 - 0.6 * dark);   // (batch 5: bile amber under the heads, not olive)
   SPR_DBG.coat = coat;
   if (!on) return;
   const T0 = performance.now(); if (BP.t !== t) updateBodyProxy();
-  const py = poolYAt(t); sprUsed = 0;
+  const py = poolYAt(t); sprUsed = 0; sprFilmUsed = 0;
   for (let i = 0; i < SPW.length; i++) spwFrame(SPW[i], i, t, py);
   if (SPHD) { SPHD.U.uTime.value = t; for (let i = 0; i < SPW.length; i++) spwGushH(SPW[i], i, t, py); }
   else for (let i = 0; i < SPW.length; i++) spwGush(SPW[i], i, t, py);
@@ -818,6 +822,7 @@ function sprayFrame(t, xr) {
   for (const [th, fl, key] of SPR_HITS) { if (t < th - 0.02 || t > th + fl + 2.5) continue; const S = SPW.find((s) => s.key === key), i = SPW.indexOf(S), st = SPW_ST[i];
     if (!st.on) continue; const p = sprHerPt(S.gush[st.gi >= 0 ? st.gi : 0][3], st.M, _sC); sprSplash(p.x, p.y, p.z, th, t, 1.4, th + i); }
   for (let k = sprUsed; k < sprPool.length; k++) sprPool[k].visible = false;
+  for (let k = sprFilmUsed; k < sprFilmPool.length; k++) sprFilmPool[k].visible = false;
   sprSplashEnd(t); sprSprayEnd();
   SPR_DBG.n = sprUsed; SPR_DBG.ms = performance.now() - T0;
 }

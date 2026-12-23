@@ -179,3 +179,24 @@ Edits outside 12dz: 01_core (`SPW_EVC`, `SPRAY_X`), 14_camera (the shot and its 
 
 Clip: `docs/img/r18d/clip_batch5_before_after.mp4`: the whole spewer stretch, 63.3–80.35, real speed, 30 fps. v40.21 is on the left,
 aligned by scene time; during the new shot the left side holds its last frame.
+
+# Batch 6 (the parent's review of v40.26). Mix only
+- **Runs on her read as straps:** her runs now draw in their own material, `acidFilm` (12dy): see-through where they face the lens, fading
+  to soft edges, still glossy. They are thinner (×0.75), shorter, a film from the hit that fattens to a drop at the tip (12dz `sprHerRuns`,
+  `sprEmitFilm`, a pool of 12).
+- **The everter's detail:** the proboscis (12dy FLESH_COLOR, region 4) gets ring ribs in the shader (dark grooves, pale glossy crests),
+  stronger veins, a wetter sheen and 1.8× the bump. The geometric ribs are deeper (0.3 → 0.45), and the rolled lip carries a ring of
+  papillae (small points round the rim).
+- **Its framing:** the lens sits further off (0.66 → 0.9 m) and is aimed nearer the head, so the whole bulb and the everting lip stay in
+  frame, with her below. The stalk still runs out of the top.
+- **The white glow blob (68.8–71.6):** it was 12dz's `sprSteam`, soft additive puffs off where a gush lands. It is off under mix.
+
+Gates:
+- seek_test (mix): OK on detailed and on ps1.
+- Shader probe: 0 unlinked programs and 0 errors on mix (detailed and ps1) and on classic.
+- Classic vs v40.26 at 64, 67, 70.5, 72, 74 and 77.6: 0.000% on both models.
+
+Edits outside 12dz: 12dy (`acidFilm`, the proboscis shader and geometry; 12dy is built only for the non-classic heads) and 14_camera
+(the lens of "The everter (close)").
+
+Clip: `docs/img/r18d/clip_batch6_before_after.mp4`: 63.3–80.35, real speed, v40.26 on the left. No timing change.
