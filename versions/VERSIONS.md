@@ -99,3 +99,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.45 | Stomach strands: 8 thick sagging ropes instead of 34 wire loops, no bead dots, none through her; long diagonal line at 71-73 s gone |
 | v40.46 | Stomach tentacles: coils slide along her limbs and loosen instead of cascading when she's crushed (wound jumps p99 6.41->6.05, max 76->56 cm) |
 | v40.47 | Clean-up 5-6: snapped cardia ropes thin back into the lip (no pale sticks/specks 52-55 s), section view cuts gullet drips properly, the ring at 57 s reads as a sodden hat |
+| v40.48 | Her right arm lets go of the IK at 74.2 s without a 1 m flip; left foot no longer jumps 19 cm at 74.15 |
