@@ -73,3 +73,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.19 | Throat sphincter bites: each slam squashes her 15→34% of her radius and holds until release; lip pouts up onto her; cardia setup rows (45/55/74, side shot on/off) |
 | v40.20 | Big stomach lenses: #23 kick in section, #62/#67/#71 re-angled onto her, #75 Under split into face (1.5 s) + section |
 | v40.21 | Spewer batch 3: stalks keep off the lens-to-face line in "The surface closes", stalks pushed off tentacles; cardia setup rows accept on/off |
+| v40.22 | Throat section: solid flesh cut caps on the funnel and the ring band; the lip's gathers bunch on each slam |
