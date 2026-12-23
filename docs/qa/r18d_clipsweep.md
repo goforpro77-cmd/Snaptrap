@@ -63,3 +63,30 @@ Clip: `docs/img/r18d/clip_batch1_before_after.mp4` (71.9–76.0, 30 fps, before 
 - **Some deep cases remain** (up to 12–13 cm) where a stalk is pinned between her and a wall or tentacle and can't get out.
 - **Streams still pass through her.** They aim at a point on her and carry on 10 cm into her; they should stop at her surface.
 - **The tentacle L2 wall step at 73.75** (clip_check, detailed) is not addressed in this batch.
+
+# Batch 2 (the user: "lunge, then draw back" in "At the surface (her face)"; streams stop at her surface), mix only
+- **Strike, then recoil** (12dz `spwRecoil`, keyed to that shot's start `T_SURF = tsto(T_FLOOD, 0.65) + 1.6`, the same expression as
+  14_camera's):
+  - the stalks strike in at the cut, with their reach ×1.12 (spwKeepOff still holds them off her);
+  - they recoil smoothly to half their reach over 0.38 s (T_SURF + 0.12 to + 0.5);
+  - they come back over 0.55 s into "The surface closes";
+  - the path is scaled about its root, so each stalk draws back into the wall it grew from.
+
+  Her face is clear from about 74.9 to the cut at 75.33.
+- **Streams stop at her surface** (12dz `spwGushH`): the stream's surface ends at the first ring that reaches her, as drawn, whip
+  included. Ending the surface there, instead of collapsing the rest to a point, leaves no hidden geometry inside her.
+- **Heads keep further off her** (spwKeepOff): the last 5 rings are held off her at up to the head's size (0.15 × the head scale).
+
+Sweep, detailed, 71.5–76.5 (events / worst depth):
+| | head in her | stalk in her | stalk through stalk | stalk through tentacle | stream through her |
+|---|---|---|---|---|---|
+| v40.15 | 202 / 131 mm | 154 / 204 mm | 122 / 187 mm | 83 / 128 mm | 77 / 125 mm |
+| batch 1 | 66 / 117 mm | 73 / 134 mm | 60 / 130 mm | 144 / 122 mm | 67 / 99 mm |
+| batch 2 | 7 / 73 mm | 58 / 134 mm | 55 / 130 mm | 121 / 122 mm | 43 / 122 mm (one frame; mostly < 50 mm) |
+
+Gates:
+- seek_test (mix): OK on detailed and on ps1.
+- Shader probe: 0 unlinked programs and 0 errors on mix (detailed and ps1) and on classic.
+- Classic vs v40.13 still_ab (72, 73, 73.4, 74): 0.000% on both models.
+
+Clip: `docs/img/r18d/clip_batch2_before_after.mp4` (73.5–76.5, 30 fps; v40.15 on the left, batches 1 + 2 on the right).

@@ -22,7 +22,7 @@
       for (const [nm, M, nr] of [['stream-her', h.stream && h.stream.mesh, h.stream && h.stream.used], ['head-her', null, 0]]) {
         let best = null; const scan = (mesh, cnt) => { if (!mesh || !mesh.visible) return; mesh.updateMatrixWorld(); const P = mesh.geometry.attributes.position; const N = cnt || P.count, st = Math.max(1, N / 600 | 0);
           for (let q = 0; q < N; q += st) { v.fromBufferAttribute(P, q).applyMatrix4(mesh.matrixWorld); const d = -sd(v.x, v.y, v.z); if (d > 0.01 && (!best || d > best[3])) best = [v.x, v.y, v.z, d]; } };
-        if (M) scan(M, nr * h.stream.nv); else h.g.traverseVisible((o) => { if (o.isMesh && !o.isInstancedMesh) scan(o); });
+        if (M) scan(M, h.stream.used * h.stream.nv); else h.g.traverseVisible((o) => { if (o.isMesh && !o.isInstancedMesh) scan(o); });
         if (best) add(nm, 'S' + (i + 1), '', t, best[0], best[1], best[2], best[3]); } }
     // tentacles through her (the wall: clip_check's own triangle test)
     { const bh = {}; for (let q = 0; q < TS.length; q += 6) { const ph = TS[q + 3] - sd(TS[q], TS[q + 1], TS[q + 2]), kk = TK[TS[q + 5]]; if (ph > 0.006 && (!bh[kk] || ph > bh[kk][3])) bh[kk] = [TS[q], TS[q + 1], TS[q + 2], ph]; }

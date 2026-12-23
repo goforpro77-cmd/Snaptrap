@@ -427,12 +427,23 @@ function spwLensClear(n) {
    12-17 cm into her face, head and chest, the heads sat inside her head in "Spat back (her face)", and stalks ran through each other):
    each stalk's path is pushed out of her body proxy to its radius + 12 mm (its last rings to the head's size), and off the stalks already
    placed this frame (lower index: pure in t), the push smoothed along the path so it bends rather than kinks. The root stays in the wall. */
+/* "At the surface (her face)" (mix; the user: "lunge, then draw back"): the stalks strike in at the cut (their reach x1.12, spwKeepOff
+   still holds them off her), then recoil smoothly to half their reach over 0.38 s, so her face is clear for most of the shot, and come
+   back over 0.55 s into "The surface closes". The path is scaled about its root, the tip most: it draws back into the wall it grew from. */
+const T_SURF = tsto(T_FLOOD, 0.65) + 1.6;   // (14_camera: that shot's start)
+function spwRecoil(n, t) {
+  const x = t - T_SURF; if (x < -0.2 || x > 1.6) return;
+  const R = sm(0.12, 0.5, x) * (1 - sm(0.95, 1.5, x)), e = lerp(1 + 0.12 * sm(-0.15, 0.12, x) * (1 - sm(0.95, 1.5, x)), 0.5, R);
+  if (Math.abs(e - 1) < 1e-4) return;
+  const rx = SPW_PC[0], ry = SPW_PC[1], rz = SPW_PC[2];
+  for (let j = 1; j < n; j++) { const o = j * 3, f = 1 + (e - 1) * (j / (n - 1)); SPW_PC[o] = rx + (SPW_PC[o] - rx) * f; SPW_PC[o + 1] = ry + (SPW_PC[o + 1] - ry) * f; SPW_PC[o + 2] = rz + (SPW_PC[o + 2] - rz) * f; }
+}
 const SPW_PATH = [], SPW_DSP = new Float32Array((SPW_NC + SPW_LIP) * 3);
 function spwKeepOff(i, n, t, headR) {
   const C = SPW_PC, D = SPW_DSP, e = 0.008;
   for (let it = 0; it < 3; it++) {
     D.fill(0, 0, n * 3);
-    for (let j = 2; j < n; j++) { const o = j * 3, x = C[o], y = C[o + 1], z = C[o + 2]; let r = SPW_PR[j] + 0.012; if (j >= n - 3) r = Math.max(r, headR);
+    for (let j = 2; j < n; j++) { const o = j * 3, x = C[o], y = C[o + 1], z = C[o + 2]; let r = SPW_PR[j] + 0.012; if (j >= n - 5) r = Math.max(r, headR * (0.6 + 0.4 * (j - n + 6) / 5));
       const d = bodySD(x, y, z);
       if (d < r) { let gx = bodySD(x + e, y, z) - bodySD(x - e, y, z), gy = bodySD(x, y + e, z) - bodySD(x, y - e, z), gz = bodySD(x, y, z + e) - bodySD(x, y, z - e); const gl = Math.hypot(gx, gy, gz);
         if (gl > 1e-6) { const m = (r - d) / gl; D[o] += gx * m; D[o + 1] += gy * m; D[o + 2] += gz * m; } }
@@ -447,7 +458,8 @@ function spwKeepOff(i, n, t, headR) {
 function spwFrameH(S, i, t, n, gi, gsh, open, g, part, gq) {
   const M = spwMeshes[i], st = SPW_ST[i], sp = SPW_H[i]; M.stalk.visible = M.throat.visible = false;
   const k = S.r0 * 0.6 * (0.3 + 0.7 * g) * gq / 0.043, c = sphC(S, t), o = (n - 1) * 3;
-  spwKeepOff(i, n, t, (S.over ? 0.1 : 0.09) * k);
+  if (!S.over) spwRecoil(n, t);
+  spwKeepOff(i, n, t, (S.over ? 0.14 : 0.15) * k);
   spwLensClear(n);
   if (SPR_REC) SPR_REC[i] = { c: SPW_PC.slice(0, n * 3), r: SPW_PR.slice(0, n) };   // (tools: the clipping sweep reads each stalk's path this frame)
   _hT0.set(SPW_PC[o], SPW_PC[o + 1], SPW_PC[o + 2]); sprHerPt(part, _hT0, _hL0);
@@ -515,7 +527,7 @@ function spwGushH(S, i, t, py) {
   const main = (a) => sm(-0.004, 0.05, a) * (1 - sm(fl - 0.25, fl, a));
   const glug = (e) => 1 + 0.7 * Math.pow(Math.max(0, Math.sin(TAU * e * 2.7 + sd)), 3) - 0.35 * Math.pow(Math.max(0, Math.sin(TAU * e * 2.7 + sd + 2.2)), 4) + 0.22 * N1(e * 9, sd) + 0.25 * Math.pow(Math.max(0, N1(e * 5.5, sd + 9)), 2);
   const at = (tau, vs, out) => out.set(M.x + _hV.x * vs * tau, M.y + _hV.y * vs * tau - 4.9 * tau * tau, M.z + _hV.z * vs * tau);
-  const nR = srf.nr, nc = srf.nc, RR = SPH_RR, RE = SPH_RE, SP = SPH_SP, VS = SPH_VS, dtau = tf / (nR - 1); let any = false;
+  const nR = srf.nr, nc = srf.nc, RR = SPH_RR, RE = SPH_RE, SP = SPH_SP, VS = SPH_VS, dtau = tf / (nR - 1); let any = false, hit = false, hitJ = 1e9;
   for (let j = 0; j < nR; j++) { const s = j / (nR - 1), tau = s * tf, e = t - tau, a = e - tg, fm = main(a), fs = spurt(a), f = Math.max(fm, fs);
     VS[j] = lerp(1, 0.42, fs / (fs + fm + 1e-4));                                                       // (a sputter is weak: it falls short)
     const vy = _hV.y * VS[j] - 9.8 * tau, spd = Math.hypot(_hV.x * VS[j], vy, _hV.z * VS[j]); SP[j] = spd;
@@ -525,22 +537,25 @@ function spwGushH(S, i, t, py) {
     if (a > fl - 0.28 && a < fl) r *= 0.25 + 0.75 * Math.pow(Math.abs(Math.sin(tau * 55 + sd)), 0.7);   // the tail necks into beads
     if (a >= 0 && a < 0.07) r *= 0.5 + 0.5 * sst(a / 0.07) * (0.8 + 0.4 * N1(e * 90, sd + 9));       // the front: a thin ragged tongue, not a blob
     at(tau, VS[j], _hP); if (_hP.y < py) r = 0;
+    if (hit) r = 0; else if (j > 1 && bodySD(_hP.x, _hP.y, _hP.z) < 0.003) { hit = true; hitJ = j; r = 0; }   // (r18d: it stops at her surface, not 10 cm into her)
     r *= sprLensK(_hP.x, _hP.y, _hP.z);
     RR[j] = r < 0.0012 ? 0 : r; }
   for (let j = 0; j < nR; j++) { let m = RR[j];                                                       // the envelope of spheres: blobs, not discs
     for (let q = Math.max(0, j - 5); q <= Math.min(nR - 1, j + 5); q++) { if (q === j || RR[q] <= 0) continue; const d = Math.abs(q - j) * dtau * 0.5 * (SP[j] + SP[q]); if (d < RR[q]) m = Math.max(m, Math.sqrt(RR[q] * RR[q] - d * d)); }
-    RE[j] = m < 0.0012 ? 0 : m; if (RE[j] > 0) any = true; }
-  for (let j = 0; j < nR; j++) { const s = j / (nR - 1), tau = s * tf, e = t - tau, a = e - tg, r = RE[j];
+    RE[j] = m < 0.0012 || j >= hitJ ? 0 : m; if (RE[j] > 0) any = true; }
+  let nUse = nR;
+  for (let j = 0; j < nR; j++) { const s = j / (nR - 1), tau = s * tf, e = t - tau, a = e - tg; let r = RE[j];
     at(tau, VS[j], _hP); _hT.set(_hV.x * VS[j], _hV.y * VS[j] - 9.8 * tau, _hV.z * VS[j]).normalize();
     _hN.set(0, 1, 0).cross(_hT); if (_hN.lengthSq() < 1e-6) _hN.set(1, 0, 0); _hN.normalize(); _hB.crossVectors(_hT, _hN);
     const aw = rS * (0.25 + 4.5 * tau) * (0.6 + 0.4 * Math.sin(t * 2.3 + sd)) * (1 - 0.6 * sm(0.75, 1, s));   // the column whips (and still lands on her)
     const wx = aw * (Math.sin(TAU * e * 3.1 + sd) + 0.5 * Math.sin(TAU * e * 7.3 + 2 * sd)), wy = aw * 0.8 * (Math.cos(TAU * e * 2.3 + 3 * sd) + 0.4 * Math.sin(TAU * e * 5.9 + sd));
     _hP.addScaledVector(_hN, wx).addScaledVector(_hB, wy);
+    if (j > 1 && r > 0 && bodySD(_hP.x, _hP.y, _hP.z) < 0.6 * r) { nUse = j; break; }   // (r18d: where it reaches her, as drawn (whip and all), it ends: no column inside her)
     const wb = (a >= 0 && a < 0.07 ? 0.42 : 0.16 * (1 - 0.4 * sm(0, 0.4, s))) + 0.05, phs = tau * 14 + e * 5 + sd;
     for (let q = 0; q < nc; q++) { const th = q / nc * TAU, pf = 1 + wb * (0.5 * Math.sin(2 * th + phs) + 0.35 * Math.sin(3 * th - 1.7 * phs + 1) + 0.3 * Math.sin(5 * th + 2.3 * phs + 2)), rr = r * pf;
       const cx = Math.cos(th) * rr, cy = Math.sin(th) * rr;
       srf.set(j, q, _hP.x + _hN.x * cx + _hB.x * cy, _hP.y + _hN.y * cx + _hB.y * cy, _hP.z + _hN.z * cx + _hB.z * cy, tau * 2.2, th, 5, 0, e, rr); } }
-  srf.finish(nR); srf.hide(!any);
+  srf.finish(nUse); srf.hide(!any || nUse < 2);
   if (!drpMesh) return;
   const RB = SPR_PS1 ? 30 : 55, RC = SPR_PS1 ? 30 : 60;
   // droplets peeling off where it breaks up
