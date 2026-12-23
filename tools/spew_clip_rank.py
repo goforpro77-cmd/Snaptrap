@@ -1,5 +1,6 @@
 import json, sys, re
-src = open(sys.argv[1]).read(); j = src[src.index('[', src.index('clipsweep.js')):]
+src = open(sys.argv[1]).read(); mk = next((m for m in ('spew_clip_sweep.page.js', 'clipsweep.js') if m in src), None)   # (the page script's name, as page_eval prints it)
+j = src[src.index('[', src.index(mk)):]
 ev = json.loads(j[:j.rindex(']') + 1])
 import os
 if os.environ.get('NOWALL'): ev=[e for e in ev if e[0]!='stalk-wall']

@@ -145,3 +145,37 @@ Gates:
 - Classic spewhead vs v40.21 (74, 76.5, 77.6, 78): 0.000% on both models.
 
 Clip: `docs/img/r18d/clip_batch4_before_after.mp4` (76.6–78.45, 30 fps; v40.21 on the left, batch 4 on the right).
+
+# Batch 5 (the user: "the acid looks bad and you don't get to see the everters well"). Mix only (the everter shot also under "everter")
+## The everter close-up: "The everter (close)", 70.48–72.23
+- **New time, so nothing else gets shorter:** `SPRAY_X` goes 6.5 → 8.25 under `SPW_EVC` (heads "mix" or "everter"; 01_core). The new
+  shot starts at the old cut into "The walls close in" (`T_EVC = T_CLENCH − 1.77`). "It hangs over her (side)" keeps all its 1.43 s, and
+  every time from "The walls close in" on is 1.75 s later under mix.
+- **S1 gets its own gush there** (12dz): wind-up from T_EVC + 0.1, gush from T_EVC + 0.9 for 0.7 s, onto her head. The lips roll out
+  and the ribbed proboscis everts and writhes, then the throat pushes and the gush runs down onto her.
+- **The lens** (14_camera `everterLens`): side-on to S1's head, about 0.66 m off its base and a little ahead of it, aimed between its
+  head and hers. S1 fills the upper left; she is lower right, about 1 m off; there is a slow push in.
+- **The others keep clear:** the sight-cone keep-off from batch 4 is aimed at S1's head in this shot, for every spewer but S1
+  (`spwConeAim`). S4 draws up into the roof if its root is in that cone.
+- **The film model's detail:** at this distance the sheath's wrinkles and gloss and the proboscis's ribs read in the film's light. No
+  model change was needed.
+## The acid: the concept page's fluid (thick, glossy, bile amber), mix only
+- **Pool** (12d2 `BS_AMBER`): a bile-amber body whose thickness varies in slow drifting pools, a broken glossy glint, the red chamber in
+  its fresnel, and a soft amber meniscus. The bubble specks, scum flecks and olive foam are gone.
+- **Her coat** (08_character `SPR_COAT` / `SPR_GLOSS`, 12dz `uSprC`): amber instead of olive, and no sparkle dots.
+- **Runs on her** (12dz `sprHerRuns`): 4 instead of 6, 1.9× wider, with clumps and necks and a fat drop gathering at each head. Thin
+  runs read as hair.
+- **Tentacle sap** (12c `tnSap`): amber points instead of lime.
+- The streams themselves were already the concept page's recipe (12dy acidTube).
+
+Gates:
+- seek_test (mix): OK on detailed and on ps1.
+- Shader probe: 0 unlinked programs and 0 errors on mix (detailed and ps1), classic and everter.
+- Classic vs v40.21 (64, 67, 70.5, 72, 74, 77.6): 0.000% on both models.
+- The clip sweep was not re-run for this batch.
+
+Edits outside 12dz: 01_core (`SPW_EVC`, `SPRAY_X`), 14_camera (the shot and its lens), 12d2 (the pool under `BS_AMBER`),
+08_character (her coat under `SPW_AMBER`), 12c (the sap's colour under `SPW_AMBER`).
+
+Clip: `docs/img/r18d/clip_batch5_before_after.mp4`: the whole spewer stretch, 63.3–80.35, real speed, 30 fps. v40.21 is on the left,
+aligned by scene time; during the new shot the left side holds its last frame.

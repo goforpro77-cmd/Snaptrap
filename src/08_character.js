@@ -175,8 +175,10 @@ const SPR_COAT = `
   if (uSprCoat.x > 0.001) { vec3 sq = vWearP; if (uWearPix > 0.5) sq = floor(sq * 128.0 + 0.5) / 128.0;
     float sr = wf(vec3(sq.x * 34.0, sq.y * 2.2 + uSprCoat.z * 0.55, sq.z * 34.0)), srun = smoothstep(0.58, 0.7, sr) * uSprCoat.y;
     spC = clamp(uSprCoat.x * (0.75 + 0.25 * wf(sq * 9.0 + 4.0)) + 0.8 * srun, 0.0, 1.2);
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.66, 0.62, 0.4) + vec3(0.02, 0.018, 0.004), 0.42 * min(spC, 1.0)); }`;
-const SPR_GLOSS = `
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * ${SPW_AMBER ? "vec3(0.7, 0.52, 0.28) + vec3(0.024, 0.013, 0.002)" : "vec3(0.66, 0.62, 0.4) + vec3(0.02, 0.018, 0.004)"}, 0.42 * min(spC, 1.0)); }`;
+const SPR_GLOSS = SPW_AMBER ? `
+  if (spC > 0.001) totalEmissiveRadiance += uSprC * spC * (0.12 + 1.7 * pow(vSweat, 1.4));`   // (acid18 batch 5, mix only: bile amber (12dz's uSprC), no sparkle dots)
+  : `
   if (spC > 0.001) totalEmissiveRadiance += uSprC * spC * (0.12 + 1.5 * pow(vSweat, 1.6) + 1.4 * step(0.965, wh(floor(vWearP * 220.0) + 11.0)) * vSweat);`;
 const HER_VERT = `
   { vec3 hbN = normalize(transformedNormal), hbV = normalize(-mvPosition.xyz); float hbNV = dot(hbN, hbV); if (hbNV < 0.0) { hbN = -hbN; hbNV = -hbNV; }
