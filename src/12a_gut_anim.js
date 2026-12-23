@@ -999,7 +999,7 @@ function gulRest(t) {
 }
 function stoRest(t, c) {
   const W = stoWall, b = gutS.body; W.KF.fill(1); W.cage.k.fill(1); W.cage.v.fill(0); W.lastT = null;
-  stomach.scale.set(STO_R.x * (1 - 0.2 * c), STO_R.y * (1 - 0.12 * c), STO_R.z * (1 - 0.2 * c)); gutS.ra = 0.041 + 0.06 * c; gutS.roll = 0;
+  stomach.scale.set(STO_R.x * (1 - STO_CX * c), STO_R.y * (1 - STO_CY * c), STO_R.z * (1 - STO_CX * c)); gutS.ra = 0.041 + 0.06 * c; gutS.roll = 0;
   gutS.body = false; GUT_REST.lens = GUT_REST.far; stoNeckLive(); STO_FT.t = null; stoPass(t, true); GUT_REST.lens = null; gutS.body = b; GUT_REST.sto = true; GUT_REST.stoC = c;
 }
 /* the gut while she is not in it (before the swallow, the escape branches, after the epilogue): at rest, breathing slowly; the second mouth
@@ -1039,7 +1039,7 @@ function gutAnim(t, real) { STO_NK.t = t;
   gpwFrame(t);                                                              // round 10: the GPU wall over the CPU one, when "Walls: GPU" (12e)
   if (gpwNearEnd()) gpwSync();                                              // (round 11: its rows read back before the stomach's neck reads the gullet's end; else just before the strands)
   // the stomach (shut away behind the second mouth until she nears it)
-  const k0 = 1 - 0.2 * clench, sy0 = STO_R.y * (1 - 0.12 * clench), stoOn = t > T_SPHINCTER - 1.2;
+  const k0 = 1 - STO_CX * clench, sy0 = STO_R.y * (1 - STO_CY * clench), stoOn = t > T_SPHINCTER - 1.2;
   if (!stoOn) { const fr = !GUT_REST.sto || GUT_REST.stoC !== 0; if (fr) stoRest(t, 0); STO_WALL.t = t; if (fr || (seen && S.cam !== "cine")) poolPass(t, false, 0, 0, false); if (!GUT_REST.gul) stoNeckPatch(); }   // (the gullet moves: its end ring takes the neck with it)
   if (stoOn) {
     GUT_REST.sto = false;

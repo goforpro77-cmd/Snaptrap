@@ -113,7 +113,7 @@ const TN_DIRS = { A: [-0.55, -1.0, 0.55], B: [-0.95, 0.8, 0.5], C: [-1.0, 0.42, 
 const TN_DIR = {}; for (const k in TN_DIRS) { const d = TN_DIRS[k]; TN_DIR[k] = new V().addScaledVector(away, d[0]).addScaledVector(side, d[1]).setY(d[2]).normalize(); }
 /* where a tentacle is rooted, analytically (the chamber's ellipsoid less its folds, closing with the clench): what the pose pulls toward */
 function tnRootAt(k, t, out = new V()) {
-  const c = sm(T_CLENCH, tsto(T_CLENCH, 1.4), t), kx = 1 - 0.2 * c, ky = 1 - 0.12 * c, d = TN_DIR[k];
+  const c = sm(T_CLENCH, tsto(T_CLENCH, 1.4), t), kx = 1 - STO_CX * c, ky = 1 - STO_CY * c, d = TN_DIR[k];
   return out.copy(STO).addScaledVector(d, 0.9 / Math.hypot(d.x / (STO_R.x * kx), d.y / (STO_R.y * ky), d.z / (STO_R.z * kx)));
 }
 const stoPt = (a, s, y) => STO.clone().addScaledVector(away, a).addScaledVector(side, s).setY(y);
