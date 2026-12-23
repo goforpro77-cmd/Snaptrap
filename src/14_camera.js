@@ -153,10 +153,10 @@ function tubeReach(s) {
   for (let i = 0; i < BP.n; i++) for (const E of [BP.a, BP.b]) { const d = -((E[i * 3] - c.x) * tn.x + (E[i * 3 + 1] - c.y) * tn.y + (E[i * 3 + 2] - c.z) * tn.z) + BP.r[i]; if (d > r) r = d; }
   return r;
 }
-/* r18 round 7b, option (a) (slam; CLENS_DEF = 55 deg, localStorage "snaptrap-cardialens" = degrees or "off"): the locked "From below: the bulbs" lens swung
+/* r18 round 7b, option (a) (slam; CLENS_DEF = 45 deg, localStorage "snaptrap-cardialens" = degrees or "off"): the locked "From below: the bulbs" lens swung
    round the cardia's centre, at the same distance, toward the chamber's end of its axis until it sees the ring that far off its axis (74 deg
    as built, so near edge on); the look is kept */
-const CLENS_DEF = 55, CLENS_DEG = (() => { try { if (!SPH_SLAM) return 0; const r = localStorage.getItem("snaptrap-cardialens"); if (r === "off") return 0; const d = r === null ? CLENS_DEF : +r; return d > 0 && d < 74 ? d : 0; } catch (e) { return CLENS_DEF; } })();
+const CLENS_DEF = 45, CLENS_DEG = (() => { try { if (!SPH_SLAM) return 0; const r = localStorage.getItem("snaptrap-cardialens"); if (r === "off") return 0; const d = r === null ? CLENS_DEF : +r; return d > 0 && d < 74 ? d : 0; } catch (e) { return CLENS_DEF; } })();
 function clensTilt(p) { const c = cardiaRing.position, v = p.clone().sub(c), d = v.length(), ax = SPH_AX.car.clone(); if (v.dot(ax) < 0) ax.negate();
   const pr = v.clone().addScaledVector(ax, -v.dot(ax)).normalize(), a = CLENS_DEG * Math.PI / 180;
   return c.clone().addScaledVector(ax, d * Math.cos(a)).addScaledVector(pr, d * Math.sin(a)); }
