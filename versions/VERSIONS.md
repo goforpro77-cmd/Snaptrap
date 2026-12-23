@@ -98,3 +98,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.44 | Her pose snaps in the clench smoothed: right hand 52 cm (71.77), elbow 36 cm (73.38), foot 13 cm (73.13) jumps removed |
 | v40.45 | Stomach strands: 8 thick sagging ropes instead of 34 wire loops, no bead dots, none through her; long diagonal line at 71-73 s gone |
 | v40.46 | Stomach tentacles: coils slide along her limbs and loosen instead of cascading when she's crushed (wound jumps p99 6.41->6.05, max 76->56 cm) |
+| v40.47 | Clean-up 5-6: snapped cardia ropes thin back into the lip (no pale sticks/specks 52-55 s), section view cuts gullet drips properly, the ring at 57 s reads as a sodden hat |
