@@ -1,0 +1,96 @@
+diff --git a/src/12c_tentacles.js b/src/12c_tentacles.js
+index d11b682..315d5cd 100644
+--- a/src/12c_tentacles.js
++++ b/src/12c_tentacles.js
+@@ -508,6 +508,7 @@ function tnDraw(T, mesh, RG, k0, k1, suck0) {
+     else { const i1 = k * 3, i2 = i1 + 3, i0 = Math.max(k0, k - 1) * 3, i3 = Math.min(k1, k + 2) * 3;
+       for (let c = 0; c < 3; c++) C[o + c] = (9 * (P[i1 + c] + P[i2 + c]) - (P[i0 + c] + P[i3 + c])) / 16;
+       RR[j] = (T.rk[k] + T.rk[k + 1]) / 2; WW[j] = (T.pin[k] + T.pin[k + 1]) / 2; }
++    if (TN_STAGE) { if (!RG.raw || RG.raw.length < NR * 3) RG.raw = new Float32Array(NR * 3 + 96); RG.raw[o] = C[o]; RG.raw[o + 1] = C[o + 1]; RG.raw[o + 2] = C[o + 2]; }
+     const wallToo = k0 + f > 2.5 || k0 > 0;
+     if (WW[j] < 0.5) tnPushLens(C, o, RR[j] * 0.9);
+     RR[j] = tnFree(C, o, RR[j], wallToo);
+@@ -630,6 +631,13 @@ function tnBuild(T, mesh, RG, k0, k1, suck0) {
+    the next frame was tried: it threw A's middle about, 27 -> 118 m/s2 p95.) */
+ const TN_CALM = (() => { try { return localStorage.getItem("snaptrap-tentcalm") !== "off"; } catch (e) { return true; } })();
+ const TN_CVMAX = 1.3, TN_CAMAX = 28;
++/* sph18 (round 18, tentstage): localStorage "snaptrap-tentstage", on unless "off" (off: as v40.34). The guards (out of her, inside the wall,
++   off the lens, folded onto the ring before where no room) re-place each drawn ring every frame with no memory: where a point sits on a
++   boundary, frame after frame alternated between two placements up to a metre apart (A's tip at 61.0, L1's coil at 73.4). On: each ring
++   keeps its guard offset (drawn - raw) and eases toward each new one over ~5 frames (tnEase); the exact place only where the eased one
++   would be in her or the wall, and a ring short of room there is drawn thinner. */
++const TN_STAGE = (() => { try { return localStorage.getItem("snaptrap-tentstage") !== "off"; } catch (e) { return true; } })();
++const TN_ETAU = 0.045, TN_ESTEP = 0.03, TN_EV = 1.2, TN_EFAR = 0.12, TN_EJUMP = 0.06, TN_EBACK = 0.03;
+ const TN_W0 = TN_CALM ? 8 : 13, TN_W1 = TN_CALM ? 20 : 34, TN_WV = TN_CALM ? 6 : 9, TN_AMAX = TN_CALM ? 60 : 180;                                    // spring rate (rad/s) at rest .. at speed; per m/s of the target's speed
+ let tnDt = 0, tnReset = true;
+ function tnSettle(T, RG, NR, k0, root) {
+@@ -743,9 +751,59 @@ function tnRingsApart(live) {
+       const e = (m - d) / d / (fa + fb); CA[oi] -= dx * e * fa; CA[oi + 1] -= dy * e * fa; CA[oi + 2] -= dz * e * fa; CB[oj] += dx * e * fb; CB[oj + 1] += dy * e * fb; CB[oj + 2] += dz * e * fb;
+       if (fa > 0) tnKeep(A, i); if (fb > 0) tnKeep(B, j); } }
+   }
+-  for (const RG of L) { tnSegClear(RG, RG.n, RG.fb); tnGuard(RG, RG.n, !!RG.root); }
++  for (const RG of L) { tnSegClear(RG, RG.n, RG.fb); tnGuard(RG, RG.n, !!RG.root); if (TN_STAGE) tnEase(RG, RG.n, !!RG.root); }
+   if (BOLD_STO) tnRingsThin(L);
+ }
++function tnEase(RG, NR, root) {
++  const C = RG.c, RR = RG.r, RW = RG.raw, M = tnDraw.m, w0 = root ? Math.ceil(3.5 * TN_SUB) : 0, TN_WM = TN_WM0 + (SPH_SLAM && tnByKey.B && RG === tnByKey.B.rings ? TN_WMB : 0);
++  if (!RG.es || RG.es.length < NR * 3) { RG.es = new Float32Array(NR * 3 + 96); RG.ep = new Float32Array(NR * 3 + 96); RG.eg = new Float32Array(NR * 3 + 96); RG.en = -1; }
++  const S = RG.es, fresh = tnReset || RG.en !== NR || !(tnDt > 0); RG.en = NR;
++  if (!RW) return;
++  const EP = RG.ep, EG = RG.eg;
++  if (fresh) { for (let q = 0; q < NR * 3; q++) { S[q] = EG[q] = C[q] - RW[q]; EP[q] = C[q]; } return; }
++  const k = 1 - Math.exp(-tnDt / TN_ETAU), cap = TN_EV * tnDt, E = tnEase.e.length >= NR * 3 ? tnEase.e : (tnEase.e = new Float32Array(NR * 3 + 96)), ER = tnEase.r.length >= NR ? tnEase.r : (tnEase.r = new Float32Array(NR + 32)), OK = tnEase.ok.length >= NR ? tnEase.ok : (tnEase.ok = new Uint8Array(NR + 32));
++  const room = (x, y, z, wallOn) => { let g = bodySD(x, y, z) - 0.0015; if (wallOn) { M[0] = x; M[1] = y; M[2] = z; g = Math.min(g, tnWallGap(M, 0, 0.1) - 0.002 - TN_WM); } return g; };
++  for (let j = 0; j < NR; j++) { const o = j * 3; OK[j] = 0; E[o] = C[o]; E[o + 1] = C[o + 1]; E[o + 2] = C[o + 2]; ER[j] = RR[j];
++    if (j < w0 || (RG.w[j] > 0.5 && Math.hypot(C[o] - RW[o] - EG[o], C[o + 1] - RW[o + 1] - EG[o + 1], C[o + 2] - RW[o + 2] - EG[o + 2]) < TN_EJUMP && Math.hypot(C[o] - EP[o], C[o + 1] - EP[o + 1], C[o + 2] - EP[o + 2]) < TN_EBACK)) { S[o] = C[o] - RW[o]; S[o + 1] = C[o + 1] - RW[o + 1]; S[o + 2] = C[o + 2] - RW[o + 2]; OK[j] = 2; continue; }   // (the root; and a coil ring whose guard offset did not jump: exactly where it is)
++    let ux = (C[o] - RW[o] - S[o]) * k, uy = (C[o + 1] - RW[o + 1] - S[o + 1]) * k, uz = (C[o + 2] - RW[o + 2] - S[o + 2]) * k; const um = Math.sqrt(ux * ux + uy * uy + uz * uz);
++    if (um > cap) { const f = cap / um; ux *= f; uy *= f; uz *= f; }   // (and by at most TN_EV m/s: a guard's offset can flip by a metre or two)
++    const sx = S[o] + ux, sy = S[o + 1] + uy, sz = S[o + 2] + uz;
++    const x = RW[o] + sx, y = RW[o + 1] + sy, z = RW[o + 2] + sz, g = room(x, y, z, true);
++    if (g < 0.0015) {   // no room there: from where it was drawn last frame, at most TN_ESTEP toward the guard's place; else the guard's place
++      let dx = C[o] - EP[o], dy = C[o + 1] - EP[o + 1], dz = C[o + 2] - EP[o + 2]; const dm = Math.sqrt(dx * dx + dy * dy + dz * dz), f = dm > TN_ESTEP ? TN_ESTEP / dm : 1; dx *= f; dy *= f; dz *= f;
++      const x2 = EP[o] + dx, y2 = EP[o + 1] + dy, z2 = EP[o + 2] + dz, g2 = f < 1 ? room(x2, y2, z2, true) : -1;
++      if (RG.w[j] > 0.5) { tnEase.st.gw++; if (room(C[o], C[o + 1], C[o + 2], true) < 0.0015) tnEase.st.gNeg++; }
++      if (g2 >= 0.0015) { tnEase.st.stepped++; E[o] = x2; E[o + 1] = y2; E[o + 2] = z2; ER[j] = Math.max(0.0005, Math.min(RR[j], g2)); OK[j] = 1; S[o] = x2 - RW[o]; S[o + 1] = y2 - RW[o + 1]; S[o + 2] = z2 - RW[o + 2]; continue; }
++      // last frame's place, put just out of her and inside the wall (the nearest way, not far); then the first clear point on the line from
++      // last frame's place to the guard's
++      M[0] = EP[o]; M[1] = EP[o + 1]; M[2] = EP[o + 2];
++      for (let it = 0; it < 6; it++) { _tv.set(M[0], M[1], M[2]); bodyPushOut(_tv, 0.004 + 0.004 * it); M[0] = _tv.x; M[1] = _tv.y; M[2] = _tv.z; tnClampWall(M, 0, 0.005 + TN_WM, true); if (room(M[0], M[1], M[2], true) >= 0.0015) break; }
++      let bx = M[0], by = M[1], bz = M[2], bg = Math.hypot(bx - EP[o], by - EP[o + 1], bz - EP[o + 2]) <= TN_EFAR ? room(bx, by, bz, true) : -1;
++      if (bg < 0.0015) for (let q = 1; q <= 8; q++) { const u = q / 8, qx = EP[o] + (C[o] - EP[o]) * u, qy = EP[o + 1] + (C[o + 1] - EP[o + 1]) * u, qz = EP[o + 2] + (C[o + 2] - EP[o + 2]) * u, gq = q < 8 ? room(qx, qy, qz, true) : -1;
++        if (gq >= 0.0015) { bx = qx; by = qy; bz = qz; bg = gq; break; } }
++      if (bg >= 0.0015) { tnEase.st.near++; E[o] = bx; E[o + 1] = by; E[o + 2] = bz; ER[j] = Math.max(0.0005, Math.min(RR[j], bg)); OK[j] = 1; S[o] = bx - RW[o]; S[o + 1] = by - RW[o + 1]; S[o + 2] = bz - RW[o + 2]; continue; }
++      if (j > w0 && OK[j - 1]) { const q = o - 3; tnEase.st.fold++; E[o] = E[q]; E[o + 1] = E[q + 1]; E[o + 2] = E[q + 2]; ER[j] = Math.min(RR[j], ER[j - 1]); OK[j] = 1; S[o] = E[o] - RW[o]; S[o + 1] = E[o + 1] - RW[o + 1]; S[o + 2] = E[o + 2] - RW[o + 2]; continue; }   // (folded onto the ring before: short a segment here, not a jump)
++      tnEase.st.guard++; S[o] = C[o] - RW[o]; S[o + 1] = C[o + 1] - RW[o + 1]; S[o + 2] = C[o + 2] - RW[o + 2]; continue; }
++    tnEase.st.eased++; S[o] = sx; S[o + 1] = sy; S[o + 2] = sz; E[o] = x; E[o + 1] = y; E[o + 2] = z; ER[j] = Math.max(0.0005, Math.min(RR[j], g)); OK[j] = 1; }
++  // the tube between two rings: where it has no room the eased pair goes back to the guard's places
++  for (let pass = 0, ch = 1; pass < 8 && ch; pass++) { ch = 0; for (let j = Math.max(0, w0 - 1); j < NR - 1; j++) { if (OK[j] !== 1 && OK[j + 1] !== 1) continue; const o = j * 3;
++    const g = room((E[o] + E[o + 3]) / 2, (E[o + 1] + E[o + 4]) / 2, (E[o + 2] + E[o + 5]) / 2, j + 1 >= w0);
++    if (g >= 0.0008) { const rm = (ER[j] + ER[j + 1]) / 2; if (g < rm) { const f = g / rm; ER[j] = Math.max(0.0005, ER[j] * f); ER[j + 1] = Math.max(0.0005, ER[j + 1] * f); } continue; }
++    ch = 1; tnEase.st.seg++;
++    if (RG.w[j + 1] <= 0.5) { const q = (j + 1) * 3, p0 = j * 3; E[q] = E[p0]; E[q + 1] = E[p0 + 1]; E[q + 2] = E[p0 + 2]; ER[j + 1] = Math.min(ER[j + 1], ER[j]); OK[j + 1] = 1; S[q] = E[q] - RW[q]; S[q + 1] = E[q + 1] - RW[q + 1]; S[q + 2] = E[q + 2] - RW[q + 2]; continue; }   // (the tube between them has no room: a free ring folded onto the one before, short a segment, not a jump)
++    { const q = (j + 1) * 3, p0 = j * 3; if (Math.hypot(C[q] - EP[q], C[q + 1] - EP[q + 1], C[q + 2] - EP[q + 2]) > TN_EJUMP) { tnEase.st.cfold++; E[q] = E[p0]; E[q + 1] = E[p0 + 1]; E[q + 2] = E[p0 + 2]; ER[j + 1] = Math.min(ER[j + 1], ER[j]); OK[j + 1] = 1; S[q] = E[q] - RW[q]; S[q + 1] = E[q + 1] - RW[q + 1]; S[q + 2] = E[q + 2] - RW[q + 2]; continue; } }   // (a coil ring the guard would throw: folded too)
++    for (const i of [j, j + 1]) if (OK[i] === 1) { const q = i * 3; OK[i] = 0; E[q] = C[q]; E[q + 1] = C[q + 1]; E[q + 2] = C[q + 2]; ER[i] = RR[i]; S[q] = C[q] - RW[q]; S[q + 1] = C[q + 1] - RW[q + 1]; S[q + 2] = C[q + 2] - RW[q + 2]; } } }   // (a coil's: where the guard put them)
++  // last word: every ring and every tube middle as drawn must have room at its size (her, the wall); if one has not, this tentacle is
++  // drawn where the guards put it this frame (its offsets ease on from there)
++  { let bad = false;
++    for (let j = w0; j < NR && !bad; j++) { if (OK[j] !== 1) continue; const o = j * 3; if (room(E[o], E[o + 1], E[o + 2], true) < ER[j] - 1e-4) bad = true; }
++    for (let j = Math.max(0, w0 - 1); j < NR - 1 && !bad; j++) { if (OK[j] !== 1 && OK[j + 1] !== 1) continue; const o = j * 3, rm = ((OK[j] === 1 ? ER[j] : RR[j]) + (OK[j + 1] === 1 ? ER[j + 1] : RR[j + 1])) / 2;
++      if (room((E[o] + E[o + 3]) / 2, (E[o + 1] + E[o + 4]) / 2, (E[o + 2] + E[o + 5]) / 2, j + 1 >= w0) < rm - 1e-4) bad = true; }
++    if (bad) { tnEase.st.whole++; for (let j = 0; j < NR; j++) { const o = j * 3; OK[j] = 0; E[o] = C[o]; E[o + 1] = C[o + 1]; E[o + 2] = C[o + 2]; S[o] = C[o] - RW[o]; S[o + 1] = C[o + 1] - RW[o + 1]; S[o + 2] = C[o + 2] - RW[o + 2]; } } }
++  for (let q = 0; q < NR * 3; q++) EG[q] = C[q] - RW[q];   // (the guard's own offset, for the next frame's jump test)
++  for (let j = 0; j < NR; j++) { const o = j * 3; C[o] = E[o]; C[o + 1] = E[o + 1]; C[o + 2] = E[o + 2]; EP[o] = E[o]; EP[o + 1] = E[o + 1]; EP[o + 2] = E[o + 2]; if (OK[j] === 1) RR[j] = ER[j]; }
++}
++tnEase.st = { eased: 0, stepped: 0, near: 0, fold: 0, cfold: 0, whole: 0, guard: 0, seg: 0, gw: 0, gNeg: 0 }; tnEase.e = new Float32Array(96); tnEase.r = new Float32Array(96); tnEase.ok = new Uint8Array(96);
+ /* round 16 (bold): the last word between tentacles. The guard above re-lays rings it cannot clear, which can put two tentacles' rings back
+    into each other (two coils on her shins pressed together, the waist coil against an ankle coil when she is balled up). Radii only, never
+    a move (so nothing comes back into her or the wall): where two rings still overlap, both are thinned to just meet, a dent where they press. */
+@@ -866,6 +924,8 @@ window.__tent = {
+           if (j < RG.n - 1) out.push((RG.c[o] + RG.c[o + 3]) / 2, (RG.c[o + 1] + RG.c[o + 4]) / 2, (RG.c[o + 2] + RG.c[o + 5]) / 2, (RG.r[j] + RG.r[j + 1]) / 2, fl, T.i); } } }
+     return out; },
+   points: () => tents.filter((T) => T.on).map((T) => Array.from(T.p)),
++  ease: () => tnEase.st,
++  squeeze: () => { const W = stoWave(tnT); return [stoSqueezeAt(tnT, char.position), W.crush, W.rings.length]; },   // (sph18 tentstage: tools/tent_move.js)
+   wallGap: (x, y, z) => { tnDraw.m[0] = x; tnDraw.m[1] = y; tnDraw.m[2] = z; return tnWallGap(tnDraw.m, 0); },
+ };
+ setTimeout(() => { try { const r0 = window.__anim.ropes; window.__anim.ropes = () => r0().concat(window.__tent.points()); } catch (e) {} }, 0);

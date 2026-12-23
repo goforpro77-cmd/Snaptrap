@@ -277,6 +277,7 @@ function placeCam(P) {
   else if (S.cam === "cine") { const [pos, look, upv] = shotAt(t, P); cam.position.copy(pos); if (upv) cam.up.copy(upv); cam.lookAt(look); cam.up.set(0, 1, 0); }
   else if (!orbit.follow) { const o = orbit; cam.position.set(o.target.x + o.r * Math.sin(o.phi) * Math.sin(o.theta), o.target.y + o.r * Math.cos(o.phi), o.target.z + o.r * Math.sin(o.phi) * Math.cos(o.theta)); cam.lookAt(o.target); }
 }
+const camBase = { p: new V(), q: new THREE.Quaternion() };
 let manualClock = false;   // (tools/audio_render.js: frames are driven by __st.tick, not the display)
 function frame(now) { if (!manualClock) frameBody(now); requestAnimationFrame(frame); }
 /* the scene's step per drawn frame: real time, up to SCENE_DT_MAX (round 18 perf: was 0.05 s, so below 20 fps the film ran in slow motion).
@@ -354,6 +355,7 @@ function frameBody(now, force) {
     $("slateNo").textContent = `SHOT ${String(si + 1).padStart(2, "0")} · ${t.toFixed(2)}s`; $("slateName").textContent = shots[si][0];
     [...$("shots").children].forEach((b, i) => b.setAttribute("aria-pressed", i === si));
   }
+  camBase.p.copy(cam.position); camBase.q.copy(cam.quaternion);   // (r18 review: the lens before the shake / dread, for 17zr notes)
   if (!reduceMotion) {
     let a = 0;
     const kick = (t0, amp, k) => { if (t > t0 && t < t0 + 0.8) a = Math.max(a, 0.55 * amp * Math.exp(-(t - t0) * k)); };   // 0.55: hits read, without rattling the frame
@@ -506,57 +508,17 @@ window.__st.dbg.tn = { tents, get t() { return tnT; } };   // (tools/tent_calm.j
 window.__st.dbg.world = { logTop, LOG, LOG_R, LOG_HALF, RIM, PIT, vines, whipVine, lantern, machete, grabTooth, pitGroup, petals, teethRings, heaveRing, logMesh, ground, herCapsules, wearAt, T_HATOFF, T_PACKOFF,
   T_ALL: { T_END, T_BLACK, T_AFTER, T_WALK, T_GEAR, T_SEE, T_KNEEL, T_POKE, T_BURST, T_FLEE, T_WHIP, T_LOG, T_TRIP, T_PRONE, T_SLASH, T_WRIST, T_WAIST, T_EDGE, T_HANG, T_ANCHOR, T_POP, T_DEEP, T_HAUL, T_YANK, T_TOOTH, T_BITE, T_BITEHIT, T_LUNGE, T_POV, T_SNAP, T_IN } };   // tools/clip_all.js
 $("b-cine").onclick = () => { setFree(false); };
-$("b-sleeve").textContent = "Sleeve: " + (SLV_ON ? "on" : "off") + (GULWAVE ? " (classic gullet only)" : "");
-$("b-sph").textContent = "Sphincters: " + (SPH_LOBES ? "lobes" : "classic");
-$("b-sph").onclick = () => { try { localStorage.setItem("snaptrap-sph", SPH_LOBES ? "classic" : "lobes"); } catch (e) {} location.reload(); };
-$("b-sph17").textContent = "Grip: " + SPH_MODE;   // (round 17, sph17: the purse-string sphincters, 07d; round 18, sph18: slam (default) / new (v40.1's purse) / classic)
-$("b-sph17").onclick = () => { try { localStorage.setItem("snaptrap-sph17", SPH_MODE === "slam" ? "new" : SPH_MODE === "new" ? "classic" : "slam"); } catch (e) {} location.reload(); };
-$("b-wave").textContent = "Wave: " + WAVE_MODE;
-$("b-wave").onclick = () => { try { localStorage.setItem("snaptrap-wave", { deep: "lobes", lobes: "classic", classic: "deep" }[WAVE_MODE]); } catch (e) {} location.reload(); };
-$("b-pulse").textContent = "Pulses: " + (PULSE_HIT ? "hit" : "steady");
-$("b-pulse").onclick = () => { try { localStorage.setItem("snaptrap-pulse", PULSE_HIT ? "steady" : "hit"); } catch (e) {} location.reload(); };
-$("b-walls").textContent = "Walls: " + (GPW.on ? "GPU" : GPW.req ? "CPU (no GPU: " + GPW.why + ")" : "CPU");
-$("b-walls").onclick = () => { try { localStorage.setItem("snaptrap-walls", GPW.req ? "cpu" : "gpu"); } catch (e) {} location.reload(); };
-$("b-stopace").textContent = "Stomach pace: " + (STO_PACE ? "slow" : "classic");
-$("b-stopace").onclick = () => { try { localStorage.setItem("snaptrap-stopace", STO_PACE ? "classic" : "slow"); } catch (e) {} location.reload(); };
-$("b-gulwave").textContent = "Gullet: " + (GULWAVE ? "waves" : "classic");
-{ const GL_NEXT = { wet: "classic", classic: "lamp", lamp: "biolum", biolum: "gel", gel: "wet" };   // (round 15, 12d1: the gut's look)
-  $("b-gutlook").textContent = "Gut look: " + GUTLOOK; $("b-gutlook").onclick = () => { try { localStorage.setItem("snaptrap-gutlook", GL_NEXT[GUTLOOK]); } catch (e) {} location.reload(); }; }
-$("b-gulwave").onclick = () => { try { localStorage.setItem("snaptrap-gulwave", GULWAVE ? "classic" : "waves"); } catch (e) {} location.reload(); };   // (round 14: the rolling gullet, 12a5)
-$("b-boldgul").textContent = "Gullet: " + GUL_MODE;
-$("b-boldgul").onclick = () => { try { localStorage.setItem("snaptrap-bold-gul", GUL_MODE === "peri" ? "wrack" : GUL_MODE === "wrack" ? "bold" : GUL_MODE === "bold" ? "classic" : "peri"); } catch (e) {} location.reload(); };   // (round 16, b16g: the bold gullet; round 18, gul18: wrack (default) -> bold (v40.1) -> classic (v38.2) -> wrack)
-$("b-gulsquash").textContent = "Squash: " + (GSQ_ON ? "on" : GULWAVE ? "off" : "off (classic)");
-$("b-gulsquash").onclick = () => { try { localStorage.setItem("snaptrap-gulsquash", localStorage.getItem("snaptrap-gulsquash") === "off" ? "on" : "off"); } catch (e) {} location.reload(); };   // (round 14b: her squash under the rings, 12a6)
-$("b-boldsto").textContent = "Stomach look: " + (BOLD_STO ? "bold" : "classic");
 $("b-sprayers").textContent = "Sprayers: " + (SPRAY_ON ? "on" : "off");
 $("b-sprayers").onclick = () => { try { localStorage.setItem("snaptrap-sprayers", SPRAY_ON ? "off" : "on"); } catch (e) {} location.reload(); };   // (round 18, 12dz)
 { const HV = ["mix", "everter", "sphincter", "split", "lamprey", "classic"]; $("b-spewhead").textContent = "Spewers: " + SPW_HEAD;   // (round 18c, 12dy / 12dz: cycles the heads)
   $("b-spewhead").onclick = () => { try { localStorage.setItem("snaptrap-spewhead", HV[(HV.indexOf(SPW_HEAD) + 1) % HV.length]); } catch (e) {} location.reload(); }; }
-$("b-boldsto").onclick = () => { try { localStorage.setItem("snaptrap-bold-sto", BOLD_STO ? "classic" : "bold"); } catch (e) {} location.reload(); };   // (round 16, 12c / 12d2)
-$("b-stowave").textContent = "Stomach: " + (STOWAVE ? "waves" : "classic");
-$("b-stowave").onclick = () => { try { localStorage.setItem("snaptrap-stowave", STOWAVE ? "classic" : "waves"); } catch (e) {} location.reload(); };   // (round 13: the rolling stomach, 12a4)
 $("b-gutsound").textContent = "Gut sound: " + AU.mode;   // (round 15: the gut's sound options, 03 GUTSND; live, no reload)
 $("b-gutsound").onclick = () => { const m = GS_MODES[(GS_MODES.indexOf(AU.mode) + 1) % GS_MODES.length]; AU.setMode(m); GUTSND = m; try { localStorage.setItem("snaptrap-gutsound", m); } catch (e) {} $("b-gutsound").textContent = "Gut sound: " + m; toast("GUT SOUND: " + m.toUpperCase()); };
-$("b-sleeve").onclick = () => { try { localStorage.setItem("snaptrap-sleeve", SLV_ON ? "off" : "on"); } catch (e) {} location.reload(); };
-if (GULWAVE) $("b-sleeve").style.display = "none";
 const TITLE_COLD = (() => { try { return localStorage.getItem("snaptrap-title") !== "classic"; } catch (e) { return true; } })();   // (round 16: the cold-open title, 00_page body.tcold)
-document.body.classList.toggle("tcold", TITLE_COLD); $("b-title").textContent = "Title: " + (TITLE_COLD ? "cold" : "classic");
+document.body.classList.toggle("tcold", TITLE_COLD);
 if (TITLE_COLD) { $("start").textContent = "PLAY"; $("t-director").textContent = "director's cut"; }
-$("b-title").onclick = () => { try { localStorage.setItem("snaptrap-title", TITLE_COLD ? "classic" : "cold"); } catch (e) {} location.reload(); };   // (round 16: under "Gullet: waves" the sleeve is folded into the one wall, so its button means nothing there)
-$("b-shots").textContent = "Shots: " + (SHOTS_MODE === "story" ? "storyboard" : "classic");
-$("b-gutcut").textContent = "Cut: " + GUTCUT;   // (round 15: the edit of 19-70 s, 14_camera)
-$("b-gutcut").onclick = () => { try { localStorage.setItem("snaptrap-gutcut", { tight: "longtake", longtake: "handheld", handheld: "classic", classic: "tight" }[GUTCUT]); } catch (e) {} location.reload(); };
-$("b-bold-gulp").textContent = "Gulp: " + (BOLD_GULP ? "bold" : "classic");   // (round 16 "b16t": the swallow 17.6-25.5 s, 10_pose / 14_camera boldGulp)
-$("b-bold-gulp").onclick = () => { try { localStorage.setItem("snaptrap-bold-gulp", BOLD_GULP ? "classic" : "bold"); } catch (e) {} location.reload(); };
-$("b-vines").textContent = "Feelers: " + (VINES_BOLD ? "bold" : "classic");   // (round 17 "t17v": the opening feelers 9-18.75 s, 13a_vines_bold)
-$("b-vines").onclick = () => { try { localStorage.setItem("snaptrap-vines", VINES_BOLD ? "classic" : "bold"); } catch (e) {} location.reload(); };
-$("b-face").textContent = "Face: " + (FACE17 ? "new" : "classic");   // (round 17 "f17": her ears, face and teeth, 08b / 08e / 11c)
-$("b-face").onclick = () => { try { localStorage.setItem("snaptrap-face", FACE17 ? "classic" : "new"); } catch (e) {} location.reload(); };
-$("b-shots").onclick = () => { try { localStorage.setItem("snaptrap-shots", SHOTS_MODE === "story" ? "classic" : "story"); } catch (e) {} location.reload(); };
 $("b-xray").textContent = "X-ray: " + XR.mode;
 $("b-xray").onclick = () => xrSet(XR_MODES[(XR_MODES.indexOf(XR.mode) + 1) % 3]);   // live (round 10)
-$("b-xrshots").textContent = "Shot X-rays: " + (XRAY_ON ? "on" : "off");
-$("b-xrshots").onclick = () => { try { localStorage.setItem("snaptrap-xray", XRAY_ON ? "off" : "on"); } catch (e) {} location.reload(); };
 $("b-follow").onclick = () => { if (S.cam !== "free") setFree(true); setFollow(!orbit.follow); if (!playing && t < endT()) togglePlay(); };
 /* prewarm: a material is compiled, and a mesh's buffers and textures uploaded, the first time it is drawn, so whatever first came into view
    mid-film (the gut's walls at the snap, the rag, the pool) stalled that frame (tools/frame_profile.js: ~100 ms at T_SNAP + 0.05). Shortly

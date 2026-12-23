@@ -186,7 +186,7 @@ const post = new THREE.ShaderMaterial({
         float gs = vhsMo > 0.5 ? floor(time * 24.0) : 0.0, gr = ign(gl_FragCoord.xy + gs * 17.0) - 0.5;
         col += gr * (0.03 + 0.035 * (1.0 - lv));
         col *= 0.94 + 0.06 * step(0.5, fract(gl_FragCoord.y * 0.5));
-        float drop = tearU * step(1.0 - 0.035 * tearU, ign(floor(gl_FragCoord.xy / vec2(38.0, 1.0)) + gs * 3.0));   // dropouts: short white streaks
+        float drop = ${FIX18 ? "0.0 * " : ""}tearU * step(1.0 - 0.035 * tearU, ign(floor(gl_FragCoord.xy / vec2(38.0, 1.0)) + gs * 3.0));   // dropouts: short white streaks (fix18: none; at the slam they dashed the whole frame)
         col = mix(col, vec3(0.8 + gr), drop * 0.7);
         col *= 1.0 - 0.3 * tearU * smoothstep(0.06, 0.0, abs(vUv.y - tearY));                                      // the torn band goes dark
         float band = trackU * exp(-pow((vUv.y - trackY) / 0.006, 2.0));
