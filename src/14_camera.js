@@ -412,9 +412,9 @@ function everterLens(t) {
   const st = SPW_ST[0], hd = headW(); if (!st || !st.on) return [stoCam(-0.3, -0.72, -0.3, t), hd.clone().add(up(0.3))];
   const B = st.H, D = st.D.clone().normalize(), pp = new V().crossVectors(D, up(1)); if (pp.lengthSq() < 1e-4) pp.copy(side); pp.normalize();   // (B: the head's base, the stalk's end: steady while the mouth everts)
   if (pp.dot(new V().subVectors(STO, B)) < 0) pp.negate();   // (the lens on the chamber's open side of it)
-  const k = sm(T_EVC, T_EVC + 1.75, t), L = B.clone().addScaledVector(pp, 0.66 - 0.08 * k).addScaledVector(D, 0.16).add(up(-0.04));
+  const k = sm(T_EVC, T_EVC + 1.75, t), L = B.clone().addScaledVector(pp, 0.9 - 0.1 * k).addScaledVector(D, 0.12).add(up(-0.08));
   stoInside(L, t); bodyPushOut(L, STO_CLR || 0.3); gutSafe(L, t);
-  return [L, B.clone().addScaledVector(D, -0.08).lerp(hd, 0.5)];   // (aimed between its head's middle and hers: it upper left, she lower right)
+  return [L, B.clone().addScaledVector(D, 0.06).lerp(hd, 0.4)];   // (aimed between its head's middle and hers: it upper left, she lower right)
 }
 function sprMonsterLens(i, t) {
   const st = SPW_ST[i], hd = headW(); if (!st || !st.on) return [stoCam(-0.3, -0.72, -0.3, t), hd.clone().add(up(0.3))];
