@@ -13600,8 +13600,10 @@ function gulPass(t, write) {
         for (let j = 0; j < per; j++) { const vi = i * cols + j, jl = i * cols + (j + per - 1) % per, jr = i * cols + (j + 1) % per, up = vi - cols, dn = vi + cols;
           const avg = 0.4 * RH[vi] + 0.15 * (RH[jl] + RH[jr] + RH[up] + RH[dn]), r = Math.max(avg, GUL_MR[vi]), o = vi * 3, f = r / (RH[vi] || 1e-6);
           WS[o] = cx + (WS[o] - cx) * f; WS[o + 1] = cy + (WS[o + 1] - cy) * f; WS[o + 2] = cz + (WS[o + 2] - cz) * f; }
-        const o0 = i * cols * 3, oe = (i * cols + per) * 3; WS[oe] = WS[o0]; WS[oe + 1] = WS[o0 + 1]; WS[oe + 2] = WS[o0 + 2]; } } } if (!write) return;
-  { const D = W.despike; D.r0 = Math.min(w0, r0, l0) - 8; D.r1 = Math.max(w1, r1, l1) + 8; }   // (the display despike only round her and the lens: elsewhere the envelope leaves nothing for it) gulFlesh(t);
+        const o0 = i * cols * 3, oe = (i * cols + per) * 3; WS[oe] = WS[o0]; WS[oe + 1] = WS[o0 + 1]; WS[oe + 2] = WS[o0 + 2]; } } }
+  if (!write) return;
+  { const D = W.despike; D.r0 = Math.min(w0, r0, l0) - 8; D.r1 = Math.max(w1, r1, l1) + 8; }   // (the display despike only round her and the lens: elsewhere the envelope leaves nothing for it)
+  gulFlesh(t);
   if (GUL_PERI) { PERI_HOLD.fill(0); gulWall.despike.hold = PERI_HOLD; }   // (the display despike (07b) may not draw a vertex this pass held off her back into her)
   if (GUL_PERI && gutS.body && gsqFine(t).n > 0) for (let i = 1; i < rows - 1; i++) {   // (every row with her near it, her ends' rows too: a ring closing past her feet sloped in through her knees)   // (r6 review, peri: last, on the rows she is squashed in: no wall vertex nearer her drawn body (12a6's fine pieces) than the margin; out along its spoke)
     const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], tx = GT[i * 3], ty = GT[i * 3 + 1], tz = GT[i * 3 + 2], mg = GUL_PERI ? PERI_SMG : 0.8 * GUL_MG; if (!gsqFineNear(cx, cy, cz, tx, ty, tz, 0.06)) continue;
