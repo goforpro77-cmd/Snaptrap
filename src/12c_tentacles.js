@@ -99,6 +99,7 @@ function tnWallPlanes() {
   const WV = TNP.v, dthr = TN_DEEP * Math.min(STO_R.x, STO_R.y, STO_R.z); TNP.nd = 0; if (!TNP.deep) TNP.deep = new Int32Array(TN_DEEP_MAX);
   for (let i = 0; i < a.length; i += 3) { WV[i] = a[i] * sc.x; WV[i + 1] = a[i + 1] * sc.y; WV[i + 2] = a[i + 2] * sc.z;
     if (TNP.nd < TN_DEEP_MAX && WV[i] * WV[i] + WV[i + 1] * WV[i + 1] + WV[i + 2] * WV[i + 2] < dthr * dthr) TNP.deep[TNP.nd++] = i / 3; }
+  tnDeepHash();
   TNP.frame++;                                                               // (each triangle's plane and bounding sphere are worked out when first asked for this frame)
   if (!TNP.flip) { let vote = 0; for (let f = 0; f < nt; f += 3) { tnTriPrep(f); if (TNP.pl[f * 4 + 3] < 1e8) vote += TNP.pl[f * 4 + 3] > 0 ? 1 : -1; }   // the winding is consistent: which way it faces is settled once, by a vote (the centre is inside)
     TNP.flip = vote < 0 ? -1 : 1; TNP.frame++; }
@@ -136,15 +137,34 @@ function tnTri(f) {                                                          // 
 }
 /* clearance of the point (STO-relative) from the drawn wall (negative: through it); the direction to move it to gain clearance into tnWN.
    `enough`: any answer at or above this is as good as another (a point well clear costs only the plane tests) */
+/* (perf) the deep vertices bucketed in 0.3 m cells (rebuilt each frame with the list), so a query visits the buckets round it, not all of them */
+const TDH = { head: new Int32Array(1024), next: new Int32Array(TN_DEEP_MAX), key: new Int32Array(TN_DEEP_MAX), cand: new Int32Array(TN_DEEP_MAX), seen: new Int32Array(STO_W * STO_H), stamp: 0 }, TDH_S = 0.3;
+const tdhKey = (ix, iy, iz) => ((ix + 64) & 127) * 16384 + ((iy + 64) & 127) * 128 + ((iz + 64) & 127), tdhSlot = (k) => (Math.imul(k, 0x9E3779B1) >>> 22) & 1023;
+function tnDeepHash() {
+  const WV = TNP.v, D = TNP.deep, H = TDH.head; H.fill(-1);
+  for (let k = 0; k < TNP.nd; k++) { const i = D[k] * 3, key = tdhKey(Math.floor(WV[i] / TDH_S), Math.floor(WV[i + 1] / TDH_S), Math.floor(WV[i + 2] / TDH_S)), sl = tdhSlot(key); TDH.key[k] = key; TDH.next[k] = H[sl]; H[sl] = k; }
+}
+function tnDeepGather(x, y, z, rad) {                                       // the deep vertices within rad of the point, in the list's own order
+  if (!TNP.nd) return 0;
+  const WV = TNP.v, D = TNP.deep, H = TDH.head, C = TDH.cand, r2 = rad * rad, n = Math.ceil(rad / TDH_S), cx = Math.floor(x / TDH_S), cy = Math.floor(y / TDH_S), cz = Math.floor(z / TDH_S); let m = 0;
+  for (let ix = cx - n; ix <= cx + n; ix++) for (let iy = cy - n; iy <= cy + n; iy++) for (let iz = cz - n; iz <= cz + n; iz++) { const key = tdhKey(ix, iy, iz);
+    for (let k = H[tdhSlot(key)]; k >= 0; k = TDH.next[k]) { if (TDH.key[k] !== key) continue; const i = D[k] * 3, dx = x - WV[i], dy = y - WV[i + 1], dz = z - WV[i + 2]; if (dx * dx + dy * dy + dz * dz <= r2) C[m++] = k; } }
+  if (m > 1) C.subarray(0, m).sort();
+  return m;
+}
 function tnDeepNear(x, y, z, reach) {                                       // a deep-folded wall vertex within reach (+10 cm for its triangles' size)
-  const WV = TNP.v, D = TNP.deep, lim = (reach + 0.1) * (reach + 0.1); for (let k = 0; k < TNP.nd; k++) { const i = D[k] * 3, dx = x - WV[i], dy = y - WV[i + 1], dz = z - WV[i + 2]; if (dx * dx + dy * dy + dz * dz < lim) return true; }
+  if (!TNP.nd) return false;
+  const WV = TNP.v, D = TNP.deep, H = TDH.head, rad = reach + 0.1, r2 = rad * rad, n = Math.ceil(rad / TDH_S), cx = Math.floor(x / TDH_S), cy = Math.floor(y / TDH_S), cz = Math.floor(z / TDH_S);
+  for (let ix = cx - n; ix <= cx + n; ix++) for (let iy = cy - n; iy <= cy + n; iy++) for (let iz = cz - n; iz <= cz + n; iz++) { const key = tdhKey(ix, iy, iz);
+    for (let k = H[tdhSlot(key)]; k >= 0; k = TDH.next[k]) { if (TDH.key[k] !== key) continue; const i = D[k] * 3, dx = x - WV[i], dy = y - WV[i + 1], dz = z - WV[i + 2]; if (dx * dx + dy * dy + dz * dz < r2) return true; } }
   return false;
 }
-function tnDeepTris(x, y, z) {                                              // the triangles round each deep vertex within 0.3 m
-  const WV = TNP.v, D = TNP.deep, CL = TNP.cell, cols = STO_W + 1;
-  for (let k = 0; k < TNP.nd; k++) { const i = D[k] * 3, dx = x - WV[i], dy = y - WV[i + 1], dz = z - WV[i + 2]; if (dx * dx + dy * dy + dz * dz > 0.09) continue;
-    const r0 = Math.floor(D[k] / cols), c0 = D[k] % cols;
-    for (let r = Math.max(0, r0 - 1); r <= Math.min(STO_H - 1, r0); r++) for (let c1 = c0 - 1; c1 <= c0; c1++) { const c = ((c1 % STO_W) + STO_W) % STO_W, q = (r * STO_W + c) * 2; if (CL[q] >= 0) tnTri(CL[q]); if (CL[q + 1] >= 0) tnTri(CL[q + 1]); } }
+function tnDeepTris(x, y, z) {                                              // the triangles round each deep vertex within 0.3 m (each cell once)
+  const m = tnDeepGather(x, y, z, 0.3); if (!m) return;
+  const D = TNP.deep, CL = TNP.cell, cols = STO_W + 1, C = TDH.cand, SN = TDH.seen, st = ++TDH.stamp;
+  for (let j = 0; j < m; j++) { const v = D[C[j]], r0 = Math.floor(v / cols), c0 = v % cols;
+    for (let r = Math.max(0, r0 - 1); r <= Math.min(STO_H - 1, r0); r++) for (let c1 = c0 - 1; c1 <= c0; c1++) { const c = ((c1 % STO_W) + STO_W) % STO_W, cell = r * STO_W + c; if (SN[cell] === st) continue; SN[cell] = st;
+      const q = cell * 2; if (CL[q] >= 0) tnTri(CL[q]); if (CL[q + 1] >= 0) tnTri(CL[q + 1]); } }
 }
 function tnWallClear(x, y, z, enough, wide) {
   const sc = stomach.scale; let qx = x / sc.x, qy = y / sc.y, qz = z / sc.z; const l = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1e-9; qy /= l;

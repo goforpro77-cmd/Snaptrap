@@ -47,17 +47,25 @@ const SETUP_NOW = Object.fromEntries(SETUP_LIST.map(([k, , o]) => [k, setupGet(k
 #setup .srow.chg label::after { content: " \\2022 changed"; color: #ffb04a; font-size: 10px; }
 #setup select { width: 100%; font: inherit; }
 #setup .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 14px; position: sticky; bottom: -14px; padding: 8px 0; background: inherit; }
+#setup .perf { font-size: 11px; margin: 0 0 8px; padding: 6px 8px; border: 1px dashed var(--paper); }
+#setup .perf b { font-weight: 400; color: #ffb04a; }
+body.clean #setup .perf { display: none; }
 #setup .acts button { font: 400 12px var(--font-display); letter-spacing: .12em; padding: 8px 14px; }`;
   document.head.appendChild(st);
-  let html = `<h3>RUN SETUP</h3><p class="note">Settings that need a restart. Pick them all here, then restart once. Changed ones are marked.</p>`, grp = "";
+  let html = `<h3>RUN SETUP</h3><p class="note">Settings that need a restart. Pick them all here, then restart once. Changed ones are marked.</p><p class="perf" id="su-perf"></p>`, grp = "";
   SETUP_LIST.forEach(([k, lab, opts, g], i) => { if (g !== grp) { grp = g; html += `<h4>${g}</h4>`; }
     html += `<div class="srow" data-k="${k}"><label for="su${i}">${lab}</label><select id="su${i}" data-k="${k}">${opts.map(([v, l], j) => `<option value="${v}">${l}${j === 0 ? " (default)" : ""}</option>`).join("")}</select></div>`; });
   html += `<div class="acts"><button type="button" id="su-def">Defaults</button><button type="button" id="su-close">Close</button><button type="button" id="su-go">Apply &amp; restart</button></div>`;
   dlg.innerHTML = html; document.body.appendChild(dlg);
   const sel = () => [...dlg.querySelectorAll("select")];
   const mark = () => sel().forEach((s) => s.parentElement.classList.toggle("chg", s.value !== SETUP_NOW[s.dataset.k]));
-  const open = () => { sel().forEach((s) => { s.value = setupGet(s.dataset.k, SETUP_LIST.find((r) => r[0] === s.dataset.k)[2]); }); mark(); dlg.hidden = false; const f = dlg.querySelector("select"); if (f) f.focus(); };
-  const close = () => { dlg.hidden = true; };
+  const open = () => { sel().forEach((s) => { s.value = setupGet(s.dataset.k, SETUP_LIST.find((r) => r[0] === s.dataset.k)[2]); }); mark(); perf(); clearInterval(perfTimer); perfTimer = setInterval(perf, 500); dlg.hidden = false; const f = dlg.querySelector("select"); if (f) f.focus(); };
+  // (perf batch: the frame rate while the film plays, and the quality it is drawn at. Below 20 fps each frame's step is capped (frameBody,
+  //  dt <= 0.05 s), so the film runs slower than real time)
+  const perf = () => { const e = $("su-perf"); if (!e) return; const f = Q.fps, lv = Q.level + (Q.pref === "auto" ? " (auto)" : "");
+    e.innerHTML = f > 0 ? `Playing at <b>${f.toFixed(0)} fps</b> · quality ${lv}${f < 20 ? ` · <b>below 20 fps the film plays in slow motion (${Math.round(f / 20 * 100)}% speed)</b>` : ""}` : `Frame rate: play the film to measure it · quality ${lv}`; };
+  let perfTimer = null;
+  const close = () => { dlg.hidden = true; clearInterval(perfTimer); perfTimer = null; };
   dlg.addEventListener("change", mark);
   dlg.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") close(); });   // (the game's keys stay out while it is open)
   dlg.addEventListener("pointerdown", (e) => e.stopPropagation());
