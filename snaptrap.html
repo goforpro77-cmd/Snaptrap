@@ -14379,6 +14379,11 @@ function buildStrands() {
     addStrand("cardiaEx", A, A, { slack: 1, snap: 3.0 + 0.8 * hash(q, 71), r0: 0.006 + 0.004 * hash(q, 72), col: sphGoo, pure: { type: "ex", ia, part, u, c: -1, face: -1, tb: T_EXIT - 0.2 + dt, L: 0.05 + 0.03 * hash(q, 73) } }); });
   strands.forEach((s, i) => { s.soft = (i >= softA && i < softB) || i >= softC; });
   if (BOLD_STO) strands.forEach((s) => { if (s.set === "sto" || s.set === "sto80") { s.stoCap = s.r0 * 0.55; s.col = [0.74, 0.62, 0.55]; } });   // (bold: thin, pale wet mucus threads, not flesh)
+  /* fix18: the stomach's ropes were 34 thin red threads, most of them snapping into U-loops and hanging halves with a bead on each tip, wire
+     squiggles and floating dots all over the chamber (57-87 s). A third of the whole ones are kept, thicker, and never snap or creep (each
+     hangs in a sag from wall to wall; not the one 4.75 m rope, whose sag ran a straight red line down through her, 71-73 s); the rest, and every always-broken one, are not drawn (still simulated: the groups' state is as it was) */
+  if (FIX18) { const cnt = {}; strands.forEach((s) => { if (s.set !== "sto" && s.set !== "sto80") return; const j = s.always ? 1 : (cnt[s.set] = (cnt[s.set] || 0) + 1) - 1;
+    if (!s.always && j % 3 === 0) s.f18keep = true; else s.f18hide = true; }); }   // (the long one is let go, and the kept thickened, in rpBuild, once L0 is known)
   strands.sort((a, b) => (a.soft - b.soft) || (a.i - b.i)); strands.forEach((s, i) => (s.i = i));   // (one draw group per material)
   // geometry: a ring of STR_S verts per node; segment k joins ring k to ring k + 1 (a broken segment has both its rings at radius 0)
   let nv = 0; for (const s of strands) { s.v0 = nv; nv += s.n * STR_S; }
@@ -14506,6 +14511,7 @@ function rpBuild() {
       else if (s.pure.type === "ex") { s.pure.ia %= G.nl; s.pure.c = BP.defs.findIndex((d) => d[8] === s.pure.part); s.L0 = s.pure.L; }
       else { rpAnchorsAt(G, s, (G.k0) / RP_HZ, null); s.L0 = Math.hypot(s.pa[3] - s.pa[0], s.pa[4] - s.pa[1], s.pa[5] - s.pa[2]) * s.slack; }
       s.l0 = s.L0 / (n - 1);
+      if (s.f18keep) { if (s.L0 > 1.5) { s.f18keep = false; s.f18hide = true; } else { s.r0 *= 1.6; if (s.stoCap) s.stoCap = s.r0 * 0.9; } }   // (fix18: see buildStrands)
       const h = hash(s.i, 311); s.emax = 2.1 + 0.5 * h + 0.4 * (s.snap - 1.7); s.dmax = 2.4 * s.snap + 0.8 * hash(s.i, 312);   // (each its own limits: they do not all go at once)
     }
     let sz = 2; for (const s of G.list) { s.off = sz; sz += 6 * s.n + (s.n - 1) + 2 + 14 + 6; } G.sz = sz; G.prev = new Float64Array(sz); G.tmp = new Float64Array(sz);
@@ -14646,11 +14652,11 @@ function rpStepRope(G, s, k, tt, dt) {
   for (let j = 0; j < n - 1; j++) { const o = j * 3, d = Math.hypot(P[o + 3] - P[o], P[o + 4] - P[o + 1], P[o + 5] - P[o + 2]);
     if (j === kb) continue;
     if (kb >= 0) { L[j] += (0.42 * s.l0 - L[j]) * 0.08; continue; }
-    if (d > L[j] * RP_YIELD) L[j] += (d - L[j] * RP_YIELD) * RP_CREEP; else if (L[j] > s.l0) L[j] = Math.max(s.l0, L[j] - 0.12 * s.l0 * dt);
+    if (d > L[j] * RP_YIELD && !s.f18keep) L[j] += (d - L[j] * RP_YIELD) * RP_CREEP; else if (L[j] > s.l0) L[j] = Math.max(s.l0, L[j] - 0.12 * s.l0 * dt);
     tl += d; tL += L[j]; if (SQ[j] || SQ[j + 1]) continue;
     const q = d / s.l0 / s.dmax, w = d / L[j] * (j === 0 || j === n - 2 ? 0.8 : 1); if (q > wq) wq = q; if (w > ws) { ws = w; worst = j; } }   // (it necks and goes in the span, not at a root)
   if (kb < 0) wq = Math.max(wq, tl / Math.max(1e-6, tL) / s.emax);   // too fast a pull: the rope as a whole past its elastic limit
-  if (kb < 0 && wq > 1 && !s.always && worst >= 0) { kb = st[0] = worst; st[1] = k; RPS.snaps++;
+  if (kb < 0 && wq > 1 && !s.always && !s.f18keep && worst >= 0) { kb = st[0] = worst; st[1] = k; RPS.snaps++;
     for (const [j, b] of [[worst, 0], [worst + 1, 7]]) { const o = j * 3, D = s.dr; D[b] = P[o]; D[b + 1] = P[o + 1]; D[b + 2] = P[o + 2]; D[b + 3] = (P[o] - Q[o]) / dt; D[b + 4] = (P[o + 1] - Q[o + 1]) / dt; D[b + 5] = (P[o + 2] - Q[o + 2]) / dt; D[b + 6] = 0; } }
   // the drips: fall, and are gone on whatever they land on (her) or after a second and a half
   for (const b of [0, 7]) { const D = s.dr; if (D[b + 6] < 0) continue; D[b + 4] -= 9.81 * dt; D[b] += D[b + 3] * dt; D[b + 1] += D[b + 4] * dt; D[b + 2] += D[b + 5] * dt; D[b + 6] += dt;
@@ -14781,6 +14787,7 @@ function strandSmooth(p, n) {
     for (let k = 1; k < n - 1; k++) for (let c = 0; c < 3; c++) { const o = k * 3 + c; _sSP[o] = 0.25 * _sSQ[o - 3] + 0.5 * _sSQ[o] + 0.25 * _sSQ[o + 3]; } }
   return _sSP;
 }
+const _f18p = new V();
 function writeStrand(s) {
   const Pg = strandMesh.geometry.attributes.position.array, Ng = strandMesh.geometry.attributes.normal.array, n = s.n, R = s.rad, cp = cam.position, thin = s.rope && s.vis;
   let sm3 = !!((s.stoCap || (FIX18 && s.set.startsWith("gut"))) && s.rope && s.vis && n <= 80), p = s.p;   // (fix18: the gullet's webs too: drawn straight through their 8 nodes, with the ring frame turning at each, they read as flat pale zig-zags along the wall, 35-41 s; a smoothed node inside the tube moves toward the chord, off the wall)
@@ -14788,6 +14795,8 @@ function writeStrand(s) {
     for (let k = 1; k < n - 1; k++) if (bodySD(q[k * 3], q[k * 3 + 1], q[k * 3 + 2]) - STR_HER_M < R[k] + 0.02) { sm3 = false; break; } }
   if (sm3) { const q = strandSmooth(p, n);   // (a smoothed node that a clenched fold would put through the wall is drawn in toward the chamber's middle, the rope's radius inside it)
     for (let k = 0; k < n; k++) { const o = k * 3; if (s.stoCap && k > 0 && k < n - 1) { const qo = strOut(q[o], q[o + 1], q[o + 2]), mg = s.r0 + 0.004; if (qo > -mg) { const l = Math.hypot(q[o] - STO.x, q[o + 1] - STO.y, q[o + 2] - STO.z), f = Math.max(0, l - qo - mg) / l; q[o] = STO.x + (q[o] - STO.x) * f; q[o + 1] = STO.y + (q[o + 1] - STO.y) * f; q[o + 2] = STO.z + (q[o + 2] - STO.z) * f; } } p[o] = q[o]; p[o + 1] = q[o + 1]; p[o + 2] = q[o + 2]; } }   // (s.p is the drawn copy, rebuilt from the simulation each frame: the beads ride the smoothed thread)
+  if (s.f18keep && s.vis && char.visible && BP.t === strandNow) for (let k = 1; k < n - 1; k++) { const o = k * 3; _f18p.set(p[o], p[o + 1], p[o + 2]);   // (fix18: a kept stomach rope does not snap off her
+      if (bodyPushOut(_f18p, Math.min(R[k], s.stoCap || R[k]) + STR_HER_M + 0.018)) { p[o] = _f18p.x; p[o + 1] = _f18p.y; p[o + 2] = _f18p.z; } }   //  as it did: where she presses into one, its drawn nodes are set out on her skin)
   for (let k = 0; k < n; k++) {
     const o = k * 3, a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3;
     let rad = s.vis ? R[k] * (thin ? strLensK(p[o] - cp.x, p[o + 1] - cp.y, p[o + 2] - cp.z) : 1) : 0;
@@ -14827,13 +14836,14 @@ function updateStrands(t) {
     for (const s of G.list) {
       let vis = SETS[s.set](t);
       if (vis) { s.A(_sa); s.B(_sb); const cp = cam.position;
-        if (s.set.startsWith("gut") && (_sa.distanceTo(cp) < 0.5 || _sb.distanceTo(cp) < 0.5)) vis = false;   // the labyrinth's webs: none across the lens
+        if (s.f18hide) vis = false;   // (fix18: see buildStrands)
+        else if (s.set.startsWith("gut") && (_sa.distanceTo(cp) < 0.5 || _sb.distanceTo(cp) < 0.5)) vis = false;   // the labyrinth's webs: none across the lens
         // (the drawn pass is the strands' main cost: a rope the lens cannot see (outside the view, with a margin for its sag and the shake
         //  that comes after this pass) is not drawn this frame. The simulation above is untouched, so this is seek-safe)
         else { _sp.copy(_sa).add(_sb).multiplyScalar(0.5); _strSph.center.copy(_sp); _strSph.radius = 0.5 * _sa.distanceTo(_sb) + 0.45; if (!_strFr.intersectsSphere(_strSph)) vis = false;
           s.lod = _sp.distanceTo(cp) > 2.2 ? 1 : 0; } }
       if (!vis) { if (s.vis || seek) { s.vis = false; writeStrand(s); } continue; }
-      s.vis = true; rpDraw(G, s, ff, t); writeStrand(s); rpBeads(s, t, ff, beads);
+      s.vis = true; rpDraw(G, s, ff, t); writeStrand(s); if (!s.f18keep) rpBeads(s, t, ff, beads);
     }
   }
   strandMesh.geometry.attributes.position.needsUpdate = true; strandMesh.geometry.attributes.normal.needsUpdate = true;
