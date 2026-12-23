@@ -14553,7 +14553,11 @@ const _tw = new V(), _tw2 = new V(), _tv = new V(), _tv2 = new V(), _tv3 = new V
 /* the wall as it is drawn: the stomach mesh's triangles this frame (STO-relative world space) with their unit normals into the chamber, and
    which triangles each grid cell has. A point's clearance is its distance to the nearest of the triangles round its bearing (3 x 3
    cells), signed by that triangle's side: a true distance, so it holds where the flesh bulges in round her and in the folds. */
-const TNP = { cell: null, n: 0, pl: null, v: null, idx: null, bs: null, st: null, frame: 1, flip: 0 };
+/* (lab18) wall vertices folded deep into the chamber (the cardia's lip, drawn in round her at the pounding, 75.95 on v40.23: its fold hung
+   0.26 m from the centre, rows away from the bearing of the tentacle beside it, so the quick test below said "clear"): listed each frame, and a
+   point that comes near one also tests the triangles round it */
+const TN_DEEP = 0.55, TN_DEEP_MAX = 256;
+const TNP = { nd: 0, deep: null, cell: null, n: 0, pl: null, v: null, idx: null, bs: null, st: null, frame: 1, flip: 0 };
 function tnWallPlanes() {
   const g = stomach.geometry, idx = g.index.array, a = g.attributes.position.array, sc = stomach.scale, nt = idx.length / 3, cols = STO_W + 1;
   if (!TNP.cell || TNP.n !== nt) {                                           // once: the triangles of each cell (row, col of its least corner; the seam column wraps)
@@ -14561,8 +14565,9 @@ function tnWallPlanes() {
     for (let f = 0; f < nt; f++) { let r = 1e9, c = 1e9; for (let k = 0; k < 3; k++) { const v = idx[f * 3 + k]; r = Math.min(r, Math.floor(v / cols)); c = Math.min(c, v % cols); }
       if (r >= STO_H || c >= STO_W) continue; const q = (r * STO_W + c) * 2; if (TNP.cell[q] < 0) TNP.cell[q] = f; else TNP.cell[q + 1] = f; }
   }
-  const WV = TNP.v;
-  for (let i = 0; i < a.length; i += 3) { WV[i] = a[i] * sc.x; WV[i + 1] = a[i + 1] * sc.y; WV[i + 2] = a[i + 2] * sc.z; }
+  const WV = TNP.v, dthr = TN_DEEP * Math.min(STO_R.x, STO_R.y, STO_R.z); TNP.nd = 0; if (!TNP.deep) TNP.deep = new Int32Array(TN_DEEP_MAX);
+  for (let i = 0; i < a.length; i += 3) { WV[i] = a[i] * sc.x; WV[i + 1] = a[i + 1] * sc.y; WV[i + 2] = a[i + 2] * sc.z;
+    if (TNP.nd < TN_DEEP_MAX && WV[i] * WV[i] + WV[i + 1] * WV[i + 1] + WV[i + 2] * WV[i + 2] < dthr * dthr) TNP.deep[TNP.nd++] = i / 3; }
   TNP.frame++;                                                               // (each triangle's plane and bounding sphere are worked out when first asked for this frame)
   if (!TNP.flip) { let vote = 0; for (let f = 0; f < nt; f += 3) { tnTriPrep(f); if (TNP.pl[f * 4 + 3] < 1e8) vote += TNP.pl[f * 4 + 3] > 0 ? 1 : -1; }   // the winding is consistent: which way it faces is settled once, by a vote (the centre is inside)
     TNP.flip = vote < 0 ? -1 : 1; TNP.frame++; }
@@ -14600,6 +14605,16 @@ function tnTri(f) {                                                          // 
 }
 /* clearance of the point (STO-relative) from the drawn wall (negative: through it); the direction to move it to gain clearance into tnWN.
    `enough`: any answer at or above this is as good as another (a point well clear costs only the plane tests) */
+function tnDeepNear(x, y, z, reach) {                                       // a deep-folded wall vertex within reach (+10 cm for its triangles' size)
+  const WV = TNP.v, D = TNP.deep, lim = (reach + 0.1) * (reach + 0.1); for (let k = 0; k < TNP.nd; k++) { const i = D[k] * 3, dx = x - WV[i], dy = y - WV[i + 1], dz = z - WV[i + 2]; if (dx * dx + dy * dy + dz * dz < lim) return true; }
+  return false;
+}
+function tnDeepTris(x, y, z) {                                              // the triangles round each deep vertex within 0.3 m
+  const WV = TNP.v, D = TNP.deep, CL = TNP.cell, cols = STO_W + 1;
+  for (let k = 0; k < TNP.nd; k++) { const i = D[k] * 3, dx = x - WV[i], dy = y - WV[i + 1], dz = z - WV[i + 2]; if (dx * dx + dy * dy + dz * dz > 0.09) continue;
+    const r0 = Math.floor(D[k] / cols), c0 = D[k] % cols;
+    for (let r = Math.max(0, r0 - 1); r <= Math.min(STO_H - 1, r0); r++) for (let c1 = c0 - 1; c1 <= c0; c1++) { const c = ((c1 % STO_W) + STO_W) % STO_W, q = (r * STO_W + c) * 2; if (CL[q] >= 0) tnTri(CL[q]); if (CL[q + 1] >= 0) tnTri(CL[q + 1]); } }
+}
 function tnWallClear(x, y, z, enough, wide) {
   const sc = stomach.scale; let qx = x / sc.x, qy = y / sc.y, qz = z / sc.z; const l = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1e-9; qy /= l;
   let fu = Math.atan2(qz, -qx) / (2 * Math.PI); if (fu < 0) fu += 1;
@@ -14607,9 +14622,10 @@ function tnWallClear(x, y, z, enough, wide) {
   { // well short of the wall on its own ray and the rays round it: no need to look at triangles (the planes and triangles are for the last 10 cm)
     const rho = Math.sqrt(x * x + y * y + z * z), wr = rho / l; let kmin = 1e9;   // wr: world length of a unit-sphere radius along this ray
     for (let r = Math.max(0, iv - 1); r <= Math.min(STO_H, iv + 2); r++) for (let c = iu - 1; c <= iu + 2; c++) { const v = TNW[r * (STO_W + 1) + (c < 0 ? c + STO_W : c > STO_W ? c - STO_W : c)]; if (v < kmin) kmin = v; }
-    const quick = (kmin - l) * wr; if (quick > enough + 0.05) return quick; }
+    const quick = (kmin - l) * wr; if (quick > enough + 0.05 && !tnDeepNear(x, y, z, enough + 0.05)) return quick; }
   const sn = Math.max(0.15, Math.sqrt(1 - qy * qy)), pole = iv < 2 || iv > STO_H - 3;   // columns crowd toward the poles: as many more as cover the same ground; right round at a pole
   tnQ.x = x; tnQ.y = y; tnQ.z = z; tnQ.best = 1e9; tnQ.s = 1;
+  tnDeepTris(x, y, z);
   { const q = (iv * STO_W + iu) * 2; if (CL[q] >= 0) tnTri(CL[q]); if (CL[q + 1] >= 0) tnTri(CL[q + 1]); }   // the cell on its own bearing first: a good bound for the rest
   for (let RH = 1; RH <= 2; RH++) {                                        // the cells round it; one ring of cells farther only if nothing nearer than those reach was found
     const cw = pole ? STO_W >> 1 : Math.min(STO_W >> 1, Math.ceil(RH / sn)), cin = RH === 1 ? 0 : pole ? STO_W : Math.min(STO_W >> 1, Math.ceil(1 / sn));
