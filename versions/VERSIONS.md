@@ -67,3 +67,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.13 | Tentacle B's drawn rings kept 4 mm further inside the stomach wall under slam (insurance for the 72.55 ps1 step) |
 | v40.14 | Spewer heads in the film (Spewer head: mix default = everters with their own timing + a sphincter spewer over her head; concept acid stream); added shot "It hangs over her (side)"; spray beat +1.5 s |
 | v40.15 | Under mix: lime acid light, pool, glow and spit-back gush recoloured to bile amber/olive; stalks kept clear of the lens at ~75–76 |
+| v40.16 | Cardia from below: rolled lip, no balloon or dark mass, pops fixed; bulbs lens tilted 45°; added shot "The lip on her waist (from the side)" 1.75 s |
