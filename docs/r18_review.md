@@ -50,3 +50,17 @@ To reproduce a note: `__st.setT(t)`, then `__st.camAt(pos, look)` (or `__st.revi
 ## Known
 
 - A free-camera note's position includes that frame's camera shake, so Go can land a few mm off.
+
+## Polish (on v40.37)
+
+- **Free-cam note pose stored before shake.**
+  - 17_game copies the lens into `camBase` just before the handheld shake and the dread camera, and `camNow` reads that copy.
+  - Two notes taken 1.3 s apart (real time) at 25.3 s in free cam now match to 0.000 mm. v40.37 gave 7.4 mm for the position and 6.9 mm for the look point.
+- **Review from the title** lands paused at t=0, with the transport button reading "Play". v40.37 started at t=0 but showed "Pause".
+- **Done notes** are greyed (opacity .5, grayscale, struck through) and sorted last. Their #n numbers stay the same, so Copy all and Import are unchanged.
+- **Test:** `tools/review_test.js <html> <list.png>`.
+- **Gates:**
+  - still_ab against v40.37 at 22, 35, 46, 55, 66 and 76 s: 0.000% on both models;
+  - seek_test: OK on both models.
+
+![notes list with a done note](img/r18/review/notes_done.png)
