@@ -410,9 +410,23 @@ function spwHang(S, i, t, n, pre, gsh, tw, g) {
 }
 /* round 18c (12dy): the head on its tip; its reach capped short of her (the everter's proboscis never runs into her) */
 const _hT0 = new V(), _hL0 = new V();
+/* the lens kept clear (mix only; lab18's flesh audit: in "The surface closes (from above)" a stalk passed 2-6 cm from the lens and filled
+   95-97% of the frame, a clip): the stalk's path is pushed out from the camera this frame (set before sprayFrame: pure in t in the
+   directed lenses) to a smooth minimum of SPW_LC m plus its girth, so it bends round the lens; the head rides on its tip */
+const SPW_LC = 0.3, SPW_LH = 0.12;
+function spwLensClear(n) {
+  const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
+  for (let j = 0; j < n; j++) { const o = j * 3, R = SPW_LC + 1.6 * SPW_PR[j];
+    let dx = SPW_PC[o] - cx, dy = SPW_PC[o + 1] - cy, dz = SPW_PC[o + 2] - cz; const d = Math.hypot(dx, dy, dz);
+    if (d >= R + SPW_LH) continue;
+    if (d < 1e-4) { dx = 1; dy = 0; dz = 0; } else { dx /= d; dy /= d; dz /= d; }
+    const e = R + SPW_LH - d, d2 = d + (e * e) / (4 * SPW_LH);                        // a smooth max(d, R): no kink where it starts to bend
+    SPW_PC[o] = cx + dx * d2; SPW_PC[o + 1] = cy + dy * d2; SPW_PC[o + 2] = cz + dz * d2; }
+}
 function spwFrameH(S, i, t, n, gi, gsh, open, g, part, gq) {
   const M = spwMeshes[i], st = SPW_ST[i], sp = SPW_H[i]; M.stalk.visible = M.throat.visible = false;
   const k = S.r0 * 0.6 * (0.3 + 0.7 * g) * gq / 0.043, c = sphC(S, t), o = (n - 1) * 3;
+  spwLensClear(n);
   _hT0.set(SPW_PC[o], SPW_PC[o + 1], SPW_PC[o + 2]); sprHerPt(part, _hT0, _hL0);
   sp.maxExt = clamp((_hT0.distanceTo(_hL0) - 0.3) / k - 0.19, 0.008, 0.22);   // (its mouth stays >= 0.3 m off her: a pour, not a kiss)
   SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k);

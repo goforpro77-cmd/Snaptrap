@@ -434,6 +434,7 @@ const SPRAY_ON = (() => { try { return localStorage.getItem("snaptrap-sprayers")
 /* round 18c ("acid18"): the spewers' heads (12dy_spewheads.js, 12dz): localStorage `snaptrap-spewhead` = "mix" (default: everters, each its own timing,
    and one sphincter hung over her) | "everter" | "sphincter" | "split" | "lamprey" | "classic" (v40.13 exactly); page button "Spewers", a reload */
 const SPW_HEAD = (() => { let v = "mix"; try { v = localStorage.getItem("snaptrap-spewhead") || "mix"; } catch (e) {} return ["mix", "everter", "sphincter", "split", "lamprey", "classic"].includes(v) ? v : "mix"; })();
+const SPW_AMBER = SPRAY_ON && SPW_HEAD !== "classic";   // (acid18c: under the spewer heads the stomach acid's light and pool are bile amber / olive, not the gut look's lime (lab18's audit); classic keeps v40.13's)
 const HZ_ON = false;   // the earlier victims in the walls (round 11, 07e) are PARKED (v40.2, the user: "the victims in the walls, entirely"). The code stays as an allotment for a better future proposal; see docs/proposals/wall_victims.md
 const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T_KNEEL = 7.2, T_POKE = 8.0, T_TWITCH = 8.15,
       T_BURST = 9.0, T_SCRAMBLE = 9.4, T_FLEE = 9.8, T_WHIP = 10.2, T_LOG = 10.5, T_TRIP = 10.9, T_PRONE = 11.5,
@@ -15221,6 +15222,7 @@ const GL_MODES = {
     grade: [1, 0.25, 0.1, 2.0], shadow: [0.0, 0.016, 0.004], dark: 0.65, lampStomach: 0 },
 };
 const GLM = GL_MODES[GUTLOOK] || GL_MODES.wet;
+if (SPW_AMBER) Object.assign(GLM, { acid: 0xd8962e, poolC: 0x7a5c18, poolE: 0x2e1e06 });   // (acid18c: the acid's up-light and pool bile amber, not lime; see 01_core SPW_AMBER)
 const GLU = { uGLk: { value: 0 }, uGLamb: { value: new THREE.Vector3(1, 1, 1) }, uGLp: { value: new THREE.Vector4(1, 0, 0, 1) }, uGLs: { value: new THREE.Vector4(0, 0, 0, 0) },
   uGLsss: { value: new THREE.Color(0) }, uGLglow: { value: new THREE.Color(0) }, uGLlampV: { value: new V() }, uGLlampC: { value: new THREE.Color(0) }, uGLlampR: { value: 3 },
   uGLlampD: { value: new V(0, 0, -1) }, uGLalb: { value: new THREE.Vector3(1, 1, 1) }, uGLcone: { value: new THREE.Vector4(0.35, 0.8, 1, 0) },
@@ -15469,7 +15471,7 @@ if (BOLD_STO) {
     sh.fragmentShader = "varying vec3 vBsW;\n" + BS_HEAD + BS_NOISE + sh.fragmentShader.replace(BS_OUT, BS_ACID + BS_OUT);
   });
   pool.material.needsUpdate = true;
-  domes.material.color.set(0x3c4214); domes.material.emissive.set(0x060800); domes.material.opacity = 0.5;   // (its bubbles: murky, not pale lamps)
+  domes.material.color.set(SPW_AMBER ? 0x40301a : 0x3c4214); domes.material.emissive.set(SPW_AMBER ? 0x080400 : 0x060800); domes.material.opacity = 0.5;   // (its bubbles: murky, not pale lamps)
   // the chamber
   bsWrap(stomachMat, "bswall", (sh) => {
     if (!sh.fragmentShader.includes("#include <aomap_fragment>") || !sh.fragmentShader.includes("vFlW")) return;
@@ -15522,9 +15524,9 @@ function boldStoFrame(t, xr) {
   BS_S.rim.copy(away).multiplyScalar(-1).setY(0.7).normalize().transformDirection(cam.matrixWorldInverse); BSU.uBSrimV.value.copy(BS_S.rim);
   const lit = 1 - 0.7 * dark;
   BSU.uBSrimC.value.setRGB(0.3, 0.075, 0.06).multiplyScalar(lit * (1 - 0.6 * xk));
-  BSU.uBSacidC.value.setRGB(0.15, 0.13, 0.02).multiplyScalar((0.55 + 0.45 * lit) * (1 - 0.6 * xk));
+  BSU.uBSacidC.value.setRGB(0.15, SPW_AMBER ? 0.1 : 0.13, 0.02).multiplyScalar((0.55 + 0.45 * lit) * (1 - 0.6 * xk));
   gutLight2.intensity *= 1 - 0.55 * k;   // (round 16 b16s: the acid's yellow up-light, edge-on along the clenched folds, drew a fan of bright yellow blades round her (59.5-60.0): the folds' undersides keep uBSacidC's glow)
-  BSU.uBSglow.value.setRGB(0.44, 0.38, 0.05).multiplyScalar(0.75 + 0.25 * lit);
+  BSU.uBSglow.value.setRGB(0.44, SPW_AMBER ? 0.28 : 0.38, 0.05).multiplyScalar(0.75 + 0.25 * lit);
   BSU.uBShaze.value.set(0.6, 2.8, 0.8 * (1 - xk));
   BSU.uBStent.value.set(0.04 * lit, 0.018 * lit, 0.012 * lit, 0.9);
   // the mucus strands in the chamber: dim and dark, not pink wire
@@ -15647,7 +15649,7 @@ function gushPass(t) {
     let x = _gsA.x + ox * (1 + 1.6 * age) - d.x * sp * age, y = _gsA.y + oy * (1 + 1.6 * age) - d.y * sp * age + up * age - 4.9 * age * age, z = _gsA.z + oz * (1 + 1.6 * age) - d.z * sp * age;
     if (y < py) y = py + 0.01;                                                // (it falls back into the acid)
     P[o] = x; P[o + 1] = y; P[o + 2] = z; const fade = (1 - sm(0.5, 1.4, age)) * sm(0.25, 0.6, hyp3(x - cam.position.x, y - cam.position.y, z - cam.position.z)), g = 0.55 + 0.3 * e;   // (thinned out right at the lens: no blobs over the frame)
-    Cc[o] = 0.55 * g * fade; Cc[o + 1] = 0.75 * g * fade; Cc[o + 2] = 0.12 * g * fade; }
+    if (SPW_AMBER) { Cc[o] = 0.72 * g * fade; Cc[o + 1] = 0.46 * g * fade; Cc[o + 2] = 0.1 * g * fade; } else { Cc[o] = 0.55 * g * fade; Cc[o + 1] = 0.75 * g * fade; Cc[o + 2] = 0.12 * g * fade; } }   // (acid18c: bile amber under the spewer heads, not lime)
   gushGeo.attributes.position.needsUpdate = true; gushGeo.attributes.color.needsUpdate = true;
 }
 function gutFluids(t) {
@@ -16677,9 +16679,23 @@ function spwHang(S, i, t, n, pre, gsh, tw, g) {
 }
 /* round 18c (12dy): the head on its tip; its reach capped short of her (the everter's proboscis never runs into her) */
 const _hT0 = new V(), _hL0 = new V();
+/* the lens kept clear (mix only; lab18's flesh audit: in "The surface closes (from above)" a stalk passed 2-6 cm from the lens and filled
+   95-97% of the frame, a clip): the stalk's path is pushed out from the camera this frame (set before sprayFrame: pure in t in the
+   directed lenses) to a smooth minimum of SPW_LC m plus its girth, so it bends round the lens; the head rides on its tip */
+const SPW_LC = 0.3, SPW_LH = 0.12;
+function spwLensClear(n) {
+  const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
+  for (let j = 0; j < n; j++) { const o = j * 3, R = SPW_LC + 1.6 * SPW_PR[j];
+    let dx = SPW_PC[o] - cx, dy = SPW_PC[o + 1] - cy, dz = SPW_PC[o + 2] - cz; const d = Math.hypot(dx, dy, dz);
+    if (d >= R + SPW_LH) continue;
+    if (d < 1e-4) { dx = 1; dy = 0; dz = 0; } else { dx /= d; dy /= d; dz /= d; }
+    const e = R + SPW_LH - d, d2 = d + (e * e) / (4 * SPW_LH);                        // a smooth max(d, R): no kink where it starts to bend
+    SPW_PC[o] = cx + dx * d2; SPW_PC[o + 1] = cy + dy * d2; SPW_PC[o + 2] = cz + dz * d2; }
+}
 function spwFrameH(S, i, t, n, gi, gsh, open, g, part, gq) {
   const M = spwMeshes[i], st = SPW_ST[i], sp = SPW_H[i]; M.stalk.visible = M.throat.visible = false;
   const k = S.r0 * 0.6 * (0.3 + 0.7 * g) * gq / 0.043, c = sphC(S, t), o = (n - 1) * 3;
+  spwLensClear(n);
   _hT0.set(SPW_PC[o], SPW_PC[o + 1], SPW_PC[o + 2]); sprHerPt(part, _hT0, _hL0);
   sp.maxExt = clamp((_hT0.distanceTo(_hL0) - 0.3) / k - 0.19, 0.008, 0.22);   // (its mouth stays >= 0.3 m off her: a pour, not a kiss)
   SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k);
