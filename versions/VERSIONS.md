@@ -90,3 +90,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.36 | Clean-up batch 1: pink lip slats gone (18 s), ground mist no longer slices her (12-14 s), VHS dropout streaks gone (39.4, 60.5) |
 | v40.37 | Settings audit batch 1: 2 dead Run setup rows and 21 duplicate title-panel buttons removed; film unchanged |
 | v40.38 | Clean-up batch 2: gullet webs drawn as smooth round ropes, still drips hang from the wall; review notes keep exact camera, done notes greyed |
+| v40.39 | Tentacles: drawn-ring swing damped (worst jump 110 -> 49 cm/frame), tentacle A springs home after letting go of her wrist |
