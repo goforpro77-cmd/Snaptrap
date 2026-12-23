@@ -82,3 +82,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.28 | Acid on her reads as liquid (see-through film, soft edges, drops), everter proboscis ribbed/veined with papillae lip and reframed, steam glow blob off |
 | v40.29 | Gullet's last stretch clamps her while the cardia holds her (from above and "Chewed through (section)"), easing off before the locked bulbs shot |
 | v40.30 | Plays at real time down to 5 fps (no slow motion on weak machines); auto quality decides in ~1.5 s |
+| v40.31 | Her kick while hanging from the cardia soft-limited: boots no longer go into the gullet (53.0) or through the stomach wall (54.5) |
