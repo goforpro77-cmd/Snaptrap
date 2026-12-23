@@ -14397,6 +14397,7 @@ function buildStrands() {
   const nb = strands.reduce((m, s) => m + (s.rope ? 4 : 2), 0);
   beadMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, MAW_LO ? 0 : 1), new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x140808, specular: 0x3a2626, shininess: 40, transparent: true, opacity: 0.7, depthWrite: false }), nb);
   beadMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(nb * 3), 3); beadMesh.frustumCulled = false; beadMesh.count = 0; scene.add(beadMesh);
+  if (FIX18) { mats.forEach((m) => xrHook(m)); xrHook(beadMesh.material); }   // (fix18: a section cuts the ropes as it cuts the walls: the throat's webs drawn whole stood out of the cut tube as white sticks, 21.8-24.8)
   petals.forEach((p, i) => p.userData.bones.forEach((bn, k) => (bn.rotation.x = save[i][k + 1])));
   pitGroup.updateMatrixWorld(true);
   strands.forEach((s) => { if (!s.rope) { s.A(_sa); s.B(_sb); if (!s.L0) s.L0 = _sa.distanceTo(_sb) * s.slack; } });
@@ -20472,6 +20473,7 @@ bulbMat.userData.xrOff = { value: 0 };
 xrHook(gutMat, GUL_WRACK);   // (gul18 r2: under wrack the gullet's cutaway window gets a clean edge; see xrCapMatW)
 [stomachMat, collarMat, bulbMat, tentMat, pool.material, M.ground, M.inner, lipMat, gumMat, petalMat, petalInMat, cystMat].forEach((m) => xrHook(m));   // (always hooked since round 10: the viewer's live X-ray flashlight; uXMode 0 = a uniform branch, no cost to speak of)
 if (GPW.mat) xrHook(GPW.mat, GUL_WRACK);
+if (FIX18) xrHook(toothMat);   // (fix18: and the throat's teeth: in "The collar (section)" / "From below" the cut-away half's fangs stood whole, white sticks through the cut wall)
 const xrFunnel = pitGroup.userData.funnel; if (xrFunnel) xrHook(xrFunnel.material);   // (round 14: the throat's funnel took no section: it stood whole round a gullet cut below it)   // (round 10: the GPU gullet, 12e)   // (round 10: the GPU gullet, 12e)
 /* the cap: the wall's own geometry drawn XRAY_TH out along its normals, unlit raw flesh, only where the cut opens it (see above) */
 const XRAY_TH = 0.045;

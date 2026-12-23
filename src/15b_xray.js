@@ -53,6 +53,7 @@ bulbMat.userData.xrOff = { value: 0 };
 xrHook(gutMat, GUL_WRACK);   // (gul18 r2: under wrack the gullet's cutaway window gets a clean edge; see xrCapMatW)
 [stomachMat, collarMat, bulbMat, tentMat, pool.material, M.ground, M.inner, lipMat, gumMat, petalMat, petalInMat, cystMat].forEach((m) => xrHook(m));   // (always hooked since round 10: the viewer's live X-ray flashlight; uXMode 0 = a uniform branch, no cost to speak of)
 if (GPW.mat) xrHook(GPW.mat, GUL_WRACK);
+if (FIX18) xrHook(toothMat);   // (fix18: and the throat's teeth: in "The collar (section)" / "From below" the cut-away half's fangs stood whole, white sticks through the cut wall)
 const xrFunnel = pitGroup.userData.funnel; if (xrFunnel) xrHook(xrFunnel.material);   // (round 14: the throat's funnel took no section: it stood whole round a gullet cut below it)   // (round 10: the GPU gullet, 12e)   // (round 10: the GPU gullet, 12e)
 /* the cap: the wall's own geometry drawn XRAY_TH out along its normals, unlit raw flesh, only where the cut opens it (see above) */
 const XRAY_TH = 0.045;
