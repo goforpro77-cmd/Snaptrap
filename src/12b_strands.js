@@ -215,6 +215,7 @@ function buildStrands() {
   const nb = strands.reduce((m, s) => m + (s.rope ? 4 : 2), 0);
   beadMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, MAW_LO ? 0 : 1), new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x140808, specular: 0x3a2626, shininess: 40, transparent: true, opacity: 0.7, depthWrite: false }), nb);
   beadMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(nb * 3), 3); beadMesh.frustumCulled = false; beadMesh.count = 0; scene.add(beadMesh);
+  if (FIX18) { mats.forEach((m) => xrHook(m)); xrHook(beadMesh.material); }   // (fix18: a section cuts the ropes as it cuts the walls: the throat's webs drawn whole stood out of the cut tube as white sticks, 21.8-24.8)
   petals.forEach((p, i) => p.userData.bones.forEach((bn, k) => (bn.rotation.x = save[i][k + 1])));
   pitGroup.updateMatrixWorld(true);
   strands.forEach((s) => { if (!s.rope) { s.A(_sa); s.B(_sb); if (!s.L0) s.L0 = _sa.distanceTo(_sb) * s.slack; } });
