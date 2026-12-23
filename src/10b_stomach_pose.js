@@ -303,7 +303,7 @@ function stomachFight(P, t, trunkOnly = false) {
   if (y1 > 0) { const cw = stoCurlAt(t, under, limp);
     if (cw > 0) {                                                          // the curl: knees to her chest, arms pinned in over it; the coils go with her wrists and ankles
       const fwd = (x, y, z) => tnBodyPt(P, x, y, z), hk = fwd(0, 0.5, 0.6).sub(P.hip).normalize(), ha = fwd(0, -0.3, 0.5).sub(P.hip).normalize();
-      const ik = (cur, p, hint, foot) => { const o = cur && cur.w > 0 ? { p: cur.p.clone().lerp(p, cw), w: Math.max(cur.w, cw), hint: cur.hint.clone().lerp(hint, cw) } : { p, w: cw, hint }; if (foot) o.flat = 0; return o; };
+      const ik = (cur, p, hint, foot) => { const k = FIX18 && cur ? cw + (1 - cw) * (1 - Math.min(1, cur.w)) : cw, o = cur && cur.w > 0 ? { p: cur.p.clone().lerp(p, k), w: Math.max(cur.w, cw), hint: cur.hint.clone().lerp(hint, k) } : { p, w: cw, hint }; if (foot) o.flat = 0; return o; };   // (fix18: k eases from cw to 1 as the IK it takes over fades, so the target no longer jumps when that one ends: a 19 cm foot jump at 74.15)
       P.ikFootL = ik(P.ikFootL, fwd(-0.1, -0.12, 0.2), hk, true); P.ikFootR = ik(P.ikFootR, fwd(0.1, -0.1, 0.22), hk, true);
       P.ikL = ik(P.ikL, fwd(-0.07, 0.4, 0.2), ha); P.ikR = ik(P.ikR, fwd(0.08, 0.36, 0.21), ha);
       P.lHip = lerp(P.lHip, -2.1, cw); P.rHip = lerp(P.rHip, -2.0, cw); P.lKnee = lerp(P.lKnee, 2.4, cw); P.rKnee = lerp(P.rKnee, 2.35, cw);
@@ -403,7 +403,7 @@ function stoWaveLimbs(P, t) {
   if (qHd > 0) { P.headX -= 0.2 * qHd; P.headY *= 1 - 0.4 * qHd; }
   // the crush: balled up against the shut end, knees to her chest, arms pinned in over them
   if (crush > 0) { const cw = crush, fwd = (x, y, z) => tnBodyPt(P, x, y, z), hk = fwd(0, 0.5, 0.6).sub(P.hip).normalize(), ha = fwd(0, -0.3, 0.5).sub(P.hip).normalize();
-    const ik = (cur, p, hint, foot) => { const o = cur && cur.w > 0 ? { p: cur.p.clone().lerp(p, cw), w: Math.max(cur.w, cw), hint: cur.hint.clone().lerp(hint, cw) } : { p, w: cw, hint }; if (foot) o.flat = 0; return o; };
+    const ik = (cur, p, hint, foot) => { const k = FIX18 && cur ? cw + (1 - cw) * (1 - Math.min(1, cur.w)) : cw, o = cur && cur.w > 0 ? { p: cur.p.clone().lerp(p, k), w: Math.max(cur.w, cw), hint: cur.hint.clone().lerp(hint, k) } : { p, w: cw, hint }; if (foot) o.flat = 0; return o; };   // (fix18: k eases from cw to 1 as the IK it takes over fades, so the target no longer jumps when that one ends: a 19 cm foot jump at 74.15)
     P.ikFootL = ik(P.ikFootL, fwd(-0.1, -0.12, 0.2), hk, true); P.ikFootR = ik(P.ikFootR, fwd(0.1, -0.1, 0.22), hk, true);
     P.ikL = ik(P.ikL, fwd(-0.07, 0.4, 0.2), ha); P.ikR = ik(P.ikR, fwd(0.08, 0.36, 0.21), ha);
     P.lHip = lerp(P.lHip, -2.0, cw); P.rHip = lerp(P.rHip, -1.95, cw); P.lKnee = lerp(P.lKnee, 2.35, cw); P.rKnee = lerp(P.rKnee, 2.3, cw);
