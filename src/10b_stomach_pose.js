@@ -261,7 +261,7 @@ function stomachFight(P, t, trunkOnly = false) {
     const fkL = [lerp(-0.12, flex - 0.1 + 0.25 * Math.sin(kc), kickW), lerp(0.3, 0.4 + 0.3 * Math.sin(kc + 1.1), kickW)], fkR = [lerp(-0.12, flex - 0.1 - 0.25 * Math.sin(kc), kickW), lerp(0.3, 0.4 - 0.3 * Math.sin(kc + 1.1), kickW)];   // (knees never up into the coil round her waist)
     P.lHip = lerp(P.lHip, fkL[0], y1); P.lKnee = lerp(P.lKnee, fkL[1], y1); P.rHip = lerp(P.rHip, fkR[0], y1); P.rKnee = lerp(P.rKnee, fkR[1], y1);
     const hint = new V(0, -Math.cos(Math.PI * rl), 0).addScaledVector(side, 0.9 * Math.sin(Math.PI * rl)).addScaledVector(away, 0.15);
-    const drag = sm(B.yank1 - 0.1, B.yank1 + 0.32, t) * (1 - sm(B.kickFree, B.kickFree + 0.16, t));   // (round 11: the feet hauled out behind her over 0.42 s, was 0.2: her ankles went 7 m/s and the ankle tentacles whipped, 4000 m/s2)
+    const drag = sm(FIX18 ? B.yank1 : B.yank1 - 0.1, B.yank1 + 0.32, t) * (1 - sm(B.kickFree, B.kickFree + 0.16, t));   // (fix18: from yank1, as the y1 block it sits in opens there: from yank1 - 0.1 it came on at w 0.19 in one frame, a 13 cm foot snap at 73.13) (round 11: the feet hauled out behind her over 0.42 s, was 0.2: her ankles went 7 m/s and the ankle tentacles whipped, 4000 m/s2)
     const cR = Math.max(sm(B.ank2R, B.ank2R + (STO_PACE ? 0.2 : 0.14), t) * (1 - sm(B.ank2Rfree, B.ank2Rfree + 0.15, t)), sm(B.ank3R, B.ank3R + 0.25, t)), cL = sm(B.ank2L, B.ank2L + 0.14, t);
     if (B.ank2Rfree < 1e8) { const dr = sm(B.ank2Rfree - 0.55, B.ank2Rfree - 0.1, t) * (1 - sm(B.ank2Rfree, B.ank2Rfree + 0.3, t));   // she draws the knee up against it, then drives the heel out and it slips off
       P.rKnee += 0.7 * dr - 0.9 * kickOff; P.rHip -= 0.35 * dr - 0.25 * kickOff; }
