@@ -185,4 +185,4 @@ if (BOLD_GUL) for (const m of [collarMat, bulbMat]) {
     Object.defineProperty(m, "customProgramCacheKey", { configurable: true, get: () => { const f = k.get(); return () => f() + "|bgc"; }, set: k.set });
     m.needsUpdate = true; }
 }
-try { window.__gulw = { cue: () => periCueT(), rk: (t, m) => gsqRowK(t, m), raw: () => GSQ_RAWC, pin: (t) => Object.assign({}, periPinQ(t)), sq: (t, m) => gulSqueezeAt(t, m), grip: (t, m) => gulGripAt(t, m), brace: (t) => gulBrace(t), LEN: GUL_LEN }; } catch (e) {}   // (round 16: tools/contact_check.js's peak-ring wrap)
+try { window.__gulw = { cue: () => periCueT(), rk: (t, m) => gsqRowK(t, m), raw: () => GSQ_RAWC, fine: (t) => gsqFine(t), kr: () => PERI_KR, fsd: (x, y, z, tx, ty, tz) => (GSQ_FSN = -1, gsqFineSD(x, y, z, tx, ty, tz)), warp: (x, y, z) => gsqWarp(x, y, z, [0, 0, 0]), pin: (t) => Object.assign({}, periPinQ(t)), sq: (t, m) => gulSqueezeAt(t, m), grip: (t, m) => gulGripAt(t, m), brace: (t) => gulBrace(t), LEN: GUL_LEN }; } catch (e) {}   // (round 16: tools/contact_check.js's peak-ring wrap)

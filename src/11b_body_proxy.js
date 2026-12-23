@@ -78,6 +78,7 @@ function updateBodyProxy() {
       const e = bn.matrixWorld.elements; arr[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; arr[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; arr[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
     }
   });
+  if (_gsqReady && GSQ_T !== null) gsqRawStore(GSQ_T, A, B, RB, BP.n);   // (round 18 r6 review, gul18, peri only: her capsules unsquashed, for the gullet's drape, 12a6)
   if (!(_gsqReady && GSQ_T !== null && !GSQ_RAW && gsqCaps(GSQ_T, A, B, BP.r, RB, BP.n))) BP.r.set(RB);
   BP.raw = GSQ_RAW && _gsqReady && GSQ_T !== null && gsqAt(GSQ_T).n > 0;   // (unsquashed while a ring is on her: applyPose rebuilds it after her secondary motion)   // (round 14b, 12a6: a gullet ring squeezes her capsules as it squeezes her drawn body)
   BP.defs.forEach((d, i) => {

@@ -280,6 +280,7 @@ function btEnsure(ta, tb) {
   O.forEach((o, i) => { const b = i * 45, r = o.rotation; o.position.toArray(SV, b); o.quaternion.toArray(SV, b + 3); o.scale.toArray(SV, b + 7); o.matrix.toArray(SV, b + 10); o.matrixWorld.toArray(SV, b + 26);
     SV[b + 42] = r._x; SV[b + 43] = r._y; SV[b + 44] = r._z; BT.ord[i] = r._order; });
   const bpS = { a: BP.a.slice(), b: BP.b.slice(), box: BP.box.slice(), cc: BP.cc.slice(), m: BP.m.slice(), cl: BP.clusters.map((C) => [C.c.clone(), C.R]), t: BP.t };
+  const rwS = GUL_PERI ? { t: GSQ_RAWC.t, n: GSQ_RAWC.n, A: GSQ_RAWC.A.slice(), B: GSQ_RAWC.B.slice(), R: GSQ_RAWC.R.slice() } : null;   // (round 18 r6 review, peri: her unsquashed capsules too, 12a6: the gullet's drape reads them)
   const n = BP.n, D = BP.defs;
   for (let j = j0; j <= j1; j++) { if (BT.S.has(j)) continue; const tt = j / BT_HZ;
     if (!btOn(tt)) { BT.S.set(j, null); continue; }
@@ -293,7 +294,7 @@ function btEnsure(ta, tb) {
   }
   O.forEach((o, i) => { const b = i * 45, r = o.rotation; o.position.fromArray(SV, b); o.quaternion.fromArray(SV, b + 3); o.scale.fromArray(SV, b + 7); o.matrix.fromArray(SV, b + 10); o.matrixWorld.fromArray(SV, b + 26); o.visible = vis[i];
     r._x = SV[b + 42]; r._y = SV[b + 43]; r._z = SV[b + 44]; r._order = BT.ord[i]; });   // (the Euler as it was, not re-derived from the quaternion: an equivalent but different triple (x -> pi - x, y and z flipped) sent every later 'rotation.x +=' somewhere else)
-  BP.a.set(bpS.a); BP.b.set(bpS.b); for (let i = 0; i < 6; i++) BP.box[i] = bpS.box[i]; BP.cc.set(bpS.cc); BP.m.set(bpS.m); BP.clusters.forEach((C, k) => { C.c.copy(bpS.cl[k][0]); C.R = bpS.cl[k][1]; }); BP.t = bpS.t;
+  BP.a.set(bpS.a); BP.b.set(bpS.b); for (let i = 0; i < 6; i++) BP.box[i] = bpS.box[i]; BP.cc.set(bpS.cc); BP.m.set(bpS.m); if (rwS) { GSQ_RAWC.t = rwS.t; GSQ_RAWC.n = rwS.n; GSQ_RAWC.A.set(rwS.A); GSQ_RAWC.B.set(rwS.B); GSQ_RAWC.R.set(rwS.R); } BP.clusters.forEach((C, k) => { C.c.copy(bpS.cl[k][0]); C.R = bpS.cl[k][1]; }); BP.t = bpS.t;
 }
 /* her capsules at time tt into A, B (lerped between the samples); box gets their bounds + radius. false: she is not there */
 function btAt(tt, A, B, box) {

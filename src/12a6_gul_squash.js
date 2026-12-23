@@ -180,33 +180,58 @@ const GSQ_CC = { t: NaN, K: null, V: null };   // (per capsule at one time: its 
    so a ring scales her outline about it). The squashed proxy can't give it: a capsule the band only crosses at one end keeps its fat end's
    radius (gsqCapR), and held the crushed wall a quarter of her width off her */
 const GSQ_RAWC = { t: NaN, n: 0, A: new Float64Array(64 * 3), B: new Float64Array(64 * 3), R: new Float64Array(64) };
+function gsqRawStore(t, A, B, R0, n) { if (!GUL_PERI || n > 64) return; const C = GSQ_RAWC; C.t = t; C.n = n; for (let i = 0; i < n * 3; i++) { C.A[i] = A[i]; C.B[i] = B[i]; } for (let i = 0; i < n; i++) C.R[i] = R0[i]; }   // (11b, every proxy build, before the squash)
 function gsqRowK(t, m) {
   if (!GUL_PERI || GSQ.t !== t) return 1; let k = 1;   // (the rings applied one after another, as the map: their factors multiply; a bulge ahead > 1)
   for (let i = 0; i < GSQ.n; i++) { if (GSQ.P[i * 4 + 3] > 0.5) continue; k *= gsqK(i, m - GSQ.P[i * 4]); }
   return k; }
-/* the farthest exit of the ray o + t d (d unit) from her unsquashed capsules in list L (n of them), each grown by margin + its wall pad; 0 if none.
-   (Only capsules entered within maxEntry, as 11b bodyRayExitList) */
-function gsqRawExit(L, n, ox, oy, oz, dx, dy, dz, margin, maxEntry) {
-  const C = GSQ_RAWC, A = C.A, B = C.B; let best = 0;
-  for (let k = 0; k < n; k++) { const i = L[k], o = i * 3, R = C.R[i] + margin + BP.wp[i];
-    const ax = A[o], ay = A[o + 1], az = A[o + 2]; let ux = B[o] - ax, uy = B[o + 1] - ay, uz = B[o + 2] - az; const Ln = Math.hypot(ux, uy, uz);
-    const wx = ox - ax, wy = oy - ay, wz = oz - az; let te = 0, ti = 1e9;
-    const sph = (cx, cy, cz) => { const vx = ox - cx, vy = oy - cy, vz = oz - cz, b = vx * dx + vy * dy + vz * dz, q = b * b - (vx * vx + vy * vy + vz * vz - R * R); if (q < 0) return; const r = Math.sqrt(q); if (-b + r > te) { te = -b + r; ti = Math.min(ti, -b - r); } };
-    sph(ax, ay, az); sph(B[o], B[o + 1], B[o + 2]);
-    if (Ln > 1e-6) { ux /= Ln; uy /= Ln; uz /= Ln; const du = dx * ux + dy * uy + dz * uz, wu = wx * ux + wy * uy + wz * uz, ex = dx - du * ux, ey = dy - du * uy, ez = dz - du * uz, fx = wx - wu * ux, fy = wy - wu * uy, fz = wz - wu * uz;
-      const a2 = ex * ex + ey * ey + ez * ez, b2 = 2 * (ex * fx + ey * fy + ez * fz), c2 = fx * fx + fy * fy + fz * fz - R * R, q = b2 * b2 - 4 * a2 * c2;
-      if (a2 > 1e-12 && q >= 0) { const r = Math.sqrt(q), t1 = (-b2 + r) / (2 * a2), t0 = (-b2 - r) / (2 * a2), h = wu + t1 * du; if (h >= 0 && h <= Ln && t1 > te) { te = t1; ti = Math.min(ti, t0); } } }
-    if (te > best && ti < maxEntry) best = te; }
+/* her body as drawn, finely (GSQ_FM pieces a capsule): each piece's ends through the squash map (gsqWarp, as the shader maps her), its radius
+   the map's own radial scale at its middle (|warp(m + r rho) - warp(m)| / r, rho out from the axis: the map's displacement there). One build
+   per time. (The proxy's own squashed capsule keeps its fat end's radius where the band crosses only part of it) */
+const GSQ_FM = 4, GSQ_FMAX = 64 * GSQ_FM + 32, GSQ_FINE = { t: NaN, n: 0, A: new Float64Array(GSQ_FMAX * 3), B: new Float64Array(GSQ_FMAX * 3), R: new Float64Array(GSQ_FMAX), K: new Float64Array(GSQ_FMAX), Q: new Float64Array(GSQ_FMAX), P: new Float64Array(64) };
+const GSQ_LPAD = 0.013, GSQ_LIMB = /^(upperArm|foreArm|hand|thumb|thigh|shin|foot|tail)/, GSQ_HDPAD = 0.006, GSQ_HEAD = /^(head|ear|muzzle|hair|neck)/, _gfP = new V(), _gfP2 = new V();   // (her limbs' skin stands past their capsules at the joints (the elbow's point, the knee), and her fingers: the drape keeps this much more room)
+const _gfA = [0, 0, 0], _gfB = [0, 0, 0], _gfM = [0, 0, 0], _gfQ = [0, 0, 0];
+function gsqFine(t) {
+  const F = GSQ_FINE, C = GSQ_RAWC; if (F.t === t) return F; F.t = t; F.n = 0; if (!GUL_PERI || C.t !== t) return F;
+  const sq = (gsqAt(t), GSQ.n > 0); for (let i = 0; i < C.n; i++) F.P[i] = BP.wp[i] + (GSQ_LIMB.test(BP.part[i]) ? GSQ_LPAD : GSQ_HEAD.test(BP.part[i]) ? GSQ_HDPAD : 0);
+  const piece = (ax, ay, az, bx, by, bz, r, pad) => { if (F.n >= GSQ_FMAX) return; const f = F.n, fo = f * 3, mx = (ax + bx) / 2, my = (ay + by) / 2, mz = (az + bz) / 2; let k = 1;
+    if (sq) { gsqWarp(ax, ay, az, _gfA); gsqWarp(bx, by, bz, _gfB); gsqWarp(mx, my, mz, _gfM); const dx = _gfM[0] - mx, dy = _gfM[1] - my, dz = _gfM[2] - mz, dl = Math.hypot(dx, dy, dz);
+      if (dl > 1e-5) { gsqWarp(mx - dx / dl * r, my - dy / dl * r, mz - dz / dl * r, _gfQ); k = Math.hypot(_gfQ[0] - _gfM[0], _gfQ[1] - _gfM[1], _gfQ[2] - _gfM[2]) / r; } }
+    else { _gfA[0] = ax; _gfA[1] = ay; _gfA[2] = az; _gfB[0] = bx; _gfB[1] = by; _gfB[2] = bz; }
+    F.A[fo] = _gfA[0]; F.A[fo + 1] = _gfA[1]; F.A[fo + 2] = _gfA[2]; F.B[fo] = _gfB[0]; F.B[fo + 1] = _gfB[1]; F.B[fo + 2] = _gfB[2]; F.R[f] = r; F.K[f] = Math.min(1.3, k); F.Q[f] = pad; F.n++; };
+  for (let i = 0; i < C.n; i++) { const o = i * 3, r = C.R[i];
+    for (let q = 0; q < GSQ_FM; q++) { const u0 = q / GSQ_FM, u1 = (q + 1) / GSQ_FM;
+      piece(C.A[o] + (C.B[o] - C.A[o]) * u0, C.A[o + 1] + (C.B[o + 1] - C.A[o + 1]) * u0, C.A[o + 2] + (C.B[o + 2] - C.A[o + 2]) * u0,
+        C.A[o] + (C.B[o] - C.A[o]) * u1, C.A[o + 1] + (C.B[o + 1] - C.A[o + 1]) * u1, C.A[o + 2] + (C.B[o + 2] - C.A[o + 2]) * u1, r, F.P[i]); } }
+  // her braids (no capsules of the proxy: 08eb's bone chains, their tube BR_R x her head's scale, + 6 mm)
+  if (typeof R !== "undefined" && R.braids) for (const ch of R.braids) for (let q = 0; q + 1 < ch.length; q++) { ch[q].getWorldPosition(_gfP); ch[q + 1].getWorldPosition(_gfP2);
+    piece(_gfP.x, _gfP.y, _gfP.z, _gfP2.x, _gfP2.y, _gfP2.z, BR_R * PROP.head, 0.006); }
+  return F; }
+const GSQ_FSL = new Int32Array(GSQ_FMAX); let GSQ_FSN = -1;   // (the pieces gsqFineSD looks at: -1 all of them, else the first GSQ_FSN of GSQ_FSL, gsqFineNear)
+function gsqFineNear(cx, cy, cz, tx, ty, tz, reach) { const F = GSQ_FINE; let n = 0;
+  for (let f = 0; f < F.n; f++) { const o = f * 3, da = (F.A[o] - cx) * tx + (F.A[o + 1] - cy) * ty + (F.A[o + 2] - cz) * tz, db = (F.B[o] - cx) * tx + (F.B[o + 1] - cy) * ty + (F.B[o + 2] - cz) * tz, R = F.R[f] + F.Q[f] + reach;
+    if (Math.min(da, db) <= R && Math.max(da, db) >= -R) GSQ_FSL[n++] = f; }
+  GSQ_FSN = n; return n; }
+function gsqFineSD(x, y, z, tx, ty, tz) { const F = GSQ_FINE, A = F.A, B = F.B, N = GSQ_FSN < 0 ? F.n : GSQ_FSN; let m = 1e9;   // (her drawn body's, to first order: each piece unsquashed along the tube (tangent t), k across it)
+  for (let q = 0; q < N; q++) { const f = GSQ_FSN < 0 ? q : GSQ_FSL[q], o = f * 3, ax = A[o], ay = A[o + 1], az = A[o + 2], dx = B[o] - ax, dy = B[o + 1] - ay, dz = B[o + 2] - az, l2 = dx * dx + dy * dy + dz * dz;
+    const h = l2 > 1e-12 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / l2)) : 0, vx = x - ax - h * dx, vy = y - ay - h * dy, vz = z - az - h * dz, k = F.K[f];
+    const vt = vx * tx + vy * ty + vz * tz, vc = Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - vt * vt)), d = (Math.hypot(vt, vc / k) - F.R[f]) * Math.min(1, k) - F.Q[f]; if (d < m) m = d; }
+  return m; }
+/* a row's cut through her (centre c, tangent tn): per piece, at its ends and middle, the disc the row's plane cuts from it: the map scales her across
+   the tube only, so radius k sqrt(r^2 - h^2), h the sample's distance off the plane (+ margin + the part's wall pad). Into GSQ_FD (x, y, z, radius); returns how many */
+const GSQ_FD = new Float64Array(GSQ_FMAX * 3 * 4);
+function gsqFineDiscs(F, cx, cy, cz, tx, ty, tz, mg) { let n = 0;
+  for (let f = 0; f < F.n; f++) { const o = f * 3, R = F.R[f], k = F.K[f], pad = mg + F.Q[f];
+    for (let q = 0; q < 3; q++) { const u = q / 2, px = F.A[o] + (F.B[o] - F.A[o]) * u, py = F.A[o + 1] + (F.B[o + 1] - F.A[o + 1]) * u, pz = F.A[o + 2] + (F.B[o + 2] - F.A[o + 2]) * u;
+      const h = (px - cx) * tx + (py - cy) * ty + (pz - cz) * tz, ah = Math.abs(h); if (ah >= R + pad) continue; const d = n * 4;
+      GSQ_FD[d] = px - h * tx; GSQ_FD[d + 1] = py - h * ty; GSQ_FD[d + 2] = pz - h * tz; GSQ_FD[d + 3] = ah < R ? k * Math.sqrt(R * R - h * h) + pad : Math.sqrt(pad * pad - (ah - R) * (ah - R)); n++; } }
+  return n; }
+/* the farthest exit of the ray o + t d (d unit, in the plane) from those discs; 0 if none (only discs entered within maxEntry) */
+function gsqFineExit(n, ox, oy, oz, dx, dy, dz, maxEntry) { let best = 0;
+  for (let k = 0; k < n; k++) { const d = k * 4, vx = GSQ_FD[d] - ox, vy = GSQ_FD[d + 1] - oy, vz = GSQ_FD[d + 2] - oz, b = vx * dx + vy * dy + vz * dz, r = GSQ_FD[d + 3], q = b * b - (vx * vx + vy * vy + vz * vz - r * r);
+    if (q < 0) continue; const sq = Math.sqrt(q), te = b + sq; if (te > best && b - sq < maxEntry) best = te; }
   return best; }
-/* her signed distance at p, from her unsquashed capsules, on a row of the tube centred at c whose squash factor is k (the point mapped back
-   out by 1 / k about c, the distance scaled by k: her drawn squashed body's, to first order) */
-function gsqRawSD(x, y, z, cx, cy, cz, k) {
-  const C = GSQ_RAWC, A = C.A, B = C.B, ik = 1 / k, px = cx + (x - cx) * ik, py = cy + (y - cy) * ik, pz = cz + (z - cz) * ik; let m = 1e9;
-  for (let i = 0; i < C.n; i++) { const o = i * 3, ax = A[o], ay = A[o + 1], az = A[o + 2], dx = B[o] - ax, dy = B[o + 1] - ay, dz = B[o + 2] - az, l2 = dx * dx + dy * dy + dz * dz;
-    const h = l2 > 1e-12 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy + (pz - az) * dz) / l2)) : 0, d = Math.hypot(px - ax - h * dx, py - ay - h * dy, pz - az - h * dz) - C.R[i] - BP.wp[i]; if (d < m) m = d; }
-  return m * k; }
 function gsqCaps(t, A, B, Rr, R0, n) {
-  if (GUL_PERI && Rr && n <= 64) { const C = GSQ_RAWC; C.t = t; C.n = n; for (let i = 0; i < n * 3; i++) { C.A[i] = A[i]; C.B[i] = B[i]; } for (let i = 0; i < n; i++) C.R[i] = R0[i]; }
   gsqAt(t); if (!GSQ.n) { if (Rr) for (let i = 0; i < n; i++) Rr[i] = R0[i]; return false; }
   const C = GSQ_CC; if (Rr) { if (!C.K || C.K.length < n * 7) { C.K = new Float64Array(n * 7); C.V = new Float64Array(n * 7); C.t = NaN; } if (C.t !== t) { C.t = t; C.K.fill(NaN); } }
   if (GUL_WRACK && Rr && gsqFitBuild(A, B, R0, n)) C.K.fill(NaN);   // (gul18: her fit into the ring, from these capsules as they stand unsquashed; a new fit re-maps every capsule)
