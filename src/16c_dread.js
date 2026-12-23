@@ -97,7 +97,8 @@ function dreadRemainsAt(t) {
   const on = gullet.visible && escapeAt === null && t > T_SNAP; dreadRemains.g.visible = on; if (!on) return;
   const WS = gulWall.WS, n = gulWall.nF;
   for (const o of dreadRemains.items) { const u = o.userData;
-    if (u.vi < 0) { let bd = 1e9; for (let i = 0; i < n; i++) { const d = (WS[i * 3] - u.rest.x) ** 2 + (WS[i * 3 + 1] - u.rest.y) ** 2 + (WS[i * 3 + 2] - u.rest.z) ** 2; if (d < bd) { bd = d; u.vi = i; } } if (bd > 0.25) { u.vi = -1; o.visible = false; continue; } }
+    // (fix18: the wall vertex from the rest wall, not from the wall as it was on the first frame shown: the same spot however the film is played or sought)
+    if (u.vi < 0) { let bd = 1e9; const B = FIX18 ? gulWall.base : WS; for (let i = 0; i < n; i++) { const d = (B[i * 3] - u.rest.x) ** 2 + (B[i * 3 + 1] - u.rest.y) ** 2 + (B[i * 3 + 2] - u.rest.z) ** 2; if (d < bd) { bd = d; u.vi = i; } } if (bd > 0.25) { u.vi = -1; o.visible = false; continue; } }
     const i = u.vi; o.visible = true; o.position.set(WS[i * 3], WS[i * 3 + 1], WS[i * 3 + 2]);
     const c = gulletCurve.getPointAt(clamp(GUL_POCKETS[u.pk][0] / GUL_LEN, 0, 1)); _drN.copy(c).sub(o.position); const l = _drN.length(); if (l < 1e-4) continue; _drN.divideScalar(l);   // lying on the wall: its up toward the tube's axis
     o.position.addScaledVector(_drN, 0.004);
