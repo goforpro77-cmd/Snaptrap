@@ -267,3 +267,51 @@ Gates:
 Clip: `docs/img/r18d/clip_batch7_before_after.mp4`: 63.3–83.2, real speed, v40.35 on the left.
 
 Edits outside 12dz: 12dy (`uRimK`) and 14_camera (the everter lens, under `SPW_LIT`).
+
+## Batch 8: no floating dots; the spewer heads whole in frame
+
+Mix only, behind toggles. `snaptrap-nodots=off` brings back v40.41's drops, and `snaptrap-spwlit=off` (batch 7's toggle) brings back the
+lenses. Classic is untouched.
+
+**(a) Floating dots.**
+- **60.52 "The stab":** the gold column was 12c's tentacle sap. Each drop lived 0.75 s of scene time, which the stab's slow motion
+  stretched to 2.5 s on screen. Each drop now dies after 0.5 s on screen (`dropAge`, which counts the drop's own life through any
+  change of speed), on reaching the acid, or on reaching her.
+- **74.4 "Spat back (wide)":** the gold specks were 12d's spit-back gush. Drops that reached the acid were parked on its surface until
+  they faded, up to 1.5 s. They now die on landing or on reaching her, and fade out by 0.5 s on screen.
+- **74.4 / 79.59, pale dots:** these were 12a's pool fizz, 90 fixed points that bob on the surface round her and never fly. It is off
+  under mix.
+- **12dz's own drops:** capped at 0.5 s on screen (`dropLife`).
+
+Longest life of any one drop on screen (real seconds), v40.41 → batch 8:
+
+| Window | Sap (12c) | Gush (12d) | Fizz (12a) |
+|---|---|---|---|
+| 60.2–61.6 | 2.47 → 0.57 | — | — |
+| 73.42–75.2 | — | 1.50 → 0.50 | 2.40 (still for up to 0.97) → off |
+| 78.85–80.2 | — | — | 1.80 (still for up to 0.60) → off |
+
+**(b) Heads in frame and lit.** `spwFit` (14_camera) runs after the shot's lens, and after `faceClear`, in "It uncoils over her", "The
+first gush" and "It hangs over her (side)":
+- It tilts the aim up until every spewer head across the frame's width is inside the picture. A head here means its swollen stalk end,
+  the bulb, its mouth, and a 7 cm pad for the bulb's width. The film's bars hide 9% of the frame at the top and at the bottom, so the
+  fit uses 0.7 of the half-height.
+- It tilts only as far as her head and chest stay in frame, and pulls back up to 1 m for whatever the tilt can't fit.
+
+The lighting is batch 7's key, wall and rim lights, which are not in v40.41. They are what turns 64.25's dark dumbbell into a lit head.
+
+Clip: `docs/img/r18d/clip_batch8_before_after.mp4`. Real speed, v40.41 on the left, in six parts: 60.2–61.3, 63.4–64.9, 66.7–67.3,
+69.05–70.4, 73.42–75.2 and 78.85–80.2.
+
+Gates:
+- seek_test (mix): OK on detailed and ps1.
+- Shader probe: 0 unlinked programs and 0 errors on mix (detailed and ps1), classic and everter.
+- Mix with all three toggles off vs v40.41: 0.000% on both models (8 times).
+- Classic vs v40.41: 0.000% on both models (8 times).
+
+Edits outside 12dz, all gated by `SPW_NODOTS` (mix and the toggle) or `SPW_LIT`:
+- 01_core: `SPW_NODOTS`, `dropLife`, `dropAge` / `dropOld`.
+- 12c_tentacles: the sap's life and contact tests.
+- 12d_gut_fluids: the gush's life, contact tests and fade.
+- 12a_gut_anim: `bubbles.visible`.
+- 14_camera: `spwFit`, `SPW_FIT`, `fcShot`.

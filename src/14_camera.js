@@ -408,6 +408,29 @@ function sprFaceXr(t) {
 /* r18d batch 5 ("The everter (close)", SPW_EVC): S1's head big in frame, side-on and a little ahead of its mouth, ~0.36 m off it, so its
    lips rolling out and its throat pushing read against the dark, and its gush runs away from the lens down onto her, small and readable
    beyond it (~1 m). A slow push in. (Its mouth from 12dz's last frame, as sprMonsterLens.) */
+/* r18d batch 8 (the parent's review: heads cut by the top of the frame in "The first gush" and "It hangs over her (side)"): the lens's
+   aim is tilted up just enough that every spewer head in the frame's width (its stalk end, the far end of its bulb, its mouth) is below
+   the top of the picture (the film's bars hide 9% top and bottom: 0.7 of the half-height, a margin in; with 25 cm of its neck, x its size,
+   which swells into the head and reads as it, and 7 cm for the bulb's width), as far as her head and chest stay above the bottom; what that can't fit, the lens pulls back for (to 1 m).
+   Under SPW_LIT (12dz) only. Pure in t, given the heads' places this frame */
+function spwFit(lens, t) {
+  const [L, T, ...rest] = lens, F = T.clone().sub(L), dist = F.length() || 1; F.multiplyScalar(1 / dist);
+  const basis = () => { const Rt = new V().crossVectors(F, up(1)); if (Rt.lengthSq() < 1e-6) Rt.set(1, 0, 0); Rt.normalize(); return [Rt, new V().crossVectors(Rt, F).normalize()]; };
+  const tv = Math.tan(cam.fov * Math.PI / 360) * 0.7, th = tv * cam.aspect, hd = headW(), keep = [hd, hd.clone().add(up(-0.22))], P = [];
+  for (let i = 0; i < SPW_ST.length; i++) { const st = SPW_ST[i]; if (!st || !st.on) continue; const kk = st.k || 1, D = st.D.clone().normalize();
+    P.push(st.H.clone().addScaledVector(D, -0.25 * kk), st.H.clone().addScaledVector(D, -0.12 * kk), st.H.clone(), st.H.clone().addScaledVector(D, 0.2 * kk), st.M.clone()); }   // (with the swollen end of its stalk, which reads as the head)
+  const pad = 0.07;   // (the bulb's half-width, past its axis)
+  if (!P.length) return lens;
+  let [Rt, Up] = basis(); const inW = (p) => { const v = p.clone().sub(L), z = v.dot(F); return z > 0.15 && Math.abs(v.dot(Rt) / z) < th * 1.15; };
+  const Q = P.filter(inW); if (!Q.length) return lens;
+  const ang = (p, k = 0) => { const v = p.clone().sub(L); return Math.atan2(v.dot(Up) + k, Math.max(1e-3, v.dot(F))); }, top = Math.atan(tv);
+  const needUp = Math.max(...Q.map((p) => ang(p, pad))) - top; if (needUp <= 0) return lens;
+  const room = Math.min(...keep.map(ang)) + top, tilt = Math.max(0, Math.min(needUp, room));
+  F.multiplyScalar(Math.cos(tilt)).addScaledVector(Up, Math.sin(tilt)).normalize(); [Rt, Up] = basis();
+  let back = 0; for (const p of Q) { const v = p.clone().sub(L), y = v.dot(Up) + pad, z = v.dot(F); back = Math.max(back, y / tv - z); }
+  back = Math.min(1.0, back); const L2 = L.clone().addScaledVector(F, -back); stoInside(L2, t); gutSafe(L2, t);
+  return [L2, L2.clone().addScaledVector(F, dist + back), ...rest];
+}
 function everterLens(t) {
   const st = SPW_ST[0], hd = headW(); if (!st || !st.on) return [stoCam(-0.3, -0.72, -0.3, t), hd.clone().add(up(0.3))];
   const B = st.H, D = st.D.clone().normalize(), pp = new V().crossVectors(D, up(1)); if (pp.lengthSq() < 1e-4) pp.copy(side); pp.normalize();   // (B: the head's base, the stalk's end: steady while the mouth everts)
@@ -613,7 +636,8 @@ function faceClear(a, t, o) {
   _fcO.copy(off).applyQuaternion(_fcQ.setFromAxisAngle(_fcA, -o[1] * Math.PI / 180)).applyQuaternion(_fcQ.setFromAxisAngle(up(1), o[0] * Math.PI / 180));
   return [stoInside(gutSafe(hc.clone().addScaledVector(_fcO, Math.max(rad, o[2])), t), t), a[1], a[2]];
 }
-const fcShot = (s, t) => { const r = s[2](), o = BOLD_STO && FACE_OFF[s[0]]; return o && inGut(t) && r[0] && !s[4] ? faceClear(r, t, o) : r; };
+const SPW_FIT = new Set(["It uncoils over her", "The first gush", "It hangs over her (side)"]);   // (r18d batch 8: these keep the whole spewer head in frame, see spwFit; after faceClear, which moves the lens)
+const fcShot = (s, t) => { const r = s[2](), o = BOLD_STO && FACE_OFF[s[0]], f = o && inGut(t) && r[0] && !s[4] ? faceClear(r, t, o) : r; return SPW_LIT && f[0] && SPW_FIT.has(s[0]) ? spwFit(f, t) : f; };
 function shotBase(t, P) {
   const shots = stagedShots(t, P);
   let i = 0; while (i < shots.length - 1 && t >= shots[i + 1][1]) i++;
