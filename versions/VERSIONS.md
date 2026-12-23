@@ -94,3 +94,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.40 | Review notes: freehand drawing (3 colours, arrows, undo), strokes exported in Copy all; tools/review_render.js re-renders notes with marks |
 | v40.41 | Clean-up batch 3: throat cutaway no longer shows uncut teeth/ropes as white sticks (21.8-24.8) |
 | v40.42 | Spewers: calm stalks (no flipping, keep off her face), heads lit with key/rim/wall light, everter close framed whole; choke rope fades; dread remains deterministic |
+| v40.43 | All settings and title-panel toggles removed in the audit restored (user: remove nothing) |
