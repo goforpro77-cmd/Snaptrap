@@ -30,17 +30,18 @@ float xrBayer(vec2 f) { vec2 q = mod(floor(f), 4.0); float i = q.x + q.y * 4.0;
   return (i < 0.5 ? 0.0 : i < 1.5 ? 8.0 : i < 2.5 ? 2.0 : i < 3.5 ? 10.0 : i < 4.5 ? 12.0 : i < 5.5 ? 4.0 : i < 6.5 ? 14.0 : i < 7.5 ? 6.0 : i < 8.5 ? 3.0 : i < 9.5 ? 11.0 : i < 10.5 ? 1.0 : i < 11.5 ? 9.0 : i < 12.5 ? 15.0 : i < 13.5 ? 7.0 : i < 14.5 ? 13.0 : 5.0) / 16.0 + 1.0 / 32.0; }
 `;
 /* the wall materials: discard inside the cut (a dithered band uXW wide on its edge in a cutaway, so the window is soft), darken toward it */
-function xrPatch(sh, hard) {
+function xrPatch(sh, hard, mat) {
   if (!sh.fragmentShader.includes("void main() {")) return;
-  Object.assign(sh.uniforms, XRU);
+  Object.assign(sh.uniforms, XRU); sh.uniforms.uXOff = (mat && mat.userData.xrOff) || XR_OFF0;   // (r18 round 7b: a material a shot draws whole through its cut, xrayFrame x.whole)
   sh.vertexShader = "varying vec3 vXrW;\n" + sh.vertexShader.replace(/}\s*$/, "  vXrW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n}");
-  sh.fragmentShader = "varying vec3 vXrW;\n" + XRAY_GLSL + sh.fragmentShader
-    .replace("void main() {", hard ? "void main() {\n  float xrU, xrS = xrCut(vXrW, xrU);\n  if (uXMode > 0.5 && xrS > -(uXMode < 1.5 ? 0.5 * uXW : 0.0)) discard;"   // (gul18 r2: the wrack gullet's window: a clean edge, no Bayer comb)
-      : "void main() {\n  float xrU, xrS = xrCut(vXrW, xrU);\n  if (uXMode > 0.5 && xrS > -(uXMode < 1.5 ? uXW : 0.0) * xrBayer(gl_FragCoord.xy)) discard;")
-    .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n  if (uXMode > 0.5) { float xrE = 1.0 - smoothstep(0.0, 2.5 * uXW + 0.02, -xrS); gl_FragColor.rgb = uXMode < 1.5 ? mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.45 + uXCap * 0.12, 0.7 * xrE) : mix(gl_FragColor.rgb, uXCap * 0.8, 0.95 * xrE); }");
+  sh.fragmentShader = "varying vec3 vXrW;\nuniform float uXOff;\n" + XRAY_GLSL + sh.fragmentShader
+    .replace("void main() {", hard ? "void main() {\n  float xrU, xrS = xrCut(vXrW, xrU);\n  if (uXMode > 0.5 && uXOff < 0.5 && xrS > -(uXMode < 1.5 ? 0.5 * uXW : 0.0)) discard;"   // (gul18 r2: the wrack gullet's window: a clean edge, no Bayer comb)
+      : "void main() {\n  float xrU, xrS = xrCut(vXrW, xrU);\n  if (uXMode > 0.5 && uXOff < 0.5 && xrS > -(uXMode < 1.5 ? uXW : 0.0) * xrBayer(gl_FragCoord.xy)) discard;")
+    .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n  if (uXMode > 0.5 && uXOff < 0.5) { float xrE = 1.0 - smoothstep(0.0, 2.5 * uXW + 0.02, -xrS); gl_FragColor.rgb = uXMode < 1.5 ? mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.45 + uXCap * 0.12, 0.7 * xrE) : mix(gl_FragColor.rgb, uXCap * 0.8, 0.95 * xrE); }");
 }
+const XR_OFF0 = { value: 0 };
 function xrHook(mat, hard) {
-  if (!mat || mat.userData.xr) return; mat.userData.xr = true; const P = hard ? (sh) => xrPatch(sh, true) : xrPatch, key = hard ? "|xrw" : "|xr";
+  if (!mat || mat.userData.xr) return; mat.userData.xr = true; const P = (sh) => xrPatch(sh, !!hard, mat), key = hard ? "|xrw" : "|xr";
   const d = Object.getOwnPropertyDescriptor(mat, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(mat, "customProgramCacheKey");
   if (d && d.get && k && k.get) {                                       // a chainShader material (07 fleshify): wrap its composed hook, keep its setter (ps1, 15_post)
     Object.defineProperty(mat, "onBeforeCompile", { configurable: true, get: () => { const f = d.get(); return (sh, r) => { f(sh, r); P(sh); }; }, set: d.set });
@@ -48,6 +49,7 @@ function xrHook(mat, hard) {
   } else chainShader(mat, hard ? "xrw" : "xr", P);
   mat.needsUpdate = true;
 }
+bulbMat.userData.xrOff = { value: 0 };
 xrHook(gutMat, GUL_WRACK);   // (gul18 r2: under wrack the gullet's cutaway window gets a clean edge; see xrCapMatW)
 [stomachMat, collarMat, bulbMat, tentMat, pool.material, M.ground, M.inner, lipMat, gumMat, petalMat, petalInMat, cystMat].forEach((m) => xrHook(m));   // (always hooked since round 10: the viewer's live X-ray flashlight; uXMode 0 = a uniform branch, no cost to speak of)
 if (GPW.mat) xrHook(GPW.mat, GUL_WRACK);
@@ -153,7 +155,7 @@ function xrayFrame(t, P) {
   let x = XR_OFF;
   if (XR.mode !== "off") x = xrManual(t, P);
   else if (XRAY_ON && S.cam === "cine" && escapeAt === null && SHOTS_MODE === "story") { const sh = curShot(t, P); if (sh && sh[4]) x = sh[4]() || XR_OFF; }
-  const U = XRU; U.uXMode.value = x.mode;
+  const U = XRU; U.uXMode.value = x.mode; bulbMat.userData.xrOff.value = x.whole ? 1 : 0;   // (r18 round 7b: "The lip on her waist" draws the sphincters' rims whole through its section)
   if (x.mode === 1) { U.uXA.value.copy(x.a); U.uXB.value.copy(x.b); U.uXR.value.set(x.r0, x.r1, x.open); U.uXW.value = x.w || 0.06; }
   else if (x.mode === 2) { U.uXP.value.copy(x.p); U.uXN.value.copy(x.n).normalize(); U.uXT.value.copy(x.axis).normalize(); U.uXL.value.set(x.len, x.rad, x.open); U.uXW.value = 0.04; }
   const shaft = XR.mode === "flash" && cam.position.y >= -0.3;   // (round 11: the flashlight from above ground: the earth only down its beam)
