@@ -153,22 +153,25 @@ function tubeReach(s) {
   for (let i = 0; i < BP.n; i++) for (const E of [BP.a, BP.b]) { const d = -((E[i * 3] - c.x) * tn.x + (E[i * 3 + 1] - c.y) * tn.y + (E[i * 3 + 2] - c.z) * tn.z) + BP.r[i]; if (d > r) r = d; }
   return r;
 }
-/* r18 round 7, option (a), OFF unless localStorage "snaptrap-cardialens" = degrees (slam only): the locked "From below: the bulbs" lens swung
+/* r18 round 7b, option (a) (slam; CLENS_DEF deg, localStorage "snaptrap-cardialens" = degrees or "off"): the locked "From below: the bulbs" lens swung
    round the cardia's centre, at the same distance, toward the chamber's end of its axis until it sees the ring that far off its axis (74 deg
    as built, so near edge on); the look is kept */
-const CLENS_DEG = (() => { try { if (!SPH_SLAM) return 0; const d = +localStorage.getItem("snaptrap-cardialens"); return d > 0 && d < 74 ? d : 0; } catch (e) { return 0; } })();
+const CLENS_DEF = 45, CLENS_DEG = (() => { try { if (!SPH_SLAM) return 0; const r = localStorage.getItem("snaptrap-cardialens"); if (r === "off") return 0; const d = r === null ? CLENS_DEF : +r; return d > 0 && d < 74 ? d : 0; } catch (e) { return CLENS_DEF; } })();
 function clensTilt(p) { const c = cardiaRing.position, v = p.clone().sub(c), d = v.length(), ax = SPH_AX.car.clone(); if (v.dot(ax) < 0) ax.negate();
   const pr = v.clone().addScaledVector(ax, -v.dot(ax)).normalize(), a = CLENS_DEG * Math.PI / 180;
   return c.clone().addScaledVector(ax, d * Math.cos(a)).addScaledVector(pr, d * Math.sin(a)); }
-/* option (b) (CSHOT_X > 0): the cardia's chamber face three-quarter on from her side, out in the earth like the exit's sections, the lens a
-   little above the ring (her chest's height: she lies along the tube), medium; the X-ray cut is a window (a tube CSHOT.rad round the line of sight, from CSHOT.cut m off
-   the ring's centre out to the lens) so the near wall is gone and the ring, its pouted lip and her waist in it are whole. The chamber's own room
-   is too tight for this from inside (the lens was pushed in onto her hip). Without the X-ray: the exit's tube shot */
-const CSHOT = { d: 2.2, a: 35, u: 0.35, lk: -0.45, cut: 0.45, rad: 0.5 };
-function cshotDir() { const c = cardiaRing.position, ax = SPH_AX.car.clone(); if (ax.dot(STO.clone().sub(c)) < 0) ax.negate();   // (ax: into the chamber)
-  const sd = side.clone().addScaledVector(ax, -side.dot(ax)).normalize(), a = CSHOT.a * Math.PI / 180; return { c, ax, n: ax.clone().multiplyScalar(Math.cos(a)).addScaledVector(sd, Math.sin(a)).setY(0).normalize() }; }
-function cshotLens() { const { c, ax, n } = cshotDir(); return [c.clone().addScaledVector(n, CSHOT.d).add(up(CSHOT.u)), c.clone().addScaledVector(ax, -CSHOT.lk).add(up(0.05))]; }
-const cshotCut = () => { const { c, n } = cshotDir(); return { mode: 2, p: c.clone().addScaledVector(n, CSHOT.cut), n, axis: n.clone(), len: 4, rad: CSHOT.rad, open: 1 }; };   // (a window: a tube of radius rad from just short of the ring out to the lens, not a slab: a slab cut the gullet and its cap hid the ring)
+/* option (b) (r18 round 7b, slam, CSHOT_X > 0): "The lip on her waist (from the side)". The exit's own section (the cut through the ring's
+   middle, normal `side`, as "The ring on her waist (section)") seen three-quarter from her torso's side: the lens out in the earth on the
+   cut's side, |CSHOT.a| deg round from square-on toward her head's end of the ring's axis, CSHOT.u over the ring (her chest's height: she
+   lies along the tube), medium (CSHOT.d). The cut draws the sphincters' rims WHOLE (x.whole, 15b uXOff): the ring stands round her waist,
+   pleated, clenching, with the walls sectioned round it; her face and arms up the tube, her legs into the chamber. From the chamber's side
+   (CSHOT.a > 0) the same lens looks at her hips from behind: not used. Tried and dropped: inside the chamber (no room: the lens ended on her hip); a window cut from
+   the chamber's side (it looks at her hips and legs from behind) or from her torso's side (it cuts the tube she is in: flat caps) */
+const CSHOT = { d: 1.5, a: -35, u: 0.35, tw: 0.1 };
+function cshotLens() { const c = cardiaRing.position, ax = SPH_AX.car.clone(); if (ax.dot(STO.clone().sub(c)) < 0) ax.negate();   // (ax: into the chamber)
+  const sd = side.clone().addScaledVector(up(1), -side.y).normalize(), ah = ax.clone().addScaledVector(sd, -ax.dot(sd)).setY(0).normalize(), a = CSHOT.a * Math.PI / 180;
+  const n = sd.clone().multiplyScalar(Math.cos(a)).addScaledVector(ah, Math.sin(a)).normalize();
+  return [c.clone().addScaledVector(n, CSHOT.d).add(up(CSHOT.u)), c.clone().addScaledVector(ax, -CSHOT.tw).add(up(0.02))]; }
 const gutSafe = (p, t) => (inGut(t) ? gutProject(p, t, p) : p);           // a directed lens inside her never ends up in a wall
 /* ---------- the creature's insides as space a camera may occupy: analytic and cheap, no raycasts ----------
    gutClear(p, t): signed clearance in metres, > 0 where the lens is safe, < 0 in a wall, under the ground, or outside the creature once she is in it.
@@ -301,7 +304,7 @@ function storyList(t, P) {
       faceA = sect(hd.clone().addScaledVector(side, 0.7).addScaledVector(away, 0.8).add(up(0.02)), () => hd.clone().lerp(ring, 0.25).add(up(-0.05))),   // three-quarter on her face and arms, the ring in the frame's corner
       faceB = sect(hd.clone().addScaledVector(side, 0.8).addScaledVector(away, 0.75).add(up(0.04)), () => hd.clone().lerp(ring, 0.4).add(up(-0.08))),
       wideB = sect(O(2.0, 1.25, 0.05), () => O(0, 0.86, 0.05));                                                // the slide: ring above, her whole body hanging from it in profile
-    if (CSHOT_X > 0) out.push(["The lip on her waist (from the side)", T_EXIT + 0.15, ...(xr ? [() => cshotLens(), 0, cshotCut] : [tube, 0])]);   // (option (b): the added CSHOT_X s, before the section)
+    if (CSHOT_X > 0) out.push(["The lip on her waist (from the side)", T_EXIT + 0.15, ...(xr ? [() => cshotLens(), 0, () => Object.assign(cut(), { whole: true })] : [tube, 0])]);   // (whole: the ring and its lip drawn uncut round her waist, 15b)   // (option (b): the added CSHOT_X s, before the section)   // (option (b): the added CSHOT_X s, before the section)
     out.push(["The ring on her waist (section)", T_EXIT + 0.15 + CSHOT_X, ...wideA], ["She might get out (her face)", T_HOPE + 0.02, ...faceA],   // (sph18d: the ring's section after the bulbs, in EXIT_PAD)
       ["The second mouth (section, wide)", T_HOPE + 0.85, ...wideA], ["Sliding out (her face)", T_SLIDE + 0.45, ...faceB], ["It lets her go (wide)", T_SLIDE + 1.15, ...wideB]); }
   if (STOWAVE) swShots(t, P, out, xr, face, drop);                        // round 13: the rolling stomach's three shots

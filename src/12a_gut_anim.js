@@ -650,21 +650,22 @@ function stoNodeWrap() {
   return X;
 }
 function stoGoals(tt, g) {
-  const C = stoWall.cage, CR = C.CR, CC = C.CC, nb = stoF.nb, epi = tt >= T_BLACK, slow = epi ? 0.4 : 1, clench = stoClenchAt(tt), breath = Math.sin(tt * 1.15 * slow);
-  const hit = (tsto(T_POUND, 0.1) <= tt && tt < tsto(T_STAB, -0.5)) ? Math.pow(Math.max(0, Math.sin(tt * 13 - 1.2)), 2) * sm(tsto(T_POUND, 0.1), tsto(T_POUND, 0.25), tt) : 0, stabW = bump(T_STAB, 0.15, 1.6, tt), stabK = bump(T_STAB, 0.06, 0.3, tt);
+  const tq = CSHOT_X > 0 && tt > T_EXIT + 0.15 ? tt - CSHOT_X : tt;   // (r18 sph18 7b: its swells on the clock they had before the cardia's added shot: see 10_pose tq; the beats stay on tt)
+  const C = stoWall.cage, CR = C.CR, CC = C.CC, nb = stoF.nb, epi = tt >= T_BLACK, slow = epi ? 0.4 : 1, clench = stoClenchAt(tt), breath = Math.sin(tq * 1.15 * slow);
+  const hit = (tsto(T_POUND, 0.1) <= tt && tt < tsto(T_STAB, -0.5)) ? Math.pow(Math.max(0, Math.sin(tq * 13 - 1.2)), 2) * sm(tsto(T_POUND, 0.1), tsto(T_POUND, 0.25), tt) : 0, stabW = bump(T_STAB, 0.15, 1.6, tt), stabK = bump(T_STAB, 0.06, 0.3, tt);
   const cEnv = stoCrushEnv(tt), tight = 0.15 * sm(tsto(T_CLENCH, 0.5), tsto(T_FLOOD, 0.8), tt) * (1 - 0.5 * sm(T_STILL, T_BLACK, tt)), land = bump(T_SPLASH, 0.08, 0.5, tt), wx = -away.x, wz = -away.z, sc = stomach.scale, cp = cam.position;
   const hx = gutS.body ? gutS.coneX : 0, hy = gutS.body ? gutS.coneY : 0, hz = gutS.body ? gutS.coneZ : 0, eye = stoEye.on;   // toward her from the chamber's centre
   const NW = !STOWAVE && STO_NODEWRAP && gutS.body && tt > tsto(T_CLENCH, 0.2) ? stoNodeWrap() : null;      // the cage's own share of the wrap (through its springs: heavy, never a snap), just short of her
   for (let r = 0, i = 0; r < CR; r++) {
     const lat = 1 - r / (CR - 1), wave = STOWAVE ? 0 : stoPulse(tt, lat) * cEnv, wrN = NW ? 0.6 * stoWrapAt(tt, lat) : 0;
-    const band = 0.07 * clench * Math.pow(0.5 + 0.5 * Math.sin(lat * Math.PI * 2.2 + tt * 1.5), 2);   // slow contraction bands, rounded
+    const band = 0.07 * clench * Math.pow(0.5 + 0.5 * Math.sin(lat * Math.PI * 2.2 + tq * 1.5), 2);   // slow contraction bands, rounded
     for (let c = 0; c < CC; c++, i++) {
       if (r < 2) { g[i] = 1; continue; }
       const bx = nb[i * 3], by = nb[i * 3 + 1], bz = nb[i * 3 + 2], facing = Math.max(0, bx * wx + bz * wz), f3 = facing * facing * facing, fh = Math.max(0, bx * hx + by * hy + bz * hz);
-      let k = 1 + 0.02 * Math.sin(by * 3.5 + tt * 1.3 * slow) + 0.016 * Math.sin(bx * 3 - tt * 1.7 * slow + bz * 2) + 0.022 * breath * Math.sin(lat * 3.1 - tt * 0.6);   // slow, broad swells (no ripple finer than the cage)
+      let k = 1 + 0.02 * Math.sin(by * 3.5 + tq * 1.3 * slow) + 0.016 * Math.sin(bx * 3 - tq * 1.7 * slow + bz * 2) + 0.022 * breath * Math.sin(lat * 3.1 - tq * 0.6);   // slow, broad swells (no ripple finer than the cage)
       k -= 0.07 * hit * f3 * f3;                                                                         // it flinches where she hits it
-      k += 0.08 * stabK * f3 - (0.09 * f3 + 0.04) * stabW * (0.5 + 0.5 * Math.sin(tt * 6.5 + by * 2.2));   // the blade: it recoils, then heaves
-      k -= 0.04 * clench * (0.5 + 0.5 * Math.sin(by * 3 + bx * 2 + tt * 0.9)) + band + tight * sm(0.92, 0.6, lat);   // and it goes on tightening: the chamber shrinks onto her
+      k += 0.08 * stabK * f3 - (0.09 * f3 + 0.04) * stabW * (0.5 + 0.5 * Math.sin(tq * 6.5 + by * 2.2));   // the blade: it recoils, then heaves
+      k -= 0.04 * clench * (0.5 + 0.5 * Math.sin(by * 3 + bx * 2 + tq * 0.9)) + band + tight * sm(0.92, 0.6, lat);   // and it goes on tightening: the chamber shrinks onto her
       k -= wave * (0.09 + 0.16 * fh * fh);                                                               // each crushing wave: all round, hardest on her side
       k += 0.04 * land * sm(0.35, 0.1, lat);                                                             // she lands: the floor gives
       if (STOWAVE) k -= stoWaveCage(tt, bx, by, bz, lat);                                                // (round 13: the churn's grinding folds and the finale's clamp, 12a4)

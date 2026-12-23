@@ -1040,6 +1040,10 @@ function swallowPose(P, t) {
     return;
   }
   // the stomach: the drop, the pool, hands and knees, the crawl to the wall, the pounding, the machete, the clench, the dark
+  /* r18 sph18 7b: the chamber's sways (raw sines and noise of t) on the clock they had before the cardia's added shot (CSHOT_X, slam): run
+     CSHOT_X s behind after the cut into it, so every swing lands on the stomach beat it was validated on (on the scene clock her hand went
+     through the wall at 69.45 and tentacle C through her at 69.9). The beats themselves (tsto, T_*) stay on t. 0 under new/classic */
+  const tq = CSHOT_X > 0 && t > T_EXIT + 0.15 ? t - CSHOT_X : t;
   const top = gulletCurve.getPointAt(1), dTop = gulletCurve.getTangentAt(0.98).negate();
   const shrink = 1 - 0.2 * clench;
   const landP = STO.clone().addScaledVector(away, 0.18).setY(POOL_Y0 + 0.42), wallP = STO.clone().addScaledVector(away, -0.72 * shrink).addScaledVector(side, 0.05).setY(POOL_Y0 + 0.56);
@@ -1047,16 +1051,16 @@ function swallowPose(P, t) {
   P.hip.copy(top).lerp(landP, fall); P.hip.y = lerp(top.y, landP.y, fall * fall); P.hip.lerp(wallP, crawl);
   const Qf = {}; orientAlong(Qf, dTop, true);
   const kneelYaw = awayYaw + Math.PI;
-  P.pitch = lerp(Qf.pitch, 0.85, sm(0.2, 1, fall)); P.yaw = Qf.yaw + Math.atan2(Math.sin(kneelYaw - Qf.yaw), Math.cos(kneelYaw - Qf.yaw)) * fall; P.roll = 0.3 * Math.sin(t * 6) * (1 - land);
+  P.pitch = lerp(Qf.pitch, 0.85, sm(0.2, 1, fall)); P.yaw = Qf.yaw + Math.atan2(Math.sin(kneelYaw - Qf.yaw), Math.cos(kneelYaw - Qf.yaw)) * fall; P.roll = 0.3 * Math.sin(tq * 6) * (1 - land);
   P.pitch = lerp(P.pitch, 0.25, crawl); P.pitch = lerp(P.pitch, 0.1, pound);
   P.tailBase = lerp(0.35, 1.6, fall);
   P.lHip = lerp(-0.1, -1.45, fall); P.rHip = lerp(-0.1, -1.35, fall); P.lKnee = lerp(0.2, 2.0, fall); P.rKnee = lerp(0.2, 2.05, fall);
   P.lHip = lerp(P.lHip, -1.6, crawl); P.rHip = lerp(P.rHip, -1.55, crawl); P.lKnee = lerp(P.lKnee, 2.25, crawl); P.rKnee = lerp(P.rKnee, 2.2, crawl);
-  const cr = t * 9, crawlAmt = crawl * (1 - sm(tsto(T_POUND, -0.1), T_POUND, t));
+  const cr = tq * 9, crawlAmt = crawl * (1 - sm(tsto(T_POUND, -0.1), T_POUND, t));
   P.lHip += 0.35 * Math.sin(cr) * crawlAmt; P.rHip -= 0.35 * Math.sin(cr) * crawlAmt;
   P.lSh = [lerp(-2.9, -1.55, fall) + 0.5 * Math.sin(cr) * crawlAmt, lerp(0.5, 0.35, fall)]; P.rSh = [lerp(-2.9, -1.55, fall) - 0.5 * Math.sin(cr) * crawlAmt, lerp(-0.5, -0.35, fall)]; P.lEl = P.rEl = lerp(-0.2, -0.25, fall);
-  const cough = land * (1 - crawl) * Math.max(0, Math.sin(t * 9)); P.spine = 0.25 * cough + 0.1 * land; P.headX = lerp(-0.6, 0.45, fall) - 0.5 * cough + 0.3 * Math.sin(t * 2.5) * land * (1 - crawl);
-  P.headX = lerp(P.headX, -0.35, crawl); P.headY = 0.4 * Math.sin(t * 1.6) * land * (1 - crawl);
+  const cough = land * (1 - crawl) * Math.max(0, Math.sin(tq * 9)); P.spine = 0.25 * cough + 0.1 * land; P.headX = lerp(-0.6, 0.45, fall) - 0.5 * cough + 0.3 * Math.sin(tq * 2.5) * land * (1 - crawl);
+  P.headX = lerp(P.headX, -0.35, crawl); P.headY = 0.4 * Math.sin(tq * 1.6) * land * (1 - crawl);
   P.mouth = lerp(1, 0.7 + 0.3 * cough, land); P.squint = 0.6 * cough;
   if (t < T_SPLASH && escapeAt === null) {                                  // round 5: the drop, straight down out of the ring into the landing
     // from exactly how the ring let her go (fallStart: the pose at T_FALL, on her belly after the corkscrew, legs hanging) her hips fall
@@ -1068,7 +1072,7 @@ function swallowPose(P, t) {
     P.hip.set(lerp(F.hip.x, landP.x, hs), lerp(F.hip.y, landP.y, fall * fall), lerp(F.hip.z, landP.z, hs));
     const dir = _fdv.copy(cardiaRing.position).addScaledVector(SPH_AX.car, CAR_PIV).sub(P.hip).normalize().lerp(_fdv2.set(0, 1, 0), sm(0.45 * CAR_BODY, CAR_BODY, F.hip.y - P.hip.y)).normalize();
     _fdq.setFromUnitVectors(F.d0, dir).multiply(F.q);                       // (her whole turn, corkscrew in, pivoted the least way onto the slide's line)
-    _fdq1.setFromEuler(_fde.set(0.85, kneelYaw, 0.3 * Math.sin(T_SPLASH * 6), "YXZ")); _fdq.slerp(_fdq1, ot);
+    _fdq1.setFromEuler(_fde.set(0.85, kneelYaw, 0.3 * Math.sin((T_SPLASH - CSHOT_X) * 6), "YXZ")); _fdq.slerp(_fdq1, ot);
     const tw = F.twist * (1 - sm(0, 1, u)); _fdq.multiply(_fdq2.setFromAxisAngle(_fdv2.set(0, 1, 0), -tw)); _fde.setFromQuaternion(_fdq, "YXZ");   // (the corkscrew unwinds out of the pelvis into her whole turn: the same numbers either side of T_FALL)
     const yw = P.yaw; P.pitch = _fde.x; P.yaw = yw + wrapA(_fde.y - yw); P.roll = _fde.z; P.twist = tw;
     for (const k of FALL_K) P[k] = lerp(F[k], P[k], /^[lr](Hip|Knee)$/.test(k) ? sm(0.5, 1, u) : fall);   // (the legs hang until she is clear of the neck, then fold into the landing)
@@ -1076,7 +1080,7 @@ function swallowPose(P, t) {
     P.lSh = [lerp(F.lSh[0], P.lSh[0], fall), lerp(F.lSh[1], P.lSh[1], fall)]; P.rSh = [lerp(F.rSh[0], P.rSh[0], fall), lerp(F.rSh[1], P.rSh[1], fall)];
   }
   if (pound > 0) {                                                         // both fists on the wall, over and over, until there is nothing left in her arms
-    const u = Math.pow((Math.sin(t * 13) + 1) / 2, 3);                     // fast down, slow up
+    const u = Math.pow((Math.sin(tq * 13) + 1) / 2, 3);                     // fast down, slow up
     P.lSh = [lerp(P.lSh[0], -2.7 + 1.3 * u, pound), lerp(P.lSh[1], 0.3, pound)]; P.rSh = [lerp(P.rSh[0], -2.7 + 1.3 * u, pound), lerp(P.rSh[1], -0.3, pound)];
     P.lEl = lerp(P.lEl, -0.6 - 0.5 * u, pound); P.rEl = lerp(P.rEl, -0.6 - 0.5 * u, pound);
     P.spine = lerp(P.spine, 0.1 + 0.2 * u, pound); P.headX = lerp(P.headX, -0.4 + 0.5 * u, pound); P.mouth = lerp(P.mouth, 1, pound); P.squint = lerp(P.squint, 0.5 * u, pound);
@@ -1099,29 +1103,29 @@ function swallowPose(P, t) {
   // the quiet before the clench (STO_X): still hanging on the handle, she takes in where she is: up at the dome, round the walls, down at
   // the bones in the acid; breathing hard, nothing moving yet
   const tk = sm(tsto(T_STAB, 0.8), tsto(T_STAB, 1.1), t) * (1 - sm(tsto(T_CLENCH, -0.35), tsto(T_CLENCH, -0.05), t));
-  if (tk > 0) { const ph = clamp((t - tsto(T_STAB, 0.8)) / Math.max(0.5, T_CLENCH - tsto(T_STAB, 1.1)), 0, 1), br = Math.sin(t * 2.8);
-    P.headX = lerp(P.headX, lerp(-0.6, 0.5, sm(0.3, 0.75, ph)) + 0.03 * br, tk); P.headY = lerp(P.headY, lerp(-0.6, 0.8, sm(0.05, 0.6, ph)) + 0.08 * afbm(t * 1.4, 109), tk);
+  if (tk > 0) { const ph = clamp((t - tsto(T_STAB, 0.8)) / Math.max(0.5, T_CLENCH - tsto(T_STAB, 1.1)), 0, 1), br = Math.sin(tq * 2.8);
+    P.headX = lerp(P.headX, lerp(-0.6, 0.5, sm(0.3, 0.75, ph)) + 0.03 * br, tk); P.headY = lerp(P.headY, lerp(-0.6, 0.8, sm(0.05, 0.6, ph)) + 0.08 * afbm(tq * 1.4, 109), tk);
     P.spine = lerp(P.spine, 0.12 + 0.05 * br, tk); P.mouth = lerp(P.mouth, 0.45 + 0.15 * br, tk); P.squint = lerp(P.squint, 0.15, tk); P.twist = lerp(P.twist, 0.25 * Math.sin(Math.PI * ph), tk); }
   if (clench > 0) {                                                        // the walls come in and she goes quiet; then the acid comes up and she climbs for air
     P.hip.y = lerp(P.hip.y, POOL_Y0 + 0.36, clench); P.hip.y = lerp(P.hip.y, POOL_Y0 + 0.25, still);
     P.pitch = lerp(P.pitch, 0.5, clench); P.pitch = lerp(P.pitch, 0.75, still); P.twist = 0;
-    P.lSh = [lerp(P.lSh[0], -1.5 + 0.2 * Math.sin(t * 3), clench), lerp(P.lSh[1], 0.35, clench)]; P.rSh = [lerp(P.rSh[0], -1.5 + 0.2 * Math.sin(t * 3 + 1), clench), lerp(P.rSh[1], -0.35, clench)]; P.lEl = lerp(P.lEl, -0.35, clench); P.rEl = lerp(P.rEl, -0.35, clench);
+    P.lSh = [lerp(P.lSh[0], -1.5 + 0.2 * Math.sin(tq * 3), clench), lerp(P.lSh[1], 0.35, clench)]; P.rSh = [lerp(P.rSh[0], -1.5 + 0.2 * Math.sin(tq * 3 + 1), clench), lerp(P.rSh[1], -0.35, clench)]; P.lEl = lerp(P.lEl, -0.35, clench); P.rEl = lerp(P.rEl, -0.35, clench);
     P.lSh = [lerp(P.lSh[0], -0.9, still), lerp(P.lSh[1], 0.25, still)]; P.rSh = [lerp(P.rSh[0], -0.9, still), lerp(P.rSh[1], -0.25, still)]; P.lEl = lerp(P.lEl, -0.1, still); P.rEl = lerp(P.rEl, -0.1, still);
-    const br = Math.sin(t * 2.2) * (1 - 0.5 * still);
+    const br = Math.sin(tq * 2.2) * (1 - 0.5 * still);
     P.spine = lerp(P.spine, 0.2 + 0.05 * br, clench); P.headX = lerp(P.headX, 0.35 + 0.04 * br, clench); P.headX = lerp(P.headX, 0.85, still); P.headY = lerp(P.headY, 0, clench);
     P.mouth = lerp(P.mouth, 0.35 + 0.15 * Math.max(0, br), clench); P.mouth = lerp(P.mouth, 0.08, still); P.squint = lerp(P.squint, 0.45, clench); P.squint = lerp(P.squint, 1.0, still);
     P.fear = 1 - 0.6 * still; P.flail = 1 - 0.8 * still; P.ear = lerp(-1, -0.6, still);
     if (flood > 0) {                                                       // up on her knees, back against the wall, chin up out of it, hands clawing up the wall; then it takes her face and she is still
-      const fl = flood * (1 - under), climb = Math.sin(t * 7);
+      const fl = flood * (1 - under), climb = Math.sin(tq * 7);
       P.hip.y = lerp(P.hip.y, POOL_Y0 + 0.62, fl); P.pitch = lerp(P.pitch, 0.05, fl); P.spine = lerp(P.spine, -0.25, fl);
-      P.headX = lerp(P.headX, -0.75 - 0.1 * Math.max(0, climb), fl); P.headY = lerp(P.headY, 0.2 * Math.sin(t * 3), fl); P.mouth = lerp(P.mouth, 0.7 + 0.3 * Math.abs(Math.sin(t * 6)), fl); P.squint = lerp(P.squint, 0.2, fl);
+      P.headX = lerp(P.headX, -0.75 - 0.1 * Math.max(0, climb), fl); P.headY = lerp(P.headY, 0.2 * Math.sin(tq * 3), fl); P.mouth = lerp(P.mouth, 0.7 + 0.3 * Math.abs(Math.sin(tq * 6)), fl); P.squint = lerp(P.squint, 0.2, fl);
       P.lSh = [lerp(P.lSh[0], -2.7 + 0.35 * climb, fl), lerp(P.lSh[1], 0.25, fl)]; P.rSh = [lerp(P.rSh[0], -2.7 - 0.35 * climb, fl), lerp(P.rSh[1], -0.25, fl)]; P.lEl = lerp(P.lEl, -0.6, fl); P.rEl = lerp(P.rEl, -0.6, fl);
       P.lKnee = lerp(P.lKnee, 2.2, fl); P.rKnee = lerp(P.rKnee, 2.2, fl); P.lHip = lerp(P.lHip, -1.5, fl); P.rHip = lerp(P.rHip, -1.5, fl);
       P.fear = lerp(P.fear, 1, fl); P.flail = lerp(P.flail, 1, fl); P.ear = lerp(P.ear, -1, fl); P.clawL = P.clawR = fl;   // (claws hooked into the wall)
       const gone = sm(tsto(T_STILL, -0.2), tsto(T_STILL, 0.8), t);                     // under: everything lets go, slowly, and she settles to the floor
       P.hip.y = lerp(P.hip.y, POOL_Y0 + 0.22, gone); P.pitch = lerp(P.pitch, 0.9, gone); P.headX = lerp(P.headX, 0.7, gone); P.mouth = lerp(P.mouth, 0.1, gone); P.squint = lerp(P.squint, 1, gone);
       P.lSh = [lerp(P.lSh[0], -0.6, gone), lerp(P.lSh[1], 0.3, gone)]; P.rSh = [lerp(P.rSh[0], -0.6, gone), lerp(P.rSh[1], -0.3, gone)]; P.lEl = lerp(P.lEl, -0.1, gone); P.rEl = lerp(P.rEl, -0.1, gone);
-      P.flail = lerp(P.flail, 0.1, gone); P.fear = lerp(P.fear, 0.3, gone); P.spine = lerp(P.spine, 0.2, gone); P.roll = 0.25 * gone * Math.sin(t * 0.8);
+      P.flail = lerp(P.flail, 0.1, gone); P.fear = lerp(P.fear, 0.3, gone); P.spine = lerp(P.spine, 0.2, gone); P.roll = 0.25 * gone * Math.sin(tq * 0.8);
     }
   }
 }

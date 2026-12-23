@@ -215,3 +215,49 @@ The pale vertical band at 49.92-50.0, upper left of the ring, is in v40.13 too (
   That needs the purse-string's gullet half to pout as well (today only the chamber half does). It is a design call for the parent.
 - 30 fps clip of the kept settings, for reference only: `docs/img/r18/cardia/optB_added_shot_30fps.mp4` (50.6-53.4, toggle on, 1.75 s).
 - Toggles off: pixel-identical to the build with these fixes (still_ab, 9 times, 0.000%).
+
+
+## Round 7b, applied: both options ON under slam (the user chose both)
+
+- **(a)** The bulbs lens is tilted to **45 deg** off the ring's axis (`CLENS_DEF`, 14_camera). The parent asked for 35-45. 55 already
+  reads; 45 is the gentlest within the range. Timing and length are unchanged. localStorage "snaptrap-cardialens" = degrees, or "off".
+- **(b)** The added shot is **1.75 s** (`CSHOT_X`, 01_core). localStorage "snaptrap-cardiashot" = 1.5-2, or "off".
+  - The film is 1.75 s longer from T_EXIT on. Every later shot keeps its length.
+  - The QA-lock test (`cutLocked`) already takes the whole EXIT_X back out, so the locks follow.
+  - **Lens:** the exit's own section (the cut through the ring's middle) seen three-quarter from her **torso's** side. It is out in the
+    earth, 1.5 m off, 35 deg round from square-on toward her head's end of the axis, 0.35 m above the ring (her chest's height), framed
+    0.1 m up the tube.
+  - The cut draws the sphincters' rims **whole** (`x.whole` -> `bulbMat.userData.xrOff`, a new per-material uniform `uXOff` in 15b's
+    X-ray patch; 0 everywhere else, so every other shot is unchanged). The ring stands round her waist, pleated and clenching (3 clenches
+    in the shot), with the walls sectioned round it, her face and arms up the tube and her legs into the chamber.
+  - Not centred on her rear; side-on; medium.
+  - The earlier tries (chamber-side window, torso-side window) are in `optB_lens_tries.png`.
+- **The film's clock after the added shot.** The chamber's beats (T_*, tsto) moved 1.75 s with the shot, but several sways read the raw
+  scene clock: the struggle noise on her whole body (10a lifeLayer), the stomach branch's sines (10_pose), the coat, hair and tail sways
+  (11 applyPoseCore) and the stomach wall's swells (12a stoGoals). Each swing landed on a different beat than the one validated before,
+  and clip_check caught it: her thumb 35.7 mm through the stomach wall at 69.45, and in ps1 tentacle C 52 mm through her at 69.9.
+  - Fix: those sways run CSHOT_X s behind after the cut into the added shot (`tq`/`tw`, a jump hidden by that cut).
+  - So under slam, everything after the shot is pose-for-pose the film from before the shot was added (checked: every pose field equal
+    at 63/66/69.45 against 61.25/64.25/67.7 with the shot off). 69.45 is back to its +13.6 mm.
+  - new/classic: CSHOT_X = 0, so nothing changes.
+
+### Gates (applied build)
+- clip_check detailed: no failing steps (the old 55.2 false positive is gone too). Worst: gullet 8.1 mm, stomach 0.0 mm at 53.05;
+  tentacles 1.3 mm vs her body, 1.9 mm vs the wall.
+- clip_check ps1: no failing steps. Tentacles 1.5 mm vs her body, 9.0 mm vs the wall.
+- seek_test detailed and ps1: OK. Shader probe, both models: clean.
+- still_ab against v40.13, at 20, 24.3, 30, 46.8, 48, 49.8, 50.6, 51.2, 53.9, 60, 66 and 72 s: "new" 0.000%, classic 0.000%.
+- Clip: `cardia_applied_47-56.75_30fps.mp4` and `cardia_applied_47-56.75_sheet.png` (30 fps, 47 to 55 + CSHOT_X).
+
+### Self-review (watched at 30 fps)
+- **(a) at 45 deg.** The ring's lip reads as a rim round her legs, not a flat disc. But at this tilt her boots come down at the lens by
+  50.5-50.9 (from below, the soles fill the bottom of frame). The bulbs shot is a locked low lens, and the tilt makes her legs the
+  subject for about 0.4 s. This is the concern from round 7b. 55 deg (the least tilt that read in 7b's stills) is one key away:
+  localStorage "snaptrap-cardialens" = 55, or CLENS_DEF.
+- **(b) "The lip on her waist (from the side)", 51.25-53.0.**
+  - Side-on, three-quarter, at about her chest's height, medium. The frame is centred on her head and torso.
+  - The dark ring stands round her waist, clenching three times. Her face (fear) and arms are up the tube; her legs show small,
+    lower right, into the chamber.
+  - It holds steady, with no pops, and cuts cleanly into the section at 53.0.
+  - Weak point: the pleats are dark on dark, so the clench reads as a pulse of the collar rather than as folds.
+- Nothing after the shot moves differently from the film before the shot was added (see "the film's clock" above).
