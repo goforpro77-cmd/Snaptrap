@@ -199,7 +199,8 @@ function buildStrands() {
      squiggles and floating dots all over the chamber (57-87 s). A third of the whole ones are kept, thicker, and never snap or creep (each
      hangs in a sag from wall to wall; not the one 4.75 m rope, whose sag ran a straight red line down through her, 71-73 s); the rest, and every always-broken one, are not drawn (still simulated: the groups' state is as it was) */
   if (FIX18) { const cnt = {}; strands.forEach((s) => { if (s.set !== "sto" && s.set !== "sto80") return; const j = s.always ? 1 : (cnt[s.set] = (cnt[s.set] || 0) + 1) - 1;
-    if (!s.always && j % 3 === 0) s.f18keep = true; else s.f18hide = true; }); }   // (the long one is let go, and the kept thickened, in rpBuild, once L0 is known)
+    if (!s.always && j % 3 === 0) s.f18keep = true; else s.f18hide = true; }); }
+  if (FIX18) strands.forEach((s) => { if (s.rope && !s.always && s.set.startsWith("cardia")) s.f18cut = true; });   // (and no beads off them: the specks round her at the cardia)   // (the long one is let go, and the kept thickened, in rpBuild, once L0 is known)
   strands.sort((a, b) => (a.soft - b.soft) || (a.i - b.i)); strands.forEach((s, i) => (s.i = i));   // (one draw group per material)
   // geometry: a ring of STR_S verts per node; segment k joins ring k to ring k + 1 (a broken segment has both its rings at radius 0)
   let nv = 0; for (const s of strands) { s.v0 = nv; nv += s.n * STR_S; }
@@ -617,6 +618,7 @@ function writeStrand(s) {
     const o = k * 3, a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3;
     let rad = s.vis ? R[k] * (thin ? strLensK(p[o] - cp.x, p[o + 1] - cp.y, p[o + 2] - cp.z) : 1) : 0;
     if (s.stoCap && rad > s.stoCap) rad = s.stoCap;
+    if (s.f18cut && s.kb >= 0) rad *= 1 - sm(0.05, 0.45, strandNow - s.st[1] / RP_HZ);   // (fix18: a cardia rope she snaps melts back into the lip over 0.4 s: its halves stood out of the wall round her as pale sticks, 52-55.5)
     if (FIX18 && MAW_LO && s.i === 127 && s.set === "gut80") rad *= 1 - sm(39.55, 39.85, strandNow) * (1 - sm(41.93, 42.23, strandNow));   // (fix18: the choke shots (39.7-42.08): this web hangs across the lens beside her face as a pale bar; faded out over 0.3 s about each cut)   // (round 17, bold stomach: slack ropes thickened at constant volume into fat flesh-red pillars round her, a forest of spikes: kept threads)
     _rr.t.set(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]); if (_rr.t.lengthSq() < 1e-12) _rr.t.set(0, 1, 0); _rr.t.normalize();
     if (sm3 && k > 0) { _rr.n.applyQuaternion(_sRq.setFromUnitVectors(_sTp, _rr.t)).addScaledVector(_rr.t, -_rr.n.dot(_rr.t)); if (_rr.n.lengthSq() < 1e-8) _rr.n.crossVectors(_rr.t, Math.abs(_rr.t.y) > 0.9 ? _sX : _sUp); _rr.n.normalize(); }
@@ -659,7 +661,7 @@ function updateStrands(t) {
         else { _sp.copy(_sa).add(_sb).multiplyScalar(0.5); _strSph.center.copy(_sp); _strSph.radius = 0.5 * _sa.distanceTo(_sb) + 0.45; if (!_strFr.intersectsSphere(_strSph)) vis = false;
           s.lod = _sp.distanceTo(cp) > 2.2 ? 1 : 0; } }
       if (!vis) { if (s.vis || seek) { s.vis = false; writeStrand(s); } continue; }
-      s.vis = true; rpDraw(G, s, ff, t); writeStrand(s); if (!s.f18keep) rpBeads(s, t, ff, beads);
+      s.vis = true; rpDraw(G, s, ff, t); writeStrand(s); if (!s.f18keep && !s.f18cut) rpBeads(s, t, ff, beads);
     }
   }
   strandMesh.geometry.attributes.position.needsUpdate = true; strandMesh.geometry.attributes.normal.needsUpdate = true;
