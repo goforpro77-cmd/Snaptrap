@@ -15,7 +15,7 @@
         if (k > 8) { const pw = r - sp.wallGap(x, y, z); if (pw > 0.02 && (!worst.w || pw > worst.w[3])) worst.w = [x, y, z, pw]; }
         const dl = Math.hypot(x - cp.x, y - cp.y, z - cp.z) - r; if (dl < 0.12 && (!worst.l || -dl > worst.l[3])) worst.l = [x, y, z, 0.12 - dl];
         for (let q = 0; q < TS.length; q += 6) { const pq = r + TS[q + 3] - Math.hypot(x - TS[q], y - TS[q + 1], z - TS[q + 2]), kk = 't' + TK[TS[q + 5]]; if (pq > 0.006 && (!worst[kk] || pq > worst[kk][3])) worst[kk] = [x, y, z, pq]; }
-        for (let j = i + 1; j < R.length; j++) { const Rj = R[j]; if (!Rj || !H[j] || !H[j].w.visible) continue; for (let q = 0; q < Rj.r.length; q++) { const oq = q * 3, pq = r + Rj.r[q] - Math.hypot(x - Rj.c[oq], y - Rj.c[oq + 1], z - Rj.c[oq + 2]); if (pq > 0.006 && (!worst['s' + j] || pq > worst['s' + j][3])) worst['s' + j] = [x, y, z, pq]; } } }
+        for (let j = i + 1; j < R.length; j++) { const Rj = R[j]; if (!Rj || !H[j] || !H[j].w.visible) continue; if (k >= 3) for (let q = 3; q < Rj.r.length; q++) { const oq = q * 3, pq = r + Rj.r[q] - Math.hypot(x - Rj.c[oq], y - Rj.c[oq + 1], z - Rj.c[oq + 2]); if (pq > 0.006 && (!worst['s' + j] || pq > worst['s' + j][3])) worst['s' + j] = [x, y, z, pq]; } } }
       for (const kk in worst) { const w = worst[kk]; const type = kk === 'h' ? 'stalk-her' : kk === 'w' ? 'stalk-wall' : kk === 'l' ? 'stalk-lens' : kk[0] === 't' ? 'stalk-tentacle' : 'stalk-stalk'; add(type, 'S' + (i + 1), kk.length > 1 ? kk : '', t, w[0], w[1], w[2], w[3]); } }
     // heads and streams: vertices inside her
     for (let i = 0; i < H.length; i++) { const h = H[i]; if (!h || !h.w.visible) continue;
