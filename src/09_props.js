@@ -82,7 +82,7 @@ const whipVine = ropeTube(48, tentMat);
 const furrows = [];
 { const mat = lam(0x3a3020);
   for (let i = 0; i < 9; i++) { const u = (i + 0.5) / 9; const p = F.clone().lerp(D, u); for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.012, 0.32), mat); m.position.copy(p).addScaledVector(side, s * 0.19 + 0.04 * Math.sin(i * 3)).setY(0.012); m.rotation.y = awayYaw + 0.15 * Math.sin(i * 2 + s); m.visible = false; scene.add(m); furrows.push({ m, at: lerp(T_PRONE, T_EDGE, u) }); } }
-  for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.03, 0.18), lam(0x5a2a2e)); m.position.copy(PIT).addScaledVector(away, RIM + 0.02).addScaledVector(side, -0.3 + i * 0.085).setY(0.1); m.rotation.y = awayYaw; m.rotation.x = -0.6; m.visible = false; scene.add(m); furrows.push({ m, at: T_LUNGE + 0.1 + i * 0.02, lip: true }); } }
+  for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.03, 0.18), lam(0x5a2a2e)); m.position.copy(PIT).addScaledVector(away, RIM + 0.02).addScaledVector(side, -0.3 + i * 0.085).setY(0.1); m.rotation.y = awayYaw; m.rotation.x = -0.6; m.visible = false; scene.add(m); furrows.push({ m, at: FIX18 ? Infinity : T_LUNGE + 0.1 + i * 0.02, lip: true }); } }   // (fix18: the lip scrape slats stood off the lip as loose pink boxes in the 18 s close-up; never shown)
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new V(1, 1, 1), _up = new V(0, 1, 0);
 function placeThorns(v, curve, shown) {
   v.thorns.visible = shown; if (!shown) return;

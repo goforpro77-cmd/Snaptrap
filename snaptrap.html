@@ -435,6 +435,7 @@ const STO_PACE = (() => { try { return localStorage.getItem("snaptrap-stopace") 
 /* round 18 ("acid18"): the sprayers (12dz_sprayers.js, 10c_spray_pose.js): the stomach's tentacles drool and spit acid, mouthed spewers gush it onto
    her, nozzles in the wall squirt it, and it coats her. localStorage `snaptrap-sprayers` = "on" (default) | "off" (v40.2 exactly); page button
    "Sprayers", a reload. On, the stomach gains a beat: SPRAY_X scene seconds inserted at C_SPRAY (the quiet after the bones, before the clench) */
+const FIX18 = (() => { try { return localStorage.getItem("snaptrap-fix18") !== "off"; } catch (e) { return true; } })();   // (round 18, fix18: review v40.35 bug fixes; "off" = v40.35 as was)
 const SPRAY_ON = (() => { try { return localStorage.getItem("snaptrap-sprayers") !== "off"; } catch (e) { return true; } })();
 /* round 18c ("acid18"): the spewers' heads (12dy_spewheads.js, 12dz): localStorage `snaptrap-spewhead` = "mix" (default: everters, each its own timing,
    and one sphincter hung over her) | "everter" | "sphincter" | "split" | "lamprey" | "classic" (v40.13 exactly); page button "Spewers", a reload */
@@ -2287,9 +2288,13 @@ const mists = [];
   for (let i = 0; i < (LOOK.ps1 ? 9 : 15); i++) {
     const a = r() * Math.PI * 2, rad = 2.6 + r() * 6.5, sz = 3.5 + r() * 4;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz), mistMat);
-    m.rotation.set(-Math.PI / 2, 0, r() * 6.3); m.position.set(PIT.x + Math.cos(a) * rad, 0.18 + r() * 0.35, PIT.z + Math.sin(a) * rad);
+    m.rotation.set(-Math.PI / 2, 0, r() * 6.3); { const ry = r(); m.position.set(PIT.x + Math.cos(a) * rad, FIX18 ? 0.035 + ry * 0.06 : 0.18 + ry * 0.35, PIT.z + Math.sin(a) * rad); }
     m.userData = { x: m.position.x, z: m.position.z, ph: r() * 6.3, sp: 0.1 + r() * 0.12 };
     noOutline.add(m); mists.push(m);
+    /* fix18: the sheets hung at 0.18-0.53 m, through her waist as she lay or crawled, and a sheet seen edge-on drew as a flat translucent slab.
+       They now hug the ground, and each fades out as the lens comes level with it (own copy of mistMat, which 16_sky still drives). */
+    if (FIX18) { m.material = mistMat.clone(); m.onBeforeRender = (rr, sc, cam) => { const e = cam.matrixWorld.elements, dy = Math.abs(e[13] - m.position.y), dh = Math.hypot(e[12] - m.position.x, e[14] - m.position.z);
+      m.material.color.copy(mistMat.color); m.material.opacity = mistMat.opacity * sm(0.06, 0.25, dy / Math.max(dh, 0.5)); }; }
   }
 }
 const FF_N = 60, ffPos = new Float32Array(FF_N * 3), ffGeo = new THREE.BufferGeometry(); ffGeo.setAttribute("position", new THREE.BufferAttribute(ffPos, 3));
@@ -7030,7 +7035,7 @@ const whipVine = ropeTube(48, tentMat);
 const furrows = [];
 { const mat = lam(0x3a3020);
   for (let i = 0; i < 9; i++) { const u = (i + 0.5) / 9; const p = F.clone().lerp(D, u); for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.012, 0.32), mat); m.position.copy(p).addScaledVector(side, s * 0.19 + 0.04 * Math.sin(i * 3)).setY(0.012); m.rotation.y = awayYaw + 0.15 * Math.sin(i * 2 + s); m.visible = false; scene.add(m); furrows.push({ m, at: lerp(T_PRONE, T_EDGE, u) }); } }
-  for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.03, 0.18), lam(0x5a2a2e)); m.position.copy(PIT).addScaledVector(away, RIM + 0.02).addScaledVector(side, -0.3 + i * 0.085).setY(0.1); m.rotation.y = awayYaw; m.rotation.x = -0.6; m.visible = false; scene.add(m); furrows.push({ m, at: T_LUNGE + 0.1 + i * 0.02, lip: true }); } }
+  for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.03, 0.18), lam(0x5a2a2e)); m.position.copy(PIT).addScaledVector(away, RIM + 0.02).addScaledVector(side, -0.3 + i * 0.085).setY(0.1); m.rotation.y = awayYaw; m.rotation.x = -0.6; m.visible = false; scene.add(m); furrows.push({ m, at: FIX18 ? Infinity : T_LUNGE + 0.1 + i * 0.02, lip: true }); } }   // (fix18: the lip scrape slats stood off the lip as loose pink boxes in the 18 s close-up; never shown)
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new V(1, 1, 1), _up = new V(0, 1, 0);
 function placeThorns(v, curve, shown) {
   v.thorns.visible = shown; if (!shown) return;
@@ -20298,7 +20303,7 @@ const post = new THREE.ShaderMaterial({
         float gs = vhsMo > 0.5 ? floor(time * 24.0) : 0.0, gr = ign(gl_FragCoord.xy + gs * 17.0) - 0.5;
         col += gr * (0.03 + 0.035 * (1.0 - lv));
         col *= 0.94 + 0.06 * step(0.5, fract(gl_FragCoord.y * 0.5));
-        float drop = tearU * step(1.0 - 0.035 * tearU, ign(floor(gl_FragCoord.xy / vec2(38.0, 1.0)) + gs * 3.0));   // dropouts: short white streaks
+        float drop = ${FIX18 ? "0.0 * " : ""}tearU * step(1.0 - 0.035 * tearU, ign(floor(gl_FragCoord.xy / vec2(38.0, 1.0)) + gs * 3.0));   // dropouts: short white streaks (fix18: none; at the slam they dashed the whole frame)
         col = mix(col, vec3(0.8 + gr), drop * 0.7);
         col *= 1.0 - 0.3 * tearU * smoothstep(0.06, 0.0, abs(vUv.y - tearY));                                      // the torn band goes dark
         float band = trackU * exp(-pow((vUv.y - trackY) / 0.006, 2.0));
