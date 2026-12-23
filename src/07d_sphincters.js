@@ -286,6 +286,7 @@ const PS_NA = LOOK.ps1 ? 72 : 160, PS_NR = LOOK.ps1 ? 19 : 31, PS_PLEAT = 14, PS
    run from the wall in onto her. d: how far the crest stands past the mouth (m), on its envelope and hit more on each clench; u0: the
    share of the profile that lies on her; sp: the crest's fullness; ng / ga: its gathers and their depth (share of d); ov: how far the
    crest rolls back out over the rim; ext: her band reaches this far under the lip (m); sag: the stomach neck's sag lip meanwhile (12a) */
+const PS_TF = { k: 2.2, p: 0.6 };   // (batch 2: the throat lip's folds on a slam, 07d psUpdate gk)
 const PS_PO = { d: 0.08, hit: 0.3, u0: 0.3, hp: 1.15, sp: 0.75, ng: 9, ga: 0.22, ov: 0.22, ext: 0.2, sag: 0.25 };
 function psPout(t, k = "car") { if (!SPH_SLAM) return 0; const e = k === "thr" ? chewEnv("thr", t) : spsEnv("car", t); return e > 0 ? PS_PO.d * e * (1 + PS_PO.hit * spsHit(k, t)) : 0; }   // (batch 1: the throat's too, on the ring's own hold: its lip rolled up onto her, toward the funnel)
 const psSmax = (a, b) => 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + PS_SOFT * PS_SOFT));
@@ -296,6 +297,7 @@ function psMesh(S, C) {
   for (let a = 0; a < NB; a++) for (let k = 0; k < NR - 1; k++) { const q = a * NR + k, r = q + NR; idx.push(q, r, q + 1, q + 1, r, r + 1); }
   geo.setIndex(idx); geo.boundingSphere = new THREE.Sphere(new V(), 0.95);
   const mesh = new THREE.Mesh(geo, bulbMat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.position.copy(C.mesh.position); mesh.quaternion.copy(C.mesh.quaternion); scene.add(mesh);
+  if (S === SPHW.thr && typeof xrCapAdd === "function") xrCapAdd(mesh);   // (batch 2, slam: its section cap, 15b)
   C.ps = { mesh, map: Array.from({ length: NB + 1 }, (_, a) => S.cols(a / NB * 2 * Math.PI)), band: new Float32Array(PS_BY * PS_BA), by: new Float32Array(PS_BY), has: false, rows: Array.from({ length: PS_BY }, () => ({ H: null })), gap: new Float32Array(PS_BA + 1), grip: new Float32Array(PS_BA + 1),
     R: new Float32Array(NR), Y: new Float32Array(NR), W: new Float32Array(NR), A: new Float32Array(NR), RW: new Float32Array(NR), PH: new Float32Array(NR), lip: new Float32Array(NB + 1) };
   S.drawn = mesh; return C.ps;
@@ -388,6 +390,9 @@ function psUpdate(S, C, near, lensNear, open) {
   mesh.updateMatrixWorld(); const M = mesh.matrixWorld.elements, NA = C.NA, NB = PS_NA, NR = PS_NR, y0 = S.y0, yT = y0 + PS_HV + COL_FIL, yB = Math.max(y0 - PS_HV - COL_FIL, S === SPHW.thr ? THR_YJ - S.ring.position.y + 0.004 : -1e9), t = CW.t, k = CW.k, TW = 2 * Math.PI, lens = cam.position;
   const po = S === SPHW.car ? psPout(t) : psPout(t, "thr"), hs = po > 0 ? (S === SPHW.thr ? 1 : M[4] * (STO.x - M[12]) + M[5] * (STO.y - M[13]) + M[6] * (STO.z - M[14]) > 0 ? 1 : -1) : 0;   // (the throat: +1, its local y up the funnel)   // (round 7: the pout; hs: which half of the profile faces the chamber)
   const bB = yB - (hs < 0 ? PS_PO.ext : 0), bT = yT + (hs > 0 ? PS_PO.ext : 0);   // (her band reaches out under the pouted lip)
+  /* batch 2: the throat's lip on a slam: its gathers bunch into deep folds (gk x the gathers' height and roll) as the blow lands and ease
+     back with it, so each slam reads as the muscle bunching on her, not the whole lip jumping. The cardia as before (gk 1) */
+  const gk = po > 0 && S === SPHW.thr ? 1 + PS_TF.k * Math.pow(spsHit("thr", t), PS_TF.p) : 1;
   P.has = false; if (near) { psLocalCaps(P, mesh); for (let j = 0; j < PS_BY; j++) { const y = bB + (bT - bB) * j / (PS_BY - 1); P.by[j] = y; if (psHull(S, P, j, y)) P.has = true; } }
   // the rim's centre at each band row: her hull's centroid there (weighted in by its area as she comes into the ring, at most PS_CMAX of the
   // wall's radius off the axis), smoothed across the rows; between rows it is interpolated
@@ -433,8 +438,8 @@ function psUpdate(S, C, near, lensNear, open) {
         // (gathered: PS_PO.ng broad round gathers round the lip, not the rim's 14 pleats: seen edge on from below, its outline is a row of
         //  round lobes, never a saw edge; they run from the crest in onto her, darker in their valleys; the crest rolls back out over the
         //  rim (PS_PO.ov of the way out again) so its outline, not the rim's straight edge, is what the lens sees round her)
-        y = y0 + (yE - y0) * as + hs * po * Math.pow(Math.sin(Math.PI * as), PS_PO.sp) * (1 + PS_PO.ga * gq * sm(0.1, 0.5, as)) + (CW.dy + qY) * Math.pow(Math.max(0, 1 - s * s), 0.75);
-        rw = rE; cb = 1 - h; R0 = rw - (rw - Math.min(inR, rw)) * cb + pw * PS_PO.ov * (rw - Math.min(inR, rw)) * Math.pow(Math.sin(Math.PI * sm(0.4, 1, as)), 1.5) * (1 + 0.5 * gq); pf = 1;
+        y = y0 + (yE - y0) * as + hs * po * Math.pow(Math.sin(Math.PI * as), PS_PO.sp) * (1 + PS_PO.ga * gk * gq * sm(0.1, 0.5, as)) + (CW.dy + qY) * Math.pow(Math.max(0, 1 - s * s), 0.75);
+        rw = rE; cb = 1 - h; R0 = rw - (rw - Math.min(inR, rw)) * cb + pw * PS_PO.ov * (rw - Math.min(inR, rw)) * Math.pow(Math.sin(Math.PI * sm(0.4, 1, as)), 1.5) * (1 + 0.5 * gk * gq); pf = 1;
         ph = pg; cb = Math.max(cb, 0.35 * (1 - sm(0.85, 1, as))); }
       // (the wobble never carries a row across the lip into the other half: the upper half poking through the lower one in the pleat
       //  valleys read as a bright starburst from below, 25.17-25.20)

@@ -269,10 +269,3 @@ The pale vertical band at 49.92-50.0, upper left of the ring, is in v40.13 too (
   fix stay in the code. With CSHOT_X = 0 they change nothing; against round 7, slam is 0.000% at 24.3, 46.8, 48.5, 51.2, 53.9, 60
   and 72.
 - Gates for this push: "new" and classic 0.000% against v40.13 at 9 times; seek_test OK on both models.
-
-### v40.16 defaults restored (the parent merged 78925c8)
-- Under slam the lens is **45 deg** and the side shot is **on** (1.75 s) by default again.
-- Setup rows: "Cardia lens tilt (slam)" 45 / 55 / 74 (original), and "Cardia side shot (slam)" on / off ("on" = 1.75 s).
-- The sway-clock and pop fixes stay.
-- Checks against the merged 78925c8 build: slam 0.000% at 20, 46.8, 49.8, 50.6, 51.5, 53.9, 60 and 70; it differs only at the throat
-  (22.5, batch 1). "new" and classic 0.000% against v40.13; seek_test OK on both models.

@@ -76,10 +76,7 @@ const xrCapMat = new THREE.ShaderMaterial({
    the ring's rippled flanks at grazing angles: every other sliver was dropped, a comb of radial red teeth. Here both sides of the shell are
    drawn near the cut (its outer side shows as the wall's 4.5 cm thickness past the lining's edge: a solid capped band), a plain raw red
    darkening smoothly into the wall, no fibre. The cutaway branch is as it was */
-const xrCapMatW = GUL_WRACK ? new THREE.ShaderMaterial({
-  uniforms: Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: 1 } }, XRU), side: THREE.DoubleSide, fog: false,
-  vertexShader: xrCapMat.vertexShader,
-  fragmentShader: XRAY_GLSL + `varying vec3 vW; varying vec3 vN; varying float vF;
+const XR_CAPW_FRAG = { fragmentShader: XRAY_GLSL + `varying vec3 vW; varying vec3 vN; varying float vF;
     void main() {
       float xu, s = xrCut(vW, xu); bool outer = dot(vN, cameraPosition - vW) > 0.0;
       if (uXMode < 0.5) discard;
@@ -87,11 +84,25 @@ const xrCapMatW = GUL_WRACK ? new THREE.ShaderMaterial({
       if (uXMode < 1.5) { if (xu > 1.0 || s > -0.5 * uXW || s < -0.09) discard;   // (a solid band of cut flesh round the window, both sides of the shell: no Bayer comb, no facing flips)
         c = uXCap * mix(0.95, 0.7, smoothstep(0.5 * uXW, 0.09, -s)) * (outer ? 1.0 : 0.85) * (0.9 + 0.1 * sin(dot(vW, vec3(9.0, 7.0, 8.0)) + 2.0 * vF)); }
       else { if (s > 0.0 || s < -0.3) discard; c = uXCap * mix(0.86, 0.66, smoothstep(0.0, 0.2, -s)) * (gl_FrontFacing ? 0.9 : 1.0); }
-      gl_FragColor = vec4(c, 1.0); }`,
+      gl_FragColor = vec4(c, 1.0); }`, };
+const xrCapMatW = GUL_WRACK ? new THREE.ShaderMaterial({
+  uniforms: Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: 1 } }, XRU), side: THREE.DoubleSide, fog: false,
+  vertexShader: xrCapMat.vertexShader,
+  fragmentShader: XR_CAPW_FRAG.fragmentShader,
 }) : null;
-const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => { const c = new THREE.Mesh(m.geometry, m === xrFunnel ? xrCapMat.clone() : m === gullet && xrCapMatW ? xrCapMatW : xrCapMat);
+/* sph18 batch 2 (slam): the funnel's section cap as the gullet's (xrCapMatW): a solid band of cut flesh, both sides of the shell, darkening
+   smoothly into the wall. Its one-sided cap left hollow pink frames round the throat's collar (the funnel's folds there) in "The collar
+   (section)". Its own normal sign (uNs) kept. "new" / classic: the old cap */
+const xrCapMatF = SPH_SLAM ? new THREE.ShaderMaterial({ uniforms: Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: 1 } }, XRU), side: THREE.DoubleSide, fog: false,
+  vertexShader: xrCapMat.vertexShader, fragmentShader: XR_CAPW_FRAG.fragmentShader }) : null;
+const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => { const c = new THREE.Mesh(m.geometry, m === xrFunnel ? (xrCapMatF || xrCapMat.clone()) : m === gullet && xrCapMatW ? xrCapMatW : xrCapMat);
   if (m === xrFunnel) { c.material.uniforms = Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: m.userData.nsign || 1 } }, XRU); c.matrixAutoUpdate = false; }   // (the funnel: a child of the pit, its own normal sign)
   c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1; scene.add(c); return c; });
+/* sph18 batch 2 (slam): the throat's purse-string band gets the same cap, so where a section slices the ring its cut shows as a thick
+   band of flesh round her (it was cut clean away: the ring vanished from "The collar (section)"). 07d psMesh calls this when it builds
+   the band (after this chunk has run) */
+function xrCapAdd(m) { if (!xrCapMatF) return; const c = new THREE.Mesh(m.geometry, xrCapMatF); c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1;
+  c.position.copy(m.position); c.quaternion.copy(m.quaternion); scene.add(c); xrCaps.push(c); }
 /* the earth round a lens outside the gut: a dark backdrop of packed soil and roots (the sky's fog colour showed there, a blue void) */
 /* round 11: the live flashlight from ABOVE the ground cut a hole in it, and through the hole showed the sky dome's below-horizon haze (a flat
    purple disc). From up there the earth is drawn only inside the beam and below the horizon (uShaft 1): the hole looks down a shaft of packed
