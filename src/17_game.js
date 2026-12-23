@@ -278,20 +278,29 @@ function placeCam(P) {
 }
 let manualClock = false;   // (tools/audio_render.js: frames are driven by __st.tick, not the display)
 function frame(now) { if (!manualClock) frameBody(now); requestAnimationFrame(frame); }
+/* the scene's step per drawn frame: real time, up to SCENE_DT_MAX (round 18 perf: was 0.05 s, so below 20 fps the film ran in slow motion).
+   Every simulation sub-steps its own clock (softbody 12 x 1/60, strands 12 x 1/60, tentacles 24 x 1/120, ropes 30 x 1/120, the lantern
+   48 x 1/240, her secondary 30 x 1/120, the walls' flesh ceil(dt*60)): 0.2 s is covered, and stays under the 0.25 s that each reads as a seek. */
+const SCENE_DT_MAX = 0.2;
 function frameBody(now, force) {
   // frame cap: 30 fps on low quality and while paused (nothing moves but the ambience)
   const capMs = (Q.level === "low" || (!playing && !dragging && !flyKeysDown())) ? 31 : 0;
   if (!force && capMs && now - Q.lastDrawn < capMs) return;
   if (Q.lastDrawn && playing && Q.pref === "auto" && Q.level !== "low" && !document.hidden) {        // auto: sample real frame times while playing
-    const ft = now - Q.lastDrawn; if (ft < 250) { Q.acc += ft; Q.n++; }
-    if (Q.n >= 90) { if (Q.acc / Q.n > 26 && now - Q.since > 3000) setQuality("auto", "low"); Q.acc = 0; Q.n = 0; }
+    const ft = now - Q.lastDrawn; if (ft < 1000) { Q.acc += ft; Q.n++; }   // (round 18: decided on 1.5 s of play, not 90 frames: that was 30 s at 3 fps; and a frame up to 1 s counts, a 3 fps machine's did not)
+    if (Q.acc >= 1500 && Q.n >= 6) { if (Q.acc / Q.n > 26 && now - Q.since > 1500) setQuality("auto", "low"); Q.acc = 0; Q.n = 0; }
   }
   if (Q.lastDrawn && playing && !document.hidden) { const ft = now - Q.lastDrawn; if (ft > 0 && ft < 500) Q.fps = Q.fps > 0 ? Q.fps + (1000 / ft - Q.fps) * 0.05 : 1000 / ft; }   // (the Run setup panel's readout)
   Q.lastDrawn = now; Q.frameN++;
-  const dt = Math.min(0.05, (now - lastReal) / 1000); lastReal = now;
+  const rdt = Math.max(0, (now - lastReal) / 1000), dt = Math.min(0.05, rdt); lastReal = now;   // dt: the camera's and the sound's step (as ever)
   const real = now / 1000;
   if (playing) {
-    const sdt = dt * S.speed * slowAt(t);
+    let sdt = dt * S.speed * slowAt(t);   // (20 fps and up: as ever)
+    if (rdt > 0.05) {                     // slower: real time down to 5 fps (a slow machine drops frames, the film keeps its pace; it was held to 0.05 s, slow motion),
+      sdt = 0; let r = Math.min(SCENE_DT_MAX, rdt);   // the film's own slow motion and hit-stops integrated at 1/60 s through the frame, so a long frame does not step over them
+      while (r > 1e-9 && sdt < SCENE_DT_MAX) { const h = Math.min(r, 1 / 60); sdt += h * S.speed * slowAt(t + sdt); r -= h; }
+      sdt = Math.min(SCENE_DT_MAX, sdt);
+    }
     if (qteActive(t)) meter = Math.max(0, meter - DIFF[S.diff].drain * sdt);
     const t0 = t; t += sdt; if (t >= endT()) { t = endT(); playing = false; $("play").textContent = "Replay"; if (S.mode === "attract") { attractTimer = attractTimer || setTimeout(() => { attractTimer = null; const keys = Object.keys(STYLES); applyStyle(keys[Math.floor(Math.random() * keys.length)]); restart(); }, 2200); } }
     fireCues(t0, t);

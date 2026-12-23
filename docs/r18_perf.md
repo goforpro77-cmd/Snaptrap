@@ -104,3 +104,80 @@ Taken together: a real saving where the fixed code was hot (throat and gullet: �
 - `tools/perf_profile.js`: ms per frame, draw calls, triangles and programs, plus JS self time by source file, top functions and (`--lines`) hottest source lines. `--noprof 1 --reps R` measures timing only.
 - `tools/perf_ab.js`: the interleaved A/B above.
 - `tools/prof_build.py`: a timed-wrapper build. Its wrappers distort hot small functions; the sampling profiler is better.
+
+# Second pass: real time at any frame rate, and auto quality in 1.5 s
+
+The parent approved (a), (b) and (d). (c) and (e) are on hold.
+
+## (a) The film keeps real time down to 5 fps
+
+**Before**, each drawn frame moved the film on by at most 0.05 s, so below 20 fps it played in slow motion. Measured on dev v40.26, from 64 s, 3 s of real time:
+
+| fps | 30 | 20 | 15 | 10 | 5 |
+|-|-|-|-|-|-|
+| film speed, before | 100% | 100% | 75% | 50% | 25% |
+| film speed, now | 100% | 100% | 100% | 100% | 100% |
+
+**What changed** (17_game.js `frameBody`, plus three step limits):
+- The scene's step is now the real time since the last frame, up to `SCENE_DT_MAX` = 0.2 s. Below 5 fps it slows down again.
+- At 20 fps and up the scene step is worked out exactly as before. The camera's and the sound's own step keeps its 0.05 s limit.
+- A longer frame integrates the film's own slow motion and hit-stops at 1/60 s through the frame. A 0.1 s frame no longer steps over a hit-stop (one lasts 0.085 s of film at 6% speed).
+- Every simulation already sub-steps its own clock. Three were held to less than 0.2 s and now reach it:
+  - strands (12b): 6 → 12 steps of 1/60 s;
+  - tentacles (12c): 8 → 24 steps of 1/120 s;
+  - the lantern (13): 30 → 48 steps of 1/240 s.
+
+  The rest already covered 0.2 s, and every one reads a jump over 0.25 s as a seek. Those limits only bind on frames longer than 0.05 s, so 20 fps and up is unchanged.
+- A long frame doesn't cost much more: on ps1 at 5 fps a frame took 11–28 ms of JS against 13–26 ms at 60 fps.
+
+**Drift table.** `tools/fps_drift.js` plays from each time for 3 s of real time, with the display driven by hand at a fixed frame rate and quality pinned to high. It then plays again at 60 fps, with the last tick cut short so it stops at exactly the same scene time, and compares the two frames:
+
+| from (s) | fps | scene time in 3 s real | drift | joints vs 60 fps | camera vs 60 fps | pixels > 16/255 vs 60 fps (ps1 / detailed) |
+|-|-|-|-|-|-|-|
+| 22 | 60 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 0.01% / 0.00% |
+| 22 | 30 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 0.37% / 0.24% |
+| 22 | 20 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 0.86% / 0.44% |
+| 22 | 15 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 1.03% / 0.49% |
+| 22 | 10 | +3.000 s (100%) | 0 s | 0.2 / 0.2 mm | 0.0 / 0.0 mm | 1.53% / 0.82% |
+| 22 | 5 | +3.000 s (100%) | 0 s | 0.3 / 0.3 mm | 0.0 / 0.0 mm | 2.73% / 1.57% |
+| 44 | 60 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 1.73% / 1.42% |
+| 44 | 30 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 1.95% / 2.37% |
+| 44 | 20 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 2.44% / 2.89% |
+| 44 | 15 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 2.85% / 3.77% |
+| 44 | 10 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 3.97% / 9.14% |
+| 44 | 5 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 5.50% / 12.59% |
+| 64 | 60 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 0.06% / 0.07% |
+| 64 | 30 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 0.79% / 0.61% |
+| 64 | 20 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 0.82% / 1.02% |
+| 64 | 15 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 1.12% / 1.33% |
+| 64 | 10 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 1.25% / 2.18% |
+| 64 | 5 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 1.82% / 2.98% |
+| 73 | 60 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 8.30% / 23.27% |
+| 73 | 30 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 7.99% / 26.27% |
+| 73 | 20 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 31.74% / 42.42% |
+| 73 | 15 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 24.71% / 36.23% |
+| 73 | 10 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 27.79% / 42.21% |
+| 73 | 5 | +3.000 s (100%) | 0 s | 0.0 / 0.0 mm | 0.0 / 0.0 mm | 30.48% / 38.57% |
+
+How to read it:
+- **Drift is 0 everywhere**, and her joints and the camera are within 0.3 mm of 60 fps.
+- **The picture differences are the simulations** (wall shading, strands, the stomach's stalks), which take frames of a different size:
+  - 22, 44 and 64 s: by eye the same frame; wall shading shifts slightly.
+  - **73–76 s:** a stalk passes across her face. The stalk's contact with her is sensitive enough that two 60 fps runs ending on a differently sized last tick already differ by 8% (ps1) or 23% (detailed).
+  - **At 20 fps and below, the stalk tends to pass behind her head instead of across her face.** This was already true at 20 fps before this change (that frame rate's code path is unchanged).
+  - **Worth knowing:** at 60 and 30 fps (how stills and clips are made), the stalk is across her face around 76.0 s.
+
+## (b) Auto quality decides in about 1.5 s
+
+- **Before:** auto quality decided after 90 frames, and only frames under 250 ms counted. That was 30 s at 3 fps, and below 4 fps it never decided at all.
+- **Now:** it decides after 1.5 s of play, with at least 6 frames, counting frames up to 1 s.
+- The threshold is unchanged: an average over 26 ms, about 38 fps, drops it to low.
+- Checked in the browser:
+  - 60 fps stays medium;
+  - 30 and 10 fps drop to low at 1.5 s;
+  - 3 fps drops at 2 s (its sixth frame).
+
+## Gates
+
+- **still_ab** against dev v40.26 at 5, 22, 35, 46, 55, 65, 72, 76 and 80 s: 0.000% on both models, except the 5 s jungle (≤0.038%, the harness's known noise). The stills step frames at 1/30 s, inside the old limits.
+- **seek_test:** OK.
