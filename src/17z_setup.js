@@ -14,6 +14,8 @@ const SETUP_LIST = [
   ["snaptrap-vines", "Feelers", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
   ["snaptrap-bold-gulp", "Gulp", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
   ["snaptrap-sph17", "Grip (sphincters)", [["slam", "Slam (slow, heavy clenches)"], ["new", "Purse-string (v40.1)"], ["classic", "Classic"]], "Throat and gullet"],
+  ["snaptrap-cardialens", "Cardia lens tilt (slam)", [["45", "45\u00b0 (default)"], ["55", "55\u00b0"], ["74", "74\u00b0 (original)"]], "Throat and gullet"],
+  ["snaptrap-cardiashot", "Cardia side shot (slam)", [["1.75", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-sph", "Classic grip style", [["lobes", "Bulbs"], ["classic", "Plain"]], "Throat and gullet"],
   ["snaptrap-bold-gul", "Gullet", [["wrack", "Wrack (one big slow ring)"], ["bold", "Bold"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-gulwave", "Gullet waves", [["waves", "Rolling"], ["classic", "Classic"]], "Throat and gullet"],

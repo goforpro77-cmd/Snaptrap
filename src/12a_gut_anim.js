@@ -137,6 +137,7 @@ function stoNeckCurve(her, lens) {
       WS[o] = bz3(s, 0); WS[o + 1] = bz3(s, 1); WS[o + 2] = bz3(s, 2); }
   }
   stoNeckShape();
+  stoNeckWrap();
   if (!her && !lens) return;
   // out of her and the lens: each vertex's push is worked out, then spread over its neighbours (the largest round it, rounded) and applied
   // whole, so the neck bulges round her instead of creasing vertex by vertex; a last exact push after it
@@ -193,20 +194,57 @@ function stoNeckMouth() {
    a level slab that the locked lens from below saw face on, the ring edge on beside it. Here (rows 1 .. iC-1, nothing at the ring's row or
    the dome's) the underside sags into a round lip (STO_NK.sag, the more the nearer the ring's bottom), and the whole neck takes STO_NK.n
    shallow pleats running into the ring (STO_NK.pl along its surface normal), so from inside the opening reads as a puckered mouth */
-const STO_NK = { t: null, mouth: false, nm: 3, rM: 0.27, drop: 0.14, fwd: 0.06, kA: 0.45, kB: 0.4, kC: 0.12, kD: 0.35, sag: 0.15, sp: 1.4, pl: 0.025, n: 11, pw: 0.9 }, STO_NK_P = new Float32Array(stoWall.colsF * 3);
+const STO_NK = { t: null, mouth: false, gn: 9, ga: 0.04, gs: 1.8, kd: 1, k0: 0.48, k1: 0.42, wr: 1, wf: 0.15, wt: 0.05, e0: 0.08, e1: 0.5, wk: 110, nm: 3, rM: 0.27, drop: 0.14, fwd: 0.06, kA: 0.45, kB: 0.4, kC: 0.12, kD: 0.35, sag: 0.15, sp: 1.4, pl: 0.025, n: 11, pw: 0.9 }, STO_NK_P = new Float32Array(stoWall.colsF * 3);
 function stoNeckShape() {
   const W = stoWall, WS = W.WS, cols = W.colsF, per = cols - 1, iC = stoF.iC, RL = stoF.RL; if (!(STO_NK.sag > 0 || STO_NK.pl > 0)) return;
-  const tt = STO_NK.t, gone = tt === null ? 0 : sm(T_FALL - 0.35, T_FALL - 0.05, tt), sag = STO_NK.sag * (1 - gone);   // (the lip lifts out of her way as she drops through it, and stays up: the tentacles work that neck later)
+  const tt = STO_NK.t, gone = tt === null ? 0 : sm(T_FALL - 0.35, T_FALL - 0.05, tt), sag = STO_NK.sag * (1 - gone) * (SPH_SLAM && tt !== null ? 1 - (1 - PS_PO.sag) * sm(T_SPHINCTER - 0.8, T_SPHINCTER - 0.2, tt) : 1);   // (round 7, slam: the cardia pouts instead; the lip's sag under it ballooned at the lens, 49.8-50.6)   // (the lip lifts out of her way as she drops through it, and stays up: the tentacles work that neck later)
   let cy = 0, ry = 0; for (let j = 0; j < per; j++) cy += RL[j * 3 + 1]; cy /= per; for (let j = 0; j < per; j++) ry = Math.max(ry, Math.abs(RL[j * 3 + 1] - cy)); ry = ry || 1;
   for (let i = 1; i < iC; i++) { const e = Math.sin(Math.PI * i / iC);
     for (let j = 0; j < per; j++) { const b = clamp((cy - RL[j * 3 + 1]) / ry, 0, 1); WS[(i * cols + j) * 3 + 1] -= sag * Math.pow(e, 0.8) * Math.pow(b, STO_NK.sp); } }
+  const gw = SPH_SLAM && tt !== null ? sm(T_SPHINCTER - 0.8, T_SPHINCTER - 0.2, tt) * (1 - sm(T_FALL - 0.35, T_FALL - 0.05, tt)) : 0;   // (round 7, slam: the rim GATHERED, below)
   if (STO_NK.pl > 0 && gone < 1) for (let i = 1; i < iC; i++) { const e = Math.pow(Math.sin(Math.PI * i / iC), STO_NK.pw), P = STO_NK_P;
+    // (round 7, slam, while she is in the cardia: the neck's pleats run right up to the ring as STO_NK.gn deeper gathers, deepest in the row
+    //  next to it: from below, the near wall's edge at the ring reads as a gathered, drawn-in rim, not a straight cut)
+    const eg = Math.exp(-Math.pow((i - 1) / STO_NK.gs, 2)) * STO_NK.ga;
     for (let j = 0; j < per; j++) { const o = (i * cols + j) * 3, a = (i * cols + (j + per - 1) % per) * 3, c = (i * cols + (j + 1) % per) * 3, u = ((i - 1) * cols + j) * 3, d = ((i + 1) * cols + j) * 3;
       const tx = WS[c] - WS[a], ty = WS[c + 1] - WS[a + 1], tz = WS[c + 2] - WS[a + 2], sx = WS[d] - WS[u], sy = WS[d + 1] - WS[u + 1], sz = WS[d + 2] - WS[u + 2];
-      let nx = ty * sz - tz * sy, ny = tz * sx - tx * sz, nz = tx * sy - ty * sx; const l = hyp3(nx, ny, nz) || 1, k = STO_NK.pl * (1 - gone) * e * Math.cos(STO_NK.n * 2 * Math.PI * j / per) / l;
+      let nx = ty * sz - tz * sy, ny = tz * sx - tx * sz, nz = tx * sy - ty * sx; const l = hyp3(nx, ny, nz) || 1, k = lerp(STO_NK.pl * (1 - gone) * e * Math.cos(STO_NK.n * 2 * Math.PI * j / per), eg * Math.cos(STO_NK.gn * 2 * Math.PI * j / per), gw) / l;
       P[j * 3] = nx * k; P[j * 3 + 1] = ny * k; P[j * 3 + 2] = nz * k; }
     for (let j = 0; j < per; j++) { const o = (i * cols + j) * 3; WS[o] += P[j * 3]; WS[o + 1] += P[j * 3 + 1]; WS[o + 2] += P[j * 3 + 2]; } }
   for (let i = 1; i < iC; i++) { const o = (i * cols + per) * 3, q = (i * cols) * 3; WS[o] = WS[q]; WS[o + 1] = WS[q + 1]; WS[o + 2] = WS[q + 2]; }   // (the seam column)
+}
+/* r18 round 7 (slam, while she is in the cardia): the neck WRAPS the tube's end. The gullet comes in sideways and the chamber reaches back
+   under it, so the neck's side toward the locked lens left the ring and ran back over the tube 0.2-0.3 m off it (a shelf with a pocket
+   under it) before it turned down to the dome: from below, a smooth lobe ballooning at the lens that ended at the edge-on ring in a
+   straight cut (docs/r18_cardia.md). Every neck vertex behind the ring's plane, over the tube, has its height off the tube's wall
+   remapped e -> e sm(e0, e1, e) (STO_NK.wt of wall between): near the tube it lies on it, past e1 (the chamber's own wall turning away)
+   it is left alone; so the neck is draped over the tube and rolls over at the ring, and swells round her only by her and the wall */
+const STO_NK_G = { x: new Float32Array(160), r: new Float32Array(160), c: new Float32Array(480), t: new Float32Array(480), o: null };   // (o: each sampled ring's wall offsets from its centre)
+function stoNeckWrap() {
+  const tt = STO_NK.t; if (!SPH_SLAM || !(STO_NK.wr > 0) || tt === null) return;
+  const w = STO_NK.wr * sm(T_SPHINCTER - 0.8, T_SPHINCTER - 0.2, tt) * (1 - sm(T_FALL + 0.3, T_FALL + 1.0, tt)); if (w <= 0) return;
+  const W = stoWall, WS = W.WS, cols = W.colsF, per = cols - 1, iC = stoF.iC, RL = stoF.RL, tE = stoF.tE, G = gulWall, GS = G.WS, gr = G.rowsF, gc = G.colsF, GC = gulF.C, GT = gulF.T, K = Math.min(STO_NK.wk, gr - 1), A = STO_NK_G;
+  let rx = 0, ry = 0, rz = 0; for (let j = 0; j < per; j++) { rx += RL[j * 3]; ry += RL[j * 3 + 1]; rz += RL[j * 3 + 2]; } rx = STO.x + rx / per; ry = STO.y + ry / per; rz = STO.z + rz / per;
+  for (let k = 0; k <= K; k++) { const i = gr - 1 - k, o = i * 3; let cx = 0, cy = 0, cz = 0; for (let j = 0; j < gc - 1; j++) { const q = (i * gc + j) * 3; cx += GS[q]; cy += GS[q + 1]; cz += GS[q + 2]; } cx /= gc - 1; cy /= gc - 1; cz /= gc - 1;
+    if (!A.o) A.o = new Float32Array(160 * (gc - 1) * 3);
+    let r = 0; for (let j = 0; j < gc - 1; j++) { const q = (i * gc + j) * 3, u = (k * (gc - 1) + j) * 3; A.o[u] = GS[q] - cx; A.o[u + 1] = GS[q + 1] - cy; A.o[u + 2] = GS[q + 2] - cz; r += hyp3(A.o[u], A.o[u + 1], A.o[u + 2]); } A.r[k] = r / (gc - 1);
+    A.c[k * 3] = cx; A.c[k * 3 + 1] = cy; A.c[k * 3 + 2] = cz; A.t[k * 3] = GT[o]; A.t[k * 3 + 1] = GT[o + 1]; A.t[k * 3 + 2] = GT[o + 2]; A.x[k] = (cx - rx) * tE.x + (cy - ry) * tE.y + (cz - rz) * tE.z; }
+  const e0 = STO_NK.e0, e1 = STO_NK.e1;
+  for (let i = 1; i < iC; i++) { const wi = w * (1 - sm(0.75, 1, i / iC));
+    for (let j = 0; j < per; j++) { const o = (i * cols + j) * 3, px = WS[o], py = WS[o + 1], pz = WS[o + 2], x = (px - rx) * tE.x + (py - ry) * tE.y + (pz - rz) * tE.z;
+      if (x >= A.x[0] || x <= A.x[K]) continue; let k = 0; while (k < K - 1 && A.x[k + 1] > x) k++; const f = (A.x[k] - x) / ((A.x[k] - A.x[k + 1]) || 1e-6);
+      const cx = lerp(A.c[k * 3], A.c[k * 3 + 3], f), cy = lerp(A.c[k * 3 + 1], A.c[k * 3 + 4], f), cz = lerp(A.c[k * 3 + 2], A.c[k * 3 + 5], f), r = lerp(A.r[k], A.r[k + 1], f) + STO_NK.wt;
+      let tx = lerp(A.t[k * 3], A.t[k * 3 + 3], f), ty = lerp(A.t[k * 3 + 1], A.t[k * 3 + 4], f), tz = lerp(A.t[k * 3 + 2], A.t[k * 3 + 5], f); const tl = hyp3(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+      const vx = px - cx, vy = py - cy, vz = pz - cz, va = vx * tx + vy * ty + vz * tz, qx = vx - tx * va, qy = vy - ty * va, qz = vz - tz * va, d = hyp3(qx, qy, qz);
+      // (the tube's own extent toward this vertex (its section's support along q), not its mean radius: she flares it unevenly, and
+      //  draped at the mean the neck let the tube's flared side through it, a flap at 49.97 / 50.6)
+      let rs = 0; if (d > 1e-6) { const ux = qx / d, uy = qy / d, uz = qz / d, n = gc - 1, b0 = k * n * 3, b1 = b0 + n * 3; let s0 = 0, s1 = 0;
+        for (let jj = 0; jj < n; jj++) { const u = jj * 3, p0 = A.o[b0 + u] * ux + A.o[b0 + u + 1] * uy + A.o[b0 + u + 2] * uz, p1 = A.o[b1 + u] * ux + A.o[b1 + u + 1] * uy + A.o[b1 + u + 2] * uz; if (p0 > s0) s0 = p0; if (p1 > s1) s1 = p1; }
+        rs = lerp(s0, s1, f); }
+      const rr = Math.max(r, rs + STO_NK.wt), e = d - rr;
+      if (d < 1e-6) continue; const e2 = e < 0 ? lerp(e, 0, wi) : lerp(e, e * sm(e0, e1, e), wi * sm(0, STO_NK.wf, A.x[0] - x) * sm(0, STO_NK.wf, x - A.x[K])), g = (rr + e2) / d;   // (inside the tube's flare: pushed out onto it)   // (faded in over wf from the tube's end and its far sample: a hard stop there folded the neck into a flap, 49.97 / 50.6)
+      WS[o] = cx + tx * va + qx * g; WS[o + 1] = cy + ty * va + qy * g; WS[o + 2] = cz + tz * va + qz * g; }
+    const o = (i * cols + per) * 3, q = (i * cols) * 3; WS[o] = WS[q]; WS[o + 1] = WS[q + 1]; WS[o + 2] = WS[q + 2]; }
 }
 /* while the stomach lies at rest and the gullet moves, the neck alone follows it (from where the rest pass left it, stoF.N0) */
 function stoNeckPatch() {
@@ -612,21 +650,22 @@ function stoNodeWrap() {
   return X;
 }
 function stoGoals(tt, g) {
-  const C = stoWall.cage, CR = C.CR, CC = C.CC, nb = stoF.nb, epi = tt >= T_BLACK, slow = epi ? 0.4 : 1, clench = stoClenchAt(tt), breath = Math.sin(tt * 1.15 * slow);
-  const hit = (tsto(T_POUND, 0.1) <= tt && tt < tsto(T_STAB, -0.5)) ? Math.pow(Math.max(0, Math.sin(tt * 13 - 1.2)), 2) * sm(tsto(T_POUND, 0.1), tsto(T_POUND, 0.25), tt) : 0, stabW = bump(T_STAB, 0.15, 1.6, tt), stabK = bump(T_STAB, 0.06, 0.3, tt);
+  const tq = CSHOT_X > 0 && tt > T_EXIT + 0.15 ? tt - CSHOT_X : tt;   // (r18 sph18 7b: its swells on the clock they had before the cardia's added shot: see 10_pose tq; the beats stay on tt)
+  const C = stoWall.cage, CR = C.CR, CC = C.CC, nb = stoF.nb, epi = tt >= T_BLACK, slow = epi ? 0.4 : 1, clench = stoClenchAt(tt), breath = Math.sin(tq * 1.15 * slow);
+  const hit = (tsto(T_POUND, 0.1) <= tt && tt < tsto(T_STAB, -0.5)) ? Math.pow(Math.max(0, Math.sin(tq * 13 - 1.2)), 2) * sm(tsto(T_POUND, 0.1), tsto(T_POUND, 0.25), tt) : 0, stabW = bump(T_STAB, 0.15, 1.6, tt), stabK = bump(T_STAB, 0.06, 0.3, tt);
   const cEnv = stoCrushEnv(tt), tight = 0.15 * sm(tsto(T_CLENCH, 0.5), tsto(T_FLOOD, 0.8), tt) * (1 - 0.5 * sm(T_STILL, T_BLACK, tt)), land = bump(T_SPLASH, 0.08, 0.5, tt), wx = -away.x, wz = -away.z, sc = stomach.scale, cp = cam.position;
   const hx = gutS.body ? gutS.coneX : 0, hy = gutS.body ? gutS.coneY : 0, hz = gutS.body ? gutS.coneZ : 0, eye = stoEye.on;   // toward her from the chamber's centre
   const NW = !STOWAVE && STO_NODEWRAP && gutS.body && tt > tsto(T_CLENCH, 0.2) ? stoNodeWrap() : null;      // the cage's own share of the wrap (through its springs: heavy, never a snap), just short of her
   for (let r = 0, i = 0; r < CR; r++) {
     const lat = 1 - r / (CR - 1), wave = STOWAVE ? 0 : stoPulse(tt, lat) * cEnv, wrN = NW ? 0.6 * stoWrapAt(tt, lat) : 0;
-    const band = 0.07 * clench * Math.pow(0.5 + 0.5 * Math.sin(lat * Math.PI * 2.2 + tt * 1.5), 2);   // slow contraction bands, rounded
+    const band = 0.07 * clench * Math.pow(0.5 + 0.5 * Math.sin(lat * Math.PI * 2.2 + tq * 1.5), 2);   // slow contraction bands, rounded
     for (let c = 0; c < CC; c++, i++) {
       if (r < 2) { g[i] = 1; continue; }
       const bx = nb[i * 3], by = nb[i * 3 + 1], bz = nb[i * 3 + 2], facing = Math.max(0, bx * wx + bz * wz), f3 = facing * facing * facing, fh = Math.max(0, bx * hx + by * hy + bz * hz);
-      let k = 1 + 0.02 * Math.sin(by * 3.5 + tt * 1.3 * slow) + 0.016 * Math.sin(bx * 3 - tt * 1.7 * slow + bz * 2) + 0.022 * breath * Math.sin(lat * 3.1 - tt * 0.6);   // slow, broad swells (no ripple finer than the cage)
+      let k = 1 + 0.02 * Math.sin(by * 3.5 + tq * 1.3 * slow) + 0.016 * Math.sin(bx * 3 - tq * 1.7 * slow + bz * 2) + 0.022 * breath * Math.sin(lat * 3.1 - tq * 0.6);   // slow, broad swells (no ripple finer than the cage)
       k -= 0.07 * hit * f3 * f3;                                                                         // it flinches where she hits it
-      k += 0.08 * stabK * f3 - (0.09 * f3 + 0.04) * stabW * (0.5 + 0.5 * Math.sin(tt * 6.5 + by * 2.2));   // the blade: it recoils, then heaves
-      k -= 0.04 * clench * (0.5 + 0.5 * Math.sin(by * 3 + bx * 2 + tt * 0.9)) + band + tight * sm(0.92, 0.6, lat);   // and it goes on tightening: the chamber shrinks onto her
+      k += 0.08 * stabK * f3 - (0.09 * f3 + 0.04) * stabW * (0.5 + 0.5 * Math.sin(tq * 6.5 + by * 2.2));   // the blade: it recoils, then heaves
+      k -= 0.04 * clench * (0.5 + 0.5 * Math.sin(by * 3 + bx * 2 + tq * 0.9)) + band + tight * sm(0.92, 0.6, lat);   // and it goes on tightening: the chamber shrinks onto her
       k -= wave * (0.09 + 0.16 * fh * fh);                                                               // each crushing wave: all round, hardest on her side
       k += 0.04 * land * sm(0.35, 0.1, lat);                                                             // she lands: the floor gives
       if (STOWAVE) k -= stoWaveCage(tt, bx, by, bz, lat);                                                // (round 13: the churn's grinding folds and the finale's clamp, 12a4)
@@ -856,8 +895,13 @@ function stoPass(t, write) { STO_NK.t = t;
         WS[o] += x * d; WS[o + 1] += y * d; WS[o + 2] += z * d; } } }
   sbShow(W, sX, sY, sZ, sc.x, sc.y, sc.z);
   const ca = stomach.geometry.attributes.color.array, sub = W.sub, cl = gutS.clench, c0 = 0.3 + 0.06 * cl, c1 = 0.95 + 0.25 * cl;   // crests of the rugae light, the creases dark; where the wall is squeezed in, it flushes
-  for (let r = 0, q = 0; r < W.rows; r++) { const lat = 1 - r / (W.rows - 1), lf = 0.75 + 0.25 * sm(0.05, 0.3, lat);
-    for (let c = 0; c < W.cols; c++, q += 3) { const vi = r * sub * cols + c * sub, crest = Math.sqrt(RU[vi]); let sh = c0 + c1 * crest + 1.6 * (1 - KF[vi]); sh = (sh < 0.18 ? 0.18 : sh > 1.4 ? 1.4 : sh) * lf * (1 - 0.42 * STO_RGS[vi]);   // (a muscle ring passing: darker, 12a3)
+  // (round 7, slam, while she is in the cardia: the neck's rows are laid by stoNeckCurve / stoNeckWrap, not stretched by her, so their
+  //  stretch does not darken them, and they are lit as their pleats: dark all over they read from below as a black ragged mass round the ring, 49.8-50.6)
+  const nkD = SPH_SLAM ? STO_NK.kd * sm(T_SPHINCTER - 0.8, T_SPHINCTER - 0.2, t) * (1 - sm(T_FALL + 0.3, T_FALL + 1.0, t)) : 0, nkR = (stoF.iC + 2) / sub;
+  for (let r = 0, q = 0; r < W.rows; r++) { const lat = 1 - r / (W.rows - 1), lf = 0.75 + 0.25 * sm(0.05, 0.3, lat), nkw = nkD > 0 ? nkD * (1 - sm(nkR - 2, nkR, r)) : 0;
+    for (let c = 0; c < W.cols; c++, q += 3) { const vi = r * sub * cols + c * sub, crest = Math.sqrt(RU[vi]); let sh = c0 + c1 * crest + (nkw > 0 && KF[vi] > 1 ? 1.6 * (1 - KF[vi]) * (1 - nkw) : 1.6 * (1 - KF[vi]));
+      if (nkw > 0) { const pc = 0.5 + 0.5 * Math.cos(STO_NK.gn * 2 * Math.PI * (c * sub) / (cols - 1)); sh = lerp(sh, Math.max(sh, STO_NK.k0 + STO_NK.k1 * pc), nkw); }   // (the neck has no rugae, so all of it took the creases' dark (c0): lit as its pleats, crests light, valleys dark, they run in onto the ring)
+      sh = (sh < 0.18 ? 0.18 : sh > 1.4 ? 1.4 : sh) * lf * (1 - 0.42 * STO_RGS[vi]);   // (a muscle ring passing: darker, 12a3)
       const ti = stoF.TI; ca[q] = sh * ti[q]; ca[q + 1] = sh * (0.94 - 0.06 * crest) * ti[q + 1]; ca[q + 2] = sh * (0.96 - 0.04 * crest) * ti[q + 2]; } }
   stomach.geometry.attributes.color.needsUpdate = true;
 }

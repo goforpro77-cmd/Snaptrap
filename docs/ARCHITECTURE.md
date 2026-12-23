@@ -2372,6 +2372,18 @@ shots and extend stuff."
   -framerate 30 -i DIR/%05d.png); clip_check env `SNAPTRAP_LS`, and its gullet check lets off points within 0.6 m of STO (her knees hang
   1.1 m under the cardia as she slides out: inside the stomach, not out of the gullet). Sheets: docs/img/r18/sph_exit_{slam,new,v403}_directed_*.png;
   the 30 fps clip docs/img/r18/sph_exit.mp4 (48.5-56, slam, directed).
+- THE CARDIA FROM BELOW, round 7 (sph18, slam only; docs/r18_cardia.md). The ring sits 74 deg off the locked lens, so it is seen edge on.
+  The neck's lens side ran back over the gullet 0.2-0.3 m off it (dome row behind the ring's plane): a balloon lobe ending in a straight cut.
+  Its rows were dark (no rugae, stretch-darkened): the "black ragged mass". Now: 07d `psPout` pouts the rim's chamber half into a rolled,
+  gathered lip (PS_PO) keyed to spsEnv/spsHit "car"; 12a `stoNeckWrap` drapes the neck over the tube's end (e -> e sm(e0, e1, e) off the
+  tube); sag x0.25 and 9 gathers at the ring (STO_NK.gn/ga/gs); the neck lit as its gathers, not stretch-darkened (STO_NK.kd/k0/k1).
+  Round 7b: the flaps were the gullet's flared tail through the wrapped neck (now wrapped to the tube's own extent per direction, pushed
+  out of the flare, faded in at its ends: STO_NK.wf) and the lip's crest edge on (PS_PO.d 0.13 -> 0.08). Still there: a softened edge at
+  the ring (the lens), a weak clench from the lens. ON under slam (user's choice): the bulbs lens tilted to 45 deg off the
+  ring's axis (14 CLENS_DEF / clensTilt; localStorage "snaptrap-cardialens" deg or "off"), and an added 1.75 s shot after it (01 CSHOT_X,
+  folded into EXIT_X, so the film is that much longer; 10 CSHOT_MK clenches in the pause; 14 "The lip on her waist (from the side)": the
+  exit's section three-quarter from her torso's side, the rims drawn whole through the cut: 15b uXOff, bulbMat.userData.xrOff, x.whole;
+  localStorage "snaptrap-cardiashot" s or "off"). "new"/classic pixel-identical.
 Round 18 final (gul18): her head is never squashed below 0.8 in the ring fit (12a6 GSQ_KHEAD). The fit table bins that cover her head cluster (BP.cl 1, plus 0.12 m on each side, softened over one bin) get a floor of 0.8 instead of GSQ_KMIN 0.55, so she is crushed but never cartoon-flat in close shots. It is still one factor per height. Her joint jitter p95 went from 7.70 to 5.03 mm/frame, the squash peak is still 45%, and wave max went from 176 to 137. tools/lab/gut_lab.html is back at the dev head; lab18 owns it and the "Wrack" preset.
 
 Round 18 r2 (gul18 follow-up)
