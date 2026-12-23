@@ -315,6 +315,27 @@ function swingIn(bone, ids, tt, maxA, yMax = 1e9) {
     bone.updateMatrixWorld(true);
   }
 }
+/* round 18 r7 (peri, the gullet, before the cardia): the swing as the penetration-weighted mean of what every point needs (each point's own
+   rotation onto the wall, axis x angle, weighted by its soft depth^2, HC_SOFT, as herContain's push): the hard swing took the deepest point
+   only, and as it changed (or its shortest arc flipped) her shoulder swung 1.35 rad in one frame and her hand jumped 0.55 m (26.99) */
+const _sgW = new V(), _sgA = new V();
+function swingInSoft(bone, ids, tt, maxA, yMax = 1e9, tol = 0) {
+  for (let it = 0; it < 3; it++) {
+    let ws = 0; _sgW.set(0, 0, 0); bone.getWorldPosition(_ho);
+    for (const i of ids) { const d0 = BP.defs[i], e = d0[10].matrixWorld.elements, lx = d0[4], ly = d0[5], lz = d0[6];
+      const x = e[0] * lx + e[4] * ly + e[8] * lz + e[12], y = e[1] * lx + e[5] * ly + e[9] * lz + e[13], z = e[2] * lx + e[6] * ly + e[10] * lz + e[14]; if (y > yMax) continue;
+      const d = gutDepth(x, y, z, tt) - BP.r[i] - 0.012 + tol, p = d <= -HC_SOFT ? -d : d < HC_SOFT ? (HC_SOFT - d) * (HC_SOFT - d) / (4 * HC_SOFT) : 0; if (p <= 0) continue;
+      const v0 = _hv0.set(x, y, z).sub(_ho), v1 = _hv1.set(x, y, z).addScaledVector(GD.n, p).sub(_ho); if (v0.lengthSq() < 1e-8 || v1.lengthSq() < 1e-8) continue;
+      v0.normalize(); v1.normalize(); _sgA.crossVectors(v0, v1); const sn = _sgA.length(), ang = Math.atan2(sn, v0.dot(v1)); if (sn < 1e-9) continue;
+      _sgW.addScaledVector(_sgA, p * p * ang / sn); ws += p * p; }
+    if (ws <= 0) return;
+    _sgW.multiplyScalar(1 / ws); const ang = _sgW.length(); if (ang < 1e-6) return;
+    _hq.setFromAxisAngle(_sgA.copy(_sgW).multiplyScalar(1 / ang), Math.min(ang, maxA));
+    const pq = bone.parent.getWorldQuaternion(_hq2), wq = pq.clone().multiply(bone.quaternion); bone.quaternion.copy(pq.invert().multiply(_hq.multiply(wq)));
+    bone.updateMatrixWorld(true);
+  }
+}
+const PERI_ARMTOL = 0.2, swingG = (tt) => (GUL_PERI && tt < T_CARDIA ? swingInSoft : swingIn);
 /* (round 11) the knee's own swing through the cardia passage (T_FALL - 1.5 .. + 0.3): none. Its swing (about any axis, x3 iterations, to the rest-shape depth, which flips at
    the cardia seam from frame to frame) fought the knee hinge: the knee flicked 0 <-> 2.5 rad every other frame from 49.8 to 49.95 s (in v33.2
    too), and with the longer shin the half-folded foot went up through the wall (49.9, -337 mm). The hip and foot swings keep her legs in */
@@ -364,11 +385,13 @@ function herContain(tt) {
     char.position.addScaledVector(_hn0, -worst + 0.004 * (1 - wS + wS * sm(0, 0.004, -worst))); char.updateMatrixWorld(true);
   }
   /*GDBG*/ if (window.__hcd) window.__hcpos = [tt, ...char.position.toArray()];
-  for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { swingIn(A.sh, ci("upperArm" + s, "foreArm" + s, "hand" + s), tt, 1.2); swingIn(A.el, ci("hand" + s, "thumb" + s), tt, 1.2); }
-  { const lw = LEG_SWING(tt); for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { swingIn(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * lw); swingIn(L.kn, ci("shin" + s, "foot" + s), tt, KN_SWING(tt)); swingIn(L.ft, ci("foot" + s), tt, 0.8 * lw); } }
-  R.tail.forEach((b, i) => swingIn(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8));
-  R.ears.forEach((e) => swingIn(e, ci(e.userData.s < 0 ? "earL" : "earR"), tt, 0.8));
-  R.hair.forEach((h, i) => swingIn(h, ci("hair" + i), tt, 0.8));
+  const sw = swingG(tt);   // (r7, peri: the soft swing through the gullet)
+  const aT = sw === swingInSoft ? PERI_ARMTOL : 0;   // (r7, peri: her arms may press the soft wall out (the drape follows her fine body out): swung across the tube they point straight at the wall, and holding them inside it swung them up or down, whichever way the push fell, a frame at a time (26.99))
+  for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { sw(A.sh, ci("upperArm" + s, "foreArm" + s, "hand" + s), tt, 1.2, 1e9, aT); sw(A.el, ci("hand" + s, "thumb" + s), tt, 1.2, 1e9, aT); }
+  { const lw = LEG_SWING(tt); for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { sw(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * lw); sw(L.kn, ci("shin" + s, "foot" + s), tt, KN_SWING(tt)); sw(L.ft, ci("foot" + s), tt, 0.8 * lw); } }
+  R.tail.forEach((b, i) => sw(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8));
+  R.ears.forEach((e) => sw(e, ci(e.userData.s < 0 ? "earL" : "earR"), tt, 0.8));
+  R.hair.forEach((h, i) => sw(h, ci("hair" + i), tt, 0.8));
   if (rawP) GSQ_RAW = rawP0;
   updateBodyProxy();
 }

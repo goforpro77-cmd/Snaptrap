@@ -893,7 +893,7 @@ function gulWavePose(P, t, tn, gu) {
       P.mouth = lerp(P.mouth, 0.85, 0.3 * brace); P.squint = Math.max(P.squint || 0, 0.45 * brace); } }
   // pinned as it passes: arms at her sides crushed flat to them (over her head they are already pinned by the tube)
   const qA = Math.max(q.sh, 0.8 * q.ch, 0.5 * q.hp);
-  if (qA > 0) { for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = qA * (1 - sm(-1.3, -1.9, a[0]));
+  if (qA > 0) { for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = qA * (1 - periArmUp(P, k));
       P[k] = [lerp(a[0], -0.14, 0.75 * w), lerp(a[1], sg * 0.04, 0.85 * w)]; P[e] = lerp(P[e], -0.3, 0.7 * w); P[c] = (P[c] || 0) * (1 - 0.6 * w); } }   // (arms over her head are left as they are: pressed in there, a hand already at the wall in the coil's bend tipped through it and the wall test swung it 0.9 m, 29.33)
   // the trunk squashed in it, the spine curled by a ring on her chest and arched by one on her hips; the sway pressed still
   // (modest, and never on one part alone: the ring is on a stretch of her, and the rest of her is pinned with it)
@@ -927,9 +927,10 @@ function gulWavePose(P, t, tn, gu) {
    through her spine, shoulders and head, ~3.5 Hz) that grows with the pressure; the face strained (eyes screwed shut, teeth set, fear). The whole
    body, every part as the ring reaches it: nothing on one part alone. Pure in t. */
 const WRP_FLEX = 0.3, WRP_SHUD = 0.018;
+const periArmUp = (P, k, a0 = -1.3) => GUL_PERI && P._aB ? sm(-0.5, -2.7, P._aB[k]) : sm(a0, -1.9, P[k][0]);
 function gulWrackPose(P, t, q, press, gasp) {
   const qU = Math.max(q.hd, q.sh, 0.8 * q.ch), qT = Math.max(q.sh, q.ch, q.hp, q.th), qD = Math.max(q.hp, q.th, q.kn, 0.8 * q.ft);
-  for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = qU * sm(-1.3, -1.9, a[0]);   // (only arms already over her head: forced together and straight)
+  for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = qU * periArmUp(P, k);   // (only arms already over her head: forced together and straight)
     if (w > 0) { P[k] = [lerp(a[0], -2.95, 0.55 * w), lerp(a[1], sg * 0.14, 0.7 * w)]; P[e] = lerp(P[e], -0.12, 0.65 * w); P[c] = (P[c] || 0) * (1 - 0.5 * w); } }
   if (qD > 0) { const mh = (P.lHip + P.rHip) / 2, mk = (P.lKnee + P.rKnee) / 2; P.lHip = lerp(P.lHip, mh, 0.8 * qD); P.rHip = lerp(P.rHip, mh, 0.8 * qD); P.lKnee = lerp(P.lKnee, Math.min(mk, 0.45), 0.6 * qD); P.rKnee = lerp(P.rKnee, Math.min(mk, 0.42), 0.6 * qD); }
   P.spine += WRP_FLEX * (q.ch * (1 - 0.7 * q.hp) - 1.1 * q.hp * (1 - 0.5 * q.ch)); P.headX += 0.25 * WRP_FLEX * (q.sh - q.hp);
@@ -956,7 +957,7 @@ function gulGripPin(P, t) {
   const w = Math.max(wa, wl, wt); if (w <= 0) return;
   const sh = WRP_SHUD * (0.6 + 0.4 * Math.sin(t * 1.3 + afbm(t * 0.4, 191))), ph = t * 22 + 2 * afbm(t * 0.5, 182), n2 = Math.sin(ph * 0.83 + 1.9), n3 = Math.sin(ph * 1.13 + 4.1);
   if (wa > 0) for (const [k, e, c, sg, n] of [["lSh", "lEl", "clawL", 1, n2], ["rSh", "rEl", "clawR", -1, n3]]) { const a = P[k];
-    if (GUL_PERI) { const ov = sm(-1.2, -1.9, a[0]), x0 = lerp(-0.06, -2.95, ov), y0 = sg * lerp(0.02, 0.14, ov);   // (peri: arms already up over her head, braced against the wave coming, are pinned there, together, straight up the tube)
+    if (GUL_PERI) { const ov = periArmUp(P, k, -1.2), x0 = lerp(-0.06, -2.95, ov), y0 = sg * lerp(0.02, 0.14, ov);   // (peri: arms already up over her head, braced against the wave coming, are pinned there, together, straight up the tube)
       P[k] = [lerp(a[0], x0 + WRP_PINF * (a[0] - x0), wa) + sh * n * wa, lerp(a[1], y0, wa)]; P[e] = lerp(P[e], -0.12 + WRP_PINF * (P[e] + 0.12), wa); P[c] = (P[c] || 0) * (1 - 0.7 * wa); continue; }
     P[k] = [lerp(a[0], -0.06 + WRP_PINF * (a[0] + 0.06), w) + sh * n, lerp(a[1], sg * 0.02, w)]; P[e] = lerp(P[e], -0.12 + WRP_PINF * (P[e] + 0.12), w); P[c] = (P[c] || 0) * (1 - 0.7 * w); }
   const mh = WRP_HIP + WRP_PINF * ((P.lHip + P.rHip) / 2 - WRP_HIP), mk = WRP_KNEE + WRP_PINF * ((P.lKnee + P.rKnee) / 2 - WRP_KNEE);   // (legs straight down the tube, together: knees bent or hips flexed stood her feet and knees out past the bore)
@@ -1045,7 +1046,7 @@ function swallowPose(P, t) {
     /* (the claw and pedal clocks speed up while she braces: as phase = rate x integral, not t x rate, which chirped through hundreds of rad/s
        while braceSt ramped (t ~ 26 s): the arms and legs sawtoothed at the brace and the slip. braceSt's two ramps never overlap.) */
     const braceI = smI(T_BRACE - 0.15, T_BRACE + 0.3, t) - smI(T_SLIP - 0.12, T_SLIP + 0.1, t);
-    const c = 9.5 * t + 3.5 * braceI + 2 * afbm(t * 0.7, 93), hl = Math.pow(Math.max(0, Math.sin(c)), 1.4), hr = Math.pow(Math.max(0, -Math.sin(c)), 1.4), shk = afbm(t * 23, 94) * (1 + 0.8 * braceSt + 0.8 * held);
+    const c = 9.5 * t + 3.5 * braceI + 2 * afbm(t * 0.7, 93), hl = Math.pow(Math.max(0, Math.sin(c)), 1.4), hr = Math.pow(Math.max(0, -Math.sin(c)), 1.4), shk = (GUL_PERI ? 0.75 * avnoise(t * 3, 94) + 0.25 * avnoise(t * 6.2 + 3.1, 95) : afbm(t * 23, 94)) * (1 + 0.8 * braceSt + 0.8 * held);   // (r7 review, peri: no shake: noise at 23 Hz and its octaves to 100 Hz shook her arms frame to frame (her hand 5-10 mm, 30.6); a slow tremor)
     // arms: reach-drag-reach up the wall / elbows out, palms flat, trembling / thrown wide as her back arches
     let lS0 = lerp(-0.5, -2.75 + 0.95 * hl, climb), rS0 = lerp(-0.5, -2.75 + 0.95 * hr, climb), lS1 = 0.2 + 0.12 * climb, rS1 = -0.2 - 0.12 * climb, lE = lerp(-0.7, -0.35 - 0.9 * hl, climb), rE = lerp(-0.7, -0.35 - 0.9 * hr, climb);
     lS0 = lerp(lS0, -0.95 + 0.07 * shk, brace * (1 - braceSt)); rS0 = lerp(rS0, -0.95 - 0.07 * shk, brace * (1 - braceSt)); lS1 = lerp(lS1, 0.62, brace); rS1 = lerp(rS1, -0.62, brace);
@@ -1088,6 +1089,7 @@ function swallowPose(P, t) {
     gulletStages(P, t, { vSh, vHip, vThru, dSt, chS, cSh, jo, shk });
     { const sl = slvSlam(t); if (sl > 1e-3) { P.hip.addScaledVector(tn, 0.014 * sl).addScaledVector(gu, -0.006 * sl); P.roll += 0.05 * sl * Math.sin(t * 17); } }   // each ring's slam jolts her
     if (PULSE_HIT) pulsePose(P, t, tn, gu);
+    if (GUL_PERI) P._aB = { lSh: P.lSh[0], rSh: P.rSh[0] };   // (r7 review, peri: up or at her sides is read off her arm as it was before any of these (here, gulWrackPose, gulPinPose), over a wide band: each read the last one's output over 0.6 rad and her arm snapped up 1.1 rad a frame (27.69))   (taken here, not in gulWavePose: that returns early when the waves are off, the choke, and without it each read the last one's output again: her arms dropped 2.5 rad in 5 frames, 44.47)
     if (GULWAVE) gulWavePose(P, t, tn, gu);
     if (BOLD_GULP) { const thr = sm(T_GULP + 0.3, T_GULP + 0.5, t) * (1 - sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.25, t)); bgStruggle(P, t, thr * (1 - sm(T_SQUEEZE - 1.2, T_SQUEEZE - 0.6, t)), Math.pow(chewPose("thr", t), 4)); }   // (it lets go of the struggle before the throat stage hands her to the squeeze: blending both swept an arm across the frame in one frame)   // (round 16: her struggle in the collar, gulletStages)
     if (BOLD_GUL) gulStruggle(P, t);
@@ -1244,4 +1246,4 @@ function poseRaw(t) {
   return escHandOff(P, P0, tau);
 }
 const _qL = new THREE.Quaternion(), _qR = new THREE.Quaternion();
-/*GDBG*/ window.__gb = { gulBeat, gulJolt, gulBeatPh, M: () => PUMP_MARKS };
+/*GDBG*/ window.__gb = { gulBeat, gulJolt, gulBeatPh, M: () => PUMP_MARKS, chokeSt, cardSh, valveSh, cardRing, pumpPush, pumpGrip, periPinQ, T: { T_SHOVE, T_CHOKE, T_UNCHOKE, T_CARDIA, T_SPHINCTER, T_SLAM } };

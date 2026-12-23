@@ -338,10 +338,23 @@ function armGrid(n) {
   const tk = n * FIT_DT, r = afitOn(tk) ? (() => { const P = poseCore(tk); lifeLayer(P, tk); return [armNeed(P, tk, 0), armNeed(P, tk, 1)]; })() : [0, 0];
   if (_afC.size > 4000) _afC.clear(); _afC.set(n, r); return r;
 }
+/* round 18 r7 (peri): the envelope taken at t itself is a saw of cones, a kink every grid step (1/30 s): at slope 3 it rippled the fold
+   by 0.05 a frame, her elbows and hands shook 0.03 rad / 5-10 mm frame to frame and the wall on them (30.6). Here the envelope is taken
+   at the grid's nodes only and joined by a uniform cubic B-spline (C2), padded by what the spline can shave off a node (slope dt / 3) */
+const AFIT_BPAD = AFIT_SLOPE * FIT_DT / 3 + 0.005, _afE4 = [[0, 0], [0, 0], [0, 0], [0, 0]];
+function armEnvNode(n, out) { out[0] = out[1] = 0;
+  for (let k = -AFIT_K; k <= AFIT_K; k++) { const g = armGrid(n + k), d = AFIT_SLOPE * Math.abs(k) * FIT_DT; out[0] = Math.max(out[0], g[0] - d); out[1] = Math.max(out[1], g[1] - d); } }
+function armEnvB(t, u) { const x = t / FIT_DT, n = Math.floor(x), s = x - n, s2 = s * s, s3 = s2 * s;
+  const B = [(1 - s) ** 3 / 6, (3 * s3 - 6 * s2 + 4) / 6, (-3 * s3 + 3 * s2 + 3 * s + 1) / 6, s3 / 6];
+  for (let m = 0; m < 4; m++) armEnvNode(n - 1 + m, _afE4[m]);
+  for (const i of [0, 1]) { let a = 0, mx = 0; for (let m = 0; m < 4; m++) { a += B[m] * _afE4[m][i]; mx = Math.max(mx, _afE4[m][i]); } u[i] = mx > 0 ? a + AFIT_BPAD * sm(0, 0.1, a) : 0; } }
 function armFit(P, t) {
   if (!afitOn(t)) return;
+  if (GUL_PERI) { const wf = sm(T_SQUEEZE - 0.2, T_SQUEEZE, t) * (1 - sm(T_CARDIA - 0.25, T_CARDIA, t));   // (r7, peri: an arm swung between her side and over her head points straight at the tube's wall half way: there its elbow folds (her hand toward her shoulder) so it passes close along her; held straight, the swing that keeps it in the tube took it up or down a frame at a time, 26.99 / 44.5)
+    if (wf > 0) for (const [k, e] of [["lSh", "lEl"], ["rSh", "rEl"]]) { const b = wf * Math.exp(-(((P[k][0] + 1.5) / 0.8) ** 2)); P[e] = lerp(P[e], Math.min(P[e], -2.4), b); } }
   const w = sm(T_SQUEEZE - 0.2, T_SQUEEZE, t) * (1 - sm(T_CARDIA - 0.25, T_CARDIA, t)) * (GUL_WRACK ? 1 - (GUL_PERI ? periPinQ(t).a : gulPinOn(t)) : 1); if (w <= 0) return;   // (gul18 r4: under the grip her arms are pinned straight down her sides and squeezed in with her (12a6), not folded up to her chest)
   const n0 = Math.round(t / FIT_DT), u = [0, 0];
+  if (GUL_PERI) armEnvB(t, u); else
   for (let k = -AFIT_K; k <= AFIT_K; k++) { const g = armGrid(n0 + k), d = AFIT_SLOPE * Math.abs(t - (n0 + k) * FIT_DT); u[0] = Math.max(u[0], g[0] - d); u[1] = Math.max(u[1], g[1] - d); }
   for (const i of [0, 1]) { if (i ? P.ikR : P.ikL) continue; const ek = i ? "rEl" : "lEl", a = Math.min(1, u[i]) * w;
     P[ek] = lerp(P[ek], Math.min(P[ek], -1.9), a); }

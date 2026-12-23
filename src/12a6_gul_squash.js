@@ -225,11 +225,12 @@ function gsqFineSD(x, y, z, tx, ty, tz) { const F = GSQ_FINE, A = F.A, B = F.B, 
 /* a row's cut through her (centre c, tangent tn): per piece, at its ends and middle, the disc the row's plane cuts from it: the map scales her across
    the tube only, so radius k sqrt(r^2 - h^2), h the sample's distance off the plane (+ margin + the part's wall pad). Into GSQ_FD (x, y, z, radius); returns how many */
 const GSQ_FD = new Float64Array(GSQ_FMAX * 3 * 4);
+const GSQ_FDS = new Int32Array(GSQ_FMAX * 3), GSQ_DTAIL = 0.08;   // (r7: a disc's radius off the row's plane: cos^2 over R + pad + GSQ_DTAIL (never under her true section, k sqrt(R^2 - h^2) + pad): the true one stands up from 0 like a wall as a hand slides into the plane, and the drape popped on and off a frame at a time (row 17, 27.03))
 function gsqFineDiscs(F, cx, cy, cz, tx, ty, tz, mg) { let n = 0;
   for (let f = 0; f < F.n; f++) { const o = f * 3, R = F.R[f], k = F.K[f], pad = mg + F.Q[f];
     for (let q = 0; q < 3; q++) { const u = q / 2, px = F.A[o] + (F.B[o] - F.A[o]) * u, py = F.A[o + 1] + (F.B[o + 1] - F.A[o + 1]) * u, pz = F.A[o + 2] + (F.B[o + 2] - F.A[o + 2]) * u;
-      const h = (px - cx) * tx + (py - cy) * ty + (pz - cz) * tz, ah = Math.abs(h); if (ah >= R + pad) continue; const d = n * 4;
-      GSQ_FD[d] = px - h * tx; GSQ_FD[d + 1] = py - h * ty; GSQ_FD[d + 2] = pz - h * tz; GSQ_FD[d + 3] = ah < R ? k * Math.sqrt(R * R - h * h) + pad : Math.sqrt(pad * pad - (ah - R) * (ah - R)); n++; } }
+      const h = (px - cx) * tx + (py - cy) * ty + (pz - cz) * tz, ah = Math.abs(h), L = R + pad + GSQ_DTAIL; if (ah >= L) continue; const d = n * 4;
+      GSQ_FD[d] = px - h * tx; GSQ_FD[d + 1] = py - h * ty; GSQ_FD[d + 2] = pz - h * tz; GSQ_FD[d + 3] = (k * R + pad) * Math.cos(0.5 * Math.PI * ah / L) ** 2 * (1 - sm(GUL_R + 0.05, GUL_R + 0.2, Math.hypot(GSQ_FD[d] - cx, GSQ_FD[d + 1] - cy, GSQ_FD[d + 2] - cz))); if (GSQ_FD[d + 3] > 0) { GSQ_FDS[n] = f; n++; } } }   // (r7: a disc far off this row's axis is her on the coil's next turn: faded out, not cut)
   return n; }
 /* the farthest exit of the ray o + t d (d unit, in the plane) from those discs; 0 if none (only discs entered within maxEntry) */
 function gsqFineExit(n, ox, oy, oz, dx, dy, dz, maxEntry) { let best = 0;
