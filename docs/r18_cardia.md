@@ -279,3 +279,32 @@ The pale vertical band at 49.92-50.0, upper left of the ring, is in v40.13 too (
   - Two places show daylight (cyan in `docs/img/r18/cardia/cardia_gap_46.55_50.05.png`):
     - The from-above face shots (46.3-47.55): p90 7-8 px. The cardia's hole is wider than her head and shoulders as they enter it.
     - "From below: the bulbs" (49.05-51.05, QA-locked): p90 7-8 px. A dark hollow round her calves just inside the ring.
+
+## Batch 4: the cardia's clamp (slam only)
+- **A meter for the ring itself.** `node tools/ring_gap.cjs page.html t1,... car|thr` measures from the film lens at 640x360.
+  - Daylight: pixels outside her silhouette whose line of sight passes through the ring's opening and on past its band, i.e. seeing past
+    her through the ring.
+  - Section shots: per screen row within 15 cm of the ring's plane, px from her silhouette to the first cut face.
+  - `throat_gap.cjs` stays as it was. On lenses looking along the tube (from above, from below) it counts the wall lower down the tube
+    beside her (deeper than her edge, even where it lies on her), and the stomach chamber her legs hang into. That was the 7-8 px
+    "daylight" reported above.
+- **Dev (v40.25) already passes at the ring.** 21 samples over 46.3-55.8: 0 daylight px through the ring in every shot, and 0 px at
+  her waist in the three sections (53.05, 53.55, 54.8). The band itself hugs her.
+- **What stood off her was the gullet's last stretch** in the from-above shots and "Chewed through (section)" (46.3-47.8).
+  - Fix: while the cardia has her (chewEnv "car"), the gullet's last 1.5 m clamps her like the throat (12a gulCarClamp).
+  - It eases off over the last 0.4 s of "Chewed through (section)" (48.5-48.9), before the cut to the locked bulbs shot. The band
+    already lies on her there and after. Laid on her head, the gullet's cut band covered her face in the locked "She might get out
+    (her face)" (53.9): a 33% change, now 0.5%.
+  - The drape, lens and end-row changes below apply only under this clamp. The throat (batch 3) is unchanged: 0.000% at 22.5.
+  - The lens keeps only its own 0.45 m clear (its floor no longer fades out over 0.25 m past that).
+  - The drape falls away 4x faster from limbs that stand out (her flung arms, gul18's; not fought), so it dips onto her trunk between
+    them.
+  - The wrap reaches 2 rows from the tube's end at the ring, not 6.
+  - Measured in 3D (wall vs her body capsules, per spoke that meets her, rows m 8.4-10.7): median 2.3-3.3 cm -> 1.1-1.9 cm, p90
+    13-16 cm -> 8-14 cm. The p90 left is the drape beside her flung arms.
+- **Gates.**
+  - Slam vs v40.25: 0.000% at 17.4, 22.5 and 49.8 (locked); the change is at 46.55 (3%) and 47.8 (15%); 0.06-0.5% at 51.2,
+    53.9 and 60 (the softbody settling).
+  - clip_check 45.5-57, both models: four failing steps, all on dev v40.25 too with the same numbers: her feet through the gullet at
+    53.0-54.1 (-56 mm), through the stomach at 54.5 (-287 mm). Pre-existing, not from this change.
+- **Files.** `docs/img/r18/cardia/cardia_clamp_before_after_45.8-51.2_30fps.mp4`, `cardia_clamp_frames.jpg`.
