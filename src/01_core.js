@@ -147,6 +147,13 @@ const qteActive = (t) => escapeAt === null && t >= QTE0 && t < QTE1;
 const tqActive = (t) => escapeAt === null && t >= T_SLASH - 0.55 && t < T_SLASH - 0.02;
 const IMPACTS = [T_BURST, T_TRIP + 0.45, T_SLASH, T_POP, T_TOOTH, T_BITEHIT, T_SNAP, T_GULP, T_VALVE, T_SLAM, T_CHOKE, T_STAB];
 const impactAt = (t) => { if (!S.impact || reduceMotion) return 0; for (const t0 of IMPACTS) { if (escapeAt !== null && t0 > escapeAt) continue; if (t >= t0 && t < t0 + 0.085) return 1 - (t - t0) / 0.085; } if (escapeAt !== null && t >= escapeAt && t < escapeAt + 0.085) return 1 - (t - escapeAt) / 0.085; return 0; };
+/* r18d batch 8 (floating dots are banned): the most scene time a flying drop may live, so it lasts ~0.5 s on screen however slow the
+   film runs there (hit-stops and slow motion stretch scene time); dropAge / dropOld: measured over the drop's own life. Pure in t. Used under mix (SPW_NODOTS) by 12c sap, 12d's spit-back
+   gush and 12dz's drops */
+function dropLife(t) { return 0.5 * S.speed * slowAt(t); }
+function dropAge(t, age) { let r = 0; for (let u = Math.max(0, age); u > 1e-6; ) { const h = Math.min(u, 0.01); r += h / (S.speed * slowAt(t - u + h * 0.5)); if (r > 0.6) return r; u -= h; } return r; }   // (real seconds on screen of a drop born `age` ago, through any change of speed; counted to 0.6)
+const dropOld = (t, age) => dropAge(t, age) > 0.5;
+const SPW_NODOTS = SPW_AMBER && (() => { try { return localStorage.getItem("snaptrap-nodots") !== "off"; } catch (e) { return true; } })();   // (localStorage snaptrap-nodots=off: v40.41's drops)
 function slowAt(t) {
   if (impactAt(t) > 0) return 0.06;                                     // hit-stop: the frame holds on the blow
   if (escapeAt !== null) return t >= escapeAt && t < escapeAt + 0.35 ? 0.35 : 1;

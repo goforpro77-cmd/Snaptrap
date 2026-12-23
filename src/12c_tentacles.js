@@ -904,13 +904,13 @@ function tentAnim(t) {
     tnStats.draw += performance.now() - Tc; }
   if (tnSuckers) tnSuckers.instanceMatrix.needsUpdate = true;
   if (tnSap.visible) {                                                      // sap: spat from the stump as it whips back, a dribble from the severed end (a pure function of time since the cut)
-    const C = tnByKey.C, tau = t - TNB.cut, py = poolYAt(t), P = C.p, a = C.kc * 3, b = a + 3;
+    const C = tnByKey.C, tau = t - TNB.cut, py = poolYAt(t), P = C.p, a = C.kc * 3, b = a + 3; if (SPW_NODOTS && BP.t !== t) updateBodyProxy();
     _tn0.set(P[a] - P[a - 3], P[a + 1] - P[a - 2], P[a + 2] - P[a - 1]).normalize();
     for (let i = 0; i < TN_SAP; i++) {
       const fromTip = i % 4 === 3, born = hash(i, 91) * (fromTip ? 0.9 : 0.5), age = tau - born, o = i * 3;
-      if (age < 0 || age > 0.75) { tnSapPos[o + 1] = PARK_Y; continue; }
+      if (age < 0 || age > 0.75 || (SPW_NODOTS && dropOld(t, age))) { tnSapPos[o + 1] = PARK_Y; continue; }   // (r18d batch 8, mix: ~0.5 s on screen at most, even in the stab's hit-stop)
       const sp = fromTip ? 0.4 : 1.1 + 1.6 * hash(i, 92), vx = _tn0.x * sp + (hash(i, 93) - 0.5) * 0.9, vy = _tn0.y * sp + (hash(i, 94) - 0.2) * 1.1, vz = _tn0.z * sp + (hash(i, 95) - 0.5) * 0.9, q = fromTip ? b : a;
-      const y = P[q + 1] + vy * age - 4.9 * age * age; tnSapPos[o] = P[q] + vx * age; tnSapPos[o + 1] = y < py ? PARK_Y : y; tnSapPos[o + 2] = P[q + 2] + vz * age;
+      const y = P[q + 1] + vy * age - 4.9 * age * age; tnSapPos[o] = P[q] + vx * age; tnSapPos[o + 1] = y < py || (SPW_NODOTS && BP.t === t && bodySD(tnSapPos[o], y, P[q + 2] + vz * age) < 0) ? PARK_Y : y; tnSapPos[o + 2] = P[q + 2] + vz * age;
     }
     tnSapGeo.attributes.position.needsUpdate = true;
   }

@@ -73,14 +73,16 @@ const _gsA = new V(), _gsB = new V();
 function gushPass(t) {
   const on = STOWAVE && inGut(t) && t > tsto(T_CLENCH, STOW_RE[0] - 0.05) && t < tsto(T_CLENCH, STOW_RE[2] + 1.2); gush.visible = on; if (!on) return;
   const t0 = tsto(T_CLENCH, STOW_RE[0]), t1 = tsto(T_CLENCH, STOW_RE[2]), P = gushGeo.attributes.position.array, Cc = gushGeo.attributes.color.array, d = STO_AX.d, py = poolYAt(t);
-  stoAxisPt(0.97, _gsA);
+  stoAxisPt(0.97, _gsA); if (SPW_NODOTS && BP.t !== t) updateBodyProxy();
   for (let k = 0; k < GUSH_N; k++) { const [a, b, c, e, f] = GUSH[k], tl = lerp(t0, t1, Math.pow(a, 1.6)), age = t - tl, o = k * 3;   // (most of them early: the burst, then the tail of the gush)
-    if (age < 0 || age > 0.9 + 0.5 * e) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; continue; }
+    const life = 0.9 + 0.5 * e, ra = SPW_NODOTS && age >= 0 ? dropAge(t, age) : 0;   // (r18d batch 8, mix: 0.5 s on screen at most, ra; and gone on landing or on her, below)
+    if (age < 0 || age > life || ra > 0.5) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; continue; }
     const th = 2 * Math.PI * b, rr = 0.12 + 0.35 * c, sp = 2.6 + 2.2 * e, up = 0.6 + 1.4 * f;   // out of the exit, back along the axis toward the cardia, fanned out
     const ox = STW_E1.x * Math.cos(th) * rr + STW_E2.x * Math.sin(th) * rr, oy = STW_E1.y * Math.cos(th) * rr + STW_E2.y * Math.sin(th) * rr, oz = STW_E1.z * Math.cos(th) * rr + STW_E2.z * Math.sin(th) * rr;
     let x = _gsA.x + ox * (1 + 1.6 * age) - d.x * sp * age, y = _gsA.y + oy * (1 + 1.6 * age) - d.y * sp * age + up * age - 4.9 * age * age, z = _gsA.z + oz * (1 + 1.6 * age) - d.z * sp * age;
+    if (SPW_NODOTS && (y < py || (BP.t === t && bodySD(x, y, z) < 0.02))) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; continue; }
     if (y < py) y = py + 0.01;                                                // (it falls back into the acid)
-    P[o] = x; P[o + 1] = y; P[o + 2] = z; const fade = (1 - sm(0.5, 1.4, age)) * sm(0.25, 0.6, hyp3(x - cam.position.x, y - cam.position.y, z - cam.position.z)), g = 0.55 + 0.3 * e;   // (thinned out right at the lens: no blobs over the frame)
+    P[o] = x; P[o + 1] = y; P[o + 2] = z; const fade = (SPW_NODOTS ? 1 - sm(0.3, 0.5, ra) : 1 - sm(0.5, 1.4, age)) * sm(0.25, 0.6, hyp3(x - cam.position.x, y - cam.position.y, z - cam.position.z)), g = 0.55 + 0.3 * e;   // (thinned out right at the lens: no blobs over the frame)
     if (SPW_AMBER) { Cc[o] = 0.72 * g * fade; Cc[o + 1] = 0.46 * g * fade; Cc[o + 2] = 0.1 * g * fade; } else { Cc[o] = 0.55 * g * fade; Cc[o + 1] = 0.75 * g * fade; Cc[o + 2] = 0.12 * g * fade; } }   // (acid18c: bile amber under the spewer heads, not lime)
   gushGeo.attributes.position.needsUpdate = true; gushGeo.attributes.color.needsUpdate = true;
 }
