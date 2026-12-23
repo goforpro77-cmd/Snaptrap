@@ -286,6 +286,7 @@ function frameBody(now, force) {
     const ft = now - Q.lastDrawn; if (ft < 250) { Q.acc += ft; Q.n++; }
     if (Q.n >= 90) { if (Q.acc / Q.n > 26 && now - Q.since > 3000) setQuality("auto", "low"); Q.acc = 0; Q.n = 0; }
   }
+  if (Q.lastDrawn && playing && !document.hidden) { const ft = now - Q.lastDrawn; if (ft > 0 && ft < 500) Q.fps = Q.fps > 0 ? Q.fps + (1000 / ft - Q.fps) * 0.05 : 1000 / ft; }   // (the Run setup panel's readout)
   Q.lastDrawn = now; Q.frameN++;
   const dt = Math.min(0.05, (now - lastReal) / 1000); lastReal = now;
   const real = now / 1000;

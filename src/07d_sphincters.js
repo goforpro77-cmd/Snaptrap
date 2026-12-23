@@ -310,6 +310,7 @@ function psLocalCaps(P, mesh) { const n = BP.n, la = P.la && P.la.length === n *
   const E = _psL.copy(mesh.matrixWorld).invert().elements;
   for (const [W, L] of [[BP.a, la], [BP.b, lb]]) for (let i = 0; i < n * 3; i += 3) { const x = W[i], y = W[i + 1], z = W[i + 2];
     L[i] = E[0] * x + E[4] * y + E[8] * z + E[12]; L[i + 1] = E[1] * x + E[5] * y + E[9] * z + E[13]; L[i + 2] = E[2] * x + E[6] * y + E[10] * z + E[14]; } }
+const PS_C10 = Array.from({ length: 10 }, (_, e) => Math.cos(e / 10 * 2 * Math.PI)), PS_S10 = Array.from({ length: 10 }, (_, e) => Math.sin(e / 10 * 2 * Math.PI));   // (perf: the disc outline's bearings, the same values)
 function psHull(S, P, j, y) {
   const la = P.la, lb = P.lb, pts = P.pts || (P.pts = []), DS = P.ds || (P.ds = []); let n = 0, nd = 0;
   const TS = P.tailSkip || (P.tailSkip = BP.part.map((nm) => /^tail[5-9]/.test(nm)));   // (her tail past its root is not gripped: the rim chased its whipping tip, 8-11 cm a frame, 47.70)
@@ -320,7 +321,7 @@ function psHull(S, P, j, y) {
       //  threw the hull out to it in one frame, her band jumping 7 cm, 47.72)
       const sl = sm(0, 0.5 * R, rr); cx *= sl; cz *= sl;
       if (nd * 3 >= DS.length) DS.push(0, 0, 0); DS[nd * 3] = cx; DS[nd * 3 + 1] = cz; DS[nd * 3 + 2] = rr; nd++;
-      for (let e = 0; e < 10; e++) { const an = e / 10 * 2 * Math.PI; if (n >= pts.length) pts.push([0, 0]); const pt = pts[n++]; pt[0] = cx + rr * Math.cos(an); pt[1] = cz + rr * Math.sin(an); } } }
+      for (let e = 0; e < 10; e++) { if (n >= pts.length) pts.push([0, 0]); const pt = pts[n++]; pt[0] = cx + rr * PS_C10[e]; pt[1] = cz + rr * PS_S10[e]; } } }
   if (n < 3) { P.rows[j].H = null; return false; }
   const P2 = pts.slice(0, n).sort((p, q) => p[0] - q[0] || p[1] - q[1]), cr = (O, A, Bq) => (A[0] - O[0]) * (Bq[1] - O[1]) - (A[1] - O[1]) * (Bq[0] - O[0]), lo = [], up = [];
   for (const p of P2) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
@@ -421,20 +422,24 @@ function psUpdate(S, C, near, lensNear, open) {
   if (lensNear) { const E = _psL.copy(mesh.matrixWorld).invert().elements, x = lens.x, y = lens.y, z = lens.z;
     LX = E[0] * x + E[4] * y + E[8] * z + E[12]; LY = E[1] * x + E[5] * y + E[9] * z + E[13]; LZ = E[2] * x + E[6] * y + E[10] * z + E[14];
     LW = 1 - sm(0.6, 0.85, Math.hypot(LX, LY - y0, LZ)); }
+  // (perf, lab18: the wall's radius at column c, height y, worked out once in this call: the rows' heights are the same on every bearing
+  //  and neighbouring bearings share columns. A slot holds the height it was asked at; any other height is worked out afresh: the same values)
+  const NS = NR + 3, nC = S.colN || (S.colN = S === SPHW.thr ? funWall.colsF : gulWall.colsF), CRY = S.cry || (S.cry = new Float64Array(nC * NS)), CRV = S.crv || (S.crv = new Float64Array(nC * NS)); CRY.fill(NaN);
+  const colRm = (c, y, sl) => { const o = c * NS + sl; if (CRY[o] === y) return CRV[o]; const v = S.colR(c, y); CRY[o] = y; CRV[o] = v; return v; };   // (slot: the row q, or NR / NR+1 / NR+2 for the rim's middle / top / bottom)
   for (let a = 0; a <= NB; a++) {
     const az0 = a / NB * TW, dx0 = Math.cos(az0), dz0 = Math.sin(az0); cAt(y0, _c); const cx = _c[0], cz = _c[1], cc2 = cx * cx + cz * cz, th = cc2 > 0 ? Math.atan2(cz + dz0 * 0.3, cx + dx0 * 0.3) : az0, Mc = cc2 > 0 ? S.cols(th) : P.map[a];   // (the wall column this bearing from the centre reaches)
     const ua = (((th / TW) % 1) + 1) % 1 * NA, c0 = Math.min(NA - 1, Math.floor(ua)), fc = ua - c0, inG = lerp(lerp(C.raw[c0], C.raw[c0 + 1], fc), 0.01, sm(0, 0.5, gripAt(az0))), hv = hvM;   // (one profile height round the ring: per column, a bearing changing column snapped rows in and out of the profile, 46.73)
-    const wR = (y) => { cAt(y, _c); return rayW(_c[0], _c[1], dx0, dz0, lerp(S.colR(Mc[0], y), S.colR(Mc[1], y), Mc[2])); }, rP = wR(y0), inR = lerp(inG, Math.max(inG, Math.min(PS_OPEN * rMean, 0.9 * rP)), rel), gat = clamp(1 - inR / (0.8 * rP), 0, 1), gp = gapAt(az0);
+    const wR = (y, sl) => { cAt(y, _c); return rayW(_c[0], _c[1], dx0, dz0, lerp(colRm(Mc[0], y, sl), colRm(Mc[1], y, sl), Mc[2])); }, rP = wR(y0, NR), wYT = wR(yT, NR + 1), wYB = wR(yB, NR + 2), inR = lerp(inG, Math.max(inG, Math.min(PS_OPEN * rMean, 0.9 * rP)), rel), gat = clamp(1 - inR / (0.8 * rP), 0, 1), gp = gapAt(az0);
     const hT = hv + COL_FIL, hB = Math.max(0.01, Math.min(hv + COL_FIL, y0 - yB));
     for (let q = 0; q < NR; q++) { const s = 1 - 2 * q / (NR - 1), as = Math.abs(s), sg = s >= 0 ? 1 : -1;
       let ph = PS_PLEAT * (az0 - 0.9 * tw * (1 - as) * sg); const w = Math.pow(Math.sin(Math.PI * Math.min(1, as * 1.1)), 2);
       let y = clamp((s > 0 ? y0 + (yT - y0) * s : y0 + (y0 - yB) * s) + (CW.dy + qY) * Math.pow(Math.max(0, 1 - s * s), 0.75), yB + 0.004, yT - 0.004);
-      const qy = Math.min(1, y >= y0 ? (y - y0) / hT : (y0 - y) / hB); let cb = Math.pow(1 - qy * qy, 1.5), rw = (q === 0 ? wR(yT) : q === NR - 1 ? wR(yB) : wR(y)) + COL_EMB;
+      const qy = Math.min(1, y >= y0 ? (y - y0) / hT : (y0 - y) / hB); let cb = Math.pow(1 - qy * qy, 1.5), rw = (q === 0 ? wYT : q === NR - 1 ? wYB : wR(y, q)) + COL_EMB;
       // (the pleats fade out toward the centre: as the opening shuts they flatten into a soft round pucker instead of converging to a
       //  starburst of spokes; round 17b)
       let R0 = rw - (rw - Math.min(inR, rw)) * cb, pf = sm(PS_PF0, PS_PF1, R0);
       if (po > 0 && sg === hs && as > 0) {   // (round 7: the chamber's half pouts: along her, rolled out past the mouth, back to the wall)
-        const yE = hs > 0 ? yT : yB, rE = wR(yE) + COL_EMB, h = Math.pow(sm(PS_PO.u0, 1, as), PS_PO.hp), pg = PS_PO.ng * (az0 - 0.9 * tw * (1 - as) * sg), gq = Math.cos(pg), pw = po / PS_PO.d;
+        const yE = hs > 0 ? yT : yB, rE = (hs > 0 ? wYT : wYB) + COL_EMB, h = Math.pow(sm(PS_PO.u0, 1, as), PS_PO.hp), pg = PS_PO.ng * (az0 - 0.9 * tw * (1 - as) * sg), gq = Math.cos(pg), pw = po / PS_PO.d;
         // (gathered: PS_PO.ng broad round gathers round the lip, not the rim's 14 pleats: seen edge on from below, its outline is a row of
         //  round lobes, never a saw edge; they run from the crest in onto her, darker in their valleys; the crest rolls back out over the
         //  rim (PS_PO.ov of the way out again) so its outline, not the rim's straight edge, is what the lens sees round her)

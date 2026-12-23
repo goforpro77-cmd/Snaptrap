@@ -109,9 +109,16 @@ function capAxisDist(i, x, y, z) {
 const capNear = (i, x, y, z, pad) => { const M = BP.m, o = i * 4, dx = x - M[o], dy = y - M[o + 1], dz = z - M[o + 2], R0 = M[o + 3] + pad; return dx * dx + dy * dy + dz * dz < R0 * R0; };
 const clNear = (k, x, y, z, pad) => { const C = BP.cc, o = k * 4, dx = x - C[o], dy = y - C[o + 1], dz = z - C[o + 2], R0 = C[o + 3] + pad; return dx * dx + dy * dy + dz * dz < R0 * R0; };
 function bodySD(x, y, z) {
-  let m = 1e9;
-  for (const C of BP.clusters) { const dc = Math.hypot(x - C.c.x, y - C.c.y, z - C.c.z) - C.R; if (dc > m) continue;
-    for (let i = C.i0; i < C.i1; i++) m = Math.min(m, capAxisDist(i, x, y, z) - BP.r[i]); }
+  // (perf, lab18: the same arithmetic as capAxisDist, inline; a group is skipped on its squared distance where that decision is certain,
+  //  and on the exact old test, hypot - R > m, in a thin band round the edge: the same result, bit for bit)
+  let m = 1e9; const A = BP.a, B = BP.b, RR = BP.r, CL = BP.clusters;
+  for (let k = 0, nk = CL.length; k < nk; k++) { const C = CL[k], c = C.c, ex = x - c.x, ey = y - c.y, ez = z - c.z, lim = m + C.R;
+    if (lim > 1e-6) { const s2 = ex * ex + ey * ey + ez * ez, l2 = lim * lim; if (s2 > l2 * 1.000001) continue; if (s2 >= l2 * 0.999999 && Math.hypot(ex, ey, ez) - C.R > m) continue; }
+    else if (Math.hypot(ex, ey, ez) - C.R > m) continue;
+    for (let i = C.i0; i < C.i1; i++) { const o = i * 3, ax = A[o], ay = A[o + 1], az = A[o + 2], bx = B[o] - ax, by = B[o + 1] - ay, bz = B[o + 2] - az;
+      const px = x - ax, py = y - ay, pz = z - az, bb = bx * bx + by * by + bz * bz; let h = bb > 1e-12 ? (px * bx + py * by + pz * bz) / bb : 0; h = h < 0 ? 0 : h > 1 ? 1 : h;
+      const qx = ax + bx * h, qy = ay + by * h, qz = az + bz * h;
+      m = Math.min(m, Math.sqrt((x - qx) * (x - qx) + (y - qy) * (y - qy) + (z - qz) * (z - qz)) - RR[i]); } }
   return m;
 }
 function bodyPushOut(p, margin) {
