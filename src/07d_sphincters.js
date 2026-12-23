@@ -78,7 +78,7 @@ const CW = { bite: 0, dy: 0, roll: 0, ph: 0, lb: 0 };
 /* SPH_LOBES: the fat rolling bulbs drawn on the collar ("lobes", the default since round 8) or the round-5/6 collar drawn ("classic"): the
    page's "Sphincters" button (localStorage snaptrap-sph, then a reload, like the sleeve). The grip-and-slip slides and the gullet mouth's
    parting are in both */
-const SPH_LOBES = true;   // (round 18 settings audit: "Classic grip style" (snaptrap-sph) removed: it only showed under Grip = classic, where the bulbs are now fixed on. TODO: the plain collar path (SPH_LOBES false) is dead code)
+const SPH_LOBES = (() => { try { return localStorage.getItem("snaptrap-sph") !== "classic"; } catch (e) { return true; } })();   // (round 8: the fat bulbs are the default)
 function sphCollarUpdate(S, open) {
   const C = S.collar || sphCollar(S), g = S.ring, n = C.n, NA = C.NA, mesh = C.mesh; mesh.visible = g.visible; if (C.bulb) C.bulb.mesh.visible = false; if (C.ps) C.ps.mesh.visible = false; if (!g.visible) return;
   mesh.position.copy(g.position); mesh.quaternion.copy(g.quaternion);   // (in the ring's frame as it is now: if the tube's end moves, the ring and what is drawn of it go with it)
@@ -434,7 +434,11 @@ function psUpdate(S, C, near, lensNear, open) {
     for (let q = 0; q < NR; q++) { const s = 1 - 2 * q / (NR - 1), as = Math.abs(s), sg = s >= 0 ? 1 : -1;
       let ph = PS_PLEAT * (az0 - 0.9 * tw * (1 - as) * sg); const w = Math.pow(Math.sin(Math.PI * Math.min(1, as * 1.1)), 2);
       let y = clamp((s > 0 ? y0 + (yT - y0) * s : y0 + (y0 - yB) * s) + (CW.dy + qY) * Math.pow(Math.max(0, 1 - s * s), 0.75), yB + 0.004, yT - 0.004);
-      const qy = Math.min(1, y >= y0 ? (y - y0) / hT : (y0 - y) / hB); let cb = Math.pow(1 - qy * qy, 1.5), rw = (q === 0 ? wYT : q === NR - 1 ? wYB : wR(y, q)) + COL_EMB;
+      if (FIX18 && s < 0 && S === SPHW.thr) { const wb = Math.max(CW.dy + qY, 0.012 - (y0 - yB)); if (wb < 0) y = Math.max(yB + 0.004, y0 + (y0 - yB) * s + wb * Math.min(Math.pow(1 - s * s, 0.75), 1 + s)); }
+      // (fix18: the throat's lower half has only the 5 cm down to the junction: a slam's dip pushed its last rows down onto yB, where they
+      //  stacked into a flat annulus 3-4 cm wide under the lip, seen from below as a flat disc (21.8-24.8). Its dip now eases off toward the
+      //  bottom edge, so the rows keep their order, and its rows run out to the wall evenly down that height (cb): the underside slopes into the wall)
+      const qy = Math.min(1, y >= y0 ? (y - y0) / hT : (y0 - y) / hB); let cb = FIX18 && s < 0 && S === SPHW.thr ? 1 - qy : Math.pow(1 - qy * qy, 1.5), rw = (q === 0 ? wYT : q === NR - 1 ? wYB : wR(y, q)) + COL_EMB;
       // (the pleats fade out toward the centre: as the opening shuts they flatten into a soft round pucker instead of converging to a
       //  starburst of spokes; round 17b)
       let R0 = rw - (rw - Math.min(inR, rw)) * cb, pf = sm(PS_PF0, PS_PF1, R0);

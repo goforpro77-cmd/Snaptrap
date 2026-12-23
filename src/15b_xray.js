@@ -33,7 +33,8 @@ float xrBayer(vec2 f) { vec2 q = mod(floor(f), 4.0); float i = q.x + q.y * 4.0;
 function xrPatch(sh, hard, mat) {
   if (!sh.fragmentShader.includes("void main() {")) return;
   Object.assign(sh.uniforms, XRU); sh.uniforms.uXOff = (mat && mat.userData.xrOff) || XR_OFF0;   // (r18 round 7b: a material a shot draws whole through its cut, xrayFrame x.whole)
-  sh.vertexShader = "varying vec3 vXrW;\n" + sh.vertexShader.replace(/}\s*$/, "  vXrW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n}");
+  sh.vertexShader = "varying vec3 vXrW;\n" + sh.vertexShader.replace(/}\s*$/, FIX18 ? "#ifdef USE_INSTANCING\n  vXrW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#else\n  vXrW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif\n}"
+    : "  vXrW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n}");   // (fix18: an instanced mesh's own instance's place: without it every bead / drip was cut as if it stood at the mesh's origin)
   sh.fragmentShader = "varying vec3 vXrW;\nuniform float uXOff;\n" + XRAY_GLSL + sh.fragmentShader
     .replace("void main() {", hard ? "void main() {\n  float xrU, xrS = xrCut(vXrW, xrU);\n  if (uXMode > 0.5 && uXOff < 0.5 && xrS > -(uXMode < 1.5 ? 0.5 * uXW : 0.0)) discard;"   // (gul18 r2: the wrack gullet's window: a clean edge, no Bayer comb)
       : "void main() {\n  float xrU, xrS = xrCut(vXrW, xrU);\n  if (uXMode > 0.5 && uXOff < 0.5 && xrS > -(uXMode < 1.5 ? uXW : 0.0) * xrBayer(gl_FragCoord.xy)) discard;")
@@ -53,7 +54,7 @@ bulbMat.userData.xrOff = { value: 0 };
 xrHook(gutMat, GUL_WRACK);   // (gul18 r2: under wrack the gullet's cutaway window gets a clean edge; see xrCapMatW)
 [stomachMat, collarMat, bulbMat, tentMat, pool.material, M.ground, M.inner, lipMat, gumMat, petalMat, petalInMat, cystMat].forEach((m) => xrHook(m));   // (always hooked since round 10: the viewer's live X-ray flashlight; uXMode 0 = a uniform branch, no cost to speak of)
 if (GPW.mat) xrHook(GPW.mat, GUL_WRACK);
-if (FIX18) xrHook(toothMat);   // (fix18: and the throat's teeth: in "The collar (section)" / "From below" the cut-away half's fangs stood whole, white sticks through the cut wall)
+if (FIX18) { xrHook(toothMat); xrHook(dripMesh.material); xrHook(glandMesh.material); }   // (fix18: and the throat's teeth: in "The collar (section)" / "From below" the cut-away half's fangs stood whole, white sticks through the cut wall; and the gullet's drips and glands: in the cardia sections (52-55.5) the cut-away half's stood as pale specks on the outer wall)
 const xrFunnel = pitGroup.userData.funnel; if (xrFunnel) xrHook(xrFunnel.material);   // (round 14: the throat's funnel took no section: it stood whole round a gullet cut below it)   // (round 10: the GPU gullet, 12e)   // (round 10: the GPU gullet, 12e)
 /* the cap: the wall's own geometry drawn XRAY_TH out along its normals, unlit raw flesh, only where the cut opens it (see above) */
 const XRAY_TH = 0.045;
@@ -102,7 +103,11 @@ const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => {
 /* sph18 batch 2 (slam): the throat's purse-string band gets the same cap, so where a section slices the ring its cut shows as a thick
    band of flesh round her (it was cut clean away: the ring vanished from "The collar (section)"). 07d psMesh calls this when it builds
    the band (after this chunk has run) */
-function xrCapAdd(m) { if (!xrCapMatF) return; const c = new THREE.Mesh(m.geometry, xrCapMatF); c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1;
+/* fix18: the throat's purse-string band is a thin lip, not a wall: its cap is drawn on the band itself (no 4.5 cm push out along its normals) and
+   only 3 cm in from the cut. Pushed out and 9 cm deep, the cap of its underside stood below it in the gullet as a flat pale disc (21.8-24.8) */
+const xrCapMatB = FIX18 && xrCapMatF ? new THREE.ShaderMaterial({ uniforms: Object.assign({ uTh: { value: 0.004 }, uNs: { value: 1 } }, XRU), side: THREE.DoubleSide, fog: false,
+  vertexShader: xrCapMatF.vertexShader, fragmentShader: xrCapMatF.fragmentShader.replace("s < -0.09) discard;", "s < -0.03) discard;").replace("smoothstep(0.5 * uXW, 0.09, -s)", "smoothstep(0.5 * uXW, 0.03, -s)") }) : null;
+function xrCapAdd(m) { if (!xrCapMatF) return; const c = new THREE.Mesh(m.geometry, xrCapMatB || xrCapMatF); c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1;
   c.position.copy(m.position); c.quaternion.copy(m.quaternion); scene.add(c); xrCaps.push(c); }
 /* the earth round a lens outside the gut: a dark backdrop of packed soil and roots (the sky's fog colour showed there, a blue void) */
 /* round 11: the live flashlight from ABOVE the ground cut a hole in it, and through the hole showed the sky dome's below-horizon haze (a flat
