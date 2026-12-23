@@ -16795,15 +16795,29 @@ function spwRecoil(n, t) {
   const rx = SPW_PC[0], ry = SPW_PC[1], rz = SPW_PC[2];
   for (let j = 1; j < n; j++) { const o = j * 3, f = 1 + (e - 1) * (j / (n - 1)); SPW_PC[o] = rx + (SPW_PC[o] - rx) * f; SPW_PC[o + 1] = ry + (SPW_PC[o + 1] - ry) * f; SPW_PC[o + 2] = rz + (SPW_PC[o + 2] - rz) * f; }
 }
+/* r18d batch 3: "The surface closes (from above)": a fat stalk crossed the centre of the frame in front of her face for ~0.5 s. Over that
+   shot the stalks keep off the lens-to-her-face line (to their radius + 9 cm). Its times are 14_camera's own. */
+const T_CLS0 = STO_PACE ? T_SUB - 0.27 : tsto(T_STILL, -0.9), T_CLS1 = STO_PACE ? T_SUB + 1.45 : tsto(T_STILL, -0.05);
+const _slH = new V();
 const SPW_PATH = [], SPW_DSP = new Float32Array((SPW_NC + SPW_LIP) * 3);
 function spwKeepOff(i, n, t, headR) {
   const C = SPW_PC, D = SPW_DSP, e = 0.008;
-  for (let it = 0; it < 3; it++) {
+  const sl = t >= T_CLS0 - 0.02 && t < T_CLS1 ? 1 - sm(T_CLS1 - 0.25, T_CLS1, t) : 0;   // (the sight line: on from the cut, eased off before the next)
+  let cx = 0, cy = 0, cz = 0, lx = 0, ly = 0, lz = 0, ll = 1;
+  if (sl > 0) { R.head.getWorldPosition(_slH); cx = cam.position.x; cy = cam.position.y; cz = cam.position.z; lx = _slH.x - cx; ly = _slH.y - cy; lz = _slH.z - cz; ll = lx * lx + ly * ly + lz * lz || 1; }
+  for (let it = 0; it < 5; it++) { const bo = it >= 3;   // (the last two passes: off her only, so her body wins where a tentacle or the sight line pushes it back in)
     D.fill(0, 0, n * 3);
     for (let j = 2; j < n; j++) { const o = j * 3, x = C[o], y = C[o + 1], z = C[o + 2]; let r = SPW_PR[j] + 0.012; if (j >= n - 5) r = Math.max(r, headR * (0.6 + 0.4 * (j - n + 6) / 5));
       const d = bodySD(x, y, z);
       if (d < r) { let gx = bodySD(x + e, y, z) - bodySD(x - e, y, z), gy = bodySD(x, y + e, z) - bodySD(x, y - e, z), gz = bodySD(x, y, z + e) - bodySD(x, y, z - e); const gl = Math.hypot(gx, gy, gz);
         if (gl > 1e-6) { const m = (r - d) / gl; D[o] += gx * m; D[o + 1] += gy * m; D[o + 2] += gz * m; } }
+      if (bo) continue;
+      if (sl > 0) { const u = clamp(((x - cx) * lx + (y - cy) * ly + (z - cz) * lz) / ll, 0.04, 1), px = x - cx - lx * u, py = y - cy - ly * u, pz = z - cz - lz * u, dd = Math.hypot(px, py, pz), m = (r + 0.09) * sl;
+        if (dd < m && dd > 1e-5) { const f = (m - dd) / dd; D[o] += px * f; D[o + 1] += py * f; D[o + 2] += pz * f; } }
+      if (tnGroup.visible) for (const T of tents) { if (!T.mesh.visible) continue;   // (r18d batch 3: off the tentacles too, as they are this frame: 12c runs in gutAnim, before this)
+        for (const RG of [T.rings, T.mesh2 && T.mesh2.visible ? T.rings2 : null]) { if (!RG) continue; const Q = RG.c, QR = RG.r;
+          for (let w = 0; w < RG.n; w++) { const ow = w * 3, dx = x - Q[ow], dy = y - Q[ow + 1], dz = z - Q[ow + 2], m = r + QR[w] + 0.004; if (dx > m || dx < -m || dy > m || dy < -m || dz > m || dz < -m) continue;
+            const dd = Math.hypot(dx, dy, dz); if (dd < m && dd > 1e-5) { const f = (m - dd) / dd; D[o] += dx * f; D[o + 1] += dy * f; D[o + 2] += dz * f; } } } }
       for (let q = 0; q < i; q++) { const Pq = SPW_PATH[q]; if (!Pq || Pq.t !== t) continue; const Q = Pq.c;
         for (let w = 0; w < Pq.n; w++) { const ow = w * 3, dx = x - Q[ow], dy = y - Q[ow + 1], dz = z - Q[ow + 2], m = r + Pq.r[w] + 0.004, dd = Math.hypot(dx, dy, dz);
           if (dd < m && dd > 1e-5) { const f = (m - dd) / dd; D[o] += dx * f; D[o + 1] += dy * f; D[o + 2] += dz * f; } } } }
