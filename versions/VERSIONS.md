@@ -102,3 +102,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.48 | Her right arm lets go of the IK at 74.2 s without a 1 m flip; left foot no longer jumps 19 cm at 74.15 |
 | v40.49 | Throat cutaway: flat pale disc under the collar gone (band rows run to the wall, X-ray cap drawn on the band); squeeze unchanged |
 | v40.50 | Spewers: no floating dots (sap, gush, fizz drops die within 0.5 s on screen); camera fit keeps spewer heads inside the frame at 64-70 s |
+| v40.51 | Tentacle staging beat 1: tentacle A rises into the open chamber beside her, holds still, then lunges for her wrist (59.05); she turns her head to it with a fearful start first |
