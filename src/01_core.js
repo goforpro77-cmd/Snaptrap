@@ -32,6 +32,9 @@ const SPRAY_ON = (() => { try { return localStorage.getItem("snaptrap-sprayers")
 const SPW_HEAD = (() => { let v = "mix"; try { v = localStorage.getItem("snaptrap-spewhead") || "mix"; } catch (e) {} return ["mix", "everter", "sphincter", "split", "lamprey", "classic"].includes(v) ? v : "mix"; })();
 const SPW_AMBER = SPRAY_ON && SPW_HEAD !== "classic";   // (acid18c: under the spewer heads the stomach acid's light and pool are bile amber / olive, not the gut look's lime (lab18's audit); classic keeps v40.13's)
 const SPW_EVC = SPRAY_ON && (SPW_HEAD === "mix" || SPW_HEAD === "everter");   // (r18d batch 5: S1 is an everter: its close-up shot, 14_camera "The everter (close)")
+/* round 19 ("ev19"): a slot for an added stomach beat: EVB_X scene seconds inserted at T_EVB0, right before "The everter (close)". Empty for now */
+const EVB_ON = false;
+const EVB_X = EVB_ON ? 14 : 0, EVB_LEAD = 1.77;   // (EVB_LEAD: from the beat's end to T_CLENCH: "The everter (close)" and what follows it are untouched)
 const HZ_ON = false;   // the earlier victims in the walls (round 11, 07e) are PARKED (v40.2, the user: "the victims in the walls, entirely"). The code stays as an allotment for a better future proposal; see docs/proposals/wall_victims.md
 const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T_KNEEL = 7.2, T_POKE = 8.0, T_TWITCH = 8.15,
       T_BURST = 9.0, T_SCRAMBLE = 9.4, T_FLEE = 9.8, T_WHIP = 10.2, T_LOG = 10.5, T_TRIP = 10.9, T_PRONE = 11.5,
@@ -99,8 +102,13 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       SPRAY_X = SPRAY_ON ? (SPW_HEAD === "classic" ? 5.0 : SPW_EVC ? 8.25 : 6.5) : 0, C_SPRAY = C_STAB + 2.45,
       //                 splash>pound  pound>stab  stab>clench  clench>flood  flood>rise  rise>sub  sub>still  still>black
       PACE_PK0 = STO_PACE ? [1, 1.5, 1.2857142857142858, 2.1666666666666665, 2.2857142857142856, 1.6666666666666667, (0.2 * 1.6666666666666667 + 2.5) / 0.2, 1.4] : [1, 1, 1, 1, 1, 1, 1, 1],
-      PACE_PK = SPRAY_ON ? [PACE_PK0[0], PACE_PK0[1], PACE_PK0[2], ((C_CLENCH - C_SPRAY) * PACE_PK0[2] + SPRAY_X) / (C_CLENCH - C_SPRAY), ...PACE_PK0.slice(3)] : PACE_PK0,
-      PACE_CA = SPRAY_ON ? [C_SPLASH, C_POUND, C_STAB, C_SPRAY, C_CLENCH, C_FLOOD, C_RISE, C_SUB, C_STILL, C_BLACK] : [C_SPLASH, C_POUND, C_STAB, C_CLENCH, C_FLOOD, C_RISE, C_SUB, C_STILL, C_BLACK],
+      PACE_PK_ = SPRAY_ON ? [PACE_PK0[0], PACE_PK0[1], PACE_PK0[2], ((C_CLENCH - C_SPRAY) * PACE_PK0[2] + SPRAY_X) / (C_CLENCH - C_SPRAY), ...PACE_PK0.slice(3)] : PACE_PK0,
+      // round 19 (EVB_ON): two more anchors a hair apart (EVB_DC classic s) hold the beat: every tsto offset outside it maps exactly as before,
+      // times before T_EVB0 unchanged, times after it EVB_X later
+      EVB_DC = 1e-6, C_EVB0 = C_CLENCH - EVB_LEAD / PACE_PK_[3], C_EVB1 = C_EVB0 + EVB_DC,
+      PACE_PK = EVB_ON ? [...PACE_PK_.slice(0, 4), PACE_PK_[3] + EVB_X / EVB_DC, ...PACE_PK_.slice(3)] : PACE_PK_,
+      PACE_CA_ = SPRAY_ON ? [C_SPLASH, C_POUND, C_STAB, C_SPRAY, C_CLENCH, C_FLOOD, C_RISE, C_SUB, C_STILL, C_BLACK] : [C_SPLASH, C_POUND, C_STAB, C_CLENCH, C_FLOOD, C_RISE, C_SUB, C_STILL, C_BLACK],
+      PACE_CA = EVB_ON ? [...PACE_CA_.slice(0, 4), C_EVB0, C_EVB1, ...PACE_CA_.slice(4)] : PACE_CA_,
       PACE_NA = PACE_CA.reduce((a, c, i) => (a.push(i ? a[i - 1] + (c - PACE_CA[i - 1]) * PACE_PK[i - 1] : c), a), []),
       PI_ = (c) => PACE_CA.indexOf(c),
       PACE_X = PACE_NA[PI_(C_BLACK)] - C_BLACK,
@@ -113,6 +121,27 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
    piecewise linear through the anchors, identity before T_SPLASH, a plain shift after T_BLACK. tsto(T_X, 0) = T_X. Pure. */
 function stoC(t) { const N = PACE_NA, C = PACE_CA; if (t <= N[0]) return t; for (let i = 1; i < N.length; i++) if (t <= N[i]) return C[i - 1] + (t - N[i - 1]) / PACE_PK[i - 1]; return t - PACE_X; }
 function stoN(c) { const N = PACE_NA, C = PACE_CA; if (c <= C[0]) return c; for (let i = 1; i < N.length; i++) if (c <= C[i]) return N[i - 1] + (c - C[i - 1]) * PACE_PK[i - 1]; return c + PACE_X; }
+/* ---- the film's inserts and its clocks (round 19: one table for every scene second added to the film) ----
+   A row: at = where it starts in scene time (earlier inserts included), len = its seconds, on, and clock: true = the clocks below take it out, so
+   what runs on them is, after it, exactly where it was without it. clock: false = a shift the T_ anchors already carry and whose sways were let
+   slide (listed so the table is whole; nothing reads it as a clock). Rows go in order of `at`. To add time: shift the anchors (or pace table) by
+   len, add a row, and put the sways and straddling windows round it on evT / evW. All off: every clock is the identity.
+     evT(t)  for sways: glides over an insert with no kink (smootherstep), so they stay alive in it
+     evW(t)  for windows and waves: slows to a stop INS_D / 2 s into the insert, drifts back, picks up again: what was under way holds its breath
+     evK(T)  a beat's own time on those clocks: a window that straddles an insert is sm(evK(a), evK(b), evW(t))
+     evI(T)  a time on those clocks back to the scene's (cues built from evK times) */
+const T_EVB1 = EVB_ON ? T_CLENCH - EVB_LEAD : 1e9, T_EVB0 = EVB_ON ? T_EVB1 - EVB_X : 1e9;
+const FILM_INSERTS = [
+  { name: "peri-folds", at: T_FOLDS - PERI_FX, len: PERI_FX, on: PERI_FX > 0, clock: false },   // (clamp18: before "The folds (section)")
+  { name: "evbeat", at: T_EVB0, len: EVB_X, on: EVB_ON, clock: true },                            // (ev19: the added stomach beat)
+];
+const INS_C = FILM_INSERTS.filter((r) => r.on && r.clock && r.len > 0), INS_D = 0.8;
+const evT = (t) => { let o = t; for (const r of INS_C) { if (t <= r.at) break; const u = Math.min(1, (t - r.at) / r.len); o -= r.len * u * u * u * (u * (u * 6 - 15) + 10); } return o; };
+const evW = (t) => { let o = t; for (const r of INS_C) { if (t <= r.at) break; const u = t - r.at, v = r.len - u; if (v <= 0) { o -= r.len; continue; }
+  const D = Math.min(INS_D, r.len / 2), q = (u - D) / Math.max(1e-6, r.len - 2 * D);
+  o += (u < D ? u - u * u / (2 * D) : v < D ? -v + v * v / (2 * D) : D * (0.5 - q * q * (3 - 2 * q))) - u; } return o; };
+const evK = (T) => { let o = T; for (const r of INS_C) { if (T <= r.at) break; o -= Math.min(r.len, T - r.at); } return o; };
+const evI = (T) => { let o = T; for (const r of INS_C) { if (o <= r.at) break; o += r.len; } return o; };
 const tsto = (T, d) => d === 0 ? T : stoN(stoC(T) + d);
 const CHAPTERS = [[0, "I", "THE CLEARING"], [T_BURST, "II", "THE HUNT"], [T_EDGE, "III", "THE MAW"], [T_IN, "IV", "THE SWALLOW"], [T_BONES + 0.3, "", "LATER"]];
 const STYLES = {

@@ -131,7 +131,7 @@ function stoNeckCurve(her, lens) {
     let mx = CM[jj + 3], my = CM[jj + 4], mz = CM[jj + 5]; const ml = hyp3(mx, my, mz) || 1; mx /= ml; my /= ml; mz /= ml;   // (toward the pole along the dome's meridian)
     const L = hyp3(Cx - Rx, Cy - Ry, Cz - Rz), h0 = HF[j] * L, h1 = STO_NECK_H1 * L;
     const ax = Rx + tE.x * h0, ay = Ry + tE.y * h0, az = Rz + tE.z * h0, bx = Cx + mx * h1, by = Cy + my * h1, bz = Cz + mz * h1;
-    const bz3 = (s, k) => { const u = 1 - s; return u * u * u * [Rx, Ry, Rz][k] + 3 * u * u * s * [ax, ay, az][k] + 3 * u * s * s * [bx, by, bz][k] + s * s * s * [Cx, Cy, Cz][k]; };
+    const bz3 = (s, k) => { const u = 1 - s; return u * u * u * (k === 0 ? Rx : k === 1 ? Ry : Rz) + 3 * u * u * s * (k === 0 ? ax : k === 1 ? ay : az) + 3 * u * s * s * (k === 0 ? bx : k === 1 ? by : bz) + s * s * s * (k === 0 ? Cx : k === 1 ? Cy : Cz); };   // (r19 perf: no arrays a call)
     const AL = STO_NECK_AL; let px = Rx, py = Ry, pz = Rz; AL[0] = 0;   // (rows evenly by arc length along it: by its parameter they bunched at the ring)
     for (let q = 1; q <= STO_NECK_NS; q++) { const s = q / STO_NECK_NS, x = bz3(s, 0), y = bz3(s, 1), z = bz3(s, 2); AL[q] = AL[q - 1] + hyp3(x - px, y - py, z - pz); px = x; py = y; pz = z; }
     for (let i = 0, q = 0; i < iC; i++) { const tl = AL[STO_NECK_NS] * i / iC; while (q < STO_NECK_NS - 1 && AL[q + 1] < tl) q++; const s = (q + (tl - AL[q]) / Math.max(1e-9, AL[q + 1] - AL[q])) / STO_NECK_NS, o = (i * cols + j) * 3;
@@ -771,7 +771,7 @@ function stoNodeWrap() {
   return X;
 }
 function stoGoals(tt, g) {
-  const tq = CSHOT_X > 0 && (FIX18 ? tt >= T_EXIT + 0.15 : tt > T_EXIT + 0.15) ? tt - CSHOT_X : tt;   // (r18 sph18 7b: its swells on the clock they had before the cardia's added shot: see 10_pose tq; the beats stay on tt)
+  const tq = CSHOT_X > 0 && (FIX18 ? tt >= T_EXIT + 0.15 : tt > T_EXIT + 0.15) ? evT(tt) - CSHOT_X : evT(tt);   // (r18 sph18 7b: its swells on the clock they had before the cardia's added shot: see 10_pose tq; the beats stay on tt)
   const C = stoWall.cage, CR = C.CR, CC = C.CC, nb = stoF.nb, epi = tt >= T_EPI, slow = epi ? 0.4 : 1, clench = stoClenchAt(tt), breath = Math.sin(tq * 1.15 * slow);
   const hit = (tsto(T_POUND, 0.1) <= tt && tt < tsto(T_STAB, -0.5)) ? Math.pow(Math.max(0, Math.sin(tq * 13 - 1.2)), 2) * sm(tsto(T_POUND, 0.1), tsto(T_POUND, 0.25), tt) : 0, stabW = bump(T_STAB, 0.15, 1.6, tt), stabK = bump(T_STAB, 0.06, 0.3, tt);
   const cEnv = stoCrushEnv(tt), tight = 0.15 * sm(tsto(T_CLENCH, 0.5), tsto(T_FLOOD, 0.8), tt) * (1 - 0.5 * sm(T_STILL, T_BLACK, tt)), land = bump(T_SPLASH, 0.08, 0.5, tt), wx = -away.x, wz = -away.z, sc = stomach.scale, cp = cam.position;
@@ -868,6 +868,10 @@ function stoFlesh(t, near, pushed) {
   const steps = Math.max(1, Math.ceil(dt / (1 / 60))), h = dt / steps, w = STO_FW, w2 = w * w, box = BP.box, her = near && BP.t !== null, mg = STO_MG * 0.9;
   for (let vi = 0; vi < n; vi++) { const o = vi * 3, nw = NW[vi];
     if (STO_SN[vi] || nw >= 0.95 || (STO_SL.on && STO_SW[vi] > 0.5)) { for (let c = 0; c < 3; c++) { FV[o + c] = (WS[o + c] - FP[o + c]) / dt; FP[o + c] = WS[o + c]; } continue; }   // (sealed: its offset is already eased, STO_TAU)
+    if (STO19) { const fx = FP[o] - STO.x, fy = FP[o + 1] - STO.y, fz = FP[o + 2] - STO.z, out = (WS[o] - FP[o]) * fx + (WS[o + 1] - FP[o + 1]) * fy + (WS[o + 2] - FP[o + 2]) * fz;   // (sto19: it lets go heavily, a muscle relaxing; it closes at STO_FW)
+      let wo = w; if (out > 0) { wo = STO19_WOUT; const x = FP[o], y = FP[o + 1], z = FP[o + 2];   // (not where it is near her: there it follows her push as before, her tail's fur stood through it, 77.25)
+        if (her && x > box[0] - 0.4 && y > box[1] - 0.4 && z > box[2] - 0.4 && x < box[3] + 0.4 && y < box[4] + 0.4 && z < box[5] + 0.4) wo = lerp(w, STO19_WOUT, sm(0.1, 0.35, bodySD(x, y, z))); }
+      fleshStep(FP, FV, o, WS, o, steps, h, wo); } else
     fleshStep(FP, FV, o, WS, o, steps, h, w);
     let snap = false;
     if (pushed && W.PM[vi] > 0) { const fx = FP[o] - STO.x, fy = FP[o + 1] - STO.y, fz = FP[o + 2] - STO.z, tx = WS[o] - STO.x, ty = WS[o + 1] - STO.y, tz = WS[o + 2] - STO.z;   // (where the clamp holds it off her, or its dome round her: never inside that)
@@ -956,7 +960,7 @@ function stoPass(t, write) { STO_NK.t = t;
           const qd = q < EM - ES ? EM : EM + (q - EM + ES) ** 2 / (4 * ES), rho = f0 * rest;
           const D = stoEye.d, ux = x * sc.x / rest, uy = y * sc.y / rest, uz = z * sc.z / rest, du = ux * D.x + uy * D.y + uz * D.z, bx0 = sX - stoEye.c.x, by0 = sY - stoEye.c.y, bz0 = sZ - stoEye.c.z, db = bx0 * D.x + by0 * D.y + bz0 * D.z;
           const axx = ux - D.x * du, ayy = uy - D.y * du, azz = uz - D.z * du, bxx = bx0 - D.x * db, byy = by0 - D.y * db, bzz = bz0 - D.z * db, A2 = axx * axx + ayy * ayy + azz * azz, B2 = axx * bxx + ayy * byy + azz * bzz, C2 = bxx * bxx + byy * byy + bzz * bzz - qd * qd, disc = B2 * B2 - A2 * C2;
-          if (A2 > 1e-6 && disc > 0) { const r2 = (-B2 + Math.sqrt(disc)) / A2; if (r2 > rho) off += Math.min(r2 - rho, 0.6); } } }
+          if (A2 > 1e-6 && disc > 0) { const r2 = (-B2 + Math.sqrt(disc)) / A2; if (r2 > rho) off += Math.min(r2 - rho, 0.6, STO19 ? STO19_EYEK * Math.max(0, qd - q) : 1e9); } } }   // (sto19 STO19_EYEK: no further along its spoke than a few times how deep it is in the window: a spoke grazing its side ran out 0.6 m next to one that missed it, a fin, 77.2)
       if (write) { const d = (off - OF[vi]) * ofA; OF[vi] += d > ofV ? ofV : d < -ofV ? -ofV : d; off = OF[vi]; }   // eased, and never faster than STO_VMAX
       const kk = k + off / rest; let wx = sX + x * kk * sc.x, wy = sY + y * kk * sc.y, wz = sZ + z * kk * sc.z;
       if (nw > 0) { if (write) { stoF.N0[o] = wx; stoF.N0[o + 1] = wy; stoF.N0[o + 2] = wz; } wx += (sX + NP[o] - wx) * nw; wy += (sY + NP[o + 1] - wy) * nw; wz += (sZ + NP[o + 2] - wz) * nw; }
@@ -1003,12 +1007,14 @@ function stoPass(t, write) { STO_NK.t = t;
   else { if (near && t > T_CLENCH) stoRingPrep(t); else STO_RG.on = false;       // the muscle rings: travelling waists, closing onto her where they cross her (12a3)
   stoRingApply(t); }
   if (!write) return;
-  { const D = W.despike; D.r0 = Math.max(2, Math.min(r0, l0, W.sr0 === undefined || r1 < 0 ? 1e9 : W.sr0) - 4); D.r1 = Math.max(r1, l1, r1 < 0 ? -1 : W.sr1) + 4; }   // (only round her clamp and the lens: the rugae elsewhere are folds it should not soften)
+  if (window.__stoCap) { const C = window.__stoCap; (C.A || (C.A = new Float32Array(WS.length))).set(WS); }   // (r19 sto19: tools/sto_probe: the target, before the flesh)
+  { const D = W.despike; D.r0 = Math.max(2, Math.min(r0, l0, W.sr0 === undefined || r1 < 0 ? 1e9 : W.sr0) - 4); D.r1 = Math.max(r1, l1, r1 < 0 ? -1 : W.sr1) + 4; if (STO19) { D.r0 = Math.min(D.r0, stoF.iC + 1); D.r1 = rows - 2; } }   // (only round her clamp and the lens: the rugae elsewhere are folds it should not soften)
   stoFlesh(t, near, r1 >= 0);
+  if (window.__stoCap) { const C = window.__stoCap; (C.B || (C.B = new Float32Array(WS.length))).set(WS); C.sub = W.sub; C.cols = cols; C.rs = W.rs; C.cs = W.cs; C.rsF = W.rsF; C.csF = W.csF; C.rows = W.rows; C.dc = W.cols; C.r0 = W.despike.r0; C.r1 = W.despike.r1; }
   stoNeckCurve(near, cp);                                                   // (again onto the dome's row as its flesh left it)
   if (near && t < T_FALL + 0.6 && !STO_NK.mouth) stoNeckUnfold(near);                        // (sph18: no column of the neck folds back where it lands on the dome)
   { const [tph, tA] = stoTremorAt(t);                                         // round 10: the strain tremor at the peak of the clench, on the drawn wall (after its
-    if (tA > 1e-5) { const py = poolYAt(t), OFa = STO_OF;                      // spring, which would smother it): outward only (never into her), hardest where the wall is clenched in on her,
+    if (tA > 1e-5 && !STO19) { const py = poolYAt(t), OFa = STO_OF;                      // spring, which would smother it): outward only (never into her), hardest where the wall is clenched in on her,
       for (let vi = 0; vi < W.nF; vi++) { if (NW[vi] > 0) continue; const o = vi * 3, x = WS[o] - sX, y = WS[o + 1] - sY, z = WS[o + 2] - sZ;   // not the neck, faded out over the acid (the pool's rim)
         const hw = sm(py + 0.1, py + 0.32, WS[o + 1]); if (hw <= 0) continue; const r = hyp3(x, y, z); if (r < 1e-4) continue;
         const bx = base[o], by = base[o + 1], bz = base[o + 2], sp = 1.6 * by + 1.1 * bx - 0.9 * bz;   // (a broad phase drift across the wall: a shudder through the muscle, not a rigid pulse)

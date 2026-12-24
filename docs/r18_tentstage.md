@@ -186,3 +186,24 @@ dev v40.62 (-52.2 mm at 72.55, her tail, 6 steps: on dev too, before any of this
 frame max, as dev. Meter: free p95 1.61 cm, coils max 52.6 cm. still_ab with the toggle off on both sides: 0.000% (58.5, 74.6, 75.3, 75.95,
 76.2, 76.4, 82). seek_test OK both models. wrack_check jitter 0.61 / 4.64 (wall), 0.56 / 5.46 (her).
 Clip (left dev v40.62, right this, the film lens, real speed): docs/r18_tentstage/b6_film_73.8_77.2.mp4.
+
+## Round 19, batch 1: the tentacles kept off the everters and the sphincter head (`snaptrap-tentev`, on v40.74)
+
+New meter, tools/tent_ev.js: continuous playback at 60 fps; every frame, the least (centre distance - both radii) between any drawn tentacle
+ring and any row of a stalk's drawn path (12dz SPW_PATH: the everters' and the sphincter head's necks and heads as drawn), plus (--heads on)
+each head mesh's bounding sphere at 0.8 of its radius (coarse: it over-counts round a long head). It flags rings held on her ("[held ring]":
+wound on her wrist / ankle / waist, which cannot move).
+
+12c (behind `snaptrap-tentev`, default on): 12dz places its stalks after 12c each frame and already keeps them off the drawn tentacles; this
+is the other half. The stalks as last drawn (a frame old here) are obstacles: the rope's free points are pushed off them every step, the
+drawn free rings again before and after the guard (a push that would put a ring into her or the wall is undone), and each tentacle's tip
+target keeps a 14 cm lane round each stalk.
+
+Numbers, 76-85 s (where the stalks and tentacles share the chamber), necks and paths only (--heads off): dev 36 frames through, worst 71 mm
+(B through S3 at 79.28); this 24 frames, worst 51 mm. With the heads' spheres: 62 -> 43 frames. What is left: (a) rings held on her that the
+everter heads come down onto (B's coil on her wrist vs S2 at 81.15, L2's on her ankle vs S1's head at 84): only the everter can give way
+there (12dz, acid18 / ev19); (b) the stalks' own move into a tentacle within the frame (19 of 541 frames were already through the stalks as
+12c saw them a frame earlier, by up to 79 mm with the heads, mostly the heads lunging).
+Gates: clip_check 46-92: her 1.5 mm, wall 9.0 mm, 0 bad steps (a first cut pushed L1 10.9 mm into her at 82.05: fixed by undoing such pushes).
+still_ab (PS1) with `snaptrap-tentev=off` vs dev: 0.000% (58.5, 79.3, 81.2, 82.1). seek_test OK both models.
+Clips (left dev, right this, real speed): docs/r18_tentstage/r19b1_film_78.8_82.4.mp4 (film lens), r19b1_side_78.8_82.4.mp4 (the overhead cross-section).
