@@ -29,7 +29,9 @@ Earlier standing asks still in force:
 
 ## Film rules (hard)
 
-- Never make the film shorter or faster. Adding shots and lengthening is allowed, but ask the parent first.
+- Never make the film shorter or faster. The user: "definitely no shorter film. if anything it should be longer." Lengthening is WELCOME:
+  extend beats and add shots where it helps the horror read (e.g. the everter pin-and-taunt can be its own added beat, and the folds section
+  can start 1.5 s earlier by lengthening). Tell the parent what you lengthened, and by how much.
 - Never replace existing shots.
 - New behaviour goes behind a localStorage A/B toggle (on by default if it is better), with the old version pixel-identical when off
   (still_ab 0.000%).
@@ -62,7 +64,7 @@ and also from one or two other angles. Contact sheets alone are not enough.
 | acid18 | claude/r18-acid | 12dy (head geometry), 12dz head placement and spacing | Everters evert FAR further out of their sheath (a long, glistening inside-out proboscis); spread them so they never crowd or tangle with each other or with the sphincter head. |
 | ev19 | claude/r19-ev | new chunk src/12dx_evpin.js; hooks in 12dz motion targets and 10b | NEW BEAT: an everter pins her against the stomach wall (by the waist and/or wrists) and taunts her: it hovers at her face, its lips working, dripping, feints, draws back and comes again, and she recoils. Coordinate the pose with lab18 and the framing with cam19 through the parent. |
 | sph18 | claude/r18-sph | 12c (tentacles) | Tentacles never tangle with the everters or the sphincter head (mutual clearance, staging lanes). Finish L1's emerge. No spazzing during the clench. |
-| cam19 | claude/r19-cam | 14_camera | Shots for 19-92: framing glitches, lenses that lose the action, the peristalsis waves and the new pin-and-taunt beat staged so they read. Never shorten; ask before lengthening. |
+| cam19 | claude/r19-cam | 14_camera | Shots for 19-92: framing glitches, lenses that lose the action, the peristalsis waves and the new pin-and-taunt beat staged so they read. Never shorten; lengthening to stage beats is welcome (report it). |
 | fix18 | claude/r18-fix | anything else, small edits | Regression sweep after each merge; cross-cutting bugs qa19 finds that no one owns. |
 | perf19 | claude/r19-perf | profiling, plus pixel-identical optimisations anywhere in small separate commits | Frame time: measure per system, then cut the costs with no visible change (still_ab 0.000%). |
 
