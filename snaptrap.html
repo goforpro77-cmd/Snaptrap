@@ -16645,13 +16645,13 @@ const EVH = [
   [1.45, 0.42, 0.75, { x: -0.02, y: 0.7, z: 1.42, weave: 0 }],                                     // it rears back
   [EVK.hit - 0.2, 0.24, 0.7, { B: 1 }], [EVK.hit - 0.2, 0.3, 0.7, { x: 0.62, y: 0.42, z: 0.55 }],  // and drives across her
   [EVK.rise, 0.85, 0.8, { x: 0.2, y: 0.8, z: 0.98, c: 2.6, weave: 0.5 }],                         // its head comes up round her, in front of her face
-  [EVK.hover, 0.7, 0.8, { x: 0.12, y: 0.68, z: 0.74, c: 3.45, e: 0.1, weave: 1, gap: 0.12 }], [EVK.hover + 0.75, 0.6, 0.6, { e: 0.18, z: 0.64, y: 0.7 }],
+  [EVK.hover, 0.7, 0.8, { x: 0.12, y: 0.68, z: 0.74, c: 3.45, e: 0.1, weave: 1, gap: 0.08 }], [EVK.hover + 0.75, 0.6, 0.6, { e: 0.2, z: 0.7, y: 0.7 }],
   [EVK.feint - 0.45, 0.4, 0.8, { z: 0.86, y: 0.74, e: 0.05, weave: 0.1 }],                        // it gathers
-  [EVK.feint - 0.04, 0.14, 0.62, { z: 0.54, y: 0.67, x: 0.07, e: 0.22, c: 3.68, gap: 0.07 }],     // the feint: it stops short
+  [EVK.feint - 0.04, 0.14, 0.62, { z: 0.58, y: 0.67, x: 0.07, e: 0.24, c: 3.68, gap: 0.05 }],     // the feint: it stops short
   [EVK.off, 1.0, 0.85, { x: 0.3, y: 0.86, z: 1.14, e: 0.03, c: 2.9, weave: 0.9, gap: 0.2 }],       // it draws off, and watches
   [EVK.again, 0.8, 0.85, { x: -0.3, y: 0.76, z: 0.8, e: 0.1, c: 3.4, weave: 0.4, gap: 0.12 }],     // it comes again, down her other side
-  [EVK.close, 0.55, 0.8, { x: -0.27, y: 0.68, z: 0.62, e: 0.2, c: 3.66, gap: 0.07 }], [EVK.close + 0.55, 0.5, 0.7, { y: 0.73, z: 0.66, e: 0.14 }],
-  [EVK.loose - 0.15, 0.6, 0.8, { x: 0.05, y: 0.8, z: 1.2, e: 0.02, c: 2.2, gap: 0.3, weave: 0 }], [EVK.loose, 0.55, 0.85, { B: 0 }], [EVK.loose + 0.35, 0.8, 0.9, { x: -0.5, y: 0.25, z: 0.55, c: 1 }],
+  [EVK.close, 0.55, 0.8, { x: -0.27, y: 0.68, z: 0.62, e: 0.22, c: 3.66, gap: 0.05 }], [EVK.close + 0.55, 0.5, 0.7, { y: 0.73, z: 0.66, e: 0.14 }],
+  [EVK.loose - 0.15, 0.6, 0.8, { x: 0.05, y: 0.8, z: 1.2, e: 0.02, c: 2.2, gap: 0.3, weave: 0 }], [EVK.loose, 0.8, 0.9, { B: 0 }], [EVK.loose + 0.35, 0.8, 0.9, { x: -0.5, y: 0.25, z: 0.55, c: 1 }],
   [EVK.loose + 0.35, 0.85, 1 - 1e-6, { g: 0 }],
 ];
 /* her: how much of the pin's pose she is in, and what she does in it */
@@ -16685,7 +16685,7 @@ function evpPose(P, t) {
   P.spine = L(P.spine, 0.06 + 0.16 * H.sag - 0.08 * eff + 0.02 * br); P.spineY = L(P.spineY || 0, -0.16 * H.away + 0.3 * H.reach); P.spineZ = L(P.spineZ || 0, 0.07 * H.away - 0.16 * H.reach);
   P.headY = L(P.headY, H.turn + 0.05 * n1); P.headX = L(P.headX, H.chin + 0.025 * br - 0.08 * eff); P.headZ = L(P.headZ || 0, H.tilt);
   // her legs: off the ground, close together, her heels scrabbling at the wall for a purchase
-  const kL = Math.sin(u * 4.3 + 0.8 * n1), kR = Math.sin(u * 4.3 + 2.6 + 0.8 * n2), k = 0.13 * H.up * (0.4 + 0.6 * eff), low = 1 - H.up;
+  const kL = Math.sin(u * 4.3 + 0.8 * n1), kR = Math.sin(u * 4.3 + 2.6 + 0.8 * n2), k = H.up * H.press * (0.16 + 0.2 * eff), low = 1 - H.up;
   P.lHip = L(P.lHip, -0.55 - 0.95 * low + k * kL); P.rHip = L(P.rHip, -0.3 - 1.1 * low + k * kR); P.lKnee = L(P.lKnee, 1.0 + 0.95 * low - 1.6 * k * kL); P.rKnee = L(P.rKnee, 0.75 + 1.1 * low - 1.6 * k * kR);
   P.tailBase = L(P.tailBase, 0.5); P.flail = L(P.flail, 0.35 + 0.3 * eff); P.ikFootL = P.ikFootR = null;
   P.mouth = L(P.mouth, 0.35 + 0.15 * br + 0.2 * eff); P.squint = L(P.squint, 0.3 + 0.5 * Math.abs(H.away) * 0.6);
@@ -16785,7 +16785,9 @@ function evpDraw(t, py) {
   SPHD.frame(sp, c, t, C, RR, n, E.B, k); E.M.copy(sp.Mw); E.on = true; E.len = len; E.k = k;
   // its drool: off the lip, straight down past her into the pool
   if (h.g > 0.9 && B > 0.8) { _evP.copy(sp.Mw).y -= 0.03 * k; sprDrool(_evP, u, 1.7, 1931, 0.007, py, 0.42); _evP.addScaledVector(EVF.x, 0.022).y += 0.008; sprDrool(_evP, u, 2.6, 1937, 0.005, py, 0.3); }
-  if (spwKeyL) { const g = sst((u - 0.4) / 0.6) * (1 - sst((u - EVP_X + 0.8) / 0.6)); _evT.copy(cam.position).sub(E.H).normalize(); spwKeyL.position.copy(E.H).addScaledVector(_evT, 0.42).add(_evP.set(0, 0.32, 0)); spwKeyL.intensity = lerp(spwKeyL.intensity, 3.0 * (0.5 + 0.5 * sm(0.3, 0.8, spwKeyL.position.distanceTo(_evF))), g); }
+  if (spwKeyL) { const g = sst((u - 0.4) / 0.6) * (1 - sst((u - EVP_X + 0.8) / 0.6));
+    spwWallL.position.lerp(evpPt(-0.35, 0.3, 0.62, _evP), g); spwWallL.intensity = lerp(spwWallL.intensity, 1.8, g);   // (a warm light low on its braced body and the wall round her)
+    _evT.copy(cam.position).sub(E.H).normalize(); spwKeyL.position.copy(E.H).addScaledVector(_evT, 0.42).add(_evP.set(0, 0.32, 0)); spwKeyL.intensity = lerp(spwKeyL.intensity, 3.0 * (0.5 + 0.5 * sm(0.3, 0.8, spwKeyL.position.distanceTo(_evF))), g); }
 }
 try { window.__evp = { M: EVPM, evU, sd: evpSD, evpHer, evpHead, face: evpFace, F: EVF, wall: sprWall, T: [T_EVP0, T_EVP1] }; } catch (e) {}
 /* ---- its shots (14_camera sprShots) ---- */
