@@ -461,9 +461,13 @@ const GUL_CLAMP = (() => { try { return localStorage.getItem("snaptrap-gulclamp"
 const gulGulClamp = (t) => GUL_CLAMP ? sm(T_SQUEEZE - 0.3, T_SQUEEZE, t) * (1 - sm(T_SPHINCTER - 0.45, T_SPHINCTER - 0.15, t)) : 0;
 // (under it the wall stands GUL_CLMG off her proxy instead of GUL_MG: 9 mm stood the wall a finger's width off her all the way down)
 const GUL_CLMG = MAW_LO ? 0.011 : 0.004; let GUL_MGE = GUL_MG;
-// (its full grip only along her body: past her trunk and head it eases off over GUL_CLEND m, onto the rows only a foot, an ear or the tail
+// (its full grip only along her body: past her trunk (to her knees: batch 2, her shins and feet slid through the rows and shook it) and head it eases off over GUL_CLEND m, onto the rows only a foot, an ear or the tail
 //  cross: laid that hard on a lone foot or ear tip the wall shook as the part slid through the rows, wrack_check's jitter 5 -> 17 mm)
-const GUL_CLEND = 0.25, GUL_CLX = /^(foot|ear|hand|thumb|finger|tail|braid|hair)/, _gcSpan = [0, 0];
+/* (batch 2: the clamp's target held, not jittered: per row and spoke her ray exit EX may rise at once (never into her) but falls back no
+   faster than GUL_CLFALL m/s: her limbs' tremor and a capsule's edge sliding across a spoke flicked the exits out and in frame to frame, and
+   the wall on her relayed every flick, wrack_check's jitter p99 5 -> 10 mm. A seek (or a step over 0.1 s) takes the raw exits) */
+const GUL_CLFALL = 0.08, GUL_EXF = new Float32Array((GUL_SEGF + 1) * (GUL_RADF + 1)), GUL_EXFT = { t: null };
+const GUL_CLEND = 0.25, GUL_CLX = /^(shin|foot|ear|hand|thumb|finger|tail|braid|hair)/, _gcSpan = [0, 0];
 function gulClSpan(hm, rows, GC, GT) { const rM = GUL_LEN / (rows - 1), ra = Math.max(0, Math.floor((hm - 1.6) / rM)), rb = Math.min(rows - 2, Math.ceil((hm + 1.6) / rM)); let a0 = 1e9, a1 = -1e9;
   for (let k = 0; k < BP.n; k++) { if (GUL_CLX.test(BP.part[k])) continue; for (const E of [BP.a, BP.b]) { const px = E[k * 3], py = E[k * 3 + 1], pz = E[k * 3 + 2]; let m = null, dP = 0;
     for (let r = ra; r <= rb + 1; r++) { const d = (px - GC[r * 3]) * GT[r * 3] + (py - GC[r * 3 + 1]) * GT[r * 3 + 1] + (pz - GC[r * 3 + 2]) * GT[r * 3 + 2]; if (d < 0) { m = r > ra ? (r - 1 + dP / Math.max(1e-6, dP - d)) * rM : r * rM; break; } dP = d; }
@@ -573,6 +577,8 @@ function gulPass(t, write) {
     if (nL) {
       for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3; EX[j] = bodyRayExitList(nL, cx, cy, cz, (base[o] - cx) * iR, (base[o + 1] - cy) * iR, (base[o + 2] - cz) * iR, MGE, GUL_R + WALL_SLACK, 0); }
       if (tau > 0) for (let j = 0; j < cols - 1; j++) { const x = GUL_TX[i * cols + j]; if (x > 0 && EX[j] > 0 && GUL_TF.a <= i && i <= GUL_TF.b) EX[j] = lerp(EX[j], Math.min(x, EX[j]), tau); }
+      if (gcC > 0) { const ft = GUL_EXFT.t, fresh = ft === null || t < ft - 1e-6 || t - ft > 0.1, fall = fresh ? 0 : GUL_CLFALL * (t - ft), F = GUL_EXF, b0 = i * cols;
+        for (let j = 0; j < cols - 1; j++) { const x = EX[j], y = fresh ? x : Math.max(x, F[b0 + j] - fall), yy = y > 0.25 * GUL_MG ? y : x; if (write) F[b0 + j] = yy; EX[j] = lerp(x, yy, gcR); } }
       EX[cols - 1] = EX[0]; if (GUL_WRACK) for (let j = 0; j < cols - 1; j++) if (EX[j] > wMx) wMx = EX[j];
     }   // (r7 review, peri: her drape below is not under nL: nL (a capsule's margin crossing this plane) is a switch, and the whole row's drape went with it in a frame (row 16, 27.05); the drape fades with her fine discs, which shrink to nothing smoothly)
     if (GUL_PERI && near && (nL || bodyNear(cx, cy, cz, GUL_MG) < GUL_R + 0.25)) { const per = cols - 1;   // (r6 review: her drape from her fine squashed body (12a6 gsqFine): the wall necks exactly as she does. r7: continuous in time, periHullF)
@@ -619,7 +625,7 @@ function gulPass(t, write) {
         else if (gapW > 0) kk += wrE * GUL_EW[j] * (1 - Math.min(1, 2.5 * pk)) * (T * iR - kk); }                                         // (round 9: or, held in on her, back off her to the tonic gap)
       GUL_MR[vi] = GUL_PERI && pRaw ? PERI_OW[j % (cols - 1)] : GUL_PERI && GSQ_FINE.n > 0 ? 0 : nL && EX[j] > 0 ? Math.min(EX[j], mrCap) : 0; RK[vi] = GUL_R * kk; PR[vi] = Math.max(Math.min(fl, GUL_R * kk), pk > 0 ? GUL_R * kk * Math.min(1, 3 * pk) : 0);   // (r7, peri: the floor under the slopes and the relax is her fine body's own exit along the spoke (periHullF, continuous): her capsules' ray exit stepped 0.23 / 0.39 as a ray crossed a capsule's edge (37.37), and the slopes drew rows into her limbs for the safety pass to throw out)
     }
-    if (nL) { if (i < w0) w0 = i; w1 = i; }
+    if (nL) { if (i < w0) w0 = i; w1 = i; } else if (write && gcC > 0) GUL_EXF.fill(0, i * cols, (i + 1) * cols);
   }
   // no cliffs: the wall's radius may rise from any point of it no faster than GUL_SLOPE a metre, down the tube and round it (a min-plus
   // envelope from below, per spoke and per ring). It only ever brings flesh IN, toward a ring that is in: a wave's crest, her wrap's ends,
@@ -661,6 +667,7 @@ function gulPass(t, write) {
           const avg = 0.4 * RH[vi] + 0.15 * (RH[jl] + RH[jr] + RH[up] + RH[dn]), r = Math.max(avg, GUL_MR[vi]), o = vi * 3, f = r / (RH[vi] || 1e-6);
           WS[o] = cx + (WS[o] - cx) * f; WS[o + 1] = cy + (WS[o + 1] - cy) * f; WS[o + 2] = cz + (WS[o + 2] - cz) * f; }
         const o0 = i * cols * 3, oe = (i * cols + per) * 3; WS[oe] = WS[o0]; WS[oe + 1] = WS[o0 + 1]; WS[oe + 2] = WS[o0 + 2]; } } }
+  if (write) GUL_EXFT.t = gcC > 0 ? t : null;
   if (!write) return;
   { const D = W.despike; D.r0 = Math.min(w0, r0, l0) - 8; D.r1 = Math.max(w1, r1, l1) + 8; }   // (the display despike only round her and the lens: elsewhere the envelope leaves nothing for it)
   gulFlesh(t);

@@ -20,6 +20,7 @@ const SETUP_LIST = [
   ["snaptrap-bold-gul", "Gullet", [["wrack", "Wrack (one big slow ring)"], ["peri", "Peristalsis (waves crush and release, in progress)"], ["bold", "Bold"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-gulwave", "Gullet waves", [["waves", "Rolling"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-gulsquash", "Gullet squash", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
+  ["snaptrap-gulclamp", "Gullet clamp", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-gulspray", "Gullet acid spray (wrack)", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-sleeve", "Gullet sleeve", [["off", "Off"], ["on", "On"]], "Throat and gullet"],
   ["snaptrap-wave", "Wave shape", [["deep", "Deep"], ["lobes", "Lobes"], ["classic", "Classic"]], "Throat and gullet"],
