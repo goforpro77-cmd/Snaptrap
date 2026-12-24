@@ -22103,6 +22103,7 @@ function frameBody(now, force) {
   updateDust(t); updateSpores(real); updateBirds(t);
   if (cam.position.y < groundH(cam.position.x, cam.position.z) - 0.06 || (inGut(t) && cam.position.y < 0)) spores.visible = dust.visible = birds.visible = false;   // (the overlay has no depth test: from under the ground, or down in the gut, the pit's spores and dust showed through the earth and the walls)
   else dust.visible = true;
+  if (FIX18) spores.visible = fireflies.visible = false;   // (fix18: the film has no floating dots: the spores (150 white 1 px motes, 0-13.6 s) and the fireflies (pale lime, 0-9 s and 89.6-92 s) drifted in mid-air)
 
   if (rain.visible) {
     const c = cam.position;
