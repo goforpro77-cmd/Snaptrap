@@ -250,7 +250,7 @@ function stomachFight(P, t, trunkOnly = false) {
   // ---- the clench: caught by the ankles, hauled off the wall, torn off the handle, rolled over, held and drawn under
   const y1 = sm(B.yank1, B.yank1 + 0.4, t), y2 = sm(B.slip, B.slip + 0.42, t), rl = sm(B.roll0, B.roll1, t), sit = sm(B.sit0, B.sit1, t);   // (yanks over 0.4 s: hauled, not flicked)
   const pry = stoPryPush(t), cj = stoCinchJolt(t), gL = sm(B.wrL, B.wrL + 0.25, t);
-  const gR = Math.max(sm(B.wrR, B.wrR + (STO_PACE ? 0.25 : 0.2), t) * (1 - sm(B.wrRfree, B.wrRfree + 0.2, t)), sm(B.wrR2, B.wrR2 + 0.25, t));   // (torn free, then caught again)
+  const gR = Math.max(sm(B.wrR, B.wrR + (STO_PACE ? 0.25 : 0.2), t) * (1 - sm(B.wrRfree, B.wrRfree + 0.2, t)), LAB19 ? sst(sm(B.wrR2 - 0.05, B.wrR2 + 0.55, t)) : sm(B.wrR2, B.wrR2 + 0.25, t));   // (lab19, qa19 #16: caught again, her arm is drawn out over 0.6 s, not flung from across her chest in 0.13)   // (torn free, then caught again)
   const tear = kick(B.wrRfree, 0.2, t), kickOff = kick(B.ank2Rfree, 0.2, t), reR = kick(B.wrR2, 0.16, t);
   const under = sm(B.under0, B.under1, t), strain = sm(B.strain0, B.strain0 + 0.6, t) * (1 - under), limp = STO_PACE ? sm(T_STILL - 0.2, T_STILL + 0.9, t) : sm(tsto(T_STILL, -0.1), tsto(T_STILL, 0.6), t);
   // round 11: her heaves against the coils (bound: hv, x (1 - under)) and under the acid (uh), and the wriggle between them, fading as she weakens
@@ -333,6 +333,8 @@ function stomachFight(P, t, trunkOnly = false) {
       if (uH > 0) { hR = Math.max(hR, 0.75 * uH * tnHaul(t, 85) * gR); hL = Math.max(hL, 0.75 * uH * tnHaul(t, 87) * gL); }
       const drop = 0.5 * under;
       P.ikR = { p: pR.lerp(tnPull(P, 1, "B", t, hR, drop), gR), w: armW * Math.max(preR * (1 - gR), gR) * (1 - 0.45 * limp), hint: hintA(1) };
+      const hc = LAB19 ? sm(B.wrR2 - 0.35, B.wrR2 - 0.1, t) : 0;   // (lab19, qa19 #16: hauled out to her side, the reach lies along the hint (a hinge across her: elbows out and back) and the elbow flipped (82.87, 42 cm). Through the catch the hinge is from the reach and an elbow pointing down)
+      if (hc > 0) { const d = P.ikR.p.clone().sub(tnShoulder(P, 1)).normalize(), hh = d.clone().cross(_alF.set(0, -1, 0).addScaledVector(away, -0.25)); if (hh.lengthSq() > 1e-4) P.ikR.hint = P.ikR.hint.clone().normalize().lerp(hh.normalize(), hc); }
       P.ikL = { p: pL.lerp(tnPull(P, -1, "A", t, hL, drop), gL), w: armW * Math.max(preR * (1 - gL), gL) * (1 - 0.45 * limp), hint: hintA(-1) };
       if (hb > 0) {                                                           // round 11: under, her right hand comes up through the surface, clawing; B drags it back down
         const sh = tnShoulder(P, 1), py = poolYAt(t), tgt = sh.clone().addScaledVector(side, 0.12).addScaledVector(away, 0.06); tgt.y = py + 0.17 + 0.03 * Math.sin(tS(t) * 13);
