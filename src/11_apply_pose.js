@@ -136,7 +136,7 @@ function applyPoseCore(P, t, noFace) {   // (noFace: 12b's body track poses her 
       if (pb) { armDirs(A, _pbU0, _pbF0, _pbX0); A.hand.getWorldPosition(_pbH); A.sh.getWorldPosition(_pbS); }   // (the keyed arm, before the IK)
       armIK(A, ik.p, ik.hint);
       if (pb) armDirs(A, _pbU1, _pbF1, _pbX1);
-      const s = pb ? 1 - sm(T_RISE - 0.4, T_RISE, t) : 0;   // (the clench only: after the rise (78.2) the hint itself swings 25 deg a frame, and the rotation blend spreads that better)
+      const s = pb ? 1 : 0;   // (round 3: the whole gut; after the rise (78.2) the target comes up to the shoulder and its hint swings 25 deg a frame, and the elbow nearest the blended direction rides that out)
       if (ik.w < 1) ikBlend(A.sh.quaternion, q0, ik.w, A === R.armL, t, ik.tw); A.el.rotation.x = lerp(e0, A.el.rotation.x, ik.w);
       if (s > 0) { const qr = A.sh.quaternion.clone(), er = A.el.rotation.x, tg = _pbH.lerp(ik.p, ik.w), d = _pbT.copy(tg).sub(_pbS).normalize();
         const cn = sm(0.17, 0.27, ik.p.distanceTo(_pbS)), k = ik.w * cn + (1 - cn) * ik.w ** 4;   // (an IK target folded up to the shoulder has no clear elbow: taken late)
