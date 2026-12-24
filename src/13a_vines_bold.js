@@ -398,7 +398,9 @@ function updateVinesBold(t, T) {
     v.mesh.visible = !!D.rootVis;
     if (D.rootVis) {
       const i0 = Math.max(0, D.kH), i1 = D.relT !== null ? VB_NF - 1 : R3.n - 1, smp = {};
-      writeTube(v.mesh, R3, i0, i1, vbRad(v, R3, i0, i1, t, D), smp);
+      const rf = vbRad(v, R3, i0, i1, t, D);
+      writeTube(v.mesh, R3, i0, i1, rf, smp, FIX18 && BP.t !== null && char.visible ? (c, u) => { const x = i0 + u * (i1 - i0), ka = Math.floor(x), kb = Math.min(ka + 1, R3.n - 1);
+        if (R3.pin[ka] > 0 || R3.pin[kb] > 0 || R3.skipCap[ka] || R3.skipCap[kb]) return; const m = rf(u) * 0.75; if (bodySD(c.x, c.y, c.z) < m) offHer(c, m); } : null);   // (fix18: a free span's nodes are 22 cm apart: the curve between two clear of her cut through her forearm, 14.55-14.58 58 mm)
       vbPlaceAlong(v, R3, i0, i1, smp, vi * VLEAF_N, VLEAF_N, true);
     } else { placeThorns(v, null, false); placeVineLeaves(vi * VLEAF_N, null, 0, false, VLEAF_N); }
     v.stub.visible = !!D.stubVis;

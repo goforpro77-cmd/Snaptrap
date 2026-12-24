@@ -182,7 +182,7 @@ function herCapsules() {
 }
 /* tube writer: Catmull-Rom through the rope points, parallel-transport frames, a taper and a knobbly swell */
 const _tc = [], _tt = [];
-function writeTube(mesh, R3, i0, i1, rad, sampler) {
+function writeTube(mesh, R3, i0, i1, rad, sampler, push) {
   const rings = mesh.userData.rings, m = i1 - i0 + 1, pos = mesh.geometry.attributes.position.array, nor = mesh.geometry.attributes.normal.array;
   const P = (k, out) => getV(R3.p, clamp(k, i0, i1) + 0, out);
   const c = mesh.userData.c || (mesh.userData.c = Array.from({ length: rings }, () => new V())), tg = mesh.userData.tg || (mesh.userData.tg = Array.from({ length: rings }, () => new V()));
@@ -192,6 +192,7 @@ function writeTube(mesh, R3, i0, i1, rad, sampler) {
     const f2 = f * f, f3 = f2 * f;                                         // uniform Catmull-Rom
     c[j].set(0, 0, 0).addScaledVector(_ra, -0.5 * f3 + f2 - 0.5 * f).addScaledVector(_vrb, 1.5 * f3 - 2.5 * f2 + 1).addScaledVector(_rc, -1.5 * f3 + 2 * f2 + 0.5 * f).addScaledVector(_rd, 0.5 * f3 - 0.5 * f2);
   }
+  if (push) for (let j = 0; j < rings; j++) push(c[j], j / (rings - 1));   // (fix18: the drawn curve, between its nodes, kept off her)
   for (let j = 0; j < rings; j++) { tg[j].subVectors(c[Math.min(rings - 1, j + 1)], c[Math.max(0, j - 1)]); if (tg[j].lengthSq() < 1e-10) tg[j].set(0, 1, 0); tg[j].normalize(); }
   const nn = new V().crossVectors(tg[0], Math.abs(tg[0].y) < 0.9 ? _Y : new V(1, 0, 0)).normalize(), bb = new V();
   for (let j = 0; j < rings; j++) {

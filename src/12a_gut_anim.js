@@ -1198,7 +1198,15 @@ function gutAnim(t, real) { STO_NK.t = t;
     gutS.ra = 0.035 + 0.06 * clench + 0.012 * (0.5 + 0.5 * Math.sin((t - EXIT_X) * 1.15 * slow)) + 0.005 * gbeat + 0.03 * crush;   // (the heartbeat in the rugae is a murmur: it popped them) gutS.roll = 0.9 * clench * (epilogue ? 0.3 : 1);
     { const c = cam.position, q = hyp3((c.x - STO.x) / stomach.scale.x, (c.y - STO.y) / stomach.scale.y, (c.z - STO.z) / stomach.scale.z); gutS.lensIn = q < 1.15; }   // (a free lens out in the earth: the walls neither part for it nor clear its sight line, or they stood out of the chamber in fins toward it)
     if (body) stoCone(); stoEyeSet(); stoNeckLive();
-    sbAdvance(stoWall, t, stoGoals, stoPass); STO_WALL.t = t;
+    const f18t0 = stoWall.lastT; sbAdvance(stoWall, t, stoGoals, stoPass);
+    if (FIX18) {   // (fix18: on a cut the cage, a spring, parted round the new lens a frame late: the first frame of "At the surface (her face)", 77.94, had a fold and the sky in it. On a cut its nodes near the new lens take their goals at once)
+      const lp = gutS.f18lens || (gutS.f18lens = cam.position.clone()), cut = f18t0 !== null && f18t0 !== undefined && t > f18t0 && t - f18t0 <= 0.25 && lp.distanceToSquared(cam.position) > 0.16;
+      if (cut && gutS.lensIn) { const C = stoWall.cage, nb = stoF.nb, sc = stomach.scale, cp = cam.position; let n = 0;
+        for (let i = 0; i < C.n; i++) { if (C.g1[i] <= C.k[i]) continue; const x = STO.x + nb[i * 3] * C.k[i] * sc.x - cp.x, y = STO.y + nb[i * 3 + 1] * C.k[i] * sc.y - cp.y, z = STO.z + nb[i * 3 + 2] * C.k[i] * sc.z - cp.z;
+          if (x * x + y * y + z * z < 0.81) { C.k[i] = C.g1[i]; C.v[i] = 0; n++; } }
+        if (n) { sbInterp(stoWall); stoPass(t, true); } }
+      lp.copy(cam.position); }
+    STO_WALL.t = t;
   }
   if (stoOn) poolPass(t, body, flood, crush, epilogue);
   // the sphincters grip her as she passes: each gapes for the gulp / the drop, but while she is in it the ring is near shut, so its lobes
