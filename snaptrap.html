@@ -9522,6 +9522,11 @@ function stomachFight(P, t, trunkOnly = false) {
         const sh = tnShoulder(P, 1), py = poolYAt(t), tgt = sh.clone().addScaledVector(side, 0.12).addScaledVector(away, 0.06); tgt.y = py + 0.17 + 0.03 * Math.sin(tS(t) * 13);
         const d = tgt.sub(sh), L = d.length(); if (L > 0.62) d.multiplyScalar(0.62 / L); const p = sh.add(d);
         P.ikR = { p: P.ikR.p.clone().lerp(p, hb), w: Math.max(P.ikR.w, hb), hint: P.ikR.hint }; P.clawR = Math.max(P.clawR || 0, hb); }
+      /* fix18 (lab18): from her right wrist tearing free (wrRfree) to its catch again (wrR2) its target came up to within ~0.2 m of her shoulder, where the IK has no steady
+         elbow (78.23: 0.27 m elbow steps). Kept at least 0.45 m out from the shoulder, along the same direction */
+      const tfw = FIX18 ? sm(B.wrRfree - 1.0, B.wrRfree - 0.6, t) * (1 - sm(B.wrR2 + 0.35, B.wrR2 + 0.65, t)) : 0;   // (from the tear to the catch again (wrR2, 78.2): the pose elsewhere as it was)
+      if (tfw > 0 && P.ikR && P.ikR.w > 0) { const shp = tnShoulder(P, 1), d = P.ikR.p.clone().sub(shp), L = d.length();
+        if (L < 0.45 && L > 1e-6) P.ikR = Object.assign({}, P.ikR, { p: P.ikR.p.clone().lerp(shp.addScaledVector(d, 0.45 / L), tfw) }); }
       // round 11: an elbow hint that lies along the reach (|hint . reach| > 0.5 .. 0.95: under, the coils haul her hands down along it) leaves the
       // elbow's plane to the last few degrees and it wandered frame to frame (68.4: 8-20 cm hand jumps); there it eases to elbow out and back
       for (const [ik, sg] of [[P.ikR, 1], [P.ikL, -1]]) { if (!ik || !(ik.w > 0)) continue;
@@ -9916,6 +9921,7 @@ function secondaryMotion(tt, main, P) {
   SECG.on = escapeAt === null && tt > T_GULP + 0.3 && tt < T_FALL - 0.05; SECG.t = tt;
   if (SECG.on) { const s = herS(tt), tn = gulletCurve.getTangentAt(s); SECG.sq = 0.12 * gulSq(tt); SECG.wet = clamp(WEAR.wet, 0, 1); SECG.kick = 0.004 * gulJolt(tt); SECG.dx = -tn.x; SECG.dy = -tn.y; SECG.dz = -tn.z; }
   SECG.cl = 0; if (SECG.on) try { SECG.cl = gulGulClamp(tt); } catch (e) {}   // (r18 clamp batch 2: the gullet's clamp presses her tail onto her legs, secTailPress)
+  SECG.clS = FIX18 && tt > T_CLENCH - 0.3 ? sm(T_CLENCH - 0.3, T_CLENCH + 0.1, tt) * (1 - sm(T_RISE - 0.3, T_RISE + 0.3, tt)) : 0;   // (fix18: the clench presses her tail onto her, secStep)
   SECG.soak = escapeAt === null && tt > T_FALL - 0.15 && tt < T_BLACK + 0.2 ? sm(T_FALL - 0.15, T_FALL + 0.25, tt) : 0;   /* (from the drop, not the splash: freed of the tube's core at T_FALL, the wet tail whipped out through the gullet's mouth) */   // in the stomach the tail and hair are soaked: heavy, held to the pose (they whipped through the clenching wall)
   BRD.gut = escapeAt === null && tt > T_IN - 0.4; BRD.boldGul = BOLD_GUL && tt < T_FALL; braidPrep();
   BRD.gi = -1; if ((SPH_SLAM || GUL_PERI) && BRD.gut && tt > T_GULP + 0.3 && tt < T_FALL - 0.05 && typeof gulWall !== "undefined" && gulWall.WS) { const C = gulF.C, n = gulWall.rowsF; R.head.getWorldPosition(_brq); let bd = 1e9;   // (sph18f: the gullet's ring nearest her head, for braidWall)
@@ -9950,6 +9956,9 @@ function secStep(c, steps, h) {
         if (c.gut && SECG.cl > 0) secTailPress(x, SECG.cl, i / n);
       } else if (c.gut && SECG.soak > 0 && SECG.t > T_FALL + 0.3) {         // the stomach (round 10): kept 8 cm inside the chamber's wall (the PS1 tail went 8 mm through its floor in the slow pace's wrestle)
         _sv2.subVectors(x, STO); const r = _sv2.length(); if (r > 1e-4) { const rw = stoWallAt(_sv2, SECG.t, _sw3).distanceTo(STO) - 0.08; if (r > rw) x.copy(STO).addScaledVector(_sv2, rw / r); }
+        /* fix18 (lab18): as the stomach clenches it closes onto her trunk (its clamp wraps her body, not her tail), and her tail, standing off
+           her, went out through it (72.55: 63 mm). Under the clench it is pressed in onto her hips and legs, as the gullet's clamp does (secTailPress) */
+        if (FIX18 && c.gut) { const cl = SECG.clS; if (cl > 0) secTailPress(x, cl, i / n, 1.0, 0.0); }
       }
       if (c.braid) braidPush(x);
     }
@@ -9963,14 +9972,14 @@ function secStep(c, steps, h) {
    toward that surface, SEC_TPK of the excess a substep (the root's first particles barely: they stand off her by the tail's own set).
    Her pose is not touched; it is the tail's chain that gives (it hung off her legs in a loop through the gullet, 30.3 s section) */
 const SEC_TPG = 0.03, SEC_TPK = 0.35, SEC_TPX = /^(hips|thigh|shin)/; let _secTP = null, _secTPn = -1;
-function secTailPress(x, w, f) {
+function secTailPress(x, w, f, tk = SEC_TPK, tg = SEC_TPG) {
   if (!BP.a || BP.n <= 0) return; if (_secTPn !== BP.n) { _secTP = []; for (let k = 0; k < BP.n; k++) if (SEC_TPX.test(BP.part[k])) _secTP.push(k); _secTPn = BP.n; }
   let best = 1e9, bx = 0, by = 0, bz = 0;
   for (const k of _secTP) { const o = k * 3, ax = BP.a[o], ay = BP.a[o + 1], az = BP.a[o + 2], dx = BP.b[o] - ax, dy = BP.b[o + 1] - ay, dz = BP.b[o + 2] - az, l2 = dx * dx + dy * dy + dz * dz;
     const h = l2 > 1e-12 ? clamp(((x.x - ax) * dx + (x.y - ay) * dy + (x.z - az) * dz) / l2, 0, 1) : 0, px = ax + h * dx, py = ay + h * dy, pz = az + h * dz, d = Math.hypot(x.x - px, x.y - py, x.z - pz) - BP.r[k];
     if (d < best) { best = d; bx = px; by = py; bz = pz; } }
-  const ex = best - SEC_TPG; if (!(ex > 0) || best > 0.5) return;
-  const L = Math.hypot(x.x - bx, x.y - by, x.z - bz) || 1, k = SEC_TPK * w * sm(0.1, 0.35, f) * ex / L; x.x -= (x.x - bx) * k; x.y -= (x.y - by) * k; x.z -= (x.z - bz) * k; }
+  const ex = best - tg; if (!(ex > 0) || best > 0.5) return;
+  const L = Math.hypot(x.x - bx, x.y - by, x.z - bz) || 1, k = Math.min(1, tk * w * sm(0.1, 0.35, f)) * ex / L; x.x -= (x.x - bx) * k; x.y -= (x.y - by) * k; x.z -= (x.z - bz) * k; }
 /* swing each bone so it points at its simulated child particle; keep the result as local quaternions */
 function secSolve() {
   for (const c of SEC.chains) {
@@ -10101,7 +10110,7 @@ const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], 
   BP.cc = new Float32Array(BP.clusters.length * 4); BP.m = new Float32Array(BP.n * 4); BP.ci0 = BP.clusters.map((C) => C.i0); BP.ci1 = BP.clusters.map((C) => C.i1); BP.nc = BP.clusters.length;
   /* the gullet's wrap (bodyRayExitList) lies a few mm off the proxy: the parts whose mesh is not wholly inside its capsule (the ear tips, the boots,
      the tail's fur, the chest strap's tabs) get that much more there */
-  const WALL_PAD = { earL: LOOK.ps1 ? 0.046 : 0.034, earR: LOOK.ps1 ? 0.046 : 0.034, chestL: 0.02, chestR: 0.02, thighL: 0.016, thighR: 0.016, footL: LOOK.ps1 ? 0.022 : 0.016, footR: LOOK.ps1 ? 0.022 : 0.016 }; BP.wp = new Float32Array(BP.n); BP.part.forEach((nm, i) => { BP.wp[i] = WALL_PAD[nm] || (nm.startsWith("tail") ? 0.04 : 0); });
+  const WALL_PAD = { earL: LOOK.ps1 ? 0.046 : 0.034, earR: LOOK.ps1 ? 0.046 : 0.034, chestL: 0.02, chestR: 0.02, thighL: 0.016, thighR: 0.016, footL: LOOK.ps1 ? 0.022 : 0.016, footR: LOOK.ps1 ? 0.022 : 0.016 }; BP.wp = new Float32Array(BP.n); BP.part.forEach((nm, i) => { BP.wp[i] = WALL_PAD[nm] || (nm.startsWith("tail") ? 0.04 : 0); }); BP.tl = new Uint8Array(BP.n); BP.part.forEach((nm, i) => { BP.tl[i] = nm.startsWith("tail") ? 1 : 0; });
 }
 let _gsqReady = false, GSQ_RAW = false;   // (12a6 sets _gsqReady once its gullet squash exists; GSQ_RAW: build her proxy unsquashed (11a's braids, then rebuilt))
 const hyp3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
@@ -10195,14 +10204,14 @@ function capRayExit(i, ox, oy, oz, dx, dy, dz, R0) {
 }
 /* the farthest exit along the ray of every capsule (inflated by margin) that the ray enters before maxEntry (a part of her wholly
    beyond maxEntry is outside the wall's rest shape: the pose post-pass keeps her in, the wall does not chase it) */
-function bodyRayExit(ox, oy, oz, dx, dy, dz, margin, maxEntry = 1e9, from = 0, pad = 0) {   // exits nearer than `from` are of no interest (returns <= from then); pad: x WALL_PAD (round 11: the PS1 stomach)
+function bodyRayExit(ox, oy, oz, dx, dy, dz, margin, maxEntry = 1e9, from = 0, pad = 0, tpad = 0) {   // (tpad, fix18: the tail's fur pad alone, for the detailed stomach)   // exits nearer than `from` are of no interest (returns <= from then); pad: x WALL_PAD (round 11: the PS1 stomach)
   let best = from; const CC = BP.cc, M = BP.m, WP = BP.wp;
   for (let k = 0; k < BP.nc; k++) {
     const cx = CC[k * 4] - ox, cy = CC[k * 4 + 1] - oy, cz = CC[k * 4 + 2] - oz, along = cx * dx + cy * dy + cz * dz, R0 = CC[k * 4 + 3] + margin + 0.05 * pad;
     if (along + R0 <= best || along - R0 > maxEntry) continue;               // all of it nearer than what we have, or all of it beyond
     if (cx * cx + cy * cy + cz * cz - along * along > R0 * R0) continue;     // the ray passes wide of the group
     for (let i = BP.ci0[k]; i < BP.ci1[k]; i++) {
-      const pw = pad * WP[i], mx = M[i * 4] - ox, my = M[i * 4 + 1] - oy, mz = M[i * 4 + 2] - oz, al = mx * dx + my * dy + mz * dz, R1 = M[i * 4 + 3] + margin + pw;
+      const pw = pad * WP[i] + (pad ? 0 : tpad * BP.tl[i] * WP[i]), mx = M[i * 4] - ox, my = M[i * 4 + 1] - oy, mz = M[i * 4 + 2] - oz, al = mx * dx + my * dy + mz * dz, R1 = M[i * 4 + 3] + margin + pw;
       if (al + R1 <= best || mx * mx + my * my + mz * mz - al * al > R1 * R1) continue;
       const e = capRayExit(i, ox, oy, oz, dx, dy, dz, BP.r[i] + margin + pw); if (e > best && _bpE.v < maxEntry) best = e;
     }
@@ -12490,7 +12499,7 @@ function stwPrep(t, W) {
   // her outline round each centre where a squeeze is on and she is there
   for (let j = 0; j < NS; j++) { if (Q[j] <= 0.002) continue; const cx = C[j * 3], cy = C[j * 3 + 1], cz = C[j * 3 + 2];   // (wherever a squeeze is on: a hand alone in a slice still holds the wall off)
     for (let a = 0; a < NA; a++) { const th = 2 * Math.PI * a / NA, c = Math.cos(th), s = Math.sin(th), dx = STW_E1.x * c + STW_E2.x * s, dy = STW_E1.y * c + STW_E2.y * s, dz = STW_E1.z * c + STW_E2.z * s;
-      RH[j * NA + a] = bodyRayExit(cx, cy, cz, dx, dy, dz, STW_GAP, 3, 0, STO_PAD); } }
+      RH[j * NA + a] = bodyRayExit(cx, cy, cz, dx, dy, dz, STW_GAP, 3, 0, STO_PAD, STO_TPAD); } }
   // the tentacles (every drawn ring, as last drawn, roots too: the squeeze only ever brings the wall in, so a root's tent holds it where it is and cannot run away): the
   // ring closes over them as a sheath, never through, in every slice a squeeze is on
   if (typeof tents !== "undefined" && tnGroup.visible) for (const T of tents) { if (!T.on || !T.mesh.visible) continue;
@@ -13121,7 +13130,7 @@ try { window.__gsq = { GSQ, FIT: GSQ_FIT, at: gsqAt, k: gsqK, FN: GSQ_FN, FB: GS
    the squeeze back) is the simulation's. ---------- */
 const GUL_FBOLD = (() => { try { return localStorage.getItem("snaptrap-bold-gul") !== "classic"; } catch (e) { return true; } })();   // (round 16, b16g: BOLD_GUL, read here: 12a5 loads after this)
 const GUL_MG = MAW_LO ? (GUL_PERI ? 0.012 : 0.018) : (GUL_PERI ? 0.005 : 0.009),   // (round 18 r6 review, peri: the wall lies ON her, 5 mm off her proxy (ps1 12))
-      STO_MG = MAW_LO ? 0.06 : 0.05, STO_PAD = LOOK.ps1 ? 1 : 0;   // (STO_PAD, round 11: the PS1 stomach's clamp spokes add 11b's WALL_PAD (ear tips): its coarse chords cut the ear at 60.75)    // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in;
+      STO_MG = MAW_LO ? 0.06 : 0.05, STO_PAD = LOOK.ps1 ? 1 : 0, STO_TPAD = FIX18 ? 1 : 0;   /* (fix18, lab18: the detailed stomach pads her tail's fur as the gullet does: its chords cut her tail where it lies by her, 73.35) */   // (STO_PAD, round 11: the PS1 stomach's clamp spokes add 11b's WALL_PAD (ear tips): its coarse chords cut the ear at 60.75)    // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in;
                                                                            // round her thin tail the chamber's ~12 cm rows sag ~4.5 cm)
 const GUT_SCULPT = MAW_LO ? 0.5 : 1;
 gulWall.despike = { mg: GUL_MG * 0.9 }; stoWall.despike = { mg: STO_MG * 0.9, r0: 2, hold: STO_RGW };   // (07b sbDespike: what is drawn never shows a crease sharper than its grid can; the neck's rows on the ring stay sewn)                                       // (the low-poly build leaves most of the rings and folds to the paint)
@@ -13862,7 +13871,7 @@ function stoNodeWrap() {
   let n = 0, any = false; for (let i = 0; i < BP.n; i++) if (STO_WRAPS.has(BP.part[i])) BP_LIST[n++] = i;
   for (let i = 0; i < C.n; i++) { const r = (i / CC) | 0; if (r < 2) { X[i] = INF; continue; }
     const dx = nb[i * 3] * sc.x, dy = nb[i * 3 + 1] * sc.y, dz = nb[i * 3 + 2] * sc.z, rest = hyp3(dx, dy, dz), e = bodyRayExitList(n, STO.x, STO.y, STO.z, dx / rest, dy / rest, dz / rest, STO_MG, rest + WALL_SLACK, 0);
-    X[i] = e > 0 ? e : INF; if (e > 0) any = true; STO_NA[i] = Math.max(bodyRayExit(STO.x, STO.y, STO.z, dx / rest, dy / rest, dz / rest, STO_MG, rest + WALL_SLACK, 0, STO_PAD), stoCoilExit(dx / rest, dy / rest, dz / rest)); }
+    X[i] = e > 0 ? e : INF; if (e > 0) any = true; STO_NA[i] = Math.max(bodyRayExit(STO.x, STO.y, STO.z, dx / rest, dy / rest, dz / rest, STO_MG, rest + WALL_SLACK, 0, STO_PAD, STO_TPAD), stoCoilExit(dx / rest, dy / rest, dz / rest)); }
   if (!any) return null;
   const dR = Math.PI * sc.y / (CR - 1);
   for (let r = 0; r < CR; r++) { const th = Math.PI * r / (CR - 1), dC = STO_RISE * 2 * Math.PI * Math.max(0.15, Math.sin(th)) * (sc.x + sc.z) / 2 / CC;
@@ -13925,7 +13934,7 @@ function stoWrapField(SET = STO_WRAPS, EX = STO_EX, EY = STO_EY) {
     if (!main) { if (!(NW[vi] > 0) && rest > 1e-4 && dx * ax + dy * ay + dz * az >= cc * rest) e = bodyRayExitList(n, STO.x, STO.y, STO.z, dx / rest, dy / rest, dz / rest, STO_MG, rest + WALL_SLACK, 0);
       EX[vi] = e; EY[vi] = e > 0 ? e : INF; if (e > 0) any = true; continue; }
     let ea = 0; if (!(NW[vi] > 0) && rest > 1e-4 && dx * ax + dy * ay + dz * az >= cc * rest) { e = bodyRayExitList(n, STO.x, STO.y, STO.z, dx / rest, dy / rest, dz / rest, STO_MG, rest + WALL_SLACK, 0);
-      ea = bodyRayExit(STO.x, STO.y, STO.z, dx / rest, dy / rest, dz / rest, STO_MG, rest + WALL_SLACK, 0, STO_PAD); }
+      ea = bodyRayExit(STO.x, STO.y, STO.z, dx / rest, dy / rest, dz / rest, STO_MG, rest + WALL_SLACK, 0, STO_PAD, STO_TPAD); }
     STO_ER[vi] = ea > 0 || e > 0 || (!(NW[vi] > 0) && rest > 1e-4 && dx * ax + dy * ay + dz * az >= cc * rest) ? ea : -1; if (e > 0 || ea > 0) ea = Math.max(ea, stoCoilExit(dx / rest, dy / rest, dz / rest));   // (and past the tentacles' coils on her: the wall pressed onto her waist cut through the coil round it)
     EX[vi] = e; STO_EA[vi] = ea; EY[vi] = e > 0 ? e : INF; if (e > 0) any = true;
   }
@@ -14065,7 +14074,7 @@ function stoPass(t, write) { STO_NK.t = t;
       if (near) {                                                            // out past every part of her on its spoke from the centre (level, up the neck)
         const oy = sY + nw * (wy - sY), dx = wx - sX, dy = wy - oy, dz = wz - sZ, rho = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (rho > 1e-4 && nw < 0.95 && (nw > 0 ? Math.max(oy, wy) > box[1] - 0.1 && Math.min(oy, wy) < box[4] + 0.1 : dx * ax + dy * ay + dz * az >= cc * rho)) {
-          const rest = hyp3(x * sc.x, y * sc.y, z * sc.z), e = nw > 0 ? bodyRayExitList(nN, sX, oy, sZ, dx / rho, dy / rho, dz / rho, STO_MG + 0.03 * nw, Math.max(rho, rest) + WALL_SLACK, 0) : wrapOn && STO_WC.fresh && !lp && STO_ER[vi] >= 0 ? STO_ER[vi] : bodyRayExit(sX, oy, sZ, dx / rho, dy / rho, dz / rho, STO_MG, rest + WALL_SLACK, 0, STO_PAD);   // (the wrap field already cast this spoke)
+          const rest = hyp3(x * sc.x, y * sc.y, z * sc.z), e = nw > 0 ? bodyRayExitList(nN, sX, oy, sZ, dx / rho, dy / rho, dz / rho, STO_MG + 0.03 * nw, Math.max(rho, rest) + WALL_SLACK, 0) : wrapOn && STO_WC.fresh && !lp && STO_ER[vi] >= 0 ? STO_ER[vi] : bodyRayExit(sX, oy, sZ, dx / rho, dy / rho, dz / rho, STO_MG, rest + WALL_SLACK, 0, STO_PAD, STO_TPAD);   // (the wrap field already cast this spoke)
           if (e > 0) { if (nw < 0.5) { const kq = e / rest, nd = nr + W.nodeCol[j]; if (kq > mx[nd]) mx[nd] = kq; sx[nd] += kq; ct[nd]++; } if (e > rho) { push = e - rho; if (i < r0) r0 = i; r1 = i; } }
         }
         if (ws > 0 && rho > 1e-4) { const pS = Math.max(0, SE[vi] + STO_SL_MIN - rho); push *= 1 - ws; if (pS > 0) { const f = pS / rho; wx += dx * f; wy += dy * f; wz += dz * f; push = Math.max(0, push - pS); } }   // (sealed: held off her drawn surface, not her padded proxy, at once; no dome spread round it)

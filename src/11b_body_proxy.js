@@ -63,7 +63,7 @@ const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], 
   BP.cc = new Float32Array(BP.clusters.length * 4); BP.m = new Float32Array(BP.n * 4); BP.ci0 = BP.clusters.map((C) => C.i0); BP.ci1 = BP.clusters.map((C) => C.i1); BP.nc = BP.clusters.length;
   /* the gullet's wrap (bodyRayExitList) lies a few mm off the proxy: the parts whose mesh is not wholly inside its capsule (the ear tips, the boots,
      the tail's fur, the chest strap's tabs) get that much more there */
-  const WALL_PAD = { earL: LOOK.ps1 ? 0.046 : 0.034, earR: LOOK.ps1 ? 0.046 : 0.034, chestL: 0.02, chestR: 0.02, thighL: 0.016, thighR: 0.016, footL: LOOK.ps1 ? 0.022 : 0.016, footR: LOOK.ps1 ? 0.022 : 0.016 }; BP.wp = new Float32Array(BP.n); BP.part.forEach((nm, i) => { BP.wp[i] = WALL_PAD[nm] || (nm.startsWith("tail") ? 0.04 : 0); });
+  const WALL_PAD = { earL: LOOK.ps1 ? 0.046 : 0.034, earR: LOOK.ps1 ? 0.046 : 0.034, chestL: 0.02, chestR: 0.02, thighL: 0.016, thighR: 0.016, footL: LOOK.ps1 ? 0.022 : 0.016, footR: LOOK.ps1 ? 0.022 : 0.016 }; BP.wp = new Float32Array(BP.n); BP.part.forEach((nm, i) => { BP.wp[i] = WALL_PAD[nm] || (nm.startsWith("tail") ? 0.04 : 0); }); BP.tl = new Uint8Array(BP.n); BP.part.forEach((nm, i) => { BP.tl[i] = nm.startsWith("tail") ? 1 : 0; });
 }
 let _gsqReady = false, GSQ_RAW = false;   // (12a6 sets _gsqReady once its gullet squash exists; GSQ_RAW: build her proxy unsquashed (11a's braids, then rebuilt))
 const hyp3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
@@ -157,14 +157,14 @@ function capRayExit(i, ox, oy, oz, dx, dy, dz, R0) {
 }
 /* the farthest exit along the ray of every capsule (inflated by margin) that the ray enters before maxEntry (a part of her wholly
    beyond maxEntry is outside the wall's rest shape: the pose post-pass keeps her in, the wall does not chase it) */
-function bodyRayExit(ox, oy, oz, dx, dy, dz, margin, maxEntry = 1e9, from = 0, pad = 0) {   // exits nearer than `from` are of no interest (returns <= from then); pad: x WALL_PAD (round 11: the PS1 stomach)
+function bodyRayExit(ox, oy, oz, dx, dy, dz, margin, maxEntry = 1e9, from = 0, pad = 0, tpad = 0) {   // (tpad, fix18: the tail's fur pad alone, for the detailed stomach)   // exits nearer than `from` are of no interest (returns <= from then); pad: x WALL_PAD (round 11: the PS1 stomach)
   let best = from; const CC = BP.cc, M = BP.m, WP = BP.wp;
   for (let k = 0; k < BP.nc; k++) {
     const cx = CC[k * 4] - ox, cy = CC[k * 4 + 1] - oy, cz = CC[k * 4 + 2] - oz, along = cx * dx + cy * dy + cz * dz, R0 = CC[k * 4 + 3] + margin + 0.05 * pad;
     if (along + R0 <= best || along - R0 > maxEntry) continue;               // all of it nearer than what we have, or all of it beyond
     if (cx * cx + cy * cy + cz * cz - along * along > R0 * R0) continue;     // the ray passes wide of the group
     for (let i = BP.ci0[k]; i < BP.ci1[k]; i++) {
-      const pw = pad * WP[i], mx = M[i * 4] - ox, my = M[i * 4 + 1] - oy, mz = M[i * 4 + 2] - oz, al = mx * dx + my * dy + mz * dz, R1 = M[i * 4 + 3] + margin + pw;
+      const pw = pad * WP[i] + (pad ? 0 : tpad * BP.tl[i] * WP[i]), mx = M[i * 4] - ox, my = M[i * 4 + 1] - oy, mz = M[i * 4 + 2] - oz, al = mx * dx + my * dy + mz * dz, R1 = M[i * 4 + 3] + margin + pw;
       if (al + R1 <= best || mx * mx + my * my + mz * mz - al * al > R1 * R1) continue;
       const e = capRayExit(i, ox, oy, oz, dx, dy, dz, BP.r[i] + margin + pw); if (e > best && _bpE.v < maxEntry) best = e;
     }

@@ -174,3 +174,23 @@ All behind fix18.
 - 78.2 changes because her right arm is now blended there: `img/r18/snap/still_78.2_v40.56_vs_fix18.png`.
 
 **Clip:** `img/r18/snap/snap_19.65-20.15_third_speed.mp4`.
+
+## Round 5 (on v40.66): 78.23 and the tail through the clenching stomach
+
+All behind fix18.
+
+**78.23 and 76.68 (10b).** From her right wrist tearing free (wrRfree, 76.55) to its catch again (wrR2, 78.05), its target came up to about 0.2 m from her shoulder, where the IK has no steady elbow.
+- It is now kept at least 0.45 m out, along the same direction, eased in and out. Elsewhere the pose is as it was.
+- 78.23: 273 → 234 mm. What remains is a smooth, fast haul (the hand moves 12–17 cm a frame).
+- 76.68: 233 → 207 mm.
+
+**Tail, 72.55 (63 mm through, 4 steps in 70–75).** As the stomach clenches it closes onto her trunk, and her tail stood off her through it. Two changes:
+- `secStep` presses the tail chain onto her hips and legs under the clench (`secTailPress`, as in the gullet).
+- The detailed stomach's clamp now pads her tail's fur (`STO_TPAD`, the 0.04 the gullet wrap already used). Its chords cut the thin tail lying by her at 73.35.
+- clip_check 70–75: 0 bad steps; tail worst +17 mm.
+
+**Checks, 46–92 s:**
+- clip_check: 10 → 6 bad steps for her. Left, as in v40.66: the tail 303–378 mm out at 50.9, 54.8, 54.85 and 55.15, and a claw 27 mm out at 62.05–62.1.
+- Full sweep: 89 → 88 steps over 10 cm, none new.
+- seek_test: OK on both models.
+- Stills: unchanged up to 70 s.
