@@ -1,0 +1,139 @@
+# Round 19: performance (perf19)
+
+The goal: a faster film with no visible change. Every change here gives the same numbers bit for bit, so the frames come out pixel-identical.
+
+## How it was measured
+
+- **Profile:** `tools/perf_profile.js` on dev v40.74, 15 frames at each time, 1/30 s apart, after 1 s of warm-up. It uses the CDP sampling profiler (100 µs).
+  - The table gives JS self time per frame, by system, summed over each system's source files.
+  - The profiler inflates these figures, so read them for proportions.
+- **Before/after:** `tools/perf_ab.js` with A = dev v40.74 and B = this branch. Both run in one browser and are measured alternately; the fastest of 3 rounds counts.
+- **Allocation:** a new sampling heap profile (scratch tool), KB allocated per frame by function.
+- **Equivalence:** for each change to a function, a build that runs the old and the new code side by side on every call during continuous playback and counts any result that is not `Object.is`-equal.
+- **Headless caveat:** the browser is headless with swiftshader, which draws on the CPU. The `(program)` time in the profile, about 70–90% of the wall frame on detailed, is mostly that software rasteriser. On a real GPU the JS rows below are the bottleneck.
+
+## Profile: JS ms per frame by system (dev v40.74, before this round)
+
+System → files:
+- **gullet wall:** 12a, 12a1, 12a5, 12a6
+- **sphincters:** 07d
+- **body proxy:** 11b
+- **strands:** 12b
+- **tentacles:** 12c
+- **spewers:** 12dy, 12dz, 12d, 15d
+- **stomach wall:** 12a4, 07b
+- **pose + skin:** 10, 10a, 10b, 11, 11a, 11c, 11d
+- **vines:** 13, 13a
+- **camera:** 14
+- **three.js:** matrix updates, uniform uploads, render submission
+
+The frame column is the wall time per frame while profiling. Only the top 14 files at each time are counted, so a 0.0 means "not in the top 14".
+
+### Detailed models
+
+| t (s) | frame ms | draws | tris | gullet wall | sphincters | body proxy | strands | tentacles | spewers | sto wall | pose+skin | vines | camera | three.js | other JS |
+|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|
+| 3 | 12.7 | 357 | 712k | 0.0 | 0.8 | 0.0 | 1.9 | 0.0 | 0.0 | 0.0 | 1.2 | 0.0 | 0.5 | 4.8 | 2.1 |
+| 10 | 14.8 | 359 | 712k | 0.0 | 0.5 | 0.0 | 2.2 | 0.0 | 0.0 | 0.0 | 1.1 | 2.1 | 0.4 | 4.6 | 2.3 |
+| 16 | 19.6 | 350 | 713k | 0.0 | 0.7 | 0.0 | 2.2 | 0.0 | 0.0 | 0.0 | 1.0 | 2.2 | 0.6 | 5.6 | 4.3 |
+| 21 | 37.4 | 293 | 730k | 10.5 | 8.5 | 3.6 | 1.9 | 0.0 | 0.0 | 0.7 | 2.0 | 0.0 | 0.8 | 4.1 | 1.7 |
+| 26 | 37.8 | 271 | 727k | **16.2** | 4.7 | 3.9 | 0.0 | 0.0 | 0.0 | 0.7 | 2.8 | 0.0 | 0.6 | 4.2 | 1.6 |
+| 34 | 37.9 | 301 | 764k | **15.2** | 2.4 | 5.0 | 2.0 | 0.0 | 0.0 | 0.4 | 3.7 | 0.0 | 0.5 | 4.5 | 1.3 |
+| 45 | 43.5 | 291 | 746k | **18.2** | 5.4 | 5.3 | 1.9 | 0.0 | 0.0 | 0.8 | 2.2 | 0.0 | 0.7 | 4.8 | 1.3 |
+| 55 | 45.3 | 307 | 463k | 10.0 | **10.3** | 6.6 | 5.9 | 0.0 | 0.0 | 0.8 | 1.5 | 0.0 | 0.7 | 5.0 | 1.5 |
+| 58 | 41.4 | 264 | 745k | 8.5 | **11.8** | 6.7 | 3.7 | 0.0 | 0.0 | 1.1 | 1.4 | 0.0 | 0.6 | 4.3 | 1.1 |
+| 63 | 20.0 | 224 | 442k | 1.2 | 2.6 | 1.4 | 0.7 | 4.6 | 0.4 | 1.1 | 0.6 | 0.0 | 0.6 | 3.4 | 1.2 |
+| 67 | 16.0 | 226 | 444k | 1.1 | 2.8 | 1.5 | 0.4 | 1.5 | 0.2 | 1.5 | 0.8 | 0.0 | 0.5 | 3.4 | 0.3 |
+| 72 | 23.0 | 301 | 813k | 1.1 | 2.7 | 1.9 | 0.4 | 1.6 | 5.2 | 1.3 | 0.7 | 0.0 | 0.5 | 4.6 | 0.3 |
+| 76 | 25.2 | 252 | 479k | 1.1 | 2.7 | 1.7 | 0.5 | 3.8 | 5.1 | 1.2 | 0.9 | 0.0 | 0.5 | 5.2 | 0.3 |
+| 80 | 44.0 | 271 | 483k | 1.5 | 2.6 | 5.4 | 0.6 | **13.3** | 5.9 | 2.0 | 1.1 | 0.0 | 0.7 | 6.5 | 1.1 |
+| 85 | 42.0 | 218 | 418k | 2.3 | 2.7 | 4.8 | 0.8 | **17.2** | 0.0 | 2.2 | 1.8 | 0.0 | 0.7 | 4.5 | 2.2 |
+| 90 | 10.3 | 212 | 220k | 0.9 | 2.5 | 0.2 | 0.3 | 0.0 | 0.0 | 1.4 | 0.4 | 0.0 | 0.5 | 2.3 | 0.6 |
+
+### ps1 models
+
+| t (s) | frame ms | draws | tris | gullet wall | sphincters | body proxy | strands | tentacles | spewers | sto wall | pose+skin | vines | camera | three.js | other JS |
+|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|
+| 3 | 10.9 | 179 | 55k | 0.6 | 0.3 | 0.0 | 1.3 | 0.0 | 0.0 | 0.0 | 1.1 | 0.0 | 0.5 | 3.6 | 1.8 |
+| 10 | 11.7 | 175 | 57k | 0.0 | 0.3 | 0.0 | 1.1 | 0.0 | 0.0 | 0.0 | 0.7 | 2.7 | 0.3 | 3.2 | 2.0 |
+| 16 | 12.3 | 181 | 59k | 0.0 | 0.4 | 0.2 | 1.1 | 0.0 | 0.0 | 0.0 | 0.7 | 2.1 | 0.4 | 3.8 | 1.9 |
+| 21 | 21.6 | 132 | 67k | 4.8 | 3.0 | 1.8 | 1.3 | 0.0 | 0.0 | 0.8 | 1.8 | 0.0 | 0.5 | 3.3 | 1.9 |
+| 26 | 22.9 | 113 | 68k | **9.4** | 1.6 | 1.2 | 0.0 | 0.0 | 0.0 | 0.6 | 3.3 | 0.0 | 0.6 | 2.8 | 1.8 |
+| 34 | 22.5 | 139 | 81k | **9.2** | 0.8 | 1.2 | 0.8 | 0.0 | 0.0 | 0.0 | 4.1 | 0.0 | 0.5 | 3.0 | 0.9 |
+| 45 | 21.4 | 130 | 77k | **8.8** | 2.2 | 1.8 | 0.6 | 0.0 | 0.0 | 0.3 | 2.2 | 0.0 | 0.3 | 2.9 | 0.4 |
+| 55 | 26.5 | 151 | 55k | 6.9 | 3.5 | 2.7 | 3.7 | 0.0 | 0.0 | 0.6 | 1.6 | 0.0 | 0.5 | 3.7 | 1.4 |
+| 58 | 22.4 | 107 | 76k | 6.1 | 3.5 | 2.9 | 2.0 | 0.0 | 0.0 | 0.7 | 1.2 | 0.0 | 0.6 | 2.8 | 0.9 |
+| 63 | 13.6 | 85 | 47k | 1.0 | 1.1 | 0.9 | 0.6 | 3.2 | 0.2 | 1.0 | 0.7 | 0.0 | 0.5 | 2.2 | 0.4 |
+| 67 | 13.7 | 81 | 48k | 1.0 | 0.8 | 1.1 | 0.6 | 0.8 | 0.0 | 1.3 | 1.4 | 0.0 | 0.8 | 4.1 | 0.3 |
+| 72 | 15.6 | 148 | 92k | 1.1 | 0.8 | 1.3 | 0.6 | 0.6 | 2.7 | 1.4 | 0.8 | 0.0 | 0.4 | 3.2 | 0.4 |
+| 76 | 14.3 | 111 | 58k | 0.9 | 0.7 | 1.1 | 0.2 | 2.1 | 2.0 | 0.8 | 0.8 | 0.0 | 0.5 | 2.9 | 0.3 |
+| 80 | 27.3 | 128 | 61k | 1.8 | 1.1 | 3.5 | 0.0 | **6.0** | 3.0 | 1.5 | 1.5 | 0.0 | 0.7 | 4.1 | 1.0 |
+| 85 | 18.8 | 81 | 36k | 1.2 | 0.6 | 3.1 | 0.3 | 4.5 | 0.0 | 1.9 | 1.7 | 0.0 | 0.6 | 2.3 | 0.6 |
+| 90 | 11.3 | 107 | 31k | 1.3 | 1.2 | 0.3 | 0.5 | 0.0 | 0.0 | 1.5 | 0.7 | 0.0 | 0.7 | 2.9 | 0.7 |
+
+### What the profile says
+
+- **The gullet (21–58 s) is the most expensive stretch of the film.** One function dominated it: 12a6 `gsqFineSD`, the distance from a wall vertex to her drawn, squashed body. It cost 4–12.5 ms a frame on detailed and 2–4 ms on ps1.
+  - It is called about 8,000 times a frame by the peri safety pass and the flesh step (12a).
+  - Each call tested all 32–288 of her body's fine pieces, and every test called `Math.hypot`.
+  - In V8, `Math.hypot` is a variadic builtin. It isn't inlined and it allocates its result.
+- **Allocation:** at 34 s the frame allocated **19.6 MB** (detailed), and two thirds of it was `gsqFineSD` plus `Math.hypot`. At 55 s it was 15.8 MB, at 76 s 7.6 MB, and in the jungle at 10 s 3.7 MB.
+- **The rest of the gullet:**
+  - 07d's rim (`psUpdate`, `psHull`, `colRm`): 2.5–12 ms at 21 and 55–58 s;
+  - 11b `bodyRayExitList` / `capRayExit`: 2.5–3 ms;
+  - 12a `gulPass`: 2–4 ms.
+- **The stomach after the clench (80–85 s): the tentacles (12c) at 13–17 ms on detailed.** Most of it is `tnLen`, the length-keeping sweeps: 64 Gauss-Seidel sweeps × each segment × each 1/120 s sub-step × each tentacle. That is sph18's file this round.
+- **three.js** costs 2.3–6.5 ms a frame throughout: `updateMatrixWorld`, uniform uploads, `bufferSubData`.
+- **Draw calls:**
+
+  | | draws | triangles | programs |
+  |-|-|-|-|
+  | detailed | 210–360 | 0.2–0.8 M | 104 |
+  | ps1 | 80–180 | 30–90 k | 80 |
+
+## Batch 1 (pushed)
+
+1. **12a6 `gsqFineSD`: the same minimum, found with less work.**
+   - The last call's nearest piece is tested first; the calls walk along spokes and rows, so it is usually near.
+   - A piece is skipped when its bounding sphere proves it can't beat the best so far. The test uses `|p − centre| − half length` for the distance to the segment, and `min(1, 1/k)` for the squash scaling, with a 1e-7 m margin.
+   - `Math.hypot` runs only where a plain `sqrt`, which is within an ulp of it, says the piece is within 1e-9 m of the best. The returned value is still `hypot`'s.
+   - At 34 s that leaves about 14 of 32 pieces fully tested per call, and 2 hypots instead of 32.
+   - Equivalence: 2.47 M calls on ps1 and 6.45 M on detailed, over 20–47 s of continuous playback, with 0 differences.
+2. **12a6 `gsqFineSD` inline:** no helper call per piece, so no boxed double comes back per piece (2.2 MB a frame at 34 s). Same equivalence run, 0 differences.
+3. **12a `bz3`, the stomach neck's Bézier:** it built four arrays per call to pick a coordinate. It now picks the coordinate with a conditional; the arithmetic is unchanged.
+
+Allocation at 34 s (detailed) fell from **19.6 to 10.2 MB a frame**.
+
+### Before / after (ms per whole frame, swiftshader, fastest of 3 interleaved rounds)
+
+| t (s) | where | detailed A | detailed B | Δ | ps1 A | ps1 B | Δ |
+|-|-|-|-|-|-|-|-|
+| 21 | throat | 31.71 | 29.34 | -7% | 18.92 | 15.66 | -17% |
+| 26 | gullet | 34.07 | 28.39 | -17% | 19.15 | 16.9 | -12% |
+| 34 | gullet | 34.03 | 29.87 | -12% | 18.73 | 17.5 | -7% |
+| 45 | gullet (wrack) | 38.91 | 31.26 | -20% | 17.37 | 15.47 | -11% |
+| 55 | cardia | 37.4 | 36.25 | -3% | 19.82 | 18.41 | -7% |
+| 58 | drop / stomach | 38.28 | 35.71 | -7% | 19.35 | 18.25 | -6% |
+| 80 | stomach, flooded | 37.79 | 41.81 | +11% | 17.41 | 19.05 | +9% |
+
+Repeat runs on this container disagree by ±10%. The 80 s row changed no code that runs there, beyond the neck Bézier, so its difference is noise.
+
+### Gates
+
+- **still_ab**, dev v40.74 against this branch, at 5, 12, 18, 22, 27, 30, 35, 41, 46, 52, 55, 60, 65, 72, 76, 80 and 86 s on ps1 and detailed:
+  - 0.000% at every time from 22 s on, on both models;
+  - the jungle at 5–18 s differs by 0.002–2.0%. The harness gives the same between two copies of the dev build (ps1 at 12 s: 1.33%, a line of the VHS overlay at the frame's top and bottom). These changes don't run there.
+- **seek_test:** OK on ps1 and detailed.
+
+## Next
+
+- **More allocation:**
+  - 12b `strandCollide`: 1.2–1.5 MB a frame, from `Math.hypot` in the gullet's wall test;
+  - 07d's rim closures (1.5 MB at 55 s);
+  - 11b `worst` / `seg` (1.1 MB at 55 s);
+  - 12dy `finish`, 12dz `spwGushH`, 12a `poolPass` and 12c `tnStep` (0.5–0.6 MB each at 76 s).
+- **The 07d rim (`psUpdate` / `psHull` / `colRm`)** at the throat and cardia.
+- **Tentacles (12c `tnLen`)** at 80–85 s: only exact rewrites (same operation order), and coordinated with sph18.
+- **GPU:**
+  - Static props in the jungle could be merged, or the vines instanced, which would bring the 350 draws down.
+  - It needs care to stay pixel-identical (draw order, transparency), so it comes after the CPU work.
