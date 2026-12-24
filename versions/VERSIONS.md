@@ -133,3 +133,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.79 | Camera: the release wides (57-61) show her whole over the cut-open chamber instead of the near wall; "Pounding (her face)" shows her face |
 | v40.80 | Shared film-insert clock (for added beats); tentacles keep off the everter stalks (overlap 36 -> 24 frames, toggle tentev); her pose for the everter beat fixed (back on the wall, slump above the pool, forearms shield her face); under the acid she hauls on her held arms (toggle lab19) |
 | v40.81 | Gullet cutaways (27, 36.3) keep the wall pressed on her instead of floating her in earth; Spat back face lens no longer whips; faster: gullet clamp maths 7-20% less frame time, pixel-identical |
+| v40.82 | New optional beat in Run setup: "Pool creature beat" (+14 s): a jawed thing surfaces, she slashes it, the stomach turns on her. Off by default pending review |
