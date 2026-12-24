@@ -97,8 +97,13 @@ const xrCapMatW = GUL_WRACK ? new THREE.ShaderMaterial({
    (section)". Its own normal sign (uNs) kept. "new" / classic: the old cap */
 const xrCapMatF = SPH_SLAM ? new THREE.ShaderMaterial({ uniforms: Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: 1 } }, XRU), side: THREE.DoubleSide, fog: false,
   vertexShader: xrCapMat.vertexShader, fragmentShader: XR_CAPW_FRAG.fragmentShader }) : null;
-const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => { const c = new THREE.Mesh(m.geometry, m === xrFunnel ? (xrCapMatF || xrCapMat.clone()) : m === gullet && xrCapMatW ? xrCapMatW : xrCapMat);
-  if (m === xrFunnel) { c.material.uniforms = Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: m.userData.nsign || 1 } }, XRU); c.matrixAutoUpdate = false; }   // (the funnel: a child of the pit, its own normal sign)
+/* fix18: the funnel's cap reaches 4.5 cm on down past the junction ring (THR_YJ), so it overlaps the gullet's cap by ~1 cm where the two meet: pushed
+   out along their own normals the two caps parted there, and a thin notch of the earth showed through the cut wall (21.8-24.8, X-ray only) */
+const xrCapMatFJ = FIX18 && xrCapMatF ? new THREE.ShaderMaterial({ uniforms: {}, side: THREE.DoubleSide, fog: false, fragmentShader: xrCapMatF.fragmentShader,
+  vertexShader: "uniform float uYJ;\n" + xrCapMatF.vertexShader.replace("vec4 w = modelMatrix * vec4(position, 1.0); vec3 n = normalize(mat3(modelMatrix) * (normal * uNs)); w.xyz += n * uTh;", "vec4 w = modelMatrix * vec4(position, 1.0); vec3 n = normalize(mat3(modelMatrix) * (normal * uNs)); w.xyz += n * uTh; if ((modelMatrix * vec4(position, 1.0)).y < uYJ + 0.004) w.y -= 0.045;") }) : null;
+if (xrCapMatFJ && !xrCapMatFJ.vertexShader.includes("uYJ + 0.004")) console.warn("fix18: funnel cap patch missed");
+const xrCaps = [gullet, stomach].concat(xrFunnel ? [xrFunnel] : []).map((m) => { const c = new THREE.Mesh(m.geometry, m === xrFunnel ? (xrCapMatFJ || xrCapMatF || xrCapMat.clone()) : m === gullet && xrCapMatW ? xrCapMatW : xrCapMat);
+  if (m === xrFunnel) { c.material.uniforms = Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: m.userData.nsign || 1 }, uYJ: { value: THR_YJ } }, XRU); c.matrixAutoUpdate = false; }   // (the funnel: a child of the pit, its own normal sign)
   c.userData.src = m; c.frustumCulled = false; c.visible = false; c.renderOrder = 1; scene.add(c); return c; });
 /* sph18 batch 2 (slam): the throat's purse-string band gets the same cap, so where a section slices the ring its cut shows as a thick
    band of flesh round her (it was cut clean away: the ring vanished from "The collar (section)"). 07d psMesh calls this when it builds
