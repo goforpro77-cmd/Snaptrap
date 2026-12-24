@@ -14,7 +14,7 @@ lens move > 0.06 m or > 3.5 deg in one frame inside a shot.
 | The surface closes (from above) (83.35-84.7) | whip to her hand in the shot's last 0.4 s (the cut to "Under" comes before the hand clears) | a slow drift toward her hand over the shot's second half (weight 0.3, not 0.65); eased 0.2 s | 2.6 deg max step (was 5.3) |
 | Under (84.7-86.2) | 4 deg/frame shake (head-tracking) | eased 0.22 s | 1.1 deg |
 
-Clips (before | after, 30 fps, real speed, film lens, ps1): `img/r19/cam/0N_*_before_after.mp4`.
+Clips (before | after, 30 fps, real speed, film lens, ps1): `docs/img/r19/cam/0N_*_before_after.mp4`.
 
 Compatibility: the latch keys are per shot name, so clamp18's longer "The folds (section)" and ev19's added shot don't interact. If ev19's new
 shot uses `sprFaceLens`, it gets the side latch automatically; add its name to `CAM19_EASE` for easing.
