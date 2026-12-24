@@ -101,7 +101,7 @@ function applyPoseCore(P, t, noFace) {   // (noFace: 12b's body track poses her 
   /* r18 sph18 7b: the sways' own clock (coat, hair, tail). After the cardia's added shot (CSHOT_X, slam) it runs CSHOT_X s behind, so every
      sway in the chamber is the one it was before that shot was added (on the scene clock her tail's tip swung through the stomach wall at
      69.45). It jumps back at the cut into that shot. 0 under new/classic */
-  const tw = CSHOT_X > 0 && t > T_EXIT + 0.15 ? t - CSHOT_X : t;
+  const tw = CSHOT_X > 0 && (FIX18 ? t >= T_EXIT + 0.15 : t > T_EXIT + 0.15) ? t - CSHOT_X : t;
   const fw = clamp(P.flail, 0, 1), osc = (f0, f1, ph) => lerp(Math.sin(tw * f0 + ph), Math.sin(tw * f1 + ph), fw);
   const flutter = (0.05 + 0.12 * P.flail) * osc(6, 11, 0);
   R.coatF.rotation.set(-0.08 * P.pitch + flutter * 0.6, 0, -0.1 * P.flail); R.coatB.rotation.set(-0.08 * P.pitch - flutter * 0.5, 0, 0.1 * P.flail);
