@@ -1,0 +1,23 @@
+# Round 19: cam19, batch 1 (framing glitches, 19 s to the end)
+
+Toggle: `snaptrap-cam19` (default on; `off` = v40.74 lenses, still_ab 0.000%). Only `src/14_camera.js`. Nothing shortened, nothing replaced, no shot re-timed.
+
+How found: `jump_probe` (scratch tool) stepped the film lens continuously at 20 fps over 19-96 s and logged the lens per frame; a jump is a
+lens move > 0.06 m or > 3.5 deg in one frame inside a shot.
+
+| shot (time on v40.74, ps1) | before | fix | after |
+|-|-|-|-|
+| Her face, under it (71.85-73.05) | round X-ray porthole, spewer heads tiny at its top; side flip at 72.20: lens 0.32 m / 14 deg in one frame | side latched for the shot; lens 1.2 m, aimed up between her head and the spewer mouths and across toward the chamber's middle; the cut is a flat section (as the chamber's other X-ray shots), not a cone | 0.08 m max step; spewer head big over her |
+| It hangs over her (side) (73.55-75.0) | the two-sided face lens blended across her as the clamps changed: 1.5 m sweep in 0.3 s (0.39 m/frame), a bright close-up in the middle of the shot | side latched (sprFaceLens) + eased 0.22 s | 0.017 m max step |
+| The ring hits (her face) (77.47-77.95) | 0.10 m / 4.6 deg at its end (head-tracking) | eased 0.14 s | 0.05 m |
+| Spat back (her face) (79.7-80.85) | 0.15 m / 13 deg at 80.2 (side) and a fast pull 80.5-80.65 | side latched, eased 0.4 s | side jump gone; the 80.5 pull is softened but still there (her head whips; see open items) |
+| The surface closes (from above) (83.35-84.7) | whip to her hand in the shot's last 0.4 s (the cut to "Under" comes before the hand clears) | a slow drift toward her hand over the shot's second half (weight 0.3, not 0.65); eased 0.2 s | 2.6 deg max step (was 5.3) |
+| Under (84.7-86.2) | 4 deg/frame shake (head-tracking) | eased 0.22 s | 1.1 deg |
+
+Clips (before | after, 30 fps, real speed, film lens, ps1): `img/r19/cam/0N_*_before_after.mp4`.
+
+Compatibility: the latch keys are per shot name, so clamp18's longer "The folds (section)" and ev19's added shot don't interact. If ev19's new
+shot uses `sprFaceLens`, it gets the side latch automatically; add its name to `CAM19_EASE` for easing.
+
+Open (next batches): "The drop" 61.45 tilts 17 deg/frame following her fall; "The ring on her waist (section)", "The second mouth (section, wide)"
+and "It lets her go (wide)" have her head out of frame (head in frame 0-11% of the shot); peristalsis waves staging check.
