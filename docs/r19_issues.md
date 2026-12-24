@@ -1,6 +1,6 @@
 # Round 19: independent review, 19 s to the end (qa19)
 
-**First list.** Base: v40.74 (`0329ef5`), detailed models, default settings. No src files changed.
+**Update 2.** Base: v40.74 (`0329ef5`), detailed models, default settings. No src files changed.
 
 **The short version.** Three things stop this stretch from landing:
 1. The everters are hardly ever close *and* out at the same time.
@@ -15,7 +15,7 @@ There is also one breach of the brief's content limits (issue 1).
 - **Angles:** the film lens, plus 3 orbit angles sampled every 0.5 s or so. The orbit views cut away whatever is in front of her. The high angle was often blocked by the roof.
 - **Judged from frames and frame strips**, not from watching live video. Sound was not reviewed.
 - **Numbers** come from probe scripts that read the live scene (stalk paths, tentacle rings, body capsules).
-- **Not done yet:** PS1 models, 92 s onward (only the start of the aftermath is covered), and wall-jitter measurements.
+- **Not done yet:** wall jitter and wall contact are being measured now.
 
 Clips (film lens, 30 fps, real speed), in `docs/img/r19/qa/`: `clip_shove.mp4` (24.7-28.6), `clip_wave.mp4` (32.0-35.8), `clip_exit.mp4` (55.6-62.6), `clip_evert.mp4` (67.9-75.0), `clip_clench.mp4` (75.0-84.8).
 
@@ -125,6 +125,32 @@ Clips (film lens, 30 fps, real speed), in `docs/img/r19/qa/`: `clip_shove.mp4` (
 - **What:** the lens ends low behind her with her hips and thighs as the largest thing in frame. Low and rear angles are allowed, but this one centres on her lower body, not the danger.
 - **Fix:** raise and pull back the end of the move so her whole body and the everters above are the subject.
 - **Owner:** cam19
+
+## Added in update 2
+
+Issue numbers stay fixed so they can be cited. The rank is given on each new issue.
+
+### 16. Her arm snaps and the tentacles thrash in the clench (rank: just after issue 4)
+- **When:** worst at 82.62-82.75 s, "At the surface (her face)", and 77-79 s. Still: `13_arm_snap_82_7.jpg`. Clip: `clip_clench.mp4`
+- **What:** in 0.13 s of scene time her right arm goes from across her chest to out at her side, with an elbow flip. The coil in front of the lens changes shape from frame to frame.
+- **Numbers** (`tent_calm`, 62-85 s, run at 30 fps, not its default 60):
+  - 12% of ring samples are drawn more than 1 cm further along in a frame than their simulated position moved, by up to 73 cm.
+  - The W tentacle's drawn tip reverses 4.4 times a second.
+  - The worst half-seconds are 78, 77, 78.5 and 82.5 s.
+- **Numbers** (`motion_check`, 61-85 s, 30 fps): elbow flips at 64.27 and 82.70 s, both beyond its limit.
+- **Why it matters:** "no tentacle spazzing" is a standing ask, and this is the climax.
+- **Fix:** ease the wall, body and lens guards in over several frames instead of moving rings at once. Blend her arm into tentacle B's grip over 0.3-0.4 s.
+- **Owner:** sph18 (guards), lab18 (arm)
+
+### 17. Floating dots are still on screen (rank: just after issue 10)
+- **When:** 64.9-65.6 s, "The stab" and "Die, just die (her face)", and 78.6-79.2 s, "Spat back (wide)". Still: `12_floating_dots.jpg`
+- **What:** pale blobs, then square yellow-green dots, hang in the air by her hand after the stab. Amber dots fill the air at 78.8 s. Both models show them.
+- **Why it matters:** floating dots are banned, and the yellow-green ones are close to the banned lime.
+- **Fix:** replace the stab's dots with a few heavy strands that fall, in dark amber. Do the same for the spit-back.
+- **Owner:** fix18
+
+### PS1 models
+Checked from 25 s to the end, film lens only, every fourth step. Issues 1, 5, 6, 8 and 17 look the same there, so they do not depend on the model. Issue 4 looks the same too, as far as the film lens shows. The aftermath (92.9-95.9 s) showed no problem in that pass.
 
 ## What works: keep it
 - "Dragged down (one take)", 19-21.2 s: clear, fast and frightening.
