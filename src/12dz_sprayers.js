@@ -765,6 +765,7 @@ const DRP_N = SPHD ? (SPR_PS1 ? 130 : 300) : SPR_PS1 ? 70 : 150, drpMesh = SPRAY
 if (drpMesh) { drpMesh.frustumCulled = false; sprGroup.add(drpMesh); }
 let drpUsed = 0; const _dP = new V(), _dV = new V(), _dW = new V(), _dR = new V();
 function sprDrop(p0, v0, a, r, life, py, t, herAfter) {
+  if (SPW_NODOTS) life = Math.min(life, dropLife(t));   // (batch 8: ~0.5 s on screen at most, slow motion or not: no drop hangs)
   if (a < 0 || a > life || drpUsed >= DRP_N) return;
   _dP.set(p0.x + v0.x * a, p0.y + v0.y * a - 4.9 * a * a, p0.z + v0.z * a); if (_dP.y < py) return;
   if (a > herAfter && BP.t !== null && (bodySD(_dP.x, _dP.y, _dP.z) < 0 || bodySD(p0.x + v0.x * a * 0.6, p0.y + v0.y * a * 0.6 - 1.764 * a * a, p0.z + v0.z * a * 0.6) < 0)) return;
