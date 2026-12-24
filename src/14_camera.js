@@ -105,10 +105,10 @@ function shotList(t, P) {
     ["The grab: her wrist", TNB.grabR - 0.06, () => [stoCam(-0.28, -0.84, 0.1, t), face(0.75, 0.45)], 0],   // her arm hauled back at us; she looks round at it: full face
     ["The machete", tsto(T_STAB, -0.52), () => [MACH_REST.clone().addScaledVector(side, 0.5).addScaledVector(away, 0.45).add(up(0.38)), MACH_REST.clone().add(up(0.1)).lerp(her.clone().add(up(0.45)), 0.5)], 0],
     ["The stab: it feels that", tsto(T_STAB, -0.05), () => [stoCam(-0.2, -0.84, -0.06, t), face(0.75, 0.45)], 0],
-    ["Die, just die (her face)", tsto(T_STAB, 0.22), () => [stoCam(-1.14 + 0.05 * sm(tsto(T_STAB, 0.22), T_CLENCH, t), -0.42, 0.22, t), face(0.8, 0.45)], 0],
+    ["Die, just die (her face)", tsto(T_STAB, 0.22), () => [stoCam(-1.14 + 0.05 * sm(tsto(T_STAB, 0.22), evK(T_CLENCH), evW(t)), -0.42, 0.22, t), face(0.8, 0.45)], 0],
     ...(HZ_ON ? [["In the walls", tsto(T_STAB, 1.4), () => { const k = sm(tsto(T_STAB, 1.4), tsto(T_STAB, 2.1), t), hz = STO.clone().add(new V(-0.84, 0.42, -1.02));   // (round 11) what she sees: the wall lit from behind and the shapes in it (07e); over her shoulder, creeping in
       return [gutSafe(STO.clone().add(new V(0.02 - 0.08 * k, 0.3, 0.32 - 0.1 * k)), t), hz]; }, 0]] : []),
-    ["Bones (her face)", tsto(T_STAB, HZ_ON ? 2.1 : 1.4), () => [stoCam(-0.7 + 0.08 * sm(tsto(T_STAB, 1.4), T_CLENCH, t), -0.9, -0.1, t), face(0.75, 0.4)], 0],   // (round 12: wider, three-quarter from her left and low; it was the "Die, just die" lens again, 3.5 s of one close-up)   // the quiet before the clench: she looks round the chamber (every lens wider than this is behind her: she faces the wall)
+    ["Bones (her face)", tsto(T_STAB, HZ_ON ? 2.1 : 1.4), () => [stoCam(-0.7 + 0.08 * sm(tsto(T_STAB, 1.4), evK(T_CLENCH), evW(t)), -0.9, -0.1, t), face(0.75, 0.4)], 0],   // (round 12: wider, three-quarter from her left and low; it was the "Die, just die" lens again, 3.5 s of one close-up)   // the quiet before the clench: she looks round the chamber (every lens wider than this is behind her: she faces the wall)
     ["The walls close in", tsto(T_CLENCH, 0.1), () => [stoCam(-0.6 + 0.12 * sm(tsto(T_CLENCH, 0.1), TNB.roll0, t), 0.9, Math.max(-0.1, pool + 0.24), t), face(0.6, 0.3)], 0],   // side on to the haul: she looks back over this shoulder at what has her ankles
     ["The acid rises (wide)", tsto(T_FLOOD, -0.3), () => [stoCam(0.38 - 0.08 * sm(tsto(T_FLOOD, -0.3), tsto(T_RISE, 1), t), 0.8, pool + 0.3, t), face(0.7, 0.35)], 0],   // she has rolled over and sat up, facing the far end: three-quarter front, off the line of the ankle tentacles
     // ("Chin up (at the surface)" is gone: 0.15 s of scene time (6 frames at 0.75x) before the next shot, a flash cut. "The acid rises (wide)" holds until "The surface closes (from above)")
@@ -328,6 +328,7 @@ function gspShots(t, P, out) {
   const t0 = out[i][1] - 0.93; if (t0 < out[i - 1][1] + 0.6) return out;
   const r = out.slice(); r.splice(i, 0, ["The nozzle (it spits)", t0, () => gspShotLens(t, t0), 0]); return r;
 }
+if (EVP_ON) for (const n of ["It comes for her", "Pinned", "The taunt", "Out of reach", "It comes again", "It lets her go"]) STORY_NEW.add(n);   // (round 19, 12dx)
 STORY_NEW.add("The nozzle (it spits)"); STORY_NEW.add("The wave (section)"); STORY_NEW.add("The wave (trailing her)");   // (kept by the "clear" staging, like the storyboard's other new shots)
 if (CSHOT_X > 0) STORY_NEW.add("The lip on her waist (from the side)");   // (option (b), r18 round 7: kept by the "clear" staging)   // (kept by the "clear" staging, like the storyboard's other new shots)
 
@@ -348,6 +349,7 @@ function sprShots(t, P, out, face) {
   out.push(["Her face, under it", T_SPRAY + 4.5, () => XRAY_ON ? sprFaceXr(t) : sprFaceLens(t, P, 36, 1.05, 0.08, R.armR), 0, XRAY_ON ? () => { const [L, h] = sprFaceXr(t); return { mode: 1, a: L, b: h, r0: 0.12, r1: 0.55, open: 1, w: 0.07 }; } : undefined]);
   out.push(["The second spewer (wide)", T_SPRAY + 5.0, () => [stoCam(0.55, -0.55, 0.32, t), her.clone().add(up(0.4))], 0]);
   if (SPHD) out.push(["It hangs over her (side)", T_SPRAY + 5.5, () => STO_BIG ? bigOverLens(t) : sprOverLens(t), 0]);
+  if (EVP_ON) evpShots(t, out);                                            // (round 19, 12dx: "It comes for her" .. "It lets her go", EVP_X s, before it)
   if (SPW_EVC) out.push(["The everter (close)", T_EVC, () => everterLens(t), 0]);   // (r18d batch 5: SPRAY_X 1.75 s longer for it; it ends where "It hangs over her (side)" used to)   // (round 18c: SPRAY_X 1.5 s longer for it)
 }
 /* round 18c (12dy, not classic): "It hangs over her (side)": medium, from her side (~90 deg off her face's line), level with her head, ~0.9 m

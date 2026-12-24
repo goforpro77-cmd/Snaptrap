@@ -406,8 +406,8 @@ const TN_ACT = {
   B: { grow: (t) => sm(B_.emerge + 0.15, B_.emerge + 0.8, t), bias: 0.35, grabs: [["wristR", B_.wrR, B_.wrRfree], ["wristR", B_.wrR2, 1e9, 1]], lashes: [[tsto(T_POUND, 0.3), 0.34], [tsto(T_STAB, -0.95), 0.3]] },
   C: { grow: (t) => sm(B_.emerge + 0.55, B_.emerge + 1.5, t) * (0.62 + 0.38 * sm(B_.cutLunge - 0.3, B_.cutLunge, t)) * (1 - 0.6 * sm(B_.cut + 0.2, B_.cut + 1.4, t)), bias: 0.5, grabs: [], lashes: [] },
   W: { grow: (t) => 0.27 * sm(B_.emerge + 0.9, B_.emerge + 2.2, t) * (1 - sm(T_STAB, tsto(T_STAB, 0.3), t)) + sm(T_CLENCH, tsto(T_CLENCH, 0.5), t), bias: 0.1, grabs: [["waist", B_.waist, 1e9]], lashes: [] },
-  L1: { grow: (t) => 0.75 * sm(B_.emerge + 0.2, B_.emerge + 1.4, t) + 0.25 * sm(tsto(T_CLENCH, -0.2), tsto(T_CLENCH, 0.1), t), bias: 0.6, grabs: [["ankleL", B_.ankL, B_.kickFree], ["ankleR", B_.ank2R, B_.ank2Rfree], ["ankleR", B_.ank3R, 1e9, 1]], lashes: [[tsto(T_POUND, 0.05), 0.36]] },
-  L2: { grow: (t) => 0.75 * sm(B_.emerge + 0.45, B_.emerge + 1.6, t) + 0.25 * sm(tsto(T_CLENCH, -0.2), tsto(T_CLENCH, 0.1), t), bias: 0.6, grabs: [["ankleR", B_.ankR, B_.kickFree + 0.04], ["ankleL", B_.ank2L, 1e9]], lashes: [[tsto(T_STAB, -1.15), 0.36]] },
+  L1: { grow: (t) => 0.75 * sm(B_.emerge + 0.2, B_.emerge + 1.4, t) + 0.25 * sm(tsto(T_CLENCH, -0.2), evK(tsto(T_CLENCH, 0.1)), evW(t)), bias: 0.6, grabs: [["ankleL", B_.ankL, B_.kickFree], ["ankleR", B_.ank2R, B_.ank2Rfree], ["ankleR", B_.ank3R, 1e9, 1]], lashes: [[tsto(T_POUND, 0.05), 0.36]] },
+  L2: { grow: (t) => 0.75 * sm(B_.emerge + 0.45, B_.emerge + 1.6, t) + 0.25 * sm(tsto(T_CLENCH, -0.2), evK(tsto(T_CLENCH, 0.1)), evW(t)), bias: 0.6, grabs: [["ankleR", B_.ankR, B_.kickFree + 0.04], ["ankleL", B_.ank2L, 1e9]], lashes: [[tsto(T_STAB, -1.15), 0.36]] },
 };
 const TN_REACH = BOLD_STO ? 1.25 : 1.05, TN_STRIKE = BOLD_STO ? 0.32 : 0.2, TN_SLOW = BOLD_STO ? 2.8 : 2.1;                 // a reach for a limb: round 11: a slow wind-up (it draws back toward its root, rears and holds still, aimed) over
                                                                         // TN_REACH - TN_STRIKE, then a fast committed strike (TN_STRIKE, accelerating into her); a lash is 2.1x its old length, the same peak
@@ -424,9 +424,9 @@ function tnActive(T, t) {
   for (const [, t0, t1] of A.grabs) v = Math.max(v, win(t0 - TN_REACH - 0.15, t1 + 0.9));
   return v;
 }
-function tnDrive(T, t) { const tq = t - EXIT_X;   // (sph18b: its sway on the stomach's own clock: under slam the same draw as "new", 3 s on; a fresh draw put B through the wall at 66.85)
+function tnDrive(T, t) { const tq = evT(t) - EXIT_X;   // (sph18b: its sway on the stomach's own clock: under slam the same draw as "new", 3 s on; a fresh draw put B through the wall at 66.85)
   const A = TN_ACT[T.key], D = T.D || (T.D = { tip: new V(), home: new V() }); if (!D.kDir) { D.kDir = new V(); D.K = 0; D.K0 = 0; }
-  const flinch = sm(T_STAB, tsto(T_STAB, 0.07), t) * (1 - sm(tsto(T_STAB, 0.45), tsto(T_CLENCH, -0.1), t)), calm = sm(T_STILL, tsto(T_STILL, 0.8), t);
+  const flinch = sm(T_STAB, tsto(T_STAB, 0.07), t) * (1 - sm(tsto(T_STAB, 0.45), evK(tsto(T_CLENCH, -0.1)), evW(t))), calm = sm(T_STILL, tsto(T_STILL, 0.8), t);
   D.grow = A.grow(t) * (1 - 0.7 * flinch) * tnActive(T, t); D.writhe = (1 + 1.1 * flinch) * (1 - 0.8 * calm); D.limb = null; D.W = 0; D.cinch = 0; D.slack = 0.05; D.tipW = 0.07; D.cut = T.kc >= 0 && t >= B_.cut;
   const nat = Math.min(T.len * D.grow * (D.cut ? T.u[T.kc] : 1), 1.15); D.ext = nat;   // at rest it keeps itself short and thick
   // home: out from the wall, leaning toward her, swaying; never nearer her than a hand's breadth

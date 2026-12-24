@@ -32,6 +32,10 @@ const SPRAY_ON = (() => { try { return localStorage.getItem("snaptrap-sprayers")
 const SPW_HEAD = (() => { let v = "mix"; try { v = localStorage.getItem("snaptrap-spewhead") || "mix"; } catch (e) {} return ["mix", "everter", "sphincter", "split", "lamprey", "classic"].includes(v) ? v : "mix"; })();
 const SPW_AMBER = SPRAY_ON && SPW_HEAD !== "classic";   // (acid18c: under the spewer heads the stomach acid's light and pool are bile amber / olive, not the gut look's lime (lab18's audit); classic keeps v40.13's)
 const SPW_EVC = SPRAY_ON && (SPW_HEAD === "mix" || SPW_HEAD === "everter");   // (r18d batch 5: S1 is an everter: its close-up shot, 14_camera "The everter (close)")
+/* round 19 ("ev19", 12dx_evpin.js): the pin and the taunt. localStorage `snaptrap-evpin` = "on" (default) | "off" (no added time, nothing built or
+   drawn). On (the default stomach only: everters, big, slow), EVP_X scene seconds are inserted at T_EVP0, right before "The everter (close)" */
+const EVP_ON = SPW_EVC && STO_BIG && STO_PACE && (() => { try { return localStorage.getItem("snaptrap-evpin") !== "off"; } catch (e) { return true; } })();
+const EVP_X = EVP_ON ? 10.5 : 0, EVP_LEAD = 1.77;   // (EVP_LEAD: from the beat's end to T_CLENCH: "The everter (close)" and what follows it are untouched)
 const HZ_ON = false;   // the earlier victims in the walls (round 11, 07e) are PARKED (v40.2, the user: "the victims in the walls, entirely"). The code stays as an allotment for a better future proposal; see docs/proposals/wall_victims.md
 const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T_KNEEL = 7.2, T_POKE = 8.0, T_TWITCH = 8.15,
       T_BURST = 9.0, T_SCRAMBLE = 9.4, T_FLEE = 9.8, T_WHIP = 10.2, T_LOG = 10.5, T_TRIP = 10.9, T_PRONE = 11.5,
@@ -95,8 +99,13 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       SPRAY_X = SPRAY_ON ? (SPW_HEAD === "classic" ? 5.0 : SPW_EVC ? 8.25 : 6.5) : 0, C_SPRAY = C_STAB + 2.45,
       //                 splash>pound  pound>stab  stab>clench  clench>flood  flood>rise  rise>sub  sub>still  still>black
       PACE_PK0 = STO_PACE ? [1, 1.5, 1.2857142857142858, 2.1666666666666665, 2.2857142857142856, 1.6666666666666667, (0.2 * 1.6666666666666667 + 2.5) / 0.2, 1.4] : [1, 1, 1, 1, 1, 1, 1, 1],
-      PACE_PK = SPRAY_ON ? [PACE_PK0[0], PACE_PK0[1], PACE_PK0[2], ((C_CLENCH - C_SPRAY) * PACE_PK0[2] + SPRAY_X) / (C_CLENCH - C_SPRAY), ...PACE_PK0.slice(3)] : PACE_PK0,
-      PACE_CA = SPRAY_ON ? [C_SPLASH, C_POUND, C_STAB, C_SPRAY, C_CLENCH, C_FLOOD, C_RISE, C_SUB, C_STILL, C_BLACK] : [C_SPLASH, C_POUND, C_STAB, C_CLENCH, C_FLOOD, C_RISE, C_SUB, C_STILL, C_BLACK],
+      PACE_PK_ = SPRAY_ON ? [PACE_PK0[0], PACE_PK0[1], PACE_PK0[2], ((C_CLENCH - C_SPRAY) * PACE_PK0[2] + SPRAY_X) / (C_CLENCH - C_SPRAY), ...PACE_PK0.slice(3)] : PACE_PK0,
+      // round 19 (EVP_ON): two more anchors a hair apart (EVP_DC classic s) hold the beat: every tsto offset outside it maps exactly as before,
+      // times before T_EVP0 unchanged, times after it EVP_X later
+      EVP_DC = 1e-6, C_EVP0 = C_CLENCH - EVP_LEAD / PACE_PK_[3], C_EVP1 = C_EVP0 + EVP_DC,
+      PACE_PK = EVP_ON ? [...PACE_PK_.slice(0, 4), PACE_PK_[3] + EVP_X / EVP_DC, ...PACE_PK_.slice(3)] : PACE_PK_,
+      PACE_CA_ = SPRAY_ON ? [C_SPLASH, C_POUND, C_STAB, C_SPRAY, C_CLENCH, C_FLOOD, C_RISE, C_SUB, C_STILL, C_BLACK] : [C_SPLASH, C_POUND, C_STAB, C_CLENCH, C_FLOOD, C_RISE, C_SUB, C_STILL, C_BLACK],
+      PACE_CA = EVP_ON ? [...PACE_CA_.slice(0, 4), C_EVP0, C_EVP1, ...PACE_CA_.slice(4)] : PACE_CA_,
       PACE_NA = PACE_CA.reduce((a, c, i) => (a.push(i ? a[i - 1] + (c - PACE_CA[i - 1]) * PACE_PK[i - 1] : c), a), []),
       PI_ = (c) => PACE_CA.indexOf(c),
       PACE_X = PACE_NA[PI_(C_BLACK)] - C_BLACK,
@@ -109,6 +118,17 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
    piecewise linear through the anchors, identity before T_SPLASH, a plain shift after T_BLACK. tsto(T_X, 0) = T_X. Pure. */
 function stoC(t) { const N = PACE_NA, C = PACE_CA; if (t <= N[0]) return t; for (let i = 1; i < N.length; i++) if (t <= N[i]) return C[i - 1] + (t - N[i - 1]) / PACE_PK[i - 1]; return t - PACE_X; }
 function stoN(c) { const N = PACE_NA, C = PACE_CA; if (c <= C[0]) return c; for (let i = 1; i < N.length; i++) if (c <= C[i]) return N[i - 1] + (c - C[i - 1]) * PACE_PK[i - 1]; return c + PACE_X; }
+/* the beat [T_EVP0, T_EVP1] and the chamber's clock with it taken out (evT): what runs on it (sways, windows that straddle the beat) is, after the
+   beat, exactly where it was without it. Through the beat it glides from t to t - EVP_X (smootherstep: no kink). Off: evT(t) = t */
+const T_EVP1 = EVP_ON ? T_CLENCH - EVP_LEAD : 1e9, T_EVP0 = EVP_ON ? T_EVP1 - EVP_X : 1e9;
+const evT = (t) => { if (!EVP_ON || t <= T_EVP0) return t; if (t >= T_EVP1) return t - EVP_X; const u = (t - T_EVP0) / EVP_X; return t - EVP_X * u * u * u * (u * (u * 6 - 15) + 10); };
+const evK = (T) => !EVP_ON || T <= T_EVP0 ? T : Math.max(T_EVP0, T - EVP_X);   // (a beat's own time on evT's clock: a window that straddles the beat is sm(evK(a), evK(b), evT(t)))
+/* the same for windows and the wave (evW): evT's glide runs 1.5 s ahead and back, which would roll the clench's first ring through the beat: this
+   one slows to a stop just past T_EVP0 (EVP_D / 2 s on), drifts back and picks up again, so what was under way holds its breath. evI: a time on that clock back to the scene's */
+const EVP_D = 0.8, evW = (t) => { if (!EVP_ON || t <= T_EVP0) return t; if (t >= T_EVP1) return t - EVP_X; const u = t - T_EVP0, v = T_EVP1 - t;
+  if (u < EVP_D) return T_EVP0 + u - u * u / (2 * EVP_D); if (v < EVP_D) return T_EVP0 - v + v * v / (2 * EVP_D);
+  const q = (u - EVP_D) / (EVP_X - 2 * EVP_D); return T_EVP0 + EVP_D * (0.5 - q * q * (3 - 2 * q)); };
+const evI = (T) => EVP_ON && T > T_EVP0 ? T + EVP_X : T;
 const tsto = (T, d) => d === 0 ? T : stoN(stoC(T) + d);
 const CHAPTERS = [[0, "I", "THE CLEARING"], [T_BURST, "II", "THE HUNT"], [T_EDGE, "III", "THE MAW"], [T_IN, "IV", "THE SWALLOW"], [T_BONES + 0.3, "", "LATER"]];
 const STYLES = {

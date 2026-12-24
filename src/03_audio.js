@@ -93,7 +93,7 @@ function gsCues(herCueTimes = []) {
     for (const [tc, str] of GULW_XR) put(tc, GULW_LIFE * 0.9, str);
   }
   if (STOWAVE) {
-    STOW_RINGS.forEach((R, k) => { const [a, b] = _swT[k], sAt = (t) => { const u = (t - a) / (b - a); return lerp(STOW_S0, STOW_S1, 0.6 * u + 0.4 * u * u * (3 - 2 * u)); };
+    STOW_RINGS.forEach((R, k) => { const [a, b] = _swT[k].map(evI), sAt = (t) => { const u = (t - a) / (b - a); return lerp(STOW_S0, STOW_S1, 0.6 * u + 0.4 * u * u * (3 - 2 * u)); };
       const cross = (s) => { for (let t = a; t < b; t += 0.01) if (sAt(t) >= s) return t; return b; };
       if (R[6] > 0) { C.push([Math.min(cross(0.3), tsto(T_CLENCH, STOW_CR[0])), "g_ron", R[4], "her"]); return; }
       ring(cross(0.3), cross(0.62), cross(0.97), R[4]); });
