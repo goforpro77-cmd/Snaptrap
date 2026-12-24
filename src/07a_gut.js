@@ -92,8 +92,8 @@ pool.userData.base = Float32Array.from(pool.geometry.attributes.position.array);
   mk(new THREE.BoxGeometry(0.12, 0.18, 0.12), lam(0x2a2a2a), 0.2, POOL_Y0 + 0.05, -0.75, 1.2, 0.5, 0.3);                          // a boot
   mk(new THREE.CylinderGeometry(0.11, 0.12, 0.09, 14), lam(0x8a7c5c), -0.7, POOL_Y0 + 0.03, -0.3, 1.3, 0, 0.4);                       // a canteen
   { const hb = mk(new THREE.TorusGeometry(0.2, 0.025, 6, 20), lam(0x5a5238), 0.85, POOL_Y0 + 0.01, -0.35, Math.PI / 2 + 0.2, 0, 0);   // a hat brim
-    if (FIX18) { const cr = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.125, 0.09, 12), hb.material); cr.rotation.x = Math.PI / 2; cr.position.z = -0.035; cr.castShadow = cr.receiveShadow = true; hb.add(cr); } }
-    // (fix18: the brim alone, lying on the bile by her left hand, read as a stray ring floating there (57.21): it has its crown, a sodden hat)
+    if (FIX18) { const cr = new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 5, 0, 2 * Math.PI, 0, Math.PI / 2), hb.material); cr.scale.set(1.05, 0.32, 0.9); cr.rotation.set(-Math.PI / 2 + 0.2, 0.15, 0); cr.position.set(0.02, -0.01, 0.006); cr.castShadow = cr.receiveShadow = true; hb.add(cr); } }
+    // (fix18: the brim alone, lying on the bile by her left hand, read as a stray ring floating there (57.21): it has its crown, a sodden hat: a low soft dome slumped to one side and sagging into the bile, not a drum)
   for (let i = 0; i < 9; i++) mk(new THREE.CylinderGeometry(0.012 + r() * 0.012, 0.015, 0.1 + r() * 0.22, 6), boneM, (r() - 0.5) * 1.6, POOL_Y0 + 0.015, (r() - 0.5) * 1.3, 0, r() * 6, Math.PI / 2 + (r() - 0.5) * 0.4);
 }
 // fizz on the surface (points) and the bubbles that dome up and burst (instanced, they ring the surface when they go)
