@@ -7128,6 +7128,10 @@ function burstList() {
   _blK = key; _bl = L; return L;
 }
 const _dv = new V(), _dp = new V();
+/* fix18: is the grain hidden from the lens by the ground or the lip's roll (13_vines groundH, which has both)? The line to it, sampled */
+function dustHidden(P, i) { const c = cam.position, x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+  for (let k = 1; k < 12; k++) { const f = k / 12, sx = c.x + (x - c.x) * f, sy = c.y + (y - c.y) * f, sz = c.z + (z - c.z) * f; if (sy < groundH(sx, sz) - 0.004) return true; }
+  return y < groundH(x, z) - 0.004; }
 function updateDust(t) {
   _sceneT = t;
   let slot = 0;
@@ -7139,6 +7143,7 @@ function updateDust(t) {
     _dv.set(Math.cos(a) * sp, vy, Math.sin(a) * sp); if (b.back) _dv.addScaledVector(away, -0.8);
     flight(b.o, _dv, tau, 2.4, 9.81, 0.28, 0.45, 2, 0.02, _dp);
     dustPos[slot * 3] = _dp.x; dustPos[slot * 3 + 1] = _dp.y - 0.05 * sm(life - 0.35, life, tau); dustPos[slot * 3 + 2] = _dp.z;   // settles into the dirt
+    if (FIX18 && dustHidden(dustPos, slot)) dustPos[slot * 3 + 1] = PARK_Y;   // (fix18: the overlay has no depth: a grain behind the lip or the ground showed through it as a still white dot, 14.7-14.9)
   }
   for (; slot < DUST_N; slot++) dustPos[slot * 3 + 1] = PARK_Y;
   dustGeo.attributes.position.needsUpdate = true;
