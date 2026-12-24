@@ -8347,7 +8347,7 @@ function swallowPose(P, t) {
   /* r18 sph18 7b: the chamber's sways (raw sines and noise of t) on the clock they had before the cardia's added shot (CSHOT_X, slam): run
      CSHOT_X s behind after the cut into it, so every swing lands on the stomach beat it was validated on (on the scene clock her hand went
      through the wall at 69.45 and tentacle C through her at 69.9). The beats themselves (tsto, T_*) stay on t. 0 under new/classic */
-  const tq = CSHOT_X > 0 && t > T_EXIT + 0.15 ? t - CSHOT_X : t;
+  const tq = CSHOT_X > 0 && (FIX18 ? t >= T_EXIT + 0.15 : t > T_EXIT + 0.15) ? t - CSHOT_X : t;   // (fix18: >=, as the shot's own start: a frame on 51.1 had the new shot and her old clock, and her arms jumped 14 cm on the next)
   const top = gulletCurve.getPointAt(1), dTop = gulletCurve.getTangentAt(0.98).negate();
   const shrink = 1 - 0.2 * clench;   // (classic's clench; in the big chamber she is STO_WX further out at the wall less 2 cm (a claw grazed the wall at the pounding), until the clench takes her off it, T_CLENCH -0.9 .. +0.1 s: later, the deeper clench and the big ring closed on her hand there, and her right hand, let go of the handle, swung into the wall)
   const landP = STO.clone().addScaledVector(away, 0.18).setY(POOL_Y0 + 0.42), wallP = STO.clone().addScaledVector(away, -0.72 * shrink - (STO_BIG ? STO_WX - 0.02 + 0.2 * sm(T_CLENCH - 7.4, T_CLENCH - 6.9, t) * (1 - sm(T_CLENCH - 6.1, T_CLENCH - 5.5, t)) : 0) * (1 - sm(T_CLENCH - 0.9, T_CLENCH + 0.1, t))).addScaledVector(side, 0.05).setY(POOL_Y0 + 0.56);
@@ -8676,7 +8676,7 @@ function lookLayer(P, t) {
 }
 /* ---- breath and struggle: never a loop. Calm breathing at rest, panting when spent, layered noise on everything when she fights ---- */
 function lifeLayer(P, t) {
-  t = CSHOT_X > 0 && t > T_EXIT + 0.15 ? t - CSHOT_X : t;   // (r18 sph18 7b: the noise on the clock it had before the cardia's added shot: see 10_pose tq)
+  t = CSHOT_X > 0 && (FIX18 ? t >= T_EXIT + 0.15 : t > T_EXIT + 0.15) ? t - CSHOT_X : t;   // (r18 sph18 7b: the noise on the clock it had before the cardia's added shot: see 10_pose tq)
   const ex = clamp(Math.max(P.flail, 0.7 * P.fear), 0, 1), br = lerp(Math.sin(t * 1.9), Math.sin(t * 8.5), ex);
   P.spine += 0.022 * br * (1 + ex); P.headX -= 0.014 * br; P.lSh[1] += 0.012 * br; P.rSh[1] -= 0.012 * br;
   if (ex > 0.5) P.mouth = Math.max(P.mouth, 0.25 * (ex - 0.5) * 2 * (0.5 + 0.5 * br));
@@ -9762,7 +9762,7 @@ function applyPoseCore(P, t, noFace) {   // (noFace: 12b's body track poses her 
   /* r18 sph18 7b: the sways' own clock (coat, hair, tail). After the cardia's added shot (CSHOT_X, slam) it runs CSHOT_X s behind, so every
      sway in the chamber is the one it was before that shot was added (on the scene clock her tail's tip swung through the stomach wall at
      69.45). It jumps back at the cut into that shot. 0 under new/classic */
-  const tw = CSHOT_X > 0 && t > T_EXIT + 0.15 ? t - CSHOT_X : t;
+  const tw = CSHOT_X > 0 && (FIX18 ? t >= T_EXIT + 0.15 : t > T_EXIT + 0.15) ? t - CSHOT_X : t;
   const fw = clamp(P.flail, 0, 1), osc = (f0, f1, ph) => lerp(Math.sin(tw * f0 + ph), Math.sin(tw * f1 + ph), fw);
   const flutter = (0.05 + 0.12 * P.flail) * osc(6, 11, 0);
   R.coatF.rotation.set(-0.08 * P.pitch + flutter * 0.6, 0, -0.1 * P.flail); R.coatB.rotation.set(-0.08 * P.pitch - flutter * 0.5, 0, 0.1 * P.flail);
@@ -13841,7 +13841,7 @@ function stoNodeWrap() {
   return X;
 }
 function stoGoals(tt, g) {
-  const tq = CSHOT_X > 0 && tt > T_EXIT + 0.15 ? tt - CSHOT_X : tt;   // (r18 sph18 7b: its swells on the clock they had before the cardia's added shot: see 10_pose tq; the beats stay on tt)
+  const tq = CSHOT_X > 0 && (FIX18 ? tt >= T_EXIT + 0.15 : tt > T_EXIT + 0.15) ? tt - CSHOT_X : tt;   // (r18 sph18 7b: its swells on the clock they had before the cardia's added shot: see 10_pose tq; the beats stay on tt)
   const C = stoWall.cage, CR = C.CR, CC = C.CC, nb = stoF.nb, epi = tt >= T_EPI, slow = epi ? 0.4 : 1, clench = stoClenchAt(tt), breath = Math.sin(tq * 1.15 * slow);
   const hit = (tsto(T_POUND, 0.1) <= tt && tt < tsto(T_STAB, -0.5)) ? Math.pow(Math.max(0, Math.sin(tq * 13 - 1.2)), 2) * sm(tsto(T_POUND, 0.1), tsto(T_POUND, 0.25), tt) : 0, stabW = bump(T_STAB, 0.15, 1.6, tt), stabK = bump(T_STAB, 0.06, 0.3, tt);
   const cEnv = stoCrushEnv(tt), tight = 0.15 * sm(tsto(T_CLENCH, 0.5), tsto(T_FLOOD, 0.8), tt) * (1 - 0.5 * sm(T_STILL, T_BLACK, tt)), land = bump(T_SPLASH, 0.08, 0.5, tt), wx = -away.x, wz = -away.z, sc = stomach.scale, cp = cam.position;

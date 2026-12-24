@@ -1127,7 +1127,7 @@ function swallowPose(P, t) {
   /* r18 sph18 7b: the chamber's sways (raw sines and noise of t) on the clock they had before the cardia's added shot (CSHOT_X, slam): run
      CSHOT_X s behind after the cut into it, so every swing lands on the stomach beat it was validated on (on the scene clock her hand went
      through the wall at 69.45 and tentacle C through her at 69.9). The beats themselves (tsto, T_*) stay on t. 0 under new/classic */
-  const tq = CSHOT_X > 0 && t > T_EXIT + 0.15 ? t - CSHOT_X : t;
+  const tq = CSHOT_X > 0 && (FIX18 ? t >= T_EXIT + 0.15 : t > T_EXIT + 0.15) ? t - CSHOT_X : t;   // (fix18: >=, as the shot's own start: a frame on 51.1 had the new shot and her old clock, and her arms jumped 14 cm on the next)
   const top = gulletCurve.getPointAt(1), dTop = gulletCurve.getTangentAt(0.98).negate();
   const shrink = 1 - 0.2 * clench;   // (classic's clench; in the big chamber she is STO_WX further out at the wall less 2 cm (a claw grazed the wall at the pounding), until the clench takes her off it, T_CLENCH -0.9 .. +0.1 s: later, the deeper clench and the big ring closed on her hand there, and her right hand, let go of the handle, swung into the wall)
   const landP = STO.clone().addScaledVector(away, 0.18).setY(POOL_Y0 + 0.42), wallP = STO.clone().addScaledVector(away, -0.72 * shrink - (STO_BIG ? STO_WX - 0.02 + 0.2 * sm(T_CLENCH - 7.4, T_CLENCH - 6.9, t) * (1 - sm(T_CLENCH - 6.1, T_CLENCH - 5.5, t)) : 0) * (1 - sm(T_CLENCH - 0.9, T_CLENCH + 0.1, t))).addScaledVector(side, 0.05).setY(POOL_Y0 + 0.56);
