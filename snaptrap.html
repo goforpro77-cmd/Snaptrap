@@ -3627,7 +3627,7 @@ pool.userData.base = Float32Array.from(pool.geometry.attributes.position.array);
   mk(new THREE.BoxGeometry(0.12, 0.18, 0.12), lam(0x2a2a2a), 0.2, POOL_Y0 + 0.05, -0.75, 1.2, 0.5, 0.3);                          // a boot
   mk(new THREE.CylinderGeometry(0.11, 0.12, 0.09, 14), lam(0x8a7c5c), -0.7, POOL_Y0 + 0.03, -0.3, 1.3, 0, 0.4);                       // a canteen
   { const hb = mk(new THREE.TorusGeometry(0.2, 0.025, 6, 20), lam(0x5a5238), 0.85, POOL_Y0 + 0.01, -0.35, Math.PI / 2 + 0.2, 0, 0);   // a hat brim
-    if (FIX18) { const cr = new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 5, 0, 2 * Math.PI, 0, Math.PI / 2), hb.material); cr.scale.set(1.05, 0.32, 0.9); cr.rotation.set(-Math.PI / 2 + 0.2, 0.15, 0); cr.position.set(0.02, -0.01, 0.006); cr.castShadow = cr.receiveShadow = true; hb.add(cr); } }
+    if (FIX18) { const cr = new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 5, 0, 2 * Math.PI, 0, Math.PI / 2), (() => { const m = hb.material.clone(); if (m.color) m.color.multiplyScalar(0.72); return m; })()); cr.scale.set(1.05, 0.32, 0.9); cr.rotation.set(-Math.PI / 2 + 0.2, 0.15, 0); cr.position.set(0.02, -0.01, 0.006); cr.castShadow = cr.receiveShadow = true; hb.add(cr); } }
     // (fix18: the brim alone, lying on the bile by her left hand, read as a stray ring floating there (57.21): it has its crown, a sodden hat: a low soft dome slumped to one side and sagging into the bile, not a drum)
   for (let i = 0; i < 9; i++) mk(new THREE.CylinderGeometry(0.012 + r() * 0.012, 0.015, 0.1 + r() * 0.22, 6), boneM, (r() - 0.5) * 1.6, POOL_Y0 + 0.015, (r() - 0.5) * 1.3, 0, r() * 6, Math.PI / 2 + (r() - 0.5) * 0.4);
 }
@@ -14276,7 +14276,15 @@ function gutAnim(t, real) { STO_NK.t = t;
     gutS.ra = 0.035 + 0.06 * clench + 0.012 * (0.5 + 0.5 * Math.sin((t - EXIT_X) * 1.15 * slow)) + 0.005 * gbeat + 0.03 * crush;   // (the heartbeat in the rugae is a murmur: it popped them) gutS.roll = 0.9 * clench * (epilogue ? 0.3 : 1);
     { const c = cam.position, q = hyp3((c.x - STO.x) / stomach.scale.x, (c.y - STO.y) / stomach.scale.y, (c.z - STO.z) / stomach.scale.z); gutS.lensIn = q < 1.15; }   // (a free lens out in the earth: the walls neither part for it nor clear its sight line, or they stood out of the chamber in fins toward it)
     if (body) stoCone(); stoEyeSet(); stoNeckLive();
-    sbAdvance(stoWall, t, stoGoals, stoPass); STO_WALL.t = t;
+    const f18t0 = stoWall.lastT; sbAdvance(stoWall, t, stoGoals, stoPass);
+    if (FIX18) {   // (fix18: on a cut the cage, a spring, parted round the new lens a frame late: the first frame of "At the surface (her face)", 77.94, had a fold and the sky in it. On a cut its nodes near the new lens take their goals at once)
+      const lp = gutS.f18lens || (gutS.f18lens = cam.position.clone()), cut = f18t0 !== null && f18t0 !== undefined && t > f18t0 && t - f18t0 <= 0.25 && lp.distanceToSquared(cam.position) > 0.16;
+      if (cut && gutS.lensIn) { const C = stoWall.cage, nb = stoF.nb, sc = stomach.scale, cp = cam.position; let n = 0;
+        for (let i = 0; i < C.n; i++) { if (C.g1[i] <= C.k[i]) continue; const x = STO.x + nb[i * 3] * C.k[i] * sc.x - cp.x, y = STO.y + nb[i * 3 + 1] * C.k[i] * sc.y - cp.y, z = STO.z + nb[i * 3 + 2] * C.k[i] * sc.z - cp.z;
+          if (x * x + y * y + z * z < 0.81) { C.k[i] = C.g1[i]; C.v[i] = 0; n++; } }
+        if (n) { sbInterp(stoWall); stoPass(t, true); } }
+      lp.copy(cam.position); }
+    STO_WALL.t = t;
   }
   if (stoOn) poolPass(t, body, flood, crush, epilogue);
   // the sphincters grip her as she passes: each gapes for the gulp / the drop, but while she is in it the ring is near shut, so its lobes
@@ -18647,7 +18655,7 @@ function herCapsules() {
 }
 /* tube writer: Catmull-Rom through the rope points, parallel-transport frames, a taper and a knobbly swell */
 const _tc = [], _tt = [];
-function writeTube(mesh, R3, i0, i1, rad, sampler) {
+function writeTube(mesh, R3, i0, i1, rad, sampler, push) {
   const rings = mesh.userData.rings, m = i1 - i0 + 1, pos = mesh.geometry.attributes.position.array, nor = mesh.geometry.attributes.normal.array;
   const P = (k, out) => getV(R3.p, clamp(k, i0, i1) + 0, out);
   const c = mesh.userData.c || (mesh.userData.c = Array.from({ length: rings }, () => new V())), tg = mesh.userData.tg || (mesh.userData.tg = Array.from({ length: rings }, () => new V()));
@@ -18657,6 +18665,7 @@ function writeTube(mesh, R3, i0, i1, rad, sampler) {
     const f2 = f * f, f3 = f2 * f;                                         // uniform Catmull-Rom
     c[j].set(0, 0, 0).addScaledVector(_ra, -0.5 * f3 + f2 - 0.5 * f).addScaledVector(_vrb, 1.5 * f3 - 2.5 * f2 + 1).addScaledVector(_rc, -1.5 * f3 + 2 * f2 + 0.5 * f).addScaledVector(_rd, 0.5 * f3 - 0.5 * f2);
   }
+  if (push) for (let j = 0; j < rings; j++) push(c[j], j / (rings - 1));   // (fix18: the drawn curve, between its nodes, kept off her)
   for (let j = 0; j < rings; j++) { tg[j].subVectors(c[Math.min(rings - 1, j + 1)], c[Math.max(0, j - 1)]); if (tg[j].lengthSq() < 1e-10) tg[j].set(0, 1, 0); tg[j].normalize(); }
   const nn = new V().crossVectors(tg[0], Math.abs(tg[0].y) < 0.9 ? _Y : new V(1, 0, 0)).normalize(), bb = new V();
   for (let j = 0; j < rings; j++) {
@@ -19287,7 +19296,9 @@ function updateVinesBold(t, T) {
     v.mesh.visible = !!D.rootVis;
     if (D.rootVis) {
       const i0 = Math.max(0, D.kH), i1 = D.relT !== null ? VB_NF - 1 : R3.n - 1, smp = {};
-      writeTube(v.mesh, R3, i0, i1, vbRad(v, R3, i0, i1, t, D), smp);
+      const rf = vbRad(v, R3, i0, i1, t, D);
+      writeTube(v.mesh, R3, i0, i1, rf, smp, FIX18 && BP.t !== null && char.visible ? (c, u) => { const x = i0 + u * (i1 - i0), ka = Math.floor(x), kb = Math.min(ka + 1, R3.n - 1);
+        if (R3.pin[ka] > 0 || R3.pin[kb] > 0 || R3.skipCap[ka] || R3.skipCap[kb]) return; const m = rf(u) * 0.75; if (bodySD(c.x, c.y, c.z) < m) offHer(c, m); } : null);   // (fix18: a free span's nodes are 22 cm apart: the curve between two clear of her cut through her forearm, 14.55-14.58 58 mm)
       vbPlaceAlong(v, R3, i0, i1, smp, vi * VLEAF_N, VLEAF_N, true);
     } else { placeThorns(v, null, false); placeVineLeaves(vi * VLEAF_N, null, 0, false, VLEAF_N); }
     v.stub.visible = !!D.stubVis;
