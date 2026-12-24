@@ -126,3 +126,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.72 | Peristalsis is the default gullet: the squeeze holds her the whole way and four waves crush her about 50% as they pass, then ease back to the hold; her arms pinned at her sides; no trembling (wall p99 5.13). Wrack, Bold, Classic still in Run setup. Known: tail outside the stomach at 54.45 under peri |
 | v40.73 | Peristalsis: the tube visibly necks round her under each wave (outer flesh thins under the ring and bulges either side) in the gullet cutaways; arm no longer through the funnel at 21.9 |
 | v40.74 | Her foot no longer comes up through the stomach roof at 54.4 under peristalsis; tail pad in the clench; clip_check 46-92: 0 bad steps under peri and wrack |
+| v40.75 | Foot step at 56.24 smaller (110 -> 81 mm); her pose for the everter beat added (unused until the beat lands) |
