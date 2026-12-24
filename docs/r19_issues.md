@@ -160,14 +160,14 @@ Checked from 25 s to the end, film lens only, every fourth step. Issues 1, 5, 6,
 - **Numbers** (`stomach_check`, `clip_check`):
   - Only 1% of the sample points on her trunk have the wall within 8 cm, during the squeezes and between them.
   - The nearest wall is on average *further* from her trunk during a squeeze (128 mm) than between squeezes (77 mm). The crush may be out of step with her.
-  - At the half-second marks from 78 to 88 s, the wall is 28-60 mm from the nearest part of her body.
+  - At the half-second marks from 78 to 88 s, the wall is 28-61 mm from the nearest part of her body.
   - The gap jumps more than 40 mm within 0.2 s on 115 frames, first at 77.1-77.5 s.
 - **Why it matters:** this is the climax of the stomach. It should feel like the gullet's squeeze, but bigger.
 - **Fix:** press the folds onto her back, shoulders and legs and hold them there, with her body giving way. Ease the wall in rather than letting the gap jump. Then stage one shot where the wall is seen landing on her.
 - **Owner:** sto19 (wall), lab18 (her reaction), cam19 (the contact shot)
 
 ### Gate checks on the base build
-- **Clipping, 46-88 s, detailed:** none. No step has her more than 1 mm through a wall, and from 46 to 70 s no tentacle goes through her or the wall.
+- **Clipping, 46-88 s, detailed:** none. No step has her or a tentacle more than 1 mm through a wall, or a tentacle more than 1 mm through her.
 - **Gullet jitter, 28-36 s** (limits: wall p99 5.2, spine p99 5.5):
 
 | Models | Wall | Spine | Result |
@@ -175,7 +175,15 @@ Checked from 25 s to the end, film lens only, every fourth step. Issues 1, 5, 6,
 | Detailed (run twice, same result) | 5.13 | 2.47 | pass, with almost no room |
 | PS1 | 5.24 | 2.53 | wall just over |
 
-- **For clamp18:** the wall is rougher after the gate's window. From 34 to 42.9 s it reaches 5.72 (5.59 with cuts left out). The wall is close to her on most rows (median gap all round 17-22 mm), but the worst tenth of points are 107-139 mm away or more, which fits the dark gaps in issue 12.
+- **For clamp18:** the wall is rougher after the gate's window. From 34 to 42.9 s it reaches 5.72 (5.59 with cuts left out). Some part of the wall touches her on 88% of rows, and the median gap all round is 17-22 mm, but at the worst tenth of points the gap is over 107 mm (25.6-34 s) and over 139 mm (34-42.9 s), which fits the dark gaps in issue 12.
+
+## Review of lab18's pin demo (`origin/claude/r18-lab` at `c459a02`)
+Checked from its three demo clips, not re-rendered. The beats are the right ones for issue 3, but these poses do not sell them yet. Times are seconds into the clip. Still: `15_lab_pin_demo.jpg` (side view left, front view right; 4.8 s top, 7.6 s bottom; brightened to show the wall).
+
+1. **She is not against a wall** (side clip, 3.4 s on). There is open space behind her back, and her tail swings freely in it. Her trunk leans forward, away from the wall. *Fix:* bring her shoulder blades, not only her hips, to the drawn wall. Lean her back into it, let the wall dent round her, and press her tail flat or to one side. The demo may be using a poor wall point, so check the gap to the wall as drawn.
+2. **The slump reads as sinking into the pool** (from about 4.4 s). She ends up waist-deep in acid, sitting upright, and her folded legs are mostly hidden. *Fix:* choose a wall point above the waterline, or a fold she can slide down. Keep her back in contact all the way, with her knees in view. *Also ev19,* who picks the wall point.
+3. **The shield does not shield** (7.6-9.2 s). Her forearms go up above and behind her head, so her face is open to the spray. At 6.4 and 7.0 s one elbow points straight back, where the wall should be. *Fix:* bring the elbows forward and the forearms across her face. The code already aims her hands in front of her face, so look at the elbow hint (it points back toward the wall) and at the head ducking after the target is set.
+4. **The film cameras miss the beat** (film-lens clip). During the near miss, about 5.6-6.8 s, she is at the edge of the frame or out of it, so her disgust is not seen. *Fix:* one held shot with her face, the mouth beside it and the wall behind her. *Owner:* cam19 with ev19.
 
 ## What works: keep it
 - "Dragged down (one take)", 19-21.2 s: clear, fast and frightening.
