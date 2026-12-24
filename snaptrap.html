@@ -9907,6 +9907,7 @@ function secondaryMotion(tt, main, P) {
   SEC.lastT = tt;
   SECG.on = escapeAt === null && tt > T_GULP + 0.3 && tt < T_FALL - 0.05; SECG.t = tt;
   if (SECG.on) { const s = herS(tt), tn = gulletCurve.getTangentAt(s); SECG.sq = 0.12 * gulSq(tt); SECG.wet = clamp(WEAR.wet, 0, 1); SECG.kick = 0.004 * gulJolt(tt); SECG.dx = -tn.x; SECG.dy = -tn.y; SECG.dz = -tn.z; }
+  SECG.cl = 0; if (SECG.on) try { SECG.cl = gulGulClamp(tt); } catch (e) {}   // (r18 clamp batch 2: the gullet's clamp presses her tail onto her legs, secTailPress)
   SECG.soak = escapeAt === null && tt > T_FALL - 0.15 && tt < T_BLACK + 0.2 ? sm(T_FALL - 0.15, T_FALL + 0.25, tt) : 0;   /* (from the drop, not the splash: freed of the tube's core at T_FALL, the wet tail whipped out through the gullet's mouth) */   // in the stomach the tail and hair are soaked: heavy, held to the pose (they whipped through the clenching wall)
   BRD.gut = escapeAt === null && tt > T_IN - 0.4; BRD.boldGul = BOLD_GUL && tt < T_FALL; braidPrep();
   BRD.gi = -1; if ((SPH_SLAM || GUL_PERI) && BRD.gut && tt > T_GULP + 0.3 && tt < T_FALL - 0.05 && typeof gulWall !== "undefined" && gulWall.WS) { const C = gulF.C, n = gulWall.rowsF; R.head.getWorldPosition(_brq); let bd = 1e9;   // (sph18f: the gullet's ring nearest her head, for braidWall)
@@ -9938,6 +9939,7 @@ function secStep(c, steps, h) {
       if (SECG.on && (gw > 0 || c.gut)) {                                  // the walls: knocked back up the tube on a blow, kept inside the clamped core
         const kk = SECG.kick * i / n; x.x += SECG.dx * kk; x.y += SECG.dy * kk; x.z += SECG.dz * kk;
         const d = gutDepth(x.x, x.y, x.z, SECG.t) - 0.025 - SECG.sq; if (d < 0) x.addScaledVector(GD.n, -d);
+        if (c.gut && SECG.cl > 0) secTailPress(x, SECG.cl, i / n);
       } else if (c.gut && SECG.soak > 0 && SECG.t > T_FALL + 0.3) {         // the stomach (round 10): kept 8 cm inside the chamber's wall (the PS1 tail went 8 mm through its floor in the slow pace's wrestle)
         _sv2.subVectors(x, STO); const r = _sv2.length(); if (r > 1e-4) { const rw = stoWallAt(_sv2, SECG.t, _sw3).distanceTo(STO) - 0.08; if (r > rw) x.copy(STO).addScaledVector(_sv2, rw / r); }
       }
@@ -9948,6 +9950,19 @@ function secStep(c, steps, h) {
     if (c.braid && BRD.gut && BRD.boldGul) for (let i = 1; i <= n; i++) braidPush(c.X[i]);   // (round 16, b16g, bold gullet: the lengths last left a bead out of her shell, through the wall (33.9, 39.3, 45.25 as the motion upstream changed): the shell has the last word, a few mm of stretch)
   }
 }
+/* r18 clamp batch 2 (snaptrap-gulclamp): while the gullet's clamp lies on her (12a gulGulClamp) the wall squeezes her tail in against
+   the backs of her legs: a tail particle farther than SEC_TPG from the surface of her hips, thighs or shins (11b's proxy capsules) is drawn
+   toward that surface, SEC_TPK of the excess a substep (the root's first particles barely: they stand off her by the tail's own set).
+   Her pose is not touched; it is the tail's chain that gives (it hung off her legs in a loop through the gullet, 30.3 s section) */
+const SEC_TPG = 0.03, SEC_TPK = 0.35, SEC_TPX = /^(hips|thigh|shin)/; let _secTP = null, _secTPn = -1;
+function secTailPress(x, w, f) {
+  if (!BP.a || BP.n <= 0) return; if (_secTPn !== BP.n) { _secTP = []; for (let k = 0; k < BP.n; k++) if (SEC_TPX.test(BP.part[k])) _secTP.push(k); _secTPn = BP.n; }
+  let best = 1e9, bx = 0, by = 0, bz = 0;
+  for (const k of _secTP) { const o = k * 3, ax = BP.a[o], ay = BP.a[o + 1], az = BP.a[o + 2], dx = BP.b[o] - ax, dy = BP.b[o + 1] - ay, dz = BP.b[o + 2] - az, l2 = dx * dx + dy * dy + dz * dz;
+    const h = l2 > 1e-12 ? clamp(((x.x - ax) * dx + (x.y - ay) * dy + (x.z - az) * dz) / l2, 0, 1) : 0, px = ax + h * dx, py = ay + h * dy, pz = az + h * dz, d = Math.hypot(x.x - px, x.y - py, x.z - pz) - BP.r[k];
+    if (d < best) { best = d; bx = px; by = py; bz = pz; } }
+  const ex = best - SEC_TPG; if (!(ex > 0) || best > 0.5) return;
+  const L = Math.hypot(x.x - bx, x.y - by, x.z - bz) || 1, k = SEC_TPK * w * sm(0.1, 0.35, f) * ex / L; x.x -= (x.x - bx) * k; x.y -= (x.y - by) * k; x.z -= (x.z - bz) * k; }
 /* swing each bone so it points at its simulated child particle; keep the result as local quaternions */
 function secSolve() {
   for (const c of SEC.chains) {
@@ -13525,9 +13540,13 @@ const GUL_CLAMP = (() => { try { return localStorage.getItem("snaptrap-gulclamp"
 const gulGulClamp = (t) => GUL_CLAMP ? sm(T_SQUEEZE - 0.3, T_SQUEEZE, t) * (1 - sm(T_SPHINCTER - 0.45, T_SPHINCTER - 0.15, t)) : 0;
 // (under it the wall stands GUL_CLMG off her proxy instead of GUL_MG: 9 mm stood the wall a finger's width off her all the way down)
 const GUL_CLMG = MAW_LO ? 0.011 : 0.004; let GUL_MGE = GUL_MG;
-// (its full grip only along her body: past her trunk and head it eases off over GUL_CLEND m, onto the rows only a foot, an ear or the tail
+// (its full grip only along her body: past her trunk (to her knees: batch 2, her shins and feet slid through the rows and shook it) and head it eases off over GUL_CLEND m, onto the rows only a foot, an ear or the tail
 //  cross: laid that hard on a lone foot or ear tip the wall shook as the part slid through the rows, wrack_check's jitter 5 -> 17 mm)
-const GUL_CLEND = 0.25, GUL_CLX = /^(foot|ear|hand|thumb|finger|tail|braid|hair)/, _gcSpan = [0, 0];
+/* (batch 2: the clamp's target held, not jittered: per row and spoke her ray exit EX may rise at once (never into her) but falls back no
+   faster than GUL_CLFALL m/s: her limbs' tremor and a capsule's edge sliding across a spoke flicked the exits out and in frame to frame, and
+   the wall on her relayed every flick, wrack_check's jitter p99 5 -> 10 mm. A seek (or a step over 0.1 s) takes the raw exits) */
+const GUL_CLFALL = 0.08, GUL_EXF = new Float32Array((GUL_SEGF + 1) * (GUL_RADF + 1)), GUL_EXFT = { t: null };
+const GUL_CLEND = 0.25, GUL_CLX = /^(shin|foot|ear|hand|thumb|finger|tail|braid|hair)/, _gcSpan = [0, 0];
 function gulClSpan(hm, rows, GC, GT) { const rM = GUL_LEN / (rows - 1), ra = Math.max(0, Math.floor((hm - 1.6) / rM)), rb = Math.min(rows - 2, Math.ceil((hm + 1.6) / rM)); let a0 = 1e9, a1 = -1e9;
   for (let k = 0; k < BP.n; k++) { if (GUL_CLX.test(BP.part[k])) continue; for (const E of [BP.a, BP.b]) { const px = E[k * 3], py = E[k * 3 + 1], pz = E[k * 3 + 2]; let m = null, dP = 0;
     for (let r = ra; r <= rb + 1; r++) { const d = (px - GC[r * 3]) * GT[r * 3] + (py - GC[r * 3 + 1]) * GT[r * 3 + 1] + (pz - GC[r * 3 + 2]) * GT[r * 3 + 2]; if (d < 0) { m = r > ra ? (r - 1 + dP / Math.max(1e-6, dP - d)) * rM : r * rM; break; } dP = d; }
@@ -13637,6 +13656,8 @@ function gulPass(t, write) {
     if (nL) {
       for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3; EX[j] = bodyRayExitList(nL, cx, cy, cz, (base[o] - cx) * iR, (base[o + 1] - cy) * iR, (base[o + 2] - cz) * iR, MGE, GUL_R + WALL_SLACK, 0); }
       if (tau > 0) for (let j = 0; j < cols - 1; j++) { const x = GUL_TX[i * cols + j]; if (x > 0 && EX[j] > 0 && GUL_TF.a <= i && i <= GUL_TF.b) EX[j] = lerp(EX[j], Math.min(x, EX[j]), tau); }
+      if (gcC > 0) { const ft = GUL_EXFT.t, fresh = ft === null || t < ft - 1e-6 || t - ft > 0.1, fall = fresh ? 0 : GUL_CLFALL * (t - ft), F = GUL_EXF, b0 = i * cols;
+        for (let j = 0; j < cols - 1; j++) { const x = EX[j], y = fresh ? x : Math.max(x, F[b0 + j] - fall), yy = y > 0.25 * GUL_MG ? y : x; if (write) F[b0 + j] = yy; EX[j] = lerp(x, yy, gcR); } }
       EX[cols - 1] = EX[0]; if (GUL_WRACK) for (let j = 0; j < cols - 1; j++) if (EX[j] > wMx) wMx = EX[j];
     }   // (r7 review, peri: her drape below is not under nL: nL (a capsule's margin crossing this plane) is a switch, and the whole row's drape went with it in a frame (row 16, 27.05); the drape fades with her fine discs, which shrink to nothing smoothly)
     if (GUL_PERI && near && (nL || bodyNear(cx, cy, cz, GUL_MG) < GUL_R + 0.25)) { const per = cols - 1;   // (r6 review: her drape from her fine squashed body (12a6 gsqFine): the wall necks exactly as she does. r7: continuous in time, periHullF)
@@ -13683,7 +13704,7 @@ function gulPass(t, write) {
         else if (gapW > 0) kk += wrE * GUL_EW[j] * (1 - Math.min(1, 2.5 * pk)) * (T * iR - kk); }                                         // (round 9: or, held in on her, back off her to the tonic gap)
       GUL_MR[vi] = GUL_PERI && pRaw ? PERI_OW[j % (cols - 1)] : GUL_PERI && GSQ_FINE.n > 0 ? 0 : nL && EX[j] > 0 ? Math.min(EX[j], mrCap) : 0; RK[vi] = GUL_R * kk; PR[vi] = Math.max(Math.min(fl, GUL_R * kk), pk > 0 ? GUL_R * kk * Math.min(1, 3 * pk) : 0);   // (r7, peri: the floor under the slopes and the relax is her fine body's own exit along the spoke (periHullF, continuous): her capsules' ray exit stepped 0.23 / 0.39 as a ray crossed a capsule's edge (37.37), and the slopes drew rows into her limbs for the safety pass to throw out)
     }
-    if (nL) { if (i < w0) w0 = i; w1 = i; }
+    if (nL) { if (i < w0) w0 = i; w1 = i; } else if (write && gcC > 0) GUL_EXF.fill(0, i * cols, (i + 1) * cols);
   }
   // no cliffs: the wall's radius may rise from any point of it no faster than GUL_SLOPE a metre, down the tube and round it (a min-plus
   // envelope from below, per spoke and per ring). It only ever brings flesh IN, toward a ring that is in: a wave's crest, her wrap's ends,
@@ -13725,6 +13746,7 @@ function gulPass(t, write) {
           const avg = 0.4 * RH[vi] + 0.15 * (RH[jl] + RH[jr] + RH[up] + RH[dn]), r = Math.max(avg, GUL_MR[vi]), o = vi * 3, f = r / (RH[vi] || 1e-6);
           WS[o] = cx + (WS[o] - cx) * f; WS[o + 1] = cy + (WS[o + 1] - cy) * f; WS[o + 2] = cz + (WS[o + 2] - cz) * f; }
         const o0 = i * cols * 3, oe = (i * cols + per) * 3; WS[oe] = WS[o0]; WS[oe + 1] = WS[o0 + 1]; WS[oe + 2] = WS[o0 + 2]; } } }
+  if (write) GUL_EXFT.t = gcC > 0 ? t : null;
   if (!write) return;
   { const D = W.despike; D.r0 = Math.min(w0, r0, l0) - 8; D.r1 = Math.max(w1, r1, l1) + 8; }   // (the display despike only round her and the lens: elsewhere the envelope leaves nothing for it)
   gulFlesh(t);
