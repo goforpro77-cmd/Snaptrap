@@ -122,3 +122,45 @@ section following her, X-ray cut, brightened: W2 and W3 over her), key frames `d
   measured again (`GSP_PART_PERI`: a part of her 0.2-0.45 m from the nozzle; never her head, chest or pouch). The one "The nozzle (it spits)"
   watches (nozzle 3) is held to 32.30, so its stream fills the shot: out at 31.25, on her shin from ~31.5 to the cut at 32.10. Wrack's timing is unchanged.
 - 12a5 `gulPeriCardiaT(t)` for sph18 (07d): seconds since the last wave's middle crossed her hips (44.60 s), pure in t; null unless peri.
+
+## r18 clamp, peri batch 1: peri under the gullet clamp
+
+Every change below is gated on peri and the clamp both being on. With `snaptrap-gulclamp` = off, peri is exactly v40.71's peri.
+still_ab vs v40.71 at 22, 26, 30.5, 34, 40, 45 (and 48 for peri with the clamp off) is 0.000% for wrack, bold, classic and peri with the
+clamp off.
+
+What changed:
+- **The wall takes the clamp's path under peri** (12a `GUL_PERI_DR` = peri && !clamp). The clamp holds her between the waves. At a wave, the
+  ring branch crushes the row onto her outline, and past her the tube necks round (WR_C). Peri's final safety pass off her fine squashed
+  body still runs last.
+- **The target's radius may open no faster than `GUL_RKUP` 0.6 m/s** (divided by the clamp's weight, so the hold hands back as the clamp
+  lets go). Closing is immediate, and the lens floor still opens at once. At her ends, a capsule's end crossing a row's plane switched the row
+  off her and back, one frame at a time. Its radius sawtoothed 126 / 336 / 171 / 348 mm (row 70, 34.25–34.39). This was most of the jitter.
+- **The held exits fall with the wave.** The fall rate is `GUL_CLFALL` × (`GUL_CLFP` 2 + `GUL_CLFW` 20 × the wave's depth on the row).
+  Held at 80 mm/s, they stood the crush 30–130 mm off her squashed body (39.8 s).
+- **Her arms stay down at her sides under the clamp** (10_pose `periClW`: periArmUp, and the 12% strain left of her raised arms, × (1 − clamp)).
+  Raised, they led her into the rows and sawtoothed the targets there (rows 53–64, 33.5–34.5).
+- **W4 leaves her feet before the sphincter.** `PERI_TC[3]` = T_SPHINCTER − 2.45 (was −1.95). periOn's fade is over T_SPHINCTER − 0.95 .. −0.05
+  (was −0.45). Her squash eases from 50% to 1% over ~0.9 s as W4 rolls off her legs; it no longer drops off her mid-crush.
+- **Her boots get 12 mm more room** in the final safety pass (12a6 `GSQ_FTPAD`): their toes and soles stand 30–43 mm past their capsules
+  (clip_check: 5–8 mm through at 28.6 and 34.95–35.0 before; 1.6–4.3 mm clear after).
+
+Numbers (wrack_check in motion, detailed, the default build):
+
+| window | wall jitter p95 / p99 (no cut in window) | spine+head p99 | rows touching her (outside the sacs) | closest gap median / p90 |
+|---|---|---|---|---|
+| 28–36 | 1.15 / 5.13 (4.26) | 2.47 | 89% (92%) | 3.9 / 26.6 mm |
+| 36–46 | 0.94 / 3.95 (3.82) | 3.96 | 88% (91%) | 4.9 / 26.9 mm |
+| 46–50.5 | 1.27 / 6.72 (5.31) | 3.08 | 89% (84%) | 4.0 / 27.3 mm |
+
+Before the boot pad, contact was 98% / 95% / 99%. The rows that only cross her boots now show 20–30 mm, but that gap is to the boot's
+proxy capsule; the wall is 2–4 mm off the boot's drawn mesh.
+
+Known, not fixed:
+- **The funnel, 21.85–21.95: her shin 4–9.5 mm through, 3 steps.** This happens under peri only, before the clamp period, and v40.71's
+  peri has it exactly. These are not its cause: the soft limb swing, the soft trunk containment, peri's nearer-segment gullet depth (each tried).
+- 46–50.5 wall p99 is 6.72 (5.31 without the frames around a cut).
+
+Tools: wrack_check now also prints jitter with the frames around a cut left out (the lens rows reshape at a cut; nothing moves on screen).
+It also prints contact outside the side chambers' sacs, and with `WC_DUMP` contact by time (`WC_NT` lists the rows off her).
+`window.__gulcl` adds `rq`, `ge`, `pok`, and `dbg` (per row: nL, gqE, thR, gcR, wrE, wr, dc, wMx).

@@ -194,11 +194,14 @@ function gsqRowK(t, m) {
    the map's own radial scale at its middle (|warp(m + r rho) - warp(m)| / r, rho out from the axis: the map's displacement there). One build
    per time. (The proxy's own squashed capsule keeps its fat end's radius where the band crosses only part of it) */
 const GSQ_FM = 4, GSQ_FMAX = 64 * GSQ_FM + 32, GSQ_FINE = { t: NaN, n: 0, A: new Float64Array(GSQ_FMAX * 3), B: new Float64Array(GSQ_FMAX * 3), R: new Float64Array(GSQ_FMAX), K: new Float64Array(GSQ_FMAX), Q: new Float64Array(GSQ_FMAX), P: new Float64Array(64) };
+/* (r18 clamp, peri batch 1) under the clamp the wall lies on her: her boots' toes and soles stand 30-43 mm past their capsules (clip_check 28.6, 35: 5-8 mm
+   through); her final safety pass gives them this much more (20 mm cost the rows round her feet their contact) */
+const GSQ_FTCL = (() => { try { return localStorage.getItem("snaptrap-gulclamp") !== "off"; } catch (e) { return true; } })(), GSQ_FTPAD = 0.012;
 const GSQ_LPAD = 0.013, GSQ_LIMB = /^(upperArm|foreArm|hand|thumb|thigh|shin|foot|tail)/, GSQ_HDPAD = 0.006, GSQ_HEAD = /^(head|ear|muzzle|hair|neck)/, _gfP = new V(), _gfP2 = new V();   // (her limbs' skin stands past their capsules at the joints (the elbow's point, the knee), and her fingers: the drape keeps this much more room)
 const _gfA = [0, 0, 0], _gfB = [0, 0, 0], _gfM = [0, 0, 0], _gfQ = [0, 0, 0];
 function gsqFine(t) {
   const F = GSQ_FINE, C = GSQ_RAWC; if (F.t === t) return F; F.t = t; F.n = 0; if (!GUL_PERI || C.t !== t) return F;
-  const sq = (gsqAt(t), GSQ.n > 0); for (let i = 0; i < C.n; i++) F.P[i] = BP.wp[i] + (GSQ_LIMB.test(BP.part[i]) ? GSQ_LPAD : GSQ_HEAD.test(BP.part[i]) ? GSQ_HDPAD : 0);
+  const sq = (gsqAt(t), GSQ.n > 0); for (let i = 0; i < C.n; i++) F.P[i] = BP.wp[i] + (GSQ_LIMB.test(BP.part[i]) ? GSQ_LPAD : GSQ_HEAD.test(BP.part[i]) ? GSQ_HDPAD : 0) + (GSQ_FTCL && /^foot/.test(BP.part[i]) ? GSQ_FTPAD : 0);
   const piece = (ax, ay, az, bx, by, bz, r, pad) => { if (F.n >= GSQ_FMAX) return; const f = F.n, fo = f * 3, mx = (ax + bx) / 2, my = (ay + by) / 2, mz = (az + bz) / 2; let k = 1;
     if (sq) { gsqWarp(ax, ay, az, _gfA); gsqWarp(bx, by, bz, _gfB); gsqWarp(mx, my, mz, _gfM); const dx = _gfM[0] - mx, dy = _gfM[1] - my, dz = _gfM[2] - mz, dl = Math.hypot(dx, dy, dz);
       if (dl > 1e-5) { gsqWarp(mx - dx / dl * r, my - dy / dl * r, mz - dz / dl * r, _gfQ); k = Math.hypot(_gfQ[0] - _gfM[0], _gfQ[1] - _gfM[1], _gfQ[2] - _gfM[2]) / r; } }

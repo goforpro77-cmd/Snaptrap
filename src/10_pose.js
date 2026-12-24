@@ -280,7 +280,7 @@ const PERI_SURGE = 0.15, PERI_SW = 0.7;
    PERI_VR 0.5: -1.1 .. +1.56 s about her hips) */
 const PERI_TC = (() => { const a = T_SHOVE + 0.45, b = PERI_BX > 0 ? T_DUCT - 1.9 : clamp(a + 4.5 + periHash(1, 9), T_VALVE + 1.3, T_DUCT - 0.4),
     c = PERI_AX > 0 ? ductBeatT(4) + 1.34 : clamp(b + 4.5 + periHash(2, 9), T_FOLDS + 0.4, T_RELIEF - 0.6);
-  return [a, b, c, PERI_AX > 0 ? T_SPHINCTER - 1.95 : T_CARDIA + 1.7]; })();
+  return [a, b, c, PERI_AX > 0 ? T_SPHINCTER - ((() => { try { return localStorage.getItem("snaptrap-gulclamp") !== "off"; } catch (e) { return true; } })() ? 2.45 : 1.95) : T_CARDIA + 1.7]; })();   // (r18 clamp, peri batch 1: under the clamp W4 clears her feet at ~T_SPHINCTER - 0.7 (measured: its squash on her gone by then), before periOn fades it from T_SPHINCTER - 0.45: it no longer drops off her mid-crush)
 const PERI_CH = [[T_SQUEEZE, T_SHOVE - 0.05], [T_SLIP + 0.55, T_VALVE], [T_VALVE + 0.8, T_DUCT + 0.1, T_POCKET, T_FOLDS, T_RELIEF, T_SLAM, T_CHOKE, T_CARDIA]];   // (r7 review: on through the slam and the choke to the cardia: their pumps' stick-slip jerked her hips 26 mm a frame at 43.81)
 let _periK = null;
 function periKnots() { if (_periK) return _periK; const d = (x) => (herMRaw(x + 1e-3) - herMRaw(x - 1e-3)) / 2e-3;
@@ -913,7 +913,7 @@ function gulWavePose(P, t, tn, gu) {
       P.mouth = lerp(P.mouth, 0.85, 0.3 * brace); P.squint = Math.max(P.squint || 0, 0.45 * brace); } }
   // pinned as it passes: arms at her sides crushed flat to them (over her head they are already pinned by the tube)
   const qA = Math.max(q.sh, 0.8 * q.ch, 0.5 * q.hp);
-  if (qA > 0) { for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = qA * (1 - periArmUp(P, k));
+  if (qA > 0) { for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = qA * (1 - periArmUp(P, k, -1.3, t));
       P[k] = [lerp(a[0], -0.14, 0.75 * w), lerp(a[1], sg * 0.04, 0.85 * w)]; P[e] = lerp(P[e], -0.3, 0.7 * w); P[c] = (P[c] || 0) * (1 - 0.6 * w); } }   // (arms over her head are left as they are: pressed in there, a hand already at the wall in the coil's bend tipped through it and the wall test swung it 0.9 m, 29.33)
   // the trunk squashed in it, the spine curled by a ring on her chest and arched by one on her hips; the sway pressed still
   // (modest, and never on one part alone: the ring is on a stretch of her, and the rest of her is pinned with it)
@@ -947,10 +947,13 @@ function gulWavePose(P, t, tn, gu) {
    through her spine, shoulders and head, ~3.5 Hz) that grows with the pressure; the face strained (eyes screwed shut, teeth set, fear). The whole
    body, every part as the ring reaches it: nothing on one part alone. Pure in t. */
 const WRP_FLEX = 0.3, WRP_SHUD = 0.018;
-const periArmUp = (P, k, a0 = -1.3) => GUL_PERI && P._aB ? sm(-0.5, -2.7, P._aB[k]) : sm(a0, -1.9, P[k][0]);
+const periArmUp = (P, k, a0 = -1.3, t = null) => (GUL_PERI && P._aB ? sm(-0.5, -2.7, P._aB[k]) : sm(a0, -1.9, P[k][0])) * (t === null ? 1 : 1 - periClW(t));
+// (r18 clamp, peri batch 1: under the gullet's clamp her arms are pinned down at her sides, not up over her head: raised, her hands led her
+//  into the rows ahead and the wall laid on them switched on and off as their tips crossed each row, wrack_check's jitter p99 33 mm at 33.5)
+function periClW(t) { if (!GUL_PERI) return 0; try { return GUL_CLAMP ? gulGulClamp(t) : 0; } catch (e) { return 0; } }
 function gulWrackPose(P, t, q, press, gasp) {
   const qU = Math.max(q.hd, q.sh, 0.8 * q.ch), qT = Math.max(q.sh, q.ch, q.hp, q.th), qD = Math.max(q.hp, q.th, q.kn, 0.8 * q.ft);
-  for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = qU * periArmUp(P, k);   // (only arms already over her head: forced together and straight)
+  for (const [k, e, c, sg] of [["lSh", "lEl", "clawL", 1], ["rSh", "rEl", "clawR", -1]]) { const a = P[k], w = qU * periArmUp(P, k, -1.3, t);   // (only arms already over her head: forced together and straight)
     if (w > 0) { P[k] = [lerp(a[0], -2.95, 0.55 * w), lerp(a[1], sg * 0.14, 0.7 * w)]; P[e] = lerp(P[e], -0.12, 0.65 * w); P[c] = (P[c] || 0) * (1 - 0.5 * w); } }
   if (qD > 0) { const mh = (P.lHip + P.rHip) / 2, mk = (P.lKnee + P.rKnee) / 2; P.lHip = lerp(P.lHip, mh, 0.8 * qD); P.rHip = lerp(P.rHip, mh, 0.8 * qD); P.lKnee = lerp(P.lKnee, Math.min(mk, 0.45), 0.6 * qD); P.rKnee = lerp(P.rKnee, Math.min(mk, 0.42), 0.6 * qD); }
   P.spine += WRP_FLEX * (q.ch * (1 - 0.7 * q.hp) - 1.1 * q.hp * (1 - 0.5 * q.ch)); P.headX += 0.25 * WRP_FLEX * (q.sh - q.hp);
@@ -980,8 +983,9 @@ function gulGripPin(P, t) {
   const w = Math.max(wa, wl, wt); if (w <= 0) return;
   const sh = WRP_SHUD * (0.6 + 0.4 * Math.sin(t * 1.3 + afbm(t * 0.4, 191))), ph = t * 22 + 2 * afbm(t * 0.5, 182), n2 = Math.sin(ph * 0.83 + 1.9), n3 = Math.sin(ph * 1.13 + 4.1);
   if (wa > 0) for (const [k, e, c, sg, n] of [["lSh", "lEl", "clawL", 1, n2], ["rSh", "rEl", "clawR", -1, n3]]) { const a = P[k];
-    if (GUL_PERI) { const ov = periArmUp(P, k, -1.2), x0 = lerp(-0.06, -2.95, ov), y0 = sg * lerp(0.02, 0.14, ov);   // (peri: arms already up over her head, braced against the wave coming, are pinned there, together, straight up the tube)
-      P[k] = [lerp(a[0], x0 + WRP_PINF * (a[0] - x0), wa) + sh * n * wa, lerp(a[1], y0, wa)]; P[e] = lerp(P[e], -0.12 + WRP_PINF * (P[e] + 0.12), wa); P[c] = (P[c] || 0) * (1 - 0.7 * wa); continue; }
+    if (GUL_PERI) { const ov = periArmUp(P, k, -1.2, t), x0 = lerp(-0.06, -2.95, ov), y0 = sg * lerp(0.02, 0.14, ov);   // (peri: arms already up over her head, braced against the wave coming, are pinned there, together, straight up the tube)
+      const pf = WRP_PINF * (1 - periClW(t));   // (r18 clamp, peri batch 1: under the clamp no strain left of her raised arms: 12% of them stood her forearms up off her body)
+      P[k] = [lerp(a[0], x0 + pf * (a[0] - x0), wa) + sh * n * wa, lerp(a[1], y0, wa)]; P[e] = lerp(P[e], -0.12 + pf * (P[e] + 0.12), wa); P[c] = (P[c] || 0) * (1 - 0.7 * wa); continue; }
     P[k] = [lerp(a[0], -0.06 + WRP_PINF * (a[0] + 0.06), w) + sh * n, lerp(a[1], sg * 0.02, w)]; P[e] = lerp(P[e], -0.12 + WRP_PINF * (P[e] + 0.12), w); P[c] = (P[c] || 0) * (1 - 0.7 * w); }
   const mh = WRP_HIP + WRP_PINF * ((P.lHip + P.rHip) / 2 - WRP_HIP), mk = WRP_KNEE + WRP_PINF * ((P.lKnee + P.rKnee) / 2 - WRP_KNEE);   // (legs straight down the tube, together: knees bent or hips flexed stood her feet and knees out past the bore)
   P.lHip = lerp(P.lHip, mh, wl); P.rHip = lerp(P.rHip, mh, wl); P.lKnee = lerp(P.lKnee, mk, wl); P.rKnee = lerp(P.rKnee, mk, wl);
@@ -999,7 +1003,8 @@ function periPinRaw(t) { const m0 = herM(t), Q = {};
 function periPinQ(t) { if (_ppq.t === t) return _ppq; let a = 0, l = 0, tl = 0, c = 0;
   for (const [k, wt] of PPQ_K) { const r = periPinRaw(t + 0.06 + 0.12 * k); a += wt * r.a; l += wt * r.l; tl += wt * r.tl; c += wt * r.c; }
   gulWave(t); const on = gulPinOn(t), hold = Math.max(chokeSt(t), slamSt(t)), f = (x) => on * Math.max(x / 9, hold);   // (the choke's and the slam's holds at t, not averaged: averaged, the slam's own ramp rocked the centring)
-  _ppq.a = f(a); _ppq.l = f(l); _ppq.tl = f(tl); _ppq.c = f(c); _ppq.t = t; return _ppq; }
+  let cl = 0; try { cl = GUL_CLAMP ? on * gulGulClamp(t) : 0; } catch (e) {}   // (r18 clamp, peri batch 1: while the gullet's clamp lies on her it pins her arms, legs and tail between the waves too: freed, her flailing arm shook the wall laid on it)
+  _ppq.a = Math.max(f(a), cl); _ppq.l = Math.max(f(l), cl); _ppq.tl = Math.max(f(tl), cl); _ppq.c = f(c); _ppq.t = t; return _ppq; }
 const WRP_TAIL = 0.35, WRP_TCURL = 0.0, WRP_HIP = -0.08, WRP_KNEE = 0.12;
 function gulStruggle(P, t) {
   const on = sm(T_GULP + 0.8, T_GULP + 1.4, t) * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER - 0.1, t)) * (BOLD_GULP ? sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.1, t) : 1); if (on <= 0) return;   // (with b16t's bold gulp its collar cycle, bgStruggle, has the throat: this takes over as it hands off)
