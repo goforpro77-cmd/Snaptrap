@@ -10346,11 +10346,9 @@ function gutDepth(x, y, z, tt) {
     /* fix18 (lab18), in the stomach: past the tube's open end at the cardia a point was simply not in the tube any more, so its depth jumped
        (a hand reaching up past the end, 56.23: -0.14 -> -0.74 m in 2 cm, and the arm swung in after it). There its axis is carried on.
        Her tail alone (GD_NOXT) sees a round cap there instead: the carried-on tube held it 30-38 cm out above the stomach's roof, 50.9-55.15
-       (a finite tube for all of her swung her feet, 48.9-49.5). And it is carried on only within the stomach's chamber (its rest ellipsoid,
-       eased out from 1.0 to 1.3 of it): beyond, it ends in that cap for all of her (peri's longer film held a foot 39 cm out above the roof) */
+       (a finite tube for all of her swung her feet, 48.9-49.5) */
     if (!inside && FIX18 && tt > T_SPHINCTER - 0.6 && k === n - 1) { const a = Cs[n - 2], b = Cs[n - 1], ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z, h = ((x - b.x) * ex + (y - b.y) * ey + (z - b.z) * ez) / (ex * ex + ey * ey + ez * ez);
-      if (h >= 0) { const er = Math.sqrt(((x - STO.x) / STO_R.x) ** 2 + ((y - STO.y) / STO_R.y) ** 2 + ((z - STO.z) / STO_R.z) ** 2), hx = GD_NOXT ? 0 : h * (1 - sm(1.0, 1.3, er));
-        px = b.x + ex * hx; py = b.y + ey * hx; pz = b.z + ez * hx; inside = true; } }
+      if (h >= 0) { if (GD_NOXT) { px = b.x; py = b.y; pz = b.z; } else { px = b.x + ex * h; py = b.y + ey * h; pz = b.z + ez * h; } inside = true; } }
     if (inside) { const dx = px - x, dy = py - y, dz = pz - z, l = Math.hypot(dx, dy, dz) || 1e-6, d = gIn - l; if (d > best) { best = d; nx = dx / l; ny = dy / l; nz = dz / l; } }
   }
   if (fo < 1 && tt < T_GULP && y - floorY < best) { best = y - floorY; nx = 0; ny = 1; nz = 0; }   // (the sinking floor caps the union)
