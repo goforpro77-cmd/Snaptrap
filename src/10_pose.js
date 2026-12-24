@@ -279,7 +279,7 @@ const PERI_SURGE = 0.15, PERI_SW = 0.7;
    beat. W4 leaves her feet as they reach the cardia (T_SPHINCTER - 0.39) and fades: it hands her over (12a5 gulPeriCardiaT). Head to feet at
    PERI_VR 0.5: -1.1 .. +1.56 s about her hips) */
 const PERI_TC = (() => { const a = T_SHOVE + 0.45, b = PERI_BX > 0 ? T_DUCT - 1.9 : clamp(a + 4.5 + periHash(1, 9), T_VALVE + 1.3, T_DUCT - 0.4),
-    c = PERI_AX > 0 ? ductBeatT(4) + 1.34 : clamp(b + 4.5 + periHash(2, 9), T_FOLDS + 0.4, T_RELIEF - 0.6);
+    c = PERI_AX > 0 ? ductBeatT(4) + 1.34 + PERI_FX : clamp(b + 4.5 + periHash(2, 9), T_FOLDS + 0.4, T_RELIEF - 0.6);
   return [a, b, c, PERI_AX > 0 ? T_SPHINCTER - ((() => { try { return localStorage.getItem("snaptrap-gulclamp") !== "off"; } catch (e) { return true; } })() ? 2.45 : 1.95) : T_CARDIA + 1.7]; })();   // (r18 clamp, peri batch 1: under the clamp W4 clears her feet at ~T_SPHINCTER - 0.7 (measured: its squash on her gone by then), before periOn fades it from T_SPHINCTER - 0.45: it no longer drops off her mid-crush)
 const PERI_CH = [[T_SQUEEZE, T_SHOVE - 0.05], [T_SLIP + 0.55, T_VALVE], [T_VALVE + 0.8, T_DUCT + 0.1, T_POCKET, T_FOLDS, T_RELIEF, T_SLAM, T_CHOKE, T_CARDIA]];   // (r7 review: on through the slam and the choke to the cardia: their pumps' stick-slip jerked her hips 26 mm a frame at 43.81)
 let _periK = null;

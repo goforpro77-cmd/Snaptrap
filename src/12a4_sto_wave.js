@@ -19,6 +19,12 @@
    * stoSqueezeAt(t, p): the squeeze at a world point, 0 (rest) .. 1 (the wall closed onto her). The wall closes by it, and her pose pins a
      body part at p by it. Rings (by s), the crush (toward the far end), the clamp (everywhere); the churn adds a little.
    Times: every beat is keyed with tsto(T_X, d) (d in classic seconds), so both paces keep the same order; slow pace stretches it. */
+/* r19 (sto19): localStorage `snaptrap-sto19` = on (default) | off (exactly v40.74's stomach wall). On: the display despike covers the whole
+   chamber below the neck every frame (it ran only on a band of rows round her clamp and the lens, re-picked each frame: a row dropping in
+   or out of it moved its vertex up to 0.45 m in one frame, 77.2-77.3, 84); no strain tremor on the wall at the peak of the clench (a
+   13 Hz shiver: trembling is banned); the flesh lets go slowly (a muscle relaxing, STO19_WOUT) though it still closes at STO_FW. */
+const STO19 = (() => { try { return localStorage.getItem("snaptrap-sto19") !== "off"; } catch (e) { return true; } })();
+const STO19_WOUT = 13, STO19_EYEK = 2.5;
 const STOWAVE = (() => { try { return localStorage.getItem("snaptrap-stowave") !== "classic"; } catch (e) { return true; } })();
 const STO_AX = (() => { const ky = STO_R.y / 1.05, A = STO.clone().addScaledVector(away, 1.2 * STO_KH).add(new V(0, 0.1 * ky, 0)), B = STO.clone().addScaledVector(away, -1.3 * STO_KH).add(new V(0, -0.18 * ky, 0));   // (scaled with the chamber: 01 STO_BIG)
   const d = B.clone().sub(A), L = d.length(); d.multiplyScalar(1 / L); return { A, B, d, L }; })();

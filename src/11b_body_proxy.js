@@ -443,10 +443,10 @@ function herContain(tt) {
      in one frame, and her foot jumped 0.65 m. Eased in from the gullet's start (T_IN - 0.3 .. T_IN) */
   { const lw = LEG_SWING(tt), fr0 = FIX18 && lw > 0 ? sm(T_IN - 0.3, T_IN, tt) : 0;
     /* fix18 (lab18): while her legs are not swung (sphincter to fall) a foot out past the stomach's chamber (its rest ellipsoid, eased in
-       from 0.95 to 1.1 of it) is brought in too: peri's longer passage left one 39 cm out up through the roof by the cardia at 54.45. In the
+       from 0.9 to 1.3 of it: from 0.95 to 1.1 it stepped a foot 11 cm at 56.23) is brought in too: peri's longer passage left one 39 cm out up through the roof by the cardia at 54.45. In the
        stomach the dangling feet are left as keyed (brought in there they stepped 10-27 cm) */
         for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) {
-      let fr = fr0; if (FIX18 && lw <= 0) { L.ft.getWorldPosition(_frF); fr = sm(0.95, 1.1, Math.sqrt(((_frF.x - STO.x) / STO_R.x) ** 2 + ((_frF.y - STO.y) / STO_R.y) ** 2 + ((_frF.z - STO.z) / STO_R.z) ** 2)); }
+      let fr = fr0; if (FIX18 && lw <= 0) { L.ft.getWorldPosition(_frF); fr = sm(0.9, 1.3, Math.sqrt(((_frF.x - STO.x) / STO_R.x) ** 2 + ((_frF.y - STO.y) / STO_R.y) ** 2 + ((_frF.z - STO.z) / STO_R.z) ** 2)); }
       const q0 = fr > 0 && fr < 1 ? L.hp.quaternion.clone() : null, k0 = L.kn.rotation.x;
       if (fr < 1) { sw(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * lw); sw(L.kn, ci("shin" + s, "foot" + s), tt, KN_SWING(tt)); }
       if (fr > 0) { const qs = q0 && L.hp.quaternion.clone(), ks = L.kn.rotation.x;
