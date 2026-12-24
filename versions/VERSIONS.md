@@ -122,3 +122,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.68 | Spewer sweep: heads in frame in "The second spewer (wide)", the jumps in "It hangs over her" eased into one swing, stalks kept off her face in "Spat back"; everter gush round on detailed models |
 | v40.69 | Floating-dot sweep: drifting spores (0-13.6 s) and lime fireflies (0-9 s, 89.6-92 s) removed; nothing else hangs still |
 | v40.70 | Her tail no longer pokes through the clenching stomach wall (72.55, -63 mm -> inside); 78.2 arm haul smoother |
+| v40.71 | Her tail no longer held 30-38 cm outside the stomach (50.9-55.15); claws no longer through the wall at 62; clip_check 46-92: 0 bad steps |
