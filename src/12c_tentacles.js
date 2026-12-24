@@ -862,7 +862,7 @@ function tnKeep(RG, j) {
 }
 const tnStats = { ms: 0, steps: 0, drive: 0, step: 0, draw: 0, q: 0, pl: 0, tri: 0, sd: 0 };
 function tentAnim(t) {
-  const on = escapeAt === null && t >= TNB.emerge && t < T_BLACK && stomach.visible;
+  const on = escapeAt === null && t >= TNB.emerge && t < T_EPI && stomach.visible;   // (fix18: T_EPI, 01_core)
   tnGroup.visible = on; tnSap.visible = on && t > TNB.cut && t < TNB.cut + 1.6;
   if (!on) { tnLast = null; for (const T of tents) T.drawn = false; return; }
   const T0 = performance.now();

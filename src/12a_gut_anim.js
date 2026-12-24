@@ -748,7 +748,7 @@ function stoNodeWrap() {
 }
 function stoGoals(tt, g) {
   const tq = CSHOT_X > 0 && tt > T_EXIT + 0.15 ? tt - CSHOT_X : tt;   // (r18 sph18 7b: its swells on the clock they had before the cardia's added shot: see 10_pose tq; the beats stay on tt)
-  const C = stoWall.cage, CR = C.CR, CC = C.CC, nb = stoF.nb, epi = tt >= T_BLACK, slow = epi ? 0.4 : 1, clench = stoClenchAt(tt), breath = Math.sin(tq * 1.15 * slow);
+  const C = stoWall.cage, CR = C.CR, CC = C.CC, nb = stoF.nb, epi = tt >= T_EPI, slow = epi ? 0.4 : 1, clench = stoClenchAt(tt), breath = Math.sin(tq * 1.15 * slow);
   const hit = (tsto(T_POUND, 0.1) <= tt && tt < tsto(T_STAB, -0.5)) ? Math.pow(Math.max(0, Math.sin(tq * 13 - 1.2)), 2) * sm(tsto(T_POUND, 0.1), tsto(T_POUND, 0.25), tt) : 0, stabW = bump(T_STAB, 0.15, 1.6, tt), stabK = bump(T_STAB, 0.06, 0.3, tt);
   const cEnv = stoCrushEnv(tt), tight = 0.15 * sm(tsto(T_CLENCH, 0.5), tsto(T_FLOOD, 0.8), tt) * (1 - 0.5 * sm(T_STILL, T_BLACK, tt)), land = bump(T_SPLASH, 0.08, 0.5, tt), wx = -away.x, wz = -away.z, sc = stomach.scale, cp = cam.position;
   const hx = gutS.body ? gutS.coneX : 0, hy = gutS.body ? gutS.coneY : 0, hz = gutS.body ? gutS.coneZ : 0, eye = stoEye.on;   // toward her from the chamber's centre
@@ -1125,7 +1125,7 @@ function poolPass(t, body, flood, crush, epilogue) {
         else { for (let k = 0; k < 7; k++) { const f = (lo + hi) / 2; m.position.x = x0 * f; m.position.z = z0 * f; if (flotOver(m, t) > 0) hi = f; else lo = f; } m.position.x = x0 * lo; m.position.z = z0 * lo; }
       }
     }
-    if (escapeAt === null && t >= T_BLACK) {                                                           // what is left of her is herded in the same way (it lay out past the clenched walls)
+    if (escapeAt === null && t >= T_EPI) {                                                           // what is left of her is herded in the same way (it lay out past the clenched walls)
       bones.updateMatrixWorld(true); const inv = _bInv.copy(bones.matrixWorld).invert();
       for (const m of bones.children) { const u = m.userData; if (u.p0 === undefined) { u.p0 = m.position.clone(); m.geometry.computeBoundingSphere(); u.ext = m.geometry.boundingSphere.radius * Math.max(m.scale.x, m.scale.y, m.scale.z); }
         _bW.copy(u.p0).applyMatrix4(bones.matrixWorld); const dx = _bW.x - STO.x, dz = _bW.z - STO.z, r = Math.hypot(dx, dz) || 1e-6, lim = rimAt(Math.atan2(-dz, dx)) - 0.06 - u.ext;
@@ -1159,7 +1159,7 @@ const thrOpenAt = (t, thrB = throatChew(t)) => clamp(sm(T_GULP - 0.15, T_GULP + 
   + 0.45 * slipSpeed(THR_SLIP, T_GULP + 0.02, t) - 0.6 * slipCatch(THR_SLIP, T_GULP + 0.02, t), 0, 1) * (1 - sm(T_GULP + THROAT_X + 1.2, T_GULP + THROAT_X + 1.8, t));
 const carOpenAt = (t, carB = sphChew(t)) => sm(T_SPHINCTER - 0.1, T_SPHINCTER + 0.2, t) * lerp(0.2 - 0.15 * gulBeat(t) * (1 - sm(T_SPHINCTER, T_SPHINCTER + 0.3, t)) - 0.12 * carB + 0.08 * (1 - carB) * chewEnv("car", t), 1, sm(T_FALL - 0.05, T_FALL + 0.2, t)) * (1 - sm(T_FALL + 0.3, T_FALL + 0.9, t)) + 0.3 * slipSpeed(CAR_SLIP, CHEW_MK[0], t) - 0.15 * slipCatch(CAR_SLIP, CHEW_MK[0], t);
 function gutAnim(t, real) { STO_NK.t = t;
-  const on = inGut(t), epilogue = on && t >= T_BLACK, seen = on || gutInView();
+  const on = inGut(t), epilogue = on && t >= T_EPI, seen = on || gutInView();
   gullet.visible = stomach.visible = gutStuff.visible = cardiaRing.visible = seen; throatRing.visible = true; mawLid.visible = on;
   bones.visible = seen && escapeAt === null && t >= (FIX18 ? T_BONES : T_BLACK); bubbles.visible = on && t > T_CLENCH && !SPW_NODOTS;   /* (r18d batch 8, mix: the fizz was fixed dots on the pool round her, banned) */ domes.visible = on && t > T_SPLASH;   // what is left of her stays down there
   // (fix18: the bones not beside her while she is still there: from T_BONES, the cut, 01_core T_HER_END)

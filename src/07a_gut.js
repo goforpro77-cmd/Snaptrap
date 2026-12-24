@@ -11,7 +11,7 @@ const STO_CX = STO_BIG ? 0.38 : 0.2, STO_CY = STO_BIG ? 0.3 : 0.12, STO_KH = STO
 const STO_WX = !STO_BIG ? 0 : (() => { const e = (r) => 1 / Math.hypot(away.x / r.x, away.z / r.z); return e(STO_R) - e(new V(1.55, 1.05, 1.3)); })();
 const STO_TOP = STO.clone().add(new V(0, STO_R.y - 0.08, 0));
 const POOL_Y0 = STO.y - 0.58;
-const poolYAt = (t) => t >= T_BLACK ? POOL_Y0 + 0.2 : POOL_Y0 + 0.05 * sm(T_CLENCH, T_RISE, t) + 1.05 * sm(T_RISE, tsto(T_STILL, 0.2), t);   // (low through the clench: it rises after, T_RISE)
+const poolYAt = (t) => t >= T_EPI ? POOL_Y0 + 0.2 : POOL_Y0 + 0.05 * sm(T_CLENCH, T_RISE, t) + 1.05 * sm(T_RISE, tsto(T_STILL, 0.2), t);   // (low through the clench: it rises after, T_RISE)
 /* the gullet: down from the throat as before, then the labyrinth: one full turn of a descending coil (a ridged duct that winds round under
    the clearing, past side chambers and folds), then on over the stomach's dome to the second mouth. Its points are in the pit's frame
    (toward her camp, across, height); the coil passes ~1.1 m over its own lower run. Everything along it is measured in metres
