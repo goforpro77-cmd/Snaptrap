@@ -32,8 +32,9 @@ const SPRAY_ON = (() => { try { return localStorage.getItem("snaptrap-sprayers")
 const SPW_HEAD = (() => { let v = "mix"; try { v = localStorage.getItem("snaptrap-spewhead") || "mix"; } catch (e) {} return ["mix", "everter", "sphincter", "split", "lamprey", "classic"].includes(v) ? v : "mix"; })();
 const SPW_AMBER = SPRAY_ON && SPW_HEAD !== "classic";   // (acid18c: under the spewer heads the stomach acid's light and pool are bile amber / olive, not the gut look's lime (lab18's audit); classic keeps v40.13's)
 const SPW_EVC = SPRAY_ON && (SPW_HEAD === "mix" || SPW_HEAD === "everter");   // (r18d batch 5: S1 is an everter: its close-up shot, 14_camera "The everter (close)")
-/* round 19 ("ev19"): a slot for an added stomach beat: EVB_X scene seconds inserted at T_EVB0, right before "The everter (close)". Empty for now */
-const EVB_ON = false;
+/* round 19 ("ev19", 12dx_evbeat.js): the thing in the pool. localStorage `snaptrap-evbeat` = "on" (default) | "off" (no added time, nothing built or
+   drawn). On (the default stomach only), EVB_X scene seconds are inserted at T_EVB0, right before "The everter (close)" */
+const EVB_ON = SPW_EVC && STO_BIG && STO_PACE && (() => { try { return localStorage.getItem("snaptrap-evbeat") !== "off"; } catch (e) { return true; } })();
 const EVB_X = EVB_ON ? 14 : 0, EVB_LEAD = 1.77;   // (EVB_LEAD: from the beat's end to T_CLENCH: "The everter (close)" and what follows it are untouched)
 const HZ_ON = false;   // the earlier victims in the walls (round 11, 07e) are PARKED (v40.2, the user: "the victims in the walls, entirely"). The code stays as an allotment for a better future proposal; see docs/proposals/wall_victims.md
 const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T_KNEEL = 7.2, T_POKE = 8.0, T_TWITCH = 8.15,
@@ -131,6 +132,8 @@ function stoN(c) { const N = PACE_NA, C = PACE_CA; if (c <= C[0]) return c; for 
      evK(T)  a beat's own time on those clocks: a window that straddles an insert is sm(evK(a), evK(b), evW(t))
      evI(T)  a time on those clocks back to the scene's (cues built from evK times) */
 const T_EVB1 = EVB_ON ? T_CLENCH - EVB_LEAD : 1e9, T_EVB0 = EVB_ON ? T_EVB1 - EVB_X : 1e9;
+/* (the beat's last third) the chamber turns on her: 0..1, for the walls' squeeze (07b) and the acid's swell (07a) */
+const evbTurn = (t) => { if (!EVB_ON || t <= T_EVB0 || t >= T_EVB1) return 0; const s = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, u = t - T_EVB0; return s((u - 9.9) / 1.3) * (1 - s((u - 12.1) / 1.7)); };
 const FILM_INSERTS = [
   { name: "peri-folds", at: T_FOLDS - PERI_FX, len: PERI_FX, on: PERI_FX > 0, clock: false },   // (clamp18: before "The folds (section)")
   { name: "evbeat", at: T_EVB0, len: EVB_X, on: EVB_ON, clock: true },                            // (ev19: the added stomach beat)
