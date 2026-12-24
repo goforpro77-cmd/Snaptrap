@@ -116,6 +116,33 @@ function tnRootAt(k, t, out = new V()) {
   const c = sm(T_CLENCH, tsto(T_CLENCH, 1.4), t), kx = 1 - STO_CX * c, ky = 1 - STO_CY * c, d = TN_DIR[k];
   return out.copy(STO).addScaledVector(d, 0.9 / Math.hypot(d.x / (STO_R.x * kx), d.y / (STO_R.y * ky), d.z / (STO_R.z * kx)));
 }
+/* sph18 tentstage (localStorage `snaptrap-tentstage` = on (default) | off: v40.36's tentacles): read here, used in 12c too.
+   Staging: before a strike she faces, the tentacle rises off its wall into the open chamber and hangs there, still and aimed (tnStagePt:
+   TN_STG_OFF m out along its wall's inward normal, at her head height and up), then lunges; she turns to it as it rears (stoFaceTent). */
+const TN_STAGE = (() => { try { return localStorage.getItem("snaptrap-tentstage") !== "off"; } catch (e) { return true; } })();
+const TN_FACES = { A: [TNB.grabR] };                                       // the takes she sees coming (tentacle: take times)
+const TN_STG_OFF = 0.7, TN_STG_ANG = 1.2, TN_HANG = 1.9;                                     // (how far off the wall it hangs; from how long before the take it rises to it)
+const tnFaced = (k, t0) => TN_STAGE && !!TN_FACES[k] && TN_FACES[k].includes(t0);
+function tnStagePt(k, t, hip, yaw, out = new V()) {   // (beside her, on its own side, a little ahead of her: she can turn her head to it, and from behind her the lens sees it against the lit wall)
+  const r = tnRootAt(k, t, _tsv), fx = Math.sin(yaw), fz = Math.cos(yaw), rx = r.x - hip.x, rz = r.z - hip.z, sg = fx * rz - fz * rx > 0 ? -1 : 1;   // (sg: which hand side its root is on)
+  const a = TN_STG_ANG * sg, c = Math.cos(a), sn = Math.sin(a);
+  return out.set(hip.x + (fx * c + fz * sn) * TN_STG_OFF, hip.y + 0.78, hip.z + (fz * c - fx * sn) * TN_STG_OFF);
+}
+const _tsv = new V(), _tfq = new THREE.Quaternion(), _tfv = new V(), _tfv2 = new V();
+/* she sees it: from as it rears until it has her, her head (and her shoulders a little) come round to it; wide-eyed, mouth open, and she
+   shrinks back from it as it goes still. Fear and effort only. A layer on what 10b has already posed: the take's own look-round takes over */
+function stoFaceTent(P, t) {
+  for (const k in TN_FACES) for (const t0 of TN_FACES[k]) {
+    const w = sst(sm(t0 - 1.15, t0 - 0.8, t)) * (1 - sst(sm(t0 + 0.02, t0 + 0.25, t))); if (w <= 0) continue;
+    const S = tnStagePt(k, t, P.hip, P.yaw, _tfv), head = tnBodyPt(P, 0, 0.7, 0, _tfv2), q = bodyQ(P, _tfq).multiply(_tnq2.setFromAxisAngle(_Y, P.twist || 0)).invert();
+    const l = S.sub(head).applyQuaternion(q), yaw = Math.atan2(l.x, l.z), pitch = -Math.atan2(l.y, Math.hypot(l.x, l.z));
+    const sY0 = P.spineY || 0, sY = lerp(sY0, clamp(0.35 * yaw, -0.6, 0.6), w);
+    P.spineY = sY; P.headY = lerp(P.headY, clamp(wrapA(yaw - sY), -1.25, 1.25), w); P.headX = lerp(P.headX, clamp(0.7 * pitch, -0.55, 0.35), w);
+    const shrink = sst(sm(t0 - 0.75, t0 - 0.45, t)) * w, jolt = kick(t0 - 0.62, 0.14, t);   // (as it goes still, aimed: she shrinks from it, a start)
+    P.spine += 0.1 * shrink + 0.06 * jolt; P.roll -= 0.04 * jolt * Math.sign(l.x || 1);
+    P.hip.addScaledVector(_tfv2.set(-l.x, 0, -l.z).normalize().applyQuaternion(q.invert()), 0.035 * shrink);
+    P.fear = Math.max(P.fear, w); P.mouth = Math.max(P.mouth, 0.55 * w + 0.3 * jolt); }
+}
 const stoPt = (a, s, y) => STO.clone().addScaledVector(away, a).addScaledVector(side, s).setY(y);
 const TN_HANDLE = STAB_PT.clone().addScaledVector(away, 0.36);              // the machete's grip, once it is in the wall
 const _tnq = new THREE.Quaternion(), _tnq2 = new THREE.Quaternion(), _tnE = new THREE.Euler();
@@ -180,6 +207,7 @@ function stomachFight(P, t, trunkOnly = false) {
   // ---- the first lashes: she flinches from them
   { const f1 = kick(B.emerge + 0.62, 0.12, t), f2 = kick(tsto(T_POUND, 0.32), 0.1, t);
     P.spine += 0.12 * f1 + 0.08 * f2; P.headX -= 0.2 * f1; P.headY += 0.45 * f1 - 0.5 * f2; P.roll += 0.08 * f1 - 0.06 * f2; P.squint = Math.max(P.squint, 0.7 * Math.max(f1, f2)); }
+  if (TN_STAGE) stoFaceTent(P, t);
   // ---- A has her right wrist: the arm is hauled back off the wall, her shoulders come round with it, she hauls against it
   const wB = sm(B.grabR + 0.03, B.grabR + 0.2, t) * (1 - sm(B.letGo, B.letGo + 0.26, t));
   if (wB > 0) {
