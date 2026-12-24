@@ -111,3 +111,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.57 | Spewers: warm glow on the wall behind the lit head (silhouette), everter close-up holds steady (no lens flips), thicker lit amber spit, face beat clear of streams; hat crown a slumped dome |
 | v40.58 | Gullet clamp tremble fixed (wall jitter p99 10.4 -> 5.1, back to baseline), 95% of her within 20 mm; tail pressed onto her legs; Run setup row "Gullet clamp" |
 | v40.59 | Opening feelers: no longer go into her hip (85 -> 29 mm, coil-dent depth); tube ends capped round instead of open rings |
+| v40.60 | Throat clamp uses the smoothed gullet-clamp target: throat wall shake p99 10.3 -> 7.2 mm/frame (21-25.4 s) |
