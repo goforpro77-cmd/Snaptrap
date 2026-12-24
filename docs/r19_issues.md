@@ -1,6 +1,6 @@
 # Round 19: independent review, 19 s to the end (qa19)
 
-**Update 2.** Base: v40.74 (`0329ef5`), detailed models, default settings. No src files changed.
+**Update 3.** Base: v40.74 (`0329ef5`), detailed models, default settings. No src files changed.
 
 **The short version.** Three things stop this stretch from landing:
 1. The everters are hardly ever close *and* out at the same time.
@@ -15,7 +15,7 @@ There is also one breach of the brief's content limits (issue 1).
 - **Angles:** the film lens, plus 3 orbit angles sampled every 0.5 s or so. The orbit views cut away whatever is in front of her. The high angle was often blocked by the roof.
 - **Judged from frames and frame strips**, not from watching live video. Sound was not reviewed.
 - **Numbers** come from probe scripts that read the live scene (stalk paths, tentacle rings, body capsules).
-- **Not done yet:** wall jitter and wall contact are being measured now.
+- **Not covered:** sound, and the PS1 models before 25 s or from other angles.
 
 Clips (film lens, 30 fps, real speed), in `docs/img/r19/qa/`: `clip_shove.mp4` (24.7-28.6), `clip_wave.mp4` (32.0-35.8), `clip_exit.mp4` (55.6-62.6), `clip_evert.mp4` (67.9-75.0), `clip_clench.mp4` (75.0-84.8).
 
@@ -151,6 +151,31 @@ Issue numbers stay fixed so they can be cited. The rank is given on each new iss
 
 ### PS1 models
 Checked from 25 s to the end, film lens only, every fourth step. Issues 1, 5, 6, 8 and 17 look the same there, so they do not depend on the model. Issue 4 looks the same too, as far as the film lens shows. The aftermath (92.9-95.9 s) showed no problem in that pass.
+
+## Added in update 3
+
+### 18. The stomach clench never squeezes her (rank: just after issue 4, ahead of 16)
+- **When:** 76.7-84.7 s, "The walls close in" to "The surface closes". Still: `14_clench_no_contact.jpg`
+- **What:** the walls do move, but they stop short of her. In "The walls close in" and "The ring hits (her face)" the film lens shows her in open space with the wall far behind.
+- **Numbers** (`stomach_check`, `clip_check`):
+  - Only 1% of the sample points on her trunk have the wall within 8 cm, during the squeezes and between them.
+  - The nearest wall is on average *further* from her trunk during a squeeze (128 mm) than between squeezes (77 mm). The crush may be out of step with her.
+  - At the half-second marks from 78 to 88 s, the wall is 28-60 mm from the nearest part of her body.
+  - The gap jumps more than 40 mm within 0.2 s on 115 frames, first at 77.1-77.5 s.
+- **Why it matters:** this is the climax of the stomach. It should feel like the gullet's squeeze, but bigger.
+- **Fix:** press the folds onto her back, shoulders and legs and hold them there, with her body giving way. Ease the wall in rather than letting the gap jump. Then stage one shot where the wall is seen landing on her.
+- **Owner:** sto19 (wall), lab18 (her reaction), cam19 (the contact shot)
+
+### Gate checks on the base build
+- **Clipping, 46-88 s, detailed:** none. No step has her more than 1 mm through a wall, and from 46 to 70 s no tentacle goes through her or the wall.
+- **Gullet jitter, 28-36 s** (limits: wall p99 5.2, spine p99 5.5):
+
+| Models | Wall | Spine | Result |
+|---|---|---|---|
+| Detailed (run twice, same result) | 5.13 | 2.47 | pass, with almost no room |
+| PS1 | 5.24 | 2.53 | wall just over |
+
+- **For clamp18:** the wall is rougher after the gate's window. From 34 to 42.9 s it reaches 5.72 (5.59 with cuts left out). The wall is close to her on most rows (median gap all round 17-22 mm), but the worst tenth of points are 107-139 mm away or more, which fits the dark gaps in issue 12.
 
 ## What works: keep it
 - "Dragged down (one take)", 19-21.2 s: clear, fast and frightening.
