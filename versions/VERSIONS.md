@@ -119,3 +119,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.65 | Opening: debris grains no longer show through the lip as still white dots (14.7-14.9) |
 | v40.66 | Tentacle staging beat 3: A hangs toward the lens and holds before taking her left wrist (76.8); she faces it; spewer stalks kept off her face while she faces a tentacle |
 | v40.67 | Cut sweep of all 81 shot starts: one pop fixed (51.1, her arms jumped 14 cm on the second frame); no others |
+| v40.68 | Spewer sweep: heads in frame in "The second spewer (wide)", the jumps in "It hangs over her" eased into one swing, stalks kept off her face in "Spat back"; everter gush round on detailed models |
