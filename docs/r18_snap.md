@@ -194,3 +194,20 @@ All behind fix18.
 - Full sweep: 89 → 88 steps over 10 cm, none new.
 - seek_test: OK on both models.
 - Stills: unchanged up to 70 s.
+
+## Round 6 (on v40.70): the tail out of the stomach at 50.9–55.15, and the claw at 62.05
+
+All behind fix18.
+
+**Tail, 303–378 mm out (50.9–55.15).** Round 3 carried the gullet tube's axis on past the cardia, so a hand reaching past the end didn't jump. That endless sideways tube reaches out past the stomach's roof, and herContain held her tail in it.
+- Now only her tail (`GD_NOXT`, set around the two tail swings) sees a round cap at the tube's end.
+- A finite tube for all of her, either the cap or a 0.15/0.3 m extension, made her feet jump 35–75 cm at 48.9–49.5, so her arms and legs keep the carried-on tube.
+
+**Claw, 27 mm out (62.05).** Her joints move only about 13 mm a frame there: the wall closes on the claws, which reach past the hand capsules.
+- The detailed stomach's clamp pads her hands by 0.03 (`BP.sp`, next to the tail's fur pad from round 5).
+
+**Checks, against v40.70:**
+- clip_check 46–92: 0 bad steps (6 before).
+- Full sweep 18–92: 88 → 88.
+- seek_test: OK on both models.
+- Stills: 0% at 22, 46, 60 and 85. 3% at 50.9–55.15 (the tail). 16% at 62.05, 4% at 70 and 47% at 78 (the wall round her hands).
