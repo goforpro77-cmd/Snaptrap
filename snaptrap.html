@@ -10110,7 +10110,7 @@ const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], 
   BP.cc = new Float32Array(BP.clusters.length * 4); BP.m = new Float32Array(BP.n * 4); BP.ci0 = BP.clusters.map((C) => C.i0); BP.ci1 = BP.clusters.map((C) => C.i1); BP.nc = BP.clusters.length;
   /* the gullet's wrap (bodyRayExitList) lies a few mm off the proxy: the parts whose mesh is not wholly inside its capsule (the ear tips, the boots,
      the tail's fur, the chest strap's tabs) get that much more there */
-  const WALL_PAD = { earL: LOOK.ps1 ? 0.046 : 0.034, earR: LOOK.ps1 ? 0.046 : 0.034, chestL: 0.02, chestR: 0.02, thighL: 0.016, thighR: 0.016, footL: LOOK.ps1 ? 0.022 : 0.016, footR: LOOK.ps1 ? 0.022 : 0.016 }; BP.wp = new Float32Array(BP.n); BP.part.forEach((nm, i) => { BP.wp[i] = WALL_PAD[nm] || (nm.startsWith("tail") ? 0.04 : 0); }); BP.tl = new Uint8Array(BP.n); BP.part.forEach((nm, i) => { BP.tl[i] = nm.startsWith("tail") ? 1 : 0; });
+  const WALL_PAD = { earL: LOOK.ps1 ? 0.046 : 0.034, earR: LOOK.ps1 ? 0.046 : 0.034, chestL: 0.02, chestR: 0.02, thighL: 0.016, thighR: 0.016, footL: LOOK.ps1 ? 0.022 : 0.016, footR: LOOK.ps1 ? 0.022 : 0.016 }; BP.wp = new Float32Array(BP.n); BP.part.forEach((nm, i) => { BP.wp[i] = WALL_PAD[nm] || (nm.startsWith("tail") ? 0.04 : 0); }); BP.sp = new Float32Array(BP.n); BP.part.forEach((nm, i) => { BP.sp[i] = nm.startsWith("tail") ? BP.wp[i] : /^hand[LR]$/.test(nm) ? 0.03 : 0; });   // (fix18: the detailed stomach's pads: the tail's fur, the claws past the hand caps, 62.05)
 }
 let _gsqReady = false, GSQ_RAW = false;   // (12a6 sets _gsqReady once its gullet squash exists; GSQ_RAW: build her proxy unsquashed (11a's braids, then rebuilt))
 const hyp3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
@@ -10211,7 +10211,7 @@ function bodyRayExit(ox, oy, oz, dx, dy, dz, margin, maxEntry = 1e9, from = 0, p
     if (along + R0 <= best || along - R0 > maxEntry) continue;               // all of it nearer than what we have, or all of it beyond
     if (cx * cx + cy * cy + cz * cz - along * along > R0 * R0) continue;     // the ray passes wide of the group
     for (let i = BP.ci0[k]; i < BP.ci1[k]; i++) {
-      const pw = pad * WP[i] + (pad ? 0 : tpad * BP.tl[i] * WP[i]), mx = M[i * 4] - ox, my = M[i * 4 + 1] - oy, mz = M[i * 4 + 2] - oz, al = mx * dx + my * dy + mz * dz, R1 = M[i * 4 + 3] + margin + pw;
+      const pw = pad * WP[i] + (pad ? 0 : tpad * BP.sp[i]), mx = M[i * 4] - ox, my = M[i * 4 + 1] - oy, mz = M[i * 4 + 2] - oz, al = mx * dx + my * dy + mz * dz, R1 = M[i * 4 + 3] + margin + pw;
       if (al + R1 <= best || mx * mx + my * my + mz * mz - al * al > R1 * R1) continue;
       const e = capRayExit(i, ox, oy, oz, dx, dy, dz, BP.r[i] + margin + pw); if (e > best && _bpE.v < maxEntry) best = e;
     }
@@ -10307,6 +10307,7 @@ function softSpread(m, rows, rs, cols, cs, r0, r1, rowH, colW, plat) {
    about its own joint (a pure function of the current pose, so seek-safe). pitAnim calls it first thing in the creature pass. */
 const GD_RUN = 45;   // (r12: gutDepth's gullet search window round her station, in centre-line points)
 const GD = { n: new V(), kt: null, kc: -1 }, THROAT_FLOOR = -3.36, THR_OPEN = 0.2, FLOOR_DROP = 1.0, GUL_IN = GUL_R * (1 - 0.105), CARDIA_R = 0.44;
+let GD_NOXT = false;   // (fix18: set while her tail is swung in: it ignores the tube carried on past the cardia, gutDepth)
 function gutDepth(x, y, z, tt) {
   let best = -1e9, nx = 0, ny = 0, nz = 0;
   /* the throat is shut under the funnel until the gulp: a floor. It opens over THR_OPEN s (it used to vanish in one frame at T_GULP - 0.1,
@@ -10338,10 +10339,11 @@ function gutDepth(x, y, z, tt) {
       const a = Cs[k], b = Cs[k2], ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z, h = ((x - a.x) * ex + (y - a.y) * ey + (z - a.z) * ez) / (ex * ex + ey * ey + ez * ez);
       if (h > 0) { const hh = Math.min(1, h); px = a.x + ex * hh; py = a.y + ey * hh; pz = a.z + ez * hh; inside = h < 1 || (k2 > 0 && k2 < n - 1); break; } }
     /* fix18 (lab18), in the stomach: past the tube's open end at the cardia a point was simply not in the tube any more, so its depth jumped
-       (a hand reaching up past the end, 56.23: -0.14 -> -0.74 m in 2 cm, and the arm swung in after it). There the last segment is carried on
-       (its axis extended), which agrees with the tube at the end and fades into the stomach below */
+       (a hand reaching up past the end, 56.23: -0.14 -> -0.74 m in 2 cm, and the arm swung in after it). There its axis is carried on.
+       Her tail alone (GD_NOXT) sees a round cap there instead: the carried-on tube held it 30-38 cm out above the stomach's roof, 50.9-55.15
+       (a finite tube for all of her swung her feet, 48.9-49.5) */
     if (!inside && FIX18 && tt > T_SPHINCTER - 0.6 && k === n - 1) { const a = Cs[n - 2], b = Cs[n - 1], ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z, h = ((x - b.x) * ex + (y - b.y) * ey + (z - b.z) * ez) / (ex * ex + ey * ey + ez * ez);
-      if (h >= 0) { px = b.x + ex * h; py = b.y + ey * h; pz = b.z + ez * h; inside = true; } }
+      if (h >= 0) { if (GD_NOXT) { px = b.x; py = b.y; pz = b.z; } else { px = b.x + ex * h; py = b.y + ey * h; pz = b.z + ez * h; } inside = true; } }
     if (inside) { const dx = px - x, dy = py - y, dz = pz - z, l = Math.hypot(dx, dy, dz) || 1e-6, d = gIn - l; if (d > best) { best = d; nx = dx / l; ny = dy / l; nz = dz / l; } }
   }
   if (fo < 1 && tt < T_GULP && y - floorY < best) { best = y - floorY; nx = 0; ny = 1; nz = 0; }   // (the sinking floor caps the union)
@@ -10444,7 +10446,7 @@ function herContain(tt) {
     ROOTDBG.hc = char.position.clone().sub(c0).toArray();
     const k = sm(T_HANG - 0.2, T_HANG + 0.1, tt);                        // (the swings come in over 0.3 s, not all at once at T_HANG: the right shoulder was swung 33 deg in one frame)
     for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { swingIn(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * k, -0.05); swingIn(L.kn, ci("shin" + s, "foot" + s), tt, 1.2 * k, -0.05); swingIn(L.ft, ci("foot" + s), tt, 0.8 * k, -0.05); }
-    R.tail.forEach((b, i) => swingIn(b, ci(...R.tail.slice(i).map((_, j) => "tail" + (i + j))), tt, 0.8 * k, -0.05));
+    GD_NOXT = FIX18; R.tail.forEach((b, i) => swingIn(b, ci(...R.tail.slice(i).map((_, j) => "tail" + (i + j))), tt, 0.8 * k, -0.05)); GD_NOXT = false;
     for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { swingIn(A.sh, ci("upperArm" + s, "foreArm" + s), tt, 1.0 * k, -0.05); swingIn(A.el, ci("hand" + s, "thumb" + s), tt, 1.0 * k, -0.05); }
     updateBodyProxy(); return;
   }
@@ -10495,7 +10497,7 @@ function herContain(tt) {
         footReachIn(L, tt, BP.r[ci("foot" + s)[0]] + 0.012);
         if (q0) { L.hp.quaternion.copy(qs.slerp(L.hp.quaternion, fr)); L.kn.rotation.x = lerp(ks, L.kn.rotation.x, fr); L.hp.updateMatrixWorld(true); } }
       sw(L.ft, ci("foot" + s), tt, 0.8 * lw); } }
-  R.tail.forEach((b, i) => sw(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8));
+  GD_NOXT = FIX18; R.tail.forEach((b, i) => sw(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8)); GD_NOXT = false;
   R.ears.forEach((e) => sw(e, ci(e.userData.s < 0 ? "earL" : "earR"), tt, 0.8));
   R.hair.forEach((h, i) => sw(h, ci("hair" + i), tt, 0.8));
   if (rawP) GSQ_RAW = rawP0;
