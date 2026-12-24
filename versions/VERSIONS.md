@@ -129,3 +129,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.75 | Foot step at 56.24 smaller (110 -> 81 mm); her pose for the everter beat added (unused until the beat lands) |
 | v40.76 | Camera: no mid-shot side flips or snaps in the stomach spewer shots (73.6, 72.2, 80.2); the porthole shot is now a section with the spewer big over her; the surface-closes whip is a slow drift; face lenses eased |
 | v40.77 | Film 1.5 s longer: "The folds (section)" holds on to show one full peristalsis crush and release; gullet cut flesh shaded wet and 3D instead of flat pink (toggles peri-folds, gul-look) |
+| v40.78 | Stomach wall: no more flaps popping up to 45 cm at the frame edges (77-85), strain tremor removed, wall lets go of her slowly like muscle, fins at the sight-line fixed; wall jitter p99 3.78 -> 2.65 (toggle sto19) |
