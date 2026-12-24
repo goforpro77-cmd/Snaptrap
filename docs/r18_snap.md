@@ -87,3 +87,55 @@ acid18 reported a pose snap of about 15 cm in one frame at 72.65 s, in the clenc
 | 64.03 | right hand | 247 mm | 5 | It uncoils over her | 209 mm |
 
 *"same" means within the sweep's frame alignment. With equal warm-up, 56–60 s and 78.2 s match v40.44 exactly.*
+
+## Round 3 (on v40.48): her arms in the stomach ("Pounding", "It lets her go"), and 46.39 / 48.92
+
+All behind fix18.
+
+**Cause 1: the containment swing (herContain, 11b).** In the stomach, a hand outside the wall was brought back in by swinging the shoulder, then the elbow, about the deepest point outside.
+- As her hand punched round outside the clenched wall, that deepest point and the shortest way to fold changed.
+- At 58.85 the elbow went −0.81 → −1.87 → −0.30 rad in two frames: the arm flipped between folded and straight on alternate frames.
+- **Fix:** a hand outside is reached back in (`handReachIn`). Its point is moved in along the wall's normal, and the arm is solved to it by the two-bone IK about the posed elbow's own hinge, so a hand just at the wall keeps the posed arm.
+- This runs in the stomach, eased in over T_SPHINCTER − 0.6 .. − 0.25 (switching in one frame stepped the elbow 0.3 m). The upper arm and forearm stay inside because the hand is the furthest point (clip_check: 0 steps through).
+
+**Cause 2: gutDepth's gullet tube ended open at the cardia.** A point just past the end was simply not in the tube any more.
+- A hand reaching up there at 56.23 read −0.14 → −0.74 m within 2 cm.
+- **Fix:** from T_SPHINCTER − 0.6 the last segment carries on past the end (its axis extended). This agrees with the tube at the end and fades into the stomach. It also cleared the foot sweep at 48.92.
+
+**Cause 3: the round-2 arm blend (11_apply_pose).** It passed the elbow's *direction* as armIK's hint, but armIK's hint is the elbow's *hinge axis*. So a partly weighted arm was turned about its own line and was not the keyed arm at w = 0.
+- **Fix:** it now puts the elbow on its circle nearest the direction turned from the keyed upper arm to the IK's by w. A target folded up to the shoulder is taken late, because its direction from there swings with every cm.
+- At w = 0 it is the keyed arm, and at w = 1 the IK.
+
+**Results, 18–92 s** (joint_snap, 60 fps, same warm-up, claw/tail/prop/eyelid markers skipped):
+
+| | v40.48 | fix18 |
+|---|---|---|
+| steps > 10 cm outside cuts | 155 | 101 |
+| new events > 15 cm | | none |
+
+| event | v40.48 peak | fix18 |
+|---|---|---|
+| 58.85 right hand, Pounding | 735 mm | 114 mm (left elbow, a normal step) |
+| 58.37 right hand, Pounding | 441 mm | 102 mm |
+| 58.14 right hand, Pounding | 252 mm | < 100 mm |
+| 56.82 left hand, It lets her go | 567 mm | 132 mm at 56.94 (smooth, a fast swing with the body: pelvis 50 mm a frame) |
+| 56.24 right hand, It lets her go | 372 mm | < 100 mm |
+| 56.44 left hand, It lets her go | 346 mm | < 100 mm |
+| 46.39 left hand, the second mouth | 495 mm | < 100 mm |
+| 48.92 left foot, the bulbs | 524 mm | < 100 mm |
+| 60.71 / 64.03 right hand | 163 / 209 mm | < 100 mm |
+| 74.15 elbow | 203 mm | 138 mm |
+| 19.85 / 20.89, Dragged down | 652 / 565 mm | same (next) |
+| 78.21, 83.76 | | same |
+
+**Other gates:**
+- clip_check 44–49.5, 55.5–60.5 and 71–75: 0 steps through anywhere except the known tail −6.7 mm at 73.35.
+- seek_test: OK on both models.
+- Stills: 0.000% up to 40 s. In the stomach, the arms differ where they were swung.
+
+**One staging change to look at:** `img/r18/snap/still_46.45_v40.48_vs_fix18.png`.
+- In v40.48 her arms are flung out wide through the second mouth from 46.39 to about 46.6 s.
+- That is where the old swing landed after flipping (the 495 mm snap at 46.39).
+- With fix18 they stay in at the ring.
+
+**Clip:** `img/r18/snap/snap_58.6-59.1_third_speed.mp4` (v40.48 | fix18).

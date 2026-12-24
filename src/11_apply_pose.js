@@ -44,11 +44,17 @@ const D2R = Math.PI / 180, IKT_WIN = [[-150 * D2R, -180 * D2R], [-270 * D2R, -18
 /* fix18 (lab18, 74.15-74.27): as her arm lets go (w 0.7 -> 0) the IK arm pointed up, the keyed arm down (a0.a1 down to -0.99): the swing
    between them neared 180 deg, its twist could not be read, and the rotation blend jumped (a 0.96 m hand flip at 74.23). Easing onto
    another blend near there jumped too (a0.a1 moves 0.2 per frame here). So in the gut up to the rise (T_RISE), under fix18, a part-weighted
-   arm IK is blended in POSITION: the hand lerped from the keyed hand to the target by w and solved by the IK, the elbow's side lerped from the keyed
-   elbow's to the hint by w. Continuous whichever way the arms point; at w 0 it is the keyed arm, at w 1 the IK, as before. */
+   arm IK is solved to a blended target with a blended elbow: the hand's target lerped from the keyed hand to the IK's by w, and the elbow put
+   on its circle nearest the direction turned from the keyed upper arm to the IK's by w (at an even rate). At w 0 it is the keyed arm, at w 1
+   the IK, as before, and it is continuous whichever way the arms point. (A hand folded up to the shoulder swings its direction from there
+   with every cm: the elbow nearest a set direction doesn't follow it, where an elbow from a set hinge swung 0.3 m a frame, 74.15.) */
 const slerpDir = (a, b, k) => { const c = clamp(a.dot(b), -1, 1), th = Math.acos(c);   // (unit a toward unit b by k at an even turn: a lerp through two sides far apart shrinks and spins)
   if (th < 1e-3) return a.lerp(b, k).normalize(); const si = Math.sin(th); return a.multiplyScalar(Math.sin((1 - k) * th) / si).addScaledVector(b, Math.sin(k * th) / si).normalize(); };
-const _pbH = new V(), _pbE = new V(), _pbS = new V(), _pbT = new V();
+const _pbH = new V(), _pbS = new V(), _pbU0 = new V(), _pbF0 = new V(), _pbX0 = new V(), _pbU1 = new V(), _pbF1 = new V(), _pbX1 = new V(), _pbT = new V(), _pbZ = new V(), _pbA = new V(), _pbB = new V();
+const _pbQ = new THREE.Quaternion(), _pbQ2 = new THREE.Quaternion(), _pbM = new THREE.Matrix4();
+/* an arm as three world directions: the upper arm (shoulder to elbow), the forearm (elbow to hand) and the elbow's hinge axis */
+function armDirs(A, U, F, X) { A.sh.updateMatrixWorld(true); A.sh.getWorldPosition(_pbA); A.el.getWorldPosition(_pbB); U.copy(_pbB).sub(_pbA).normalize();
+  A.hand.getWorldPosition(_pbA); F.copy(_pbA).sub(_pbB).normalize(); A.el.getWorldQuaternion(_pbQ); X.set(1, 0, 0).applyQuaternion(_pbQ); }
 const IKT_EDGE = FIX18 ? 2.4 : 0.7, _ikSt = new THREE.Quaternion(), _ikSw = new THREE.Quaternion(), _ikU = new THREE.Quaternion(), _ikB0 = new V(), _ikB1 = new V();
 function ikBlend(q, q0, w, left, t, tw) {
   let b = 0;
@@ -127,13 +133,16 @@ function applyPoseCore(P, t, noFace) {   // (noFace: 12b's body track poses her 
     for (const [A, ik] of [[R.armL, P.ikL], [R.armR, P.ikR]]) {
       if (!ik || Math.max(ik.w, ik.tw || 0) <= 0) continue;
       const q0 = A.sh.quaternion.clone(), e0 = A.el.rotation.x, pb = FIX18 && t >= T_FALL && ik.w < 1;
-      if (pb) { A.hand.getWorldPosition(_pbH); A.el.getWorldPosition(_pbE); A.sh.getWorldPosition(_pbS); }   // (the keyed arm's hand and elbow, before the IK)
+      if (pb) { armDirs(A, _pbU0, _pbF0, _pbX0); A.hand.getWorldPosition(_pbH); A.sh.getWorldPosition(_pbS); }   // (the keyed arm, before the IK)
       armIK(A, ik.p, ik.hint);
+      if (pb) armDirs(A, _pbU1, _pbF1, _pbX1);
       const s = pb ? 1 - sm(T_RISE - 0.4, T_RISE, t) : 0;   // (the clench only: after the rise (78.2) the hint itself swings 25 deg a frame, and the rotation blend spreads that better)
       if (ik.w < 1) ikBlend(A.sh.quaternion, q0, ik.w, A === R.armL, t, ik.tw); A.el.rotation.x = lerp(e0, A.el.rotation.x, ik.w);
-      if (s > 0) { const qr = A.sh.quaternion.clone(), er = A.el.rotation.x, dh = _pbT.copy(_pbH).sub(_pbS).normalize(), hk = _pbE.sub(_pbS);
-        hk.addScaledVector(dh, -hk.dot(dh)); const hb = sst(hk.length() / 0.04); slerpDir(hk.normalize(), _pbT.copy(ik.hint).normalize(), Math.max(ik.w, 1 - hb));   // (a straight keyed arm has no elbow side: the hint takes over as it straightens)
-        armIK(A, _pbH.lerp(ik.p, ik.w), hk); A.sh.quaternion.copy(qr.slerp(A.sh.quaternion, s)); A.el.rotation.x = lerp(er, A.el.rotation.x, s); }
+      if (s > 0) { const qr = A.sh.quaternion.clone(), er = A.el.rotation.x, tg = _pbH.lerp(ik.p, ik.w), d = _pbT.copy(tg).sub(_pbS).normalize();
+        const cn = sm(0.17, 0.27, ik.p.distanceTo(_pbS)), k = ik.w * cn + (1 - cn) * ik.w ** 4;   // (an IK target folded up to the shoulder has no clear elbow: taken late)
+        const ud = slerpDir(_pbU0, _pbU1, k).addScaledVector(d, -_pbU0.dot(d)), lu = ud.length();
+        const hk = lu > 1e-3 ? _pbZ.crossVectors(d, ud.multiplyScalar(1 / lu)) : slerpDir(_pbX0, _pbX1, ik.w);
+        armIK(A, tg, hk); A.sh.quaternion.copy(qr.slerp(A.sh.quaternion, s)); A.el.rotation.x = lerp(er, A.el.rotation.x, s); }
     }
   }
   sqzApply(P);                                                            // the sphincters' squash: scale only, after every rotation and the IK
