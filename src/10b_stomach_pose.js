@@ -455,5 +455,45 @@ function stoWaveLimbs(P, t) {
   P.stoW = { brace, press: qNow * (1 - crush) * live, crush: crush * live, retro: retro * live, gasp, clamp: cl * live };
 }
 /* hook: pose(t) is the keyed performance and its layers (10a); the fight goes on top (13_vines.js hooks applyPose the same way) */
+/* ---- round 19 (lab18): her pinned pose, for ev19's everter beat (12dx). Pure in t: call it from a pose post-pass, with what pins her:
+     herPinned(P, t, pin), pin = { w: 0..1 (how far she is pinned: ease it in and out; at 0 P is untouched),
+                                   wall: V (the point of the stomach wall her back is pinned to),
+                                   face: V (the everter's head: she turns her face to it),
+                                   wr: 0..1 (her wrists forced back to the wall beside her head; 0 = her hands free to push at it),
+                                   flinch: 0..1 (a recoil now: a feint, a lunge at her face), seed: (her struggle's noise; any number) }
+   Her back comes to the wall (her hips 0.2 m in from it, her front to the chamber), her arms are forced back and out (or push at the
+   everter), her legs brace and kick at the wall, and she strains against it in slow surges (never a tremble). Her face turns to the
+   everter and draws back from it on a flinch: fear and effort only. The wall bulges round her by itself (12a's clamp) */
+const PIN_IN = 0.2, _pnN = new V(), _pnF = new V(), _pnU = new V(), _pnR = new V(), _pnA = new V(), _pnQ = new THREE.Quaternion();
+function herPinned(P, t, pin) {
+  const w = clamp(pin.w || 0, 0, 1); if (!(w > 0)) return P;
+  const sd = pin.seed || 0, N = (f, k) => afbm(t * f, sd + k), str = Math.pow(clamp(0.5 + 0.9 * N(0.9, 1), 0, 1), 1.3), fl = clamp(pin.flinch || 0, 0, 1), wr = clamp(pin.wr || 0, 0, 1);
+  const n = _pnN.copy(STO).sub(pin.wall); if (n.lengthSq() < 1e-8) return P; n.normalize();          // into the chamber, from the wall
+  const fh = _pnF.set(n.x, 0, n.z); if (fh.lengthSq() < 1e-6) fh.set(away.x, 0, away.z); fh.normalize();
+  // her hips at the wall, her front to the chamber, leaning with the wall (back flat to it), straining off it in surges
+  const hip = _pnA.copy(pin.wall).addScaledVector(n, PIN_IN + 0.04 * str - 0.03 * fl); hip.y -= 0.12;
+  P.hip.lerp(hip, w);
+  P.yaw = P.yaw + w * wrapA(Math.atan2(fh.x, fh.z) - P.yaw);
+  P.pitch = lerp(P.pitch, clamp(-0.6 * n.y, -0.5, 0.5) + 0.12 * str - 0.08 * fl, w); P.roll = lerp(P.roll, 0.1 * N(0.6, 2), w); P.twist = lerp(P.twist || 0, 0.18 * N(0.7, 3), w);
+  P.spine = lerp(P.spine, -0.12 + 0.18 * str + 0.12 * fl, w); P.spineY = lerp(P.spineY || 0, 0.25 * N(0.8, 4), w); P.spineZ = lerp(P.spineZ || 0, 0.12 * N(0.75, 5), w);
+  // her face to the everter; on a flinch it draws back and away
+  const head = tnBodyPt(P, 0, 0.7, 0, _pnU), q = bodyQ(P, _pnQ).multiply(_tnq2.setFromAxisAngle(_Y, P.twist || 0)).invert(), l = _pnR.copy(pin.face).sub(head).applyQuaternion(q);
+  const hy = Math.atan2(l.x, l.z), hp = -Math.atan2(l.y, Math.hypot(l.x, l.z)), sY = P.spineY || 0;
+  P.headY = lerp(P.headY, clamp(wrapA(hy - sY) - 0.45 * fl * Math.sign(hy || 1), -1.3, 1.3), w); P.headX = lerp(P.headX, clamp(0.7 * hp - 0.25 * fl, -0.6, 0.4), w);
+  P.fear = Math.max(P.fear || 0, w); P.mouth = Math.max(P.mouth || 0, w * (0.45 + 0.35 * str + 0.3 * fl)); P.squint = Math.max(P.squint || 0, w * (0.35 * str + 0.6 * fl)); P.ear = lerp(P.ear, -1, w);
+  // her arms: forced back and out to the wall beside her head (wr), or pushing at the everter (1 - wr)
+  const up = _pnU.set(0, 1, 0), ch = tnBodyPt(P, 0, 0.5, 0);
+  for (const s of [-1, 1]) { const key = s > 0 ? "ikR" : "ikL", sh = tnShoulder(P, s), tug = 0.06 * N(1.1, 6 + s) * (1 - 0.5 * wr);
+    const out = _pnR.copy(sh).sub(ch).setY(0); out.addScaledVector(n, -out.dot(n)); if (out.lengthSq() < 1e-8) out.crossVectors(up, n).multiplyScalar(s); out.normalize();   // (out from her chest, along the wall)
+    const pinT = sh.clone().addScaledVector(up, 0.3).addScaledVector(out, 0.32).addScaledVector(n, -0.12 + tug);
+    const push = sh.clone().lerp(pin.face, 0.55).addScaledVector(n, 0.04 * str); const tg = pinT.lerp(push, 1 - wr);
+    const old = P[key], ow = old ? old.w : 0, op = old ? old.p : tg;
+    P[key] = { p: op.clone().lerp(tg, w), w: lerp(ow, 1, w), hint: new V(0, -0.9, 0).addScaledVector(n, -0.4) }; }
+  // her legs: braced, knees up, kicking at the wall in turn
+  const kL = 0.5 + 0.5 * N(1.3, 8), kR = 0.5 + 0.5 * N(1.3, 9);
+  for (const f of ["ikFootL", "ikFootR"]) if (P[f]) P[f] = Object.assign({}, P[f], { w: P[f].w * (1 - w) });   // (her feet her own: no foot IK under her)
+  P.lHip = lerp(P.lHip, -0.55 - 0.5 * kL, w); P.rHip = lerp(P.rHip, -0.55 - 0.5 * kR, w); P.lKnee = lerp(P.lKnee, 0.6 + 0.9 * kL, w); P.rKnee = lerp(P.rKnee, 0.6 + 0.9 * kR, w);
+  return P;
+}
 try { const _pose0 = pose; pose = function (t) { return stomachFight(_pose0(t), t); }; }
 catch (e) { console.warn("stomachFight not hooked", e); }
