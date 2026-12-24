@@ -9248,6 +9248,7 @@ const stoCrushEnv = (tt) => stoClenchAt(tt) * (1 - sm(tsto(T_STILL, -0.3), tsto(
 /* the crushing hold she is in (0 .. 1 in each hold of a wave, at her middle's latitude): she is folded into a tight curl in it (stoCurl) */
 const stoHoldAt = (tt) => stoPulse(tt, 0.5) * stoCrushEnv(tt);
 /* round 16 (b16s): the bold stomach, localStorage `snaptrap-bold-sto` = bold (default) | classic (v38.2). Read here, in 12c and in 12d2. */
+const LAB19 = (() => { try { return localStorage.getItem("snaptrap-lab19") !== "off"; } catch (e) { return true; } })();   // (round 19, lab18: her reactions in the stomach; "off" = v40.74 as was)
 const BOLD_STO = (() => { try { return localStorage.getItem("snaptrap-bold-sto") !== "classic"; } catch (e) { return true; } })();
 const TNB = {
   emerge: tsto(T_SPLASH, 0.1),
@@ -9520,7 +9521,9 @@ function stomachFight(P, t, trunkOnly = false) {
       const eff = 0.5 + 0.5 * Math.sin(tS(t) * 9), hintA = (s) => new V(0, -0.35, 0).addScaledVector(away, -0.3).addScaledVector(side, 0.9 * s);   // elbows out and back (after the roll her right is +side)
       const pL = tnBodyPt(P, -0.12 - 0.03 * eff, 0.13, 0.2 + 0.04 * eff), pR = tnBodyPt(P, 0.11 + 0.03 * eff, 0.12, 0.2 + 0.04 * eff);   // fingers hooked under its lower edge
       const hvH = clamp(0.95 * hv.a * (1 - under) + 0.7 * uh.a * under * (1 - limp), 0, 1);              // (round 11: each heave hauls both arms in against their coils; flung out as she gathers)
-      const preR = sm(B.sit0, B.sit1, t), hR = Math.max(tnHaul(t, 81) * sm(B.wrR + 0.3, B.wrR + 0.5, t) * (1 - under), sm(B.wrRfree - 0.6, B.wrRfree - 0.05, t) * (1 - under), hvH * gR), hL = Math.max(tnHaul(t, 83) * sm(B.wrL + 0.3, B.wrL + 0.5, t) * (1 - under), hvH * gL);   // (hR: she hauls it all the way in, and it comes free)
+      const preR = sm(B.sit0, B.sit1, t); let hR = Math.max(tnHaul(t, 81) * sm(B.wrR + 0.3, B.wrR + 0.5, t) * (1 - under), sm(B.wrRfree - 0.6, B.wrRfree - 0.05, t) * (1 - under), hvH * gR), hL = Math.max(tnHaul(t, 83) * sm(B.wrL + 0.3, B.wrL + 0.5, t) * (1 - under), hvH * gL);   // (hR: she hauls it all the way in, and it comes free)
+      const uH = LAB19 ? under * (1 - limp) * (1 - 0.5 * sm(B.under1, T_STILL, t)) : 0;   // (lab19: drawn under, she still hauls on both held arms in weakening surges between the heaves: not hung out straight)
+      if (uH > 0) { hR = Math.max(hR, 0.75 * uH * tnHaul(t, 85) * gR); hL = Math.max(hL, 0.75 * uH * tnHaul(t, 87) * gL); }
       const drop = 0.5 * under;
       P.ikR = { p: pR.lerp(tnPull(P, 1, "B", t, hR, drop), gR), w: armW * Math.max(preR * (1 - gR), gR) * (1 - 0.45 * limp), hint: hintA(1) };
       P.ikL = { p: pL.lerp(tnPull(P, -1, "A", t, hL, drop), gL), w: armW * Math.max(preR * (1 - gL), gL) * (1 - 0.45 * limp), hint: hintA(-1) };
