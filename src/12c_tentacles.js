@@ -438,7 +438,7 @@ function tnDrive(T, t) { const tq = t - EXIT_X;   // (sph18b: its sway on the st
   if (T.key === "W" && t < T_CLENCH) D.home.set(T.anchor.x + T.nIn.x * 0.2 + 0.08 * afbm(tq * 0.3, 371), Math.min(poolYAt(t) + 0.3 * sm(0.05, 0.27, D.grow), T.anchor.y + nat), T.anchor.z + T.nIn.z * 0.2 + 0.08 * afbm(tq * 0.25, 372));   // a periscope by her hip
   if (T.key[0] === "L") D.home.y = Math.min(D.home.y, poolYAt(t) + 0.05 + 0.03 * afbm(tq * 0.5, 360 + T.i));   // the low ones slither along the surface
   tnClearView(D.home, 0.05); bodyPushOut(D.home, 0.5); D.tip.copy(D.home);   // (idle, it keeps its distance: it used to hover a hand's breadth off her)
-  for (const [t0, dur] of A.lashes) { if (TN_STAGE && T.key === "A" && TN_FACES.A && t0 < TN_FACES.A[0] && t0 > TN_FACES.A[0] - TN_HANG) continue;   // (staged: it rises into the open instead)
+  for (const [t0, dur] of A.lashes) { if (TN_STAGE && TN_FACES[T.key] && TN_FACES[T.key].some((g) => t0 < g && t0 > g - TN_HANG - 0.4)) continue;   // (staged: it rises into the open instead)
                                                                             // a lash: out at her and back (it falls short, or she is not there any more)
     const x = (t - t0 + (TN_SLOW - 1) / 2 * dur) / (dur * TN_SLOW); if (x <= 0 || x >= 1) continue;   // (longer, about the same peak: her flinches are timed on it)
     const w = Math.pow(Math.sin(Math.PI * x), 2), tgt = _tv4.copy(her).sub(T.anchor); tgt.multiplyScalar(Math.max(0.2, 1 - 0.42 / (tgt.length() || 1))).add(T.anchor);

@@ -152,3 +152,21 @@ Numbers: clip_check 57-85 detailed and PS1: tentacles 1.5 mm worst on her, 9.0 m
 spine, pelvis): max 60.9 mm a frame (dev 57.3). Meter: free p95 1.62 cm, coils max 53 cm (v40.46 + batch 3: 47). still_ab with the toggle off on
 both sides: 0.000% at 57.5, 58.5, 60.9, 73.4, 77.2, 82. seek_test OK both models, wrack_check as dev.
 Clips: docs/r18_tentstage/b4_film_57_59.6.mp4, b4_side_57.6_59.6.mp4 (left dev v40.51, right this, real speed).
+
+## Batch 5: B staged before its take of her right wrist (75.85), her head past profile at A's first take (on v40.56)
+
+- B at wrR: the same beat as A's: from 1.9 s before the take it leaves its wall, hangs in the open beside her head on its own side, drifts, goes
+  dead still and aimed for 0.6 s, then the lunge. In the film lens here (the crush, the lens before her) it hangs at the right of the frame,
+  its mouth toward her, and she turns her head and shoulders to it, afraid, and starts back as it goes still.
+- Her facing in the crush: from the clench on the crush poses her head after the early layer ran, so the takes after T_CLENCH are faced at
+  the end of stomachFight (and in the trunk-only pass, so the filter sees the same trunk).
+- A's first take (lens behind her): her head now goes past profile, about 100 deg round (head and shoulders together), chin to shoulder,
+  so the edge of her face shows to the lens (TN_PAST).
+- A at wrL (76.8) is not staged yet: 0.95 s after B's take, her turn to it took her face away from the lens in the cutaway at 76.4, and at
+  76.2 the floating contents drifted over her face. Left as dev; it needs a hang on the lens side, next.
+
+Numbers: clip_check 57-85 (before dropping wrL) and 72-85 (after), detailed and PS1: tentacles 1.5 mm worst on her, 9.0 mm on the wall, 0 bad
+steps. joint_snap 74-77.2 (head, neck, spine, pelvis): max 57.3 mm a frame (dev 59.0); 57.2-59.4: 70.4 (dev 60.9: the faster, wider turn).
+still_ab with the toggle off on both sides: 0.000% (57.5, 58.5, 73.4, 75.3, 75.35, 76.2, 76.4, 82). seek_test OK both models, wrack_check
+as dev (its wall jitter is 2.11 / 11.24 on v40.56 itself).
+Clips (left dev v40.56, right this, real speed, the film lens): docs/r18_tentstage/b5_film_73.8_77.2.mp4, b5_film_57_59.6.mp4.
