@@ -122,17 +122,27 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
    piecewise linear through the anchors, identity before T_SPLASH, a plain shift after T_BLACK. tsto(T_X, 0) = T_X. Pure. */
 function stoC(t) { const N = PACE_NA, C = PACE_CA; if (t <= N[0]) return t; for (let i = 1; i < N.length; i++) if (t <= N[i]) return C[i - 1] + (t - N[i - 1]) / PACE_PK[i - 1]; return t - PACE_X; }
 function stoN(c) { const N = PACE_NA, C = PACE_CA; if (c <= C[0]) return c; for (let i = 1; i < N.length; i++) if (c <= C[i]) return N[i - 1] + (c - C[i - 1]) * PACE_PK[i - 1]; return c + PACE_X; }
-/* the beat [T_EVP0, T_EVP1] and the chamber's clock with it taken out (evT): what runs on it (sways, windows that straddle the beat) is, after the
-   beat, exactly where it was without it. Through the beat it glides from t to t - EVP_X (smootherstep: no kink). Off: evT(t) = t */
+/* ---- the film's inserts and its clocks (round 19: one table for every scene second added to the film) ----
+   A row: at = where it starts in scene time (earlier inserts included), len = its seconds, on, and clock: true = the clocks below take it out, so
+   what runs on them is, after it, exactly where it was without it. clock: false = a shift the T_ anchors already carry and whose sways were let
+   slide (listed so the table is whole; nothing reads it as a clock). Rows go in order of `at`. To add time: shift the anchors (or pace table) by
+   len, add a row, and put the sways and straddling windows round it on evT / evW. All off: every clock is the identity.
+     evT(t)  for sways: glides over an insert with no kink (smootherstep), so they stay alive in it
+     evW(t)  for windows and waves: slows to a stop INS_D / 2 s into the insert, drifts back, picks up again: what was under way holds its breath
+     evK(T)  a beat's own time on those clocks: a window that straddles an insert is sm(evK(a), evK(b), evW(t))
+     evI(T)  a time on those clocks back to the scene's (cues built from evK times) */
 const T_EVP1 = EVP_ON ? T_CLENCH - EVP_LEAD : 1e9, T_EVP0 = EVP_ON ? T_EVP1 - EVP_X : 1e9;
-const evT = (t) => { if (!EVP_ON || t <= T_EVP0) return t; if (t >= T_EVP1) return t - EVP_X; const u = (t - T_EVP0) / EVP_X; return t - EVP_X * u * u * u * (u * (u * 6 - 15) + 10); };
-const evK = (T) => !EVP_ON || T <= T_EVP0 ? T : Math.max(T_EVP0, T - EVP_X);   // (a beat's own time on evT's clock: a window that straddles the beat is sm(evK(a), evK(b), evT(t)))
-/* the same for windows and the wave (evW): evT's glide runs 1.5 s ahead and back, which would roll the clench's first ring through the beat: this
-   one slows to a stop just past T_EVP0 (EVP_D / 2 s on), drifts back and picks up again, so what was under way holds its breath. evI: a time on that clock back to the scene's */
-const EVP_D = 0.8, evW = (t) => { if (!EVP_ON || t <= T_EVP0) return t; if (t >= T_EVP1) return t - EVP_X; const u = t - T_EVP0, v = T_EVP1 - t;
-  if (u < EVP_D) return T_EVP0 + u - u * u / (2 * EVP_D); if (v < EVP_D) return T_EVP0 - v + v * v / (2 * EVP_D);
-  const q = (u - EVP_D) / (EVP_X - 2 * EVP_D); return T_EVP0 + EVP_D * (0.5 - q * q * (3 - 2 * q)); };
-const evI = (T) => EVP_ON && T > T_EVP0 ? T + EVP_X : T;
+const FILM_INSERTS = [
+  { name: "peri-folds", at: T_FOLDS - PERI_FX, len: PERI_FX, on: PERI_FX > 0, clock: false },   // (clamp18: before "The folds (section)")
+  { name: "evpin", at: T_EVP0, len: EVP_X, on: EVP_ON, clock: true },                            // (ev19, 12dx: the everters' beat)
+];
+const INS_C = FILM_INSERTS.filter((r) => r.on && r.clock && r.len > 0), INS_D = 0.8;
+const evT = (t) => { let o = t; for (const r of INS_C) { if (t <= r.at) break; const u = Math.min(1, (t - r.at) / r.len); o -= r.len * u * u * u * (u * (u * 6 - 15) + 10); } return o; };
+const evW = (t) => { let o = t; for (const r of INS_C) { if (t <= r.at) break; const u = t - r.at, v = r.len - u; if (v <= 0) { o -= r.len; continue; }
+  const D = Math.min(INS_D, r.len / 2), q = (u - D) / Math.max(1e-6, r.len - 2 * D);
+  o += (u < D ? u - u * u / (2 * D) : v < D ? -v + v * v / (2 * D) : D * (0.5 - q * q * (3 - 2 * q))) - u; } return o; };
+const evK = (T) => { let o = T; for (const r of INS_C) { if (T <= r.at) break; o -= Math.min(r.len, T - r.at); } return o; };
+const evI = (T) => { let o = T; for (const r of INS_C) { if (o <= r.at) break; o += r.len; } return o; };
 const tsto = (T, d) => d === 0 ? T : stoN(stoC(T) + d);
 const CHAPTERS = [[0, "I", "THE CLEARING"], [T_BURST, "II", "THE HUNT"], [T_EDGE, "III", "THE MAW"], [T_IN, "IV", "THE SWALLOW"], [T_BONES + 0.3, "", "LATER"]];
 const STYLES = {
