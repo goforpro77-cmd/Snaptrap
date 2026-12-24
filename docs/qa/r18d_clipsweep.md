@@ -358,3 +358,28 @@ Edits outside 12dz:
 - 12dy: `U.uAcidK`, its uniform and one line of `ACID_COLOR`.
 - 14_camera: `everterLens` (side vector, ease, bars).
 - 07a's material is patched from 12dz; no 07a source change.
+
+## Batch 10: the everter's gush as a rope; the glow on far heads
+
+Mix only, under `SPW_LIT` (`snaptrap-spwlit=off` brings back v40.57). Classic is untouched.
+
+**The gush (71.38 on), in "The everter (close)".** v40.57's stream was already thicker and lit (batch 9), but it pulsed into amber
+blobs and pinched shut between them. In this close-up it is now one thick rope:
+- Its breakup, necking and pinched tail are off.
+- Its 'glug' pulses are cut to 20%, the 13 Hz ripple near the mouth to 15%, the whip to 30%, and the lobing of its section to half.
+- It still runs as an arc to her head and ends at her surface.
+- The splash where it lands (the crown of cones) is twice as big; the crown of drops was already 1.6× through the thicker stream.
+
+**The glow on far heads (67.03).** Batch 9's wall glow faded out with the key light by 2.6 m from the lens, so at 67.03, where the
+heads are about 2 m off, it barely showed. It now fades from 2.4 m to 3.6 m, and it grows up to 1.45× wider from 1.3 m to 2.6 m.
+Heads nearer than 1.3 m (64.25, 69.84) are as in batch 9.
+
+Clip: `docs/img/r18d/clip_batch10_before_after.mp4`. Real speed, v40.57 on the left: 66.7–67.3 and 71.2–72.25.
+
+Gates:
+- seek_test (mix): OK on detailed and ps1.
+- Shader probe: 0 unlinked programs and 0 errors on mix (detailed and ps1), classic and everter.
+- Mix with the toggles off on both sides vs v40.57: 0.000% on both models (7 times).
+- Classic vs v40.57: 0.000% on both models (7 times).
+
+Edits outside 12dz: none.
