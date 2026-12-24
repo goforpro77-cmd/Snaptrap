@@ -10116,7 +10116,7 @@ const BP = { n: 0, a: null, b: null, r: null, part: [], cl: null, clusters: [], 
   BP.cc = new Float32Array(BP.clusters.length * 4); BP.m = new Float32Array(BP.n * 4); BP.ci0 = BP.clusters.map((C) => C.i0); BP.ci1 = BP.clusters.map((C) => C.i1); BP.nc = BP.clusters.length;
   /* the gullet's wrap (bodyRayExitList) lies a few mm off the proxy: the parts whose mesh is not wholly inside its capsule (the ear tips, the boots,
      the tail's fur, the chest strap's tabs) get that much more there */
-  const WALL_PAD = { earL: LOOK.ps1 ? 0.046 : 0.034, earR: LOOK.ps1 ? 0.046 : 0.034, chestL: 0.02, chestR: 0.02, thighL: 0.016, thighR: 0.016, footL: LOOK.ps1 ? 0.022 : 0.016, footR: LOOK.ps1 ? 0.022 : 0.016 }; BP.wp = new Float32Array(BP.n); BP.part.forEach((nm, i) => { BP.wp[i] = WALL_PAD[nm] || (nm.startsWith("tail") ? 0.04 : 0); }); BP.sp = new Float32Array(BP.n); BP.part.forEach((nm, i) => { BP.sp[i] = nm.startsWith("tail") ? BP.wp[i] : /^hand[LR]$/.test(nm) ? 0.03 : 0; });   // (fix18: the detailed stomach's pads: the tail's fur, the claws past the hand caps, 62.05)
+  const WALL_PAD = { earL: LOOK.ps1 ? 0.046 : 0.034, earR: LOOK.ps1 ? 0.046 : 0.034, chestL: 0.02, chestR: 0.02, thighL: 0.016, thighR: 0.016, footL: LOOK.ps1 ? 0.022 : 0.016, footR: LOOK.ps1 ? 0.022 : 0.016 }; BP.wp = new Float32Array(BP.n); BP.part.forEach((nm, i) => { BP.wp[i] = WALL_PAD[nm] || (nm.startsWith("tail") ? 0.04 : 0); }); BP.sp = new Float32Array(BP.n); BP.part.forEach((nm, i) => { BP.sp[i] = nm.startsWith("tail") ? 0.065 : /^hand[LR]$/.test(nm) ? 0.03 : 0; });   // (fix18: the detailed stomach's pads: the tail's fur (0.065: under peri's clench the 0.04 the gullet uses still let its chords cut the tail by her, 77.25), the claws past the hand caps, 62.05)
 }
 let _gsqReady = false, GSQ_RAW = false;   // (12a6 sets _gsqReady once its gullet squash exists; GSQ_RAW: build her proxy unsquashed (11a's braids, then rebuilt))
 const hyp3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
@@ -10494,8 +10494,12 @@ function herContain(tt) {
   /* fix18 (lab18): with the hip swung at all (lw > 0), a foot outside is reached back in by the leg IK (footReachIn), not by swinging the hip
      and the knee about the deepest point: in the gullet ("Dragged down", 19.85) that swing flipped, her hip 0.8 rad and her knee 1.39 -> 1.96
      in one frame, and her foot jumped 0.65 m. Eased in from the gullet's start (T_IN - 0.3 .. T_IN) */
-  { const lw = LEG_SWING(tt), fr = FIX18 && lw > 0 ? sm(T_IN - 0.3, T_IN, tt) : 0;
-    for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) {
+  { const lw = LEG_SWING(tt), fr0 = FIX18 && lw > 0 ? sm(T_IN - 0.3, T_IN, tt) : 0;
+    /* fix18 (lab18): while her legs are not swung (sphincter to fall) a foot out past the stomach's chamber (its rest ellipsoid, eased in
+       from 0.95 to 1.1 of it) is brought in too: peri's longer passage left one 39 cm out up through the roof by the cardia at 54.45. In the
+       stomach the dangling feet are left as keyed (brought in there they stepped 10-27 cm) */
+        for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) {
+      let fr = fr0; if (FIX18 && lw <= 0) { L.ft.getWorldPosition(_frF); fr = sm(0.95, 1.1, Math.sqrt(((_frF.x - STO.x) / STO_R.x) ** 2 + ((_frF.y - STO.y) / STO_R.y) ** 2 + ((_frF.z - STO.z) / STO_R.z) ** 2)); }
       const q0 = fr > 0 && fr < 1 ? L.hp.quaternion.clone() : null, k0 = L.kn.rotation.x;
       if (fr < 1) { sw(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * lw); sw(L.kn, ci("shin" + s, "foot" + s), tt, KN_SWING(tt)); }
       if (fr > 0) { const qs = q0 && L.hp.quaternion.clone(), ks = L.kn.rotation.x;

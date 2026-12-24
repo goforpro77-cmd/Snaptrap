@@ -211,3 +211,20 @@ All behind fix18.
 - Full sweep 18–92: 88 → 88.
 - seek_test: OK on both models.
 - Stills: 0% at 22, 46, 60 and 85. 3% at 50.9–55.15 (the tail). 16% at 62.05, 4% at 70 and 47% at 78 (the wall round her hands).
+
+## Round 7 (on v40.72, peri the default gullet)
+
+All behind fix18.
+
+**Foot 39 cm out (54.45 under peri).** This was not round 6's tail change: that change has no time window, and the foot is out with fix18 off too.
+- From the sphincter to the fall (`LEG_SWING` 0) nothing holds her legs in. Under peri's longer passage a keyed foot came up through the stomach's roof by the cardia.
+- Now `footReachIn` also runs in that span, eased in from 0.95 to 1.1 of the stomach's rest ellipsoid, so only for a foot out past the stomach's chamber. The span is keyed off `T_SPHINCTER` and `T_FALL`.
+- Applied to every foot there, the feet dangling in the stomach stepped 10–27 cm (16 new steps).
+- Gating by the cardia's end plane missed it: the tube arrives nearly level, and the foot was 0.7 m past that plane.
+
+**Tail 17 mm out (77.25 under peri, the clench).** The press was already full. The detailed stomach's tail pad goes 0.04 → 0.065.
+
+**Checks:**
+- clip_check 46–92: 0 bad steps under peri (the default) and under `snaptrap-bold-gul=wrack`.
+- Full sweep 18–100 (peri): 98 → 98. A 195 mm foot step at 53.95 is gone; a 115 mm foot step at 56.24 is new.
+- seek_test: OK on both models.
