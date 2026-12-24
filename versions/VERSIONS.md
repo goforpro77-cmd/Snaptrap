@@ -128,3 +128,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.74 | Her foot no longer comes up through the stomach roof at 54.4 under peristalsis; tail pad in the clench; clip_check 46-92: 0 bad steps under peri and wrack |
 | v40.75 | Foot step at 56.24 smaller (110 -> 81 mm); her pose for the everter beat added (unused until the beat lands) |
 | v40.76 | Camera: no mid-shot side flips or snaps in the stomach spewer shots (73.6, 72.2, 80.2); the porthole shot is now a section with the spewer big over her; the surface-closes whip is a slow drift; face lenses eased |
+| v40.77 | Film 1.5 s longer: "The folds (section)" holds on to show one full peristalsis crush and release; gullet cut flesh shaded wet and 3D instead of flat pink (toggles peri-folds, gul-look) |
