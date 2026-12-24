@@ -328,13 +328,31 @@ function swingIn(bone, ids, tt, maxA, yMax = 1e9) {
   }
 }
 /* fix18 (lab18): a hand outside the gut is reached back in: its point is moved in along the wall's normal and the arm is solved to it by the
-   two-bone IK about the posed elbow's own hinge (armIK's hint is the hinge axis), so with the hand just at the wall it is the posed arm.
+   two-bone IK with the elbow on its circle nearest the posed elbow (armIK's hint is the hinge axis: the posed hinge where the arm is
+   straight), so with the hand just at the wall it is the posed arm.
    No change while the hand is inside */
-const _hrH = new V(), _hrE = new V(), _hrQ = new THREE.Quaternion();
+const _hrH = new V(), _hrE = new V(), _hrS = new V(), _hrD = new V(), _hrU = new V(), _hrX = new V(), _hrQ = new THREE.Quaternion();
 function handReachIn(A, tt, rad) {
   A.hand.getWorldPosition(_hrH); const d = gutDepth(_hrH.x, _hrH.y, _hrH.z, tt) - rad; if (d >= 0) return;
-  A.el.getWorldQuaternion(_hrQ); _hrE.set(1, 0, 0).applyQuaternion(_hrQ);
-  armIK(A, _hrH.addScaledVector(GD.n, 0.004 - d), _hrE); A.sh.updateMatrixWorld(true);
+  const sh = A.sh.getWorldPosition(_hrS); _hrD.copy(_hrH).sub(sh).normalize();                         // (the posed arm's own line)
+  A.el.getWorldPosition(_hrU).sub(sh); _hrU.addScaledVector(_hrD, -_hrU.dot(_hrD)); const lu = _hrU.length();   // (its elbow's side of that line;
+  A.sh.getWorldQuaternion(_hrQ); _hrX.set(0, 0, -1).applyQuaternion(_hrQ);                                  //  the side a bend would take where it is near straight)
+  const tg = _hrH.addScaledVector(GD.n, 0.004 - d), dT = _hrD.copy(tg).sub(sh).normalize(), wu = sst(lu / 0.06);
+  if (lu > 1e-6) _hrU.multiplyScalar(wu / lu); else _hrU.set(0, 0, 0); _hrU.addScaledVector(_hrX, 1 - wu);
+  _hrE.crossVectors(dT, _hrU); if (_hrE.lengthSq() < 1e-10) { A.el.getWorldQuaternion(_hrQ); _hrE.set(1, 0, 0).applyQuaternion(_hrQ); }   // (armIK's hint is the hinge: the elbow then lies on that side)
+  armIK(A, tg, _hrE); A.sh.updateMatrixWorld(true);
+}
+/* fix18 (lab18): the same for a foot: moved in along the wall's normal and the leg solved to it by legIK, the knee put on its circle nearest the
+   posed knee (legIK's hint is the way the knee points), so a foot just at the wall keeps the posed leg */
+const _frF = new V(), _frK = new V(), _frH = new V(), _frD = new V(), _frZ = new V(), _frQ = new THREE.Quaternion();
+function footReachIn(L, tt, rad) {
+  L.ft.getWorldPosition(_frF); const d = gutDepth(_frF.x, _frF.y, _frF.z, tt) - rad; if (d >= 0) return;
+  const hp = L.hp.getWorldPosition(_frH); _frD.copy(_frF).sub(hp).normalize();                       // (the posed leg's own line)
+  L.kn.getWorldPosition(_frK).sub(hp); _frK.addScaledVector(_frD, -_frK.dot(_frD)); const lk = _frK.length();   // (its knee's side of that line: the way it points;
+  L.hp.getWorldQuaternion(_frQ); _frZ.set(0, 0, 1).applyQuaternion(_frQ);                                  //  the thigh's front where the leg is near straight)
+  const tg = _frF.addScaledVector(GD.n, 0.004 - d), dT = _frD.copy(tg).sub(hp).normalize(), wk = sst(lk / 0.08);
+  if (lk > 1e-6) _frK.multiplyScalar(wk / lk); else _frK.set(0, 0, 0); _frK.addScaledVector(_frZ, 1 - wk);
+  legIK(L, tg, _frK); L.hp.updateMatrixWorld(true);
 }
 /* round 18 r7 (peri, the gullet, before the cardia): the swing as the penetration-weighted mean of what every point needs (each point's own
    rotation onto the wall, axis x angle, weighted by its soft depth^2, HC_SOFT, as herContain's push): the hard swing took the deepest point
@@ -409,7 +427,7 @@ function herContain(tt) {
      the deepest point. Those swings folded the arm whichever way was shortest, and as her hand punched round outside the clenched wall
      ("Pounding" 58.14-58.99, "It lets her go" 56.2-57.0) that way flipped: the elbow went -0.81 -> -1.87 -> -0.30 rad in two frames and her
      hand jumped 0.3-0.7 m. The shoulder's swing then keeps only the upper arm and forearm in */
-  const hr = FIX18 ? sm(T_SPHINCTER - 0.6, T_SPHINCTER - 0.25, tt) : 0;   // (eased in: the swings and the reach disagree, and switching in a frame stepped her elbow 0.3 m, 46.5)
+  const hr = FIX18 ? sm(T_IN - 0.3, T_IN, tt) : 0;   // (eased in: the swings and the reach disagree, and switching in a frame stepped her elbow 0.3 m, 46.5)
   for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) {
     const q0 = hr > 0 && hr < 1 ? A.sh.quaternion.clone() : null, e0 = A.el.rotation.x;
     if (hr < 1) { sw(A.sh, ci("upperArm" + s, "foreArm" + s, "hand" + s), tt, 1.2, 1e9, aT); sw(A.el, ci("hand" + s, "thumb" + s), tt, 1.2, 1e9, aT); }
@@ -418,7 +436,18 @@ function herContain(tt) {
     if (q0) { A.sh.quaternion.copy(q0); A.el.rotation.x = e0; A.sh.updateMatrixWorld(true); }
     handReachIn(A, tt, BP.r[ci("hand" + s)[0]] + 0.012);
     if (q0) { A.sh.quaternion.copy(qs.slerp(A.sh.quaternion, hr)); A.el.rotation.x = lerp(es, A.el.rotation.x, hr); A.sh.updateMatrixWorld(true); } }
-  { const lw = LEG_SWING(tt); for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { sw(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * lw); sw(L.kn, ci("shin" + s, "foot" + s), tt, KN_SWING(tt)); sw(L.ft, ci("foot" + s), tt, 0.8 * lw); } }
+  /* fix18 (lab18): with the hip swung at all (lw > 0), a foot outside is reached back in by the leg IK (footReachIn), not by swinging the hip
+     and the knee about the deepest point: in the gullet ("Dragged down", 19.85) that swing flipped, her hip 0.8 rad and her knee 1.39 -> 1.96
+     in one frame, and her foot jumped 0.65 m. Eased in from the gullet's start (T_IN - 0.3 .. T_IN) */
+  { const lw = LEG_SWING(tt), fr = FIX18 && lw > 0 ? sm(T_IN - 0.3, T_IN, tt) : 0;
+    for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) {
+      const q0 = fr > 0 && fr < 1 ? L.hp.quaternion.clone() : null, k0 = L.kn.rotation.x;
+      if (fr < 1) { sw(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * lw); sw(L.kn, ci("shin" + s, "foot" + s), tt, KN_SWING(tt)); }
+      if (fr > 0) { const qs = q0 && L.hp.quaternion.clone(), ks = L.kn.rotation.x;
+        if (q0) { L.hp.quaternion.copy(q0); L.kn.rotation.x = k0; L.hp.updateMatrixWorld(true); }
+        footReachIn(L, tt, BP.r[ci("foot" + s)[0]] + 0.012);
+        if (q0) { L.hp.quaternion.copy(qs.slerp(L.hp.quaternion, fr)); L.kn.rotation.x = lerp(ks, L.kn.rotation.x, fr); L.hp.updateMatrixWorld(true); } }
+      sw(L.ft, ci("foot" + s), tt, 0.8 * lw); } }
   R.tail.forEach((b, i) => sw(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8));
   R.ears.forEach((e) => sw(e, ci(e.userData.s < 0 ? "earL" : "earR"), tt, 0.8));
   R.hair.forEach((h, i) => sw(h, ci("hair" + i), tt, 0.8));

@@ -139,3 +139,38 @@ All behind fix18.
 - With fix18 they stay in at the ring.
 
 **Clip:** `img/r18/snap/snap_58.6-59.1_third_speed.mp4` (v40.48 | fix18).
+
+## Round 4 (on v40.56): "Dragged down" (19.85, 20.89), and 78.21
+
+All behind fix18.
+
+**19.85, the right foot, 652 mm.** In the gullet, herContain swung the hip, then the knee, about the deepest point of the leg outside. That swing flipped: the hip turned 0.8 rad and the knee went 1.39 → 1.96 rad in one frame, then held the new branch.
+- **Fix:** a foot outside is reached back in by `legIK` (`footReachIn`), eased in over T_IN − 0.3 .. T_IN.
+- The knee points to the side of the posed leg's own line that the posed knee is on, or the thigh's front where the posed leg is near straight. With the foot just at the wall, it is the posed leg.
+- A first version took the knee's side relative to the new target, and that flipped where the posed leg is straight (23.64, 367 mm). Hence the posed line.
+
+**20.89, the arms in the gullet.** The same reach for the hands (`handReachIn`) now starts at T_IN instead of just before the sphincter, with the same side rule for the elbow.
+- 565 → 244 mm. What remains (20.84–20.91) is the animated hand's own speed, 23–24 cm a frame, as she grabs.
+
+**78.21.** The arm blend (round 2/3) now runs for the whole gut, not stopping at the acid rise.
+- 301 → 218 mm (hand). 76.91 goes from 236 to 128 mm.
+- The elbow step left at 78.23 (273 mm) comes from 10b: the right hand's "torn free" target sits about 20 cm from her shoulder, so even at full weight the IK has no steady elbow.
+
+**Full sweep, 18–92 s:**
+
+| | v40.56 | fix18 |
+|---|---|---|
+| steps > 10 cm outside cuts | 97 | 92 |
+| new events > 13 cm | | none |
+| largest step | | 273 mm (78.23) |
+
+**Other gates:**
+- clip_check 19.3–46.5: 0 steps through.
+- clip_check 70–82: same as v40.56 (the known tail −6.7 mm).
+- seek_test: OK on both models.
+
+**Stills:**
+- The gullet (19.85–35 s) changes where her limbs are reached in instead of swung.
+- 78.2 changes because her right arm is now blended there: `img/r18/snap/still_78.2_v40.56_vs_fix18.png`.
+
+**Clip:** `img/r18/snap/snap_19.65-20.15_third_speed.mp4`.
