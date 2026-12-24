@@ -440,9 +440,15 @@ function everterLens(t) {
     const kk = st.k || 1, P = [B.clone().addScaledVector(D, -0.05 * kk), B.clone().addScaledVector(D, 0.2 * kk), st.M, hd, hd.clone().add(up(-0.2))];
     const lo = P[0].clone(), hi = P[0].clone(); for (const p of P) { lo.min(p); hi.max(p); } const c = lo.clone().add(hi).multiplyScalar(0.5);
     let R = 0; for (const p of P) R = Math.max(R, p.distanceTo(c)); R += 0.08 * kk;
-    const fv = cam.fov * Math.PI / 360, ang = Math.min(fv, Math.atan(Math.tan(fv) * cam.aspect)), dist = Math.max(0.6, R / Math.sin(ang)) * (1.04 - 0.06 * k);
+    const fv = cam.fov * Math.PI / 360, ang = Math.min(Math.atan(Math.tan(fv) * 0.78), Math.atan(Math.tan(fv) * cam.aspect)),   // (batch 9: 0.78: the film's bars)
+      dist = Math.max(0.6, R / Math.sin(ang)) * (1.04 - 0.06 * k);
+    // (r18d batch 9: the side the lens stands on, from the stalk's end to her head (not the mouth's line, which swings through the bite and
+    // flipped the lens 2 m across her, twice in 0.1 s), kept on the side it was on last frame; the lens and its aim eased (0.18 s))
+    const sd = new V().crossVectors(new V().subVectors(hd, B), up(1)); if (sd.lengthSq() > 1e-4) { sd.normalize(); if (sd.dot(pp) < 0) sd.negate(); pp.copy(sd); }
+    const pv = SPW_VE.evP; if (pv && _veT.evP !== undefined && Math.abs(t - _veT.evP) < 0.2 && pp.dot(pv) < 0) pp.negate();
+    spwVEase("evP", pp, t, 1e-3);
     const L = c.clone().addScaledVector(pp, dist).add(up(0.04)); stoInside(L, t); bodyPushOut(L, STO_CLR || 0.3); gutSafe(L, t);
-    return [L, c]; }
+    spwVEase("evL", L, t, 0.18); spwVEase("evC", c, t, 0.18); return [L, c]; }
   const L = B.clone().addScaledVector(pp, 0.9 - 0.1 * k).addScaledVector(D, 0.12).add(up(-0.08));
   stoInside(L, t); bodyPushOut(L, STO_CLR || 0.3); gutSafe(L, t);
   return [L, B.clone().addScaledVector(D, 0.06).lerp(hd, 0.4)];   // (aimed between its head's middle and hers: it upper left, she lower right)
