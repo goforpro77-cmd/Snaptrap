@@ -121,12 +121,12 @@ function tnRootAt(k, t, out = new V()) {
    TN_STG_OFF m out along its wall's inward normal, at her head height and up), then lunges; she turns to it as it rears (stoFaceTent). */
 const TN_STAGE = (() => { try { return localStorage.getItem("snaptrap-tentstage") !== "off"; } catch (e) { return true; } })();
 const TN_FACES = { A: [TNB.grabR] };                                       // the takes she sees coming (tentacle: take times)
-const TN_STG_OFF = 0.7, TN_STG_ANG = 1.2, TN_HANG = 1.9;                                     // (how far off the wall it hangs; from how long before the take it rises to it)
+const TN_STG_OFF = 0.6, TN_STG_ANG = 1.2, TN_STG_UP = 1.0, TN_HANG = 1.9;   // (v40.51 note: from the film lens at the frame's one-third line, high; the chamber has no more room round her here)                                     // (how far off the wall it hangs; from how long before the take it rises to it)
 const tnFaced = (k, t0) => TN_STAGE && !!TN_FACES[k] && TN_FACES[k].includes(t0);
 function tnStagePt(k, t, hip, yaw, out = new V()) {   // (beside her, on its own side, a little ahead of her: she can turn her head to it, and from behind her the lens sees it against the lit wall)
   const r = tnRootAt(k, t, _tsv), fx = Math.sin(yaw), fz = Math.cos(yaw), rx = r.x - hip.x, rz = r.z - hip.z, sg = fx * rz - fz * rx > 0 ? -1 : 1;   // (sg: which hand side its root is on)
   const a = TN_STG_ANG * sg, c = Math.cos(a), sn = Math.sin(a);
-  return out.set(hip.x + (fx * c + fz * sn) * TN_STG_OFF, hip.y + 0.78, hip.z + (fz * c - fx * sn) * TN_STG_OFF);
+  return out.set(hip.x + (fx * c + fz * sn) * TN_STG_OFF, hip.y + TN_STG_UP, hip.z + (fz * c - fx * sn) * TN_STG_OFF);
 }
 const _tsv = new V(), _tfq = new THREE.Quaternion(), _tfv = new V(), _tfv2 = new V();
 /* she sees it: from as it rears until it has her, her head (and her shoulders a little) come round to it; wide-eyed, mouth open, and she
@@ -136,9 +136,9 @@ function stoFaceTent(P, t) {
     const w = sst(sm(t0 - 1.15, t0 - 0.8, t)) * (1 - sst(sm(t0 + 0.02, t0 + 0.25, t))); if (w <= 0) continue;
     const S = tnStagePt(k, t, P.hip, P.yaw, _tfv), head = tnBodyPt(P, 0, 0.7, 0, _tfv2), q = bodyQ(P, _tfq).multiply(_tnq2.setFromAxisAngle(_Y, P.twist || 0)).invert();
     const l = S.sub(head).applyQuaternion(q), yaw = Math.atan2(l.x, l.z), pitch = -Math.atan2(l.y, Math.hypot(l.x, l.z));
-    const sY0 = P.spineY || 0, sY = lerp(sY0, clamp(0.35 * yaw, -0.6, 0.6), w);
+    const sY0 = P.spineY || 0, sY = lerp(sY0, clamp(0.5 * yaw, -0.9, 0.9), w);   // (v40.51 note: her shoulders come further round, so the lens sees her turn)
     P.spineY = sY; P.headY = lerp(P.headY, clamp(wrapA(yaw - sY), -1.25, 1.25), w); P.headX = lerp(P.headX, clamp(0.7 * pitch, -0.55, 0.35), w);
-    const shrink = sst(sm(t0 - 0.75, t0 - 0.45, t)) * w, jolt = kick(t0 - 0.62, 0.14, t);   // (as it goes still, aimed: she shrinks from it, a start)
+    const shrink = sst(sm(t0 - 0.95, t0 - 0.65, t)) * w, jolt = kick(t0 - 0.9, 0.14, t);   // (as it goes still, aimed: she shrinks from it, a start)
     P.spine += 0.1 * shrink + 0.06 * jolt; P.roll -= 0.04 * jolt * Math.sign(l.x || 1);
     P.hip.addScaledVector(_tfv2.set(-l.x, 0, -l.z).normalize().applyQuaternion(q.invert()), 0.035 * shrink);
     P.fear = Math.max(P.fear, w); P.mouth = Math.max(P.mouth, 0.55 * w + 0.3 * jolt); }

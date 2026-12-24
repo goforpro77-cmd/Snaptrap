@@ -185,7 +185,31 @@ function tnWallClear(x, y, z, enough, wide) {
       const c = ((c0 % STO_W) + STO_W) % STO_W, q = (r * STO_W + c) * 2; if (CL[q] >= 0) tnTri(CL[q]); if (CL[q + 1] >= 0) tnTri(CL[q + 1]); }
     if (!wide || STO_W <= 40 || tnQ.best < 0.045) break;
   }
+  if (TN_STAGE && tnQ.best < TN_PAR) { const ins = tnRayIn(x, y, z, iv, iu, sn, pole); if (ins !== (tnQ.s > 0)) { tnQ.s = -tnQ.s; tnWN.x = -tnWN.x; tnWN.y = -tnWN.y; tnWN.z = -tnWN.z; } }
   return tnQ.best * tnQ.s;
+}
+/* sph18 (v40.51 note): near the wall, its sign by ray parity, as clip_check takes it: in a fold the nearest face's own side can lie (L2's lead-in at 77.2 was
+   11 mm through the wall while the face said 11 mm inside). Crossings on the ray from the centre to the point: odd, it is through. (Not outward from the
+   point: past a fold the wall crosses that ray again.) The wall is near radial, so the cells round its bearing hold every crossing. */
+const TN_PAR = 0.03, TNRY = { seen: null, st: 0 };
+function tnRayIn(x, y, z, iv, iu, sn, pole) {
+  const WV = TNP.v, I = TNP.idx, CL = TNP.cell, l = Math.sqrt(x * x + y * y + z * z) || 1e-9, dx = x / l, dy = y / l, dz = z / l;
+  if (!TNRY.seen || TNRY.seen.length < CL.length) TNRY.seen = new Uint32Array(CL.length); const SN = TNRY.seen, st = ++TNRY.st;
+  let n = 0;
+  const cross = (q) => { const f = CL[q]; if (f < 0 || SN[q] === st) return; SN[q] = st;
+    const a = I[f * 3] * 3, b = I[f * 3 + 1] * 3, k = I[f * 3 + 2] * 3, ax = WV[a], ay = WV[a + 1], az = WV[a + 2];   // Moller-Trumbore
+    const e1x = WV[b] - ax, e1y = WV[b + 1] - ay, e1z = WV[b + 2] - az, e2x = WV[k] - ax, e2y = WV[k + 1] - ay, e2z = WV[k + 2] - az;
+    const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz; if (Math.abs(det) < 1e-12) return;
+    const iD = 1 / det, tx = x - ax, ty = y - ay, tz = z - az, u = (tx * px + ty * py + tz * pz) * iD; if (u < 0 || u > 1) return;
+    const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, v = (dx * qx + dy * qy + dz * qz) * iD; if (v < 0 || u + v > 1) return;
+    const t = (e2x * qx + e2y * qy + e2z * qz) * iD; if (t < 0 && t > -l) n++; };
+  const cw = pole ? STO_W >> 1 : Math.min(STO_W >> 1, Math.ceil(3 / sn));
+  for (let r = Math.max(0, iv - 3); r <= Math.min(STO_H - 1, iv + 3); r++) for (let c0 = iu - cw; c0 <= iu + cw; c0++) { const q = (r * STO_W + ((c0 % STO_W) + STO_W) % STO_W) * 2; cross(q); cross(q + 1); }
+  const m = tnDeepGather(x, y, z, 0.3);                                      // (and the wall drawn in deep, far from its own bearing: as tnDeepTris)
+  if (m) { const D = TNP.deep, cols = STO_W + 1, C = TDH.cand;
+    for (let j = 0; j < m; j++) { const v = D[C[j]], r0 = Math.floor(v / cols), c0 = v % cols;
+      for (let r = Math.max(0, r0 - 1); r <= Math.min(STO_H - 1, r0); r++) for (let c1 = c0 - 1; c1 <= c0; c1++) { const q = (r * STO_W + ((c1 % STO_W) + STO_W) % STO_W) * 2; cross(q); cross(q + 1); } } }
+  return (n & 1) === 0;
 }
 function tnWallGrid() {
   const pos = stomach.geometry.attributes.position; tnWallOK = !!pos && pos.count === TNW.length; if (!tnWallOK) return;
@@ -441,8 +465,8 @@ function tnDrive(T, t) { const tq = t - EXIT_X;   // (sph18b: its sway on the st
       const pre = (again || faced ? 0 : 1) * sst((t - (t0 - TN_REACH)) / (TN_REACH - TN_STRIKE - 0.1)) * (1 - sst((t - (t0 - TN_STRIKE)) / (0.6 * TN_STRIKE))) * (1 - back);
       const rch = (again ? sst((t - t0 + 0.45) / 0.45) : sr) * (1 - back);   // (a re-catch straight after she tore free: no wind-up, a quick lunge)
       if (faced) {   // sph18 tentstage: it rises off its wall into the open chamber and hangs there, slow, still and aimed, where she can see it; then the lunge
-        const hg = sst((t - (t0 - TN_HANG)) / (TN_HANG - TN_STRIKE - 0.45)) * (1 - sst((t - (t0 - TN_STRIKE)) / (0.6 * TN_STRIKE))) * (1 - back), S = tnStagePt(T.key, t, char.position, char.rotation.y, _tv4);
-        S.add(_tv3.set(0.05 * afbm(tq * 0.45, 391), 0.04 * afbm(tq * 0.4, 392), 0.05 * afbm(tq * 0.5, 393)).multiplyScalar(1 - sm(t0 - 0.9, t0 - 0.6, t)));   // (a slow drift, then dead still)
+        const hg = sst((t - (t0 - TN_HANG)) / (TN_HANG - TN_STRIKE - 0.62)) * (1 - sst((t - (t0 - TN_STRIKE)) / (0.6 * TN_STRIKE))) * (1 - back), S = tnStagePt(T.key, t, char.position, char.rotation.y, _tv4);
+        S.add(_tv3.set(0.05 * afbm(tq * 0.45, 391), 0.04 * afbm(tq * 0.4, 392), 0.05 * afbm(tq * 0.5, 393)).multiplyScalar(1 - sm(t0 - 1.15, t0 - 0.92, t)));   // (a slow drift, then dead still and aimed for 0.6 s before the lunge)
         tnClearView(S, 0.08); D.tip.lerp(S, hg); D.tipW = lerp(D.tipW, 0.45, hg); D.ext = lerp(D.ext, S.distanceTo(T.anchor) * 1.06, hg); D.writhe *= 1 - 0.85 * hg; }
       else { D.tip.lerp(T.anchor, (BOLD_STO ? 0.4 : 0.3) * pre).addScaledVector(T.nIn, (BOLD_STO ? 0.15 : 0.05) * pre); D.tip.y += (BOLD_STO ? 0.13 : 0.07) * pre; }
       D.tip.lerp(tnE.p, rch); D.tipW = lerp(D.tipW, 0.75, Math.max(rch, pre));   // (bold: it coils right back, high and out off the wall (folded back onto the wall it went through it at 63.7), before it comes)
