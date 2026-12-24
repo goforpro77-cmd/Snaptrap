@@ -64,7 +64,11 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       //   PERI_AX   (the same) 1.5 s inserted at old 36.1 (T_FOLDS - 0.1): "The folds (section)" keeps its start (the duct's 5th beat) and runs
       //             1.5 s longer, so a whole wave crosses her in it. 0 under wrack, bold and classic (v40.13's timing exactly)
       PERI_ON = (() => { try { const v = localStorage.getItem("snaptrap-bold-gul"); return v !== "wrack" && v !== "bold" && v !== "classic"; } catch (e) { return true; } })(),   // (r18 clamp, peri batch 1: peri is the default gullet; wrack, bold and classic are picked)
-      PERI_BX = PERI_ON ? 3.0 : 0, PERI_AX = PERI_ON ? 1.5 : 0, PERI_X = PERI_BX + PERI_AX,
+      //   PERI_FX   (round 19, clamp18, peri only, localStorage snaptrap-peri-folds "early" (default) | "classic") 1.5 s inserted after the duct's
+      //             last beat (into T_FOLDS, with everything after it): "The folds (section)" keeps its start (the duct's 5th beat) and runs 1.5 s
+      //             longer at its start; the third wave lands on her 1.5 s later in it, so the section opens on the held tube between waves
+      PERI_FX = PERI_ON && (() => { try { return localStorage.getItem("snaptrap-peri-folds") !== "classic"; } catch (e) { return true; } })() ? 1.5 : 0,
+      PERI_BX = PERI_ON ? 3.0 : 0, PERI_AX = PERI_ON ? 1.5 : 0, PERI_X = PERI_BX + PERI_AX + PERI_FX,
       THROAT_X = 3.8, RELIEF_X = 1.8, CHOKE_X = 1.0, CARDIA_X = 1.4, CHEW_X = 3.85, STO_X = 1.5,
       T_SQUEEZE = 21.55 + THROAT_X, T_SHOVE = 23.1 + THROAT_X, T_BRACE = 24.3 + THROAT_X, T_SLIP = 25.4 + THROAT_X,
       T_VALVE = 26.6 + THROAT_X, T_DUCT = 29.0 + THROAT_X + PERI_BX, T_POCKET = 30.6 + THROAT_X + PERI_BX, T_FOLDS = 32.4 + THROAT_X + PERI_X, T_RELIEF = 33.8 + THROAT_X + PERI_X,

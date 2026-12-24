@@ -87,10 +87,21 @@ const XR_CAPW_FRAG = { fragmentShader: XRAY_GLSL + `varying vec3 vW; varying vec
         c = uXCap * mix(0.95, 0.7, smoothstep(0.5 * uXW, 0.09, -s)) * (outer ? 1.0 : 0.85) * (0.9 + 0.1 * sin(dot(vW, vec3(9.0, 7.0, 8.0)) + 2.0 * vF)); }
       else { if (s > 0.0 || s < -0.3) discard; c = uXCap * mix(0.86, 0.66, smoothstep(0.0, 0.2, -s)) * (gl_FrontFacing ? 0.9 : 1.0); }
       gl_FragColor = vec4(c, 1.0); }`, };
+/* (round 19, clamp18: the gullet in section read as a flat pink cut-out: one shade, no form, no weight, no wet; peri + clamp, localStorage
+   snaptrap-gul-look "wet" (default) | "flat") the cut flesh is lit as a body: the shell's own normals under a soft key from over the lens
+   (half-Lambert, so its necks and swells model), deep shadow in the folds, a broad slick sheen (broad, so it never twinkles on the moving
+   wall), darker and redder deep inside the cut, a pale raw edge where the knife went through */
+const XR_WETCAP = `else { if (s > 0.0 || s < -0.3) discard;
+        vec3 V = normalize(cameraPosition - vW), nv = dot(vN, V) > 0.0 ? vN : -vN, L = normalize(V + vec3(0.0, 0.9, 0.0) + 0.35 * cross(V, vec3(0.0, 1.0, 0.0)));
+        float d = clamp(0.5 + 0.5 * dot(nv, L), 0.0, 1.0), dp = smoothstep(0.0, 0.22, -s), sp = pow(max(dot(nv, normalize(L + V)), 0.0), 18.0);
+        c = uXCap * mix(vec3(1.02, 0.95, 0.95), vec3(0.66, 0.42, 0.45), dp) * (0.32 + 0.86 * d * d) * (gl_FrontFacing ? 0.93 : 1.0)
+          + vec3(0.32, 0.2, 0.2) * sp * (1.0 - 0.6 * dp) + uXCap * 0.12 * (1.0 - smoothstep(0.0, 0.012, -s)); }`;
+const GUL_WETCAP = GUL_PERI && GUL_CLAMP && (() => { try { return localStorage.getItem("snaptrap-gul-look") !== "flat"; } catch (e) { return true; } })();
 const xrCapMatW = GUL_WRACK ? new THREE.ShaderMaterial({
   uniforms: Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: 1 } }, XRU), side: THREE.DoubleSide, fog: false,
   vertexShader: "attribute float aTh; varying float vTk;\n" + xrCapMat.vertexShader.replace("w.xyz += n * uTh;", "w.xyz += n * (uTh * aTh); vTk = aTh;"),   // (r18 clamp, peri batch 2: the gullet's flesh thickness per vertex, 07a aTh: 1 but under peri + the clamp, where a wave's ring pulls the outer skin in, 12a)
-  fragmentShader: "varying float vTk;\n" + XR_CAPW_FRAG.fragmentShader.replace("gl_FragColor = vec4(c, 1.0); }", "c *= mix(0.62, 1.0, smoothstep(0.15, 1.0, vTk)); gl_FragColor = vec4(c, 1.0); }"),   // (peri batch 2: the taut ring's cut flesh darker)
+  fragmentShader: "varying float vTk;\n" + XR_CAPW_FRAG.fragmentShader.replace("gl_FragColor = vec4(c, 1.0); }", "c *= mix(0.62, 1.0, smoothstep(0.15, 1.0, vTk)); gl_FragColor = vec4(c, 1.0); }")   // (peri batch 2: the taut ring's cut flesh darker)
+    .replace("else { if (s > 0.0 || s < -0.3) discard; c = uXCap * mix(0.86, 0.66, smoothstep(0.0, 0.2, -s)) * (gl_FrontFacing ? 0.9 : 1.0); }", GUL_WETCAP ? XR_WETCAP : "$&"),
 }) : null;
 /* sph18 batch 2 (slam): the funnel's section cap as the gullet's (xrCapMatW): a solid band of cut flesh, both sides of the shell, darkening
    smoothly into the wall. Its one-sided cap left hollow pink frames round the throat's collar (the funnel's folds there) in "The collar
