@@ -131,3 +131,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.77 | Film 1.5 s longer: "The folds (section)" holds on to show one full peristalsis crush and release; gullet cut flesh shaded wet and 3D instead of flat pink (toggles peri-folds, gul-look) |
 | v40.78 | Stomach wall: no more flaps popping up to 45 cm at the frame edges (77-85), strain tremor removed, wall lets go of her slowly like muscle, fins at the sight-line fixed; wall jitter p99 3.78 -> 2.65 (toggle sto19) |
 | v40.79 | Camera: the release wides (57-61) show her whole over the cut-open chamber instead of the near wall; "Pounding (her face)" shows her face |
+| v40.80 | Shared film-insert clock (for added beats); tentacles keep off the everter stalks (overlap 36 -> 24 frames, toggle tentev); her pose for the everter beat fixed (back on the wall, slump above the pool, forearms shield her face); under the acid she hauls on her held arms (toggle lab19) |
