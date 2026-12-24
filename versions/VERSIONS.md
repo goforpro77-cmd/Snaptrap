@@ -116,3 +116,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.62 | Tentacle staging beat 2: B hangs beside her head and holds before taking her right wrist (75.85); she turns to it and flinches; first beat's turn now past profile (face edge visible) |
 | v40.63 | No sky/fold flash on the cut to "At the surface" (77.94); opening forearm feeler clears her (58 -> 16 mm); hat darker |
 | v40.64 | Her limbs held in through the gullet instead of swinging (19.85 foot 652 -> <100 mm, 20.89 hand 565 -> 244 mm); 78.21 arm smoother |
+| v40.65 | Opening: debris grains no longer show through the lip as still white dots (14.7-14.9) |
