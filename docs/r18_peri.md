@@ -165,3 +165,19 @@ Known, not fixed:
 Tools: wrack_check now also prints jitter with the frames around a cut left out (the lens rows reshape at a cut; nothing moves on screen).
 It also prints contact outside the side chambers' sacs, and with `WC_DUMP` contact by time (`WC_NT` lists the rows off her).
 `window.__gulcl` adds `rq`, `ge`, `pok`, and `dbg` (per row: nL, gqE, thR, gcR, wrE, wr, dc, wMx).
+
+## r18 clamp, peri batch 2: the funnel, and the wave read from outside
+
+- **The funnel, 21.85–21.95: fixed** (clip_check 19.3–54 under peri: 0 bad steps on every wall; funnel worst +4.9 mm clear). The vertex was
+  her raised upper arm, not her shin: clip_check's "sh" is the shoulder bone, and the arm's skin stands 44 mm past its capsule. Peri's
+  smoothed throat beats (10_pose `periBump`, by design) carry it there, and the funnel stood only 30 mm off her proxy. Under peri (with the
+  clamp set) the funnel now stands 15 mm further off her (12_maw_anim `FUN_MGE`). Peri's soft containment, soft swing and gullet-depth
+  lookup are not the cause: with all three made wrack's, she still diverged from wrack at 20.6 s through her pose.
+- **The wave from outside.** Under the clamp the lining lies on her all the way, so a wave could only show as her squash. Now the
+  section cap (the flesh between the lining and the outer skin, 15b `xrCapMatW`) takes its thickness per vertex from a new gullet attribute,
+  `aTh` (07a; 1 except under peri + clamp). Under a wave's ring the flesh thins to 15% (`PERI_TKN` 0.85): the outer skin is drawn in, and the
+  tube visibly necks round her. Either side of the ring it swells by up to 80% × the bulge (`PERI_TKB`): the flesh is shoved ahead and left
+  behind. The taut ring's cut flesh is darker (× 0.62 at the thinnest). Nothing moves the wall or her: wrack_check is unchanged
+  (28–36 wall p99 5.13, 36–46 3.95).
+- still_ab vs v40.72 at 20, 21.9, 30.5, 34, 40, 45 (and 48 with the clamp off): 0.000% for wrack, bold, classic and peri with the clamp off.
+  seek_test ps1 and detailed: OK.

@@ -3581,6 +3581,7 @@ const gutMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gull
 const GUT_SUB = MAW_LO ? 2 : 1, GUL_SUB = 1, GUL_SEG = Math.round(GUL_XL * (MAW_LO ? 72 : 96) / 2) * 2, GUL_RAD = MAW_LO ? 32 : 48, GUL_SPF = GUL_RAD / (MAW_LO ? 20 : 24), GUL_R = 0.4, GUL_SEGF = GUL_SEG * GUL_SUB, GUL_RADF = GUL_RAD * GUL_SUB;
 const gulletFine = new THREE.TubeGeometry(gulletCurve, GUL_SEGF, GUL_R, GUL_RADF, false);
 const gullet = new THREE.Mesh(sbDecimate(gulletFine, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1, GUL_SUB), gutMat);
+gullet.geometry.setAttribute("aTh", new THREE.BufferAttribute(new Float32Array(gullet.geometry.attributes.position.count).fill(1), 1));   // (r18 clamp, peri batch 2: the section cap's thickness per vertex, 15b xrCapMatW; 1 but under peri + the clamp, 12a)
 gullet.receiveShadow = true; scene.add(gullet);   // frustum-culled on a sphere round its rest shape grown by what the walls can bulge (set below)
 { const uv = gullet.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * GUL_XL); }   // the lining's paint keeps its scale down the longer tube
 gullet.userData.base = Float32Array.from(gulletFine.attributes.position.array);                     // the fine grid, at rest
@@ -11144,7 +11145,10 @@ function herOnFlaps(t, o) {
 const _hof = { press: 0, load: 0, slipR: 0, slipL: 0 };
 // lub-dub: the heart of the thing, faster as it gets hungry
 function mawBeat(t, rate) { const ph = t * rate; return Math.pow(Math.max(0, Math.sin(ph * 2 * Math.PI)), 12) + 0.55 * Math.pow(Math.max(0, Math.sin(ph * 2 * Math.PI - 0.9)), 14); }
-const FUN_MG = MAW_LO ? 0.05 : 0.03;            // how far the funnel wall stands off her proxy (more where the mesh is coarse: chords sag in)
+const FUN_MG = MAW_LO ? 0.05 : 0.03;
+/* (r18 clamp, peri batch 2) under peri (with the gullet clamp set) the funnel stands 15 mm further off her: peri's smoothed throat beats
+   carry her raised upper arm, whose skin stands 44 mm past its capsule, 4-9.5 mm through the funnel at 21.85-21.95 */
+const FUN_MGE = FUN_MG + (PERI_ON && (() => { try { return localStorage.getItem("snaptrap-gulclamp") !== "off"; } catch (e) { return true; } })() ? 0.015 : 0);            // how far the funnel wall stands off her proxy (more where the mesh is coarse: chords sag in)
 /* its mood at a time: quiver (shudders), hunger, fed (1 until it has eaten), beat */
 const mawM = { quiver: 0, hunger: 0, fed: 1, beat: 0 }, _fm = { quiver: 0, hunger: 0, fed: 1, beat: 0 };
 function mawMood(t, o) {
@@ -11230,12 +11234,12 @@ function funGoals(tt, g) {
 const FUN_THE = new Float32Array(funWall.colsF + 1), FUN_THD = new Float32Array(funWall.colsF + 1), FUN_THN = 4, FUN_THDROP = 0.02;
 function funPass(t, write) {
   const W = funWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, np = W.rowsF, cols = W.colsF, CC = FUN_CC, lipF = funS.lipF, R0 = funS.rho0, sw = funS.swallow, pre = funS.pre, box = funS.box;
-  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, by0 = sw ? BP.box[1] - FUN_MG : 0, by1 = sw ? BP.box[4] + FUN_MG : 0;
+  const mx = W.nMax, sx = W.nSum, ct = W.nCnt, by0 = sw ? BP.box[1] - FUN_MGE : 0, by1 = sw ? BP.box[4] + FUN_MGE : 0;
   let r0 = 1e9, r1 = -1;
   const thC = SPH_SLAM && sw ? gulThrClamp(t) : 0, FE = FUN_THE, FD = FUN_THD, per = cols - 1;   // (sph18 batch 3, slam: the throat's clamp, 12a)
   for (let j = 0; j < np; j++) {
     const lf = lipF[j], y = base[j * 3 + 1], rays = sw && y > by0 && y < by1, nr = W.nodeRow[j] * CC, thW = rays ? thC * sm(by0, by0 + 0.12, y) * (1 - sm(by1 - 0.12, by1, y)) : 0;
-    if (rays) { for (let i = 0; i < cols; i++) { const vi = i * np + j, o = vi * 3, q0 = R0[vi]; FE[i] = bodyRayExit(PIT.x, y, PIT.z, base[o] / q0, 0, base[o + 2] / q0, FUN_MG, q0 + WALL_SLACK, 0); }
+    if (rays) { for (let i = 0; i < cols; i++) { const vi = i * np + j, o = vi * 3, q0 = R0[vi]; FE[i] = bodyRayExit(PIT.x, y, PIT.z, base[o] / q0, 0, base[o + 2] / q0, FUN_MGE, q0 + WALL_SLACK, 0); }
       if (thW > 0) { for (let i = 0; i < per; i++) { let m = FE[i]; for (let d = 1; d <= FUN_THN; d++) { const q = Math.max(FE[(i + d) % per], FE[(i - d + per) % per]) - FUN_THDROP * d; if (q > m) m = q; } FD[i] = m; }
         for (let it = 0; it < 2; it++) { let prev = FD[per - 1]; const first = FD[0]; for (let i = 0; i < per; i++) { const c = FD[i], nx = i + 1 < per ? FD[i + 1] : first; if (c > 0) FD[i] = Math.max(0.25 * (prev > 0 ? prev : c) + 0.5 * c + 0.25 * (nx > 0 ? nx : c), FE[i]); prev = c; } }
         FD[per] = FD[0]; } }
@@ -11254,7 +11258,7 @@ function funPass(t, write) {
     sbSpread(W, r0, r1);
     for (let j = W.sr0; j <= W.sr1; j++) for (let i = 0; i < cols; i++) {
       const vi = i * np + j, m = PM[vi]; if (!(m > 0)) continue; const o = vi * 3, rr = Math.hypot(WS[o], WS[o + 2]) || 1, f = 1 + m / rr; WS[o] *= f; WS[o + 2] *= f;
-      _cl.set(WS[o] + PIT.x, WS[o + 1], WS[o + 2] + PIT.z); if (bodyPushOut(_cl, FUN_MG) > 0) { WS[o] = _cl.x - PIT.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z - PIT.z; }
+      _cl.set(WS[o] + PIT.x, WS[o + 1], WS[o + 2] + PIT.z); if (bodyPushOut(_cl, FUN_MGE) > 0) { WS[o] = _cl.x - PIT.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z - PIT.z; }
     }
   }
   if (write) sbShow(W, 0, 0, 0, 1, 1, 1);
@@ -13609,7 +13613,7 @@ const GUL_CLFALL = 0.08, GUL_EXF = new Float32Array((GUL_SEGF + 1) * (GUL_RADF +
 /* (r18 clamp, peri batch 1) under peri + clamp the wall's target radius may OPEN no faster than GUL_RKUP (m/s, divided by the clamp's
    weight, so it hands back as the clamp lets go); closing is at once. At her ends a capsule's end crossing a row's plane switched the row
    off her and back a frame at a time: its radius sawtoothed 126 / 336 / 171 / 348 mm (row 70, 34.25-34.39). The lens floor (PR) still opens at once */
-const GUL_CLFW = 20, GUL_CLFP = 2, GUL_DBG = new Float32Array((GUL_SEGF + 1) * 8), GUL_RKUP = 0.6, GUL_RKL = new Float32Array((GUL_SEGF + 1) * (GUL_RADF + 1)), GUL_RKLT = { t: null };
+const PERI_TKN = 0.85, PERI_TKB = 0.8, GUL_CLFW = 20, GUL_CLFP = 2, GUL_DBG = new Float32Array((GUL_SEGF + 1) * 8), GUL_RKUP = 0.6, GUL_RKL = new Float32Array((GUL_SEGF + 1) * (GUL_RADF + 1)), GUL_RKLT = { t: null };
 const GUL_CLEND = 0.25, GUL_CLX = /^(shin|foot|ear|hand|thumb|finger|tail|braid|hair)/, _gcSpan = [0, 0];
 function gulClSpan(hm, rows, GC, GT) { const rM = GUL_LEN / (rows - 1), ra = Math.max(0, Math.floor((hm - 1.6) / rM)), rb = Math.min(rows - 2, Math.ceil((hm + 1.6) / rM)); let a0 = 1e9, a1 = -1e9;
   for (let k = 0; k < BP.n; k++) { if (GUL_CLX.test(BP.part[k])) continue; for (const E of [BP.a, BP.b]) { const px = E[k * 3], py = E[k * 3 + 1], pz = E[k * 3 + 2]; let m = null, dP = 0;
@@ -13841,6 +13845,10 @@ function gulPass(t, write) {
     ca[q] = sh * tn[q]; ca[q + 1] = sh * (0.92 + 0.08 * fd) * tn[q + 1]; ca[q + 2] = sh * tn[q + 2];
   }
   gullet.geometry.attributes.color.needsUpdate = true;
+  if (GUL_PERI && GUL_CLAMP) { const TH = gullet.geometry.attributes.aTh, ta = TH.array;   // (r18 clamp, peri batch 2: the wave read from outside: the lining lies on her all the way (the clamp), so the flesh round it thins under a
+    for (let r = 0, q = 0; r < W.rows; r++) { const rq = GULW_RQ[r * sub], bg = GULW_BG[r * sub], k = 1 - PERI_TKN * Math.min(1, 1.2 * rq) + PERI_TKB * bg;   //  wave's ring (the outer skin drawn in: the tube necks) and swells with the flesh shoved either side of it. The section cap, 15b xrCapMatW)
+      for (let c = 0; c < W.cols; c++, q++) ta[q] = k; }
+    TH.needsUpdate = true; }
 }
 
 /* -- the stomach: goals. It breathes, flinches where she pounds it, recoils and heaves when the blade goes in, then clenches: slow
@@ -21015,8 +21023,8 @@ const XR_CAPW_FRAG = { fragmentShader: XRAY_GLSL + `varying vec3 vW; varying vec
       gl_FragColor = vec4(c, 1.0); }`, };
 const xrCapMatW = GUL_WRACK ? new THREE.ShaderMaterial({
   uniforms: Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: 1 } }, XRU), side: THREE.DoubleSide, fog: false,
-  vertexShader: xrCapMat.vertexShader,
-  fragmentShader: XR_CAPW_FRAG.fragmentShader,
+  vertexShader: "attribute float aTh; varying float vTk;\n" + xrCapMat.vertexShader.replace("w.xyz += n * uTh;", "w.xyz += n * (uTh * aTh); vTk = aTh;"),   // (r18 clamp, peri batch 2: the gullet's flesh thickness per vertex, 07a aTh: 1 but under peri + the clamp, where a wave's ring pulls the outer skin in, 12a)
+  fragmentShader: "varying float vTk;\n" + XR_CAPW_FRAG.fragmentShader.replace("gl_FragColor = vec4(c, 1.0); }", "c *= mix(0.62, 1.0, smoothstep(0.15, 1.0, vTk)); gl_FragColor = vec4(c, 1.0); }"),   // (peri batch 2: the taut ring's cut flesh darker)
 }) : null;
 /* sph18 batch 2 (slam): the funnel's section cap as the gullet's (xrCapMatW): a solid band of cut flesh, both sides of the shell, darkening
    smoothly into the wall. Its one-sided cap left hollow pink frames round the throat's collar (the funnel's folds there) in "The collar

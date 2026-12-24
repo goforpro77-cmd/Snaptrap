@@ -474,7 +474,7 @@ const GUL_CLFALL = 0.08, GUL_EXF = new Float32Array((GUL_SEGF + 1) * (GUL_RADF +
 /* (r18 clamp, peri batch 1) under peri + clamp the wall's target radius may OPEN no faster than GUL_RKUP (m/s, divided by the clamp's
    weight, so it hands back as the clamp lets go); closing is at once. At her ends a capsule's end crossing a row's plane switched the row
    off her and back a frame at a time: its radius sawtoothed 126 / 336 / 171 / 348 mm (row 70, 34.25-34.39). The lens floor (PR) still opens at once */
-const GUL_CLFW = 20, GUL_CLFP = 2, GUL_DBG = new Float32Array((GUL_SEGF + 1) * 8), GUL_RKUP = 0.6, GUL_RKL = new Float32Array((GUL_SEGF + 1) * (GUL_RADF + 1)), GUL_RKLT = { t: null };
+const PERI_TKN = 0.85, PERI_TKB = 0.8, GUL_CLFW = 20, GUL_CLFP = 2, GUL_DBG = new Float32Array((GUL_SEGF + 1) * 8), GUL_RKUP = 0.6, GUL_RKL = new Float32Array((GUL_SEGF + 1) * (GUL_RADF + 1)), GUL_RKLT = { t: null };
 const GUL_CLEND = 0.25, GUL_CLX = /^(shin|foot|ear|hand|thumb|finger|tail|braid|hair)/, _gcSpan = [0, 0];
 function gulClSpan(hm, rows, GC, GT) { const rM = GUL_LEN / (rows - 1), ra = Math.max(0, Math.floor((hm - 1.6) / rM)), rb = Math.min(rows - 2, Math.ceil((hm + 1.6) / rM)); let a0 = 1e9, a1 = -1e9;
   for (let k = 0; k < BP.n; k++) { if (GUL_CLX.test(BP.part[k])) continue; for (const E of [BP.a, BP.b]) { const px = E[k * 3], py = E[k * 3 + 1], pz = E[k * 3 + 2]; let m = null, dP = 0;
@@ -706,6 +706,10 @@ function gulPass(t, write) {
     ca[q] = sh * tn[q]; ca[q + 1] = sh * (0.92 + 0.08 * fd) * tn[q + 1]; ca[q + 2] = sh * tn[q + 2];
   }
   gullet.geometry.attributes.color.needsUpdate = true;
+  if (GUL_PERI && GUL_CLAMP) { const TH = gullet.geometry.attributes.aTh, ta = TH.array;   // (r18 clamp, peri batch 2: the wave read from outside: the lining lies on her all the way (the clamp), so the flesh round it thins under a
+    for (let r = 0, q = 0; r < W.rows; r++) { const rq = GULW_RQ[r * sub], bg = GULW_BG[r * sub], k = 1 - PERI_TKN * Math.min(1, 1.2 * rq) + PERI_TKB * bg;   //  wave's ring (the outer skin drawn in: the tube necks) and swells with the flesh shoved either side of it. The section cap, 15b xrCapMatW)
+      for (let c = 0; c < W.cols; c++, q++) ta[q] = k; }
+    TH.needsUpdate = true; }
 }
 
 /* -- the stomach: goals. It breathes, flinches where she pounds it, recoils and heaves when the blade goes in, then clenches: slow

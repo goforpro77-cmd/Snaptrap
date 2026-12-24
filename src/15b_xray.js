@@ -89,8 +89,8 @@ const XR_CAPW_FRAG = { fragmentShader: XRAY_GLSL + `varying vec3 vW; varying vec
       gl_FragColor = vec4(c, 1.0); }`, };
 const xrCapMatW = GUL_WRACK ? new THREE.ShaderMaterial({
   uniforms: Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: 1 } }, XRU), side: THREE.DoubleSide, fog: false,
-  vertexShader: xrCapMat.vertexShader,
-  fragmentShader: XR_CAPW_FRAG.fragmentShader,
+  vertexShader: "attribute float aTh; varying float vTk;\n" + xrCapMat.vertexShader.replace("w.xyz += n * uTh;", "w.xyz += n * (uTh * aTh); vTk = aTh;"),   // (r18 clamp, peri batch 2: the gullet's flesh thickness per vertex, 07a aTh: 1 but under peri + the clamp, where a wave's ring pulls the outer skin in, 12a)
+  fragmentShader: "varying float vTk;\n" + XR_CAPW_FRAG.fragmentShader.replace("gl_FragColor = vec4(c, 1.0); }", "c *= mix(0.62, 1.0, smoothstep(0.15, 1.0, vTk)); gl_FragColor = vec4(c, 1.0); }"),   // (peri batch 2: the taut ring's cut flesh darker)
 }) : null;
 /* sph18 batch 2 (slam): the funnel's section cap as the gullet's (xrCapMatW): a solid band of cut flesh, both sides of the shell, darkening
    smoothly into the wall. Its one-sided cap left hollow pink frames round the throat's collar (the funnel's folds there) in "The collar
