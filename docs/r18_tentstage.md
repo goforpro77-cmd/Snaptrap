@@ -170,3 +170,19 @@ steps. joint_snap 74-77.2 (head, neck, spine, pelvis): max 57.3 mm a frame (dev 
 still_ab with the toggle off on both sides: 0.000% (57.5, 58.5, 73.4, 75.3, 75.35, 76.2, 76.4, 82). seek_test OK both models, wrack_check
 as dev (its wall jitter is 2.11 / 11.24 on v40.56 itself).
 Clips (left dev v40.56, right this, real speed, the film lens): docs/r18_tentstage/b5_film_73.8_77.2.mp4, b5_film_57_59.6.mp4.
+
+## Batch 6: A staged before its take of her left wrist (76.8), her face kept clear (on v40.62)
+
+- A at wrL: the staged beat (hang, 0.6 s aimed hold, lunge). The lens here is round on her far side from A's wall. Hung on the lens side
+  (tried first) its body lay across her face from the lens for 0.6 s; hung on its own side at 69 deg her turn took her face from the lens.
+  So it hangs on its own side swung round toward the lens (TN_STG_ANG2 = 2.2 rad, TN_FLIP lists the takes that do this): she turns to it
+  and her face stays toward the lens.
+- Her face kept clear: as she faced A (and B before it), the sprayers' stalks drifted over her face (76.1-76.3). 12dz already keeps its
+  stalks off the lens-to-her-face line in three shots (spwConeAim); while she faces a tentacle in the crush (from 1.45 s before each faced
+  take to 0.4 s after, eased in and out over 0.3 s) that line is kept clear too (tnFaceCone, behind the toggle).
+
+Numbers: clip_check 57-85 detailed and PS1: tentacles 1.5 mm worst on her, 9.0 mm on the wall, 0 bad steps; her body vs the stomach the same as
+dev v40.62 (-52.2 mm at 72.55, her tail, 6 steps: on dev too, before any of this). joint_snap 74-77.2 (head, neck, spine, pelvis): 57.3 mm a
+frame max, as dev. Meter: free p95 1.61 cm, coils max 52.6 cm. still_ab with the toggle off on both sides: 0.000% (58.5, 74.6, 75.3, 75.95,
+76.2, 76.4, 82). seek_test OK both models. wrack_check jitter 0.61 / 4.64 (wall), 0.56 / 5.46 (her).
+Clip (left dev v40.62, right this, the film lens, real speed): docs/r18_tentstage/b6_film_73.8_77.2.mp4.

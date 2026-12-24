@@ -120,12 +120,13 @@ function tnRootAt(k, t, out = new V()) {
    Staging: before a strike she faces, the tentacle rises off its wall into the open chamber and hangs there, still and aimed (tnStagePt:
    TN_STG_OFF m out along its wall's inward normal, at her head height and up), then lunges; she turns to it as it rears (stoFaceTent). */
 const TN_STAGE = (() => { try { return localStorage.getItem("snaptrap-tentstage") !== "off"; } catch (e) { return true; } })();
-const TN_FACES = { A: [TNB.grabR], B: [TNB.wrR] }, TN_PAST = [TNB.grabR];   // (TN_PAST: the film lens is behind her there: her head turns past profile, chin to shoulder, so it reads)                                       // the takes she sees coming (tentacle: take times)
-const TN_STG_OFF = 0.6, TN_STG_ANG = 1.2, TN_STG_UP = 1.0, TN_HANG = 1.9;   // (v40.51 note: from the film lens at the frame's one-third line, high; the chamber has no more room round her here)                                     // (how far off the wall it hangs; from how long before the take it rises to it)
+const TN_FACES = { A: [TNB.grabR, TNB.wrL], B: [TNB.wrR] }, TN_PAST = [TNB.grabR], TN_FLIP = [TNB.wrL];   // (TN_FLIP: at wrL the lens is round on her far side from A's wall: it hangs on its own side but swung round toward the lens (TN_STG_ANG2), so her face turns to the lens, not from it; on the lens side its body crossed her face)   // (TN_PAST: the film lens is behind her there: her head turns past profile, chin to shoulder, so it reads)                                       // the takes she sees coming (tentacle: take times)
+const TN_STG_OFF = 0.6, TN_STG_ANG = 1.2, TN_STG_ANG2 = 2.2, TN_STG_UP = 1.0, TN_HANG = 1.9;   // (v40.51 note: from the film lens at the frame's one-third line, high; the chamber has no more room round her here)                                     // (how far off the wall it hangs; from how long before the take it rises to it)
+const tnFaceCone = (t) => { if (!TN_STAGE) return 0; let w = 0; for (const k in TN_FACES) for (const t0 of TN_FACES[k]) if (t0 >= T_CLENCH) w = Math.max(w, sm(t0 - 1.45, t0 - 1.15, t) * (1 - sm(t0 + 0.1, t0 + 0.4, t))); return w; };   // (12dz: the stalks keep off the lens-to-her-face line while she faces one in the crush)
 const tnFaced = (k, t0) => TN_STAGE && !!TN_FACES[k] && TN_FACES[k].includes(t0);
-function tnStagePt(k, t, hip, yaw, out = new V()) {   // (beside her, on its own side, a little ahead of her: she can turn her head to it, and from behind her the lens sees it against the lit wall)
+function tnStagePt(k, t, hip, yaw, out = new V(), flip = false) {   // (beside her, on its own side, a little ahead of her: she can turn her head to it, and from behind her the lens sees it against the lit wall)
   const r = tnRootAt(k, t, _tsv), fx = Math.sin(yaw), fz = Math.cos(yaw), rx = r.x - hip.x, rz = r.z - hip.z, sg = fx * rz - fz * rx > 0 ? -1 : 1;   // (sg: which hand side its root is on)
-  const a = TN_STG_ANG * sg, c = Math.cos(a), sn = Math.sin(a);
+  const a = (flip ? TN_STG_ANG2 : TN_STG_ANG) * sg, c = Math.cos(a), sn = Math.sin(a);
   return out.set(hip.x + (fx * c + fz * sn) * TN_STG_OFF, hip.y + TN_STG_UP, hip.z + (fz * c - fx * sn) * TN_STG_OFF);
 }
 const _tsv = new V(), _tfq = new THREE.Quaternion(), _tfv = new V(), _tfv2 = new V();
@@ -134,7 +135,7 @@ const _tsv = new V(), _tfq = new THREE.Quaternion(), _tfv = new V(), _tfv2 = new
 function stoFaceTent(P, t, late) {
   for (const k in TN_FACES) for (const t0 of TN_FACES[k]) { if ((t0 >= T_CLENCH) !== !!late) continue;
     const w = sst(sm(t0 - 1.15, t0 - 0.8, t)) * (1 - sst(sm(t0 + 0.02, t0 + 0.25, t))); if (w <= 0) continue;
-    const S = tnStagePt(k, t, P.hip, P.yaw, _tfv), head = tnBodyPt(P, 0, 0.7, 0, _tfv2), q = bodyQ(P, _tfq).multiply(_tnq2.setFromAxisAngle(_Y, P.twist || 0)).invert();
+    const S = tnStagePt(k, t, P.hip, P.yaw, _tfv, TN_FLIP.includes(t0)), head = tnBodyPt(P, 0, 0.7, 0, _tfv2), q = bodyQ(P, _tfq).multiply(_tnq2.setFromAxisAngle(_Y, P.twist || 0)).invert();
     const l = S.sub(head).applyQuaternion(q), yaw = Math.atan2(l.x, l.z), pitch = -Math.atan2(l.y, Math.hypot(l.x, l.z));
     const past = TN_PAST.includes(t0), tot = past ? Math.sign(yaw || 1) * Math.max(Math.abs(yaw), 1.75) : yaw;   // (v40.56 note: from behind her, ~100 deg round, so her face's edge shows)
     const sY0 = P.spineY || 0, sY = lerp(sY0, clamp(0.5 * tot, -0.9, 0.9), w);   // (v40.51 note: her shoulders come further round, so the lens sees her turn)
