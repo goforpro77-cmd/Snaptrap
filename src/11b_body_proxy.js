@@ -369,7 +369,7 @@ function herContain(tt) {
     for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { swingIn(A.sh, ci("upperArm" + s, "foreArm" + s), tt, 1.0 * k, -0.05); swingIn(A.el, ci("hand" + s, "thumb" + s), tt, 1.0 * k, -0.05); }
     updateBodyProxy(); return;
   }
-  if (escapeAt !== null || tt < T_IN - 0.3 || tt > T_BLACK + 0.2 || !char.visible) return;
+  if (escapeAt !== null || tt < T_IN - 0.3 || tt > T_HER_END || !char.visible) return;   // (fix18: T_HER_END, 01_core)
   char.updateMatrixWorld(true);
   const ci = (...names) => names.map((nm) => BP.part.indexOf(nm));
   // (gul18 r2, wrack only, the gullet only: the push's direction blends toward the depth^2-weighted mean of every penetrating point's normal, so
@@ -443,8 +443,8 @@ function lobesAvoid(g, margin, lens) {
 window.__clip = {
   step: (tt, withCam = true) => {
     window.__st.setT(tt);
-    const P = pose(tt); applyPose(P, tt);
-    if (escapeAt === null && tt >= T_SNAP + 0.3) char.visible = tt < T_BLACK + 0.2;   // (as the frame loop sets it (17_game): from T_BLACK + 0.2 she is not drawn. The hook
+    const P = pose(herT(tt)); applyPose(P, herT(tt));
+    if (escapeAt === null && tt >= T_SNAP + 0.3) char.visible = tt < T_HER_END;   // (as the frame loop sets it (17_game): from T_BLACK + 0.2 she is not drawn. The hook
     //  left her as the last rendered frame had, and measured her undrawn, parked pose 0.3 m through the stomach wall, 83.6-83.95)
     if (withCam) { const [p, l] = shotAt(tt, P); cam.position.copy(p); cam.lookAt(l); }
     const T1 = performance.now(); pitAnim(tt); const T2 = performance.now(); gutAnim(tt, 0); const T3 = performance.now();

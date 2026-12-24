@@ -137,6 +137,11 @@ const S = { staging: "clear", clutter: "lean", impact: true, style: "ps1", sky: 
 
 /* ---------- branch state: taken | escaped | clawed ---------- */
 let escapeAt = null, branch = "taken", meter = 0;
+/* fix18: she stays in "Under (section)" until its cut to "Later: the chamber, flooded" (T_BONES): she went at T_BLACK + 0.2, 0.57 s
+   before the cut, mid-shot, the frame still drawn. Her pose runs on until the stomach's pose ends (T_BLACK + 0.38: after it the rig is
+   parked 0.3 m off), then her last live pose is held. Off: as before */
+const T_HER_END = FIX18 ? T_BONES : T_BLACK + 0.2, T_HER_HOLD = T_BLACK + 0.38;
+const herT = (t) => FIX18 && escapeAt === null && t > T_HER_HOLD && t < T_BONES ? T_HER_HOLD : t;
 const stats = { mash: 0, peak: 0, cuts: 0, slashHit: null, bites: 0 };
 const QTE0 = T_TRIP + 0.3, QTE1 = T_SNAP - 0.08;
 const snapT = () => (escapeAt !== null ? escapeAt + 0.65 : T_SNAP);
