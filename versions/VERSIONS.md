@@ -108,3 +108,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.54 | Throat: snapped ropes melt back into the wall (no stubs), cutaway seam notch closed |
 | v40.55 | Epilogue switches at the 84.15 cut, not mid-shot: flood, tentacles, lamp light and smoke hold through "Under (section)" |
 | v40.56 | Her arm flips gone (58.85 735->114 mm, 56.8, 46.4, 48.9: arms stay pinned in at the cardia); tentacle A hangs on the film's left third and holds 0.6 s; 77 s wall poke fixed |
+| v40.57 | Spewers: warm glow on the wall behind the lit head (silhouette), everter close-up holds steady (no lens flips), thicker lit amber spit, face beat clear of streams; hat crown a slumped dome |
