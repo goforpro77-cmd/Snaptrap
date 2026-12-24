@@ -19,7 +19,6 @@ const SETUP_LIST = [
   ["snaptrap-sph", "Classic grip style", [["lobes", "Bulbs"], ["classic", "Plain"]], "Throat and gullet"],
   ["snaptrap-bold-gul", "Gullet", [["peri", "Peristalsis (waves crush and release)"], ["wrack", "Wrack (one big slow ring)"], ["bold", "Bold"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-peri-folds", "Folds section (peristalsis)", [["early", "Starts 1.5 s earlier (longer film)"], ["classic", "Classic timing"]], "Throat and gullet"],
-  ["snaptrap-gul-cutaway", "Gullet cutaways (peristalsis)", [["hug", "Cut to her, the wall behind her kept"], ["classic", "Wide cut (v40.77)"]], "Throat and gullet"],
   ["snaptrap-gul-look", "Gullet flesh in section (peristalsis)", [["wet", "Lit, wet, heavy"], ["flat", "Flat (v40.74)"]], "Throat and gullet"],
   ["snaptrap-gulwave", "Gullet waves", [["waves", "Rolling"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-gulsquash", "Gullet squash", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
