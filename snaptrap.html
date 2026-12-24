@@ -470,7 +470,11 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       //   PERI_AX   (the same) 1.5 s inserted at old 36.1 (T_FOLDS - 0.1): "The folds (section)" keeps its start (the duct's 5th beat) and runs
       //             1.5 s longer, so a whole wave crosses her in it. 0 under wrack, bold and classic (v40.13's timing exactly)
       PERI_ON = (() => { try { const v = localStorage.getItem("snaptrap-bold-gul"); return v !== "wrack" && v !== "bold" && v !== "classic"; } catch (e) { return true; } })(),   // (r18 clamp, peri batch 1: peri is the default gullet; wrack, bold and classic are picked)
-      PERI_BX = PERI_ON ? 3.0 : 0, PERI_AX = PERI_ON ? 1.5 : 0, PERI_X = PERI_BX + PERI_AX,
+      //   PERI_FX   (round 19, clamp18, peri only, localStorage snaptrap-peri-folds "early" (default) | "classic") 1.5 s inserted after the duct's
+      //             last beat (into T_FOLDS, with everything after it): "The folds (section)" keeps its start (the duct's 5th beat) and runs 1.5 s
+      //             longer at its start; the third wave lands on her 1.5 s later in it, so the section opens on the held tube between waves
+      PERI_FX = PERI_ON && (() => { try { return localStorage.getItem("snaptrap-peri-folds") !== "classic"; } catch (e) { return true; } })() ? 1.5 : 0,
+      PERI_BX = PERI_ON ? 3.0 : 0, PERI_AX = PERI_ON ? 1.5 : 0, PERI_X = PERI_BX + PERI_AX + PERI_FX,
       THROAT_X = 3.8, RELIEF_X = 1.8, CHOKE_X = 1.0, CARDIA_X = 1.4, CHEW_X = 3.85, STO_X = 1.5,
       T_SQUEEZE = 21.55 + THROAT_X, T_SHOVE = 23.1 + THROAT_X, T_BRACE = 24.3 + THROAT_X, T_SLIP = 25.4 + THROAT_X,
       T_VALVE = 26.6 + THROAT_X, T_DUCT = 29.0 + THROAT_X + PERI_BX, T_POCKET = 30.6 + THROAT_X + PERI_BX, T_FOLDS = 32.4 + THROAT_X + PERI_X, T_RELIEF = 33.8 + THROAT_X + PERI_X,
@@ -7500,7 +7504,7 @@ const PERI_SURGE = 0.15, PERI_SW = 0.7;
    beat. W4 leaves her feet as they reach the cardia (T_SPHINCTER - 0.39) and fades: it hands her over (12a5 gulPeriCardiaT). Head to feet at
    PERI_VR 0.5: -1.1 .. +1.56 s about her hips) */
 const PERI_TC = (() => { const a = T_SHOVE + 0.45, b = PERI_BX > 0 ? T_DUCT - 1.9 : clamp(a + 4.5 + periHash(1, 9), T_VALVE + 1.3, T_DUCT - 0.4),
-    c = PERI_AX > 0 ? ductBeatT(4) + 1.34 : clamp(b + 4.5 + periHash(2, 9), T_FOLDS + 0.4, T_RELIEF - 0.6);
+    c = PERI_AX > 0 ? ductBeatT(4) + 1.34 + PERI_FX : clamp(b + 4.5 + periHash(2, 9), T_FOLDS + 0.4, T_RELIEF - 0.6);
   return [a, b, c, PERI_AX > 0 ? T_SPHINCTER - ((() => { try { return localStorage.getItem("snaptrap-gulclamp") !== "off"; } catch (e) { return true; } })() ? 2.45 : 1.95) : T_CARDIA + 1.7]; })();   // (r18 clamp, peri batch 1: under the clamp W4 clears her feet at ~T_SPHINCTER - 0.7 (measured: its squash on her gone by then), before periOn fades it from T_SPHINCTER - 0.45: it no longer drops off her mid-crush)
 const PERI_CH = [[T_SQUEEZE, T_SHOVE - 0.05], [T_SLIP + 0.55, T_VALVE], [T_VALVE + 0.8, T_DUCT + 0.1, T_POCKET, T_FOLDS, T_RELIEF, T_SLAM, T_CHOKE, T_CARDIA]];   // (r7 review: on through the slam and the choke to the cardia: their pumps' stick-slip jerked her hips 26 mm a frame at 43.81)
 let _periK = null;
@@ -9668,6 +9672,69 @@ function stoWaveLimbs(P, t) {
   P.stoW = { brace, press: qNow * (1 - crush) * live, crush: crush * live, retro: retro * live, gasp, clamp: cl * live };
 }
 /* hook: pose(t) is the keyed performance and its layers (10a); the fight goes on top (13_vines.js hooks applyPose the same way) */
+/* ---- round 19 (lab18): her body against the wall, for ev19's everter beat (12dx). Pure in t: call it from a pose post-pass,
+   herPinned(P, t, pin). At pin.w = 0 P is untouched. pin (all 0..1 but the points; ease each in and out over 0.3-0.7 s):
+     w       how far this drives her at all
+     wall    V: the point of the stomach wall her back comes to
+     face    V: what she reacts to (an everter's mouth): she faces it, backs from it, turns from it
+     back    how far she has backed away from where she stood to the wall (1 = her back against it; default 1). She shuffles
+             back in small steps, leaning away, her hands up between her and it
+     slump   her legs give: she slides down the wall into a crouch, then a sit, her hands braced down beside her
+     disgust her face turned hard away from `face`, eyes squeezed, mouth in a grimace, ears flat, shoulders hunched up
+     hit     the spray on her: arms up shielding her face, head ducked into them, curled forward
+     flinch  a recoil now (a feint, a near miss, each gout)
+     wr      her wrists forced back to the wall (a pin, if ever needed; default 0)
+     seed    her struggle's noise
+   Her strain comes in slow surges (never a tremble). The wall bulges round her by itself (12a's clamp). Fear, disgust and effort only */
+const PIN_IN = 0.2, PIN_SIT = 0.5, _pnN = new V(), _pnF = new V(), _pnU = new V(), _pnR = new V(), _pnA = new V(), _pnQ = new THREE.Quaternion();
+function herPinned(P, t, pin) {
+  const w = clamp(pin.w || 0, 0, 1); if (!(w > 0)) return P;
+  const c01 = (v, d) => clamp(v === undefined ? d : v, 0, 1), sd = pin.seed || 0, N = (f, k) => afbm(t * f, sd + k);
+  const back = c01(pin.back, 1), slump = c01(pin.slump, 0), dis = c01(pin.disgust, 0), hit = c01(pin.hit, 0), fl = c01(pin.flinch, 0), wr = c01(pin.wr, 0);
+  const sl = sst(slump), str = Math.pow(clamp(0.5 + 0.9 * N(0.9, 1), 0, 1), 1.3) * (1 - 0.6 * sl) * (1 - 0.5 * hit);   // (her strain: less once she has slumped, or under the spray)
+  const n = _pnN.copy(STO).sub(pin.wall); if (n.lengthSq() < 1e-8) return P; n.normalize();          // into the chamber, from the wall
+  const fh = _pnF.set(n.x, 0, n.z); if (fh.lengthSq() < 1e-6) fh.set(away.x, 0, away.z); fh.normalize();
+  // ---- where she is: from where she stood, backed to the wall (in steps), and down it as her legs go
+  const hipW = _pnA.copy(pin.wall).addScaledVector(n, PIN_IN + 0.04 * str - 0.03 * fl + 0.06 * sl); hipW.y -= 0.12 + PIN_SIT * sl;
+  const stepU = back * 5, stepE = Math.sin(Math.PI * back), bob = stepE * 0.025 * Math.abs(Math.sin(Math.PI * stepU));        // (five shuffling steps; she dips on each)
+  const bk = back + stepE * 0.03 * Math.sin(2 * Math.PI * stepU);                                    // (each step a hitch, not a glide)
+  P.hip.lerp(hipW.clone().lerp(P.hip, 1 - clamp(bk, 0, 1)), w); P.hip.y -= w * bob;
+  P.yaw = P.yaw + w * wrapA(Math.atan2(fh.x, fh.z) - P.yaw);
+  const lean = 0.2 * stepE * (1 - sl);                                                               // (backing off it: her shoulders lead away from it, leaning back)
+  P.pitch = lerp(P.pitch, clamp(-0.6 * n.y, -0.5, 0.5) + 0.12 * str + 0.08 * fl + lean + 0.1 * sl - 0.3 * hit, w);   // (pitch > 0 leans her back)
+  P.roll = lerp(P.roll, 0.1 * N(0.6, 2) + 0.08 * sl * N(0.4, 12), w); P.twist = lerp(P.twist || 0, 0.18 * N(0.7, 3) * (1 - hit), w);
+  P.spine = lerp(P.spine, -0.12 + 0.18 * str + 0.12 * fl + 0.15 * dis + 0.45 * hit + 0.2 * sl, w);
+  P.spineY = lerp(P.spineY || 0, 0.25 * N(0.8, 4) * (1 - hit), w); P.spineZ = lerp(P.spineZ || 0, 0.12 * N(0.75, 5), w);
+  // ---- her face: to it; turned hard away in disgust; ducked under the spray; drawn back on a flinch
+  const head = tnBodyPt(P, 0, 0.7, 0, _pnU), q = bodyQ(P, _pnQ).multiply(_tnq2.setFromAxisAngle(_Y, P.twist || 0)).invert(), l = _pnR.copy(pin.face).sub(head).applyQuaternion(q);
+  const hy = Math.atan2(l.x, l.z), hp = -Math.atan2(l.y, Math.hypot(l.x, l.z)), sY = P.spineY || 0, away1 = -Math.sign(hy || 1);
+  const yawTo = wrapA(hy - sY) + away1 * (0.45 * fl + 1.05 * dis), pitchTo = 0.7 * hp - 0.25 * fl + 0.25 * dis;
+  P.headY = lerp(P.headY, clamp(lerp(yawTo, 0.15 * away1, hit), -1.4, 1.4), w); P.headX = lerp(P.headX, clamp(lerp(pitchTo, 0.6, hit), -0.6, 0.7), w);
+  P.headZ = lerp(P.headZ || 0, 0.25 * dis * away1, w);
+  P.fear = Math.max(P.fear || 0, w); P.ear = lerp(P.ear, -1, w);
+  P.squint = Math.max(P.squint || 0, w * clamp(0.35 * str + 0.6 * fl + dis + hit, 0, 1));
+  P.mouth = lerp(P.mouth || 0, clamp((0.45 + 0.35 * str + 0.3 * fl) * (1 - dis) * (1 - 0.7 * hit) + 0.3 * dis, 0, 1), w);   // (disgust: a grimace, lips drawn, not agape; under the spray her mouth shut)
+  // ---- her arms: pushing at it / up between her and it while she backs off / forced back (wr) / braced down beside her (slump) / shielding her face (hit)
+  const up = _pnU.set(0, 1, 0), ch = tnBodyPt(P, 0, 0.5, 0), hd = tnBodyPt(P, 0, 0.72, 0.12);
+  for (const s of [-1, 1]) { const key = s > 0 ? "ikR" : "ikL", sh = tnShoulder(P, s), tug = 0.06 * N(1.1, 6 + s);
+    const out = _pnR.copy(sh).sub(ch).setY(0); out.addScaledVector(n, -out.dot(n)); if (out.lengthSq() < 1e-8) out.crossVectors(up, n).multiplyScalar(s); out.normalize();   // (out from her chest, along the wall)
+    const pinT = sh.clone().addScaledVector(up, 0.3).addScaledVector(out, 0.32).addScaledVector(n, -0.12 + tug * 0.5);
+    const push = sh.clone().lerp(pin.face, 0.55).addScaledVector(n, 0.04 * str + tug);
+    const ward = sh.clone().addScaledVector(n, 0.3).addScaledVector(up, 0.12).addScaledVector(out, -0.08);                      // (hands up, palms out, between her and it)
+    const brace = P.hip.clone().addScaledVector(out, 0.36).addScaledVector(n, -0.02).add(_pnA.set(0, -0.22, 0));                // (her hands down on the wall's floor beside her)
+    const shield = hd.clone().addScaledVector(n, 0.16).addScaledVector(out, 0.07).addScaledVector(up, 0.06);                   // (forearms up over her face)
+    let tg = push.lerp(ward, stepE * (1 - wr)).lerp(pinT, wr); tg.lerp(brace, sl * (1 - wr)); tg.lerp(shield, hit);
+    const old = P[key], ow = old ? old.w : 0, op = old ? old.p : tg;
+    P[key] = { p: op.clone().lerp(tg, w), w: lerp(ow, 1, w), hint: new V(0, -0.9, 0).addScaledVector(n, -0.4).addScaledVector(out, 0.5 * hit) }; }
+  // ---- her legs: shuffling back; braced and kicking at the wall; folding as she slides down it
+  for (const f of ["ikFootL", "ikFootR"]) if (P[f]) P[f] = Object.assign({}, P[f], { w: P[f].w * (1 - w) });   // (her feet her own: no foot IK under her)
+  const kL = (0.5 + 0.5 * N(1.3, 8)) * (1 - 0.7 * sl), kR = (0.5 + 0.5 * N(1.3, 9)) * (1 - 0.7 * sl), stL = stepE * Math.max(0, Math.sin(Math.PI * stepU)), stR = stepE * Math.max(0, -Math.sin(Math.PI * stepU));
+  const hipL = -0.55 - 0.5 * kL - 0.9 * sl - 0.35 * stL, hipR = -0.55 - 0.5 * kR - 0.9 * sl - 0.35 * stR, knL = 0.6 + 0.9 * kL + 1.0 * sl + 0.5 * stL, knR = 0.6 + 0.9 * kR + 1.0 * sl + 0.5 * stR;
+  const st = stepE * (1 - sl);                                                                       // (backing: nearly standing, a step at a time)
+  P.lHip = lerp(P.lHip, lerp(hipL, -0.2 - 0.5 * stL, st), w); P.rHip = lerp(P.rHip, lerp(hipR, -0.2 - 0.5 * stR, st), w);
+  P.lKnee = lerp(P.lKnee, lerp(knL, 0.25 + 0.7 * stL, st), w); P.rKnee = lerp(P.rKnee, lerp(knR, 0.25 + 0.7 * stR, st), w);
+  return P;
+}
 try { const _pose0 = pose; pose = function (t) { return stomachFight(_pose0(t), t); }; }
 catch (e) { console.warn("stomachFight not hooked", e); }
 /* ===== 11_apply_pose.js ===== */
@@ -10496,10 +10563,10 @@ function herContain(tt) {
      in one frame, and her foot jumped 0.65 m. Eased in from the gullet's start (T_IN - 0.3 .. T_IN) */
   { const lw = LEG_SWING(tt), fr0 = FIX18 && lw > 0 ? sm(T_IN - 0.3, T_IN, tt) : 0;
     /* fix18 (lab18): while her legs are not swung (sphincter to fall) a foot out past the stomach's chamber (its rest ellipsoid, eased in
-       from 0.95 to 1.1 of it) is brought in too: peri's longer passage left one 39 cm out up through the roof by the cardia at 54.45. In the
+       from 0.9 to 1.3 of it: from 0.95 to 1.1 it stepped a foot 11 cm at 56.23) is brought in too: peri's longer passage left one 39 cm out up through the roof by the cardia at 54.45. In the
        stomach the dangling feet are left as keyed (brought in there they stepped 10-27 cm) */
         for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) {
-      let fr = fr0; if (FIX18 && lw <= 0) { L.ft.getWorldPosition(_frF); fr = sm(0.95, 1.1, Math.sqrt(((_frF.x - STO.x) / STO_R.x) ** 2 + ((_frF.y - STO.y) / STO_R.y) ** 2 + ((_frF.z - STO.z) / STO_R.z) ** 2)); }
+      let fr = fr0; if (FIX18 && lw <= 0) { L.ft.getWorldPosition(_frF); fr = sm(0.9, 1.3, Math.sqrt(((_frF.x - STO.x) / STO_R.x) ** 2 + ((_frF.y - STO.y) / STO_R.y) ** 2 + ((_frF.z - STO.z) / STO_R.z) ** 2)); }
       const q0 = fr > 0 && fr < 1 ? L.hp.quaternion.clone() : null, k0 = L.kn.rotation.x;
       if (fr < 1) { sw(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * lw); sw(L.kn, ci("shin" + s, "foot" + s), tt, KN_SWING(tt)); }
       if (fr > 0) { const qs = q0 && L.hp.quaternion.clone(), ks = L.kn.rotation.x;
@@ -21070,10 +21137,21 @@ const XR_CAPW_FRAG = { fragmentShader: XRAY_GLSL + `varying vec3 vW; varying vec
         c = uXCap * mix(0.95, 0.7, smoothstep(0.5 * uXW, 0.09, -s)) * (outer ? 1.0 : 0.85) * (0.9 + 0.1 * sin(dot(vW, vec3(9.0, 7.0, 8.0)) + 2.0 * vF)); }
       else { if (s > 0.0 || s < -0.3) discard; c = uXCap * mix(0.86, 0.66, smoothstep(0.0, 0.2, -s)) * (gl_FrontFacing ? 0.9 : 1.0); }
       gl_FragColor = vec4(c, 1.0); }`, };
+/* (round 19, clamp18: the gullet in section read as a flat pink cut-out: one shade, no form, no weight, no wet; peri + clamp, localStorage
+   snaptrap-gul-look "wet" (default) | "flat") the cut flesh is lit as a body: the shell's own normals under a soft key from over the lens
+   (half-Lambert, so its necks and swells model), deep shadow in the folds, a broad slick sheen (broad, so it never twinkles on the moving
+   wall), darker and redder deep inside the cut, a pale raw edge where the knife went through */
+const XR_WETCAP = `else { if (s > 0.0 || s < -0.3) discard;
+        vec3 V = normalize(cameraPosition - vW), nv = dot(vN, V) > 0.0 ? vN : -vN, L = normalize(V + vec3(0.0, 0.9, 0.0) + 0.35 * cross(V, vec3(0.0, 1.0, 0.0)));
+        float d = clamp(0.5 + 0.5 * dot(nv, L), 0.0, 1.0), dp = smoothstep(0.0, 0.22, -s), sp = pow(max(dot(nv, normalize(L + V)), 0.0), 18.0);
+        c = uXCap * mix(vec3(1.02, 0.95, 0.95), vec3(0.66, 0.42, 0.45), dp) * (0.32 + 0.86 * d * d) * (gl_FrontFacing ? 0.93 : 1.0)
+          + vec3(0.32, 0.2, 0.2) * sp * (1.0 - 0.6 * dp) + uXCap * 0.12 * (1.0 - smoothstep(0.0, 0.012, -s)); }`;
+const GUL_WETCAP = GUL_PERI && GUL_CLAMP && (() => { try { return localStorage.getItem("snaptrap-gul-look") !== "flat"; } catch (e) { return true; } })();
 const xrCapMatW = GUL_WRACK ? new THREE.ShaderMaterial({
   uniforms: Object.assign({ uTh: { value: XRAY_TH }, uNs: { value: 1 } }, XRU), side: THREE.DoubleSide, fog: false,
   vertexShader: "attribute float aTh; varying float vTk;\n" + xrCapMat.vertexShader.replace("w.xyz += n * uTh;", "w.xyz += n * (uTh * aTh); vTk = aTh;"),   // (r18 clamp, peri batch 2: the gullet's flesh thickness per vertex, 07a aTh: 1 but under peri + the clamp, where a wave's ring pulls the outer skin in, 12a)
-  fragmentShader: "varying float vTk;\n" + XR_CAPW_FRAG.fragmentShader.replace("gl_FragColor = vec4(c, 1.0); }", "c *= mix(0.62, 1.0, smoothstep(0.15, 1.0, vTk)); gl_FragColor = vec4(c, 1.0); }"),   // (peri batch 2: the taut ring's cut flesh darker)
+  fragmentShader: "varying float vTk;\n" + XR_CAPW_FRAG.fragmentShader.replace("gl_FragColor = vec4(c, 1.0); }", "c *= mix(0.62, 1.0, smoothstep(0.15, 1.0, vTk)); gl_FragColor = vec4(c, 1.0); }")   // (peri batch 2: the taut ring's cut flesh darker)
+    .replace("else { if (s > 0.0 || s < -0.3) discard; c = uXCap * mix(0.86, 0.66, smoothstep(0.0, 0.2, -s)) * (gl_FrontFacing ? 0.9 : 1.0); }", GUL_WETCAP ? XR_WETCAP : "$&"),
 }) : null;
 /* sph18 batch 2 (slam): the funnel's section cap as the gullet's (xrCapMatW): a solid band of cut flesh, both sides of the shell, darkening
    smoothly into the wall. Its one-sided cap left hollow pink frames round the throat's collar (the funnel's folds there) in "The collar
@@ -22456,6 +22534,8 @@ const SETUP_LIST = [
   ["snaptrap-cardiashot", "Cardia side shot (slam)", [["1.75", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-sph", "Classic grip style", [["lobes", "Bulbs"], ["classic", "Plain"]], "Throat and gullet"],
   ["snaptrap-bold-gul", "Gullet", [["peri", "Peristalsis (waves crush and release)"], ["wrack", "Wrack (one big slow ring)"], ["bold", "Bold"], ["classic", "Classic"]], "Throat and gullet"],
+  ["snaptrap-peri-folds", "Folds section (peristalsis)", [["early", "Starts 1.5 s earlier (longer film)"], ["classic", "Classic timing"]], "Throat and gullet"],
+  ["snaptrap-gul-look", "Gullet flesh in section (peristalsis)", [["wet", "Lit, wet, heavy"], ["flat", "Flat (v40.74)"]], "Throat and gullet"],
   ["snaptrap-gulwave", "Gullet waves", [["waves", "Rolling"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-gulsquash", "Gullet squash", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-gulclamp", "Gullet clamp", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
