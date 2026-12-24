@@ -38,3 +38,22 @@ Clips (docs/img/r19/clamp/):
 - b1_wave_section_v4073_vs_now.mp4
 - b1_orbit_above_26-36_flat_vs_wet.mp4: an orbit lens above-ahead of her.
 - b1_section_flat_vs_wet_33.9.png
+
+## Batch 2: the gullet cutaways keep the squeezing wall on her (qa19 #6)
+
+- **Cause.** "Shoved on (cutaway)" (27.05–28.55) and "The coil (from its heart)" (36.25–38.44) cut a cone from the lens. The cone ended at
+  her chest *as it was when the shot began*, and it was 0.5 m wide there. As she moved on, it cut the whole tube round her, the wall behind
+  her included, and she floated in the earth between two rims. It was not the cap's depth.
+- **Fix** (a minimal hook in 14_camera, `coneG`; peri + the gullet clamp; localStorage `snaptrap-gul-cutaway` is "hug" (default) or
+  "classic"). Both shots now use the lengthwise section that "The wave" uses:
+  - The plane holds the tube's axis at her, live, and faces the shot's lens. The near half of the wall is cut away along her.
+  - The half behind her stays pressed on her, and the wall's cut thickness lies on her on both sides.
+  - The section is open from the first frame, so she is seen at once (qa19 also flagged the closed-tube opening).
+  - The lenses, framing and timing are the shots' own.
+  - I tried a porthole cut to her chest first. It kept the wall on her but hid her head and feet.
+- **Known:** in "Shoved on" a neighbouring organ near the throat turns smooth pink in the section (left of frame). It does so in any lengthwise
+  section, whatever the cut's size.
+- **Gates.** still_ab vs v40.77 with the toggle "classic" (27.5, 28.2, 37, 38, 40, 60) and under wrack: 0.000%. seek_test ps1 and detailed:
+  OK. The camera only changed, so the walls and her are untouched.
+- Clips: b2_shoved_on_cutaway_v4077_vs_now.mp4, b2_coil_cutaway_v4077_vs_now.mp4 (real speed, v40.77 on the left), b2_cutaways_v4077.png /
+  b2_cutaways_now.png.

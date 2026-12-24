@@ -268,6 +268,15 @@ function storyList(t, P) {
   const drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out.splice(i, 1); };
   const NO_HOLD = new Set(["At the surface (her face)", ...(EXIT_X > 0 ? ["The lip on her waist (from the side)", "The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "The drop"] : [])]), face = (k, y) => lerp3(her.clone().add(up(y)), headW(), k);   // (round 12: shots the X-ray hold below must not push back)
   const cone = (a, b, t0, r0 = 0.12, r1 = 0.5) => () => ({ mode: 1, a, b, r0, r1, open: sm(t0, t0 + 0.55, t), w: 0.07 });
+  /* (round 19, clamp18, a minimal hook for qa19 #6; peri + the gullet clamp; localStorage snaptrap-gul-cutaway "hug" (default) | "classic") the
+     two gullet cutaways ended their cone at her chest where it was when the shot began, 0.5 m wide there: as she moved on, the cut took the
+     whole tube round her, the wall behind her too, and she floated in the earth between two rims. Here the cone ends at her chest where it is
+     now... (first try: a porthole on her middle, her head and feet hidden). Instead the lengthwise section "The wave" uses (boldSect): the plane
+     holds the tube's axis at her, faces the lens; the near half of the wall is cut away along her, the half behind her stays pressed on her and
+     the wall's cut thickness lies on her both sides, open from the shot's first frame (qa19: she is seen at once). The lens and the timing are the shot's own */
+  const CUT_HUG = GUL_PERI && GUL_CLAMP && (() => { try { return localStorage.getItem("snaptrap-gul-cutaway") !== "classic"; } catch (e) { return true; } })();
+  const coneG = (a, b, t0, r0 = 0.12, r1 = 0.5, rd = 1.1) => CUT_HUG ? () => { const mm = herM(t), c = tubePt(mm), tn = gulletCurve.getTangentAt(clamp(mm / GUL_LEN, 0, 1)), n = a.clone().sub(c);
+      n.addScaledVector(tn, -n.dot(tn)).normalize(); return { mode: 2, p: c, n, axis: tn, len: 1.05, rad: rd, open: 1 }; } : cone(a, b, t0, r0, r1);
   // the throat: from below, in the gullet's first bend, looking straight up the throat: her legs kick down at us, the ring at her ribs
   if (false) { const t0 = T_GULP + 2.62, m = 2.05, lens = gutSafe(tubePt(m).addScaledVector(tubeFrame(m / GUL_LEN).gu, 0.06), t);   // (off since v33: from the bend she sat at the frame's edge behind the folds of the turn; the classic trailing shot plays)
     drop("It takes her (trailing her)"); out.push(["From below: the throat ring", t0, () => [lens.clone(), tubePt(Math.max(0.05, herM(t) - 0.1)).add(up(0.05)), away.clone()], 0]);
@@ -275,10 +284,10 @@ function storyList(t, P) {
   if (xr) {
     // the shove, from out in the earth beside the coil's first turn: a locked-off lens; the ring behind her drives her on round the bend
     { const t0 = T_SHOVE - 0.05, m0 = herM(t0), c = tubePt(m0), o = c.clone().sub(coilC(c.y)).setY(0).normalize(), lens = earthLens(m0 + 0.35, o, 1.2, 0.7), ch = chestAt(P);
-      drop("Shoved on"); out.push(["Shoved on (cutaway)", t0, () => [lens.clone(), ch.clone()], 0, cone(lens, ch, t0)]); }
+      drop("Shoved on"); out.push(["Shoved on (cutaway)", t0, () => [lens.clone(), ch.clone()], 0, coneG(lens, ch, t0, 0.12, 0.5, 0.55)]); }
     // the duct from the coil's heart: a lens on its axis, in the earth, the tube winding round it; she comes round toward us and on past
     { const t0 = T_DUCT + 0.45, lens = coilC(tubePt(herM(t0)).y + 0.7), ch = chestAt(P);
-      drop("The duct: where it goes"); out.push(["The coil (from its heart)", t0, () => [lens.clone(), ch.clone()], 0, cone(lens, ch, t0, 0.1, 0.48)]); }
+      drop("The duct: where it goes"); out.push(["The coil (from its heart)", t0, () => [lens.clone(), ch.clone()], 0, coneG(lens, ch, t0, 0.1, 0.48)]); }
     // the choke, in section: side-on, the near half of the tube cut away along her; the wall's thickness shut round all of her
     { const t0 = T_CHOKE + 1.1, m0 = herM(t0), n = roomySide(m0), c = tubePt(m0), tn = gulletCurve.getTangentAt(m0 / GUL_LEN), lens = earthLens(m0, n, 1.45, 0.2), ch = chestAt(P);
       out.push(["The choke (cross-section)", t0, () => [lens.clone(), c.clone().lerp(ch, 0.8)], 0,
