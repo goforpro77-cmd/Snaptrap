@@ -411,11 +411,12 @@ function herContain(tt) {
   //  the stomach, so bold, classic and the stomach's shots run the old push unchanged)
   const rawP = GUL_PERI && _gsqReady, rawP0 = GSQ_RAW; if (rawP) GSQ_RAW = true;   // (r7, peri: her trunk is held in by her unsquashed body: the squash only draws her in toward the axis, and through the fit it moved as the push moved her (the push and her head's cap flipped together, 3 cm a frame, 27.53))
   const wS = GUL_WRACK || GUL_PERI ? sm(T_IN - 0.3, T_IN + 0.2, tt) * (1 - sm(T_CARDIA, T_SPHINCTER - 0.8, tt)) : 0;
+  const pin = herPinAt && tt > T_FALL ? herPinAt(tt) : null, pg = pin && pin.w > 0 ? PIN_GIVE * clamp(pin.w, 0, 1) : 0;   // (r19: pinned to the stomach wall by ev19's everter, her trunk lies back into the wall's give (10b herPinned))
   for (let it = 0; it < 3; it++) {                                        // her trunk and head: shift all of her back in (the squeeze can't move her bones)
     updateBodyProxy(); let worst = 0, ws = 0;
     if (wS > 0) _hn1.set(0, 0, 0);
     for (const i of ci("hipsL", "hipsR", "chestL", "chestR", "neck", "head", "muzzle")) for (const E of [BP.a, BP.b]) {
-      const d = gutDepth(E[i * 3], E[i * 3 + 1], E[i * 3 + 2], tt) - BP.r[i] - 0.012; if (d < worst) { worst = d; _hn0.copy(GD.n); }
+      const d = gutDepth(E[i * 3], E[i * 3 + 1], E[i * 3 + 2], tt) - BP.r[i] - 0.012 + pg; if (d < worst) { worst = d; _hn0.copy(GD.n); }
       if (GUL_PERI && wS > 0) { const p = d <= -HC_SOFT ? -d : d < HC_SOFT ? (HC_SOFT - d) * (HC_SOFT - d) / (4 * HC_SOFT) : 0; if (p > 0) { _hn1.addScaledVector(GD.n, p * p * p); ws += p * p; } }
       else if (wS > 0 && d < 0) { _hn1.addScaledVector(GD.n, d * d); ws += d * d; } }
     if (worst >= 0 && !(GUL_PERI && wS > 0 && ws > 0)) break;
