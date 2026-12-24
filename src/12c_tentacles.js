@@ -465,7 +465,7 @@ function tnDrive(T, t) { const tq = t - EXIT_X;   // (sph18b: its sway on the st
       const pre = (again || faced ? 0 : 1) * sst((t - (t0 - TN_REACH)) / (TN_REACH - TN_STRIKE - 0.1)) * (1 - sst((t - (t0 - TN_STRIKE)) / (0.6 * TN_STRIKE))) * (1 - back);
       const rch = (again ? sst((t - t0 + 0.45) / 0.45) : sr) * (1 - back);   // (a re-catch straight after she tore free: no wind-up, a quick lunge)
       if (faced) {   // sph18 tentstage: it rises off its wall into the open chamber and hangs there, slow, still and aimed, where she can see it; then the lunge
-        const hg = sst((t - (t0 - TN_HANG)) / (TN_HANG - TN_STRIKE - 0.62)) * (1 - sst((t - (t0 - TN_STRIKE)) / (0.6 * TN_STRIKE))) * (1 - back), S = tnStagePt(T.key, t, char.position, char.rotation.y, _tv4);
+        const hg = sst((t - (t0 - TN_HANG)) / (TN_HANG - TN_STRIKE - 0.62)) * (1 - sst((t - (t0 - TN_STRIKE)) / (0.6 * TN_STRIKE))) * (1 - back), S = tnStagePt(T.key, t, char.position, char.rotation.y, _tv4, TN_FLIP.includes(t0));
         S.add(_tv3.set(0.05 * afbm(tq * 0.45, 391), 0.04 * afbm(tq * 0.4, 392), 0.05 * afbm(tq * 0.5, 393)).multiplyScalar(1 - sm(t0 - 1.15, t0 - 0.92, t)));   // (a slow drift, then dead still and aimed for 0.6 s before the lunge)
         tnClearView(S, 0.08); D.tip.lerp(S, hg); D.tipW = lerp(D.tipW, 0.45, hg); D.ext = lerp(D.ext, S.distanceTo(T.anchor) * 1.06, hg); D.writhe *= 1 - 0.85 * hg; }
       else { D.tip.lerp(T.anchor, (BOLD_STO ? 0.4 : 0.3) * pre).addScaledVector(T.nIn, (BOLD_STO ? 0.15 : 0.05) * pre); D.tip.y += (BOLD_STO ? 0.13 : 0.07) * pre; }
