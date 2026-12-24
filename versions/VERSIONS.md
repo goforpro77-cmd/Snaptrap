@@ -114,3 +114,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.60 | Throat clamp uses the smoothed gullet-clamp target: throat wall shake p99 10.3 -> 7.2 mm/frame (21-25.4 s) |
 | v40.61 | Everter gush (71.38+) reads as one thick lit amber rope with bigger splash; wall glow also shows behind the far heads at 67 s |
 | v40.62 | Tentacle staging beat 2: B hangs beside her head and holds before taking her right wrist (75.85); she turns to it and flinches; first beat's turn now past profile (face edge visible) |
+| v40.63 | No sky/fold flash on the cut to "At the surface" (77.94); opening forearm feeler clears her (58 -> 16 mm); hat darker |
