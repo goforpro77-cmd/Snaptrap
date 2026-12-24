@@ -141,6 +141,9 @@ let escapeAt = null, branch = "taken", meter = 0;
    before the cut, mid-shot, the frame still drawn. Her pose runs on until the stomach's pose ends (T_BLACK + 0.38: after it the rig is
    parked 0.3 m off), then her last live pose is held. Off: as before */
 const T_HER_END = FIX18 ? T_BONES : T_BLACK + 0.2, T_HER_HOLD = T_BLACK + 0.38;
+/* fix18: and the epilogue's switches (the pool drained to its low level, the tentacles gone, the walls' slow breath, the remains herded,
+   her lamp out) come at that same cut, not inside "Under (section)" at T_BLACK, where the flood drained in one frame. Off: T_BLACK */
+const T_EPI = FIX18 ? T_BONES : T_BLACK;
 const herT = (t) => FIX18 && escapeAt === null && t > T_HER_HOLD && t < T_BONES ? T_HER_HOLD : t;
 const stats = { mash: 0, peak: 0, cuts: 0, slashHit: null, bites: 0 };
 const QTE0 = T_TRIP + 0.3, QTE1 = T_SNAP - 0.08;

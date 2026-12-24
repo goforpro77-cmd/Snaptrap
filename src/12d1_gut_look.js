@@ -136,7 +136,7 @@ function gutLookFrame(t, xr) {
   if (tube) { gutLight.color.copy(b1).lerp(GL_S.lamp, k).lerp(HZ_LIGHTR, hzg); }
   else if (t >= T_FALL) {
     gutLight.color.copy(b1).lerp(GL_S.room, k).lerp(HZ_LIGHTR, hzg); gutLight.intensity *= lerp(1, GLM.roomK * (1 - 0.7 * dark), k);
-    if (GLM.lampStomach && char.visible && t < T_BLACK) {                   // ("lamp": her lamp is the chamber's only light)
+    if (GLM.lampStomach && char.visible && t < T_EPI) {                   // ("lamp": her lamp is the chamber's only light)
       herLamp.visible = true; herLamp.updateMatrixWorld(true); herLamp.userData.lens.getWorldPosition(GL_S._p);
       gutLight.position.lerp(GL_S._p, sm(T_FALL, T_SPLASH, t)); gutLight.distance = lerp(gutLight.distance, 3.6, sm(T_FALL, T_SPLASH, t));
       gutLight.color.copy(GL_S.lamp); gutLight.intensity = 1.9 * (1 - sm(T_STILL, T_BLACK, t)) * (0.94 + 0.06 * Math.sin(t * 13) * Math.sin(t * 5.3)); }

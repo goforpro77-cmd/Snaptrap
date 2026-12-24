@@ -551,6 +551,9 @@ let escapeAt = null, branch = "taken", meter = 0;
    before the cut, mid-shot, the frame still drawn. Her pose runs on until the stomach's pose ends (T_BLACK + 0.38: after it the rig is
    parked 0.3 m off), then her last live pose is held. Off: as before */
 const T_HER_END = FIX18 ? T_BONES : T_BLACK + 0.2, T_HER_HOLD = T_BLACK + 0.38;
+/* fix18: and the epilogue's switches (the pool drained to its low level, the tentacles gone, the walls' slow breath, the remains herded,
+   her lamp out) come at that same cut, not inside "Under (section)" at T_BLACK, where the flood drained in one frame. Off: T_BLACK */
+const T_EPI = FIX18 ? T_BONES : T_BLACK;
 const herT = (t) => FIX18 && escapeAt === null && t > T_HER_HOLD && t < T_BONES ? T_HER_HOLD : t;
 const stats = { mash: 0, peak: 0, cuts: 0, slashHit: null, bites: 0 };
 const QTE0 = T_TRIP + 0.3, QTE1 = T_SNAP - 0.08;
@@ -3543,7 +3546,7 @@ const STO_CX = STO_BIG ? 0.38 : 0.2, STO_CY = STO_BIG ? 0.3 : 0.12, STO_KH = STO
 const STO_WX = !STO_BIG ? 0 : (() => { const e = (r) => 1 / Math.hypot(away.x / r.x, away.z / r.z); return e(STO_R) - e(new V(1.55, 1.05, 1.3)); })();
 const STO_TOP = STO.clone().add(new V(0, STO_R.y - 0.08, 0));
 const POOL_Y0 = STO.y - 0.58;
-const poolYAt = (t) => t >= T_BLACK ? POOL_Y0 + 0.2 : POOL_Y0 + 0.05 * sm(T_CLENCH, T_RISE, t) + 1.05 * sm(T_RISE, tsto(T_STILL, 0.2), t);   // (low through the clench: it rises after, T_RISE)
+const poolYAt = (t) => t >= T_EPI ? POOL_Y0 + 0.2 : POOL_Y0 + 0.05 * sm(T_CLENCH, T_RISE, t) + 1.05 * sm(T_RISE, tsto(T_STILL, 0.2), t);   // (low through the clench: it rises after, T_RISE)
 /* the gullet: down from the throat as before, then the labyrinth: one full turn of a descending coil (a ridged duct that winds round under
    the clearing, past side chambers and folds), then on over the stomach's dome to the second mouth. Its points are in the pit's frame
    (toward her camp, across, height); the coil passes ~1.1 m over its own lower run. Everything along it is measured in metres
@@ -13774,7 +13777,7 @@ function stoNodeWrap() {
 }
 function stoGoals(tt, g) {
   const tq = CSHOT_X > 0 && tt > T_EXIT + 0.15 ? tt - CSHOT_X : tt;   // (r18 sph18 7b: its swells on the clock they had before the cardia's added shot: see 10_pose tq; the beats stay on tt)
-  const C = stoWall.cage, CR = C.CR, CC = C.CC, nb = stoF.nb, epi = tt >= T_BLACK, slow = epi ? 0.4 : 1, clench = stoClenchAt(tt), breath = Math.sin(tq * 1.15 * slow);
+  const C = stoWall.cage, CR = C.CR, CC = C.CC, nb = stoF.nb, epi = tt >= T_EPI, slow = epi ? 0.4 : 1, clench = stoClenchAt(tt), breath = Math.sin(tq * 1.15 * slow);
   const hit = (tsto(T_POUND, 0.1) <= tt && tt < tsto(T_STAB, -0.5)) ? Math.pow(Math.max(0, Math.sin(tq * 13 - 1.2)), 2) * sm(tsto(T_POUND, 0.1), tsto(T_POUND, 0.25), tt) : 0, stabW = bump(T_STAB, 0.15, 1.6, tt), stabK = bump(T_STAB, 0.06, 0.3, tt);
   const cEnv = stoCrushEnv(tt), tight = 0.15 * sm(tsto(T_CLENCH, 0.5), tsto(T_FLOOD, 0.8), tt) * (1 - 0.5 * sm(T_STILL, T_BLACK, tt)), land = bump(T_SPLASH, 0.08, 0.5, tt), wx = -away.x, wz = -away.z, sc = stomach.scale, cp = cam.position;
   const hx = gutS.body ? gutS.coneX : 0, hy = gutS.body ? gutS.coneY : 0, hz = gutS.body ? gutS.coneZ : 0, eye = stoEye.on;   // toward her from the chamber's centre
@@ -14151,7 +14154,7 @@ function poolPass(t, body, flood, crush, epilogue) {
         else { for (let k = 0; k < 7; k++) { const f = (lo + hi) / 2; m.position.x = x0 * f; m.position.z = z0 * f; if (flotOver(m, t) > 0) hi = f; else lo = f; } m.position.x = x0 * lo; m.position.z = z0 * lo; }
       }
     }
-    if (escapeAt === null && t >= T_BLACK) {                                                           // what is left of her is herded in the same way (it lay out past the clenched walls)
+    if (escapeAt === null && t >= T_EPI) {                                                           // what is left of her is herded in the same way (it lay out past the clenched walls)
       bones.updateMatrixWorld(true); const inv = _bInv.copy(bones.matrixWorld).invert();
       for (const m of bones.children) { const u = m.userData; if (u.p0 === undefined) { u.p0 = m.position.clone(); m.geometry.computeBoundingSphere(); u.ext = m.geometry.boundingSphere.radius * Math.max(m.scale.x, m.scale.y, m.scale.z); }
         _bW.copy(u.p0).applyMatrix4(bones.matrixWorld); const dx = _bW.x - STO.x, dz = _bW.z - STO.z, r = Math.hypot(dx, dz) || 1e-6, lim = rimAt(Math.atan2(-dz, dx)) - 0.06 - u.ext;
@@ -14185,7 +14188,7 @@ const thrOpenAt = (t, thrB = throatChew(t)) => clamp(sm(T_GULP - 0.15, T_GULP + 
   + 0.45 * slipSpeed(THR_SLIP, T_GULP + 0.02, t) - 0.6 * slipCatch(THR_SLIP, T_GULP + 0.02, t), 0, 1) * (1 - sm(T_GULP + THROAT_X + 1.2, T_GULP + THROAT_X + 1.8, t));
 const carOpenAt = (t, carB = sphChew(t)) => sm(T_SPHINCTER - 0.1, T_SPHINCTER + 0.2, t) * lerp(0.2 - 0.15 * gulBeat(t) * (1 - sm(T_SPHINCTER, T_SPHINCTER + 0.3, t)) - 0.12 * carB + 0.08 * (1 - carB) * chewEnv("car", t), 1, sm(T_FALL - 0.05, T_FALL + 0.2, t)) * (1 - sm(T_FALL + 0.3, T_FALL + 0.9, t)) + 0.3 * slipSpeed(CAR_SLIP, CHEW_MK[0], t) - 0.15 * slipCatch(CAR_SLIP, CHEW_MK[0], t);
 function gutAnim(t, real) { STO_NK.t = t;
-  const on = inGut(t), epilogue = on && t >= T_BLACK, seen = on || gutInView();
+  const on = inGut(t), epilogue = on && t >= T_EPI, seen = on || gutInView();
   gullet.visible = stomach.visible = gutStuff.visible = cardiaRing.visible = seen; throatRing.visible = true; mawLid.visible = on;
   bones.visible = seen && escapeAt === null && t >= (FIX18 ? T_BONES : T_BLACK); bubbles.visible = on && t > T_CLENCH && !SPW_NODOTS;   /* (r18d batch 8, mix: the fizz was fixed dots on the pool round her, banned) */ domes.visible = on && t > T_SPLASH;   // what is left of her stays down there
   // (fix18: the bones not beside her while she is still there: from T_BONES, the cut, 01_core T_HER_END)
@@ -15801,7 +15804,7 @@ function tnKeep(RG, j) {
 }
 const tnStats = { ms: 0, steps: 0, drive: 0, step: 0, draw: 0, q: 0, pl: 0, tri: 0, sd: 0 };
 function tentAnim(t) {
-  const on = escapeAt === null && t >= TNB.emerge && t < T_BLACK && stomach.visible;
+  const on = escapeAt === null && t >= TNB.emerge && t < T_EPI && stomach.visible;   // (fix18: T_EPI, 01_core)
   tnGroup.visible = on; tnSap.visible = on && t > TNB.cut && t < TNB.cut + 1.6;
   if (!on) { tnLast = null; for (const T of tents) T.drawn = false; return; }
   const T0 = performance.now();
@@ -16022,7 +16025,7 @@ function gutLookFrame(t, xr) {
   if (tube) { gutLight.color.copy(b1).lerp(GL_S.lamp, k).lerp(HZ_LIGHTR, hzg); }
   else if (t >= T_FALL) {
     gutLight.color.copy(b1).lerp(GL_S.room, k).lerp(HZ_LIGHTR, hzg); gutLight.intensity *= lerp(1, GLM.roomK * (1 - 0.7 * dark), k);
-    if (GLM.lampStomach && char.visible && t < T_BLACK) {                   // ("lamp": her lamp is the chamber's only light)
+    if (GLM.lampStomach && char.visible && t < T_EPI) {                   // ("lamp": her lamp is the chamber's only light)
       herLamp.visible = true; herLamp.updateMatrixWorld(true); herLamp.userData.lens.getWorldPosition(GL_S._p);
       gutLight.position.lerp(GL_S._p, sm(T_FALL, T_SPLASH, t)); gutLight.distance = lerp(gutLight.distance, 3.6, sm(T_FALL, T_SPLASH, t));
       gutLight.color.copy(GL_S.lamp); gutLight.intensity = 1.9 * (1 - sm(T_STILL, T_BLACK, t)) * (0.94 + 0.06 * Math.sin(t * 13) * Math.sin(t * 5.3)); }
@@ -16366,7 +16369,7 @@ function gutFluids(t) {
   gushPass(t);
   const on = inGut(t), tube = on && t > T_GULP - 0.2 && t < T_FALL + 0.6, W = gulWall, WS = W.WS, m = tube ? herM(t) : 0, cp = cam.position;
   herLamp.visible = on && char.visible && t < T_FALL + 1.5; herLamp.userData.lens.material.color.setScalar(0.75 + 0.25 * LAMP.k);
-  glandMesh.visible = gullet.visible; dripMesh.visible = tube && t > T_GULP;   // the glands are part of the wall: there whenever it is mist.visible = tube && t > T_VALVE - 0.5; smoke.visible = on && char.visible && WEAR.acid > 0.02 && t < T_BLACK;
+  glandMesh.visible = gullet.visible; dripMesh.visible = tube && t > T_GULP;   // the glands are part of the wall: there whenever it is mist.visible = tube && t > T_VALVE - 0.5; smoke.visible = on && char.visible && WEAR.acid > 0.02 && t < T_EPI;
   if (glandMesh.visible) {                                                  // the glands: lumps on the duct's wall, swelling and easing in a slow wave down it
     for (let q = 0; q < GF.gl.length; q++) { const [vi, gm, h] = GF.gl[q], o = vi * 3, i = Math.floor(vi / W.colsF);
       let sc = 0; if (!tube || Math.abs(gm - m) < 4) {
