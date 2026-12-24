@@ -315,3 +315,46 @@ Edits outside 12dz, all gated by `SPW_NODOTS` (mix and the toggle) or `SPW_LIT`:
 - 12d_gut_fluids: the gush's life, contact tests and fade.
 - 12a_gut_anim: `bubbles.visible`.
 - 14_camera: `spwFit`, `SPW_FIT`, `fcShot`.
+
+## Batch 9: the wall behind the lit head; the everter's spit; the face beat
+
+Mix only, under `SPW_LIT` (`snaptrap-spwlit=off` brings back v40.50). Classic is untouched.
+
+**(1) The wall behind the lit head.** A soft warm glow lights the stomach wall round the point behind the lit head, seen past it from
+the lens, so the bulb reads dark against a lighter patch.
+- It is 07a's `stomachMat`, chained onto its own hooks (07_maw's `chainShader`: fleshify, then PS1's snap) from 12dz, with its own
+  program key. 07a's source is unchanged.
+- It lifts the wall's own colour, so the folds and veins still show, with a radius of about 0.45 m.
+- It follows batch 7's key light, onto the head nearest the frame's centre, and fades with it.
+
+**(2) The everter's beat (70.48–72.2).**
+- In v40.50 the close-up's lens took its side vector from the mouth's line. That line swings through the bite, and the side flipped
+  sign twice (70.75, 70.85), throwing the lens 2 m across her: three jumps in 0.4 s. The side now comes from the stalk's end to her
+  head, kept on the side it was on last frame, and the lens and its aim are eased (0.18 s).
+- Its vertical fit now allows for the film's bars (0.78 of the half-height).
+- The gush itself starts at 71.38 (the swell runs 70.58–71.38). In the close-up the stream is now 1.6× thicker, and lit amber through
+  a new glow gain on the acid shader (12dy `uAcidK`, 0 = as before).
+
+**(3) The face beat ("At the surface (her face)", 77.94).**
+- Gush streams aimed at her head passed between the lens and her face as long amber needles. In this beat a stream is cut where it
+  lies within 22 cm of the line from the lens to her face, up to 75% of the way there; where it meets her face it stays. The same goes
+  for 12dz's drops.
+- Batch 7's key light, a hand's width from her face here, washed her face out white. It is dimmed to 0.2 within 35 cm of her head and
+  is at full strength from 90 cm, in this beat only.
+- **Not mine, reported:** the cut frame (77.94) shows a fold of the wall and the sky beyond it for one frame, in v40.50 too. The lens
+  is inside the stomach on that frame (0.51 m from the centre, with the wall at 0.86 m), so it is the wall mesh lagging the cut by one
+  frame (culling or level of detail).
+
+Clip: `docs/img/r18d/clip_batch9_before_after.mp4`. Real speed, v40.50 on the left, in four parts: 63.6–64.9, 69.1–72.2 and
+77.6–78.5.
+
+Gates:
+- seek_test (mix): OK on detailed and ps1.
+- Shader probe: 0 unlinked programs and 0 errors on mix (detailed and ps1), classic and everter.
+- Mix with the toggles off (spwcalm, spwlit, nodots) on both sides vs v40.50: 0.000% on both models (8 times).
+- Classic vs v40.50: 0.000% on both models (8 times).
+
+Edits outside 12dz:
+- 12dy: `U.uAcidK`, its uniform and one line of `ACID_COLOR`.
+- 14_camera: `everterLens` (side vector, ease, bars).
+- 07a's material is patched from 12dz; no 07a source change.

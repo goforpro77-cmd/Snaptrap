@@ -16506,7 +16506,7 @@ const sm = (a, b, x) => sst((x - a) / (b - a)), lerp = (a, b, f) => a + (b - a) 
 function hash(i, s) { let h = (Math.imul(i | 0, 374761393) + Math.imul((s | 0) + 7, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
 function n1(x, s) { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return lerp(hash(i, s), hash(i + 1, s), u) * 2 - 1; }
 const s2l = (h) => new THREE.Color(h).convertSRGBToLinear();
-const U = { uTime: { value: 0 }, uSSS: { value: 0.16 }, uRimK: { value: 1 } };   // (uRimK: r18d batch 7, 12dz SPW_LIT: the rim's strength; 1 = v40.35)
+const U = { uTime: { value: 0 }, uSSS: { value: 0.16 }, uRimK: { value: 1 }, uAcidK: { value: 0 } };   // (uAcidK: r18d batch 9, 12dz SPW_LIT: the acid's own amber glow, for the everter's spit; 0 = as before)   // (uRimK: r18d batch 7, 12dz SPW_LIT: the rim's strength; 1 = v40.35)
 const NOISE = `
 float h3(vec3 p) { p = fract(p * 0.3183099 + vec3(0.11, 0.17, 0.13)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -16589,17 +16589,18 @@ const ACID_COLOR = `{
   col = mix(col, amber, pow(edge, 1.6) * 0.85);                                            // thin at the edges: light comes through, amber
   col = mix(col, s2l(vec3(0.5, 0.45, 0.3)), smoothstep(0.74, 0.86, f2) * 0.4 * (1.0 - vX.x)); // scum flecks
   gH = 0.6 * f + 0.4 * f2; gRough = 0.07; gBump = 0.0009;
-  gSSS = amber * pow(edge, 2.0) * 0.9 + amber * 0.11;                                     // glowing where it is thin (the film: a little more than the page; its light is darker)
+  gSSS = amber * pow(edge, 2.0) * 0.9 + amber * 0.11;
+  gSSS += amber * uAcidK * (0.35 + 0.65 * pow(edge, 1.2));                                // (r18d batch 9: lit amber in the everter's close-up)                                     // glowing where it is thin (the film: a little more than the page; its light is darker)
   diffuseColor.rgb = col; diffuseColor.a = mix(0.97, 0.62, pow(edge, 1.5));
 }`;
 
 /* the film's version of the concept's shader patch: Phong (its lights), the gloss set per fragment (specularStrength from the shader's
    roughness), the bump (not on ps1), a warm rim off the dark roof, and the highlight kept warm whatever gel lights it (12dz SPR_GLINT) */
 function patchCommon(sh, pars, color, tube, rim) {
-  sh.uniforms.uTime = U.uTime; sh.uniforms.uSSS = U.uSSS; sh.uniforms.uRimK = U.uRimK;
+  sh.uniforms.uTime = U.uTime; sh.uniforms.uSSS = U.uSSS; sh.uniforms.uRimK = U.uRimK; sh.uniforms.uAcidK = U.uAcidK;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + (tube ? 'varying vec3 vSt; varying vec3 vX;' : VERT_PARS))
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (tube ? 'vSt = vec3(uv.y, uv.x * 6.2831853, 5.0); vX = vec3(0.0, uv.y * 0.3, 0.01);' : 'vSt = aSt; vX = aX;'));
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSt; varying vec3 vX; uniform float uTime; uniform float uSSS; uniform float uRimK;\n' + NOISE + pars)
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSt; varying vec3 vX; uniform float uTime; uniform float uSSS; uniform float uRimK; uniform float uAcidK;\n' + NOISE + pars)
     .replace('#include <color_fragment>', '#include <color_fragment>\n' + color + (PS && rim ? '\ndiffuseColor.rgb *= 0.55;' : ''))   // (ps1: its flat light lit flesh candy pink; as 12dz's classic stalk)
     .replace('#include <specularmap_fragment>', '#include <specularmap_fragment>\nspecularStrength = clamp(1.3 - 1.7 * gRough, 0.04, 1.0);')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (PS ? '' : 'normal = perturbN(-vViewPosition, normal, vec2(dFdx(gH), dFdy(gH)) * gBump, faceDirection);'))
@@ -17377,15 +17378,31 @@ const SPW_LIT = !!SPHD && (() => { try { return localStorage.getItem("snaptrap-s
 const spwKeyL = SPW_LIT ? new THREE.PointLight(0xffe0c8, 0, 1.7, 1.5) : null, spwWallL = SPW_LIT ? new THREE.PointLight(0xd8705a, 0, 1.6, 1.3) : null;
 if (spwKeyL) { scene.add(spwKeyL, spwWallL); SPHD.U.uRimK.value = 2.2; }
 const _kH = new V(), _kC = new V(), _kW = new V();
+/* r18d batch 9 (the parent: "the wall behind the heads: a local lighten, only near the head that's lit, so the bulb reads in silhouette
+   like the concept"): a soft warm glow on the stomach wall (07a's stomachMat) round the point behind the lit head, seen past it from the
+   lens. Chained onto the material's own hooks (07_maw's chainShader: fleshify, then PS1's snap) with its own program key; SPW_LIT only,
+   so classic and spwlit=off build the very same program as before. The glow lifts the wall's own colour (its folds and veins show) */
+const SPW_EVK = (t) => sm(T_EVC, T_EVC + 0.1, t) * (1 - sm(T_CLENCH - 0.15, T_CLENCH, t));   // (batch 9: the everter's close-up: its spit thicker and lit amber, SPW_LIT)
+const SPW_GLOW = SPW_LIT ? { p: { value: new V(0, PARK_Y, 0) }, c: { value: new THREE.Vector4(1.0, 0.8, 0.6, 0) } } : null;
+if (SPW_GLOW) {
+  const ob = Object.getOwnPropertyDescriptor(stomachMat, "onBeforeCompile"), ok = Object.getOwnPropertyDescriptor(stomachMat, "customProgramCacheKey");
+  const glow = (sh) => { sh.uniforms.uSgP = SPW_GLOW.p; sh.uniforms.uSgC = SPW_GLOW.c;
+    sh.fragmentShader = "uniform vec3 uSgP; uniform vec4 uSgC;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ vec3 sgD = vFlW - uSgP; totalEmissiveRadiance += diffuseColor.rgb * uSgC.rgb * (uSgC.a * exp(-dot(sgD, sgD) * 5.0)); }"); };
+  Object.defineProperty(stomachMat, "onBeforeCompile", { configurable: true, get: () => { const f = ob.get.call(stomachMat); return (sh, r) => { f(sh, r); glow(sh); }; }, set: (f) => ob.set.call(stomachMat, f) });
+  Object.defineProperty(stomachMat, "customProgramCacheKey", { configurable: true, get: () => { const f = ok.get.call(stomachMat); return () => f() + "|spwglow"; }, set: (f) => ok.set.call(stomachMat, f) });
+}
 function spwLights(t) {
-  if (!spwKeyL) return; let best = -1, bd = 1e9;
+  if (!spwKeyL) return;
+  if (SPW_EVC) SPHD.U.uAcidK.value = SPW_EVK(t) * 1.3; let best = -1, bd = 1e9;
   cam.getWorldDirection(_kC); let dist = 0;   // (the head the lens is on: nearest the middle of the frame, and near)
   for (let i = 0; i < SPW.length; i++) { const st = SPW_ST[i]; if (!st.on) continue; _kH.copy(st.H).sub(cam.position); const d = _kH.length(), ca = _kH.dot(_kC) / Math.max(d, 1e-4); if (ca < 0.5) continue;
     const sc = d * (1 + 4 * (1 - ca)); if (sc < bd) { bd = sc; best = i; dist = d; } }
-  const on = best < 0 ? 0 : 1 - sm(1.6, 2.6, dist); spwKeyL.intensity = 2.6 * on; spwWallL.intensity = 2.6 * on; if (on <= 0) return;
+  const on = best < 0 ? 0 : 1 - sm(1.6, 2.6, dist); spwKeyL.intensity = 2.6 * on; spwWallL.intensity = 2.6 * on; if (SPW_GLOW) SPW_GLOW.c.value.w = 14 * on; if (on <= 0) return;
   const st = SPW_ST[best]; _kH.copy(st.H).addScaledVector(st.D, 0.08 * (st.k || 1)); _kC.copy(cam.position).sub(_kH).normalize();
   spwKeyL.position.copy(_kH).addScaledVector(_kC, 0.38).add(new V(0, 0.28, 0)).addScaledVector(side, 0.12);
+  if (t >= T_SURF - 0.1 && t < T_CLS0) spwKeyL.intensity *= 0.2 + 0.8 * sm(0.35, 0.9, spwKeyL.position.distanceTo(headW()));   // (batch 9: not on her face from a hand's width: at the surface it washed her face out white)
   _kW.copy(_kH).addScaledVector(_kC, -1.0).sub(STO).normalize(); sprWall(_kW, t, _kW);   // (the wall behind the head, seen past it from the lens)
+  if (SPW_GLOW) SPW_GLOW.p.value.copy(_kW);
   spwWallL.position.copy(_kW).lerp(STO, 0.5 / Math.max(0.6, _kW.distanceTo(STO))).add(new V(0, 0.1, 0));
 }
 const SPW_TI = (t) => SPW_CALM ? t * 0.55 + 2.0 : t, SPW_IA = SPW_CALM ? 0.75 : 1;
@@ -17739,7 +17756,7 @@ function spwGushH(S, i, t, py) {
   const M = st.M, sd = i * 2.3 + st.gi * 1.7, H = SPHD.hash, N1 = SPHD.n1, k = st.k, key = i * 1000 + st.gi * 100;
   sprHerPt(part, M, _hL); const dist = M.distanceTo(_hL), tf = clamp(0.11 + 0.1 * dist, 0.13, 0.24);
   _hV.copy(_hL).sub(M).multiplyScalar(1 / tf); _hV.y += 4.9 * tf; const v0 = _hV.length();
-  const rS = sp.head.streamR * k * (vol || 1) * 1.3;
+  const rS = sp.head.streamR * k * (vol || 1) * 1.3 * (SPW_LIT && SPW_EVC && i === 0 ? 1 + 0.6 * SPW_EVK(t) : 1);
   const spurt = (a) => { let f = 0; for (let q = 0; q < (nsp || 0); q++) { const ts = -SPR_SPURT[q]; f = Math.max(f, (0.5 + 0.1 * q) * sm(ts - 0.012, ts + 0.008, a) * (1 - sm(ts + 0.022, ts + 0.05, a))); } return f; };
   const main = (a) => sm(-0.004, 0.05, a) * (1 - sm(fl - 0.25, fl, a));
   const glug = (e) => 1 + 0.7 * Math.pow(Math.max(0, Math.sin(TAU * e * 2.7 + sd)), 3) - 0.35 * Math.pow(Math.max(0, Math.sin(TAU * e * 2.7 + sd + 2.2)), 4) + 0.22 * N1(e * 9, sd) + 0.25 * Math.pow(Math.max(0, N1(e * 5.5, sd + 9)), 2);
@@ -17756,6 +17773,7 @@ function spwGushH(S, i, t, py) {
     at(tau, VS[j], _hP); if (_hP.y < py) r = 0;
     if (hit) r = 0; else if (j > 1 && bodySD(_hP.x, _hP.y, _hP.z) < 0.003) { hit = true; hitJ = j; r = 0; }   // (r18d: it stops at her surface, not 10 cm into her)
     r *= sprLensK(_hP.x, _hP.y, _hP.z);
+    if (SPW_DFC && t >= T_SURF && t < T_CLS0 && r > 0 && spwFaceLine(_hP, 0.75)) r = 0;   // (batch 9: the face beat: no stream between the lens and her face; where it meets her face it stays)
     RR[j] = r < 0.0012 ? 0 : r; }
   for (let j = 0; j < nR; j++) { let m = RR[j];                                                       // the envelope of spheres: blobs, not discs
     for (let q = Math.max(0, j - 5); q <= Math.min(nR - 1, j + 5); q++) { if (q === j || RR[q] <= 0) continue; const d = Math.abs(q - j) * dtau * 0.5 * (SP[j] + SP[q]); if (d < RR[q]) m = Math.max(m, Math.sqrt(RR[q] * RR[q] - d * d)); }
@@ -17811,10 +17829,16 @@ if (SPRAY_ON && !SPR_PS1 && !SPHD) { chainShader(SPR_DRM, "sprfluid", (sh) => { 
 const DRP_N = SPHD ? (SPR_PS1 ? 130 : 300) : SPR_PS1 ? 70 : 150, drpMesh = SPRAY_ON ? new THREE.InstancedMesh(new THREE.SphereGeometry(1, SPR_PS1 ? 5 : 7, SPR_PS1 ? 3 : 5), SPR_DRM, DRP_N) : null;
 if (drpMesh) { drpMesh.frustumCulled = false; sprGroup.add(drpMesh); }
 let drpUsed = 0; const _dP = new V(), _dV = new V(), _dW = new V(), _dR = new V();
+const SPW_DFC = SPW_LIT, _fl = new V(), _fh = new V();
+function spwFaceLine(p, um = 0.95) {   // (p within 22 cm (a stretched bead is long) of the line from the lens to her face, short of her face)
+  _fh.copy(headW()).sub(cam.position); const L2 = _fh.lengthSq(); _fl.copy(p).sub(cam.position); const u = _fl.dot(_fh) / Math.max(L2, 1e-6);
+  if (u < 0 || u > um) return false; return _fl.addScaledVector(_fh, -u).lengthSq() < 0.22 * 0.22;
+}
 function sprDrop(p0, v0, a, r, life, py, t, herAfter) {
   if (SPW_NODOTS) life = Math.min(life, dropLife(t));   // (batch 8: ~0.5 s on screen at most, slow motion or not: no drop hangs)
   if (a < 0 || a > life || drpUsed >= DRP_N) return;
   _dP.set(p0.x + v0.x * a, p0.y + v0.y * a - 4.9 * a * a, p0.z + v0.z * a); if (_dP.y < py) return;
+  if (SPW_DFC && t >= T_SURF && t < T_CLS0 && spwFaceLine(_dP)) return;   // (batch 9: none between the lens and her face in the face beat)
   if (a > herAfter && BP.t !== null && (bodySD(_dP.x, _dP.y, _dP.z) < 0 || bodySD(p0.x + v0.x * a * 0.6, p0.y + v0.y * a * 0.6 - 1.764 * a * a, p0.z + v0.z * a * 0.6) < 0)) return;
   _dW.copy(_dP).sub(STO); const l = _dW.length() || 1; sprWall(_dW.multiplyScalar(1 / l), t, _dR); if (l > _dR.distanceTo(STO) - 0.004) return;
   _dV.set(v0.x, v0.y - 9.8 * a, v0.z); const sp = _dV.length() || 1e-6; _dV.multiplyScalar(1 / sp);
@@ -17915,7 +17939,7 @@ function sprayFrame(t, xr) {
   const [coat, run] = on || (escapeAt === null && t < T_AFTER) ? sprCoat(t) : [0, 0], dark = typeof glDark === "function" && GUTLOOK_ON ? glDark(t) : 0;
   SPRU.uSprCoat.value.set(coat * (1 - sm(T_AFTER - 0.4, T_AFTER, t)), run, t, LOOK.ps1 ? 1 : 0); SPRU.uSprC.value.setRGB(...(SPW_AMBER ? [0.34, 0.19, 0.04] : [0.3, 0.27, 0.08])).multiplyScalar(1 - 0.6 * dark);   // (batch 5: bile amber under the heads, not olive)
   SPR_DBG.coat = coat;
-  if (!on) { if (spwKeyL) spwKeyL.intensity = spwWallL.intensity = 0; return; }
+  if (!on) { if (spwKeyL) spwKeyL.intensity = spwWallL.intensity = 0; if (SPW_GLOW) SPW_GLOW.c.value.w = 0; if (spwKeyL && SPW_EVC) SPHD.U.uAcidK.value = 0; return; }
   const T0 = performance.now(); if (BP.t !== t) updateBodyProxy();
   const py = poolYAt(t); sprUsed = 0; sprFilmUsed = 0;
   for (let i = 0; i < SPW.length; i++) spwFrame(SPW[i], i, t, py);
@@ -19852,9 +19876,15 @@ function everterLens(t) {
     const kk = st.k || 1, P = [B.clone().addScaledVector(D, -0.05 * kk), B.clone().addScaledVector(D, 0.2 * kk), st.M, hd, hd.clone().add(up(-0.2))];
     const lo = P[0].clone(), hi = P[0].clone(); for (const p of P) { lo.min(p); hi.max(p); } const c = lo.clone().add(hi).multiplyScalar(0.5);
     let R = 0; for (const p of P) R = Math.max(R, p.distanceTo(c)); R += 0.08 * kk;
-    const fv = cam.fov * Math.PI / 360, ang = Math.min(fv, Math.atan(Math.tan(fv) * cam.aspect)), dist = Math.max(0.6, R / Math.sin(ang)) * (1.04 - 0.06 * k);
+    const fv = cam.fov * Math.PI / 360, ang = Math.min(Math.atan(Math.tan(fv) * 0.78), Math.atan(Math.tan(fv) * cam.aspect)),   // (batch 9: 0.78: the film's bars)
+      dist = Math.max(0.6, R / Math.sin(ang)) * (1.04 - 0.06 * k);
+    // (r18d batch 9: the side the lens stands on, from the stalk's end to her head (not the mouth's line, which swings through the bite and
+    // flipped the lens 2 m across her, twice in 0.1 s), kept on the side it was on last frame; the lens and its aim eased (0.18 s))
+    const sd = new V().crossVectors(new V().subVectors(hd, B), up(1)); if (sd.lengthSq() > 1e-4) { sd.normalize(); if (sd.dot(pp) < 0) sd.negate(); pp.copy(sd); }
+    const pv = SPW_VE.evP; if (pv && _veT.evP !== undefined && Math.abs(t - _veT.evP) < 0.2 && pp.dot(pv) < 0) pp.negate();
+    spwVEase("evP", pp, t, 1e-3);
     const L = c.clone().addScaledVector(pp, dist).add(up(0.04)); stoInside(L, t); bodyPushOut(L, STO_CLR || 0.3); gutSafe(L, t);
-    return [L, c]; }
+    spwVEase("evL", L, t, 0.18); spwVEase("evC", c, t, 0.18); return [L, c]; }
   const L = B.clone().addScaledVector(pp, 0.9 - 0.1 * k).addScaledVector(D, 0.12).add(up(-0.08));
   stoInside(L, t); bodyPushOut(L, STO_CLR || 0.3); gutSafe(L, t);
   return [L, B.clone().addScaledVector(D, 0.06).lerp(hd, 0.4)];   // (aimed between its head's middle and hers: it upper left, she lower right)
