@@ -17406,11 +17406,11 @@ const _kH = new V(), _kC = new V(), _kW = new V();
    lens. Chained onto the material's own hooks (07_maw's chainShader: fleshify, then PS1's snap) with its own program key; SPW_LIT only,
    so classic and spwlit=off build the very same program as before. The glow lifts the wall's own colour (its folds and veins show) */
 const SPW_EVK = (t) => sm(T_EVC, T_EVC + 0.1, t) * (1 - sm(T_CLENCH - 0.15, T_CLENCH, t));   // (batch 9: the everter's close-up: its spit thicker and lit amber, SPW_LIT)
-const SPW_GLOW = SPW_LIT ? { p: { value: new V(0, PARK_Y, 0) }, c: { value: new THREE.Vector4(1.0, 0.8, 0.6, 0) } } : null;
+const SPW_GLOW = SPW_LIT ? { p: { value: new V(0, PARK_Y, 0) }, c: { value: new THREE.Vector4(1.0, 0.8, 0.6, 0) }, k: { value: 5 } } : null;
 if (SPW_GLOW) {
   const ob = Object.getOwnPropertyDescriptor(stomachMat, "onBeforeCompile"), ok = Object.getOwnPropertyDescriptor(stomachMat, "customProgramCacheKey");
-  const glow = (sh) => { sh.uniforms.uSgP = SPW_GLOW.p; sh.uniforms.uSgC = SPW_GLOW.c;
-    sh.fragmentShader = "uniform vec3 uSgP; uniform vec4 uSgC;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ vec3 sgD = vFlW - uSgP; totalEmissiveRadiance += diffuseColor.rgb * uSgC.rgb * (uSgC.a * exp(-dot(sgD, sgD) * 5.0)); }"); };
+  const glow = (sh) => { sh.uniforms.uSgP = SPW_GLOW.p; sh.uniforms.uSgC = SPW_GLOW.c; sh.uniforms.uSgK = SPW_GLOW.k;
+    sh.fragmentShader = "uniform vec3 uSgP; uniform vec4 uSgC; uniform float uSgK;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ vec3 sgD = vFlW - uSgP; totalEmissiveRadiance += diffuseColor.rgb * uSgC.rgb * (uSgC.a * exp(-dot(sgD, sgD) * uSgK)); }"); };
   Object.defineProperty(stomachMat, "onBeforeCompile", { configurable: true, get: () => { const f = ob.get.call(stomachMat); return (sh, r) => { f(sh, r); glow(sh); }; }, set: (f) => ob.set.call(stomachMat, f) });
   Object.defineProperty(stomachMat, "customProgramCacheKey", { configurable: true, get: () => { const f = ok.get.call(stomachMat); return () => f() + "|spwglow"; }, set: (f) => ok.set.call(stomachMat, f) });
 }
@@ -17420,7 +17420,8 @@ function spwLights(t) {
   cam.getWorldDirection(_kC); let dist = 0;   // (the head the lens is on: nearest the middle of the frame, and near)
   for (let i = 0; i < SPW.length; i++) { const st = SPW_ST[i]; if (!st.on) continue; _kH.copy(st.H).sub(cam.position); const d = _kH.length(), ca = _kH.dot(_kC) / Math.max(d, 1e-4); if (ca < 0.5) continue;
     const sc = d * (1 + 4 * (1 - ca)); if (sc < bd) { bd = sc; best = i; dist = d; } }
-  const on = best < 0 ? 0 : 1 - sm(1.6, 2.6, dist); spwKeyL.intensity = 2.6 * on; spwWallL.intensity = 2.6 * on; if (SPW_GLOW) SPW_GLOW.c.value.w = 14 * on; if (on <= 0) return;
+  const on = best < 0 ? 0 : 1 - sm(1.6, 2.6, dist); spwKeyL.intensity = 2.6 * on; spwWallL.intensity = 2.6 * on; if (SPW_GLOW) { const og = best < 0 ? 0 : 1 - sm(2.4, 3.6, dist), gs = 1 + 0.45 * sm(1.3, 2.6, dist); SPW_GLOW.c.value.w = 14 * og; SPW_GLOW.k.value = 5 / (gs * gs); }   // (batch 10: a far head (67.03, ~2 m) keeps its glow, a little larger)
+  if (on <= 0 && !(SPW_GLOW && SPW_GLOW.c.value.w > 0)) return;
   const st = SPW_ST[best]; _kH.copy(st.H).addScaledVector(st.D, 0.08 * (st.k || 1)); _kC.copy(cam.position).sub(_kH).normalize();
   spwKeyL.position.copy(_kH).addScaledVector(_kC, 0.38).add(new V(0, 0.28, 0)).addScaledVector(side, 0.12);
   if (t >= T_SURF - 0.1 && t < T_CLS0) spwKeyL.intensity *= 0.2 + 0.8 * sm(0.35, 0.9, spwKeyL.position.distanceTo(headW()));   // (batch 9: not on her face from a hand's width: at the surface it washed her face out white)
@@ -17779,7 +17780,8 @@ function spwGushH(S, i, t, py) {
   const M = st.M, sd = i * 2.3 + st.gi * 1.7, H = SPHD.hash, N1 = SPHD.n1, k = st.k, key = i * 1000 + st.gi * 100;
   sprHerPt(part, M, _hL); const dist = M.distanceTo(_hL), tf = clamp(0.11 + 0.1 * dist, 0.13, 0.24);
   _hV.copy(_hL).sub(M).multiplyScalar(1 / tf); _hV.y += 4.9 * tf; const v0 = _hV.length();
-  const rS = sp.head.streamR * k * (vol || 1) * 1.3 * (SPW_LIT && SPW_EVC && i === 0 ? 1 + 0.6 * SPW_EVK(t) : 1);
+  const ek = SPW_LIT && SPW_EVC && i === 0 ? SPW_EVK(t) : 0;   // (batch 10: the everter's close-up: one thick rope, lit amber, that lands and splashes)
+  const rS = sp.head.streamR * k * (vol || 1) * 1.3 * (1 + 0.6 * ek);
   const spurt = (a) => { let f = 0; for (let q = 0; q < (nsp || 0); q++) { const ts = -SPR_SPURT[q]; f = Math.max(f, (0.5 + 0.1 * q) * sm(ts - 0.012, ts + 0.008, a) * (1 - sm(ts + 0.022, ts + 0.05, a))); } return f; };
   const main = (a) => sm(-0.004, 0.05, a) * (1 - sm(fl - 0.25, fl, a));
   const glug = (e) => 1 + 0.7 * Math.pow(Math.max(0, Math.sin(TAU * e * 2.7 + sd)), 3) - 0.35 * Math.pow(Math.max(0, Math.sin(TAU * e * 2.7 + sd + 2.2)), 4) + 0.22 * N1(e * 9, sd) + 0.25 * Math.pow(Math.max(0, N1(e * 5.5, sd + 9)), 2);
@@ -17788,10 +17790,10 @@ function spwGushH(S, i, t, py) {
   for (let j = 0; j < nR; j++) { const s = j / (nR - 1), tau = s * tf, e = t - tau, a = e - tg, fm = main(a), fs = spurt(a), f = Math.max(fm, fs);
     VS[j] = lerp(1, 0.42, fs / (fs + fm + 1e-4));                                                       // (a sputter is weak: it falls short)
     const vy = _hV.y * VS[j] - 9.8 * tau, spd = Math.hypot(_hV.x * VS[j], vy, _hV.z * VS[j]); SP[j] = spd;
-    let r = 0.8 * rS * f * glug(e) * Math.sqrt(v0 / spd) * (0.7 + 0.3 * Math.sin(TAU * e * 6.3 + sd) * Math.sin(TAU * e * 2.1 + 2 * sd)) * (1 + 0.32 * Math.sin(TAU * e * 13 + 2 * N1(e * 6, sd)) * sm(0, 0.03, tau));
+    let r = 0.8 * rS * f * lerp(glug(e), 1.15, 0.8 * ek) * Math.sqrt(v0 / spd) * lerp(0.7 + 0.3 * Math.sin(TAU * e * 6.3 + sd) * Math.sin(TAU * e * 2.1 + 2 * sd), 0.92, 0.8 * ek) * (1 + 0.32 * (1 - 0.85 * ek) * Math.sin(TAU * e * 13 + 2 * N1(e * 6, sd)) * sm(0, 0.03, tau));
     const tb2 = 0.035 + 0.035 * H(Math.floor(e * 4.5), sd + 5), brk = sm(tb2, tb2 + 0.06, tau);       // it necks and breaks into gobbets further down
-    if (brk > 0) { const ph = TAU * e * 11 + sd + 1.8 * N1(e * 3, sd + 3), pin = sm(-0.15, 0.6, Math.sin(ph)) * (0.75 + 0.5 * H(Math.floor(ph / TAU), sd + 7)); r *= 1 - brk + brk * pin; }
-    if (a > fl - 0.28 && a < fl) r *= 0.25 + 0.75 * Math.pow(Math.abs(Math.sin(tau * 55 + sd)), 0.7);   // the tail necks into beads
+    if (brk > 0 && ek < 1) { const ph = TAU * e * 11 + sd + 1.8 * N1(e * 3, sd + 3), pin = sm(-0.15, 0.6, Math.sin(ph)) * (0.75 + 0.5 * H(Math.floor(ph / TAU), sd + 7)), bk = brk * (1 - 0.85 * ek); r *= 1 - bk + bk * pin; }
+    if (a > fl - 0.28 && a < fl && ek < 0.5) r *= 0.25 + 0.75 * Math.pow(Math.abs(Math.sin(tau * 55 + sd)), 0.7);   // the tail necks into beads
     if (a >= 0 && a < 0.07) r *= 0.5 + 0.5 * sst(a / 0.07) * (0.8 + 0.4 * N1(e * 90, sd + 9));       // the front: a thin ragged tongue, not a blob
     at(tau, VS[j], _hP); if (_hP.y < py) r = 0;
     if (hit) r = 0; else if (j > 1 && bodySD(_hP.x, _hP.y, _hP.z) < 0.003) { hit = true; hitJ = j; r = 0; }   // (r18d: it stops at her surface, not 10 cm into her)
@@ -17805,11 +17807,11 @@ function spwGushH(S, i, t, py) {
   for (let j = 0; j < nR; j++) { const s = j / (nR - 1), tau = s * tf, e = t - tau, a = e - tg; let r = RE[j];
     at(tau, VS[j], _hP); _hT.set(_hV.x * VS[j], _hV.y * VS[j] - 9.8 * tau, _hV.z * VS[j]).normalize();
     _hN.set(0, 1, 0).cross(_hT); if (_hN.lengthSq() < 1e-6) _hN.set(1, 0, 0); _hN.normalize(); _hB.crossVectors(_hT, _hN);
-    const aw = rS * (0.25 + 4.5 * tau) * (0.6 + 0.4 * Math.sin(t * 2.3 + sd)) * (1 - 0.6 * sm(0.75, 1, s));   // the column whips (and still lands on her)
+    const aw = rS * (0.25 + 4.5 * tau) * (0.6 + 0.4 * Math.sin(t * 2.3 + sd)) * (1 - 0.6 * sm(0.75, 1, s)) * (1 - 0.7 * ek);   // the column whips (and still lands on her)
     const wx = aw * (Math.sin(TAU * e * 3.1 + sd) + 0.5 * Math.sin(TAU * e * 7.3 + 2 * sd)), wy = aw * 0.8 * (Math.cos(TAU * e * 2.3 + 3 * sd) + 0.4 * Math.sin(TAU * e * 5.9 + sd));
     _hP.addScaledVector(_hN, wx).addScaledVector(_hB, wy);
     if (j > 1 && r > 0 && bodySD(_hP.x, _hP.y, _hP.z) < 0.6 * r) { nUse = j; break; }   // (r18d: where it reaches her, as drawn (whip and all), it ends: no column inside her)
-    const wb = (a >= 0 && a < 0.07 ? 0.42 : 0.16 * (1 - 0.4 * sm(0, 0.4, s))) + 0.05, phs = tau * 14 + e * 5 + sd;
+    const wb = ((a >= 0 && a < 0.07 ? 0.42 : 0.16 * (1 - 0.4 * sm(0, 0.4, s))) + 0.05) * (1 - 0.5 * ek), phs = tau * 14 + e * 5 + sd;
     for (let q = 0; q < nc; q++) { const th = q / nc * TAU, pf = 1 + wb * (0.5 * Math.sin(2 * th + phs) + 0.35 * Math.sin(3 * th - 1.7 * phs + 1) + 0.3 * Math.sin(5 * th + 2.3 * phs + 2)), rr = r * pf;
       const cx = Math.cos(th) * rr, cy = Math.sin(th) * rr;
       srf.set(j, q, _hP.x + _hN.x * cx + _hB.x * cy, _hP.y + _hN.y * cx + _hB.y * cy, _hP.z + _hN.z * cx + _hB.z * cy, tau * 2.2, th, 5, 0, e, rr); } }
@@ -18008,7 +18010,7 @@ function sprayFrame(t, xr) {
     nzMesh.instanceMatrix.needsUpdate = true; ndMesh.instanceMatrix.needsUpdate = true; }
   // where a gush lands on her: the crown of sheets and the steam; runs on her are the coat's (08)
   for (const [th, fl, key] of SPR_HITS) { if (t < th - 0.02 || t > th + fl + 2.5) continue; const S = SPW.find((s) => s.key === key), i = SPW.indexOf(S), st = SPW_ST[i];
-    if (!st.on) continue; const p = sprHerPt(S.gush[st.gi >= 0 ? st.gi : 0][3], st.M, _sC); sprSplash(p.x, p.y, p.z, th, t, 1.4, th + i); }
+    if (!st.on) continue; const p = sprHerPt(S.gush[st.gi >= 0 ? st.gi : 0][3], st.M, _sC); sprSplash(p.x, p.y, p.z, th, t, 1.4 * (SPW_LIT && SPW_EVC && i === 0 ? 1 + SPW_EVK(t) : 1), th + i); }   // (batch 10: the everter's spit splashes twice as big)
   for (let k = sprUsed; k < sprPool.length; k++) sprPool[k].visible = false;
   for (let k = sprFilmUsed; k < sprFilmPool.length; k++) sprFilmPool[k].visible = false;
   sprSplashEnd(t); sprSprayEnd();
