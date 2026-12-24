@@ -441,8 +441,13 @@ function herContain(tt) {
   /* fix18 (lab18): with the hip swung at all (lw > 0), a foot outside is reached back in by the leg IK (footReachIn), not by swinging the hip
      and the knee about the deepest point: in the gullet ("Dragged down", 19.85) that swing flipped, her hip 0.8 rad and her knee 1.39 -> 1.96
      in one frame, and her foot jumped 0.65 m. Eased in from the gullet's start (T_IN - 0.3 .. T_IN) */
-  { const lw = LEG_SWING(tt), fr = FIX18 ? (lw > 0 ? sm(T_IN - 0.3, T_IN, tt) : 1) : 0;   // (fix18: also while her legs are not swung (sphincter to fall): only a foot outside is moved, and peri's longer passage left one 39 cm out at 54.45)
+  { const lw = LEG_SWING(tt), fr0 = FIX18 && lw > 0 ? sm(T_IN - 0.3, T_IN, tt) : 0;
+    /* fix18 (lab18): while her legs are not swung (sphincter to fall) a foot still up in the gullet's run, short of the cardia's end plane
+       (eased over its last 10 cm), is brought in too: peri's longer passage left one 39 cm out through the tube at 54.45. In the stomach
+       the dangling feet are left as keyed (brought in there they stepped 10-27 cm) */
+    const Cg = gullet.userData.centers, gb = Cg[Cg.length - 1], ga = Cg[Cg.length - 2], gex = gb.x - ga.x, gey = gb.y - ga.y, gez = gb.z - ga.z, gel = Math.hypot(gex, gey, gez) || 1;
     for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) {
+      let fr = fr0; if (FIX18 && lw <= 0) { L.ft.getWorldPosition(_frF); fr = 1 - sm(-0.1, 0, ((_frF.x - gb.x) * gex + (_frF.y - gb.y) * gey + (_frF.z - gb.z) * gez) / gel); }
       const q0 = fr > 0 && fr < 1 ? L.hp.quaternion.clone() : null, k0 = L.kn.rotation.x;
       if (fr < 1) { sw(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * lw); sw(L.kn, ci("shin" + s, "foot" + s), tt, KN_SWING(tt)); }
       if (fr > 0) { const qs = q0 && L.hp.quaternion.clone(), ks = L.kn.rotation.x;
