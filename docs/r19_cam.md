@@ -21,3 +21,14 @@ shot uses `sprFaceLens`, it gets the side latch automatically; add its name to `
 
 Open (next batches): "The drop" 61.45 tilts 17 deg/frame following her fall; "The ring on her waist (section)", "The second mouth (section, wide)"
 and "It lets her go (wide)" have her head out of frame (head in frame 0-11% of the shot); peristalsis waves staging check.
+
+## Batch 2 (qa19's list)
+
+| item | shot (time) | fix | clip |
+|-|-|-|-|
+| #5 the release hidden | The ring on her waist (section) 57.4, The second mouth (section, wide) 59.1, It lets her go (wide) 60.4 | the section also cuts the chamber's near wall (plane 0.6 m lower, reach 2.4 m), and the lens is framed from what must be in the shot: her head, hips, feet, the ring and the pool under her (c19Wide, eased 0.35 s, 1.6-4.4 m). Her whole body hangs from the ring over the pool | `06_release_wides_before_after.mp4` |
+| #8 face shots | Pounding (her face) 62.5 | three-quarter front, 40 deg, 0.8 m (sprFaceLens, side latched, eased): her face and her fists on the wall, not her back | `07_pounding_face_before_after.mp4` |
+| #8 | Die, just die 65.2, Bones 66.7 | **not fixed**: she faces the wall ~0.5 m off; every lens tried (18-80 deg, 0.6-1.05 m) gets clamped round behind her head. Needs lab18's head turn (or an X-ray beat-in) | - |
+| #13 whip push-in at 74.1 | It hangs over her (side) | fixed in batch 1 (the side sweep) | `02_*` |
+
+Gates: still_ab off vs dev (ps1) 57.8 59.4 60.9 62.9 65.8 72.5: 0.000%. seek_test ps1 OK, detailed OK.
