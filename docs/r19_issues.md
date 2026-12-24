@@ -7,7 +7,7 @@
 2. She holds one squat, facing the wall, for the whole spewer act.
 3. The gullet's cutaway shots remove the wall that should be crushing her.
 
-There is also one breach of the brief's content limits (issue 1).
+*Changed after user feedback:* issue 1 is now only a motion bug, and issue 15 is withdrawn. Passing contact and framing are no longer flagged as content.
 
 ## How this was checked
 
@@ -21,11 +21,10 @@ Clips (film lens, 30 fps, real speed), in `docs/img/r19/qa/`: `clip_shove.mp4` (
 
 ## Ranked issues, worst first
 
-### 1. The "waist" tentacle is wound round her chest (content limit)
-- **When:** 78.3-88.5 s, "Spat back (wide)" to "Under (section)". Still: `01_waist_coil_on_chest.jpg`
-- **What:** the W coil's centre sits at about 0.70 of the way from her hips to her shoulders (range 0.57-0.76) for ten seconds. In nearly every sample, her chest is the body part nearest to most of the coil. It also arrives as an open hoop: at 78.9-79.5 it hangs round her upper body in mid-air with no visible contact.
-- **Why it matters:** the brief allows wrists, ankles and waist only. The hoop also reads as a prop, not a grip.
-- **Fix:** bring the coil's centre down to about 0.25-0.35. `12c_tentacles.js:308` spans the grab from the spine bone to the neck bone, which looks like the cause. Close it by sliding along her body from first contact, never as a ring in the air.
+### 1. The coil arrives as a hoop in mid-air (motion bug; now ranks with 16)
+- **When:** 78.9-79.5 s, "Spat back (wide)". Still: `01_waist_coil_on_chest.jpg`
+- **What:** the W tentacle hangs round her upper body as an open ring, with no visible contact, before it grips. It reads as a prop, not a grab.
+- **Fix:** let it touch her at one point first, then wrap and tighten from there, with her body reacting to the pull.
 - **Owner:** sph18
 
 ### 2. The everters are hardly ever out and near her at the same time
@@ -117,14 +116,11 @@ Clips (film lens, 30 fps, real speed), in `docs/img/r19/qa/`: `clip_shove.mp4` (
 ### 14. Tentacle slabs block "At the surface (her face)"
 - **When:** 82.5-83.3 s. Still: last frame of `01_waist_coil_on_chest.jpg`
 - **What:** two thick lengths of the W coil lie across the foreground with blunt, cut-looking ends. They hide her struggle and are the biggest thing in frame.
-- **Fix:** moving the coil to her waist (issue 1) should clear most of it. Recheck the lens after that.
+- **Fix:** route the tentacle behind her or to the side of the lens in this shot, or shift the lens to clear it.
 - **Owner:** sph18, then cam19
 
-### 15. Low rear framing in "Spat back (wide)"
-- **When:** 79.3-79.6 s. Still: third frame of `01_waist_coil_on_chest.jpg`
-- **What:** the lens ends low behind her with her hips and thighs as the largest thing in frame. Low and rear angles are allowed, but this one centres on her lower body, not the danger.
-- **Fix:** raise and pull back the end of the move so her whole body and the everters above are the subject.
-- **Owner:** cam19
+### 15. Withdrawn
+This was a framing note on "Spat back (wide)". It was not a craft problem.
 
 ## Added in update 2
 
