@@ -12988,17 +12988,30 @@ function gsqFine(t) {
   // her braids (no capsules of the proxy: 08eb's bone chains, their tube BR_R x her head's scale, + 6 mm)
   if (typeof R !== "undefined" && R.braids) for (const ch of R.braids) for (let q = 0; q + 1 < ch.length; q++) { ch[q].getWorldPosition(_gfP); ch[q + 1].getWorldPosition(_gfP2);
     piece(_gfP.x, _gfP.y, _gfP.z, _gfP2.x, _gfP2.y, _gfP2.z, BR_R * PROP.head, 0.006); }
-  return F; }
+  gsqFineBounds(F); return F; }
+/* (r19 perf) each piece's bounding sphere and its distance factors, so gsqFineSD skips a piece that can't beat the nearest found so far: the
+   distance to the segment is at least |p - centre| - half its length, and hypot(vt, vc / k) >= min(1, 1 / k) |v|. The minimum is the same number */
+const GSQ_FBC = new Float64Array(GSQ_FMAX * 3), GSQ_FBH = new Float64Array(GSQ_FMAX), GSQ_FB1 = new Float64Array(GSQ_FMAX), GSQ_FB2 = new Float64Array(GSQ_FMAX); let GSQ_FBQ = 0;
+function gsqFineBounds(F) { for (let f = 0; f < F.n; f++) { const o = f * 3, k = F.K[f];
+  GSQ_FBC[o] = (F.A[o] + F.B[o]) / 2; GSQ_FBC[o + 1] = (F.A[o + 1] + F.B[o + 1]) / 2; GSQ_FBC[o + 2] = (F.A[o + 2] + F.B[o + 2]) / 2;
+  GSQ_FBH[f] = k > 0 && k < 1e6 ? Math.hypot(F.B[o] - F.A[o], F.B[o + 1] - F.A[o + 1], F.B[o + 2] - F.A[o + 2]) * 0.5 * (1 + 1e-9) + 1e-9 : Infinity;
+  GSQ_FB1[f] = Math.max(1, k); GSQ_FB2[f] = Math.max(1, 1 / k); } }
 const GSQ_FSL = new Int32Array(GSQ_FMAX); let GSQ_FSN = -1;   // (the pieces gsqFineSD looks at: -1 all of them, else the first GSQ_FSN of GSQ_FSL, gsqFineNear)
 function gsqFineNear(cx, cy, cz, tx, ty, tz, reach) { const F = GSQ_FINE; let n = 0;
   for (let f = 0; f < F.n; f++) { const o = f * 3, da = (F.A[o] - cx) * tx + (F.A[o + 1] - cy) * ty + (F.A[o + 2] - cz) * tz, db = (F.B[o] - cx) * tx + (F.B[o + 1] - cy) * ty + (F.B[o + 2] - cz) * tz, R = F.R[f] + F.Q[f] + reach;
     if (Math.min(da, db) <= R && Math.max(da, db) >= -R) GSQ_FSL[n++] = f; }
   GSQ_FSN = n; return n; }
 function gsqFineSD(x, y, z, tx, ty, tz) { const F = GSQ_FINE, A = F.A, B = F.B, N = GSQ_FSN < 0 ? F.n : GSQ_FSN; let m = 1e9;   // (her drawn body's, to first order: each piece unsquashed along the tube (tangent t), k across it)
-  for (let q = 0; q < N; q++) { const f = GSQ_FSN < 0 ? q : GSQ_FSL[q], o = f * 3, ax = A[o], ay = A[o + 1], az = A[o + 2], dx = B[o] - ax, dy = B[o + 1] - ay, dz = B[o + 2] - az, l2 = dx * dx + dy * dy + dz * dz;
-    const h = l2 > 1e-12 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / l2)) : 0, vx = x - ax - h * dx, vy = y - ay - h * dy, vz = z - az - h * dz, k = F.K[f];
-    const vt = vx * tx + vy * ty + vz * tz, vc = Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - vt * vt)), d = (Math.hypot(vt, vc / k) - F.R[f]) * Math.min(1, k) - F.Q[f]; if (d < m) m = d; }
+  if (GSQ_FBQ < N) { const d = gsqFinePiece(F, GSQ_FSN < 0 ? GSQ_FBQ : GSQ_FSL[GSQ_FBQ], x, y, z, tx, ty, tz, 1e9); if (d < m) m = d; }   // (r19 perf: last call's nearest piece first: the calls walk along spokes and rows)
+  for (let q = 0; q < N; q++) { const f = GSQ_FSN < 0 ? q : GSQ_FSL[q], o = f * 3, ex = x - GSQ_FBC[o], ey = y - GSQ_FBC[o + 1], ez = z - GSQ_FBC[o + 2];
+    const T = GSQ_FBH[f] + ((m + 1e-7 + F.Q[f]) * GSQ_FB2[f] + F.R[f]) * GSQ_FB1[f]; if (T < 0 || ex * ex + ey * ey + ez * ez > T * T) continue;   // (can't be nearer than m)
+    const d = gsqFinePiece(F, f, x, y, z, tx, ty, tz, m); if (d < m) { m = d; GSQ_FBQ = q; } }
   return m; }
+function gsqFinePiece(F, f, x, y, z, tx, ty, tz, m) { const A = F.A, B = F.B, o = f * 3, ax = A[o], ay = A[o + 1], az = A[o + 2], dx = B[o] - ax, dy = B[o + 1] - ay, dz = B[o + 2] - az, l2 = dx * dx + dy * dy + dz * dz;
+    const h = l2 > 1e-12 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / l2)) : 0, vx = x - ax - h * dx, vy = y - ay - h * dy, vz = z - az - h * dz, k = F.K[f];
+    const vt = vx * tx + vy * ty + vz * tz, vc = Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - vt * vt)), w = vc / k;
+    const e = (Math.sqrt(vt * vt + w * w) - F.R[f]) * Math.min(1, k) - F.Q[f]; if (e > m + 1e-9) return e;   // (r19 perf: sqrt is within an ulp of hypot: a piece clearly farther than m can't win, so the exact hypot is only for the close ones)
+    return (Math.hypot(vt, w) - F.R[f]) * Math.min(1, k) - F.Q[f]; }
 /* a row's cut through her (centre c, tangent tn): per piece, at its ends and middle, the disc the row's plane cuts from it: the map scales her across
    the tube only, so radius k sqrt(r^2 - h^2), h the sample's distance off the plane (+ margin + the part's wall pad). Into GSQ_FD (x, y, z, radius); returns how many */
 const GSQ_FSM = 16, GSQ_FDH = 0.012, GSQ_FD = new Float64Array(GSQ_FMAX * (GSQ_FSM + 1) * 4);   // (r7: samples a piece no more than GSQ_FDH apart off the plane: 3 a piece (4-5 cm), the union of their discs rippled ~4 mm at the speed she slides through a row / the spacing, every few frames, all over her)
