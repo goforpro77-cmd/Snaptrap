@@ -200,7 +200,7 @@ function buildStrands() {
      hangs in a sag from wall to wall; not the one 4.75 m rope, whose sag ran a straight red line down through her, 71-73 s); the rest, and every always-broken one, are not drawn (still simulated: the groups' state is as it was) */
   if (FIX18) { const cnt = {}; strands.forEach((s) => { if (s.set !== "sto" && s.set !== "sto80") return; const j = s.always ? 1 : (cnt[s.set] = (cnt[s.set] || 0) + 1) - 1;
     if (!s.always && j % 3 === 0) s.f18keep = true; else s.f18hide = true; }); }
-  if (FIX18) strands.forEach((s) => { if (s.rope && !s.always && s.set.startsWith("cardia")) s.f18cut = true; });   // (and no beads off them: the specks round her at the cardia)   // (the long one is let go, and the kept thickened, in rpBuild, once L0 is known)
+  if (FIX18) strands.forEach((s) => { if (s.rope && !s.always && (s.set.startsWith("cardia") || s.set.startsWith("throat"))) s.f18cut = true; });   // (and no beads off them: the specks round her at the cardia; and the throat's too: their snapped halves stood out of the cut wall as pale stubs, 21.8-24.8)   // (the long one is let go, and the kept thickened, in rpBuild, once L0 is known)
   strands.sort((a, b) => (a.soft - b.soft) || (a.i - b.i)); strands.forEach((s, i) => (s.i = i));   // (one draw group per material)
   // geometry: a ring of STR_S verts per node; segment k joins ring k to ring k + 1 (a broken segment has both its rings at radius 0)
   let nv = 0; for (const s of strands) { s.v0 = nv; nv += s.n * STR_S; }
