@@ -114,3 +114,23 @@ the waist coil at 74-77, and L2's tail against the wall at 81.7-82.6 (her presse
 Gates: still_ab with tentstage off on both sides 0.000% at 60.9, 73.4, 76, 78, 82. seek_test OK, both models. wrack_check the same as dev.
 clip_check 57-85, both models: tentacles 1.5 mm worst on her, 9 mm on the wall, 0 bad steps (the same as dev).
 Clips (left dev, right batch 2): docs/r18_tentstage/b2_72.5_75.mp4, docs/r18_tentstage/b2_76.5_78.5.mp4.
+
+## Batch 3: staging and facing, A's first take (behind `snaptrap-tentstage`, on v40.46)
+
+The beat: A emerges at 57.15 and takes her right wrist at 59.05 (grabR) while she pounds at the wall, back to the lens. L1's own first take
+is 72.47, inside the crush; A's is the first whole beat after the emerge, so it went first.
+- Staging (12c): A no longer lashes at her straight out of the water. It rises into the open chamber and hangs there, beside her and a
+  little ahead of her (tnStagePt, 10b: 0.7 m from her, 69° off where she faces, at shoulder height, on its own root's side), drifting
+  slowly, then dead still for 0.3 s, aimed. Then the fast lunge (TN_STRIKE, 0.32 s) and the take as before. TN_HANG = 1.9 s from the take.
+- Facing (10b, stoFaceTent, a layer on the pose, nothing rewritten): from 1.15 s before the take her head comes round to it (and her
+  shoulders a little: spine yaw up to 0.6), wide-eyed, mouth open; as it goes still she shrinks back from it with a start. The take's own
+  look-round (her face to the lens) takes over at the take.
+- Fix: the coil slide / loosen from batch 2 no longer moves a coil toward the wall (it drew L2's lead-in 12-13 mm through a fold of the
+  wall at 77.0 on v40.46: clip_check 1-3 bad steps). Back to 9.0 mm clear, 0 steps.
+
+Numbers: clip_check 57-85 detailed and PS1: tentacles 1.5 mm worst on her, 9.0 mm on the wall, 0 bad steps (dev v40.46: -11.6 mm, 1 step).
+joint_snap 57.2-59.4 (her head, neck, spine, pelvis; claws, tail, hat, straps, arms, legs left out): max 57.3 mm a frame (dev 57.7), no snap
+on the turn. (Her right hand's pounding is 335 mm a frame at most, dev 633.) Meter 57-85: wound max 76 → 47 cm, free unchanged (the
+49 cm at 57.0 is L1's emerge, not yet touched). still_ab with tentstage off on both sides: 0.000% at 57.5, 58.5, 60.9, 73.4, 77, 82.
+seek_test OK both models, wrack_check the same as dev.
+Clips (left dev, right this, real speed): docs/r18_tentstage/b3_film_57_59.6.mp4 (the film lens), docs/r18_tentstage/b3_side_57.6_59.6.mp4.
