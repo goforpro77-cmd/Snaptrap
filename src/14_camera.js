@@ -337,7 +337,6 @@ function gspShots(t, P, out) {
   const t0 = out[i][1] - 0.93; if (t0 < out[i - 1][1] + 0.6) return out;
   const r = out.slice(); r.splice(i, 0, ["The nozzle (it spits)", t0, () => gspShotLens(t, t0), 0]); return r;
 }
-if (EVP_ON) for (const n of ["It comes for her", "Pinned", "The taunt", "Out of reach", "It comes again", "It lets her go"]) STORY_NEW.add(n);   // (round 19, 12dx)
 STORY_NEW.add("The nozzle (it spits)"); STORY_NEW.add("The wave (section)"); STORY_NEW.add("The wave (trailing her)");   // (kept by the "clear" staging, like the storyboard's other new shots)
 if (CSHOT_X > 0) STORY_NEW.add("The lip on her waist (from the side)");   // (option (b), r18 round 7: kept by the "clear" staging)   // (kept by the "clear" staging, like the storyboard's other new shots)
 
@@ -358,7 +357,6 @@ function sprShots(t, P, out, face) {
   out.push(["Her face, under it", T_SPRAY + 4.5, () => XRAY_ON ? sprFaceXr(t) : sprFaceLens(t, P, 36, 1.05, 0.08, R.armR), 0, XRAY_ON ? (CAM19 ? () => c19FaceXrCut(t) : () => { const [L, h] = sprFaceXr(t); return { mode: 1, a: L, b: h, r0: 0.12, r1: 0.55, open: 1, w: 0.07 }; }) : undefined]);
   out.push(["The second spewer (wide)", T_SPRAY + 5.0, () => [stoCam(0.55, -0.55, 0.32, t), her.clone().add(up(0.4))], 0]);
   if (SPHD) out.push(["It hangs over her (side)", T_SPRAY + 5.5, () => STO_BIG ? bigOverLens(t) : sprOverLens(t), 0]);
-  if (EVP_ON) evpShots(t, out);                                            // (round 19, 12dx: "It comes for her" .. "It lets her go", EVP_X s, before it)
   if (SPW_EVC) out.push(["The everter (close)", T_EVC, () => everterLens(t), 0]);   // (r18d batch 5: SPRAY_X 1.75 s longer for it; it ends where "It hangs over her (side)" used to)   // (round 18c: SPRAY_X 1.5 s longer for it)
 }
 /* round 18c (12dy, not classic): "It hangs over her (side)": medium, from her side (~90 deg off her face's line), level with her head, ~0.9 m

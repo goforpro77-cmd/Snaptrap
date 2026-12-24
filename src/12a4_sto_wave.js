@@ -44,7 +44,7 @@ const STOW_RINGS = [
 const STOW_CR = [0.4, 0.58, 0.86], STOW_RE = [0.84, 0.92, 1.12];
 const _sw = { t: null, rings: Array.from({ length: STOW_MAXR }, () => ({ s: 0, width: 0.1, depth: 0 })), live: [], exitShut: 0, crush: 0, retro: 0, churn: 0, churnAngle: 0, clamp: 0 };
 const STOW_OUT = { rings: _sw.live, exitShut: 0, crush: 0, retro: 0, churn: 0, churnAngle: 0, clamp: 0 };
-const stowT = (T, d) => evK(tsto(T, d));   // (round 19: the wave runs on evW, its beats with the pin and the taunt taken out: ring 4 straddles it)
+const stowT = (T, d) => evK(tsto(T, d));   // (round 19: the wave runs on evW, its beats with the added beats taken out: ring 4 straddles it)
 const _swT = STOW_RINGS.map((r) => [stowT(r[0], r[1]), stowT(r[2], r[3])]);
 const stowRise = (t, a, b) => sst((t - a) / Math.max(1e-4, b - a));
 /* the churn's envelope and its rate (rad/s), and the exact integral of the rate (sst ramps: their integral in closed form) */
