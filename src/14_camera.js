@@ -278,10 +278,10 @@ function storyList(t, P) {
   if (xr) {
     // the shove, from out in the earth beside the coil's first turn: a locked-off lens; the ring behind her drives her on round the bend
     { const t0 = T_SHOVE - 0.05, m0 = herM(t0), c = tubePt(m0), o = c.clone().sub(coilC(c.y)).setY(0).normalize(), lens = earthLens(m0 + 0.35, o, 1.2, 0.7), ch = chestAt(P);
-      drop("Shoved on"); out.push(["Shoved on (cutaway)", t0, () => [lens.clone(), ch.clone()], 0, cone(lens, ch, t0)]); }
+      drop("Shoved on"); out.push(["Shoved on (cutaway)", t0, () => [lens.clone(), ch.clone()], 0, CAM19 ? () => c19LongCut(lens, t) : cone(lens, ch, t0)]); }
     // the duct from the coil's heart: a lens on its axis, in the earth, the tube winding round it; she comes round toward us and on past
     { const t0 = T_DUCT + 0.45, lens = coilC(tubePt(herM(t0)).y + 0.7), ch = chestAt(P);
-      drop("The duct: where it goes"); out.push(["The coil (from its heart)", t0, () => [lens.clone(), ch.clone()], 0, cone(lens, ch, t0, 0.1, 0.48)]); }
+      drop("The duct: where it goes"); out.push(["The coil (from its heart)", t0, () => [lens.clone(), ch.clone()], 0, CAM19 ? () => c19LongCut(lens, t) : cone(lens, ch, t0, 0.1, 0.48)]); }
     // the choke, in section: side-on, the near half of the tube cut away along her; the wall's thickness shut round all of her
     { const t0 = T_CHOKE + 1.1, m0 = herM(t0), n = roomySide(m0), c = tubePt(m0), tn = gulletCurve.getTangentAt(m0 / GUL_LEN), lens = earthLens(m0, n, 1.45, 0.2), ch = chestAt(P);
       out.push(["The choke (cross-section)", t0, () => [lens.clone(), c.clone().lerp(ch, 0.8)], 0,
@@ -406,6 +406,7 @@ try { window.__sprCam = { stoCam, stoCamClr, sprOverLens }; } catch (e) {}   // 
 const _sfF = new V(), _sfS = new V();
 function sprFaceLens(t, P, yaw, dist, lift, toArm) {   // (toArm: only that side of her (her left wrist is in a coil, pulled out to the left))
   const hd = headW(); _sfF.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)); _sfF.y = clamp(_sfF.y, -0.3, 0.3); _sfF.normalize();
+  if (CAM19 && _c19Key) { spwVEase("c19F" + _c19Key + yaw, _sfF, t, 0.5); if (_sfF.lengthSq() < 1e-4) _sfF.copy(away); _sfF.normalize(); }   // (cam19: the lens follows her face's line slowly (0.5 s), not every whip of her head: "Spat back (her face)" swung 0.7 m in 0.15 s at 80.5)
   _sfS.crossVectors(_sfF, up(1)); if (_sfS.lengthSq() < 1e-4) _sfS.copy(side); _sfS.normalize();
   const a = yaw * Math.PI / 180, cand = [1, -1].map((sg) => { const L0 = hd.clone().addScaledVector(_sfF, Math.cos(a) * dist).addScaledVector(_sfS, sg * Math.sin(a) * dist).add(up(lift)), L = L0.clone();
     stoInside(L, t); bodyPushOut(L, STO_CLR || 0.3); gutSafe(L, t); return [L, L.distanceTo(L0)]; });
@@ -424,6 +425,11 @@ function sprFaceXr(t) {
   return [hd.clone().addScaledVector(_sfF, Math.cos(a) * 1.25).addScaledVector(_sfS, sg * Math.sin(a) * 1.25).add(up(0.14)), hd.clone().add(up(-0.06))];   // (level with her, a hand over her eye line, looking a little down: the top of the
   // frame stays under ~20 deg, well below the ground ~7 m over the chamber (the earth backdrop masks all past 14 m), so only earth shows past the cut)
 }
+/* cam19 (qa19 #6: the cutaways' cone opened so wide she floated in empty earth between two rims, and "Shoved on" opened on a second of shut
+   tube): the lengthwise section the gullet's other section shots use (mode 2), through the tube's axis at her, facing the lens, open from the
+   first frame: the wall's thickness pressed on her from both sides */
+function c19LongCut(lens, t) { const m = herM(t), c = tubePt(m), tn = gulletCurve.getTangentAt(clamp(m / GUL_LEN, 0, 1)), n = lens.clone().sub(c); n.addScaledVector(tn, -n.dot(tn)); if (n.lengthSq() < 1e-6) n.copy(side); n.normalize();
+  return { mode: 2, p: c, n, axis: tn, len: 1.3, rad: 0.75, open: 1 }; }
 /* cam19 (qa19 #5): a wide framed from what must be in it: her head, hips and feet, the cardia ring and the pool under her; the lens along dv
    (from the frame's middle) at the distance that fits them inside the film's bars, 1.6-4.4 m; lens and aim eased 0.35 s (locked-off feel) */
 function c19Wide(key, dv, t) {

@@ -32,3 +32,13 @@ and "It lets her go (wide)" have her head out of frame (head in frame 0-11% of t
 | #13 whip push-in at 74.1 | It hangs over her (side) | fixed in batch 1 (the side sweep) | `02_*` |
 
 Gates: still_ab off vs dev (ps1) 57.8 59.4 60.9 62.9 65.8 72.5: 0.000%. seek_test ps1 OK, detailed OK.
+
+## Batch 3 (on v40.77: times from here are ~1.5 s later than batch 1's)
+
+| item | shot (time) | fix | clip |
+|-|-|-|-|
+| qa19 #6 cutaways with no wall | Shoved on (cutaway) 26.3-28.6, The coil (from its heart) 36.3-38.4 | the cone (which opened so wide she floated in empty earth, and started on ~1 s of shut tube) is now the lengthwise section the other gullet sections use, through the tube's axis at her, open from the first frame: the wall's thickness presses on her from both sides | `08_shoved_on_cutaway`, `09_coil_cutaway` |
+| 80.5 pull (now 82.0-82.3) | Spat back (her face) | sprFaceLens follows her face's line slowly (0.5 s ease of the direction) instead of every head whip; applies to every cam19-keyed sprFaceLens shot | `11_spat_back_face_v77` (0.144 -> 0.066 m/frame) |
+| 61.45 tilt (now 62.95) | The drop | tried easing the aim (0.1-0.15 s): it lets her head drop out of the frame's bottom for 2-3 frames, worse than the tilt. Left as is: the tilt follows a 0.3 s fall; lengthening the fall (qa19 #11) is lab18's | - |
+
+Gates: still_ab off vs v40.77 (ps1) 27.0 37.2 59.0 63.0 81.8 85.0: 0.000%. seek_test ps1 OK, detailed OK.
