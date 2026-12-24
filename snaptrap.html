@@ -9281,6 +9281,7 @@ const stoCrushEnv = (tt) => stoClenchAt(tt) * (1 - sm(tsto(T_STILL, -0.3), tsto(
 /* the crushing hold she is in (0 .. 1 in each hold of a wave, at her middle's latitude): she is folded into a tight curl in it (stoCurl) */
 const stoHoldAt = (tt) => stoPulse(tt, 0.5) * stoCrushEnv(tt);
 /* round 16 (b16s): the bold stomach, localStorage `snaptrap-bold-sto` = bold (default) | classic (v38.2). Read here, in 12c and in 12d2. */
+const LAB19 = (() => { try { return localStorage.getItem("snaptrap-lab19") !== "off"; } catch (e) { return true; } })();   // (round 19, lab18: her reactions in the stomach; "off" = v40.74 as was)
 const BOLD_STO = (() => { try { return localStorage.getItem("snaptrap-bold-sto") !== "classic"; } catch (e) { return true; } })();
 const TNB = {
   emerge: tsto(T_SPLASH, 0.1),
@@ -9553,7 +9554,9 @@ function stomachFight(P, t, trunkOnly = false) {
       const eff = 0.5 + 0.5 * Math.sin(tS(t) * 9), hintA = (s) => new V(0, -0.35, 0).addScaledVector(away, -0.3).addScaledVector(side, 0.9 * s);   // elbows out and back (after the roll her right is +side)
       const pL = tnBodyPt(P, -0.12 - 0.03 * eff, 0.13, 0.2 + 0.04 * eff), pR = tnBodyPt(P, 0.11 + 0.03 * eff, 0.12, 0.2 + 0.04 * eff);   // fingers hooked under its lower edge
       const hvH = clamp(0.95 * hv.a * (1 - under) + 0.7 * uh.a * under * (1 - limp), 0, 1);              // (round 11: each heave hauls both arms in against their coils; flung out as she gathers)
-      const preR = sm(B.sit0, B.sit1, t), hR = Math.max(tnHaul(t, 81) * sm(B.wrR + 0.3, B.wrR + 0.5, t) * (1 - under), sm(B.wrRfree - 0.6, B.wrRfree - 0.05, t) * (1 - under), hvH * gR), hL = Math.max(tnHaul(t, 83) * sm(B.wrL + 0.3, B.wrL + 0.5, t) * (1 - under), hvH * gL);   // (hR: she hauls it all the way in, and it comes free)
+      const preR = sm(B.sit0, B.sit1, t); let hR = Math.max(tnHaul(t, 81) * sm(B.wrR + 0.3, B.wrR + 0.5, t) * (1 - under), sm(B.wrRfree - 0.6, B.wrRfree - 0.05, t) * (1 - under), hvH * gR), hL = Math.max(tnHaul(t, 83) * sm(B.wrL + 0.3, B.wrL + 0.5, t) * (1 - under), hvH * gL);   // (hR: she hauls it all the way in, and it comes free)
+      const uH = LAB19 ? under * (1 - limp) * (1 - 0.5 * sm(B.under1, T_STILL, t)) : 0;   // (lab19: drawn under, she still hauls on both held arms in weakening surges between the heaves: not hung out straight)
+      if (uH > 0) { hR = Math.max(hR, 0.75 * uH * tnHaul(t, 85) * gR); hL = Math.max(hL, 0.75 * uH * tnHaul(t, 87) * gL); }
       const drop = 0.5 * under;
       P.ikR = { p: pR.lerp(tnPull(P, 1, "B", t, hR, drop), gR), w: armW * Math.max(preR * (1 - gR), gR) * (1 - 0.45 * limp), hint: hintA(1) };
       P.ikL = { p: pL.lerp(tnPull(P, -1, "A", t, hL, drop), gL), w: armW * Math.max(preR * (1 - gL), gL) * (1 - 0.45 * limp), hint: hintA(-1) };
@@ -9715,7 +9718,8 @@ function stoWaveLimbs(P, t) {
      wr      her wrists forced back to the wall (a pin, if ever needed; default 0)
      seed    her struggle's noise
    Her strain comes in slow surges (never a tremble). The wall bulges round her by itself (12a's clamp). Fear, disgust and effort only */
-const PIN_IN = 0.2, PIN_SIT = 0.5, _pnN = new V(), _pnF = new V(), _pnU = new V(), _pnR = new V(), _pnA = new V(), _pnQ = new THREE.Quaternion();
+let herPinAt = null;   // (ev19 sets this to its pin's pure drive, t -> pin (or null): herContain (11b) lets her trunk lie back into the wall's give while it pins her)
+const PIN_GIVE = 0.12, PIN_LEAN = 0.18, PIN_IN = 0.13, PIN_SIT = 0.5, PIN_DRY = 0.3, _pnW = new V(), _pnN = new V(), _pnF = new V(), _pnU = new V(), _pnR = new V(), _pnA = new V(), _pnQ = new THREE.Quaternion();
 function herPinned(P, t, pin) {
   const w = clamp(pin.w || 0, 0, 1); if (!(w > 0)) return P;
   const c01 = (v, d) => clamp(v === undefined ? d : v, 0, 1), sd = pin.seed || 0, N = (f, k) => afbm(t * f, sd + k);
@@ -9724,13 +9728,17 @@ function herPinned(P, t, pin) {
   const n = _pnN.copy(STO).sub(pin.wall); if (n.lengthSq() < 1e-8) return P; n.normalize();          // into the chamber, from the wall
   const fh = _pnF.set(n.x, 0, n.z); if (fh.lengthSq() < 1e-6) fh.set(away.x, 0, away.z); fh.normalize();
   // ---- where she is: from where she stood, backed to the wall (in steps), and down it as her legs go
-  const hipW = _pnA.copy(pin.wall).addScaledVector(n, PIN_IN + 0.04 * str - 0.03 * fl + 0.06 * sl); hipW.y -= 0.12 + PIN_SIT * sl;
+  // (qa19: her back ON the wall, and sliding down it, not sinking into the pool: the wall is resampled at the height she has slid to
+  //  (it curves in toward its floor), and she never sits lower than PIN_DRY over the fluid)
+  const py = poolYAt(t), drop = Math.max(0, Math.min(0.12 + PIN_SIT * sl, pin.wall.y - py - PIN_DRY));
+  const wl = _pnA.copy(pin.wall); wl.y -= drop; const wd = wl.sub(STO); stoWallAt(wd, t, _pnW); n.copy(STO).sub(_pnW).normalize();
+  const hipW = _pnA.copy(_pnW).addScaledVector(n, PIN_IN + 0.03 * str - 0.02 * fl); hipW.y = Math.max(hipW.y, py + PIN_DRY);
   const stepU = back * 5, stepE = Math.sin(Math.PI * back), bob = stepE * 0.025 * Math.abs(Math.sin(Math.PI * stepU));        // (five shuffling steps; she dips on each)
   const bk = back + stepE * 0.03 * Math.sin(2 * Math.PI * stepU);                                    // (each step a hitch, not a glide)
   P.hip.lerp(hipW.clone().lerp(P.hip, 1 - clamp(bk, 0, 1)), w); P.hip.y -= w * bob;
   P.yaw = P.yaw + w * wrapA(Math.atan2(fh.x, fh.z) - P.yaw);
   const lean = 0.2 * stepE * (1 - sl);                                                               // (backing off it: her shoulders lead away from it, leaning back)
-  P.pitch = lerp(P.pitch, clamp(-0.6 * n.y, -0.5, 0.5) + 0.12 * str + 0.08 * fl + lean + 0.1 * sl - 0.3 * hit, w);   // (pitch > 0 leans her back)
+  P.pitch = lerp(P.pitch, clamp(-0.6 * n.y, -0.5, 0.5) - PIN_LEAN * (1 - hit) + 0.06 * str - 0.08 * fl - lean - 0.1 * sl + 0.22 * hit, w);   // (pitch > 0 leans her forward (her fall goes to 1.42): back into the wall; she strains forward off it in surges; curls forward under the spray)
   P.roll = lerp(P.roll, 0.1 * N(0.6, 2) + 0.08 * sl * N(0.4, 12), w); P.twist = lerp(P.twist || 0, 0.18 * N(0.7, 3) * (1 - hit), w);
   P.spine = lerp(P.spine, -0.12 + 0.18 * str + 0.12 * fl + 0.15 * dis + 0.45 * hit + 0.2 * sl, w);
   P.spineY = lerp(P.spineY || 0, 0.25 * N(0.8, 4) * (1 - hit), w); P.spineZ = lerp(P.spineZ || 0, 0.12 * N(0.75, 5), w);
@@ -9744,17 +9752,20 @@ function herPinned(P, t, pin) {
   P.squint = Math.max(P.squint || 0, w * clamp(0.35 * str + 0.6 * fl + dis + hit, 0, 1));
   P.mouth = lerp(P.mouth || 0, clamp((0.45 + 0.35 * str + 0.3 * fl) * (1 - dis) * (1 - 0.7 * hit) + 0.3 * dis, 0, 1), w);   // (disgust: a grimace, lips drawn, not agape; under the spray her mouth shut)
   // ---- her arms: pushing at it / up between her and it while she backs off / forced back (wr) / braced down beside her (slump) / shielding her face (hit)
-  const up = _pnU.set(0, 1, 0), ch = tnBodyPt(P, 0, 0.5, 0), hd = tnBodyPt(P, 0, 0.72, 0.12);
+  const up = _pnU.set(0, 1, 0), ch = tnBodyPt(P, 0, 0.5, 0), hdD = tnBodyPt(P, 0, 0.56, 0.36);
   for (const s of [-1, 1]) { const key = s > 0 ? "ikR" : "ikL", sh = tnShoulder(P, s), tug = 0.06 * N(1.1, 6 + s);
     const out = _pnR.copy(sh).sub(ch).setY(0); out.addScaledVector(n, -out.dot(n)); if (out.lengthSq() < 1e-8) out.crossVectors(up, n).multiplyScalar(s); out.normalize();   // (out from her chest, along the wall)
     const pinT = sh.clone().addScaledVector(up, 0.3).addScaledVector(out, 0.32).addScaledVector(n, -0.12 + tug * 0.5);
     const push = sh.clone().lerp(pin.face, 0.55).addScaledVector(n, 0.04 * str + tug);
     const ward = sh.clone().addScaledVector(n, 0.3).addScaledVector(up, 0.12).addScaledVector(out, -0.08);                      // (hands up, palms out, between her and it)
     const brace = P.hip.clone().addScaledVector(out, 0.36).addScaledVector(n, -0.02).add(_pnA.set(0, -0.22, 0));                // (her hands down on the wall's floor beside her)
-    const shield = hd.clone().addScaledVector(n, 0.16).addScaledVector(out, 0.07).addScaledVector(up, 0.06);                   // (forearms up over her face)
+    const shield = hdD.clone().addScaledVector(out, 0.06);                                                                     // (forearms up in front of her face, where it is once she has ducked and curled)
     let tg = push.lerp(ward, stepE * (1 - wr)).lerp(pinT, wr); tg.lerp(brace, sl * (1 - wr)); tg.lerp(shield, hit);
     const old = P[key], ow = old ? old.w : 0, op = old ? old.p : tg;
-    P[key] = { p: op.clone().lerp(tg, w), w: lerp(ow, 1, w), hint: new V(0, -0.9, 0).addScaledVector(n, -0.4).addScaledVector(out, 0.5 * hit) }; }
+    const hn = new V(0, -0.9, 0).addScaledVector(n, -0.4);
+    if (hit > 0) { const d = tg.clone().sub(sh).normalize(), el = n.clone().multiplyScalar(0.75).add(_pnA.set(0, -0.6, 0)).addScaledVector(out, 0.25), hh = d.cross(el);   // (armIK's hint is the elbow's hinge: elbow along hint x reach. Under the spray: elbows forward and down, in front of her)
+      if (hh.lengthSq() > 1e-6) hn.normalize().lerp(hh.normalize(), hit); }
+    P[key] = { p: op.clone().lerp(tg, w), w: lerp(ow, 1, w), hint: hn }; }
   // ---- her legs: shuffling back; braced and kicking at the wall; folding as she slides down it
   for (const f of ["ikFootL", "ikFootR"]) if (P[f]) P[f] = Object.assign({}, P[f], { w: P[f].w * (1 - w) });   // (her feet her own: no foot IK under her)
   const kL = (0.5 + 0.5 * N(1.3, 8)) * (1 - 0.7 * sl), kR = (0.5 + 0.5 * N(1.3, 9)) * (1 - 0.7 * sl), stL = stepE * Math.max(0, Math.sin(Math.PI * stepU)), stR = stepE * Math.max(0, -Math.sin(Math.PI * stepU));
@@ -10560,11 +10571,12 @@ function herContain(tt) {
   //  the stomach, so bold, classic and the stomach's shots run the old push unchanged)
   const rawP = GUL_PERI && _gsqReady, rawP0 = GSQ_RAW; if (rawP) GSQ_RAW = true;   // (r7, peri: her trunk is held in by her unsquashed body: the squash only draws her in toward the axis, and through the fit it moved as the push moved her (the push and her head's cap flipped together, 3 cm a frame, 27.53))
   const wS = GUL_WRACK || GUL_PERI ? sm(T_IN - 0.3, T_IN + 0.2, tt) * (1 - sm(T_CARDIA, T_SPHINCTER - 0.8, tt)) : 0;
+  const pin = herPinAt && tt > T_FALL ? herPinAt(tt) : null, pg = pin && pin.w > 0 ? PIN_GIVE * clamp(pin.w, 0, 1) : 0;   // (r19: pinned to the stomach wall by ev19's everter, her trunk lies back into the wall's give (10b herPinned))
   for (let it = 0; it < 3; it++) {                                        // her trunk and head: shift all of her back in (the squeeze can't move her bones)
     updateBodyProxy(); let worst = 0, ws = 0;
     if (wS > 0) _hn1.set(0, 0, 0);
     for (const i of ci("hipsL", "hipsR", "chestL", "chestR", "neck", "head", "muzzle")) for (const E of [BP.a, BP.b]) {
-      const d = gutDepth(E[i * 3], E[i * 3 + 1], E[i * 3 + 2], tt) - BP.r[i] - 0.012; if (d < worst) { worst = d; _hn0.copy(GD.n); }
+      const d = gutDepth(E[i * 3], E[i * 3 + 1], E[i * 3 + 2], tt) - BP.r[i] - 0.012 + pg; if (d < worst) { worst = d; _hn0.copy(GD.n); }
       if (GUL_PERI && wS > 0) { const p = d <= -HC_SOFT ? -d : d < HC_SOFT ? (HC_SOFT - d) * (HC_SOFT - d) / (4 * HC_SOFT) : 0; if (p > 0) { _hn1.addScaledVector(GD.n, p * p * p); ws += p * p; } }
       else if (wS > 0 && d < 0) { _hn1.addScaledVector(GD.n, d * d); ws += d * d; } }
     if (worst >= 0 && !(GUL_PERI && wS > 0 && ws > 0)) break;
