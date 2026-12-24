@@ -1143,7 +1143,8 @@ const carOpenAt = (t, carB = sphChew(t)) => sm(T_SPHINCTER - 0.1, T_SPHINCTER + 
 function gutAnim(t, real) { STO_NK.t = t;
   const on = inGut(t), epilogue = on && t >= T_BLACK, seen = on || gutInView();
   gullet.visible = stomach.visible = gutStuff.visible = cardiaRing.visible = seen; throatRing.visible = true; mawLid.visible = on;
-  bones.visible = seen && escapeAt === null && t >= T_BLACK; bubbles.visible = on && t > T_CLENCH && !SPW_NODOTS;   /* (r18d batch 8, mix: the fizz was fixed dots on the pool round her, banned) */ domes.visible = on && t > T_SPLASH;   // what is left of her stays down there
+  bones.visible = seen && escapeAt === null && t >= (FIX18 ? T_BONES : T_BLACK); bubbles.visible = on && t > T_CLENCH && !SPW_NODOTS;   /* (r18d batch 8, mix: the fizz was fixed dots on the pool round her, banned) */ domes.visible = on && t > T_SPLASH;   // what is left of her stays down there
+  // (fix18: the bones not beside her while she is still there: from T_BONES, the cut, 01_core T_HER_END)
   gutMat.userData.flesh.uBreathe.value = on ? 0 : 0.012; stomachMat.userData.flesh.uBreathe.value = on ? 0 : 0.007;   // the idle breath (none while the walls are simulated)
   if (!on) { slvHide(); gpwShow(false); gutLight.intensity = gutLight2.intensity = 0; setSphincter(throatRing, sbSpringTo(gutS.thrSpr, t, 0), 0.19); irisAnim(t, gutS.thrSpr.x); gutRestPass(t, seen); sphUpdate(t); updateStrands(t); gutFluids(t); return; }   // the throat stays shut under the funnel the rest of the time
   const s = herS(t), inTube = t >= T_GULP && t < T_FALL;
@@ -1152,7 +1153,7 @@ function gutAnim(t, real) { STO_NK.t = t;
   const crush = stoPulse(t, 0.6) * stoCrushEnv(t);                          // the crushing wave as a whole (the light, the rugae, the churn)
   const gbeat = mawBeat(t, 1.4 - 0.6 * sm(T_CLENCH, T_STILL, t)) * (epilogue ? 0.3 : 1);
   fleshU.uBeat.value = Math.max(gbeat, 0.8 * crush); fleshU.uHunger.value = epilogue ? 0.2 : 0.55 + 0.45 * Math.max(sq, gulSq(t), clench);
-  const body = char.visible && t < T_BLACK + 0.2;
+  const body = char.visible && t < T_HER_END;   // (fix18: until she goes, 01_core T_HER_END)
   if (body && BP.t !== t) updateBodyProxy();
   gutS.body = body; gutS.s = s; gutS.clench = clench; gutS.crush = crush;
   // the gullet (nobody sees into it before the throat parts, nor once she is well into the chamber)
