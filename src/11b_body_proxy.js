@@ -467,6 +467,7 @@ function herContain(tt) {
    lens (`lens`, optional: kept LOBE_LENS clear); only if even the thinnest lobe (SPH_SX0) is not clear does it slide out along its spoke.
    Called after setSphincter, so it is a pure function of the pose, the wall and the lens. ---------- */
 const LOBE_LENS = 0.12, _lbQ = new THREE.Quaternion(), _lbV = new V(), _lbA = new Float32Array(3);
+const _lbTA = [0, 0, 0], _lbTB = [0, 0, 0];
 function lobesAvoid(g, margin, lens) {
   if (BP.t === null) return;
   const gp = g.position, b = BP.box, qi = _lbQ.copy(g.quaternion).invert(),     // (the ring's own frame: the cardia's lies across the gullet's mouth)
@@ -479,7 +480,7 @@ function lobesAvoid(g, margin, lens) {
     const worst = (sx, off, f = 1) => {                                            // the deepest any of her (or the lens) is inside the lobe at radial semi-axis sx, slid `off` out
       const c = outer - 1.06 * sx + off, cx = ux * c, cy = m.position.y, cz = uz * c; let w = 0;
       g.localToWorld(_lbV.set(cx, cy, cz)); const wx = _lbV.x, wy = _lbV.y, wz = _lbV.z;
-      const fy = sy * f, fz = sz * f, toL = (X, Y, Z) => { const L = loc(X, Y, Z), x = L[0], y = L[1], z = L[2]; return [((x - cx) * ux + (z - cz) * uz) / sx, (y - cy) / fy, (-(x - cx) * uz + (z - cz) * ux) / fz]; };
+      const fy = sy * f, fz = sz * f, toL = (X, Y, Z, O) => { const L = loc(X, Y, Z), x = L[0], y = L[1], z = L[2]; O[0] = ((x - cx) * ux + (z - cz) * uz) / sx; O[1] = (y - cy) / fy; O[2] = (-(x - cx) * uz + (z - cz) * ux) / fz; return O; };   // (r19 perf: into scratch, not a new array a call)
       const seg = (A, B, r) => {                                            // a segment of radius r, in the lobe's unit-sphere frame: closest point to the centre
         const ex = B[0] - A[0], ey = B[1] - A[1], ez = B[2] - A[2], h = clamp(-(A[0] * ex + A[1] * ey + A[2] * ez) / ((ex * ex + ey * ey + ez * ez) || 1e-9), 0, 1);
         const qx = A[0] + ex * h, qy = A[1] + ey * h, qz = A[2] + ez * h, dl = Math.hypot(qx, qy, qz) || 1e-6;
@@ -487,8 +488,8 @@ function lobesAvoid(g, margin, lens) {
         if (gap < w) w = gap;
       };
       if (near) for (const C of BP.clusters) { if (Math.hypot(C.c.x - wx, C.c.y - wy, C.c.z - wz) > C.R + R0) continue;
-        for (let i = C.i0; i < C.i1; i++) { const o = i * 3; seg(toL(BP.a[o], BP.a[o + 1], BP.a[o + 2]), toL(BP.b[o], BP.b[o + 1], BP.b[o + 2]), BP.r[i] + BP.wp[i]); } }   // (+ the pads the walls use: ear tips, tail fur, the strap tabs reach past the capsules)
-      if (lensNear) { const L = toL(lens.x, lens.y, lens.z); seg(L, L, LOBE_LENS); }
+        for (let i = C.i0; i < C.i1; i++) { const o = i * 3; seg(toL(BP.a[o], BP.a[o + 1], BP.a[o + 2], _lbTA), toL(BP.b[o], BP.b[o + 1], BP.b[o + 2], _lbTB), BP.r[i] + BP.wp[i]); } }   // (+ the pads the walls use: ear tips, tail fur, the strap tabs reach past the capsules)
+      if (lensNear) { const L = toL(lens.x, lens.y, lens.z, _lbTA); seg(L, L, LOBE_LENS); }
       return w;
     };
     if (worst(sx0, 0) >= 0) continue;
