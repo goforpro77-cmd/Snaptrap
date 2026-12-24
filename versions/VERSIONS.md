@@ -105,3 +105,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.51 | Tentacle staging beat 1: tentacle A rises into the open chamber beside her, holds still, then lunges for her wrist (59.05); she turns her head to it with a fearful start first |
 | v40.52 | She no longer vanishes mid-shot in "Under (section)": drawn to the 84.15 cut, last live pose held; skeleton appears at the cut |
 | v40.53 | Gullet clamp: the gullet wall lies on her the whole way (25.35-46.3 s), 99% of her length within 20 mm (was 66%); toggle snaptrap-gulclamp. Known: wall jitter p99 10.4 mm/frame (was 5.1), fix next |
+| v40.54 | Throat: snapped ropes melt back into the wall (no stubs), cutaway seam notch closed |
