@@ -383,3 +383,46 @@ Gates:
 - Classic vs v40.57: 0.000% on both models (7 times).
 
 Edits outside 12dz: none.
+
+## Batch 11: a round rope; a sweep of the spewer shots (63–80.6)
+
+Mix only, under `SPW_LIT`. Classic is untouched.
+
+**The rope, round.** On the detailed models the everter's close-up now draws its gush on a 28-sided stream surface built in 12dz (12dy's
+`Surf`, the same material and parent). 12dy's own stream has 16 sides, or 11 on a far head, and its silhouette and its glow, which
+depends on the viewing angle, showed the facets. ps1 keeps 12dy's 7-sided stream.
+
+**The sweep.** I rendered 63.0–80.6 from the film lens at real speed (704 frames, 640×360) and went through contact sheets, frame-to-frame
+change (cuts excluded) and per-drop lifetimes.
+
+Fixed:
+- **"The second spewer (wide)" (68.55):** the heads were cut by the top of the frame. It is now in `spwFit`'s set (`SPW_FIT`) and both
+  heads are fully in frame.
+- **"It hangs over her (side)" (69.575, 69.775):** two jumps, from the lens under the fit (`sprOverLens`, the same with spwlit off) and
+  from the fit's pull-back stepping as heads crossed the frame's edge. The fitted lens is now eased (0.3 s), so this is one quick
+  swing; the shot's own lens still has the turn in it.
+- **"Spat back (her face)" (75.2–76.34):** the spewer stalks crossed the lens in front of her face. Batch 7's keep-clear of her face
+  now covers this shot too: 14_camera hands 12dz the shot on screen (`SPW_SHOT`), and her face is clear from about 75.9.
+
+Seen, not mine (14_camera's shot lenses, the stomach mesh, 12c's tentacles):
+- **77.94, the cut into "At the surface (her face)":** a fold of the wall and the sky beyond it for one frame (see batch 9).
+- **79.4, "The surface closes":** a quick change of framing inside the shot.
+- **"Her face, under it" (67.3–68.55):** a round porthole framing; the spewer heads are tiny at its top.
+- **"Spat back (her face)":** 12c's tentacles (dark, with suckers) also sweep near the lens.
+
+Checked and fine:
+- Heads lit and in frame in "It uncoils over her", "The first gush", "The second spewer (wide)", "It hangs over her (side)" and "The
+  everter (close)".
+- The everter's lens holds steady through the bite.
+- Floating dots, 63.0–80.6: the only on-screen drops are the gush's (at most 0.5 s). The one long-lived set (70 points, a shader
+  material) changed no pixels when hidden, so it is not on screen.
+
+Gates:
+- seek_test (mix): OK on detailed and ps1.
+- Shader probe: 0 unlinked programs and 0 errors on mix (detailed and ps1), classic and everter.
+- Mix with the toggles off on both sides vs v40.61: 0.000% on both models (7 times).
+- Classic vs v40.61: 0.000% on both models (7 times).
+
+Clip: `docs/img/r18d/clip_batch11_before_after.mp4`. Real speed, v40.61 on the left: 68.5–70.5, 71.4–72.2 and 75.1–76.4.
+
+Edits outside 12dz: 14_camera (`SPW_FIT` gains "The second spewer (wide)"; `fcShot` eases the fit and sets `SPW_SHOT`).

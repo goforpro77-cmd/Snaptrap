@@ -335,6 +335,10 @@ const _kH = new V(), _kC = new V(), _kW = new V();
    lens. Chained onto the material's own hooks (07_maw's chainShader: fleshify, then PS1's snap) with its own program key; SPW_LIT only,
    so classic and spwlit=off build the very same program as before. The glow lifts the wall's own colour (its folds and veins show) */
 const SPW_EVK = (t) => sm(T_EVC, T_EVC + 0.1, t) * (1 - sm(T_CLENCH - 0.15, T_CLENCH, t));   // (batch 9: the everter's close-up: its spit thicker and lit amber, SPW_LIT)
+/* batch 11: the everter's rope, round: its own stream surface with 28 sides (12dy's has 16, or 11 on a far head), used in its close-up
+   on the detailed models (SPW_LIT, not ps1); same material, same parent (hidden with the head) */
+const SPW_ROPE = SPW_LIT && SPW_EVC && !SPR_PS1 && SPW_H && SPW_H[0] ? new SPHD.Surf(64, 28, SPHD.acidMat, SPW_H[0].w) : null;
+if (SPW_ROPE) SPW_ROPE.hide(true);
 const SPW_GLOW = SPW_LIT ? { p: { value: new V(0, PARK_Y, 0) }, c: { value: new THREE.Vector4(1.0, 0.8, 0.6, 0) }, k: { value: 5 } } : null;
 if (SPW_GLOW) {
   const ob = Object.getOwnPropertyDescriptor(stomachMat, "onBeforeCompile"), ok = Object.getOwnPropertyDescriptor(stomachMat, "customProgramCacheKey");
@@ -453,10 +457,12 @@ const _hgH = new V(), _hgT = new V();
    (away4), and comes down again once it is clear. Smooth in the root's clearance and in time: no snap. Mix only (SPHD). */
 /* the sight cone's aim this frame, into _slH; -> its weight (0: none). "The surface closes": her head and shoulders (batch 4). "The everter
    (close)" (batch 5, SPW_EVC): S1's head, for the others (S1 is the subject: it is placed first, so its head is this frame's) */
+const SPW_SHOT = { name: null, t0: 0 };   // (batch 11: set by 14_camera each frame: the shot on screen)
 function spwConeAim(t, i) {
   if (t >= T_CLS0 - 0.02 && t < T_CLS1) { R.neck.getWorldPosition(_slH); _slH.y += 0.05; return 1 - sm(T_CLS1 - 0.25, T_CLS1, t); }
   if (SPW_EVC && i !== 0 && t >= T_EVC - 0.02 && t < T_CLENCH - 0.02 && SPW_ST[0].on) { _slH.copy(SPW_ST[0].H).lerp(headW(), 0.25); return 1; }
-  if (SPW_CALM && t >= T_SURF - 0.02 && t < T_CLS0 - 0.02) { _slH.copy(headW()); _slH.y -= 0.02; return 1; }
+  if (SPW_CALM && t >= T_SURF - 0.02 && t < T_CLS0 - 0.02) { _slH.copy(headW()); _slH.y -= 0.02; return 1; }   // (batch 7: "At the surface (her face)": her face kept clear through the lunge)
+  if (SPW_CALM && SPW_LIT && SPW_SHOT.name === "Spat back (her face)") { _slH.copy(headW()); _slH.y -= 0.02; return sm(SPW_SHOT.t0, SPW_SHOT.t0 + 0.12, t); }   // (batch 11: and in "Spat back (her face)": the stalks crossed the lens in front of her face)
   { const fw = tnFaceCone(t); if (fw > 0) { _slH.copy(headW()); _slH.y -= 0.02; return fw; } }   // (sph18 tentstage: her face kept clear while she faces a tentacle that is about to take her)   // (batch 7: "At the surface (her face)": her face kept clear through the lunge)
   return 0;
 }
@@ -704,7 +710,8 @@ function spwGush(S, i, t, py) {
 const _hV = new V(), _hP = new V(), _hT = new V(), _hN = new V(), _hB = new V(), _hL = new V(), _hK = new V(), _hO = new V(), _hW = new V();
 const SPH_RR = new Float32Array(64), SPH_RE = new Float32Array(64), SPH_SP = new Float32Array(64), SPH_VS = new Float32Array(64);
 function spwGushH(S, i, t, py) {
-  const st = SPW_ST[i], sp = SPW_H[i], srf = sp.stream; srf.hide(true);
+  const st = SPW_ST[i], sp = SPW_H[i]; sp.stream.hide(true); if (i === 0 && SPW_ROPE) SPW_ROPE.hide(true);
+  const srf = i === 0 && SPW_ROPE && SPW_EVK(t) > 0 ? SPW_ROPE : sp.stream;
   if (!st.on || st.gi < 0) return;
   const g = S.gush[st.gi], [tb, tg, fl, part, fake, vol, nsp] = g, age = t - tg; if (fake || age < -0.45 || age > fl + 1.6) return;
   const M = st.M, sd = i * 2.3 + st.gi * 1.7, H = SPHD.hash, N1 = SPHD.n1, k = st.k, key = i * 1000 + st.gi * 100;
