@@ -196,11 +196,14 @@ function writeTube(mesh, R3, i0, i1, rad, sampler) {
   const nn = new V().crossVectors(tg[0], Math.abs(tg[0].y) < 0.9 ? _Y : new V(1, 0, 0)).normalize(), bb = new V();
   for (let j = 0; j < rings; j++) {
     const T = tg[j]; nn.addScaledVector(T, -nn.dot(T)); if (nn.lengthSq() < 1e-8) nn.crossVectors(T, new V(1, 0, 0)); nn.normalize(); bb.crossVectors(T, nn);
-    const u = j / (rings - 1), r = rad(u);
+    const u = j / (rings - 1), je = FIX18 ? Math.min(j, rings - 1 - j) : 9, r = rad(u) * (je === 0 ? 0 : je === 1 ? 0.82 : 1);   // (fix18: both ends closed, rounded over the last ring: no hollow tube end)
+    const es = je === 0 ? (j === 0 ? -0.8 : 0.8) : je === 1 ? (j === 1 ? -0.35 : 0.35) : 0;   // (the closing rings' normals lean along the tube, outward, so the cap shades round)
     for (let a = 0; a <= ROPE_RAD; a++) {
       const ang = a / ROPE_RAD * Math.PI * 2, ca = Math.cos(ang), sa = Math.sin(ang), q = (j * (ROPE_RAD + 1) + a) * 3;
-      const nx = nn.x * ca + bb.x * sa, ny = nn.y * ca + bb.y * sa, nz = nn.z * ca + bb.z * sa;
-      pos[q] = c[j].x + nx * r; pos[q + 1] = c[j].y + ny * r; pos[q + 2] = c[j].z + nz * r; nor[q] = nx; nor[q + 1] = ny; nor[q + 2] = nz;
+      let nx = nn.x * ca + bb.x * sa, ny = nn.y * ca + bb.y * sa, nz = nn.z * ca + bb.z * sa;
+      pos[q] = c[j].x + nx * r; pos[q + 1] = c[j].y + ny * r; pos[q + 2] = c[j].z + nz * r;
+      if (es) { nx += T.x * es; ny += T.y * es; nz += T.z * es; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l; }
+      nor[q] = nx; nor[q + 1] = ny; nor[q + 2] = nz;
     }
   }
   mesh.geometry.attributes.position.needsUpdate = true; mesh.geometry.attributes.normal.needsUpdate = true;

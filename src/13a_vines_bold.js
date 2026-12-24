@@ -153,7 +153,8 @@ function vbDrive(v, t, T) {
     else if (Math.abs(rP - LIP_R) < LIP_TUBE + 0.5 * R3.rr[k]) {   // (over the lip's roll: lifted onto its top, as its free neighbours are (16.79: a held turn in the roll, 162 %; 14.11: the waist's tip under it, 18 cm))
       const m = LIP_TUBE + 0.5 * R3.rr[k], dl = rP - LIP_R, top = LIP_Y0 + Math.sqrt(Math.max(0, m * m - dl * dl));
       if (out.y < top) out.y = lerp(out.y, top, sm(LIP_Y0 - m, LIP_Y0 - 0.4 * m, out.y) * (1 - sm(0.75 * m, m, Math.abs(dl)))); }   // (eased by depth and toward the roll's sides: continuous, no jump as a turn crosses it)
-    const rQ = Math.hypot(out.x - PIT.x, out.z - PIT.z); if (out.y < -0.05 && rQ < RIM + 0.3) { const rm = funnelR(Math.max(out.y, -3.6)) - R3.rr[k]; if (rQ > rm && rQ > 1e-4) { const f = rm / rQ; out.x = PIT.x + (out.x - PIT.x) * f; out.z = PIT.z + (out.z - PIT.z) * f; } }   // (round 17 b: in the funnel a turn on her far side is kept inside its wall (her hips against it: 18 cm into the wall at 14.11))
+    const rQ = Math.hypot(out.x - PIT.x, out.z - PIT.z); if (out.y < -0.05 && rQ < RIM + 0.3) { const rm = funnelR(Math.max(out.y, -3.6)) - R3.rr[k]; if (rQ > rm && rQ > 1e-4) { const f = rm / rQ; out.x = PIT.x + (out.x - PIT.x) * f; out.z = PIT.z + (out.z - PIT.z) * f; } }
+    if (FIX18 && BP.t !== null && char.visible && bodySD(out.x, out.y, out.z) < g - 0.004) offHer(out, g);   // (fix18: the lip's lift and the funnel's clamp ran after the push clear of her and set the waist's turns back into her hip, 14.07-14.15 tip 85 mm, 14.22-14.3 58 mm: clear of her again, last)   // (round 17 b: in the funnel a turn on her far side is kept inside its wall (her hips against it: 18 cm into the wall at 14.11))
     return out; };   // (on the clearing only: over the lip's roll a clamp would jump the turn up as she slides across it)
   const E = helix(0, n - 1, new V());
   // the cocked point: reared back along its approach and up, off where it hunts
