@@ -1,40 +1,56 @@
-# Round 19, lab18: her pinned pose for ev19's everter beat
+# Round 19, lab18: her body against the wall, for ev19's everter beat
 
-`herPinned(P, t, pin)` is in `src/10b_stomach_pose.js`. It is pure in t, so call it from a pose post-pass (wrap `pose` in 12dx).
+`herPinned(P, t, pin)` is in `src/10b_stomach_pose.js`. It is pure in t: call it from a pose post-pass (wrap `pose` in 12dx).
 At `pin.w = 0`, P comes back untouched, so with your toggle off the film is pixel-identical.
 
 ```js
-// in 12dx (ev19), after 12dz's wrap or before it, as you need
-{ const _p = pose; pose = function (t) { const P = _p(t); const pin = evPinAt(t); return pin && pin.w > 0 ? herPinned(P, t, pin) : P; }; }
+{ const _p = pose; pose = function (t) { const P = _p(t), pin = evPinAt(t); return pin && pin.w > 0 ? herPinned(P, t, pin) : P; }; }
 ```
 
-| field | meaning |
+The user's beat, verbatim: "it slithers so close to her face that she backs against the wall and collapses, then it backs up prepares to
+spray her while weaving a bit, then the other everter comes in from a different angle, nearly brushing her face with its mouth while she
+looks disgusted, only for the first everter to spew on her, followed by the second, then the sphincter type from above with a positive deluge".
+
+## Parameters
+
+Everything except the points is 0..1. Ease each one in and out (sst of sm, over 0.3–0.7 s); flinch is a kick.
+
+| field | what she does |
 |---|---|
-| `w` | 0..1, how far she is pinned. Ease it in and out over 0.5–0.7 s (sst of sm). |
-| `wall` | V: the point of the stomach wall her back is pinned to. Use `stoWallAt(dir, t, out)` for a point on the wall. |
-| `face` | V: the everter's head. She turns her face to it (clamped to ±1.3 rad of head yaw). |
-| `wr` | 0..1. At 1 her wrists are forced back to the wall, out and above her shoulders: for coils or the everter's lip pinning them. At 0 her hands push at the everter. |
-| `flinch` | 0..1, a recoil now: for a feint or a lunge at her face. Use `kick(t0, 0.14, t)` per feint. |
-| `seed` | Any number: the seed of her struggle's noise. |
+| `w` | How far this drives her at all. |
+| `wall` | V: the point of the stomach wall her back comes to. Use `stoWallAt(dir, t, out)`. |
+| `face` | V: what she reacts to (the near everter's mouth). She faces it, backs from it, and turns away from it in disgust. Move it as the everter moves. |
+| `back` | How far she has backed from where she stood to the wall: 1 = her back against it (the default). She shuffles back in five small steps, dipping on each and leaning away, her hands up between her and it. Ramp it 0 → 1 as the everter slithers in (1.5 s reads well). |
+| `slump` | Her legs give: she slides down the wall (0.5 m) into a crouch, then a sit, her hands braced down beside her. Her strain fades as she slumps. 0.8 s reads well. |
+| `disgust` | Her face turned hard away from `face` (about 60 deg past it), tilted away, eyes squeezed, mouth in a grimace (lips drawn, not agape), ears flat, shoulders hunched up. |
+| `hit` | The spray on her: forearms up over her face, head ducked into them, curled forward. Drive it from each gout: up in about 0.1 s, held while it pours, down over 0.3 s. Leave it at 1 under the deluge. |
+| `flinch` | A recoil now: the near miss, each gout's first hit. Use `kick(t0, 0.12–0.14, t)`. |
+| `wr` | Her wrists forced back to the wall, if a pin is ever wanted (default 0; the user's beat needs none). |
+| `seed` | Her struggle's noise. |
 
-**What it does**
-- Her hips go 0.2 m in from the wall, with her front to the chamber and her back flat to the wall.
-- She strains off the wall in slow surges (afbm at about 1 Hz: no tremble).
-- Arms: pinned out and up (wr), or pushing at the everter.
-- Legs: braced, knees up, kicking at the wall in turn. Foot IK is released.
-- Face: turned to the everter and drawn back on a flinch.
-- Expression: fear, mouth open, a squint on a flinch, ears back.
-- The wall bulges round her by itself (12a's clamp), and herContain keeps her limbs inside.
+These combine: e.g. slump 1 + disgust 1 is her sitting against the wall with her face turned away; slump 1 + hit 1 is her curled
+under the spray, sitting.
 
-**Where to pin her:** her wrists and waist only (the brief). With `wr = 1`, put the everter's coils or lip on her wrists, at
-`tnShoulder(P, ±1)` + 0.3 up + 0.32 out, 0.12 into the wall. Her waist is `tnBodyPt(P, 0, 0.1, 0)` after the call.
+Her strain comes in slow surges (afbm at about 1 Hz: no tremble). Her foot IK is released. The wall bulges round her by itself
+(12a's clamp), and herContain keeps her limbs inside.
 
-**Demo:** a fake pin over 64.2–68.5, with the wall behind her and a head feinting in front. The first 2 s are her hands pushing, then
-wrists pinned, with flinches at 65.4, 66.9 and 67.8.
-- docs/img/r19/lab/lab18_pin_demo_front_30fps.mp4 (a camera in front of her)
-- docs/img/r19/lab/lab18_pin_demo_filmlens_30fps.mp4 (the film lens)
+## Demo
 
-**Tell lab18 through @parent:**
-- the beat's time window;
-- which wall point, for camera framing with cam19;
-- whether her wrists should sit somewhere else (e.g. crossed above her head).
+A fake drive over 64.0–72.4, at real speed:
+- 64.2–65.8: back.
+- 65.9–66.7: slump.
+- 66.8–68.0: the first everter backs off, weaving.
+- 68.1–69.4: the second one's near miss (disgust, a flinch at 68.55).
+- 69.5, 70.6, 71.4 on: hits.
+
+Clips:
+- docs/img/r19/lab/lab18_beat_demo_front_30fps.mp4 (a camera in front of her)
+- docs/img/r19/lab/lab18_beat_demo_side_30fps.mp4 (from her side)
+- docs/img/r19/lab/lab18_beat_demo_filmlens_30fps.mp4 (the film lens)
+
+## Where things are
+
+- Her face: `tnBodyPt(P, 0, 0.72, 0.12)` after the call. Aim the mouths there for a near miss, and offset it 0.1–0.2 m so they nearly brush.
+- Her waist: `tnBodyPt(P, 0, 0.1, 0)` after the call.
+
+Tell lab18, through @parent, the beat's time window and wall point, so the rest of her stomach action can lead into it and out of it.
