@@ -441,7 +441,7 @@ function herContain(tt) {
   /* fix18 (lab18): with the hip swung at all (lw > 0), a foot outside is reached back in by the leg IK (footReachIn), not by swinging the hip
      and the knee about the deepest point: in the gullet ("Dragged down", 19.85) that swing flipped, her hip 0.8 rad and her knee 1.39 -> 1.96
      in one frame, and her foot jumped 0.65 m. Eased in from the gullet's start (T_IN - 0.3 .. T_IN) */
-  { const lw = LEG_SWING(tt), fr = FIX18 && lw > 0 ? sm(T_IN - 0.3, T_IN, tt) : 0;
+  { const lw = LEG_SWING(tt), fr = FIX18 ? (lw > 0 ? sm(T_IN - 0.3, T_IN, tt) : 1) : 0;   // (fix18: also while her legs are not swung (sphincter to fall): only a foot outside is moved, and peri's longer passage left one 39 cm out at 54.45)
     for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) {
       const q0 = fr > 0 && fr < 1 ? L.hp.quaternion.clone() : null, k0 = L.kn.rotation.x;
       if (fr < 1) { sw(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * lw); sw(L.kn, ci("shin" + s, "foot" + s), tt, KN_SWING(tt)); }
