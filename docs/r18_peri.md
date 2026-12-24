@@ -123,11 +123,12 @@ section following her, X-ray cut, brightened: W2 and W3 over her), key frames `d
   watches (nozzle 3) is held to 32.30, so its stream fills the shot: out at 31.25, on her shin from ~31.5 to the cut at 32.10. Wrack's timing is unchanged.
 - 12a5 `gulPeriCardiaT(t)` for sph18 (07d): seconds since the last wave's middle crossed her hips (44.60 s), pure in t; null unless peri.
 
-## r18 clamp, peri batch 1: peri under the gullet clamp
+## r18 clamp, peri batch 1: peri under the gullet clamp, and the default
 
-Every change below is gated on peri and the clamp both being on. With `snaptrap-gulclamp` = off, peri is exactly v40.71's peri.
-still_ab vs v40.71 at 22, 26, 30.5, 34, 40, 45 (and 48 for peri with the clamp off) is 0.000% for wrack, bold, classic and peri with the
-clamp off.
+Peri is now the default gullet (`snaptrap-bold-gul` unset = "peri"; the Run setup row lists it first, without "in progress"). Wrack, Bold and
+Classic are still in the row and on the Gullet button. With `snaptrap-gulclamp` = off, peri is exactly v40.71's peri. Every change below is
+gated on peri and the clamp both being on. still_ab vs v40.71 at 22, 26, 30.5, 34, 40, 45 (and 48 for peri with the clamp off) is 0.000% for
+wrack, bold, classic and peri with the clamp off.
 
 What changed:
 - **The wall takes the clamp's path under peri** (12a `GUL_PERI_DR` = peri && !clamp). The clamp holds her between the waves. At a wave, the

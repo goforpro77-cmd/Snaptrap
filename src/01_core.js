@@ -59,7 +59,7 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       //             first not begun) for "The wave (section)": one full crush and release crossing her, side-on
       //   PERI_AX   (the same) 1.5 s inserted at old 36.1 (T_FOLDS - 0.1): "The folds (section)" keeps its start (the duct's 5th beat) and runs
       //             1.5 s longer, so a whole wave crosses her in it. 0 under wrack, bold and classic (v40.13's timing exactly)
-      PERI_ON = (() => { try { return localStorage.getItem("snaptrap-bold-gul") === "peri"; } catch (e) { return false; } })(),   // (peri is opt-in: the default gullet is wrack)
+      PERI_ON = (() => { try { const v = localStorage.getItem("snaptrap-bold-gul"); return v !== "wrack" && v !== "bold" && v !== "classic"; } catch (e) { return true; } })(),   // (r18 clamp, peri batch 1: peri is the default gullet; wrack, bold and classic are picked)
       PERI_BX = PERI_ON ? 3.0 : 0, PERI_AX = PERI_ON ? 1.5 : 0, PERI_X = PERI_BX + PERI_AX,
       THROAT_X = 3.8, RELIEF_X = 1.8, CHOKE_X = 1.0, CARDIA_X = 1.4, CHEW_X = 3.85, STO_X = 1.5,
       T_SQUEEZE = 21.55 + THROAT_X, T_SHOVE = 23.1 + THROAT_X, T_BRACE = 24.3 + THROAT_X, T_SLIP = 25.4 + THROAT_X,

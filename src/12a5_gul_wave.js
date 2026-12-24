@@ -35,7 +35,7 @@ const GULWAVE = (() => { try { return localStorage.getItem("snaptrap-gulwave") !
    hash; the shove is the first, the cardia's last squeeze the last). Between waves the wall lies loosely on her (a light drape, ~5% squash)
    and she fights it; each wave carries her a few cm as it passes her hips (10_pose herMBase). GUL_WRACK stays true under "peri" (the round
    bore, her fit, the proxy pads, the section caps are shared); everything that differs is under GUL_PERI. "wrack" is exactly v40.13. */
-const GUL_MODE = (() => { try { const v = localStorage.getItem("snaptrap-bold-gul"); return v === "classic" ? "classic" : v === "bold" ? "bold" : v === "peri" ? "peri" : "wrack"; } catch (e) { return "wrack"; } })();   // (peri opt-in; wrack the default)
+const GUL_MODE = (() => { try { const v = localStorage.getItem("snaptrap-bold-gul"); return v === "classic" ? "classic" : v === "bold" ? "bold" : v === "wrack" ? "wrack" : "peri"; } catch (e) { return "peri"; } })();   // (r18 clamp, peri batch 1: peri the default, under the gullet clamp)
 const BOLD_GUL = GUL_MODE !== "classic", GUL_PERI = GUL_MODE === "peri", GUL_WRACK = GUL_MODE === "wrack" || GUL_PERI;
 /* the wrack rings: half-width WR_W (m); each slides from WR_BACK m behind her hips (its front just behind her raised hands) to WR_FWD past
    them (its back clear of her feet) over WR_LIFE s (0.76 m/s over her); on her hips at each WR_TC (one ring at a time: each is gone before
