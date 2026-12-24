@@ -20,7 +20,7 @@ const sm = (a, b, x) => sst((x - a) / (b - a)), lerp = (a, b, f) => a + (b - a) 
 function hash(i, s) { let h = (Math.imul(i | 0, 374761393) + Math.imul((s | 0) + 7, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
 function n1(x, s) { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return lerp(hash(i, s), hash(i + 1, s), u) * 2 - 1; }
 const s2l = (h) => new THREE.Color(h).convertSRGBToLinear();
-const U = { uTime: { value: 0 }, uSSS: { value: 0.16 }, uRimK: { value: 1 } };   // (uRimK: r18d batch 7, 12dz SPW_LIT: the rim's strength; 1 = v40.35)
+const U = { uTime: { value: 0 }, uSSS: { value: 0.16 }, uRimK: { value: 1 }, uAcidK: { value: 0 } };   // (uAcidK: r18d batch 9, 12dz SPW_LIT: the acid's own amber glow, for the everter's spit; 0 = as before)   // (uRimK: r18d batch 7, 12dz SPW_LIT: the rim's strength; 1 = v40.35)
 const NOISE = `
 float h3(vec3 p) { p = fract(p * 0.3183099 + vec3(0.11, 0.17, 0.13)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -103,17 +103,18 @@ const ACID_COLOR = `{
   col = mix(col, amber, pow(edge, 1.6) * 0.85);                                            // thin at the edges: light comes through, amber
   col = mix(col, s2l(vec3(0.5, 0.45, 0.3)), smoothstep(0.74, 0.86, f2) * 0.4 * (1.0 - vX.x)); // scum flecks
   gH = 0.6 * f + 0.4 * f2; gRough = 0.07; gBump = 0.0009;
-  gSSS = amber * pow(edge, 2.0) * 0.9 + amber * 0.11;                                     // glowing where it is thin (the film: a little more than the page; its light is darker)
+  gSSS = amber * pow(edge, 2.0) * 0.9 + amber * 0.11;
+  gSSS += amber * uAcidK * (0.35 + 0.65 * pow(edge, 1.2));                                // (r18d batch 9: lit amber in the everter's close-up)                                     // glowing where it is thin (the film: a little more than the page; its light is darker)
   diffuseColor.rgb = col; diffuseColor.a = mix(0.97, 0.62, pow(edge, 1.5));
 }`;
 
 /* the film's version of the concept's shader patch: Phong (its lights), the gloss set per fragment (specularStrength from the shader's
    roughness), the bump (not on ps1), a warm rim off the dark roof, and the highlight kept warm whatever gel lights it (12dz SPR_GLINT) */
 function patchCommon(sh, pars, color, tube, rim) {
-  sh.uniforms.uTime = U.uTime; sh.uniforms.uSSS = U.uSSS; sh.uniforms.uRimK = U.uRimK;
+  sh.uniforms.uTime = U.uTime; sh.uniforms.uSSS = U.uSSS; sh.uniforms.uRimK = U.uRimK; sh.uniforms.uAcidK = U.uAcidK;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + (tube ? 'varying vec3 vSt; varying vec3 vX;' : VERT_PARS))
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (tube ? 'vSt = vec3(uv.y, uv.x * 6.2831853, 5.0); vX = vec3(0.0, uv.y * 0.3, 0.01);' : 'vSt = aSt; vX = aX;'));
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSt; varying vec3 vX; uniform float uTime; uniform float uSSS; uniform float uRimK;\n' + NOISE + pars)
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSt; varying vec3 vX; uniform float uTime; uniform float uSSS; uniform float uRimK; uniform float uAcidK;\n' + NOISE + pars)
     .replace('#include <color_fragment>', '#include <color_fragment>\n' + color + (PS && rim ? '\ndiffuseColor.rgb *= 0.55;' : ''))   // (ps1: its flat light lit flesh candy pink; as 12dz's classic stalk)
     .replace('#include <specularmap_fragment>', '#include <specularmap_fragment>\nspecularStrength = clamp(1.3 - 1.7 * gRough, 0.04, 1.0);')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (PS ? '' : 'normal = perturbN(-vViewPosition, normal, vec2(dFdx(gH), dFdy(gH)) * gBump, faceDirection);'))

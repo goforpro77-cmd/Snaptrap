@@ -90,6 +90,7 @@ function secondaryMotion(tt, main, P) {
   SEC.lastT = tt;
   SECG.on = escapeAt === null && tt > T_GULP + 0.3 && tt < T_FALL - 0.05; SECG.t = tt;
   if (SECG.on) { const s = herS(tt), tn = gulletCurve.getTangentAt(s); SECG.sq = 0.12 * gulSq(tt); SECG.wet = clamp(WEAR.wet, 0, 1); SECG.kick = 0.004 * gulJolt(tt); SECG.dx = -tn.x; SECG.dy = -tn.y; SECG.dz = -tn.z; }
+  SECG.cl = 0; if (SECG.on) try { SECG.cl = gulGulClamp(tt); } catch (e) {}   // (r18 clamp batch 2: the gullet's clamp presses her tail onto her legs, secTailPress)
   SECG.soak = escapeAt === null && tt > T_FALL - 0.15 && tt < T_BLACK + 0.2 ? sm(T_FALL - 0.15, T_FALL + 0.25, tt) : 0;   /* (from the drop, not the splash: freed of the tube's core at T_FALL, the wet tail whipped out through the gullet's mouth) */   // in the stomach the tail and hair are soaked: heavy, held to the pose (they whipped through the clenching wall)
   BRD.gut = escapeAt === null && tt > T_IN - 0.4; BRD.boldGul = BOLD_GUL && tt < T_FALL; braidPrep();
   BRD.gi = -1; if ((SPH_SLAM || GUL_PERI) && BRD.gut && tt > T_GULP + 0.3 && tt < T_FALL - 0.05 && typeof gulWall !== "undefined" && gulWall.WS) { const C = gulF.C, n = gulWall.rowsF; R.head.getWorldPosition(_brq); let bd = 1e9;   // (sph18f: the gullet's ring nearest her head, for braidWall)
@@ -121,6 +122,7 @@ function secStep(c, steps, h) {
       if (SECG.on && (gw > 0 || c.gut)) {                                  // the walls: knocked back up the tube on a blow, kept inside the clamped core
         const kk = SECG.kick * i / n; x.x += SECG.dx * kk; x.y += SECG.dy * kk; x.z += SECG.dz * kk;
         const d = gutDepth(x.x, x.y, x.z, SECG.t) - 0.025 - SECG.sq; if (d < 0) x.addScaledVector(GD.n, -d);
+        if (c.gut && SECG.cl > 0) secTailPress(x, SECG.cl, i / n);
       } else if (c.gut && SECG.soak > 0 && SECG.t > T_FALL + 0.3) {         // the stomach (round 10): kept 8 cm inside the chamber's wall (the PS1 tail went 8 mm through its floor in the slow pace's wrestle)
         _sv2.subVectors(x, STO); const r = _sv2.length(); if (r > 1e-4) { const rw = stoWallAt(_sv2, SECG.t, _sw3).distanceTo(STO) - 0.08; if (r > rw) x.copy(STO).addScaledVector(_sv2, rw / r); }
       }
@@ -131,6 +133,19 @@ function secStep(c, steps, h) {
     if (c.braid && BRD.gut && BRD.boldGul) for (let i = 1; i <= n; i++) braidPush(c.X[i]);   // (round 16, b16g, bold gullet: the lengths last left a bead out of her shell, through the wall (33.9, 39.3, 45.25 as the motion upstream changed): the shell has the last word, a few mm of stretch)
   }
 }
+/* r18 clamp batch 2 (snaptrap-gulclamp): while the gullet's clamp lies on her (12a gulGulClamp) the wall squeezes her tail in against
+   the backs of her legs: a tail particle farther than SEC_TPG from the surface of her hips, thighs or shins (11b's proxy capsules) is drawn
+   toward that surface, SEC_TPK of the excess a substep (the root's first particles barely: they stand off her by the tail's own set).
+   Her pose is not touched; it is the tail's chain that gives (it hung off her legs in a loop through the gullet, 30.3 s section) */
+const SEC_TPG = 0.03, SEC_TPK = 0.35, SEC_TPX = /^(hips|thigh|shin)/; let _secTP = null, _secTPn = -1;
+function secTailPress(x, w, f) {
+  if (!BP.a || BP.n <= 0) return; if (_secTPn !== BP.n) { _secTP = []; for (let k = 0; k < BP.n; k++) if (SEC_TPX.test(BP.part[k])) _secTP.push(k); _secTPn = BP.n; }
+  let best = 1e9, bx = 0, by = 0, bz = 0;
+  for (const k of _secTP) { const o = k * 3, ax = BP.a[o], ay = BP.a[o + 1], az = BP.a[o + 2], dx = BP.b[o] - ax, dy = BP.b[o + 1] - ay, dz = BP.b[o + 2] - az, l2 = dx * dx + dy * dy + dz * dz;
+    const h = l2 > 1e-12 ? clamp(((x.x - ax) * dx + (x.y - ay) * dy + (x.z - az) * dz) / l2, 0, 1) : 0, px = ax + h * dx, py = ay + h * dy, pz = az + h * dz, d = Math.hypot(x.x - px, x.y - py, x.z - pz) - BP.r[k];
+    if (d < best) { best = d; bx = px; by = py; bz = pz; } }
+  const ex = best - SEC_TPG; if (!(ex > 0) || best > 0.5) return;
+  const L = Math.hypot(x.x - bx, x.y - by, x.z - bz) || 1, k = SEC_TPK * w * sm(0.1, 0.35, f) * ex / L; x.x -= (x.x - bx) * k; x.y -= (x.y - by) * k; x.z -= (x.z - bz) * k; }
 /* swing each bone so it points at its simulated child particle; keep the result as local quaternions */
 function secSolve() {
   for (const c of SEC.chains) {

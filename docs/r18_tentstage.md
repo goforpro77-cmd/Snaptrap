@@ -134,3 +134,21 @@ on the turn. (Her right hand's pounding is 335 mm a frame at most, dev 633.) Met
 49 cm at 57.0 is L1's emerge, not yet touched). still_ab with tentstage off on both sides: 0.000% at 57.5, 58.5, 60.9, 73.4, 77, 82.
 seek_test OK both models, wrack_check the same as dev.
 Clips (left dev, right this, real speed): docs/r18_tentstage/b3_film_57_59.6.mp4 (the film lens), docs/r18_tentstage/b3_side_57.6_59.6.mp4.
+
+## Batch 4: A's hang moved into the frame, a 0.6 s hold, the wall sign in folds (on v40.51)
+
+- A's hang (tnStagePt): higher, at her head (hip + 1.0 m, 0.6 m out). From the film lens the tip now sits on the frame's left third (x ≈ 285 of 960,
+  y ≈ 230-265), a dark silhouette against the lit red wall, not at the edge. Farther out or nearer the middle there is no room here: the wall is
+  under 5 cm away there, or behind it (grid of hang points, scratch grid.js).
+- It goes dead still and aimed 0.92 s before the take and holds for 0.6 s (was 0.3), then the 0.32 s lunge. Her shoulders come further round
+  (spine yaw up to 0.9, was 0.6), and the start she gives is timed to when it goes still.
+- The 77 s wall poke (v40.51: L2 13.2 mm through at 77.15, 1 step; it was there with the toggle off too, from the merged builds, so not the
+  slide): in a fold the wall test took inside or outside from the nearest face's own side, and there that is wrong (11 mm "inside" when it was 11
+  mm through). Now, within 3 cm of the wall, the side comes from the crossings on the ray from the centre to the point (as clip_check takes it),
+  over the cells round its bearing and the wall drawn in deep (tnRayIn, behind the toggle). Not counted outward from the point: past a fold the
+  wall crosses that ray again.
+
+Numbers: clip_check 57-85 detailed and PS1: tentacles 1.5 mm worst on her, 9.0 mm on the wall, 0 bad steps. joint_snap 57.2-59.4 (head, neck,
+spine, pelvis): max 60.9 mm a frame (dev 57.3). Meter: free p95 1.62 cm, coils max 53 cm (v40.46 + batch 3: 47). still_ab with the toggle off on
+both sides: 0.000% at 57.5, 58.5, 60.9, 73.4, 77.2, 82. seek_test OK both models, wrack_check as dev.
+Clips: docs/r18_tentstage/b4_film_57_59.6.mp4, b4_side_57.6_59.6.mp4 (left dev v40.51, right this, real speed).
