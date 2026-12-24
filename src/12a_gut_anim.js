@@ -869,7 +869,9 @@ function stoFlesh(t, near, pushed) {
   for (let vi = 0; vi < n; vi++) { const o = vi * 3, nw = NW[vi];
     if (STO_SN[vi] || nw >= 0.95 || (STO_SL.on && STO_SW[vi] > 0.5)) { for (let c = 0; c < 3; c++) { FV[o + c] = (WS[o + c] - FP[o + c]) / dt; FP[o + c] = WS[o + c]; } continue; }   // (sealed: its offset is already eased, STO_TAU)
     if (STO19) { const fx = FP[o] - STO.x, fy = FP[o + 1] - STO.y, fz = FP[o + 2] - STO.z, out = (WS[o] - FP[o]) * fx + (WS[o + 1] - FP[o + 1]) * fy + (WS[o + 2] - FP[o + 2]) * fz;   // (sto19: it lets go heavily, a muscle relaxing; it closes at STO_FW)
-      fleshStep(FP, FV, o, WS, o, steps, h, out > 0 ? STO19_WOUT : w); } else
+      let wo = w; if (out > 0) { wo = STO19_WOUT; const x = FP[o], y = FP[o + 1], z = FP[o + 2];   // (not where it is near her: there it follows her push as before, her tail's fur stood through it, 77.25)
+        if (her && x > box[0] - 0.4 && y > box[1] - 0.4 && z > box[2] - 0.4 && x < box[3] + 0.4 && y < box[4] + 0.4 && z < box[5] + 0.4) wo = lerp(w, STO19_WOUT, sm(0.1, 0.35, bodySD(x, y, z))); }
+      fleshStep(FP, FV, o, WS, o, steps, h, wo); } else
     fleshStep(FP, FV, o, WS, o, steps, h, w);
     let snap = false;
     if (pushed && W.PM[vi] > 0) { const fx = FP[o] - STO.x, fy = FP[o + 1] - STO.y, fz = FP[o + 2] - STO.z, tx = WS[o] - STO.x, ty = WS[o + 1] - STO.y, tz = WS[o + 2] - STO.z;   // (where the clamp holds it off her, or its dome round her: never inside that)
@@ -958,7 +960,7 @@ function stoPass(t, write) { STO_NK.t = t;
           const qd = q < EM - ES ? EM : EM + (q - EM + ES) ** 2 / (4 * ES), rho = f0 * rest;
           const D = stoEye.d, ux = x * sc.x / rest, uy = y * sc.y / rest, uz = z * sc.z / rest, du = ux * D.x + uy * D.y + uz * D.z, bx0 = sX - stoEye.c.x, by0 = sY - stoEye.c.y, bz0 = sZ - stoEye.c.z, db = bx0 * D.x + by0 * D.y + bz0 * D.z;
           const axx = ux - D.x * du, ayy = uy - D.y * du, azz = uz - D.z * du, bxx = bx0 - D.x * db, byy = by0 - D.y * db, bzz = bz0 - D.z * db, A2 = axx * axx + ayy * ayy + azz * azz, B2 = axx * bxx + ayy * byy + azz * bzz, C2 = bxx * bxx + byy * byy + bzz * bzz - qd * qd, disc = B2 * B2 - A2 * C2;
-          if (A2 > 1e-6 && disc > 0) { const r2 = (-B2 + Math.sqrt(disc)) / A2; if (r2 > rho) off += Math.min(r2 - rho, 0.6); } } }
+          if (A2 > 1e-6 && disc > 0) { const r2 = (-B2 + Math.sqrt(disc)) / A2; if (r2 > rho) off += Math.min(r2 - rho, 0.6, STO19 ? STO19_EYEK * Math.max(0, qd - q) : 1e9); } } }   // (sto19 STO19_EYEK: no further along its spoke than a few times how deep it is in the window: a spoke grazing its side ran out 0.6 m next to one that missed it, a fin, 77.2)
       if (write) { const d = (off - OF[vi]) * ofA; OF[vi] += d > ofV ? ofV : d < -ofV ? -ofV : d; off = OF[vi]; }   // eased, and never faster than STO_VMAX
       const kk = k + off / rest; let wx = sX + x * kk * sc.x, wy = sY + y * kk * sc.y, wz = sZ + z * kk * sc.z;
       if (nw > 0) { if (write) { stoF.N0[o] = wx; stoF.N0[o + 1] = wy; stoF.N0[o + 2] = wz; } wx += (sX + NP[o] - wx) * nw; wy += (sY + NP[o + 1] - wy) * nw; wz += (sZ + NP[o + 2] - wz) * nw; }
