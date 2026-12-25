@@ -163,3 +163,14 @@ Left: 14 open-mouth moments before the beats with no voice (19.55 .. 68.75; most
 8 fps, scene 110-124: cue timing 0 ms late (150 cues), 0 doubles, 31 voices at most. No silence of 2 s or more anywhere in the film.
 Gates: build OK; seek_test ps1 OK, detailed OK (on the build before the last gain constant). Timeline and spectrogram sheets:
 `docs/audio/r20/snd20_b4_*`. still_ab / clip_check / wrack_check not run.
+
+## Batch 5: the opening's taunt, the first gulp, the machete's fall (on dev v40.98)
+
+- **The taunt** (open20's beat at T_TAUNT, 3.4 s): its first placeholder `coil` gives way to `taunt_rise` (a creak climbing as the
+  feelers rise, a low tone under it, seven gristle ticks), her breath catching at + 1.25 (`g_catch`), `taunt_dart` at the feint (the
+  dart's whoosh and its stop), her effort on the hack (cry 3 at TAUNT_FEINT + 0.36, over open20's `swipe`).
+- **The first swallow**: `ev_gulp` under `gulp` at T_GULP (a heavier, wetter body: a 96 > 30 Hz drop, a dark wet close, two bloops).
+- **The machete** when her grip pops: `ev_clatter` at T_POP + 0.12 (nine ticks down the funnel wall, each lower and quieter).
+- The light sound load also follows 01_core's phone mode (`PHONE.on`) when its own row is on auto.
+- Her new spoken lines in the beats (face20's table) stay as the film's other lines are: subtitle and mouth shapes, no voiced cue; the
+  engine has no speech, and a cry laid over a line would drive the mouth twice. Her breaths and cries sit between the lines.

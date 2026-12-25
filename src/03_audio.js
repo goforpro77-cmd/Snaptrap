@@ -40,7 +40,7 @@ function beastBeat(t) { const x = clamp(t, 0, T_END + 19.9) / BEAST_DT, i = Math
    0.7 s mono (1.6 s stereo: the convolver is the graph's dearest node), the scheduled textures are thinner and a little louder (crackle x0.5,
    pops capped at 14 a second, bloops x0.6), centred one-shots skip their panner, and past 36 voices alive the quiet ones are not started.
    Full (and snd20 at all): pops capped at 32 a second (55), the quiet ones dropped past 80 voices */
-const SND_LITE = SND20 && (() => { let v = "auto"; try { v = localStorage.getItem("snaptrap-snd-lite") || "auto"; } catch (e) {} if (v === "on") return true; if (v === "off") return false;
+const SND_LITE = SND20 && (() => { let v = "auto"; try { v = localStorage.getItem("snaptrap-snd-lite") || "auto"; } catch (e) {} if (v === "on") return true; if (v === "off") return false; if (typeof PHONE !== "undefined" && PHONE.on) return true;   /* (the phone mode of 01_core carries it too) */
   try { return matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints || 0) > 1; } catch (e) { return false; } })();
 const GS_MODES = ["full", "dread", "heavy", "synth", "classic"];
 let GUTSND = (() => { try { const v = localStorage.getItem("snaptrap-gutsound"); return GS_MODES.includes(v) ? v : "full"; } catch (e) { return "full"; } })();
@@ -309,6 +309,13 @@ function makeAU(opt = {}) {
     // (snd20) the last wide shot: the maw settling shut over the pit (a long breath out through the leaves, gristle ticking down, one soft swallow)
     ev_settle: (t, k = 1) => { noise(t, { f: 300, q: 0.7, type: "lowpass", a: 0.6, d: 1.7, g: 0.3 * k, sweep: 140 }); tone(t + 0.1, { f: 62, f1: 44, a: 0.3, d: 1.6, g: 0.3 * k });
       for (let i = 0; i < 4; i++) noise(t + 0.5 + i * (0.24 + 0.1 * hash(i, 371)), { f: 520 - 45 * i, q: 5, a: 0.004, d: 0.09, g: 0.13 * k, sweep: 260 }); tone(t + 1.7, { f: 140, f1: 70, a: 0.02, d: 0.26, g: 0.2 * k }); noise(t + 1.72, { f: 420, q: 3, a: 0.02, d: 0.2, g: 0.1 * k, sweep: 200 }); },
+    // (snd20) the opening's taunt (open20's beat): the feelers rising over her (a slow creak climbing, len s), the dart and its whoosh at the feint;
+    // a heavier, wetter gulp under the first swallow; the machete clattering down the funnel when her grip pops (fading into the pit)
+    taunt_rise: (t, len = 1.8) => { noise(t, { f: 240, q: 5, a: len * 0.5, d: len * 0.5, g: 0.16, sweep: 520 }); tone(t, { f: 52, f1: 78, a: len * 0.6, d: len * 0.4, g: 0.22 });
+      for (let i = 0; i < 7; i++) { const u = (i + 0.4 * hash(i, 381)) / 7; noise(t + 0.1 + u * len, { f: 330 + 380 * u, q: 7, a: 0.004, d: 0.07 + 0.03 * hash(i, 382), g: 0.1 + 0.08 * u, sweep: 240 + 300 * u }); } },
+    taunt_dart: (t) => { noise(t, { f: 420, q: 1.1, a: 0.05, d: 0.17, g: 0.34, sweep: 2600 }); noise(t + 0.13, { f: 1500, q: 0.8, a: 0.01, d: 0.2, g: 0.2, sweep: 380 }); tone(t + 0.12, { f: 170, f1: 62, a: 0.006, d: 0.2, g: 0.3 }); },
+    ev_gulp: (t, k = 1) => { tone(t, { f: 96, f1: 30, a: 0.04, d: 0.9, g: 0.5 * k }); noise(t + 0.03, { f: 340, q: 2.2, type: "lowpass", a: 0.07, d: 0.6, g: 0.45 * k, sweep: 110 }); noise(t + 0.3, { f: 620, q: 4, a: 0.03, d: 0.22, g: 0.22 * k, sweep: 190 }); bloop(t + 0.5, 0.14 * k, 120); bloop(t + 0.68, 0.1 * k, 95); },
+    ev_clatter: (t, k = 1) => { let u = 0; for (let i = 0; i < 9; i++) { const f = 1900 - 150 * i + 300 * hash(i, 391), a = k * 0.22 * Math.pow(0.72, i); noise(t + u, { f, q: 9, a: 0.002, d: 0.05, g: a, sweep: f * 0.8 }); if (i < 4) tone(t + u, { f: 620 + 90 * hash(i, 392), f1: 540, type: "triangle", a: 0.002, d: 0.06, g: a * 0.35 }); u += 0.07 + 0.11 * hash(i, 393) + 0.015 * i; } },
     settle: (t) => { for (let i = 0; i < 8; i++) noise(t + i * 0.22 + hash(i, 5) * 0.2, { f: 500 + hash(i, 6) * 600, q: 3, a: 0.01, d: 0.1, g: 0.1 }); },
     gutter: (t) => { noise(t, { f: 2000, q: 1, a: 0.1, d: 0.6, g: 0.1, sweep: 300 }); },
     gameover: (t) => { [220, 174, 146, 110].forEach((f, i) => tone(t + i * 0.42, { f, f1: f * 0.94, type: "square", a: 0.01, d: 0.4, g: 0.12 })); tone(t + 1.7, { f: 55, a: 0.1, d: 2.2, g: 0.3, type: "triangle" }); },
