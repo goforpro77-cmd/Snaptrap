@@ -332,3 +332,17 @@ Clips: `b12_unroll_ps1.mp4`, `b12_unroll_detailed.mp4`, `b12_surface_ps1.mp4`, `
   EVS.face + 1.15)` (10b line 603): finished by +0.8 as asked of end20, the settled hold is 0.6 s inside today's 1.4 s with no insert.
 
 Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 4 times (ps1).
+
+## Batch 14: the gulp look; ev19's two new shots
+
+- **The gulp look** (open21's hold, T_GULP + 0.3, 1 s, "...wait- WAIT-", lens straight down the pit): open21's keys went to strain and clenched
+  teeth mid-line and her eyes squinted. Now for the whole hold: terror and pleading, eyes wide and straight up at the lens, no blink; her
+  mouth shuts between "wait" and "WAIT" and at the end (the two t's), so the line has two shapes. PS1 tiles: eyes wide-up 25.4-26.3; mouth
+  U, open, shut, open (loud), shut. Looked at (`b14_gulp_sheet.jpg`): reads.
+- **"It looks at her"**: frozen, eyes held on the everter, mouth shut, no blink. **She is not in this shot** (it frames the everter), so
+  this only shows if ev19 cuts to her.
+- **"The wall has the blade"**: bared teeth and narrowed eyes for 0.5 s, then the despair shape (open sad eyes, slack mouth). Looked at
+  (`b14_blade_sheet.jpg`): she is small in frame and turned mostly away (face 0.25-0.66 to the lens, 0.85 m): the face does NOT read
+  there. The lens is ev19's.
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 4 times (ps1). PS1 only looked at.
