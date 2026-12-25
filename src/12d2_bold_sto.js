@@ -92,9 +92,6 @@ const BS_TENT = `
     totalEmissiveRadiance += uBStent.rgb * bf;                                       // the mucus film at grazing angles
     reflectedLight.directSpecular *= 1.0 + uBStent.w * bf; }
 `;
-<<<<<<< HEAD
-const BS_HEAD = "uniform float uBSk; uniform float uBSkA; uniform float uBSt; uniform float uBSpy; uniform vec3 uBSdeep; uniform vec3 uBSglow; uniform vec3 uBSfoam; uniform vec2 uBSa; uniform vec4 uBSher[12]; uniform vec3 uBSupV; uniform vec3 uBSrimV; uniform vec3 uBSrimC; uniform vec3 uBSacidC; uniform vec3 uBShaze; uniform vec3 uBShazeC; uniform vec4 uBStent; uniform float uBSwarm;\n";
-=======
 /* round 20 (wear20, WEAR20 (11d); off: not compiled): the acid moves like a thick fluid. Its shading normal carries slow heavy swells and
    slow rings going out from where she stands in it (analytic slopes: no texture slides, no new geometry), so the chamber's red and the back
    light roll over it slowly; darker, clearer pools between; and rafts of scum that gather round her legs and along the wall. No dots. */
@@ -118,8 +115,7 @@ const BS_W20 = `
 const BS_ACID20 = BS_ACID.replace("float hd = 9.0;", "float hd = 9.0; vec2 w20dir = vec2(0.0);")
   .replace("if (c.z > 0.0) hd = min(hd, length(bq - c.xy) - c.z); }", "if (c.z > 0.0) { float w20d = length(bq - c.xy) - c.z; if (w20d < hd) { hd = w20d; w20dir = (bq - c.xy) / max(length(bq - c.xy), 1e-4); } } }")
   .replace("    if (!gl_FrontFacing) {", BS_W20 + "    if (!gl_FrontFacing) {");
-const BS_HEAD = "uniform float uBSk; uniform float uBSkA; uniform float uBSt; uniform float uBSpy; uniform vec3 uBSdeep; uniform vec3 uBSglow; uniform vec3 uBSfoam; uniform vec2 uBSa; uniform vec4 uBSher[12]; uniform vec3 uBSupV; uniform vec3 uBSrimV; uniform vec3 uBSrimC; uniform vec3 uBSacidC; uniform vec3 uBShaze; uniform vec3 uBShazeC; uniform vec4 uBStent;\n";
->>>>>>> origin/claude/r20-wear
+const BS_HEAD = "uniform float uBSk; uniform float uBSkA; uniform float uBSt; uniform float uBSpy; uniform vec3 uBSdeep; uniform vec3 uBSglow; uniform vec3 uBSfoam; uniform vec2 uBSa; uniform vec4 uBSher[12]; uniform vec3 uBSupV; uniform vec3 uBSrimV; uniform vec3 uBSrimC; uniform vec3 uBSacidC; uniform vec3 uBShaze; uniform vec3 uBShazeC; uniform vec4 uBStent; uniform float uBSwarm;\n";
 const bsWrap = (m, key, patch) => {                                           // wrap a chainShader material's composed hook (as 12d1 / 15b do)
   const d = Object.getOwnPropertyDescriptor(m, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(m, "customProgramCacheKey");
   if (!d || !d.get || !k || !k.get) { chainShader(m, key, patch); m.needsUpdate = true; return; }
