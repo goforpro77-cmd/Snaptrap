@@ -12,7 +12,8 @@ function vineTargets() {
    from slack to taut. Cut / torn / escaped: the span parts at the coil, the root side snaps back and reels in, the severed coil falls off her.
    Fixed 120 Hz steps from scene time; collisions: the clearing floor, the lip torus, the funnel wall, capsules around her limbs.
    Seek-safe: a jump in time (or going backwards) resets every rope to its analytic shape and pre-rolls it. */
-const ROPE_N = 30, ROPE_W = 10, ROPE_H = 1 / 120, ROPE_IT = 10, GRAV = 9.81;
+const ROPE_N = 30, ROPE_W = 10, ROPE_IT = 10, GRAV = 9.81;
+let ROPE_H = 1 / 120, ropeHr = 1;   // (mob20: 13a varies the step in phone mode's lighter gut: as many steps a rendered frame as its film time needs at 1/30 s a step at most, not 120 a film second; ropeHr: this step over the last, for the carried velocity)
 function makeRope(n) { return { n, p: new Float32Array(n * 3), o: new Float32Array(n * 3), tg: new Float32Array(n * 3), tg0: new Float32Array(n * 3), pin: new Float32Array(n), rest: new Float32Array(n), link: new Uint8Array(n), rr: new Float32Array(n), skipCap: new Uint8Array(n), on: false }; }
 vines.forEach((v) => { v.rope = makeRope(ROPE_N); });
 whipVine.userData.rope = makeRope(22);

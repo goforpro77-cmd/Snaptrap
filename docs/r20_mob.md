@@ -356,3 +356,13 @@ and after: the same poses. seek_test OK (phone forced on); still_ab phone=off ag
 
 In the tree, off by default until its playback proof has run: `snaptrap-perf-shots` = on: the camera's shot list built once a frame
 (the earlier attempts failed only because the frame counter was bumped after the frame's first use of the list).
+
+## Batch 13: the vines cost by the rendered frame too (phone mode's lighter gut)
+
+The vines of the opening (0-25 s) stepped 120 times a film second whatever the frame rate: 8 steps a frame at 15 fps, each with its
+12 constraint sweeps on every vine. In phone mode's lighter gut they take as many steps as the frame's film time needs at 1/30 s a
+step at most (2 at 15 fps, 1 at 30), damping per second, carried velocity scaled by the ratio of this step to the last. The settle
+at a cut or a seek stays at 1/120 s. Off: 120 Hz as before.
+
+Stills at 9, 12, 13.5, 15, 17, 19, 21, 23 s played at 15 fps, before and after: the same vines in the same places. seek_test OK both
+models (phone forced on); still_ab phone=off against merged dev 0.000% at 10, 15, 20, 24, 60 s.
