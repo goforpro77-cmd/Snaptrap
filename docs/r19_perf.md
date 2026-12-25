@@ -157,6 +157,67 @@ Allocation per frame (detailed): 34 s 19.6 → 9.4 MB; 55 s 15.8 → 9.3 MB; 76 
 - **still_ab**, dev v40.74 against this branch, on ps1 and detailed: 0.000% at all 19 times (20, 22, 24, 27, 30, 35, 41, 46, 50, 52, 55, 57, 60, 65, 72, 76, 80, 86 and 90 s).
 - **seek_test:** OK on ps1 and detailed.
 
+## GPU side (measured after batch 2)
+
+- **One scene pass per frame**, into the internal colour target: 548×308 here, in a 960×540 window. After it come the overlay pass (empty in these shots) and one full-screen post quad. The normal pass runs only for the outline styles, so it is off by default.
+- **Draws in the scene pass:**
+
+  | t (s) | detailed draws | scene pass, with `gl.finish` |
+  |-|-|-|
+  | 26 | 128 | 5 ms |
+  | 72 | 170 | 8 ms |
+
+  The perf tools' "draws" column (210–360) sums `renderer.info` over everything `stepTo` renders. Read it as a relative number.
+- **Measured with a `gl.finish` after every pass**, swiftshader rasterising on the CPU is 3–45 ms a frame on ps1 and 70–270 ms on detailed. It runs asynchronously in `perf_ab`, which therefore measures mostly the JS.
+  - A real GPU does these passes in a few ms.
+  - On swiftshader the cost is fill. The detailed models draw 0.4–0.8 M triangles with per-pixel bump (`perturbN`) and subsurface terms.
+- **Nothing to merge cheaply:** the scene pass is already single, and its 130–170 draws are mostly unique dynamic meshes (walls, tentacles, strands, spewers). They can't be batched without changing how they are built.
+  - The jungle's 350 is the one place where static props could be merged or instanced. That needs care with draw order and transparency to stay pixel-identical, and it isn't where the film is slow.
+- **Conclusion:** on a real GPU the film is CPU-bound in the gut (JS 18–47 ms a frame on detailed at 26–80 s), which is why these batches cut the JS.
+
+### Tried and dropped
+
+- **A memo of the wall radius in 07d `sphCollarUpdate`** (as psUpdate has). It was exact, with 44–72% hits, but made no measurable difference (about 3k cheap calls a frame), so it was reverted to keep the diff small.
+
+## Batch 3: `snaptrap-perf-sqrt` (default on; set it to `off` for the old arithmetic)
+
+The parent asked for this. The 10 busiest `Math.hypot` call sites now use `Math.sqrt(a² + b²)`, which is within an ulp of hypot, through the shared helpers `qh2` / `qh3` in 01_core.
+
+**How the sites were chosen:** I counted calls to every `Math.hypot` call site over 2–94 s on both models, then left out 12c, 12dy and 12dz, which other helpers are editing. The sites, busiest first:
+
+- 07_maw:83 (worley noise, texture build at load)
+- 12a6:240 (the exact hypot in `gsqFineSD`: on, it uses the sqrt it already has)
+- 12b:78 (the strands' gullet wall test)
+- 08b:60 (texture build at load)
+- 11a:61 (the braids' wall test)
+- 07d:35 (the throat's `colR`)
+- 12b:355
+- 12b:248
+- 07d:550
+- 12a6:98 and 12a6:134 (the same expression at both lines)
+
+On, hypot calls during 30–31 s plus load fall from 23.2 M to 2.5 M (ps1).
+
+**Gates** (A = dev v40.86):
+
+| check | off | on |
+|-|-|-|
+| still_ab, 19 times from 20 to 90 s, ps1 and detailed | 0.000% at all times | 0.000% at all times, max step 0 |
+| clip_check 46–94 | – | identical to dev: gullet and stomach 0 bad steps, tentacles 0 steps through her, the same 1 step through the wall at 79.7 (B) as dev |
+| seek_test, both models | OK | OK |
+
+**ms per frame, detailed (dev v40.86 → on):**
+
+| t (s) | dev | on | Δ |
+|-|-|-|-|
+| 21 | 26.8 | 24.8 | −7% |
+| 34 | 28.1 | 27.1 | −3% |
+| 45 | 32.8 | 31.1 | −5% |
+| 55 | 31.2 | 30.5 | −2% |
+| 80 | 28.6 | 26.8 | −6% |
+
+Load time: 77.1–77.9 s on, against 77.3–81.0 s for dev (swiftshader). Within noise.
+
 ## Next
 
 - **More allocation:**
