@@ -143,6 +143,10 @@ $("tqBtn").addEventListener("pointerdown", (e) => { e.preventDefault(); slashTry
    control bar over its lower half. The title keeps the full screen. In landscape the controls start hidden (SHOW CONTROLS brings them
    back); once the button has been used it is left as the user set it.) */
 let phCtlUser = false;
+if (PHONE.on) {   // (mob20, qa20 #19: on a touch screen the prompts say tap, not keys)
+  const cr = document.querySelector("#title .creds"); if (cr) cr.textContent = "Tap fast to break free. Tap the ring when the slash prompt appears. Drag to look around. Sound is procedural; use headphones.";
+  $("mash").textContent = "TAP! TAP! TAP!"; $("tqBtn").textContent = "SLASH \u00b7 TAP"; $("skip").textContent = "SKIP INTRO"; $("b-hideui").title = "Hide or show the controls";
+}
 function phLayout() {
   if (!PHONE.on) return false;
   const B = document.body, port = innerHeight > innerWidth, film = $("title").classList.contains("hide"), band = port && film;

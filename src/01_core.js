@@ -22,7 +22,8 @@ if (PERF_MEMO_CHK) window.__memo = MEMO_ST;
    PHONE.on is fixed at load (what is built); the measures themselves are listed in docs/r20_mob.md. */
 const PHONE = (() => { let pref = "auto"; try { pref = localStorage.getItem("snaptrap-phone") || "auto"; } catch (e) {} if (pref !== "on" && pref !== "off") pref = "auto";
   let touch = false, small = false; try { touch = navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches; small = Math.min(screen.width, screen.height) <= 600 || /Mobi|Android|iPhone|iPod/.test(navigator.userAgent); } catch (e) {}
-  return { pref, touch, small, on: pref === "on" || (pref === "auto" && touch && small) }; })();
+  let lift = true; try { lift = localStorage.getItem("snaptrap-phone-lift") !== "off"; } catch (e) {}
+  return { pref, touch, small, lift, on: pref === "on" || (pref === "auto" && touch && small) }; })();
 /* the picture's box in CSS pixels: the window, or (phone mode, portrait, the film running: body.phband) a 16:9 band across its top. 17_game's resize keeps it. */
 const VIEW = { w: innerWidth, h: innerHeight, band: false };
 const PERF_SQRT = (() => { try { return localStorage.getItem("snaptrap-perf-sqrt") !== "off"; } catch (e) { return true; } })();

@@ -168,6 +168,7 @@ body.phone #card #stats { order: 1; } body.phone #card .billing { order: 2; } bo
 body.phone #card button { min-height: 40px; }
 body.phone:has(#card.show) #bar, body.phone:has(#card.show) #knobs, body.phone:has(#card.show) #b-review, body.phone:has(#card.show) #b-hideui { display: none; }   /* (the card's buttons are the controls now; the bar lay over them) */
 body.phone.reviewing.noctl #review { display: grid !important; } body.phone.reviewing.noctl #b-review { display: block !important; }   /* (review mode opened with the controls hidden: its own panel still shows) */
+body.phone #qte button { min-height: 56px; min-width: 200px; font-size: 16px; } body.phone #tq .lbl { min-height: 44px; }
 body.phband { background: #000; }
 body.phband canvas#view { inset: auto; left: 0; top: env(safe-area-inset-top, 0px); width: 100vw; height: var(--pich); }
 body.phband #letterbox { display: none; }
