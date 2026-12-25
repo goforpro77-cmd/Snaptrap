@@ -1,5 +1,40 @@
 # Round 19: independent review, 19 s to the end (qa19)
 
+**Update 5: check of the fix for issue 19**, on dev at `05b928a` (v40.88 plus the acid18, cam19 and ev19 merges; built from source), detailed models. It covers 69-86.5 s only and is not a full review.
+
+# Check of the fix for issue 19 (acid18 batch 2)
+
+**Result: much better, but not fixed.** The biggest jumps in the clench fell from 27 to 8-11, against a target of 1. Issue 10 is fixed.
+
+| Continuous playback, 30 fps, cuts left out | v40.74 | v40.86 | **Now** | Now, `snaptrap-evx=off` | Target |
+|---|---|---|---|---|---|
+| Clench: mouth moves over 50 cm in a frame | 1, 1 | 27, 27 | **11, 8, 11** | 1, 3 | 1 |
+| Clench: over 15 cm | 66, 65 | 126, 129 | **87, 96, 84** | 72, 72 | 66 |
+| Before the clench: over 15 cm | 10, 10 | 19, 19 | **11, 11, 11** | 13, 13 | - |
+| S1 out over 25 cm and within 35 cm of her head, 70.5-78.3 s | 0% | 42% | **44%** | 0% | about 42% |
+| The same for S1 in the clench | 1% | 14-15% | **0%** | 1% | - |
+
+Each number is one run. Identical runs part slightly from "The everter (close)" on, so read the clench counts as a range.
+
+- **Where the jumps are now:** S2 at 82.06 and 82.16 (0.6-0.8 m) and at 83.98-84.01 (up to 1.2 m) in all three runs. S3 jumps several times between 82.3 and 83.2 (up to 0.96 m).
+- **Seen on screen:** the everter that popped in at 81.80 now stays in frame. The jumps at 82.06 and 82.16 are outside the frame. The ones left to see are S3's in the cross-section.
+- **The one at 83.98 goes with issue 23:** the lens itself jumps there. Fix 23 first, then recount.
+- **The cost:** S1 no longer reaches her in the clench.
+- **Issue 10 is fixed:** S1's entrance now moves at most 13 cm a frame (was 36), and it reads as uncoiling.
+- **Next step:** cap how far each mouth and head may move in a frame, after the clearance passes.
+
+## New since v40.86
+Causes were found by turning one setting off at a time. Stills: `docs/img/r19/qa/v89/`. Clip: `v89/clip_clench_v89.mp4` (81.1-84.8 s).
+
+| Issue | When | What | Cause | Owner |
+|---|---|---|---|---|
+| **23** (fix first) Her shot opens on blank wall | 83.96-83.98 | "At the surface (her face)" starts with two frames of wall and purple sky, then pops to her. It reads as a flash | `snaptrap-cam19`: gone with it off. Probably batch 5's 0.25 m lift, eased in from outside the wall | cam19 |
+| **24** The waist coil is jagged | 81.3-81.8 | The coil breaks into sharp, folded pieces across her waist | `snaptrap-tentease`: smooth with it off | sph18 |
+| **25** An everter turns flat pink | 73.4-73.6 | In "Her face, under it" the cut slices S1's stalk and head and paints them as wall | Gone with either `snaptrap-evx` or `snaptrap-cam19` off, so the two together | cam19, acid18 |
+| **26** The machete sticks out through the stomach | 73.9-74.6, 82.5-83.9 | In the cross-sections the bare blade shows in the earth outside the wall. If it is meant to pierce the wall, there is no wound or bulge to say so | The machete is new in the default film (fix18 batch 17) | fix18 |
+
+---
+
 **Update 4: review of dev v40.86** (`0b3089f`), detailed models, default settings, 19-95 s. The first review (v40.74) is kept below it. No src files changed.
 
 # Review of v40.86
