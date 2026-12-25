@@ -162,3 +162,34 @@ Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev v41.00 (its tog
 Clips: `b4_unroll_ps1.mp4` (toggle off over on), `b4_unroll_detailed.mp4`; stills `b4_unroll_ps1.jpg`, `b4_unroll_detailed.jpg`.
 Still wrong: lens 2 looks at her against the dark far wall, so her face is dimmer there than in lens 1. When lab18's slower turn lands,
 the cut will fall where her face passes the everter's bearing by 0.2 (about the middle of the turn); to be looked at again then.
+
+## Batch 5 (on dev v41.02): the reaction lens's fill; disgust beside B's mouth
+
+- **Re-check of the two-lens reaction shot on v41.02** (with end20's blending and cam19's changes): unchanged. Lens 1 holds, hard cut at her
+  turn, lens 2 at 1.08-1.12 m, her face 0.84-0.87 to it. No swing.
+- **Fill on her in lens 2.** While lens 2 is on screen (cut to cut, so nothing fades or flashes) her hemisphere fill is raised most of the way
+  back (F20.fill 0.8) and her key by half; the walls are untouched (their fill is compensated as before). Hook: two terms in 12d1 gutLookFrame.
+- **"The second one (close)"** (cam19's orbit now shows her face beside B's mouth). Was: one eye shut, the other a slit, for the whole shot;
+  mouth wandering between tiles. Now: both eyes screwed shut as it touches her; twice they snap wide open on it (brush+0.6 and +1.5, 0.3 s
+  each, pinprick pupils, brows up) and screw shut again; between her words and the two gags her lips are pressed shut (the sealed and
+  disgust mouths); her head is drawn back and further off it, with a fresh wrench at contact and after the first look (a small turn added
+  on top of lab18's, in faceStep). No blink inside a snap.
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev v41.02 0.000 % at 11 times (ps1) and 4 (detailed).
+Clips: `b5_second_ps1.mp4` (before over after), `b5_second_detailed.mp4`, `b5_unroll_fill_ps1.mp4`; still `b5_second_ps1.jpg`.
+Still wrong: on the detailed model the pressed lips are weak (her jaw hangs between the gags); the insert check was not re-run for this
+batch (no shot was touched).
+
+## Batch 6 (dev v41.02): her face under the direct hit and the deluge
+
+Timed on 12dzs `spew21Impacts()` (A 113.05-114.35, B 114.58-115.38 at 0.4, the roof 115.58-117.48; a fallback on the EVS table if it is off).
+For each: a cry as it lands (mouth wide, eyes shut hard), cut off after 0.2 s as it runs over her face; while it runs, everything shut and her
+lips sealed (the sealed mouth on PS1), no widening for the next fright, and a groan or gasp cue that falls inside it stays behind her teeth; when
+it stops she drags one breath in with her eyes still shut. Her own line ("*aagh-* It BURNS-") wins over the seal.
+PS1 tiles, before: scream / A / frown / snarl wandering, eyes half open at 113.75-114.25 and 114.9-115.35 under the flow.
+After: scream 113.1, sealed 113.3-114.4, breath 114.55, scream 115.45, her line, sealed 116.35-117.55, breath 117.65; eyes shut throughout the flows.
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev v41.02 0.000 % at 9 times (ps1) and 3 (detailed).
+Clips: `b6_spew_ps1.mp4` (before over after), `b6_spew_detailed.mp4`; still `b6_spew_ps1.jpg`.
+**Not visible on screen:** neither shot shows her face. "It spews by her" (112.3-114.75) is a wide with her head 26 px across and the stream
+across it; "The roof lets go" (114.75-117.9) looks down on the crown of her curled head. The performance is there for any lens that can see it.
