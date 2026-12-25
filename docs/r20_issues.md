@@ -666,3 +666,71 @@ The four jolt cuts are now one moving lens each: 49.91 "It lets up" to "The slam
 | 8 | 28 | Gullet | Legs rigid (not re-checked) | clamp18 |
 | 9 | Q48 | 5.71-7.21, The last camp (her face) | 1.3 s with no line and no action | open20, face20 |
 | 10 | Q43, 18 | Ending; gullet face shots | Second fade to black; dark shots (not re-checked) | end20, cam19 |
+
+## Re-review: v41.02
+
+**Build:** `versions/snaptrap-v41.02.html`. Times are this build's (same clock as v41.01: card 141.16, end 147.55), with shot names. Runs: whole film in continuous play on both models (PS1 in two parts, detailed in three; the first 2 s of each part unused; the detailed run stopped at 46.9 s in its first part, so 46.9-48 is PS1 only). Phone: portrait 390x844 and landscape 844x390, phone mode, 26 stills each. No page errors. Sound not re-run on this build.
+
+### What you asked about
+
+**The hack in the taunt, "The hack (it misses)" 16.56-17.76 (open21).** By eye: the wind-up reads, the chop and the miss do not.
+- 16.61-16.81: she is on her back, the machete arm goes up and back, and three feelers reach in from the left. The aim is clear: she is looking at them.
+- 16.86-16.87: the arm comes down in two steps (left shoulder 55 then 99 degrees a step, both models). At 16.91 the arm is already flat on the ground. The chop itself is on screen for about 0.03 s, so there is no swing to see.
+- 16.91-17.41: the blade is at the bottom-left edge of the frame, mostly out of it, and the feelers have pulled back to the left edge. You cannot see where the blade landed or that the feeler dodged it.
+- **Q49 (open21, Medium):** give the chop 0.15 to 0.2 s, and hold the blade and the nearest feeler in frame at the landing so the gap between them shows. Still: `v102_49_hack_16.6-17.4_ps1.jpg`.
+
+**Leg strain in the gullet (#28, lab18).** She barely fights; it is not too loose.
+- 31-57 s: knee bend, middle value 24 degrees (v41.01: 23); the top 5% now reach 36 degrees (v41.01: 25). Leg joints move 41 degrees a second on average (v41.01: 40).
+- Feet stay 16 to 21 cm apart in every gullet shot (v41.01: 18 flat).
+- Strain shows in four shots only: "Shoved on (cutaway)", "The wave (section)", "The folds (section)", "Dragged away (held)", knees to 38-41 degrees. In the other eleven gullet shots the knees stay within 5 degrees.
+- On the section frames her legs still read as one straight pair. Nothing goes through the wall. There is room for two to three times this. Stills: `v102_28_wave_section_37.5-40.5_ps1.jpg`, `v102_28_folds_section_44-48.5_ps1.jpg`. **#28 stays open, Medium.**
+
+**The spews (spew21).**
+- **Q50, content flag (spew21, High): "The roof lets go", 115.4-117.2.** A continuous thick column now pours from the bulb straight down onto her head for 1.8 s, in close framing, on both models. In v41.01 the same shot dropped separate blobs. This is a held stream onto her head, not a near-brush or a single hit; it breaks the lingering limit and, with her head tipped up at 115.2, the face limit. Stills: `v102_50_roof_stream_115.0-117.6_ps1.jpg`, `v102_50_roof_v101_for_comparison.jpg`, `v102_roof_and_hack_detailed.jpg`.
+- "It spews by her", 112.4-114.8: two streams cross beside her head while she covers her face. Near-brush, not flagged.
+
+**Phone mode, the lighter gut (mob20).** No visible coarseness. At 33, 36, 39 and 46 s the gullet tube edges are smooth at phone size in both orientations; the only steps are the picture's own pixel style. Stills: `v102_phone_portrait_gullet_2x.jpg`, `v102_phone_landscape_gullet.jpg`.
+
+**Portrait layout.** Good. Picture 390x219 at the top third, controls under it, the break-free pad under the picture, lines inside the picture, the end card fits with all three buttons. Nothing overlaps.
+
+**The rotate hint (#40): fixed.** It now sits in the black band above the picture and clear of the act title. Still: `v102_phone_portrait.jpg`.
+
+**Landscape.** Unchanged and clean: picture full width, the break-free pad at the right edge, end card fits. Still: `v102_phone_landscape.jpg`.
+
+### Pose pops, continuous play, both models
+
+| Time, shot | PS1 | Detailed | Note |
+|---|---|---|---|
+| 102.50-102.66, Her face: it unrolls at her | shoulders 105, 54, 107, 104 | 127 and 89, 111, 109 | **Q44 still open.** Four pops in 0.16 s, 49 to 62 steps after the cut. She turns from front to side-on in two samples. Was five in v41.01. Still: `v102_44_unroll_pops_102.4-102.7_ps1.jpg` |
+| 16.86-16.87, The hack (it misses) | 55, 99 | 55, 99 | New; it is the chop (Q49) |
+| 14.31, They rise (past her) | left shoulder 115 | same | New, 4 steps after the cut |
+| 117.21, The roof lets go | none | left shoulder 68 | New, detailed only |
+| 121.58, Spat back (wide) | none | left shoulder 55 | New, detailed only |
+| 71.26, The stab: it feels that | none | elbow 65, 1 step after cut | Minor |
+| 19.31 Hanging on; 22.78 Please; 10.76-11.00 ROAR | 60; 64; to 157 (out of frame) | same | Unchanged |
+| **Fixed:** 126.00 At the surface (Q45), 108.92 It rears over her, 112.25 The second one, 128.11 Under | gone | gone | end20's work holds on both models |
+
+### Other items re-checked
+
+| # | Result |
+|---|---|
+| 11 | **Fixed.** "Under", 127.63 on: the lens starts below the surface and stays there; no frame cut by the surface. Still: `v102_11_under_127.5-128.2_ps1.jpg` |
+| Q41 | Still fixed; the lens stays 1.0 m or more from her head through the unroll shot |
+| Q42 | Better. "Clawing back up (her face)" 33.6 now shows her face. "Forced through (her face)" 37.0-37.4 is a head 20 pixels wide down a tube, and "The last squeeze (her face)" 56.5-57.1 is the top of her head. Still: `v102_42_gullet_face_shots_ps1.jpg` |
+| Q43 | Not fixed. Two full blacks: 130.6-131.8 before "Later", and 135.0-135.8 before "Aftermath: the lantern". Still: `v102_43_ending_127-142_ps1.jpg` |
+| 13, 26, 18, Q46, Q47, Q48 | Not re-checked on this build |
+
+### Top 10 on v41.02, worst first
+
+| Rank | # | When, shot | What | Owner | Severity |
+|---|---|---|---|---|---|
+| 1 | Q50 | 115.4-117.2, The roof lets go | Held stream onto her head for 1.8 s (content limit) | spew21 | High |
+| 2 | Q44 | 102.50-102.66, Her face: it unrolls at her | Four pops in 0.16 s, both models | lab18, ev19 | High |
+| 3 | Q49 | 16.86-17.41, The hack (it misses) | The chop takes 0.03 s and lands out of frame; the miss does not read | open21 | Medium |
+| 4 | 28 | 31-57, gullet | Legs still a straight pair in 11 of 15 shots | lab18 | Medium |
+| 5 | Q47 | 22 lines | A line and a cry of hers at once (v41.01 finding, not re-run) | snd20 | Medium |
+| 6 | Q46 | 10.5-18.2 | Line voice 16 to 24 dB under the mix (v41.01 finding, not re-run) | snd20 | Medium |
+| 7 | Q43 | 130.6-131.8 and 135.0-135.8 | Two fades to full black in 5 s | end20 | Medium |
+| 8 | Q42 | 37.0 Forced through; 56.5 The last squeeze | Face shots that show no face | cam19, face20 | Low |
+| 9 | new | 14.31 They rise; 117.21 The roof lets go; 121.58 Spat back (wide) | Single pops, the last two on the detailed model only | open21, end20 | Low |
+| 10 | Q48 | 5.71-7.21, The last camp (her face) | 1.3 s with no line and no action (not re-checked) | open20, face20 | Low |
