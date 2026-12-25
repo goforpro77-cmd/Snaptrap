@@ -1,5 +1,39 @@
 # Round 19: independent review, 19 s to the end (qa19)
 
+**Update 14: orbit views and flash_check on dev head `c63ee21`, 60 s to the end, both models.** This is the build between v41.03 and v41.04, so it is not a full review. Stills: `docs/img/r19/qa/v103b/`.
+
+# Orbit views and flash_check, dev head c63ee21
+
+**Turning the binding off did not move the coil (issue 50, sph18).** `snaptrap-tentbind` is off by default in this build, but the waist coil still sits above her navel, on both models. In the steps I sampled, 123.7-132.8 s, every ring centre is at 0.05-0.32 in her spine bone's frame; the navel is at about 0.02. The setting only changes how the coil is wound. Its position comes from the older code, so that needs the fix too. The orbit views show it round her ribs at 125.4 and 126.6. To check it: `tools/qa19_coil_height.js`.
+
+**flash_check: no real flashes.** Four runs: both models, `color` and `vhs80`, 3351 frames each, no flicker and no flash cuts. I looked at the frames behind the biggest groups of flags.
+
+| Flag | What it is | Fault? |
+|---|---|---|
+| 70.05-70.6, "Pounding (her face)", all runs | Her arms swinging close to the lens | No |
+| 125.0-125.3, "Spat back (her face)", detailed | A sprayer sweeps across the lens as the shot opens and covers her face for three frames, 125.00-125.05 | Yes, small (issue 54) |
+| 130.23, "Under", detailed `vhs80` | A small brightness dip; nothing wrong in the frames | No |
+| 132.96-133.13, "Under (section)" | The scripted fade to black | No |
+| Single flags at 62-63, 68.9, 72.3, 76.0, 90.9, 103.7, 107.5, 118.4, 125.8-125.9 | One small region for one frame. I did not look at these one by one | Not checked |
+
+flash_check does not catch issue 53, because the light comes up slowly. **53 is still there**, at 137.9-138.17: yellow pool, teal wall and the pale pillar just before the jungle.
+
+**What the orbit views and new shots show:**
+
+| Issue | Time | What is wrong | Fix | Owner |
+|---|---|---|---|---|
+| **54 (new)** Sprayer across the lens | "Spat back (her face)", 125.0 | See above. The shot is named for her face and opens on a dark tube | Start the sprayer clear of the lens | acid18, cam19 |
+| **55 (new)** The arm looks cut off | "The wall has the blade", 98.1-98.8 | Her near upper arm points at the lens and ends in a sharp cone, like a broken-off sleeve. It is the biggest thing in the frame | Lower that elbow, or move the lens to her other side | ev19, cam19 |
+| **56 (new)** She sits on air | "It comes at her" to "It spews by her", 106-114 | From the side she holds a chair pose with nothing under her hips. The film lens mostly hides it | Low priority: put her weight against the wall or over her feet | lab18 |
+
+**Good in this build:** "Her face: it burns" now shows her face, dripping and steaming, though her hair covers most of it on PS1. The machete is clearly struck away at 96.2-96.6. "It looks at her" gives the creature a proper look, with the gash in view.
+
+**Orbit views, otherwise:** no holes in the stomach wall, and no limb through it, in the frames I viewed. Some oddities come from the test camera, not the film: she turns dark brown when the film lens is on the pool, and her tail looks hollow where the view cuts it.
+
+**Content:** nothing to flag in the film's own shots.
+
+---
+
 **Update 13: review of v41.03, 60 s to the end, both models** (`versions/snaptrap-v41.03.html`, `da1e053`). Continuous play, film lens, every second frame drawn (every frame for 112-122 s, detailed), plus four fixed orbit views at 121.5-131.5 s on detailed. Joint snaps measured on every step from 62 to 132 s. Stills: `docs/img/r19/qa/v103/`.
 
 # Review of v41.03
