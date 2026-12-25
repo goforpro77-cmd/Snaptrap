@@ -301,3 +301,18 @@ Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 6 ti
 
 Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 5 times (ps1).
 Clips: `b11_burns_ps1.mp4`, `b11_burns_detailed.mp4`, frames `b11_burns_frames.jpg` (PS1 above, detailed below).
+
+## Batch 12: qa19 #38 (cuts inside the unroll reaction) and #41 (sleepy at the surface)
+
+- **#38 "Her face: it unrolls at her".** My lens test read her head's bearing, and she now turns in two stages (70 degrees one way by
+  0.4 s, then a whip of about 250 degrees the other way round to the everter between 0.6 and 1.05 s), so the test crossed three times.
+  Now ONE cut, by the clock: lens 1 (swung 38 degrees toward the side she first turns to) holds her face 0.64-0.86 for the first 0.6 s;
+  the cut; lens 2 is fixed on the everter's side and she turns into it, face 0.63-0.72 from 0.95 s to the cut out (0.45 s).
+  Not met: "hold her face 0.6 s after the turn" - the shot is 1.4 s and her turn ends at 1.05 s; the first 0.35 s after the cut is her
+  head coming round. The whip the long way round (through her back, head thrown up) is the pose's, not the lens's.
+- **#41 "At the surface (her face)".** The burn's shut-eyed surges, the exhaustion's heavy lids and long blinks, flinch-blinks and spray
+  hits all closed her eyes there. For the last 1.2 s above the surface they are all held off: eyes wide, brows up, small pupils.
+  PS1 eye tile: wide for the whole shot (was closed for 0.6 s of its 0.9 s).
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 4 times (ps1).
+Clips: `b12_unroll_ps1.mp4`, `b12_unroll_detailed.mp4`, `b12_surface_ps1.mp4`, `b12_surface_detailed.mp4`.
