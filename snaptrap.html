@@ -16738,7 +16738,13 @@ const tnTex = canvasTex(TN_PS1 ? 32 : 128, TN_PS1 ? 64 : 256, (g, w, h) => {
 if (TN_PS1) { tnTex.magFilter = tnTex.minFilter = THREE.NearestFilter; tnTex.generateMipmaps = false; tnTex.anisotropy = 1; }
 const tnMat = TN_PS1 ? new THREE.MeshLambertMaterial({ map: tnTex, emissive: 0x260c10 })
   : new THREE.MeshPhongMaterial({ map: tnTex, specular: 0xb08a84, shininess: 130, emissive: 0x1c0709 });     // wet: a hard, bright highlight
-const tnPithMat = new THREE.MeshLambertMaterial({ color: 0xe6dc9a, emissive: 0x3a3410, side: THREE.DoubleSide });
+/* sph18 r20 (localStorage `snaptrap-tentpith` = on (default) | off), fix18/qa19: at the stab the severed tentacle's cut face read as a
+   detached pale blob below the stump: it was placed on the rope's own point while the tube is drawn through the guarded rings (up to
+   several cm away), and it was khaki-pale. Now each cap sits on the drawn tube's last ring, along its last segment, at its drawn radius,
+   and is dark wet flesh */
+const TN_PITH = (() => { try { return localStorage.getItem("snaptrap-tentpith") !== "off"; } catch (e) { return true; } })();
+const tnPithMat = TN_PITH ? new THREE.MeshPhongMaterial({ color: 0x5a1a1c, emissive: 0x1c0507, specular: 0x6a3a3a, shininess: 40, side: THREE.DoubleSide })
+  : new THREE.MeshLambertMaterial({ color: 0xe6dc9a, emissive: 0x3a3410, side: THREE.DoubleSide });
 const tnGroup = new THREE.Group(); tnGroup.visible = false; scene.add(tnGroup);
 const TN_SPEC = [
   { key: "A", n: 30, wn: 13, len: 1.9, r0: 0.06, hand: 1 }, { key: "B", n: 30, wn: 13, len: 1.9, r0: 0.06, hand: -1 },
@@ -17092,6 +17098,17 @@ function tnClenchLay(T, RG, q) {
     if (a > 0 && (gx || gy || gz)) { C[o] = x - gx * a; C[o + 1] = y - gy * a; C[o + 2] = z - gz * a; moved = true; } }
   return moved;
 }
+/* sph18 r20 (localStorage `snaptrap-tentsurf` = on (default) | off), qa #14: in "At the surface (her face)" (T_SURF to T_CLS0, 12dz) the
+   lens is low and close, looking up at her face, and the coil wound round her waist is the nearest thing to it: it lay across the bottom
+   of the frame as a slab 36-41 cm off the lens. Its rings in view and within 0.7 m of the lens are drawn thinner there (to 0.45 at
+   0.3 m), from the cut (unseen), back over 0.3 s after the shot */
+const TN_SURF14 = (() => { try { return localStorage.getItem("snaptrap-tentsurf") !== "off"; } catch (e) { return true; } })();
+const _tnSV = new V();
+function tnSurfThin(RG) { if (!RG || !RG.n || typeof T_SURF !== "number") return; const t = tnT; if (t < T_SURF - 0.02 || t > T_CLS0 + 0.3) return;
+  const k = t <= T_CLS0 ? 1 : 1 - sst((t - T_CLS0) / 0.3); if (k <= 0) return; cam.updateMatrixWorld();
+  for (let j = 0; j < RG.n; j++) { if (RG.w[j] <= 0.5) continue; _tnSV.set(RG.c[j * 3], RG.c[j * 3 + 1], RG.c[j * 3 + 2]); const d = _tnSV.distanceTo(cam.position) - RG.r[j]; if (d > 0.7) continue;
+    _tnSV.project(cam); if (Math.abs(_tnSV.x) > 1.15 || Math.abs(_tnSV.y) > 1.15 || _tnSV.z > 1) continue;
+    const f = 0.45 + 0.55 * sst((d - 0.3) / 0.4); RG.r[j] *= 1 - k * (1 - f); } }
 const TN_HELCAP = 0.42, TN_BINDV = 1.5, TN_HELT = 2.0, TN_HELB = 0.04, TN_HEL0 = 0.02, TN_HELH = 0.09, TN_HELTILT = 0.022;
 // (the helix, in metres on its axis from TN_HELB below her pelvis: TN_HELT turns, its centre line from TN_HEL0 up over TN_HELH (2 cm below
 //  the pelvis bone to 7 cm above it), each turn tilted +-TN_HELTILT round her (it crosses her diagonally, not a level hoop): its top edge
@@ -17576,6 +17593,9 @@ function tnSegClear(RG, NR, B) {
 tnSettle.q = new Float32Array(96 * 3);
 tnDraw.m = new Float32Array(3); tnDraw.t = new Uint8Array(96); tnDraw.g = new Float32Array(96); tnDraw.h = new Uint8Array(96); tnDraw.g2 = new Float32Array(96);
 function tnCap(m, T, k, sgn) {                                               // the cut face: a disc of pale pith
+  if (TN_PITH) { const RG = sgn > 0 ? T.rings : T.rings2; if (RG && RG.n > 1) { const j = sgn > 0 ? RG.n - 1 : 0, jb = sgn > 0 ? j - 1 : 1, C = RG.c;
+    _tn0.set(C[j * 3] - C[jb * 3], C[j * 3 + 1] - C[jb * 3 + 1], C[j * 3 + 2] - C[jb * 3 + 2]); if (_tn0.lengthSq() < 1e-12) _tn0.set(0, 1, 0); _tn0.normalize();
+    m.position.set(C[j * 3], C[j * 3 + 1], C[j * 3 + 2]).addScaledVector(_tn0, 0.001); m.quaternion.setFromUnitVectors(_tn1.set(0, 0, 1), _tn0); const r = Math.max(0.002, RG.r[j]) * 1.02; m.scale.set(r, r, r); return; } }
   const o = k * 3, o2 = (k - sgn) * 3, P = T.p; _tn0.set(P[o] - P[o2], P[o + 1] - P[o2 + 1], P[o + 2] - P[o2 + 2]); if (_tn0.lengthSq() < 1e-12) _tn0.set(0, 1, 0); _tn0.normalize();
   m.position.set(P[o], P[o + 1], P[o + 2]).addScaledVector(_tn0, 0.002); m.quaternion.setFromUnitVectors(_tn1.set(0, 0, 1), _tn0); const r = T.rk[k] * 1.02; m.scale.set(r, r, r);
 }
@@ -17829,6 +17849,7 @@ function tentAnim(t) {
   }
   { const Tc = performance.now(); tnRingsApart(live);
     if (TN_GEASE) for (const T of live) { tnCalm(T.rings, tnDt, true); if (T.D.cut && T.rings2) tnCalm(T.rings2, tnDt, false); tnFinalThin(T.rings, true); if (T.D.cut && T.rings2) tnFinalThin(T.rings2, false); }
+    if (TN_SURF14) for (const T of live) if (T.key === "W") tnSurfThin(T.rings);
     if (TN_CLAY) { const q = tnClenchQ(tnT); for (const T of live) if (tnClenchLay(T, T.rings, q)) tnFinalThin(T.rings, true); }
     for (const T of live) { const D = T.D; T.drawn = true;
       if (D.cut) { tnBuild(T, T.mesh, T.rings, 0, T.kc, T.suck0); tnBuild(T, T.mesh2, T.rings2, T.kc + 1, T.n - 1, T.suck0); tnCap(T.caps[0], T, T.kc, 1); tnCap(T.caps[1], T, T.kc + 1, -1); }
@@ -18244,7 +18265,7 @@ if (BOLD_STO) {
     sh.fragmentShader = BS_HEAD + sh.fragmentShader.replace("#include <aomap_fragment>", BS_TENT + "#include <aomap_fragment>"); });
   tnMat.needsUpdate = true;
   if (tnSuckers) { const m = tnSuckers.material; m.color.set(0x3a2018); m.emissive.set(0x040100); m.specular.set(0x30281f); m.shininess = 50; }
-  tnPithMat.color.set(0xb8a874); tnPithMat.emissive.set(0x1a1608);
+  if (typeof TN_PITH === "undefined" || !TN_PITH) { tnPithMat.color.set(0xb8a874); tnPithMat.emissive.set(0x1a1608); }   // (sph18 r20: not with snaptrap-tentpith, dark wet flesh)
 }
 /* per frame (17_game, after gutLookFrame): pure in t */
 const BS_S = { up: new V(), rim: new V(), a: new V(), b: new V(), circ: [] };
@@ -25706,6 +25727,8 @@ const SETUP_LIST = [
   ["snaptrap-tenthoop", "Tentacles: the waist coil drawn in slowly (no hoop off her)", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-tentclay", "Tentacles lie on her in the clench's squeezes (with the stomach's clench)", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-tentbind", "Waist coil binds her: a helix on her hips (in progress)", [["off", "Off"], ["on", "On"]], "Stomach"],
+  ["snaptrap-tentsurf", "Tentacles: the waist coil thinner near the lens in \"At the surface (her face)\"", [["on", "On"], ["off", "Off"]], "Stomach"],
+  ["snaptrap-tentpith", "Tentacles: the severed stump's cut face on the stump, dark wet flesh", [["on", "On"], ["off", "Off (pale)"]], "Stomach"],
   ["snaptrap-tentcalm", "Tentacles: calm (lab18)", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-shots", "Shots", [["story", "Story"], ["classic", "Classic"]], "Camera"],
   ["snaptrap-gutcut", "Gut camera", [["tight", "Tight"], ["longtake", "Long takes"], ["handheld", "Handheld"], ["classic", "Classic"]], "Camera"],

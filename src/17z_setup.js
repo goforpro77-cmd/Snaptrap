@@ -67,6 +67,8 @@ const SETUP_LIST = [
   ["snaptrap-tenthoop", "Tentacles: the waist coil drawn in slowly (no hoop off her)", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-tentclay", "Tentacles lie on her in the clench's squeezes (with the stomach's clench)", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-tentbind", "Waist coil binds her: a helix on her hips (in progress)", [["off", "Off"], ["on", "On"]], "Stomach"],
+  ["snaptrap-tentsurf", "Tentacles: the waist coil thinner near the lens in \"At the surface (her face)\"", [["on", "On"], ["off", "Off"]], "Stomach"],
+  ["snaptrap-tentpith", "Tentacles: the severed stump's cut face on the stump, dark wet flesh", [["on", "On"], ["off", "Off (pale)"]], "Stomach"],
   ["snaptrap-tentcalm", "Tentacles: calm (lab18)", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-shots", "Shots", [["story", "Story"], ["classic", "Classic"]], "Camera"],
   ["snaptrap-gutcut", "Gut camera", [["tight", "Tight"], ["longtake", "Long takes"], ["handheld", "Handheld"], ["classic", "Classic"]], "Camera"],
