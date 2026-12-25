@@ -22700,10 +22700,25 @@ function c19FaceSect(s) { const o = CAM19_FSECT[s[0]], nm = s[0];
     spwVEase("c19fsL" + nm, L, t, 0.3); spwVEase("c19fsT" + nm, T, t, 0.3); return [L, T, tn.clone()]; };   // (up along her body to her head: she goes down the tube head first, so the tube shots flip it too)
   const cut = () => { const { hd, tn, dir } = c19FsAxes(nm, t); return { mode: 2, p: hd.clone().addScaledVector(dir, 0.02), n: dir, axis: tn, len: Math.max(0.6, o[3] || 0), rad: o[3] || 0.5, open: 1 }; };
   return [s[0], s[1], lens, s[3], cut]; }
-function c19FaceSects(list) { let xr = false; try { xr = XRAY_ON; } catch (e) {} if (!CAM19 || !xr) return list; return list.map((s) => (s[4] ? s : CAM19_FSECT[s[0]] ? c19FaceSect(s) : CAM19_FXR.has(s[0]) ? [s[0], s[1], () => sprFaceXr(t), s[3], () => c19FaceXrCut(t)] : s)); }
+/* cam19 (parent / spew21: the direct hit must read as the acid eating at her): with spew21's fluid on, "It spews by her" is (1) held on the
+   firing: its lens pulled back 0.35 m from, and aimed at, a point between A's mouth and her head (A's head sat in the dim top-left corner,
+   30 deg off the frame's middle), (2) an ADDED cut-in "It eats at her (close)" 0.5 s after the gout lands, 0.9 s: close on her left shoulder
+   and upper arm from behind-left, her face at the frame's edge, (3) the shot itself again, on its own lens, for B's spew. Nothing re-timed */
+const C19_SPEW_CLOSE = "It eats at her (close)";
+function c19Spew(list) { let on = false; try { on = SPEW21 && EVS_ON; } catch (e) {} if (!on) return list; const i = list.findIndex((s) => s[0] === "It spews by her"); if (i < 0) return list;
+  const s = list[i], ta = T_EVS0 + EVS.aSpew, tc0 = ta + 0.5, tc1 = ta + 1.4; if (!(s[1] < tc0) || (list[i + 1] && list[i + 1][1] <= tc1)) return list;
+  const fire = () => { const r = s[2](), m = spwMouth(0, t), hd = headW(); if (!m || !r[0]) return r; const M = m.p.clone().lerp(hd, 0.66).add(up(-0.1)), L = r[0].clone(); L.addScaledVector(L.clone().sub(M).normalize(), 0.35).add(up(0.05)); gutSafe(L, t);
+    spwVEase("c19fireL", L, t, 0.3); spwVEase("c19fireT", M, t, 0.3); return [L, M]; };
+  const close = () => { const sh = wp(R.armL.sh), sr = wp(R.armR.sh), hd = headW(), lf = sh.clone().sub(sr).setY(0); if (lf.lengthSq() < 1e-4) lf.copy(side); lf.normalize();
+    _fsF.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)); _fsF.y = 0; if (_fsF.lengthSq() < 1e-4) _fsF.copy(away); _fsF.normalize(); spwVEase("c19eatF", _fsF, t, 0.5);
+    const dir = lf.clone().multiplyScalar(0.8).addScaledVector(_fsF, -0.6).setY(0).normalize(), L = sh.clone().addScaledVector(dir, 0.55).add(up(-0.06)), T = sh.clone().lerp(hd, 0.42).add(up(0.02));
+    bodyPushOut(L, 0.3); gutSafe(L, t); spwVEase("c19eatL", L, t, 0.3); spwVEase("c19eatT", T, t, 0.3); return [L, T]; };
+  return [...list.slice(0, i), [s[0], s[1], fire, s[3]], [C19_SPEW_CLOSE, tc0, close, 0], [s[0], tc1, s[2], 0], ...list.slice(i + 1)]; }
+function c19FaceSects(list) { if (CAM19) list = c19Spew(list); let xr = false; try { xr = XRAY_ON; } catch (e) {} if (!CAM19 || !xr) return list; return list.map((s) => (s[4] ? s : CAM19_FSECT[s[0]] ? c19FaceSect(s) : CAM19_FXR.has(s[0]) ? [s[0], s[1], () => sprFaceXr(t), s[3], () => c19FaceXrCut(t)] : s)); }
 // ("Her face: it is choosing": she faces the near wall, so every face lens was clamped round behind her (her hand and the machete's handle over
 // her face): the X-ray face lens of "Her face, under it" (c19FaceXr, beyond the wall, three-quarter on her face, through a plane cut of it)
-const CAM19_FXR = new Set(["Her face: it is choosing"]);
+const C19_XR_SLOW = { "Die, just die (her face)": [1.2, 0.45] };
+const CAM19_FXR = new Set(["Her face: it is choosing", "Die, just die (her face)"]);   // ("Bones (her face)" tried: the cut missed the wall slab over her head and then her face turns from it: left as it was)
 /* ---------- the storyboard (round 9, session "story9"; docs/STORYBOARD.md) ----------
    "Shots: storyboard" (the default) is the classic list above with a few shots replaced, split or re-timed; "classic" plays shotList exactly
    (the page's "Shots" button: localStorage snaptrap-shots = "classic", then a reload). Every new shot is keyed to the T_ constants, nothing
@@ -22762,7 +22777,7 @@ function roomySide(m, reach = 1.6) {
 const STORY_LOCKED = new Set(["Dragged down (one take)", "The collar (section)", "From below: her legs kick", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);   // locked-off: no handheld drift (16c)
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
 const STORY_NEW = new Set(["Under (section)", "The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
-if (EVS_ON) for (const n of ["The everter unrolls (close)", "Her face: it unrolls at her", "It comes at her", "It rears over her", "The second one (close)", "It spews by her", "The roof lets go"]) STORY_NEW.add(n);   // (round 19, acid18 12dz)
+if (EVS_ON) for (const n of ["The everter unrolls (close)", "Her face: it unrolls at her", "It comes at her", "It rears over her", "The second one (close)", "It spews by her", "The roof lets go", ...(CAM19 ? ["It eats at her (close)"] : [])]) STORY_NEW.add(n);   // (round 19, acid18 12dz)
 if (typeof BURN_X !== "undefined" && BURN_X > 0) STORY_NEW.add("Her face: it burns");   // (face20: the added shot at the everter sequence's end)
 if (EVB_ON) for (const n of ["Something in the pool (close)", "Her face: it is in here with her", "It comes for her", "It comes for her (close)", "She cuts it", "The cut (close)", "It goes under", "A breath", "The stomach turns on her", "It looks at her", "The wall has the blade"]) STORY_NEW.add(n);   // (round 19, 12dx)
 function storyList(t, P) {
@@ -22921,6 +22936,7 @@ function sprFaceXr(t) {
   const hd = headW(); _sfF.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)); _sfF.y = 0; if (_sfF.lengthSq() < 1e-4) _sfF.copy(away); _sfF.normalize();
   _sfS.crossVectors(_sfF, up(1)); if (_sfS.lengthSq() < 1e-4) _sfS.copy(side); _sfS.normalize();
   const sg0 = _sfS.dot(wp(R.armR.sh).sub(hd)) > 0 ? 1 : -1, a = 30 * Math.PI / 180;
+  if (CAM19 && _c19Key && C19_XR_SLOW[_c19Key]) { const k = C19_XR_SLOW[_c19Key]; spwVEase("c19xF" + _c19Key, _sfF, t, k[0]); _sfF.y = 0; if (_sfF.lengthSq() < 1e-4) _sfF.copy(away); _sfF.normalize(); _sfS.crossVectors(_sfF, up(1)).normalize(); spwVEase("c19xH" + _c19Key, hd, t, k[1]); }   // (her thrashing: the lens follows her face's line and head slowly)
   if (CAM19) return c19FaceXr(t, hd, sg0);
   const sg = sg0;
   return [hd.clone().addScaledVector(_sfF, Math.cos(a) * 1.25).addScaledVector(_sfS, sg * Math.sin(a) * 1.25).add(up(0.14)), hd.clone().add(up(-0.06))];   // (level with her, a hand over her eye line, looking a little down: the top of the
@@ -22959,11 +22975,11 @@ function c19Wide(key, dv, t) {
 const _c19XR = { t: null, r: null };
 function c19FaceXr(t, hd, sg0) {
   if (_c19XR.t === t && _c19XR.r) return [_c19XR.r[0].clone(), _c19XR.r[1].clone()];
-  const sg = c19Latch("xr", t, sg0), a = 34 * Math.PI / 180, L = hd.clone().addScaledVector(_sfF, Math.cos(a) * 1.2).addScaledVector(_sfS, sg * Math.sin(a) * 1.2).add(up(0.1));
+  const sg = c19Latch("xr" + (_c19Key || ""), t, sg0), a = 34 * Math.PI / 180, L = hd.clone().addScaledVector(_sfF, Math.cos(a) * 1.2).addScaledVector(_sfS, sg * Math.sin(a) * 1.2).add(up(0.1));
   const M = new V(); let n = 0; for (const st of SPW_ST) if (st && st.on && st.M.y > hd.y - 0.1 && st.M.distanceTo(hd) < 1.4) { M.add(st.M); n++; }
   const aim = n ? hd.clone().lerp(M.multiplyScalar(1 / n), 0.32) : hd.clone().add(up(0.12)); aim.y = Math.min(aim.y, hd.y + 0.32);
   const toC = STO.clone().sub(hd).setY(0), cs = toC.dot(_sfS) * sg; if (cs < 0) aim.addScaledVector(_sfS, sg * Math.max(-0.35, cs * 0.3)); else aim.addScaledVector(_sfS, sg * Math.min(0.35, cs * 0.3));   // (toward the chamber's middle across the frame: the wall's far side, not the earth past its edge)
-  spwVEase("c19xrL", L, t, 0.2); spwVEase("c19xrT", aim, t, 0.2);
+  const kk = _c19Key || ""; spwVEase("c19xrL" + kk, L, t, 0.2); spwVEase("c19xrT" + kk, aim, t, 0.2);   // (per shot: "Bones" glided on from "Die, just die"'s lens)
   _c19XR.t = t; _c19XR.r = [L.clone(), aim.clone()]; return [L, aim];
 }
 function c19FaceXrCut(t) { const [L] = sprFaceXr(t), h = headW(), n = L.clone().sub(h).setY(0); if (n.lengthSq() < 1e-4) n.copy(side); n.normalize();   // (a flat section, as the chamber's other X-ray shots: the near wall cut away in a plane 0.3 m in front of her face, so the whole chamber reads, not a round porthole)
