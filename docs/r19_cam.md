@@ -173,3 +173,12 @@ Gates: still_ab off vs a v41.02-head build (off) at 33.7 37.2 56.8 77.0: 0.000%;
 c19FaceXr's ease and side latch are now keyed per shot (Bones glided on from Die's lens); "Her face, under it" is unchanged (still_ab on vs base 0.000% at 79.5 80.2).
 
 Gates: still_ab off vs a v41.03-head build (off) at 72.8 74.5 79.5 113.6 114.6: 0.000%; X-ray and spew21 off, on vs base at 72.8 74.5 114.6: 0.000%. seek_test ps1 and detailed: OK. Lens probe: It spews by her < 0.010 m a frame, It eats at her < 0.001 m.
+
+## Batch 13 (qa19 #52 "The roof lets go", #41 "At the surface (her face)")
+
+| Shot | Before | After |
+|---|---|---|
+| The roof lets go 115.73 | she ducks to the frame's bottom edge (end20's duck and press) and the deluge lands out of picture | aimed between S4's mouth and her head (3:2 toward her, 0.12 m low), pulled back 0.3 m and dropped 0.08 m, eased 0.3 s: the bulb's mouth, the falling mass and her ducked under her forearms in frame for the whole flow, both models. Clips `37_roof_lets_go_{detailed,ps1}_before_after.mp4` |
+| At the surface (her face) 127.74 | the first 0.3 s on her chin (the rise onto the face lens took 0.5 s) | the rise 0.22 s: her face reads from ~0.2 s into the 0.9 s shot. Faster opened behind the wall slab (batch 8). Clip `38_at_the_surface_shorter_rise_before_after.mp4` |
+
+Gates: still_ab off vs a v41.03-head build (off) at 116.5 127.9: 0.000%. seek_test ps1 and detailed: OK.
