@@ -562,3 +562,107 @@ No jumps of the blade in the wall (issue 32 stays fixed).
 | 8 | 18 | Gullet face shots, The first gush | Brightness 0.07 to 0.09, darker than v40.90 | cam19, mob20 |
 | 9 | 43 | 133.5-134.25 | Second fade to black makes the ending blink | end20 |
 | 10 | 26, 6 | 118.4-121.3; 124.21; 107.39; 20.31 | Machete slides in the wall; smaller mid-shot flips | ev19, end20, open20 |
+
+## Re-review: v41.01
+
+**Build:** `versions/snaptrap-v41.01.html`. Times are this build's (+1.5 s after 5.71 against v41.00), with shot names. Runs: PS1, continuous play, 0-70 s and 68 s to the end (first 2 s of each unused); the whole film's sound recorded at 60 steps a second and rendered offline three ways (full mix; her lines only; no cues at all). Phone and detailed model not re-run. No page errors. Numbers Q41 and up are this review's own.
+
+### The opening lines (issue 35): fixed
+
+| Time | Shot | Line |
+|---|---|---|
+| 15.06 | They rise (past her) | "*hh*" |
+| 16.80 | The hack (it misses) | "Get BACK!" |
+| 17.76 | Wrist vine | "My arm, let GO" |
+| 18.31 | Wide: toward the lip | "No, no, no, no" |
+| 19.41, 19.86 | Hanging on (her face) | "Hold on... HOLD ON", "Come ON" |
+| 20.52, 21.15 | Shadow play: the fight at the lip | "NO", "Not like this, not like THIS" |
+
+Every line now sits in the shot it describes. The taunt has two lines in 3.4 s, which is right.
+
+### The line voice: count and level
+
+- **Count:** 73 lines on screen, 73 voice cues, one each. No line without a voice, no voice without a line.
+- **Level (estimate):** the voice alone cannot be rendered by itself, because the beds still play with every cue removed. The figures below are the power of "lines only" minus "no cues", over each line's length. Treat them as good to about 3 dB.
+
+| Part | Voice level, dB RMS | Full mix in the same window | Voice under the mix by |
+|---|---|---|---|
+| Surface, quiet (0.8-9.7 s, 6 lines) | -37 to -46 | -28 to -36 | 5 to 15 dB |
+| Surface, chase and vines (10.5-18.2, 9 lines) | -35 to -42 | -14 to -22 | 16 to 24 dB |
+| Hanging on to the bite (19.3-23.2, 8 lines) | about -20 | -17 to -19 | 2 to 3 dB (see note) |
+| Throat and gullet (24.3-59.2, 26 lines) | -26 to -31 (one at -39) | -12 to -26 | 5 to 17 dB |
+| Stomach (68.3-73.4, 6 lines) | -28 to -31 | -13 to -20 | 8 to 17 dB |
+| The two new beats (86.1-115.5, 10 lines) | -24 to -27 | -15 to -20 | 5 to 10 dB |
+| The clench and under (120.6-128.5, 8 lines) | -24 to -26 | -13 to -17 | 8 to 11 dB |
+
+- **Q46 (snd20, Medium): in the chase the voice is 16 to 24 dB under the mix** ("AH", "GO GO GO", "No!", "Get OFF", "HA!", "Get BACK!", "My arm"). At that gap it will not be heard. Everywhere inside the creature it sits 5 to 17 dB under, which suits "a voice through a wall".
+- Note on 19.3-23.2: eight lines in a row measure the same -20 dB, 15 to 20 dB above the lines either side. That is too even to be the voice alone; something else in the mix (a duck or a bed) changes when a line plays there. Worth a look by snd20 with the probe tool.
+
+### Does a line's voice overlap another of her voiced cues?
+
+Her other voiced cues are `cry` (40), `gasp` (19), `g_gasp` (17), `pant` (12), `tail` (7), `ev_ugh` (3). **22 of the 73 lines have one of these starting while the line is sounding**, so she has two voices at once:
+
+| Line (time, shot) | Other cue of hers, time |
+|---|---|
+| "Get BACK!" 16.69, The hack (it misses) | cry 16.74 |
+| "*hhk*" 26.25, Dragged down (one take) | cry 26.35 |
+| "Up, get UP" 33.10, Shoved on (cutaway) | cry 33.30 |
+| "No, no no NO" 34.02, Drawn down (from below) | cry 34.12 |
+| "*hhh*" 36.75, The nozzle (it spits) | cry 36.95 |
+| "What's IN there" 42.55, The coil | cry 42.95 |
+| "it burns... why does it burn" 47.50, The folds | cry 47.60 |
+| "*hhah hhah*" 49.20, It lets up (her face) | gasp 49.45 |
+| "*glk*" 50.80, The choke (her face) | cry 50.85 |
+| "let me GO" 52.95, Dragged away (held) | gasp 52.94 |
+| "*cough* no. No no no no." 68.30, Wide: where she is | gasp 68.65 |
+| "LET ME OUT" 69.10, Pounding (her face) | cry 69.25 |
+| "DIE, just DIE" 71.40, The stab / Die, just die | cry 71.42 |
+| "something's in here with me" 86.13 | gasp 86.23 |
+| "Stay back" 87.53, It comes for her | cry 87.60 |
+| "BACK!" 90.12, She cuts it | cry 90.10 |
+| "*hhah* it bleeds" 92.98, A breath | gasp 93.18 |
+| "Get it AWAY" 109.58, The second one (close) | ev_ugh 110.10 |
+| "it's getting tighter" 120.63, The ring hits (her face) | cry 120.63, g_gasp 121.46 |
+| "It BURNS, it burns" 124.67, The acid rises | cry 124.72 |
+| "please, PLEASE" 125.67, At the surface (her face) | cry 125.63, cry 125.95 |
+| "*mmh mmhh*" 127.47, Under | cry 127.58 |
+
+**Q47 (snd20, Medium):** where a line and a `cry` start within 0.1 s of each other (13 of the rows above), drop the cry or let the line stand in for it. A `gasp` 0.2 to 0.35 s into a line (49.45, 68.65, 86.23, 93.18) may be meant as the breath inside the line; if so, leave those.
+
+### The camp face shot
+
+- "The last camp (her face)", 5.71-7.21: a front view from 2.0 m, lens nearly still (14 cm of travel). She is centred and her face reads, small. Still: `v101_camp_face_shot_4.4-8.6_ps1.jpg`.
+- **Q48 (open20, face20, Low):** nothing happens in it. Her line "...somebody camped here" is spoken at 4.81 in the shot before and is off screen by 5.9; the face shot then runs 1.3 s with no line, her hips still, and the next line ("what's that?") comes at 7.51 in the next shot. Move the camp line onto this shot, or give her a look down at the bones.
+
+### The gullet glides (issue 20): fixed
+
+The four jolt cuts are now one moving lens each: 49.91 "It lets up" to "The slam", 50.61 "The slam" to "The choke", 57.11 "The last squeeze" to "Her face: the second mouth", 57.64 to "It pulls her down". No lens step at any of them.
+
+### The rim under her arms
+
+"Hanging on (her face)", 18.96-20.47: the rim is a solid dark band across the bottom of the frame with her forearms over it and her chest behind it. She reads as hanging from it. No arm through the rim at 0.25 s sampling. Still: `v101_rim_18.6-21.4_ps1.jpg`.
+
+### Seen in passing on v41.01
+
+| # | Result |
+|---|---|
+| Q41 | **Fixed.** The lens now goes round her head (nearest 0.49 m at 103.67, was 0.19 m). No inside-of-head frames. Still: `v101_41_lens_round_head_103.4-103.8_ps1.jpg` |
+| Q44 (lab18, ev19, High), new | **"Her face: it unrolls at her", 102.28-102.66: five pops in 0.4 s**, mid-shot (112 to 142 steps after the cut): both shoulders 137 and 128 degrees at 102.28, right shoulder 60, 58 and 99 at 102.48-102.61, left 137 at 102.66. On the frames her raised arm drops, then at 102.58-102.63 she turns from facing the lens to her back in one sample. v41.00 had one pop here (issue 6 at 100.79); the new hands made it five. Still: `v101_44_unroll_pops_102.2-102.7_ps1.jpg` |
+| Q45 (end20, Medium), worse | **"At the surface (her face)", 126.00: right shoulder 112 degrees in one step**, 52 steps after the cut (v41.00: 53 and 55). Her right arm is up beside her head for one sample at 125.98 and gone at 126.03. Still: `v101_45_surface_arm_pop_125.98_ps1.jpg` |
+| Others | 108.92 "It rears over her" head 61 degrees (unchanged). 19.31 "Hanging on (her face)" right shoulder 60; 22.78 "Please (over the lip)" left shoulder 64; 10.76-11.00 "ROAR: her face" left hip up to 157 (out of frame). 128.11 "Under" right shoulder 52 |
+| Hidden on cuts, not counted | 97.88, 112.25, 117.88 |
+
+### Top 10 on v41.01, worst first
+
+| Rank | # | When, shot | What | Owner |
+|---|---|---|---|---|
+| 1 | Q44 | 102.28-102.66, Her face: it unrolls at her | Five pops in 0.4 s; she flips from front to back in one sample | lab18, ev19 |
+| 2 | 11 | Under (127.6 in this build) | Lens through the pool surface (assigned; not re-checked) | cam19 |
+| 3 | Q45 | 126.00, At the surface (her face) | One-sample arm pop, 112 degrees | end20 |
+| 4 | Q47 | 22 lines | A line and a cry of hers at once | snd20 |
+| 5 | Q46 | 10.5-18.2 | Line voice 16 to 24 dB under the mix in the chase | snd20 |
+| 6 | 13 | The stomach turns on her | Machete vanishes from her hand (not re-checked) | ev19 |
+| 7 | Q42 | Forced through, Clawing back up, The last squeeze | Face shots with no face (not re-checked) | cam19, face20 |
+| 8 | 28 | Gullet | Legs rigid (not re-checked) | clamp18 |
+| 9 | Q48 | 5.71-7.21, The last camp (her face) | 1.3 s with no line and no action | open20, face20 |
+| 10 | Q43, 18 | Ending; gullet face shots | Second fade to black; dark shots (not re-checked) | end20, cam19 |
