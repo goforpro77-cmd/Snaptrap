@@ -189,7 +189,7 @@ if (BOLD_STO) {
     sh.fragmentShader = BS_HEAD + sh.fragmentShader.replace("#include <aomap_fragment>", BS_TENT + "#include <aomap_fragment>"); });
   tnMat.needsUpdate = true;
   if (tnSuckers) { const m = tnSuckers.material; m.color.set(0x3a2018); m.emissive.set(0x040100); m.specular.set(0x30281f); m.shininess = 50; }
-  tnPithMat.color.set(0xb8a874); tnPithMat.emissive.set(0x1a1608);
+  if (typeof TN_PITH === "undefined" || !TN_PITH) { tnPithMat.color.set(0xb8a874); tnPithMat.emissive.set(0x1a1608); }   // (sph18 r20: not with snaptrap-tentpith, dark wet flesh)
 }
 /* per frame (17_game, after gutLookFrame): pure in t */
 const BS_S = { up: new V(), rim: new V(), a: new V(), b: new V(), circ: [] };
