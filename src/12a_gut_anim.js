@@ -5,7 +5,7 @@
    the squeeze back) is the simulation's. ---------- */
 const GUL_FBOLD = (() => { try { return localStorage.getItem("snaptrap-bold-gul") !== "classic"; } catch (e) { return true; } })();   // (round 16, b16g: BOLD_GUL, read here: 12a5 loads after this)
 const GUL_MG = MAW_LO ? (GUL_PERI ? 0.012 : 0.018) : (GUL_PERI ? 0.005 : 0.009),   // (round 18 r6 review, peri: the wall lies ON her, 5 mm off her proxy (ps1 12))
-      STO_MG = MAW_LO ? 0.06 : 0.05, STO_PAD = MAW_LO ? 1 : 0, STO_TPAD = FIX18 ? 1 : 0;   /* (fix18, lab18: the detailed stomach pads her tail's fur as the gullet does: its chords cut her tail where it lies by her, 73.35) */   // (STO_PAD, round 11: the PS1 stomach's clamp spokes add 11b's WALL_PAD (ear tips): its coarse chords cut the ear at 60.75)    // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in;
+      STO_MG = STO_LO ? 0.06 : 0.05, STO_PAD = STO_LO ? 1 : 0, STO_TPAD = FIX18 ? 1 : 0;   /* (fix18, lab18: the detailed stomach pads her tail's fur as the gullet does: its chords cut her tail where it lies by her, 73.35) */   // (STO_PAD, round 11: the PS1 stomach's clamp spokes add 11b's WALL_PAD (ear tips): its coarse chords cut the ear at 60.75)    // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in;
                                                                            // round her thin tail the chamber's ~12 cm rows sag ~4.5 cm)
 const GUT_SCULPT = MAW_LO ? 0.5 : 1;
 gulWall.despike = { mg: GUL_MG * 0.9 }; stoWall.despike = { mg: STO_MG * 0.9, r0: 2, hold: STO_RGW };   // (07b sbDespike: what is drawn never shows a crease sharper than its grid can; the neck's rows on the ring stay sewn)                                       // (the low-poly build leaves most of the rings and folds to the paint)
@@ -565,12 +565,26 @@ function periHull(EX, per, wMx, sag = PERI_SAG) {
 const GUL_GQK = 1.7, WR_GAPW = 0.0, WR_TWMIN = 0.42, PERI_PAD = 0.002, PERI_DRAPE = 0.0, PERI_GB = 0.1, PERI_BPAD = 0.004, PERI_RMIN = 0.3 * GUL_R;   // (PERI_RMIN: where the tube's centre line runs close by her surface (her body off to one side, legs folded) the drape's radius there never under this: the radial wall folded on the centre line)   // (round 18, gul18, GUL_WRACK: under a ring or the grip the row is round, WR_GAPW past her widest point at least: r4, with her arms, legs and tail pinned in to her (10_pose gulGripPin) that is her pinned outline, never an outstretched limb)
    // (round 18, gul18, GUL_WRACK: under a ring the row is round, WR_GAPW past her widest point at least)   // (round 16, b16g, GUL_GQK: bold, how fast a ring's squeeze takes the wall all the way onto her outline: at its peak (> 0.6) fully, released as it eases)
 const gulLensK = (dc, iR) => dc < GUL_LENS_R ? Math.min(1, (dc + 0.16) * iR) : 1 - sst((dc - GUL_LENS_R) / GUL_LENS_F);
+/* (r20 clamp18, wrack_check: the wall's p99 jitter came from a wave ring closing: as its steep front swept down the rows the hard slope limit
+   below (each row no more than GUL_SLOPE a cell past its neighbour) took over one row after another, a kink in each row's closing at each
+   handover, nearly every frame: its radius closed in a sawtooth (steps -19 -28 -22 -23 -25 -17 -23 -15 mm at 44.0). GUL_SOFTSL: the limit
+   eases in over GUL_SLK of radius (C1, never past the hard limit, no change while a row is more than GUL_SLK / 2 under it): -15 -31 -38
+   -40 -38 -32 -25 -17. And the clamp's span along her (gulClSpan: her head to her feet' tips) eases its ends over GUL_SPANTAU: her feet's
+   surges (lab18) moved its end in jumps and the wall's hold on her jumped 30-40 mm a frame where her feet lead. And batch 6's radius
+   filter on her held legs' rows now steadies every clamped row: opening over GUL_LEGTAU, closing onto her over GUL_CLOSETAU (her legs' rows
+   both ways over GUL_LEGTAU as before): the clamp's wrap copied her outline's jumps (a spoke's exit off a limb) onto the wall. snaptrap-gul-steady "steady" | "classic" (v41.02) */
+const GUL_SOFTSL = GUL_PERI && (() => { try { return localStorage.getItem("snaptrap-gul-steady") !== "classic"; } catch (e) { return true; } })(), GUL_SLK = 0.04;
+const GUL_CLOSETAU = 0.035, GUL_SPANTAU = 0.08, GUL_SPL = { t: null, a: 0, b: 0 };
+function gulClSpanS(t, hm, rows, GC, GT) { const S = gulClSpan(hm, rows, GC, GT); if (!GUL_SOFTSL) return S; const L = GUL_SPL;
+  if (L.t !== t) { const fresh = L.t === null || t < L.t - 1e-6 || t - L.t > 0.1; if (fresh) { L.a = S[0]; L.b = S[1]; } else { const k = 1 - Math.exp(-(t - L.t) / GUL_SPANTAU); L.a += (S[0] - L.a) * k; L.b += (S[1] - L.b) * k; } L.t = t; }
+  S[0] = L.a; S[1] = L.b; return S; }
+const gulSoftLim = (r, lim) => { const d = r - lim + 0.5 * GUL_SLK; return d <= 0 ? r : d < GUL_SLK ? r - d * d / (2 * GUL_SLK) : lim; };
 function gulPass(t, write) {
   const W = gulWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, RG = gulF.ring, FD = gulF.fold, GC = gulF.C, GT = gulF.T, LU = gulF.lump, PK = gulF.pok;
   const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = GUT_REST.lens || cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93), EX = GUL_EX, EY = GUL_EY, thT = near ? gulThrClamp(t) : 0, thC = near ? Math.max(thT, gulGulClamp(t)) : 0, caC = near ? gulCarClamp(t) : 0, slvK = near ? 1 - slvGulOn(t) : 0, wrapB = near ? lerp(gulWrap(t), 1, pulseZone(t)) : 0, wrap0 = lerp(wrapB, 1, thC) * slvK;   // (where the contact sleeve lies round her, 12a1, the tube's own wrap is its outer skin instead)
   let r0 = 1e9, r1 = -1, w0 = 1e9, w1 = -1, l0 = 1e9, l1 = -1;
   const gcC = near ? gulGulClamp(t) : 0, exT = GUL_CLAMP ? thT : 0, exK = Math.max(gcC, exT),   // (exT, batch 3: the throat's clamp takes the held target too)
-        MGE = GUL_MGE = lerp(GUL_MG, GUL_CLMG, gcC); const gSp = gcC > 0 ? gulClSpan(herM(t), rows, GC, GT) : null; W.despike.mg = MGE * 0.9;   // (r18 clamp: the margin off her)
+        MGE = GUL_MGE = lerp(GUL_MG, GUL_CLMG, gcC); const gSp = gcC > 0 ? gulClSpanS(t, herM(t), rows, GC, GT) : null; if (!(gcC > 0)) GUL_SPL.t = null; W.despike.mg = MGE * 0.9;   // (r18 clamp: the margin off her)
   const RK = GUL_RK, PR = GUL_PROT, NLR = GUL_NLR, LW = GUL_LW, BC = gulF.bcap;
   const sF = write && near && slvGulOn(t) >= 0.999;                     // (the write pass only: the sleeve lays the skin after it)
   // which rings cross her (their lumps fade out over a few rings round her, not on one ring: that was a step in the wall at her head and feet)
@@ -666,7 +680,9 @@ function gulPass(t, write) {
   // a ring the lens no longer holds open widen into rounded shoulders instead of standing as one-row steps. The rings round the lens and the
   // side chambers are not brought in past their floor (PR); her body's clamp, after, still holds it off her.
   { const per = cols - 1, sS = GUL_SLOPE * W.cellH;
-    for (let j = 0; j < per; j++) { for (let i = 1; i < rows; i++) { const q = RK[(i - 1) * cols + j] + sS, v = i * cols + j; if (q < RK[v]) RK[v] = q; }
+    if (GUL_SOFTSL) for (let j = 0; j < per; j++) { for (let i = 1; i < rows; i++) { const v = i * cols + j; RK[v] = gulSoftLim(RK[v], RK[(i - 1) * cols + j] + sS); }   // (r20 clamp18: the soft limit, GUL_SOFTSL)
+      for (let i = rows - 2; i >= 0; i--) { const v = i * cols + j; RK[v] = gulSoftLim(RK[v], RK[(i + 1) * cols + j] + sS); } }
+    else for (let j = 0; j < per; j++) { for (let i = 1; i < rows; i++) { const q = RK[(i - 1) * cols + j] + sS, v = i * cols + j; if (q < RK[v]) RK[v] = q; }
       for (let i = rows - 2; i >= 0; i--) { const q = RK[(i + 1) * cols + j] + sS, v = i * cols + j; if (q < RK[v]) RK[v] = q; } }
     const sC = GUL_SLOPE_C * 2 * Math.PI / per;
     for (let i = 0; i < rows; i++) { const b = i * cols;
@@ -675,9 +691,11 @@ function gulPass(t, write) {
       RK[b + per] = RK[b]; }
     for (let v = 0; v < W.nF; v++) { if (RK[v] < PR[v]) RK[v] = PR[v]; if (GUL_PERI_DR && RK[v] < GUL_MR[v]) RK[v] = GUL_MR[v]; const cap = BC[v], a = 0.6 * cap; if (RK[v] > a) RK[v] = a + (cap - a) * Math.tanh((RK[v] - a) / (cap - a)); }
     if (GUL_PERI && exK > 0) { const ft = GUL_RKLT.t, fresh = ft === null || t < ft - 1e-6 || t - ft > 0.1, up = fresh ? 0 : GUL_RKUP * (t - ft) / exK, L = GUL_RKL;
-      const lT = GUL_LEGHOLD && !fresh ? 1 - Math.exp(-(t - ft) / GUL_LEGTAU) : 1, hmF = lT < 1 ? herM(t) : 0;   // (r19 batch 6, the hold on her legs: see GUL_LEGTAU)
+      const lTc = GUL_LEGHOLD && !fresh ? 1 - Math.exp(-(t - ft) / GUL_CLOSETAU) : 1, lT = GUL_LEGHOLD && !fresh ? 1 - Math.exp(-(t - ft) / GUL_LEGTAU) : 1, hmF = lT < 1 ? herM(t) : 0;   // (r19 batch 6, the hold on her legs: see GUL_LEGTAU)
       for (let v = 0; v < W.nF; v++) { if (!fresh && RK[v] > L[v] + up) RK[v] = Math.max(L[v] + up, PR[v]);
-        if (lT < 1) { const ri = Math.floor(v / cols), w = GUL_GCR[ri] > 0 ? sm(0.25, 0.4, ri / (rows - 1) * GUL_LEN - hmF) * GUL_GCR[ri] : 0; if (w > 0) RK[v] = Math.max(PR[v], L[v] + (RK[v] - L[v]) * lerp(1, lT, w)); }
+        if (lT < 1) { const ri = Math.floor(v / cols), wl = GUL_GCR[ri] > 0 ? sm(0.25, 0.4, ri / (rows - 1) * GUL_LEN - hmF) * GUL_GCR[ri] : 0;
+          if (!GUL_SOFTSL) { if (wl > 0) RK[v] = Math.max(PR[v], L[v] + (RK[v] - L[v]) * lerp(1, lT, wl)); }
+          else { const wb = GUL_GCR[ri], w = Math.max(wl, wb), lx = RK[v] > L[v] || wl >= wb ? lT : lerp(lTc, lT, wl / Math.max(wb, 1e-6)); if (w > 0) RK[v] = Math.max(PR[v], L[v] + (RK[v] - L[v]) * lerp(1, lx, w)); } }   // (r20 clamp18, steady: every clamped row, not only her legs': it opens over GUL_LEGTAU, closes onto her over GUL_CLOSETAU)
         if (write) L[v] = RK[v]; } if (write) GUL_RKLT.t = t; }
     else if (write) GUL_RKLT.t = null; } // (never so far out on the inside of a bend that the rows fold over: gulF.bcap)
   for (let i = 0; i < rows; i++) {
@@ -839,7 +857,7 @@ const STO_GUL_UP = (() => { const a = new Float32Array((GUL_SEGF - STO_GUL[0] + 
    smooth sheet that conforms to her body and falls away round it, never a tent on single vertices. Not onto her head (her face stays
    to the lens), nor the neck's rows; only her trunk and thighs (STO_WRAPS). */
 const STO_EYE_M = 0.2, STO_EYE_S = 0.1, STO_OVER = 0.03, STO_TAU = 0.08, STO_VMAX = 1.6, STO_LENS_Q = 0.5, STO_OF = new Float32Array(stoWall.nF), STO_OFT = { t: null };   // the wall keeps this far off the line from the lens to her face (soft over STO_EYE_S either side)
-const STO_EAM = MAW_LO ? 0.03 : 0.01, STO_EAL = MAW_LO ? 0.07 : 0.06, STO_ER = new Float32Array(stoWall.nF), STO_EA = new Float32Array(stoWall.nF), STO_EX = new Float32Array(stoWall.nF), STO_EY = new Float32Array(stoWall.nF), STO_EQ = new Float32Array(stoWall.nF), STO_RISE = 0.9, STO_DIL = 7;
+const STO_EAM = STO_LO ? 0.03 : 0.01, STO_EAL = STO_LO ? 0.07 : 0.06, STO_ER = new Float32Array(stoWall.nF), STO_EA = new Float32Array(stoWall.nF), STO_EX = new Float32Array(stoWall.nF), STO_EY = new Float32Array(stoWall.nF), STO_EQ = new Float32Array(stoWall.nF), STO_RISE = 0.9, STO_DIL = 7;
 /* round 10 (slow pace): at the peak of the clench the wrap closes over her head and shoulders too (STO_WRAPH: a second field, STO_EXH /
    STO_EYH, the wall's offset blended toward it by stoPeakAt, 10b); the sight line keeps a window at her face (narrowed, STO_EYE_PK) */
 const STO_WRAPH = new Set([...STO_WRAPS, "head", "muzzle", "earL", "earR", "hair0", "hair1", "hair2", "hair3", "upperArmL", "upperArmR"]);
@@ -905,7 +923,7 @@ function stoFlesh(t, near, pushed) {
     if (STO_SN[vi] || nw >= 0.95 || (STO_SL.on && STO_SW[vi] > 0.5)) { for (let c = 0; c < 3; c++) { FV[o + c] = (WS[o + c] - FP[o + c]) / dt; FP[o + c] = WS[o + c]; } continue; }   // (sealed: its offset is already eased, STO_TAU)
     if (STO19) { const fx = FP[o] - STO.x, fy = FP[o + 1] - STO.y, fz = FP[o + 2] - STO.z, out = (WS[o] - FP[o]) * fx + (WS[o + 1] - FP[o + 1]) * fy + (WS[o + 2] - FP[o + 2]) * fz;   // (sto19: it lets go heavily, a muscle relaxing; it closes at STO_FW)
       let wo = w; if (out > 0) { wo = STO19_WOUT; const x = FP[o], y = FP[o + 1], z = FP[o + 2];   // (not where it is near her: there it follows her push as before, her tail's fur stood through it, 77.25)
-        if (her && x > box[0] - 0.4 && y > box[1] - 0.4 && z > box[2] - 0.4 && x < box[3] + 0.4 && y < box[4] + 0.4 && z < box[5] + 0.4) wo = lerp(w, STO19_WOUT, sm(0.1, 0.35, bodySD(x, y, z))); }
+        if (her && x > box[0] - 0.4 && y > box[1] - 0.4 && z > box[2] - 0.4 && x < box[3] + 0.4 && y < box[4] + 0.4 && z < box[5] + 0.4) wo = lerp(w, STO19_WOUT, sm(0.1, 0.35, bodySD(x, y, z))); if (STO19_CL && sto19Hold(t) > 0) wo = lerp(w, wo, sm(0.8, 1.4, hyp3(x - cam.position.x, y - cam.position.y, z - cam.position.z))); }   // (sto19 clench: near the lens it lets go at once: a cut must not find the wall still in front of it)
       fleshStep(FP, FV, o, WS, o, steps, h, wo); } else
     fleshStep(FP, FV, o, WS, o, steps, h, w);
     let snap = false;

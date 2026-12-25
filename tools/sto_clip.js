@@ -3,7 +3,7 @@
    warmed from t0 - pre so the flesh and the sims are live), the clock frozen, the UI hidden, one PNG a frame, ffmpeg -> mp4 at --fps.
    --cam director (the film's lens) | orbit:AZ:EL:DIST (raw render, no post, of the film's frame as shaped for the film lens; degrees round her chest (aimed 0.15 m above it), smoothed over ~0.5 s, from the chamber's long axis;
    the lens is held inside the chamber, 0.35 m short of the wall at rest) | fix:x,y,z:lx,ly,lz | follow:DTHETA:DPHI[:R] (the game's "Follow her" lens, nudged as a drag would; the walls clear it as in play).  Each frame is labelled with t.
-   usage: node tools/sto_clip.js --html X --out clip.mp4 [--t0 61.2 --t1 66 --fps 30 --pre 1.5 --w 640 --h 360] [--cam ...] [--ls k=v,..] [--label txt] */
+   usage: node tools/sto_clip.js --html X --out clip.mp4 [--t0 61.2 --t1 66 --fps 30 --pre 1.5 --w 640 --h 360] [--cam ...] [--ls k=v,..] [--label txt] [--eval JS: run after each step, then a raw render (debugging: hide a mesh)] */
 const { chromium } = require('playwright'); const path = require('path'), fs = require('fs'), os = require('os'), { execFileSync } = require('child_process');
 const a = process.argv.slice(2), o = { html: 'snaptrap.html', out: 'clip.mp4', t0: '61.2', t1: '66', fps: '30', pre: '1.5', w: '640', h: '360', ls: '', cam: 'director', label: '', models: null };
 for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) o[a[i].slice(2)] = a[++i];
@@ -37,7 +37,7 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) o[a[i].slice(2)] =
   const sp = await p.evaluate(() => window.__st.S.speed || 0.75), slow = async (t) => p.evaluate((t) => window.__st.dbg.slowAt(t), t);
   let t = t0 - +o.pre; while (t < t0) { await p.evaluate((t) => window.__scStep(t), t); t += sp / fps * (await slow(t)); }
   t = t0; let k = 0; const cv = p.locator('canvas').first(), ts = [];
-  while (t <= t1) { await p.evaluate((t) => window.__scStep(t), t); await cv.screenshot({ path: path.join(dir, `f${String(k).padStart(5, '0')}.png`) }); ts.push(t); k++; t += sp / fps * (await slow(t)); }
+  while (t <= t1) { await p.evaluate((t) => window.__scStep(t), t); if (o.eval) { const ev = await p.evaluate(o.eval); if (ev !== undefined && ev !== 0) console.log(t.toFixed(2), JSON.stringify(ev)); await p.evaluate(() => { const D = window.__st.dbg; D.renderer.render(D.scene, D.cam); }); } await cv.screenshot({ path: path.join(dir, `f${String(k).padStart(5, '0')}.png`) }); ts.push(t); k++; t += sp / fps * (await slow(t)); }
   await b.close();
   fs.writeFileSync(path.join(dir, 'ts.txt'), ts.map((x) => x.toFixed(2)).join('\n'));
   // label each frame with t (drawtext needs a font: use the default via fontfile if present)

@@ -11,7 +11,7 @@
    the neck), and its clamp holds the wall at STO_SE + STO_SL_MIN instead of her padded proxy + STO_MG where the seal is on.
    The lens keeps its pocket and the line to her face its window (stoPass, as before). Pure function of the pose and the tentacles
    as drawn (seek-safe). */
-const STO_SL_TN = 5, STO_SL_LQ = 0.3, STO_SL_EM = 0.12, STO_SL_ES = 0.05, STO_SL_FAR = 0.75, STO_SL_GT = MAW_LO ? 0.034 : 0.026, STO_SL_GH = MAW_LO ? 0.016 : 0.008, STO_SL_MIN = MAW_LO ? 0.008 : 0.004, STO_SL_RISE = 0.05, STO_SL_D = 7;
+const STO_SL_TN = 5, STO_SL_LQ = 0.3, STO_SL_EM = 0.12, STO_SL_ES = 0.05, STO_SL_FAR = 0.75, STO_SL_GT = STO_LO ? 0.034 : 0.026, STO_SL_GH = STO_LO ? 0.016 : 0.008, STO_SL_MIN = STO_LO ? 0.008 : 0.004, STO_SL_RISE = 0.05, STO_SL_D = 7;
 const STO_SL_FALL = 0.04, STO_SL_WB = 0.12, STO_SL_WR = 0.16, STO_SL_WX = 1.35, STO_SL_W0 = 0.75, STO_SL_WS = 1.1;   // the window: how far short of her face its centre is, its half-height there (m), wider across, the rim's start and width (x its size)
 const STO_ST = new Float32Array(stoWall.nF), STO_SE = new Float32Array(stoWall.nF), STO_SQ = new Float32Array(stoWall.nF), STO_SX = new Float32Array(stoWall.nF), STO_SW = new Float32Array(stoWall.nF);
 /* STO_SEAL_ON: R&D, not yet clean (see docs: the tunnel to the lens and the tentacles' sheaths still fold into shards, and the tentacles

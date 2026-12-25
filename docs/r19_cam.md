@@ -131,3 +131,16 @@ Gates: still_ab off vs a v40.97-head build (off) at 44.8 44.9 45.5 52.0 52.1 52.
 For face20: with its lens, 97.0-97.5 still shows the back of her head and her shoulder at ~0.3 m, then the lens swings to her front at ~97.6.
 
 Gates: still_ab off vs a v40.97-head build (off) at 97.4 104.5 106.0 120.6: 0.000%; the 96.6-98.6 clip on vs off: identical. seek_test ps1 and detailed: OK.
+
+## Batch 10 (dev v41.02; qa20 #11 again)
+
+qa20's v40.99 / v41.00 reports of "Under" sinking through the surface were on builds without batch 7 (`function c19Sub` first appears in
+versions/snaptrap-v41.01.html). On v41.02 the surface also carries vertex ripples (her struggle under it, splash and bubble rings, 12a), up to
+~6 cm over poolYAt near the lens, and wear20's dim amber underside. The margin is now 15 cm under poolYAt (soft min, after the ease).
+Measured against the pool mesh's actual vertex heights within 0.35 m of the lens, every frame of the shot at 60 fps: clearance 0.18 m at
+worst (ps1), 0.21 m (detailed); first frame 0.20 / 0.21 m. Lens steady (< 0.018 m, < 0.9 deg a frame). Clips (both models)
+`30_under_clear_of_real_surface_detailed_before_after.mp4`, `30_under_clear_of_real_surface_ps1_before_after.mp4`.
+
+For end20: in the first ~0.6 s of "Under" her head is still at the surface, so from below her face is up in the amber ceiling.
+
+Gates: still_ab off vs a v41.02-head build (off) at 60.0 127.65 128.5: 0.000%. seek_test ps1 and detailed: OK.

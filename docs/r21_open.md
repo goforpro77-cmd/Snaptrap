@@ -47,3 +47,67 @@ Still wrong (blunt):
   shows her weight on the log.
 - The blade continues her forearm (the machete's fixed grip), so the chop is a straight-arm chop; no wrist snap.
 - On the cut frame (16.91) the blade's tip leaves the left edge of the frame.
+
+## Batch 2: her idle motion keeps its timing when shots are inserted (toggle `snaptrap-open-phase`, Run setup, default on)
+
+`openPh(t)` (01_core) is the scene clock with this act's inserts taken out. It steps back at the END of each insert, which is a
+cut in both cases ("Her face: what's that?" at T_CAMP + CAMP_X, "Wrist vine" at T_TAUNT1). With no insert it is t.
+On it now: every raw-time sine and noise in 10_pose poseBase (kicks, pedalling, swing, drag noise: 28 lines), the slide into the
+throat (swallowPose's first block, to T_GULP + 0.45), bgStruggle, the feelers' sways (13 / 13a, four places), the clawing cycle
+after the taunt (10a clawHand: its phase and where each plant was), and 10a lifeLayer (struggle noise and breath) up to
+T_GULP + 0.45, with a 0.3 s cross-fade of the two noises there (no jump, no speed-up).
+NOT on it: from T_GULP + 0.45 her pose is the gullet's code (swallowPose's second block, gulletStages), on the scene clock as
+before; the sways of coat, hair and tail (11_apply_pose, one clock for the whole film); the maw's own breath and quiver
+(12_maw_anim); breath and noise after the throat.
+
+Check (new tool `tools/open_phase.js`: joints at t with the inserts off against t + 4.9 with them on, stepped play, every 1/40 s):
+before, hands and feet differed by 30-500 mm through the whole hang (12.9-21.6); now under 8 mm everywhere from 13.4 to 20.5
+except two steps at 17.75-17.775 (her right hand, 300 mm: a transient in the bite I did not trace), plus the first 0.4 s after
+the taunt (the hack's arm being hauled out: new behaviour) and from 20.6 on (the gullet's code).
+
+Gates: seek_test OK on ps1 and detailed. still_ab (ps1) with the toggle off against batch 1: 0.000% at 20, 22.5, 24, 26, 40;
+0.024% at 18.3; 1.3-2.7% at 9, 13 and the first sample (the spark/dust times open20 lists). With the toggle ON and both inserts
+off against batch 1 with both off: 0.000% at 8, 15, 17.6, 19, 21, 35; 0.013-0.033% at 4, 10.5, 13.4 (dust).
+clip_check 12-42 s with the inserts on is now the no-insert film's result moved 4.9 s, and that is WORSE than the lucky phase
+before: ps1 7 bad steps (was 3): a hand -44.6 mm at 19.30 (going over the lip), her hands -28..-44 mm at 22.45-22.60 (the bite),
+a foot -1.8 mm at 21.80, a finger -11.2 mm at 26.20. Detailed 12 (was 8): the arms on the lip 19.3-19.7 (worst -52.0), a foot
+-9.1 at 21.95, fingers -16..-34 at 22.45-22.55. These pokes were always in the film without inserts (clip_check with both
+inserts off: 9 bad steps, worst -58.5 mm at 17.65); they are now the same frames whatever is inserted, so a fix will hold.
+Not fixed in this batch.
+
+## Batch 3: the hack's five follow-ups (same toggle, `snaptrap-open-hack`)
+
+- The slump after the miss: the blade starts back up at TAUNT_FEINT + 0.62 (was + 0.78) and she rolls down less (twist -0.7, was
+  -0.45); the snarl holds until + 1.02 (terror was at + 0.75). About 0.2 s low now (17.0-17.2), was 0.4.
+- Her face in the first two taunt shots: "They rise (past her)" stands 1.5 m off (was 1.9), "It comes for her" 1.1 m (was 1.45).
+- The prop arm: her hand is planted nearer and wider (0.6 ahead, 0.26 out; was 0.8, 0.1), so the elbow is bent; she shoves up
+  3.5 cm off it into the swing.
+- The wrist: the blade lags her fist 0.6 rad through the wind-up and snaps 0.45 rad past it as the cut lands
+  (10_pose hackWrist, applied to the machete about her fist in 13_vines macheteAt).
+- The cut frame: the hack's lens stands a little wider to the side and looks further toward the feeler.
+Gates: seek_test OK on both models. still_ab with the toggle off on both sides against batch 2 (ps1): 0.000% at 14.6, 15.5,
+16.2, 16.6, 16.9, 17.3, 17.8, 22, 40. joint_snap 14.25-18.2: only the cut (4 frames 173-187 mm) and the old kick at 17.77
+exceed 125 mm. clip_check ps1 12-42: the same 7 steps as batch 2 (the hand at 19.30 is -25.6 mm now).
+Note: the toggle ON against OFF differs later too (4.6% at 22 s, 0.45% at 40 s): the wrist feeler keeps the length it had out
+at the grab, and its tip is somewhere else at the grab now. Not checked further.
+Clip: `b3_hack_ps1.mp4` (14.2-17.9 s), sheets `b3_hack_sheet1_ps1.png`, `b3_hack_sheet2_ps1.png`.
+Still wrong: she still dips for 0.2 s after the miss; the prop arm's bend is modest and nothing presses into the log; the
+wrist snap is on the machete only (her hand does not turn); not re-rendered on the detailed model after these changes.
+
+## Batch 4: acting in "The last camp (her face)" (toggle `snaptrap-open-campact`, Run setup, default on; needs the camp shot)
+
+- Her (10_pose, the camp block): in the shot's 1.5 s her head sinks to the skull and stills (0-0.45 s), a swallow (a small
+  chin dip at 0.55-0.95), her machete hand draws in and tightens (0.7-0.95), her head and ears come up (1.0-1.4), into the
+  existing double take.
+- Face (11c, FACE20 cue form): eyes down on the skull with a sad brow, lids lower and the mouth pressed on the swallow, a blink
+  at T_CAMP + 0.64, then "uneasy" with her eyes up at T_CAMP + 0.98.
+- The line is split: "...somebody camped here." stays where it was (in the shot before); a new second half "...and left
+  everything." is on her face, T_CAMP + 0.3 .. + 1.1 (BARKS; snd20 told).
+- The lens (14_camera, the same shot, same name and time): at the old distance (3.5 m) under her hat brim nothing could be
+  read. With the toggle on it stands half way in (1.7 m), low (0.3 m) and 0.55 m to her right: her face three-quarter under
+  the brim, the machete hand in frame. The bones are no longer the foreground (the lantern is): a loss.
+Gates: seek_test OK on both models. still_ab with the toggle off against batch 3 (ps1): 0.000% at 5.75, 6.3, 6.9, 7.15, 7.5,
+22, 40 (1.333% at 16.5, the spark figure). joint_snap 5.6-7.4: largest step 44 mm.
+Clip: `b4_camp_det.mp4` (5.0-7.5 s, detailed), stills `b4_camp_det.jpg` (top row is the lens used).
+Still wrong: the swallow is a chin dip and a mouth press, there is no throat to move; on PS1 her face is a few texels at this
+distance (not looked at); the skull is out of frame, so "looks at the skull" is carried by her eyes only.
