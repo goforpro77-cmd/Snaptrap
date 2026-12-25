@@ -28,7 +28,7 @@ How it was measured:
    - So it springs back off her as fast as it clamps on, and the whole chamber breathes uniformly: stoGoals' global swell terms and the scale.
    - Muscle clenches hard and lets go slowly and heavily.
    - **Batch 1:** the flesh lets go at 13 rad/s and still closes at 30. Near her (bodySD < 0.1–0.35 m) it follows her push as before, because her tail's fur stood 17 mm through it at 77.25.
-   - **Still to do:** the uniform breathing. The proposal is to replace the global swell with slow travelling contraction bands.
+   - **Batch 4:** slow contraction bands roll along the chamber in place of its uniform swell, before the clench.
 4. **Fins at the edge of the sight-line window.** The wall is pushed out of the line from the lens to her face along its own spokes from the centre.
    - A spoke grazing that cylinder's side exits at its far end, capped at 0.6 m. Its neighbour, which misses the cylinder, is not pushed at all.
    - Adjacent columns stood 0.5 m against 1.45 m from the centre (77.2: a fin of wall beside the frame).
@@ -37,11 +37,14 @@ How it was measured:
    - Ring 4 closes on her body, but those lenses hold close on her back and face.
    - This is partly the wall (it closes to STW_RMIN round the axis, not visibly onto her shoulders in frame) and partly framing (cam19).
    - Next: measure the wall-to-her gap at those lenses and bring the ring's shoulder in where the lens sees it.
-6. **Pops still left at 79–85 s** (p99.9 37–163 mm/frame after batch 2), in the flood and rise, while the clamp closes the chamber.
-   - These are not the despike band. They are next to trace with sto_probe. Likely sources:
-     - the lens's binary "never in toward the lens" skip in stoWaveApply;
-     - the 0.28 m lens sphere (STO_SN snaps);
-     - the tentacles' tents in stwPrep.
+6. **Pops left at 79–85 s, traced.** After batch 2, p99.9 was 37–163 mm/frame here.
+   - **The flesh copied the clamp's one-frame throws exactly (batch 3).** Where her clamp pushes the target out past her, the flesh took the target as it was.
+     - A limb crossing a spoke from the centre threw the target up to 0.3 m out for one frame. The wall went with it, then fell back over ~6 frames (84.5: vertex 2269, A 803 → 1090 mm).
+     - Under sto19 it moves only as far out as it takes to clear her drawn surface: her proxy plus the larger of each part's wall pads, BP.wp / BP.sp (`stoSDw`).
+     - At 83.6–85.4 the p99 halves (4.64 → 2.42 within shots).
+   - **Her tail tip jumps, and the wall follows it correctly (lab18).** The biggest pops left (81.66, 84.61–84.64, 85.0; 250–320 mm) are the wall following her own tail tip.
+     - `tail7` moves 272 mm (81.663), 399 mm (84.638) and similar in one frame. The wall wraps it, as it must, so it can't be fixed in the wall.
+     - Needs lab18: tail 11a.
 7. **The splash and the pounding (61–63 s):** p99 5–7 mm, p99.9 25–35 mm, unchanged by batches 1–2. Not traced yet.
 8. **Tentacles against the wall:** clip_check's worst tentacle ring is 9.0 mm into the wall (W, 80–85 s). There are 0 steps over its 1 mm threshold, so it is reported but not counted. Not yet looked at in motion.
 
@@ -54,30 +57,46 @@ Wall jitter, mm/frame, near her (within 1.6 m of her pelvis, not within 0.5 m of
 | base (v40.74) | 0.33 | 3.78 | 0.31 / 3.55 | 107.7 | 134.3 |
 | batch 1 | 0.14 | 2.68 | 0.13 / 2.56 | 34.4 | 181.4 |
 | batch 2 | 0.15 | 2.65 | 0.15 / 2.53 | 28.3 | 163.3 |
+| batch 3 | 0.09 | 1.82 | 0.09 / 1.74 | 26.9 | 139.2 (her tail: item 6) |
 
-Per second, p99 (base → batch 2):
+Per second, p99 (base → batch 3):
 
-| s | 77 | 79 | 80 | 81 | 84 | 85 |
-|---|---|---|---|---|---|---|
-| p99 | 7.76 → 2.46 | 4.40 → 3.80 | 5.28 → 5.20 | 9.95 → 6.15 | 9.62 → 6.94 | 4.09 → 3.58 |
+| s | 62 | 63 | 77 | 79 | 80 | 81 | 83 | 84 | 85 |
+|---|---|---|---|---|---|---|---|---|---|
+| p99 | 2.52 → 0.54 | 6.76 → 3.05 | 7.76 → 2.39 | 4.40 → 2.43 | 5.28 → 3.00 | 9.95 → 5.93 | 3.77 → 1.93 | 9.62 → 2.95 | 4.09 → 3.27 |
 
-Gates (batch 2):
+Gates (batch 3):
 - clip_check 46–92, detailed: 0 bad steps. Stomach worst 0.0 mm; tentacles 0 steps through her or the wall.
-  - Batch 1 alone had 1 bad step (tail, 77.25); batch 2 fixes it.
-- still_ab with sto19 off against v40.74: 0.000%.
-  - ps1 at 52, 62, 64, 70, 77.2, 79, 81, 84, 87 and 62, 70, 77.2, 81, 84, 87.
-  - Detailed at 62, 70, 77.2, 81, 84.
-- seek_test ps1 and detailed: OK.
+- still_ab with sto19 off against v40.74: 0.000% at every time tested.
+  - ps1 at 52, 56, 62, 66, 70, 77.2, 81, 84, 87.
+  - Detailed at 56, 66, 77.2, 84.
+- seek_test ps1 and detailed: OK (batch 2).
 
-Clips: `docs/img/r19/sto19_b1_film_76.6-79_before-after.mp4` (film lens, 30 fps, real speed, before | after).
+Clips (film lens, 30 fps, real speed, before | after):
+- `docs/img/r19/sto19_b1_film_76.6-79_before-after.mp4`: the clench lands.
+- `docs/img/r19/sto19_b3_film_80.5-87_before-after.mp4`: the flood, the rise and under. It includes the film's cross-section (80.84) and "Under (section)" (86.2), the second angle.
+
+Other angles: the engine's fixed lens inside the gut shows only purple murk, and with the spewers on it throws in 12dz `profile`. Raw renders from an orbit lens didn't take the lens. So the second angle here is the film's own cross-section shots. tools/sto_clip.js has `fix:` and `follow:` modes, but neither works in the gut yet.
+
+## Batch 4: rolling bands (item 3), default on
+
+`snaptrap-sto19-bands` = on (default) | off. It only does anything with sto19 on.
+- While she is in the chamber (T_FALL..T_SPLASH in; gone a second before the clench), stoGoals' uniform swelling is replaced by slow contraction bands. They roll from the cardia to the exit, with no net swell.
+  - Settings: STO19_BK 1.3 bands a length, STO19_BW 1.25 rad/s (about 0.7 m/s along the chamber), STO19_BA 0.05 deep.
+- The first try ran into the clench, and the cage's springs carried the bands into it. A tentacle (B) then went 2.2 mm through the wall at 78.2. They now fade out over T_CLENCH − 1.6 .. − 0.6.
+- Gates:
+  - clip_check 46–92 with bands on: 0 bad steps.
+  - Jitter 0.09 / 1.87 (p95 / p99), the same as batch 3.
+  - still_ab with sto19 off: unchanged, 0.000%.
+- The effect is subtle: the section's cut rim shifts slowly (64.5–64.7). Clip: `docs/img/r19/sto19_b4_film_63.9-66.6_before-after.mp4`.
 
 ## Tools
 
 - `tools/sto_jit.js`: the stomach wall's jitter.
   - Prints p95 / p99, the same within shots, and p95 / p99 / p99.9 per second.
   - `--top 1` lists every pop over 15 mm, with its vertex, its distance off her and its distance from the lens.
-- `tools/sto_clip.js`: a real-speed clip.
-  - `--cam director`, or `orbit:AZ:EL:DIST` round her pelvis (held inside the chamber), or `fix:...`.
-- `tools/sto_probe.js`: chosen drawn vertices traced per frame through the wall's stages: target A, after the flesh B, drawn D.
-  - Also prints the despike's row band.
+- `tools/sto_clip.js`: a real-speed clip, on the film's lens (`--cam director`).
+- `tools/sto_probe.js`: chosen drawn vertices traced per frame through the wall's stages.
+  - The stages: target A, after the flesh B, drawn D.
+  - For each: the distance from the centre and the motion in mm. Also the nearest part of her and its motion, and the despike's row band.
   - It reads `window.__stoCap`, a capture hook in 12a stoPass that does nothing unless that global is set.
