@@ -154,3 +154,33 @@ So about a tenth off the gullet's frame, and nothing elsewhere. The gullet is st
 - The gullet's frame rate (20-60 s): at 4x throttle ps1 holds 13-15 fps and detailed 5-8 fps. The cost is flat across gulPass, the
   sphincter rims, her pose and three.js; no single function is left to cut.
 - Touch wording in the prompts; a brightness lift for the darkest shots in phone mode (qa20 #18, #19).
+
+## Batch 3: touch wording, tap target, dark shots (qa20 #18, #19)
+
+- **Touch wording** (phone mode only; `17_game.js`): the title line reads "Tap fast to break free. Tap the ring when the slash
+  prompt appears. Drag to look around."; the mash prompt is "TAP! TAP! TAP!", the slash button "SLASH · TAP", skip is
+  "SKIP INTRO", and the hide-controls tooltip no longer names the K key. Keys still work.
+- **Tap target**: the QTE button is at least 56 px high and 200 px wide in phone mode; the slash label 44 px.
+- **Dark shots** (#18): in phone mode the final pass lifts the shadows: `col = mix(col, pow(col, 0.78), 1 - luma)`.
+  Black stays black and highlights do not move; the darkest gut shots gain roughly a third in the low mids. Toggle
+  `snaptrap-phone-lift` (on | off), a row in Run setup. The line is compiled into the shader only when phone mode is on.
+- **Portrait crop** (#12): answered by batch 2's portrait band: the whole 16:9 frame sits at the top of the screen, no centre crop.
+
+Gates: seek_test OK on ps1 and detailed; still_ab phone=off against the batch 2 build 0.000% at 22, 30, 46, 60, 80, 100, 118,
+130 s on both models (batch 2 was 0.000% against dev). Phone screenshots in both orientations: no page errors, nothing overflows.
+
+## Batch 4: portrait prompts, compact bar, end card (qa20 #33, #34, #4, #19)
+
+- **#33** In portrait the slash ring is drawn at the centre of the picture band (84 px, so its full sweep stays inside the band) and
+  BREAK FREE / CLIMB is one wide tap pad directly under the band (96 px high button, full width), above the other controls.
+- **#34** In portrait the bar is one row by default: Pause, Restart, the scrubber, MORE. MORE shows the rest (speed, the toggles,
+  chapters, camera) and turns into LESS. Nothing is removed. A toast says once "ROTATE THE PHONE FOR A BIGGER PICTURE".
+- **#4** The end card scrolls inside the screen's own height (the limit was a percentage of an auto-sized grid row, so it never
+  applied); in landscape its title is smaller and the run report is four columns.
+- **#19** In landscape with the controls hidden her line sits at the bottom of the picture, clear of the slash prompt.
+  "SLASH · TAP" and "TAP! TAP! TAP!" are batch 3.
+
+Gates: seek_test OK on both models; still_ab phone=off against the batch 3 build 0.000% at 22, 46, 60, 100, 130 s on both models;
+phone screenshots at 390x844 and 844x390 (title, setup, play, slash, mash, MORE, review, end card): no page errors, nothing off screen.
+
+In the tree, off by default until gated: `snaptrap-perf-cull` (collar view cull) and `snaptrap-phone-lite` (coarser gullet wall).

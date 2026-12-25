@@ -352,11 +352,30 @@ function tnWind(T, limb, W, cinch) {
   for (let q = 1; q < m; q++) SC[q * 8 + 6] = Math.max(SC[q * 8 + 6], SC[q * 8 - 2] - 0.8 * SC[q * 8 + 7]);
   for (let q = m - 2; q >= 0; q--) SC[q * 8 + 6] = Math.max(SC[q * 8 + 6], SC[q * 8 + 14] - 0.8 * SC[q * 8 + 15]);
   if (BOLD_STO) for (let q = 1; q < m - 1; q++) SC[q * 8 + 6] = Math.max(SC[q * 8 + 6], Math.min(SC[q * 8 - 2], SC[q * 8 + 14]));   // (bold: no one-ray dents where a ray grazes the other shin's edge: it flickered 45 mm frame to frame)
+  if (TN_BIND && limb === "waist") tnBind(T, SC, k0, n, m, lr, cinch);
   { const rho = SC[6]; tnE.p.set(SC[0] + SC[3] * rho, SC[1] + SC[4] * rho, SC[2] + SC[5] * rho); }
   for (let k = k0, q = 1; k < n; k++, q++) { const o = k * 3, c = q * 8, rho = SC[c + 6];
     T.tg[o] = SC[c] + SC[c + 3] * rho; T.tg[o + 1] = SC[c + 1] + SC[c + 4] * rho; T.tg[o + 2] = SC[c + 2] + SC[c + 5] * rho; T.inw[o] = -SC[c + 3]; T.inw[o + 1] = -SC[c + 4]; T.inw[o + 2] = -SC[c + 5]; T.pin[k] = Math.min(1, k - kb); }
 }
 tnWind.s = new Float32Array(48 * 8);
+/* sph18 r20 (localStorage `snaptrap-tentbind` = on (default) | off), the arrival loop (119.5-120.0): she is balled up when W takes her
+   waist, so its coil goes round all of her (chest, thighs, shins, an upper arm) and stood 4-15 cm off that bundle, a loose hoop round her
+   outline on the film lens. Now each wound point is drawn in onto the bundle: its gap to her (tube surface to her capsules) closes from
+   5 cm to 1.2 cm as the coil cinches, a binding that visibly tightens; in at TN_BINDV m/s at most (out at once: never into her), then the
+   ramps again so no point steps off its neighbours. */
+const TN_BIND = (() => { try { return localStorage.getItem("snaptrap-tentbind") !== "off"; } catch (e) { return true; } })();
+const TN_BINDV = 1.5;
+function tnBind(T, SC, k0, n, m, lr, cinch) {
+  if (!T.bd || T.bd.length < n) { T.bd = new Float32Array(n); T.bdT = new Float32Array(n).fill(-1e9); }
+  const BD = T.bd, BT = T.bdT, gap = 0.05 - 0.038 * clamp(cinch, 0, 1), dt = tnDt;
+  for (let k = k0, q = 1; k < n; k++, q++) { const c = q * 8, rk = T.rk[k], ox = SC[c], oy = SC[c + 1], oz = SC[c + 2], ux = SC[c + 3], uy = SC[c + 4], uz = SC[c + 5];
+    let rho = SC[c + 6], r = rho;
+    for (let it = 0; it < 40 && r > lr * 0.6; it++) { const r2 = r - 0.005; if (bodySD(ox + ux * r2, oy + uy * r2, oz + uz * r2) < rk + gap) break; r = r2; }   // (in while it stays clear by the gap)
+    if (!tnReset && dt > 0 && tnT - BT[k] > 0 && tnT - BT[k] < 0.1) r = Math.max(r, BD[k] - TN_BINDV * dt);
+    r = Math.min(r, rho); BD[k] = r; BT[k] = tnT; SC[c + 6] = r; }
+  for (let q = 1; q < m; q++) SC[q * 8 + 6] = Math.max(SC[q * 8 + 6], SC[q * 8 - 2] - 0.8 * SC[q * 8 + 7]);
+  for (let q = m - 2; q >= 0; q--) SC[q * 8 + 6] = Math.max(SC[q * 8 + 6], SC[q * 8 + 14] - 0.8 * SC[q * 8 + 15]);
+}
 /* sph18 tentstage: a ring whose tube to the ring before it cuts her (or the wall) is drawn up toward that ring only as far as it must be (the
    furthest point along the way where it and the tube's middle are clear), not all the way onto it: the whole fold shortened the next
    tube to a chord that cut her too, and the fold ran on down the coil (a waist coil's rings thrown 70 cm onto one ring, 78.05 s) */
@@ -871,6 +890,18 @@ function tnRingsApart(live) {
   for (const RG of L) { tnSegClear(RG, RG.n, RG.fb); tnGuard(RG, RG.n, !!RG.root); }
   evRings();                                                                 // (and again after the guard: it re-lays rings it cannot clear)
   if (BOLD_STO) tnRingsThin(L);
+  if (TN_EV && TN_EVC.n) for (const RG of L) tnEvThin(RG);                  // (sph18 r20: and what is still in an everter, a coil held on her above all, is thinned where the head presses)
+}
+/* sph18 r20 (snaptrap-tentev), qa19 #7: after the pushes a ring still inside an everter's stalk or head, almost always a coil wound on her that
+   a head has come down on (W / S3 head 121.8, L2 / S1 120.3, B / S3 head 120.85), is drawn thinner there, down to 35% of its radius: a dent
+   where the head presses, never a move (wound on her, it has nowhere to go). */
+function tnEvThin(RG) {
+  const E = TN_EVC, b = E.b, C = RG.c, R = RG.r;
+  for (let j = 1; j < RG.n; j++) { const o = j * 3, x = C[o], y = C[o + 1], z = C[o + 2], m = R[j] + 0.2;
+    if (x < b[0] - m || x > b[3] + m || y < b[1] - m || y > b[4] + m || z < b[2] - m || z > b[5] + m) continue;
+    let r = R[j];
+    for (let q = 0; q < E.n; q++) { const oq = q * 4, d = Math.hypot(x - E.c[oq], y - E.c[oq + 1], z - E.c[oq + 2]) - E.c[oq + 3] - 0.001; if (d < r) r = d; }
+    if (r < R[j]) R[j] = Math.max(0.35 * R[j], r); }
 }
 /* round 16 (bold): the last word between tentacles. The guard above re-lays rings it cannot clear, which can put two tentacles' rings back
    into each other (two coils on her shins pressed together, the waist coil against an ankle coil when she is balled up). Radii only, never

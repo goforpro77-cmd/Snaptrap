@@ -98,3 +98,25 @@ new shot: `v90_everter_beats_sheet.jpg`.
 Notes for acid18: "The second one (close)" (105.7) frames her head under the stalk, so her disgust is half hidden; "It comes at her" is being
 fixed by acid18 (lens inside her). Gates: still_ab off vs v40.90-head build (off) 81.6 97.5 102.7: 0.000%; on vs it at 79.0 100.0: 0.000%
 (before batch 6's rears change). seek_test ps1 OK, detailed OK.
+
+## Batch 7 (dev v40.97; qa20 #11 / qa19 #43, qa19 #33)
+
+| Shot | Before | After |
+|---|---|---|
+| Under 122.70 | the lens opened 0.7 cm under the pool's surface and the rising acid crossed it by 122.73: the surface mesh edge-on through the lens (a jagged dark band) for 3 steps | the lens kept 10 cm under the surface from the first frame (a soft min after the ease, so there is no kink when the rising acid lets it go); the first frame shows the underside of the acid, smooth, over her face. Probe: lens 0.100 m under the surface at 122.70-122.80, steady (<0.012 m a frame). Clip `24_under_lens_out_of_surface_before_after.mp4` |
+| Her face, under it 73.3 | since 5c a dark brown line (the acid tube, drawn whole through the cut) hung near the lens and swept across her | only the everters' flesh, acid and mucus are drawn whole; the acid tube and film take the cut again. The everters stay whole (#25 holds). Clip `25_her_face_under_it_no_band_before_after.mp4` |
+
+Gates: still_ab off vs a v40.97-head build (off) at 45.3 73.9 98.0 122.72 123.5: 0.000%; on vs it at 60.0 98.0: 0.000%. seek_test default, ps1 and detailed: OK.
+
+## Batch 8 (qa20 #20 jolt cuts, qa19 #41 "At the surface (her face)")
+
+| Shot | Before | After |
+|---|---|---|
+| It lets up > The slam 45.00; The slam > The choke 45.70; The last squeeze > Her face: the second mouth 52.20; > It pulls her down 52.73 | hard cuts down the gullet with the lens 6-24 cm and 6-13 deg off the last: the same framing twice, a jump cut (45.70: the same axis, pushed in) | short glides into the next framing (0.4 s; 0.45 s into the choke), ending on the cut's frame. The cut times and every shot's length are unchanged. Probe at 60 fps: no step over 0.055 m or 1 deg a frame. Clips `26_gullet_glides_45s_before_after.mp4`, `27_gullet_glides_52s_before_after.mp4` |
+| It toys > Her face: it is choosing 71.80 | listed by qa20 (11 cm, 15 deg) | left: it reframes her (wide, side on > close on her head) and reads as a cut |
+| At the surface (her face) 120.45 | the lens under her chest looked up at her chin and shirt as she tips her head back for the last breath | the shot opens on its old lens, aimed at her head, and over 0.5 s rises onto a face lens 0.7 m out and 0.35 m up (sprFaceLens, eased 0.2 s): from 120.7 her face, gasping, fills the frame. The face lens straight from the cut opened behind a slab of wall (as #23's lift), hence the rise. Head in frame 100%, under 3 deg a frame. Clip `28_at_the_surface_her_face_before_after.mp4` |
+
+Not mine, flagged: the first 2 frames of "At the surface (her face)" (120.45-120.47, detailed models) show a fold of the wall and the purple sky across the
+right half, with cam19 off too: the cage parting round the new lens (12a fix18) is late at this cut. qa20 saw no flash on PS1.
+
+Gates: still_ab off vs a v40.97-head build (off) at 44.8 44.9 45.5 52.0 52.1 52.6 120.47 120.8 121.2: 0.000%. seek_test ps1 and detailed: OK.

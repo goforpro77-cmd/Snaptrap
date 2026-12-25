@@ -144,3 +144,72 @@ One thing found while gating, not caused by the wear code: in the jungle (12-14 
 its row in 17z_setup is 0.000% at 12, 14, 17, 20; dev plus ONLY the new setup row shows the difference (0.001%, step 3 at 12 s). So adding
 any row to the Run setup table perturbs those specks slightly. Also, still_ab's first sample (and any sample where the letterbox bars change)
 can differ by 2-4 rows at the bars' edge, because the bars have a 0.25 s CSS transition in real time; list a throwaway time first.
+
+## 6. Batch 4: marks that read at film distance and on a phone (same toggle; merged with dev v40.96)
+
+Asked by the parent (and qa20 #15): the viewer must SEE her gear being eaten.
+
+- Marks: larger pits (about 2.5x), brown rather than black so a close-up does not read as holes in her, with pale frayed rims that are also
+  drawn after the lighting, so they hold against her rim light; stronger bleach; each hit doses more (a clear step per spew).
+- Fur and hair: wet strings (long down her, narrow across) that darken between the clumps; her hair goes stringy after the deluge; her tail
+  mats from the pool. No pits on fur.
+- Gear: anything tagged gear inside the mask (the pack and its straps behind her back) dulls, greys and is eaten pale in patches.
+- Steam: denser at a hit, thinning over 3-4 s to a faint smoulder; slightly larger wisps.
+- acid18's `evsWear` (sleeves +0.22, acid +0.12 at A's direct hit) and the zone marks agree: both key off the same moment
+  (`T_EVS0 + EVS.aSpew`; mine through `SPR_HITS`, part "@A": her left shoulder and sleeve, upper arm, upper back).
+
+qa20 #7 (a flat dark rectangle by her forearm, 96.98-97.9 s): it is there with `snaptrap-wear20=off` too (left column of the strip below, by
+her armpit), so it is not one of these marks. Not identified yet.
+
+Wear off | on at 97.4 s and 113 s, detailed then PS1, and 66 s: `img/r20/wear/b4_off_on.png`
+
+Gates (batch 4): seek_test OK on ps1 and detailed; still_ab with the toggle off on both pages against dev (v40.96), 12 samples 20-122.5 s:
+0.000% on ps1 and detailed; shader probe (default, detailed, bold-her=classic, sprayers=off, quality=low, style=ps1; 9 times): 0 failing
+(default and detailed needed a second run: the first timed out on page load with ten browsers running at once).
+
+Clip, real speed, PS1, wear off | on, 106.5-114.5 s: `img/r20/wear/b4_spews_ps1_off_on.mp4`; frames every 8th: `img/r20/wear/b4_ps1_frames.png`.
+The detailed-model clip for this batch did not finish rendering (stopped at the background time limit).
+
+PS1 in motion: the marks read (her back and sleeves go pale and pitted through the spews). The steam reads as thin pale vertical streaks
+at PS1's resolution, most of them during the deluge; they are soft and slow but there are a lot of them. Not fixed in this batch.
+
+qa19 #43 (her body breaks into flat patches under the pool, 122.17 s): `img/r20/wear/b4_122.17_off_on_diff.png` (wear off | on | difference).
+The flat orange patches are there with the toggle off, so they are not the waterline masks; they are the parts of her that break the
+surface (bright, rim-lit fur) against the parts just under it (dimmed by the nearly opaque acid). Holding the shirt and shorts tracks at
+their landing values was tried and made no difference, so it was not kept. Also: in still_ab a jump straight from 20 s to 122.17 s gave an
+identical frame on both pages; put a neighbouring time first.
+
+## 7. Batch 5: PS1 steam, and the surface round her (same toggle)
+
+- PS1 steam: half as many wisps, each a wide low puff (1.5 x 1.5 of its size instead of 0.5 x 2.2) at about half the opacity. In the clip
+  it reads as soft faint puffs by her head and shoulders, no streaks: `img/r20/wear/b5_ps1_steam.mp4` (108-114 s, real speed),
+  `img/r20/wear/b5_ps1_frames.png`. The detailed model's wisps are unchanged.
+- qa19 #43: her shader now grades her wet and dim over the last 20 cm above the acid's surface and under it, and the pool has a wet
+  blend band 15 cm wide round each part of her that breaks it. Result at 122.17 s (`img/r20/wear/b5_122.17_119_before_after.png`, top row,
+  before | after): her neck and trunk grade into the acid, but the bright flat orange patches are unchanged. Since her shader's dimming
+  does not touch them, they are not her skinned body: they are separate objects lying at the surface. Not identified; not fixed.
+- The hat: skipped. I did not find where it is built to tag it.
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off on both pages against dev (v40.96), 11 samples 20-122.17 s: 0.000% on both
+models; shader probe (default, detailed, bold-her=classic, quality=low; 7 times): 0 failing.
+
+## 8. Batch 6: qa19 #44 (a pillar in the flooded pool) and #43 (a cap on her head in "Under")
+
+Dev v40.98 merged in first; the film is now 146 s and the times below are this build's scene times.
+
+- **#44, the pillar.** Not steam (the steam was already off after T_BLACK). It was the pool's glint from batch 2: in "Later: the
+  chamber, flooded" the lens sits low over the acid, and the back light's path on the swells drew as a blurred column standing in the
+  pool. With the toggle off it is not there. Fix (12d2): a gain `uBSw20` on the pool's two glint terms, 0 from the cut to the
+  epilogue (T_EPI), 1 before it.
+- **#43, the cap.** The scum collar (where she breaks the surface) sat on her hair as the surface passed her head, and read as a tan
+  cap from under the acid. Fix (11d): the collar is no longer drawn on her hair, and its gain (`uW20P.z`) goes to 0 over
+  T_SUB - 1.0 .. T_SUB - 0.2. The large domes above the surface in "Under" are the pool's bubbles; they are there with the toggle
+  off and are not changed here.
+- **Steam ends with the flood.** The zone wisps fade out over T_FLOOD + 0.5 .. T_SUB - 0.3 and the steam mesh is off from T_SUB (it
+  was T_BLACK).
+
+Evidence: `img/r20/wear/b6_pillar_collar_before_after.png` (detailed; left before, right after; top 132.8 s, bottom 126.6 s).
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev v40.98, 14 times 20-132.8 s: 0.000% on both models; shader
+probe (default, detailed, wear20=off, quality=low; 9 times 66-132.8 s) 0 failing. No clip this batch (stills only). Hooks outside
+my files: none.

@@ -1,7 +1,7 @@
 /* ---------- sky modes ----------
    dusk (default): a purple-pink sky dome with streaky lit clouds and a low sun behind the pyramid, warm key, violet fill,
    hazy layered hills. moon / overcast / storm / ash: the old night looks (no dome; the vista sinks into the fog). */
-const STRIKES = [1.6, 5.9, 9.02, 12.32, 15.62, 17.52, 18.78];
+const STRIKES = [1.6, T_SEE + 0.1, T_BURST + 0.02, T_SLASH + 0.02, T_POP + 0.02, T_BITEHIT + 0.02, T_SNAP + 0.03];   // (open20: were literal seconds 5.9, 9.02, 12.32, 15.62, 17.52, 18.78: they stayed behind when a beat was inserted)
 let lastStrike = -1;
 function lightning(t, real) {
   let f = 0;
