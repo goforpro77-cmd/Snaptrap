@@ -9433,6 +9433,14 @@ function stoAlive(P, t) {
   const kb = w * 0.28 * shift;                                                                          // (the bearing leg bends; the other eases)
   P.lKnee += kb - w * 0.35 * rise; P.rKnee -= kb + w * 0.35 * rise; P.lHip += w * (0.16 * rise - 0.1 * shift); P.rHip += w * (0.16 * rise + 0.1 * shift);
   P.mouth = Math.max(P.mouth || 0, w * 0.5 * haul); P.squint = Math.max(P.squint || 0, w * 0.4 * haul);
+  /* cam19: "Die, just die (her face)" and "Bones (her face)" saw only the back of her head (she faces the wall from 0.5 m, and the lens is
+     clamped in behind her). She looks back over her shoulder into the room in each: her shoulders come round, then her head */
+  const l1 = sst(sm(tsto(T_STAB, 0.25), tsto(T_STAB, 0.6), t)) * (1 - sst(sm(tsto(T_STAB, 1.15), tsto(T_STAB, 1.45), t))), l2 = sst(sm(tsto(T_STAB, 1.55), tsto(T_STAB, 2.0), t)) * (1 - sst(sm(tsto(T_STAB, 3.3), tsto(T_STAB, 3.8), t)));
+  const lb = Math.max(l1, l2) * w;
+  if (lb > 0) { const L = _alF.copy(STO).addScaledVector(away, l1 >= l2 ? -1.14 : -0.7).addScaledVector(side, l1 >= l2 ? -0.42 : -0.9); L.y = P.hip.y + 0.7;   // (toward each shot's lens (14: stoCam), over her shoulder)
+    const head = tnBodyPt(P, 0, 0.7, 0, _alR), q = bodyQ(P, _tfq).multiply(_tnq2.setFromAxisAngle(_Y, P.twist || 0)).invert(), l = L.sub(head).applyQuaternion(q);
+    const sg = Math.sign(Math.atan2(l.x, l.z) || 1), sY = lerp(P.spineY || 0, 0.7 * sg, lb);   // (round toward that side: shoulders, then her head over her shoulder)
+    P.spineY = sY; P.headY = lerp(P.headY, 1.15 * sg, lb); P.yaw += 0.55 * sg * l2 * w;   /* (in "Bones" the lens is further round behind her: her hips come round too) */ P.headX = lerp(P.headX, 0.05, 0.5 * lb); P.fear = Math.max(P.fear || 0, lb); P.mouth = Math.max(P.mouth || 0, 0.6 * lb); }
 }
 const _alF = new V(), _alR = new V();
 function stomachFight(P, t, trunkOnly = false) {
