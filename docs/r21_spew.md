@@ -68,3 +68,19 @@ flattened to 0.16 of their height, up to 20 cm across). Behind the toggle they a
 Off | on at 126 s and 127 s: `img/r21/spew/b4_plates_off_on.jpg`.
 
 Gates: seek_test OK on both; still_ab toggle off against dev v41.02 (off), 7 times 113 .. 128 s, 0.000% on both models.
+
+## Batch 5: mist, runnels, phones
+
+- Mist: up to 7 large faint soft quads (shaded, normal blending, at most 14% opacity, faded near the lens) rise and spread off where the deluge
+  lands, 2 small ones off A's hit.
+- A's runnels along her upper arm are wider and sit prouder, so one or two read from the front lens.
+- Under PHONE.on the splash ropes and streaks are halved again.
+
+Gates: seek_test OK on both; still_ab toggle off against dev v41.02 (off), 6 times 112.6 .. 118 s, 0.000% on both; phone mode renders with no
+page errors. Cost (headless): detailed 0.6 .. 1.0 ms (the deluge is the 1.0), PS1 0.3 .. 0.5 ms.
+
+Clip: `img/r21/spew/b5_spews_detailed.mp4`; close crops `img/r21/spew/b5_close_detailed.jpg`.
+
+Still wrong: the mist is very faint in stills (not yet judged in motion on PS1); the deluge is at the 1 ms budget on the detailed model;
+the deluge column still crosses behind her head from the lens (it lands on her upper back by the wall); A's head is in the dim corner of the
+frame while it fires (cam19).
