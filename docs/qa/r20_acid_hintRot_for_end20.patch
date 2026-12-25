@@ -1,0 +1,27 @@
+diff --git a/src/10b_stomach_pose.js b/src/10b_stomach_pose.js
+index 99c6094..25288df 100644
+--- a/src/10b_stomach_pose.js
++++ b/src/10b_stomach_pose.js
+@@ -589,10 +589,22 @@ function herPinned(P, t, pin) {
+     const hn = new V(0, -0.9, 0).addScaledVector(n, -0.4);
+     if (lowH > 0) { const d = tg.clone().sub(sh).normalize(), hh = d.cross(_pnA.set(0, -1, 0).addScaledVector(out, 0.35)); if (hh.lengthSq() > 1e-6) hn.normalize().lerp(hh.normalize(), lowH); }   // (elbows down and in at her sides)
+     if (hit > 0) { const d = tg.clone().sub(sh).normalize(), el = n.clone().multiplyScalar(0.75).add(_pnA.set(0, -0.6, 0)).addScaledVector(out, 0.25), hh = d.cross(el);   // (armIK's hint is the elbow's hinge: elbow along hint x reach. Under the spray: elbows forward and down, in front of her)
++<<<<<<< HEAD
++      if (pin.hintRot) {   // (round 20, acid18, opt-in: lerping the two hinges, near-opposite, went through ~0 as her guard came up and her elbow flipped half a turn in a frame
++        // (shoulders 1.5-2.5 rad a step). Here the elbows' ways (hinge x reach) are blended instead, from the rest hinge's to the shield's (down her body and out by her side,
++        // a little forward: curled, her face is forward and down of her shoulder, along the forward-down elbow above), bowed down her body half-way so the blend never passes
++        // through nothing, and turned back into a hinge. At hit 0 it is the rest hinge)
++        const dB = tnBodyPt(P, 0, -1, 0, new V()).sub(P.hip), eS = dB.clone().multiplyScalar(0.7).addScaledVector(out, 0.7).addScaledVector(n, 0.15);
++        const hk = hit * Math.min(1, d.clone().cross(eS).length() / 0.35), e2 = hn.clone().normalize().cross(d).lerp(eS.normalize(), hk).addScaledVector(dB, 0.9 * Math.sin(Math.PI * hk));
++        const h2 = d.clone().cross(e2); if (h2.lengthSq() > 1e-4) hn.copy(h2.normalize()); }
++      else if (hh.lengthSq() > 1e-6) hn.normalize().lerp(hh.normalize(), hit); }   // (as it was, hit > 0 only, without hintRot)
++    P[key] = { p: op.clone().lerp(tg, w), w: lerp(ow, 1, w), hint: hn }; }
++=======
+       if (hh.lengthSq() > 1e-6) hn.normalize().lerp(hh.normalize(), hit); }
+     const wa = lerp(w, Math.min(1, 8 * sst(Math.min(1, 1.5 * w))), lowH);   // (hands down before the pin is fully in: the pose's raised arm was what read as severed)
+     if (END20 && old && old.hint && ow > 0 && w < 1) { const h0 = _pnA.copy(old.hint).normalize(), h1 = hn.clone().normalize(), ang = h0.angleTo(h1), ax = new V().crossVectors(h0, h1); if (ax.lengthSq() < 1e-6) ax.copy(n).addScaledVector(h0, -n.dot(h0)); if (ax.lengthSq() > 1e-8) hn.copy(h0.applyAxisAngle(ax.normalize(), ang * lerp(sst(w / 0.35), 1, 1 - ow))); }   // (turned from one to the other, not mixed: two opposed hinges mixed pass through nothing and flip)   // (end20: the elbow's hinge switched to the pin's at once as the pin came in or went out (w just over 0): her arms flipped 100 degrees in a frame at 100.79, and at both ends of each beat. It blends as the hand's target does)
+     P[key] = { p: op.clone().lerp(tg, wa), w: lerp(ow, 1, wa), hint: hn }; }
++>>>>>>> df304b4ad599b72806946de836ffe43195ed8f94
+   // ---- her legs: shuffling back; braced and kicking at the wall; folding as she slides down it
+   for (const f of ["ikFootL", "ikFootR"]) if (P[f]) P[f] = Object.assign({}, P[f], { w: P[f].w * (1 - w) });   // (her feet her own: no foot IK under her)
+   const kL = (0.5 + 0.5 * N(1.3, 8)) * (1 - 0.7 * sl), kR = (0.5 + 0.5 * N(1.3, 9)) * (1 - 0.7 * sl), stL = stepE * Math.max(0, Math.sin(Math.PI * stepU)), stR = stepE * Math.max(0, -Math.sin(Math.PI * stepU));
