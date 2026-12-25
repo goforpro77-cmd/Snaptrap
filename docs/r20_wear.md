@@ -326,3 +326,20 @@ frame here is mid-batch, bones already stained, the boot not yet), 134 s "Later"
 Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev v41.02, 10 times 20-134 s: 0.000% on both models; shader
 probe (default, detailed, wear20=off, quality=low; 9 times) 0 failing. Stills only. Outside my first files: one line in 12a (the
 flotsam's height).
+
+## 14. Batch 12: the drench up close; qa19 #49 is not the pool
+
+- **qa19 #49, comb lines at the waterline in "Under (section)", 129.3-129.8 s.** Not the pool, the surface or a ripple. It is the
+  VHS look's scripted tape tear: `V80_TEARS` in 16b_vhs80.js has `[T_STILL, 0.55, 0.45]` ("going under"), and T_STILL is 129.35 s
+  on v41.02, so the tear runs 129.35-129.80. With the colour style the same frames are clean on both models. Not my file; not
+  changed. If it should go, drop or soften that one row.
+- **Drenched, for the close-up after the deluge (11d, behind the toggle).** Wet cloth now darkens as much as wet fur and more after
+  the lighting (her shirt's back was a bright halo in the rim light from behind; it is a dark amber now with a thin rim). Close to
+  the lens, small bright beads run down her along the runs (they fade out beyond about 2 m, where they would be noise). After the
+  deluge the steam holds at a third of its strength for 7 s and is gone by 14 s, so a close-up in that time has steam off her.
+
+Evidence: `img/r20/wear/b12_drench_closeup_before_after.png` (detailed; left batch 11, right batch 12; top a close-up at 126 s,
+bottom from behind at 121 s). face20's new shot is not in dev yet, so I checked on the nearest existing close-up.
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev v41.02, 10 times 20-134 s: 0.000% on both models; shader
+probe (default, detailed, wear20=off, quality=low; 8 times) 0 failing. Stills only. No hooks outside my files.

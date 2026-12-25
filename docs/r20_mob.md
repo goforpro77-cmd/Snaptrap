@@ -297,3 +297,48 @@ collar cull off; after = batch 7; runs differ by 10-15%):
 | whole film | 21.9 | 25.1 | 16.4 | 18.3 |
 
 Not at the target (25 fps mean, no second under 20) in the gut on either model; 117-122 s is the worst stretch by far.
+
+## Batch 9: 117-122 s (phone mode's lighter gut)
+
+What the profile of 117-122 s showed (low-poly set, 4x): costs that are fixed per second of FILM, so a slow frame carries more of
+them and gets slower still: the tentacles' steps at 120 Hz with 64 length sweeps each (58 ms of a 235 ms profiled frame), her body
+track for the ropes (a whole pose 20 times a film second: 23.5 ms), and the stomach's "heavy trunk" filter, memoised on a 1/60 s grid
+where each grid point convolved 18 trunk poses of its own (1080 poses a film second: 15-19 ms).
+
+In phone mode's lighter gut:
+- the tentacles step at 60 Hz (damping restated for the longer step), 32 length sweeps;
+- her body track for the ropes at 10 Hz;
+- the heavy trunk filter on the filter's own 1/30 s grid, each trunk pose made once and shared by its 18 neighbours: 30 poses a film
+  second instead of 1080.
+
+Profile, same stretch and conditions, before -> after (ms a profiled frame): whole frame 235 -> 169 (-28%); tentacles 58 -> 33; ropes
+30 -> 13 (body track 23.5 -> 8.5); the pose under the sprayers 27.9 -> 11.6; gut pass in all 63 -> 41. What is left there is spread:
+render 26, sprayers and spew heads 22, stomach wall pass 16, tentacles 33, her pose and its layers about 22, the shot list 8.6.
+
+clip_check, phone mode: detailed 62-131 s: 0 bad steps (walls); one tentacle step 1.6 mm into her proxy at 124.6 s (inside the 5 mm
+rule for phone mode). Low-poly 46-131 s: gullet 0, tentacles 0 / 0, stomach only the known false alarm at 60.45-60.7 s (foot in the
+cardia neck). seek_test OK with phone forced on (both models). still_ab phone=off against merged dev 0.000% (detailed, 46-130 s).
+Stills of 108-127 s before and after: the same.
+
+Note: the machine these runs are on changed after the pause (load time 46 s for 34 s): absolute fps here are not comparable with
+batch 8's table; before/after pairs within a batch are.
+
+## Batch 10: a slow phone is remembered and given the low-poly models
+
+- When the detailed models hold under 16 fps in the gut (after 22 s) in phone mode, once: `snaptrap-phone-fast` = ps1 is stored and a
+  line appears for 12 s: "RUNNING SLOW · TAP FOR THE FASTER PS1 MODELS NOW (RELOADS) · NEXT TIME THEY LOAD BY THEMSELVES". Nothing is
+  switched under the viewer (the models are built at load: a switch is a reload, 10-40 s on such a phone, and the film would need a
+  new tap to start its sound); the film plays on. The next load uses the low-poly models and their style.
+- The viewer's own choice always wins: Run setup / the Models button write `snaptrap-models`, and then nothing is stored or switched
+  (the line still offers the reload). `snaptrap-phone-automodels` = off (a row in Run setup) turns the remembering off.
+- Tested end to end (phone profile, 6x throttle): first load detailed, line shown, stored; second load ps1 models and style.
+- Not built: dynamic resolution. The picture is already drawn at pixel ratio 1 into a 320-550 px wide target and scaled up; the
+  frame's cost on a slow phone is the simulation on the CPU, which a smaller picture does not touch.
+
+Gates: seek_test OK both models; still_ab phone=off against merged dev 0.000% with no models stored (the default path) and on ps1.
+
+## Batch 11: the landscape end card on a short screen
+
+Two columns in phone landscape: the title, the countdown and the buttons on the left, the run report whole beside them on the right
+(it was under them and ran off the bottom); the billing and the rating under both, reached by scrolling the card. Checked at 844x390
+and 667x375: the report's box is wholly on screen (y 75-263 and 111-299). CSS only, body.phone.
