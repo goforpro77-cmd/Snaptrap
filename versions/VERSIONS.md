@@ -145,3 +145,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.91 | No white drops near her face at 44-46; machete blade stays inside the wall with a puckered wound; everter drawn whole in "Her face, under it" (cam19 #25) |
 | v40.92 | Waist coil closes back onto her (tenthoop); pool creature look fixes (amber glints, pored hide, wound closes when the blade is pulled) |
 | v40.93 | Acid marks where spews land on her (bleach, pits, froth, steam; wear20); steadier face shots in both new beats and her head in frame in "It rears over her" (cam19) |
+| v40.94 | Everter heads no longer jump in the clench (rate-limited stalks, head axis, roll-out); the direct hit: A's spew lands on her left arm and shoulder, sleeve pits and smokes; feet held under the gullet leg hold (gul-legs, still off) |
