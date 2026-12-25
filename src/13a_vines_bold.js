@@ -47,7 +47,8 @@ if (VINES_BOLD) {
 }
 const _vb = { a: new V(), b: new V(), c: new V(), d: new V(), e: new V(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), m: new THREE.Matrix4() };
 const vbSt = (x) => sst(x);
-const vbT0 = (v) => v.cfg && v.cfg.lead ? Math.min(v.t0, v.t1 - v.cfg.lead) : v.t0;   // (the short feelers rise out of the pit earlier than v39.3's t0: not a T_ anchor)
+/* (open20, the taunt: the wrist and waist feelers rise out of the pit as the beat starts, on camera, and are held off her until their strikes) */
+const vbT0 = (v) => OPEN_X > 0 && v.i === 2 ? T_TAUNT + 0.1 : OPEN_X > 0 && v.i === 3 ? T_TAUNT + 0.55 : v.cfg && v.cfg.lead ? Math.min(v.t0, v.t1 - v.cfg.lead) : v.t0;   // (the short feelers rise out of the pit earlier than v39.3's t0: not a T_ anchor)
 /* the hole a feeler comes out of, and the burrow behind it (out into the earth and down) */
 function vbHole(v) { if (!v.hole) { const d = v.root.clone().sub(PIT).setY(0).normalize(); v.hole = v.root.clone(); v.bdir = d.clone().multiplyScalar(0.75).add(new V(0, -0.66, 0)).normalize(); } return v.hole; }
 /* the limb's own frame: origin at the grip, axis up the limb, e1 / e2 from the bone's own axes (so the coil turns with her limb) */
@@ -185,6 +186,7 @@ function vbDrive(v, t, T) {
           if (d < a) P.lerp(lp, d / Math.max(1e-4, a)); else P.copy(lp).lerp(Ps, (d - a) / Math.max(1e-4, b)); }
         else P.lerp(Ps, seekW); }
       outRef = lerp(vbPath(v, P, _vbPath) * 1.16 + 0.05, t < tC ? vbPath(v, Ps, _vbPath) * 1.22 : cockRef, seekW);
+      if (OPEN_X > 0 && (v.i === 2 || v.i === 3)) { const tw = sm(t0 + 0.5, t0 + 1.15, t) * (1 - sm(tC - 0.55, tC - 0.05, t)); if (tw > 0) { P.lerp(vbTauntPt(v, t, A, dir, lat), tw); D.taunt = tw; } }
       const g = vbSt((t - tC) / (tS - tC)); if (g > 0) P.lerp(Pc, g);
       tip = P;
     }
@@ -218,7 +220,7 @@ function vbDrive(v, t, T) {
   // the landing: for a moment after the grab the links behind the tip are dragged (they carry the strike's speed into a tight turn)
   const land = D.attached && relT === null ? 1 - sm(v.t1, v.t1 + 0.25, t) : 0; R3.dK = land > 0 ? NF - 6 : 1e9; R3.dD = lerp(R3.damp, 0.9, land);
   const tipK = n - 1;
-  if (!D.attached) { const gy = vbFloor(tip.x, tip.z, true) + R3.rr[tipK] + 0.03; if (tip.y < gy) tip.y = gy; R3.pin[tipK] = lerp(0.3, 1, sm(tS - 0.05, tS + 0.5 * Ts, t)); setV(R3.tg, tipK, tip); D.tip = tip; }   // (soft while it hunts: the tip trails its line, the body follows through)
+  if (!D.attached) { const gy = vbFloor(tip.x, tip.z, true) + R3.rr[tipK] + 0.03; if (tip.y < gy) tip.y = gy; R3.pin[tipK] = lerp(0.3, 1, sm(tS - 0.05, tS + 0.5 * Ts, t)); if (D.taunt) R3.pin[tipK] = Math.max(R3.pin[tipK], 0.62 * D.taunt); setV(R3.tg, tipK, tip); D.tip = tip; }   // (soft while it hunts: the tip trails its line, the body follows through)
   else {
     for (let k = NF; k < n; k++) { const sig = sigTip - (R3.L - R3.s[k]); if (sig < 0) continue;
       // (round 17 b: on the landing 2.5 coil steps (was 0.6): a turn takes hold as its free neighbours arrive, not at once 0.3 m ahead of them;
@@ -248,6 +250,24 @@ function vbDrive(v, t, T) {
   // the parted coil falls off her: (after its hold) its nodes are free; the analytic shape drops them to the ground
   if (relT !== null && t >= relT + 0.22) for (let k = NF; k < n; k++) { const p = shape[k]; p.y = Math.max(groundH(p.x, p.z) + R3.rr[k], p.y - 0.5 * Math.min(1, t - relT)); }
   return D;
+}
+/* open20, the taunt (T_TAUNT .. T_TAUNT1): where a feeler holds its tip while it stands over her. Pure in t.
+   the wrist feeler (2) is the one that comes for her: it rears, creeps in on her face in a slow weave, draws back a hand's width, darts to within
+   reach of her nose and stops, and sways back out of the machete's arc. The waist feeler (3) stands taller behind it and weaves, closing slowly.
+   Slow sines only (0.3-0.4 Hz): a weave, never a tremble */
+function vbTauntPt(v, t, A, dir, lat) {
+  const w = t - T_TAUNT, hd = wp(R.head), fw = t - TAUNT_FEINT, p = new V();
+  if (v.i === 2) {
+    const creep = sm(0.7, 2.0, w), ant = sm(-0.32, -0.06, fw) * (1 - sm(-0.04, 0.05, fw)), dart = sm(-0.03, 0.1, fw) * (1 - sm(0.3, 0.62, fw)), away2 = sm(0.3, 0.8, fw);
+    const gap = lerp(1.25, 0.5, creep) + 0.16 * ant - 0.3 * dart + 0.34 * away2, calm = 1 - Math.max(dart, ant);
+    p.copy(hd).addScaledVector(dir, -gap).addScaledVector(lat, (0.2 * Math.sin(w * 2.1 + 0.6) + 0.12 * away2) * calm);
+    p.y = hd.y + lerp(0.7, 0.34, creep) + 0.1 * ant - 0.2 * dart + 0.22 * away2 + 0.05 * Math.sin(w * 2.6) * calm;
+  } else {
+    const close = sm(0.9, OPEN_X, w);
+    p.copy(A).addScaledVector(dir, -lerp(1.5, 0.95, close)).addScaledVector(lat, -0.4 + 0.36 * Math.sin(w * 1.7 + 2.4));
+    p.y = groundH(p.x, p.z) + 1.05 + 0.1 * Math.sin(w * 2.3 + 1);
+  }
+  return p;
 }
 /* the whip that misses: it rears out of its hole behind the log, lashes over her head onto the log and reels back in (fixed length) */
 function vbWhipDrive(t) {
