@@ -125,12 +125,42 @@ Repeat runs on this container disagree by ±10%. The 80 s row changed no code th
   - the jungle at 5–18 s differs by 0.002–2.0%. The harness gives the same between two copies of the dev build (ps1 at 12 s: 1.33%, a line of the VHS overlay at the frame's top and bottom). These changes don't run there.
 - **seek_test:** OK on ps1 and detailed.
 
+## Batch 2 (pushed)
+
+4. **11b `bodySD`, the most-called function in the film:** inside each body group, a capsule is skipped when its bounding sphere (BP.m) can't come nearer than the best so far.
+   - BP.m is float32, so the test keeps 0.1 mm to spare.
+   - `Math.min` with a larger value returns the same number, and NaN inputs are never skipped.
+   - Equivalence: 18.6 M calls over 2–92 s, both models, 0 differences.
+5. **07d `psHull`, the rim's sort comparator:** it returns -1/0/1 instead of `p[0] - q[0] || p[1] - q[1]`.
+   - Sort reads only the sign, and ties and NaN fall through to the same case, so the order is the same.
+   - It no longer returns a boxed double per comparison. That was about 77k comparisons a frame at the cardia (1.5 MB).
+   - Equivalence: 66 M comparisons over 18–32 and 46–62 s, both models, with the same sign every time.
+6. **11b `lobesAvoid`:** writes its lobe-frame points into two scratch arrays instead of two new arrays per capsule per test. The arithmetic is unchanged.
+
+Allocation per frame (detailed): 34 s 19.6 → 9.4 MB; 55 s 15.8 → 9.3 MB; 76 s 7.6 → 7.2 MB.
+
+### Before / after, batches 1 + 2 (A = dev v40.74, B = this branch)
+
+| t (s) | where | detailed A | detailed B | Δ | ps1 A | ps1 B | Δ |
+|-|-|-|-|-|-|-|-|
+| 21 | throat | 29.94 | 27.84 | -7% | 16.41 | 14.69 | -10% |
+| 26 | gullet | 32.55 | 27.4 | -16% | 18.41 | 16.29 | -12% |
+| 34 | gullet | 33.8 | 29.01 | -14% | 17.99 | 15.78 | -12% |
+| 45 | gullet (wrack) | 36.35 | 30.19 | -17% | 17.05 | 15.31 | -10% |
+| 55 | cardia | 37.91 | 32.9 | -13% | 18.93 | 17.31 | -9% |
+| 58 | drop / stomach | 36.81 | 33.69 | -8% | 18.15 | 16.61 | -8% |
+| 72 | stomach, clench | 18.87 | 18.44 | -2% | 10.93 | 10.23 | -6% |
+| 80 | stomach, flooded | 36.68 | 36.37 | -1% | 18.05 | 17.41 | -4% |
+
+### Gates (head of batch 2)
+
+- **still_ab**, dev v40.74 against this branch, on ps1 and detailed: 0.000% at all 19 times (20, 22, 24, 27, 30, 35, 41, 46, 50, 52, 55, 57, 60, 65, 72, 76, 80, 86 and 90 s).
+- **seek_test:** OK on ps1 and detailed.
+
 ## Next
 
 - **More allocation:**
   - 12b `strandCollide`: 1.2–1.5 MB a frame, from `Math.hypot` in the gullet's wall test;
-  - 07d's rim closures (1.5 MB at 55 s);
-  - 11b `worst` / `seg` (1.1 MB at 55 s);
   - 12dy `finish`, 12dz `spwGushH`, 12a `poolPass` and 12c `tnStep` (0.5–0.6 MB each at 76 s).
 - **The 07d rim (`psUpdate` / `psHull` / `colRm`)** at the throat and cardia.
 - **Tentacles (12c `tnLen`)** at 80–85 s: only exact rewrites (same operation order), and coordinated with sph18.
