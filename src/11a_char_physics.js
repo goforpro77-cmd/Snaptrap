@@ -128,6 +128,23 @@ const TC2 = { S: null, t: null };
 /* end20: in the stomach too (from T_FALL + 0.5, the stomach's tau and cap). Backed against the wall (the pool creature beat, the everter
    sequence) herContain's swing of the tail is two-valued, under her or up the wall behind her, and it flipped between them in one frame:
    its tip 0.6-0.9 m a frame at 85.6-85.9, 89.75, 107.45, 109.25, 109.4. Eased, a flip is a 0.3 s sweep */
+/* end20 (round 21): her arms never whip. Through the stomach (T_FALL + 0.5 .. T_BLACK) each shoulder and elbow turns at most AC_RATE a second
+   (11.5 degrees a frame at 60 fps): the pose blends there (the pin coming in and out, the hits, the catches) each had moments where an IK
+   target passed her shoulder or an elbow hinge reversed, and the arm went 50 .. 140 degrees in one frame; every merge moved them. A turn
+   faster than that is held to the rate and catches up over the next frames; anything slower passes untouched. Not across a cut (END20_SI, the
+   shot's index, set by 17_game with the pose: a new shot starts from its own pose), a seek or a pause. Called last in herContain */
+const AC = { S: null, t: null, si: -1 }, AC_RATE = 12, AC_RATE_W = 18; let END20_SI = -1;
+function armCalm(tt, wide) {   // (wide: 17_game's call for the rest of the film, the parent's ruling: the same net at a looser AC_RATE_W, so the hack and the slash keep their speed)
+  const inW = tt > T_FALL + 0.5 && tt < T_BLACK; if (!END20) return; if (!!wide === inW) return;
+  if (escapeAt !== null || !char.visible) { AC.t = null; return; }
+  const bs = [R.armL.sh, R.armL.el, R.armR.sh, R.armR.el];
+  if (!AC.S || AC.t === null || AC.si !== END20_SI) { AC.S = bs.map((b) => b.quaternion.clone()); AC.t = tt; AC.si = END20_SI; return; }
+  const dt = tt - AC.t; if (dt === 0) { bs.forEach((b, i) => b.quaternion.copy(AC.S[i])); R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); return; }
+  if (!(dt > 0 && dt <= 0.25)) { bs.forEach((b, i) => AC.S[i].copy(b.quaternion)); AC.t = tt; return; }
+  AC.t = tt; const cap = (inW ? AC_RATE : AC_RATE_W) * dt; let ch = false;
+  bs.forEach((b, i) => { const S = AC.S[i], a = S.angleTo(b.quaternion); if (a > cap) { S.slerp(b.quaternion, cap / a); b.quaternion.copy(S); ch = true; } else S.copy(b.quaternion); });
+  if (ch) { R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); }
+}
 function tailCalm2Keep() { if (TC2.S && TC2.t !== null) TAIL_C.bones.forEach((b, i) => TC2.S[i].copy(b.quaternion)); }
 function tailCalm2(tt) { const sto = END20 && !SECG.on && SECG.soak > 0 && tt > T_FALL + 0.5;
   TC2.sto = false; if (!LAB19 || !(SECG.on || sto) || !TAIL_C || !TAIL_C.ok) { TC2.t = null; return; } TC2.sto = sto;

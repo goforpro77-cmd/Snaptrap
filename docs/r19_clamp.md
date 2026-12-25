@@ -157,3 +157,40 @@ Clips (docs/img/r19/clamp/):
   −51 mm and 18.65, both models) are in v40.99 too.
 - "off": still_ab 0.000% vs v40.99 (17.5, 17.9, 18.0, 18.2, 18.6, 20, 30). seek_test ps1 and detailed: OK. Pop scan 17.7–18.4: the same as v40.99.
 - Clips: b10_rim_17.7-18.4_v4099_top_now_bottom.mp4, b10_rim_18.0_v4099_spheredent_now.png (v40.99 | bigger spheres | now).
+
+## Batch 11: wrack_check follows the anchors; the wall's sawtooth as a ring closes (snaptrap-gul-steady "steady" by default)
+
+- tools/wrack_check.js:
+  - `--anchor T_NAME` makes --t0 / --t1 offsets from that anchor (window.__st.dbg.T), so the window follows the inserts.
+  - `--bysec 0.5` prints wall jitter within shots, by time bin.
+  - `--ls key=value,...` sets localStorage.
+  - A lens jump over 0.3 m in one frame now counts as a cut. "The side chamber (her face)" cuts inside itself at 43.35, which gave a
+    112 mm/frame spike.
+- Two sources found and eased (12a_gut_anim):
+  - The row-to-row slope limit on the wall's radius was a hard min. A closing wave ring's steep front handed rows over to it one after
+    another, so the ring closed in a sawtooth: steps of −19 −28 −22 −23 −25 −17 −23 −15 mm at 44.0, 1.2 m behind her, where the flesh lag
+    is not shown. The limit now eases in over 4 cm. It is C1 and never passes the hard limit. Now −22 −24 −22 −22 −23 −20 −20 −15.
+  - The clamp's span along her (her head to her feet's tips) followed lab18's surging feet in jumps, so the wall's hold on her jumped
+    30–40 mm a frame where her feet lead. Its two ends now ease over 0.08 s (reset on a seek).
+- wrack_check, anchored on T_SQUEEZE, dev v41.02 vs now (wall near her, p95 / p99 mm/frame; within shots in brackets):
+  - +6.05..+14.05 (36.3–44.3): 1.82 / 7.42 (6.06) → 1.64 / 7.07 (5.71).
+  - −1..+6.05 (29.25–36.3): 1.36 / 7.55 (6.20) → 1.29 / 7.55 (6.10).
+  - Spine unchanged (2.99, 2.76).
+  - Still over 5.2. Of the vertices over 5.2 within shots: free wall 43%, by the lens 11%, the rest on her (ears and feet most).
+- Camp insert on vs off at the same anchored window: 7.10 vs 6.00. herM carries a raw-time tremble (10_pose herMBase0,
+  0.008 sin 9t + 0.005 sin 23t). It is too slow to make jitter itself, but it reshuffles which frames are worst. Not changed.
+- "classic": still_ab 0.000% vs v41.02 (7/7). seek_test ps1 and detailed: OK. clip_check 29–60: the same as v41.02 (0 bad steps).
+- Batch 11b, the main lever: batch 6's radius filter on her held legs' rows now steadies every clamped row, opening over 0.1 s and
+  closing onto her over 35 ms (her legs' rows both ways over 0.1 s, as before). The clamp's wrap had copied her outline's jumps (a
+  spoke's exit flicking off a limb) onto the wall.
+  - A filter both ways on every row reached 5.02, but the hug under a ring's peak fell from 85% to 56%: the wall lagged off her.
+    Rejected.
+  - Opening only: 5.49, the hug kept.
+  - Now, at T_SQUEEZE +6.05..+14.05 (36.3–44.3): wall p99 7.42 → 6.44, within shots 6.06 → **5.08** (under 5.2). Spine 2.99. Contact
+    93% (unchanged). Hug median 85% → 75%, p90 100%.
+  - At −1..+6.05 (29.25–36.3): within shots 6.20 → about 5.87, still over. Its p99 sits at the squeeze's start (29.5–30.5), mostly
+    on her. Next.
+  - At +14.05..+22 (44.3–52.25): 2.96 within shots, hug 83%.
+- Gates: "classic" still_ab 0.000% vs v41.02 (7/7). seek_test ps1 and detailed OK. clip_check 22–60: 0 bad steps (gullet worst 2.5 mm
+  clear). Pop scan 39.4–41.4: none, the same as v41.02.
+- Clip: b11_steady_39.4-41.4_v4102_top_now_bottom.mp4.

@@ -19,7 +19,7 @@
    much a ring holds it (12a stoFlesh then takes that much of it exactly, not through the flesh's spring). */
 const STO_RG_LAM = 0.95 * STO_KH, STO_RG_V = STO_RG_LAM / STO_CP, STO_RG_U0 = -0.5, STO_RG_W0 = 0.07, STO_RG_W1 = 0.3, STO_RG_D = 0.18;
 const STO_RG_DU = 0.035, STO_RG_UMIN = -1.5 * STO_KH, STO_RG_NS = Math.ceil(3.0 * STO_KH / STO_RG_DU) + 1, STO_RG_NA = 72, STO_RG_SLAB = 0.045, STO_RG_SLOPE = 1.1;
-const STO_RG_PAD = MAW_LO ? 0.008 : 0.004, STO_RG_GT = MAW_LO ? 0.02 : 0.015, STO_RG_GH = MAW_LO ? 0.01 : 0.005, STO_RG_GMIN = MAW_LO ? 0.006 : 0.003;
+const STO_RG_PAD = STO_LO ? 0.008 : 0.004, STO_RG_GT = STO_LO ? 0.02 : 0.015, STO_RG_GH = STO_LO ? 0.01 : 0.005, STO_RG_GMIN = STO_LO ? 0.006 : 0.003;
 const STO_RG_TOP = [0.5, 0.68];   // (the rings fade out over the dome: the webs hang from it, 12b)
 const STO_RG_HULL = 0.3, STO_RG_FALL = 0.05, STO_RG_LENS = 0.34, STO_RG_LENSU = 0.55, STO_RG_EYE = 0.11, STO_RG_POOL = [-0.02, 0.2], STO_RG_POOLF = [0.14, 0.45];
 const STO_RG_THOLD = STO_C0 + 0.125 + STO_BUILD + STO_HOLD / 2 - STO_BUILD;   // the middle of a hold (stoPulse at lat 0.5)
