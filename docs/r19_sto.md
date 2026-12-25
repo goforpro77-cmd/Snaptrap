@@ -202,3 +202,34 @@ Gates (v41.02):
 - seek_test ps1 and detailed: OK (v40.99).
 
 Not yet the target (50% and 0 clip steps on both models). It needs sph18's lanes off her flanks (in progress), using stoClenchSq.
+
+## Batch 9 (r20, WIP, opt-in): qa's outline measure, and the ray press (`snaptrap-sto19-clench=on`, `snaptrap-sto19-ray`)
+
+qa could not tell the clench on from off on the film lens. Measured with qa's metric: share of her outline whose neighbouring wall is within 3 cm (tools/sto_sil_probe.js, run with tools/sto_pe_render.js; lens side and acid/tentacles excluded).
+- **On dev head:** 0% with the clench off and 0% with it on (batch 8).
+- **Gap from her outline to the wall behind it:**
+  - median 48 cm (off) and 48 cm (on) in the squeezes;
+  - p10 19 cm.
+- **Why:** batch 8 pressed her flanks and back in 3D, but the lens sits 0.4–0.9 m off her and sees the wall 20–50 cm behind her outline.
+
+**The ray press** (12a4 stwRayShow; 12a calls it between the display despike and sbShow):
+- **What moves:** each squeeze brings wall points forward along their own ray from the lens:
+  - points just outside her silhouette (her proxy's 35 capsules in camera space) come up to her rim's depth;
+  - points behind her come up to just behind her back.
+- **Why it can't cover her:** a point moved along its ray keeps its place on screen, so it can never come over her. This holds by construction (the clip confirms she stays in view).
+- **Why on the display side:** done in the cage, the despike read the moved points as spikes and pulled their neighbours sideways over her.
+- **Motion:** slow, heavy ease (0.22 s in, 0.4 s out), snapped at cuts.
+- **Margins:** keeps 1.4 cm off her proxy and off the tentacle rings.
+
+Results (clip `docs/img/r19/sto19_b9_film_122.4-125.6_raypress.mp4`: b8 | tuned | full strength):
+
+| | gap median | gap p10 | within 3 cm |
+|---|---|---|---|
+| tuned | 28 cm | 14 cm | 0% |
+| full strength | 27 cm | 13 cm | 1–8% |
+
+At full strength the lit wall visibly comes up round her; the tuned version is subtle.
+
+**The limit:** the drawn stomach mesh's edges near her are 5–17 cm (median 10 cm). A triangle bridging her rim and the wall behind her can't come within 3 cm of her outline. 60% within 3 cm needs a finer wall there: a local contact skirt or more rows round her. That is a structural decision, put to the parent.
+
+Gates: the default (clench off) is pixel-identical to dev head. seek_test ps1 and detailed: OK. clip_check of the ray press: not yet run.

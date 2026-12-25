@@ -437,3 +437,53 @@ Gates:
 - sto19 + this, clench on: clip_check 110–130 on ps1 and detailed: body 0 steps (worst 0.9 mm), wall 0 steps.
 
 Clip: r18_tentstage/r20e_film_121.5_125.5.mp4 (clench on: tentclay off | on, film lens, continuous). No second angle yet: the cross-section camera is too far out at this time.
+
+## Round 20, batch f: the helix moved to her hips (under `snaptrap-tentbind`, still default OFF); Run setup rows
+
+v41.03 review (qa19): the band sat above her navel; the spine bone starts at her navel.
+
+Measured every frame, the band never held, for three reasons:
+1. tnSlide slid the whole coil up to 14 cm up her body.
+2. The waist limb's 0.2 m reach cap put points inside her balled-up knees, and the guards threw those rings up to 38 cm up her back (1.07 of the spine bone at 122.96).
+3. The band was measured up the spine bone.
+
+Now, under tentbind:
+- An axis from 4 cm below the pelvis bone; the band in metres up it, centres 2 cm below to 7 cm above the pelvis.
+- 2 turns, each tilted ±2.2 cm round her, so it crosses her diagonally.
+- The coil only slides down.
+- The reach is 0.42 m, so it goes round her bundle.
+- tnBindKeep: a wound ring the guards move over 6 cm keeps its own height (straight out of her from the axis) or is drawn onto its neighbour.
+- The bind closes to 1.2 cm.
+
+Per-frame assertion, 119–137 (W wound from 123.35 on this dev). Top edge vs her navel − 2 cm, with the navel at 0.02 of the spine bone:
+- ps1: 28 frames over, worst +20 cm at 124.05.
+- detailed: 107 over, worst +4 cm at 126.08.
+- 123.0–124.0 is clean (4–7 cm under, gap ~1.5 cm).
+- Median gap to her 4–5 cm: at thigh level the turns' rays run through the gap between her legs.
+
+It does not pass, so the default stays OFF. Next: lay the hips coil on her pelvis and thigh capsules' own surface instead of on rays from an axis.
+
+Run setup rows added in 17z_setup (Stomach group): tentstage, tentev, tentease, tentlay, tenthoop, tentclay, tentbind (Off first), and lab18's tentcalm.
+
+Gates (dev f194529 + this, defaults):
+- still_ab ps1 0.000% (58.5 / 123.8 / 126.2).
+- seek_test OK on ps1 and detailed.
+- clip_check 46–137 ps1: body 0 steps, wall 0 steps.
+
+## Round 20, batch g: L1's wall step, #14, the pith cap
+
+L1's wall step (125.1 on dev df304b4): it does not reproduce on dev f194529. clip_check 110–137 detailed: wall 0 steps, worst +3.0 mm; 46–137 ps1: 0 steps. No change made.
+
+#14 (`snaptrap-tentsurf`, default on): "At the surface (her face)" runs 127.74–128.65 on this dev. Its lens is low and close, looking up at her face, and the coil round her waist lay across the bottom of the frame as a slab 36–41 cm off the lens. That coil is on her, so it can't be routed off her. Instead, its wound rings that are in view and within 0.7 m of the lens are drawn thinner (to 0.45 at 0.3 m). The thinning starts on the cut, so it is unseen, and eases back over 0.3 s after the shot. The band reads about half as thick.
+
+The pith cap (`snaptrap-tentpith`, default on): the severed tentacle's cut faces were placed on the rope's own points while the tube is drawn through the guarded rings, so the cap could sit apart from the stump. They were also pale khaki: 12d2_bold_sto recoloured them to 0xb8a874, and that line is now guarded by the toggle. Now each cap sits on its drawn tube's last ring (1 mm off, at the drawn radius, along the last segment) and is dark wet flesh (Phong, 0x5a1a1c). The disc seen apart from the stump just after the cut is the cap on the severed piece as it falls; it stays on that piece's end.
+
+Run setup rows added for both toggles.
+
+Gates (dev f194529 + this):
+- still_ab ps1 with tentsurf=off and tentpith=off: 0.000% (58.5 / 72.7 / 127.8).
+- seek_test OK on ps1 and detailed.
+- clip_check 46–137 ps1: body 0 steps, wall 0 steps.
+- clip_check 120–137 detailed (tentsurf build): 0 / 0.
+
+Clips: r18_tentstage/r20g_surf_127.7_128.7.mp4 and r20g_pith_72.2_73.6.mp4 (dev | this, film lens, continuous).

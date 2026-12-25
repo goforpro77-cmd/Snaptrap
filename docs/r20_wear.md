@@ -364,3 +364,112 @@ Evidence: `img/r20/wear/b13_burn_closeup_before_after.png` (detailed, on the scr
 Gates: seek_test OK on ps1 and detailed, and on the scratch merge (detailed); still_ab toggle off against dev v41.02, 10 times
 20-134 s: 0.000% on both models; shader probe 4 variants 0 failing. No hooks outside my files.
 Not used yet: acid18's `spwLandings` (claude/r18-acid @ 545e396); that branch conflicts with r20-face in 12dz_sprayers.js.
+
+## 16. Batch 14: the burn close-up, more (on dev head with end20's pose)
+
+All in 11d, behind the toggle, no new draw call:
+
+- **Her arms go on being eaten after the deluge** (`uW20X`: 0.3 at once, to 1 across the close-up's 1.4 s; without that shot, over
+  3 s). On cloth and on her gloves' leather: more pitting, and holes that widen, each through to dark matted fur, with a thin pale
+  ragged rim that fizzes slowly (on the surface: a mix, not a glow). On her arms' fur: dark matted patches that spread.
+- **Steam in sheets.** Three of the wisps become soft wide sheets off her shoulder and forearms for 14 s after the deluge, thinned to
+  0.3 where they would cross her head on screen.
+- **Chin drops** half again as big, twice as slow, falling slowly.
+
+A correction: she has short sleeves. There is no sleeve on her forearm: it is fur down to the glove's cuff. So "the sleeve at the
+forearm" is done as the glove cuff (leather, allowed) and the fur above it.
+
+My blunt read of the clips (`img/r20/wear/b14_burn_detailed.mp4`, `b14_burn_ps1.mp4`, sheets beside them; the film's look, 640x360):
+- The steam reads now, clearly, as a pale sheet rising behind her shoulder; it stays off her face.
+- The eaten cuff and the holes do NOT read in this shot. With end20's pose her arms are down: the frame holds her face, chest and
+  one upper arm; her forearm and glove are at or below the frame's edge. On the earlier pose (arm raised,
+  `b14_cuff_holes_old_pose.png`, top left the start, bottom left the end) the cuff visibly worsens over the shot.
+- The chin drops are a few pixels at this size and under the VHS look: barely there.
+- So the shot shows a wet, steaming, frightened face. It does not yet show cloth being eaten. To get that, the lens or the pose has
+  to bring a forearm or the pitted shoulder sleeve into frame (face20 / end20), or the marks must go where the frame is, and that
+  is her chest, which is off limits.
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev head (v41.04 build), 9 times 20-136 s: 0.000% on both
+models; shader probe 4 variants 0 failing. No hooks outside my files.
+
+## 17. Batch 15: worse by the shot, and the drops
+
+All in 11d, behind the toggle, no new draw call (the steam mesh has one more quad, 20 in all):
+
+- **Her gear goes on being eaten to the flood** (`uW20Y`: from 2.5 s after the deluge to 15 s after it, so about 119 s to 131 s).
+  Every marked zone pits further. Leather (gloves, boots' tops, pack and straps) gets the widening holes with pale ragged rims;
+  through a boot or the pack a hole is dark, through a glove it is her matted fur. Her shirt's back and shoulders only pit more:
+  no holes through cloth on her torso. Nothing on chest, hips or groin, as before (the same mask).
+- **Chin drops** twice as big again, and **one long string** every 2.8 s: it stretches 12 cm from her chin, thins in its middle,
+  snaps, and its bead falls and fades.
+
+Read of the evidence: in the 960x540 clip (`img/r20/wear/b15_burn_detailed_960.mp4`, frames in `b15_chin_drops_string.png`) the
+drops and the string read under her chin. In `b15_progress_119_to_130_detailed.png` / `_ps1.png` (119, 121.5, 124, 126, 128,
+130 s) her arms and gloves are plainly worse at 128-130 s than at 119 s: dark matted patches on her arms, holed glove cuffs.
+Her back, boots and pack are not on screen in most of those shots, so their progress is built but mostly unseen there.
+Risk I see: the dark patches on her arms' fur are large at 130 s; they are meant as matted fur, and if they read as wounds they
+should be cut back (one number).
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev head, 10 times 20-136 s: 0.000% on both models; shader
+probe 4 variants 0 failing. No hooks outside my files.
+
+## 18. Batch 16: not charred, not amber glass
+
+The parent's two rulings on batch 15's six frames.
+
+**1. The black mottling read as charred flesh.** By variants (each term switched off in turn) it was not her forearms' fur: it was
+the pitting on her short sleeves, near black after the light. Now: cloth pits are mid-brown with soft edges and half as dark after
+the light; the late progression barely widens them on cloth (it stays strong on leather). Her arms' fur mats mid-brown in soft
+patches, about 40% of the old cover, and no longer darkens after the light. Holes are on leather only (gloves, boots, pack, straps).
+
+**2. The amber glass figure.** Two layers, found by switching each off (`img/r20/wear/b16_glass_layers_bold_vs_classic.png`:
+columns bold + wear off, classic + wear off, bold + wear on (new), classic + wear on; rows 128 s, 126 s):
+- **The amber was mine**: batch 10-12's drench multiplied all of her by an amber cast twice (before and after the light). Now wet
+  is a near-neutral darkening of her own colours, and the amber is only in the runs (30% tint there).
+- **The pale glassy film is not mine**: it is there with wear20 off. It is `16d_bold_her.js` ("Her: bold", round 16): `uHerWet`
+  at full strength from the splash on with a pale film colour (HB.wet 0xffdcd2) and gain 1.4 on the detailed model, plus its
+  rim light. With `snaptrap-bold-her=classic` her fur, spots and top keep their colours. I have not changed 16d: not my file.
+  A fix there would be to cut the film's gain in the stomach to a third or so, or to tint it less white.
+
+Evidence: `b16_six_frames_before_after_detailed.png`, `_ps1.png` (top six batch 15, bottom six batch 16; 119, 121.5, 124, 126,
+128, 130 s). My read: the sleeves now look like stained, pitted cloth; she is paler and less orange, her bandana and spots show
+again; but she is still a pale translucent figure in the bold look, for the reason above.
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev head, 10 times 20-136 s: 0.000% on both models; shader
+probe 4 variants 0 failing. No hooks outside my files.
+
+## 19. Batch 17: her face kept clear; 16d's film cut in the stomach (new toggle `snaptrap-film20`)
+
+- **Face rule (11d, behind wear20).** A mask in bind space over the front of her face (`w20Face`: eyes, brows, nose, mouth and the
+  cheeks between; checked painted on both models, `img/r20/wear/b17_face_mask_debug.png`). Inside it: no marks, no fresh-hit
+  wash, no drench darkening or tint, no beads. Outside it (temples, jaw, hair) as before; the chin drops stay. Runs down her
+  cheeks are NOT drawn yet: the mask takes the cheeks too.
+- **`snaptrap-film20`** (default on; a row in the setup, Stomach; off = the film as it was). 16d's wet film under "Her: bold" from
+  the fall on: its highlight, sheet and glints at a third, tinted by the surface it lies on (85%), its rim at half, none of it
+  inside the face mask. Before the fall nothing changes.
+  Hooks outside my files: 16d one line (`if (FILM20) film20Frame(t)` at the end of herBoldFrame); 08 one condition and the
+  cache key (`WEAR20 || FILM20`); 17z one row.
+
+Evidence: `b17_film_old_vs_new_detailed.png`, `_ps1.png` (top six film20 off, bottom six on; 119.6, 121.5, 124, 126, 128, 130 s);
+`b17_face_wear_off_vs_on_detailed.png`, `_ps1.png` (top wear20 off, bottom on; the burn shot 119.6, 126, 128 s).
+My read: her face is clearer and its features show with the wear on, on both models; the white film is thinner and her bandana
+and fur colours hold better. She is still not an opaque, plainly-coloured figure: her torso still reads glassy in the detailed
+model. A third of the film was not enough, or another term (the fill light, or the stomach's own lights on her material) is also
+washing her. I have not found that term yet.
+
+Gates: seek_test OK on ps1 and detailed; still_ab with wear20 and film20 both off against dev head, 10 times 20-136 s: 0.000% on
+both models; shader probe 4 variants 0 failing.
+
+## 20. Batch 18: the rim washed her as much as the film
+
+Variants at 128 s, detailed (`img/r20/wear/b18_film_rim_fill_variants_128.png`: batch 17; no film; no film, no rim; no film, no
+rim, no fill; the last with wear20 off): taking the film away changes little, taking 16d's cold rim away gives her colours back;
+the fill light is not it. So under `snaptrap-film20` the film is now a fifth and the rim a quarter from the fall on.
+`b17_film_old_vs_new_*.png` are reshot with these numbers (top six film20 off, bottom six on).
+
+My read: her fur is its own yellow-tan again, her bandana red, her face plain. She still has a glossy, lit-from-inside look on her
+torso in the detailed model at 126-128 s; what is left of that is in her base material under the stomach's lamps (it is there
+with the film, rim and fill all off and wear20 off), which is not a layer of mine or of 16d.
+
+Gates: seek_test OK on ps1 and detailed after this change. The toggle-off compare (0.000%, batch 17) was run before this change;
+this change is two numbers inside film20Frame, which does not run with the toggle off.

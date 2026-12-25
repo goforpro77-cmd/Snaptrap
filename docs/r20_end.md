@@ -301,3 +301,40 @@ Clip: `docs/img/r20/end/b15_it-burns_117.3-119.7_ps1_before-after.mp4`.
 Gates: seek_test OK on both; still_ab toggle off vs dev 0.000% at 30, 58.5, 60.5, 62.5, 66, 119.9; bone_turn ps1 116 .. 123: 0;
 clip_check 25 .. 70 ps1: funnel f2 -11.2 mm 1 step and stomach foot -368 mm 4 steps at 60.6: both the same on dev without this batch
 (-11.2, 1; -356, 5): not the tail. Clip: `docs/img/r20/end/b16_tail-gullet_60-63_ps1_before-after.mp4`.
+
+## Batch 17 (on dev with b10 .. b16): she cowers when "It spews by her" opens; the gut's light holds through the "Later" dip; arm net on applyPose
+
+Clock: T_EVS0 98.88 (aSpew 113.88, deluge 116.28), T_CLENCH 121.05.
+1. **qa19 40, "It spews by her"**: at herPinned's hit of 0.62 she knelt upright, elbows out, hands at her chest: it read as hands on her
+   hips until A fired. 12dz `evsImpact`: over the 0.35 s before the shot's cut (the close-up before it keeps her face) and on to the
+   roof's glance she is curled, head down, sunk 4 cm, both forearms up in front of her face, elbows in and down.
+2. **qa19 53, the jungle's light in the stomach at the end of "Later"**: the gut's own lights went out over the last 0.5 s of the shot
+   (12a), which the old black hid; with the dim dip they hold to the cut and only the exposure dips.
+3. **Arm net**: the whole-film call now rides on applyPose (17_game), since her pose is applied again later in the frame and undid a cap
+   put on after pitAnim; 12 rad/s from T_EDGE to T_SNAP, 18 elsewhere outside the stomach. ps1 1 .. 25: 21.05 (67 degrees) gone.
+   NOT gone: 19.34 (right arm 61), 19.40 .. 19.72 (34 .. 39), 20.56 (39), 22.65 / 22.67 (33 .. 42): something else sets her arms
+   after applyPose there; not found yet.
+Gates: seek_test OK on both; still_ab toggle off vs dev 0.000% at 20.5, 22, 113.5, 114.5, 137.0, 137.6, 138.2 (the first time sampled
+differs on dev against itself too: 8.7% at 20.5); bone_turn ps1 108 .. 124: 0; clip_check 110 .. 122: detailed 0 bad steps; ps1 her braid
+-26.5 mm, 2 steps at 118.3 (dev without this batch: -66.7 mm, 8 steps: face20's braid in "Her face: it burns").
+Clip: `docs/img/r20/end/b17_spews-by-her_112.2-114.4_ps1_before-after.mp4`.
+
+## Batch 18: the arm net holds at both points in the frame (lip fight); final pass 60 s -> end
+
+1. **Arm net, lip fight (19 .. 23 s)**: batch 17's frames that stayed (19.34: 61 degrees, 19.40 .. 19.72, 20.56, 22.65) were pitAnim's
+   containment solving her arms again after applyPose (11b handReachIn). The whole-film net is now called at both points (applyPose and
+   after pitAnim) and a second call in a frame is held to the same cap from last frame's final arms (`AC.P`), instead of putting the first
+   call's arms back. ps1 1 .. 25: mid-shot arm frames 12 -> 3, all 25.4 .. 25.7 degrees (1.28, 2.58, 13.79: the walk and the trip, at the
+   18 rad/s cap); 19 .. 23 s: 0.
+   Gates: seek_test OK both; still_ab toggle off vs dev 0.000% at 14.3, 19.4, 20.5, 22.7, 113.5 (30 sampled first); clip_check 12 .. 24:
+   ps1 funnel hand -44.2 mm, 6 steps at 22.5, identical on dev; detailed f1 -32.0 mm, 5 steps at 22.55 (not from this net: dev's ps1
+   figure is the same with the net absent). Clip: `docs/img/r20/end/b18_lip-fight_19.2-21.3_ps1_before-after.mp4`.
+2. **Final pass, 60 s -> end, both models** (contact sheets at 4 fps, 60 fps brightness at the two dark samples, bone_turn, clip_check):
+   - 100 .. 134 s: 0 frames over 25 degrees or 8 cm on ps1 and on detailed; tentacles through her or the wall: 0 steps on both.
+   - STILL WRONG, worst first, none in end20's files:
+     a. her head ticks 27 .. 30 degrees in one frame every 0.5 s from 60.14 to 64.39 (9 frames, both models): "The folds: deeper",
+        "It lets up (her face)", "The slam (behind her)". Lab18's head code; on her face in close-up it shows.
+     b. her braid through the gullet wall 60 .. 67.6 (ps1 -89 mm, 67 steps; detailed -107 mm, 77 steps) and through the stomach wall
+        at 64.4 on detailed (-396 mm, 5 steps); ps1 braid -26.5 mm at 118.3. Identical on dev: the braid follower.
+     c. the cut into "Pounding (her face)" 72.23 and the cut at 98.88 are true cuts (pose changes on the cut frame): fine.
+   - A black frame seen at 122.0 on the 4 fps sheet is the sheet's coarse step: at 60 fps brightness is level (34.4 -> 38.5 across the cut).

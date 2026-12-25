@@ -135,3 +135,64 @@ After merging dev (which adds "Her face: it burns", 1.4 s after the deluge, and 
 (`T_EVS1 - BURN_X`), so the added face shot carries none of it. Gates re-run on the merged build: seek_test OK on both; still_ab toggle off
 against the new dev (off), 7 times 113.3 .. 119.4, 0.000% on both; clip_check 95 .. 125 on both, 0 bad steps; cost detailed 0.5 .. 0.9 ms.
 The clips and frame sheets above are from the merged build; `b7_before.jpg` / `b7_after.jpg` are from before the merge (same lens both sides).
+
+## Batch 8: streams that neck and break, thrown sheets, the wet look, teardrop drops
+
+- Streams and the deluge neck in flight: a wave carried with the fluid grows with distance from the mouth until it pinches the rope into
+  separate rounded lobes with air between them before the hit (A/B about 4 lobes in flight, the deluge 2 .. 3). The deluge is thinner
+  (radius 0.105, was 0.135) and no longer a held column.
+- Each hit throws a sheet: with every pulse a crown opens to full width (A 0.105, B 0.085, deluge 0.2 leaning away behind her) in 0.12 s,
+  thins, its lip tears into lobes as it sags, gone in 0.34 s. Two in the air at most.
+- Material: opaque-ish body with a soft outermost fade, a bright thin rim, a narrow highlight streak that moves with the flow, darker core.
+  PS1: two-tone (amber body, pale edge band), no highlight.
+- Drops: under half as many, about 1.7 x the size, teardrop geometry (round head leading, tapered tail).
+- After-slugs moved earlier (deluge flow + 0.1 and + 0.23); the pool landing list ends with the second one. Nothing falls after the
+  sequence's own end.
+
+Gates (before merging dev head): seek_test OK on both; still_ab toggle off vs dev c0477d2 (off), 7 times, 0.000% on both; clip_check
+95 .. 125 on both, 0 bad steps; cost detailed 0.4 .. 1.0 ms, ps1 0.3 .. 0.5.
+
+Still wrong: the lobes of A's stream are large and egg-like in close crops (they read as a string of beads more than a torn stream);
+the deluge's first slug leaves the mouth with a blunt flat top; the thrown sheets are short-lived and small on screen at the film's lens
+and I cannot say they read as a sheet at real speed; the highlight streak is faint; in "The roof lets go" she ducks to the frame's bottom
+edge so most of the deluge's landing is out of picture (cam19 is reframing).
+
+Clips (112.2 .. 119.4): `img/r21/spew/b8_spews_detailed.mp4`, `b8_spews_ps1.mp4`; frames `b8_frames_detailed.jpg`, `b8_frames_ps1.jpg`;
+close crops `b8_close_detailed.jpg`.
+
+## Batch 9: a torn stream, bigger sheets, rounded slug heads, cost
+
+- The necking is uneven: the wave's phase and the pinch threshold are both warped by slow noise, so lobes come in different lengths (long
+  ropes, short gaps) and a ragged thin thread still joins some of them.
+- Thrown sheets about double the width (A 0.2, B 0.16, deluge 0.3), 0.5 s each, leaning 0.7 the way the stream was going (the deluge's
+  away behind her head).
+- Every lobe starts and ends with a rounded cap (two extra rings), and its leading end is drawn out.
+- Highlight streak broader and about 1.8 x stronger.
+- Cost: the old probe sampled fixed seconds and missed the peaks; a sweep every 0.4 s from A's first fluid showed batch 8 peaking at 1.6 ms
+  on detailed. Trimmed rings, runnel points and counts: now 0.1 .. 0.9 ms on detailed, 0.1 .. 0.6 on ps1 (min of 14 samples, software GL).
+
+Gates on the merged build (dev head): seek_test OK on both; still_ab toggle off vs dev head (off), 7 times across the sequence, 0.000% on
+both; clip_check 95 .. 125 on both, 0 steps through her or the wall.
+
+Still wrong: A's sheet is thrown again with every pulse, so over the 1.3 s of flow it reads as one standing gold fan off her shoulder,
+close to a cloak; it should be one big burst then smaller ones. The deluge still starts as a thick blob close under the mouth (the fall
+is only about 0.4 m). On PS1 the sheets are flat yellow shapes. Most of the deluge's landing is at the frame's bottom edge.
+
+Clips (merged build, from 113.4): `img/r21/spew/b9_spews_detailed.mp4`, `b9_spews_ps1.mp4`; frames `b9_frames_*.jpg`; stills
+`b9_stills_detailed.jpg`.
+
+## Batch 10: bursts not a fan, the deluge's neck, torn sheets, PS1 tones
+
+- Sheets are thrown on a schedule per hit: one big burst at first contact, then two to five smaller uneven ones (A at +0.34, +0.61, +1.02 s;
+  the deluge's follow its surges). Each lives 0.4 .. 0.57 s. No standing fan.
+- Sheets tear: holes open toward the lip (a discard pattern in the fragment shader, both models).
+- The deluge leaves the mouth as a neck (0.42 of its width) and widens as it falls; necking into lobes starts later in the fall.
+- PS1: three tones (dark core, amber body, pale edge band) and a broken edge; no flat yellow block.
+
+Gates on the merged build (dev head, v41.04): seek_test OK on both; still_ab toggle off vs dev head (off), 7 times, 0.000% on both;
+clip_check 95 .. 125 on both, 0 bad steps; cost detailed 0.0 .. 1.0 ms (one sample at 1.0), ps1 0.1 .. 0.6.
+
+Still wrong: at the film's lens the smaller bursts are hard to tell from the gobbets; the deluge's landing is still mostly at the frame's
+bottom edge (lens); the hole pattern is regular if you look at one sheet in a still.
+
+Clips (merged build, from 113.6): `img/r21/spew/b10_spews_detailed.mp4`, `b10_spews_ps1.mp4`; frames `b10_frames_*.jpg`.
