@@ -66,7 +66,8 @@ function shotList(t, P) {
     ["Wrist vine", T_WRIST - 0.05, () => [her.clone().addScaledVector(side, -0.9).addScaledVector(away, 1.25).setY(0.25 + 0.3 * sm(T_WRIST + 0.15, T_WAIST + 0.15, t)), face(0.6, 0.15)], 0],   // (round 12: it rises as she is dragged past the log; at 0.25 the log came up over two thirds of the frame, 13.2)
     // (open20: side-on to the drag, 2.3 m off her line, easing in with her toward the petals. It stood on her line: she was dragged across the lens,
     //  her pack and a feeler filling the frame, 13.3-13.45)
-    OPEN20 ? ["Wide: toward the lip", T_WAIST + 0.2, () => { const g = sm(T_WAIST + 0.2, T_EDGE + 0.46, t); return [pitPt(4.3 - 0.4 * g, -2.4, 0.62), her.clone().add(up(0.25))]; }, 0] :
+    OPEN20 ? ["Wide: toward the lip", T_WAIST + 0.2, () => { const g = sm(T_WAIST + 0.2, T_EDGE + 0.46, t); if (EASE21) return [pitPt(WIDE_LIP[0] - 0.3 * g, WIDE_LIP[1], WIDE_LIP[2]), her.clone().add(up(0.25)).lerp(PIT.clone().setY(0.3), 0.1)];   // (open21: from 3.6 m she was a sixth of the frame's width, half of it bare ground, and she went behind a tooth as she reached the lip: nearer and lower, the maw she is going to kept in the frame beyond her)
+      return [pitPt(4.3 - 0.4 * g, -2.4, 0.62), her.clone().add(up(0.25))]; }, 0] :
     ["Wide: toward the lip", T_WAIST + 0.2, () => [pitPt(4.9, -0.6, 0.55), her.clone().add(up(0.25))], 0],
     ["Hanging on (her face)", T_EDGE + 0.46, () => { const h = headW(); return [pitPt(Math.max(2.3, h.clone().sub(PIT).dot(away) + 0.8), 0, 0.2), h]; }, 0],   // on the ground outside, through the gap she was dragged in by
     ["The anchor (close)", T_ANCHOR + 0.1, () => [ANCHOR.clone().addScaledVector(away, 0.6).addScaledVector(side, -0.55).add(up(0.45)), ANCHOR.clone().add(up(0.05)).lerp(her.clone().add(up(0.5)), 0.4)], 0],
@@ -76,7 +77,11 @@ function shotList(t, P) {
     ["Under the lip (her face)", T_YANK + 0.08, () => { const h = headW(), p = h.clone().addScaledVector(side, 0.72).addScaledVector(away, -0.12).add(up(0.12)), dx = p.x - PIT.x, dz = p.z - PIT.z, r = Math.hypot(dx, dz), rm = funnelR(clamp(p.y, -3.6, 0)) - 0.24;
       if (r > rm) { p.x = PIT.x + dx * rm / r; p.z = PIT.z + dz * rm / r; } return [p, h]; }, 0],   // beside her in the throat, against the wall she is clinging to
     ["The fang (close profile)", T_YANK + 0.25, () => [PIT.clone().addScaledVector(away, 0.5).addScaledVector(side, 0.6).add(up(-0.12)), hd().clone().add(up(0.5))], 0],
-    ["The bite", T_BITE + 0.05, () => [PIT.clone().addScaledVector(away, 0.35).addScaledVector(side, -0.7).add(up(-0.55)), her.clone().add(up(0.55))], 0],
+    ["The bite", T_BITE + 0.05, () => { if (!EASE21) return [PIT.clone().addScaledVector(away, 0.35).addScaledVector(side, -0.7).add(up(-0.55)), her.clone().add(up(0.55))];
+      // (open21: SHE bites the feeler on her wrist here (jaws wide, head down on it, shaking it like prey) and the lens was above and behind her: the back of her hat for 0.44 s.
+      //  It is beside her now, on the side her wrist comes up, a little below her face, against the wall like "Under the lip": her jaws and the feeler in profile.)
+      const h = headW(), wr = wp(R.armL.hand), p = h.clone().addScaledVector(side, BITE_CAM[0]).addScaledVector(away, BITE_CAM[1]).add(up(BITE_CAM[2])), dx = p.x - PIT.x, dz = p.z - PIT.z, r = Math.hypot(dx, dz), rm = funnelR(clamp(p.y, -3.6, 0)) - 0.24;
+      if (r > rm) { p.x = PIT.x + dx * rm / r; p.z = PIT.z + dz * rm / r; } return [p, h.clone().lerp(wr, 0.35)]; }, 0],
     ["The lunge (over the lip)", T_LUNGE - 0.02, () => [PIT.clone().addScaledVector(away, 0.7).addScaledVector(side, 0.95).add(up(1.25)), GRIP_R.clone().lerp(her.clone().add(up(0.5)), 0.45)], 0],
     ["Please (over the lip)", T_LUNGE - 0.01, () => { const h = headW(); return [pitPt(1.85, 0.25, 0.62).lerp(h, 0.18 * sm(T_LUNGE + 0.02, T_LUNGE + 0.24, t)), h]; }, 0],   // her hand out at us through the gap, then in a little (it came in half the way, down to the lip's edge: the lip and her face swapped frame to frame as she was yanked), so her face is not lost behind the arm   // her hand out at us through the gap
     ["Her eyes: the sky closes", T_POV - 0.25, () => [PIT.clone().addScaledVector(away, 0.95).addScaledVector(side, -0.1).add(up(-0.35)), her.clone().add(up(0.62))], 0],
@@ -278,7 +283,14 @@ function c19Spew(list) { let on = false; try { on = SPEW21 && EVS_ON; } catch (e
     _fsF.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)); _fsF.y = 0; if (_fsF.lengthSq() < 1e-4) _fsF.copy(away); _fsF.normalize(); spwVEase("c19eatF", _fsF, t, 0.5);
     const dir = lf.clone().multiplyScalar(0.8).addScaledVector(_fsF, -0.6).setY(0).normalize(), L = sh.clone().addScaledVector(dir, 0.55).add(up(-0.06)), T = sh.clone().lerp(hd, 0.42).add(up(0.02));
     bodyPushOut(L, 0.3); gutSafe(L, t); spwVEase("c19eatL", L, t, 0.3); spwVEase("c19eatT", T, t, 0.3); return [L, T]; };
-  return [...list.slice(0, i), [s[0], s[1], fire, s[3]], [C19_SPEW_CLOSE, tc0, close, 0], [s[0], tc1, s[2], 0], ...list.slice(i + 1)]; }
+  const out = [...list.slice(0, i), [s[0], s[1], fire, s[3]], [C19_SPEW_CLOSE, tc0, close, 0], [s[0], tc1, s[2], 0], ...list.slice(i + 1)];
+  // qa19 #52 "The roof lets go": she ducks to the frame's bottom edge (end20's duck and press) and the deluge lands out of picture: aimed
+  // between S4's mouth and her head (3:2 toward her, 0.12 m low), pulled back 0.3 m and dropped 0.08 m, so the bulb's mouth, the falling mass
+  // and her under her crossed forearms are all in frame for the whole flow
+  const j = out.findIndex((q) => q[0] === "The roof lets go"); if (j >= 0) { const d = out[j];
+    out[j] = [d[0], d[1], () => { const r = d[2](), m = spwMouth(3, t), hd = headW(); if (!m || !r[0]) return r; const M = m.p.clone().lerp(hd, 0.6).add(up(-0.12)), L = r[0].clone();
+      L.addScaledVector(L.clone().sub(M).setY(0).normalize(), 0.3).add(up(-0.08)); gutSafe(L, t); spwVEase("c19roofL", L, t, 0.3); spwVEase("c19roofT", M, t, 0.3); return [L, M]; }, d[3], ...d.slice(4)]; }
+  return out; }
 function c19FaceSects(list) { if (CAM19) list = c19Spew(list); let xr = false; try { xr = XRAY_ON; } catch (e) {} if (!CAM19 || !xr) return list; return list.map((s) => (s[4] ? s : CAM19_FSECT[s[0]] ? c19FaceSect(s) : CAM19_FXR.has(s[0]) ? [s[0], s[1], () => sprFaceXr(t), s[3], () => c19FaceXrCut(t)] : s)); }
 // ("Her face: it is choosing": she faces the near wall, so every face lens was clamped round behind her (her hand and the machete's handle over
 // her face): the X-ray face lens of "Her face, under it" (c19FaceXr, beyond the wall, three-quarter on her face, through a plane cut of it)
@@ -314,7 +326,7 @@ const CAM19_FTAU = { "Her face: it is in here with her": 1.1, "Her face: it unro
 let _c19Key = null; const _c19W = {};
 // qa19 #8: "(her face)" shots that showed the back or top of her head: a three-quarter front on her face (sprFaceLens: yaw deg off her face's
 // line, dist m, lift m; the side kept for the shot). The drawn wall gives way round the lens (12a), so it can stand between her and the wall
-const CAM19_FACE = { "Pounding (her face)": [40, 0.8, 0.04], "At the surface (her face)": [0, 0.7, 0.35, 0.5] };   // ("Die, just die" and "Bones": she faces the wall ~0.5 m off; every lens tried (18-80 deg, 0.6-1.05 m) is clamped round behind her head: left as they were, for lab18's head turn)
+const CAM19_FACE = { "Pounding (her face)": [40, 0.8, 0.04], "At the surface (her face)": [0, 0.7, 0.35, 0.22] };   // ("Die, just die" and "Bones": she faces the wall ~0.5 m off; every lens tried (18-80 deg, 0.6-1.05 m) is clamped round behind her head: left as they were, for lab18's head turn)
 // qa19 #25: the everters' flesh takes the X-ray cut (12dz xrHooks SPHD.MATS): in "Her face, under it" S1's head on the lens side of the section
 // was cut to a hollow pink cup. Their materials are drawn whole through the cut in that shot (15b's per-material uXOff, as bulbMat's "whole")
 const C19_SPW_WHOLE = { value: 0 }, C19_WHOLE_SHOTS = new Set(["Her face, under it"]);
@@ -340,6 +352,8 @@ function roomySide(m, reach = 1.6) {
   _sideCache.set(key, best); return best.clone();
 }
 const CAMP_SKQ = 0.16;
+const WIDE_LIP = [3.5, -1.5, 0.38];
+const BITE_CAM = [0.78, 0.0, -0.3];
 const STORY_LOCKED = new Set(["Dragged down (one take)", "The collar (section)", "From below: her legs kick", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);   // locked-off: no handheld drift (16c)
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
 const STORY_NEW = new Set(["Under (section)", "The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);

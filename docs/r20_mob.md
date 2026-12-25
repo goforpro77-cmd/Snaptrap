@@ -396,3 +396,16 @@ one the earlier tables were made on (those are not comparable). fps, and seconds
 
 The target (low-poly 25 mean, no second under 20) is not met anywhere in the gut on this machine. Single runs vary by 10-15%: the
 117-122 and flood rows are inside that.
+
+## Batch 15: profile of the gut, and a coarser gullet wall for the low-poly models (`snaptrap-phone-lod`)
+
+Profile, low-poly, phone mode, 4x, self ms per frame (frame's script about 84 ms): 26-44 s: gsqFineSD 4.6, gulPass 4.4,
+updateMatrixWorld 4.3, bodySD 2.3, psUpdate 2.3, gsqRing 1.5, gulwFold 1.5, sbAdvance 1.4, gulLobeAt 1.3, frameBody 1.2, gsqFitBuild
+1.2, multiplyMatrices 1.1, fleshStep 1.0, gulFleshSmooth 1.0, three It 0.9. 44-62 s: gulPass 5.4, gsqFineSD 5.4, updateMatrixWorld
+4.0, bodySD 2.7, psUpdate 2.5, bodyPushOut 1.8, sbAdvance 1.6, gulwFold 1.5, gulLobeAt 1.5, gsqRing 1.4, toArray 1.3, sbDespikeGrid
+1.2, multiplyMatrices 1.2, fleshStep 1.2, frameBody 1.1. The profile is flat: the wall pass inclusive is 21 of 84 ms, render 17.
+
+The gullet wall 48 x 24 (for 56 x 32) on the low-poly models in phone mode's lighter gut: the fine pass, her clamp and the despike
+run on it in the same frame. clip_check 24-70 s against the build before: the same steps (the cardia-neck false alarm and dev's braid
+probe; no new ones). Stills at 28-58 s: the wall reads round, the same shapes. The detailed models keep 56 x 32: at 48 x 24 her feet
+went up to 22 mm through at 29.9-30.2 s. seek_test OK; phone off against dev 0.000%; detailed phone mode identical to before.

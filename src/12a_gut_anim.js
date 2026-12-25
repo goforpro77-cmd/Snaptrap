@@ -1082,7 +1082,8 @@ function stoPass(t, write) { STO_NK.t = t;
         const bx = base[o], by = base[o + 1], bz = base[o + 2], sp = 1.6 * by + 1.1 * bx - 0.9 * bz;   // (a broad phase drift across the wall: a shudder through the muscle, not a rigid pulse)
         const q = 0.5 - 0.5 * (0.72 * Math.cos(tph + sp) + 0.28 * Math.cos(1.37 * tph + 1.7 * sp + 0.6)), d = tA * hw * (0.4 + 0.6 * sm(0.02, 0.14, -OFa[vi])) * q / r;
         WS[o] += x * d; WS[o + 1] += y * d; WS[o + 2] += z * d; } } }
-  sbShow(W, sX, sY, sZ, sc.x, sc.y, sc.z);
+  if (STO19 && STW.ry > 0 && STW.her) { sbDespike(W); stwRayShow(t); const D = W.despike; W.despike = null; sbShow(W, sX, sY, sZ, sc.x, sc.y, sc.z); W.despike = D; }   // (sto19: the clench's ray press, after the despike: 12a4)
+  else sbShow(W, sX, sY, sZ, sc.x, sc.y, sc.z);
   const ca = stomach.geometry.attributes.color.array, sub = W.sub, cl = gutS.clench, c0 = 0.3 + 0.06 * cl, c1 = 0.95 + 0.25 * cl;   // crests of the rugae light, the creases dark; where the wall is squeezed in, it flushes
   // (round 7, slam, while she is in the cardia: the neck's rows are laid by stoNeckCurve / stoNeckWrap, not stretched by her, so their
   //  stretch does not darken them, and they are lit as their pleats: dark all over they read from below as a black ragged mass round the ring, 49.8-50.6)
