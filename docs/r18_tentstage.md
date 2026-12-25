@@ -266,3 +266,32 @@ Still wrong:
 - Limb-driven jumps (82.6, 84.3) remain.
 
 Clips (left dev, right this build, real speed): r18_tentstage/r19b3_film_78.8_81.mp4 (film lens), r19b3_xsec_78.8_81.mp4 (overhead cross-section).
+
+## Round 19, batch 3b: qa19 #24 fixed (waist coil broken into folded pieces at 81.3–81.8 under tentease)
+
+Cause: batch 2 eased each ring separately, and any ring that failed the clearance check fell back to the guard's position. Neighbouring rings then disagreed by up to the whole guard offset, and the tube folded between them.
+
+Fix (tnCalm rewritten):
+- The offsets are eased, then smoothed along the tube (3 passes of 1-2-1).
+- Rings wound on her are drawn exactly, as before batch 2.
+- The easing is ramped out over 4 rings either side of anything it must not touch.
+- If the tube still fails after 3 rounds, the guard's own tube is used whole.
+
+W's sharpest bend per frame, 81.0–82.0 s, continuous playback:
+
+| build | mean of the per-frame worst | bends over 90° | worst |
+|---|---|---|---|
+| batch 2 | 166° | 785 | 179° |
+| fixed | 132° | 115 | 178° (81.95) |
+| tentease off | 137° | 148 | 178° (81.94) |
+
+The near-180° fold at the coil's end at 81.9 is there with the easing off too.
+
+Gates (this build, batch 3 included):
+- clip_check 46–92: body 1.5 mm, 0 steps; wall 6.3 mm, 0 steps.
+- still_ab ps1, both toggles off vs dev with tentease off: 0.000% at 58.5 / 75.3 / 79.75 / 81.6 / 84.3.
+- seek_test OK on ps1 and detailed.
+- tent_calm 62–85: 4537 snaps, max 50.0 cm (dev 4452, max 59.6).
+- tent_move: free max 47.9 cm, wound max 48.8 cm.
+
+Clip: r18_tentstage/r19b3b_film_80.8_82.mp4 (batch 2 | fixed | tentease off, 60 fps, real speed).
