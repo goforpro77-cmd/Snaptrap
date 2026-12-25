@@ -31,7 +31,11 @@ function p1FaceUpdate(FC, P, tt) {
   else if (vis !== "rest" && P1.rects["mouth_" + vis]) mk = vis === "A" && jaw < 0.12 ? "E" : vis;
   else if (jaw > 0.22) mk = (FC.pucker || 0) > 0.4 ? "O" : "A"; else if (FC.snarl > 0.45) mk = "snarl"; else if ((FC.pucker || 0) > 0.5) mk = "U";
   else if (FC.mouthSmile > 0.3) mk = "smile"; else if (FC.mouthSmile < -0.3) mk = "frown"; else if (jaw > 0.1) mk = "U";
-  p1Tile(F.mouth, "mouth_" + mk, false);
+  let mflip = false;
+  if (FACE20) { const cur = F.mouth.cur, was = cur === "mouth_disgust" || cur === "mouth_sealed", dg = FC.disgust || 0;   // (round 20: disgust has its own mouths; thresholds with a little hold so a tile never chatters)
+    if (dg > (was ? 0.36 : 0.5) && jaw < 0.56 && (FC.speak || 0) < 0.3) { mk = jaw > (cur === "mouth_sealed" ? 0.14 : 0.08) ? "disgust" : "sealed"; mflip = (FC.asym || 0) < 0; } }
+  if (FACE20 && F.mouth.flip !== mflip) { F.mouth.flip = mflip; F.mouth.cur = ""; }
+  p1Tile(F.mouth, "mouth_" + mk, mflip);
   F.tears.forEach((d) => p1Tile(d, FC.tear > 0.45 ? "tear" : "blank", d.s < 0));
   if (F.dirty) { F.mesh.geometry.attributes.uv.needsUpdate = true; F.dirty = false; }
 }
@@ -163,6 +167,18 @@ if (LOOK.ps1) {
       E: open(10.6, 8.4, 3.3, { teeth: 1 }), clench: (X, Y) => { const ax = Math.abs(X - 16), c = open(11 + 0.12 * ax, 9.4, 4.3, { teeth: 1 })(X, Y); return c; },
       snarl: (X, Y) => { const k = sm(20, 9, X), top = 9.2 - 4.2 * k, bot = 12.6 + 0.6 * k; if (X < 5.5 || X > 26.5) return NO; if (Y < top - 1 || Y > bot + 1) return segD(X, Y, 16, 2.5, 16, top) < 0.85 ? LINE : NO;
         if (Y < top || Y > bot || X < 6.5 || X > 25.5) return LINE; if (Y < top + 1.4 && k > 0.3) return GUM; if (Math.abs(X - 10.5) < 1.6 - (Y - top) * 0.24 && Y < top + 6.5) return TOOTH; if (FOPT.teeth === "2" && Math.abs(Y - (top + bot) / 2 - 0.8) < (bot - top) * 0.22) return DARK; if (Math.floor(X) % (FOPT.teeth === "0" || FOPT.teeth === "3" ? 3 : 5) === 0 || Math.abs(Y - (top + bot) / 2 - 0.8) < 0.55) return [...p1h(FOPT.teeth === "0" ? 0xb8b0a0 : 0xd8d0c2), 255]; return TOOTH; } };
+    if (FACE20) {   // (round 20, face20) disgust: the nose wrinkled, the upper lip lifted off the gum and teeth on one side, the other side pressed and dragged down, the chin bunched; and the same with the lips sealed white-tight
+      const WR = (X, Y) => segD(X, Y, 10.2, 1.0, 13.4, 3.8) < 0.75 || segD(X, Y, 21.8, 1.0, 18.6, 3.8) < 0.75 || segD(X, Y, 8.6, 3.4, 11.2, 5.4) < 0.6 || segD(X, Y, 23.4, 3.4, 20.8, 5.4) < 0.6;
+      const CH = (X, Y) => segD(X, Y, 11, 16.2, 16, 14.4) < 0.7 || segD(X, Y, 16, 14.4, 21, 16.2) < 0.7;
+      M.disgust = (X, Y) => { if (WR(X, Y)) return LINE;                         // an open, lopsided grimace: gum and teeth bared under the lifted side, the dark of the mouth under them, the corners dragged down
+        const k = clamp((X - 5) / 22, 0, 1), top = 9.4 - 5.2 * sm(0.3, 0.85, k) * (1 - 0.5 * sm(0.85, 1, k)), bot = 13.2 + 3.4 * Math.sin(Math.PI * Math.pow(k, 0.9));
+        if (X < 4.5 || X > 27.5 || Y < top - 1 || Y > bot + 1) return segD(X, Y, 16, 2.5, 16, 5.6) < 0.85 ? LINE : NO;
+        if (Y < top || Y > bot || X < 5.5 || X > 26.5) return LINE; if (Y < top + 1.5 && k > 0.35) return GUM;
+        if (Y < top + 4.6) return Math.abs(X - 20.5) < 1.7 - (Y - top - 1.5) * 0.3 || Math.floor(X) % 3 !== 0 ? TOOTH : [...p1h(0xb8b0a0), 255];
+        if (Math.abs(X - 20.5) < 1.2 && Y < top + 6.4) return TOOTH; if (Y > bot - 2.2 && Math.abs(X - 15) < 5) return TONGUE; return DARK; };
+      M.sealed = (X, Y) => { const ax = 16 - Math.abs(X - 16); if (WR(X, Y) || segD(X, Y, 16, 2.5, 16, 8.2) < 0.85) return LINE;
+        if (Math.min(segD(ax, Y, 16, 9.0, 10.5, 9.3), segD(ax, Y, 10.5, 9.3, 6.0, 13.0)) < 1.05) return LINE; return CH(X, Y) ? LINE : NO; };
+    }
     if (FOPT.face === "3") { const r0 = M.rest, sm1 = lines([[16, 7], [11.5, 9.9], [7, 7.2]]); M.rest = (X, Y) => (X > 16 ? sm1(X, Y) : r0(X, Y)); }   // (round 17, face 3: a lopsided half-grin at rest)
     for (const k of P1_MOUTHS) p1Px("mouth_" + k, (fu, fv, x, y) => M[k](x + 0.5, y + 0.5)); }
 
