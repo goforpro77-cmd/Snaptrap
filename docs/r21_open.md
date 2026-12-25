@@ -186,3 +186,14 @@ The "1.333% / 2.667% at the first time sampled" (the parent: dev differs from it
 difference image is two 4-pixel rows, the bars' edges at top and bottom; it comes and goes with machine load, at whatever
 time is sampled first after start, and never on a later sample. The bars ease in on the wall clock. Not film state.
 Clip: `b6_hack_ps1.mp4` (16.2-18.0 s).
+
+## Batch 7: the skull in "The last camp (her face)" (under `snaptrap-open-campact`)
+
+Her face is 2.4 m from the skull and the film's lens does not zoom, so "skull large in the near foreground, her face
+three-quarter above it" cannot be one still frame. The shot opens 0.5 m behind the skull, 13 cm off the ground (the skull
+bottom-left, a rib beside it, her whole figure beyond, eyes going down to it), and eases 0.8 m over it toward her through the
+1.5 s, ending on her face and the machete hand (the swallow, the grip, eyes up). Same shot name and times.
+Gates: seek_test OK (ps1); still_ab campact+hack+ease off against the build before: 0.000% at 3, 5.8, 6.4, 7.1, 9.
+Clip `b7_camp_ps1.mp4` (5.0-7.5 s), stills `b7_camp_det.jpg`.
+Still wrong: the skull is in frame only for the first ~0.6 s; at the very end her head has turned away into the double take
+(as before); the lantern's light does not catch the skull (it is lit by the scene only).
