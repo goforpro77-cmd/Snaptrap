@@ -26,7 +26,7 @@
    slow swells roll along the chamber as bands of contraction (STO19_BK bands a length, STO19_BW rad/s, STO19_BA deep) in place of the
    whole chamber breathing in and out. */
 const STO19 = (() => { try { return localStorage.getItem("snaptrap-sto19") !== "off"; } catch (e) { return true; } })();
-const STO19_CL = (() => { try { return localStorage.getItem("snaptrap-sto19-clench") !== "off"; } catch (e) { return true; } })();   // (sto19, #18: the clench's hold and press: the wall closes on her from behind and the flanks, never across the lens)
+const STO19_CL = (() => { try { return localStorage.getItem("snaptrap-sto19-clench") === "on"; } catch (e) { return false; } })();   // (sto19, #18, opt-in until it gates: the clench's hold and press: the wall closes on her from behind and the flanks, never across the lens)
 const STO19_BANDS = (() => { try { return localStorage.getItem("snaptrap-sto19-bands") !== "off"; } catch (e) { return true; } })();   // (localStorage snaptrap-sto19-bands = on (default) | off: the rolling bands alone, under sto19)
 const STO19_CK = STO19 && (() => { try { return localStorage.getItem("snaptrap-sto19-clock") !== "off"; } catch (e) { return true; } })();   // (sto19: the chamber's sways on the story clock)
 const STO19_PX = STO19_CK ? FILM_INSERTS.reduce((m, r) => m + (r.on && !r.clock && r.len > 0 ? r.len : 0), 0) : 0;   // (every insert the T_ anchors carry: the feeler taunt, the peri folds)
@@ -41,6 +41,9 @@ const STO19_HOFF = 0.06, STO19_FK = 0.45, _s19h = [0, 0];
 function sto19Hold(t) { if (!STO19 || !STOWAVE || !STO19_CL) return 0;   // the hold's weight 0..1 (sto19HoldP: in each squeeze 1, between 0)
   return sst((t - tsto(T_CLENCH, 0.05)) / Math.max(0.2, tsto(T_CLENCH, 0.75) - tsto(T_CLENCH, 0.05))) * (1 - sst((t - T_STILL) / Math.max(0.3, T_BLACK - T_STILL))); }
 const sto19HoldP = (t) => stoPulse(t, 0.5);
+/* (sto19, for 12c and the pose) the clench's squeeze on the wall now, 0..1: the hold's weight times the squeeze it is in (0 between squeezes, before
+   the clench, after the dark, and with snaptrap-sto19-clench off). Read it rather than copying the timing, so a retime stays in step */
+function stoClenchSq(t) { const h = sto19Hold(t); return h > 0 ? h * sto19HoldP(t) : 0; }
 const STO19_WOUT = 13, STO19_EYEK = 2.5, STO19_BK = 1.3, STO19_BW = 1.25, STO19_BA = 0.05;
 const STOWAVE = (() => { try { return localStorage.getItem("snaptrap-stowave") !== "classic"; } catch (e) { return true; } })();
 const STO_AX = (() => { const ky = STO_R.y / 1.05, A = STO.clone().addScaledVector(away, 1.2 * STO_KH).add(new V(0, 0.1 * ky, 0)), B = STO.clone().addScaledVector(away, -1.3 * STO_KH).add(new V(0, -0.18 * ky, 0));   // (scaled with the chamber: 01 STO_BIG)
