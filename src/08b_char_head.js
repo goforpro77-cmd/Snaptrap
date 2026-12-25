@@ -143,7 +143,7 @@ if (!LOOK.ps1) {
   /* ---- inside the mouth: a dark pocket (top on the head, bottom on the jaw), a tongue, two rows of teeth with real fangs ---- */
   const mc = hpt(0, -0.45, 0.89, -0.03);
   addGeo("skin", "mouth", new THREE.SphereGeometry(1, 18, 14), M4(mc.x, mc.y, mc.z, 0, 0, 0, 0.027, 0.021, 0.027), (p) => { const j = sm(mc.y + 0.007, mc.y - 0.007, p.y); return [[R.head, 1 - j], [R.mouth, j]]; });
-  addGeo("skin", "fluff", new THREE.SphereGeometry(1, 12, 8), M4(mc.x, mc.y - 0.0155, mc.z - 0.001, 0.22, 0, 0, 0.0125, 0.0045, 0.018), [[R.mouth, 1]], { col: hexRGB(0xa8444e) });
+  addGeo("skin", "fluff", new THREE.SphereGeometry(1, 12, 8), (FACE20 ? M4(mc.x, mc.y - 0.0175, mc.z - 0.009, 0.22, 0, 0, 0.011, 0.004, 0.011) : M4(mc.x, mc.y - 0.0155, mc.z - 0.001, 0.22, 0, 0, 0.0125, 0.0045, 0.018))   /* (face20 batch 16: her tongue lies down and back, well behind her lower teeth: it never shows past them or the lip) */, [[R.mouth, 1]], { col: hexRGB(0xa8444e) });
   { const TB = gbuf("skin", "fluff"), IV = [0.99, 0.96, 0.88], SH = [0.74, 0.66, 0.56];
     const tooth = (x, y0, y1, w, bone, off) => { const b0 = TB.n, zf = (y) => Math.sqrt(Math.max(0.05, 1 - x * x - y * y));
       const q = [[x - w, y0], [x + w, y0], [x - w * 0.72, y1], [x + w * 0.72, y1]].map(([qx, qy]) => hpt(qx, qy, zf(qy), off)), n = headNrm(new V(x, y0, zf(y0)).normalize());

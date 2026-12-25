@@ -387,3 +387,16 @@ right. Verdict from the numbers and those frames. "Lens" owner = whoever owns th
 | 30 | At the surface (her face) | 127.9 | 0.72 | 0.58 | eyes wide now; PS1 features faint under the wet film | wear20 |
 
 Not judged: lighting was judged only by eye on the sheets; shots 5, 11 and 28 have two or three samples each.
+
+## Batch 16 (urgent): no tongue past her teeth, no slack open mouth under half lids
+
+- Detailed head: with my toggle on her tongue is smaller and lies down and back behind her lower teeth (08b, one gated line).
+- "Her face: it burns": the open-mouthed gasp is gone. Eyes squeezed shut and teeth clenched and bared until 0.75 s, then eyes wide
+  (lids fully open) with the bared-teeth grimace, down to her arm. Stills, detailed, 119.1 / 119.35 / 119.5 / 119.7 / 120.1:
+  `b16_burns_detailed.jpg` (looked at: mouth shut on bared teeth throughout, no tongue).
+- Film-wide guard from the splash on (11c output stage): wherever an open jaw (> 0.3) meets half-shut lids outside a spoken word, the
+  mouth becomes a grimace (teeth bared, lips back and down, jaw half as far). The sweep of the detailed whole-film pass before the fix
+  found that combination in 117 of 652 samples after 60 s (31 shots, mostly lids passing through half on a blink or flinch).
+  NOT re-swept after the fix, and those shots were not looked at one by one.
+
+Gates: seek_test ps1 OK, detailed OK (detailed again after merging dev); still_ab toggle off vs dev 0.000 % at 4 times (detailed).
