@@ -22786,7 +22786,7 @@ function roomySide(m, reach = 1.6) {
 }
 const CAMP_SKQ = 0.16;
 const WIDE_LIP = [3.5, -1.5, 0.38];
-const BITE_CAM = [0.78, 0.0, -0.3];
+const BITE_CAM = [0.8, 0.1, -0.12];
 const STORY_LOCKED = new Set(["Dragged down (one take)", "The collar (section)", "From below: her legs kick", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);   // locked-off: no handheld drift (16c)
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
 const STORY_NEW = new Set(["Under (section)", "The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);

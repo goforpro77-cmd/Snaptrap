@@ -282,3 +282,19 @@ NOT fixed: the break-free ending ("escaped", before 18.5 s) has pops of its own,
 pressed at 13.5: left leg 28-55 deg at +0.34, +0.78, +0.84 s, tail 37 deg at +1.66; at 16.0: left shoulder 34 deg at +0.3,
 tail 37 deg and left elbow 30 deg at +1.67..1.74; at 18.2: root 11 and 8.5 cm at +1.53 and +1.64 s, 11 frames in all.
 The first frame after the escape is an orange wash (the impact frame; not looked into). E3-E5 are cam19's and snd20's.
+
+## Batch 12: the bite's lens, less canted
+
+BITE_CAM [0.78, 0, -0.3] -> [0.8, 0.1, -0.12] (beside her, 12 cm below her face instead of 30): the lip's ring slopes about
+20 deg in frame instead of 40, her profile is clear at 22.30 (jaws wide) and from 22.54 her face stays above her shoulder.
+Still wrong: not within 10 deg; at 22.46 the feeler crosses the lower half of the frame over her face for a frame or two.
+Stills `b12_bite_det.jpg`, `b12_bite_ps1.jpg` (ps1 not looked at after this change). seek_test OK (ps1).
+
+## Left for whoever takes this on (not started)
+- The break-free ending's own pops (batch 11, "NOT fixed"): gate with `bone_turn --escape 13.5 / 16.0 / 18.2`.
+- "Please (over the lip)" first frames mostly lip (a higher lens was tried in batch 10 and was no better: reverted).
+- qa #37: "It comes for her (her face)" is 0.4 s inside the taunt: merge or give it 0.8 s.
+- "From below: her legs kick" in the throat hold shows no kick (cam19 has the lens).
+- bone_turn 1-30 leftovers: 13.785 slash elbow 25.7 deg; 14.047 root 9.8 cm + tail 33 deg (the surge after the slash).
+- face20 asked for a 10-15 deg head turn at T_CAMP + 0.8; their keys are off while campact is on, so it was not added.
+- A stray file /shots_off.txt at the container root (written by a mistyped check in batch 5) could not be removed here.
