@@ -70,6 +70,7 @@ const SETUP_LIST = [
   ["snaptrap-sto19-clock", "Stomach wall: sways on the story clock (needs the round 19 wall)", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
   ["snaptrap-sto19-lp", "Stomach wall: its hold on her eases in and out", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
   ["snaptrap-sto19-press", "Stomach wall: it presses on her", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-sto19-ray", "Stomach wall: the clench wraps round her outline (needs the clench)", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
   ["snaptrap-sto19-clench", "Stomach wall: the clench closes from behind (opt-in, in progress)", [["off", "Off"], ["on", "On"]], "Stomach"],
   ["snaptrap-tentstage", "Tentacles: steady rings (round 18)", [["on", "On"], ["off", "Off (v40.36)"]], "Stomach"],
   ["snaptrap-tentcalm", "Tentacles: slow and heavy", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
