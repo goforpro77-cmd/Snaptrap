@@ -473,3 +473,27 @@ with the film, rim and fill all off and wear20 off), which is not a layer of min
 
 Gates: seek_test OK on ps1 and detailed after this change. The toggle-off compare (0.000%, batch 17) was run before this change;
 this change is two numbers inside film20Frame, which does not run with the toggle off.
+
+## 21. Batch 19: the lantern torso; runs on her outer cheeks
+
+**What it was.** Not alpha: every one of her materials at 128 s is opaque (opacity 1, transparent false, depthWrite true; dumped
+from the page). No emissive to speak of. It is light: at 128 s two point lights sit at arm's length from her, the spewers' key
+lamps (12dz `spwKeyL` 0xffe0c8 at 1.1 and `spwWallL` 0xd8705a at 2.6, range 1.6-1.7 m; acid18's, toggle `snaptrap-spwlit`), on
+top of the chamber's own; her pale cloth and fur clip to near white, which with the film and rim read as glass lit from inside.
+Switching the lamps off helps a little (`img/r20/wear/b19_spewer_lamps_off_test.png`), but they are there to light the spewer's
+head, so I did not touch them.
+
+**The fix, under `snaptrap-film20`, in her shader only (11d):** a knee on her lit colour from the fall on: above 0.5 her brights
+are compressed to 30% slope, hue kept. Her cloth and fur stay under white whatever lamp is near; the walls and the spewers are
+not touched.
+
+**Outer cheek runs (wear20).** Thin runs are let back in on the outer cheeks (beyond the eyes' outer corners) and along the jaw
+line; nothing over eyes, brows, nose or mouth.
+
+Evidence: `b19_film_old_vs_new_detailed.png`, `_ps1.png` (top six film20 off, bottom six on; 119.6-130 s);
+`b19_face_128_detailed_ps1.png` (her face at 128 s, both models). My read: she now reads as lit tan fur and cloth with her own
+colours on both models; her face is fully readable. On PS1 the cheek runs are a few coarse brown blocks at this size; if that
+reads as dirt, drop them on PS1.
+
+Gates: seek_test OK on ps1 and detailed; still_ab with wear20 and film20 both off against dev head, 10 times 20-136 s: 0.000% on
+both models; shader probe 4 variants 0 failing. No new hooks outside my files.

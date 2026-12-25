@@ -48,14 +48,15 @@ const herLamp = (() => { const g = new THREE.Group(), brass = new THREE.MeshPhon
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.034, MAW_LO ? 6 : 10), brass); body.rotation.x = Math.PI / 2; g.add(body);
   const lens = new THREE.Mesh(new THREE.CircleGeometry(0.011, MAW_LO ? 6 : 10), new THREE.MeshBasicMaterial({ color: 0xfff2c8 })); lens.position.z = 0.018; g.add(lens);
   g.position.set(0, -0.012, -0.036); g.rotation.x = Math.PI / 2; g.visible = false; R.armL.hand.add(g); g.userData.lens = lens; return g; })();
-const LAMP = { k: 1, p: new V() };
+const LAMP = { k: 1, p: new V(), t: null };
+const lampKAt = (t) => (0.94 + 0.06 * Math.sin(t * 13) * Math.sin(t * 5.3)) * (1 - 0.35 * gulJolt(t)) * (0.7 + 0.3 * sm(-0.6, 0.6, afbm(t * 0.9, 777)));
 /* her lamp lights the walls round her: gutLight at its lens (a little ahead of it), with a flicker that dips on the walls' blows */
 function gutLamp(t, s) {
   herLamp.updateMatrixWorld(true); herLamp.userData.lens.getWorldPosition(LAMP.p);
   const c = gulletCurve.getPointAt(clamp(s, 0, 1)), d = _gf2.copy(LAMP.p).sub(c), l = d.length(), lim = GUL_R * 0.55;   // kept inside the tube's core so it never sits in a wall
   if (l > lim) LAMP.p.copy(c).addScaledVector(d, lim / l);
   gutLight.position.copy(LAMP.p);
-  LAMP.k = (0.94 + 0.06 * Math.sin(t * 13) * Math.sin(t * 5.3)) * (1 - 0.35 * gulJolt(t)) * (0.7 + 0.3 * sm(-0.6, 0.6, afbm(t * 0.9, 777)));
+  LAMP.k = lampKAt(t); LAMP.t = t;
 }
 /* how far (x, y, z), grown by ext, stands out past the gullet's wall as the simulation has it this frame: the nearest ring to it (searched
    round ring i0), the wall's radius on its bearing (> 0: through the wall) */
