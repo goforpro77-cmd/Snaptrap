@@ -650,7 +650,7 @@ function spwConeSide(n) {   // (sets SPW_SD from the root row's offset from the 
 const _spwCP = new V(), _slA = new V(), _spwO = new V(), _spwRC = new THREE.Raycaster(), SPW_RAYS = [[0, 0], [0.16, -0.06], [-0.16, -0.06], [0, 0.1], [0, -0.12]];   // (offsets at her: head, shoulders, crown, chest)
 const SPW_TB = [], SPW_PATH = [], SPW_DSP = new Float32Array((SPW_NC + SPW_LIP) * 3);
 function spwKeepOff(i, n, t, headR) {
-  const C = SPW_PC, D = SPW_DSP, e = 0.008;
+  const C = SPW_PC, D = SPW_DSP, e = 0.008, nB = i === 1 && SPW_EVX && typeof evsOutW === 'function' ? evsOutW(t) : 0;   // (round 21: B's head held further off her as it hands back from her face: its mouth came into her at the end of "The second one (close)")
   const sl = spwConeAim(t, i);   // (the sight cone: on from the cut, eased off before the next; aimed into _slH)
   let cx = 0, cy = 0, cz = 0, lx = 0, ly = 0, lz = 0, ll = 1; SPW_CN[0] = sl;
   if (sl > 0) {
@@ -665,7 +665,7 @@ function spwKeepOff(i, n, t, headR) {
       for (let ax = 0; ax < 3; ax++) { b[ax] -= mr + 0.004; b[ax + 3] += mr + 0.004; } nb++; } }
   for (let it = 0; it < 5; it++) { const bo = it >= 3;   // (the last two passes: off her and the other stalks only, so her body and the stalks win where a tentacle or the sight cone pushes back)
     D.fill(0, 0, n * 3);
-    for (let j = 2; j < n; j++) { const o = j * 3, x = C[o], y = C[o + 1], z = C[o + 2]; let r = SPW_PR[j] + 0.012; if (j >= n - 5) r = Math.max(r, headR * (0.6 + 0.4 * (j - n + 6) / 5));
+    for (let j = 2; j < n; j++) { const o = j * 3, x = C[o], y = C[o + 1], z = C[o + 2]; let r = SPW_PR[j] + 0.012; if (j >= n - 5) r = Math.max(r, (headR + 0.2 * nB) * (0.6 + 0.4 * (j - n + 6) / 5));
       const d = bodySD(x, y, z);
       if (d < r) { let gx = bodySD(x + e, y, z) - bodySD(x - e, y, z), gy = bodySD(x, y + e, z) - bodySD(x, y - e, z), gz = bodySD(x, y, z + e) - bodySD(x, y, z - e); const gl = Math.hypot(gx, gy, gz);
         if (gl > 1e-6) { const m = (r - d) / gl; D[o] += gx * m; D[o + 1] += gy * m; D[o + 2] += gz * m; } }
@@ -1240,6 +1240,7 @@ const _evsLk = new V(), _evsLk2 = new V(); let _evsLkT = -1;
 function evsLook2(t) {   // (round 21, qa19 #28: the close lens on her LIVE head and B's mouth both, eased; was a fixed point that left its mouth at the top edge on PS1)
   const st = SPW_ST[1]; _evsLk2.copy(headW()); if (st && st.on) _evsLk2.lerp(st.M, 0.4);
   if (_evsLkT < 0 || t < _evsLkT || t - _evsLkT > 0.2) _evsLk.copy(_evsLk2); else _evsLk.lerp(_evsLk2, 1 - Math.exp(-(t - _evsLkT) * 6)); _evsLkT = t; return _evsLk; }
+function evsOutW(t) { if (!EVS_ON) return 0; const u = evsU(t); return sst((u - EVS.bOut + 0.4) / 0.3) * (1 - sst((u - EVS.bOut - 0.6) / 0.3)); }
 function evsPlace(i, t, ti) {
   const u = evsU(t), w = sst((u + 0.6) / 0.8) * (1 - sst((u - EVS_E + 1.2) / 1.2)); if (w <= 0) return;
   if (i === 0) { const a = evsTrackA(u), wv = sst((u - EVS.rear) / 0.6) * (1 - sst((u - EVS.bIn - 0.4) / 0.8));   // (it weaves as it rears: slow, wide)
@@ -1249,6 +1250,8 @@ function evsPlace(i, t, ti) {
     evsPt(t, b.hx + 0.006 * nr * Math.sin(u * 13.2) + 0.012 * Math.sin(u * 0.75), b.hy + 0.005 * nr * Math.sin(u * 11.1 + 1) + 0.01 * Math.sin(u * 0.6 + 2), b.hz, _evsH);
     if (nr > 0) { const Q = evsQ(t), hw = headW(), f = sprHerFront(_evsF);   // (round 21, qa19 #28: square in front of her face, not over her head: its sheath out along her facing, a touch up and to its own side, so its proboscis comes straight at her face; it keeps there as she turns from it)
       _evsH.lerp(_evsT.copy(hw).addScaledVector(f, 1.02).addScaledVector(Q.x, 0.62 + 0.006 * Math.sin(u * 13.2)).add(_evsU.set(0, 0.06 + 0.005 * Math.sin(u * 11.1 + 1), 0)), nr); }   // (round 21, qa19 #28: its sheath ~1.2 m off her LIVE head, out along her facing, so its proboscis reaches the last of the way and works at 5-8 cm from her face)   // (from her side-front at her face's height: in front of her face, not between it and the lens)
+    const nx = sst((u - EVS.brush + 0.6) / 0.6) * (1 - sst((u - EVS.bOut - 0.5) / 0.6));   // (and on past the hold, while face20 lets her head come forward again)
+    if (nx > 0) { const hw = headW(); _evsU.subVectors(_evsH, hw); const dl = _evsU.length(), R = 0.8 * Math.min(1, nx * 3); if (dl < R && dl > 1e-4) _evsH.copy(hw).addScaledVector(_evsU, R / dl); }   // (round 21: into and out of the hold it swings round her head, never across it)
     if (u > EVS.bIn - 0.6 && u < EVS.bSpew - 1.1) { _evsT.copy(headW()); const nr2 = sst((u - EVS.brush + 0.6) / 0.6) * (1 - sst((u - EVS.bOut) / 0.4)); if (nr2 > 0) { _evsT.addScaledVector(sprHerFront(_evsF), 0.08 * nr2); _evsT.y -= 0.2 * nr2; } } else evsPt(t, b.ax, b.ay, b.az, _evsT); }   // (round 21: at her muzzle while it holds at her face)
   _sH.lerp(_evsH, w); _sTg.lerp(_evsT, w);
 }
@@ -1382,7 +1385,7 @@ function evsShots(t, out) {
 }
 if (EVS_ON) window.__evs = { t0: T_EVS0, t1: T_EVS1, K: EVS, clr: EVS_CLR, shot: () => SPW_SHOT.name,
   mouth: (i, t) => { const m = spwMouth(i, t); return m && Object.assign(m, { p: m.p.toArray().map((v) => +v.toFixed(3)), d: m.d.toArray().map((v) => +v.toFixed(3)) }); },
-  gapB: () => { const sp = window.__spr && window.__spr.H[1]; if (!sp || !sp.g.visible) return null; const g = sp.g.position; return { mouth: +EVS_CLR.min.toFixed(3), clrT: EVS_CLR.t, head: +(bodySD(g.x, g.y, g.z) - 0.1 * 1.2).toFixed(3), E: +(sp.E || 0).toFixed(3), cap: sp.capM, mx: sp.maxExt, evF: sp.evF, clrT: EVS_CLR.t, tt: window.__st.t, dy: +(sp.Mw.y - headW().y).toFixed(3), ev: sp.evx ? spwEvertAt(1, window.__st.t) : null }; },
+  gapB: () => { const sp = window.__spr && window.__spr.H[1]; if (!sp || !sp.g.visible) return null; const g = sp.g.position; return { mouth: +EVS_CLR.min.toFixed(3), clrT: EVS_CLR.t, head: +(bodySD(g.x, g.y, g.z) - 0.1 * 1.2).toFixed(3), E: +(sp.E || 0).toFixed(3), cap: sp.capM, mx: sp.maxExt, evF: sp.evF, clrT: EVS_CLR.t, tt: window.__st.t, dy: +(sp.Mw.y - headW().y).toFixed(3), hp: headW().toArray().map((v) => +v.toFixed(3)), gp: g.toArray().map((v) => +v.toFixed(3)), ev: sp.evx ? spwEvertAt(1, window.__st.t) : null }; },
   land: (t) => spwLandings(t).map((o) => Object.assign({}, o, { x: +o.x.toFixed(3), z: +o.z.toFixed(3), y: +o.y.toFixed(3), hitY: +o.hitY.toFixed(3), flow: +o.flow.toFixed(3) })),
   pin: (t) => { const P = evsPin(t); return P ? { u: +evsU(t).toFixed(3), w: +P.w.toFixed(3), hit: +P.hit.toFixed(3), flinch: +P.flinch.toFixed(3), slump: +P.slump.toFixed(3), back: +P.back.toFixed(3) } : null; },
   ikd: (t) => { const P = pose(t); return [-1, 1].map((sg) => { const k = sg > 0 ? 'ikR' : 'ikL'; return P[k] ? +P[k].p.distanceTo(tnShoulder(P, sg)).toFixed(3) : null; }).concat([+P.pitch.toFixed(2), +(P.spine || 0).toFixed(2), +(P.headX || 0).toFixed(2)]); },
