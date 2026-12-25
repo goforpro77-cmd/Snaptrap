@@ -905,7 +905,7 @@ function stoFlesh(t, near, pushed) {
     if (STO_SN[vi] || nw >= 0.95 || (STO_SL.on && STO_SW[vi] > 0.5)) { for (let c = 0; c < 3; c++) { FV[o + c] = (WS[o + c] - FP[o + c]) / dt; FP[o + c] = WS[o + c]; } continue; }   // (sealed: its offset is already eased, STO_TAU)
     if (STO19) { const fx = FP[o] - STO.x, fy = FP[o + 1] - STO.y, fz = FP[o + 2] - STO.z, out = (WS[o] - FP[o]) * fx + (WS[o + 1] - FP[o + 1]) * fy + (WS[o + 2] - FP[o + 2]) * fz;   // (sto19: it lets go heavily, a muscle relaxing; it closes at STO_FW)
       let wo = w; if (out > 0) { wo = STO19_WOUT; const x = FP[o], y = FP[o + 1], z = FP[o + 2];   // (not where it is near her: there it follows her push as before, her tail's fur stood through it, 77.25)
-        if (her && x > box[0] - 0.4 && y > box[1] - 0.4 && z > box[2] - 0.4 && x < box[3] + 0.4 && y < box[4] + 0.4 && z < box[5] + 0.4) wo = lerp(w, STO19_WOUT, sm(0.1, 0.35, bodySD(x, y, z))); }
+        if (her && x > box[0] - 0.4 && y > box[1] - 0.4 && z > box[2] - 0.4 && x < box[3] + 0.4 && y < box[4] + 0.4 && z < box[5] + 0.4) wo = lerp(w, STO19_WOUT, sm(0.1, 0.35, bodySD(x, y, z))); if (STO19_CL && sto19Hold(t) > 0) wo = lerp(w, wo, sm(0.8, 1.4, hyp3(x - cam.position.x, y - cam.position.y, z - cam.position.z))); }   // (sto19 clench: near the lens it lets go at once: a cut must not find the wall still in front of it)
       fleshStep(FP, FV, o, WS, o, steps, h, wo); } else
     fleshStep(FP, FV, o, WS, o, steps, h, w);
     let snap = false;
