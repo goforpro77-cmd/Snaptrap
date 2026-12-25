@@ -53,3 +53,14 @@ reads in motion more than in stills. The ring section's feet sit at the frame's 
 `13_folds_section`, `14_ring_rolls_section`.
 
 Gates: still_ab off vs v40.77 (ps1) 33.6 41.4 50.2: 0.000%. seek_test ps1 OK, detailed OK.
+
+## Batch 5 (on v40.87; qa19 v86 list)
+
+| item | shot (time on v40.87) | fix | clip |
+|-|-|-|-|
+| #20 loose wall and holes | Shoved on 26.25, The wave 32.5, The coil 36.25 (and the other two wave sections) | the cutaways' cut follows her own body (head to feet), 0.58 m round it and 0.15 m past her ends: only the stretch of tube she is in; the wave sections' cut 0.6 m round, not 0.75. The coil's next loops are left whole; the triangular hole in "The wave" is gone. The tube past her head stays whole in "The coil" | `15_coil_cut_v87`, `18_shoved_wave_cut_v87` |
+| #21 cut in two | The lip on her waist (from the side) 57.1 | the lip is cut by the section like the rest (no longer drawn whole through it): her hips and legs read gripped in it, no flat slab | `16_lip_on_waist` |
+| #14 tentacle slabs | At the surface (her face) 83.94 | lens 0.25 m higher, looking down over the W coil: the slabs leave the foreground | `17_at_the_surface` |
+| #8 Bones | Bones (her face) 68.2 | **not changed**. Lens 0.2 m up or 0.22 m down: her raised machete arm still hides her face (the lens barely moves under the chamber clamp). A three-quarter face lens shows her face but orbits from her back to a close-up and out within ~1 s as she turns: worse. Needs her arm lowered or her turn earlier in the shot (lab18) | - |
+
+Gates: still_ab off vs v40.87 off (ps1) 28.0 33.3 37.5 58.2 68.8 84.4: 0.000% (note: v40.87 contains cam19 batches 3-4, so compare with the toggle off on both). seek_test ps1 OK, detailed OK.
