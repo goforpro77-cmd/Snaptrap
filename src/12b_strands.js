@@ -75,7 +75,7 @@ function strandCollide(s, P, k0, k1, sync, herOnly) {
       if ((bi === ra && ra > 0) || (bi === rb && rb < W.rowsF - 1)) for (let qq = 0; qq < W.rowsF; qq++) { const d = (C[qq * 3] - x) ** 2 + (C[qq * 3 + 1] - y) ** 2 + (C[qq * 3 + 2] - z) ** 2; if (d < bd) { bd = d; bi = qq; } }   // (carried far along the tube: the whole of it)
       const cx = C[bi * 3], cy = C[bi * 3 + 1], cz = C[bi * 3 + 2], qx = x - cx, qy = y - cy, qz = z - cz, al = qx * T[bi * 3] + qy * T[bi * 3 + 1] + qz * T[bi * 3 + 2];
       const rx = qx - al * T[bi * 3], ry = qy - al * T[bi * 3 + 1], rz = qz - al * T[bi * 3 + 2], rho = Math.hypot(rx, ry, rz);
-      if (rho > 1e-4) { let wr = 0, best = -2; for (let j = 0; j < cols - 1; j++) { const o2 = (bi * cols + j) * 3, wx = WS[o2] - cx, wy = WS[o2 + 1] - cy, wz = WS[o2 + 2] - cz, l = Math.hypot(wx, wy, wz) || 1, dt = (wx * rx + wy * ry + wz * rz) / (l * rho); if (dt > best) { best = dt; wr = l * dt; } }
+      if (rho > 1e-4) { let wr = 0, best = -2; for (let j = 0; j < cols - 1; j++) { const o2 = (bi * cols + j) * 3, wx = WS[o2] - cx, wy = WS[o2 + 1] - cy, wz = WS[o2 + 2] - cz, l = qh3(wx, wy, wz) || 1, dt = (wx * rx + wy * ry + wz * rz) / (l * rho); if (dt > best) { best = dt; wr = l * dt; } }
         const lim = wr * 0.94 - 1.6 * s.r0 - 0.012; if (rho > lim) { const f = Math.max(0, lim) / rho; x = cx + al * T[bi * 3] + rx * f; y = cy + al * T[bi * 3 + 1] + ry * f; z = cz + al * T[bi * 3 + 2] + rz * f; moved = true; } }
     }
     if (moved) { P[o] = x; P[o + 1] = y; P[o + 2] = z; if (q) { q[o] = x; q[o + 1] = y; q[o + 2] = z; } }
@@ -245,7 +245,7 @@ function stepStrand(s, A, B, dt) {
     p[0] = A.x; p[1] = A.y; p[2] = A.z; const e = (n - 1) * 3; p[e] = B.x; p[e + 1] = B.y; p[e + 2] = B.z;
     for (let k = 0; k < n - 1; k++) {
       if (s.broken && k === STR_H - 1) continue;
-      const o = k * 3, o2 = o + 3, dx = p[o2] - p[o], dy = p[o2 + 1] - p[o + 1], dz = p[o2 + 2] - p[o + 2], d = Math.hypot(dx, dy, dz) || 1e-6;
+      const o = k * 3, o2 = o + 3, dx = p[o2] - p[o], dy = p[o2 + 1] - p[o + 1], dz = p[o2 + 2] - p[o + 2], d = qh3(dx, dy, dz) || 1e-6;
       const f = (d - seg) / d * 0.5 * 0.55, wa = k === 0 ? 0 : 1, wb = k + 1 === n - 1 ? 0 : 1, sw = wa + wb || 1;
       p[o] += dx * f * 2 * wa / sw; p[o + 1] += dy * f * 2 * wa / sw; p[o + 2] += dz * f * 2 * wa / sw;
       p[o2] -= dx * f * 2 * wb / sw; p[o2 + 1] -= dy * f * 2 * wb / sw; p[o2 + 2] -= dz * f * 2 * wb / sw;
@@ -352,7 +352,7 @@ function rpLips(G, tt) {
     if (Math.min(Math.hypot(A[o], A[o + 2]), Math.hypot(B[o], B[o + 2])) > 0.8 + r) continue; near.push(c); }
   if (!near.length) return;
   const sd = (x, y, z) => { let m = 1e9; for (const c of near) { const o = c * 3, ax = A[o], ay = A[o + 1], az = A[o + 2], ex = B[o] - ax, ey = B[o + 1] - ay, ez = B[o + 2] - az, px = x - ax, py = y - ay, pz = z - az, ee = ex * ex + ey * ey + ez * ez;
-    let h = ee > 1e-12 ? (px * ex + py * ey + pz * ez) / ee : 0; h = h < 0 ? 0 : h > 1 ? 1 : h; const d = Math.hypot(px - ex * h, py - ey * h, pz - ez * h) - BP.r[c]; if (d < m) m = d; } return m; };
+    let h = ee > 1e-12 ? (px * ex + py * ey + pz * ez) / ee : 0; h = h < 0 ? 0 : h > 1 ? 1 : h; const d = qh3(px - ex * h, py - ey * h, pz - ez * h) - BP.r[c]; if (d < m) m = d; } return m; };
   const NP = COL_NP;
   for (let i = 0; i < n; i++) { const ux = Math.cos(G.az[i]), uz = Math.sin(G.az[i]); let ext = 0;
     for (const c of near) { const o = c * 3, r = BP.r[c] + 0.02; for (let q = 0; q <= 6; q++) { const u = q / 6, y = lerp(A[o + 1], B[o + 1], u); if (Math.abs(y) > 0.06 + r) continue;
