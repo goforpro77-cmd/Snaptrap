@@ -66,3 +66,18 @@ Clips (docs/img/r19/clamp/):
 - b3_folds_section_v4081_vs_now.mp4
 - b3_cut_face_muscle_33.95_v4081_top_now_bottom.png
 - b3_folds_40.5_v4081_vs_now.png
+
+## Batch 4: the clamp's hold on her shins and feet (snaptrap-gul-legs, OFF by default for now)
+
+- **What it does.** "held": the clamp's span reaches over her shins and feet, which the clamp has always left out (`GUL_CLX`). At 40.5 the
+  rows over her shins and feet get the full hold. The far side of the wall comes in from 18–36 cm off them to 11–17 cm; what is left is mostly
+  the room between her two legs. Contact on her rows, 28–36: 94% (v40.83: 89%). clip_check 21–54 with it on: 0 bad steps on every wall.
+- **Why it is off.** The wall then lies 4 mm off her feet and her tail, and copies their own shake.
+  - wrack_check with "held": 28–36 wall p99 7.73 (v40.83 5.13); 36–46 wall p99 6.50 (4.64). The limit is 5.2. Her spine is unchanged.
+  - The extra jitter sits 0.6–1.2 m down the tube from her hip, over her shins, feet and tail.
+  - Her own joints in continuous playback (30–32 s, v40.83 as well): tail.7 p99 39 mm/frame, tail.6 34, tail.5 24, her feet 6.2, ankles 5.7.
+  - I tried a rise limit on the held wall past her knees (no help: 7.95). A partial hold that passes the gate (0.3 of it: 5.22) leaves the
+    gap as it was.
+  - Leaving her tail out of the span makes no difference; the span already ends at her feet.
+- **To turn it on:** once lab18 calms her tail tip and feet in the gullet, flip the default to "held" and rerun wrack_check.
+- Default (loose) with batch 3's settings off: still_ab 0.000% vs v40.83 (20, 30, 34, 40, 45, 50, 60, 90). seek_test ps1 and detailed: OK.
