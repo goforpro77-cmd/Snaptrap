@@ -9,6 +9,7 @@ const SETUP_LIST = [
   ["snaptrap-models", "Models", [["detailed", "Detailed"], ["ps1", "PS1 (low-poly)"]], "Look"],
   ["snaptrap-phone", "Phone mode (lighter load and frames)", [["auto", "Auto (on for a phone)"], ["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-phone-lite", "Phone mode: lighter gut simulation", [["on", "On"], ["off", "Off"]], "Look"],
+  ["snaptrap-phone-automodels", "Phone mode: load the PS1 models after a slow run", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-phone-lift", "Phone mode: lift the dark shots", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-gutlook", "Gut look", [["wet", "Wet"], ["classic", "Classic"], ["lamp", "Lamp"], ["biolum", "Bioluminescent"], ["gel", "Gel"]], "Look"],
   ["snaptrap-face", "Her face", [["new", "New"], ["classic", "Classic"]], "Her"],
@@ -66,6 +67,7 @@ const SETUP_LIST = [
 ];
 const setupGet = (k, opts) => { let v = null; try { v = localStorage.getItem(k); } catch (e) {} return opts.some((o) => o[0] === v) ? v : opts[0][0]; };
 const SETUP_NOW = Object.fromEntries(SETUP_LIST.map(([k, , o]) => [k, setupGet(k, o)]));   // what this run was loaded with
+if (LOOK.auto) SETUP_NOW["snaptrap-models"] = "ps1";   // (mob20: a slow phone was given the low-poly models, 01_core LOOK)
 { const dlg = document.createElement("div"); dlg.id = "setup"; dlg.className = "panel"; dlg.hidden = true; dlg.setAttribute("role", "dialog"); dlg.setAttribute("aria-label", "Run setup");
   const st = document.createElement("style"); st.textContent = `
 #setup { position: fixed; z-index: 9; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 32px)); max-height: calc(100% - 48px); overflow: auto; padding: 14px 16px; pointer-events: auto; }

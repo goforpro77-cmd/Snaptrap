@@ -140,3 +140,21 @@ Still wrong in this batch:
   forearms are up over her face: 1.15 s, thicker. Her face takes no stream and the chest is never the target. She recoils in pain
   ("pain", then "burning"), with two flinches. Her left sleeve pits and holes (WEAR.sleeves +0.22 over 1 s) and her clothes smoke more
   (WEAR.acid +0.12: 12d's smoke). Nothing changes on the shirt front or the shorts. B's spew and the deluge still splash on and round her.
+
+## Round 20, batch 2a (findings handed to end20, who owns her blending)
+
+Measured in stepped play at 30 fps over 92–116 (default dev, both beats on), per frame: root, head, hands, elbows (m) and shoulder and
+elbow rotation (rad). On v40.97 the root is fine (≤ 8 cm), but at each spew her elbows flip 0.3–0.5 m with her hands on target
+(shoulders 1.5–2.6 rad a step: 108.175, 109.525, 110.3, 110.6). There are two causes, both in the pose. I wrote fixes for both but don't
+push them, under the parent's ruling:
+
+1. **Hand targets folded into her shoulders.** Cornered and curled, her IK targets sit 0.12–0.26 m from her shoulders, so the arm folds
+   flat and the reach's direction swings round the shoulder as the target moves a few cm. Fix: a smooth floor keeping each target ≥ 0.32 m
+   out along her body's forward-up, only under her guard and while the pin comes in, and only for a target within ~0.5 m of the shoulder.
+   With it the spew-time flips went to hands ≤ 6 cm and elbows 10–22 cm a frame (`r20_acid_armReach_for_end20.js`).
+2. **The hit hinge lerp.** In `herPinned`, `hn.lerp(hh, hit)` between near-opposite hinges passes through ~0. Opt-in fix (`pin.hintRot`):
+   blend the elbows' ways (hinge × reach) and bow the blend down her body (`r20_acid_hintRot_for_end20.patch`). On its own this did
+   not cure the flips: (1) did.
+
+What I tried and threw away: an evsKeepOut pass (superseded by end20's gutDepth fix); stretching the pin's ramp-in to 1.2 s (it made
+her root step 8–19 cm at 98.8–99.7); blending the hinge in by w (worse).

@@ -197,10 +197,18 @@ function stoHeavyDelta(t) {
 }
 /* memoised on a fixed 1/60 s grid of scene time (each grid point once per escape branch), linear between: a frame's pose calls cost two
    lookups, and the result is still a pure function of t */
-const HV_G = 1 / 60, _hvGrid = new Map(); let _hvGridE = null;
+const HV_G = PHONE.lite ? HV_H : 1 / 60, _hvGrid = new Map(); let _hvGridE = null;
+/* (mob20, phone mode's lighter gut: the grid is the filter's own step (1/30 s), so the 18 trunk poses a grid point convolves are the
+   neighbouring points' too: each is posed once and kept (hip, yaw, the six trunk angles): one pose a grid point instead of 18, 30 a
+   second of film instead of 1080. At 8 fps the 1/60 grid cost more poses a frame than everything else she does) */
+const _hvT = new Map();
+function stoTrunkI(m) { let r = _hvT.get(m); if (!r) { const R = stoTrunkAt(m * HV_H); r = { hip: R.hip.clone(), yaw: R.yaw }; for (const f of HV_F) r[f] = R[f] || 0; if (_hvT.size > 6000) _hvT.clear(); _hvT.set(m, r); } return r; }
+function stoHeavyDeltaI(k) { const R0 = stoTrunkI(k), d = { hip: new V(), yaw: 0 }; for (const f of HV_F) d[f] = 0;
+  for (let i = 1; i < HV_N; i++) { const R = stoTrunkI(k - i), w = HV_K[i]; d.hip.addScaledVector(R.hip, w); d.yaw += w * wrapA(R.yaw - R0.yaw); for (const f of HV_F) d[f] += w * (R[f] - R0[f]); }
+  d.hip.sub(R0.hip); return d; }
 function stoHeavyAt(t) {
-  if (_hvGridE !== escapeAt) { _hvGrid.clear(); _hvGridE = escapeAt; }
-  const k = Math.floor(t / HV_G), u = t / HV_G - k, get = (i) => { let d = _hvGrid.get(i); if (!d) { d = stoHeavyDelta(i * HV_G); _hvGrid.set(i, d); } return d; };
+  if (_hvGridE !== escapeAt) { _hvGrid.clear(); _hvT.clear(); _hvGridE = escapeAt; }
+  const k = Math.floor(t / HV_G), u = t / HV_G - k, get = (i) => { let d = _hvGrid.get(i); if (!d) { d = PHONE.lite ? stoHeavyDeltaI(i) : stoHeavyDelta(i * HV_G); _hvGrid.set(i, d); } return d; };
   const a = get(k), b = get(k + 1), d = { hip: a.hip.clone().lerp(b.hip, u), yaw: lerp(a.yaw, b.yaw, u) }; for (const f of HV_F) d[f] = lerp(a[f], b[f], u); return d;
 }
 function stoHeavy(P, t) {
@@ -465,6 +473,7 @@ function stomachFight(P, t, trunkOnly = false) {
       P.mouth = Math.max(P.mouth, 0.6 * hd); P.squint = Math.max(P.squint, 0.9 * hd); P.spine += 0.08 * hd; } }
   if (STOWAVE) stoWaveLimbs(P, t);                                         // round 13: last, so the rings' press wins over the keyed limbs
   if (TN_STAGE) stoFaceTent(P, t, 1);
+  if (END20 && STO_PACE) { const c = T_SUB + 1.08, e = 0.16 * sm(c - 0.6, c - 0.05, t) * (1 - sm(c + 0.4, c + 1.5, t)); P.hip.y -= e; for (const k of ["ikL", "ikR"]) if (e > 0 && P[k] && P[k].p) P[k] = Object.assign({}, P[k], { p: P[k].p.clone().setY(P[k].p.y - 0.6 * e) }); }   // (end20, cam19: "Under" opened with her head still in the surface (its centre 10 cm down, level with the lens), her face up in the amber ceiling for 0.6 s. She is drawn down a beat earlier: 26 cm under at the cut; the extra eases out as her own sinking catches up)
   if (END20 && limp > 0) stoDrift(P, t, limp);
   return P;
 }
