@@ -2,7 +2,7 @@
 
 **Build:** dev `97d71bd` (v40.90), default settings (pool creature beat and everter sequence on). No src files changed.
 
-**Status: first list (top 10).** The rest follows in the next update: the whole film on PS1, continuity, every cut, the phone with the controls hidden, and a sound render.
+**Status: full list (update 2).** Issues 1 to 10 are the first list; 5 and 10 are corrected below after the sound was rendered. Issues 11 to 27 are new. The ranked order of all of them is in "All issues, worst first".
 
 ## How this was checked
 
@@ -10,7 +10,9 @@
 - **Runs:** detailed and PS1 from 75 s to the end with both beats on; detailed with both beats off (`snaptrap-evbeat=off`, `snaptrap-evseq=off`); PS1 from 0 s.
 - **Motion log:** at every step the run logged her hips, head, hands, feet, nine joint rotations, the lens, the shot name, the props, the card and her lines. Snaps below are from that log (one step = 1/60 s), then confirmed on the frames.
 - **Phone:** a 390x844 portrait and an 844x390 landscape touch viewport, started with a tap on PLAY, stills at 23 times.
-- **Sound:** so far only the cue table (times of every cue, beats on against beats off) and the code. Nothing has been listened to or rendered yet.
+- **Sound:** the cue table (times of every cue, beats on against beats off); the film's own offline render of 108-128 s at 60, 10 and 5 frames a second, and of the whole last third; and a count of every sound source the page starts, per second, over 19-140 s. Levels are measured, not listened to.
+- **Cuts:** the first four frames after every cut, 0-134 s, on PS1, plus the lens angle and her size in frame on each side of each cut.
+- **Continuity:** the position of the hat, pack and machete at every step, and her wear values every 0.25 s.
 - **Limits:** software rendering at 480x300, so fine detail is not judged here. Frame rates on this machine say nothing about a phone.
 
 Stills: `docs/img/r20/qa/`.
@@ -19,7 +21,7 @@ Stills: `docs/img/r20/qa/`.
 
 **Mostly no.** From "The walls close in" (114.73 s) to the last frame, her pose, the cuts, her lines and the card are the same as with both beats off, exactly 36.5 s later. The card comes up at 133.85 s (97.35 s with the beats off) and the film stops at 140.25 s.
 
-What is broken sits **inside the two new beats** (76.5-113 s): issues 1, 2, 6, 7 and 9. Two sound cues did land in the wrong place because of the insert (issue 10). The sound trouble at the very end is most likely issue 5, which is old but far worse on a slow phone.
+What is broken sits **inside the two new beats** (76.5-113 s): issues 1, 2, 6, 7 and 9. Two sound cues did land in the wrong place because of the insert (issue 10). The sound trouble at the very end is old too: the clench starts about six times as many sounds a second as any other part of the film (issue 5), and it does so with or without the new beats. Still of the clench with the beats on and off: `00_clench_beats_on_vs_off_detailed.jpg`.
 
 ## Top 10, worst first
 
@@ -29,7 +31,7 @@ What is broken sits **inside the two new beats** (76.5-113 s): issues 1, 2, 6, 7
 | 2 | 107.4-110.6 | It spews by her, The roof lets go | She stands like a doll with her arms down, then snaps into a cower in one frame, three times | acid18, lab18 | Critical |
 | 3 | Whole film | Phone, both ways up | The controls panel is open from the start and covers 40% of a portrait screen and about 70% of a landscape one | mob20 | Critical on a phone |
 | 4 | 133.85-140 | End card, phone landscape | CONTINUE, TITLE and NEXT RUN SETUP are below the bottom of the screen; the card and the controls panel print over each other | mob20 | High |
-| 5 | 117-121 | The clench | Every sound cue due in a frame fires at the same instant. This stretch has 22 to 38 cues a second, so at phone frame rates they stack | snd20 | High (not yet measured) |
+| 5 | 113-126.6 | The clench | The film starts 293 sounds a second here (441 at worst), with about 350 to 500 playing at once; no earlier part goes above 50 a second on average. The level also sits on the limiter for 7 s | snd20 | High |
 | 6 | 81.2-81.6, 92.64, 97.39, 107.41 | Her face: it is in here with her, and three more | One-frame arm and head flips of 77 to 113 degrees; the 81.2 shot opens on a T-pose | ev19, acid18 | High |
 | 7 | 96.98-97.9 | Her face: it unrolls at her | Her raised arm fills the frame and hides her face; a flat dark rectangle sits on her forearm | cam19, wear20 | Medium |
 | 8 | 76.5-113, 118.95 | Both new beats | She has no line for 36.5 s, then says "What, it's wet, it's RISING" after 40 s standing in the pool | face20, end20 | Medium |
@@ -61,12 +63,24 @@ What is broken sits **inside the two new beats** (76.5-113 s): issues 1, 2, 6, 7
 - **Both ways up:** the controls panel stays on under the card, and the two sets of text print over each other.
 - Stills: `04_phone_landscape_endcard.jpg`, `04_phone_portrait_endcard.jpg`.
 
-### 5. Sound cues stack when frames are slow (not yet measured)
-- **From the code:** `AU.cue` plays each cue at "now + 10 ms" (`03_audio.js:426`). A frame fires every cue whose time fell inside it, all at once.
-- **From the cue table:** cues per second from 114 s: 7, 11, 11, 10, 22, 27, 38, 28, 12. At 10 frames a second that is 3 to 4 cues on the same instant; at 5 it is 7 to 8.
-- **Why it matters:** this is the densest stretch of the film and the heaviest to draw, so a phone is slowest exactly here. It would sound like bursts and clipping, which fits "the sound gets really fucked at the end".
-- **Fix to try:** give each cue its own delay inside the frame, so they keep their spacing.
-- I will render the sound at 60 and at 8 frames a second and report the peaks.
+### 5. The clench overloads the sound (corrected)
+**My first guess was wrong.** I said cues stack when frames are slow and would clip. Rendered at 60, 10 and 5 frames a second, 108-128 s comes out the same: peak -2.0 dBFS each time, no full-scale samples, RMS within 0.5 dB, even with 8 cues on one frame. The limiter holds. Slow frames do not make it clip.
+
+**What is measured instead:**
+
+| Part of the film | Sounds started per second (avg / worst) | Playing at once (avg / worst) | Sound nodes built per second (avg / worst) |
+|---|---|---|---|
+| 19-76.5 (surface to stomach) | 41-50 / 113 | 53-62 / 147 | 96-123 / 287 |
+| 76.5-113 (the two new beats) | 31-40 / 67 | 39-48 / 83 | 73-88 / 166 |
+| 113-117 (walls close in) | 113 / 173 | 137 / 209 | 306 / 498 |
+| **117-121.5 (acid rises)** | **293 / 441** | **348 / 502** | **769 / 1071** |
+| 121.5-126.6 (under) | 158 / 205 | 181 / 235 | 371 / 474 |
+| 126.6-140 (aftermath, card) | 5 / 13 | 6 / 15 | 14 / 48 |
+
+- A phone mixes sound on one small thread. 350 to 500 sources at once, with 1000 new nodes a second, is the most likely reason the sound breaks up at the end. I cannot reproduce a phone's sound thread here, so this is the strongest candidate, not a proof.
+- The same load is there with both beats off. It is old.
+- **Level:** the two new beats sit flat at -15 to -16 dB RMS for 36.5 s with no build. Then the clench jumps to -10.3 dB and stays against the limiter for about 7 s (its quietest quarter second is -12.4 dB). It reads as a wall of noise, not as events.
+- **Fix to try:** cap the number of sounds alive at once (say 48), drop or merge the repeated squirt and hiss cues in 117-122 s, and reuse nodes.
 
 ### 6. One-frame arm and head flips in the new beats
 | When | Shot | What |
@@ -95,4 +109,96 @@ What is broken sits **inside the two new beats** (76.5-113 s): issues 1, 2, 6, 7
 - With the beats off, `g_ron` plays at 77.66 and `crush` at 78.62. With them on they should be at 114.16 and 115.12.
 - They play at **90.95** and **98.70** instead, and nothing plays at 114.16 or 115.12.
 - Every other cue after the inserts is exactly 36.5 s later (a few squirts differ by up to 0.3 s).
-- **To check:** whether the stomach wall itself rolls at 90.95 and 98.70, or only the sound.
+- **Checked:** the wall does not roll at those times (the crush bed is at 0 at both). They are sounds with nothing on screen to match, and the clench at 114-115 loses its two opening sounds.
+
+## Issues 11 to 27 (update 2)
+
+| # | When | Shot | What is wrong | Owner | Severity |
+|---|---|---|---|---|---|
+| 11 | 122.70-122.72 | Under | The shot opens with the lens inside the pool surface: flat slabs and black holes across the top half for 3 steps | cam19 | High |
+| 12 | Whole film | Phone portrait, controls hidden | The picture is a centre crop of the wide frame; in about a third of sampled shots she is cut off or out of frame | mob20, cam19 | High on a phone |
+| 13 | 90.7-92 | The stomach turns on her | The machete leaves her hand in mid swing and glides 1.5 m back to the same hole in the wall | ev19 | High |
+| 14 | 18.5-64 | Surface to stomach | The machete lies at the rim until about 62 s, then is in the stomach 10 m below; the fall is never shown | open20, sto19 | Medium |
+| 15 | 76.5-113 | Both new beats | Her acid damage rises only 0.35 to 0.44 through two spews and a deluge, then 0.44 to 0.84 in the next 7 s | wear20 | Medium |
+| 16 | 132.45-133.85 | Aftermath: wide, it waits | The last shot gets 1.4 s before the card covers it; the film then runs 6.4 s unseen under the card | end20 | Medium |
+| 17 | 126.6-134 | Aftermath | Sound drops from -12.6 dB to -27.6 dB at once, and 132-134 s is near silence (-39 to -46 dB) before the card sting | snd20 | Medium |
+| 18 | Many | Phone | The darkest shots average 6 to 10% brightness; on a phone outdoors they are black | mob20, cam19 | Medium |
+| 19 | 12, and each prompt | Phone | The tap prompt names keys (SPACE, E); in landscape her line prints over the slash ring | mob20 | Medium |
+| 20 | 45.01, 45.71, 52.21, 52.74, 71.81 | See list | Cuts between two lens positions 6 to 24 cm and 6 to 15 degrees apart: they read as a jolt, not a cut | cam19 | Medium |
+| 21 | 96.99 | Her face: it unrolls at her | She jumps across the frame at the cut (and see 7) | cam19 | Medium |
+| 22 | 64.47, 115.47 | Pounding (her face), The ring hits (her face) | PS1: a forearm or the torso fills the face shot | cam19, face20 | Medium |
+| 23 | 73.0 | The first gush | PS1: nearly black (6% brightness), and she is cut off at the bottom edge | cam19 | Medium |
+| 24 | 78.25-81 | Something in the pool (close) | Her tail pokes into the top right of the creature's close-up | cam19 | Low |
+| 25 | 17.79, 24.83, 25.23, 32.09 | Please, Dragged under, The squeeze, Forced through | Shots of 0.53 to 0.57 s: too short to read on a small screen | cam19, open20 | Low |
+| 26 | 116-118 | The clench | The machete in the wall drifts 0.2 to 0.6 m as the walls close | ev19 | Low |
+| 27 | 9.25-9.51 | ROAR: her face | Left hip turns 110 degrees in one step and the foot moves 69 cm; likely out of frame | open20 | Low |
+
+### 11. "Under" opens inside the pool surface
+- The first three steps (122.70, 122.71, 122.72) show the surface mesh edge-on through the lens. It settles by 122.74. Still: `11_under_opens_broken_122.70_ps1.jpg`.
+- This is the only flash-like frame found at any cut in the film.
+
+### 12. Portrait crops the film
+- With the controls hidden, portrait shows the middle of the wide frame with bars above and below.
+- Sampled times where she is lost or cut: 33, 41, 58 (only her middle), 86, 95, 104, 116 (parts of her).
+- Landscape with the controls hidden reads well. Stills: `12_phone_portrait_controls_hidden.jpg`, `12_phone_landscape_controls_hidden.jpg`.
+- **Fix to try:** ask for landscape on a portrait phone, or fit the full width and accept a small picture.
+
+### 13. The machete goes home by itself
+- She draws it from the wall at 82.4-83.3 (this part is good and continuous) and holds it in her left hand to 90.7.
+- At 90.7-90.8 it leaves the hand while she is swinging. It moves in steps of up to 8 cm to the hole it was pulled from and is there by about 92.
+- No frame shows it knocked away or dropped. Still: `13_machete_out_82.4_and_gone_90.7_ps1.jpg`.
+
+### 14. How the machete gets to the stomach
+- Position log: at the rim (0.79, 0.16, -0.57) from 18.5 s to about 62 s; in the stomach by 63-64 s; her line "...my machete" at 66.1; the stab at 66.5.
+- One shot of it falling past her, or in her hand as she goes in, would close this.
+
+### 15. The new beats leave no mark on her
+- Wear never goes down anywhere in the film: that part passes.
+- But acid damage is 0.351 at 76.5 s and 0.44 at 113 s. The spews at 107-110 and the deluge at 110.4 barely show on her.
+
+### 16 and 17. The ending
+- Lantern shot 1.6 s, final wide 1.4 s, card at 133.85, report at 135.85, stop at 140.25. Still: `14_aftermath_and_card_ps1.jpg`.
+- The drop to quiet after the clench is right. But two seconds of near silence, then a card over a shot that has just started, feels like the film was cut off. Hold the wide 3 to 4 s and keep a low bed under it.
+- Timing is the same as with the beats off (+36.5 s), so the film does not end early or late against its own plan.
+
+### 18. Darkness
+PS1 mean brightness (0 to 1) of the darkest shots: The first gush 0.062; The duct 0.094; It comes for her 0.094; The slam 0.098; The stomach turns on her 0.100; The second spewer 0.101; The everter unrolls 0.101; Bones 0.102.
+
+### 20. Every cut
+98 shots, 97 cuts. No black frames, no brightness spikes, no cut with a brightness jump above 0.18 (those are on the surface). Stills of the first frames after each cut, 91-134 s: `22_first_frames_after_cuts_91-134_ps1.jpg`.
+
+| Kind | Where |
+|---|---|
+| Lens barely moves (jolt) | 45.01 It lets up > The slam (6 cm, 10 deg); 45.71 The slam > The choke (24 cm, 13 deg); 52.21 (17 cm, 9 deg); 52.74 (15 cm, 6 deg); 71.81 It toys > Her face: it is choosing (11 cm, 15 deg) |
+| Same size, small angle | 25.66 The squeeze > Her face: the ring closes; 68.21 Die > Bones (47 cm, 9 deg); 86.59 (55 cm, 14 deg); 104.09; 132.45 |
+| Reverse angle, 150 to 179 degrees | 6.75, 9.00, 15.57, 17.79, 18.20, 23.33, 32.51, 43.91, 46.31. All are in fast action and she stays on the same side of frame in the ones I checked; 17.79 and 18.20 come 0.4 s apart and are the hardest to follow |
+| Broken first frames | 122.70 (issue 11); 81.20 opens on a T-pose (issue 6); 96.99 (issue 21) |
+| Name changes with no cut | 2.40, 4.50, 8.25, 21.23: fine |
+| Her position jumps while hidden | 126.65, 30 cm: not seen, fine |
+
+qa19's issue 23 ("At the surface" opening on a blank wall, now at 120.44) did not show on PS1: the first frame has her in it.
+
+### PS1 notes
+- Issues 1, 2, 6, 7 and 9 are identical on PS1 (same times, same sizes).
+- qa19's issues 8 (face shots that show her back: "Die, just die" 67.2, "Bones" 68.7), 22 (yellow patch in "The folds", 41-43.6) and 26 (machete line in "Her face, under it", 74) are all there on PS1 too.
+- "It uncoils over her" (69.6): she is in the bottom right corner of the frame.
+- Stills: `15_ps1_faces_hidden.jpg`; every second of the film: `21_ps1_0-77_every_second.jpg`, `20_last_third_ps1_every_second.jpg`, `20_last_third_detailed_every_second.jpg`.
+
+## All issues, worst first
+
+1, 2, 5, 3, 11, 13, 4, 12, 6, 16, 17, 10, 7, 8, 9, 15, 14, 20, 18, 19, 21, 22, 23, 24, 25, 26, 27.
+
+## What passed
+
+- No page errors in any run. The film ends at its planned time on both models.
+- From 114.73 s to the end, pose, cuts and lines match the beats-off film +36.5 s.
+- No frozen or repeated poses in the last third (the held pose under the surface is by design, and she still moves a little).
+- Hat (off at 11.24) and pack (off at 13.84) stay where they land for the rest of the film.
+- Wear and wetness never go backwards.
+- The machete draw at 82.4-83.3 is continuous.
+- No flashes, no black frames, no clipping in the sound render at any frame rate.
+- No content breaches seen.
+
+## Clips
+
+`clip_last_third_detailed.mp4`, `clip_last_third_ps1.mp4` (76 s to the end, 15 frames a second, no sound), `clip_01_teleport_detailed.mp4`, `clip_02_doll_snap_ps1.mp4`, `clip_06_tpose_detailed.mp4`.
