@@ -356,6 +356,7 @@ function stomachFight(P, t, trunkOnly = false) {
       if (uH > 0) { const uG = END20 ? 1 : 0.75; hR = Math.max(hR, uG * uH * tnHaul(t, 85) * gR); hL = Math.max(hL, uG * uH * tnHaul(t, 87) * gL); }
       const drop = 0.5 * under;
       P.ikR = { p: pR.lerp(tnPull(P, 1, "B", t, hR, drop), gR), w: armW * Math.max(preR * (1 - gR), gR) * (1 - 0.45 * limp), hint: hintA(1) };
+      if (END20 && LAB19 && t > B.wrR2 - 0.1 && gR > 0 && gR < 1) P.ikR.p.addScaledVector(side, 0.28 * Math.sin(Math.PI * gR));   // (end20, qa20: caught again, her hand's target was drawn from her chest out to the coil straight past her shoulder (0.2 m from it): the reach swung right round in two frames and her right shoulder turned 53 and 55 degrees (124.21, "At the surface (her face)"). It is drawn out round her side)
       const hc = LAB19 ? sm(B.wrR2 - 0.35, B.wrR2 - 0.1, t) : 0;   // (lab19, qa19 #16: hauled out to her side, the reach lies along the hint (a hinge across her: elbows out and back) and the elbow flipped (82.87, 42 cm). Through the catch the hinge is from the reach and an elbow pointing down)
       if (hc > 0) { const d = P.ikR.p.clone().sub(tnShoulder(P, 1)).normalize(), hh = d.clone().cross(_alF.set(0, -1, 0).addScaledVector(away, -0.25)); if (hh.lengthSq() > 1e-4) P.ikR.hint = P.ikR.hint.clone().normalize().lerp(hh.normalize(), hc); }
       P.ikL = { p: pL.lerp(tnPull(P, -1, "A", t, hL, drop), gL), w: armW * Math.max(preR * (1 - gL), gL) * (1 - 0.45 * limp), hint: hintA(-1) };
