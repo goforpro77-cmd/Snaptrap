@@ -12,6 +12,7 @@ const lerp = (a, b, u) => a + (b - a) * u;
    function gave for that same time before, so nothing changes, to the last bit. The tables empty when the escape branch changes.
    snaptrap-perf-memo = "off": as before. PERF_MEMO_CHK (tools/memo_check.js sets it in a copy of the build): on every hit the function
    is also run afresh and compared with Object.is; window.__memo counts hits and differences.) */
+let FRAME_N = 0;   // (mob20: counts frameBody's frames, 17_game; what is built once a frame is keyed on it, 14_camera stagedShots)
 const PERF_CULL = (() => { try { return localStorage.getItem("snaptrap-perf-cull") !== "off"; } catch (e) { return true; } })();   // (mob20: work the lens cannot see is skipped where that is exact, 07d sphUpdate)
 const PERF_MEMO = (() => { try { return localStorage.getItem("snaptrap-perf-memo") !== "off"; } catch (e) { return true; } })(), PERF_MEMO_CHK = false, MEMO_ST = { hit: 0, bad: 0, log: [] };
 function tmNew(bits, w) { const n = 1 << bits; return { m: n - 1, k: new Float64Array(n).fill(NaN), v: new Float64Array(n * (w || 1)), e: null }; }
