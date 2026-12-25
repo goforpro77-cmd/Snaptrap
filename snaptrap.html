@@ -9952,6 +9952,7 @@ const _sq = new THREE.Quaternion(), _sq2 = new THREE.Quaternion(), _sv = new V()
    narrows as the walls clamp (gulSq), they cling (wet: stiffer toward the pose, more damping), and each blow of the walls (gulJolt) knocks
    them back up the tube against the way she is driven. SECG is set per frame from scene time (secondaryMotion), so it is seek-safe. */
 const SECG = { on: false, t: 0, sq: 0, wet: 0, kick: 0, dx: 0, dy: 0, dz: 0 };
+let TAIL_C = null;
 function secChain(bones, tipLocal, o) {
   const n = bones.length;
   const c = { bones, tipLocal, stiff: o.stiff, damp: o.damp || 0.06, grav: o.grav || 0, maxAng: o.maxAng || 1.1, X: [], Xp: [], T0: [], T1: [], len: [], out: bones.map(() => new THREE.Quaternion()), ok: false };
@@ -9965,7 +9966,7 @@ function secTargets(c, dst) {
 }
 {
   const s3 = (a) => new V(...a);
-  secChain(R.tail, s3([0, -0.07, 0]), { stiff: [0.2, 0.17, 0.14, 0.11, 0.09, 0.075, 0.065, 0.055, 0.05], damp: 0.045, grav: 1.2, maxAng: 0.9 }).gut = 1;
+  TAIL_C = secChain(R.tail, s3([0, -0.07, 0]), { stiff: [0.2, 0.17, 0.14, 0.11, 0.09, 0.075, 0.065, 0.055, 0.05], damp: 0.045, grav: 1.2, maxAng: 0.9 }); TAIL_C.gut = 1; TAIL_C.tail = 1;
   R.ears.forEach((e) => secChain([e], FOPT.ear === "D" ? new V(0, 0.13, 0).applyEuler(new THREE.Euler(-0.08, e.userData.s * 0.32, -e.userData.s * 0.2)) : earTip(e.userData.s, 0.85),   // (round 17: the chosen ear's own tip)
     { stiff: [0.3], damp: 0.12, grav: 0.4, maxAng: 0.5 }));
   R.hair.forEach((h, i) => { secChain([h], [s3([0, -0.035, 0.012]), s3([0, -0.05, 0]), s3([0, -0.05, 0]), s3([0, -0.05, -0.012])][i], { stiff: [0.1], damp: 0.08, grav: 3, maxAng: 0.6 }).gut = 1; });
@@ -10048,8 +10049,19 @@ function secondaryMotion(tt, main, P) {
     // a runaway (huge teleport, NaN) never survives: snap back to the pose
     if (!c.X.every((x, i) => Number.isFinite(x.x) && x.distanceTo(c.T1[i]) < 0.6)) { for (let i = 0; i <= n; i++) { c.X[i].copy(c.T1[i]); c.Xp[i].copy(c.T1[i]); } }
   }
-  secSolve(); secApply();
+  secSolve(); if (LAB19) tailCalm(tt, reset ? 0 : dt); secApply();
 }
+/* lab19 (round 19; clamp18 and sto19): down the gullet her tail's tip trembled (tail.7 moved 35 mm a frame against her pelvis, p99, 28-46 s:
+   the walls' core and the clamp shove its particles about every substep), and in the stomach it leapt 270-400 mm in one frame (81.66,
+   84.64: the wall's clamp and the runaway snap-back), with the wall wrapping it. Its bones' rotations (against her body) are now eased
+   (tau 0.6 s and at most 0.004 rad a frame a bone in the gullet, where the walls hold it matted along her; 0.12 s and 0.05 rad after): the springs still drive it, the tremble and the leaps are filtered out */
+const TC_TAU_G = 0.6, TC_TAU_S = 0.12, TC_CAP_G = 0.004, TC_CAP_S = 0.05;
+function tailCalm(tt, dt) { const c = TAIL_C; if (!c || !c.ok) return;
+  if (!c.S) c.S = c.out.map((q) => q.clone());
+  const on = SECG.on || SECG.soak > 0; if (!dt || !on) { c.out.forEach((q, i) => c.S[i].copy(q)); return; }
+  const a = 1 - Math.exp(-dt / (SECG.on ? TC_TAU_G : TC_TAU_S)), cap = (SECG.on ? TC_CAP_G : TC_CAP_S) * dt * 60;
+  const g = SECG.on ? 1 - sm(T_SPHINCTER - 1.6, T_SPHINCTER - 0.6, tt) : 1;   // (not through the cardia: eased there, her foot went 33 cm out through the stomach at 54.45)
+  c.out.forEach((q, i) => { const S = c.S[i]; let f = a; const ang = S.angleTo(q) * a; if (ang > cap) f = a * cap / ang; S.slerp(q, f); q.slerp(S, g); }); }
 function secStep(c, steps, h) {
   const n = c.bones.length, g2 = h * h;
   for (let k = 1; k <= steps; k++) {
