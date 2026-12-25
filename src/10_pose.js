@@ -347,9 +347,13 @@ function herMBase(t) {   // (mob20: memo, 01_core)
   if (C.k[i] === t) { if (PERF_MEMO_CHK) memoChk("herMBase", t, C.v[i], herMBase0(t)); return C.v[i]; }
   const v = herMBase0(t); C.k[i] = t; C.v[i] = v; return v;
 }
+/* (r20 clamp18, the parent's ruling) her tremble in the gullet's grip ran on raw scene time: each insert of the opening (OPEN_S) shifted
+   its phase against the gullet's anchored motion, so wrack_check read the same anchored window differently with an insert on or off.
+   Under snaptrap-gul-steady (12a) it runs on t - OPEN_S, the gullet's clock with the opening's inserts taken out: with no insert identical */
+const HER_TRM_ANCH = (() => { try { const g = localStorage.getItem("snaptrap-bold-gul"); return (g === null || !["classic", "bold", "wrack"].includes(g)) && localStorage.getItem("snaptrap-gul-steady") !== "classic"; } catch (e) { return true; } })();   // (= 12a GUL_SOFTSL: GUL_PERI is 12a5's, not yet defined here)
 function herMBase0(t) {
   let m = GUL_PERI ? herMPeri(t) : herMRaw(t);
-  if (m > 0.04 && m < GUL_LEN - 0.04) m += 0.008 * Math.sin(t * 9) + 0.005 * Math.sin(t * 23) * pumpGrip(t) * sm(0.05, 0.3, gulSq(t, true));   // trembling in the grip, not sliding about
+  if (m > 0.04 && m < GUL_LEN - 0.04) { const tp = HER_TRM_ANCH ? t - OPEN_S : t; m += 0.008 * Math.sin(tp * 9) + 0.005 * Math.sin(tp * 23) * pumpGrip(t) * sm(0.05, 0.3, gulSq(t, true)); }   // (r20 clamp18: on the gullet's insert-free clock under gul-steady, HER_TRM_ANCH)   // trembling in the grip, not sliding about
   return clamp(m, 0, GUL_LEN);
 }
 function herMRaw(t) {

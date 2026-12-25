@@ -81,7 +81,7 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
     return { jwS, nt: out.nt, tT: out.tT, bad: out.bad, frames: out.frames, ringAbs: [mean(out.spd), q(out.spd, 0.5)], ringRel: [mean(out.rel), q(out.rel, 0.1), q(out.rel, 0.9)], n: out.spread.length,
       spread: [q(out.spread, 0.5), q(out.spread, 0.9)], spreadMM: [q(out.spreadMM, 0.5), q(out.spreadMM, 0.9)], hug: [q(out.hug, 0.5), q(out.hug, 0.9)], gSp: [q(out.gSp, 0.5), q(out.gSp, 0.9)], gHug: [q(out.gHug, 0.1), q(out.gHug, 0.5), q(out.gHug, 0.9)], touch: mean(out.touch), touchX: out.touchX ? mean(out.touchX) : NaN, gapR: [q(out.gapR, 0.5), q(out.gapR, 0.9)], gapA: [q(out.gapA, 0.5), q(out.gapA, 0.9)], spX: [q(out.spX, 0.5), q(out.spX, 0.9)], badT: out.badT, gSq: [q(out.gSq, 0.1), q(out.gSq, 0.5), q(out.gSq, 0.9), out.gSq.length],
       sq: [Math.max(0, ...out.sq), mean(out.sq)], jw: [q(out.jw, 0.95), q(out.jw, 0.99)], jh: [q(out.jh, 0.95), q(out.jh, 0.99)], jwc: [q(out.jwc, 0.95), q(out.jwc, 0.99)], jhc: [q(out.jhc, 0.95), q(out.jhc, 0.99)] };
-  }, [+opt.t0, +opt.t1, +opt.fps, +opt.speed, +(opt.bysec || 0.5) >= 0.01 && +(opt.bysec || 0.5) <= 5 && opt.bysec !== '1' ? +opt.bysec : 0.5]);
+  }, [+opt.t0, +opt.t1, +opt.fps, +opt.speed, +(opt.bysec || 0.5) >= 0.01 && +(opt.bysec || 0.5) <= 5 ? +(opt.bysec || 0.5) : 0.5]);
   await b.close();
   const f = (x, d = 1) => Number.isFinite(x) ? x.toFixed(d) : 'n/a';
   console.log(`wrack_check (${process.env.SNAPTRAP_BOLDGUL || 'default'}, ${opt.models || 'detailed'}) ${opt.t0}..${opt.t1}, ${res.frames} frames`);
