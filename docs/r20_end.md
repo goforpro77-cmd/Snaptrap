@@ -138,3 +138,15 @@ Gates: clip_check 60 .. 131 ps1: 17 bad steps -> 3, none hers to the shoulder (l
 at 91.5 / 91.55, both in the first beat (ev19's), the hand is on v40.97 too); detailed unchanged (0 bad steps; the change is ps1 only).
 Tentacles 0 / 0. seek_test ps1 OK. still_ab `snaptrap-end20=off` both sides, ps1, 80 91.5 96 99.6 100.1 104 110: 0.000% each.
 Clip: `docs/img/r20/end/b5_shoulder_99-101_ps1_before-after.mp4`.
+
+## Batch 6: she stays cowered through the spews (qa19 #40)
+
+In "It spews by her" she waited in a casual pose (a hand by her hip, 107.4 .. 108.1), whipped into the cower at 108.12, and stood
+upright for a sample at 110.30 between two spews. Cause: `evsHitEnv` (12dz, acid18's; hook) is one window per spew and they do not
+overlap: the curl let go in the gaps and there was nothing before the first. Under `snaptrap-end20` a floor of 0.62 runs from 0.75 s
+before A spews (eased over 0.6 s) to the deluge's end; each hit still curls her to 1 on top of it.
+
+Gates: real play 105 .. 113.5 ps1, bone steps > 0.12 m a frame after the first frame: 2 (her tail's tip, 0.13 m at 107.42 / 107.47);
+the 0.3 .. 0.44 m hand whips at 108.15, 109.45 and 110.55 are gone. clip_check 92 .. 114: ps1 0 bad steps (worst +13.5 mm), detailed 0
+(+19.0 mm); tentacles 0 / 0. seek_test OK on both. still_ab `snaptrap-end20=off` both sides, ps1, 105 107.5 108.1 109 110.3 111 112: 0.000%.
+Clip: `docs/img/r20/end/b6_cower_106.8-112.6_ps1_before-after.mp4`.
