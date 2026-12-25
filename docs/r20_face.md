@@ -204,3 +204,26 @@ Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev v41.02 0.000 % 
 Clips: `b7_camp_ps1.mp4` (before over after), `b7_camp_detailed.mp4`.
 Still wrong: two blinks close together at 6.0 and 6.25 (the old blink list) make the first half second read as fluttering; her head does not
 move with her eyes (open21's body).
+
+## Hair and braids audit (dev v41.02 + batch 7; measured, PS1 set, whole film at 60 fps)
+
+Measured from the braids' bone chains (`tools/face_clip.js` now logs them as `br`), not from pictures: in most shots the braids are behind
+her or under the hat and pack, and my two attempts at frame strips were too tight to judge. So this is a list of what the numbers say, for
+whoever owns the swing (11a `secChain`, lab18); the plait's shape and colour (08eb, mine) were not changed.
+
+1. **The braids fold back on themselves.** A bend of more than 120 degrees between two successive 6.6 cm links (a zigzag, not a curve) is
+   present in 29 % of all frames: 39 % of the opening, 35 % of the fight, 37 % of the swallow, 54 % of the everter sequence (97-119 s),
+   4 % after it. Worst shots by frames: "Dragged down (one take)", "The everter unrolls (close)", "The stomach turns on her", "It comes
+   at her", "The roof lets go", "The slash". In the camp close-up the left braid's last three links zigzag while she stands still
+   (it is lying on the pack: the push-out seems to fold the tip). Likely cause: the proxy / pack push-out acting per bone with nothing
+   keeping the chain straight (the links' stiffness is 0.01-0.03 at the tip).
+2. **Pops** (the tip jumps more than 3 cm in one frame against its own motion, relative to her head, inside one shot): 473 frames. Worst:
+   32.50 and 32.62 "Shoved on (cutaway)" 28 and 19 cm; 25.36, 25.55 "Dragged down (one take)" 28 and 22 cm; 23.87 same shot 22 cm;
+   26.16 "Stuck in the throat (her face)" 16 cm; 29.15 "From below: her legs kick" 15 cm; 12.86 "Trip" 15 cm; 14.21 "The slash" 14 cm;
+   7.66 "Her face: what's that?" 13 cm; 61.66 "From below: the bulbs" 12 cm.
+3. **Chatter** (the tip reversing direction six or more times in a second: the banned jitter if it shows): seconds 14-17 (40 reversals
+   in second 16, "It comes for her (her face)" / "The feint (side)"), 20-23, 32, 50, 125-129 ("At the surface (her face)").
+4. Not measured: the braids passing through her trunk (the tool's trunk bones were not found, the test was void); her head hair and
+   fringe (no bones to read; they are rigid with the head, so they neither pop nor swing, and they do not react to the acid or the wet).
+5. Seen, not measured: in every frame I looked at for the face work the fringe and the hat hide her brows on PS1, which is why the eyes
+   and mouth carry the whole performance there.
