@@ -19,6 +19,15 @@
    * stoSqueezeAt(t, p): the squeeze at a world point, 0 (rest) .. 1 (the wall closed onto her). The wall closes by it, and her pose pins a
      body part at p by it. Rings (by s), the crush (toward the far end), the clamp (everywhere); the churn adds a little.
    Times: every beat is keyed with tsto(T_X, d) (d in classic seconds), so both paces keep the same order; slow pace stretches it. */
+/* r19 (sto19): localStorage `snaptrap-sto19` = on (default) | off (exactly v40.74's stomach wall). On: the display despike covers the whole
+   chamber below the neck every frame (it ran only on a band of rows round her clamp and the lens, re-picked each frame: a row dropping in
+   or out of it moved its vertex up to 0.45 m in one frame, 77.2-77.3, 84); no strain tremor on the wall at the peak of the clench (a
+   13 Hz shiver: trembling is banned); the flesh lets go slowly (a muscle relaxing, STO19_WOUT) though it still closes at STO_FW; its
+   slow swells roll along the chamber as bands of contraction (STO19_BK bands a length, STO19_BW rad/s, STO19_BA deep) in place of the
+   whole chamber breathing in and out. */
+const STO19 = (() => { try { return localStorage.getItem("snaptrap-sto19") !== "off"; } catch (e) { return true; } })();
+const STO19_BANDS = (() => { try { return localStorage.getItem("snaptrap-sto19-bands") !== "off"; } catch (e) { return true; } })();   // (localStorage snaptrap-sto19-bands = on (default) | off: the rolling bands alone, under sto19)
+const STO19_WOUT = 13, STO19_EYEK = 2.5, STO19_BK = 1.3, STO19_BW = 1.25, STO19_BA = 0.05;
 const STOWAVE = (() => { try { return localStorage.getItem("snaptrap-stowave") !== "classic"; } catch (e) { return true; } })();
 const STO_AX = (() => { const ky = STO_R.y / 1.05, A = STO.clone().addScaledVector(away, 1.2 * STO_KH).add(new V(0, 0.1 * ky, 0)), B = STO.clone().addScaledVector(away, -1.3 * STO_KH).add(new V(0, -0.18 * ky, 0));   // (scaled with the chamber: 01 STO_BIG)
   const d = B.clone().sub(A), L = d.length(); d.multiplyScalar(1 / L); return { A, B, d, L }; })();
@@ -38,10 +47,11 @@ const STOW_RINGS = [
 const STOW_CR = [0.4, 0.58, 0.86], STOW_RE = [0.84, 0.92, 1.12];
 const _sw = { t: null, rings: Array.from({ length: STOW_MAXR }, () => ({ s: 0, width: 0.1, depth: 0 })), live: [], exitShut: 0, crush: 0, retro: 0, churn: 0, churnAngle: 0, clamp: 0 };
 const STOW_OUT = { rings: _sw.live, exitShut: 0, crush: 0, retro: 0, churn: 0, churnAngle: 0, clamp: 0 };
-const _swT = STOW_RINGS.map((r) => [tsto(r[0], r[1]), tsto(r[2], r[3])]);
+const stowT = (T, d) => evK(tsto(T, d));   // (round 19: the wave runs on evW, its beats with the added beats taken out: ring 4 straddles it)
+const _swT = STOW_RINGS.map((r) => [stowT(r[0], r[1]), stowT(r[2], r[3])]);
 const stowRise = (t, a, b) => sst((t - a) / Math.max(1e-4, b - a));
 /* the churn's envelope and its rate (rad/s), and the exact integral of the rate (sst ramps: their integral in closed form) */
-const STOW_CH = [tsto(T_STAB, 0.45), tsto(T_STAB, 0.95), tsto(T_CLENCH, -0.55), tsto(T_CLENCH, -0.1)], STOW_CHW = 1.05;
+const STOW_CH = [stowT(T_STAB, 0.45), stowT(T_STAB, 0.95), stowT(T_CLENCH, -0.55), stowT(T_CLENCH, -0.1)], STOW_CHW = 1.05;
 const sstInt = (u) => { u = clamp(u, 0, 1); return u * u * u * u * (u * (u - 3) + 2.5); };   // the integral of sst from 0 to u (u^6 - 3u^5 + 2.5u^4)
 function stowChurnAngle(t) { const [a, b, c, d] = STOW_CH; if (t <= a) return 0;
   let I = (b - a) * sstInt((t - a) / (b - a));                                 // ramp up
@@ -49,26 +59,26 @@ function stowChurnAngle(t) { const [a, b, c, d] = STOW_CH; if (t <= a) return 0;
   if (t > c) I += (d - c) * ((Math.min(t, d) - c) / (d - c) - sstInt((t - c) / (d - c)));   // ramp down
   return STOW_CHW * I; }
 function stoWave(t) {
-  if (_sw.t === t) return STOW_OUT; _sw.t = t;
+  if (_sw.t === t) return STOW_OUT; _sw.t = t; t = evW(t);
   const O = STOW_OUT, L = _sw.live; L.length = 0;
   O.exitShut = O.crush = O.retro = O.churn = O.churnAngle = O.clamp = 0;
   if (!STOWAVE) return O;
-  const c0 = T_CLENCH, cr = stowRise(t, tsto(c0, STOW_CR[0]), tsto(c0, STOW_CR[1])) * (1 - stowRise(t, tsto(c0, STOW_CR[2] - 0.04), tsto(c0, STOW_CR[2] + 0.04)));
-  const re = stowRise(t, tsto(c0, STOW_RE[0]), tsto(c0, STOW_RE[1])) * (1 - stowRise(t, tsto(c0, STOW_RE[1]), tsto(c0, STOW_RE[2])));
+  const c0 = T_CLENCH, cr = stowRise(t, stowT(c0, STOW_CR[0]), stowT(c0, STOW_CR[1])) * (1 - stowRise(t, stowT(c0, STOW_CR[2] - 0.04), stowT(c0, STOW_CR[2] + 0.04)));
+  const re = stowRise(t, stowT(c0, STOW_RE[0]), stowT(c0, STOW_RE[1])) * (1 - stowRise(t, stowT(c0, STOW_RE[1]), stowT(c0, STOW_RE[2])));
   O.crush = cr; O.retro = re;
   for (let k = 0; k < STOW_RINGS.length && L.length < STOW_MAXR; k++) { const R = STOW_RINGS[k], [a, b] = _swT[k]; if (t <= a || t >= b) continue;
     const u = (t - a) / (b - a); let depth = R[4] * sst(u / 0.16) * (1 - sst((u - 0.86) / 0.14)), s;
     if (R[6] > 0) {                                                             // the drive: rolls to the stall by the crush, holds, then on past once she is spat back
-      const tS = tsto(c0, STOW_CR[1]), tG = tsto(c0, STOW_RE[1]), sA = clamp((t - a) / (tS - a), 0, 1), sB = clamp((t - tG) / (b - tG), 0, 1);
+      const tS = stowT(c0, STOW_CR[1]), tG = stowT(c0, STOW_RE[1]), sA = clamp((t - a) / (tS - a), 0, 1), sB = clamp((t - tG) / (b - tG), 0, 1);
       s = t < tS ? lerp(STOW_S0, R[6], 0.35 * sA + 0.65 * sst(sA)) : t < tG ? R[6] : lerp(R[6], STOW_S1, sst(sB));
       depth *= 1 - 0.55 * re;                                                   // (it gives as the pressure blasts her back through it)
     } else s = lerp(STOW_S0, STOW_S1, 0.6 * u + 0.4 * u * u * (3 - 2 * u));
     if (depth <= 1e-4) continue;
     const g = _sw.rings[L.length]; g.s = s; g.width = R[5]; g.depth = depth; L.push(g); }
-  O.exitShut = stowRise(t, tsto(c0, -0.35), tsto(c0, 0.25)) * (1 - 0.4 * stowRise(t, tsto(T_FLOOD, 0.1), tsto(T_FLOOD, 0.4)));
+  O.exitShut = stowRise(t, stowT(c0, -0.35), stowT(c0, 0.25)) * (1 - 0.4 * stowRise(t, stowT(T_FLOOD, 0.1), stowT(T_FLOOD, 0.4)));
   O.churn = stowRise(t, STOW_CH[0], STOW_CH[1]) * (1 - stowRise(t, STOW_CH[2], STOW_CH[3]));
   O.churnAngle = stowChurnAngle(t);
-  O.clamp = stowRise(t, tsto(T_FLOOD, 0.35), tsto(T_RISE, 0.3)) * (1 - 0.35 * stowRise(t, tsto(T_STILL, 0.3), tsto(T_BLACK, -0.1)));
+  O.clamp = stowRise(t, stowT(T_FLOOD, 0.35), stowT(T_RISE, 0.3)) * (1 - 0.35 * stowRise(t, stowT(T_STILL, 0.3), stowT(T_BLACK, -0.1)));
   O.exitShut = Math.max(O.exitShut, O.clamp);
   return O;
 }
