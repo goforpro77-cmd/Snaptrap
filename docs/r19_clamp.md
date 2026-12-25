@@ -142,3 +142,18 @@ Clips (docs/img/r19/clamp/):
   seek_test ps1 and detailed: OK. clip_check 21–30: the funnel's one bad step (−2.8 mm, f1, 21.05) is in v40.98 too (open20's range).
 - The lens is inside the throat through most of the gulp, so the funnel's motion reads mainly in the cutaway from 25.2. open20 directs the camera.
 - Clips: b9_gulp_23.0-25.6_v4098_top_now_bottom.mp4, b9_gulp_24.2_25.2_25.6_v4098_top_now_bottom.png.
+
+## Batch 10: the rim gives under her arms (snaptrap-fun-arms "on" by default), for open20
+
+- clip_check (detailed): while she hangs from the lip (T_HANG..T_ANCHOR + 0.05) her elbows, forearms and hands were up to 44 mm into the rim,
+  9 steps. Before the swallow the funnel holds off her body's spheres (07 HER_BODY), which give each arm only an elbow and a hand. But the main
+  cause is that at the rim the funnel's vertices stand about 14 cm apart, so the triangle between two of them cut through her forearm however
+  the vertices clung.
+- Fix, in the funnel's copy of her spheres (12_maw_anim, my file; 07's HER_BODY is untouched):
+  - two spheres on each upper arm and three on each forearm;
+  - while she hangs (T_HANG − 0.3..T_ANCHOR + 0.5) the rim's top 0.4 m sags out and down under her arms by up to 6 cm, smoothly (a Gaussian
+    0.22 m wide). Bigger spheres instead tented the lit rim into a spike (middle still).
+- clip_check 16.5–19.5, hang window: detailed 9 bad steps → 0; ps1 1 → 0. The remaining funnel steps (hip 17.3 detailed; feet 18.45
+  −51 mm and 18.65, both models) are in v40.99 too.
+- "off": still_ab 0.000% vs v40.99 (17.5, 17.9, 18.0, 18.2, 18.6, 20, 30). seek_test ps1 and detailed: OK. Pop scan 17.7–18.4: the same as v40.99.
+- Clips: b10_rim_17.7-18.4_v4099_top_now_bottom.mp4, b10_rim_18.0_v4099_spheredent_now.png (v40.99 | bigger spheres | now).

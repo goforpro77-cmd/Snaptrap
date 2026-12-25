@@ -88,6 +88,13 @@ function petalTargets(i, tt, out) {
    behind her hands as the ring reaches it (T_GULP + 0.25..0.55, let go slowly by T_GULP + 2.3), then the funnel goes slack: a slow sag out
    and settle over about a second. Her body still holds the wall off her (funPass) */
 const FUN_GULP = (() => { try { return localStorage.getItem("snaptrap-fun-gulp") !== "classic"; } catch (e) { return true; } })();
+/* (round 20, clamp18 batch 10, for open20: localStorage snaptrap-fun-arms "on" (default) | "off") before the swallow the funnel's hug holds off her
+   body's spheres (07 HER_BODY), which give each arm only an elbow and a hand: hanging from the lip (T_HANG..T_ANCHOR) her forearms and upper
+   arms sank up to 46 mm into the rim (detailed model). Not for want of spheres alone: at the rim the funnel's vertices stand ~14 cm apart, so
+   the triangle between two of them cut through her forearm however the vertices clung. The funnel's copy adds two spheres on each upper arm
+   and three on each forearm, and while she hangs from it (T_HANG - 0.3..T_ANCHOR + 0.5) the rim's top 0.4 m sags out and down under her arms,
+   up to FUN_ARM_DENT, smoothly (a Gaussian FUN_ARM_W wide, wider than its vertex spacing: a bigger sphere tented the lit rim into a spike) */
+const FUN_ARM_DENT = 0.06, FUN_ARM_W = 0.22, FUN_ARMS = (() => { try { return localStorage.getItem("snaptrap-fun-arms") !== "off"; } catch (e) { return true; } })(), _fa0 = new V(), _fa1 = new V(), _fa2 = new V();
 /* -- the funnel's cage: goals -- */
 const FUN_CR = funWall.cage.CR, FUN_CC = funWall.cage.CC;
 const funS = { swallow: false, pre: null, preBuf: null, box: null, hugS: 0, y0: 0, y1: 0, cling: new Float32Array(funWall.cage.n), lipF: new Float32Array(funWall.rowsF), rho0: new Float32Array(funWall.nF),
@@ -142,7 +149,12 @@ function funPass(t, write) {
       if (rays) {
         const q0 = R0[vi], e = FE[i];
         if (e > 0) { const kq = e / q0, nd = nr + W.nodeCol[i]; if (kq > mx[nd]) mx[nd] = kq; sx[nd] += kq; ct[nd]++; if (e > q0 * k) { push = e - q0 * k; if (j < r0) r0 = j; if (j > r1) r1 = j; } }
-      } else if (pre && inBox(box, x, y, z)) { cling(x, y, z, pre, 0, 0.45, _cl); PM[vi] = 0; WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; continue; }
+      } else if (pre && inBox(box, x, y, z)) { cling(x, y, z, pre, 0, 0.45, _cl);
+        if (FUN_ARMS && funS.dent > 0 && y > -0.4) { const A = funS.armBuf; let m = 0;   // (batch 10: a smooth sag of the rim under her arms, wider than its vertex spacing)
+          for (let q = 0; q < A.length; q++) { const d2 = (A[q].p.x - x) ** 2 + (A[q].p.y - y) ** 2 + (A[q].p.z - z) ** 2, w = Math.exp(-d2 / (FUN_ARM_W * FUN_ARM_W)); if (w > m) m = w; }
+          for (let q = 4; q < 8; q++) { const d2 = (pre[q].p.x - x) ** 2 + (pre[q].p.y - y) ** 2 + (pre[q].p.z - z) ** 2, w = Math.exp(-d2 / (FUN_ARM_W * FUN_ARM_W)); if (w > m) m = w; }
+          const dd = FUN_ARM_DENT * funS.dent * m * sm(-0.4, -0.05, y), rr = Math.hypot(_cl.x, _cl.z) || 1; _cl.x *= 1 + dd / rr; _cl.z *= 1 + dd / rr; _cl.y -= 0.5 * dd; }
+        PM[vi] = 0; WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; continue; }
       PM[vi] = push; WS[o] = x; WS[o + 1] = y; WS[o + 2] = z;
     }
   }
@@ -192,7 +204,15 @@ function pitAnim(t) {
   const cl = funS.cling;
   if (hugW > 0 && !swallow) {                                                // before the swallow: the wall is drawn to her where she hangs in it
     const body = updateHerBody(), pre = funS.preBuf || (funS.preBuf = body.map(() => ({ p: new V(), r: 0 })));
-    body.forEach((b, q) => { pre[q].p.copy(b.p).sub(PIT); pre[q].r = b.r + 0.02; }); funS.pre = pre; funS.box = bodyBox(pre, 0.45);
+    body.forEach((b, q) => { pre[q].p.copy(b.p).sub(PIT); pre[q].r = b.r + 0.02; }); funS.pre = pre;
+    if (FUN_ARMS) { const A = funS.armBuf || (funS.armBuf = Array.from({ length: 10 }, () => ({ p: new V(), r: 0 }))), all = funS.preAll || (funS.preAll = pre.concat(A));   // (batch 10: her arms on the rim, see FUN_ARMS)
+      const hg = sm(T_HANG - 0.3, T_HANG, t) * (1 - sm(T_ANCHOR + 0.1, T_ANCHOR + 0.5, t));
+      let n = 0; for (const sd of ["L", "R"]) { const a = R["arm" + sd]; a.sh.getWorldPosition(_fa0).sub(PIT); a.el.getWorldPosition(_fa1).sub(PIT); a.hand.getWorldPosition(_fa2).sub(PIT);
+        for (const f of [0.35, 0.7]) { A[n].p.lerpVectors(_fa0, _fa1, f); A[n++].r = 0.065 + 0.02; }
+        for (const f of [0.25, 0.5, 0.75]) { A[n].p.lerpVectors(_fa1, _fa2, f); A[n++].r = lerp(0.06, 0.05, f) + 0.02; } }
+      funS.dent = hg;
+      funS.pre = all; }
+    funS.box = bodyBox(funS.pre, 0.45);
     for (let r = 0, i = 0; r < FUN_CR; r++) {
       const y = funRowY(r), rad = funnelR(clamp(y, -3.62, 0)), fade = 1 - sm(-0.5, -0.05, y);
       for (let c = 0; c < FUN_CC; c++, i++) {
