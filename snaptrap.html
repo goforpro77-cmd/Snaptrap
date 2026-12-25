@@ -11328,6 +11328,7 @@ window.__face = { FACE, faceAt, EXPR, fExpr, force: null, visemes: { VIS_MAIN, V
    An escape freezes it at the moment she got away. updateWear(t) (called from applyPose on the frame's own pose) writes the shader
    uniforms (08_character.js wearShader) and shows / swings the few torn flaps. Her clothes stay on and keep her covered throughout:
    the shader can only open a garment where its vertices allow it (hems, sleeves, the back of the shirt, sock tops, glove fingers). */
+const WEAR20 = (() => { try { return localStorage.getItem("snaptrap-wear20") !== "off"; } catch (e) { return true; } })();   // (round 20, wear20: see the block at the end)
 const WEAR = { shirt: 0, sleeves: 0, shorts: 0, socks: 0, boots: 0, gloves: 0, bandana: 0, stain: 0, acid: 0, wet: 0, grime: 0 };
 const WEAR_TRACK = {
   shirt:   [[T_LOG, 0], [T_TRIP + 0.5, 0.06], [T_SLASH, 0.1], [T_SLASH + 0.2, 0.2], [T_EDGE, 0.26], [T_POP, 0.3], [T_BITEHIT, 0.36], [T_BITEHIT + 0.15, 0.46], [T_SNAP, 0.5], [T_SQUEEZE + 0.6, 0.55], [T_BRACE + 0.8, 0.58], [T_SLIP + 0.4, 0.6], [T_VALVE + 1.8, 0.62], [T_CHOKE + 1, 0.64], [T_SPLASH, 0.66], [T_FLOOD, 0.76], [T_STILL, 1]],
@@ -11342,6 +11343,17 @@ const WEAR_TRACK = {
   wet:     [[T_EDGE, 0], [T_SNAP, 0.15], [T_IN, 0.2], [T_GULP, 0.35], [T_SQUEEZE + 0.8, 0.55], [T_VALVE + 1.8, 0.7], [T_DUCT + 2, 0.8], [T_FOLDS, 0.88], [T_CARDIA + 1.2, 0.92], [T_SPLASH, 0.95], [tsto(T_SPLASH, 0.3), 1]],
   acid:    [[T_FOLDS - 0.5, 0], [T_FOLDS + 1.5, 0.05], [T_CARDIA, 0.08], [T_SPLASH, 0.1], [tsto(T_SPLASH, 0.4), 0.17], [T_POUND, 0.22], [T_STAB, 0.34], [T_CLENCH, 0.44], [T_FLOOD, 0.56], [tsto(T_FLOOD, 1.2), 0.84], [T_STILL, 1]],
 };
+/* (round 20, wear20) with the stomach's two added beats on, the stomach is a minute long and these tracks crossed it almost flat (sleeves
+   0.76 to 0.82 from the splash to the flood, then everything to 1 in the last 8 s, when she is under the acid). Their stomach stretch is
+   re-keyed to climb through it: by the pool creature's beat, by the end of the everter sequence, by the flood, to the end. Arms, legs,
+   boots, gloves and the acid's reach only; the shirt, shorts and bandana tracks are as they were */
+if (WEAR20) { const a = Math.min(T_EVB0, T_EVS0), b = T_EVS1 < 1e8 ? T_EVS1 : T_EVB1;
+  if (a < 1e8 && b < 1e8) { const tail = (k, v0, arr) => { WEAR_TRACK[k] = WEAR_TRACK[k].filter((p) => p[0] < T_SPLASH).concat([[T_SPLASH, v0], ...arr]); };
+    tail("sleeves", 0.76, [[a, 0.8], [b, 0.9], [T_FLOOD, 0.95], [T_STILL, 1]]);
+    tail("socks", 0.55, [[tsto(T_POUND, 1), 0.7], [a, 0.78], [b, 0.9], [T_FLOOD, 0.95], [T_STILL, 1]]);
+    tail("boots", 0.5, [[tsto(T_POUND, 1), 0.66], [a, 0.75], [b, 0.88], [T_FLOOD, 0.94], [T_STILL, 1]]);
+    tail("gloves", 0.64, [[tsto(T_POUND, 1.2), 0.72], [a, 0.78], [b, 0.9], [T_FLOOD, 0.95], [T_STILL, 1]]);
+    tail("acid", 0.1, [[tsto(T_SPLASH, 0.4), 0.17], [T_POUND, 0.22], [T_STAB, 0.3], [a, 0.36], [b, 0.5], [T_CLENCH, 0.56], [T_FLOOD, 0.64], [tsto(T_FLOOD, 1.2), 0.84], [T_STILL, 1]]); } }
 function wearTrack(k, tt) { const K = WEAR_TRACK[k]; if (tt <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (tt < K[i][0]) return lerp(K[i - 1][1], K[i][1], sm(K[i - 1][0], K[i][0], tt)); return K[K.length - 1][1]; }
 function wearAt(tt, out = {}) { const te = escapeAt !== null ? Math.min(tt, escapeAt) : tt; for (const k in WEAR_TRACK) out[k] = wearTrack(k, te); return out; }
 
@@ -11397,7 +11409,6 @@ window.__wear = { WEAR, wearAt };
    Where it may show is fixed by her build, not by the zones: forearms, upper arms and shoulders (the arm bones' skin weights), the upper
    back (behind her spine, above the waist), the pack, the legs below mid-thigh, boots, gloves, hair. Never chest, hips or groin: the mask
    is 0 there whatever lands. Pure in t (it seeks); an escape freezes it. */
-const WEAR20 = (() => { try { return localStorage.getItem("snaptrap-wear20") !== "off"; } catch (e) { return true; } })();
 const W20U = { uW20A: { value: new THREE.Vector4() }, uW20B: { value: new THREE.Vector4() }, uW20F: { value: new THREE.Vector4() }, uW20G: { value: new THREE.Vector4() },
   uW20P: { value: new THREE.Vector4(0, -2, 0, 0) }, uW20Pl: { value: new THREE.Vector4(0, 0, 0, 10) } };   // (Pl: the acid's surface as a plane in view space; 12d2 wear20Pool)   // A, B: the zones' dose; F, G: how fresh; P: the pool's dose on her legs, its line (bind y), (free), scene time
 /* zones: 0 hair, 1 upper back, 2 / 3 her left / right shoulder, 4 / 5 upper arm, 6 / 7 forearm and glove (her left is -x) */
@@ -11425,6 +11436,14 @@ const W20_VERT_HEAD = "uniform vec4 uW20Pl; varying vec3 vW20;\n", W20_VERT = `
   #endif
   }`;
 const W20_FRAG_HEAD = "uniform vec4 uW20A; uniform vec4 uW20B; uniform vec4 uW20F; uniform vec4 uW20G; uniform vec4 uW20P; varying vec3 vW20;\n" + `
+  // where the acid's marks may show (x arms, y upper back and pack, z legs below mid-thigh, w hair); 0 on chest, hips, groin and the shorts
+  vec4 w20M(vec3 q, float id, vec3 w) { float arm = smoothstep(0.5, 0.85, w.x);
+    float back = (1.0 - arm) * smoothstep(-0.03, -0.065, q.z) * smoothstep(0.3, 0.35, q.y) * step(q.y, 0.66);
+    if (id > 7.5 && id < 8.5) back = max(back, smoothstep(-0.06, -0.09, q.z) * step(0.05, q.y));
+    float leg = smoothstep(0.5, 0.85, w.y) * smoothstep(-0.27, -0.31, q.y);
+    float hair = smoothstep(0.66, 0.7, q.y) * (1.0 - 0.7 * smoothstep(0.03, 0.07, q.z) * step(q.y, 0.84));   // (her face: the lightest touch, wet fur only)
+    if (id > 2.5 && id < 3.5) { arm = 0.0; back = 0.0; }
+    return vec4(arm, back, leg, hair); }
   float w20z(vec3 q, vec3 c, float r, float n) { return 1.0 - smoothstep(r * (0.4 + 0.35 * n), r * (0.85 + 0.55 * n), length(q - c)); }
 `;
 const W20_COLOR = `
@@ -11432,19 +11451,14 @@ const W20_COLOR = `
   if (uW20A.x + uW20A.y + uW20A.z + uW20A.w + uW20B.x + uW20B.y + uW20B.z + uW20B.w + uW20P.x + step(vW20.z, 0.06) > 0.002) {
     vec3 q = vWearP; float pix = step(0.5, uWearPix); if (pix > 0.5) q = floor(q * 128.0 + 0.5) / 128.0;
     int wi = int(vWearI + 0.5);
-    float arm = smoothstep(0.5, 0.85, vW20.x);
-    float back = (1.0 - arm) * smoothstep(-0.03, -0.065, q.z) * smoothstep(0.3, 0.35, q.y) * step(q.y, 0.66);
-    float pack = wi == 8 ? smoothstep(-0.06, -0.09, q.z) * step(0.05, q.y) : 0.0;
-    float leg = smoothstep(0.5, 0.85, vW20.y) * smoothstep(-0.27, -0.31, q.y);
-    float hair = smoothstep(0.66, 0.7, q.y) * (1.0 - 0.7 * smoothstep(0.03, 0.07, q.z) * step(q.y, 0.84));   // (her face: the lightest touch, wet fur only)
-    if (wi == 3) { arm = 0.0; back = 0.0; }                                         // (her shorts: never)
+    vec4 wm = w20M(q, vWearI, vW20); float arm = wm.x, back = wm.y, leg = wm.z, hair = wm.w;
     float n = wf(q * 14.0 + 2.0);
     float zb = max(max(uW20A.y * w20z(q, vec3(0.0, 0.42, -0.1), 0.26, n), uW20A.z * w20z(q, vec3(-0.17, 0.5, -0.03), 0.17, n)), uW20A.w * w20z(q, vec3(0.17, 0.5, -0.03), 0.17, n));
     float fb = max(max(uW20F.y * w20z(q, vec3(0.0, 0.42, -0.1), 0.26, n), uW20F.z * w20z(q, vec3(-0.17, 0.5, -0.03), 0.17, n)), uW20F.w * w20z(q, vec3(0.17, 0.5, -0.03), 0.17, n));
     float za = max(max(uW20B.x * w20z(q, vec3(-0.205, 0.34, 0.0), 0.2, n), uW20B.y * w20z(q, vec3(0.205, 0.34, 0.0), 0.2, n)), max(uW20B.z * w20z(q, vec3(-0.205, 0.06, 0.0), 0.2, n), uW20B.w * w20z(q, vec3(0.205, 0.06, 0.0), 0.2, n)));
     float fa = max(max(uW20G.x * w20z(q, vec3(-0.205, 0.34, 0.0), 0.2, n), uW20G.y * w20z(q, vec3(0.205, 0.34, 0.0), 0.2, n)), max(uW20G.z * w20z(q, vec3(-0.205, 0.06, 0.0), 0.2, n), uW20G.w * w20z(q, vec3(0.205, 0.06, 0.0), 0.2, n)));
     float zs = max(uW20A.z * w20z(q, vec3(-0.17, 0.5, -0.03), 0.17, n), uW20A.w * w20z(q, vec3(0.17, 0.5, -0.03), 0.17, n)), fs = max(uW20F.z * w20z(q, vec3(-0.17, 0.5, -0.03), 0.17, n), uW20F.w * w20z(q, vec3(0.17, 0.5, -0.03), 0.17, n));
-    float mTop = max(back, pack);
+    float mTop = back;
     w20D = max(max(mTop * zb, arm * max(za, zs)), hair * uW20A.x);
     w20Fr = max(max(mTop * fb, arm * max(fa, fs)), hair * uW20F.x);
     float lineY = uW20P.y + 0.07 * (n - 0.5), inAcid = leg * smoothstep(lineY + 0.04, lineY - 0.1, q.y);   // (her legs, as high as the acid has stood on them)
@@ -11483,6 +11497,8 @@ function wear20Patch(sh) {
   if (!sh.fragmentShader.includes(BS_OUT) || !sh.fragmentShader.includes("#include <emissivemap_fragment>")) return;
   Object.assign(sh.uniforms, W20U);
   sh.vertexShader = W20_VERT_HEAD + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n" + W20_VERT);
+  // (the old bleach and scorch, 08 WEAR_FRAG's acid line: under the same mask, so it too stays off her chest, hips and groin)
+  sh.fragmentShader = sh.fragmentShader.replace("float ac = uWearFx.y * soil * smoothstep(", "vec4 w20m = w20M(wq, vWearI, vW20); float ac = uWearFx.y * soil * max(max(w20m.x, w20m.y), max(w20m.z, w20m.w)) * smoothstep(");
   const i = sh.fragmentShader.indexOf("#include <emissivemap_fragment>");
   sh.fragmentShader = W20_FRAG_HEAD.replace("\n", "\n") + sh.fragmentShader.slice(0, i) + W20_COLOR + sh.fragmentShader.slice(i).replace(BS_OUT, W20_OUT + BS_OUT);
 }
