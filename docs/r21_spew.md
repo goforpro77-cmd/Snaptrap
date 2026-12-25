@@ -60,3 +60,11 @@ Clips (real speed, 111.8 .. 118.2 s): `img/r21/spew/b3_spews_detailed.mp4`, `img
 
 Still wrong: A's head sits in the dim top-left corner of "It spews by her" while it fires (the lens could widen or pan a little: cam19);
 no mist; runnels on her arm hard to see from the front; the old drop mesh's plates at the flood (12dz drpMesh) not yet restyled.
+
+## Batch 4: the old drop mesh's plates at the flood
+
+wear20's finding (qa19 #43): the bright flat orange plates lying on the acid at the flood were 12dz's pool spatter under a gush (spwGushH: drops
+flattened to 0.16 of their height, up to 20 cm across). Behind the toggle they are now beads of at most 12 mm that sink and are gone in 0.7 s.
+Off | on at 126 s and 127 s: `img/r21/spew/b4_plates_off_on.jpg`.
+
+Gates: seek_test OK on both; still_ab toggle off against dev v41.02 (off), 7 times 113 .. 128 s, 0.000% on both models.
