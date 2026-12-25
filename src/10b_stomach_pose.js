@@ -148,6 +148,14 @@ function stoFaceTent(P, t, late) {
 }
 const stoPt = (a, s, y) => STO.clone().addScaledVector(away, a).addScaledVector(side, s).setY(y);
 const TN_HANDLE = STAB_PT.clone().addScaledVector(away, 0.36);              // the machete's grip, once it is in the wall
+/* lab19 (r20, ev19 / fix18): TN_HANDLE predates the resized wall: 13_vines seats the machete on the wall itself (0.09 m out along the blade
+   from where it goes in), up to half a metre in from TN_HANDLE, so her hand held the air beside it. Its grip, where the wall is (pure in t:
+   the wall's analytic surface along the blade, as 13 casts onto its mesh) */
+const _thD = new V(), _thW = new V(), _thO = new V(), TH_GRIP = 0.16;
+function tnHandleAt(t, out = new V()) { if (!LAB19 || !(FIX18 && t > tsto(T_STAB, 0.06))) return out.copy(TN_HANDLE);
+  const dn = _thD.copy(away).negate().add(_thO.set(0, 0.15, 0)).normalize(), o = _thO.copy(STAB_PT).addScaledVector(away, 0.2);
+  let s = 0; for (let k = 0; k < 4; k++) { stoWallAt(_thW.copy(o).addScaledVector(dn, s).sub(STO), t, _thW); s += _thW.sub(o).dot(dn) - s; }   // (along the blade to the wall)
+  return out.copy(o).addScaledVector(dn, s - 0.09).addScaledVector(away, TH_GRIP); }
 const _tnq = new THREE.Quaternion(), _tnq2 = new THREE.Quaternion(), _tnE = new THREE.Euler();
 /* a point of her trunk (pelvis frame, the twist applied) in the world, straight from P */
 function tnBodyPt(P, x, y, z, out = new V()) { return out.set(x, y, z).applyQuaternion(bodyQ(P, _tnq).multiply(_tnq2.setFromAxisAngle(_Y, P.twist || 0))).add(P.hip); }
@@ -283,10 +291,10 @@ function stomachFight(P, t, trunkOnly = false) {
   // the handle: both hands on it from the stab until she is torn off; then reaching for it as she slides away
   if (t < B.roll1) {
     const reach = (1 - held) * 0.8 * (1 - sm(B.roll0 + 0.03, B.roll0 + 0.2, t)), w = Math.max(held, reach), base = P.ikL && P.ikL.w > 0 ? P.ikL : null;
-    const p = TN_HANDLE.clone(); if (base) p.lerp(base.p, clamp(1 - sm(T_CLENCH, tsto(T_CLENCH, 0.25), t), 0, 1));
+    const p = tnHandleAt(t); if (base) p.lerp(base.p, clamp(1 - sm(T_CLENCH, tsto(T_CLENCH, 0.25), t), 0, 1));
     P.ikL = { p, w: Math.max(w, base ? base.w * (1 - sm(T_CLENCH, tsto(T_CLENCH, 0.25), t)) : 0), hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.3) };
     const wr = sm(B.ankL + 0.1, B.yank1, t) * Math.max(held, reach * 0.7);
-    if (wr > 0) P.ikR = { p: TN_HANDLE.clone().addScaledVector(up, 0.075).addScaledVector(side, -0.03), w: wr, hint: side.clone().multiplyScalar(0.9).addScaledVector(away, 0.3) };
+    if (wr > 0) P.ikR = { p: tnHandleAt(t).addScaledVector(up, 0.075).addScaledVector(side, -0.03), w: wr, hint: side.clone().multiplyScalar(0.9).addScaledVector(away, 0.3) };
   }
   { const over = sm(B.yank1, B.yank1 + 0.2, t);                              // the keyed arms follow (overhead, toward the handle), so the IK never blends across a flip
     P.lSh = mixA(P.lSh, [-2.75, 0.15], over); P.rSh = mixA(P.rSh, [-2.75, -0.15], over); P.lEl = lerp(P.lEl, -0.35, over); P.rEl = lerp(P.rEl, -0.35, over); }
