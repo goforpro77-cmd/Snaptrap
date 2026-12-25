@@ -465,7 +465,7 @@ HEADS.everter = (sp) => {
     fill: (c) => 0.25 + 0.75 * sm(2.2, 3.5, c) * (1 - sm(5.0, 5.7, c)),
     roll: (c) => 0,
     update(c, t, F, r0, L) {
-      const idle = 1 - sm(1.7, 2.2, c) + sm(5.5, 6.0, c), E = Math.min(sp.maxExt, Math.max(ext(c), 0.012 * Math.pow(Math.max(0, Math.sin(t * 0.9 + sp.seed)), 4) * idle)), ev = clamp(E / XL, 0, 1);
+      const idle = 1 - sm(1.7, 2.2, c) + sm(5.5, 6.0, c), E = Math.min(sp.maxExt, Math.max(ext(c), (X ? XL * (0.3 + 0.15 * Math.sin(t * 0.55 + sp.seed) + 0.06 * Math.sin(t * 1.3 + 2 * sp.seed)) : 0.012 * Math.pow(Math.max(0, Math.sin(t * 0.9 + sp.seed)), 4)) * idle)), ev = clamp(E / XL, 0, 1);   // (evx: between its gushes it hangs a third out, slowly breathing in and out (qa19 #2: they were hardly ever out))
       const h = 1 + 0.18 * sm(2.0, 3.4, c) * (1 - sm(3.8, 4.5, c)), rs = 0.012 + 0.016 * sm(0, 0.3, ev) + 0.004 * gauss(c - 2.35, 0.12);
       const ctrl = [[0, r0, 0, 0, 0], [0.05, r0 * 1.2 * h, 0, 0.05, 0], [0.1, 0.066 * h, 1, 0.35, 0], [0.14, 0.062 * h, 1, 0.65, 0], [0.165, 0.046 * h, 1, 0.85, 0],
         [0.176, rs * 1.4, 1, 0.9, 0], [0.179, rs, 2, 0.4, 0.1], [0.17, rs * 0.9, 2, 0, 0.45], [0.13, rs * 0.7, 2, 0, 0.85], [0.09, 0, 2, 0, 1]];
@@ -499,7 +499,7 @@ HEADS.everter = (sp) => {
             const ruf = rim ? 0.012 * lobe * fl * rim + 0.004 * Math.sin(11 * th + t * 3) * fl * rim : 0;           // the ruffle: the rim waves up and down
             const rr = R[j] * rag, cx = Math.cos(th) * rr, cy = Math.sin(th) * rr, p = C[j], Tj = T[j];
             prob.set(j, k, p.x + N[j].x * cx + Bv[j].x * cy + Tj.x * ruf, p.y + N[j].y * cx + Bv[j].y * cy + Tj.y * ruf, p.z + N[j].z * cx + Bv[j].z * cy + Tj.z * ruf, L + 0.3 + A[j], th, RG[j], thin, D2[j], Math.max(R[j], 0.006)); } }
-        prob.finish(NB); if (X) { sp.PC = C; sp.PNB = nb; }   // (round 19: its centreline, for 12dz's clearance between the heads)
+        prob.finish(NB); if (X) { sp.PC = C; sp.PNB = nb; } sp.E = E;   // (round 19: its centreline, for 12dz's clearance between the heads)
         sp.M.copy(C[nb - 1]).addScaledVector(tipT, 0.004); sp.MD.copy(tipT); sp.ra = 0.016;
       }
       if (E < 0.004) { sp.M.copy(F.H).addScaledVector(F.T, 0.18); sp.MD.copy(F.T); }
