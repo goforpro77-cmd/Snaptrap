@@ -11849,7 +11849,8 @@ function wear20At(t, out = W20S) {
   if (out === W20S && out.t === t) return out; out.t = t; const D = out.D, F = out.F, S = out.S; D.fill(0); F.fill(0); S.fill(0);
   if (typeof SPR_HITS === "undefined" || t < T_FALL) return out;
   const te = escapeAt !== null ? Math.min(t, escapeAt) : t;
-  for (const [th, fl, , part] of SPR_HITS) { const h = te - th; if (h <= 0) continue;
+  let rows = SPR_HITS; if (typeof spew21HitsAt === "function") { const r21 = spew21HitsAt(); if (r21 && r21.length) rows = r21; }   // (round 21, spew21 12dzs: what lands where now, rows of the same shape; SPR_HITS when it is off)
+  for (const [th0, fl, , part] of rows) { const th = th0 - (fl > 1.4 ? 0.12 : 0), h = te - th; if (h <= 0) continue;   // (the deluge's mouth is 0.4 m over her: its first contact is that much before the row's time)
     const W = fl > 1.4 ? W20_ALL : W20_PART[part] || W20_PART.back, k = clamp(0.42 + 0.32 * fl, 0, 0.92);
     const grow = 0.3 * sm(0.15, 1.2, h) + 0.7 * sm(0.8, 9, h), fr = sm(0, 0.25, h) * (1 - sm(1.2, 4.5, h)), st = sm(0.05, 0.35, h) * (0.1 + 0.9 * Math.exp(-h / 2.4));   // (dense at the hit, thinning over 3-4 s to a faint smoulder)
     for (let z = 0; z < 8; z++) { const w = W[z]; if (w <= 0) continue; D[z] = 1 - (1 - D[z]) * (1 - k * w * grow); F[z] = Math.max(F[z], w * fr); S[z] = Math.max(S[z], Math.min(1, w * 1.2) * st); } }
@@ -15203,7 +15204,8 @@ function poolPass(t, body, flood, crush, epilogue) {
     if (t > T_SPLASH && t < tsto(T_SPLASH, 2.5)) rings.push([herLand.x - STO.x, herLand.z - STO.z, t - T_SPLASH, 0.07]);
     if (t > tsto(T_STAB, -0.4) && t < tsto(T_STAB, 1.8)) rings.push([MACH_REST.x - STO.x, MACH_REST.z - STO.z, t - (tsto(T_STAB, -0.4)), 0.035]);
     for (const tf of [tsto(T_RISE, 0.4), tsto(T_RISE, 1), tsto(T_STILL, -0.3)]) if (t > tf && t < tf + 1.6 && body) rings.push([hx, hz, t - tf, 0.04]);
-    if (body && typeof stoUnderRings === "function") stoUnderRings(t, rings, hx, hz);   // round 11 (10b): her struggle under the surface
+    if (body && typeof stoUnderRings === "function") stoUnderRings(t, rings, hx, hz);
+    if (WEAR20 && typeof spew21LandAt === "function") { const L = spew21LandAt(t); for (let i = 0; i < L.length; i++) rings.push([L[i].x - STO.x, L[i].z - STO.z, L[i].age, 0.075 * L[i].strength]); }   // (round 20/21, wear20 with spew21: a slow heavy ring where each gush lands on the acid; under the deluge it heaves)   // round 11 (10b): her struggle under the surface
     // bubbles dome up and burst; each burst rings the surface
     const nDome = !domes.visible ? 0 : Math.round(DOME_N * (0.3 + 0.7 * flood) * (epilogue ? 0.4 : 1)), m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), sv = new V(), ss = new V();
     for (let i = 0; i < DOME_N; i++) {
@@ -17428,7 +17430,7 @@ const BS_W20 = `
       vec3 amb = mix(vec3(0.02, 0.008, 0.002), vec3(0.12, 0.058, 0.011), smoothstep(0.3, 0.9, th));
       float sp = pow(max(dot(wR, uBSrimV), 0.0), 48.0) + 0.1 * pow(max(dot(wR, uBSupV), 0.0), 26.0);
       float raft = smoothstep(0.52, 0.8, bsN(bq * 8.0 + 0.012 * g + vec2(0.012, 0.017) * bt) * 0.7 + 0.3 * n2) * (0.2 + 0.8 * max(men, 1.0 - smoothstep(0.0, 0.3, hd)));
-      col = amb + vec3(0.3, 0.05, 0.035) * wfr * 0.55 + vec3(0.5, 0.27, 0.075) * sp * 0.42 * uBSw20 + min(reflectedLight.directSpecular, vec3(0.5)) * (0.03 + 0.12 * wfr * uBSw20) + vec3(0.36, 0.2, 0.045) * edge * (0.3 + 0.3 * n2);
+      col = amb + vec3(0.3, 0.05, 0.035) * wfr * 0.55 + vec3(0.5, 0.27, 0.075) * sp * 0.42 * uBSw20 + min(reflectedLight.directSpecular, vec3(0.5)) * (0.03 + 0.12 * wfr) * uBSw20 + vec3(0.36, 0.2, 0.045) * edge * (0.3 + 0.3 * n2);
       col = mix(col, vec3(0.2, 0.15, 0.075) * (0.65 + 0.6 * n1), 0.55 * raft);
       float wm = (1.0 - smoothstep(0.0, 0.15, hd)) * step(0.0, hd);   // (qa19 #43) a wet meniscus and a blend band round each part of her that breaks the surface
       col = mix(col, vec3(0.16, 0.095, 0.028) * (0.8 + 0.4 * n2), 0.55 * wm);
@@ -17438,7 +17440,13 @@ const BS_W20 = `
 `;
 const BS_ACID20 = BS_ACID.replace("float hd = 9.0;", "float hd = 9.0; vec2 w20dir = vec2(0.0);")
   .replace("if (c.z > 0.0) hd = min(hd, length(bq - c.xy) - c.z); }", "if (c.z > 0.0) { float w20d = length(bq - c.xy) - c.z; if (w20d < hd) { hd = w20d; w20dir = (bq - c.xy) / max(length(bq - c.xy), 1e-4); } } }")
-  .replace("    if (!gl_FrontFacing) {", BS_W20 + "    if (!gl_FrontFacing) {");
+  .replace("    if (!gl_FrontFacing) {", BS_W20 + "    if (!gl_FrontFacing) {")
+  .replace("ba = 0.985; }", `ba = 0.985;
+  #ifdef BS_W20
+      { float wu = bnv * bnv;   // (qa19 #43, "Under": from below the surface was an opaque black band across the top of the frame. It is a dim amber ceiling: the chamber's light comes down through it, most where the lens looks straight up, and its swells show)
+        col = vec3(0.13, 0.058, 0.012) * (0.35 + 0.9 * wu) * (0.75 + 0.5 * n1) + vec3(0.16, 0.022, 0.014) * wu * wu + uBSglow * 0.12 * hm; ba = mix(0.94, 0.78, wu); }
+  #endif
+    }`);
 const BS_HEAD = (WEAR20 ? "uniform float uBSw20; " : "") + "uniform float uBSk; uniform float uBSkA; uniform float uBSt; uniform float uBSpy; uniform vec3 uBSdeep; uniform vec3 uBSglow; uniform vec3 uBSfoam; uniform vec2 uBSa; uniform vec4 uBSher[12]; uniform vec3 uBSupV; uniform vec3 uBSrimV; uniform vec3 uBSrimC; uniform vec3 uBSacidC; uniform vec3 uBShaze; uniform vec3 uBShazeC; uniform vec4 uBStent; uniform float uBSwarm;\n";
 const bsWrap = (m, key, patch) => {                                           // wrap a chainShader material's composed hook (as 12d1 / 15b do)
   const d = Object.getOwnPropertyDescriptor(m, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(m, "customProgramCacheKey");
