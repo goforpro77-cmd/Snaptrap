@@ -758,3 +758,69 @@ How they are reached: mashing fills the meter; before 18.5 s (the lip) she break
 - **Deluge (Q50):** her forearms are on her head at first contact (115.37), but her head only drops between 115.46 and 115.61, 0.1 to 0.2 s after the column reaches her. Once ducked she sinks out of the bottom of the frame for 115.6-117.0, so the lens shows the stream and nothing it lands on. The stream swings in surges; no hold on one spot seen. Still `v103_50_deluge_115.2-117.2_ps1.jpg`.
 - **Helix binding:** measured along her spine-to-neck bone (0 = waist, 1 = neck; the design band is 0.02-0.26). Wound turns reached 0.73 at 122.6 and stayed between 0.39 and 0.59 for most of 122.6-129.8. Known; off by default since.
 - **Wear before 113 s:** the acid level on her rises from 50 s (0.06), jumps at the first gush (0.36 at 79.75) and is 0.49 at 112. By number she is marked well before 113.
+
+## Re-review: v41.04
+
+**Build:** `versions/snaptrap-v41.04.html` (dev 005cc0e). Card 143.56, end 149.95. Times are this build's, with shot names. Runs: PS1 whole film in continuous play (two parts, first 2 s of each unused); detailed model 76 s to the end and 0-25 s (the detailed run crawls from 25 s in this headless setup, so 25-76 s is PS1 only); the whole film's sound rendered offline three ways; phone mode portrait 390x844 and landscape 844x390, 28 stills each. No page errors.
+
+### Pose pops: nearly clean
+
+| Model | Mid-shot pops left |
+|---|---|
+| PS1, whole film | Hip steps only: 14.05 "The slash" 10 cm; 17.77-17.79 "Wrist vine" 8-10 cm; 18.47-18.50 "Wide: toward the lip" 8 cm x3; 59.14 "It pulls her down (her face)" 8 cm |
+| Detailed, 0-25 and 76-end | The same three opening ones; nothing after 76 s |
+
+Every arm and head pop from v41.02 is gone on both models: the ROAR hip (10.76-11.00), the hack, 14.31, 19.31, 22.78, the four in "Her face: it unrolls at her" (Q44), 117.21, 121.58. Two changes sit on cuts and are hidden (72.23, 98.88). **Q44 and Q45 closed.**
+
+### Your six questions
+
+**(1) Amber glass in the stomach.** Yes, and it is a little worse than v41.02 from about 87 s on.
+- She keeps her own colours (orange coat, spots, red bandana) through the gullet to about 58 s.
+- From "Chewed through (section)" 59.6 and the drop at 68.8 she is a pale cream figure; spots still show on her arms in close shots (70.9, 73.5). That is the same as v41.02.
+- From "Her face: it is in here with her" 87.1 her face is washed to one pale tone: eyes and mouth are hard to find on PS1, where v41.02 at the same shot still showed them. Same at "A breath" 94.0.
+- From the deluge (116.5) on she is dark amber-brown, and in "Her face: it burns" 118.9-120.2 and "At the surface (her face)" 127.75-128.6 the face cannot be read at all. v41.02 showed eyes and mouth in "At the surface".
+- **Q51 (wear20, High):** her face must survive the wear: hold the eyes, brows and mouth at full contrast, or cap the pale and amber layers on the head. Still: `v104_amber_v102_above_v104_below.jpg`, `v104_last_act_122-144_ps1.jpg`.
+
+**(2) The opening.** Good. The hack now takes 0.25 s (16.62-16.85, never over 13 degrees a step), the feelers stay in frame on the left through the whole shot, and the blade shows among them at 17.3 and 17.6. The aim reads. The miss reads less: nothing marks the moment the blade lands short. **Q49 down to Low.** Still: `v104_hack_16.3-17.7_ps1.jpg`.
+
+**(3) The throat hold, 27.13-31.13.** Picture: "Stuck in the throat (her face)", then "The collar (section)" 27.73-29.23 shows her held upright in the tube with the jungle above. "From below: her legs kick" 29.23-30.73 shows the same section view as the collar shot; on the frames it does not look like a view from below, and no kick shows at 0.4 s sampling. **Q52 (cam19, Medium).** Sound: a steady squelch and clamp every 0.6 s (27.01 to 30.61), scrabble at 27.85 and 28.20, a gasp at 28.55 and a gulp at 28.90, four lines. Level -22 dB RMS, 5 dB under the dragged-down shot before it. It reads as a hold. Still: `v104_throat_22.3-31_ps1.jpg`.
+
+**(4) The gullet: squeezed in every shot?** No. In the cutaways the wall hugs her at "The valve (section)" 36.2, "The choke (cross-section)" 52.2-54.0 and "The ring rolls down her" 55-57.5. It stands clear of her, with dark space above or around her, in "Shoved on (cutaway)" 32.4-34.2, "The wave (section)" 38.4-39.6 and most of "The folds (section)" 45-49. Her legs are as in v41.02 by number: knee bend middle value 24 degrees, top 5% 36, feet 14-18 cm apart, 41 degrees a second. **#28 stays open (lab18, Medium).** Funnel hands: at 22.7-23.5 ("Please (over the lip)" into "Dragged down") her hands and arms stay inside the funnel wall on PS1 frames; no poke-through seen at 0.4 s sampling. Still: `v104_gullet_31-60_ps1.jpg`.
+
+**(5) The X-ray face shots.** Three work well: "Clawing back up (her face)" 34.45, "Forced through (her face)" 37.99 and "The last squeeze (her face)" 57.51 are now front cutaways with her whole face in the tube, mouth open, readable. That closes Q42 for those. I could not tell which shot is the fourth: "The side chamber (her face)" 44.35 shows her lying sideways with no face, and "The choke (her face)" 51.61 is a head about 25 pixels wide down the tube. Still: `v104_gullet_face_shots_ps1.jpg`.
+
+**(6) Phone mode on the new shots.** Fine both ways up at 25.5, 27, 36, 58, 116, 119, 129 s: nothing coarse, lines inside the picture, layouts as in v41.02. Stills: `v104_phone_portrait_new_shots.jpg`, `v104_phone_landscape_new_shots.jpg`, `v104_phone_portrait_layout.jpg`.
+
+### Sound
+
+| Check | Result |
+|---|---|
+| Lines and voices | 75 lines, 75 voice cues |
+| One throat (Q47) | **Fixed.** No line has another voiced cue of hers starting inside it (was 22 of 73). Cries are down from 40 to 17 |
+| Chase voice (Q46) | **Better.** 10.5-18.2: voice about 8 dB under the mix (was 16 to 24) |
+| 19-23.3 | Mix -20.5 dB RMS; lines-only render -23.0; with every cue removed the beds are silent there (they play elsewhere), so the odd even level in v41.01 was the beds dropping out |
+| Last act shape | 113-122 (deluge) -17.5, the loudest stretch; 122-133 -19.9; 133-143 -31.2; card and after -29.3. Peak -1.74 |
+
+### Other
+
+| # | Result |
+|---|---|
+| Q50 deluge | **Fixed by the tests set.** Her head drops at 116.40-116.55, before the column reaches her (116.8 on the frames); she stays ducked to 118.0 and lifts her head at 118.8 after the flow. The stream swings; no hold on one spot seen. She sits at the bottom edge of the frame through it, still in shot. Still: `v104_deluge_113-122_ps1.jpg` |
+| Q43 | Better. One full black, 133.0-134.0, before "Later"; the second is now a dim-down into the cut to the lantern |
+| Wear before 113 s | By number: acid on her 0.36 after the first gush, 0.50 at 118. Not checked by eye beyond the stills above |
+| Not re-checked | #13, #26, Q48 |
+
+### Top 10 on v41.04, worst first
+
+| Rank | # | When, shot | What | Owner | Severity |
+|---|---|---|---|---|---|
+| 1 | Q51 | 87 s on; worst 118.9-120.2 and 127.75-128.6 | Her face is lost under the pale and amber layers on PS1 | wear20, face20 | High |
+| 2 | 28 | 32-49, three cutaways | The wall stands clear of her; legs unchanged | lab18, clamp18 | Medium |
+| 3 | Q52 | 29.23-30.73, From below: her legs kick | Same view as the shot before; no kick seen | cam19 | Medium |
+| 4 | E1-E4 | Escape endings | Jump at the claw-out, blocked lens, late quiet win sound (dev head finding, not re-run here) | open21, cam19, snd20 | Medium |
+| 5 | Q42 | 44.35 The side chamber; 51.61 The choke | "Her face" shots with no face | cam19 | Low |
+| 6 | hips | 14.05, 17.77, 18.47, 59.14 | 8-10 cm hip steps mid-shot | open21, lab18 | Low |
+| 7 | Q49 | 16.85-17.6, The hack (it misses) | The miss has no beat of its own | open21 | Low |
+| 8 | Q43 | 133.0-134.0 | One second of full black before "Later" | end20 | Low |
+| 9 | Q48 | The last camp (her face) | Not re-checked | open20 | Low |
+| 10 | 13, 26 | Stomach | Machete items, not re-checked | ev19 | Low |
