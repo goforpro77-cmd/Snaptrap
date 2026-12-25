@@ -28,6 +28,7 @@ const SETUP_LIST = [
   ["snaptrap-open-hack", "The hack re-posed: blade arm free, a clear swing at the feeler (new)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-vines", "Feelers", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
   ["snaptrap-bold-gulp", "Gulp", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
+  ["snaptrap-buds", "Feeler buds: dark red with a pale amber tip (round 20)", [["on", "On"], ["off", "Off (yellow-green, as before)"]], "Opening"],
   ["snaptrap-sph17", "Grip (sphincters)", [["slam", "Slam (slow, heavy clenches)"], ["new", "Purse-string (v40.1)"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-cardialens", "Cardia lens tilt (slam)", [["45", "45\u00b0 (default)"], ["55", "55\u00b0"], ["74", "74\u00b0 (original)"]], "Throat and gullet"],
   ["snaptrap-cardiashot", "Cardia side shot (slam)", [["1.75", "On"], ["off", "Off"]], "Throat and gullet"],
