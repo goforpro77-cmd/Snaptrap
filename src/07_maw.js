@@ -49,7 +49,18 @@ function veinWalk(r, x, y, ang, len, w, depth, out, bias = 0) {
 function strokeVeins(g, lines, style, wMul, W, H, tile) {   // tile: draw again shifted by ±W (and ±H) so the texture wraps
   g.strokeStyle = style; g.lineCap = g.lineJoin = "round";
   const offs = tile === 2 ? [[0, 0], [-W, 0], [W, 0], [0, -H], [0, H]] : tile ? [[0, 0], [-W, 0], [W, 0]] : [[0, 0]];
-  for (const [dx, dy] of offs) for (const l of lines) { g.lineWidth = Math.max(0.6, l.w * wMul); g.beginPath(); l.pts.forEach(([x, y], i) => (i ? g.lineTo(x + dx, y + dy) : g.moveTo(x + dx, y + dy))); g.stroke(); }
+  /* (mob20, load time: these strokes are drawn under a canvas blur filter and / or a shadow blur, and each one cost a full-canvas filter pass
+     (4 textures: 34 of the 69 s the page took to load). A tiled copy that lies wholly off the canvas, further than any blur reaches
+     (64 px to spare; the blurs are 6 px at most), paints nothing: it is skipped, and the canvas comes out the same to the last bit
+     (tools/phone_perf.js notes; 34 s -> 11 s). Phone mode also clips each stroke to its own box, so its filter pass covers that box only
+     (11 s -> 0.6 s; a few dozen pixels in half a million differ by 1/255 from the filter's rounding, so it is not on when phone mode is off). */
+  for (const [dx, dy] of offs) for (const l of lines) { const lw = Math.max(0.6, l.w * wMul);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (let i = 0; i < l.pts.length; i++) { const x = l.pts[i][0], y = l.pts[i][1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const m = lw + 64; x0 = Math.floor(x0 + dx - m); y0 = Math.floor(y0 + dy - m); x1 = Math.ceil(x1 + dx + m); y1 = Math.ceil(y1 + dy + m);
+    if (x1 <= 0 || y1 <= 0 || x0 >= W || y0 >= H) continue;
+    if (PHONE.on) { g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip(); }
+    g.lineWidth = lw; g.beginPath(); l.pts.forEach(([x, y], i) => (i ? g.lineTo(x + dx, y + dy) : g.moveTo(x + dx, y + dy))); g.stroke();
+    if (PHONE.on) g.restore(); }
 }
 function raisedVeins(g, lines, W, H, tile, dark, core, hi) { strokeVeins(g, lines, dark, 2.2, W, H, tile); strokeVeins(g, lines, core, 1.1, W, H, tile); g.save(); g.translate(-0.8, -0.8); strokeVeins(g, lines, hi, 0.35, W, H, tile); g.restore(); }
 function maskVeins(g, w, h, lines, tile, wMul = 1.6) { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.shadowColor = "#fff"; g.shadowBlur = 6; strokeVeins(g, lines, "#fff", wMul, w, h, tile); g.shadowBlur = 0; }
@@ -80,7 +91,7 @@ const _wcl = [0, 0];
 function wobCells(u, v, nx, ny, seed) {
   const x = u * nx, y = v * ny, xi = Math.floor(x), yi = Math.floor(y); let f1 = 9, f2 = 9;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const cx = xi + dx, cy = yi + dy, wx = ((cx % nx) + nx) % nx, wy = ((cy % ny) + ny) % ny;
-    const px = cx + 0.12 + 0.76 * ihash(wx, wy, seed), py = cy + 0.12 + 0.76 * ihash(wx, wy, seed + 1), d = Math.hypot(x - px, y - py);
+    const px = cx + 0.12 + 0.76 * ihash(wx, wy, seed), py = cy + 0.12 + 0.76 * ihash(wx, wy, seed + 1), d = qh2(x - px, y - py);
     if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d; }
   _wcl[0] = f1; _wcl[1] = f2; return _wcl;
 }
@@ -291,7 +302,7 @@ const stomachTex2 = fleshTex(1024, 512, (g, w, h) => {
     disease(u, v, 7, 4, 1712, _dz); o[0] = clamp(o[0] * _dz[0], 0, 255); o[1] = clamp(o[1] * _dz[1], 0, 255); o[2] = clamp(o[2] * _dz[2], 0, 255);
   });
   softVeins(g, stoVeinLines, w, h, 2, 2.5, "rgba(26,0,14,.3)", "rgba(66,12,36,.4)");
-  cysts(g, rnd(1704), w, h, 160, 1.6, 4.2, (u, v) => sm(0.55, 0.72, fbm(u, v, 6, 3, 1705, 2)) * 2.5);
+  if (!FIX18) cysts(g, rnd(1704), w, h, 160, 1.6, 4.2, (u, v) => sm(0.55, 0.72, fbm(u, v, 6, 3, 1705, 2)) * 2.5);   // (fix18, r19 qa19 #17: the stomach's yellow pustules, each with a white glint, read as amber dots hanging in the air in the dark clench shots, ~80.4)
   wetBeads(g, rnd(1702), w, h, 420, 2, 6, 0.2);
 });
 const stomachBump = MAW_LO ? null : canvasTex(1024, 512, (g, w, h) => {

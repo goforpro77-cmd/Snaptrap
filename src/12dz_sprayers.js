@@ -41,6 +41,12 @@ const SPW = !SPRAY_ON ? [] : [
    before it: the first one always, after its fake-outs). Tuple [tb, tg, flow, part, fake, volume, spurts]. Pure: hashed from the schedule. */
 SPW.forEach((S, si) => S.gush.forEach((g, k) => { if (g[4]) return; const h1 = hash(si * 11 + k, 41), h2 = hash(si * 11 + k, 42), first = si === 0 && k === 2;
   g[4] = 0; g[2] *= 0.88 + 0.3 * h1; g[5] = 0.8 + 0.45 * h2; g[6] = first ? 3 : hash(si * 11 + k, 43) > 0.45 ? 2 : 0; }));
+/* round 19 (acid18, EVS_ON): the everter sequence's own (its beats in s from T_EVS0; the block at the end): A's fake-out as it rears; A (S1)
+   and B (S2) onto the wall beside her (it splashes onto her); then S4's deluge. Added after the unevenness, so the others keep theirs */
+const EVS = { unroll: 0.4, face: 4.0, come: 5.2, wall: 6.9, slump: 7.1, rear: 8.3, fake: 9.7, bIn: 10.6, brush: 12.2, bOut: 14.2, aSpew: 15.0, bSpew: 16.3, s4: 16.0, deluge: 17.4 };
+if (EVS_ON) { const Q = (u) => T_EVS0 + u, add = (key, g) => { const S = SPW.find((s) => s.key === key); if (S) { S.gush.push(g); S.gush.sort((a, b) => a[0] - b[0]); } };
+  add("S1", [Q(EVS.fake - 0.7), Q(EVS.fake), 0, "head", 1]); add("S1", [Q(EVS.aSpew - 1.0), Q(EVS.aSpew), 1.15, "armL", 0, 1.4, 2]);   // (A's lands square on her: her left arm and shoulder, her forearms up over her face)
+  add("S2", [Q(EVS.bSpew - 0.9), Q(EVS.bSpew), 0.85, "@B", 0, 1.05, 0]); add("S4", [Q(EVS.deluge - 1.0), Q(EVS.deluge), 1.7, "back", 0, 1.9, 0]); }
 /* round 18c (12dy): each spewer's head and its cycle. Its events (the gushes and fake-outs) in its own cycle time c (12dy: 0-2 idle, 2-3.9
    wind-up, 3.9-5.1 spew, 5.1-6 recover): a real gush winds up over W s (its own: 0.9-1.6 s, never into the one before) to the moment its
    lips part (tg = c 3.9), spews for its flow, recovers 0.9 s; a fake-out winds up part way (c 2 .. 2.6) and sinks back. Between them it
@@ -211,6 +217,7 @@ const _prW = new V(), _swn = new V(), _swd = new V();
 function sprWall(d, t, out, nrm) { stoWallAt(d, t, out); if (nrm) { stoWallNormal(d, t, nrm); if (nrm.dot(_swd.copy(STO).sub(out)) < 0) nrm.negate(); nrm.normalize(); } return out; }
 /* her part's point facing p (on the proxy capsule's surface toward p) */
 function sprHerPt(part, from, out) {
+  if (part[0] === "@") return evsWallPt(part, out);   // (round 19, EVS_ON: the wall beside her)
   const ids = { head: ["head"], shoulderR: ["upperArmR", "chestR"], shoulderL: ["upperArmL", "chestL"], back: ["chestL", "chestR", "neck"], armL: ["upperArmL", "foreArmL"], armR: ["upperArmR", "foreArmR"] }[part] || ["head"];
   let best = 1e9; const q = _sp3;
   for (const nm of ids) { const i = BP.part.indexOf(nm); if (i < 0) continue; const o = i * 3, ax = BP.a[o], ay = BP.a[o + 1], az = BP.a[o + 2], bx = BP.b[o] - ax, by = BP.b[o + 1] - ay, bz = BP.b[o + 2] - az, l2 = bx * bx + by * by + bz * bz || 1;
@@ -295,7 +302,7 @@ const _sR = new V(), _sN = new V(), _sH = new V(), _sD = new V(), _sTg = new V()
 const SPW_PC = new Float32Array((SPW_NC + SPW_LIP) * 3), SPW_PR = new Float32Array(SPW_NC + SPW_LIP), SPW_TC = new Float32Array(6 * 3), SPW_TR = new Float32Array(6);
 const SPW_ST = SPW.map(() => ({ M: new V(), D: new V(), H: new V(), open: 0, tg: new V(), on: false, ri: 0.03 }));   // this frame's mouth (for the gush)
 /* where spewer S stands at t: 0 sunk .. 1 out (uncoiled); the gush in progress */
-function spwOut(S, t) { return sst((t - S.out[0]) / 1.6) * (1 - sst((t - S.out[1]) / 1.4)); }
+function spwOut(S, t) { return sst((t - S.out[0]) / (SPW_EVX && SPHD ? 2.2 : 1.6)) * (1 - sst((t - S.out[1]) / 1.4)); }   // (round 19 evx: it uncoils over 2.2 s: qa19 #10, its tip crossed 1.4 m in 0.25 s)
 function spwPhase(S, t) {   // -> [bulge position 0..1 (or -1), pre (rear back), gush envelope, open, which gush, taunt, retreat]
   let bulge = -1, pre = 0, gsh = 0, open = 0, gi = -1, busy = 0, ret = 0;
   S.gush.forEach(([tb, tg, fl, , fake], i) => {
@@ -377,12 +384,24 @@ const SPW_LANE = SPW_EVX ? { 0: [-40 * Math.PI / 180, 0.6, 0.42], 1: [45 * Math.
 const _lnD = new V(), _lnP = new V(), _evE = new V();
 /* round 19 (evx): the obstacles for spewer i this frame: the paths (stalk, head and proboscis: spwHeadRec) of those placed before it, and,
    for the everters, the sphincter head's column (from its root to where it hangs over her: it is placed last, so its nominal place) */
-const SPW_IO = SPHD ? SPW.findIndex((S) => S.over) : -1, _obR = new V(), _obH = new V(), _obP = new V(), _obQ = new V(), SPW_OB = { n: 0, c: new Float32Array(3 * 600), r: new Float32Array(600) };
+const SPW_IO = SPHD ? SPW.findIndex((S) => S.over) : -1, _obR = new V(), _obH = new V(), _obP = new V(), _obQ = new V(), SPW_OB = { n: 0, c: new Float32Array(3 * 2400), r: new Float32Array(2400) };
+/* (round 19, evx: qa19 #7, sph18) the tentacles this frame as hard obstacles: their rings (12c runs before this), in groups with boxes */
+const SPW_TG = { t: null, g: [] };
+function spwTents(t) {
+  if (SPW_TG.t === t) return SPW_TG.g; SPW_TG.t = t; const G = SPW_TG.g; G.length = 0;
+  if (typeof tents === "undefined" || !tnGroup.visible) return G;
+  for (const T of tents) { if (!T.mesh.visible) continue;
+    for (const RG of [T.rings, T.mesh2 && T.mesh2.visible ? T.rings2 : null]) { if (!RG || !RG.n) continue; const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; let mr = 0;
+      for (let w = 0; w < RG.n; w++) { for (let ax = 0; ax < 3; ax++) { const v = RG.c[w * 3 + ax]; if (v < b[ax]) b[ax] = v; if (v > b[ax + 3]) b[ax + 3] = v; } if (RG.r[w] > mr) mr = RG.r[w]; }
+      for (let ax = 0; ax < 3; ax++) { b[ax] -= mr; b[ax + 3] += mr; } G.push({ c: RG.c, r: RG.r, n: RG.n, b }); } }
+  return G;
+}
 function spwObstacles(i, t) {
   const O = SPW_OB; O.n = 0;
   for (let q = 0; q < i; q++) { const Pq = SPW_PATH[q]; if (!Pq || Pq.t !== t) continue; for (let w = 2; w < Pq.n && O.n < 600; w += 2) { O.c.set(Pq.c.subarray(w * 3, w * 3 + 3), O.n * 3); O.r[O.n++] = Pq.r[w]; } }
-  if (SPW_IO >= 0 && i < SPW_IO && spwOut(SPW[SPW_IO], t) > 0.01) { sprWall(SPW[SPW_IO].dir, t, _obR); sprBodyFront(_obP); _obH.copy(headW()).add(_obQ.set(0, 0.36, 0)).addScaledVector(_obP, 0.14);
+  if (SPW_IO >= 0 && i < SPW_IO && spwOut(SPW[SPW_IO], t) * evsOut(SPW_IO, t) > 0.01) { sprWall(SPW[SPW_IO].dir, t, _obR); sprBodyFront(_obP); _obH.copy(headW()).add(_obQ.set(0, 0.36, 0)).addScaledVector(_obP, 0.14);
     for (let w = 0; w <= 10 && O.n < 600; w++) { _obQ.copy(_obR).lerp(_obH, w / 10); O.c.set([_obQ.x, _obQ.y, _obQ.z], O.n * 3); O.r[O.n++] = 0.1; } }
+  for (const G of spwTents(t)) for (let w = 0; w < G.n && O.n < 2400; w += 2) { O.c.set(G.c.subarray(w * 3, w * 3 + 3), O.n * 3); O.r[O.n++] = G.r[w] + 0.01; }   // (and the tentacles: hard)
   return O;
 }
 const SPW_CLR = 0.06;   // (the clearance kept between them, m)
@@ -393,7 +412,7 @@ function spwHeadPush(S, i, t, u) {   // (moves _sH: its head (the stalk's end an
       for (let w = 0; w < O.n; w++) { const dx = _obQ.x - O.c[w * 3], dy = _obQ.y - O.c[w * 3 + 1], dz = _obQ.z - O.c[w * 3 + 2], need = hr + O.r[w] + SPW_CLR, d2 = dx * dx + dy * dy + dz * dz;
         if (d2 >= need * need) continue; const d = Math.sqrt(d2) || 1e-4, f = (need - d) / d; _obP.x += dx * f; _obP.y += dy * f; _obP.z += dz * f; hit++; if (need - d > mx) mx = need - d; } }
     if (!hit) break; const pl = _obP.length(); if (pl > mx) _obP.multiplyScalar(mx / pl); _sH.add(_obP);   // (summed, but never more than the deepest overlap) sprInside(_sH, t, 0.24);
-    const reach = _sH.distanceTo(_sR); if (reach > S.len) { _sC.copy(_sH).sub(_sR).normalize(); _sH.copy(_sR).addScaledVector(_sC, S.len); } }
+    const reach = _sH.distanceTo(_sR), sL = S.len * evsLen(i, t); if (reach > sL) { _sC.copy(_sH).sub(_sR).normalize(); _sH.copy(_sR).addScaledVector(_sC, sL); } }
   _sD.copy(_sTg).sub(_sH).normalize();
 }
 /* (round 19, evx) after its head is drawn: its head (sheath, along its axis) and proboscis (12dy's centreline) join its path record, so those
@@ -408,6 +427,12 @@ function spwSepFinal(i, n, t, headR, k) {
     for (let j = 2; j <= n; j++) { let x, y, z, r;
       if (j < n) { const o = j * 3; x = C[o]; y = C[o + 1]; z = C[o + 2]; r = SPW_PR[j]; if (j >= n - 5) r = Math.max(r, headR * (0.6 + 0.4 * (j - n + 6) / 5)); }
       else { x = C[o1] + _obP.x * 0.12 * k; y = C[o1 + 1] + _obP.y * 0.12 * k; z = C[o1 + 2] + _obP.z * 0.12 * k; r = 0.075 * k; }   // (its sheath)
+      for (const G of spwTents(t)) { const Q = G.c, b = G.b, mm = r + m0;   // (the tentacles: hard obstacles, sph18)
+        if (x < b[0] - mm || x > b[3] + mm || y < b[1] - mm || y > b[4] + mm || z < b[2] - mm || z > b[5] + mm) continue;
+        for (let w = 0; w < G.n; w++) { const dx = x - Q[w * 3], dy = y - Q[w * 3 + 1], dz = z - Q[w * 3 + 2], m = r + G.r[w] + m0; if (dx > m || dx < -m || dy > m || dy < -m || dz > m || dz < -m) continue;
+          const dd = Math.hypot(dx, dy, dz); if (dd >= m || dd < 1e-5) continue; const f = (m - dd) / dd; any = true;
+          if (j < n) { D[j * 3] += dx * f; D[j * 3 + 1] += dy * f; D[j * 3 + 2] += dz * f; if (m - dd > SPW_SDM[j]) SPW_SDM[j] = m - dd; }
+          else for (let jj = Math.max(2, n - 8); jj < n; jj++) { const wgt = (jj - n + 9) / 8; D[jj * 3] += dx * f * wgt; D[jj * 3 + 1] += dy * f * wgt; D[jj * 3 + 2] += dz * f * wgt; if ((m - dd) * wgt > SPW_SDM[jj]) SPW_SDM[jj] = (m - dd) * wgt; } } }
       for (let q = 0; q < i; q++) { const Pq = SPW_PATH[q]; if (!Pq || Pq.t !== t) continue; const Q = Pq.c, b = Pq.b, mm = r + m0;
         if (x < b[0] - mm || x > b[3] + mm || y < b[1] - mm || y > b[4] + mm || z < b[2] - mm || z > b[5] + mm) continue;
         for (let w = 0; w < Pq.n; w++) { const dx = x - Q[w * 3], dy = y - Q[w * 3 + 1], dz = z - Q[w * 3 + 2], m = r + Pq.r[w] + m0; if (dx > m || dx < -m || dy > m || dy < -m || dz > m || dz < -m) continue;
@@ -427,9 +452,9 @@ function spwHeadRec(i, t, sp, k) {
   push(sp.Mw.x, sp.Mw.y, sp.Mw.z, 0.052 * k); P.n = n;
 }
 function spwFrame(S, i, t, py) {
-  const M = spwMeshes[i], st = SPW_ST[i], u = spwOut(S, t) * (1 - evbClear(t)); st.on = false;   // (evbClear: round 19, 12dx: they draw back into their walls from the thing in the pool)
+  const M = spwMeshes[i], st = SPW_ST[i], u = spwOut(S, t) * (1 - evbClear(t)) * evsOut(i, t); st.on = false;   // (evbClear: round 19, 12dx: they draw back into their walls from the thing in the pool)
   if (u < 0.01) { M.stalk.visible = M.throat.visible = false; if (SPHD) SPHD.hide(SPW_H[i]); return; }
-  const [bulge, pre, gsh, open, gi, taunt, ret] = spwPhase(S, t), part = gi >= 0 ? S.gush[gi][3] : "head";
+  const [bulge, pre, gsh, open, gi, taunt, ret0] = spwPhase(S, t), ret = EVS_ON && i < 2 ? ret0 * (1 - evsHold(t)) : ret0, part = gi >= 0 ? S.gush[gi][3] : "head";
   sprWall(S.dir, t, _sR, _sN);
   // where it hangs: behind and above her part, leaning aside; aimed at it. Toying with her (taunt: no gush coming), its head weaves slowly
   // from side to side and bobs, its aim wandering over her, as if it is choosing where; after a gush it lingers, then pulls back (ret)
@@ -440,17 +465,19 @@ function spwFrame(S, i, t, py) {
   else if (SPW_EVX && SPW_LANE[i]) { const [az, rh, uh] = SPW_LANE[i];   // (round 19: its own lane round her head: a direction in the stomach's frame, out and up)
     _lnD.copy(away).multiplyScalar(Math.cos(az)).addScaledVector(side, Math.sin(az)).setY(0).normalize(); _lnP.crossVectors(SPR_Y, _lnD);
     _sH.copy(headW()).addScaledVector(_lnD, rh + 0.04 * bob * tw).add(new V(0, uh + (bob - 0.06) * tw, 0)).addScaledVector(_lnP, 0.5 * wv * tw);
+    _sH.lerp(_lnP.copy(_sR).addScaledVector(_sN, 0.4), 0.8 * stoCrushEnv(t));   // (in the clench the chamber is too small for lanes round her: each draws back toward its own root, which are far apart, and reaches with its proboscis)
     _sTg.addScaledVector(_lnD, 0.1); }   // (and it aims at her own side of it: the mouths stay apart)
   else { const hs = SPHD ? 1.35 : 1; _sH.copy(_sTg).add(new V(0, 0.5 * hs + (bob - 0.06) * tw, 0)).addScaledVector(_sF, -0.34 * hs).addScaledVector(_sW, S.lean + wv * tw); }   // (12dy: held further off her: the everter's proboscis reaches the rest)
+  if (EVS_ON && i < 2 && evsOn(t)) evsPlace(i, t, ti);   // (round 19: the everter sequence places A and B)
   _sTg.addScaledVector(_sW, 0.12 * Math.sin(ti * 1.05 + i + 0.7) * tw);
   sprInside(_sH, t, 0.24);
   if (SPW_CALM) { spwVEase(i * 2, _sTg, t, 0.12); spwVEase(i * 2 + 1, _sH, t, 0.12); }   // (batch 7: her pose snaps 15 cm in a frame at 72.65 (the clench); its aim follows her eased)
   _sD.copy(_sTg).sub(_sH).normalize();
   _sH.addScaledVector(_sD, -0.14 * pre + 0.07 * gsh).add(new V(0, 0.06 * pre, 0));                 // it rears back as it swallows, and lunges as it spews
   _sH.lerp(_sR, 0.38 * ret);
-  const reach = _sH.distanceTo(_sR); if (reach > S.len) { _sC.copy(_sH).sub(_sR).normalize(); _sH.copy(_sR).addScaledVector(_sC, S.len); }
+  const reach = _sH.distanceTo(_sR), sL = S.len * evsLen(i, t); if (reach > sL) { _sC.copy(_sH).sub(_sR).normalize(); _sH.copy(_sR).addScaledVector(_sC, sL); }   // (evsLen: the everter sequence lets A and B out further)
   if (SPW_EVX && SPHD && !S.over) spwHeadPush(S, i, t, u);   // (round 19: clear of the heads, stalks and proboscises placed before it, and of the sphincter head's column)
-  const L = _sH.distanceTo(_sR), g = sst(u * 2.2), un = sst((u - 0.25) / 0.75) * (1 - 0.4 * ret);   // it swells out of the wall, then uncoils (and half coils again as it pulls back)
+  const L = _sH.distanceTo(_sR), g = sst(u * 2.2), un = (SPW_EVX && SPHD ? clamp((u - 0.15) / 0.85, 0, 1) : sst((u - 0.25) / 0.75)) * (1 - 0.4 * ret);   // it swells out of the wall, then uncoils (and half coils again as it pulls back)
   _sA.copy(_sR).addScaledVector(_sN, 0.38 * L); _sB.copy(_sH).addScaledVector(_sD, -0.32 * L);
   _sW.copy(_sH).sub(_sR); _sW.addScaledVector(_sN, -_sW.dot(_sN)); if (_sW.lengthSq() < 1e-6) _sW.copy(side); _sW.normalize();
   _sE1.copy(_sW); _sE2.crossVectors(_sN, _sW).normalize();
@@ -524,6 +551,7 @@ function spwConeAim(t, i) {
   if (SPW_EVC && i !== 0 && t >= T_EVC - 0.02 && t < T_CLENCH - 0.02 && SPW_ST[0].on) { _slH.copy(SPW_ST[0].H).lerp(headW(), 0.25); return 1; }
   if (SPW_CALM && t >= T_SURF - 0.02 && t < T_CLS0 - 0.02) { _slH.copy(headW()); _slH.y -= 0.02; return 1; }   // (batch 7: "At the surface (her face)": her face kept clear through the lunge)
   if (SPW_CALM && SPW_LIT && SPW_SHOT.name === "Spat back (her face)") { _slH.copy(headW()); _slH.y -= 0.02; return sm(SPW_SHOT.t0, SPW_SHOT.t0 + 0.12, t); }   // (batch 11: and in "Spat back (her face)": the stalks crossed the lens in front of her face)
+  if (SPW_EVX && SPW_SHOT.name && SPW_SHOT.name.includes("her face")) { _slH.copy(headW()); _slH.y -= 0.02; return 1; }   // (round 19 evx: every shot of her face, from its cut: qa19 #9, a cut landed with an everter lying across her face)
   { const fw = tnFaceCone(t); if (fw > 0) { _slH.copy(headW()); _slH.y -= 0.02; return fw; } }   // (sph18 tentstage: her face kept clear while she faces a tentacle that is about to take her)   // (batch 7: "At the surface (her face)": her face kept clear through the lunge)
   return 0;
 }
@@ -688,6 +716,30 @@ function spwEase(i, n, t, headR) {   // (its state is kept per distinct time: dr
     const gx = bodySD(x + e, y, z) - bodySD(x - e, y, z), gy = bodySD(x, y + e, z) - bodySD(x, y - e, z), gz = bodySD(x, y, z + e) - bodySD(x, y, z - e), gl = Math.hypot(gx, gy, gz);
     if (gl > 1e-6) { const m = (r - d) / gl; C[o] += gx * m; C[o + 1] += gy * m; C[o + 2] += gz * m; E[o] += gx * m; E[o + 1] += gy * m; E[o + 2] += gz * m; } }
 }
+/* round 19 (evx; qa19 issue 19): after every clearance pass has had its say, nothing on a stalk moves more than SPW_VMAX m per scene
+   second (about 6.5 cm a frame at the film's pace), and its eversion no more than SPW_EMAX of its length a second, so a pass that
+   changes its mind (a push flipping sides, a roll-out cap snapping shut) eases over instead of jumping. Not across a cut (the shot's
+   name changes) or a seek (a step over 0.2 s, or back). State per stalk and distinct time: a re-render at one t gives the same result */
+const SPW_VMAX = 2.6, SPW_EMAX = 1.2, SPW_WMAX = 3.5, SPW_RL = [];
+function spwRateRows(i, n, t) {
+  const R = SPW_RL[i] || (SPW_RL[i] = { t: null, sh: null, c: new Float32Array((SPW_NC + SPW_LIP) * 3), n: 0, pt: null, psh: null, p: new Float32Array((SPW_NC + SPW_LIP) * 3), pn: 0, e: 0, pe: 0 });
+  if (R.t !== t) { R.pt = R.t; R.psh = R.sh; R.p.set(R.c); R.pn = R.n; R.pe = R.e; R.ppd = R.pd; R.t = t; }
+  const dt = t - (R.pt ?? -1e9), ok = dt > 0 && dt < 0.2 && R.psh === SPW_SHOT.name && R.pn === n, C = SPW_PC, P = R.p, m = SPW_VMAX * dt;
+  if (ok) for (let j = 1; j < n; j++) { const o = j * 3, dx = C[o] - P[o], dy = C[o + 1] - P[o + 1], dz = C[o + 2] - P[o + 2], d = Math.hypot(dx, dy, dz);
+    if (d > m) { const f = m / d; C[o] = P[o] + dx * f; C[o + 1] = P[o + 1] + dy * f; C[o + 2] = P[o + 2] + dz * f; } }
+  // and its head's axis (the tangent over its last four rows, which a few cm can flip end for end) turns no faster than SPW_WMAX rad/s:
+  // the last rows are laid straight along the limited axis from row n-4
+  const a = (n - 4) * 3, ex = C[(n - 1) * 3] - C[a], ey = C[(n - 1) * 3 + 1] - C[a + 1], ez = C[(n - 1) * 3 + 2] - C[a + 2], el = Math.hypot(ex, ey, ez) || 1e-6;
+  let dx = ex / el, dy = ey / el, dz = ez / el;
+  if (ok && R.ppd) { const c = clamp(dx * R.ppd[0] + dy * R.ppd[1] + dz * R.ppd[2], -1, 1), ang = Math.acos(c), mw = SPW_WMAX * dt;
+    if (ang > mw) { const f = mw / ang, ox = R.ppd[0], oy = R.ppd[1], oz = R.ppd[2];   // (slerp from the last axis toward this one, by f)
+      const s0 = Math.sin((1 - f) * ang) / Math.sin(ang), s1 = Math.sin(f * ang) / Math.sin(ang); dx = ox * s0 + dx * s1; dy = oy * s0 + dy * s1; dz = oz * s0 + dz * s1;
+      if (!isFinite(dx) || ang > 3.1) { dx = ox; dy = oy; dz = oz; } const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
+      for (let q = 1; q <= 3; q++) { const o = (n - 4 + q) * 3; C[o] = C[a] + dx * el * q / 3; C[o + 1] = C[a + 1] + dy * el * q / 3; C[o + 2] = C[a + 2] + dz * el * q / 3; } } }
+  R.pd = [dx, dy, dz];
+  R.c.set(C.subarray(0, n * 3)); R.n = n; R.sh = SPW_SHOT.name; return ok ? dt : 0;
+}
+function spwRateE(i, t, E, dt) { const R = SPW_RL[i]; if (!R) return E; if (dt > 0) { const m = SPW_EMAX * 0.42 * dt; E = clamp(E, R.pe - m, R.pe + m); } R.e = E; return E; }
 function spwPathRec(i, n, t) {   // (this stalk's final path this frame, for the ones placed after it: after the lens clearance, as drawn)
   const Pi = SPW_PATH[i] || (SPW_PATH[i] = { c: new Float32Array((SPW_NC + SPW_LIP + (SPW_EVX ? 40 : 0)) * 3), r: new Float32Array(SPW_NC + SPW_LIP + (SPW_EVX ? 40 : 0)), n: 0, t: null });   // (evx: room for its head and proboscis, spwHeadRec)
   Pi.c.set(SPW_PC.subarray(0, n * 3)); Pi.r.set(SPW_PR.subarray(0, n)); Pi.n = n; Pi.t = t;
@@ -702,7 +754,7 @@ function spwFrameH(S, i, t, n, gi, gsh, open, g, part, gq) {
   if (SPW_CALM) { spwReach(i, n, t, (S.over ? 0.14 : 0.15) * k); SPW_RAW.set(SPW_PC.subarray(0, n * 3)); }
   spwKeepOff(i, n, t, (S.over ? 0.14 : 0.15) * k);
   if (SPW_CALM) spwEase(i, n, t, (S.over ? 0.14 : 0.15) * k);
-  spwLensClear(n); spwConeFinal(n); if (SPW_EVX) spwSepFinal(i, n, t, (S.over ? 0.14 : 0.15) * k, k); spwPathRec(i, n, t);
+  spwLensClear(n); spwConeFinal(n); if (SPW_EVX) spwSepFinal(i, n, t, (S.over ? 0.14 : 0.15) * k, k); const rdt = SPW_EVX ? spwRateRows(i, n, t) : 0; spwPathRec(i, n, t);
   if (SPR_REC) SPR_REC[i] = { c: SPW_PC.slice(0, n * 3), r: SPW_PR.slice(0, n), tg: [_sTg.x, _sTg.y, _sTg.z], raw: SPW_CALM ? Array.from(SPW_RAW.subarray((n - 1) * 3, n * 3)) : null };   // (tools: the clipping sweep reads each stalk's path this frame; batch 7: its aim and raw tip, for the motion probe)
   _hT0.set(SPW_PC[o], SPW_PC[o + 1], SPW_PC[o + 2]); sprHerPt(part, _hT0, _hL0);
   sp.maxExt = clamp((_hT0.distanceTo(_hL0) - 0.3) / k - 0.19, 0.008, 0.22);   // (its mouth stays >= 0.3 m off her: a pour, not a kiss)
@@ -711,7 +763,9 @@ function spwFrameH(S, i, t, n, gi, gsh, open, g, part, gq) {
       for (let s = 0; s <= 0.62; s += 0.02) { _obQ.copy(_hT0).addScaledVector(_obP, (0.19 + s) * k); _obQ.y -= 0.45 * s * s * k; let bad = false; const pr = (0.048 + 0.45 * 0.5 * 0.42 * Math.pow(Math.min(1, s / 0.42), 1.5)) * k;   // (its girth and the reach of its writhing)
         for (let w = 0; w < O.n && !bad; w++) { const dx = _obQ.x - O.c[w * 3], dy = _obQ.y - O.c[w * 3 + 1], dz = _obQ.z - O.c[w * 3 + 2], need = pr + O.r[w] + SPW_CLR; bad = dx * dx + dy * dy + dz * dz < need * need; }
         if (bad) { cap = Math.max(0.008, s - 0.03); break; } } }
-    _evE.set(Math.min(cap, clamp((_hT0.distanceTo(_hL0) - 0.15) / 0.85 / k - 0.19, 0.008, 0.42)), 0, 0); spwVEase("evx" + i, _evE, t, 0.25); sp.maxExt = _evE.x; }   // (round 19: rolls out to within 15 cm of her (it sags: 0.85 of its length is reach); eased, so the tip never jitters)
+    _evE.set(Math.min(cap, 0.42 - 0.22 * stoCrushEnv(t), clamp((_hT0.distanceTo(_hL0) - 0.15) / 0.85 / k - 0.19, 0.008, 0.42)), 0, 0); spwVEase("evx" + i, _evE, t, 0.25); sp.maxExt = _evE.x; sp.capM = cap; }
+  if (sp.evx) sp.maxExt = spwRateE(i, t, sp.maxExt, rdt);   // (round 19, qa19 #19: its roll-out eases, never snaps)
+  if (EVS_ON) evsExt(S, i, t, sp, k, c, n);   // (round 19: the everter sequence everts A and B its own way)   // (round 19: rolls out to within 15 cm of her (it sags: 0.85 of its length is reach); eased, so the tip never jitters)
   SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k);
   /* r18d batch 4: the head runs on past the path's end (sheath and everted mouth) along the head's own axis: where that is in the sight
      cone (SPW_CN, "The surface closes"), bend the last rows off it and place the head again (twice at most; only in that shot) */
@@ -724,6 +778,7 @@ function spwFrameH(S, i, t, n, gi, gsh, open, g, part, gq) {
     const u = clamp(((_spwO.x - cx) * lx + (_spwO.y - cy) * ly + (_spwO.z - cz) * lz) / SPW_CN[7], 0.04, 1); _slA.set(_spwO.x - cx - lx * u, _spwO.y - cy - ly * u, _spwO.z - cz - lz * u);
     const dd = _slA.length() || 1e-3, need = (0.06 + 0.28 * u) + 0.16 * k + 0.03 - dd; if (need <= 0) _slA.multiplyScalar(0.04 / dd); else _slA.multiplyScalar(need / dd);
     for (let j = Math.max(2, n - 12); j < n; j++) { const w = sm(0, 1, (j - n + 13) / 12), oj = j * 3; SPW_PC[oj] += _slA.x * w; SPW_PC[oj + 1] += _slA.y * w; SPW_PC[oj + 2] += _slA.z * w; }
+    if (SPW_EVX) { spwSepFinal(i, n, t, (S.over ? 0.14 : 0.15) * k, k); spwRateRows(i, n, t); }   // (round 19: and clear of the others again after it; and no faster than the rate limit)
     spwPathRec(i, n, t); if (SPR_REC) SPR_REC[i] = { c: SPW_PC.slice(0, n * 3), r: SPW_PR.slice(0, n) };
     SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k); }
   st.M.copy(sp.Mw); st.D.copy(sp.MD).normalize(); st.open = open; st.tg.copy(_sTg); st.on = true; st.gsh = gsh; st.gi = gi; st.ri = sp.ra * k; st.H.copy(_hT0); st.c = c; st.k = k;
@@ -1090,3 +1145,141 @@ function sprReact(P, t) {
 try { const _pose1 = pose; pose = function (t) { return sprReact(_pose1(t), t); }; } catch (e) {}
 try { window.__spr = { cls: () => [T_CLS0, T_CLS1, T_SURF, typeof T_SUB !== "undefined" ? T_SUB : null], m: spwMeshes, P: (t) => { const P = pose(t); return [t, P.ikL ? +P.ikL.w.toFixed(2) : -1, P.ikR ? +P.ikR.w.toFixed(2) : -1, +(P.fear||0).toFixed(2), P.stoW ? +P.stoW.crush.toFixed(2) : -1]; }, SPW, NZ, rec: (on) => { SPR_REC = on ? [] : null; return SPR_REC; }, recGet: () => SPR_REC, wallGap: (x, y, z) => { const a = [x, y, z]; return tnWallGap(a, 0, 0.5); }, wallGrid: () => tnWallGrid(), tents: () => (typeof tents !== "undefined" ? tents : []), SPR_HITS, SPR_SPIT, SPR_CUES, sprCoat, dbg: SPR_DBG, st: SPW_ST, T_SPRAY, H: SPW_H, sphC }; } catch (e) {}
 evbInit();   // (round 19, 12dx)
+/* ======== round 19 (acid18): the everter sequence (EVS_ON, localStorage snaptrap-evseq; EVS_X s from T_EVS0, before "The everter (close)") ========
+   A (S1) unrolls out of its sheath in a held close-up, ring by ring, its lips peeling back off a ring of hooks, pulsing; she sees it. It slithers
+   in at her face; she backs to the wall and her legs give (lab18's herPinned). It rears, weaving, its mouthparts working and swelling (a
+   fake-out). B (S2) comes out of its own wall on her right and probes in: its mouth hangs 5-8 cm off her face, trembling slowly, drooling, and
+   never touches; she turns away. It draws off. A spews onto the wall by her left shoulder, B by her right hip: it splashes onto her. Then the
+   roof's sphincter head (S4) lets go a deluge over her, her arms over her face. Pure in t. Frame EVQ: origin on the wall behind her, 0.9 m over
+   the acid; x her right, y up, z out into the chamber. The tentacles hold only her wrists, ankles and waist; nothing touches her face. */
+const EVS_AZ = Math.PI,   // (the wall right behind where she stands: she backs about a metre)
+  EVS_D = new V().addScaledVector(away, Math.cos(EVS_AZ)).addScaledVector(side, Math.sin(EVS_AZ)).setY(0).normalize();
+const EVQ = { t: null, o: new V(), x: new V(), z: new V() };
+function evsQ(t) { if (EVQ.t === t) return EVQ; EVQ.t = t;   // (the analytic chamber, as the clench closes it: pure in t)
+  const c = stoClenchAt(t), ax = STO_R.x * (1 - STO_CX * c), ay = STO_R.y * (1 - STO_CY * c), az = STO_R.z * (1 - STO_CX * c), dy = poolYAt(t) + 0.9 - STO.y;
+  const rho = Math.sqrt(Math.max(0.05, 1 - (dy / ay) * (dy / ay))) / Math.hypot(EVS_D.x / ax, EVS_D.z / az);
+  EVQ.o.copy(STO).addScaledVector(EVS_D, rho - 0.02); EVQ.o.y = STO.y + dy; EVQ.z.copy(EVS_D).negate(); EVQ.x.copy(rightOf(Math.atan2(EVQ.z.x, EVQ.z.z))); return EVQ; }
+const evsPt = (t, x, y, z, out) => { const Q = evsQ(t); return (out || new V()).copy(Q.o).addScaledVector(Q.x, x).addScaledVector(Q.z, z).add(_evsU.set(0, y, 0)); }, _evsU = new V();
+const evsOn = (t) => EVS_ON && escapeAt === null && t > T_EVS0 && t < T_EVS1, evsU = (t) => t - T_EVS0;
+/* (12c, sph18; tools) 0..1 while the beat drives her: from her first sight of A to the hand-back */
+function evSeqW(t) { if (!evsOn(t)) return 0; const u = evsU(t); return sst((u - EVS.face) / 0.8) * (1 - sst((u - EVS_X + 1.2) / 1.2)); }
+const evsSlump = (u) => sst((u - EVS.slump) / 0.8) * (1 - 0.6 * sst((u - EVS_X + 1.5) / 1.4));
+/* her face, roughly, where the beat puts her (for what she reacts to; the heads use her real head) */
+const evsFace = (t, u, out) => evsPt(t, 0.02, 0.6 - 0.5 * evsSlump(u), 0.2 + 0.1 * evsSlump(u), out);
+/* ---- the heads: their head point (h*, the stalk's end) and aim (a*) in the frame, its eversion e (of its full length), its lips (l) ---- */
+const EVA0 = { hx: -0.35, hy: 0.85, hz: 1.35, ax: -0.1, ay: 0.6, az: 0.6, e: 0.0, l: 0 };   // (A's root is high in front of her and to her left, about (-0.45, 1.05, 2.4))
+const EVA = [
+  [EVS.come, 1.6, 0.95, { hx: -0.2, hy: 0.42, hz: 0.75, ax: 0, ay: 0.15, az: 0.3 }],                   // it slithers in at her face
+  [EVS.wall + 0.3, 1.0, 0.9, { hy: 0.26, hz: 0.62, ay: -0.02, az: 0.12 }],                                         // and follows her down
+  [EVS.rear, 0.9, 0.85, { hx: -0.42, hy: 0.72, hz: 0.95, ax: -0.05, ay: 0.0, az: 0.15 }],              // it rears back over her
+  [EVS.bIn - 0.3, 1.2, 0.9, { hx: -0.62, hy: 0.68, hz: 1.02 }],                                        // and gives B room
+  [EVS.aSpew - 1.2, 0.8, 0.85, { hx: -0.58, hy: 0.52, hz: 0.78, ax: -0.16, ay: -0.12, az: 0.18 }],     // it turns on her left shoulder
+  [EVS.aSpew + 1.6, 1.4, 0.95, { hx: -0.72, hy: 0.78, hz: 1.12 }],
+];
+const EVB0_ = { hx: 0.85, hy: 0.78, hz: 1.65, ax: 0.3, ay: 0.3, az: 0.5, e: 0.0, l: 0 };   // (B's root: in front of her to her right, about (1, 0.9, 2.6))
+const EVBK = [
+  [EVS.bIn + 0.4, 1.3, 0.95, { hx: 0.56, hy: 0.3, hz: 0.66 }],   // (far enough back that its proboscis is half out, hooks first)                                        // B comes in from her right
+  [EVS.bOut, 0.9, 0.9, { hx: 0.8, hy: 0.48, hz: 0.88 }],                                               // and draws off
+  [EVS.bSpew - 1.0, 0.7, 0.85, { hx: 0.72, hy: 0.28, hz: 0.76, ax: 0.42, ay: -0.3, az: 0.05 }],        // aims at the wall by her hip
+  [EVS.bSpew + 1.5, 1.4, 0.95, { hx: 0.9, hy: 0.58, hz: 1.05 }],
+];
+/* (spwFrame) the beat lets A and B reach further from their roots, and holds them out (no drawing back between their gushes) */
+const evsLen = (i, t) => !EVS_ON || i > 1 || !(t > T_EVS0 - 1 && t < T_EVS1 + 1.5) ? 1 : 1 + (i ? 0.55 : 0.3) * sst((t - T_EVS0 + 0.5) / 1.0) * (1 - sst((t - T_EVS1 + 0.3) / 1.5));
+const evsHold = (t) => !(t > T_EVS0 - 1 && t < T_EVS1 + 1) ? 0 : sst((t - T_EVS0 + 0.6) / 0.8) * (1 - sst((t - T_EVS1 + 1.2) / 1.2));
+const _evsA = {}, _evsB = {};
+const evsTrackA = (u) => evbTrack(EVA, u, Object.assign(_evsA, EVA0)), evsTrackB = (u) => evbTrack(EVBK, u, Object.assign(_evsB, EVB0_));
+/* (12dy) how far A or B is everted now (m of its 0.42), its lips peeled back (0..1) and its pulse (0..1); null when the beat does not drive it */
+function spwEvertAt(i, t) {
+  if (!evsOn(t) || i > 1) return null; const u = evsU(t), pulse = Math.pow(0.5 + 0.5 * Math.sin(u * 4.4 + i), 3);
+  if (i === 0) { const s = clamp((u - EVS.unroll - 0.2) / 3.1, 0, 1) * 9, f = s - Math.floor(s), ring = (Math.floor(s) + sst(Math.min(1, f * 1.7))) / 9;   // (ring by ring: a lurch, a hold)
+    const e = 0.08 + 0.78 * ring - 0.12 * sst((u - EVS.rear) / 0.6) * (1 - sst((u - EVS.rear - 2.6) / 0.6)) + 0.06 * Math.sin(u * 0.8);
+    const l = sst((u - EVS.unroll - 1.9) / 1.2) * (0.75 + 0.25 * sst((u - EVS.fake + 0.8) / 0.5) * (1 - sst((u - EVS.fake - 0.5) / 0.6))) * (1 - sst((u - EVS_X + 1) / 0.8));
+    return { ext: 0.42 * clamp(e, 0.02, 0.92), lips: l, pulse }; }
+  const e = sst((u - EVS.bIn - 0.5) / 1.1) * (1 - sst((u - EVS.bOut) / 0.8)) * 0.78 + 0.2 * sst((u - EVS.bOut - 0.3) / 0.6);
+  return { ext: 0.42 * clamp(e, 0.02, 0.9), lips: sst((u - EVS.bIn - 0.9) / 0.9) * (1 - sst((u - EVS_X + 1) / 0.8)), pulse, near: sst((u - EVS.bIn - 0.3) / 1.0) * (1 - sst((u - EVS.bOut - 0.1) / 0.4)) };
+}
+/* (spwFrame) out of its wall: B sinks into its own and comes out again for its turn; S4 is drawn up into the roof till the deluge */
+function evsOut(i, t) {
+  if (!EVS_ON || !(t > T_EVS0 - 1 && t < T_EVS1 + 1)) return 1; const u = evsU(t);
+  if (i === 1) return 1 - sst(u / 1.2) * (1 - sst((u - EVS.bIn + 0.6) / 1.4));
+  if (SPW[i] && SPW[i].over) return 1 - sst(u / 1.0) * (1 - sst((u - EVS.s4) / 1.0));
+  return 1;
+}
+/* (spwFrame) A's and B's head point and aim, in place of their lanes; eased in from the lanes and back out to them */
+const _evsH = new V(), _evsT = new V();
+function evsPlace(i, t, ti) {
+  const u = evsU(t), w = sst((u + 0.6) / 0.8) * (1 - sst((u - EVS_X + 1.2) / 1.2)); if (w <= 0) return;
+  if (i === 0) { const a = evsTrackA(u), wv = sst((u - EVS.rear) / 0.6) * (1 - sst((u - EVS.bIn - 0.4) / 0.8));   // (it weaves as it rears: slow, wide)
+    evsPt(t, a.hx + 0.13 * wv * Math.sin(u * 2.6) + 0.02 * Math.sin(u * 0.9), a.hy + 0.06 * wv * Math.sin(u * 1.7 + 1) + 0.015 * Math.sin(u * 1.3), a.hz + 0.04 * wv * Math.sin(u * 2.1 + 2), _evsH);
+    evsPt(t, a.ax + 0.1 * wv * Math.sin(u * 2.6 - 0.5), a.ay, a.az, _evsT); }
+  else { const b = evsTrackB(u), nr = sst((u - EVS.brush + 0.6) / 0.6) * (1 - sst((u - EVS.bOut) / 0.4));   // (its hold at her face: trembling, slow; no jitter)
+    evsPt(t, b.hx + 0.006 * nr * Math.sin(u * 13.2) + 0.012 * Math.sin(u * 0.75), b.hy + 0.005 * nr * Math.sin(u * 11.1 + 1) + 0.01 * Math.sin(u * 0.6 + 2), b.hz, _evsH);
+    if (nr > 0) { const Q = evsQ(t), hw = headW(); _evsH.lerp(_evsT.copy(hw).addScaledVector(Q.x, 0.5 + 0.006 * Math.sin(u * 13.2)).addScaledVector(Q.z, 0.46).add(_evsU.set(0, 0.26 + 0.005 * Math.sin(u * 11.1 + 1), 0)), nr); }   // (it keeps to her face as she turns from it)
+    if (u > EVS.bIn - 0.6 && u < EVS.bSpew - 1.1) _evsT.copy(headW()); else evsPt(t, b.ax, b.ay, b.az, _evsT); }
+  _sH.lerp(_evsH, w); _sTg.lerp(_evsT, w);
+}
+/* (spwFrameH) A and B everted as the beat says; B's mouth held 5-8 cm off her face, measured on the head as drawn */
+const EVS_CLR = { t: null, min: 9 }, _evsM = new V();
+function evsMouthClear(sp, k) {   // her body's nearest approach to B's proboscis and mouth, as drawn (m, surface to surface)
+  const g = sp.g.position; let m = bodySD(sp.Mw.x, sp.Mw.y, sp.Mw.z) - 0.05 * k;
+  if (sp.PNB > 1) for (let j = Math.max(0, sp.PNB - 24); j < sp.PNB; j += 2) { const c = sp.PC[j]; m = Math.min(m, bodySD(g.x + c.x * k, g.y + c.y * k, g.z + c.z * k) - 0.03 * k); }
+  return m; }
+function evsExt(S, i, t, sp, k, c, n) {
+  const ev = sp.evx ? spwEvertAt(i, t) : null; sp.evF = -1; sp.evL = 0; sp.evP = 0; if (!ev) return;
+  const u = evsU(t), w = sst((u + 0.4) / 0.6) * (1 - sst((u - EVS_X + 0.9) / 0.8)); sprHerPt("head", _hT0, _evsM);
+  const reach = (m) => clamp((_hT0.distanceTo(_evsM) - m) / 0.85 / k - 0.19, 0.008, 0.42);   // (the length that brings its mouth to m off her face, sagging as it does)
+  let E = Math.min(ev.ext, reach(0.13)); if (i === 1 && ev.near > 0) E = lerp(E, reach(0.07), ev.near);
+  E = lerp(sp.maxExt, Math.min(E, sp.capM ?? 0.42), w); sp.evL = ev.lips * w; sp.evP = ev.pulse; sp.evF = Math.max(0.008, E); sp.maxExt = sp.evF;
+  if (i !== 1) return;
+  SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k);   // (B: drawn, measured; drawn shorter where it would come inside 5 cm of her)
+  let m = evsMouthClear(sp, k); EVS_CLR.t = t; EVS_CLR.min = m; if (m >= 0.052) return;
+  let lo = 0.008, hi = sp.evF;   // (the longest it can be and keep 5.2 cm off her: bisected, so it never overshoots back)
+  for (let it = 0; it < 6; it++) { sp.evF = 0.5 * (lo + hi); SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k); m = evsMouthClear(sp, k); if (m >= 0.052) lo = sp.evF; else hi = sp.evF; }
+  sp.evF = lo; SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k); EVS_CLR.min = evsMouthClear(sp, k);
+}
+/* (sprHerPt) the wall beside her, where A and B spew: it splashes onto her shoulders, arms and legs, never full onto her face */
+function evsWallPt(part, out) { const t = EVQ.t ?? 0, u = evsU(t), s = evsSlump(u); return part === "@A" ? evsPt(t, -0.4, 0.42 - 0.62 * s, 0.05, out) : evsPt(t, 0.42, -0.1 - 0.4 * s, 0.06, out); }
+/* ---- her: lab18's herPinned ---- */
+const _evsP = { w: 0, wall: new V(), face: new V(), back: 0, slump: 0, disgust: 0, hit: 0, flinch: 0, wr: 0, seed: 19.7 };
+function evsHitEnv(u) { let h = 0; for (const [a, hold] of [[EVS.aSpew + 0.1, 1.3], [EVS.bSpew + 0.12, 0.75], [EVS.deluge + 0.1, 1.9]]) h = Math.max(h, (END20 ? sst((u - a + 0.05) / 0.24) : sst((u - a) / 0.1)) * (1 - sst((u - a - hold) / 0.3))); return h; }   // (end20: her curl under each spew comes in over 0.24 s, from 0.05 s before it lands, not in two frames)
+function evsPin(t) {
+  if (!evsOn(t)) return null; const u = evsU(t), P = _evsP, kk = (a) => kick(T_EVS0 + a, 0.13, t);
+  P.w = sst((u - EVS.face - 0.4) / 0.7) * (1 - sst((u - EVS_X + 1.3) / 1.3)); evsPt(t, 0, 0, 0, P.wall);
+  P.back = sst((u - EVS.come - 0.1) / (EVS.wall - EVS.come - 0.1)); P.slump = evsSlump(u);
+  P.disgust = sst((u - EVS.brush + 0.5) / 0.5) * (1 - sst((u - EVS.bOut - 0.1) / 0.5));
+  P.hit = evsHitEnv(u); P.flinch = Math.min(1, 0.8 * kk(EVS.wall) + 0.9 * kk(EVS.brush + 0.05) + 1.3 * kk(EVS.aSpew + 0.1) + 0.8 * kk(EVS.aSpew + 0.55) + kk(EVS.bSpew + 0.12) + kk(EVS.deluge + 0.1) + 0.6 * kk(EVS.fake + 0.05));
+  const b = u > EVS.bIn + 0.2 && u < EVS.bOut + 0.4 ? sst((u - EVS.bIn - 0.2) / 0.5) * (1 - sst((u - EVS.bOut) / 0.4)) : 0, A = evsTrackA(u), B = evsTrackB(u);   // (what she reacts to: A's mouth, then B's)
+  evsPt(t, lerp(A.hx * 0.55, B.hx * 0.4, b), lerp(A.hy * 0.8, B.hy * 0.9 + 0.2, b), lerp(A.hz * 0.6, B.hz * 0.5, b), P.face); return P;
+}
+/* (11d updateWear) A's direct hit eats into her left sleeve (the sleeves' wear: pits and holes at the cuff and seams) and her clothes
+   smoke more (WEAR.acid: 12d's smoke). Only the sleeves: never the shirt's front or her shorts. Pure in t */
+function evsWear(tt, W) { if (!EVS_ON || tt < T_EVS0 + EVS.aSpew) return; const a = sm(T_EVS0 + EVS.aSpew + 0.1, T_EVS0 + EVS.aSpew + 1.1, tt);
+  W.sleeves = Math.min(1, W.sleeves + 0.22 * a); W.acid = Math.min(1, W.acid + 0.12 * a * (1 - 0.5 * sm(T_EVS1, T_EVS1 + 3, tt))); }
+function evsInit() {
+  if (!EVS_ON) return; { const _p = pose; pose = function (t) { const P = _p(t), pin = evsPin(t); return pin && pin.w > 0 ? herPinned(P, t, pin) : P; }; }
+  { const _h = herPinAt; herPinAt = (t) => evsOn(t) ? evsPin(t) : _h ? _h(t) : null; }
+  const K = (u, n, d, z, o) => ({ t: T_EVS0 + u, d, z, e: fExpr(n, o) });
+  F_MAIN.push(K(EVS.face + 0.05, "alarm", 0.12, 0.5), K(EVS.face + 0.45, "terror", 0.3, 0.6), K(EVS.wall, "gasp", 0.12, 0.5), K(EVS.slump + 0.5, "dread", 0.4, 0.7), K(EVS.rear + 0.3, "terror", 0.3, 0.6),
+    K(EVS.bOut + 0.4, "gasping", 0.35, 0.7), K(EVS.aSpew + 0.12, "pain", 0.1, 0.45), K(EVS.aSpew + 0.9, "burning", 0.3, 0.6), K(EVS.bSpew + 0.15, "strain", 0.12, 0.5), K(EVS.deluge + 0.1, "strain", 0.12, 0.5), K(EVS_X - 1.2, "gasping", 0.4, 0.7));
+  F_MAIN.sort((a, b) => a.t - b.t); const Q = (u, ...c) => SPR_CUES.push([T_EVS0 + u, ...c]);
+  Q(EVS.unroll + 0.2, "squelch", 0.7); Q(EVS.unroll + 1.4, "squelch", 0.6); Q(EVS.unroll + 2.6, "squelch", 0.8); Q(EVS.face + 0.1, "gasp", 1, "her"); Q(EVS.come, "slither", 1); Q(EVS.wall, "creak", 0.5);
+  Q(EVS.rear, "hiss", 0.7); Q(EVS.bIn - 0.3, "slither", 0.9); Q(EVS.brush - 0.2, "hiss", 0.35); Q(EVS.brush + 0.4, "gasp", 0.6, "her"); Q(EVS.s4 + 0.2, "groan", 0.8); Q(EVS.deluge + 0.15, "splash", 1); Q(EVS.deluge + 0.9, "splash", 0.8);
+  SPR_CUES.sort((a, b) => a[0] - b[0]);
+}
+/* ---- its shots ---- */
+function evsShots(t, out) {
+  const u = evsU(t), L = (x, y, z) => gutSafe(evsPt(t, x, y, z), t), dr = (a, b, u0, u1) => lerp(a, b, sm(u0, u1, u)), add = (nm, u0, f) => out.push([nm, T_EVS0 + u0, f, 0]);
+  const A = evsTrackA(u), aH = () => evsPt(t, A.hx, A.hy, A.hz), aT = () => evsPt(t, A.ax, A.ay, A.az);
+  add("The everter unrolls (close)", 0, () => { const h = aH(), d = aT().sub(h).normalize(), ev = spwEvertAt(0, t), E = ev ? ev.ext : 0.05, k = 1.37;   // (framed on its sheath's tip and where its mouth will be: the whole proboscis in, as it unrolls)
+    const tip = h.clone().addScaledVector(d, 0.26), mo = h.clone().addScaledVector(d, 0.26 + 0.85 * E * k).add(up(-0.45 * E * E * k)), q = tip.lerp(mo, 0.5), s = new V(-d.z, 0, d.x).normalize();
+    return [gutSafe(q.clone().addScaledVector(s, 0.5 + 0.35 * E).add(up(0.1)).addScaledVector(d, -0.08), t), q]; });
+  add("Her face: it unrolls at her", EVS.face, () => FACE20 ? f20UnrollLens(t) : sprFaceLens(t, pose(t), 24, 0.95, 0.05));   // (face20: a lens her forearm is not across)
+  add("It comes at her", EVS.come + 0.2, () => [L(dr(1.25, 1.05, 5.4, 8.2), dr(0.55, 0.4, 5.4, 8.2), dr(1.55, 1.4, 5.4, 8.2)), evsPt(t, -0.12, dr(0.5, 0.25, 6.5, 8.2), 0.35)]);
+  add("It rears over her", EVS.rear + 0.1, () => [L(0.45, dr(-0.15, -0.1, 8.4, 10.6), 1.15), evsPt(t, -0.25, dr(0.45, 0.5, 8.4, 10.6), 0.6)]);
+  add("The second one (close)", EVS.bIn + 0.5, () => [L(dr(0.25, 0.15, 11, 14), dr(0.05, 0.02, 11, 14), dr(0.95, 0.85, 11, 14)), evsPt(t, 0.12, 0.08, 0.32)]);
+  add("It spews by her", EVS.aSpew - 0.6, () => [L(dr(0.12, 0.08, 14.4, 17), dr(0.38, 0.32, 14.4, 17), 1.85), evsPt(t, 0.0, -0.05, 0.25)]);   // (between A's stalk on her left and B's on her right)
+  add("The roof lets go", EVS.deluge - 0.55, () => [L(dr(-0.75, -0.65, 16.8, 20), -0.05, 1.45), evsPt(t, 0.05, 0.25, 0.25)]);
+}
+if (EVS_ON) window.__evs = { t0: T_EVS0, t1: T_EVS1, K: EVS, clr: EVS_CLR, shot: () => SPW_SHOT.name,
+  sto: (t) => { const g = (p) => { const q = p.clone().sub(STO); return [q.dot(away), q.dot(side), q.y].map((v) => +v.toFixed(2)); }; return { her: g(char.position), head: g(headW()), roots: SPW.map((S) => g(sprWall(S.dir, t, new V()))), rootsF: SPW.map((S) => window.__evs.f([...sprWall(S.dir, t, new V()).toArray(), t])), herF: window.__evs.f([...headW().toArray(), t]), o: g(evsQ(t).o), R: [STO_R.x, STO_R.y, STO_R.z], pool: +(poolYAt(t) - STO.y).toFixed(2) }; }, f: (p) => { const Q = evsQ(+p[3]); const q = new V(p[0], p[1], p[2]).sub(Q.o); return [q.dot(Q.x), q.y, q.dot(Q.z)].map((v) => +v.toFixed(3)); } };
+evsInit();

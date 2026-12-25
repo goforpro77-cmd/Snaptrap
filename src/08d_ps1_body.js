@@ -20,6 +20,7 @@ const P1_SPEC = [
   ["neck", 24, 12], ["knot", 12, 12], ["buckle", 14, 12], ["tab", 6, 12], ["bootCuff", 48, 10], ["collar", 96, 8], ["belt", 80, 8], ["strapH", 48, 6], ["brow", 20, 6], ["tear", 8, 8], ["blank", 4, 4],
 ];
 const P1_EYES = [], P1_MOUTHS = ["rest", "smile", "frown", "A", "scream", "O", "U", "E", "M", "F", "snarl", "clench"];
+if (FACE20) P1_MOUTHS.push("disgust", "sealed");   // (round 20, face20: 08e paints them)
 for (const lid of ["wide", "open"]) for (const pu of ["n", "d"]) for (const gz of ["C", "L", "R", "U", "D"]) P1_EYES.push(`${lid}_${pu}_${gz}`);
 for (const lid of ["half", "squint"]) for (const gz of ["C", "L", "R"]) P1_EYES.push(`${lid}_n_${gz}`);
 P1_EYES.push("closed");

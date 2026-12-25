@@ -53,3 +53,48 @@ reads in motion more than in stills. The ring section's feet sit at the frame's 
 `13_folds_section`, `14_ring_rolls_section`.
 
 Gates: still_ab off vs v40.77 (ps1) 33.6 41.4 50.2: 0.000%. seek_test ps1 OK, detailed OK.
+
+## Batch 5 (on v40.87; qa19 v86 list)
+
+| item | shot (time on v40.87) | fix | clip |
+|-|-|-|-|
+| #20 loose wall and holes | Shoved on 26.25, The wave 32.5, The coil 36.25 (and the other two wave sections) | the cutaways' cut follows her own body (head to feet), 0.58 m round it and 0.15 m past her ends: only the stretch of tube she is in; the wave sections' cut 0.6 m round, not 0.75. The coil's next loops are left whole; the triangular hole in "The wave" is gone. The tube past her head stays whole in "The coil" | `15_coil_cut_v87`, `18_shoved_wave_cut_v87` |
+| #21 cut in two | The lip on her waist (from the side) 57.1 | the lip is cut by the section like the rest (no longer drawn whole through it): her hips and legs read gripped in it, no flat slab | `16_lip_on_waist` |
+| #14 tentacle slabs | At the surface (her face) 83.94 | lens 0.25 m higher, looking down over the W coil: the slabs leave the foreground | `17_at_the_surface` |
+| #8 Bones | Bones (her face) 68.2 | **not changed**. Lens 0.2 m up or 0.22 m down: her raised machete arm still hides her face (the lens barely moves under the chamber clamp). A three-quarter face lens shows her face but orbits from her back to a close-up and out within ~1 s as she turns: worse. Needs her arm lowered or her turn earlier in the shot (lab18) | - |
+
+Gates: still_ab off vs v40.87 off (ps1) 28.0 33.3 37.5 58.2 68.8 84.4: 0.000% (note: v40.87 contains cam19 batches 3-4, so compare with the toggle off on both). seek_test ps1 OK, detailed OK.
+
+## Batch 5b (urgent, qa19 #23)
+
+"At the surface (her face)" (83.94) opened on 2-3 frames of blank wall and purple sky after the cut (a flash). Cause: batch 5's 0.25 m lift
+(#14) put the lens inside the drawn wall from the cut's first frame, until the wall's give-way caught up. Clamping the lifted lens inside
+gutSafe's clenched bound still flashed (the drawn wall there is closer in). The lift is removed: the shot is dev's lens again (verified frame
+by frame at 60 fps, 83.88-84.08: `19_at_the_surface_cut_60fps.mp4`, no flash). #14 (the tentacle slabs in that shot) is open again.
+
+Gates: still_ab off vs HEAD-without-this (off) 73.5 84.0 84.4: 0.000%. seek_test ps1 OK.
+
+## Batch 5c (qa19 #25)
+
+"Her face, under it" (73.3): the everters' flesh takes the X-ray cut (12dz xrHooks SPHD.MATS), so S1's head, on the lens side of the
+section, was cut to a hollow pink cup. Fix in 14_camera only: under cam19 the SPHD materials get 15b's per-material "draw whole" uniform
+(userData.xrOff, as bulbMat's `whole`), switched on only while that shot is on screen (shotBase). The section plane also now sits just
+inside the near wall (it was 0.3 m off her face; at this time the wall is that close anyway). S1's head is whole, dark and glossy.
+Clip `20_her_face_under_it_everter_whole_before_after.mp4`.
+
+Gates: still_ab off vs HEAD (off) 73.5 82.8: 0.000%; on vs HEAD (on) at 75.5 77.0 82.8 (other everter / X-ray shots): 0.000%. seek_test ps1 OK.
+
+## Batch 6: the two everter beats (v40.90, evbeat + evseq on, 76.5-113 s)
+
+Lens probe at 20 fps over 76.4-113.2 s: every shot steady (< 0.05 m, < 1.6 deg a frame) but the two face shots. Sheet of one still per
+new shot: `v90_everter_beats_sheet.jpg`.
+
+| shot (v40.90) | before | fix | clip |
+|-|-|-|-|
+| Her face: it is in here with her 81.18 | the face lens orbited with her look-round, 6 deg / 0.09 m a frame (81.55-81.85) | its face-line ease 1.1 s (CAM19_FTAU; default 0.5) | `21_face_in_here` (3.5 deg max) |
+| Her face: it unrolls at her 96.98 | 7.7 deg / 0.12 m a frame (97.4-97.75) | the same, plus eased 0.25 s | `22_face_unrolls` (3.3 deg max) |
+| It rears over her 101.38 | her head out of frame the whole shot (a sliver in the bottom corner) | the aim turned toward her head just as far as keeps it inside the bars (c19KeepHead), eased 0.3 s | `23_rears_over_her` (head in frame 100%) |
+
+Notes for acid18: "The second one (close)" (105.7) frames her head under the stalk, so her disgust is half hidden; "It comes at her" is being
+fixed by acid18 (lens inside her). Gates: still_ab off vs v40.90-head build (off) 81.6 97.5 102.7: 0.000%; on vs it at 79.0 100.0: 0.000%
+(before batch 6's rears change). seek_test ps1 OK, detailed OK.

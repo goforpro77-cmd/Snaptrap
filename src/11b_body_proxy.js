@@ -112,11 +112,12 @@ const clNear = (k, x, y, z, pad) => { const C = BP.cc, o = k * 4, dx = x - C[o],
 function bodySD(x, y, z) {
   // (perf, lab18: the same arithmetic as capAxisDist, inline; a group is skipped on its squared distance where that decision is certain,
   //  and on the exact old test, hypot - R > m, in a thin band round the edge: the same result, bit for bit)
-  let m = 1e9; const A = BP.a, B = BP.b, RR = BP.r, CL = BP.clusters;
+  let m = 1e9; const A = BP.a, B = BP.b, RR = BP.r, CL = BP.clusters, MM = BP.m;
   for (let k = 0, nk = CL.length; k < nk; k++) { const C = CL[k], c = C.c, ex = x - c.x, ey = y - c.y, ez = z - c.z, lim = m + C.R;
     if (lim > 1e-6) { const s2 = ex * ex + ey * ey + ez * ez, l2 = lim * lim; if (s2 > l2 * 1.000001) continue; if (s2 >= l2 * 0.999999 && Math.hypot(ex, ey, ez) - C.R > m) continue; }
     else if (Math.hypot(ex, ey, ez) - C.R > m) continue;
-    for (let i = C.i0; i < C.i1; i++) { const o = i * 3, ax = A[o], ay = A[o + 1], az = A[o + 2], bx = B[o] - ax, by = B[o + 1] - ay, bz = B[o + 2] - az;
+    for (let i = C.i0; i < C.i1; i++) { const q4 = i * 4, fx = x - MM[q4], fy = y - MM[q4 + 1], fz = z - MM[q4 + 2], T = m + MM[q4 + 3] + 1e-4; if (T < 0 || fx * fx + fy * fy + fz * fz > T * T) continue;   // (r19 perf: its bounding sphere (float32, so 0.1 mm to spare) cannot come nearer than m)
+      const o = i * 3, ax = A[o], ay = A[o + 1], az = A[o + 2], bx = B[o] - ax, by = B[o + 1] - ay, bz = B[o + 2] - az;
       const px = x - ax, py = y - ay, pz = z - az, bb = bx * bx + by * by + bz * bz; let h = bb > 1e-12 ? (px * bx + py * by + pz * bz) / bb : 0; h = h < 0 ? 0 : h > 1 ? 1 : h;
       const qx = ax + bx * h, qy = ay + by * h, qz = az + bz * h;
       m = Math.min(m, Math.sqrt((x - qx) * (x - qx) + (y - qy) * (y - qy) + (z - qz) * (z - qz)) - RR[i]); } }
@@ -260,6 +261,7 @@ function softSpread(m, rows, rs, cols, cs, r0, r1, rowH, colW, plat) {
    about its own joint (a pure function of the current pose, so seek-safe). pitAnim calls it first thing in the creature pass. */
 const GD_RUN = 45;   // (r12: gutDepth's gullet search window round her station, in centre-line points)
 const GD = { n: new V(), kt: null, kc: -1 }, THROAT_FLOOR = -3.36, THR_OPEN = 0.2, FLOOR_DROP = 1.0, GUL_IN = GUL_R * (1 - 0.105), CARDIA_R = 0.44;
+const GD_XT = 0.6;   // (end20: how far past the cardia the gullet's axis is carried on, in the stomach; gutDepth)
 let GD_NOXT = false;   // (fix18: set while her tail is swung in: it ignores the tube carried on past the cardia, gutDepth)
 function gutDepth(x, y, z, tt) {
   let best = -1e9, nx = 0, ny = 0, nz = 0;
@@ -281,7 +283,7 @@ function gutDepth(x, y, z, tt) {
     const i0 = GD.kc < 0 ? 0 : Math.max(0, GD.kc - GD_RUN), i1 = GD.kc < 0 ? n - 1 : Math.min(n - 1, GD.kc + GD_RUN); k = i0;
     for (let i = i0; i <= i1; i += 4) { const c = Cs[i], d2 = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d2 < kd) { kd = d2; k = i; } }
     for (let i = Math.max(i0, k - 4); i <= Math.min(i1, k + 4); i++) { const c = Cs[i], d2 = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d2 < kd) { kd = d2; k = i; } }
-    let px = Cs[k].x, py = Cs[k].y, pz = Cs[k].z, inside = k > 0 && k < n - 1;
+    let px = Cs[k].x, py = Cs[k].y, pz = Cs[k].z, inside = k > 0 && k < n - 1, xt = 0;
     if (GUL_PERI) { let bd = kd;   // (r7, peri: the nearer of the two segments at k, not the first one the point projects onto: that one stood 2.5 cm off for her head and the push came and went (27.5))
       for (let s = -1; s <= 1; s += 2) { const k2 = k + s; if (k2 < 0 || k2 >= n) continue;
         const a = Cs[k], b = Cs[k2], ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z, h = ((x - a.x) * ex + (y - a.y) * ey + (z - a.z) * ez) / (ex * ex + ey * ey + ez * ez);
@@ -296,8 +298,12 @@ function gutDepth(x, y, z, tt) {
        Her tail alone (GD_NOXT) sees a round cap there instead: the carried-on tube held it 30-38 cm out above the stomach's roof, 50.9-55.15
        (a finite tube for all of her swung her feet, 48.9-49.5) */
     if (!inside && FIX18 && tt > T_SPHINCTER - 0.6 && k === n - 1) { const a = Cs[n - 2], b = Cs[n - 1], ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z, h = ((x - b.x) * ex + (y - b.y) * ey + (z - b.z) * ez) / (ex * ex + ey * ey + ez * ez);
-      if (h >= 0) { if (GD_NOXT) { px = b.x; py = b.y; pz = b.z; } else { px = b.x + ex * h; py = b.y + ey * h; pz = b.z + ez * h; } inside = true; } }
-    if (inside) { const dx = px - x, dy = py - y, dz = pz - z, l = Math.hypot(dx, dy, dz) || 1e-6, d = gIn - l; if (d > best) { best = d; nx = dx / l; ny = dy / l; nz = dz / l; } }
+      /* end20: once she is wholly in the stomach (T_FALL + 0.5) the carried-on axis closes GD_XT m past the cardia (its depth falls off 1:1
+         past that: no step). It ran on for ever, out over the chamber's roof: pinned at the wall under it (the everter sequence, 99.6 /
+         100.15) her head, 0.3 m outside the rest chamber, read as nearer that tube than the chamber, and the trunk push threw all of her
+         0.54 m UP for 6-8 frames, twice */
+      if (h >= 0) { if (GD_NOXT) { px = b.x; py = b.y; pz = b.z; } else { px = b.x + ex * h; py = b.y + ey * h; pz = b.z + ez * h; } inside = true; if (END20 && tt > T_FALL + 0.5) xt = Math.max(0, h * Math.hypot(ex, ey, ez) - GD_XT); } }
+    if (inside) { const dx = px - x, dy = py - y, dz = pz - z, l = Math.hypot(dx, dy, dz) || 1e-6, d = gIn - l - xt; if (d > best) { best = d; nx = dx / l; ny = dy / l; nz = dz / l; } }
   }
   if (fo < 1 && tt < T_GULP && y - floorY < best) { best = y - floorY; nx = 0; ny = 1; nz = 0; }   // (the sinking floor caps the union)
   if (tt > T_SPHINCTER - 0.6) {
@@ -310,6 +316,7 @@ function gutDepth(x, y, z, tt) {
   }
   GD.n.set(nx, ny, nz); return best;
 }
+const HC_STO_MAX = 0.18;   // (lab19: the stomach push, at most this in all a frame)
 const _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _ho = new V(), _hp0 = new V(), _hn0 = new V(), _hn1 = new V(), _hv0 = new V(), _hv1 = new V();
 /* swing bone (about its own origin) so the proxy capsule ends ids come inside by at least their radius + IN */
 function swingIn(bone, ids, tt, maxA, yMax = 1e9) {
@@ -412,7 +419,18 @@ function herContain(tt) {
   const rawP = GUL_PERI && _gsqReady, rawP0 = GSQ_RAW; if (rawP) GSQ_RAW = true;   // (r7, peri: her trunk is held in by her unsquashed body: the squash only draws her in toward the axis, and through the fit it moved as the push moved her (the push and her head's cap flipped together, 3 cm a frame, 27.53))
   const wS = GUL_WRACK || GUL_PERI ? sm(T_IN - 0.3, T_IN + 0.2, tt) * (1 - sm(T_CARDIA, T_SPHINCTER - 0.8, tt)) : 0;
   const pin = herPinAt && tt > T_FALL ? herPinAt(tt) : null, pg = pin && pin.w > 0 ? PIN_GIVE * clamp(pin.w, 0, 1) : 0;   // (r19: pinned to the stomach wall by ev19's everter, her trunk lies back into the wall's give (10b herPinned))
+  /* lab19 (round 19, qa19 #27): pinned in the narrow top of the stomach no place held all of her (her head 0.4 m out one side, her chest out
+     the other once her head was in): each pass pushed whichever point was deepest, and on alternate frames she ended 0.5 m apart. In the
+     stomach she is pushed once a pass along the depth-weighted mean of every point's push (a balance, continuous in t), at most HC_STO_MAX
+     in all. What is left is for her pose (10b herPinned fits her lean to the wall) */
+  const hcSto = LAB19 && tt > T_FALL && wS <= 0; let hcTot = 0;
   for (let it = 0; it < 3; it++) {                                        // her trunk and head: shift all of her back in (the squeeze can't move her bones)
+    if (hcSto) { updateBodyProxy(); _hn1.set(0, 0, 0); let ws = 0, wd = 0;
+      for (const i of ci("hipsL", "hipsR", "chestL", "chestR", "neck", "head", "muzzle")) for (const E of [BP.a, BP.b]) {
+        const d = gutDepth(E[i * 3], E[i * 3 + 1], E[i * 3 + 2], tt) - BP.r[i] - 0.012 + pg; if (d < 0) { _hn1.addScaledVector(GD.n, -d * d * d); ws += d * d; wd += -d * d * d; } }
+      if (ws <= 0 || hcTot >= HC_STO_MAX) break;
+      const l = _hn1.length(); if (l < 1e-9) break; const step = Math.min(l / ws, HC_STO_MAX - hcTot); hcTot += step;
+      char.position.addScaledVector(_hn1, step / l); char.updateMatrixWorld(true); continue; }
     updateBodyProxy(); let worst = 0, ws = 0;
     if (wS > 0) _hn1.set(0, 0, 0);
     for (const i of ci("hipsL", "hipsR", "chestL", "chestR", "neck", "head", "muzzle")) for (const E of [BP.a, BP.b]) {
@@ -452,10 +470,10 @@ function herContain(tt) {
       if (fr < 1) { sw(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * lw); sw(L.kn, ci("shin" + s, "foot" + s), tt, KN_SWING(tt)); }
       if (fr > 0) { const qs = q0 && L.hp.quaternion.clone(), ks = L.kn.rotation.x;
         if (q0) { L.hp.quaternion.copy(q0); L.kn.rotation.x = k0; L.hp.updateMatrixWorld(true); }
-        footReachIn(L, tt, BP.r[ci("foot" + s)[0]] + 0.012);
+        if (!(LAB19 && LEGHOLD19 && SECG.on && tt < T_SPHINCTER - 1.4)) footReachIn(L, tt, BP.r[ci("foot" + s)[0]] + 0.012);   // (lab19, under clamp18's leg hold: her legs are held tucked (10 gulLegHold) and the wall holds them; reached in every frame against the moving wall they reversed 6 mm a frame, p99, which the held wall copied)
         if (q0) { L.hp.quaternion.copy(qs.slerp(L.hp.quaternion, fr)); L.kn.rotation.x = lerp(ks, L.kn.rotation.x, fr); L.hp.updateMatrixWorld(true); } }
       sw(L.ft, ci("foot" + s), tt, 0.8 * lw); } }
-  GD_NOXT = FIX18; R.tail.forEach((b, i) => sw(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8)); GD_NOXT = false;
+  GD_NOXT = FIX18; R.tail.forEach((b, i) => sw(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8)); GD_NOXT = false; tailCalm2(tt);
   R.ears.forEach((e) => sw(e, ci(e.userData.s < 0 ? "earL" : "earR"), tt, 0.8));
   R.hair.forEach((h, i) => sw(h, ci("hair" + i), tt, 0.8));
   if (rawP) GSQ_RAW = rawP0;
@@ -467,6 +485,7 @@ function herContain(tt) {
    lens (`lens`, optional: kept LOBE_LENS clear); only if even the thinnest lobe (SPH_SX0) is not clear does it slide out along its spoke.
    Called after setSphincter, so it is a pure function of the pose, the wall and the lens. ---------- */
 const LOBE_LENS = 0.12, _lbQ = new THREE.Quaternion(), _lbV = new V(), _lbA = new Float32Array(3);
+const _lbTA = [0, 0, 0], _lbTB = [0, 0, 0];
 function lobesAvoid(g, margin, lens) {
   if (BP.t === null) return;
   const gp = g.position, b = BP.box, qi = _lbQ.copy(g.quaternion).invert(),     // (the ring's own frame: the cardia's lies across the gullet's mouth)
@@ -479,7 +498,7 @@ function lobesAvoid(g, margin, lens) {
     const worst = (sx, off, f = 1) => {                                            // the deepest any of her (or the lens) is inside the lobe at radial semi-axis sx, slid `off` out
       const c = outer - 1.06 * sx + off, cx = ux * c, cy = m.position.y, cz = uz * c; let w = 0;
       g.localToWorld(_lbV.set(cx, cy, cz)); const wx = _lbV.x, wy = _lbV.y, wz = _lbV.z;
-      const fy = sy * f, fz = sz * f, toL = (X, Y, Z) => { const L = loc(X, Y, Z), x = L[0], y = L[1], z = L[2]; return [((x - cx) * ux + (z - cz) * uz) / sx, (y - cy) / fy, (-(x - cx) * uz + (z - cz) * ux) / fz]; };
+      const fy = sy * f, fz = sz * f, toL = (X, Y, Z, O) => { const L = loc(X, Y, Z), x = L[0], y = L[1], z = L[2]; O[0] = ((x - cx) * ux + (z - cz) * uz) / sx; O[1] = (y - cy) / fy; O[2] = (-(x - cx) * uz + (z - cz) * ux) / fz; return O; };   // (r19 perf: into scratch, not a new array a call)
       const seg = (A, B, r) => {                                            // a segment of radius r, in the lobe's unit-sphere frame: closest point to the centre
         const ex = B[0] - A[0], ey = B[1] - A[1], ez = B[2] - A[2], h = clamp(-(A[0] * ex + A[1] * ey + A[2] * ez) / ((ex * ex + ey * ey + ez * ez) || 1e-9), 0, 1);
         const qx = A[0] + ex * h, qy = A[1] + ey * h, qz = A[2] + ez * h, dl = Math.hypot(qx, qy, qz) || 1e-6;
@@ -487,8 +506,8 @@ function lobesAvoid(g, margin, lens) {
         if (gap < w) w = gap;
       };
       if (near) for (const C of BP.clusters) { if (Math.hypot(C.c.x - wx, C.c.y - wy, C.c.z - wz) > C.R + R0) continue;
-        for (let i = C.i0; i < C.i1; i++) { const o = i * 3; seg(toL(BP.a[o], BP.a[o + 1], BP.a[o + 2]), toL(BP.b[o], BP.b[o + 1], BP.b[o + 2]), BP.r[i] + BP.wp[i]); } }   // (+ the pads the walls use: ear tips, tail fur, the strap tabs reach past the capsules)
-      if (lensNear) { const L = toL(lens.x, lens.y, lens.z); seg(L, L, LOBE_LENS); }
+        for (let i = C.i0; i < C.i1; i++) { const o = i * 3; seg(toL(BP.a[o], BP.a[o + 1], BP.a[o + 2], _lbTA), toL(BP.b[o], BP.b[o + 1], BP.b[o + 2], _lbTB), BP.r[i] + BP.wp[i]); } }   // (+ the pads the walls use: ear tips, tail fur, the strap tabs reach past the capsules)
+      if (lensNear) { const L = toL(lens.x, lens.y, lens.z, _lbTA); seg(L, L, LOBE_LENS); }
       return w;
     };
     if (worst(sx0, 0) >= 0) continue;

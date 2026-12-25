@@ -458,7 +458,12 @@ const gulThrClamp = (t) => SPH_SLAM ? sm(THR_CL0, THR_CL1, t) * (1 - gulGripOn(t
    capsules between the rings' passes as the throat's rows do (no tonic gap, no round bore at her widest: onto her own outline); the rings'
    squash (12a6) still crushes her under each pass. Eased in over the 0.3 s before the squeeze and out over the 0.3 s before the cardia's */
 const GUL_CLAMP = (() => { try { return localStorage.getItem("snaptrap-gulclamp") !== "off"; } catch (e) { return true; } })();
-const gulGulClamp = (t) => GUL_CLAMP ? sm(T_SQUEEZE - 0.3, T_SQUEEZE, t) * (1 - sm(T_SPHINCTER - 0.45, T_SPHINCTER - 0.15, t)) : 0;
+/* (round 20, clamp18 batch 7: localStorage snaptrap-gul-release "late" (default) | "classic") the clamp (the wall's, and the pins on her
+   limbs it drives in 10_pose and 11a) lets go of her after the cut to "Her face: the second mouth" (T_SPHINCTER - 0.1), not in the last
+   0.3 s of "The last squeeze (her face)": as her pins came off there her body shifted and a fold of wall swung across the lens for two
+   frames (52.12-52.13, both models). She stays squeezed 0.4 s longer */
+const GUL_RELLATE = GUL_PERI && (() => { try { return localStorage.getItem("snaptrap-gul-release") !== "classic"; } catch (e) { return true; } })();
+const gulGulClamp = (t) => GUL_CLAMP ? sm(T_SQUEEZE - 0.3, T_SQUEEZE, t) * (1 - (GUL_RELLATE ? sm(T_SPHINCTER - 0.05, T_SPHINCTER + 0.25, t) : sm(T_SPHINCTER - 0.45, T_SPHINCTER - 0.15, t))) : 0;
 // (under it the wall stands GUL_CLMG off her proxy instead of GUL_MG: 9 mm stood the wall a finger's width off her all the way down)
 const GUL_CLMG = MAW_LO ? 0.011 : 0.004; let GUL_MGE = GUL_MG;
 /* (r18 clamp, peri batch 1: under the clamp the peristalsis gullet's wall takes the clamp's path (the wrack branch, laid on her outline between
@@ -474,8 +479,26 @@ const GUL_CLFALL = 0.08, GUL_EXF = new Float32Array((GUL_SEGF + 1) * (GUL_RADF +
 /* (r18 clamp, peri batch 1) under peri + clamp the wall's target radius may OPEN no faster than GUL_RKUP (m/s, divided by the clamp's
    weight, so it hands back as the clamp lets go); closing is at once. At her ends a capsule's end crossing a row's plane switched the row
    off her and back a frame at a time: its radius sawtoothed 126 / 336 / 171 / 348 mm (row 70, 34.25-34.39). The lens floor (PR) still opens at once */
+/* (round 19, clamp18 batch 3, qa19 #12: "dark gaps show under her body and round her legs (39.4-40.7), the wall is not hugging her there":
+   the folds' side chambers (07a GUL_POCKETS at 7.35 and 8.05 m) lie right under her as the folds section plays, and a sac is never wrapped
+   onto her, so they gaped beside her. Peri + clamp, localStorage snaptrap-gul-sacs "shut" (default) | "open": from the folds section's
+   first frame (the duct's 5th beat) a sac she lies across is drawn shut, to 10% of its depth, by the clamp's own hold on her rows (gcR, smooth
+   along her and fading off her ends), so the wall closes on her there too. The side chamber shot before it (38.44) keeps its sac open */
+const GUL_PKFLAT = GUL_PERI && GUL_CLAMP && (() => { try { return localStorage.getItem("snaptrap-gul-sacs") !== "open"; } catch (e) { return true; } })(), GUL_PKS = new Float32Array(gulWall.rowsF).fill(1);
 const PERI_TKN = 0.85, PERI_TKB = 0.8, GUL_CLFW = 20, GUL_CLFP = 2, GUL_DBG = new Float32Array((GUL_SEGF + 1) * 8), GUL_RKUP = 0.6, GUL_RKL = new Float32Array((GUL_SEGF + 1) * (GUL_RADF + 1)), GUL_RKLT = { t: null };
-const GUL_CLEND = 0.25, GUL_CLX = /^(shin|foot|ear|hand|thumb|finger|tail|braid|hair)/, _gcSpan = [0, 0];
+/* (round 19, clamp18 batch 4: "always squeezing her roughly"; peri + clamp, localStorage snaptrap-gul-legs "loose" (default, v40.83) | "held")
+   held: the clamp's span reaches over her shins and feet too (left out, the rows over her lower legs had no hold and the wall stood 18-36 cm
+   off them, 40.5, the folds; held: 11-17 cm, the rest between her legs). OFF by default for now: the wall then lies 4 mm off her feet and her
+   tail, which shake on their own (tail.7 p99 39 mm/frame, her feet 6 mm, in v40.83 too: lab18), and copies them: wrack_check 28-36 wall p99
+   7.73, 36-46 6.50 (limits 5.2). A partial hold that passes (0.3) closes nothing; a rise limit past her knees does not help. Her tail, hands,
+   ears and hair never set the span */
+const GUL_LEGHOLD = GUL_PERI && GUL_CLAMP && (() => { try { return localStorage.getItem("snaptrap-gul-legs") !== "loose"; } catch (e) { return true; } })();
+/* (batch 6: ON by default) the jitter was not her legs: with lab18's held pose (lab19: her legs tucked, no IK re-aim in the gullet) they are
+   rigid on her pelvis and the held wall still flicked, 8.44: the wrap onto her silhouette jumps as her legs' capsule edges cross its spokes.
+   So past her knees (0.25-0.4 m below her hip, held rows only) the wall's radius follows its target with a GUL_LEGTAU time constant, both
+   ways (her clamp, after, still holds it off her; reset on a seek like every latch here): wall p99 28-36 5.02, 36-46 4.28 */
+const GUL_LEGTAU = 0.1, GUL_GCR = new Float32Array(gulWall.rowsF);
+const GUL_CLEND = 0.25, GUL_CLX = GUL_LEGHOLD ? /^(ear|hand|thumb|finger|tail|braid|hair)/ : /^(shin|foot|ear|hand|thumb|finger|tail|braid|hair)/, _gcSpan = [0, 0];
 function gulClSpan(hm, rows, GC, GT) { const rM = GUL_LEN / (rows - 1), ra = Math.max(0, Math.floor((hm - 1.6) / rM)), rb = Math.min(rows - 2, Math.ceil((hm + 1.6) / rM)); let a0 = 1e9, a1 = -1e9;
   for (let k = 0; k < BP.n; k++) { if (GUL_CLX.test(BP.part[k])) continue; for (const E of [BP.a, BP.b]) { const px = E[k * 3], py = E[k * 3 + 1], pz = E[k * 3 + 2]; let m = null, dP = 0;
     for (let r = ra; r <= rb + 1; r++) { const d = (px - GC[r * 3]) * GT[r * 3] + (py - GC[r * 3 + 1]) * GT[r * 3 + 1] + (pz - GC[r * 3 + 2]) * GT[r * 3 + 2]; if (d < 0) { m = r > ra ? (r - 1 + dP / Math.max(1e-6, dP - d)) * rM : r * rM; break; } dP = d; }
@@ -568,7 +591,7 @@ function gulPass(t, write) {
     // (round 8: each row takes the two rings either side of it, each with its own contraction, roll and lobe phase, under overlapping
     // cos^2 windows: it used to take only the nearest ring's, and at every ring boundary the depth and the lobes' phase stepped: a one-row
     // ridge every 4 rows, the deep lobes' creases)
-    const um = i / (rows - 1) * GUL_LEN, cR = caC > 0 ? caC * sm(GUL_LEN - GUL_CAR_L, GUL_LEN - GUL_CAR_L + 0.35, um) : 0, gcR = gSp ? gcC * sm(-GUL_CLEND, 0, um - gSp[0]) * sm(-GUL_CLEND, 0, gSp[1] - um) : 0, thR = Math.max(thT, cR, gcR), kf = Math.floor(um / GUL_LAM), lens = sst((dc - GUL_LENS_R) / (GUL_LENS_F + 0.3));   // (not round the lens: it keeps the tube open there)
+    const um = i / (rows - 1) * GUL_LEN, cR = caC > 0 ? caC * sm(GUL_LEN - GUL_CAR_L, GUL_LEN - GUL_CAR_L + 0.35, um) : 0, gcR = gSp ? gcC * sm(-GUL_CLEND, 0, um - gSp[0]) * sm(-GUL_CLEND, 0, gSp[1] - um) : 0, thR = Math.max(thT, cR, (GUL_GCR[i] = gcR)), kf = Math.floor(um / GUL_LAM), lens = sst((dc - GUL_LENS_R) / (GUL_LENS_F + 0.3));   // (not round the lens: it keeps the tube open there)
     let lOn = false;
     const gq = gwF > 0 ? gulSqueezeAt(t, um) * lens * sm(0.08, 0.4, um) * (1 - sm(GUL_LEN - 0.6, GUL_LEN - 0.25, um)) : 0; GULW_RQ[i] = gq;   // (not on the throat's weld nor the cardia's mouth)
     const gqE = GUL_WRACK && gwF > 0 ? Math.max(gq, gulGripAt(t, um) * lens * sm(0.08, 0.4, um) * (1 - sm(GUL_LEN - 0.6, GUL_LEN - 0.25, um))) : gq; GULW_GE[i] = gqE; const gqR = GUL_PERI ? gq : gqE;   // (round 18 r6, peri: only the wave goes round and shuts the tube; the grip is the drape, her outline)   // (gul18 r4: the grip under the ring: the wall never lets go of her; as stiff on her as a ring, gulFlesh)
@@ -610,11 +633,12 @@ function gulPass(t, write) {
        half as much, so it dips onto her trunk between them instead of tenting across; and the wrap reaches to 2 rows from the tube's end
        at the ring instead of fading over 6) */
     if (write) { const d = GUL_DBG, b = i * 8; d[b] = nL ? 1 : 0; d[b + 1] = gqE; d[b + 2] = thR; d[b + 3] = gcR; d[b + 4] = wrE; d[b + 5] = wr; d[b + 6] = dc; d[b + 7] = wMx; }   // (tools only: tools/wrack_check.js)
+    const pkS = GUL_PKFLAT ? 1 - 0.9 * gcR * sm(ductBeatT(4) - 0.25, ductBeatT(4) + 0.35, t) : 1; GUL_PKS[i] = pkS;   // (r19 clamp batch 3, qa19 #12: the folds' side chambers gaped open under her: see GUL_PKFLAT)
     const lw = LW[i], fl = GUL_R * 0.9 * (dc < GUL_LENS_R ? 1 : 1 - sst((dc - GUL_LENS_R) / (0.25 - 0.19 * cR)));   // (sph18 batch 4: under a sphincter's clamp the lens keeps only its own 0.45 m clear, the rows past it close onto her)   // (the floor the lens keeps: nothing within it brought in past 0.9 of the tube's radius)
     for (let j = 0; j < cols; j++) {
       const vi = i * cols + j; let k = KF[vi]; if (k < kLens) k = kLens;
       const contr = k < 1.15 ? 1 - k : -0.15;
-      const pk = PK[vi];                                                     // a side chamber's sac: out past the tube, never wrapped onto her
+      const pk = PK[vi] * pkS;                                               // a side chamber's sac: out past the tube, never wrapped onto her (pkS: r19, folded flat under her in the folds)
       let kk = k * (1 - 0.075 * RG[vi] - (0.03 + 0.11 * contr) * FD[vi]) * (1 + lw * LU[vi]) * (1 + pk * (0.75 + 0.25 * k));   // (no lumps on the rings round her: contact as before)
       if (lOn) { const th = j / (cols - 1) * 2 * Math.PI; let dd = 0, ls = 0;   // a lobe: plump, creased between
         for (let q = 0; q < 3; q++) { const a = GUL_LQ[q]; if (a === 0) continue; const lo = gulLobeAt(GUL_LN * th + GUL_LP[q]); dd += a * (GUL_LD + GUL_LL * lo); if (a > 0) ls += a * (lo - 0.45); }
@@ -651,7 +675,10 @@ function gulPass(t, write) {
       RK[b + per] = RK[b]; }
     for (let v = 0; v < W.nF; v++) { if (RK[v] < PR[v]) RK[v] = PR[v]; if (GUL_PERI_DR && RK[v] < GUL_MR[v]) RK[v] = GUL_MR[v]; const cap = BC[v], a = 0.6 * cap; if (RK[v] > a) RK[v] = a + (cap - a) * Math.tanh((RK[v] - a) / (cap - a)); }
     if (GUL_PERI && exK > 0) { const ft = GUL_RKLT.t, fresh = ft === null || t < ft - 1e-6 || t - ft > 0.1, up = fresh ? 0 : GUL_RKUP * (t - ft) / exK, L = GUL_RKL;
-      for (let v = 0; v < W.nF; v++) { if (!fresh && RK[v] > L[v] + up) RK[v] = Math.max(L[v] + up, PR[v]); if (write) L[v] = RK[v]; } if (write) GUL_RKLT.t = t; }
+      const lT = GUL_LEGHOLD && !fresh ? 1 - Math.exp(-(t - ft) / GUL_LEGTAU) : 1, hmF = lT < 1 ? herM(t) : 0;   // (r19 batch 6, the hold on her legs: see GUL_LEGTAU)
+      for (let v = 0; v < W.nF; v++) { if (!fresh && RK[v] > L[v] + up) RK[v] = Math.max(L[v] + up, PR[v]);
+        if (lT < 1) { const ri = Math.floor(v / cols), w = GUL_GCR[ri] > 0 ? sm(0.25, 0.4, ri / (rows - 1) * GUL_LEN - hmF) * GUL_GCR[ri] : 0; if (w > 0) RK[v] = Math.max(PR[v], L[v] + (RK[v] - L[v]) * lerp(1, lT, w)); }
+        if (write) L[v] = RK[v]; } if (write) GUL_RKLT.t = t; }
     else if (write) GUL_RKLT.t = null; } // (never so far out on the inside of a bend that the rows fold over: gulF.bcap)
   for (let i = 0; i < rows; i++) {
     const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], nr = W.nodeRow[i] * CC;
@@ -699,7 +726,7 @@ function gulPass(t, write) {
   const ca = gullet.geometry.attributes.color.array, sub = W.sub;          // crests lit, creases dark, deeper as it squeezes
   for (let r = 0, q = 0; r < W.rows; r++) for (let c = 0; c < W.cols; c++, q += 3) {
     const vi = r * sub * cols + c * sub, k = KF[vi], contr = k < 1.15 ? 1 - k : -0.15, fd = FD[vi];
-    const sh = Math.min(1.08, 0.38 + 0.3 * RG[vi] + (0.22 + 0.55 * contr) * fd) * (1 - 0.35 * contr * (1 - fd)) * (1 - 0.55 * Math.min(1, PK[vi] * 1.3)) * SLV_GSH[vi] * (1 + 0.45 * GUL_LS[vi]) * (1 - 0.42 * GULW_RQ[r * sub] + 0.18 * GULW_BG[r * sub]) * (1 + 0.3 * GULW_FD[vi]);   // (round 14: a ring's muscle darker, the folds' crests lit)   // (the sleeve's bands, 12a1; the lobes' crests lit, their creases dark)
+    const sh = Math.min(1.08, 0.38 + 0.3 * RG[vi] + (0.22 + 0.55 * contr) * fd) * (1 - 0.35 * contr * (1 - fd)) * (1 - 0.55 * Math.min(1, PK[vi] * GUL_PKS[r * sub] * 1.3)) * SLV_GSH[vi] * (1 + 0.45 * GUL_LS[vi]) * (1 - 0.42 * GULW_RQ[r * sub] + 0.18 * GULW_BG[r * sub]) * (1 + 0.3 * GULW_FD[vi]);   // (round 14: a ring's muscle darker, the folds' crests lit)   // (the sleeve's bands, 12a1; the lobes' crests lit, their creases dark)
     const tn = gulF.tint;
     if (BOLD_GUL) { const rq = GULW_RQ[r * sub], bk = (1 - 0.34 * rq * (0.8 + 0.2 * Math.cos(r * sub * 1.9 + 0.6 * Math.cos(c * 0.7)))) * (1 + 0.1 * GULW_BG[r * sub]);   // (round 16, b16g: a ring's muscle darker and denser than the wall between, its fibres striated round the tube; the stretched flesh either side a shade paler)
       ca[q] = sh * bk * (1 - 0.06 * rq) * tn[q]; ca[q + 1] = sh * bk * (1 - 0.3 * rq) * (0.92 + 0.08 * fd) * tn[q + 1]; ca[q + 2] = sh * bk * (1 - 0.12 * rq) * tn[q + 2]; continue; }   // (toward oxblood-purple, not red)

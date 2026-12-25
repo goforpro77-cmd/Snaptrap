@@ -41,3 +41,102 @@ Clip: `docs/img/r19/acid_b1_before_after.mp4`. Real speed, v40.74 on the left: t
 
 Still wrong: in the clench (79.5–82.5) the chamber is too small for the lanes, and S1–S2 and S2–S3 still come within 1–2 cm. Next:
 the heads draw back toward their roots, which are far apart, and reach with the proboscis.
+
+## Batch 2 (bc35487, on dev v40.82)
+
+All of this is under `snaptrap-evx` (default on). With it off, the film is v40.82 exactly.
+
+- **qa19 #10, the snap as S1 first comes out (now at 70.1):** the stalk uncoiled from its wall in 1.6 s with an S-shaped ramp, so its
+  tip crossed 1.4 m in 0.25 s. It now uncoils over 2.2 s on an even ramp. The jump is gone from the motion list.
+- **qa19 #2, hardly ever out near her:** between gushes each everter now hangs about a third out, slowly breathing in and out. Over
+  68–88 s the proboscis is drawn more than 10 cm out 65% of the time on S1 and 73% on S2. The reach cap is 15 cm short of her (it
+  was 30 cm).
+- **qa19 #7 and sph18, tentacles:** every tentacle ring this frame (its full radius + 1 cm) is now a hard obstacle in the head push,
+  the roll-out march and the last spacing pass, so a head or proboscis stops short of a coil on her wrist, ankle or waist.
+- **qa19 #9, a cut to her face with an everter across it:** every shot whose name has "her face" keeps the everters out of the line
+  from the lens to her face, from the cut's first frame (the camera runs before the spewers each frame, so the shot is current).
+- **The clench:** the heads draw back toward their roots (which are far apart) by up to 80%, and reach 22 cm less.
+
+| pair | v40.82 (evx off) | batch 1 | batch 2 |
+|---|---|---|---|
+| S1–S4 | 1 mm | 75 mm | 48 mm |
+| S2–S4 | 4 mm | 58 mm | 58 mm |
+| S3–S4 | 3 mm | 354 mm | 389 mm |
+| S1–S3 | 2 mm | 90 mm | 155 mm |
+| S1–S2 | 1 mm | 6 mm | 7 mm (83.0, in the clench) |
+| S2–S3 | 1 mm | 9 mm | 7 mm (83.1, in the clench) |
+
+Head moves over 0.3 m per 0.05 s: 16 with evx off, 9 in batch 1, 6 now.
+
+Clip: `docs/img/r19/acid_b2_before_after.mp4`, real speed, v40.82 on the left: the film lens 69.6–71.4 (S1 coming out), the film
+lens 81.2–84.2 (the clench), and a fixed orbit lens 81.2–84.2.
+
+Still wrong: in the clench, S1–S2 and S2–S3 still come within 7 mm (stalk against stalk, where the chamber is smallest).
+
+## The everter sequence (evseq), first batch
+
+Toggle `snaptrap-evseq`, default on (it needs `snaptrap-evx` on). It adds its own FILM_INSERTS row, "evseq": **20 s**, after ev19's
+"evbeat" row (or where it would be) and before "The everter (close)". **The film is 20 s longer with it on.** With it off, the film is
+batch 2 exactly. Code: the end of `src/12dz_sprayers.js` (the tracks, her pin drive, the shots) and the mouthparts in `src/12dy_spewheads.js`.
+
+Beats (s from T_EVS0 = 76.48 in mix):
+
+| s | shot | what happens |
+|---|---|---|
+| 0 | The everter unrolls (close) | A (S1) unrolls out of its sheath in nine lurches, ring by ring, wet and ribbed. From 2.3 s its lips peel back off a ring of hooks; it pulses. |
+| 4.0 | Her face: it unrolls at her | Her horror. |
+| 5.4 | It comes at her | A slithers in at her face; she backs to the wall (`back`, from 5.3) and her legs give (`slump`, 7.1–7.9). |
+| 8.4 | It rears over her | A rears back over her and weaves, slow and wide; at 9.7 its mouthparts work and swell (a fake-out: lips dilate, a swell runs up it). |
+| 11.1 | The second one (close) | B (S2) comes out of its own wall on her right and probes in. Its mouth hangs 5–8 cm off her face, trembling slowly (no jitter), drooling, and never touches. She turns away in disgust (12.0–14.3). |
+| 14.4 | It spews by her | B draws off. A spews onto the wall by her left shoulder (15.0), B onto the wall by her right hip (16.3): it splashes onto her. She ducks under it (`hit`). |
+| 16.9 | The roof lets go | The sphincter head (S4) comes down out of the roof and lets go a deluge over her back and head (17.4, 1.7 s), her forearms over her face. |
+| 20 | (The everter (close)) | The film goes on as before. |
+
+- Her pose: lab18's `herPinned` (`back`, `slump`, `disgust`, `hit`, `flinch`), wall point 0.9 m over the acid, right behind where she
+  stands (she starts 0.3 m off it). `herPinAt` is registered (chained to any earlier one).
+- Exposed: `evSeqW(t)` (0..1 while the beat drives her), `T_EVS0`/`T_EVS1`, and `spwEvertAt(i, t)` → `{ext, lips, pulse}` (A and B,
+  pure in t, null outside the beat).
+- B's near-brush is measured on the head as drawn every frame: her body's nearest approach to B's proboscis and mouth (surface to
+  surface). Where it would come inside 5 cm, B is drawn shorter. Over 11.6–14.3 s it holds at 4.6–11 cm.
+- The mouthparts (only while the beat drives them): a ring of 12 hooks that stand up and splay out as the lips peel back, and three
+  rows of smaller hooks raked back along the last segments, pulsing.
+- Nothing touches her face. The tentacles hold only what they held before (her wrists, ankles and waist).
+
+Gates (this build):
+- seek_test OK on detailed and ps1.
+- Shader probe: 0 unlinked, 0 errors (mix detailed and ps1, classic). The mix build has one more program with the sequence on (the
+  hooks are an instanced mesh of the flesh shader); with it off it has the same set as before.
+- still_ab, 8 times: `snaptrap-evseq=off` vs batch 2 0.000% (detailed and ps1); `snaptrap-evx=off` vs v40.82 0.000%; classic vs classic 0.000%.
+- clip_check 46–112 (the whole sequence included): 0 steps through her, 0 through the wall.
+
+Clips (real speed): `docs/img/r19/acid_evseq_b1_film.mp4` (the film lens, 76.2–96.6) and `docs/img/r19/acid_evseq_b1_orbit.mp4` (a
+fixed lens in front of her, following her, 87.0–95.0: B's near-brush, the spews, the deluge).
+
+Still wrong in this batch:
+- "It rears over her" frames A well but cuts her off at the bottom of the frame.
+- B's mouth hangs at her brow, a little above her eyes, rather than square in front of her face.
+- A thin mucus string (the frill-to-sheath ropes) hangs in mid-air in the close-up: with the long proboscis it snaps and its ends hang
+  apart. It reads as a floating thread.
+- Her reactions are fear and effort. Her disgust turn reads more as a recoil in the close two-shot.
+
+## Batch 3: qa19 #19 (the everters jumping in the clench), and the direct hit
+
+- **Jumps (c2ff192):** under evx, after every clearance pass (and again after the camera-view pass that bends the last rows), each
+  stalk row moves at most 2.6 m per scene second (about 6.5 cm a frame at the film's pace). The head's axis, the tangent over its
+  last four rows, turns at most 3.5 rad/s: its mouth had been swinging end for end, 0.66 m in one frame, while the head itself stood
+  still. Its roll-out changes by at most 1.2 lengths a second. None of these apply across a cut or a seek. With evx off it is v40.82.
+  qa19's metric (stepTo at 30 fps, 69–86.5 s, mouth moves within one shot):
+
+  | | over 50 cm | over 15 cm |
+  |---|---|---|
+  | evx off | 3 | 90 |
+  | batch 2 | 8 | 88 |
+  | batch 3 | **0** | **8** |
+
+  With evseq on, over 69–106.5 s (the same clench, 20 s later): 1 and 23. Min gaps are unchanged but for S1–S2, 3 mm at 77.6.
+- **The free-camera throw in `profile()`:** I could not reproduce it (free camera in the stomach at 66, 72, 79 and 82, flying, on
+  v40.82 and on this build). The index it threw on is now clamped to the table, so a NaN can no longer throw there.
+- **The direct hit (the user, via the parent):** A's spew (15.0 s in the beat) now lands square on her left arm and shoulder while her
+  forearms are up over her face: 1.15 s, thicker. Her face takes no stream and the chest is never the target. She recoils in pain
+  ("pain", then "burning"), with two flinches. Her left sleeve pits and holes (WEAR.sleeves +0.22 over 1 s) and her clothes smoke more
+  (WEAR.acid +0.12: 12d's smoke). Nothing changes on the shirt front or the shorts. B's spew and the deluge still splash on and round her.

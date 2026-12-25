@@ -199,7 +199,7 @@ function profile(ctrl, nR, out) {
   for (let j = 0; j < nR; j++) {
     const target = tot * j / (nR - 1); while (q < dense.length - 2 && L[q + 1] < target) q++;
     const f = (target - L[q]) / Math.max(1e-9, L[q + 1] - L[q]), a = lerp(dense[q][0], dense[q + 1][0], f), r = lerp(dense[q][1], dense[q + 1][1], f), ci = lerp(dense[q][2], dense[q + 1][2], f);
-    const i0 = Math.min(m - 1, Math.floor(ci)), i1 = Math.min(m - 1, i0 + 1), g = ci - i0;
+    const i0 = Math.min(m - 1, Math.max(0, Math.floor(ci) || 0)), i1 = Math.min(m - 1, i0 + 1), g = ci - i0;   // (round 19: never an index off the table, even if a NaN creeps in: sto19 saw a throw here under a free camera)
     out[j] = [a, r, Math.round(lerp(ctrl[i0][2], ctrl[i1][2], g >= 0.5 ? 1 : 0)), lerp(ctrl[i0][3], ctrl[i1][3], g), lerp(ctrl[i0][4], ctrl[i1][4], g), target, ci];
   }
   return out;
@@ -452,12 +452,14 @@ HEADS.sphincter = (sp) => {
 
 /* ---- D. EVERTER (mine): a blunt sheath whose throat turns itself inside out: a pale ribbed proboscis rolls out of its tip in lurches,
    writhing, a ragged frill unfurling at its end, and spews from the frill; then it is sucked back in ---- */
+const _hkX = new V3(), _hkY = new V3(), _hkZ = new V3(), _hkP = new V3(), _hkS = new V3(), _hkQ = new THREE.Quaternion(), _hkR = new THREE.Matrix4(), _hkM = new THREE.Matrix4();
 HEADS.everter = (sp) => {
   const X = sp.evx, XL = X ? 0.42 : 0.22, NS = 34, sheath = new Surf(NS, cq(sp, 44), sp.mat, sp.g), NB = X ? 74 : 40, prob = new Surf(NB, cq(sp, 30), sp.mat, sp.g), prS = new Array(NS);   // (round 19 evx: XL its full length; 64 rings, so its ribs never alias)
   const C = vArr(NB), T = vArr(NB), N = vArr(NB), Bv = vArr(NB), R = new Float32Array(NB), A = new Float32Array(NB), RG = new Int8Array(NB), D2 = new Float32Array(NB);
   const JK = sp.jerks, ext = fnId((c) => { let e = 0.015 * gauss(c - 3.76, 0.08); for (const [c0, d, a] of JK) e += a * sm(c0, c0 + d, c); return e * (X ? 1 - sm(5.15, 5.95, c) : 1 - sm(5.25, 5.75, c)); });   // (evx: sucked back in a little slower: it is longer)   // (its own lurches: sp.jerks)
   const frill = (c) => sm(3.6, 3.9, c) * (1 - sm(5.2, 5.5, c));
   // (evx) its weight: after each lurch the hanging length dips and settles (a damped sway, pure in c)
+  const HK = X && EVS_ON ? new THREE.InstancedMesh(toothGeo, sp.mat, 40) : null; if (HK) { HK.frustumCulled = false; HK.instanceMatrix.setUsage(THREE.DynamicDrawUsage); HK.count = 0; sp.g.add(HK); }
   const settle = (c) => { let s = 0; for (const [c0, d, a] of JK) { const x = c - (c0 + d); if (x > 0 && x < 1.2) s += (a / XL) * Math.exp(-x / 0.22) * Math.sin(x * 15); } return s; };
   return {
     streamR: 0.022, spurts: [[S0 - 0.3, 0.35], [S0 - 0.16, 0.5]],
@@ -465,7 +467,7 @@ HEADS.everter = (sp) => {
     fill: (c) => 0.25 + 0.75 * sm(2.2, 3.5, c) * (1 - sm(5.0, 5.7, c)),
     roll: (c) => 0,
     update(c, t, F, r0, L) {
-      const idle = 1 - sm(1.7, 2.2, c) + sm(5.5, 6.0, c), E = Math.min(sp.maxExt, Math.max(ext(c), 0.012 * Math.pow(Math.max(0, Math.sin(t * 0.9 + sp.seed)), 4) * idle)), ev = clamp(E / XL, 0, 1);
+      const idle = 1 - sm(1.7, 2.2, c) + sm(5.5, 6.0, c), E = sp.evF >= 0 ? Math.min(sp.maxExt, sp.evF) : Math.min(sp.maxExt, Math.max(ext(c), (X ? XL * (0.3 + 0.15 * Math.sin(t * 0.55 + sp.seed) + 0.06 * Math.sin(t * 1.3 + 2 * sp.seed)) : 0.012 * Math.pow(Math.max(0, Math.sin(t * 0.9 + sp.seed)), 4)) * idle)), ev = clamp(E / XL, 0, 1);   // (evx: between its gushes it hangs a third out, slowly breathing in and out (qa19 #2: they were hardly ever out))
       const h = 1 + 0.18 * sm(2.0, 3.4, c) * (1 - sm(3.8, 4.5, c)), rs = 0.012 + 0.016 * sm(0, 0.3, ev) + 0.004 * gauss(c - 2.35, 0.12);
       const ctrl = [[0, r0, 0, 0, 0], [0.05, r0 * 1.2 * h, 0, 0.05, 0], [0.1, 0.066 * h, 1, 0.35, 0], [0.14, 0.062 * h, 1, 0.65, 0], [0.165, 0.046 * h, 1, 0.85, 0],
         [0.176, rs * 1.4, 1, 0.9, 0], [0.179, rs, 2, 0.4, 0.1], [0.17, rs * 0.9, 2, 0, 0.45], [0.13, rs * 0.7, 2, 0, 0.85], [0.09, 0, 2, 0, 1]];
@@ -474,9 +476,9 @@ HEADS.everter = (sp) => {
       revolve(sheath, F, prS, NS, (j, th, pr) => { const ci = pr[6], tip = sm(4.5, 5.5, ci) * (1 - sm(7, 8, ci));
         return [1 + 0.16 * (1 - ev) * Math.cos(6 * th + 0.5) * tip + 0.03 * Math.sin(2 * th + sd) * sm(1, 3, ci) * (1 - sm(4, 5, ci)), 0]; }, L);
       // the proboscis: rolls out of the tip; its ribs and texture are fixed to its tip (so they flow out as it everts)
-      if (E < 0.004) { prob.hide(true); sp.PNB = 0; } else {
+      if (E < 0.004) { prob.hide(true); sp.PNB = 0; if (HK) HK.count = 0; } else {
         prob.hide(false);
-        const fl = frill(c), writhe = 1 - 0.6 * sm(3.9, 4.1, c) * (1 - sm(5.0, 5.3, c)), nb = X ? 64 : 30, nf = NB - nb, sw = X ? 1 + 0.35 * settle(c) : 1;
+        const fl = Math.max(frill(c), sp.evL), writhe = 1 - 0.6 * sm(3.9, 4.1, c) * (1 - sm(5.0, 5.3, c)), nb = X ? 64 : 30, nf = NB - nb, sw = X ? 1 + 0.35 * settle(c) : 1;
         for (let j = 0; j < nb; j++) { const v = E * j / (nb - 1), w = v / Math.max(E, 1e-4), bend = X ? 0.5 * XL * Math.pow(v / XL, 1.5) : Math.pow(v / 0.22, 1.5) * 0.22;
           // a wave of bending runs out along it (the tip lags the root) and it sags under its own weight
           C[j].copy(F.H).addScaledVector(F.T, 0.176 + v)
@@ -485,11 +487,11 @@ HEADS.everter = (sp) => {
           if (X) C[j].y -= 0.45 * v * v * sw; else C[j].y -= 0.5 * bend * bend / 0.22;   // (evx: it hangs with its weight: 8 cm down at full length, dipping after each lurch)
           const a = X ? v : E - v, rib = Math.pow(Math.max(0, Math.sin(a * TAU / 0.017 + 1.8 * Math.sin(a * 70 + sd))), 1.5) * (0.5 + 0.5 * Math.sin(a * 31 + 2 * sd));   // (evx: a, its rings, fixed to the root: the tip is seen to roll out)
           const tap = (X ? lerp(0.03, 0.019, sm(0.05, 1, w)) * (1 + 0.16 * gauss(E - v, 0.018) * sm(0.02, 0.06, E)) : lerp(0.027, 0.016, sm(0.1, 1, w))) * (1 + 0.1 * Math.sin(a * 45 + sd)) * (1 + 0.2 * gauss(w - 0.9, 0.08) * fl);   // (evx: thicker for its length; the rolling fold at the tip a collar)
-          R[j] = lerp(rs * 0.95, tap * (1 + 0.45 * rib), sm(0, X ? 0.06 : 0.12, w)); A[j] = a; RG[j] = X ? 5 : 4; D2[j] = 0; }
+          R[j] = lerp(rs * 0.95, tap * (1 + 0.45 * rib), sm(0, X ? 0.06 : 0.12, w)) * (1 + 0.1 * sp.evP * sm(0.5, 1, w)); A[j] = a; RG[j] = X ? 5 : 4; D2[j] = 0; }
         // the frill: flares out to a ragged rim, then folds back into the bore
         const tipT = _pa.copy(C[nb - 1]).sub(C[nb - 2]).normalize(), FR = [[0.006, 1.25, 4, 0], [0.012, 0.042 / 0.021 * lerp(0.6, 1, fl), 2, 0], [0.01, 0.047 / 0.021 * lerp(0.6, 1, fl), 2, 0.05], [0.004, 0.032 / 0.021 * lerp(0.7, 1, fl), 2, 0.25],
           [0.002, 0.016 / 0.021, 2, 0.5], [-0.02, 0.012 / 0.021, 2, 0.8], [-0.05, 0.006 / 0.021, 2, 0.95], [-0.07, 0.001, 2, 1], [-0.075, 0.0002, 2, 1], [-0.078, 0, 2, 1]];
-        for (let q = 0; q < nf; q++) { const [da, rsc, rg, dk] = FR[q]; C[nb + q].copy(C[nb - 1]).addScaledVector(tipT, da); R[nb + q] = 0.021 * rsc; A[nb + q] = X ? E + da : -da; RG[nb + q] = X && rg === 4 ? 5 : rg; D2[nb + q] = dk; }
+        for (let q = 0; q < nf; q++) { const [da, rsc, rg, dk] = FR[q], pl = q >= 1 && q <= 3 ? sp.evL : 0; C[nb + q].copy(C[nb - 1]).addScaledVector(tipT, da - 0.012 * pl * q); R[nb + q] = 0.021 * rsc * (1 + 0.65 * pl); A[nb + q] = X ? E + da : -da; RG[nb + q] = X && rg === 4 ? 5 : rg; D2[nb + q] = dk; }   // (round 19, the everter sequence: pl, its lips peel back off the hooks)
         frames(C, NB, T, N, Bv, F.N);
         for (let j = 0; j < NB; j++) { const rim = j >= nb + 1 && j <= nb + 3 ? (j === nb + 2 ? 1 : 0.6) : 0, thin = j < nb ? 0.35 * sm(0, 0.15, j / nb) : rim * 0.7;
           for (let k = 0; k < prob.nc; k++) { const th = k / prob.nc * TAU;
@@ -499,7 +501,16 @@ HEADS.everter = (sp) => {
             const ruf = rim ? 0.012 * lobe * fl * rim + 0.004 * Math.sin(11 * th + t * 3) * fl * rim : 0;           // the ruffle: the rim waves up and down
             const rr = R[j] * rag, cx = Math.cos(th) * rr, cy = Math.sin(th) * rr, p = C[j], Tj = T[j];
             prob.set(j, k, p.x + N[j].x * cx + Bv[j].x * cy + Tj.x * ruf, p.y + N[j].y * cx + Bv[j].y * cy + Tj.y * ruf, p.z + N[j].z * cx + Bv[j].z * cy + Tj.z * ruf, L + 0.3 + A[j], th, RG[j], thin, D2[j], Math.max(R[j], 0.006)); } }
-        prob.finish(NB); if (X) { sp.PC = C; sp.PNB = nb; }   // (round 19: its centreline, for 12dz's clearance between the heads)
+        prob.finish(NB); if (X) { sp.PC = C; sp.PNB = nb; } sp.E = E;
+        if (HK) { const L_ = sp.evL; let n = 0;   // (round 19, EVS_ON: its mouthparts: a ring of hooks the lips peel back off, standing up and splaying out, and rows of smaller ones raked back along its last segments)
+          if (L_ > 0.01) { const pu = 1 + 0.18 * sp.evP;
+            const put = (j, th, rr, fwd, h) => { _hkX.copy(N[j]).multiplyScalar(Math.cos(th)).addScaledVector(Bv[j], Math.sin(th)); _hkP.copy(C[j]).addScaledVector(_hkX, rr);
+              _hkY.copy(T[j]).multiplyScalar(fwd).addScaledVector(_hkX, Math.sqrt(Math.max(0, 1 - fwd * fwd))).normalize(); _hkZ.crossVectors(_hkX, _hkY).normalize(); _hkX.crossVectors(_hkY, _hkZ).normalize();   // (-x: the hook curls in)
+              _hkR.makeBasis(_hkX, _hkY, _hkZ); _hkQ.setFromRotationMatrix(_hkR); _hkM.compose(_hkP, _hkQ, _hkS.set(h, h, h)); HK.setMatrixAt(n++, _hkM); };
+            for (let q = 0; q < 12; q++) put(nb + 1, q / 12 * TAU + 0.3 * Math.sin(q * 2.1 + sd), R[nb + 1] * lerp(0.85, 1.15, L_), lerp(0.95, 0.2, L_), (0.013 + 0.005 * hash(q, 131)) * L_ * pu * 1.35);
+            for (const [dj, cnt, s] of [[3, 9, 0.01], [8, 8, 0.0085], [14, 7, 0.007]]) { const j = nb - 1 - dj; if (j < 2) continue;
+              for (let q = 0; q < cnt; q++) put(j, (q + 0.5 * (dj & 1)) / cnt * TAU + sd, R[j] * 0.85, -0.45, s * L_ * pu * (0.8 + 0.4 * hash(q + dj, 133))); } }
+          HK.count = n; HK.instanceMatrix.needsUpdate = true; }   // (round 19: its centreline, for 12dz's clearance between the heads)
         sp.M.copy(C[nb - 1]).addScaledVector(tipT, 0.004); sp.MD.copy(tipT); sp.ra = 0.016;
       }
       if (E < 0.004) { sp.M.copy(F.H).addScaledVector(F.T, 0.18); sp.MD.copy(F.T); }
@@ -519,7 +530,7 @@ HEADS.everter = (sp) => {
 
 /* ---- one spewer's head, stalk surface, ropes and stream. q: resolution (1 the concept's; less for the far ones and ps1) ---- */
 function mk(design, seed, q, nStalk) {
-  const sp = { design, seed, q, g: new THREE.Group(), w: new THREE.Group(), fill: { value: 0 }, M: new V3(), MD: new V3(), ra: 0.02, maxExt: 9, droolDrop: null, Mw: new V3(), k: 1 };
+  const sp = { design, seed, q, g: new THREE.Group(), w: new THREE.Group(), fill: { value: 0 }, M: new V3(), MD: new V3(), ra: 0.02, maxExt: 9, droolDrop: null, Mw: new V3(), k: 1, evF: -1, evL: 0, evP: 0 };
   sp.mat = fleshMat(sp.fill); MATS.push(sp.mat);
   sp.ropes = Array.from({ length: 14 }, () => new Rope(sp.g)); sp.drool = new Rope(sp.g);
   // its own lurches out (everter): 2-4, their spacing and size its own

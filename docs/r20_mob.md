@@ -1,0 +1,170 @@
+# Round 20: the film on a phone (mob20)
+
+The user: "It also needs to run better on my phone". They watch the film inside the Claude app (an embedded web view) on a phone.
+
+## How it is measured
+
+`tools/phone_perf.js`: a phone profile (touch, 915x412 or 412x915, device pixel ratio 3) with the main thread throttled 4x (CDP), the whole
+film played in real time by hand: each frame's step is what the frame before it took, as on the device, so the film's own automatic quality
+and the phone mode react as they would. Per second of film it gives frames drawn, mean and worst ms per frame, frames over 50 / 100 ms, the
+real time lost to slow motion (the part of a frame beyond the 0.2 s the film's clock can step at once), draw calls and the JS heap; and the
+load time. `--prof K` runs the same under the sampling profiler.
+
+The browser is headless swiftshader. Its rasteriser runs in another process, which is not throttled, so the figures are the JS: the
+simulations, three.js's CPU side and the GL command stream. That is what binds on a phone (docs/r19_perf.md).
+
+## Baseline (dev v40.90, quality Auto, which drops itself to Low within 2 s on both models)
+
+| | ps1 | detailed |
+|-|-|-|
+| load, throttled 4x (unthrottled) | 270 s (69 s) | 281 s (67 s) |
+| whole film, mean ms per frame | 40.8 (22 fps) | 76.9 (13 fps) |
+| worst second | 164 ms | 268 ms |
+| frames over 100 ms | 129 | 448 |
+| JS heap, peak | 102 MB | 120 MB |
+
+Mean ms per frame by stretch of film:
+
+| film (s) | where | ps1 | detailed |
+|-|-|-|-|
+| 0-10 | jungle | 21.9 | 38.5 |
+| 10-20 | feelers, gulp | 34.4 | 48.2 |
+| 20-30 | throat, gullet | 71.8 | 147.5 |
+| 30-40 | gullet | 66.0 | 124.0 |
+| 40-50 | gullet | 70.2 | 136.2 |
+| 50-60 | cardia, drop | 78.1 | 195.6 |
+| 60-70 | stomach | 51.6 | 86.0 |
+| 70-80 | stomach | 49.3 | 82.8 |
+| 80-110 | pool creature, everters | 35.8-45.0 | 65.9-67.1 |
+| 110-120 | clench | 69.1 | 126.8 |
+| 120-130 | the end of her | 49.2 | 91.8 |
+| 130-141 | aftermath, card | 18.6 | 31.2 (one 6.4 s frame at 140 s) |
+
+## The toggle
+
+`snaptrap-phone`: `auto` (default: on for a touch device with a small screen) | `on` | `off`. Off is the film as it was, pixel for pixel.
+It has a row in Run setup ("Phone mode").
+
+## Batch 1: load time
+
+Where the 69 s went (ps1): 52 s in `fleshTex`, and nearly all of that in four gut textures whose veins are stroked under a canvas blur
+filter and a shadow blur (`stomachVein` 18 s, `stomachTex2` 10 s, `throatTex` 3.5 s, `gutVeinMask` 2.2 s). Each stroke cost a filter pass
+over the whole canvas, and the tiling draws every vein five times, four of them shifted a whole canvas away.
+
+1. **For everyone, pixel-identical:** a tiled copy of a vein that lies wholly off the canvas (64 px to spare; the blurs reach 6 px) is not
+   stroked. It painted nothing. The four textures come out the same to the last bit (checked by reading them back), in 11 s instead of 34 s.
+2. **Phone mode:** each stroke is also clipped to its own box, so its filter pass covers that box only: 11 s to 0.6 s. A few dozen pixels in
+   half a million differ by 1/255 (the filter's rounding), which is why this part is not on when phone mode is off.
+
+| load (unthrottled, this container) | dev | phone off | phone on |
+|-|-|-|-|
+| ps1 | 69 s | about 46 s | 18 s |
+| detailed | 67 s | about 44 s | 37 s |
+
+On detailed the rest is not JS: the page's script takes 6.7 s and its first frame 5.5 s; the other 24 s is the main thread waiting on the
+software GPU between the first frames (shader compiles and the first draws), which a phone's GPU does not cost in the same way.
+
+Gates: seek_test OK on both models; still_ab dev against this build with phone off: 0.000% at 22, 30, 46, 55, 60, 72, 80, 90, 100, 110, 118
+and 125 s on both models (ps1's jungle stills at 5, 12, 18 and 135 s differ by 0.008-1.3%, and by as much between two copies of dev: the
+harness's VHS overlay). No simulation code changed, so clip_check is as dev.
+
+## Batch 2: phone layout, a loading cover, memos of the gullet's clock
+
+### Phone layout (phone mode only: `body.phone`)
+
+What it was (390x844 and 844x390): the control bar covered 40% of a portrait screen and half of a landscape one; in portrait the picture
+was a full-height crop of every shot (and 4.7x the pixels of the landscape picture); the end card's CONTINUE / TITLE / NEXT RUN SETUP were
+below the fold of a card that could not scroll, under the control bar; buttons were 23 px high.
+
+- **Portrait, film running (`body.phband`):** the picture is a 16:9 band across the top of the screen, the whole frame, nothing cropped. The
+  controls, HIDE CONTROLS and REVIEW sit under it; subtitles, the chapter card, the grip meter and the VHS OSD are placed on the band.
+  The title screen keeps the full screen.
+- **Landscape:** the picture fills the screen and the controls start hidden; SHOW CONTROLS brings them back. Once the button has been
+  used it stays as the viewer set it.
+- **End card:** CONTINUE / TITLE / NEXT RUN SETUP come before the run report, the card scrolls, and the control bar and the corner buttons
+  are off while it shows (the card's buttons are the controls then). No control is removed.
+- **Touch:** buttons and selects at least 36 px high (40 on the title and the card), 16 px type in selects (iOS zooms the page on smaller
+  ones), bigger slider thumbs and checkboxes, the bar at most 46% of the height and scrolling inside itself.
+- **Review mode** opened with the controls hidden still shows its own panel.
+- The title's name no longer runs off a 390 px screen when the web fonts do not load.
+
+Hooks outside my files: 17_game (`resize`, `startGame`, `showTitle`, the HIDE CONTROLS click), 15_post `makeTargets` (reads `VIEW`, which
+is the window unless the band is on), 01_core (`PHONE`, `VIEW`).
+
+### A loading cover (everyone)
+
+While the script builds the scene the page showed the title in its plain style with dead buttons. Now `#boot` ("SNAPTRAP / LOADING THE
+PIT") covers it and the first frame takes it away, however that frame is driven (the display, `__st.tick`, `__st.stepTo`).
+
+### Memos of pure functions of scene time (everyone, pixel-identical; `snaptrap-perf-memo` = `off` for the old path)
+
+In the gullet `herMBase` (her travel down the tube) was asked 6,700 times a frame for 390 distinct times, `gulSq` 6,700 for 400, `gulWave`
+2,750 for 96 and `periPinQ` 61 for 25. Each now keeps a direct-mapped table keyed on the exact double asked. A hit on `gulWave` or
+`periPinQ` also leaves the shared result objects as a fresh run leaves them.
+
+- `tools/memo_check.js` runs every hit against a fresh computation over the whole film, seeks and both escapes: ps1 13.0 M hits and
+  detailed 13.2 M hits, 0 differences.
+- Calls into the real functions per frame at 30 s (detailed): `herMBase` 6,695 to about 440, `gulWave` 2,754 to 105.
+
+Interleaved timing (`tools/perf_ab.js`, A = dev v40.90, B = this build, ms per frame, unthrottled, fastest of 3 rounds; repeat runs differ by
+about 10%):
+
+| t (s) | ps1 A | ps1 B | | detailed A | detailed B | |
+|-|-|-|-|-|-|-|
+| 21 | 13.1 | 14.4 | +10% | 22.3 | 22.4 | 0% |
+| 26 | 13.6 | 12.3 | -9% | 23.2 | 21.2 | -9% |
+| 34 | 13.7 | 11.9 | -13% | 21.2 | 19.2 | -9% |
+| 45 | 14.0 | 13.0 | -7% | 24.0 | 23.3 | -3% |
+| 55 | 13.9 | 14.4 | +3% | 24.5 | 24.3 | -1% |
+| 58 | 14.3 | 13.6 | -5% | 25.9 | 26.3 | +1% |
+| 72, 100, 118 (ps1) | 8.9, 8.4, 17.3 | 9.2, 8.3, 17.6 | noise | | | |
+
+So about a tenth off the gullet's frame, and nothing elsewhere. The gullet is still the slow stretch on a phone.
+
+### Load, throttled 4x (phone profile, phone mode on)
+
+| | dev | this build |
+|-|-|-|
+| ps1 | 270 s | 44 s |
+| detailed | 281 s | 59 s |
+
+### Tried and dropped
+
+- **No shadow pass while the sun / moon is at 0 (sealed in the gut).** It halved the gut's draw calls, but it is not exact: three r128's
+  Lambert shader multiplies ALL direct light by the shadow mask, so the moon's shadow map darkens her under the gut's own lights even
+  with the moon at 0 (detailed, 52-60 s: 0.9-4.3% of pixels changed, all on her). Reverted. It also saved almost no JS time.
+
+### Corrections to the first measurements
+
+- The "6.4 s frame at 140 s" on detailed was the harness: once the film ended the tool kept ticking, and the software GPU's backlog
+  blocked the page. ps1 never showed it. The tool now stops at the end of the film. There is no such frame in the film itself.
+- The tool's slow-motion figure now counts only real time beyond the 0.2 s the clock can step (the film's own slow motion and hit-stops
+  were being counted).
+
+### Gates (this build against dev v40.90, phone off)
+
+- still_ab: ps1 0.000% at 22, 30, 46, 55, 60, 80, 100, 118 and 130 s (and at 22 times from 20 to 130 s for the memo-only build);
+  detailed 0.000% at 20, 22, 24, 27, 30, 35, 41, 46, 50, 52, 55, 57, 60, 65, 72, 80, 90, 100, 110, 118, 125 and 130 s.
+- clip_check 46-131: the output is the same as dev's line for line (gullet 0 bad steps, tentacles 0 steps through her or the wall;
+  the stomach's 5 bad steps, worst -89.2 mm at 99.6 s (an ear), are dev's own).
+- seek_test OK on both models.
+
+### Still to do
+
+- The gullet's frame rate (20-60 s): at 4x throttle ps1 holds 13-15 fps and detailed 5-8 fps. The cost is flat across gulPass, the
+  sphincter rims, her pose and three.js; no single function is left to cut.
+- Touch wording in the prompts; a brightness lift for the darkest shots in phone mode (qa20 #18, #19).
+
+## Batch 3: touch wording, tap target, dark shots (qa20 #18, #19)
+
+- **Touch wording** (phone mode only; `17_game.js`): the title line reads "Tap fast to break free. Tap the ring when the slash
+  prompt appears. Drag to look around."; the mash prompt is "TAP! TAP! TAP!", the slash button "SLASH · TAP", skip is
+  "SKIP INTRO", and the hide-controls tooltip no longer names the K key. Keys still work.
+- **Tap target**: the QTE button is at least 56 px high and 200 px wide in phone mode; the slash label 44 px.
+- **Dark shots** (#18): in phone mode the final pass lifts the shadows: `col = mix(col, pow(col, 0.78), 1 - luma)`.
+  Black stays black and highlights do not move; the darkest gut shots gain roughly a third in the low mids. Toggle
+  `snaptrap-phone-lift` (on | off), a row in Run setup. The line is compiled into the shader only when phone mode is on.
+- **Portrait crop** (#12): answered by batch 2's portrait band: the whole 16:9 frame sits at the top of the screen, no centre crop.
+
+Gates: seek_test OK on ps1 and detailed; still_ab phone=off against the batch 2 build 0.000% at 22, 30, 46, 60, 80, 100, 118,
+130 s on both models (batch 2 was 0.000% against dev). Phone screenshots in both orientations: no page errors, nothing overflows.

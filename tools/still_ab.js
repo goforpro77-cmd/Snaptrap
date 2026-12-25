@@ -26,7 +26,7 @@ for (let i = 0; i < a.length; i++) { if (a[i].startsWith('--')) opt[a[i].slice(2
     await p.evaluate(() => { const s = window.__st; s.start('director'); s.play(false); window.__rafOff = true; document.body.classList.add('clean', 'nohud'); document.querySelectorAll('details.panel').forEach((d) => (d.open = false)); });
     await p.addStyleTag({ content: '#ui,#hud,#bark,#osd,#rec,#grip,#qte,#toast,#skip,#knobs,#bar,#director,#photo,#card,#slate,#chapter,#stats,#tq,#impact-fx,#title,#intro,.panel,header,footer,.overlay{display:none!important}' });
     shots[which] = [];
-    for (const t of ts) { await p.evaluate((t) => { window.__freeze(1e6); window.__st.stepTo(t); window.__st.stepTo(t); }, t);
+    for (const t of ts) { await p.evaluate((t) => { window.__freeze(1e6); window.__st.stepTo(t); window.__st.stepTo(t); }, t + (which === 'b' ? +(opt.shiftb || 0) : 0));   // (--shiftb X: page B is seeked X seconds later, to check an inserted beat shifts everything after it and changes nothing else)
       shots[which].push(await p.locator('canvas').first().screenshot()); }
     if (errs.length) console.log(which + ' page errors: ' + errs.join(' | '));
     await p.close();
