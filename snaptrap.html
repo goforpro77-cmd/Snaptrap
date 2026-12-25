@@ -20842,6 +20842,8 @@ const SPEW21 = !!SPHD && SPEW21_LS;
 const S21 = !SPEW21 ? null : (() => {
   const PS = LOOK.ps1, LO = PS || !!(typeof PHONE !== "undefined" && PHONE && PHONE.on), H = SPHD.hash, N1 = SPHD.n1, TAU = Math.PI * 2;
   const grp = new THREE.Group(); grp.visible = false; scene.add(grp);
+  /* the heads' own strings and drool (12dy's mucus: it read as pale, near white, threads): amber like the rest, less mirror */
+  if (SPHD.mucusMat) { SPHD.mucusMat.color.setHex(0x8a4c12); SPHD.mucusMat.specular.setHex(PS ? 0x1c140a : 0x5a4022); SPHD.mucusMat.shininess = PS ? 8 : 40; SPHD.mucusMat.opacity = 0.8; if (SPHD.mucusMat.emissive) SPHD.mucusMat.emissive.setHex(0x1c0e02); }
   const NK = typeof PHONE !== "undefined" && PHONE && PHONE.on ? 0.5 : 1;   // (phones: half the ropes and streaks)
   const Qt = (u) => T_EVS0 + u;
   const mk = (k, key, u, fl, post) => { const i = SPW.findIndex((s) => s.key === key), tg = Qt(u), gi = i < 0 ? -1 : SPW[i].gush.findIndex((g) => g[1] === tg && !g[4]); return { k, key, i, gi, tg, fl, post, tf: 0.16, seed: 7 + 13 * i }; };
@@ -20860,7 +20862,9 @@ const S21 = !SPEW21 ? null : (() => {
         vec3 deep21 = vec3(0.085, 0.04, 0.008), amb21 = vec3(0.42, 0.21, 0.035);
         diffuseColor.rgb = mix(amb21, deep21, smoothstep(0.15, 0.85, fc21) * (0.75 + 0.25 * sk21));
         float sv21 = fract(vS21.x) * 5.0, sh21 = step(9.0, vS21.x);
-        if (sh21 > 0.5 && sin(vS21.y * 9.0 + 3.0 * sin(sv21 * 9.0)) * sin(sv21 * 14.0 + vS21.y * 2.0) > mix(1.0, 0.22, smoothstep(0.3, 1.0, sv21))) discard;   // (a thrown sheet tears: holes toward its lip)
+        if (sh21 > 0.5) { float wa21 = vS21.y + 0.7 * sin(sv21 * 5.3 + vS21.y * 1.7) + 0.35 * sin(vS21.y * 4.1 - sv21 * 9.0), wb21 = sv21 + 0.12 * sin(vS21.y * 3.3) + 0.06 * sin(vS21.y * 8.7 + 1.3);
+          float ho21 = max(sin(wa21 * 3.1) * sin(wb21 * 7.0 + wa21), max(0.8 * sin(wa21 * 7.3 + 2.0) * sin(wb21 * 15.0 - wa21 * 1.3), 0.62 * sin(wa21 * 13.0 + 4.0) * sin(wb21 * 29.0)));
+          if (ho21 > mix(1.0, 0.3, smoothstep(0.25, 1.0, sv21))) discard; }   // (a thrown sheet tears: holes of three sizes, warped so no two alike, more toward its lip)
         float rim21 = smoothstep(0.5, 0.12, fc21) * smoothstep(0.0, 0.1, fc21);
         diffuseColor.a = mix(0.5, 0.8, smoothstep(0.1, 0.8, fc21)) * smoothstep(0.0, 0.09, fc21) * (0.88 + 0.12 * sk21);
         ${PS ? "diffuseColor.rgb = fc21 > 0.66 ? vec3(0.15, 0.065, 0.01) : fc21 > 0.26 ? vec3(0.40, 0.2, 0.035) : vec3(0.74, 0.52, 0.2); diffuseColor.a = fc21 > 0.26 ? 0.84 : 0.7; if (fc21 < 0.2 && sin(vS21.y * 11.0 + vS21.x * 37.0) > 0.25) discard;" : ""}`)
@@ -20982,7 +20986,7 @@ const S21 = !SPEW21 ? null : (() => {
      tears into fingers as it falls, and is gone in 0.34 s; two are in the air at most ---- */
   function crown(bk, C, Ax, ai, lvf, o) {   // (o.P: [s after first contact, size] per burst: one big one, then a few smaller uneven ones; never a standing fan)
     for (let p = 0; p < o.P.length; p++) { const a = ai - o.P[p][0], life = 0.34 + 0.2 * o.P[p][1]; if (a < 0 || a > life) continue; const lk = lvf(o.P[p][0] + 0.03); if (lk < 0.08) continue;
-      const op = sm(0, 0.13, a), go = 1 - sm(life - 0.1, life, a), k = Math.min(1.2, lk) * go * o.P[p][1];
+      const op = sm(0, 0.13, a), go = 1 - sm(life - 0.1, life, a), kc = lerp(0.3, 1, sm(0.3, 1.0, C.distanceTo(cam.position))), k = Math.min(1.2, lk) * go * o.P[p][1] * kc;   // (kc: a close lens gets a small crown, not a sheet across the frame)
       shell(bk, C, Ax, { R: o.R * k * (0.25 + 0.75 * op) * (1 + 0.7 * a), Hh: o.H * k * op * (1 - 0.6 * sm(0.15, life, a)), r0: o.r0 * go * Math.min(1, o.P[p][1]), th: o.th * (1 - 0.7 * sm(0.05, life - 0.08, a)), lean: o.lean * (0.7 + 0.5 * H(p, o.seed * 10 | 0)), Dv: o.Dv,
         seed: o.seed + p * 2.7, e: 0, droop: 0.2 + 1.5 * sm(0.14, life, a), sag: (o.sag || 0) + 2.4 * a * a, lob: 0.5 + 1.8 * sm(0.08, life - 0.08, a), sheet: 10 }); } }
   /* ---- a runnel: a flattened ribbon down a path of NPt points on her proxy (or the wall), its head at arc length hd, a bead at the head ---- */
@@ -21155,7 +21159,7 @@ const S21 = !SPEW21 ? null : (() => {
     for (const [tl, sg, pl] of LAND) { const a = t - tl; if (a < 0 || a > 2.5) continue; const P = PL[pl]; if (n >= 6) break; const o = LP[n++]; o.x = P.x; o.z = P.z; o.age = a; o.strength = sg; LOUT.push(o); }
     LOUT.sort((a, b) => b.strength - a.strength); return LOUT; }
   const AIM = { A: LA, B: LB, D: LD };
-  window.__spew21 = { on: true, A, B, D, dbg: () => ({ run: DBG.run, lx: DBG.lx, rx: DBG.rx, ms: +DBG.ms.toFixed(3), stk: DBG.stk, A: DBG.A, B: DBG.B, D: DBG.D, rings: [bkCol.j, bkDel.j, bkShell.j, bkTng.j, bkRun.j] }), land: (t) => landAt(t).map((o) => ({ x: +o.x.toFixed(2), z: +o.z.toFixed(2), age: +o.age.toFixed(2), strength: o.strength })), hits: () => spew21HitsAt(), impacts: () => spew21Impacts() };
+  window.__spew21 = { on: true, T: { gulp: typeof T_GULP !== "undefined" ? T_GULP : -1, splash: T_SPLASH, rise: T_RISE, flood: T_FLOOD, sub: T_SUB, still: T_STILL, evs0: T_EVS0, evs1: T_EVS1 }, A, B, D, dbg: () => ({ run: DBG.run, lx: DBG.lx, rx: DBG.rx, ms: +DBG.ms.toFixed(3), stk: DBG.stk, A: DBG.A, B: DBG.B, D: DBG.D, rings: [bkCol.j, bkDel.j, bkShell.j, bkTng.j, bkRun.j] }), land: (t) => landAt(t).map((o) => ({ x: +o.x.toFixed(2), z: +o.z.toFixed(2), age: +o.age.toFixed(2), strength: o.strength })), hits: () => spew21HitsAt(), impacts: () => spew21Impacts() };
   return { A, B, D, ok, frame, landAt, grp, AIM };
 })();
 /* (12dz) is this gush drawn here? then 12dz skips its own stream, crown, drops and film runs for it */
