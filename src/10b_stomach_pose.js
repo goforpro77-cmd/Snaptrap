@@ -231,6 +231,19 @@ function stoAlive(P, t) {
     P.spineY = sY; P.headY = lerp(P.headY, 1.15 * sg, lb); P.yaw += 0.55 * sg * l2 * w;   /* (in "Bones" the lens is further round behind her: her hips come round too) */ P.headX = lerp(P.headX, 0.05, 0.5 * lb); P.fear = Math.max(P.fear || 0, lb); P.mouth = Math.max(P.mouth || 0, 0.6 * lb); }
 }
 const _alF = new V(), _alR = new V();
+/* end20: once she is still under the acid she is not a statue. From T_STILL - 0.2 her pose was held to the frame for the rest of "Under"
+   and "Under (section)" (1.8 s, the film's last sight of her). Limp, the coils draw her slowly down and she turns in them: her head
+   lolls over, her jaw goes slack, her back gives, her knees and her held arms ease, her tail trails. Slow and continuous (no tremble),
+   growing until her pose is held (T_HER_HOLD). Pure in t */
+function stoDrift(P, t, limp) {
+  const u = t - T_STILL, d = limp * sst((u + 0.2) / 2.4), s1 = Math.sin(u * 1.5), s2 = Math.sin(u * 1.05 + 1.3);
+  P.hip.y -= 0.06 * d; P.hip.addScaledVector(side, 0.025 * d * s2);
+  P.roll += 0.06 * d + 0.05 * d * s2; P.pitch += 0.05 * d; P.spine -= 0.1 * d; P.spineZ = (P.spineZ || 0) + 0.05 * d * s1;
+  P.headX -= 0.16 * d; P.headZ = (P.headZ || 0) + 0.24 * d; P.headY += 0.12 * d * s2;
+  P.mouth = lerp(P.mouth, 0.4, 0.8 * d); P.squint = lerp(P.squint, 0.3, 0.8 * d);
+  P.lKnee += 0.16 * d; P.rKnee -= 0.1 * d; P.lHip += 0.08 * d; P.rHip -= 0.05 * d * s1; P.tailBase += 0.18 * d * s1;
+  for (const k of ["ikL", "ikR"]) if (P[k] && P[k].w > 0) P[k] = Object.assign({}, P[k], { p: P[k].p.clone().addScaledVector(_Y, (k === "ikL" ? 0.05 : 0.035) * d * (1 + 0.6 * s1)), w: P[k].w * (1 - 0.25 * d) });
+}
 function stomachFight(P, t, trunkOnly = false) {
   if (escapeAt !== null || t < T_SPLASH || t > TNB.end) return P;
   const B = TNB, N = (f, s) => afbm(tS(t) * f, s), up = _Y;
@@ -412,6 +425,7 @@ function stomachFight(P, t, trunkOnly = false) {
       P.mouth = Math.max(P.mouth, 0.6 * hd); P.squint = Math.max(P.squint, 0.9 * hd); P.spine += 0.08 * hd; } }
   if (STOWAVE) stoWaveLimbs(P, t);                                         // round 13: last, so the rings' press wins over the keyed limbs
   if (TN_STAGE) stoFaceTent(P, t, 1);
+  if (END20 && limp > 0) stoDrift(P, t, limp);
   return P;
 }
 /* ---- round 13 ("sto13h"): her body under the rolling stomach (12a4: stoWave, stoSqueezeAt, stoAxisS). Pure in t, waves mode only.
