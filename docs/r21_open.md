@@ -111,3 +111,78 @@ Gates: seek_test OK on both models. still_ab with the toggle off against batch 3
 Clip: `b4_camp_det.mp4` (5.0-7.5 s, detailed), stills `b4_camp_det.jpg` (top row is the lens used).
 Still wrong: the swallow is a chin dip and a mouth press, there is no throat to move; on PS1 her face is a few texels at this
 distance (not looked at); the skull is out of frame, so "looks at the skull" is carried by her eyes only.
+
+## Batch 5: the gulp look (toggle `snaptrap-open-gulp`, Run setup, default on; 1.0 s longer)
+
+Two anchors, as the brief asked: `T_GULP` is the gulp instant (the funnel's ring, cinch and slack, the slow-motion, "NO-", the
+gulp sound and sting, the lens kick); `T_THROAT = T_GULP + GULP_X` is the throat taking her. Every offset of 0.3 s or more that
+was written from T_GULP is written from T_THROAT now (pumps, bites, THR_MK, barks, face cues, sounds, shots; 14 files).
+FILM_INSERTS has the row `open-gulp` at `T_GULP + GULP_H` (0.3). T_SQUEEZE and everything after carry GULP_X.
+
+- What is held: 0.3 s after the gulp the throat has parted, dropped her in to the chest and shut on her. The film waits one
+  second there, before the first bite. What straddles that instant (her slide `slipIn`, the throat ring's opening, the
+  gullet's hug and wrap, the gulp blend of her pose, the tube's light and sky) runs on `gulpW(t)` (01_core): the throat's
+  clock slows to a stop over 0.14 s, drifts back 0.14 s of itself over the middle, picks up again. After it `gulpW = t - 1`.
+- No new cut: the lens is still "Dragged down (one take)" (its dive runs on gulpW, so it waits above her; it eases 20% in on
+  her face through the second). The shot list is the old one, every later start exactly 1.0 s later.
+- Her (10_pose, the swallow's first block): caught at the chest she slaps both hands out onto the funnel's wall, shoves up
+  against it (elbows straighten, back arches), head back, then her arms fly up as it takes her. Face: choking as it shuts,
+  pleading eyes straight up, strain on the shove. A new line in the hold: "...wait- WAIT-" (T_GULP + 0.72 .. + 1.22).
+- Her idle sways from the throat on (`t * rate` in 10_pose from bgStruggle to the end of swallowPose, 10a lifeLayer) are on
+  `gPh(t)`: the scene clock with the held second taken out (gliding over it). So after the hold her motion is the old film's.
+- Found on the way: 14_camera had literal windows `31.5 + OPEN_S` etc. (gspShots, boldGulShots, cutLocked) that did not know
+  a later insert; "The nozzle (it spits)" vanished. They carry `OPEN_S + GULP_X` now.
+
+Gates:
+- Toggle off against the build before this batch: still_ab 0.000% at 16 times on ps1 (6 .. 95 s) and 6 on detailed.
+- seek_test OK on both models.
+- Insert check: open_shots lists identical with later starts shifted by exactly 1.0 (empty diff). open_shift (seek; lens,
+  pelvis, head, hands, fov at t off against t + 1 on, 25.4 .. 96 s, 202 times): 1 differs, the fov at 25.40 (the gulp's lens
+  kick is still decaying there in the old film: it belongs to the gulp instant). Before the sways were moved to gPh: hands
+  0.3-0.4 m off at 7 times.
+- open_phase (stepped play, all joints, 25.4-47): right after the hold 120 mm (her feet: the wall's state differs), then
+  10-25 mm at hands and feet for the rest. Not zero.
+- clip_check 12-43 with the toggle on: ps1 6 bad steps, detailed 5, all in the funnel near 22.5 s (the known ones; before
+  this batch 7 and 12). None in the held second, none in the gullet. Narrow run 24.8-27.6: 0 on both.
+- wrack_check (ps1, T_SQUEEZE - 4.6 .. + 12.6): off / on: ring speed over her 0.64 / 0.62 m/s, wall jitter p95 1.08 / 1.12,
+  her spine and head jitter p95 0.45 / 0.54 (p99 2.21 / 2.44), squash peak 51 / 51 %, rows touching 85 / 85 %.
+- joint_snap 24.9-27.4: largest steps 125 mm (a foot, at the gulp, as before) and 97 mm (her hands slapping out, and flying
+  up at the end). The 211 mm eyelid step at the first bite is in the old film too (223 mm).
+
+Clips: `b5_gulp_ps1.mp4`, `b5_gulp_det.mp4` (24.3-27.8 s), sheet `b5_gulp_sheet_ps1.png`.
+
+Still wrong:
+- The funnel's first ring is not what the second shows: it runs down past the lens during the drop (the take is beside
+  her then). What is seen from above is the throat's mouth shut on her, the cinch round it and the walls going slack.
+- Her spine and head jitter figure is a fifth higher with the toggle on (0.54 against 0.45 mm/frame, "low" is under 0.4).
+- Her hands land on the wall by pose only (no IK onto the surface); clip_check finds no poke, but they are not planted.
+- The clock's small drift back lets the throat's ring reopen a few percent in the middle of the hold. Not seen at film
+  speed in the clips, but it is there.
+- The other 1 s in the sound: the bed runs on; only the line is new. snd20 has the anchors.
+- A stray file `/shots_off.txt` was written at the container's root by a mistyped check (outside the repository).
+
+## Batch 6: the chop as one arc, pops eased (toggle `snaptrap-open-ease`, default on, for what is outside the hack)
+
+From the parent's list (qa20 Q49, end20's whole-film run). Gate: `tools/bone_turn.js --from 1 --to 30`.
+- The chop (under `snaptrap-open-hack`): 0.27 s, an arc of 2.75 rad at 0.6 m (inside her reach: the target used to jump to
+  1.3 m in 0.1 s and the arm snapped straight). The elbow's IK hint lay IN the chop's plane, so the arm passed along it twice
+  and spun round it in one step (52 deg at the cut, 47 deg on the recovery, 61 deg as the IK blended in at 14.58, 39 deg at
+  14.31): it points out of the plane now (HACK_AX, to the side). With end20's net OFF there is no arm step over 18 deg from
+  14.1 to 17.66 on either model. A lost line (her head turn over her shoulder sat inside a comment since batch 3) is back.
+- The landing: the feeler whips ASIDE (0.42 m) instead of up and out of frame; the hack's lens looks 70% toward the point
+  between her fist and the feeler's tip from the cut to 0.85 s after the feint. Blade and feelers share the frame.
+- "ROAR: her face" 10.75-11.08: her left leg turned 110-121 deg in a frame, three ways at once: the scrambling foot's target
+  came within 0.09 m of her hip joint at its own height, and the knee hint (forward, fixed) lay along the leg. Now the foot
+  swings out to its side, her hips ride up over a foot drawn in under them, and the hint is computed across the leg.
+- "The last camp" 4.63: head 43 deg a frame, twice: the look at the pack began while she was still turning and the pack
+  passed behind her. The look begins 0.35 s later, when it is in front of her.
+Gates: bone_turn 1-30 (default toggles): ps1 31 -> 22 frames, detailed 24. seek_test OK both. still_ab with hack and ease off
+against the build before (hack off): 0.000% at 12 of 13 times; 1.333% at 14.6 (see below).
+Not fixed (bone_turn, ps1): the trip (13.79 elbow 26 deg, 14.05 root 9.9 cm, tail 33 deg); the drag's yanks 17.77-17.79 and
+18.47-18.50 (root 8-9.5 cm a frame: by design, they are yanks); 19.71 right shoulder 35 deg; 21.05 left shoulder 47 deg;
+22.65 both arms 30-42 deg; 23.65 tail 106 deg; the head at each throat bite (26.5, 27.1, 28.3, 28.9: 40-43 deg, the gullet's);
+the hand-over to the wrist feeler at 17.84 is 28-30 deg with the net off (the keyed arm itself whips there).
+The "1.333% / 2.667% at the first time sampled" (the parent: dev differs from itself at 16.0): it is the letterbox. The
+difference image is two 4-pixel rows, the bars' edges at top and bottom; it comes and goes with machine load, at whatever
+time is sampled first after start, and never on a later sample. The bars ease in on the wall clock. Not film state.
+Clip: `b6_hack_ps1.mp4` (16.2-18.0 s).

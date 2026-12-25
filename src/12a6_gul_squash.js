@@ -16,7 +16,7 @@
      window.__clip.squash), and gsqCaps maps her proxy capsules (11b updateBodyProxy: the ends mapped; a capsule a ring touches gets the
      radius of its mapped surface about the mapped axis, gsqCapR), so the wall's wrap, the tentacles, strands and lobes see the same
      squeezed shape. 12b's body track maps its capsule ends too.
-   * Off: no ring on her (k = 1 beyond 2.3 half-widths), gulwave=classic (no rings), outside the gullet (the gate; no rings before T_GULP + 0.3
+   * Off: no ring on her (k = 1 beyond 2.3 half-widths), gulwave=classic (no rings), outside the gullet (the gate; no rings before T_THROAT + 0.3
      or after T_FALL), and localStorage `snaptrap-gulsquash` = "off" (A/B; default on). Pure in t (seek-safe).
    * Her outline (the styles' normal pass, gsqNormalPass) and her lantern shadow (GSQ_DM) pinch too (round 14b3). */
 const GSQ_ON = GULWAVE && (() => { try { return localStorage.getItem("snaptrap-gulsquash") !== "off"; } catch (e) { return true; } })();
@@ -46,7 +46,7 @@ const WR_GSW = 0.8;   // (gul18 r4: a grip slot's fit bins span -2.6 .. +1.2 of 
 /* the rings on her at scene time t (memoised on t): centre, tangent, curvature, (m, half-width, depth) */
 function gsqAt(t) {
   if (GSQ.t === t) return GSQ; GSQ.t = t; GSQ.n = 0;
-  if (!GSQ_ON || !(t > T_GULP + 0.3 && t < T_FALL + 0.6)) return GSQ;
+  if (!GSQ_ON || !(t > T_THROAT + 0.3 && t < T_FALL + 0.6)) return GSQ;
   const f = sm(T_IN - 0.3, T_IN + 0.5, t) * (1 - sm(T_FALL + 0.2, T_FALL + 0.6, t)); if (f <= 0) return GSQ;   // (12a gulPass's gwF)
   if (GUL_WRACK) { const d = gulGripOn(t) * f * (GUL_PERI ? 1 + 9 * periHoldSq(t) : 1); if (d >= 1e-3)   // (round 18 r6, peri: the choke's hold and the slam crush her too, ~40%: their own squeeze, the waves' drape x10)
     for (const ty of [-2, -1, -3]) {   // (gul18 r4: the grip, slots 0-2 (12a5 gulGripSlotW): flat along her, her own fit into its round bore; the rings soft-min with it, gsqRing)
