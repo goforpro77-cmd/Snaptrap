@@ -168,6 +168,7 @@ body.phone #card #stats { order: 1; } body.phone #card .billing { order: 2; } bo
 body.phone #card button { min-height: 40px; }
 body.phone:has(#card.show) #bar, body.phone:has(#card.show) #knobs, body.phone:has(#card.show) #b-review, body.phone:has(#card.show) #b-hideui { display: none; }   /* (the card's buttons are the controls now; the bar lay over them) */
 body.phone.reviewing.noctl #review { display: grid !important; } body.phone.reviewing.noctl #b-review { display: block !important; }   /* (review mode opened with the controls hidden: its own panel still shows) */
+body.phone #qte button { min-height: 56px; min-width: 200px; font-size: 16px; } body.phone #tq .lbl { min-height: 44px; }
 body.phband { background: #000; }
 body.phband canvas#view { inset: auto; left: 0; top: env(safe-area-inset-top, 0px); width: 100vw; height: var(--pich); }
 body.phband #letterbox { display: none; }
@@ -481,7 +482,8 @@ if (PERF_MEMO_CHK) window.__memo = MEMO_ST;
    PHONE.on is fixed at load (what is built); the measures themselves are listed in docs/r20_mob.md. */
 const PHONE = (() => { let pref = "auto"; try { pref = localStorage.getItem("snaptrap-phone") || "auto"; } catch (e) {} if (pref !== "on" && pref !== "off") pref = "auto";
   let touch = false, small = false; try { touch = navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches; small = Math.min(screen.width, screen.height) <= 600 || /Mobi|Android|iPhone|iPod/.test(navigator.userAgent); } catch (e) {}
-  return { pref, touch, small, on: pref === "on" || (pref === "auto" && touch && small) }; })();
+  let lift = true; try { lift = localStorage.getItem("snaptrap-phone-lift") !== "off"; } catch (e) {}
+  return { pref, touch, small, lift, on: pref === "on" || (pref === "auto" && touch && small) }; })();
 /* the picture's box in CSS pixels: the window, or (phone mode, portrait, the film running: body.phband) a 16:9 band across its top. 17_game's resize keeps it. */
 const VIEW = { w: innerWidth, h: innerHeight, band: false };
 const PERF_SQRT = (() => { try { return localStorage.getItem("snaptrap-perf-sqrt") !== "off"; } catch (e) { return true; } })();
@@ -21834,6 +21836,7 @@ const post = new THREE.ShaderMaterial({
       if (herG.x > 0.001 && (style < 2.5 || style > 10.5)) col = herGrade(col);
       col = col * fade + flash;
       if (invert > 0.0) { float k = invert * 0.55; col = mix(col, (col - 0.5) * 1.35 + 0.5 + vec3(0.07, 0.0, -0.03), k); }   // impact: contrast + warmth, no hue flip
+      ${PHONE.on && PHONE.lift ? "col = clamp(col, 0.0, 1.0); col = mix(col, pow(col, vec3(0.78)), 1.0 - dot(col, vec3(0.299, 0.587, 0.114)));   // (mob20, phone mode: the darkest shots sat at 6-10% of full brightness, unreadable on a phone outdoors: a lift of the shadows only (8% -> 13%, 30% -> 36%, white and black as they were); snaptrap-phone-lift = off for none)" : ""}
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
     }`,
   depthTest: false, depthWrite: false,
@@ -22971,6 +22974,10 @@ $("tqBtn").addEventListener("pointerdown", (e) => { e.preventDefault(); slashTry
    control bar over its lower half. The title keeps the full screen. In landscape the controls start hidden (SHOW CONTROLS brings them
    back); once the button has been used it is left as the user set it.) */
 let phCtlUser = false;
+if (PHONE.on) {   // (mob20, qa20 #19: on a touch screen the prompts say tap, not keys)
+  const cr = document.querySelector("#title .creds"); if (cr) cr.textContent = "Tap fast to break free. Tap the ring when the slash prompt appears. Drag to look around. Sound is procedural; use headphones.";
+  $("mash").textContent = "TAP! TAP! TAP!"; $("tqBtn").textContent = "SLASH \u00b7 TAP"; $("skip").textContent = "SKIP INTRO"; $("b-hideui").title = "Hide or show the controls";
+}
 function phLayout() {
   if (!PHONE.on) return false;
   const B = document.body, port = innerHeight > innerWidth, film = $("title").classList.contains("hide"), band = port && film;
@@ -23431,6 +23438,7 @@ setTimeout(() => { try {
 const SETUP_LIST = [
   ["snaptrap-models", "Models", [["detailed", "Detailed"], ["ps1", "PS1 (low-poly)"]], "Look"],
   ["snaptrap-phone", "Phone mode (lighter load and frames)", [["auto", "Auto (on for a phone)"], ["on", "On"], ["off", "Off"]], "Look"],
+  ["snaptrap-phone-lift", "Phone mode: lift the dark shots", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-gutlook", "Gut look", [["wet", "Wet"], ["classic", "Classic"], ["lamp", "Lamp"], ["biolum", "Bioluminescent"], ["gel", "Gel"]], "Look"],
   ["snaptrap-face", "Her face", [["new", "New"], ["classic", "Classic"]], "Her"],
   ["snaptrap-bold-her", "Her look", [["bold", "Bold"], ["classic", "Classic"]], "Her"],
