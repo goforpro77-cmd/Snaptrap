@@ -1265,7 +1265,9 @@ function gutAnim(t, real) { STO_NK.t = t;
       if (cut && gutS.lensIn) { const C = stoWall.cage, nb = stoF.nb, sc = stomach.scale, cp = cam.position; let n = 0;
         for (let i = 0; i < C.n; i++) { if (C.g1[i] <= C.k[i]) continue; const x = STO.x + nb[i * 3] * C.k[i] * sc.x - cp.x, y = STO.y + nb[i * 3 + 1] * C.k[i] * sc.y - cp.y, z = STO.z + nb[i * 3 + 2] * C.k[i] * sc.z - cp.z;
           if (x * x + y * y + z * z < 0.81) { C.k[i] = C.g1[i]; C.v[i] = 0; n++; } }
-        if (n) { sbInterp(stoWall); stoPass(t, true); } }
+        const hold = typeof STW_HD !== "undefined" && STW_HD; if (hold) { STW_HD.fill(-1); if (STW_PD) STW_PD.fill(0); }   // (r20, cam19: sto19's hold lets the wall out no faster than STO19_VO: at a cut into a lens in here the wall it had held near the old lens took 12 frames to part round the new one (a fold and the sky in "At the surface (her face)"): on a cut it starts from where it goes)
+        STO_OFT.t = null; STO_FT.t = null;   // (r20: and the wrap and sight-line offset (STO_TAU) and the flesh's own spring (stoFlesh) start where they go: the flesh carried the old wall's fold across the new lens for 12 frames)
+        sbInterp(stoWall); stoPass(t, true); }
       lp.copy(cam.position); }
     STO_WALL.t = t;
   }
