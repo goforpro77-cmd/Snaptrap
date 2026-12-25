@@ -227,3 +227,14 @@ the cut), and the extra eases out by 1.5 s after as her own sinking catches up; 
 T_SUB + 1.08 as measured on v41.02: if the edit moves that cut, move `c`.
 Gates: seek_test OK on both; still_ab toggle off 0.000% at 127.3, 127.7, 128.4; bone_turn ps1 125 .. 131: 0 frames; clip_check 125 .. 131
 her body 0 bad steps on both. Clip: `docs/img/r20/end/b11_under-cut_126.9-128.7_ps1_before-after.mp4`.
+
+## Batch 12: the deluge never lands on her upturned face (qa20 Q50, content)
+
+12dz `evsImpact` under `snaptrap-end20` (deluge = T_EVS0 + 17.4 = 115.28): one glance up at the opening bulb (114.83 .. 115.07, over 0.2 s
+before any fluid), then she ducks hard: chin to her chest, both forearms crossed over the crown of her head, spine curled; down before
+first contact (115.42) and through the whole flow (to 117.32). Measured (head's forward axis, world y; -1 = straight down): -0.35 at the
+glance, -0.83 .. -0.99 from 115.2 to 117.3; her hands 0.17 .. 0.25 m above her head's centre through the flow.
+Limit: the cornered pose hands back at 117.3 .. 117.6 (the beat's end), so through the four slugs after the flow (117.4 .. 118.8) her
+head is at -0.3 (level, looking a little down), not tucked. Never upturned.
+Gates: seek_test OK on both; still_ab toggle off 0.000% at 115.0, 115.6, 116.8; bone_turn ps1 112 .. 120: 0 frames; clip_check 108 .. 120:
+0 bad steps on both, tentacles 0 / 0. Clip: `docs/img/r20/end/b12_deluge-duck_114.6-118.6_ps1_before-after.mp4`.
