@@ -200,7 +200,7 @@ const W20_NW = 16, W20_NZW = 12, w20Steam = (() => {
   const g = new THREE.BufferGeometry(), P = new Float32Array(W20_NW * 12), C = new Float32Array(W20_NW * 8), A = new Float32Array(W20_NW * 16), I = [];
   for (let k = 0; k < W20_NW; k++) { [[-1, 0], [1, 0], [1, 1], [-1, 1]].forEach(([x, y], j) => { C[(k * 4 + j) * 2] = x; C[(k * 4 + j) * 2 + 1] = y; }); I.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3); }
   g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("aC", new THREE.BufferAttribute(C, 2)); g.setAttribute("aW", new THREE.BufferAttribute(A, 4)); g.setIndex(I);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uCol: { value: new THREE.Color(0.5, 0.46, 0.4) }, uWH: { value: LOOK.ps1 ? new THREE.Vector2(1.5, 1.5) : new THREE.Vector2(0.5, 2.2) } },   // (PS1: wide low puffs, not tall thin wisps: those read as streaks at its resolution)
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uCol: { value: new THREE.Color(0.5, 0.46, 0.4) }, uWH: { value: LOOK.ps1 ? new THREE.Vector2(1.5, 1.5) : new THREE.Vector2(1.15, 1.8) } },   // (PS1: wide low puffs, not tall thin wisps: those read as streaks at its resolution)
     vertexShader: `uniform vec2 uWH; attribute vec2 aC; attribute vec4 aW; varying vec2 vC; varying vec4 vWs;
       void main() { vC = aC; vWs = aW; vec4 mv = viewMatrix * vec4(position, 1.0); mv.xy += vec2(aC.x * aW.y * uWH.x, aC.y * aW.y * uWH.y); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform vec3 uCol; varying vec2 vC; varying vec4 vWs;
@@ -236,7 +236,7 @@ function wear20Frame(tt) {
       if (j === 0) { const [b, x, y, z, r] = W20_SRC[zi](), an = hash(k * 17 + cyc, 204) * 6.283; _w20v.set(x + Math.cos(an) * r, y, z + Math.sin(an) * r); b.localToWorld(_w20v); w20Under = _w20v.y < w20Py + 0.03; _w20v.y += 0.03 + 0.1 * ph; }
       if (w20Under) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }   // (nothing steams under the acid)
       P[o] = _w20v.x; P[o + 1] = _w20v.y; P[o + 2] = _w20v.z;
-      A[q] = hash(k, 205) + cyc * 0.37; A[q + 1] = 0.08 + 0.12 * ph + 0.04 * hash(k, 206); A[q + 2] = (LOOK.ps1 ? 0.2 : 0.38) * w20End * al * sm(0, 0.2, ph) * (1 - sm(0.55, 1, ph)); A[q + 3] = tt; } }
+      A[q] = hash(k, 205) + cyc * 0.37; A[q + 1] = 0.08 + 0.12 * ph + 0.04 * hash(k, 206); A[q + 2] = (LOOK.ps1 ? 0.2 : 0.27) * w20End * al * sm(0, 0.2, ph) * (1 - sm(0.55, 1, ph)); A[q + 3] = tt; } }
   w20Steam.geometry.attributes.position.needsUpdate = true; w20Steam.geometry.attributes.aW.needsUpdate = true;
 }
 /* (12d2 boldStoFrame, once the lens is placed and her waterline circles are known) the acid's surface for her shader, and the steam where it
