@@ -115,7 +115,7 @@ function applyPoseCore(P, t, noFace) {   // (noFace: 12b's body track poses her 
   const k = 5 / R.tail.length;
   const tp = GUL_WRACK ? (GUL_PERI ? periPinQ(t).tl : gulPinOn(t)) : 0;   // (gul18 r4: under the grip the tail lies flat along her legs: its curl, wag and sway pressed out)
   if (tp > 0) R.tail.forEach((s, i) => { s.rotation.set((i === 0 ? P.tailBase : lerp(0.15, WRP_TCURL, tp) * k) + (1 - 0.85 * tp) * (0.1 + 0.25 * P.flail) * k * osc(3, 11, -i * 0.9 * k), 0, (1 - 0.85 * tp) * 0.2 * k * Math.sin(tw * 2.3 - i * k)); });
-  else R.tail.forEach((s, i) => { s.rotation.set((i === 0 ? P.tailBase : 0.15 * k) + (0.1 + 0.25 * P.flail) * k * osc(3, 11, -i * 0.9 * k), 0, 0.2 * k * Math.sin(tw * 2.3 - i * k)); });
+  else R.tail.forEach((s, i) => { s.rotation.set((i === 0 ? P.tailBase : 0.15 * k) + (0.1 + 0.25 * P.flail) * k * osc(3, 11, -i * 0.9 * k), 0, 0.2 * k * Math.sin(tw * 2.3 - i * k) + (i === 0 ? P.tailSide || 0 : 0)); });   // (ev19: P.tailSide, optional: laid out sideways)
   // the face (ears, eyes, lids, brows, jaw, lips): 11c_face.js writes FACE for this moment and poses the head from it
   if (!noFace) faceStep(P, t);
   const fear = clamp(P.fear, 0, 1);

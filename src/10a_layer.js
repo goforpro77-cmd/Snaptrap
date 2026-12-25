@@ -118,14 +118,17 @@ function feetLayer(P, t) {
 }
 /* ---- hands: brace the fall, then claw at the dirt as she is hauled backwards (each hand digs in, is dragged, tears free and reaches again) ---- */
 const CLAW_T0 = T_TRIP + 0.62, CLAW_TC = 0.5;
+const groundHip0 = (x) => groundHip(x);
 function clawHand(i, t) {
-  const off = i * 0.5, c = (t - CLAW_T0) / CLAW_TC - off, n = Math.floor(c), f = c - n, fw = fwdOf(awayYaw), sd = rightOf(awayYaw);
+  // (open21: after the taunt the clawing's cycle is the one it had without the taunt (tc); un() takes a time on that clock back to the scene's for where her hips were)
+  const cut = PHASE21 && OPEN_X > 0 && t >= T_TAUNT1, tc = cut ? t - OPEN_X : t, un = (x) => (cut && x >= T_TAUNT ? x + OPEN_X : x), groundHip = (x) => groundHip0(un(x));
+  const off = i * 0.5, c = (tc - CLAW_T0) / CLAW_TC - off, n = Math.floor(c), f = c - n, fw = fwdOf(awayYaw), sd = rightOf(awayYaw);
   const plantAt = (k) => { const tp = CLAW_T0 + (k + off) * CLAW_TC, h = groundHip(Math.max(tp, T_TRIP + 0.45));
     const p = h.addScaledVector(fw, 0.98 + 0.08 * hash(k, 70 + i)).addScaledVector(sd, (i ? 1 : -1) * (0.24 + 0.06 * hash(k, 72 + i)));
     const r = Math.hypot(p.x - PIT.x, p.z - PIT.z); if (r < RIM + 0.12) p.sub(PIT).setY(0).multiplyScalar((RIM + 0.12) / r).add(PIT);
     return { p: p.setY(0.035), tp }; };
   const drag = (k, tt) => { const A = plantAt(k); return A.p.clone().add(groundHip(tt).sub(groundHip(A.tp)).multiplyScalar(0.82)).setY(0.03); };
-  if (f < 0.62) return drag(n, t);                                         // dug in, dragged: the furrow
+  if (f < 0.62) return drag(n, tc);                                         // dug in, dragged: the furrow
   const q = (f - 0.62) / 0.38, a = drag(n, CLAW_T0 + (n + off + 0.62) * CLAW_TC), b = plantAt(n + 1).p, e = sm(0, 1, q);
   return a.lerp(b, e).add(new V(0, 0.16 * Math.sin(Math.PI * q), 0));
 }
@@ -142,7 +145,7 @@ function handLayer(P, t) {
     if (w <= 0) continue;
     const bp = h.clone().addScaledVector(fw, 0.82).addScaledVector(sd, (i ? 1 : -1) * 0.3).setY(0.03);
     const p = claw > 0 ? clawHand(i, t).lerp(bp, brace / Math.max(brace + claw, 1e-3)) : bp;
-    if (hk > 0 && i === 1) p.lerp(groundHip(t).addScaledVector(fw, 0.8).addScaledVector(sd, 0.1).setY(0.04), hk);   // (her right forearm is the prop she lies on: planted, not clawing)
+    if (hk > 0 && i === 1) p.lerp(groundHip(t).addScaledVector(fw, 0.6).addScaledVector(sd, 0.26).setY(0.04), hk);   // (her right forearm is the prop she lies on: planted, not clawing)
     const hint = sd.clone().multiplyScalar(i ? 0.8 : -0.8).add(new V(0, 0.9, 0)).addScaledVector(fw, -0.3);
     const ex = i ? P.ikR : P.ikL, ew = ex ? ex.w : 0, ik = { p, w: w * (1 - ew), hint };
     if (ex && ew > 0) ik.p = p.clone().lerp(ex.p, ew), ik.w = Math.max(w, ew), ik.hint = ex.hint;
@@ -183,11 +186,12 @@ function lookLayer(P, t) {
 /* ---- breath and struggle: never a loop. Calm breathing at rest, panting when spent, layered noise on everything when she fights ---- */
 function lifeLayer(P, t) {
   t = CSHOT_X > 0 && (FIX18 ? t >= T_EXIT + 0.15 : t > T_EXIT + 0.15) ? t - CSHOT_X : t;   // (r18 sph18 7b: the noise on the clock it had before the cardia's added shot: see 10_pose tq)
-  const ex = clamp(Math.max(P.flail, 0.7 * P.fear), 0, 1), br = lerp(Math.sin(t * 1.9), Math.sin(t * 8.5), ex);
+  const px = openPhX(t), tq = px < 1 ? openPh(t) : t, mixq = px > 0 && px < 1 && tq !== t;   // (open21: in the opening, the clock without the opening's inserts (01_core); a 0.3 s cross-fade to the scene clock as the throat takes her)
+  const ex = clamp(Math.max(P.flail, 0.7 * P.fear), 0, 1), br0 = lerp(Math.sin(tq * 1.9), Math.sin(tq * 8.5), ex), br = mixq ? lerp(br0, lerp(Math.sin(t * 1.9), Math.sin(t * 8.5), ex), px) : br0;
   P.spine += 0.022 * br * (1 + ex); P.headX -= 0.014 * br; P.lSh[1] += 0.012 * br; P.rSh[1] -= 0.012 * br;
   if (ex > 0.5) P.mouth = Math.max(P.mouth, 0.25 * (ex - 0.5) * 2 * (0.5 + 0.5 * br));
   const a = clamp(P.flail, 0, 1.2) * clamp(P.fear, 0, 1), calm = 1 - clamp(P.fear * 2, 0, 1);
-  const N = (f, s) => afbm(t * f, s);
+  const N = mixq ? (f, s) => lerp(afbm(tq * f, s), afbm(t * f, s), px) : (f, s) => afbm(tq * f, s);
   P.lSh[0] += 0.16 * a * N(3.1, 101); P.lSh[1] += 0.08 * a * N(2.7, 102); P.rSh[0] += 0.16 * a * N(3.3, 103); P.rSh[1] += 0.08 * a * N(2.9, 104);
   P.lEl = Math.min(-0.02, P.lEl + 0.22 * a * N(3.7, 105)); P.rEl = Math.min(-0.02, P.rEl + 0.22 * a * N(3.5, 106));
   P.lHip += 0.1 * a * N(2.4, 107); P.rHip += 0.1 * a * N(2.6, 108); P.lKnee = Math.max(0, P.lKnee + 0.14 * a * N(2.8, 109)); P.rKnee = Math.max(0, P.rKnee + 0.14 * a * N(3.0, 110));

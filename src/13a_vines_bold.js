@@ -162,7 +162,7 @@ function vbDrive(v, t, T) {
   const Pc = A.clone().addScaledVector(dir, -back).addScaledVector(up, hgt); if (Pc.y < groundH(Pc.x, Pc.z) + 0.12) Pc.y = groundH(Pc.x, Pc.z) + 0.12;
   const P2 = E.clone().add(dP2);
   const lipO = h.clone().setY(0).sub(PIT.clone().setY(0)).normalize(), lat = new V(-dir.z, 0, dir.x);
-  const PsAt = (gap, sway) => { const p = A.clone().addScaledVector(dir, -gap).addScaledVector(lat, sway); p.y = groundH(p.x, p.z) + 0.1 + 0.08 * Math.abs(Math.sin(t * 3 + v.i)); return p; };
+  const PsAt = (gap, sway) => { const p = A.clone().addScaledVector(dir, -gap).addScaledVector(lat, sway); p.y = groundH(p.x, p.z) + 0.1 + 0.08 * Math.abs(Math.sin(openPh(t) * 3 + v.i)); return p; };
   const tC = tS - (long ? 0.4 : 0.28);    // the gathering beat: it draws back with its length held
   const em = long ? 0.5 : 0.32, sk0 = t0 + (long ? 0.45 : 0.24), sk1 = t0 + (long ? 0.95 : 0.52), gap0 = long ? 2.3 : 1.5;
   // the length it holds out of its hole while it gathers and strikes (so drawing its tip back bunches it)
@@ -178,8 +178,8 @@ function vbDrive(v, t, T) {
       // before the strike: it bursts up out of the pit and rears, writhing; slithers after her, low; gathers (rears back, its length held)
       const rear = PIT.clone().addScaledVector(lipO, RIM * 0.55).setY(Math.min(1.05, E.y + 0.9));
       const e = vbSt((t - t0) / em), seekW = sm(Math.max(sk0, t0 + 0.8 * em), sk1, t);   // (it has reared before it goes for her)
-      const P = h.clone().lerp(rear, e).addScaledVector(side, 0.25 * Math.sin(t * 7 + v.i) * e);
-      const gap = lerp(gap0, 0.75, sm(sk0 + 0.15, tC, t)), sway = (long ? 0.28 : 0.16) * Math.sin(t * 4.3 + v.i * 2) * (1 - sm(tC - 0.3, tC, t)), Ps = PsAt(gap, sway);
+      const P = h.clone().lerp(rear, e).addScaledVector(side, 0.25 * Math.sin(openPh(t) * 7 + v.i) * e);
+      const gap = lerp(gap0, 0.75, sm(sk0 + 0.15, tC, t)), sway = (long ? 0.28 : 0.16) * Math.sin(openPh(t) * 4.3 + v.i * 2) * (1 - sm(tC - 0.3, tC, t)), Ps = PsAt(gap, sway);
       if (seekW > 0) {   // over the lip to her, not through the funnel wall: along rear -> the lip's top toward her -> Ps
         const fl = Ps.clone().sub(PIT).setY(0), out2 = fl.length() > RIM - 0.1;
         if (out2) { const lp = PIT.clone().addScaledVector(fl.normalize(), RIM).setY(LIP_Y0 + LIP_TUBE + 0.25), a = P.distanceTo(lp), b = lp.distanceTo(Ps), d = seekW * (a + b);
