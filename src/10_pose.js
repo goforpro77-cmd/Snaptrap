@@ -596,8 +596,8 @@ function spsAdv(M, i, t, creep) { const s = t - M[i], P = M[i + 1] - M[i]; if (s
    Not stacked: with end20 on, open21's mean is not applied (nor lab18's chewPoseH, when it lands: guard it with !END20). */
 function spsHitP(r, t) {
   if (!END20) return EASE21 ? (spsHit(r, t) + spsHit(r, t - 1 / 60) + spsHit(r, t - 2 / 60) + spsHit(r, t - 3 / 60)) / 4 : spsHit(r, t);
-  const i = spsI(r, t); if (i < 0) return 0; const M = spsMk(r), s = t - M[i];
-  return s >= 0 ? Math.exp(-s / SPS.hit) : Math.max(sm(-0.1, 0, s), i > 0 ? Math.exp(-(t - M[i - 1]) / SPS.hit) : 0); }
+  const M = spsMk(r), n = spsN(r); let k = 0; while (k < n && M[k] <= t) k++;   // (M[k - 1] <= t < M[k]: from the marks themselves, not spsI, whose switch is only the ring's rise ahead: 0.03 s at the throat)
+  return Math.max(k > 0 ? Math.exp(-(t - M[k - 1]) / SPS.hit) : 0, k < n ? sm(-0.1, 0, t - M[k]) : 0); }
 const chewPose = (r, t) => SPH_SLAM ? chewEnv(r, t) * (0.3 + 0.7 * spsHitP(r, t)) : chewAt(r, t);
 /* the blow carries through her: head snapped down, back curled, breath driven out; arms and legs whip and settle (spsWhip). Pure in t */
 function spsPose(P, t, tn) {

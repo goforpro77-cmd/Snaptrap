@@ -8282,8 +8282,8 @@ function spsAdv(M, i, t, creep) { const s = t - M[i], P = M[i + 1] - M[i]; if (s
    Not stacked: with end20 on, open21's mean is not applied (nor lab18's chewPoseH, when it lands: guard it with !END20). */
 function spsHitP(r, t) {
   if (!END20) return EASE21 ? (spsHit(r, t) + spsHit(r, t - 1 / 60) + spsHit(r, t - 2 / 60) + spsHit(r, t - 3 / 60)) / 4 : spsHit(r, t);
-  const i = spsI(r, t); if (i < 0) return 0; const M = spsMk(r), s = t - M[i];
-  return s >= 0 ? Math.exp(-s / SPS.hit) : Math.max(sm(-0.1, 0, s), i > 0 ? Math.exp(-(t - M[i - 1]) / SPS.hit) : 0); }
+  const M = spsMk(r), n = spsN(r); let k = 0; while (k < n && M[k] <= t) k++;   // (M[k - 1] <= t < M[k]: from the marks themselves, not spsI, whose switch is only the ring's rise ahead: 0.03 s at the throat)
+  return Math.max(k > 0 ? Math.exp(-(t - M[k - 1]) / SPS.hit) : 0, k < n ? sm(-0.1, 0, t - M[k]) : 0); }
 const chewPose = (r, t) => SPH_SLAM ? chewEnv(r, t) * (0.3 + 0.7 * spsHitP(r, t)) : chewAt(r, t);
 /* the blow carries through her: head snapped down, back curled, breath driven out; arms and legs whip and settle (spsWhip). Pure in t */
 function spsPose(P, t, tn) {
@@ -10405,8 +10405,8 @@ function herPinned(P, t, pin) {
   /* end20: in the everter sequence she turns right round (her back to the wall: the turn is about -pi). wrapA picks the short way, which flips
      sides as the difference crosses pi: as the pin eased out her whole body jumped 30 degrees in a frame (116.09, w 0.09 x 2 pi). There the turn is
      always taken the same way round (the wrap's seam moved to +0.6) */
-  const yawD = Math.atan2(fh.x, fh.z) - P.yaw, yawW = END20 && t > T_EVS0 ? wrapA(yawD + Math.PI - 0.6) - (Math.PI - 0.6) : wrapA(yawD);
-  const wyE = LAB19 && EVS_ON && pin === _evsP ? sm(EVS.face + 0.45, EVS.face + 1.15, evsU(t)) : 1;   // (lab19, r20 face20 / parent: she turns from the wall to it from EVS.face + 0.45, over 0.7 s on one ease, so the lens can hold her face (it whipped round 2.4 rad in 0.3 s))
+  const yawD = Math.atan2(fh.x, fh.z) - P.yaw, yawW = END20 && t > T_EVS0 ? wrapA(yawD - Math.PI + 0.6) + (Math.PI - 0.6) : wrapA(yawD);   /* (end20, face20 / the parent: the seam the other side, at -0.6: the half turn is taken the way her head has already gone to look (headY +1.1 by EVS.face + 0.4). Taken the other way her head went 70 degrees one way, then 250 the long way round through her back with her body, 4.45 .. 5.15) */
+  const wyE = LAB19 && EVS_ON && pin === _evsP ? (END20 ? sm(EVS.face + 0.22, EVS.face + 0.8, evsU(t)) : sm(EVS.face + 0.45, EVS.face + 1.15, evsU(t))) : 1;   /* (end20, the parent: one turn, done by EVS.face + 0.8) */   // (lab19, r20 face20 / parent: she turns from the wall to it from EVS.face + 0.45, over 0.7 s on one ease, so the lens can hold her face (it whipped round 2.4 rad in 0.3 s))
   const wyT = LAB19 && EVS_ON && pin === _evsP && evsU(t) < EVS.face + 2 ? wyE : w * wyE;   // (lab19: through the turn her yaw follows its own ease alone: times the pin's still-rising w it ran 1.75 rad in 0.2 s; by EVS.face + 2 w is 1)
   P.yaw = P.yaw + wyT * (pin.turn === undefined ? 1 : pin.turn) * yawW;   // (pin.turn: how far round she comes, 12dx; default all the way)
   const lean = 0.2 * stepE * (1 - sl);                                                               // (backing off it: her shoulders lead away from it, leaning back)

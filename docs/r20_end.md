@@ -367,3 +367,28 @@ at 118.3 (the braid follower).
 Clips: `b19_head-tick_60.9-63.0_ps1`, `b19_it-burns_118.6-120.3_ps1`, `b19_it-burns_118.6-120.3_detailed`, `b19_later-cut_137.55-138.2_ps1`
 (all `_before-after.mp4` in docs/img/r20/end/).
 Hooks outside end20's files: 10_pose (spsHitP, pgH), 01_core (afterOut), 12d1, 12d2, 16, 16b, 16d (one call each).
+
+## Batch 20 (dev 357be89 merged): one turn at the unroll; ONE smoothing stage for the head's read of ring hits
+
+1. **The turn at the everter's unroll** (face20 / the parent): her head went 70 degrees to look over her shoulder (headY +1.1 by
+   EVS.face + 0.4), then her body made its half turn the OTHER way round and took her head 250 degrees through her back (4.45 .. 5.15).
+   The body's turn is exactly pi, so neither way is shorter: it is now taken the way her head has already gone (10b: the wrap's seam
+   moved from +0.6 to -0.6), over EVS.face + 0.22 .. + 0.8. Head heading: -146 -> -120 -> -89 -> -68 -> -36 -> -4 -> +23 -> +30, no
+   reversal, done by EVS.face + 0.78, 8 degrees a frame at most. bone_turn ps1 100 .. 108: 0.
+2. **One smoothing stage** (the parent): open21's four-frame mean and end20's eased attack both carried the name spsHitP (merge
+   conflict). Now one function (10_pose): end20 on -> end20's stage alone (the read comes on over 0.1 s before the ring's mark, taken from
+   the marks themselves so the throat gets it too); end20 off -> open21's mean (dev's path, pixel-identical). lab18's chewPoseH is not in
+   dev yet: when it lands it must be guarded with !END20.
+   Head, per hit, ps1 at 60 fps (peak degrees in one frame / degrees moved within 0.1 s):
+   throat bites 26.4 .. 30.0: dev (open21's mean) 11 / 41 .. 47; this build 13 .. 14 / 53 .. 58.
+   cardia slams 60.0 .. 64.0: dev 9 .. 11 / 37 .. 43; this build 9 .. 10 / 44 .. 51. Arms: spsWhip untouched.
+   bone_turn ps1 22 .. 70: 5 mid-shot frames (elbow 25.1 at 33.75; head 25.4 at 57.86; knee 26 .. 31 at 59.12 .. 59.17: lab18's);
+   detailed 46 .. 70: 2 (the same head and knee). Detailed 22 .. 46 was still running at the commit.
+3. **Her tail "through the stomach wall" at the drop** (clip_check, -306 .. -344 mm at 62.1 / 63.3): not a real fault and not the rate
+   limit: on those steps the tail is 20 .. 34 mm CLEAR inside the gullet (the same line's `gullet:` figure) and she has not reached the
+   stomach; the tool scores a point in the cardia's neck against the stomach's wall as well (the foot's known false alarm, same size).
+   Detailed 56 .. 70: tail never under +0.1 mm.
+4. **qa19 60, her tail in front of her in the cower: NOT done.** P.tailSide / P.tailBase from the pose do not move it: in the stomach her
+   tail is the simulated chain (it hangs, and the wall at her back brings it forward). It needs a side bias inside that simulation (lab18's).
+Gates: seek_test OK on both; still_ab toggle off vs dev 357be89 0.000% at 26.6, 27.2, 61.1, 103.3, 103.8, 104.5 (30 first).
+Clip: `docs/img/r20/end/b20_unroll-turn_102.6-104.4_ps1_before-after.mp4`.
