@@ -409,7 +409,10 @@ function frameBody(now, force) {
     fade = 1 - 0.5 * sm(cardT(), cardT() + 1.2, t);
   } else if (t >= T_SNAP) {
     flash = reduceMotion || BOLD_GULP ? 0 : Math.max(0, 1 - (t - T_SNAP) / 0.12) * 0.5;
-    fade = BOLD_GULP ? lerp(0.58, 0.9, sm(T_SNAP + 0.05, T_IN + 0.6, t)) : 1 - sm(T_SNAP + 0.1, T_BLACK0, t);   // (round 16 bold gulp: no white-out and no black: the light that was left as the crown closed stays, and the throat's glow takes over)
+    /* end20: the bold gulp's floor of light is for the snap only (to T_IN + 0.6, where the gut's own fade below has come up to the same 0.9).
+       It held 0.9 for the rest of the film: the dark at T_BLACK never came ("Under (section)" stayed lit over her held pose until the
+       cut), "Later" came in on a hard cut at 0.9 instead of fading up to 0.75 and out again, and the aftermath did not fade up */
+    fade = BOLD_GULP ? (END20 && t > T_IN + 0.6 ? 0 : lerp(0.58, 0.9, sm(T_SNAP + 0.05, T_IN + 0.6, t))) : 1 - sm(T_SNAP + 0.1, T_BLACK0, t);   // (round 16 bold gulp: no white-out and no black: the light that was left as the crown closed stays, and the throat's glow takes over)
     fade = Math.max(fade, 0.9 * sm(T_IN - 0.25, T_IN + 0.6, t) * (1 - sm(tsto(T_BLACK, -1.1), T_BLACK, t)));
     fade = Math.max(fade, 0.75 * sm(T_BONES, T_BONES + 1.0, t) * (1 - sm(T_BONES_END - 0.7, T_BONES_END, t)));
     fade = Math.max(fade, 0.92 * sm(T_AFTER, T_AFTER + 0.5, t));
