@@ -391,9 +391,16 @@ function macheteAt(t) {
   const popped = t >= T_POP && (escapeAt === null || escapeAt >= T_POP);
   if (!popped) { machete.visible = true; machete.matrix.copy(anchorMat); return; }
   const p0 = new V(), q0 = new THREE.Quaternion(); anchorMat.decompose(p0, q0, _ms); _ms.set(1, 1, 1);
-  const tr = track("machete", p0, away.clone().multiplyScalar(-1.1).addScaledVector(side, 0.4).add(new V(0, 1.4, 0)), new V(11, 2, 5).applyQuaternion(q0), { k: 0.15, r: 0.025, e: 0.25, mu: 0.7, q0, lie: new V(0, 1, 0), floorOut: -3.45, dur: 3 });
+  if (OPEN20 && escapeAt === null) {   // (open20, qa20 #14: its track came to rest on the lip and it was simply in the stomach later. Knocked loose, it hops, tips in over the lip and drops past her down the funnel, turning; below -3.4 the stomach's code has it)
+    const u = t - T_POP, ax = Math.hypot(p0.x - PIT.x, p0.z - PIT.z), k = sm(0, 0.55, u), r = lerp(ax, Math.min(ax, 0.32), k), a0 = Math.atan2(p0.z - PIT.z, p0.x - PIT.x) + 0.5 * k;
+    _mp.set(PIT.x + r * Math.cos(a0), p0.y + 1.5 * u - 4.9 * u * u, PIT.z + r * Math.sin(a0));
+    _mq.setFromAxisAngle(_mv.copy(side).addScaledVector(away, 0.35).normalize(), -7.5 * u * (0.4 + 0.6 * sm(0, 0.3, u))).multiply(q0);
+    if (_mp.y > -3.4 && t <= T_SPLASH) { machete.visible = true; machete.matrix.compose(_mp, _mq, _ms); return; }
+    _mp.y = -9; machete.visible = true;   // gone down: the stomach's lines below take it
+  } else {
+    const tr = track("machete", p0, away.clone().multiplyScalar(-1.1).addScaledVector(side, 0.4).add(new V(0, 1.4, 0)), new V(11, 2, 5).applyQuaternion(q0), { k: 0.15, r: 0.025, e: 0.25, mu: 0.7, q0, lie: new V(0, 1, 0), floorOut: -3.45, dur: 3 });
   trackAt(tr, t - T_POP, _mp, _mq);
-  if (char.visible) { updateBodyProxy(); for (const f of [0, 0.5, 1]) { const q = _mv.set(0, -0.5 * f, 0).applyQuaternion(_mq).add(_mp), o = q.clone(); bodyPushOut(q, 0.03); _mp.add(q.sub(o)); } }   // knocked loose, it tumbles past her, not through her
+  if (char.visible) { updateBodyProxy(); for (const f of [0, 0.5, 1]) { const q = _mv.set(0, -0.5 * f, 0).applyQuaternion(_mq).add(_mp), o = q.clone(); bodyPushOut(q, 0.03); _mp.add(q.sub(o)); } } }   // knocked loose, it tumbles past her, not through her
   machete.visible = true;
   if (_mp.y > -3.4 && !((EVB_ON || FIX18) && t > T_SPLASH)) {   // (fix18: the default film too: it is in the stomach for her stab beats, as this code meant)
     machete.matrix.compose(_mp, _mq, _ms); return; }

@@ -144,6 +144,55 @@ body.clean #b-hideui { display: none !important; }
 #impact-fx { transition: opacity .05s linear; }   /* (opacity set per frame from the impact, 17_game) */
 #toast { position: fixed; z-index: 9; left: 50%; top: 14px; transform: translateX(-50%); background: var(--paper); color: var(--ink); font: 400 11px var(--font-display); letter-spacing: .12em; padding: 6px 12px; opacity: 0; transition: opacity .3s; pointer-events: none; }
 #toast.show { opacity: 1; }
+/* (round 20, mob20: the phone mode's layout, body.phone (01_core PHONE.on); body.phband: portrait while the film runs, the picture is a
+   16:9 band across the top of the screen (--pich high) with the controls under it, not a full-height crop behind them) */
+body.phone button, body.phone select, body.phone summary, body.phone input, body.phone label { touch-action: manipulation; }
+body.phone button, body.phone select { min-height: 36px; }
+body.phone select, body.phone textarea { font-size: 16px; }
+body.phone .seg button, body.phone #chapters button { min-height: 36px; min-width: 36px; }
+body.phone input[type=range] { height: 32px; }
+body.phone input[type=range]::-webkit-slider-thumb { width: 18px; height: 22px; margin-top: -11px; }
+body.phone input[type=checkbox] { width: 22px; height: 22px; }
+body.phone #bar { max-height: 46vh; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+body.phone #knobs, body.phone #director, body.phone #setup, body.phone #rv-list { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+body.phone #b-hideui, body.phone #b-review { font-size: 11px; padding: 8px 12px; opacity: .8; }
+body.phone #b-review { top: calc(var(--lb) + 98px + env(safe-area-inset-top, 0px)); }
+body.phone.noctl #b-hideui { opacity: .45; }
+body.phone #title h1, body.phone.tcold #title h1 { font-size: clamp(36px, 12.5vw, 150px); max-width: 100%; overflow-wrap: anywhere; }
+body.phone #title .row button { min-height: 40px; padding-top: 8px; padding-bottom: 8px; }
+body.phone #title .inner { max-width: calc(100% - 24px); box-sizing: border-box; }
+body.phone #review .row button { padding: 6px 10px; font-size: 12px; }
+body.phone #rv-list .it button { padding: 6px 10px; font-size: 12px; }
+body.phone #card.show .inner { pointer-events: auto; overflow: auto; max-height: calc(100% - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); box-sizing: border-box; overscroll-behavior: contain; }
+body.phone #card #stats { order: 1; } body.phone #card .billing { order: 2; } body.phone #card .rating { order: 3; }   /* (CONTINUE / TITLE above the report: on a short screen they were below the fold of a card that could not scroll) */
+body.phone #card button { min-height: 40px; }
+body.phone:has(#card.show) #bar, body.phone:has(#card.show) #knobs, body.phone:has(#card.show) #b-review, body.phone:has(#card.show) #b-hideui { display: none; }   /* (the card's buttons are the controls now; the bar lay over them) */
+body.phone.reviewing.noctl #review { display: grid !important; } body.phone.reviewing.noctl #b-review { display: block !important; }   /* (review mode opened with the controls hidden: its own panel still shows) */
+body.phone #qte button { min-height: 56px; min-width: 200px; font-size: 16px; } body.phone #tq .lbl { min-height: 44px; }
+body.phband { background: #000; }
+body.phband canvas#view { inset: auto; left: 0; top: env(safe-area-inset-top, 0px); width: 100vw; height: var(--pich); }
+body.phband #letterbox { display: none; }
+body.phband #impact-fx { inset: auto; left: 0; top: env(safe-area-inset-top, 0px); width: 100vw; height: var(--pich); }
+body.phband #chapter { top: calc(6px + env(safe-area-inset-top, 0px)); }
+body.phband #osd { left: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); font-size: 20px; }
+body.phband #rec { top: calc(10px + env(safe-area-inset-top, 0px)); right: 12px; font-size: 14px; }
+body.phband #skip { top: calc(8px + env(safe-area-inset-top, 0px)); }
+body.phband #bark, body.phband.clear #bark, body.phband.clean #bark { bottom: auto; top: calc(var(--pich) - 2.4em + env(safe-area-inset-top, 0px)); }
+body.phband #grip { bottom: auto; top: calc(var(--pich) - 58px + env(safe-area-inset-top, 0px)); }
+body.phband #slate { bottom: auto; top: calc(var(--pich) + 8px + env(safe-area-inset-top, 0px)); }
+body.phband #coin { bottom: auto; top: calc(var(--pich) * 0.6 + env(safe-area-inset-top, 0px)); }
+body.phband #knobs { top: calc(var(--pich) + 8px + env(safe-area-inset-top, 0px)); max-height: calc(100% - var(--pich) - 80px); }
+body.phband #b-hideui { top: calc(var(--pich) + 8px + env(safe-area-inset-top, 0px)); }
+body.phband #b-review { top: calc(var(--pich) + 52px + env(safe-area-inset-top, 0px)); }
+body.phband #bar { max-height: calc(100% - var(--pich) - 112px - env(safe-area-inset-top, 0px)); }
+body.phband #director { top: calc(var(--pich) + 96px + env(safe-area-inset-top, 0px)); bottom: auto; max-height: calc(100% - var(--pich) - 110px); }
+body.phband #rv-note, body.phband #rv-list { top: calc(var(--pich) + 8px + env(safe-area-inset-top, 0px)); max-height: calc(100% - var(--pich) - 150px); overflow: auto; }
+/* (round 20, mob20: what the page shows while its script builds the scene (seconds on a phone). It was the title in its plain style with
+   dead buttons, or nothing. 17_game takes it away after the first frame is drawn.) */
+#boot { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; gap: 14px; background: #0b0716; color: #f6e6c4; font: 400 13px ui-monospace, Menlo, Consolas, monospace; letter-spacing: .3em; text-align: center; }
+#boot b { font: 400 clamp(34px, 11vw, 84px)/1 Impact, "Arial Narrow", sans-serif; letter-spacing: .08em; }
+#boot span { animation: bootPulse 1.2s ease-in-out infinite alternate; }
+@keyframes bootPulse { from { opacity: .35; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #card h1, #qte button, #qte.danger .qlabel, #title .press, #coin, #bark.loud, #grip.low .lbl { animation: none; } #card, #title { transition: none; } }
 @media (max-width: 760px) { #knobs { width: auto; max-width: calc(100% - 24px); } #director { width: min(250px, calc(100% - 24px)); top: auto; bottom: 110px; max-height: 40vh; } #grip { width: 110px; } }
 /* ---------- VHS '80s (body[data-style="vhs80"]): the title and end cards as a painted pulp poster / VHS box, the deck's OSD ----------
@@ -214,6 +263,7 @@ body.tcold [data-mode="photo"], body.tcold [data-mode="attract"] { display: none
 @media (prefers-reduced-motion: reduce) { body.tcold #title h1, body.tcold #title .tagline { animation: none; } }
 </style>
 
+<div id="boot" aria-live="polite"><b>SNAPTRAP</b><span>LOADING THE PIT</span></div>
 <canvas id="view" aria-label="Animated scene: a serval explorer is caught by a carnivorous pit in a jungle clearing. Drag to look around."></canvas>
 
 <div id="title">
@@ -416,11 +466,26 @@ const sm = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u
 const lerp = (a, b, u) => a + (b - a) * u;
 /* (r19 perf) localStorage snaptrap-perf-sqrt (on unless "off"): the film's busiest Math.hypot call sites use sqrt(a^2 + b^2) instead (V8's hypot is a
    variadic builtin: not inlined, and it allocates its result). Within an ulp of hypot; "off" is the old arithmetic bit for bit */
+/* (round 20, mob20: memos of pure functions of scene time. The gullet's clock functions (her travel down the tube herMBase, the squeeze
+   gulSq, the wave's rings gulWave, the pin weights periPinQ) are asked 3,000-7,000 times a frame for 100-400 distinct times (every wall
+   row, every pose sample and each other). Each keeps a direct-mapped table keyed on the exact time asked: a hit returns the number the
+   function gave for that same time before, so nothing changes, to the last bit. The tables empty when the escape branch changes.
+   snaptrap-perf-memo = "off": as before. PERF_MEMO_CHK (tools/memo_check.js sets it in a copy of the build): on every hit the function
+   is also run afresh and compared with Object.is; window.__memo counts hits and differences.) */
+const PERF_MEMO = (() => { try { return localStorage.getItem("snaptrap-perf-memo") !== "off"; } catch (e) { return true; } })(), PERF_MEMO_CHK = false, MEMO_ST = { hit: 0, bad: 0, log: [] };
+function tmNew(bits, w) { const n = 1 << bits; return { m: n - 1, k: new Float64Array(n).fill(NaN), v: new Float64Array(n * (w || 1)), e: null }; }
+const _tmF = new Float64Array(1), _tmU = new Uint32Array(_tmF.buffer);   // (the slot from the double's own bits: times an ulp apart, t + 0.06 + 0.12 k summed two ways, take different slots)
+function tmI(t, C) { if (C.e !== escapeAt) { C.k.fill(NaN); C.e = escapeAt; } _tmF[0] = t; return (Math.imul(_tmU[0] ^ Math.imul(_tmU[1], 0x85EBCA6B), 0x9E3779B1) >>> 14) & C.m; }
+function memoChk(name, t, a, b) { MEMO_ST.hit++; if (!Object.is(a, b)) { MEMO_ST.bad++; if (MEMO_ST.log.length < 30) MEMO_ST.log.push([name, t, a, b]); } }
+if (PERF_MEMO_CHK) window.__memo = MEMO_ST;
 /* (round 20, mob20: the phone mode. snaptrap-phone: "auto" (default: on for a touch device with a small screen) | "on" | "off" (the film as it was, pixel for pixel).
    PHONE.on is fixed at load (what is built); the measures themselves are listed in docs/r20_mob.md. */
 const PHONE = (() => { let pref = "auto"; try { pref = localStorage.getItem("snaptrap-phone") || "auto"; } catch (e) {} if (pref !== "on" && pref !== "off") pref = "auto";
   let touch = false, small = false; try { touch = navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches; small = Math.min(screen.width, screen.height) <= 600 || /Mobi|Android|iPhone|iPod/.test(navigator.userAgent); } catch (e) {}
-  return { pref, touch, small, on: pref === "on" || (pref === "auto" && touch && small) }; })();
+  let lift = true; try { lift = localStorage.getItem("snaptrap-phone-lift") !== "off"; } catch (e) {}
+  return { pref, touch, small, lift, on: pref === "on" || (pref === "auto" && touch && small) }; })();
+/* the picture's box in CSS pixels: the window, or (phone mode, portrait, the film running: body.phband) a 16:9 band across its top. 17_game's resize keeps it. */
+const VIEW = { w: innerWidth, h: innerHeight, band: false };
 const PERF_SQRT = (() => { try { return localStorage.getItem("snaptrap-perf-sqrt") !== "off"; } catch (e) { return true; } })();
 const qh2 = PERF_SQRT ? (a, b) => Math.sqrt(a * a + b * b) : (a, b) => Math.hypot(a, b), qh3 = PERF_SQRT ? (a, b, c) => Math.sqrt(a * a + b * b + c * c) : (a, b, c) => Math.hypot(a, b, c);
 const easeOut = (u) => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
@@ -461,20 +526,28 @@ const EVB_X = EVB_ON ? 16.5 : 0, EVB_LEAD = 1.77;   // (EVB_LEAD: from the beat'
    seconds inserted right after ev19's beat (or where it would be), before "The everter (close)": 12e_evseq. Needs the everters (snaptrap-evx) */
 const EVS_ON = SPW_EVC && STO_BIG && STO_PACE && (() => { try { return localStorage.getItem("snaptrap-evseq") !== "off" && localStorage.getItem("snaptrap-evx") !== "off"; } catch (e) { return true; } })();
 const EVS_X = EVS_ON ? 20 : 0;   // (EVB_LEAD: from the beat's end to T_CLENCH: "The everter (close)" and what follows it are untouched)
+/* round 20 ("open20"): the first act's polish, 0-28 s. localStorage `snaptrap-open20` = "on" (default) | "off" (v40.90 exactly); Run setup row "Opening polish".
+   docs/r20_open.md lists what it gates */
+const OPEN20 = (() => { try { return localStorage.getItem("snaptrap-open20") !== "off"; } catch (e) { return true; } })();
+/* open20 batch 3: THE FEELERS TAUNT HER. localStorage `snaptrap-open-taunt` = "on" (default) | "off"; needs the bold feelers. OPEN_X scene seconds are inserted
+   at T_TAUNT (where "Wrist vine" cut in, 12.75 s): she has cut one feeler and twists round to look, two more rise out of the pit and stand over her, one
+   creeps in to her face, feints, she hacks at it and it sways back; then the wrist grab plays as before. Every anchor from T_WRIST on is OPEN_X later */
+const OPEN_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-vines") !== "classic" && localStorage.getItem("snaptrap-open-taunt") !== "off"; } catch (e) { return true; } })() ? 3.4 : 0;
+const T_TAUNT = 12.75, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
 /* round 20 (face20, 11c_face.js): her face is played by what is happening to her: eyes to the nearest threat, flinch-blinks, ears that lead,
    a mouth that makes every sound she makes, disgust, exhaustion. localStorage `snaptrap-face20` = "on" | "off" (off: the face as it was) */
 const FACE20 = (() => { try { return localStorage.getItem("snaptrap-face20") !== "off"; } catch (e) { return true; } })();
 const HZ_ON = false;   // the earlier victims in the walls (round 11, 07e) are PARKED (v40.2, the user: "the victims in the walls, entirely"). The code stays as an allotment for a better future proposal; see docs/proposals/wall_victims.md
 const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T_KNEEL = 7.2, T_POKE = 8.0, T_TWITCH = 8.15,
       T_BURST = 9.0, T_SCRAMBLE = 9.4, T_FLEE = 9.8, T_WHIP = 10.2, T_LOG = 10.5, T_TRIP = 10.9, T_PRONE = 11.5,
-      T_SLASH = 12.3, T_WRIST = 12.8, T_WAIST = 13.1, T_EDGE = 13.6, T_HANG = 14.5, T_ANCHOR = 14.8, T_POP = 15.6, T_DEEP = 15.8,
-      T_HAUL = 16.25, T_YANK = 16.5, T_TOOTH = 16.9, T_BITE = 17.3, T_BITEHIT = 17.5, T_LUNGE = 17.8, T_POV = 18.2, T_SNAP = 18.75,
-      T_BLACK0 = 18.95,
+      T_SLASH = 12.3, T_WRIST = 12.8 + OPEN_X, T_WAIST = 13.1 + OPEN_X, T_EDGE = 13.6 + OPEN_X, T_HANG = 14.5 + OPEN_X, T_ANCHOR = 14.8 + OPEN_X, T_POP = 15.6 + OPEN_X, T_DEEP = 15.8 + OPEN_X,
+      T_HAUL = 16.25 + OPEN_X, T_YANK = 16.5 + OPEN_X, T_TOOTH = 16.9 + OPEN_X, T_BITE = 17.3 + OPEN_X, T_BITEHIT = 17.5 + OPEN_X, T_LUNGE = 17.8 + OPEN_X, T_POV = 18.2 + OPEN_X, T_SNAP = 18.75 + OPEN_X,
+      T_BLACK0 = 18.95 + OPEN_X,
       // Act IV THE SWALLOW: inside the shut maw, the throat opens under her and clamps on her before she is through, the gullet works her down in
       // stages (the ring clamps and holds her, she is shoved on, she braces and claws back up and loses it), the valve (a collar of muscle that clamps
       // on her shoulders, then her hips, and forces her through), the labyrinth (a ridged duct that contracts round her and opens, a side chamber,
       // the folds, the choke), the last squeeze into the cardia, the second mouth, the stomach, the pool, the pounding, the machete, the clench, the dark
-      T_IN = 19.35, T_GULP = 20.15,
+      T_IN = 19.35 + OPEN_X, T_GULP = 20.15 + OPEN_X,
       // the swallow's pacing (each _X is seconds added at one beat; every later constant moves with it; 0 restores the old timing):
       //   THROAT_X  stuck in the throat: its ring chews at her for six more pumps (THR_P; nine in all, 10_pose THR_D): it first bites under her ribs
       //             with her arms free above it, she nearly hauls herself out twice and is regripped, then it works her down past her shoulders
@@ -498,12 +571,12 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       PERI_FX = PERI_ON && (() => { try { return localStorage.getItem("snaptrap-peri-folds") !== "classic"; } catch (e) { return true; } })() ? 1.5 : 0,
       PERI_BX = PERI_ON ? 3.0 : 0, PERI_AX = PERI_ON ? 1.5 : 0, PERI_X = PERI_BX + PERI_AX + PERI_FX,
       THROAT_X = 3.8, RELIEF_X = 1.8, CHOKE_X = 1.0, CARDIA_X = 1.4, CHEW_X = 3.85, STO_X = 1.5,
-      T_SQUEEZE = 21.55 + THROAT_X, T_SHOVE = 23.1 + THROAT_X, T_BRACE = 24.3 + THROAT_X, T_SLIP = 25.4 + THROAT_X,
-      T_VALVE = 26.6 + THROAT_X, T_DUCT = 29.0 + THROAT_X + PERI_BX, T_POCKET = 30.6 + THROAT_X + PERI_BX, T_FOLDS = 32.4 + THROAT_X + PERI_X, T_RELIEF = 33.8 + THROAT_X + PERI_X,
-      T_CHOKE = 34.2 + THROAT_X + RELIEF_X + PERI_X, T_CARDIA = 36.3 + THROAT_X + RELIEF_X + CHOKE_X + PERI_X,
+      T_SQUEEZE = 21.55 + OPEN_X + THROAT_X, T_SHOVE = 23.1 + OPEN_X + THROAT_X, T_BRACE = 24.3 + OPEN_X + THROAT_X, T_SLIP = 25.4 + OPEN_X + THROAT_X,
+      T_VALVE = 26.6 + OPEN_X + THROAT_X, T_DUCT = 29.0 + OPEN_X + THROAT_X + PERI_BX, T_POCKET = 30.6 + OPEN_X + THROAT_X + PERI_BX, T_FOLDS = 32.4 + OPEN_X + THROAT_X + PERI_X, T_RELIEF = 33.8 + OPEN_X + THROAT_X + PERI_X,
+      T_CHOKE = 34.2 + OPEN_X + THROAT_X + RELIEF_X + PERI_X, T_CARDIA = 36.3 + OPEN_X + THROAT_X + RELIEF_X + CHOKE_X + PERI_X,
       T_SLAM = T_RELIEF + RELIEF_X - 0.1, T_UNCHOKE = T_CHOKE + 1.3 + CHOKE_X,   // the ring that ends the relief slams down behind her; the choke lets go
       // from the second mouth on, everything is 9.0 s later than before the labyrinth (it was 30.1 .. 53.4), plus the pacing above
-      LAB_X = THROAT_X + RELIEF_X + CHOKE_X + CARDIA_X + PERI_X,
+      LAB_X = THROAT_X + RELIEF_X + CHOKE_X + CARDIA_X + PERI_X + OPEN_X,   // (open20: + OPEN_X, so the second mouth and everything after it carry the opening's insert; LAB_X is only ever a shift)
       //   EXIT_X    (round 18, sph18, "Grip: slam" only) the cardia's exit, inserted at the old drop (T_EXIT): she is wedged at the waist in
       //             it, hauls herself back up once, is slammed down again, then slides slowly out of it (10_pose spsExit); 0 under new / classic
       //             (sph18d: 4.0, was 3.0: the extra second is EXIT_PAD, the section on her waist after the QA-locked bulbs shot, before the haul)
@@ -568,6 +641,7 @@ const T_EVS1 = EVS_ON ? T_CLENCH - EVB_LEAD : 1e9, T_EVS0 = EVS_ON ? T_EVS1 - EV
 /* (the beat's last third) the chamber turns on her: 0..1, for the walls' squeeze (07b) and the acid's swell (07a) */
 const evbTurn = (t) => { if (!EVB_ON || t <= T_EVB0 || t >= T_EVB1) return 0; const s = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, u = t - T_EVB0 - 2.5; return s((u - 9.9) / 1.3) * (1 - s((u - 12.1) / 1.7)); };
 const FILM_INSERTS = [
+  { name: "open-taunt", at: T_TAUNT, len: OPEN_X, on: OPEN_X > 0, clock: false },                  // (open20: the feelers taunt her, before the wrist grab; the T_ anchors carry it)
   { name: "peri-folds", at: T_FOLDS - PERI_FX, len: PERI_FX, on: PERI_FX > 0, clock: false },   // (clamp18: before "The folds (section)")
   { name: "evbeat", at: T_EVB0, len: EVB_X, on: EVB_ON, clock: true },                            // (ev19: the added stomach beat)
   { name: "evseq", at: T_EVS0, len: EVS_X, on: EVS_ON, clock: true },                             // (acid18: the everter sequence)
@@ -702,8 +776,11 @@ const lerp3 = (a, b, u) => a.clone().lerp(b, u);
    rate, tabulated once). Rate: ~46 bpm while it hunts, quickening down the gullet (58 by the slam), 66 in the stomach fight, 74 as it
    clenches, then slowing to 40 once she is still. beastBeat(t) -> { ph (beats since 0), q (0..1 in this beat), pulse (0..1 swell on the
    lub, a smaller one on the dub) }: 17_game drives the beds, the veins' glow and the lamp's dip with it. */
+const SND20 = (() => { try { return localStorage.getItem("snaptrap-snd20") !== "off"; } catch (e) { return true; } })();
+/* (snd20) tsto(T, d) with d < 0 can land before an inserted beat (the stomach clock barely moves in one): then T + d, scene seconds */
+const tstoA = (T, d) => { const x = tsto(T, d); return SND20 && d < 0 && (T - x) - (evK(T) - evK(x)) > 1 ? T + d : x; };
 const BEAST_DT = 0.01, BEAST_PH = (() => { const n = Math.ceil((T_END + 20) / BEAST_DT), a = new Float32Array(n + 1); let ph = 0;
-  for (let i = 0; i <= n; i++) { a[i] = ph; const t = i * BEAST_DT, bpm = 46 + 12 * sm(T_GULP, T_SLAM, t) + 8 * sm(T_FALL, T_POUND, t) + 8 * sm(tsto(T_CLENCH, -0.5), tsto(T_CLENCH, 1), t) - 34 * sm(T_STILL, T_BLACK + 1, t); ph += bpm / 60 * BEAST_DT; }
+  for (let i = 0; i <= n; i++) { a[i] = ph; const t = i * BEAST_DT, bpm = 46 + 12 * sm(T_GULP, T_SLAM, t) + 8 * sm(T_FALL, T_POUND, t) + 8 * sm(tstoA(T_CLENCH, -0.5), tsto(T_CLENCH, 1), t) - 34 * sm(T_STILL, T_BLACK + 1, t); ph += bpm / 60 * BEAST_DT; }
   return a; })();
 function beastBeat(t) { const x = clamp(t, 0, T_END + 19.9) / BEAST_DT, i = Math.floor(x), ph = BEAST_PH[i] + (BEAST_PH[i + 1] - BEAST_PH[i]) * (x - i), q = ph - Math.floor(ph);
   const lub = Math.exp(-q * 9) * sm(0, 0.03, q), dub = 0.6 * Math.exp(-Math.max(0, q - 0.3) * 10) * sm(0.28, 0.32, q);
@@ -732,7 +809,12 @@ function beastBeat(t) { const x = clamp(t, 0, T_END + 19.9) / BEAST_DT, i = Math
    bus that is cut on a seek and on pause (AU.cut: tails up to 3 s rang on over the new scene); (3) paused, and with the film over, the mix
    drops to a quiet bed (the pit drone jumped x3 on pause); (4) the phone: the context is suspended while the tab is hidden and resumed on
    return and on any touch (iOS leaves it "interrupted"), the audio session is "playback" so the ringer switch does not mute it. */
-const SND20 = (() => { try { return localStorage.getItem("snaptrap-snd20") !== "off"; } catch (e) { return true; } })();
+/* (snd20, the phone's CPU) localStorage `snaptrap-snd-lite` = "auto" (default: light on a touch device) | "on" | "off". Light: the body's tail is
+   0.7 s mono (1.6 s stereo: the convolver is the graph's dearest node), the scheduled textures are thinner and a little louder (crackle x0.5,
+   pops capped at 14 a second, bloops x0.6), centred one-shots skip their panner, and past 36 voices alive the quiet ones are not started.
+   Full (and snd20 at all): pops capped at 32 a second (55), the quiet ones dropped past 80 voices */
+const SND_LITE = SND20 && (() => { let v = "auto"; try { v = localStorage.getItem("snaptrap-snd-lite") || "auto"; } catch (e) {} if (v === "on") return true; if (v === "off") return false; if (typeof PHONE !== "undefined" && PHONE.on) return true;   /* (the phone mode of 01_core carries it too) */
+  try { return matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints || 0) > 1; } catch (e) { return false; } })();
 const GS_MODES = ["full", "dread", "heavy", "synth", "classic"];
 let GUTSND = (() => { try { const v = localStorage.getItem("snaptrap-gutsound"); return GS_MODES.includes(v) ? v : "full"; } catch (e) { return "full"; } })();
 /* the mix of each option: buses and layers (1 = full) */
@@ -854,10 +936,10 @@ function makeAU(opt = {}) {
     bus.ear = ctx.createGain(); bus.ear.connect(master);   // the ringing in her ears: past the muffle and the stun, it is inside her head
     if (SND20) newVoices();
     // inside the creature: a short, boomy body (a dark generated tail) on the effects and the beds, sent by update()'s `inside`
-    { const n = Math.floor(ctx.sampleRate * 1.6), ir = ctx.createBuffer(2, n, ctx.sampleRate);
-      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const u = i / n; lp += 0.06 * ((rnd() * 2 - 1) - lp); d[i] = lp * 3.2 * Math.pow(1 - u, 2.6) * (i < 90 ? i / 90 : 1); } }
+    { const n = Math.floor(ctx.sampleRate * (SND_LITE ? 0.7 : 1.6)), ir = ctx.createBuffer(SND_LITE ? 1 : 2, n, ctx.sampleRate);
+      for (let c = 0; c < ir.numberOfChannels; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const u = i / n; lp += 0.06 * ((rnd() * 2 - 1) - lp); d[i] = lp * 3.2 * Math.pow(1 - u, 2.6) * (i < 90 ? i / 90 : 1); } }
       const cv = ctx.createConvolver(); cv.buffer = ir; const send = ctx.createGain(); send.gain.value = 0; const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 700; lp.Q.value = 0.9;
-      const ret = ctx.createGain(); ret.gain.value = 1.4; if (SND20) { const rh = ctx.createBiquadFilter(); rh.type = "highpass"; rh.frequency.value = 95; rh.Q.value = 0.6; send.connect(rh); rh.connect(cv); } else send.connect(cv);   /* (snd20 mix: the body's tail no longer takes the sub: every heart and groan piled up in it) */
+      const ret = ctx.createGain(); ret.gain.value = SND_LITE ? 2.1 : 1.4; if (SND20) { const rh = ctx.createBiquadFilter(); rh.type = "highpass"; rh.frequency.value = 95; rh.Q.value = 0.6; send.connect(rh); rh.connect(cv); } else send.connect(cv);   /* (snd20 mix: the body's tail no longer takes the sub: every heart and groan piled up in it) */
       cv.connect(lp); lp.connect(ret); ret.connect(comp); rev = { send }; }
     bus.sfx.connect(rev.send);
     bus.amb = ctx.createGain(); bus.amb.gain.value = 0.5; bus.amb.connect(comp); bus.amb.connect(rev.send);
@@ -900,7 +982,8 @@ function makeAU(opt = {}) {
     if (SND20) {   // (snd20 mix) most of the film's energy sat under 100 Hz (the drone, the hearts, the groans): a phone plays none of it, yet it drove the limiter.
       // The rumble is cut at 45 Hz and shelved down 4 dB under 80; a "body" layer makes the lows audible on a small speaker: what is under 150 Hz,
       // rectified (even harmonics: 2f, 4f, 6f ...), kept to 200-900 Hz, mixed under. The limiter takes their sum
-      gs.hp.frequency.value = 45; gs.hp.Q.value = 0.7; const sh = ctx.createBiquadFilter(); sh.type = "lowshelf"; sh.frequency.value = 80; sh.gain.value = -4; gs.sum = ctx.createGain(); gs.hp.connect(sh); sh.connect(gs.sum);
+      gs.pre.gain.value = SND_LITE ? 0.9 : 1; gs.hp.frequency.value = 45; gs.hp.Q.value = 0.7;   // (the light load a little under: its short mono reverb sums hotter)
+      const sh = ctx.createBiquadFilter(); sh.type = "lowshelf"; sh.frequency.value = 80; sh.gain.value = -4; gs.sum = ctx.createGain(); gs.hp.connect(sh); sh.connect(gs.sum);
       const xl = ctx.createBiquadFilter(); xl.type = "lowpass"; xl.frequency.value = 150; xl.Q.value = 0.6; const xd = ctx.createGain(); xd.gain.value = 3; const xs = ctx.createWaveShaper(); { const c = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1; c[i] = Math.tanh(1.6 * Math.sqrt(x * x + 2e-4)) - 0.0226; } xs.curve = c; }
       const xh = ctx.createBiquadFilter(); xh.type = "highpass"; xh.frequency.value = 200; xh.Q.value = 0.6; const xb = ctx.createBiquadFilter(); xb.type = "lowpass"; xb.frequency.value = 900; xb.Q.value = 0.5; gs.body = ctx.createGain(); gs.body.gain.value = 0.36;
       gs.hp.connect(xl); xl.connect(xd); xd.connect(xs); xs.connect(xh); xh.connect(xb); xb.connect(gs.body); gs.body.connect(gs.sum); }
@@ -936,18 +1019,40 @@ function makeAU(opt = {}) {
   function hide(on) { if (!ctx || !ctx.suspend) return; try { if (on) { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); } else { cut(); resume(); } } catch (e) {} }
   const ARP = [146.83, 220, 293.66, 220, 174.61, 220, 261.63, 220, 146.83, 220, 293.66, 349.23, 293.66, 220, 174.61, 220,
                116.54, 174.61, 233.08, 174.61, 146.83, 174.61, 233.08, 293.66, 130.81, 196, 261.63, 196, 164.81, 196, 261.63, 329.63];
-  function arpNote(t0, f, len, g) { const o = ctx.createOscillator(); o.type = "square"; o.frequency.value = f; const o2 = ctx.createOscillator(); o2.type = "sawtooth"; o2.frequency.value = f * 1.004;
+  function arpNote(t0, f, len, g) {
+    if (SND20) {   // (snd20) two standing voices take the notes in turn (pitch stepped, the same envelope) in place of two new oscillators a note, 14 a second
+      if (!score.av) score.av = [0, 1].map(() => { const o = ctx.createOscillator(); o.type = "square"; const o2 = ctx.createOscillator(); o2.type = "sawtooth"; const gn = ctx.createGain(); gn.gain.value = 0; o.connect(gn); o2.connect(gn); gn.connect(score.af); o.start(); o2.start(); return { o, o2, gn }; });
+      const v = score.av[score.step & 1]; v.o.frequency.setValueAtTime(f, t0); v.o2.frequency.setValueAtTime(f * 1.004, t0); env(v.gn, t0, 0.004, g, len * 1.6); v.gn.gain.setValueAtTime(0, t0 + 0.004 + len * 1.6); return; }
+    const o = ctx.createOscillator(); o.type = "square"; o.frequency.value = f; const o2 = ctx.createOscillator(); o2.type = "sawtooth"; o2.frequency.value = f * 1.004;
     const gn = ctx.createGain(); env(gn, t0, 0.004, g, len * 1.6); o.connect(gn); o2.connect(gn); gn.connect(score.af); o.start(t0); o2.start(t0); o.stop(t0 + len * 1.7 + 0.05); o2.stop(t0 + len * 1.7 + 0.05); }
   const env = (g, t0, a, peak, d, end = 0.0001) => { g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(end, t0 + a + d); };
   /* a one-shot's last node: to the effects bus, through a stereo panner while fire() has a side for it (PAN, -1 left .. 1 right) */
-  function out(gn, dest) { const b = dest || OUTB || vbus || bus.sfx; if (CUEG !== 1) { const cg = ctx.createGain(); cg.gain.value = CUEG; gn.connect(cg); gn = cg; } if (Math.abs(PAN) > 0.02 && ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = clamp(PAN, -1, 1); gn.connect(pn); pn.connect(b); } else gn.connect(b); }
+  function out(gn, dest) { const b = dest || OUTB || vbus || bus.sfx; if (SND_LITE && Math.abs(PAN) < 0.3) { if (CUEG !== 1) { const cg = ctx.createGain(); cg.gain.value = CUEG; gn.connect(cg); gn = cg; } gn.connect(b); return; } if (CUEG !== 1) { const cg = ctx.createGain(); cg.gain.value = CUEG; gn.connect(cg); gn = cg; } if (Math.abs(PAN) > 0.02 && ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = clamp(PAN, -1, 1); gn.connect(pn); pn.connect(b); } else gn.connect(b); }
+  /* (snd20) the voice budget: the end times of the one-shot voices alive; past VMAX the quiet ones (their gain x the cue's under 0.14) are not started */
+  const VQ = [], VMAX = SND_LITE ? 24 : 40; let vDrop = 0, CUEN = 99, CUEK = 0;   // CUEN: the most sources one cue may start (cue(): fewer in a crowd), CUEK: started so far
+  function vAsk(t0, end, g) { if (!SND20) return true; const n0 = now(); let n = 0; for (let i = VQ.length - 1; i >= 0; i--) { if (VQ[i] <= n0) { VQ[i] = VQ[VQ.length - 1]; VQ.pop(); } else n++; } if (CUEK >= CUEN || (n >= VMAX && g * CUEG < 0.14) || (n >= VMAX + 10 && OUTB !== hbus)) { vDrop++; return false; } CUEK++; VQ.push(end); return true; }
+  /* (snd20) the scheduled textures as three looped beds: the crackle under the rings, the acid's pops and its bloops were one voice a grain
+     (50-60 sources a second in the finale); here each is a few seconds of the same grains written into a buffer once, looped, its gain
+     driven by the density the scheduler had (level ~ sqrt(density)). Three sources for the whole film. */
+  const GR = {};
+  function grainBeds() { const sr = ctx.sampleRate; let sd = 0x51a7c3e9; const r = () => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return sd / 4294967296; };
+    const mk = (len, dens, grain) => { const n = Math.floor(len * sr), b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0); let t = 0; while (t < len - 0.12) { grain(d, Math.floor(t * sr), sr); t += -Math.log(1 - r() * 0.999) / dens; }
+      const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; const g = ctx.createGain(); g.gain.value = 0; s.connect(g); g.connect(bus.sfx); s.start(); return g; };
+    GR.pop = mk(3.7, 30, (d, i0, sr) => { const f = 1300 + 3200 * r(), a = 0.012 + 0.03 * r() * r(), len = 0.0135 + 0.01 * (f < 1500), n = Math.floor((len + 0.02) * sr); let ph = 0;
+      for (let i = 0; i < n && i0 + i < d.length; i++) { const u = i / sr, e = u < 0.0015 ? u / 0.0015 : Math.exp(-(u - 0.0015) * 9.2 / len * 0.75); ph += 2 * Math.PI * f * Math.pow(1.7, Math.min(1, u / len)) / sr; d[i0 + i] += a * e * Math.sin(ph); } });
+    GR.blp = mk(5.3, 3.5, (d, i0, sr) => { const f = 120 + 260 * r(), a = 0.05 + 0.07 * r(), n = Math.floor(0.11 * sr); let ph = 0;
+      for (let i = 0; i < n && i0 + i < d.length; i++) { const u = i / sr, e = u < 0.008 ? u / 0.008 : Math.exp(-(u - 0.008) * 9.2 / 0.07 * 0.75); ph += 2 * Math.PI * f * Math.pow(2.1, Math.min(1, u / 0.07)) / sr; d[i0 + i] += a * e * Math.sin(ph) * (f * 2.1 > 700 ? 0.8 : 1); } });
+    GR.wet = mk(4.3, 18, (d, i0, sr) => { const f0 = 700 + 1900 * r(), q = 3.5 + 4 * r(), len = 0.023 + 0.04 * r(), a = (0.12 + 0.18 * r()) * 2.2, n = Math.floor((len + 0.03) * sr); let lo = 0, bp = 0;   // a state-variable band-pass sweeping down, as wtick
+      for (let i = 0; i < n && i0 + i < d.length; i++) { const u = i / sr, e = u < 0.003 ? u / 0.003 : Math.exp(-(u - 0.003) * 9.2 / len * 0.75), f = f0 * Math.pow(0.45, Math.min(1, u / len)), k = 2 * Math.sin(Math.PI * f / sr), x = r() * 2 - 1; lo += k * bp; const hi = x - lo - bp / q; bp += k * hi; d[i0 + i] += a * e * bp / q; } }); }
   function noise(t0, { f = 1000, q = 1, type = "bandpass", a = 0.005, d = 0.2, g = 0.5, rate = 1, sweep = null } = {}) {
+    if (!vAsk(t0, t0 + a + d, g)) return;
     const s = ctx.createBufferSource(); s.buffer = NB; s.playbackRate.value = rate; s.loop = true;
     const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t0); fl.Q.value = q;
     if (sweep) fl.frequency.exponentialRampToValueAtTime(sweep, t0 + a + d);
     const gn = ctx.createGain(); env(gn, t0, a, g, d); s.connect(fl); fl.connect(gn); out(gn); s.start(t0); s.stop(t0 + a + d + 0.05);
   }
   function tone(t0, { f = 200, f1 = null, type = "sine", a = 0.005, d = 0.3, g = 0.4, dist = 0 } = {}) {
+    if (!vAsk(t0, t0 + a + d, g)) return;
     const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t0); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t0 + a + d);
     const gn = ctx.createGain(); env(gn, t0, a, g, d);
     let node = o;
@@ -974,6 +1079,16 @@ function makeAU(opt = {}) {
     bite: (t) => { noise(t, { f: 1200, q: 2, a: 0.004, d: 0.1, g: 0.5 }); noise(t + 0.06, { f: 500, q: 5, a: 0.02, d: 0.35, g: 0.6, sweep: 120 }); tone(t + 0.06, { f: 80, f1: 40, a: 0.01, d: 0.3, g: 0.3 }); },
     claws: (t) => { for (let i = 0; i < 3; i++) noise(t + i * 0.09, { f: 1400 - i * 300, q: 6, a: 0.01, d: 0.16, g: 0.3, sweep: 400 }); },
     shut: (t) => { noise(t, { f: 2200, q: 0.8, a: 0.002, d: 0.08, g: 0.8 }); tone(t, { f: 90, f1: 24, a: 0.004, d: 1.6, g: 0.9 }); noise(t + 0.02, { f: 160, q: 0.8, type: "lowpass", a: 0.01, d: 1.2, g: 0.8 }); tone(t + 0.1, { f: 50, a: 0.1, d: 2.5, g: 0.4 }); },
+    // (snd20) the last wide shot: the maw settling shut over the pit (a long breath out through the leaves, gristle ticking down, one soft swallow)
+    ev_settle: (t, k = 1) => { noise(t, { f: 300, q: 0.7, type: "lowpass", a: 0.6, d: 1.7, g: 0.3 * k, sweep: 140 }); tone(t + 0.1, { f: 62, f1: 44, a: 0.3, d: 1.6, g: 0.3 * k });
+      for (let i = 0; i < 4; i++) noise(t + 0.5 + i * (0.24 + 0.1 * hash(i, 371)), { f: 520 - 45 * i, q: 5, a: 0.004, d: 0.09, g: 0.13 * k, sweep: 260 }); tone(t + 1.7, { f: 140, f1: 70, a: 0.02, d: 0.26, g: 0.2 * k }); noise(t + 1.72, { f: 420, q: 3, a: 0.02, d: 0.2, g: 0.1 * k, sweep: 200 }); },
+    // (snd20) the opening's taunt (open20's beat): the feelers rising over her (a slow creak climbing, len s), the dart and its whoosh at the feint;
+    // a heavier, wetter gulp under the first swallow; the machete clattering down the funnel when her grip pops (fading into the pit)
+    taunt_rise: (t, len = 1.8) => { noise(t, { f: 240, q: 5, a: len * 0.5, d: len * 0.5, g: 0.16, sweep: 520 }); tone(t, { f: 52, f1: 78, a: len * 0.6, d: len * 0.4, g: 0.22 });
+      for (let i = 0; i < 7; i++) { const u = (i + 0.4 * hash(i, 381)) / 7; noise(t + 0.1 + u * len, { f: 330 + 380 * u, q: 7, a: 0.004, d: 0.07 + 0.03 * hash(i, 382), g: 0.1 + 0.08 * u, sweep: 240 + 300 * u }); } },
+    taunt_dart: (t) => { noise(t, { f: 420, q: 1.1, a: 0.05, d: 0.17, g: 0.34, sweep: 2600 }); noise(t + 0.13, { f: 1500, q: 0.8, a: 0.01, d: 0.2, g: 0.2, sweep: 380 }); tone(t + 0.12, { f: 170, f1: 62, a: 0.006, d: 0.2, g: 0.3 }); },
+    ev_gulp: (t, k = 1) => { tone(t, { f: 96, f1: 30, a: 0.04, d: 0.9, g: 0.5 * k }); noise(t + 0.03, { f: 340, q: 2.2, type: "lowpass", a: 0.07, d: 0.6, g: 0.45 * k, sweep: 110 }); noise(t + 0.3, { f: 620, q: 4, a: 0.03, d: 0.22, g: 0.22 * k, sweep: 190 }); bloop(t + 0.5, 0.14 * k, 120); bloop(t + 0.68, 0.1 * k, 95); },
+    ev_clatter: (t, k = 1) => { let u = 0; for (let i = 0; i < 9; i++) { const f = 1900 - 150 * i + 300 * hash(i, 391), a = k * 0.22 * Math.pow(0.72, i); noise(t + u, { f, q: 9, a: 0.002, d: 0.05, g: a, sweep: f * 0.8 }); if (i < 4) tone(t + u, { f: 620 + 90 * hash(i, 392), f1: 540, type: "triangle", a: 0.002, d: 0.06, g: a * 0.35 }); u += 0.07 + 0.11 * hash(i, 393) + 0.015 * i; } },
     settle: (t) => { for (let i = 0; i < 8; i++) noise(t + i * 0.22 + hash(i, 5) * 0.2, { f: 500 + hash(i, 6) * 600, q: 3, a: 0.01, d: 0.1, g: 0.1 }); },
     gutter: (t) => { noise(t, { f: 2000, q: 1, a: 0.1, d: 0.6, g: 0.1, sweep: 300 }); },
     gameover: (t) => { [220, 174, 146, 110].forEach((f, i) => tone(t + i * 0.42, { f, f1: f * 0.94, type: "square", a: 0.01, d: 0.4, g: 0.12 })); tone(t + 1.7, { f: 55, a: 0.1, d: 2.2, g: 0.3, type: "triangle" }); },
@@ -1002,7 +1117,7 @@ function makeAU(opt = {}) {
     spew: (t, g = 1) => { g = Math.min(1.2, g); noise(t, { f: 260, q: 2.5, a: 0.03, d: 0.35, g: 0.55 * g, sweep: 90 }); tone(t, { f: 70, f1: 38, type: "triangle", a: 0.02, d: 0.3, g: 0.4 * g });
       noise(t + 0.08, { f: 900, q: 1.1, a: 0.06, d: 1.1, g: 0.3 * g, sweep: 260 }); for (let i = 0; i < 5; i++) noise(t + 0.12 + i * 0.13 + hash(i, 181) * 0.06, { f: 500 + hash(i, 182) * 600, q: 9, a: 0.01, d: 0.1, g: 0.14 * g, sweep: 140 }); },
     hiss: (t, g = 0.6) => { noise(t, { f: 4200, q: 0.6, type: "highpass", a: 0.08, d: 1.3, g: 0.12 * g }); for (let i = 0; i < 7; i++) noise(t + 0.05 + i * 0.12 + hash(i, 183) * 0.08, { f: 2200 + hash(i, 184) * 2600, q: 12, a: 0.004, d: 0.035, g: 0.06 * g }); },
-    squelch: (t, g = 0.7) => { noise(t, { f: 320, q: 4, a: 0.02, d: 0.28, g: 0.4 * g, sweep: -120 }); noise(t + 0.05, { f: 1100, q: 6, a: 0.01, d: 0.14, g: 0.16 * g, sweep: 400 });
+    squelch: (t, g = 0.7) => { noise(t, { f: 320, q: 4, a: 0.02, d: 0.28, g: 0.4 * g, sweep: SND20 ? 200 : -120 }); noise(t + 0.05, { f: 1100, q: 6, a: 0.01, d: 0.14, g: 0.16 * g, sweep: 400 });
       for (let i = 0; i < 3; i++) noise(t + 0.12 + i * 0.09 + hash(i, 185) * 0.04, { f: 700 + hash(i, 186) * 500, q: 10, a: 0.005, d: 0.06, g: 0.1 * g, sweep: 200 }); },   // a wet mouth parting, strings snapping
     squirt: (t, g = 0.5) => { noise(t, { f: 1700, q: 3, a: 0.004, d: 0.16, g: 0.32 * g, sweep: 900 }); noise(t + 0.05, { f: 600, q: 5, a: 0.01, d: 0.22, g: 0.2 * g, sweep: 200 }); },
     // --- round 20 (snd20): the two added beats' own sounds (17 evCues20; nothing calls them with snaptrap-snd20 off). Wet and heavy: dark
@@ -1157,7 +1272,7 @@ function makeAU(opt = {}) {
     for (const [ff, q, a] of [[650, 6, 1], [1150, 8, 0.5]]) { const b = ctx.createBiquadFilter(); b.type = "bandpass"; b.frequency.value = ff; b.Q.value = q; const bg = ctx.createGain(); bg.gain.value = a; o.connect(b); b.connect(bg); bg.connect(lp); }
     lp.connect(gn); out(gn); o.start(t0); vb.start(t0); o.stop(t0 + len + 0.1); vb.stop(t0 + len + 0.1); }
   const pop = (t0, g, f) => tone(t0, { f, f1: f * 1.7, a: 0.0015, d: 0.012 + 0.01 * (f < 1500), g });
-  function bloop(t0, g, f) { const o = ctx.createOscillator(); o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(f * 2.1, t0 + 0.07); const gn = ctx.createGain(); env(gn, t0, 0.008, g, 0.07);
+  function bloop(t0, g, f) { if (!vAsk(t0, t0 + 0.1, g)) return; const o = ctx.createOscillator(); o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(f * 2.1, t0 + 0.07); const gn = ctx.createGain(); env(gn, t0, 0.008, g, 0.07);
     const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 700; o.connect(lp); lp.connect(gn); out(gn); o.start(t0); o.stop(t0 + 0.12); }
   const wtick = (t0, g, f) => noise(t0, { f, q: 3.5 + 4 * rnd(), a: 0.003, d: 0.02 + 0.04 * rnd(), g, sweep: f * 0.45 });
   function synthStab(t0, g) { const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 6; lp.frequency.setValueAtTime(2600, t0); lp.frequency.exponentialRampToValueAtTime(320, t0 + 0.7);
@@ -1190,11 +1305,16 @@ function makeAU(opt = {}) {
     glide(bus.sfx.gain, Xm.dread && gin ? 0.45 + 0.55 * Math.max(q, 1 - sil) : 1, 0.15);   // (dread: the effects too fall away in the slack)
     if (Xm.dread) glide(bus.amb.gain, 0.42 * (gin ? 0.25 + 0.75 * Math.max(q, 1 - sil) : 1), 0.12); else glide(bus.amb.gain, gin ? 0.42 : 0.5, 0.2);
     // the scheduled texture: crackle (density by the squeeze), pops and bloops (by the acid)
-    const T1 = now() + 0.12, live = gin && !p.paused, wetD = live && gt < T_BLACK ? Xm.wet * (q > 0.05 ? 2 + 26 * q : 0.6) : 0, acid = live ? clamp(p.acid || 0, 0, 1) : 0, popD = Xm.acid * acid * 55, blpD = Xm.acid * (0.4 + 3.5 * acid) * (acid > 0.03 ? 1 : 0);
+    const T1 = now() + 0.12, live = gin && !p.paused, wetD = live && gt < T_BLACK ? Xm.wet * (q > 0.05 ? 2 + 26 * q : 0.6) : 0, acid = live ? clamp(p.acid || 0, 0, 1) : 0, popD0 = Xm.acid * acid * 55, popD = SND20 ? Math.min(popD0, SND_LITE ? 14 : 32) : popD0, popG = SND20 && popD0 > 0.01 ? Math.pow(popD0 / popD, 0.5) : 1, blpD = Xm.acid * (0.4 + 3.5 * acid) * (acid > 0.03 ? 1 : 0) * (SND_LITE ? 0.6 : 1), txL = SND_LITE ? 0.5 : 1;
     const step = (key, d, fn) => { if (d <= 0.01) { gs[key] = 0; return; } if (gs[key] < now()) gs[key] = now() + 0.02 + rnd() * 0.05; while (gs[key] < T1) { fn(gs[key]); gs[key] += -Math.log(1 - rnd() * 0.999) / d; } };
-    step("nWet", wetD, (tt) => wtick(tt, (0.12 + 0.18 * rnd()) * (0.5 + 0.5 * q) * sil * (1 + 1.4 * Xm.heavy), 700 + 1900 * rnd()));
-    step("nPop", popD, (tt) => pop(tt, (0.012 + 0.03 * rnd() * rnd()) * sil, 1300 + 3200 * rnd()));
+    if (SND20 && !GR.pop) grainBeds();
+    if (SND20 && GR.pop) { const st = (g, v) => g.gain.setTargetAtTime(v, now(), 0.06);
+      st(GR.wet, wetD > 0.01 ? Math.sqrt(Math.min(wetD, 28) / 18) * (0.5 + 0.5 * q) * sil * (1 + 1.4 * Xm.heavy) : 0); st(GR.pop, popD0 > 0.01 ? Math.sqrt(Math.min(popD0, 55) / 30) * sil : 0); st(GR.blp, blpD > 0.01 ? Math.sqrt(blpD / 3.5) * sil : 0); }
+    else {
+    step("nWet", wetD * txL, (tt) => wtick(tt, (0.12 + 0.18 * rnd()) * (0.5 + 0.5 * q) * sil * (1 + 1.4 * Xm.heavy) * (SND_LITE ? 1.35 : 1), 700 + 1900 * rnd()));
+    step("nPop", popD, (tt) => pop(tt, (0.012 + 0.03 * rnd() * rnd()) * sil * popG, 1300 + 3200 * rnd()));
     step("nBlp", blpD, (tt) => bloop(tt, (0.05 + 0.07 * rnd()) * sil, 120 + 260 * rnd()));
+    }
     if (Xm.synth && live) { const ph2 = Math.floor(beastBeat(gt).ph * 2); if (gs.bassLast >= 0 && ph2 === gs.bassLast + 1 && gt < T_STILL) { const strong = ph2 % 2 === 0; bass(now() + 0.01, strong ? 36.71 : 73.42, 0.22, (0.5 + 0.4 * q) * (strong ? 1 : 0.6)); } gs.bassLast = ph2; }
     else gs.bassLast = -1;
   }
@@ -1208,11 +1328,11 @@ function makeAU(opt = {}) {
   function firePan(pan, name, ...args) { PAN = pan || 0; fire(name, ...args); PAN = 0; }
   /* a scene cue (17_game fireCues): ct its scene time, where (her/sto/pit) for the option's mix (gsCueGain); the g_ ones are round 15's */
   function cue(ct, where, pan, name, arg, when = 0, mix = 1) { if (api.rec) api.rec.push({ k: "c", rt: recT, ct, where, pan, name, arg, w: when, m: mix });   // (snd20: when = real seconds ahead of now; mix = the cue's gain in the mix pass, 17 cueMix)
-    if (name.startsWith("g_") && mode === "classic") return; const g = gsCueGain(mode, ct, name, where) * mix; if (g <= 0) return; CUEG = g; CUEW = Math.max(0, when);
+    if (name.startsWith("g_") && mode === "classic") return; const g = gsCueGain(mode, ct, name, where) * mix; if (g <= 0) return; CUEG = g; CUEW = Math.max(0, when); CUEK = 0; CUEN = !SND20 || mix >= 1 ? 99 : SND_LITE ? (mix < 0.5 ? 1 : 2) : mix < 0.8 ? 2 : 3;
     // (snd20 mix) her voice (cries, gasps) on its own bus, the other one-shots dipped 4 dB under it for its length: she is never buried
     const hv = SND20 && hbus && where === "her" && (name === "cry" || name === "gasp" || name === "g_gasp" || name === "ev_ugh");
     if (hv && ctx) { OUTB = hbus; CUEG = g * 1.15; const t0 = now() + 0.01 + CUEW; vduck.gain.setTargetAtTime(0.63, Math.max(now(), t0 - 0.03), 0.03); vduck.gain.setTargetAtTime(1, t0 + (name === "cry" ? 0.5 : 0.3), 0.14); }
-    firePan(pan, name, arg); if (hv) OUTB = null; CUEG = 1; CUEW = 0; }
+    firePan(pan, name, arg); if (hv) OUTB = null; CUEG = 1; CUEW = 0; CUEN = 99; CUEK = 0; }
   function setMode(m) { if (!GS_MIX[m] && m !== "classic") return; mode = m; if (ctx) { gs.route(m !== "classic"); if (m === "classic") gsQuiet(); } }
   function gsQuiet() { glide(gs.duck.gain, 1); glide(bus.sfx.gain, 1); for (const n of [gs.dr, gs.rush.g, gs.slurp.g, gs.strain.g]) glide(n.gain, 0); glide(bus.amb.gain, 0.5); gs.nWet = gs.nPop = gs.nBlp = 0; gs.bassLast = -1; gs.q = gs.hold = 0; }
   const glide = (param, v, tc = 0.05) => param.setTargetAtTime(v, ctx.currentTime, tc);
@@ -1228,7 +1348,7 @@ function makeAU(opt = {}) {
     //  -9 dB at 3:1 with a softer knee leaves the dynamics to the mix and the peaks to the limiter)
     { const c = gs.comp; glide(c.threshold, nc ? -9 : -14, 0.4); glide(c.ratio, nc ? 3 : 6, 0.4); glide(c.knee, nc ? 10 : 30, 0.4); }
     amb.cg.gain.value = crickets * 0.06; amb.dg.gain.value = drone * 0.35 * (nc ? 0.3 : 1); amb.wg.gain.value = 0.05 + wind * 0.12;
-    if (SND20) { amb.cg.gain.value *= 1.7; amb.wg.gain.value *= 2.2; if (!gin && gt >= T_BONES) amb.dg.gain.value *= 0.4; }   // (snd20 mix: the jungle was 32 dB under the finale; "Later" was a flat saw drone as loud as the hunt)
+    if (SND20) { amb.cg.gain.value *= 1.7; amb.wg.gain.value *= 2.2; if (!gin && gt >= T_BONES) amb.dg.gain.value *= 0.4; if (!gin && gt >= T_AFTER) { const k = 1 + 0.8 * sm(T_AFTER, T_AFTER + 1.5, gt); amb.cg.gain.value *= k; amb.wg.gain.value *= k; } }   // (snd20 mix: the jungle was 32 dB under the finale; "Later" was a flat saw drone as loud as the hunt)
     let mf = Math.min(260 + 17700 * Math.pow(1 - clamp(muffle, 0, 1), 3), 18000 - 15000 * clamp(inside, 0, 1));
     if (mode !== "classic" && gin) mf = Math.min(mf, 240 + 2800 * Math.pow(1 - sm(tsto(T_STILL, 0.1), T_BLACK, gt), 2));   // (round 15: the silence closing in, T_STILL .. T_BLACK)
     glide(muf.frequency, mf, 0.08);   // inside: dull, boomy (the body's tail below)
@@ -1262,7 +1382,7 @@ function makeAU(opt = {}) {
   }
   /* for tests: run every effect once without fire()'s catch and report what threw; state of the context and the beds */
   function selfTest() { const errs = []; if (!ctx) return ["no AudioContext"]; for (const k in FX) { try { FX[k](now() + 0.01); } catch (e) { errs.push(k + ": " + e.message); } } return errs; }
-  const probe = () => (ctx ? { state: ctx.state, muffle: muf.frequency.value, churn: amb.churn.g.gain.value, hiss: amb.hiss.g.gain.value, tension: amb.tg.gain.value, breath: breath.g.gain.value, panic: panicS, score: score.lv, scoreGain: score.sg.gain.value } : null);
+  const probe = () => (ctx ? { lite: SND_LITE, vDrop, voices: VQ.length, state: ctx.state, muffle: muf.frequency.value, churn: amb.churn.g.gain.value, hiss: amb.hiss.g.gain.value, tension: amb.tg.gain.value, breath: breath.g.gain.value, panic: panicS, score: score.lv, scoreGain: score.sg.gain.value } : null);
   const api = { start, fire, firePan, cue, cut, resume, hide, update, setMode, selfTest, probe, rec: null, get mode() { return mode; }, get ready() { return !!ctx; }, get ctx() { return ctx; } };
   return api;
 }
@@ -3730,6 +3850,11 @@ const gulPocketPt = (i, f) => { const [pm, pa] = GUL_POCKETS[i], u = clamp(pm / 
   return gulletCurve.getPointAt(u).addScaledVector(gu, Math.cos(pa) * GUL_R * (1 + f)).addScaledVector(bn, Math.sin(pa) * GUL_R * (1 + f)); };
 const VALVE_M = 3.95, VALVE_W = 0.32, FOLDS_M = [7.7, 8.25], CHOKE_M = 8.75;
 const GUL_POCKETS = [[5.3, 2.2, 0.55, 0.32, 0.9], [6.75, 4.4, 0.62, 0.38, 1.25], [7.35, 1.0, 0.5, 0.28, 0.8], [8.05, 3.5, 0.5, 0.3, 0.85], [9.4, 1.7, 0.45, 0.26, 0.6], [4.7, 5.6, 0.4, 0.22, 0.6]];
+/* (round 20, clamp18 batch 8: localStorage snaptrap-gul-glint "soft" (default) | "sharp" (v40.97)) under the 80s look (16b vhs80Style) the
+   lining's scales took specular 0x6a4652: near her wrist lamp every scale's facet flared into a white shard, a wall of spikes (45.7, "It lets
+   up"). Soft: the lining's own specular (0x1a1010, as without the 80s look), the same tightness (broader highlights blinked more, r12);
+   half of it (0x35232a) still read as shards under the film's bloom. The scales still read as wet ridges */
+const GUL_GLINT_SOFT = (() => { try { return localStorage.getItem("snaptrap-gul-glint") !== "sharp"; } catch (e) { return true; } })();
 const gutMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gulletTex, bumpMap: gulletBump, bumpScale: 0.016, vertexColors: true, side: THREE.DoubleSide, specular: 0x1a1010, shininess: 120 }),
   { breathe: true, vein: gutVeinMask, rep: [1 / 3, 2 / GUL_TILE_V], veinCol: 0xb02838, veinBase: 0.03, wave: -6, waveK: 6, rimCol: 0x701628, rim: 0.3 });
 // shown resolution (GUL_SEG x GUL_RAD, STO_W x STO_H) and the fine grid the physics and her collision run on (x GUT_SUB); see 07_maw.js
@@ -6727,13 +6852,27 @@ function p1FaceUpdate(FC, P, tt) {
   if (!secIsMain(tt)) return;                                              // a prop caching another moment's pose: bones only, the tiles stay the frame's
   const gx = FC.eyeX || 0, gy = FC.eyeY || 0, squint = FC.squint || 0, jaw = FC.jaw || 0, vis = FC.viseme || "rest";
   const gz = (s) => (gy > 0.45 ? "U" : gy < -0.45 ? "D" : gx > 0.33 ? (s > 0 ? "R" : "L") : gx < -0.33 ? (s > 0 ? "L" : "R") : "C");   // tiles are painted for the +x eye; the other mirrors
-  F.eyes.forEach((e) => { const lid = 1 - (1 - (e.s < 0 ? FC.lidL : FC.lidR)) * (1 - (FC.blink || 0)); let k;
+  // round 20 (face20): every tile choice has a little hold on its threshold, and a tile once shown stays 0.07 s (a lid shutting or opening is
+  // never held): at film size a value hovering on a threshold flickered the whole eye or mouth (a third of all tile changes lasted <= 3 frames)
+  const hy = (v, th, on, m = 0.045) => v > th + (on ? -m : m);
+  if (FACE20) F.eyes.forEach((e) => { const lid = 1 - (1 - (e.s < 0 ? FC.lidL : FC.lidR)) * (1 - (FC.blink || 0)), c = e.cur || "", wc = c === "eye_closed"; let k;
+    const gh = gy > (e.gh === "U" ? 0.38 : 0.52) ? "U" : gy < (e.gh === "D" ? -0.38 : -0.52) ? "D" : gx > (e.gh === "P" ? 0.26 : 0.4) ? "P" : gx < (e.gh === "N" ? -0.26 : -0.4) ? "N" : "C"; e.gh = gh;
+    const g = gh === "P" ? (e.s > 0 ? "R" : "L") : gh === "N" ? (e.s > 0 ? "L" : "R") : gh, g3 = g === "U" || g === "D" ? "C" : g, pd = e.pd = FC.pupil > (e.pd ? 0.57 : 0.67);
+    if (hy(lid, 0.8, wc)) k = "closed"; else if (hy(lid, 0.52, wc || c.startsWith("eye_half"))) k = "half_n_" + g3; else if (hy(squint, 0.55, c.startsWith("eye_squint"))) k = "squint_n_" + g3;
+    else k = (lid < (c.startsWith("eye_wide") ? 0.18 : 0.1) ? "wide_" : "open_") + (pd ? "d" : "n") + "_" + g;
+    p1TileH(e, "eye_" + k, e.s < 0, tt, wc || k === "closed" ? 0 : 0.07); });
+  else F.eyes.forEach((e) => { const lid = 1 - (1 - (e.s < 0 ? FC.lidL : FC.lidR)) * (1 - (FC.blink || 0)); let k;
     if (lid > 0.8) k = "closed";
     else { const g = gz(e.s), g3 = g === "U" || g === "D" ? "C" : g, pu = FC.pupil > 0.62 ? "d" : "n";
       if (lid > 0.52) k = "half_n_" + g3; else if (squint > 0.55) k = "squint_n_" + g3; else k = (lid < 0.14 ? "wide_" : "open_") + pu + "_" + g; }
     p1Tile(e, "eye_" + k, e.s < 0); });
   let mk = "rest";
-  if (FC.teeth > 0.5) mk = jaw > 0.45 ? "snarl" : "clench"; else if (jaw > 0.6) mk = "scream";
+  if (FACE20) { const c = F.mouth.cur || "", is = (n) => c === "mouth_" + n, pk = FC.pucker || 0;
+    if (hy(FC.teeth, 0.5, is("snarl") || is("clench"), 0.06)) mk = hy(jaw, 0.45, is("snarl")) ? "snarl" : "clench"; else if (hy(jaw, 0.6, is("scream"))) mk = "scream";
+    else if (vis !== "rest" && P1.rects["mouth_" + vis]) mk = vis === "A" && jaw < 0.12 ? "E" : vis;
+    else if (hy(jaw, 0.22, is("A") || is("O") || is("scream"), 0.04)) mk = hy(pk, 0.4, is("O")) ? "O" : "A"; else if (hy(FC.snarl, 0.45, is("snarl"))) mk = "snarl"; else if (hy(pk, 0.5, is("U"))) mk = "U";
+    else if (FC.mouthSmile > 0.3) mk = "smile"; else if (hy(-FC.mouthSmile, 0.3, is("frown"), 0.06)) mk = "frown"; else if (hy(jaw, 0.1, is("U"), 0.03)) mk = "U"; }
+  else if (FC.teeth > 0.5) mk = jaw > 0.45 ? "snarl" : "clench"; else if (jaw > 0.6) mk = "scream";
   else if (vis !== "rest" && P1.rects["mouth_" + vis]) mk = vis === "A" && jaw < 0.12 ? "E" : vis;
   else if (jaw > 0.22) mk = (FC.pucker || 0) > 0.4 ? "O" : "A"; else if (FC.snarl > 0.45) mk = "snarl"; else if ((FC.pucker || 0) > 0.5) mk = "U";
   else if (FC.mouthSmile > 0.3) mk = "smile"; else if (FC.mouthSmile < -0.3) mk = "frown"; else if (jaw > 0.1) mk = "U";
@@ -6741,11 +6880,16 @@ function p1FaceUpdate(FC, P, tt) {
   if (FACE20) { const cur = F.mouth.cur, was = cur === "mouth_disgust" || cur === "mouth_sealed", dg = FC.disgust || 0;   // (round 20: disgust has its own mouths; thresholds with a little hold so a tile never chatters)
     if (dg > (was ? 0.36 : 0.5) && jaw < 0.56 && (FC.speak || 0) < 0.3) { mk = jaw > (cur === "mouth_sealed" ? 0.14 : 0.08) ? "disgust" : "sealed"; mflip = (FC.asym || 0) < 0; } }
   if (FACE20 && F.mouth.flip !== mflip) { F.mouth.flip = mflip; F.mouth.cur = ""; }
-  p1Tile(F.mouth, "mouth_" + mk, mflip);
+  if (FACE20) p1TileH(F.mouth, "mouth_" + mk, mflip, tt, (FC.speak || 0) > 0.3 ? 0.045 : 0.07); else p1Tile(F.mouth, "mouth_" + mk, mflip);
   F.tears.forEach((d) => p1Tile(d, FC.tear > 0.45 ? "tear" : "blank", d.s < 0));
   if (F.dirty) { F.mesh.geometry.attributes.uv.needsUpdate = true; F.dirty = false; }
 }
 if (LOOK.ps1) R.faceApply = p1FaceUpdate;                                  // faceStep (11c) calls it right after FACE is written
+/* (round 20) the same, but a tile shown less than `hold` seconds of scene time ago stays (going back in time, or a jump, is never held) */
+function p1TileH(d, name, flip, tt, hold) {
+  if (d.cur === name) return; if (hold > 0 && d.cur && d.t0 !== undefined && tt >= d.t0 && tt - d.t0 < hold) return;
+  d.t0 = tt; p1Tile(d, name, flip);
+}
 /* point a decal (a small grid of vertices with stored tile fractions) at an atlas rect */
 function p1Tile(d, name, flip) {
   if (d.cur === name) return; d.cur = name;
@@ -7440,6 +7584,7 @@ const slipAt = (s, t) => (escapeAt !== null && s[0] >= escapeAt) ? 0 : sm(s[0], 
 // trip + drag: where her hips are on the ground. She is hauled in surges: each tug of the vine snatches her a stretch closer and friction
 // stops her; between tugs she is dug in and holding. [start, length, share of the way from where she fell to the pit's edge]
 // The last one (the waist vine) is no tug: it takes her whole weight and reels her straight in, still gathering speed as she reaches the lip.
+const TAUNT_HEADY = 0.55;   // (open20: how far she looks back over her shoulder at the feelers)
 const DRAG_SURGES = [[T_PRONE + 0.05, 0.32, 0.06], [T_PRONE + 0.44, 0.3, 0.09], [T_SLASH + 0.2, 0.28, 0.12], [T_WRIST + 0.02, 0.42, 0.2], [T_WAIST + 0.02, T_EDGE - T_WAIST - 0.02, 0.53]];
 /* between the surges she hauls back against it (the feeler goes slack, 13_vines.js `vineTaut`): 0..1, the effort, not ground gained */
 const dragGain = (t) => { let g = 0; for (let i = 0; i < 4; i++) { const [a, d] = DRAG_SURGES[i], b = DRAG_SURGES[i + 1][0], g0 = a + d * 0.6; if (b - 0.02 > g0 + 0.05) g += sm(g0, Math.min(g0 + 0.2, b - 0.02), t) * (1 - sm(b - 0.04, b + 0.06, t)); } return g; };
@@ -7556,6 +7701,17 @@ function poseBase(t) {
     P.twist = 1.15 * sw; P.spine = lerp(P.spine, -0.55, sw); P.headX = lerp(P.headX, -0.2, sw); P.headY = lerp(P.headY, 0, sw);
     P.lSh = [lerp(P.lSh[0], lerp(-2.4, 0.5, strike), sw), lerp(P.lSh[1], 0.4, sw)]; P.lEl = lerp(P.lEl, lerp(-1.2, -0.15, strike), sw);
     P.lKnee = lerp(P.lKnee, 0.7, sw); P.lHip = lerp(P.lHip, -0.3, sw); P.squint = 0.5 * strike * sw;
+    if (OPEN_X > 0) {   // (open20, the taunt) one feeler cut: she twists round on her elbow to look, and they are standing over her. She holds the machete up between them,
+      // breathing hard; she flinches flat from the feint, hacks at it, and it sways back out of reach
+      const w = t - T_TAUNT, k = sm(0.05, 0.55, w) * (1 - sm(OPEN_X - 0.32, OPEN_X - 0.04, w));
+      if (k > 0) { const fl = kick(TAUNT_FEINT + 0.03, 0.1, t), sw2 = sm(TAUNT_FEINT + 0.12, TAUNT_FEINT + 0.3, t) * (1 - sm(TAUNT_FEINT + 0.62, TAUNT_FEINT + 0.95, t)), st2 = spr(TAUNT_FEINT + 0.34, 0.14, t, 0.5);
+        const br = Math.sin(w * 8.4), back = sm(0.6, 2.0, w);   // (her breath, ~1.3 a second; she shrinks from it as it comes in)
+        P.twist = lerp(P.twist, 0.95 + 0.2 * sw2, k); P.spine = lerp(P.spine, -0.4 + 0.03 * br + 0.12 * back - 0.25 * fl, k); P.spineZ = lerp(P.spineZ, 0, k);
+        P.headX = lerp(P.headX, -0.5 + 0.14 * back + 0.5 * fl, k); P.headY = lerp(P.headY, TAUNT_HEADY, k); P.pitch -= 0.05 * k * (1 - back);
+        P.rSh = [lerp(P.rSh[0], -1.45, k), lerp(P.rSh[1], -0.3, k)]; P.rEl = lerp(P.rEl, -1.4, k);                       // propped on her right forearm
+        P.lSh = [lerp(P.lSh[0], lerp(-1.25 - 0.2 * back, lerp(-2.35, 0.35, st2), sw2), k), lerp(P.lSh[1], 0.45, k)]; P.lEl = lerp(P.lEl, lerp(-0.95, lerp(-1.2, -0.15, st2), sw2), k);   // the machete between her and it; the hack
+        P.mouth = lerp(P.mouth, 0.3 + 0.12 * br + 0.5 * fl, k); P.squint = Math.max(P.squint || 0, 0.7 * fl * k); P.flail = lerp(P.flail, 0.25, k); }
+    }
     const wr = Math.min(spr(T_WRIST, 0.12, t, 0.38), 1.12), jw = kick(T_WRIST, 0.07, t); P.hip.addScaledVector(away, -0.07 * jw); P.pitch -= 0.08 * jw;                            // the wrist vine hauls her machete arm straight out ahead of her
     P.lSh = [lerp(P.lSh[0], -3.0 + 0.1 * Math.sin(t * 17), wr), lerp(P.lSh[1], 0.25, wr)]; P.lEl = lerp(P.lEl, -0.1, wr); P.headY = lerp(P.headY, -0.3, wr); P.mouth = lerp(P.mouth, 1, wr);
     { const g = dragGain(t) * (0.8 + 0.2 * afbm(t * 6, 53)); P.pitch -= 0.07 * g; P.spine += 0.12 * g; P.headX += 0.2 * g; P.lSh[0] += 0.25 * g; P.rSh[0] += 0.25 * g; P.lKnee = Math.max(0.03, P.lKnee - 0.12 * g); P.mouth = Math.max(P.mouth, 0.85 * g); }   // between the surges she hauls against it: chest up, arms dug in and pulling, the caught leg drawn straight
@@ -7698,7 +7854,13 @@ function herMPeri(t) {
     if (K.S[i] > 0) m += K.S[i] * (sst((t - K.C[i] + 0.5 * PERI_SW) / PERI_SW) - sst(u));   // (the wave passing her hips carries her on; the slide gives it back)
     return m; }
   return herMRaw(t); }
-function herMBase(t) {
+function herMBase(t) {   // (mob20: memo, 01_core)
+  if (!PERF_MEMO) return herMBase0(t);
+  const C = herMBase.C || (herMBase.C = tmNew(12)), i = tmI(t, C);
+  if (C.k[i] === t) { if (PERF_MEMO_CHK) memoChk("herMBase", t, C.v[i], herMBase0(t)); return C.v[i]; }
+  const v = herMBase0(t); C.k[i] = t; C.v[i] = v; return v;
+}
+function herMBase0(t) {
   let m = GUL_PERI ? herMPeri(t) : herMRaw(t);
   if (m > 0.04 && m < GUL_LEN - 0.04) m += 0.008 * Math.sin(t * 9) + 0.005 * Math.sin(t * 23) * pumpGrip(t) * sm(0.05, 0.3, gulSq(t, true));   // trembling in the grip, not sliding about
   return clamp(m, 0, GUL_LEN);
@@ -8003,7 +8165,15 @@ const slamGrind = (t) => { if (t < T_SLAM || t > T_SLAM + SLAM_HOLD + 0.35) retu
   return Math.exp(-d / 0.16) * Math.sin(2 * Math.PI * 9 * d) + 0.35 * sm(0.05, 0.2, d) * (1 - sm(SLAM_HOLD, SLAM_HOLD + 0.35, d)) * Math.sin(2 * Math.PI * 2.6 * d + 1.3 * Math.sin(2 * Math.PI * 0.9 * d)); };
 const slamRip = (t, d) => { if (t < T_SLAM) return 0; const e = t - T_SLAM, f = Math.abs(d) - SLAM_V * e; if (e > 0.9) return 0;
   return Math.exp(-e / 0.3) * (Math.exp(-((f / 0.2) ** 2)) - 0.45 * Math.exp(-(((f + 0.55) / 0.22) ** 2))); };   // (a crest, then a weaker trough behind it)
-function gulSq(t, raw) {   // (raw: the pump's own grip, for herM's tremble, which periPinQ reads back)
+function gulSq(t, raw) {   // (mob20: memo, 01_core; one table for each of raw / not)
+  if (!PERF_MEMO) return gulSq0(t, raw);
+  const C = raw ? gulSq.C1 || (gulSq.C1 = tmNew(12)) : gulSq.C0 || (gulSq.C0 = tmNew(12)), i = tmI(t, C);
+  if (C.k[i] === t) { if (PERF_MEMO_CHK) memoChk(raw ? "gulSq raw" : "gulSq", t, C.v[i], gulSq0(t, raw));
+    if (!raw && GUL_PERI && !(t < T_SQUEEZE - 0.15 || t > T_SPHINCTER + 0.15)) periPinQ(t);   // (what a fresh run leaves behind: the pin weights and the wave's rings at t, which callers read after it)
+    return C.v[i]; }
+  const v = gulSq0(t, raw); C.k[i] = t; C.v[i] = v; return v;
+}
+function gulSq0(t, raw) {   // (raw: the pump's own grip, for herM's tremble, which periPinQ reads back)
   if (t < T_SQUEEZE - 0.15 || t > T_SPHINCTER + 0.15) return 0;
   const hold = sm(T_SQUEEZE - 0.1, T_SQUEEZE + 0.1, t) * (1 - sm(T_SHOVE - 0.15, T_SHOVE + 0.25, t)), fin = sm(T_CARDIA - 0.1, T_CARDIA + 0.3, t) * (1 - sm(T_SPHINCTER - 0.35, T_SPHINCTER + 0.1, t));
   const grip = 0.35 * sm(T_BRACE - 0.1, T_BRACE + 0.4, t) * (1 - sm(T_SLIP - 0.15, T_SLIP + 0.05, t)), b = gulBeat(t);
@@ -8400,7 +8570,15 @@ function periPinRaw(t) { const m0 = herM(t), Q = {};
   for (const k in GWP_PART) Q[k] = gulSqueezeAt(t, m0 + GWP_PART[k], WR_TAIL);
   const w = (x) => sm(0.05, 0.5, x);
   _ppr.a = w(Math.max(0.6 * Q.hd, Q.sh, Q.ch, 0.7 * Q.hp)); _ppr.l = w(Math.max(Q.th, Q.kn, 0.8 * Q.ft)); _ppr.tl = w(Math.max(Q.hp, Q.th, Q.kn)); _ppr.c = w(Math.max(Q.sh, Q.ch, Q.hp, Q.th, Q.kn, 0.8 * Q.ft)); return _ppr; }
-function periPinQ(t) { if (_ppq.t === t) return _ppq; let a = 0, l = 0, tl = 0, c = 0;
+function periPinQ(t) { if (_ppq.t === t) return _ppq;   // (mob20: memo, 01_core. A hit leaves what a fresh run leaves: _ppq at t, and the wave's rings at t (gulWave(t) below))
+  if (!PERF_MEMO) return periPinQ0(t);
+  const C = periPinQ.C || (periPinQ.C = tmNew(10, 4)), i = tmI(t, C);
+  if (C.k[i] === t) { const o = i * 4, V = C.v; gulWave(t);
+    if (PERF_MEMO_CHK) { const gt = _gw.t; _ppq.t = NaN; periPinQ0(t); memoChk("periPinQ a", t, V[o], _ppq.a); memoChk("periPinQ l", t, V[o + 1], _ppq.l); memoChk("periPinQ tl", t, V[o + 2], _ppq.tl); memoChk("periPinQ c", t, V[o + 3], _ppq.c); memoChk("periPinQ wave t", t, gt, _gw.t); }
+    _ppq.a = V[o]; _ppq.l = V[o + 1]; _ppq.tl = V[o + 2]; _ppq.c = V[o + 3]; _ppq.t = t; return _ppq; }
+  periPinQ0(t); if (_ppq.t === t) { const o = i * 4, V = C.v; V[o] = _ppq.a; V[o + 1] = _ppq.l; V[o + 2] = _ppq.tl; V[o + 3] = _ppq.c; C.k[i] = t; } return _ppq;
+}
+function periPinQ0(t) { let a = 0, l = 0, tl = 0, c = 0;
   for (const [k, wt] of PPQ_K) { const r = periPinRaw(t + 0.06 + 0.12 * k); a += wt * r.a; l += wt * r.l; tl += wt * r.tl; c += wt * r.c; }
   gulWave(t); const on = gulPinOn(t), hold = Math.max(chokeSt(t), slamSt(t)), f = (x) => on * Math.max(x / 9, hold);   // (the choke's and the slam's holds at t, not averaged: averaged, the slam's own ramp rocked the centring)
   let cl = 0; try { cl = GUL_CLAMP ? on * gulGulClamp(t) : 0; } catch (e) {}   // (r18 clamp, peri batch 1: while the gullet's clamp lies on her it pins her arms, legs and tail between the waves too: freed, her flailing arm shook the wall laid on it)
@@ -9473,7 +9651,7 @@ function tnYank(key, s, t) {
    strains at the top (0.12 s), and the coils snap her back taut (0.16 s; a jolt). STO_HB: under, her right hand breaks the surface, claws
    at the air, and B's coil drags it back down. Pure in t. */
 const STO_HEAVES = STO_PACE ? [[T_RISE + 0.95, 1, 1], [T_RISE + 1.38, 0.85, -1], [T_RISE + 1.86, 1, 1], [T_RISE + 2.17, 0.8, -1]] : [];
-const STO_UHEAVES = STO_PACE ? [[T_SUB + 0.55, 0.85, 1], [T_SUB + 1.16, 0.7, -1], [T_SUB + 1.85, 0.45, 1], [T_SUB + 2.4, 0.25, -1]] : [];
+const STO_UHEAVES = STO_PACE ? [[T_SUB + 0.55, 0.85, 1], [T_SUB + 1.16, END20 ? 0.8 : 0.7, -1], [T_SUB + 1.85, END20 ? 0.68 : 0.45, 1], [T_SUB + 2.4, END20 ? 0.5 : 0.25, -1]] : [];   // (end20: the last two heaves under the acid barely moved her (hands 0.1 m/s for the last second before she goes still): she fights to the end, then goes limp)
 const STO_HB = STO_PACE ? [T_SUB + 0.82, T_SUB + 1.78] : [1e9, 1e9];
 function stoHeaveAt(t, list) { const o = { s: 0, g: 0, j: 0, d: 0, e: 0, a: 0 };
   for (const [t0, a, d] of list) { const u = t - t0; if (u < -0.22 || u > 0.8) continue;
@@ -9680,7 +9858,7 @@ function stomachFight(P, t, trunkOnly = false) {
   const tear = kick(B.wrRfree, 0.2, t), kickOff = kick(B.ank2Rfree, 0.2, t), reR = kick(B.wrR2, 0.16, t);
   const under = sm(B.under0, B.under1, t), strain = sm(B.strain0, B.strain0 + 0.6, t) * (1 - under), limp = STO_PACE ? sm(T_STILL - 0.2, T_STILL + 0.9, t) : sm(tsto(T_STILL, -0.1), tsto(T_STILL, 0.6), t);
   // round 11: her heaves against the coils (bound: hv, x (1 - under)) and under the acid (uh), and the wriggle between them, fading as she weakens
-  const hv = stoHeaveAt(t, STO_HEAVES), uh = stoHeaveAt(t, STO_UHEAVES), hb = stoHandBreak(t), HS = hv.s * (1 - under), HG = hv.g * (1 - under), US = uh.s * under * (1 - limp);
+  const hv = stoHeaveAt(t, STO_HEAVES), uh = stoHeaveAt(t, STO_UHEAVES), hb = stoHandBreak(t), HS = hv.s * (1 - under), HG = hv.g * (1 - under), US = uh.s * under * (1 - limp) * (END20 ? 1.7 : 1);   // (end20: under the acid her heaves moved her trunk 3 cm and 0.1 rad: nothing on screen, she hung there. Now near the size of the heaves above it)
   const wrig = STO_PACE ? under * (1 - limp) * (1 - sm(T_SUB + 0.4, T_STILL, t)) : 0;
   const held = 1 - sm(B.slip - 0.03, B.slip + 0.07, t), jolt1 = kick(B.yank1, 0.12, t), jolt2 = kick(B.slip, 0.14, t);
   // the handle: both hands on it from the stab until she is torn off; then reaching for it as she slides away
@@ -9753,15 +9931,20 @@ function stomachFight(P, t, trunkOnly = false) {
     if (armW > 0) {
       const eff = 0.5 + 0.5 * Math.sin(tS(t) * 9), hintA = (s) => new V(0, -0.35, 0).addScaledVector(away, -0.3).addScaledVector(side, 0.9 * s);   // elbows out and back (after the roll her right is +side)
       const pL = tnBodyPt(P, -0.12 - 0.03 * eff, 0.13, 0.2 + 0.04 * eff), pR = tnBodyPt(P, 0.11 + 0.03 * eff, 0.12, 0.2 + 0.04 * eff);   // fingers hooked under its lower edge
-      const hvH = clamp(0.95 * hv.a * (1 - under) + 0.7 * uh.a * under * (1 - limp), 0, 1);              // (round 11: each heave hauls both arms in against their coils; flung out as she gathers)
+      const hvH = clamp(0.95 * hv.a * (1 - under) + (END20 ? 1 : 0.7) * uh.a * under * (1 - limp), 0, 1);   // (end20: under the acid her arms hung splayed and still for the last second: full hauls on each heave, weaker each time, to the end)              // (round 11: each heave hauls both arms in against their coils; flung out as she gathers)
       const preR = sm(B.sit0, B.sit1, t); let hR = Math.max(tnHaul(t, 81) * sm(B.wrR + 0.3, B.wrR + 0.5, t) * (1 - under), sm(B.wrRfree - 0.6, B.wrRfree - 0.05, t) * (1 - under), hvH * gR), hL = Math.max(tnHaul(t, 83) * sm(B.wrL + 0.3, B.wrL + 0.5, t) * (1 - under), hvH * gL);   // (hR: she hauls it all the way in, and it comes free)
-      const uH = LAB19 ? under * (1 - limp) * (1 - 0.5 * sm(B.under1, T_STILL, t)) : 0;   // (lab19: drawn under, she still hauls on both held arms in weakening surges between the heaves: not hung out straight)
-      if (uH > 0) { hR = Math.max(hR, 0.75 * uH * tnHaul(t, 85) * gR); hL = Math.max(hL, 0.75 * uH * tnHaul(t, 87) * gL); }
+      const uH = LAB19 ? under * (1 - limp) * (1 - (END20 ? 0.3 : 0.5) * sm(B.under1, T_STILL, t)) : 0;   // (lab19: drawn under, she still hauls on both held arms in weakening surges between the heaves: not hung out straight)
+      if (uH > 0) { const uG = END20 ? 1 : 0.75; hR = Math.max(hR, uG * uH * tnHaul(t, 85) * gR); hL = Math.max(hL, uG * uH * tnHaul(t, 87) * gL); }
       const drop = 0.5 * under;
       P.ikR = { p: pR.lerp(tnPull(P, 1, "B", t, hR, drop), gR), w: armW * Math.max(preR * (1 - gR), gR) * (1 - 0.45 * limp), hint: hintA(1) };
       const hc = LAB19 ? sm(B.wrR2 - 0.35, B.wrR2 - 0.1, t) : 0;   // (lab19, qa19 #16: hauled out to her side, the reach lies along the hint (a hinge across her: elbows out and back) and the elbow flipped (82.87, 42 cm). Through the catch the hinge is from the reach and an elbow pointing down)
       if (hc > 0) { const d = P.ikR.p.clone().sub(tnShoulder(P, 1)).normalize(), hh = d.clone().cross(_alF.set(0, -1, 0).addScaledVector(away, -0.25)); if (hh.lengthSq() > 1e-4) P.ikR.hint = P.ikR.hint.clone().normalize().lerp(hh.normalize(), hc); }
       P.ikL = { p: pL.lerp(tnPull(P, -1, "A", t, hL, drop), gL), w: armW * Math.max(preR * (1 - gL), gL) * (1 - 0.45 * limp), hint: hintA(-1) };
+      if (END20 && under > 0 && limp < 1) {   // end20, qa19 #42: "Under" had no struggle (her held arms hung splayed, hands 0.1 .. 0.2 m/s). Her last fight: both arms wrench at their coils in big strokes (2.1 a second, out of step), weaker and weaker until she goes still
+        const e = under * (1 - limp) * sm(T_SUB + 0.3, T_SUB + 0.9, t) * (1 - 0.55 * sm(T_SUB + 1.2, T_STILL, t)), ph = (t - T_SUB) * 2 * Math.PI * 2.1;
+        P.ikR.p.addScaledVector(_Y, 0.11 * e * Math.sin(ph)).addScaledVector(side, 0.07 * e * Math.cos(ph)).addScaledVector(away, 0.05 * e * Math.sin(ph * 0.5));
+        P.ikL.p.addScaledVector(_Y, 0.11 * e * Math.sin(ph + 2.2)).addScaledVector(side, -0.07 * e * Math.cos(ph + 2.2)).addScaledVector(away, 0.05 * e * Math.sin(ph * 0.5 + 1.4));
+        P.twist += 0.1 * e * Math.sin(ph * 0.5 + 0.6); P.headY += 0.22 * e * Math.sin(ph * 0.5 + 2); }
       if (hb > 0) {                                                           // round 11: under, her right hand comes up through the surface, clawing; B drags it back down
         const sh = tnShoulder(P, 1), py = poolYAt(t), tgt = sh.clone().addScaledVector(side, 0.12).addScaledVector(away, 0.06); tgt.y = py + 0.17 + 0.03 * Math.sin(tS(t) * 13);
         const d = tgt.sub(sh), L = d.length(); if (L > 0.62) d.multiplyScalar(0.62 / L); const p = sh.add(d);
@@ -10280,8 +10463,9 @@ const TC2 = { S: null, t: null };
 /* end20: in the stomach too (from T_FALL + 0.5, the stomach's tau and cap). Backed against the wall (the pool creature beat, the everter
    sequence) herContain's swing of the tail is two-valued, under her or up the wall behind her, and it flipped between them in one frame:
    its tip 0.6-0.9 m a frame at 85.6-85.9, 89.75, 107.45, 109.25, 109.4. Eased, a flip is a 0.3 s sweep */
+function tailCalm2Keep() { if (TC2.S && TC2.t !== null) TAIL_C.bones.forEach((b, i) => TC2.S[i].copy(b.quaternion)); }
 function tailCalm2(tt) { const sto = END20 && !SECG.on && SECG.soak > 0 && tt > T_FALL + 0.5;
-  if (!LAB19 || !(SECG.on || sto) || !TAIL_C || !TAIL_C.ok) { TC2.t = null; return; }
+  TC2.sto = false; if (!LAB19 || !(SECG.on || sto) || !TAIL_C || !TAIL_C.ok) { TC2.t = null; return; } TC2.sto = sto;
   const bs = TAIL_C.bones; if (!TC2.S || TC2.t === null) { TC2.S = bs.map((b) => b.quaternion.clone()); TC2.t = tt; return; }
   const dt = tt - TC2.t; if (dt === 0) { bs.forEach((b, i) => b.quaternion.copy(TC2.S[i])); return; }
   if (!(dt > 0 && dt <= 0.25)) { bs.forEach((b, i) => TC2.S[i].copy(b.quaternion)); TC2.t = tt; return; }
@@ -10869,6 +11053,10 @@ function herContain(tt) {
         if (q0) { L.hp.quaternion.copy(qs.slerp(L.hp.quaternion, fr)); L.kn.rotation.x = lerp(ks, L.kn.rotation.x, fr); L.hp.updateMatrixWorld(true); } }
       sw(L.ft, ci("foot" + s), tt, 0.8 * lw); } }
   GD_NOXT = FIX18; R.tail.forEach((b, i) => sw(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8)); GD_NOXT = false; tailCalm2(tt);
+  /* end20: in the stomach the wall has the last word. The calm above eases the tail towards this frame's swing-in, so when her body is thrown it lagged
+     and stayed out through the wall (ps1: up to 336 mm at 106.3 .. 106.7). Swing it in once more from the calmed pose (near last frame's, so the same one
+     of the wall's two answers), and the calm remembers the contained pose */
+  if (END20 && TC2.sto) { R.tail[0].updateMatrixWorld(true); GD_NOXT = FIX18; R.tail.forEach((b, i) => sw(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8)); GD_NOXT = false; tailCalm2Keep(); }
   R.ears.forEach((e) => sw(e, ci(e.userData.s < 0 ? "earL" : "earR"), tt, 0.8));
   R.hair.forEach((h, i) => sw(h, ci("hair" + i), tt, 0.8));
   if (rawP) GSQ_RAW = rawP0;
@@ -11026,6 +11214,7 @@ if (FACE20) Object.assign(EXPR, {   // (round 20, face20: fear, horror, disgust,
   heaving:   { browL: 0.42, browR: 0.36, browKnit: 0.45, browSad: 1, lidL: 0.52, lidR: 0.58, squint: 0.25, jaw: 0.42, mouthWide: 0.2, mouthSmile: -0.7, pout: 0.2, cheek: 0.1, earsBack: 0.7, earsUp: 0, tear: 0.8, pupil: 0.7, eyeY: -0.3, pant: 1, tremble: 0.2, dart: 0.05, noBlink: 0 },
 });
 if (FOPT.ear !== "D") for (const k of ["strain", "gritted", "crushed", "pain"]) EXPR[k] = Object.assign({}, EXPR[k], { earsBack: 0.5 });   // (round 17: effort lays the new ears halfway back; fear and the scream pin them flat)
+if (FACE20) EXPR.defiant = Object.assign({}, EXPR.defiant, { mouthSmile: -0.3, snarl: 1, teeth: 1 });   // (round 20: no grin at the slash: a fierce bared-teeth snarl of effort and defiance)
 const fExpr = (name, over) => Object.assign({}, F_BASE, EXPR[name], over || null);
 /* ---- the performance: [time, expression, how long the face takes to get there, spring damping (lower = snappier, with overshoot), overrides].
    Each key springs the whole face toward its expression; later keys take over from wherever the face has got to. ---- */
@@ -11059,7 +11248,10 @@ const FACE_TRACK = [
   [T_PRONE + 0.02, "panic", 0.22, 0.55, { eyeX: 0.5 }],
   [T_PRONE + 0.15, "anger", 0.25, 0.55, { browSad: 0.4, tear: 0.3 }],      // "Get— OFF—": the fear turns
   [T_SLASH - 0.42, "defiant", 0.22, 0.5, { jaw: 0.05, eyeX: -0.6, eyeY: -0.3 }],   // winding up: eyes on the vine, teeth bared
-  [T_SLASH + 0.02, "defiant", 0.1, 0.4, { jaw: 0.5, mouthSmile: 0.55, teeth: 0.4 }],   // "HA!"
+  [T_SLASH + 0.02, "defiant", 0.1, 0.4, { jaw: 0.5, mouthSmile: FACE20 ? -0.2 : 0.55, teeth: 0.4 }],   // "HA!"
+  // (open20, the taunt: the grin goes as she hears them, she watches them stand up over her, flinches from the feint, hacks at it, and knows)
+  ...(OPEN_X > 0 ? [[T_TAUNT + 0.15, "uneasy", 0.25, 0.5, { eyeY: 0.3 }], [T_TAUNT + 0.75, "dread", 0.3, 0.6, { eyeY: 0.65 }], [TAUNT_FEINT - 0.02, "wince", 0.07, 0.4],
+    [TAUNT_FEINT + 0.22, "defiant", 0.12, 0.45, { jaw: 0.45, eyeY: 0.4 }], [TAUNT_FEINT + 0.75, "terror", 0.25, 0.55, { eyeY: 0.5 }]] : []),
   [T_WRIST - 0.04, "shock", 0.08, 0.4, { jaw: 0.7, eyeX: -0.5, eyeY: 0.3, pupil: 0.7 }],   // the grin dies
   [T_WRIST + 0.22, "pain", 0.2, 0.55, { eyeX: -0.5, lidL: 0.4, lidR: 0.5 }],   // "My arm— let GO—"
   [T_WAIST - 0.02, "shock", 0.08, 0.45, { pupil: 0.9 }],
@@ -11184,7 +11376,7 @@ const FACE_TRACK_CLAW = [
   [5.3, "wry", 0.4, 0.55],                                                 // "…I'm keeping the tooth."
   [7.2, "softRelief", 0.6, 0.8, { lidL: 0.7, lidR: 0.72, tear: 0.8, eyeY: 0.2 }],
 ];
-const _fPrep = (tr) => tr.map(([t0, name, d, z, over]) => ({ t: t0, d, z, e: fExpr(name, over) }));
+const _fPrep = (tr) => tr.map(([t0, name, d, z, over]) => ({ t: t0, d: FACE20 ? Math.max(d, 0.12) : d, z, e: fExpr(name, over) }));   // (round 20: no whole-face change in under 0.12 s: the fastest keys (0.06 - 0.1 s, three or four frames) popped)
 const F_MAIN = _fPrep(FACE_TRACK), F_ESC = _fPrep(FACE_TRACK_ESC), F_CLAW = _fPrep(FACE_TRACK_CLAW);
 function faceCascade(keys, t, cur) {
   for (const k of keys) { if (k.t > t) break; if (t - k.t > k.d * 9) { for (const f of F_KEYS) cur[f] = k.e[f]; continue; }
@@ -11217,9 +11409,9 @@ const FACE_HITS = [
   ...[0, 1, 2, 3, 4, 5].map((i) => [tsto(T_POUND, 0.12) + i * (2 * Math.PI / 13), 0.05, 0.16, { squint: 0.45, blink: 0.35, teeth: 0.3 }]),   // every blow on the wall jars her
   ...[0, 1, 2].map((i) => [tsto(T_SPLASH, 0.28) + i * 0.16, 0.05, 0.1, { jaw: 0.5, squint: 0.4, cheek: 0.4 }]),                           // coughing it up
   ...[0, 1, 2, 3].map((i) => [tsto(T_CLENCH, 1.6) + i * 0.55, 0.12, 0.3, { browSad: 0.3, squint: 0.35, jaw: 0.12, pout: 0.4 }]),        // quiet sobs
-].map(([t0, a, r, e]) => [t0, a, r, typeof e === "string" ? fExpr(e) : e, typeof e === "string"]);
+].map(([t0, a, r, e]) => [t0, FACE20 ? Math.max(a, 0.075) : a, r, typeof e === "string" ? fExpr(e) : e, typeof e === "string"]);
 /* ---- blinks: on the beats (a thought, a turn of the head, a swallow), plus idle ones when she is calm enough to have them ---- */
-const FACE_BLINKS = [0.55, 1.75, 2.82, 3.62, 4.32, 5.2, T_SEE - 0.2, 6.75, 7.42, 8.28, 8.62, T_FLEE + 0.02, T_PRONE + 0.1, T_WRIST + 0.5, T_HANG + 0.1, T_DEEP + 0.15, 17.86, 18.14, 18.5, T_IN + 0.2, T_IN + 0.98, T_GULP + 1.0,
+const FACE_BLINKS = [0.55, 1.75, 2.82, 3.62, 4.32, 5.2, T_SEE - 0.2, 6.75, 7.42, 8.28, 8.62, T_FLEE + 0.02, T_PRONE + 0.1, T_WRIST + 0.5, T_HANG + 0.1, T_DEEP + 0.15, 17.86 + OPEN_X, 18.14 + OPEN_X, 18.5 + OPEN_X, T_IN + 0.2, T_IN + 0.98, T_GULP + 1.0,
   T_SHOVE + 0.25, T_BRACE - 0.15, T_SLIP + 0.9, T_VALVE + 1.95, T_DUCT + 0.75, T_POCKET + 0.05, T_FOLDS + 0.2, T_FOLDS + 1.6, T_RELIEF + 0.35, T_UNCHOKE + 0.2, T_CARDIA - 0.08, T_SPHINCTER + 0.15, tsto(T_SPLASH, 0.75), tsto(T_SPLASH, 0.88), tsto(T_STAB, -0.42), tsto(T_STAB, 0.85), tsto(T_CLENCH, 0.2), tsto(T_CLENCH, 0.9), tsto(T_CLENCH, 1.05), tsto(T_FLOOD, 1.55), tsto(T_STILL, -0.5)];
 const FACE_BLINKS_ESC = [1.1, 2.6, 3.6, 3.82, 4.9, 5.6, 6.2, 7.0, 7.7, 8.4], FACE_BLINKS_CLAW = [2.5, 2.95, 4.6, 5.1, 5.35, 6.4, 7.3, 8.2];
 const blinkShape = (dt) => dt < -0.06 || dt > 0.13 ? 0 : dt < 0 ? sm(-0.06, 0, dt) : 1 - sm(0.015, 0.13, dt);
@@ -11308,26 +11500,31 @@ function speechAt(t, tracks, out) {
               to it in slits; it lingers after the thing draws off.
    Coordinated with acid18's everter sequence (T_EVS0 .. T_EVS1, EVS, evSeqW, the pin's disgust / hit / flinch) and ev19's pool beat. */
 const F20 = { ok: false, fl: [], st: [], snd: [], voice: [], spw: [], T: [0, 1, 2, 3].map(() => ({ p: new V(), w: 0, gx: 0, gy: 0 })), n: 0,
-  o: { gx: 0, gy: 0, gw: 0, blink: 0, wide: 0, earL: 0, earR: 0, dis: 0, vw: 0, v: null, seal: 0 }, E: null };
+  o: { gx: 0, gy: 0, gw: 0, blink: 0, wide: 0, earL: 0, earR: 0, dis: 0, vw: 0, v: null, seal: 0, tired: 0 }, E: null };
 const _f2q = new THREE.Quaternion(), _f2h = new V(), _f2v = new V(), _f2a = new V(), _f2b = new V();
+const _f2V = [0, 0, 0, 0, 0, 0, 0];
 const F20_VOICE = {   // the mouth for each sound: [jaw, wide, pucker, teeth, snarl, seconds held, brows-up]
   gasp: [0.82, 0.25, 0.3, 0, 0, 0.26, 0.5], cry0: [0.66, 0.45, 0, 0, 0.2, 0.5, 0.3], cry1: [0.22, 0.2, 0.25, 0, 0, 0.3, 0.4], cry2: [1, 0.6, 0, 0, 0.35, 0.85, 0.4],
   cry3: [0.14, 0.7, 0, 0.9, 0.55, 0.38, 0], groan: [0.26, 0.35, 0, 0.45, 0.3, 0.45, 0], g_gasp: [0.7, 0.2, 0.3, 0, 0, 0.24, 0.4] };
 function f20Init() {
   if (F20.ok) return true;
   try {
-    const fl = [], st = [], snd = [], voice = [], spw = [];
-    if (SPRAY_ON) { for (const h of SPR_HITS) { fl.push([h[0], 1]); spw.push([h[0], h[2]]); } for (const f of SPR_FAKES) { fl.push([f[1], 0.55]); spw.push([f[1], f[2]]); } }
+    const fl = [], st = [], snd = [], voice = [], spw = [], hd = [];
+    if (SPRAY_ON) { for (const h of SPR_HITS) { fl.push([h[0], 1]); spw.push([h[0], h[2]]); if (h[3] === "head") hd.push([h[0], clamp(0.5 + 0.5 * h[1], 0.5, 1)]); } for (const f of SPR_FAKES) { fl.push([f[1], 0.55]); spw.push([f[1], f[2]]); } }
     if (EVS_ON) { const q = (u, k) => fl.push([T_EVS0 + u, k]); q(EVS.wall, 0.45); q(EVS.fake + 0.05, 0.8); q(EVS.brush + 0.05, 0.9); q(EVS.aSpew + 0.12, 1); q(EVS.bSpew + 0.12, 1); q(EVS.deluge + 0.1, 1);
       st.push([T_EVS0 + EVS.bIn + 0.3, 0.9], [T_EVS0 + EVS.rear + 0.15, 0.6], [T_EVS0 + EVS.s4 + 0.3, 0.7], [T_EVS0 + EVS.bOut + 0.25, 0.6]); }
     if (EVB_ON) { const q = (u, k) => fl.push([T_EVB0 + u, k]); q(EVB.wall, 0.45); q(EVB.lunge + 0.1, 0.7); q(EVB.cut + 0.1, 0.5); q(EVB.turn + 0.45, 0.9); q(EVB.slip, 0.7);
       st.push([T_EVB0 + EVB.jaws + 0.3, 0.6], [T_EVB0 + EVB.under + 0.4, 0.5], [T_EVB0 + EVB.turn + 0.1, 0.8]); }
+    const exit = EXIT_X > 0 && SPH_SLAM;
+    if (exit) for (const m of SPS_CAR_MK) if (m > T_EXIT - 0.3) fl.push([m + 0.05, m > T_HOPE ? 0.9 : 0.5]);   // (the cardia's clenches on her waist; the slam that ends her haul)
     fl.sort((a, b) => a[0] - b[0]); for (let i = fl.length - 1; i > 0; i--) if (fl[i][0] - fl[i - 1][0] < 0.18) { fl[i - 1][1] = Math.max(fl[i - 1][1], fl[i][1]); fl.splice(i, 1); }   // (one flinch per event)
     for (const c of CUES) { const nm = c[1], her = c[3] === "her";
       if (her && (nm === "cry" || nm === "gasp" || nm === "groan" || nm === "g_gasp")) { const k = nm === "cry" ? "cry" + (Math.floor(c[2]) || 0) : nm, g = nm === "cry" ? 1 : clamp(c[2] === undefined ? 1 : c[2], 0.3, 1); if (F20_VOICE[k]) voice.push([c[0], F20_VOICE[k], g]); }
       else if (!her && c[0] > T_SPLASH && (nm === "squelch" || nm === "hiss" || nm === "slither" || nm === "creak" || nm === "gurgle" || nm === "roar" || nm === "splash" || nm === "groan")) snd.push([c[0], clamp(c[2] === undefined ? 1 : c[2], 0.3, 1)]); }
     voice.sort((a, b) => a[0] - b[0]); snd.sort((a, b) => a[0] - b[0]);
-    Object.assign(F20, { fl, st, snd, voice, spw, ok: true, roof: SPW.findIndex((q) => q.key === "S4"), E: { retch: fExpr("retch", { lidL: 1, lidR: 1, jaw: 0.62, pucker: 0.2, nose: 1, snarl: 0.8, mouthWide: 0.5 }), disgust: fExpr("disgust"), watch: fExpr("horrorWatch"), sprayed: fExpr("sprayed"), heaving: fExpr("heaving"), wince: fExpr("wince") } });
+    Object.assign(F20, { fl, st, snd, voice, spw, hd, exit, ok: true, roof: SPW.findIndex((q) => q.key === "S4"), E: { retch: fExpr("retch", { lidL: 1, lidR: 1, jaw: 0.62, pucker: 0.2, nose: 1, snarl: 0.8, mouthWide: 0.5 }), disgust: fExpr("disgust"), watch: fExpr("horrorWatch"), sprayed: fExpr("sprayed"), heaving: fExpr("heaving"), wince: fExpr("wince"),
+      air: fExpr("gasp", { eyeY: -0.75, tear: 0.9, jaw: 0.7, browKnit: 0.6 }), shock: fExpr("shock", { eyeY: 0.5, tear: 0.9, pupil: 0.9 }), below: fExpr("dread", { eyeY: -1, jaw: 0.4, browKnit: 0.75, tear: 0.95 }),
+      plead: fExpr("pleading", { eyeY: 1, jaw: 0.5, mouthWide: 0.45, tear: 1 }), eyeing: fExpr("dread", { lidL: 0.02, lidR: 0.04, jaw: 0.34, mouthWide: 0.4, browKnit: 0.65, tear: 0.9, earsBack: 0.75 }), acid: fExpr("alarm", { jaw: 0.5, tear: 1, browKnit: 0.8, squint: 0.25, nose: 0.6 }) } });
   } catch (e) { return false; }                                              // (called before the later chunks exist: try again next frame)
   return true;
 }
@@ -11345,20 +11542,41 @@ function f20Fix(j, n, T, away) {                                              //
   const f = f20Fid(j); let tot = away; for (let i = 0; i < n; i++) tot += T[i].w; let r = hash(f, 302) * tot;
   for (let i = 0; i < n; i++) { r -= T[i].w; if (r <= 0) return [T[i].gx + 0.1 * (hash(f, 305) - 0.5), T[i].gy + 0.08 * (hash(f, 306) - 0.5), 1]; }
   return [(hash(f, 303) * 2 - 1) * 0.85, 0.15 + (hash(f, 304) * 2 - 1) * 0.6, 0]; }
+/* her lines for the two new beats (qa20: 36 s without a word, then "it's RISING" after 40 s in the pool). Called once from 12dz, when the
+   beats' clocks exist; each line is a subtitle and a run of mouth shapes like every other one. Times on the insert clocks. */
+function f20Lines() {
+  const add = (a, b, s) => { const k = [a, b, s]; BARKS.push(k); VIS_MAIN.push(visemeTrack(k)); };
+  if (EVB_ON) { const q = (u0, u1, s) => add(T_EVB0 + u0, T_EVB0 + u1, s);
+    q(EVB.seen + 0.15, EVB.seen + 1.05, "…something's in here with me—"); q(EVB.come + 0.35, EVB.come + 1.2, "Stay back— stay BACK—");
+    q(EVB.cut - 0.08, EVB.cut + 0.4, "BACK—!"); q(EVB.breath + 0.1, EVB.breath + 0.8, "*hhah—* …it bleeds…"); }
+  if (EVS_ON) { const q = (u0, u1, s) => add(T_EVS0 + u0, T_EVS0 + u1, s);
+    q(EVS.face + 0.45, EVS.face + 1.1, "…what IS that—"); q(EVS.come + 0.3, EVS.come + 1.0, "No— get back— BACK—"); q(EVS.bIn + 0.55, EVS.bIn + 1.25, "…there's another one—");
+    q(EVS.brush - 0.4, EVS.brush + 0.35, "Get it AWAY— get it AWAY—"); q(EVS.bOut + 0.45, EVS.bOut + 1.0, "…oh god…"); q(EVS.deluge + 0.3, EVS.deluge + 0.95, "*aagh—* It BURNS—"); }
+  const i = BARKS.findIndex((k) => k[2] === "What— it's wet— it's RISING—");   // (she has been standing in it for 40 s by now)
+  if (i >= 0 && (EVB_ON || EVS_ON)) { BARKS[i][2] = "It's rising— it's RISING—"; VIS_MAIN[i] = visemeTrack(BARKS[i]); }
+}
+/* the spewers that are out, as gaze targets from T[n] on (the one about to fire weighs most); _f2b = her head. Returns the new count */
+function f20Spw(t, T, n) {
+  for (let i = 0; i < SPW.length && n < 4; i++) { const S = SPW[i]; if (t < S.out[0] + 0.3 || t > S.out[1]) continue; let w = 0.35;
+    for (const [te, key] of F20.spw) if (key === S.key) { const d = t - te; if (d > -1.6 && d < 1.3) w = Math.max(w, 0.35 + 3 * sm(-1.6, -0.5, d) * (1 - sm(0.4, 1.3, d))); }
+    if (SPW_ST[i].on) T[n].p.copy(SPW_ST[i].M); else sprWall(S.dir, t, T[n].p).lerp(_f2b, 0.45); T[n].w = w; n++; }
+  return n; }
+/* how spent she is: a little by the end of the gullet, then growing from the splash to the moment she goes under (0 .. 1) */
+const f20Tired = (t) => 0.12 * sm(T_GULP + 2, T_SPLASH, t) + 0.88 * Math.pow(clamp((t - T_SPLASH) / (T_SUB - T_SPLASH), 0, 1), 0.8);
 function face20(t, P, c) {
-  const o = F20.o; o.gw = o.blink = o.wide = o.earL = o.earR = o.dis = o.vw = o.seal = 0; o.v = null;
+  const o = F20.o; o.gw = o.blink = o.wide = o.earL = o.earR = o.dis = o.vw = o.seal = o.tired = 0; o.v = null;
   if (!f20Init() || t < T_SNAP) return o;
   const E = F20.E, T = F20.T, mix = (e, k) => { if (k > 0.002) { k = Math.min(1, k); for (const f of F_KEYS) c[f] += (e[f] - c[f]) * k; } };
   // ---- flinches: the blink, the wince, and the wide-eyed come-back; and before a spew, the dread of seeing it swell
   let bl = 0, wn = 0, wide = 0, ant = 0;
   for (const [t0, k] of F20.fl) { const d = t - t0; if (d < -0.9) break; if (d > 1.4) continue;
     bl = Math.max(bl, k * (d < 0 ? sm(-0.05, 0, d) : 1 - sm(0.07 + 0.1 * k, 0.22 + 0.14 * k, d)));
-    wn = Math.max(wn, k * (d < 0 ? sm(-0.06, 0, d) : 1 - sm(0.08, 0.7, d)));
+    wn = Math.max(wn, k * (d < 0.07 ? sm(-0.05, 0.07, d) : 1 - sm(0.1, 0.7, d)));   // (the lids lead, the face follows: 0.12 s)
     wide = Math.max(wide, k * sm(0.2, 0.36, d) * (1 - sm(0.5, 1.3, d)));
     ant = Math.max(ant, k * sm(-0.8, -0.2, d) * (1 - sm(-0.07, -0.01, d))); }
   for (const [t0, k] of F20.st) { const d = t - t0; if (d < -0.1) break; if (d > 1.2) continue; wide = Math.max(wide, k * sm(-0.06, 0.05, d) * (1 - sm(0.35, 1.1, d))); }   // (a new threat: no blink, the eyes fly open)
   // ---- where she is, and what is at her
-  let n = 0, gw = 0, dis = 0, hit = 0, watch = 0, heave = 0, away = 0.18;
+  let n = 0, gw = 0, dis = 0, hit = 0, watch = 0, heave = 0, away = 0.18, xAir = 0, xShock = 0, xBelow = 0, xSl = 0, xBl = 0, xAcid = 0, xEye = 0;
   const evs = EVS_ON && escapeAt === null && t > T_EVS0 && t < T_EVS1, evb = !evs && EVB_ON && escapeAt === null && t > T_EVB0 && t < T_EVB1;
   if (evs) { const u = t - T_EVS0, pin = evsPin(t);
     gw = sst((u - EVS.face + 0.2) / 0.3) * (1 - sst((u - EVS_X + 0.9) / 0.9));
@@ -11373,16 +11591,38 @@ function face20(t, P, c) {
     heave = 0.85 * sst((u - EVB.breath + 0.15) / 0.45) * (1 - sst((u - EVB.turn + 0.15) / 0.3)); away = 0.12 + 0.25 * und * (1 - trn); }
   else if (SPRAY_ON && escapeAt === null && t > T_SPRAY && t < T_CLENCH) {
     gw = sm(T_SPRAY + 0.3, T_SPRAY + 0.9, t) * (1 - sm(T_CLENCH - 0.6, T_CLENCH, t)) * (EVB_ON ? 1 - sm(T_EVB0 - 0.4, T_EVB0, t) * (1 - sm(T_EVS1, T_EVS1 + 0.5, t)) : 1);
-    R.head.getWorldPosition(_f2b);
-    for (let i = 0; i < SPW.length && n < 4; i++) { const S = SPW[i]; if (t < S.out[0] + 0.3 || t > S.out[1]) continue; let w = 0.35;
-      for (const [te, key] of F20.spw) if (key === S.key) { const d = t - te; if (d > -1.6 && d < 1.3) w = Math.max(w, 0.35 + 3 * sm(-1.6, -0.5, d) * (1 - sm(0.4, 1.3, d))); }
-      if (SPW_ST[i].on) T[n].p.copy(SPW_ST[i].M); else sprWall(S.dir, t, T[n].p).lerp(_f2b, 0.45); T[n].w = w; n++; } }
+    R.head.getWorldPosition(_f2b); n = f20Spw(t, T, 0); xEye = gw; }
+  else if (F20.exit && escapeAt === null && t > T_EXIT - 0.4 && t < T_FALL) {
+    // wedged at the waist in the second mouth: between its clenches she drags air and looks down at what has her; the haul (effort, keyed), the
+    // slam that ends it (flinch, then the eyes fly open), what is under her; sliding out: eyes up the tube she is leaving, one look down, up again
+    const stuck = sm(T_EXIT - 0.3, T_EXIT + 0.2, t) * (1 - sm(T_HOPE - 0.4, T_HOPE - 0.15, t)), p = ((t - T_EXIT) / 1.15 % 1 + 1) % 1;
+    xAir = stuck * sm(0.5, 0.62, p) * (1 - sm(0.8, 0.98, p)); xShock = fBump(T_HOPE + 0.74, 0.1, 0.4, t);
+    xSl = sm(T_SLIDE + 0.15, T_SLIDE + 0.5, t) * (1 - sm(T_FALL - 0.14, T_FALL - 0.02, t)); const dn = sm(T_SLIDE + 0.8, T_SLIDE + 0.86, t) * (1 - sm(T_SLIDE + 1.02, T_SLIDE + 1.1, t));
+    xBelow = Math.max(sm(T_HOPE + 0.95, T_HOPE + 1.2, t) * (1 - sm(T_SLIDE - 0.1, T_SLIDE + 0.3, t)), xSl * dn); xSl *= 1 - dn;
+    xBl = Math.max(blinkShape(t - T_HOPE - 1.0), blinkShape(t - T_SLIDE - 0.24), blinkShape(t - T_SLIDE - 0.82), blinkShape(t - T_SLIDE - 1.06)); }
+  else if (escapeAt === null && t > T_FLOOD - 0.2 && t < T_SUB) {
+    // the acid rising round her: her eyes are on its surface and on whatever is about to spew; the burn comes in surges with the eyes screwed shut
+    gw = sm(T_FLOOD - 0.1, T_FLOOD + 0.5, t) * (1 - sm(tsto(T_RISE, 0.62), tsto(T_RISE, 0.86), t)); R.head.getWorldPosition(_f2b);
+    R.head.getWorldDirection(T[0].p).multiplyScalar(0.45).add(_f2b); T[0].p.y = poolYAt(t); T[0].w = 1.3; n = 1; away = 0.3;
+    if (SPRAY_ON) n = f20Spw(t, T, n); xEye = 0.5 * gw;
+    const p = ((t - T_FLOOD) / 1.5 % 1 + 1) % 1; xAcid = gw * sm(0.42, 0.55, p) * (1 - sm(0.84, 0.98, p)); }
+  if (!evs && !evb) for (const [t0, k] of F20.hd) { const d = t - t0; if (d < -0.1) break; if (d > 1.2) continue; hit = Math.max(hit, k * sm(-0.04, 0.13, d) * (1 - sm(0.45, 1.1, d))); }   // (a gout in her face: everything shut until it has run off)
   o.dis = dis;
   // ---- the expression under it all
   mix(E.watch, 0.85 * watch * (1 - wn)); mix(E.heaving, heave * (1 - Math.max(wn, ant))); mix(E.sprayed, 0.9 * hit);
   if (dis > 0) { const sg = 0.5 + 0.5 * afbm(t * 0.9, 331), e = E.disgust; mix(e, 0.96 * dis);
     if (evs) { const g = Math.max(fBump(T_EVS0 + EVS.brush + 1.0, 0.14, 0.34, t), fBump(T_EVS0 + EVS.brush + 2.05, 0.14, 0.4, t)); mix(E.retch, 0.8 * g * dis); }   // (her gorge rises, twice: a gag she clamps down on)                 // slow surges: the lip lifts and presses, the nose works
     c.jaw += dis * 0.16 * (sg - 0.5); c.teeth += dis * 0.4 * (sg - 0.5); c.mouthWide += dis * 0.2 * (sg - 0.5); }
+  mix(E.eyeing, 0.8 * xEye * (1 - Math.max(wn, hit)));                             // (a spewer weaving over her, choosing: she cannot look away from it)
+  mix(E.air, 0.8 * xAir * (1 - wn)); mix(E.shock, 0.9 * xShock); mix(E.below, 0.85 * xBelow * (1 - 0.6 * wn)); mix(E.plead, 0.85 * xSl * (1 - 0.6 * wn)); mix(E.acid, 0.8 * xAcid * (1 - wn) * (1 - hit));
+  // ---- exhaustion: the further in, the heavier her face hangs between frights (lids, brows, jaw), the slower her eyes, the longer her blinks
+  const tired = o.tired = escapeAt === null ? f20Tired(t) : 0;
+  { const k = tired * (1 - Math.max(wn, ant, wide, dis, hit, watch, xShock, 0.75 * gw));   // (a threat in front of her keeps her eyes wide: she sags between them)
+    if (k > 0.002) { for (const f of ["lidL", "lidR"]) if (c[f] < 0.6) c[f] += (0.6 - c[f]) * 0.42 * k; c.browL *= 1 - 0.24 * k; c.browR *= 1 - 0.24 * k; c.browSad += (1 - c.browSad) * 0.4 * k;
+      c.jaw += 0.09 * k * (1 - c.teeth); c.earsBack = Math.min(c.earsBack, lerp(1, 0.72, k)); c.dart *= 1 - 0.5 * k; c.pant += (1 - c.pant) * 0.7 * k; c.mouthSmile += (-0.8 - c.mouthSmile) * 0.3 * k; }
+    const Pb = 2.3, j = Math.floor(t / Pb);
+    if (t > T_BLACK0 && hash(j, 322) < 0.3 + 0.6 * tired) { const dt = t - (j * Pb + 0.3 + 1.5 * hash(j, 321)), len = 0.04 + 0.2 * tired;
+      xBl = Math.max(xBl, (1 - Math.max(ant, 0.8 * wide, xShock)) * sm(-0.07 - 0.04 * tired, 0, dt) * (1 - sm(len, len + 0.13 + 0.12 * tired, dt))); } }
   if (ant > 0) { c.lidL *= 1 - 0.8 * ant; c.lidR *= 1 - 0.8 * ant; c.browL += (1 - c.browL) * 0.5 * ant; c.browR += (1 - c.browR) * 0.5 * ant; c.browSad += (1 - c.browSad) * 0.4 * ant; c.jaw *= 1 - 0.5 * ant; c.pupil += (1 - c.pupil) * 0.5 * ant; }
   if (wn > 0) mix(E.wince, 0.8 * wn * (1 - 0.5 * dis));
   if (wide > 0) { const k = wide * (1 - dis) * (1 - hit); c.lidL *= 1 - 0.9 * k; c.lidR *= 1 - 0.9 * k; c.squint *= 1 - 0.7 * k; c.browL += (1 - c.browL) * 0.45 * k; c.browR += (1 - c.browR) * 0.45 * k; c.pupil += (1 - c.pupil) * 0.6 * k; }
@@ -11394,19 +11634,21 @@ function face20(t, P, c) {
     o.gx = lerp(a[0], b[0], u); o.gy = lerp(a[1], b[1], u); o.gw = gw; const on = lerp(a[2], b[2], u);
     if (f20Fid(j) !== f20Fid(j - 1) && hash(j, 307) < 0.3) o.blink = (1 - dis) * blinkShape(t - j * F20_TS - 0.02);   // (a blink rides the saccade)
     // in revulsion the eyes are shut against it; the far one is dragged back to it in slits while she looks
-    if (dis > 0) { c.asym = lerp(c.asym, T[1].gx > 0 ? -0.8 : 0.8, dis); const far = T[1].gx > 0 ? "lidL" : "lidR", near = far === "lidL" ? "lidR" : "lidL"; const pk = on * (0.55 + 0.45 * hash(f20Fid(j), 308));
-      c[far] = lerp(c[far], lerp(1, 0.08, pk), dis); c[near] = lerp(c[near], lerp(1, 0.86, pk), dis); c[far === "lidL" ? "browL" : "browR"] += dis * 0.75 * pk; c.squint = lerp(c.squint, lerp(1, 0.55, pk), dis); }   // (screwed shut; then the far eye flies open on it, that brow up, and shuts again)
+    if (dis > 0) { const sd = clamp(T[1].gx / 0.2, -1, 1), wL = 0.5 + 0.5 * sd, pk = on * (0.55 + 0.45 * hash(f20Fid(j), 308)), far = lerp(1, 0.08, pk), near = lerp(1, 0.86, pk);   // (sd: which side it is on, eased through the middle: at a cut it crossed over for two frames and her whole face mirrored)
+      c.asym = lerp(c.asym, -0.8 * sd, dis); c.lidL = lerp(c.lidL, lerp(near, far, wL), dis); c.lidR = lerp(c.lidR, lerp(far, near, wL), dis); c.browL += dis * 0.75 * pk * wL; c.browR += dis * 0.75 * pk * (1 - wL); c.squint = lerp(c.squint, lerp(1, 0.55, pk), dis); }   // (screwed shut; then the far eye flies open on it, that brow up, and shuts again)
     c.dart *= 1 - 0.85 * gw; c.eyeX *= 1 - gw; c.eyeY *= 1 - gw;
     c.earsBack = lerp(c.earsBack, Math.min(c.earsBack, 0.61), gw * (1 - Math.max(dis, hit, wn, 0.6 * ant)));   // (watching it: ears half back and working, flat again on every fright)
   }
-  o.blink = Math.max(o.blink, bl); o.wide = wide;
+  o.blink = Math.max(o.blink, bl, xBl); o.wide = wide;
   // ---- ears: a sound pricks one toward it, then the other, before she looks; a slow uneven working while she watches
   let eL = 0, eR = 0;
   for (const [t0, k] of F20.snd) { const d = t - t0; if (d < -0.05) break; if (d > 0.9) continue; const s = hash(Math.round(t0 * 100), 311) < 0.5, lead = k * fBump(t0 + 0.06, 0.07, 0.5, t), lag = 0.6 * k * fBump(t0 + 0.2, 0.09, 0.55, t);
     eL = Math.max(eL, s ? lead : lag); eR = Math.max(eR, s ? lag : lead); }
   const calm = (1 - Math.max(wn, hit, 0.7 * dis)); o.earL = (eL + 0.22 * gw * afbm(t * 0.8, 341)) * calm; o.earR = (eR + 0.22 * gw * afbm(t * 0.7, 351)) * calm;
   // ---- her voice in her mouth
-  for (const [t0, v, g] of F20.voice) { const d = t - t0; if (d < -0.08) break; if (d > v[5] + 0.3) continue; const w = g * sm(-0.06, 0.03, d) * (1 - sm(v[5], v[5] + 0.24, d)); if (w > o.vw) { o.vw = w; o.v = v; } }
+  let vs = 0; _f2V.fill(0);
+  for (const [t0, v, g] of F20.voice) { const d = t - t0; if (d < -0.08) break; if (d > v[5] + 0.3) continue; const w = g * sm(-0.06, 0.03, d) * (1 - sm(v[5], v[5] + 0.24, d)); if (w <= 0) continue; vs += w * w; for (let i = 0; i < 7; i++) _f2V[i] += w * w * v[i]; if (w > o.vw) o.vw = w; }
+  if (vs > 0) { for (let i = 0; i < 7; i++) _f2V[i] /= vs; o.v = _f2V; }   // (two sounds overlapping share her mouth: no switch from one shape to the other)
   o.seal = hit * (1 - o.vw);
   return o;
 }
@@ -11435,11 +11677,12 @@ function faceAt(t, P, out = {}) {
     if (w.press > 0.002) { c.jaw *= 1 - 0.85 * w.press * (1 - w.gasp); c.pant *= 1 - 0.8 * w.press; } }   // (the breath held: jaw shut, no panting)
   const L20 = FACE20 && !esc && P ? face20(t, P, c) : null;                   // (round 20: the threat-driven layer; it bends c and returns the eyes, lids, ears and voice)
   // breath, tremble, the eyes' own life
-  const ex = P ? clamp(Math.max(P.flail, 0.7 * P.fear), 0, 1) : 0.5, br = lerp(Math.sin(t * 1.9), Math.sin(t * 8.5), ex), tr = c.tremble;
+  const ex = P ? clamp(Math.max(P.flail, 0.7 * P.fear), 0, 1) : 0.5, br = lerp(Math.sin(t * 1.9), Math.sin(t * 8.5), ex), tr = FACE20 ? 0.5 * c.tremble : c.tremble;   // (round 20: half the tremble: at film size it read as tile chatter)
   const sp = speechAt(esc ? tau : t, esc ? (branch === "clawed" ? VIS_CLAW : VIS_ESC) : VIS_MAIN, _vz);
   if (esc && tau < 0.14) { const m = speechAt(t, VIS_MAIN, _vz2), w = 1 - sm(0, 0.14, tau); for (const f of VIS_F) sp[f] = lerp(sp[f], m[f], w); sp.speak = lerp(sp.speak, m.speak, w); sp.loud = lerp(sp.loud, m.loud, w); if (w > 0.5) sp.vis = m.vis; }   // the line she was saying is bitten off, not switched off
   const quiet = 1 - sp.speak;
   let jaw = c.jaw + c.pant * (0.07 + 0.11 * (0.5 + 0.5 * br)) * quiet * (1 - c.teeth) + 0.035 * tr * afbm(t * 17, 211);
+  if (L20 && L20.tired > 0) jaw += 0.13 * L20.tired * (0.5 + 0.5 * Math.sin(t * 4.3)) * c.pant * quiet * (1 - c.teeth);   // (spent: the breath slower and deeper)
   let nose = c.nose + 0.22 * c.pant * Math.max(0, br) + 0.1 * tr * Math.max(0, afbm(t * 6, 212));
   const s1 = saccade(t, 0.83, 221), s2 = saccade(t, 0.23, 231), dart = clamp(c.dart, 0, 1);
   let eyeX = c.eyeX + 0.16 * (1 - dart) * s1[0] + 0.62 * dart * s2[0], eyeY = c.eyeY + 0.1 * (1 - dart) * s1[1] + 0.4 * dart * s2[1];
@@ -11549,7 +11792,7 @@ function faceStep(P, t) {
    right, the side away from A and from the arm she wards it off with, a little under her eye-line, so her face is open to it */
 function f20UnrollLens(t) { const L = F20.lens; return sprFaceLens(t, pose(t), L[0], L[1], L[2], L[3] ? R.armR : undefined); }
 F20.lens = [20, 0.9, 0.35, 0];
-window.__face = { FACE, faceAt, EXPR, fExpr, F20, force: null, visemes: { VIS_MAIN, VIS_ESC, VIS_CLAW } };
+window.__face = { FACE, faceAt, EXPR, fExpr, F20, force: null, tiles: () => { const f = LOOK.ps1 && P1.face; return f ? [f.eyes[0].cur, f.eyes[1].cur, f.mouth.cur] : null; }, visemes: { VIS_MAIN, VIS_ESC, VIS_CLAW } };
 /* ===== 11d_wear.js ===== */
 /* ---------- wear: what the night does to her clothes ----------
    WEAR (0..1 per item) is a pure function of scene time, so it scrubs, restarts and steps by chapter like everything else:
@@ -11658,22 +11901,23 @@ function wear20At(t, out = W20S) {
   if (typeof SPR_HITS === "undefined" || t < T_FALL) return out;
   const te = escapeAt !== null ? Math.min(t, escapeAt) : t;
   for (const [th, fl, , part] of SPR_HITS) { const h = te - th; if (h <= 0) continue;
-    const W = fl > 1.4 ? W20_ALL : W20_PART[part] || W20_PART.back, k = clamp(0.3 + 0.28 * fl, 0, 0.8);
-    const grow = 0.3 * sm(0.15, 1.2, h) + 0.7 * sm(0.8, 9, h), fr = sm(0, 0.25, h) * (1 - sm(1.2, 4.5, h)), st = sm(0.1, 0.5, h) * (0.16 + 0.84 * Math.exp(-h / 3.5));
+    const W = fl > 1.4 ? W20_ALL : W20_PART[part] || W20_PART.back, k = clamp(0.42 + 0.32 * fl, 0, 0.92);
+    const grow = 0.3 * sm(0.15, 1.2, h) + 0.7 * sm(0.8, 9, h), fr = sm(0, 0.25, h) * (1 - sm(1.2, 4.5, h)), st = sm(0.05, 0.35, h) * (0.1 + 0.9 * Math.exp(-h / 2.4));   // (dense at the hit, thinning over 3-4 s to a faint smoulder)
     for (let z = 0; z < 8; z++) { const w = W[z]; if (w <= 0) continue; D[z] = 1 - (1 - D[z]) * (1 - k * w * grow); F[z] = Math.max(F[z], w * fr); S[z] = Math.max(S[z], Math.min(1, w * 1.2) * st); } }
   return out;
 }
-const W20_VERT_HEAD = "uniform vec4 uW20Pl; varying vec3 vW20;\n", W20_VERT = `
-  { vW20 = vec3(0.0, 0.0, dot(uW20Pl.xyz, mvPosition.xyz) + uW20Pl.w);            // (z: metres above the acid's surface)
+const W20_VERT_HEAD = "uniform vec4 uW20Pl; varying vec4 vW20;\n", W20_VERT = `
+  { vW20 = vec4(0.0, 0.0, dot(uW20Pl.xyz, mvPosition.xyz) + uW20Pl.w, 0.0);            // (z: metres above the acid's surface)
   #ifdef USE_SKINNING
     for (int w20i = 0; w20i < 4; w20i++) { float bi = skinIndex[w20i], bw = skinWeight[w20i];
       if ((bi > 3.5 && bi < 9.5) || (bi > 15.5 && bi < 43.5)) vW20.x += bw;       // the arms: shoulder, elbow, hand, fingers
-      if (bi > 9.5 && bi < 15.5) vW20.y += bw; }                                  // the legs
+      if (bi > 9.5 && bi < 15.5) vW20.y += bw;
+      if (bi > 43.5 && bi < 51.5) vW20.w += bw; }                                // her tail                                  // the legs
   #endif
   }`;
-const W20_FRAG_HEAD = "uniform vec4 uW20A; uniform vec4 uW20B; uniform vec4 uW20F; uniform vec4 uW20G; uniform vec4 uW20P; varying vec3 vW20;\n" + `
+const W20_FRAG_HEAD = "uniform vec4 uW20A; uniform vec4 uW20B; uniform vec4 uW20F; uniform vec4 uW20G; uniform vec4 uW20P; varying vec4 vW20;\n" + `
   // where the acid's marks may show (x arms, y upper back and pack, z legs below mid-thigh, w hair); 0 on chest, hips, groin and the shorts
-  vec4 w20M(vec3 q, float id, vec3 w) { float arm = smoothstep(0.5, 0.85, w.x);
+  vec4 w20M(vec3 q, float id, vec4 w) { float arm = smoothstep(0.5, 0.85, w.x);
     float back = (1.0 - arm) * smoothstep(-0.03, -0.065, q.z) * smoothstep(0.3, 0.35, q.y) * step(q.y, 0.66);
     if (id > 7.5 && id < 8.5) back = max(back, smoothstep(-0.06, -0.09, q.z) * step(0.05, q.y));
     float leg = smoothstep(0.5, 0.85, w.y) * smoothstep(-0.27, -0.31, q.y);
@@ -11683,7 +11927,7 @@ const W20_FRAG_HEAD = "uniform vec4 uW20A; uniform vec4 uW20B; uniform vec4 uW20
   float w20z(vec3 q, vec3 c, float r, float n) { return 1.0 - smoothstep(r * (0.4 + 0.35 * n), r * (0.85 + 0.55 * n), length(q - c)); }
 `;
 const W20_COLOR = `
-  float w20Pit = 0.0, w20D = 0.0, w20Fr = 0.0, w20Fur = 0.0;
+  float w20Pit = 0.0, w20D = 0.0, w20Fr = 0.0, w20Fur = 0.0, w20Rim = 0.0;
   if (uW20A.x + uW20A.y + uW20A.z + uW20A.w + uW20B.x + uW20B.y + uW20B.z + uW20B.w + uW20P.x + step(vW20.z, 0.06) > 0.002) {
     vec3 q = vWearP; float pix = step(0.5, uWearPix); if (pix > 0.5) q = floor(q * 128.0 + 0.5) / 128.0;
     int wi = int(vWearI + 0.5);
@@ -11698,23 +11942,23 @@ const W20_COLOR = `
     w20D = max(max(mTop * zb, arm * max(za, zs)), hair * uW20A.x);
     w20Fr = max(max(mTop * fb, arm * max(fa, fs)), hair * uW20F.x);
     float lineY = uW20P.y + 0.07 * (n - 0.5), inAcid = leg * smoothstep(lineY + 0.04, lineY - 0.1, q.y);   // (her legs, as high as the acid has stood on them)
-    w20D = max(w20D, uW20P.x * inAcid);
+    w20D = max(w20D, uW20P.x * max(inAcid, 0.9 * smoothstep(0.5, 0.85, vW20.w)));   // (and her tail, which trails in it: its fur mats)
     float tide = uW20P.x * leg * step(q.y, lineY + 0.02) * smoothstep(0.011, 0.003, abs(fract((q.y + 0.035 * n) / 0.085) - 0.5) * 0.085) * smoothstep(0.35, 0.6, wf(q * 21.0 + 5.0));   // (the lines it left as it stood at each level)
     float scum = max(max(leg, arm), max(back, hair)) * smoothstep(0.055, 0.012, vW20.z) * smoothstep(-0.025, 0.0, vW20.z) * smoothstep(0.3, 0.62, wf(q * 30.0 + vec3(0.0, 0.1 * uW20P.w, 0.0)));   // (a collar of scum where she breaks the surface now)
     w20Fur = wi == 0 ? 1.0 : 0.0;
     bool leather = wi == 5 || wi == 6 || wi == 8;
-    float fq = mix(150.0, 52.0, pix), cell = 0.62 * wn(q * fq) + 0.38 * wn(q * fq * 0.37 + 7.0), th = mix(0.86, 0.63, w20D) - (wi == 5 ? 0.1 * uW20P.x * smoothstep(-0.82, -0.74, q.y) : 0.0);   // (a boot's top edge goes first)
-    float pit = smoothstep(th, th + 0.06, cell) * smoothstep(0.03, 0.12, w20D), rim = smoothstep(th - 0.09, th, cell) * smoothstep(0.03, 0.12, w20D) - pit;
+    float fq = mix(118.0, 40.0, pix), cell = 0.5 * wn(q * fq) + 0.3 * wn(q * fq * 0.41 + 7.0) + 0.2 * wn(q * fq * 2.3 + 3.0), th = mix(0.78, 0.52, w20D) - (wi == 5 ? 0.1 * uW20P.x * smoothstep(-0.82, -0.74, q.y) : 0.0);   // (a boot's top edge goes first)
+    float pit = smoothstep(th, th + 0.06, cell) * smoothstep(0.03, 0.12, w20D), rim = smoothstep(th - 0.08, th - 0.01, cell) * smoothstep(0.03, 0.12, w20D) - pit;
     vec3 c = diffuseColor.rgb; float lum = dot(c, vec3(0.3, 0.55, 0.15));
     if (w20Fur > 0.5) {
-      float clump = smoothstep(0.38, 0.7, wf(vec3(q.x * 60.0, q.y * 7.0, q.z * 60.0)));
-      c *= 1.0 - 0.42 * w20D * clump; c = mix(c, c * vec3(1.06, 0.7, 0.62), 0.45 * w20D * (1.0 - hair));
+      float clump = smoothstep(0.42, 0.6, wf(vec3(q.x * mix(70.0, 40.0, pix), q.y * 6.0, q.z * mix(70.0, 40.0, pix))));   // (wet strings: long down her, narrow across)
+      c *= 1.0 - 0.6 * w20D * clump; c = mix(c, c * vec3(1.06, 0.7, 0.62), 0.45 * w20D * (1.0 - hair)); w20Pit = 0.55 * clump * w20D;
     } else if (leather) {
       c = mix(c, vec3(lum) * vec3(0.62, 0.58, 0.52) + vec3(0.04, 0.035, 0.025), 0.65 * w20D);
-      c = mix(c, vec3(0.5, 0.43, 0.33) * (0.7 + 0.5 * n), 0.6 * pit); c *= 1.0 - 0.3 * rim; w20Pit = 0.0;
+      c = mix(c, vec3(0.5, 0.43, 0.33) * (0.7 + 0.5 * n), 0.6 * pit); c *= 1.0 - 0.3 * rim; w20Pit = 0.0; w20Rim = 0.5 * pit;
     } else {
-      c = mix(c, vec3(lum) * vec3(1.1, 1.03, 0.85) + vec3(0.07, 0.065, 0.05), 0.7 * w20D * (1.0 - pit));
-      c = mix(c, vec3(0.84, 0.79, 0.64), 0.5 * rim); c = mix(c, vec3(0.17, 0.1, 0.06), 0.85 * pit); w20Pit = pit;
+      c = mix(c, vec3(lum) * vec3(1.1, 1.03, 0.85) + vec3(0.07, 0.065, 0.05), 0.8 * w20D * (1.0 - pit));
+      c = mix(c, vec3(0.86, 0.8, 0.64), 0.7 * rim); c = mix(c, vec3(0.2, 0.12, 0.07) * (0.7 + 0.6 * n), 0.88 * pit); w20Pit = pit; w20Rim = rim;
     }
     c = mix(c, vec3(0.74, 0.68, 0.5) * (0.75 + 0.4 * n), 0.42 * tide);
     c *= 1.0 - 0.38 * w20Fr;
@@ -11724,8 +11968,11 @@ const W20_COLOR = `
   }
 `;
 const W20_OUT = `
+  { float w20w = smoothstep(0.2, 0.0, vW20.z); w20w *= w20w;   // (qa19 #43) wet and dim toward the acid's surface and under it: her parts that break it grade into it, not bright flat patches beside dimmed ones
+    outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.46, 0.33, 0.16) + vec3(0.028, 0.015, 0.003), 0.8 * w20w); }
   if (w20D + w20Fr > 0.002) {
-    outgoingLight *= (1.0 - 0.62 * w20Pit) * (1.0 - 0.32 * w20D * (1.0 - 0.5 * w20Fur));   // (the marks are matte and dark: they hold against her rim light)
+    outgoingLight *= (1.0 - 0.66 * w20Pit) * (1.0 - 0.4 * w20D * (1.0 - 0.6 * w20Fur));   // (the marks are matte and dark: they hold against her rim light)
+    outgoingLight = mix(outgoingLight, vec3(0.62, 0.57, 0.45) * (0.45 + 0.55 * clamp(dot(outgoingLight, vec3(0.5)), 0.0, 1.0)), 0.45 * w20Rim);   // (the frayed, eaten edges: pale)
     outgoingLight = mix(outgoingLight, vec3(0.6, 0.56, 0.44) * (0.3 + 0.7 * clamp(dot(outgoingLight, vec3(0.6)), 0.0, 1.0)), 0.5 * w20Fr);
   }
 `;
@@ -11746,9 +11993,9 @@ const W20_NW = 16, W20_NZW = 12, w20Steam = (() => {
   const g = new THREE.BufferGeometry(), P = new Float32Array(W20_NW * 12), C = new Float32Array(W20_NW * 8), A = new Float32Array(W20_NW * 16), I = [];
   for (let k = 0; k < W20_NW; k++) { [[-1, 0], [1, 0], [1, 1], [-1, 1]].forEach(([x, y], j) => { C[(k * 4 + j) * 2] = x; C[(k * 4 + j) * 2 + 1] = y; }); I.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3); }
   g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("aC", new THREE.BufferAttribute(C, 2)); g.setAttribute("aW", new THREE.BufferAttribute(A, 4)); g.setIndex(I);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uCol: { value: new THREE.Color(0.5, 0.46, 0.4) } },
-    vertexShader: `attribute vec2 aC; attribute vec4 aW; varying vec2 vC; varying vec4 vWs;
-      void main() { vC = aC; vWs = aW; vec4 mv = viewMatrix * vec4(position, 1.0); mv.xy += vec2(aC.x * aW.y * 0.5, aC.y * aW.y * 2.2); gl_Position = projectionMatrix * mv; }`,
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uCol: { value: new THREE.Color(0.5, 0.46, 0.4) }, uWH: { value: LOOK.ps1 ? new THREE.Vector2(1.5, 1.5) : new THREE.Vector2(0.5, 2.2) } },   // (PS1: wide low puffs, not tall thin wisps: those read as streaks at its resolution)
+    vertexShader: `uniform vec2 uWH; attribute vec2 aC; attribute vec4 aW; varying vec2 vC; varying vec4 vWs;
+      void main() { vC = aC; vWs = aW; vec4 mv = viewMatrix * vec4(position, 1.0); mv.xy += vec2(aC.x * aW.y * uWH.x, aC.y * aW.y * uWH.y); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform vec3 uCol; varying vec2 vC; varying vec4 vWs;
       float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -11778,11 +12025,11 @@ function wear20Frame(tt) {
     const Sb = wear20At(tb, _w20S).S; let tot = 0; for (let z = 0; z < 8; z++) tot += Sb[z];
     let zi = -1, al = 0; if (tot > 0.01) { let pick = hash(k * 31 + cyc, 203) * tot; for (let z = 0; z < 8; z++) { pick -= Sb[z]; if (pick <= 0) { zi = z; break; } } if (zi < 0) zi = 7; al = Sb[zi] * Math.min(1, Z.S[zi] * 3 + 0.4); }
     for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3, q = (k * 4 + j) * 4;
-      if (zi < 0 || al < 0.01) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }
+      if (zi < 0 || al < 0.01 || (LOOK.ps1 && k % 2)) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }   // (PS1: half as many)
       if (j === 0) { const [b, x, y, z, r] = W20_SRC[zi](), an = hash(k * 17 + cyc, 204) * 6.283; _w20v.set(x + Math.cos(an) * r, y, z + Math.sin(an) * r); b.localToWorld(_w20v); w20Under = _w20v.y < w20Py + 0.03; _w20v.y += 0.03 + 0.1 * ph; }
       if (w20Under) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }   // (nothing steams under the acid)
       P[o] = _w20v.x; P[o + 1] = _w20v.y; P[o + 2] = _w20v.z;
-      A[q] = hash(k, 205) + cyc * 0.37; A[q + 1] = 0.07 + 0.1 * ph + 0.04 * hash(k, 206); A[q + 2] = 0.26 * al * sm(0, 0.2, ph) * (1 - sm(0.55, 1, ph)); A[q + 3] = tt; } }
+      A[q] = hash(k, 205) + cyc * 0.37; A[q + 1] = 0.08 + 0.12 * ph + 0.04 * hash(k, 206); A[q + 2] = (LOOK.ps1 ? 0.2 : 0.38) * al * sm(0, 0.2, ph) * (1 - sm(0.55, 1, ph)); A[q + 3] = tt; } }
   w20Steam.geometry.attributes.position.needsUpdate = true; w20Steam.geometry.attributes.aW.needsUpdate = true;
 }
 /* (12d2 boldStoFrame, once the lens is placed and her waterline circles are known) the acid's surface for her shader, and the steam where it
@@ -11796,7 +12043,7 @@ function wear20Pool(t, py, H, n) {
   for (let k = W20_NZW; k < W20_NW; k++) { const per = 2.6 + 1.2 * hash(k, 211), tc = (t + hash(k, 212) * 7) / per, cyc = Math.floor(tc), ph = tc - cyc, c = H[Math.floor(hash(k * 7 + cyc, 213) * Math.min(n, 4))], an = hash(k * 17 + cyc, 214) * 6.283;
     const x = c.x + Math.cos(an) * c.z, y = py + 0.02 + 0.09 * ph, z = c.y + Math.sin(an) * c.z;
     for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3, q = (k * 4 + j) * 4; P[o] = x; P[o + 1] = y; P[o + 2] = z;
-      A[q] = hash(k, 205) + cyc * 0.37; A[q + 1] = 0.06 + 0.09 * ph + 0.03 * hash(k, 206); A[q + 2] = 0.2 * amp * sm(0, 0.2, ph) * (1 - sm(0.55, 1, ph)); A[q + 3] = t; } }
+      A[q] = hash(k, 205) + cyc * 0.37; A[q + 1] = 0.06 + 0.09 * ph + 0.03 * hash(k, 206); A[q + 2] = (LOOK.ps1 ? 0.12 : 0.2) * amp * sm(0, 0.2, ph) * (1 - sm(0.55, 1, ph)); A[q + 3] = t; } }
   w20Steam.geometry.attributes.position.needsUpdate = true; w20Steam.geometry.attributes.aW.needsUpdate = true;
 }
 window.__wear.w20 = { on: WEAR20, at: (t) => { const Z = wear20At(t, { t: null, D: new Float32Array(8), F: new Float32Array(8), S: new Float32Array(8) }); return { D: Array.from(Z.D), F: Array.from(Z.F), S: Array.from(Z.S) }; } };
@@ -11886,6 +12133,11 @@ function petalTargets(i, tt, out) {
   for (let k = 1; k < 4; k++) out[k] = (0.03 + 0.03 * hg) * Math.sin(tt * 1.4 + i * 0.9 - k * 0.8) + qv * 0.014 * Math.sin(tt * 23 + i * 2.1 - k * 1.3) + 0.06 * shut * mawOpenW(i, tt) + 0.09 * spasm * (0.6 + 0.4 * Math.sin(tt * 17 + k))
     + 0.3 * hood + droop + (k === 1 ? 0.3 * ld - 0.15 * near * _hof.press : 0);
 }
+/* (round 20, clamp18 batch 9, for open20: localStorage snaptrap-fun-gulp "heavy" (default) | "classic") the gulp heavier and wetter: the ring that
+   runs down the funnel behind her is thicker and deeper with a second close behind it, the throat's mouth at the funnel's bottom cinches shut
+   behind her hands as the ring reaches it (T_GULP + 0.25..0.55, let go slowly by T_GULP + 2.3), then the funnel goes slack: a slow sag out
+   and settle over about a second. Her body still holds the wall off her (funPass) */
+const FUN_GULP = (() => { try { return localStorage.getItem("snaptrap-fun-gulp") !== "classic"; } catch (e) { return true; } })();
 /* -- the funnel's cage: goals -- */
 const FUN_CR = funWall.cage.CR, FUN_CC = funWall.cage.CC;
 const funS = { swallow: false, pre: null, preBuf: null, box: null, hugS: 0, y0: 0, y1: 0, cling: new Float32Array(funWall.cage.n), lipF: new Float32Array(funWall.rowsF), rho0: new Float32Array(funWall.nF),
@@ -11911,6 +12163,10 @@ function funGoals(tt, g) {
     }
     k -= 0.07 * tw * deep + 0.08 * hurt * sm(-0.1, -0.9, y) + 0.1 * slam * sm(0, -0.8, y);                // the poke, the wounds, the slam: it clenches
     k -= 0.24 * gulpA * Math.exp(-Math.pow((y - gulpY) / 0.5, 2));                                         // the gulp: a ring of contraction runs down the throat behind her
+    if (FUN_GULP) { const g2 = sm(T_GULP - 0.07, T_GULP + 0.68, tt), y2 = lerp(-0.4, -4.0, g2), cin = sm(T_GULP + 0.25, T_GULP + 0.55, tt) * (1 - sm(T_GULP + 1.0, T_GULP + 2.3, tt)), rt = tt - (T_GULP + 0.75);
+      k -= 0.16 * gulpA * Math.exp(-Math.pow((y - gulpY) / 0.75, 2)) + 0.12 * gulpA * (g2 < 1 ? 1 : 0) * Math.exp(-Math.pow((y - y2) / 0.4, 2))   // (the heavy gulp: a thick ring, a second behind it)
+        + 0.34 * cin * sm(-2.7, -3.4, y)                                                                                                   // (the throat's mouth cinches shut behind her hands)
+        - (rt > 0 ? 0.07 * Math.exp(-rt / 0.45) * Math.sin(rt * 5.2) * sm(-0.3, -1.2, y) : 0); }                                         // (then slack: it sags out and settles)
     if (hugS > 0) k -= 0.24 * hugS * sm(funS.y0 - 0.5, funS.y0, y) * (1 - sm(funS.y1, funS.y1 + 0.5, y)); // and where she is, it closes on her
     for (let c = 0; c < FUN_CC; c++, i++) g[i] = r === FUN_CR - 1 ? 1 : Math.max(0.35, k - cl[i] + 0.01 * m.quiver * Math.sin(tt * 31 + c * 1.7 + r * 0.9) + (idle > 0 ? funS.idleK[i] : 0));
   }
@@ -12001,6 +12257,7 @@ function pitAnim(t) {
   pitGlow.intensity = 0.6 + 0.6 * sm(T_TWITCH, T_BURST, t) + 0.12 * Math.sin(t * 3) + 0.85 * (escapeAt === null ? sm(T_POP, T_DEEP, t) * (1 - sm(T_AFTER, T_AFTER + 2, t)) : 0) + (0.25 + 0.6 * hunger) * beat;
   pitGroup.userData.funnel.material.userData.flesh.uGlowCol.value.copy(pitGroup.userData.funnel.userData.glow0).multiplyScalar(escapeAt === null ? 1 - 0.7 * sm(T_IN - 0.3, T_IN + 0.3, t) : 1);
   if (escapeAt === null) pitGlow.intensity *= 1 - 0.55 * sm(T_IN, T_GULP, t);   // in the throat with her it would flood the walls
+  if (OPEN20 && escapeAt === null) pitGlow.intensity *= 1 - 0.62 * sm(T_POP - 0.3, T_DEEP + 0.3, t) * (1 - sm(T_IN, T_GULP, t));   // open20: on the plunge the lens is inside the funnel and the glow sits a metre off the wall: it burned white
   pitGlow.position.y = -1.8 + 0.7 * (escapeAt === null ? sm(T_POP, T_DEEP, t) : 0);
   throatGlow.material.opacity = (0.12 + 0.18 * hunger + 0.3 * beat * (0.3 + hunger)) * fed * sm(0.3, 0.9, cam.position.distanceTo(throatGlow.position)) * (1 - psVoid(t));   // (round 17b: out while the purse-string lets her go: over the opened ring this additive disc read as a flat orange blob, 24.93-25.20; the depths below are dark flesh then, 07d psClearTint)
   throatGlow.scale.setScalar(0.85 + 0.25 * beat);
@@ -13388,8 +13645,21 @@ function gulwPeri(t, O) {
   const mh = gwM(t); let q = 0; for (const g of O.rings) { const v = g.depth * Math.max(gulwProf(mh, g), gulwProf(mh - 0.45, g), gulwProf(mh + 0.4, g)); if (v > q) q = v; }
   O.slack = on * (1 - Math.min(1, q * 1.4));
 }
-function gulWave(t) {
-  if (_gw.t === t) return GULW_OUT; _gw.t = t;
+function gulWave(t) {   // (mob20: memo, 01_core. A hit lays the rings it kept for this time back into GULW_OUT, as a fresh run would)
+  if (_gw.t === t) return GULW_OUT;
+  if (!PERF_MEMO) return gulWave0(t);
+  const W = 2 + 3 * GULW_MAXR, C = gulWave.C || (gulWave.C = tmNew(10, W)), i = tmI(t, C), V = C.v, o = i * W, O = GULW_OUT, L = O.rings;
+  if (C.k[i] === t) {
+    if (PERF_MEMO_CHK) { gulWave0(t); memoChk("gulWave n", t, V[o], L.length); memoChk("gulWave slack", t, V[o + 1], O.slack); for (let q = 0; q < L.length; q++) { memoChk("gulWave m", t, V[o + 2 + 3 * q], L[q].m); memoChk("gulWave width", t, V[o + 3 + 3 * q], L[q].width); memoChk("gulWave depth", t, V[o + 4 + 3 * q], L[q].depth); memoChk("gulWave ring", t, 0, L[q] === _gw.rings[q] ? 0 : 1); } }
+    const n = V[o]; L.length = 0; for (let q = 0; q < n; q++) { const g = _gw.rings[q]; g.m = V[o + 2 + 3 * q]; g.width = V[o + 3 + 3 * q]; g.depth = V[o + 4 + 3 * q]; L.push(g); }
+    O.slack = V[o + 1]; _gw.t = t; return O; }
+  gulWave0(t);
+  if (_gw.t === t) { let ok = L.length <= GULW_MAXR; for (let q = 0; ok && q < L.length; q++) if (L[q] !== _gw.rings[q]) ok = false;
+    if (ok) { V[o] = L.length; V[o + 1] = O.slack; for (let q = 0; q < L.length; q++) { V[o + 2 + 3 * q] = L[q].m; V[o + 3 + 3 * q] = L[q].width; V[o + 4 + 3 * q] = L[q].depth; } C.k[i] = t; } }
+  return O;
+}
+function gulWave0(t) {
+  _gw.t = t;
   const O = GULW_OUT, L = O.rings; L.length = 0; O.slack = 0;
   if (!GULWAVE) return O;
   if (GUL_PERI) { if (t >= T_GULP + 0.3 && t <= T_FALL) gulwPeri(t, O); return O; }
@@ -17228,7 +17498,9 @@ const BS_W20 = `
       float raft = smoothstep(0.52, 0.8, bsN(bq * 8.0 + 0.012 * g + vec2(0.012, 0.017) * bt) * 0.7 + 0.3 * n2) * (0.2 + 0.8 * max(men, 1.0 - smoothstep(0.0, 0.3, hd)));
       col = amb + vec3(0.3, 0.05, 0.035) * wfr * 0.55 + vec3(0.5, 0.27, 0.075) * sp * 0.3 + reflectedLight.directSpecular * (0.12 + 0.55 * wfr) + vec3(0.36, 0.2, 0.045) * edge * (0.3 + 0.3 * n2);
       col = mix(col, vec3(0.2, 0.15, 0.075) * (0.65 + 0.6 * n1), 0.55 * raft);
-      ba = max(max(mix(uBSa.x, uBSa.y, wfr), 0.9 * edge), 0.7 * raft);
+      float wm = (1.0 - smoothstep(0.0, 0.15, hd)) * step(0.0, hd);   // (qa19 #43) a wet meniscus and a blend band round each part of her that breaks the surface
+      col = mix(col, vec3(0.16, 0.095, 0.028) * (0.8 + 0.4 * n2), 0.55 * wm);
+      ba = max(max(max(mix(uBSa.x, uBSa.y, wfr), 0.9 * edge), 0.7 * raft), 0.97 * wm);
     }
   #endif
 `;
@@ -19579,6 +19851,7 @@ function evsShots(t, out) {
 if (EVS_ON) window.__evs = { t0: T_EVS0, t1: T_EVS1, K: EVS, clr: EVS_CLR, shot: () => SPW_SHOT.name,
   sto: (t) => { const g = (p) => { const q = p.clone().sub(STO); return [q.dot(away), q.dot(side), q.y].map((v) => +v.toFixed(2)); }; return { her: g(char.position), head: g(headW()), roots: SPW.map((S) => g(sprWall(S.dir, t, new V()))), rootsF: SPW.map((S) => window.__evs.f([...sprWall(S.dir, t, new V()).toArray(), t])), herF: window.__evs.f([...headW().toArray(), t]), o: g(evsQ(t).o), R: [STO_R.x, STO_R.y, STO_R.z], pool: +(poolYAt(t) - STO.y).toFixed(2) }; }, f: (p) => { const Q = evsQ(+p[3]); const q = new V(p[0], p[1], p[2]).sub(Q.o); return [q.dot(Q.x), q.y, q.dot(Q.z)].map((v) => +v.toFixed(3)); } };
 evsInit();
+if (FACE20) f20Lines();   // (face20, 11c: her lines for the pool beat and the everter sequence, on their clocks)
 /* ===== 12e_gpu_gut.js ===== */
 /* ---------- 12e: the gullet's wall on the GPU (round 10, session "gpu10") ----------
    "Walls: GPU / CPU" (00_page b-walls, localStorage snaptrap-walls = "gpu"; default CPU; a reload). Falls back to the CPU wall by itself when
@@ -20354,9 +20627,16 @@ function macheteAt(t) {
   const popped = t >= T_POP && (escapeAt === null || escapeAt >= T_POP);
   if (!popped) { machete.visible = true; machete.matrix.copy(anchorMat); return; }
   const p0 = new V(), q0 = new THREE.Quaternion(); anchorMat.decompose(p0, q0, _ms); _ms.set(1, 1, 1);
-  const tr = track("machete", p0, away.clone().multiplyScalar(-1.1).addScaledVector(side, 0.4).add(new V(0, 1.4, 0)), new V(11, 2, 5).applyQuaternion(q0), { k: 0.15, r: 0.025, e: 0.25, mu: 0.7, q0, lie: new V(0, 1, 0), floorOut: -3.45, dur: 3 });
+  if (OPEN20 && escapeAt === null) {   // (open20, qa20 #14: its track came to rest on the lip and it was simply in the stomach later. Knocked loose, it hops, tips in over the lip and drops past her down the funnel, turning; below -3.4 the stomach's code has it)
+    const u = t - T_POP, ax = Math.hypot(p0.x - PIT.x, p0.z - PIT.z), k = sm(0, 0.55, u), r = lerp(ax, Math.min(ax, 0.32), k), a0 = Math.atan2(p0.z - PIT.z, p0.x - PIT.x) + 0.5 * k;
+    _mp.set(PIT.x + r * Math.cos(a0), p0.y + 1.5 * u - 4.9 * u * u, PIT.z + r * Math.sin(a0));
+    _mq.setFromAxisAngle(_mv.copy(side).addScaledVector(away, 0.35).normalize(), -7.5 * u * (0.4 + 0.6 * sm(0, 0.3, u))).multiply(q0);
+    if (_mp.y > -3.4 && t <= T_SPLASH) { machete.visible = true; machete.matrix.compose(_mp, _mq, _ms); return; }
+    _mp.y = -9; machete.visible = true;   // gone down: the stomach's lines below take it
+  } else {
+    const tr = track("machete", p0, away.clone().multiplyScalar(-1.1).addScaledVector(side, 0.4).add(new V(0, 1.4, 0)), new V(11, 2, 5).applyQuaternion(q0), { k: 0.15, r: 0.025, e: 0.25, mu: 0.7, q0, lie: new V(0, 1, 0), floorOut: -3.45, dur: 3 });
   trackAt(tr, t - T_POP, _mp, _mq);
-  if (char.visible) { updateBodyProxy(); for (const f of [0, 0.5, 1]) { const q = _mv.set(0, -0.5 * f, 0).applyQuaternion(_mq).add(_mp), o = q.clone(); bodyPushOut(q, 0.03); _mp.add(q.sub(o)); } }   // knocked loose, it tumbles past her, not through her
+  if (char.visible) { updateBodyProxy(); for (const f of [0, 0.5, 1]) { const q = _mv.set(0, -0.5 * f, 0).applyQuaternion(_mq).add(_mp), o = q.clone(); bodyPushOut(q, 0.03); _mp.add(q.sub(o)); } } }   // knocked loose, it tumbles past her, not through her
   machete.visible = true;
   if (_mp.y > -3.4 && !((EVB_ON || FIX18) && t > T_SPLASH)) {   // (fix18: the default film too: it is in the stomach for her stab beats, as this code meant)
     machete.matrix.compose(_mp, _mq, _ms); return; }
@@ -20450,7 +20730,8 @@ if (VINES_BOLD) {
 }
 const _vb = { a: new V(), b: new V(), c: new V(), d: new V(), e: new V(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), m: new THREE.Matrix4() };
 const vbSt = (x) => sst(x);
-const vbT0 = (v) => v.cfg && v.cfg.lead ? Math.min(v.t0, v.t1 - v.cfg.lead) : v.t0;   // (the short feelers rise out of the pit earlier than v39.3's t0: not a T_ anchor)
+/* (open20, the taunt: the wrist and waist feelers rise out of the pit as the beat starts, on camera, and are held off her until their strikes) */
+const vbT0 = (v) => OPEN_X > 0 && v.i === 2 ? T_TAUNT + 0.1 : OPEN_X > 0 && v.i === 3 ? T_TAUNT + 0.55 : v.cfg && v.cfg.lead ? Math.min(v.t0, v.t1 - v.cfg.lead) : v.t0;   // (the short feelers rise out of the pit earlier than v39.3's t0: not a T_ anchor)
 /* the hole a feeler comes out of, and the burrow behind it (out into the earth and down) */
 function vbHole(v) { if (!v.hole) { const d = v.root.clone().sub(PIT).setY(0).normalize(); v.hole = v.root.clone(); v.bdir = d.clone().multiplyScalar(0.75).add(new V(0, -0.66, 0)).normalize(); } return v.hole; }
 /* the limb's own frame: origin at the grip, axis up the limb, e1 / e2 from the bone's own axes (so the coil turns with her limb) */
@@ -20588,6 +20869,7 @@ function vbDrive(v, t, T) {
           if (d < a) P.lerp(lp, d / Math.max(1e-4, a)); else P.copy(lp).lerp(Ps, (d - a) / Math.max(1e-4, b)); }
         else P.lerp(Ps, seekW); }
       outRef = lerp(vbPath(v, P, _vbPath) * 1.16 + 0.05, t < tC ? vbPath(v, Ps, _vbPath) * 1.22 : cockRef, seekW);
+      if (OPEN_X > 0 && (v.i === 2 || v.i === 3)) { const tw = sm(t0 + 0.5, t0 + 1.15, t) * (1 - sm(tC - 0.55, tC - 0.05, t)); if (tw > 0) { P.lerp(vbTauntPt(v, t, A, dir, lat), tw); D.taunt = tw; } }
       const g = vbSt((t - tC) / (tS - tC)); if (g > 0) P.lerp(Pc, g);
       tip = P;
     }
@@ -20621,7 +20903,7 @@ function vbDrive(v, t, T) {
   // the landing: for a moment after the grab the links behind the tip are dragged (they carry the strike's speed into a tight turn)
   const land = D.attached && relT === null ? 1 - sm(v.t1, v.t1 + 0.25, t) : 0; R3.dK = land > 0 ? NF - 6 : 1e9; R3.dD = lerp(R3.damp, 0.9, land);
   const tipK = n - 1;
-  if (!D.attached) { const gy = vbFloor(tip.x, tip.z, true) + R3.rr[tipK] + 0.03; if (tip.y < gy) tip.y = gy; R3.pin[tipK] = lerp(0.3, 1, sm(tS - 0.05, tS + 0.5 * Ts, t)); setV(R3.tg, tipK, tip); D.tip = tip; }   // (soft while it hunts: the tip trails its line, the body follows through)
+  if (!D.attached) { const gy = vbFloor(tip.x, tip.z, true) + R3.rr[tipK] + 0.03; if (tip.y < gy) tip.y = gy; R3.pin[tipK] = lerp(0.3, 1, sm(tS - 0.05, tS + 0.5 * Ts, t)); if (D.taunt) R3.pin[tipK] = Math.max(R3.pin[tipK], 0.62 * D.taunt); setV(R3.tg, tipK, tip); D.tip = tip; }   // (soft while it hunts: the tip trails its line, the body follows through)
   else {
     for (let k = NF; k < n; k++) { const sig = sigTip - (R3.L - R3.s[k]); if (sig < 0) continue;
       // (round 17 b: on the landing 2.5 coil steps (was 0.6): a turn takes hold as its free neighbours arrive, not at once 0.3 m ahead of them;
@@ -20651,6 +20933,24 @@ function vbDrive(v, t, T) {
   // the parted coil falls off her: (after its hold) its nodes are free; the analytic shape drops them to the ground
   if (relT !== null && t >= relT + 0.22) for (let k = NF; k < n; k++) { const p = shape[k]; p.y = Math.max(groundH(p.x, p.z) + R3.rr[k], p.y - 0.5 * Math.min(1, t - relT)); }
   return D;
+}
+/* open20, the taunt (T_TAUNT .. T_TAUNT1): where a feeler holds its tip while it stands over her. Pure in t.
+   the wrist feeler (2) is the one that comes for her: it rears, creeps in on her face in a slow weave, draws back a hand's width, darts to within
+   reach of her nose and stops, and sways back out of the machete's arc. The waist feeler (3) stands taller behind it and weaves, closing slowly.
+   Slow sines only (0.3-0.4 Hz): a weave, never a tremble */
+function vbTauntPt(v, t, A, dir, lat) {
+  const w = t - T_TAUNT, hd = wp(R.head), fw = t - TAUNT_FEINT, p = new V();
+  if (v.i === 2) {
+    const creep = sm(0.7, 2.0, w), ant = sm(-0.32, -0.06, fw) * (1 - sm(-0.04, 0.05, fw)), dart = sm(-0.03, 0.1, fw) * (1 - sm(0.3, 0.62, fw)), away2 = sm(0.3, 0.8, fw);
+    const gap = lerp(1.25, 0.5, creep) + 0.16 * ant - 0.3 * dart + 0.34 * away2, calm = 1 - Math.max(dart, ant);
+    p.copy(hd).addScaledVector(dir, -gap).addScaledVector(lat, (0.2 * Math.sin(w * 2.1 + 0.6) + 0.12 * away2) * calm);
+    p.y = hd.y + lerp(1.2, 0.34, creep) + 0.1 * ant - 0.2 * dart + 0.22 * away2 + 0.05 * Math.sin(w * 2.6) * calm;
+  } else {
+    const close = sm(0.9, OPEN_X, w);
+    p.copy(A).addScaledVector(dir, -lerp(1.25, 0.9, close)).addScaledVector(lat, -0.4 + 0.36 * Math.sin(w * 1.7 + 2.4));
+    p.y = groundH(p.x, p.z) + lerp(1.55, 1.05, close) + 0.1 * Math.sin(w * 2.3 + 1);
+  }
+  return p;
 }
 /* the whip that misses: it rears out of its hole behind the log, lashes over her head onto the log and reels back in (fixed length) */
 function vbWhipDrive(t) {
@@ -20988,6 +21288,7 @@ const stoCam = (a, s, y, t) => gutSafe(STO.clone().addScaledVector(away, a).addS
 const STO_CLR = BOLD_STO ? 0.36 : 0;   // (round 16, b16s) a close shot's lens is kept this far off her body proxy: at 0.11-0.14 m her shoulder filled a third to a half of the frame (52.4, 59.0-59.2, 64.85)
 const stoCamClr = (a, s, y, t) => { const c = stoCam(a, s, y, t); if (!STO_CLR) return c; bodyPushOut(c, STO_CLR); return gutSafe(c, t); };
 const headW = () => wp(R.head).add(up(0.08));
+const vbTipW = (i) => { const R3 = vines[i].rope, k = (R3.n - 1) * 3; return new V(R3.p[k], R3.p[k + 1], R3.p[k + 2]); };   // (open20: a feeler's tip, as drawn)
 const _camQ = new THREE.Quaternion();
 /* a lens out on the ground kept out of the ferns by the path (06): eased out to FERN_CLEAR m from a fern's stem, level (a soft push, so a lens
    that tracks her slides round the fern instead of through its leaves) */
@@ -21003,6 +21304,8 @@ function shotList(t, P) {
   return [
     ["Through the ferns", 0, () => [her.clone().add(new V(1.25, 0.55, 1.7)), her.clone().add(up(0.35))]],
     ["Wide: the clearing", 2.4, () => [W1.clone().addScaledVector(away, 3.4).addScaledVector(side, 2.4).add(up(1.6)), lerp3(W1, PIT, 0.5).add(up(0.2))]],
+    // (open20: from past the camp, low, looking back at her over the bones and the dead man's pack: her face as she reads it. It was from behind her,
+    //  at knee height: 1.3 s of her back and tail with the camp hidden behind her. A cut, not a 0.5 s blend: the new lens is 4 m from the wide's)
     ["The last camp", T_GEAR + 0.1, () => [GEAR.clone().addScaledVector(side, -1.4).addScaledVector(away, 1.1).add(up(0.55)), GEAR.clone().add(up(0.2)).lerp(her.clone().add(up(0.4)), 0.35)], 0.5],
     ["Her face: what's that?", T_SEE - 0.1, () => [her.clone().addScaledVector(away, -1.1).addScaledVector(side, 0.5).add(up(0.45 + 0.5 * sm(T_SEE, T_SEE + 0.5, t))), her.clone().add(up(0.2 + 0.4 * sm(T_SEE, T_SEE + 0.5, t)))], 0],
     ["Creeping to the hole", T_SEE + 0.95, () => [K.clone().addScaledVector(away, 2.8).addScaledVector(side, -1.6).add(up(1.3)), PIT.clone().addScaledVector(away, 1.2).add(up(0.2))], 0],   // holds on her face until the line is out
@@ -21020,7 +21323,17 @@ function shotList(t, P) {
     // ("Dragged (clawing at the ground)", from T_PRONE + 0.3, is gone: it was on screen 0.15 s of scene time (0.2 s at 0.75x, 6 frames) between "Trip"
     //  and "The slash": a flash cut. "Trip" holds on her face until the slash)
     ["The slash", T_SLASH - 0.35, () => [fernClear(her.clone().addScaledVector(side, 1.3).addScaledVector(away, 1.0).setY(0.5)), her.clone().addScaledVector(away, 0.1).setY(0.25)], 0],   // (kept out of the ferns beside the path: one's leaves crossed the lens, 12.6-12.7)
+    // (open20, the taunt: three held shots. Past her face to the pit as they rise; her face as it comes in; side-on for the feint and her hack)
+    ...(OPEN_X > 0 ? [
+      ["They rise (past her)", T_TAUNT, () => [fernClear(her.clone().addScaledVector(away, 1.3).addScaledVector(side, 0.6).setY(0.2)), lerp3(headW(), headW().addScaledVector(away, -1.0).add(up(0.45)), 0.6 * sm(T_TAUNT + 0.1, T_TAUNT + 0.9, t))], 0],   // (low and close: they stand over her)
+      ["It comes for her (her face)", T_TAUNT + 1.3, () => { const h = headW(); return [fernClear(h.clone().addScaledVector(away, 1.1 - 0.12 * sm(T_TAUNT + 1.3, TAUNT_FEINT, t)).addScaledVector(side, 0.9).setY(0.25)), h.clone().lerp(vbTipW(2), 0.25)]; }, 0],
+      ["The feint (side)", TAUNT_FEINT - 0.42, () => { const h = headW(); return [fernClear(h.clone().addScaledVector(away, 0.45).addScaledVector(side, 1.5).setY(0.42)), h.clone().lerp(vbTipW(2), 0.4)]; }, 0],
+      ["The hack (it misses)", TAUNT_FEINT + 0.1, () => { const h = headW(); return [fernClear(h.clone().addScaledVector(away, 0.95).addScaledVector(side, 0.6).setY(h.y + 0.7)), h.clone().lerp(vbTipW(2), 0.5)]; }, 0],   // (from the feeler's side, over it: her face, the blade's arc across the frame, the feeler swaying back out of reach)
+    ] : []),
     ["Wrist vine", T_WRIST - 0.05, () => [her.clone().addScaledVector(side, -0.9).addScaledVector(away, 1.25).setY(0.25 + 0.3 * sm(T_WRIST + 0.15, T_WAIST + 0.15, t)), face(0.6, 0.15)], 0],   // (round 12: it rises as she is dragged past the log; at 0.25 the log came up over two thirds of the frame, 13.2)
+    // (open20: side-on to the drag, 2.3 m off her line, easing in with her toward the petals. It stood on her line: she was dragged across the lens,
+    //  her pack and a feeler filling the frame, 13.3-13.45)
+    OPEN20 ? ["Wide: toward the lip", T_WAIST + 0.2, () => { const g = sm(T_WAIST + 0.2, T_EDGE + 0.46, t); return [pitPt(4.3 - 0.4 * g, -2.4, 0.62), her.clone().add(up(0.25))]; }, 0] :
     ["Wide: toward the lip", T_WAIST + 0.2, () => [pitPt(4.9, -0.6, 0.55), her.clone().add(up(0.25))], 0],
     ["Hanging on (her face)", T_EDGE + 0.46, () => { const h = headW(); return [pitPt(Math.max(2.3, h.clone().sub(PIT).dot(away) + 0.8), 0, 0.2), h]; }, 0],   // on the ground outside, through the gap she was dragged in by
     ["The anchor (close)", T_ANCHOR + 0.1, () => [ANCHOR.clone().addScaledVector(away, 0.6).addScaledVector(side, -0.55).add(up(0.45)), ANCHOR.clone().add(up(0.05)).lerp(her.clone().add(up(0.5)), 0.4)], 0],
@@ -21191,7 +21504,7 @@ function gutProject(p, t, out) {
 function freeAlong(a, b, t, tol = 0, n = 14) { for (let i = 1; i <= n; i++) { _gf.copy(a).lerp(b, i / n); if (gutClear(_gf, t) < -tol) return (i - 1) / n; } return 1; }
 /* staging: "clear" plays the ESSENTIAL shots (the fight at the lip as a few held takes); anything else plays every shot but the CLEAR_ONLY ones */
 const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last camp", "Her face: what's that?", "Creeping to the hole", "The poke (from the hole)", "It twitches (her face)", "ROAR", "ROAR: her face",
-  "The run (toward us)", "The whip (from behind)", "The log", "Trip", "The slash", "Wrist vine", "Wide: toward the lip", "Hanging on (her face)", "Shadow play: the fight at the lip",
+  "The run (toward us)", "The whip (from behind)", "The log", "Trip", "The slash", "They rise (past her)", "It comes for her (her face)", "The feint (side)", "The hack (it misses)", "Wrist vine", "Wide: toward the lip", "Hanging on (her face)", "Shadow play: the fight at the lip",
   "Under the lip (her face)", "The bite", "Please (over the lip)", "POV: the sky closes", "SNAP",
   "Inside: the jaws shut", "The throat opens (from above)", "Down the gullet (trailing her)", "Stuck in the throat (her face)", "It takes her (trailing her)", "It lets up (her face)", "The slam (behind her)", "It pulls her down (her face)", "Forced through (from the stomach)", "Bones (her face)", "The squeeze (behind her)", "Her face: the ring closes", "Shoved on", "Clawing back up (her face)", "Losing it (her face)",
   "The valve: her shoulders", "The valve: her hips", "Forced through (her face)", "The duct (trailing her)", "The duct: where it goes", "The side chamber (her face)", "Torn away", "The folds (her face)", "The folds: deeper", "The choke (her face)", "Dragged on", "The last squeeze", "The last squeeze (her face)", "Her face: the second mouth", "The second mouth (from the stomach)",
@@ -21335,7 +21648,7 @@ function storyList(t, P) {
    valve's beat, nothing replaced or moved): a locked-off lens a little down the tube from nozzle 3, looking back up past it at her legs as she
    is driven down at it; it swells and squirts onto her, then the cut to her face */
 function gspShots(t, P, out) {
-  const i = out.findIndex((s) => s[0] === "Forced through (her face)" && s[1] > 31.5 && s[1] < 32.6); if (i < 1) return out;
+  const i = out.findIndex((s) => s[0] === "Forced through (her face)" && s[1] > 31.5 + OPEN_X && s[1] < 32.6 + OPEN_X); if (i < 1) return out;
   const t0 = out[i][1] - 0.93; if (t0 < out[i - 1][1] + 0.6) return out;
   const r = out.slice(); r.splice(i, 0, ["The nozzle (it spits)", t0, () => gspShotLens(t, t0), 0]); return r;
 }
@@ -21541,8 +21854,8 @@ function boldSect(P, name, t0, tm, d = 1.5, look = 0.6, y = 0.2) {
   return [name, t0, () => [lens.clone(), c.clone().lerp(chestAt(P), look)], 0, () => ({ mode: 2, p: c, n, axis: tn, len: 1.5, rad: 0.75, open: 1 })];
 }
 function boldGulShots(t, P, out, xr) {
-  const at = (n) => { const s = out.find((x) => x[0] === n); return s && s[1] >= 25.5 && s[1] < 48.85 + PERI_X ? s[1] : null; };
-  const drop = (n) => { const i = out.findIndex((x) => x[0] === n); if (i >= 0 && out[i][1] >= 25.5 && out[i][1] < 48.85 + PERI_X) out.splice(i, 1); };
+  const at = (n) => { const s = out.find((x) => x[0] === n); return s && s[1] >= 25.5 + OPEN_X && s[1] < 48.85 + PERI_X + OPEN_X ? s[1] : null; };
+  const drop = (n) => { const i = out.findIndex((x) => x[0] === n); if (i >= 0 && out[i][1] >= 25.5 + OPEN_X && out[i][1] < 48.85 + PERI_X + OPEN_X) out.splice(i, 1); };
   { const t0 = at("Losing it (her face)"); if (t0 !== null) { drop("Losing it (her face)"); const sA = herS(t0);
     out.push(["Drawn down (from below)", t0, () => tubeShot(t, -(1.6 + 0.35 * sm(t0, t0 + 1.15, t)), 0.1, 0.06, -0.15, false, sA), 0]); } }
   if (!xr && PERI_BX > 0) out.push(["The wave (trailing her)", T_DUCT - PERI_BX - 0.3, () => tubeShot(t, 1.4, 0.16, 0.08, 0.74, true), 0]);   // (round 18 r6, peri, no X-ray: down the tube after her through the wave)
@@ -21553,7 +21866,7 @@ function boldGulShots(t, P, out, xr) {
       out.push(CAM19 && GUL_PERI ? c19WaveSect(P, "The folds (section)", t0, 0.5 * (t0 + t1), 1.7, 1.45, 1.35, PERI_TC[2]) : boldSect(P, "The folds (section)", t0, 0.5 * (t0 + t1), 1.6, 0.6, 0.6)); } }
     if (PERI_BX > 0) { const t0 = T_DUCT - PERI_BX - 0.3; out.push(CAM19 && GUL_PERI ? c19WaveSect(P, "The wave (section)", t0, t0 + 0.5 * (PERI_BX + 0.25), 1.6, 1.35, 0.3, PERI_TC[1]) : boldSect(P, "The wave (section)", t0, t0 + 0.5 * (PERI_BX + 0.25), 1.55, 0.5, 0.45)); }   // (round 18 r6, peri: PERI_BX's 3 s: a wave crosses her whole body, side-on)
     { const t0 = at("Chewed down (trailing her)"); if (t0 !== null) { drop("Chewed down (trailing her)");
-      out.push(boldSect(P, "Chewed through (section)", t0, Math.min(48.85 + PERI_X, t0 + 0.6), 1.45, 0.3)); } }
+      out.push(boldSect(P, "Chewed through (section)", t0, Math.min(48.85 + PERI_X + OPEN_X, t0 + 0.6), 1.45, 0.3)); } }
   }
   out.sort((a, b) => a[1] - b[1]);
   return out;
@@ -22054,7 +22367,7 @@ canvas.addEventListener("wheel", (e) => {
              handheld shake (16c) wider, on every lens but the QA-locked ones ---------- */
 const CUT_LOCK = new Set(["From below: the bulbs", "The drop", "The ring rolls over her (section)"]);
 const cutLocked = (s) => { const x = s[1] > T_EXIT + 0.05 ? s[1] - EXIT_X : s[1];   // (sph18: the locks are on v40's times; after the slam's exit, its time back out)
-  return CUT_LOCK.has(s[0]) || (x >= 48.85 + PERI_X && x < 51.05 + PERI_X) || Math.abs(x - 51.2 - PERI_X) < 0.15 || Math.abs(x - 53.9 - PERI_X) < 0.1; };   // (+ PERI_X: round 18 r6, the peri gullet's inserted time)
+  return CUT_LOCK.has(s[0]) || (x >= 48.85 + PERI_X + OPEN_X && x < 51.05 + PERI_X + OPEN_X) || Math.abs(x - 51.2 - PERI_X - OPEN_X) < 0.15 || Math.abs(x - 53.9 - PERI_X - OPEN_X) < 0.1; };   // (+ PERI_X: round 18 r6, the peri gullet's inserted time)
 function cutHits() { if (CUT_HITS) return CUT_HITS; CUT_HITS = DREAD_PUNCH.map((p) => p[0]).filter((x) => x > T_IN && x < T_BLACK); return CUT_HITS; }
 function cutEdit(t, P, out, by, face) {
   const find = (n) => out.find((s) => s[0] === n), drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0 && !cutLocked(out[i])) out.splice(i, 1); };
@@ -22345,6 +22658,7 @@ const post = new THREE.ShaderMaterial({
       if (herG.x > 0.001 && (style < 2.5 || style > 10.5)) col = herGrade(col);
       col = col * fade + flash;
       if (invert > 0.0) { float k = invert * 0.55; col = mix(col, (col - 0.5) * 1.35 + 0.5 + vec3(0.07, 0.0, -0.03), k); }   // impact: contrast + warmth, no hue flip
+      ${PHONE.on && PHONE.lift ? "col = clamp(col, 0.0, 1.0); col = mix(col, pow(col, vec3(0.78)), 1.0 - dot(col, vec3(0.299, 0.587, 0.114)));   // (mob20, phone mode: the darkest shots sat at 6-10% of full brightness, unreadable on a phone outdoors: a lift of the shadows only (8% -> 13%, 30% -> 36%, white and black as they were); snaptrap-phone-lift = off for none)" : ""}
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
     }`,
   depthTest: false, depthWrite: false,
@@ -22353,8 +22667,8 @@ function makeTargets() {
   [rtColor, rtNormal, rtOver].forEach((r) => r && r.dispose());
   const st = STYLES[S.style];
   // Pixel size scales every style around its own look (3 = the style's default chunkiness)
-  const div = (st.pixW ? innerWidth / st.pixW : st.pix || 3) * (S.pixel / 3) * (!st.pixW && Q.level === "low" ? 1.5 : 1);
-  const w = Math.max(1, Math.floor(innerWidth / div)), h = Math.max(1, Math.floor(innerHeight / div));
+  const div = (st.pixW ? VIEW.w / st.pixW : st.pix || 3) * (S.pixel / 3) * (!st.pixW && Q.level === "low" ? 1.5 : 1);   // (mob20: VIEW is the window, but for the phone's portrait band, 01_core)
+  const w = Math.max(1, Math.floor(VIEW.w / div)), h = Math.max(1, Math.floor(VIEW.h / div));
   const filt = st.filter === "linear" ? { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false } : nearest;
   rtColor = new THREE.WebGLRenderTarget(w, h, filt);
   rtColor.depthTexture = new THREE.DepthTexture(w, h); rtColor.depthTexture.type = THREE.UnsignedIntType;
@@ -23135,9 +23449,11 @@ const GEL = { mag: new THREE.Color(0xff2a9a), teal: new THREE.Color(0x18d0c8), a
   gutSky: new THREE.Color(0xff86b8), gutGround: new THREE.Color(0x1a7078), gutL: new THREE.Color(0xff3a8c), gutL2: new THREE.Color(0x50e0b8) };
 /* (r12: inside the gut the teal kicker is off (it was 1.0; even 0.12 still blinked): its tight glints on the lining's bumpy scales blinked on and off frame to frame as
    the walls worked, a cyan patch on single frames (29.3, 31.6-36.6, 39.3, 48.7). Broader highlights caught more of them, not fewer. The teal in there is the hemisphere's ground fill) */
+/* (open20: the throat's funnel has a third of its wet highlight. Under the pit's own lights, a metre off, whole facets of it burned out to white
+   sheets while she hung in it (15.6-18.8 s; half the frame at 18.7), and on PS1 its broad sheen washed the mouth out to pale pink) */
 function v80SlimeMats() {
   const f = pitGroup.userData.funnel;
-  return [[gutMat, 0x6a4652, 150], [stomachMat, 0x6a4652, 160], [f && f.material, 0x5a3a46, 120], [lipMat, 0x7a5060, 130], [gumMat, 0x7a5060, 140], [petalInMat, 0x5a4048, 110],
+  return [[gutMat, GUL_GLINT_SOFT ? 0x1a1010 : 0x6a4652, 150], [stomachMat, 0x6a4652, 160], [f && f.material, OPEN20 ? 0x0a0708 : 0x5a3a46, 120], [lipMat, 0x7a5060, 130], [gumMat, 0x7a5060, 140], [petalInMat, 0x5a4048, 110],
     [toothMat, 0x9a9490, 120], [toothSkinMat, 0x9a9490, 120], [cystMat, 0x9a8a80, 150], [feelerMat, 0x7a5060, 140]].filter((e) => e[0]);
 }
 function vhs80Style(on) {
@@ -23178,6 +23494,9 @@ function vhs80Frame(t, real) {
   gelRim.target.position.copy(_gc); gelKick.target.position.copy(_gc); gelRim.target.updateMatrixWorld(); gelKick.target.updateMatrixWorld();
   const after = escapeAt === null ? sm(T_AFTER, T_AFTER + 1, t) : 0;   // the aftermath and the card: the gels dim to a glow
   gelRim.intensity = (1.3 * out + 0.7 * inside) * (1 - 0.5 * after); gelKick.intensity = 0.8 * out * (1 - 0.5 * after);
+  // (open20: "Trip" looks up at her from the ground as she pitches at the lens, her front in her own shadow: the teal kicker was all that lit her fur
+  //  and face, and teal on gold is green (11.1-11.3). For that shot it is a warm bounce off the earth instead, from the lens's side and below. Both ends are cuts: no ramp is seen)
+  if (OPEN20 && escapeAt === null && t >= T_TRIP - 0.02 && t < T_SLASH - 0.35) { gelKick.color.setHex(0xffb48a); gelKick.intensity = 0.8; gelKick.position.copy(_gc).addScaledVector(_gd, -3).addScaledVector(_gr, -1).add(new V(0, -0.5, 0)); } else if (OPEN20) gelKick.color.copy(GEL.teal);
   // the key goes amber, the sky's fill violet over a teal ground; in the plant the flesh ambient leans magenta over teal
   if (S.sky === "dusk") moon.color.lerp(GEL.amber, 0.55 * out);
   hemi.color.lerp(GEL.violet, 0.45 * out); hemi.groundColor.lerp(GEL.deepTeal, 0.55 * out); hemi.intensity *= 1 - 0.25 * out;
@@ -23361,11 +23680,11 @@ function setMode(m) {
   if (m === "play" && !uiHidden) document.body.classList.remove("clean");
 }
 function startGame(mode) {
-  AU.start(); $("title").classList.add("hide"); if (document.activeElement) document.activeElement.blur(); setMode(mode || "play");
+  AU.start(); $("title").classList.add("hide"); if (document.activeElement) document.activeElement.blur(); setMode(mode || "play"); if (PHONE.on) resize();   // (mob20: the phone's portrait band, below)
   if (mode === "photo") { setT(T_HANG + 0.1); playing = false; setFree(true); return; }
   restart(); if (mode === "director") { playing = true; }
 }
-function showTitle() { playing = false; $("play").textContent = "Play"; $("title").classList.remove("hide"); $("card").classList.remove("show"); $("deaths").textContent = deaths ? `TAKEN ${deaths} TIME${deaths === 1 ? "" : "S"}` : "THE PIT HAS NOT EATEN TODAY"; setMode("play"); }
+function showTitle() { playing = false; $("play").textContent = "Play"; $("title").classList.remove("hide"); if (PHONE.on && typeof resize === "function" && VIEW.band) resize(); $("card").classList.remove("show"); $("deaths").textContent = deaths ? `TAKEN ${deaths} TIME${deaths === 1 ? "" : "S"}` : "THE PIT HAS NOT EATEN TODAY"; setMode("play"); }
 $("start").onclick = () => startGame("play"); $("t-attract").onclick = () => startGame("attract"); $("t-director").onclick = () => startGame("director"); $("t-photo").onclick = () => startGame("photo");
 $("play").onclick = togglePlay; $("restart").onclick = restart; $("cont").onclick = () => { AU.fire("ui"); restart(); }; $("cardTitleBtn").onclick = showTitle;
 $("speed").oninput = (e) => { S.speed = +e.target.value; $("speedv").textContent = S.speed.toFixed(2).replace(/0$/, "") + "×"; };
@@ -23456,7 +23775,7 @@ addEventListener("keydown", (e) => {
 function skipIntro() { if (t >= T_BURST - 0.6) return; setT(T_BURST - 0.55); playing = true; $("play").textContent = "Pause"; AU.fire("ui"); }
 $("skip").onclick = skipIntro;
 const ctlToggle = () => { const on = document.body.classList.toggle("noctl"); $("b-hideui").textContent = on ? "SHOW CONTROLS" : "HIDE CONTROLS"; if (document.activeElement) document.activeElement.blur(); };   // (v40.2) the user: hide the controls with a button; prompts and subtitles stay
-$("b-hideui").onclick = ctlToggle;
+$("b-hideui").onclick = () => { phCtlUser = true; ctlToggle(); };
 function mash() {
   if (!qteActive(t) || !playing) return;
   const d = DIFF[S.diff];
@@ -23478,7 +23797,27 @@ function slashTry() {
 }
 $("mash").addEventListener("pointerdown", (e) => { e.preventDefault(); mash(); });
 $("tqBtn").addEventListener("pointerdown", (e) => { e.preventDefault(); slashTry(); });
-function resize() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); makeTargets(); }
+/* (mob20, phone mode: in portrait, while the film runs, the picture is a 16:9 band across the top of the screen with the controls under it
+   (body.phband, 00_page). It was the whole tall screen: a narrow crop of every shot, 4.7x the pixels of the landscape picture, with the
+   control bar over its lower half. The title keeps the full screen. In landscape the controls start hidden (SHOW CONTROLS brings them
+   back); once the button has been used it is left as the user set it.) */
+let phCtlUser = false;
+if (PHONE.on) {   // (mob20, qa20 #19: on a touch screen the prompts say tap, not keys)
+  const cr = document.querySelector("#title .creds"); if (cr) cr.textContent = "Tap fast to break free. Tap the ring when the slash prompt appears. Drag to look around. Sound is procedural; use headphones.";
+  $("mash").textContent = "TAP! TAP! TAP!"; $("tqBtn").textContent = "SLASH \u00b7 TAP"; $("skip").textContent = "SKIP INTRO"; $("b-hideui").title = "Hide or show the controls";
+}
+function phLayout() {
+  if (!PHONE.on) return false;
+  const B = document.body, port = innerHeight > innerWidth, film = $("title").classList.contains("hide"), band = port && film;
+  B.classList.add("phone"); B.classList.toggle("phband", band);
+  if (film && !phCtlUser && B.classList.contains("noctl") !== !port) { B.classList.toggle("noctl", !port); $("b-hideui").textContent = !port ? "SHOW CONTROLS" : "HIDE CONTROLS"; }
+  if (port && !phCtlUser) $("knobs").open = false;
+  return band;
+}
+function resize() {
+  const band = phLayout(); VIEW.band = band; VIEW.w = innerWidth; VIEW.h = band ? Math.max(120, Math.min(Math.round(innerWidth * 9 / 16), Math.round(innerHeight * 0.6))) : innerHeight;
+  if (PHONE.on) document.documentElement.style.setProperty("--pich", VIEW.h + "px");
+  renderer.setSize(VIEW.w, VIEW.h, false); cam.aspect = VIEW.w / VIEW.h; cam.updateProjectionMatrix(); makeTargets(); }
 addEventListener("resize", resize);
 if (innerWidth < 760) $("knobs").open = false;
 let st0 = "vhs80"; try { st0 = localStorage.getItem("snaptrap-style") || "vhs80"; } catch (e) {}   // first-time visitors get the VHS '80s look
@@ -23492,7 +23831,7 @@ const CUES = [
   [0.45, "step"], [0.75, "step"], [1.05, "step"], [T_SWIPE1, "swipe"], [1.65, "step"], [1.95, "step"], [2.25, "step"], [T_SWIPE2, "swipe"], [2.85, "step"], [3.15, "step"], [3.45, "step"], [3.75, "step"],
   [T_GEAR + 0.2, "step", true], [T_SEE + 0.5, "step", true], [T_SEE + 0.85, "step", true], [T_SEE + 1.2, "step", true], [T_POKE, "poke"], [T_TWITCH, "twitch"],
   [T_BURST - 0.02, "roar"], [T_BURST + 0.1, "birds"], [T_BURST + 0.2, "thud", 0.4], [T_SCRAMBLE + 0.1, "drag", 0.3], [T_FLEE + 0.1, "step"], [T_FLEE + 0.3, "step"], [T_FLEE + 0.5, "step"], [T_WHIP, "whip"], [T_WHIP + 0.08, "crack"], [T_FLEE + 0.9, "step"],
-  [T_LOG + 0.2, "thud", 0.35], [T_TRIP, "coil"], [T_TRIP + 0.45, "thud", 0.6], [T_PRONE + 0.1, "drag", 0.8], [T_PRONE + 0.9, "drag", 0.7], [T_SLASH, "slash"], [T_SLASH + 0.03, "squelch", 0.5], [T_WRIST - 0.2, "coil"], [T_WRIST, "squelch", 0.3], [T_WAIST - 0.25, "coil"], [T_WAIST + 0.1, "thud", 0.4],
+  [T_LOG + 0.2, "thud", 0.35], [T_TRIP, "coil"], [T_TRIP + 0.45, "thud", 0.6], [T_PRONE + 0.1, "drag", 0.8], [T_PRONE + 0.9, "drag", 0.7], [T_SLASH, "slash"], [T_SLASH + 0.03, "squelch", 0.5], ...(OPEN_X > 0 ? [[T_TAUNT + 0.2, "coil"], [T_TAUNT + 0.7, "coil"], [TAUNT_FEINT + 0.34, "swipe"]] : []), [T_WRIST - 0.2, "coil"], [T_WRIST, "squelch", 0.3], [T_WAIST - 0.25, "coil"], [T_WAIST + 0.1, "thud", 0.4],
   [T_EDGE + 0.3, "drag", 0.9], [T_HANG, "thud", 0.5], [T_ANCHOR - 0.2, "rip"], [T_ANCHOR, "anchor"], [T_POP, "pop"], [T_POP + 0.5, "squelch", 0.4], [T_HAUL - 0.1, "claws"], [T_YANK, "thud", 0.7], [T_YANK + 0.05, "squelch", 0.5], [T_TOOTH, "snapTooth"],
   [T_BITE - 0.3, "coil"], [T_BITEHIT, "bite"], [T_BITEHIT + 0.2, "squelch", 0.6], [T_LUNGE, "claws"], [T_LUNGE + 0.3, "claws"], [T_SNAP - 0.05, "shut"],
   [T_IN + 0.2, "gurgle"], [T_IN + 0.5, "drag", 0.6], [T_GULP - 0.3, "coil"], [T_GULP, "gulp"], [T_GULP + 0.4, "clamp", 0.5], [T_GULP + 0.62, "peristalsis", 0.6], [T_GULP + 1.2, "peristalsis", 0.45],
@@ -23532,8 +23871,8 @@ const CUES = [
   // round 13 (the rolling stomach, 12a4): each ring groans as it forms and crushes as it reaches her middle; the exit slams shut; the crush
   // against it; the spit-back's roar; the finale's clamp
   ...(STOWAVE ? [...STOW_RINGS.flatMap((R, i) => { const [a, b] = _swT[i].map(evI), mid = SND20 ? evI(lerp(_swT[i][0], _swT[i][1], R[6] > 0 ? 0.55 : 0.5)) : lerp(a, b, R[6] > 0 ? 0.55 : 0.5); return [[a + 0.05, "ringroll", 0.35 + 0.15 * R[4]], [mid, "crush", 0.35 + 0.45 * R[4]]]; }),   // (snd20: the ring's middle on its own clock: the drive ring's crush fired inside the everter sequence)
-    [tsto(T_CLENCH, -0.05), "shut", 0.7], [tsto(T_CLENCH, STOW_CR[1]), "crush", 1], [tsto(T_CLENCH, STOW_CR[1] + 0.12), "creak", 1], [tsto(T_CLENCH, STOW_RE[0] + 0.03), "gush", 0.85], [tsto(T_CLENCH, STOW_RE[1]), "splash"],
-    [tsto(T_FLOOD, 0.45), "ringroll", 0.6], [tsto(T_RISE, 0.1), "crush", 0.8], [tsto(T_RISE, 0.25), "creak", 0.9], [tsto(T_STAB, 0.5), "slither", 1.2], [tsto(T_STAB, 1.6), "slither", 1.2], [tsto(T_CLENCH, -1.1), "slither", 1]] : []),
+    [tstoA(T_CLENCH, -0.05), "shut", 0.7], [tsto(T_CLENCH, STOW_CR[1]), "crush", 1], [tsto(T_CLENCH, STOW_CR[1] + 0.12), "creak", 1], [tsto(T_CLENCH, STOW_RE[0] + 0.03), "gush", 0.85], [tsto(T_CLENCH, STOW_RE[1]), "splash"],
+    [tsto(T_FLOOD, 0.45), "ringroll", 0.6], [tsto(T_RISE, 0.1), "crush", 0.8], [tsto(T_RISE, 0.25), "creak", 0.9], [tsto(T_STAB, 0.5), "slither", 1.2], [tsto(T_STAB, 1.6), "slither", 1.2], [tstoA(T_CLENCH, -1.1), "slither", 1]] : []),
   // round 11 (slow pace): each heave against the coils: the coils creak taut and snap her back (a thud), her cry; under the acid: her breath
   // going in bursts of bubbles, a muffled cry, the splash where her hand breaks the surface and is dragged back under
   ...STO_HEAVES.flatMap(([h, a], i) => [[h + 0.05, "creak", 0.7 + 0.3 * a], [h + 0.36, "thud", 0.35 * a], [h + 0.02, "cry", i % 4, "her"]]),
@@ -23572,17 +23911,23 @@ function evCues20() { const C = [];
     Q(E.rise + 0.1, "bubbles", 5, "sto"); Q(E.rise + 1.3, "bubbles", 4, "sto"); Q(E.rise + 1.9, "ev_breath", 0.4, "sto"); Q(E.jaws - 0.1, "ev_jaws", 0.9, "sto"); Q(E.jaws + 1.5, "ev_breath", 0.6, "sto"); Q(E.jaws + 0.9, "ev_drool", 0.6, "sto");
     Q(E.seen, "sting", 43); Q(E.seen + 0.05, "g_catch", 1, "her"); Q(E.come + 0.5, "ev_breath", 0.75, "sto"); Q(E.pull + 0.12, "cry", 3, "her"); Q(E.wall + 0.04, "thud", 0.45, "her"); Q(E.wall + 0.4, "ev_lips", 0.6, "sto");
     Q(E.lunge - 0.02, "ev_lunge", 1, "sto"); Q(E.cut + 0.35, "sap", 0, "sto"); Q(E.under, "ev_lunge", 0.7, "sto"); Q(E.under + 0.6, "bubbles", 6, "sto"); Q(E.under + 1.3, "bubbles", 3, "sto"); Q(E.breath + 1.0, "g_gasp", 0.6, "her");
-    Q(E.turn - 0.05, "sting", 38); Q(E.turn + 0.1, "ringroll", 0.8, "sto"); Q(E.turn + 0.72, "ev_deluge", 0.75, "sto"); Q(E.turn + 0.75, "cry", 1, "her"); Q(E.slip + 0.45, "splash", 0, "her"); Q(E.stab + 0.02, "cry", 3, "her"); Q(E.stab + 0.75, "g_gasp", 0.8, "her"); Q(E.stab + 1.4, "creak", 0.6, "sto"); }
+    Q(E.turn - 0.05, "sting", 38); Q(E.turn + 0.1, "ringroll", 0.8, "sto"); Q(E.turn + 0.72, "ev_deluge", 0.75, "sto"); Q(E.turn + 0.75, "cry", 1, "her"); Q(E.slip + 0.45, "splash", 0, "her"); Q(E.stab + 0.02, "cry", 3, "her"); Q(E.stab + 0.75, "g_gasp", 0.8, "her"); Q(E.stab + 1.4, "creak", 0.6, "sto");
+    for (const u of [5.77, 7.22, 8.07, 10.77, 15.27, 15.97]) Q(u, "g_gasp", 0.4, "her"); }   // (her mouth opens on a breath with no sound: tools/voice_sync.js lists them)
   if (EVS_ON) { const Q = (u, ...c) => C.push([T_EVS0 + u, ...c]), E = EVS;
     Q(E.unroll + 0.05, "ev_unroll", 3.4, "sto"); for (let k = 0; k < 9; k++) Q(E.unroll + 0.2 + k * 3.1 / 9, "ev_ratchet", k, "sto");
     Q(E.unroll + 3.5, "ev_drool", 0.6, "sto"); Q(E.face - 0.05, "sting", 47); Q(E.face + 0.35, "ev_breath", 0.6, "sto"); Q(E.come + 0.9, "ev_breath", 0.85, "sto"); Q(E.wall + 0.03, "thud", 0.5, "her"); Q(E.wall + 0.08, "cry", 3, "her");
     Q(E.slump + 0.5, "ev_lips", 0.7, "sto"); Q(E.slump + 0.8, "ev_drool", 0.8, "sto"); Q(E.rear + 0.45, "cry", 1, "her"); Q(E.rear + 0.9, "ev_breath", 0.55, "sto"); Q(E.fake + 0.07, "g_catch", 1, "her");
     Q(E.bIn + 0.55, "ev_unroll", 1.1, "her"); Q(E.bIn + 0.9, "ev_breath", 0.75, "her"); Q(E.brush - 0.45, "ev_drool", 0.8, "her"); Q(E.brush - 0.25, "ev_breath", 1, "her"); Q(E.brush + 0.05, "ev_lips", 0.9, "her"); Q(E.brush + 0.12, "ev_ugh", 1, "her");
-    Q(E.brush + 0.85, "ev_drool", 0.9, "her"); Q(E.brush + 1.05, "ev_lips", 0.7, "her"); Q(E.brush + 1.25, "ev_ugh", 0.7, "her"); Q(E.brush + 1.5, "ev_breath", 0.8, "her"); Q(E.bOut + 0.5, "g_gasp", 0.7, "her");
-    Q(E.aSpew - 0.02, "ev_spew", 1, "sto"); Q(E.aSpew + 0.14, "cry", 3, "her"); Q(E.bSpew - 0.02, "ev_spew", 0.9, "her"); Q(E.bSpew + 0.14, "gasp", 0.8, "her"); Q(E.deluge - 0.6, "sting", 35); Q(E.deluge - 0.02, "ev_deluge", 1, "sto"); Q(E.deluge + 0.12, "cry", 2, "her");
-    Q(E.deluge + 1.35, "g_gasp", 0.8, "her"); Q(E.deluge + 1.9, "gasp", 0.6, "her"); }
+    Q(E.brush + 0.85, "ev_drool", 0.9, "her"); Q(E.brush + 1.05, "ev_lips", 0.7, "her"); Q(E.brush + 1.0, "ev_ugh", 0.8, "her"); Q(E.brush + 2.05, "ev_ugh", 0.9, "her");   /* (the two retches in her face keys) */ Q(E.brush + 1.5, "ev_breath", 0.8, "her"); Q(E.bOut + 0.5, "g_gasp", 0.7, "her");
+    Q(E.aSpew - 0.02, "ev_spew", 1, "sto"); Q(E.aSpew + 0.14, "cry", 0, "her"); Q(E.aSpew + 0.2, "hiss", 0.9, "her"); Q(E.aSpew + 0.5, "fizz", 0.8, "her"); Q(E.aSpew + 1.1, "g_gasp", 0.7, "her");   /* (the direct hit: her cry, the sizzle on cloth) */ Q(E.bSpew - 0.02, "ev_spew", 0.9, "her"); Q(E.bSpew + 0.14, "gasp", 0.8, "her"); Q(E.deluge - 0.6, "sting", 35); Q(E.deluge - 0.02, "ev_deluge", 1, "sto"); Q(E.deluge + 0.06, "thud", 1, "her"); Q(E.deluge + 0.12, "cry", 2, "her");
+    Q(E.deluge + 1.35, "g_gasp", 0.8, "her"); Q(E.deluge + 1.9, "gasp", 0.6, "her");
+    for (const u of [4.82, 5.52, 6.22, 10.67, 15.62]) Q(u, "g_gasp", 0.4, "her"); Q(E.wall + 0.68, "cry", 1, "her"); }   // (her panting as it comes; the whimper as she slides down the wall, mouth wide)
   return C; }
-if (SND20) CUES.push(...evCues20());
+if (SND20 && OPEN_X > 0) {   // (open20's taunt: its three placeholder cues give way to the beat's own sound)
+  for (let i = CUES.length - 1; i >= 0; i--) if (CUES[i][0] > T_TAUNT && CUES[i][0] < T_TAUNT1 && CUES[i][1] === "coil") CUES.splice(i, 1);
+  CUES.push([T_TAUNT + 0.15, "taunt_rise", TAUNT_FEINT - T_TAUNT - 0.3], [T_TAUNT + 0.7, "coil"], [T_TAUNT + 1.25, "g_catch", 1, "her"], [TAUNT_FEINT - 0.03, "taunt_dart"], [TAUNT_FEINT + 0.36, "cry", 3, "her"]); }
+if (SND20) CUES.push([T_GULP + 0.02, "ev_gulp", 1], [T_POP + 0.12, "ev_clatter", 1],
+  ...evCues20(), [T_AFTER + 2.2, "ev_settle", 1, "pit"], [T_AFTER + 4.1, "ev_settle", 0.6, "pit"]);   // (and the last wide shot: the maw settling; it was near silence to the card)
 CUES.push(...gsCues(CUES.filter((c) => c[3] === "her" || c[1] === "gasp" || c[1] === "cry").map((c) => c[0])));   // (round 15: the gut-sound's ring cues, 03 gsCues; silent under classic)
 CUES.sort((a, b) => a[0] - b[0]);
 /* (snd20 mix) the cue governor: a gain per cue, from the list alone (pure, the same every play). The finale fired 20-29 cues a real second
@@ -23591,7 +23936,7 @@ CUES.sort((a, b) => a[0] - b[0]);
    (all cues within +-0.5 s: over CUE_N0 a second, gain (N0 / n)^0.6); the beats that tell the story (her voice, the stab, the roar, the
    clench, the big crush, the gush, the stings ...) are never touched. The opening's footfalls and swipes come up (the jungle was near silent) */
 const CUE_DET = { squirt: 0.15, hiss: 0.4, gurgle: 0.6, squelch: 0.3, drip: 0.3, creak: 0.25, slither: 0.5, lash: 0.12, wetslap: 0.12, spew: 0.35, splash: 0.3, bubbles: 0.4, sap: 0.3, fizz: 0.8, drag: 0.3, scrabble: 0.2, thud: 0.15, groan: 0.25, crush: 0.3, ringroll: 0.5, g_ron: 0.3, g_rpass: 0.3, g_roff: 0.3, peristalsis: 0.2, clamp: 0.15, seep: 0.4, coil: 0.2 }, CUE_N0 = 7;
-const CUE_EV = { ev_ratchet: 1.7, ev_unroll: 1.3, ev_breath: 1.5, ev_drool: 1.6, ev_lips: 1.5, ev_ugh: 1.2 };   // (the beats' own sounds sit over the bed: they are the beat)
+const CUE_EV = { ev_ratchet: 1.7, ev_unroll: 1.3, ev_breath: 1.5, ev_drool: 1.6, ev_lips: 1.5, ev_ugh: 1.2, ev_deluge: 1.4, ev_spew: 1.2 };   // (the beats' own sounds sit over the bed: they are the beat)
 if (SND20) { const last = {}; let lo = 0, hi = 0;
   CUES.forEach((c) => { const [ct, fx, arg] = c; while (CUES[lo][0] < ct - 0.5) lo++; while (hi < CUES.length && CUES[hi][0] <= ct + 0.5) hi++;
     if (ct < T_TWITCH) { c[4] = 1.7; return; }
@@ -23672,12 +24017,14 @@ function placeCam(P) {
 }
 const camBase = { p: new V(), q: new THREE.Quaternion() };
 let manualClock = false;   // (tools/audio_render.js: frames are driven by __st.tick, not the display)
+let bootEl = $("boot");   // (mob20: the loading cover, 00_page: taken away by the first frame, however it is driven (the display, __st.tick, __st.stepTo))
 function frame(now) { if (!manualClock) frameBody(now); requestAnimationFrame(frame); }
 /* the scene's step per drawn frame: real time, up to SCENE_DT_MAX (round 18 perf: was 0.05 s, so below 20 fps the film ran in slow motion).
    Every simulation sub-steps its own clock (softbody 12 x 1/60, strands 12 x 1/60, tentacles 24 x 1/120, ropes 30 x 1/120, the lantern
    48 x 1/240, her secondary 30 x 1/120, the walls' flesh ceil(dt*60)): 0.2 s is covered, and stays under the 0.25 s that each reads as a seek. */
 const SCENE_DT_MAX = 0.2; let wasPlaying = false;
 function frameBody(now, force) {
+  if (bootEl) { bootEl.remove(); bootEl = null; }
   // frame cap: 30 fps on low quality and while paused (nothing moves but the ambience)
   const capMs = (Q.level === "low" || (!playing && !dragging && !flyKeysDown())) ? 31 : 0;
   if (!force && capMs && now - Q.lastDrawn < capMs) return;
@@ -23686,6 +24033,7 @@ function frameBody(now, force) {
     if (Q.acc >= 1500 && Q.n >= 6) { if (Q.acc / Q.n > 26 && now - Q.since > 1500) setQuality("auto", "low"); Q.acc = 0; Q.n = 0; }
   }
   if (Q.lastDrawn && playing && !document.hidden) { const ft = now - Q.lastDrawn; if (ft > 0 && ft < 500) Q.fps = Q.fps > 0 ? Q.fps + (1000 / ft - Q.fps) * 0.05 : 1000 / ft; }   // (the Run setup panel's readout)
+  if (PHONE.on && !LOOK.ps1 && !Q.hinted && playing && Q.fps > 0 && Q.fps < 12 && t > 24) { Q.hinted = true; toast("RUNNING SLOW \u00b7 SETUP: PS1 MODELS RUN ABOUT 2X FASTER"); }   // (mob20, phone mode: said once, when the detailed models hold under 12 fps in the gut; nothing is switched for the viewer)
   Q.lastDrawn = now; Q.frameN++;
   const rdt = Math.max(0, (now - lastReal) / 1000), dt = Math.min(0.05, rdt); lastReal = now;   // dt: the camera's and the sound's step (as ever)
   const real = now / 1000;
@@ -23987,11 +24335,14 @@ setTimeout(() => { try {
 const SETUP_LIST = [
   ["snaptrap-models", "Models", [["detailed", "Detailed"], ["ps1", "PS1 (low-poly)"]], "Look"],
   ["snaptrap-phone", "Phone mode (lighter load and frames)", [["auto", "Auto (on for a phone)"], ["on", "On"], ["off", "Off"]], "Look"],
+  ["snaptrap-phone-lift", "Phone mode: lift the dark shots", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-gutlook", "Gut look", [["wet", "Wet"], ["classic", "Classic"], ["lamp", "Lamp"], ["biolum", "Bioluminescent"], ["gel", "Gel"]], "Look"],
   ["snaptrap-face", "Her face", [["new", "New"], ["classic", "Classic"]], "Her"],
   ["snaptrap-bold-her", "Her look", [["bold", "Bold"], ["classic", "Classic"]], "Her"],
   ["snaptrap-face20", "Her face (round 20: eyes on the threat, flinches, ears, disgust, exhaustion)", [["on", "On"], ["off", "Off"]], "Her"],
   ["snaptrap-title", "Opening", [["cold", "Cold open"], ["classic", "Classic"]], "Opening"],
+  ["snaptrap-open20", "Opening polish (round 20)", [["on", "On"], ["off", "Off (v40.90)"]], "Opening"],
+  ["snaptrap-open-taunt", "Feelers taunt her before the grab (new, +3.4 s)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-vines", "Feelers", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
   ["snaptrap-bold-gulp", "Gulp", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
   ["snaptrap-sph17", "Grip (sphincters)", [["slam", "Slam (slow, heavy clenches)"], ["new", "Purse-string (v40.1)"], ["classic", "Classic"]], "Throat and gullet"],
@@ -24004,6 +24355,8 @@ const SETUP_LIST = [
   ["snaptrap-gul-legs", "Gullet hold on her legs (peristalsis)", [["held", "Shins and feet held too"], ["loose", "Shins loose (v40.90)"]], "Throat and gullet"],
   ["snaptrap-gul-drips", "Gullet drips", [["none", "None (glands only)"], ["drips", "Drips (v40.86)"]], "Throat and gullet"],
   ["snaptrap-gul-release", "Gullet clamp lets go", [["late", "After the cut to the second mouth"], ["classic", "Before it (v40.90)"]], "Throat and gullet"],
+  ["snaptrap-gul-glint", "Gullet lining glints", [["soft", "Soft (no white shards)"], ["sharp", "Sharp (v40.97)"]], "Throat and gullet"],
+  ["snaptrap-fun-gulp", "The gulp (funnel)", [["heavy", "Heavy: thick ring, the mouth cinches, slack rebound"], ["classic", "Classic (v40.98)"]], "Throat and gullet"],
   ["snaptrap-gul-look", "Gullet flesh in section (peristalsis)", [["muscle", "Lit, wet, its muscle layers showing"], ["wet", "Lit, wet, heavy (v40.81)"], ["flat", "Flat (v40.74)"]], "Throat and gullet"],
   ["snaptrap-gulwave", "Gullet waves", [["waves", "Rolling"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-gulsquash", "Gullet squash", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
@@ -24027,6 +24380,7 @@ const SETUP_LIST = [
   ["snaptrap-xray", "X-ray shots", [["on", "On"], ["off", "Off"]], "Camera"],
   ["snaptrap-walls", "Wall physics", [["cpu", "CPU"], ["gpu", "GPU"]], "Performance"],
   ["snaptrap-snd20", "Sound engine (round 20: cues on the audio clock, voices cut on seek and pause, phone resume)", [["on", "On"], ["off", "Off (v40.90)"]], "Sound"],
+  ["snaptrap-snd-lite", "Sound load (needs the round 20 engine)", [["auto", "Auto (light on phones)"], ["on", "Light"], ["off", "Full"]], "Sound"],
 ];
 const setupGet = (k, opts) => { let v = null; try { v = localStorage.getItem(k); } catch (e) {} return opts.some((o) => o[0] === v) ? v : opts[0][0]; };
 const SETUP_NOW = Object.fromEntries(SETUP_LIST.map(([k, , o]) => [k, setupGet(k, o)]));   // what this run was loaded with
