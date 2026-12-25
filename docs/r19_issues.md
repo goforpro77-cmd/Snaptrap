@@ -17,7 +17,7 @@
 Each number is one run. Identical runs part slightly from "The everter (close)" on, so read the clench counts as a range.
 
 - **Where the jumps are now:** S2 at 82.06 and 82.16 (0.6-0.8 m) and at 83.98-84.01 (up to 1.2 m) in all three runs. S3 jumps several times between 82.3 and 83.2 (up to 0.96 m).
-- **Seen on screen:** the everter that popped in at 81.80 now stays in frame. The jumps at 82.06 and 82.16 are outside the frame. The ones left to see are S3's in the cross-section.
+- **Seen on screen:** S1 no longer pops in at 81.80; it slides in. But it now pops out at 81.48: its mouth is beside her head in one frame and gone in the next (0.5 m, all three runs; `v89/03_s1_pops_out_8148.jpg`). S3's jumps show in the cross-section. I could not see S2's jumps at 82.06 and 82.16 in the film's frame.
 - **The one at 83.98 goes with issue 23:** the lens itself jumps there. Fix 23 first, then recount.
 - **The cost:** S1 no longer reaches her in the clench.
 - **Issue 10 is fixed:** S1's entrance now moves at most 13 cm a frame (was 36), and it reads as uncoiling.
