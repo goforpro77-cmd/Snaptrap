@@ -144,3 +144,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.90 | Starts on the best settings: everter sequence (+20 s) and pool creature beat (+16.5 s) on by default |
 | v40.91 | No white drops near her face at 44-46; machete blade stays inside the wall with a puckered wound; everter drawn whole in "Her face, under it" (cam19 #25) |
 | v40.92 | Waist coil closes back onto her (tenthoop); pool creature look fixes (amber glints, pored hide, wound closes when the blade is pulled) |
+| v40.93 | Acid marks where spews land on her (bleach, pits, froth, steam; wear20); steadier face shots in both new beats and her head in frame in "It rears over her" (cam19) |
