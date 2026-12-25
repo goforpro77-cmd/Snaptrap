@@ -236,7 +236,12 @@ const PALETTES = { sepia: ["#2c2117", "#efe2c6"], cyan: ["#333319", "#e5ffff"], 
 const DIFF = { easy: { gain: 0.1, drain: 0.06, deep: 1 }, normal: { gain: 0.07, drain: 0.1, deep: 1 }, hard: { gain: 0.045, drain: 0.16, deep: 1 }, nightmare: { gain: 0.0, drain: 0.3, deep: 0 } };
 /* models: "detailed" (smooth, high-poly) or "ps1" (authentic low-poly, small painted textures). Read once at load by every
    chunk that builds geometry; the Settings toggle stores the choice and reloads. */
-const LOOK = (() => { let m = "detailed"; try { m = localStorage.getItem("snaptrap-models") || "detailed"; } catch (e) {} return { ps1: m === "ps1", models: m === "ps1" ? "ps1" : "detailed" }; })();
+/* (mob20, phone mode: a phone that could not hold the detailed models (17_game: under 16 fps in the gut) is remembered ("snaptrap-phone-fast"
+   = "ps1") and loads the low-poly models from then on, unless the viewer has chosen the models themselves (Run setup / the Models button
+   write "snaptrap-models", which always wins) or turned this off ("snaptrap-phone-automodels" = "off"). LOOK.auto: it was this that chose) */
+const LOOK = (() => { let m = null, auto = false; try { m = localStorage.getItem("snaptrap-models");
+    if (!m && PHONE.on && localStorage.getItem("snaptrap-phone-automodels") !== "off" && localStorage.getItem("snaptrap-phone-fast") === "ps1") { m = "ps1"; auto = true; } } catch (e) {}
+  return { ps1: m === "ps1", models: m === "ps1" ? "ps1" : "detailed", auto, chosen: !!m && !auto }; })();
 /* performance: "auto" starts at medium and steps down to low if frames run long; low caps at 30 fps */
 const Q = { pref: "auto", level: "medium", frameN: 0, acc: 0, n: 0, since: 0, lastDrawn: 0, fps: 0 };   // (fps: a running mean while the film plays, for the Run setup panel)
 const PARK_Y = -1e4;                                                     // where unused particles are parked: past the camera's far plane, so they never show as dots under the scene
