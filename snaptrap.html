@@ -22162,7 +22162,7 @@ const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last 
   "The surface closes (from above)", "Under", "Later: the chamber, flooded", "Aftermath: the lantern", "Aftermath: wide, it waits"]);
 if (SPRAY_ON) for (const n of ["It uncoils over her", "It toys with her", "Her face: it is choosing", "The first gush", "Her face, under it", "The second spewer (wide)", "It hangs over her (side)", "The everter (close)"]) ESSENTIAL.add(n);   // (round 18: the sprayers' beat, sprShots)
 const CLEAR_ONLY = new Set(["Shadow play: the fight at the lip", "Under the lip (her face)", "Please (over the lip)"]);
-const _stg = { n: -1, t: NaN, P: null, st: "", L: null, on: (() => { try { return localStorage.getItem("snaptrap-perf-shots") === "on"; } catch (e) { return false; } })() };
+const _stg = { n: -1, t: NaN, P: null, st: "", L: null, on: (() => { try { return localStorage.getItem("snaptrap-perf-shots") !== "off"; } catch (e) { return true; } })() };
 function stagedShots(t, P) { if (!_stg.on) return stagedShots0(t, P);
   if (_stg.n === FRAME_N && _stg.t === t && _stg.P === P && _stg.st === S.staging) return _stg.L;
   const L = stagedShots0(t, P); _stg.n = FRAME_N; _stg.t = t; _stg.P = P; _stg.st = S.staging; _stg.L = L; return L; }
@@ -22611,13 +22611,21 @@ function swTimes() {
   return (_swShotT = T);
 }
 const _swAx = new V();
+/* (mob20) where her hips are when the section shot starts: a whole pose at one fixed time (70.49 s), which the shot list asked for on every
+   build of the list, four times a frame, all film long: four of a frame's five poses. Kept, per time and escape ("snaptrap-perf-shots" =
+   "off": asked every time, as before) */
+const _swHip = { t: NaN, k: "", v: new V(), chk: false, bad: 0, n: 0 };
+function swHip0(t0) { if (!_stg.on) return pose(t0).hip;
+  const k = String(escapeAt) + branch; if (_swHip.t !== t0 || _swHip.k !== k) { _swHip.v.copy(pose(t0).hip); _swHip.t = t0; _swHip.k = k; }
+  else if (_swHip.chk) { _swHip.n++; if (pose(t0).hip.distanceTo(_swHip.v) > 0) _swHip.bad++; }
+  return _swHip.v; }
 function swShots(t, P, out, xr, face, drop) {
   const T = swTimes(), her = P.hip.clone();
   const fix = (t0, hold) => { for (let i = 0; i < out.length; i++) { const s = out[i]; if (s[1] >= t0 && s[1] < t0 + hold) out[i] = [s[0], t0 + hold, ...s.slice(2)]; } };
   if (xr && T.sec !== null) {                                               // the section along the axis: the plane holds the axis and the vertical
     const g = out.find((x) => x[0] === "The grab: her wrist");             // (the wrist grab keeps its shot: the section follows it, in place of "The machete")
     let t0 = T.sec; if (g && t0 > g[1] - 1.5 && t0 < g[1] + 1.2) { t0 = Math.max(t0, g[1] + 0.6); drop("The machete"); }
-    const h0 = pose(t0).hip, ax = swGrad(STO, _swAx).clone(); if (ax.lengthSq() < 0.5) ax.copy(away).negate();
+    const h0 = swHip0(t0), ax = swGrad(STO, _swAx).clone(); if (ax.lengthSq() < 0.5) ax.copy(away).negate();
     let n = new V().crossVectors(ax, up(1)).normalize(); if (n.dot(side) < 0) n.negate();
     const mid = STO.clone().addScaledVector(ax, 0.5 * h0.clone().sub(STO).dot(ax)), lens = mid.clone().addScaledVector(n, 2.3).add(up(0.3)), look = mid.clone().lerp(h0, 0.5).add(up(-0.05));
     fix(t0, 0.6);
@@ -24951,7 +24959,7 @@ window.__st.audio = { info: () => ({ T_END, T_EVB0: T_EVB0 > 1e8 ? null : T_EVB0
 /* round 15 (tools/audio_render.js): drive frames by hand at a fixed real-time step (ms), playing; the display loop stands aside */
 window.__st.tick = (ms) => { manualClock = true; frameBody(lastReal + ms, true); }; window.__st.manual = (on) => { manualClock = on; };
 window.__st.stepTo = (v) => { setT(v); playing = false; frameBody(performance.now(), true); };   // one whole frame at scene time v, synchronously (tools/cam_lens.js: what the very first frame after a cut shows)
-window.__st.dbg = { gpuWall: { GPW, read: gpwRead, on: () => GPW.on }, ROOTDBG, poolS, pool, fernGroups, logMesh, THREE, scene, cam, renderer, char, R, wp, pose, slowAt, FC, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, pump: { herM, pumpX, pumpQ, pumpLen, pumpGrip, pumpPush, pumpPushOff, pumpOn, ssWarp, ringAt, gulClampOff, cardRing, cardOff, gulSq, PUMP_MARKS, GUL_LEN, throatChew, sphChew, chewEnv, chewDrag, reliefSlack, reliefSt, chokeHush, THR_MK, CHEW_MK, CAR_M, pulseAt, pulseZone, pulseRing, pulseList, PULSE_HIT, stoShove }, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL, SHOTS_MODE, GUTCUT, XRAY_ON, XRU, xrCaps, XR, xrSet, stagedShots,
+window.__st.dbg = { swHip: _swHip, gpuWall: { GPW, read: gpwRead, on: () => GPW.on }, ROOTDBG, poolS, pool, fernGroups, logMesh, THREE, scene, cam, renderer, char, R, wp, pose, slowAt, FC, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, pump: { herM, pumpX, pumpQ, pumpLen, pumpGrip, pumpPush, pumpPushOff, pumpOn, ssWarp, ringAt, gulClampOff, cardRing, cardOff, gulSq, PUMP_MARKS, GUL_LEN, throatChew, sphChew, chewEnv, chewDrag, reliefSlack, reliefSt, chokeHush, THR_MK, CHEW_MK, CAR_M, pulseAt, pulseZone, pulseRing, pulseList, PULSE_HIT, stoShove }, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL, SHOTS_MODE, GUTCUT, XRAY_ON, XRU, xrCaps, XR, xrSet, stagedShots,
   T: { T_SUB, T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SHOVE, T_BRACE, T_SLIP, T_VALVE, T_DUCT, T_POCKET, T_FOLDS, T_RELIEF, T_SLAM, T_CHOKE, T_UNCHOKE, T_CARDIA, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };
 window.__st.dbg.hz = { HZ, hzAt, HZ_AT, HZ_WAVES };
 window.__st.dbg.look = { GUTLOOK, GLM, GLU, GL_MODES, glDark, gutLookFrame };   // (round 15, 12d1: the gut's look)
