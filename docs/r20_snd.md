@@ -372,3 +372,13 @@ after the 0.5. Timeline: `docs/audio/r20/snd20_b10_timeline.txt`.
 | 129.77 | -25.9 | 41 | 1 | bubbles |
 | 130.52 | -35.2 | 23 | 3 | fizz bubbles g_black |
 | 131.27 | -43.2 | 14 | 1 | fizz |
+
+## Batch 12: "Her face: it burns" (face20's 1.4 s shot, film now 148.95 s)
+
+- On b = t - (T_EVS1 - BURN_X): `ev_sizzle` through the whole shot (a thin high hiss with crackle ticks, dying away), `ev_drag` at
+  b 0.24 (one breath in, in five shaking steps, to b ~0.75), `ev_whimper` at b 1.02 (two short high hums behind shut lips, on her
+  bus). The gut beds are 60 % down for the shot. The pant I had at the sequence's last 0.18 s is dropped when the shot is on.
+- Full film (ps1, 148.95 s): limiter-input peak +0.7 dBFS, 31 samples over 1.0, output peak -1.7, never at full scale; sources 4193,
+  most voices at once 30, 696 cues, doubles 0, no silences. seek_test ps1 OK, detailed OK.
+- Not wired: open21's T_THROAT (not in dev yet); cam19's shoulder cut-in (no anchor yet); ev19's three new cues use existing names
+  and need nothing from me until they land.
