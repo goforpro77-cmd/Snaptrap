@@ -1,0 +1,47 @@
+# Round 21: the fluid of the three spews (spew21)
+
+Branch `claude/r21-spew`. New file `src/12dzs_spewfluid.js`, toggle `snaptrap-spew21` (default on; off = the film as before, pixel for pixel).
+Hooks outside it: three one-line guards in `src/12dz_sprayers.js` (its own thin stream, crown and film runs are skipped for the three gushes
+of the everter sequence), one call in `src/17_game.js`, one row in `src/17z_setup.js`. Stills tool: `tools/spew_stills.js`.
+
+## Batch 1
+
+What is drawn now (all meshes, 12dy's acid material, pure in t):
+- A's direct hit: a rope 7.5 cm across from its mouth onto the top and back of her left shoulder (a point fixed to her body), 1.3 s, surge,
+  sputtering tail, gobbets; a low collar and a crown of thick drooping ropes where it lands, streaks, runnels down her arm and back, drips.
+- B: a rope 6 cm across onto the wall beside her head on B's side, a crown on the wall, a fan of streaks onto her right shoulder and hair,
+  runs down the wall, short runnels on that shoulder.
+- The deluge: a column 27 cm across onto her upper back by the wall, a collar, a skirt of thick ropes thrown out to the pool, sheets down
+  the wall, runnels over her shoulders and arms, heavy slugs after.
+- Low crowns on the pool where run-off lands; `spew21LandAt(t)` for wear20's rings.
+
+Accessors: `spew21LandAt(t)`, `spew21HitsAt()`, `spew21Impacts()`, `spew21Aim(key)`, debug `window.__spew21`.
+
+Gates: build; seek_test OK on ps1 and detailed; still_ab with `snaptrap-spew21=off` against the build before, 10 times 100 .. 119 s, 0.000% on
+both models; clip_check 95 .. 125 on both models, 0 steps through her or the wall. Cost (headless, software GL machine): detailed 0.3 .. 1.0 ms
+a frame (the deluge is the 1.0), PS1 0.2 .. 0.7 ms.
+
+Clip (real speed, detailed, 112.4 .. 118.2 s): `img/r21/spew/b1_spews_detailed.mp4`. Frames: `img/r21/spew/b1_frames_detailed.jpg`, PS1 stills `img/r21/spew/b1_stills_ps1.jpg`.
+
+Still wrong:
+- A's rope cannot be seen on the detailed model: the everter's mouth is 10 .. 15 cm from her shoulder when it spews, so there is no arc, only
+  the splash. It needs the mouth held about half a metre back (acid18).
+- The splash ropes off A's hit are thin at the film's distance and fan out like straws; not yet a crown.
+- The deluge column passes over the back of her head as seen from the lens; its ropes are few and regular.
+- No mist yet; the pool does not heave (wear20's surface); her reaction is unchanged (end20).
+- The deluge costs 1.0 ms on the detailed model: at the budget, to be trimmed.
+
+## Batch 2
+
+- The splash ropes off each hit are thicker, shorter, drooping, and beaded (they neck and swell with what feeds them) instead of thin straight straws; the streaks are fatter and shorter.
+- Half of A's runnels now follow her upper arm to the elbow; runnels sit 14 mm off her proxy so they show over the mesh.
+- The deluge lands nearer the wall (behind her head); fewer runnels and wall sheets under it (cost).
+- `spew21Aim(key)` for acid18.
+
+Gates: seek_test OK on both; still_ab toggle off, 7 times 105 .. 118 s, 0.000% on both; clip_check 95 .. 125 on both, 0 bad steps.
+Cost (headless): detailed 0.6 .. 0.9 ms, PS1 0.2 .. 0.6 ms.
+
+Clip: `img/r21/spew/b2_spews_detailed.mp4`; frames `img/r21/spew/b2_frames_detailed.jpg`; close crops `img/r21/spew/b2_close_detailed.jpg`.
+
+Still wrong: A's rope is still short (the mouth is too close: waiting on acid18); the runnels on her arm are hard to make out from the front
+lens; no mist; the pool's heave and her reaction are with wear20 and end20; PS1 has had stills only, no clip watched yet.
