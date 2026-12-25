@@ -343,3 +343,24 @@ bottom from behind at 121 s). face20's new shot is not in dev yet, so I checked 
 
 Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev v41.02, 10 times 20-134 s: 0.000% on both models; shader
 probe (default, detailed, wear20=off, quality=low; 8 times) 0 failing. Stills only. No hooks outside my files.
+
+## 15. Batch 13: "Her face: it burns" (face20's close-up)
+
+Checked on a scratch merge with claude/r20-face @ 1fbf1b7 (the shot runs 117.9-119.3 s there). All in 11d, behind the toggle:
+
+- **Runs on her fur.** A second, longer layer of beads on fur only, in patches, running down: her raised forearm and her cheek fur
+  now show streaks, not only specks.
+- **Drops off her chin.** Three small amber drops form under her chin, hang, fall and fade within 0.3 m; for about 8 s after the
+  deluge and only within 2 m of the lens (farther off they would be specks). They share the steam's mesh: no new draw call.
+- **Her sleeves smoulder longer.** After the deluge the arm zones steam three times as much as the rest for 14 s.
+
+My blunt read of the stills: the change is modest. The forearm's runs and the chin drops read; the steam is still barely there
+in a still at this lens (it may read in motion, I have no clip); the sleeve cuff reads dark and pitted as before. It is not yet
+"the best-looking wear in the film".
+
+Evidence: `img/r20/wear/b13_burn_closeup_before_after.png` (detailed, on the scratch merge; left batch 12, right batch 13;
+118.6 and 119.1 s).
+
+Gates: seek_test OK on ps1 and detailed, and on the scratch merge (detailed); still_ab toggle off against dev v41.02, 10 times
+20-134 s: 0.000% on both models; shader probe 4 variants 0 failing. No hooks outside my files.
+Not used yet: acid18's `spwLandings` (claude/r18-acid @ 545e396); that branch conflicts with r20-face in 12dz_sprayers.js.
