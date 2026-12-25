@@ -193,3 +193,14 @@ Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev v41.02 0.000 % 
 Clips: `b6_spew_ps1.mp4` (before over after), `b6_spew_detailed.mp4`; still `b6_spew_ps1.jpg`.
 **Not visible on screen:** neither shot shows her face. "It spews by her" (112.3-114.75) is a wide with her head 26 px across and the stream
 across it; "The roof lets go" (114.75-117.9) looks down on the crown of her curled head. The performance is there for any lens that can see it.
+
+## Batch 7 (dev v41.02): "The last camp (her face)"
+
+She held one face (eyes open, centred, mouth at rest, two blinks) for the whole 1.5 s close-up. Four keys now (only when the camp insert is
+on): eyes down on the bones as the shot opens, across to the pack, a look round the clearing with her ears up, back down with her mouth set
+into the double take that follows. Unease only. PS1 eye tiles: down 5.75, (two blinks), down 6.4, side 6.5, centre, other side 6.75-7.05,
+blink, down + frown 7.2, wide 7.4.
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev v41.02 0.000 % at 8 times (ps1), 2 (detailed).
+Clips: `b7_camp_ps1.mp4` (before over after), `b7_camp_detailed.mp4`.
+Still wrong: two blinks close together at 6.0 and 6.25 (the old blink list) make the first half second read as fluttering; her head does not
+move with her eyes (open21's body).

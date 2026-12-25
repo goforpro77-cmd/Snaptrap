@@ -103,6 +103,13 @@ const FACE_TRACK = [
   [3.9, "wary", 0.4, 0.75, { eyeY: 0, eyeX: 0.2 }],
   [T_GEAR - 0.05, "curious", 0.4, 0.6],                                    // the camp: one brow cocked, reading the pack
   [5.05, "pensive", 0.5, 0.8],                                             // "…somebody camped here." and they are not here now
+  // (face20 batch 7, with open21) "The last camp (her face)": she was one held face for 1.5 s. She reads it: down at the bones, across to the
+  // pack, a look round the clearing with her ears up (whoever it was is not here), back down with her mouth set. Unease only, no fear yet
+  ...(FACE20 && CAMP_X > 0 ? [
+    [T_CAMP - 0.12, "pensive", 0.22, 0.7, { eyeY: -0.6, eyeX: -0.35, browKnit: 0.5 }],
+    [T_CAMP + 0.5, "curious", 0.16, 0.6, { eyeY: -0.45, eyeX: 0.55, browKnit: 0.35 }],
+    [T_CAMP + 0.86, "wary", 0.2, 0.7, { eyeY: 0.15, eyeX: -0.7, earsUp: 1, earsBack: 0, browL: 0.55, browR: 0.5 }],
+    [T_CAMP + 1.2, "uneasy", 0.24, 0.75, { eyeY: -0.5, eyeX: 0.1, jaw: 0, browSad: 0.4 }]] : []),
   [T_SEE - 0.12, "wary", 0.22, 0.5, { eyeX: 0.7, eyeY: 0.1, lidL: 0.08, lidR: 0.1, browL: 0.7, browR: 0.6 }],   // the double take
   [T_SEE + 0.45, "wary", 0.4, 0.75],
   [T_KNEEL - 0.1, "peering", 0.45, 0.7],                                   // "…is that a bone?"
