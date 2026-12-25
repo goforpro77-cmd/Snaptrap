@@ -140,3 +140,122 @@ Gates: seek_test OK on ps1 and detailed. still_ab with `snaptrap-open-taunt=off`
 Clip: `b6_taunt_ps1.mp4` (12.2-16.4 s).
 Still weak: in the over-the-shoulder shot the blade is small and low in frame and the feelers are over her legs, so the swing does
 not read as aimed at the feeler that feinted. It wants the feint's feeler brought round to her machete side, or a closer lens.
+
+## Batch 7: her face over the bones at the camp (added shot, +1.5 s)
+
+A second insert, `CAMP_X` = 1.5 s at T_CAMP = 5.7 s (the end of "The last camp", which is untouched), with its own toggle
+`snaptrap-open-camp` (Run setup, default on; needs `snaptrap-open20` on) and its own FILM_INSERTS row "open-camp". The added shot
+"The last camp (her face)" is from past the camp, low: the pack, the bones and the skull in the foreground, her standing over
+them facing us. Every anchor from T_SEE on carries CAMP_X (01_core; anchors after the taunt carry OPEN_S = OPEN_X + CAMP_X).
+She holds still for the beat; she has no new acting in it yet.
+
+NOT added: the 1 s look at the funnel right after T_GULP. Time cannot simply be inserted there: between T_GULP and T_SQUEEZE the
+throat's ring works through a counted table of pumps and bites (10_pose PUMP_SEQ, THR_MK indexes, THR_D's nine depths), and about
+twenty places hang off T_GULP + a constant. An extra second there adds pumps the tables do not have. It needs the gulp instant and
+the throat's start split into two anchors first, which is a careful job of its own.
+
+Gates for batch 7 (after merging dev v40.99): seek_test OK on ps1 and detailed. Insert check: with the camp shot on, the staged
+shot list at seven times across the film is the old list plus "The last camp (her face)", every later start exactly 1.5 s later;
+poses and lenses at t against t + 1.5 (354 times, 5.8-172 s) differ only by idle noise (hands up to 0.56 m in the struggles, one
+eased lens). still_ab with `snaptrap-open20=off` against the merged tree without this batch (ps1): 0.000% at 22 and 40, 0.001% at
+13.2, 0.023% at 5.75 (dust).
+clip_check 12-40 s, both inserts on: ps1 3 bad steps (a hand -18.8 mm at 19.45 on the lip, a foot -20.5 mm at 22.0, a finger
+-8.4 mm at 26.2); detailed 8 bad steps (her arms and hands on the lip while she hangs, 19.3-19.7, worst -48.1 mm; a foot -7.0 mm
+at 22.0). Gullet and stomach clean on both. The foot at 22.0 is a new single step: her kick runs on absolute time, so each insert
+moves which frames the 0.05 s grid lands on.
+
+## Batch 8: her lines and the lightning on anchors (qa20 #35), the leaf in the feint (#36)
+
+- The opening's 21 subtitle lines (BARKS, 01_core, 0.9-18.72 s) stood on literal seconds, so with the taunt on they played 3.4 s
+  early ("My arm, let GO" in the taunt, before the feeler has her arm). Each is now on the anchor of what she reacts to. With no
+  insert the 21 start and end times are the old ones (checked numerically, all equal). snd20's line voice follows BARKS.
+- The taunt has two short lines of its own: a held breath as they rise (T_TAUNT + 0.8) and "Get BACK-!" on the hack.
+- The storm sky's lightning times (16_sky STRIKES, a hook) were literal too: now on T_SEE, T_BURST, T_SLASH, T_POP, T_BITEHIT, T_SNAP.
+- "The feint (side)": lens moved (0.25 m nearer the pit side, 0.33 m higher): a clean profile, no leaf across the right of frame.
+Gates: seek_test OK on ps1 and detailed. still_ab with `snaptrap-open20=off` against the previous build (ps1): 0.000% at 13, 16,
+18.6, 22, 40; 0.001-0.003% at 6 and 9.1; 1.3% at 12.4 (the slash's sparks).
+
+The hack, second pass: NOT fixed, and I now know why it reads badly. Twisted round on her elbow, her machete arm is the one
+under her, so the swing goes forward along the ground, not up at the feeler; the arm that rises is her empty one. Mirroring the
+twist did not cure it (tried, reverted). It needs the beat re-posed: she rolls onto her back or up on her knees so the blade arm
+is free, with the lenses restaged to match.
+
+## Handover (for the next pass, branch claude/r21-open from fb4a585)
+
+### Tools I used (all in tools/, all drive the built page with software GL; 4 cores, so one or two at a time, in the background)
+
+- Real-speed clip on the film lens, frames kept with their true scene times:
+  `node tools/open_clip.js --html snaptrap.html --out clip.mp4 --frames DIR --t0 12.4 --t1 16.4 --fps 24 --pre 0.6 --models ps1|detailed --label after`
+  (a 4 s range at 24 fps takes about 2 minutes; use `--fps 12` for a quick look).
+- Contact sheet from those frames: `python3 tools/open_sheet.py --sheet DIR --out PREFIX --every 2 --cols 6 --rows 5 --w 320`;
+  before over after: `--ab DIRA DIRB --out PREFIX`. Full-size frames by time: `python3 tools/open_pick.py DIR out.png 15.03 15.15 ...`.
+- Stills with a variant per tile (seeks, so no playback history unless warmed): `node tools/open_probe.js html models out.png 0 "T|js" ...`
+  where js runs before the seek with `D` (window.__st.dbg), `st`, `pit(a,s,y)`, `her`, `head`, `V`, `cam(P,L)` (fixed lens), e.g.
+  `"16.25|const h=head; cam(h.clone().addScaledVector(D.away,0.2).addScaledVector(D.side,1.5).setY(0.75), h)"`; `"T|window.__warm=0.8"` plays 0.8 s into each later tile.
+- INSERT CHECK, shot list: run once with the insert off and once on, then diff:
+  `node tools/open_shots.js html ps1 off KEY X T0 > off.txt; node tools/open_shots.js html ps1 on KEY X T0 > on.txt; diff off.txt on.txt`
+  (KEY = the insert's localStorage key, X = its length, T0 = just before where it is inserted; e.g. `snaptrap-open-camp 1.5 5.69`,
+  `snaptrap-open-taunt 3.4 14.24`). It prints the staged shot list at seven times with each start shown minus X after T0: the
+  diff must be only the added shots (and the "n=" counts).
+- INSERT CHECK, poses and lenses: `node tools/open_shift.js html ps1 X t0 t1 0.47 KEY` compares lens, pelvis, head and both hands
+  at t (insert off) against t + X (insert on) and lists differences over 0.3 m. Expect a few hand lines of 0.3-0.6 m in the
+  struggles and an eased lens or two (idle motion on absolute time); a lens line of metres means a shot went missing or moved.
+- Gates as in the brief: `node tools/seek_test.js html tools/vendor/three-r128.min.js ps1|detailed`;
+  `node tools/still_ab.js --a before.html --b after.html --models ps1 --lsa k=v --lsb k=v t1 t2 ...` (I added `--shiftb X`);
+  `node tools/clip_check.js --html snaptrap.html --models ps1 --t0 12 --t1 40` (toggles through env `SNAPTRAP_LS=key=value,...`).
+  still_ab is noisy by 1-7% at the slash, the pop and a few other spark frames even for a build against itself: compare a
+  neighbouring time, or run A against A, before believing a figure there.
+
+### The clock now
+
+Two inserts of mine, both in FILM_INSERTS (clock: false: the T_ anchors carry them): `CAMP_X` 1.5 s at T_CAMP 5.7
+(`snaptrap-open-camp`), `OPEN_X` 3.4 s at T_TAUNT (`snaptrap-open-taunt`). Anchors from T_SEE to T_SLASH carry CAMP_X; anchors
+from T_WRIST on carry `OPEN_S = OPEN_X + CAMP_X`; LAB_X includes OPEN_S, so GUT_X and END_X do too. OPEN_X is also used as a
+duration (10_pose taunt block, 13a vbTauntPt): do not turn those into OPEN_S. Literal scene times I found and anchored outside
+01_core: 14_camera lines ~374, 580, 581, 592, 1093 (windows on shot start times), 11c_face FACE_BLINKS, 01_core BARKS,
+16_sky STRIKES. FACE_BLINKS_ESC (11c_face) and ESC/CLAW_BARKS are relative to the escape, not film time.
+
+### The hack (not fixed)
+
+10_pose, prone block, `if (OPEN_X > 0)`: P.twist 0.95 rolls her so her RIGHT side is up; the machete is in her LEFT hand
+(13_vines macheteAt: R.armL.hand until T_ANCHOR), which is then the arm under her. P.lSh pitch swings that arm from ahead of her
+head (-2.7) to her hip (+0.55) along the ground, so the blade never goes up at the feeler; the arm seen rising is the right one
+(the "prop" pose, which in fact hangs in the air). Negating the twist and head yaw (tried) puts her on the other side but the
+swing still runs along the ground. To fix: pose her so the left arm is free (rolled onto her back, or pushed up on her right
+hand and knees), give the swing shoulder abduction (P.lSh[1]) so it rises, bring the feeler's tip (13a vbTauntPt, v.i === 2:
+`lat` term) to her left, and restage "It comes for her (her face)", "The feint (side)" and "The hack (it misses)" (14_camera,
+the `OPEN_X > 0` spread). The swipe cue (17_game CUES) and the line "Get BACK-!" (BARKS) sit at TAUNT_FEINT + 0.48 / + 0.42.
+
+### Motion on absolute time (why each insert moves which frames clip_check catches)
+
+10_pose uses `Math.sin(t * 15 ...)`-style kicks and `afbm(t * k, seed)` noise on raw scene time. Lines with a raw-time sine at
+11 rad/s or faster: 154, 173, 204, 209, 234 (the drag, the hang and the haul: my range), 717-761 (the bold gulp's struggle and
+gulletStages), 867, 936, 1127-1163 (gullet and stomach). To make them insert-proof, measure the phase from the block's own
+anchor (`t - T_HANG`, `t - T_GULP`, ...) instead of from 0; with no insert that changes the phase by a constant, so the film
+with all inserts OFF will not be pixel-identical unless the old phase is kept behind the toggle. afbm seeds are the same story.
+The funnel containment that these kicks fight is 11b_body_proxy herContain (first block, T_HANG - 0.2 .. T_IN - 0.3); my second
+pass with `pad` is there.
+
+### The gulp look (not built) and what hangs off T_GULP
+
+Wanted: about 1 s on the funnel from above right after T_GULP, for clamp18's ring, cinch and sag (their timings are relative
+to T_GULP: cinch at + 0.25..0.55, released by + 2.3; toggle snaptrap-fun-gulp). T_GULP appears 19 times in 10_pose, 10 in
+12_maw_anim, 18 in 14_camera, 5 in 11b_body_proxy, 15 in 17_game, 15 in 11c_face, 12 in 12a_gut_anim. The ones that count pumps:
+10_pose `PUMP_SEQ = [[T_GULP + 0.5, THR_P]].concat(GUL_SEQ)`, `THR_MK` (marks between T_GULP + 0.45 and T_SQUEEZE, indexed
+M[1], M[2], M[5], M[6] and length - 2 in gulletStages), `slipIn(THR_SLIP, T_GULP + 0.02)`, `chewEnv("thr")`, `THR_CL0/1`,
+`pumpOn`, `gwpLive`, and bgStruggle's beat clock `(t - T_GULP) / 0.34`. THROAT_X (3.8 s) is the existing "six more pumps"
+stretch between T_GULP and T_SQUEEZE and is sized to whole pumps. The safe route is a new anchor, say T_THROAT = T_GULP + GULP_X,
+for everything that belongs to the throat taking her (the list above), leaving the gulp instant itself (slowAt's window, the
+funnel's funGoals, 12_maw_anim gulpA / gulpY, the "NO- NO NO NO-" line) on T_GULP; then T_SQUEEZE and everything after add
+GULP_X. Her pose between T_GULP + 0.5 and T_THROAT needs authoring (she is in the throat's mouth with her arms up the funnel).
+The lens during the gulp is "Dragged down (one take)" (14_camera, STORY_LOCKED, from T_POV): add the new shot after it, do not cut it.
+
+### Other open items
+
+- "The last camp (her face)": she holds still for 1.5 s; wants a look down at the skull, a swallow, her grip shifting.
+- First taunt shot: fine now; the waist feeler could come nearer the lens.
+- clip_check 12-40 with both inserts on: ps1 3 single steps (hand -18.8 mm at 19.45, foot -20.5 mm at 22.0, finger -8.4 mm at
+  26.2); detailed 8 (arms on the lip 19.3-19.7, which clamp18's snaptrap-fun-arms on claude/r18-clamp d9e9509 removes; foot -7 mm at 22.0).
+- The maw clips b2_maw_*.mp4 show the first, weaker glare setting.
+- Untouched from the first list: the lantern hiding her in "The poke" (9.1-9.5 now), the machete crossing the lens at the fang,
+  the hard machete hacks at 1.25 and 2.55 s, the walk's foot slide (never measured).
