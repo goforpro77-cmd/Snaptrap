@@ -12421,10 +12421,10 @@ const W20_OUT = `
 const F20U = { uF20: { value: new THREE.Vector2(0, 0) } };   // x: the film tinted to her own surface colour; y: the film masked off her face's features
 const W20_FACE = "float w20Face(vec3 q) { return smoothstep(0.02, 0.06, q.z) * smoothstep(0.655, 0.675, q.y) * (1.0 - smoothstep(0.83, 0.86, q.y)) * (1.0 - smoothstep(0.07, 0.1, abs(q.x))); }\n";   // (her eyes, brows, nose and mouth, in bind space: nothing wet or eaten is drawn over them)
 /* (the parent's ruling, v41.04: under "Her: bold" she was a pale glass figure in the stomach. 16d's film (an added pale light: a broad highlight, a
-   fresnel sheet, glints, the cold rim) at full strength washed her own colours out. From the fall on: a third of it, tinted by what it lies on,
-   half the rim, none of it on her face's features. Uniforms scaled after herBoldFrame set them; pure in t) */
+   fresnel sheet, glints, the cold rim) at full strength washed her own colours out. From the fall on: a fifth of it, tinted by what it lies on,
+   a quarter of the rim, none of it on her face's features. Uniforms scaled after herBoldFrame set them; pure in t) */
 function film20Frame(t) { const s = sm(T_FALL - 0.1, T_SPLASH, t); F20U.uF20.value.set(0.85 * s, s); if (s <= 0) return;
-  const k = lerp(1, 0.33, s), r = lerp(1, 0.5, s); HERU.uHerWet.value.z *= k; HERU.uHerWet.value.w *= k; HERU.uHerRim.value.x *= r; HERU.uHerRim.value.y *= r; HERU.uHerRim.value.z *= r; }
+  const k = lerp(1, 0.2, s), r = lerp(1, 0.25, s);   /* (by variants at 128 s: the cold rim washed her as much as the film did) */ HERU.uHerWet.value.z *= k; HERU.uHerWet.value.w *= k; HERU.uHerRim.value.x *= r; HERU.uHerRim.value.y *= r; HERU.uHerRim.value.z *= r; }
 function wear20Patch(sh) {
   if (!sh.fragmentShader.includes(BS_OUT) || !sh.fragmentShader.includes("#include <emissivemap_fragment>")) return;
   sh.fragmentShader = W20_FACE + sh.fragmentShader;

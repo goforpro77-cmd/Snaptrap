@@ -459,3 +459,17 @@ washing her. I have not found that term yet.
 
 Gates: seek_test OK on ps1 and detailed; still_ab with wear20 and film20 both off against dev head, 10 times 20-136 s: 0.000% on
 both models; shader probe 4 variants 0 failing.
+
+## 20. Batch 18: the rim washed her as much as the film
+
+Variants at 128 s, detailed (`img/r20/wear/b18_film_rim_fill_variants_128.png`: batch 17; no film; no film, no rim; no film, no
+rim, no fill; the last with wear20 off): taking the film away changes little, taking 16d's cold rim away gives her colours back;
+the fill light is not it. So under `snaptrap-film20` the film is now a fifth and the rim a quarter from the fall on.
+`b17_film_old_vs_new_*.png` are reshot with these numbers (top six film20 off, bottom six on).
+
+My read: her fur is its own yellow-tan again, her bandana red, her face plain. She still has a glossy, lit-from-inside look on her
+torso in the detailed model at 126-128 s; what is left of that is in her base material under the stomach's lamps (it is there
+with the film, rim and fill all off and wear20 off), which is not a layer of mine or of 16d.
+
+Gates: seek_test OK on ps1 and detailed after this change. The toggle-off compare (0.000%, batch 17) was run before this change;
+this change is two numbers inside film20Frame, which does not run with the toggle off.
