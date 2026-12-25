@@ -836,6 +836,7 @@ function spwGushH(S, i, t, py) {
   const st = SPW_ST[i], sp = SPW_H[i]; sp.stream.hide(true); if (i === 0 && SPW_ROPE) SPW_ROPE.hide(true);
   const srf = i === 0 && SPW_ROPE && SPW_EVK(t) > 0 ? SPW_ROPE : sp.stream;
   if (!st.on || st.gi < 0) return;
+  if (typeof spew21Owns === "function" && spew21Owns(i, st.gi)) return;   // (round 21, spew21 12dzs: the sequence's three spews are drawn there)
   const g = S.gush[st.gi], [tb, tg, fl, part, fake, vol, nsp] = g, age = t - tg; if (fake || age < -0.45 || age > fl + 1.6) return;
   const M = st.M, sd = i * 2.3 + st.gi * 1.7, H = SPHD.hash, N1 = SPHD.n1, k = st.k, key = i * 1000 + st.gi * 100;
   sprHerPt(part, M, _hL); const dist = M.distanceTo(_hL), tf = clamp(0.11 + 0.1 * dist, 0.13, 0.24);
@@ -1000,6 +1001,7 @@ function spwMucus(S, i, t, py) {
 function sprHerRuns(t, py) {
   const NR = SPHD ? (SPR_PS1 ? 3 : 4) : SPR_PS1 ? 4 : 6, RW = SPHD ? 0.75 : 1;   // (batch 6, mix: fewer runs; thin films that fatten to a drop at the tip; the sheet itself is her coat (08 SPR_COAT): fat tubes read as straps)
   for (const [th, fl, key, part] of SPR_HITS) { const age = t - th; if (age < 0 || age > fl + 2.0) continue;
+    if (typeof spew21OwnsHit === "function" && spew21OwnsHit(th, key)) continue;   // (spew21: its own runnels)
     const ii = SPW.findIndex((q) => q.key === key), st = SPW_ST[ii]; if (!st.on) continue;
     sprHerPt(part, st.M, _sA);
     for (let k = 0; k < NR; k++) { const hk = (c) => hash(th * 13 + k, 60 + c), d0 = 0.06 * hk(0);   // (they start a little apart in time)
@@ -1070,6 +1072,7 @@ function sprayFrame(t, xr) {
     nzMesh.instanceMatrix.needsUpdate = true; ndMesh.instanceMatrix.needsUpdate = true; }
   // where a gush lands on her: the crown of sheets and the steam; runs on her are the coat's (08)
   for (const [th, fl, key] of SPR_HITS) { if (t < th - 0.02 || t > th + fl + 2.5) continue; const S = SPW.find((s) => s.key === key), i = SPW.indexOf(S), st = SPW_ST[i];
+    if (typeof spew21OwnsHit === "function" && spew21OwnsHit(th, key)) continue;   // (spew21: its own crown)
     if (!st.on) continue; const p = sprHerPt(S.gush[st.gi >= 0 ? st.gi : 0][3], st.M, _sC); sprSplash(p.x, p.y, p.z, th, t, 1.4 * (SPW_LIT && SPW_EVC && i === 0 ? 1 + SPW_EVK(t) : 1), th + i); }   // (batch 10: the everter's spit splashes twice as big)
   for (let k = sprUsed; k < sprPool.length; k++) sprPool[k].visible = false;
   for (let k = sprFilmUsed; k < sprFilmPool.length; k++) sprFilmPool[k].visible = false;
@@ -1241,7 +1244,9 @@ function evsExt(S, i, t, sp, k, c, n) {
 function evsWallPt(part, out) { const t = EVQ.t ?? 0, u = evsU(t), s = evsSlump(u); return part === "@A" ? evsPt(t, -0.4, 0.42 - 0.62 * s, 0.05, out) : evsPt(t, 0.42, -0.1 - 0.4 * s, 0.06, out); }
 /* ---- her: lab18's herPinned ---- */
 const _evsP = { w: 0, wall: new V(), face: new V(), back: 0, slump: 0, disgust: 0, hit: 0, flinch: 0, wr: 0, seed: 19.7 };
-function evsHitEnv(u) { let h = 0; for (const [a, hold] of [[EVS.aSpew + 0.1, 1.3], [EVS.bSpew + 0.12, 0.75], [EVS.deluge + 0.1, 1.9]]) h = Math.max(h, (END20 ? sst((u - a + 0.05) / 0.24) : sst((u - a) / 0.1)) * (1 - sst((u - a - hold) / 0.3))); return h; }   // (end20: her curl under each spew comes in over 0.24 s, from 0.05 s before it lands, not in two frames)
+function evsHitEnv(u) { let h = 0; for (const [a, hold] of [[EVS.aSpew + 0.1, 1.3], [EVS.bSpew + 0.12, 0.75], [EVS.deluge + 0.1, 1.9]]) h = Math.max(h, (END20 ? sst((u - a + 0.05) / 0.24) : sst((u - a) / 0.1)) * (1 - sst((u - a - hold) / 0.3)));
+  if (END20) h = Math.max(h, 0.62 * sst((u - EVS.aSpew + 0.75) / 0.6) * (1 - sst((u - EVS.deluge - 2.0) / 0.3)));   /* (end20, qa19 #40: between the spews the curl let go (upright for a sample at 110.30) and before the first she stood casual, then whipped into it: she cowers from the first threat (0.75 s before A spews) through the deluge, and each hit curls her harder on top of that) */
+  return h; }   // (end20: her curl under each spew comes in over 0.24 s, from 0.05 s before it lands, not in two frames)
 function evsPin(t) {
   if (!evsOn(t)) return null; const u = evsU(t), P = _evsP, kk = (a) => kick(T_EVS0 + a, 0.13, t);
   P.w = sst((u - EVS.face - 0.4) / 0.7) * (1 - sst((u - EVS_X + 1.3) / 1.3)); evsPt(t, 0, 0, 0, P.wall);
@@ -1273,7 +1278,8 @@ function evsShots(t, out) {
   add("The everter unrolls (close)", 0, () => { const h = aH(), d = aT().sub(h).normalize(), ev = spwEvertAt(0, t), E = ev ? ev.ext : 0.05, k = 1.37;   // (framed on its sheath's tip and where its mouth will be: the whole proboscis in, as it unrolls)
     const tip = h.clone().addScaledVector(d, 0.26), mo = h.clone().addScaledVector(d, 0.26 + 0.85 * E * k).add(up(-0.45 * E * E * k)), q = tip.lerp(mo, 0.5), s = new V(-d.z, 0, d.x).normalize();
     return [gutSafe(q.clone().addScaledVector(s, 0.5 + 0.35 * E).add(up(0.1)).addScaledVector(d, -0.08), t), q]; });
-  add("Her face: it unrolls at her", EVS.face, () => FACE20 ? f20UnrollLens(t) : sprFaceLens(t, pose(t), 24, 0.95, 0.05));   // (face20: a lens her forearm is not across)
+  if (FACE20 && XRAY_ON) out.push(["Her face: it unrolls at her", T_EVS0 + EVS.face, () => f20UnrollLens(t), 0, undefined, () => f20UnrollCut(t)]);   // (face20, 11c: she faces the wall here, her back to it: her face through an X-ray section of the wall, the everter over her shoulder)
+  else add("Her face: it unrolls at her", EVS.face, () => sprFaceLens(t, pose(t), 24, 0.95, 0.05));
   add("It comes at her", EVS.come + 0.2, () => [L(dr(1.25, 1.05, 5.4, 8.2), dr(0.55, 0.4, 5.4, 8.2), dr(1.55, 1.4, 5.4, 8.2)), evsPt(t, -0.12, dr(0.5, 0.25, 6.5, 8.2), 0.35)]);
   add("It rears over her", EVS.rear + 0.1, () => [L(0.45, dr(-0.15, -0.1, 8.4, 10.6), 1.15), evsPt(t, -0.25, dr(0.45, 0.5, 8.4, 10.6), 0.6)]);
   add("The second one (close)", EVS.bIn + 0.5, () => [L(dr(0.25, 0.15, 11, 14), dr(0.05, 0.02, 11, 14), dr(0.95, 0.85, 11, 14)), evsPt(t, 0.12, 0.08, 0.32)]);

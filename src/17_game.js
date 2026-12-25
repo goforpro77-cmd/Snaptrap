@@ -143,6 +143,8 @@ $("tqBtn").addEventListener("pointerdown", (e) => { e.preventDefault(); slashTry
    control bar over its lower half. The title keeps the full screen. In landscape the controls start hidden (SHOW CONTROLS brings them
    back); once the button has been used it is left as the user set it.) */
 let phCtlUser = false;
+if (PHONE.on) { const m = document.createElement("button"); m.id = "b-more"; m.type = "button"; m.textContent = "MORE"; m.title = "Show or hide the speed, chapters and camera controls";   // (qa20 #34: the portrait bar is one row until this is tapped)
+  m.onclick = () => { const on = document.body.classList.toggle("phmore"); m.textContent = on ? "LESS" : "MORE"; }; $("bar").appendChild(m); }
 if (PHONE.on) {   // (mob20, qa20 #19: on a touch screen the prompts say tap, not keys)
   const cr = document.querySelector("#title .creds"); if (cr) cr.textContent = "Tap fast to break free. Tap the ring when the slash prompt appears. Drag to look around. Sound is procedural; use headphones.";
   $("mash").textContent = "TAP! TAP! TAP!"; $("tqBtn").textContent = "SLASH \u00b7 TAP"; $("skip").textContent = "SKIP INTRO"; $("b-hideui").title = "Hide or show the controls";
@@ -153,11 +155,12 @@ function phLayout() {
   B.classList.add("phone"); B.classList.toggle("phband", band);
   if (film && !phCtlUser && B.classList.contains("noctl") !== !port) { B.classList.toggle("noctl", !port); $("b-hideui").textContent = !port ? "SHOW CONTROLS" : "HIDE CONTROLS"; }
   if (port && !phCtlUser) $("knobs").open = false;
+  if (band && !phLayout.hint) { phLayout.hint = true; setTimeout(() => toast("ROTATE THE PHONE FOR A BIGGER PICTURE"), 6000)   /* (after the act title has gone, qa20 #40) */; }
   return band;
 }
 function resize() {
   const band = phLayout(); VIEW.band = band; VIEW.w = innerWidth; VIEW.h = band ? Math.max(120, Math.min(Math.round(innerWidth * 9 / 16), Math.round(innerHeight * 0.6))) : innerHeight;
-  if (PHONE.on) document.documentElement.style.setProperty("--pich", VIEW.h + "px");
+  if (PHONE.on) { document.documentElement.style.setProperty("--pich", VIEW.h + "px"); document.documentElement.style.setProperty("--pict", band ? "calc(env(safe-area-inset-top, 0px) + " + Math.round(clamp((innerHeight - VIEW.h) * 0.2, 0, 160)) + "px)" : "0px"); }   // (--pict: the portrait band sits in the upper-middle, qa20 #40)
   renderer.setSize(VIEW.w, VIEW.h, false); cam.aspect = VIEW.w / VIEW.h; cam.updateProjectionMatrix(); makeTargets(); }
 addEventListener("resize", resize);
 if (innerWidth < 760) $("knobs").open = false;
@@ -172,7 +175,7 @@ const CUES = [
   [0.45, "step"], [0.75, "step"], [1.05, "step"], [T_SWIPE1, "swipe"], [1.65, "step"], [1.95, "step"], [2.25, "step"], [T_SWIPE2, "swipe"], [2.85, "step"], [3.15, "step"], [3.45, "step"], [3.75, "step"],
   [T_GEAR + 0.2, "step", true], [T_SEE + 0.5, "step", true], [T_SEE + 0.85, "step", true], [T_SEE + 1.2, "step", true], [T_POKE, "poke"], [T_TWITCH, "twitch"],
   [T_BURST - 0.02, "roar"], [T_BURST + 0.1, "birds"], [T_BURST + 0.2, "thud", 0.4], [T_SCRAMBLE + 0.1, "drag", 0.3], [T_FLEE + 0.1, "step"], [T_FLEE + 0.3, "step"], [T_FLEE + 0.5, "step"], [T_WHIP, "whip"], [T_WHIP + 0.08, "crack"], [T_FLEE + 0.9, "step"],
-  [T_LOG + 0.2, "thud", 0.35], [T_TRIP, "coil"], [T_TRIP + 0.45, "thud", 0.6], [T_PRONE + 0.1, "drag", 0.8], [T_PRONE + 0.9, "drag", 0.7], [T_SLASH, "slash"], [T_SLASH + 0.03, "squelch", 0.5], ...(OPEN_X > 0 ? [[T_TAUNT + 0.2, "coil"], [T_TAUNT + 0.7, "coil"], [TAUNT_FEINT + 0.34, "swipe"]] : []), [T_WRIST - 0.2, "coil"], [T_WRIST, "squelch", 0.3], [T_WAIST - 0.25, "coil"], [T_WAIST + 0.1, "thud", 0.4],
+  [T_LOG + 0.2, "thud", 0.35], [T_TRIP, "coil"], [T_TRIP + 0.45, "thud", 0.6], [T_PRONE + 0.1, "drag", 0.8], [T_PRONE + 0.9, "drag", 0.7], [T_SLASH, "slash"], [T_SLASH + 0.03, "squelch", 0.5], ...(OPEN_X > 0 ? [[T_TAUNT + 0.2, "coil"], [T_TAUNT + 0.7, "coil"], [TAUNT_FEINT + 0.48, "swipe"]] : []), [T_WRIST - 0.2, "coil"], [T_WRIST, "squelch", 0.3], [T_WAIST - 0.25, "coil"], [T_WAIST + 0.1, "thud", 0.4],
   [T_EDGE + 0.3, "drag", 0.9], [T_HANG, "thud", 0.5], [T_ANCHOR - 0.2, "rip"], [T_ANCHOR, "anchor"], [T_POP, "pop"], [T_POP + 0.5, "squelch", 0.4], [T_HAUL - 0.1, "claws"], [T_YANK, "thud", 0.7], [T_YANK + 0.05, "squelch", 0.5], [T_TOOTH, "snapTooth"],
   [T_BITE - 0.3, "coil"], [T_BITEHIT, "bite"], [T_BITEHIT + 0.2, "squelch", 0.6], [T_LUNGE, "claws"], [T_LUNGE + 0.3, "claws"], [T_SNAP - 0.05, "shut"],
   [T_IN + 0.2, "gurgle"], [T_IN + 0.5, "drag", 0.6], [T_GULP - 0.3, "coil"], [T_GULP, "gulp"], [T_GULP + 0.4, "clamp", 0.5], [T_GULP + 0.62, "peristalsis", 0.6], [T_GULP + 1.2, "peristalsis", 0.45],
@@ -266,10 +269,29 @@ function evCues20() { const C = [];
   return C; }
 if (SND20 && OPEN_X > 0) {   // (open20's taunt: its three placeholder cues give way to the beat's own sound)
   for (let i = CUES.length - 1; i >= 0; i--) if (CUES[i][0] > T_TAUNT && CUES[i][0] < T_TAUNT1 && CUES[i][1] === "coil") CUES.splice(i, 1);
-  CUES.push([T_TAUNT + 0.15, "taunt_rise", TAUNT_FEINT - T_TAUNT - 0.3], [T_TAUNT + 0.7, "coil"], [T_TAUNT + 1.25, "g_catch", 1, "her"], [TAUNT_FEINT - 0.03, "taunt_dart"], [TAUNT_FEINT + 0.36, "cry", 3, "her"]); }
+  CUES.push([T_TAUNT - 0.6, "taunt_rise", TAUNT_FEINT - T_TAUNT + 0.45], [T_TAUNT + 0.7, "coil"], [T_TAUNT + 1.25, "g_catch", 1, "her"], [TAUNT_FEINT - 0.03, "taunt_dart"], [TAUNT_FEINT + 0.46, "cry", 3, "her"]); }
 if (SND20) CUES.push([T_GULP + 0.02, "ev_gulp", 1], [T_POP + 0.12, "ev_clatter", 1],
   ...evCues20(), [T_AFTER + 2.2, "ev_settle", 1, "pit"], [T_AFTER + 4.1, "ev_settle", 0.6, "pit"]);   // (and the last wide shot: the maw settling; it was near silence to the card)
 CUES.push(...gsCues(CUES.filter((c) => c[3] === "her" || c[1] === "gasp" || c[1] === "cry").map((c) => c[0])));   // (round 15: the gut-sound's ring cues, 03 gsCues; silent under classic)
+/* (snd20) her lines get a wordless voice: one "say" cue a subtitle line (BARKS, with face20's), its syllables and stress read off the text:
+   a vowel group a syllable, CAPITALS stressed (pitch up, longer), "…" and "—" pauses, "?" a rise at the end; *nnngh* / *mmh* a closed hum,
+   *hhk* / *gasp* / *glk* breath alone. The face ignores "say" (the subtitle's own mouth shapes carry the line). */
+function saySpec(text, d) { const U = []; let u = 0;
+  const word = (w, star) => { const L = w.replace(/[^A-Za-z']/g, ""); if (/^…/.test(w)) u += 0.5; if (!L) { u += 0.3; return; }
+    const st = L.length >= 2 && L === L.toUpperCase() && !star ? 1 : 0, vg = L.toLowerCase().match(/[aeiouy]+/g) || ["a"]; let n = vg.length; if (n > 1 && /[^aeiouyl]e$/i.test(L)) n--;
+    const kind = star ? (/^[nmr]/i.test(L) ? 1 : /^a/i.test(L) ? 0 : 2) : 0;
+    for (let i = 0; i < n; i++) { const len = (st && i === n - 1 ? 1.6 : 1) * (kind ? 1.3 : 1); U.push([u, len, Math.max(0, "aeiou".indexOf(vg[i][0] === "y" ? "i" : vg[i][0])), st && i === n - 1 ? 1 : 0, kind]); u += len; }
+    if (/\?$/.test(w) && U.length) U[U.length - 1][3] = U[U.length - 1][3] || 2; u += /—\*?$/.test(w) ? 0.35 : /…$/.test(w) ? 0.6 : /[.,?!]$/.test(w) ? 0.3 : 0.08; };
+  for (const tk of text.match(/\*[^*]*\*|\S+/g) || []) { if (tk[0] === "*") for (const w of tk.slice(1, -1).split(/\s+/)) word(w, true); else word(tk, false); }
+  const tot = Math.max(u, 0.01); return { d, s: /^…/.test(text) ? 1 : 0, y: U.map(([a, l, v, st, k]) => [+(a / tot).toFixed(3), +(l / tot).toFixed(3), v, st, k]) }; }
+if (SND20) { for (const [a, b, s] of BARKS) CUES.push([a, "say", saySpec(s, b - a), "her"]);
+  // a breath of this round's that lands inside a line moves to the line's nearer edge
+  const mine = new Set(evCues20().filter((c) => c[1] === "g_gasp" || c[1] === "gasp" || c[1] === "g_catch").map((c) => c[0] + c[1]));
+  for (const c of CUES) if (mine.has(c[0] + c[1])) for (const [a, b] of BARKS) if (c[0] > a - 0.08 && c[0] < b) { c[0] = c[0] - a < b - c[0] ? a - 0.2 : b + 0.06; break; } }
+if (SND20) {   // her mouth wide with no voice (tools/voice_sync.js lists them): a scream's tail where it is a scream, a breath where she pants
+  CUES.push(...[T_POP + 0.45, T_POP + 1.1, T_POP + 1.9, T_SQUEEZE + 4.8, T_DUCT + 4.25, T_STAB + 1.0, T_CLENCH + 0.4].map((ct) => [ct - 0.05, "tail", 1, "her"]));
+  if (EVB_ON) for (const u of [0.82, 1.57, 2.32, 9.77]) CUES.push([T_EVB0 + u - 0.08, "pant", 1, "her"]);
+  if (EVS_ON) for (const u of [0.02, 0.62, 1.32, 2.07, 2.87, 3.52, 9.32, 19.82]) CUES.push([T_EVS0 + u - 0.08, "pant", 1, "her"]); }
 CUES.sort((a, b) => a[0] - b[0]);
 /* (snd20 mix) the cue governor: a gain per cue, from the list alone (pure, the same every play). The finale fired 20-29 cues a real second
    (the sprayers' squirts and hisses over the tentacles', the rings' and the waves'): a wall at -9.5 dBFS RMS with the limiter pinned.
@@ -280,8 +302,10 @@ const CUE_DET = { squirt: 0.15, hiss: 0.4, gurgle: 0.6, squelch: 0.3, drip: 0.3,
 const CUE_EV = { ev_ratchet: 1.7, ev_unroll: 1.3, ev_breath: 1.5, ev_drool: 1.6, ev_lips: 1.5, ev_ugh: 1.2, ev_deluge: 1.4, ev_spew: 1.2 };   // (the beats' own sounds sit over the bed: they are the beat)
 if (SND20) { const last = {}; let lo = 0, hi = 0;
   CUES.forEach((c) => { const [ct, fx, arg] = c; while (CUES[lo][0] < ct - 0.5) lo++; while (hi < CUES.length && CUES[hi][0] <= ct + 0.5) hi++;
+    if (fx === "say" || fx === "tail" || fx === "pant") { c[4] = 1; return; }
     if (ct < T_TWITCH) { c[4] = 1.7; return; }
     if (fx in CUE_EV) { c[4] = CUE_EV[fx]; return; }
+    if (fx === "roar" && ct < T_IN) { c[4] = 0.85; return; }   // (the burst: its roar alone put the limiter's input 1 dB over)
     if (!(fx in CUE_DET) || (fx === "crush" && arg >= 0.8) || ct < T_IN) { c[4] = 1; return; }
     if (last[fx] !== undefined && ct - last[fx] < CUE_DET[fx]) { c[4] = 0; return; } last[fx] = ct;
     c[4] = Math.min(1, Math.pow(CUE_N0 / (hi - lo), 0.6)); }); }
@@ -477,7 +501,7 @@ function frameBody(now, force) {
        It held 0.9 for the rest of the film: the dark at T_BLACK never came ("Under (section)" stayed lit over her held pose until the
        cut), "Later" came in on a hard cut at 0.9 instead of fading up to 0.75 and out again, and the aftermath did not fade up */
     fade = BOLD_GULP ? (END20 && t > T_IN + 0.6 ? 0 : lerp(0.58, 0.9, sm(T_SNAP + 0.05, T_IN + 0.6, t))) : 1 - sm(T_SNAP + 0.1, T_BLACK0, t);   // (round 16 bold gulp: no white-out and no black: the light that was left as the crown closed stays, and the throat's glow takes over)
-    fade = Math.max(fade, 0.9 * sm(T_IN - 0.25, T_IN + 0.6, t) * (1 - sm(tsto(T_BLACK, -1.1), T_BLACK, t)));
+    fade = Math.max(fade, 0.9 * sm(T_IN - 0.25, T_IN + 0.6, t) * (1 - sm(tsto(T_BLACK, END20 ? -0.7 : -1.1), T_BLACK, t))   /* (end20: the light holds 0.4 s longer, so she is seen to go still) */);
     fade = Math.max(fade, 0.75 * sm(T_BONES, T_BONES + 1.0, t) * (1 - sm(T_BONES_END - 0.7, T_BONES_END, t)));
     fade = Math.max(fade, 0.92 * sm(T_AFTER, T_AFTER + 0.5, t));
     fade *= 1 - 0.55 * sm(T_CARD - 0.3, T_CARD + 0.9, t);
@@ -496,6 +520,7 @@ function frameBody(now, force) {
   herBoldFrame(t);   // (round 16, b16h: her rim / fill / mucus coat and the 80s grade; uniforms only)
   boldStoFrame(t, xrMode);   // (round 16, 12d2: the bold stomach: the acid, the chamber, the tentacles' skin)
   sprayFrame(t, xrMode);   // (round 18, 12dz: the sprayers: spewers, drool, spits, nozzles, runs, her acid coat)
+  spew21Frame(t);   // (round 21, 12dzs: the fluid of the everter sequence's three spews)
   worldCullBegin(t);   // (15c: the surface world is not drawn while the lens is sealed in the gut; put back after the scene passes)
   renderer.setClearColor(psClearTint(clearCol, t), 1); renderer.setRenderTarget(rtColor); renderer.render(scene, cam);   // (07d: the throat's opened depths read as flesh, 24.9-25.2)
   if (styleNeedsNormals()) {                                     // the normal pass only feeds the outline styles: skip a whole scene draw otherwise

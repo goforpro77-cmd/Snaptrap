@@ -48,7 +48,7 @@ if (VINES_BOLD) {
 const _vb = { a: new V(), b: new V(), c: new V(), d: new V(), e: new V(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), m: new THREE.Matrix4() };
 const vbSt = (x) => sst(x);
 /* (open20, the taunt: the wrist and waist feelers rise out of the pit as the beat starts, on camera, and are held off her until their strikes) */
-const vbT0 = (v) => OPEN_X > 0 && v.i === 2 ? T_TAUNT + 0.1 : OPEN_X > 0 && v.i === 3 ? T_TAUNT + 0.55 : v.cfg && v.cfg.lead ? Math.min(v.t0, v.t1 - v.cfg.lead) : v.t0;   // (the short feelers rise out of the pit earlier than v39.3's t0: not a T_ anchor)
+const vbT0 = (v) => OPEN_X > 0 && v.i === 2 ? T_TAUNT - 0.75 : OPEN_X > 0 && v.i === 3 ? T_TAUNT - 0.35 : v.cfg && v.cfg.lead ? Math.min(v.t0, v.t1 - v.cfg.lead) : v.t0;   // (the short feelers rise out of the pit earlier than v39.3's t0: not a T_ anchor)
 /* the hole a feeler comes out of, and the burrow behind it (out into the earth and down) */
 function vbHole(v) { if (!v.hole) { const d = v.root.clone().sub(PIT).setY(0).normalize(); v.hole = v.root.clone(); v.bdir = d.clone().multiplyScalar(0.75).add(new V(0, -0.66, 0)).normalize(); } return v.hole; }
 /* the limb's own frame: origin at the grip, axis up the limb, e1 / e2 from the bone's own axes (so the coil turns with her limb) */
@@ -186,7 +186,7 @@ function vbDrive(v, t, T) {
           if (d < a) P.lerp(lp, d / Math.max(1e-4, a)); else P.copy(lp).lerp(Ps, (d - a) / Math.max(1e-4, b)); }
         else P.lerp(Ps, seekW); }
       outRef = lerp(vbPath(v, P, _vbPath) * 1.16 + 0.05, t < tC ? vbPath(v, Ps, _vbPath) * 1.22 : cockRef, seekW);
-      if (OPEN_X > 0 && (v.i === 2 || v.i === 3)) { const tw = sm(t0 + 0.5, t0 + 1.15, t) * (1 - sm(tC - 0.55, tC - 0.05, t)); if (tw > 0) { P.lerp(vbTauntPt(v, t, A, dir, lat), tw); D.taunt = tw; } }
+      if (OPEN_X > 0 && (v.i === 2 || v.i === 3)) { const tw = sm(t0 + 0.5, t0 + 1.15, t) * (1 - (HACK21 && v.i === 2 ? sm(tC - 0.14, tC, t) : sm(tC - 0.55, tC - 0.05, t))); /* (open21: the one she hacks at holds off until the blade has passed) */ if (tw > 0) { P.lerp(vbTauntPt(v, t, A, dir, lat), tw); D.taunt = tw; } }
       const g = vbSt((t - tC) / (tS - tC)); if (g > 0) P.lerp(Pc, g);
       tip = P;
     }
@@ -255,9 +255,15 @@ function vbDrive(v, t, T) {
    the wrist feeler (2) is the one that comes for her: it rears, creeps in on her face in a slow weave, draws back a hand's width, darts to within
    reach of her nose and stops, and sways back out of the machete's arc. The waist feeler (3) stands taller behind it and weaves, closing slowly.
    Slow sines only (0.3-0.4 Hz): a weave, never a tremble */
+const HACK_F = side.clone().multiplyScalar(-0.756).addScaledVector(away, -0.655), HACK_L = side.clone().multiplyScalar(-0.655).addScaledVector(away, 0.756);   // (open21: from her head to the feeler, and square to that)
 function vbTauntPt(v, t, A, dir, lat) {
   const w = t - T_TAUNT, hd = wp(R.head), fw = t - TAUNT_FEINT, p = new V();
-  if (v.i === 2) {
+  if (v.i === 2 && HACK21) {   // (open21: it comes at her face from her left, the side she is turned to; after the feint it hangs just inside her reach, and whips back as the blade comes)
+    const creep = sm(0.7, 2.0, w), ant = sm(-0.32, -0.06, fw) * (1 - sm(-0.04, 0.05, fw)), dart = sm(-0.03, 0.1, fw) * (1 - sm(0.16, 0.34, fw)), hov = sm(0.16, 0.34, fw), whip = sm(0.37, 0.52, fw), calm = 1 - Math.max(dart, ant, whip);
+    const gap = lerp(1.25, 0.6, creep) + 0.16 * ant - 0.38 * dart + 0.35 * hov + 0.4 * whip;
+    p.copy(hd).addScaledVector(HACK_F, gap).addScaledVector(HACK_L, 0.18 * Math.sin(w * 2.1 + 0.6) * calm);
+    p.y = hd.y + lerp(1.2, 0.3, creep) + 0.1 * ant - 0.22 * dart + 0.65 * whip + 0.05 * Math.sin(w * 2.6) * calm;
+  } else if (v.i === 2) {
     const creep = sm(0.7, 2.0, w), ant = sm(-0.32, -0.06, fw) * (1 - sm(-0.04, 0.05, fw)), dart = sm(-0.03, 0.1, fw) * (1 - sm(0.3, 0.62, fw)), away2 = sm(0.3, 0.8, fw);
     const gap = lerp(1.25, 0.5, creep) + 0.16 * ant - 0.3 * dart + 0.34 * away2, calm = 1 - Math.max(dart, ant);
     p.copy(hd).addScaledVector(dir, -gap).addScaledVector(lat, (0.2 * Math.sin(w * 2.1 + 0.6) + 0.12 * away2) * calm);
