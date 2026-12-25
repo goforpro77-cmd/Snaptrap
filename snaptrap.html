@@ -10777,6 +10777,11 @@ const _fb1 = new V(), _fb2 = new V(), _fb3 = new V();
 function f20bBend(p, e) { const cs = clamp(p.dot(e), -1, 1); if (Math.acos(cs) <= F20B_BEND) return;      // e turned back to within the limit of p, in their plane
   _fb3.copy(e).addScaledVector(p, -cs); if (_fb3.lengthSq() < 1e-10) _fb3.set(p.y, p.z, p.x).addScaledVector(p, -(p.x * p.y + p.y * p.z + p.z * p.x)); _fb3.normalize();
   e.copy(p).multiplyScalar(Math.cos(F20B_BEND)).addScaledVector(_fb3, Math.sin(F20B_BEND)); }
+const F20B_LAG = 0.04, _fbw = new V(), _fbw3 = new V();
+function f20bWall(x) {
+  if (SECG.on) { const d = gutDepth(x.x, x.y, x.z, SECG.t) - 0.025 - SECG.sq; if (d < 0) x.addScaledVector(GD.n, -d); }
+  else if (SECG.soak > 0 && SECG.t > T_FALL + 0.3) { _fbw.subVectors(x, STO); const r = _fbw.length(); if (r > 1e-4) { const rw = stoWallAt(_fbw, SECG.t, _fbw3).distanceTo(STO) - 0.08; if (r > rw) x.copy(STO).addScaledVector(_fbw, rw / r); } }
+  if (BRD.gut) braidWall(x); }
 function f20bFollow(c, dt) { const n = c.bones.length, X = c.X;
   if (!c.Y) { c.Y = X.map((x) => x.clone()); c.Z = X.map((x) => x.clone()); c.G = X.map(() => new V(0, -1, 0)); c.D = X.map(() => new V(0, -1, 0)); c.W = X.map(() => new V()); c.Yok = false; }
   const fresh = !c.Yok; c.Yok = true; c.Y[0].copy(X[0]); c.Z[0].copy(X[0]); const wet = 1 - 0.45 * _f20bWet, k = F20B_K * wet, cd = 2 * Math.sqrt(k), h = Math.min(dt, 1 / 30);
@@ -10790,7 +10795,12 @@ function f20bFollow(c, dt) { const n = c.bones.length, X = c.X;
     else { const a = _fb2.subVectors(g, D).multiplyScalar(k).addScaledVector(W, -cd), al = a.length(), am = F20B_A * wet; if (al > am) a.multiplyScalar(am / al);
       W.addScaledVector(a, h); const wl = W.length(); if (wl > F20B_W) W.multiplyScalar(F20B_W / wl); D.addScaledVector(W, h).normalize(); W.addScaledVector(D, -W.dot(D)); }
     const e = _fb1.copy(D); if (i > 1) f20bBend(_fb2.subVectors(c.Y[i - 1], c.Y[i - 2]).normalize(), e);
-    c.Y[i].copy(c.Y[i - 1]).addScaledVector(e, c.len[i]); }
+    const y = c.Y[i].copy(c.Y[i - 1]).addScaledVector(e, c.len[i]);
+    // (batch 11) never left behind: a bead trails its place on the target chain by F20B_LAG a link at most (falling into the stomach the capped
+    // spring lagged it 40 cm, through the wall), and the walls have the last word, as they do on the simulated chain
+    if (i === 1) c.noLag = BRD.gut && SECG.t > T_FALL - 0.3 && SECG.t < T_FALL + 1.0;
+    const lg = _fb2.subVectors(y, X[i]), ll = lg.length(), lm = (BRD.gut ? 0.03 * (1 - sm(T_FALL - 0.6, T_FALL - 0.3, SECG.t) * (1 - sm(T_FALL + 1.0, T_FALL + 1.6, SECG.t))) : 1) * F20B_LAG * i;   /* (in her gut the walls are close: a third of a centimetre a link; through the drop into the stomach none at all, the simulated chain as it is) */ if (ll > lm) { y.copy(X[i]).addScaledVector(lg, lm / ll); D.subVectors(y, c.Y[i - 1]).normalize(); W.multiplyScalar(0.5); }
+    f20bWall(y); const f = _fb2.subVectors(y, c.Y[i - 1]), fl = f.length() || 1e-6; y.copy(c.Y[i - 1]).addScaledVector(f, c.len[i] / fl); f20bWall(y); }
 }
 function secStep(c, steps, h) {
   const n = c.bones.length, g2 = h * h;
@@ -10840,7 +10850,7 @@ function secSolve() {
     for (let i = 0; i < n; i++) {
       const b = c.bones[i], qa = b.getWorldQuaternion(new THREE.Quaternion());
       const fy = F20B && c.braid && c.Y, da = c.T1[i + 1].clone().sub(c.T1[i]).normalize(), ds = fy ? c.Y[i + 1].clone().sub(c.Y[i]).normalize() : c.X[i + 1].clone().sub(c.X[i]).normalize();
-      _sq.setFromUnitVectors(da, ds); const ang = 2 * Math.acos(clamp(_sq.w, -1, 1)), mA = fy ? 9 : c.braid && BRD.gut && BRD.boldGul ? 3.0 : c.maxAng; if (ang > mA) _sq.slerp(new THREE.Quaternion(), 1 - mA / ang);   // (round 16, b16g, bold gullet: a braid follows its sim, held in her shell; capped at 1.4 rad its drawn bones kept to the rest pose, which in the tube points out through the wall: 114 verts 17 mm out at 31.6)
+      _sq.setFromUnitVectors(da, ds); const ang = 2 * Math.acos(clamp(_sq.w, -1, 1)), mA = fy && !c.noLag ? 9 : c.braid && BRD.gut && BRD.boldGul ? 3.0 : c.maxAng; if (ang > mA) _sq.slerp(new THREE.Quaternion(), 1 - mA / ang);   // (round 16, b16g, bold gullet: a braid follows its sim, held in her shell; capped at 1.4 rad its drawn bones kept to the rest pose, which in the tube points out through the wall: 114 verts 17 mm out at 31.6)
       const qw = _sq.clone().multiply(qa);
       const pq = i === 0 || !parentQ ? b.parent.getWorldQuaternion(new THREE.Quaternion()) : parentQ;
       c.out[i].copy(pq.clone().invert().multiply(qw)); parentQ = qw;
@@ -12192,11 +12202,11 @@ function f20BurnLens(t) {
   const hd = headW(), u = F20.bn, live = t >= u.t && t - u.t < 0.25; u.t = t;
   if (!live) { _f2F.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_f2q)); _f2F.y = 0; if (_f2F.lengthSq() < 1e-4) _f2F.copy(away); u.F.copy(_f2F.normalize());
     u.sg = new V().crossVectors(u.F, up(1)).dot(wp(R.armL.el).sub(hd)) > 0 ? 1 : -1; }                // (the side her left arm is on: she looks down at it)
-  _f2S.crossVectors(u.F, up(1)).normalize(); const a = 32 * Math.PI / 180, D = 0.82;
-  const P = hd.clone().addScaledVector(u.F, Math.cos(a) * D).addScaledVector(_f2S, u.sg * Math.sin(a) * D).add(up(-0.05));
+  _f2S.crossVectors(u.F, up(1)).normalize(); const a = 32 * Math.PI / 180, D = 0.76;
+  const P = hd.clone().addScaledVector(u.F, Math.cos(a) * D).addScaledVector(_f2S, u.sg * Math.sin(a) * D).add(up(-0.22));
   u.xr = XRAY_ON && clStomach(P, t) < 0.12;                                                        // (the lens would be in or beyond the wall: section it)
   if (!u.xr) { stoInside(P, t); bodyPushOut(P, STO_CLR || 0.3); gutSafe(P, t); const r = P.clone().sub(hd), rl = r.length(); if (rl < 0.7) P.copy(hd).addScaledVector(rl > 1e-3 ? r.multiplyScalar(1 / rl) : u.F, 0.7); }
-  spwVEase("f20bL", P, t, 0.35); const aim = hd.clone().add(up(-0.03)); spwVEase("f20bT", aim, t, 0.3);
+  spwVEase("f20bL", P, t, 0.35); const aim = hd.clone().add(up(Math.max(-0.03, P.distanceTo(hd) * Math.tan(cam.fov * Math.PI / 360) * 0.78 - 0.13))); spwVEase("f20bT", aim, t, 0.3);   // (aimed above her face, so the picture's foot (inside the film's bars) is at her collarbone, never below it)
   return [P, aim];
 }
 function f20BurnCut(t) { const [P] = f20BurnLens(t); if (!F20.bn.xr) return null; const h = headW(), n = P.clone().sub(h).setY(0); if (n.lengthSq() < 1e-4) n.copy(side); n.normalize();
