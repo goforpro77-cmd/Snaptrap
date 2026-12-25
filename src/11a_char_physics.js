@@ -134,7 +134,7 @@ const TC2 = { S: null, t: null };
    target passed her shoulder or an elbow hinge reversed, and the arm went 50 .. 140 degrees in one frame; every merge moved them. A turn
    faster than that is held to the rate and catches up over the next frames; anything slower passes untouched. Not across a cut (END20_SI, the
    shot's index, set by 17_game with the pose: a new shot starts from its own pose), a seek or a pause. Called last in herContain */
-const AC = { S: null, t: null, si: -1 }, AC_RATE = 12, AC_RATE_W = 18; let END20_SI = -1;
+const AC = { S: null, t: null, si: -1 }, AC_RATE = 12, AC_RATE_W = 18; let END20_SI = -1, END20_T = -1, END20_HT = NaN;
 function armCalm(tt, wide) {   // (wide: 17_game's call for the rest of the film, the parent's ruling: the same net at a looser AC_RATE_W, so the hack and the slash keep their speed)
   const inW = tt > T_FALL + 0.5 && tt < T_BLACK; if (!END20) return; if (!!wide === inW) return; AC.hit = false;
   if (escapeAt !== null || !char.visible) { AC.t = null; return; }
@@ -142,7 +142,7 @@ function armCalm(tt, wide) {   // (wide: 17_game's call for the rest of the film
   if (!AC.S || AC.t === null || AC.si !== END20_SI) { AC.S = bs.map((b) => b.quaternion.clone()); AC.t = tt; AC.si = END20_SI; return; }
   const dt = tt - AC.t; if (dt === 0) { bs.forEach((b, i) => b.quaternion.copy(AC.S[i])); R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); return; }
   if (!(dt > 0 && dt <= 0.25)) { bs.forEach((b, i) => AC.S[i].copy(b.quaternion)); AC.t = tt; return; }
-  AC.t = tt; const cap = (inW ? AC_RATE : AC_RATE_W) * dt; let ch = false;
+  AC.t = tt; const cap = (inW ? AC_RATE : lerp(AC_RATE_W, AC_RATE, sm(T_EDGE, T_EDGE + 0.5, tt) * (1 - sm(T_SNAP, T_SNAP + 0.3, tt)))) * dt; let ch = false;   // (the parent: the tighter cap also through the fight at the lip, T_EDGE .. T_SNAP: arms 35 .. 47 degrees a frame at 19.71, 21.05, 22.65 under the looser one; the hack and the slash before it keep 18)
   bs.forEach((b, i) => { const S = AC.S[i], a = S.angleTo(b.quaternion); if (a > cap) { S.slerp(b.quaternion, cap / a); b.quaternion.copy(S); ch = true; } else S.copy(b.quaternion); });
   AC.hit = ch; if (ch) { R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); }
 }
@@ -182,6 +182,11 @@ const _fb1 = new V(), _fb2 = new V(), _fb3 = new V();
 function f20bBend(p, e) { const cs = clamp(p.dot(e), -1, 1); if (Math.acos(cs) <= F20B_BEND) return;      // e turned back to within the limit of p, in their plane
   _fb3.copy(e).addScaledVector(p, -cs); if (_fb3.lengthSq() < 1e-10) _fb3.set(p.y, p.z, p.x).addScaledVector(p, -(p.x * p.y + p.y * p.z + p.z * p.x)); _fb3.normalize();
   e.copy(p).multiplyScalar(Math.cos(F20B_BEND)).addScaledVector(_fb3, Math.sin(F20B_BEND)); }
+const F20B_LAG = 0.04, _fbw = new V(), _fbw3 = new V();
+function f20bWall(x) {
+  if (SECG.on) { const d = gutDepth(x.x, x.y, x.z, SECG.t) - 0.025 - SECG.sq; if (d < 0) x.addScaledVector(GD.n, -d); }
+  else if (SECG.soak > 0 && SECG.t > T_FALL + 0.3) { _fbw.subVectors(x, STO); const r = _fbw.length(); if (r > 1e-4) { const rw = stoWallAt(_fbw, SECG.t, _fbw3).distanceTo(STO) - 0.08; if (r > rw) x.copy(STO).addScaledVector(_fbw, rw / r); } }
+  if (BRD.gut) braidWall(x); }
 function f20bFollow(c, dt) { const n = c.bones.length, X = c.X;
   if (!c.Y) { c.Y = X.map((x) => x.clone()); c.Z = X.map((x) => x.clone()); c.G = X.map(() => new V(0, -1, 0)); c.D = X.map(() => new V(0, -1, 0)); c.W = X.map(() => new V()); c.Yok = false; }
   const fresh = !c.Yok; c.Yok = true; c.Y[0].copy(X[0]); c.Z[0].copy(X[0]); const wet = 1 - 0.45 * _f20bWet, k = F20B_K * wet, cd = 2 * Math.sqrt(k), h = Math.min(dt, 1 / 30);
@@ -195,7 +200,12 @@ function f20bFollow(c, dt) { const n = c.bones.length, X = c.X;
     else { const a = _fb2.subVectors(g, D).multiplyScalar(k).addScaledVector(W, -cd), al = a.length(), am = F20B_A * wet; if (al > am) a.multiplyScalar(am / al);
       W.addScaledVector(a, h); const wl = W.length(); if (wl > F20B_W) W.multiplyScalar(F20B_W / wl); D.addScaledVector(W, h).normalize(); W.addScaledVector(D, -W.dot(D)); }
     const e = _fb1.copy(D); if (i > 1) f20bBend(_fb2.subVectors(c.Y[i - 1], c.Y[i - 2]).normalize(), e);
-    c.Y[i].copy(c.Y[i - 1]).addScaledVector(e, c.len[i]); }
+    const y = c.Y[i].copy(c.Y[i - 1]).addScaledVector(e, c.len[i]);
+    // (batch 11) never left behind: a bead trails its place on the target chain by F20B_LAG a link at most (falling into the stomach the capped
+    // spring lagged it 40 cm, through the wall), and the walls have the last word, as they do on the simulated chain
+    if (i === 1) c.noLag = BRD.gut && SECG.t > T_FALL - 0.3 && SECG.t < T_FALL + 1.0;
+    const lg = _fb2.subVectors(y, X[i]), ll = lg.length(), lm = (BRD.gut ? 0.03 * (1 - sm(T_FALL - 0.6, T_FALL - 0.3, SECG.t) * (1 - sm(T_FALL + 1.0, T_FALL + 1.6, SECG.t))) : 1) * F20B_LAG * i;   /* (in her gut the walls are close: a third of a centimetre a link; through the drop into the stomach none at all, the simulated chain as it is) */ if (ll > lm) { y.copy(X[i]).addScaledVector(lg, lm / ll); D.subVectors(y, c.Y[i - 1]).normalize(); W.multiplyScalar(0.5); }
+    f20bWall(y); const f = _fb2.subVectors(y, c.Y[i - 1]), fl = f.length() || 1e-6; y.copy(c.Y[i - 1]).addScaledVector(f, c.len[i] / fl); f20bWall(y); }
 }
 function secStep(c, steps, h) {
   const n = c.bones.length, g2 = h * h;
@@ -245,7 +255,7 @@ function secSolve() {
     for (let i = 0; i < n; i++) {
       const b = c.bones[i], qa = b.getWorldQuaternion(new THREE.Quaternion());
       const fy = F20B && c.braid && c.Y, da = c.T1[i + 1].clone().sub(c.T1[i]).normalize(), ds = fy ? c.Y[i + 1].clone().sub(c.Y[i]).normalize() : c.X[i + 1].clone().sub(c.X[i]).normalize();
-      _sq.setFromUnitVectors(da, ds); const ang = 2 * Math.acos(clamp(_sq.w, -1, 1)), mA = fy ? 9 : c.braid && BRD.gut && BRD.boldGul ? 3.0 : c.maxAng; if (ang > mA) _sq.slerp(new THREE.Quaternion(), 1 - mA / ang);   // (round 16, b16g, bold gullet: a braid follows its sim, held in her shell; capped at 1.4 rad its drawn bones kept to the rest pose, which in the tube points out through the wall: 114 verts 17 mm out at 31.6)
+      _sq.setFromUnitVectors(da, ds); const ang = 2 * Math.acos(clamp(_sq.w, -1, 1)), mA = fy && !c.noLag ? 9 : c.braid && BRD.gut && BRD.boldGul ? 3.0 : c.maxAng; if (ang > mA) _sq.slerp(new THREE.Quaternion(), 1 - mA / ang);   // (round 16, b16g, bold gullet: a braid follows its sim, held in her shell; capped at 1.4 rad its drawn bones kept to the rest pose, which in the tube points out through the wall: 114 verts 17 mm out at 31.6)
       const qw = _sq.clone().multiply(qa);
       const pq = i === 0 || !parentQ ? b.parent.getWorldQuaternion(new THREE.Quaternion()) : parentQ;
       c.out[i].copy(pq.clone().invert().multiply(qw)); parentQ = qw;

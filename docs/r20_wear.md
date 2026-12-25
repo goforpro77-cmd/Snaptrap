@@ -391,3 +391,24 @@ My blunt read of the clips (`img/r20/wear/b14_burn_detailed.mp4`, `b14_burn_ps1.
 
 Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev head (v41.04 build), 9 times 20-136 s: 0.000% on both
 models; shader probe 4 variants 0 failing. No hooks outside my files.
+
+## 17. Batch 15: worse by the shot, and the drops
+
+All in 11d, behind the toggle, no new draw call (the steam mesh has one more quad, 20 in all):
+
+- **Her gear goes on being eaten to the flood** (`uW20Y`: from 2.5 s after the deluge to 15 s after it, so about 119 s to 131 s).
+  Every marked zone pits further. Leather (gloves, boots' tops, pack and straps) gets the widening holes with pale ragged rims;
+  through a boot or the pack a hole is dark, through a glove it is her matted fur. Her shirt's back and shoulders only pit more:
+  no holes through cloth on her torso. Nothing on chest, hips or groin, as before (the same mask).
+- **Chin drops** twice as big again, and **one long string** every 2.8 s: it stretches 12 cm from her chin, thins in its middle,
+  snaps, and its bead falls and fades.
+
+Read of the evidence: in the 960x540 clip (`img/r20/wear/b15_burn_detailed_960.mp4`, frames in `b15_chin_drops_string.png`) the
+drops and the string read under her chin. In `b15_progress_119_to_130_detailed.png` / `_ps1.png` (119, 121.5, 124, 126, 128,
+130 s) her arms and gloves are plainly worse at 128-130 s than at 119 s: dark matted patches on her arms, holed glove cuffs.
+Her back, boots and pack are not on screen in most of those shots, so their progress is built but mostly unseen there.
+Risk I see: the dark patches on her arms' fur are large at 130 s; they are meant as matted fur, and if they read as wounds they
+should be cut back (one number).
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev head, 10 times 20-136 s: 0.000% on both models; shader
+probe 4 variants 0 failing. No hooks outside my files.

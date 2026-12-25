@@ -264,3 +264,18 @@ Clips (docs/img/r19/clamp/):
 - A sign-flip (buzz) count on the frames of the weld region doesn't rise above the film's own grain floor (about 5% of pixels in either
   shot).
 - Verdict: reads as flesh pushed aside and following back. No buzz or flicker seen. Exempt, per the parent's ruling.
+
+### Bins 42 and 43 (the old 41 and 43): her right leg's kick
+
+- wrack_check by second, whole gullet: bin 42 (detailed p99 14.8, PS1 9.0) and bin 43 (PS1 5.7). The rest is ≤ 5.2 apart from the weld (30–31).
+- Worst vertices: rows 127–155, 0.15–0.25 m from her right foot and shin, as she kicks it up into the tube where it is shut to 0.12 m
+  ahead of her. For example, row 145 goes 0.37 → 0.56 m from the centre line in two steps at 42.74.
+- The chain, traced stage by stage:
+  - It isn't the cage spring, the floor (GUL_MR), the slopes, the flesh, the hold or the sleeve. It's the push spread (sbSpread), fed by
+    her exits on the next spokes of the row.
+  - Those exits jump with her proxy. Her foot capsules move 3–6 cm a step (a 2.6 m/s kick), and their radii from the squash fit
+    (12a6 gsqCaps) swing 39 → 63 → 97 mm frame to frame.
+  - Tried and reverted, since none removed the motion: easing the row's nL switch on the wrap; resetting stale held exits when a row's nL
+    comes back on; spreading need and push-outs along the tube; rate-limiting the proxy's radii.
+- By eye at half speed (b14_kick_42.4-43.2_halfspeed_detailed_left_ps1_right.mp4): the flesh over her legs lifts with the kick and
+  follows it from frame to frame. No pop and no buzz. Same character as the weld rows.

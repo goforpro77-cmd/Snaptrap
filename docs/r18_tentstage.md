@@ -437,3 +437,35 @@ Gates:
 - sto19 + this, clench on: clip_check 110–130 on ps1 and detailed: body 0 steps (worst 0.9 mm), wall 0 steps.
 
 Clip: r18_tentstage/r20e_film_121.5_125.5.mp4 (clench on: tentclay off | on, film lens, continuous). No second angle yet: the cross-section camera is too far out at this time.
+
+## Round 20, batch f: the helix moved to her hips (under `snaptrap-tentbind`, still default OFF); Run setup rows
+
+v41.03 review (qa19): the band sat above her navel; the spine bone starts at her navel.
+
+Measured every frame, the band never held, for three reasons:
+1. tnSlide slid the whole coil up to 14 cm up her body.
+2. The waist limb's 0.2 m reach cap put points inside her balled-up knees, and the guards threw those rings up to 38 cm up her back (1.07 of the spine bone at 122.96).
+3. The band was measured up the spine bone.
+
+Now, under tentbind:
+- An axis from 4 cm below the pelvis bone; the band in metres up it, centres 2 cm below to 7 cm above the pelvis.
+- 2 turns, each tilted ±2.2 cm round her, so it crosses her diagonally.
+- The coil only slides down.
+- The reach is 0.42 m, so it goes round her bundle.
+- tnBindKeep: a wound ring the guards move over 6 cm keeps its own height (straight out of her from the axis) or is drawn onto its neighbour.
+- The bind closes to 1.2 cm.
+
+Per-frame assertion, 119–137 (W wound from 123.35 on this dev). Top edge vs her navel − 2 cm, with the navel at 0.02 of the spine bone:
+- ps1: 28 frames over, worst +20 cm at 124.05.
+- detailed: 107 over, worst +4 cm at 126.08.
+- 123.0–124.0 is clean (4–7 cm under, gap ~1.5 cm).
+- Median gap to her 4–5 cm: at thigh level the turns' rays run through the gap between her legs.
+
+It does not pass, so the default stays OFF. Next: lay the hips coil on her pelvis and thigh capsules' own surface instead of on rays from an axis.
+
+Run setup rows added in 17z_setup (Stomach group): tentstage, tentev, tentease, tentlay, tenthoop, tentclay, tentbind (Off first), and lab18's tentcalm.
+
+Gates (dev f194529 + this, defaults):
+- still_ab ps1 0.000% (58.5 / 123.8 / 126.2).
+- seek_test OK on ps1 and detailed.
+- clip_check 46–137 ps1: body 0 steps, wall 0 steps.
