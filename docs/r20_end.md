@@ -80,3 +80,16 @@ Clips: `docs/img/r20/end/b2_ending_121-134_{ps1,detailed}_before-after.mp4` (lef
 
 Still open: the GAME OVER card lands 1.4 s into the last wide shot, over the maw closing (next batch: hold the card back, a lengthening);
 squint pops at 112.98 .. 114.0 where the everter sequence hands back; sound faults listed above are snd20's.
+
+## Batch 3: the card waits for the maw (the film is 2.4 s longer)
+
+The GAME OVER card came at T_AFTER + 3.0, only 1.4 s into "Aftermath: wide, it waits": it dimmed the picture and covered it while the
+flaps were still closing (T_AFTER + 0.6 .. + 4.1) and before the feelers came back (+2.6 .. +4.5). The last image of the film, the trap
+shut and waiting again, was never seen clean. `END_HOLD = 2.4` s (01_core, under `snaptrap-end20`) on T_CARD, T_STATS and T_END only:
+the card at 136.25 (was 133.85), stats 138.25, end 142.65 (was 140.25). Nothing before the card moves. **Lengthening: +2.4 s.**
+The `gameover` cue is on T_CARD + 0.3 and follows; 2.4 s more of crickets and the guttered lantern before it.
+
+Gates (batch 3): seek_test OK on ps1 and detailed. still_ab `snaptrap-end20=off` against v40.90, ps1: 30 76 100 115 122 125.5 128 131.5:
+0.000%; 132.8 and 133.5: 0.07% (noise: the lantern gutters on real time; v40.90 against itself differs 1.37% at both).
+Real play 129.5 .. end, ps1: card 133.85 -> 136.25, stats 135.85 -> 138.25, last frame 140.25 -> 142.65; Replay button as before.
+Clip: `docs/img/r20/end/b3_cardhold_129.5-end_ps1_before-after.mp4` (left v40.90, right end20).
