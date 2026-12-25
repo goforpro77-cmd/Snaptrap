@@ -1,5 +1,47 @@
 # Round 19: independent review, 19 s to the end (qa19)
 
+**Update 13: review of v41.03, 60 s to the end, both models** (`versions/snaptrap-v41.03.html`, `da1e053`). Continuous play, film lens, every second frame drawn (every frame for 112-122 s, detailed), plus four fixed orbit views at 121.5-131.5 s on detailed. Joint snaps measured on every step from 62 to 132 s. Stills: `docs/img/r19/qa/v103/`.
+
+# Review of v41.03
+
+**Answers to the questions asked**
+
+| Question | Answer |
+|---|---|
+| Is the coil on her hips to lower waist only? | **No.** Every ring is above her navel for the whole binding, both models. See issue 50 |
+| Do the spews read as liquid? | The first does now. The direct hit is better. The deluge still does not |
+| Does she react? | Yes: she ducks and guards at the first spew and stays down. It is a big improvement |
+| Are the clench presses good? | Her pose is: hand out to the wall, then braced on her forearms. The wall's own press (`snaptrap-sto19-clench`) is **off by default**. I also ran it on, and in the frames I compared I cannot tell the two apart from the film lens. It clips nothing on detailed; I did not run the clip check on PS1 |
+| Is her gear marked before 113 s? | **Yes.** Sleeves are pitted by 93.0 ("A breath"), and the whole back of her top by 94.9 ("The stomach turns on her") |
+| Are the arm snaps gone at 102.5, 117.2 and 120-121? | **Yes**, by eye and by measurement. No joint turns over 40 degrees in a step between 71 and 124 s |
+
+**Top 10, worst first. Both models unless it says otherwise.**
+
+| Rank | Issue | Shot and time | What is wrong | Fix | Owner |
+|---|---|---|---|---|---|
+| 1 | **50 (new)** The coil is in the wrong place, and loose | "Spat back" to "Under (section)", 122.6-132 | In her spine bone's frame the navel is at about 0.02. The ring centres sit at 0.08-0.27, over her ribs, and reach 0.33 at 123.0 on detailed, the lower edge of her chest. It also looks like one or two stiff hoops standing off her, like a life ring, not a helix | The band is set as 0.02-0.26 of the spine-neck bone, which starts just below the navel, so it runs up from there (likely cause, not tested). Run it down from the navel along the pelvis, and pull it onto her | sph18 |
+| 2 | **38** The reaction shot | "Her face: it unrolls at her", 101.88-103.28 | Now it cuts back and forth: three cuts inside the shot, at 102.28, 102.43 and 102.73. She turns through all of it, and the second lens catches the back of her shoulder. We never settle on her face | One lens, or one cut. Hold her face to the lens for at least half a second | face20, end20 |
+| 3 | **51 (new)** "Her face: it burns" has no face | 117.88-119.28 | All 1.4 s is her pitted back and a bare waist, with her head hidden. You said the old pose is known, but the shot should not ship like this | Turn her or move the lens to her face, or leave the shot off until the pose is in | face20, end20 |
+| 4 | **52 (new)** She ducks out of the picture | "The roof lets go", 115.55-117.3 | She drops to the bottom edge of the frame, so the deluge lands below the picture. We see the nozzle, not the hit | Tilt the lens down with her, or pull back | cam19 |
+| 5 | **48** The deluge | "The roof lets go", 115.35-117.0; leftovers to 120.0 | It breaks into separate slugs now, which is right, but it is still thick gold foil with a hard outline. Stiff loops still hang beside her at 118-120, and a gold spike stands on her hand at 118.4 | Thin, see-through edges and streaks. Let the leftovers slide and fall | spew21 |
+| 6 | **53 (new)** Outside light in the stomach | End of "Later: the chamber, flooded", 136.8-137.18 | After the picture fades to black it comes back up, dim, with the jungle's light in the stomach: yellow pool, teal wall. On detailed the pink pillar is back for a moment too | Hold black until the cut, or keep the outside lights off until then | fix18, cam19 |
+| 7 | **28** The near miss is gone | "The second one (close)", 110.2-112.2 | On detailed the mouth used to slide across her face. Now it stops up and to one side on both models, and turns away. She cries at nothing close | Bring the mouth to a hand's width from her face | acid18 |
+| 8 | **47** Her arm hides her face | "Die, just die (her face)" and "Bones (her face)", 71.6-74.3 | Unchanged | Lower the near arm, or move the lens to her other side | lab18, cam19 |
+| 9 | **40** The pose before the first spew | "It spews by her", 112.3-113.05 | She still stands with one hand on her hip while the everter rears back and fires | Start the shot half-guarded | end20 |
+| 10 | **41** Her last breath | "At the surface (her face)", 126.8-127.6 | The first 0.3 s is chin and shirt, and her eyes are half shut at 127.1-127.4 | Start the rise sooner; eyes wide, mouth open | face20, cam19 |
+
+**The spews (issue 48):** the first, at 112.95-114.3, is the best it has been. The everter rears back, a thick jet crosses the gap in full view, hits her shoulder and drives her down. Its splash still holds a fan of prongs for about a second. The second, at 114.3-114.7, lands on her raised forearm and breaks over it. It could be thicker at the point of contact.
+
+**Fixed:** **45**, the arm snaps. **37**, the brown patch on the snout. **34**: the blade now reaches the snout, and we see the gash open in the close shot. The machete at 95.4 is now struck from her hand instead of jumping sides. **49** withdrawn: the comb lines are the intended tape tear.
+
+**Small:** on PS1 her foot goes 17 mm through the stomach wall at 119.90-119.95. On PS1 the first everter jumps 50 cm at 127.53. On detailed two steps put a leg tentacle just through the wall, 3.7 mm at 126.5.
+
+**Content:** nothing to flag. The coil is a placement fault: it is off her chest apart from the moment at 123.0, and nothing lingers on it.
+
+**Not covered:** sound and phones (qa20), flash_check, orbit views outside the binding.
+
+---
+
 **Update 12: review of v41.02, 60 s to the end, both models** (`versions/snaptrap-v41.02.html`). Continuous play, film lens only, every second frame drawn (every frame for 112-118.6 s, detailed); joint snaps measured on every frame (30 a second). Times are this build's: +1.5 s on update 11. Stills: `docs/img/r19/qa/v102/`.
 
 # Review of v41.02
