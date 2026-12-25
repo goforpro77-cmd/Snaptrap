@@ -31,7 +31,7 @@ const STO19_BANDS = (() => { try { return localStorage.getItem("snaptrap-sto19-b
 const STO19_CK = STO19 && (() => { try { return localStorage.getItem("snaptrap-sto19-clock") !== "off"; } catch (e) { return true; } })();   // (sto19: the chamber's sways on the story clock)
 const STO19_PX = STO19_CK ? FILM_INSERTS.reduce((m, r) => m + (r.on && !r.clock && r.len > 0 ? r.len : 0), 0) : 0;   // (every insert the T_ anchors carry: the feeler taunt, the peri folds)
 const sto19T = (t) => STO19_CK ? evT(t) - STO19_PX : t;   // (the story clock for the chamber's sways: the beats glided over, the anchor-carried inserts out)
-const STO19_LP = (() => { try { return localStorage.getItem("snaptrap-sto19-lp") !== "off"; } catch (e) { return true; } })(), STO19_TAU = 0.06, STO19_VO = 0.6, STO19_VC = 4, STO19_TSH = 0.07, STO19_TW = 0.45, STO19_TAGE = 0.25, STO19_TVS = 2, STO19_TWL = 0.12, STO19_SR0 = 0.12, STO19_SR1 = 0.3, STO19_SRE = 0.3, STO19_SRD = 3.5, STO19_LK = 1.2, STO19_LKF = 0.5, STO19_SGM = 0.1, STO19_TPB = 0.15, STO19_TPP = 0.1;   // (the press is off on a bearing where a tentacle's sheath comes within STO19_TPB of the wall)
+const STO19_LP = (() => { try { return localStorage.getItem("snaptrap-sto19-lp") !== "off"; } catch (e) { return true; } })(), STO19_TAU = 0.06, STO19_VO = 0.6, STO19_VC = 4, STO19_TSH = 0.05, STO19_TW = 0.45, STO19_TAGE = 0.25, STO19_TVS = 2, STO19_TWL = 0, STO19_SR0 = 0.12, STO19_SR1 = 0.3, STO19_SRE = 0.3, STO19_SRD = 3.5, STO19_LK = 1.2, STO19_LKF = 0.5, STO19_SGM = 0.1, STO19_HR = 0.22, STO19_TPB = 0.15, STO19_TPP = 0.07;   // (the press is off on a bearing where a tentacle's sheath comes within STO19_TPB of the wall)
 const STO19_PK = (() => { try { return localStorage.getItem("snaptrap-sto19-press") === "off" ? 0 : 1; } catch (e) { return 1; } })(), STO19_PM = 0.035, STO19_PN = 0.15, STO19_PF = 0.5;   // (closing no faster than STO19_VC: heavy muscle, and a tentacle that comes into view is sheathed before the wall reaches it)
 /* (sto19, issue 18) the clench's hold: from the clench to the dark, every slice of the chamber she lies in closes onto her outline (her
    proxy + STW_GAP, the tentacles on her tented over as ever) in each squeeze of the crushing waves her pose curls to (10b stoPulse at
@@ -120,7 +120,7 @@ function stoSqueezeAt(t, p) {
 const STW_DS = 0.025, STW_SA = -0.2, STW_NS = Math.round(1.45 / STW_DS) + 1, STW_NA = 48, STW_GAP = STO_LO ? 0.06 : 0.05, STW_RMIN = 0.2, STW_FALL = 0.055, STW_SLOPE = 0.045, STW_ROLL = 2.4;
 const STW_RH = new Float32Array(STW_NS * STW_NA), STW_TMP = new Float32Array(STW_NS * STW_NA), STW_C = new Float32Array(STW_NS * 3), STW_CW = new Float32Array(STW_NS * 4), STW_Q = new Float32Array(STW_NS), STW_PR = new Float32Array(STW_NS);
 const STW_E1 = new V(0, 1, 0).addScaledVector(STO_AX.d, -STO_AX.d.y).normalize(), STW_E2 = new V().crossVectors(STO_AX.d, STW_E1).normalize();
-const STW = { t: null, her: false, n: 0, tl: null, dt: 0 };
+const STW = { t: null, her: false, n: 0, tl: null, dt: 0, ry: 0, pH: 0 };
 const STW_RT = new Float32Array(STW_NS * STW_NA), STW_RAW = new Float32Array(STW_NS * STW_NA), STW_RH0 = new Float32Array(STW_NS * STW_NA);   // (sto19: the tentacles' sheaths alone, per slice and bearing: the hold's low-passed depth never goes inside one)
 let STW_HD = null, STW_PD = null; const STW_TON = new Map(), STW_TIP = new Map(), STW_LASH = new Map();   // (sto19: when each tentacle came on: one just come into view is given a wide berth, STO19_TW for STO19_TAGE s)                                   // (sto19: the hold's low-passed depth in, per wall point; -1 none yet)
 /* (sto19) the tentacles' rings as last drawn, as spheres (radius + STO19_TPB, wider for one just come on), hashed on a 0.2 m grid: the press keeps out of them */
@@ -143,6 +143,33 @@ function stwSightSet() { const S = _s19S; S.c.copy(cam.position); let w = 0; S.a
   cam.updateMatrixWorld(); const e = cam.matrixWorld.elements; S.r.set(e[0], e[1], e[2]).normalize(); S.u.set(e[4], e[5], e[6]).normalize(); S.f.set(-e[8], -e[9], -e[10]).normalize();
   const ty = Math.tan((cam.fov || 60) * Math.PI / 360) * 1.1; S.ty = ty; S.tx = ty * (cam.aspect || 1.6);
   S.zh = Math.max(0, Math.min(S.d[0].dot(S.f) * S.L[0], S.d[1].dot(S.f) * S.L[1])); return true; }
+/* (sto19, #18 round 20) the ray press: qa could not tell the clench on from off on the film lens, because the wall it pressed lay 20-50 cm
+   BEHIND her outline as the lens sees it (her rim, seen from a lens 0.4-0.9 m off, is her flanks and back). So in each squeeze a wall point just
+   outside her silhouette slides along its own ray from the lens, forward to her rim's depth: the wall wraps up round her outline. Along its ray a
+   point keeps its place on screen, so it can never come over her (by construction, not by a guard). Her silhouette is her proxy's 35 capsules
+   seen from the lens (camera space, once a frame); a point that sees one of them (inside a silhouette) never moves */
+const STO19_RAY = (() => { try { return localStorage.getItem("snaptrap-sto19-ray") !== "off"; } catch (e) { return true; } })();
+const STO19_RB = 0.35, STO19_RZ = 0.012, STO19_RZB = 0.03, STO19_RTC = 0.22, STO19_RTO = 0.4, STO19_RBD = 0.014;
+const _s19C = { ax: new Float32Array(64), ay: new Float32Array(64), az: new Float32Array(64), bx: new Float32Array(64), by: new Float32Array(64), bz: new Float32Array(64), cut: true, pc: new V(), pf: new V() };
+let STW_RY = null;
+function stwRaySet() { const S = _s19S, C = _s19C, n = Math.min(64, BP.n);
+  for (let i = 0; i < n; i++) { const o = i * 3; for (let e = 0; e < 2; e++) { const P = e ? BP.b : BP.a, dx = P[o] - S.c.x, dy = P[o + 1] - S.c.y, dz = P[o + 2] - S.c.z;
+    const z = dx * S.f.x + dy * S.f.y + dz * S.f.z, x = dx * S.r.x + dy * S.r.y + dz * S.r.z, y = dx * S.u.x + dy * S.u.y + dz * S.u.z;
+    if (e) { C.bx[i] = x; C.by[i] = y; C.bz[i] = z; } else { C.ax[i] = x; C.ay[i] = y; C.az[i] = z; } } }
+  C.cut = C.pc.distanceTo(S.c) > 0.25 || C.pf.dot(S.f) < 0.95; C.pc.copy(S.c); C.pf.copy(S.f); }
+function stwRayTarget(x, y, z) { const S = _s19S, C = _s19C, dx = x - S.c.x, dy = y - S.c.y, dz = z - S.c.z, pz = dx * S.f.x + dy * S.f.y + dz * S.f.z;
+  if (pz < 0.1) return 0; const px = (dx * S.r.x + dy * S.r.y + dz * S.r.z) / pz, py = (dx * S.u.x + dy * S.u.y + dz * S.u.z) / pz;
+  if (Math.abs(px) > S.tx || Math.abs(py) > S.ty) return 0;
+  let best = 1e9, zc = 0, zb = -1; const n = Math.min(64, BP.n);
+  for (let i = 0; i < n; i++) { const za = C.az[i], zb2 = C.bz[i]; if (za < 0.05 || zb2 < 0.05) continue;
+    const ux = C.ax[i] / za, uy = C.ay[i] / za, vx = C.bx[i] / zb2 - ux, vy = C.by[i] / zb2 - uy, vv = vx * vx + vy * vy;
+    let h = vv > 1e-12 ? ((px - ux) * vx + (py - uy) * vy) / vv : 0; h = h < 0 ? 0 : h > 1 ? 1 : h;
+    const zi = za + (zb2 - za) * h, li = Math.hypot(px - ux - vx * h, py - uy - vy * h) * zi, si = li - BP.r[i]; if (si < best) { best = si; zc = zi; }
+    if (si < 0) zb = Math.max(zb, zi + Math.sqrt(BP.r[i] * BP.r[i] - li * li)); }   // (behind her: the deepest back of the capsules this ray passes through)
+  if (zb > 0) { const zt = zb + STO19_RZB; return pz > zt ? (pz - zt) / pz : 0; }   // (the far wall comes up to her back, still behind her: no triangle reaching her outline from behind her stays deep)
+  if (best >= STO19_RB) return 0;
+  const zt = zc + STO19_RZ + 0.5 * best * best / STO19_RB; if (pz <= zt) return 0;
+  return (1 - sm(0.45 * STO19_RB, STO19_RB, best)) * (pz - zt) / pz; }   // (the share of the way along the ray toward the lens)
 function stwSightPen(x, y, z) { const S = _s19S; let m = -1e9;
   for (let k = 0; k < 2; k++) { const px = x - S.c.x, py = y - S.c.y, pz = z - S.c.z, al = px * S.d[k].x + py * S.d[k].y + pz * S.d[k].z; if (al <= 0 || al >= S.L[k] - STO19_SRE) continue;   // (only in front of her: her flanks and back are the press's)
     const u = al / S.L[k], rc = STO19_SR0 + (STO19_SR1 - STO19_SR0) * u, q = Math.sqrt(Math.max(0, px * px + py * py + pz * pz - al * al)); m = Math.max(m, rc - q); }
@@ -214,6 +241,7 @@ function stoWaveApply(t, near) {
   if (STO19_LP) { if (!STW_HD || STW_HD.length !== n) STW_HD = new Float32Array(n).fill(-1); if (STO19_PK > 0 && (!STW_PD || STW_PD.length !== n * 3)) STW_PD = new Float32Array(n * 3); const dt = STW.tl === null ? 0 : t - STW.tl; STW.dt = dt > 0 && dt < 0.1 ? dt : 0; STW.tl = t;
     if (!(qH > 0) || !STW.dt) { STW_HD.fill(-1); if (STW_PD) STW_PD.fill(0); } }
   const sc19 = qH > 0 && STW.her ? stwSightSet() : false;
+  STW.ry = sc19 && STO19_RAY ? qH : 0; STW.pH = pH;   // (sto19: the ray press, on what is drawn: stwRayShow)
   if (!(Wv.rings.length || Wv.crush > 0 || Wv.clamp > 0 || Wv.churn > 0 || Wv.exitShut > 0 || qH > 0)) { STW.n = 0; return; }
   stwPrep(t, Wv);
   const py = poolYAt(t), cp = GUT_REST.lens || cam.position, lens = gutS.lensIn || !!GUT_REST.lens, dX = STO_AX.d.x, dY = STO_AX.d.y, dZ = STO_AX.d.z, aX = STO_AX.A.x, aY = STO_AX.A.y, aZ = STO_AX.A.z, L = STO_AX.L;
@@ -265,7 +293,8 @@ function stoWaveApply(t, near) {
     if (Math.abs(nx - x) + Math.abs(ny - y) + Math.abs(nz - z) < 1e-6) continue;
     if (lens) { const d1 = hyp3(nx - cp.x, ny - cp.y, nz - cp.z); if (d1 < 0.45 && d1 < hyp3(x - cp.x, y - cp.y, z - cp.z)) continue; }   // (never in toward the lens: it closed to 4 cm of it in the finale)
     if (sc19) { const k0 = rn0 / r, bx = cx + dX * al + vx * k0, by = cy + dY * al + vy * k0, bz = cz + dZ * al + vz * k0, p0 = stwSightPen(bx, by, bz); let f2 = 1;
-      if (stwSightPen(nx, ny, nz) > Math.max(0, p0) + 0.005 || stwSightPen(x, y, z) > -STO19_SGM) f2 = 0;   // (a point that starts in or near the guard keeps the old wall's place, exactly)
+      if (stwSightPen(nx, ny, nz) > Math.max(0, p0) + 0.005 || stwSightPen(x, y, z) > -STO19_SGM) f2 = 0;
+      { const H = _s19S.a[1], dn = hyp3(nx - H.x, ny - H.y, nz - H.z); if (dn < STO19_HR && dn < hyp3(bx - H.x, by - H.y, bz - H.z)) f2 = 0; }   // (and no nearer her head than the old wall, inside STO19_HR: her ears and hair stand outside her proxy)   // (a point that starts in or near the guard keeps the old wall's place, exactly)
       if (f2 < 1) { nx = bx + (nx - bx) * f2; ny = by + (ny - by) * f2; nz = bz + (nz - bz) * f2; if (f2 > 0 && (stoSDw(nx, ny, nz) < STO19_PM || stwTS.hit(nx, ny, nz))) { nx = bx; ny = by; nz = bz; }
         if (Math.abs(nx - x) + Math.abs(ny - y) + Math.abs(nz - z) < 1e-6) continue; } }   // (sto19: the hold and the press never come between the lens and her, nor nearer the lens: her trunk and face stay in sight)
     WS[o] = nx; WS[o + 1] = ny; WS[o + 2] = nz; moved++;
@@ -273,6 +302,24 @@ function stoWaveApply(t, near) {
   }
   STW.n = moved;
 }
+/* (sto19) the ray press on what is drawn (12a calls it between the display despike and sbShow, only while STW.ry > 0): the despike would read
+   a point brought 20-50 cm forward along its ray as a spike and pull its neighbours sideways after it, over her. Here nothing moves after it */
+function stwRayShow(t) {
+  const W = stoWall, WS = W.WS, n = W.nF, NW = stoF.NW, S = _s19S, NS = STW_NS, py = poolYAt(t), dX = STO_AX.d.x, dY = STO_AX.d.y, dZ = STO_AX.d.z, aX = STO_AX.A.x, aY = STO_AX.A.y, aZ = STO_AX.A.z, L = STO_AX.L;
+  if (!STW_RY || STW_RY.length !== n) STW_RY = new Float32Array(n).fill(-1);
+  stwRaySet(); if (!STW.dt || _s19C.cut) STW_RY.fill(-1);
+  const qH = STW.ry, pH = STW.pH; let moved = 0;
+  for (let vi = 0; vi < n; vi++) { if (NW[vi] > 0) continue;
+    const o = vi * 3, x = WS[o], y = WS[o + 1], z = WS[o + 2], s = ((x - aX) * dX + (y - aY) * dY + (z - aZ) * dZ) / L;
+    const fh = clamp((s - STW_SA) / STW_DS, 0, NS - 1.001), jh = Math.floor(fh), wH = qH * (STW_PR[jh] + (STW_PR[jh + 1] - STW_PR[jh]) * (fh - jh));
+    const k = qH * Math.max(0.6, wH / Math.max(qH, 1e-6)) * pH * sm(py - 0.01, py + 0.1, y), tg = k > 0 ? k * stwRayTarget(x, y, z) : 0; let cur = STW_RY[vi];
+    if (cur < 0) cur = tg; else { const a3 = 1 - Math.exp(-STW.dt / (tg > cur ? STO19_RTC : STO19_RTO)); cur += (tg - cur) * a3; }   // (slow and heavy in, slower out; at a cut, where it would be)
+    if (cur > 1e-4) { let f3 = cur; for (let it = 0; it < 5; it++) { const ax = x - (x - S.c.x) * f3, ay = y - (y - S.c.y) * f3, az = z - (z - S.c.z) * f3;
+        if (bodySD(ax, ay, az) >= STO19_RBD && !stwTS.hit(ax, ay, az)) break; f3 *= 0.5; if (it === 4) f3 = 0; }
+      cur = f3; if (f3 > 0) { WS[o] = x - (x - S.c.x) * f3; WS[o + 1] = y - (y - S.c.y) * f3; WS[o + 2] = z - (z - S.c.z) * f3; moved++; } }
+    else cur = Math.max(0, cur);
+    STW_RY[vi] = cur; }
+  return moved; }
 /* (v35) a point (arr at o) that moves after the wall was fitted this frame (the tentacles, 12c: their wall test looks for triangles by
    bearing from STO, and the rings move the wall's vertices along their slices, so the nearest triangle can sit in a cell it never looks at):
    in its slice, no further from the slice's centre than the fitted outline there (RH: her proxy + STW_GAP, and the tentacles' own tents)
@@ -293,4 +340,4 @@ function stwClampIn(arr, o, m) {
 /* the stomach's churn bed (03 update, 17_game): how hard it works her now: the rings at her middle, the crush, the clamp, the churn */
 const _swH = new V();
 function stowAudio(t) { if (!STOWAVE || !gutS.body) return 0; const W = stoWave(t); R.pelvis.getWorldPosition(_swH); return Math.min(1, Math.max(stoSqueezeAt(t, _swH) * 0.85, W.crush, 0.6 * W.churn, 0.7 * W.clamp, W.retro)); }
-window.__sto19 = { sight: _s19S, pulse: stoPulse, hold: (t) => sto19Hold(t), STW, PR: STW_PR, Q: STW_Q, RH: STW_RH, C: STW_C, NS: STW_NS, NA: STW_NA, wave: (t) => stoWave(t) };   // (r19 sto19: tools)
+window.__sto19 = { ray: () => STW_RY, sight: _s19S, pulse: stoPulse, hold: (t) => sto19Hold(t), STW, PR: STW_PR, Q: STW_Q, RH: STW_RH, C: STW_C, NS: STW_NS, NA: STW_NA, wave: (t) => stoWave(t) };   // (r19 sto19: tools)
