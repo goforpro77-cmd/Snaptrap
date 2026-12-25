@@ -3161,7 +3161,7 @@ const stomachTex2 = fleshTex(1024, 512, (g, w, h) => {
     disease(u, v, 7, 4, 1712, _dz); o[0] = clamp(o[0] * _dz[0], 0, 255); o[1] = clamp(o[1] * _dz[1], 0, 255); o[2] = clamp(o[2] * _dz[2], 0, 255);
   });
   softVeins(g, stoVeinLines, w, h, 2, 2.5, "rgba(26,0,14,.3)", "rgba(66,12,36,.4)");
-  cysts(g, rnd(1704), w, h, 160, 1.6, 4.2, (u, v) => sm(0.55, 0.72, fbm(u, v, 6, 3, 1705, 2)) * 2.5);
+  if (!FIX18) cysts(g, rnd(1704), w, h, 160, 1.6, 4.2, (u, v) => sm(0.55, 0.72, fbm(u, v, 6, 3, 1705, 2)) * 2.5);   // (fix18, r19 qa19 #17: the stomach's yellow pustules, each with a white glint, read as amber dots hanging in the air in the dark clench shots, ~80.4)
   wetBeads(g, rnd(1702), w, h, 420, 2, 6, 0.2);
 });
 const stomachBump = MAW_LO ? null : canvasTex(1024, 512, (g, w, h) => {
@@ -19259,6 +19259,7 @@ function lanternAt(t) {
 /* ---------- machete: in her hand, driven into the lip as an anchor, popped loose (a real arc into the funnel, skittering down the wall),
    then below: in the pool, in her hand, in the wall ---------- */
 let anchorMat = null;
+const _mSeatD = new V(), _mSeatO = new V(), _mSeatR = new THREE.Raycaster();
 const _mOff = new THREE.Matrix4().makeRotationX(-0.25).setPosition(0, -0.06, 0.012);
 const _mp = new V(), _mq = new THREE.Quaternion(), _ms = new V(1, 1, 1), _mv = new V();
 function macheteAt(t) {
@@ -19272,14 +19273,21 @@ function macheteAt(t) {
   trackAt(tr, t - T_POP, _mp, _mq);
   if (char.visible) { updateBodyProxy(); for (const f of [0, 0.5, 1]) { const q = _mv.set(0, -0.5 * f, 0).applyQuaternion(_mq).add(_mp), o = q.clone(); bodyPushOut(q, 0.03); _mp.add(q.sub(o)); } }   // knocked loose, it tumbles past her, not through her
   machete.visible = true;
-  if (_mp.y > -3.4 && !(EVB_ON && t > T_SPLASH)) { machete.matrix.compose(_mp, _mq, _ms); return; }
+  if (_mp.y > -3.4 && !((EVB_ON || FIX18) && t > T_SPLASH)) {   // (fix18: the default film too: it is in the stomach for her stab beats, as this code meant)
+    machete.matrix.compose(_mp, _mq, _ms); return; }
   // (round 19: its track ends on the lip, never under -3.4, so nothing below ever ran and she stabbed the wall empty-handed; with 12dx on it is down there with her)
   if (escapeAt !== null) { machete.visible = false; return; }
   if (t < tsto(T_STAB, -0.45)) { machete.matrix.compose(MACH_REST, new THREE.Quaternion().setFromEuler(new THREE.Euler(2.6, 0.8, 0.5)), _ms); return; }   // it beat her down here: handle up out of the pool
   if (t < tsto(T_STAB, 0.06)) { R.armL.hand.updateWorldMatrix(true, false); machete.matrix.multiplyMatrices(R.armL.hand.matrixWorld, _mOff); return; }
   const q = new THREE.Quaternion().setFromUnitVectors(new V(0, -1, 0), away.clone().negate().add(new V(0, 0.15, 0)).normalize());   // buried to the guard in the wall, quivering with it
-  const jitter = 0.04 * Math.exp(-(t - T_STAB) * 2) * Math.sin(t * 40);
-  machete.matrix.compose(STAB_PT.clone().addScaledVector(away, 0.2), q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(jitter, 0, jitter))), _ms);
+  const jitter = FIX18 ? 0 : 0.04 * Math.exp(-(t - T_STAB) * 2) * Math.sin(t * 40);   // (fix18: no quiver: trembling is banned)
+  const pos = STAB_PT.clone().addScaledVector(away, 0.2);
+  if (FIX18) {   // (fix18, r19: STAB_PT hung 0.45-0.6 m short of the resized stomach's wall, so the machete floated in the open after the stab, and the clench later swept the wall past it. Her thrust now drives it home along the blade in 0.12 s, and it stays buried to the guard (0.09 down the blade) where the moving wall is)
+    const dn = _mSeatD.set(0, -1, 0).applyQuaternion(q); stomach.updateMatrixWorld(); _mSeatR.set(_mSeatO.copy(pos).addScaledVector(dn, -1.2), dn); _mSeatR.far = 3;
+    let h = null; for (const x of _mSeatR.intersectObject(stomach, false)) if (Math.abs(x.distance - 1.2) < 0.8 && (!h || Math.abs(x.distance - 1.2) < Math.abs(h.distance - 1.2))) h = x;   // (the wall surface nearest the old point: a passing clench fold behind it is not the wall it is stuck in)
+    if (h) pos.lerp(h.point.addScaledVector(dn, -0.09), sm(tsto(T_STAB, 0.06), tsto(T_STAB, 0.06) + 0.12, t));
+  }
+  machete.matrix.compose(pos, q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(jitter, 0, jitter))), _ms);
   evbMachete(t);   // (round 19, 12dx: she wrenches it out of the wall and uses it)
 }
 /* ---------- the fang: snapped off, gripped, flung away at the lunge: it arcs out of the pit, bounces on the lip and the dirt, and lies there ---------- */
@@ -22550,7 +22558,7 @@ function frameBody(now, force) {
   updateDust(t); updateSpores(real); updateBirds(t);
   if (cam.position.y < groundH(cam.position.x, cam.position.z) - 0.06 || (inGut(t) && cam.position.y < 0)) spores.visible = dust.visible = birds.visible = false;   // (the overlay has no depth test: from under the ground, or down in the gut, the pit's spores and dust showed through the earth and the walls)
   else dust.visible = true;
-  if (FIX18) spores.visible = fireflies.visible = false;   // (fix18: the film has no floating dots: the spores (150 white 1 px motes, 0-13.6 s) and the fireflies (pale lime, 0-9 s and 89.6-92 s) drifted in mid-air)
+  if (FIX18) spores.visible = fireflies.visible = tnSap.visible = gush.visible = false;   // (fix18: the film has no floating dots: the spores (150 white 1 px motes, 0-13.6 s) and the fireflies (pale lime, 0-9 s and 89.6-92 s) drifted in mid-air); r19 qa19 #17: the severed tentacle's sap squares (12c tnSap, 66.4-67.2, yellow-green when SPW_AMBER is off) and the spit-back's gush droplets (12d, ~80.4) hung in the air as dots in the stab's hit-stop and the spit-back (hidden here, no edit to 12c)
 
   if (rain.visible) {
     const c = cam.position;
