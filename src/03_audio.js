@@ -334,6 +334,11 @@ function makeAU(opt = {}) {
     pant: (t, g = 1) => { const k = g * X().her; noise(t, { f: 1350, q: 1, a: 0.09, d: 0.15, g: 0.05 * k, sweep: 1900 }); noise(t + 0.3, { f: 1000, q: 0.9, a: 0.07, d: 0.2, g: 0.035 * k, sweep: 620 }); },   // (her mouth open on a breath: in, out)
     // a scream's tail (her mouth still wide after a cry: the voice falling away into breath)
     tail: (t, g = 1) => { const k = g * X().her; voice(t, 330, 215, 0.34, 0.024 * k); noise(t + 0.05, { f: 1500, q: 0.9, a: 0.06, d: 0.34, g: 0.05 * k, sweep: 900 }); },
+    // (snd20) spew21's fluid landing: the gout hitting (a heavy wet slap), the rope pouring for len s (a dark hiss of liquid, slaps as it
+    // breaks on her and the wall), the run-off reaching the pool (bloops). A = [len, k]
+    ev_pour: (t, A) => { const len = (A && A[0]) || 1, k = (A && A[1]) || 1; tone(t, { f: 88, f1: 46, a: 0.008, d: 0.3, g: 0.4 * k }); noise(t, { f: 900, q: 0.9, a: 0.006, d: 0.16, g: 0.4 * k, sweep: 320 });
+      noise(t + 0.03, { f: 620, q: 0.6, type: "lowpass", a: 0.08, d: len, g: 0.26 * k, sweep: 380 }); noise(t + 0.05, { f: 1700, q: 0.8, a: 0.1, d: len * 0.8, g: 0.07 * k, sweep: 1100 });
+      const n = Math.round(3 + 3 * len); for (let i = 0; i < n; i++) { const u = (i + hash(i, 411)) / n; FX.wetslap(t + 0.12 + u * len, (0.3 - 0.12 * u) * k); if (i % 2) bloop(t + 0.3 + u * len * 1.2, 0.09 * k, 110 + 200 * hash(i, 412)); } },
     settle: (t) => { for (let i = 0; i < 8; i++) noise(t + i * 0.22 + hash(i, 5) * 0.2, { f: 500 + hash(i, 6) * 600, q: 3, a: 0.01, d: 0.1, g: 0.1 }); },
     gutter: (t) => { noise(t, { f: 2000, q: 1, a: 0.1, d: 0.6, g: 0.1, sweep: 300 }); },
     gameover: (t) => { [220, 174, 146, 110].forEach((f, i) => tone(t + i * 0.42, { f, f1: f * 0.94, type: "square", a: 0.01, d: 0.4, g: 0.12 })); tone(t + 1.7, { f: 55, a: 0.1, d: 2.2, g: 0.3, type: "triangle" }); },
