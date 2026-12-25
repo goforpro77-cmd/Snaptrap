@@ -144,6 +144,54 @@ body.clean #b-hideui { display: none !important; }
 #impact-fx { transition: opacity .05s linear; }   /* (opacity set per frame from the impact, 17_game) */
 #toast { position: fixed; z-index: 9; left: 50%; top: 14px; transform: translateX(-50%); background: var(--paper); color: var(--ink); font: 400 11px var(--font-display); letter-spacing: .12em; padding: 6px 12px; opacity: 0; transition: opacity .3s; pointer-events: none; }
 #toast.show { opacity: 1; }
+/* (round 20, mob20: the phone mode's layout, body.phone (01_core PHONE.on); body.phband: portrait while the film runs, the picture is a
+   16:9 band across the top of the screen (--pich high) with the controls under it, not a full-height crop behind them) */
+body.phone button, body.phone select, body.phone summary, body.phone input, body.phone label { touch-action: manipulation; }
+body.phone button, body.phone select { min-height: 36px; }
+body.phone select, body.phone textarea { font-size: 16px; }
+body.phone .seg button, body.phone #chapters button { min-height: 36px; min-width: 36px; }
+body.phone input[type=range] { height: 32px; }
+body.phone input[type=range]::-webkit-slider-thumb { width: 18px; height: 22px; margin-top: -11px; }
+body.phone input[type=checkbox] { width: 22px; height: 22px; }
+body.phone #bar { max-height: 46vh; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+body.phone #knobs, body.phone #director, body.phone #setup, body.phone #rv-list { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+body.phone #b-hideui, body.phone #b-review { font-size: 11px; padding: 8px 12px; opacity: .8; }
+body.phone #b-review { top: calc(var(--lb) + 98px + env(safe-area-inset-top, 0px)); }
+body.phone.noctl #b-hideui { opacity: .45; }
+body.phone #title h1, body.phone.tcold #title h1 { font-size: clamp(36px, 12.5vw, 150px); max-width: 100%; overflow-wrap: anywhere; }
+body.phone #title .row button { min-height: 40px; padding-top: 8px; padding-bottom: 8px; }
+body.phone #title .inner { max-width: calc(100% - 24px); box-sizing: border-box; }
+body.phone #review .row button { padding: 6px 10px; font-size: 12px; }
+body.phone #rv-list .it button { padding: 6px 10px; font-size: 12px; }
+body.phone #card.show .inner { pointer-events: auto; overflow: auto; max-height: calc(100% - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); box-sizing: border-box; overscroll-behavior: contain; }
+body.phone #card #stats { order: 1; } body.phone #card .billing { order: 2; } body.phone #card .rating { order: 3; }   /* (CONTINUE / TITLE above the report: on a short screen they were below the fold of a card that could not scroll) */
+body.phone #card button { min-height: 40px; }
+body.phone:has(#card.show) #bar, body.phone:has(#card.show) #knobs, body.phone:has(#card.show) #b-review, body.phone:has(#card.show) #b-hideui { display: none; }   /* (the card's buttons are the controls now; the bar lay over them) */
+body.phone.reviewing.noctl #review { display: grid !important; } body.phone.reviewing.noctl #b-review { display: block !important; }   /* (review mode opened with the controls hidden: its own panel still shows) */
+body.phband { background: #000; }
+body.phband canvas#view { inset: auto; left: 0; top: env(safe-area-inset-top, 0px); width: 100vw; height: var(--pich); }
+body.phband #letterbox { display: none; }
+body.phband #impact-fx { inset: auto; left: 0; top: env(safe-area-inset-top, 0px); width: 100vw; height: var(--pich); }
+body.phband #chapter { top: calc(6px + env(safe-area-inset-top, 0px)); }
+body.phband #osd { left: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); font-size: 20px; }
+body.phband #rec { top: calc(10px + env(safe-area-inset-top, 0px)); right: 12px; font-size: 14px; }
+body.phband #skip { top: calc(8px + env(safe-area-inset-top, 0px)); }
+body.phband #bark, body.phband.clear #bark, body.phband.clean #bark { bottom: auto; top: calc(var(--pich) - 2.4em + env(safe-area-inset-top, 0px)); }
+body.phband #grip { bottom: auto; top: calc(var(--pich) - 58px + env(safe-area-inset-top, 0px)); }
+body.phband #slate { bottom: auto; top: calc(var(--pich) + 8px + env(safe-area-inset-top, 0px)); }
+body.phband #coin { bottom: auto; top: calc(var(--pich) * 0.6 + env(safe-area-inset-top, 0px)); }
+body.phband #knobs { top: calc(var(--pich) + 8px + env(safe-area-inset-top, 0px)); max-height: calc(100% - var(--pich) - 80px); }
+body.phband #b-hideui { top: calc(var(--pich) + 8px + env(safe-area-inset-top, 0px)); }
+body.phband #b-review { top: calc(var(--pich) + 52px + env(safe-area-inset-top, 0px)); }
+body.phband #bar { max-height: calc(100% - var(--pich) - 112px - env(safe-area-inset-top, 0px)); }
+body.phband #director { top: calc(var(--pich) + 96px + env(safe-area-inset-top, 0px)); bottom: auto; max-height: calc(100% - var(--pich) - 110px); }
+body.phband #rv-note, body.phband #rv-list { top: calc(var(--pich) + 8px + env(safe-area-inset-top, 0px)); max-height: calc(100% - var(--pich) - 150px); overflow: auto; }
+/* (round 20, mob20: what the page shows while its script builds the scene (seconds on a phone). It was the title in its plain style with
+   dead buttons, or nothing. 17_game takes it away after the first frame is drawn.) */
+#boot { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; gap: 14px; background: #0b0716; color: #f6e6c4; font: 400 13px ui-monospace, Menlo, Consolas, monospace; letter-spacing: .3em; text-align: center; }
+#boot b { font: 400 clamp(34px, 11vw, 84px)/1 Impact, "Arial Narrow", sans-serif; letter-spacing: .08em; }
+#boot span { animation: bootPulse 1.2s ease-in-out infinite alternate; }
+@keyframes bootPulse { from { opacity: .35; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #card h1, #qte button, #qte.danger .qlabel, #title .press, #coin, #bark.loud, #grip.low .lbl { animation: none; } #card, #title { transition: none; } }
 @media (max-width: 760px) { #knobs { width: auto; max-width: calc(100% - 24px); } #director { width: min(250px, calc(100% - 24px)); top: auto; bottom: 110px; max-height: 40vh; } #grip { width: 110px; } }
 /* ---------- VHS '80s (body[data-style="vhs80"]): the title and end cards as a painted pulp poster / VHS box, the deck's OSD ----------
@@ -214,6 +262,7 @@ body.tcold [data-mode="photo"], body.tcold [data-mode="attract"] { display: none
 @media (prefers-reduced-motion: reduce) { body.tcold #title h1, body.tcold #title .tagline { animation: none; } }
 </style>
 
+<div id="boot" aria-live="polite"><b>SNAPTRAP</b><span>LOADING THE PIT</span></div>
 <canvas id="view" aria-label="Animated scene: a serval explorer is caught by a carnivorous pit in a jungle clearing. Drag to look around."></canvas>
 
 <div id="title">
@@ -416,6 +465,25 @@ const sm = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u
 const lerp = (a, b, u) => a + (b - a) * u;
 /* (r19 perf) localStorage snaptrap-perf-sqrt (on unless "off"): the film's busiest Math.hypot call sites use sqrt(a^2 + b^2) instead (V8's hypot is a
    variadic builtin: not inlined, and it allocates its result). Within an ulp of hypot; "off" is the old arithmetic bit for bit */
+/* (round 20, mob20: memos of pure functions of scene time. The gullet's clock functions (her travel down the tube herMBase, the squeeze
+   gulSq, the wave's rings gulWave, the pin weights periPinQ) are asked 3,000-7,000 times a frame for 100-400 distinct times (every wall
+   row, every pose sample and each other). Each keeps a direct-mapped table keyed on the exact time asked: a hit returns the number the
+   function gave for that same time before, so nothing changes, to the last bit. The tables empty when the escape branch changes.
+   snaptrap-perf-memo = "off": as before. PERF_MEMO_CHK (tools/memo_check.js sets it in a copy of the build): on every hit the function
+   is also run afresh and compared with Object.is; window.__memo counts hits and differences.) */
+const PERF_MEMO = (() => { try { return localStorage.getItem("snaptrap-perf-memo") !== "off"; } catch (e) { return true; } })(), PERF_MEMO_CHK = false, MEMO_ST = { hit: 0, bad: 0, log: [] };
+function tmNew(bits, w) { const n = 1 << bits; return { m: n - 1, k: new Float64Array(n).fill(NaN), v: new Float64Array(n * (w || 1)), e: null }; }
+const _tmF = new Float64Array(1), _tmU = new Uint32Array(_tmF.buffer);   // (the slot from the double's own bits: times an ulp apart, t + 0.06 + 0.12 k summed two ways, take different slots)
+function tmI(t, C) { if (C.e !== escapeAt) { C.k.fill(NaN); C.e = escapeAt; } _tmF[0] = t; return (Math.imul(_tmU[0] ^ Math.imul(_tmU[1], 0x85EBCA6B), 0x9E3779B1) >>> 14) & C.m; }
+function memoChk(name, t, a, b) { MEMO_ST.hit++; if (!Object.is(a, b)) { MEMO_ST.bad++; if (MEMO_ST.log.length < 30) MEMO_ST.log.push([name, t, a, b]); } }
+if (PERF_MEMO_CHK) window.__memo = MEMO_ST;
+/* (round 20, mob20: the phone mode. snaptrap-phone: "auto" (default: on for a touch device with a small screen) | "on" | "off" (the film as it was, pixel for pixel).
+   PHONE.on is fixed at load (what is built); the measures themselves are listed in docs/r20_mob.md. */
+const PHONE = (() => { let pref = "auto"; try { pref = localStorage.getItem("snaptrap-phone") || "auto"; } catch (e) {} if (pref !== "on" && pref !== "off") pref = "auto";
+  let touch = false, small = false; try { touch = navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches; small = Math.min(screen.width, screen.height) <= 600 || /Mobi|Android|iPhone|iPod/.test(navigator.userAgent); } catch (e) {}
+  return { pref, touch, small, on: pref === "on" || (pref === "auto" && touch && small) }; })();
+/* the picture's box in CSS pixels: the window, or (phone mode, portrait, the film running: body.phband) a 16:9 band across its top. 17_game's resize keeps it. */
+const VIEW = { w: innerWidth, h: innerHeight, band: false };
 const PERF_SQRT = (() => { try { return localStorage.getItem("snaptrap-perf-sqrt") !== "off"; } catch (e) { return true; } })();
 const qh2 = PERF_SQRT ? (a, b) => Math.sqrt(a * a + b * b) : (a, b) => Math.hypot(a, b), qh3 = PERF_SQRT ? (a, b, c) => Math.sqrt(a * a + b * b + c * c) : (a, b, c) => Math.hypot(a, b, c);
 const easeOut = (u) => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
@@ -541,7 +609,8 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       PACE_X = PACE_NA[PI_(C_BLACK)] - C_BLACK,
       T_SPLASH = PACE_NA[0], T_POUND = PACE_NA[1], T_STAB = PACE_NA[2], T_SPRAY = SPRAY_ON ? PACE_NA[3] : 1e9, T_CLENCH = PACE_NA[PI_(C_CLENCH)], END_X = GUT_X + STO_X + PACE_X,
       T_FLOOD = PACE_NA[PI_(C_FLOOD)], T_SUB = PACE_NA[PI_(C_SUB)], T_STILL = PACE_NA[PI_(C_STILL)], T_BLACK = PACE_NA[PI_(C_BLACK)], T_BONES = 48.8 + END_X, T_BONES_END = 52.4 + END_X, T_AFTER = 53.0 + END_X,
-      T_CARD = 56.0 + END_X, T_STATS = 58.0 + END_X, T_END = 62.4 + END_X,
+      END_HOLD = END20 ? 2.4 : 0,   // end20: the card waits for the maw to close and settle in the last wide shot (it came 1.4 s into that shot, over the flaps still closing); the film is 2.4 s longer
+      T_CARD = 56.0 + END_X + END_HOLD, T_STATS = 58.0 + END_X + END_HOLD, T_END = 62.4 + END_X + END_HOLD,
       // the clench comes before the flood: the walls seal onto her while the acid is still low (T_CLENCH .. T_RISE), then it rises
       T_RISE = PACE_NA[PI_(C_RISE)];
 /* tsto(T_X, d): the scene time d classic seconds after the stomach anchor T_X (T_SPLASH .. T_BLACK, T_SUB between T_RISE and T_STILL), the stretch between anchors applied:
@@ -3025,7 +3094,18 @@ function veinWalk(r, x, y, ang, len, w, depth, out, bias = 0) {
 function strokeVeins(g, lines, style, wMul, W, H, tile) {   // tile: draw again shifted by ±W (and ±H) so the texture wraps
   g.strokeStyle = style; g.lineCap = g.lineJoin = "round";
   const offs = tile === 2 ? [[0, 0], [-W, 0], [W, 0], [0, -H], [0, H]] : tile ? [[0, 0], [-W, 0], [W, 0]] : [[0, 0]];
-  for (const [dx, dy] of offs) for (const l of lines) { g.lineWidth = Math.max(0.6, l.w * wMul); g.beginPath(); l.pts.forEach(([x, y], i) => (i ? g.lineTo(x + dx, y + dy) : g.moveTo(x + dx, y + dy))); g.stroke(); }
+  /* (mob20, load time: these strokes are drawn under a canvas blur filter and / or a shadow blur, and each one cost a full-canvas filter pass
+     (4 textures: 34 of the 69 s the page took to load). A tiled copy that lies wholly off the canvas, further than any blur reaches
+     (64 px to spare; the blurs are 6 px at most), paints nothing: it is skipped, and the canvas comes out the same to the last bit
+     (tools/phone_perf.js notes; 34 s -> 11 s). Phone mode also clips each stroke to its own box, so its filter pass covers that box only
+     (11 s -> 0.6 s; a few dozen pixels in half a million differ by 1/255 from the filter's rounding, so it is not on when phone mode is off). */
+  for (const [dx, dy] of offs) for (const l of lines) { const lw = Math.max(0.6, l.w * wMul);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (let i = 0; i < l.pts.length; i++) { const x = l.pts[i][0], y = l.pts[i][1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const m = lw + 64; x0 = Math.floor(x0 + dx - m); y0 = Math.floor(y0 + dy - m); x1 = Math.ceil(x1 + dx + m); y1 = Math.ceil(y1 + dy + m);
+    if (x1 <= 0 || y1 <= 0 || x0 >= W || y0 >= H) continue;
+    if (PHONE.on) { g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip(); }
+    g.lineWidth = lw; g.beginPath(); l.pts.forEach(([x, y], i) => (i ? g.lineTo(x + dx, y + dy) : g.moveTo(x + dx, y + dy))); g.stroke();
+    if (PHONE.on) g.restore(); }
 }
 function raisedVeins(g, lines, W, H, tile, dark, core, hi) { strokeVeins(g, lines, dark, 2.2, W, H, tile); strokeVeins(g, lines, core, 1.1, W, H, tile); g.save(); g.translate(-0.8, -0.8); strokeVeins(g, lines, hi, 0.35, W, H, tile); g.restore(); }
 function maskVeins(g, w, h, lines, tile, wMul = 1.6) { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.shadowColor = "#fff"; g.shadowBlur = 6; strokeVeins(g, lines, "#fff", wMul, w, h, tile); g.shadowBlur = 0; }
@@ -7681,7 +7761,13 @@ function herMPeri(t) {
     if (K.S[i] > 0) m += K.S[i] * (sst((t - K.C[i] + 0.5 * PERI_SW) / PERI_SW) - sst(u));   // (the wave passing her hips carries her on; the slide gives it back)
     return m; }
   return herMRaw(t); }
-function herMBase(t) {
+function herMBase(t) {   // (mob20: memo, 01_core)
+  if (!PERF_MEMO) return herMBase0(t);
+  const C = herMBase.C || (herMBase.C = tmNew(12)), i = tmI(t, C);
+  if (C.k[i] === t) { if (PERF_MEMO_CHK) memoChk("herMBase", t, C.v[i], herMBase0(t)); return C.v[i]; }
+  const v = herMBase0(t); C.k[i] = t; C.v[i] = v; return v;
+}
+function herMBase0(t) {
   let m = GUL_PERI ? herMPeri(t) : herMRaw(t);
   if (m > 0.04 && m < GUL_LEN - 0.04) m += 0.008 * Math.sin(t * 9) + 0.005 * Math.sin(t * 23) * pumpGrip(t) * sm(0.05, 0.3, gulSq(t, true));   // trembling in the grip, not sliding about
   return clamp(m, 0, GUL_LEN);
@@ -7986,7 +8072,15 @@ const slamGrind = (t) => { if (t < T_SLAM || t > T_SLAM + SLAM_HOLD + 0.35) retu
   return Math.exp(-d / 0.16) * Math.sin(2 * Math.PI * 9 * d) + 0.35 * sm(0.05, 0.2, d) * (1 - sm(SLAM_HOLD, SLAM_HOLD + 0.35, d)) * Math.sin(2 * Math.PI * 2.6 * d + 1.3 * Math.sin(2 * Math.PI * 0.9 * d)); };
 const slamRip = (t, d) => { if (t < T_SLAM) return 0; const e = t - T_SLAM, f = Math.abs(d) - SLAM_V * e; if (e > 0.9) return 0;
   return Math.exp(-e / 0.3) * (Math.exp(-((f / 0.2) ** 2)) - 0.45 * Math.exp(-(((f + 0.55) / 0.22) ** 2))); };   // (a crest, then a weaker trough behind it)
-function gulSq(t, raw) {   // (raw: the pump's own grip, for herM's tremble, which periPinQ reads back)
+function gulSq(t, raw) {   // (mob20: memo, 01_core; one table for each of raw / not)
+  if (!PERF_MEMO) return gulSq0(t, raw);
+  const C = raw ? gulSq.C1 || (gulSq.C1 = tmNew(12)) : gulSq.C0 || (gulSq.C0 = tmNew(12)), i = tmI(t, C);
+  if (C.k[i] === t) { if (PERF_MEMO_CHK) memoChk(raw ? "gulSq raw" : "gulSq", t, C.v[i], gulSq0(t, raw));
+    if (!raw && GUL_PERI && !(t < T_SQUEEZE - 0.15 || t > T_SPHINCTER + 0.15)) periPinQ(t);   // (what a fresh run leaves behind: the pin weights and the wave's rings at t, which callers read after it)
+    return C.v[i]; }
+  const v = gulSq0(t, raw); C.k[i] = t; C.v[i] = v; return v;
+}
+function gulSq0(t, raw) {   // (raw: the pump's own grip, for herM's tremble, which periPinQ reads back)
   if (t < T_SQUEEZE - 0.15 || t > T_SPHINCTER + 0.15) return 0;
   const hold = sm(T_SQUEEZE - 0.1, T_SQUEEZE + 0.1, t) * (1 - sm(T_SHOVE - 0.15, T_SHOVE + 0.25, t)), fin = sm(T_CARDIA - 0.1, T_CARDIA + 0.3, t) * (1 - sm(T_SPHINCTER - 0.35, T_SPHINCTER + 0.1, t));
   const grip = 0.35 * sm(T_BRACE - 0.1, T_BRACE + 0.4, t) * (1 - sm(T_SLIP - 0.15, T_SLIP + 0.05, t)), b = gulBeat(t);
@@ -8383,7 +8477,15 @@ function periPinRaw(t) { const m0 = herM(t), Q = {};
   for (const k in GWP_PART) Q[k] = gulSqueezeAt(t, m0 + GWP_PART[k], WR_TAIL);
   const w = (x) => sm(0.05, 0.5, x);
   _ppr.a = w(Math.max(0.6 * Q.hd, Q.sh, Q.ch, 0.7 * Q.hp)); _ppr.l = w(Math.max(Q.th, Q.kn, 0.8 * Q.ft)); _ppr.tl = w(Math.max(Q.hp, Q.th, Q.kn)); _ppr.c = w(Math.max(Q.sh, Q.ch, Q.hp, Q.th, Q.kn, 0.8 * Q.ft)); return _ppr; }
-function periPinQ(t) { if (_ppq.t === t) return _ppq; let a = 0, l = 0, tl = 0, c = 0;
+function periPinQ(t) { if (_ppq.t === t) return _ppq;   // (mob20: memo, 01_core. A hit leaves what a fresh run leaves: _ppq at t, and the wave's rings at t (gulWave(t) below))
+  if (!PERF_MEMO) return periPinQ0(t);
+  const C = periPinQ.C || (periPinQ.C = tmNew(10, 4)), i = tmI(t, C);
+  if (C.k[i] === t) { const o = i * 4, V = C.v; gulWave(t);
+    if (PERF_MEMO_CHK) { const gt = _gw.t; _ppq.t = NaN; periPinQ0(t); memoChk("periPinQ a", t, V[o], _ppq.a); memoChk("periPinQ l", t, V[o + 1], _ppq.l); memoChk("periPinQ tl", t, V[o + 2], _ppq.tl); memoChk("periPinQ c", t, V[o + 3], _ppq.c); memoChk("periPinQ wave t", t, gt, _gw.t); }
+    _ppq.a = V[o]; _ppq.l = V[o + 1]; _ppq.tl = V[o + 2]; _ppq.c = V[o + 3]; _ppq.t = t; return _ppq; }
+  periPinQ0(t); if (_ppq.t === t) { const o = i * 4, V = C.v; V[o] = _ppq.a; V[o + 1] = _ppq.l; V[o + 2] = _ppq.tl; V[o + 3] = _ppq.c; C.k[i] = t; } return _ppq;
+}
+function periPinQ0(t) { let a = 0, l = 0, tl = 0, c = 0;
   for (const [k, wt] of PPQ_K) { const r = periPinRaw(t + 0.06 + 0.12 * k); a += wt * r.a; l += wt * r.l; tl += wt * r.tl; c += wt * r.c; }
   gulWave(t); const on = gulPinOn(t), hold = Math.max(chokeSt(t), slamSt(t)), f = (x) => on * Math.max(x / 9, hold);   // (the choke's and the slam's holds at t, not averaged: averaged, the slam's own ramp rocked the centring)
   let cl = 0; try { cl = GUL_CLAMP ? on * gulGulClamp(t) : 0; } catch (e) {}   // (r18 clamp, peri batch 1: while the gullet's clamp lies on her it pins her arms, legs and tail between the waves too: freed, her flailing arm shook the wall laid on it)
@@ -9595,7 +9697,8 @@ const stoCurlAt = (t, under, limp) => !STO_CURL_ON ? 0 : sm(TNB.roll0, TNB.roll1
    surges (her hips back, leaning back, her face screwed up).
    Slow surges, never a tremble: afbm on the chamber's clock */
 function stoAlive(P, t) {
-  const B = TNB, w = sst(sm(B.emerge - 0.3, B.emerge + 0.5, t)) * (1 - sst(sm(T_CLENCH - 0.45, T_CLENCH - 0.05, t))); if (w <= 0) return;
+  let ins = 0; for (const r of INS_C) ins = Math.max(ins, sm(r.at - 0.3, r.at + 0.3, t) * (1 - sm(r.at + r.len - 0.3, r.at + r.len + 0.3, t)));   // (not in the inserted beats (evbeat, evseq): they pose her)
+  const B = TNB, w = sst(sm(B.emerge - 0.3, B.emerge + 0.5, t)) * (1 - sst(sm(T_CLENCH - 0.45, T_CLENCH - 0.05, t))) * (1 - ins); if (w <= 0) return;
   const N = (f, k) => afbm(tS(t) * f, k), hold = sm(T_STAB - 0.1, T_STAB + 0.4, t);
   const fw = _alF.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)), rt = _alR.set(fw.z, 0, -fw.x);           // (her forward and her side, from her yaw)
   const shift = clamp(1.25 * N(0.32, 301), -1, 1), rise = clamp(1.3 * N(0.27, 303), -1, 1), haul = hold * Math.pow(clamp(0.45 + 1.1 * N(0.55, 305), 0, 1), 1.5);
@@ -13370,8 +13473,21 @@ function gulwPeri(t, O) {
   const mh = gwM(t); let q = 0; for (const g of O.rings) { const v = g.depth * Math.max(gulwProf(mh, g), gulwProf(mh - 0.45, g), gulwProf(mh + 0.4, g)); if (v > q) q = v; }
   O.slack = on * (1 - Math.min(1, q * 1.4));
 }
-function gulWave(t) {
-  if (_gw.t === t) return GULW_OUT; _gw.t = t;
+function gulWave(t) {   // (mob20: memo, 01_core. A hit lays the rings it kept for this time back into GULW_OUT, as a fresh run would)
+  if (_gw.t === t) return GULW_OUT;
+  if (!PERF_MEMO) return gulWave0(t);
+  const W = 2 + 3 * GULW_MAXR, C = gulWave.C || (gulWave.C = tmNew(10, W)), i = tmI(t, C), V = C.v, o = i * W, O = GULW_OUT, L = O.rings;
+  if (C.k[i] === t) {
+    if (PERF_MEMO_CHK) { gulWave0(t); memoChk("gulWave n", t, V[o], L.length); memoChk("gulWave slack", t, V[o + 1], O.slack); for (let q = 0; q < L.length; q++) { memoChk("gulWave m", t, V[o + 2 + 3 * q], L[q].m); memoChk("gulWave width", t, V[o + 3 + 3 * q], L[q].width); memoChk("gulWave depth", t, V[o + 4 + 3 * q], L[q].depth); memoChk("gulWave ring", t, 0, L[q] === _gw.rings[q] ? 0 : 1); } }
+    const n = V[o]; L.length = 0; for (let q = 0; q < n; q++) { const g = _gw.rings[q]; g.m = V[o + 2 + 3 * q]; g.width = V[o + 3 + 3 * q]; g.depth = V[o + 4 + 3 * q]; L.push(g); }
+    O.slack = V[o + 1]; _gw.t = t; return O; }
+  gulWave0(t);
+  if (_gw.t === t) { let ok = L.length <= GULW_MAXR; for (let q = 0; ok && q < L.length; q++) if (L[q] !== _gw.rings[q]) ok = false;
+    if (ok) { V[o] = L.length; V[o + 1] = O.slack; for (let q = 0; q < L.length; q++) { V[o + 2 + 3 * q] = L[q].m; V[o + 3 + 3 * q] = L[q].width; V[o + 4 + 3 * q] = L[q].depth; } C.k[i] = t; } }
+  return O;
+}
+function gulWave0(t) {
+  _gw.t = t;
   const O = GULW_OUT, L = O.rings; L.length = 0; O.slack = 0;
   if (!GULWAVE) return O;
   if (GUL_PERI) { if (t >= T_GULP + 0.3 && t <= T_FALL) gulwPeri(t, O); return O; }
@@ -22325,8 +22441,8 @@ function makeTargets() {
   [rtColor, rtNormal, rtOver].forEach((r) => r && r.dispose());
   const st = STYLES[S.style];
   // Pixel size scales every style around its own look (3 = the style's default chunkiness)
-  const div = (st.pixW ? innerWidth / st.pixW : st.pix || 3) * (S.pixel / 3) * (!st.pixW && Q.level === "low" ? 1.5 : 1);
-  const w = Math.max(1, Math.floor(innerWidth / div)), h = Math.max(1, Math.floor(innerHeight / div));
+  const div = (st.pixW ? VIEW.w / st.pixW : st.pix || 3) * (S.pixel / 3) * (!st.pixW && Q.level === "low" ? 1.5 : 1);   // (mob20: VIEW is the window, but for the phone's portrait band, 01_core)
+  const w = Math.max(1, Math.floor(VIEW.w / div)), h = Math.max(1, Math.floor(VIEW.h / div));
   const filt = st.filter === "linear" ? { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false } : nearest;
   rtColor = new THREE.WebGLRenderTarget(w, h, filt);
   rtColor.depthTexture = new THREE.DepthTexture(w, h); rtColor.depthTexture.type = THREE.UnsignedIntType;
@@ -23333,11 +23449,11 @@ function setMode(m) {
   if (m === "play" && !uiHidden) document.body.classList.remove("clean");
 }
 function startGame(mode) {
-  AU.start(); $("title").classList.add("hide"); if (document.activeElement) document.activeElement.blur(); setMode(mode || "play");
+  AU.start(); $("title").classList.add("hide"); if (document.activeElement) document.activeElement.blur(); setMode(mode || "play"); if (PHONE.on) resize();   // (mob20: the phone's portrait band, below)
   if (mode === "photo") { setT(T_HANG + 0.1); playing = false; setFree(true); return; }
   restart(); if (mode === "director") { playing = true; }
 }
-function showTitle() { playing = false; $("play").textContent = "Play"; $("title").classList.remove("hide"); $("card").classList.remove("show"); $("deaths").textContent = deaths ? `TAKEN ${deaths} TIME${deaths === 1 ? "" : "S"}` : "THE PIT HAS NOT EATEN TODAY"; setMode("play"); }
+function showTitle() { playing = false; $("play").textContent = "Play"; $("title").classList.remove("hide"); if (PHONE.on && typeof resize === "function" && VIEW.band) resize(); $("card").classList.remove("show"); $("deaths").textContent = deaths ? `TAKEN ${deaths} TIME${deaths === 1 ? "" : "S"}` : "THE PIT HAS NOT EATEN TODAY"; setMode("play"); }
 $("start").onclick = () => startGame("play"); $("t-attract").onclick = () => startGame("attract"); $("t-director").onclick = () => startGame("director"); $("t-photo").onclick = () => startGame("photo");
 $("play").onclick = togglePlay; $("restart").onclick = restart; $("cont").onclick = () => { AU.fire("ui"); restart(); }; $("cardTitleBtn").onclick = showTitle;
 $("speed").oninput = (e) => { S.speed = +e.target.value; $("speedv").textContent = S.speed.toFixed(2).replace(/0$/, "") + "×"; };
@@ -23428,7 +23544,7 @@ addEventListener("keydown", (e) => {
 function skipIntro() { if (t >= T_BURST - 0.6) return; setT(T_BURST - 0.55); playing = true; $("play").textContent = "Pause"; AU.fire("ui"); }
 $("skip").onclick = skipIntro;
 const ctlToggle = () => { const on = document.body.classList.toggle("noctl"); $("b-hideui").textContent = on ? "SHOW CONTROLS" : "HIDE CONTROLS"; if (document.activeElement) document.activeElement.blur(); };   // (v40.2) the user: hide the controls with a button; prompts and subtitles stay
-$("b-hideui").onclick = ctlToggle;
+$("b-hideui").onclick = () => { phCtlUser = true; ctlToggle(); };
 function mash() {
   if (!qteActive(t) || !playing) return;
   const d = DIFF[S.diff];
@@ -23450,7 +23566,23 @@ function slashTry() {
 }
 $("mash").addEventListener("pointerdown", (e) => { e.preventDefault(); mash(); });
 $("tqBtn").addEventListener("pointerdown", (e) => { e.preventDefault(); slashTry(); });
-function resize() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); makeTargets(); }
+/* (mob20, phone mode: in portrait, while the film runs, the picture is a 16:9 band across the top of the screen with the controls under it
+   (body.phband, 00_page). It was the whole tall screen: a narrow crop of every shot, 4.7x the pixels of the landscape picture, with the
+   control bar over its lower half. The title keeps the full screen. In landscape the controls start hidden (SHOW CONTROLS brings them
+   back); once the button has been used it is left as the user set it.) */
+let phCtlUser = false;
+function phLayout() {
+  if (!PHONE.on) return false;
+  const B = document.body, port = innerHeight > innerWidth, film = $("title").classList.contains("hide"), band = port && film;
+  B.classList.add("phone"); B.classList.toggle("phband", band);
+  if (film && !phCtlUser && B.classList.contains("noctl") !== !port) { B.classList.toggle("noctl", !port); $("b-hideui").textContent = !port ? "SHOW CONTROLS" : "HIDE CONTROLS"; }
+  if (port && !phCtlUser) $("knobs").open = false;
+  return band;
+}
+function resize() {
+  const band = phLayout(); VIEW.band = band; VIEW.w = innerWidth; VIEW.h = band ? Math.max(120, Math.min(Math.round(innerWidth * 9 / 16), Math.round(innerHeight * 0.6))) : innerHeight;
+  if (PHONE.on) document.documentElement.style.setProperty("--pich", VIEW.h + "px");
+  renderer.setSize(VIEW.w, VIEW.h, false); cam.aspect = VIEW.w / VIEW.h; cam.updateProjectionMatrix(); makeTargets(); }
 addEventListener("resize", resize);
 if (innerWidth < 760) $("knobs").open = false;
 let st0 = "vhs80"; try { st0 = localStorage.getItem("snaptrap-style") || "vhs80"; } catch (e) {}   // first-time visitors get the VHS '80s look
@@ -23644,12 +23776,14 @@ function placeCam(P) {
 }
 const camBase = { p: new V(), q: new THREE.Quaternion() };
 let manualClock = false;   // (tools/audio_render.js: frames are driven by __st.tick, not the display)
+let bootEl = $("boot");   // (mob20: the loading cover, 00_page: taken away by the first frame, however it is driven (the display, __st.tick, __st.stepTo))
 function frame(now) { if (!manualClock) frameBody(now); requestAnimationFrame(frame); }
 /* the scene's step per drawn frame: real time, up to SCENE_DT_MAX (round 18 perf: was 0.05 s, so below 20 fps the film ran in slow motion).
    Every simulation sub-steps its own clock (softbody 12 x 1/60, strands 12 x 1/60, tentacles 24 x 1/120, ropes 30 x 1/120, the lantern
    48 x 1/240, her secondary 30 x 1/120, the walls' flesh ceil(dt*60)): 0.2 s is covered, and stays under the 0.25 s that each reads as a seek. */
 const SCENE_DT_MAX = 0.2; let wasPlaying = false;
 function frameBody(now, force) {
+  if (bootEl) { bootEl.remove(); bootEl = null; }
   // frame cap: 30 fps on low quality and while paused (nothing moves but the ambience)
   const capMs = (Q.level === "low" || (!playing && !dragging && !flyKeysDown())) ? 31 : 0;
   if (!force && capMs && now - Q.lastDrawn < capMs) return;
@@ -23658,6 +23792,7 @@ function frameBody(now, force) {
     if (Q.acc >= 1500 && Q.n >= 6) { if (Q.acc / Q.n > 26 && now - Q.since > 1500) setQuality("auto", "low"); Q.acc = 0; Q.n = 0; }
   }
   if (Q.lastDrawn && playing && !document.hidden) { const ft = now - Q.lastDrawn; if (ft > 0 && ft < 500) Q.fps = Q.fps > 0 ? Q.fps + (1000 / ft - Q.fps) * 0.05 : 1000 / ft; }   // (the Run setup panel's readout)
+  if (PHONE.on && !LOOK.ps1 && !Q.hinted && playing && Q.fps > 0 && Q.fps < 12 && t > 24) { Q.hinted = true; toast("RUNNING SLOW \u00b7 SETUP: PS1 MODELS RUN ABOUT 2X FASTER"); }   // (mob20, phone mode: said once, when the detailed models hold under 12 fps in the gut; nothing is switched for the viewer)
   Q.lastDrawn = now; Q.frameN++;
   const rdt = Math.max(0, (now - lastReal) / 1000), dt = Math.min(0.05, rdt); lastReal = now;   // dt: the camera's and the sound's step (as ever)
   const real = now / 1000;
@@ -23958,6 +24093,7 @@ setTimeout(() => { try {
    the default. To add a new toggle, add one row here. */
 const SETUP_LIST = [
   ["snaptrap-models", "Models", [["detailed", "Detailed"], ["ps1", "PS1 (low-poly)"]], "Look"],
+  ["snaptrap-phone", "Phone mode (lighter load and frames)", [["auto", "Auto (on for a phone)"], ["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-gutlook", "Gut look", [["wet", "Wet"], ["classic", "Classic"], ["lamp", "Lamp"], ["biolum", "Bioluminescent"], ["gel", "Gel"]], "Look"],
   ["snaptrap-face", "Her face", [["new", "New"], ["classic", "Classic"]], "Her"],
   ["snaptrap-bold-her", "Her look", [["bold", "Bold"], ["classic", "Classic"]], "Her"],

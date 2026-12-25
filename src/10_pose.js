@@ -299,7 +299,13 @@ function herMPeri(t) {
     if (K.S[i] > 0) m += K.S[i] * (sst((t - K.C[i] + 0.5 * PERI_SW) / PERI_SW) - sst(u));   // (the wave passing her hips carries her on; the slide gives it back)
     return m; }
   return herMRaw(t); }
-function herMBase(t) {
+function herMBase(t) {   // (mob20: memo, 01_core)
+  if (!PERF_MEMO) return herMBase0(t);
+  const C = herMBase.C || (herMBase.C = tmNew(12)), i = tmI(t, C);
+  if (C.k[i] === t) { if (PERF_MEMO_CHK) memoChk("herMBase", t, C.v[i], herMBase0(t)); return C.v[i]; }
+  const v = herMBase0(t); C.k[i] = t; C.v[i] = v; return v;
+}
+function herMBase0(t) {
   let m = GUL_PERI ? herMPeri(t) : herMRaw(t);
   if (m > 0.04 && m < GUL_LEN - 0.04) m += 0.008 * Math.sin(t * 9) + 0.005 * Math.sin(t * 23) * pumpGrip(t) * sm(0.05, 0.3, gulSq(t, true));   // trembling in the grip, not sliding about
   return clamp(m, 0, GUL_LEN);
@@ -604,7 +610,15 @@ const slamGrind = (t) => { if (t < T_SLAM || t > T_SLAM + SLAM_HOLD + 0.35) retu
   return Math.exp(-d / 0.16) * Math.sin(2 * Math.PI * 9 * d) + 0.35 * sm(0.05, 0.2, d) * (1 - sm(SLAM_HOLD, SLAM_HOLD + 0.35, d)) * Math.sin(2 * Math.PI * 2.6 * d + 1.3 * Math.sin(2 * Math.PI * 0.9 * d)); };
 const slamRip = (t, d) => { if (t < T_SLAM) return 0; const e = t - T_SLAM, f = Math.abs(d) - SLAM_V * e; if (e > 0.9) return 0;
   return Math.exp(-e / 0.3) * (Math.exp(-((f / 0.2) ** 2)) - 0.45 * Math.exp(-(((f + 0.55) / 0.22) ** 2))); };   // (a crest, then a weaker trough behind it)
-function gulSq(t, raw) {   // (raw: the pump's own grip, for herM's tremble, which periPinQ reads back)
+function gulSq(t, raw) {   // (mob20: memo, 01_core; one table for each of raw / not)
+  if (!PERF_MEMO) return gulSq0(t, raw);
+  const C = raw ? gulSq.C1 || (gulSq.C1 = tmNew(12)) : gulSq.C0 || (gulSq.C0 = tmNew(12)), i = tmI(t, C);
+  if (C.k[i] === t) { if (PERF_MEMO_CHK) memoChk(raw ? "gulSq raw" : "gulSq", t, C.v[i], gulSq0(t, raw));
+    if (!raw && GUL_PERI && !(t < T_SQUEEZE - 0.15 || t > T_SPHINCTER + 0.15)) periPinQ(t);   // (what a fresh run leaves behind: the pin weights and the wave's rings at t, which callers read after it)
+    return C.v[i]; }
+  const v = gulSq0(t, raw); C.k[i] = t; C.v[i] = v; return v;
+}
+function gulSq0(t, raw) {   // (raw: the pump's own grip, for herM's tremble, which periPinQ reads back)
   if (t < T_SQUEEZE - 0.15 || t > T_SPHINCTER + 0.15) return 0;
   const hold = sm(T_SQUEEZE - 0.1, T_SQUEEZE + 0.1, t) * (1 - sm(T_SHOVE - 0.15, T_SHOVE + 0.25, t)), fin = sm(T_CARDIA - 0.1, T_CARDIA + 0.3, t) * (1 - sm(T_SPHINCTER - 0.35, T_SPHINCTER + 0.1, t));
   const grip = 0.35 * sm(T_BRACE - 0.1, T_BRACE + 0.4, t) * (1 - sm(T_SLIP - 0.15, T_SLIP + 0.05, t)), b = gulBeat(t);
@@ -1001,7 +1015,15 @@ function periPinRaw(t) { const m0 = herM(t), Q = {};
   for (const k in GWP_PART) Q[k] = gulSqueezeAt(t, m0 + GWP_PART[k], WR_TAIL);
   const w = (x) => sm(0.05, 0.5, x);
   _ppr.a = w(Math.max(0.6 * Q.hd, Q.sh, Q.ch, 0.7 * Q.hp)); _ppr.l = w(Math.max(Q.th, Q.kn, 0.8 * Q.ft)); _ppr.tl = w(Math.max(Q.hp, Q.th, Q.kn)); _ppr.c = w(Math.max(Q.sh, Q.ch, Q.hp, Q.th, Q.kn, 0.8 * Q.ft)); return _ppr; }
-function periPinQ(t) { if (_ppq.t === t) return _ppq; let a = 0, l = 0, tl = 0, c = 0;
+function periPinQ(t) { if (_ppq.t === t) return _ppq;   // (mob20: memo, 01_core. A hit leaves what a fresh run leaves: _ppq at t, and the wave's rings at t (gulWave(t) below))
+  if (!PERF_MEMO) return periPinQ0(t);
+  const C = periPinQ.C || (periPinQ.C = tmNew(10, 4)), i = tmI(t, C);
+  if (C.k[i] === t) { const o = i * 4, V = C.v; gulWave(t);
+    if (PERF_MEMO_CHK) { const gt = _gw.t; _ppq.t = NaN; periPinQ0(t); memoChk("periPinQ a", t, V[o], _ppq.a); memoChk("periPinQ l", t, V[o + 1], _ppq.l); memoChk("periPinQ tl", t, V[o + 2], _ppq.tl); memoChk("periPinQ c", t, V[o + 3], _ppq.c); memoChk("periPinQ wave t", t, gt, _gw.t); }
+    _ppq.a = V[o]; _ppq.l = V[o + 1]; _ppq.tl = V[o + 2]; _ppq.c = V[o + 3]; _ppq.t = t; return _ppq; }
+  periPinQ0(t); if (_ppq.t === t) { const o = i * 4, V = C.v; V[o] = _ppq.a; V[o + 1] = _ppq.l; V[o + 2] = _ppq.tl; V[o + 3] = _ppq.c; C.k[i] = t; } return _ppq;
+}
+function periPinQ0(t) { let a = 0, l = 0, tl = 0, c = 0;
   for (const [k, wt] of PPQ_K) { const r = periPinRaw(t + 0.06 + 0.12 * k); a += wt * r.a; l += wt * r.l; tl += wt * r.tl; c += wt * r.c; }
   gulWave(t); const on = gulPinOn(t), hold = Math.max(chokeSt(t), slamSt(t)), f = (x) => on * Math.max(x / 9, hold);   // (the choke's and the slam's holds at t, not averaged: averaged, the slam's own ramp rocked the centring)
   let cl = 0; try { cl = GUL_CLAMP ? on * gulGulClamp(t) : 0; } catch (e) {}   // (r18 clamp, peri batch 1: while the gullet's clamp lies on her it pins her arms, legs and tail between the waves too: freed, her flailing arm shook the wall laid on it)
