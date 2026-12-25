@@ -73,3 +73,13 @@ gutSafe's clenched bound still flashed (the drawn wall there is closer in). The 
 by frame at 60 fps, 83.88-84.08: `19_at_the_surface_cut_60fps.mp4`, no flash). #14 (the tentacle slabs in that shot) is open again.
 
 Gates: still_ab off vs HEAD-without-this (off) 73.5 84.0 84.4: 0.000%. seek_test ps1 OK.
+
+## Batch 5c (qa19 #25)
+
+"Her face, under it" (73.3): the everters' flesh takes the X-ray cut (12dz xrHooks SPHD.MATS), so S1's head, on the lens side of the
+section, was cut to a hollow pink cup. Fix in 14_camera only: under cam19 the SPHD materials get 15b's per-material "draw whole" uniform
+(userData.xrOff, as bulbMat's `whole`), switched on only while that shot is on screen (shotBase). The section plane also now sits just
+inside the near wall (it was 0.3 m off her face; at this time the wall is that close anyway). S1's head is whole, dark and glossy.
+Clip `20_her_face_under_it_everter_whole_before_after.mp4`.
+
+Gates: still_ab off vs HEAD (off) 73.5 82.8: 0.000%; on vs HEAD (on) at 75.5 77.0 82.8 (other everter / X-ray shots): 0.000%. seek_test ps1 OK.
