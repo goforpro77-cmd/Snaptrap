@@ -157,6 +157,28 @@ Allocation per frame (detailed): 34 s 19.6 → 9.4 MB; 55 s 15.8 → 9.3 MB; 76 
 - **still_ab**, dev v40.74 against this branch, on ps1 and detailed: 0.000% at all 19 times (20, 22, 24, 27, 30, 35, 41, 46, 50, 52, 55, 57, 60, 65, 72, 76, 80, 86 and 90 s).
 - **seek_test:** OK on ps1 and detailed.
 
+## GPU side (measured after batch 2)
+
+- **One scene pass per frame**, into the internal colour target: 548×308 here, in a 960×540 window. After it come the overlay pass (empty in these shots) and one full-screen post quad. The normal pass runs only for the outline styles, so it is off by default.
+- **Draws in the scene pass:**
+
+  | t (s) | detailed draws | scene pass, with `gl.finish` |
+  |-|-|-|
+  | 26 | 128 | 5 ms |
+  | 72 | 170 | 8 ms |
+
+  The perf tools' "draws" column (210–360) sums `renderer.info` over everything `stepTo` renders. Read it as a relative number.
+- **Measured with a `gl.finish` after every pass**, swiftshader rasterising on the CPU is 3–45 ms a frame on ps1 and 70–270 ms on detailed. It runs asynchronously in `perf_ab`, which therefore measures mostly the JS.
+  - A real GPU does these passes in a few ms.
+  - On swiftshader the cost is fill. The detailed models draw 0.4–0.8 M triangles with per-pixel bump (`perturbN`) and subsurface terms.
+- **Nothing to merge cheaply:** the scene pass is already single, and its 130–170 draws are mostly unique dynamic meshes (walls, tentacles, strands, spewers). They can't be batched without changing how they are built.
+  - The jungle's 350 is the one place where static props could be merged or instanced. That needs care with draw order and transparency to stay pixel-identical, and it isn't where the film is slow.
+- **Conclusion:** on a real GPU the film is CPU-bound in the gut (JS 18–47 ms a frame on detailed at 26–80 s), which is why these batches cut the JS.
+
+### Tried and dropped
+
+- **A memo of the wall radius in 07d `sphCollarUpdate`** (as psUpdate has). It was exact, with 44–72% hits, but made no measurable difference (about 3k cheap calls a frame), so it was reverted to keep the diff small.
+
 ## Next
 
 - **More allocation:**
