@@ -265,3 +265,6 @@ own turn is 4 degrees, its parent's 0, the "world" reading 39. Limb directions (
 Re-measured at 60 fps: dev head ps1 118 .. 131: 0 arm frames (her tail at 130.95, in the black); this branch (dev head + b11 .. b13)
 ps1 84 .. 131: 0 mid-shot frames. Gates on the merge: seek_test OK; still_ab toggle off vs dev head 0.000% at 14.3, 16.0, 17.0, 116.5,
 118.5, 120.7, 127.7. (Dev head against itself differs 2.67% at t = 16.0 when that is the first time sampled: not this branch.)
+Detailed 84 .. 131 on the merge: 0 arm frames. The last flag, her tail at T_BLACK + 0.2 (in the black): the tail calm now holds to her
+last frame (11a, `SECG.soak` to T_HER_END under the toggle). bone_turn 128 .. 133: 0 on ps1 and detailed; seek_test OK; still_ab toggle off
+0.000% at 130.5, 131.0, 131.4; clip_check 127 .. 132 ps1 0 bad steps. So 84 .. 131 has 0 mid-shot frames on both models.
