@@ -319,12 +319,12 @@ function gutDepth(x, y, z, tt) {
 const HC_STO_MAX = 0.18;   // (lab19: the stomach push, at most this in all a frame)
 const _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _ho = new V(), _hp0 = new V(), _hn0 = new V(), _hn1 = new V(), _hv0 = new V(), _hv1 = new V();
 /* swing bone (about its own origin) so the proxy capsule ends ids come inside by at least their radius + IN */
-function swingIn(bone, ids, tt, maxA, yMax = 1e9) {
+function swingIn(bone, ids, tt, maxA, yMax = 1e9, pad = 0) {   // (pad: open20, extra clearance for parts wider than their capsule)
   for (let it = 0; it < 3; it++) {
     let worst = 0;
     for (const i of ids) { const d0 = BP.defs[i], e = d0[10].matrixWorld.elements, lx = d0[4], ly = d0[5], lz = d0[6];   // the capsule's far end, as posed now
       const x = e[0] * lx + e[4] * ly + e[8] * lz + e[12], y = e[1] * lx + e[5] * ly + e[9] * lz + e[13], z = e[2] * lx + e[6] * ly + e[10] * lz + e[14]; if (y > yMax) continue;
-      const d = gutDepth(x, y, z, tt) - BP.r[i] - 0.012;
+      const d = gutDepth(x, y, z, tt) - BP.r[i] - 0.012 - pad;
       if (d < worst) { worst = d; _hp0.set(x, y, z); _hn0.copy(GD.n); } }
     if (worst >= 0) return;
     bone.getWorldPosition(_ho);
@@ -408,6 +408,8 @@ function herContain(tt) {
     for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { swingIn(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * k, -0.05); swingIn(L.kn, ci("shin" + s, "foot" + s), tt, 1.2 * k, -0.05); swingIn(L.ft, ci("foot" + s), tt, 0.8 * k, -0.05); }
     GD_NOXT = FIX18; R.tail.forEach((b, i) => swingIn(b, ci(...R.tail.slice(i).map((_, j) => "tail" + (i + j))), tt, 0.8 * k, -0.05)); GD_NOXT = false;
     for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { swingIn(A.sh, ci("upperArm" + s, "foreArm" + s), tt, 1.0 * k, -0.05); swingIn(A.el, ci("hand" + s, "thumb" + s), tt, 1.0 * k, -0.05); }
+    if (OPEN20) { updateBodyProxy(); for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { swingIn(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * k, -0.05, 0.05); swingIn(L.kn, ci("shin" + s, "foot" + s), tt, 1.2 * k, -0.05, 0.05); swingIn(L.ft, ci("foot" + s), tt, 0.8 * k, -0.05, 0.05); }
+      for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { swingIn(A.sh, ci("upperArm" + s, "foreArm" + s), tt, 1.0 * k, -0.05, tt > T_POP + 0.1 ? 0.02 : 0); swingIn(A.el, ci("hand" + s, "thumb" + s), tt, 1.0 * k, -0.05, tt > T_POP + 0.1 ? 0.06 : 0); } }   // (open20, clip_check 12-24 s: one pass left a kicked foot 52 mm and a hand 45 mm through the funnel wall for a step or three; a second pass takes up what the first one's limit left)
     updateBodyProxy(); return;
   }
   if (escapeAt !== null || tt < T_IN - 0.3 || tt > T_HER_END || !char.visible) return;   // (fix18: T_HER_END, 01_core)
@@ -474,6 +476,10 @@ function herContain(tt) {
         if (q0) { L.hp.quaternion.copy(qs.slerp(L.hp.quaternion, fr)); L.kn.rotation.x = lerp(ks, L.kn.rotation.x, fr); L.hp.updateMatrixWorld(true); } }
       sw(L.ft, ci("foot" + s), tt, 0.8 * lw); } }
   GD_NOXT = FIX18; R.tail.forEach((b, i) => sw(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8)); GD_NOXT = false; tailCalm2(tt);
+  /* end20: in the stomach the wall has the last word. The calm above eases the tail towards this frame's swing-in, so when her body is thrown it lagged
+     and stayed out through the wall (ps1: up to 336 mm at 106.3 .. 106.7). Swing it in once more from the calmed pose (near last frame's, so the same one
+     of the wall's two answers), and the calm remembers the contained pose */
+  if (END20 && TC2.sto) { R.tail[0].updateMatrixWorld(true); GD_NOXT = FIX18; R.tail.forEach((b, i) => sw(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8)); GD_NOXT = false; tailCalm2Keep(); }
   R.ears.forEach((e) => sw(e, ci(e.userData.s < 0 ? "earL" : "earR"), tt, 0.8));
   R.hair.forEach((h, i) => sw(h, ci("hair" + i), tt, 0.8));
   if (rawP) GSQ_RAW = rawP0;

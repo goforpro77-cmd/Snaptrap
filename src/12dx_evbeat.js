@@ -19,9 +19,9 @@ function evbTrack(keys, u, o) { for (const [u0, d, z, v] of keys) { if (u <= u0)
 const EVH0 = { x: 0.15, y: -0.75, z: 2.32, p: 0.1, yw: 0, r: 0, j: 0.03 };
 const EVH = [
   [EVB.rise, 2.0, 0.98, { y: -0.12, p: 0.02 }], [EVB.rise + 1.35, 2.1, 0.98, { y: 0.1, p: -0.1 }], [EVB.jaws, 1.6, 0.95, { j: 0.85, p: -0.3, y: 0.16 }],                                 // it surfaces, slow; its jaws come apart
-  [EVB.come - 0.2, 1.0, 0.9, { j: 0.3, p: -0.02, y: 0.06 }], [EVB.come, 2.3, 0.95, { z: 1.88, x: 0.05 }],                          // low in the acid, toward her
+  [EVB.come - 0.2, 0.9, 0.9, { j: 0.35, p: -0.04, y: 0.1 }], [EVB.come, 2.1, 0.95, { z: 1.8, x: 0.05 }], [EVB.come + 0.9, 1.0, 0.85, { y: 0.3, p: -0.16, j: 0.95 }], [EVB.come + 1.5, 0.7, 0.8, { yw: 0.14, r: -0.12 }],                          // low in the acid, toward her
   [EVB.lunge - 0.45, 0.45, 0.9, { z: 1.92, p: 0.12, j: 0.15 }], [EVB.lunge, 0.42, 0.75, { z: 1.6, y: 0.58, p: -0.06, j: 0.8 }],      // it gathers, and lunges
-  [EVB.cut + 0.05, 0.4, 0.55, { z: 1.9, y: 0.56, p: -0.6, yw: -0.5, r: 0.35 }], [EVB.cut + 0.5, 0.22, 0.8, { j: 0.12 }], [EVB.cut + 0.62, 0.6, 0.7, { yw: 0.5, r: -0.45, p: -0.25, j: 0.7 }],   // cut: flung back, thrashing
+  [EVB.cut, 0.17, 0.75, { y: 0.4, p: 0.34, yw: 0.55, r: -0.5, j: 0.25 }], [EVB.cut + 0.17, 0.4, 0.55, { z: 1.95, y: 0.56, p: -0.65, yw: -0.5, r: 0.35, j: 0.9 }], [EVB.cut + 0.55, 0.22, 0.8, { j: 0.15 }], [EVB.cut + 0.62, 0.6, 0.7, { yw: 0.5, r: -0.45, p: -0.25, j: 0.7 }],   // cut: flung back, thrashing
   [EVB.cut + 1.1, 0.5, 0.7, { yw: -0.35, r: 0.3, p: -0.45, j: 0.3 }], [EVB.under - 0.1, 0.8, 0.9, { y: 0.2, p: -0.55, j: 0.6 }], [EVB.under + 0.3, 2.3, 0.97, { y: -0.95, z: 2.1, p: -0.75 }], [EVB.under + 0.4, 0.7, 0.8, { yw: 0.25, r: -0.25 }],   // it goes down backwards, its jaws last
 ];
 const _ebh = {}, evbHead = (u) => evbTrack(EVH, u, Object.assign(_ebh, EVH0));
@@ -40,7 +40,7 @@ function evbMachete(t) {
 const _epW = new V(), _epF = new V(), _epT = new V();
 /* her left hand, in the frame: guard, the cut (up over her shoulder, across), guard again */
 const EVL0 = { x: -0.42, y: 0.42, z: 0.62 };
-const EVL = [[EVB.pull + 0.5, 0.7, 0.8, { x: -0.3, y: 0.5, z: 0.68 }], [EVB.lunge - 0.1, 0.4, 0.85, { x: -0.52, y: 0.92, z: 0.3 }], [EVB.cut - 0.13, 0.2, 0.7, { x: 0.28, y: 0.3, z: 0.95 }],
+const EVL = [[EVB.pull + 0.5, 0.7, 0.8, { x: -0.3, y: 0.5, z: 0.68 }], [EVB.lunge - 0.1, 0.4, 0.85, { x: -0.52, y: 0.92, z: 0.3 }], [EVB.cut - 0.13, 0.2, 0.7, { x: 0.3, y: 0.12, z: 0.92 }],
   [EVB.cut + 0.45, 0.55, 0.85, { x: -0.5, y: 0.02, z: 0.3 }], [EVB.breath + 0.2, 0.9, 0.9, { x: -0.3, y: 0.28, z: 0.56 }], [EVB.slip + 0.1, 0.5, 0.85, { x: 0.36, y: 0.6, z: 0.85 }]];
 const _epl = {};
 /* (r20) the grip where the machete really is: 13_vines keeps it buried in the moving wall, up to half a metre in from TN_HANDLE, so her hand held the air beside it.
@@ -104,8 +104,8 @@ float en(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   ${kind === "skin" ? `if (uCut > 0.0 && q.y > 0.03 && q.z > 0.0) { float ax = q.x + 0.02, ln = q.z - 0.53 + 0.28 * ax + 0.012 * (m2 - 0.5), e = smoothstep(0.24, 0.16, abs(ax)), w = 0.024 * uCut * e, d = abs(ln);
     float lip = (1.0 - smoothstep(w, w + 0.045, d)) * e * uCut; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.23, 0.06, 0.045), 0.9 * lip);          // (its edges, swollen)
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.006, 0.001, 0.002), (1.0 - smoothstep(w * 0.7, w, d)) * step(0.001, w));                            // (and the cut itself)
-    float col = en(vec3(q.x * 34.0, 3.0, 1.0)), run = ln * -1.0, len = (0.05 + 0.2 * col) * uOoze; float dr = smoothstep(0.42, 0.6, col) * step(0.0, -run + 0.0) * (1.0 - smoothstep(len * 0.8, len + 0.004, -run)) * e;
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.022, 0.004), 0.95 * dr); eWet = mix(eWet, 0.55, max(dr, lip)); }` : ""}
+    float col = en(vec3(q.x * 34.0, 3.0, 1.0)), run = ln * -1.0, len = (0.03 + 0.09 * col) * uOoze; float dr = smoothstep(0.6, 0.8, col) * step(0.0, -run + 0.0) * (1.0 - smoothstep(len * 0.8, len + 0.004, -run)) * e;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02, 0.004, 0.005), 0.6 * dr); eWet = mix(eWet, 0.4, max(dr, lip)); }` : ""}
   }`).replace("#include <aomap_fragment>", `float eSp = dot(reflectedLight.directSpecular, vec3(0.34)) * eWet * ${ps ? "1.0" : "0.5"}; ${kind === "skin" ? "eSp = 0.2 * (1.0 - exp(-eSp / 0.2)) * ePore;" : ""}   // (its shine is capped, and broken up by its pores: no pale sheets on it)
   reflectedLight.directSpecular = eSp * vec3(0.95, 0.76, 0.6);
   { float fr = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0); reflectedLight.indirectDiffuse += vec3(0.16, 0.035, 0.03) * fr * ${kind === "skin" ? "0.7" : "0.2"}; }
@@ -160,14 +160,15 @@ function evbDraw(t, py) {
       for (let j = 0; j < f.nr; j++) { const v = j / (f.nr - 1), neck = 1 - 0.75 * Math.sin(Math.PI * Math.min(1, v * 1.1)) * (1 - 0.7 * k), r = (0.006 + 0.034 * wd * wd) * neck * (0.8 + 0.3 * Math.sin(v * 9 - u * 7 + q)), rz = Math.min(r, 0.004 + 0.008 * wd);
         for (let c = 0; c < f.nc; c++) { const th = c / f.nc * Math.PI * 2; f.set(j, c, _ecA.x + EVF.x.x * Math.cos(th) * r + EVF.z.x * Math.sin(th) * rz, y0 - h0 * v, _ecA.z + EVF.x.z * Math.cos(th) * r + EVF.z.z * Math.sin(th) * rz, v * h0 - u * 1.2, th, 0, 0, 0, Math.max(r, 0.006)); } }
       f.finish(f.nr); });
+    if (u > EVB.cut && u < EVB.cut + 0.42) { const hc = evbHead(EVB.cut); evbPt(hc.x, py - STO.y + hc.y + 0.12, hc.z - 0.52, _ecA); for (let q = 0; q < 3; q++) sprSplash(_ecA.x + EVF.x.x * 0.09 * (q - 1), _ecA.y, _ecA.z + EVF.x.z * 0.09 * (q - 1), T_EVB0 + EVB.cut + 0.02 * q, t, 2.6, 790 + q); evbHead(u); }   // (the blow knocks the acid off its snout)
     // the acid breaking round it
     for (const [a, big] of [[1.0, 1.0], [1.7, 1.3], [2.5, 1.2], [3.3, 1.0], [EVB.lunge + 0.08, 1.8], [EVB.cut + 0.55, 1.6], [EVB.cut + 1.1, 1.8], [EVB.under + 0.45, 2.0], [EVB.under + 0.85, 2.4], [EVB.under + 1.15, 2.4]]) for (const s of [-1, 1]) { evbPt(h.x + s * 0.34, 0, h.z - 0.25, _ecA); sprSplash(_ecA.x, py, _ecA.z, T_EVB0 + a + 0.05 * s, t, big, 700 + Math.round(a * 10) + s); } }
   // the roof lets go: thin sheets that tear open and run into strings as they fall, with streaks between; nothing solid
   const top = 1.5, H = top - (py - STO.y); if (F) F.forEach((f, q) => { const film = q < 4, t0 = EVB.turn + 0.2 + 0.5 * hash(q, 81), t1 = 14.5 + 0.7 * hash(q, 82), a = u - t0, b = u - t1; if (a <= 0 || b >= 0.75) return;
     const foot = Math.min(H, 3.2 * a * a + 0.4 * a), tail = b > 0 ? Math.min(H, 3.2 * b * b + 0.2 * b) : 0; if (foot - tail < 0.02) return; f.mesh.visible = true;
     const an = film ? (q - 1.5) * 0.5 : hash(q, 83) * 6.28, ox = film ? (q - 1.5) * 0.115 : 0.27 * (hash(q, 84) * 2 - 1), oz = 0.07 * (hash(q, 85) * 2 - 1), ca = Math.cos(an), sa = Math.sin(an);
-    for (let j = 0; j < f.nr; j++) { const v = j / (f.nr - 1), d = lerp(tail, foot, v), run = d * (film ? 2.6 : 3.6) - u * (film ? 5.5 : 8), n = 0.5 + 0.5 * afbm(run + q * 7.3, 1961 + q), tear = sm(film ? 0.3 : 0.38, film ? 0.55 : 0.6, n), ends = Math.min(1, 9 * v, 9 * (1 - v)), thin = 1 - 0.35 * d / H;
-      const rx = Math.max(0.0012, (film ? 0.095 : 0.014) * tear * ends * thin * (0.75 + 0.5 * hash(q, 86))), rz = film ? Math.min(rx, 0.0045) : rx, wob = 0.03 * Math.sin(d * 3.2 - u * 3 + q) * v;
+    for (let j = 0; j < f.nr; j++) { const v = j / (f.nr - 1), d = lerp(tail, foot, v), run = d * (film ? 2.6 : 3.6) - u * (film ? 5.5 : 8), n = 0.5 + 0.5 * afbm(run + q * 7.3, 1961 + q), tear = sm(film ? 0.12 : 0.3, film ? 0.4 : 0.55, n), ends = Math.min(1, 9 * v, 9 * (1 - v)), thin = 1 - 0.35 * d / H;
+      const rx = Math.max(0.0012, (film ? 0.17 : 0.03) * tear * ends * thin * (0.75 + 0.5 * hash(q, 86))), rz = film ? Math.min(rx, 0.0045) : rx, wob = 0.03 * Math.sin(d * 3.2 - u * 3 + q) * v;
       evbPt(EVB_FX + ox * (1 + 0.35 * v) + wob, top - d, EVB_FZ + oz, _ecA);
       for (let k = 0; k < f.nc; k++) { const th = k / f.nc * Math.PI * 2, lx = Math.cos(th) * rx * (1 + (film ? 0.25 * Math.sin(d * 17 - u * 21 + (k < f.nc / 2 ? 0 : 2)) : 0)), lz = Math.sin(th) * rz + (film ? 0.012 * Math.sin(Math.cos(th) * 5 + d * 6 - u * 9) : 0), X = lx * ca - lz * sa, Z = lx * sa + lz * ca;
         f.set(j, k, _ecA.x + EVF.x.x * X + EVF.z.x * Z, _ecA.y, _ecA.z + EVF.x.z * X + EVF.z.z * Z, d - u * 2.5, th, 0, film ? 0.8 : 0, 0, Math.max(rx, 0.006)); } }
@@ -196,11 +197,12 @@ function evbShots(t, out) {
   add("Something in the pool (close)", 0, () => [L(dr(0.98, 0.86, 0, 4.7), dr(-0.12, -0.05, 0, 4.4), dr(1.17, 1.31, 0, 4.7)), evbPt(0.15, dr(-0.44, -0.24, 0.5, 3.6), 1.97)]);
   add("Her face: it is in here with her", EVB.seen, () => sprFaceLens(t, pose(t), 20, 0.47, 0.13));
   add("It comes for her", EVB.come, () => [L(dr(1.1, 0.95, 5.9, 8.1), dr(0.3, 0.4, 5.9, 8.1), dr(2.65, 2.5, 5.9, 8.1)), evbPt(-0.02, dr(0.14, 0.18, 5.9, 8.1), 0.8)]);
-  add("She cuts it", EVB.lunge - 0.15, () => [L(-1.4, 0.55, 1.35), evbPt(0.1, 0.36, dr(0.9, 1.05, 8.8, 9.4))]);
-  add("The cut (close)", EVB.cut + 0.17, () => { evbHeadPt(u, 0, 0.13, 0.5, _esA); return [gutSafe(_esA.clone().addScaledVector(EVF.x, -0.5).addScaledVector(EVF.z, -0.42).add(up(0.34)), t), _esA.clone()]; });
+  add("It comes for her (close)", EVB.come + 1.1, () => [L(dr(-0.72, -0.6, 7, 8.3), dr(0.5, 0.4, 7, 8.3), dr(0.42, 0.52, 7, 8.3)), evbPt(0.04, dr(-0.08, -0.02, 7, 8.3), 1.4)]);   // (r20, qa19 #35: from beside her, down its throat)
+  add("She cuts it", EVB.lunge - 0.15, () => { const a = u - EVB.cut, kk = a > 0 ? Math.sin(Math.min(Math.PI * 1.5, a * 14)) * Math.exp(-5 * a) : 0; return [L(-1.4, 0.55 + 0.03 * kk, 1.35), evbPt(0.1 + 0.05 * kk, 0.36 - 0.1 * kk, dr(0.9, 1.05, 8.8, 9.4))]; });
+  add("The cut (close)", EVB.cut + 0.42, () => { evbHeadPt(u, 0, 0.13, 0.5, _esA); return [gutSafe(_esA.clone().addScaledVector(EVF.x, -0.5).addScaledVector(EVF.z, -0.42).add(up(0.34)), t), _esA.clone()]; });
   add("It goes under", EVB.under - 0.1, () => [L(-0.85, 0.52, 1.2), evbPt(0.28, dr(0.06, -0.12, 10.3, 11.4), 1.75)]);
   add("A breath", EVB.breath - 0.1, () => sprFaceLens(t, pose(t), 28, 0.72, 0.1));
-  add("The stomach turns on her", EVB.turn + 0.1, () => [L(dr(-1.5, -1.42, 12.5, 16), 0.6, dr(1.3, 1.2, 12.5, 16)), evbPt(0.35, 0.24, 0.72)]);
+  add("The stomach turns on her", EVB.turn + 0.1, () => [L(dr(-1.5, -1.42, 12.5, 16), 0.6, dr(1.3, 1.2, 12.5, 16)), evbPt(0.42, 0.24, dr(0.95, 1.0, 12.5, 16))]);
 }
 /* (tools) the beat's start; the machete's hilt and tip, her left hand, her face, the snout's tip, in the frame (m) */
 if (EVB_ON) window.__evb = { pose: (t) => pose(t), fr: (v) => { const d = new V().fromArray(v).sub(EVF.o); return [d.dot(EVF.x), d.y, d.dot(EVF.z)]; }, handle: () => TN_HANDLE.toArray(), mach: () => machete.matrix.elements.slice(), near: () => { const v = new V(), ab = new V(), ap = new V(); let m = [9, ""]; for (const pr of [EVC.up, EVC.jaw]) for (const o of pr.children) { const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i += 3) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld);

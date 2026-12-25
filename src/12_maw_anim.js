@@ -83,6 +83,18 @@ function petalTargets(i, tt, out) {
   for (let k = 1; k < 4; k++) out[k] = (0.03 + 0.03 * hg) * Math.sin(tt * 1.4 + i * 0.9 - k * 0.8) + qv * 0.014 * Math.sin(tt * 23 + i * 2.1 - k * 1.3) + 0.06 * shut * mawOpenW(i, tt) + 0.09 * spasm * (0.6 + 0.4 * Math.sin(tt * 17 + k))
     + 0.3 * hood + droop + (k === 1 ? 0.3 * ld - 0.15 * near * _hof.press : 0);
 }
+/* (round 20, clamp18 batch 9, for open20: localStorage snaptrap-fun-gulp "heavy" (default) | "classic") the gulp heavier and wetter: the ring that
+   runs down the funnel behind her is thicker and deeper with a second close behind it, the throat's mouth at the funnel's bottom cinches shut
+   behind her hands as the ring reaches it (T_GULP + 0.25..0.55, let go slowly by T_GULP + 2.3), then the funnel goes slack: a slow sag out
+   and settle over about a second. Her body still holds the wall off her (funPass) */
+const FUN_GULP = (() => { try { return localStorage.getItem("snaptrap-fun-gulp") !== "classic"; } catch (e) { return true; } })();
+/* (round 20, clamp18 batch 10, for open20: localStorage snaptrap-fun-arms "on" (default) | "off") before the swallow the funnel's hug holds off her
+   body's spheres (07 HER_BODY), which give each arm only an elbow and a hand: hanging from the lip (T_HANG..T_ANCHOR) her forearms and upper
+   arms sank up to 46 mm into the rim (detailed model). Not for want of spheres alone: at the rim the funnel's vertices stand ~14 cm apart, so
+   the triangle between two of them cut through her forearm however the vertices clung. The funnel's copy adds two spheres on each upper arm
+   and three on each forearm, and while she hangs from it (T_HANG - 0.3..T_ANCHOR + 0.5) the rim's top 0.4 m sags out and down under her arms,
+   up to FUN_ARM_DENT, smoothly (a Gaussian FUN_ARM_W wide, wider than its vertex spacing: a bigger sphere tented the lit rim into a spike) */
+const FUN_ARM_DENT = 0.06, FUN_ARM_W = 0.22, FUN_ARMS = (() => { try { return localStorage.getItem("snaptrap-fun-arms") !== "off"; } catch (e) { return true; } })(), _fa0 = new V(), _fa1 = new V(), _fa2 = new V();
 /* -- the funnel's cage: goals -- */
 const FUN_CR = funWall.cage.CR, FUN_CC = funWall.cage.CC;
 const funS = { swallow: false, pre: null, preBuf: null, box: null, hugS: 0, y0: 0, y1: 0, cling: new Float32Array(funWall.cage.n), lipF: new Float32Array(funWall.rowsF), rho0: new Float32Array(funWall.nF),
@@ -108,6 +120,10 @@ function funGoals(tt, g) {
     }
     k -= 0.07 * tw * deep + 0.08 * hurt * sm(-0.1, -0.9, y) + 0.1 * slam * sm(0, -0.8, y);                // the poke, the wounds, the slam: it clenches
     k -= 0.24 * gulpA * Math.exp(-Math.pow((y - gulpY) / 0.5, 2));                                         // the gulp: a ring of contraction runs down the throat behind her
+    if (FUN_GULP) { const g2 = sm(T_GULP - 0.07, T_GULP + 0.68, tt), y2 = lerp(-0.4, -4.0, g2), cin = sm(T_GULP + 0.25, T_GULP + 0.55, tt) * (1 - sm(T_GULP + 1.0, T_GULP + 2.3, tt)), rt = tt - (T_GULP + 0.75);
+      k -= 0.16 * gulpA * Math.exp(-Math.pow((y - gulpY) / 0.75, 2)) + 0.12 * gulpA * (g2 < 1 ? 1 : 0) * Math.exp(-Math.pow((y - y2) / 0.4, 2))   // (the heavy gulp: a thick ring, a second behind it)
+        + 0.34 * cin * sm(-2.7, -3.4, y)                                                                                                   // (the throat's mouth cinches shut behind her hands)
+        - (rt > 0 ? 0.07 * Math.exp(-rt / 0.45) * Math.sin(rt * 5.2) * sm(-0.3, -1.2, y) : 0); }                                         // (then slack: it sags out and settles)
     if (hugS > 0) k -= 0.24 * hugS * sm(funS.y0 - 0.5, funS.y0, y) * (1 - sm(funS.y1, funS.y1 + 0.5, y)); // and where she is, it closes on her
     for (let c = 0; c < FUN_CC; c++, i++) g[i] = r === FUN_CR - 1 ? 1 : Math.max(0.35, k - cl[i] + 0.01 * m.quiver * Math.sin(tt * 31 + c * 1.7 + r * 0.9) + (idle > 0 ? funS.idleK[i] : 0));
   }
@@ -133,7 +149,12 @@ function funPass(t, write) {
       if (rays) {
         const q0 = R0[vi], e = FE[i];
         if (e > 0) { const kq = e / q0, nd = nr + W.nodeCol[i]; if (kq > mx[nd]) mx[nd] = kq; sx[nd] += kq; ct[nd]++; if (e > q0 * k) { push = e - q0 * k; if (j < r0) r0 = j; if (j > r1) r1 = j; } }
-      } else if (pre && inBox(box, x, y, z)) { cling(x, y, z, pre, 0, 0.45, _cl); PM[vi] = 0; WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; continue; }
+      } else if (pre && inBox(box, x, y, z)) { cling(x, y, z, pre, 0, 0.45, _cl);
+        if (FUN_ARMS && funS.dent > 0 && y > -0.4) { const A = funS.armBuf; let m = 0;   // (batch 10: a smooth sag of the rim under her arms, wider than its vertex spacing)
+          for (let q = 0; q < A.length; q++) { const d2 = (A[q].p.x - x) ** 2 + (A[q].p.y - y) ** 2 + (A[q].p.z - z) ** 2, w = Math.exp(-d2 / (FUN_ARM_W * FUN_ARM_W)); if (w > m) m = w; }
+          for (let q = 4; q < 8; q++) { const d2 = (pre[q].p.x - x) ** 2 + (pre[q].p.y - y) ** 2 + (pre[q].p.z - z) ** 2, w = Math.exp(-d2 / (FUN_ARM_W * FUN_ARM_W)); if (w > m) m = w; }
+          const dd = FUN_ARM_DENT * funS.dent * m * sm(-0.4, -0.05, y), rr = Math.hypot(_cl.x, _cl.z) || 1; _cl.x *= 1 + dd / rr; _cl.z *= 1 + dd / rr; _cl.y -= 0.5 * dd; }
+        PM[vi] = 0; WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; continue; }
       PM[vi] = push; WS[o] = x; WS[o + 1] = y; WS[o + 2] = z;
     }
   }
@@ -183,7 +204,15 @@ function pitAnim(t) {
   const cl = funS.cling;
   if (hugW > 0 && !swallow) {                                                // before the swallow: the wall is drawn to her where she hangs in it
     const body = updateHerBody(), pre = funS.preBuf || (funS.preBuf = body.map(() => ({ p: new V(), r: 0 })));
-    body.forEach((b, q) => { pre[q].p.copy(b.p).sub(PIT); pre[q].r = b.r + 0.02; }); funS.pre = pre; funS.box = bodyBox(pre, 0.45);
+    body.forEach((b, q) => { pre[q].p.copy(b.p).sub(PIT); pre[q].r = b.r + 0.02; }); funS.pre = pre;
+    if (FUN_ARMS) { const A = funS.armBuf || (funS.armBuf = Array.from({ length: 10 }, () => ({ p: new V(), r: 0 }))), all = funS.preAll || (funS.preAll = pre.concat(A));   // (batch 10: her arms on the rim, see FUN_ARMS)
+      const hg = sm(T_HANG - 0.3, T_HANG, t) * (1 - sm(T_ANCHOR + 0.1, T_ANCHOR + 0.5, t));
+      let n = 0; for (const sd of ["L", "R"]) { const a = R["arm" + sd]; a.sh.getWorldPosition(_fa0).sub(PIT); a.el.getWorldPosition(_fa1).sub(PIT); a.hand.getWorldPosition(_fa2).sub(PIT);
+        for (const f of [0.35, 0.7]) { A[n].p.lerpVectors(_fa0, _fa1, f); A[n++].r = 0.065 + 0.02; }
+        for (const f of [0.25, 0.5, 0.75]) { A[n].p.lerpVectors(_fa1, _fa2, f); A[n++].r = lerp(0.06, 0.05, f) + 0.02; } }
+      funS.dent = hg;
+      funS.pre = all; }
+    funS.box = bodyBox(funS.pre, 0.45);
     for (let r = 0, i = 0; r < FUN_CR; r++) {
       const y = funRowY(r), rad = funnelR(clamp(y, -3.62, 0)), fade = 1 - sm(-0.5, -0.05, y);
       for (let c = 0; c < FUN_CC; c++, i++) {
@@ -198,6 +227,7 @@ function pitAnim(t) {
   pitGlow.intensity = 0.6 + 0.6 * sm(T_TWITCH, T_BURST, t) + 0.12 * Math.sin(t * 3) + 0.85 * (escapeAt === null ? sm(T_POP, T_DEEP, t) * (1 - sm(T_AFTER, T_AFTER + 2, t)) : 0) + (0.25 + 0.6 * hunger) * beat;
   pitGroup.userData.funnel.material.userData.flesh.uGlowCol.value.copy(pitGroup.userData.funnel.userData.glow0).multiplyScalar(escapeAt === null ? 1 - 0.7 * sm(T_IN - 0.3, T_IN + 0.3, t) : 1);
   if (escapeAt === null) pitGlow.intensity *= 1 - 0.55 * sm(T_IN, T_GULP, t);   // in the throat with her it would flood the walls
+  if (OPEN20 && escapeAt === null) pitGlow.intensity *= 1 - 0.62 * sm(T_POP - 0.3, T_DEEP + 0.3, t) * (1 - sm(T_IN, T_GULP, t));   // open20: on the plunge the lens is inside the funnel and the glow sits a metre off the wall: it burned white
   pitGlow.position.y = -1.8 + 0.7 * (escapeAt === null ? sm(T_POP, T_DEEP, t) : 0);
   throatGlow.material.opacity = (0.12 + 0.18 * hunger + 0.3 * beat * (0.3 + hunger)) * fed * sm(0.3, 0.9, cam.position.distanceTo(throatGlow.position)) * (1 - psVoid(t));   // (round 17b: out while the purse-string lets her go: over the opened ring this additive disc read as a flat orange blob, 24.93-25.20; the depths below are dark flesh then, 07d psClearTint)
   throatGlow.scale.setScalar(0.85 + 0.25 * beat);

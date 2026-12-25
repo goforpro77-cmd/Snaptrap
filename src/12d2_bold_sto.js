@@ -14,7 +14,7 @@
 const BSU = { uBSk: { value: 0 }, uBSkA: { value: 0 }, uBSt: { value: 0 }, uBSpy: { value: 0 }, uBSdeep: { value: new THREE.Color(0x060502) }, uBSglow: { value: new THREE.Color(0x6a8a12) },
   uBSfoam: { value: new THREE.Color(0x2a2410) }, uBSa: { value: new THREE.Vector2(0.9, 0.99) }, uBSher: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) },
   uBSupV: { value: new V(0, 1, 0) }, uBSrimV: { value: new V(0, 1, 0) }, uBSrimC: { value: new THREE.Color(0) }, uBSacidC: { value: new THREE.Color(0) },
-  uBShaze: { value: new THREE.Vector3(0.7, 3.0, 0.7) }, uBShazeC: { value: new THREE.Color(0x090103) }, uBStent: { value: new THREE.Vector4(0, 0, 0, 0) }, uBSwarm: { value: 0 } };   // (uBSwarm: 12dx, the pool creature beat: the chamber's crimson light glints amber off the acid, not pink)
+  uBShaze: { value: new THREE.Vector3(0.7, 3.0, 0.7) }, uBShazeC: { value: new THREE.Color(0x090103) }, uBStent: { value: new THREE.Vector4(0, 0, 0, 0) }, uBSwarm: { value: 0 }, uBSw20: { value: 1 } };   // (uBSwarm: 12dx, the pool creature beat: the chamber's crimson light glints amber off the acid, not pink)
 const BS_NOISE = `
 float bsH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float bsN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -100,22 +100,30 @@ const BS_W20 = `
     { vec2 d1 = vec2(0.8, 0.6), d2 = vec2(-0.5, 0.866), d3 = vec2(0.31, -0.95);
       vec2 g = 0.9 * d1 * cos(dot(bq, d1) * 7.0 - bt * 0.8) + 0.7 * d2 * cos(dot(bq, d2) * 11.0 + bt * 0.62) + 0.45 * d3 * cos(dot(bq, d3) * 17.0 - bt * 1.05);
       g += w20dir * cos(hd * 34.0 - bt * 2.3) * exp(-max(hd, 0.0) * 3.2) * 2.4 * step(0.0, hd);
-      vec3 wN = normalize(bN + (viewMatrix * vec4(g.x, 0.0, g.y, 0.0)).xyz * 0.1), wR = reflect(-bV, wN);
+      vec3 wN = normalize(mix(bN, uBSupV, 0.85) + (viewMatrix * vec4(g.x, 0.0, g.y, 0.0)).xyz * 0.1), wR = reflect(-bV, wN);   // (qa19 #43: the mesh's own coarse normals lit whole hexagons of faces as flat bright plates wherever the surface was dimpled; the shading normal is the level surface plus the swells, a little of the mesh's)
       float wnv = clamp(abs(dot(wN, bV)), 0.0, 1.0), wfr = 0.03 + 0.97 * pow(1.0 - wnv, 5.0);
       float th = bsN(bq * 2.2 + vec2(0.03, -0.02) * bt) * 0.6 + n1 * 0.4;
       vec3 amb = mix(vec3(0.02, 0.008, 0.002), vec3(0.12, 0.058, 0.011), smoothstep(0.3, 0.9, th));
       float sp = pow(max(dot(wR, uBSrimV), 0.0), 48.0) + 0.1 * pow(max(dot(wR, uBSupV), 0.0), 26.0);
       float raft = smoothstep(0.52, 0.8, bsN(bq * 8.0 + 0.012 * g + vec2(0.012, 0.017) * bt) * 0.7 + 0.3 * n2) * (0.2 + 0.8 * max(men, 1.0 - smoothstep(0.0, 0.3, hd)));
-      col = amb + vec3(0.3, 0.05, 0.035) * wfr * 0.55 + vec3(0.5, 0.27, 0.075) * sp * 0.3 + reflectedLight.directSpecular * (0.12 + 0.55 * wfr) + vec3(0.36, 0.2, 0.045) * edge * (0.3 + 0.3 * n2);
+      col = amb + vec3(0.3, 0.05, 0.035) * wfr * 0.55 + vec3(0.5, 0.27, 0.075) * sp * 0.42 * uBSw20 + min(reflectedLight.directSpecular, vec3(0.5)) * (0.03 + 0.12 * wfr) * uBSw20 + vec3(0.36, 0.2, 0.045) * edge * (0.3 + 0.3 * n2);
       col = mix(col, vec3(0.2, 0.15, 0.075) * (0.65 + 0.6 * n1), 0.55 * raft);
-      ba = max(max(mix(uBSa.x, uBSa.y, wfr), 0.9 * edge), 0.7 * raft);
+      float wm = (1.0 - smoothstep(0.0, 0.15, hd)) * step(0.0, hd);   // (qa19 #43) a wet meniscus and a blend band round each part of her that breaks the surface
+      col = mix(col, vec3(0.16, 0.095, 0.028) * (0.8 + 0.4 * n2), 0.55 * wm);
+      ba = max(max(max(mix(uBSa.x, uBSa.y, wfr), 0.9 * edge), 0.7 * raft), 0.97 * wm);
     }
   #endif
 `;
 const BS_ACID20 = BS_ACID.replace("float hd = 9.0;", "float hd = 9.0; vec2 w20dir = vec2(0.0);")
   .replace("if (c.z > 0.0) hd = min(hd, length(bq - c.xy) - c.z); }", "if (c.z > 0.0) { float w20d = length(bq - c.xy) - c.z; if (w20d < hd) { hd = w20d; w20dir = (bq - c.xy) / max(length(bq - c.xy), 1e-4); } } }")
-  .replace("    if (!gl_FrontFacing) {", BS_W20 + "    if (!gl_FrontFacing) {");
-const BS_HEAD = "uniform float uBSk; uniform float uBSkA; uniform float uBSt; uniform float uBSpy; uniform vec3 uBSdeep; uniform vec3 uBSglow; uniform vec3 uBSfoam; uniform vec2 uBSa; uniform vec4 uBSher[12]; uniform vec3 uBSupV; uniform vec3 uBSrimV; uniform vec3 uBSrimC; uniform vec3 uBSacidC; uniform vec3 uBShaze; uniform vec3 uBShazeC; uniform vec4 uBStent; uniform float uBSwarm;\n";
+  .replace("    if (!gl_FrontFacing) {", BS_W20 + "    if (!gl_FrontFacing) {")
+  .replace("ba = 0.985; }", `ba = 0.985;
+  #ifdef BS_W20
+      { float wu = bnv * bnv;   // (qa19 #43, "Under": from below the surface was an opaque black band across the top of the frame. It is a dim amber ceiling: the chamber's light comes down through it, most where the lens looks straight up, and its swells show)
+        col = vec3(0.13, 0.058, 0.012) * (0.35 + 0.9 * wu) * (0.75 + 0.5 * n1) + vec3(0.16, 0.022, 0.014) * wu * wu + uBSglow * 0.12 * hm; ba = mix(0.94, 0.78, wu); }
+  #endif
+    }`);
+const BS_HEAD = (WEAR20 ? "uniform float uBSw20; " : "") + "uniform float uBSk; uniform float uBSkA; uniform float uBSt; uniform float uBSpy; uniform vec3 uBSdeep; uniform vec3 uBSglow; uniform vec3 uBSfoam; uniform vec2 uBSa; uniform vec4 uBSher[12]; uniform vec3 uBSupV; uniform vec3 uBSrimV; uniform vec3 uBSrimC; uniform vec3 uBSacidC; uniform vec3 uBShaze; uniform vec3 uBShazeC; uniform vec4 uBStent; uniform float uBSwarm;\n";
 const bsWrap = (m, key, patch) => {                                           // wrap a chainShader material's composed hook (as 12d1 / 15b do)
   const d = Object.getOwnPropertyDescriptor(m, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(m, "customProgramCacheKey");
   if (!d || !d.get || !k || !k.get) { chainShader(m, key, patch); m.needsUpdate = true; return; }
@@ -133,6 +141,11 @@ if (BOLD_STO) {
   });
   pool.material.needsUpdate = true;
   domes.material.color.set(SPW_AMBER ? 0x40301a : 0x3c4214); domes.material.emissive.set(SPW_AMBER ? 0x080400 : 0x060800); domes.material.opacity = 0.5;   // (its bubbles: murky, not pale lamps)
+  if (WEAR20) {   // (round 20, wear20, qa19 #43: the bubbles read as tan caps and flat discs. A bubble is a thin film: clear in the middle, the acid seen through it, its rim catching the light)
+    domes.material.specular.set(0x6a5030); domes.material.shininess = 90; domes.material.opacity = 1;
+    domes.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("gl_FragColor = vec4( outgoingLight, diffuseColor.a );",
+      "float w20f = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2); gl_FragColor = vec4(outgoingLight * (0.3 + 0.7 * w20f) + vec3(0.34, 0.19, 0.055) * w20f * 0.55, mix(0.14, 0.85, w20f));"); };
+    domes.material.customProgramCacheKey = () => "w20dome"; domes.material.needsUpdate = true; }
   // the chamber
   bsWrap(stomachMat, "bswall", (sh) => {
     if (!sh.fragmentShader.includes("#include <aomap_fragment>") || !sh.fragmentShader.includes("vFlW")) return;
@@ -180,7 +193,8 @@ function boldStoFrame(t, xr) {
   BSU.uBSk.value = k; BSU.uBSkA.value = kA;
   if (kA <= 0.001) { if (typeof strandMesh !== "undefined" && strandMesh && Array.isArray(strandMesh.material)) for (const m of strandMesh.material) if (m.userData.bs) { m.color.copy(m.userData.bs.c); m.emissive.copy(m.userData.bs.e); } return; }
   const dark = typeof glDark === "function" && GUTLOOK_ON ? glDark(t) : 0, py = poolYAt(t), xk = xr ? 1 : 0;
-  BSU.uBSt.value = t; BSU.uBSpy.value = py;
+  if (WEAR20) domes.material.visible = cam.position.y > py;   // (from under the acid a bubble on it is not a dome over her head: not drawn; qa19 #43)
+  BSU.uBSt.value = t; BSU.uBSpy.value = py; BSU.uBSw20.value = t >= T_EPI ? 0 : 1;   // (qa19 #44: in the flooded chamber the low lens saw the back light's path on the swells as a blurred pillar standing in the pool; no glint there, from the cut)
   BS_S.up.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); BSU.uBSupV.value.copy(BS_S.up);
   BS_S.rim.copy(away).multiplyScalar(-1).setY(0.7).normalize().transformDirection(cam.matrixWorldInverse); BSU.uBSrimV.value.copy(BS_S.rim);
   const lit = 1 - 0.7 * dark;

@@ -277,7 +277,8 @@ const SPH_SLAM_SQ = SPH_SLAM && (() => { try { return localStorage.getItem("snap
    soft, and the drawstring's pleats lie flat where the rim is on her (their radial swell 16 -> 4 mm; the y wobble and the dark valleys stay) */
 const PS_SL = { gap: 0.004, mg: 0.0015, soft: 0.004, ar: 0.004, conc: 1.0, nit: 1, dsm: 0.004, hol: 0.04, hug: 1 };   // (dsm: the let-out's soft max over the rows, 12 -> 4 mm and normalised by the rows counted: with every row of
    //  the column on her, as a good wrap has, the soft max of v40.7 stood the whole rim 10-30 mm off her; a row it leaves short is laid on her by the row's own soft max)   // (nit: the anti-notch pass once, not 4 times: four refilled every hollow the band had just gone into)
-const PS_NA = LOOK.ps1 ? 72 : 160, PS_NR = LOOK.ps1 ? 19 : 31, PS_PLEAT = 14, PS_BA = LOOK.ps1 ? 96 : 144, PS_BY = LOOK.ps1 ? 13 : 25,
+// (mob20, phone mode's lighter gut (PHONE.lite): the rim's grid and her hull's bands at about two thirds: 4 samples a pleat at least)
+const PS_NA = PHONE.lite ? (LOOK.ps1 ? 56 : 112) : LOOK.ps1 ? 72 : 160, PS_NR = PHONE.lite ? (LOOK.ps1 ? 13 : 21) : LOOK.ps1 ? 19 : 31, PS_PLEAT = 14, PS_BA = PHONE.lite ? (LOOK.ps1 ? 64 : 96) : LOOK.ps1 ? 96 : 144, PS_BY = PHONE.lite ? (LOOK.ps1 ? 9 : 17) : LOOK.ps1 ? 13 : 25,
   PS_GAP = SPH_SLAM ? PS_SL.gap : 0.03, PS_PEEL = 0.45, PS_PAZ = 0.6, PS_MG = SPH_SLAM ? PS_SL.mg : 0.006, PS_SOFT = SPH_SLAM ? PS_SL.soft : 0.008, PS_AY = 0.016, PS_AR = SPH_SLAM ? PS_SL.ar : 0.016, PS_TW = 0.22, PS_FIL = 3, PS_LET = 0.8, PS_SNUG = 0.6, PS_CONC = SPH_SLAM ? PS_SL.conc : 0.35, PS_CMAX = 0.5, PS_OPEN = 0.6, PS_CSN = LOOK.ps1 ? 8 : 14, PS_HV = 0.1, PS_DSM = 0.012, PS_BSL = 0.3, PS_WMAX = 1.35, PS_PF0 = 0.03, PS_PF1 = 0.24, PS_LENS = 0.2, PS_END = 0.85, PS_PEEL_S = 0.05, PS_QY = 0.018, PS_QR = 0.012;   // (sph18 slam: it shuts round her nearly at once; the quiver: the muscle mass shudders along the tube / in and out)
 /* r18 round 7 (slam only): the cardia POUTS. The gullet comes in sideways and the locked lens is under it, so the rim's flat face was seen
    edge on: a straight vertical cut at her hips, the stomach's neck ballooning out on one side of it and fanned into it on the other (docs/r18_cardia.md).
@@ -560,11 +561,16 @@ function teethSkin() {
 }
 /* per frame (gutAnim): both collars and the throat's junction, each only where it can matter: she is near it, or the lens is within 3.5 m of
    it, or it has not been laid out since a seek (from farther off nothing of it shows, and the walls round it hardly move) */
-const SPH_SEEN = { thr: null, car: null };
+/* (mob20: and only while the lens can see it. A collar wholly outside the view (a 1.6 m ball round its ring against the lens's frustum,
+   widened 0.35 m for the shake that comes after this pass) is not laid out again until it is in view or a quarter second old: the
+   layout is a pure function of this frame's inputs, so what is drawn is the same. "snaptrap-perf-cull" = "off": as before) */
+const SPH_SEEN = { thr: null, car: null }, _sphFr = new THREE.Frustum(), _sphM = new THREE.Matrix4(), _sphSp = new THREE.Sphere();
 function sphUpdate(t) {
   const c = cam.position, her = char.visible && BP.t !== null ? BP.box : null;
+  if (PERF_CULL) { cam.updateMatrixWorld(); _sphM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _sphFr.setFromProjectionMatrix(_sphM); for (const pl of _sphFr.planes) pl.constant += 0.35; }
   for (const k of ["thr", "car"]) { const S = SPHW[k], g = S.ring, near = her && !(g.position.y < her[1] - 1 || g.position.y > her[4] + 1), lt = SPH_SEEN[k];
-    if (near || c.distanceTo(g.position) < 3.5 || lt === null || Math.abs(t - lt) > 0.25) {
+    let seen = true; if (PERF_CULL) { g.getWorldPosition(_sphSp.center); _sphSp.radius = 1.6; seen = _sphFr.intersectsSphere(_sphSp); }
+    if (((near || c.distanceTo(g.position) < 3.5) && seen) || lt === null || Math.abs(t - lt) > 0.25) {
       const ce = escapeAt === null ? chewEnv(k, t) : 0; CW.bite = ce > 0 ? chewAt(k, t) : 0;
       CW.lb = SPH_LOBES ? ce : 0; CW.ph = pumpG(t) + (k === "thr" ? 3 * slipIn(THR_SLIP, T_GULP + 0.02, t) : 3 * slipIn(CAR_SLIP, CHEW_MK[0], t));   // (the rolls: one per pump's surge, one per lurch of the first slide)
       CW.t = t; CW.k = k; CW.ce = ce; CW.dy = ce > 0 ? -0.045 * chewDrag(k, t) : 0; CW.roll = ce > 0 ? 0.12 * ce * Math.sin(1.7 * pumpX(t)) : 0;

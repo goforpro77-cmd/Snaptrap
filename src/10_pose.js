@@ -41,6 +41,8 @@ const slipAt = (s, t) => (escapeAt !== null && s[0] >= escapeAt) ? 0 : sm(s[0], 
 // trip + drag: where her hips are on the ground. She is hauled in surges: each tug of the vine snatches her a stretch closer and friction
 // stops her; between tugs she is dug in and holding. [start, length, share of the way from where she fell to the pit's edge]
 // The last one (the waist vine) is no tug: it takes her whole weight and reels her straight in, still gathering speed as she reaches the lip.
+const HACK_CH = side.clone().multiplyScalar(-0.73).addScaledVector(away, -0.68);   // (open21: the horizontal heading of her chop, from her left shoulder to where the feeler hangs)
+const TAUNT_HEADY = 0.55;   // (open20: how far she looks back over her shoulder at the feelers)
 const DRAG_SURGES = [[T_PRONE + 0.05, 0.32, 0.06], [T_PRONE + 0.44, 0.3, 0.09], [T_SLASH + 0.2, 0.28, 0.12], [T_WRIST + 0.02, 0.42, 0.2], [T_WAIST + 0.02, T_EDGE - T_WAIST - 0.02, 0.53]];
 /* between the surges she hauls back against it (the feeler goes slack, 13_vines.js `vineTaut`): 0..1, the effort, not ground gained */
 const dragGain = (t) => { let g = 0; for (let i = 0; i < 4; i++) { const [a, d] = DRAG_SURGES[i], b = DRAG_SURGES[i + 1][0], g0 = a + d * 0.6; if (b - 0.02 > g0 + 0.05) g += sm(g0, Math.min(g0 + 0.2, b - 0.02), t) * (1 - sm(b - 0.04, b + 0.06, t)); } return g; };
@@ -157,6 +159,39 @@ function poseBase(t) {
     P.twist = 1.15 * sw; P.spine = lerp(P.spine, -0.55, sw); P.headX = lerp(P.headX, -0.2, sw); P.headY = lerp(P.headY, 0, sw);
     P.lSh = [lerp(P.lSh[0], lerp(-2.4, 0.5, strike), sw), lerp(P.lSh[1], 0.4, sw)]; P.lEl = lerp(P.lEl, lerp(-1.2, -0.15, strike), sw);
     P.lKnee = lerp(P.lKnee, 0.7, sw); P.lHip = lerp(P.lHip, -0.3, sw); P.squint = 0.5 * strike * sw;
+    if (HACK21) {   // (open21: the taunt and the hack with her blade arm free. She rolls onto her RIGHT side, propped on that elbow, looking back over her left shoulder; the
+      // machete, in her left hand, is up between her and them. The feint drops her back; she winds the blade up over her shoulder and cuts at it; the miss carries her over onto her front)
+      const w = t - T_TAUNT, k = sm(0.05, 0.55, w) * (1 - sm(OPEN_X - 0.34, OPEN_X - 0.04, w));
+      if (w > 0.05 && w < OPEN_X + 0.36) {   // (the blade arm's IK outlasts k: it is let go as the wrist feeler takes that arm)
+        const fw = t - TAUNT_FEINT, fl = kick(TAUNT_FEINT + 0.03, 0.1, t), wind = sm(0.1, 0.36, fw), cut = sm(0.38, 0.62, fw), thru = sm(0.58, 1.0, fw), rec = sm(0.78, 1.2, fw);   // (rec: the miss behind her, she gets the blade back up between them, shrinking from them)
+        const br = Math.sin(w * 8.4), back = sm(0.6, 2.0, w);
+        const tw = lerp(lerp(lerp(-1.0, -1.6, wind), -0.95, cut), -0.45, thru * (1 - rec));
+        P.twist = lerp(P.twist, tw - 0.12 * fl, k); P.spine = lerp(P.spine, -0.2 + 0.03 * br + 0.08 * back - 0.15 * fl + 0.2 * cut, k); P.spineZ = lerp(P.spineZ, 0.3 * (1 - 0.6 * thru), k);
+        P.headX = lerp(P.headX, -0.35 + 0.1 * back + 0.35 * fl, k); P.headY = lerp(P.headY, -TAUNT_HEADY * 1.3 * (1 - 0.3 * thru * (1 - rec)), k);
+        P.rSh = [lerp(P.rSh[0], -1.45, k), lerp(P.rSh[1], -0.3, k)]; P.rEl = lerp(P.rEl, -1.4, k);                       // propped on her right forearm, which is under her now
+        P.lSh = [lerp(P.lSh[0], -1.2, k), lerp(P.lSh[1], 0.6, k)]; P.lEl = lerp(P.lEl, -0.9, k);
+        { // the blade arm, by IK from where her left shoulder is (over the log, on her side). Guard: the blade levelled at it. Wind-up: her fist up past her ear, the blade standing
+          // over her. The cut: a chop down the vertical plane through her shoulder and where the feeler hangs (HACK_CH), through that spot, on down to the ground. Then the blade
+          // comes back up between them (rec), and that is the arm the wrist feeler takes
+          const S = groundHip(t).addScaledVector(away, 0.43).addScaledVector(side, -0.18).setY(0.82), ch = HACK_CH, up1 = new V(0, 1, 0);
+          const th = lerp(lerp(lerp(-0.15, 2.2, wind), -0.9, cut) - 0.15 * thru, 0.1, rec), r = lerp(lerp(lerp(0.34, 0.42, wind), 1.3, sm(0.4, 0.5, fw)), 0.36, rec), wd = wind * (1 - rec);
+          const p = S.clone().addScaledVector(ch, r * Math.cos(th)).addScaledVector(up1, r * Math.sin(th));
+          const yk = sm(OPEN_X + 0.03, OPEN_X + 0.26, w); if (yk > 0) p.lerp(groundHip(t).addScaledVector(away, 1.05).addScaledVector(side, -0.15).setY(0.45), yk).y += 0.3 * Math.sin(Math.PI * yk);   // (the wrist feeler has it at OPEN_X + 0.05 and
+          // hauls it out ahead of her, over her head: the IK's target rides out to where the keyed arm is, and only then lets go, so the hand-over is a yank and not a snap)
+          const kL = sm(0.05, 0.55, w) * (1 - sm(OPEN_X + 0.24, OPEN_X + 0.35, w));
+          P.ikL = { p, w: kL, hint: up1.clone().multiplyScalar(lerp(-0.8, 0.6, wd)).addScaledVector(ch, lerp(0.2, 0.6, wd)).addScaledVector(away, 0.3 * (1 - wd)) }; }
+        P.mouth = lerp(P.mouth, 0.3 + 0.12 * br + 0.5 * fl + 0.5 * wind * (1 - thru), k); P.squint = Math.max(P.squint || 0, 0.7 * fl * k); P.flail = lerp(P.flail, 0.25, k); }
+    } else if (OPEN_X > 0) {   // (open20, the taunt) one feeler cut: she twists round on her elbow to look, and they are standing over her. She holds the machete up between them,
+      // breathing hard; she flinches flat from the feint, hacks at it, and it sways back out of reach
+      const w = t - T_TAUNT, k = sm(0.05, 0.55, w) * (1 - sm(OPEN_X - 0.32, OPEN_X - 0.04, w));
+      if (k > 0) { const fl = kick(TAUNT_FEINT + 0.03, 0.1, t), sw2 = sm(TAUNT_FEINT + 0.12, TAUNT_FEINT + 0.38, t) * (1 - sm(TAUNT_FEINT + 0.9, TAUNT_FEINT + 1.2, t)), st2 = spr(TAUNT_FEINT + 0.48, 0.11, t, 0.45);   // (a wind-up of a quarter second, the blade back over her shoulder; the cut; the follow-through past the miss)
+        const br = Math.sin(w * 8.4), back = sm(0.6, 2.0, w);   // (her breath, ~1.3 a second; she shrinks from it as it comes in)
+        P.twist = lerp(P.twist, 0.95 + 0.3 * sw2 - 0.5 * sw2 * st2, k); P.spine = lerp(P.spine, -0.4 + 0.03 * br + 0.12 * back - 0.25 * fl - 0.12 * sw2 + 0.3 * sw2 * st2, k); P.spineZ = lerp(P.spineZ, 0, k);
+        P.headX = lerp(P.headX, -0.5 + 0.14 * back + 0.5 * fl, k); P.headY = lerp(P.headY, TAUNT_HEADY, k); P.pitch -= 0.05 * k * (1 - back);
+        P.rSh = [lerp(P.rSh[0], -1.45, k), lerp(P.rSh[1], -0.3, k)]; P.rEl = lerp(P.rEl, -1.4, k);                       // propped on her right forearm
+        P.lSh = [lerp(P.lSh[0], lerp(-1.25 - 0.2 * back, lerp(-2.7, 0.55, st2), sw2), k), lerp(P.lSh[1], 0.45 + sw2 * lerp(0.35, -0.5, st2), k)]; P.lEl = lerp(P.lEl, lerp(-0.95, lerp(-1.6, -0.08, st2), sw2), k);   // the machete between her and it; the hack
+        P.mouth = lerp(P.mouth, 0.3 + 0.12 * br + 0.5 * fl, k); P.squint = Math.max(P.squint || 0, 0.7 * fl * k); P.flail = lerp(P.flail, 0.25, k); }
+    }
     const wr = Math.min(spr(T_WRIST, 0.12, t, 0.38), 1.12), jw = kick(T_WRIST, 0.07, t); P.hip.addScaledVector(away, -0.07 * jw); P.pitch -= 0.08 * jw;                            // the wrist vine hauls her machete arm straight out ahead of her
     P.lSh = [lerp(P.lSh[0], -3.0 + 0.1 * Math.sin(t * 17), wr), lerp(P.lSh[1], 0.25, wr)]; P.lEl = lerp(P.lEl, -0.1, wr); P.headY = lerp(P.headY, -0.3, wr); P.mouth = lerp(P.mouth, 1, wr);
     { const g = dragGain(t) * (0.8 + 0.2 * afbm(t * 6, 53)); P.pitch -= 0.07 * g; P.spine += 0.12 * g; P.headX += 0.2 * g; P.lSh[0] += 0.25 * g; P.rSh[0] += 0.25 * g; P.lKnee = Math.max(0.03, P.lKnee - 0.12 * g); P.mouth = Math.max(P.mouth, 0.85 * g); }   // between the surges she hauls against it: chest up, arms dug in and pulling, the caught leg drawn straight
@@ -299,7 +334,13 @@ function herMPeri(t) {
     if (K.S[i] > 0) m += K.S[i] * (sst((t - K.C[i] + 0.5 * PERI_SW) / PERI_SW) - sst(u));   // (the wave passing her hips carries her on; the slide gives it back)
     return m; }
   return herMRaw(t); }
-function herMBase(t) {
+function herMBase(t) {   // (mob20: memo, 01_core)
+  if (!PERF_MEMO) return herMBase0(t);
+  const C = herMBase.C || (herMBase.C = tmNew(12)), i = tmI(t, C);
+  if (C.k[i] === t) { if (PERF_MEMO_CHK) memoChk("herMBase", t, C.v[i], herMBase0(t)); return C.v[i]; }
+  const v = herMBase0(t); C.k[i] = t; C.v[i] = v; return v;
+}
+function herMBase0(t) {
   let m = GUL_PERI ? herMPeri(t) : herMRaw(t);
   if (m > 0.04 && m < GUL_LEN - 0.04) m += 0.008 * Math.sin(t * 9) + 0.005 * Math.sin(t * 23) * pumpGrip(t) * sm(0.05, 0.3, gulSq(t, true));   // trembling in the grip, not sliding about
   return clamp(m, 0, GUL_LEN);
@@ -604,7 +645,15 @@ const slamGrind = (t) => { if (t < T_SLAM || t > T_SLAM + SLAM_HOLD + 0.35) retu
   return Math.exp(-d / 0.16) * Math.sin(2 * Math.PI * 9 * d) + 0.35 * sm(0.05, 0.2, d) * (1 - sm(SLAM_HOLD, SLAM_HOLD + 0.35, d)) * Math.sin(2 * Math.PI * 2.6 * d + 1.3 * Math.sin(2 * Math.PI * 0.9 * d)); };
 const slamRip = (t, d) => { if (t < T_SLAM) return 0; const e = t - T_SLAM, f = Math.abs(d) - SLAM_V * e; if (e > 0.9) return 0;
   return Math.exp(-e / 0.3) * (Math.exp(-((f / 0.2) ** 2)) - 0.45 * Math.exp(-(((f + 0.55) / 0.22) ** 2))); };   // (a crest, then a weaker trough behind it)
-function gulSq(t, raw) {   // (raw: the pump's own grip, for herM's tremble, which periPinQ reads back)
+function gulSq(t, raw) {   // (mob20: memo, 01_core; one table for each of raw / not)
+  if (!PERF_MEMO) return gulSq0(t, raw);
+  const C = raw ? gulSq.C1 || (gulSq.C1 = tmNew(12)) : gulSq.C0 || (gulSq.C0 = tmNew(12)), i = tmI(t, C);
+  if (C.k[i] === t) { if (PERF_MEMO_CHK) memoChk(raw ? "gulSq raw" : "gulSq", t, C.v[i], gulSq0(t, raw));
+    if (!raw && GUL_PERI && !(t < T_SQUEEZE - 0.15 || t > T_SPHINCTER + 0.15)) periPinQ(t);   // (what a fresh run leaves behind: the pin weights and the wave's rings at t, which callers read after it)
+    return C.v[i]; }
+  const v = gulSq0(t, raw); C.k[i] = t; C.v[i] = v; return v;
+}
+function gulSq0(t, raw) {   // (raw: the pump's own grip, for herM's tremble, which periPinQ reads back)
   if (t < T_SQUEEZE - 0.15 || t > T_SPHINCTER + 0.15) return 0;
   const hold = sm(T_SQUEEZE - 0.1, T_SQUEEZE + 0.1, t) * (1 - sm(T_SHOVE - 0.15, T_SHOVE + 0.25, t)), fin = sm(T_CARDIA - 0.1, T_CARDIA + 0.3, t) * (1 - sm(T_SPHINCTER - 0.35, T_SPHINCTER + 0.1, t));
   const grip = 0.35 * sm(T_BRACE - 0.1, T_BRACE + 0.4, t) * (1 - sm(T_SLIP - 0.15, T_SLIP + 0.05, t)), b = gulBeat(t);
@@ -1001,7 +1050,15 @@ function periPinRaw(t) { const m0 = herM(t), Q = {};
   for (const k in GWP_PART) Q[k] = gulSqueezeAt(t, m0 + GWP_PART[k], WR_TAIL);
   const w = (x) => sm(0.05, 0.5, x);
   _ppr.a = w(Math.max(0.6 * Q.hd, Q.sh, Q.ch, 0.7 * Q.hp)); _ppr.l = w(Math.max(Q.th, Q.kn, 0.8 * Q.ft)); _ppr.tl = w(Math.max(Q.hp, Q.th, Q.kn)); _ppr.c = w(Math.max(Q.sh, Q.ch, Q.hp, Q.th, Q.kn, 0.8 * Q.ft)); return _ppr; }
-function periPinQ(t) { if (_ppq.t === t) return _ppq; let a = 0, l = 0, tl = 0, c = 0;
+function periPinQ(t) { if (_ppq.t === t) return _ppq;   // (mob20: memo, 01_core. A hit leaves what a fresh run leaves: _ppq at t, and the wave's rings at t (gulWave(t) below))
+  if (!PERF_MEMO) return periPinQ0(t);
+  const C = periPinQ.C || (periPinQ.C = tmNew(10, 4)), i = tmI(t, C);
+  if (C.k[i] === t) { const o = i * 4, V = C.v; gulWave(t);
+    if (PERF_MEMO_CHK) { const gt = _gw.t; _ppq.t = NaN; periPinQ0(t); memoChk("periPinQ a", t, V[o], _ppq.a); memoChk("periPinQ l", t, V[o + 1], _ppq.l); memoChk("periPinQ tl", t, V[o + 2], _ppq.tl); memoChk("periPinQ c", t, V[o + 3], _ppq.c); memoChk("periPinQ wave t", t, gt, _gw.t); }
+    _ppq.a = V[o]; _ppq.l = V[o + 1]; _ppq.tl = V[o + 2]; _ppq.c = V[o + 3]; _ppq.t = t; return _ppq; }
+  periPinQ0(t); if (_ppq.t === t) { const o = i * 4, V = C.v; V[o] = _ppq.a; V[o + 1] = _ppq.l; V[o + 2] = _ppq.tl; V[o + 3] = _ppq.c; C.k[i] = t; } return _ppq;
+}
+function periPinQ0(t) { let a = 0, l = 0, tl = 0, c = 0;
   for (const [k, wt] of PPQ_K) { const r = periPinRaw(t + 0.06 + 0.12 * k); a += wt * r.a; l += wt * r.l; tl += wt * r.tl; c += wt * r.c; }
   gulWave(t); const on = gulPinOn(t), hold = Math.max(chokeSt(t), slamSt(t)), f = (x) => on * Math.max(x / 9, hold);   // (the choke's and the slam's holds at t, not averaged: averaged, the slam's own ramp rocked the centring)
   let cl = 0; try { cl = GUL_CLAMP ? on * gulGulClamp(t) : 0; } catch (e) {}   // (r18 clamp, peri batch 1: while the gullet's clamp lies on her it pins her arms, legs and tail between the waves too: freed, her flailing arm shook the wall laid on it)
@@ -1028,7 +1085,16 @@ function gulLegHold(P, t) { if (!LAB19 || !LEGHOLD19) return;
   const f1 = afbm(t * 0.7, 401), f2 = afbm(t * 0.6, 403), st = Math.max(0, afbm(t * 0.45, 405));   // (slow: strain, then give)
   P.lHip = lerp(P.lHip, -0.3 + 0.07 * f1 - 0.06 * st, w); P.rHip = lerp(P.rHip, -0.28 + 0.07 * f2 - 0.06 * st, w);
   P.lKnee = lerp(P.lKnee, 0.4 + 0.1 * Math.max(0, f1) + 0.08 * st, w); P.rKnee = lerp(P.rKnee, 0.38 + 0.1 * Math.max(0, f2) + 0.08 * st, w);
-  if (P.ikFootL) P.ikFootL = null; if (P.ikFootR) P.ikFootR = null; }
+  /* (r20, qa20 #28: held like that she read as a plank for 23 s. She fights the hold: surges of effort that peak as each ring passes over her
+     (W.press / brace, 10_pose gulWrack), slow enough to read, never a shiver: knees driven up in turn (up to ~17 deg more), the thighs scissoring
+     and twisting (the feet a few cm), both hips bucking against the ring, and between the rings a weaker, slower working) */
+  const W = P.gulW, rg = W ? clamp(Math.max(W.press, 0.6 * W.brace), 0, 1) : 0, e = sst(rg), sg = w * (0.3 + 0.7 * e);
+  const ph = t * 4.3 + 2.0 * afbm(t * 0.4, 407), sc = Math.sin(ph), sc2 = Math.sin(ph * 0.73 + 1.3), tw = Math.sin(ph * 1.31 + 0.5), bk = w * e * Math.max(0, Math.sin(t * 6.2 + 1.5 * afbm(t * 0.5, 409)));
+  P.lKnee += sg * (0.06 + 0.24 * e) * (0.5 + 0.5 * sc); P.rKnee += sg * (0.06 + 0.24 * e) * (0.5 - 0.5 * sc);
+  P.lHip += sg * 0.13 * sc2 - 0.13 * bk; P.rHip -= sg * 0.13 * sc2 + 0.13 * bk;
+  P.lHipY = sg * 0.1 * tw; P.rHipY = -sg * 0.1 * Math.sin(ph * 1.31 + 1.6); P.lHipZ = -sg * 0.025 * (0.5 + 0.5 * sc2); P.rHipZ = sg * 0.025 * (0.5 - 0.5 * sc2);
+  P.lFtY = sg * 0.28 * Math.sin(ph * 1.7 + 0.4); P.rFtY = -sg * 0.28 * Math.sin(ph * 1.7 + 2.0);
+  P.fear = Math.max(P.fear || 0, e * w); }
 function swallowPose(P, t) {
   const P0h = P.hip.clone(), P0p = P.pitch, P0y = P.yaw;
   const slide = sm(T_IN - 0.3, T_IN + 0.7, t), gulp = sm(T_GULP, T_GULP + 0.45, t), s = herS(t);
