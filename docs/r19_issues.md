@@ -1,5 +1,59 @@
 # Round 19: independent review, 19 s to the end (qa19)
 
+**Update 12: review of v41.02, 60 s to the end, both models** (`versions/snaptrap-v41.02.html`). Continuous play, film lens only, every second frame drawn (every frame for 112-118.6 s, detailed); joint snaps measured on every frame (30 a second). Times are this build's: +1.5 s on update 11. Stills: `docs/img/r19/qa/v102/`.
+
+# Review of v41.02
+
+**Direct answers on the new fluid.** Does the direct hit read as a heavy gout hitting her? **No.** Does the deluge read as a deluge? **Not yet:** it has the size and the weight, but it looks like gold foil, not liquid.
+
+**Top 10, worst first. Both models unless it says otherwise.**
+
+| Rank | Issue | Shot and time | What is wrong | Fix | Owner |
+|---|---|---|---|---|---|
+| 1 | **48 (new)** The spews do not read as fluid | "It spews by her", 113.1-114.7; "The roof lets go", 115.2-117.3; "The everter (close)", 117.9-119.6 | See the breakdown below | See below | spew21 |
+| 2 | **45** One-frame snaps | See the table below | The head and whole-body snaps are gone, but the arms still jump, and the reaction shot is worse than before | Ease each over 0.15-0.3 s | end20, lab19 |
+| 3 | **37** The brown window is back, and bigger | "The cut (close)" and "It goes under", 91.0-91.8 | A large flat brown patch opens across the top of the snout and fills about half of it by 91.4. It looks like a hole in the model | Close the skin there, or keep the lens from looking down on it | ev19 |
+| 4 | **38** The reaction shot | "Her face: it unrolls at her", 101.88-103.28 | Much better: the lens no longer goes through her. But she spins from facing us to side-on in 0.15 s (102.45-102.6), we cut at about 102.68, and she spins back. Her face is small in the first lens under the big flat pink wall | Keep her still in the first lens, let the cut do the work, and start closer | face20, end20 |
+| 5 | **47** Her arm hides her face | "Die, just die (her face)" and "Bones (her face)", 71.6-74.3 | Unchanged: her forearm crosses her face through most of both shots | Lower the near arm, or move the lens to her other side | lab19, cam19 |
+| 6 | **40** She is not braced when it matters | "It spews by her", 112.3-113.05; "The roof lets go", 115.0-115.45 | The first shot opens hand-on-hip and she only covers up as the spew starts. Then she drops her guard, and stands with one arm across her belly as the deluge comes out above her. She covers at 115.5, after it lands | Hold the cower from the first spew to the end of the deluge | end20 |
+| 7 | **34** The blade | "She cuts it", 90.3-90.5 | The blade stops at the tip of the snout. The gash is behind it, near the eye | Reach the blade to the gash | ev19 |
+| 8 | **28** The near miss | "The second one (close)", 110.4-112.0 | Fixed on detailed: we see her face, then the hooked mouth slides across it. On PS1 the mouth stays off to one side and never threatens her. On detailed the open mouth is a flat plate with a plain yellow band | PS1: bring the mouth in front of her as on detailed. Give the open mouth some depth | acid18 |
+| 9 | **49 (new)** Broken strip at the waterline | "Under (section)", 129.3-129.8 | A band of horizontal comb lines at the surface. It looks like a display fault, not water | Soften the ripple or lower its strength | wear20 |
+| 10 | **41** Nearly there | "At the surface (her face)", 125.4-126.3 | We finally see her face, from about 125.7. The first 0.3 s is still chin and shirt, and at 126.1 she looks sleepy, not desperate | Start the rise sooner; eyes wide, mouth open for the last breath | cam19, face20 |
+
+**The spews in detail (issue 48):**
+
+| Spew | What works | What does not | Fix |
+|---|---|---|---|
+| First, 113.1-114.3 | It comes from the mouth and splashes back off something | Thin gold prongs fan out beside her shoulder and hold nearly the same shape for a second. It looks like a wire claw | Fewer, much thicker sheets that fall and break up within 0.3 s |
+| Second, the direct hit, 114.3-114.7 | The stream is thick as it leaves the mouth, and it is quick, so nothing lingers | It shrinks to a few ropes at her shoulder. She does not move at all when it hits | Keep the stream thick to the point of contact, burst it wide, and knock her shoulder and head sideways |
+| Deluge, 115.2-117.3 | Best of the three: big, heavy, and it covers her | Hard mirror folds and a solid outline make it look like a foil bag. It hardly flows. At 115.5 the splash is a flat disc round her head, like a hat brim. At 117.2 the tail end is a faceted lump | Make it see-through at the edges, with streaks running down it, a ragged outline, and softer highlights. Replace the disc with an uneven crown |
+| Leftovers, 117.9-119.6 | Runnels on her arm | Stiff gold loops hang in the air beside her for over a second. At 118.0 a gold cone stands on her head | Leftover ropes should slide down her and drip |
+
+PS1 has the same shapes, but its duller surface hides the foil look, so its deluge is the better of the two.
+
+**One-frame snaps (issue 45), same on both models unless noted:**
+
+| When | Shot | What jumps |
+|---|---|---|
+| 95.08, 95.43 | The stomach turns on her | Right upper arm 51 degrees, then left 72 degrees with the elbow moving 28 cm. The machete still jumps from one side of her to the other |
+| 102.46-102.66 | Her face: it unrolls at her | Left arm 136 and 115 degrees, right arm 102 and 116 degrees. The worst in the range |
+| 103.38-103.41 | It comes at her | Both arms, 36-49 degrees |
+| 117.21-117.23 | The roof lets go | Left arm 94 degrees, elbow 37 cm on detailed; 57 degrees, 25 cm on PS1 |
+| 120.16-120.23 | The walls close in | Right arm, 51-68 degrees |
+
+Arms and legs also move this fast at 121.5-121.9 (Spat back) and 124.0-124.4 (The acid rises). I read those as the fight, not faults. On PS1 the second everter jumps 47 cm at 117.46.
+
+**Fixed or better:** **44**, the pink pillar: gone. **46**: the unroll has its fourth second back and we see the hooks open. **43**: the black band in "Under" is gone; the surface now reads as a ceiling over her. **42**: she fights with both arms, then we see her go still before the dark. **45**: the head turn at "It rears over her" and the whole-body shift under the deluge are gone. **39** holds in the chamber: no steps through the stomach wall after 61 s on either model.
+
+**Check, not a fault I can see:** on PS1 `clip_check` reports her foot up to 36 cm outside the stomach wall in "From below: the bulbs", at a few steps between 60.05 and 60.7. In the frames her feet come cleanly through the opening. The tool may be misreading the hand-over from gullet to stomach (clamp18 to confirm).
+
+**Content:** nothing to flag. The direct hit is brief and on her shoulder.
+
+**Not covered:** sound and phones (qa20), orbit views, flash_check.
+
+---
+
 **Update 11: review of v41.00, 60 s to the end, both models** (`versions/snaptrap-v41.00.html`). Continuous play, film lens only, every second frame drawn; joint snaps measured on every frame (30 a second). Times are this build's: +3.4 s on update 10. Stills: `docs/img/r19/qa/v100/`.
 
 # Review of v41.00
