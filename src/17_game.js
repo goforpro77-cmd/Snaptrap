@@ -9,7 +9,7 @@ function setT(v) {
   t = clamp(v, 0, endT()); lastT = t; if (t < cardT()) cardShownAt = null; chapterShownAt = -1; lastShot = -1;
   if (SND20 && cuesReady) cueSync(t, true);   // (snd20: a seek cuts what is sounding and what was scheduled ahead)
 }
-function restart() { escapeAt = null; branch = "taken"; meter = 0; Object.assign(stats, { mash: 0, peak: 0, cuts: 0, slashHit: null, bites: 0 }); grabTooth.userData.drop = null; setT(0); playing = true; $("play").textContent = "Pause"; $("stats").classList.remove("show"); }
+function restart() { try { PFS.ms.length = 0; PFS.n.length = 0; } catch (e) {} escapeAt = null; branch = "taken"; meter = 0; Object.assign(stats, { mash: 0, peak: 0, cuts: 0, slashHit: null, bites: 0 }); grabTooth.userData.drop = null; setT(0); playing = true; $("play").textContent = "Pause"; $("stats").classList.remove("show"); }
 function togglePlay() { if (t >= endT()) { restart(); return; } playing = !playing; $("play").textContent = playing ? "Pause" : "Play"; }
 function setMode(m) {
   S.mode = m;
@@ -463,6 +463,23 @@ function frame(now) { if (!manualClock) frameBody(now); requestAnimationFrame(fr
    Every simulation sub-steps its own clock (softbody 12 x 1/60, strands 12 x 1/60, tentacles 24 x 1/120, ropes 30 x 1/120, the lantern
    48 x 1/240, her secondary 30 x 1/120, the walls' flesh ceil(dt*60)): 0.2 s is covered, and stays under the 0.25 s that each reads as a seek. */
 const SCENE_DT_MAX = 0.2; let wasPlaying = false;
+/* (mob20 batch 16, phone mode) what this phone really played at: frame time gathered per film second while playing; the run report shows
+   the mean by part of the film and the slowest second, so a real phone's numbers can be read off its end card (window.__st.fps() too) */
+const PFS = { ms: [], n: [] };
+function pfsReport() { const parts = [["open", 0, 24], ["gullet", 24, 62], ["stomach", 62, 122], ["end", 122, 1e9]], out = []; let worst = null;
+  for (const [nm, a, b] of parts) { let ms = 0, n = 0; for (let k = a; k < Math.min(b, PFS.ms.length); k++) if (PFS.n[k]) { ms += PFS.ms[k]; n += PFS.n[k]; } if (n >= 5) out.push([nm, Math.round(1000 * n / ms)]); }
+  for (let k = 0; k < PFS.ms.length; k++) if (PFS.n[k] >= 2) { const f = 1000 * PFS.n[k] / PFS.ms[k]; if (!worst || f < worst[0]) worst = [f, k]; }
+  return { parts: out, worst: worst ? { fps: Math.round(worst[0]), t: worst[1] } : null }; }
+/* (mob20 batch 16, "snaptrap-perf-hidden" = "off" for the old path) the scene's matrix pass (twice a frame over ~800 objects) walked the hidden
+   half of the scene too: the jungle while she is in the gut, the gut while she is in the jungle. A hidden object met while walking down from
+   its parent is passed over with all under it, and caught up (forced) the first time it is met shown. A call made on an object itself
+   (char.updateMatrixWorld(true), getWorldPosition's own walk up) is never passed over. */
+const PERF_HID = (() => { try { return localStorage.getItem("snaptrap-perf-hidden") !== "off"; } catch (e) { return true; } })();
+if (PERF_HID) { const u0 = THREE.Object3D.prototype.updateMatrixWorld; let depth = 0;
+  THREE.Object3D.prototype.updateMatrixWorld = function (force) {
+    if (depth > 0 && this.visible === false) { this._hidSkip = true; return; }
+    if (this._hidSkip) { this._hidSkip = false; force = true; }
+    depth++; try { u0.call(this, force); } finally { depth--; } }; }
 function frameBody(now, force) {
   FRAME_N++;
   if (bootEl) { bootEl.remove(); bootEl = null; }
@@ -473,6 +490,7 @@ function frameBody(now, force) {
     const ft = now - Q.lastDrawn; if (ft < 1000) { Q.acc += ft; Q.n++; }   // (round 18: decided on 1.5 s of play, not 90 frames: that was 30 s at 3 fps; and a frame up to 1 s counts, a 3 fps machine's did not)
     if (Q.acc >= 1500 && Q.n >= 6) { if (Q.acc / Q.n > 26 && now - Q.since > 1500) setQuality("auto", "low"); Q.acc = 0; Q.n = 0; }
   }
+  if (PHONE.on && Q.lastDrawn && playing && !document.hidden) { const ft = now - Q.lastDrawn; if (ft > 0 && ft < 1000) { const k = Math.max(0, Math.floor(t)); PFS.ms[k] = (PFS.ms[k] || 0) + ft; PFS.n[k] = (PFS.n[k] || 0) + 1; } }   // (mob20 batch 16: the run report's playback rows, pfsReport)
   if (Q.lastDrawn && playing && !document.hidden) { const ft = now - Q.lastDrawn; if (ft > 0 && ft < 500) Q.fps = Q.fps > 0 ? Q.fps + (1000 / ft - Q.fps) * 0.05 : 1000 / ft; }   // (the Run setup panel's readout)
   if (PHONE.on && !LOOK.ps1 && !Q.hinted && playing && Q.fps > 0 && Q.fps < 16 && t > 22) { Q.hinted = true;   // (mob20, phone mode: once, when the detailed models hold under 16 fps in the gut. Nothing is switched under the viewer: the film plays on; the next load uses the low-poly models (unless they chose the models themselves), and a line offers the switch now)
     let auto = false; try { auto = !LOOK.chosen && localStorage.getItem("snaptrap-phone-automodels") !== "off"; if (auto) localStorage.setItem("snaptrap-phone-fast", "ps1"); } catch (e) {}
@@ -652,6 +670,7 @@ function frameBody(now, force) {
       const survived = escapeAt === null ? (T_SNAP - T_BURST) : (escapeAt - T_BURST);
       const rows = [["<span class=head>RUN REPORT</span>", ""], ["Survived", `${survived.toFixed(2)} s`], ["Outcome", escapeAt === null ? "Swallowed whole, digested" : branch === "clawed" ? "Clawed out of the maw" : "Broke free on the run"],
         ["Vines cut", String(1 + (escapeAt === null || escapeAt > T_BITEHIT ? 1 : 0))], ["Slash timing", stats.slashHit === null ? "missed" : stats.slashHit ? "clean" : "early"], ["Mash presses", String(stats.mash)], ["Peak grip", `${Math.round(stats.peak * 100)}%`], ["Difficulty", S.diff], ["Total times taken", String(deaths)]];
+      if (PHONE.on) { const pr = pfsReport(); if (pr.parts.length) { rows.push(["Playback fps", pr.parts.map(([nm, f]) => nm + " " + f).join(" \u00b7 ")]); if (pr.worst) rows.push(["Slowest second", pr.worst.fps + " fps at " + Math.floor(pr.worst.t / 60) + ":" + String(pr.worst.t % 60).padStart(2, "0") + " \u00b7 " + (LOOK.ps1 ? "PS1" : "detailed") + " models"]); } }
       $("stats").innerHTML = rows.map(([k, v]) => v === "" ? k : `<span>${k}</span><b>${v}</b>`).join(""); $("stats").classList.add("show");
     }
   } else $("stats").classList.remove("show");
@@ -698,6 +717,7 @@ window.__st.stepTo = (v) => { setT(v); playing = false; frameBody(performance.no
 /* end20: the whole-film arm net rides on applyPose itself (after 13a's vine pull, which wraps it too): her pose is applied again later in the
    frame for the props, and a cap put on once after pitAnim was undone by that (arms 38 .. 67 degrees a frame at 19.7, 21.05, 22.65) */
 if (END20) { const _apE = applyPose; applyPose = function (P, t) { _apE(P, t); if (t === END20_HT) armCalm(END20_T, true); }; }
+window.__st.fps = pfsReport;
 window.__st.dbg = { swHip: _swHip, gpuWall: { GPW, read: gpwRead, on: () => GPW.on }, ROOTDBG, poolS, pool, fernGroups, logMesh, THREE, scene, cam, renderer, char, R, wp, pose, slowAt, FC, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, pump: { herM, pumpX, pumpQ, pumpLen, pumpGrip, pumpPush, pumpPushOff, pumpOn, ssWarp, ringAt, gulClampOff, cardRing, cardOff, gulSq, PUMP_MARKS, GUL_LEN, throatChew, sphChew, chewEnv, chewDrag, reliefSlack, reliefSt, chokeHush, THR_MK, CHEW_MK, CAR_M, pulseAt, pulseZone, pulseRing, pulseList, PULSE_HIT, stoShove }, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL, SHOTS_MODE, GUTCUT, XRAY_ON, XRU, xrCaps, XR, xrSet, stagedShots,
   T: { T_SUB, T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SHOVE, T_BRACE, T_SLIP, T_VALVE, T_DUCT, T_POCKET, T_FOLDS, T_RELIEF, T_SLAM, T_CHOKE, T_UNCHOKE, T_CARDIA, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };
 window.__st.dbg.hz = { HZ, hzAt, HZ_AT, HZ_WAVES };
