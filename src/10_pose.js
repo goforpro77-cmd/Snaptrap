@@ -588,11 +588,14 @@ function spsSq(r, t) { if (!SPH_SLAM) return 0; const th = r === "thr", e = th ?
 function spsAdv(M, i, t, creep) { const s = t - M[i], P = M[i + 1] - M[i]; if (s <= 0) return 0; if (s >= P) return 1;
   const u = Math.min(1, s / (SPS.drag * P)), f = 1 - (1 - u) * (1 - u) * (1 - u) * (1 + 3 * u); const v = s / P; return creep ? 0.5 * f + 0.5 * v * v * v * (v * (v * 6 - 15) + 10) : f; }
 /* what her pose reads of the ring working at her: the slam's blow (slam), the bite (new / classic) */
-const chewPose = (r, t) => SPH_SLAM ? chewEnv(r, t) * (0.3 + 0.7 * spsHit(r, t)) : chewAt(r, t);
+/* (open21) the blow as her BODY takes it: the ring's hit lands within a frame (spsHit: 0 to 1 in 0.03 s) and her head went down with it in that
+   frame, 40-43 deg (bone_turn 26.55, 27.15, 28.35, 28.95). A head has mass: it follows over four frames. The ring itself is not slowed. */
+const spsHitP = (r, t) => EASE21 ? (spsHit(r, t) + spsHit(r, t - 1 / 60) + spsHit(r, t - 2 / 60) + spsHit(r, t - 3 / 60)) / 4 : spsHit(r, t);
+const chewPose = (r, t) => SPH_SLAM ? chewEnv(r, t) * (0.3 + 0.7 * spsHitP(r, t)) : chewAt(r, t);
 /* the blow carries through her: head snapped down, back curled, breath driven out; arms and legs whip and settle (spsWhip). Pure in t */
 function spsPose(P, t, tn) {
   if (!SPH_SLAM || escapeAt !== null) return;
-  for (const r of ["thr", "car"]) { const e = spsEnv(r, t); if (e <= 0) continue; const h = e * spsHit(r, t), w = spsWhip(r, t);
+  for (const r of ["thr", "car"]) { const e = spsEnv(r, t); if (e <= 0) continue; const h = e * spsHitP(r, t), w = spsWhip(r, t);
     P.headX += 0.3 * h; P.spine += 0.14 * h; P.squint = Math.max(P.squint, 0.95 * h); P.mouth = lerp(P.mouth, 0.55, 0.6 * h);
     // (the limbs IN the ring do not whip: the throat has her ribs, arms free above and legs below; the cardia has her legs and hips, so
     //  there only her arms whip: her legs jerking in the ring dragged the rim with them)

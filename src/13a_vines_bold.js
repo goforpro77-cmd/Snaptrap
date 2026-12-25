@@ -515,20 +515,18 @@ function vbLegGap(t) {
    out over the last 0.3 s put it back through the waist coil. */
 const VB_TUCK_DIR = [0.6, -0.85, 0.25];   // (down, her left hip +, back): out past her right hip, clear of her legs
 const VB_TUCK_MID = 0.7;
-const VB_TUCK_OUT = 0.45;   // (round 21, ev19: s the tuck takes to let go AFTER the snap, once the feelers are gone: it ended on the snap's frame at full strength and her tail swung 106 deg in that one frame. Off with snaptrap-rigkeep)
 function vbTuckAim(B, base, tip, want, w) {
   const d = tip.clone().sub(base), L = d.length(); if (L < 1e-4) return; d.divideScalar(L);
   const ang = Math.acos(clamp(d.dot(want), -1, 1)) * w; if (ang < 1e-3) return;
   const axr = new V().crossVectors(d, want); if (axr.lengthSq() < 1e-8) return; axr.normalize();
   vbSwing(B, tip, tip.clone().sub(base).applyAxisAngle(axr, ang).add(base).sub(tip));
 }
-function vbTailTuck(t) {
+function vbTailTuck(t, fade = 1) {
   // release in two halves: the tail first swings from her flank to the round-2 line (down and back, 1 rad off her spine's axis, which
   // lets go clear of the coil; straight from the flank it swept back through the coil's band), then lets go
   const v = vines.find((x) => x.tgt === "waist"); if (!v || !R.tail || R.tail.length < 4 || t < v.t1 - 0.1 || (escapeAt !== null && vbT0(v) >= escapeAt)) return;
   const rel = Math.min(v.cutAt !== undefined && (escapeAt === null || v.cutAt < escapeAt) ? v.cutAt : 1e9, escapeAt ?? 1e9);
-  const out = sm(rel, rel + 0.3, t), back1 = clamp(out * 2, 0, 1); let w = sm(v.t1 - 0.1, v.t1 + 0.3, t) * (1 - clamp(out * 2 - 1, 0, 1));
-  if (t > T_SNAP) w *= 1 - sm(T_SNAP, T_SNAP + VB_TUCK_OUT, t);
+  const out = sm(rel, rel + 0.3, t), back1 = clamp(out * 2, 0, 1), w = sm(v.t1 - 0.1, v.t1 + 0.3, t) * (1 - clamp(out * 2 - 1, 0, 1)) * fade;
   if (w <= 1e-4) return;
   const n = R.tail.length, pc = R.pelvis.getWorldPosition(new V()), ax = R.spine.getWorldPosition(new V()).sub(pc).normalize();
   const lat = R.legL.hp.getWorldPosition(new V()).sub(R.legR.hp.getWorldPosition(new V())); lat.addScaledVector(ax, -lat.dot(ax)); if (lat.lengthSq() < 1e-8) return; lat.normalize();
@@ -542,8 +540,8 @@ function vbTailTuck(t) {
   vbTuckAim(R.tail[m], R.tail[m].getWorldPosition(new V()), R.tail[n - 1].getWorldPosition(new V()), want, w * VB_TUCK_MID);
 }
 function vbPull(t) {
-  if (!VINES_BOLD || t < T_TRIP || t > T_SNAP + (RIGKEEP ? VB_TUCK_OUT : 0)) return;
-  if (t > T_SNAP) { if (escapeAt === null) { char.updateMatrixWorld(true); vbTailTuck(t); } return; }
+  if (EASE21 && VINES_BOLD && t > T_SNAP && t < T_SNAP + 0.4) { char.updateMatrixWorld(true); vbTailTuck(t, 1 - sm(T_SNAP, T_SNAP + 0.4, t)); return; }   // (open21: the tuck of her tail under the waist coil stopped dead at the snap with its weight at 1: the tail flipped 106 deg in a frame (bone_turn 23.65). It lets go over 0.4 s.)
+  if (!VINES_BOLD || t < T_TRIP || t > T_SNAP) return;
   let any = false; const amt = vines.map((v) => { const a = vbPullAmt(v, t); if (a > 1e-4) any = true; return a; });
   char.updateMatrixWorld(true);
   if (any) vines.forEach((v, i) => { const a = amt[i] * VB_PULL[v.tgt]; if (a <= 1e-4) return;

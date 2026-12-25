@@ -382,3 +382,23 @@ after the 0.5. Timeline: `docs/audio/r20/snd20_b10_timeline.txt`.
   most voices at once 30, 696 cues, doubles 0, no silences. seek_test ps1 OK, detailed OK.
 - Not wired: open21's T_THROAT (not in dev yet); cam19's shoulder cut-in (no anchor yet); ev19's three new cues use existing names
   and need nothing from me until they land.
+
+## Batch 13: the throat's held second, the two trims, a probe of dev head (v41.03+, 149.95 s)
+
+- **open21's hold** (T_GULP + 0.3 .. T_THROAT, only when GULP_X > 0): `ev_hold` at T_GULP + 0.27 (a wet creak that does not let go and a
+  strain tone climbing 62 > 98 Hz under it, 1.5 real s, stopping at the release), her hands on the wall (two `wetslap` at +0.40 / +0.46,
+  a `scrabble` at +0.62 for the shove), the release into the first bite (`ev_gulp` x0.7 at T_THROAT + 0.3). The gulp's own cues and
+  the loud peak stay on T_GULP.
+- **Trims** (17 `DYN_TRIM`, 1.5 dB each): the chase's first shout (T_BURST .. +0.5) -16.4 > about -17.4; the stab -16.5 > -17.9.
+- **Probe of dev head** (ps1, beats on, burn and hold on, 149.95 s, 228.4 real s; measured before the shout's trim was moved onto it):
+  limiter-input peak +0.6 dBFS, 13 samples over 1.0; output peak -1.7 dBFS, never at full scale; sources 4269, most voices at once
+  30, 704 cues, doubles 0, no silences, cue timing p95 0 ms late.
+  The four, best second each: direct hit -11.6, landing -11.9, gulp -12.0, deluge -12.8. Loudest second that is none of them (nor a
+  second next to one): the pound after the landing -15.8 (69.8 s), the chase shout -16.4 (now ~-17.4), the clench's crush -16.7
+  (122.3 s). Margins over -15.8: hit 4.2, landing 3.9, gulp 3.8, deluge 3.0 dB.
+  Cues per real second, clench to the end (count incl. the background layer; RMS): 120.8: 6, 8, 7, 6, 5, 13, 8, 14, 8, 11, 5, 3, 3, 3,
+  3, 2 (to 132.0, -17 .. -23 dBFS), then 0-3 a second at -33 .. -40 to the card (140.3, -25) and the end. The dense seconds
+  (124.5-127.5: 13, 8, 14, 8, 11) keep one detail cue in front each; the rest are x0.15 behind the low-pass.
+  Lines overlapped by another of her voiced cues (cry, gasp, groan, catch, tail, pant, whimper): 0 of 75.
+- ev19's longer flight (EVB.land 14.36) is picked up by the constants. cam19's shoulder cut-in: no anchor in dev yet.
+- Gates: build OK; seek_test ps1 OK, detailed OK; ps1 OK again after the trim's move. Timeline: `docs/audio/r20/snd20_b13_timeline.txt`.

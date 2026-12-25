@@ -338,11 +338,9 @@ function trackAt(tr, tau, p, q) {
   const a = new THREE.Quaternion().fromArray(tr.qs, i * 4), b = new THREE.Quaternion().fromArray(tr.qs, i * 4 + 4); q.copy(a.slerp(b, f)); return p;
 }
 /* pose the rig at another time, read something off it, then put the current pose back (cached by the callers) */
-/* round 21 (ev19): put back EXACTLY what the frame had. The pose alone was put back, without what the passes between the pose and here had
-   done to her (the funnel's push-out, the containment, armCalm): on the one frame a cached reference was first read she was drawn as she
-   was before them, and an arm went 25 .. 60 degrees out and back (the feelers' entries and radii at 19.71, 21.05, 22.65). As 12b's body
-   track does: every object's transform, its matrices and its visibility, and her proxy. localStorage snaptrap-rigkeep "off": as before */
-const RIGKEEP = (() => { try { return localStorage.getItem("snaptrap-rigkeep") !== "off"; } catch (e) { return true; } })();
+/* round 21 (ev19): what open21's restore below (EASE21) leaves out: her body proxy, the visibility and the time her pose was last applied for
+   stayed at the sampled time for the rest of that frame, so the first visit to a time drew the feelers a little differently from the next
+   ones. With SEEKFIX (01_core) those are put back too */
 function rigKeep() {
   const O = []; char.traverse((o) => O.push([o, o.position.clone(), o.quaternion.clone(), o.rotation.clone(), o.scale.clone(), o.matrix.clone(), o.matrixWorld.clone(), o.visible]));
   const bp = { a: BP.a.slice(), b: BP.b.slice(), r: BP.r.slice(), box: BP.box.slice(), cc: BP.cc.slice(), m: BP.m.slice(), cl: BP.clusters.map((C) => [C.c.clone(), C.R]), t: BP.t };
@@ -352,8 +350,12 @@ function rigKeep() {
     BP.clusters.forEach((C, k) => { C.c.copy(bp.cl[k][0]); C.R = bp.cl[k][1]; }); BP.t = bp.t; };
 }
 function rigAt(tRef, fn) {
-  const back = RIGKEEP ? rigKeep() : null, P = pose(tRef); applyPose(P, tRef); char.updateMatrixWorld(true); const r = fn();
-  const tc = typeof t === "number" ? t : tRef; applyPose(pose(tc), tc); char.updateMatrixWorld(true); if (back) back(); return r;
+  if (EASE21 && SEEKFIX) { const back = rigKeep(), tc = typeof t === "number" ? t : tRef; applyPose(pose(tRef), tRef); char.updateMatrixWorld(true); const r = fn(); applyPose(pose(tc), tc); char.updateMatrixWorld(true); back(); return r; }
+  if (EASE21) { const sv = []; char.traverse((o) => sv.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]));   // (open21: the bare pose put back below is not what the frame had made of her by the time this is called (IK merges, clamps): her arms jumped for the one frame each lazy sample ran in (bone_turn 19.71: right shoulder 35 deg). She is put back exactly as she was.)
+    applyPose(pose(tRef), tRef); char.updateMatrixWorld(true); const r = fn();
+    for (const [o, p, q, sc] of sv) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(sc); } char.updateMatrixWorld(true); return r; }
+  const P = pose(tRef); applyPose(P, tRef); char.updateMatrixWorld(true); const r = fn();
+  const tc = typeof t === "number" ? t : tRef; applyPose(pose(tc), tc); char.updateMatrixWorld(true); return r;
 }
 /* ---------- lantern: a pendulum on its handle while she carries it (driven by her hand's motion), flung at the trip: it tumbles,
    bounces twice, skids and lies burning on its side ---------- */

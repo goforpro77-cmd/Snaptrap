@@ -159,3 +159,24 @@ edge so most of the deluge's landing is out of picture (cam19 is reframing).
 
 Clips (112.2 .. 119.4): `img/r21/spew/b8_spews_detailed.mp4`, `b8_spews_ps1.mp4`; frames `b8_frames_detailed.jpg`, `b8_frames_ps1.jpg`;
 close crops `b8_close_detailed.jpg`.
+
+## Batch 9: a torn stream, bigger sheets, rounded slug heads, cost
+
+- The necking is uneven: the wave's phase and the pinch threshold are both warped by slow noise, so lobes come in different lengths (long
+  ropes, short gaps) and a ragged thin thread still joins some of them.
+- Thrown sheets about double the width (A 0.2, B 0.16, deluge 0.3), 0.5 s each, leaning 0.7 the way the stream was going (the deluge's
+  away behind her head).
+- Every lobe starts and ends with a rounded cap (two extra rings), and its leading end is drawn out.
+- Highlight streak broader and about 1.8 x stronger.
+- Cost: the old probe sampled fixed seconds and missed the peaks; a sweep every 0.4 s from A's first fluid showed batch 8 peaking at 1.6 ms
+  on detailed. Trimmed rings, runnel points and counts: now 0.1 .. 0.9 ms on detailed, 0.1 .. 0.6 on ps1 (min of 14 samples, software GL).
+
+Gates on the merged build (dev head): seek_test OK on both; still_ab toggle off vs dev head (off), 7 times across the sequence, 0.000% on
+both; clip_check 95 .. 125 on both, 0 steps through her or the wall.
+
+Still wrong: A's sheet is thrown again with every pulse, so over the 1.3 s of flow it reads as one standing gold fan off her shoulder,
+close to a cloak; it should be one big burst then smaller ones. The deluge still starts as a thick blob close under the mouth (the fall
+is only about 0.4 m). On PS1 the sheets are flat yellow shapes. Most of the deluge's landing is at the frame's bottom edge.
+
+Clips (merged build, from 113.4): `img/r21/spew/b9_spews_detailed.mp4`, `b9_spews_ps1.mp4`; frames `b9_frames_*.jpg`; stills
+`b9_stills_detailed.jpg`.
