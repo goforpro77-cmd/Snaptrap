@@ -180,3 +180,17 @@ Clips (docs/img/r19/clamp/):
 - Camp insert on vs off at the same anchored window: 7.10 vs 6.00. herM carries a raw-time tremble (10_pose herMBase0,
   0.008 sin 9t + 0.005 sin 23t). It is too slow to make jitter itself, but it reshuffles which frames are worst. Not changed.
 - "classic": still_ab 0.000% vs v41.02 (7/7). seek_test ps1 and detailed: OK. clip_check 29–60: the same as v41.02 (0 bad steps).
+- Batch 11b, the main lever: batch 6's radius filter on her held legs' rows now steadies every clamped row, opening over 0.1 s and
+  closing onto her over 35 ms (her legs' rows both ways over 0.1 s, as before). The clamp's wrap had copied her outline's jumps (a
+  spoke's exit flicking off a limb) onto the wall.
+  - A filter both ways on every row reached 5.02, but the hug under a ring's peak fell from 85% to 56%: the wall lagged off her.
+    Rejected.
+  - Opening only: 5.49, the hug kept.
+  - Now, at T_SQUEEZE +6.05..+14.05 (36.3–44.3): wall p99 7.42 → 6.44, within shots 6.06 → **5.08** (under 5.2). Spine 2.99. Contact
+    93% (unchanged). Hug median 85% → 75%, p90 100%.
+  - At −1..+6.05 (29.25–36.3): within shots 6.20 → about 5.87, still over. Its p99 sits at the squeeze's start (29.5–30.5), mostly
+    on her. Next.
+  - At +14.05..+22 (44.3–52.25): 2.96 within shots, hug 83%.
+- Gates: "classic" still_ab 0.000% vs v41.02 (7/7). seek_test ps1 and detailed OK. clip_check 22–60: 0 bad steps (gullet worst 2.5 mm
+  clear). Pop scan 39.4–41.4: none, the same as v41.02.
+- Clip: b11_steady_39.4-41.4_v4102_top_now_bottom.mp4.
