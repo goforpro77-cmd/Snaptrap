@@ -149,27 +149,45 @@ function stwSightSet() { const S = _s19S; S.c.copy(cam.position); let w = 0; S.a
    point keeps its place on screen, so it can never come over her (by construction, not by a guard). Her silhouette is her proxy's 35 capsules
    seen from the lens (camera space, once a frame); a point that sees one of them (inside a silhouette) never moves */
 const STO19_RAY = (() => { try { return localStorage.getItem("snaptrap-sto19-ray") !== "off"; } catch (e) { return true; } })();
-const STO19_RB = 0.35, STO19_RZ = 0.012, STO19_RZB = 0.03, STO19_RTC = 0.22, STO19_RTO = 0.4, STO19_RBD = 0.014;
-const _s19C = { ax: new Float32Array(64), ay: new Float32Array(64), az: new Float32Array(64), bx: new Float32Array(64), by: new Float32Array(64), bz: new Float32Array(64), cut: true, pc: new V(), pf: new V() };
-let STW_RY = null;
+const STO19_RB = 0.6, STO19_RZ = 0.012, STO19_RZB = 0.03, STO19_RS0 = 0.015, STO19_RG = 0, STO19_RCT = 0.15, STO19_RTC = 0.22, STO19_RTO = 0.4, STO19_RBD = 0.014;
+const _s19C = { ax: new Float32Array(64), ay: new Float32Array(64), az: new Float32Array(64), bx: new Float32Array(64), by: new Float32Array(64), bz: new Float32Array(64), cut: true, tc: -1e9, pc: new V(), pf: new V() };
+let STW_RY = null, STW_RD = null; const _s19T = new V();
+/* her parts outside her proxy (tail, ears, braids, hair, hat, pack, coat and bandana tails), as spheres from her rig, once a frame: the ray press
+   keeps off them along its whole path (it slid the wall through her tail and ears behind her: clip_check) */
+const _s19X = { n: 0, p: new Float32Array(3 * 512), r: new Float32Array(512) }, _s19Q = new V();
+function stwExtraSet() { const X = _s19X; X.n = 0; if (typeof R === "undefined") return;
+  const add = (o, r) => { if (!o) return; if (Array.isArray(o)) { o.forEach((e) => add(e, r)); return; } if (!o.isObject3D) return;
+    o.traverse((m) => { if (X.n >= 512 || !m.visible) return; m.getWorldPosition(_s19Q); const k = X.n++; X.p[k * 3] = _s19Q.x; X.p[k * 3 + 1] = _s19Q.y; X.p[k * 3 + 2] = _s19Q.z; X.r[k] = r; }); };
+  add(R.tail, 0.08); add(R.ears, 0.08); add(R.braids, 0.07); add(R.hair, 0.09); add(R.hat, 0.12); add(R.pack, 0.13); add(R.bandanaTails, 0.07); add(R.coatB, 0.09); add(R.coatF, 0.09); }
+function stwExtraHit(x, y, z) { const X = _s19X; for (let k = 0; k < X.n; k++) { const dx = x - X.p[k * 3], dy = y - X.p[k * 3 + 1], dz = z - X.p[k * 3 + 2], r = X.r[k]; if (dx * dx + dy * dy + dz * dz < r * r) return true; } return false; }
+function stwRayOk(x, y, z, ex, ey, ez, f) { for (let q = 1; q <= 4; q++) { const g = f * q / 4, ax = x + ex * g, ay = y + ey * g, az = z + ez * g;   // (along the whole path, not only where it ends)
+    if (bodySD(ax, ay, az) < STO19_RBD || stwTS.hit(ax, ay, az) || stwExtraHit(ax, ay, az)) return false; } return true; }
 function stwRaySet() { const S = _s19S, C = _s19C, n = Math.min(64, BP.n);
   for (let i = 0; i < n; i++) { const o = i * 3; for (let e = 0; e < 2; e++) { const P = e ? BP.b : BP.a, dx = P[o] - S.c.x, dy = P[o + 1] - S.c.y, dz = P[o + 2] - S.c.z;
     const z = dx * S.f.x + dy * S.f.y + dz * S.f.z, x = dx * S.r.x + dy * S.r.y + dz * S.r.z, y = dx * S.u.x + dy * S.u.y + dz * S.u.z;
     if (e) { C.bx[i] = x; C.by[i] = y; C.bz[i] = z; } else { C.ax[i] = x; C.ay[i] = y; C.az[i] = z; } } }
   C.cut = C.pc.distanceTo(S.c) > 0.25 || C.pf.dot(S.f) < 0.95; C.pc.copy(S.c); C.pf.copy(S.f); }
-function stwRayTarget(x, y, z) { const S = _s19S, C = _s19C, dx = x - S.c.x, dy = y - S.c.y, dz = z - S.c.z, pz = dx * S.f.x + dy * S.f.y + dz * S.f.z;
+function stwRayTarget(x, y, z) {   // (-> 0..1, the press's weight here; its full target in _s19T (world))
+  const S = _s19S, C = _s19C, dx = x - S.c.x, dy = y - S.c.y, dz = z - S.c.z, pz = dx * S.f.x + dy * S.f.y + dz * S.f.z;
   if (pz < 0.1) return 0; const px = (dx * S.r.x + dy * S.r.y + dz * S.r.z) / pz, py = (dx * S.u.x + dy * S.u.y + dz * S.u.z) / pz;
   if (Math.abs(px) > S.tx || Math.abs(py) > S.ty) return 0;
-  let best = 1e9, zc = 0, zb = -1; const n = Math.min(64, BP.n);
+  let best = 1e9, zc = 0, zb = -1, sx = 0, sy = 0; const n = Math.min(64, BP.n);
   for (let i = 0; i < n; i++) { const za = C.az[i], zb2 = C.bz[i]; if (za < 0.05 || zb2 < 0.05) continue;
     const ux = C.ax[i] / za, uy = C.ay[i] / za, vx = C.bx[i] / zb2 - ux, vy = C.by[i] / zb2 - uy, vv = vx * vx + vy * vy;
     let h = vv > 1e-12 ? ((px - ux) * vx + (py - uy) * vy) / vv : 0; h = h < 0 ? 0 : h > 1 ? 1 : h;
-    const zi = za + (zb2 - za) * h, li = Math.hypot(px - ux - vx * h, py - uy - vy * h) * zi, si = li - BP.r[i]; if (si < best) { best = si; zc = zi; }
+    const zi = za + (zb2 - za) * h, li = Math.hypot(px - ux - vx * h, py - uy - vy * h) * zi, si = li - BP.r[i]; if (si < best) { best = si; zc = zi; sx = ux + vx * h; sy = uy + vy * h; }
     if (si < 0) zb = Math.max(zb, zi + Math.sqrt(BP.r[i] * BP.r[i] - li * li)); }   // (behind her: the deepest back of the capsules this ray passes through)
-  if (zb > 0) { const zt = zb + STO19_RZB; return pz > zt ? (pz - zt) / pz : 0; }   // (the far wall comes up to her back, still behind her: no triangle reaching her outline from behind her stays deep)
-  if (best >= STO19_RB) return 0;
-  const zt = zc + STO19_RZ + 0.5 * best * best / STO19_RB; if (pz <= zt) return 0;
-  return (1 - sm(0.45 * STO19_RB, STO19_RB, best)) * (pz - zt) / pz; }   // (the share of the way along the ray toward the lens)
+  let tz, tpx = px, tpy = py, w = 1;
+  if (zb > 0) { tz = zb + STO19_RZB; if (pz <= tz) return 0; }   // (the far wall comes up to her back, still behind her)
+  else { if (best >= STO19_RB) return 0;
+    w = 1 - sm(0.45 * STO19_RB, STO19_RB, best);
+    const s2 = Math.max(STO19_RS0, best * (1 - STO19_RG)), dl = Math.hypot(px - sx, py - sy) || 1e-6, kk = (s2 / best);   // (and in across the screen toward her outline, never onto it)
+    const rr = (dl * zc - best) / zc;   // (her capsule's radius on screen)
+    tpx = sx + (px - sx) / dl * (rr + (dl - rr) * kk); tpy = sy + (py - sy) / dl * (rr + (dl - rr) * kk);
+    tz = Math.min(pz, zc + STO19_RZ + 0.5 * best * best / STO19_RB); }
+  const X = tpx * tz, Y = tpy * tz;
+  _s19T.set(S.c.x + S.r.x * X + S.u.x * Y + S.f.x * tz, S.c.y + S.r.y * X + S.u.y * Y + S.f.y * tz, S.c.z + S.r.z * X + S.u.z * Y + S.f.z * tz);
+  return w; }
 function stwSightPen(x, y, z) { const S = _s19S; let m = -1e9;
   for (let k = 0; k < 2; k++) { const px = x - S.c.x, py = y - S.c.y, pz = z - S.c.z, al = px * S.d[k].x + py * S.d[k].y + pz * S.d[k].z; if (al <= 0 || al >= S.L[k] - STO19_SRE) continue;   // (only in front of her: her flanks and back are the press's)
     const u = al / S.L[k], rc = STO19_SR0 + (STO19_SR1 - STO19_SR0) * u, q = Math.sqrt(Math.max(0, px * px + py * py + pz * pz - al * al)); m = Math.max(m, rc - q); }
@@ -306,17 +324,19 @@ function stoWaveApply(t, near) {
    a point brought 20-50 cm forward along its ray as a spike and pull its neighbours sideways after it, over her. Here nothing moves after it */
 function stwRayShow(t) {
   const W = stoWall, WS = W.WS, n = W.nF, NW = stoF.NW, S = _s19S, NS = STW_NS, py = poolYAt(t), dX = STO_AX.d.x, dY = STO_AX.d.y, dZ = STO_AX.d.z, aX = STO_AX.A.x, aY = STO_AX.A.y, aZ = STO_AX.A.z, L = STO_AX.L;
-  if (!STW_RY || STW_RY.length !== n) STW_RY = new Float32Array(n).fill(-1);
-  stwRaySet(); if (!STW.dt || _s19C.cut) STW_RY.fill(-1);
-  const qH = STW.ry, pH = STW.pH; let moved = 0;
+  if (!STW_RY || STW_RY.length !== n) { STW_RY = new Float32Array(n).fill(-1); STW_RD = new Float32Array(n * 3); }
+  if (typeof XR !== "undefined" && XR.mode !== "off") { STW_RY.fill(0); return 0; }   // (not in an X-ray or a section: the cut shows the wall's true place)
+  stwRaySet(); stwExtraSet(); if (!STW.dt) STW_RY.fill(-1); else if (_s19C.cut) { STW_RY.fill(0); _s19C.tc = t; }   // (on a cut mid-squeeze the press starts from nothing and eases in over STO19_RCT: no pop on the new lens)
+  const qH = STW.ry, pH = STW.pH, ce = t - _s19C.tc < STO19_RCT * 2 ? sst((t - _s19C.tc) / STO19_RCT) : 1; let moved = 0;
   for (let vi = 0; vi < n; vi++) { if (NW[vi] > 0) continue;
     const o = vi * 3, x = WS[o], y = WS[o + 1], z = WS[o + 2], s = ((x - aX) * dX + (y - aY) * dY + (z - aZ) * dZ) / L;
     const fh = clamp((s - STW_SA) / STW_DS, 0, NS - 1.001), jh = Math.floor(fh), wH = qH * (STW_PR[jh] + (STW_PR[jh + 1] - STW_PR[jh]) * (fh - jh));
-    const k = qH * Math.max(0.6, wH / Math.max(qH, 1e-6)) * pH * sm(py - 0.01, py + 0.1, y), tg = k > 0 ? k * stwRayTarget(x, y, z) : 0; let cur = STW_RY[vi];
-    if (cur < 0) cur = tg; else { const a3 = 1 - Math.exp(-STW.dt / (tg > cur ? STO19_RTC : STO19_RTO)); cur += (tg - cur) * a3; }   // (slow and heavy in, slower out; at a cut, where it would be)
-    if (cur > 1e-4) { let f3 = cur; for (let it = 0; it < 5; it++) { const ax = x - (x - S.c.x) * f3, ay = y - (y - S.c.y) * f3, az = z - (z - S.c.z) * f3;
-        if (bodySD(ax, ay, az) >= STO19_RBD && !stwTS.hit(ax, ay, az)) break; f3 *= 0.5; if (it === 4) f3 = 0; }
-      cur = f3; if (f3 > 0) { WS[o] = x - (x - S.c.x) * f3; WS[o + 1] = y - (y - S.c.y) * f3; WS[o + 2] = z - (z - S.c.z) * f3; moved++; } }
+    const k = qH * pH * sm(py - 0.01, py + 0.1, y), tg = k > 0 ? k * stwRayTarget(x, y, z) : 0; let cur = STW_RY[vi];
+    if (cur < 0) cur = tg; else if (ce < 1) cur = Math.min(tg, tg * ce); else { const a3 = 1 - Math.exp(-STW.dt / (tg > cur ? STO19_RTC : STO19_RTO)); cur += (tg - cur) * a3; }   // (slow and heavy in, slower out)
+    const o3 = vi * 3; if (tg > 0) { STW_RD[o3] = _s19T.x - x; STW_RD[o3 + 1] = _s19T.y - y; STW_RD[o3 + 2] = _s19T.z - z; }   // (the full move here; the release eases the last one out)
+    if (cur > 1e-4) { const ex = STW_RD[o3], ey = STW_RD[o3 + 1], ez = STW_RD[o3 + 2]; let f3 = cur; for (let it = 0; it < 5; it++) {
+        if (stwRayOk(x, y, z, ex, ey, ez, f3)) break; f3 *= 0.5; if (it === 4) f3 = 0; }
+      if (f3 > 0) { WS[o] = x + ex * f3; WS[o + 1] = y + ey * f3; WS[o + 2] = z + ez * f3; moved++; } }
     else cur = Math.max(0, cur);
     STW_RY[vi] = cur; }
   return moved; }
