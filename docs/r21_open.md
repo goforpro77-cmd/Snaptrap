@@ -47,3 +47,30 @@ Still wrong (blunt):
   shows her weight on the log.
 - The blade continues her forearm (the machete's fixed grip), so the chop is a straight-arm chop; no wrist snap.
 - On the cut frame (16.91) the blade's tip leaves the left edge of the frame.
+
+## Batch 2: her idle motion keeps its timing when shots are inserted (toggle `snaptrap-open-phase`, Run setup, default on)
+
+`openPh(t)` (01_core) is the scene clock with this act's inserts taken out. It steps back at the END of each insert, which is a
+cut in both cases ("Her face: what's that?" at T_CAMP + CAMP_X, "Wrist vine" at T_TAUNT1). With no insert it is t.
+On it now: every raw-time sine and noise in 10_pose poseBase (kicks, pedalling, swing, drag noise: 28 lines), the slide into the
+throat (swallowPose's first block, to T_GULP + 0.45), bgStruggle, the feelers' sways (13 / 13a, four places), the clawing cycle
+after the taunt (10a clawHand: its phase and where each plant was), and 10a lifeLayer (struggle noise and breath) up to
+T_GULP + 0.45, with a 0.3 s cross-fade of the two noises there (no jump, no speed-up).
+NOT on it: from T_GULP + 0.45 her pose is the gullet's code (swallowPose's second block, gulletStages), on the scene clock as
+before; the sways of coat, hair and tail (11_apply_pose, one clock for the whole film); the maw's own breath and quiver
+(12_maw_anim); breath and noise after the throat.
+
+Check (new tool `tools/open_phase.js`: joints at t with the inserts off against t + 4.9 with them on, stepped play, every 1/40 s):
+before, hands and feet differed by 30-500 mm through the whole hang (12.9-21.6); now under 8 mm everywhere from 13.4 to 20.5
+except two steps at 17.75-17.775 (her right hand, 300 mm: a transient in the bite I did not trace), plus the first 0.4 s after
+the taunt (the hack's arm being hauled out: new behaviour) and from 20.6 on (the gullet's code).
+
+Gates: seek_test OK on ps1 and detailed. still_ab (ps1) with the toggle off against batch 1: 0.000% at 20, 22.5, 24, 26, 40;
+0.024% at 18.3; 1.3-2.7% at 9, 13 and the first sample (the spark/dust times open20 lists). With the toggle ON and both inserts
+off against batch 1 with both off: 0.000% at 8, 15, 17.6, 19, 21, 35; 0.013-0.033% at 4, 10.5, 13.4 (dust).
+clip_check 12-42 s with the inserts on is now the no-insert film's result moved 4.9 s, and that is WORSE than the lucky phase
+before: ps1 7 bad steps (was 3): a hand -44.6 mm at 19.30 (going over the lip), her hands -28..-44 mm at 22.45-22.60 (the bite),
+a foot -1.8 mm at 21.80, a finger -11.2 mm at 26.20. Detailed 12 (was 8): the arms on the lip 19.3-19.7 (worst -52.0), a foot
+-9.1 at 21.95, fingers -16..-34 at 22.45-22.55. These pokes were always in the film without inserts (clip_check with both
+inserts off: 9 bad steps, worst -58.5 mm at 17.65); they are now the same frames whatever is inserted, so a fix will hold.
+Not fixed in this batch.
