@@ -232,3 +232,22 @@ her spine+head jitter p95 0.51 / 0.51 (p99 2.38 / 2.34).
 clip_check 12-43: ps1 7 bad steps (5 = the funnel hand at 22.45-22.6, clamp18's; 2 = "gullet braid" 31.3, 42.95);
 detailed 30, of which 22 are "braid" (her new braid in the funnel 24.9-26.85 and the gullet): not from this branch (the
 build before these batches gives the same), and they depend on where the run starts (24.8-27 alone: 1 step, 15 mm).
+
+## Batch 10: by eye, the two worst frames of the opening (two lenses, under `snaptrap-open-ease`)
+
+Contact sheets of 0.5-24 s at 0.5 s on both models, then the weak places at 640x360.
+- "The bite" (22.25-22.69): this is HER bite (jaws wide, head down on the feeler round her wrist, shaking it) and the lens was
+  above and behind her: the back of her hat and her pack for 0.44 s, the film's one moment of her fighting back unseen.
+  The lens is beside her now, below her face, on the side her wrist comes up, held off the funnel's wall like "Under the lip":
+  her profile, her jaws, the feeler arcing over into her mouth. Three positions tried (the first two sat in the feeler's own
+  path: it filled the frame for 3-4 frames).
+- "Wide: toward the lip" (18.20-18.96): from 3.6 m she was a sixth of the frame's width, half the frame bare ground. From
+  2.4 m and lower (0.38 m), looking 10% toward the pit: she is about 40% of the width, the feelers hauling her, the tooth and
+  the maw's lip to her left where she is going.
+Gates: still_ab ease off against the build before: 0.000% at 18.3, 18.6, 18.9, 22.3, 22.5, 22.66, 23. seek_test OK both.
+Shot names and times unchanged. Stills `b10_bite_det.jpg`, `b10_wide_ps1.jpg`; clip `b10_wide_bite_ps1.mp4` (18.0-23.2 s).
+Still wrong: in "The bite" her face is half behind her own shoulder from 22.54 on (her head is bowed INTO the wall: only a
+lens between her and the wall would see it whole); the picture is canted about 40 deg (the lens looks up). In the wide the
+tooth is still a column a fifth of the frame wide. A third weak place NOT touched: the first frames of "Please (over the
+lip)" at 22.7-22.8 are mostly the lip. Seen, not mine to change without a say: the feelers' buds are yellow-green balls,
+large in the new close frames (the rule against lime, and dots).
