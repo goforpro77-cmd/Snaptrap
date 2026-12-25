@@ -214,3 +214,21 @@ Still wrong: the skull is in frame only for the first ~0.6 s; at the very end he
 Gates: bone_turn 1-30 ps1: 22 -> 17 frames. still_ab ease off against the build before: 0.000% at 12.5, 19.3, 19.72, 21.06,
 22.66, 26. Left: the trip (14.05-14.10: root 9.9 cm, tail 26-34 deg), the two drag yanks (17.77, 18.47: deliberate),
 23.65 tail 106 deg, the head at each throat bite (26.55, 27.15, 28.35, 28.95: 40-43 deg).
+
+## Batch 9: the head at each throat bite, the tail at the snap (under `snaptrap-open-ease`)
+
+- 26.55, 27.15, 28.35, 28.95 head 40-43 deg: the ring's hit goes 0 to 1 in 0.03 s (spsHit) and her head went down with it
+  in that one frame (spsPose +0.3, the struggle's throw toward its brace beat with bite^4, the throat stage's own terms).
+  Her BODY's reading of the blow (`spsHitP`, used by chewPose and spsPose) is the mean of four trailing frames: the head
+  follows the blow over four frames. The ring itself is not slowed (spsHit is untouched for the wall).
+- 23.65 tail 106 deg: the tuck of her tail under the waist coil (vbTailTuck) stopped dead at T_SNAP with its weight at 1.
+  It lets go over 0.4 s.
+Gates: bone_turn 1-30: ps1 17 -> 8 frames (detailed the same list). What is left: 13.785 left elbow 25.7 deg (the slash's
+strike, 0.7 deg over), 14.047 root 9.8 cm and 14.072 tail 33 deg (the drag's surge after the slash: DRAG_SURGES[2], a third
+deliberate yank; the tail on the ground follows it), and the two named yanks (17.77-17.79, 18.47-18.50).
+still_ab ease off against the build before: 0.000% at 23.7, 23.9, 26.55, 27.2, 28.95, 33, 40, 60. seek_test OK both models.
+wrack_check (T_SQUEEZE -4.6..12.6) ease on / off: squash 51 / 51%, touch 89 / 89%, wall jitter p95 0.65 / 0.66,
+her spine+head jitter p95 0.51 / 0.51 (p99 2.38 / 2.34).
+clip_check 12-43: ps1 7 bad steps (5 = the funnel hand at 22.45-22.6, clamp18's; 2 = "gullet braid" 31.3, 42.95);
+detailed 30, of which 22 are "braid" (her new braid in the funnel 24.9-26.85 and the gullet): not from this branch (the
+build before these batches gives the same), and they depend on where the run starts (24.8-27 alone: 1 step, 15 mm).
