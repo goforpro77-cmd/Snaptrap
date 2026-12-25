@@ -178,3 +178,17 @@ The flat orange patches are there with the toggle off, so they are not the water
 surface (bright, rim-lit fur) against the parts just under it (dimmed by the nearly opaque acid). Holding the shirt and shorts tracks at
 their landing values was tried and made no difference, so it was not kept. Also: in still_ab a jump straight from 20 s to 122.17 s gave an
 identical frame on both pages; put a neighbouring time first.
+
+## 7. Batch 5: PS1 steam, and the surface round her (same toggle)
+
+- PS1 steam: half as many wisps, each a wide low puff (1.5 x 1.5 of its size instead of 0.5 x 2.2) at about half the opacity. In the clip
+  it reads as soft faint puffs by her head and shoulders, no streaks: `img/r20/wear/b5_ps1_steam.mp4` (108-114 s, real speed),
+  `img/r20/wear/b5_ps1_frames.png`. The detailed model's wisps are unchanged.
+- qa19 #43: her shader now grades her wet and dim over the last 20 cm above the acid's surface and under it, and the pool has a wet
+  blend band 15 cm wide round each part of her that breaks it. Result at 122.17 s (`img/r20/wear/b5_122.17_119_before_after.png`, top row,
+  before | after): her neck and trunk grade into the acid, but the bright flat orange patches are unchanged. Since her shader's dimming
+  does not touch them, they are not her skinned body: they are separate objects lying at the surface. Not identified; not fixed.
+- The hat: skipped. I did not find where it is built to tag it.
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off on both pages against dev (v40.96), 11 samples 20-122.17 s: 0.000% on both
+models; shader probe (default, detailed, bold-her=classic, quality=low; 7 times): 0 failing.
