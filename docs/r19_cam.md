@@ -144,3 +144,19 @@ worst (ps1), 0.21 m (detailed); first frame 0.20 / 0.21 m. Lens steady (< 0.018 
 For end20: in the first ~0.6 s of "Under" her head is still at the surface, so from below her face is up in the amber ceiling.
 
 Gates: still_ab off vs a v41.02-head build (off) at 60.0 127.65 128.5: 0.000%. seek_test ps1 and detailed: OK.
+
+## Batch 11 (dev v41.02; face shots that showed no face)
+
+Rule (parent / qa20): a shot named for her face holds her face at 15%+ of the frame's height, lit, for most of it. With the X-ray on, the
+same slots (name, start, blend: nothing replaced or re-timed) take X-ray face lenses (c19FaceSects, applied over stagedShots):
+
+| Shot | Before | After |
+|---|---|---|
+| Clawing back up (her face) 33.44 | down the tube onto the top and back of her head | she lies along the tube on her back, face up: a lens 0.78 m above her face (her head's line, mostly square to the tube, eased 0.5 s), up the frame along her body to her head, through a plane cut of the tube at her head facing the lens (0.6 x 0.5 m). Her face ~20% of the height, front on. Clip `31_clawing_back_up_face_before_after.mp4` |
+| Forced through (her face) 36.98 | a dot 1.6 m down the tube (her arms overhead keep the tube lens back) | the same at 0.75 m: her face ~25% of the height for all but the last 0.05 s (her head drops). Clip `32_forced_through_face_before_after.mp4` |
+| The last squeeze (her face) 56.50 | the dark crown of her head | the same, the cut reaching 1.1 m round her (at the cardia the stomach's bulk stands by the tube and buried the lens): her face from 56.8 to the end (the first 0.3 s she looks down). Clip `33_last_squeeze_face_before_after.mp4` |
+| Her face: it is choosing 76.70 | her hand and the machete's handle over her face: she faces the near wall, every face lens was clamped round behind her (tried 15-55 deg, lifts -0.1 .. 0.35: all from behind) | the X-ray face lens of "Her face, under it" (c19FaceXr: beyond the wall, 34 deg off her face's line, through a plane cut of the near wall): front on, her face ~17% of the height; her hand comes up to her face as she shrinks back (pose). The other side lands outside the chamber's cut. Clip `34_it_is_choosing_face_before_after.mp4` |
+
+All steady (< 0.045 m, < 0.8 deg a frame), head in frame 100%. Without the X-ray (snaptrap-xray off) they play exactly as before (still_ab 0.000%).
+
+Gates: still_ab off vs a v41.02-head build (off) at 33.7 37.2 56.8 77.0: 0.000%; X-ray off, on vs base at 33.7 37.2 56.8: 0.000%. seek_test ps1 and detailed: OK.

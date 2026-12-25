@@ -17058,12 +17058,12 @@ function tnWind(T, limb, W, cinch) {
     T.tg[o] = SC[c] + SC[c + 3] * rho; T.tg[o + 1] = SC[c + 1] + SC[c + 4] * rho; T.tg[o + 2] = SC[c + 2] + SC[c + 5] * rho; T.inw[o] = -SC[c + 3]; T.inw[o + 1] = -SC[c + 4]; T.inw[o + 2] = -SC[c + 5]; T.pin[k] = Math.min(1, k - kb); }
 }
 tnWind.s = new Float32Array(48 * 8);
-/* sph18 r20 (localStorage `snaptrap-tentbind` = on (default) | off), the arrival loop (119.5-120.0): she is balled up when W takes her
+/* sph18 r20 (localStorage `snaptrap-tentbind` = on | off (default, until the band is fixed)), the arrival loop (119.5-120.0): she is balled up when W takes her
    waist, so its coil goes round all of her (chest, thighs, shins, an upper arm) and stood 4-15 cm off that bundle, a loose hoop round her
    outline on the film lens. Now each wound point is drawn in onto the bundle: its gap to her (tube surface to her capsules) closes from
    5 cm to 1.2 cm as the coil cinches, a binding that visibly tightens; in at TN_BINDV m/s at most (out at once: never into her), then the
    ramps again so no point steps off its neighbours. */
-const TN_BIND = (() => { try { return localStorage.getItem("snaptrap-tentbind") !== "off"; } catch (e) { return true; } })();
+const TN_BIND = (() => { try { return localStorage.getItem("snaptrap-tentbind") === "on"; } catch (e) { return false; } })();   // (parent, v41.03 review: default OFF until the band sits from the navel DOWN: it rode on her ribs)
 /* sph18 r20 (localStorage `snaptrap-tentclay` = on (default) | off), qa #18 with sto19: in each squeeze of the clench (12a4 sto19,
    stoClenchSq; nothing without it or with its key off) her chamber closes onto her outline, but sto19's wall keeps a sheath round every
    drawn ring, so a free span standing off her flank or back held the wall off her there. Now in a squeeze each free ring 1-18 cm off her
@@ -22679,7 +22679,26 @@ const _stg = { n: -1, t: NaN, P: null, st: "", L: null, on: (() => { try { retur
 function stagedShots(t, P) { if (!_stg.on) return stagedShots0(t, P);
   if (_stg.n === FRAME_N && _stg.t === t && _stg.P === P && _stg.st === S.staging) return _stg.L;
   const L = stagedShots0(t, P); _stg.n = FRAME_N; _stg.t = t; _stg.P = P; _stg.st = S.staging; _stg.L = L; return L; }
-function stagedShots0(t, P) { const clear = S.staging === "clear"; return withReach(SHOTS_MODE === "story" ? storyList(t, P) : shotList(t, P)).filter((s) => (clear ? ESSENTIAL.has(s[0]) || STORY_NEW.has(s[0]) : !CLEAR_ONLY.has(s[0]))); }
+function stagedShots0(t, P) { const clear = S.staging === "clear"; return c19FaceSects(withReach(SHOTS_MODE === "story" ? storyList(t, P) : shotList(t, P))).filter((s) => (clear ? ESSENTIAL.has(s[0]) || STORY_NEW.has(s[0]) : !CLEAR_ONLY.has(s[0]))); }
+/* cam19 (qa20 detailed pass, parent's face rule: a shot named for her face holds her face at 15%+ of the frame's height, lit, for most of it):
+   the tube's face shots look down the gullet onto her crown, or at a dot 1.6 m down it (her arms overhead keep the tube lens back). With the
+   X-ray on, the same slot (name, start, blend) takes an X-ray face section: a three-quarter lens on her face from beside the tube ([d m out,
+   along m up the tube, aim m down her body]), seen through a plane cut of the tube at her head facing the lens (15b mode 2). Eased 0.3 s.
+   Without the X-ray they play as before */
+const CAM19_FSECT = { "Clawing back up (her face)": [0.78, 0.06, 0.02], "Forced through (her face)": [0.75, 0.06, 0.02], "The last squeeze (her face)": [0.75, 0.06, 0.02, 1.1] };   // ([3]: the cut's reach round her, m (0.5): at the cardia the stomach's bulk stands beside the tube)
+const _fsF = new V();
+function c19FsAxes(name, t) { const hd = headW(), ft = wp(R.legL.ft || R.legL.ankle).lerp(wp(R.legR.ft || R.legR.ankle), 0.5), tn = hd.clone().sub(ft).normalize();
+  _fsF.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)); spwVEase("c19fsF" + name, _fsF, t, 0.5); const f = _fsF.clone();
+  const dir = f.addScaledVector(tn, -0.75 * f.dot(tn)); if (dir.lengthSq() < 0.04) dir.copy(roomySide(herM(t))); dir.addScaledVector(tn, -dir.dot(tn) * 0.25).normalize(); return { hd, tn, dir }; }
+function c19FaceSect(s) { const o = CAM19_FSECT[s[0]], nm = s[0];
+  const lens = () => { const { hd, tn, dir } = c19FsAxes(nm, t), L = hd.clone().addScaledVector(dir, o[0]).addScaledVector(tn, o[1]), T = hd.clone().addScaledVector(tn, -o[2]);
+    spwVEase("c19fsL" + nm, L, t, 0.3); spwVEase("c19fsT" + nm, T, t, 0.3); return [L, T, tn.clone()]; };   // (up along her body to her head: she goes down the tube head first, so the tube shots flip it too)
+  const cut = () => { const { hd, tn, dir } = c19FsAxes(nm, t); return { mode: 2, p: hd.clone().addScaledVector(dir, 0.02), n: dir, axis: tn, len: Math.max(0.6, o[3] || 0), rad: o[3] || 0.5, open: 1 }; };
+  return [s[0], s[1], lens, s[3], cut]; }
+function c19FaceSects(list) { let xr = false; try { xr = XRAY_ON; } catch (e) {} if (!CAM19 || !xr) return list; return list.map((s) => (s[4] ? s : CAM19_FSECT[s[0]] ? c19FaceSect(s) : CAM19_FXR.has(s[0]) ? [s[0], s[1], () => sprFaceXr(t), s[3], () => c19FaceXrCut(t)] : s)); }
+// ("Her face: it is choosing": she faces the near wall, so every face lens was clamped round behind her (her hand and the machete's handle over
+// her face): the X-ray face lens of "Her face, under it" (c19FaceXr, beyond the wall, three-quarter on her face, through a plane cut of it)
+const CAM19_FXR = new Set(["Her face: it is choosing"]);
 /* ---------- the storyboard (round 9, session "story9"; docs/STORYBOARD.md) ----------
    "Shots: storyboard" (the default) is the classic list above with a few shots replaced, split or re-timed; "classic" plays shotList exactly
    (the page's "Shots" button: localStorage snaptrap-shots = "classic", then a reload). Every new shot is keyed to the T_ constants, nothing
