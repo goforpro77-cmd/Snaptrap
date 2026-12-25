@@ -88,7 +88,7 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
   for (let i = 0; i < R.rows.length; i++) { const r = R.rows[i], nx = R.rows[i + 1], cs = R.cues.filter((c) => c[0] >= r.r && c[0] < r.r + 1);
     L.push(`${String(r.r).padStart(4)}  ${r.t.toFixed(2).padStart(6)}  ${String(r.pk).padStart(6)} ${String(r.rms).padStart(6)} ${String(r.pre).padStart(6)}  ${String(r.o7).padStart(5)} ${String(r.o1).padStart(5)}  ${String(r.vox).padStart(3)}  ${String(cs.length).padStart(3)}  ${anchorAt(r.t, nx ? Math.max(nx.t, r.t) : 1e9)} | ${cs.map((c) => c[2] + (c[6] !== 1 ? '*' + c[6] : '')).join(' ')}`); }
   fs.writeFileSync(P('timeline.txt'), L.join('\n') + '\n');
-  console.log(L.slice(0, 5).join('\n')); console.log(`rendered in ${((Date.now() - t1) / 1000).toFixed(0)} s -> ${P('timeline.txt')}`);
+  console.log(L.slice(0, 5).join('\n')); console.log(`rendered ${R.dur.toFixed(1)} s of sound in ${((Date.now() - t1) / 1000).toFixed(1)} s (DSP load ${(100 * (Date.now() - t1) / 1000 / R.dur).toFixed(1)}% of real time on this machine, with the tap and the page's own work) -> ${P('timeline.txt')}`);
   if (errs.length) console.log('PAGE ERRORS: ' + errs.length);
   await b.close();
   if (!opt.nosheet) { const r = cp.spawnSync('python3', [path.join(__dirname, 'audio_probe_sheet.py'), opt.out, '--tag', opt.tag], { stdio: 'inherit' }); if (r.status) process.exit(r.status); }

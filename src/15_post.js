@@ -208,6 +208,7 @@ const post = new THREE.ShaderMaterial({
       if (herG.x > 0.001 && (style < 2.5 || style > 10.5)) col = herGrade(col);
       col = col * fade + flash;
       if (invert > 0.0) { float k = invert * 0.55; col = mix(col, (col - 0.5) * 1.35 + 0.5 + vec3(0.07, 0.0, -0.03), k); }   // impact: contrast + warmth, no hue flip
+      ${PHONE.on && PHONE.lift ? "col = clamp(col, 0.0, 1.0); col = mix(col, pow(col, vec3(0.78)), 1.0 - dot(col, vec3(0.299, 0.587, 0.114)));   // (mob20, phone mode: the darkest shots sat at 6-10% of full brightness, unreadable on a phone outdoors: a lift of the shadows only (8% -> 13%, 30% -> 36%, white and black as they were); snaptrap-phone-lift = off for none)" : ""}
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
     }`,
   depthTest: false, depthWrite: false,
@@ -216,8 +217,8 @@ function makeTargets() {
   [rtColor, rtNormal, rtOver].forEach((r) => r && r.dispose());
   const st = STYLES[S.style];
   // Pixel size scales every style around its own look (3 = the style's default chunkiness)
-  const div = (st.pixW ? innerWidth / st.pixW : st.pix || 3) * (S.pixel / 3) * (!st.pixW && Q.level === "low" ? 1.5 : 1);
-  const w = Math.max(1, Math.floor(innerWidth / div)), h = Math.max(1, Math.floor(innerHeight / div));
+  const div = (st.pixW ? VIEW.w / st.pixW : st.pix || 3) * (S.pixel / 3) * (!st.pixW && Q.level === "low" ? 1.5 : 1);   // (mob20: VIEW is the window, but for the phone's portrait band, 01_core)
+  const w = Math.max(1, Math.floor(VIEW.w / div)), h = Math.max(1, Math.floor(VIEW.h / div));
   const filt = st.filter === "linear" ? { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false } : nearest;
   rtColor = new THREE.WebGLRenderTarget(w, h, filt);
   rtColor.depthTexture = new THREE.DepthTexture(w, h); rtColor.depthTexture.type = THREE.UnsignedIntType;
