@@ -461,7 +461,8 @@ function face20(t, P, c) {
     f20Mouth(0, t, u, T[0].p); T[0].w = 1 - 0.75 * bw; f20Mouth(1, t, u, T[1].p); T[1].w = 3 * bw; if (F20.roof >= 0 && SPW_ST[F20.roof].on) T[2].p.copy(SPW_ST[F20.roof].M); else evsPt(t, 0.05, 1.45, 0.4, T[2].p); T[2].w = 2.2 * up4; n = 3;
     dis = sst((u - EVS.brush + 0.62) / 0.5) * (1 - sst((u - EVS.bOut - 0.1) / 1.5));         // (her face goes a beat before her head turns, and it lingers after the thing draws off)
     watch = sst((u - EVS.bIn - 0.25) / 0.6) * (1 - sst((u - EVS.brush + 0.55) / 0.4)); hit = pin ? pin.hit : 0; away = 0.14 * (1 - bw);
-    heave = 0.55 * sst((u - EVS.bOut - 0.5) / 0.6) * (1 - sst((u - EVS.aSpew + 1.0) / 0.5)); }   // (after it: dragging air, before A turns to the wall)
+    heave = 0.55 * sst((u - EVS.bOut - 0.5) / 0.6) * (1 - sst((u - EVS.aSpew + 1.0) / 0.5));
+    xEye = sst((u - EVS.face + 0.6) / 0.4) * (1 - sst((u - EVS.bIn - 0.1) / 0.5)); }   // (from the first sound of it behind her to the second one: wide-eyed, fixed on it)   // (after it: dragging air, before A turns to the wall)
   else if (evb) { const u = t - T_EVB0, h = evbHead(u), py = poolYAt(t) - STO.y, und = sst((u - EVB.under + 0.2) / 0.6), trn = sst((u - EVB.turn + 0.1) / 0.5);
     gw = sst((u - 2.3) / 0.5) * (1 - sst((u - EVB_X + 0.8) / 0.8));
     evbPt(h.x, py + Math.max(h.y, -0.1) + 0.15, h.z - 0.5, T[0].p); T[0].w = 1 - 0.8 * trn; evbPt(0.5, 0.55, 1.5, T[1].p); T[1].w = 2.5 * trn; n = 2;
@@ -667,26 +668,26 @@ function faceStep(P, t) {
 }
 /* (12dz evsShots, a minimal hook) "Her face: it unrolls at her": the stock lens sat behind her own raised forearm for the whole shot. This one is on her
    right, the side away from A and from the arm she wards it off with, a little under her eye-line, so her face is open to it */
-/* "Her face: it unrolls at her": the lens goes where her face actually points (her head's own forward, followed slowly), not at a fixed
-   angle to the beat: in the cornered pin her face is turned half a radian off the everter. Six places in front of her are tried (the
-   everter's side first, so its mouth can sit in the frame's edge; never with the mouth across the line to her face), each pushed clear of
-   the wall and her body; the first that still sees her face square is kept for the whole shot. */
-const _f2L = new V(), _f2F = new V(), _f2S = new V(), _f2M = new V();
-function f20UnrollLens(t) {
-  const hd = headW(), q = R.head.getWorldQuaternion(_f2q); _f2F.set(0, 0, 1).applyQuaternion(q); _f2F.y = clamp(_f2F.y, -0.25, 0.25); _f2F.normalize();
-  spwVEase("f20uF", _f2F, t, 0.6); if (_f2F.lengthSq() < 1e-4) _f2F.set(0, 0, 1).applyQuaternion(q); _f2F.normalize();
-  _f2S.crossVectors(_f2F, up(1)); if (_f2S.lengthSq() < 1e-4) _f2S.set(1, 0, 0); _f2S.normalize();
-  const M = SPW_ST[0] && SPW_ST[0].on ? SPW_ST[0].M : null, ms = M && _f2S.dot(_f2M.copy(M).sub(hd)) < 0 ? -1 : 1, L = F20.lens;
-  const at = (k) => { const yaw = (k >> 1 === 0 ? L[0] : k >> 1 === 1 ? 2 * L[0] : 3.2 * L[0]) * Math.PI / 180, sg = k & 1 ? -ms : ms;
-    return hd.clone().addScaledVector(_f2F, Math.cos(yaw) * L[1]).addScaledVector(_f2S, sg * Math.sin(yaw) * L[1]).add(up(L[2])); };
-  const fit = (k) => { const L0 = at(k), P = L0.clone(); stoInside(P, t); bodyPushOut(P, STO_CLR || 0.3); gutSafe(P, t); const d = _f2L.copy(P).sub(hd), len = d.length(); let sc = d.dot(_f2F) / Math.max(len, 1e-3) - 1.5 * P.distanceTo(L0) - (len < 0.45 ? 1 : 0);
-    if (M) { const u = clamp(_f2M.copy(M).sub(hd).dot(d) / (len * len), 0, 1); if (_f2M.copy(hd).addScaledVector(d, u).distanceTo(M) < 0.22) sc -= 1; }   // (the mouth across her face)
-    return [P, sc]; };
-  let best = 0, bs = -9; for (let k = 0; k < 6; k++) { const sc = fit(k)[1] - 0.04 * k; if (sc > bs) { bs = sc; best = k; } }
-  const k = c19Latch("f20u", t, best), P = fit(k)[0];
-  if (F20.dbg) { let w = 0; for (let d = 0.1; d <= 2.5; d += 0.05) { w = d; if (clStomach(hd.clone().addScaledVector(_f2F, d), t) < 0.1) break; } F20.dbg = { t, wall: w, k, bs, F: _f2F.toArray().map((v) => +v.toFixed(2)), toM: M ? +_f2M.copy(M).sub(hd).normalize().dot(_f2F).toFixed(2) : null, dM: M ? +M.distanceTo(hd).toFixed(2) : null, sc: [0, 1, 2, 3, 4, 5].map((i) => +fit(i)[1].toFixed(2)) }; }
-  spwVEase("f20uL", P, t, 0.25);
-  return [P, hd.clone().add(up(-0.03))];
+/* "Her face: it unrolls at her". Through this shot she is at the wall with her back to the everter (her face a hand from the flesh), and
+   only spins round to it at the cut: no lens inside the chamber can see her face (the stock one, and round 20's first, were shoved round
+   behind her head). So: an X-ray lens out beyond the wall, on the line of her face (followed slowly, so it holds while she turns), a
+   little to the side away from the everter so it unrolls over her shoulder behind her; the near wall is cut away in a flat section just
+   in front of her face (f20UnrollCut), like the chamber's other X-ray face shot. Without the X-ray: sprFaceLens as before. */
+const _f2F = new V(), _f2S = new V(), _f2M = new V();
+function f20UnrollXr(t) {
+  const hd = headW(), L = F20.lens; _f2F.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_f2q)); _f2F.y = 0; if (_f2F.lengthSq() < 1e-4) _f2F.copy(away); _f2F.normalize();
+  spwVEase("f20uF", _f2F, t, 1.0); _f2F.y = 0; if (_f2F.lengthSq() < 1e-4) _f2F.copy(away); _f2F.normalize();
+  _f2S.crossVectors(_f2F, up(1)).normalize();
+  const M = SPW_ST[0] && SPW_ST[0].on ? SPW_ST[0].M : null, ms = c19Latch("f20u", t, M && _f2S.dot(_f2M.copy(M).sub(hd)) < 0 ? -1 : 1), a = L[0] * Math.PI / 180;
+  const P = hd.clone().addScaledVector(_f2F, Math.cos(a) * L[1]).addScaledVector(_f2S, -ms * Math.sin(a) * L[1]).add(up(L[2]));
+  const aim = hd.clone().add(up(-0.02)); if (M) { aim.lerp(M, L[3]); aim.y = clamp(aim.y, hd.y - 0.12, hd.y + 0.2); }
+  spwVEase("f20uL", P, t, 0.25); spwVEase("f20uT", aim, t, 0.25);
+  if (F20.dbg) F20.dbg = { t, F: _f2F.toArray().map((v) => +v.toFixed(2)), toM: M ? +_f2M.copy(M).sub(hd).normalize().dot(_f2F).toFixed(2) : null, dM: M ? +M.distanceTo(hd).toFixed(2) : null };
+  return [P, aim];
 }
-F20.lens = [16, 0.85, 0.16];
+function f20UnrollCut(t) { const [P] = f20UnrollXr(t), h = headW(), n = P.clone().sub(h).setY(0); if (n.lengthSq() < 1e-4) n.copy(side); n.normalize();
+  let dp = 0.18; for (let d = 0.1; d <= 1.3; d += 0.05) { if (clStomach(h.clone().addScaledVector(n, d), t) < 0.1) { dp = Math.max(0.18, d - 0.08); break; } dp = d; }   // (the plane just inside the near wall, clear of her nose)
+  return { mode: 2, p: h.clone().addScaledVector(n, dp), n, axis: up(1), len: 1.6 * STO_R.y / 1.05, rad: 2.0 * STO_KH, open: 1 }; }
+function f20UnrollLens(t) { return XRAY_ON ? f20UnrollXr(t) : sprFaceLens(t, pose(t), 24, 0.95, 0.05); }
+F20.lens = [24, 1.15, 0.1, 0.22];
 window.__face = { FACE, faceAt, EXPR, fExpr, F20, force: null, tiles: () => { const f = LOOK.ps1 && P1.face; return f ? [f.eyes[0].cur, f.eyes[1].cur, f.mouth.cur] : null; }, visemes: { VIS_MAIN, VIS_ESC, VIS_CLAW } };
