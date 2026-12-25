@@ -7724,12 +7724,12 @@ function poseBase(t) {
     if (OPEN_X > 0) {   // (open20, the taunt) one feeler cut: she twists round on her elbow to look, and they are standing over her. She holds the machete up between them,
       // breathing hard; she flinches flat from the feint, hacks at it, and it sways back out of reach
       const w = t - T_TAUNT, k = sm(0.05, 0.55, w) * (1 - sm(OPEN_X - 0.32, OPEN_X - 0.04, w));
-      if (k > 0) { const fl = kick(TAUNT_FEINT + 0.03, 0.1, t), sw2 = sm(TAUNT_FEINT + 0.12, TAUNT_FEINT + 0.3, t) * (1 - sm(TAUNT_FEINT + 0.62, TAUNT_FEINT + 0.95, t)), st2 = spr(TAUNT_FEINT + 0.34, 0.14, t, 0.5);
+      if (k > 0) { const fl = kick(TAUNT_FEINT + 0.03, 0.1, t), sw2 = sm(TAUNT_FEINT + 0.12, TAUNT_FEINT + 0.38, t) * (1 - sm(TAUNT_FEINT + 0.9, TAUNT_FEINT + 1.2, t)), st2 = spr(TAUNT_FEINT + 0.48, 0.11, t, 0.45);   // (a wind-up of a quarter second, the blade back over her shoulder; the cut; the follow-through past the miss)
         const br = Math.sin(w * 8.4), back = sm(0.6, 2.0, w);   // (her breath, ~1.3 a second; she shrinks from it as it comes in)
-        P.twist = lerp(P.twist, 0.95 + 0.2 * sw2, k); P.spine = lerp(P.spine, -0.4 + 0.03 * br + 0.12 * back - 0.25 * fl, k); P.spineZ = lerp(P.spineZ, 0, k);
+        P.twist = lerp(P.twist, 0.95 + 0.3 * sw2 - 0.5 * sw2 * st2, k); P.spine = lerp(P.spine, -0.4 + 0.03 * br + 0.12 * back - 0.25 * fl - 0.12 * sw2 + 0.3 * sw2 * st2, k); P.spineZ = lerp(P.spineZ, 0, k);
         P.headX = lerp(P.headX, -0.5 + 0.14 * back + 0.5 * fl, k); P.headY = lerp(P.headY, TAUNT_HEADY, k); P.pitch -= 0.05 * k * (1 - back);
         P.rSh = [lerp(P.rSh[0], -1.45, k), lerp(P.rSh[1], -0.3, k)]; P.rEl = lerp(P.rEl, -1.4, k);                       // propped on her right forearm
-        P.lSh = [lerp(P.lSh[0], lerp(-1.25 - 0.2 * back, lerp(-2.35, 0.35, st2), sw2), k), lerp(P.lSh[1], 0.45, k)]; P.lEl = lerp(P.lEl, lerp(-0.95, lerp(-1.2, -0.15, st2), sw2), k);   // the machete between her and it; the hack
+        P.lSh = [lerp(P.lSh[0], lerp(-1.25 - 0.2 * back, lerp(-2.7, 0.55, st2), sw2), k), lerp(P.lSh[1], 0.45 + sw2 * lerp(0.35, -0.5, st2), k)]; P.lEl = lerp(P.lEl, lerp(-0.95, lerp(-1.6, -0.08, st2), sw2), k);   // the machete between her and it; the hack
         P.mouth = lerp(P.mouth, 0.3 + 0.12 * br + 0.5 * fl, k); P.squint = Math.max(P.squint || 0, 0.7 * fl * k); P.flail = lerp(P.flail, 0.25, k); }
     }
     const wr = Math.min(spr(T_WRIST, 0.12, t, 0.38), 1.12), jw = kick(T_WRIST, 0.07, t); P.hip.addScaledVector(away, -0.07 * jw); P.pitch -= 0.08 * jw;                            // the wrist vine hauls her machete arm straight out ahead of her
@@ -10918,12 +10918,12 @@ function gutDepth(x, y, z, tt) {
 const HC_STO_MAX = 0.18;   // (lab19: the stomach push, at most this in all a frame)
 const _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _ho = new V(), _hp0 = new V(), _hn0 = new V(), _hn1 = new V(), _hv0 = new V(), _hv1 = new V();
 /* swing bone (about its own origin) so the proxy capsule ends ids come inside by at least their radius + IN */
-function swingIn(bone, ids, tt, maxA, yMax = 1e9) {
+function swingIn(bone, ids, tt, maxA, yMax = 1e9, pad = 0) {   // (pad: open20, extra clearance for parts wider than their capsule)
   for (let it = 0; it < 3; it++) {
     let worst = 0;
     for (const i of ids) { const d0 = BP.defs[i], e = d0[10].matrixWorld.elements, lx = d0[4], ly = d0[5], lz = d0[6];   // the capsule's far end, as posed now
       const x = e[0] * lx + e[4] * ly + e[8] * lz + e[12], y = e[1] * lx + e[5] * ly + e[9] * lz + e[13], z = e[2] * lx + e[6] * ly + e[10] * lz + e[14]; if (y > yMax) continue;
-      const d = gutDepth(x, y, z, tt) - BP.r[i] - 0.012;
+      const d = gutDepth(x, y, z, tt) - BP.r[i] - 0.012 - pad;
       if (d < worst) { worst = d; _hp0.set(x, y, z); _hn0.copy(GD.n); } }
     if (worst >= 0) return;
     bone.getWorldPosition(_ho);
@@ -11007,6 +11007,8 @@ function herContain(tt) {
     for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { swingIn(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * k, -0.05); swingIn(L.kn, ci("shin" + s, "foot" + s), tt, 1.2 * k, -0.05); swingIn(L.ft, ci("foot" + s), tt, 0.8 * k, -0.05); }
     GD_NOXT = FIX18; R.tail.forEach((b, i) => swingIn(b, ci(...R.tail.slice(i).map((_, j) => "tail" + (i + j))), tt, 0.8 * k, -0.05)); GD_NOXT = false;
     for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { swingIn(A.sh, ci("upperArm" + s, "foreArm" + s), tt, 1.0 * k, -0.05); swingIn(A.el, ci("hand" + s, "thumb" + s), tt, 1.0 * k, -0.05); }
+    if (OPEN20) { updateBodyProxy(); for (const [L, s] of [[R.legL, "L"], [R.legR, "R"]]) { swingIn(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * k, -0.05, 0.05); swingIn(L.kn, ci("shin" + s, "foot" + s), tt, 1.2 * k, -0.05, 0.05); swingIn(L.ft, ci("foot" + s), tt, 0.8 * k, -0.05, 0.05); }
+      for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) { swingIn(A.sh, ci("upperArm" + s, "foreArm" + s), tt, 1.0 * k, -0.05, tt > T_POP + 0.1 ? 0.02 : 0); swingIn(A.el, ci("hand" + s, "thumb" + s), tt, 1.0 * k, -0.05, tt > T_POP + 0.1 ? 0.06 : 0); } }   // (open20, clip_check 12-24 s: one pass left a kicked foot 52 mm and a hand 45 mm through the funnel wall for a step or three; a second pass takes up what the first one's limit left)
     updateBodyProxy(); return;
   }
   if (escapeAt !== null || tt < T_IN - 0.3 || tt > T_HER_END || !char.visible) return;   // (fix18: T_HER_END, 01_core)
@@ -20843,7 +20845,7 @@ if (VINES_BOLD) {
 const _vb = { a: new V(), b: new V(), c: new V(), d: new V(), e: new V(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), m: new THREE.Matrix4() };
 const vbSt = (x) => sst(x);
 /* (open20, the taunt: the wrist and waist feelers rise out of the pit as the beat starts, on camera, and are held off her until their strikes) */
-const vbT0 = (v) => OPEN_X > 0 && v.i === 2 ? T_TAUNT + 0.1 : OPEN_X > 0 && v.i === 3 ? T_TAUNT + 0.55 : v.cfg && v.cfg.lead ? Math.min(v.t0, v.t1 - v.cfg.lead) : v.t0;   // (the short feelers rise out of the pit earlier than v39.3's t0: not a T_ anchor)
+const vbT0 = (v) => OPEN_X > 0 && v.i === 2 ? T_TAUNT - 0.75 : OPEN_X > 0 && v.i === 3 ? T_TAUNT - 0.35 : v.cfg && v.cfg.lead ? Math.min(v.t0, v.t1 - v.cfg.lead) : v.t0;   // (the short feelers rise out of the pit earlier than v39.3's t0: not a T_ anchor)
 /* the hole a feeler comes out of, and the burrow behind it (out into the earth and down) */
 function vbHole(v) { if (!v.hole) { const d = v.root.clone().sub(PIT).setY(0).normalize(); v.hole = v.root.clone(); v.bdir = d.clone().multiplyScalar(0.75).add(new V(0, -0.66, 0)).normalize(); } return v.hole; }
 /* the limb's own frame: origin at the grip, axis up the limb, e1 / e2 from the bone's own axes (so the coil turns with her limb) */
@@ -21437,7 +21439,7 @@ function shotList(t, P) {
     ["The slash", T_SLASH - 0.35, () => [fernClear(her.clone().addScaledVector(side, 1.3).addScaledVector(away, 1.0).setY(0.5)), her.clone().addScaledVector(away, 0.1).setY(0.25)], 0],   // (kept out of the ferns beside the path: one's leaves crossed the lens, 12.6-12.7)
     // (open20, the taunt: three held shots. Past her face to the pit as they rise; her face as it comes in; side-on for the feint and her hack)
     ...(OPEN_X > 0 ? [
-      ["They rise (past her)", T_TAUNT, () => [fernClear(her.clone().addScaledVector(away, 1.3).addScaledVector(side, 0.6).setY(0.2)), lerp3(headW(), headW().addScaledVector(away, -1.0).add(up(0.45)), 0.6 * sm(T_TAUNT + 0.1, T_TAUNT + 0.9, t))], 0],   // (low and close: they stand over her)
+      ["They rise (past her)", T_TAUNT, () => [fernClear(her.clone().addScaledVector(away, 1.3).addScaledVector(side, 0.6).setY(0.2)), lerp3(headW(), headW().addScaledVector(away, -1.0).add(up(0.3)), 0.45)], 0],   // (low and close: they stand over her)
       ["It comes for her (her face)", T_TAUNT + 1.3, () => { const h = headW(); return [fernClear(h.clone().addScaledVector(away, 1.1 - 0.12 * sm(T_TAUNT + 1.3, TAUNT_FEINT, t)).addScaledVector(side, 0.9).setY(0.25)), h.clone().lerp(vbTipW(2), 0.25)]; }, 0],
       ["The feint (side)", TAUNT_FEINT - 0.42, () => { const h = headW(); return [fernClear(h.clone().addScaledVector(away, 0.45).addScaledVector(side, 1.5).setY(0.42)), h.clone().lerp(vbTipW(2), 0.4)]; }, 0],
       ["The hack (it misses)", TAUNT_FEINT + 0.1, () => { const h = headW(); return [fernClear(h.clone().addScaledVector(away, 0.95).addScaledVector(side, 0.6).setY(h.y + 0.7)), h.clone().lerp(vbTipW(2), 0.5)]; }, 0],   // (from the feeler's side, over it: her face, the blade's arc across the frame, the feeler swaying back out of reach)
@@ -23952,7 +23954,7 @@ const CUES = [
   [0.45, "step"], [0.75, "step"], [1.05, "step"], [T_SWIPE1, "swipe"], [1.65, "step"], [1.95, "step"], [2.25, "step"], [T_SWIPE2, "swipe"], [2.85, "step"], [3.15, "step"], [3.45, "step"], [3.75, "step"],
   [T_GEAR + 0.2, "step", true], [T_SEE + 0.5, "step", true], [T_SEE + 0.85, "step", true], [T_SEE + 1.2, "step", true], [T_POKE, "poke"], [T_TWITCH, "twitch"],
   [T_BURST - 0.02, "roar"], [T_BURST + 0.1, "birds"], [T_BURST + 0.2, "thud", 0.4], [T_SCRAMBLE + 0.1, "drag", 0.3], [T_FLEE + 0.1, "step"], [T_FLEE + 0.3, "step"], [T_FLEE + 0.5, "step"], [T_WHIP, "whip"], [T_WHIP + 0.08, "crack"], [T_FLEE + 0.9, "step"],
-  [T_LOG + 0.2, "thud", 0.35], [T_TRIP, "coil"], [T_TRIP + 0.45, "thud", 0.6], [T_PRONE + 0.1, "drag", 0.8], [T_PRONE + 0.9, "drag", 0.7], [T_SLASH, "slash"], [T_SLASH + 0.03, "squelch", 0.5], ...(OPEN_X > 0 ? [[T_TAUNT + 0.2, "coil"], [T_TAUNT + 0.7, "coil"], [TAUNT_FEINT + 0.34, "swipe"]] : []), [T_WRIST - 0.2, "coil"], [T_WRIST, "squelch", 0.3], [T_WAIST - 0.25, "coil"], [T_WAIST + 0.1, "thud", 0.4],
+  [T_LOG + 0.2, "thud", 0.35], [T_TRIP, "coil"], [T_TRIP + 0.45, "thud", 0.6], [T_PRONE + 0.1, "drag", 0.8], [T_PRONE + 0.9, "drag", 0.7], [T_SLASH, "slash"], [T_SLASH + 0.03, "squelch", 0.5], ...(OPEN_X > 0 ? [[T_TAUNT + 0.2, "coil"], [T_TAUNT + 0.7, "coil"], [TAUNT_FEINT + 0.48, "swipe"]] : []), [T_WRIST - 0.2, "coil"], [T_WRIST, "squelch", 0.3], [T_WAIST - 0.25, "coil"], [T_WAIST + 0.1, "thud", 0.4],
   [T_EDGE + 0.3, "drag", 0.9], [T_HANG, "thud", 0.5], [T_ANCHOR - 0.2, "rip"], [T_ANCHOR, "anchor"], [T_POP, "pop"], [T_POP + 0.5, "squelch", 0.4], [T_HAUL - 0.1, "claws"], [T_YANK, "thud", 0.7], [T_YANK + 0.05, "squelch", 0.5], [T_TOOTH, "snapTooth"],
   [T_BITE - 0.3, "coil"], [T_BITEHIT, "bite"], [T_BITEHIT + 0.2, "squelch", 0.6], [T_LUNGE, "claws"], [T_LUNGE + 0.3, "claws"], [T_SNAP - 0.05, "shut"],
   [T_IN + 0.2, "gurgle"], [T_IN + 0.5, "drag", 0.6], [T_GULP - 0.3, "coil"], [T_GULP, "gulp"], [T_GULP + 0.4, "clamp", 0.5], [T_GULP + 0.62, "peristalsis", 0.6], [T_GULP + 1.2, "peristalsis", 0.45],

@@ -48,7 +48,7 @@ if (VINES_BOLD) {
 const _vb = { a: new V(), b: new V(), c: new V(), d: new V(), e: new V(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), m: new THREE.Matrix4() };
 const vbSt = (x) => sst(x);
 /* (open20, the taunt: the wrist and waist feelers rise out of the pit as the beat starts, on camera, and are held off her until their strikes) */
-const vbT0 = (v) => OPEN_X > 0 && v.i === 2 ? T_TAUNT + 0.1 : OPEN_X > 0 && v.i === 3 ? T_TAUNT + 0.55 : v.cfg && v.cfg.lead ? Math.min(v.t0, v.t1 - v.cfg.lead) : v.t0;   // (the short feelers rise out of the pit earlier than v39.3's t0: not a T_ anchor)
+const vbT0 = (v) => OPEN_X > 0 && v.i === 2 ? T_TAUNT - 0.75 : OPEN_X > 0 && v.i === 3 ? T_TAUNT - 0.35 : v.cfg && v.cfg.lead ? Math.min(v.t0, v.t1 - v.cfg.lead) : v.t0;   // (the short feelers rise out of the pit earlier than v39.3's t0: not a T_ anchor)
 /* the hole a feeler comes out of, and the burrow behind it (out into the earth and down) */
 function vbHole(v) { if (!v.hole) { const d = v.root.clone().sub(PIT).setY(0).normalize(); v.hole = v.root.clone(); v.bdir = d.clone().multiplyScalar(0.75).add(new V(0, -0.66, 0)).normalize(); } return v.hole; }
 /* the limb's own frame: origin at the grip, axis up the limb, e1 / e2 from the bone's own axes (so the coil turns with her limb) */
