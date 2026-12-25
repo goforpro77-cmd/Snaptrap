@@ -180,3 +180,43 @@ is only about 0.4 m). On PS1 the sheets are flat yellow shapes. Most of the delu
 
 Clips (merged build, from 113.4): `img/r21/spew/b9_spews_detailed.mp4`, `b9_spews_ps1.mp4`; frames `b9_frames_*.jpg`; stills
 `b9_stills_detailed.jpg`.
+
+## Batch 10: bursts not a fan, the deluge's neck, torn sheets, PS1 tones
+
+- Sheets are thrown on a schedule per hit: one big burst at first contact, then two to five smaller uneven ones (A at +0.34, +0.61, +1.02 s;
+  the deluge's follow its surges). Each lives 0.4 .. 0.57 s. No standing fan.
+- Sheets tear: holes open toward the lip (a discard pattern in the fragment shader, both models).
+- The deluge leaves the mouth as a neck (0.42 of its width) and widens as it falls; necking into lobes starts later in the fall.
+- PS1: three tones (dark core, amber body, pale edge band) and a broken edge; no flat yellow block.
+
+Gates on the merged build (dev head, v41.04): seek_test OK on both; still_ab toggle off vs dev head (off), 7 times, 0.000% on both;
+clip_check 95 .. 125 on both, 0 bad steps; cost detailed 0.0 .. 1.0 ms (one sample at 1.0), ps1 0.1 .. 0.6.
+
+Still wrong: at the film's lens the smaller bursts are hard to tell from the gobbets; the deluge's landing is still mostly at the frame's
+bottom edge (lens); the hole pattern is regular if you look at one sheet in a still.
+
+Clips (merged build, from 113.6): `img/r21/spew/b10_spews_detailed.mp4`, `b10_spews_ps1.mp4`; frames `b10_frames_*.jpg`.
+
+## Batch 11: irregular holes, amber strings, a survey of the other fluids, and a problem with the new close lens
+
+- Sheet holes: three sizes, both coordinates warped, so no regular pattern.
+- The heads' own mucus strings and drool (12dy `mucusMat`, ochre-grey with a mirror highlight: read as pale threads) are amber with a soft
+  highlight while `snaptrap-spew21` is on. Their motion (hang, stretch, neck, snap, a drop off the end) is 12dy's and unchanged.
+- Sheets shrink to 0.3 of their size when the camera is within 0.3 m of the hit (full size from 1 m).
+- `window.__spew21.T`: the anchors (gulp, splash, rise, flood, sub, still, evs0, evs1) for tools.
+
+PROBLEM (not fixed): dev head has a new close lens on A's hit (about 114.5 .. 115.2 s). It sits about 0.3 m from her, under and in
+front of her torso. Through it my fluid is see-through blades and planes crossing the frame, and the frame is her chest and belly from
+below with fluid across it. Stills: `img/r21/spew/b11_close_lens_114.5_115.1_detailed.jpg`. My fluid was built for a lens 2 m or more
+away; the lens needs to come back out or go behind her shoulder.
+
+Survey of the other fluids (stills `img/r21/spew/b11_survey_detailed.jpg`; a first look, not a review):
+- (a) everter strings: exist (12dy Rope / stringRope); were pale; now amber. Thin (2.4 .. 5 mm), hard to see at the film's lens.
+- (b) pool surface: exists (12d2, wear20): rings at landings are there; at about 122 s it reads olive-yellow under her, close to the
+  banned green; no visible meniscus at her or the wall.
+- (c) flood rise: exists; in the stills from 125 to 130 s I could not see a clear climbing surface or a wet line on her.
+- (d) gulp strings: 12b strands; not visible in my stills at 24.6 .. 26.4 s.
+Worst two by this look: (c) the flood rise and (b) the pool's colour and meniscus. Not started.
+
+Gates on the merged build: seek_test OK on both; still_ab toggle off vs dev head (off), 6 times 108 .. 127, 0.000% on both; clip_check
+95 .. 125 on both, 0 bad steps. No new clip this batch.

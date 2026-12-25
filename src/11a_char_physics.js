@@ -140,24 +140,18 @@ function armCalm(tt, wide) {   // (wide: 17_game's call for the rest of the film
   const inW = tt > T_FALL + 0.5 && tt < T_BLACK; if (!END20) return; if (!!wide === inW) return; AC.hit = false;
   if (escapeAt !== null || !char.visible) { AC.t = null; return; }
   const bs = [R.armL.sh, R.armL.el, R.armR.sh, R.armR.el];
-  if (!AC.S || AC.t === null || AC.si !== END20_SI) { AC.S = bs.map((b) => b.quaternion.clone()); AC.t = tt; AC.si = END20_SI; return; }
-  const dt = tt - AC.t; if (dt === 0) { bs.forEach((b, i) => b.quaternion.copy(AC.S[i])); R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); return; }
-  if (!(dt > 0 && dt <= 0.25)) { bs.forEach((b, i) => AC.S[i].copy(b.quaternion)); AC.t = tt; return; }
-  AC.t = tt; const cap = (inW ? AC_RATE : lerp(AC_RATE_W, AC_RATE, sm(T_EDGE, T_EDGE + 0.5, tt) * (1 - sm(T_SNAP, T_SNAP + 0.3, tt)))) * dt; let ch = false;   // (the parent: the tighter cap also through the fight at the lip, T_EDGE .. T_SNAP: arms 35 .. 47 degrees a frame at 19.71, 21.05, 22.65 under the looser one; the hack and the slash before it keep 18)
+  if (!AC.S || AC.t === null || AC.si !== END20_SI) { AC.S = bs.map((b) => b.quaternion.clone()); AC.P = null; AC.t = tt; AC.si = END20_SI; return; }
+  const dt = tt - AC.t;
+  /* (a second call in the same frame: the whole-film net is called from applyPose and again after pitAnim, whose containment solves her arms
+     again, 11b. Each is held to the same cap from LAST frame's final arms, AC.P; with none yet, the first call's arms are put back) */
+  if (dt === 0) { if (wide && AC.P) { let ch = false; bs.forEach((b, i) => { const a = AC.P[i].angleTo(b.quaternion); if (a > AC.cap) { b.quaternion.copy(AC.S[i].copy(AC.P[i]).slerp(b.quaternion, AC.cap / a)); ch = true; } else AC.S[i].copy(b.quaternion); });
+      if (ch) { R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); } return; }
+    bs.forEach((b, i) => b.quaternion.copy(AC.S[i])); R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); return; }
+  if (!(dt > 0 && dt <= 0.25)) { bs.forEach((b, i) => AC.S[i].copy(b.quaternion)); AC.P = null; AC.t = tt; return; }
+  if (wide) { if (!AC.P) AC.P = AC.S.map((q) => q.clone()); else AC.P.forEach((q, i) => q.copy(AC.S[i])); }
+  AC.t = tt; const cap = AC.cap = (inW ? AC_RATE : lerp(AC_RATE_W, AC_RATE, sm(T_EDGE, T_EDGE + 0.5, tt) * (1 - sm(T_SNAP, T_SNAP + 0.3, tt)))) * dt; let ch = false;   // (the parent: the tighter cap also through the fight at the lip, T_EDGE .. T_SNAP: arms 35 .. 47 degrees a frame at 19.71, 21.05, 22.65 under the looser one; the hack and the slash before it keep 18)
   bs.forEach((b, i) => { const S = AC.S[i], a = S.angleTo(b.quaternion); if (a > cap) { S.slerp(b.quaternion, cap / a); b.quaternion.copy(S); ch = true; } else S.copy(b.quaternion); });
   AC.hit = ch; if (ch) { R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); }
-}
-/* (PUSH21, 01_core) at most PE_RATE rad a scene second, and never less than PE_MIN a drawn frame (the slow motion's frames are under 1 ms) */
-const PE = { S: null, t: null, si: -1 }, PE_RATE = 15, PE_MIN = 6 * Math.PI / 180;
-function pushEase(tt) {
-  if (!PUSH21 || escapeAt !== null || !char.visible || tt < T_HANG - 0.2 || tt > T_IN - 0.3) { PE.t = null; return; }
-  const bs = [R.armL.sh, R.armL.el, R.armR.sh, R.armR.el], si = END20 ? END20_SI : 0;
-  const dt = PE.t === null ? -1 : tt - PE.t, cut = si !== PE.si; if (!PE.S) PE.S = bs.map((b) => b.quaternion.clone()); PE.t = tt; PE.si = si;
-  if (dt === 0 && !cut) { bs.forEach((b, i) => b.quaternion.copy(PE.S[i])); char.updateMatrixWorld(true); return; }
-  if (cut || !(dt > 0 && dt <= 0.25)) { bs.forEach((b, i) => PE.S[i].copy(b.quaternion)); return; }
-  const cap = Math.max(PE_RATE * dt, PE_MIN); let ch = false;
-  bs.forEach((b, i) => { const q = PE.S[i], a = q.angleTo(b.quaternion); if (a > cap) { q.slerp(b.quaternion, cap / a); b.quaternion.copy(q); ch = true; } else q.copy(b.quaternion); });
-  if (ch) char.updateMatrixWorld(true);
 }
 function armCalmKeep() { if (AC.S && AC.t !== null) [R.armL.sh, R.armL.el, R.armR.sh, R.armR.el].forEach((b, i) => AC.S[i].copy(b.quaternion)); }
 /* end20 (round 21, the parent's whole-film bone_turn): her tail's tip whipped 30 .. 175 degrees a frame for 5 s (57.9 .. 62.7, 138 frames) as she
@@ -190,7 +184,7 @@ function tailCalm2(tt) { const sto = END20 && !SECG.on && SECG.soak > 0 && tt > 
    pop and no chatter reaches the picture); then, bead by bead down the chain, the shell pushes it out (the beads below build on the pushed
    one, so the push bends the chain, not one bead) and no link may bend more than F20B_BEND from the one above. A seek or reset starts it on the
    simulated chain, at rest. Wet after the deluge: slower still (it clings). */
-const F20B = FACE20 && (() => { try { return localStorage.getItem("snaptrap-face20-braids") === "on"; } catch (e) { return false; } })(), /* (parent: the braid follower is opt-in until it stops leaving the braids behind through the walls at the drop: clip_check 56-68) */ F20B_BEND = 52 * Math.PI / 180, F20B_K = 170, F20B_A = 42, F20B_W = 5; let _f20bWet = 0;
+const F20B = FACE20 && (() => { try { return localStorage.getItem("snaptrap-face20-braids") !== "off"; } catch (e) { return true; } })(), /* (parent: the braid follower is opt-in until it stops leaving the braids behind through the walls at the drop: clip_check 56-68) */ F20B_BEND = 52 * Math.PI / 180, F20B_K = 170, F20B_A = 42, F20B_W = 5; let _f20bWet = 0;
 const _fb1 = new V(), _fb2 = new V(), _fb3 = new V();
 function f20bBend(p, e) { const cs = clamp(p.dot(e), -1, 1); if (Math.acos(cs) <= F20B_BEND) return;      // e turned back to within the limit of p, in their plane
   _fb3.copy(e).addScaledVector(p, -cs); if (_fb3.lengthSq() < 1e-10) _fb3.set(p.y, p.z, p.x).addScaledVector(p, -(p.x * p.y + p.y * p.z + p.z * p.x)); _fb3.normalize();

@@ -51,7 +51,7 @@ const V80_TEARS = [[T_BITEHIT, 0.55, 0.3], [T_SNAP + 0.05, 0.8, 0.4], [T_GULP, 0
 const V80_TRACK_GUT = [T_SLAM + 0.25, T_FALL + 0.35, T_CLENCH + 0.2];
 function vhs80Frame(t, real) {
   if (!V80.on) return;
-  const inside = escapeAt === null ? sm(T_SNAP + 0.1, T_IN, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t)) : 0, out = 1 - inside;
+  const inside = escapeAt === null ? sm(T_SNAP + 0.1, T_IN, t) * (1 - afterOut(t)) : 0, out = 1 - inside;
   // the gels follow the lens round her: d = the way the camera looks at her (flat), r = camera right
   R.spine.getWorldPosition(_gc);
   _gd.copy(_gc).sub(cam.position).setY(0); if (_gd.lengthSq() < 1e-6) _gd.set(1, 0, 0); _gd.normalize(); _gr.set(-_gd.z, 0, _gd.x);

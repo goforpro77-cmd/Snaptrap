@@ -124,6 +124,37 @@ function mash() {
   const q = $("qte"); q.classList.remove("hit"); void q.offsetWidth; q.classList.add("hit"); AU.fire("mash", meter);
   if (meter >= 1 && (t < T_HANG || d.deep)) triggerEscape();
 }
+/* (open21, qa20 E1/E2) the escape's pose starts from the KEYED pose at the escape instant (poseBase), with every layer that had hold of her let go
+   at once (the feelers' pulls, the hands on the ground or the lip, the hang): her root jumped 49 cm in the frame of the escape at 21.0 (15 cm at
+   19.0), her tail 60 deg. escSnap is her whole rig as the swallowed film has her at that instant (posed once, with the escape set aside, and cached
+   on escapeAt: a pure function of it); for ESC_BLEND seconds every bone goes from there to the escape's pose. */
+let _escSnap = null, _escSnapK = null, _escOff = null, _escE0 = null;
+function escSlerp(out, a, b, t) { const c = clamp(a.dot(b), -1, 1); if (c > 0.9995) { out.set(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t).normalize(); return; }
+  const th = Math.acos(c), si = Math.sin(th), k0 = Math.sin((1 - t) * th) / si, k1 = Math.sin(t * th) / si; out.set(k0 * a.x + k1 * b.x, k0 * a.y + k1 * b.y, k0 * a.z + k1 * b.z, k0 * a.w + k1 * b.w).normalize(); }
+function escSnap() {
+  if (_escSnapK === escapeAt && _escSnap) return _escSnap;
+  const e = escapeAt, br = branch; escapeAt = null; branch = "taken";
+  try { const P = pose(herT(e)); applyPose(P, herT(e)); char.updateMatrixWorld(true); } finally { escapeAt = e; branch = br; }
+  const S = []; char.traverse((o) => { if (o.isBone || o === char || o.type === "Object3D" || o.type === "Group") S.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); });
+  const live = char.position.clone(); { const P = pose(e); applyPose(P, e); }                 // the escape's own first frame: where ITS root starts
+  for (const r of S) { const q0 = r[0].quaternion; r.push(q0.clone()); if (r[2].dot(q0) < 0) r[2].set(-r[2].x, -r[2].y, -r[2].z, -r[2].w); }   // (each bone's live rotation written on the side of the escape's first one)
+  _escOff = live.sub(char.position); _escE0 = new Map(S.map((r) => [r[0], r[4]])); _escSnap = S; _escSnapK = e; return S;
+}
+/* her bones turn from the live pose to the escape's over ESC_BLEND; her ROOT is not pulled between a frozen point and a pose that is already
+   travelling (2 m in 0.8 s from the bottom of the hang: that blend alone moved her 14 cm a frame): the gap between where she was and where the
+   escape starts her (_escOff) is carried along and let go over ESC_ROOT seconds */
+const ESC_ROOT = 0.6;
+function escBlend(tt) {
+  if (!ESC21 || escapeAt === null) return; const tau = tt - escapeAt; if (tau < 0 || tau >= Math.max(ESC_BLEND, ESC_ROOT)) return;
+  const cur = new Map(); char.traverse((o) => cur.set(o, [o.position.clone(), o.quaternion.clone(), o.scale.clone()]));
+  const S = escSnap(), S_E0 = _escE0, k = clamp(tau / ESC_BLEND, 0, 1), w = k * k * (3 - 2 * k), kr = clamp(tau / ESC_ROOT, 0, 1), wr = kr * kr * (3 - 2 * kr);
+  for (const [o, c] of cur) { o.position.copy(c[0]); o.quaternion.copy(c[1]); o.scale.copy(c[2]); }
+  for (const [o, p, q, sc] of S) { const c = cur.get(o); if (!c) continue;
+    if (o === char) o.position.copy(c[0]).addScaledVector(_escOff, 1 - wr); else o.position.copy(p).lerp(c[0], w);
+    const e0 = S_E0.get(o), b = c[1]; if (e0 && b.dot(e0) < 0) b.set(-b.x, -b.y, -b.z, -b.w);   // (this frame's rotation on the same side too: three's slerp takes the shorter way round EACH frame, and between an arm up the lip and an arm reaching ahead, near 180 deg apart, the shorter way changed sides from one frame to the next: 114-159 deg flips at +0.18 and +0.23 s)
+    escSlerp(o.quaternion, q, b, w); o.scale.copy(sc).lerp(c[2], w); }
+  char.updateMatrixWorld(true);
+}
 function triggerEscape() {
   escapeAt = t; branch = t < T_EDGE ? "escaped" : "clawed"; herAtEscape = char.position.clone().setY(0.1);
   if (SND20) { AU.cue(0, "", 0, "shriek"); AU.cue(0, "", 0, "rip"); AU.cue(0, "", 0, "shut", undefined, 0.6); }   // (snd20: on the voice bus and the audio clock, so a seek cuts them and the probe hears them)
@@ -258,7 +289,7 @@ function evCues20() { const C = [];
     Q(E.lunge - 0.02, "ev_lunge", 1, "sto"); Q(E.cut + 0.35, "sap", 0, "sto"); Q(E.under, "ev_lunge", 0.7, "sto"); Q(E.under + 0.6, "bubbles", 6, "sto"); Q(E.under + 1.3, "bubbles", 3, "sto"); Q(E.breath + 1.0, "g_gasp", 0.6, "her");
     Q(E.turn - 0.05, "sting", 38); Q(E.turn + 0.1, "ringroll", 0.8, "sto"); Q(E.turn + 0.72, "ev_deluge", 0.75, "sto"); Q(E.turn + 0.75, "cry", 1, "her"); Q(E.slip + 0.45, "splash", 0, "her"); Q(E.stab + 0.75, "g_gasp", 0.8, "her"); Q(E.stab + 1.4, "creak", 0.6, "sto");
     for (const u of [5.77, 7.22, 8.07, 10.77, 15.27, 15.97]) Q(u, "g_gasp", 0.4, "her");
-    if (E.hit !== undefined) { Q(E.hit - 0.52, "ev_lunge", 0.45, "sto"); Q(E.hit, "ev_whack", 1, "her"); Q(E.hit + 0.04, "cry", 3, "her"); Q(E.land, "ev_thunk", 1, "sto"); Q(E.hit + 0.72, "ev_lunge", 0.4, "sto"); } }   // (ev19: the tail knocks the machete from her hand; it sticks in the wall)   // (her mouth opens on a breath with no sound: tools/voice_sync.js lists them)
+    if (E.hit !== undefined) { Q(E.hit - 0.52, "ev_lunge", 0.45, "sto"); Q(E.hit, "ev_whack", 1, "her"); Q(E.hit + 0.04, "cry", 3, "her"); Q(E.hit + 0.05, "ev_whoosh", [Math.max(0.15, E.land - E.hit - 0.08) * 1.4, 1], "sto"); Q(E.land, "ev_thunk", 1, "sto"); Q(E.cut + 0.1, "drag", 0.4, "sto"); if (E.look !== undefined) Q(E.look + 1.15, "splash", 0.5, "sto"); Q(E.hit + 0.72, "ev_lunge", 0.4, "sto"); } }   // (ev19: the tail knocks the machete from her hand; it sticks in the wall)   // (her mouth opens on a breath with no sound: tools/voice_sync.js lists them)
   if (EVS_ON) { const Q = (u, ...c) => C.push([T_EVS0 + u, ...c]), E = EVS;
     Q(E.unroll + 0.05, "ev_unroll", 3.4, "sto"); for (let k = 0; k < 9; k++) Q(E.unroll + 0.2 + k * 3.1 / 9, "ev_ratchet", k, "sto");
     Q(E.unroll + 3.5, "ev_drool", 0.6, "sto"); Q(E.face - 0.05, "sting", 47); Q(E.face + 0.35, "ev_breath", 0.6, "sto"); Q(E.come + 0.9, "ev_breath", 0.85, "sto"); Q(E.wall + 0.03, "thud", 0.5, "her"); Q(E.wall + 0.08, "cry", 3, "her");
@@ -274,8 +305,10 @@ if (SND20 && OPEN_X > 0) {   // (open20's taunt: its three placeholder cues give
   CUES.push([T_TAUNT - 0.6, "taunt_rise", TAUNT_FEINT - T_TAUNT + 0.45], [T_TAUNT + 0.7, "coil"], [T_TAUNT + 1.25, "g_catch", 1, "her"], [TAUNT_FEINT - 0.03, "taunt_dart"], [((CUES.find((c) => c[1] === "swipe" && c[0] > TAUNT_FEINT && c[0] < T_TAUNT1) || [TAUNT_FEINT + 0.48])[0]) - 0.02, "cry", 3, "her"]); }   // (her effort lands on the hack, wherever open20/21 put its swipe)
 if (SND20 && typeof T_CAMP !== "undefined") CUES.push([T_CAMP + 0.6, "ev_swallow", 1, "her"]);   // (open21: she swallows over the bones)
 if (SND20 && EVS_ON) CUES.push([T_EVS0 + EVS.aSpew + 0.17, "ev_land", 0.5, "her"]);   // (the direct hit lands with a body's weight)
-if (SND20 && EVB_ON && EVB.hit !== undefined) for (let i = CUES.length - 1; i >= 0; i--) { const c = CUES[i]; if ((c[1] === "splash" && Math.abs(c[0] - T_EVB0 - EVB.hit) < 1e-6) || (c[1] === "cut" && Math.abs(c[0] - T_EVB0 - EVB.land) < 1e-6)) CUES.splice(i, 1); }   // (ev19's two placeholders give way)
-if (SND20 && BURN_X) { const b0 = T_EVS1 - BURN_X; CUES.push([b0 + 0.02, "ev_sizzle", [evW(T_EVS1) - evW(b0), 1], "her"], [b0 + 0.24, "ev_drag", 1, "her"], [b0 + 1.02, "ev_whimper", 1, "her"]); }   // (face20's "Her face: it burns": cue lengths in real seconds)
+if (SND20 && EVB_ON && EVB.hit !== undefined) for (let i = CUES.length - 1; i >= 0; i--) { const c = CUES[i]; if ((c[1] === "splash" && c[0] > T_EVB0 + EVB.hit - 0.1 && c[0] < T_EVB0 + EVB.hit + 1e-6) || (c[1] === "cut" && Math.abs(c[0] - T_EVB0 - EVB.land) < 1e-6)) CUES.splice(i, 1); }   // (ev19's two placeholders give way)
+const EAT_T0 = SND20 && EVS_ON && sndShot(T_EVS0 + EVS.aSpew + 0.6) === "It eats at her (close)" ? T_EVS0 + EVS.aSpew + 0.5 : -1;   // (cam19's cut-in on her shoulder, 0.9 s, when it is in the shot list)
+if (EAT_T0 > 0) CUES.push([EAT_T0 + 0.01, "ev_sizzle", [evW(EAT_T0 + 0.9) - evW(EAT_T0), 3.6], "her"], [EAT_T0 + 0.12, "ev_cutcry", 1, "her"]);   // (the sizzle close, in front; her cry shut off)
+if (SND20 && BURN_X) { const b0 = T_EVS1 - BURN_X; CUES.push([b0 + 0.02, "ev_sizzle", [evW(T_EVS1) - evW(b0), 1], "her"], [b0 + 0.22, "ev_ah", 1, "her"], [b0 + 0.36, "ev_drag", 0.9, "her"], [b0 + 1.0, "ev_teeth", 1, "her"]); }   // (face20's "Her face: it burns": cue lengths in real seconds)
 if (SND20 && GULP_X > 0) CUES.push([T_GULP + 0.27, "ev_hold", [1.5, 1]], [T_GULP + 0.4, "wetslap", 0.4, "her"], [T_GULP + 0.46, "wetslap", 0.34, "her"], [T_GULP + 0.62, "scrabble", 0.5, "her"], [T_THROAT + 0.3, "ev_gulp", 0.7]);   // (open21's hold: her hands slap the wall and shove; the cinch held; the release into the first bite)
 if (SND20) CUES.push([T_CLENCH + 0.02, "ev_wallgroan", 1, "sto"], [T_GULP + 0.02, "ev_gulp", 1], [T_SPLASH + 0.01, "ev_land", 1, "sto"], [T_POP + 0.12, "ev_clatter", 1],
   ...evCues20(), [T_AFTER + 2.2, "ev_settle", 1, "pit"], [T_AFTER + 4.1, "ev_settle", 0.6, "pit"]);   // (and the last wide shot: the maw settling; it was near silence to the card)
@@ -303,14 +336,14 @@ const ESC_SAY = { escaped: ESC_BARKS.map(([a, b, s]) => { const A = saySpec(s, b
    be the loudest are the gulp, the stomach landing, the direct hit and the deluge. The whole mix sits at 0.72 (ahead of the limiter); from 0.5 s before each
    of the four it sinks to 0.42 (a held breath), and at the moment it is at 1.2-1.55 for 0.9 s, back to 0.72 by 1.4 s. Pure in t. */
 const DYN_TRIM = [[T_BURST - 0.02, T_BURST + 0.5], [T_STAB - 0.08, T_STAB + 0.45]];   // (the chase's first shout and the stab, 1.5 dB down: the hit and the landing get their 4 dB)
-const DYN_BASE = 0.72, DYN_GUT = 0.5,   /* (inside her: 3 dB further down, so the four stand 4-5 dB over the rest of the gut) */ DYN_PEAKS = [[T_GULP, 1.2], [T_SPLASH, 1.4]].concat(EVS_ON ? [[T_EVS0 + EVS.aSpew + 0.15, 1.55], [T_EVS0 + EVS.deluge, 1.3]] : []);
-function dynAt(t) { const base = lerp(DYN_BASE, DYN_GUT, sm(T_IN, T_IN + 0.4, t) * (1 - sm(T_BONES, T_BONES + 0.5, t))); let g = base; for (const [p, k] of DYN_PEAKS) { const d = t - p; if (d > -0.62 && d < -0.04) g = Math.min(g, lerp(base, 0.3, sm(-0.62, -0.46, d))); else if (d >= -0.04 && d < 1.4) g = Math.max(g, lerp(k, base, sm(0.9, 1.4, d))); } for (const [a, b] of DYN_TRIM) g *= 1 - 0.16 * sm(a - 0.1, a, t) * (1 - sm(b, b + 0.15, t)); return g; }
+const DYN_BASE = 0.72, DYN_GUT = 0.5,   /* (inside her: 3 dB further down, so the four stand 4-5 dB over the rest of the gut) */ DYN_PEAKS = [[T_GULP, 1.2], [T_SPLASH, 1.4]].concat(EVS_ON ? [[T_EVS0 + EVS.aSpew + 0.15, 1.55, EAT_T0 > 0 ? 0.33 : 0.9], [T_EVS0 + EVS.deluge, 1.3]] : []);
+function dynAt(t) { const base = lerp(DYN_BASE, DYN_GUT, sm(T_IN, T_IN + 0.4, t) * (1 - sm(T_BONES, T_BONES + 0.5, t))); let g = base; for (const [p, k, h = 0.9] of DYN_PEAKS) { const d = t - p; if (d > -0.62 && d < -0.04) g = Math.min(g, lerp(base, 0.3, sm(-0.62, -0.46, d))); else if (d >= -0.04 && d < h + 0.5) g = Math.max(g, lerp(k, base, sm(h, h + (h < 0.9 ? 0.12 : 0.5), d))); } if (EAT_T0 > 0) g *= 1 - 0.45 * sm(EAT_T0 - 0.05, EAT_T0 + 0.05, t) * (1 - sm(EAT_T0 + 0.82, EAT_T0 + 0.95, t));   /* (cam19's cut-in: a hush, the sizzle and her shut-off cry alone) */ for (const [a, b] of DYN_TRIM) g *= 1 - 0.16 * sm(a - 0.1, a, t) * (1 - sm(b, b + 0.15, t)); return g; }
 const ESC_CUES20 = { escaped: [[1.0, "pant", 1.3, "her"], [1.15, "roar"], [1.9, "pant", 1.2, "her"], [2.7, "pant", 1.1, "her"], [2.9, "ev_settle", 0.8], [3.4, "pant", 1, "her"], [5.5, "pant", 0.9, "her"]],
   clawed: [[0.95, "pant", 1.3, "her"], [1.25, "scrabble", 0.6], [1.6, "ev_settle", 0.9], [2.45, "pant", 1.2, "her"], [2.6, "drag", 0.5], [4.6, "pant", 1.1, "her"], [5.1, "pant", 1, "her"], [7.2, "pant", 0.8, "her"]] };
 function oneThroat() { const BR = { gasp: 1, g_gasp: 1, g_catch: 1, pant: 1 }, VO = { cry: 1, ev_ugh: 1, tail: 1, groan: 1 }, inLine = (t) => BARKS.find(([a, b]) => t > a - 0.06 && t < b);
   for (const c of CUES) { if (c[1] === "say" || !(c[3] === "her" || c[1] === "cry" || c[1] === "gasp") || !(c[1] in BR || c[1] in VO)) continue; const L = inLine(c[0]); if (!L) continue;
     if (c[1] in BR) { const t2 = c[0] - L[0] < (L[1] - L[0]) / 2 ? L[0] - 0.24 : L[1] + 0.06; if (inLine(t2)) c[5] = 1; else c[0] = t2; } else c[5] = 1; } }
-if (SND20) { for (const [a, b, s] of BARKS) { const A = saySpec(s, b - a); A.g = sayGain(a); CUES.push([a, "say", A, "her"]); } }
+if (SND20) { for (const [a, b, s] of BARKS) { const A = saySpec(s, b - a); A.g = sayGain(a); if (a >= T_SUB && A.y.some((y) => y[4] === 1)) { A.sh = 1; A.g *= 0.7; for (const y of A.y) if (y[4] === 1) y[4] = 3; CUES.push([a + 0.03, "bubbles", 3, "her"]); }   /* (under the surface: a shout held in and struggling, air escaping; not a hum) */ CUES.push([a, "say", A, "her"]); } }
 if (SND20) {   // her mouth wide with no voice (tools/voice_sync.js lists them): a scream's tail where it is a scream, a breath where she pants
   CUES.push(...[T_POP + 0.45, T_POP + 1.1, T_POP + 1.9, T_SQUEEZE + 4.8, T_DUCT + 4.25, T_STAB + 1.0, T_CLENCH + 0.4].map((ct) => [ct - 0.05, "tail", 1, "her"]));
   if (EVB_ON) for (const u of [0.82, 1.57, 2.32, 9.77]) CUES.push([T_EVB0 + u - 0.08, "pant", 1, "her"]);
@@ -326,7 +359,7 @@ CUES.sort((a, b) => a[0] - b[0]);
 const CUE_DET = { squirt: 0.15, hiss: 0.4, gurgle: 0.6, squelch: 0.3, drip: 0.3, creak: 0.25, slither: 0.5, lash: 0.12, wetslap: 0.12, spew: 0.35, splash: 0.3, bubbles: 0.4, sap: 0.3, fizz: 0.8, drag: 0.3, scrabble: 0.2, thud: 0.15, groan: 0.25, crush: 0.3, ringroll: 0.5, g_ron: 0.3, g_rpass: 0.3, g_roff: 0.3, peristalsis: 0.2, clamp: 0.15, seep: 0.4, coil: 0.2 }, CUE_N0 = 7;
 const FIN_GAP = 3;
 function sndShot(v) { try { shotAt(v, pose(v)); return SPW_SHOT.name || ""; } catch (e) { return ""; } }   // (the shot on screen at v: 14 fills SPW_SHOT as it frames it)
-const CUE_EV = { ev_ratchet: 1.35, ev_unroll: 1.3, ev_breath: 1.5, ev_drool: 1.6, ev_lips: 1.5, ev_ugh: 1.2, ev_deluge: 1.4, ev_spew: 1.2, ev_land: 1.7, ev_gulp: 1.3, ev_pour: 1.3, ev_swallow: 1, ev_hold: 1.3, ev_sizzle: 1.2, ev_drag: 1.6, ev_whimper: 1.6, ev_wallgroan: 1.2, ev_whack: 1.2, ev_thunk: 1.3 };   // (the beats' own sounds sit over the bed: they are the beat)
+const CUE_EV = { ev_ratchet: 1.35, ev_unroll: 1.3, ev_breath: 1.5, ev_drool: 1.6, ev_lips: 1.5, ev_ugh: 1.2, ev_deluge: 1.4, ev_spew: 1.2, ev_land: 1.7, ev_gulp: 1.3, ev_pour: 1.3, ev_swallow: 1, ev_hold: 1.3, ev_sizzle: 1.2, ev_cutcry: 2.4, ev_drag: 1.6, ev_ah: 1.6, ev_teeth: 1.6, ev_wallgroan: 1.2, ev_whack: 1.2, ev_thunk: 1.3 };   // (the beats' own sounds sit over the bed: they are the beat)
 if (SND20) { const last = {}; let lo = 0, hi = 0;
   CUES.forEach((c) => { const [ct, fx, arg] = c; while (CUES[lo][0] < ct - 0.5) lo++; while (hi < CUES.length && CUES[hi][0] <= ct + 0.5) hi++;
     if (fx === "say" || fx === "tail" || fx === "pant" || fx === "ev_pour") { c[4] = 1; return; }
@@ -370,7 +403,7 @@ function fireCues20(t0, t1) {
   while (cueI < CUES.length) { const [ct, fx, arg, wh] = CUES[cueI]; if (ct > t1 + CUE_LA * S.speed) break; const w = ct <= t1 ? 0 : cueAhead(t1, ct); if (w > CUE_LA) break;
     cueI++; cueT = ct; if (ct < lim && CUES[cueI - 1][4] > 0) AU.cue(ct, wh, panOf(wh), fx, arg, w, CUES[cueI - 1][6] ? -CUES[cueI - 1][4] : CUES[cueI - 1][4]); }
   if (escapeAt === null) { if (S.sky === "storm") for (const s of STRIKES) if (s > t0 && s <= t1) AU.fire("thunder"); }
-  else { for (const [ct, fx, arg, wh] of ESC_CUES[branch].concat(ESC_CUES20[branch] || [])) { const a = ct + escapeAt; if (a > t0 && a <= t1) AU.cue(a - 1000, wh || "", wh ? panOf(wh) : 0, fx, arg); }   // (ct - 1000: outside the gut for the option mix, distinct for the probe)
+  else { for (const [ct0, fx, arg, wh] of ESC_CUES[branch].concat(ESC_CUES20[branch] || [])) { const ct = fx === "win" ? cardT() - escapeAt : ct0, a = ct + escapeAt;   /* (the win sounds ON the card, wherever the card is put) */ if (a > t0 && a <= t1) AU.cue(a - 1000, wh || "", wh ? panOf(wh) : 0, fx, arg); }   // (ct - 1000: outside the gut for the option mix, distinct for the probe)
     for (const [ct, A] of ESC_SAY[branch] || []) { const a = ct + escapeAt; if (a > t0 && a <= t1) AU.cue(a, "her", panOf("her"), "say", A); } }   // (the branch lines get their voice too)
 }
 function fireCues(t0, t1) {
@@ -467,13 +500,13 @@ function frameBody(now, force) {
   const P = pose(herT(t));
   if (END20) END20_SI = shotIndex(t, P);   // (the shot on screen this frame, for 11a armCalm: before her bones are set)
   if (END20) { END20_T = t; END20_HT = herT(t); }
-  applyPose(P, herT(t));
+  applyPose(P, herT(t)); escBlend(herT(t));
   char.visible = escapeAt !== null || t < T_SNAP + 0.085 || (BOLD_GULP && t < T_SNAP + 0.3) || (t >= T_SNAP + 0.3 && t < T_HER_END);   // (round 16 bold gulp: she is never gone at the snap)
   // (the follow lens is placed after the creature pass, but the walls below part round cam.position: a trial step here, on a copy of its
   //  state, puts the lens where that step will put it, so they part round THIS frame's lens. Placed only after them, it read last frame's,
   //  and in real-time play a wall stood in front of it, 60.42 / 60.45)
   flyCam(dt); if (orbit.follow && S.cam === "free") followTrial(dt); else placeCam(P);
-  pitAnim(t); pushEase(t); gutAnim(t, real); dreadLight(t); hzFrame(t); dreadRemainsAt(t);
+  pitAnim(t); if (END20) armCalm(t, true); gutAnim(t, real); dreadLight(t); hzFrame(t); dreadRemainsAt(t);
   const lean = S.clutter === "lean";
   pitGroup.userData.nodules.visible = !lean; spores.visible = !lean || t < T_EDGE; teethRings[3].visible = teethRings[4].visible = !lean;
   // the tooth rows the lens is down among, and those under it, are not drawn while a lens is in the funnel over the throat in Act IV: seen
@@ -591,7 +624,7 @@ function frameBody(now, force) {
   const taken = escapeAt === null, inside = taken && inGut(t), ramp = taken ? (SND20 ? sm(evK(T_SPLASH), evK(tsto(T_STILL, -0.4)), evW(t)) : sm(T_SPLASH, tsto(T_STILL, -0.4), t)) : 0,   /* (snd20: the stomach's rise on the insert clock: with the two added beats it was stretched over 36 s more, so the fight before them lost its tension tone, her heart's and the score's climb; it holds through them) */ underW = taken ? (STO_PACE ? sm(T_SUB - 0.05, T_SUB + 0.35, t) : sm(tsto(T_STILL, -0.15), tsto(T_STILL, 0.25), t)) : 0, gone = taken ? sm(tsto(T_STILL, 0.3), tsto(T_BLACK, -0.1), t) : 0;
   const calm = taken ? 0 : sm(escapeAt + 0.5, escapeAt + 4, t);
   const evNear = SND20 && EVS_ON && taken && t > T_EVS0 && t < T_EVS1 ? (() => { const u = t - T_EVS0; return Math.max(0.7 * sm(EVS.face - 0.3, EVS.face + 0.5, u) * (1 - sm(EVS.rear + 1.2, EVS.fake, u)), sm(EVS.bIn + 0.2, EVS.bIn + 1.2, u) * (1 - sm(EVS.bOut, EVS.bOut + 0.6, u))); })() : 0;   // (snd20: a mouth at her face: the bed stands back, its breath and drool are the scene)
-  const hush = taken ? chokeHush(t) : 0, hk = (1 - 0.88 * hush) * (1 - 0.5 * evNear) * (SND20 && BURN_X ? 1 - 0.6 * sm(T_EVS1 - BURN_X - 0.1, T_EVS1 - BURN_X + 0.15, t) * (1 - sm(T_EVS1 - 0.15, T_EVS1 + 0.1, t)) : 1) * (SND20 && inside ? 0.71 * (1 - 0.5 * sm(T_CLENCH - 0.12, T_CLENCH + 0.05, t) * (1 - sm(T_CLENCH + 1.0, T_CLENCH + 1.6, t))) : 1);   // (snd20: the gut's beds 3 dB down, so the four big moments stand over them; and 6 dB more under the clench's groan)           // the choke's long hold: everything drops away but her heart (and the creaks, cues)
+  const hush = taken ? chokeHush(t) : 0, hk = (1 - 0.88 * hush) * (1 - 0.5 * evNear) * (EAT_T0 > 0 ? 1 - 0.85 * sm(EAT_T0 - 0.08, EAT_T0 + 0.08, t) * (1 - sm(EAT_T0 + 0.82, EAT_T0 + 1.0, t)) : 1) * (SND20 && BURN_X ? 1 - 0.6 * sm(T_EVS1 - BURN_X - 0.1, T_EVS1 - BURN_X + 0.15, t) * (1 - sm(T_EVS1 - 0.15, T_EVS1 + 0.1, t)) : 1) * (SND20 && inside ? 0.71 * (1 - 0.5 * sm(T_CLENCH - 0.12, T_CLENCH + 0.05, t) * (1 - sm(T_CLENCH + 1.0, T_CLENCH + 1.6, t))) : 1);   // (snd20: the gut's beds 3 dB down, so the four big moments stand over them; and 6 dB more under the clench's groan)           // the choke's long hold: everything drops away but her heart (and the creaks, cues)
   const panic = clamp((0.5 * P.fear + 0.2 * P.flail + 0.18 * (FACE.tear || 0) + 0.12 * (FACE.pupil > 0.6 ? 1 : 0) + 0.15 * ramp) * (1 - 0.7 * calm), 0, 1);
   AU.update(dt, { gt: t, dyn: SND20 && escapeAt === null ? dynAt(t) : 1, esc: SND20 && escapeAt !== null ? t - escapeAt : -1, rdt: SND20 ? Math.min(1, rdt) : 0, paused: SND20 && !playing, gin: taken && (playing || SND20) && t > T_IN - 0.3 && t < T_BONES + 0.5, crickets: (t < T_TWITCH ? 1 : escapeAt !== null ? sm(escapeAt + 3, escapeAt + 6, t) : sm(T_AFTER + 1, T_AFTER + 3, t)) * (S.sky === "storm" ? 0.3 : 1), drone: hk * Math.max(sm(T_TWITCH, T_BURST, t) * (escapeAt === null ? 1 - sm(T_AFTER, T_AFTER + 1.5, t) : 1 - sm(escapeAt, escapeAt + 1, t)), escapeAt === null ? 1.3 * sm(T_IN - 0.3, T_IN + 0.5, t) * (1 - sm(T_STILL, T_BLACK, t)) + 0.6 * sm(T_BONES, T_BONES + 1, t) * (1 - sm(T_BONES_END, T_AFTER, t)) : 0), wind: S.sky === "storm" ? 1 : 0.3,
     heartRate: taken && t > T_IN ? lerp(148 + 34 * ramp, 44, gone) : 68 + 62 * panic + 24 * hunt + 30 * (taken ? sm(T_POP, T_SNAP, t) : 0),
@@ -626,7 +659,7 @@ function frameBody(now, force) {
   const lbA = escapeAt === null ? sm(T_TRIP, T_TRIP + 0.4, t) * (1 - sm(T_CARD - 0.6, T_CARD, t)) + 0.6 * sm(T_AFTER, T_AFTER + 0.5, t) * (1 - sm(T_CARD - 0.6, T_CARD, t)) : sm(T_TRIP, T_TRIP + 0.4, t) * (1 - sm(escapeAt + 1.2, escapeAt + 2.0, t));
   const lb = S.lbx ? Math.min(1, lbA) : 0;
   document.documentElement.style.setProperty("--lb", (lb * 9).toFixed(2) + "vh");
-  let ch = null; for (const c of CHAPTERS) if (t >= c[0] && t < c[0] + 1.4 && (escapeAt === null || c[0] < escapeAt)) ch = c;
+  let ch = null; for (const c of CHAPTERS) if (t >= c[0] && t < c[0] + 1.4 && (escapeAt === null || (c[0] < escapeAt && !(ESC21 && t >= escapeAt)))) ch = c;   // (open21, qa E6: "ACT III THE MAW" stayed up while she climbed out)
   if (ch && ch[0] !== chapterShownAt) { $("chNum").textContent = ch[1] ? `ACT ${ch[1]}` : ""; $("chName").textContent = ch[2]; chapterShownAt = ch[0]; }
   $("chapter").classList.toggle("show", !!ch && S.mode !== "attract");
   const gripOn = t >= T_TRIP && t < cardT() && (escapeAt === null ? t < T_SNAP + 0.1 : t < escapeAt + 1.5);

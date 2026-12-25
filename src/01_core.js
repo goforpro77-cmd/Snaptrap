@@ -101,11 +101,10 @@ const HACK21 = OPEN_X > 0 && (() => { try { return localStorage.getItem("snaptra
    (after it, gulpW(t) = t - GULP_X). Off: GULP_X = 0, T_THROAT = T_GULP, gulpW(t) = t */
 const GULP_X = (() => { try { return localStorage.getItem("snaptrap-open-gulp") !== "off"; } catch (e) { return true; } })() ? 1.0 : 0, GULP_H = 0.3, GULP_D = 0.14;
 /* open21 batch 6: POPS EASED in the opening. localStorage `snaptrap-open-ease` = "on" (default) | "off": joints that turned more than 25 deg in a frame mid-shot (tools/bone_turn.js) */
+/* (open21) the two escape endings (qa20 E1, E2, E6, E7): she is blended from her LIVE pose into the escape's over ESC_BLEND s (17_game escBlend), the
+   act title does not show once she is out, "...not today." is said once. "snaptrap-open-esc" = "off": as before. */
+const ESC21 = (() => { try { return localStorage.getItem("snaptrap-open-esc") !== "off"; } catch (e) { return true; } })(), ESC_BLEND = 0.35;
 const EASE21 = (() => { try { return localStorage.getItem("snaptrap-open-ease") !== "off"; } catch (e) { return true; } })();
-/* round 21 (ev19): the funnel's push-out (pitAnim: herContain's swings) comes after end20's arm net and is all or nothing: as its deepest point changed from one part of an arm to
-   another, the arm jumped 39-49 deg in a drawn frame (19.40, 20.57, 22.80). pushEase (11a) spreads such a jump over a few frames. Only the push is eased: with the whole net moved
-   after it her hands lagged up to 0.3 m into the wall. snaptrap-push-ease "off": as before */
-const PUSH21 = EASE21 && SEEKFIX && (() => { try { return localStorage.getItem("snaptrap-push-ease") !== "off"; } catch (e) { return true; } })();
 const T_TAUNT = 12.75 + CAMP_X, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
 /* open21 batch 2: HER IDLE MOTION KEEPS ITS TIMING WHEN SHOTS ARE INSERTED. localStorage `snaptrap-open-phase` = "on" (default) | "off". Her kicks, struggle noise and breath
    in the opening (10_pose: poseBase, the slide into the throat, bgStruggle) ran on raw scene time, so each insert moved which frames a kick landed on (clip_check caught a
@@ -285,6 +284,9 @@ const T_HER_END = FIX18 ? T_BONES : T_BLACK + 0.2, T_HER_HOLD = T_BLACK + 0.38;
 /* fix18: and the epilogue's switches (the pool drained to its low level, the tentacles gone, the walls' slow breath, the remains herded,
    her lamp out) come at that same cut, not inside "Under (section)" at T_BLACK, where the flood drained in one frame. Off: T_BLACK */
 const T_EPI = FIX18 ? T_BONES : T_BLACK;
+/* (end20, qa19 53: the gut's look, sky, tape look and her wet look all went over to the clearing's across the last 0.4 s before the cut
+   to it, which the old black hid; with the dim dip in its place the jungle's light stood in the stomach. They hold to the cut) */
+const afterOut = (t) => END20 ? (t < T_AFTER ? 0 : 1) : sm(T_AFTER - 0.4, T_AFTER, t);
 const herT = (t) => FIX18 && escapeAt === null && t > T_HER_HOLD && t < T_BONES ? T_HER_HOLD : t;
 const stats = { mash: 0, peak: 0, cuts: 0, slashHit: null, bites: 0 };
 const QTE0 = T_TRIP + 0.3, QTE1 = T_SNAP - 0.08;
@@ -345,6 +347,6 @@ const BARKS = [
   [tsto(T_RISE, 0.92), tsto(T_STILL, -0.67), "*gasp*— please— PLEASE—"], [tsto(T_STILL, -0.65), tsto(T_STILL, -0.25), "…somebody…"], [T_SUB, STO_PACE ? T_SUB + 0.5 : tsto(T_STILL, 0.15), "*glk—*"],
   ...(STO_PACE ? [[T_SUB + 1.05, T_SUB + 1.45, "*mmh— mmhh—*"], [T_SUB + 2.05, T_SUB + 2.4, "*mm…*"]] : []),   // (round 11: muffled, under the acid)
 ];
-const ESC_BARKS = [[0.15, 0.9, "GET OFF!"], [4.0, 5.2, "…not today."], [6.4, 7.6, "…not today."]];
+const ESC_BARKS = [[0.15, 0.9, "GET OFF!"], [4.0, 5.2, "…not today."], ...(ESC21 ? [] : [[6.4, 7.6, "…not today."]])];   // (open21, qa E7: the second one came up under the card)
 const CLAW_BARKS = [[0.1, 0.8, "RRAAGH—"], [1.5, 2.2, "…ha…"], [3.1, 4.3, "…ha. …ha ha…"], [5.5, 7.0, "…I'm keeping the tooth."]];
 

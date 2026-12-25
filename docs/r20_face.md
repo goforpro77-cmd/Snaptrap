@@ -301,3 +301,89 @@ Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 6 ti
 
 Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 5 times (ps1).
 Clips: `b11_burns_ps1.mp4`, `b11_burns_detailed.mp4`, frames `b11_burns_frames.jpg` (PS1 above, detailed below).
+
+## Batch 12: qa19 #38 (cuts inside the unroll reaction) and #41 (sleepy at the surface)
+
+- **#38 "Her face: it unrolls at her".** My lens test read her head's bearing, and she now turns in two stages (70 degrees one way by
+  0.4 s, then a whip of about 250 degrees the other way round to the everter between 0.6 and 1.05 s), so the test crossed three times.
+  Now ONE cut, by the clock: lens 1 (swung 38 degrees toward the side she first turns to) holds her face 0.64-0.86 for the first 0.6 s;
+  the cut; lens 2 is fixed on the everter's side and she turns into it, face 0.63-0.72 from 0.95 s to the cut out (0.45 s).
+  Not met: "hold her face 0.6 s after the turn" - the shot is 1.4 s and her turn ends at 1.05 s; the first 0.35 s after the cut is her
+  head coming round. The whip the long way round (through her back, head thrown up) is the pose's, not the lens's.
+- **#41 "At the surface (her face)".** The burn's shut-eyed surges, the exhaustion's heavy lids and long blinks, flinch-blinks and spray
+  hits all closed her eyes there. For the last 1.2 s above the surface they are all held off: eyes wide, brows up, small pupils.
+  PS1 eye tile: wide for the whole shot (was closed for 0.6 s of its 0.9 s).
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 4 times (ps1).
+Clips: `b12_unroll_ps1.mp4`, `b12_unroll_detailed.mp4`, `b12_surface_ps1.mp4`, `b12_surface_detailed.mp4`.
+
+## Batch 13: "Her face: it burns" reframed and un-blown; braid follower default on, walls last from the maw down
+
+- **"Her face: it burns".** Lens now 0.58 m out (floor 0.55), 22 degrees to her left-arm side, 5 cm under her eye line, aimed at her face
+  a little toward that arm: her head is about 30 % of the frame height, left of centre. The shot's fill is OFF (it and the far, low lens
+  were what blew her to a pale ball). Stills at 119.1 / 119.6 / 120.1, `b13_burns_stills.jpg` (rows: PS1, PS1 with wear20 off, detailed,
+  detailed with wear20 off). Looked at: detailed reads with wear20 on (eyes, brows, open mouth); PS1 reads ONLY with wear20 off (eyes shut,
+  open, down to her arm); with wear20 on the PS1 face is still buried under its film and beads. That is wear20's layer, not the lens.
+  Her raised left forearm (end20) is not in dev yet; the frame has room for it on the left.
+- **Braid follower** (`snaptrap-face20-braids`, default on again, Run setup row added). clip_check 12-43 with it on: PS1 0 bad steps,
+  detailed 0 bad steps (the walls-last step already runs from T_IN - 0.4, so the funnel and throat are covered). 56-68 as batch 11.
+- **Not done: +0.3 s inside "Her face: it unrolls at her".** A mid-sequence insert moves every clock after EVS.face; the everter's tracks
+  and about 45 readers of the sequence clock in six owners' files key on literal sequence times. Her turn is `sm(EVS.face + 0.45,
+  EVS.face + 1.15)` (10b line 603): finished by +0.8 as asked of end20, the settled hold is 0.6 s inside today's 1.4 s with no insert.
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 4 times (ps1).
+
+## Batch 14: the gulp look; ev19's two new shots
+
+- **The gulp look** (open21's hold, T_GULP + 0.3, 1 s, "...wait- WAIT-", lens straight down the pit): open21's keys went to strain and clenched
+  teeth mid-line and her eyes squinted. Now for the whole hold: terror and pleading, eyes wide and straight up at the lens, no blink; her
+  mouth shuts between "wait" and "WAIT" and at the end (the two t's), so the line has two shapes. PS1 tiles: eyes wide-up 25.4-26.3; mouth
+  U, open, shut, open (loud), shut. Looked at (`b14_gulp_sheet.jpg`): reads.
+- **"It looks at her"**: frozen, eyes held on the everter, mouth shut, no blink. **She is not in this shot** (it frames the everter), so
+  this only shows if ev19 cuts to her.
+- **"The wall has the blade"**: bared teeth and narrowed eyes for 0.5 s, then the despair shape (open sad eyes, slack mouth). Looked at
+  (`b14_blade_sheet.jpg`): she is small in frame and turned mostly away (face 0.25-0.66 to the lens, 0.85 m): the face does NOT read
+  there. The lens is ev19's.
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 4 times (ps1). PS1 only looked at.
+
+## Batch 15: whole-film pass over every shot named for her face (v41.04 + batches 11-14, both models)
+
+Measured on a whole-film play (7.6 frames a second): "face" = how squarely her face is to the lens (1 = square on, 0 = profile, below 0 =
+back of her head), mean over the shot; "dist" = lens to her head. Sheets `b15_table_0..2.jpg`: each shot's middle frame, PS1 left, detailed
+right. Verdict from the numbers and those frames. "Lens" owner = whoever owns that shot's lens (cam19 unless named); I did not confirm each.
+
+| # | shot | at | face | dist m | verdict | owner |
+|---|------|----|------|--------|---------|-------|
+| 1 | The last camp (her face) | 5.7 | 0.69 | 1.52 | reads, small under the hat brim | open21 lens |
+| 2 | Her face: what's that? | 7.2 | 0.68 | 1.01 | reads | - |
+| 3 | It twitches (her face) | 9.75 | 0.86 | 1.69 | full-body shot: face too small to carry it | lens |
+| 4 | ROAR: her face | 10.7 | 0.83 | 0.72 | reads | - |
+| 5 | It comes for her (her face) | 15.66 | 0.64 | 0.93 | 0.15 s long, she is upside down: nothing can read | edit / lens |
+| 6 | Hanging on (her face) | 18.96 | 0.87 | 0.83 | reads, low in frame behind the lip | - |
+| 7 | Under the lip (her face) | 21.6 | 0.32 | 0.76 | profile, eyes shut 11 of 14 samples: reads as a shape only | lens; eyes mine |
+| 8 | Stuck in the throat (her face) | 27.2 | 0.26 (to -0.26) | 0.99 | FAILS: her face is not to the lens | lens |
+| 9 | Her face: the ring closes | 31.6 | 0.48 | 0.64 | marginal: seen from above, brow and fringe | lens |
+| 10 | Clawing back up (her face) | 34.6 | 0.68 | 0.90 | reads | - |
+| 11 | Forced through (her face) | 38.0 | 0.84 | 0.80 | reads (0.3 s) | - |
+| 12 | The side chamber (her face) | 44.5 | -0.40 | 0.98 | FAILS: back of her head | lens |
+| 13 | It lets up (her face) | 49.9 | 0.71 | 1.01 | reads, small at the tube's end | - |
+| 14 | The choke (her face) | 51.7 | 0.49 | 0.83 | marginal, small | lens |
+| 15 | The last squeeze (her face) | 57.6 | 0.71 | 0.82 | reads | - |
+| 16 | Her face: the second mouth | 58.2 | 0.31 | 0.79 | FAILS: top of her head | lens |
+| 17 | It pulls her down (her face) | 58.8 | -0.13 | 0.95 | FAILS: she is turned away | lens |
+| 18 | She might get out (her face) | 65.7 | 0.45 | 1.06 | marginal: body shot, face small and half turned | lens |
+| 19 | Sliding out (her face) | 67.2 | 0.51 | 1.09 | marginal, same | lens |
+| 20 | Pounding (her face) | 70.0 | 0.84 | 0.79 | reads | - |
+| 21 | Die, just die (her face) | 72.7 | 0.66 (to -0.51) | 1.23 | marginal: small, turns away inside the shot | lens (cam19 noted it) |
+| 22 | Bones (her face) | 74.2 | 0.38 (to -0.58) | 1.33 | FAILS: a body shot from behind | lens (cam19 noted it) |
+| 23 | Her face: it is choosing | 77.8 | 0.75 | 1.20 | reads, small | - |
+| 24 | Her face, under it | 79.3 | 0.62 | 1.16 | reads, small; eyes shut half the shot | eyes mine |
+| 25 | Her face: it is in here with her | 87.2 | 0.80 | 0.52 | reads: the best face shot in the film | - |
+| 26 | Her face: it unrolls at her | 103.0 | 0.49 (to -0.50) | 1.11 | first 0.6 s and last 0.45 s read; the middle is her whip-round | pose end20; lens mine |
+| 27 | Her face: it burns | 119.0 | 0.80 | 0.52 | detailed reads; PS1 buried under the wet film | wear20 |
+| 28 | The ring hits (her face) | 122.8 | 0.74 | 0.82 | 0.3 s, she is flung across frame: does not read | edit / lens |
+| 29 | Spat back (her face) | 125.0 | 0.70 | 0.95 | PS1 buried under the wet film; detailed marginal | wear20 |
+| 30 | At the surface (her face) | 127.9 | 0.72 | 0.58 | eyes wide now; PS1 features faint under the wet film | wear20 |
+
+Not judged: lighting was judged only by eye on the sheets; shots 5, 11 and 28 have two or three samples each.
