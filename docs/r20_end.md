@@ -125,3 +125,16 @@ Clips: `docs/img/r20/end/b4_under_121.3-126_ps1_before-after.mp4` (left v40.97, 
 Still open (from the parent's list): #39 her shoulder through the wall on ps1 at 99.5 .. 100.3; #40 the cower in "It spews by her";
 the 112.99 shoulder flip at the hand-back; #41 / #43 (the lens: with cam19); #8 the line; #14 the machete's fall; mob20's 6.4 s frame
 at the end card.
+
+## Batch 5: her shoulder through the wall on PS1 (qa19 #39)
+
+clip_check `--models ps1`: her shoulder up to 44 mm through the stomach wall she is pinned to, 99.55 .. 100.3 (15 steps); detailed clean.
+Probe: the pinned pose (10b herPinned) puts her shoulders 0.3 .. 0.4 m past the wall's rest surface, and herContain's stomach push
+(capped 0.18 m) is used up; the ps1 model's wider shoulders are what is left over. (Adding her shoulders to the push did nothing: the
+cap. Dropped.) Fix (10b herPinned, under `snaptrap-end20`, ps1 only, the everter sequence only): she stands 8.5 cm further off the wall.
+The deeper cause (the pin's wall point in the narrow top of the stomach) is acid18's choreography; this only clears the model.
+
+Gates: clip_check 60 .. 131 ps1: 17 bad steps -> 3, none hers to the shoulder (left: a finger -1.3 mm at 78.5 and her hand -8 / -16 mm
+at 91.5 / 91.55, both in the first beat (ev19's), the hand is on v40.97 too); detailed unchanged (0 bad steps; the change is ps1 only).
+Tentacles 0 / 0. seek_test ps1 OK. still_ab `snaptrap-end20=off` both sides, ps1, 80 91.5 96 99.6 100.1 104 110: 0.000% each.
+Clip: `docs/img/r20/end/b5_shoulder_99-101_ps1_before-after.mp4`.
