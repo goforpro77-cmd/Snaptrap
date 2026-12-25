@@ -1,5 +1,42 @@
 # Round 19: independent review, 19 s to the end (qa19)
 
+**Update 8: check of the jump fix and the direct hit** (dev `b7c50f2`: v40.93 plus acid18's `ac04971`). Default film, both beats on. Stills: `docs/img/r19/qa/v93/`.
+
+# Check of dev b7c50f2
+
+**Issue 19 (everters jumping in the clench) is fixed.** Mouth moves in the clench, two or three runs each:
+
+| | Over 50 cm | Over 15 cm |
+|---|---|---|
+| v40.91 | 6, 6 | 85, 87 |
+| This build, default | **0, 0, 0** | 4 to 7 |
+| This build, both beats off | **0, 0** | 6, 6 |
+| Target | 1 | 66 |
+
+The largest move left is S2 at 119.0 (0.40-0.46 m). The limit did not push the everters into the tentacles more often: 50 frames of overlap at 107-124 s, against 55 on v40.91.
+
+**The direct hit is within the limits.** The stream lands on her left upper arm and shoulder, her forearms cover her face, and her chest is not hit. The acid marks sit on her sleeves and back. Nothing to flag. As drama it is still weak (issue 32): the stream is short and thin, and she hardly moves when it lands (108.3-109.2). Her arms also go from her sides to her face in 0.1 s of film, just before it.
+
+**Still to fix, in order:**
+
+| Rank | Issue | When | What is wrong | Owner |
+|---|---|---|---|---|
+| 1 | **27** Her body jumps | 99.6-100.4 | Unchanged: 10 jumps of about 0.5 m, and her ear goes 89 mm through the wall (clip_check: 5 bad steps). S1 now trails her at up to 0.33 m a frame, and all the remaining S1 jumps in this shot come from this | lab18, acid18 |
+| 2 | **38 (new)** Her arm looks cut off | 97.7-98.4 | In "Her face: it unrolls at her", the open end of her raised sleeve faces the lens, with a gap between it and her shoulder. It reads as a severed arm. Cause not traced | lab18, lab19 |
+| 3 | **33** Brown strap | 73.4-74.5 | Unchanged on the detailed model. Not visible in the PS1 frames I checked | cam19 |
+| 4 | **37 (new number)** Window in the snout | 86.1-86.6 | As its head tips, a large brown patch opens on top of the snout, on both models. It looks like a hole with the pool showing through. Batch 4 is in this build, so it did not cure this | ev19 |
+| 5 | **34** The cut has no impact | 85.4-85.6 | Unchanged | ev19 |
+| 6 | **28** The near miss | 104.4-107.3 | Better on the detailed model: the mouth now hangs right in front of her face at about 105.2. Then its neck covers her eyes until 106.1. On PS1 it stays behind her head | acid18 |
+| 7 | **29, 30, 32, 35, 36** | 82-112 | No clear change | acid18, lab18, ev19 |
+
+**Better:** the camera in "It rears over her" now keeps her head in frame. The pink pool patches are gone from most of the creature beat; some remain at her feet at 92.4-92.9.
+
+**New tool:** `tools/qa19_jumps.js` counts everter and head jumps in stepped playback, as used above. Usage is at the top of the file.
+
+**Not covered:** sound, phones, flash_check, and anything before 73 s. v40.94 and v40.95 came out while I was testing.
+
+---
+
 **Update 7: review of v40.91 as the default film** (dev `04b5547`; it includes v40.90). The pool creature beat and the everter sequence now start on, at the user's request. Stills and clip: `docs/img/r19/qa/v91/`.
 
 # Review of v40.91
