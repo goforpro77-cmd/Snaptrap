@@ -222,7 +222,8 @@ function stoAlive(P, t) {
   P.mouth = Math.max(P.mouth || 0, w * 0.5 * haul); P.squint = Math.max(P.squint || 0, w * 0.4 * haul);
   /* cam19: "Die, just die (her face)" and "Bones (her face)" saw only the back of her head (she faces the wall from 0.5 m, and the lens is
      clamped in behind her). She looks back over her shoulder into the room in each: her shoulders come round, then her head */
-  const l1 = sst(sm(tsto(T_STAB, 0.25), tsto(T_STAB, 0.6), t)) * (1 - sst(sm(tsto(T_STAB, 1.15), tsto(T_STAB, 1.45), t))), l2 = sst(sm(tsto(T_STAB, 1.55), tsto(T_STAB, 2.0), t)) * (1 - sst(sm(tsto(T_STAB, 3.3), tsto(T_STAB, 3.8), t)));
+  const d0 = tsto(T_STAB, 0.22), b0 = tsto(T_STAB, 1.4);   // (the two shots' starts, as 14 has them; tsto runs on the chamber's stretched clock, not seconds)
+  const l1 = sst(sm(d0 - 0.05, d0 + 0.3, t)) * (1 - sst(sm(b0 - 0.3, b0, t))), l2 = sst(sm(b0, b0 + 0.35, t)) * (1 - sst(sm(b0 + 1.6, b0 + 2.1, t)));
   const lb = Math.max(l1, l2) * w;
   if (lb > 0) { const L = _alF.copy(STO).addScaledVector(away, l1 >= l2 ? -1.14 : -0.7).addScaledVector(side, l1 >= l2 ? -0.42 : -0.9); L.y = P.hip.y + 0.7;   // (toward each shot's lens (14: stoCam), over her shoulder)
     const head = tnBodyPt(P, 0, 0.7, 0, _alR), q = bodyQ(P, _tfq).multiply(_tnq2.setFromAxisAngle(_Y, P.twist || 0)).invert(), l = L.sub(head).applyQuaternion(q);
