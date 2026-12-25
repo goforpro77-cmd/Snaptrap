@@ -1,0 +1,16 @@
+const { chromium } = require('/opt/node22/lib/node_modules/playwright'); const path = require('path');
+const [html, models, X, t0, t1, dt, KEY] = process.argv.slice(2);
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const run = async (off, sh) => { const p = await b.newPage({ viewport: { width: 160, height: 100 } });
+    await p.route(/three(\.min)?\.js$/, (r) => r.fulfill({ path: '/home/user/Snaptrap/tools/vendor/three-r128.min.js', contentType: 'text/javascript' })); await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
+    await p.addInitScript(([m, off, KEY]) => { localStorage.setItem('snaptrap-models', m); if (off) localStorage.setItem(KEY, 'off');
+      const raf = window.requestAnimationFrame.bind(window); window.__rafOff = false; window.requestAnimationFrame = (f) => (window.__rafOff ? 0 : raf(f)); const pn = performance.now.bind(performance); let fz = null; performance.now = () => (fz !== null ? fz : pn()); window.__freeze = (v) => { fz = v; }; }, [models, off, KEY]);
+    p.on('pageerror', (e) => console.log('pageerror ' + e));
+    await p.goto('file://' + path.resolve(html), { waitUntil: 'domcontentloaded', timeout: 240000 }); await p.waitForFunction(() => window.__st && window.__st.dbg, null, { timeout: 240000 }); await p.waitForTimeout(1500);
+    await p.evaluate(() => { const s = window.__st; s.start('director'); s.play(false); window.__rafOff = true; window.__freeze(1e6); });
+    const out = []; for (let t = +t0; t <= +t1; t += +dt) out.push(await p.evaluate((t) => { const st = window.__st, D = st.dbg, V = D.THREE.Vector3; st.stepTo(t); st.stepTo(t);
+      const w = (o) => o.getWorldPosition(new V()).toArray(); return [D.cam.position.toArray(), w(D.R.pelvis), w(D.R.head), w(D.R.armL.hand), w(D.R.armR.hand), [D.cam.fov, 0, 0]].flat(); }, t + sh));
+    await p.close(); return out; };
+  const A = await run(true, 0), B = await run(false, +X); let bad = 0, worst = 0;
+  A.forEach((a, i) => { const d = Math.max(...a.map((v, k) => Math.abs(v - B[i][k]))); worst = Math.max(worst, d); if (d > 0.3) { bad++; if (bad < 60) console.log('DIFF t=' + (+t0 + i * +dt).toFixed(2) + ' max ' + d.toFixed(4) + ' idx ' + a.map((v, k) => Math.abs(v - B[i][k])).indexOf(d)); } });
+  console.log('checked ' + A.length + ' times, differing ' + bad + ', worst ' + worst.toExponential(2)); await b.close(); })();

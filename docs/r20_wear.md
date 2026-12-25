@@ -192,3 +192,48 @@ identical frame on both pages; put a neighbouring time first.
 
 Gates: seek_test OK on ps1 and detailed; still_ab toggle off on both pages against dev (v40.96), 11 samples 20-122.17 s: 0.000% on both
 models; shader probe (default, detailed, bold-her=classic, quality=low; 7 times): 0 failing.
+
+## 8. Batch 6: qa19 #44 (a pillar in the flooded pool) and #43 (a cap on her head in "Under")
+
+Dev v40.98 merged in first; the film is now 146 s and the times below are this build's scene times.
+
+- **#44, the pillar.** Not steam (the steam was already off after T_BLACK). It was the pool's glint from batch 2: in "Later: the
+  chamber, flooded" the lens sits low over the acid, and the back light's path on the swells drew as a blurred column standing in the
+  pool. With the toggle off it is not there. Fix (12d2): a gain `uBSw20` on the pool's two glint terms, 0 from the cut to the
+  epilogue (T_EPI), 1 before it.
+- **#43, the cap.** The scum collar (where she breaks the surface) sat on her hair as the surface passed her head, and read as a tan
+  cap from under the acid. Fix (11d): the collar is no longer drawn on her hair, and its gain (`uW20P.z`) goes to 0 over
+  T_SUB - 1.0 .. T_SUB - 0.2. The large domes above the surface in "Under" are the pool's bubbles; they are there with the toggle
+  off and are not changed here.
+- **Steam ends with the flood.** The zone wisps fade out over T_FLOOD + 0.5 .. T_SUB - 0.3 and the steam mesh is off from T_SUB (it
+  was T_BLACK).
+
+Evidence: `img/r20/wear/b6_pillar_collar_before_after.png` (detailed; left before, right after; top 132.8 s, bottom 126.6 s).
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev v40.98, 14 times 20-132.8 s: 0.000% on both models; shader
+probe (default, detailed, wear20=off, quality=low; 9 times 66-132.8 s) 0 failing. No clip this batch (stills only). Hooks outside
+my files: none.
+
+## 9. Batch 7: the bubbles, and her body under the surface (qa19 #43, the rest)
+
+Identified by hiding objects one at a time at 125.8 s ("The surface closes", detailed):
+
+- **The tan caps** are the pool's bubbles (`domes`, 07a/12a): opaque hemispheres up to 7 cm in radius with a white glint. From under
+  the acid the lens sits a few centimetres below them, so they filled the frame as domes over her head.
+- **The flat patches under the surface** are her own body: they go when she is hidden, and stay when the domes, the pool, the old
+  bones, the cut tentacle caps or the vine glands are hidden. Her sunk torso and arms were lit as brightly as above the acid.
+
+Fixes (all behind the toggle):
+
+- Bubbles (12d2): a thin film, not a cap. Clear in the middle (alpha 0.14) rising to 0.85 at the rim, the rim warm and lit, the
+  glint smaller and amber. Not drawn when the lens is under the acid. Their size, rise and burst (12a) are unchanged.
+- Her body (11d): seen from above the acid she fades into it with depth (1 - exp(-5.5 d)), so the sunk parts are a dark shape, not
+  slabs. From under the acid ("Under") there is no fade and she is clear.
+- The hat: she does not wear it in the stomach (her head is bare from the fall on), so there is nothing to mark. Skipped.
+
+Evidence: `img/r20/wear/b7_bubbles_depth_before_after.png` (left before, right after; rows: detailed 125.8 s, detailed 126.4 s
+"Under", PS1 125.8 s).
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev v40.98, 11 times 20-131.3 s: 0.000% on both models; shader
+probe (default, detailed, wear20=off, quality=low; 9 times 66-131.3 s) 0 failing. Stills only. Hooks outside my files: none (the
+domes' material is set in 12d2, as before).

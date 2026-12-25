@@ -323,3 +323,60 @@ Gates:
 Still wrong: the ring that stands up above her at 79.6–79.8, while the coil is still arriving (W at 0.45–0.95), is unchanged. It is the free span's arrival loop, not the wound coil.
 
 Clip: r18_tentstage/r19b4_film_79.2_81.mp4 (before | this build, film lens, real speed).
+
+## Round 20, batch a: tangles with the everters (qa19 #7), thin-only, `snaptrap-tentev`
+
+Inserts on (evbeat + evseq, +36.5 s from 76.48): the clench is at 114.75 and the old 78–89 s window is now 115–126.
+- 66–75 s (the old #7 windows 68.7–69.3 and 72.5–73.7): no tangle is left on v40.97. Only the severed C stub is drawn there, at least 31 cm from any everter.
+- 113–127 s: 43 frames with a tentacle through an everter, worst −46 mm. Most are coils wound on her with a head come down on them: W / S3 head 121.8, L2 / S1 120.3, B / S3 head 120.85.
+
+Fix: **tnEvThin** (12c, behind the existing `snaptrap-tentev` toggle). After the pushes, a ring still inside an everter's stalk or head sphere is drawn thinner there, down to 35% of its radius. It is a dent where the head presses, never a move: wound on her, it has nowhere to go.
+
+tent_ev 113–127 (dev → this build):
+
+| measured against | frames through | worst |
+|---|---|---|
+| the stalks as 12c saw them | 31 → 5 | −52 → −37 mm |
+| the live stalks | 43 → 38 | −46 → −44 mm |
+
+Most of the live remainder is the frame lag: 12dz places its stalks after 12c in each frame, so a lunging head is a frame ahead of what the tentacles avoided. Clearing that needs the 12dz side (acid18): keep the heads off coils wound on her, or place the stalks before 12c.
+
+Gates:
+- clip_check 46–127 (detailed): body 1.5 mm, 0 steps; wall 9.0 mm, 0 steps.
+- clip_check 100–127 (ps1): 0 steps through her or the wall.
+- still_ab ps1 with tentev=off on both builds: 0.000% at 58.5 / 79.75 / 116.3 / 120.85.
+- seek_test OK on ps1 and detailed.
+
+L1 through the wall at 103.6 (acid18's gate): not reproduced on v40.97. It is clean in clip_check runs from 46, 92 and 100 s, on detailed and ps1. L1 is not drawn there; only C is, inside the everter sequence.
+
+Clip: r18_tentstage/r20a_film_119.3_122.3.mp4 (dev | this build, film lens, real speed).
+
+## Round 20, batch b: the waist coil binds her bundle (`snaptrap-tentbind`, default on)
+
+v40.98 timings: clench 118.15; W takes her waist at 119.34; the arrival loop is at 119.5–120.0.
+
+Diagnosis: she is balled up when W takes her waist. Its wound points sit against chestL/R, thighL/R, shinL/R and upperArmR, so the coil goes round her whole bundle, 4–15 cm off it. The drawn rings matched their targets within 1–3 cm, so the loop was in the placement itself. The parent chose option B: bind the bundle tight.
+
+Fix (tnBind, waist coil only):
+- Each wound point is drawn inward along its ray until its tube surface is a set gap off her capsules.
+- The gap closes from 5 cm to 1.2 cm as the coil cinches, so the binding visibly tightens.
+- Points move in at no more than 1.5 m/s (out at once: never into her).
+- The neighbour ramps then run again, so no point steps off its neighbours.
+
+Drawn surface gap of W's wound points (mm), dev → this build:
+- 119.7: tip end 63–122 → 42–84
+- 120.3 and 120.8: every point 4–20 (on dev, the coil only came close as she moved)
+
+On the film lens the change is small: the ring round her balled-up body still reads as a ring round her outline from that high angle. Either it lies against her back and shins on the far side, or her capsules are fatter than her drawn mesh there.
+
+Gates:
+- clip_check 46–130: body 1.5 mm, 0 steps; wall 5.2 mm, 0 steps.
+- still_ab ps1 with tentbind=off vs dev: 0.000% at 58.5 / 119.7 / 120.3.
+- seek_test OK on ps1 and detailed.
+- tent_move 117–128: free max 41.8 cm, wound max 55.5 cm.
+
+Not done:
+- Keeping the ring at shin/forearm/collar level rather than mid-chest. The ray heights come from the waist bone and her crouch; changing them is next if wanted.
+- The slide to her waist when she uncurls.
+
+Clip: r18_tentstage/r20b_film_119_120.3.mp4 (dev | this build).
