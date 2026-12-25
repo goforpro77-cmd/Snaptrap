@@ -10120,11 +10120,15 @@ function herPinned(P, t, pin) {
   const cor = LAB19 ? c01(pin.cor, 1) : 0;   // (lab19, qa19 #29: cornered, not on a bench: pressed back and low, knees drawn up and scrabbling, hands flat on the wall or warding, face turned from its mouth)
   const py = poolYAt(t), drop = Math.max(0, Math.min(0.12 + 0.2 * cor * (1 - stepEarly(pin)) + PIN_SIT * sl, pin.wall.y - py - PIN_DRY));
   const wl = _pnA.copy(pin.wall); wl.y -= drop; const wd = wl.sub(STO); stoWallAt(wd, t, _pnW); n.copy(STO).sub(_pnW).normalize();
-  const hipW = _pnA.copy(_pnW).addScaledVector(n, PIN_IN + (END20 && LOOK.ps1 && t > T_EVS0 ? 0.085 : 0) + 0.03 * str - 0.02 * fl);   /* (end20, qa19 #39: the ps1 model's shoulders are wider and went up to 44 mm through the wall she is pinned to, 99.55 .. 100.3: in the everter sequence she stands 8.5 cm further off it) */ hipW.y = Math.max(hipW.y, py + PIN_DRY);
+  const hipW = _pnA.copy(_pnW).addScaledVector(n, PIN_IN + (END20 && LOOK.ps1 && t > T_EVS0 ? 0.1 : 0) + 0.03 * str - 0.02 * fl);   /* (end20, qa19 #39: the ps1 model's shoulders are wider and went up to 44 mm through the wall she is pinned to, 99.55 .. 100.3: in the everter sequence she stands 10 cm further off it) */ hipW.y = Math.max(hipW.y, py + PIN_DRY);
   const stepU = back * 5, stepE = Math.sin(Math.PI * back), bob = stepE * 0.025 * Math.abs(Math.sin(Math.PI * stepU));        // (five shuffling steps; she dips on each)
   const bk = back + stepE * 0.03 * Math.sin(2 * Math.PI * stepU);                                    // (each step a hitch, not a glide)
   P.hip.lerp(hipW.clone().lerp(P.hip, 1 - clamp(bk, 0, 1)), w); P.hip.y -= w * bob;
-  P.yaw = P.yaw + w * (pin.turn === undefined ? 1 : pin.turn) * wrapA(Math.atan2(fh.x, fh.z) - P.yaw);   // (pin.turn: how far round she comes, 12dx; default all the way)
+  /* end20: in the everter sequence she turns right round (her back to the wall: the turn is about -pi). wrapA picks the short way, which flips
+     sides as the difference crosses pi: as the pin eased out her whole body jumped 30 degrees in a frame (116.09, w 0.09 x 2 pi). There the turn is
+     always taken the same way round (the wrap's seam moved to +0.6) */
+  const yawD = Math.atan2(fh.x, fh.z) - P.yaw, yawW = END20 && t > T_EVS0 ? wrapA(yawD + Math.PI - 0.6) - (Math.PI - 0.6) : wrapA(yawD);
+  P.yaw = P.yaw + w * (pin.turn === undefined ? 1 : pin.turn) * yawW;   // (pin.turn: how far round she comes, 12dx; default all the way)
   const lean = 0.2 * stepE * (1 - sl);                                                               // (backing off it: her shoulders lead away from it, leaning back)
   P.pitch = lerp(P.pitch, clamp(-0.6 * n.y, -0.5, 0.5) - PIN_LEAN * (1 - hit) + 0.06 * str - 0.08 * fl - lean - 0.1 * sl + 0.22 * hit, w);   // (pitch > 0 leans her forward (her fall goes to 1.42): back into the wall; she strains forward off it in surges; curls forward under the spray)
   P.roll = lerp(P.roll, 0.1 * N(0.6, 2) + 0.08 * sl * N(0.4, 12), w); P.twist = lerp(P.twist || 0, 0.18 * N(0.7, 3) * (1 - hit), w);
@@ -10132,8 +10136,8 @@ function herPinned(P, t, pin) {
   P.spineY = lerp(P.spineY || 0, 0.25 * N(0.8, 4) * (1 - hit), w); P.spineZ = lerp(P.spineZ || 0, 0.12 * N(0.75, 5), w);
   // ---- her face: to it; turned hard away in disgust; ducked under the spray; drawn back on a flinch
   const head = tnBodyPt(P, 0, 0.7, 0, _pnU), q = bodyQ(P, _pnQ).multiply(_tnq2.setFromAxisAngle(_Y, P.twist || 0)).invert(), l = _pnR.copy(pin.face).sub(head).applyQuaternion(q);
-  const hy = Math.atan2(l.x, l.z), hp = -Math.atan2(l.y, Math.hypot(l.x, l.z)), sY = P.spineY || 0, away1 = pin.aside || -Math.sign(hy || 1);   // (pin.aside: the side she flinches to, held: 12dx)
-  const yawTo = wrapA(hy - sY) + away1 * (0.45 * fl + 1.05 * dis + 0.55 * cor * (1 - dis)), pitchTo = 0.7 * hp - 0.25 * fl + 0.25 * dis + 0.15 * cor;
+  const hy = Math.atan2(l.x, l.z), hp = -Math.atan2(l.y, Math.hypot(l.x, l.z)), sY = P.spineY || 0, frontK = END20 ? 1 - sst((Math.abs(hy) - 2.0) / 0.9) : 1, sideS = END20 ? Math.tanh(hy / 0.3) * frontK : Math.sign(hy || 1),   /* (frontK, end20: as she turns round its mouth passes behind her, where the angle to it wraps: her head flipped 45 degrees at 101.04. Behind her she does not turn her head to it) */ away1 = pin.aside || (END20 ? -sideS : -Math.sign(hy || 1));   /* (end20, qa20 #31: the side she turns away to and the hand that wards were picked by the sign of the angle to its mouth: as the mouth crossed in front of her, her head flipped up to 120 degrees and her arms swapped in one frame (104.0, 107.4, 110.8). The side is now eased through the crossing) */   // (pin.aside: the side she flinches to, held: 12dx)
+  const yawTo = wrapA(hy - sY) * frontK + away1 * (0.45 * fl + 1.05 * dis + 0.55 * cor * (1 - dis)), pitchTo = 0.7 * hp - 0.25 * fl + 0.25 * dis + 0.15 * cor;
   P.headY = lerp(P.headY, clamp(lerp(yawTo, 0.15 * away1, hit), -1.4, 1.4), w); P.headX = lerp(P.headX, clamp(lerp(pitchTo, 0.6, hit), -0.6, 0.7), w);
   P.headZ = lerp(P.headZ || 0, 0.25 * dis * away1, w);
   P.fear = Math.max(P.fear || 0, w); P.ear = lerp(P.ear, -1, w);
@@ -10148,13 +10152,14 @@ function herPinned(P, t, pin) {
     const ward = sh.clone().addScaledVector(n, 0.3).addScaledVector(up, 0.12).addScaledVector(out, -0.08);                      // (hands up, palms out, between her and it)
     const brace = P.hip.clone().addScaledVector(out, 0.36).addScaledVector(n, -0.02).add(_pnA.set(0, -0.22, 0));                // (her hands down on the wall's floor beside her)
     const shield = hdD.clone().addScaledVector(out, 0.06);                                                                     // (forearms up in front of her face, where it is once she has ducked and curled)
-    const near = s * (l.x || 1) < 0 ? 1 : 0;   // (her hand on the side its mouth is: warding it off; the other flat on the wall behind her)
+    const near = END20 ? 0.5 - 0.5 * s * sideS : s * (l.x || 1) < 0 ? 1 : 0;   // (her hand on the side its mouth is: warding it off; the other flat on the wall behind her)
     const flat = sh.clone().addScaledVector(out, 0.34).addScaledVector(n, -0.2 + 0.03 * N(0.9, 14 + s)).add(_pnA.set(0, -0.12 + 0.05 * N(0.7, 16 + s), 0));
-    let tg = push.lerp(ward, stepE * (1 - wr)).lerp(pinT, wr); tg.lerp(near ? ward : flat, cor * (1 - stepE) * (1 - wr) * (0.55 + 0.45 * near * (0.5 + 0.5 * str))); tg.lerp(brace, sl * (1 - wr) * (1 - 0.5 * cor)); tg.lerp(shield, hit);
+    let tg = push.lerp(ward, stepE * (1 - wr)).lerp(pinT, wr); tg.lerp(END20 ? flat.lerp(ward, near) : near ? ward : flat, cor * (1 - stepE) * (1 - wr) * (0.55 + 0.45 * near * (0.5 + 0.5 * str))); tg.lerp(brace, sl * (1 - wr) * (1 - 0.5 * cor)); tg.lerp(shield, hit);
     const old = P[key], ow = old ? old.w : 0, op = old ? old.p : tg;
     const hn = new V(0, -0.9, 0).addScaledVector(n, -0.4);
     if (hit > 0) { const d = tg.clone().sub(sh).normalize(), el = n.clone().multiplyScalar(0.75).add(_pnA.set(0, -0.6, 0)).addScaledVector(out, 0.25), hh = d.cross(el);   // (armIK's hint is the elbow's hinge: elbow along hint x reach. Under the spray: elbows forward and down, in front of her)
       if (hh.lengthSq() > 1e-6) hn.normalize().lerp(hh.normalize(), hit); }
+    if (END20 && old && old.hint && ow > 0 && w < 1) { const h0 = _pnA.copy(old.hint).normalize(), h1 = hn.clone().normalize(), ang = h0.angleTo(h1), ax = new V().crossVectors(h0, h1); if (ax.lengthSq() < 1e-6) ax.copy(n).addScaledVector(h0, -n.dot(h0)); if (ax.lengthSq() > 1e-8) hn.copy(h0.applyAxisAngle(ax.normalize(), ang * lerp(sst(w / 0.35), 1, 1 - ow))); }   // (turned from one to the other, not mixed: two opposed hinges mixed pass through nothing and flip)   // (end20: the elbow's hinge switched to the pin's at once as the pin came in or went out (w just over 0): her arms flipped 100 degrees in a frame at 100.79, and at both ends of each beat. It blends as the hand's target does)
     P[key] = { p: op.clone().lerp(tg, w), w: lerp(ow, 1, w), hint: hn }; }
   // ---- her legs: shuffling back; braced and kicking at the wall; folding as she slides down it
   for (const f of ["ikFootL", "ikFootR"]) if (P[f]) P[f] = Object.assign({}, P[f], { w: P[f].w * (1 - w) });   // (her feet her own: no foot IK under her)

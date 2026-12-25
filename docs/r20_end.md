@@ -150,3 +150,28 @@ Gates: real play 105 .. 113.5 ps1, bone steps > 0.12 m a frame after the first f
 the 0.3 .. 0.44 m hand whips at 108.15, 109.45 and 110.55 are gone. clip_check 92 .. 114: ps1 0 bad steps (worst +13.5 mm), detailed 0
 (+19.0 mm); tentacles 0 / 0. seek_test OK on both. still_ab `snaptrap-end20=off` both sides, ps1, 105 107.5 108.1 109 110.3 111 112: 0.000%.
 Clip: `docs/img/r20/end/b6_cower_106.8-112.6_ps1_before-after.mp4`.
+
+## Batch 7: her body's continuity through the beats (qa20 #31, #6, the first-step flips). Times on the v40.99 clock (+3.4 s)
+
+New tool: `tools/bone_turn.js` (real play at 60 fps; every frame a bone's world rotation turns more than 25 degrees or her root moves
+more than 8 cm, marked CUT if it is the first frame of a new shot, POP if not). On v40.99, 79 .. 118: 16 pops, up to 112 degrees.
+All the causes were in how the cornered pose (10b `herPinned`) blends in and out, not in the poses lab18 / acid18 / ev19 supply:
+1. **Head 61 and 112 degrees in a frame (107.39, 110.78), arms swapping (102.07)**: the side she turns away to and the hand that wards
+   were picked by the SIGN of the angle to its mouth; as the mouth crossed in front of her both flipped. Now eased through the crossing.
+2. **Both arms 102 / 59 degrees at 100.79, and 99 / 57 at 116.39**: the elbow's hinge (the IK hint) switched to the pin's at once when the
+   pin's weight left 0. It now turns from the old hinge to the pin's over the first third of the blend.
+3. **Her whole body 30 degrees in a frame at 116.09**: she turns right round to put her back to the wall (about -pi); the blend took the
+   short way, which changes sides as the difference crosses pi while the pin eases out. In the everter sequence the turn is now always
+   taken the same way round.
+4. **Head 45 degrees at 101.04**: as she turns round, its mouth passes behind her, where the angle to it wraps. Behind her she no
+   longer turns her head to it.
+Also: on ps1 the stand-off of batch 5 is 10 cm (8.5 left one step of 3.8 mm after the merge).
+
+Result, `bone_turn` 79 .. 118 at 60 fps: ps1 16 pops (worst 112 degrees) -> 9 (worst 49.5); detailed 16 -> 10 (worst 49.3).
+What is left: 93.91 .. 93.94 her left arm 26 / 49 / 34 degrees: the machete stab itself (ev19's, a fast action by intent); 101.15 (31),
+111.59 (26), 115.70 .. 115.73 (30 .. 47 on detailed, 30 on ps1), 115.95 (28): fast arm sweeps in the blends, next batch; 96.39 is on a true
+cut (the first beat's pose ends on the frame the sequence's first shot starts: not seen). Root: no step over 8 cm.
+
+Gates: seek_test OK on ps1 and detailed. still_ab `snaptrap-end20=off` both sides against the v40.99 merge, ps1, 9 times 93.9 .. 116.4:
+0.000% each. clip_check 63 .. 135: detailed 0 bad steps; ps1 2 (her fingers at 67.10 / 67.15, -27 mm, the landing: not this batch's;
+the everter sequence 95 .. 118: 0, worst +7.6 mm). Tentacles 0 / 0 on both.
