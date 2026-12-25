@@ -235,3 +235,32 @@ Clips (docs/img/r19/clamp/):
   - 20..26.5: 3.36 (96%; 94%) → 1.85 (96%; 94%).
 - 1-s bins still over 5.2: 29 (10.8), 30 (7.5), 41 (8.1), 43 (6.3).
 - Gates: "classic" still_ab 0.000% vs dev (8/8). seek_test ps1 and detailed OK. clip_check 24–60, gullet: 0 bad steps on both models.
+
+## Batch 14: the funnel gives outward over her hands and boots (snaptrap-fun-arms "on")
+
+- clip_check 12–27, dev c63ee21, inserts on: her hand and fingers 22.45–22.60 (PS1 −44 mm, 6 steps; detailed f1 −32 mm, 5) and her boot
+  at 21.95 (detailed −9 mm).
+- Cause: before the swallow the funnel clings to her spheres, pushing each wall point out of a sphere by the nearest way. Where her hand
+  stood past the wall, the points on the axis side of it were pushed inward, under her hand. Adding finger spheres changed nothing, and
+  neither did spreading the spokes' exits (the rays aren't on until the swallow).
+- Fix (12_maw_anim, under snaptrap-fun-arms):
+  - Where any of her spheres (her body's, plus the funnel's own copies of her forearms, fingers, claws, thumbs, and the proxy's boot
+    capsules toe to heel) stands past the wall's radius, the wall gives outward over it by the overshoot plus 3 cm, spread smoothly
+    0.22 m wide (no tent).
+- Now, inserts on: detailed 0 bad steps; PS1 1 (her hand over the lip at 19.30, −7.4 mm: open21 is taking it from her pose side). The
+  PS1 foot at 22.0 hasn't come back.
+- Inserts off (taunt, camp and gulp off): PS1 hand 14.4 / 17.65 (−7 / −10 mm), f2 21.2 (−30 mm, after the swallow). Her braid 19.6–20.6
+  in the funnel and 25.2–25.55 in the throat (to −105 mm) are in dev too. Not yet done.
+- "off": still_ab 0.000% vs dev (7/7). seek_test ps1 and detailed OK.
+- Clips: b14_funnel_hand_22.3-22.7_dev_top_now_bottom.mp4, b14_funnel_hand_22.5_dev_left_now_right_detailed_top_ps1_bottom.png.
+
+### The weld rows (old bins 29–30), checked by eye
+
+- The gulp insert added 1.0 s, so the old 28.8–30.6 is now 29.8–31.6 (T_SQUEEZE 31.25).
+- Rendered from the film lens on both models, at real speed and half speed: b14_weld_29.8-31.6_{real,half}speed_detailed_left_ps1_right.mp4,
+  plus b14_weld_8frames_halfspeed_detailed.png (8 consecutive frames).
+- In the cutaway, the throat's cut edge is shoved out by her chest and raised arm and closes back behind them, smoothly from frame to
+  frame. After the cut into the tube, the folds round her head drift slowly.
+- A sign-flip (buzz) count on the frames of the weld region doesn't rise above the film's own grain floor (about 5% of pixels in either
+  shot).
+- Verdict: reads as flesh pushed aside and following back. No buzz or flicker seen. Exempt, per the parent's ruling.

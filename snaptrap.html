@@ -58,7 +58,7 @@ input[type=checkbox]:checked::before { content: ""; width: 6px; height: 6px; bac
 #bar .camseg button { padding: 6px 10px; }
 
 /* letterbox, chapter ribbon, subtitles, prompts */
-#letterbox i { position: fixed; left: 0; right: 0; height: var(--lb); background: #000; z-index: 3; pointer-events: none; transition: height .25s linear; }
+#letterbox i { position: fixed; left: 0; right: 0; height: var(--lb); background: #000; z-index: 3; pointer-events: none; }
 #letterbox i:first-child { top: 0; } #letterbox i:last-child { bottom: 0; }
 #chapter { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); top: calc(max(6px, var(--lb) * 0.5 - 1.1em) + env(safe-area-inset-top, 0px)); font: 400 clamp(13px, 2.4vw, 20px) var(--font-display); letter-spacing: .22em; text-align: center; color: var(--paper); text-shadow: 2px 2px 0 var(--ink); opacity: 0; transition: opacity .6s steps(5); pointer-events: none; white-space: nowrap; }
 #chapter small { display: block; font-size: .55em; letter-spacing: .3em; opacity: .8; margin-bottom: 4px; }
@@ -10772,7 +10772,7 @@ function tailCalm2(tt) { const sto = END20 && !SECG.on && SECG.soak > 0 && tt > 
    pop and no chatter reaches the picture); then, bead by bead down the chain, the shell pushes it out (the beads below build on the pushed
    one, so the push bends the chain, not one bead) and no link may bend more than F20B_BEND from the one above. A seek or reset starts it on the
    simulated chain, at rest. Wet after the deluge: slower still (it clings). */
-const F20B = FACE20, F20B_BEND = 52 * Math.PI / 180, F20B_K = 170, F20B_A = 42, F20B_W = 5; let _f20bWet = 0;
+const F20B = FACE20 && (() => { try { return localStorage.getItem("snaptrap-face20-braids") === "on"; } catch (e) { return false; } })(), /* (parent: the braid follower is opt-in until it stops leaving the braids behind through the walls at the drop: clip_check 56-68) */ F20B_BEND = 52 * Math.PI / 180, F20B_K = 170, F20B_A = 42, F20B_W = 5; let _f20bWet = 0;
 const _fb1 = new V(), _fb2 = new V(), _fb3 = new V();
 function f20bBend(p, e) { const cs = clamp(p.dot(e), -1, 1); if (Math.acos(cs) <= F20B_BEND) return;      // e turned back to within the limit of p, in their plane
   _fb3.copy(e).addScaledVector(p, -cs); if (_fb3.lengthSq() < 1e-10) _fb3.set(p.y, p.z, p.x).addScaledVector(p, -(p.x * p.y + p.y * p.z + p.z * p.x)); _fb3.normalize();
@@ -12303,7 +12303,7 @@ window.__wear = { WEAR, wearAt };
    back (behind her spine, above the waist), the pack, the legs below mid-thigh, boots, gloves, hair. Never chest, hips or groin: the mask
    is 0 there whatever lands. Pure in t (it seeks); an escape freezes it. */
 const W20U = { uW20A: { value: new THREE.Vector4() }, uW20B: { value: new THREE.Vector4() }, uW20F: { value: new THREE.Vector4() }, uW20G: { value: new THREE.Vector4() },
-  uW20P: { value: new THREE.Vector4(0, -2, 0, 0) }, uW20Pl: { value: new THREE.Vector4(0, 0, 0, 10) }, uW20W: { value: 0 } };   // (Pl: the acid's surface as a plane in view space; 12d2 wear20Pool)   // A, B: the zones' dose; F, G: how fresh; P: the pool's dose on her legs, its line (bind y), (free), scene time
+  uW20P: { value: new THREE.Vector4(0, -2, 0, 0) }, uW20Pl: { value: new THREE.Vector4(0, 0, 0, 10) }, uW20W: { value: 0 }, uW20X: { value: 0 } };   // (Pl: the acid's surface as a plane in view space; 12d2 wear20Pool)   // A, B: the zones' dose; F, G: how fresh; P: the pool's dose on her legs, its line (bind y), (free), scene time
 /* zones: 0 hair, 1 upper back, 2 / 3 her left / right shoulder, 4 / 5 upper arm, 6 / 7 forearm and glove (her left is -x) */
 const W20_PART = { head: [1, 0.35, 0.3, 0.3, 0, 0, 0, 0], back: [0.2, 1, 0.45, 0.45, 0.15, 0.15, 0, 0], shoulderL: [0, 0.3, 1, 0, 0.6, 0, 0.15, 0], shoulderR: [0, 0.3, 0, 1, 0, 0.6, 0, 0.15],
   armL: [0, 0, 0.3, 0, 1, 0, 0.7, 0], armR: [0, 0, 0, 0.3, 0, 1, 0, 0.7], "@A": [0.1, 0.7, 1, 0, 0.9, 0, 0.35, 0], "@B": [0, 0, 0, 0.2, 0, 0.5, 0, 1] };   // (@B lands by her right hip: only her forearm and glove take its mark)
@@ -12335,7 +12335,7 @@ const W20_VERT_HEAD = "uniform vec4 uW20Pl; varying vec4 vW20;\n", W20_VERT = `
       if (bi > 43.5 && bi < 51.5) vW20.w += bw; }                                // her tail                                  // the legs
   #endif
   }`;
-const W20_FRAG_HEAD = "uniform float uW20W; uniform vec4 uW20Pl; uniform vec4 uW20A; uniform vec4 uW20B; uniform vec4 uW20F; uniform vec4 uW20G; uniform vec4 uW20P; varying vec4 vW20;\n" + `
+const W20_FRAG_HEAD = "uniform float uW20W; uniform float uW20X; uniform vec4 uW20Pl; uniform vec4 uW20A; uniform vec4 uW20B; uniform vec4 uW20F; uniform vec4 uW20G; uniform vec4 uW20P; varying vec4 vW20;\n" + `
   // where the acid's marks may show (x arms, y upper back and pack, z legs below mid-thigh, w hair); 0 on chest, hips, groin and the shorts
   vec4 w20M(vec3 q, float id, vec4 w) { float arm = smoothstep(0.5, 0.85, w.x);
     float back = (1.0 - arm) * smoothstep(-0.03, -0.065, q.z) * smoothstep(0.3, 0.35, q.y) * step(q.y, 0.66);
@@ -12347,7 +12347,7 @@ const W20_FRAG_HEAD = "uniform float uW20W; uniform vec4 uW20Pl; uniform vec4 uW
   float w20z(vec3 q, vec3 c, float r, float n) { return 1.0 - smoothstep(r * (0.4 + 0.35 * n), r * (0.85 + 0.55 * n), length(q - c)); }
 `;
 const W20_COLOR = `
-  float w20Pit = 0.0, w20D = 0.0, w20Fr = 0.0, w20Fur = 0.0, w20Rim = 0.0, w20Wet = 0.0, w20Bead = 0.0;
+  float w20Pit = 0.0, w20D = 0.0, w20Fr = 0.0, w20Fur = 0.0, w20Rim = 0.0, w20Wet = 0.0, w20Bead = 0.0, w20Fz = 0.0;
   if (uW20A.x + uW20A.y + uW20A.z + uW20A.w + uW20B.x + uW20B.y + uW20B.z + uW20B.w + uW20P.x + uW20W + step(vW20.z, 0.06) > 0.002) {
     vec3 q = vWearP; float pix = step(0.5, uWearPix); if (pix > 0.5) q = floor(q * 128.0 + 0.5) / 128.0;
     int wi = int(vWearI + 0.5);
@@ -12367,7 +12367,8 @@ const W20_COLOR = `
     float scum = uW20P.z * max(max(leg, arm), back) * smoothstep(0.055, 0.012, vW20.z) * smoothstep(-0.025, 0.0, vW20.z) * smoothstep(0.3, 0.62, wf(q * 30.0 + vec3(0.0, 0.1 * uW20P.w, 0.0)));   // (a collar of scum where she breaks the surface now)
     w20Fur = wi == 0 ? 1.0 : 0.0;
     bool leather = wi == 5 || wi == 6 || wi == 8;
-    float fq = mix(118.0, 40.0, pix), cell = 0.5 * wn(q * fq) + 0.3 * wn(q * fq * 0.41 + 7.0) + 0.2 * wn(q * fq * 2.3 + 3.0), th = mix(0.78, 0.52, w20D) - (wi == 5 ? 0.1 * uW20P.x * smoothstep(-0.82, -0.74, q.y) : 0.0);   // (a boot's top edge goes first)
+    float w20L = uW20X * arm;   // (her arms after the deluge, through the close-up of her face: it goes on eating there)
+    float fq = mix(118.0, 40.0, pix), cell = 0.5 * wn(q * fq) + 0.3 * wn(q * fq * 0.41 + 7.0) + 0.2 * wn(q * fq * 2.3 + 3.0), th = mix(0.78, 0.52, w20D) - (wi == 5 ? 0.1 * uW20P.x * smoothstep(-0.82, -0.74, q.y) : 0.0) - 0.15 * w20L;   // (a boot's top edge goes first)
     float pit = smoothstep(th, th + 0.06, cell) * smoothstep(0.03, 0.12, w20D), rim = smoothstep(th - 0.08, th - 0.01, cell) * smoothstep(0.03, 0.12, w20D) - pit;
     vec3 c = diffuseColor.rgb; float lum = dot(c, vec3(0.3, 0.55, 0.15));
     if (w20Fur > 0.5) {
@@ -12380,6 +12381,12 @@ const W20_COLOR = `
       c = mix(c, vec3(lum) * vec3(1.1, 1.03, 0.85) + vec3(0.07, 0.065, 0.05), 0.8 * w20D * (1.0 - pit));
       c = mix(c, vec3(0.86, 0.8, 0.64), 0.7 * rim); c = mix(c, vec3(0.2, 0.12, 0.07) * (0.7 + 0.6 * n), 0.88 * pit); w20Pit = pit; w20Rim = rim;
     }
+    if (w20L > 0.01 && w20Fur < 0.5) { float hn = wf(q * mix(23.0, 16.0, pix) + 11.0), hth = mix(0.74, 0.56, w20L), hole = smoothstep(hth, hth + 0.025, hn), ring = smoothstep(hth - 0.035, hth - 0.005, hn) - hole;   // (holes eaten through her sleeve and her glove's cuff, wider as it works: her fur under them, matted and dark, and each hole's ragged rim still fizzing)
+      float mat = smoothstep(0.42, 0.6, wf(vec3(q.x * 60.0, q.y * 6.0, q.z * 60.0)));
+      c = mix(c, vec3(0.34, 0.17, 0.055) * (0.45 + 0.55 * mat), hole); c = mix(c, vec3(0.8, 0.74, 0.58), 0.6 * ring);
+      w20Pit = mix(w20Pit, 0.3, hole); w20Rim = max(w20Rim * (1.0 - hole), ring);
+      w20Fz = ring * smoothstep(0.52, 0.66, wf(q * mix(150.0, 64.0, pix) + vec3(0.0, 0.35 * uW20P.w, 0.0))); }
+    if (w20L > 0.01 && w20Fur > 0.5) { float mp = smoothstep(mix(0.7, 0.45, w20L), mix(0.8, 0.6, w20L), wf(q * 19.0 + 3.0)); c *= 1.0 - 0.5 * mp; c = mix(c, c * vec3(1.05, 0.72, 0.6), 0.5 * mp); w20Pit = max(w20Pit, 0.5 * mp); }   // (and her arm's fur: matted dark in patches that spread)
     c = mix(c, vec3(0.74, 0.68, 0.5) * (0.75 + 0.4 * n), 0.42 * tide);
     c *= 1.0 - 0.38 * w20Fr;
     { float fqw = mix(64.0, 36.0, pix), run = smoothstep(0.5, 0.68, wf(vec3(q.x * fqw, q.y * 4.0 + 0.3 * uW20P.w, q.z * fqw)));   // (drenched by the deluge, for the rest of the film: darker, her fur slicked into strings, slow runs down her)
@@ -12399,7 +12406,7 @@ const W20_OUT = `
     outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.46, 0.33, 0.16) + vec3(0.028, 0.015, 0.003), 0.8 * w20w); }
   { float w20dep = max(-vW20.z, 0.0) * step(0.0, uW20Pl.w);   // (qa19 #43: seen from above the acid her sunk body was flat bright slabs under the surface. She fades into it with depth; from under it, "Under", she is clear)
     outgoingLight = mix(outgoingLight, vec3(0.075, 0.04, 0.011), 0.94 * (1.0 - exp(-w20dep * 5.5))); }
-  outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.56, 0.43, 0.29), 0.82 * w20Wet); outgoingLight += vec3(0.62, 0.45, 0.2) * w20Bead;   // (wet with it: dark and amber after the light too, so her rim light does not wash a fresh hit or the drench away)
+  outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.56, 0.43, 0.29), 0.82 * w20Wet); outgoingLight += vec3(0.62, 0.45, 0.2) * w20Bead; outgoingLight = mix(outgoingLight, vec3(0.78, 0.6, 0.3), 0.7 * w20Fz);   // (wet with it: dark and amber after the light too, so her rim light does not wash a fresh hit or the drench away)
   if (w20D + w20Fr > 0.002) {
     outgoingLight *= (1.0 - 0.66 * w20Pit) * (1.0 - 0.4 * w20D * (1.0 - 0.6 * w20Fur));   // (the marks are matte and dark: they hold against her rim light)
     outgoingLight = mix(outgoingLight, vec3(0.62, 0.57, 0.45) * (0.45 + 0.55 * clamp(dot(outgoingLight, vec3(0.5)), 0.0, 1.0)), 0.45 * w20Rim);   // (the frayed, eaten edges: pale)
@@ -12429,22 +12436,24 @@ const W20_NW = 19, W20_NPW = 16, W20_NZW = 12,   /* (0-11 off her zones, 12-15 o
     fragmentShader: `uniform vec3 uCol; varying vec2 vC; varying vec4 vWs;
       float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
-      void main() { float y = vC.y, s = vWs.x;
+      void main() { float y = vC.y, s = abs(vWs.x);
         if (vWs.z < 0.0) { float dx = vC.x / (0.3 + 0.7 * smoothstep(1.0, 0.25, y)), d = length(vec2(dx, (y - 0.38) * 1.25)), da = (1.0 - smoothstep(0.26, 0.36, d)) * -vWs.z;   // (a drop of it: a small amber bead with a tail, lit at its foot)
           if (da < 0.02) discard; gl_FragColor = vec4(mix(vec3(0.5, 0.29, 0.07), vec3(0.95, 0.74, 0.36), 1.0 - smoothstep(0.0, 0.2, length(vec2(dx + 0.08, (y - 0.3) * 1.25)))), da); return; }
         float x = vC.x + 0.32 * y * sin(y * 4.2 + s * 6.0 + vWs.w) + 0.18 * (n(vec2(y * 3.0 + s * 9.0, vWs.w * 0.6)) - 0.5);
-        float wd = mix(0.16, 0.6, y), a = pow(1.0 - smoothstep(0.0, wd, abs(x)), 1.6) * smoothstep(0.0, 0.12, y) * (1.0 - smoothstep(0.45, 1.0, y));
+        float sheet = step(vWs.x, -0.001); float wd = mix(mix(0.16, 0.6, y), mix(0.5, 0.95, y), sheet), a = pow(1.0 - smoothstep(0.0, wd, abs(x)), 1.6) * smoothstep(0.0, 0.12, y) * (1.0 - smoothstep(mix(0.45, 0.3, sheet), mix(1.0, 0.85, sheet), y));
         a *= 0.45 + 0.55 * n(vec2(x * 3.0 + s * 5.0, y * 5.0 - vWs.w * 0.9));
         gl_FragColor = vec4(uCol, a * vWs.z); if (gl_FragColor.a < 0.004) discard; }` }));
   m.frustumCulled = false; m.visible = false; m.renderOrder = 5; m.material.userData.noPs1 = true; noOutline.add(m); return m;
 })();
 const W20_CHIN = [0.0, 0.092];   // (her chin in her head's space: y, z)
 const W20_SRC = [() => [R.head, 0, 0.2, 0, 0.1], () => [R.spine, 0, 0.3, -0.1, 0.1], () => [R.armL.sh, 0, 0.02, 0, 0.06], () => [R.armR.sh, 0, 0.02, 0, 0.06], () => [R.armL.sh, 0, -0.16, 0, 0.06], () => [R.armR.sh, 0, -0.16, 0, 0.06],
-  () => [R.armL.el, 0, -0.14, 0, 0.05], () => [R.armR.el, 0, -0.14, 0, 0.05]], _w20v = new V(), _w20S = { t: null, D: new Float32Array(8), F: new Float32Array(8), S: new Float32Array(8) };
+  () => [R.armL.el, 0, -0.14, 0, 0.05], () => [R.armR.el, 0, -0.14, 0, 0.05]], _w20v = new V(), _w20h = new V(), _w20n = new V(), _w20S = { t: null, D: new Float32Array(8), F: new Float32Array(8), S: new Float32Array(8) };
 function wear20Frame(tt) {
   if (!WEAR20) return;
   const t = typeof window.__wearT === "number" ? window.__wearT : tt, Z = wear20At(t);
   W20U.uW20W.value = Z.W || 0;
+  { const wh = Z.Wh || 0, bx = typeof BURN_X !== "undefined" && BURN_X > 0, te = escapeAt !== null ? Math.min(t, escapeAt) : t;   // (her left arm after the deluge: worse by the second; through face20's close-up, visibly)
+    W20U.uW20X.value = wh <= 0 ? 0 : bx ? 0.3 * sm(0.3, 1, wh) + 0.7 * sm(T_EVS1 - BURN_X, T_EVS1, te) : sm(0.5, 3, wh); }
   W20U.uW20A.value.set(Z.D[0], Z.D[1], Z.D[2], Z.D[3]); W20U.uW20B.value.set(Z.D[4], Z.D[5], Z.D[6], Z.D[7]);
   W20U.uW20F.value.set(Z.F[0], Z.F[1], Z.F[2], Z.F[3]); W20U.uW20G.value.set(Z.F[4], Z.F[5], Z.F[6], Z.F[7]);
   { const te = escapeAt !== null ? Math.min(t, escapeAt) : t;   // the pool on her legs: a dose for as long as she has stood in it, and how high it has stood
@@ -12454,23 +12463,29 @@ function wear20Frame(tt) {
   const on = char.visible && escapeAt === null && tt > T_FALL && tt < T_SUB; w20Steam.visible = on; if (!on) return;
   const P = w20Steam.geometry.attributes.position.array, A = w20Steam.geometry.attributes.aW.array;
   for (let k = W20_NZW; k < W20_NPW; k++) for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3; P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[(k * 4 + j) * 4 + 2] = 0; }   // (the waterline's: wear20Pool places them)
+  const w20ShK = sm(0.8, 1.6, Z.Wh || 0) * (1 - sm(9, 14, Z.Wh || 0)); let w20Sh = 0;
   const w20Py = poolYAt(tt), w20End = 1 - sm(T_FLOOD + 0.5, T_SUB - 0.3, tt); let w20Under = false;   // (the steam ends with the flood: none once she is under)
   for (let k = 0; k < W20_NZW; k++) { const per = 2.2 + 1.4 * hash(k, 201), tc = (tt + hash(k, 202) * 7) / per, cyc = Math.floor(tc), ph = tc - cyc, tb = tt - ph * per;
     const Sb = wear20At(tb, _w20S).S; let tot = 0; for (let z = 0; z < 8; z++) tot += Sb[z];
     let zi = -1, al = 0; if (tot > 0.01) { let pick = hash(k * 31 + cyc, 203) * tot; for (let z = 0; z < 8; z++) { pick -= Sb[z]; if (pick <= 0) { zi = z; break; } } if (zi < 0) zi = 7; al = Sb[zi] * Math.min(1, Z.S[zi] * 3 + 0.4); }
+    if (w20ShK > 0.05 && k < 6 && k % 2 === 0) { zi = [6, 2, 7][k / 2]; al = Math.min(1, Z.S[zi]); }   // (three of them are hers after the deluge: her left forearm, shoulder, upper arm)
     for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3, q = (k * 4 + j) * 4;
       if (zi < 0 || al < 0.01 || (LOOK.ps1 && k % 2)) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }   // (PS1: half as many)
       if (j === 0) { const [b, x, y, z, r] = W20_SRC[zi](), an = hash(k * 17 + cyc, 204) * 6.283; _w20v.set(x + Math.cos(an) * r, y, z + Math.sin(an) * r); b.localToWorld(_w20v); w20Under = _w20v.y < w20Py + 0.03; _w20v.y += 0.03 + 0.1 * ph; }
       if (w20Under) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }   // (nothing steams under the acid)
+      if (j === 0) { w20Sh = 0; if (w20ShK > 0.05 && (zi === 2 || zi === 6 || zi === 7) && k % 2 === 0) {   // (off her left shoulder and arm after the deluge: soft sheets of it, thinned where they would cross her face)
+          _w20h.set(0, 0.1, 0.05); R.head.localToWorld(_w20h).project(cam); _w20n.copy(_w20v).project(cam);
+          w20Sh = w20ShK * (_w20n.z < _w20h.z + 0.002 ? 0.3 + 0.7 * sm(0.1, 0.3, Math.abs(_w20n.x - _w20h.x)) : 1); } }
+      if (w20Sh > 0) { P[o] = _w20v.x; P[o + 1] = _w20v.y; P[o + 2] = _w20v.z; A[q] = -(0.01 + hash(k, 205) + cyc * 0.37); A[q + 1] = 0.15 + 0.07 * ph; A[q + 2] = 0.42 * w20End * w20Sh * Math.min(1, al) * sm(0, 0.2, ph) * (1 - sm(0.6, 1, ph)); A[q + 3] = tt; continue; }
       P[o] = _w20v.x; P[o + 1] = _w20v.y; P[o + 2] = _w20v.z;
       A[q] = hash(k, 205) + cyc * 0.37; A[q + 1] = 0.08 + 0.12 * ph + 0.04 * hash(k, 206); A[q + 2] = (LOOK.ps1 ? 0.2 : 0.27) * w20End * al * sm(0, 0.2, ph) * (1 - sm(0.55, 1, ph)); A[q + 3] = tt; } }
   { // drops off her chin after the deluge, for as long as it runs off her (some 8 s), and only near the lens: farther off they would be specks
     _w20v.set(0, W20_CHIN[0], W20_CHIN[1]); R.head.localToWorld(_w20v); const cx = _w20v.x, cy = _w20v.y, cz = _w20v.z, dc = cam.position.distanceTo(_w20v);
     const dk = (Z.W || 0) * sm(0.4, 1.2, Z.Wh || 0) * (1 - sm(5, 9, Z.Wh || 0)) * (1 - sm(1.3, 2.0, dc)) * (cy > w20Py + 0.05 ? 1 : 0);
-    for (let k = W20_NPW; k < W20_NW; k++) { const per = 0.8 + 0.5 * hash(k, 221), tc = (tt + hash(k, 222) * 3) / per, cyc = Math.floor(tc), ph = tc - cyc, tf = Math.max(0, ph - 0.4) * per, fall = 4.9 * tf * tf;
+    for (let k = W20_NPW; k < W20_NW; k++) { const per = 1.5 + 0.7 * hash(k, 221), tc = (tt + hash(k, 222) * 3) / per, cyc = Math.floor(tc), ph = tc - cyc, tf = Math.max(0, ph - 0.5) * per, fall = 1.6 * tf * tf;   // (thick stuff: it hangs, then falls slowly)
       const ox = (hash(k * 13 + cyc, 223) - 0.5) * 0.03, a = dk * sm(0, 0.25, ph) * (1 - sm(0.16, 0.3, fall));
       for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3, q = (k * 4 + j) * 4; if (a < 0.02) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }
-        P[o] = cx + ox; P[o + 1] = cy - 0.012 * sm(0, 0.4, ph) - fall; P[o + 2] = cz; A[q] = 0; A[q + 1] = 0.008 + 0.005 * sm(0, 0.03, fall); A[q + 2] = -a; A[q + 3] = tt; } } }
+        P[o] = cx + ox; P[o + 1] = cy - 0.014 * sm(0, 0.5, ph) - fall; P[o + 2] = cz; A[q] = 0; A[q + 1] = 0.009 + 0.006 * sm(0, 0.5, ph) + 0.004 * sm(0, 0.03, fall); A[q + 2] = -a; A[q + 3] = tt; } } }
   w20Steam.geometry.attributes.position.needsUpdate = true; w20Steam.geometry.attributes.aW.needsUpdate = true;
 }
 /* (12d2 boldStoFrame, once the lens is placed and her waterline circles are known) the acid's surface for her shader, and the steam where it
@@ -12585,7 +12600,7 @@ const FUN_GULP = (() => { try { return localStorage.getItem("snaptrap-fun-gulp")
    the triangle between two of them cut through her forearm however the vertices clung. The funnel's copy adds two spheres on each upper arm
    and three on each forearm, and while she hangs from it (T_HANG - 0.3..T_ANCHOR + 0.5) the rim's top 0.4 m sags out and down under her arms,
    up to FUN_ARM_DENT, smoothly (a Gaussian FUN_ARM_W wide, wider than its vertex spacing: a bigger sphere tented the lit rim into a spike) */
-const FUN_ARM_DENT = 0.06, FUN_ARM_W = 0.22, FUN_ARMS = (() => { try { return localStorage.getItem("snaptrap-fun-arms") !== "off"; } catch (e) { return true; } })(), _fa0 = new V(), _fa1 = new V(), _fa2 = new V();
+const FUN_GIVEPAD = 0.03, FUN_DIL = new Float32Array(256), FUN_DILDROP = 0.03, FUN_ARM_DENT = 0.06, FUN_ARM_W = 0.22, FUN_ARMS = (() => { try { return localStorage.getItem("snaptrap-fun-arms") !== "off"; } catch (e) { return true; } })(), _fa0 = new V(), _fa1 = new V(), _fa2 = new V();
 /* -- the funnel's cage: goals -- */
 const FUN_CR = funWall.cage.CR, FUN_CC = funWall.cage.CC;
 const funS = { swallow: false, pre: null, preBuf: null, box: null, hugS: 0, y0: 0, y1: 0, cling: new Float32Array(funWall.cage.n), lipF: new Float32Array(funWall.rowsF), rho0: new Float32Array(funWall.nF),
@@ -12631,6 +12646,8 @@ function funPass(t, write) {
   for (let j = 0; j < np; j++) {
     const lf = lipF[j], y = base[j * 3 + 1], rays = sw && y > by0 && y < by1, nr = W.nodeRow[j] * CC, thW = rays ? thC * sm(by0, by0 + 0.12, y) * (1 - sm(by1 - 0.12, by1, y)) : 0;
     if (rays) { for (let i = 0; i < cols; i++) { const vi = i * np + j, o = vi * 3, q0 = R0[vi]; FE[i] = bodyRayExit(PIT.x, y, PIT.z, base[o] / q0, 0, base[o + 2] / q0, FUN_MGE, q0 + WALL_SLACK, 0); }
+      if (FUN_ARMS) { const G = FUN_DIL; for (let i = 0; i < per; i++) { let m = FE[i]; for (let d = 1; d <= 2; d++) for (const q of [FE[(i + d) % per], FE[(i - d + per) % per]]) if (q > 0 && q - FUN_DILDROP * d > m) m = q - FUN_DILDROP * d; G[i] = m; }
+        for (let i = 0; i < per; i++) FE[i] = G[i]; FE[per] = FE[0]; }   // (r20 clamp18: a spoke that missed her hand between two that hit it left the triangle through her glove, 44 mm at T_POV - 0.6: each exit spread to its neighbours)
       if (thW > 0) { for (let i = 0; i < per; i++) { let m = FE[i]; for (let d = 1; d <= FUN_THN; d++) { const q = Math.max(FE[(i + d) % per], FE[(i - d + per) % per]) - FUN_THDROP * d; if (q > m) m = q; } FD[i] = m; }
         for (let it = 0; it < 2; it++) { let prev = FD[per - 1]; const first = FD[0]; for (let i = 0; i < per; i++) { const c = FD[i], nx = i + 1 < per ? FD[i + 1] : first; if (c > 0) FD[i] = Math.max(0.25 * (prev > 0 ? prev : c) + 0.5 * c + 0.25 * (nx > 0 ? nx : c), FE[i]); prev = c; } }
         FD[per] = FD[0]; } }
@@ -12645,6 +12662,10 @@ function funPass(t, write) {
           for (let q = 0; q < A.length; q++) { const d2 = (A[q].p.x - x) ** 2 + (A[q].p.y - y) ** 2 + (A[q].p.z - z) ** 2, w = Math.exp(-d2 / (FUN_ARM_W * FUN_ARM_W)); if (w > m) m = w; }
           for (let q = 4; q < 8; q++) { const d2 = (pre[q].p.x - x) ** 2 + (pre[q].p.y - y) ** 2 + (pre[q].p.z - z) ** 2, w = Math.exp(-d2 / (FUN_ARM_W * FUN_ARM_W)); if (w > m) m = w; }
           const dd = FUN_ARM_DENT * funS.dent * m * sm(-0.4, -0.05, y), rr = Math.hypot(_cl.x, _cl.z) || 1; _cl.x *= 1 + dd / rr; _cl.z *= 1 + dd / rr; _cl.y -= 0.5 * dd; }
+        if (FUN_ARMS && y < -0.02) { const rp = Math.hypot(_cl.x, _cl.z) || 1; let dd = 0;   // (r20 clamp18: her hand through the wall, 44 mm at T_POV - 0.6: cling pushes a point out of a sphere the nearest way, under her
+          for (let q = 0; q < pre.length; q++) { const S = pre[q], rc = Math.hypot(S.p.x, S.p.z), need = rc + S.r + FUN_GIVEPAD - rp; if (need <= 0) continue;   //  hand where it stands past the wall: the wall gives outward over it, smoothly, FUN_ARM_W wide)
+            const d2 = (S.p.x - _cl.x) ** 2 + (S.p.y - _cl.y) ** 2 + (S.p.z - _cl.z) ** 2, v = need * Math.exp(-d2 / (FUN_ARM_W * FUN_ARM_W)); if (v > dd) dd = v; }
+          if (dd > 0) { const f = 1 + dd / rp; _cl.x *= f; _cl.z *= f; } }
         PM[vi] = 0; WS[o] = _cl.x; WS[o + 1] = _cl.y; WS[o + 2] = _cl.z; continue; }
       PM[vi] = push; WS[o] = x; WS[o + 1] = y; WS[o + 2] = z;
     }
@@ -12696,11 +12717,17 @@ function pitAnim(t) {
   if (hugW > 0 && !swallow) {                                                // before the swallow: the wall is drawn to her where she hangs in it
     const body = updateHerBody(), pre = funS.preBuf || (funS.preBuf = body.map(() => ({ p: new V(), r: 0 })));
     body.forEach((b, q) => { pre[q].p.copy(b.p).sub(PIT); pre[q].r = b.r + 0.02; }); funS.pre = pre;
-    if (FUN_ARMS) { const A = funS.armBuf || (funS.armBuf = Array.from({ length: 10 }, () => ({ p: new V(), r: 0 }))), all = funS.preAll || (funS.preAll = pre.concat(A));   // (batch 10: her arms on the rim, see FUN_ARMS)
+    if (FUN_ARMS) { const A = funS.armBuf || (funS.armBuf = Array.from({ length: 40 }, () => ({ p: new V(), r: 0 }))), all = funS.preAll || (funS.preAll = pre.concat(A));   // (batch 10: her arms on the rim, see FUN_ARMS)
       const hg = sm(T_HANG - 0.3, T_HANG, t) * (1 - sm(T_ANCHOR + 0.1, T_ANCHOR + 0.5, t));
       let n = 0; for (const sd of ["L", "R"]) { const a = R["arm" + sd]; a.sh.getWorldPosition(_fa0).sub(PIT); a.el.getWorldPosition(_fa1).sub(PIT); a.hand.getWorldPosition(_fa2).sub(PIT);
         for (const f of [0.35, 0.7]) { A[n].p.lerpVectors(_fa0, _fa1, f); A[n++].r = 0.065 + 0.02; }
-        for (const f of [0.25, 0.5, 0.75]) { A[n].p.lerpVectors(_fa1, _fa2, f); A[n++].r = lerp(0.06, 0.05, f) + 0.02; } }
+        for (const f of [0.25, 0.5, 0.75]) { A[n].p.lerpVectors(_fa1, _fa2, f); A[n++].r = lerp(0.06, 0.05, f) + 0.02; }
+        for (const fg of a.fingers) { fg[1].getWorldPosition(A[n].p).sub(PIT); A[n++].r = 0.016 + 0.02; }   // (her fingers too: their claws reached 32-58 mm into the funnel at T_POV - 0.6, clip_check)
+        for (const cl of a.claws) { cl.getWorldPosition(A[n].p).sub(PIT); A[n++].r = 0.012 + 0.02; }
+        a.thumb[1].getWorldPosition(A[n].p).sub(PIT); A[n++].r = 0.014 + 0.02; }
+      { const B = BP.t === t ? BP : updateBodyProxy(); for (let k = 0; k < B.n && n < A.length - 2; k++) { if (!/^foot/.test(B.part[k])) continue; const r = B.r[k] + B.wp[k] + 0.02;   // (her boots: the proxy's foot capsules, toe to heel: the boot's toe stood 7 mm into the funnel at 21.95)
+        for (const f of [0, 0.5, 1]) { A[n].p.set(lerp(B.a[k * 3], B.b[k * 3], f) - PIT.x, lerp(B.a[k * 3 + 1], B.b[k * 3 + 1], f), lerp(B.a[k * 3 + 2], B.b[k * 3 + 2], f) - PIT.z); A[n++].r = r; } } }
+      for (; n < A.length; n++) { A[n].p.set(0, 1e3, 0); A[n].r = 0; }
       funS.dent = hg;
       funS.pre = all; }
     funS.box = bodyBox(funS.pre, 0.45);
@@ -18515,7 +18542,7 @@ function evbPose(P, t) {
   // (r20, qa20: she looks at it over her shoulder, her hand still on the machete, and comes round only as she wrenches it out; and turns back to the wall to drive it in)
   const turn = 0.3 + 0.7 * sst((u - EVB.pull - 0.25) / 0.95) - 0.38 * sst((u - EVB.slip + 0.1) / 0.6) - 0.3 * re, hv = evbHaul(u);   // (r22: only half round to drive it in, her face to the lens; further as she goes back for the grip)
   herPinned(P, t, { w, turn, cor: 0, aside: -1, wall: _epW, face: _epF, back: wb, slump: 0.42 * slip + 0.2 * k(EVB.wall), flinch: Math.min(1, 0.8 * k(EVB.wall) + 0.7 * k(EVB.lunge + 0.1) + k(EVB.turn + 0.45) + 0.8 * k(EVB.slip)), wr: 0, seed: 1961 });
-  P.hip = P.hip.clone().addScaledVector(EVF.z, 0.09 * hv + 0.055 * sst((u - EVB.hit) / 0.35) * (1 - sst((u - EVB.look - 0.25) / 0.6))); P.spine -= 0.22 * hv; P.headX -= 0.18 * hv;   // (two wrenches at it; it does not come)
+  P.hip = P.hip.clone().addScaledVector(EVF.z, 0.045 * hv + 0.055 * sst((u - EVB.hit) / 0.35) * (1 - sst((u - EVB.look - 0.25) / 0.6))); P.spine -= 0.26 * hv; P.headX -= 0.18 * hv;   // (two wrenches at it; it does not come)
   for (const [k, h] of [["ikL", HL], ["ikR", HR]]) { const q = k === "ikL" ? w * sst((u - EVB.pull - 0.2) / 0.6) * (1 - re) : w;   // (her left elbow stays down under the handle while her hand is on it, not out sideways)
     if (P[k] && h && q < 1) { const a = h.normalize(), b = P[k].hint.normalize(); P[k].hint = slerpDir(a, b, q).clone(); } }   // (her elbows swing over to the new way with w, not in a frame)
   if (re > 0 && P.ikL && P.ikL.hint) P.ikL.hint = slerpDir(P.ikL.hint.clone().normalize(), new V(0, -1, 0).addScaledVector(EVF.x, 0.25).addScaledVector(EVF.z, 0.2).normalize(), re).clone();   // (her elbow down under the grip to haul)
@@ -22480,7 +22507,9 @@ function shotList(t, P) {
     // (open20: from past the camp, low, looking back at her over the bones and the dead man's pack: her face as she reads it. It was from behind her,
     //  at knee height: 1.3 s of her back and tail with the camp hidden behind her. A cut, not a 0.5 s blend: the new lens is 4 m from the wide's)
     ["The last camp", T_GEAR + 0.1, () => [GEAR.clone().addScaledVector(side, -1.4).addScaledVector(away, 1.1).add(up(0.55)), GEAR.clone().add(up(0.2)).lerp(her.clone().add(up(0.4)), 0.35)], 0.5],
-    ...(CAMP_X > 0 ? [["The last camp (her face)", T_CAMP, () => (CAMPACT ? (() => { const L0 = pitPt(3.2, 2.7, 0.5), d = L0.clone().sub(her).setY(0).normalize(), q = new V(d.z, 0, -d.x); return [lerp3(L0, her.clone(), 0.5 + 0.05 * sm(T_CAMP, T_CAMP + CAMP_X, t)).addScaledVector(q, 0.55).setY(0.3), her.clone().add(up(0.62))]; })() : [pitPt(3.2 - 0.14 * sm(T_CAMP, T_CAMP + CAMP_X, t), 2.7, 0.5), GEAR.clone().add(up(0.2)).lerp(her.clone().add(up(0.3)), 0.5)]), 0]] : []),   // (open20, added: from past the camp, low, her face over the bones and the pack)
+    ...(CAMP_X > 0 ? [["The last camp (her face)", T_CAMP, () => (CAMPACT ? (() => { const sk = new V(0.95, 0.1, -0.15).applyAxisAngle(new V(0, 1, 0), -herAz + 0.9).add(new V(GEAR.x, 0, GEAR.z)), fc = her.clone().add(up(0.62)), d = sk.clone().sub(fc).setY(0).normalize(), q = new V(d.z, 0, -d.x);   // (open21: the skull she is looking at is the near foreground, low and to the left, soft; her face three-quarter above it)
+      const g = sm(T_CAMP + 0.1, T_CAMP + CAMP_X - 0.1, t);   // (her face is 2.4 m from the skull and the film's lens does not zoom: the shot opens on the skull with her beyond it and eases over it toward her, so the skull is what the eye has first and her face is what it ends on)
+      return [sk.clone().addScaledVector(d, 0.5 - 0.8 * g).addScaledVector(q, CAMP_SKQ).setY(0.13 + 0.25 * g), fc.clone().lerp(sk, 0.3 * (1 - g))]; })() : [pitPt(3.2 - 0.14 * sm(T_CAMP, T_CAMP + CAMP_X, t), 2.7, 0.5), GEAR.clone().add(up(0.2)).lerp(her.clone().add(up(0.3)), 0.5)]), 0]] : []),   // (open20, added: from past the camp, low, her face over the bones and the pack)
     ["Her face: what's that?", T_SEE - 0.1, () => [her.clone().addScaledVector(away, -1.1).addScaledVector(side, 0.5).add(up(0.45 + 0.5 * sm(T_SEE, T_SEE + 0.5, t))), her.clone().add(up(0.2 + 0.4 * sm(T_SEE, T_SEE + 0.5, t)))], 0],
     ["Creeping to the hole", T_SEE + 0.95, () => [K.clone().addScaledVector(away, 2.8).addScaledVector(side, -1.6).add(up(1.3)), PIT.clone().addScaledVector(away, 1.2).add(up(0.2))], 0],   // holds on her face until the line is out
     // the poke and the twitch from the hole's side, low over the flat petals: her face over the thing she is prodding
@@ -22694,7 +22723,7 @@ const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last 
   "The surface closes (from above)", "Under", "Later: the chamber, flooded", "Aftermath: the lantern", "Aftermath: wide, it waits"]);
 if (SPRAY_ON) for (const n of ["It uncoils over her", "It toys with her", "Her face: it is choosing", "The first gush", "Her face, under it", "The second spewer (wide)", "It hangs over her (side)", "The everter (close)"]) ESSENTIAL.add(n);   // (round 18: the sprayers' beat, sprShots)
 const CLEAR_ONLY = new Set(["Shadow play: the fight at the lip", "Under the lip (her face)", "Please (over the lip)"]);
-const _stg = { n: -1, t: NaN, P: null, st: "", L: null, on: (() => { try { return localStorage.getItem("snaptrap-perf-shots") === "on"; } catch (e) { return false; } })() };
+const _stg = { n: -1, t: NaN, P: null, st: "", L: null, on: (() => { try { return localStorage.getItem("snaptrap-perf-shots") !== "off"; } catch (e) { return true; } })() };
 function stagedShots(t, P) { if (!_stg.on) return stagedShots0(t, P);
   if (_stg.n === FRAME_N && _stg.t === t && _stg.P === P && _stg.st === S.staging) return _stg.L;
   const L = stagedShots0(t, P); _stg.n = FRAME_N; _stg.t = t; _stg.P = P; _stg.st = S.staging; _stg.L = L; return L; }
@@ -22773,6 +22802,7 @@ function roomySide(m, reach = 1.6) {
     if (dmin > bd) { bd = dmin; best = dir; } }
   _sideCache.set(key, best); return best.clone();
 }
+const CAMP_SKQ = 0.16;
 const STORY_LOCKED = new Set(["Dragged down (one take)", "The collar (section)", "From below: her legs kick", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);   // locked-off: no handheld drift (16c)
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
 const STORY_NEW = new Set(["Under (section)", "The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
@@ -23164,13 +23194,21 @@ function swTimes() {
   return (_swShotT = T);
 }
 const _swAx = new V();
+/* (mob20) where her hips are when the section shot starts: a whole pose at one fixed time (70.49 s), which the shot list asked for on every
+   build of the list, four times a frame, all film long: four of a frame's five poses. Kept, per time and escape ("snaptrap-perf-shots" =
+   "off": asked every time, as before) */
+const _swHip = { t: NaN, k: "", v: new V(), chk: false, bad: 0, n: 0 };
+function swHip0(t0) { if (!_stg.on) return pose(t0).hip;
+  const k = String(escapeAt) + branch; if (_swHip.t !== t0 || _swHip.k !== k) { _swHip.v.copy(pose(t0).hip); _swHip.t = t0; _swHip.k = k; }
+  else if (_swHip.chk) { _swHip.n++; if (pose(t0).hip.distanceTo(_swHip.v) > 0) _swHip.bad++; }
+  return _swHip.v; }
 function swShots(t, P, out, xr, face, drop) {
   const T = swTimes(), her = P.hip.clone();
   const fix = (t0, hold) => { for (let i = 0; i < out.length; i++) { const s = out[i]; if (s[1] >= t0 && s[1] < t0 + hold) out[i] = [s[0], t0 + hold, ...s.slice(2)]; } };
   if (xr && T.sec !== null) {                                               // the section along the axis: the plane holds the axis and the vertical
     const g = out.find((x) => x[0] === "The grab: her wrist");             // (the wrist grab keeps its shot: the section follows it, in place of "The machete")
     let t0 = T.sec; if (g && t0 > g[1] - 1.5 && t0 < g[1] + 1.2) { t0 = Math.max(t0, g[1] + 0.6); drop("The machete"); }
-    const h0 = pose(t0).hip, ax = swGrad(STO, _swAx).clone(); if (ax.lengthSq() < 0.5) ax.copy(away).negate();
+    const h0 = swHip0(t0), ax = swGrad(STO, _swAx).clone(); if (ax.lengthSq() < 0.5) ax.copy(away).negate();
     let n = new V().crossVectors(ax, up(1)).normalize(); if (n.dot(side) < 0) n.negate();
     const mid = STO.clone().addScaledVector(ax, 0.5 * h0.clone().sub(STO).dot(ax)), lens = mid.clone().addScaledVector(n, 2.3).add(up(0.3)), look = mid.clone().lerp(h0, 0.5).add(up(-0.05));
     fix(t0, 0.6);
@@ -25446,7 +25484,7 @@ function frameBody(now, force) {
     if (END20) fade = Math.max(fade, 0.2 * sm(T_BONES_END - 0.7, T_BONES_END - 0.2, t) * (1 - sm(T_AFTER + 0.2, T_AFTER + 0.6, t)));   // (end20, qa20 Q43: black twice in 5 s made the ending blink. "Later" dims to a fifth and the clearing comes up from there: a dip for the time passing, not a second black)
     fade *= 1 - 0.55 * sm(T_CARD - 0.3, T_CARD + 0.9, t);
   }
-  if (!reduceMotion && escapeAt === null) { for (const [t0, len, amt] of [[T_POP, 0.1, 0.1], [T_TOOTH, 0.08, 0.14], [T_BURST, 0.12, 0.12], [T_BITEHIT, 0.06, 0.1], [T_WHIP + 0.08, 0.05, 0.06], [T_GULP, 0.1, 0.1], [T_STAB, 0.08, 0.14]]) if (t >= t0 && t < t0 + len) flash = Math.max(flash, amt * (1 - (t - t0) / len)); }
+  if (!reduceMotion && escapeAt === null) { for (const [t0, len, amt] of [[T_POP, 0.1, 0.1], [T_TOOTH, 0.08, FIX18 ? 0.09 : 0.14], [T_BURST, 0.12, 0.12], [T_BITEHIT, 0.06, 0.1], [T_WHIP + 0.08, 0.05, 0.06], [T_GULP, 0.1, 0.1], [T_STAB, 0.08, 0.14]]) if (t >= t0 && t < t0 + len) flash = Math.max(flash, amt * (1 - (t - t0) / len)); }
   if (escapeAt === null && t >= T_SLAM && t < T_SLAM + SLAM_BLACK) { fade = Math.min(fade, 0.45); flash = 0; }   // the slam: the picture drops to a dim beat under the starburst (the thud and her ears ringing carry it; r12: it was a full black frame that read as a dropped frame)
   if (escapeAt === null && t > T_GULP - 0.2 && t < T_FALL + 0.3) post.uniforms.vigAmt.value += 0.22 * Math.max(0.75 * gulSq(t), chokeSt(t));   // the frame closes in with the rings
   post.uniforms.fade.value = fade; post.uniforms.flash.value = flash;
@@ -25552,7 +25590,7 @@ window.__st.audio = { shotName: (v) => sndShot(v), info: () => ({ T_END, T_EVB0:
 /* round 15 (tools/audio_render.js): drive frames by hand at a fixed real-time step (ms), playing; the display loop stands aside */
 window.__st.tick = (ms) => { manualClock = true; frameBody(lastReal + ms, true); }; window.__st.manual = (on) => { manualClock = on; };
 window.__st.stepTo = (v) => { setT(v); playing = false; frameBody(performance.now(), true); };   // one whole frame at scene time v, synchronously (tools/cam_lens.js: what the very first frame after a cut shows)
-window.__st.dbg = { gpuWall: { GPW, read: gpwRead, on: () => GPW.on }, ROOTDBG, poolS, pool, fernGroups, logMesh, THREE, scene, cam, renderer, char, R, wp, pose, slowAt, FC, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, pump: { herM, pumpX, pumpQ, pumpLen, pumpGrip, pumpPush, pumpPushOff, pumpOn, ssWarp, ringAt, gulClampOff, cardRing, cardOff, gulSq, PUMP_MARKS, GUL_LEN, throatChew, sphChew, chewEnv, chewDrag, reliefSlack, reliefSt, chokeHush, THR_MK, CHEW_MK, CAR_M, pulseAt, pulseZone, pulseRing, pulseList, PULSE_HIT, stoShove }, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL, SHOTS_MODE, GUTCUT, XRAY_ON, XRU, xrCaps, XR, xrSet, stagedShots,
+window.__st.dbg = { swHip: _swHip, gpuWall: { GPW, read: gpwRead, on: () => GPW.on }, ROOTDBG, poolS, pool, fernGroups, logMesh, THREE, scene, cam, renderer, char, R, wp, pose, slowAt, FC, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, pump: { herM, pumpX, pumpQ, pumpLen, pumpGrip, pumpPush, pumpPushOff, pumpOn, ssWarp, ringAt, gulClampOff, cardRing, cardOff, gulSq, PUMP_MARKS, GUL_LEN, throatChew, sphChew, chewEnv, chewDrag, reliefSlack, reliefSt, chokeHush, THR_MK, CHEW_MK, CAR_M, pulseAt, pulseZone, pulseRing, pulseList, PULSE_HIT, stoShove }, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL, SHOTS_MODE, GUTCUT, XRAY_ON, XRU, xrCaps, XR, xrSet, stagedShots,
   T: { T_SUB, T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SHOVE, T_BRACE, T_SLIP, T_VALVE, T_DUCT, T_POCKET, T_FOLDS, T_RELIEF, T_SLAM, T_CHOKE, T_UNCHOKE, T_CARDIA, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };
 window.__st.dbg.hz = { HZ, hzAt, HZ_AT, HZ_WAVES };
 window.__st.dbg.look = { GUTLOOK, GLM, GLU, GL_MODES, glDark, gutLookFrame };   // (round 15, 12d1: the gut's look)
@@ -25649,6 +25687,7 @@ const SETUP_LIST = [
   ["snaptrap-bold-her", "Her look", [["bold", "Bold"], ["classic", "Classic"]], "Her"],
   ["snaptrap-burn", "Her face: it burns (1.4 s added after the deluge; needs her round 20 face)", [["on", "On"], ["off", "Off"]], "Her"],
   ["snaptrap-face20", "Her face (round 20: eyes on the threat, flinches, ears, disgust, exhaustion)", [["on", "On"], ["off", "Off"]], "Her"],
+  ["snaptrap-lab19", "Her reactions in the stomach (round 19)", [["on", "On"], ["off", "Off (v40.74)"]], "Her"],
   ["snaptrap-title", "Opening", [["cold", "Cold open"], ["classic", "Classic"]], "Opening"],
   ["snaptrap-open20", "Opening polish (round 20)", [["on", "On"], ["off", "Off (v40.90)"]], "Opening"],
   ["snaptrap-open-taunt", "Feelers taunt her before the grab (new, +3.4 s)", [["on", "On"], ["off", "Off"]], "Opening"],
@@ -25693,12 +25732,36 @@ const SETUP_LIST = [
   ["snaptrap-wear20", "Acid wear on her gear (pits, bleach, steam)", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-spew21", "Spew fluid: thick gouts, splash, runnels (round 21)", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-spewhead", "Spewer head", [["mix", "Mix (everters + one sphincter overhead)"], ["everter", "Everter"], ["sphincter", "Sphincter"], ["split", "Split mouth"], ["lamprey", "Lamprey"], ["classic", "Classic"]], "Stomach"],
+  ["snaptrap-sto19", "Stomach wall fixes (round 19)", [["on", "On"], ["off", "Off (v40.74)"]], "Stomach"],
+  ["snaptrap-sto19-bands", "Stomach wall: rolling bands (needs the round 19 wall)", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-sto19-clock", "Stomach wall: sways on the story clock (needs the round 19 wall)", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-sto19-lp", "Stomach wall: its hold on her eases in and out", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-sto19-press", "Stomach wall: it presses on her", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-sto19-clench", "Stomach wall: the clench closes from behind (opt-in, in progress)", [["off", "Off"], ["on", "On"]], "Stomach"],
+  ["snaptrap-tentstage", "Tentacles: steady rings (round 18)", [["on", "On"], ["off", "Off (v40.36)"]], "Stomach"],
+  ["snaptrap-tentcalm", "Tentacles: slow and heavy", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-tentlay", "Tentacles: coils stay laid on her", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-tenthoop", "Tentacles: loose hoops ease off", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-tentease", "Tentacles: guards ease in", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-tentev", "Tentacles: never tangle with the everters", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-tentclay", "Tentacles: give with the clench", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-tentbind", "Tentacles: waist band at the arrival (opt-in until the band is fixed)", [["off", "Off"], ["on", "On"]], "Stomach"],
+  ["snaptrap-evx", "Everters evert further, each in its own lane", [["on", "On"], ["off", "Off (v40.74)"]], "Stomach"],
+  ["snaptrap-spwcalm", "Spewers: calmer sway", [["on", "On"], ["off", "Off (v40.35)"]], "Stomach"],
+  ["snaptrap-spwlit", "Spewers: lit heads", [["on", "On"], ["off", "Off (v40.35)"]], "Stomach"],
+  ["snaptrap-nodots", "Spray drops last half a second (no floating dots)", [["on", "On"], ["off", "Off (v40.41)"]], "Stomach"],
   ["snaptrap-shots", "Shots", [["story", "Story"], ["classic", "Classic"]], "Camera"],
   ["snaptrap-gutcut", "Gut camera", [["tight", "Tight"], ["longtake", "Long takes"], ["handheld", "Handheld"], ["classic", "Classic"]], "Camera"],
   ["snaptrap-xray", "X-ray shots", [["on", "On"], ["off", "Off"]], "Camera"],
+  ["snaptrap-cam19", "Framing fixes (round 19)", [["on", "On"], ["off", "Off (v40.74)"]], "Camera"],
   ["snaptrap-walls", "Wall physics", [["cpu", "CPU"], ["gpu", "GPU"]], "Performance"],
+  ["snaptrap-perf-cull", "Skip work the lens cannot see (exact)", [["on", "On"], ["off", "Off (as before)"]], "Performance"],
+  ["snaptrap-perf-memo", "Reuse repeated results (exact)", [["on", "On"], ["off", "Off (as before)"]], "Performance"],
+  ["snaptrap-perf-sqrt", "Faster square roots (exact)", [["on", "On"], ["off", "Off (as before)"]], "Performance"],
+  ["snaptrap-perf-shots", "Cache the shot staging (opt-in, testing)", [["off", "Off"], ["on", "On"]], "Performance"],
   ["snaptrap-snd20", "Sound engine (round 20: cues on the audio clock, voices cut on seek and pause, phone resume)", [["on", "On"], ["off", "Off (v40.90)"]], "Sound"],
   ["snaptrap-snd-lite", "Sound load (needs the round 20 engine)", [["auto", "Auto (light on phones)"], ["on", "Light"], ["off", "Full"]], "Sound"],
+  ["snaptrap-fix18", "Regression fixes (fix18: rounds 18-20)", [["on", "On"], ["off", "Off (as before)"]], "Fixes"],
 ];
 const setupGet = (k, opts) => { let v = null; try { v = localStorage.getItem(k); } catch (e) {} return opts.some((o) => o[0] === v) ? v : opts[0][0]; };
 const SETUP_NOW = Object.fromEntries(SETUP_LIST.map(([k, , o]) => [k, setupGet(k, o)]));   // what this run was loaded with

@@ -366,3 +366,13 @@ at a cut or a seek stays at 1/120 s. Off: 120 Hz as before.
 
 Stills at 9, 12, 13.5, 15, 17, 19, 21, 23 s played at 15 fps, before and after: the same vines in the same places. seek_test OK both
 models (phone forced on); still_ab phone=off against merged dev 0.000% at 10, 15, 20, 24, 60 s.
+
+## Batch 14: the camera's shot list stops asking for her pose four times a frame (everyone, pixel-identical)
+
+The shot list asked for her whole pose at one fixed time (70.49 s, where the section shot starts) on every build of the list, and the
+list was built four times a frame: four of a frame's five poses, all film long. Now the hips at that time are kept per time and escape,
+and the list is built once a frame (the frame counter is bumped at the very top of the frame; the two earlier attempts bumped it after
+the frame's first use of the list). `snaptrap-perf-shots` = off: as before.
+
+Proof: playback at fixed ticks 2-131 s, cache on against off, 860 frames a model: 0 differ on both. seek_test OK both models;
+still_ab against merged dev 0.000% at 30, 60, 70.5, 72, 118 s.

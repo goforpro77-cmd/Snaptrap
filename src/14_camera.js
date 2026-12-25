@@ -29,7 +29,9 @@ function shotList(t, P) {
     // (open20: from past the camp, low, looking back at her over the bones and the dead man's pack: her face as she reads it. It was from behind her,
     //  at knee height: 1.3 s of her back and tail with the camp hidden behind her. A cut, not a 0.5 s blend: the new lens is 4 m from the wide's)
     ["The last camp", T_GEAR + 0.1, () => [GEAR.clone().addScaledVector(side, -1.4).addScaledVector(away, 1.1).add(up(0.55)), GEAR.clone().add(up(0.2)).lerp(her.clone().add(up(0.4)), 0.35)], 0.5],
-    ...(CAMP_X > 0 ? [["The last camp (her face)", T_CAMP, () => (CAMPACT ? (() => { const L0 = pitPt(3.2, 2.7, 0.5), d = L0.clone().sub(her).setY(0).normalize(), q = new V(d.z, 0, -d.x); return [lerp3(L0, her.clone(), 0.5 + 0.05 * sm(T_CAMP, T_CAMP + CAMP_X, t)).addScaledVector(q, 0.55).setY(0.3), her.clone().add(up(0.62))]; })() : [pitPt(3.2 - 0.14 * sm(T_CAMP, T_CAMP + CAMP_X, t), 2.7, 0.5), GEAR.clone().add(up(0.2)).lerp(her.clone().add(up(0.3)), 0.5)]), 0]] : []),   // (open20, added: from past the camp, low, her face over the bones and the pack)
+    ...(CAMP_X > 0 ? [["The last camp (her face)", T_CAMP, () => (CAMPACT ? (() => { const sk = new V(0.95, 0.1, -0.15).applyAxisAngle(new V(0, 1, 0), -herAz + 0.9).add(new V(GEAR.x, 0, GEAR.z)), fc = her.clone().add(up(0.62)), d = sk.clone().sub(fc).setY(0).normalize(), q = new V(d.z, 0, -d.x);   // (open21: the skull she is looking at is the near foreground, low and to the left, soft; her face three-quarter above it)
+      const g = sm(T_CAMP + 0.1, T_CAMP + CAMP_X - 0.1, t);   // (her face is 2.4 m from the skull and the film's lens does not zoom: the shot opens on the skull with her beyond it and eases over it toward her, so the skull is what the eye has first and her face is what it ends on)
+      return [sk.clone().addScaledVector(d, 0.5 - 0.8 * g).addScaledVector(q, CAMP_SKQ).setY(0.13 + 0.25 * g), fc.clone().lerp(sk, 0.3 * (1 - g))]; })() : [pitPt(3.2 - 0.14 * sm(T_CAMP, T_CAMP + CAMP_X, t), 2.7, 0.5), GEAR.clone().add(up(0.2)).lerp(her.clone().add(up(0.3)), 0.5)]), 0]] : []),   // (open20, added: from past the camp, low, her face over the bones and the pack)
     ["Her face: what's that?", T_SEE - 0.1, () => [her.clone().addScaledVector(away, -1.1).addScaledVector(side, 0.5).add(up(0.45 + 0.5 * sm(T_SEE, T_SEE + 0.5, t))), her.clone().add(up(0.2 + 0.4 * sm(T_SEE, T_SEE + 0.5, t)))], 0],
     ["Creeping to the hole", T_SEE + 0.95, () => [K.clone().addScaledVector(away, 2.8).addScaledVector(side, -1.6).add(up(1.3)), PIT.clone().addScaledVector(away, 1.2).add(up(0.2))], 0],   // holds on her face until the line is out
     // the poke and the twitch from the hole's side, low over the flat petals: her face over the thing she is prodding
@@ -243,7 +245,7 @@ const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last 
   "The surface closes (from above)", "Under", "Later: the chamber, flooded", "Aftermath: the lantern", "Aftermath: wide, it waits"]);
 if (SPRAY_ON) for (const n of ["It uncoils over her", "It toys with her", "Her face: it is choosing", "The first gush", "Her face, under it", "The second spewer (wide)", "It hangs over her (side)", "The everter (close)"]) ESSENTIAL.add(n);   // (round 18: the sprayers' beat, sprShots)
 const CLEAR_ONLY = new Set(["Shadow play: the fight at the lip", "Under the lip (her face)", "Please (over the lip)"]);
-const _stg = { n: -1, t: NaN, P: null, st: "", L: null, on: (() => { try { return localStorage.getItem("snaptrap-perf-shots") === "on"; } catch (e) { return false; } })() };
+const _stg = { n: -1, t: NaN, P: null, st: "", L: null, on: (() => { try { return localStorage.getItem("snaptrap-perf-shots") !== "off"; } catch (e) { return true; } })() };
 function stagedShots(t, P) { if (!_stg.on) return stagedShots0(t, P);
   if (_stg.n === FRAME_N && _stg.t === t && _stg.P === P && _stg.st === S.staging) return _stg.L;
   const L = stagedShots0(t, P); _stg.n = FRAME_N; _stg.t = t; _stg.P = P; _stg.st = S.staging; _stg.L = L; return L; }
@@ -322,6 +324,7 @@ function roomySide(m, reach = 1.6) {
     if (dmin > bd) { bd = dmin; best = dir; } }
   _sideCache.set(key, best); return best.clone();
 }
+const CAMP_SKQ = 0.16;
 const STORY_LOCKED = new Set(["Dragged down (one take)", "The collar (section)", "From below: her legs kick", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);   // locked-off: no handheld drift (16c)
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
 const STORY_NEW = new Set(["Under (section)", "The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
@@ -713,13 +716,21 @@ function swTimes() {
   return (_swShotT = T);
 }
 const _swAx = new V();
+/* (mob20) where her hips are when the section shot starts: a whole pose at one fixed time (70.49 s), which the shot list asked for on every
+   build of the list, four times a frame, all film long: four of a frame's five poses. Kept, per time and escape ("snaptrap-perf-shots" =
+   "off": asked every time, as before) */
+const _swHip = { t: NaN, k: "", v: new V(), chk: false, bad: 0, n: 0 };
+function swHip0(t0) { if (!_stg.on) return pose(t0).hip;
+  const k = String(escapeAt) + branch; if (_swHip.t !== t0 || _swHip.k !== k) { _swHip.v.copy(pose(t0).hip); _swHip.t = t0; _swHip.k = k; }
+  else if (_swHip.chk) { _swHip.n++; if (pose(t0).hip.distanceTo(_swHip.v) > 0) _swHip.bad++; }
+  return _swHip.v; }
 function swShots(t, P, out, xr, face, drop) {
   const T = swTimes(), her = P.hip.clone();
   const fix = (t0, hold) => { for (let i = 0; i < out.length; i++) { const s = out[i]; if (s[1] >= t0 && s[1] < t0 + hold) out[i] = [s[0], t0 + hold, ...s.slice(2)]; } };
   if (xr && T.sec !== null) {                                               // the section along the axis: the plane holds the axis and the vertical
     const g = out.find((x) => x[0] === "The grab: her wrist");             // (the wrist grab keeps its shot: the section follows it, in place of "The machete")
     let t0 = T.sec; if (g && t0 > g[1] - 1.5 && t0 < g[1] + 1.2) { t0 = Math.max(t0, g[1] + 0.6); drop("The machete"); }
-    const h0 = pose(t0).hip, ax = swGrad(STO, _swAx).clone(); if (ax.lengthSq() < 0.5) ax.copy(away).negate();
+    const h0 = swHip0(t0), ax = swGrad(STO, _swAx).clone(); if (ax.lengthSq() < 0.5) ax.copy(away).negate();
     let n = new V().crossVectors(ax, up(1)).normalize(); if (n.dot(side) < 0) n.negate();
     const mid = STO.clone().addScaledVector(ax, 0.5 * h0.clone().sub(STO).dot(ax)), lens = mid.clone().addScaledVector(n, 2.3).add(up(0.3)), look = mid.clone().lerp(h0, 0.5).add(up(-0.05));
     fix(t0, 0.6);
