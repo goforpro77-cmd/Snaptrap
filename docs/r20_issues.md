@@ -415,3 +415,50 @@ Stills: `v99_phone_portrait.jpg`, `v99_phone_landscape.jpg`.
 | 8 | 36 | 12.76-16.16, They rise, The feint | Feelers small or hidden behind a leaf | open20, cam19 |
 | 9 | 38, 39, 4 | Phone | Prompt cut off in portrait; prompts over her lines and report cut off in landscape | mob20 |
 | 10 | 34, 37 | Phone portrait; 14.06 | Film in a quarter of the screen; a 0.39 s face shot | mob20, cam19 |
+
+## Re-review: v41.00
+
+**Build:** `versions/snaptrap-v41.00.html`. Times are this build's, with shot names. Runs: sound-source count and sound render over the finale; continuous play 0-33 s and 78 s to the end on PS1; phone passes both ways up. Detailed model not re-run. No page errors.
+
+**How pose pops are measured from here on:** continuous play (never a seek), starting at least 2 s before the stretch, 60 steps a second. A change on the step of a cut is not counted, because the cut hides it. A change within one step of a cut is treated the same.
+
+### A correction to issue 6
+
+end20 was right. Three flips I listed as "the first step of the shot" are on the cut itself and cannot be seen:
+- 96.39 "The everter unrolls (close)" (was 92.99 before the taunt went in),
+- 116.39 "The everter (close)" (was 112.99),
+- 110.78, the cut from "The second one (close)" to "It spews by her" (was 107.41).
+
+They are withdrawn. My earlier lists did not separate cut steps from mid-shot steps; the hip jumps of issue 1 and the whips of issue 2 were mid-shot and stand.
+
+### Results
+
+| # | Result | What was measured |
+|---|---|---|
+| 5 | **Fixed** | "The acid rises" to "Under" (120.4-124.9): 46 sounds started a second, 60 at worst (v40.97: 209, 236; v40.90: 293, 441). Playing at once: 63, 81 at worst (was 249, then 348). That is now in line with the rest of the film. Level is kept: -16 to -17 dB RMS in the clench against -19.8 dB before it, peak -2.1 dBFS, no full-scale samples |
+| 2 | **Fixed** | No shoulder step over 50 degrees in "It spews by her" or "The roof lets go". On the frames she raises her hands, cowers by 111.7 and holds the cower to 113.2. Still: `v100_02_cower_holds_110.8-114.4_ps1.jpg` |
+| 33, 34, 38 | **Fixed** | Portrait: the slash ring is on the picture; BREAK FREE and HOLD ON have their own box under it, full width, nothing cut off; the controls are one bar at the bottom with MORE |
+| 39 | **Fixed** | Landscape: her lines sit at the bottom of the picture, clear of the prompts |
+| 4 | **Fixed** | Landscape end card: buttons and the whole run report fit (two columns) |
+| 36 | **Better** | The feelers are taller and stand in clear view behind her in "They rise (past her)" and "The feint (side)"; the new shot "The hack (it misses)" (15.2-16.2) gives the beat an action |
+| 35 | Not fixed (assigned) | "My arm, let GO" 12.86, "Hold on" 14.51, "Come ON" 14.96 are still in the taunt |
+| 11 | Not fixed (assigned) | "Under" 126.10-126.40 still passes through the surface. Still: `v100_11_under_126.1_ps1.jpg` |
+
+### What is left, worst first
+
+| Rank | # | When, shot | What | Owner |
+|---|---|---|---|---|
+| 1 | 11 | 126.10-126.40, Under | Lens passes through the pool surface: black wedges for 0.3 s | cam19 |
+| 2 | 35 | 12.86-14.96, They rise, The feint | Three lines that belong to later shots | open20, face20 |
+| 3 | 6 | 100.79, Her face: it unrolls at her | Mid-shot (112 steps after the cut): left shoulder 102 degrees and right 59 in one step; her raised arm drops to a forward reach between two frames | ev19, acid18 |
+| 4 | 28 | Gullet | Legs rigid for 23.6 s (v40.97 run; not re-checked since the glints) | clamp18 |
+| 5 | 6 | 124.21-124.22, At the surface (her face) | Right shoulder 53 then 55 degrees in two steps, 30 steps after the cut | end20 |
+| 6 | 6 | 107.39, It rears over her | Head turns 61 degrees in one step, 5 steps before the cut; only the top of her head is in frame | ev19 |
+| 7 | 40 (new) | 0-1.5 s, phone portrait | "ROTATE FOR A BIGGER PICTURE" prints over the act title "THE CLEARING" | mob20 |
+| 8 | 34 | Phone portrait | Two thirds of the screen is now empty black between the picture and the bar. Clean, but the picture could sit in the middle | mob20 |
+| 9 | 27, 20.31 | 9.48 ROAR: her face; 20.31 Under the lip (her face) | Left hip 110 degrees in a step (out of frame); right elbow 86 degrees in a step, 40 steps after the cut (not checked on frames) | open20 |
+| 10 | 37 | 14.06-14.46, It comes for her (her face) | A 0.39 s shot | cam19 |
+
+Not re-checked on this build: the darkness of the darkest shots (issue 18), the machete's path (13, 14), the wear carry-over (15), the detailed model.
+
+Stills: `v100_phone_portrait.jpg`, `v100_phone_landscape.jpg`, `v100_taunt_12-17.3_ps1.jpg`, `v100_06_remaining_flips_ps1.jpg`.
