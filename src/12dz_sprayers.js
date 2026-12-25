@@ -1263,20 +1263,29 @@ function evsImpact(P, t, w) {
   /* (qa20 Q50, content: the deluge must never pour onto her upturned face. She sees the roof's bulb open (one glance up, under 0.25 s, over
      0.2 s before any fluid), then ducks hard: chin to her chest, both forearms crossed over the crown of her head, shoulders hunched, curled:
      down and hidden before first contact (deluge + 0.14), down through the whole flow and its slugs' start, lifting only after it stops) */
-  const G = w * sst((u - EVS.deluge + 0.45) / 0.1) * (1 - sst((u - EVS.deluge + 0.33) / 0.12)), K = w * sst((u - EVS.deluge + 0.22) / 0.3) * (1 - sst((u - EVS.deluge - 2.2) / 0.7));
+  const G = 0, K = 0;   // (the glance and the duck: evsGuard, below, on its own clock)
   if (!(A > 0 || B > 0 || D > 0 || G > 0 || K > 0)) return P;
   const o = tnBodyPt(P, 0, 0, 0, _eiO), r = tnBodyPt(P, 1, 0, 0, _eiR).sub(o).setY(0), f = tnBodyPt(P, 0, 0, 1, _eiF).sub(o).setY(0); if (r.lengthSq() < 1e-6 || f.lengthSq() < 1e-6) return P; r.normalize(); f.normalize();
-  const dp = _eiD.set(0, 0, 0).addScaledVector(r, 0.1 * A - 0.05 * B).addScaledVector(f, 0.06 * D); dp.y = -(0.07 * A + 0.02 * B + (0.07 + 0.1 * sag) * D);
+  const dp = _eiD.set(0, 0, 0).addScaledVector(r, 0.1 * A - 0.05 * B).addScaledVector(f, 0.03 * D); dp.y = -(0.07 * A + 0.02 * B + (0.04 + 0.05 * sag) * D);
   const y0 = P.hip.y; P.hip.add(dp); P.hip.y = Math.max(P.hip.y, Math.min(y0, poolYAt(t) + 0.2)); dp.y = P.hip.y - y0;
   const ta = 0.45 * A - 0.2 * B, ca = Math.cos(ta), sa = Math.sin(ta); P.yaw += wrapA(Math.atan2(f.x * ca + r.x * sa, f.z * ca + r.z * sa) - Math.atan2(f.x, f.z));   // (turned away to her right under A; to her left from B's splash)
   P.roll += EVS_ROLL * (0.26 * A - 0.12 * B); P.spineZ = (P.spineZ || 0) + EVS_ROLL * (0.16 * A - 0.08 * B);   // (her left shoulder driven down)
   P.spine += 0.16 * A + 0.1 * B + 0.3 * D; P.pitch += 0.08 * A + 0.2 * D; P.headX = Math.min(0.8, P.headX + 0.12 * A + 0.22 * D); P.headZ = (P.headZ || 0) + EVS_ROLL * (0.2 * A - 0.15 * B);
   P.lKnee += 0.3 * D + 0.12 * A; P.rKnee += 0.3 * D + 0.06 * A; P.lHip -= 0.22 * D; P.rHip -= 0.22 * D;
   for (const k of ["ikL", "ikR"]) if (P[k] && P[k].p) P[k] = Object.assign({}, P[k], { p: P[k].p.clone().add(dp) });   // (her shielding arms go with her)
+  P.squint = Math.max(P.squint || 0, Math.min(1, A + D)); return P;
+}
+/* (the parent's ruling on the after-slugs: her guard stays up, head low, until the last slug (deluge + 3.5), flinching at each, and she lifts
+   only after. On its own clock, not the pin's weight: the pin lets go from deluge + 1.3 and the beat ends at + 2.6) */
+function evsGuard(P, t) {
+  const u = t - T_EVS0; if (u < EVS.deluge - 0.5 || u > EVS.deluge + 4.5) return P;
+  const G = sst((u - EVS.deluge + 0.45) / 0.1) * (1 - sst((u - EVS.deluge + 0.33) / 0.12)), K = sst((u - EVS.deluge + 0.22) / 0.3) * (1 - sst((u - EVS.deluge - 3.7) / 0.7));
+  const kk = (a, s) => s * sst((u - a) / 0.14) * (1 - sst((u - a - 0.16) / 0.34)), F = K * (kk(EVS.deluge + 2.12, 1) + kk(EVS.deluge + 2.5, 0.9) + kk(EVS.deluge + 2.95, 0.8) + kk(EVS.deluge + 3.5, 0.7));
+  P.spine += 0.14 * F; P.pitch += 0.05 * F; P.hip.y -= 0.035 * F;   // (a flinch under each slug)
   if (G > 0 || K > 0) { P.headX = lerp(P.headX - 1.1 * G, 0.85, K); P.headY = lerp(P.headY, 0, Math.max(G, K)); P.headZ = lerp(P.headZ || 0, 0, K); P.spine += 0.22 * K; P.pitch += 0.1 * K;
     for (const sg of [-1, 1]) { const k = sg > 0 ? "ikR" : "ikL", o0 = P[k], cr = tnBodyPt(P, -0.07 * sg, 0.59 + 0.025 * sg, 0.3);   // (each wrist over the crown, past the middle: crossed, the right one on top)
       P[k] = { p: o0 && o0.p ? o0.p.clone().lerp(cr, K) : cr, w: o0 ? lerp(o0.w, 1, K) : K, hint: o0 && o0.hint ? o0.hint : new V(0, -0.9, 0) }; } }
-  P.squint = Math.max(P.squint || 0, Math.min(1, A + D)); return P;
+  return P;
 }
 function evsPin(t) {
   if (!evsOn(t)) return null; const u = evsU(t), P = _evsP, kk = (a) => kick(T_EVS0 + a, 0.13, t);
@@ -1292,7 +1301,7 @@ function evsPin(t) {
 function evsWear(tt, W) { if (!EVS_ON || tt < T_EVS0 + EVS.aSpew) return; const a = sm(T_EVS0 + EVS.aSpew + 0.1, T_EVS0 + EVS.aSpew + 1.1, tt);
   W.sleeves = Math.min(1, W.sleeves + 0.22 * a); W.acid = Math.min(1, W.acid + 0.12 * a * (1 - 0.5 * sm(T_EVS1, T_EVS1 + 3, tt))); }
 function evsInit() {
-  if (!EVS_ON) return; { const _p = pose; pose = function (t) { const P = _p(t), pin = evsPin(t); return pin && pin.w > 0 ? (END20 ? evsImpact(herPinned(P, t, pin), t, pin.w) : herPinned(P, t, pin)) : P; }; }
+  if (!EVS_ON) return; { const _p = pose; pose = function (t) { const P = _p(t), pin = evsPin(t); if (!END20) return pin && pin.w > 0 ? herPinned(P, t, pin) : P; return evsGuard(pin && pin.w > 0 ? evsImpact(herPinned(P, t, pin), t, pin.w) : P, t); }; }
   { const _h = herPinAt; herPinAt = (t) => evsOn(t) ? evsPin(t) : _h ? _h(t) : null; }
   const K = (u, n, d, z, o) => ({ t: T_EVS0 + u, d, z, e: fExpr(n, o) });
   F_MAIN.push(K(EVS.face + 0.05, "alarm", 0.12, 0.5), K(EVS.face + 0.45, "terror", 0.3, 0.6), K(EVS.wall, "gasp", 0.12, 0.5), K(EVS.slump + 0.5, "dread", 0.4, 0.7), K(EVS.rear + 0.3, "terror", 0.3, 0.6),

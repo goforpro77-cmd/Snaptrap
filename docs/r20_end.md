@@ -238,3 +238,20 @@ Limit: the cornered pose hands back at 117.3 .. 117.6 (the beat's end), so throu
 head is at -0.3 (level, looking a little down), not tucked. Never upturned.
 Gates: seek_test OK on both; still_ab toggle off 0.000% at 115.0, 115.6, 116.8; bone_turn ps1 112 .. 120: 0 frames; clip_check 108 .. 120:
 0 bad steps on both, tentacles 0 / 0. Clip: `docs/img/r20/end/b12_deluge-duck_114.6-118.6_ps1_before-after.mp4`.
+
+## Batch 13: her guard stays up through the after-slugs; the arm net covers the whole film
+
+1. **Guard through the slugs** (the parent's ruling). The glance and duck moved out of `evsImpact` into `evsGuard` (12dz), on its own clock
+   and not the pin's weight (the pin lets go from deluge + 1.3; the beat ends at + 2.6): forearms over her head and head low until the
+   last slug (deluge + 3.5 = 118.78), a flinch at each (spine, a 3.5 cm dip), lifting from 119.0. Measured head forward axis (world y):
+   -0.79 .. -0.99 from 115.2 to 119.1 (limit asked: <= -0.6); -0.69 at 119.4, -0.3 at 119.7.
+2. **Press-down halved** (4 .. 9 cm down, 3 cm forward; was 7 .. 17 and 6): under the thick column she dropped nearly out of the bottom of
+   the wide. The curl carries the weight.
+3. **Arm net for the whole film** (ruling): `armCalm(t, true)` from 17_game after pitAnim, outside T_FALL + 0.5 .. T_BLACK, at 18 rad/s
+   (inside: 12). ps1 1 .. 66 at 60 fps, arm turns over 40 degrees in a frame, mid-shot: 9 (1.28, 2.58, 13.77, 14.31 at 115 degrees,
+   16.86 and 16.87 at 62 and 96, 19.31, 22.78, 22.79) -> 1 (21.05, 54 degrees, on a cut the tool reads a frame late).
+   The hack and the slash read as before (clip); the swing at 16.9 arrives a frame or two later.
+   Not arms, not mine, seen in that run: her left hip and knee 155 and 113 degrees at 10.76 and 10.98 ("ROAR: her face"), head 43 at 4.63.
+
+Gates: seek_test OK on both; still_ab toggle off 0.000% at 13.5, 14.3, 16.0, 40, 117.5, 118.5, 119.3; bone_turn ps1 112 .. 122: 0 frames;
+clip_check 108 .. 121: 0 bad steps on both, tentacles 0 / 0. Clips: `b13_deluge-slugs_115-120`, `b13_hack-slash_13.9-18.1` (ps1, before-after).
