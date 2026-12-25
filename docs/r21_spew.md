@@ -30,3 +30,18 @@ Still wrong:
 - The deluge column passes over the back of her head as seen from the lens; its ropes are few and regular.
 - No mist yet; the pool does not heave (wear20's surface); her reaction is unchanged (end20).
 - The deluge costs 1.0 ms on the detailed model: at the budget, to be trimmed.
+
+## Batch 2
+
+- The splash ropes off each hit are thicker, shorter, drooping, and beaded (they neck and swell with what feeds them) instead of thin straight straws; the streaks are fatter and shorter.
+- Half of A's runnels now follow her upper arm to the elbow; runnels sit 14 mm off her proxy so they show over the mesh.
+- The deluge lands nearer the wall (behind her head); fewer runnels and wall sheets under it (cost).
+- `spew21Aim(key)` for acid18.
+
+Gates: seek_test OK on both; still_ab toggle off, 7 times 105 .. 118 s, 0.000% on both; clip_check 95 .. 125 on both, 0 bad steps.
+Cost (headless): detailed 0.6 .. 0.9 ms, PS1 0.2 .. 0.6 ms.
+
+Clip: `img/r21/spew/b2_spews_detailed.mp4`; frames `img/r21/spew/b2_frames_detailed.jpg`; close crops `img/r21/spew/b2_close_detailed.jpg`.
+
+Still wrong: A's rope is still short (the mouth is too close: waiting on acid18); the runnels on her arm are hard to make out from the front
+lens; no mist; the pool's heave and her reaction are with wear20 and end20; PS1 has had stills only, no clip watched yet.
