@@ -96,7 +96,7 @@ function applySky(t, real) {
   skyDome.visible = dusk && out; skyDome.position.copy(cam.position);
   soilDome.visible = earthUnder.visible = under; soilDome.position.copy(cam.position);
   vistaGroup.visible = out; waterfall.grp.visible = out; shafts.forEach((s) => { s.visible = dusk && out; });
-  stars.visible = out && (!dusk || true); stars.material.opacity = dusk ? 0.25 : 1;
+  stars.visible = out && (!dusk || true); stars.material.opacity = (dusk ? 0.25 : 1) * (FIX18 ? 0.45 : 1);   // (fix18 r20: dimmed and finer, so they read as sky, not dots)
   faceGlow.intensity = (dusk ? 0.9 : 1.4) * out * (0.8 + 0.2 * Math.sin(real * 1.3)) * (1 + 0.8 * pulse(T_BURST, 1.2, t));
   const stFog = STYLES[S.style].fog;
   // the ink looks (1-bit, handheld, blueprint, thermal) keep their own fog and its full density: the busy ruin sinks into it
