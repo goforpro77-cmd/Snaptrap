@@ -29,6 +29,7 @@ function shotList(t, P) {
     // (open20: from past the camp, low, looking back at her over the bones and the dead man's pack: her face as she reads it. It was from behind her,
     //  at knee height: 1.3 s of her back and tail with the camp hidden behind her. A cut, not a 0.5 s blend: the new lens is 4 m from the wide's)
     ["The last camp", T_GEAR + 0.1, () => [GEAR.clone().addScaledVector(side, -1.4).addScaledVector(away, 1.1).add(up(0.55)), GEAR.clone().add(up(0.2)).lerp(her.clone().add(up(0.4)), 0.35)], 0.5],
+    ...(CAMP_X > 0 ? [["The last camp (her face)", T_CAMP, () => [pitPt(3.2 - 0.14 * sm(T_CAMP, T_CAMP + CAMP_X, t), 2.7, 0.5), GEAR.clone().add(up(0.2)).lerp(her.clone().add(up(0.3)), 0.5)], 0]] : []),   // (open20, added: from past the camp, low, her face over the bones and the pack)
     ["Her face: what's that?", T_SEE - 0.1, () => [her.clone().addScaledVector(away, -1.1).addScaledVector(side, 0.5).add(up(0.45 + 0.5 * sm(T_SEE, T_SEE + 0.5, t))), her.clone().add(up(0.2 + 0.4 * sm(T_SEE, T_SEE + 0.5, t)))], 0],
     ["Creeping to the hole", T_SEE + 0.95, () => [K.clone().addScaledVector(away, 2.8).addScaledVector(side, -1.6).add(up(1.3)), PIT.clone().addScaledVector(away, 1.2).add(up(0.2))], 0],   // holds on her face until the line is out
     // the poke and the twitch from the hole's side, low over the flat petals: her face over the thing she is prodding
@@ -225,7 +226,7 @@ function gutProject(p, t, out) {
 /* the farthest fraction of a→b the lens can travel without leaving free space (tol: how far into the margins it may cut) */
 function freeAlong(a, b, t, tol = 0, n = 14) { for (let i = 1; i <= n; i++) { _gf.copy(a).lerp(b, i / n); if (gutClear(_gf, t) < -tol) return (i - 1) / n; } return 1; }
 /* staging: "clear" plays the ESSENTIAL shots (the fight at the lip as a few held takes); anything else plays every shot but the CLEAR_ONLY ones */
-const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last camp", "Her face: what's that?", "Creeping to the hole", "The poke (from the hole)", "It twitches (her face)", "ROAR", "ROAR: her face",
+const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last camp", "The last camp (her face)", "Her face: what's that?", "Creeping to the hole", "The poke (from the hole)", "It twitches (her face)", "ROAR", "ROAR: her face",
   "The run (toward us)", "The whip (from behind)", "The log", "Trip", "The slash", "They rise (past her)", "It comes for her (her face)", "The feint (side)", "The hack (it misses)", "Wrist vine", "Wide: toward the lip", "Hanging on (her face)", "Shadow play: the fight at the lip",
   "Under the lip (her face)", "The bite", "Please (over the lip)", "POV: the sky closes", "SNAP",
   "Inside: the jaws shut", "The throat opens (from above)", "Down the gullet (trailing her)", "Stuck in the throat (her face)", "It takes her (trailing her)", "It lets up (her face)", "The slam (behind her)", "It pulls her down (her face)", "Forced through (from the stomach)", "Bones (her face)", "The squeeze (behind her)", "Her face: the ring closes", "Shoved on", "Clawing back up (her face)", "Losing it (her face)",
@@ -370,7 +371,7 @@ function storyList(t, P) {
    valve's beat, nothing replaced or moved): a locked-off lens a little down the tube from nozzle 3, looking back up past it at her legs as she
    is driven down at it; it swells and squirts onto her, then the cut to her face */
 function gspShots(t, P, out) {
-  const i = out.findIndex((s) => s[0] === "Forced through (her face)" && s[1] > 31.5 + OPEN_X && s[1] < 32.6 + OPEN_X); if (i < 1) return out;
+  const i = out.findIndex((s) => s[0] === "Forced through (her face)" && s[1] > 31.5 + OPEN_S && s[1] < 32.6 + OPEN_S); if (i < 1) return out;
   const t0 = out[i][1] - 0.93; if (t0 < out[i - 1][1] + 0.6) return out;
   const r = out.slice(); r.splice(i, 0, ["The nozzle (it spits)", t0, () => gspShotLens(t, t0), 0]); return r;
 }
@@ -576,8 +577,8 @@ function boldSect(P, name, t0, tm, d = 1.5, look = 0.6, y = 0.2) {
   return [name, t0, () => [lens.clone(), c.clone().lerp(chestAt(P), look)], 0, () => ({ mode: 2, p: c, n, axis: tn, len: 1.5, rad: 0.75, open: 1 })];
 }
 function boldGulShots(t, P, out, xr) {
-  const at = (n) => { const s = out.find((x) => x[0] === n); return s && s[1] >= 25.5 + OPEN_X && s[1] < 48.85 + PERI_X + OPEN_X ? s[1] : null; };
-  const drop = (n) => { const i = out.findIndex((x) => x[0] === n); if (i >= 0 && out[i][1] >= 25.5 + OPEN_X && out[i][1] < 48.85 + PERI_X + OPEN_X) out.splice(i, 1); };
+  const at = (n) => { const s = out.find((x) => x[0] === n); return s && s[1] >= 25.5 + OPEN_S && s[1] < 48.85 + PERI_X + OPEN_S ? s[1] : null; };
+  const drop = (n) => { const i = out.findIndex((x) => x[0] === n); if (i >= 0 && out[i][1] >= 25.5 + OPEN_S && out[i][1] < 48.85 + PERI_X + OPEN_S) out.splice(i, 1); };
   { const t0 = at("Losing it (her face)"); if (t0 !== null) { drop("Losing it (her face)"); const sA = herS(t0);
     out.push(["Drawn down (from below)", t0, () => tubeShot(t, -(1.6 + 0.35 * sm(t0, t0 + 1.15, t)), 0.1, 0.06, -0.15, false, sA), 0]); } }
   if (!xr && PERI_BX > 0) out.push(["The wave (trailing her)", T_DUCT - PERI_BX - 0.3, () => tubeShot(t, 1.4, 0.16, 0.08, 0.74, true), 0]);   // (round 18 r6, peri, no X-ray: down the tube after her through the wave)
@@ -588,7 +589,7 @@ function boldGulShots(t, P, out, xr) {
       out.push(CAM19 && GUL_PERI ? c19WaveSect(P, "The folds (section)", t0, 0.5 * (t0 + t1), 1.7, 1.45, 1.35, PERI_TC[2]) : boldSect(P, "The folds (section)", t0, 0.5 * (t0 + t1), 1.6, 0.6, 0.6)); } }
     if (PERI_BX > 0) { const t0 = T_DUCT - PERI_BX - 0.3; out.push(CAM19 && GUL_PERI ? c19WaveSect(P, "The wave (section)", t0, t0 + 0.5 * (PERI_BX + 0.25), 1.6, 1.35, 0.3, PERI_TC[1]) : boldSect(P, "The wave (section)", t0, t0 + 0.5 * (PERI_BX + 0.25), 1.55, 0.5, 0.45)); }   // (round 18 r6, peri: PERI_BX's 3 s: a wave crosses her whole body, side-on)
     { const t0 = at("Chewed down (trailing her)"); if (t0 !== null) { drop("Chewed down (trailing her)");
-      out.push(boldSect(P, "Chewed through (section)", t0, Math.min(48.85 + PERI_X + OPEN_X, t0 + 0.6), 1.45, 0.3)); } }
+      out.push(boldSect(P, "Chewed through (section)", t0, Math.min(48.85 + PERI_X + OPEN_S, t0 + 0.6), 1.45, 0.3)); } }
   }
   out.sort((a, b) => a[1] - b[1]);
   return out;
@@ -1089,7 +1090,7 @@ canvas.addEventListener("wheel", (e) => {
              handheld shake (16c) wider, on every lens but the QA-locked ones ---------- */
 const CUT_LOCK = new Set(["From below: the bulbs", "The drop", "The ring rolls over her (section)"]);
 const cutLocked = (s) => { const x = s[1] > T_EXIT + 0.05 ? s[1] - EXIT_X : s[1];   // (sph18: the locks are on v40's times; after the slam's exit, its time back out)
-  return CUT_LOCK.has(s[0]) || (x >= 48.85 + PERI_X + OPEN_X && x < 51.05 + PERI_X + OPEN_X) || Math.abs(x - 51.2 - PERI_X - OPEN_X) < 0.15 || Math.abs(x - 53.9 - PERI_X - OPEN_X) < 0.1; };   // (+ PERI_X: round 18 r6, the peri gullet's inserted time)
+  return CUT_LOCK.has(s[0]) || (x >= 48.85 + PERI_X + OPEN_S && x < 51.05 + PERI_X + OPEN_S) || Math.abs(x - 51.2 - PERI_X - OPEN_S) < 0.15 || Math.abs(x - 53.9 - PERI_X - OPEN_S) < 0.1; };   // (+ PERI_X: round 18 r6, the peri gullet's inserted time)
 function cutHits() { if (CUT_HITS) return CUT_HITS; CUT_HITS = DREAD_PUNCH.map((p) => p[0]).filter((x) => x > T_IN && x < T_BLACK); return CUT_HITS; }
 function cutEdit(t, P, out, by, face) {
   const find = (n) => out.find((s) => s[0] === n), drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0 && !cutLocked(out[i])) out.splice(i, 1); };
