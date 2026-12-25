@@ -38,3 +38,31 @@ Clips (docs/img/r19/clamp/):
 - b1_wave_section_v4073_vs_now.mp4
 - b1_orbit_above_26-36_flat_vs_wet.mp4: an orbit lens above-ahead of her.
 - b1_section_flat_vs_wet_33.9.png
+
+## Batch 3: qa19 #12 (the gullet sections), my side
+
+- **The hand at 51.3 / the arm at 49.9 is not a bug.** Measured in continuous playback, both hands stay 0.28–0.30 m from her pelvis, at her
+  sides, until the clamp lets go at 51.9 (by design, into the cardia). From the section lens, her hand resting at her hip read as raised.
+- **The cut face's muscle layers** (15b `XR_MUSCLE`; localStorage `snaptrap-gul-look` is "muscle" (default), "wet" (v40.81) or "flat"):
+  - Laid out by depth into the cut: a pale wet serosa edge, then a deep red outer coat with fibres running along the tube, then the thick
+    circular muscle in fine rings round it (2.5 cm), darker into the wall.
+  - The fibres fade out where they would be finer than ~1.5 px (`fwidth`), so they never shimmer. In motion at 1280×720, frame-to-frame
+    change has median 1.97 vs 1.85 and max 2.77 vs 2.75, the same as v40.81.
+- **The folds' side chambers drawn shut on her** (12a `GUL_PKFLAT`; localStorage `snaptrap-gul-sacs` is "shut" (default) or "open"):
+  - From the folds section's first frame, a sac she lies across is drawn shut to 10% of its depth by the clamp's own hold on her rows.
+  - The side chamber shot before it (38.44) keeps its sac open.
+- **Not changed (a question for the parent):** most of the dark gaps round her legs at 39.4–40.7 are not sacs. The clamp's hold leaves out her
+  shins, feet and tail (`GUL_CLX`; "shins stay loose", batch 1). At 40.5 the rows over her shins and feet have the clamp at 0, and the wall
+  stands 18–36 cm off them.
+
+**Gates**
+- still_ab vs v40.81 with look "wet" and sacs "open" (20, 30, 34, 40, 41, 45, 50, 60, 75, 90), and under wrack (34, 41): 0.000%.
+- seek_test ps1 and detailed: OK.
+- wrack_check 28–36: wall p99 5.13, spine 2.47 (unchanged). 36–46: wall p99 4.71 (v40.81: 4.64), spine 4.12 (4.12), contact 87% (87%).
+- clip_check 36–46: 0 bad steps.
+
+Clips (docs/img/r19/clamp/):
+- b3_wave_section_hd_v4081_top_now_bottom.mp4: 1280×720, real speed.
+- b3_folds_section_v4081_vs_now.mp4
+- b3_cut_face_muscle_33.95_v4081_top_now_bottom.png
+- b3_folds_40.5_v4081_vs_now.png
