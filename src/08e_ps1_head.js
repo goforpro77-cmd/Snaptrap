@@ -21,13 +21,27 @@ function p1FaceUpdate(FC, P, tt) {
   if (!secIsMain(tt)) return;                                              // a prop caching another moment's pose: bones only, the tiles stay the frame's
   const gx = FC.eyeX || 0, gy = FC.eyeY || 0, squint = FC.squint || 0, jaw = FC.jaw || 0, vis = FC.viseme || "rest";
   const gz = (s) => (gy > 0.45 ? "U" : gy < -0.45 ? "D" : gx > 0.33 ? (s > 0 ? "R" : "L") : gx < -0.33 ? (s > 0 ? "L" : "R") : "C");   // tiles are painted for the +x eye; the other mirrors
-  F.eyes.forEach((e) => { const lid = 1 - (1 - (e.s < 0 ? FC.lidL : FC.lidR)) * (1 - (FC.blink || 0)); let k;
+  // round 20 (face20): every tile choice has a little hold on its threshold, and a tile once shown stays 0.07 s (a lid shutting or opening is
+  // never held): at film size a value hovering on a threshold flickered the whole eye or mouth (a third of all tile changes lasted <= 3 frames)
+  const hy = (v, th, on, m = 0.045) => v > th + (on ? -m : m);
+  if (FACE20) F.eyes.forEach((e) => { const lid = 1 - (1 - (e.s < 0 ? FC.lidL : FC.lidR)) * (1 - (FC.blink || 0)), c = e.cur || "", wc = c === "eye_closed"; let k;
+    const gh = gy > (e.gh === "U" ? 0.38 : 0.52) ? "U" : gy < (e.gh === "D" ? -0.38 : -0.52) ? "D" : gx > (e.gh === "P" ? 0.26 : 0.4) ? "P" : gx < (e.gh === "N" ? -0.26 : -0.4) ? "N" : "C"; e.gh = gh;
+    const g = gh === "P" ? (e.s > 0 ? "R" : "L") : gh === "N" ? (e.s > 0 ? "L" : "R") : gh, g3 = g === "U" || g === "D" ? "C" : g, pd = e.pd = FC.pupil > (e.pd ? 0.57 : 0.67);
+    if (hy(lid, 0.8, wc)) k = "closed"; else if (hy(lid, 0.52, wc || c.startsWith("eye_half"))) k = "half_n_" + g3; else if (hy(squint, 0.55, c.startsWith("eye_squint"))) k = "squint_n_" + g3;
+    else k = (lid < (c.startsWith("eye_wide") ? 0.18 : 0.1) ? "wide_" : "open_") + (pd ? "d" : "n") + "_" + g;
+    p1TileH(e, "eye_" + k, e.s < 0, tt, wc || k === "closed" ? 0 : 0.07); });
+  else F.eyes.forEach((e) => { const lid = 1 - (1 - (e.s < 0 ? FC.lidL : FC.lidR)) * (1 - (FC.blink || 0)); let k;
     if (lid > 0.8) k = "closed";
     else { const g = gz(e.s), g3 = g === "U" || g === "D" ? "C" : g, pu = FC.pupil > 0.62 ? "d" : "n";
       if (lid > 0.52) k = "half_n_" + g3; else if (squint > 0.55) k = "squint_n_" + g3; else k = (lid < 0.14 ? "wide_" : "open_") + pu + "_" + g; }
     p1Tile(e, "eye_" + k, e.s < 0); });
   let mk = "rest";
-  if (FC.teeth > 0.5) mk = jaw > 0.45 ? "snarl" : "clench"; else if (jaw > 0.6) mk = "scream";
+  if (FACE20) { const c = F.mouth.cur || "", is = (n) => c === "mouth_" + n, pk = FC.pucker || 0;
+    if (hy(FC.teeth, 0.5, is("snarl") || is("clench"), 0.06)) mk = hy(jaw, 0.45, is("snarl")) ? "snarl" : "clench"; else if (hy(jaw, 0.6, is("scream"))) mk = "scream";
+    else if (vis !== "rest" && P1.rects["mouth_" + vis]) mk = vis === "A" && jaw < 0.12 ? "E" : vis;
+    else if (hy(jaw, 0.22, is("A") || is("O") || is("scream"), 0.04)) mk = hy(pk, 0.4, is("O")) ? "O" : "A"; else if (hy(FC.snarl, 0.45, is("snarl"))) mk = "snarl"; else if (hy(pk, 0.5, is("U"))) mk = "U";
+    else if (FC.mouthSmile > 0.3) mk = "smile"; else if (hy(-FC.mouthSmile, 0.3, is("frown"), 0.06)) mk = "frown"; else if (hy(jaw, 0.1, is("U"), 0.03)) mk = "U"; }
+  else if (FC.teeth > 0.5) mk = jaw > 0.45 ? "snarl" : "clench"; else if (jaw > 0.6) mk = "scream";
   else if (vis !== "rest" && P1.rects["mouth_" + vis]) mk = vis === "A" && jaw < 0.12 ? "E" : vis;
   else if (jaw > 0.22) mk = (FC.pucker || 0) > 0.4 ? "O" : "A"; else if (FC.snarl > 0.45) mk = "snarl"; else if ((FC.pucker || 0) > 0.5) mk = "U";
   else if (FC.mouthSmile > 0.3) mk = "smile"; else if (FC.mouthSmile < -0.3) mk = "frown"; else if (jaw > 0.1) mk = "U";
@@ -35,11 +49,16 @@ function p1FaceUpdate(FC, P, tt) {
   if (FACE20) { const cur = F.mouth.cur, was = cur === "mouth_disgust" || cur === "mouth_sealed", dg = FC.disgust || 0;   // (round 20: disgust has its own mouths; thresholds with a little hold so a tile never chatters)
     if (dg > (was ? 0.36 : 0.5) && jaw < 0.56 && (FC.speak || 0) < 0.3) { mk = jaw > (cur === "mouth_sealed" ? 0.14 : 0.08) ? "disgust" : "sealed"; mflip = (FC.asym || 0) < 0; } }
   if (FACE20 && F.mouth.flip !== mflip) { F.mouth.flip = mflip; F.mouth.cur = ""; }
-  p1Tile(F.mouth, "mouth_" + mk, mflip);
+  if (FACE20) p1TileH(F.mouth, "mouth_" + mk, mflip, tt, (FC.speak || 0) > 0.3 ? 0.045 : 0.07); else p1Tile(F.mouth, "mouth_" + mk, mflip);
   F.tears.forEach((d) => p1Tile(d, FC.tear > 0.45 ? "tear" : "blank", d.s < 0));
   if (F.dirty) { F.mesh.geometry.attributes.uv.needsUpdate = true; F.dirty = false; }
 }
 if (LOOK.ps1) R.faceApply = p1FaceUpdate;                                  // faceStep (11c) calls it right after FACE is written
+/* (round 20) the same, but a tile shown less than `hold` seconds of scene time ago stays (going back in time, or a jump, is never held) */
+function p1TileH(d, name, flip, tt, hold) {
+  if (d.cur === name) return; if (hold > 0 && d.cur && d.t0 !== undefined && tt >= d.t0 && tt - d.t0 < hold) return;
+  d.t0 = tt; p1Tile(d, name, flip);
+}
 /* point a decal (a small grid of vertices with stored tile fractions) at an atlas rect */
 function p1Tile(d, name, flip) {
   if (d.cur === name) return; d.cur = name;

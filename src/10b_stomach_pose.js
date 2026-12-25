@@ -209,7 +209,8 @@ const stoCurlAt = (t, under, limp) => !STO_CURL_ON ? 0 : sm(TNB.roll0, TNB.roll1
    surges (her hips back, leaning back, her face screwed up).
    Slow surges, never a tremble: afbm on the chamber's clock */
 function stoAlive(P, t) {
-  const B = TNB, w = sst(sm(B.emerge - 0.3, B.emerge + 0.5, t)) * (1 - sst(sm(T_CLENCH - 0.45, T_CLENCH - 0.05, t))); if (w <= 0) return;
+  let ins = 0; for (const r of INS_C) ins = Math.max(ins, sm(r.at - 0.3, r.at + 0.3, t) * (1 - sm(r.at + r.len - 0.3, r.at + r.len + 0.3, t)));   // (not in the inserted beats (evbeat, evseq): they pose her)
+  const B = TNB, w = sst(sm(B.emerge - 0.3, B.emerge + 0.5, t)) * (1 - sst(sm(T_CLENCH - 0.45, T_CLENCH - 0.05, t))) * (1 - ins); if (w <= 0) return;
   const N = (f, k) => afbm(tS(t) * f, k), hold = sm(T_STAB - 0.1, T_STAB + 0.4, t);
   const fw = _alF.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)), rt = _alR.set(fw.z, 0, -fw.x);           // (her forward and her side, from her yaw)
   const shift = clamp(1.25 * N(0.32, 301), -1, 1), rise = clamp(1.3 * N(0.27, 303), -1, 1), haul = hold * Math.pow(clamp(0.45 + 1.1 * N(0.55, 305), 0, 1), 1.5);
@@ -535,14 +536,14 @@ function herPinned(P, t, pin) {
   // ---- where she is: from where she stood, backed to the wall (in steps), and down it as her legs go
   // (qa19: her back ON the wall, and sliding down it, not sinking into the pool: the wall is resampled at the height she has slid to
   //  (it curves in toward its floor), and she never sits lower than PIN_DRY over the fluid)
-  const cor = LAB19 ? 1 : 0;   // (lab19, qa19 #29: cornered, not on a bench: pressed back and low, knees drawn up and scrabbling, hands flat on the wall or warding, face turned from its mouth)
+  const cor = LAB19 ? c01(pin.cor, 1) : 0;   // (lab19, qa19 #29: cornered, not on a bench: pressed back and low, knees drawn up and scrabbling, hands flat on the wall or warding, face turned from its mouth)
   const py = poolYAt(t), drop = Math.max(0, Math.min(0.12 + 0.2 * cor * (1 - stepEarly(pin)) + PIN_SIT * sl, pin.wall.y - py - PIN_DRY));
   const wl = _pnA.copy(pin.wall); wl.y -= drop; const wd = wl.sub(STO); stoWallAt(wd, t, _pnW); n.copy(STO).sub(_pnW).normalize();
   const hipW = _pnA.copy(_pnW).addScaledVector(n, PIN_IN + (END20 && LOOK.ps1 && t > T_EVS0 ? 0.085 : 0) + 0.03 * str - 0.02 * fl);   /* (end20, qa19 #39: the ps1 model's shoulders are wider and went up to 44 mm through the wall she is pinned to, 99.55 .. 100.3: in the everter sequence she stands 8.5 cm further off it) */ hipW.y = Math.max(hipW.y, py + PIN_DRY);
   const stepU = back * 5, stepE = Math.sin(Math.PI * back), bob = stepE * 0.025 * Math.abs(Math.sin(Math.PI * stepU));        // (five shuffling steps; she dips on each)
   const bk = back + stepE * 0.03 * Math.sin(2 * Math.PI * stepU);                                    // (each step a hitch, not a glide)
   P.hip.lerp(hipW.clone().lerp(P.hip, 1 - clamp(bk, 0, 1)), w); P.hip.y -= w * bob;
-  P.yaw = P.yaw + w * wrapA(Math.atan2(fh.x, fh.z) - P.yaw);
+  P.yaw = P.yaw + w * (pin.turn === undefined ? 1 : pin.turn) * wrapA(Math.atan2(fh.x, fh.z) - P.yaw);   // (pin.turn: how far round she comes, 12dx; default all the way)
   const lean = 0.2 * stepE * (1 - sl);                                                               // (backing off it: her shoulders lead away from it, leaning back)
   P.pitch = lerp(P.pitch, clamp(-0.6 * n.y, -0.5, 0.5) - PIN_LEAN * (1 - hit) + 0.06 * str - 0.08 * fl - lean - 0.1 * sl + 0.22 * hit, w);   // (pitch > 0 leans her forward (her fall goes to 1.42): back into the wall; she strains forward off it in surges; curls forward under the spray)
   P.roll = lerp(P.roll, 0.1 * N(0.6, 2) + 0.08 * sl * N(0.4, 12), w); P.twist = lerp(P.twist || 0, 0.18 * N(0.7, 3) * (1 - hit), w);
@@ -550,7 +551,7 @@ function herPinned(P, t, pin) {
   P.spineY = lerp(P.spineY || 0, 0.25 * N(0.8, 4) * (1 - hit), w); P.spineZ = lerp(P.spineZ || 0, 0.12 * N(0.75, 5), w);
   // ---- her face: to it; turned hard away in disgust; ducked under the spray; drawn back on a flinch
   const head = tnBodyPt(P, 0, 0.7, 0, _pnU), q = bodyQ(P, _pnQ).multiply(_tnq2.setFromAxisAngle(_Y, P.twist || 0)).invert(), l = _pnR.copy(pin.face).sub(head).applyQuaternion(q);
-  const hy = Math.atan2(l.x, l.z), hp = -Math.atan2(l.y, Math.hypot(l.x, l.z)), sY = P.spineY || 0, away1 = -Math.sign(hy || 1);
+  const hy = Math.atan2(l.x, l.z), hp = -Math.atan2(l.y, Math.hypot(l.x, l.z)), sY = P.spineY || 0, away1 = pin.aside || -Math.sign(hy || 1);   // (pin.aside: the side she flinches to, held: 12dx)
   const yawTo = wrapA(hy - sY) + away1 * (0.45 * fl + 1.05 * dis + 0.55 * cor * (1 - dis)), pitchTo = 0.7 * hp - 0.25 * fl + 0.25 * dis + 0.15 * cor;
   P.headY = lerp(P.headY, clamp(lerp(yawTo, 0.15 * away1, hit), -1.4, 1.4), w); P.headX = lerp(P.headX, clamp(lerp(pitchTo, 0.6, hit), -0.6, 0.7), w);
   P.headZ = lerp(P.headZ || 0, 0.25 * dis * away1, w);

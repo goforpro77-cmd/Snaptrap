@@ -110,8 +110,21 @@ function gulwPeri(t, O) {
   const mh = gwM(t); let q = 0; for (const g of O.rings) { const v = g.depth * Math.max(gulwProf(mh, g), gulwProf(mh - 0.45, g), gulwProf(mh + 0.4, g)); if (v > q) q = v; }
   O.slack = on * (1 - Math.min(1, q * 1.4));
 }
-function gulWave(t) {
-  if (_gw.t === t) return GULW_OUT; _gw.t = t;
+function gulWave(t) {   // (mob20: memo, 01_core. A hit lays the rings it kept for this time back into GULW_OUT, as a fresh run would)
+  if (_gw.t === t) return GULW_OUT;
+  if (!PERF_MEMO) return gulWave0(t);
+  const W = 2 + 3 * GULW_MAXR, C = gulWave.C || (gulWave.C = tmNew(10, W)), i = tmI(t, C), V = C.v, o = i * W, O = GULW_OUT, L = O.rings;
+  if (C.k[i] === t) {
+    if (PERF_MEMO_CHK) { gulWave0(t); memoChk("gulWave n", t, V[o], L.length); memoChk("gulWave slack", t, V[o + 1], O.slack); for (let q = 0; q < L.length; q++) { memoChk("gulWave m", t, V[o + 2 + 3 * q], L[q].m); memoChk("gulWave width", t, V[o + 3 + 3 * q], L[q].width); memoChk("gulWave depth", t, V[o + 4 + 3 * q], L[q].depth); memoChk("gulWave ring", t, 0, L[q] === _gw.rings[q] ? 0 : 1); } }
+    const n = V[o]; L.length = 0; for (let q = 0; q < n; q++) { const g = _gw.rings[q]; g.m = V[o + 2 + 3 * q]; g.width = V[o + 3 + 3 * q]; g.depth = V[o + 4 + 3 * q]; L.push(g); }
+    O.slack = V[o + 1]; _gw.t = t; return O; }
+  gulWave0(t);
+  if (_gw.t === t) { let ok = L.length <= GULW_MAXR; for (let q = 0; ok && q < L.length; q++) if (L[q] !== _gw.rings[q]) ok = false;
+    if (ok) { V[o] = L.length; V[o + 1] = O.slack; for (let q = 0; q < L.length; q++) { V[o + 2 + 3 * q] = L[q].m; V[o + 3 + 3 * q] = L[q].width; V[o + 4 + 3 * q] = L[q].depth; } C.k[i] = t; } }
+  return O;
+}
+function gulWave0(t) {
+  _gw.t = t;
   const O = GULW_OUT, L = O.rings; L.length = 0; O.slack = 0;
   if (!GULWAVE) return O;
   if (GUL_PERI) { if (t >= T_GULP + 0.3 && t <= T_FALL) gulwPeri(t, O); return O; }

@@ -144,6 +144,55 @@ body.clean #b-hideui { display: none !important; }
 #impact-fx { transition: opacity .05s linear; }   /* (opacity set per frame from the impact, 17_game) */
 #toast { position: fixed; z-index: 9; left: 50%; top: 14px; transform: translateX(-50%); background: var(--paper); color: var(--ink); font: 400 11px var(--font-display); letter-spacing: .12em; padding: 6px 12px; opacity: 0; transition: opacity .3s; pointer-events: none; }
 #toast.show { opacity: 1; }
+/* (round 20, mob20: the phone mode's layout, body.phone (01_core PHONE.on); body.phband: portrait while the film runs, the picture is a
+   16:9 band across the top of the screen (--pich high) with the controls under it, not a full-height crop behind them) */
+body.phone button, body.phone select, body.phone summary, body.phone input, body.phone label { touch-action: manipulation; }
+body.phone button, body.phone select { min-height: 36px; }
+body.phone select, body.phone textarea { font-size: 16px; }
+body.phone .seg button, body.phone #chapters button { min-height: 36px; min-width: 36px; }
+body.phone input[type=range] { height: 32px; }
+body.phone input[type=range]::-webkit-slider-thumb { width: 18px; height: 22px; margin-top: -11px; }
+body.phone input[type=checkbox] { width: 22px; height: 22px; }
+body.phone #bar { max-height: 46vh; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+body.phone #knobs, body.phone #director, body.phone #setup, body.phone #rv-list { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+body.phone #b-hideui, body.phone #b-review { font-size: 11px; padding: 8px 12px; opacity: .8; }
+body.phone #b-review { top: calc(var(--lb) + 98px + env(safe-area-inset-top, 0px)); }
+body.phone.noctl #b-hideui { opacity: .45; }
+body.phone #title h1, body.phone.tcold #title h1 { font-size: clamp(36px, 12.5vw, 150px); max-width: 100%; overflow-wrap: anywhere; }
+body.phone #title .row button { min-height: 40px; padding-top: 8px; padding-bottom: 8px; }
+body.phone #title .inner { max-width: calc(100% - 24px); box-sizing: border-box; }
+body.phone #review .row button { padding: 6px 10px; font-size: 12px; }
+body.phone #rv-list .it button { padding: 6px 10px; font-size: 12px; }
+body.phone #card.show .inner { pointer-events: auto; overflow: auto; max-height: calc(100% - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); box-sizing: border-box; overscroll-behavior: contain; }
+body.phone #card #stats { order: 1; } body.phone #card .billing { order: 2; } body.phone #card .rating { order: 3; }   /* (CONTINUE / TITLE above the report: on a short screen they were below the fold of a card that could not scroll) */
+body.phone #card button { min-height: 40px; }
+body.phone:has(#card.show) #bar, body.phone:has(#card.show) #knobs, body.phone:has(#card.show) #b-review, body.phone:has(#card.show) #b-hideui { display: none; }   /* (the card's buttons are the controls now; the bar lay over them) */
+body.phone.reviewing.noctl #review { display: grid !important; } body.phone.reviewing.noctl #b-review { display: block !important; }   /* (review mode opened with the controls hidden: its own panel still shows) */
+body.phone #qte button { min-height: 56px; min-width: 200px; font-size: 16px; } body.phone #tq .lbl { min-height: 44px; }
+body.phband { background: #000; }
+body.phband canvas#view { inset: auto; left: 0; top: env(safe-area-inset-top, 0px); width: 100vw; height: var(--pich); }
+body.phband #letterbox { display: none; }
+body.phband #impact-fx { inset: auto; left: 0; top: env(safe-area-inset-top, 0px); width: 100vw; height: var(--pich); }
+body.phband #chapter { top: calc(6px + env(safe-area-inset-top, 0px)); }
+body.phband #osd { left: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); font-size: 20px; }
+body.phband #rec { top: calc(10px + env(safe-area-inset-top, 0px)); right: 12px; font-size: 14px; }
+body.phband #skip { top: calc(8px + env(safe-area-inset-top, 0px)); }
+body.phband #bark, body.phband.clear #bark, body.phband.clean #bark { bottom: auto; top: calc(var(--pich) - 2.4em + env(safe-area-inset-top, 0px)); }
+body.phband #grip { bottom: auto; top: calc(var(--pich) - 58px + env(safe-area-inset-top, 0px)); }
+body.phband #slate { bottom: auto; top: calc(var(--pich) + 8px + env(safe-area-inset-top, 0px)); }
+body.phband #coin { bottom: auto; top: calc(var(--pich) * 0.6 + env(safe-area-inset-top, 0px)); }
+body.phband #knobs { top: calc(var(--pich) + 8px + env(safe-area-inset-top, 0px)); max-height: calc(100% - var(--pich) - 80px); }
+body.phband #b-hideui { top: calc(var(--pich) + 8px + env(safe-area-inset-top, 0px)); }
+body.phband #b-review { top: calc(var(--pich) + 52px + env(safe-area-inset-top, 0px)); }
+body.phband #bar { max-height: calc(100% - var(--pich) - 112px - env(safe-area-inset-top, 0px)); }
+body.phband #director { top: calc(var(--pich) + 96px + env(safe-area-inset-top, 0px)); bottom: auto; max-height: calc(100% - var(--pich) - 110px); }
+body.phband #rv-note, body.phband #rv-list { top: calc(var(--pich) + 8px + env(safe-area-inset-top, 0px)); max-height: calc(100% - var(--pich) - 150px); overflow: auto; }
+/* (round 20, mob20: what the page shows while its script builds the scene (seconds on a phone). It was the title in its plain style with
+   dead buttons, or nothing. 17_game takes it away after the first frame is drawn.) */
+#boot { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; gap: 14px; background: #0b0716; color: #f6e6c4; font: 400 13px ui-monospace, Menlo, Consolas, monospace; letter-spacing: .3em; text-align: center; }
+#boot b { font: 400 clamp(34px, 11vw, 84px)/1 Impact, "Arial Narrow", sans-serif; letter-spacing: .08em; }
+#boot span { animation: bootPulse 1.2s ease-in-out infinite alternate; }
+@keyframes bootPulse { from { opacity: .35; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #card h1, #qte button, #qte.danger .qlabel, #title .press, #coin, #bark.loud, #grip.low .lbl { animation: none; } #card, #title { transition: none; } }
 @media (max-width: 760px) { #knobs { width: auto; max-width: calc(100% - 24px); } #director { width: min(250px, calc(100% - 24px)); top: auto; bottom: 110px; max-height: 40vh; } #grip { width: 110px; } }
 /* ---------- VHS '80s (body[data-style="vhs80"]): the title and end cards as a painted pulp poster / VHS box, the deck's OSD ----------
@@ -214,6 +263,7 @@ body.tcold [data-mode="photo"], body.tcold [data-mode="attract"] { display: none
 @media (prefers-reduced-motion: reduce) { body.tcold #title h1, body.tcold #title .tagline { animation: none; } }
 </style>
 
+<div id="boot" aria-live="polite"><b>SNAPTRAP</b><span>LOADING THE PIT</span></div>
 <canvas id="view" aria-label="Animated scene: a serval explorer is caught by a carnivorous pit in a jungle clearing. Drag to look around."></canvas>
 
 <div id="title">
