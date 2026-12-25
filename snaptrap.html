@@ -10000,9 +10000,10 @@ function stomachFight(P, t, trunkOnly = false) {
       if (uH > 0) { const uG = END20 ? 1 : 0.75; hR = Math.max(hR, uG * uH * tnHaul(t, 85) * gR); hL = Math.max(hL, uG * uH * tnHaul(t, 87) * gL); }
       const drop = 0.5 * under;
       const tpR = tnPull(P, 1, "B", t, hR, drop);
-      if (LAB19 && gR > 0 && gR < 1) { const shp = tnShoulder(P, 1), a0 = pR.clone().sub(shp), a1 = tpR.clone().sub(shp), l0 = a0.length(), l1 = a1.length();   // (lab19, r20 sph18: straight across, the blend passed by her shoulder and the IK target swung round it 12 cm a frame (120.83): round the shoulder instead)
+      if (LAB19 && !END20 && gR > 0 && gR < 1) { const shp = tnShoulder(P, 1), a0 = pR.clone().sub(shp), a1 = tpR.clone().sub(shp), l0 = a0.length(), l1 = a1.length();   // (lab19, r20 sph18: straight across, the blend passed by her shoulder and the IK target swung round it 12 cm a frame (120.83): round the shoulder instead)
         if (l0 > 1e-4 && l1 > 1e-4) { a0.divideScalar(l0); a1.divideScalar(l1); const ang = Math.acos(clamp(a0.dot(a1), -1, 1)), ax = a0.clone().cross(a1); if (ax.lengthSq() > 1e-8) { ax.normalize(); tpR.copy(shp).addScaledVector(a0.applyAxisAngle(ax, ang * gR), lerp(l0, l1, gR)); pR.copy(tpR); } } }
       P.ikR = { p: pR.lerp(tpR, gR), w: armW * Math.max(preR * (1 - gR), gR) * (1 - 0.45 * limp), hint: hintA(1) };
+      if (END20 && LAB19 && t > B.wrR2 - 0.1 && gR > 0 && gR < 1) P.ikR.p.addScaledVector(side, 0.28 * Math.sin(Math.PI * gR));   // (end20, qa20: caught again, her hand's target was drawn from her chest out to the coil straight past her shoulder (0.2 m from it): the reach swung right round in two frames (her right shoulder 53 and 55 degrees, "At the surface (her face)"; with the arc blend above, 117 degrees in one). It is drawn out round her side instead)
       const hc = LAB19 ? sst(sm(B.wrR2 - 0.9, B.wrR2 - 0.2, t)) : 0;   // (lab19, qa19 #16: hauled out to her side, the reach lies along the hint (a hinge across her: elbows out and back) and the elbow flipped (82.87, 42 cm). Through the catch the hinge is from the reach and an elbow pointing down)
       if (hc > 0) { const d = P.ikR.p.clone().sub(tnShoulder(P, 1)).normalize(), eD = tnBodyPt(P, 0.25, 0.42, -0.35, _alF).sub(tnBodyPt(P, 0, 0.42, 0)).add(_alR.set(0, -0.15, 0)); eD.addScaledVector(d, -eD.dot(d));   // (the elbow back behind her and a little out: "down" lay along her reach as the arm swung down and the hinge flipped, 120.8)   // (r20, sph18: the two hinges were near opposite, and lerping them swung the elbow 24 cm a frame (120.83 default). The elbow's own direction about the reach (hinge x reach) is turned from the old one to the new, then the hinge rebuilt)
         const e0 = P.ikR.hint.clone().cross(d); e0.addScaledVector(d, -e0.dot(d));
@@ -10541,6 +10542,22 @@ const TC2 = { S: null, t: null };
 /* end20: in the stomach too (from T_FALL + 0.5, the stomach's tau and cap). Backed against the wall (the pool creature beat, the everter
    sequence) herContain's swing of the tail is two-valued, under her or up the wall behind her, and it flipped between them in one frame:
    its tip 0.6-0.9 m a frame at 85.6-85.9, 89.75, 107.45, 109.25, 109.4. Eased, a flip is a 0.3 s sweep */
+/* end20 (round 21): her arms never whip. Through the stomach (T_FALL + 0.5 .. T_BLACK) each shoulder and elbow turns at most AC_RATE a second
+   (11.5 degrees a frame at 60 fps): the pose blends there (the pin coming in and out, the hits, the catches) each had moments where an IK
+   target passed her shoulder or an elbow hinge reversed, and the arm went 50 .. 140 degrees in one frame; every merge moved them. A turn
+   faster than that is held to the rate and catches up over the next frames; anything slower passes untouched. Not across a cut (END20_SI, the
+   shot's index, set by 17_game with the pose: a new shot starts from its own pose), a seek or a pause. Called last in herContain */
+const AC = { S: null, t: null, si: -1 }, AC_RATE = 12; let END20_SI = -1;
+function armCalm(tt) {
+  if (!END20 || escapeAt !== null || !(tt > T_FALL + 0.5 && tt < T_BLACK)) { AC.t = null; return; }
+  const bs = [R.armL.sh, R.armL.el, R.armR.sh, R.armR.el];
+  if (!AC.S || AC.t === null || AC.si !== END20_SI) { AC.S = bs.map((b) => b.quaternion.clone()); AC.t = tt; AC.si = END20_SI; return; }
+  const dt = tt - AC.t; if (dt === 0) { bs.forEach((b, i) => b.quaternion.copy(AC.S[i])); R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); return; }
+  if (!(dt > 0 && dt <= 0.25)) { bs.forEach((b, i) => AC.S[i].copy(b.quaternion)); AC.t = tt; return; }
+  AC.t = tt; const cap = AC_RATE * dt; let ch = false;
+  bs.forEach((b, i) => { const S = AC.S[i], a = S.angleTo(b.quaternion); if (a > cap) { S.slerp(b.quaternion, cap / a); b.quaternion.copy(S); ch = true; } else S.copy(b.quaternion); });
+  if (ch) { R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); }
+}
 function tailCalm2Keep() { if (TC2.S && TC2.t !== null) TAIL_C.bones.forEach((b, i) => TC2.S[i].copy(b.quaternion)); }
 function tailCalm2(tt) { const sto = END20 && !SECG.on && SECG.soak > 0 && tt > T_FALL + 0.5;
   TC2.sto = false; if (!LAB19 || !(SECG.on || sto) || !TAIL_C || !TAIL_C.ok) { TC2.t = null; return; } TC2.sto = sto;
@@ -11140,6 +11157,7 @@ function herContain(tt) {
   R.ears.forEach((e) => sw(e, ci(e.userData.s < 0 ? "earL" : "earR"), tt, 0.8));
   R.hair.forEach((h, i) => sw(h, ci("hair" + i), tt, 0.8));
   if (rawP) GSQ_RAW = rawP0;
+  armCalm(tt);   // (end20, 11a)
   updateBodyProxy();
 }
 
@@ -20038,8 +20056,32 @@ function evsWallPt(part, out) { const t = EVQ.t ?? 0, u = evsU(t), s = evsSlump(
 /* ---- her: lab18's herPinned ---- */
 const _evsP = { w: 0, wall: new V(), face: new V(), back: 0, slump: 0, disgust: 0, hit: 0, flinch: 0, wr: 0, seed: 19.7 };
 function evsHitEnv(u) { let h = 0; for (const [a, hold] of [[EVS.aSpew + 0.1, 1.3], [EVS.bSpew + 0.12, 0.75], [EVS.deluge + 0.1, 1.9]]) h = Math.max(h, (END20 ? sst((u - a + 0.05) / 0.24) : sst((u - a) / 0.1)) * (1 - sst((u - a - hold) / 0.3)));
-  if (END20) h = Math.max(h, 0.62 * sst((u - EVS.aSpew + 0.75) / 0.6) * (1 - sst((u - EVS.deluge - 2.0) / 0.3)));   /* (end20, qa19 #40: between the spews the curl let go (upright for a sample at 110.30) and before the first she stood casual, then whipped into it: she cowers from the first threat (0.75 s before A spews) through the deluge, and each hit curls her harder on top of that) */
+  if (END20) h = Math.max(h, 0.62 * sst((u - EVS.aSpew + 1.5) / 0.7) * (1 - sst((u - EVS.deluge - 2.0) / 0.3)));   /* (end20, qa19 #40: between the spews the curl let go (upright for a sample at 110.30) and before the first she stood casual, then whipped into it: she cowers from the first threat (1.5 s before A spews: 0.75 s left her casual for the first 0.3 s of \"It spews by her\", qa19) through the deluge, and each hit curls her harder on top of that) */
   return h; }   // (end20: her curl under each spew comes in over 0.24 s, from 0.05 s before it lands, not in two frames)
+/* end20 (round 21, with spew21's impacts): she takes the three spews. herPinned's `hit` only curls her; the critic: "she hardly moves".
+   A, the direct hit (a pressurised rope on the top and back of her left shoulder, from her left, above and in front, 1.3 s, hardest in its
+   first 0.3 s, then three gobbets): that shoulder is driven down and back, she is shoved to her right and turned away to her right, and
+   held there under it. B (on the wall by her head on her right; its splash reaches her 0.4 s on, 0.5 s, strength 0.4): a duck away to her
+   left. The deluge (a column from straight above onto her upper back, 1.9 s, then four slugs): weight: pressed down and forward, her legs
+   folding, sagging lower all through it. Envelopes only (attack 0.14 .. 0.16 s, no pulses: no tremble); pure in t */
+const EVS_ROLL = 1, _eiO = new V(), _eiR = new V(), _eiF = new V(), _eiD = new V();
+function evsImpact(P, t, w) {
+  const u = t - T_EVS0, win = (a, at, hold, rel) => sst((u - a) / at) * (1 - sst((u - a - hold) / rel)), kk = (a, s) => s * sst((u - a) / 0.14) * (1 - sst((u - a - 0.16) / 0.34));   // (a shove and back, eased: kick()'s spring start whipped her arms 60 degrees in a frame)
+  const a0 = EVS.aSpew + 0.13, d0 = EVS.deluge + 0.14;
+  const A = w * (win(a0, 0.24, 1.3, 0.5) * (1 + 0.3 * (1 - sst((u - a0 - 0.1) / 0.3))) + kk(EVS.aSpew + 1.42, 0.3) + kk(EVS.aSpew + 1.61, 0.25) + kk(EVS.aSpew + 1.92, 0.2));
+  const B = w * 0.4 * win(EVS.bSpew + 0.4, 0.22, 0.5, 0.4), sag = sst((u - d0) / 1.9);
+  const D = w * (win(d0, 0.26, 1.9, 0.8) * (0.7 + 0.3 * sag) + kk(EVS.deluge + 2.12, 0.35) + kk(EVS.deluge + 2.5, 0.3) + kk(EVS.deluge + 2.95, 0.25) + kk(EVS.deluge + 3.5, 0.2));
+  if (!(A > 0 || B > 0 || D > 0)) return P;
+  const o = tnBodyPt(P, 0, 0, 0, _eiO), r = tnBodyPt(P, 1, 0, 0, _eiR).sub(o).setY(0), f = tnBodyPt(P, 0, 0, 1, _eiF).sub(o).setY(0); if (r.lengthSq() < 1e-6 || f.lengthSq() < 1e-6) return P; r.normalize(); f.normalize();
+  const dp = _eiD.set(0, 0, 0).addScaledVector(r, 0.1 * A - 0.05 * B).addScaledVector(f, 0.06 * D); dp.y = -(0.07 * A + 0.02 * B + (0.07 + 0.1 * sag) * D);
+  const y0 = P.hip.y; P.hip.add(dp); P.hip.y = Math.max(P.hip.y, Math.min(y0, poolYAt(t) + 0.2)); dp.y = P.hip.y - y0;
+  const ta = 0.45 * A - 0.2 * B, ca = Math.cos(ta), sa = Math.sin(ta); P.yaw += wrapA(Math.atan2(f.x * ca + r.x * sa, f.z * ca + r.z * sa) - Math.atan2(f.x, f.z));   // (turned away to her right under A; to her left from B's splash)
+  P.roll += EVS_ROLL * (0.26 * A - 0.12 * B); P.spineZ = (P.spineZ || 0) + EVS_ROLL * (0.16 * A - 0.08 * B);   // (her left shoulder driven down)
+  P.spine += 0.16 * A + 0.1 * B + 0.3 * D; P.pitch += 0.08 * A + 0.2 * D; P.headX = Math.min(0.8, P.headX + 0.12 * A + 0.22 * D); P.headZ = (P.headZ || 0) + EVS_ROLL * (0.2 * A - 0.15 * B);
+  P.lKnee += 0.3 * D + 0.12 * A; P.rKnee += 0.3 * D + 0.06 * A; P.lHip -= 0.22 * D; P.rHip -= 0.22 * D;
+  for (const k of ["ikL", "ikR"]) if (P[k] && P[k].p) P[k] = Object.assign({}, P[k], { p: P[k].p.clone().add(dp) });   // (her shielding arms go with her)
+  P.squint = Math.max(P.squint || 0, Math.min(1, A + D)); return P;
+}
 function evsPin(t) {
   if (!evsOn(t)) return null; const u = evsU(t), P = _evsP, kk = (a) => kick(T_EVS0 + a, 0.13, t);
   P.w = sst((u - EVS.face - 0.4) / 0.7) * (1 - sst((u - EVS_X + 1.3) / 1.3)); evsPt(t, 0, 0, 0, P.wall);
@@ -20054,7 +20096,7 @@ function evsPin(t) {
 function evsWear(tt, W) { if (!EVS_ON || tt < T_EVS0 + EVS.aSpew) return; const a = sm(T_EVS0 + EVS.aSpew + 0.1, T_EVS0 + EVS.aSpew + 1.1, tt);
   W.sleeves = Math.min(1, W.sleeves + 0.22 * a); W.acid = Math.min(1, W.acid + 0.12 * a * (1 - 0.5 * sm(T_EVS1, T_EVS1 + 3, tt))); }
 function evsInit() {
-  if (!EVS_ON) return; { const _p = pose; pose = function (t) { const P = _p(t), pin = evsPin(t); return pin && pin.w > 0 ? herPinned(P, t, pin) : P; }; }
+  if (!EVS_ON) return; { const _p = pose; pose = function (t) { const P = _p(t), pin = evsPin(t); return pin && pin.w > 0 ? (END20 ? evsImpact(herPinned(P, t, pin), t, pin.w) : herPinned(P, t, pin)) : P; }; }
   { const _h = herPinAt; herPinAt = (t) => evsOn(t) ? evsPin(t) : _h ? _h(t) : null; }
   const K = (u, n, d, z, o) => ({ t: T_EVS0 + u, d, z, e: fExpr(n, o) });
   F_MAIN.push(K(EVS.face + 0.05, "alarm", 0.12, 0.5), K(EVS.face + 0.45, "terror", 0.3, 0.6), K(EVS.wall, "gasp", 0.12, 0.5), K(EVS.slump + 0.5, "dread", 0.4, 0.7), K(EVS.rear + 0.3, "terror", 0.3, 0.6),
@@ -24327,6 +24369,7 @@ function frameBody(now, force) {
   else { if (!$("tq").hidden) { $("tq").hidden = true; } if (t < T_SLASH - 0.6 || t > T_SLASH) { $("tq").classList.remove("good", "bad"); tqState = null; } }
 
   const P = pose(herT(t));
+  if (END20) END20_SI = shotIndex(t, P);   // (the shot on screen this frame, for 11a armCalm: before her bones are set)
   applyPose(P, herT(t));
   char.visible = escapeAt !== null || t < T_SNAP + 0.085 || (BOLD_GULP && t < T_SNAP + 0.3) || (t >= T_SNAP + 0.3 && t < T_HER_END);   // (round 16 bold gulp: she is never gone at the snap)
   // (the follow lens is placed after the creature pass, but the walls below part round cam.position: a trial step here, on a copy of its
@@ -24413,6 +24456,7 @@ function frameBody(now, force) {
     fade = Math.max(fade, 0.9 * sm(T_IN - 0.25, T_IN + 0.6, t) * (1 - sm(tsto(T_BLACK, END20 ? -0.7 : -1.1), T_BLACK, t))   /* (end20: the light holds 0.4 s longer, so she is seen to go still) */);
     fade = Math.max(fade, 0.75 * sm(T_BONES, T_BONES + 1.0, t) * (1 - sm(T_BONES_END - 0.7, T_BONES_END, t)));
     fade = Math.max(fade, 0.92 * sm(T_AFTER, T_AFTER + 0.5, t));
+    if (END20) fade = Math.max(fade, 0.2 * sm(T_BONES_END - 0.7, T_BONES_END - 0.2, t) * (1 - sm(T_AFTER + 0.2, T_AFTER + 0.6, t)));   // (end20, qa20 Q43: black twice in 5 s made the ending blink. "Later" dims to a fifth and the clearing comes up from there: a dip for the time passing, not a second black)
     fade *= 1 - 0.55 * sm(T_CARD - 0.3, T_CARD + 0.9, t);
   }
   if (!reduceMotion && escapeAt === null) { for (const [t0, len, amt] of [[T_POP, 0.1, 0.1], [T_TOOTH, 0.08, 0.14], [T_BURST, 0.12, 0.12], [T_BITEHIT, 0.06, 0.1], [T_WHIP + 0.08, 0.05, 0.06], [T_GULP, 0.1, 0.1], [T_STAB, 0.08, 0.14]]) if (t >= t0 && t < t0 + len) flash = Math.max(flash, amt * (1 - (t - t0) / len)); }
