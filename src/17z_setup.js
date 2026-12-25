@@ -9,22 +9,32 @@ const SETUP_LIST = [
   ["snaptrap-models", "Models", [["detailed", "Detailed"], ["ps1", "PS1 (low-poly)"]], "Look"],
   ["snaptrap-phone", "Phone mode (lighter load and frames)", [["auto", "Auto (on for a phone)"], ["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-phone-lite", "Phone mode: lighter gut simulation", [["on", "On"], ["off", "Off"]], "Look"],
+  ["snaptrap-phone-automodels", "Phone mode: load the PS1 models after a slow run", [["on", "On"], ["off", "Off"]], "Look"],
+  ["snaptrap-phone-lod", "Phone mode: coarser gullet wall (PS1 models)", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-phone-lift", "Phone mode: lift the dark shots", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-gutlook", "Gut look", [["wet", "Wet"], ["classic", "Classic"], ["lamp", "Lamp"], ["biolum", "Bioluminescent"], ["gel", "Gel"]], "Look"],
   ["snaptrap-face", "Her face", [["new", "New"], ["classic", "Classic"]], "Her"],
   ["snaptrap-bold-her", "Her look", [["bold", "Bold"], ["classic", "Classic"]], "Her"],
+  ["snaptrap-face20-braids", "Her braids: smoothed follower (no folds; walls win inside the gut; needs her round 20 face)", [["on", "On"], ["off", "Off"]], "Her"],
+  ["snaptrap-burn", "Her face: it burns (1.4 s added after the deluge; needs her round 20 face)", [["on", "On"], ["off", "Off"]], "Her"],
   ["snaptrap-face20", "Her face (round 20: eyes on the threat, flinches, ears, disgust, exhaustion)", [["on", "On"], ["off", "Off"]], "Her"],
+  ["snaptrap-lab19", "Her reactions in the stomach (round 19)", [["on", "On"], ["off", "Off (v40.74)"]], "Her"],
   ["snaptrap-title", "Opening", [["cold", "Cold open"], ["classic", "Classic"]], "Opening"],
   ["snaptrap-open20", "Opening polish (round 20)", [["on", "On"], ["off", "Off (v40.90)"]], "Opening"],
   ["snaptrap-open-taunt", "Feelers taunt her before the grab (new, +3.4 s)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-camp", "Her face over the bones at the camp (new, +1.5 s)", [["on", "On"], ["off", "Off"]], "Opening"],
+  ["snaptrap-open-campact", "Acting in the look over the bones: the skull, a swallow, her grip (new)", [["on", "On"], ["off", "Off"]], "Opening"],
+  ["snaptrap-open-phase", "Her struggle keeps its timing when shots are inserted (round 21)", [["on", "On"], ["off", "Off"]], "Opening"],
+  ["snaptrap-open-ease", "Opening: joint pops eased", [["on", "On"], ["off", "Off"]], "Opening"],
+  ["snaptrap-open-gulp", "The gulp look (a held second in the throat's mouth)", [["on", "On: 1 s longer; the funnel's gulp seen from above"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-hack", "The hack re-posed: blade arm free, a clear swing at the feeler (new)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-vines", "Feelers", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
   ["snaptrap-bold-gulp", "Gulp", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
+  ["snaptrap-buds", "Feeler buds: dark red with a pale amber tip (round 20)", [["on", "On"], ["off", "Off (yellow-green, as before)"]], "Opening"],
   ["snaptrap-sph17", "Grip (sphincters)", [["slam", "Slam (slow, heavy clenches)"], ["new", "Purse-string (v40.1)"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-cardialens", "Cardia lens tilt (slam)", [["45", "45\u00b0 (default)"], ["55", "55\u00b0"], ["74", "74\u00b0 (original)"]], "Throat and gullet"],
   ["snaptrap-cardiashot", "Cardia side shot (slam)", [["1.75", "On"], ["off", "Off"]], "Throat and gullet"],
-  ["snaptrap-sph", "Classic grip style", [["lobes", "Bulbs"], ["classic", "Plain"]], "Throat and gullet"],
+  ["snaptrap-sph", "Classic grip style (needs Grip (sphincters): Classic)", [["lobes", "Bulbs"], ["classic", "Plain"]], "Throat and gullet"],
   ["snaptrap-bold-gul", "Gullet", [["peri", "Peristalsis (waves crush and release)"], ["wrack", "Wrack (one big slow ring)"], ["bold", "Bold"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-peri-folds", "Folds section (peristalsis)", [["early", "Starts 1.5 s earlier (longer film)"], ["classic", "Classic timing"]], "Throat and gullet"],
   ["snaptrap-gul-sacs", "Gullet side chambers in the folds (peristalsis)", [["shut", "Drawn shut on her"], ["open", "Open beside her (v40.81)"]], "Throat and gullet"],
@@ -32,6 +42,7 @@ const SETUP_LIST = [
   ["snaptrap-gul-drips", "Gullet drips", [["none", "None (glands only)"], ["drips", "Drips (v40.86)"]], "Throat and gullet"],
   ["snaptrap-gul-release", "Gullet clamp lets go", [["late", "After the cut to the second mouth"], ["classic", "Before it (v40.90)"]], "Throat and gullet"],
   ["snaptrap-gul-glint", "Gullet lining glints", [["soft", "Soft (no white shards)"], ["sharp", "Sharp (v40.97)"]], "Throat and gullet"],
+  ["snaptrap-gul-steady", "Gullet wall closing", [["steady", "Steady (no sawtooth as a ring closes)"], ["classic", "Classic (v41.02)"]], "Throat and gullet"],
   ["snaptrap-fun-gulp", "The gulp (funnel)", [["heavy", "Heavy: thick ring, the mouth cinches, slack rebound"], ["classic", "Classic (v40.98)"]], "Throat and gullet"],
   ["snaptrap-fun-arms", "The rim under her arms", [["on", "Gives under her forearms"], ["off", "Classic (v40.99)"]], "Throat and gullet"],
   ["snaptrap-gul-look", "Gullet flesh in section (peristalsis)", [["muscle", "Lit, wet, its muscle layers showing"], ["wet", "Lit, wet, heavy (v40.81)"], ["flat", "Flat (v40.74)"]], "Throat and gullet"],
@@ -39,7 +50,7 @@ const SETUP_LIST = [
   ["snaptrap-gulsquash", "Gullet squash", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-gulclamp", "Gullet clamp", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-gulspray", "Gullet acid spray (wrack)", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
-  ["snaptrap-sleeve", "Gullet sleeve", [["off", "Off"], ["on", "On"]], "Throat and gullet"],
+  ["snaptrap-sleeve", "Gullet sleeve (needs Gullet waves: Classic)", [["off", "Off"], ["on", "On"]], "Throat and gullet"],
   ["snaptrap-wave", "Wave shape", [["deep", "Deep"], ["lobes", "Lobes"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-pulse", "Pulse", [["hit", "Hit"], ["steady", "Steady"]], "Throat and gullet"],
   ["snaptrap-bold-sto", "Stomach", [["bold", "Bold"], ["classic", "Classic"]], "Stomach"],
@@ -51,17 +62,45 @@ const SETUP_LIST = [
   ["snaptrap-end20", "Last act fixes (round 20)", [["on", "On"], ["off", "Off (v40.90)"]], "Stomach"],
   ["snaptrap-sprayers", "Acid sprayers", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-wear20", "Acid wear on her gear (pits, bleach, steam)", [["on", "On"], ["off", "Off"]], "Stomach"],
+  ["snaptrap-film20", "Her wet film in the stomach: thinner, her own colours, off her eyes and mouth (round 20)", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-spew21", "Spew fluid: thick gouts, splash, runnels (round 21)", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-spewhead", "Spewer head", [["mix", "Mix (everters + one sphincter overhead)"], ["everter", "Everter"], ["sphincter", "Sphincter"], ["split", "Split mouth"], ["lamprey", "Lamprey"], ["classic", "Classic"]], "Stomach"],
+  ["snaptrap-sto19", "Stomach wall fixes (round 19)", [["on", "On"], ["off", "Off (v40.74)"]], "Stomach"],
+  ["snaptrap-sto19-bands", "Stomach wall: rolling bands (needs the round 19 wall)", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-sto19-clock", "Stomach wall: sways on the story clock (needs the round 19 wall)", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-sto19-lp", "Stomach wall: its hold on her eases in and out", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-sto19-press", "Stomach wall: it presses on her", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-sto19-clench", "Stomach wall: the clench closes from behind (opt-in, in progress)", [["off", "Off"], ["on", "On"]], "Stomach"],
+  ["snaptrap-tentstage", "Tentacles: steady rings (round 18)", [["on", "On"], ["off", "Off (v40.36)"]], "Stomach"],
+  ["snaptrap-tentcalm", "Tentacles: slow and heavy", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-tentlay", "Tentacles: coils stay laid on her", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-tenthoop", "Tentacles: loose hoops ease off", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-tentease", "Tentacles: guards ease in", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-tentev", "Tentacles: never tangle with the everters", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-tentclay", "Tentacles: give with the clench", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
+  ["snaptrap-tentbind", "Tentacles: waist band at the arrival (opt-in until the band is fixed)", [["off", "Off"], ["on", "On"]], "Stomach"],
+  ["snaptrap-tentsurf", "Tentacles: the waist coil thinner near the lens in \"At the surface (her face)\"", [["on", "On"], ["off", "Off"]], "Stomach"],
+  ["snaptrap-tentpith", "Tentacles: the severed stump's cut face on the stump, dark wet flesh", [["on", "On"], ["off", "Off (pale)"]], "Stomach"],
+  ["snaptrap-evx", "Everters evert further, each in its own lane", [["on", "On"], ["off", "Off (v40.74)"]], "Stomach"],
+  ["snaptrap-spwcalm", "Spewers: calmer sway", [["on", "On"], ["off", "Off (v40.35)"]], "Stomach"],
+  ["snaptrap-spwlit", "Spewers: lit heads", [["on", "On"], ["off", "Off (v40.35)"]], "Stomach"],
+  ["snaptrap-nodots", "Spray drops last half a second (no floating dots)", [["on", "On"], ["off", "Off (v40.41)"]], "Stomach"],
   ["snaptrap-shots", "Shots", [["story", "Story"], ["classic", "Classic"]], "Camera"],
   ["snaptrap-gutcut", "Gut camera", [["tight", "Tight"], ["longtake", "Long takes"], ["handheld", "Handheld"], ["classic", "Classic"]], "Camera"],
   ["snaptrap-xray", "X-ray shots", [["on", "On"], ["off", "Off"]], "Camera"],
+  ["snaptrap-cam19", "Framing fixes (round 19)", [["on", "On"], ["off", "Off (v40.74)"]], "Camera"],
   ["snaptrap-walls", "Wall physics", [["cpu", "CPU"], ["gpu", "GPU"]], "Performance"],
+  ["snaptrap-perf-cull", "Skip work the lens cannot see (exact)", [["on", "On"], ["off", "Off (as before)"]], "Performance"],
+  ["snaptrap-perf-memo", "Reuse repeated results (exact)", [["on", "On"], ["off", "Off (as before)"]], "Performance"],
+  ["snaptrap-perf-sqrt", "Faster square roots (exact)", [["on", "On"], ["off", "Off (as before)"]], "Performance"],
+  ["snaptrap-perf-shots", "Cache the shot staging (opt-in, testing)", [["off", "Off"], ["on", "On"]], "Performance"],
   ["snaptrap-snd20", "Sound engine (round 20: cues on the audio clock, voices cut on seek and pause, phone resume)", [["on", "On"], ["off", "Off (v40.90)"]], "Sound"],
   ["snaptrap-snd-lite", "Sound load (needs the round 20 engine)", [["auto", "Auto (light on phones)"], ["on", "Light"], ["off", "Full"]], "Sound"],
+  ["snaptrap-fix18", "Regression fixes (fix18: rounds 18-20)", [["on", "On"], ["off", "Off (as before)"]], "Fixes"],
 ];
 const setupGet = (k, opts) => { let v = null; try { v = localStorage.getItem(k); } catch (e) {} return opts.some((o) => o[0] === v) ? v : opts[0][0]; };
 const SETUP_NOW = Object.fromEntries(SETUP_LIST.map(([k, , o]) => [k, setupGet(k, o)]));   // what this run was loaded with
+if (LOOK.auto) SETUP_NOW["snaptrap-models"] = "ps1";   // (mob20: a slow phone was given the low-poly models, 01_core LOOK)
 { const dlg = document.createElement("div"); dlg.id = "setup"; dlg.className = "panel"; dlg.hidden = true; dlg.setAttribute("role", "dialog"); dlg.setAttribute("aria-label", "Run setup");
   const st = document.createElement("style"); st.textContent = `
 #setup { position: fixed; z-index: 9; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 32px)); max-height: calc(100% - 48px); overflow: auto; padding: 14px 16px; pointer-events: auto; }
@@ -71,6 +110,7 @@ const SETUP_NOW = Object.fromEntries(SETUP_LIST.map(([k, , o]) => [k, setupGet(k
 #setup .srow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px; align-items: center; margin: 4px 0; font-size: 12px; }
 #setup .srow.chg label::after { content: " \\2022 changed"; color: #ffb04a; font-size: 10px; }
 #setup select { width: 100%; font: inherit; }
+#setup .srow.dep-off { opacity: .45; }
 #setup .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 14px; position: sticky; bottom: -14px; padding: 8px 0; background: inherit; }
 #setup .perf { font-size: 11px; margin: 0 0 8px; padding: 6px 8px; border: 1px dashed var(--paper); }
 #setup .perf b { font-weight: 400; color: #ffb04a; }
@@ -83,7 +123,9 @@ body.clean #setup .perf { display: none; }
   html += `<div class="acts"><button type="button" id="su-def">Defaults</button><button type="button" id="su-close">Close</button><button type="button" id="su-go">Apply &amp; restart</button></div>`;
   dlg.innerHTML = html; document.body.appendChild(dlg);
   const sel = () => [...dlg.querySelectorAll("select")];
-  const mark = () => sel().forEach((s) => s.parentElement.classList.toggle("chg", s.value !== SETUP_NOW[s.dataset.k]));
+  const SETUP_DEP = { "snaptrap-sph": ["snaptrap-sph17", "classic"], "snaptrap-sleeve": ["snaptrap-gulwave", "classic"] };   // (fix18 r20: a row that only acts under another row's value: greyed (still clickable) while that value is not picked)
+  const mark = () => { sel().forEach((s) => s.parentElement.classList.toggle("chg", s.value !== SETUP_NOW[s.dataset.k]));
+    for (const k in SETUP_DEP) { const r = dlg.querySelector(`.srow[data-k="${k}"]`), p = dlg.querySelector(`select[data-k="${SETUP_DEP[k][0]}"]`); if (r && p) r.classList.toggle("dep-off", p.value !== SETUP_DEP[k][1]); } };
   const open = () => { sel().forEach((s) => { s.value = setupGet(s.dataset.k, SETUP_LIST.find((r) => r[0] === s.dataset.k)[2]); }); mark(); perf(); clearInterval(perfTimer); perfTimer = setInterval(perf, 500); dlg.hidden = false; const f = dlg.querySelector("select"); if (f) f.focus(); };
   // (perf batch: the frame rate while the film plays, and the quality it is drawn at. Below 20 fps each frame's step is capped (frameBody,
   //  dt <= 0.05 s), so the film runs slower than real time)

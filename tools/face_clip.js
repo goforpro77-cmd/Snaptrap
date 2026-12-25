@@ -35,6 +35,7 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--nojpg') opt.nojpg = 1; else
       const bark = document.getElementById('bark'), row = { t: +t.toFixed(3), shot, bark: bark && !bark.hidden ? bark.textContent : '', x: +((pc.x * 0.5 + 0.5) * W).toFixed(1), y: +((0.5 - pc.y * 0.5) * H).toFixed(1),
         r: +(Math.hypot((pu.x - pc.x) * W * 0.5, (pu.y - pc.y) * H * 0.5)).toFixed(1), face: +f.dot(toC).toFixed(3), z: +pc.z.toFixed(4), dist: +dist.toFixed(3), F: o, tiles: (() => { try { return window.__face.tiles(); } catch (e) { return null; } })(),
         fwd: f.toArray().map((v) => +v.toFixed(3)), head: c.toArray().map((v) => +v.toFixed(3)) };
+      try { const w = (b) => new T.Vector3().setFromMatrixPosition(b.matrixWorld).toArray().map((v) => +v.toFixed(4)); row.br = (d.R.braids || []).map((ch) => ch.map(w)); row.sp = [w(d.R.spine), w(d.R.chest || d.R.spine), w(d.R.hips || d.R.spine)]; } catch (e) {}   // (the braids' bones and her trunk, for the hair audit)
       return [row, jpg ? cv.toDataURL('image/jpeg', q) : null]; }, [step, !opt.nojpg, +opt.q]);
     const row = r[0]; if (row.t > t1 + 1e-6) break; if (row.t <= lastT) { if (++stall > 40) break; } else stall = 0; lastT = row.t; row.i = n;   // (a slow-motion beat can hold a rounded t for a few frames; the film's end holds it for good)
     if (r[1]) fs.writeFileSync(path.join(opt.out, 'f' + String(n).padStart(5, '0') + '.jpg'), Buffer.from(r[1].split(',')[1], 'base64'));

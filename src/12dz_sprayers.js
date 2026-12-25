@@ -921,6 +921,7 @@ function spwGushH(S, i, t, py) {
     const an = TAU * H(key + q, 31), rd = 0.12 + 0.22 * H(key + q, 32), sz = rS * (0.6 + 1.1 * H(key + q, 33)) * sst(a / 0.08) * (1 - sm(0.45, 0.9, a)) * (1 + 0.6 * sst(a / 0.3));
     if (sz < 0.001) continue;
     _hO.set(_hL.x + Math.cos(an) * rd, py + 0.002, _hL.z + Math.sin(an) * rd); _prQ.setFromAxisAngle(SPR_Y, an);
+    if (SPEW21_LS) { const sb = Math.min(0.012, sz * 0.3) * (1 - sm(0.3, 0.7, a)); if (sb < 0.001) continue; _hO.y = py + sb * 0.3 - 0.05 * a; _prM.compose(_hO, _prQ, _spS.set(sb * 1.15, sb * 0.75, sb)); drpMesh.setMatrixAt(drpUsed++, _prM); continue; }   // (round 21, spew21; wear20's finding, qa19 #43: these lay on the acid as flat plates up to 20 cm across: small beads that sink instead)
     _prM.compose(_hO, _prQ, _spS.set(sz * (1.3 + 0.8 * H(key + q, 34)), sz * 0.16, sz)); drpMesh.setMatrixAt(drpUsed++, _prM); }
   // the tail's last beads off the lips (2-4)
   const nd = 2 + Math.floor(3 * H(key, 36));
@@ -1186,8 +1187,9 @@ function evsQ(t) { if (EVQ.t === t) return EVQ; EVQ.t = t;   // (the analytic ch
 const evsPt = (t, x, y, z, out) => { const Q = evsQ(t); return (out || new V()).copy(Q.o).addScaledVector(Q.x, x).addScaledVector(Q.z, z).add(_evsU.set(0, y, 0)); }, _evsU = new V();
 const evsOn = (t) => EVS_ON && escapeAt === null && t > T_EVS0 && t < T_EVS1, evsU = (t) => t - T_EVS0;
 /* (12c, sph18; tools) 0..1 while the beat drives her: from her first sight of A to the hand-back */
-function evSeqW(t) { if (!evsOn(t)) return 0; const u = evsU(t); return sst((u - EVS.face) / 0.8) * (1 - sst((u - EVS_X + 1.2) / 1.2)); }
-const evsSlump = (u) => sst((u - EVS.slump) / 0.8) * (1 - 0.6 * sst((u - EVS_X + 1.5) / 1.4));
+const EVS_E = EVS_X - BURN_X;   // (face20: the sequence's own end; "Her face: it burns" is added after it, so everything here ends where it did)
+function evSeqW(t) { if (!evsOn(t)) return 0; const u = evsU(t); return sst((u - EVS.face) / 0.8) * (1 - sst((u - EVS_E + 1.2) / 1.2)); }
+const evsSlump = (u) => sst((u - EVS.slump) / 0.8) * (1 - 0.6 * sst((u - EVS_E + 1.5) / 1.4));
 /* her face, roughly, where the beat puts her (for what she reacts to; the heads use her real head) */
 const evsFace = (t, u, out) => evsPt(t, 0.02, 0.6 - 0.5 * evsSlump(u), 0.2 + 0.1 * evsSlump(u), out);
 /* ---- the heads: their head point (h*, the stalk's end) and aim (a*) in the frame, its eversion e (of its full length), its lips (l) ---- */
@@ -1198,6 +1200,7 @@ const EVA = [
   [EVS.rear, 0.9, 0.85, { hx: -0.42, hy: 0.72, hz: 0.95, ax: -0.05, ay: 0.0, az: 0.15 }],              // it rears back over her
   [EVS.bIn - 0.3, 1.2, 0.9, { hx: -0.62, hy: 0.68, hz: 1.02 }],                                        // and gives B room
   [EVS.aSpew - 1.2, 0.8, 0.85, { hx: -0.58, hy: 0.52, hz: 0.78, ax: -0.16, ay: -0.12, az: 0.18 }],     // it turns on her left shoulder
+  ...(SPEW21_LS && SPHD ? [[EVS.aSpew - 0.62, 0.5, 0.9, { hx: -0.74, hy: 0.7, hz: 0.98 }], [EVS.aSpew + 0.02, 0.3, 0.8, { hx: -0.8, hy: 0.74, hz: 1.05 }]] : []),   // (round 21, spew21: it rears back to fire: its head draws off up and to her left, and recoils a little with the surge; the gout crosses the gap in view)
   [EVS.aSpew + 1.6, 1.4, 0.95, { hx: -0.72, hy: 0.78, hz: 1.12 }],
 ];
 const EVB0_ = { hx: 0.85, hy: 0.78, hz: 1.65, ax: 0.3, ay: 0.3, az: 0.5, e: 0.0, l: 0 };   // (B's root: in front of her to her right, about (1, 0.9, 2.6))
@@ -1217,10 +1220,11 @@ function spwEvertAt(i, t) {
   if (!evsOn(t) || i > 1) return null; const u = evsU(t), pulse = Math.pow(0.5 + 0.5 * Math.sin(u * 4.4 + i), 3);
   if (i === 0) { const s = clamp((u - EVS.unroll - 0.2) / 3.1, 0, 1) * 9, f = s - Math.floor(s), ring = (Math.floor(s) + sst(Math.min(1, f * 1.7))) / 9;   // (ring by ring: a lurch, a hold)
     const e = 0.08 + 0.78 * ring - 0.12 * sst((u - EVS.rear) / 0.6) * (1 - sst((u - EVS.rear - 2.6) / 0.6)) + 0.06 * Math.sin(u * 0.8);
-    const l = sst((u - EVS.unroll - 1.9) / 1.2) * (0.75 + 0.25 * sst((u - EVS.fake + 0.8) / 0.5) * (1 - sst((u - EVS.fake - 0.5) / 0.6))) * (1 - sst((u - EVS_X + 1) / 0.8));
-    return { ext: 0.42 * clamp(e, 0.02, 0.92), lips: l, pulse }; }
+    const l = sst((u - EVS.unroll - 1.9) / 1.2) * (0.75 + 0.25 * sst((u - EVS.fake + 0.8) / 0.5) * (1 - sst((u - EVS.fake - 0.5) / 0.6))) * (1 - sst((u - EVS_E + 1) / 0.8));
+    const rb = SPEW21_LS ? sst((u - EVS.aSpew + 0.62) / 0.45) * (1 - sst((u - EVS.aSpew - 1.5) / 0.7)) : 0;   // (spew21: its proboscis draws most of the way in as it rears back to fire)
+    return { ext: 0.42 * clamp(e * (1 - 0.65 * rb), 0.02, 0.92), lips: l, pulse }; }
   const e = sst((u - EVS.bIn - 0.5) / 1.1) * (1 - sst((u - EVS.bOut) / 0.8)) * 0.78 + 0.2 * sst((u - EVS.bOut - 0.3) / 0.6);
-  return { ext: 0.42 * clamp(e, 0.02, 0.9), lips: sst((u - EVS.bIn - 0.9) / 0.9) * (1 - sst((u - EVS_X + 1) / 0.8)), pulse, near: sst((u - EVS.bIn - 0.3) / 1.0) * (1 - sst((u - EVS.bOut - 0.1) / 0.4)) };
+  return { ext: 0.42 * clamp(e, 0.02, 0.9), lips: sst((u - EVS.bIn - 0.9) / 0.9) * (1 - sst((u - EVS_E + 1) / 0.8)), pulse, near: sst((u - EVS.bIn - 0.3) / 1.0) * (1 - sst((u - EVS.bOut - 0.1) / 0.4)) };
 }
 /* (spwFrame) out of its wall: B sinks into its own and comes out again for its turn; S4 is drawn up into the roof till the deluge */
 function evsOut(i, t) {
@@ -1237,7 +1241,7 @@ function evsLook2(t) {   // (round 21, qa19 #28: the close lens on her LIVE head
   const st = SPW_ST[1]; _evsLk2.copy(headW()); if (st && st.on) _evsLk2.lerp(st.M, 0.4);
   if (_evsLkT < 0 || t < _evsLkT || t - _evsLkT > 0.2) _evsLk.copy(_evsLk2); else _evsLk.lerp(_evsLk2, 1 - Math.exp(-(t - _evsLkT) * 6)); _evsLkT = t; return _evsLk; }
 function evsPlace(i, t, ti) {
-  const u = evsU(t), w = sst((u + 0.6) / 0.8) * (1 - sst((u - EVS_X + 1.2) / 1.2)); if (w <= 0) return;
+  const u = evsU(t), w = sst((u + 0.6) / 0.8) * (1 - sst((u - EVS_E + 1.2) / 1.2)); if (w <= 0) return;
   if (i === 0) { const a = evsTrackA(u), wv = sst((u - EVS.rear) / 0.6) * (1 - sst((u - EVS.bIn - 0.4) / 0.8));   // (it weaves as it rears: slow, wide)
     evsPt(t, a.hx + 0.13 * wv * Math.sin(u * 2.6) + 0.02 * Math.sin(u * 0.9), a.hy + 0.06 * wv * Math.sin(u * 1.7 + 1) + 0.015 * Math.sin(u * 1.3), a.hz + 0.04 * wv * Math.sin(u * 2.1 + 2), _evsH);
     evsPt(t, a.ax + 0.1 * wv * Math.sin(u * 2.6 - 0.5), a.ay, a.az, _evsT); }
@@ -1256,7 +1260,7 @@ function evsMouthClear(sp, k) {   // her body's nearest approach to B's probosci
   return m; }
 function evsExt(S, i, t, sp, k, c, n) {
   const ev = sp.evx ? spwEvertAt(i, t) : null; sp.evF = -1; sp.evL = 0; sp.evP = 0; if (!ev) return;
-  const u = evsU(t), w = sst((u + 0.4) / 0.6) * (1 - sst((u - EVS_X + 0.9) / 0.8)); sprHerPt("head", _hT0, _evsM);
+  const u = evsU(t), w = sst((u + 0.4) / 0.6) * (1 - sst((u - EVS_E + 0.9) / 0.8)); sprHerPt("head", _hT0, _evsM);
   const reach = (m) => clamp((_hT0.distanceTo(_evsM) - m) / 0.85 / k - 0.19, 0.008, 0.42);   // (the length that brings its mouth to m off her face, sagging as it does)
   let E = Math.min(ev.ext, reach(0.13)); if (i === 1 && ev.near > 0) E = lerp(E, reach(0.07), ev.near);
   E = lerp(sp.maxExt, Math.min(E, sp.capM ?? 0.42), w); sp.evL = ev.lips * w; sp.evP = ev.pulse; sp.evF = Math.max(0.008, E); sp.maxExt = sp.evF;
@@ -1274,11 +1278,71 @@ function evsWallPt(part, out) { const t = EVQ.t ?? 0, u = evsU(t), s = evsSlump(
 /* ---- her: lab18's herPinned ---- */
 const _evsP = { w: 0, wall: new V(), face: new V(), back: 0, slump: 0, disgust: 0, hit: 0, flinch: 0, wr: 0, seed: 19.7 };
 function evsHitEnv(u) { let h = 0; for (const [a, hold] of [[EVS.aSpew + 0.1, 1.3], [EVS.bSpew + 0.12, 0.75], [EVS.deluge + 0.1, 1.9]]) h = Math.max(h, (END20 ? sst((u - a + 0.05) / 0.24) : sst((u - a) / 0.1)) * (1 - sst((u - a - hold) / 0.3)));
-  if (END20) h = Math.max(h, 0.62 * sst((u - EVS.aSpew + 0.75) / 0.6) * (1 - sst((u - EVS.deluge - 2.0) / 0.3)));   /* (end20, qa19 #40: between the spews the curl let go (upright for a sample at 110.30) and before the first she stood casual, then whipped into it: she cowers from the first threat (0.75 s before A spews) through the deluge, and each hit curls her harder on top of that) */
+  if (END20) h = Math.max(h, 0.62 * sst((u - EVS.aSpew + 1.5) / 0.7) * (1 - sst((u - EVS.deluge - 2.0) / 0.3)));   /* (end20, qa19 #40: between the spews the curl let go (upright for a sample at 110.30) and before the first she stood casual, then whipped into it: she cowers from the first threat (1.5 s before A spews: 0.75 s left her casual for the first 0.3 s of \"It spews by her\", qa19) through the deluge, and each hit curls her harder on top of that) */
   return h; }   // (end20: her curl under each spew comes in over 0.24 s, from 0.05 s before it lands, not in two frames)
+/* end20 (round 21, with spew21's impacts): she takes the three spews. herPinned's `hit` only curls her; the critic: "she hardly moves".
+   A, the direct hit (a pressurised rope on the top and back of her left shoulder, from her left, above and in front, 1.3 s, hardest in its
+   first 0.3 s, then three gobbets): that shoulder is driven down and back, she is shoved to her right and turned away to her right, and
+   held there under it. B (on the wall by her head on her right; its splash reaches her 0.4 s on, 0.5 s, strength 0.4): a duck away to her
+   left. The deluge (a column from straight above onto her upper back, 1.9 s, then four slugs): weight: pressed down and forward, her legs
+   folding, sagging lower all through it. Envelopes only (attack 0.14 .. 0.16 s, no pulses: no tremble); pure in t */
+const EVS_ROLL = 1, _eiO = new V(), _eiR = new V(), _eiF = new V(), _eiD = new V();
+function evsImpact(P, t, w) {
+  const u = t - T_EVS0, win = (a, at, hold, rel) => sst((u - a) / at) * (1 - sst((u - a - hold) / rel)), kk = (a, s) => s * sst((u - a) / 0.14) * (1 - sst((u - a - 0.16) / 0.34));   // (a shove and back, eased: kick()'s spring start whipped her arms 60 degrees in a frame)
+  const a0 = EVS.aSpew + 0.13, d0 = EVS.deluge + 0.14;
+  const A = w * (win(a0, 0.24, 1.3, 0.5) * (1 + 0.3 * (1 - sst((u - a0 - 0.1) / 0.3))) + kk(EVS.aSpew + 1.42, 0.3) + kk(EVS.aSpew + 1.61, 0.25) + kk(EVS.aSpew + 1.92, 0.2));
+  const B = w * 0.4 * win(EVS.bSpew + 0.4, 0.22, 0.5, 0.4), sag = sst((u - d0) / 1.9);
+  const D = w * (win(d0, 0.26, 1.9, 0.8) * (0.7 + 0.3 * sag) + kk(EVS.deluge + 2.12, 0.35) + kk(EVS.deluge + 2.5, 0.3) + kk(EVS.deluge + 2.95, 0.25) + kk(EVS.deluge + 3.5, 0.2));
+  /* (qa20 Q50, content: the deluge must never pour onto her upturned face. She sees the roof's bulb open (one glance up, under 0.25 s, over
+     0.2 s before any fluid), then ducks hard: chin to her chest, both forearms crossed over the crown of her head, shoulders hunched, curled:
+     down and hidden before first contact (deluge + 0.14), down through the whole flow and its slugs' start, lifting only after it stops) */
+  const G = 0, K = 0;   // (the glance and the duck: evsGuard, below, on its own clock)
+  /* (qa19 40, "It spews by her": at herPinned's hit of 0.62 she knelt upright, elbows out and her hands at her chest: it read as hands on
+     her hips until A fired. Over the 0.35 s before that shot's cut (so the close-up before it keeps her face) and on to the roof's glance she cowers: curled, her head down and turned from it, sunk a little,
+     both forearms up in front of her face with her elbows in and down) */
+  const C = w * sst((u - EVS.aSpew + 0.95) / 0.35) * (1 - sst((u - EVS.deluge + 0.5) / 0.3));
+  if (C > 0) { P.spine += 0.22 * C; P.pitch += 0.08 * C; P.headX = Math.min(0.75, P.headX + 0.22 * C); P.hip.y -= 0.04 * C;
+    for (const sg of [-1, 1]) { const k = sg > 0 ? "ikR" : "ikL", o0 = P[k]; if (!o0 || !o0.p) continue; const tg = tnBodyPt(P, 0.07 * sg, 0.6 - 0.02 * sg, 0.3);
+      P[k] = { p: o0.p.clone().lerp(tg, 0.75 * C), w: lerp(o0.w, 1, C), hint: (o0.hint ? o0.hint.clone().normalize() : new V(0, -1, 0)).lerp(new V(0, -1, 0).add(tnBodyPt(P, -0.15 * sg, 0, 0.1, _eiD).sub(P.hip)).normalize(), C) }; } }
+  if (!(A > 0 || B > 0 || D > 0 || G > 0 || K > 0 || C > 0)) return P;
+  const o = tnBodyPt(P, 0, 0, 0, _eiO), r = tnBodyPt(P, 1, 0, 0, _eiR).sub(o).setY(0), f = tnBodyPt(P, 0, 0, 1, _eiF).sub(o).setY(0); if (r.lengthSq() < 1e-6 || f.lengthSq() < 1e-6) return P; r.normalize(); f.normalize();
+  const dp = _eiD.set(0, 0, 0).addScaledVector(r, 0.1 * A - 0.05 * B).addScaledVector(f, 0.03 * D); dp.y = -(0.07 * A + 0.02 * B + (0.04 + 0.05 * sag) * D);
+  const y0 = P.hip.y; P.hip.add(dp); P.hip.y = Math.max(P.hip.y, Math.min(y0, poolYAt(t) + 0.2)); dp.y = P.hip.y - y0;
+  const ta = 0.45 * A - 0.2 * B, ca = Math.cos(ta), sa = Math.sin(ta); P.yaw += wrapA(Math.atan2(f.x * ca + r.x * sa, f.z * ca + r.z * sa) - Math.atan2(f.x, f.z));   // (turned away to her right under A; to her left from B's splash)
+  P.roll += EVS_ROLL * (0.26 * A - 0.12 * B); P.spineZ = (P.spineZ || 0) + EVS_ROLL * (0.16 * A - 0.08 * B);   // (her left shoulder driven down)
+  P.spine += 0.16 * A + 0.1 * B + 0.3 * D; P.pitch += 0.08 * A + 0.2 * D; P.headX = Math.min(0.8, P.headX + 0.12 * A + 0.22 * D); P.headZ = (P.headZ || 0) + EVS_ROLL * (0.2 * A - 0.15 * B);
+  P.lKnee += 0.3 * D + 0.12 * A; P.rKnee += 0.3 * D + 0.06 * A; P.lHip -= 0.22 * D; P.rHip -= 0.22 * D;
+  for (const k of ["ikL", "ikR"]) if (P[k] && P[k].p) P[k] = Object.assign({}, P[k], { p: P[k].p.clone().add(dp) });   // (her shielding arms go with her)
+  P.squint = Math.max(P.squint || 0, Math.min(1, A + D)); return P;
+}
+/* (the parent's ruling on the after-slugs: her guard stays up, head low, until the last slug (deluge + 3.5), flinching at each, and she lifts
+   only after. On its own clock, not the pin's weight: the pin lets go from deluge + 1.3 and the beat ends at + 2.6) */
+/* (face20's "Her face: it burns", EVS_E .. EVS_X, lens fixed 0.8 m off her left-arm side: the stock pose there beat at the wall and her fist
+   swung across her face. She is hunched, both arms drawn in and low (under her collarbone line), her left forearm held in front of her where
+   she can look at it; her head lifts out of the duck over the first 0.3 s, dips to the forearm from 0.95 s, one shudder at 1.1 s (a single
+   eased heave, no tremble). Hands back over the 0.5 s round the sequence's end */
+function evsBurn(P, u) {
+  const v = u - EVS_E, W = sst((v + 0.3) / 0.45) * (1 - sst((u - EVS_X + 0.1) / 0.5));   // (from 0.3 s before the cut: face20's lens is set from the way her face points on the shot's first frame, and tucked past straight down that was behind her) if (!(W > 0)) return P;
+  const look = sst((v - 0.9) / 0.25), sh = sst((v - 1.05) / 0.12) * (1 - sst((v - 1.2) / 0.3));
+  P.headX = lerp(P.headX, -0.05 + 0.25 * look + 0.06 * sh, W); P.pitch = lerp(P.pitch, 0.16, W);   // (her trunk comes up too: left at the duck's lean (45 degrees down) the lens saw the back of her head) P.headY = lerp(P.headY, 0, W); P.headZ = lerp(P.headZ || 0, 0, W);
+  P.spine = lerp(P.spine, 0.2 + 0.08 * sh, W); P.spineZ = lerp(P.spineZ || 0, 0, W); P.hip.y -= 0.02 * sh * W;
+  for (const sg of [-1, 1]) { const k = sg > 0 ? "ikR" : "ikL", o0 = P[k], tg = sg < 0 ? tnBodyPt(P, -0.04, 0.37 + 0.02 * look - 0.015 * sh, 0.3) : tnBodyPt(P, 0.13, 0.3 - 0.015 * sh, 0.2);
+    P[k] = { p: o0 && o0.p ? o0.p.clone().lerp(tg, W) : tg, w: o0 ? lerp(o0.w, 1, W) : W, hint: new V(0, -0.9, 0).add(tnBodyPt(P, 0.5 * sg, 0, -0.2, _eiD).sub(P.hip).multiplyScalar(0.6)) }; }
+  return P;
+}
+function evsGuard(P, t) {
+  const u = t - T_EVS0; if (u < EVS.deluge - 0.5 || u > EVS.deluge + 4.5) return P; if (BURN_X > 0 && u > EVS_E - 0.35) evsBurn(P, u);
+  const G = sst((u - EVS.deluge + 0.45) / 0.1) * (1 - sst((u - EVS.deluge + 0.33) / 0.12)), K = sst((u - EVS.deluge + 0.22) / 0.3) * (1 - (BURN_X > 0 ? sst((u - EVS_E + 0.3) / 0.4) : sst((u - EVS.deluge - 3.7) / 0.7)));   // (with face20's "Her face: it burns" (from EVS_E): the guard comes down as that shot opens)
+  const kk = (a, s) => s * sst((u - a) / 0.14) * (1 - sst((u - a - 0.16) / 0.34)), F = K * (kk(EVS.deluge + 2.12, 1) + kk(EVS.deluge + 2.5, 0.9) + kk(EVS.deluge + 2.95, 0.8) + kk(EVS.deluge + 3.5, 0.7));
+  P.spine += 0.14 * F; P.pitch += 0.05 * F; P.hip.y -= 0.035 * F;   // (a flinch under each slug)
+  if (G > 0 || K > 0) { P.headX = lerp(P.headX - 1.1 * G, 0.85, K); P.headY = lerp(P.headY, 0, Math.max(G, K)); P.headZ = lerp(P.headZ || 0, 0, K); P.spine += 0.22 * K; P.pitch += 0.1 * K;
+    for (const sg of [-1, 1]) { const k = sg > 0 ? "ikR" : "ikL", o0 = P[k], cr = tnBodyPt(P, -0.07 * sg, 0.59 + 0.025 * sg, 0.3);   // (each wrist over the crown, past the middle: crossed, the right one on top)
+      P[k] = { p: o0 && o0.p ? o0.p.clone().lerp(cr, K) : cr, w: o0 ? lerp(o0.w, 1, K) : K, hint: o0 && o0.hint ? o0.hint : new V(0, -0.9, 0) }; } }
+  return P;
+}
 function evsPin(t) {
   if (!evsOn(t)) return null; const u = evsU(t), P = _evsP, kk = (a) => kick(T_EVS0 + a, 0.2, t);   // (round 20: 0.2 s springs: a start, not a snap)
-  P.w = sst((u - EVS.face + 0.1) / 0.7) * (1 - sst((u - EVS_X + 1.3) / 1.3)); evsPt(t, 0, 0, 0, P.wall);   // (round 20, lab18: w from EVS.face - 0.1, so her arms are down from the shot's first frame)
+  P.w = sst((u - EVS.face + 0.1) / 0.7) * (1 - sst((u - EVS_E + 1.3) / 1.3)); evsPt(t, 0, 0, 0, P.wall);   // (round 20, lab18: w from EVS.face - 0.1, so her arms are down from the shot's first frame)
   P.back = sst((u - EVS.come - 0.1) / (EVS.wall - EVS.come - 0.1)); P.slump = evsSlump(u);
   P.disgust = sst((u - EVS.brush + 0.5) / 0.5) * (1 - sst((u - EVS.bOut - 0.1) / 0.5));
   P.hit = evsHitEnv(u); P.flinch = Math.min(1, 0.8 * kk(EVS.wall) + 0.9 * kk(EVS.brush + 0.05) + 1.3 * kk(EVS.aSpew + 0.1) + 0.8 * kk(EVS.aSpew + 0.55) + kk(EVS.bSpew + 0.12) + kk(EVS.deluge + 0.1) + 0.6 * kk(EVS.fake + 0.05));
@@ -1290,7 +1354,7 @@ function evsPin(t) {
 function evsWear(tt, W) { if (!EVS_ON || tt < T_EVS0 + EVS.aSpew) return; const a = sm(T_EVS0 + EVS.aSpew + 0.1, T_EVS0 + EVS.aSpew + 1.1, tt);
   W.sleeves = Math.min(1, W.sleeves + 0.22 * a); W.acid = Math.min(1, W.acid + 0.12 * a * (1 - 0.5 * sm(T_EVS1, T_EVS1 + 3, tt))); }
 function evsInit() {
-  if (!EVS_ON) return; { const _p = pose; pose = function (t) { const P = _p(t), pin = evsPin(t); return pin && pin.w > 0 ? herPinned(P, t, pin) : P; }; }
+  if (!EVS_ON) return; { const _p = pose; pose = function (t) { const P = _p(t), pin = evsPin(t); if (!END20) return pin && pin.w > 0 ? herPinned(P, t, pin) : P; return evsGuard(pin && pin.w > 0 ? evsImpact(herPinned(P, t, pin), t, pin.w) : P, t); }; }
   { const _h = herPinAt; herPinAt = (t) => evsOn(t) ? evsPin(t) : _h ? _h(t) : null; }
   const K = (u, n, d, z, o) => ({ t: T_EVS0 + u, d, z, e: fExpr(n, o) });
   F_MAIN.push(K(EVS.face + 0.05, "alarm", 0.12, 0.5), K(EVS.face + 0.45, "terror", 0.3, 0.6), K(EVS.wall, "gasp", 0.12, 0.5), K(EVS.slump + 0.5, "dread", 0.4, 0.7), K(EVS.rear + 0.3, "terror", 0.3, 0.6),
@@ -1313,6 +1377,7 @@ function evsShots(t, out) {
   add("It rears over her", EVS.rear + 0.1, () => [L(0.45, dr(-0.15, -0.1, 8.4, 10.6), 1.15), evsPt(t, -0.25, dr(0.45, 0.5, 8.4, 10.6), 0.6)]);
   add("The second one (close)", EVS.bIn + 0.5, () => [L(dr(-0.03, -0.08, 11, 14), dr(0.05, 0.02, 11, 14), dr(0.95, 0.81, 11, 14)), evsLook2(t)]);   // (round 21, face20: 25 deg further round to her face side, which her disgust turns away from B: her face and its mouth both in frame)
   add("It spews by her", EVS.aSpew - 0.6, () => [L(dr(0.12, 0.08, 14.4, 17), dr(0.38, 0.32, 14.4, 17), 1.85), evsPt(t, 0.0, -0.05, 0.25)]);   // (between A's stalk on her left and B's on her right)
+  if (BURN_X > 0) out.push(["Her face: it burns", T_EVS1 - BURN_X, () => f20BurnLens(t), 0, undefined, () => f20BurnCut(t)]);   // (face20, 11c: added time, after the deluge's last slug)
   add("The roof lets go", EVS.deluge - 0.55, () => [L(dr(-0.75, -0.65, 16.8, 20), -0.05, 1.45), evsPt(t, 0.05, 0.25, 0.25)]);
 }
 if (EVS_ON) window.__evs = { t0: T_EVS0, t1: T_EVS1, K: EVS, clr: EVS_CLR, shot: () => SPW_SHOT.name,

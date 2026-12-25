@@ -65,7 +65,7 @@ const _gw = { t: null, rings: Array.from({ length: GULW_MAXR }, () => ({ m: 0, w
 const gwM = (t) => typeof herMBase === "function" ? herMBase(t) : herM(t);
 /* the shove (T_SHOVE: 0.9 m in one heave, the pumps off) and the slip (T_SLIP) are single moves: each gets its own ring [on her hips at, strength] */
 const GULW_XR = [[T_SHOVE + 0.45, 0.95], [T_SLIP + 0.2, 0.8]];
-const gulwOn = (t) => (BOLD_GUL ? gwOnW(t) : pumpOn(t)) * sm(T_GULP + 0.35, T_GULP + 0.75, t);
+const gulwOn = (t) => (BOLD_GUL ? gwOnW(t) : pumpOn(t)) * sm(T_THROAT + 0.35, T_THROAT + 0.75, t);
 function gwOnW(t) { let a = 0; for (let k = -3; k <= 3; k++) a += pumpOn(t + k * 0.07) * (4 - Math.abs(k)); return a / 16; }   // (round 16, b16g: the rings come back after the choke over ~0.7 s, not 0.25: the wrap jumped 29 points in 0.05 s at 42.05)
 /* one ring's squeeze along the tube: a flat top a third of its half-width, a smootherstep shoulder over the rest; the leading side (down the
    tube) a little longer than the trailing (the muscle ahead of it is already gathering) */
@@ -82,7 +82,7 @@ function gulwPut(t, tc, D, str, width, on, bk = GULW_BACK, fw = GULW_FWD) { cons
   const g = _gw.rings[GULW_OUT.rings.length]; g.m = gwM(t) + lerp(-bk, fw, u); g.width = width; g.depth = depth; GULW_OUT.rings.push(g); }
 /* (wrack) when its rings may be in: not in the relief's slack, the slam (its own crush) or the choke's hold, gone before the cardia opens;
    eased over ~0.5 s (a causal-free average, pure in t) */
-const wrOnRaw = (t) => sm(T_GULP + 0.35, T_GULP + 0.75, t) * (1 - chokeSt(t)) * (1 - reliefSlack(t)) * (1 - sm(T_SPHINCTER - 0.6, T_SPHINCTER - 0.15, t));
+const wrOnRaw = (t) => sm(T_THROAT + 0.35, T_THROAT + 0.75, t) * (1 - chokeSt(t)) * (1 - reliefSlack(t)) * (1 - sm(T_SPHINCTER - 0.6, T_SPHINCTER - 0.15, t));
 function wrOn(t) { let a = 0; for (let k = -3; k <= 3; k++) a += wrOnRaw(t + k * 0.08) * (4 - Math.abs(k)); return a / 16; }
 function gulwWrack(t, O) {
   const on = wrOn(t) * (1 - gulSlamW(t)); if (on <= 0) return;
@@ -127,9 +127,9 @@ function gulWave0(t) {
   _gw.t = t;
   const O = GULW_OUT, L = O.rings; L.length = 0; O.slack = 0;
   if (!GULWAVE) return O;
-  if (GUL_PERI) { if (t >= T_GULP + 0.3 && t <= T_FALL) gulwPeri(t, O); return O; }
-  if (GUL_WRACK) { if (t >= T_GULP + 0.3 && t <= T_FALL) gulwWrack(t, O); return O; }
-  if (t < T_GULP + 0.3 || t > T_FALL) return O; const on = gulwOn(t) * (1 - gulSlamW(t));   // (the slam is its own crush: the rings give way to it)
+  if (GUL_PERI) { if (t >= T_THROAT + 0.3 && t <= T_FALL) gulwPeri(t, O); return O; }
+  if (GUL_WRACK) { if (t >= T_THROAT + 0.3 && t <= T_FALL) gulwWrack(t, O); return O; }
+  if (t < T_THROAT + 0.3 || t > T_FALL) return O; const on = gulwOn(t) * (1 - gulSlamW(t));   // (the slam is its own crush: the rings give way to it)
   const M = PUMP_MARKS, i0 = pumpI(t);
   // a ring on every other pump (the even marks): on her hips through the pump's surge; ~1.5 s apart, so the wall goes slack between them
   if (on > 0) for (let i = Math.max(0, (i0 - 6) & ~1); i <= Math.min(M.length - 1, i0 + 4); i += 2) {

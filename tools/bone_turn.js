@@ -23,7 +23,7 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) o[a[i].slice(2)] =
     while (s.t < to && n++ < 40000) { s.tick(1000 / fps); if (s.t < from) continue;
       let si = -1, nm = ''; try { const P = D.pose(s.t); si = D.shotIndex(s.t, P); const L = D.shotList ? (typeof D.shotList === 'function' ? D.shotList(s.t, P) : D.shotList) : null; nm = L && L[si] ? String(L[si][0] || L[si].name || '') : ''; } catch (e) {}
       const cur = { t: s.t, si, nm, q: {}, root: D.char.getWorldPosition(new V()), vis: D.char.visible };
-      for (const k in B) if (B[k]) cur.q[k] = B[k].getWorldQuaternion(new Q());
+      for (const k in B) if (B[k]) { const q = new Q(), ch = []; for (let o = B[k]; o; o = o.parent) ch.push(o); for (let i = ch.length - 1; i >= 0; i--) q.multiply(ch[i].quaternion); cur.q[k] = q; }   // (the chain's rotations alone: a squeeze on her spine (non-uniform scale) shears the world matrix, and getWorldQuaternion of a sheared matrix swings 30 .. 40 degrees a frame with no bone turning)
       if (prev && prev.vis && cur.vis) { const cut = cur.si !== prev.si, turns = [];
         for (const k in cur.q) { const d = prev.q[k].angleTo(cur.q[k]) * 180 / Math.PI; if (d > 8) turns.push([k, +d.toFixed(1)]); }
         const rj = cur.root.distanceTo(prev.root); if (turns.length || rj > 0.03) out.push({ t: +cur.t.toFixed(3), cut, shot: cur.nm || cur.si, turns, root: +rj.toFixed(3) }); }

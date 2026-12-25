@@ -165,3 +165,71 @@ Through both beats (76.5–113) there are no wall pops; the worst second's p99 i
 - Stomach: dev has 6 bad steps, this build 8. All of them are her tail in the everter beat (105.2, 107.4–107.65).
 - Tentacles: 0 steps through her or the wall.
 - The wall itself keeps 0–50 mm off her padded proxy through 105–106 (target, flesh and drawn). Her tail mesh leaves its proxy: the tail-tip jumps reported to lab18. Not the wall's.
+
+## Batch 8: the clench presses from behind and the flanks, never across the lens (opt-in: `snaptrap-sto19-clench=on`)
+
+Merged with dev v41.02. T_CLENCH is 119.65; the squeezes start at T_CLENCH + 0.35 + k·1.55.
+
+What changed since batch 6 (12a4; the flesh's release in 12a):
+- **Sight guard, in camera space:** while the clench is on, the hold and press may not move a wall point that is:
+  - on screen and nearer the lens than her trunk or face (her centre depth);
+  - in the cone from the lens to her, up to 0.3 m short of her;
+  - inside half her distance to the lens.
+
+  A point that starts in or within 0.1 m of that zone keeps exactly the old wall's place. The old guard (a cone to 0.35 m around her, no screen test) let the press wrap her lens-facing side and hid her for a whole shot (121.2–122.0).
+- **Measured from the old wall:** with the clench on, the outline is tented twice. The default fall is the guard's reference (no-clench position). The steeper fall (STO19_FK) is used only while the hold is on, so nothing changes before the clench. Before this, ps1 had new faults at 82.3, 98.5 and 116.9.
+- **Never further out:** the hold never leaves the wall further out than the wall without the clench.
+- **Tentacle berths:**
+  - A tentacle that has just come on gets a 0.45 m berth for 0.25 s.
+  - A lashing tip (faster than 2 m/s) gets 0.12 m on its last third for 0.25 s. W's tip jumps 0.4 m per 0.05 s at 119.65.
+  - The press keeps 0.1 m off every ring; the sheaths stand 0.07 m wider in the hold.
+- **Flesh near the lens:** with the clench on, the flesh lets go at full speed within 0.8–1.4 m of the lens, so a cut never finds the wall still in front of it.
+- **`stoClenchSq(t)`:** 0..1, the squeeze on the wall now (0 with the key off). For sph18's lanes and lab18's pose.
+
+Contact on the film lens (director camera; share of squeeze frames with the wall within 8 cm of a torso capsule):
+- v40.99: 8% off, 20% on.
+- v41.02, with sph18's 2.25-turn helix: 8% off, 14% on.
+
+The clip shows the walls closing in from the sides and behind; she stays in view throughout: `docs/img/r19/sto19_b8_film_119.5-127.5_clench-off-on.mp4`.
+
+Gates (v41.02):
+- still_ab with the key off (the default) against dev: 0.000%.
+- clip_check 49.4–132.5:
+  - ps1: identical to dev (dev's own foot fault at 60).
+  - detailed, key on: stomach 0. Tentacles 1 step through the wall (C −14.6 mm at 120.8) and 1 through her (L2 −16.6 mm at 121.7).
+  - detailed, key off: 2 tentacle steps through the wall of its own (L1 at 125.1, dev's helix).
+- Wall jitter 66–132.5 with the key on: p95 0.08, p99 1.36 mm/frame (dev 0.06 / 0.93).
+- seek_test ps1 and detailed: OK (v40.99).
+
+Not yet the target (50% and 0 clip steps on both models). It needs sph18's lanes off her flanks (in progress), using stoClenchSq.
+
+## Batch 9 (r20, WIP, opt-in): qa's outline measure, and the ray press (`snaptrap-sto19-clench=on`, `snaptrap-sto19-ray`)
+
+qa could not tell the clench on from off on the film lens. Measured with qa's metric: share of her outline whose neighbouring wall is within 3 cm (tools/sto_sil_probe.js, run with tools/sto_pe_render.js; lens side and acid/tentacles excluded).
+- **On dev head:** 0% with the clench off and 0% with it on (batch 8).
+- **Gap from her outline to the wall behind it:**
+  - median 48 cm (off) and 48 cm (on) in the squeezes;
+  - p10 19 cm.
+- **Why:** batch 8 pressed her flanks and back in 3D, but the lens sits 0.4–0.9 m off her and sees the wall 20–50 cm behind her outline.
+
+**The ray press** (12a4 stwRayShow; 12a calls it between the display despike and sbShow):
+- **What moves:** each squeeze brings wall points forward along their own ray from the lens:
+  - points just outside her silhouette (her proxy's 35 capsules in camera space) come up to her rim's depth;
+  - points behind her come up to just behind her back.
+- **Why it can't cover her:** a point moved along its ray keeps its place on screen, so it can never come over her. This holds by construction (the clip confirms she stays in view).
+- **Why on the display side:** done in the cage, the despike read the moved points as spikes and pulled their neighbours sideways over her.
+- **Motion:** slow, heavy ease (0.22 s in, 0.4 s out), snapped at cuts.
+- **Margins:** keeps 1.4 cm off her proxy and off the tentacle rings.
+
+Results (clip `docs/img/r19/sto19_b9_film_122.4-125.6_raypress.mp4`: b8 | tuned | full strength):
+
+| | gap median | gap p10 | within 3 cm |
+|---|---|---|---|
+| tuned | 28 cm | 14 cm | 0% |
+| full strength | 27 cm | 13 cm | 1–8% |
+
+At full strength the lit wall visibly comes up round her; the tuned version is subtle.
+
+**The limit:** the drawn stomach mesh's edges near her are 5–17 cm (median 10 cm). A triangle bridging her rim and the wall behind her can't come within 3 cm of her outline. 60% within 3 cm needs a finer wall there: a local contact skirt or more rows round her. That is a structural decision, put to the parent.
+
+Gates: the default (clench off) is pixel-identical to dev head. seek_test ps1 and detailed: OK. clip_check of the ray press: not yet run.

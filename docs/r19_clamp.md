@@ -157,3 +157,125 @@ Clips (docs/img/r19/clamp/):
   −51 mm and 18.65, both models) are in v40.99 too.
 - "off": still_ab 0.000% vs v40.99 (17.5, 17.9, 18.0, 18.2, 18.6, 20, 30). seek_test ps1 and detailed: OK. Pop scan 17.7–18.4: the same as v40.99.
 - Clips: b10_rim_17.7-18.4_v4099_top_now_bottom.mp4, b10_rim_18.0_v4099_spheredent_now.png (v40.99 | bigger spheres | now).
+
+## Batch 11: wrack_check follows the anchors; the wall's sawtooth as a ring closes (snaptrap-gul-steady "steady" by default)
+
+- tools/wrack_check.js:
+  - `--anchor T_NAME` makes --t0 / --t1 offsets from that anchor (window.__st.dbg.T), so the window follows the inserts.
+  - `--bysec 0.5` prints wall jitter within shots, by time bin.
+  - `--ls key=value,...` sets localStorage.
+  - A lens jump over 0.3 m in one frame now counts as a cut. "The side chamber (her face)" cuts inside itself at 43.35, which gave a
+    112 mm/frame spike.
+- Two sources found and eased (12a_gut_anim):
+  - The row-to-row slope limit on the wall's radius was a hard min. A closing wave ring's steep front handed rows over to it one after
+    another, so the ring closed in a sawtooth: steps of −19 −28 −22 −23 −25 −17 −23 −15 mm at 44.0, 1.2 m behind her, where the flesh lag
+    is not shown. The limit now eases in over 4 cm. It is C1 and never passes the hard limit. Now −22 −24 −22 −22 −23 −20 −20 −15.
+  - The clamp's span along her (her head to her feet's tips) followed lab18's surging feet in jumps, so the wall's hold on her jumped
+    30–40 mm a frame where her feet lead. Its two ends now ease over 0.08 s (reset on a seek).
+- wrack_check, anchored on T_SQUEEZE, dev v41.02 vs now (wall near her, p95 / p99 mm/frame; within shots in brackets):
+  - +6.05..+14.05 (36.3–44.3): 1.82 / 7.42 (6.06) → 1.64 / 7.07 (5.71).
+  - −1..+6.05 (29.25–36.3): 1.36 / 7.55 (6.20) → 1.29 / 7.55 (6.10).
+  - Spine unchanged (2.99, 2.76).
+  - Still over 5.2. Of the vertices over 5.2 within shots: free wall 43%, by the lens 11%, the rest on her (ears and feet most).
+- Camp insert on vs off at the same anchored window: 7.10 vs 6.00. herM carries a raw-time tremble (10_pose herMBase0,
+  0.008 sin 9t + 0.005 sin 23t). It is too slow to make jitter itself, but it reshuffles which frames are worst. Not changed.
+- "classic": still_ab 0.000% vs v41.02 (7/7). seek_test ps1 and detailed: OK. clip_check 29–60: the same as v41.02 (0 bad steps).
+- Batch 11b, the main lever: batch 6's radius filter on her held legs' rows now steadies every clamped row, opening over 0.1 s and
+  closing onto her over 35 ms (her legs' rows both ways over 0.1 s, as before). The clamp's wrap had copied her outline's jumps (a
+  spoke's exit flicking off a limb) onto the wall.
+  - A filter both ways on every row reached 5.02, but the hug under a ring's peak fell from 85% to 56%: the wall lagged off her.
+    Rejected.
+  - Opening only: 5.49, the hug kept.
+  - Now, at T_SQUEEZE +6.05..+14.05 (36.3–44.3): wall p99 7.42 → 6.44, within shots 6.06 → **5.08** (under 5.2). Spine 2.99. Contact
+    93% (unchanged). Hug median 85% → 75%, p90 100%.
+  - At −1..+6.05 (29.25–36.3): within shots 6.20 → about 5.87, still over. Its p99 sits at the squeeze's start (29.5–30.5), mostly
+    on her. Next.
+  - At +14.05..+22 (44.3–52.25): 2.96 within shots, hug 83%.
+- Gates: "classic" still_ab 0.000% vs v41.02 (7/7). seek_test ps1 and detailed OK. clip_check 22–60: 0 bad steps (gullet worst 2.5 mm
+  clear). Pop scan 39.4–41.4: none, the same as v41.02.
+- Clip: b11_steady_39.4-41.4_v4102_top_now_bottom.mp4.
+
+## Batch 12 (the parent's rulings: within shots over the whole gullet; anchor her tremble; ease her ends)
+
+- 10_pose herMBase0: her tremble in the gullet's grip runs on t − OPEN_S (the gullet's clock with the opening's inserts taken out)
+  under gul-steady. With no insert it is identical.
+- 12a: the steadying covers her ends too. From 0.15 m inside each end of the clamp's span to about 0.4 m past it (her ear tips, her
+  toes), it opens over 0.1 s and closes over 70 ms, whatever the clamp's share there. It also covers the throat clamp's hold (exT):
+  as that let go at T_SQUEEZE − 0.45, the wall on her thigh had jumped +37 / −53 mm a frame.
+- wrack_check `--bysec 1` now means 1-s bins (it read "1" as the old on/off flag).
+- Whole gullet, T_SQUEEZE −1..+26.5 (29.25–56.75), dev d1e841a (batch 11 in) vs now. Wall near her, p99 within shots
+  (hug median; contact):
+  - −1..6: 6.09 (71%; 90%) → 3.70 (58%; 91%).
+  - 6..13: 5.48 (88%; 94%) → 2.93 (79%; 94%).
+  - 13..20: 4.17 (88%; 92%) → 2.62 (83%; 91%).
+  - 20..26.5: 3.36 (96%; 94%) → 1.94 (92%; 94%). (The last three windows were measured before the exT change, which only acts
+    before 30.25.)
+- Half-second bins still over 5.2:
+  - 29.5 (14.2, was 23.2) and 30.0 (12.1): the top rows 0–5, where her raised arms are. There the drawn skin differs from every wall
+    stage after the spring. It is most likely 12a1's contact sleeve following her arms (not proven yet).
+  - 32.0 (6.45), 41.0 (7.48), 43.0 (6.29), 55.5 (6.54).
+- Gates: "classic" still_ab 0.000% vs dev d1e841a (8/8, classic on both). seek_test ps1 and detailed OK. clip_check 22–60, gullet:
+  0 bad steps. The funnel's steps at 22.5–22.55 (hand −42.8 mm ps1, −30.6 mm detailed) are in dev too.
+
+## Batch 13 (the parent's rulings: the hug back, the 29.5–30 bins)
+
+- The hug: under a wave ring's peak (its squeeze 0.3..0.7) the eased close is not eased at all, so the ring shuts onto her as it rolls
+  over her. A ring's own close has been smooth since the soft slope limit.
+  - Tried and rejected: capping the eased close's lag at 8 mm (hug back, but jitter 6.21 / 5.18); 15 mm (5.96, hug 65%); resting the
+    wall 6 mm into her margin (it built up frame on frame through the latch: broken).
+- Her ends: the head end's zone reaches about 0.8 m past the span (her raised hands), under either clamp. Her left hand swept the wall
+  at 30.0 and it had snapped back 50 mm a frame.
+- The 29.5–30 bins are not 12a1's sleeve. The drawn mesh is the wall plus the display despike, and switching the despike off changed
+  nothing. They are the gullet's top rows 0–5, where it joins the throat, as her chest (29.1) and left arm (30.0) slide past under
+  the throat clamp's release.
+- Whole gullet, T_SQUEEZE −1..+26.5. Wall p99 within shots (hug median; contact), dev → now:
+  - −1..6: 6.09 (71%; 90%) → 3.59 (73%; 91%). "classic" here: 6.18, 71%.
+  - 6..13: 5.48 (88%; 94%) → 3.08 (88%; 95%).
+  - 13..20: 4.17 (88%; 92%) → 2.68 (88%; 91%).
+  - 20..26.5: 3.36 (96%; 94%) → 1.85 (96%; 94%).
+- 1-s bins still over 5.2: 29 (10.8), 30 (7.5), 41 (8.1), 43 (6.3).
+- Gates: "classic" still_ab 0.000% vs dev (8/8). seek_test ps1 and detailed OK. clip_check 24–60, gullet: 0 bad steps on both models.
+
+## Batch 14: the funnel gives outward over her hands and boots (snaptrap-fun-arms "on")
+
+- clip_check 12–27, dev c63ee21, inserts on: her hand and fingers 22.45–22.60 (PS1 −44 mm, 6 steps; detailed f1 −32 mm, 5) and her boot
+  at 21.95 (detailed −9 mm).
+- Cause: before the swallow the funnel clings to her spheres, pushing each wall point out of a sphere by the nearest way. Where her hand
+  stood past the wall, the points on the axis side of it were pushed inward, under her hand. Adding finger spheres changed nothing, and
+  neither did spreading the spokes' exits (the rays aren't on until the swallow).
+- Fix (12_maw_anim, under snaptrap-fun-arms):
+  - Where any of her spheres (her body's, plus the funnel's own copies of her forearms, fingers, claws, thumbs, and the proxy's boot
+    capsules toe to heel) stands past the wall's radius, the wall gives outward over it by the overshoot plus 3 cm, spread smoothly
+    0.22 m wide (no tent).
+- Now, inserts on: detailed 0 bad steps; PS1 1 (her hand over the lip at 19.30, −7.4 mm: open21 is taking it from her pose side). The
+  PS1 foot at 22.0 hasn't come back.
+- Inserts off (taunt, camp and gulp off): PS1 hand 14.4 / 17.65 (−7 / −10 mm), f2 21.2 (−30 mm, after the swallow). Her braid 19.6–20.6
+  in the funnel and 25.2–25.55 in the throat (to −105 mm) are in dev too. Not yet done.
+- "off": still_ab 0.000% vs dev (7/7). seek_test ps1 and detailed OK.
+- Clips: b14_funnel_hand_22.3-22.7_dev_top_now_bottom.mp4, b14_funnel_hand_22.5_dev_left_now_right_detailed_top_ps1_bottom.png.
+
+### The weld rows (old bins 29–30), checked by eye
+
+- The gulp insert added 1.0 s, so the old 28.8–30.6 is now 29.8–31.6 (T_SQUEEZE 31.25).
+- Rendered from the film lens on both models, at real speed and half speed: b14_weld_29.8-31.6_{real,half}speed_detailed_left_ps1_right.mp4,
+  plus b14_weld_8frames_halfspeed_detailed.png (8 consecutive frames).
+- In the cutaway, the throat's cut edge is shoved out by her chest and raised arm and closes back behind them, smoothly from frame to
+  frame. After the cut into the tube, the folds round her head drift slowly.
+- A sign-flip (buzz) count on the frames of the weld region doesn't rise above the film's own grain floor (about 5% of pixels in either
+  shot).
+- Verdict: reads as flesh pushed aside and following back. No buzz or flicker seen. Exempt, per the parent's ruling.
+
+### Bins 42 and 43 (the old 41 and 43): her right leg's kick
+
+- wrack_check by second, whole gullet: bin 42 (detailed p99 14.8, PS1 9.0) and bin 43 (PS1 5.7). The rest is ≤ 5.2 apart from the weld (30–31).
+- Worst vertices: rows 127–155, 0.15–0.25 m from her right foot and shin, as she kicks it up into the tube where it is shut to 0.12 m
+  ahead of her. For example, row 145 goes 0.37 → 0.56 m from the centre line in two steps at 42.74.
+- The chain, traced stage by stage:
+  - It isn't the cage spring, the floor (GUL_MR), the slopes, the flesh, the hold or the sleeve. It's the push spread (sbSpread), fed by
+    her exits on the next spokes of the row.
+  - Those exits jump with her proxy. Her foot capsules move 3–6 cm a step (a 2.6 m/s kick), and their radii from the squash fit
+    (12a6 gsqCaps) swing 39 → 63 → 97 mm frame to frame.
+  - Tried and reverted, since none removed the motion: easing the row's nL switch on the wrap; resetting stale held exits when a row's nL
+    comes back on; spreading need and push-outs along the tube; rate-limiting the proxy's radii.
+- By eye at half speed (b14_kick_42.4-43.2_halfspeed_detailed_left_ps1_right.mp4): the flesh over her legs lifts with the kick and
+  follows it from frame to frame. No pop and no buzz. Same character as the weld rows.

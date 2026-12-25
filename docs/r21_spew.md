@@ -45,3 +45,154 @@ Clip: `img/r21/spew/b2_spews_detailed.mp4`; frames `img/r21/spew/b2_frames_detai
 
 Still wrong: A's rope is still short (the mouth is too close: waiting on acid18); the runnels on her arm are hard to make out from the front
 lens; no mist; the pool's heave and her reaction are with wear20 and end20; PS1 has had stills only, no clip watched yet.
+
+## Batch 3: A rears back to fire
+
+Behind the same toggle (`SPEW21_LS` in 01_core, so 12dz's tracks can read it at load): two keys added to A's track in 12dz (EVA) and one
+factor in `spwEvertAt`. From aSpew - 0.62 its head draws off up and to her left and its proboscis draws most of the way in; it recoils a
+little as it fires and stays back through the flow; then acid18's own key takes it on. The gout now crosses about half a metre in view.
+
+Gates: seek_test OK on both; still_ab toggle off against the pre-spew21 build, 8 times 105 .. 118 s, 0.000% on both; clip_check 95 .. 125
+on both, 0 bad steps; everter_clear 111.5 .. 115.5: least gaps A-B 135 mm (as before), A-S4 256 mm (was 71 mm), B-S4 268 mm (as before),
+largest head moves per step unchanged; tent_ev 111 .. 116: unchanged (least 148 mm).
+
+Clips (real speed, 111.8 .. 118.2 s): `img/r21/spew/b3_spews_detailed.mp4`, `img/r21/spew/b3_spews_ps1.mp4`; frames `b3_frames_detailed.jpg`, `b3_frames_ps1.jpg`.
+
+Still wrong: A's head sits in the dim top-left corner of "It spews by her" while it fires (the lens could widen or pan a little: cam19);
+no mist; runnels on her arm hard to see from the front; the old drop mesh's plates at the flood (12dz drpMesh) not yet restyled.
+
+## Batch 4: the old drop mesh's plates at the flood
+
+wear20's finding (qa19 #43): the bright flat orange plates lying on the acid at the flood were 12dz's pool spatter under a gush (spwGushH: drops
+flattened to 0.16 of their height, up to 20 cm across). Behind the toggle they are now beads of at most 12 mm that sink and are gone in 0.7 s.
+Off | on at 126 s and 127 s: `img/r21/spew/b4_plates_off_on.jpg`.
+
+Gates: seek_test OK on both; still_ab toggle off against dev v41.02 (off), 7 times 113 .. 128 s, 0.000% on both models.
+
+## Batch 5: mist, runnels, phones
+
+- Mist: up to 7 large faint soft quads (shaded, normal blending, at most 14% opacity, faded near the lens) rise and spread off where the deluge
+  lands, 2 small ones off A's hit.
+- A's runnels along her upper arm are wider and sit prouder, so one or two read from the front lens.
+- Under PHONE.on the splash ropes and streaks are halved again.
+
+Gates: seek_test OK on both; still_ab toggle off against dev v41.02 (off), 6 times 112.6 .. 118 s, 0.000% on both; phone mode renders with no
+page errors. Cost (headless): detailed 0.6 .. 1.0 ms (the deluge is the 1.0), PS1 0.3 .. 0.5 ms.
+
+Clip: `img/r21/spew/b5_spews_detailed.mp4`; close crops `img/r21/spew/b5_close_detailed.jpg`.
+
+Still wrong: the mist is very faint in stills (not yet judged in motion on PS1); the deluge is at the 1 ms budget on the detailed model;
+the deluge column still crosses behind her head from the lens (it lands on her upper back by the wall); A's head is in the dim corner of the
+frame while it fires (cam19).
+
+## Batch 6: the deluge is a mass that breaks (qa20 Q50)
+
+- Its centre is aimed at her hunched shoulders and upper back, at least 19 cm behind her crown, by the wall; never at her head.
+- The flow is a first heavy slug (0.35 s), then two more surges, thin between them (`surgeD`); each surge lands on another side of her
+  shoulders (`dSide`: centre, 12 cm to one side, 12 cm to the other), so nothing is held on one spot for more than about 0.4 s.
+- The ropes thrown off it go mostly out to both sides (curtains off her shoulders) and follow the surges.
+
+Gates: seek_test OK on both; still_ab toggle off against dev v41.02 (off), 6 times, 0.000% on both; clip_check 95 .. 125 on both, 0 bad steps.
+Stills from the film lens at deluge + 0.2, + 0.8, + 1.5 s on both models: `img/r21/spew/q50/` (and `sheet.jpg`: detailed above, PS1 below, + 0.2 .. + 1.8).
+
+Still wrong: from this low, close lens the column is still seen in front of the wall right beside and behind her head; her pose is end20's.
+
+## Batch 7: the fluid stops holding a shape (qa19 #48) and the after-slugs
+
+What changed (all in `src/12dzs_spewfluid.js`, behind `snaptrap-spew21`):
+
+- Own material for every bank instead of the shared acid material: translucent amber, soft view-angle edge (alpha 0.12 at the rim to 0.74 face-on),
+  specular cut and broadened, no mirror highlight. The gold-foil look on the detailed model is gone.
+- The column ends at its own width: the flared foot (the "hat brim" disc and the cone on her head) is removed.
+- The rope "tongues" off each hit are now short pulsed gobbets, each thrown at its own angle and speed and gone within its own flight; nothing
+  is fed from a fixed ring any more, so the wire-claw prongs are gone.
+- Crowns are uneven cups rather than closed shells.
+- Runnels drain: every ribbon on her thins from the top and is gone 1.1 s after its feed stops; the whole fluid group fades over the last
+  0.3 s before `T_EVS1` and is off after it. Nothing of mine is on screen in "The everter (close)" (the stiff loops and the cone at
+  117.9 .. 119.6 are gone on both models).
+- After-slugs: two, at deluge + 0.16 and + 0.36 of its flow, both before `T_EVS1`, aimed as the deluge is (mid-shoulders, at least 19 cm
+  behind the crown, from her live shoulder and head positions). The brief asked for four out to 118.8; I did not add any after `T_EVS1`
+  because that is another shot with S4 out of frame and they would come from nowhere.
+
+Gates: build OK; seek_test OK on both; still_ab toggle off against dev v41.02 (off) at 113.3, 114.5, 115.5, 117.2, 118.0, 119.4: 0.000% on
+both; clip_check 95 .. 125 on both, 0 steps through her or the wall. Cost: detailed 0.5 .. 1.0 ms (1.0 at 116.2), ps1 0.2 .. 0.5.
+
+Still wrong, by eye from the clips:
+
+- The deluge is still one tan column held between S4's mouth and her shoulders for about a second. It surges and shifts but it does not
+  neck and break; in stills it reads as a soft bag. This is the biggest remaining fault.
+- A's and B's streams are smooth tubes of even width: no necking into drops along the flight.
+- The hits do not burst wide. Mass is kept to the impact (no thinning) but the crown is small and leaf-shaped, not a sheet thrown outward.
+- The new material is matte and a little flat: it lost the foil but also most of the wet look. PS1 reads as flat caramel.
+- The streak drops still read as a scatter of small dashes around the hits.
+- Her reaction (end20's duck) is not merged into this branch; A's head stays in the dim frame corner (lens, cam19).
+
+Before / after at qa19's times, both models: `img/r21/spew/b7_before.jpg`, `img/r21/spew/b7_after.jpg`; close crops
+`img/r21/spew/b7_close_detailed.jpg`. Clips (real speed, 111.8 .. 119.6 s): `img/r21/spew/b7_spews_detailed.mp4`,
+`img/r21/spew/b7_spews_ps1.mp4`; frames `b7_frames_detailed.jpg`, `b7_frames_ps1.jpg`.
+
+After merging dev (which adds "Her face: it burns", 1.4 s after the deluge, and end20's duck): my fluid now ends at the sequence's own end
+(`T_EVS1 - BURN_X`), so the added face shot carries none of it. Gates re-run on the merged build: seek_test OK on both; still_ab toggle off
+against the new dev (off), 7 times 113.3 .. 119.4, 0.000% on both; clip_check 95 .. 125 on both, 0 bad steps; cost detailed 0.5 .. 0.9 ms.
+The clips and frame sheets above are from the merged build; `b7_before.jpg` / `b7_after.jpg` are from before the merge (same lens both sides).
+
+## Batch 8: streams that neck and break, thrown sheets, the wet look, teardrop drops
+
+- Streams and the deluge neck in flight: a wave carried with the fluid grows with distance from the mouth until it pinches the rope into
+  separate rounded lobes with air between them before the hit (A/B about 4 lobes in flight, the deluge 2 .. 3). The deluge is thinner
+  (radius 0.105, was 0.135) and no longer a held column.
+- Each hit throws a sheet: with every pulse a crown opens to full width (A 0.105, B 0.085, deluge 0.2 leaning away behind her) in 0.12 s,
+  thins, its lip tears into lobes as it sags, gone in 0.34 s. Two in the air at most.
+- Material: opaque-ish body with a soft outermost fade, a bright thin rim, a narrow highlight streak that moves with the flow, darker core.
+  PS1: two-tone (amber body, pale edge band), no highlight.
+- Drops: under half as many, about 1.7 x the size, teardrop geometry (round head leading, tapered tail).
+- After-slugs moved earlier (deluge flow + 0.1 and + 0.23); the pool landing list ends with the second one. Nothing falls after the
+  sequence's own end.
+
+Gates (before merging dev head): seek_test OK on both; still_ab toggle off vs dev c0477d2 (off), 7 times, 0.000% on both; clip_check
+95 .. 125 on both, 0 bad steps; cost detailed 0.4 .. 1.0 ms, ps1 0.3 .. 0.5.
+
+Still wrong: the lobes of A's stream are large and egg-like in close crops (they read as a string of beads more than a torn stream);
+the deluge's first slug leaves the mouth with a blunt flat top; the thrown sheets are short-lived and small on screen at the film's lens
+and I cannot say they read as a sheet at real speed; the highlight streak is faint; in "The roof lets go" she ducks to the frame's bottom
+edge so most of the deluge's landing is out of picture (cam19 is reframing).
+
+Clips (112.2 .. 119.4): `img/r21/spew/b8_spews_detailed.mp4`, `b8_spews_ps1.mp4`; frames `b8_frames_detailed.jpg`, `b8_frames_ps1.jpg`;
+close crops `b8_close_detailed.jpg`.
+
+## Batch 9: a torn stream, bigger sheets, rounded slug heads, cost
+
+- The necking is uneven: the wave's phase and the pinch threshold are both warped by slow noise, so lobes come in different lengths (long
+  ropes, short gaps) and a ragged thin thread still joins some of them.
+- Thrown sheets about double the width (A 0.2, B 0.16, deluge 0.3), 0.5 s each, leaning 0.7 the way the stream was going (the deluge's
+  away behind her head).
+- Every lobe starts and ends with a rounded cap (two extra rings), and its leading end is drawn out.
+- Highlight streak broader and about 1.8 x stronger.
+- Cost: the old probe sampled fixed seconds and missed the peaks; a sweep every 0.4 s from A's first fluid showed batch 8 peaking at 1.6 ms
+  on detailed. Trimmed rings, runnel points and counts: now 0.1 .. 0.9 ms on detailed, 0.1 .. 0.6 on ps1 (min of 14 samples, software GL).
+
+Gates on the merged build (dev head): seek_test OK on both; still_ab toggle off vs dev head (off), 7 times across the sequence, 0.000% on
+both; clip_check 95 .. 125 on both, 0 steps through her or the wall.
+
+Still wrong: A's sheet is thrown again with every pulse, so over the 1.3 s of flow it reads as one standing gold fan off her shoulder,
+close to a cloak; it should be one big burst then smaller ones. The deluge still starts as a thick blob close under the mouth (the fall
+is only about 0.4 m). On PS1 the sheets are flat yellow shapes. Most of the deluge's landing is at the frame's bottom edge.
+
+Clips (merged build, from 113.4): `img/r21/spew/b9_spews_detailed.mp4`, `b9_spews_ps1.mp4`; frames `b9_frames_*.jpg`; stills
+`b9_stills_detailed.jpg`.
+
+## Batch 10: bursts not a fan, the deluge's neck, torn sheets, PS1 tones
+
+- Sheets are thrown on a schedule per hit: one big burst at first contact, then two to five smaller uneven ones (A at +0.34, +0.61, +1.02 s;
+  the deluge's follow its surges). Each lives 0.4 .. 0.57 s. No standing fan.
+- Sheets tear: holes open toward the lip (a discard pattern in the fragment shader, both models).
+- The deluge leaves the mouth as a neck (0.42 of its width) and widens as it falls; necking into lobes starts later in the fall.
+- PS1: three tones (dark core, amber body, pale edge band) and a broken edge; no flat yellow block.
+
+Gates on the merged build (dev head, v41.04): seek_test OK on both; still_ab toggle off vs dev head (off), 7 times, 0.000% on both;
+clip_check 95 .. 125 on both, 0 bad steps; cost detailed 0.0 .. 1.0 ms (one sample at 1.0), ps1 0.1 .. 0.6.
+
+Still wrong: at the film's lens the smaller bursts are hard to tell from the gobbets; the deluge's landing is still mostly at the frame's
+bottom edge (lens); the hole pattern is regular if you look at one sheet in a still.
+
+Clips (merged build, from 113.6): `img/r21/spew/b10_spews_detailed.mp4`, `b10_spews_ps1.mp4`; frames `b10_frames_*.jpg`.

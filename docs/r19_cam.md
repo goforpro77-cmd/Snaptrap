@@ -131,3 +131,54 @@ Gates: still_ab off vs a v40.97-head build (off) at 44.8 44.9 45.5 52.0 52.1 52.
 For face20: with its lens, 97.0-97.5 still shows the back of her head and her shoulder at ~0.3 m, then the lens swings to her front at ~97.6.
 
 Gates: still_ab off vs a v40.97-head build (off) at 97.4 104.5 106.0 120.6: 0.000%; the 96.6-98.6 clip on vs off: identical. seek_test ps1 and detailed: OK.
+
+## Batch 10 (dev v41.02; qa20 #11 again)
+
+qa20's v40.99 / v41.00 reports of "Under" sinking through the surface were on builds without batch 7 (`function c19Sub` first appears in
+versions/snaptrap-v41.01.html). On v41.02 the surface also carries vertex ripples (her struggle under it, splash and bubble rings, 12a), up to
+~6 cm over poolYAt near the lens, and wear20's dim amber underside. The margin is now 15 cm under poolYAt (soft min, after the ease).
+Measured against the pool mesh's actual vertex heights within 0.35 m of the lens, every frame of the shot at 60 fps: clearance 0.18 m at
+worst (ps1), 0.21 m (detailed); first frame 0.20 / 0.21 m. Lens steady (< 0.018 m, < 0.9 deg a frame). Clips (both models)
+`30_under_clear_of_real_surface_detailed_before_after.mp4`, `30_under_clear_of_real_surface_ps1_before_after.mp4`.
+
+For end20: in the first ~0.6 s of "Under" her head is still at the surface, so from below her face is up in the amber ceiling.
+
+Gates: still_ab off vs a v41.02-head build (off) at 60.0 127.65 128.5: 0.000%. seek_test ps1 and detailed: OK.
+
+## Batch 11 (dev v41.02; face shots that showed no face)
+
+Rule (parent / qa20): a shot named for her face holds her face at 15%+ of the frame's height, lit, for most of it. With the X-ray on, the
+same slots (name, start, blend: nothing replaced or re-timed) take X-ray face lenses (c19FaceSects, applied over stagedShots):
+
+| Shot | Before | After |
+|---|---|---|
+| Clawing back up (her face) 33.44 | down the tube onto the top and back of her head | she lies along the tube on her back, face up: a lens 0.78 m above her face (her head's line, mostly square to the tube, eased 0.5 s), up the frame along her body to her head, through a plane cut of the tube at her head facing the lens (0.6 x 0.5 m). Her face ~20% of the height, front on. Clip `31_clawing_back_up_face_before_after.mp4` |
+| Forced through (her face) 36.98 | a dot 1.6 m down the tube (her arms overhead keep the tube lens back) | the same at 0.75 m: her face ~25% of the height for all but the last 0.05 s (her head drops). Clip `32_forced_through_face_before_after.mp4` |
+| The last squeeze (her face) 56.50 | the dark crown of her head | the same, the cut reaching 1.1 m round her (at the cardia the stomach's bulk stands by the tube and buried the lens): her face from 56.8 to the end (the first 0.3 s she looks down). Clip `33_last_squeeze_face_before_after.mp4` |
+| Her face: it is choosing 76.70 | her hand and the machete's handle over her face: she faces the near wall, every face lens was clamped round behind her (tried 15-55 deg, lifts -0.1 .. 0.35: all from behind) | the X-ray face lens of "Her face, under it" (c19FaceXr: beyond the wall, 34 deg off her face's line, through a plane cut of the near wall): front on, her face ~17% of the height; her hand comes up to her face as she shrinks back (pose). The other side lands outside the chamber's cut. Clip `34_it_is_choosing_face_before_after.mp4` |
+
+All steady (< 0.045 m, < 0.8 deg a frame), head in frame 100%. Without the X-ray (snaptrap-xray off) they play exactly as before (still_ab 0.000%).
+
+Gates: still_ab off vs a v41.02-head build (off) at 33.7 37.2 56.8 77.0: 0.000%; X-ray off, on vs base at 33.7 37.2 56.8: 0.000%. seek_test ps1 and detailed: OK.
+
+## Batch 12 (dev v41.03: the direct hit; "Die, just die")
+
+| Shot | Before | After |
+|---|---|---|
+| It spews by her 113.28 (A fires at 113.88) | A's head in the dim top-left corner, 30 deg off the frame's middle; she ducks to the bottom edge | with spew21's fluid on: the lens pulled back 0.35 m and aimed between A's mouth and her head (2:1 toward her, 0.1 m low), eased 0.3 s: mouth, the gout across the gap and her (ducked) in frame |
+| ADDED: It eats at her (close) 114.38-115.28 (0.5 s after the gout lands, 0.9 s) | (none) | close on her left shoulder and upper arm from behind-left, 0.55 m, a little under the shoulder, aimed 42% of the way to her head: the acid sheeting down her sleeve and arm, her face at the top edge; never on her chest. Then "It spews by her" again on its own lens for B's spew (115.28). Nothing re-timed. Clip `36_direct_hit_fire_and_close_before_after.mp4` |
+| Die, just die (her face) 72.58 | her forearm over her face (she faces the near wall, every face lens clamped round behind her) | the X-ray face lens (c19FaceXr) through the near wall, following her face's line (1.2 s) and head (0.45 s) slowly as she thrashes: three-quarter, profile, then front on; < 0.026 m, 1.2 deg a frame. Clip `35_die_just_die_face_xray_before_after.mp4` |
+| Bones (her face) | | tried the same: the cut missed the wall slab over her head and then her face turns from it: left as it was (a back view, as the parent allows) |
+
+c19FaceXr's ease and side latch are now keyed per shot (Bones glided on from Die's lens); "Her face, under it" is unchanged (still_ab on vs base 0.000% at 79.5 80.2).
+
+Gates: still_ab off vs a v41.03-head build (off) at 72.8 74.5 79.5 113.6 114.6: 0.000%; X-ray and spew21 off, on vs base at 72.8 74.5 114.6: 0.000%. seek_test ps1 and detailed: OK. Lens probe: It spews by her < 0.010 m a frame, It eats at her < 0.001 m.
+
+## Batch 13 (qa19 #52 "The roof lets go", #41 "At the surface (her face)")
+
+| Shot | Before | After |
+|---|---|---|
+| The roof lets go 115.73 | she ducks to the frame's bottom edge (end20's duck and press) and the deluge lands out of picture | aimed between S4's mouth and her head (3:2 toward her, 0.12 m low), pulled back 0.3 m and dropped 0.08 m, eased 0.3 s: the bulb's mouth, the falling mass and her ducked under her forearms in frame for the whole flow, both models. Clips `37_roof_lets_go_{detailed,ps1}_before_after.mp4` |
+| At the surface (her face) 127.74 | the first 0.3 s on her chin (the rise onto the face lens took 0.5 s) | the rise 0.22 s: her face reads from ~0.2 s into the 0.9 s shot. Faster opened behind the wall slab (batch 8). Clip `38_at_the_surface_shorter_rise_before_after.mp4` |
+
+Gates: still_ab off vs a v41.03-head build (off) at 116.5 127.9: 0.000%. seek_test ps1 and detailed: OK.

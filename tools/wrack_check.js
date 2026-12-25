@@ -9,7 +9,7 @@
                   while a ring is on her
      jitter       the lab's shake: per vertex the reversal of acceleration between consecutive frames, sqrt(max(0, -a1.a2)) (mm/frame),
                   on the gullet rows within 1.5 m of her and on her joints; p95 over the window (low < 0.4, high > 1.5)
-   usage: node tools/wrack_check.js --html snaptrap.html [--models ps1] [--t0 25.6] [--t1 42.9] [--fps 60] [--speed 0.75] [--every 1]
+   usage: node tools/wrack_check.js --html snaptrap.html [--models ps1] [--t0 25.6] [--t1 42.9] [--fps 60] [--speed 0.75] [--every 1] [--anchor T_SQUEEZE (t0/t1 become offsets)] [--bysec 0.5] [--ls key=value,...]
    env SNAPTRAP_BOLDGUL=wrack|bold|classic picks the gullet. */
 const { chromium } = require('playwright');
 const path = require('path');
@@ -22,11 +22,16 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
   await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
   const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
   if (opt.models) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-models', m); } catch (e) {} }, opt.models);
+  if (opt.ls) await p.addInitScript((kv) => { for (const e of kv.split(',')) { const i = e.indexOf('='); if (i > 0) try { localStorage.setItem(e.slice(0, i), e.slice(i + 1)); } catch (x) {} } }, opt.ls);   // (r20 clamp18: --ls snaptrap-open-camp=off,...)
   if (process.env.SNAPTRAP_BOLDGUL) await p.addInitScript((m) => { try { localStorage.setItem('snaptrap-bold-gul', m); } catch (e) {} }, process.env.SNAPTRAP_BOLDGUL);
   await p.goto('file://' + path.resolve(opt.html), { waitUntil: 'domcontentloaded', timeout: 240000 });
   await p.waitForFunction(() => window.__st && window.__st.dbg && window.__clip, null, { timeout: 240000 }); await p.waitForTimeout(800);
   await p.evaluate(() => { const s = window.__st; s.start('director'); s.play(false); s.dbg.renderer.render = () => {}; });
-  const res = await p.evaluate(([t0, t1, fps, speed]) => {
+  if (opt.anchor) {   // (r20 clamp18) --anchor T_NAME: --t0 / --t1 are offsets from that anchor (window.__st.dbg.T), so the window follows the film's inserts
+    const A = await p.evaluate((n) => { const T = window.__st.dbg.T || {}; return T[n]; }, opt.anchor);
+    if (!Number.isFinite(A)) { console.error(`unknown anchor ${opt.anchor}`); process.exit(2); }
+    opt.t0 = String(+(A + +opt.t0).toFixed(4)); opt.t1 = String(+(A + +opt.t1).toFixed(4)); console.log(`anchor ${opt.anchor} = ${A.toFixed(3)}: window ${opt.t0}..${opt.t1}`); }
+  const res = await p.evaluate(([t0, t1, fps, speed, BYS]) => {
     const st = window.__st, D = st.dbg, C = window.__clip, G = C.get(), Gw = window.__gulw, Q = window.__gsq, H = D.gulh;
     const Cs = G.gullet.userData.centers, NR = G.GUL_SEG, NC = G.GUL_RAD + 1, BP = D.BP;
     const nearRing = (x, y, z) => { let bi = 0, bd = 1e9; for (let i = 0; i <= NR; i++) { const c = Cs[i], d = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; };
@@ -39,7 +44,7 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
     for (let w = 0; w < 30; w++) st.stepTo(t0 - (30 - w) / fps * speed);
     while (t <= t1) {
       st.stepTo(t); out.frames++;
-      { let si = -1; try { si = D.shotIndex(t, { hip: new D.THREE.Vector3() }); } catch (e) {} out._S = out._S || []; out._S.push(si); if (out._S.length > 4) out._S.shift(); }   // (r18 peri: a cut inside the 4-frame window: the lens rows reshape at a cut, no motion on screen)
+      { let si = -1; try { si = D.shotIndex(t, { hip: new D.THREE.Vector3() }); } catch (e) {} const cp = D.cam.position; if (out._L && cp.distanceTo(out._L) > 0.3) out._cutN = (out._cutN || 0) + 1; out._L = (out._L || cp.clone()).copy(cp); si = si * 1000 + (out._cutN || 0); out._S = out._S || []; out._S.push(si); if (out._S.length > 4) out._S.shift(); }   // (r20 clamp18: and a lens jump > 0.3 m in a frame is a cut too: a shot can cut inside itself, "The side chamber (her face)" 43.35)   // (r18 peri: a cut inside the 4-frame window: the lens rows reshape at a cut, no motion on screen)
       const hm = D.pump.herM(t), rings = H.gulWave(t).rings.map((g) => ({ m: g.m, d: g.depth }));
       if (prevR) for (const g of rings) { if (g.d < 0.5) continue; let best = null; for (const r of prevR.rings) if (best === null || Math.abs(r.m - g.m) < Math.abs(best.m - g.m)) best = r;
         if (best && Math.abs(best.m - g.m) < 0.2) { const dt = t - prevR.t; out.spd.push((g.m - best.m) / dt); out.rel.push(((g.m - hm) - (best.m - prevR.hm)) / dt); } }
@@ -64,18 +69,19 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
       if (idxW !== ia) { out._W = []; idxW = ia; }
       out._W = out._W || []; out._W.push(cur); if (out._W.length > 4) out._W.shift();
       if (out._W.length === 4 && out._W.every((x) => x.length === cur.length)) { const [p0, p1, p2, p3] = out._W;
-        for (let v = 0; v < cur.length; v += 3) { let d = 0; for (let k = 0; k < 3; k++) { const a1 = p2[v + k] - 2 * p1[v + k] + p0[v + k], a2 = p3[v + k] - 2 * p2[v + k] + p1[v + k]; d += a1 * a2; } out.jw.push(Math.sqrt(Math.max(0, -d)) * 1000); if (new Set(out._S).size === 1) out.jwc.push(Math.sqrt(Math.max(0, -d)) * 1000); } }
+        for (let v = 0; v < cur.length; v += 3) { let d = 0; for (let k = 0; k < 3; k++) { const a1 = p2[v + k] - 2 * p1[v + k] + p0[v + k], a2 = p3[v + k] - 2 * p2[v + k] + p1[v + k]; d += a1 * a2; } out.jw.push(Math.sqrt(Math.max(0, -d)) * 1000); if (new Set(out._S).size === 1) { const sk = Math.floor(t / BYS) * BYS; (out.jwS = out.jwS || {})[sk] = out.jwS[sk] || []; out.jwS[sk].push(Math.sqrt(Math.max(0, -d)) * 1000); } if (new Set(out._S).size === 1) out.jwc.push(Math.sqrt(Math.max(0, -d)) * 1000); } }
       const hp = []; for (const k of J) hp.push(...D.R[k].getWorldPosition(new D.THREE.Vector3()).toArray());
       out._H = out._H || []; out._H.push(hp); if (out._H.length > 4) out._H.shift();
       if (out._H.length === 4) { const [p0, p1, p2, p3] = out._H; for (let v = 0; v < hp.length; v += 3) { let d = 0; for (let k = 0; k < 3; k++) { const a1 = p2[v + k] - 2 * p1[v + k] + p0[v + k], a2 = p3[v + k] - 2 * p2[v + k] + p1[v + k]; d += a1 * a2; } out.jh.push(Math.sqrt(Math.max(0, -d)) * 1000); if (new Set(out._S).size === 1) out.jhc.push(Math.sqrt(Math.max(0, -d)) * 1000); } }
       t += speed / fps * (D.slowAt ? D.slowAt(t) : 1);
     }
-    delete out._W; delete out._H; delete out._S;
+    delete out._W; delete out._H; delete out._S; delete out._L; delete out._cutN;
     const q = (A, f) => { if (!A.length) return NaN; const s = Float64Array.from(A).sort(); return s[Math.min(s.length - 1, Math.floor(f * s.length))]; }, mean = (A) => A.reduce((x, y) => x + y, 0) / (A.length || 1);
-    return { nt: out.nt, tT: out.tT, bad: out.bad, frames: out.frames, ringAbs: [mean(out.spd), q(out.spd, 0.5)], ringRel: [mean(out.rel), q(out.rel, 0.1), q(out.rel, 0.9)], n: out.spread.length,
+    const jwS = {}; for (const k in (out.jwS || {})) jwS[k] = [q(out.jwS[k], 0.95), q(out.jwS[k], 0.99), out.jwS[k].length]; delete out.jwS;
+    return { jwS, nt: out.nt, tT: out.tT, bad: out.bad, frames: out.frames, ringAbs: [mean(out.spd), q(out.spd, 0.5)], ringRel: [mean(out.rel), q(out.rel, 0.1), q(out.rel, 0.9)], n: out.spread.length,
       spread: [q(out.spread, 0.5), q(out.spread, 0.9)], spreadMM: [q(out.spreadMM, 0.5), q(out.spreadMM, 0.9)], hug: [q(out.hug, 0.5), q(out.hug, 0.9)], gSp: [q(out.gSp, 0.5), q(out.gSp, 0.9)], gHug: [q(out.gHug, 0.1), q(out.gHug, 0.5), q(out.gHug, 0.9)], touch: mean(out.touch), touchX: out.touchX ? mean(out.touchX) : NaN, gapR: [q(out.gapR, 0.5), q(out.gapR, 0.9)], gapA: [q(out.gapA, 0.5), q(out.gapA, 0.9)], spX: [q(out.spX, 0.5), q(out.spX, 0.9)], badT: out.badT, gSq: [q(out.gSq, 0.1), q(out.gSq, 0.5), q(out.gSq, 0.9), out.gSq.length],
       sq: [Math.max(0, ...out.sq), mean(out.sq)], jw: [q(out.jw, 0.95), q(out.jw, 0.99)], jh: [q(out.jh, 0.95), q(out.jh, 0.99)], jwc: [q(out.jwc, 0.95), q(out.jwc, 0.99)], jhc: [q(out.jhc, 0.95), q(out.jhc, 0.99)] };
-  }, [+opt.t0, +opt.t1, +opt.fps, +opt.speed]);
+  }, [+opt.t0, +opt.t1, +opt.fps, +opt.speed, +(opt.bysec || 0.5) >= 0.01 && +(opt.bysec || 0.5) <= 5 ? +(opt.bysec || 0.5) : 0.5]);
   await b.close();
   const f = (x, d = 1) => Number.isFinite(x) ? x.toFixed(d) : 'n/a';
   console.log(`wrack_check (${process.env.SNAPTRAP_BOLDGUL || 'default'}, ${opt.models || 'detailed'}) ${opt.t0}..${opt.t1}, ${res.frames} frames`);
@@ -86,6 +92,7 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
   if (res.badT) console.log(`  rows on her the wall touches her (within 20 mm of her drawn surface): ${f(res.touch, 0)}% (outside the side chambers' sacs, which bulge off her by design: ${f(res.touchX, 0)}%); ring rows > 30% spread by time: ${JSON.stringify(res.badT)}`);
   if (res.gapR) console.log(`  (r18 clamp) gap from the wall to her drawn surface on the rows across her: closest per row median ${f(res.gapR[0], 1)} / p90 ${f(res.gapR[1], 1)} mm; all round (every other spoke) median ${f(res.gapA[0], 1)} / p90 ${f(res.gapA[1], 1)} mm`);
   console.log(`  her squash peak ${f(res.sq[0] * 100, 0)}% (mean while a ring is on her ${f(res.sq[1] * 100, 0)}%)`);
+  if (opt.bysec && res.jwS) { console.log('  wall jitter within shots, by time bin (t: p95 / p99 mm/frame):'); for (const k of Object.keys(res.jwS).sort((x, y) => x - y)) { const [a5, a9] = res.jwS[k]; console.log(`    ${(+k).toFixed(2)}: ${a5.toFixed(2)} / ${a9.toFixed(2)}${a9 > 5.2 ? '  <' : ''}`); } }
   console.log(`  jitter p95 / p99 (mm/frame): wall near her ${f(res.jw[0], 2)} / ${f(res.jw[1], 2)}; her spine and head ${f(res.jh[0], 2)} / ${f(res.jh[1], 2)}`);
   console.log(`  jitter within shots (no cut in the 4-frame window) p95 / p99: wall near her ${f(res.jwc[0], 2)} / ${f(res.jwc[1], 2)}; her spine and head ${f(res.jhc[0], 2)} / ${f(res.jhc[1], 2)}`);
   if (process.env.WC_DUMP && res.tT) console.log('  touch by time: ' + Object.entries(res.tT).map(([k, [n, y]]) => k + ':' + Math.round(100 * y / n)).join(' '));
