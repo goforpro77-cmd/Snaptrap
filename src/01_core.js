@@ -6,6 +6,11 @@ const sm = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u
 const lerp = (a, b, u) => a + (b - a) * u;
 /* (r19 perf) localStorage snaptrap-perf-sqrt (on unless "off"): the film's busiest Math.hypot call sites use sqrt(a^2 + b^2) instead (V8's hypot is a
    variadic builtin: not inlined, and it allocates its result). Within an ulp of hypot; "off" is the old arithmetic bit for bit */
+/* (round 20, mob20: the phone mode. snaptrap-phone: "auto" (default: on for a touch device with a small screen) | "on" | "off" (the film as it was, pixel for pixel).
+   PHONE.on is fixed at load (what is built); the measures themselves are listed in docs/r20_mob.md. */
+const PHONE = (() => { let pref = "auto"; try { pref = localStorage.getItem("snaptrap-phone") || "auto"; } catch (e) {} if (pref !== "on" && pref !== "off") pref = "auto";
+  let touch = false, small = false; try { touch = navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches; small = Math.min(screen.width, screen.height) <= 600 || /Mobi|Android|iPhone|iPod/.test(navigator.userAgent); } catch (e) {}
+  return { pref, touch, small, on: pref === "on" || (pref === "auto" && touch && small) }; })();
 const PERF_SQRT = (() => { try { return localStorage.getItem("snaptrap-perf-sqrt") !== "off"; } catch (e) { return true; } })();
 const qh2 = PERF_SQRT ? (a, b) => Math.sqrt(a * a + b * b) : (a, b) => Math.hypot(a, b), qh3 = PERF_SQRT ? (a, b, c) => Math.sqrt(a * a + b * b + c * c) : (a, b, c) => Math.hypot(a, b, c);
 const easeOut = (u) => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
@@ -30,6 +35,8 @@ const STO_PACE = (() => { try { return localStorage.getItem("snaptrap-stopace") 
    her, nozzles in the wall squirt it, and it coats her. localStorage `snaptrap-sprayers` = "on" (default) | "off" (v40.2 exactly); page button
    "Sprayers", a reload. On, the stomach gains a beat: SPRAY_X scene seconds inserted at C_SPRAY (the quiet after the bones, before the clench) */
 const FIX18 = (() => { try { return localStorage.getItem("snaptrap-fix18") !== "off"; } catch (e) { return true; } })();   // (round 18, fix18: review v40.35 bug fixes; "off" = v40.35 as was)
+/* round 20 (end20): the last act's fixes, localStorage `snaptrap-end20` = "on" (default) | "off" (v40.90 as was). Each use says what it mends */
+const END20 = (() => { try { return localStorage.getItem("snaptrap-end20") !== "off"; } catch (e) { return true; } })();
 const SPRAY_ON = (() => { try { return localStorage.getItem("snaptrap-sprayers") !== "off"; } catch (e) { return true; } })();
 /* round 18c ("acid18"): the spewers' heads (12dy_spewheads.js, 12dz): localStorage `snaptrap-spewhead` = "mix" (default: everters, each its own timing,
    and one sphincter hung over her) | "everter" | "sphincter" | "split" | "lamprey" | "classic" (v40.13 exactly); page button "Spewers", a reload */
@@ -52,6 +59,9 @@ const OPEN20 = (() => { try { return localStorage.getItem("snaptrap-open20") !==
    creeps in to her face, feints, she hacks at it and it sways back; then the wrist grab plays as before. Every anchor from T_WRIST on is OPEN_X later */
 const OPEN_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-vines") !== "classic" && localStorage.getItem("snaptrap-open-taunt") !== "off"; } catch (e) { return true; } })() ? 3.4 : 0;
 const T_TAUNT = 12.75, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
+/* round 20 (face20, 11c_face.js): her face is played by what is happening to her: eyes to the nearest threat, flinch-blinks, ears that lead,
+   a mouth that makes every sound she makes, disgust, exhaustion. localStorage `snaptrap-face20` = "on" | "off" (off: the face as it was) */
+const FACE20 = (() => { try { return localStorage.getItem("snaptrap-face20") !== "off"; } catch (e) { return true; } })();
 const HZ_ON = false;   // the earlier victims in the walls (round 11, 07e) are PARKED (v40.2, the user: "the victims in the walls, entirely"). The code stays as an allotment for a better future proposal; see docs/proposals/wall_victims.md
 const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T_KNEEL = 7.2, T_POKE = 8.0, T_TWITCH = 8.15,
       T_BURST = 9.0, T_SCRAMBLE = 9.4, T_FLEE = 9.8, T_WHIP = 10.2, T_LOG = 10.5, T_TRIP = 10.9, T_PRONE = 11.5,
@@ -134,7 +144,8 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       PACE_X = PACE_NA[PI_(C_BLACK)] - C_BLACK,
       T_SPLASH = PACE_NA[0], T_POUND = PACE_NA[1], T_STAB = PACE_NA[2], T_SPRAY = SPRAY_ON ? PACE_NA[3] : 1e9, T_CLENCH = PACE_NA[PI_(C_CLENCH)], END_X = GUT_X + STO_X + PACE_X,
       T_FLOOD = PACE_NA[PI_(C_FLOOD)], T_SUB = PACE_NA[PI_(C_SUB)], T_STILL = PACE_NA[PI_(C_STILL)], T_BLACK = PACE_NA[PI_(C_BLACK)], T_BONES = 48.8 + END_X, T_BONES_END = 52.4 + END_X, T_AFTER = 53.0 + END_X,
-      T_CARD = 56.0 + END_X, T_STATS = 58.0 + END_X, T_END = 62.4 + END_X,
+      END_HOLD = END20 ? 2.4 : 0,   // end20: the card waits for the maw to close and settle in the last wide shot (it came 1.4 s into that shot, over the flaps still closing); the film is 2.4 s longer
+      T_CARD = 56.0 + END_X + END_HOLD, T_STATS = 58.0 + END_X + END_HOLD, T_END = 62.4 + END_X + END_HOLD,
       // the clench comes before the flood: the walls seal onto her while the acid is still low (T_CLENCH .. T_RISE), then it rises
       T_RISE = PACE_NA[PI_(C_RISE)];
 /* tsto(T_X, d): the scene time d classic seconds after the stomach anchor T_X (T_SPLASH .. T_BLACK, T_SUB between T_RISE and T_STILL), the stretch between anchors applied:

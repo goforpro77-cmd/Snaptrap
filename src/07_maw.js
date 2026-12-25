@@ -49,7 +49,18 @@ function veinWalk(r, x, y, ang, len, w, depth, out, bias = 0) {
 function strokeVeins(g, lines, style, wMul, W, H, tile) {   // tile: draw again shifted by ±W (and ±H) so the texture wraps
   g.strokeStyle = style; g.lineCap = g.lineJoin = "round";
   const offs = tile === 2 ? [[0, 0], [-W, 0], [W, 0], [0, -H], [0, H]] : tile ? [[0, 0], [-W, 0], [W, 0]] : [[0, 0]];
-  for (const [dx, dy] of offs) for (const l of lines) { g.lineWidth = Math.max(0.6, l.w * wMul); g.beginPath(); l.pts.forEach(([x, y], i) => (i ? g.lineTo(x + dx, y + dy) : g.moveTo(x + dx, y + dy))); g.stroke(); }
+  /* (mob20, load time: these strokes are drawn under a canvas blur filter and / or a shadow blur, and each one cost a full-canvas filter pass
+     (4 textures: 34 of the 69 s the page took to load). A tiled copy that lies wholly off the canvas, further than any blur reaches
+     (64 px to spare; the blurs are 6 px at most), paints nothing: it is skipped, and the canvas comes out the same to the last bit
+     (tools/phone_perf.js notes; 34 s -> 11 s). Phone mode also clips each stroke to its own box, so its filter pass covers that box only
+     (11 s -> 0.6 s; a few dozen pixels in half a million differ by 1/255 from the filter's rounding, so it is not on when phone mode is off). */
+  for (const [dx, dy] of offs) for (const l of lines) { const lw = Math.max(0.6, l.w * wMul);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (let i = 0; i < l.pts.length; i++) { const x = l.pts[i][0], y = l.pts[i][1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const m = lw + 64; x0 = Math.floor(x0 + dx - m); y0 = Math.floor(y0 + dy - m); x1 = Math.ceil(x1 + dx + m); y1 = Math.ceil(y1 + dy + m);
+    if (x1 <= 0 || y1 <= 0 || x0 >= W || y0 >= H) continue;
+    if (PHONE.on) { g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip(); }
+    g.lineWidth = lw; g.beginPath(); l.pts.forEach(([x, y], i) => (i ? g.lineTo(x + dx, y + dy) : g.moveTo(x + dx, y + dy))); g.stroke();
+    if (PHONE.on) g.restore(); }
 }
 function raisedVeins(g, lines, W, H, tile, dark, core, hi) { strokeVeins(g, lines, dark, 2.2, W, H, tile); strokeVeins(g, lines, core, 1.1, W, H, tile); g.save(); g.translate(-0.8, -0.8); strokeVeins(g, lines, hi, 0.35, W, H, tile); g.restore(); }
 function maskVeins(g, w, h, lines, tile, wMul = 1.6) { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.shadowColor = "#fff"; g.shadowBlur = 6; strokeVeins(g, lines, "#fff", wMul, w, h, tile); g.shadowBlur = 0; }

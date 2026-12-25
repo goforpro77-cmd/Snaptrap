@@ -1,16 +1,21 @@
 // r19 regression probe (fix18): shader errors and settings that still work, across the film.
 //   node tools/r19_regress.js --html $PWD/snaptrap.html [--jobs 3] [--only key=val,...] [--times 2,8,...] [--out file.json]
+// (r20: default times cover the whole film to the page's T_END, so the inserted beats are drawn too)
 // For each variant (default, the other model, every localStorage toggle at its non-default values, the panel prefs, styles, palettes)
 // the page is loaded with that setting, seeked to each time, and drawn. Reported per variant: page errors, console errors and warnings
 // that name a shader / WebGL / NaN, gl.getError after each draw, and frames that come out blank (all black) or uniform.
 const { chromium } = require('playwright'); const path = require('path'), fs = require('fs');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const html = path.resolve(arg('html', 'snaptrap.html')), jobs = +arg('jobs', 3), out = arg('out', null);
-const TIMES = (arg('times', '2,8,13,17,22,27,32,38,45,51,56,61,66,72,78,84,88,91')).split(',').map(Number);
+const TIMES_ARG = arg('times', null);   // (default: 24 times spread over the whole film, from the page's own T_END, so inserted beats are covered)
+const timesFor = (tEnd) => TIMES_ARG ? TIMES_ARG.split(',').map(Number) : Array.from({ length: 24 }, (_, i) => +(2 + i * (tEnd - 4) / 23).toFixed(2));
 const V = [['default', {}], ['models=detailed', { 'snaptrap-models': 'detailed' }]];
 const cls = ['bold-gul', 'bold-gulp', 'bold-her', 'bold-sto', 'face', 'gulwave', 'sph', 'stopace', 'stosize', 'stowave', 'title', 'vines', 'shots'];
-const off = ['fix18', 'gulclamp', 'gulspray', 'gulsquash', 'nodots', 'sprayers', 'spwcalm', 'spwlit', 'tentcalm', 'tentstage', 'xray', 'cardialens', 'cardiashot'];
+const off = ['fix18', 'gulclamp', 'gulspray', 'gulsquash', 'nodots', 'sprayers', 'spwcalm', 'spwlit', 'tentcalm', 'tentstage', 'xray', 'cardialens', 'cardiashot',
+  'evbeat', 'evseq', 'evx', 'cam19', 'lab19', 'perf-sqrt', 'sto19', 'sto19-bands', 'tentease', 'tentev', 'tenthoop', 'tentlay', 'wear20'];   // (r20: the round-19/20 toggles; evbeat and evseq are on by default)
 cls.forEach((k) => V.push([k + '=classic', { ['snaptrap-' + k]: 'classic' }]));
+V.push(['evbeat+evseq=off', { 'snaptrap-evbeat': 'off', 'snaptrap-evseq': 'off' }]);
+[['gul-drips', 'drips'], ['gul-legs', 'held'], ['gul-look', 'flat'], ['gul-sacs', 'open'], ['peri-folds', 'classic']].forEach(([k, v]) => V.push([k + '=' + v, { ['snaptrap-' + k]: v }]));
 off.forEach((k) => V.push([k + '=off', { ['snaptrap-' + k]: 'off' }]));
 [['pulse', 'steady'], ['sleeve', 'on'], ['walls', 'gpu'], ['sph17', 'new'], ['wave', 'classic'], ['wave', 'lobes'], ['quality', 'low'], ['quality', 'high'],
  ['gutcut', 'classic'], ['gutcut', 'longtake'], ['gutcut', 'handheld'], ['gutlook', 'classic'], ['gutlook', 'lamp'], ['gutlook', 'biolum'], ['gutlook', 'gel'],
@@ -35,7 +40,8 @@ async function run(b, [name, ls]) {
     await p.goto('file://' + html, { waitUntil: 'domcontentloaded', timeout: 240000 });
     await p.waitForFunction(() => window.__st && window.__st.dbg, null, { timeout: 240000 });
     await p.evaluate(() => { const s = window.__st; s.start('director'); s.play(false); window.__rafOff = true; });
-    for (const T of TIMES) {
+    const tEnd = await p.evaluate(() => (window.__st.dbg.world && window.__st.dbg.world.T_ALL && window.__st.dbg.world.T_ALL.T_END) || 92); res.tEnd = tEnd;
+    for (const T of timesFor(tEnd)) {
       const r = await p.evaluate((T) => { const s = window.__st, d = s.dbg; s.stepTo(T); const gl = d.renderer.getContext(); const e = gl.getError();
         const c = document.querySelector('canvas'), g = document.createElement('canvas').getContext('2d'); g.canvas.width = 64; g.canvas.height = 40; g.drawImage(c, 0, 0, 64, 40);
         const a = g.getImageData(0, 8, 64, 24).data; let m = 0, mn = 255, mx = 0; for (let i = 0; i < a.length; i += 4) { const y = (a[i] + a[i + 1] + a[i + 2]) / 3; m += y; mn = Math.min(mn, y); mx = Math.max(mx, y); }
