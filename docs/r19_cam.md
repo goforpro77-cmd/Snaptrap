@@ -98,3 +98,12 @@ new shot: `v90_everter_beats_sheet.jpg`.
 Notes for acid18: "The second one (close)" (105.7) frames her head under the stalk, so her disgust is half hidden; "It comes at her" is being
 fixed by acid18 (lens inside her). Gates: still_ab off vs v40.90-head build (off) 81.6 97.5 102.7: 0.000%; on vs it at 79.0 100.0: 0.000%
 (before batch 6's rears change). seek_test ps1 OK, detailed OK.
+
+## Batch 7 (dev v40.97; qa20 #11 / qa19 #43, qa19 #33)
+
+| Shot | Before | After |
+|---|---|---|
+| Under 122.70 | the lens opened 0.7 cm under the pool's surface and the rising acid crossed it by 122.73: the surface mesh edge-on through the lens (a jagged dark band) for 3 steps | the lens kept 10 cm under the surface from the first frame (a soft min after the ease, so there is no kink when the rising acid lets it go); the first frame shows the underside of the acid, smooth, over her face. Probe: lens 0.100 m under the surface at 122.70-122.80, steady (<0.012 m a frame). Clip `24_under_lens_out_of_surface_before_after.mp4` |
+| Her face, under it 73.3 | since 5c a dark brown line (the acid tube, drawn whole through the cut) hung near the lens and swept across her | only the everters' flesh, acid and mucus are drawn whole; the acid tube and film take the cut again. The everters stay whole (#25 holds). Clip `25_her_face_under_it_no_band_before_after.mp4` |
+
+Gates: still_ab off vs a v40.97-head build (off) at 45.3 73.9 98.0 122.72 123.5: 0.000%; on vs it at 60.0 98.0: 0.000%. seek_test default, ps1 and detailed: OK.
