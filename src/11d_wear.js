@@ -104,7 +104,8 @@ function wear20At(t, out = W20S) {
   if (out === W20S && out.t === t) return out; out.t = t; const D = out.D, F = out.F, S = out.S; D.fill(0); F.fill(0); S.fill(0);
   if (typeof SPR_HITS === "undefined" || t < T_FALL) return out;
   const te = escapeAt !== null ? Math.min(t, escapeAt) : t;
-  for (const [th, fl, , part] of SPR_HITS) { const h = te - th; if (h <= 0) continue;
+  let rows = SPR_HITS; if (typeof spew21HitsAt === "function") { const r21 = spew21HitsAt(); if (r21 && r21.length) rows = r21; }   // (round 21, spew21 12dzs: what lands where now, rows of the same shape; SPR_HITS when it is off)
+  for (const [th0, fl, , part] of rows) { const th = th0 - (fl > 1.4 ? 0.12 : 0), h = te - th; if (h <= 0) continue;   // (the deluge's mouth is 0.4 m over her: its first contact is that much before the row's time)
     const W = fl > 1.4 ? W20_ALL : W20_PART[part] || W20_PART.back, k = clamp(0.42 + 0.32 * fl, 0, 0.92);
     const grow = 0.3 * sm(0.15, 1.2, h) + 0.7 * sm(0.8, 9, h), fr = sm(0, 0.25, h) * (1 - sm(1.2, 4.5, h)), st = sm(0.05, 0.35, h) * (0.1 + 0.9 * Math.exp(-h / 2.4));   // (dense at the hit, thinning over 3-4 s to a faint smoulder)
     for (let z = 0; z < 8; z++) { const w = W[z]; if (w <= 0) continue; D[z] = 1 - (1 - D[z]) * (1 - k * w * grow); F[z] = Math.max(F[z], w * fr); S[z] = Math.max(S[z], Math.min(1, w * 1.2) * st); } }
@@ -199,7 +200,7 @@ const W20_NW = 16, W20_NZW = 12, w20Steam = (() => {
   const g = new THREE.BufferGeometry(), P = new Float32Array(W20_NW * 12), C = new Float32Array(W20_NW * 8), A = new Float32Array(W20_NW * 16), I = [];
   for (let k = 0; k < W20_NW; k++) { [[-1, 0], [1, 0], [1, 1], [-1, 1]].forEach(([x, y], j) => { C[(k * 4 + j) * 2] = x; C[(k * 4 + j) * 2 + 1] = y; }); I.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3); }
   g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("aC", new THREE.BufferAttribute(C, 2)); g.setAttribute("aW", new THREE.BufferAttribute(A, 4)); g.setIndex(I);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uCol: { value: new THREE.Color(0.5, 0.46, 0.4) }, uWH: { value: LOOK.ps1 ? new THREE.Vector2(1.5, 1.5) : new THREE.Vector2(0.5, 2.2) } },   // (PS1: wide low puffs, not tall thin wisps: those read as streaks at its resolution)
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uCol: { value: new THREE.Color(0.5, 0.46, 0.4) }, uWH: { value: LOOK.ps1 ? new THREE.Vector2(1.5, 1.5) : new THREE.Vector2(1.15, 1.8) } },   // (PS1: wide low puffs, not tall thin wisps: those read as streaks at its resolution)
     vertexShader: `uniform vec2 uWH; attribute vec2 aC; attribute vec4 aW; varying vec2 vC; varying vec4 vWs;
       void main() { vC = aC; vWs = aW; vec4 mv = viewMatrix * vec4(position, 1.0); mv.xy += vec2(aC.x * aW.y * uWH.x, aC.y * aW.y * uWH.y); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform vec3 uCol; varying vec2 vC; varying vec4 vWs;
@@ -235,7 +236,7 @@ function wear20Frame(tt) {
       if (j === 0) { const [b, x, y, z, r] = W20_SRC[zi](), an = hash(k * 17 + cyc, 204) * 6.283; _w20v.set(x + Math.cos(an) * r, y, z + Math.sin(an) * r); b.localToWorld(_w20v); w20Under = _w20v.y < w20Py + 0.03; _w20v.y += 0.03 + 0.1 * ph; }
       if (w20Under) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }   // (nothing steams under the acid)
       P[o] = _w20v.x; P[o + 1] = _w20v.y; P[o + 2] = _w20v.z;
-      A[q] = hash(k, 205) + cyc * 0.37; A[q + 1] = 0.08 + 0.12 * ph + 0.04 * hash(k, 206); A[q + 2] = (LOOK.ps1 ? 0.2 : 0.38) * w20End * al * sm(0, 0.2, ph) * (1 - sm(0.55, 1, ph)); A[q + 3] = tt; } }
+      A[q] = hash(k, 205) + cyc * 0.37; A[q + 1] = 0.08 + 0.12 * ph + 0.04 * hash(k, 206); A[q + 2] = (LOOK.ps1 ? 0.2 : 0.27) * w20End * al * sm(0, 0.2, ph) * (1 - sm(0.55, 1, ph)); A[q + 3] = tt; } }
   w20Steam.geometry.attributes.position.needsUpdate = true; w20Steam.geometry.attributes.aW.needsUpdate = true;
 }
 /* (12d2 boldStoFrame, once the lens is placed and her waterline circles are known) the acid's surface for her shader, and the steam where it

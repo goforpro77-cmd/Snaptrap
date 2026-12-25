@@ -184,3 +184,85 @@ Gates: seek_test OK on both models; still_ab phone=off against the batch 3 build
 phone screenshots at 390x844 and 844x390 (title, setup, play, slash, mash, MORE, review, end card): no page errors, nothing off screen.
 
 In the tree, off by default until gated: `snaptrap-perf-cull` (collar view cull) and `snaptrap-phone-lite` (coarser gullet wall).
+
+## Batch 5: gullet frame rate (collar view cull, lighter gut in phone mode); prompts clear of her lines (qa20 #38, #39)
+
+- **Collar view cull** (everyone, exact; `snaptrap-perf-cull` = off restores the old path; `07d sphUpdate`): a sphincter collar wholly
+  outside the lens's view (a 1.6 m ball round its ring against the frustum widened 0.35 m) is not laid out again until it is in view
+  or a quarter second old. Before, the throat collar was laid out every frame from 40 to 62 s while almost never in view, and the
+  cardia collar from 40 to 130 s while in view about half the time. Proof: 580 frames of continuous playback (44-131 s, detailed,
+  every 6th frame, same ticks) against the batch 3 build: none differ; still_ab 0.000%.
+- **Lighter gut simulation** (phone mode only; `snaptrap-phone-lite` on | off, a row in Run setup; `07a`): the gullet wall has two
+  thirds of the rings and spokes (ps1 48 x 24 a unit length instead of 72 x 32; detailed 64 x 32 instead of 96 x 48). Its CPU passes
+  cost by the vertex. Side-by-side stills at phone size (27-60 s): no visible difference. clip_check 46-131 s in phone mode
+  (detailed): gullet 0 bad steps, worst 0.4 mm at 51.85 s, the same as with the full wall; the stomach's known ear defect at 99.6 s
+  reads -91.9 mm instead of -89.2 mm (bad steps 4 instead of 5).
+- **#38 / #39**: in landscape her lines own the bottom 60 px of the picture (the top, when the controls are up); the slash ring is
+  96 px and sits 30 px above centre so its sweep and label end above that band; the break-free pad sits at the right edge above it.
+  In portrait the pad is full width under the band (batch 4), so the button is no longer cut off.
+
+Frame time, phone profile, 4x CPU throttle, ps1, 20-62 s of film (whole runs, one each):
+
+| build | mean ms | fps | worst second | frames > 50 ms | frames > 100 ms |
+|---|---|---|---|---|---|
+| phone mode, before | 54.8 | 18.3 | 84.3 ms | 508 of 863 | 11 |
+| + collar cull + lighter gut | 42.1 | 23.7 | 64.1 ms | 180 of 1116 | 2 |
+
+Interleaved A/B (perf_ab, unthrottled, ps1, phone mode; before -> after): 22 s 10.7 -> 9.7 ms (-10%), 26 s 10.2 -> 7.9 (-22%),
+30 s 9.5 -> 8.2 (-14%), 34 s 10.0 -> 8.1 (-19%), 40 s 9.9 -> 8.1 (-18%), 45 s 10.7 -> 8.2 (-24%), 50 s 11.3 -> 9.4 (-16%),
+55 s 10.8 -> 9.7 (-10%), 58 s 12.0 -> 9.7 (-18%).
+
+Tried and dropped: a per-frame cache of the camera's shot list (built several times a frame, about 3 ms of a 4x-throttled frame). It
+moved a tracking lens after a seek (still_ab 27% at 60 s): the list's closures carry state a rebuild resets. Removed.
+
+Gates: seek_test OK on ps1 and detailed, phone off and phone forced on; still_ab phone=off against the batch 3 build 0.000% at
+22, 30, 46, 55, 60, 80, 100, 118, 130 s (detailed).
+
+## Batch 6: ps1 wall corrected, lighter rims and ropes, portrait composed (qa20 #40)
+
+- **Correction to batch 5's lighter gut on the low-poly set**: 48 rings x 24 spokes let her feet through the wall at 51.65-51.9 s
+  (clip_check ps1, phone mode: gullet -3.4 mm, 3 bad steps). The result is sensitive to the grid: 60 x 24 -5.2 mm, 72 x 24 -2.9 mm,
+  60 x 28 -22.5 mm (one step), 60 x 32 -14.7 mm (one step); 56 x 32 and 64 x 32 are clean. Now: low-poly 56 x 32 (for 72 x 32),
+  detailed 64 x 32 (for 96 x 48). The collar cull alone leaves ps1's clip_check exactly as it was.
+- Lighter gut also covers (phone mode only): the sphincter rims' grid and her hull's bands at about two thirds (4 samples a pleat
+  at least), and the ropes' constraint passes a tick 6 -> 4 (low-poly), 8 -> 6 (detailed). Stills at 21-59 s: no visible difference.
+- **#40**: the portrait band sits in the upper-middle (a fifth of the free height above it, `--pict`), with one row under it (the
+  panel's tab, REVIEW, HIDE CONTROLS) and the bar under that; the expanded bar stays inside the screen. The rotate hint comes at 6 s,
+  after the act title.
+
+clip_check 46-131 s, phone mode, this build: low-poly: gullet 0 bad steps (worst -0.5 mm; full wall +0.9 mm), stomach only the known
+ear defect (6 steps, -37.6 mm; full wall 8 steps, -41.4 mm), tentacles 0 through her, 0 through the wall. Detailed: gullet 0 bad
+steps (0.4 mm, as full), stomach the ear defect (4 steps, -91.9 mm; full 5 steps, -89.2 mm), tentacles 0 and 0.
+
+Exactness of what everyone gets (phone off), batch 5 and this build against the batch 3 build: continuous playback 20-131 s, every
+6th frame, 740 frames on each model: none differ; still_ab 0.000% on both models; seek_test OK (phone off, and phone forced on, both models).
+
+Timing honesty: batch 5's 23.7 fps (ps1, 4x, 20-62 s) was with the 48 x 24 wall that failed clip_check. A whole run with the rims
+and ropes lightened on top of it read 21.7 fps: whole runs differ by 10-15%, so the rims and ropes show no gain a single run can
+resolve. The by-section table for this build is still to be measured.
+
+## Batch 7: lighter gut, bolder (phone mode only; parent's ruling: clip rule 5 mm in phone mode)
+
+- **The detailed look on the creature's low-poly grids** (`07_maw.js`: `MAW_LO = LOOK.ps1 || PHONE.lite`): in phone mode's lighter gut
+  the detailed models keep her, the world and the materials, and the creature (maw, gullet, stomach, sleeves, fluids, ropes) runs on
+  the grids and pass counts the low-poly set already uses. The low-poly stomach needs its pad round her (`STO_PAD = MAW_LO`): without
+  it her feet went 349 mm through the stomach wall at 55.5 s (9 steps); with it clip_check reads as the full detailed build does.
+- **Ropes at 30 Hz** instead of 60 (the drawn rope is interpolated between ticks either way), per-tick rates restated for the longer
+  tick; the constraint passes a tick are back to 6 / 8.
+- Tried again and dropped: the shot-list cache kept only within one frame. Still 27% at 60 s: the list is rebuilt after state it reads
+  has moved, inside the same frame.
+
+clip_check 46-131 s, phone mode: detailed: gullet 0 bad steps (worst 0.1 mm), stomach only the known ear defect (5 steps, -46.0 mm at
+100.35 s; full build 5 steps, -89.2 mm), tentacles 0 / 0. Low-poly: gullet 0 bad steps (-0.5 mm), stomach the ear defect (6 steps,
+-37.6 mm), tentacles 0 / 0.
+
+Interleaved A/B (perf_ab, unthrottled, detailed, phone mode; lighter gut off -> on, ms a frame):
+
+| t (s) | 22 | 24 | 30 | 40 | 50 | 55 | 58 | 70 | 90 | 110 | 125 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| off | 22.3 | 21.9 | 18.8 | 19.3 | 26.7 | 23.8 | 26.0 | 14.5 | 14.6 | 19.2 | 27.9 |
+| on | 15.5 | 13.8 | 11.4 | 13.6 | 14.5 | 17.9 | 15.8 | 12.2 | 10.5 | 17.6 | 22.1 |
+| | -31% | -37% | -39% | -29% | -46% | -25% | -39% | -16% | -28% | -8% | -21% |
+
+Stills, lighter gut on against off, detailed, 13 times from 8 to 125 s at phone size: the same shots; the gullet's folds read a little
+flatter at 54 s. Gates: seek_test OK with phone forced on (both models); still_ab phone=off against the batch 3 build 0.000% on both.

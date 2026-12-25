@@ -182,3 +182,17 @@ Batch 2's limp drift mostly fell in the black. Under `snaptrap-end20`: the drift
 starts 0.7 s before T_BLACK (was 1.1): she is lit for a full second of "Under (section)" while her fight dies and she slumps.
 Gates: seek_test OK on both; still_ab toggle off, 4 times 127.5 .. 129.3: 0.000%; clip_check 124 .. 131 ps1 0 bad steps, detailed 0.
 Clip: `docs/img/r20/end/b8_goes-still_127.2-130_ps1_before-after.mp4`.
+
+## Batch 9: her right arm at the catch again (qa20: 124.21, "At the surface (her face)")
+
+`bone_turn` 117 .. 131: her right shoulder 53.5, 55.8 and 35 degrees in three frames at 124.21 .. 124.24, mid-shot. Probe: 0.2 .. 0.33 s
+after tentacle B catches her right wrist again (TNB.wrR2), her hand's target is drawn from her chest out to the coil in a straight
+line that passes 0.2 m from her shoulder; fix18's "keep it 0.45 m out" then swings the reach right round in two frames, and lab19's
+hinge (reach x a fixed axis) reverses with it. (Two attempts on the hinge alone made it worse: 159 degrees. Dropped.) Fix, 10b under
+`snaptrap-end20`: through the draw her hand goes out round her side (up to 0.28 m, a half sine of the catch's grip), so the reach
+never nears her shoulder. Result: no frame over 25 degrees at 124.2 on either model; 121 .. 127 has 4 frames left, all 26 .. 30 degrees
+(122.54 .. 122.56 her right arm, 122.84 her left: fast hauls, not flips).
+Also seen, not fixed: her tail turns 25 .. 55 degrees a frame at 129.46 .. 129.64, in the black (the tail calm lets go at T_BLACK + 0.2): not on screen.
+
+Gates: seek_test OK on both; still_ab toggle off 0.000% at 123.9, 124.2, 124.5; clip_check 119 .. 129: ps1 0 bad steps, detailed 0;
+tentacles 0 / 0. Clip: `docs/img/r20/end/b9_recatch_123.6-125_ps1_before-after.mp4`.
