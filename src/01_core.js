@@ -6,6 +6,11 @@ const sm = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u
 const lerp = (a, b, u) => a + (b - a) * u;
 /* (r19 perf) localStorage snaptrap-perf-sqrt (on unless "off"): the film's busiest Math.hypot call sites use sqrt(a^2 + b^2) instead (V8's hypot is a
    variadic builtin: not inlined, and it allocates its result). Within an ulp of hypot; "off" is the old arithmetic bit for bit */
+/* (round 20, mob20: the phone mode. snaptrap-phone: "auto" (default: on for a touch device with a small screen) | "on" | "off" (the film as it was, pixel for pixel).
+   PHONE.on is fixed at load (what is built); the measures themselves are listed in docs/r20_mob.md. */
+const PHONE = (() => { let pref = "auto"; try { pref = localStorage.getItem("snaptrap-phone") || "auto"; } catch (e) {} if (pref !== "on" && pref !== "off") pref = "auto";
+  let touch = false, small = false; try { touch = navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches; small = Math.min(screen.width, screen.height) <= 600 || /Mobi|Android|iPhone|iPod/.test(navigator.userAgent); } catch (e) {}
+  return { pref, touch, small, on: pref === "on" || (pref === "auto" && touch && small) }; })();
 const PERF_SQRT = (() => { try { return localStorage.getItem("snaptrap-perf-sqrt") !== "off"; } catch (e) { return true; } })();
 const qh2 = PERF_SQRT ? (a, b) => Math.sqrt(a * a + b * b) : (a, b) => Math.hypot(a, b), qh3 = PERF_SQRT ? (a, b, c) => Math.sqrt(a * a + b * b + c * c) : (a, b, c) => Math.hypot(a, b, c);
 const easeOut = (u) => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
