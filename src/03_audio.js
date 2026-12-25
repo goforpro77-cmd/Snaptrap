@@ -343,10 +343,16 @@ function makeAU(opt = {}) {
     ev_pour: (t, A) => { const len = (A && A[0]) || 1, k = (A && A[1]) || 1; tone(t, { f: 88, f1: 46, a: 0.008, d: 0.3, g: 0.4 * k }); noise(t, { f: 900, q: 0.9, a: 0.006, d: 0.16, g: 0.4 * k, sweep: 320 });
       noise(t + 0.03, { f: 620, q: 0.6, type: "lowpass", a: 0.08, d: len, g: 0.26 * k, sweep: 380 }); noise(t + 0.05, { f: 1700, q: 0.8, a: 0.1, d: len * 0.8, g: 0.07 * k, sweep: 1100 });
       const n = Math.round(3 + 3 * len); for (let i = 0; i < n; i++) { const u = (i + hash(i, 411)) / n; FX.wetslap(t + 0.12 + u * len, (0.3 - 0.12 * u) * k); if (i % 2) bloop(t + 0.3 + u * len * 1.2, 0.09 * k, 110 + 200 * hash(i, 412)); } },
+    // (snd20 dynamics) the stomach landing: her body into the pool (a body thump, the pool thrown up and falling back)
+    ev_land: (t, k = 1) => { tone(t, { f: 84, f1: 30, a: 0.006, d: 0.75, g: 0.7 * k }); noise(t, { f: 1300, q: 0.6, type: "lowpass", a: 0.01, d: 0.85, g: 0.5 * k, sweep: 300 }); noise(t + 0.02, { f: 2200, q: 0.8, a: 0.02, d: 0.3, g: 0.16 * k, sweep: 900 });
+      for (let i = 0; i < 6; i++) FX.wetslap(t + 0.18 + 0.75 * hash(i, 421) ** 0.8, (0.32 - 0.04 * i) * k); for (let i = 0; i < 5; i++) bloop(t + 0.3 + 0.9 * hash(i, 422), 0.1 * k, 100 + 200 * hash(i, 423)); },
+    ev_swallow: (t, k = 1) => { const g = k * X().her; tone(t, { f: 150, f1: 88, a: 0.012, d: 0.1, g: 0.1 * g }); noise(t, { f: 700, q: 4, a: 0.004, d: 0.05, g: 0.05 * g, sweep: 300 }); noise(t + 0.13, { f: 500, q: 3, a: 0.01, d: 0.07, g: 0.04 * g }); },   // (a dry swallow)
     settle: (t) => { for (let i = 0; i < 8; i++) noise(t + i * 0.22 + hash(i, 5) * 0.2, { f: 500 + hash(i, 6) * 600, q: 3, a: 0.01, d: 0.1, g: 0.1 }); },
     gutter: (t) => { noise(t, { f: 2000, q: 1, a: 0.1, d: 0.6, g: 0.1, sweep: 300 }); },
     gameover: (t) => { [220, 174, 146, 110].forEach((f, i) => tone(t + i * 0.42, { f, f1: f * 0.94, type: "square", a: 0.01, d: 0.4, g: 0.12 })); tone(t + 1.7, { f: 55, a: 0.1, d: 2.2, g: 0.3, type: "triangle" }); },
-    win: (t) => { [330, 440, 554, 659, 880].forEach((f, i) => tone(t + i * 0.11, { f, type: "square", a: 0.005, d: 0.28, g: 0.1 })); },
+    win: (t) => { if (SND20) {   // (snd20) relief, not fanfare: one low warm tone swelling and going, a bird far off, her breath slowing (the night comes up in the beds)
+        for (const [f, g] of [[196, 0.07], [293.7, 0.035], [98, 0.05]]) tone(t, { f, a: 0.9, d: 3.6, g }); for (const [dt, f] of [[1.3, 1650], [1.52, 1480], [3.1, 1560]]) tone(t + dt, { f, f1: f * 0.8, a: 0.03, d: 0.16, g: 0.022 });
+        const O = OUTB; OUTB = hbus || O; FX.pant(t + 0.5, 0.9); FX.pant(t + 1.9, 0.7); FX.pant(t + 3.6, 0.5); OUTB = O; return; } [330, 440, 554, 659, 880].forEach((f, i) => tone(t + i * 0.11, { f, type: "square", a: 0.005, d: 0.28, g: 0.1 })); },
     ui: (t) => tone(t, { f: 880, type: "square", a: 0.002, d: 0.05, g: 0.08 }),
     mash: (t, m = 0) => tone(t, { f: 300 + m * 500, type: "square", a: 0.002, d: 0.04, g: 0.07 }),
     birds: (t) => { for (let i = 0; i < 14; i++) noise(t + i * 0.05, { f: 2200 + hash(i, 9) * 1800, q: 8, a: 0.01, d: 0.05, g: 0.1 }); },
@@ -584,7 +590,7 @@ function makeAU(opt = {}) {
   function cue(ct, where, pan, name, arg, when = 0, mix = 1) { if (api.rec) api.rec.push({ k: "c", rt: recT, ct, where, pan, name, arg, w: when, m: mix });   // (snd20: when = real seconds ahead of now; mix = the cue's gain in the mix pass, 17 cueMix)
     if (name.startsWith("g_") && mode === "classic") return; const g = gsCueGain(mode, ct, name, where) * mix; if (g <= 0) return; CUEG = g; CUEW = Math.max(0, when); CUEK = 0; CUEN = !SND20 || mix >= 1 ? 99 : SND_LITE ? (mix < 0.5 ? 1 : 2) : mix < 0.8 ? 2 : 3;
     // (snd20 mix) her voice (cries, gasps) on its own bus, the other one-shots dipped 4 dB under it for its length: she is never buried
-    const hv = SND20 && hbus && where === "her" && (name === "cry" || name === "gasp" || name === "g_gasp" || name === "ev_ugh"); const sv = SND20 && hbus && (name === "say" || name === "tail" || name === "pant");   // (her lines and scream tails: her bus, no dip of the rest)
+    const hv = SND20 && hbus && where === "her" && (name === "cry" || name === "gasp" || name === "g_gasp" || name === "ev_ugh"); const sv = SND20 && hbus && (name === "say" || name === "tail" || name === "pant" || name === "ev_swallow");   // (her lines and scream tails: her bus, no dip of the rest)
     if (hv && ctx) { OUTB = hbus; CUEG = g * 1.15; const t0 = now() + 0.01 + CUEW; vduck.gain.setTargetAtTime(0.63, Math.max(now(), t0 - 0.03), 0.03); vduck.gain.setTargetAtTime(1, t0 + (name === "cry" ? 0.5 : 0.3), 0.14); }
     if (sv) OUTB = hbus; firePan(pan, name, arg); if (hv || sv) OUTB = null; CUEG = 1; CUEW = 0; CUEN = 99; CUEK = 0; }
   function setMode(m) { if (!GS_MIX[m] && m !== "classic") return; mode = m; if (ctx) { gs.route(m !== "classic"); if (m === "classic") gsQuiet(); } }
@@ -593,9 +599,10 @@ function makeAU(opt = {}) {
   /* beds, once a frame. panic 0..1 (her face and body: 17_game) drives the heart and the breath; flesh 0..1 the stomach's churn, crush 0..1 the
      wave squeezing down it right now, acid 0..1 the pool's hiss, tension 0..1 the rising tone, muffle 0..1 the ear going under. */
   function update(dt, prm) { if (api.rec) api.rec.push({ k: "u", rt: recT, dt, p: Object.assign({}, prm) }); recT += prm.rdt || dt; updateBeds(dt, prm); }   // (rdt: the frame's real length where it is over the beds' 0.05 s step: the recording's stamps stay real time at low frame rates)
-  function updateBeds(dt, { gt = 0, gin = false, esc = -1, crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, strain = 0, strainHz = 9, muffle = 0, score: scoreAmt = 0, inside = 0, beast = 0, beastPh = 0, beastPan = 0, paused = false }) {
+  function updateBeds(dt, { gt = 0, gin = false, esc = -1, dyn = 1, crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, strain = 0, strainHz = 9, muffle = 0, score: scoreAmt = 0, inside = 0, beast = 0, beastPh = 0, beastPan = 0, paused = false }) {
     if (!ctx) return;
-    if (SND20) { pauseS += ((paused ? 1 : 0) - pauseS) * Math.min(1, dt * (paused ? 5 : 9)); }   // (snd20: paused, or the film over: the mix sinks to a quiet bed, back up in a breath)
+    if (SND20) { pauseS += ((paused ? 1 : 0) - pauseS) * Math.min(1, dt * (paused ? 5 : 9)); }
+    if (SND20 && gs.pre) gs.pre.gain.setTargetAtTime((SND_LITE ? 0.9 : 1) * dyn, now(), 0.025);   // (the film's dynamics, 17 dynAt: a hush before each of the four big moments, the moment itself over the rest)   // (snd20: paused, or the film over: the mix sinks to a quiet bed, back up in a breath)
     master.gain.value += ((S.sound ? S.vol : 0) * (1 - 0.8 * pauseS) - master.gain.value) * Math.min(1, dt * 6);
     const nc = mode !== "classic" && gin, bk = nc ? (mode === "dread" ? 0.35 : 0.6) : 1;   // (round 15: in the gut the options carry their own body drone; v36's beds sit lower under it)
     // (and in the gut the options loosen the bus compressor: v36's -14 dB at 6:1 with its makeup gain held every bed up against the hits;
