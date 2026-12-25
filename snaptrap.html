@@ -557,6 +557,9 @@ const OPEN_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-vi
    "The last camp"): an added shot from past the camp, low, her face over the bones and the pack as she reads it. Every anchor from T_SEE on is CAMP_X later
    (OPEN_S = both of this act's inserts, for the anchors after the taunt) */
 const CAMP_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-open-camp") !== "off"; } catch (e) { return true; } })() ? 1.5 : 0, T_CAMP = 5.7, OPEN_S = OPEN_X + CAMP_X;
+/* open21 batch 4: ACTING IN "The last camp (her face)". localStorage `snaptrap-open-campact` = "on" (default) | "off"; needs the camp shot. In its 1.5 s she looks down at the
+   skull, swallows, shifts her grip on the machete and her eyes come up (10_pose, 11c_face); her line is split so its second half lands on her face (BARKS) */
+const CAMPACT = CAMP_X > 0 && (() => { try { return localStorage.getItem("snaptrap-open-campact") !== "off"; } catch (e) { return true; } })();
 /* open21 batch 1: THE HACK re-posed. localStorage `snaptrap-open-hack` = "on" (default) | "off"; needs the taunt. Through the taunt she lies on her right side, propped on
    that elbow, so the machete arm (the left) is the free one on top; she winds up over her shoulder and cuts a clear arc at the feinting feeler, which whips back out of reach */
 const HACK21 = OPEN_X > 0 && (() => { try { return localStorage.getItem("snaptrap-open-hack") !== "off"; } catch (e) { return true; } })();
@@ -762,7 +765,7 @@ function slowAt(t) {
 const BARKS = [
   // (open20: the opening's lines stood on literal seconds and stayed behind when a beat was inserted (qa20 #35: "My arm, let GO" played in the taunt, 3.3 s before
   //  the feeler took her arm). Each is on the anchor of the thing she is reacting to; with no insert the times are the old ones)
-  [T_SWIPE1 - 0.4, T_SWIPE1 + 0.6, "…ugh. Everything here has thorns."], [T_WALK - 1.1, T_WALK - 0.5, "Hello?"], [T_GEAR + 0.4, T_GEAR + 1.3, "…somebody camped here."], [T_SEE + 0.2, T_SEE + 0.9, "…what's that?"],
+  [T_SWIPE1 - 0.4, T_SWIPE1 + 0.6, "…ugh. Everything here has thorns."], [T_WALK - 1.1, T_WALK - 0.5, "Hello?"], [T_GEAR + 0.4, T_GEAR + 1.3, "…somebody camped here."], ...(CAMPACT ? [[T_CAMP + 0.3, T_CAMP + 1.1, "…and left everything."]] : []), [T_SEE + 0.2, T_SEE + 0.9, "…what's that?"],
   [T_KNEEL + 0.3, T_KNEEL + 0.8, "…is that a bone?"], [T_TWITCH + 0.15, T_TWITCH + 0.75, "…it's warm."], [T_BURST + 0.02, T_BURST + 0.5, "AH—"], [T_FLEE, T_FLEE + 0.5, "GO GO GO—"], [T_TRIP + 0.05, T_TRIP + 0.6, "No—!"],
   [T_PRONE + 0.2, T_PRONE + 0.65, "Get— OFF—"], [T_SLASH + 0.02, T_SLASH + 0.4, "HA!"],
   ...(OPEN_X > 0 ? [[T_TAUNT + 0.8, T_TAUNT + 1.4, "*hh—*"], [TAUNT_FEINT + 0.42, TAUNT_FEINT + 0.9, "Get BACK—!"]] : []),   // (the taunt: a held breath as they rise, a snarl on the hack)
@@ -7697,6 +7700,10 @@ function poseBase(t) {
     P.lKnee = 1.6 * c; P.rKnee = 2.2 * c; P.lHip = -1.4 * c; P.rHip = -0.9 * c; P.crouchKnee = c; P.pitch = 0.35 * c;
     P.rSh = [lerp(-0.55, -0.9, c), -0.25]; P.rEl = lerp(-0.85, -0.6, c); P.lSh = [-0.3 - 0.5 * c, 0.3]; P.lEl = -0.6;
     P.headX = 0.45 * c; P.headY = 0.25 * afbm((t - T_GEAR) * 0.9, 3) * c; P.spine = 0.08 * c; P.ear = 0.7 * c; P.tailBase = 0.9 + 0.3 * c;
+    if (CAMPACT && t > T_CAMP) {   // (open21, the added look at her over the bones: her head sinks to the skull and stills, a swallow, the machete drawn in against her, then her head comes up)
+      const w = t - T_CAMP, down = sm(0.0, 0.45, w) * (1 - sm(1.0, 1.4, w)), gul = sm(0.55, 0.68, w) * (1 - sm(0.72, 0.95, w)), grip = sm(0.7, 0.95, w), upk = sm(1.0, 1.4, w);
+      P.headX += 0.2 * down + 0.07 * gul - 0.28 * upk; P.headY = lerp(P.headY, 0.05, Math.max(down, upk)); P.spine += 0.05 * down - 0.04 * upk; P.ear = lerp(P.ear, 0.25, down) + 0.5 * upk;
+      P.lSh = [P.lSh[0] - 0.07 * grip, P.lSh[1] - 0.1 * grip]; P.lEl -= 0.2 * grip * (1 - 0.35 * upk); P.tailBase -= 0.25 * down; }
   }
   if (t >= T_SEE && t < T_KNEEL) {                                         // …what's that? stand, turn, creep toward the hole
     const s = spr(T_SEE, 0.45, t, 0.7), ph = 2 * Math.PI * (t - CREEP_T0) / CREEP_TC + Math.PI / 2, a = s * (1 - sm(T_KNEEL - 0.3, T_KNEEL, t));
@@ -11352,6 +11359,8 @@ const FACE_TRACK = [
   [3.9, "wary", 0.4, 0.75, { eyeY: 0, eyeX: 0.2 }],
   [T_GEAR - 0.05, "curious", 0.4, 0.6],                                    // the camp: one brow cocked, reading the pack
   [5.05, "pensive", 0.5, 0.8],                                             // "…somebody camped here." and they are not here now
+  ...(CAMPACT ? [[T_CAMP + 0.12, "pensive", 0.3, 0.6, { eyeY: -0.75, browSad: 0.6 }], [T_CAMP + 0.56, "pensive", 0.14, 0.5, { eyeY: -0.75, browSad: 0.6, lidL: 0.55, lidR: 0.55, mouthSmile: -0.5, jaw: 0 }],   // (open21: eyes on the skull; the swallow)
+    [T_CAMP + 0.98, "uneasy", 0.3, 0.6, { eyeY: 0.3 }]] : []),                                          // her eyes come up
   [T_SEE - 0.12, "wary", 0.22, 0.5, { eyeX: 0.7, eyeY: 0.1, lidL: 0.08, lidR: 0.1, browL: 0.7, browR: 0.6 }],   // the double take
   [T_SEE + 0.45, "wary", 0.4, 0.75],
   [T_KNEEL - 0.1, "peering", 0.45, 0.7],                                   // "…is that a bone?"
@@ -11537,7 +11546,7 @@ const FACE_HITS = [
   ...[0, 1, 2, 3].map((i) => [tsto(T_CLENCH, 1.6) + i * 0.55, 0.12, 0.3, { browSad: 0.3, squint: 0.35, jaw: 0.12, pout: 0.4 }]),        // quiet sobs
 ].map(([t0, a, r, e]) => [t0, FACE20 ? Math.max(a, 0.075) : a, r, typeof e === "string" ? fExpr(e) : e, typeof e === "string"]);
 /* ---- blinks: on the beats (a thought, a turn of the head, a swallow), plus idle ones when she is calm enough to have them ---- */
-const FACE_BLINKS = [0.55, 1.75, 2.82, 3.62, 4.32, 5.2, T_SEE - 0.2, 6.75 + CAMP_X, 7.42 + CAMP_X, 8.28 + CAMP_X, 8.62 + CAMP_X, T_FLEE + 0.02, T_PRONE + 0.1, T_WRIST + 0.5, T_HANG + 0.1, T_DEEP + 0.15, 17.86 + OPEN_S, 18.14 + OPEN_S, 18.5 + OPEN_S, T_IN + 0.2, T_IN + 0.98, T_GULP + 1.0,
+const FACE_BLINKS = [0.55, 1.75, 2.82, 3.62, 4.32, 5.2, ...(CAMPACT ? [T_CAMP + 0.64] : []), T_SEE - 0.2, 6.75 + CAMP_X, 7.42 + CAMP_X, 8.28 + CAMP_X, 8.62 + CAMP_X, T_FLEE + 0.02, T_PRONE + 0.1, T_WRIST + 0.5, T_HANG + 0.1, T_DEEP + 0.15, 17.86 + OPEN_S, 18.14 + OPEN_S, 18.5 + OPEN_S, T_IN + 0.2, T_IN + 0.98, T_GULP + 1.0,
   T_SHOVE + 0.25, T_BRACE - 0.15, T_SLIP + 0.9, T_VALVE + 1.95, T_DUCT + 0.75, T_POCKET + 0.05, T_FOLDS + 0.2, T_FOLDS + 1.6, T_RELIEF + 0.35, T_UNCHOKE + 0.2, T_CARDIA - 0.08, T_SPHINCTER + 0.15, tsto(T_SPLASH, 0.75), tsto(T_SPLASH, 0.88), tsto(T_STAB, -0.42), tsto(T_STAB, 0.85), tsto(T_CLENCH, 0.2), tsto(T_CLENCH, 0.9), tsto(T_CLENCH, 1.05), tsto(T_FLOOD, 1.55), tsto(T_STILL, -0.5)];
 const FACE_BLINKS_ESC = [1.1, 2.6, 3.6, 3.82, 4.9, 5.6, 6.2, 7.0, 7.7, 8.4], FACE_BLINKS_CLAW = [2.5, 2.95, 4.6, 5.1, 5.35, 6.4, 7.3, 8.2];
 const blinkShape = (dt) => dt < -0.06 || dt > 0.13 ? 0 : dt < 0 ? sm(-0.06, 0, dt) : 1 - sm(0.015, 0.13, dt);
@@ -21932,7 +21941,7 @@ function shotList(t, P) {
     // (open20: from past the camp, low, looking back at her over the bones and the dead man's pack: her face as she reads it. It was from behind her,
     //  at knee height: 1.3 s of her back and tail with the camp hidden behind her. A cut, not a 0.5 s blend: the new lens is 4 m from the wide's)
     ["The last camp", T_GEAR + 0.1, () => [GEAR.clone().addScaledVector(side, -1.4).addScaledVector(away, 1.1).add(up(0.55)), GEAR.clone().add(up(0.2)).lerp(her.clone().add(up(0.4)), 0.35)], 0.5],
-    ...(CAMP_X > 0 ? [["The last camp (her face)", T_CAMP, () => [pitPt(3.2 - 0.14 * sm(T_CAMP, T_CAMP + CAMP_X, t), 2.7, 0.5), GEAR.clone().add(up(0.2)).lerp(her.clone().add(up(0.3)), 0.5)], 0]] : []),   // (open20, added: from past the camp, low, her face over the bones and the pack)
+    ...(CAMP_X > 0 ? [["The last camp (her face)", T_CAMP, () => (CAMPACT ? (() => { const L0 = pitPt(3.2, 2.7, 0.5), d = L0.clone().sub(her).setY(0).normalize(), q = new V(d.z, 0, -d.x); return [lerp3(L0, her.clone(), 0.5 + 0.05 * sm(T_CAMP, T_CAMP + CAMP_X, t)).addScaledVector(q, 0.55).setY(0.3), her.clone().add(up(0.62))]; })() : [pitPt(3.2 - 0.14 * sm(T_CAMP, T_CAMP + CAMP_X, t), 2.7, 0.5), GEAR.clone().add(up(0.2)).lerp(her.clone().add(up(0.3)), 0.5)]), 0]] : []),   // (open20, added: from past the camp, low, her face over the bones and the pack)
     ["Her face: what's that?", T_SEE - 0.1, () => [her.clone().addScaledVector(away, -1.1).addScaledVector(side, 0.5).add(up(0.45 + 0.5 * sm(T_SEE, T_SEE + 0.5, t))), her.clone().add(up(0.2 + 0.4 * sm(T_SEE, T_SEE + 0.5, t)))], 0],
     ["Creeping to the hole", T_SEE + 0.95, () => [K.clone().addScaledVector(away, 2.8).addScaledVector(side, -1.6).add(up(1.3)), PIT.clone().addScaledVector(away, 1.2).add(up(0.2))], 0],   // holds on her face until the line is out
     // the poke and the twitch from the hole's side, low over the flat petals: her face over the thing she is prodding
@@ -25025,6 +25034,7 @@ const SETUP_LIST = [
   ["snaptrap-open20", "Opening polish (round 20)", [["on", "On"], ["off", "Off (v40.90)"]], "Opening"],
   ["snaptrap-open-taunt", "Feelers taunt her before the grab (new, +3.4 s)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-camp", "Her face over the bones at the camp (new, +1.5 s)", [["on", "On"], ["off", "Off"]], "Opening"],
+  ["snaptrap-open-campact", "Acting in the look over the bones: the skull, a swallow, her grip (new)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-phase", "Her struggle keeps its timing when shots are inserted (round 21)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-hack", "The hack re-posed: blade arm free, a clear swing at the feeler (new)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-vines", "Feelers", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
