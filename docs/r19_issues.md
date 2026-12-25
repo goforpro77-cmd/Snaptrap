@@ -1,5 +1,39 @@
 # Round 19: independent review, 19 s to the end (qa19)
 
+**Update 7: review of v40.91 as the default film** (dev `04b5547`; it includes v40.90). The pool creature beat and the everter sequence now start on, at the user's request. Stills and clip: `docs/img/r19/qa/v91/`.
+
+# Review of v40.91
+
+Covers 71-133 s: detailed from the film lens throughout, with orbits to 125.5 s, and PS1 every third frame to 125 s. Before 71 s I ran only clip_check (from 46 s).
+
+**Fix issue 27 first. It is now in the default film, and it got worse.** Her body jumps half a metre 10 times between 99.6 and 100.4 s, so she flickers up and down. In v40.89, with the creature beat off, it was 2 jumps. During the jumps her ear goes 89 mm through the stomach wall, so clip_check fails (5 bad steps; it was 0).
+
+**The order works:** the creature, a breath, then the everters. It builds well.
+
+Film times below are for the default film. With both beats on, times after 76.48 are 36.5 s later than in the v40.89 default film. Inside the everter sequence they are 16.5 s later than in update 6.
+
+| Rank | Issue | When | What is wrong | Fix | Owner |
+|---|---|---|---|---|---|
+| 1 | **27** Her body jumps, 10 times | 99.6-100.4 | See above. S1 swings between her face and her hips with each jump | Limit and ease the push in `herContain` (`11b_body_proxy.js:417-427`) | lab18, acid18 |
+| 2 | **33 (new)** A brown strap crosses the shot | 73.4-74.5 | In "Her face, under it" a dark brown band hangs close to the lens and sweeps across her | Not in v40.89, and gone with `snaptrap-cam19` off. Probably batch 5c moving the cut towards the lens, so something that used to be cut away now shows | cam19 |
+| 3 | **34 (new to the list)** The cut has no impact | 85.4-85.6 | The blade stops level with the top of the snout and rests there. A gash appears, but nothing looks hit | Drive the blade down into the snout, drag it through, and jolt her arm | ev19 |
+| 4 | **28-30, 32** The middle of the everter sequence | 104-112 | Unchanged from update 6 | See update 6 | acid18, lab18 |
+| 5 | **35 (new to the list)** "It comes for her" has little threat | 82.4-84.8 | The creature is a low lump in the bottom corner while she holds the machete straight out for over a second | Show its eyes and teeth closing in, and let her arm shake | ev19 |
+| 6 | **36 (new to the list)** The roof's acid column | 89.9-92.5 | It reads as thin hanging strings at the edge of the frame, with no splash | Thicken it, break it up, and make the pool jump | ev19 |
+| 7 | **19** Everters jump in the clench | 114.8-123 | Over 50 cm: 6 and 6 (v40.89: 17 and 8; target 1). Over 15 cm: 85 and 87 | As before | acid18 |
+
+**Fixed since v40.89:** 25 (the everter is drawn whole) and 26 (the blade now stops in the wall, with a wound).
+
+**Creature beat:** the slow surfacing and the jaws opening at 76.8-80.9 are excellent. It now sinks over about a second instead of vanishing. The pink patches on the pool and the pale, hollow-looking patch on its snout are still in this build. ev19's batch 4 (`b1bdbb5`, not in dev yet) says it fixes both; I have not checked it.
+
+**The ending, 125-133 s:** no new problems seen in the picture. qa20 and end20 cover it in depth.
+
+**Content:** nothing to flag. S1 at her hips comes only from issue 27.
+
+**Not covered:** sound, phones, flash_check and the gullet gate on this build, and 19-71 s by eye (reviewed on v40.89).
+
+---
+
 **Update 6: review of v40.89** (dev `841d5b2`), default film and the everter sequence (`snaptrap-evseq=on`). Stills and clip: `docs/img/r19/qa/v89b/`.
 
 # Review of v40.89
