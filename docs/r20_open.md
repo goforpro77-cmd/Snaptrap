@@ -163,3 +163,19 @@ clip_check 12-40 s, both inserts on: ps1 3 bad steps (a hand -18.8 mm at 19.45 o
 -8.4 mm at 26.2); detailed 8 bad steps (her arms and hands on the lip while she hangs, 19.3-19.7, worst -48.1 mm; a foot -7.0 mm
 at 22.0). Gullet and stomach clean on both. The foot at 22.0 is a new single step: her kick runs on absolute time, so each insert
 moves which frames the 0.05 s grid lands on.
+
+## Batch 8: her lines and the lightning on anchors (qa20 #35), the leaf in the feint (#36)
+
+- The opening's 21 subtitle lines (BARKS, 01_core, 0.9-18.72 s) stood on literal seconds, so with the taunt on they played 3.4 s
+  early ("My arm, let GO" in the taunt, before the feeler has her arm). Each is now on the anchor of what she reacts to. With no
+  insert the 21 start and end times are the old ones (checked numerically, all equal). snd20's line voice follows BARKS.
+- The taunt has two short lines of its own: a held breath as they rise (T_TAUNT + 0.8) and "Get BACK-!" on the hack.
+- The storm sky's lightning times (16_sky STRIKES, a hook) were literal too: now on T_SEE, T_BURST, T_SLASH, T_POP, T_BITEHIT, T_SNAP.
+- "The feint (side)": lens moved (0.25 m nearer the pit side, 0.33 m higher): a clean profile, no leaf across the right of frame.
+Gates: seek_test OK on ps1 and detailed. still_ab with `snaptrap-open20=off` against the previous build (ps1): 0.000% at 13, 16,
+18.6, 22, 40; 0.001-0.003% at 6 and 9.1; 1.3% at 12.4 (the slash's sparks).
+
+The hack, second pass: NOT fixed, and I now know why it reads badly. Twisted round on her elbow, her machete arm is the one
+under her, so the swing goes forward along the ground, not up at the feeler; the arm that rises is her empty one. Mirroring the
+twist did not cure it (tried, reverted). It needs the beat re-posed: she rolls onto her back or up on her knees so the blade arm
+is free, with the lenses restaged to match.

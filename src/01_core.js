@@ -268,11 +268,15 @@ function slowAt(t) {
   return 1;
 }
 const BARKS = [
-  [0.9, 1.9, "…ugh. Everything here has thorns."], [3.1, 3.7, "Hello?"], [4.8, 5.7, "…somebody camped here."], [6.0, 6.7, "…what's that?"],
-  [7.5, 8.0, "…is that a bone?"], [8.3, 8.9, "…it's warm."], [9.02, 9.5, "AH—"], [9.8, 10.3, "GO GO GO—"], [10.95, 11.5, "No—!"],
-  [11.7, 12.15, "Get— OFF—"], [12.32, 12.7, "HA!"], [12.85, 13.3, "My arm— let GO—"], [13.4, 14.1, "No, no, no, no—"], [14.5, 14.9, "Hold on… HOLD ON—"],
-  [14.95, 15.5, "Come ON—"], [15.62, 16.0, "NO—"], [16.25, 16.6, "Not like this— not like THIS—"], [16.92, 17.25, "I can't— I CAN'T—"],
-  [17.52, 17.78, "*RRGH*"], [17.85, 18.2, "Please—"], [18.3, 18.72, "…no…"],
+  // (open20: the opening's lines stood on literal seconds and stayed behind when a beat was inserted (qa20 #35: "My arm, let GO" played in the taunt, 3.3 s before
+  //  the feeler took her arm). Each is on the anchor of the thing she is reacting to; with no insert the times are the old ones)
+  [T_SWIPE1 - 0.4, T_SWIPE1 + 0.6, "…ugh. Everything here has thorns."], [T_WALK - 1.1, T_WALK - 0.5, "Hello?"], [T_GEAR + 0.4, T_GEAR + 1.3, "…somebody camped here."], [T_SEE + 0.2, T_SEE + 0.9, "…what's that?"],
+  [T_KNEEL + 0.3, T_KNEEL + 0.8, "…is that a bone?"], [T_TWITCH + 0.15, T_TWITCH + 0.75, "…it's warm."], [T_BURST + 0.02, T_BURST + 0.5, "AH—"], [T_FLEE, T_FLEE + 0.5, "GO GO GO—"], [T_TRIP + 0.05, T_TRIP + 0.6, "No—!"],
+  [T_PRONE + 0.2, T_PRONE + 0.65, "Get— OFF—"], [T_SLASH + 0.02, T_SLASH + 0.4, "HA!"],
+  ...(OPEN_X > 0 ? [[T_TAUNT + 0.8, T_TAUNT + 1.4, "*hh—*"], [TAUNT_FEINT + 0.42, TAUNT_FEINT + 0.9, "Get BACK—!"]] : []),   // (the taunt: a held breath as they rise, a snarl on the hack)
+  [T_WRIST + 0.05, T_WRIST + 0.5, "My arm— let GO—"], [T_WAIST + 0.3, T_WAIST + 1.0, "No, no, no, no—"], [T_HANG, T_HANG + 0.4, "Hold on… HOLD ON—"],
+  [T_ANCHOR + 0.15, T_ANCHOR + 0.7, "Come ON—"], [T_POP + 0.02, T_POP + 0.4, "NO—"], [T_HAUL, T_HAUL + 0.35, "Not like this— not like THIS—"], [T_TOOTH + 0.02, T_TOOTH + 0.35, "I can't— I CAN'T—"],
+  [T_BITEHIT + 0.02, T_BITEHIT + 0.28, "*RRGH*"], [T_LUNGE + 0.05, T_LUNGE + 0.4, "Please—"], [T_POV + 0.1, T_POV + 0.52, "…no…"],
   [T_IN + 0.1, T_GULP - 0.12, "It's warm— what's— what's UNDER me—"], [T_GULP + 0.05, T_GULP + 0.55, "NO— NO NO NO—"], [T_GULP + 0.75, T_GULP + 1.1, "*hhk—*"],
   [T_GULP + 1.3, T_GULP + 1.7, "It won't— let GO of me—"], [T_GULP + 2.0, T_GULP + 2.5, "Up— I can— I can reach—"], [T_GULP + 2.75, T_GULP + 3.0, "*nngh—*"],
   [T_SQUEEZE - 0.25, T_SQUEEZE + 0.3, "I can't— I can't breathe—"], [T_SHOVE + 0.35, T_SHOVE + 0.9, "…it's moving me. It's MOVING me—"],
