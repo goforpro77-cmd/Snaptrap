@@ -402,3 +402,19 @@ after the 0.5. Timeline: `docs/audio/r20/snd20_b10_timeline.txt`.
   Lines overlapped by another of her voiced cues (cry, gasp, groan, catch, tail, pant, whimper): 0 of 75.
 - ev19's longer flight (EVB.land 14.36) is picked up by the constants. cam19's shoulder cut-in: no anchor in dev yet.
 - Gates: build OK; seek_test ps1 OK, detailed OK; ps1 OK again after the trim's move. Timeline: `docs/audio/r20/snd20_b13_timeline.txt`.
+
+## Batch 14: the win as a release on the card (qa20 E4); ev19's pool-beat details
+
+- **Win.** It was cued at the card's time already (4.2 scene s after the press = `cardT()`), but its tones swelled over 0.9 s and
+  peaked a second or two after the card, and it lifted the mix under 2 dB. Now the cue reads `cardT() - escapeAt` (it follows the card
+  if the card moves), and the sound is a chord struck in 50 ms and held (G: 98 / 196 / 247 / 294 / 392 Hz; the envelopes only decay,
+  so the hold is two slower layers), the thing's roar far and low under it (a 150 Hz rumble falling away), a bird, then her breath:
+  one pant, four quick shaky breaths (a laugh without voice), two slower pants.
+- Measured, both endings at three press times each (escaped: 13.2, 14.0, 14.9; clawed: 15.3, 15.6, 15.95): from the card -17 ..
+  -20 dBFS for about three real seconds, then -27, -29 (the bed before and after is -28 .. -31): 9-12 dB over the bed. Limiter-input
+  peak -1.3 .. -1.5 dBFS in every run, 0 samples over, most voices at once 26. The probe's rows are one second long, so the onset is
+  placed by the cue (0 ms late in the cue-timing check), not read off the curve.
+- **Pool beat** (ev19's listen-list): a soft turning whoosh while the blade is in the air (`ev_whoosh`, EVB.hit + 0.05 to EVB.land),
+  a short drag after the blade bites (EVB.cut + 0.1), a quiet splash as the thing sinks (EVB.look + 1.15); ev19's second placeholder
+  splash just before the hit is dropped too, so the hit is the wet crack alone. 81-100 s: limiter-input peak -7 dBFS, doubles 0.
+- Gates: build OK; seek_test ps1 OK, detailed OK.
