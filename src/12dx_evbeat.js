@@ -59,7 +59,7 @@ function evbPose(P, t) {
   const slip = sst((u - EVB.slip) / 0.45) * (1 - 0.7 * sst((u - EVB.stab) / 0.6));
   // (r20, qa20: she looks at it over her shoulder, her hand still on the machete, and comes round only as she wrenches it out; and turns back to the wall to drive it in)
   const turn = 0.3 + 0.7 * sst((u - EVB.pull - 0.25) / 0.95);
-  herPinned(P, t, { w, turn, aside: -1, wall: _epW, face: _epF, back: wb, slump: 0.42 * slip + 0.2 * k(EVB.wall), flinch: Math.min(1, 0.8 * k(EVB.wall) + 0.7 * k(EVB.lunge + 0.1) + k(EVB.turn + 0.45) + 0.8 * k(EVB.slip)), wr: 0, seed: 1961 });
+  herPinned(P, t, { w, turn, cor: 0, aside: -1, wall: _epW, face: _epF, back: wb, slump: 0.42 * slip + 0.2 * k(EVB.wall), flinch: Math.min(1, 0.8 * k(EVB.wall) + 0.7 * k(EVB.lunge + 0.1) + k(EVB.turn + 0.45) + 0.8 * k(EVB.slip)), wr: 0, seed: 1961 });
   for (const [k, h] of [["ikL", HL], ["ikR", HR]]) { const q = k === "ikL" ? w * sst((u - EVB.pull - 0.2) / 0.6) * (1 - sst((u - EVB.slip - 0.1) / 0.85)) : w;   // (her left elbow stays down under the handle while her hand is on it, not out sideways)
     if (P[k] && h && q < 1) { const a = h.normalize(), b = P[k].hint.normalize(); P[k].hint = slerpDir(a, b, q).clone(); } }   // (her elbows swing over to the new way with w, not in a frame)
   for (const k of ["ikFootL", "ikFootR"]) if (P[k] && w > 0) P[k] = Object.assign({}, P[k], { flat: (P[k].flat ?? 1) * (1 - w) ** 3 });   // (her soles take their set last, once her legs are there: no foot turned the long way round in a frame)
@@ -199,7 +199,7 @@ function evbShots(t, out) {
   add("She cuts it", EVB.lunge - 0.15, () => [L(-1.4, 0.55, 1.35), evbPt(0.1, 0.36, dr(0.9, 1.05, 8.8, 9.4))]);
   add("The cut (close)", EVB.cut + 0.17, () => { evbHeadPt(u, 0, 0.13, 0.5, _esA); return [gutSafe(_esA.clone().addScaledVector(EVF.x, -0.5).addScaledVector(EVF.z, -0.42).add(up(0.34)), t), _esA.clone()]; });
   add("It goes under", EVB.under - 0.1, () => [L(-0.85, 0.52, 1.2), evbPt(0.28, dr(0.06, -0.12, 10.3, 11.4), 1.75)]);
-  add("A breath", EVB.breath - 0.1, () => sprFaceLens(t, pose(t), 28, 1.05, 0.06));
+  add("A breath", EVB.breath - 0.1, () => sprFaceLens(t, pose(t), 28, 0.72, 0.1));
   add("The stomach turns on her", EVB.turn + 0.1, () => [L(dr(-1.5, -1.42, 12.5, 16), 0.6, dr(1.3, 1.2, 12.5, 16)), evbPt(0.35, 0.24, 0.72)]);
 }
 /* (tools) the beat's start; the machete's hilt and tip, her left hand, her face, the snout's tip, in the frame (m) */

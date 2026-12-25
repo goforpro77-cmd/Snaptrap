@@ -82,7 +82,7 @@ window.__wear = { WEAR, wearAt };
    is 0 there whatever lands. Pure in t (it seeks); an escape freezes it. */
 const WEAR20 = (() => { try { return localStorage.getItem("snaptrap-wear20") !== "off"; } catch (e) { return true; } })();
 const W20U = { uW20A: { value: new THREE.Vector4() }, uW20B: { value: new THREE.Vector4() }, uW20F: { value: new THREE.Vector4() }, uW20G: { value: new THREE.Vector4() },
-  uW20P: { value: new THREE.Vector4(0, -2, 0, 0) } };   // A, B: the zones' dose; F, G: how fresh; P: the pool's dose on her legs, its line (bind y), (free), scene time
+  uW20P: { value: new THREE.Vector4(0, -2, 0, 0) }, uW20Pl: { value: new THREE.Vector4(0, 0, 0, 10) } };   // (Pl: the acid's surface as a plane in view space; 12d2 wear20Pool)   // A, B: the zones' dose; F, G: how fresh; P: the pool's dose on her legs, its line (bind y), (free), scene time
 /* zones: 0 hair, 1 upper back, 2 / 3 her left / right shoulder, 4 / 5 upper arm, 6 / 7 forearm and glove (her left is -x) */
 const W20_PART = { head: [1, 0.35, 0.3, 0.3, 0, 0, 0, 0], back: [0.2, 1, 0.45, 0.45, 0.15, 0.15, 0, 0], shoulderL: [0, 0.3, 1, 0, 0.6, 0, 0.15, 0], shoulderR: [0, 0.3, 0, 1, 0, 0.6, 0, 0.15],
   armL: [0, 0, 0.3, 0, 1, 0, 0.7, 0], armR: [0, 0, 0, 0.3, 0, 1, 0, 0.7], "@A": [0.1, 0.7, 1, 0, 0.9, 0, 0.35, 0], "@B": [0, 0, 0, 0.2, 0, 0.5, 0, 1] };   // (@B lands by her right hip: only her forearm and glove take its mark)
@@ -99,20 +99,20 @@ function wear20At(t, out = W20S) {
     for (let z = 0; z < 8; z++) { const w = W[z]; if (w <= 0) continue; D[z] = 1 - (1 - D[z]) * (1 - k * w * grow); F[z] = Math.max(F[z], w * fr); S[z] = Math.max(S[z], Math.min(1, w * 1.2) * st); } }
   return out;
 }
-const W20_VERT_HEAD = "varying vec2 vW20;\n", W20_VERT = `
-  { vW20 = vec2(0.0);
+const W20_VERT_HEAD = "uniform vec4 uW20Pl; varying vec3 vW20;\n", W20_VERT = `
+  { vW20 = vec3(0.0, 0.0, dot(uW20Pl.xyz, mvPosition.xyz) + uW20Pl.w);            // (z: metres above the acid's surface)
   #ifdef USE_SKINNING
     for (int w20i = 0; w20i < 4; w20i++) { float bi = skinIndex[w20i], bw = skinWeight[w20i];
       if ((bi > 3.5 && bi < 9.5) || (bi > 15.5 && bi < 43.5)) vW20.x += bw;       // the arms: shoulder, elbow, hand, fingers
       if (bi > 9.5 && bi < 15.5) vW20.y += bw; }                                  // the legs
   #endif
   }`;
-const W20_FRAG_HEAD = "uniform vec4 uW20A; uniform vec4 uW20B; uniform vec4 uW20F; uniform vec4 uW20G; uniform vec4 uW20P; varying vec2 vW20;\n" + `
+const W20_FRAG_HEAD = "uniform vec4 uW20A; uniform vec4 uW20B; uniform vec4 uW20F; uniform vec4 uW20G; uniform vec4 uW20P; varying vec3 vW20;\n" + `
   float w20z(vec3 q, vec3 c, float r, float n) { return 1.0 - smoothstep(r * (0.4 + 0.35 * n), r * (0.85 + 0.55 * n), length(q - c)); }
 `;
 const W20_COLOR = `
   float w20Pit = 0.0, w20D = 0.0, w20Fr = 0.0, w20Fur = 0.0;
-  if (uW20A.x + uW20A.y + uW20A.z + uW20A.w + uW20B.x + uW20B.y + uW20B.z + uW20B.w + uW20P.x > 0.002) {
+  if (uW20A.x + uW20A.y + uW20A.z + uW20A.w + uW20B.x + uW20B.y + uW20B.z + uW20B.w + uW20P.x + step(vW20.z, 0.06) > 0.002) {
     vec3 q = vWearP; float pix = step(0.5, uWearPix); if (pix > 0.5) q = floor(q * 128.0 + 0.5) / 128.0;
     int wi = int(vWearI + 0.5);
     float arm = smoothstep(0.5, 0.85, vW20.x);
@@ -130,10 +130,13 @@ const W20_COLOR = `
     float mTop = max(back, pack);
     w20D = max(max(mTop * zb, arm * max(za, zs)), hair * uW20A.x);
     w20Fr = max(max(mTop * fb, arm * max(fa, fs)), hair * uW20F.x);
-    w20D = max(w20D, uW20P.x * leg * smoothstep(uW20P.y + 0.05 + 0.08 * (n - 0.5), uW20P.y - 0.12, q.y));
+    float lineY = uW20P.y + 0.07 * (n - 0.5), inAcid = leg * smoothstep(lineY + 0.04, lineY - 0.1, q.y);   // (her legs, as high as the acid has stood on them)
+    w20D = max(w20D, uW20P.x * inAcid);
+    float tide = uW20P.x * leg * step(q.y, lineY + 0.02) * smoothstep(0.011, 0.003, abs(fract((q.y + 0.035 * n) / 0.085) - 0.5) * 0.085) * smoothstep(0.35, 0.6, wf(q * 21.0 + 5.0));   // (the lines it left as it stood at each level)
+    float scum = max(max(leg, arm), max(back, hair)) * smoothstep(0.055, 0.012, vW20.z) * smoothstep(-0.025, 0.0, vW20.z) * smoothstep(0.3, 0.62, wf(q * 30.0 + vec3(0.0, 0.1 * uW20P.w, 0.0)));   // (a collar of scum where she breaks the surface now)
     w20Fur = wi == 0 ? 1.0 : 0.0;
     bool leather = wi == 5 || wi == 6 || wi == 8;
-    float fq = mix(150.0, 52.0, pix), cell = 0.62 * wn(q * fq) + 0.38 * wn(q * fq * 0.37 + 7.0), th = mix(0.86, 0.63, w20D);
+    float fq = mix(150.0, 52.0, pix), cell = 0.62 * wn(q * fq) + 0.38 * wn(q * fq * 0.37 + 7.0), th = mix(0.86, 0.63, w20D) - (wi == 5 ? 0.1 * uW20P.x * smoothstep(-0.82, -0.74, q.y) : 0.0);   // (a boot's top edge goes first)
     float pit = smoothstep(th, th + 0.06, cell) * smoothstep(0.03, 0.12, w20D), rim = smoothstep(th - 0.09, th, cell) * smoothstep(0.03, 0.12, w20D) - pit;
     vec3 c = diffuseColor.rgb; float lum = dot(c, vec3(0.3, 0.55, 0.15));
     if (w20Fur > 0.5) {
@@ -146,8 +149,10 @@ const W20_COLOR = `
       c = mix(c, vec3(lum) * vec3(1.1, 1.03, 0.85) + vec3(0.07, 0.065, 0.05), 0.7 * w20D * (1.0 - pit));
       c = mix(c, vec3(0.84, 0.79, 0.64), 0.5 * rim); c = mix(c, vec3(0.17, 0.1, 0.06), 0.85 * pit); w20Pit = pit;
     }
+    c = mix(c, vec3(0.74, 0.68, 0.5) * (0.75 + 0.4 * n), 0.42 * tide);
     c *= 1.0 - 0.38 * w20Fr;
     w20Fr *= smoothstep(0.58, 0.72, wf(q * 36.0 + vec3(0.0, 0.22 * uW20P.w, 0.0)) + 0.25 * (w20Fr - 0.5));
+    w20Fr = max(w20Fr, 0.8 * scum);
     diffuseColor.rgb = c;
   }
 `;
@@ -167,7 +172,7 @@ function wear20Patch(sh) {
 /* the steam: a few soft wisps that rise off a zone the acid is working on, thick just after a hit, a faint smoulder after. Shaded quads that
    face the lens (a curling, tapering streak of vapour each: no points, nothing additive), 16 in all. Pure: a wisp's zone, place and age are
    hashed from its index and its cycle; the zone is chosen by what was steaming when it was born */
-const W20_NW = 16, w20Steam = (() => {
+const W20_NW = 16, W20_NZW = 12, w20Steam = (() => {
   if (!WEAR20) return null;
   const g = new THREE.BufferGeometry(), P = new Float32Array(W20_NW * 12), C = new Float32Array(W20_NW * 8), A = new Float32Array(W20_NW * 16), I = [];
   for (let k = 0; k < W20_NW; k++) { [[-1, 0], [1, 0], [1, 1], [-1, 1]].forEach(([x, y], j) => { C[(k * 4 + j) * 2] = x; C[(k * 4 + j) * 2 + 1] = y; }); I.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3); }
@@ -192,18 +197,37 @@ function wear20Frame(tt) {
   const t = typeof window.__wearT === "number" ? window.__wearT : tt, Z = wear20At(t);
   W20U.uW20A.value.set(Z.D[0], Z.D[1], Z.D[2], Z.D[3]); W20U.uW20B.value.set(Z.D[4], Z.D[5], Z.D[6], Z.D[7]);
   W20U.uW20F.value.set(Z.F[0], Z.F[1], Z.F[2], Z.F[3]); W20U.uW20G.value.set(Z.F[4], Z.F[5], Z.F[6], Z.F[7]);
-  W20U.uW20P.value.w = tt;
+  { const te = escapeAt !== null ? Math.min(t, escapeAt) : t;   // the pool on her legs: a dose for as long as she has stood in it, and how high it has stood
+    W20U.uW20P.value.set(te < T_SPLASH ? 0 : clamp(0.12 * sm(T_SPLASH, T_SPLASH + 2, te) + 0.5 * sm(T_SPLASH + 2, T_CLENCH, te) + 0.38 * sm(T_CLENCH, T_STILL, te), 0, 1),
+      -0.8 + 0.28 * sm(T_SPLASH, T_CLENCH, te) + 0.22 * sm(T_CLENCH, T_FLOOD + 1.5, te), 0, tt); W20U.uW20Pl.value.set(0, 0, 0, 10); }
   let any = 0; for (let z = 0; z < 8; z++) any = Math.max(any, Z.S[z]);
-  const on = any > 0.01 && char.visible && escapeAt === null && tt > T_FALL && tt < T_BLACK; w20Steam.visible = on; if (!on) return;
+  const on = char.visible && escapeAt === null && tt > T_FALL && tt < T_BLACK; w20Steam.visible = on; if (!on) return;
   const P = w20Steam.geometry.attributes.position.array, A = w20Steam.geometry.attributes.aW.array;
-  for (let k = 0; k < W20_NW; k++) { const per = 2.2 + 1.4 * hash(k, 201), tc = (tt + hash(k, 202) * 7) / per, cyc = Math.floor(tc), ph = tc - cyc, tb = tt - ph * per;
+  for (let k = W20_NZW; k < W20_NW; k++) for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3; P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[(k * 4 + j) * 4 + 2] = 0; }   // (the waterline's: wear20Pool places them)
+  const w20Py = poolYAt(tt); let w20Under = false;
+  for (let k = 0; k < W20_NZW; k++) { const per = 2.2 + 1.4 * hash(k, 201), tc = (tt + hash(k, 202) * 7) / per, cyc = Math.floor(tc), ph = tc - cyc, tb = tt - ph * per;
     const Sb = wear20At(tb, _w20S).S; let tot = 0; for (let z = 0; z < 8; z++) tot += Sb[z];
     let zi = -1, al = 0; if (tot > 0.01) { let pick = hash(k * 31 + cyc, 203) * tot; for (let z = 0; z < 8; z++) { pick -= Sb[z]; if (pick <= 0) { zi = z; break; } } if (zi < 0) zi = 7; al = Sb[zi] * Math.min(1, Z.S[zi] * 3 + 0.4); }
     for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3, q = (k * 4 + j) * 4;
       if (zi < 0 || al < 0.01) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }
-      if (j === 0) { const [b, x, y, z, r] = W20_SRC[zi](), an = hash(k * 17 + cyc, 204) * 6.283; _w20v.set(x + Math.cos(an) * r, y, z + Math.sin(an) * r); b.localToWorld(_w20v); _w20v.y += 0.03 + 0.1 * ph; }
+      if (j === 0) { const [b, x, y, z, r] = W20_SRC[zi](), an = hash(k * 17 + cyc, 204) * 6.283; _w20v.set(x + Math.cos(an) * r, y, z + Math.sin(an) * r); b.localToWorld(_w20v); w20Under = _w20v.y < w20Py + 0.03; _w20v.y += 0.03 + 0.1 * ph; }
+      if (w20Under) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }   // (nothing steams under the acid)
       P[o] = _w20v.x; P[o + 1] = _w20v.y; P[o + 2] = _w20v.z;
       A[q] = hash(k, 205) + cyc * 0.37; A[q + 1] = 0.07 + 0.1 * ph + 0.04 * hash(k, 206); A[q + 2] = 0.26 * al * sm(0, 0.2, ph) * (1 - sm(0.55, 1, ph)); A[q + 3] = tt; } }
+  w20Steam.geometry.attributes.position.needsUpdate = true; w20Steam.geometry.attributes.aW.needsUpdate = true;
+}
+/* (12d2 boldStoFrame, once the lens is placed and her waterline circles are known) the acid's surface for her shader, and the steam where it
+   touches her: a few wisps off the collar round her legs, until the flood. H: 12d2's circles (x, z, r, on), n of them; py the surface */
+function wear20Pool(t, py, H, n) {
+  if (!WEAR20) return;
+  _w20v.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); const e = cam.matrixWorldInverse.elements;   // (the plane in view space: h = up . (V p) - up . (V (0, py, 0)))
+  W20U.uW20Pl.value.set(_w20v.x, _w20v.y, _w20v.z, -(_w20v.x * (e[4] * py + e[12]) + _w20v.y * (e[5] * py + e[13]) + _w20v.z * (e[6] * py + e[14])));
+  if (!w20Steam.visible || n <= 0) return;
+  const P = w20Steam.geometry.attributes.position.array, A = w20Steam.geometry.attributes.aW.array, amp = sm(T_SPLASH + 0.5, T_SPLASH + 2.5, t) * (1 - sm(T_RISE, T_RISE + 1.5, t)); if (amp <= 0.01) return;
+  for (let k = W20_NZW; k < W20_NW; k++) { const per = 2.6 + 1.2 * hash(k, 211), tc = (t + hash(k, 212) * 7) / per, cyc = Math.floor(tc), ph = tc - cyc, c = H[Math.floor(hash(k * 7 + cyc, 213) * Math.min(n, 4))], an = hash(k * 17 + cyc, 214) * 6.283;
+    const x = c.x + Math.cos(an) * c.z, y = py + 0.02 + 0.09 * ph, z = c.y + Math.sin(an) * c.z;
+    for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3, q = (k * 4 + j) * 4; P[o] = x; P[o + 1] = y; P[o + 2] = z;
+      A[q] = hash(k, 205) + cyc * 0.37; A[q + 1] = 0.06 + 0.09 * ph + 0.03 * hash(k, 206); A[q + 2] = 0.2 * amp * sm(0, 0.2, ph) * (1 - sm(0.55, 1, ph)); A[q + 3] = t; } }
   w20Steam.geometry.attributes.position.needsUpdate = true; w20Steam.geometry.attributes.aW.needsUpdate = true;
 }
 window.__wear.w20 = { on: WEAR20, at: (t) => { const Z = wear20At(t, { t: null, D: new Float32Array(8), F: new Float32Array(8), S: new Float32Array(8) }); return { D: Array.from(Z.D), F: Array.from(Z.F), S: Array.from(Z.S) }; } };

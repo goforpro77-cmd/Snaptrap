@@ -27,6 +27,13 @@ function beastBeat(t) { const x = clamp(t, 0, T_END + 19.9) / BEAST_DT, i = Math
      classic  v36's sound exactly (no new layers, no limiter).
    gsHer(t) / gsHold(t): pure in scene time (tables built once): how hard a ring is on her (0..1) and how held her breath is (0..1). gsCues():
    the ring cues (onset, pass, release, catch, gasp) and the stomach's big beats, from the same pure timelines; 17_game adds them to CUES. */
+/* ---------- round 20 (snd20): localStorage `snaptrap-snd20` = "on" (default) | "off" (v40.90's sound path exactly) ----------
+   On: (1) cues are scheduled ahead on the audio clock (17_game fireCues: each lands at its own scene time whatever the frame rate; they were
+   all fired on the frame that crossed them, so at a phone's 5-15 fps they clumped and flammed); (2) every one-shot plays through a voice
+   bus that is cut on a seek and on pause (AU.cut: tails up to 3 s rang on over the new scene); (3) paused, and with the film over, the mix
+   drops to a quiet bed (the pit drone jumped x3 on pause); (4) the phone: the context is suspended while the tab is hidden and resumed on
+   return and on any touch (iOS leaves it "interrupted"), the audio session is "playback" so the ringer switch does not mute it. */
+const SND20 = (() => { try { return localStorage.getItem("snaptrap-snd20") !== "off"; } catch (e) { return true; } })();
 const GS_MODES = ["full", "dread", "heavy", "synth", "classic"];
 let GUTSND = (() => { try { const v = localStorage.getItem("snaptrap-gutsound"); return GS_MODES.includes(v) ? v : "full"; } catch (e) { return "full"; } })();
 /* the mix of each option: buses and layers (1 = full) */
@@ -93,8 +100,10 @@ function gsCues(herCueTimes = []) {
     for (const [tc, str] of GULW_XR) put(tc, GULW_LIFE * 0.9, str);
   }
   if (STOWAVE) {
-    STOW_RINGS.forEach((R, k) => { const [a, b] = _swT[k], sAt = (t) => { const u = (t - a) / (b - a); return lerp(STOW_S0, STOW_S1, 0.6 * u + 0.4 * u * u * (3 - 2 * u)); };
-      const cross = (s) => { for (let t = a; t < b; t += 0.01) if (sAt(t) >= s) return evI(t); return evI(b); };   // (found on the rings' own clock, then put in the film: a ring that straddles an insert sounds where it is seen, r20)
+    STOW_RINGS.forEach((R, k) => { const [a, b] = SND20 ? _swT[k] : _swT[k].map(evI), sAt = (t) => { const u = (t - a) / (b - a); return lerp(STOW_S0, STOW_S1, 0.6 * u + 0.4 * u * u * (3 - 2 * u)); };
+      // (snd20: a ring that straddles an insert (the drive ring, round the two added beats) is walked on the wave's own clock (evK), each
+      //  crossing then put back on the scene's (evI): its onset fired in the middle of the pool-creature beat, 23 s before the ring)
+      const cross0 = (s) => { for (let t = a; t < b; t += 0.01) if (sAt(t) >= s) return t; return b; }, cross = SND20 ? (s) => evI(cross0(s)) : cross0;
       if (R[6] > 0) { C.push([Math.min(cross(0.3), tsto(T_CLENCH, STOW_CR[0])), "g_ron", R[4], "her"]); return; }
       ring(cross(0.3), cross(0.62), cross(0.97), R[4]); });
     C.push([tsto(T_CLENCH, STOW_CR[1]) - 0.02, "g_crush", 1, "her"], [tsto(T_CLENCH, STOW_RE[0]), "g_gush", 1, "sto"], [tsto(T_FLOOD, 0.35), "g_clamp", 1, "sto"]);
@@ -119,21 +128,29 @@ function gsCueGain(mode, ct, name, where) {
    set, every update() and firePan() is logged with its real-time stamp (tools/audio_render.js records a play-through this way). */
 function makeAU(opt = {}) {
   let ctx = null, master = null, bus = {}, amb = null, heart = null, started = false, muf = null, breath = null, panicS = 0, score = null, PAN = 0, stun = null, rev = null, beastLast = -1;
-  let mode = opt.mode || GUTSND, CUEG = 1, OUTB = null, recT = 0; const gs = { q: 0, hold: 0, nWet: 0, nPop: 0, nBlp: 0, bassLast: -1 };
+  let mode = opt.mode || GUTSND, CUEG = 1, OUTB = null, recT = 0; let DEST = null, TAP = null, vbus = null, vear = null, pauseS = 0, CUEW = 0; const gs = { q: 0, hold: 0, nWet: 0, nPop: 0, nBlp: 0, bassLast: -1 };
   const now = () => ctx.currentTime;
   let seed = 0x2f6b9d13; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   function noiseBuf(sec = 2) { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * sec), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; return b; }
   let NB = null;
   function start() {
     if (started) return; started = true;
-    try { ctx = opt.ctx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    if (SND20 && !opt.ctx) { try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {} }   // (iOS 17+: the ringer switch no longer mutes the film)
+    try { ctx = opt.ctx || new (window.AudioContext || window.webkitAudioContext)(SND20 ? { latencyHint: "balanced" } : undefined); } catch (e) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e2) { return; } }
+    if (SND20 && !opt.ctx) { resume(); }
     NB = noiseBuf(3);
-    master = ctx.createGain(); master.gain.value = S.sound ? S.vol : 0; master.connect(ctx.destination);
+    DEST = ctx.destination;
+    if (opt.tap) {   // (r20 snd, tools/audio_probe.js: a 4-channel offline render: 0,1 what is heard; 2,3 the mix as it enters the limiter)
+      const d = ctx.destination; d.channelCount = 4; d.channelCountMode = "explicit"; d.channelInterpretation = "discrete"; const mg = ctx.createChannelMerger(4); mg.connect(d);
+      const two = (i) => { const g = ctx.createGain(); g.channelCount = 2; g.channelCountMode = "explicit"; const sp = ctx.createChannelSplitter(2); g.connect(sp); sp.connect(mg, 0, i); sp.connect(mg, 1, i + 1); return g; };
+      DEST = two(0); TAP = two(2); }
+    master = ctx.createGain(); master.gain.value = S.sound ? S.vol : 0; master.connect(DEST);
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; gs.comp = comp;
     muf = ctx.createBiquadFilter(); muf.type = "lowpass"; muf.frequency.value = 18000; muf.Q.value = 0.5;   // everything goes dull when she goes under
     stun = ctx.createBiquadFilter(); stun.type = "lowpass"; stun.frequency.value = 20000; stun.Q.value = 0.7; comp.connect(stun); stun.connect(muf); muf.connect(master);   // the slam: her ears shut for a moment
     bus.sfx = ctx.createGain(); bus.sfx.connect(comp);
     bus.ear = ctx.createGain(); bus.ear.connect(master);   // the ringing in her ears: past the muffle and the stun, it is inside her head
+    if (SND20) newVoices();
     // inside the creature: a short, boomy body (a dark generated tail) on the effects and the beds, sent by update()'s `inside`
     { const n = Math.floor(ctx.sampleRate * 1.6), ir = ctx.createBuffer(2, n, ctx.sampleRate);
       for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const u = i / n; lp += 0.06 * ((rnd() * 2 - 1) - lp); d[i] = lp * 3.2 * Math.pow(1 - u, 2.6) * (i < 90 ? i / 90 : 1); } }
@@ -177,8 +194,8 @@ function makeAU(opt = {}) {
     gs.pre = ctx.createGain(); gs.pre.gain.value = 0.9; gs.clip = ctx.createWaveShaper();
     { const c = new Float32Array(2048); for (let i = 0; i < 2048; i++) { const x = i / 1023.5 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.19 * Math.tanh((a - 0.7) / 0.19)); } gs.clip.curve = c; }   // linear to 0.7, then eased to <= 0.89 (-1 dBFS)
     gs.hp = ctx.createBiquadFilter(); gs.hp.type = "highpass"; gs.hp.frequency.value = 32; gs.hp.Q.value = 0.6; gs.pre.connect(gs.hp); gs.hp.connect(gs.lim); gs.lim.connect(gs.clip);   // (rumble under 32 Hz only ate the headroom)
-    gs.clip.connect(ctx.destination);
-    gs.route = (on) => { try { master.disconnect(); } catch (e) {} master.connect(on ? gs.pre : ctx.destination); };
+    gs.clip.connect(DEST); if (TAP) gs.hp.connect(TAP);
+    gs.route = (on) => { try { master.disconnect(); } catch (e) {} master.connect(on ? gs.pre : DEST); if (TAP && !on) master.connect(TAP); };
     gs.route(mode !== "classic");
     for (const k of opt.mute || []) if (bus[k]) bus[k].gain.value = 0, bus[k].gain.setValueAtTime(0, 0), (bus[k].gain.setTargetAtTime = () => {});   // (tools: --mute sfx|amb, a render of one bus alone)
     gs.dr = ctx.createGain(); gs.dr.gain.value = 0; gs.dr.connect(bus.amb);
@@ -201,13 +218,18 @@ function makeAU(opt = {}) {
     ag.connect(dl); dl.connect(dlf); dlf.connect(fb); fb.connect(dl); dlf.connect(wetg); wetg.connect(bus.amb);
     score = { sf, sg, af, next: 0, step: 0, lv: 0 };
   }
+  /* (snd20, the phone) resume(): from any touch or key and when the tab comes back: iOS leaves the context "suspended" or "interrupted" after a
+     tab switch, a lock or a call, and only a gesture may resume it. hide(on): the tab hidden: the context is suspended (the beds droned on behind
+     the other tab, and cost battery); shown: resumed, the voices cut (what was mid-flight would finish over a later frame) */
+  function resume() { if (!ctx || !ctx.resume || !S.sound || document.hidden) return; if (ctx.state !== "running") { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } }
+  function hide(on) { if (!ctx || !ctx.suspend) return; try { if (on) { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); } else { cut(); resume(); } } catch (e) {} }
   const ARP = [146.83, 220, 293.66, 220, 174.61, 220, 261.63, 220, 146.83, 220, 293.66, 349.23, 293.66, 220, 174.61, 220,
                116.54, 174.61, 233.08, 174.61, 146.83, 174.61, 233.08, 293.66, 130.81, 196, 261.63, 196, 164.81, 196, 261.63, 329.63];
   function arpNote(t0, f, len, g) { const o = ctx.createOscillator(); o.type = "square"; o.frequency.value = f; const o2 = ctx.createOscillator(); o2.type = "sawtooth"; o2.frequency.value = f * 1.004;
     const gn = ctx.createGain(); env(gn, t0, 0.004, g, len * 1.6); o.connect(gn); o2.connect(gn); gn.connect(score.af); o.start(t0); o2.start(t0); o.stop(t0 + len * 1.7 + 0.05); o2.stop(t0 + len * 1.7 + 0.05); }
   const env = (g, t0, a, peak, d, end = 0.0001) => { g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(end, t0 + a + d); };
   /* a one-shot's last node: to the effects bus, through a stereo panner while fire() has a side for it (PAN, -1 left .. 1 right) */
-  function out(gn, dest) { const b = dest || OUTB || bus.sfx; if (CUEG !== 1) { const cg = ctx.createGain(); cg.gain.value = CUEG; gn.connect(cg); gn = cg; } if (Math.abs(PAN) > 0.02 && ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = clamp(PAN, -1, 1); gn.connect(pn); pn.connect(b); } else gn.connect(b); }
+  function out(gn, dest) { const b = dest || OUTB || vbus || bus.sfx; if (CUEG !== 1) { const cg = ctx.createGain(); cg.gain.value = CUEG; gn.connect(cg); gn = cg; } if (Math.abs(PAN) > 0.02 && ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = clamp(PAN, -1, 1); gn.connect(pn); pn.connect(b); } else gn.connect(b); }
   function noise(t0, { f = 1000, q = 1, type = "bandpass", a = 0.005, d = 0.2, g = 0.5, rate = 1, sweep = null } = {}) {
     const s = ctx.createBufferSource(); s.buffer = NB; s.playbackRate.value = rate; s.loop = true;
     const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t0); fl.Q.value = q;
@@ -312,7 +334,7 @@ function makeAU(opt = {}) {
     slam: (t) => { tone(t, { f: 58, f1: 21, a: 0.003, d: 1.3, g: 1.0, dist: 1.6 }); noise(t, { f: 95, q: 0.9, type: "lowpass", a: 0.003, d: 0.9, g: 0.9 }); noise(t, { f: 900, q: 0.8, a: 0.002, d: 0.08, g: 0.5 });
       if (stun) { const f = stun.frequency; f.cancelScheduledValues(t); f.setValueAtTime(20000, t); f.exponentialRampToValueAtTime(240, t + 0.04); f.setValueAtTime(240, t + 0.5); f.exponentialRampToValueAtTime(20000, t + 2.6); }   // her ears shut ...
       const o = ctx.createOscillator(); o.frequency.value = 3720; const o2 = ctx.createOscillator(); o2.frequency.value = 3745; const gn = ctx.createGain(); env(gn, t + 0.05, 0.12, 0.045, 2.9);   // ... and ring
-      o.connect(gn); o2.connect(gn); gn.connect(bus.ear); o.start(t); o2.start(t); o.stop(t + 3.2); o2.stop(t + 3.2); },
+      o.connect(gn); o2.connect(gn); gn.connect(vear || bus.ear); o.start(t); o2.start(t); o.stop(t + 3.2); o2.stop(t + 3.2); },
     // round 11 (07e): the shapes in the wall. A muffled chorus of throats (formant-filtered saws a semitone or less apart) swelling up
     // under the flesh as the wall lights from behind, a low sub under it; `g` < 1 is the faint hint (one or two voices, short)
     walls: (t, g = 1) => { const n = g < 0.7 ? 2 : 5, len = g < 0.7 ? 1.4 : 3.2, lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900; lp.Q.value = 0.5;
@@ -415,28 +437,35 @@ function makeAU(opt = {}) {
     glide(bus.sfx.gain, Xm.dread && gin ? 0.45 + 0.55 * Math.max(q, 1 - sil) : 1, 0.15);   // (dread: the effects too fall away in the slack)
     if (Xm.dread) glide(bus.amb.gain, 0.42 * (gin ? 0.25 + 0.75 * Math.max(q, 1 - sil) : 1), 0.12); else glide(bus.amb.gain, gin ? 0.42 : 0.5, 0.2);
     // the scheduled texture: crackle (density by the squeeze), pops and bloops (by the acid)
-    const T1 = now() + 0.12, wetD = gin && gt < T_BLACK ? Xm.wet * (q > 0.05 ? 2 + 26 * q : 0.6) : 0, acid = gin ? clamp(p.acid || 0, 0, 1) : 0, popD = Xm.acid * acid * 55, blpD = Xm.acid * (0.4 + 3.5 * acid) * (acid > 0.03 ? 1 : 0);
+    const T1 = now() + 0.12, live = gin && !p.paused, wetD = live && gt < T_BLACK ? Xm.wet * (q > 0.05 ? 2 + 26 * q : 0.6) : 0, acid = live ? clamp(p.acid || 0, 0, 1) : 0, popD = Xm.acid * acid * 55, blpD = Xm.acid * (0.4 + 3.5 * acid) * (acid > 0.03 ? 1 : 0);
     const step = (key, d, fn) => { if (d <= 0.01) { gs[key] = 0; return; } if (gs[key] < now()) gs[key] = now() + 0.02 + rnd() * 0.05; while (gs[key] < T1) { fn(gs[key]); gs[key] += -Math.log(1 - rnd() * 0.999) / d; } };
     step("nWet", wetD, (tt) => wtick(tt, (0.12 + 0.18 * rnd()) * (0.5 + 0.5 * q) * sil * (1 + 1.4 * Xm.heavy), 700 + 1900 * rnd()));
     step("nPop", popD, (tt) => pop(tt, (0.012 + 0.03 * rnd() * rnd()) * sil, 1300 + 3200 * rnd()));
     step("nBlp", blpD, (tt) => bloop(tt, (0.05 + 0.07 * rnd()) * sil, 120 + 260 * rnd()));
-    if (Xm.synth && gin) { const ph2 = Math.floor(beastBeat(gt).ph * 2); if (gs.bassLast >= 0 && ph2 === gs.bassLast + 1 && gt < T_STILL) { const strong = ph2 % 2 === 0; bass(now() + 0.01, strong ? 36.71 : 73.42, 0.22, (0.5 + 0.4 * q) * (strong ? 1 : 0.6)); } gs.bassLast = ph2; }
+    if (Xm.synth && live) { const ph2 = Math.floor(beastBeat(gt).ph * 2); if (gs.bassLast >= 0 && ph2 === gs.bassLast + 1 && gt < T_STILL) { const strong = ph2 % 2 === 0; bass(now() + 0.01, strong ? 36.71 : 73.42, 0.22, (0.5 + 0.4 * q) * (strong ? 1 : 0.6)); } gs.bassLast = ph2; }
     else gs.bassLast = -1;
   }
-  function fire(name, ...args) { if (!ctx || !S.sound) return; try { FX[name](now() + 0.01, ...args); } catch (e) {} }
+  /* (snd20) the one-shots' bus: every voice of this "epoch" goes through vbus (and the ear-ring through vear); cut() fades the epoch out in
+     ~40 ms and opens a new one, so nothing rings on over a seek or a pause, and what was scheduled ahead is silenced with it */
+  function newVoices() { vbus = ctx.createGain(); vbus.connect(bus.sfx); vear = ctx.createGain(); vear.connect(bus.ear); }
+  function cut() { if (api.rec) api.rec.push({ k: "x", rt: recT }); if (!ctx || !vbus) return; const t0 = now();
+    for (const g of [vbus, vear]) { g.gain.setValueAtTime(1, t0); g.gain.linearRampToValueAtTime(0, t0 + 0.04); }
+    newVoices(); stun.frequency.cancelScheduledValues(t0); stun.frequency.setTargetAtTime(20000, t0, 0.03); gs.nWet = gs.nPop = gs.nBlp = 0; score.next = 0; beastLast = -1; }
+  function fire(name, ...args) { if (!ctx || !S.sound) return; try { FX[name](now() + 0.01 + CUEW, ...args); } catch (e) {} }
   function firePan(pan, name, ...args) { PAN = pan || 0; fire(name, ...args); PAN = 0; }
   /* a scene cue (17_game fireCues): ct its scene time, where (her/sto/pit) for the option's mix (gsCueGain); the g_ ones are round 15's */
-  function cue(ct, where, pan, name, arg) { if (api.rec) api.rec.push({ k: "c", rt: recT, ct, where, pan, name, arg });
-    if (name.startsWith("g_") && mode === "classic") return; const g = gsCueGain(mode, ct, name, where); if (g <= 0) return; CUEG = g; firePan(pan, name, arg); CUEG = 1; }
+  function cue(ct, where, pan, name, arg, when = 0) { if (api.rec) api.rec.push({ k: "c", rt: recT, ct, where, pan, name, arg, w: when });   // (when: snd20, real seconds ahead of now)
+    if (name.startsWith("g_") && mode === "classic") return; const g = gsCueGain(mode, ct, name, where); if (g <= 0) return; CUEG = g; CUEW = Math.max(0, when); firePan(pan, name, arg); CUEG = 1; CUEW = 0; }
   function setMode(m) { if (!GS_MIX[m] && m !== "classic") return; mode = m; if (ctx) { gs.route(m !== "classic"); if (m === "classic") gsQuiet(); } }
   function gsQuiet() { glide(gs.duck.gain, 1); glide(bus.sfx.gain, 1); for (const n of [gs.dr, gs.rush.g, gs.slurp.g, gs.strain.g]) glide(n.gain, 0); glide(bus.amb.gain, 0.5); gs.nWet = gs.nPop = gs.nBlp = 0; gs.bassLast = -1; gs.q = gs.hold = 0; }
   const glide = (param, v, tc = 0.05) => param.setTargetAtTime(v, ctx.currentTime, tc);
   /* beds, once a frame. panic 0..1 (her face and body: 17_game) drives the heart and the breath; flesh 0..1 the stomach's churn, crush 0..1 the
      wave squeezing down it right now, acid 0..1 the pool's hiss, tension 0..1 the rising tone, muffle 0..1 the ear going under. */
-  function update(dt, prm) { if (api.rec) api.rec.push({ k: "u", rt: recT, dt, p: Object.assign({}, prm) }); recT += dt; updateBeds(dt, prm); }
-  function updateBeds(dt, { gt = 0, gin = false, crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, strain = 0, strainHz = 9, muffle = 0, score: scoreAmt = 0, inside = 0, beast = 0, beastPh = 0, beastPan = 0 }) {
+  function update(dt, prm) { if (api.rec) api.rec.push({ k: "u", rt: recT, dt, p: Object.assign({}, prm) }); recT += prm.rdt || dt; updateBeds(dt, prm); }   // (rdt: the frame's real length where it is over the beds' 0.05 s step: the recording's stamps stay real time at low frame rates)
+  function updateBeds(dt, { gt = 0, gin = false, crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, strain = 0, strainHz = 9, muffle = 0, score: scoreAmt = 0, inside = 0, beast = 0, beastPh = 0, beastPan = 0, paused = false }) {
     if (!ctx) return;
-    master.gain.value += ((S.sound ? S.vol : 0) - master.gain.value) * Math.min(1, dt * 6);
+    if (SND20) { pauseS += ((paused ? 1 : 0) - pauseS) * Math.min(1, dt * (paused ? 5 : 9)); }   // (snd20: paused, or the film over: the mix sinks to a quiet bed, back up in a breath)
+    master.gain.value += ((S.sound ? S.vol : 0) * (1 - 0.8 * pauseS) - master.gain.value) * Math.min(1, dt * 6);
     const nc = mode !== "classic" && gin, bk = nc ? (mode === "dread" ? 0.35 : 0.6) : 1;   // (round 15: in the gut the options carry their own body drone; v36's beds sit lower under it)
     // (and in the gut the options loosen the bus compressor: v36's -14 dB at 6:1 with its makeup gain held every bed up against the hits;
     //  -9 dB at 3:1 with a softer knee leaves the dynamics to the mix and the peaks to the limiter)
@@ -471,24 +500,24 @@ function makeAU(opt = {}) {
       if (score.next < now()) score.next = now() + 0.03;
       while (score.next < now() + 0.12) { arpNote(score.next, ARP[score.step % ARP.length], len, g * (score.step % 4 === 0 ? 1.25 : 1)); score.next += len; score.step++; }
     } else score.next = 0;
-    if (mode !== "classic") gsUpdate(dt, { gt, gin, inside, tension, panic, breathAmt, acid }); else if (gs.q || gs.hold) gsQuiet();
+    if (mode !== "classic") gsUpdate(dt, { gt, gin, inside, tension, panic, breathAmt, acid, paused }); else if (gs.q || gs.hold) gsQuiet();
   }
   /* for tests: run every effect once without fire()'s catch and report what threw; state of the context and the beds */
   function selfTest() { const errs = []; if (!ctx) return ["no AudioContext"]; for (const k in FX) { try { FX[k](now() + 0.01); } catch (e) { errs.push(k + ": " + e.message); } } return errs; }
   const probe = () => (ctx ? { state: ctx.state, muffle: muf.frequency.value, churn: amb.churn.g.gain.value, hiss: amb.hiss.g.gain.value, tension: amb.tg.gain.value, breath: breath.g.gain.value, panic: panicS, score: score.lv, scoreGain: score.sg.gain.value } : null);
-  const api = { start, fire, firePan, cue, update, setMode, selfTest, probe, rec: null, get mode() { return mode; }, get ready() { return !!ctx; }, get ctx() { return ctx; } };
+  const api = { start, fire, firePan, cue, cut, resume, hide, update, setMode, selfTest, probe, rec: null, get mode() { return mode; }, get ready() { return !!ctx; }, get ctx() { return ctx; } };
   return api;
 }
 const AU = makeAU();
 /* round 15: render a recorded play-through (AU.rec, tools/audio_render.js) offline under an option: a fresh makeAU on an OfflineAudioContext,
    suspended at every recorded frame to fire that frame's cues and run its update, exactly as the live loop did. from/to: the recording's
    real-time stamps (s). Resolves to the AudioBuffer. */
-async function auRenderOffline(rec, { mode = "full", sr = 44100, from = null, to = Infinity, tail = 2, mute = [] } = {}) {
+async function auRenderOffline(rec, { mode = "full", sr = 44100, from = null, to = Infinity, tail = 2, mute = [], tap = false } = {}) {
   if (from === null) from = rec.find((e) => e.k === "u").rt;
-  const us = rec.filter((e) => e.k === "u" && e.rt >= from && e.rt < to), cs = rec.filter((e) => e.k === "c" && e.rt >= from && e.rt < to);
-  const dur = us[us.length - 1].rt - from + tail, oc = new OfflineAudioContext(2, Math.ceil(dur * sr), sr), A = makeAU({ ctx: oc, mode, mute }); A.start();
+  const us = rec.filter((e) => e.k === "u" && e.rt >= from && e.rt < to), cs = rec.filter((e) => (e.k === "c" || e.k === "x") && e.rt >= from && e.rt < to);
+  const dur = us[us.length - 1].rt - from + tail, oc = new OfflineAudioContext(tap ? 4 : 2, Math.ceil(dur * sr), sr), A = makeAU({ ctx: oc, mode, mute, tap }); A.start();
   const qn = 128 / sr; let ci = 0, last = -1;
-  const run = (u) => { while (ci < cs.length && cs[ci].rt <= u.rt + 1e-9) { const c = cs[ci++]; A.cue(c.ct, c.where, c.pan, c.name, c.arg); } A.update(u.dt, u.p); };
+  const run = (u) => { while (ci < cs.length && cs[ci].rt <= u.rt + 1e-9) { const c = cs[ci++]; if (c.k === "x") A.cut(); else A.cue(c.ct, c.where, c.pan, c.name, c.arg, c.w || 0); } A.update(u.dt, u.p); };
   for (const u of us) { const ts = Math.round((u.rt - from) / qn) * qn; if (ts <= last + 1e-9) { if (ts === 0 && last < 0) { run(u); last = 0; } continue; }
     if (last < 0 && ts <= 0) { run(u); last = 0; continue; } last = ts; oc.suspend(ts).then(() => { run(u); oc.resume(); }); }
   return oc.startRendering();

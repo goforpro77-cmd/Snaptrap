@@ -92,6 +92,29 @@ const BS_TENT = `
     totalEmissiveRadiance += uBStent.rgb * bf;                                       // the mucus film at grazing angles
     reflectedLight.directSpecular *= 1.0 + uBStent.w * bf; }
 `;
+/* round 20 (wear20, WEAR20 (11d); off: not compiled): the acid moves like a thick fluid. Its shading normal carries slow heavy swells and
+   slow rings going out from where she stands in it (analytic slopes: no texture slides, no new geometry), so the chamber's red and the back
+   light roll over it slowly; darker, clearer pools between; and rafts of scum that gather round her legs and along the wall. No dots. */
+const BS_W20 = `
+  #ifdef BS_W20
+    { vec2 d1 = vec2(0.8, 0.6), d2 = vec2(-0.5, 0.866), d3 = vec2(0.31, -0.95);
+      vec2 g = 0.9 * d1 * cos(dot(bq, d1) * 7.0 - bt * 0.8) + 0.7 * d2 * cos(dot(bq, d2) * 11.0 + bt * 0.62) + 0.45 * d3 * cos(dot(bq, d3) * 17.0 - bt * 1.05);
+      g += w20dir * cos(hd * 34.0 - bt * 2.3) * exp(-max(hd, 0.0) * 3.2) * 2.4 * step(0.0, hd);
+      vec3 wN = normalize(bN + (viewMatrix * vec4(g.x, 0.0, g.y, 0.0)).xyz * 0.1), wR = reflect(-bV, wN);
+      float wnv = clamp(abs(dot(wN, bV)), 0.0, 1.0), wfr = 0.03 + 0.97 * pow(1.0 - wnv, 5.0);
+      float th = bsN(bq * 2.2 + vec2(0.03, -0.02) * bt) * 0.6 + n1 * 0.4;
+      vec3 amb = mix(vec3(0.02, 0.008, 0.002), vec3(0.12, 0.058, 0.011), smoothstep(0.3, 0.9, th));
+      float sp = pow(max(dot(wR, uBSrimV), 0.0), 48.0) + 0.1 * pow(max(dot(wR, uBSupV), 0.0), 26.0);
+      float raft = smoothstep(0.52, 0.8, bsN(bq * 8.0 + 0.012 * g + vec2(0.012, 0.017) * bt) * 0.7 + 0.3 * n2) * (0.2 + 0.8 * max(men, 1.0 - smoothstep(0.0, 0.3, hd)));
+      col = amb + vec3(0.3, 0.05, 0.035) * wfr * 0.55 + vec3(0.5, 0.27, 0.075) * sp * 0.3 + reflectedLight.directSpecular * (0.12 + 0.55 * wfr) + vec3(0.36, 0.2, 0.045) * edge * (0.3 + 0.3 * n2);
+      col = mix(col, vec3(0.2, 0.15, 0.075) * (0.65 + 0.6 * n1), 0.55 * raft);
+      ba = max(max(mix(uBSa.x, uBSa.y, wfr), 0.9 * edge), 0.7 * raft);
+    }
+  #endif
+`;
+const BS_ACID20 = BS_ACID.replace("float hd = 9.0;", "float hd = 9.0; vec2 w20dir = vec2(0.0);")
+  .replace("if (c.z > 0.0) hd = min(hd, length(bq - c.xy) - c.z); }", "if (c.z > 0.0) { float w20d = length(bq - c.xy) - c.z; if (w20d < hd) { hd = w20d; w20dir = (bq - c.xy) / max(length(bq - c.xy), 1e-4); } } }")
+  .replace("    if (!gl_FrontFacing) {", BS_W20 + "    if (!gl_FrontFacing) {");
 const BS_HEAD = "uniform float uBSk; uniform float uBSkA; uniform float uBSt; uniform float uBSpy; uniform vec3 uBSdeep; uniform vec3 uBSglow; uniform vec3 uBSfoam; uniform vec2 uBSa; uniform vec4 uBSher[12]; uniform vec3 uBSupV; uniform vec3 uBSrimV; uniform vec3 uBSrimC; uniform vec3 uBSacidC; uniform vec3 uBShaze; uniform vec3 uBShazeC; uniform vec4 uBStent; uniform float uBSwarm;\n";
 const bsWrap = (m, key, patch) => {                                           // wrap a chainShader material's composed hook (as 12d1 / 15b do)
   const d = Object.getOwnPropertyDescriptor(m, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(m, "customProgramCacheKey");
@@ -106,7 +129,7 @@ if (BOLD_STO) {
     if (!sh.fragmentShader.includes(BS_OUT)) return;
     Object.assign(sh.uniforms, BSU);
     sh.vertexShader = "varying vec3 vBsW;\n" + sh.vertexShader.replace("#include <project_vertex>", "vBsW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>");
-    sh.fragmentShader = (SPW_AMBER ? "#define BS_AMBER\n" : "") + "varying vec3 vBsW;\n" + BS_HEAD + BS_NOISE + sh.fragmentShader.replace(BS_OUT, BS_ACID + BS_OUT);   // (BS_AMBER: acid18 batch 5, mix only)
+    sh.fragmentShader = (SPW_AMBER ? "#define BS_AMBER\n" : "") + (WEAR20 && SPW_AMBER ? "#define BS_W20\n" : "") + "varying vec3 vBsW;\n" + BS_HEAD + BS_NOISE + sh.fragmentShader.replace(BS_OUT, (WEAR20 ? BS_ACID20 : BS_ACID) + BS_OUT);   // (BS_AMBER: acid18 batch 5, mix only)
   });
   pool.material.needsUpdate = true;
   domes.material.color.set(SPW_AMBER ? 0x40301a : 0x3c4214); domes.material.emissive.set(SPW_AMBER ? 0x080400 : 0x060800); domes.material.opacity = 0.5;   // (its bubbles: murky, not pale lamps)
@@ -184,6 +207,7 @@ function boldStoFrame(t, xr) {
     C.sort((p, q) => q[2] - p[2]);
     for (; n < Math.min(12, C.length); n++) H[n].set(C[n][0], C[n][1], C[n][2], 1);
   }
+  if (WEAR20) wear20Pool(t, py, H, n);   // (round 20, wear20: the surface for her shader's waterline, and the steam off it; 11d)
   for (; n < 12; n++) H[n].set(0, 0, 0, 0);
 }
 try { window.__bsu = BSU; } catch (e) {}   // (debug: the bold stomach's uniforms)
