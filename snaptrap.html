@@ -722,6 +722,12 @@ function beastBeat(t) { const x = clamp(t, 0, T_END + 19.9) / BEAST_DT, i = Math
    drops to a quiet bed (the pit drone jumped x3 on pause); (4) the phone: the context is suspended while the tab is hidden and resumed on
    return and on any touch (iOS leaves it "interrupted"), the audio session is "playback" so the ringer switch does not mute it. */
 const SND20 = (() => { try { return localStorage.getItem("snaptrap-snd20") !== "off"; } catch (e) { return true; } })();
+/* (snd20, the phone's CPU) localStorage `snaptrap-snd-lite` = "auto" (default: light on a touch device) | "on" | "off". Light: the body's tail is
+   0.7 s mono (1.6 s stereo: the convolver is the graph's dearest node), the scheduled textures are thinner and a little louder (crackle x0.5,
+   pops capped at 14 a second, bloops x0.6), centred one-shots skip their panner, and past 36 voices alive the quiet ones are not started.
+   Full (and snd20 at all): pops capped at 32 a second (55), the quiet ones dropped past 80 voices */
+const SND_LITE = SND20 && (() => { let v = "auto"; try { v = localStorage.getItem("snaptrap-snd-lite") || "auto"; } catch (e) {} if (v === "on") return true; if (v === "off") return false;
+  try { return matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints || 0) > 1; } catch (e) { return false; } })();
 const GS_MODES = ["full", "dread", "heavy", "synth", "classic"];
 let GUTSND = (() => { try { const v = localStorage.getItem("snaptrap-gutsound"); return GS_MODES.includes(v) ? v : "full"; } catch (e) { return "full"; } })();
 /* the mix of each option: buses and layers (1 = full) */
@@ -843,10 +849,10 @@ function makeAU(opt = {}) {
     bus.ear = ctx.createGain(); bus.ear.connect(master);   // the ringing in her ears: past the muffle and the stun, it is inside her head
     if (SND20) newVoices();
     // inside the creature: a short, boomy body (a dark generated tail) on the effects and the beds, sent by update()'s `inside`
-    { const n = Math.floor(ctx.sampleRate * 1.6), ir = ctx.createBuffer(2, n, ctx.sampleRate);
-      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const u = i / n; lp += 0.06 * ((rnd() * 2 - 1) - lp); d[i] = lp * 3.2 * Math.pow(1 - u, 2.6) * (i < 90 ? i / 90 : 1); } }
+    { const n = Math.floor(ctx.sampleRate * (SND_LITE ? 0.7 : 1.6)), ir = ctx.createBuffer(SND_LITE ? 1 : 2, n, ctx.sampleRate);
+      for (let c = 0; c < ir.numberOfChannels; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const u = i / n; lp += 0.06 * ((rnd() * 2 - 1) - lp); d[i] = lp * 3.2 * Math.pow(1 - u, 2.6) * (i < 90 ? i / 90 : 1); } }
       const cv = ctx.createConvolver(); cv.buffer = ir; const send = ctx.createGain(); send.gain.value = 0; const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 700; lp.Q.value = 0.9;
-      const ret = ctx.createGain(); ret.gain.value = 1.4; if (SND20) { const rh = ctx.createBiquadFilter(); rh.type = "highpass"; rh.frequency.value = 95; rh.Q.value = 0.6; send.connect(rh); rh.connect(cv); } else send.connect(cv);   /* (snd20 mix: the body's tail no longer takes the sub: every heart and groan piled up in it) */
+      const ret = ctx.createGain(); ret.gain.value = SND_LITE ? 2.1 : 1.4; if (SND20) { const rh = ctx.createBiquadFilter(); rh.type = "highpass"; rh.frequency.value = 95; rh.Q.value = 0.6; send.connect(rh); rh.connect(cv); } else send.connect(cv);   /* (snd20 mix: the body's tail no longer takes the sub: every heart and groan piled up in it) */
       cv.connect(lp); lp.connect(ret); ret.connect(comp); rev = { send }; }
     bus.sfx.connect(rev.send);
     bus.amb = ctx.createGain(); bus.amb.gain.value = 0.5; bus.amb.connect(comp); bus.amb.connect(rev.send);
@@ -889,7 +895,8 @@ function makeAU(opt = {}) {
     if (SND20) {   // (snd20 mix) most of the film's energy sat under 100 Hz (the drone, the hearts, the groans): a phone plays none of it, yet it drove the limiter.
       // The rumble is cut at 45 Hz and shelved down 4 dB under 80; a "body" layer makes the lows audible on a small speaker: what is under 150 Hz,
       // rectified (even harmonics: 2f, 4f, 6f ...), kept to 200-900 Hz, mixed under. The limiter takes their sum
-      gs.hp.frequency.value = 45; gs.hp.Q.value = 0.7; const sh = ctx.createBiquadFilter(); sh.type = "lowshelf"; sh.frequency.value = 80; sh.gain.value = -4; gs.sum = ctx.createGain(); gs.hp.connect(sh); sh.connect(gs.sum);
+      gs.pre.gain.value = 1.12; gs.hp.frequency.value = 45; gs.hp.Q.value = 0.7;   // (and +1.9 dB: the headroom the sub gave back)
+      const sh = ctx.createBiquadFilter(); sh.type = "lowshelf"; sh.frequency.value = 80; sh.gain.value = -4; gs.sum = ctx.createGain(); gs.hp.connect(sh); sh.connect(gs.sum);
       const xl = ctx.createBiquadFilter(); xl.type = "lowpass"; xl.frequency.value = 150; xl.Q.value = 0.6; const xd = ctx.createGain(); xd.gain.value = 3; const xs = ctx.createWaveShaper(); { const c = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1; c[i] = Math.tanh(1.6 * Math.sqrt(x * x + 2e-4)) - 0.0226; } xs.curve = c; }
       const xh = ctx.createBiquadFilter(); xh.type = "highpass"; xh.frequency.value = 200; xh.Q.value = 0.6; const xb = ctx.createBiquadFilter(); xb.type = "lowpass"; xb.frequency.value = 900; xb.Q.value = 0.5; gs.body = ctx.createGain(); gs.body.gain.value = 0.36;
       gs.hp.connect(xl); xl.connect(xd); xd.connect(xs); xs.connect(xh); xh.connect(xb); xb.connect(gs.body); gs.body.connect(gs.sum); }
@@ -929,14 +936,19 @@ function makeAU(opt = {}) {
     const gn = ctx.createGain(); env(gn, t0, 0.004, g, len * 1.6); o.connect(gn); o2.connect(gn); gn.connect(score.af); o.start(t0); o2.start(t0); o.stop(t0 + len * 1.7 + 0.05); o2.stop(t0 + len * 1.7 + 0.05); }
   const env = (g, t0, a, peak, d, end = 0.0001) => { g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(end, t0 + a + d); };
   /* a one-shot's last node: to the effects bus, through a stereo panner while fire() has a side for it (PAN, -1 left .. 1 right) */
-  function out(gn, dest) { const b = dest || OUTB || vbus || bus.sfx; if (CUEG !== 1) { const cg = ctx.createGain(); cg.gain.value = CUEG; gn.connect(cg); gn = cg; } if (Math.abs(PAN) > 0.02 && ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = clamp(PAN, -1, 1); gn.connect(pn); pn.connect(b); } else gn.connect(b); }
+  function out(gn, dest) { const b = dest || OUTB || vbus || bus.sfx; if (SND_LITE && Math.abs(PAN) < 0.3) { if (CUEG !== 1) { const cg = ctx.createGain(); cg.gain.value = CUEG; gn.connect(cg); gn = cg; } gn.connect(b); return; } if (CUEG !== 1) { const cg = ctx.createGain(); cg.gain.value = CUEG; gn.connect(cg); gn = cg; } if (Math.abs(PAN) > 0.02 && ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = clamp(PAN, -1, 1); gn.connect(pn); pn.connect(b); } else gn.connect(b); }
+  /* (snd20) the voice budget: the end times of the one-shot voices alive; past VMAX the quiet ones (their gain x the cue's under 0.14) are not started */
+  const VQ = [], VMAX = SND_LITE ? 36 : 80; let vDrop = 0;
+  function vAsk(t0, end, g) { if (!SND20) return true; const n0 = now(); let n = 0; for (let i = VQ.length - 1; i >= 0; i--) { if (VQ[i] <= n0) { VQ[i] = VQ[VQ.length - 1]; VQ.pop(); } else n++; } if (n >= VMAX && g * CUEG < 0.14) { vDrop++; return false; } VQ.push(end); return true; }
   function noise(t0, { f = 1000, q = 1, type = "bandpass", a = 0.005, d = 0.2, g = 0.5, rate = 1, sweep = null } = {}) {
+    if (!vAsk(t0, t0 + a + d, g)) return;
     const s = ctx.createBufferSource(); s.buffer = NB; s.playbackRate.value = rate; s.loop = true;
     const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t0); fl.Q.value = q;
     if (sweep) fl.frequency.exponentialRampToValueAtTime(sweep, t0 + a + d);
     const gn = ctx.createGain(); env(gn, t0, a, g, d); s.connect(fl); fl.connect(gn); out(gn); s.start(t0); s.stop(t0 + a + d + 0.05);
   }
   function tone(t0, { f = 200, f1 = null, type = "sine", a = 0.005, d = 0.3, g = 0.4, dist = 0 } = {}) {
+    if (!vAsk(t0, t0 + a + d, g)) return;
     const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t0); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t0 + a + d);
     const gn = ctx.createGain(); env(gn, t0, a, g, d);
     let node = o;
@@ -1179,10 +1191,10 @@ function makeAU(opt = {}) {
     glide(bus.sfx.gain, Xm.dread && gin ? 0.45 + 0.55 * Math.max(q, 1 - sil) : 1, 0.15);   // (dread: the effects too fall away in the slack)
     if (Xm.dread) glide(bus.amb.gain, 0.42 * (gin ? 0.25 + 0.75 * Math.max(q, 1 - sil) : 1), 0.12); else glide(bus.amb.gain, gin ? 0.42 : 0.5, 0.2);
     // the scheduled texture: crackle (density by the squeeze), pops and bloops (by the acid)
-    const T1 = now() + 0.12, live = gin && !p.paused, wetD = live && gt < T_BLACK ? Xm.wet * (q > 0.05 ? 2 + 26 * q : 0.6) : 0, acid = live ? clamp(p.acid || 0, 0, 1) : 0, popD = Xm.acid * acid * 55, blpD = Xm.acid * (0.4 + 3.5 * acid) * (acid > 0.03 ? 1 : 0);
+    const T1 = now() + 0.12, live = gin && !p.paused, wetD = live && gt < T_BLACK ? Xm.wet * (q > 0.05 ? 2 + 26 * q : 0.6) : 0, acid = live ? clamp(p.acid || 0, 0, 1) : 0, popD0 = Xm.acid * acid * 55, popD = SND20 ? Math.min(popD0, SND_LITE ? 14 : 32) : popD0, popG = SND20 && popD0 > 0.01 ? Math.pow(popD0 / popD, 0.5) : 1, blpD = Xm.acid * (0.4 + 3.5 * acid) * (acid > 0.03 ? 1 : 0) * (SND_LITE ? 0.6 : 1), txL = SND_LITE ? 0.5 : 1;
     const step = (key, d, fn) => { if (d <= 0.01) { gs[key] = 0; return; } if (gs[key] < now()) gs[key] = now() + 0.02 + rnd() * 0.05; while (gs[key] < T1) { fn(gs[key]); gs[key] += -Math.log(1 - rnd() * 0.999) / d; } };
-    step("nWet", wetD, (tt) => wtick(tt, (0.12 + 0.18 * rnd()) * (0.5 + 0.5 * q) * sil * (1 + 1.4 * Xm.heavy), 700 + 1900 * rnd()));
-    step("nPop", popD, (tt) => pop(tt, (0.012 + 0.03 * rnd() * rnd()) * sil, 1300 + 3200 * rnd()));
+    step("nWet", wetD * txL, (tt) => wtick(tt, (0.12 + 0.18 * rnd()) * (0.5 + 0.5 * q) * sil * (1 + 1.4 * Xm.heavy) * (SND_LITE ? 1.35 : 1), 700 + 1900 * rnd()));
+    step("nPop", popD, (tt) => pop(tt, (0.012 + 0.03 * rnd() * rnd()) * sil * popG, 1300 + 3200 * rnd()));
     step("nBlp", blpD, (tt) => bloop(tt, (0.05 + 0.07 * rnd()) * sil, 120 + 260 * rnd()));
     if (Xm.synth && live) { const ph2 = Math.floor(beastBeat(gt).ph * 2); if (gs.bassLast >= 0 && ph2 === gs.bassLast + 1 && gt < T_STILL) { const strong = ph2 % 2 === 0; bass(now() + 0.01, strong ? 36.71 : 73.42, 0.22, (0.5 + 0.4 * q) * (strong ? 1 : 0.6)); } gs.bassLast = ph2; }
     else gs.bassLast = -1;
@@ -1251,7 +1263,7 @@ function makeAU(opt = {}) {
   }
   /* for tests: run every effect once without fire()'s catch and report what threw; state of the context and the beds */
   function selfTest() { const errs = []; if (!ctx) return ["no AudioContext"]; for (const k in FX) { try { FX[k](now() + 0.01); } catch (e) { errs.push(k + ": " + e.message); } } return errs; }
-  const probe = () => (ctx ? { state: ctx.state, muffle: muf.frequency.value, churn: amb.churn.g.gain.value, hiss: amb.hiss.g.gain.value, tension: amb.tg.gain.value, breath: breath.g.gain.value, panic: panicS, score: score.lv, scoreGain: score.sg.gain.value } : null);
+  const probe = () => (ctx ? { lite: SND_LITE, vDrop, voices: VQ.length, state: ctx.state, muffle: muf.frequency.value, churn: amb.churn.g.gain.value, hiss: amb.hiss.g.gain.value, tension: amb.tg.gain.value, breath: breath.g.gain.value, panic: panicS, score: score.lv, scoreGain: score.sg.gain.value } : null);
   const api = { start, fire, firePan, cue, cut, resume, hide, update, setMode, selfTest, probe, rec: null, get mode() { return mode; }, get ready() { return !!ctx; }, get ctx() { return ctx; } };
   return api;
 }
@@ -23482,6 +23494,7 @@ const SETUP_LIST = [
   ["snaptrap-xray", "X-ray shots", [["on", "On"], ["off", "Off"]], "Camera"],
   ["snaptrap-walls", "Wall physics", [["cpu", "CPU"], ["gpu", "GPU"]], "Performance"],
   ["snaptrap-snd20", "Sound engine (round 20: cues on the audio clock, voices cut on seek and pause, phone resume)", [["on", "On"], ["off", "Off (v40.90)"]], "Sound"],
+  ["snaptrap-snd-lite", "Sound load (needs the round 20 engine)", [["auto", "Auto (light on phones)"], ["on", "Light"], ["off", "Full"]], "Sound"],
 ];
 const setupGet = (k, opts) => { let v = null; try { v = localStorage.getItem(k); } catch (e) {} return opts.some((o) => o[0] === v) ? v : opts[0][0]; };
 const SETUP_NOW = Object.fromEntries(SETUP_LIST.map(([k, , o]) => [k, setupGet(k, o)]));   // what this run was loaded with
