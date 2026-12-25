@@ -247,3 +247,31 @@ whoever owns the swing (11a `secChain`, lab18); the plait's shape and colour (08
 Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 12 times (ps1), 3 (detailed).
 Clips: `b8_burns_ps1.mp4`, `b8_burns_detailed.mp4`; still `b8_burns_detailed.jpg`.
 Also in this merge: open21's camp acting keys replace mine when its toggle is on (mine remain as the fallback).
+
+## Batch 9: the braids (a hook in 11a behind snaptrap-face20)
+
+lab18's chain simulation runs as it did. Under the toggle the DRAWN braid follows it instead of copying it (`f20bFollow`, 11a):
+1. a target chain is laid from the simulated links, pushed out of her body bead by bead down the chain (the beads below build on the pushed
+   one, so a push bends the chain instead of kinking one bead), with no link bent more than 52 degrees from the one above;
+2. each drawn link's direction follows its target on a critically damped spring, with its acceleration and turn rate capped;
+3. a seek or reset starts it on the target, at rest; wet after the deluge it is 45 % slower (it clings).
+secSolve aims the braid bones at this chain and no longer caps their angle from the rest pose for it.
+
+Measured with the same tool, whole film, 60 fps (before -> after):
+
+| | PS1 before | PS1 after | detailed after |
+|---|---|---|---|
+| frames with a fold over 120 degrees | 29 % | 0 | 0 |
+| frames with any bend over 72 degrees | 19749 link-frames | 0 | 0 |
+| tip jumps over 3 cm a frame, against her head | 473 (worst 28 cm) | 103 (worst 11 cm) | 86 (worst 9 cm) |
+| the same against the braid's own root | not measured | 18, all in 50.24-50.42 | not measured |
+| seconds with 6 or more reversals | 15 | 2 (47, 50) | see below |
+
+Targets not met: pops are not 0 and two seconds still chatter. What is left is not the braid's own motion as far as I can tell: against
+the braid's own root only 18 frames remain, all inside the hit-stop of "The slam (behind her)" (scene time advances 1 ms a frame there and
+the body squash moves the bones); the rest are her head turning or snapping in one frame (25.56, 26.16, 27.36, 27.96, 29.16: every 0.6 s
+in the gullet), which moves the root against the head point the tool measures from. Those are pose pops, not hair.
+Not done: I could not judge the picture by eye (the braids are behind her in almost every shot; two behind-her stills showed nothing
+wrong and nothing clearly better). A lagging braid can pass through her for a few frames (the push-out is eased by the spring); not measured.
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 9 times (ps1), 3 (detailed).
