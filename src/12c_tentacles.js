@@ -367,12 +367,12 @@ function tnWind(T, limb, W, cinch) {
     T.tg[o] = SC[c] + SC[c + 3] * rho; T.tg[o + 1] = SC[c + 1] + SC[c + 4] * rho; T.tg[o + 2] = SC[c + 2] + SC[c + 5] * rho; T.inw[o] = -SC[c + 3]; T.inw[o + 1] = -SC[c + 4]; T.inw[o + 2] = -SC[c + 5]; T.pin[k] = Math.min(1, k - kb); }
 }
 tnWind.s = new Float32Array(48 * 8);
-/* sph18 r20 (localStorage `snaptrap-tentbind` = on (default) | off), the arrival loop (119.5-120.0): she is balled up when W takes her
+/* sph18 r20 (localStorage `snaptrap-tentbind` = on | off (default, until the band is fixed)), the arrival loop (119.5-120.0): she is balled up when W takes her
    waist, so its coil goes round all of her (chest, thighs, shins, an upper arm) and stood 4-15 cm off that bundle, a loose hoop round her
    outline on the film lens. Now each wound point is drawn in onto the bundle: its gap to her (tube surface to her capsules) closes from
    5 cm to 1.2 cm as the coil cinches, a binding that visibly tightens; in at TN_BINDV m/s at most (out at once: never into her), then the
    ramps again so no point steps off its neighbours. */
-const TN_BIND = (() => { try { return localStorage.getItem("snaptrap-tentbind") !== "off"; } catch (e) { return true; } })();
+const TN_BIND = (() => { try { return localStorage.getItem("snaptrap-tentbind") === "on"; } catch (e) { return false; } })();   // (parent, v41.03 review: default OFF until the band sits from the navel DOWN: it rode on her ribs)
 /* sph18 r20 (localStorage `snaptrap-tentclay` = on (default) | off), qa #18 with sto19: in each squeeze of the clench (12a4 sto19,
    stoClenchSq; nothing without it or with its key off) her chamber closes onto her outline, but sto19's wall keeps a sheath round every
    drawn ring, so a free span standing off her flank or back held the wall off her there. Now in a squeeze each free ring 1-18 cm off her
