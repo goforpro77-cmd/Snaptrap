@@ -12394,9 +12394,10 @@ const W20_COLOR = `
     c = mix(c, vec3(0.74, 0.68, 0.5) * (0.75 + 0.4 * n), 0.42 * tide);
     c *= 1.0 - 0.38 * w20Fr;
     { float fqw = mix(64.0, 36.0, pix), run = smoothstep(0.5, 0.68, wf(vec3(q.x * fqw, q.y * 4.0 + 0.3 * uW20P.w, q.z * fqw)));   // (drenched by the deluge, for the rest of the film: darker, her fur slicked into strings, slow runs down her)
+      float w20Ck = (1.0 - w20Ff) * max(smoothstep(0.045, 0.062, abs(q.x)), 1.0 - smoothstep(0.675, 0.7, q.y));   // (the outer cheeks and the jaw line: thin runs are let back in there; nothing over eyes, brows, nose, mouth)
       float wetK = uW20W * w20Ff;
       c *= 1.0 - wetK * (0.2 + 0.22 * run + (w20Fur > 0.5 ? 0.16 * smoothstep(0.42, 0.6, wf(vec3(q.x * fqw * 1.1, q.y * 6.0, q.z * fqw * 1.1))) : 0.0));
-      c = mix(c, c * vec3(1.0, 0.8, 0.55), 0.3 * wetK * run); w20Wet = w20Fr; w20Dr = wetK * ((w20Fur > 0.5 ? 0.55 : 0.8) + (w20Fur > 0.5 ? 0.35 : 0.2) * run); w20Ru = wetK * run;   // (wet is her own colours, darker: the amber is only in the runs. She had become an amber glass figure)   // (wet cloth goes darker than wet fur: her shirt's back was a bright halo in the rim light)
+      c = mix(c, c * vec3(1.0, 0.8, 0.55), 0.3 * wetK * run); w20Wet = w20Fr; w20Dr = wetK * ((w20Fur > 0.5 ? 0.55 : 0.8) + (w20Fur > 0.5 ? 0.35 : 0.2) * run); w20Ru = wetK * run + 0.8 * uW20W * w20Ck * smoothstep(0.6, 0.72, wf(vec3(q.x * 90.0, q.y * 5.0 + 0.3 * uW20P.w, q.z * 90.0)));   // (wet is her own colours, darker: the amber is only in the runs. She had become an amber glass figure)   // (wet cloth goes darker than wet fur: her shirt's back was a bright halo in the rim light)
       float w20cl = smoothstep(0.45, 1.3, gl_FragCoord.w), fqb = mix(150.0, 64.0, pix);   // (close to the lens: beads of it run down her, small and bright)
       w20Bead = uW20W * w20cl * smoothstep(0.74, 0.84, wf(vec3(q.x * fqb, q.y * 20.0 + 1.1 * uW20P.w, q.z * fqb))) * (0.4 + 0.6 * run);
       if (w20Fur > 0.5) { float fqr = mix(84.0, 44.0, pix); w20Bead = max(w20Bead, 0.8 * uW20W * w20cl * smoothstep(0.7, 0.78, wf(vec3(q.x * fqr, q.y * 7.0 + 0.9 * uW20P.w, q.z * fqr))) * smoothstep(0.35, 0.6, wf(q * 9.0 + 4.0))); } }   // (on her fur they gather and run: longer drops, in patches)
@@ -12429,7 +12430,8 @@ function wear20Patch(sh) {
   if (!sh.fragmentShader.includes(BS_OUT) || !sh.fragmentShader.includes("#include <emissivemap_fragment>")) return;
   sh.fragmentShader = W20_FACE + sh.fragmentShader;
   if (FILM20 && sh.fragmentShader.includes("totalEmissiveRadiance += uHerWetC * hbWet * (")) { Object.assign(sh.uniforms, F20U);
-    sh.fragmentShader = "uniform vec2 uF20;\n" + sh.fragmentShader.replace("totalEmissiveRadiance += uHerWetC * hbWet * (", "totalEmissiveRadiance += mix(uHerWetC, uHerWetC * clamp(diffuseColor.rgb * 1.5 + 0.06, 0.0, 1.0), uF20.x) * (1.0 - uF20.y * w20Face(vWearP)) * hbWet * ("); }
+    sh.fragmentShader = "uniform vec2 uF20;\n" + sh.fragmentShader.replace("totalEmissiveRadiance += uHerWetC * hbWet * (", "totalEmissiveRadiance += mix(uHerWetC, uHerWetC * clamp(diffuseColor.rgb * 1.5 + 0.06, 0.0, 1.0), uF20.x) * (1.0 - uF20.y * w20Face(vWearP)) * hbWet * (")
+      .replace(BS_OUT, "  { float f20l = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); if (f20l > 0.5) outgoingLight *= mix(1.0, (0.5 + (f20l - 0.5) * 0.3) / f20l, uF20.y); }\n" + BS_OUT); }   /* (and a knee on her highlights in the stomach: the spewers' key lamps (12dz spwKeyL / spwWallL, 2.6 at arm's length) and the chamber's burn her pale cloth and fur out to a lantern; she keeps her hue, her brights are held under white) */
   if (!WEAR20) return;
   Object.assign(sh.uniforms, W20U);
   sh.vertexShader = W20_VERT_HEAD + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n" + W20_VERT);
