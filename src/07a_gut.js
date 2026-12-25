@@ -36,6 +36,11 @@ const gulPocketPt = (i, f) => { const [pm, pa] = GUL_POCKETS[i], u = clamp(pm / 
   return gulletCurve.getPointAt(u).addScaledVector(gu, Math.cos(pa) * GUL_R * (1 + f)).addScaledVector(bn, Math.sin(pa) * GUL_R * (1 + f)); };
 const VALVE_M = 3.95, VALVE_W = 0.32, FOLDS_M = [7.7, 8.25], CHOKE_M = 8.75;
 const GUL_POCKETS = [[5.3, 2.2, 0.55, 0.32, 0.9], [6.75, 4.4, 0.62, 0.38, 1.25], [7.35, 1.0, 0.5, 0.28, 0.8], [8.05, 3.5, 0.5, 0.3, 0.85], [9.4, 1.7, 0.45, 0.26, 0.6], [4.7, 5.6, 0.4, 0.22, 0.6]];
+/* (round 20, clamp18 batch 8: localStorage snaptrap-gul-glint "soft" (default) | "sharp" (v40.97)) under the 80s look (16b vhs80Style) the
+   lining's scales took specular 0x6a4652: near her wrist lamp every scale's facet flared into a white shard, a wall of spikes (45.7, "It lets
+   up"). Soft: the lining's own specular (0x1a1010, as without the 80s look), the same tightness (broader highlights blinked more, r12);
+   half of it (0x35232a) still read as shards under the film's bloom. The scales still read as wet ridges */
+const GUL_GLINT_SOFT = (() => { try { return localStorage.getItem("snaptrap-gul-glint") !== "sharp"; } catch (e) { return true; } })();
 const gutMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gulletTex, bumpMap: gulletBump, bumpScale: 0.016, vertexColors: true, side: THREE.DoubleSide, specular: 0x1a1010, shininess: 120 }),
   { breathe: true, vein: gutVeinMask, rep: [1 / 3, 2 / GUL_TILE_V], veinCol: 0xb02838, veinBase: 0.03, wave: -6, waveK: 6, rimCol: 0x701628, rim: 0.3 });
 // shown resolution (GUL_SEG x GUL_RAD, STO_W x STO_H) and the fine grid the physics and her collision run on (x GUT_SUB); see 07_maw.js
@@ -43,7 +48,7 @@ const gutMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gull
 // outline); GUL_SPF is the ratio to the old count, which per-spoke constants (12a) scale by. The rows are as before.
 // the gullet shows its whole fine grid on both sets (GUL_SUB 1): the low-poly one used to show every 2nd vertex, and where the wall wrapped
 // her its big facets and creases read as hard shards; the physics grid is unchanged (180 x 20 low-poly, 240 x 24 detailed)
-const GUT_SUB = MAW_LO ? 2 : 1, GUL_SUB = 1, GUL_SEG = Math.round(GUL_XL * (MAW_LO ? 72 : 96) / 2) * 2, GUL_RAD = MAW_LO ? 32 : 48, GUL_SPF = GUL_RAD / (MAW_LO ? 20 : 24), GUL_R = 0.4, GUL_SEGF = GUL_SEG * GUL_SUB, GUL_RADF = GUL_RAD * GUL_SUB;
+const GUT_SUB = MAW_LO ? 2 : 1, GUL_SUB = 1, GUL_SEG = Math.round(GUL_XL * (PHONE.lite ? (MAW_LO ? 48 : 64) : MAW_LO ? 72 : 96) / 2) * 2, GUL_RAD = PHONE.lite ? (MAW_LO ? 24 : 32) : MAW_LO ? 32 : 48,   /* (mob20, phone mode: a coarser gullet wall, two thirds of the rings and spokes: its CPU passes cost by the vertex) */ GUL_SPF = GUL_RAD / (MAW_LO ? 20 : 24), GUL_R = 0.4, GUL_SEGF = GUL_SEG * GUL_SUB, GUL_RADF = GUL_RAD * GUL_SUB;
 const gulletFine = new THREE.TubeGeometry(gulletCurve, GUL_SEGF, GUL_R, GUL_RADF, false);
 const gullet = new THREE.Mesh(sbDecimate(gulletFine, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1, GUL_SUB), gutMat);
 gullet.geometry.setAttribute("aTh", new THREE.BufferAttribute(new Float32Array(gullet.geometry.attributes.position.count).fill(1), 1));   // (r18 clamp, peri batch 2: the section cap's thickness per vertex, 15b xrCapMatW; 1 but under peri + the clamp, 12a)

@@ -77,3 +77,69 @@ Still wrong after batch 1:
 - At film size on PS1, in "The second one (close)" her head is turned three-quarters away (the pin's disgust turn), so the mouth is nearly
   edge-on; the eyes and the ears carry it. A lens a little further round to her face side would show the grimace.
 - Items 5-10, 13-15 of the list (frozen stretches, exhaustion arc, pops, tile chatter) are the next batches.
+
+## Batch 2 (her lines, exhaustion, the frozen stretches, pops, tile flicker): what changed
+
+Rulings from the parent applied: the escape endings keep relief, the laugh and the wry smile; the grin at the slash is now a fierce
+bared-teeth snarl (no smile); she never shows pleasure at what the creature does to her.
+
+- **Her lines for the two beats** (`f20Lines`, 11c; subtitles and mouth shapes like every other line; on the insert clocks):
+  pool beat: EVB.seen + 0.15 "…something's in here with me—", EVB.come + 0.35 "Stay back— stay BACK—", EVB.cut - 0.08 "BACK—!",
+  EVB.breath + 0.1 "*hhah—* …it bleeds…"; everters: EVS.face + 0.45 "…what IS that—", EVS.come + 0.3 "No— get back— BACK—",
+  EVS.bIn + 0.55 "…there's another one—", EVS.brush - 0.4 "Get it AWAY— get it AWAY—", EVS.bOut + 0.45 "…oh god…",
+  EVS.deluge + 0.3 "*aagh—* It BURNS—". "What— it's wet— it's RISING—" becomes "It's rising— it's RISING—".
+- **Exhaustion** (`f20Tired`: a little by the end of the gullet, growing from the splash to going under): between frights her lids hang,
+  her brows sag, her jaw hangs and the breath is slower and deeper, her eyes move less, her ears droop off flat, and her blinks get more
+  frequent and longer (0.1 s early, 0.4 s by the end). A threat in front of her still pins her eyes wide.
+- **Frozen stretches**: the cardia's exit (57.1-62.9: air dragged between clenches with a look down, a flinch on each clench and on the slam
+  that ends her haul, then her eyes fly open; sliding out: eyes up the tube, one look down, a blink each way); the spewers choosing
+  (71-76: wide-eyed dread held on the mouth that is about to fire, flinches, everything shut when a gout takes her in the face); the acid
+  rising (T_FLOOD .. T_RISE + 0.6: eyes on the surface and the spewers, the burn in surges).
+- **Pops**: no key of the track moves the whole face in under 0.12 s (the fastest were 0.06-0.1 s), flinch onsets are lids-first then face
+  (0.12 s), two overlapping voice sounds share the mouth instead of switching, the disgust's eye-side no longer mirrors for two frames at a
+  cut (107.41), the hand-back at 114.0 eases. Half the face tremble.
+- **PS1 tile flicker** (`08e`): every tile threshold has a hold, and a tile stays at least 0.07 s (lids shutting / opening excepted).
+- Hooks outside my files: one line at the end of `12dz` (`if (FACE20) f20Lines();`). `tools/face_clip.js` now also logs the PS1 tiles.
+
+Numbers (PS1, 24-127 s, played at 60 fps; before = toggle off): frames where the face jumps (sum of 10 channels > 1.0 in one frame, away
+from cuts) 29 -> 9, worst 2.14 -> 1.14; eye tiles shown for 3 frames or less 171 -> 36 (what is left is lids passing through half-shut in a
+blink), mouth tiles 115 -> 0.
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev (v40.97, its toggle off too) 0.000 % at 25.9 46 57.5 60.2 61.5 72.3 81.8
+86 90 97.6 103 106 110 114.05 115.7 119.5 121.5 123 (ps1) and 25.9 46 60.2 72.3 81.8 90 97.6 106 110 114.05 118.2 121.5 (detailed).
+(12.4 / 12.6 s differ by the impact shake's frame offset only: the picture is the same, shifted 6 px; a timing of the shake, not the face.)
+Clips: `b2_toying_ps1.mp4` (70.9-76.4, before over after), `b2_ending_ps1.mp4` (113-124.2), `b2_lines_ps1.mp4` (81-113, after, with the
+subtitles in the read-out), stills `b2_toying_ps1.jpg`, `b2_ending_ps1.jpg`. Detailed model: `b2_ending_detailed.mp4` (117.5-123.4, before over after).
+
+Still wrong after batch 2:
+- "She might get out (her face)" and "Sliding out (her face)" (59.9-62.0) are not face shots on screen: the lens looks down the tube onto
+  the crown of her head, her face is a sliver under her fringe (both models). What her face does there cannot be seen. Needs the lens in
+  front of and below her face (cam / sph: the shots are in 14_camera, STORY_NEW).
+- "The acid rises (cross-section)" and "At the surface (her face)" (118.9-121.3): her head is seen from behind or fills the frame; only
+  "The surface closes (from above)" (121.4) shows her face.
+- At film size on PS1 a face is about 20 px: brows and small mouth changes do not read; eye tile, mouth tile and ears carry everything.
+- The lines are subtitles and mouth shapes; they have no voiced cue of their own yet (snd20).
+- Hair and braids: not audited yet.
+
+## Batch 3 ("Her face: it unrolls at her": the lens), on dev v40.98
+
+qa19 on v40.97: the shot showed the back of her head on both models. Measured (her head's world forward against the lens and against the
+everter's mouth, per frame): through the first 1.05 s of the 1.4 s shot she is at the wall with her back to the everter, her face a hand
+from the flesh (the wall is 0.1 m along her face's line); the pin then turns her head to it in about 0.15 s. No lens inside the chamber
+can see her face before the turn: the stock lens and round 20's first one were both pushed round behind her head (with the toggle off
+the shot is a black frame, then the inside of her own shoulder).
+
+- The lens is now an X-ray lens out beyond the wall, on the line of her face (her head's own forward, followed slowly), a little to the
+  side away from the everter; the near wall is cut away in a flat section just in front of her face (`f20UnrollXr`, `f20UnrollCut` in 11c,
+  the same kind of cut as "Her face, under it"). Her face is square to the lens (0.68-0.86) for the first 1.05 s; then she spins to the
+  everter and the shot ends on the back of her head for its last 0.35 s, the everter coming in over her.
+- From the first sound of it to the second everter her eyes are wide and fixed on it (they were the squint of the key under it).
+- Hook: the shot's line in `12dz` evsShots (under FACE20 and the X-ray it pushes the lens and the cut; otherwise the stock line).
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev v40.98 (its toggle off) 0.000 % at 17 times (ps1) and 9 (detailed),
+including 100.3 / 100.9 / 101.5 in this shot. Clips: `b3_unroll_ps1.mp4` (toggle off over on), `b3_unroll_detailed.mp4`; stills
+`b3_unroll_ps1.jpg`, `b3_unroll_detailed.jpg`.
+
+Still wrong: her head snaps about 150 degrees in 0.15 s at about EVS.face + 1.05 (the pin's head yaw crossing over as her body turns:
+10b herPinned, lab18's). The last 0.35 s of the shot is the back of her head: a lens cannot follow that snap; if the turn were eased over
+0.5 s and started at EVS.face + 0.5, a second lens (or a cut on the turn) could keep her face. I tried a second shot for the turn; the
+edit did not take it, and it is acid18's shot list, so I left it out.
