@@ -1,5 +1,55 @@
 # Round 19: independent review, 19 s to the end (qa19)
 
+**Update 15: review of v41.04, 60 s to the end, both models.** Dev `005cc0e`, played continuously. Stills: `docs/img/r19/qa/v104/`.
+
+# Review of v41.04, 60 s to the end
+
+## The glassy look (new issue 57)
+
+**Yes, it is in most of the stomach shots, on both models, and it is not real transparency.** Every material on her is fully opaque. She looks like glass because of how she is lit and coated. There are two separate causes.
+
+| | Pale and milky | Dark amber |
+|---|---|---|
+| Clearest in | "The second one (close)", 110-113 | "Her face: it burns", 119-120.3; "Spat back", 123-126; "Under", 130-131.5 |
+| Since | Already there in v40.30, the oldest build I tested | "Under" from v41.00; "Spat back" and "At the surface" from v41.03; stronger in v41.04 |
+| Cause | The mucus coat (`uHerWet`, `src/16d_bold_her.js`). With it at zero, her shirt is solid cloth again at 110.9 | The acid wear (`snaptrap-wear20`). With it off she goes back to pale in "Spat back" and "Under" |
+| Fix | Keep the wet shine to narrow streaks and highlights, not a sheet over the whole shirt | Darken only where acid landed, and leave the rest of the cloth and fur its own colour |
+
+**The burn shot needs light as well.** At 119.5, taking off any one coat changes little, and taking off all five helps only partly. Turning wear20 off makes her paler, but her chest still looks like glass. What is left is a dark front with bright edges, which is how glass looks. It needs a soft light on her face and chest from the lens side. Raising the existing fill colour (`uHerFill`) in my test was not enough. VHS is not the cause: the look is there before that pass (still 10).
+
+## Worst first
+
+| # | Shot, time | What is wrong | Fix | Owner |
+|---|---|---|---|---|
+| **57 (new)** | Most stomach shots, worst at 119-120.3 | She looks like amber glass; see above | As above | wear20, lab19, face20 |
+| **50** | "Spat back (wide)" to "Under", 123.5-131.5 | The old coil is back round her ribs, above the navel, as you said | Lower the coil itself; the binding setting does not move it | sph18 |
+| **52** | "The roof lets go", 116.6-118.3 | She folds below the frame for about 1.7 s of film time. We see one arm, her tail and the liquid, so the biggest hit happens to nobody | Lower the lens, or stop her fold at chest height | cam19 |
+| **58 (new)** | "It spews by her" and "The roof lets go", 114.1-118 | The liquid now breaks up well in the air, but it looks solid. The drops read as beans, the splash on her shoulder as a bunch of petals, and the roof's sheet at 116.5 as a piece of cloth | Make thin parts see-through, join the splash lobes with a web, and let the edges tear into drops | spew21 |
+| **53** | End of "Later: the chamber, flooded", 137.9-138.17 | The jungle's light still comes on in the stomach: yellow pool, teal wall, pale pillar. Weaker on PS1 | Hold the stomach's light until the cut | fix18, cam19 |
+| **59 (new)** | Arms, 122-131 | The dark patches do not read as wounds. The black and grey blotches with pale edges look like lichen or camouflage cloth | Red, raw centre, darker rim, soft edge; keep grey for the cloth only | wear20 |
+| **54** | "Spat back (her face)", 125.0 | A sprayer still covers her face as the shot opens | Start it clear of the lens | acid18, cam19 |
+| **55** | "The wall has the blade", 98.0-98.8 | Her near arm still ends in a sharp cone, and only the handle of the blade shows | Lower the elbow; turn the lens to show the blade in the wall | ev19, cam19 |
+| **60 (new)** | "It spews by her", 113.6-114.0 | Before she ducks she stands square to the lens with her tail hanging in front of her, between her legs. It looks like a mistake | Swing the tail out to one side | lab18 |
+| **61 (new, small)** | "The stomach turns on her", 96.6-96.75 | The blade is in the air at 96.58 and out of frame by 96.73, so we do not see where it goes | Follow it for a few more frames, or cut on it | ev19 |
+
+## Your other questions
+
+- **The cower in "It spews by her":** it works. From 114.2 she is folded over with her arms round her head, and it reads at once on both models. The change from standing to folded is quick, about a tenth of a second of film time.
+- **The machete beat:** the hit is clear from the front. The flight is still short (61).
+- **Light after the final fade:** the lantern shot itself comes up cleanly from 138.2. The fault is just before it (53).
+- **Her face in the burn shot:** I agree. On detailed only the white glints of her eyes stand out; on PS1 I cannot read an expression.
+
+## Tool checks
+
+- **Limbs jumping:** the only large ones from 71 s are at the cuts or in the known grab at 71.0-71.6.
+- **Creature mouths and her head:** no mouth moves over 0.5 m between frames and her head never jumps, on either model.
+- **Wall:** no tentacle goes through it or through her. The body check flags only 61.4-63.2, the known misreading at the hand-over into the stomach.
+- **Not checked:** flash_check and orbit views on this build (last run on `c63ee21`), sound, and phones.
+
+**Content:** nothing lingers and nothing goes straight onto her face. 60 is a staging fix.
+
+---
+
 **Update 14: orbit views and flash_check on dev head `c63ee21`, 60 s to the end, both models.** This is the build between v41.03 and v41.04, so it is not a full review. Stills: `docs/img/r19/qa/v103b/`.
 
 # Orbit views and flash_check, dev head c63ee21
