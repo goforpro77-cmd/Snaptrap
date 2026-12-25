@@ -22,7 +22,9 @@
      it is this frame and kept inside the walls (12b hit: 3 the stomach, 4 the gullet), so none is drawn through her or a wall.
    window.__strands (stats, the groups) is for tools/strand_check.js. ---------- */
 const STR_H = 6, STR_S = MAW_LO ? (FIX18 ? 5 : 3) : 7, STR_DT = 1 / 60;   // (round 17: 7 sides on the detailed set: at 4 the ropes hanging in the stomach read as square slats, spikes; fix18: 5 on the ps1 set, whose 3-sided ropes drew as flat pale ribbons, zig-zags along the gullet wall)
-const RP_N = MAW_LO ? 10 : 16, RP_N2 = MAW_LO ? 8 : 12, RP_HZ = 60, RP_DT = 1 / RP_HZ, RP_IT = PHONE.lite ? (MAW_LO ? 4 : 6) : MAW_LO ? 6 : 8,   /* (mob20: phone mode, fewer constraint passes a tick) */ RP_CK = 30, RP_DAMP = 0.972, RP_G = 9.81 * 0.75, RP_YIELD = 1.2, RP_CREEP = 0.1;
+const RP_N = MAW_LO ? 10 : 16, RP_N2 = MAW_LO ? 8 : 12, RP_HZ = PHONE.lite ? 30 : 60, RP_DT = 1 / RP_HZ, RP_IT = MAW_LO ? 6 : 8, RP_CK = 30, RP_DAMP = PHONE.lite ? 0.972 * 0.972 : 0.972, RP_G = 9.81 * 0.75, RP_YIELD = 1.2, RP_CREEP = PHONE.lite ? 0.19 : 0.1, RP_REL = PHONE.lite ? 0.154 : 0.08, RP_JOIN = PHONE.lite ? 9 : 18;
+/* (mob20, phone mode's lighter gut: the ropes tick at 30 Hz instead of 60 (the drawn rope is interpolated between ticks either way), with the
+   per-tick rates (damping, creep, a broken half's draw-back, the wait before tips rejoin) restated for the longer tick) */
 const BT_HZ = 20;
 const strands = [];
 let strandMesh = null, beadMesh = null, strandLastT = null, strandNow = 0;
@@ -458,7 +460,7 @@ function rpStepRope(G, s, k, tt, dt) {
       P[o] += dx * f * wa; P[o + 1] += dy * f * wa; P[o + 2] += dz * f * wa; P[o2] -= dx * f * wb; P[o2 + 1] -= dy * f * wb; P[o2 + 2] -= dz * f * wb; }
   }
   // two hanging tips that come near each other are drawn together (the surface tension of the wet), and stick when they touch
-  if (kb >= 0 && !s.always && k - st[1] > 18) { const a = kb * 3, b = a + 3, dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  if (kb >= 0 && !s.always && k - st[1] > RP_JOIN) { const a = kb * 3, b = a + 3, dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (d < 0.07) { const f = 0.12 * (1 - d / 0.07); P[a] += dx * f; P[a + 1] += dy * f; P[a + 2] += dz * f; P[b] -= dx * f; P[b + 1] -= dy * f; P[b + 2] -= dz * f; }
     if (d < 0.006 + 1.5 * s.r0) { kb = st[0] = -1; RPS.joins++; } }
   const m = s.r0 * 0.5 + 0.003, SQ = s.sqz || (s.sqz = new Uint8Array(n));   // (SQ: a node pressed between her and the collar this step: it is squeezed, not pulled)
@@ -468,7 +470,7 @@ function rpStepRope(G, s, k, tt, dt) {
   let worst = -1, wq = 0, ws = 0, tl = 0, tL = 0;
   for (let j = 0; j < n - 1; j++) { const o = j * 3, d = Math.hypot(P[o + 3] - P[o], P[o + 4] - P[o + 1], P[o + 5] - P[o + 2]);
     if (j === kb) continue;
-    if (kb >= 0) { L[j] += (0.42 * s.l0 - L[j]) * 0.08; continue; }
+    if (kb >= 0) { L[j] += (0.42 * s.l0 - L[j]) * RP_REL; continue; }
     if (d > L[j] * RP_YIELD && !s.f18keep) L[j] += (d - L[j] * RP_YIELD) * RP_CREEP; else if (L[j] > s.l0) L[j] = Math.max(s.l0, L[j] - 0.12 * s.l0 * dt);
     tl += d; tL += L[j]; if (SQ[j] || SQ[j + 1]) continue;
     const q = d / s.l0 / s.dmax, w = d / L[j] * (j === 0 || j === n - 2 ? 0.8 : 1); if (q > wq) wq = q; if (w > ws) { ws = w; worst = j; } }   // (it necks and goes in the span, not at a root)
