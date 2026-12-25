@@ -20393,9 +20393,22 @@ function evsImpact(P, t, w) {
 }
 /* (the parent's ruling on the after-slugs: her guard stays up, head low, until the last slug (deluge + 3.5), flinching at each, and she lifts
    only after. On its own clock, not the pin's weight: the pin lets go from deluge + 1.3 and the beat ends at + 2.6) */
+/* (face20's "Her face: it burns", EVS_E .. EVS_X, lens fixed 0.8 m off her left-arm side: the stock pose there beat at the wall and her fist
+   swung across her face. She is hunched, both arms drawn in and low (under her collarbone line), her left forearm held in front of her where
+   she can look at it; her head lifts out of the duck over the first 0.3 s, dips to the forearm from 0.95 s, one shudder at 1.1 s (a single
+   eased heave, no tremble). Hands back over the 0.5 s round the sequence's end */
+function evsBurn(P, u) {
+  const v = u - EVS_E, W = sst((v + 0.3) / 0.45) * (1 - sst((u - EVS_X + 0.1) / 0.5));   // (from 0.3 s before the cut: face20's lens is set from the way her face points on the shot's first frame, and tucked past straight down that was behind her) if (!(W > 0)) return P;
+  const look = sst((v - 0.9) / 0.25), sh = sst((v - 1.05) / 0.12) * (1 - sst((v - 1.2) / 0.3));
+  P.headX = lerp(P.headX, -0.05 + 0.25 * look + 0.06 * sh, W); P.pitch = lerp(P.pitch, 0.16, W);   // (her trunk comes up too: left at the duck's lean (45 degrees down) the lens saw the back of her head) P.headY = lerp(P.headY, 0, W); P.headZ = lerp(P.headZ || 0, 0, W);
+  P.spine = lerp(P.spine, 0.2 + 0.08 * sh, W); P.spineZ = lerp(P.spineZ || 0, 0, W); P.hip.y -= 0.02 * sh * W;
+  for (const sg of [-1, 1]) { const k = sg > 0 ? "ikR" : "ikL", o0 = P[k], tg = sg < 0 ? tnBodyPt(P, -0.04, 0.37 + 0.02 * look - 0.015 * sh, 0.3) : tnBodyPt(P, 0.13, 0.3 - 0.015 * sh, 0.2);
+    P[k] = { p: o0 && o0.p ? o0.p.clone().lerp(tg, W) : tg, w: o0 ? lerp(o0.w, 1, W) : W, hint: new V(0, -0.9, 0).add(tnBodyPt(P, 0.5 * sg, 0, -0.2, _eiD).sub(P.hip).multiplyScalar(0.6)) }; }
+  return P;
+}
 function evsGuard(P, t) {
-  const u = t - T_EVS0; if (u < EVS.deluge - 0.5 || u > EVS.deluge + 4.5) return P;
-  const G = sst((u - EVS.deluge + 0.45) / 0.1) * (1 - sst((u - EVS.deluge + 0.33) / 0.12)), K = sst((u - EVS.deluge + 0.22) / 0.3) * (1 - sst((u - EVS.deluge - 3.7) / 0.7));
+  const u = t - T_EVS0; if (u < EVS.deluge - 0.5 || u > EVS.deluge + 4.5) return P; if (BURN_X > 0 && u > EVS_E - 0.35) evsBurn(P, u);
+  const G = sst((u - EVS.deluge + 0.45) / 0.1) * (1 - sst((u - EVS.deluge + 0.33) / 0.12)), K = sst((u - EVS.deluge + 0.22) / 0.3) * (1 - (BURN_X > 0 ? sst((u - EVS_E + 0.3) / 0.4) : sst((u - EVS.deluge - 3.7) / 0.7)));   // (with face20's "Her face: it burns" (from EVS_E): the guard comes down as that shot opens)
   const kk = (a, s) => s * sst((u - a) / 0.14) * (1 - sst((u - a - 0.16) / 0.34)), F = K * (kk(EVS.deluge + 2.12, 1) + kk(EVS.deluge + 2.5, 0.9) + kk(EVS.deluge + 2.95, 0.8) + kk(EVS.deluge + 3.5, 0.7));
   P.spine += 0.14 * F; P.pitch += 0.05 * F; P.hip.y -= 0.035 * F;   // (a flinch under each slug)
   if (G > 0 || K > 0) { P.headX = lerp(P.headX - 1.1 * G, 0.85, K); P.headY = lerp(P.headY, 0, Math.max(G, K)); P.headZ = lerp(P.headZ || 0, 0, K); P.spine += 0.22 * K; P.pitch += 0.1 * K;

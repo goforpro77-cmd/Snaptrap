@@ -268,3 +268,16 @@ ps1 84 .. 131: 0 mid-shot frames. Gates on the merge: seek_test OK; still_ab tog
 Detailed 84 .. 131 on the merge: 0 arm frames. The last flag, her tail at T_BLACK + 0.2 (in the black): the tail calm now holds to her
 last frame (11a, `SECG.soak` to T_HER_END under the toggle). bone_turn 128 .. 133: 0 on ps1 and detailed; seek_test OK; still_ab toggle off
 0.000% at 130.5, 131.0, 131.4; clip_check 127 .. 132 ps1 0 bad steps. So 84 .. 131 has 0 mid-shot frames on both models.
+
+## Batch 15: her pose for face20's "Her face: it burns" (117.88 .. 119.28), guard release retimed
+
+On dev the shot showed her back: she was still ducked under her forearms (the guard held to the last slug), and face20's lens is set from
+the way her face points on the shot's first frame; tucked past straight down, that was behind her.
+12dz under `snaptrap-end20` (only when the shot is on, BURN_X > 0): the guard comes down from 0.3 s before the cut; `evsBurn`: trunk up
+out of the duck's lean (pitch 0.16, spine 0.2), head level then dipping to her forearm from 0.9 s, both arms drawn in and low (under her
+collarbone line), her left forearm in front of her, one eased shudder at 1.1 s; hands back over 0.5 s round the sequence's end.
+Measured: her face to the lens 0.79 .. 0.83 (cosine) through the shot; was -0.5 (behind her).
+OPEN, content, not mine: two slugs of spew21's deluge still fall over her head inside this shot (118.35, 118.95) with her face up.
+Gates: seek_test OK on both; still_ab toggle off vs dev 0.000% at 117.0, 117.7, 118.4, 119.0, 119.6; bone_turn 112 .. 124: 0 frames on
+ps1 and detailed; clip_check 114 .. 123 ps1: her fingers -16.7 mm at 119.9, 2 bad steps: the same on dev without this batch (-16.8, 2).
+Clip: `docs/img/r20/end/b15_it-burns_117.3-119.7_ps1_before-after.mp4`.
