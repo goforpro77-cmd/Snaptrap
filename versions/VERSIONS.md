@@ -139,3 +139,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.85 | Gullet cut face shows muscle layers; folds' side chambers shut on her (toggles gul-look, gul-sacs); pool creature beat batch 2 (still off by default, +15.5 s); 7-17% faster frames (pixel-identical) |
 | v40.86 | Stomach: rolling contraction bands instead of the balloon swell (toggle sto19-bands); neck despike; wall jitter p99 1.62; tail step at 78.95 gone |
 | v40.87 | Her in the stomach: boots in the fluid, weight shifts, turning, strain surges (qa19 #4); no elbow flip at the re-catch; she looks back in Die/Bones (toggle lab19); gullet leg hold built (gul-legs, off pending tail fix) |
+| v40.88 | Machete lands in the stomach and stays buried in the wall (fix18); no amber pustule dots or sap squares; no gullet drips (gul-drips); calmer tentacle guards (tentease); 2-7% faster (perf-sqrt); no tentacle through the stomach wall in clip_check |
