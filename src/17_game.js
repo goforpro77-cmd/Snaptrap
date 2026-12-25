@@ -285,6 +285,7 @@ if (SND20) { const last = {}; let lo = 0, hi = 0;
   CUES.forEach((c) => { const [ct, fx, arg] = c; while (CUES[lo][0] < ct - 0.5) lo++; while (hi < CUES.length && CUES[hi][0] <= ct + 0.5) hi++;
     if (ct < T_TWITCH) { c[4] = 1.7; return; }
     if (fx in CUE_EV) { c[4] = CUE_EV[fx]; return; }
+    if (fx === "roar" && ct < T_IN) { c[4] = 0.85; return; }   // (the burst: its roar alone put the limiter's input 1 dB over)
     if (!(fx in CUE_DET) || (fx === "crush" && arg >= 0.8) || ct < T_IN) { c[4] = 1; return; }
     if (last[fx] !== undefined && ct - last[fx] < CUE_DET[fx]) { c[4] = 0; return; } last[fx] = ct;
     c[4] = Math.min(1, Math.pow(CUE_N0 / (hi - lo), 0.6)); }); }

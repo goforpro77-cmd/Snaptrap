@@ -174,3 +174,7 @@ Gates: build OK; seek_test ps1 OK, detailed OK (on the build before the last gai
 - The light sound load also follows 01_core's phone mode (`PHONE.on`) when its own row is on auto.
 - Her new spoken lines in the beats (face20's table) stay as the film's other lines are: subtitle and mouth shapes, no voiced cue; the
   engine has no speech, and a cry laid over a line would drive the mouth twice. Her breaths and cries sit between the lines.
+- Numbers (ps1, both beats on, film 146.05 s on v40.98): sources started 4161, most one-shot voices at once 36, same-cue doubles 0,
+  no silence of 2 s or more, output peak -1.6 dBFS, never at full scale. The burst's roar put the limiter's input 1 dB over (19 samples
+  in one second at 9 s); its cue is now x0.85: scene 6-12 re-measured at -0.5 dBFS, 0 over. Timeline: `docs/audio/r20/snd20_b5_timeline.txt`
+  (made before that trim). Gates: build OK; seek_test ps1 OK, detailed OK; ps1 OK again after the trim.
