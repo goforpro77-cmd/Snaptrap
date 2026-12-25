@@ -42,3 +42,14 @@ Gates: still_ab off vs dev (ps1) 57.8 59.4 60.9 62.9 65.8 72.5: 0.000%. seek_tes
 | 61.45 tilt (now 62.95) | The drop | tried easing the aim (0.1-0.15 s): it lets her head drop out of the frame's bottom for 2-3 frames, worse than the tilt. Left as is: the tilt follows a 0.3 s fall; lengthening the fall (qa19 #11) is lab18's | - |
 
 Gates: still_ab off vs v40.77 (ps1) 27.0 37.2 59.0 63.0 81.8 85.0: 0.000%. seek_test ps1 OK, detailed OK.
+
+## Batch 4: the three wave sections (qa19 #12)
+
+"The wave (section)" 32.5-35.8, "The folds (section)" 39.0-43.9 (clamp18's longer one), "The ring rolls down her (gullet section)" 47.5-51.6
+(peri gullet, X-ray, toggle on): each follows its wave down her body (PERI_TC: the wave's middle on her hips, head to feet over -1.1 .. +1.56 s)
+with the aim sliding a little onto the wave and a push-in on the crush (1.6 -> 1.35, 1.7 -> 1.45, 1.55 -> 1.3 m), each from its own height
+(level with her; from well above; on the tube's line). Eased 0.3 s. The cut is unchanged. A modest variation, not a re-stage: the difference
+reads in motion more than in stills. The ring section's feet sit at the frame's right edge before and after. Clips `12_wave_section`,
+`13_folds_section`, `14_ring_rolls_section`.
+
+Gates: still_ab off vs v40.77 (ps1) 33.6 41.4 50.2: 0.000%. seek_test ps1 OK, detailed OK.
