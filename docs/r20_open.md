@@ -1,0 +1,30 @@
+# Round 20, open20: the first act (0-28 s)
+
+Base: v40.90 (`claude/scene-rebuild-physics-animation-d9fr0t` at 3126c36). Reviewed as real-speed film-lens clips
+(`tools/open_clip.js`, 30 fps, 0.75x play speed with the film's own slow motion; every frame stamped with its true scene time),
+then as contact sheets from the same frames (`tools/open_sheet.py`). Sheets of the whole act: `docs/img/r20/open/base_ps1_*.jpg`.
+
+Status of this list: PS1 reviewed frame by frame. Detailed model, the second angle and the measured checks (joint snaps, clipping,
+foot slide) are still rendering; rows marked (to measure) are suspicions from the sheets, not yet confirmed numbers.
+
+## Ranked issues
+
+| # | t (s) | Shot | What is wrong | Still | Plan |
+|---|---|---|---|---|---|
+| 1 | 11.1-11.3 | Trip (low, looking up) | She turns green: her whole body and face go olive / teal for the slow-motion trip. Reads as a colour bug, and it is close to the banned lime. | issues_a_ps1.jpg (11.20, 11.26) | Find the light or grade that does it and keep her in her own colours. |
+| 2 | 13.25-13.45 | blend into "Wide: toward the lip" | The lens travels through the feelers and her pack: for about 0.2 s the frame is a feeler and the pack's end filling it. | issues_a_ps1.jpg (13.34) | Route the blend round her (or a hard cut at the same time). |
+| 3 | 17.8-18.0 | Under the lip (her face) | The shot opens on the outside of two petals; her face is not in frame for the first 0.2 s. | issues_b_ps1.jpg (17.82) | Start the lens where it can see her. |
+| 4 | 4.4-5.7 | The last camp | 1.3 s held on her back and tail from knee height. The camp she is looking at is hidden behind her, her face is never seen, and it lingers on her rear, which the limits forbid. | issues_a_ps1.jpg (5.00) | Lens to her side: her face and the bones both in frame. |
+| 5 | 2.6-4.2 | Wide: the clearing | She stands almost frozen for 1.6 s (3.0-3.8 s are near-identical frames). No weight shift, no look round. | base_ps1_00-04.jpg | Idle acting: weight on one hip, head scans the ruins, ears and tail alive, a breath before she walks on. |
+| 6 | 21.85-24.8 | The section in the throat | Three seconds where her pose barely changes (22.1-22.5 and 23.9-24.6 near-identical). She is held but not fighting. | base_ps1_22-28.jpg | Struggle: shoulders work, head turns, hands claw, timed to the ring's beats. |
+| 7 | 17.5-17.65, 18.8-18.85, 20.18-20.22 | slow-motion hits | A horizontal tear band crosses the frame through her head in each slow-motion hit. Reads as jitter (banned). | issues_b_ps1.jpg (17.53) | Find the source (VHS tracking on impacts); calm it in this act. |
+| 8 | 15.6-16.5 | Inside the maw (wide) | The maw's inside is a pale, washed-out pink bowl: flat light, no depth, no wetness. The first sight of the mouth should be the scariest. | issues_b_ps1.jpg (15.91) | Darker throat, wet highlights, a gradient down into the hole. |
+| 9 | 7.6-8.0 | The poke (from the hole) | The lantern swings across the lens and hides her for 0.4 s. | base_ps1_04-08.jpg | Lens a little to the side of the lantern arm. |
+| 10 | 10.2-12.8 | The feelers come | They are out and on her at once: no creep, no taunt before the first strike. | base_ps1_10-12.jpg | Lengthen: feelers rise at the rim and sway toward her before the first grab (FILM_INSERTS). |
+| 11 | 19.3-20.5 | The gulp | The swallow is quick and dry: no heave of the throat, no slack-then-clamp. | base_ps1_19-22.jpg | Anticipation (the throat opens, a held breath), a heavy clamp, wet strands. |
+| 12 | 11.35-11.45 | The fall (slow motion) | Her prone pose is hard to read: limbs splayed square, head hidden under the pack. | base_ps1_10-12.jpg | Check from a second angle before touching. |
+| 13 | 0-2.4 | Through the ferns | (to measure) foot slide and arm swing on the walk; her steps look alike every 0.2 s. | base_ps1_00-04.jpg | Side-on measurement, then fix what the numbers show. |
+| 14 | 16.9 | The fang | The machete crosses the lens as a white blade the width of the frame for 1-2 frames (a flash). | base_ps1_14-17.jpg | Keep the blade's arc off the lens. |
+
+Banned-content check so far: lime (issue 1, close to it), jitter (issue 7), flash (issue 14). No floating dots or spiky walls seen
+in 0-28 s on PS1.
