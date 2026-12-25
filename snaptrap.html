@@ -8135,7 +8135,8 @@ const pocketSt = (t) => sm(T_POCKET + 0.25, T_POCKET + 0.55, t) * (1 - sm(ductBe
    that side, bent away from the side that clenched, head knocked over, braced there until it lets go and she drifts back */
 const _pbn = new V();
 function pulsePose(P, t, tn, gu) {
-  const R = pulseAt(t); if ((GUL_PERI ? R.eS : R.e) <= 0 && R.sx === 0 && R.sy === 0) return;
+  const R = LAB19 ? Object.assign({}, pulseAt(t)) : pulseAt(t);   // (lab19: a copy. herS(t) below can call pulseAt at another moment, which overwrote the shared PULSE_R mid-pass: her roll and shove then
+  // came from another time on some frames, on the order the frame's passes happened to call it (her roll reversed 8 mrad a frame, p99, 30-32; her feet 7 mm)) if ((GUL_PERI ? R.eS : R.e) <= 0 && R.sx === 0 && R.sy === 0) return;
   _pbn.crossVectors(tn, gu).normalize();
   // (the tube has room for her to be thrown ~15 cm off its middle: where she already lies off it toward the shove, less of the shove lands;
   // at 35.3 a 14 cm shove on top of her own lean put her head through the wall in front of the lens and creased it, 179 deg)
@@ -8290,6 +8291,16 @@ function gulStruggle(P, t) {
   // (no head wrench: the head's motion flicked a braid through the wall, 34.95 PS1 / 45.25 detailed)
   P.mouth = lerp(P.mouth, 0.7 + 0.25 * Math.max(0, Math.sin(ph * 0.5 - 0.8)), 0.25 * A); P.fear = Math.max(P.fear || 0, 0.6 * A);   // effort, gasps between
 }
+/* lab19 (round 19, with clamp18's snaptrap-gul-legs=held): the gullet pins her legs together, so the kicking (and the per-frame jolts
+   that rode on it: her feet reversed 7 mm a frame, p99, 30-32, which the held wall copied) is scaled right down to small strained
+   flexes on slow noise: thighs and knees held a little bent, together. Read off the same localStorage key as 12a's GUL_LEGHOLD */
+const LEGHOLD19 = (() => { try { return localStorage.getItem("snaptrap-gul-legs") === "held"; } catch (e) { return false; } })();
+function gulLegHold(P, t) { if (!LAB19 || !LEGHOLD19) return;
+  const w = 0.92 * sst(sm(T_GULP + 0.5, T_GULP + 1.0, t)) * (1 - sst(sm(T_SPHINCTER - 1.4, T_SPHINCTER - 0.6, t))); if (w <= 0) return;
+  const f1 = afbm(t * 0.7, 401), f2 = afbm(t * 0.6, 403), st = Math.max(0, afbm(t * 0.45, 405));   // (slow: strain, then give)
+  P.lHip = lerp(P.lHip, -0.3 + 0.07 * f1 - 0.06 * st, w); P.rHip = lerp(P.rHip, -0.28 + 0.07 * f2 - 0.06 * st, w);
+  P.lKnee = lerp(P.lKnee, 0.4 + 0.1 * Math.max(0, f1) + 0.08 * st, w); P.rKnee = lerp(P.rKnee, 0.38 + 0.1 * Math.max(0, f2) + 0.08 * st, w);
+  if (P.ikFootL) P.ikFootL = null; if (P.ikFootR) P.ikFootR = null; }
 function swallowPose(P, t) {
   const P0h = P.hip.clone(), P0p = P.pitch, P0y = P.yaw;
   const slide = sm(T_IN - 0.3, T_IN + 0.7, t), gulp = sm(T_GULP, T_GULP + 0.45, t), s = herS(t);
@@ -8398,6 +8409,7 @@ function swallowPose(P, t) {
     spsSlide(P, t);                                                        // (sph18: the slow slide out of the cardia)
     spsLegs(P, t);                                                         // (sph18b: no wide-split legs through the cardia)
     spsCompact(P, t);                                                      // (sph18e: the ring that has her forces her compact)
+    gulLegHold(P, t);                                                      // (lab19, clamp18's leg hold: her legs pinned, small strained flexes; last, over every stage)
     return;
   }
   // the stomach: the drop, the pool, hands and knees, the crawl to the wall, the pounding, the machete, the clench, the dark
@@ -10684,7 +10696,7 @@ function herContain(tt) {
       if (fr < 1) { sw(L.hp, ci("thigh" + s, "shin" + s, "foot" + s), tt, 1.0 * lw); sw(L.kn, ci("shin" + s, "foot" + s), tt, KN_SWING(tt)); }
       if (fr > 0) { const qs = q0 && L.hp.quaternion.clone(), ks = L.kn.rotation.x;
         if (q0) { L.hp.quaternion.copy(q0); L.kn.rotation.x = k0; L.hp.updateMatrixWorld(true); }
-        footReachIn(L, tt, BP.r[ci("foot" + s)[0]] + 0.012);
+        if (!(LAB19 && LEGHOLD19 && SECG.on && tt < T_SPHINCTER - 1.4)) footReachIn(L, tt, BP.r[ci("foot" + s)[0]] + 0.012);   // (lab19, under clamp18's leg hold: her legs are held tucked (10 gulLegHold) and the wall holds them; reached in every frame against the moving wall they reversed 6 mm a frame, p99, which the held wall copied)
         if (q0) { L.hp.quaternion.copy(qs.slerp(L.hp.quaternion, fr)); L.kn.rotation.x = lerp(ks, L.kn.rotation.x, fr); L.hp.updateMatrixWorld(true); } }
       sw(L.ft, ci("foot" + s), tt, 0.8 * lw); } }
   GD_NOXT = FIX18; R.tail.forEach((b, i) => sw(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8)); GD_NOXT = false; tailCalm2(tt);
