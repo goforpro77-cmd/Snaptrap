@@ -124,3 +124,23 @@ Before | after at 122.5 s (the flood):
 Still wrong: the pool change is subtle in the early stomach shots, where the lens is far and the pool is a thin sliver; the marks on her legs
 are mostly under the surface or out of frame in the film's own shots. The old 11d tracks still do most of their work before the stomach
 (batch 4).
+
+## 5. Batch 3: the old tracks climb through the stomach; the old bleach keeps to the same limits (same toggle)
+
+- With the two added beats on, the stomach is a minute long and the old 11d tracks crossed it almost flat, then jumped to 1 in the last 8 s.
+  The stomach stretch of `sleeves`, `socks`, `boots`, `gloves` and `acid` is re-keyed to climb through it: by the pool creature's beat, by the
+  end of the everter sequence, by the flood, to the end. `shirt`, `shorts` and `bandana` are as they were.
+- The old acid tint in 08's WEAR_FRAG (bleach and scorch climbing from her feet) is now multiplied by the same body mask as the new marks, so
+  with the toggle on it too stays off her chest, hips and groin (it used to tint everything it reached).
+
+It is a small visible change (sleeve hems go sooner): before | after | difference x4 at 105 s: `img/r20/wear/b3_105_before_after_diff.png`.
+No clip for this batch: the change is too small to see at real speed on its own.
+
+Gates: seek_test OK on ps1 and detailed; shader probe (default, detailed, bold-her=classic, sprayers=off, quality=low; 10 times 8-122.5 s) 0 failing;
+still_ab toggle off against dev: 0.000% at 17, 20, 45, 63.6, 66, 75, 90, 105, 113, 118, 122.5 s on both models.
+
+One thing found while gating, not caused by the wear code: in the jungle (12-14 s) a toggle-off build differs from dev by 1-14 faint pixels
+(max step 3-7) in pale specks on the ground. Controls: dev against a copy of itself is 0.000%; the wear code with the toggle off and WITHOUT
+its row in 17z_setup is 0.000% at 12, 14, 17, 20; dev plus ONLY the new setup row shows the difference (0.001%, step 3 at 12 s). So adding
+any row to the Run setup table perturbs those specks slightly. Also, still_ab's first sample (and any sample where the letterbox bars change)
+can differ by 2-4 rows at the bars' edge, because the bars have a 0.25 s CSS transition in real time; list a throwaway time first.
