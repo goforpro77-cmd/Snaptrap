@@ -303,6 +303,19 @@ const SPW_PC = new Float32Array((SPW_NC + SPW_LIP) * 3), SPW_PR = new Float32Arr
 const SPW_ST = SPW.map(() => ({ M: new V(), D: new V(), H: new V(), open: 0, tg: new V(), on: false, ri: 0.03 }));   // this frame's mouth (for the gush)
 /* where spewer S stands at t: 0 sunk .. 1 out (uncoiled); the gush in progress */
 function spwOut(S, t) { return sst((t - S.out[0]) / (SPW_EVX && SPHD ? 2.2 : 1.6)) * (1 - sst((t - S.out[1]) / 1.4)); }   // (round 19 evx: it uncoils over 2.2 s: qa19 #10, its tip crossed 1.4 m in 0.25 s)
+/* (round 20, for wear20: where each pouring stream comes down, to ring the pool's surface) -> [{ key, x, z (where its runoff meets the pool,
+   world), y (the pool's level), hitY (the height it strikes at), flow (now, 0..~1.9), t0 (its gush time), part }], one per spewer pouring
+   at t. Reads her body proxy as it stands this frame (call it after the frame's pose); the schedule itself is pure */
+const _sLR = new V(), _sLP = new V();
+function spwLandings(t, out = []) { out.length = 0; if (!SPRAY_ON) return out; if (char.visible) updateBodyProxy();
+  SPW.forEach((S) => { const ph = spwPhase(S, t), g = ph[4] >= 0 ? S.gush[ph[4]] : null; if (!g || g[4] || !(ph[2] > 0.01) || !(g[2] > 0)) return;
+    sprWall(S.dir, t, _sLR); sprHerPt(g[3], _sLR, _sLP); out.push({ key: S.key, x: _sLP.x, z: _sLP.z, y: poolYAt(t), hitY: _sLP.y, flow: ph[2] * g[2], t0: g[1], part: g[3] }); });
+  return out; }
+/* (round 21, for spew21) each spewer's mouth as drawn this frame: { key, p (world, its lips' centre), d (unit axis, the way it pours),
+   r (its inner radius, m), open (0..1), flow (its gush envelope now x the gush's flow, 0 when not pouring), on (visible) }. Valid after
+   this frame's sprayFrame; copies, so safe to keep */
+function spwMouth(i, t) { const S = SPW[i], st = SPW_ST[i]; if (!S || !st) return null; const ph = spwPhase(S, t), g = ph[4] >= 0 ? S.gush[ph[4]] : null;
+  return { key: S.key, p: st.M.clone(), d: st.D.clone(), r: st.ri, open: st.open, flow: g && !g[4] ? ph[2] * g[2] : 0, on: st.on }; }
 function spwPhase(S, t) {   // -> [bulge position 0..1 (or -1), pre (rear back), gush envelope, open, which gush, taunt, retreat]
   let bulge = -1, pre = 0, gsh = 0, open = 0, gi = -1, busy = 0, ret = 0;
   S.gush.forEach(([tb, tg, fl, , fake], i) => {
@@ -740,6 +753,10 @@ function spwRateRows(i, n, t) {
   R.c.set(C.subarray(0, n * 3)); R.n = n; R.sh = SPW_SHOT.name; return ok ? dt : 0;
 }
 function spwRateE(i, t, E, dt) { const R = SPW_RL[i]; if (!R) return E; if (dt > 0) { const m = SPW_EMAX * 0.42 * dt; E = clamp(E, R.pe - m, R.pe + m); } R.e = E; return E; }
+/* (round 21, for sph18 / 12c, which runs before 12dz each frame) the everters' stalks as last drawn: [{ c (Float32Array, xyz per row, world),
+   r (radius per row), n (rows), t (the scene time they were drawn for), b (their box: min xyz, max xyz, grown by the largest radius) }]
+   per spewer (undefined until drawn). Read only: live arrays, overwritten each frame. Under evx rows past the stalk carry the head */
+function spwStalkPaths() { return SPW_PATH; }
 function spwPathRec(i, n, t) {   // (this stalk's final path this frame, for the ones placed after it: after the lens clearance, as drawn)
   const Pi = SPW_PATH[i] || (SPW_PATH[i] = { c: new Float32Array((SPW_NC + SPW_LIP + (SPW_EVX ? 40 : 0)) * 3), r: new Float32Array(SPW_NC + SPW_LIP + (SPW_EVX ? 40 : 0)), n: 0, t: null });   // (evx: room for its head and proboscis, spwHeadRec)
   Pi.c.set(SPW_PC.subarray(0, n * 3)); Pi.r.set(SPW_PR.subarray(0, n)); Pi.n = n; Pi.t = t;
@@ -1263,7 +1280,11 @@ function evsImpact(P, t, w) {
   const A = w * (win(a0, 0.24, 1.3, 0.5) * (1 + 0.3 * (1 - sst((u - a0 - 0.1) / 0.3))) + kk(EVS.aSpew + 1.42, 0.3) + kk(EVS.aSpew + 1.61, 0.25) + kk(EVS.aSpew + 1.92, 0.2));
   const B = w * 0.4 * win(EVS.bSpew + 0.4, 0.22, 0.5, 0.4), sag = sst((u - d0) / 1.9);
   const D = w * (win(d0, 0.26, 1.9, 0.8) * (0.7 + 0.3 * sag) + kk(EVS.deluge + 2.12, 0.35) + kk(EVS.deluge + 2.5, 0.3) + kk(EVS.deluge + 2.95, 0.25) + kk(EVS.deluge + 3.5, 0.2));
-  if (!(A > 0 || B > 0 || D > 0)) return P;
+  /* (qa20 Q50, content: the deluge must never pour onto her upturned face. She sees the roof's bulb open (one glance up, under 0.25 s, over
+     0.2 s before any fluid), then ducks hard: chin to her chest, both forearms crossed over the crown of her head, shoulders hunched, curled:
+     down and hidden before first contact (deluge + 0.14), down through the whole flow and its slugs' start, lifting only after it stops) */
+  const G = w * sst((u - EVS.deluge + 0.45) / 0.1) * (1 - sst((u - EVS.deluge + 0.33) / 0.12)), K = w * sst((u - EVS.deluge + 0.22) / 0.3) * (1 - sst((u - EVS.deluge - 2.2) / 0.7));
+  if (!(A > 0 || B > 0 || D > 0 || G > 0 || K > 0)) return P;
   const o = tnBodyPt(P, 0, 0, 0, _eiO), r = tnBodyPt(P, 1, 0, 0, _eiR).sub(o).setY(0), f = tnBodyPt(P, 0, 0, 1, _eiF).sub(o).setY(0); if (r.lengthSq() < 1e-6 || f.lengthSq() < 1e-6) return P; r.normalize(); f.normalize();
   const dp = _eiD.set(0, 0, 0).addScaledVector(r, 0.1 * A - 0.05 * B).addScaledVector(f, 0.06 * D); dp.y = -(0.07 * A + 0.02 * B + (0.07 + 0.1 * sag) * D);
   const y0 = P.hip.y; P.hip.add(dp); P.hip.y = Math.max(P.hip.y, Math.min(y0, poolYAt(t) + 0.2)); dp.y = P.hip.y - y0;
@@ -1272,11 +1293,14 @@ function evsImpact(P, t, w) {
   P.spine += 0.16 * A + 0.1 * B + 0.3 * D; P.pitch += 0.08 * A + 0.2 * D; P.headX = Math.min(0.8, P.headX + 0.12 * A + 0.22 * D); P.headZ = (P.headZ || 0) + EVS_ROLL * (0.2 * A - 0.15 * B);
   P.lKnee += 0.3 * D + 0.12 * A; P.rKnee += 0.3 * D + 0.06 * A; P.lHip -= 0.22 * D; P.rHip -= 0.22 * D;
   for (const k of ["ikL", "ikR"]) if (P[k] && P[k].p) P[k] = Object.assign({}, P[k], { p: P[k].p.clone().add(dp) });   // (her shielding arms go with her)
+  if (G > 0 || K > 0) { P.headX = lerp(P.headX - 1.1 * G, 0.85, K); P.headY = lerp(P.headY, 0, Math.max(G, K)); P.headZ = lerp(P.headZ || 0, 0, K); P.spine += 0.22 * K; P.pitch += 0.1 * K;
+    for (const sg of [-1, 1]) { const k = sg > 0 ? "ikR" : "ikL", o0 = P[k], cr = tnBodyPt(P, -0.07 * sg, 0.59 + 0.025 * sg, 0.3);   // (each wrist over the crown, past the middle: crossed, the right one on top)
+      P[k] = { p: o0 && o0.p ? o0.p.clone().lerp(cr, K) : cr, w: o0 ? lerp(o0.w, 1, K) : K, hint: o0 && o0.hint ? o0.hint : new V(0, -0.9, 0) }; } }
   P.squint = Math.max(P.squint || 0, Math.min(1, A + D)); return P;
 }
 function evsPin(t) {
-  if (!evsOn(t)) return null; const u = evsU(t), P = _evsP, kk = (a) => kick(T_EVS0 + a, 0.13, t);
-  P.w = sst((u - EVS.face - 0.4) / 0.7) * (1 - sst((u - EVS_X + 1.3) / 1.3)); evsPt(t, 0, 0, 0, P.wall);
+  if (!evsOn(t)) return null; const u = evsU(t), P = _evsP, kk = (a) => kick(T_EVS0 + a, 0.2, t);   // (round 20: 0.2 s springs: a start, not a snap)
+  P.w = sst((u - EVS.face + 0.1) / 0.7) * (1 - sst((u - EVS_X + 1.3) / 1.3)); evsPt(t, 0, 0, 0, P.wall);   // (round 20, lab18: w from EVS.face - 0.1, so her arms are down from the shot's first frame)
   P.back = sst((u - EVS.come - 0.1) / (EVS.wall - EVS.come - 0.1)); P.slump = evsSlump(u);
   P.disgust = sst((u - EVS.brush + 0.5) / 0.5) * (1 - sst((u - EVS.bOut - 0.1) / 0.5));
   P.hit = evsHitEnv(u); P.flinch = Math.min(1, 0.8 * kk(EVS.wall) + 0.9 * kk(EVS.brush + 0.05) + 1.3 * kk(EVS.aSpew + 0.1) + 0.8 * kk(EVS.aSpew + 0.55) + kk(EVS.bSpew + 0.12) + kk(EVS.deluge + 0.1) + 0.6 * kk(EVS.fake + 0.05));
@@ -1314,6 +1338,11 @@ function evsShots(t, out) {
   add("The roof lets go", EVS.deluge - 0.55, () => [L(dr(-0.75, -0.65, 16.8, 20), -0.05, 1.45), evsPt(t, 0.05, 0.25, 0.25)]);
 }
 if (EVS_ON) window.__evs = { t0: T_EVS0, t1: T_EVS1, K: EVS, clr: EVS_CLR, shot: () => SPW_SHOT.name,
+  mouth: (i, t) => { const m = spwMouth(i, t); return m && Object.assign(m, { p: m.p.toArray().map((v) => +v.toFixed(3)), d: m.d.toArray().map((v) => +v.toFixed(3)) }); },
+  land: (t) => spwLandings(t).map((o) => Object.assign({}, o, { x: +o.x.toFixed(3), z: +o.z.toFixed(3), y: +o.y.toFixed(3), hitY: +o.hitY.toFixed(3), flow: +o.flow.toFixed(3) })),
+  pin: (t) => { const P = evsPin(t); return P ? { u: +evsU(t).toFixed(3), w: +P.w.toFixed(3), hit: +P.hit.toFixed(3), flinch: +P.flinch.toFixed(3), slump: +P.slump.toFixed(3), back: +P.back.toFixed(3) } : null; },
+  ikd: (t) => { const P = pose(t); return [-1, 1].map((sg) => { const k = sg > 0 ? 'ikR' : 'ikL'; return P[k] ? +P[k].p.distanceTo(tnShoulder(P, sg)).toFixed(3) : null; }).concat([+P.pitch.toFixed(2), +(P.spine || 0).toFixed(2), +(P.headX || 0).toFixed(2)]); },
+  bp: (t) => { updateBodyProxy(); const o = {}; BP.part.forEach((nm, i) => { let m = 9; for (const E of [BP.a, BP.b]) m = Math.min(m, gutDepth(E[i * 3], E[i * 3 + 1], E[i * 3 + 2], t) - BP.r[i]); o[nm] = +m.toFixed(3); }); return o; },
   sto: (t) => { const g = (p) => { const q = p.clone().sub(STO); return [q.dot(away), q.dot(side), q.y].map((v) => +v.toFixed(2)); }; return { her: g(char.position), head: g(headW()), roots: SPW.map((S) => g(sprWall(S.dir, t, new V()))), rootsF: SPW.map((S) => window.__evs.f([...sprWall(S.dir, t, new V()).toArray(), t])), herF: window.__evs.f([...headW().toArray(), t]), o: g(evsQ(t).o), R: [STO_R.x, STO_R.y, STO_R.z], pool: +(poolYAt(t) - STO.y).toFixed(2) }; }, f: (p) => { const Q = evsQ(+p[3]); const q = new V(p[0], p[1], p[2]).sub(Q.o); return [q.dot(Q.x), q.y, q.dot(Q.z)].map((v) => +v.toFixed(3)); } };
 evsInit();
 if (FACE20) f20Lines();   // (face20, 11c: her lines for the pool beat and the everter sequence, on their clocks)

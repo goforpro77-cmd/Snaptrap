@@ -100,7 +100,11 @@ const S21 = !SPEW21 ? null : (() => {
     return f; };
   const fA = (a, e) => a < 0 ? 0.4 * slug(a, -0.34, 0.03) + 0.5 * slug(a, -0.2, 0.035) : a <= A.fl ? flow(A.fl, a, e, 3, 0.3, 0.42) : 0.55 * slug(a, A.fl + 0.12, 0.03) + 0.45 * slug(a, A.fl + 0.31, 0.026) + 0.38 * slug(a, A.fl + 0.62, 0.024);
   const fB = (a, e) => a < 0 ? 0 : a <= B.fl ? flow(B.fl, a, e, 5, 0.25, 0.3) : 0.5 * slug(a, B.fl + 0.14, 0.028) + 0.4 * slug(a, B.fl + 0.37, 0.024);
-  const fD = (a, e) => a < 0 ? 0.3 * slug(a, -0.16, 0.03) : a <= D.fl ? flow(D.fl, a, e, 9, 0.18, 0.35) * (1 + 0.1 * Math.sin(TAU * e * 1.3)) : 0.42 * slug(a, D.fl + 0.22, 0.045) + 0.36 * slug(a, D.fl + 0.6, 0.04) + 0.3 * slug(a, D.fl + 1.05, 0.036) + 0.26 * slug(a, D.fl + 1.6, 0.032);
+  /* (qa20 Q50) the deluge is a mass that breaks, not a hose: a first heavy slug (0.35 s), then two more surges with the bulb's contractions, thin between
+     them; and each surge lands on a different side of her shoulders (dSide), so nothing is held on one spot */
+  const surgeD = (a) => 0.24 + 0.92 * (1 - sm(0.3, 0.5, a)) + 0.72 * sm(0.52, 0.7, a) * (1 - sm(0.98, 1.16, a)) + 0.62 * sm(1.2, 1.36, a) * (1 - sm(1.62, 1.8, a));
+  const dSide = (a) => -0.12 * sm(0.4, 0.66, a) + 0.24 * sm(1.06, 1.32, a);
+  const fD = (a, e) => a < 0 ? 0.3 * slug(a, -0.16, 0.03) : a <= D.fl ? flow(D.fl, a, e, 9, 0, 0.3) * surgeD(a) : 0.42 * slug(a, D.fl + 0.22, 0.045) + 0.36 * slug(a, D.fl + 0.6, 0.04) + 0.3 * slug(a, D.fl + 1.05, 0.036) + 0.26 * slug(a, D.fl + 1.6, 0.032);
   /* how hard it is landing (smooth: the crown and the skirt must not tremble with the sputter) */
   const land = (sh, a, surge) => a <= 0 ? 0 : sm(0, 0.07, a) * (1 + surge * Math.exp(-a / 0.22)) * (1 - sm(sh.fl - 0.3, sh.fl + 0.12, a));
   /* ---- a crown: a closed shell of revolution about axis Ax at C, thrown out R and up Hh, its lip lobed (slow) and leaning along Dv ---- */
@@ -167,7 +171,7 @@ const S21 = !SPEW21 ? null : (() => {
       if (o.noFront && rx * F.fr.x + rz * F.fr.z > 0.25) continue;   // (none across her front)
       const t1 = Math.min(T, ai), t0 = clamp(ai - o.fl, 0, T); if (t1 - t0 < 0.015) continue; let open = false;
       for (let j = 0; j < nr; j++) { const f = j / (nr - 1), tau = lerp(t0, t1, f), em = ai - tau, e = t - tau, lv = o.lvf(em); 
-        const sw = 1 + 0.22 * Math.sin(e * 4.1 + 5 * hk(2)) + 0.12 * Math.sin(e * 7.3 + 9 * hk(3)), up = o.up * (0.55 + 0.9 * hk(4)) * sw * (0.5 + 0.5 * lv), out = o.out * (0.6 + 0.8 * hk(5)) * lean * (0.5 + 0.5 * lv) * (2 - sw);
+        const sw = 1 + 0.22 * Math.sin(e * 4.1 + 5 * hk(2)) + 0.12 * Math.sin(e * 7.3 + 9 * hk(3)), up = o.up * (0.55 + 0.9 * hk(4)) * sw * (0.5 + 0.5 * lv), out = o.out * (0.6 + 0.8 * hk(5)) * lean * (0.5 + 0.5 * lv) * (2 - sw) * (o.bi ? 0.5 + 0.85 * Math.abs(rx * o.bi.x + rz * o.bi.z) : 1);
         _gv.set(Ax.x * up + rx * out, Ax.y * up + ry * out, Ax.z * up + rz * out); if (o.Dv) _gv.addScaledVector(o.Dv, o.carry || 0);
         _gp.set(C.x + rx * o.r0 + _gv.x * tau, C.y + ry * o.r0 + _gv.y * tau - 4.9 * tau * tau, C.z + rz * o.r0 + _gv.z * tau);
         if (o.wall) { const z = _gq.copy(_gp).sub(Q.o).dot(Q.z); if (z < 0.025) _gp.addScaledVector(Q.z, 0.025 - z); }
@@ -258,12 +262,13 @@ const S21 = !SPEW21 ? null : (() => {
       DBG.B = { tf: +B.tf.toFixed(3), L: LB.toArray().map((v) => +v.toFixed(3)), gapHead: +LB.distanceTo(F.hd).toFixed(3) }; }
     /* --- the deluge: onto her hunched upper back and the wall behind her --- */
     if (ok(D) && t > D.tg - 0.5 && t < D.tg + D.fl + 5.5) { const st = SPW_ST[D.i], age = t - D.tg, R = LO ? 0.125 : 0.135;
-      _t1.copy(F.mid).addScaledVector(F.fr, -0.1); _t1.y += 0.02; const zq = _t2.copy(_t1).sub(Q.o).dot(Q.z); if (zq > 0.14) _t1.addScaledVector(Q.z, 0.14 - zq);   // (between her back and the wall)
+      _t1.copy(F.mid).addScaledVector(F.fr, -0.1); _t1.y += 0.02; const zh = _t2.copy(F.hd).sub(Q.o).dot(Q.z) - 0.19, zq = _t2.copy(_t1).sub(Q.o).dot(Q.z), zc = Math.min(0.14, zh); if (zq > zc) _t1.addScaledVector(Q.z, zc - zq);   // (her hunched shoulders and upper back, at least 19 cm behind her crown, by the wall)
+      _t1.addScaledVector(Q.x, dSide(age - D.tf));   // (each surge onto another side of her shoulders)
       _t2.set(0, 1, 0).addScaledVector(F.fr, -0.5).normalize(); onHer(_t1, _t2, LD);
       if (st.on) { const h = Math.max(0.1, st.M.y - LD.y); D.tf = clamp((-1.6 + Math.sqrt(2.56 + 19.6 * h)) / 9.8, 0.12, 0.5); column(bkDel, D, st, LD, t, R, fD, { n: LO ? 36 : 60, lip: 1.5, flare: 0.05, thin: 0.22, whip: 0.3, wb: 0.42, sink: 0.1 }); }
       const ai = age - D.tf, lv = land(D, ai, 0.4);
-      if (ai > 0) { _dv.set(0, 0, 0); if (lv > 0.02) shell(bkShell, LD, UP, { R: 0.17 * lv, Hh: 0.05 * lv, r0: R * 0.8, th: 0.02, lean: 0, seed: 2.7, e: t, droop: 0.9 });
-        tongues(bkTng, LD, UP, ai, t, py, { n: LO ? 6 : 8, T: 0.28, fl: D.fl + 0.1, lvf: (em) => land(D, em, 0.4), up: 0.9, out: 1.0, r: 0.05, taper: 0.15, r0: R * 0.75, seed: 83, wall: true });
+      if (ai > 0) { _dv.set(0, 0, 0); if (lv > 0.02) shell(bkShell, LD, UP, { R: 0.17 * lv * Math.min(1, surgeD(ai)), Hh: 0.05 * lv * Math.min(1, surgeD(ai)), r0: R * 0.8, th: 0.02, lean: 0, seed: 2.7, e: t, droop: 0.9 });
+        tongues(bkTng, LD, UP, ai, t, py, { n: LO ? 6 : 8, T: 0.28, fl: D.fl + 0.1, lvf: (em) => land(D, em, 0) * Math.min(1, surgeD(em)), up: 0.85, out: 1.15, r: 0.05, taper: 0.15, r0: R * 0.75, seed: 83, wall: true, bi: Q.x });
         /* streaks off the skirt's rim and the wall */
         const RC = (LO ? 40 : 90) * NK; for (let q = Math.max(0, Math.ceil((ai - 0.55) * RC)); q <= Math.floor(Math.min(ai, D.fl) * RC); q++) { const tk = q / RC, a = ai - tk, lk = land(D, tk, 0.4); if (lk < 0.2 || H(q, 121) > lk) continue;
           const an = TAU * H(q, 122), up = 1.2 + 1.6 * H(q, 123), out = 0.9 + 1.5 * H(q, 124), cx = Math.cos(an), cz = Math.sin(an); _p0.set(LD.x + cx * 0.12, LD.y + 0.03, LD.z + cz * 0.12);

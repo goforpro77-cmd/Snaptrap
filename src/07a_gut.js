@@ -48,7 +48,8 @@ const gutMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gull
 // outline); GUL_SPF is the ratio to the old count, which per-spoke constants (12a) scale by. The rows are as before.
 // the gullet shows its whole fine grid on both sets (GUL_SUB 1): the low-poly one used to show every 2nd vertex, and where the wall wrapped
 // her its big facets and creases read as hard shards; the physics grid is unchanged (180 x 20 low-poly, 240 x 24 detailed)
-const GUT_SUB = MAW_LO ? 2 : 1, GUL_SUB = 1, GUL_SEG = Math.round(GUL_XL * (PHONE.lite ? (MAW_LO ? 56 : 64) : MAW_LO ? 72 : 96) / 2) * 2, GUL_RAD = PHONE.lite ? 32 : MAW_LO ? 32 : 48,   /* (mob20, phone mode: a coarser gullet wall: detailed 64 x 32 for 96 x 48, low-poly 56 x 32 for 72 x 32 (48 rings or 24 spokes let her feet through at 51.7-51.9 s, clip_check): its CPU passes cost by the vertex) */ GUL_SPF = GUL_RAD / (MAW_LO ? 20 : 24), GUL_R = 0.4, GUL_SEGF = GUL_SEG * GUL_SUB, GUL_RADF = GUL_RAD * GUL_SUB;
+const STO_LO = LOOK.ps1;   // (mob20: the stomach keeps its own grid under phone mode's lighter gut: its low-poly grid is nearly as large (56 x 36 fine for 64 x 42) and, round the detailed her, let her feet and shoulder through, clip_check 60.5 / 104.7 s)
+const GUT_SUB = STO_LO ? 2 : 1, GUL_SUB = 1, GUL_SEG = Math.round(GUL_XL * (PHONE.lite ? (MAW_LO ? 56 : 64) : MAW_LO ? 72 : 96) / 2) * 2, GUL_RAD = PHONE.lite ? 32 : MAW_LO ? 32 : 48,   /* (mob20, phone mode: a coarser gullet wall: detailed 64 x 32 for 96 x 48, low-poly 56 x 32 for 72 x 32 (48 rings or 24 spokes let her feet through at 51.7-51.9 s, clip_check): its CPU passes cost by the vertex) */ GUL_SPF = GUL_RAD / (MAW_LO ? 20 : 24), GUL_R = 0.4, GUL_SEGF = GUL_SEG * GUL_SUB, GUL_RADF = GUL_RAD * GUL_SUB;
 const gulletFine = new THREE.TubeGeometry(gulletCurve, GUL_SEGF, GUL_R, GUL_RADF, false);
 const gullet = new THREE.Mesh(sbDecimate(gulletFine, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1, GUL_SUB), gutMat);
 gullet.geometry.setAttribute("aTh", new THREE.BufferAttribute(new Float32Array(gullet.geometry.attributes.position.count).fill(1), 1));   // (r18 clamp, peri batch 2: the section cap's thickness per vertex, 15b xrCapMatW; 1 but under peri + the clamp, 12a)
@@ -63,7 +64,7 @@ gullet.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array
 // rugae read even under the light from the middle of the chamber that hits every wall head-on
 const stomachMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x987472, map: stomachTex2, bumpMap: stomachBump, bumpScale: 0.026, vertexColors: true, side: THREE.DoubleSide, specular: 0x160c0c, shininess: 140 }),
   { breathe: true, vein: stomachVein, veinCol: 0x7a1c26, veinBase: 0.03, wave: 3, waveK: 10, rimCol: 0x5a1220, rim: 0.3 });
-const STO_W = MAW_LO ? 28 : 64, STO_H = MAW_LO ? 18 : 42, STO_WF = STO_W * GUT_SUB, STO_HF = STO_H * GUT_SUB;
+const STO_W = STO_LO ? 28 : 64, STO_H = STO_LO ? 18 : 42, STO_WF = STO_W * GUT_SUB, STO_HF = STO_H * GUT_SUB;
 const stomachFine = new THREE.SphereGeometry(1, STO_WF, STO_HF);
 const stomach = new THREE.Mesh(sbDecimate(stomachFine, STO_HF + 1, STO_WF + 1, STO_WF + 1, 1, GUT_SUB), stomachMat);
 // the top pole row is the neck's first row, spread out onto the gullet's end ring (12a stoNeckCurve), but three's sphere builds that band as a
