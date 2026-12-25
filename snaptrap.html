@@ -10263,8 +10263,9 @@ const TC2 = { S: null, t: null };
 /* end20: in the stomach too (from T_FALL + 0.5, the stomach's tau and cap). Backed against the wall (the pool creature beat, the everter
    sequence) herContain's swing of the tail is two-valued, under her or up the wall behind her, and it flipped between them in one frame:
    its tip 0.6-0.9 m a frame at 85.6-85.9, 89.75, 107.45, 109.25, 109.4. Eased, a flip is a 0.3 s sweep */
+function tailCalm2Keep() { if (TC2.S && TC2.t !== null) TAIL_C.bones.forEach((b, i) => TC2.S[i].copy(b.quaternion)); }
 function tailCalm2(tt) { const sto = END20 && !SECG.on && SECG.soak > 0 && tt > T_FALL + 0.5;
-  if (!LAB19 || !(SECG.on || sto) || !TAIL_C || !TAIL_C.ok) { TC2.t = null; return; }
+  TC2.sto = false; if (!LAB19 || !(SECG.on || sto) || !TAIL_C || !TAIL_C.ok) { TC2.t = null; return; } TC2.sto = sto;
   const bs = TAIL_C.bones; if (!TC2.S || TC2.t === null) { TC2.S = bs.map((b) => b.quaternion.clone()); TC2.t = tt; return; }
   const dt = tt - TC2.t; if (dt === 0) { bs.forEach((b, i) => b.quaternion.copy(TC2.S[i])); return; }
   if (!(dt > 0 && dt <= 0.25)) { bs.forEach((b, i) => TC2.S[i].copy(b.quaternion)); TC2.t = tt; return; }
@@ -10852,6 +10853,10 @@ function herContain(tt) {
         if (q0) { L.hp.quaternion.copy(qs.slerp(L.hp.quaternion, fr)); L.kn.rotation.x = lerp(ks, L.kn.rotation.x, fr); L.hp.updateMatrixWorld(true); } }
       sw(L.ft, ci("foot" + s), tt, 0.8 * lw); } }
   GD_NOXT = FIX18; R.tail.forEach((b, i) => sw(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8)); GD_NOXT = false; tailCalm2(tt);
+  /* end20: in the stomach the wall has the last word. The calm above eases the tail towards this frame's swing-in, so when her body is thrown it lagged
+     and stayed out through the wall (ps1: up to 336 mm at 106.3 .. 106.7). Swing it in once more from the calmed pose (near last frame's, so the same one
+     of the wall's two answers), and the calm remembers the contained pose */
+  if (END20 && TC2.sto) { R.tail[0].updateMatrixWorld(true); GD_NOXT = FIX18; R.tail.forEach((b, i) => sw(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8)); GD_NOXT = false; tailCalm2Keep(); }
   R.ears.forEach((e) => sw(e, ci(e.userData.s < 0 ? "earL" : "earR"), tt, 0.8));
   R.hair.forEach((h, i) => sw(h, ci("hair" + i), tt, 0.8));
   if (rawP) GSQ_RAW = rawP0;

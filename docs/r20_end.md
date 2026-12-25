@@ -93,3 +93,15 @@ Gates (batch 3): seek_test OK on ps1 and detailed. still_ab `snaptrap-end20=off`
 0.000%; 132.8 and 133.5: 0.07% (noise: the lantern gutters on real time; v40.90 against itself differs 1.37% at both).
 Real play 129.5 .. end, ps1: card 133.85 -> 136.25, stats 135.85 -> 138.25, last frame 140.25 -> 142.65; Replay button as before.
 Clip: `docs/img/r20/end/b3_cardhold_129.5-end_ps1_before-after.mp4` (left v40.90, right end20).
+
+## Batch 2b: the tail through the wall on PS1 (a regression of batch 2, fixed)
+
+On dev v40.97 (batch 2 merged with lab19's and face20's work), `clip_check --models ps1 60 .. 131` gave the tail up to -265.7 mm through
+the stomach wall, 37 bad steps (reproduced here: -336 mm at 106.3 .. 106.7, -69.5 mm at 85.95). Cause: batch 2's calm ran after the
+tail's swing-in and eased towards it, so when her body is thrown the tail lagged behind and stayed out. My gate had run clip_check on
+the default model only. Fix (11b, after tailCalm2; 11a `tailCalm2Keep`): in the stomach the wall has the last word: the tail is swung in
+once more from the calmed pose (near last frame's, so the same one of the wall's two answers, no flip), and the calm remembers that pose.
+
+Gates: clip_check 60 .. 131, ps1: tail 37 bad steps -> 0 (what is left on ps1 is qa19 #39, her shoulder at 99.5 .. 100.3, 17 steps,
+worst -44.4 mm, there before batch 2); detailed: 0 bad steps. Tentacles 0 / 0 on both. Real play 82 .. 112 ps1, bone steps > 0.25 m: 1
+(108.12, the cower's whip, #40). seek_test OK on both models. From now on clip_check runs on both models.
