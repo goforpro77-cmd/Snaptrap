@@ -15,14 +15,17 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) o[a[i].slice(2)] =
   await p.waitForFunction(() => window.__st && window.__st.dbg, null, { timeout: 240000 }); await p.waitForTimeout(800);
   await p.evaluate(() => { const s = window.__st; s.start('director'); s.play(false); s.dbg.renderer.render = () => {}; window.__stoCap = {}; });
   const out = await p.evaluate(([t0, t1, vs, warm]) => {
-    const st = window.__st, D = st.dbg, S0 = D.STO, M = D.stomach, C = window.__stoCap, sp = st.S.speed || 0.75, L = [];
+    const st = window.__st, D = st.dbg, S0 = D.STO, M = D.stomach, C = window.__stoCap, sp = st.S.speed || 0.75, L = [], PV = {};
     let t = t0 - warm; while (t < t0) { st.stepTo(t); t += sp / 60 * D.slowAt(t); }
     while (t <= t1) { st.stepTo(t); const P = M.geometry.attributes.position.array, e = M.matrixWorld.elements; M.updateMatrixWorld(true);
       const row = [t.toFixed(3) + ' ds' + C.r0 + '-' + C.r1];
       for (const q of vs) { const r = Math.floor(q / C.rs), c = (q - r * C.rs) / C.cs, f = (r * C.rsF * C.sub + c * C.csF * C.sub) * 3, x = P[q * 3], y = P[q * 3 + 1], z = P[q * 3 + 2];
         const wx = e[0] * x + e[4] * y + e[8] * z + e[12], wy = e[1] * x + e[5] * y + e[9] * z + e[13], wz = e[2] * x + e[6] * y + e[10] * z + e[14];
         const d = (X, Y, Z) => Math.round(Math.hypot(X - S0.x, Y - S0.y, Z - S0.z) * 1000);
-        row.push(`${q}(r${r}c${c}) A${d(C.A[f], C.A[f + 1], C.A[f + 2])} B${d(C.B[f], C.B[f + 1], C.B[f + 2])} D${d(wx, wy, wz)} sd${Math.round(D.bodySD(wx, wy, wz) * 1000)}`); }
+        const cur = [C.A[f], C.A[f + 1], C.A[f + 2], C.B[f], C.B[f + 1], C.B[f + 2], wx, wy, wz], pv = PV[q], mv = (k) => pv ? Math.round(Math.hypot(cur[k] - pv[k], cur[k + 1] - pv[k + 1], cur[k + 2] - pv[k + 2]) * 1000) : 0; PV[q] = cur;
+        const BP = D.BP; let bi = -1, bd = 1e9; for (let i = 0; i < BP.n; i++) { const o3 = i * 3, ax = BP.a[o3], ay = BP.a[o3 + 1], az = BP.a[o3 + 2], bx = BP.b[o3] - ax, by = BP.b[o3 + 1] - ay, bz = BP.b[o3 + 2] - az, l2 = bx * bx + by * by + bz * bz, hh = l2 > 1e-12 ? Math.max(0, Math.min(1, ((wx - ax) * bx + (wy - ay) * by + (wz - az) * bz) / l2)) : 0, dd = Math.hypot(wx - ax - bx * hh, wy - ay - by * hh, wz - az - bz * hh) - BP.r[i]; if (dd < bd) { bd = dd; bi = i; } }
+        const pk = 'P' + bi, pb = [BP.b[bi * 3], BP.b[bi * 3 + 1], BP.b[bi * 3 + 2]], pp = PV[pk]; PV[pk] = pb; const pm = pp ? Math.round(Math.hypot(pb[0] - pp[0], pb[1] - pp[1], pb[2] - pp[2]) * 1000) : 0;
+        row.push(`${q}(r${r}c${c}) [${BP.part[bi]} mv${pm}] A${d(C.A[f], C.A[f + 1], C.A[f + 2])}/${mv(0)} B${d(C.B[f], C.B[f + 1], C.B[f + 2])}/${mv(3)} D${d(wx, wy, wz)}/${mv(6)} sd${Math.round(D.bodySD(wx, wy, wz) * 1000)}`); }
       L.push(row.join('  ')); t += sp / 60 * D.slowAt(t); }
     return L; }, [+o.t0, +o.t1, o.v.split(',').map(Number), +o.warm]);
   console.log(out.join('\n')); await b.close();

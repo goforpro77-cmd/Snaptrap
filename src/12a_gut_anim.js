@@ -790,7 +790,8 @@ function stoGoals(tt, g) {
   const hit = (tsto(T_POUND, 0.1) <= tt && tt < tsto(T_STAB, -0.5)) ? Math.pow(Math.max(0, Math.sin(tq * 13 - 1.2)), 2) * sm(tsto(T_POUND, 0.1), tsto(T_POUND, 0.25), tt) : 0, stabW = bump(T_STAB, 0.15, 1.6, tt), stabK = bump(T_STAB, 0.06, 0.3, tt);
   const cEnv = stoCrushEnv(tt), tight = 0.15 * sm(tsto(T_CLENCH, 0.5), tsto(T_FLOOD, 0.8), tt) * (1 - 0.5 * sm(T_STILL, T_BLACK, tt)), land = bump(T_SPLASH, 0.08, 0.5, tt), wx = -away.x, wz = -away.z, sc = stomach.scale, cp = cam.position;
   const hx = gutS.body ? gutS.coneX : 0, hy = gutS.body ? gutS.coneY : 0, hz = gutS.body ? gutS.coneZ : 0, eye = stoEye.on;   // toward her from the chamber's centre
-  const NW = !STOWAVE && STO_NODEWRAP && gutS.body && tt > tsto(T_CLENCH, 0.2) ? stoNodeWrap() : null;      // the cage's own share of the wrap (through its springs: heavy, never a snap), just short of her
+  const NW = !STOWAVE && STO_NODEWRAP && gutS.body && tt > tsto(T_CLENCH, 0.2) ? stoNodeWrap() : null;
+  const bw = STO19 && STO19_BANDS ? sm(T_FALL, T_SPLASH, tt) * (1 - sm(T_CLENCH - 1.6, T_CLENCH - 0.6, tt)) : 0;   // (sto19: the rolling bands while she is in the chamber, gone a second before the clench (the cage's springs carried them into it: a tentacle 2 mm through the wall at 78.2): not in the cardia's shots, where her feet hang through the neck)      // the cage's own share of the wrap (through its springs: heavy, never a snap), just short of her
   for (let r = 0, i = 0; r < CR; r++) {
     const lat = 1 - r / (CR - 1), wave = STOWAVE ? 0 : stoPulse(tt, lat) * cEnv, wrN = NW ? 0.6 * stoWrapAt(tt, lat) : 0;
     const band = 0.07 * clench * Math.pow(0.5 + 0.5 * Math.sin(lat * Math.PI * 2.2 + tq * 1.5), 2);   // slow contraction bands, rounded
@@ -798,6 +799,8 @@ function stoGoals(tt, g) {
       if (r < 2) { g[i] = 1; continue; }
       const bx = nb[i * 3], by = nb[i * 3 + 1], bz = nb[i * 3 + 2], facing = Math.max(0, bx * wx + bz * wz), f3 = facing * facing * facing, fh = Math.max(0, bx * hx + by * hy + bz * hz);
       let k = 1 + 0.02 * Math.sin(by * 3.5 + tq * 1.3 * slow) + 0.016 * Math.sin(bx * 3 - tq * 1.7 * slow + bz * 2) + 0.022 * breath * Math.sin(lat * 3.1 - tq * 0.6);   // slow, broad swells (no ripple finer than the cage)
+      if (bw > 0) { const sa = ((bx * sc.x) * STO_AX.d.x + (by * sc.y) * STO_AX.d.y + (bz * sc.z) * STO_AX.d.z + (STO.x - STO_AX.A.x) * STO_AX.d.x + (STO.y - STO_AX.A.y) * STO_AX.d.y + (STO.z - STO_AX.A.z) * STO_AX.d.z) / STO_AX.L, u = 0.5 + 0.5 * Math.sin(2 * Math.PI * STO19_BK * sa - tq * STO19_BW * slow + 0.6 * by);
+        k = lerp(k, 1 - STO19_BA * (u * u * u - 0.3125) + 0.006 * Math.sin(bx * 3 - tq * 1.7 * slow + bz * 2), bw); }   // (sto19: not the whole chamber swelling and sinking like a balloon: slow bands of contraction roll along it, cardia to exit, no net swell)
       k -= 0.07 * hit * f3 * f3;                                                                         // it flinches where she hits it
       k += 0.08 * stabK * f3 - (0.09 * f3 + 0.04) * stabW * (0.5 + 0.5 * Math.sin(tq * 6.5 + by * 2.2));   // the blade: it recoils, then heaves
       k -= 0.04 * clench * (0.5 + 0.5 * Math.sin(by * 3 + bx * 2 + tq * 0.9)) + band + tight * sm(0.92, 0.6, lat);   // and it goes on tightening: the chamber shrinks onto her
@@ -874,6 +877,11 @@ function stoWrapField(SET = STO_WRAPS, EX = STO_EX, EY = STO_EY) {
    a wave or the neck's rows riding the gullet's mouth move it heavily instead of in one frame. Never in her: wherever the spring has the
    wall inside her proxy (+ 0.9 STO_MG), or the lens clamp moved it this frame, or the neck's rows sewn to the gullet's ring (which has
    the same inertia, gulFlesh), it is the target, exactly; what the gullet's lower run moves aside is eased too (it jumped onto the tube's underside) (and the spring's velocity is taken from there). Reset to the target on a seek. */
+/* (sto19) her drawn surface's distance: her proxy plus each part's wall pad (11b BP.wp / BP.sp, the larger: the tail's fur, the ear tips, the boots, the claws) */
+function stoSDw(x, y, z) { let m = 1e9; const A = BP.a, B = BP.b, RR = BP.r, WP = BP.wp, SP = BP.sp;
+  for (let i = 0; i < BP.n; i++) { const o = i * 3, ax = A[o], ay = A[o + 1], az = A[o + 2], bx = B[o] - ax, by = B[o + 1] - ay, bz = B[o + 2] - az, px = x - ax, py = y - ay, pz = z - az, bb = bx * bx + by * by + bz * bz;
+    let h = bb > 1e-12 ? (px * bx + py * by + pz * bz) / bb : 0; h = h < 0 ? 0 : h > 1 ? 1 : h; const d = hyp3(px - bx * h, py - by * h, pz - bz * h) - RR[i] - Math.max(WP ? WP[i] : 0, SP ? SP[i] : 0); if (d < m) m = d; }
+  return m; }
 const STO_FW = 30, STO_FP = new Float32Array(stoWall.nF * 3), STO_FV = new Float32Array(stoWall.nF * 3), STO_SN = new Uint8Array(stoWall.nF), STO_FT = { t: null };
 function stoFlesh(t, near, pushed) {
   const W = stoWall, WS = W.WS, FP = STO_FP, FV = STO_FV, NW = stoF.NW, lt = STO_FT.t, n = W.nF;
@@ -889,6 +897,7 @@ function stoFlesh(t, near, pushed) {
     fleshStep(FP, FV, o, WS, o, steps, h, w);
     let snap = false;
     if (pushed && W.PM[vi] > 0) { const fx = FP[o] - STO.x, fy = FP[o + 1] - STO.y, fz = FP[o + 2] - STO.z, tx = WS[o] - STO.x, ty = WS[o + 1] - STO.y, tz = WS[o + 2] - STO.z;   // (where the clamp holds it off her, or its dome round her: never inside that)
+      if (STO19 && fx * fx + fy * fy + fz * fz < tx * tx + ty * ty + tz * tz) { if (stoSDw(FP[o], FP[o + 1], FP[o + 2]) < mg) fleshOut(FP, FV, o, WS, o, mg, dt, stoSDw); continue; }   // (sto19: only as far out as it takes to clear her drawn surface: a limb crossing a spoke threw the target 0.3 m out for a frame, and the wall with it, 84.5-85)
       if (fx * fx + fy * fy + fz * fz < tx * tx + ty * ty + tz * tz) { for (let c = 0; c < 3; c++) { FV[o + c] = clamp((WS[o + c] - FP[o + c]) / dt * 0.5 + FV[o + c] * 0.5, -1.5, 1.5); FP[o + c] = WS[o + c]; } continue; } }
     if (STO_SL.on && STO_SW[vi] > 0.02) { const fx = FP[o] - STO.x, fy = FP[o + 1] - STO.y, fz = FP[o + 2] - STO.z, fr = hyp3(fx, fy, fz), m = STO_SE[vi] + STO_SL_MIN;   // sealed: never in past her drawn surface
       if (fr < m && fr > 1e-4) { const f = m / fr; FP[o] = STO.x + fx * f; FP[o + 1] = STO.y + fy * f; FP[o + 2] = STO.z + fz * f; for (let c = 0; c < 3; c++) FV[o + c] *= 0.5; } continue; }
@@ -1022,7 +1031,7 @@ function stoPass(t, write) { STO_NK.t = t;
   stoRingApply(t); }
   if (!write) return;
   if (window.__stoCap) { const C = window.__stoCap; (C.A || (C.A = new Float32Array(WS.length))).set(WS); }   // (r19 sto19: tools/sto_probe: the target, before the flesh)
-  { const D = W.despike; D.r0 = Math.max(2, Math.min(r0, l0, W.sr0 === undefined || r1 < 0 ? 1e9 : W.sr0) - 4); D.r1 = Math.max(r1, l1, r1 < 0 ? -1 : W.sr1) + 4; if (STO19) { D.r0 = Math.min(D.r0, stoF.iC + 1); D.r1 = rows - 2; } }   // (only round her clamp and the lens: the rugae elsewhere are folds it should not soften)
+  { const D = W.despike; D.r0 = Math.max(2, Math.min(r0, l0, W.sr0 === undefined || r1 < 0 ? 1e9 : W.sr0) - 4); D.r1 = Math.max(r1, l1, r1 < 0 ? -1 : W.sr1) + 4; if (STO19) { D.r0 = t > T_FALL + 0.3 ? 2 : Math.min(D.r0, stoF.iC + 1); D.r1 = rows - 2; } }   // (sto19: every row every frame; the neck's too once its pleats are gone after the fall: row 6 in and out of the band, 62.65)   // (only round her clamp and the lens: the rugae elsewhere are folds it should not soften)
   stoFlesh(t, near, r1 >= 0);
   if (window.__stoCap) { const C = window.__stoCap; (C.B || (C.B = new Float32Array(WS.length))).set(WS); C.sub = W.sub; C.cols = cols; C.rs = W.rs; C.cs = W.cs; C.rsF = W.rsF; C.csF = W.csF; C.rows = W.rows; C.dc = W.cols; C.r0 = W.despike.r0; C.r1 = W.despike.r1; }
   stoNeckCurve(near, cp);                                                   // (again onto the dome's row as its flesh left it)
