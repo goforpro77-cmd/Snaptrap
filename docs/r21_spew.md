@@ -220,3 +220,22 @@ Worst two by this look: (c) the flood rise and (b) the pool's colour and meniscu
 
 Gates on the merged build: seek_test OK on both; still_ab toggle off vs dev head (off), 6 times 108 .. 127, 0.000% on both; clip_check
 95 .. 125 on both, 0 bad steps. No new clip this batch.
+
+## Batch 12: it reads as liquid (qa19 #58), near-lens fade, no opaque mass
+
+- Density from thickness: alpha = 1 - exp(-(radius x how square-on it is seen) / 22 mm). A thick core is dense and dark; a string, a
+  sheet and every edge are nearly clear with a bright rim. Sheets carry their real thickness (thin toward the lip).
+- A wide mass never goes opaque: alpha is capped from 0.9 (thin bodies) down to 0.56 (radius 11 cm and up), so she is seen through it.
+- Near-lens fade: all fluid fades out between 0.42 m and 0.1 m from the camera.
+- Drops use the fluid's own material (see-through, rimmed) with a longer tapered tail (no more beans).
+- Webs: a thin thread stays stretched between more of the lobes, thinning and breaking before the hit.
+
+Gates on the merged build (dev head): seek_test OK on both; still_ab toggle off vs dev head (off), 6 times 108 .. 127, 0.000% on both;
+clip_check 95 .. 125 on both, 0 bad steps; cost detailed 0.2 .. 1.2 ms (one sample at 1.2, one at 1.0; software GL, noisy), ps1 0 .. 0.7.
+
+Still wrong: it is now faint. At the film's lens the thrown sheets and the deluge are hard to see against the bright wall and against
+her own orange; the deluge has lost its weight. The close shot still frames her torso from below. The detailed cost has one sample over
+the 1.0 ms budget.
+
+Clips (merged build, from 113.8): `img/r21/spew/b12_spews_detailed.mp4`, `b12_spews_ps1.mp4`; frames `b12_frames_*.jpg`; stills
+`b12_stills_both.jpg`.

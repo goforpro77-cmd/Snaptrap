@@ -32,8 +32,8 @@ const S21 = !SPEW21 ? null : (() => {
      its edges (a soft outline), dense and dark in its core, streaks carried along the flow, a broad soft highlight (no mirror) */
   const MAT = new THREE.MeshPhongMaterial({ color: 0xffffff, specular: PS ? 0x1c140a : 0x6a5030, shininess: PS ? 8 : 38, transparent: true, side: THREE.FrontSide });
   chainShader(MAT, "spew21", (sh) => {
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aSt; attribute vec3 aX; varying vec3 vS21;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvS21 = vec3(aSt.x, aSt.y, aX.y);");
-    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vS21;")
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aSt; attribute vec3 aX; varying vec3 vS21; varying float vR21;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvS21 = vec3(aSt.x, aSt.y, aX.y); vR21 = aX.z;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vS21; varying float vR21;")
       .replace("#include <color_fragment>", `#include <color_fragment>
         float fc21 = abs(dot(normalize(vNormal), normalize(vViewPosition)));
         float sk21 = 0.5 + 0.5 * sin(vS21.y * 5.0 + 2.2 * sin(vS21.x * 7.0 + vS21.z * 3.0) + vS21.z * 6.0);
@@ -44,8 +44,14 @@ const S21 = !SPEW21 ? null : (() => {
           float ho21 = max(sin(wa21 * 3.1) * sin(wb21 * 7.0 + wa21), max(0.8 * sin(wa21 * 7.3 + 2.0) * sin(wb21 * 15.0 - wa21 * 1.3), 0.62 * sin(wa21 * 13.0 + 4.0) * sin(wb21 * 29.0)));
           if (ho21 > mix(1.0, 0.3, smoothstep(0.25, 1.0, sv21))) discard; }   // (a thrown sheet tears: holes of three sizes, warped so no two alike, more toward its lip)
         float rim21 = smoothstep(0.5, 0.12, fc21) * smoothstep(0.0, 0.1, fc21);
-        diffuseColor.a = mix(0.5, 0.8, smoothstep(0.1, 0.8, fc21)) * smoothstep(0.0, 0.09, fc21) * (0.88 + 0.12 * sk21);
-        ${PS ? "diffuseColor.rgb = fc21 > 0.66 ? vec3(0.15, 0.065, 0.01) : fc21 > 0.26 ? vec3(0.40, 0.2, 0.035) : vec3(0.74, 0.52, 0.2); diffuseColor.a = fc21 > 0.26 ? 0.84 : 0.7; if (fc21 < 0.2 && sin(vS21.y * 11.0 + vS21.x * 37.0) > 0.25) discard;" : ""}`)
+        /* liquid, not a solid: how much fluid the eye looks through here (the body's radius x how square-on it is seen) sets how dense it is:
+           a thick core is dark and dense, a thin string, a sheet or any edge is nearly clear with a bright rim. A wide mass never goes
+           opaque (she is seen through it), and anything close to the lens thins away (it can never wall off the frame) */
+        float tk21 = max(vR21, 0.0015) * (0.25 + 1.75 * fc21);
+        float lens21 = smoothstep(0.1, 0.42, length(vViewPosition));
+        diffuseColor.a = min(1.0 - exp(-tk21 / 0.022), mix(0.9, 0.56, smoothstep(0.035, 0.11, vR21))) * (0.9 + 0.1 * sk21);
+        diffuseColor.a = max(diffuseColor.a, 0.5 * rim21) * smoothstep(0.0, 0.07, fc21) * lens21;
+        ${PS ? "diffuseColor.rgb = fc21 > 0.66 ? vec3(0.15, 0.065, 0.01) : fc21 > 0.26 ? vec3(0.40, 0.2, 0.035) : vec3(0.74, 0.52, 0.2); if (fc21 < 0.2 && sin(vS21.y * 11.0 + vS21.x * 37.0) > 0.25) discard;" : ""}`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         vec3 n21 = normalize(vNormal), v21 = normalize(vViewPosition);
         float hl21 = pow(max(dot(n21, normalize(v21 + vec3(-0.35, 0.9, 0.2))), 0.0), 48.0) * (0.6 + 0.4 * sin(vS21.z * 11.0 + vS21.x * 5.0));
@@ -67,8 +73,8 @@ const S21 = !SPEW21 ? null : (() => {
   }
   const bkCol = new Bank(LO ? 64 : 120, LO ? 7 : 14), bkDel = new Bank(LO ? 46 : 80, LO ? 8 : 14), bkShell = new Bank(LO ? 84 : 140, LO ? 10 : 22), bkTng = new Bank(LO ? 130 : 300, LO ? 5 : 8), bkRun = new Bank(LO ? 150 : 300, LO ? 5 : 7);
   /* ---- streaks: instances stretched along their velocity (at least 3.2 : 1) ---- */
-  const STK_N = LO ? 44 : 96, stkG = (() => { const g = new THREE.SphereGeometry(1, LO ? 6 : 8, LO ? 5 : 7), P = g.attributes.position; for (let q = 0; q < P.count; q++) { const y = P.getY(q); if (y < 0) { const k = 0.3 + 0.7 * (1 + y); P.setXYZ(q, P.getX(q) * k, y * 2.0, P.getZ(q) * k); } } g.computeVertexNormals(); return g; })(),   // (a teardrop: round head leading, a tapered tail behind)
-    stk = new THREE.InstancedMesh(stkG, SPHD.acidTube, STK_N); stk.frustumCulled = false; grp.add(stk);
+  const STK_N = LO ? 44 : 96, stkG = (() => { const g = new THREE.SphereGeometry(1, LO ? 6 : 8, LO ? 5 : 7), P = g.attributes.position; for (let q = 0; q < P.count; q++) { const y = P.getY(q); if (y < 0) { const k = 0.18 + 0.82 * (1 + y) * (1 + y); P.setXYZ(q, P.getX(q) * k, y * 3.2, P.getZ(q) * k); } } g.computeVertexNormals(); const n = P.count, a1 = new Float32Array(n * 3), a2 = new Float32Array(n * 3); for (let q = 0; q < n; q++) { a1[q * 3] = 0.3; a1[q * 3 + 1] = q; a2[q * 3 + 2] = 0.011; } g.setAttribute("aSt", new THREE.BufferAttribute(a1, 3)); g.setAttribute("aX", new THREE.BufferAttribute(a2, 3)); return g; })(),   // (a teardrop: round head leading, a tapered tail behind)
+    stk = new THREE.InstancedMesh(stkG, MAT, STK_N); stk.frustumCulled = false; grp.add(stk);
   let stkUsed = 0; const _kP = new V(), _kV = new V(), _kW = new V(), _kR = new V(), _kQ = new THREE.Quaternion(), _kM = new THREE.Matrix4(), _kS = new V(), UP = new V(0, 1, 0);
   function streak(p0, vx, vy, vz, a, r, life, py, t, herAfter) {
     if (a < 0 || a > life || stkUsed >= STK_N) return false;
@@ -106,7 +112,7 @@ const S21 = !SPEW21 ? null : (() => {
       let r = R * f(a, e) * clamp(Math.pow(v0 / spd, o.thin), 0.72, 1.15) * lerp(r0 / R, 1, sm(0, o.flare, tau)) * sprLensK(_cP.x, _cP.y, _cP.z);
       if (o.neck) r *= lerp(o.neck, 1.14, sm(0.04, 0.85, s));
       if (o.nk) { const g = sm(o.nk0, o.nk1, s), x = e * o.nf, c = clamp(o.nk * g * (0.35 + 1.3 * N1(x * 0.21, sh.seed + 5)), 0, 0.8), w = 0.5 + 0.5 * Math.sin(TAU * (x + 1.7 * N1(x * 0.43, sh.seed + 2) + 0.5 * N1(x * 1.3, sh.seed + 3)) + sh.seed);
-        let lobe = w <= c ? 0 : Math.pow((w - c) / (1 - c), 0.6); if (lobe < 0.16 && N1(x * 0.17, sh.seed + 9) > 0.5) lobe = 0.11 + 0.05 * N1(x * 2.1, sh.seed + 11);   // (uneven: long ropes, short gaps, and a ragged thread still joining some of them)
+        let lobe = w <= c ? 0 : Math.pow((w - c) / (1 - c), 0.6); if (lobe < 0.16 && N1(x * 0.17, sh.seed + 9) > 0.32) lobe = Math.max(lobe, (0.1 + 0.05 * N1(x * 2.1, sh.seed + 11)) * (1 - sm(0.55, 0.92, s)));   // (a web still stretched between lobes; it thins and breaks before the hit)   // (uneven: long ropes, short gaps, and a ragged thread still joining some of them)
         r *= lerp(1, lobe, Math.min(1, g * 2.5)) * (1 + 0.3 * c); }   // (it necks as it flies: a wave carried with the fluid grows until it pinches the rope into separate lobes, air between them near the hit)
       _cN.set(0, 1, 0).cross(_cT); if (_cN.lengthSq() < 1e-6) _cN.set(1, 0, 0); _cN.normalize(); _cB.crossVectors(_cT, _cN);
       const aw = o.whip * R * s * (1 - 0.75 * s), wx = aw * (Math.sin(TAU * e * 2.3 + sh.seed) + 0.5 * Math.sin(TAU * e * 5.1 + 2 * sh.seed)), wy = aw * (Math.cos(TAU * e * 1.9 + 3 * sh.seed) + 0.4 * Math.sin(TAU * e * 4.3 + sh.seed));
@@ -156,7 +162,7 @@ const S21 = !SPEW21 ? null : (() => {
         _sp.set(C.x + _e1.x * cx + _e2.x * cy + Ax.x * h, C.y + _e1.y * cx + _e2.y * cy + Ax.y * h, C.z + _e1.z * cx + _e2.z * cy + Ax.z * h);
         if (o.sag) _sp.y -= o.sag * sv * sv;
         if (o.py !== undefined && _sp.y < o.py) _sp.y = o.py;
-        s.set(j, q, _sp.x, _sp.y, _sp.z, (o.sheet || 0) + sv * 0.2, th + o.seed, 5, 0, o.e, 0.02); }
+        s.set(j, q, _sp.x, _sp.y, _sp.z, (o.sheet || 0) + sv * 0.2, th + o.seed, 5, 0, o.e, Math.max(0.0025, o.th * (1 - 0.8 * sv))); }
       bk.j++; }
     bk.pt(C.x, C.y, C.z);
   }
