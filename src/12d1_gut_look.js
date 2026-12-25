@@ -125,7 +125,7 @@ function gutLookFrame(t, xr) {
   GLU.uGLalb.value.set(...GLM.alb).lerp(GL_S._one, xk * 0.5); GLU.uGLsss.value.setRGB(...GLM.sssC); GLU.uGLglow.value.setRGB(...GLM.glowC);
   if (V80.on) fleshU.uSlime.value = (LOOK.ps1 ? 0.75 : 1) * lerp(1, GLM.slime, k);   // the VHS slime coat (gel colours at grazing angles) mostly gives way to the sheen
   const G = post.uniforms.gutG; G.value.set(k * GLM.grade[0], GLM.grade[1] + 0.25 * dark, GLM.grade[2], GLM.grade[3]); post.uniforms.gutSh.value.setRGB(...GLM.shadow);
-  if (k <= 0.001) { pool.material.color.copy(GL_S.poolC); pool.material.emissive.copy(GL_S.poolE); return; }
+  if (k <= 0.001) { if (SEEKFIX && V80.on) gelRim.color.copy(GEL.mag); pool.material.color.copy(GL_S.poolC); pool.material.emissive.copy(GL_S.poolE); return; }
   // (the lights' colours are set from their style's base every frame, never from last frame's: pure in t)
   const b1 = V80.on ? GEL.gutL : V80.saved ? V80.saved.gutL : GL_S.b1, b2 = V80.on ? GEL.gutL2 : V80.saved ? V80.saved.gutL2 : GL_S.b2, hzg = HZ_ON ? 0.7 * Math.min(1, HZ.glow || 0) : 0;
   // the lights: her lamp warm (it was the gel's magenta under VHS), the chamber's light the wall's own red, the acid's up-light bile green
