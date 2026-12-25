@@ -1141,7 +1141,8 @@ function poolPass(t, body, flood, crush, epilogue) {
     if (t > T_SPLASH && t < tsto(T_SPLASH, 2.5)) rings.push([herLand.x - STO.x, herLand.z - STO.z, t - T_SPLASH, 0.07]);
     if (t > tsto(T_STAB, -0.4) && t < tsto(T_STAB, 1.8)) rings.push([MACH_REST.x - STO.x, MACH_REST.z - STO.z, t - (tsto(T_STAB, -0.4)), 0.035]);
     for (const tf of [tsto(T_RISE, 0.4), tsto(T_RISE, 1), tsto(T_STILL, -0.3)]) if (t > tf && t < tf + 1.6 && body) rings.push([hx, hz, t - tf, 0.04]);
-    if (body && typeof stoUnderRings === "function") stoUnderRings(t, rings, hx, hz);   // round 11 (10b): her struggle under the surface
+    if (body && typeof stoUnderRings === "function") stoUnderRings(t, rings, hx, hz);
+    if (WEAR20 && typeof spew21LandAt === "function") { const L = spew21LandAt(t); for (let i = 0; i < L.length; i++) rings.push([L[i].x - STO.x, L[i].z - STO.z, L[i].age, 0.075 * L[i].strength]); }   // (round 20/21, wear20 with spew21: a slow heavy ring where each gush lands on the acid; under the deluge it heaves)   // round 11 (10b): her struggle under the surface
     // bubbles dome up and burst; each burst rings the surface
     const nDome = !domes.visible ? 0 : Math.round(DOME_N * (0.3 + 0.7 * flood) * (epilogue ? 0.4 : 1)), m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), sv = new V(), ss = new V();
     for (let i = 0; i < DOME_N; i++) {

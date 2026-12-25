@@ -106,7 +106,7 @@ const BS_W20 = `
       vec3 amb = mix(vec3(0.02, 0.008, 0.002), vec3(0.12, 0.058, 0.011), smoothstep(0.3, 0.9, th));
       float sp = pow(max(dot(wR, uBSrimV), 0.0), 48.0) + 0.1 * pow(max(dot(wR, uBSupV), 0.0), 26.0);
       float raft = smoothstep(0.52, 0.8, bsN(bq * 8.0 + 0.012 * g + vec2(0.012, 0.017) * bt) * 0.7 + 0.3 * n2) * (0.2 + 0.8 * max(men, 1.0 - smoothstep(0.0, 0.3, hd)));
-      col = amb + vec3(0.3, 0.05, 0.035) * wfr * 0.55 + vec3(0.5, 0.27, 0.075) * sp * 0.42 * uBSw20 + min(reflectedLight.directSpecular, vec3(0.5)) * (0.03 + 0.12 * wfr * uBSw20) + vec3(0.36, 0.2, 0.045) * edge * (0.3 + 0.3 * n2);
+      col = amb + vec3(0.3, 0.05, 0.035) * wfr * 0.55 + vec3(0.5, 0.27, 0.075) * sp * 0.42 * uBSw20 + min(reflectedLight.directSpecular, vec3(0.5)) * (0.03 + 0.12 * wfr) * uBSw20 + vec3(0.36, 0.2, 0.045) * edge * (0.3 + 0.3 * n2);
       col = mix(col, vec3(0.2, 0.15, 0.075) * (0.65 + 0.6 * n1), 0.55 * raft);
       float wm = (1.0 - smoothstep(0.0, 0.15, hd)) * step(0.0, hd);   // (qa19 #43) a wet meniscus and a blend band round each part of her that breaks the surface
       col = mix(col, vec3(0.16, 0.095, 0.028) * (0.8 + 0.4 * n2), 0.55 * wm);
@@ -116,7 +116,13 @@ const BS_W20 = `
 `;
 const BS_ACID20 = BS_ACID.replace("float hd = 9.0;", "float hd = 9.0; vec2 w20dir = vec2(0.0);")
   .replace("if (c.z > 0.0) hd = min(hd, length(bq - c.xy) - c.z); }", "if (c.z > 0.0) { float w20d = length(bq - c.xy) - c.z; if (w20d < hd) { hd = w20d; w20dir = (bq - c.xy) / max(length(bq - c.xy), 1e-4); } } }")
-  .replace("    if (!gl_FrontFacing) {", BS_W20 + "    if (!gl_FrontFacing) {");
+  .replace("    if (!gl_FrontFacing) {", BS_W20 + "    if (!gl_FrontFacing) {")
+  .replace("ba = 0.985; }", `ba = 0.985;
+  #ifdef BS_W20
+      { float wu = bnv * bnv;   // (qa19 #43, "Under": from below the surface was an opaque black band across the top of the frame. It is a dim amber ceiling: the chamber's light comes down through it, most where the lens looks straight up, and its swells show)
+        col = vec3(0.13, 0.058, 0.012) * (0.35 + 0.9 * wu) * (0.75 + 0.5 * n1) + vec3(0.16, 0.022, 0.014) * wu * wu + uBSglow * 0.12 * hm; ba = mix(0.94, 0.78, wu); }
+  #endif
+    }`);
 const BS_HEAD = (WEAR20 ? "uniform float uBSw20; " : "") + "uniform float uBSk; uniform float uBSkA; uniform float uBSt; uniform float uBSpy; uniform vec3 uBSdeep; uniform vec3 uBSglow; uniform vec3 uBSfoam; uniform vec2 uBSa; uniform vec4 uBSher[12]; uniform vec3 uBSupV; uniform vec3 uBSrimV; uniform vec3 uBSrimC; uniform vec3 uBSacidC; uniform vec3 uBShaze; uniform vec3 uBShazeC; uniform vec4 uBStent; uniform float uBSwarm;\n";
 const bsWrap = (m, key, patch) => {                                           // wrap a chainShader material's composed hook (as 12d1 / 15b do)
   const d = Object.getOwnPropertyDescriptor(m, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(m, "customProgramCacheKey");
