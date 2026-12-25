@@ -371,7 +371,7 @@ function spwVEase(k, v, t, tau) {   // (a point eased over time, per slot; state
   v.copy(o);
 }
 function spwFrame(S, i, t, py) {
-  const M = spwMeshes[i], st = SPW_ST[i], u = spwOut(S, t); st.on = false;
+  const M = spwMeshes[i], st = SPW_ST[i], u = spwOut(S, t) * (1 - evbClear(t)); st.on = false;   // (evbClear: round 19, 12dx: they draw back into their walls from the thing in the pool)
   if (u < 0.01) { M.stalk.visible = M.throat.visible = false; if (SPHD) SPHD.hide(SPW_H[i]); return; }
   const [bulge, pre, gsh, open, gi, taunt, ret] = spwPhase(S, t), part = gi >= 0 ? S.gush[gi][3] : "head";
   sprWall(S.dir, t, _sR, _sN);
@@ -906,7 +906,7 @@ function sprayFrame(t, xr) {
   const py = poolYAt(t); sprUsed = 0; sprFilmUsed = 0;
   for (let i = 0; i < SPW.length; i++) spwFrame(SPW[i], i, t, py);
   spwLights(t);
-  if (SPHD) { SPHD.U.uTime.value = t; for (let i = 0; i < SPW.length; i++) spwGushH(SPW[i], i, t, py); }
+  if (SPHD) { SPHD.U.uTime.value = t; for (let i = 0; i < SPW.length; i++) spwGushH(SPW[i], i, t, py); evbDraw(t, py); }
   else for (let i = 0; i < SPW.length; i++) spwGush(SPW[i], i, t, py);
   sprSpray(t, py);
   if (!SPHD) for (let i = 0; i < SPW.length; i++) spwMucus(SPW[i], i, t, py);   // (12dy: the heads string their own mucus)
@@ -1021,3 +1021,4 @@ function sprReact(P, t) {
 }
 try { const _pose1 = pose; pose = function (t) { return sprReact(_pose1(t), t); }; } catch (e) {}
 try { window.__spr = { cls: () => [T_CLS0, T_CLS1, T_SURF, typeof T_SUB !== "undefined" ? T_SUB : null], m: spwMeshes, P: (t) => { const P = pose(t); return [t, P.ikL ? +P.ikL.w.toFixed(2) : -1, P.ikR ? +P.ikR.w.toFixed(2) : -1, +(P.fear||0).toFixed(2), P.stoW ? +P.stoW.crush.toFixed(2) : -1]; }, SPW, NZ, rec: (on) => { SPR_REC = on ? [] : null; return SPR_REC; }, recGet: () => SPR_REC, wallGap: (x, y, z) => { const a = [x, y, z]; return tnWallGap(a, 0, 0.5); }, wallGrid: () => tnWallGrid(), tents: () => (typeof tents !== "undefined" ? tents : []), SPR_HITS, SPR_SPIT, SPR_CUES, sprCoat, dbg: SPR_DBG, st: SPW_ST, T_SPRAY, H: SPW_H, sphC }; } catch (e) {}
+evbInit();   // (round 19, 12dx)

@@ -1132,10 +1132,10 @@ function swallowPose(P, t) {
   /* r18 sph18 7b: the chamber's sways (raw sines and noise of t) on the clock they had before the cardia's added shot (CSHOT_X, slam): run
      CSHOT_X s behind after the cut into it, so every swing lands on the stomach beat it was validated on (on the scene clock her hand went
      through the wall at 69.45 and tentacle C through her at 69.9). The beats themselves (tsto, T_*) stay on t. 0 under new/classic */
-  const tq = CSHOT_X > 0 && (FIX18 ? t >= T_EXIT + 0.15 : t > T_EXIT + 0.15) ? t - CSHOT_X : t;   // (fix18: >=, as the shot's own start: a frame on 51.1 had the new shot and her old clock, and her arms jumped 14 cm on the next)
+  const tq = CSHOT_X > 0 && (FIX18 ? t >= T_EXIT + 0.15 : t > T_EXIT + 0.15) ? evT(t) - CSHOT_X : evT(t);   // (fix18: >=, as the shot's own start: a frame on 51.1 had the new shot and her old clock, and her arms jumped 14 cm on the next)
   const top = gulletCurve.getPointAt(1), dTop = gulletCurve.getTangentAt(0.98).negate();
   const shrink = 1 - 0.2 * clench;   // (classic's clench; in the big chamber she is STO_WX further out at the wall less 2 cm (a claw grazed the wall at the pounding), until the clench takes her off it, T_CLENCH -0.9 .. +0.1 s: later, the deeper clench and the big ring closed on her hand there, and her right hand, let go of the handle, swung into the wall)
-  const landP = STO.clone().addScaledVector(away, 0.18).setY(POOL_Y0 + 0.42), wallP = STO.clone().addScaledVector(away, -0.72 * shrink - (STO_BIG ? STO_WX - 0.02 + 0.2 * sm(T_CLENCH - 7.4, T_CLENCH - 6.9, t) * (1 - sm(T_CLENCH - 6.1, T_CLENCH - 5.5, t)) : 0) * (1 - sm(T_CLENCH - 0.9, T_CLENCH + 0.1, t))).addScaledVector(side, 0.05).setY(POOL_Y0 + 0.56);
+  const landP = STO.clone().addScaledVector(away, 0.18).setY(POOL_Y0 + 0.42), wallP = STO.clone().addScaledVector(away, -0.72 * shrink - (STO_BIG ? STO_WX - 0.02 + 0.2 * sm(T_CLENCH - EVB_X - 7.4, T_CLENCH - EVB_X - 6.9, t) * (1 - sm(T_CLENCH - EVB_X - 6.1, T_CLENCH - EVB_X - 5.5, t)) : 0) * (1 - sm(T_CLENCH - 0.9, T_CLENCH + 0.1, t))).addScaledVector(side, 0.05).setY(POOL_Y0 + 0.56);
   const flood = sm(T_RISE, tsto(T_RISE, 0.9), t), under = sm(tsto(T_STILL, -1), tsto(T_STILL, -0.2), t);
   P.hip.copy(top).lerp(landP, fall); P.hip.y = lerp(top.y, landP.y, fall * fall); P.hip.lerp(wallP, crawl);
   const Qf = {}; orientAlong(Qf, dTop, true);
@@ -1191,8 +1191,8 @@ function swallowPose(P, t) {
   }
   // the quiet before the clench (STO_X): still hanging on the handle, she takes in where she is: up at the dome, round the walls, down at
   // the bones in the acid; breathing hard, nothing moving yet
-  const tk = sm(tsto(T_STAB, 0.8), tsto(T_STAB, 1.1), t) * (1 - sm(tsto(T_CLENCH, -0.35), tsto(T_CLENCH, -0.05), t));
-  if (tk > 0) { const ph = clamp((t - tsto(T_STAB, 0.8)) / Math.max(0.5, T_CLENCH - tsto(T_STAB, 1.1)), 0, 1), br = Math.sin(tq * 2.8);
+  const tk = sm(tsto(T_STAB, 0.8), tsto(T_STAB, 1.1), t) * (1 - sm(evK(tsto(T_CLENCH, -0.35)), evK(tsto(T_CLENCH, -0.05)), evW(t)));
+  if (tk > 0) { const ph = clamp((evW(t) - tsto(T_STAB, 0.8)) / Math.max(0.5, T_CLENCH - EVB_X - tsto(T_STAB, 1.1)), 0, 1), br = Math.sin(tq * 2.8);
     P.headX = lerp(P.headX, lerp(-0.6, 0.5, sm(0.3, 0.75, ph)) + 0.03 * br, tk); P.headY = lerp(P.headY, lerp(-0.6, 0.8, sm(0.05, 0.6, ph)) + 0.08 * afbm(tq * 1.4, 109), tk);
     P.spine = lerp(P.spine, 0.12 + 0.05 * br, tk); P.mouth = lerp(P.mouth, 0.45 + 0.15 * br, tk); P.squint = lerp(P.squint, 0.15, tk); P.twist = lerp(P.twist, 0.25 * Math.sin(Math.PI * ph), tk); }
   if (clench > 0) {                                                        // the walls come in and she goes quiet; then the acid comes up and she climbs for air
