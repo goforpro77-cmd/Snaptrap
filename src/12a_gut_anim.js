@@ -565,6 +565,13 @@ function periHull(EX, per, wMx, sag = PERI_SAG) {
 const GUL_GQK = 1.7, WR_GAPW = 0.0, WR_TWMIN = 0.42, PERI_PAD = 0.002, PERI_DRAPE = 0.0, PERI_GB = 0.1, PERI_BPAD = 0.004, PERI_RMIN = 0.3 * GUL_R;   // (PERI_RMIN: where the tube's centre line runs close by her surface (her body off to one side, legs folded) the drape's radius there never under this: the radial wall folded on the centre line)   // (round 18, gul18, GUL_WRACK: under a ring or the grip the row is round, WR_GAPW past her widest point at least: r4, with her arms, legs and tail pinned in to her (10_pose gulGripPin) that is her pinned outline, never an outstretched limb)
    // (round 18, gul18, GUL_WRACK: under a ring the row is round, WR_GAPW past her widest point at least)   // (round 16, b16g, GUL_GQK: bold, how fast a ring's squeeze takes the wall all the way onto her outline: at its peak (> 0.6) fully, released as it eases)
 const gulLensK = (dc, iR) => dc < GUL_LENS_R ? Math.min(1, (dc + 0.16) * iR) : 1 - sst((dc - GUL_LENS_R) / GUL_LENS_F);
+/* (r20 clamp18, wrack_check: the wall's p99 jitter came from a wave ring closing: as its steep front swept down the rows the hard slope limit
+   below (each row no more than GUL_SLOPE a cell past its neighbour) took over one row after another, a kink in each row's closing at each
+   handover, nearly every frame: its radius closed in a sawtooth (steps -19 -28 -22 -23 -25 -17 -23 -15 mm at 44.0). GUL_SOFTSL: the limit
+   eases in over GUL_SLK of radius (C1, never past the hard limit, no change while a row is more than GUL_SLK / 2 under it): -15 -31 -38
+   -40 -38 -32 -25 -17. snaptrap-gul-slope "soft" | "hard" (v41.01) */
+const GUL_SOFTSL = GUL_PERI && (() => { try { return localStorage.getItem("snaptrap-gul-slope") !== "hard"; } catch (e) { return true; } })(), GUL_SLK = 0.04;
+const gulSoftLim = (r, lim) => { const d = r - lim + 0.5 * GUL_SLK; return d <= 0 ? r : d < GUL_SLK ? r - d * d / (2 * GUL_SLK) : lim; };
 function gulPass(t, write) {
   const W = gulWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, RG = gulF.ring, FD = gulF.fold, GC = gulF.C, GT = gulF.T, LU = gulF.lump, PK = gulF.pok;
   const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = GUT_REST.lens || cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93), EX = GUL_EX, EY = GUL_EY, thT = near ? gulThrClamp(t) : 0, thC = near ? Math.max(thT, gulGulClamp(t)) : 0, caC = near ? gulCarClamp(t) : 0, slvK = near ? 1 - slvGulOn(t) : 0, wrapB = near ? lerp(gulWrap(t), 1, pulseZone(t)) : 0, wrap0 = lerp(wrapB, 1, thC) * slvK;   // (where the contact sleeve lies round her, 12a1, the tube's own wrap is its outer skin instead)
@@ -666,7 +673,9 @@ function gulPass(t, write) {
   // a ring the lens no longer holds open widen into rounded shoulders instead of standing as one-row steps. The rings round the lens and the
   // side chambers are not brought in past their floor (PR); her body's clamp, after, still holds it off her.
   { const per = cols - 1, sS = GUL_SLOPE * W.cellH;
-    for (let j = 0; j < per; j++) { for (let i = 1; i < rows; i++) { const q = RK[(i - 1) * cols + j] + sS, v = i * cols + j; if (q < RK[v]) RK[v] = q; }
+    if (GUL_SOFTSL) for (let j = 0; j < per; j++) { for (let i = 1; i < rows; i++) { const v = i * cols + j; RK[v] = gulSoftLim(RK[v], RK[(i - 1) * cols + j] + sS); }   // (r20 clamp18: the soft limit, GUL_SOFTSL)
+      for (let i = rows - 2; i >= 0; i--) { const v = i * cols + j; RK[v] = gulSoftLim(RK[v], RK[(i + 1) * cols + j] + sS); } }
+    else for (let j = 0; j < per; j++) { for (let i = 1; i < rows; i++) { const q = RK[(i - 1) * cols + j] + sS, v = i * cols + j; if (q < RK[v]) RK[v] = q; }
       for (let i = rows - 2; i >= 0; i--) { const q = RK[(i + 1) * cols + j] + sS, v = i * cols + j; if (q < RK[v]) RK[v] = q; } }
     const sC = GUL_SLOPE_C * 2 * Math.PI / per;
     for (let i = 0; i < rows; i++) { const b = i * cols;
