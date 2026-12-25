@@ -322,3 +322,17 @@ Stills of 108-127 s before and after: the same.
 
 Note: the machine these runs are on changed after the pause (load time 46 s for 34 s): absolute fps here are not comparable with
 batch 8's table; before/after pairs within a batch are.
+
+## Batch 10: a slow phone is remembered and given the low-poly models
+
+- When the detailed models hold under 16 fps in the gut (after 22 s) in phone mode, once: `snaptrap-phone-fast` = ps1 is stored and a
+  line appears for 12 s: "RUNNING SLOW · TAP FOR THE FASTER PS1 MODELS NOW (RELOADS) · NEXT TIME THEY LOAD BY THEMSELVES". Nothing is
+  switched under the viewer (the models are built at load: a switch is a reload, 10-40 s on such a phone, and the film would need a
+  new tap to start its sound); the film plays on. The next load uses the low-poly models and their style.
+- The viewer's own choice always wins: Run setup / the Models button write `snaptrap-models`, and then nothing is stored or switched
+  (the line still offers the reload). `snaptrap-phone-automodels` = off (a row in Run setup) turns the remembering off.
+- Tested end to end (phone profile, 6x throttle): first load detailed, line shown, stored; second load ps1 models and style.
+- Not built: dynamic resolution. The picture is already drawn at pixel ratio 1 into a 320-550 px wide target and scaled up; the
+  frame's cost on a slow phone is the simulation on the CPU, which a smaller picture does not touch.
+
+Gates: seek_test OK both models; still_ab phone=off against merged dev 0.000% with no models stored (the default path) and on ps1.

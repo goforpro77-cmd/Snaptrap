@@ -186,6 +186,8 @@ body.phone #card.show .inner { max-height: calc(100vh - 24px - env(safe-area-ins
   body.phone:not(.noctl):not(.phband) #bark, body.phone.clear:not(.noctl):not(.phband) #bark, body.phone.clean:not(.noctl):not(.phband) #bark { bottom: auto; top: calc(var(--lb) + 8px + env(safe-area-inset-top, 0px)); }
   body.phone:not(.phband) #tq { top: calc(50% - 30px); } body.phone:not(.phband) #tq .ring { width: 96px; height: 96px; } body.phone:not(.phband) #tq .core { width: 50px; height: 50px; }
   body.phone:not(.phband) #qte { left: auto; right: calc(12px + env(safe-area-inset-right, 0px)); transform: none; width: 240px; bottom: calc(max(8px, var(--lb) + 6px) + 64px + env(safe-area-inset-bottom, 0px)); } }
+#ph-fast { position: fixed; z-index: 8; left: 50%; transform: translateX(-50%); top: calc(var(--lb) + 8px + env(safe-area-inset-top, 0px)); max-width: calc(100% - 24px); min-height: 44px; padding: 8px 12px; font: 400 11px var(--font-display); letter-spacing: .08em; background: var(--ink); color: var(--paper); border: 1px solid var(--paper); opacity: .92; }
+body.phband #ph-fast { top: calc(var(--pich) + 8px + var(--pict, 0px)); }
 body.phband { background: #000; }
 body.phband canvas#view { inset: auto; left: 0; top: var(--pict, 0px); width: 100vw; height: var(--pich); }
 body.phband #letterbox { display: none; }

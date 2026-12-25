@@ -186,6 +186,8 @@ body.phone #card.show .inner { max-height: calc(100vh - 24px - env(safe-area-ins
   body.phone:not(.noctl):not(.phband) #bark, body.phone.clear:not(.noctl):not(.phband) #bark, body.phone.clean:not(.noctl):not(.phband) #bark { bottom: auto; top: calc(var(--lb) + 8px + env(safe-area-inset-top, 0px)); }
   body.phone:not(.phband) #tq { top: calc(50% - 30px); } body.phone:not(.phband) #tq .ring { width: 96px; height: 96px; } body.phone:not(.phband) #tq .core { width: 50px; height: 50px; }
   body.phone:not(.phband) #qte { left: auto; right: calc(12px + env(safe-area-inset-right, 0px)); transform: none; width: 240px; bottom: calc(max(8px, var(--lb) + 6px) + 64px + env(safe-area-inset-bottom, 0px)); } }
+#ph-fast { position: fixed; z-index: 8; left: 50%; transform: translateX(-50%); top: calc(var(--lb) + 8px + env(safe-area-inset-top, 0px)); max-width: calc(100% - 24px); min-height: 44px; padding: 8px 12px; font: 400 11px var(--font-display); letter-spacing: .08em; background: var(--ink); color: var(--paper); border: 1px solid var(--paper); opacity: .92; }
+body.phband #ph-fast { top: calc(var(--pich) + 8px + var(--pict, 0px)); }
 body.phband { background: #000; }
 body.phband canvas#view { inset: auto; left: 0; top: var(--pict, 0px); width: 100vw; height: var(--pich); }
 body.phband #letterbox { display: none; }
@@ -701,7 +703,12 @@ const PALETTES = { sepia: ["#2c2117", "#efe2c6"], cyan: ["#333319", "#e5ffff"], 
 const DIFF = { easy: { gain: 0.1, drain: 0.06, deep: 1 }, normal: { gain: 0.07, drain: 0.1, deep: 1 }, hard: { gain: 0.045, drain: 0.16, deep: 1 }, nightmare: { gain: 0.0, drain: 0.3, deep: 0 } };
 /* models: "detailed" (smooth, high-poly) or "ps1" (authentic low-poly, small painted textures). Read once at load by every
    chunk that builds geometry; the Settings toggle stores the choice and reloads. */
-const LOOK = (() => { let m = "detailed"; try { m = localStorage.getItem("snaptrap-models") || "detailed"; } catch (e) {} return { ps1: m === "ps1", models: m === "ps1" ? "ps1" : "detailed" }; })();
+/* (mob20, phone mode: a phone that could not hold the detailed models (17_game: under 16 fps in the gut) is remembered ("snaptrap-phone-fast"
+   = "ps1") and loads the low-poly models from then on, unless the viewer has chosen the models themselves (Run setup / the Models button
+   write "snaptrap-models", which always wins) or turned this off ("snaptrap-phone-automodels" = "off"). LOOK.auto: it was this that chose) */
+const LOOK = (() => { let m = null, auto = false; try { m = localStorage.getItem("snaptrap-models");
+    if (!m && PHONE.on && localStorage.getItem("snaptrap-phone-automodels") !== "off" && localStorage.getItem("snaptrap-phone-fast") === "ps1") { m = "ps1"; auto = true; } } catch (e) {}
+  return { ps1: m === "ps1", models: m === "ps1" ? "ps1" : "detailed", auto, chosen: !!m && !auto }; })();
 /* performance: "auto" starts at medium and steps down to low if frames run long; low caps at 30 fps */
 const Q = { pref: "auto", level: "medium", frameN: 0, acc: 0, n: 0, since: 0, lastDrawn: 0, fps: 0 };   // (fps: a running mean while the film plays, for the Run setup panel)
 const PARK_Y = -1e4;                                                     // where unused particles are parked: past the camera's far plane, so they never show as dots under the scene
@@ -24469,7 +24476,7 @@ function resize() {
   renderer.setSize(VIEW.w, VIEW.h, false); cam.aspect = VIEW.w / VIEW.h; cam.updateProjectionMatrix(); makeTargets(); }
 addEventListener("resize", resize);
 if (innerWidth < 760) $("knobs").open = false;
-let st0 = "vhs80"; try { st0 = localStorage.getItem("snaptrap-style") || "vhs80"; } catch (e) {}   // first-time visitors get the VHS '80s look
+let st0 = "vhs80"; try { st0 = localStorage.getItem("snaptrap-style") || (LOOK.auto ? "ps1" : "vhs80"); } catch (e) {}   /* (mob20: the low-poly models a slow phone was given come with their own style, as the Models button gives them) */   // first-time visitors get the VHS '80s look
 if (!STYLES[st0]) st0 = "vhs80";
 resize();
 applyStyle(st0);
@@ -24703,7 +24710,11 @@ function frameBody(now, force) {
     if (Q.acc >= 1500 && Q.n >= 6) { if (Q.acc / Q.n > 26 && now - Q.since > 1500) setQuality("auto", "low"); Q.acc = 0; Q.n = 0; }
   }
   if (Q.lastDrawn && playing && !document.hidden) { const ft = now - Q.lastDrawn; if (ft > 0 && ft < 500) Q.fps = Q.fps > 0 ? Q.fps + (1000 / ft - Q.fps) * 0.05 : 1000 / ft; }   // (the Run setup panel's readout)
-  if (PHONE.on && !LOOK.ps1 && !Q.hinted && playing && Q.fps > 0 && Q.fps < 12 && t > 24) { Q.hinted = true; toast("RUNNING SLOW \u00b7 SETUP: PS1 MODELS RUN ABOUT 2X FASTER"); }   // (mob20, phone mode: said once, when the detailed models hold under 12 fps in the gut; nothing is switched for the viewer)
+  if (PHONE.on && !LOOK.ps1 && !Q.hinted && playing && Q.fps > 0 && Q.fps < 16 && t > 22) { Q.hinted = true;   // (mob20, phone mode: once, when the detailed models hold under 16 fps in the gut. Nothing is switched under the viewer: the film plays on; the next load uses the low-poly models (unless they chose the models themselves), and a line offers the switch now)
+    let auto = false; try { auto = !LOOK.chosen && localStorage.getItem("snaptrap-phone-automodels") !== "off"; if (auto) localStorage.setItem("snaptrap-phone-fast", "ps1"); } catch (e) {}
+    const b = document.createElement("button"); b.id = "ph-fast"; b.type = "button"; b.textContent = auto ? "RUNNING SLOW \u00b7 TAP FOR THE FASTER PS1 MODELS NOW (RELOADS) \u00b7 NEXT TIME THEY LOAD BY THEMSELVES" : "RUNNING SLOW \u00b7 TAP FOR THE FASTER PS1 MODELS (RELOADS)";
+    b.onclick = () => { try { localStorage.setItem("snaptrap-phone-fast", "ps1"); if (!auto) { localStorage.setItem("snaptrap-models", "ps1"); localStorage.setItem("snaptrap-style", "ps1"); } } catch (e) {} location.reload(); };
+    document.body.appendChild(b); setTimeout(() => b.remove(), 12000); }
   Q.lastDrawn = now; Q.frameN++;
   const rdt = Math.max(0, (now - lastReal) / 1000), dt = Math.min(0.05, rdt); lastReal = now;   // dt: the camera's and the sound's step (as ever)
   const real = now / 1000;
@@ -25007,6 +25018,7 @@ const SETUP_LIST = [
   ["snaptrap-models", "Models", [["detailed", "Detailed"], ["ps1", "PS1 (low-poly)"]], "Look"],
   ["snaptrap-phone", "Phone mode (lighter load and frames)", [["auto", "Auto (on for a phone)"], ["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-phone-lite", "Phone mode: lighter gut simulation", [["on", "On"], ["off", "Off"]], "Look"],
+  ["snaptrap-phone-automodels", "Phone mode: load the PS1 models after a slow run", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-phone-lift", "Phone mode: lift the dark shots", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-gutlook", "Gut look", [["wet", "Wet"], ["classic", "Classic"], ["lamp", "Lamp"], ["biolum", "Bioluminescent"], ["gel", "Gel"]], "Look"],
   ["snaptrap-face", "Her face", [["new", "New"], ["classic", "Classic"]], "Her"],
@@ -25060,6 +25072,7 @@ const SETUP_LIST = [
 ];
 const setupGet = (k, opts) => { let v = null; try { v = localStorage.getItem(k); } catch (e) {} return opts.some((o) => o[0] === v) ? v : opts[0][0]; };
 const SETUP_NOW = Object.fromEntries(SETUP_LIST.map(([k, , o]) => [k, setupGet(k, o)]));   // what this run was loaded with
+if (LOOK.auto) SETUP_NOW["snaptrap-models"] = "ps1";   // (mob20: a slow phone was given the low-poly models, 01_core LOOK)
 { const dlg = document.createElement("div"); dlg.id = "setup"; dlg.className = "panel"; dlg.hidden = true; dlg.setAttribute("role", "dialog"); dlg.setAttribute("aria-label", "Run setup");
   const st = document.createElement("style"); st.textContent = `
 #setup { position: fixed; z-index: 9; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 32px)); max-height: calc(100% - 48px); overflow: auto; padding: 14px 16px; pointer-events: auto; }

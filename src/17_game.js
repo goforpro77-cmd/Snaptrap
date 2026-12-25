@@ -164,7 +164,7 @@ function resize() {
   renderer.setSize(VIEW.w, VIEW.h, false); cam.aspect = VIEW.w / VIEW.h; cam.updateProjectionMatrix(); makeTargets(); }
 addEventListener("resize", resize);
 if (innerWidth < 760) $("knobs").open = false;
-let st0 = "vhs80"; try { st0 = localStorage.getItem("snaptrap-style") || "vhs80"; } catch (e) {}   // first-time visitors get the VHS '80s look
+let st0 = "vhs80"; try { st0 = localStorage.getItem("snaptrap-style") || (LOOK.auto ? "ps1" : "vhs80"); } catch (e) {}   /* (mob20: the low-poly models a slow phone was given come with their own style, as the Models button gives them) */   // first-time visitors get the VHS '80s look
 if (!STYLES[st0]) st0 = "vhs80";
 resize();
 applyStyle(st0);
@@ -398,7 +398,11 @@ function frameBody(now, force) {
     if (Q.acc >= 1500 && Q.n >= 6) { if (Q.acc / Q.n > 26 && now - Q.since > 1500) setQuality("auto", "low"); Q.acc = 0; Q.n = 0; }
   }
   if (Q.lastDrawn && playing && !document.hidden) { const ft = now - Q.lastDrawn; if (ft > 0 && ft < 500) Q.fps = Q.fps > 0 ? Q.fps + (1000 / ft - Q.fps) * 0.05 : 1000 / ft; }   // (the Run setup panel's readout)
-  if (PHONE.on && !LOOK.ps1 && !Q.hinted && playing && Q.fps > 0 && Q.fps < 12 && t > 24) { Q.hinted = true; toast("RUNNING SLOW \u00b7 SETUP: PS1 MODELS RUN ABOUT 2X FASTER"); }   // (mob20, phone mode: said once, when the detailed models hold under 12 fps in the gut; nothing is switched for the viewer)
+  if (PHONE.on && !LOOK.ps1 && !Q.hinted && playing && Q.fps > 0 && Q.fps < 16 && t > 22) { Q.hinted = true;   // (mob20, phone mode: once, when the detailed models hold under 16 fps in the gut. Nothing is switched under the viewer: the film plays on; the next load uses the low-poly models (unless they chose the models themselves), and a line offers the switch now)
+    let auto = false; try { auto = !LOOK.chosen && localStorage.getItem("snaptrap-phone-automodels") !== "off"; if (auto) localStorage.setItem("snaptrap-phone-fast", "ps1"); } catch (e) {}
+    const b = document.createElement("button"); b.id = "ph-fast"; b.type = "button"; b.textContent = auto ? "RUNNING SLOW \u00b7 TAP FOR THE FASTER PS1 MODELS NOW (RELOADS) \u00b7 NEXT TIME THEY LOAD BY THEMSELVES" : "RUNNING SLOW \u00b7 TAP FOR THE FASTER PS1 MODELS (RELOADS)";
+    b.onclick = () => { try { localStorage.setItem("snaptrap-phone-fast", "ps1"); if (!auto) { localStorage.setItem("snaptrap-models", "ps1"); localStorage.setItem("snaptrap-style", "ps1"); } } catch (e) {} location.reload(); };
+    document.body.appendChild(b); setTimeout(() => b.remove(), 12000); }
   Q.lastDrawn = now; Q.frameN++;
   const rdt = Math.max(0, (now - lastReal) / 1000), dt = Math.min(0.05, rdt); lastReal = now;   // dt: the camera's and the sound's step (as ever)
   const real = now / 1000;
