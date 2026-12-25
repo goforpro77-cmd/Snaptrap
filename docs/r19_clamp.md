@@ -94,3 +94,17 @@ Clips (docs/img/r19/clamp/):
 - Still there: a few small white drops near her at 44.4–45.9 that come from a stateful effect (they show stepped from 42.5, not from 44.4).
   Not 12d's drips or glands; probably r18d's sap/gush drops (they die on contact or after 0.5 s on screen).
 - Clips: b5_forced_through_32_v4086_top_now_bottom.mp4, b5_lets_up_44-46_v4086_top_now_bottom.mp4, b5_drip_32.1_v4086_top_now_bottom.png.
+
+## Batch 6: the leg hold ON by default (snaptrap-gul-legs "held")
+
+- The held wall's jitter was not her legs. With lab18's held pose (7acf1b2: her legs tucked, no IK re-aim in the gullet) her legs were rigid on
+  her pelvis, and the held wall still flicked (wall p99 8.44 at 28–36). I tried variants on the leg rows: the clamp's wrap weight is what
+  copies the jumps (her legs' capsule edges crossing the wrap's spokes). Taking it off the leg rows passes but gives the gap back.
+- Fix: past her knees (0.25–0.4 m below her hip, held rows only) the wall's radius follows its target with a 0.1 s time constant, both
+  ways (`GUL_LEGTAU`, inside the existing radius latch, reset on a seek like it). Her clamp, after it, still holds the wall off her.
+- Numbers (my branch alone; lab18's pass isn't needed):
+  - wrack_check wall p99: 28–36 4.99 (limit 5.2), 36–46 4.52. Spine 2.47 / 4.12, unchanged. Contact 95% / 93%.
+  - Far gap at her shins and feet at 40.5: 120–250 mm (loose: up to 365).
+  - clip_check 21–54: 0 bad steps. seek_test ps1 and detailed: OK.
+  - "loose": still_ab 0.000% vs v40.90 (20, 30, 34, 40, 45, 50, 60, 90).
+- Clips: b6_folds_section_v4090_top_now_bottom.mp4, b6_folds_40.5_v4090_left_now_right.png.

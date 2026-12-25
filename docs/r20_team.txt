@@ -1,0 +1,18 @@
+qa19   session_01ErMVFZciFNfdvNPfxgp9wC  claude/r19-qa   opus 5.6  critic
+ev19   session_01ErMVFa3yY3arzHaivgYqDW  claude/r19-ev   opus 5.6  everter pin+taunt (12dx_evpin)
+sto19  session_01ErMVFam453hHmn2tA2ZSxg  claude/r19-sto  stomach wall
+cam19  session_01ErMVFcYovJdKgwZJsMHEig  claude/r19-cam  camera
+perf19 session_01ErMVFZGYYWZWVJojVG6xut  claude/r19-perf perf
+clamp18 session_01ErMVFdZXd1VfkW4LK1oSxN claude/r18-clamp gullet + Proposal A
+lab18  session_01ErMVFbWdvpYCXMuYFMz7n3  claude/r18-lab  body, stoPinPose for ev19
+acid18 session_01ErMVFdq9UKqWLiuzrgUjbd  claude/r18-acid everters evert further, spacing
+sph18  session_01ErMVFdbDKVnmRLS7g4D54F  claude/r18-sph  tentacle clearance, L1
+fix18  session_01ErMVFcMGtdnWKg4BwG5bPZ  claude/r18-fix  regression sweep
+--- round 20 (Fable 5.2) ---
+end20  session_01ErMVFdk2PZ1cRdFU3YHX1L  claude/r20-end   last act animation/timing
+snd20  session_01ErMVFa8wfzEBjHC3o5s4Fq  claude/r20-snd   sound
+mob20  session_01ErMVFdT4Bder6Lgv8HGoP2  claude/r20-mob   phone perf + layout
+open20 session_01ErMVFaj8ErVnYKRB4MnUrS  claude/r20-open  0-28 s
+face20 session_01ErMVFaYw4YcNibaLWzkdQU  claude/r20-face  expressions
+wear20 session_01ErMVFcMJsYeECaa5jBxxnD  claude/r20-wear  wear, pool, steam
+qa20   session_01ErMVFae9LeZ5oU7azpSj6Q  claude/r20-qa    second critic
