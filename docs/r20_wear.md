@@ -192,3 +192,24 @@ identical frame on both pages; put a neighbouring time first.
 
 Gates: seek_test OK on ps1 and detailed; still_ab toggle off on both pages against dev (v40.96), 11 samples 20-122.17 s: 0.000% on both
 models; shader probe (default, detailed, bold-her=classic, quality=low; 7 times): 0 failing.
+
+## 8. Batch 6: qa19 #44 (a pillar in the flooded pool) and #43 (a cap on her head in "Under")
+
+Dev v40.98 merged in first; the film is now 146 s and the times below are this build's scene times.
+
+- **#44, the pillar.** Not steam (the steam was already off after T_BLACK). It was the pool's glint from batch 2: in "Later: the
+  chamber, flooded" the lens sits low over the acid, and the back light's path on the swells drew as a blurred column standing in the
+  pool. With the toggle off it is not there. Fix (12d2): a gain `uBSw20` on the pool's two glint terms, 0 from the cut to the
+  epilogue (T_EPI), 1 before it.
+- **#43, the cap.** The scum collar (where she breaks the surface) sat on her hair as the surface passed her head, and read as a tan
+  cap from under the acid. Fix (11d): the collar is no longer drawn on her hair, and its gain (`uW20P.z`) goes to 0 over
+  T_SUB - 1.0 .. T_SUB - 0.2. The large domes above the surface in "Under" are the pool's bubbles; they are there with the toggle
+  off and are not changed here.
+- **Steam ends with the flood.** The zone wisps fade out over T_FLOOD + 0.5 .. T_SUB - 0.3 and the steam mesh is off from T_SUB (it
+  was T_BLACK).
+
+Evidence: `img/r20/wear/b6_pillar_collar_before_after.png` (detailed; left before, right after; top 132.8 s, bottom 126.6 s).
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev v40.98, 14 times 20-132.8 s: 0.000% on both models; shader
+probe (default, detailed, wear20=off, quality=low; 9 times 66-132.8 s) 0 failing. No clip this batch (stills only). Hooks outside
+my files: none.

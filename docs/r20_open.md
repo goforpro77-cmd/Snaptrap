@@ -106,3 +106,60 @@ batch (ps1): 0.000% at 16.2, 16.6, 22, 40, 70 s; 0.002% at 6; 3.3% at 13 and 2.7
 (same noise). Clip: `b4_taunt_machete_ps1.mp4` (12.6-20.4 s, the taunt, the grab, the drag and the machete's fall).
 Not done: the added over-the-bones face shot at the camp (it needs a second time insert at 5 s, which moves every anchor in the
 film; held until the taunt insert has settled in dev); the gulp's wall motion is asked of clamp18.
+
+## Batch 5: her feet through the funnel wall (clip_check 12-24 s)
+
+clip_check found her kicked feet 52 mm through the funnel wall at 18.45 s (and 18.61-18.69 at a finer step), a toe at 20.15 and a
+hand 45 mm through at 21.05. herContain's swing-in tests one point per capsule with the capsule's radius, and her boots and hands are
+wider than that. With `snaptrap-open20` on it runs a second pass with extra clearance (legs 50 mm; hands 60 mm and arms 20 mm once
+her grip has popped). 11b_body_proxy (a hook: `pad` argument on swingIn, one block in herContain).
+
+| clip_check 17.6-21.6 s | before | after |
+|---|---|---|
+| ps1 | worst -51.8 mm (feet), 11 bad steps | worst -11.4 mm (a hand, one step at 21.05), 3 bad steps (the others 1.3-1.6 mm) |
+| detailed | worst -51.0 mm, 15 bad steps (as reported) | feet -3.7 mm; worst -46.3 mm is her elbows on the lip while she hangs, 17.9-18.25 s, 9 steps |
+
+Not fixed: her elbows and forearms sink up to 46 mm into the lip on the detailed model while she hangs from it (17.9-18.25): that is
+her arms hooked over soft flesh under IK; when I gave the arms clearance before the pop, PS1 gained new hand pokes of up to 13 mm at 17.95-18.15, so the arm clearance starts after the pop.
+The stomach reading at 58.85 with the taunt on (-311 mm, a foot): at a 0.01 s step it is 6 steps between 58.77 and 58.90, and none
+with the taunt off. At those steps the same foot is 26-33 mm INSIDE the gullet, so it is in the cardia's neck, which the checker
+excuses by a radius test; her kick runs on absolute time, so the taunt's 3.4 s moves which frames land outside that radius. I found
+no unshifted anchor (the shot lists match, and my searches for literal scene times and re-summed inserts in src found none there), but this is an inference, not a proof. Note tools/clip_check.js
+line 302 has a literal `tt < 22.0` (the funnel is measured only until then): with the taunt on that should be 25.4.
+Gates: seek_test OK on ps1 and detailed; still_ab with the toggle off against the previous build (ps1): 0.000% at 15.5, 17, 17.7,
+22, 40; 1.3% at 15 (the same figure the build gives against itself at 13 and 15.8; not separately confirmed at 15).
+
+## Batch 6: the taunt's first shot and the hack
+
+- The two feelers start rising 0.85 s earlier (during the slash), so they are in frame from the first frame of "They rise (past
+  her)" and stand tall by 13.15 s; that shot tilts up less (less sky).
+- The hack is a swing: a quarter-second wind-up with the blade back and her torso turned with it, the cut 0.48 s after the feint,
+  and a follow-through across her body with the torso unwinding. The swipe sound cue moved to match.
+Gates: seek_test OK on ps1 and detailed. still_ab with `snaptrap-open-taunt=off` against the previous build (ps1): 0.000% at 12.6,
+13.2, 16.4, 22, 40; 2.7% at 12 (the slash's sparks; earlier the base gave 7.3% against itself at 12.5; not separately confirmed at 12).
+Clip: `b6_taunt_ps1.mp4` (12.2-16.4 s).
+Still weak: in the over-the-shoulder shot the blade is small and low in frame and the feelers are over her legs, so the swing does
+not read as aimed at the feeler that feinted. It wants the feint's feeler brought round to her machete side, or a closer lens.
+
+## Batch 7: her face over the bones at the camp (added shot, +1.5 s)
+
+A second insert, `CAMP_X` = 1.5 s at T_CAMP = 5.7 s (the end of "The last camp", which is untouched), with its own toggle
+`snaptrap-open-camp` (Run setup, default on; needs `snaptrap-open20` on) and its own FILM_INSERTS row "open-camp". The added shot
+"The last camp (her face)" is from past the camp, low: the pack, the bones and the skull in the foreground, her standing over
+them facing us. Every anchor from T_SEE on carries CAMP_X (01_core; anchors after the taunt carry OPEN_S = OPEN_X + CAMP_X).
+She holds still for the beat; she has no new acting in it yet.
+
+NOT added: the 1 s look at the funnel right after T_GULP. Time cannot simply be inserted there: between T_GULP and T_SQUEEZE the
+throat's ring works through a counted table of pumps and bites (10_pose PUMP_SEQ, THR_MK indexes, THR_D's nine depths), and about
+twenty places hang off T_GULP + a constant. An extra second there adds pumps the tables do not have. It needs the gulp instant and
+the throat's start split into two anchors first, which is a careful job of its own.
+
+Gates for batch 7 (after merging dev v40.99): seek_test OK on ps1 and detailed. Insert check: with the camp shot on, the staged
+shot list at seven times across the film is the old list plus "The last camp (her face)", every later start exactly 1.5 s later;
+poses and lenses at t against t + 1.5 (354 times, 5.8-172 s) differ only by idle noise (hands up to 0.56 m in the struggles, one
+eased lens). still_ab with `snaptrap-open20=off` against the merged tree without this batch (ps1): 0.000% at 22 and 40, 0.001% at
+13.2, 0.023% at 5.75 (dust).
+clip_check 12-40 s, both inserts on: ps1 3 bad steps (a hand -18.8 mm at 19.45 on the lip, a foot -20.5 mm at 22.0, a finger
+-8.4 mm at 26.2); detailed 8 bad steps (her arms and hands on the lip while she hangs, 19.3-19.7, worst -48.1 mm; a foot -7.0 mm
+at 22.0). Gullet and stomach clean on both. The foot at 22.0 is a new single step: her kick runs on absolute time, so each insert
+moves which frames the 0.05 s grid lands on.

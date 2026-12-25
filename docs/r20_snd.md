@@ -174,3 +174,29 @@ Gates: build OK; seek_test ps1 OK, detailed OK (on the build before the last gai
 - The light sound load also follows 01_core's phone mode (`PHONE.on`) when its own row is on auto.
 - Her new spoken lines in the beats (face20's table) stay as the film's other lines are: subtitle and mouth shapes, no voiced cue; the
   engine has no speech, and a cry laid over a line would drive the mouth twice. Her breaths and cries sit between the lines.
+- Numbers (ps1, both beats on, film 146.05 s on v40.98): sources started 4161, most one-shot voices at once 36, same-cue doubles 0,
+  no silence of 2 s or more, output peak -1.6 dBFS, never at full scale. The burst's roar put the limiter's input 1 dB over (19 samples
+  in one second at 9 s); its cue is now x0.85: scene 6-12 re-measured at -0.5 dBFS, 0 over. Timeline: `docs/audio/r20/snd20_b5_timeline.txt`
+  (made before that trim). Gates: build OK; seek_test ps1 OK, detailed OK; ps1 OK again after the trim.
+
+## Batch 6: her lines get a voice (wordless), scream tails, her breath
+
+- **`say`**: one cue a subtitle line (all of BARKS, face20's new lines with them), from 17 `saySpec`: a vowel group is a syllable, CAPITALS
+  are stressed (pitch rising 12 > 34 % and held longer: "stay BACK", "it BURNS"), "…" and "—" are pauses, "?" rises at the end, a line
+  that opens on "…" is softer and lower; `*nnngh*` / `*mmh*` / `*RRGH*` a closed hum, `*hhk*` / `*gasp*` / `*glk*` breath alone. The
+  sound (03 `say`): one saw voice at about 232 Hz with a 6-8 Hz tremor through two vowel formants and a 1.5 kHz low-pass, a breath of
+  noise on each syllable; on her bus, without the dip of the rest; three sources a line. Muffled, under the subtitle: not speech.
+  The face ignores `say` (not in 11c's F20_VOICE list): the line's own mouth shapes carry it.
+- A breath of this round's that fell inside a line moves to the line's nearer edge (17, after the `say` cues).
+- **`tail`** (a scream's tail: the voice falling into breath) where her jaw is still wide after a cry: T_POP + 0.45 / + 1.1 / + 1.9,
+  T_SQUEEZE + 4.8, T_DUCT + 4.25, T_STAB + 1.0, T_CLENCH + 0.4. **`pant`** (a breath in, out) where she pants open-mouthed in the two
+  beats (12 keys). Neither drives the face.
+- `tools/voice_sync.js` (now counting lines, tails and pants as voice; anchors printed as NAME + s): 85 voice cues, 1 effort on a near-shut
+  jaw (VALVE + 0.75, a grunt through her teeth); her jaw wide with no voice: 31 > 3 (jaw 0.51-0.63, mid-breath).
+  The tail and pant times are literal offsets from their anchors: rerun the tool when face keys move.
+- Numbers (ps1, both beats on, 146.05 s): 747 cues (90 more: lines, tails, pants), sources started 4354, most one-shot voices at once 39,
+  limiter-input peak -0.1 dBFS with 0 samples over 1.0, output peak -1.7, doubles 0, no silence of 2 s or more. The line voice was then
+  raised about 10 dB (it moved the opening's RMS by 0.1-0.4 dB: not there); now a line lifts the quiet opening by 0.5-2.6 dB
+  (scene 0-8 re-measured: limiter-input peak -7.2 dBFS). In the gut it sits under the bed. Gates: build OK; seek_test ps1 OK, detailed OK;
+  ps1 OK again after the level change. Timeline (before the level change): `docs/audio/r20/snd20_b6_timeline.txt`.
+- After open20 moved the hack: the creak starts with the feelers (T_TAUNT - 0.6, through the slash), her effort lands on the cut (TAUNT_FEINT + 0.46). seek_test ps1 OK.

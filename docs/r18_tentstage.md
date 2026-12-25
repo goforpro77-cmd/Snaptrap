@@ -323,3 +323,30 @@ Gates:
 Still wrong: the ring that stands up above her at 79.6–79.8, while the coil is still arriving (W at 0.45–0.95), is unchanged. It is the free span's arrival loop, not the wound coil.
 
 Clip: r18_tentstage/r19b4_film_79.2_81.mp4 (before | this build, film lens, real speed).
+
+## Round 20, batch a: tangles with the everters (qa19 #7), thin-only, `snaptrap-tentev`
+
+Inserts on (evbeat + evseq, +36.5 s from 76.48): the clench is at 114.75 and the old 78–89 s window is now 115–126.
+- 66–75 s (the old #7 windows 68.7–69.3 and 72.5–73.7): no tangle is left on v40.97. Only the severed C stub is drawn there, at least 31 cm from any everter.
+- 113–127 s: 43 frames with a tentacle through an everter, worst −46 mm. Most are coils wound on her with a head come down on them: W / S3 head 121.8, L2 / S1 120.3, B / S3 head 120.85.
+
+Fix: **tnEvThin** (12c, behind the existing `snaptrap-tentev` toggle). After the pushes, a ring still inside an everter's stalk or head sphere is drawn thinner there, down to 35% of its radius. It is a dent where the head presses, never a move: wound on her, it has nowhere to go.
+
+tent_ev 113–127 (dev → this build):
+
+| measured against | frames through | worst |
+|---|---|---|
+| the stalks as 12c saw them | 31 → 5 | −52 → −37 mm |
+| the live stalks | 43 → 38 | −46 → −44 mm |
+
+Most of the live remainder is the frame lag: 12dz places its stalks after 12c in each frame, so a lunging head is a frame ahead of what the tentacles avoided. Clearing that needs the 12dz side (acid18): keep the heads off coils wound on her, or place the stalks before 12c.
+
+Gates:
+- clip_check 46–127 (detailed): body 1.5 mm, 0 steps; wall 9.0 mm, 0 steps.
+- clip_check 100–127 (ps1): 0 steps through her or the wall.
+- still_ab ps1 with tentev=off on both builds: 0.000% at 58.5 / 79.75 / 116.3 / 120.85.
+- seek_test OK on ps1 and detailed.
+
+L1 through the wall at 103.6 (acid18's gate): not reproduced on v40.97. It is clean in clip_check runs from 46, 92 and 100 s, on detailed and ps1. L1 is not drawn there; only C is, inside the everter sequence.
+
+Clip: r18_tentstage/r20a_film_119.3_122.3.mp4 (dev | this build, film lens, real speed).

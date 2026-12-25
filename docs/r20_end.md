@@ -125,3 +125,28 @@ Clips: `docs/img/r20/end/b4_under_121.3-126_ps1_before-after.mp4` (left v40.97, 
 Still open (from the parent's list): #39 her shoulder through the wall on ps1 at 99.5 .. 100.3; #40 the cower in "It spews by her";
 the 112.99 shoulder flip at the hand-back; #41 / #43 (the lens: with cam19); #8 the line; #14 the machete's fall; mob20's 6.4 s frame
 at the end card.
+
+## Batch 5: her shoulder through the wall on PS1 (qa19 #39)
+
+clip_check `--models ps1`: her shoulder up to 44 mm through the stomach wall she is pinned to, 99.55 .. 100.3 (15 steps); detailed clean.
+Probe: the pinned pose (10b herPinned) puts her shoulders 0.3 .. 0.4 m past the wall's rest surface, and herContain's stomach push
+(capped 0.18 m) is used up; the ps1 model's wider shoulders are what is left over. (Adding her shoulders to the push did nothing: the
+cap. Dropped.) Fix (10b herPinned, under `snaptrap-end20`, ps1 only, the everter sequence only): she stands 8.5 cm further off the wall.
+The deeper cause (the pin's wall point in the narrow top of the stomach) is acid18's choreography; this only clears the model.
+
+Gates: clip_check 60 .. 131 ps1: 17 bad steps -> 3, none hers to the shoulder (left: a finger -1.3 mm at 78.5 and her hand -8 / -16 mm
+at 91.5 / 91.55, both in the first beat (ev19's), the hand is on v40.97 too); detailed unchanged (0 bad steps; the change is ps1 only).
+Tentacles 0 / 0. seek_test ps1 OK. still_ab `snaptrap-end20=off` both sides, ps1, 80 91.5 96 99.6 100.1 104 110: 0.000% each.
+Clip: `docs/img/r20/end/b5_shoulder_99-101_ps1_before-after.mp4`.
+
+## Batch 6: she stays cowered through the spews (qa19 #40)
+
+In "It spews by her" she waited in a casual pose (a hand by her hip, 107.4 .. 108.1), whipped into the cower at 108.12, and stood
+upright for a sample at 110.30 between two spews. Cause: `evsHitEnv` (12dz, acid18's; hook) is one window per spew and they do not
+overlap: the curl let go in the gaps and there was nothing before the first. Under `snaptrap-end20` a floor of 0.62 runs from 0.75 s
+before A spews (eased over 0.6 s) to the deluge's end; each hit still curls her to 1 on top of it.
+
+Gates: real play 105 .. 113.5 ps1, bone steps > 0.12 m a frame after the first frame: 2 (her tail's tip, 0.13 m at 107.42 / 107.47);
+the 0.3 .. 0.44 m hand whips at 108.15, 109.45 and 110.55 are gone. clip_check 92 .. 114: ps1 0 bad steps (worst +13.5 mm), detailed 0
+(+19.0 mm); tentacles 0 / 0. seek_test OK on both. still_ab `snaptrap-end20=off` both sides, ps1, 105 107.5 108.1 109 110.3 111 112: 0.000%.
+Clip: `docs/img/r20/end/b6_cower_106.8-112.6_ps1_before-after.mp4`.
