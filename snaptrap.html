@@ -18594,6 +18594,14 @@ const SPW_PC = new Float32Array((SPW_NC + SPW_LIP) * 3), SPW_PR = new Float32Arr
 const SPW_ST = SPW.map(() => ({ M: new V(), D: new V(), H: new V(), open: 0, tg: new V(), on: false, ri: 0.03 }));   // this frame's mouth (for the gush)
 /* where spewer S stands at t: 0 sunk .. 1 out (uncoiled); the gush in progress */
 function spwOut(S, t) { return sst((t - S.out[0]) / (SPW_EVX && SPHD ? 2.2 : 1.6)) * (1 - sst((t - S.out[1]) / 1.4)); }   // (round 19 evx: it uncoils over 2.2 s: qa19 #10, its tip crossed 1.4 m in 0.25 s)
+/* (round 20, for wear20: where each pouring stream comes down, to ring the pool's surface) -> [{ key, x, z (where its runoff meets the pool,
+   world), y (the pool's level), hitY (the height it strikes at), flow (now, 0..~1.9), t0 (its gush time), part }], one per spewer pouring
+   at t. Reads her body proxy as it stands this frame (call it after the frame's pose); the schedule itself is pure */
+const _sLR = new V(), _sLP = new V();
+function spwLandings(t, out = []) { out.length = 0; if (!SPRAY_ON) return out; if (char.visible) updateBodyProxy();
+  SPW.forEach((S) => { const ph = spwPhase(S, t), g = ph[4] >= 0 ? S.gush[ph[4]] : null; if (!g || g[4] || !(ph[2] > 0.01) || !(g[2] > 0)) return;
+    sprWall(S.dir, t, _sLR); sprHerPt(g[3], _sLR, _sLP); out.push({ key: S.key, x: _sLP.x, z: _sLP.z, y: poolYAt(t), hitY: _sLP.y, flow: ph[2] * g[2], t0: g[1], part: g[3] }); });
+  return out; }
 function spwPhase(S, t) {   // -> [bulge position 0..1 (or -1), pre (rear back), gush envelope, open, which gush, taunt, retreat]
   let bulge = -1, pre = 0, gsh = 0, open = 0, gi = -1, busy = 0, ret = 0;
   S.gush.forEach(([tb, tg, fl, , fake], i) => {
@@ -19557,11 +19565,13 @@ function evsWear(tt, W) { if (!EVS_ON || tt < T_EVS0 + EVS.aSpew) return; const 
 const EVA_R = 0.32, _eaF = new V(), _eaS = new V();
 function evsArmReach(P, pin) {
   const w = clamp(pin.w, 0, 1); if (!(w > 0)) return P;
+  const g = Math.max(sst(clamp(pin.hit || 0, 0, 1) / 0.25), 1 - w); if (!(g > 0)) return P;   // (only under her guard, and while the pin comes in: as she slides down the wall her hands are left be)
   const f = _eaF.copy(tnBodyPt(P, 0, 0.5, 0.85, new V())).sub(P.hip).normalize();   // (forward and up in her body's frame)
   for (const [key, sg] of [["ikL", -1], ["ikR", 1]]) { const ik = P[key]; if (!ik) continue;
     const sh = tnShoulder(P, sg, _eaS), v = ik.p.clone().sub(sh), a = v.dot(f), x = EVA_R - a, k = 0.08;
     const lift = (x + Math.sqrt(x * x + k * k)) / 2 - (k * k) / (4 * EVA_R + 4 * Math.sqrt(EVA_R * EVA_R + k * k)) * 0;   // (a soft max(0, EVA_R - a))
-    if (lift > 1e-5) P[key] = Object.assign({}, ik, { p: ik.p.clone().addScaledVector(f, w * lift) }); }
+    const near = 1 - sst((v.length() - 0.22) / 0.3);   // (only a target folded in near the shoulder: her hands braced down beside her are left be)
+    if (lift * near > 1e-5) P[key] = Object.assign({}, ik, { p: ik.p.clone().addScaledVector(f, g * Math.min(1, 6 * w) * near * lift) }); }   // (full by w 0.17: the pin's ramp-in carried a hand's target straight through her shoulder, 97.7)
   return P;
 }
 function evsInit() {
@@ -19590,6 +19600,7 @@ function evsShots(t, out) {
   add("The roof lets go", EVS.deluge - 0.55, () => [L(dr(-0.75, -0.65, 16.8, 20), -0.05, 1.45), evsPt(t, 0.05, 0.25, 0.25)]);
 }
 if (EVS_ON) window.__evs = { t0: T_EVS0, t1: T_EVS1, K: EVS, clr: EVS_CLR, shot: () => SPW_SHOT.name,
+  land: (t) => spwLandings(t).map((o) => Object.assign({}, o, { x: +o.x.toFixed(3), z: +o.z.toFixed(3), y: +o.y.toFixed(3), hitY: +o.hitY.toFixed(3), flow: +o.flow.toFixed(3) })),
   pin: (t) => { const P = evsPin(t); return P ? { u: +evsU(t).toFixed(3), w: +P.w.toFixed(3), hit: +P.hit.toFixed(3), flinch: +P.flinch.toFixed(3), slump: +P.slump.toFixed(3), back: +P.back.toFixed(3) } : null; },
   ikd: (t) => { const P = pose(t); return [-1, 1].map((sg) => { const k = sg > 0 ? 'ikR' : 'ikL'; return P[k] ? +P[k].p.distanceTo(tnShoulder(P, sg)).toFixed(3) : null; }).concat([+P.pitch.toFixed(2), +(P.spine || 0).toFixed(2), +(P.headX || 0).toFixed(2)]); },
   bp: (t) => { updateBodyProxy(); const o = {}; BP.part.forEach((nm, i) => { let m = 9; for (const E of [BP.a, BP.b]) m = Math.min(m, gutDepth(E[i * 3], E[i * 3 + 1], E[i * 3 + 2], t) - BP.r[i]); o[nm] = +m.toFixed(3); }); return o; },
