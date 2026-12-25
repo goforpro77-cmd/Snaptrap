@@ -824,3 +824,11 @@ Every arm and head pop from v41.02 is gone on both models: the ROAR hip (10.76-1
 | 8 | Q43 | 133.0-134.0 | One second of full black before "Later" | end20 | Low |
 | 9 | Q48 | The last camp (her face) | Not re-checked | open20 | Low |
 | 10 | 13, 26 | Stomach | Machete items, not re-checked | ev19 | Low |
+
+### v41.04, follow-up: the fourth X-ray shot and the machete (PS1, the same continuous run)
+
+| # | Result |
+|---|---|
+| "Her face: it is choosing", 77.71-78.61 | The view through the wall works and the spewer above her reads. She is small at the lower left, about 25 pixels of head, turned up and away toward the spewer, so no face shows. As a "her face" shot it does not deliver one; as a wide of her under the thing it is fine. Low. Still `v104_choosing_77.6-78.6_ps1.jpg` |
+| 13 | **Fixed.** No vanish: the machete stays visible in every sample from 76 s to the end with no jump over 0.3 m. It leaves her hand at 96.6-96.9 in "The stomach turns on her", and "The wall has the blade" 98.0-98.9 shows her pulling at the handle. The blade itself is hidden in the wall in that shot; the handle is what tells it. Stills `v104_13_machete_94.8-99_ps1.jpg`, `v104_13_wall_has_the_blade_98_ps1.jpg` |
+| 26 | Still there, smaller in effect. The machete moves 0.86 m in 3 s at 122-125 ("The ring hits (her face)" into "Spat back"), carried with the clench, and is otherwise near still (under 0.1 m a second) from 98 to 122 and after 126. Low |
