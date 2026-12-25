@@ -169,6 +169,19 @@ body.phone #card button { min-height: 40px; }
 body.phone:has(#card.show) #bar, body.phone:has(#card.show) #knobs, body.phone:has(#card.show) #b-review, body.phone:has(#card.show) #b-hideui { display: none; }   /* (the card's buttons are the controls now; the bar lay over them) */
 body.phone.reviewing.noctl #review { display: grid !important; } body.phone.reviewing.noctl #b-review { display: block !important; }   /* (review mode opened with the controls hidden: its own panel still shows) */
 body.phone #qte button { min-height: 56px; min-width: 200px; font-size: 16px; } body.phone #tq .lbl { min-height: 44px; }
+/* (qa20 #33: in portrait the prompts sit ON the picture band (the slash ring, smaller, at its centre) or directly under it as one wide tap pad
+   (break free); #34: the bar is one compact row (Pause, Restart, the scrubber, MORE) until MORE is tapped; #4: the end card scrolls inside
+   the screen's own height; in landscape with the controls hidden her line sits low, clear of the slash prompt) */
+body.phband #tq { top: calc(var(--pich) * 0.5 + env(safe-area-inset-top, 0px)); }
+body.phband #tq .ring { width: 84px; height: 84px; } body.phband #tq .core { width: 44px; height: 44px; }
+body.phband #qte { bottom: auto; top: calc(var(--pich) + 6px + env(safe-area-inset-top, 0px)); width: calc(100% - 24px); z-index: 9; background: var(--ink); padding: 8px; box-sizing: border-box; border: 1px solid var(--paper); }
+body.phband #qte button { width: 100%; min-height: 96px; font-size: 20px; }
+body.phband:not(.phmore) #bar > :not(#play):not(#restart):not(.scrub):not(#b-more) { display: none; }
+body.phband:not(.phmore) #bar { flex-wrap: nowrap; }
+#b-more { display: none; } body.phband #b-more { display: inline-block; }
+body.phone #card.show .inner { max-height: calc(100vh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+@media (orientation: landscape) { body.phone #card .inner { gap: 8px; } body.phone #card h1 { font-size: clamp(30px, 7vw, 60px); } body.phone #stats { grid-template-columns: auto auto auto auto; font-size: 11px; }
+  body.phone.noctl:not(.phband) #bark, body.phone.noctl.clear:not(.phband) #bark { bottom: calc(max(8px, var(--lb) + 6px) + env(safe-area-inset-bottom, 0px)); } }
 body.phband { background: #000; }
 body.phband canvas#view { inset: auto; left: 0; top: env(safe-area-inset-top, 0px); width: 100vw; height: var(--pich); }
 body.phband #letterbox { display: none; }
@@ -472,6 +485,7 @@ const lerp = (a, b, u) => a + (b - a) * u;
    function gave for that same time before, so nothing changes, to the last bit. The tables empty when the escape branch changes.
    snaptrap-perf-memo = "off": as before. PERF_MEMO_CHK (tools/memo_check.js sets it in a copy of the build): on every hit the function
    is also run afresh and compared with Object.is; window.__memo counts hits and differences.) */
+const PERF_CULL = (() => { try { return localStorage.getItem("snaptrap-perf-cull") === "on"; } catch (e) { return false; } })();   // (mob20: work the lens cannot see is skipped where that is exact, 07d sphUpdate)
 const PERF_MEMO = (() => { try { return localStorage.getItem("snaptrap-perf-memo") !== "off"; } catch (e) { return true; } })(), PERF_MEMO_CHK = false, MEMO_ST = { hit: 0, bad: 0, log: [] };
 function tmNew(bits, w) { const n = 1 << bits; return { m: n - 1, k: new Float64Array(n).fill(NaN), v: new Float64Array(n * (w || 1)), e: null }; }
 const _tmF = new Float64Array(1), _tmU = new Uint32Array(_tmF.buffer);   // (the slot from the double's own bits: times an ulp apart, t + 0.06 + 0.12 k summed two ways, take different slots)
@@ -483,7 +497,8 @@ if (PERF_MEMO_CHK) window.__memo = MEMO_ST;
 const PHONE = (() => { let pref = "auto"; try { pref = localStorage.getItem("snaptrap-phone") || "auto"; } catch (e) {} if (pref !== "on" && pref !== "off") pref = "auto";
   let touch = false, small = false; try { touch = navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches; small = Math.min(screen.width, screen.height) <= 600 || /Mobi|Android|iPhone|iPod/.test(navigator.userAgent); } catch (e) {}
   let lift = true; try { lift = localStorage.getItem("snaptrap-phone-lift") !== "off"; } catch (e) {}
-  return { pref, touch, small, lift, on: pref === "on" || (pref === "auto" && touch && small) }; })();
+  let lite = false; try { lite = localStorage.getItem("snaptrap-phone-lite") === "on"; } catch (e) {}
+  const on = pref === "on" || (pref === "auto" && touch && small); return { pref, touch, small, lift, on, lite: on && lite }; })();   // (lite: the gut's lighter simulation, 07a / 12a; phone mode only)
 /* the picture's box in CSS pixels: the window, or (phone mode, portrait, the film running: body.phband) a 16:9 band across its top. 17_game's resize keeps it. */
 const VIEW = { w: innerWidth, h: innerHeight, band: false };
 const PERF_SQRT = (() => { try { return localStorage.getItem("snaptrap-perf-sqrt") !== "off"; } catch (e) { return true; } })();
@@ -3862,7 +3877,7 @@ const gutMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gull
 // outline); GUL_SPF is the ratio to the old count, which per-spoke constants (12a) scale by. The rows are as before.
 // the gullet shows its whole fine grid on both sets (GUL_SUB 1): the low-poly one used to show every 2nd vertex, and where the wall wrapped
 // her its big facets and creases read as hard shards; the physics grid is unchanged (180 x 20 low-poly, 240 x 24 detailed)
-const GUT_SUB = MAW_LO ? 2 : 1, GUL_SUB = 1, GUL_SEG = Math.round(GUL_XL * (MAW_LO ? 72 : 96) / 2) * 2, GUL_RAD = MAW_LO ? 32 : 48, GUL_SPF = GUL_RAD / (MAW_LO ? 20 : 24), GUL_R = 0.4, GUL_SEGF = GUL_SEG * GUL_SUB, GUL_RADF = GUL_RAD * GUL_SUB;
+const GUT_SUB = MAW_LO ? 2 : 1, GUL_SUB = 1, GUL_SEG = Math.round(GUL_XL * (PHONE.lite ? (MAW_LO ? 48 : 64) : MAW_LO ? 72 : 96) / 2) * 2, GUL_RAD = PHONE.lite ? (MAW_LO ? 24 : 32) : MAW_LO ? 32 : 48,   /* (mob20, phone mode: a coarser gullet wall, two thirds of the rings and spokes: its CPU passes cost by the vertex) */ GUL_SPF = GUL_RAD / (MAW_LO ? 20 : 24), GUL_R = 0.4, GUL_SEGF = GUL_SEG * GUL_SUB, GUL_RADF = GUL_RAD * GUL_SUB;
 const gulletFine = new THREE.TubeGeometry(gulletCurve, GUL_SEGF, GUL_R, GUL_RADF, false);
 const gullet = new THREE.Mesh(sbDecimate(gulletFine, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1, GUL_SUB), gutMat);
 gullet.geometry.setAttribute("aTh", new THREE.BufferAttribute(new Float32Array(gullet.geometry.attributes.position.count).fill(1), 1));   // (r18 clamp, peri batch 2: the section cap's thickness per vertex, 15b xrCapMatW; 1 but under peri + the clamp, 12a)
@@ -5006,11 +5021,16 @@ function teethSkin() {
 }
 /* per frame (gutAnim): both collars and the throat's junction, each only where it can matter: she is near it, or the lens is within 3.5 m of
    it, or it has not been laid out since a seek (from farther off nothing of it shows, and the walls round it hardly move) */
-const SPH_SEEN = { thr: null, car: null };
+/* (mob20: and only while the lens can see it. A collar wholly outside the view (a 1.6 m ball round its ring against the lens's frustum,
+   widened 0.35 m for the shake that comes after this pass) is not laid out again until it is in view or a quarter second old: the
+   layout is a pure function of this frame's inputs, so what is drawn is the same. "snaptrap-perf-cull" = "off": as before) */
+const SPH_SEEN = { thr: null, car: null }, _sphFr = new THREE.Frustum(), _sphM = new THREE.Matrix4(), _sphSp = new THREE.Sphere();
 function sphUpdate(t) {
   const c = cam.position, her = char.visible && BP.t !== null ? BP.box : null;
+  if (PERF_CULL) { cam.updateMatrixWorld(); _sphM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _sphFr.setFromProjectionMatrix(_sphM); for (const pl of _sphFr.planes) pl.constant += 0.35; }
   for (const k of ["thr", "car"]) { const S = SPHW[k], g = S.ring, near = her && !(g.position.y < her[1] - 1 || g.position.y > her[4] + 1), lt = SPH_SEEN[k];
-    if (near || c.distanceTo(g.position) < 3.5 || lt === null || Math.abs(t - lt) > 0.25) {
+    let seen = true; if (PERF_CULL) { g.getWorldPosition(_sphSp.center); _sphSp.radius = 1.6; seen = _sphFr.intersectsSphere(_sphSp); }
+    if (((near || c.distanceTo(g.position) < 3.5) && seen) || lt === null || Math.abs(t - lt) > 0.25) {
       const ce = escapeAt === null ? chewEnv(k, t) : 0; CW.bite = ce > 0 ? chewAt(k, t) : 0;
       CW.lb = SPH_LOBES ? ce : 0; CW.ph = pumpG(t) + (k === "thr" ? 3 * slipIn(THR_SLIP, T_GULP + 0.02, t) : 3 * slipIn(CAR_SLIP, CHEW_MK[0], t));   // (the rolls: one per pump's surge, one per lurch of the first slide)
       CW.t = t; CW.k = k; CW.ce = ce; CW.dy = ce > 0 ? -0.045 * chewDrag(k, t) : 0; CW.roll = ce > 0 ? 0.12 * ce * Math.sin(1.7 * pumpX(t)) : 0;
@@ -21500,7 +21520,13 @@ const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last 
   "The surface closes (from above)", "Under", "Later: the chamber, flooded", "Aftermath: the lantern", "Aftermath: wide, it waits"]);
 if (SPRAY_ON) for (const n of ["It uncoils over her", "It toys with her", "Her face: it is choosing", "The first gush", "Her face, under it", "The second spewer (wide)", "It hangs over her (side)", "The everter (close)"]) ESSENTIAL.add(n);   // (round 18: the sprayers' beat, sprShots)
 const CLEAR_ONLY = new Set(["Shadow play: the fight at the lip", "Under the lip (her face)", "Please (over the lip)"]);
-function stagedShots(t, P) { const clear = S.staging === "clear"; return withReach(SHOTS_MODE === "story" ? storyList(t, P) : shotList(t, P)).filter((s) => (clear ? ESSENTIAL.has(s[0]) || STORY_NEW.has(s[0]) : !CLEAR_ONLY.has(s[0]))); }
+/* (mob20: the list is asked for several times a frame (shotBase, shotIndex, 17_game) and built whole each time; the same t, the same pose
+   object and the same settings give the same list, so the last one is kept. "snaptrap-perf-cull" = "off": built every time, as before) */
+const _stg = { t: NaN, P: null, st: "", e: 0, L: null };
+function stagedShots(t, P) { if (!PERF_CULL) return stagedShots0(t, P); const st = S.staging + "|" + S.cam;
+  if (_stg.L && _stg.t === t && _stg.P === P && _stg.st === st && _stg.e === escapeAt) return _stg.L;
+  const L = stagedShots0(t, P); _stg.t = t; _stg.P = P; _stg.st = st; _stg.e = escapeAt; _stg.L = L; return L; }
+function stagedShots0(t, P) { const clear = S.staging === "clear"; return withReach(SHOTS_MODE === "story" ? storyList(t, P) : shotList(t, P)).filter((s) => (clear ? ESSENTIAL.has(s[0]) || STORY_NEW.has(s[0]) : !CLEAR_ONLY.has(s[0]))); }
 /* ---------- the storyboard (round 9, session "story9"; docs/STORYBOARD.md) ----------
    "Shots: storyboard" (the default) is the classic list above with a few shots replaced, split or re-timed; "classic" plays shotList exactly
    (the page's "Shots" button: localStorage snaptrap-shots = "classic", then a reload). Every new shot is keyed to the T_ constants, nothing
@@ -23790,6 +23816,8 @@ $("tqBtn").addEventListener("pointerdown", (e) => { e.preventDefault(); slashTry
    control bar over its lower half. The title keeps the full screen. In landscape the controls start hidden (SHOW CONTROLS brings them
    back); once the button has been used it is left as the user set it.) */
 let phCtlUser = false;
+if (PHONE.on) { const m = document.createElement("button"); m.id = "b-more"; m.type = "button"; m.textContent = "MORE"; m.title = "Show or hide the speed, chapters and camera controls";   // (qa20 #34: the portrait bar is one row until this is tapped)
+  m.onclick = () => { const on = document.body.classList.toggle("phmore"); m.textContent = on ? "LESS" : "MORE"; }; $("bar").appendChild(m); }
 if (PHONE.on) {   // (mob20, qa20 #19: on a touch screen the prompts say tap, not keys)
   const cr = document.querySelector("#title .creds"); if (cr) cr.textContent = "Tap fast to break free. Tap the ring when the slash prompt appears. Drag to look around. Sound is procedural; use headphones.";
   $("mash").textContent = "TAP! TAP! TAP!"; $("tqBtn").textContent = "SLASH \u00b7 TAP"; $("skip").textContent = "SKIP INTRO"; $("b-hideui").title = "Hide or show the controls";
@@ -23800,6 +23828,7 @@ function phLayout() {
   B.classList.add("phone"); B.classList.toggle("phband", band);
   if (film && !phCtlUser && B.classList.contains("noctl") !== !port) { B.classList.toggle("noctl", !port); $("b-hideui").textContent = !port ? "SHOW CONTROLS" : "HIDE CONTROLS"; }
   if (port && !phCtlUser) $("knobs").open = false;
+  if (band && !phLayout.hint) { phLayout.hint = true; setTimeout(() => toast("ROTATE THE PHONE FOR A BIGGER PICTURE"), 1200); }
   return band;
 }
 function resize() {
