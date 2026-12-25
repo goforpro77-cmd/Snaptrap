@@ -553,7 +553,7 @@ function frameBody(now, force) {
     if (END20) fade = Math.max(fade, 0.2 * sm(T_BONES_END - 0.7, T_BONES_END - 0.2, t) * (1 - sm(T_AFTER + 0.2, T_AFTER + 0.6, t)));   // (end20, qa20 Q43: black twice in 5 s made the ending blink. "Later" dims to a fifth and the clearing comes up from there: a dip for the time passing, not a second black)
     fade *= 1 - 0.55 * sm(T_CARD - 0.3, T_CARD + 0.9, t);
   }
-  if (!reduceMotion && escapeAt === null) { for (const [t0, len, amt] of [[T_POP, 0.1, 0.1], [T_TOOTH, 0.08, 0.14], [T_BURST, 0.12, 0.12], [T_BITEHIT, 0.06, 0.1], [T_WHIP + 0.08, 0.05, 0.06], [T_GULP, 0.1, 0.1], [T_STAB, 0.08, 0.14]]) if (t >= t0 && t < t0 + len) flash = Math.max(flash, amt * (1 - (t - t0) / len)); }
+  if (!reduceMotion && escapeAt === null) { for (const [t0, len, amt] of [[T_POP, 0.1, 0.1], [T_TOOTH, 0.08, FIX18 ? 0.09 : 0.14], [T_BURST, 0.12, 0.12], [T_BITEHIT, 0.06, 0.1], [T_WHIP + 0.08, 0.05, 0.06], [T_GULP, 0.1, 0.1], [T_STAB, 0.08, 0.14]]) if (t >= t0 && t < t0 + len) flash = Math.max(flash, amt * (1 - (t - t0) / len)); }
   if (escapeAt === null && t >= T_SLAM && t < T_SLAM + SLAM_BLACK) { fade = Math.min(fade, 0.45); flash = 0; }   // the slam: the picture drops to a dim beat under the starburst (the thud and her ears ringing carry it; r12: it was a full black frame that read as a dropped frame)
   if (escapeAt === null && t > T_GULP - 0.2 && t < T_FALL + 0.3) post.uniforms.vigAmt.value += 0.22 * Math.max(0.75 * gulSq(t), chokeSt(t));   // the frame closes in with the rings
   post.uniforms.fade.value = fade; post.uniforms.flash.value = flash;
