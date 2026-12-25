@@ -235,3 +235,70 @@ Also seen on this build:
 | 8 | 6 | 81.2-81.6, 92.64, 97.39, 107.41, 112.99 | One-step arm and head flips; 81.2 opens on a T-pose | ev19, acid18 |
 | 9 | 16, 17 | 132-134 | Last shot gets 1.4 s; near silence before the card | end20, snd20 |
 | 10 | 8 | 76.5-113, 118.95 | No line from her for 36.5 s; "it's wet, it's RISING" after 40 s in the pool | face20, end20 |
+
+## Re-review: v40.97
+
+**Build:** `versions/snaptrap-v40.97.html`. Runs: sound-source count over 19-140 s; sound render of 108-128 s; continuous play 0-62 s on PS1 (motion log, every cut, a still each second); continuous play 75 s to the end on PS1. The detailed model and the phone were not re-run on this build. No page errors.
+
+### 1. Sound load with the governor (issue 5): better, still 4 times the rest of the film
+
+| Part | Started per second, avg / worst | Playing at once, avg / worst | Nodes built per second, avg / worst |
+|---|---|---|---|
+| 19-113 s | 42-66 / 111 | 54-82 / 139 | 105-154 / 397 |
+| 113-117 s | 115 / 175 | 139 / 207 | 356 / 507 |
+| **117-121.5 s** | **209 / 236** (v40.96: 282 / 391) | **249 / 282** (was 331 / 443) | **611 / 715** (was 741 / 1023) |
+| 121.5-126.6 s | 154 / 199 (was 213 / 251) | 176 / 228 | 360 / 474 |
+
+- The worst second is down 40% and the peak is now flat, so the governor works. The average is down only 26%, and about 250 sounds still play at once for 4.5 s.
+- The rest of the film went up by about a third (19-28 s: 66 a second, was 50), from the new beat sounds.
+- Level: the clench is now -16 to -17 dB RMS (was -11 to -12), peak -2.1 dBFS, no full-scale samples. It no longer sits on the limiter. Against 108-113 s at -20 dB it is still a 3 to 4 dB step up, which is right.
+- **Still to do:** a hard cap near 64 live sounds. I can't say from here what a phone can carry; 250 is still far above anything else in the film.
+
+### 2. The gullet, 28-61 s, with the leg hold
+
+- **Motion is clean.** No hip step over 9 cm and no arm or head flips in 28-51.6 s. The only snaps are in "The last squeeze (her face)" at 51.97-52.12 (right knee 52 to 55 degrees in a step, foot 29 cm), and the knees are out of frame there.
+- **New issue 28 (clamp18, Medium): her legs do not move for 23.6 s.** From 28.0 to 51.6 s, across 17 shots, her knees stay between 19 and 28 degrees and her feet stay exactly 18 cm apart (15 cm at the tightest). In the section shots (30.3-31.2, 32.5-35.8, 39-43.9, 46.3-48.1, 49.1-51.6) she reads as a plank with arms. Her arms do move (50 to 120 degrees a second).
+- The thing holding her feet is not in frame in most of those shots: her feet run off the edge or into the wall, so the stillness has no visible cause. Show the clamp on her shins in at least the first section shot, and let the knees work against it (even 10 to 15 degrees).
+- Stills: `v97_28_legs_plank_30-36_ps1.jpg`, `v97_28_legs_plank_46-52_ps1.jpg`.
+- Cuts in 28-61 s are unchanged from v40.90 (the jolt cuts at 45.01, 45.71, 52.21 and 52.74 are still there, issue 20).
+- Face shots in the gullet (36.0, 44-46, 48-49, 51.6-53.7): at 480x300 her head is a blown-out yellow shape and the face does not read. This may be the small render; worth a look at full size by face20.
+
+### 3. 0-28 s
+
+- No broken frames at any cut. Cut list unchanged.
+- **New issue 29 (open20, cam19, Medium): "The last camp", 4.5-5.7 s.** The lens is so close behind her that the frame is her pack, tail and legs for 1.2 s; her head is out of frame. The camp (the thing the line is about) is a small skull at the right edge. Still: `v97_31_last_camp_4.4-6.9_ps1.jpg`.
+- **Issue 30 (open20, Low): the same machete swing three times.** 1.23-1.27, 2.52-2.58 and 12.22-12.27 s are the same move step for step (hand 23, 26, 26, 19, 35 cm). The third is the fight; it should not look like trail clearing.
+- Issue 27 (hip flip at 9.48 in "ROAR: her face") is still in the log and still out of frame.
+- 12.55-13.60: hip steps of 8 to 11 cm as the vine yanks her. They read as yanks. Fine.
+- The title and PLAY print over the first second of the film in play mode.
+
+### 4. The last third on v40.97 (PS1)
+
+| # | Result |
+|---|---|
+| 2 | **Worse in the log, different on screen.** She now stands with a hand at her hip from 107.40 to 108.10 (was sitting), still without moving. The whip into the cower is back to one step: right shoulder 108 degrees at 108.16 (v40.96: 51). At 110.30 and 110.56 the same shoulder goes 102 and 108 degrees in a step, and she pops cower, upright, sprawled, upright within 0.3 s. Stills: `v97_02_statue_then_whip_107.3-108.5_ps1.jpg`, `v97_02_pops_110.1-110.6_ps1.jpg` |
+| 6 | Still there (80.84, 81.60 now 151 degrees, 92.64, 97.39, 107.41, 112.99). New at 98.70-98.72 (right shoulder 73 degrees) |
+| 11 | Still there, unchanged. Still: `v97_11_under_still_broken_ps1.jpg` |
+| 13 | Still there: in her hand at 90.60, in the wall at 90.80 |
+| 8 | Still no line from her between 76 and 115.84 |
+| 16 | The fade to black at about 130.5 works. The card still comes at 133.85, 1.4 s into the last shot. Still: `v97_end_130-140_ps1.jpg` |
+
+**New on this build:**
+- **Issue 31 (face20 or lab18, High): her head snaps 55 to 81 degrees in one step and stays there.** At 83.81, 84.63, 86.74, 87.30, 88.53, 91.34 and 104.01. None of these were in v40.96. It looks like a look target switching with no ease.
+- **Issue 32 (ev19, Low): the machete in the wall jumps 70 cm** at 107.36 and back at 108.26.
+- At 480x300 the end card's line "In the jungle, something is always hungry" is cut off at the bottom. Check at phone sizes with issue 4.
+
+### Top 10 of what is left on v40.97, worst first
+
+| Rank | # | When | What | Owner |
+|---|---|---|---|---|
+| 1 | 2 | 107.4-110.6 | Statue pose 0.7 s, one-step whip (108 degrees), three pops in 110.25-110.56 | end20, acid18, lab18 |
+| 2 | 31 | 83.8-91.3, 104.0 | Head snaps 55 to 81 degrees in one step, seven times (new) | face20, lab18 |
+| 3 | 5 | 117-121.5 | About 250 sounds at once, 4 times the rest of the film | snd20 |
+| 4 | 3 | Whole film | Phone: controls open over the picture (not re-run) | mob20 |
+| 5 | 11 | 122.70-122.75 | "Under" opens with the lens in the pool surface | cam19 |
+| 6 | 13 | 90.60-90.80 | Machete leaves her hand and is back in the wall | ev19 |
+| 7 | 28 | 28.0-51.6 | Legs rigid for 23.6 s in the gullet; the hold is mostly out of frame | clamp18 |
+| 8 | 4, 12 | Phone | End card buttons off screen in landscape; portrait crop (not re-run) | mob20 |
+| 9 | 6 | 81.60, 92.64, 97.39, 98.71, 112.99 | One-step arm flips | ev19, acid18 |
+| 10 | 16, 29 | 133.85; 4.5-5.7 | Card 1.4 s into the last shot; "The last camp" shows her back, not the camp | end20, open20 |
