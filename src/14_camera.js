@@ -235,7 +235,13 @@ const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last 
   "The surface closes (from above)", "Under", "Later: the chamber, flooded", "Aftermath: the lantern", "Aftermath: wide, it waits"]);
 if (SPRAY_ON) for (const n of ["It uncoils over her", "It toys with her", "Her face: it is choosing", "The first gush", "Her face, under it", "The second spewer (wide)", "It hangs over her (side)", "The everter (close)"]) ESSENTIAL.add(n);   // (round 18: the sprayers' beat, sprShots)
 const CLEAR_ONLY = new Set(["Shadow play: the fight at the lip", "Under the lip (her face)", "Please (over the lip)"]);
-function stagedShots(t, P) { const clear = S.staging === "clear"; return withReach(SHOTS_MODE === "story" ? storyList(t, P) : shotList(t, P)).filter((s) => (clear ? ESSENTIAL.has(s[0]) || STORY_NEW.has(s[0]) : !CLEAR_ONLY.has(s[0]))); }
+/* (mob20: the list is asked for several times a frame (shotBase, shotIndex, 17_game) and built whole each time; the same t, the same pose
+   object and the same settings give the same list, so the last one is kept. "snaptrap-perf-cull" = "off": built every time, as before) */
+const _stg = { t: NaN, P: null, st: "", e: 0, L: null };
+function stagedShots(t, P) { if (!PERF_CULL) return stagedShots0(t, P); const st = S.staging + "|" + S.cam;
+  if (_stg.L && _stg.t === t && _stg.P === P && _stg.st === st && _stg.e === escapeAt) return _stg.L;
+  const L = stagedShots0(t, P); _stg.t = t; _stg.P = P; _stg.st = st; _stg.e = escapeAt; _stg.L = L; return L; }
+function stagedShots0(t, P) { const clear = S.staging === "clear"; return withReach(SHOTS_MODE === "story" ? storyList(t, P) : shotList(t, P)).filter((s) => (clear ? ESSENTIAL.has(s[0]) || STORY_NEW.has(s[0]) : !CLEAR_ONLY.has(s[0]))); }
 /* ---------- the storyboard (round 9, session "story9"; docs/STORYBOARD.md) ----------
    "Shots: storyboard" (the default) is the classic list above with a few shots replaced, split or re-timed; "classic" plays shotList exactly
    (the page's "Shots" button: localStorage snaptrap-shots = "classic", then a reload). Every new shot is keyed to the T_ constants, nothing

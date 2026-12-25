@@ -169,6 +169,19 @@ body.phone #card button { min-height: 40px; }
 body.phone:has(#card.show) #bar, body.phone:has(#card.show) #knobs, body.phone:has(#card.show) #b-review, body.phone:has(#card.show) #b-hideui { display: none; }   /* (the card's buttons are the controls now; the bar lay over them) */
 body.phone.reviewing.noctl #review { display: grid !important; } body.phone.reviewing.noctl #b-review { display: block !important; }   /* (review mode opened with the controls hidden: its own panel still shows) */
 body.phone #qte button { min-height: 56px; min-width: 200px; font-size: 16px; } body.phone #tq .lbl { min-height: 44px; }
+/* (qa20 #33: in portrait the prompts sit ON the picture band (the slash ring, smaller, at its centre) or directly under it as one wide tap pad
+   (break free); #34: the bar is one compact row (Pause, Restart, the scrubber, MORE) until MORE is tapped; #4: the end card scrolls inside
+   the screen's own height; in landscape with the controls hidden her line sits low, clear of the slash prompt) */
+body.phband #tq { top: calc(var(--pich) * 0.5 + env(safe-area-inset-top, 0px)); }
+body.phband #tq .ring { width: 84px; height: 84px; } body.phband #tq .core { width: 44px; height: 44px; }
+body.phband #qte { bottom: auto; top: calc(var(--pich) + 6px + env(safe-area-inset-top, 0px)); width: calc(100% - 24px); z-index: 9; background: var(--ink); padding: 8px; box-sizing: border-box; border: 1px solid var(--paper); }
+body.phband #qte button { width: 100%; min-height: 96px; font-size: 20px; }
+body.phband:not(.phmore) #bar > :not(#play):not(#restart):not(.scrub):not(#b-more) { display: none; }
+body.phband:not(.phmore) #bar { flex-wrap: nowrap; }
+#b-more { display: none; } body.phband #b-more { display: inline-block; }
+body.phone #card.show .inner { max-height: calc(100vh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+@media (orientation: landscape) { body.phone #card .inner { gap: 8px; } body.phone #card h1 { font-size: clamp(30px, 7vw, 60px); } body.phone #stats { grid-template-columns: auto auto auto auto; font-size: 11px; }
+  body.phone.noctl:not(.phband) #bark, body.phone.noctl.clear:not(.phband) #bark { bottom: calc(max(8px, var(--lb) + 6px) + env(safe-area-inset-bottom, 0px)); } }
 body.phband { background: #000; }
 body.phband canvas#view { inset: auto; left: 0; top: env(safe-area-inset-top, 0px); width: 100vw; height: var(--pich); }
 body.phband #letterbox { display: none; }
