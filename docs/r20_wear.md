@@ -162,3 +162,19 @@ qa20 #7 (a flat dark rectangle by her forearm, 96.98-97.9 s): it is there with `
 her armpit), so it is not one of these marks. Not identified yet.
 
 Wear off | on at 97.4 s and 113 s, detailed then PS1, and 66 s: `img/r20/wear/b4_off_on.png`
+
+Gates (batch 4): seek_test OK on ps1 and detailed; still_ab with the toggle off on both pages against dev (v40.96), 12 samples 20-122.5 s:
+0.000% on ps1 and detailed; shader probe (default, detailed, bold-her=classic, sprayers=off, quality=low, style=ps1; 9 times): 0 failing
+(default and detailed needed a second run: the first timed out on page load with ten browsers running at once).
+
+Clip, real speed, PS1, wear off | on, 106.5-114.5 s: `img/r20/wear/b4_spews_ps1_off_on.mp4`; frames every 8th: `img/r20/wear/b4_ps1_frames.png`.
+The detailed-model clip for this batch did not finish rendering (stopped at the background time limit).
+
+PS1 in motion: the marks read (her back and sleeves go pale and pitted through the spews). The steam reads as thin pale vertical streaks
+at PS1's resolution, most of them during the deluge; they are soft and slow but there are a lot of them. Not fixed in this batch.
+
+qa19 #43 (her body breaks into flat patches under the pool, 122.17 s): `img/r20/wear/b4_122.17_off_on_diff.png` (wear off | on | difference).
+The flat orange patches are there with the toggle off, so they are not the waterline masks; they are the parts of her that break the
+surface (bright, rim-lit fur) against the parts just under it (dimmed by the nearly opaque acid). Holding the shirt and shorts tracks at
+their landing values was tried and made no difference, so it was not kept. Also: in still_ab a jump straight from 20 s to 122.17 s gave an
+identical frame on both pages; put a neighbouring time first.
