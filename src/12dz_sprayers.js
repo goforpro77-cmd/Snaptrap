@@ -836,6 +836,7 @@ function spwGushH(S, i, t, py) {
   const st = SPW_ST[i], sp = SPW_H[i]; sp.stream.hide(true); if (i === 0 && SPW_ROPE) SPW_ROPE.hide(true);
   const srf = i === 0 && SPW_ROPE && SPW_EVK(t) > 0 ? SPW_ROPE : sp.stream;
   if (!st.on || st.gi < 0) return;
+  if (typeof spew21Owns === "function" && spew21Owns(i, st.gi)) return;   // (round 21, spew21 12dzs: the sequence's three spews are drawn there)
   const g = S.gush[st.gi], [tb, tg, fl, part, fake, vol, nsp] = g, age = t - tg; if (fake || age < -0.45 || age > fl + 1.6) return;
   const M = st.M, sd = i * 2.3 + st.gi * 1.7, H = SPHD.hash, N1 = SPHD.n1, k = st.k, key = i * 1000 + st.gi * 100;
   sprHerPt(part, M, _hL); const dist = M.distanceTo(_hL), tf = clamp(0.11 + 0.1 * dist, 0.13, 0.24);
@@ -1000,6 +1001,7 @@ function spwMucus(S, i, t, py) {
 function sprHerRuns(t, py) {
   const NR = SPHD ? (SPR_PS1 ? 3 : 4) : SPR_PS1 ? 4 : 6, RW = SPHD ? 0.75 : 1;   // (batch 6, mix: fewer runs; thin films that fatten to a drop at the tip; the sheet itself is her coat (08 SPR_COAT): fat tubes read as straps)
   for (const [th, fl, key, part] of SPR_HITS) { const age = t - th; if (age < 0 || age > fl + 2.0) continue;
+    if (typeof spew21OwnsHit === "function" && spew21OwnsHit(th, key)) continue;   // (spew21: its own runnels)
     const ii = SPW.findIndex((q) => q.key === key), st = SPW_ST[ii]; if (!st.on) continue;
     sprHerPt(part, st.M, _sA);
     for (let k = 0; k < NR; k++) { const hk = (c) => hash(th * 13 + k, 60 + c), d0 = 0.06 * hk(0);   // (they start a little apart in time)
@@ -1070,6 +1072,7 @@ function sprayFrame(t, xr) {
     nzMesh.instanceMatrix.needsUpdate = true; ndMesh.instanceMatrix.needsUpdate = true; }
   // where a gush lands on her: the crown of sheets and the steam; runs on her are the coat's (08)
   for (const [th, fl, key] of SPR_HITS) { if (t < th - 0.02 || t > th + fl + 2.5) continue; const S = SPW.find((s) => s.key === key), i = SPW.indexOf(S), st = SPW_ST[i];
+    if (typeof spew21OwnsHit === "function" && spew21OwnsHit(th, key)) continue;   // (spew21: its own crown)
     if (!st.on) continue; const p = sprHerPt(S.gush[st.gi >= 0 ? st.gi : 0][3], st.M, _sC); sprSplash(p.x, p.y, p.z, th, t, 1.4 * (SPW_LIT && SPW_EVC && i === 0 ? 1 + SPW_EVK(t) : 1), th + i); }   // (batch 10: the everter's spit splashes twice as big)
   for (let k = sprUsed; k < sprPool.length; k++) sprPool[k].visible = false;
   for (let k = sprFilmUsed; k < sprFilmPool.length; k++) sprFilmPool[k].visible = false;
