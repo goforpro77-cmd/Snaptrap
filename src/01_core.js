@@ -79,6 +79,9 @@ const OPEN_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-vi
    "The last camp"): an added shot from past the camp, low, her face over the bones and the pack as she reads it. Every anchor from T_SEE on is CAMP_X later
    (OPEN_S = both of this act's inserts, for the anchors after the taunt) */
 const CAMP_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-open-camp") !== "off"; } catch (e) { return true; } })() ? 1.5 : 0, T_CAMP = 5.7, OPEN_S = OPEN_X + CAMP_X;
+/* open21 batch 1: THE HACK re-posed. localStorage `snaptrap-open-hack` = "on" (default) | "off"; needs the taunt. Through the taunt she lies on her right side, propped on
+   that elbow, so the machete arm (the left) is the free one on top; she winds up over her shoulder and cuts a clear arc at the feinting feeler, which whips back out of reach */
+const HACK21 = OPEN_X > 0 && (() => { try { return localStorage.getItem("snaptrap-open-hack") !== "off"; } catch (e) { return true; } })();
 const T_TAUNT = 12.75 + CAMP_X, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
 /* round 20 (face20, 11c_face.js): her face is played by what is happening to her: eyes to the nearest threat, flinch-blinks, ears that lead,
    a mouth that makes every sound she makes, disgust, exhaustion. localStorage `snaptrap-face20` = "on" | "off" (off: the face as it was) */
