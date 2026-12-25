@@ -22,8 +22,8 @@ const WEAR_TRACK = {
   gloves:  [[T_TRIP, 0], [T_PRONE + 0.6, 0.12], [T_WRIST, 0.16], [T_HANG, 0.22], [T_ANCHOR + 0.5, 0.34], [T_TOOTH, 0.38], [T_TOOTH + 0.15, 0.5], [T_SNAP, 0.54], [T_BRACE + 1.0, 0.58], [T_POCKET + 1.6, 0.62], [T_SPLASH, 0.64], [tsto(T_POUND, 1.2), 0.74], [T_FLOOD, 0.84], [T_STILL, 1]],
   bandana: [[T_TRIP, 0], [T_SLASH, 0.08], [T_SLASH + 0.2, 0.24], [T_EDGE, 0.3], [T_BITEHIT, 0.34], [T_BITEHIT + 0.15, 0.48], [T_SNAP, 0.52], [T_SQUEEZE + 0.6, 0.58], [T_CARDIA + 1, 0.62], [T_SPLASH, 0.66], [T_FLOOD, 0.82], [T_STILL, 1]],
   grime:   [[T_SCRAMBLE, 0], [T_TRIP, 0.05], [T_PRONE + 0.4, 0.3], [T_EDGE, 0.5], [T_SNAP, 0.56], [T_SQUEEZE, 0.6], [T_FOLDS, 0.66], [T_STILL, 0.72]],
-  stain:   [[T_SLASH, 0], [T_SLASH + 0.2, 0.08], [T_EDGE, 0.12], [T_SNAP, 0.34], [T_GULP, 0.4], [T_SQUEEZE + 0.8, 0.5], [T_VALVE + 1.5, 0.58], [T_POCKET, 0.64], [T_FOLDS + 1, 0.7], [T_CARDIA + 1.2, 0.76], [T_SPLASH, 0.8], [T_STILL, 0.9]],
-  wet:     [[T_EDGE, 0], [T_SNAP, 0.15], [T_IN, 0.2], [T_GULP, 0.35], [T_SQUEEZE + 0.8, 0.55], [T_VALVE + 1.8, 0.7], [T_DUCT + 2, 0.8], [T_FOLDS, 0.88], [T_CARDIA + 1.2, 0.92], [T_SPLASH, 0.95], [tsto(T_SPLASH, 0.3), 1]],
+  stain:   [[T_SLASH, 0], [T_SLASH + 0.2, 0.08], [T_EDGE, 0.12], [T_SNAP, 0.34], [T_THROAT, 0.4], [T_SQUEEZE + 0.8, 0.5], [T_VALVE + 1.5, 0.58], [T_POCKET, 0.64], [T_FOLDS + 1, 0.7], [T_CARDIA + 1.2, 0.76], [T_SPLASH, 0.8], [T_STILL, 0.9]],
+  wet:     [[T_EDGE, 0], [T_SNAP, 0.15], [T_IN, 0.2], [T_THROAT, 0.35], [T_SQUEEZE + 0.8, 0.55], [T_VALVE + 1.8, 0.7], [T_DUCT + 2, 0.8], [T_FOLDS, 0.88], [T_CARDIA + 1.2, 0.92], [T_SPLASH, 0.95], [tsto(T_SPLASH, 0.3), 1]],
   acid:    [[T_FOLDS - 0.5, 0], [T_FOLDS + 1.5, 0.05], [T_CARDIA, 0.08], [T_SPLASH, 0.1], [tsto(T_SPLASH, 0.4), 0.17], [T_POUND, 0.22], [T_STAB, 0.34], [T_CLENCH, 0.44], [T_FLOOD, 0.56], [tsto(T_FLOOD, 1.2), 0.84], [T_STILL, 1]],
 };
 /* (round 20, wear20) with the stomach's two added beats on, the stomach is a minute long and these tracks crossed it almost flat (sleeves

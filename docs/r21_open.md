@@ -111,3 +111,52 @@ Gates: seek_test OK on both models. still_ab with the toggle off against batch 3
 Clip: `b4_camp_det.mp4` (5.0-7.5 s, detailed), stills `b4_camp_det.jpg` (top row is the lens used).
 Still wrong: the swallow is a chin dip and a mouth press, there is no throat to move; on PS1 her face is a few texels at this
 distance (not looked at); the skull is out of frame, so "looks at the skull" is carried by her eyes only.
+
+## Batch 5: the gulp look (toggle `snaptrap-open-gulp`, Run setup, default on; 1.0 s longer)
+
+Two anchors, as the brief asked: `T_GULP` is the gulp instant (the funnel's ring, cinch and slack, the slow-motion, "NO-", the
+gulp sound and sting, the lens kick); `T_THROAT = T_GULP + GULP_X` is the throat taking her. Every offset of 0.3 s or more that
+was written from T_GULP is written from T_THROAT now (pumps, bites, THR_MK, barks, face cues, sounds, shots; 14 files).
+FILM_INSERTS has the row `open-gulp` at `T_GULP + GULP_H` (0.3). T_SQUEEZE and everything after carry GULP_X.
+
+- What is held: 0.3 s after the gulp the throat has parted, dropped her in to the chest and shut on her. The film waits one
+  second there, before the first bite. What straddles that instant (her slide `slipIn`, the throat ring's opening, the
+  gullet's hug and wrap, the gulp blend of her pose, the tube's light and sky) runs on `gulpW(t)` (01_core): the throat's
+  clock slows to a stop over 0.14 s, drifts back 0.14 s of itself over the middle, picks up again. After it `gulpW = t - 1`.
+- No new cut: the lens is still "Dragged down (one take)" (its dive runs on gulpW, so it waits above her; it eases 20% in on
+  her face through the second). The shot list is the old one, every later start exactly 1.0 s later.
+- Her (10_pose, the swallow's first block): caught at the chest she slaps both hands out onto the funnel's wall, shoves up
+  against it (elbows straighten, back arches), head back, then her arms fly up as it takes her. Face: choking as it shuts,
+  pleading eyes straight up, strain on the shove. A new line in the hold: "...wait- WAIT-" (T_GULP + 0.72 .. + 1.22).
+- Her idle sways from the throat on (`t * rate` in 10_pose from bgStruggle to the end of swallowPose, 10a lifeLayer) are on
+  `gPh(t)`: the scene clock with the held second taken out (gliding over it). So after the hold her motion is the old film's.
+- Found on the way: 14_camera had literal windows `31.5 + OPEN_S` etc. (gspShots, boldGulShots, cutLocked) that did not know
+  a later insert; "The nozzle (it spits)" vanished. They carry `OPEN_S + GULP_X` now.
+
+Gates:
+- Toggle off against the build before this batch: still_ab 0.000% at 16 times on ps1 (6 .. 95 s) and 6 on detailed.
+- seek_test OK on both models.
+- Insert check: open_shots lists identical with later starts shifted by exactly 1.0 (empty diff). open_shift (seek; lens,
+  pelvis, head, hands, fov at t off against t + 1 on, 25.4 .. 96 s, 202 times): 1 differs, the fov at 25.40 (the gulp's lens
+  kick is still decaying there in the old film: it belongs to the gulp instant). Before the sways were moved to gPh: hands
+  0.3-0.4 m off at 7 times.
+- open_phase (stepped play, all joints, 25.4-47): right after the hold 120 mm (her feet: the wall's state differs), then
+  10-25 mm at hands and feet for the rest. Not zero.
+- clip_check 12-43 with the toggle on: ps1 6 bad steps, detailed 5, all in the funnel near 22.5 s (the known ones; before
+  this batch 7 and 12). None in the held second, none in the gullet. Narrow run 24.8-27.6: 0 on both.
+- wrack_check (ps1, T_SQUEEZE - 4.6 .. + 12.6): off / on: ring speed over her 0.64 / 0.62 m/s, wall jitter p95 1.08 / 1.12,
+  her spine and head jitter p95 0.45 / 0.54 (p99 2.21 / 2.44), squash peak 51 / 51 %, rows touching 85 / 85 %.
+- joint_snap 24.9-27.4: largest steps 125 mm (a foot, at the gulp, as before) and 97 mm (her hands slapping out, and flying
+  up at the end). The 211 mm eyelid step at the first bite is in the old film too (223 mm).
+
+Clips: `b5_gulp_ps1.mp4`, `b5_gulp_det.mp4` (24.3-27.8 s), sheet `b5_gulp_sheet_ps1.png`.
+
+Still wrong:
+- The funnel's first ring is not what the second shows: it runs down past the lens during the drop (the take is beside
+  her then). What is seen from above is the throat's mouth shut on her, the cinch round it and the walls going slack.
+- Her spine and head jitter figure is a fifth higher with the toggle on (0.54 against 0.45 mm/frame, "low" is under 0.4).
+- Her hands land on the wall by pose only (no IK onto the surface); clip_check finds no poke, but they are not planted.
+- The clock's small drift back lets the throat's ring reopen a few percent in the middle of the hold. Not seen at film
+  speed in the clips, but it is there.
+- The other 1 s in the sound: the bed runs on; only the line is new. snd20 has the anchors.
+- A stray file `/shots_off.txt` was written at the container's root by a mistyped check (outside the repository).

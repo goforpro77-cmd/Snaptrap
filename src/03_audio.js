@@ -82,7 +82,7 @@ function periCueT() {
     for (let t = tc - 3; t < tc; t += 0.01) if (at(t, GWP_PART.hd) > 0.5) { tOn = t; break; }
     let was = false; for (let t = tc; t < tc + 3.5; t += 0.01) { const q = at(t, GWP_PART.ft); if (q > 0.5) was = true; else if (was && q < 0.3) { tOff = t; break; } }
     if (tOff < 0) for (let t = tc; t < tc + 3; t += 0.01) if (at(t, 0) < 0.3) { tOff = t; break; }   // (the last: still on her hips as she goes into the cardia)
-    if (tOn < 0 || tOff < 0 || tOn < T_GULP + 0.3 || tOff > T_FALL - 0.05) continue; _periCue.push([tOn, tc, tOff, 0.75 + 0.25 * at(tc, 0)]); }
+    if (tOn < 0 || tOff < 0 || tOn < T_THROAT + 0.3 || tOff > T_FALL - 0.05) continue; _periCue.push([tOn, tc, tOff, 0.75 + 0.25 * at(tc, 0)]); }
   return _periCue;
 }
 function gsCues(herCueTimes = []) {
@@ -102,7 +102,7 @@ function gsCues(herCueTimes = []) {
   else if (GULWAVE) {
     const M = PUMP_MARKS, put = (tc, D, str) => { const a = tc - D * GULW_BACK / (GULW_BACK + GULW_FWD), u2t = (u) => a + u * D;   // (12a5 gulwPut: the ring at her - GULW_BACK + u (GULW_BACK + GULW_FWD))
         const on = gulwOn(tc) * (1 - slamSt(tc)), tOn = u2t(0.27), tOff = u2t(0.78);
-        if (tOn < T_GULP + 0.3 || tOff > T_FALL - 0.05) return; ring(tOn, tc, tOff, str * on); };
+        if (tOn < T_THROAT + 0.3 || tOff > T_FALL - 0.05) return; ring(tOn, tc, tOff, str * on); };
     for (let i = 0; i < M.length; i += 2) { if (M[i] < T_GULP || M[i] > T_FALL) continue; const P = i + 1 < M.length ? M[i + 1] - M[i] : M[i] - M[i - 1];
       put(M[i] + 0.6 * P, GULW_LIFE * (0.88 + 0.24 * gulwHash(i, 2)), 0.7 + 0.3 * gulwHash(i, 1)); }
     for (const [tc, str] of GULW_XR) put(tc, GULW_LIFE * 0.9, str);
