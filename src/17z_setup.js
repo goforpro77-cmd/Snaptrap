@@ -8,6 +8,7 @@
 const SETUP_LIST = [
   ["snaptrap-models", "Models", [["detailed", "Detailed"], ["ps1", "PS1 (low-poly)"]], "Look"],
   ["snaptrap-phone", "Phone mode (lighter load and frames)", [["auto", "Auto (on for a phone)"], ["on", "On"], ["off", "Off"]], "Look"],
+  ["snaptrap-phone-lite", "Phone mode: lighter gut simulation", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-phone-lift", "Phone mode: lift the dark shots", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-gutlook", "Gut look", [["wet", "Wet"], ["classic", "Classic"], ["lamp", "Lamp"], ["biolum", "Bioluminescent"], ["gel", "Gel"]], "Look"],
   ["snaptrap-face", "Her face", [["new", "New"], ["classic", "Classic"]], "Her"],
@@ -33,6 +34,7 @@ const SETUP_LIST = [
   ["snaptrap-gul-release", "Gullet clamp lets go", [["late", "After the cut to the second mouth"], ["classic", "Before it (v40.90)"]], "Throat and gullet"],
   ["snaptrap-gul-glint", "Gullet lining glints", [["soft", "Soft (no white shards)"], ["sharp", "Sharp (v40.97)"]], "Throat and gullet"],
   ["snaptrap-fun-gulp", "The gulp (funnel)", [["heavy", "Heavy: thick ring, the mouth cinches, slack rebound"], ["classic", "Classic (v40.98)"]], "Throat and gullet"],
+  ["snaptrap-fun-arms", "The rim under her arms", [["on", "Gives under her forearms"], ["off", "Classic (v40.99)"]], "Throat and gullet"],
   ["snaptrap-gul-look", "Gullet flesh in section (peristalsis)", [["muscle", "Lit, wet, its muscle layers showing"], ["wet", "Lit, wet, heavy (v40.81)"], ["flat", "Flat (v40.74)"]], "Throat and gullet"],
   ["snaptrap-gulwave", "Gullet waves", [["waves", "Rolling"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-gulsquash", "Gullet squash", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
@@ -50,6 +52,7 @@ const SETUP_LIST = [
   ["snaptrap-end20", "Last act fixes (round 20)", [["on", "On"], ["off", "Off (v40.90)"]], "Stomach"],
   ["snaptrap-sprayers", "Acid sprayers", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-wear20", "Acid wear on her gear (pits, bleach, steam)", [["on", "On"], ["off", "Off"]], "Stomach"],
+  ["snaptrap-spew21", "Spew fluid: thick gouts, splash, runnels (round 21)", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-spewhead", "Spewer head", [["mix", "Mix (everters + one sphincter overhead)"], ["everter", "Everter"], ["sphincter", "Sphincter"], ["split", "Split mouth"], ["lamprey", "Lamprey"], ["classic", "Classic"]], "Stomach"],
   ["snaptrap-shots", "Shots", [["story", "Story"], ["classic", "Classic"]], "Camera"],
   ["snaptrap-gutcut", "Gut camera", [["tight", "Tight"], ["longtake", "Long takes"], ["handheld", "Handheld"], ["classic", "Classic"]], "Camera"],

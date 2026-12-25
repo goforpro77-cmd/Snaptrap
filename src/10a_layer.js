@@ -502,7 +502,7 @@ function animPrePass(P) { R.spine.rotation.y = P.spineY || 0; R.spine.rotation.z
 function legIKPass(P, t) {
   animPrePass(P);
   const legs = [R.legL, R.legR];
-  for (const L of legs) { L.hp.rotation.set(L.hp.rotation.x, 0, 0); L.kn.rotation.set(L.kn.rotation.x, 0, 0); L.ft.rotation.set(L.ft.rotation.x, 0, 0); }   // drop last frame's IK twist: FK is x-only
+  legs.forEach((L, i) => { L.hp.rotation.set(L.hp.rotation.x, (i ? P.rHipY : P.lHipY) || 0, (i ? P.rHipZ : P.lHipZ) || 0); L.kn.rotation.set(L.kn.rotation.x, 0, 0); L.ft.rotation.set(L.ft.rotation.x, (i ? P.rFtY : P.lFtY) || 0, 0); });   // drop last frame's IK twist: FK is x-only (lab19 hook: but for the thigh twist / spread and foot twist the pose asks for, 10_pose gulLegHold; unset elsewhere)
   char.updateMatrixWorld(true);
   contactBody(P, t);
   legs.forEach((L, i) => {

@@ -172,34 +172,39 @@ body.phone #qte button { min-height: 56px; min-width: 200px; font-size: 16px; } 
 /* (qa20 #33: in portrait the prompts sit ON the picture band (the slash ring, smaller, at its centre) or directly under it as one wide tap pad
    (break free); #34: the bar is one compact row (Pause, Restart, the scrubber, MORE) until MORE is tapped; #4: the end card scrolls inside
    the screen's own height; in landscape with the controls hidden her line sits low, clear of the slash prompt) */
-body.phband #tq { top: calc(var(--pich) * 0.5 + env(safe-area-inset-top, 0px)); }
+body.phband #tq { top: calc(var(--pich) * 0.5 + var(--pict, 0px)); }
 body.phband #tq .ring { width: 84px; height: 84px; } body.phband #tq .core { width: 44px; height: 44px; }
-body.phband #qte { bottom: auto; top: calc(var(--pich) + 6px + env(safe-area-inset-top, 0px)); width: calc(100% - 24px); z-index: 9; background: var(--ink); padding: 8px; box-sizing: border-box; border: 1px solid var(--paper); }
+body.phband #qte { bottom: auto; top: calc(var(--pich) + 6px + var(--pict, 0px)); width: calc(100% - 24px); z-index: 9; background: var(--ink); padding: 8px; box-sizing: border-box; border: 1px solid var(--paper); }
 body.phband #qte button { width: 100%; min-height: 96px; font-size: 20px; }
 body.phband:not(.phmore) #bar > :not(#play):not(#restart):not(.scrub):not(#b-more) { display: none; }
 body.phband:not(.phmore) #bar { flex-wrap: nowrap; }
 #b-more { display: none; } body.phband #b-more { display: inline-block; }
 body.phone #card.show .inner { max-height: calc(100vh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
 @media (orientation: landscape) { body.phone #card .inner { gap: 8px; } body.phone #card h1 { font-size: clamp(30px, 7vw, 60px); } body.phone #stats { grid-template-columns: auto auto auto auto; font-size: 11px; }
-  body.phone.noctl:not(.phband) #bark, body.phone.noctl.clear:not(.phband) #bark { bottom: calc(max(8px, var(--lb) + 6px) + env(safe-area-inset-bottom, 0px)); } }
+  body.phone.noctl:not(.phband) #bark, body.phone.noctl.clear:not(.phband) #bark, body.phone.noctl.clean:not(.phband) #bark { bottom: calc(max(8px, var(--lb) + 6px) + env(safe-area-inset-bottom, 0px)); }
+  /* (qa20 #39: her lines own the bottom 60 px of the picture (or, with the controls up, its top); the prompts keep clear of it: the slash ring smaller so its sweep ends above it, the break-free pad at the right edge above it) */
+  body.phone:not(.noctl):not(.phband) #bark, body.phone.clear:not(.noctl):not(.phband) #bark, body.phone.clean:not(.noctl):not(.phband) #bark { bottom: auto; top: calc(var(--lb) + 8px + env(safe-area-inset-top, 0px)); }
+  body.phone:not(.phband) #tq { top: calc(50% - 30px); } body.phone:not(.phband) #tq .ring { width: 96px; height: 96px; } body.phone:not(.phband) #tq .core { width: 50px; height: 50px; }
+  body.phone:not(.phband) #qte { left: auto; right: calc(12px + env(safe-area-inset-right, 0px)); transform: none; width: 240px; bottom: calc(max(8px, var(--lb) + 6px) + 64px + env(safe-area-inset-bottom, 0px)); } }
 body.phband { background: #000; }
-body.phband canvas#view { inset: auto; left: 0; top: env(safe-area-inset-top, 0px); width: 100vw; height: var(--pich); }
+body.phband canvas#view { inset: auto; left: 0; top: var(--pict, 0px); width: 100vw; height: var(--pich); }
 body.phband #letterbox { display: none; }
-body.phband #impact-fx { inset: auto; left: 0; top: env(safe-area-inset-top, 0px); width: 100vw; height: var(--pich); }
-body.phband #chapter { top: calc(6px + env(safe-area-inset-top, 0px)); }
-body.phband #osd { left: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); font-size: 20px; }
-body.phband #rec { top: calc(10px + env(safe-area-inset-top, 0px)); right: 12px; font-size: 14px; }
-body.phband #skip { top: calc(8px + env(safe-area-inset-top, 0px)); }
-body.phband #bark, body.phband.clear #bark, body.phband.clean #bark { bottom: auto; top: calc(var(--pich) - 2.4em + env(safe-area-inset-top, 0px)); }
-body.phband #grip { bottom: auto; top: calc(var(--pich) - 58px + env(safe-area-inset-top, 0px)); }
-body.phband #slate { bottom: auto; top: calc(var(--pich) + 8px + env(safe-area-inset-top, 0px)); }
-body.phband #coin { bottom: auto; top: calc(var(--pich) * 0.6 + env(safe-area-inset-top, 0px)); }
-body.phband #knobs { top: calc(var(--pich) + 8px + env(safe-area-inset-top, 0px)); max-height: calc(100% - var(--pich) - 80px); }
-body.phband #b-hideui { top: calc(var(--pich) + 8px + env(safe-area-inset-top, 0px)); }
-body.phband #b-review { top: calc(var(--pich) + 52px + env(safe-area-inset-top, 0px)); }
-body.phband #bar { max-height: calc(100% - var(--pich) - 112px - env(safe-area-inset-top, 0px)); }
-body.phband #director { top: calc(var(--pich) + 96px + env(safe-area-inset-top, 0px)); bottom: auto; max-height: calc(100% - var(--pich) - 110px); }
-body.phband #rv-note, body.phband #rv-list { top: calc(var(--pich) + 8px + env(safe-area-inset-top, 0px)); max-height: calc(100% - var(--pich) - 150px); overflow: auto; }
+body.phband #impact-fx { inset: auto; left: 0; top: var(--pict, 0px); width: 100vw; height: var(--pich); }
+body.phband #chapter { top: calc(6px + var(--pict, 0px)); }
+body.phband #osd { left: 12px; top: calc(12px + var(--pict, 0px)); font-size: 20px; }
+body.phband #rec { top: calc(10px + var(--pict, 0px)); right: 12px; font-size: 14px; }
+body.phband #skip { top: calc(8px + var(--pict, 0px)); }
+body.phband #bark, body.phband.clear #bark, body.phband.clean #bark { bottom: auto; top: calc(var(--pich) - 2.4em + var(--pict, 0px)); }
+body.phband #grip { bottom: auto; top: calc(var(--pich) - 58px + var(--pict, 0px)); }
+body.phband #slate { bottom: auto; top: calc(var(--pich) + 8px + var(--pict, 0px)); }
+body.phband #coin { bottom: auto; top: calc(var(--pich) * 0.6 + var(--pict, 0px)); }
+body.phband #knobs { top: calc(var(--pich) + 8px + var(--pict, 0px)); max-height: calc(100% - var(--pich) - 80px); }
+body.phband #b-hideui { top: calc(var(--pich) + 8px + var(--pict, 0px)); }
+body.phband #b-review { top: calc(var(--pich) + 8px + var(--pict, 0px)); right: calc(var(--gap) + 150px); }
+/* (qa20 #40: the band sits in the upper-middle (--pict, 17_game resize) and the controls are grouped right under it: a row (the panel's tab, REVIEW, HIDE CONTROLS), then the bar) */
+body.phband #bar { bottom: auto; top: calc(var(--pich) + 56px + var(--pict, 0px)); max-height: calc(100% - var(--pich) - 72px - var(--pict, 0px) - env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+body.phband #director { top: calc(var(--pich) + 112px + var(--pict, 0px)); bottom: auto; max-height: calc(100% - var(--pich) - 110px); }
+body.phband #rv-note, body.phband #rv-list { top: calc(var(--pich) + 8px + var(--pict, 0px)); max-height: calc(100% - var(--pich) - 150px); overflow: auto; }
 /* (round 20, mob20: what the page shows while its script builds the scene (seconds on a phone). It was the title in its plain style with
    dead buttons, or nothing. 17_game takes it away after the first frame is drawn.) */
 #boot { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; gap: 14px; background: #0b0716; color: #f6e6c4; font: 400 13px ui-monospace, Menlo, Consolas, monospace; letter-spacing: .3em; text-align: center; }

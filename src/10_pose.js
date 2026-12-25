@@ -1085,7 +1085,16 @@ function gulLegHold(P, t) { if (!LAB19 || !LEGHOLD19) return;
   const f1 = afbm(t * 0.7, 401), f2 = afbm(t * 0.6, 403), st = Math.max(0, afbm(t * 0.45, 405));   // (slow: strain, then give)
   P.lHip = lerp(P.lHip, -0.3 + 0.07 * f1 - 0.06 * st, w); P.rHip = lerp(P.rHip, -0.28 + 0.07 * f2 - 0.06 * st, w);
   P.lKnee = lerp(P.lKnee, 0.4 + 0.1 * Math.max(0, f1) + 0.08 * st, w); P.rKnee = lerp(P.rKnee, 0.38 + 0.1 * Math.max(0, f2) + 0.08 * st, w);
-  if (P.ikFootL) P.ikFootL = null; if (P.ikFootR) P.ikFootR = null; }
+  /* (r20, qa20 #28: held like that she read as a plank for 23 s. She fights the hold: surges of effort that peak as each ring passes over her
+     (W.press / brace, 10_pose gulWrack), slow enough to read, never a shiver: knees driven up in turn (up to ~17 deg more), the thighs scissoring
+     and twisting (the feet a few cm), both hips bucking against the ring, and between the rings a weaker, slower working) */
+  const W = P.gulW, rg = W ? clamp(Math.max(W.press, 0.6 * W.brace), 0, 1) : 0, e = sst(rg), sg = w * (0.3 + 0.7 * e);
+  const ph = t * 4.3 + 2.0 * afbm(t * 0.4, 407), sc = Math.sin(ph), sc2 = Math.sin(ph * 0.73 + 1.3), tw = Math.sin(ph * 1.31 + 0.5), bk = w * e * Math.max(0, Math.sin(t * 6.2 + 1.5 * afbm(t * 0.5, 409)));
+  P.lKnee += sg * (0.06 + 0.24 * e) * (0.5 + 0.5 * sc); P.rKnee += sg * (0.06 + 0.24 * e) * (0.5 - 0.5 * sc);
+  P.lHip += sg * 0.13 * sc2 - 0.13 * bk; P.rHip -= sg * 0.13 * sc2 + 0.13 * bk;
+  P.lHipY = sg * 0.1 * tw; P.rHipY = -sg * 0.1 * Math.sin(ph * 1.31 + 1.6); P.lHipZ = -sg * 0.025 * (0.5 + 0.5 * sc2); P.rHipZ = sg * 0.025 * (0.5 - 0.5 * sc2);
+  P.lFtY = sg * 0.28 * Math.sin(ph * 1.7 + 0.4); P.rFtY = -sg * 0.28 * Math.sin(ph * 1.7 + 2.0);
+  P.fear = Math.max(P.fear || 0, e * w); }
 function swallowPose(P, t) {
   const P0h = P.hip.clone(), P0p = P.pitch, P0y = P.yaw;
   const slide = sm(T_IN - 0.3, T_IN + 0.7, t), gulp = sm(T_GULP, T_GULP + 0.45, t), s = herS(t);

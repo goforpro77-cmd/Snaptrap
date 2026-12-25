@@ -3,7 +3,7 @@
    the funnel throat with ribs and pleats, the wet lip and gums, rows of curved teeth, the skinned petals.
    Two builds, chosen once at load by LOOK.ps1: the detailed creature, and a low-poly one with small painted textures (nearest
    filter, 15-bit colour). Same scene-graph handles, same rig, same soft-body physics (07b_softbody.js) on both. */
-const MAW_LO = LOOK.ps1;
+const MAW_LO = LOOK.ps1 || PHONE.lite;   // (mob20, phone mode's lighter gut: the creature's low-poly grids and passes under the detailed look too)
 /* a creature texture: as painted, or (low-poly build) the same painting boiled down to a small nearest-filtered tile */
 function fleshTex(w, h, draw, mask) {
   if (!MAW_LO) return canvasTex(w, h, draw);
