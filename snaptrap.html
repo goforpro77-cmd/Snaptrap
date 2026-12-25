@@ -16932,10 +16932,35 @@ tnWind.s = new Float32Array(48 * 8);
    5 cm to 1.2 cm as the coil cinches, a binding that visibly tightens; in at TN_BINDV m/s at most (out at once: never into her), then the
    ramps again so no point steps off its neighbours. */
 const TN_BIND = (() => { try { return localStorage.getItem("snaptrap-tentbind") !== "off"; } catch (e) { return true; } })();
+/* sph18 r20 (localStorage `snaptrap-tentclay` = on (default) | off), qa #18 with sto19: in each squeeze of the clench (12a4 sto19,
+   stoClenchSq; nothing without it or with its key off) her chamber closes onto her outline, but sto19's wall keeps a sheath round every
+   drawn ring, so a free span standing off her flank or back held the wall off her there. Now in a squeeze each free ring 1-18 cm off her
+   is drawn down onto her (centre along her field's slope to 3 cm off: she still moves after 12c in the frame), its root end left on the wall (ramped in over 6 rings), at
+   TN_CLV m/s at most, and the thin-only last word runs again after it: the tentacles lie along her limbs and waist under the wall. */
+const TN_CLAY = (() => { try { return localStorage.getItem("snaptrap-tentclay") !== "off"; } catch (e) { return true; } })();
+const TN_CLV = 0.5, TN_CLG = 0.03, TN_CLR = 0.18;
+const tnClenchQ = (t) => (typeof stoClenchSq === "function" ? clamp(stoClenchSq(t) || 0, 0, 1) : 0);
+function tnClenchLay(T, RG, q) {
+  if (!RG || !RG.n) return false; const n = RG.n, C = RG.c, R = RG.r, Wd = RG.w;
+  if (!T.cla || T.cla.length < n) { T.cla = new Float32Array(n); T.claT = -1e9; }
+  const A = T.cla, live = !tnReset && tnT - T.claT > 0 && tnT - T.claT < 0.1, mx = TN_CLV * Math.max(tnDt, 1 / 120), e = 0.004; T.claT = tnT;
+  if (q <= 0 && !A.some((v) => v > 0)) return false; let moved = false;
+  for (let j = 1; j < n; j++) { const o = j * 3, x = C[o], y = C[o + 1], z = C[o + 2], r = R[j];
+    const d0 = bodySD(x, y, z); let want = 0, gx = 0, gy = 0, gz = 0;
+    if (!(Wd && Wd[j] > 0.5) && d0 > r + TN_CLG && d0 < r + TN_CLR) { gx = bodySD(x + e, y, z) - bodySD(x - e, y, z); gy = bodySD(x, y + e, z) - bodySD(x, y - e, z); gz = bodySD(x, y, z + e) - bodySD(x, y, z - e);
+      const gl = Math.hypot(gx, gy, gz); if (gl > 1e-6) { gx /= gl; gy /= gl; gz /= gl; want = q * Math.min(1, j / 6) * (d0 - r - TN_CLG) * sm(TN_CLR, TN_CLR * 0.67, d0 - r); } }
+    let a = live ? clamp(want, A[j] - mx, A[j] + mx) : want; a = Math.max(0, Math.min(a, d0 - r - TN_CLG)); A[j] = a;
+    if (a > 0 && (gx || gy || gz)) { C[o] = x - gx * a; C[o + 1] = y - gy * a; C[o + 2] = z - gz * a; moved = true; } }
+  return moved;
+}
 const TN_BINDV = 1.5, TN_HELT = 2.25, TN_HELH = 0.24, TN_HEL0 = 0.02;   // (the helix: turns, the share of the spine-neck bone they lap over, and the height its first turn starts from)
+/* (for lab18: her tuck and gasp follow the coil) tnBindSq(t): how far the waist coil has cinched onto her, 0..1, as last laid (0 with the
+   key off, or once W has not wound her for 0.1 s) */
+function tnBindSq(t) { return TN_BIND && tnBind.t !== undefined && Math.abs((t === undefined ? tnT : t) - tnBind.t) < 0.1 ? tnBind.sq : 0; }
 function tnBind(T, SC, k0, n, m, lr, cinch) {
   if (!T.bd || T.bd.length < n) { T.bd = new Float32Array(n); T.bdT = new Float32Array(n).fill(-1e9); }
   const BD = T.bd, BT = T.bdT, gap = 0.05 - 0.038 * clamp(cinch, 0, 1), dt = tnDt;
+  tnBind.sq = clamp(cinch, 0, 1); tnBind.t = tnT;
   for (let k = k0, q = 1; k < n; k++, q++) { const c = q * 8, rk = T.rk[k], ox = SC[c], oy = SC[c + 1], oz = SC[c + 2], ux = SC[c + 3], uy = SC[c + 4], uz = SC[c + 5];
     let rho = SC[c + 6], r = rho;
     for (let it = 0; it < 40 && r > lr * 0.6; it++) { const r2 = r - 0.005; if (bodySD(ox + ux * r2, oy + uy * r2, oz + uz * r2) < rk + gap) break; r = r2; }   // (in while it stays clear by the gap)
@@ -17645,6 +17670,7 @@ function tentAnim(t) {
   }
   { const Tc = performance.now(); tnRingsApart(live);
     if (TN_GEASE) for (const T of live) { tnCalm(T.rings, tnDt, true); if (T.D.cut && T.rings2) tnCalm(T.rings2, tnDt, false); tnFinalThin(T.rings, true); if (T.D.cut && T.rings2) tnFinalThin(T.rings2, false); }
+    if (TN_CLAY) { const q = tnClenchQ(tnT); for (const T of live) if (tnClenchLay(T, T.rings, q)) tnFinalThin(T.rings, true); }
     for (const T of live) { const D = T.D; T.drawn = true;
       if (D.cut) { tnBuild(T, T.mesh, T.rings, 0, T.kc, T.suck0); tnBuild(T, T.mesh2, T.rings2, T.kc + 1, T.n - 1, T.suck0); tnCap(T.caps[0], T, T.kc, 1); tnCap(T.caps[1], T, T.kc + 1, -1); }
       else tnBuild(T, T.mesh, T.rings, 0, T.n - 1, T.suck0); }
