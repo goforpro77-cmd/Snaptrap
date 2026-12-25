@@ -207,3 +207,33 @@ there (12dz, acid18 / ev19); (b) the stalks' own move into a tentacle within the
 Gates: clip_check 46-92: her 1.5 mm, wall 9.0 mm, 0 bad steps (a first cut pushed L1 10.9 mm into her at 82.05: fixed by undoing such pushes).
 still_ab (PS1) with `snaptrap-tentev=off` vs dev: 0.000% (58.5, 79.3, 81.2, 82.1). seek_test OK both models.
 Clips (left dev, right this, real speed): docs/r18_tentstage/r19b1_film_78.8_82.4.mp4 (film lens), r19b1_side_78.8_82.4.mp4 (the overhead cross-section).
+
+## Round 19, batch 2: guard easing (qa19 issue 16), `snaptrap-tentease` (default on)
+
+What it does (src/12c_tentacles.js only):
+- tnDraw keeps the rope's own ring (RG.raw) from before the guards run (lens, her body, the wall, other tentacles, the everters).
+- **tnCalm**: the guards' offset (drawn minus the rope's ring) may change by at most 0.6 cm a frame at 60 fps (scaled by the frame time). It applies to every ring, wound rings included.
+- A ring eased this way is kept only if it, and the tube's middle either side of it, still clears her body. Past the root it must also keep the guard's own wall gap, or at least its radius plus 4 cm. The wall field reads up to 4 cm too generous in folds; at 79.65 s it gave 3.6 cm where the mesh is 2 mm outside. Otherwise the guard's answer stands.
+- **tnFinalThin**: a ring the guard itself left too close to her (L2, 80.5 s) is drawn thinner for that frame. It is never moved.
+- With the toggle off the film is pixel-identical to dev.
+
+Measured on 62–85 s (tent_calm, fps 30; dev → this build):
+- guard snaps (a ring drawn >1 cm further in a frame than the sim moved it): 4836 (210/s), max 68.3 cm → 4325 (188/s), max 59.9 cm, i.e. −11%.
+- tent_move, drawn ring move per frame (fps 60):
+  - free rings: p99 4.08 → 3.54 cm, max 55.5 → 42.8 cm, share over 3 cm 1.89% → 1.40%.
+  - wound rings: p99 8.45 → 8.05 cm, max 56.9 → 56.9 cm.
+
+Tried and dropped:
+- A hard cap on how far the eased sim (T.ps) may catch up as a ring is pinned: no measurable gain.
+- Waist-coil rays that found nothing kept at her girth, for the 79.5 hoop: put the coil 5–9 cm inside her, because the body proxy is thicker than the limb capsules there.
+
+Still wrong:
+- Most of the remaining snaps are in the rope sim itself (the raw ring moves 30–60 cm in a frame as a coil is pinned at 79.4–79.8 s and 78.6 s), not in the guards. A fix there means changing how a coil is laid onto her (tnWind / pin ramp), which is the next batch.
+- The 79.5 hoop is unchanged.
+- The wall poke at 79.65–79.7 (B, −10.5 mm, one step) is on dev too (−10.8 mm). It comes from the wall field disagreeing with the mesh.
+
+Clips (left dev, right this build, real speed): r18_tentstage/r19b2_film_76.5_80.5.mp4 (film lens), r19b2_xsec_76.5_80.5.mp4 (overhead cross-section).
+
+Everter clearance (tent_ev 76–85, dev → this build): frames through 32 → 30. Worst −73 mm (L1/S1 83.30) → −85 mm (L1 coil on her vs the S1 head, 83.25): the easing slows how fast a held ring is pushed off a lunging head.
+
+Gates: clip_check 46–92: body 1.5 mm, 0 steps; wall −10.5 mm at 79.65, 1 step (dev −10.8 mm, 1 step, the same poke). still_ab ps1 with tentease=off vs dev: 0.000% at 58.5/75.3/78.7/79.75/82.6. seek_test ps1 and detailed OK.
