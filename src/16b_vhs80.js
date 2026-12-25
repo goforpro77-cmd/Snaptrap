@@ -20,7 +20,7 @@ const GEL = { mag: new THREE.Color(0xff2a9a), teal: new THREE.Color(0x18d0c8), a
    sheets while she hung in it (15.6-18.8 s; half the frame at 18.7), and on PS1 its broad sheen washed the mouth out to pale pink) */
 function v80SlimeMats() {
   const f = pitGroup.userData.funnel;
-  return [[gutMat, 0x6a4652, 150], [stomachMat, 0x6a4652, 160], [f && f.material, OPEN20 ? 0x0a0708 : 0x5a3a46, 120], [lipMat, 0x7a5060, 130], [gumMat, 0x7a5060, 140], [petalInMat, 0x5a4048, 110],
+  return [[gutMat, GUL_GLINT_SOFT ? 0x1a1010 : 0x6a4652, 150], [stomachMat, 0x6a4652, 160], [f && f.material, OPEN20 ? 0x0a0708 : 0x5a3a46, 120], [lipMat, 0x7a5060, 130], [gumMat, 0x7a5060, 140], [petalInMat, 0x5a4048, 110],
     [toothMat, 0x9a9490, 120], [toothSkinMat, 0x9a9490, 120], [cystMat, 0x9a8a80, 150], [feelerMat, 0x7a5060, 140]].filter((e) => e[0]);
 }
 function vhs80Style(on) {

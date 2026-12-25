@@ -299,7 +299,7 @@ const MEASURE_SRC = `(() => {
     const r = { t: tt, min: 1e9, wall: null, part: null, nOut: 0, walls: {}, lobe: 1e9, lobePart: null, ms, cpu: C.cpu ? C.cpu() : null };
     if (!G.char.visible) return r;
     const walls = [];
-    if (G.funnel.visible && G.pitGroup.visible && tt < 22.0) walls.push(wallGrid('funnel'));
+    if (G.funnel.visible && G.pitGroup.visible && tt < ((window.__st.dbg.T && window.__st.dbg.T.T_GULP) ? window.__st.dbg.T.T_GULP + 1.85 : 22.0)) walls.push(wallGrid('funnel'));
     GUL = gulSrc(); curve = GUL.userData.centers;
     if (GUL.visible) walls.push(wallGrid('gullet'));
     if (G.stomach.visible) walls.push(wallGrid('stomach'));

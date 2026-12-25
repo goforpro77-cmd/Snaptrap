@@ -83,6 +83,11 @@ function petalTargets(i, tt, out) {
   for (let k = 1; k < 4; k++) out[k] = (0.03 + 0.03 * hg) * Math.sin(tt * 1.4 + i * 0.9 - k * 0.8) + qv * 0.014 * Math.sin(tt * 23 + i * 2.1 - k * 1.3) + 0.06 * shut * mawOpenW(i, tt) + 0.09 * spasm * (0.6 + 0.4 * Math.sin(tt * 17 + k))
     + 0.3 * hood + droop + (k === 1 ? 0.3 * ld - 0.15 * near * _hof.press : 0);
 }
+/* (round 20, clamp18 batch 9, for open20: localStorage snaptrap-fun-gulp "heavy" (default) | "classic") the gulp heavier and wetter: the ring that
+   runs down the funnel behind her is thicker and deeper with a second close behind it, the throat's mouth at the funnel's bottom cinches shut
+   behind her hands as the ring reaches it (T_GULP + 0.25..0.55, let go slowly by T_GULP + 2.3), then the funnel goes slack: a slow sag out
+   and settle over about a second. Her body still holds the wall off her (funPass) */
+const FUN_GULP = (() => { try { return localStorage.getItem("snaptrap-fun-gulp") !== "classic"; } catch (e) { return true; } })();
 /* -- the funnel's cage: goals -- */
 const FUN_CR = funWall.cage.CR, FUN_CC = funWall.cage.CC;
 const funS = { swallow: false, pre: null, preBuf: null, box: null, hugS: 0, y0: 0, y1: 0, cling: new Float32Array(funWall.cage.n), lipF: new Float32Array(funWall.rowsF), rho0: new Float32Array(funWall.nF),
@@ -108,6 +113,10 @@ function funGoals(tt, g) {
     }
     k -= 0.07 * tw * deep + 0.08 * hurt * sm(-0.1, -0.9, y) + 0.1 * slam * sm(0, -0.8, y);                // the poke, the wounds, the slam: it clenches
     k -= 0.24 * gulpA * Math.exp(-Math.pow((y - gulpY) / 0.5, 2));                                         // the gulp: a ring of contraction runs down the throat behind her
+    if (FUN_GULP) { const g2 = sm(T_GULP - 0.07, T_GULP + 0.68, tt), y2 = lerp(-0.4, -4.0, g2), cin = sm(T_GULP + 0.25, T_GULP + 0.55, tt) * (1 - sm(T_GULP + 1.0, T_GULP + 2.3, tt)), rt = tt - (T_GULP + 0.75);
+      k -= 0.16 * gulpA * Math.exp(-Math.pow((y - gulpY) / 0.75, 2)) + 0.12 * gulpA * (g2 < 1 ? 1 : 0) * Math.exp(-Math.pow((y - y2) / 0.4, 2))   // (the heavy gulp: a thick ring, a second behind it)
+        + 0.34 * cin * sm(-2.7, -3.4, y)                                                                                                   // (the throat's mouth cinches shut behind her hands)
+        - (rt > 0 ? 0.07 * Math.exp(-rt / 0.45) * Math.sin(rt * 5.2) * sm(-0.3, -1.2, y) : 0); }                                         // (then slack: it sags out and settles)
     if (hugS > 0) k -= 0.24 * hugS * sm(funS.y0 - 0.5, funS.y0, y) * (1 - sm(funS.y1, funS.y1 + 0.5, y)); // and where she is, it closes on her
     for (let c = 0; c < FUN_CC; c++, i++) g[i] = r === FUN_CR - 1 ? 1 : Math.max(0.35, k - cl[i] + 0.01 * m.quiver * Math.sin(tt * 31 + c * 1.7 + r * 0.9) + (idle > 0 ? funS.idleK[i] : 0));
   }
