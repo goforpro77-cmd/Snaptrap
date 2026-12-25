@@ -216,3 +216,22 @@ Clips (docs/img/r19/clamp/):
   - 32.0 (6.45), 41.0 (7.48), 43.0 (6.29), 55.5 (6.54).
 - Gates: "classic" still_ab 0.000% vs dev d1e841a (8/8, classic on both). seek_test ps1 and detailed OK. clip_check 22–60, gullet:
   0 bad steps. The funnel's steps at 22.5–22.55 (hand −42.8 mm ps1, −30.6 mm detailed) are in dev too.
+
+## Batch 13 (the parent's rulings: the hug back, the 29.5–30 bins)
+
+- The hug: under a wave ring's peak (its squeeze 0.3..0.7) the eased close is not eased at all, so the ring shuts onto her as it rolls
+  over her. A ring's own close has been smooth since the soft slope limit.
+  - Tried and rejected: capping the eased close's lag at 8 mm (hug back, but jitter 6.21 / 5.18); 15 mm (5.96, hug 65%); resting the
+    wall 6 mm into her margin (it built up frame on frame through the latch: broken).
+- Her ends: the head end's zone reaches about 0.8 m past the span (her raised hands), under either clamp. Her left hand swept the wall
+  at 30.0 and it had snapped back 50 mm a frame.
+- The 29.5–30 bins are not 12a1's sleeve. The drawn mesh is the wall plus the display despike, and switching the despike off changed
+  nothing. They are the gullet's top rows 0–5, where it joins the throat, as her chest (29.1) and left arm (30.0) slide past under
+  the throat clamp's release.
+- Whole gullet, T_SQUEEZE −1..+26.5. Wall p99 within shots (hug median; contact), dev → now:
+  - −1..6: 6.09 (71%; 90%) → 3.59 (73%; 91%). "classic" here: 6.18, 71%.
+  - 6..13: 5.48 (88%; 94%) → 3.08 (88%; 95%).
+  - 13..20: 4.17 (88%; 92%) → 2.68 (88%; 91%).
+  - 20..26.5: 3.36 (96%; 94%) → 1.85 (96%; 94%).
+- 1-s bins still over 5.2: 29 (10.8), 30 (7.5), 41 (8.1), 43 (6.3).
+- Gates: "classic" still_ab 0.000% vs dev (8/8). seek_test ps1 and detailed OK. clip_check 24–60, gullet: 0 bad steps on both models.
