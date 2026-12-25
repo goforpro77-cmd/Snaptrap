@@ -222,8 +222,43 @@ const INT_CUES = [
 ];
 CUES.push(...INT_CUES);
 CUES.push(...SPR_CUES);   // (round 18, 12dz: the sprayers' gurgles, spews, squirts and hisses)
+/* round 20 (snd20): the two added beats' own sound (03 ev_*), on their own clocks (EVB / EVS, seconds from T_EVB0 / T_EVS0), over the cues
+   12dx / 12dz already give them. The pool creature (ev19): the pool boiling as it rises, its jaws parting, its breath across the water, the
+   lunge, its dive, the roof's column into the pool; her effort at the machete and her breath. The everter sequence (acid18): the unroll (a
+   ratchet on each of its nine rings: 12dz evs: a lurch, a hold), its breath and drool as it hangs at her face, the second one's near-brush
+   (breath at her cheek, lips, drool; her disgust), the two spews beside her, the deluge. Her voice: fear, disgust, effort, pain only */
+function evCues20() { const C = [];
+  if (EVB_ON) { const Q = (u, ...c) => C.push([T_EVB0 + u, ...c]), E = EVB;
+    Q(E.rise + 0.1, "bubbles", 5, "sto"); Q(E.rise + 1.3, "bubbles", 4, "sto"); Q(E.rise + 1.9, "ev_breath", 0.4, "sto"); Q(E.jaws - 0.1, "ev_jaws", 0.9, "sto"); Q(E.jaws + 1.5, "ev_breath", 0.6, "sto"); Q(E.jaws + 0.9, "ev_drool", 0.6, "sto");
+    Q(E.seen, "sting", 43); Q(E.seen + 0.05, "g_catch", 1, "her"); Q(E.come + 0.5, "ev_breath", 0.75, "sto"); Q(E.pull + 0.12, "cry", 3, "her"); Q(E.wall + 0.04, "thud", 0.45, "her"); Q(E.wall + 0.4, "ev_lips", 0.6, "sto");
+    Q(E.lunge - 0.02, "ev_lunge", 1, "sto"); Q(E.cut + 0.35, "sap", 0, "sto"); Q(E.under, "ev_lunge", 0.7, "sto"); Q(E.under + 0.6, "bubbles", 6, "sto"); Q(E.under + 1.3, "bubbles", 3, "sto"); Q(E.breath + 1.0, "g_gasp", 0.6, "her");
+    Q(E.turn - 0.05, "sting", 38); Q(E.turn + 0.1, "ringroll", 0.8, "sto"); Q(E.turn + 0.72, "ev_deluge", 0.75, "sto"); Q(E.turn + 0.75, "cry", 1, "her"); Q(E.slip + 0.45, "splash", 0, "her"); Q(E.stab + 0.02, "cry", 3, "her"); Q(E.stab + 0.75, "g_gasp", 0.8, "her"); Q(E.stab + 1.4, "creak", 0.6, "sto"); }
+  if (EVS_ON) { const Q = (u, ...c) => C.push([T_EVS0 + u, ...c]), E = EVS;
+    Q(E.unroll + 0.05, "ev_unroll", 3.4, "sto"); for (let k = 0; k < 9; k++) Q(E.unroll + 0.2 + k * 3.1 / 9, "ev_ratchet", k, "sto");
+    Q(E.unroll + 3.5, "ev_drool", 0.6, "sto"); Q(E.face - 0.05, "sting", 47); Q(E.face + 0.35, "ev_breath", 0.6, "sto"); Q(E.come + 0.9, "ev_breath", 0.85, "sto"); Q(E.wall + 0.03, "thud", 0.5, "her"); Q(E.wall + 0.08, "cry", 3, "her");
+    Q(E.slump + 0.5, "ev_lips", 0.7, "sto"); Q(E.slump + 0.8, "ev_drool", 0.8, "sto"); Q(E.rear + 0.45, "cry", 1, "her"); Q(E.rear + 0.9, "ev_breath", 0.55, "sto"); Q(E.fake + 0.07, "g_catch", 1, "her");
+    Q(E.bIn + 0.55, "ev_unroll", 1.1, "her"); Q(E.bIn + 0.9, "ev_breath", 0.75, "her"); Q(E.brush - 0.45, "ev_drool", 0.8, "her"); Q(E.brush - 0.25, "ev_breath", 1, "her"); Q(E.brush + 0.05, "ev_lips", 0.9, "her"); Q(E.brush + 0.12, "ev_ugh", 1, "her");
+    Q(E.brush + 0.85, "ev_drool", 0.9, "her"); Q(E.brush + 1.05, "ev_lips", 0.7, "her"); Q(E.brush + 1.25, "ev_ugh", 0.7, "her"); Q(E.brush + 1.5, "ev_breath", 0.8, "her"); Q(E.bOut + 0.5, "g_gasp", 0.7, "her");
+    Q(E.aSpew - 0.02, "ev_spew", 1, "sto"); Q(E.aSpew + 0.14, "cry", 3, "her"); Q(E.bSpew - 0.02, "ev_spew", 0.9, "her"); Q(E.bSpew + 0.14, "gasp", 0.8, "her"); Q(E.deluge - 0.6, "sting", 35); Q(E.deluge - 0.02, "ev_deluge", 1, "sto"); Q(E.deluge + 0.12, "cry", 2, "her");
+    Q(E.deluge + 1.35, "g_gasp", 0.8, "her"); Q(E.deluge + 1.9, "gasp", 0.6, "her"); }
+  return C; }
+if (SND20) CUES.push(...evCues20());
 CUES.push(...gsCues(CUES.filter((c) => c[3] === "her" || c[1] === "gasp" || c[1] === "cry").map((c) => c[0])));   // (round 15: the gut-sound's ring cues, 03 gsCues; silent under classic)
 CUES.sort((a, b) => a[0] - b[0]);
+/* (snd20 mix) the cue governor: a gain per cue, from the list alone (pure, the same every play). The finale fired 20-29 cues a real second
+   (the sprayers' squirts and hisses over the tentacles', the rings' and the waves'): a wall at -9.5 dBFS RMS with the limiter pinned.
+   Detail cues (CUE_DET: name -> the shortest gap between two of it, s) are dropped inside that gap and turned down by the crowd round them
+   (all cues within +-0.5 s: over CUE_N0 a second, gain (N0 / n)^0.6); the beats that tell the story (her voice, the stab, the roar, the
+   clench, the big crush, the gush, the stings ...) are never touched. The opening's footfalls and swipes come up (the jungle was near silent) */
+const CUE_DET = { squirt: 0.15, hiss: 0.4, gurgle: 0.6, squelch: 0.3, drip: 0.3, creak: 0.25, slither: 0.5, lash: 0.12, wetslap: 0.12, spew: 0.35, splash: 0.3, bubbles: 0.4, sap: 0.3, fizz: 0.8, drag: 0.3, scrabble: 0.2, thud: 0.15, groan: 0.25, crush: 0.3, ringroll: 0.5, g_ron: 0.3, g_rpass: 0.3, g_roff: 0.3, peristalsis: 0.2, clamp: 0.15, seep: 0.4, coil: 0.2 }, CUE_N0 = 7;
+const CUE_EV = { ev_ratchet: 1.7, ev_unroll: 1.3, ev_breath: 1.5, ev_drool: 1.6, ev_lips: 1.5, ev_ugh: 1.2 };   // (the beats' own sounds sit over the bed: they are the beat)
+if (SND20) { const last = {}; let lo = 0, hi = 0;
+  CUES.forEach((c) => { const [ct, fx, arg] = c; while (CUES[lo][0] < ct - 0.5) lo++; while (hi < CUES.length && CUES[hi][0] <= ct + 0.5) hi++;
+    if (ct < T_TWITCH) { c[4] = 1.7; return; }
+    if (fx in CUE_EV) { c[4] = CUE_EV[fx]; return; }
+    if (!(fx in CUE_DET) || (fx === "crush" && arg >= 0.8) || ct < T_IN) { c[4] = 1; return; }
+    if (last[fx] !== undefined && ct - last[fx] < CUE_DET[fx]) { c[4] = 0; return; } last[fx] = ct;
+    c[4] = Math.min(1, Math.pow(CUE_N0 / (hi - lo), 0.6)); }); }
 const _panV = new V();
 function panOf(where) {   // -1 .. 1: which side of the lens a cue comes from (her pelvis, the stomach, the pit)
   if (!where) return 0; if (where === "her") R.pelvis.getWorldPosition(_panV); else _panV.copy(where === "sto" ? STO : PIT);
@@ -242,7 +277,7 @@ function fireCues20(t0, t1) {
   if (cueT < t0 - 1e-6 || cueT > t1 + CUE_LA * S.speed + 0.05) cueSync(t0, false);   // (the schedule is not where play is: resync, nothing fired twice or lost)
   const lim = escapeAt !== null ? escapeAt : 1e9;
   while (cueI < CUES.length) { const [ct, fx, arg, wh] = CUES[cueI]; if (ct > t1 + CUE_LA * S.speed) break; const w = ct <= t1 ? 0 : cueAhead(t1, ct); if (w > CUE_LA) break;
-    cueI++; cueT = ct; if (ct < lim) AU.cue(ct, wh, panOf(wh), fx, arg, w); }
+    cueI++; cueT = ct; if (ct < lim && CUES[cueI - 1][4] > 0) AU.cue(ct, wh, panOf(wh), fx, arg, w, CUES[cueI - 1][4]); }
   if (escapeAt === null) { if (S.sky === "storm") for (const s of STRIKES) if (s > t0 && s <= t1) AU.fire("thunder"); }
   else for (const [ct, fx, arg] of ESC_CUES[branch]) { const a = ct + escapeAt; if (a > t0 && a <= t1) AU.fire(fx, arg); }
 }
@@ -409,7 +444,10 @@ function frameBody(now, force) {
     fade = 1 - 0.5 * sm(cardT(), cardT() + 1.2, t);
   } else if (t >= T_SNAP) {
     flash = reduceMotion || BOLD_GULP ? 0 : Math.max(0, 1 - (t - T_SNAP) / 0.12) * 0.5;
-    fade = BOLD_GULP ? lerp(0.58, 0.9, sm(T_SNAP + 0.05, T_IN + 0.6, t)) : 1 - sm(T_SNAP + 0.1, T_BLACK0, t);   // (round 16 bold gulp: no white-out and no black: the light that was left as the crown closed stays, and the throat's glow takes over)
+    /* end20: the bold gulp's floor of light is for the snap only (to T_IN + 0.6, where the gut's own fade below has come up to the same 0.9).
+       It held 0.9 for the rest of the film: the dark at T_BLACK never came ("Under (section)" stayed lit over her held pose until the
+       cut), "Later" came in on a hard cut at 0.9 instead of fading up to 0.75 and out again, and the aftermath did not fade up */
+    fade = BOLD_GULP ? (END20 && t > T_IN + 0.6 ? 0 : lerp(0.58, 0.9, sm(T_SNAP + 0.05, T_IN + 0.6, t))) : 1 - sm(T_SNAP + 0.1, T_BLACK0, t);   // (round 16 bold gulp: no white-out and no black: the light that was left as the crown closed stays, and the throat's glow takes over)
     fade = Math.max(fade, 0.9 * sm(T_IN - 0.25, T_IN + 0.6, t) * (1 - sm(tsto(T_BLACK, -1.1), T_BLACK, t)));
     fade = Math.max(fade, 0.75 * sm(T_BONES, T_BONES + 1.0, t) * (1 - sm(T_BONES_END - 0.7, T_BONES_END, t)));
     fade = Math.max(fade, 0.92 * sm(T_AFTER, T_AFTER + 0.5, t));
@@ -448,7 +486,8 @@ function frameBody(now, force) {
   const hunt = escapeAt === null ? sm(T_TRIP, T_EDGE, t) * (1 - sm(T_SNAP, T_SNAP + 0.3, t)) : sm(T_TRIP, T_EDGE, Math.min(t, escapeAt)) * (1 - sm(escapeAt, escapeAt + 1.5, t));
   const taken = escapeAt === null, inside = taken && inGut(t), ramp = taken ? (SND20 ? sm(evK(T_SPLASH), evK(tsto(T_STILL, -0.4)), evW(t)) : sm(T_SPLASH, tsto(T_STILL, -0.4), t)) : 0,   /* (snd20: the stomach's rise on the insert clock: with the two added beats it was stretched over 36 s more, so the fight before them lost its tension tone, her heart's and the score's climb; it holds through them) */ underW = taken ? (STO_PACE ? sm(T_SUB - 0.05, T_SUB + 0.35, t) : sm(tsto(T_STILL, -0.15), tsto(T_STILL, 0.25), t)) : 0, gone = taken ? sm(tsto(T_STILL, 0.3), tsto(T_BLACK, -0.1), t) : 0;
   const calm = taken ? 0 : sm(escapeAt + 0.5, escapeAt + 4, t);
-  const hush = taken ? chokeHush(t) : 0, hk = 1 - 0.88 * hush;           // the choke's long hold: everything drops away but her heart (and the creaks, cues)
+  const evNear = SND20 && EVS_ON && taken && t > T_EVS0 && t < T_EVS1 ? (() => { const u = t - T_EVS0; return Math.max(0.7 * sm(EVS.face - 0.3, EVS.face + 0.5, u) * (1 - sm(EVS.rear + 1.2, EVS.fake, u)), sm(EVS.bIn + 0.2, EVS.bIn + 1.2, u) * (1 - sm(EVS.bOut, EVS.bOut + 0.6, u))); })() : 0;   // (snd20: a mouth at her face: the bed stands back, its breath and drool are the scene)
+  const hush = taken ? chokeHush(t) : 0, hk = (1 - 0.88 * hush) * (1 - 0.5 * evNear);           // the choke's long hold: everything drops away but her heart (and the creaks, cues)
   const panic = clamp((0.5 * P.fear + 0.2 * P.flail + 0.18 * (FACE.tear || 0) + 0.12 * (FACE.pupil > 0.6 ? 1 : 0) + 0.15 * ramp) * (1 - 0.7 * calm), 0, 1);
   AU.update(dt, { gt: t, rdt: SND20 ? Math.min(1, rdt) : 0, paused: SND20 && !playing, gin: taken && (playing || SND20) && t > T_IN - 0.3 && t < T_BONES + 0.5, crickets: (t < T_TWITCH ? 1 : escapeAt !== null ? sm(escapeAt + 3, escapeAt + 6, t) : sm(T_AFTER + 1, T_AFTER + 3, t)) * (S.sky === "storm" ? 0.3 : 1), drone: hk * Math.max(sm(T_TWITCH, T_BURST, t) * (escapeAt === null ? 1 - sm(T_AFTER, T_AFTER + 1.5, t) : 1 - sm(escapeAt, escapeAt + 1, t)), escapeAt === null ? 1.3 * sm(T_IN - 0.3, T_IN + 0.5, t) * (1 - sm(T_STILL, T_BLACK, t)) + 0.6 * sm(T_BONES, T_BONES + 1, t) * (1 - sm(T_BONES_END, T_AFTER, t)) : 0), wind: S.sky === "storm" ? 1 : 0.3,
     heartRate: taken && t > T_IN ? lerp(148 + 34 * ramp, 44, gone) : 68 + 62 * panic + 24 * hunt + 30 * (taken ? sm(T_POP, T_SNAP, t) : 0),

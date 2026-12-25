@@ -1,0 +1,79 @@
+# Round 20: her face (face20)
+
+Audit of v40.90 (dev `3126c36`), both beats on. Method: the whole film played continuously at its own speed through the film lens
+(`tools/face_clip.js`, 15 frames per film second, 960x540), with FACE, the shot name, the subtitle and her head's place on screen logged
+per frame; `tools/face_clip_sheet.py stats` gives the per-shot numbers (`docs/img/r20/face/audit_stats_ps1.txt`), `sheet` / `clip` / `ab`
+the stills and clips. "read" = her head is at least 12 px in radius, on screen and turned to the lens. Times are film seconds.
+
+Stills: `docs/img/r20/face/audit_evs_ps1.jpg` (the everter sequence, film frame over face crop), `audit_evs_frames_ps1.jpg` (97.3, 97.9,
+105, 106, 107, 111 s), `audit_frozen_pool_ps1.jpg` (rows: 55-62 s, 71-74.5 s, 81-93 s).
+
+## Ranked issues (worst first)
+
+| # | where | what is wrong | evidence |
+|---|---|---|---|
+| 1 | 104.1-107.4 "The second one (close)": the everter's mouth 5 cm off her face | The most important face in the film is a frozen gape. Terror with the jaw hung open and the lids pinned wide for 3.3 s: no disgust at all (there is no disgust expression in the face system: herPinned's `disgust` turns her head and sets P.squint / P.mouth, which the face never reads). She looks straight past it at the lens. | jaw 0.76-0.93, lid 0-0.01, squint <= 0.04, nose <= 0.30, the largest change between frames 0.04; gaze mean (-0.12, 0.0) |
+| 2 | 97.0-98.4 "Her face: it unrolls at her" | The reaction shot shows no face: her own raised forearm is across the lens for the whole shot (both models). The expression under it is a generic alarm -> terror. | `audit_evs_frames_ps1.jpg`, first two frames |
+| 3 | 93-113 the whole everter sequence | Not one blink in 20 s, and no flinch-blink on the feint (9.7), the two spews (15.0, 16.3) or the deluge (17.4). Eyes wander on a random lattice instead of holding on A's mouth, snapping to B when it comes out of the wall on her right, and back. | blinks 0 in every shot 97-113; darts are the idle lattice |
+| 4 | 81.2-92.9 the pool creature ("Her face: it is in here with her", "It comes for her", "A breath", "The stomach turns on her") | No blinks in 12 s. "A breath" is the same wide gape as the fright before it (jaw 0.70-0.86): no spent, heaving exhaustion after the cut. Eyes do not track the head as it comes. | blinks 0; jaw / lid ranges in the stats |
+| 5 | 54.9-61.8 "From below: the bulbs" .. "She might get out (her face)", "Sliding out (her face)" | Seven seconds of one held face: teeth gritted, eyes up, nothing moving. Two of these are face shots. | jaw 0-0.04, squint 1.0, lid 0.47-0.58, gaze y 0.86-0.96, ears 0.68 flat, 0 blinks, 0 darts, largest step 0.10 |
+| 6 | 71.0-74.5 "It toys with her", "Her face: it is choosing", "Her face, under it" | One expression held through three shots while a tentacle weaves in front of her face; her eyes never follow it (0 darts), and the first gush (72.7) gets no flinch. | jaw 0.41-0.63, lid 0.35-0.55, gaze fixed (-0.03, -0.29) |
+| 7 | 62-126 the stomach as a whole | No exhaustion arc. Her face at 115-121 has the same energy as at 64: brows, lids and jaw never tire, the blinks never slow, the breath never gets heavier. | compare "Pounding" 64 s with "Spat back" 118 s in the stats |
+| 8 | everywhere in the gut | Ears are dead. `earsBack` sits at 1.0 for nearly all of 62-118 s and the twitch is multiplied by (1 - earsBack), so they never move; they never swivel toward a hiss, a slither or a squelch before she looks. A serval's ears lead her eyes. | earsB (1, 1) in most stomach shots |
+| 9 | every wordless sound she makes | Her mouth follows the subtitled lines only. The cries, gasps, groans and sobs in the cue list ("cry" 0-3, "gasp", "groan", the gut-sound's g_gasp / g_catch) do not move her mouth: e.g. the gasp at EVS.face + 0.1 and at EVS.brush + 0.4, the cry on every stomach heave. | 17_game CUES with "her"; 11c reads BARKS only |
+| 10 | 45.7-48.2, 62.8, 118.3 | Pops: a whole-face change inside one frame at "The choke (her face)" (45.78), "It lets her go" (62.76), "Dragged away" (48.16), "Spat back" (118.31). | pop 1.00 @ 45.78, 0.93 @ 62.76, 0.83 @ 48.16, 0.73 @ 118.31 (at 15 fps; to be re-measured at 60) |
+| 11 | PS1 head | The painted face cannot show disgust or a hard squint with open eyes: mouth tiles are rest / frown / A / O / U / E / scream / snarl / clench, and there is no nose-wrinkle. Gaze tiles switch at +-0.33, so small darts are invisible. At film resolution her face is about 20 px across: only big shapes read (eye whites, the mouth's dark, the ears). | 08e p1FaceUpdate |
+| 12 | 107.4-113 "It spews by her", "The roof lets go" | Under the spray her face is behind her arms (right), but before each gout there is no anticipation (eyes going to the head that swells) and after it no settle. | strain keys only |
+| 13 | 118.9-121.3 "The acid rises", "At the surface (her face)" | Held squint 1.0 with lids 0.52-0.61: frozen again in a face shot. | stats |
+| 14 | hair and braids | To do: braid / lock across her face in "The second one (close)"; stiffness in the pinned pose. Body-side physics is lab18's; the braid geometry is mine. | `audit_evs_frames_ps1.jpg` 105-107 |
+| 15 | outside the allowed set | The main line has a grin at the slash ("defiant", mouthSmile 0.55 at "HA!") and the two escape branches end on relief, a laugh and a wry smile. The brief allows fear, horror, disgust, effort, pain and exhaustion only. I will take the grin out behind the toggle; the branch endings need a decision from the parent (exhausted relief with no smile is my proposal). | EXPR defiant / grimRelief / softRelief / laughing / wry |
+
+## Plan (behind `snaptrap-face20`, default on, off = pixel-identical)
+
+1. A threat-driven layer on top of the keyed track: gaze (saccades to the nearest threat, with glances away and back), lids and pupils,
+   flinch-blinks on spews and impacts, a jaw that works with effort and with every sound she makes, ears that lead (swivel, then flatten).
+2. Disgust as its own expression (nose wrinkled, upper lip lifted off the teeth on one side, mouth shut tight and pulled down, one eye
+   narrower, head already turned by herPinned, eyes dragged back to it), with a PS1 mouth tile and eye tile to carry it.
+3. The two everter reaction shots, driven by acid18's pin fields (disgust, flinch, hit) and windows (evSeqW, T_EVS0, T_EVS1).
+4. Exhaustion that grows from the splash to the end.
+5. The frozen stretches (5, 6, 13), the pops (10), the sounds (9).
+
+## Batch 1 (the pool creature and the everter sequence): what changed
+
+Toggle `snaptrap-face20` (Run setup > Her; default on; off = the face as it was, still_ab 0.000 %).
+
+- **A threat-driven layer** in `11c_face.js` (`face20`), over the keyed track, pure in scene time:
+  - *Gaze*: her eyes hold the real mouth of what is at her (A, then B when it comes out of the wall, then the roof head; the pool creature's
+    head; in the spray section the spewer about to fire), in held fixations with 50 ms saccades, a few glances away and back.
+  - *Flinch-blinks* on every spew that lands (SPR_HITS), every feint, the lunge, the wall at her back, the brush, the two spews and the
+    deluge: lids slam, the face winces, then the eyes come back wider and settle. Before a spew she watches it swell (anticipation).
+    A new threat (B out of the wall, the roof groaning) flies her eyes open with no blink.
+  - *Blinks* ride about a third of the saccades (the sequence had none in 20 s).
+  - *Ears*: half back and working while she watches, one pricks toward each wet sound (squelch, hiss, slither, creak) before the other,
+    both slam flat on a fright, in disgust and under the spray. A prick now lifts that ear off flat.
+  - *Voice*: every cry, whimper, scream, sob, gasp and groan in the cue list shapes her mouth for as long as it sounds.
+- **Disgust** (new `EXPR.disgust`): nose wrinkled, upper lip lifted off gum and teeth on one side, the mouth dragged wide and down, both
+  eyes screwed shut; when she has to look, the far eye flies open on it and shuts again; two gags she clamps down on; it starts a beat
+  before herPinned turns her head and lingers 1.5 s after B draws off. Before it, as B comes: `horrorWatch` (eyes pinned on it, mouth
+  dragged wide). Under the spray: `sprayed` (everything shut, lips sealed). After the cut and after B: `heaving` (exhaustion).
+  Driven by acid18's clock and fields: T_EVS0 / T_EVS1, EVS.*, the pin's `hit`, the same windows as its `disgust` and `flinch`.
+- **PS1 head** (`08e`): two new mouth tiles, `disgust` (the lopsided bared grimace) and `sealed`, mirrored to the side she sneers on.
+- Hooks outside my files (all gated by FACE20): the toggle const in `01_core`; its row in `17z_setup`; two tile names in `08d` P1_MOUTHS;
+  `12dz` evsShots "Her face: it unrolls at her" uses `f20UnrollLens` (a higher lens, her forearm was across the stock one).
+
+Clips (before over after, film frame beside the face crop, at the film's own speed): `docs/img/r20/face/b1_everters_ps1.mp4`,
+`b1_everters_detailed.mp4` (96.9-113.2 s), `b1_pool_ps1.mp4`, `b1_pool_detailed.mp4` (81.1-93 s). Stills: `b1_second_one_ps1.jpg`,
+`b1_second_one_detailed.jpg` (104.2-107.3 s).
+
+Numbers, PS1 (before -> after): "The second one (close)" lids 0-0.01 -> 0-1, nose <= 0.30 -> 0.26-1, eyes shut 0 % -> 78 % of the shot with
+6 looks, gaze mean (-0.12, 0.0) -> (-0.81, 0.43) (on B); blinks in 97-113 s: 0 -> 9; ears moving in every shot.
+Gates: seek_test ps1 OK, detailed OK; still_ab (toggle off vs dev) 0.000 % at 25.9 60 72.3 81.8 90 97.6 103 106 110 115.7 121 (ps1) and
+at 25.9 72.3 81.8 97.6 106 110 118.2 (detailed). (9.4 s differs 0.02 % between two runs of the dev build itself: not this change.)
+
+Still wrong after batch 1:
+- "Her face: it unrolls at her": the new lens shows her face for the first half of the shot; from 97.7 s her warding forearms cross her face
+  from every front angle (lab18's ward / push targets in herPinned sit at face height). Needs her hands kept under her chin until the cut
+  at EVS.come + 0.2, or a different staging of the shot.
+- At film size on PS1, in "The second one (close)" her head is turned three-quarters away (the pin's disgust turn), so the mouth is nearly
+  edge-on; the eyes and the ears carry it. A lens a little further round to her face side would show the grimace.
+- Items 5-10, 13-15 of the list (frozen stretches, exhaustion arc, pops, tile chatter) are the next batches.

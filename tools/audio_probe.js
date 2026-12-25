@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /* Round 20 (snd20): hear the film by seeing it. Plays the film headless (frames driven by hand at 60 Hz real time, drawing off), records every
    AU.update and every cue (AU.rec), renders that recording through the very same audio graph on an OfflineAudioContext, and prints a timeline:
-     per real second: scene time, shot anchor, peak / RMS (dBFS) of what is heard, the peak of the mix as it enters the limiter, samples over the
-     soft clip's knee (0.7) and over full scale there, voices sounding (one-shot sources alive), cues fired;
+     per real second: scene time, shot anchor, peak / RMS (dBFS) of what is heard, the peak of the mix as it enters the limiter, samples over 0.7 and
+     over 1.0 there (how hard the limiter and the soft clip behind it are driven), voices sounding (one-shot sources alive), cues fired;
      every cue: scene time, name, argument, where, the option's gain; doubles (the same cue twice within 60 ms); silence gaps; clipping totals.
    Then tools/audio_probe_sheet.py draws the level curve + spectrogram PNG and adds per-second band levels and narrow-tone (piercing) flags.
    usage: node tools/audio_probe.js [--fps 60 (the frame rate played at: 8 = a slow phone)] [--html snaptrap.html] [--models ps1] [--ls k=v,k=v] [--from 0] [--to end] [--speed 0.75] [--mode <gut sound>]
@@ -61,7 +61,7 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
       tot.pk = Math.max(tot.pk, pk); tot.ppk = Math.max(tot.ppk, ppk); tot.over07 += o7; tot.over1 += o1; tot.full += fs; }
     // the most one-shot voices alive at once (sweep), and where
     const ev = []; for (const v of vox) if (v[1] < Infinity) { ev.push([v[0], 1], [v[1], -1]); } ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]); let c = 0, mx = 0, mxAt = 0; for (const e of ev) { c += e[1]; if (c > mx) { mx = c; mxAt = e[0]; } }
-    const cues = rec.filter((e) => e.k === 'c').map((e) => [+(e.rt - r0).toFixed(3), +e.ct.toFixed(3), e.name, e.arg === undefined ? null : e.arg, e.where || '', +(e.pan || 0).toFixed(2), +s.info().gsCueGain(mode || s.AU.mode, e.ct, e.name, e.where).toFixed(2)]);
+    const cues = rec.filter((e) => e.k === 'c').map((e) => [+(e.rt - r0).toFixed(3), +e.ct.toFixed(3), e.name, e.arg === undefined ? null : e.arg, e.where || '', +(e.pan || 0).toFixed(2), +(s.info().gsCueGain(mode || s.AU.mode, e.ct, e.name, e.where) * (e.m === undefined ? 1 : e.m)).toFixed(2)]);
     const PK = ['gin', 'paused', 'drone', 'heartAmt', 'heartRate', 'panic', 'breathAmt', 'flesh', 'crush', 'acid', 'tension', 'strain', 'muffle', 'inside', 'beast', 'score', 'crickets'];
     const ptrace = { keys: PK, rows: us.filter((_, i) => i % 6 === 0).map((e) => [+(e.p.gt || 0).toFixed(3), ...PK.map((k) => +(+e.p[k] || 0).toFixed(3))]) };
     // cue timing: when each cue sounds (its frame's stamp + its lead) against the real moment the scene clock passed its time (between frames, linear)
@@ -80,7 +80,7 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
   fs.writeFileSync(P('probe.json'), JSON.stringify(rep).replace(/\},\{/g, '},\n{').replace(/\],\[/g, '],\n['));
   const anchorAt = (t0, t1) => info.anchors.filter(([t]) => t >= t0 && t < t1).map((x) => x[1]).join(','), L = [];
   L.push(`# audio probe: ${opt.html} ${JSON.stringify(ls)} scene ${from}..${to.toFixed(2)} s, speed ${opt.speed || 'film'}, ${R.dur.toFixed(1)} s real, inserts evbeat ${info.EVB_X} s @${info.T_EVB0}, evseq ${info.EVS_X} s @${info.T_EVS0}`);
-  L.push(`# total: peak ${R.tot.peak} dBFS, limiter-input peak ${R.tot.prePeak} dBFS, samples over the soft-clip knee ${R.tot.over07}, over full scale before the clip ${R.tot.over1}, at full scale out ${R.tot.fullScale}; sources started ${R.tot.sources} (${R.tot.beds} beds), most one-shot voices at once ${R.tot.maxVoices} (real ${R.tot.maxVoicesAt} s)`);
+  L.push(`# total: peak ${R.tot.peak} dBFS, limiter-input peak ${R.tot.prePeak} dBFS, limiter-input samples over 0.7 ${R.tot.over07}, over 1.0 ${R.tot.over1}, output samples at full scale ${R.tot.fullScale}; sources started ${R.tot.sources} (${R.tot.beds} beds), most one-shot voices at once ${R.tot.maxVoices} (real ${R.tot.maxVoicesAt} s)`);
   L.push(`# cue timing at ${opt.fps} fps (ms late against the scene clock): ${R.lateS ? `mean |${R.lateS.mean}|, p95 ${R.lateS.p95}, min ${R.lateS.min}, max ${R.lateS.max} (${R.lateS.n} cues)` : 'n/a'}`);
   L.push(`# doubles (same cue within 60 ms): ${dbl.length}${dbl.slice(0, 40).map((d) => ` ${d[1]}@${d[0]}`).join('')}`);
   L.push(`# silences (>= 2 s under -50 dBFS rms): ${gaps.map((g) => `${g[0]}..${g[1]} (${g[2]} s)`).join('; ') || 'none'}`);
