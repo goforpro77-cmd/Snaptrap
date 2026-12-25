@@ -14,7 +14,12 @@
    tentacles are wet dark flesh (12d2 paints them), thicker, slower and heavier; one that has no limb to take or lash to make sinks back
    into the wall (TN_ACTIVE), so only the ones at work are out. Pure in t. */
 /* (BOLD_STO itself is defined in 10b, which reads it first) */
-const TN_PS1 = LOOK.ps1, TN_H = 1 / 120, TN_IT = BOLD_STO ? 8 : 5, TN_ITC = BOLD_STO ? 5 : 4,   /* (TN_ITC: the iteration her contacts run in: classic the last) */ TN_RAD = TN_PS1 ? 5 : 9, TN_SUB = TN_PS1 ? 1 : 2, TN_GAP = TN_PS1 ? 0.009 : 0.006;
+/* (mob20, phone mode's lighter gut: the tentacles take ONE step a rendered frame, as long as the frame's own film time (two or more only when
+   that is over 1/15 s; never over 1/15 s a step), not a fixed 120 a film second: at 10 fps that was 9 steps a frame, each with its length
+   sweeps, and the slower the frame the more of them. The damping is per second (damp0 ^ (120 h)), the carried velocity is scaled by the
+   ratio of this step to the last (Verlet with a varying step), the length sweeps are 32 for 64. Off: 120 Hz as before) */
+let TN_H = PHONE.lite ? 1 / 60 : 1 / 120, tnHr = 1;
+const TN_PS1 = LOOK.ps1, TN_IT = BOLD_STO ? 8 : 5, TN_ITC = BOLD_STO ? 5 : 4,   /* (TN_ITC: the iteration her contacts run in: classic the last) */ TN_RAD = TN_PS1 ? 5 : 9, TN_SUB = TN_PS1 ? 1 : 2, TN_GAP = TN_PS1 ? 0.009 : 0.006;
 const tnTex = canvasTex(TN_PS1 ? 32 : 128, TN_PS1 ? 64 : 256, (g, w, h) => {
   // u: round the tentacle, the belly (suckers) in the middle; v: along it, tiling every 6 suckers
   const r = rnd(77), col = (x) => { const d = Math.abs(x / w - 0.5) * 2;                      // 0 belly .. 1 spine
@@ -362,16 +367,41 @@ function tnWind(T, limb, W, cinch) {
     T.tg[o] = SC[c] + SC[c + 3] * rho; T.tg[o + 1] = SC[c + 1] + SC[c + 4] * rho; T.tg[o + 2] = SC[c + 2] + SC[c + 5] * rho; T.inw[o] = -SC[c + 3]; T.inw[o + 1] = -SC[c + 4]; T.inw[o + 2] = -SC[c + 5]; T.pin[k] = Math.min(1, k - kb); }
 }
 tnWind.s = new Float32Array(48 * 8);
-/* sph18 r20 (localStorage `snaptrap-tentbind` = on (default) | off), the arrival loop (119.5-120.0): she is balled up when W takes her
+/* sph18 r20 (localStorage `snaptrap-tentbind` = on | off (default, until the band is fixed)), the arrival loop (119.5-120.0): she is balled up when W takes her
    waist, so its coil goes round all of her (chest, thighs, shins, an upper arm) and stood 4-15 cm off that bundle, a loose hoop round her
    outline on the film lens. Now each wound point is drawn in onto the bundle: its gap to her (tube surface to her capsules) closes from
    5 cm to 1.2 cm as the coil cinches, a binding that visibly tightens; in at TN_BINDV m/s at most (out at once: never into her), then the
    ramps again so no point steps off its neighbours. */
-const TN_BIND = (() => { try { return localStorage.getItem("snaptrap-tentbind") !== "off"; } catch (e) { return true; } })();
+const TN_BIND = (() => { try { return localStorage.getItem("snaptrap-tentbind") === "on"; } catch (e) { return false; } })();   // (parent, v41.03 review: default OFF until the band sits from the navel DOWN: it rode on her ribs)
+/* sph18 r20 (localStorage `snaptrap-tentclay` = on (default) | off), qa #18 with sto19: in each squeeze of the clench (12a4 sto19,
+   stoClenchSq; nothing without it or with its key off) her chamber closes onto her outline, but sto19's wall keeps a sheath round every
+   drawn ring, so a free span standing off her flank or back held the wall off her there. Now in a squeeze each free ring 1-18 cm off her
+   is drawn down onto her (centre along her field's slope to 3 cm off: she still moves after 12c in the frame), its root end left on the wall (ramped in over 6 rings), at
+   TN_CLV m/s at most, and the thin-only last word runs again after it: the tentacles lie along her limbs and waist under the wall. */
+const TN_CLAY = (() => { try { return localStorage.getItem("snaptrap-tentclay") !== "off"; } catch (e) { return true; } })();
+const TN_CLV = 0.5, TN_CLG = 0.03, TN_CLR = 0.18;
+const tnClenchQ = (t) => (typeof stoClenchSq === "function" ? clamp(stoClenchSq(t) || 0, 0, 1) : 0);
+function tnClenchLay(T, RG, q) {
+  if (!RG || !RG.n) return false; const n = RG.n, C = RG.c, R = RG.r, Wd = RG.w;
+  if (!T.cla || T.cla.length < n) { T.cla = new Float32Array(n); T.claT = -1e9; }
+  const A = T.cla, live = !tnReset && tnT - T.claT > 0 && tnT - T.claT < 0.1, mx = TN_CLV * Math.max(tnDt, 1 / 120), e = 0.004; T.claT = tnT;
+  if (q <= 0 && !A.some((v) => v > 0)) return false; let moved = false;
+  for (let j = 1; j < n; j++) { const o = j * 3, x = C[o], y = C[o + 1], z = C[o + 2], r = R[j];
+    const d0 = bodySD(x, y, z); let want = 0, gx = 0, gy = 0, gz = 0;
+    if (!(Wd && Wd[j] > 0.5) && d0 > r + TN_CLG && d0 < r + TN_CLR) { gx = bodySD(x + e, y, z) - bodySD(x - e, y, z); gy = bodySD(x, y + e, z) - bodySD(x, y - e, z); gz = bodySD(x, y, z + e) - bodySD(x, y, z - e);
+      const gl = Math.hypot(gx, gy, gz); if (gl > 1e-6) { gx /= gl; gy /= gl; gz /= gl; want = q * Math.min(1, j / 6) * (d0 - r - TN_CLG) * sm(TN_CLR, TN_CLR * 0.67, d0 - r); } }
+    let a = live ? clamp(want, A[j] - mx, A[j] + mx) : want; a = Math.max(0, Math.min(a, d0 - r - TN_CLG)); A[j] = a;
+    if (a > 0 && (gx || gy || gz)) { C[o] = x - gx * a; C[o + 1] = y - gy * a; C[o + 2] = z - gz * a; moved = true; } }
+  return moved;
+}
 const TN_BINDV = 1.5, TN_HELT = 2.25, TN_HELH = 0.24, TN_HEL0 = 0.02;   // (the helix: turns, the share of the spine-neck bone they lap over, and the height its first turn starts from)
+/* (for lab18: her tuck and gasp follow the coil) tnBindSq(t): how far the waist coil has cinched onto her, 0..1, as last laid (0 with the
+   key off, or once W has not wound her for 0.1 s) */
+function tnBindSq(t) { return TN_BIND && tnBind.t !== undefined && Math.abs((t === undefined ? tnT : t) - tnBind.t) < 0.1 ? tnBind.sq : 0; }
 function tnBind(T, SC, k0, n, m, lr, cinch) {
   if (!T.bd || T.bd.length < n) { T.bd = new Float32Array(n); T.bdT = new Float32Array(n).fill(-1e9); }
   const BD = T.bd, BT = T.bdT, gap = 0.05 - 0.038 * clamp(cinch, 0, 1), dt = tnDt;
+  tnBind.sq = clamp(cinch, 0, 1); tnBind.t = tnT;
   for (let k = k0, q = 1; k < n; k++, q++) { const c = q * 8, rk = T.rk[k], ox = SC[c], oy = SC[c + 1], oz = SC[c + 2], ux = SC[c + 3], uy = SC[c + 4], uz = SC[c + 5];
     let rho = SC[c + 6], r = rho;
     for (let it = 0; it < 40 && r > lr * 0.6; it++) { const r2 = r - 0.005; if (bodySD(ox + ux * r2, oy + uy * r2, oz + uz * r2) < rk + gap) break; r = r2; }   // (in while it stays clear by the gap)
@@ -560,12 +590,12 @@ function tnLay(T, D) {                                                      // t
 const TN_LAYV = 0.015;
 function tnLayIn(T, o, x, y, z, w, k) {
   const P = T.p, dx = (x - P[o]) * w, dy = (y - P[o + 1]) * w, dz = (z - P[o + 2]) * w, dl = Math.hypot(dx, dy, dz);
-  const mv = TN_LAYV + Math.hypot(T.tg[o] - T.tg0[o], T.tg[o + 1] - T.tg0[o + 1], T.tg[o + 2] - T.tg0[o + 2]) * Math.min(1, TN_H / Math.max(tnDt, TN_H)), f = dl > mv ? mv / dl : 1;   // (the place's own move: this step's share of the frame's)
+  const mv = TN_LAYV * (PHONE.lite ? TN_H * 120 : 1) + Math.hypot(T.tg[o] - T.tg0[o], T.tg[o + 1] - T.tg0[o + 1], T.tg[o + 2] - T.tg0[o + 2]) * Math.min(1, TN_H / Math.max(tnDt, TN_H)), f = dl > mv ? mv / dl : 1;   // (the place's own move: this step's share of the frame's)
   P[o] += dx * f; P[o + 1] += dy * f; P[o + 2] += dz * f;
   if (w >= 1 && Math.hypot(x - P[o], y - P[o + 1], z - P[o + 2]) < 0.004) T.arr[k] = 1;
 }
 function tnStep(T, D, a) {
-  const n = T.n, P = T.p, O = T.o, damp = TN_CALM ? (BOLD_STO ? 0.9 : 0.84) : BOLD_STO ? 0.93 : 0.86, gy = (BOLD_STO ? -4.2 : -2.6) * TN_H * TN_H, tipK = D.cut ? T.kc : n - 1, py = poolYAt(tnT);
+  const n = T.n, P = T.p, O = T.o, damp0 = TN_CALM ? (BOLD_STO ? 0.9 : 0.84) : BOLD_STO ? 0.93 : 0.86, hk = TN_H * 120, damp = PHONE.lite ? Math.pow(damp0, hk) * tnHr : damp0, gy = (BOLD_STO ? -4.2 : -2.6) * TN_H * TN_H, tipK = D.cut ? T.kc : n - 1, py = poolYAt(tnT);
   const wph = (tnT - EXIT_X) * (2.1 + 0.25 * T.i) * (BOLD_STO ? 0.55 : 1) * (TN_CALM ? 0.5 : 1) + T.i * 1.9, wamp = 0.00014 * D.writhe * D.grow * (TN_CALM ? 0.6 : 1);   // a slow swell along it, not a wiggle
   for (let k = 0; k < n; k++) {
     const o = k * 3;
@@ -574,7 +604,7 @@ function tnStep(T, D, a) {
     if (w >= 1) { O[o] = P[o]; O[o + 1] = P[o + 1]; O[o + 2] = P[o + 2];
       if (TN_LAY && !T.arr[k]) { tnLayIn(T, o, lerp(T.tg0[o], T.tg[o], a), lerp(T.tg0[o + 1], T.tg[o + 1], a), lerp(T.tg0[o + 2], T.tg[o + 2], a), 1, k); continue; }
       P[o] = lerp(T.tg0[o], T.tg[o], a); P[o + 1] = lerp(T.tg0[o + 1], T.tg[o + 1], a); P[o + 2] = lerp(T.tg0[o + 2], T.tg[o + 2], a); continue; }
-    const loose = D.cut && k > T.kc, dm = loose ? (P[o + 1] < py + 0.01 || tnT > tsto(T_CLENCH, 0.2) ? 0.8 : 0.97) : damp;
+    const loose = D.cut && k > T.kc, dm0 = loose ? (P[o + 1] < py + 0.01 || tnT > tsto(T_CLENCH, 0.2) ? 0.8 : 0.97) : damp, dm = loose && PHONE.lite ? Math.pow(dm0, hk) * tnHr : dm0;
     const vx = (P[o] - O[o]) * dm, vy = (P[o + 1] - O[o + 1]) * dm, vz = (P[o + 2] - O[o + 2]) * dm;
     O[o] = P[o]; O[o + 1] = P[o + 1]; O[o + 2] = P[o + 2];
     P[o] += vx; P[o + 1] += vy + (loose ? -9.8 * TN_H * TN_H : gy); P[o + 2] += vz;
@@ -847,7 +877,7 @@ const tnBA = new Float32Array(6), tnBB = new Float32Array(6), TN_APART = 0.012;
    short), distance-only sweeps over the free span, alternately from each end; a free tentacle's span then follow-the-leader from the
    root (exact). Where its end is wound on her both ends are held and the sweeps converge onto them. What this leaves against her and the
    wall is taken up by the drawn rings (tnSettle / tnGuard), as before. */
-const TN_LENIT = 64, TN_LENW = 1.7;   // (sweeps; over-relaxed: the held span converges in ~60, not ~600)
+const TN_LENIT = PHONE.lite ? 32 : 64, TN_LENW = 1.7;   // (sweeps; over-relaxed: the held span converges in ~60, not ~600)
 function tnLen(T) {
   const D = T.D, P = T.p, n = T.n; let kE = D.cut ? T.kc : n - 1;
   for (let k = 1; k <= kE; k++) if (T.pin[k] > 0) { kE = k; break; }
@@ -1042,7 +1072,9 @@ function tentAnim(t) {
   const key = String(escapeAt) + branch, dt = tnLast === null ? 1 : t - tnLast, reset = tnLast === null || dt < 0 || dt > 0.25 || key !== tnKey;
   tnLast = t; tnKey = key; tnDt = reset ? 0 : dt; tnReset = reset;
   let steps = 0;
-  if (!reset) { tnAcc += dt; steps = Math.min(24, Math.floor(tnAcc / TN_H)); tnAcc -= steps * TN_H; if (tnAcc > TN_H) tnAcc = 0; } else tnAcc = 0;
+  let hr0 = 1;
+  if (PHONE.lite) { if (!reset && dt > 0) { steps = Math.min(4, Math.max(1, Math.ceil(dt * 15 - 1e-9))); const h = clamp(dt / steps, 1 / 240, 1 / 15); hr0 = h / TN_H; TN_H = h; } }
+  else if (!reset) { tnAcc += dt; steps = Math.min(24, Math.floor(tnAcc / TN_H)); tnAcc -= steps * TN_H; if (tnAcc > TN_H) tnAcc = 0; } else tnAcc = 0;
   let suck0 = 0; const live = tnLive; live.length = 0;
   for (const T of tents) {
     T.anchor0.copy(T.anchor); T.suck0 = suck0; suck0 += T.n;
@@ -1065,9 +1097,10 @@ function tentAnim(t) {
   }
   // the ropes step together, so each keeps clear of the others as it moves (a fresh one is laid and pre-rolled first)
   const T1 = performance.now();
-  if (live.some((T) => T.fresh)) for (let s = 0; s < 40; s++) { for (const T of live) if (T.fresh) tnStep(T, T.D, 1); tnApart(live, true); tnEvApart(live, 1); if (BOLD_STO) for (const T of live) if (T.fresh) tnLen(T); }
+  tnHr = 1; if (PHONE.lite && live.some((T) => T.fresh)) { const h = TN_H; TN_H = 1 / 60; for (let s = 0; s < 24; s++) { for (const T of live) if (T.fresh) tnStep(T, T.D, 1); tnApart(live, true); tnEvApart(live, 1); if (BOLD_STO) for (const T of live) if (T.fresh) tnLen(T); } TN_H = h; }
+  else if (live.some((T) => T.fresh)) for (let s = 0; s < 40; s++) { for (const T of live) if (T.fresh) tnStep(T, T.D, 1); tnApart(live, true); tnEvApart(live, 1); if (BOLD_STO) for (const T of live) if (T.fresh) tnLen(T); }
   for (const T of live) { const D = T.D; D.dK = BOLD_STO && !T.fresh && steps > 0 ? clamp((D.K || 0) - (D.K0 || 0), -0.03, 0.03) / steps : 0; D.K0 = D.K || 0; }
-  for (let s = 0; s < steps; s++) { for (const T of live) if (!T.fresh) tnStep(T, T.D, (s + 1) / steps); tnApart(live, false); tnEvApart(live, 0.6); if (BOLD_STO) for (const T of live) if (!T.fresh) tnLen(T); }
+  for (let s = 0; s < steps; s++) { tnHr = s === 0 ? hr0 : 1; for (const T of live) if (!T.fresh) tnStep(T, T.D, (s + 1) / steps); tnApart(live, false); tnEvApart(live, 0.6); if (BOLD_STO) for (const T of live) if (!T.fresh) tnLen(T); }
   tnStats.step += performance.now() - T1;
   for (const T of live) { const D = T.D;
     { // what is drawn eases after the rope (~70 ms) where it is free: the solver's contacts (her, the wall, the pool) nudge its points every
@@ -1081,6 +1114,7 @@ function tentAnim(t) {
   }
   { const Tc = performance.now(); tnRingsApart(live);
     if (TN_GEASE) for (const T of live) { tnCalm(T.rings, tnDt, true); if (T.D.cut && T.rings2) tnCalm(T.rings2, tnDt, false); tnFinalThin(T.rings, true); if (T.D.cut && T.rings2) tnFinalThin(T.rings2, false); }
+    if (TN_CLAY) { const q = tnClenchQ(tnT); for (const T of live) if (tnClenchLay(T, T.rings, q)) tnFinalThin(T.rings, true); }
     for (const T of live) { const D = T.D; T.drawn = true;
       if (D.cut) { tnBuild(T, T.mesh, T.rings, 0, T.kc, T.suck0); tnBuild(T, T.mesh2, T.rings2, T.kc + 1, T.n - 1, T.suck0); tnCap(T.caps[0], T, T.kc, 1); tnCap(T.caps[1], T, T.kc + 1, -1); }
       else tnBuild(T, T.mesh, T.rings, 0, T.n - 1, T.suck0); }

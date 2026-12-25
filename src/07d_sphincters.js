@@ -375,7 +375,7 @@ function psGrip(k, t) { if (escapeAt !== null) return 0;
   if (SPH_SLAM) { const L = chewEnv(k, t) * spsL0(k, t); return Math.max(L, PS_SNUG * chewEnv(k, t)); }   // (sph18: the slam's closure, with its quiver; it never lets up past ~30%)
   const e = chewEnv(k, t), bite = e <= 0 ? 0 : e * (0.55 + 0.45 * sm(0.25, 0.85, chewAt(k, t) / Math.max(e, 1e-3)));
   // and snug on her the whole time she is in it (the gap at most 0.4 PS_GAP): a wrap that wavered round the 4 cm line between the bites read as pops
-  const base = PS_SNUG * (k === "thr" ? sm(T_GULP, T_GULP + 0.4, t) * (1 - sm(THR_MK[THR_MK.length - 2] - 0.1, THR_MK[THR_MK.length - 2] + 0.3, t)) : sm(T_CARDIA, T_CARDIA + 0.4, t) * (1 - sm(T_FALL - 0.3, T_FALL, t)));
+  const base = PS_SNUG * (k === "thr" ? sm(T_GULP, T_GULP + 0.4, gulpW(t)) * (1 - sm(THR_MK[THR_MK.length - 2] - 0.1, THR_MK[THR_MK.length - 2] + 0.3, t)) : sm(T_CARDIA, T_CARDIA + 0.4, t) * (1 - sm(T_FALL - 0.3, T_FALL, t)));
   return Math.max(bite, base); }
 /* round 17b: the throat's depths while the purse-string has let her go. Opened round her, the ring shows down past her into nothing drawn
    (the renderer's clear colour, the fog's cold purple, graded to a pale lavender ring round her, 24.93-25.10; classic's shut rim hid it):
@@ -572,7 +572,7 @@ function sphUpdate(t) {
     let seen = true; if (PERF_CULL) { g.getWorldPosition(_sphSp.center); _sphSp.radius = 1.6; seen = _sphFr.intersectsSphere(_sphSp); }
     if (((near || c.distanceTo(g.position) < 3.5) && seen) || lt === null || Math.abs(t - lt) > 0.25) {
       const ce = escapeAt === null ? chewEnv(k, t) : 0; CW.bite = ce > 0 ? chewAt(k, t) : 0;
-      CW.lb = SPH_LOBES ? ce : 0; CW.ph = pumpG(t) + (k === "thr" ? 3 * slipIn(THR_SLIP, T_GULP + 0.02, t) : 3 * slipIn(CAR_SLIP, CHEW_MK[0], t));   // (the rolls: one per pump's surge, one per lurch of the first slide)
+      CW.lb = SPH_LOBES ? ce : 0; CW.ph = pumpG(t) + (k === "thr" ? 3 * slipIn(THR_SLIP, T_GULP + 0.02, gulpW(t)) : 3 * slipIn(CAR_SLIP, CHEW_MK[0], t));   // (the rolls: one per pump's surge, one per lurch of the first slide)
       CW.t = t; CW.k = k; CW.ce = ce; CW.dy = ce > 0 ? -0.045 * chewDrag(k, t) : 0; CW.roll = ce > 0 ? 0.12 * ce * Math.sin(1.7 * pumpX(t)) : 0;
       sphCollarUpdate(S, k === "thr" ? gutS.thrSpr.x : gutS.carSpr.x); if (k === "thr") { JUNC_PAD = escapeAt === null ? chewEnv("thr", t) : 0; sphJunction(); } SPH_SEEN[k] = t; }
     else { const C = S.collar, D = C.ps || C.bulb; if (D) { D.mesh.visible = g.visible; C.mesh.visible = false; } else C.mesh.visible = g.visible; } }

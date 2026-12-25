@@ -412,3 +412,28 @@ Gates (dev df304b4):
 - seek_test OK on ps1 and detailed.
 
 Clip: r18_tentstage/r20d_film_120.5_124.5.mp4 (dev | this build, film lens, continuous).
+
+## Round 20, batch e: free spans lie on her in the clench's squeezes (`snaptrap-tentclay`, default on); `tnBindSq(t)` for lab18
+
+qa #18 with sto19: sto19's clench wall keeps a sheath round every drawn ring, so a free span standing off her flank or back held the wall off her.
+
+Fix (tnClenchLay, after the guards):
+- Driven by sto19's `stoClenchSq(t)` (12a4, claude/r19-sto). There is nothing without it, so on dev this batch is pixel-identical with the toggle on.
+- In a squeeze, each free ring 1–18 cm off her is drawn down along her field's slope to 3 cm off her.
+- Its root end stays on the wall (ramped in over 6 rings), at no more than 0.5 m/s.
+- Then the thin-only last word (tnFinalThin) runs again. Without that re-run, the first cut stepped through her and the wall 13 times each.
+- 3 cm, not 1.2: she still moves after 12c in the frame, and at 1.2 cm B stepped 10.7 mm into her at 128.3.
+
+Effect, tested on claude/r19-sto dbefba6 + this 12c, clench forced on. Free rings within 30 cm of her, over 499 frames with stoClenchSq > 0.5:
+- lying on her (within 4 cm): 34% → 60%
+- standing off 4–18 cm: 48% → 22%
+
+On the film lens it is subtle: rings move a few cm in, mostly on her far side.
+
+`tnBindSq(t)`: the waist coil's cinch, 0..1, as last laid (0 with tentbind off or once W has not wound her for 0.1 s). lab18 drives her tuck and gasp from it.
+
+Gates:
+- dev df304b4 + this: still_ab ps1 0.000% with the toggle ON (58.5 / 121 / 122.5 / 125.5); seek_test OK on ps1 and detailed; clip_check 46–130 ps1: body 0 steps, wall 1 step (L1 −7.0 mm at 125.2, also on dev).
+- sto19 + this, clench on: clip_check 110–130 on ps1 and detailed: body 0 steps (worst 0.9 mm), wall 0 steps.
+
+Clip: r18_tentstage/r20e_film_121.5_125.5.mp4 (clench on: tentclay off | on, film lens, continuous). No second angle yet: the cross-section camera is too far out at this time.

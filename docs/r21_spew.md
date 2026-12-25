@@ -84,3 +84,54 @@ Clip: `img/r21/spew/b5_spews_detailed.mp4`; close crops `img/r21/spew/b5_close_d
 Still wrong: the mist is very faint in stills (not yet judged in motion on PS1); the deluge is at the 1 ms budget on the detailed model;
 the deluge column still crosses behind her head from the lens (it lands on her upper back by the wall); A's head is in the dim corner of the
 frame while it fires (cam19).
+
+## Batch 6: the deluge is a mass that breaks (qa20 Q50)
+
+- Its centre is aimed at her hunched shoulders and upper back, at least 19 cm behind her crown, by the wall; never at her head.
+- The flow is a first heavy slug (0.35 s), then two more surges, thin between them (`surgeD`); each surge lands on another side of her
+  shoulders (`dSide`: centre, 12 cm to one side, 12 cm to the other), so nothing is held on one spot for more than about 0.4 s.
+- The ropes thrown off it go mostly out to both sides (curtains off her shoulders) and follow the surges.
+
+Gates: seek_test OK on both; still_ab toggle off against dev v41.02 (off), 6 times, 0.000% on both; clip_check 95 .. 125 on both, 0 bad steps.
+Stills from the film lens at deluge + 0.2, + 0.8, + 1.5 s on both models: `img/r21/spew/q50/` (and `sheet.jpg`: detailed above, PS1 below, + 0.2 .. + 1.8).
+
+Still wrong: from this low, close lens the column is still seen in front of the wall right beside and behind her head; her pose is end20's.
+
+## Batch 7: the fluid stops holding a shape (qa19 #48) and the after-slugs
+
+What changed (all in `src/12dzs_spewfluid.js`, behind `snaptrap-spew21`):
+
+- Own material for every bank instead of the shared acid material: translucent amber, soft view-angle edge (alpha 0.12 at the rim to 0.74 face-on),
+  specular cut and broadened, no mirror highlight. The gold-foil look on the detailed model is gone.
+- The column ends at its own width: the flared foot (the "hat brim" disc and the cone on her head) is removed.
+- The rope "tongues" off each hit are now short pulsed gobbets, each thrown at its own angle and speed and gone within its own flight; nothing
+  is fed from a fixed ring any more, so the wire-claw prongs are gone.
+- Crowns are uneven cups rather than closed shells.
+- Runnels drain: every ribbon on her thins from the top and is gone 1.1 s after its feed stops; the whole fluid group fades over the last
+  0.3 s before `T_EVS1` and is off after it. Nothing of mine is on screen in "The everter (close)" (the stiff loops and the cone at
+  117.9 .. 119.6 are gone on both models).
+- After-slugs: two, at deluge + 0.16 and + 0.36 of its flow, both before `T_EVS1`, aimed as the deluge is (mid-shoulders, at least 19 cm
+  behind the crown, from her live shoulder and head positions). The brief asked for four out to 118.8; I did not add any after `T_EVS1`
+  because that is another shot with S4 out of frame and they would come from nowhere.
+
+Gates: build OK; seek_test OK on both; still_ab toggle off against dev v41.02 (off) at 113.3, 114.5, 115.5, 117.2, 118.0, 119.4: 0.000% on
+both; clip_check 95 .. 125 on both, 0 steps through her or the wall. Cost: detailed 0.5 .. 1.0 ms (1.0 at 116.2), ps1 0.2 .. 0.5.
+
+Still wrong, by eye from the clips:
+
+- The deluge is still one tan column held between S4's mouth and her shoulders for about a second. It surges and shifts but it does not
+  neck and break; in stills it reads as a soft bag. This is the biggest remaining fault.
+- A's and B's streams are smooth tubes of even width: no necking into drops along the flight.
+- The hits do not burst wide. Mass is kept to the impact (no thinning) but the crown is small and leaf-shaped, not a sheet thrown outward.
+- The new material is matte and a little flat: it lost the foil but also most of the wet look. PS1 reads as flat caramel.
+- The streak drops still read as a scatter of small dashes around the hits.
+- Her reaction (end20's duck) is not merged into this branch; A's head stays in the dim frame corner (lens, cam19).
+
+Before / after at qa19's times, both models: `img/r21/spew/b7_before.jpg`, `img/r21/spew/b7_after.jpg`; close crops
+`img/r21/spew/b7_close_detailed.jpg`. Clips (real speed, 111.8 .. 119.6 s): `img/r21/spew/b7_spews_detailed.mp4`,
+`img/r21/spew/b7_spews_ps1.mp4`; frames `b7_frames_detailed.jpg`, `b7_frames_ps1.jpg`.
+
+After merging dev (which adds "Her face: it burns", 1.4 s after the deluge, and end20's duck): my fluid now ends at the sequence's own end
+(`T_EVS1 - BURN_X`), so the added face shot carries none of it. Gates re-run on the merged build: seek_test OK on both; still_ab toggle off
+against the new dev (off), 7 times 113.3 .. 119.4, 0.000% on both; clip_check 95 .. 125 on both, 0 bad steps; cost detailed 0.5 .. 0.9 ms.
+The clips and frame sheets above are from the merged build; `b7_before.jpg` / `b7_after.jpg` are from before the merge (same lens both sides).

@@ -145,7 +145,7 @@ function gutLookFrame(t, xr) {
   if (xk) gutLight.intensity = Math.max(gutLight.intensity, 0.6);
   // her lamp as a beam (in the tube, or in the stomach under "lamp"): the share `beam` of it is drawn by the walls' shader through a cone
   // along the lamp's lens axis; Phong's own point light keeps the rest (the spill round her, and every material that is not a wall)
-  const tw = sm(T_GULP - 0.05, T_GULP + 0.35, t) * (1 - sm(T_FALL - 0.25, T_FALL + 0.15, t));   // (eased in and out of the tube: a switch here popped a frame)
+  const tw = sm(T_GULP - 0.05, T_GULP + 0.35, gulpW(t)) * (1 - sm(T_FALL - 0.25, T_FALL + 0.15, t));   // (eased in and out of the tube: a switch here popped a frame)
   const beamOn = !xk ? GLM.beam * k * Math.max(tw, GLM.lampStomach ? sm(T_FALL - 0.25, T_FALL + 0.15, t) * (1 - sm(T_STILL, T_BLACK, t)) : 0) : 0;
   herLamp.updateMatrixWorld(true); GL_S._d.set(0, 0, 1).transformDirection(herLamp.matrixWorld).transformDirection(cam.matrixWorldInverse);
   GLU.uGLlampD.value.copy(GL_S._d); GLU.uGLcone.value.set(0.3, 0.82, beamOn > 0 ? 0.12 : 1, beamOn);
@@ -161,7 +161,7 @@ function gutLookFrame(t, xr) {
   // The walls take neither gel (subtracted in the shader) and their fill is put back (amb / hk), so only she changes.
   GLU.uGLkeyC.value.setRGB(0, 0, 0); GLU.uGLrimC.value.setRGB(0, 0, 0); GLU.uGLx.value.set(GLM.sheen, 0, 0, 0);
   if (V80.on && !xk) {
-    R.spine.getWorldPosition(GL_S._p); const f2 = FACE20 && F20.un && F20.un.two && Math.abs(t - F20.un.t) < 0.05 ? F20.fill : 0, hk = lerp(lerp(1, GLM.herFill, k), 1, f2);   // (face20: a soft fill on her in its second reaction lens, on from the cut to the cut: against the dark far wall her face sank)
+    R.spine.getWorldPosition(GL_S._p); const f2 = FACE20 && F20.un && ((F20.un.two && Math.abs(t - F20.un.t) < 0.05) || Math.abs(t - F20.bn.t) < 0.05) ? F20.fill : 0, hk = lerp(lerp(1, GLM.herFill, k), 1, f2);   // (face20: a soft fill on her in its second reaction lens, on from the cut to the cut: against the dark far wall her face sank)
     hemi.intensity *= hk; GLU.uGLamb.value.multiplyScalar(1 / hk);
     hemi.color.lerp(GL_S._hb || (GL_S._hb = new THREE.Color(0x9a2c26)), 0.6 * k); hemi.groundColor.lerp(GL_S._hg || (GL_S._hg = new THREE.Color(0x2a0c0c)), 0.6 * k);
     // (the key sits up and to one side of the lens, steady: hung on the wrist lamp itself it swung and stuttered across her every frame)

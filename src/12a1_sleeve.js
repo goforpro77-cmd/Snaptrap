@@ -409,7 +409,7 @@ function slvGulOwn(um, d, out) {
 const _slX = { bq: 0, mc: 0, m: 0, A: 0, gs: 0, ch: 0, on: 0, t: -1, bc: new Map() };
 function slvGulPrep(t) {
   const X = _slX; X.t = t; X.bc.clear(); X.m = herM(t); X.mc = X.m - gulClampOff(t); X.bq = pumpX(t); X.gs = gulSqW(t); X.ch = gulChokeW(t);   // (round 16, b16g: the squeeze and the choke eased under BOLD_GUL, 12a)
-  X.A = sm(T_GULP + 0.6, T_GULP + 1.2, t) * (1 - sm(T_FALL - 0.3, T_FALL, t));
+  X.A = sm(T_THROAT + 0.6, T_THROAT + 1.2, t) * (1 - sm(T_FALL - 0.3, T_FALL, t));
 }
 const slvEnv = (f, bu, ho, re) => { f -= Math.floor(f); return f < bu ? sst(f / bu) : f < bu + ho ? 1 : f < bu + ho + re ? 1 - sst((f - bu - ho) / re) : 0; };
 function slvBandA(k) {
@@ -430,7 +430,7 @@ function slvGulBands() {
 /* SLV_ON: the contact sleeve in the gullet (false leaves the gullet as it was before it). Off by default while it is being judged; the page's
    "Sleeve" button turns it on (localStorage snaptrap-sleeve, then a reload, like the model set) */
 const SLV_ON = (() => { try { return localStorage.getItem("snaptrap-sleeve") === "on" && localStorage.getItem("snaptrap-gulwave") === "classic"; } catch (e) { return false; } })();   // (round 14: under "Gullet: waves" the sleeve is folded into the wall, 12a5: one wall, no second tube)
-const slvGulOn = (t) => !SLV_ON ? 0 : sm(T_GULP + 0.5, T_GULP + 1.1, t) * (1 - sm(T_FALL - 0.4, T_FALL - 0.1, t));
+const slvGulOn = (t) => !SLV_ON ? 0 : sm(T_THROAT + 0.5, T_THROAT + 1.1, t) * (1 - sm(T_FALL - 0.4, T_FALL - 0.1, t));
 /* a gullet ring at tube metre um lies wholly within the sleeve (its skin is laid by slvGulSkin, so gulPass skips its own clamp there): from
    her chest to her shins, clear of the stretch's ends; pure */
 const slvGulFull = (t, um) => { const m = herM(t), i = Math.round(um / GUL_LEN * (gulWall.rowsF - 1)); return SLV.on && GK.full[i] === 1 && i >= GK.a && i <= GK.b && um > m - 0.25 && um < m + 0.5 && um > SLV_GA + 0.35 && um < SLV_GB - 0.35; };
@@ -598,18 +598,18 @@ function slvCover(x, y, z) {
    metre for that part: her hips at herM(t), her head 0.55 m up the tube from them) */
 const SLV_PART = { sh: -0.38, ch: -0.22, hp: 0, th: 0.25 };
 function slvGrip(t, part) {
-  if (t < T_GULP + 0.6 || t > T_FALL || slvGulOn(t) <= 0) return 0;
+  if (t < T_THROAT + 0.6 || t > T_FALL || slvGulOn(t) <= 0) return 0;
   if (_slX.t !== t) slvGulPrep(t);
   return slvGulOn(t) * slvGripAt(herM(t) + SLV_PART[part]);
 }
 /* 0..1: the slam of a ring closing on her (a kick on each pump's mark, by how hard the rings grip her then); pure */
 function slvSlam(t) {
-  if (t < T_GULP + 0.6 || t > T_FALL || slvGulOn(t) <= 0) return 0;
+  if (t < T_THROAT + 0.6 || t > T_FALL || slvGulOn(t) <= 0) return 0;
   const g = Math.max(slvGrip(t, "sh"), slvGrip(t, "ch"), slvGrip(t, "hp"), slvGrip(t, "th")); return g * gulJolt(t);
 }
 /* 0..1: a ring letting go of her (the grip falling away over the last 0.3 s), for her gasp; pure */
 function slvRelief(t) {
-  if (t < T_GULP + 0.9 || t > T_FALL) return 0;
+  if (t < T_THROAT + 0.9 || t > T_FALL) return 0;
   let a = 0, b = 0; for (const p of ["sh", "ch", "hp"]) { a = Math.max(a, slvGrip(t - 0.3, p)); b = Math.max(b, slvGrip(t, p)); }
   if (_slX.t !== t) slvGulPrep(t); return clamp((a - b) * 1.6, 0, 1);
 }

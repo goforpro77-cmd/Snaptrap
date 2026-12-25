@@ -266,3 +266,103 @@ Interleaved A/B (perf_ab, unthrottled, detailed, phone mode; lighter gut off -> 
 
 Stills, lighter gut on against off, detailed, 13 times from 8 to 125 s at phone size: the same shots; the gullet's folds read a little
 flatter at 54 s. Gates: seek_test OK with phone forced on (both models); still_ab phone=off against the batch 3 build 0.000% on both.
+
+## Batch 8: after merging dev (v41.02+): the stomach keeps its own grid under the lighter gut
+
+- On merged dev the lighter gut on the detailed models let her through the low-poly stomach: feet at 60.45-60.7 s (-330 to -359 mm
+  by the check) and a shoulder at 104.55-105.0 s (-4.7 to -14.5 mm), 14 steps. The low-poly stomach's fine grid is nearly as large as
+  the detailed one (56 x 36 for 64 x 42), so it saved little: the stomach's grid, margins, pad, sleeve, rings and wave constants now
+  follow `STO_LO = LOOK.ps1` (the look), not the lighter gut. Detailed, phone mode, clip_check 46-131 s: 0 bad steps anywhere
+  (gullet, stomach, lobes, tentacles).
+- The "ear defect near 100 s" (-89.2 mm at 99.6 s, 5 steps) was in the dev build this branch started from (v40.90), phone off or on;
+  merged dev no longer has it (phone off: 0 steps).
+- Low-poly set, 60.45 / 60.65 / 60.7 s: feet read -329 to -356 mm against the stomach wall while 16-32 mm inside the gullet. The same
+  three steps with phone off, phone on, lighter gut on or off: it is in dev, not phone mode.
+- still_ab at 22 s on the low-poly set differs 1.3-4.7% between two runs of the SAME dev build (and 0.000% at 24 s on): harness noise
+  there in merged dev, not a change.
+
+Frame rate by section, phone profile, 4x CPU throttle, whole film, one run each (before = phone mode with the lighter gut and the
+collar cull off; after = batch 7; runs differ by 10-15%):
+
+| section (film s) | ps1 before | ps1 after | detailed before | detailed after |
+|---|---|---|---|---|
+| opening 0-19 | 39.4 fps | 44.8 | 27.6 | 30.3 |
+| gulp / throat 19-26 | 13.2 (worst s 137 ms) | 18.9 (82 ms) | 8.6 (164 ms) | 12.4 (107 ms) |
+| gullet 26-44 | 17.8 (75) | 20.8 (62) | 11.5 (107) | 15.7 (83) |
+| cardia 44-62 | 14.4 (104) | 18.7 (71) | 9.0 (142) | 12.9 (100) |
+| stomach 62-100 | 24.6 (88) | 24.0 (94) | 16.4 (140) | 18.5 (92) |
+| beats 100-117 | 24.6 (88) | 22.2 (84) | 14.8 (146) | 13.9 (157) |
+| 117-122 | 7.8 (162) | 8.6 (137) | 4.6 (254) | 4.4 (335) |
+| flood / end 122- | 32.5 (129) | 36.6 (99) | 27.8 (178) | 30.8 (175) |
+| whole film | 21.9 | 25.1 | 16.4 | 18.3 |
+
+Not at the target (25 fps mean, no second under 20) in the gut on either model; 117-122 s is the worst stretch by far.
+
+## Batch 9: 117-122 s (phone mode's lighter gut)
+
+What the profile of 117-122 s showed (low-poly set, 4x): costs that are fixed per second of FILM, so a slow frame carries more of
+them and gets slower still: the tentacles' steps at 120 Hz with 64 length sweeps each (58 ms of a 235 ms profiled frame), her body
+track for the ropes (a whole pose 20 times a film second: 23.5 ms), and the stomach's "heavy trunk" filter, memoised on a 1/60 s grid
+where each grid point convolved 18 trunk poses of its own (1080 poses a film second: 15-19 ms).
+
+In phone mode's lighter gut:
+- the tentacles step at 60 Hz (damping restated for the longer step), 32 length sweeps;
+- her body track for the ropes at 10 Hz;
+- the heavy trunk filter on the filter's own 1/30 s grid, each trunk pose made once and shared by its 18 neighbours: 30 poses a film
+  second instead of 1080.
+
+Profile, same stretch and conditions, before -> after (ms a profiled frame): whole frame 235 -> 169 (-28%); tentacles 58 -> 33; ropes
+30 -> 13 (body track 23.5 -> 8.5); the pose under the sprayers 27.9 -> 11.6; gut pass in all 63 -> 41. What is left there is spread:
+render 26, sprayers and spew heads 22, stomach wall pass 16, tentacles 33, her pose and its layers about 22, the shot list 8.6.
+
+clip_check, phone mode: detailed 62-131 s: 0 bad steps (walls); one tentacle step 1.6 mm into her proxy at 124.6 s (inside the 5 mm
+rule for phone mode). Low-poly 46-131 s: gullet 0, tentacles 0 / 0, stomach only the known false alarm at 60.45-60.7 s (foot in the
+cardia neck). seek_test OK with phone forced on (both models). still_ab phone=off against merged dev 0.000% (detailed, 46-130 s).
+Stills of 108-127 s before and after: the same.
+
+Note: the machine these runs are on changed after the pause (load time 46 s for 34 s): absolute fps here are not comparable with
+batch 8's table; before/after pairs within a batch are.
+
+## Batch 10: a slow phone is remembered and given the low-poly models
+
+- When the detailed models hold under 16 fps in the gut (after 22 s) in phone mode, once: `snaptrap-phone-fast` = ps1 is stored and a
+  line appears for 12 s: "RUNNING SLOW · TAP FOR THE FASTER PS1 MODELS NOW (RELOADS) · NEXT TIME THEY LOAD BY THEMSELVES". Nothing is
+  switched under the viewer (the models are built at load: a switch is a reload, 10-40 s on such a phone, and the film would need a
+  new tap to start its sound); the film plays on. The next load uses the low-poly models and their style.
+- The viewer's own choice always wins: Run setup / the Models button write `snaptrap-models`, and then nothing is stored or switched
+  (the line still offers the reload). `snaptrap-phone-automodels` = off (a row in Run setup) turns the remembering off.
+- Tested end to end (phone profile, 6x throttle): first load detailed, line shown, stored; second load ps1 models and style.
+- Not built: dynamic resolution. The picture is already drawn at pixel ratio 1 into a 320-550 px wide target and scaled up; the
+  frame's cost on a slow phone is the simulation on the CPU, which a smaller picture does not touch.
+
+Gates: seek_test OK both models; still_ab phone=off against merged dev 0.000% with no models stored (the default path) and on ps1.
+
+## Batch 11: the landscape end card on a short screen
+
+Two columns in phone landscape: the title, the countdown and the buttons on the left, the run report whole beside them on the right
+(it was under them and ran off the bottom); the billing and the rating under both, reached by scrolling the card. Checked at 844x390
+and 667x375: the report's box is wholly on screen (y 75-263 and 111-299). CSS only, body.phone.
+
+## Batch 12: the tentacles cost by the rendered frame, not by the film second (phone mode's lighter gut)
+
+The tentacles take ONE step a rendered frame, as long as the frame's own film time (two or more only over 1/15 s; never over 1/15 s a
+step), instead of a fixed number a film second (120 Hz, then 60 in batch 9): at 10 fps that was 9, then 4-5, steps a frame, each with
+its length sweeps. Damping is per second (damp0 ^ (120 h)), the carried velocity is scaled by the ratio of this step to the last
+(Verlet with a varying step), the per-step lay speed is scaled with the step.
+
+clip_check 62-131 s, phone mode (its 0.05 s steps are single 0.05 s tentacle steps, the hard case): detailed and low-poly both 0 steps
+through her (worst 1.5 mm clear... as before) and 0 through the wall. Stills of 108-127 s played at 10 fps (100 ms ticks), before
+and after: the same poses. seek_test OK (phone forced on); still_ab phone=off against merged dev 0.000%.
+
+In the tree, off by default until its playback proof has run: `snaptrap-perf-shots` = on: the camera's shot list built once a frame
+(the earlier attempts failed only because the frame counter was bumped after the frame's first use of the list).
+
+## Batch 13: the vines cost by the rendered frame too (phone mode's lighter gut)
+
+The vines of the opening (0-25 s) stepped 120 times a film second whatever the frame rate: 8 steps a frame at 15 fps, each with its
+12 constraint sweeps on every vine. In phone mode's lighter gut they take as many steps as the frame's film time needs at 1/30 s a
+step at most (2 at 15 fps, 1 at 30), damping per second, carried velocity scaled by the ratio of this step to the last. The settle
+at a cut or a seek stays at 1/120 s. Off: 120 Hz as before.
+
+Stills at 9, 12, 13.5, 15, 17, 19, 21, 23 s played at 15 fps, before and after: the same vines in the same places. seek_test OK both
+models (phone forced on); still_ab phone=off against merged dev 0.000% at 10, 15, 20, 24, 60 s.
