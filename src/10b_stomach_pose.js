@@ -158,7 +158,7 @@ function tnShoulder(P, s, out = new V()) {
 /* how far she has hauled a held arm in (1) against the pull (0): effort in surges, never a loop */
 /* sph18d: the chamber's own clock for its noise (her struggle, the tentacles' haul): under slam the drop is EXIT_X s later than under
    new, and on the scene clock every wobble after it was a fresh draw (tentacle L2 through the wall at 65.4). Timings stay on t */
-const tS = (t) => t - EXIT_X;
+const tS = (t) => evT(t) - EXIT_X;
 const tnHaul = (t, seed) => Math.pow(clamp(0.5 + 0.95 * afbm(tS(t) * 2.3, seed) + 0.25 * Math.sin(tS(t) * 7.3 + seed), 0, 1), 1.4);
 /* a held hand: pulled out along the line from the shoulder to the tentacle's root; when she hauls, the elbow folds and the fist comes in */
 function tnPull(P, s, key, t, haul, drop = 0) {
@@ -316,7 +316,7 @@ function stomachFight(P, t, trunkOnly = false) {
     P.mouth = lerp(P.mouth, Math.max(P.mouth, 0.55 + 0.4 * Math.abs(N(3.1, 72)), 0.95 * Math.max(cj, tear)), (1 - under) * y1); P.squint = Math.max(P.squint, 0.9 * Math.max(cj, tear, kickOff) * (1 - under)); P.squint = lerp(P.squint, Math.max(P.squint * 0.5, 0.75 * pry * (0.5 + 0.5 * Math.sin(tS(t) * 9))), (1 - under) * y1);
     P.tailBase = lerp(P.tailBase, 1.25, sit) + (STO_PACE ? 0.6 + 0.5 * sm(B.wrR2 - 0.6, B.wrR2, t) * (1 - sm(B.wrR2 + 0.9, B.wrR2 + 1.4, t)) : 0) * Math.max(pry, 0.5 * strain) * (1 - under);   // (the shoves pitch her back: the tail kept off the floor; lifted further round the wrist re-catch, where the PS1 tail met the floor at 64.35) pitch her back: the tail kept off the floor)
     // legs: dragged out behind her by the ankles; free and kicking after the roll; caught again one at a time
-    const kickW = sm(B.kickFree, B.kickFree + 0.15, t), kc = t * 10.5;
+    const kickW = sm(B.kickFree, B.kickFree + 0.15, t), kc = evT(t) * 10.5;
     const flex = -(1.42 - pt) * sit;                                       // sitting: thighs out in front of her
     const fkL = [lerp(-0.12, flex - 0.1 + 0.25 * Math.sin(kc), kickW), lerp(0.3, 0.4 + 0.3 * Math.sin(kc + 1.1), kickW)], fkR = [lerp(-0.12, flex - 0.1 - 0.25 * Math.sin(kc), kickW), lerp(0.3, 0.4 - 0.3 * Math.sin(kc + 1.1), kickW)];   // (knees never up into the coil round her waist)
     P.lHip = lerp(P.lHip, fkL[0], y1); P.lKnee = lerp(P.lKnee, fkL[1], y1); P.rHip = lerp(P.rHip, fkR[0], y1); P.rKnee = lerp(P.rKnee, fkR[1], y1);

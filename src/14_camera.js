@@ -105,14 +105,14 @@ function shotList(t, P) {
     ["The grab: her wrist", TNB.grabR - 0.06, () => [stoCam(-0.28, -0.84, 0.1, t), face(0.75, 0.45)], 0],   // her arm hauled back at us; she looks round at it: full face
     ["The machete", tsto(T_STAB, -0.52), () => [MACH_REST.clone().addScaledVector(side, 0.5).addScaledVector(away, 0.45).add(up(0.38)), MACH_REST.clone().add(up(0.1)).lerp(her.clone().add(up(0.45)), 0.5)], 0],
     ["The stab: it feels that", tsto(T_STAB, -0.05), () => [stoCam(-0.2, -0.84, -0.06, t), face(0.75, 0.45)], 0],
-    ["Die, just die (her face)", tsto(T_STAB, 0.22), () => [stoCam(-1.14 + 0.05 * sm(tsto(T_STAB, 0.22), T_CLENCH, t), -0.42, 0.22, t), face(0.8, 0.45)], 0],
+    ["Die, just die (her face)", tsto(T_STAB, 0.22), () => [stoCam(-1.14 + 0.05 * sm(tsto(T_STAB, 0.22), evK(T_CLENCH), evW(t)), -0.42, 0.22, t), face(0.8, 0.45)], 0],
     ...(HZ_ON ? [["In the walls", tsto(T_STAB, 1.4), () => { const k = sm(tsto(T_STAB, 1.4), tsto(T_STAB, 2.1), t), hz = STO.clone().add(new V(-0.84, 0.42, -1.02));   // (round 11) what she sees: the wall lit from behind and the shapes in it (07e); over her shoulder, creeping in
       return [gutSafe(STO.clone().add(new V(0.02 - 0.08 * k, 0.3, 0.32 - 0.1 * k)), t), hz]; }, 0]] : []),
-    ["Bones (her face)", tsto(T_STAB, HZ_ON ? 2.1 : 1.4), () => [stoCam(-0.7 + 0.08 * sm(tsto(T_STAB, 1.4), T_CLENCH, t), -0.9, -0.1, t), face(0.75, 0.4)], 0],   // (round 12: wider, three-quarter from her left and low; it was the "Die, just die" lens again, 3.5 s of one close-up)   // the quiet before the clench: she looks round the chamber (every lens wider than this is behind her: she faces the wall)
+    ["Bones (her face)", tsto(T_STAB, HZ_ON ? 2.1 : 1.4), () => [stoCam(-0.7 + 0.08 * sm(tsto(T_STAB, 1.4), evK(T_CLENCH), evW(t)), -0.9, -0.1, t), face(0.75, 0.4)], 0],   // (round 12: wider, three-quarter from her left and low; it was the "Die, just die" lens again, 3.5 s of one close-up)   // the quiet before the clench: she looks round the chamber (every lens wider than this is behind her: she faces the wall)
     ["The walls close in", tsto(T_CLENCH, 0.1), () => [stoCam(-0.6 + 0.12 * sm(tsto(T_CLENCH, 0.1), TNB.roll0, t), 0.9, Math.max(-0.1, pool + 0.24), t), face(0.6, 0.3)], 0],   // side on to the haul: she looks back over this shoulder at what has her ankles
     ["The acid rises (wide)", tsto(T_FLOOD, -0.3), () => [stoCam(0.38 - 0.08 * sm(tsto(T_FLOOD, -0.3), tsto(T_RISE, 1), t), 0.8, pool + 0.3, t), face(0.7, 0.35)], 0],   // she has rolled over and sat up, facing the far end: three-quarter front, off the line of the ankle tentacles
     // ("Chin up (at the surface)" is gone: 0.15 s of scene time (6 frames at 0.75x) before the next shot, a flash cut. "The acid rises (wide)" holds until "The surface closes (from above)")
-    ["The surface closes (from above)", STO_PACE ? T_SUB - 0.27 : tsto(T_STILL, -0.9), () => [stoCamClr(0.1, 0.1, Math.max(pool + 0.3, 0.45), t), wp(R.head).lerp(wp(R.armR.hand), 0.65 * sst((t - STO_HB[0] + 0.15) / 0.35) * (1 - sst((t - STO_HB[1] - 0.1) / 0.4)))], 0],   // (round 11: it turns to her hand as it breaks the surface)   // (in the clenched chamber the wall stood 5 cm from the old lens, (0.25, -0.2, 0.5), and across its sight line: the first two frames after the cut were wall while it gave way. Here the line to her face is 0.2 m clear before the cut, and it meets her face. Slow pace (round 10): cut later, at T_STILL - 0.6, once the wrestle is over and the dome unclenches; cut at -0.9 the lens sat in the clenched dome and its pocket folded the wall into a 0.5 m crest)
+    ["The surface closes (from above)", STO_PACE ? T_SUB - 0.27 : tsto(T_STILL, -0.9), () => [stoCamClr(0.1, 0.1, Math.max(pool + 0.3, 0.45), t), wp(R.head).lerp(wp(R.armR.hand), CAM19 ? 0.3 * sst((t - STO_HB[0] + 0.85) / 1.1) * (1 - sst((t - STO_HB[1] - 0.1) / 0.4)) : 0.65 * sst((t - STO_HB[0] + 0.15) / 0.35) * (1 - sst((t - STO_HB[1] - 0.1) / 0.4)))], 0],   // (round 11: it turns to her hand as it breaks the surface)   // (in the clenched chamber the wall stood 5 cm from the old lens, (0.25, -0.2, 0.5), and across its sight line: the first two frames after the cut were wall while it gave way. Here the line to her face is 0.2 m clear before the cut, and it meets her face. Slow pace (round 10): cut later, at T_STILL - 0.6, once the wrestle is over and the dome unclenches; cut at -0.9 the lens sat in the clenched dome and its pocket folded the wall into a 0.5 m crest)
     ["Under", STO_PACE ? T_SUB + 1.45 : tsto(T_STILL, -0.05), () => STO_BIG ? bigUnderLens(t) : [STO.clone().addScaledVector(away, 0.12).addScaledVector(side, -0.04).add(up(0.14)), wp(R.head).add(up(0.02))], 0],   // under the surface, in front of her face, above her knees
     ["Later: the chamber, flooded", T_BONES, () => [STO.clone().addScaledVector(away, 0.95 - 0.45 * sm(T_BONES, T_BONES_END, t)).addScaledVector(side, 0.35 - 0.1 * sm(T_BONES, T_BONES_END, t)).setY(poolYAt(t) + 0.3 - 0.08 * sm(T_BONES, T_BONES_END, t)), bones.position.clone().add(up(0.12))], 0],
     ["Aftermath: the lantern", T_AFTER, () => [lantern.position.clone().addScaledVector(side, 1.3 - 0.25 * sm(T_AFTER, T_AFTER + 2.8, t)).addScaledVector(away, 0.6).add(up(0.3)), lantern.position.clone().add(up(0.05))], 0],
@@ -232,6 +232,32 @@ function stagedShots(t, P) { const clear = S.staging === "clear"; return withRea
    reload): tight (default: the polished edit, cutEdit below), classic (exactly v36's storyboard), longtake (slow dread: fewer, longer, moving
    takes) or handheld (found footage: an operator in there with her). Only the storyboard plays it; the QA-locked shots are left as they are. */
 const GUTCUT = (() => { try { const m = localStorage.getItem("snaptrap-gutcut"); return ["classic", "longtake", "handheld"].includes(m) ? m : "tight"; } catch (e) { return "tight"; } })();
+/* round 19 (cam19, localStorage "snaptrap-cam19" = "off" for v40.74's lenses exactly): framing glitches in 19 s .. the end. The two-sided
+   face lenses (sprFaceLens, sprFaceXr) choose their side at the shot's first frame and keep it (they blended across her when the clamps'
+   pull changed: "It hangs over her (side)" swept 1.5 m round her in 0.3 s, "Her face, under it" jumped 0.32 m, "Spat back (her face)" 0.15 m);
+   the head-tracking lenses are eased (CAM19_EASE); "Her face, under it" closer, its window wider, the spewer heads over her in the frame;
+   "The surface closes" drifts to her hand instead of whipping to it in the shot's last 0.4 s. */
+const CAM19 = (() => { try { return localStorage.getItem("snaptrap-cam19") !== "off"; } catch (e) { return true; } })();
+const CAM19_EASE = { "It hangs over her (side)": 0.22, "Spat back (her face)": 0.4, "The ring hits (her face)": 0.14, "Under": 0.22, "The surface closes (from above)": 0.2, "Pounding (her face)": 0.2 };
+if (EVB_ON) CAM19_EASE["Her face: it is in here with her"] = CAM19_EASE["A breath"] = 0.22;
+if (typeof EVS_ON !== "undefined" && EVS_ON) CAM19_EASE["Her face: it unrolls at her"] = 0.25;
+// the face lens follows her face's line over this many seconds (default 0.5); the everter beats' face shots slower: she looks round fast there and the lens orbited ~120 deg/s (81.6, 97.5)
+// shots that must keep her head in frame: the aim turned toward her head just as far as puts it inside (0.55 of the half-height, the bars,
+// 0.8 of the half-width); "It rears over her" (acid18's lens) had her as a sliver in the bottom corner, head out of frame all shot
+const CAM19_KEEPHEAD = new Set(["It rears over her"]);
+function c19KeepHead(r, t) { const L = r[0], T = r[1], hd = headW(), tv = Math.tan(cam.fov * Math.PI / 360), th = tv * cam.aspect;
+  const inside = (T2) => { const F = T2.clone().sub(L).normalize(), Rt = new V().crossVectors(F, up(1)).normalize(), Up = new V().crossVectors(Rt, F), v = hd.clone().sub(L), z = v.dot(F); return z > 0.1 && Math.abs(v.dot(Up) / z) < 0.55 * tv && Math.abs(v.dot(Rt) / z) < 0.8 * th; };
+  if (inside(T)) return r; for (let k = 0.1; k <= 1.001; k += 0.1) { const T2 = T.clone().lerp(hd, k); if (inside(T2)) return [L, T2, ...r.slice(2)]; } return [L, T.clone().lerp(hd, 1), ...r.slice(2)]; }
+const CAM19_FTAU = { "Her face: it is in here with her": 1.1, "Her face: it unrolls at her": 1.1 };
+let _c19Key = null; const _c19W = {};
+// qa19 #8: "(her face)" shots that showed the back or top of her head: a three-quarter front on her face (sprFaceLens: yaw deg off her face's
+// line, dist m, lift m; the side kept for the shot). The drawn wall gives way round the lens (12a), so it can stand between her and the wall
+const CAM19_FACE = { "Pounding (her face)": [40, 0.8, 0.04] };   // ("Die, just die" and "Bones": she faces the wall ~0.5 m off; every lens tried (18-80 deg, 0.6-1.05 m) is clamped round behind her head: left as they were, for lab18's head turn)
+// qa19 #25: the everters' flesh takes the X-ray cut (12dz xrHooks SPHD.MATS): in "Her face, under it" S1's head on the lens side of the section
+// was cut to a hollow pink cup. Their materials are drawn whole through the cut in that shot (15b's per-material uXOff, as bulbMat's "whole")
+const C19_SPW_WHOLE = { value: 0 }, C19_WHOLE_SHOTS = new Set(["Her face, under it"]);
+if (CAM19 && typeof SPHD !== "undefined" && SPHD && SPHD.MATS) for (const m of SPHD.MATS) if (m && !m.userData.xrOff) m.userData.xrOff = C19_SPW_WHOLE;
+function c19Latch(key, t, w) { const o = _c19W[key]; if (o && t >= o.t && t - o.t < 0.25) { o.t = t; return o.w; } _c19W[key] = { t, w }; return w; }   // (a side kept for the whole shot; a seek or a new shot chooses afresh)
 const SHOTS_MODE = (() => { try { return localStorage.getItem("snaptrap-shots") === "classic" ? "classic" : "story"; } catch (e) { return "story"; } })();
 const coilC = (y) => gulPt(GUL_COIL.a0, -GUL_COIL.R, y);                  // the coil's axis (it winds round this vertical line)
 const chestAt = (P) => lerp3(P.hip, headW(), 0.6);
@@ -254,6 +280,8 @@ function roomySide(m, reach = 1.6) {
 const STORY_LOCKED = new Set(["Dragged down (one take)", "The collar (section)", "From below: her legs kick", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "From below: the bulbs", "The acid rises (cross-section)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);   // locked-off: no handheld drift (16c)
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
 const STORY_NEW = new Set(["Under (section)", "The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
+if (EVS_ON) for (const n of ["The everter unrolls (close)", "Her face: it unrolls at her", "It comes at her", "It rears over her", "The second one (close)", "It spews by her", "The roof lets go"]) STORY_NEW.add(n);   // (round 19, acid18 12dz)
+if (EVB_ON) for (const n of ["Something in the pool (close)", "Her face: it is in here with her", "It comes for her", "She cuts it", "The cut (close)", "It goes under", "A breath", "The stomach turns on her"]) STORY_NEW.add(n);   // (round 19, 12dx)
 function storyList(t, P) {
   const L = shotList(t, P), by = new Map(L.map((s) => [s[0], s])), her = P.hip.clone(), xr = XRAY_ON, out = L.slice();
   const drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out.splice(i, 1); };
@@ -266,10 +294,10 @@ function storyList(t, P) {
   if (xr) {
     // the shove, from out in the earth beside the coil's first turn: a locked-off lens; the ring behind her drives her on round the bend
     { const t0 = T_SHOVE - 0.05, m0 = herM(t0), c = tubePt(m0), o = c.clone().sub(coilC(c.y)).setY(0).normalize(), lens = earthLens(m0 + 0.35, o, 1.2, 0.7), ch = chestAt(P);
-      drop("Shoved on"); out.push(["Shoved on (cutaway)", t0, () => [lens.clone(), ch.clone()], 0, cone(lens, ch, t0)]); }
+      drop("Shoved on"); out.push(["Shoved on (cutaway)", t0, () => [lens.clone(), ch.clone()], 0, CAM19 ? () => c19LongCut(lens, t) : cone(lens, ch, t0)]); }
     // the duct from the coil's heart: a lens on its axis, in the earth, the tube winding round it; she comes round toward us and on past
     { const t0 = T_DUCT + 0.45, lens = coilC(tubePt(herM(t0)).y + 0.7), ch = chestAt(P);
-      drop("The duct: where it goes"); out.push(["The coil (from its heart)", t0, () => [lens.clone(), ch.clone()], 0, cone(lens, ch, t0, 0.1, 0.48)]); }
+      drop("The duct: where it goes"); out.push(["The coil (from its heart)", t0, () => [lens.clone(), ch.clone()], 0, CAM19 ? () => c19LongCut(lens, t) : cone(lens, ch, t0, 0.1, 0.48)]); }
     // the choke, in section: side-on, the near half of the tube cut away along her; the wall's thickness shut round all of her
     { const t0 = T_CHOKE + 1.1, m0 = herM(t0), n = roomySide(m0), c = tubePt(m0), tn = gulletCurve.getTangentAt(m0 / GUL_LEN), lens = earthLens(m0, n, 1.45, 0.2), ch = chestAt(P);
       out.push(["The choke (cross-section)", t0, () => [lens.clone(), c.clone().lerp(ch, 0.8)], 0,
@@ -299,14 +327,19 @@ function storyList(t, P) {
     const cut = () => ({ mode: 2, p: cardiaRing.position.clone().add(up(-0.25)), n: side.clone(), axis: away.clone(), len: 1.5, rad: 1.25, open: 1 });
     const tube = () => { const sh = tubeShot(t, 1.05, 0.26, 0.06, 0.85, true); sh[1].lerp(headW(), 0.65); return sh; };
     const sect = (lens, tgt) => xr ? [() => [lens.clone(), tgt()], 0, cut] : [tube, 0];
+    // cam19 (qa19 #5: the release hidden behind the uncut near stomach wall, her head cropped): the wides cut the chamber's near wall too
+    // (the section's reach down to the pool) and are framed from what must be in them (her head, hips, feet, the ring, the pool under her)
+    const cut19 = () => ({ mode: 2, p: cardiaRing.position.clone().add(up(-0.6)), n: side.clone(), axis: away.clone(), len: 2.0, rad: 2.4, open: 1 });
+    const wide19 = (key, dv) => xr ? [() => c19Wide(key, dv, t), 0, cut19] : [tube, 0];
     const hd = headW(), ring = cardiaRing.position;
     const wideA = sect(O(2.05, 1.5, 0.2), () => O(0, 1.02, 0.12)),                                            // the stuck beat: ring, her torso up the tube, legs hanging
       faceA = sect(hd.clone().addScaledVector(side, 0.7).addScaledVector(away, 0.8).add(up(0.02)), () => hd.clone().lerp(ring, 0.25).add(up(-0.05))),   // three-quarter on her face and arms, the ring in the frame's corner
       faceB = sect(hd.clone().addScaledVector(side, 0.8).addScaledVector(away, 0.75).add(up(0.04)), () => hd.clone().lerp(ring, 0.4).add(up(-0.08))),
-      wideB = sect(O(2.0, 1.25, 0.05), () => O(0, 0.86, 0.05));                                                // the slide: ring above, her whole body hanging from it in profile
-    if (CSHOT_X > 0) out.push(["The lip on her waist (from the side)", T_EXIT + 0.15, ...(xr ? [() => cshotLens(), 0, () => Object.assign(cut(), { whole: true })] : [tube, 0])]);   // (whole: the ring and its lip drawn uncut round her waist, 15b)   // (option (b): the added CSHOT_X s, before the section)   // (option (b): the added CSHOT_X s, before the section)
-    out.push(["The ring on her waist (section)", T_EXIT + 0.15 + CSHOT_X, ...wideA], ["She might get out (her face)", T_HOPE + 0.02, ...faceA],   // (sph18d: the ring's section after the bulbs, in EXIT_PAD)
-      ["The second mouth (section, wide)", T_HOPE + 0.85, ...wideA], ["Sliding out (her face)", T_SLIDE + 0.45, ...faceB], ["It lets her go (wide)", T_SLIDE + 1.15, ...wideB]); }
+      wideB = sect(O(2.0, 1.25, 0.05), () => O(0, 0.86, 0.05));
+    const wA = CAM19 ? wide19("wA", side.clone().multiplyScalar(2.05).addScaledVector(away, 0.08).add(up(0.48))) : wideA, wB = CAM19 ? wide19("wB", side.clone().multiplyScalar(2.0).add(up(0.39))) : wideB;                                                // the slide: ring above, her whole body hanging from it in profile
+    if (CSHOT_X > 0) out.push(["The lip on her waist (from the side)", T_EXIT + 0.15, ...(xr ? [() => cshotLens(), 0, () => Object.assign(cut(), { whole: !CAM19 })] : [tube, 0])]);   // (whole: the ring and its lip drawn uncut round her waist, 15b)   // (option (b): the added CSHOT_X s, before the section)   // (option (b): the added CSHOT_X s, before the section)
+    out.push(["The ring on her waist (section)", T_EXIT + 0.15 + CSHOT_X, ...wA], ["She might get out (her face)", T_HOPE + 0.02, ...faceA],   // (sph18d: the ring's section after the bulbs, in EXIT_PAD)
+      ["The second mouth (section, wide)", T_HOPE + 0.85, ...wA], ["Sliding out (her face)", T_SLIDE + 0.45, ...faceB], ["It lets her go (wide)", T_SLIDE + 1.15, ...wB]); }
   if (STOWAVE) swShots(t, P, out, xr, face, drop);                        // round 13: the rolling stomach's three shots
   if (SPRAY_ON) sprShots(t, P, out, face);                                 // round 18: the sprayers' beat (12dz), T_SPRAY .. T_CLENCH
   if (GULWAVE && xr) gwShots(t, P, out);                                  // round 14: the rolling gullet in section
@@ -345,9 +378,11 @@ function sprShots(t, P, out, face) {
   out.push(["It toys with her", T_SPRAY + 1.4, () => STO_BIG ? bigToyLens(t) : sprMonsterLens(0, t), 0]);
   out.push(["Her face: it is choosing", T_SPRAY + 2.25, () => sprFaceLens(t, P, 32, 1.05, 0.1), 0]);
   out.push(["The first gush", T_SPRAY + 3.15, () => { const h = headW(), c = gutSafe(h.clone().lerp(stoCam(0.12, 0.62, 0.12, t), 1.7), t); bodyPushOut(c, STO_CLR || 0.3); return [gutSafe(c, t), h.add(up(0.26))]; }, 0]);   // (~1 m off her, from behind her right: her head and shoulders and the mouth over them)
-  out.push(["Her face, under it", T_SPRAY + 4.5, () => XRAY_ON ? sprFaceXr(t) : sprFaceLens(t, P, 36, 1.05, 0.08, R.armR), 0, XRAY_ON ? () => { const [L, h] = sprFaceXr(t); return { mode: 1, a: L, b: h, r0: 0.12, r1: 0.55, open: 1, w: 0.07 }; } : undefined]);
+  out.push(["Her face, under it", T_SPRAY + 4.5, () => XRAY_ON ? sprFaceXr(t) : sprFaceLens(t, P, 36, 1.05, 0.08, R.armR), 0, XRAY_ON ? (CAM19 ? () => c19FaceXrCut(t) : () => { const [L, h] = sprFaceXr(t); return { mode: 1, a: L, b: h, r0: 0.12, r1: 0.55, open: 1, w: 0.07 }; }) : undefined]);
   out.push(["The second spewer (wide)", T_SPRAY + 5.0, () => [stoCam(0.55, -0.55, 0.32, t), her.clone().add(up(0.4))], 0]);
   if (SPHD) out.push(["It hangs over her (side)", T_SPRAY + 5.5, () => STO_BIG ? bigOverLens(t) : sprOverLens(t), 0]);
+  if (EVB_ON) evbShots(t, out);                                            // (round 19, 12dx: EVB_X s, before it)
+  if (EVS_ON) evsShots(t, out);                                            // (round 19, acid18 12dz: the everter sequence, EVS_X s, after it)
   if (SPW_EVC) out.push(["The everter (close)", T_EVC, () => everterLens(t), 0]);   // (r18d batch 5: SPRAY_X 1.75 s longer for it; it ends where "It hangs over her (side)" used to)   // (round 18c: SPRAY_X 1.5 s longer for it)
 }
 /* round 18c (12dy, not classic): "It hangs over her (side)": medium, from her side (~90 deg off her face's line), level with her head, ~0.9 m
@@ -389,10 +424,12 @@ try { window.__sprCam = { stoCam, stoCamClr, sprOverLens }; } catch (e) {}   // 
 const _sfF = new V(), _sfS = new V();
 function sprFaceLens(t, P, yaw, dist, lift, toArm) {   // (toArm: only that side of her (her left wrist is in a coil, pulled out to the left))
   const hd = headW(); _sfF.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)); _sfF.y = clamp(_sfF.y, -0.3, 0.3); _sfF.normalize();
+  if (CAM19 && _c19Key) { spwVEase("c19F" + _c19Key + yaw, _sfF, t, CAM19_FTAU[_c19Key] || 0.5); if (_sfF.lengthSq() < 1e-4) _sfF.copy(away); _sfF.normalize(); }   // (cam19: the lens follows her face's line slowly (0.5 s), not every whip of her head: "Spat back (her face)" swung 0.7 m in 0.15 s at 80.5)
   _sfS.crossVectors(_sfF, up(1)); if (_sfS.lengthSq() < 1e-4) _sfS.copy(side); _sfS.normalize();
   const a = yaw * Math.PI / 180, cand = [1, -1].map((sg) => { const L0 = hd.clone().addScaledVector(_sfF, Math.cos(a) * dist).addScaledVector(_sfS, sg * Math.sin(a) * dist).add(up(lift)), L = L0.clone();
     stoInside(L, t); bodyPushOut(L, STO_CLR || 0.3); gutSafe(L, t); return [L, L.distanceTo(L0)]; });
-  const w = toArm ? (_sfS.dot(wp(toArm.sh).sub(hd)) > 0 ? 0 : 1) : sm(-0.08, 0.08, cand[0][1] - cand[1][1]);
+  let w = toArm ? (_sfS.dot(wp(toArm.sh).sub(hd)) > 0 ? 0 : 1) : sm(-0.08, 0.08, cand[0][1] - cand[1][1]);
+  if (CAM19 && _c19Key) w = c19Latch("sf" + _c19Key + yaw, t, w < 0.5 ? 0 : 1);   // (cam19: one side for the whole shot)
   return [cand[0][0].lerp(cand[1][0], w), hd.clone().add(up(-0.03))];
 }
 /* a medium three-quarter front on her face at 1.2 m: she faces the near wall here, so the lens is out beyond it, seen through an X-ray
@@ -400,10 +437,55 @@ function sprFaceLens(t, P, yaw, dist, lift, toArm) {   // (toArm: only that side
 function sprFaceXr(t) {
   const hd = headW(); _sfF.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)); _sfF.y = 0; if (_sfF.lengthSq() < 1e-4) _sfF.copy(away); _sfF.normalize();
   _sfS.crossVectors(_sfF, up(1)); if (_sfS.lengthSq() < 1e-4) _sfS.copy(side); _sfS.normalize();
-  const sg = _sfS.dot(wp(R.armR.sh).sub(hd)) > 0 ? 1 : -1, a = 30 * Math.PI / 180;
+  const sg0 = _sfS.dot(wp(R.armR.sh).sub(hd)) > 0 ? 1 : -1, a = 30 * Math.PI / 180;
+  if (CAM19) return c19FaceXr(t, hd, sg0);
+  const sg = sg0;
   return [hd.clone().addScaledVector(_sfF, Math.cos(a) * 1.25).addScaledVector(_sfS, sg * Math.sin(a) * 1.25).add(up(0.14)), hd.clone().add(up(-0.06))];   // (level with her, a hand over her eye line, looking a little down: the top of the
   // frame stays under ~20 deg, well below the ground ~7 m over the chamber (the earth backdrop masks all past 14 m), so only earth shows past the cut)
 }
+/* cam19 (qa19 #12: the three wave sections read as one still diagram, framed alike): each section follows its wave down her body (PERI_TC:
+   the wave's middle on her hips; head to feet over -1.1 .. +1.56 s, 10_pose) and pushes in on the crush, d0 -> d1 m as the wave crosses her;
+   each from its own height: "The wave" level with her (y 0.3), "The folds" from well above (1.35), "The ring rolls down her" from the tube's
+   own line (-0.08; lower showed the jungle through the earth's top), never under her hips looking up her legs. The cut as boldSect's, at the take's middle */
+function c19WaveSect(P, name, t0, tm, d0, d1, y, tc) {
+  const mm = herM(tm), c = tubePt(mm), n = roomySide(mm), tn = gulletCurve.getTangentAt(clamp(mm / GUL_LEN, 0, 1));
+  const lensF = () => { const u = clamp((t - (tc - 1.1)) / 2.66, 0, 1), k = sm(tc - 1.4, tc - 0.3, t) * (1 - 0.35 * sm(tc + 1.3, tc + 2.2, t)), hd = headW(), ft = wp(R.legL.ft || R.legL.ankle).lerp(wp(R.legR.ft || R.legR.ankle), 0.5);
+    const on = hd.clone().lerp(ft, u), m = herM(t), mid = tubePt(m).lerp(chestAt(P), 0.5), aim = mid.lerp(on, 0.2 * k);   // (the aim slides from her middle onto the wave as it crushes, and back a little after)
+    const L = earthLens(mm, n, d0 + (d1 - d0) * k, y).lerp(aim.clone().addScaledVector(n, d0 + (d1 - d0) * k).add(up(y)), 0.12);   // (the lens drifts a little with the wave along the tube)
+    spwVEase("c19ws" + name + "L", L, t, 0.3); spwVEase("c19ws" + name + "T", aim, t, 0.3); return [L, aim]; };
+  return [name, t0, lensF, 0, () => ({ mode: 2, p: c, n, axis: tn, len: 1.5, rad: 0.6, open: 1 })];   // (qa19 #20: 0.6, not 0.75: the next loops are left whole)
+}
+/* cam19 (qa19 #6: the cutaways' cone opened so wide she floated in empty earth between two rims, and "Shoved on" opened on a second of shut
+   tube): the lengthwise section the gullet's other section shots use (mode 2), through the tube's axis at her, facing the lens, open from the
+   first frame: the wall's thickness pressed on her from both sides */
+function c19LongCut(lens, t) { const hd = headW(), ft = wp(R.legL.ft || R.legL.ankle).lerp(wp(R.legR.ft || R.legR.ankle), 0.5), c = hd.clone().lerp(ft, 0.5), tn = hd.clone().sub(ft), L = tn.length(); tn.normalize();
+  const n = lens.clone().sub(c); n.addScaledVector(tn, -n.dot(tn)); if (n.lengthSq() < 1e-6) n.copy(side); n.normalize();
+  return { mode: 2, p: c, n, axis: tn, len: 0.5 * L + 0.15, rad: 0.58, open: 1 }; }   // (qa19 #20: along her own body (head to feet), 0.58 m round it: only the stretch of tube she is in; the straight 0.75 m band along the tube's tangent sliced the coil's next loops and left her head behind the rim round the bend)
+/* cam19 (qa19 #5): a wide framed from what must be in it: her head, hips and feet, the cardia ring and the pool under her; the lens along dv
+   (from the frame's middle) at the distance that fits them inside the film's bars, 1.6-4.4 m; lens and aim eased 0.35 s (locked-off feel) */
+function c19Wide(key, dv, t) {
+  const d = dv.clone().normalize(), hd = headW(), hip = wp(R.pelvis), pts = [hd.clone().add(up(0.12)), hip, wp(R.legL.ft || R.legL.ankle), wp(R.legR.ft || R.legR.ankle), cardiaRing.position.clone(), hip.clone().setY(poolYAt(t))];
+  const lo = pts[0].clone(), hi = pts[0].clone(); for (const p of pts) { lo.min(p); hi.max(p); } const c = lo.add(hi).multiplyScalar(0.5);
+  const Rt = new V().crossVectors(d, up(1)).normalize(), Up = new V().crossVectors(Rt, d).normalize(), tv = Math.tan(cam.fov * Math.PI / 360) * 0.7, th = tv / 0.7 * 0.88 * cam.aspect;
+  let dist = 1.6; for (const p of pts) { const v = p.clone().sub(c); dist = Math.max(dist, v.dot(d) + Math.abs(v.dot(Up)) / tv, v.dot(d) + Math.abs(v.dot(Rt)) / th); }
+  const L = c.clone().addScaledVector(d, Math.min(4.4, dist)); spwVEase("c19wL" + key, L, t, 0.35); spwVEase("c19wT" + key, c, t, 0.35); return [L, c];
+}
+/* cam19: "Her face, under it" (X-ray): the side kept for the shot; 1.0 m out (was 1.25), level with her brow; aimed up between her head and
+   the spewer heads over her (their mouths), so they sit in the frame's upper third, not tiny at its top edge; lens and aim eased (0.2 s);
+   the window (c19FaceXrCut) wider, so the frame is the chamber, not a porthole */
+const _c19XR = { t: null, r: null };
+function c19FaceXr(t, hd, sg0) {
+  if (_c19XR.t === t && _c19XR.r) return [_c19XR.r[0].clone(), _c19XR.r[1].clone()];
+  const sg = c19Latch("xr", t, sg0), a = 34 * Math.PI / 180, L = hd.clone().addScaledVector(_sfF, Math.cos(a) * 1.2).addScaledVector(_sfS, sg * Math.sin(a) * 1.2).add(up(0.1));
+  const M = new V(); let n = 0; for (const st of SPW_ST) if (st && st.on && st.M.y > hd.y - 0.1 && st.M.distanceTo(hd) < 1.4) { M.add(st.M); n++; }
+  const aim = n ? hd.clone().lerp(M.multiplyScalar(1 / n), 0.32) : hd.clone().add(up(0.12)); aim.y = Math.min(aim.y, hd.y + 0.32);
+  const toC = STO.clone().sub(hd).setY(0), cs = toC.dot(_sfS) * sg; if (cs < 0) aim.addScaledVector(_sfS, sg * Math.max(-0.35, cs * 0.3)); else aim.addScaledVector(_sfS, sg * Math.min(0.35, cs * 0.3));   // (toward the chamber's middle across the frame: the wall's far side, not the earth past its edge)
+  spwVEase("c19xrL", L, t, 0.2); spwVEase("c19xrT", aim, t, 0.2);
+  _c19XR.t = t; _c19XR.r = [L.clone(), aim.clone()]; return [L, aim];
+}
+function c19FaceXrCut(t) { const [L] = sprFaceXr(t), h = headW(), n = L.clone().sub(h).setY(0); if (n.lengthSq() < 1e-4) n.copy(side); n.normalize();   // (a flat section, as the chamber's other X-ray shots: the near wall cut away in a plane 0.3 m in front of her face, so the whole chamber reads, not a round porthole)
+  let dp = 0.3; for (let d = 0.3; d <= 1.3; d += 0.05) { if (clStomach(h.clone().addScaledVector(n, d), t) < 0.1) { dp = Math.max(0.3, d - 0.08); break; } dp = d; }   // (qa19 #25: the plane just inside the near wall, not 0.3 m off her face: the everters' flesh takes the cut too, and S1's head, inside the chamber on the lens side, was cut to a hollow pink cup)
+  return { mode: 2, p: h.clone().addScaledVector(n, dp), n, axis: up(1), len: 1.6 * STO_R.y / 1.05, rad: 2.0 * STO_KH, open: 1 }; }
 /* the spewer, as she sees it: its mouth over her, aimed at her */
 /* r18d batch 5 ("The everter (close)", SPW_EVC): S1's head big in frame, side-on and a little ahead of its mouth, ~0.36 m off it, so its
    lips rolling out and its throat pushing read against the dark, and its gush runs away from the lens down onto her, small and readable
@@ -490,8 +572,8 @@ function boldGulShots(t, P, out, xr) {
     { const t0 = at("The valve: her shoulders"), t1 = at("Forced through (her face)"); if (t0 !== null && t1 !== null) { drop("The valve: her shoulders"); drop("The valve: her hips");
       out.push(boldSect(P, "The valve (section)", t0, 0.5 * (t0 + t1), 1.5, 0.6, 0.6)); } }   // (higher: from 0.2 the maw's teeth, up in the earth, sawed into the top of the frame)
     { const t0 = at("Torn away"), t1 = at("It lets up (her face)"); if (t0 !== null && t1 !== null) { drop("Torn away"); drop("The folds (her face)"); drop("The folds: deeper");
-      out.push(boldSect(P, "The folds (section)", t0, 0.5 * (t0 + t1), 1.6, 0.6, 0.6)); } }
-    if (PERI_BX > 0) { const t0 = T_DUCT - PERI_BX - 0.3; out.push(boldSect(P, "The wave (section)", t0, t0 + 0.5 * (PERI_BX + 0.25), 1.55, 0.5, 0.45)); }   // (round 18 r6, peri: PERI_BX's 3 s: a wave crosses her whole body, side-on)
+      out.push(CAM19 && GUL_PERI ? c19WaveSect(P, "The folds (section)", t0, 0.5 * (t0 + t1), 1.7, 1.45, 1.35, PERI_TC[2]) : boldSect(P, "The folds (section)", t0, 0.5 * (t0 + t1), 1.6, 0.6, 0.6)); } }
+    if (PERI_BX > 0) { const t0 = T_DUCT - PERI_BX - 0.3; out.push(CAM19 && GUL_PERI ? c19WaveSect(P, "The wave (section)", t0, t0 + 0.5 * (PERI_BX + 0.25), 1.6, 1.35, 0.3, PERI_TC[1]) : boldSect(P, "The wave (section)", t0, t0 + 0.5 * (PERI_BX + 0.25), 1.55, 0.5, 0.45)); }   // (round 18 r6, peri: PERI_BX's 3 s: a wave crosses her whole body, side-on)
     { const t0 = at("Chewed down (trailing her)"); if (t0 !== null) { drop("Chewed down (trailing her)");
       out.push(boldSect(P, "Chewed through (section)", t0, Math.min(48.85 + PERI_X, t0 + 0.6), 1.45, 0.3)); } }
   }
@@ -571,6 +653,7 @@ function gwShots(t, P, out) {
   const inside = out.filter((s) => s[1] >= t0 - 0.8 && s[1] < t0 + GW_TAKE && !s[4] && s[0] !== "Dragged away (held)"), last = inside.reduce((a, s) => (!a || s[1] > a[1] ? s : a), null);   // (the last shot starting inside it, or in the 0.8 s before it that its X-ray pre-hold eats, plays after it; the others are dropped; "Dragged away" keeps its 0.6 s)
   for (const s of inside) out.splice(out.indexOf(s), 1);
   if (last) out.push([last[0], t0 + GW_TAKE, ...last.slice(2)]);
+  if (CAM19 && GUL_PERI) { out.push(c19WaveSect(P, "The ring rolls down her (gullet section)", t0, t0 + 0.5 * GW_TAKE, 1.55, 1.3, -0.08, PERI_TC[3])); return; }
   const mm = herM(t0 + 0.5 * GW_TAKE), c = tubePt(mm), n = roomySide(mm), tn = gulletCurve.getTangentAt(clamp(mm / GUL_LEN, 0, 1)), lens = earthLens(mm, n, 1.5, 0.2);
   out.push(["The ring rolls down her (gullet section)", t0, () => [lens.clone(), c.clone().lerp(chestAt(P), 0.6)], 0,
     () => ({ mode: 2, p: c, n, axis: tn, len: 1.5, rad: 0.75, open: 1 })]);
@@ -643,11 +726,13 @@ function faceClear(a, t, o) {
   return [stoInside(gutSafe(hc.clone().addScaledVector(_fcO, Math.max(rad, o[2])), t), t), a[1], a[2]];
 }
 const SPW_FIT = new Set(["It uncoils over her", "The first gush", "The second spewer (wide)", "It hangs over her (side)"]);   // (r18d batch 8: these keep the whole spewer head in frame, see spwFit; after faceClear, which moves the lens)
-const fcShot = (s, t) => { const r = s[2](), o = BOLD_STO && FACE_OFF[s[0]], f = o && inGut(t) && r[0] && !s[4] ? faceClear(r, t, o) : r; if (!(SPW_LIT && f[0] && SPW_FIT.has(s[0]))) return f; const g = spwFit(f, t), k = 'fit' + s[0]; spwVEase(k + 'L', g[0], t, 0.3); spwVEase(k + 'T', g[1], t, 0.3); return g; };   // (batch 11: eased, 0.3 s: the lens under it (sprOverLens) jumps twice in 'It hangs over her (side)', 69.575 and 69.775, and the fit's pull-back stepped as heads crossed the frame's edge)
+const CAM19_LIFT = {};   // (qa19 #14's lift for "At the surface (her face)" (0.25 m) is out: qa19 #23: from the cut's first frame the lifted lens sat inside the drawn wall (closer in than gutSafe's clenched bound) for 2-3 frames until the wall's give-way caught up: blank wall and sky, a flash. Even kept inside gutSafe's bound it flashed)
+const fcShot = (s, t) => { if (CAM19) { _c19Key = s[0]; const fc = CAM19_FACE[s[0]], r0 = fc && inGut(t) ? sprFaceLens(t, null, fc[0], fc[1], fc[2]) : fcShot0(s, t), lf = CAM19_LIFT[s[0]], r = lf && r0[0] && inGut(t) ? [stoInside(gutSafe(r0[0].clone().add(up(lf)), t), t), r0[1], ...r0.slice(2)] : r0; _c19Key = null; if (CAM19_KEEPHEAD.has(s[0]) && r[0]) { const k = c19KeepHead(r, t); r[1] = k[1]; } const e = CAM19_EASE[s[0]] || (CAM19_KEEPHEAD.has(s[0]) ? 0.3 : 0); if (e && r[0]) { const L = r[0].clone(), T = r[1].clone(); spwVEase("c19L" + s[0], L, t, e); spwVEase("c19T" + s[0], T, t, e); return [L, T, ...r.slice(2)]; } return r; } return fcShot0(s, t); };
+const fcShot0 = (s, t) => { const r = s[2](), o = BOLD_STO && FACE_OFF[s[0]], f = o && inGut(t) && r[0] && !s[4] ? faceClear(r, t, o) : r; if (!(SPW_LIT && f[0] && SPW_FIT.has(s[0]))) return f; const g = spwFit(f, t), k = 'fit' + s[0]; spwVEase(k + 'L', g[0], t, 0.3); spwVEase(k + 'T', g[1], t, 0.3); return g; };   // (batch 11: eased, 0.3 s: the lens under it (sprOverLens) jumps twice in 'It hangs over her (side)', 69.575 and 69.775, and the fit's pull-back stepped as heads crossed the frame's edge)
 function shotBase(t, P) {
   const shots = stagedShots(t, P);
   let i = 0; while (i < shots.length - 1 && t >= shots[i + 1][1]) i++;
-  const a = fcShot(shots[i], t); SPW_SHOT.name = shots[i][0]; SPW_SHOT.t0 = shots[i][1];   // (r18d batch 11: the shot on screen, for 12dz)
+  const a = fcShot(shots[i], t); if (CAM19) C19_SPW_WHOLE.value = C19_WHOLE_SHOTS.has(shots[i][0]) ? 1 : 0; SPW_SHOT.name = shots[i][0]; SPW_SHOT.t0 = shots[i][1];   // (r18d batch 11: the shot on screen, for 12dz)
   if (i === shots.length - 1) return a;
   const tb = shots[i + 1][1], blendLen = shots[i + 1][3] !== undefined ? shots[i + 1][3] : 0.9;
   if (shots[i][4]) return a;                                                // (an X-ray shot's lens is out in the earth: no grab push, which would pull it into the gut)

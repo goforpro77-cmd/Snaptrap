@@ -186,3 +186,140 @@ dev v40.62 (-52.2 mm at 72.55, her tail, 6 steps: on dev too, before any of this
 frame max, as dev. Meter: free p95 1.61 cm, coils max 52.6 cm. still_ab with the toggle off on both sides: 0.000% (58.5, 74.6, 75.3, 75.95,
 76.2, 76.4, 82). seek_test OK both models. wrack_check jitter 0.61 / 4.64 (wall), 0.56 / 5.46 (her).
 Clip (left dev v40.62, right this, the film lens, real speed): docs/r18_tentstage/b6_film_73.8_77.2.mp4.
+
+## Round 19, batch 1: the tentacles kept off the everters and the sphincter head (`snaptrap-tentev`, on v40.74)
+
+New meter, tools/tent_ev.js: continuous playback at 60 fps; every frame, the least (centre distance - both radii) between any drawn tentacle
+ring and any row of a stalk's drawn path (12dz SPW_PATH: the everters' and the sphincter head's necks and heads as drawn), plus (--heads on)
+each head mesh's bounding sphere at 0.8 of its radius (coarse: it over-counts round a long head). It flags rings held on her ("[held ring]":
+wound on her wrist / ankle / waist, which cannot move).
+
+12c (behind `snaptrap-tentev`, default on): 12dz places its stalks after 12c each frame and already keeps them off the drawn tentacles; this
+is the other half. The stalks as last drawn (a frame old here) are obstacles: the rope's free points are pushed off them every step, the
+drawn free rings again before and after the guard (a push that would put a ring into her or the wall is undone), and each tentacle's tip
+target keeps a 14 cm lane round each stalk.
+
+Numbers, 76-85 s (where the stalks and tentacles share the chamber), necks and paths only (--heads off): dev 36 frames through, worst 71 mm
+(B through S3 at 79.28); this 24 frames, worst 51 mm. With the heads' spheres: 62 -> 43 frames. What is left: (a) rings held on her that the
+everter heads come down onto (B's coil on her wrist vs S2 at 81.15, L2's on her ankle vs S1's head at 84): only the everter can give way
+there (12dz, acid18 / ev19); (b) the stalks' own move into a tentacle within the frame (19 of 541 frames were already through the stalks as
+12c saw them a frame earlier, by up to 79 mm with the heads, mostly the heads lunging).
+Gates: clip_check 46-92: her 1.5 mm, wall 9.0 mm, 0 bad steps (a first cut pushed L1 10.9 mm into her at 82.05: fixed by undoing such pushes).
+still_ab (PS1) with `snaptrap-tentev=off` vs dev: 0.000% (58.5, 79.3, 81.2, 82.1). seek_test OK both models.
+Clips (left dev, right this, real speed): docs/r18_tentstage/r19b1_film_78.8_82.4.mp4 (film lens), r19b1_side_78.8_82.4.mp4 (the overhead cross-section).
+
+## Round 19, batch 2: guard easing (qa19 issue 16), `snaptrap-tentease` (default on)
+
+What it does (src/12c_tentacles.js only):
+- tnDraw keeps the rope's own ring (RG.raw) from before the guards run (lens, her body, the wall, other tentacles, the everters).
+- **tnCalm**: the guards' offset (drawn minus the rope's ring) may change by at most 0.6 cm a frame at 60 fps (scaled by the frame time). It applies to every ring, wound rings included.
+- A ring eased this way is kept only if it, and the tube's middle either side of it, still clears her body. Past the root it must also keep the guard's own wall gap, or at least its radius plus 4 cm. The wall field reads up to 4 cm too generous in folds; at 79.65 s it gave 3.6 cm where the mesh is 2 mm outside. Otherwise the guard's answer stands.
+- **tnFinalThin**: a ring the guard itself left too close to her (L2, 80.5 s) is drawn thinner for that frame. It is never moved.
+- With the toggle off the film is pixel-identical to dev.
+
+Measured on 62–85 s (tent_calm, fps 30; dev → this build):
+- guard snaps (a ring drawn >1 cm further in a frame than the sim moved it): 4836 (210/s), max 68.3 cm → 4325 (188/s), max 59.9 cm, i.e. −11%.
+- tent_move, drawn ring move per frame (fps 60):
+  - free rings: p99 4.08 → 3.54 cm, max 55.5 → 42.8 cm, share over 3 cm 1.89% → 1.40%.
+  - wound rings: p99 8.45 → 8.05 cm, max 56.9 → 56.9 cm.
+
+Tried and dropped:
+- A hard cap on how far the eased sim (T.ps) may catch up as a ring is pinned: no measurable gain.
+- Waist-coil rays that found nothing kept at her girth, for the 79.5 hoop: put the coil 5–9 cm inside her, because the body proxy is thicker than the limb capsules there.
+
+Still wrong:
+- Most of the remaining snaps are in the rope sim itself (the raw ring moves 30–60 cm in a frame as a coil is pinned at 79.4–79.8 s and 78.6 s), not in the guards. A fix there means changing how a coil is laid onto her (tnWind / pin ramp), which is the next batch.
+- The 79.5 hoop is unchanged.
+- The wall poke at 79.65–79.7 (B, −10.5 mm, one step) is on dev too (−10.8 mm). It comes from the wall field disagreeing with the mesh.
+
+Clips (left dev, right this build, real speed): r18_tentstage/r19b2_film_76.5_80.5.mp4 (film lens), r19b2_xsec_76.5_80.5.mp4 (overhead cross-section).
+
+Everter clearance (tent_ev 76–85, dev → this build): frames through 32 → 30. Worst −73 mm (L1/S1 83.30) → −85 mm (L1 coil on her vs the S1 head, 83.25): the easing slows how fast a held ring is pushed off a lunging head.
+
+Gates: clip_check 46–92: body 1.5 mm, 0 steps; wall −10.5 mm at 79.65, 1 step (dev −10.8 mm, 1 step, the same poke). still_ab ps1 with tentease=off vs dev: 0.000% at 58.5/75.3/78.7/79.75/82.6. seek_test ps1 and detailed OK.
+
+## Round 19, batch 3: coils laid on from the tip (`snaptrap-tentlay`, default on)
+
+Diagnosis, 62–85 s: about 90% of a wound coil's target jumps over 3 cm in a frame were the target itself moving, not points snapping onto it.
+- In BOLD_STO a coil is laid from its free end at a fixed angle. As it winds on (about 1.2 points a frame), every point already on her slides one segment round her: 17 cm a frame on the 35 cm waist coil at 79.7 s.
+- The rest are her limb bone itself turning 0.3–1.1 rad and moving 10–19 cm in a frame (B's coil at 82.64 and 84.32 s). That is the limb snap, lab18's area.
+
+Fix (src/12c_tentacles.js, tnWind and tnStep):
+- **Tip anchor:** the coil keeps the angle and height its tip took when it caught her, and the turns go on from the free side. The tip touches first, then the wrap travels round her.
+- **Speed limit on the wrap:** its contact point travels round her at no more than 1.2 m/s (TN_LAYU). Any excess slides the turns on as before.
+- **Catch-in:** a newly caught point goes to its place on the coil at no more than 1.5 cm per sim step, plus its place's own move. Before, it jumped 23–35 cm in one frame. Once there it follows exactly.
+- A new catch, another limb or a seek starts it over. With the toggle off the film is pixel-identical to dev.
+
+Measured, 62–85 s (dev → this build):
+- Wound targets turning round her limb by more than 3 cm in a frame: 1561 → 66.
+- tent_calm guard snaps (fps 30): 4452, max 59.6 cm → 4500, max 49.0 cm.
+- tent_move max drawn ring move per frame: free 42.7 → 47.9 cm; wound 56.9 → 48.8 cm.
+- tent_move share over 3 cm a frame: free 1.41% → 2.53%; wound 10.3% → 14.2%. There is more steady motion: the wrap now travels instead of teleporting.
+
+Gates:
+- clip_check 46–92: body 1.5 mm, 0 steps; wall 1.5 mm, 0 steps. Dev has one wall step at 79.7, which this build no longer has.
+- still_ab ps1 with tentlay=off vs dev: 0.000% at 58.5 / 75.3 / 78.7 / 79.75 / 82.6 / 84.3.
+- seek_test OK on ps1 and detailed.
+
+Still wrong:
+- The waist hoop still stands off her at 79.6–80.5: its rays reach their cap at 35 cm, and the tip anchor does not change that.
+- Limb-driven jumps (82.6, 84.3) remain.
+
+Clips (left dev, right this build, real speed): r18_tentstage/r19b3_film_78.8_81.mp4 (film lens), r19b3_xsec_78.8_81.mp4 (overhead cross-section).
+
+## Round 19, batch 3b: qa19 #24 fixed (waist coil broken into folded pieces at 81.3–81.8 under tentease)
+
+Cause: batch 2 eased each ring separately, and any ring that failed the clearance check fell back to the guard's position. Neighbouring rings then disagreed by up to the whole guard offset, and the tube folded between them.
+
+Fix (tnCalm rewritten):
+- The offsets are eased, then smoothed along the tube (3 passes of 1-2-1).
+- Rings wound on her are drawn exactly, as before batch 2.
+- The easing is ramped out over 4 rings either side of anything it must not touch.
+- If the tube still fails after 3 rounds, the guard's own tube is used whole.
+
+W's sharpest bend per frame, 81.0–82.0 s, continuous playback:
+
+| build | mean of the per-frame worst | bends over 90° | worst |
+|---|---|---|---|
+| batch 2 | 166° | 785 | 179° |
+| fixed | 132° | 115 | 178° (81.95) |
+| tentease off | 137° | 148 | 178° (81.94) |
+
+The near-180° fold at the coil's end at 81.9 is there with the easing off too.
+
+Gates (this build, batch 3 included):
+- clip_check 46–92: body 1.5 mm, 0 steps; wall 6.3 mm, 0 steps.
+- still_ab ps1, both toggles off vs dev with tentease off: 0.000% at 58.5 / 75.3 / 79.75 / 81.6 / 84.3.
+- seek_test OK on ps1 and detailed.
+- tent_calm 62–85: 4537 snaps, max 50.0 cm (dev 4452, max 59.6).
+- tent_move: free max 47.9 cm, wound max 48.8 cm.
+
+Clip: r18_tentstage/r19b3b_film_80.8_82.mp4 (batch 2 | fixed | tentease off, 60 fps, real speed).
+
+## Round 19, batch 4: the waist hoop, partly (`snaptrap-tenthoop`, default on)
+
+Diagnosis: W's waist coil, sampled 79.7–80.4 s, measured as each point's distance off her body proxy (mm).
+- The raw rays put it close to her: −70 to +70 mm.
+- tnLoosen then took it out 5–16 cm. It goes out round an arm or a leg at 1.5 m/s but came back in at only 0.35 m/s, so it stood off her for about a second after the limb had moved: the hoop.
+- A cut-off on each ray by body proxy changed almost nothing (2 of 4283 rays), so it is not in this batch.
+
+Fix: with `snaptrap-tenthoop` on, the waist coil comes back in at 0.7 m/s (TN_LDNW). Other limbs are unchanged.
+
+W's wound rings, 79.4–80.8 s:
+
+| in-rate (m/s) | worst move per frame (cm) | mean gap to her (mm) | worst gap (mm) |
+|---|---|---|---|
+| 0.35 (before) | 46.3 | 27 | 163 |
+| 0.7 (shipped) | 42.3 | 18 | 137 |
+| 1.0 | 52.1 | 16 | 180 |
+| 1.5 | 68.3 (a hop at 80.16) | 16 | 102 |
+
+Gates:
+- clip_check 46–92: body 1.5 mm, 0 steps; wall 6.1 mm, 0 steps.
+- still_ab ps1 with tenthoop=off vs the build before: 0.000% at 58.5 / 79.75 / 80.2 / 82.6.
+- seek_test OK on ps1 and detailed.
+- tent_move 62–85 (before → after): wound max 48.8 → 48.8 cm; free max 47.9 → 56.3 cm (worse); free share over 3 cm 2.30% → 2.22%.
+
+Still wrong: the ring that stands up above her at 79.6–79.8, while the coil is still arriving (W at 0.45–0.95), is unchanged. It is the free span's arrival loop, not the wound coil.
+
+Clip: r18_tentstage/r19b4_film_79.2_81.mp4 (before | this build, film lens, real speed).

@@ -95,7 +95,7 @@ function gsqFitBuild(A, B, R0, n) {
     for (let c = 0, q = 0; c < n; c++, q += 3) { const hd = BP.cl && BP.cl[c] === 1 && !/^hair/.test(BP.part[c]), r = R0[c],   /* (gul18 r5: the head floor from her head, muzzle and ears only: the hair down her back spread it onto her shoulders) */ ax = A[q], ay = A[q + 1], az = A[q + 2], bx = B[q], by = B[q + 1], bz = B[q + 2], L = Math.hypot(bx - ax, by - ay, bz - az), ns = Math.max(1, Math.ceil(L / 0.04));
       for (let f = 0; f <= ns; f++) { const u = f / ns, x = ax + (bx - ax) * u - C[o], y = ay + (by - ay) * u - C[o + 1], z = az + (bz - az) * u - C[o + 2], a = x * tx + y * ty + z * tz;
         const qk = (x - a * tx - 0.5 * a * a * kx) * kx + (y - a * ty - 0.5 * a * a * ky) * ky + (z - a * tz - 0.5 * a * a * kz) * kz, sv = a / Math.max(0.6, 1 - qk);
-        let sx = tx + sv * kx, sy = ty + sv * ky, sz = tz + sv * kz; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
+        let sx = tx + sv * kx, sy = ty + sv * ky, sz = tz + sv * kz; const sl = qh3(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
         let rx = x - sv * tx - 0.5 * sv * sv * kx, ry = y - sv * ty - 0.5 * sv * sv * ky, rz = z - sv * tz - 0.5 * sv * sv * kz; const rt = rx * sx + ry * sy + rz * sz; rx -= rt * sx; ry -= rt * sy; rz -= rt * sz;
         const rho = Math.hypot(rx, ry, rz), u0 = (sv - r) / w, u1 = (sv + r) / w; if (GUL_PERI && rho > GSQ_RUN0) continue;   // (r7, peri: a part of her by the coil's next turn is not in this ring's bore: it dropped the fit, her head's cap jumped 3 cm a frame (27.53))
         for (let j = Math.max(0, Math.ceil((u0 + GSQ_FB) / du)); j <= Math.min(NB - 1, Math.floor((u1 + GSQ_FB) / du)); j++) { const ds = (j * du - GSQ_FB) * w - sv, e = rho + Math.sqrt(Math.max(0, r * r - ds * ds)); if (e > E[j]) E[j] = e; } if (hd && GUL_PERI) { const ua = u0 - GSQ_HPAD / w, ub = u1 + GSQ_HPAD / w;   // (r7, peri: the head's bins fade in over a bin's width, not a bin flipped whole as she slides: her head's cap jumped 3 cm a frame (27.53))
@@ -131,7 +131,7 @@ function gsqRing(i, x, y, z, out) {
   const s = a / Math.max(0.6, 1 - qk); _gsS = s;
   let k = gsqK(i, s); const pw = GSQ.P[i * 4 + 3]; if (pw < -0.5) _gsKG *= k; else if (pw < 0.5 && _gsKG < 1) k = Math.min(1, gsqSmin(k, _gsKG) / _gsKG);   // (gul18 r4: a ring on top of the grip: her squash the deeper of the two, not their product)
   out[0] = x; out[1] = y; out[2] = z; if (k === 1) return 1;
-  let sx = tx + s * kx, sy = ty + s * ky, sz = tz + s * kz; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
+  let sx = tx + s * kx, sy = ty + s * ky, sz = tz + s * kz; const sl = qh3(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
   let rx = px - s * tx - 0.5 * s * s * kx, ry = py - s * ty - 0.5 * s * s * ky, rz = pz - s * tz - 0.5 * s * s * kz; const rt = rx * sx + ry * sy + rz * sz;
   rx -= rt * sx; ry -= rt * sy; rz -= rt * sz;
   const kk = GSQ.P[i * 4 + 3] > 0.5 ? 1 + (k - 1) * (1 - sm(GSQ_SPHR, 1.6 * GSQ_SPHR, Math.hypot(rx, ry, rz))) : GUL_PERI ? 1 + (k - 1) * (1 - sm(GSQ_RUN0, GSQ_RUN1, Math.hypot(rx, ry, rz))) : k;   // (sph18: a sphincter's ring: only what is within GSQ_SPHR of its axis)
@@ -214,16 +214,30 @@ function gsqFine(t) {
   // her braids (no capsules of the proxy: 08eb's bone chains, their tube BR_R x her head's scale, + 6 mm)
   if (typeof R !== "undefined" && R.braids) for (const ch of R.braids) for (let q = 0; q + 1 < ch.length; q++) { ch[q].getWorldPosition(_gfP); ch[q + 1].getWorldPosition(_gfP2);
     piece(_gfP.x, _gfP.y, _gfP.z, _gfP2.x, _gfP2.y, _gfP2.z, BR_R * PROP.head, 0.006); }
-  return F; }
+  gsqFineBounds(F); return F; }
+/* (r19 perf) each piece's bounding sphere and its distance factors, so gsqFineSD skips a piece that can't beat the nearest found so far: the
+   distance to the segment is at least |p - centre| - half its length, and hypot(vt, vc / k) >= min(1, 1 / k) |v|. The minimum is the same number */
+const GSQ_FBC = new Float64Array(GSQ_FMAX * 3), GSQ_FBH = new Float64Array(GSQ_FMAX), GSQ_FB1 = new Float64Array(GSQ_FMAX), GSQ_FB2 = new Float64Array(GSQ_FMAX); let GSQ_FBQ = 0;
+function gsqFineBounds(F) { for (let f = 0; f < F.n; f++) { const o = f * 3, k = F.K[f];
+  GSQ_FBC[o] = (F.A[o] + F.B[o]) / 2; GSQ_FBC[o + 1] = (F.A[o + 1] + F.B[o + 1]) / 2; GSQ_FBC[o + 2] = (F.A[o + 2] + F.B[o + 2]) / 2;
+  GSQ_FBH[f] = k > 0 && k < 1e6 ? Math.hypot(F.B[o] - F.A[o], F.B[o + 1] - F.A[o + 1], F.B[o + 2] - F.A[o + 2]) * 0.5 * (1 + 1e-9) + 1e-9 : Infinity;
+  GSQ_FB1[f] = Math.max(1, k); GSQ_FB2[f] = Math.max(1, 1 / k); } }
 const GSQ_FSL = new Int32Array(GSQ_FMAX); let GSQ_FSN = -1;   // (the pieces gsqFineSD looks at: -1 all of them, else the first GSQ_FSN of GSQ_FSL, gsqFineNear)
 function gsqFineNear(cx, cy, cz, tx, ty, tz, reach) { const F = GSQ_FINE; let n = 0;
   for (let f = 0; f < F.n; f++) { const o = f * 3, da = (F.A[o] - cx) * tx + (F.A[o + 1] - cy) * ty + (F.A[o + 2] - cz) * tz, db = (F.B[o] - cx) * tx + (F.B[o + 1] - cy) * ty + (F.B[o + 2] - cz) * tz, R = F.R[f] + F.Q[f] + reach;
     if (Math.min(da, db) <= R && Math.max(da, db) >= -R) GSQ_FSL[n++] = f; }
   GSQ_FSN = n; return n; }
-function gsqFineSD(x, y, z, tx, ty, tz) { const F = GSQ_FINE, A = F.A, B = F.B, N = GSQ_FSN < 0 ? F.n : GSQ_FSN; let m = 1e9;   // (her drawn body's, to first order: each piece unsquashed along the tube (tangent t), k across it)
-  for (let q = 0; q < N; q++) { const f = GSQ_FSN < 0 ? q : GSQ_FSL[q], o = f * 3, ax = A[o], ay = A[o + 1], az = A[o + 2], dx = B[o] - ax, dy = B[o + 1] - ay, dz = B[o + 2] - az, l2 = dx * dx + dy * dy + dz * dz;
-    const h = l2 > 1e-12 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / l2)) : 0, vx = x - ax - h * dx, vy = y - ay - h * dy, vz = z - az - h * dz, k = F.K[f];
-    const vt = vx * tx + vy * ty + vz * tz, vc = Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - vt * vt)), d = (Math.hypot(vt, vc / k) - F.R[f]) * Math.min(1, k) - F.Q[f]; if (d < m) m = d; }
+function gsqFineSD(x, y, z, tx, ty, tz) { const F = GSQ_FINE, A = F.A, B = F.B, K = F.K, FR = F.R, FQ = F.Q, N = GSQ_FSN < 0 ? F.n : GSQ_FSN; let m = 1e9;   // (her drawn body's, to first order: each piece unsquashed along the tube (tangent t), k across it)
+  // (r19 perf: the same minimum, cheaper: last call's nearest piece first (the calls walk along spokes and rows), a piece skipped when its bounding
+  //  sphere can't beat m, and the exact hypot only where sqrt (within an ulp of it) says the piece is close to m. All inline: no boxed returns)
+  for (let q = GSQ_FBQ < N ? -1 : 0; q < N; q++) { const f = GSQ_FSN < 0 ? (q < 0 ? GSQ_FBQ : q) : GSQ_FSL[q < 0 ? GSQ_FBQ : q], o = f * 3;
+    if (q >= 0) { const ex = x - GSQ_FBC[o], ey = y - GSQ_FBC[o + 1], ez = z - GSQ_FBC[o + 2], T = GSQ_FBH[f] + ((m + 1e-7 + FQ[f]) * GSQ_FB2[f] + FR[f]) * GSQ_FB1[f];
+      if (T < 0 || ex * ex + ey * ey + ez * ez > T * T) continue; }
+    const ax = A[o], ay = A[o + 1], az = A[o + 2], dx = B[o] - ax, dy = B[o + 1] - ay, dz = B[o + 2] - az, l2 = dx * dx + dy * dy + dz * dz;
+    const h = l2 > 1e-12 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / l2)) : 0, vx = x - ax - h * dx, vy = y - ay - h * dy, vz = z - az - h * dz, k = K[f];
+    const vt = vx * tx + vy * ty + vz * tz, vc = Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - vt * vt)), w = vc / k, s1 = Math.min(1, k);
+    const e = (Math.sqrt(vt * vt + w * w) - FR[f]) * s1 - FQ[f]; if (e > m + 1e-9) continue;
+    const d = PERF_SQRT ? e : (Math.hypot(vt, w) - FR[f]) * s1 - FQ[f]; if (d < m) { m = d; if (q >= 0) GSQ_FBQ = q; } }
   return m; }
 /* a row's cut through her (centre c, tangent tn): per piece, at its ends and middle, the disc the row's plane cuts from it: the map scales her across
    the tube only, so radius k sqrt(r^2 - h^2), h the sample's distance off the plane (+ margin + the part's wall pad). Into GSQ_FD (x, y, z, radius); returns how many */

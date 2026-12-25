@@ -1,0 +1,96 @@
+# Round 19, clamp18: the gullet
+
+## Batch 1
+
+**Proposal A (approved): the folds section starts 1.5 s earlier, and the film is 1.5 s longer.**
+- `PERI_FX` (01_core): 1.5 s inserted after the duct's 5th beat, into `T_FOLDS` and everything after it. Peri only. localStorage
+  `snaptrap-peri-folds` is "early" (default) or "classic" (v40.74's timing). The setting is in the page's Throat and gullet section.
+- "The folds (section)" keeps its start at 39.04 and now runs to 43.90 (it was 39.04–42.40). The third wave (10_pose `PERI_TC[2]`) lands
+  on her 1.5 s later in it, so the section opens on the held tube and then shows the whole crush and release. Every later shot is 1.5 s
+  later. Nothing is shorter.
+- Peri's film is now 6.0 s longer than wrack / bold / classic (it was 4.5 s).
+
+**Audit, in motion (film lens 24–52, and orbit lenses from above-ahead and below-behind, real speed), ranked:**
+1. The section cut read as a flat pink cut-out: one shade, no form, no weight, no wet. This is most of the gullet's screen time (the wave,
+   the folds, the ring rolls down her, the coil). **Fixed in this batch** (below).
+2. 46–51 ("Dragged away", "The ring rolls down her"): the tube stands wide open above her, so the squeeze stops reading just before the cardia.
+   Next batch.
+3. Around 30.5 (the duct): the wall hangs off her bent legs. Next batch.
+4. The lining from inside (the tunnel shots) is low on sheen for a wet organ. Next batch.
+
+**The wet, lit section flesh** (15b `xrCapMatW`, gullet only; peri + clamp; localStorage `snaptrap-gul-look` is "wet" (default) or "flat"):
+- The cut flesh is shaded from the shell's own normals under a soft key from over the lens (half-Lambert), so the necks, swells and folds model.
+- Folds go into deep shadow, and a broad slick sheen sits on top. The sheen is broad so that it never twinkles on the moving wall.
+- The flesh is darker and redder deep inside the cut, with a faint raw edge where the knife went through.
+- The walls and her do not move: wrack_check is unchanged.
+
+**Gates**
+- still_ab vs v40.74 with both toggles off, at 20, 30, 34, 40, 42, 45, 50, 60, 75 and 90: 0.000%. Wrack, bold and classic at 30, 34, 40, 41, 45, 60: 0.000%.
+- seek_test ps1 and detailed: OK.
+- wrack_check 28–36: wall p99 5.13, spine 2.47 (within shots: wall 4.25).
+- clip_check 46–92: tentacles 0 steps through her or the wall. Gullet 0 bad steps. **Stomach: 1 bad step** at 78.95: her tail 16 mm through
+  the stomach wall for one 0.05 s step. Her pose matches v40.74's shifted by 1.5 s there (0.0 mm, 61–79 s). The stomach wall's own wobble
+  runs on the absolute clock, so the insert changes its phase.
+- Brightness steps (YDIF) within the shots stay at v40.74's level. The one peak, at the folds section's opening frames, is in v40.74 too.
+
+Clips (docs/img/r19/clamp/):
+- b1_folds_section_v4074_vs_now.mp4: real speed, v40.74 on the left (it ends at 42.4, then holds), now on the right.
+- b1_wave_section_v4073_vs_now.mp4
+- b1_orbit_above_26-36_flat_vs_wet.mp4: an orbit lens above-ahead of her.
+- b1_section_flat_vs_wet_33.9.png
+
+## Batch 3: qa19 #12 (the gullet sections), my side
+
+- **The hand at 51.3 / the arm at 49.9 is not a bug.** Measured in continuous playback, both hands stay 0.28–0.30 m from her pelvis, at her
+  sides, until the clamp lets go at 51.9 (by design, into the cardia). From the section lens, her hand resting at her hip read as raised.
+- **The cut face's muscle layers** (15b `XR_MUSCLE`; localStorage `snaptrap-gul-look` is "muscle" (default), "wet" (v40.81) or "flat"):
+  - Laid out by depth into the cut: a pale wet serosa edge, then a deep red outer coat with fibres running along the tube, then the thick
+    circular muscle in fine rings round it (2.5 cm), darker into the wall.
+  - The fibres fade out where they would be finer than ~1.5 px (`fwidth`), so they never shimmer. In motion at 1280×720, frame-to-frame
+    change has median 1.97 vs 1.85 and max 2.77 vs 2.75, the same as v40.81.
+- **The folds' side chambers drawn shut on her** (12a `GUL_PKFLAT`; localStorage `snaptrap-gul-sacs` is "shut" (default) or "open"):
+  - From the folds section's first frame, a sac she lies across is drawn shut to 10% of its depth by the clamp's own hold on her rows.
+  - The side chamber shot before it (38.44) keeps its sac open.
+- **Not changed (a question for the parent):** most of the dark gaps round her legs at 39.4–40.7 are not sacs. The clamp's hold leaves out her
+  shins, feet and tail (`GUL_CLX`; "shins stay loose", batch 1). At 40.5 the rows over her shins and feet have the clamp at 0, and the wall
+  stands 18–36 cm off them.
+
+**Gates**
+- still_ab vs v40.81 with look "wet" and sacs "open" (20, 30, 34, 40, 41, 45, 50, 60, 75, 90), and under wrack (34, 41): 0.000%.
+- seek_test ps1 and detailed: OK.
+- wrack_check 28–36: wall p99 5.13, spine 2.47 (unchanged). 36–46: wall p99 4.71 (v40.81: 4.64), spine 4.12 (4.12), contact 87% (87%).
+- clip_check 36–46: 0 bad steps.
+
+Clips (docs/img/r19/clamp/):
+- b3_wave_section_hd_v4081_top_now_bottom.mp4: 1280×720, real speed.
+- b3_folds_section_v4081_vs_now.mp4
+- b3_cut_face_muscle_33.95_v4081_top_now_bottom.png
+- b3_folds_40.5_v4081_vs_now.png
+
+## Batch 4: the clamp's hold on her shins and feet (snaptrap-gul-legs, OFF by default for now)
+
+- **What it does.** "held": the clamp's span reaches over her shins and feet, which the clamp has always left out (`GUL_CLX`). At 40.5 the
+  rows over her shins and feet get the full hold. The far side of the wall comes in from 18–36 cm off them to 11–17 cm; what is left is mostly
+  the room between her two legs. Contact on her rows, 28–36: 94% (v40.83: 89%). clip_check 21–54 with it on: 0 bad steps on every wall.
+- **Why it is off.** The wall then lies 4 mm off her feet and her tail, and copies their own shake.
+  - wrack_check with "held": 28–36 wall p99 7.73 (v40.83 5.13); 36–46 wall p99 6.50 (4.64). The limit is 5.2. Her spine is unchanged.
+  - The extra jitter sits 0.6–1.2 m down the tube from her hip, over her shins, feet and tail.
+  - Her own joints in continuous playback (30–32 s, v40.83 as well): tail.7 p99 39 mm/frame, tail.6 34, tail.5 24, her feet 6.2, ankles 5.7.
+  - I tried a rise limit on the held wall past her knees (no help: 7.95). A partial hold that passes the gate (0.3 of it: 5.22) leaves the
+    gap as it was.
+  - Leaving her tail out of the span makes no difference; the span already ends at her feet.
+- **To turn it on:** once lab18 calms her tail tip and feet in the gullet, flip the default to "held" and rerun wrack_check.
+- Default (loose) with batch 3's settings off: still_ab 0.000% vs v40.83 (20, 30, 34, 40, 45, 50, 60, 90). seek_test ps1 and detailed: OK.
+
+## Batch 5: no drips in the gullet (snaptrap-gul-drips, "none" by default)
+
+- In the inside-the-tube shots a drip hanging off the upper wall read as a bright dot against the far wall as the lens moved. "Forced through
+  (her face)" 32.1–32.3: one down the middle of the frame for six frames. 44.4, 45.9, 51.9: at the frame's edges. They were already the bold
+  gullet's clear beads (`BOLD_GUL` is every mode but classic); their white glint is what shows. Now there are none in the gullet; the glands
+  (flat blisters on the wall) stay. "drips" brings them back.
+- I found it by hiding the scene's objects one at a time at 32.1 and diffing (only the drip mesh removes the dot).
+- "drips": still_ab 0.000% vs v40.86 (20, 30, 32.2, 34, 40, 44.4, 45.9, 50, 51.9, 60, 90). seek_test ps1 and detailed: OK.
+  The wall is untouched (wrack_check and clip_check do not see drips).
+- Still there: a few small white drops near her at 44.4–45.9 that come from a stateful effect (they show stepped from 42.5, not from 44.4).
+  Not 12d's drips or glands; probably r18d's sap/gush drops (they die on contact or after 0.5 s on screen).
+- Clips: b5_forced_through_32_v4086_top_now_bottom.mp4, b5_lets_up_44-46_v4086_top_now_bottom.mp4, b5_drip_32.1_v4086_top_now_bottom.png.

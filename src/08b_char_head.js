@@ -57,7 +57,7 @@ function headColor(x, y, z) {
   // dark marks: forehead stripes, a line from the eye down the cheek, spots on the cheeks and the back of the head
   if (front > 0.4 && y > 0.36 && y < 0.9) for (const k of [-0.16, -0.055, 0.055, 0.16]) if (Math.abs(x - k * (1 - (y - 0.36) * 0.5)) < 0.022) col = D;
   for (const s of [-1, 1]) { const t = clamp((0.0 - y) / 0.3, 0, 1); const lx = s * lerp(0.47, 0.6, t), ly = lerp(-0.02, -0.28, t); if (y < 0.0 && y > -0.3 && Math.hypot(x - lx, y - ly) < 0.024 && z > 0) col = D; }
-  for (const s of [-1, 1]) for (const [cx, cy, r] of [[0.66, -0.12, 0.04], [0.74, 0.02, 0.035], [0.62, -0.3, 0.03], [0.8, -0.2, 0.03]]) if (Math.hypot(s * x - cx, y - cy) < r && z > -0.1) col = D;
+  for (const s of [-1, 1]) for (const [cx, cy, r] of [[0.66, -0.12, 0.04], [0.74, 0.02, 0.035], [0.62, -0.3, 0.03], [0.8, -0.2, 0.03]]) if (qh2(s * x - cx, y - cy) < r && z > -0.1) col = D;
   if (z < 0.1 && y < 0.55 && y > -0.7) for (const k of [-0.24, -0.08, 0.08, 0.24]) if (Math.abs(x - k) < 0.04 + 0.01 * Math.sin(y * 9)) col = D;
   if (z < -0.2 && Math.sin(x * 17 + 1.3) * Math.sin(y * 15) * Math.sin(z * 13 + 0.7) > 0.5) col = D;
   // whisker pads: rows of dots on the muzzle
