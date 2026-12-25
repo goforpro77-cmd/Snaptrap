@@ -253,3 +253,14 @@ Clips (docs/img/r19/clamp/):
   in the funnel and 25.2–25.55 in the throat (to −105 mm) are in dev too. Not yet done.
 - "off": still_ab 0.000% vs dev (7/7). seek_test ps1 and detailed OK.
 - Clips: b14_funnel_hand_22.3-22.7_dev_top_now_bottom.mp4, b14_funnel_hand_22.5_dev_left_now_right_detailed_top_ps1_bottom.png.
+
+### The weld rows (old bins 29–30), checked by eye
+
+- The gulp insert added 1.0 s, so the old 28.8–30.6 is now 29.8–31.6 (T_SQUEEZE 31.25).
+- Rendered from the film lens on both models, at real speed and half speed: b14_weld_29.8-31.6_{real,half}speed_detailed_left_ps1_right.mp4,
+  plus b14_weld_8frames_halfspeed_detailed.png (8 consecutive frames).
+- In the cutaway, the throat's cut edge is shoved out by her chest and raised arm and closes back behind them, smoothly from frame to
+  frame. After the cut into the tube, the folds round her head drift slowly.
+- A sign-flip (buzz) count on the frames of the weld region doesn't rise above the film's own grain floor (about 5% of pixels in either
+  shot).
+- Verdict: reads as flesh pushed aside and following back. No buzz or flicker seen. Exempt, per the parent's ruling.
