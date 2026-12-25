@@ -68,7 +68,10 @@ const EVB_X = EVB_ON ? 16.5 : 0, EVB_LEAD = 1.77;   // (EVB_LEAD: from the beat'
    seconds inserted right after ev19's beat (or where it would be), before "The everter (close)": 12e_evseq. Needs the everters (snaptrap-evx) */
 const EVS_ON = SPW_EVC && STO_BIG && STO_PACE && (() => { try { return localStorage.getItem("snaptrap-evseq") !== "off" && localStorage.getItem("snaptrap-evx") !== "off"; } catch (e) { return true; } })();
 const SPEW21_LS = EVS_ON && (() => { try { return localStorage.getItem("snaptrap-spew21") !== "off"; } catch (e) { return true; } })();   // (round 21, spew21 12dzs: the three spews' fluid; and A rears back to fire, 12dz EVA)
-const EVS_X = EVS_ON ? 20 : 0;   // (EVB_LEAD: from the beat's end to T_CLENCH: "The everter (close)" and what follows it are untouched)
+/* (face20) "Her face: it burns": BURN_X s added at the everter sequence's end, after the deluge's last slug (localStorage `snaptrap-burn`, default on;
+   needs snaptrap-face20). The sequence is that much longer (the evseq row of FILM_INSERTS carries it): what is keyed from its start stays, what is keyed from its end comes that much later */
+const BURN_X = EVS_ON && (() => { try { return localStorage.getItem("snaptrap-face20") !== "off" && localStorage.getItem("snaptrap-burn") !== "off"; } catch (e) { return true; } })() ? 1.4 : 0;
+const EVS_X = EVS_ON ? 20 + BURN_X : 0;   // (EVB_LEAD: from the beat's end to T_CLENCH: "The everter (close)" and what follows it are untouched)
 /* round 20 ("open20"): the first act's polish, 0-28 s. localStorage `snaptrap-open20` = "on" (default) | "off" (v40.90 exactly); Run setup row "Opening polish".
    docs/r20_open.md lists what it gates */
 const OPEN20 = (() => { try { return localStorage.getItem("snaptrap-open20") !== "off"; } catch (e) { return true; } })();
@@ -251,7 +254,12 @@ const PALETTES = { sepia: ["#2c2117", "#efe2c6"], cyan: ["#333319", "#e5ffff"], 
 const DIFF = { easy: { gain: 0.1, drain: 0.06, deep: 1 }, normal: { gain: 0.07, drain: 0.1, deep: 1 }, hard: { gain: 0.045, drain: 0.16, deep: 1 }, nightmare: { gain: 0.0, drain: 0.3, deep: 0 } };
 /* models: "detailed" (smooth, high-poly) or "ps1" (authentic low-poly, small painted textures). Read once at load by every
    chunk that builds geometry; the Settings toggle stores the choice and reloads. */
-const LOOK = (() => { let m = "detailed"; try { m = localStorage.getItem("snaptrap-models") || "detailed"; } catch (e) {} return { ps1: m === "ps1", models: m === "ps1" ? "ps1" : "detailed" }; })();
+/* (mob20, phone mode: a phone that could not hold the detailed models (17_game: under 16 fps in the gut) is remembered ("snaptrap-phone-fast"
+   = "ps1") and loads the low-poly models from then on, unless the viewer has chosen the models themselves (Run setup / the Models button
+   write "snaptrap-models", which always wins) or turned this off ("snaptrap-phone-automodels" = "off"). LOOK.auto: it was this that chose) */
+const LOOK = (() => { let m = null, auto = false; try { m = localStorage.getItem("snaptrap-models");
+    if (!m && PHONE.on && localStorage.getItem("snaptrap-phone-automodels") !== "off" && localStorage.getItem("snaptrap-phone-fast") === "ps1") { m = "ps1"; auto = true; } } catch (e) {}
+  return { ps1: m === "ps1", models: m === "ps1" ? "ps1" : "detailed", auto, chosen: !!m && !auto }; })();
 /* performance: "auto" starts at medium and steps down to low if frames run long; low caps at 30 fps */
 const Q = { pref: "auto", level: "medium", frameN: 0, acc: 0, n: 0, since: 0, lastDrawn: 0, fps: 0 };   // (fps: a running mean while the film plays, for the Run setup panel)
 const PARK_Y = -1e4;                                                     // where unused particles are parked: past the camera's far plane, so they never show as dots under the scene

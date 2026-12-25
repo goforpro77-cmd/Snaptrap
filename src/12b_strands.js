@@ -25,7 +25,7 @@ const STR_H = 6, STR_S = MAW_LO ? (FIX18 ? 5 : 3) : 7, STR_DT = 1 / 60;   // (ro
 const RP_N = MAW_LO ? 10 : 16, RP_N2 = MAW_LO ? 8 : 12, RP_HZ = PHONE.lite ? 30 : 60, RP_DT = 1 / RP_HZ, RP_IT = MAW_LO ? 6 : 8, RP_CK = 30, RP_DAMP = PHONE.lite ? 0.972 * 0.972 : 0.972, RP_G = 9.81 * 0.75, RP_YIELD = 1.2, RP_CREEP = PHONE.lite ? 0.19 : 0.1, RP_REL = PHONE.lite ? 0.154 : 0.08, RP_JOIN = PHONE.lite ? 9 : 18;
 /* (mob20, phone mode's lighter gut: the ropes tick at 30 Hz instead of 60 (the drawn rope is interpolated between ticks either way), with the
    per-tick rates (damping, creep, a broken half's draw-back, the wait before tips rejoin) restated for the longer tick) */
-const BT_HZ = 20;
+const BT_HZ = PHONE.lite ? 10 : 20;   // (mob20, phone mode's lighter gut: her body track for the ropes at 10 Hz: each sample is a whole pose)
 const strands = [];
 let strandMesh = null, beadMesh = null, strandLastT = null, strandNow = 0;
 const _sa = new V(), _sb = new V(), _sp = new V(), _sc = new V();

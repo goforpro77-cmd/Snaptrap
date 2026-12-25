@@ -218,3 +218,50 @@ Clock: +1.5 s on batch 9's (T_EVS0 97.88, T_SUB 126.52, T_BLACK 130.75).
 
 Gates (merged build): seek_test OK; still_ab toggle off vs dev v41.02 0.000% at 102.5, 113.3, 116.5, 125.6, 126.0, 126.3, 134.6, 135.4, 136.2;
 clip_check 64 .. 132 ps1: 0 bad steps, tentacles 0 / 0. Clips: `b10_unrolls_101.8-103.4`, `b10_spews_112-118.6`, `b10_later_134-137.5` (ps1, before-after).
+
+## Batch 11: her face is under the surface when "Under" opens (cam19)
+
+At the cut to "Under" (127.6) her head's centre was 10 cm under the surface, level with the lens: its top in the surface, her face up in
+the amber ceiling for about 0.6 s. 10b under `snaptrap-end20`: she is drawn down 16 cm more over the 0.55 s before the cut (26 cm under at
+the cut), and the extra eases out by 1.5 s after as her own sinking catches up; her held hands follow by 0.6 of it. The cut's time is
+T_SUB + 1.08 as measured on v41.02: if the edit moves that cut, move `c`.
+Gates: seek_test OK on both; still_ab toggle off 0.000% at 127.3, 127.7, 128.4; bone_turn ps1 125 .. 131: 0 frames; clip_check 125 .. 131
+her body 0 bad steps on both. Clip: `docs/img/r20/end/b11_under-cut_126.9-128.7_ps1_before-after.mp4`.
+
+## Batch 12: the deluge never lands on her upturned face (qa20 Q50, content)
+
+12dz `evsImpact` under `snaptrap-end20` (deluge = T_EVS0 + 17.4 = 115.28): one glance up at the opening bulb (114.83 .. 115.07, over 0.2 s
+before any fluid), then she ducks hard: chin to her chest, both forearms crossed over the crown of her head, spine curled; down before
+first contact (115.42) and through the whole flow (to 117.32). Measured (head's forward axis, world y; -1 = straight down): -0.35 at the
+glance, -0.83 .. -0.99 from 115.2 to 117.3; her hands 0.17 .. 0.25 m above her head's centre through the flow.
+Limit: the cornered pose hands back at 117.3 .. 117.6 (the beat's end), so through the four slugs after the flow (117.4 .. 118.8) her
+head is at -0.3 (level, looking a little down), not tucked. Never upturned.
+Gates: seek_test OK on both; still_ab toggle off 0.000% at 115.0, 115.6, 116.8; bone_turn ps1 112 .. 120: 0 frames; clip_check 108 .. 120:
+0 bad steps on both, tentacles 0 / 0. Clip: `docs/img/r20/end/b12_deluge-duck_114.6-118.6_ps1_before-after.mp4`.
+
+## Batch 13: her guard stays up through the after-slugs; the arm net covers the whole film
+
+1. **Guard through the slugs** (the parent's ruling). The glance and duck moved out of `evsImpact` into `evsGuard` (12dz), on its own clock
+   and not the pin's weight (the pin lets go from deluge + 1.3; the beat ends at + 2.6): forearms over her head and head low until the
+   last slug (deluge + 3.5 = 118.78), a flinch at each (spine, a 3.5 cm dip), lifting from 119.0. Measured head forward axis (world y):
+   -0.79 .. -0.99 from 115.2 to 119.1 (limit asked: <= -0.6); -0.69 at 119.4, -0.3 at 119.7.
+2. **Press-down halved** (4 .. 9 cm down, 3 cm forward; was 7 .. 17 and 6): under the thick column she dropped nearly out of the bottom of
+   the wide. The curl carries the weight.
+3. **Arm net for the whole film** (ruling): `armCalm(t, true)` from 17_game after pitAnim, outside T_FALL + 0.5 .. T_BLACK, at 18 rad/s
+   (inside: 12). ps1 1 .. 66 at 60 fps, arm turns over 40 degrees in a frame, mid-shot: 9 (1.28, 2.58, 13.77, 14.31 at 115 degrees,
+   16.86 and 16.87 at 62 and 96, 19.31, 22.78, 22.79) -> 1 (21.05, 54 degrees, on a cut the tool reads a frame late).
+   The hack and the slash read as before (clip); the swing at 16.9 arrives a frame or two later.
+   Not arms, not mine, seen in that run: her left hip and knee 155 and 113 degrees at 10.76 and 10.98 ("ROAR: her face"), head 43 at 4.63.
+
+Gates: seek_test OK on both; still_ab toggle off 0.000% at 13.5, 14.3, 16.0, 40, 117.5, 118.5, 119.3; bone_turn ps1 112 .. 122: 0 frames;
+clip_check 108 .. 121: 0 bad steps on both, tentacles 0 / 0. Clips: `b13_deluge-slugs_115-120`, `b13_hack-slash_13.9-18.1` (ps1, before-after).
+
+## Batch 14: the "91 frames" at 120 .. 129 on dev head are a measuring fault, not her arms (tool fixed)
+
+Dev head (after lab18 / clamp18 / sph18's squeeze) carries a non-uniform scale on her spine (0.86 / 1.05 / 0.89 at 120.9) and the inverse
+on her shoulders. `getWorldQuaternion` of a sheared matrix swings 25 .. 40 degrees a frame with no bone turning: at 120.74 her left elbow's
+own turn is 4 degrees, its parent's 0, the "world" reading 39. Limb directions (shoulder to elbow, elbow to hand) never move more than
+9 degrees a frame through 120 .. 121.2. `tools/bone_turn.js` now multiplies the chain's own rotations (scale left out).
+Re-measured at 60 fps: dev head ps1 118 .. 131: 0 arm frames (her tail at 130.95, in the black); this branch (dev head + b11 .. b13)
+ps1 84 .. 131: 0 mid-shot frames. Gates on the merge: seek_test OK; still_ab toggle off vs dev head 0.000% at 14.3, 16.0, 17.0, 116.5,
+118.5, 120.7, 127.7. (Dev head against itself differs 2.67% at t = 16.0 when that is the first time sampled: not this branch.)

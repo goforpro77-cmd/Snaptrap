@@ -225,3 +225,107 @@ Gates: build OK; seek_test ps1 OK, detailed OK (on the build before the last gai
   One throat: 1 of 73 left by the tool's count, a gasp at 124.683 on the very end of the line before it (a rounding edge: it starts as
   that line stops). Gates: build OK; seek_test ps1 OK, detailed OK; ps1 OK again after the mute-order fix (the mute was tested after the
   opening's x1.7 rule, so an opening cue inside a line was not muted). Timeline: `docs/audio/r20/snd20_b7_timeline.txt`.
+
+## Batch 8: the shout, a softer voice
+
+- **Shout** (`A.sh`, 17 `saySpec`: half or more of the line's letters are capitals, or it ends in "!"; "LET ME OUT", "DIE- just DIE",
+  "please- PLEASE", "No-!", "GET OFF!", "I can't- I CAN'T"): the cry itself, articulated. The cry's pitch range (500 falling to 430 Hz
+  over the line, stressed syllables rising to 600), its 7.5-9.5 Hz shake, its low-pass and its level (peak gain 0.24, 0.32 on a stressed
+  syllable; the cry's was 0.22-0.42), the open throat beside wide formants, the one-shots dipped as under a cry (0.63). So a shouted line
+  is not weaker than the cry that started with it (muted by the one-throat rule).
+- **Quiet lines**: the saw now goes through a 950 Hz low-pass before the formants (a glottal pulse; the raw saw read as a buzz on paper),
+  no tremor oscillator (the pitch drifts along each syllable), a slower onset, breath noise up about 3.5x. Two sources a line (three for
+  a shout).
+- Measured in the film (`tools/say_level.js 66 76`, what the line adds / the mix without it): the shouts "LET ME OUT" -18.7 / -14.8,
+  "SOMEBODY" -17.3 / -13.9, "DIE- just DIE" -21.3 / -11.8 (the stab and the roar are under it); the quiet lines beside them -27.3 / -18.4
+  and -29.7 / -20.5 (9 dB under).
+- Numbers (ps1, both beats on, 147.55 s): 722 cues, sources started 4230, most one-shot voices at once 36, limiter-input peak -0.3 dBFS
+  with 0 samples over 1.0, output peak -1.7, doubles 0, no silence of 2 s or more, render cost 13.3 % of real time with the tap.
+  Gates: build OK; seek_test ps1 OK, detailed OK. Timeline: `docs/audio/r20/snd20_b8_timeline.txt`.
+
+## Batch 9: the two endings outside (she breaks free)
+
+- The branch cues (`ESC_CUES`, and the shriek / rip / shut of the break itself) now go through `AU.cue` under snd20: on the voice buses
+  (a seek cuts them), on the audio clock (the `shut` was a `setTimeout` of 600 ms), and recorded, so the probe hears them.
+  `tools/audio_probe.js --escape <t>` breaks her free at scene t and lets the ending play.
+- Their own sound (`ESC_CUES20`, between the lines): **escaped**: her breath as she runs (five pants), the thing's roar behind her at
+  1.15 s, the maw settling at 2.9; **clawed**: her breath (five pants), a scrabble and a drag as she pulls herself clear, the maw
+  settling at 1.6. The night (crickets, wind) comes up 2.2x over 0.8-3 s after the break (`esc` to the beds).
+- The branch lines have their voice (batch 7); "GET OFF!" and "RRAAGH-" are shouts (batch 8).
+- Numbers (ps1; escaped: break at 14.5 s, probed 12-23; clawed: break at 19.5 s, probed 15-28): limiter-input peak -1.4 / -1.7 dBFS,
+  0 samples over 1.0, at most 11 one-shot voices, doubles 0 / 1 (a film `rip` and the break's own within 60 ms at the moment I chose).
+  The ending's tail (from 4 s after the break): escaped -33..-38 > -29..-32 dBFS RMS; clawed -30..-38 > -28..-32. The main film was
+  not re-probed for this batch (its cue list and beds are untouched when she does not break free).
+  Gates: build OK; seek_test ps1 OK, detailed OK (both run the two branches).
+
+## Batch 10: the win, the film's dynamics, the last act
+
+- **The win** (both endings outside): the square-wave arpeggio is gone under snd20. In its place one low warm tone (G: 98 / 196 Hz and
+  its fifth, 0.9 s in, 3.6 s out), a bird far off (three soft falling notes near 1.5 kHz), her breath slowing (three pants further apart);
+  the night is already coming up in the beds (batch 9).
+- **open21's swallow** over the bones: `ev_swallow` at T_CAMP + 0.6 (only once T_CAMP exists: not in dev v41.02; untested here).
+- **Dynamics** (17 `dynAt`, a gain ahead of the limiter): the mix sits at 0.72; from 0.5 s before the gulp, the stomach landing, the
+  direct hit and the deluge it sinks to 0.42, and at the moment it is at 1.2 / 1.4 / 1.55 / 1.3 for 0.9 s, back by 1.4 s. The landing
+  had no sound of its own in its second (-22 dBFS): `ev_land` (a body thump, the pool thrown up, slaps, bloops); the direct hit gets a
+  smaller one under the spew. The stab's and the cut's roars and the later gulps are x0.78; the everter ratchets x1.35 (were 1.7).
+- **Result**, RMS by real second (`docs/audio/r20/snd20_b10_rms.txt`, the four marked). Before: gulp -13.9, landing -22.4, direct hit
+  -16.1, deluge -14.5, and thirteen other seconds at -12.5 .. -13.8. After, the loudest seconds of the film in order: gulp -12.0,
+  direct hit -12.7, deluge -13.0, landing -13.2, gulp (its first second) -13.8, then the stab at -14.0. The second before each:
+  -28.8 (gulp), -26.9 (landing), -22.3 (hit), -16.3 (deluge: the second spew is in it). The margin over the rest is 1-2 dB: the
+  limiter flattens more than that would need; a wider gap means turning the whole gut down further.
+- **The last act, honestly** (118-147 s; table below, after this batch). Before it: 122-125.5 s held 14-20 cues a real second, each at
+  x0.36-0.5, 57-77 voices started a second: squirts (4-5 a second), spews, hisses, creaks, lashes, slaps and thuds on top of one
+  another over the clench's bed, her lines and cries in the middle of it; nothing in it was readable as an event. 126-129 was calmer
+  (4-7 cues). 130.5-141 is the black, the bones and the last wide shot at -30 .. -38; the card's sting at -24.
+  Thinned: from the clench to the stillness the detail cues keep three times their usual distance (`FIN_GAP`) and are turned down by
+  the crowd that is left (so the ones that stay come up). Now 8-13 cues a second there, 46-68 voices started; 688 cues in the film
+  (were 724). What still overlaps: the stomach beds (crackle, acid, heart, drone) are untouched, and 122-124 still has 11-13 cues a second.
+- Numbers (ps1, both beats on, 147.55 s; with the direct hit's thump at 0.8, shipped 0.5): sources started 4154, most one-shot voices
+  at once 29, doubles 0, output peak -1.7 dBFS, never at full scale; limiter-input peak +1.7 dBFS, 84 samples over 1.0 (82 of them in
+  the direct hit's second: the reason for the 0.5).
+
+| scene s | RMS dBFS | peak | voices started | cues | what plays |
+|---|---|---|---|---|---|
+| 118.52 | -19.1 | -6.5 | 32 | 6 | squelch*0.81 spew*0.81 hiss*0.76 g_ron*0.86 squirt*0.86 squirt*0.76 |
+| 119.27 | -15.5 | -2.4 | 35 | 8 | hiss*0.72 clench sting lash*0.86 wetslap*0.92 tail crush squirt*0.81 |
+| 120.02 | -15.8 | -2.3 | 50 | 8 | g_gasp slither*0.69 creak*0.72 thud*0.81 squirt*0.81 say lash*0.81 wetslap*0.76 |
+| 120.77 | -15.3 | -2.4 | 66 | 6 | g_crush crush drag g_gush splash gush |
+| 121.52 | -15.7 | -2.4 | 58 | 3 | ringroll squirt gurgle*0.92 |
+| 122.27 | -16.5 | -4.1 | 65 | 13 | squelch*0.63 creak*0.61 g_ron*0.66 squirt*0.61 cry g_catch hiss*0.61 crush*0.59 thud*0.59 gasp spew*0.59 g_rpa |
+| 123.02 | -17.7 | -4.6 | 55 | 11 | lash*0.63 squirt*0.63 wetslap*0.59 groan*0.63 g_roff*0.66 creak*0.63 thud*0.61 squirt*0.59 gasp fizz*0.59 say |
+| 123.77 | -16.0 | -2.7 | 68 | 11 | drag*0.59 slither*0.61 crush lash*0.59 gurgle*0.59 wetslap*0.55 squelch*0.57 hiss*0.59 squirt*0.59 spew*0.57 s |
+| 124.52 | -17.0 | -3.3 | 48 | 8 | gasp wetslap*0.72 squirt*0.86 say creak*0.92 thud*0.63 lash*0.72 squirt*0.72 |
+| 125.27 | -18.5 | -4.3 | 46 | 13 | say squelch*0.69 wetslap*0.69 hiss*0.69 splash*0.69 spew*0.69 creak*0.61 say lash*0.63 wetslap*0.72 thud*0.86  |
+| 126.02 | -17.2 | -3.2 | 28 | 3 | say under squirt |
+| 126.77 | -18.4 | -5.0 | 44 | 4 | cry creak bubbles say |
+| 127.52 | -17.6 | -5.3 | 25 | 2 | splash wetslap |
+| 128.27 | -18.3 | -4.2 | 35 | 3 | creak bubbles say |
+| 129.02 | -17.9 | -4.5 | 25 | 4 | sting g_still gurgle creak |
+| 129.77 | -22.6 | -8.7 | 41 | 1 | bubbles |
+| 130.52 | -31.9 | -12.7 | 23 | 3 | fizz bubbles g_black |
+| 131.27 | -40.0 | -20.7 | 14 | 1 | fizz |
+| 132.02 | -31.1 | -16.1 | 11 | 0 |  |
+| 132.77 | -31.8 | -19.8 | 10 | 1 | gurgle |
+| 133.52 | -31.9 | -19.8 | 7 | 0 |  |
+| 134.27 | -30.7 | -16.1 | 4 | 1 | fizz |
+| 135.02 | -31.8 | -19.6 | 8 | 0 |  |
+| 135.77 | -33.7 | -20.4 | 8 | 1 | settle |
+| 136.52 | -37.2 | -23.3 | 6 | 1 | gutter |
+| 137.27 | -37.2 | -21.2 | 3 | 1 | ev_settle |
+| 138.02 | -25.1 | -10.6 | 5 | 0 |  |
+| 138.77 | -31.5 | -12.1 | 6 | 0 |  |
+| 139.52 | -29.1 | -15.4 | 4 | 1 | ev_settle |
+| 140.27 | -32.6 | -19.3 | 6 | 0 |  |
+| 141.02 | -31.2 | -15.6 | 6 | 1 | gameover |
+| 141.77 | -27.7 | -12.6 | 4 | 0 |  |
+| 142.52 | -24.6 | -10.7 | 2 | 0 |  |
+| 143.27 | -33.3 | -19.4 | 1 | 0 |  |
+| 144.02 | -35.3 | -21.8 | 1 | 0 |  |
+| 144.77 | -33.9 | -22.0 | 0 | 0 |  |
+| 145.52 | -33.4 | -22.2 | 0 | 0 |  |
+| 146.27 | -32.7 | -20.0 | 0 | 0 |  |
+| 147.02 | -33.2 | -20.7 | 0 | 0 |  |
+
+With the hit's thump at 0.5 (scene 108-117 re-measured): the direct hit's seconds -14.7 / -13.5, the deluge -12.9; limiter-input peak
++0.2 dBFS, 9 samples over 1.0 (the limiter takes them; output peak -1.8). Gates: build OK; seek_test ps1 OK, detailed OK; ps1 OK again
+after the 0.5. Timeline: `docs/audio/r20/snd20_b10_timeline.txt`.
