@@ -11633,7 +11633,7 @@ function f20Init() {
       else if (!her && c[0] > T_SPLASH && (nm === "squelch" || nm === "hiss" || nm === "slither" || nm === "creak" || nm === "gurgle" || nm === "roar" || nm === "splash" || nm === "groan")) snd.push([c[0], clamp(c[2] === undefined ? 1 : c[2], 0.3, 1)]); }
     voice.sort((a, b) => a[0] - b[0]); snd.sort((a, b) => a[0] - b[0]);
     Object.assign(F20, { fl, st, snd, voice, spw, hd, exit, ok: true, roof: SPW.findIndex((q) => q.key === "S4"), E: { retch: fExpr("retch", { lidL: 1, lidR: 1, jaw: 0.62, pucker: 0.2, nose: 1, snarl: 0.8, mouthWide: 0.5 }), disgust: fExpr("disgust"), watch: fExpr("horrorWatch"), sprayed: fExpr("sprayed"), heaving: fExpr("heaving"), wince: fExpr("wince"),
-      air: fExpr("gasp", { eyeY: -0.75, tear: 0.9, jaw: 0.7, browKnit: 0.6 }), shock: fExpr("shock", { eyeY: 0.5, tear: 0.9, pupil: 0.9 }), below: fExpr("dread", { eyeY: -1, jaw: 0.4, browKnit: 0.75, tear: 0.95 }),
+      air: fExpr("gasp", { eyeY: -0.75, tear: 0.9, jaw: 0.7, browKnit: 0.6 }), cryOut: fExpr("sprayed", { jaw: 1, mouthWide: 0.65, pout: 0, teeth: 0.5, snarl: 0.5, mouthSmile: -0.5, browSad: 0.9 }), gaspShut: fExpr("sprayed", { jaw: 0.6, mouthWide: 0.35, pout: 0, snarl: 0.1, browSad: 0.9, squint: 0.7, lidL: 0.85, lidR: 0.85, nose: 0.3 }), shock: fExpr("shock", { eyeY: 0.5, tear: 0.9, pupil: 0.9 }), below: fExpr("dread", { eyeY: -1, jaw: 0.4, browKnit: 0.75, tear: 0.95 }),
       plead: fExpr("pleading", { eyeY: 1, jaw: 0.5, mouthWide: 0.45, tear: 1 }), eyeing: fExpr("dread", { lidL: 0.02, lidR: 0.04, jaw: 0.34, mouthWide: 0.4, browKnit: 0.65, tear: 0.9, earsBack: 0.75 }), acid: fExpr("alarm", { jaw: 0.5, tear: 1, browKnit: 0.8, squint: 0.25, nose: 0.6 }) } });
   } catch (e) { return false; }                                              // (called before the later chunks exist: try again next frame)
   return true;
@@ -11686,7 +11686,7 @@ function face20(t, P, c) {
     ant = Math.max(ant, k * sm(-0.8, -0.2, d) * (1 - sm(-0.07, -0.01, d))); }
   for (const [t0, k] of F20.st) { const d = t - t0; if (d < -0.1) break; if (d > 1.2) continue; wide = Math.max(wide, k * sm(-0.06, 0.05, d) * (1 - sm(0.35, 1.1, d))); }   // (a new threat: no blink, the eyes fly open)
   // ---- where she is, and what is at her
-  let n = 0, gw = 0, dis = 0, hit = 0, watch = 0, heave = 0, away = 0.18, xAir = 0, xShock = 0, xBelow = 0, xSl = 0, xBl = 0, xAcid = 0, xEye = 0, snp = 0, prs = 0, rec = 0; const xBlk = 0;
+  let n = 0, gw = 0, dis = 0, hit = 0, watch = 0, heave = 0, away = 0.18, xAir = 0, xShock = 0, xBelow = 0, xSl = 0, xBl = 0, xAcid = 0, xEye = 0, snp = 0, prs = 0, rec = 0, cry = 0, und = 0, gsp = 0; const xBlk = 0;
   const evs = EVS_ON && escapeAt === null && t > T_EVS0 && t < T_EVS1, evb = !evs && EVB_ON && escapeAt === null && t > T_EVB0 && t < T_EVB1;
   if (evs) { const u = t - T_EVS0, pin = evsPin(t);
     gw = sst((u - EVS.face + 0.2) / 0.3) * (1 - sst((u - EVS_X + 0.9) / 0.9));
@@ -11701,6 +11701,15 @@ function face20(t, P, c) {
       snp = dis * Math.max(bp(0.58, 0.66, 0.9, 0.99), bp(1.45, 1.53, 1.84, 1.93)) * (1 - xBlk);
       prs = dis * (1 - snp) * (1 - sm(o2 - 0.1, o2 + 0.3, b));
       rec = dis * (0.55 + 0.45 * Math.max(bp(-0.14, 0.02, 0.3, 1.1), bp(0.92, 1.06, 1.3, 2.0))); }
+    { // (batch 6) the spew on her (12dzs spew21Impacts: when each lands, how long it runs on her, how hard): a cry as it lands, cut off as
+      // it runs over her face; everything shut hard and her lips sealed while it runs; when it stops she drags a breath in, eyes still shut
+      if (!F20.imp || !F20.imp.length) { try { F20.imp = spew21Impacts().map((q) => [q.t0, q.t1 - q.t0, q.k]); } catch (e) { F20.imp = []; }
+        if (!F20.imp.length) F20.imp0 = [[T_EVS0 + EVS.aSpew + 0.17, 1.3, 1], [T_EVS0 + EVS.bSpew + 0.4, 0.8, 0.4], [T_EVS0 + EVS.deluge + 0.3, 1.9, 1]]; }
+      for (const [t0, len, k] of F20.imp.length ? F20.imp : F20.imp0) { const d = t - t0; if (d < -0.1 || d > len + 1.2) continue;
+        cry = Math.max(cry, k * sm(-0.06, 0.02, d) * (1 - sm(0.2, 0.28, d)));
+        und = Math.max(und, Math.min(1, 1.3 * k) * sm(0.2, 0.3, d) * (1 - sm(len - 0.05, len + 0.25, d)));
+        gsp = Math.max(gsp, k * sm(len + 0.15, len + 0.32, d) * (1 - sm(len + 0.7, len + 1.15, d))); }
+      gsp *= (1 - und) * (1 - cry); und *= 1 - cry; ant *= 1 - Math.max(und, cry); wide *= 1 - Math.max(und, cry); }   // (no widening for the next fright while it runs in her eyes)
     xEye = sst((u - EVS.face + 0.6) / 0.4) * (1 - sst((u - EVS.bIn - 0.1) / 0.5)); }   // (from the first sound of it behind her to the second one: wide-eyed, fixed on it)   // (after it: dragging air, before A turns to the wall)
   else if (evb) { const u = t - T_EVB0, h = evbHead(u), py = poolYAt(t) - STO.y, und = sst((u - EVB.under + 0.2) / 0.6), trn = sst((u - EVB.turn + 0.1) / 0.5);
     gw = sst((u - 2.3) / 0.5) * (1 - sst((u - EVB_X + 0.8) / 0.8));
@@ -11726,7 +11735,7 @@ function face20(t, P, c) {
   if (!evs && !evb) for (const [t0, k] of F20.hd) { const d = t - t0; if (d < -0.1) break; if (d > 1.2) continue; hit = Math.max(hit, k * sm(-0.04, 0.13, d) * (1 - sm(0.45, 1.1, d))); }   // (a gout in her face: everything shut until it has run off)
   o.dis = dis;
   // ---- the expression under it all
-  mix(E.watch, 0.85 * watch * (1 - wn)); mix(E.heaving, heave * (1 - Math.max(wn, ant))); mix(E.sprayed, 0.9 * hit);
+  mix(E.watch, 0.85 * watch * (1 - wn)); mix(E.heaving, heave * (1 - Math.max(wn, ant))); mix(E.sprayed, 0.9 * Math.max(hit, und)); mix(E.gaspShut, 0.85 * gsp);
   if (dis > 0) { const sg = 0.5 + 0.5 * afbm(t * 0.9, 331), e = E.disgust; mix(e, 0.96 * dis);
     if (evs) { const g = Math.max(fBump(T_EVS0 + EVS.brush + 1.0, 0.14, 0.34, t), fBump(T_EVS0 + EVS.brush + 2.05, 0.14, 0.4, t)); mix(E.retch, 0.8 * g * dis); }   // (her gorge rises, twice: a gag she clamps down on)                 // slow surges: the lip lifts and presses, the nose works
     c.jaw += dis * 0.16 * (sg - 0.5); c.teeth += dis * 0.4 * (sg - 0.5); c.mouthWide += dis * 0.2 * (sg - 0.5); }
@@ -11742,6 +11751,7 @@ function face20(t, P, c) {
       xBl = Math.max(xBl, (1 - Math.max(ant, 0.8 * wide, xShock)) * sm(-0.07 - 0.04 * tired, 0, dt) * (1 - sm(len, len + 0.13 + 0.12 * tired, dt))); } }
   if (ant > 0) { c.lidL *= 1 - 0.8 * ant; c.lidR *= 1 - 0.8 * ant; c.browL += (1 - c.browL) * 0.5 * ant; c.browR += (1 - c.browR) * 0.5 * ant; c.browSad += (1 - c.browSad) * 0.4 * ant; c.jaw *= 1 - 0.5 * ant; c.pupil += (1 - c.pupil) * 0.5 * ant; }
   if (wn > 0) mix(E.wince, 0.8 * wn * (1 - 0.5 * dis));
+  if (cry > 0) mix(E.cryOut, cry);
   if (wide > 0) { const k = wide * (1 - dis) * (1 - hit); c.lidL *= 1 - 0.9 * k; c.lidR *= 1 - 0.9 * k; c.squint *= 1 - 0.7 * k; c.browL += (1 - c.browL) * 0.45 * k; c.browR += (1 - c.browR) * 0.45 * k; c.pupil += (1 - c.pupil) * 0.6 * k; }
   // ---- gaze: fixations on what is at her
   if (gw > 0 && n > 0) { R.head.updateWorldMatrix(true, false); R.head.matrixWorld.decompose(_f2h, _f2q, _f2a); _f2h.add(_f2a.set(0, 0.1, 0.05).applyQuaternion(_f2q)); _f2q.invert();
@@ -11766,7 +11776,9 @@ function face20(t, P, c) {
   let vs = 0; _f2V.fill(0);
   for (const [t0, v, g] of F20.voice) { const d = t - t0; if (d < -0.08) break; if (d > v[5] + 0.3) continue; const w = g * sm(-0.06, 0.03, d) * (1 - sm(v[5], v[5] + 0.24, d)); if (w <= 0) continue; vs += w * w; for (let i = 0; i < 7; i++) _f2V[i] += w * w * v[i]; if (w > o.vw) o.vw = w; }
   if (vs > 0) { for (let i = 0; i < 7; i++) _f2V[i] /= vs; o.v = _f2V; }   // (two sounds overlapping share her mouth: no switch from one shape to the other)
-  o.seal = Math.max(hit, prs * (1 - 0.9 * Math.max(fBump(T_EVS0 + EVS.brush + 1.0, 0.14, 0.34, t), fBump(T_EVS0 + EVS.brush + 2.05, 0.14, 0.4, t)))) * (1 - o.vw); o.rec = rec;   // (pressed shut between her words and the two gags)
+  { const sp = clamp(c.speak || 0, 0, 1); und *= 1 - sp; o.vw *= (1 - 0.9 * und) * (1 - 0.9 * prs); if (cry > 0 && !(sp > 0.3)) { o.vw *= 1 - cry; } }   // (her own words win; a groan or a gasp that falls while it runs on her stays behind her teeth)
+  o.dis = Math.max(o.dis, 0.75 * und);
+  o.seal = Math.max(hit * (1 - Math.max(cry, gsp)), und, prs * (1 - 0.9 * Math.max(fBump(T_EVS0 + EVS.brush + 1.0, 0.14, 0.34, t), fBump(T_EVS0 + EVS.brush + 2.05, 0.14, 0.4, t)))) * (1 - o.vw); o.rec = rec;   // (pressed shut between her words and the two gags)
   return o;
 }
 /* ---- faceAt(t): the whole face at scene time t, as a fresh object with FACE's fields ---- */
@@ -11940,7 +11952,7 @@ function f20UnrollCut(t) { const [P] = f20UnrollXr(t); if (F20.un.two) return nu
   return { mode: 2, p: h.clone().addScaledVector(n, dp), n, axis: up(1), len: 1.6 * STO_R.y / 1.05, rad: 2.0 * STO_KH, open: 1 }; }
 function f20UnrollLens(t) { return XRAY_ON ? f20UnrollXr(t) : sprFaceLens(t, pose(t), 24, 0.95, 0.05); }
 F20.lens = [24, 1.15, 0.1, 0.22];
-window.__face = { FACE, faceAt, EXPR, fExpr, F20, force: null, tiles: () => { const f = LOOK.ps1 && P1.face; return f ? [f.eyes[0].cur, f.eyes[1].cur, f.mouth.cur] : null; }, visemes: { VIS_MAIN, VIS_ESC, VIS_CLAW } };
+window.__face = { FACE, faceAt, EXPR, fExpr, F20, force: null, times: () => ({ T_EVS0, EVS, imp: typeof spew21Impacts === "function" ? spew21Impacts() : null, voice: F20.voice.filter((v) => v[0] > T_EVS0 && v[0] < T_EVS1).map((v) => [+v[0].toFixed(2), v[2]]) }), tiles: () => { const f = LOOK.ps1 && P1.face; return f ? [f.eyes[0].cur, f.eyes[1].cur, f.mouth.cur] : null; }, visemes: { VIS_MAIN, VIS_ESC, VIS_CLAW } };
 /* ===== 11d_wear.js ===== */
 /* ---------- wear: what the night does to her clothes ----------
    WEAR (0..1 per item) is a pure function of scene time, so it scrubs, restarts and steps by chapter like everything else:
