@@ -105,7 +105,7 @@ function secondaryMotion(tt, main, P) {
       c.ok = true; secStep(c, 60, SEC_DT); if (F20B && c.braid) f20bFollow(c, 0); continue; }
     for (let i = 0; i <= n; i++) c.T0[i].copy(c.T1[i]);
     secTargets(c, c.T1); for (let i = 1; i <= n; i++) c.len[i] = c.T1[i].distanceTo(c.T1[i - 1]);
-    const steps = Math.min(30, Math.max(1, Math.round(dt / SEC_DT))); secStep(c, steps, dt / steps); if (F20B && c.braid) f20bFollow(c, dt);
+    const steps = SEC_LITE ? Math.min(8, Math.max(1, Math.ceil(dt * 30 - 1e-9))) : Math.min(30, Math.max(1, Math.round(dt / SEC_DT))); secStep(c, steps, dt / steps); if (F20B && c.braid) f20bFollow(c, dt);
     // a runaway (huge teleport, NaN) never survives: snap back to the pose
     if (!c.X.every((x, i) => Number.isFinite(x.x) && x.distanceTo(c.T1[i]) < 0.6)) { for (let i = 0; i <= n; i++) { c.X[i].copy(c.T1[i]); c.Xp[i].copy(c.T1[i]); } }
   }
@@ -197,14 +197,18 @@ function f20bFollow(c, dt) { const n = c.bones.length, X = c.X;
     const e = _fb1.copy(D); if (i > 1) f20bBend(_fb2.subVectors(c.Y[i - 1], c.Y[i - 2]).normalize(), e);
     c.Y[i].copy(c.Y[i - 1]).addScaledVector(e, c.len[i]); }
 }
+/* (mob20 batch 16, phone mode's lighter gut, "snaptrap-phone-hair" = "off" for the old steps) her hair, braid and tail took a step per 1/120 s
+   of film: 9 a frame at 13 fps. Now 1/30 s a step at most (1-3 a frame), the damping restated per second and the carried velocity scaled
+   by the ratio of this step to the chain's last. */
+const SEC_LITE = PHONE.lite && (() => { try { return localStorage.getItem("snaptrap-phone-hair") !== "off"; } catch (e) { return true; } })();
 function secStep(c, steps, h) {
-  const n = c.bones.length, g2 = h * h;
+  const n = c.bones.length, g2 = h * h, hk = SEC_LITE ? h / SEC_DT : 1, hr = SEC_LITE && c.hLast > 0 ? h / c.hLast : 1; if (SEC_LITE) c.hLast = h;
   for (let k = 1; k <= steps; k++) {
     const a = k / steps;
     c.X[0].lerpVectors(c.T0[0], c.T1[0], a);
     for (let i = 1; i <= n; i++) {
       const gw = c.gut ? (SECG.on ? SECG.wet : SECG.soak) : 0, x = c.X[i], tgt = _sv.lerpVectors(c.T0[i], c.T1[i], a), st = 1 - Math.pow(1 - c.stiff[Math.min(i - 1, c.stiff.length - 1)] * (1 + 0.8 * gw), h / SEC_DT), dmp = c.damp + 0.06 * gw + (F20B && c.braid ? 0.16 * _f20bWet * i / n : 0);   // (face20: a braid's tip is damped more than its root; wet after the deluge, more again)
-      const vx = (x.x - c.Xp[i].x) * (1 - dmp), vy = (x.y - c.Xp[i].y) * (1 - dmp), vz = (x.z - c.Xp[i].z) * (1 - dmp);
+      const kd = SEC_LITE ? Math.pow(1 - dmp, hk) * (k === 1 ? hr : 1) : 1 - dmp, vx = (x.x - c.Xp[i].x) * kd, vy = (x.y - c.Xp[i].y) * kd, vz = (x.z - c.Xp[i].z) * kd;
       c.Xp[i].copy(x); x.x += vx; x.y += vy - c.grav * g2 * (1 - 0.6 * gw); x.z += vz;
       x.lerp(tgt, st);
       if (c.braid && !SECG.on && !(SECG.soak > 0)) braidBack(x, g2, c.bones[0].userData.s);
