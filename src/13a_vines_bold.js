@@ -261,11 +261,11 @@ function vbTauntPt(v, t, A, dir, lat) {
     const creep = sm(0.7, 2.0, w), ant = sm(-0.32, -0.06, fw) * (1 - sm(-0.04, 0.05, fw)), dart = sm(-0.03, 0.1, fw) * (1 - sm(0.3, 0.62, fw)), away2 = sm(0.3, 0.8, fw);
     const gap = lerp(1.25, 0.5, creep) + 0.16 * ant - 0.3 * dart + 0.34 * away2, calm = 1 - Math.max(dart, ant);
     p.copy(hd).addScaledVector(dir, -gap).addScaledVector(lat, (0.2 * Math.sin(w * 2.1 + 0.6) + 0.12 * away2) * calm);
-    p.y = hd.y + lerp(0.7, 0.34, creep) + 0.1 * ant - 0.2 * dart + 0.22 * away2 + 0.05 * Math.sin(w * 2.6) * calm;
+    p.y = hd.y + lerp(1.2, 0.34, creep) + 0.1 * ant - 0.2 * dart + 0.22 * away2 + 0.05 * Math.sin(w * 2.6) * calm;
   } else {
     const close = sm(0.9, OPEN_X, w);
-    p.copy(A).addScaledVector(dir, -lerp(1.5, 0.95, close)).addScaledVector(lat, -0.4 + 0.36 * Math.sin(w * 1.7 + 2.4));
-    p.y = groundH(p.x, p.z) + 1.05 + 0.1 * Math.sin(w * 2.3 + 1);
+    p.copy(A).addScaledVector(dir, -lerp(1.25, 0.9, close)).addScaledVector(lat, -0.4 + 0.36 * Math.sin(w * 1.7 + 2.4));
+    p.y = groundH(p.x, p.z) + lerp(1.55, 1.05, close) + 0.1 * Math.sin(w * 2.3 + 1);
   }
   return p;
 }
