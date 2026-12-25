@@ -143,3 +143,23 @@ out, gristle ticking down, a soft swallow) and the night comes up 1.8x after AFT
 parent's list: the two retches (EVS.brush + 1.0, + 2.05), the direct hit (a full cry, a sizzle and fizz on cloth, a gasp after), the
 deluge heavier (a body thud under it, x1.4). The offsets are literal beat seconds: rerun the tool when the face keys move.
 Left: 14 open-mouth moments before the beats with no voice (19.55 .. 68.75; most are the tail of a scream already sounding).
+
+**Batch 4 numbers** (ps1, both beats on, whole film 142.65 s; v40.90 > batch 4 full / light). Measured with the output gain 0.5 dB
+(full) and 1.4 dB (light) above what shipped (`gs.pre` 1.06 > 1 / 0.9 after the run: the light load had 23 limiter-input samples over
+1.0, the full 2; the limiter caught them, output peak -1.6 / -1.8 dBFS).
+
+| | v40.90 | batch 4 full | batch 4 light |
+|---|---|---|---|
+| sources started, whole film | 9000+ (batch 3: 9155) | 4088 | 3844 |
+| most one-shot voices at once | 64 | 33 | 24 |
+| finale: voices started a second (probe count) | 178 | 57 | - |
+| limiter-input peak, dBFS | +5.9 | +0.1 | +1.4 |
+| output samples at full scale | 0 | 0 | 0 |
+| same-cue doubles | 14 | 0 | 0 |
+| render cost of the whole film, share of real time (with the probe tap) | - | 20.2 % | 13.2 % |
+| finale RMS, dBFS | -11.0 | -14.7 | - |
+| last wide shot before the card, RMS | -37 | -23 .. -28 | - |
+
+8 fps, scene 110-124: cue timing 0 ms late (150 cues), 0 doubles, 31 voices at most. No silence of 2 s or more anywhere in the film.
+Gates: build OK; seek_test ps1 OK, detailed OK (on the build before the last gain constant). Timeline and spectrogram sheets:
+`docs/audio/r20/snd20_b4_*`. still_ab / clip_check / wrack_check not run.

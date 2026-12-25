@@ -908,7 +908,7 @@ function makeAU(opt = {}) {
     if (SND20) {   // (snd20 mix) most of the film's energy sat under 100 Hz (the drone, the hearts, the groans): a phone plays none of it, yet it drove the limiter.
       // The rumble is cut at 45 Hz and shelved down 4 dB under 80; a "body" layer makes the lows audible on a small speaker: what is under 150 Hz,
       // rectified (even harmonics: 2f, 4f, 6f ...), kept to 200-900 Hz, mixed under. The limiter takes their sum
-      gs.pre.gain.value = 1.06; gs.hp.frequency.value = 45; gs.hp.Q.value = 0.7;   // (and +0.9 dB: part of the headroom the sub gave back)
+      gs.pre.gain.value = SND_LITE ? 0.9 : 1; gs.hp.frequency.value = 45; gs.hp.Q.value = 0.7;   // (the light load a little under: its short mono reverb sums hotter)
       const sh = ctx.createBiquadFilter(); sh.type = "lowshelf"; sh.frequency.value = 80; sh.gain.value = -4; gs.sum = ctx.createGain(); gs.hp.connect(sh); sh.connect(gs.sum);
       const xl = ctx.createBiquadFilter(); xl.type = "lowpass"; xl.frequency.value = 150; xl.Q.value = 0.6; const xd = ctx.createGain(); xd.gain.value = 3; const xs = ctx.createWaveShaper(); { const c = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1; c[i] = Math.tanh(1.6 * Math.sqrt(x * x + 2e-4)) - 0.0226; } xs.curve = c; }
       const xh = ctx.createBiquadFilter(); xh.type = "highpass"; xh.frequency.value = 200; xh.Q.value = 0.6; const xb = ctx.createBiquadFilter(); xb.type = "lowpass"; xb.frequency.value = 900; xb.Q.value = 0.5; gs.body = ctx.createGain(); gs.body.gain.value = 0.36;
