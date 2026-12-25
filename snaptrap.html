@@ -18335,7 +18335,7 @@ const EVL = [[EVB.pull + 0.5, 0.7, 0.8, { x: -0.3, y: 0.5, z: 0.68 }], [EVB.lung
 const _epl = {}, evbHaul = (u) => { const k = (a) => u < a ? 0 : sst((u - a) / 0.12) * (1 - sst((u - a - 0.16) / 0.16)); return k(EVB.haul + 0.12) + 0.8 * k(EVB.haul + 0.5); };
 /* (r20) the grip where the machete really is: 13_vines keeps it buried in the moving wall, up to half a metre in from TN_HANDLE, so her hand held the air beside it.
    Its place in the frame: */
-const EVG = [0.355, 0.295, 0.262], evbHandle = (out) => evbPt(EVG[0], EVG[1], EVG[2], out);
+const EVG = typeof mLodge === "function" ? [0.385, 0.25, 0.262] : [0.355, 0.295, 0.262] /* (r24: with fix18's fixed seat, 13_vines mLodge, the blade sits a little lower and further over) */, evbHandle = (out) => evbPt(EVG[0], EVG[1], EVG[2], out);
 function evbPose(P, t) {
   if (!evbOn(t)) return P; const u = evbU(t), w = sst((u - EVB.seen + 1.2) / 1.1), H0 = P.ikL ? P.ikL.p.clone() : null;
   const HL = P.ikL && P.ikL.hint ? P.ikL.hint.clone() : null, HR = P.ikR && P.ikR.hint ? P.ikR.hint.clone() : null;
