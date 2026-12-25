@@ -1177,6 +1177,7 @@ const EVA = [
   [EVS.rear, 0.9, 0.85, { hx: -0.42, hy: 0.72, hz: 0.95, ax: -0.05, ay: 0.0, az: 0.15 }],              // it rears back over her
   [EVS.bIn - 0.3, 1.2, 0.9, { hx: -0.62, hy: 0.68, hz: 1.02 }],                                        // and gives B room
   [EVS.aSpew - 1.2, 0.8, 0.85, { hx: -0.58, hy: 0.52, hz: 0.78, ax: -0.16, ay: -0.12, az: 0.18 }],     // it turns on her left shoulder
+  ...(SPEW21_LS && SPHD ? [[EVS.aSpew - 0.62, 0.5, 0.9, { hx: -0.74, hy: 0.7, hz: 0.98 }], [EVS.aSpew + 0.02, 0.3, 0.8, { hx: -0.8, hy: 0.74, hz: 1.05 }]] : []),   // (round 21, spew21: it rears back to fire: its head draws off up and to her left, and recoils a little with the surge; the gout crosses the gap in view)
   [EVS.aSpew + 1.6, 1.4, 0.95, { hx: -0.72, hy: 0.78, hz: 1.12 }],
 ];
 const EVB0_ = { hx: 0.85, hy: 0.78, hz: 1.65, ax: 0.3, ay: 0.3, az: 0.5, e: 0.0, l: 0 };   // (B's root: in front of her to her right, about (1, 0.9, 2.6))
@@ -1197,7 +1198,8 @@ function spwEvertAt(i, t) {
   if (i === 0) { const s = clamp((u - EVS.unroll - 0.2) / 3.1, 0, 1) * 9, f = s - Math.floor(s), ring = (Math.floor(s) + sst(Math.min(1, f * 1.7))) / 9;   // (ring by ring: a lurch, a hold)
     const e = 0.08 + 0.78 * ring - 0.12 * sst((u - EVS.rear) / 0.6) * (1 - sst((u - EVS.rear - 2.6) / 0.6)) + 0.06 * Math.sin(u * 0.8);
     const l = sst((u - EVS.unroll - 1.9) / 1.2) * (0.75 + 0.25 * sst((u - EVS.fake + 0.8) / 0.5) * (1 - sst((u - EVS.fake - 0.5) / 0.6))) * (1 - sst((u - EVS_X + 1) / 0.8));
-    return { ext: 0.42 * clamp(e, 0.02, 0.92), lips: l, pulse }; }
+    const rb = SPEW21_LS ? sst((u - EVS.aSpew + 0.62) / 0.45) * (1 - sst((u - EVS.aSpew - 1.5) / 0.7)) : 0;   // (spew21: its proboscis draws most of the way in as it rears back to fire)
+    return { ext: 0.42 * clamp(e * (1 - 0.65 * rb), 0.02, 0.92), lips: l, pulse }; }
   const e = sst((u - EVS.bIn - 0.5) / 1.1) * (1 - sst((u - EVS.bOut) / 0.8)) * 0.78 + 0.2 * sst((u - EVS.bOut - 0.3) / 0.6);
   return { ext: 0.42 * clamp(e, 0.02, 0.9), lips: sst((u - EVS.bIn - 0.9) / 0.9) * (1 - sst((u - EVS_X + 1) / 0.8)), pulse, near: sst((u - EVS.bIn - 0.3) / 1.0) * (1 - sst((u - EVS.bOut - 0.1) / 0.4)) };
 }

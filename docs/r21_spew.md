@@ -45,3 +45,18 @@ Clip: `img/r21/spew/b2_spews_detailed.mp4`; frames `img/r21/spew/b2_frames_detai
 
 Still wrong: A's rope is still short (the mouth is too close: waiting on acid18); the runnels on her arm are hard to make out from the front
 lens; no mist; the pool's heave and her reaction are with wear20 and end20; PS1 has had stills only, no clip watched yet.
+
+## Batch 3: A rears back to fire
+
+Behind the same toggle (`SPEW21_LS` in 01_core, so 12dz's tracks can read it at load): two keys added to A's track in 12dz (EVA) and one
+factor in `spwEvertAt`. From aSpew - 0.62 its head draws off up and to her left and its proboscis draws most of the way in; it recoils a
+little as it fires and stays back through the flow; then acid18's own key takes it on. The gout now crosses about half a metre in view.
+
+Gates: seek_test OK on both; still_ab toggle off against the pre-spew21 build, 8 times 105 .. 118 s, 0.000% on both; clip_check 95 .. 125
+on both, 0 bad steps; everter_clear 111.5 .. 115.5: least gaps A-B 135 mm (as before), A-S4 256 mm (was 71 mm), B-S4 268 mm (as before),
+largest head moves per step unchanged; tent_ev 111 .. 116: unchanged (least 148 mm).
+
+Clips (real speed, 111.8 .. 118.2 s): `img/r21/spew/b3_spews_detailed.mp4`, `img/r21/spew/b3_spews_ps1.mp4`; frames `b3_frames_detailed.jpg`, `b3_frames_ps1.jpg`.
+
+Still wrong: A's head sits in the dim top-left corner of "It spews by her" while it fires (the lens could widen or pan a little: cam19);
+no mist; runnels on her arm hard to see from the front; the old drop mesh's plates at the flood (12dz drpMesh) not yet restyled.
