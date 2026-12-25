@@ -548,21 +548,25 @@ const OPEN20 = (() => { try { return localStorage.getItem("snaptrap-open20") !==
    at T_TAUNT (where "Wrist vine" cut in, 12.75 s): she has cut one feeler and twists round to look, two more rise out of the pit and stand over her, one
    creeps in to her face, feints, she hacks at it and it sways back; then the wrist grab plays as before. Every anchor from T_WRIST on is OPEN_X later */
 const OPEN_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-vines") !== "classic" && localStorage.getItem("snaptrap-open-taunt") !== "off"; } catch (e) { return true; } })() ? 3.4 : 0;
-const T_TAUNT = 12.75, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
+/* open20 batch 7: A LOOK AT HER OVER THE BONES. localStorage `snaptrap-open-camp` = "on" (default) | "off". CAMP_X scene seconds are inserted at T_CAMP (5.7 s, the end of
+   "The last camp"): an added shot from past the camp, low, her face over the bones and the pack as she reads it. Every anchor from T_SEE on is CAMP_X later
+   (OPEN_S = both of this act's inserts, for the anchors after the taunt) */
+const CAMP_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-open-camp") !== "off"; } catch (e) { return true; } })() ? 1.5 : 0, T_CAMP = 5.7, OPEN_S = OPEN_X + CAMP_X;
+const T_TAUNT = 12.75 + CAMP_X, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
 /* round 20 (face20, 11c_face.js): her face is played by what is happening to her: eyes to the nearest threat, flinch-blinks, ears that lead,
    a mouth that makes every sound she makes, disgust, exhaustion. localStorage `snaptrap-face20` = "on" | "off" (off: the face as it was) */
 const FACE20 = (() => { try { return localStorage.getItem("snaptrap-face20") !== "off"; } catch (e) { return true; } })();
 const HZ_ON = false;   // the earlier victims in the walls (round 11, 07e) are PARKED (v40.2, the user: "the victims in the walls, entirely"). The code stays as an allotment for a better future proposal; see docs/proposals/wall_victims.md
-const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T_KNEEL = 7.2, T_POKE = 8.0, T_TWITCH = 8.15,
-      T_BURST = 9.0, T_SCRAMBLE = 9.4, T_FLEE = 9.8, T_WHIP = 10.2, T_LOG = 10.5, T_TRIP = 10.9, T_PRONE = 11.5,
-      T_SLASH = 12.3, T_WRIST = 12.8 + OPEN_X, T_WAIST = 13.1 + OPEN_X, T_EDGE = 13.6 + OPEN_X, T_HANG = 14.5 + OPEN_X, T_ANCHOR = 14.8 + OPEN_X, T_POP = 15.6 + OPEN_X, T_DEEP = 15.8 + OPEN_X,
-      T_HAUL = 16.25 + OPEN_X, T_YANK = 16.5 + OPEN_X, T_TOOTH = 16.9 + OPEN_X, T_BITE = 17.3 + OPEN_X, T_BITEHIT = 17.5 + OPEN_X, T_LUNGE = 17.8 + OPEN_X, T_POV = 18.2 + OPEN_X, T_SNAP = 18.75 + OPEN_X,
-      T_BLACK0 = 18.95 + OPEN_X,
+const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8 + CAMP_X, T_KNEEL = 7.2 + CAMP_X, T_POKE = 8.0 + CAMP_X, T_TWITCH = 8.15 + CAMP_X,
+      T_BURST = 9.0 + CAMP_X, T_SCRAMBLE = 9.4 + CAMP_X, T_FLEE = 9.8 + CAMP_X, T_WHIP = 10.2 + CAMP_X, T_LOG = 10.5 + CAMP_X, T_TRIP = 10.9 + CAMP_X, T_PRONE = 11.5 + CAMP_X,
+      T_SLASH = 12.3 + CAMP_X, T_WRIST = 12.8 + OPEN_S, T_WAIST = 13.1 + OPEN_S, T_EDGE = 13.6 + OPEN_S, T_HANG = 14.5 + OPEN_S, T_ANCHOR = 14.8 + OPEN_S, T_POP = 15.6 + OPEN_S, T_DEEP = 15.8 + OPEN_S,
+      T_HAUL = 16.25 + OPEN_S, T_YANK = 16.5 + OPEN_S, T_TOOTH = 16.9 + OPEN_S, T_BITE = 17.3 + OPEN_S, T_BITEHIT = 17.5 + OPEN_S, T_LUNGE = 17.8 + OPEN_S, T_POV = 18.2 + OPEN_S, T_SNAP = 18.75 + OPEN_S,
+      T_BLACK0 = 18.95 + OPEN_S,
       // Act IV THE SWALLOW: inside the shut maw, the throat opens under her and clamps on her before she is through, the gullet works her down in
       // stages (the ring clamps and holds her, she is shoved on, she braces and claws back up and loses it), the valve (a collar of muscle that clamps
       // on her shoulders, then her hips, and forces her through), the labyrinth (a ridged duct that contracts round her and opens, a side chamber,
       // the folds, the choke), the last squeeze into the cardia, the second mouth, the stomach, the pool, the pounding, the machete, the clench, the dark
-      T_IN = 19.35 + OPEN_X, T_GULP = 20.15 + OPEN_X,
+      T_IN = 19.35 + OPEN_S, T_GULP = 20.15 + OPEN_S,
       // the swallow's pacing (each _X is seconds added at one beat; every later constant moves with it; 0 restores the old timing):
       //   THROAT_X  stuck in the throat: its ring chews at her for six more pumps (THR_P; nine in all, 10_pose THR_D): it first bites under her ribs
       //             with her arms free above it, she nearly hauls herself out twice and is regripped, then it works her down past her shoulders
@@ -586,12 +590,12 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       PERI_FX = PERI_ON && (() => { try { return localStorage.getItem("snaptrap-peri-folds") !== "classic"; } catch (e) { return true; } })() ? 1.5 : 0,
       PERI_BX = PERI_ON ? 3.0 : 0, PERI_AX = PERI_ON ? 1.5 : 0, PERI_X = PERI_BX + PERI_AX + PERI_FX,
       THROAT_X = 3.8, RELIEF_X = 1.8, CHOKE_X = 1.0, CARDIA_X = 1.4, CHEW_X = 3.85, STO_X = 1.5,
-      T_SQUEEZE = 21.55 + OPEN_X + THROAT_X, T_SHOVE = 23.1 + OPEN_X + THROAT_X, T_BRACE = 24.3 + OPEN_X + THROAT_X, T_SLIP = 25.4 + OPEN_X + THROAT_X,
-      T_VALVE = 26.6 + OPEN_X + THROAT_X, T_DUCT = 29.0 + OPEN_X + THROAT_X + PERI_BX, T_POCKET = 30.6 + OPEN_X + THROAT_X + PERI_BX, T_FOLDS = 32.4 + OPEN_X + THROAT_X + PERI_X, T_RELIEF = 33.8 + OPEN_X + THROAT_X + PERI_X,
-      T_CHOKE = 34.2 + OPEN_X + THROAT_X + RELIEF_X + PERI_X, T_CARDIA = 36.3 + OPEN_X + THROAT_X + RELIEF_X + CHOKE_X + PERI_X,
+      T_SQUEEZE = 21.55 + OPEN_S + THROAT_X, T_SHOVE = 23.1 + OPEN_S + THROAT_X, T_BRACE = 24.3 + OPEN_S + THROAT_X, T_SLIP = 25.4 + OPEN_S + THROAT_X,
+      T_VALVE = 26.6 + OPEN_S + THROAT_X, T_DUCT = 29.0 + OPEN_S + THROAT_X + PERI_BX, T_POCKET = 30.6 + OPEN_S + THROAT_X + PERI_BX, T_FOLDS = 32.4 + OPEN_S + THROAT_X + PERI_X, T_RELIEF = 33.8 + OPEN_S + THROAT_X + PERI_X,
+      T_CHOKE = 34.2 + OPEN_S + THROAT_X + RELIEF_X + PERI_X, T_CARDIA = 36.3 + OPEN_S + THROAT_X + RELIEF_X + CHOKE_X + PERI_X,
       T_SLAM = T_RELIEF + RELIEF_X - 0.1, T_UNCHOKE = T_CHOKE + 1.3 + CHOKE_X,   // the ring that ends the relief slams down behind her; the choke lets go
       // from the second mouth on, everything is 9.0 s later than before the labyrinth (it was 30.1 .. 53.4), plus the pacing above
-      LAB_X = THROAT_X + RELIEF_X + CHOKE_X + CARDIA_X + PERI_X + OPEN_X,   // (open20: + OPEN_X, so the second mouth and everything after it carry the opening's insert; LAB_X is only ever a shift)
+      LAB_X = THROAT_X + RELIEF_X + CHOKE_X + CARDIA_X + PERI_X + OPEN_S,   // (open20: + OPEN_X, so the second mouth and everything after it carry the opening's insert; LAB_X is only ever a shift)
       //   EXIT_X    (round 18, sph18, "Grip: slam" only) the cardia's exit, inserted at the old drop (T_EXIT): she is wedged at the waist in
       //             it, hauls herself back up once, is slammed down again, then slides slowly out of it (10_pose spsExit); 0 under new / classic
       //             (sph18d: 4.0, was 3.0: the extra second is EXIT_PAD, the section on her waist after the QA-locked bulbs shot, before the haul)
@@ -656,6 +660,7 @@ const T_EVS1 = EVS_ON ? T_CLENCH - EVB_LEAD : 1e9, T_EVS0 = EVS_ON ? T_EVS1 - EV
 /* (the beat's last third) the chamber turns on her: 0..1, for the walls' squeeze (07b) and the acid's swell (07a) */
 const evbTurn = (t) => { if (!EVB_ON || t <= T_EVB0 || t >= T_EVB1) return 0; const s = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, u = t - T_EVB0 - 2.5; return s((u - 9.9) / 1.3) * (1 - s((u - 12.1) / 1.7)); };
 const FILM_INSERTS = [
+  { name: "open-camp", at: T_CAMP, len: CAMP_X, on: CAMP_X > 0, clock: false },                    // (open20: her face over the bones at the camp; the T_ anchors carry it)
   { name: "open-taunt", at: T_TAUNT, len: OPEN_X, on: OPEN_X > 0, clock: false },                  // (open20: the feelers taunt her, before the wrist grab; the T_ anchors carry it)
   { name: "peri-folds", at: T_FOLDS - PERI_FX, len: PERI_FX, on: PERI_FX > 0, clock: false },   // (clamp18: before "The folds (section)")
   { name: "evbeat", at: T_EVB0, len: EVB_X, on: EVB_ON, clock: true },                            // (ev19: the added stomach beat)
@@ -11468,7 +11473,7 @@ const FACE_HITS = [
   ...[0, 1, 2, 3].map((i) => [tsto(T_CLENCH, 1.6) + i * 0.55, 0.12, 0.3, { browSad: 0.3, squint: 0.35, jaw: 0.12, pout: 0.4 }]),        // quiet sobs
 ].map(([t0, a, r, e]) => [t0, FACE20 ? Math.max(a, 0.075) : a, r, typeof e === "string" ? fExpr(e) : e, typeof e === "string"]);
 /* ---- blinks: on the beats (a thought, a turn of the head, a swallow), plus idle ones when she is calm enough to have them ---- */
-const FACE_BLINKS = [0.55, 1.75, 2.82, 3.62, 4.32, 5.2, T_SEE - 0.2, 6.75, 7.42, 8.28, 8.62, T_FLEE + 0.02, T_PRONE + 0.1, T_WRIST + 0.5, T_HANG + 0.1, T_DEEP + 0.15, 17.86 + OPEN_X, 18.14 + OPEN_X, 18.5 + OPEN_X, T_IN + 0.2, T_IN + 0.98, T_GULP + 1.0,
+const FACE_BLINKS = [0.55, 1.75, 2.82, 3.62, 4.32, 5.2, T_SEE - 0.2, 6.75 + CAMP_X, 7.42 + CAMP_X, 8.28 + CAMP_X, 8.62 + CAMP_X, T_FLEE + 0.02, T_PRONE + 0.1, T_WRIST + 0.5, T_HANG + 0.1, T_DEEP + 0.15, 17.86 + OPEN_S, 18.14 + OPEN_S, 18.5 + OPEN_S, T_IN + 0.2, T_IN + 0.98, T_GULP + 1.0,
   T_SHOVE + 0.25, T_BRACE - 0.15, T_SLIP + 0.9, T_VALVE + 1.95, T_DUCT + 0.75, T_POCKET + 0.05, T_FOLDS + 0.2, T_FOLDS + 1.6, T_RELIEF + 0.35, T_UNCHOKE + 0.2, T_CARDIA - 0.08, T_SPHINCTER + 0.15, tsto(T_SPLASH, 0.75), tsto(T_SPLASH, 0.88), tsto(T_STAB, -0.42), tsto(T_STAB, 0.85), tsto(T_CLENCH, 0.2), tsto(T_CLENCH, 0.9), tsto(T_CLENCH, 1.05), tsto(T_FLOOD, 1.55), tsto(T_STILL, -0.5)];
 const FACE_BLINKS_ESC = [1.1, 2.6, 3.6, 3.82, 4.9, 5.6, 6.2, 7.0, 7.7, 8.4], FACE_BLINKS_CLAW = [2.5, 2.95, 4.6, 5.1, 5.35, 6.4, 7.3, 8.2];
 const blinkShape = (dt) => dt < -0.06 || dt > 0.13 ? 0 : dt < 0 ? sm(-0.06, 0, dt) : 1 - sm(0.015, 0.13, dt);
@@ -21468,6 +21473,7 @@ function shotList(t, P) {
     // (open20: from past the camp, low, looking back at her over the bones and the dead man's pack: her face as she reads it. It was from behind her,
     //  at knee height: 1.3 s of her back and tail with the camp hidden behind her. A cut, not a 0.5 s blend: the new lens is 4 m from the wide's)
     ["The last camp", T_GEAR + 0.1, () => [GEAR.clone().addScaledVector(side, -1.4).addScaledVector(away, 1.1).add(up(0.55)), GEAR.clone().add(up(0.2)).lerp(her.clone().add(up(0.4)), 0.35)], 0.5],
+    ...(CAMP_X > 0 ? [["The last camp (her face)", T_CAMP, () => [pitPt(3.2 - 0.14 * sm(T_CAMP, T_CAMP + CAMP_X, t), 2.7, 0.5), GEAR.clone().add(up(0.2)).lerp(her.clone().add(up(0.3)), 0.5)], 0]] : []),   // (open20, added: from past the camp, low, her face over the bones and the pack)
     ["Her face: what's that?", T_SEE - 0.1, () => [her.clone().addScaledVector(away, -1.1).addScaledVector(side, 0.5).add(up(0.45 + 0.5 * sm(T_SEE, T_SEE + 0.5, t))), her.clone().add(up(0.2 + 0.4 * sm(T_SEE, T_SEE + 0.5, t)))], 0],
     ["Creeping to the hole", T_SEE + 0.95, () => [K.clone().addScaledVector(away, 2.8).addScaledVector(side, -1.6).add(up(1.3)), PIT.clone().addScaledVector(away, 1.2).add(up(0.2))], 0],   // holds on her face until the line is out
     // the poke and the twitch from the hole's side, low over the flat petals: her face over the thing she is prodding
@@ -21664,7 +21670,7 @@ function gutProject(p, t, out) {
 /* the farthest fraction of a→b the lens can travel without leaving free space (tol: how far into the margins it may cut) */
 function freeAlong(a, b, t, tol = 0, n = 14) { for (let i = 1; i <= n; i++) { _gf.copy(a).lerp(b, i / n); if (gutClear(_gf, t) < -tol) return (i - 1) / n; } return 1; }
 /* staging: "clear" plays the ESSENTIAL shots (the fight at the lip as a few held takes); anything else plays every shot but the CLEAR_ONLY ones */
-const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last camp", "Her face: what's that?", "Creeping to the hole", "The poke (from the hole)", "It twitches (her face)", "ROAR", "ROAR: her face",
+const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last camp", "The last camp (her face)", "Her face: what's that?", "Creeping to the hole", "The poke (from the hole)", "It twitches (her face)", "ROAR", "ROAR: her face",
   "The run (toward us)", "The whip (from behind)", "The log", "Trip", "The slash", "They rise (past her)", "It comes for her (her face)", "The feint (side)", "The hack (it misses)", "Wrist vine", "Wide: toward the lip", "Hanging on (her face)", "Shadow play: the fight at the lip",
   "Under the lip (her face)", "The bite", "Please (over the lip)", "POV: the sky closes", "SNAP",
   "Inside: the jaws shut", "The throat opens (from above)", "Down the gullet (trailing her)", "Stuck in the throat (her face)", "It takes her (trailing her)", "It lets up (her face)", "The slam (behind her)", "It pulls her down (her face)", "Forced through (from the stomach)", "Bones (her face)", "The squeeze (behind her)", "Her face: the ring closes", "Shoved on", "Clawing back up (her face)", "Losing it (her face)",
@@ -21815,7 +21821,7 @@ function storyList(t, P) {
    valve's beat, nothing replaced or moved): a locked-off lens a little down the tube from nozzle 3, looking back up past it at her legs as she
    is driven down at it; it swells and squirts onto her, then the cut to her face */
 function gspShots(t, P, out) {
-  const i = out.findIndex((s) => s[0] === "Forced through (her face)" && s[1] > 31.5 + OPEN_X && s[1] < 32.6 + OPEN_X); if (i < 1) return out;
+  const i = out.findIndex((s) => s[0] === "Forced through (her face)" && s[1] > 31.5 + OPEN_S && s[1] < 32.6 + OPEN_S); if (i < 1) return out;
   const t0 = out[i][1] - 0.93; if (t0 < out[i - 1][1] + 0.6) return out;
   const r = out.slice(); r.splice(i, 0, ["The nozzle (it spits)", t0, () => gspShotLens(t, t0), 0]); return r;
 }
@@ -22021,8 +22027,8 @@ function boldSect(P, name, t0, tm, d = 1.5, look = 0.6, y = 0.2) {
   return [name, t0, () => [lens.clone(), c.clone().lerp(chestAt(P), look)], 0, () => ({ mode: 2, p: c, n, axis: tn, len: 1.5, rad: 0.75, open: 1 })];
 }
 function boldGulShots(t, P, out, xr) {
-  const at = (n) => { const s = out.find((x) => x[0] === n); return s && s[1] >= 25.5 + OPEN_X && s[1] < 48.85 + PERI_X + OPEN_X ? s[1] : null; };
-  const drop = (n) => { const i = out.findIndex((x) => x[0] === n); if (i >= 0 && out[i][1] >= 25.5 + OPEN_X && out[i][1] < 48.85 + PERI_X + OPEN_X) out.splice(i, 1); };
+  const at = (n) => { const s = out.find((x) => x[0] === n); return s && s[1] >= 25.5 + OPEN_S && s[1] < 48.85 + PERI_X + OPEN_S ? s[1] : null; };
+  const drop = (n) => { const i = out.findIndex((x) => x[0] === n); if (i >= 0 && out[i][1] >= 25.5 + OPEN_S && out[i][1] < 48.85 + PERI_X + OPEN_S) out.splice(i, 1); };
   { const t0 = at("Losing it (her face)"); if (t0 !== null) { drop("Losing it (her face)"); const sA = herS(t0);
     out.push(["Drawn down (from below)", t0, () => tubeShot(t, -(1.6 + 0.35 * sm(t0, t0 + 1.15, t)), 0.1, 0.06, -0.15, false, sA), 0]); } }
   if (!xr && PERI_BX > 0) out.push(["The wave (trailing her)", T_DUCT - PERI_BX - 0.3, () => tubeShot(t, 1.4, 0.16, 0.08, 0.74, true), 0]);   // (round 18 r6, peri, no X-ray: down the tube after her through the wave)
@@ -22033,7 +22039,7 @@ function boldGulShots(t, P, out, xr) {
       out.push(CAM19 && GUL_PERI ? c19WaveSect(P, "The folds (section)", t0, 0.5 * (t0 + t1), 1.7, 1.45, 1.35, PERI_TC[2]) : boldSect(P, "The folds (section)", t0, 0.5 * (t0 + t1), 1.6, 0.6, 0.6)); } }
     if (PERI_BX > 0) { const t0 = T_DUCT - PERI_BX - 0.3; out.push(CAM19 && GUL_PERI ? c19WaveSect(P, "The wave (section)", t0, t0 + 0.5 * (PERI_BX + 0.25), 1.6, 1.35, 0.3, PERI_TC[1]) : boldSect(P, "The wave (section)", t0, t0 + 0.5 * (PERI_BX + 0.25), 1.55, 0.5, 0.45)); }   // (round 18 r6, peri: PERI_BX's 3 s: a wave crosses her whole body, side-on)
     { const t0 = at("Chewed down (trailing her)"); if (t0 !== null) { drop("Chewed down (trailing her)");
-      out.push(boldSect(P, "Chewed through (section)", t0, Math.min(48.85 + PERI_X + OPEN_X, t0 + 0.6), 1.45, 0.3)); } }
+      out.push(boldSect(P, "Chewed through (section)", t0, Math.min(48.85 + PERI_X + OPEN_S, t0 + 0.6), 1.45, 0.3)); } }
   }
   out.sort((a, b) => a[1] - b[1]);
   return out;
@@ -22534,7 +22540,7 @@ canvas.addEventListener("wheel", (e) => {
              handheld shake (16c) wider, on every lens but the QA-locked ones ---------- */
 const CUT_LOCK = new Set(["From below: the bulbs", "The drop", "The ring rolls over her (section)"]);
 const cutLocked = (s) => { const x = s[1] > T_EXIT + 0.05 ? s[1] - EXIT_X : s[1];   // (sph18: the locks are on v40's times; after the slam's exit, its time back out)
-  return CUT_LOCK.has(s[0]) || (x >= 48.85 + PERI_X + OPEN_X && x < 51.05 + PERI_X + OPEN_X) || Math.abs(x - 51.2 - PERI_X - OPEN_X) < 0.15 || Math.abs(x - 53.9 - PERI_X - OPEN_X) < 0.1; };   // (+ PERI_X: round 18 r6, the peri gullet's inserted time)
+  return CUT_LOCK.has(s[0]) || (x >= 48.85 + PERI_X + OPEN_S && x < 51.05 + PERI_X + OPEN_S) || Math.abs(x - 51.2 - PERI_X - OPEN_S) < 0.15 || Math.abs(x - 53.9 - PERI_X - OPEN_S) < 0.1; };   // (+ PERI_X: round 18 r6, the peri gullet's inserted time)
 function cutHits() { if (CUT_HITS) return CUT_HITS; CUT_HITS = DREAD_PUNCH.map((p) => p[0]).filter((x) => x > T_IN && x < T_BLACK); return CUT_HITS; }
 function cutEdit(t, P, out, by, face) {
   const find = (n) => out.find((s) => s[0] === n), drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0 && !cutLocked(out[i])) out.splice(i, 1); };
@@ -24534,6 +24540,7 @@ const SETUP_LIST = [
   ["snaptrap-title", "Opening", [["cold", "Cold open"], ["classic", "Classic"]], "Opening"],
   ["snaptrap-open20", "Opening polish (round 20)", [["on", "On"], ["off", "Off (v40.90)"]], "Opening"],
   ["snaptrap-open-taunt", "Feelers taunt her before the grab (new, +3.4 s)", [["on", "On"], ["off", "Off"]], "Opening"],
+  ["snaptrap-open-camp", "Her face over the bones at the camp (new, +1.5 s)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-vines", "Feelers", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
   ["snaptrap-bold-gulp", "Gulp", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],
   ["snaptrap-sph17", "Grip (sphincters)", [["slam", "Slam (slow, heavy clenches)"], ["new", "Purse-string (v40.1)"], ["classic", "Classic"]], "Throat and gullet"],

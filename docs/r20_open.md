@@ -140,3 +140,26 @@ Gates: seek_test OK on ps1 and detailed. still_ab with `snaptrap-open-taunt=off`
 Clip: `b6_taunt_ps1.mp4` (12.2-16.4 s).
 Still weak: in the over-the-shoulder shot the blade is small and low in frame and the feelers are over her legs, so the swing does
 not read as aimed at the feeler that feinted. It wants the feint's feeler brought round to her machete side, or a closer lens.
+
+## Batch 7: her face over the bones at the camp (added shot, +1.5 s)
+
+A second insert, `CAMP_X` = 1.5 s at T_CAMP = 5.7 s (the end of "The last camp", which is untouched), with its own toggle
+`snaptrap-open-camp` (Run setup, default on; needs `snaptrap-open20` on) and its own FILM_INSERTS row "open-camp". The added shot
+"The last camp (her face)" is from past the camp, low: the pack, the bones and the skull in the foreground, her standing over
+them facing us. Every anchor from T_SEE on carries CAMP_X (01_core; anchors after the taunt carry OPEN_S = OPEN_X + CAMP_X).
+She holds still for the beat; she has no new acting in it yet.
+
+NOT added: the 1 s look at the funnel right after T_GULP. Time cannot simply be inserted there: between T_GULP and T_SQUEEZE the
+throat's ring works through a counted table of pumps and bites (10_pose PUMP_SEQ, THR_MK indexes, THR_D's nine depths), and about
+twenty places hang off T_GULP + a constant. An extra second there adds pumps the tables do not have. It needs the gulp instant and
+the throat's start split into two anchors first, which is a careful job of its own.
+
+Gates for batch 7 (after merging dev v40.99): seek_test OK on ps1 and detailed. Insert check: with the camp shot on, the staged
+shot list at seven times across the film is the old list plus "The last camp (her face)", every later start exactly 1.5 s later;
+poses and lenses at t against t + 1.5 (354 times, 5.8-172 s) differ only by idle noise (hands up to 0.56 m in the struggles, one
+eased lens). still_ab with `snaptrap-open20=off` against the merged tree without this batch (ps1): 0.000% at 22 and 40, 0.001% at
+13.2, 0.023% at 5.75 (dust).
+clip_check 12-40 s, both inserts on: ps1 3 bad steps (a hand -18.8 mm at 19.45 on the lip, a foot -20.5 mm at 22.0, a finger
+-8.4 mm at 26.2); detailed 8 bad steps (her arms and hands on the lip while she hangs, 19.3-19.7, worst -48.1 mm; a foot -7.0 mm
+at 22.0). Gullet and stomach clean on both. The foot at 22.0 is a new single step: her kick runs on absolute time, so each insert
+moves which frames the 0.05 s grid lands on.
