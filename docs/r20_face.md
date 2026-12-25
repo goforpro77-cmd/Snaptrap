@@ -227,3 +227,23 @@ whoever owns the swing (11a `secChain`, lab18); the plait's shape and colour (08
    fringe (no bones to read; they are rigid with the head, so they neither pop nor swing, and they do not react to the acid or the wet).
 5. Seen, not measured: in every frame I looked at for the face work the fringe and the hat hide her brows on PS1, which is why the eyes
    and mouth carry the whole performance there.
+
+## Batch 8 (dev v41.03+): "Her face: it burns", an added shot after the deluge
+
+- **Added time, 1.4 s** (`snaptrap-burn`, default on, needs snaptrap-face20; a row in the settings). The everter sequence is 1.4 s longer
+  (EVS_X = 20 + BURN_X; the evseq row of FILM_INSERTS carries it). Everything in the sequence that was keyed from its end is now keyed from
+  EVS_E = EVS_X - BURN_X (12dz, 7 places), so the sequence itself ends exactly where it did and the new shot comes after it.
+  Insert check (burn on vs off, whole film): 105 shots vs 104, the one new shot 117.88-119.28, every other shot the same length, later
+  shots 1.4 s later, the film ends 148.95 vs 147.55.
+- **Lens**: one fixed lens on the line her face has when the shot begins, 32 degrees to her left-arm side, 0.82 m (never under 0.7 m; measured
+  0.72-0.80), a little under eye height, aimed at her face; an X-ray section if the wall is in the way; the soft fill of the reaction shot.
+- **Face**: sealed and screwed shut as the shot opens; one dragged breath (0.22-0.78 s); her eyes open at 0.75 s (pain and horror, pinprick
+  pupils, brows drawn up); at 0.95 s they go down to her own left forearm and stay. No stock blink across the opening.
+  PS1 tiles: closed + sealed 117.9, breath 118.3, open 118.65, wide 118.75, down 118.85 to the cut.
+- **Not good yet (seen in both models' frames):** her body here is the stock pose under the sequence (she is beating at the wall), so her
+  fist and forearm swing across her face for most of the shot and the face reads only in gaps; she is not hunched with her arms in. That
+  pose is end20's. The drench and steam in close-up are wear20's. Nothing voiced yet (snd20 has the times).
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 12 times (ps1), 3 (detailed).
+Clips: `b8_burns_ps1.mp4`, `b8_burns_detailed.mp4`; still `b8_burns_detailed.jpg`.
+Also in this merge: open21's camp acting keys replace mine when its toggle is on (mine remain as the fallback).
