@@ -91,3 +91,36 @@ Clip, real speed, before | after, 106.5-114.5 s (detailed): `img/r20/wear/b1_spe
 
 Still wrong / next: at the film's distance and under her rim light the marks are modest (clear on her back at 113 s, subtle on the sleeves);
 the pool does nothing to her boots and legs yet (batch 2); the pool surface itself is untouched (batch 3).
+
+## 4. Batch 2: the pool on her, and the pool itself (same toggle)
+
+On her:
+- Her boots and lower legs take a dose for as long as she has stood in the acid (from the splash, building to the clench, then to the end),
+  as high as it has stood on her: boots dull and are eaten pale, their top edge first; socks bleach and pit; leg fur mats and reddens. Legs
+  below mid-thigh only.
+- Tide lines: thin pale scum lines left on her legs at each level it has stood.
+- A collar of scum on her where she breaks the surface now (the live waterline, from the acid's plane in view space), on legs, arms, back and
+  hair only.
+- Steam at the waterline: 4 of the 16 wisps rise off the collar round her legs until the flood. Nothing steams under the acid.
+
+The pool (12d2, amber path): its shading normal now carries three slow heavy swells and slow rings going out from where she stands in it
+(analytic slopes; no sliding texture, no new geometry, no extra pass). The chamber's red and the back light roll over it slowly, there are
+darker clear pools between, and rafts of scum gather round her legs and along the wall. No dots, no lime; the highlights are deep amber and slow.
+
+Not done: rings where spews land on the pool. I need the landing points from acid18 (world x, z and time of each stream that reaches the
+surface), or an accessor for them.
+
+Files: `src/11d_wear.js`, `src/12d2_bold_sto.js` (the acid's shader variant `BS_ACID20`, and one call to `wear20Pool` in `boldStoFrame`).
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev, 11 times 20-122.5 s: 0.000% on both models; shader probe
+(default, detailed, bold-her=classic, bold-sto=classic, sprayers=off, spewhead=classic, quality=low, style=ps1; 10 times): 0 failing.
+
+Clips (real speed): `img/r20/wear/b2_pool_before_after.mp4` (63-69 s, detailed, before | after), `img/r20/wear/b2_spews_ps1.mp4` (106.5-114.5 s, PS1, after).
+
+Before | after at 122.5 s (the flood):
+
+![flood](img/r20/wear/b2_flood_before_after.png)
+
+Still wrong: the pool change is subtle in the early stomach shots, where the lens is far and the pool is a thin sliver; the marks on her legs
+are mostly under the surface or out of frame in the film's own shots. The old 11d tracks still do most of their work before the stomach
+(batch 4).
