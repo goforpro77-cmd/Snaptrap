@@ -244,6 +244,10 @@ let _c19Key = null; const _c19W = {};
 // qa19 #8: "(her face)" shots that showed the back or top of her head: a three-quarter front on her face (sprFaceLens: yaw deg off her face's
 // line, dist m, lift m; the side kept for the shot). The drawn wall gives way round the lens (12a), so it can stand between her and the wall
 const CAM19_FACE = { "Pounding (her face)": [40, 0.8, 0.04] };   // ("Die, just die" and "Bones": she faces the wall ~0.5 m off; every lens tried (18-80 deg, 0.6-1.05 m) is clamped round behind her head: left as they were, for lab18's head turn)
+// qa19 #25: the everters' flesh takes the X-ray cut (12dz xrHooks SPHD.MATS): in "Her face, under it" S1's head on the lens side of the section
+// was cut to a hollow pink cup. Their materials are drawn whole through the cut in that shot (15b's per-material uXOff, as bulbMat's "whole")
+const C19_SPW_WHOLE = { value: 0 }, C19_WHOLE_SHOTS = new Set(["Her face, under it"]);
+if (CAM19 && typeof SPHD !== "undefined" && SPHD && SPHD.MATS) for (const m of SPHD.MATS) if (m && !m.userData.xrOff) m.userData.xrOff = C19_SPW_WHOLE;
 function c19Latch(key, t, w) { const o = _c19W[key]; if (o && t >= o.t && t - o.t < 0.25) { o.t = t; return o.w; } _c19W[key] = { t, w }; return w; }   // (a side kept for the whole shot; a seek or a new shot chooses afresh)
 const SHOTS_MODE = (() => { try { return localStorage.getItem("snaptrap-shots") === "classic" ? "classic" : "story"; } catch (e) { return "story"; } })();
 const coilC = (y) => gulPt(GUL_COIL.a0, -GUL_COIL.R, y);                  // the coil's axis (it winds round this vertical line)
@@ -469,7 +473,8 @@ function c19FaceXr(t, hd, sg0) {
   _c19XR.t = t; _c19XR.r = [L.clone(), aim.clone()]; return [L, aim];
 }
 function c19FaceXrCut(t) { const [L] = sprFaceXr(t), h = headW(), n = L.clone().sub(h).setY(0); if (n.lengthSq() < 1e-4) n.copy(side); n.normalize();   // (a flat section, as the chamber's other X-ray shots: the near wall cut away in a plane 0.3 m in front of her face, so the whole chamber reads, not a round porthole)
-  return { mode: 2, p: h.clone().addScaledVector(n, 0.3), n, axis: up(1), len: 1.6 * STO_R.y / 1.05, rad: 2.0 * STO_KH, open: 1 }; }
+  let dp = 0.3; for (let d = 0.3; d <= 1.3; d += 0.05) { if (clStomach(h.clone().addScaledVector(n, d), t) < 0.1) { dp = Math.max(0.3, d - 0.08); break; } dp = d; }   // (qa19 #25: the plane just inside the near wall, not 0.3 m off her face: the everters' flesh takes the cut too, and S1's head, inside the chamber on the lens side, was cut to a hollow pink cup)
+  return { mode: 2, p: h.clone().addScaledVector(n, dp), n, axis: up(1), len: 1.6 * STO_R.y / 1.05, rad: 2.0 * STO_KH, open: 1 }; }
 /* the spewer, as she sees it: its mouth over her, aimed at her */
 /* r18d batch 5 ("The everter (close)", SPW_EVC): S1's head big in frame, side-on and a little ahead of its mouth, ~0.36 m off it, so its
    lips rolling out and its throat pushing read against the dark, and its gush runs away from the lens down onto her, small and readable
@@ -716,7 +721,7 @@ const fcShot0 = (s, t) => { const r = s[2](), o = BOLD_STO && FACE_OFF[s[0]], f 
 function shotBase(t, P) {
   const shots = stagedShots(t, P);
   let i = 0; while (i < shots.length - 1 && t >= shots[i + 1][1]) i++;
-  const a = fcShot(shots[i], t); SPW_SHOT.name = shots[i][0]; SPW_SHOT.t0 = shots[i][1];   // (r18d batch 11: the shot on screen, for 12dz)
+  const a = fcShot(shots[i], t); if (CAM19) C19_SPW_WHOLE.value = C19_WHOLE_SHOTS.has(shots[i][0]) ? 1 : 0; SPW_SHOT.name = shots[i][0]; SPW_SHOT.t0 = shots[i][1];   // (r18d batch 11: the shot on screen, for 12dz)
   if (i === shots.length - 1) return a;
   const tb = shots[i + 1][1], blendLen = shots[i + 1][3] !== undefined ? shots[i + 1][3] : 0.9;
   if (shots[i][4]) return a;                                                // (an X-ray shot's lens is out in the earth: no grab push, which would pull it into the gut)
