@@ -111,6 +111,12 @@ if (LOOK.auto) SETUP_NOW["snaptrap-models"] = "ps1";   // (mob20: a slow phone w
 #setup .srow.chg label::after { content: " \\2022 changed"; color: #ffb04a; font-size: 10px; }
 #setup select { width: 100%; font: inherit; }
 #setup .srow.dep-off { opacity: .45; }
+#setup h4[role=button] { cursor: pointer; user-select: none; padding-top: 6px; }
+#setup h4[role=button]::before { content: "\\25BE  "; }
+#setup h4.shut::before { content: "\\25B8  "; }
+#setup h4.shut::after { content: "  (" attr(data-n) ")"; }
+#setup h4.chg::after { content: "  \\2022 changed"; color: #ffb04a; }
+#setup.su-low { top: var(--su-top); transform: translate(-50%, 0); max-height: calc(100% - var(--su-top) - 34px); }
 #setup .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 14px; position: sticky; bottom: -14px; padding: 8px 0; background: inherit; }
 #setup .perf { font-size: 11px; margin: 0 0 8px; padding: 6px 8px; border: 1px dashed var(--paper); }
 #setup .perf b { font-weight: 400; color: #ffb04a; }
@@ -118,15 +124,24 @@ body.clean #setup .perf { display: none; }
 #setup .acts button { font: 400 12px var(--font-display); letter-spacing: .12em; padding: 8px 14px; }`;
   document.head.appendChild(st);
   let html = `<h3>RUN SETUP</h3><p class="note">Settings that need a restart. Pick them all here, then restart once. Changed ones are marked.</p><p class="perf" id="su-perf"></p>`, grp = "";
-  SETUP_LIST.forEach(([k, lab, opts, g], i) => { if (g !== grp) { grp = g; html += `<h4>${g}</h4>`; }
+  // (fix18 r20: each group folds under its header (a button), with its row count; on a small screen they start folded, 85 rows were ~4700 px on a phone)
+  SETUP_LIST.forEach(([k, lab, opts, g], i) => { if (g !== grp) { if (grp) html += `</div>`; grp = g; html += `<h4 role="button" tabindex="0" aria-expanded="true" data-n="${SETUP_LIST.filter((r) => r[3] === g).length}">${g}</h4><div class="sgrp">`; }
     html += `<div class="srow" data-k="${k}"><label for="su${i}">${lab}</label><select id="su${i}" data-k="${k}">${opts.map(([v, l], j) => `<option value="${v}">${l}${j === 0 ? " (default)" : ""}</option>`).join("")}</select></div>`; });
-  html += `<div class="acts"><button type="button" id="su-def">Defaults</button><button type="button" id="su-close">Close</button><button type="button" id="su-go">Apply &amp; restart</button></div>`;
+  html += `</div><div class="acts"><button type="button" id="su-def">Defaults</button><button type="button" id="su-close">Close</button><button type="button" id="su-go">Apply &amp; restart</button></div>`;
   dlg.innerHTML = html; document.body.appendChild(dlg);
+  const small = () => Math.min(innerWidth, innerHeight) < 500;
+  const fold = (h, shut) => { h.classList.toggle("shut", shut); h.setAttribute("aria-expanded", String(!shut)); h.nextElementSibling.hidden = shut; };
+  dlg.querySelectorAll("h4").forEach((h) => { h.onclick = () => fold(h, !h.classList.contains("shut")); h.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); h.onclick(); } }; });
+  // (fix18 r20: on a small screen the dialog starts below the controls' Hide button (17_game b-hideui), which it covered)
+  const fitTop = () => { dlg.classList.remove("su-low"); const hb = document.getElementById("b-hideui"); if (dlg.hidden || !hb || !hb.getClientRects().length) return; const H = hb.getBoundingClientRect(), D = dlg.getBoundingClientRect();
+    if (H.width && H.bottom > D.top && H.top < D.bottom && H.right > D.left && H.left < D.right) { dlg.style.setProperty("--su-top", Math.round(H.bottom + 6) + "px"); dlg.classList.add("su-low"); } };
+  addEventListener("resize", fitTop);
   const sel = () => [...dlg.querySelectorAll("select")];
   const SETUP_DEP = { "snaptrap-sph": ["snaptrap-sph17", "classic"], "snaptrap-sleeve": ["snaptrap-gulwave", "classic"] };   // (fix18 r20: a row that only acts under another row's value: greyed (still clickable) while that value is not picked)
   const mark = () => { sel().forEach((s) => s.parentElement.classList.toggle("chg", s.value !== SETUP_NOW[s.dataset.k]));
+    dlg.querySelectorAll("h4").forEach((h) => h.classList.toggle("chg", !!h.nextElementSibling.querySelector(".srow.chg")));
     for (const k in SETUP_DEP) { const r = dlg.querySelector(`.srow[data-k="${k}"]`), p = dlg.querySelector(`select[data-k="${SETUP_DEP[k][0]}"]`); if (r && p) r.classList.toggle("dep-off", p.value !== SETUP_DEP[k][1]); } };
-  const open = () => { sel().forEach((s) => { s.value = setupGet(s.dataset.k, SETUP_LIST.find((r) => r[0] === s.dataset.k)[2]); }); mark(); perf(); clearInterval(perfTimer); perfTimer = setInterval(perf, 500); dlg.hidden = false; const f = dlg.querySelector("select"); if (f) f.focus(); };
+  const open = () => { sel().forEach((s) => { s.value = setupGet(s.dataset.k, SETUP_LIST.find((r) => r[0] === s.dataset.k)[2]); }); mark(); perf(); clearInterval(perfTimer); perfTimer = setInterval(perf, 500); dlg.querySelectorAll("h4").forEach((h) => fold(h, small() && !h.classList.contains("chg"))); dlg.hidden = false; fitTop(); const f = [...dlg.querySelectorAll("select")].find((x) => x.offsetParent) || dlg.querySelector("h4"); if (f) f.focus(); };
   // (perf batch: the frame rate while the film plays, and the quality it is drawn at. Below 20 fps each frame's step is capped (frameBody,
   //  dt <= 0.05 s), so the film runs slower than real time)
   const perf = () => { const e = $("su-perf"); if (!e) return; const f = Q.fps, lv = Q.level + (Q.pref === "auto" ? " (auto)" : "");
