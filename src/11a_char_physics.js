@@ -39,9 +39,9 @@ function secTargets(c, dst) {
 }
 /* the braids rest on her back and on the pack, never in them: her proxy (signed distance, pushed out along its gradient) and the pack's box */
 const BRD = { gi: -1, inv: new THREE.Matrix4(), sInv: new THREE.Matrix4(), back: new V(), down: new V(), pack: false, gut: false }, _brq = new V();
-function braidPrep() { if (BRD.gut) { GSQ_RAW = true; updateBodyProxy(); GSQ_RAW = false; }   // (round 14b: against her UNSQUASHED proxy: 12a6's squash then maps the braids with the rest of her, as one shape)
+function braidPrep(seek, tt) { if (BRD.gut || (seek && SEEKFIX)) { GSQ_RAW = true; updateBodyProxy(); GSQ_RAW = false; }   // (round 14b: against her UNSQUASHED proxy: 12a6's squash then maps the braids with the rest of her, as one shape)
     // (round 11: this frame's proxy, not the last one's; she moves metres a second in the gulp)
-  BRD.pack = R.pack.parent === R.packAnchor && R.pack.visible !== false; if (BRD.pack) BRD.inv.copy(R.packAnchor.matrixWorld).invert();
+  BRD.pack = seek && SEEKFIX ? !packLost(tt) : R.pack.parent === R.packAnchor && R.pack.visible !== false; if (BRD.pack) BRD.inv.copy(R.packAnchor.matrixWorld).invert();
   BRD.sInv.copy(R.spine.matrixWorld).invert(); BRD.back.set(0, 0, -1).transformDirection(R.spine.matrixWorld); BRD.down.set(0, -1, 0).transformDirection(R.spine.matrixWorld); }
 /* round 11: they trail down her back. A braid point that has come round in front of her back plane, high on her (over a shoulder), is
    pulled back toward her spine's -z and in toward its midline (accelerations, so it slides round the shoulder on her proxy rather than
@@ -82,20 +82,21 @@ function braidPush0(x) {
 }
 /* bones only the springs move: their analytic pose is their rest pose, restored before every solve so the springs never chase themselves */
 const SEC_REST = [R.hatAnchor, R.packAnchor, R.pouch, R.strapTab, ...R.bandanaTails]; SEC_REST.forEach((b) => { b.userData.rest0 = b.quaternion.clone(); });
+const BRD_REST = R.braids.flatMap((c) => c.map((b) => [b, b.quaternion.clone()]));   // (round 21, ev19: the braids are not in SEC_REST: each solve chases its own last one, which is their look in play. On a seek they start from here, not from the last scene's: SEEKFIX)
 const SEC_DT = 1 / 120, SEC_G = new V(0, -1, 0);
 function secondaryMotion(tt, main, P) {
   if (!main) return;                                               // a prop caching another moment's pose: analytic only
   const dt = SEC.lastT === null ? 1e9 : tt - SEC.lastT;
   const reset = !(dt >= 0 && dt <= 0.25) || reduceMotion;
   if (dt === 0 && !reset) { secApply(); return; }                  // same frame applied again (props re-pose): reuse the solution
-  SEC.lastT = tt;
+  SEC.lastT = tt; if (reset && SEEKFIX) { BRD_REST.forEach(([b, q]) => b.quaternion.copy(q)); R.head.updateMatrixWorld(true); }
   SECG.on = escapeAt === null && tt > T_THROAT + 0.3 && tt < T_FALL - 0.05; SECG.t = tt;
   if (SECG.on) { const s = herS(tt), tn = gulletCurve.getTangentAt(s); SECG.sq = 0.12 * gulSq(tt); SECG.wet = clamp(WEAR.wet, 0, 1); SECG.kick = 0.004 * gulJolt(tt); SECG.dx = -tn.x; SECG.dy = -tn.y; SECG.dz = -tn.z; }
   SECG.cl = 0; if (SECG.on) try { SECG.cl = gulGulClamp(tt); } catch (e) {}   // (r18 clamp batch 2: the gullet's clamp presses her tail onto her legs, secTailPress)
   SECG.clS = FIX18 && tt > T_CLENCH - 0.3 ? sm(T_CLENCH - 0.3, T_CLENCH + 0.1, tt) * (1 - sm(T_RISE - 0.3, T_RISE + 0.3, tt)) : 0;   // (fix18: the clench presses her tail onto her, secStep)
   SECG.soak = escapeAt === null && tt > T_FALL - 0.15 && tt < (END20 ? Math.max(T_BLACK + 0.2, T_HER_END) : T_BLACK + 0.2) ? sm(T_FALL - 0.15, T_FALL + 0.25, tt) : 0;   /* (end20: to her last frame, not T_BLACK + 0.2: let go in the black, her tail whipped 25 .. 55 degrees a frame there; unseen, but the gate counts it) */   /* (from the drop, not the splash: freed of the tube's core at T_FALL, the wet tail whipped out through the gullet's mouth) */   // in the stomach the tail and hair are soaked: heavy, held to the pose (they whipped through the clenching wall)
   _f20bWet = F20B && EVS_ON && escapeAt === null && typeof EVS !== "undefined" ? sm(T_EVS0 + EVS.deluge + 0.3, T_EVS0 + EVS.deluge + 1.6, tt) : 0;   // (face20: drenched by the deluge, her braids hang heavier)
-  BRD.gut = escapeAt === null && tt > T_IN - 0.4; BRD.boldGul = BOLD_GUL && tt < T_FALL; braidPrep();
+  BRD.gut = escapeAt === null && tt > T_IN - 0.4; BRD.boldGul = BOLD_GUL && tt < T_FALL; braidPrep(reset, tt);
   BRD.gi = -1; if ((SPH_SLAM || GUL_PERI) && BRD.gut && tt > T_THROAT + 0.3 && tt < T_FALL - 0.05 && typeof gulWall !== "undefined" && gulWall.WS) { const C = gulF.C, n = gulWall.rowsF; R.head.getWorldPosition(_brq); let bd = 1e9;   // (sph18f: the gullet's ring nearest her head, for braidWall)
     for (let q = 0; q < n; q++) { const d = (C[q * 3] - _brq.x) ** 2 + (C[q * 3 + 1] - _brq.y) ** 2 + (C[q * 3 + 2] - _brq.z) ** 2; if (d < bd) { bd = d; BRD.gi = q; } } }
   for (const c of SEC.chains) {

@@ -1310,7 +1310,7 @@ function gutAnim(t, real) { STO_NK.t = t;
   // light: something down here glows, and it beats; each crushing wave dims it as the walls come in
   const on1 = Math.max(sm(T_IN - 0.25, T_IN + 0.5, t) * fade, 0.7 * sm(T_BONES, T_BONES + 0.9, t) * (1 - sm(T_BONES_END - 0.5, T_BONES_END, t)));
   gutLight.intensity = (1.3 + 0.6 * gbeat - 0.3 * crush) * on1; gutLight2.intensity = (0.55 + 0.25 * gbeat) * on1 * sm(T_FALL - 0.5, T_FALL, t);
-  gutLight.distance = inTube ? 2.8 : 8; if (inTube) gutLight.intensity *= 1.15 * LAMP.k;   // in the tube it is her lamp (12d)
+  gutLight.distance = inTube ? 2.8 : 8; if (inTube) { if (SEEKFIX && (LAMP.t === null || t < LAMP.t || t - LAMP.t > 0.25)) LAMP.k = lampKAt(t); gutLight.intensity *= 1.15 * LAMP.k; }   // in the tube it is her lamp (12d)
   if (t < T_GULP) gutLight.position.copy(PIT).setY(-2.6);
   else if (inTube) gutLamp(t, s);
   else gutLight.position.copy(STO).add(new V(0, 0.62, 0)).addScaledVector(side, 0.4);     // off-centre and high, so it grazes the folds

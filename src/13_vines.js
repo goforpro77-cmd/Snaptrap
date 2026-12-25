@@ -338,9 +338,22 @@ function trackAt(tr, tau, p, q) {
   const a = new THREE.Quaternion().fromArray(tr.qs, i * 4), b = new THREE.Quaternion().fromArray(tr.qs, i * 4 + 4); q.copy(a.slerp(b, f)); return p;
 }
 /* pose the rig at another time, read something off it, then put the current pose back (cached by the callers) */
+/* round 21 (ev19): put back EXACTLY what the frame had. The pose alone was put back, without what the passes between the pose and here had
+   done to her (the funnel's push-out, the containment, armCalm): on the one frame a cached reference was first read she was drawn as she
+   was before them, and an arm went 25 .. 60 degrees out and back (the feelers' entries and radii at 19.71, 21.05, 22.65). As 12b's body
+   track does: every object's transform, its matrices and its visibility, and her proxy. localStorage snaptrap-rigkeep "off": as before */
+const RIGKEEP = (() => { try { return localStorage.getItem("snaptrap-rigkeep") !== "off"; } catch (e) { return true; } })();
+function rigKeep() {
+  const O = []; char.traverse((o) => O.push([o, o.position.clone(), o.quaternion.clone(), o.rotation.clone(), o.scale.clone(), o.matrix.clone(), o.matrixWorld.clone(), o.visible]));
+  const bp = { a: BP.a.slice(), b: BP.b.slice(), r: BP.r.slice(), box: BP.box.slice(), cc: BP.cc.slice(), m: BP.m.slice(), cl: BP.clusters.map((C) => [C.c.clone(), C.R]), t: BP.t };
+  return () => {
+    for (const [o, p, q, e, s, m, w, v] of O) { o.position.copy(p); o.quaternion.copy(q); o.rotation._x = e._x; o.rotation._y = e._y; o.rotation._z = e._z; o.rotation._order = e._order; o.scale.copy(s); o.matrix.copy(m); o.matrixWorld.copy(w); o.visible = v; }
+    BP.a.set(bp.a); BP.b.set(bp.b); for (let i = 0; i < bp.r.length; i++) BP.r[i] = bp.r[i]; for (let i = 0; i < 6; i++) BP.box[i] = bp.box[i]; BP.cc.set(bp.cc); BP.m.set(bp.m);
+    BP.clusters.forEach((C, k) => { C.c.copy(bp.cl[k][0]); C.R = bp.cl[k][1]; }); BP.t = bp.t; };
+}
 function rigAt(tRef, fn) {
-  const P = pose(tRef); applyPose(P, tRef); char.updateMatrixWorld(true); const r = fn();
-  const tc = typeof t === "number" ? t : tRef; applyPose(pose(tc), tc); char.updateMatrixWorld(true); return r;
+  const back = RIGKEEP ? rigKeep() : null, P = pose(tRef); applyPose(P, tRef); char.updateMatrixWorld(true); const r = fn();
+  const tc = typeof t === "number" ? t : tRef; applyPose(pose(tc), tc); char.updateMatrixWorld(true); if (back) back(); return r;
 }
 /* ---------- lantern: a pendulum on its handle while she carries it (driven by her hand's motion), flung at the trip: it tumbles,
    bounces twice, skids and lies burning on its side ---------- */

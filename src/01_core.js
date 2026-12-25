@@ -52,6 +52,10 @@ const STO_PACE = (() => { try { return localStorage.getItem("snaptrap-stopace") 
 /* round 18 ("acid18"): the sprayers (12dz_sprayers.js, 10c_spray_pose.js): the stomach's tentacles drool and spit acid, mouthed spewers gush it onto
    her, nozzles in the wall squirt it, and it coats her. localStorage `snaptrap-sprayers` = "on" (default) | "off" (v40.2 exactly); page button
    "Sprayers", a reload. On, the stomach gains a beat: SPRAY_X scene seconds inserted at C_SPRAY (the quiet after the bones, before the clench) */
+/* round 21 (ev19): the same picture at t wherever the page was before. Some passes read what the LAST frame left (her braids settled against
+   the body proxy of the place she was in, the wrist lamp's flicker a frame late, the gut's red rim light kept on the surface): in play that
+   is a frame old, after a seek it is another scene's. On a seek's frame (never in play) they start from this one. snaptrap-seekfix "off": as before */
+const SEEKFIX = (() => { try { return localStorage.getItem("snaptrap-seekfix") !== "off"; } catch (e) { return true; } })();
 const FIX18 = (() => { try { return localStorage.getItem("snaptrap-fix18") !== "off"; } catch (e) { return true; } })();   // (round 18, fix18: review v40.35 bug fixes; "off" = v40.35 as was)
 /* round 20 (end20): the last act's fixes, localStorage `snaptrap-end20` = "on" (default) | "off" (v40.90 as was). Each use says what it mends */
 const END20 = (() => { try { return localStorage.getItem("snaptrap-end20") !== "off"; } catch (e) { return true; } })();

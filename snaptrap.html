@@ -537,6 +537,10 @@ const STO_PACE = (() => { try { return localStorage.getItem("snaptrap-stopace") 
 /* round 18 ("acid18"): the sprayers (12dz_sprayers.js, 10c_spray_pose.js): the stomach's tentacles drool and spit acid, mouthed spewers gush it onto
    her, nozzles in the wall squirt it, and it coats her. localStorage `snaptrap-sprayers` = "on" (default) | "off" (v40.2 exactly); page button
    "Sprayers", a reload. On, the stomach gains a beat: SPRAY_X scene seconds inserted at C_SPRAY (the quiet after the bones, before the clench) */
+/* round 21 (ev19): the same picture at t wherever the page was before. Some passes read what the LAST frame left (her braids settled against
+   the body proxy of the place she was in, the wrist lamp's flicker a frame late, the gut's red rim light kept on the surface): in play that
+   is a frame old, after a seek it is another scene's. On a seek's frame (never in play) they start from this one. snaptrap-seekfix "off": as before */
+const SEEKFIX = (() => { try { return localStorage.getItem("snaptrap-seekfix") !== "off"; } catch (e) { return true; } })();
 const FIX18 = (() => { try { return localStorage.getItem("snaptrap-fix18") !== "off"; } catch (e) { return true; } })();   // (round 18, fix18: review v40.35 bug fixes; "off" = v40.35 as was)
 /* round 20 (end20): the last act's fixes, localStorage `snaptrap-end20` = "on" (default) | "off" (v40.90 as was). Each use says what it mends */
 const END20 = (() => { try { return localStorage.getItem("snaptrap-end20") !== "off"; } catch (e) { return true; } })();
@@ -10634,9 +10638,9 @@ function secTargets(c, dst) {
 }
 /* the braids rest on her back and on the pack, never in them: her proxy (signed distance, pushed out along its gradient) and the pack's box */
 const BRD = { gi: -1, inv: new THREE.Matrix4(), sInv: new THREE.Matrix4(), back: new V(), down: new V(), pack: false, gut: false }, _brq = new V();
-function braidPrep() { if (BRD.gut) { GSQ_RAW = true; updateBodyProxy(); GSQ_RAW = false; }   // (round 14b: against her UNSQUASHED proxy: 12a6's squash then maps the braids with the rest of her, as one shape)
+function braidPrep(seek, tt) { if (BRD.gut || (seek && SEEKFIX)) { GSQ_RAW = true; updateBodyProxy(); GSQ_RAW = false; }   // (round 14b: against her UNSQUASHED proxy: 12a6's squash then maps the braids with the rest of her, as one shape)
     // (round 11: this frame's proxy, not the last one's; she moves metres a second in the gulp)
-  BRD.pack = R.pack.parent === R.packAnchor && R.pack.visible !== false; if (BRD.pack) BRD.inv.copy(R.packAnchor.matrixWorld).invert();
+  BRD.pack = seek && SEEKFIX ? !packLost(tt) : R.pack.parent === R.packAnchor && R.pack.visible !== false; if (BRD.pack) BRD.inv.copy(R.packAnchor.matrixWorld).invert();
   BRD.sInv.copy(R.spine.matrixWorld).invert(); BRD.back.set(0, 0, -1).transformDirection(R.spine.matrixWorld); BRD.down.set(0, -1, 0).transformDirection(R.spine.matrixWorld); }
 /* round 11: they trail down her back. A braid point that has come round in front of her back plane, high on her (over a shoulder), is
    pulled back toward her spine's -z and in toward its midline (accelerations, so it slides round the shoulder on her proxy rather than
@@ -10677,20 +10681,21 @@ function braidPush0(x) {
 }
 /* bones only the springs move: their analytic pose is their rest pose, restored before every solve so the springs never chase themselves */
 const SEC_REST = [R.hatAnchor, R.packAnchor, R.pouch, R.strapTab, ...R.bandanaTails]; SEC_REST.forEach((b) => { b.userData.rest0 = b.quaternion.clone(); });
+const BRD_REST = R.braids.flatMap((c) => c.map((b) => [b, b.quaternion.clone()]));   // (round 21, ev19: the braids are not in SEC_REST: each solve chases its own last one, which is their look in play. On a seek they start from here, not from the last scene's: SEEKFIX)
 const SEC_DT = 1 / 120, SEC_G = new V(0, -1, 0);
 function secondaryMotion(tt, main, P) {
   if (!main) return;                                               // a prop caching another moment's pose: analytic only
   const dt = SEC.lastT === null ? 1e9 : tt - SEC.lastT;
   const reset = !(dt >= 0 && dt <= 0.25) || reduceMotion;
   if (dt === 0 && !reset) { secApply(); return; }                  // same frame applied again (props re-pose): reuse the solution
-  SEC.lastT = tt;
+  SEC.lastT = tt; if (reset && SEEKFIX) { BRD_REST.forEach(([b, q]) => b.quaternion.copy(q)); R.head.updateMatrixWorld(true); }
   SECG.on = escapeAt === null && tt > T_THROAT + 0.3 && tt < T_FALL - 0.05; SECG.t = tt;
   if (SECG.on) { const s = herS(tt), tn = gulletCurve.getTangentAt(s); SECG.sq = 0.12 * gulSq(tt); SECG.wet = clamp(WEAR.wet, 0, 1); SECG.kick = 0.004 * gulJolt(tt); SECG.dx = -tn.x; SECG.dy = -tn.y; SECG.dz = -tn.z; }
   SECG.cl = 0; if (SECG.on) try { SECG.cl = gulGulClamp(tt); } catch (e) {}   // (r18 clamp batch 2: the gullet's clamp presses her tail onto her legs, secTailPress)
   SECG.clS = FIX18 && tt > T_CLENCH - 0.3 ? sm(T_CLENCH - 0.3, T_CLENCH + 0.1, tt) * (1 - sm(T_RISE - 0.3, T_RISE + 0.3, tt)) : 0;   // (fix18: the clench presses her tail onto her, secStep)
   SECG.soak = escapeAt === null && tt > T_FALL - 0.15 && tt < (END20 ? Math.max(T_BLACK + 0.2, T_HER_END) : T_BLACK + 0.2) ? sm(T_FALL - 0.15, T_FALL + 0.25, tt) : 0;   /* (end20: to her last frame, not T_BLACK + 0.2: let go in the black, her tail whipped 25 .. 55 degrees a frame there; unseen, but the gate counts it) */   /* (from the drop, not the splash: freed of the tube's core at T_FALL, the wet tail whipped out through the gullet's mouth) */   // in the stomach the tail and hair are soaked: heavy, held to the pose (they whipped through the clenching wall)
   _f20bWet = F20B && EVS_ON && escapeAt === null && typeof EVS !== "undefined" ? sm(T_EVS0 + EVS.deluge + 0.3, T_EVS0 + EVS.deluge + 1.6, tt) : 0;   // (face20: drenched by the deluge, her braids hang heavier)
-  BRD.gut = escapeAt === null && tt > T_IN - 0.4; BRD.boldGul = BOLD_GUL && tt < T_FALL; braidPrep();
+  BRD.gut = escapeAt === null && tt > T_IN - 0.4; BRD.boldGul = BOLD_GUL && tt < T_FALL; braidPrep(reset, tt);
   BRD.gi = -1; if ((SPH_SLAM || GUL_PERI) && BRD.gut && tt > T_THROAT + 0.3 && tt < T_FALL - 0.05 && typeof gulWall !== "undefined" && gulWall.WS) { const C = gulF.C, n = gulWall.rowsF; R.head.getWorldPosition(_brq); let bd = 1e9;   // (sph18f: the gullet's ring nearest her head, for braidWall)
     for (let q = 0; q < n; q++) { const d = (C[q * 3] - _brq.x) ** 2 + (C[q * 3 + 1] - _brq.y) ** 2 + (C[q * 3 + 2] - _brq.z) ** 2; if (d < bd) { bd = d; BRD.gi = q; } } }
   for (const c of SEC.chains) {
@@ -16012,7 +16017,7 @@ function gutAnim(t, real) { STO_NK.t = t;
   // light: something down here glows, and it beats; each crushing wave dims it as the walls come in
   const on1 = Math.max(sm(T_IN - 0.25, T_IN + 0.5, t) * fade, 0.7 * sm(T_BONES, T_BONES + 0.9, t) * (1 - sm(T_BONES_END - 0.5, T_BONES_END, t)));
   gutLight.intensity = (1.3 + 0.6 * gbeat - 0.3 * crush) * on1; gutLight2.intensity = (0.55 + 0.25 * gbeat) * on1 * sm(T_FALL - 0.5, T_FALL, t);
-  gutLight.distance = inTube ? 2.8 : 8; if (inTube) gutLight.intensity *= 1.15 * LAMP.k;   // in the tube it is her lamp (12d)
+  gutLight.distance = inTube ? 2.8 : 8; if (inTube) { if (SEEKFIX && (LAMP.t === null || t < LAMP.t || t - LAMP.t > 0.25)) LAMP.k = lampKAt(t); gutLight.intensity *= 1.15 * LAMP.k; }   // in the tube it is her lamp (12d)
   if (t < T_GULP) gutLight.position.copy(PIT).setY(-2.6);
   else if (inTube) gutLamp(t, s);
   else gutLight.position.copy(STO).add(new V(0, 0.62, 0)).addScaledVector(side, 0.4);     // off-centre and high, so it grazes the folds
@@ -18002,7 +18007,7 @@ function gutLookFrame(t, xr) {
   GLU.uGLalb.value.set(...GLM.alb).lerp(GL_S._one, xk * 0.5); GLU.uGLsss.value.setRGB(...GLM.sssC); GLU.uGLglow.value.setRGB(...GLM.glowC);
   if (V80.on) fleshU.uSlime.value = (LOOK.ps1 ? 0.75 : 1) * lerp(1, GLM.slime, k);   // the VHS slime coat (gel colours at grazing angles) mostly gives way to the sheen
   const G = post.uniforms.gutG; G.value.set(k * GLM.grade[0], GLM.grade[1] + 0.25 * dark, GLM.grade[2], GLM.grade[3]); post.uniforms.gutSh.value.setRGB(...GLM.shadow);
-  if (k <= 0.001) { pool.material.color.copy(GL_S.poolC); pool.material.emissive.copy(GL_S.poolE); return; }
+  if (k <= 0.001) { if (SEEKFIX && V80.on) gelRim.color.copy(GEL.mag); pool.material.color.copy(GL_S.poolC); pool.material.emissive.copy(GL_S.poolE); return; }
   // (the lights' colours are set from their style's base every frame, never from last frame's: pure in t)
   const b1 = V80.on ? GEL.gutL : V80.saved ? V80.saved.gutL : GL_S.b1, b2 = V80.on ? GEL.gutL2 : V80.saved ? V80.saved.gutL2 : GL_S.b2, hzg = HZ_ON ? 0.7 * Math.min(1, HZ.glow || 0) : 0;
   // the lights: her lamp warm (it was the gel's magenta under VHS), the chamber's light the wall's own red, the acid's up-light bile green
@@ -18366,14 +18371,15 @@ const herLamp = (() => { const g = new THREE.Group(), brass = new THREE.MeshPhon
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.034, MAW_LO ? 6 : 10), brass); body.rotation.x = Math.PI / 2; g.add(body);
   const lens = new THREE.Mesh(new THREE.CircleGeometry(0.011, MAW_LO ? 6 : 10), new THREE.MeshBasicMaterial({ color: 0xfff2c8 })); lens.position.z = 0.018; g.add(lens);
   g.position.set(0, -0.012, -0.036); g.rotation.x = Math.PI / 2; g.visible = false; R.armL.hand.add(g); g.userData.lens = lens; return g; })();
-const LAMP = { k: 1, p: new V() };
+const LAMP = { k: 1, p: new V(), t: null };
+const lampKAt = (t) => (0.94 + 0.06 * Math.sin(t * 13) * Math.sin(t * 5.3)) * (1 - 0.35 * gulJolt(t)) * (0.7 + 0.3 * sm(-0.6, 0.6, afbm(t * 0.9, 777)));
 /* her lamp lights the walls round her: gutLight at its lens (a little ahead of it), with a flicker that dips on the walls' blows */
 function gutLamp(t, s) {
   herLamp.updateMatrixWorld(true); herLamp.userData.lens.getWorldPosition(LAMP.p);
   const c = gulletCurve.getPointAt(clamp(s, 0, 1)), d = _gf2.copy(LAMP.p).sub(c), l = d.length(), lim = GUL_R * 0.55;   // kept inside the tube's core so it never sits in a wall
   if (l > lim) LAMP.p.copy(c).addScaledVector(d, lim / l);
   gutLight.position.copy(LAMP.p);
-  LAMP.k = (0.94 + 0.06 * Math.sin(t * 13) * Math.sin(t * 5.3)) * (1 - 0.35 * gulJolt(t)) * (0.7 + 0.3 * sm(-0.6, 0.6, afbm(t * 0.9, 777)));
+  LAMP.k = lampKAt(t); LAMP.t = t;
 }
 /* how far (x, y, z), grown by ext, stands out past the gullet's wall as the simulation has it this frame: the nearest ring to it (searched
    round ring i0), the wall's radius on its bearing (> 0: through the wall) */
@@ -21744,9 +21750,22 @@ function trackAt(tr, tau, p, q) {
   const a = new THREE.Quaternion().fromArray(tr.qs, i * 4), b = new THREE.Quaternion().fromArray(tr.qs, i * 4 + 4); q.copy(a.slerp(b, f)); return p;
 }
 /* pose the rig at another time, read something off it, then put the current pose back (cached by the callers) */
+/* round 21 (ev19): put back EXACTLY what the frame had. The pose alone was put back, without what the passes between the pose and here had
+   done to her (the funnel's push-out, the containment, armCalm): on the one frame a cached reference was first read she was drawn as she
+   was before them, and an arm went 25 .. 60 degrees out and back (the feelers' entries and radii at 19.71, 21.05, 22.65). As 12b's body
+   track does: every object's transform, its matrices and its visibility, and her proxy. localStorage snaptrap-rigkeep "off": as before */
+const RIGKEEP = (() => { try { return localStorage.getItem("snaptrap-rigkeep") !== "off"; } catch (e) { return true; } })();
+function rigKeep() {
+  const O = []; char.traverse((o) => O.push([o, o.position.clone(), o.quaternion.clone(), o.rotation.clone(), o.scale.clone(), o.matrix.clone(), o.matrixWorld.clone(), o.visible]));
+  const bp = { a: BP.a.slice(), b: BP.b.slice(), r: BP.r.slice(), box: BP.box.slice(), cc: BP.cc.slice(), m: BP.m.slice(), cl: BP.clusters.map((C) => [C.c.clone(), C.R]), t: BP.t };
+  return () => {
+    for (const [o, p, q, e, s, m, w, v] of O) { o.position.copy(p); o.quaternion.copy(q); o.rotation._x = e._x; o.rotation._y = e._y; o.rotation._z = e._z; o.rotation._order = e._order; o.scale.copy(s); o.matrix.copy(m); o.matrixWorld.copy(w); o.visible = v; }
+    BP.a.set(bp.a); BP.b.set(bp.b); for (let i = 0; i < bp.r.length; i++) BP.r[i] = bp.r[i]; for (let i = 0; i < 6; i++) BP.box[i] = bp.box[i]; BP.cc.set(bp.cc); BP.m.set(bp.m);
+    BP.clusters.forEach((C, k) => { C.c.copy(bp.cl[k][0]); C.R = bp.cl[k][1]; }); BP.t = bp.t; };
+}
 function rigAt(tRef, fn) {
-  const P = pose(tRef); applyPose(P, tRef); char.updateMatrixWorld(true); const r = fn();
-  const tc = typeof t === "number" ? t : tRef; applyPose(pose(tc), tc); char.updateMatrixWorld(true); return r;
+  const back = RIGKEEP ? rigKeep() : null, P = pose(tRef); applyPose(P, tRef); char.updateMatrixWorld(true); const r = fn();
+  const tc = typeof t === "number" ? t : tRef; applyPose(pose(tc), tc); char.updateMatrixWorld(true); if (back) back(); return r;
 }
 /* ---------- lantern: a pendulum on its handle while she carries it (driven by her hand's motion), flung at the trip: it tumbles,
    bounces twice, skids and lies burning on its side ---------- */
@@ -22388,6 +22407,7 @@ function vbLegGap(t) {
    out over the last 0.3 s put it back through the waist coil. */
 const VB_TUCK_DIR = [0.6, -0.85, 0.25];   // (down, her left hip +, back): out past her right hip, clear of her legs
 const VB_TUCK_MID = 0.7;
+const VB_TUCK_OUT = 0.45;   // (round 21, ev19: s the tuck takes to let go AFTER the snap, once the feelers are gone: it ended on the snap's frame at full strength and her tail swung 106 deg in that one frame. Off with snaptrap-rigkeep)
 function vbTuckAim(B, base, tip, want, w) {
   const d = tip.clone().sub(base), L = d.length(); if (L < 1e-4) return; d.divideScalar(L);
   const ang = Math.acos(clamp(d.dot(want), -1, 1)) * w; if (ang < 1e-3) return;
@@ -22399,7 +22419,8 @@ function vbTailTuck(t) {
   // lets go clear of the coil; straight from the flank it swept back through the coil's band), then lets go
   const v = vines.find((x) => x.tgt === "waist"); if (!v || !R.tail || R.tail.length < 4 || t < v.t1 - 0.1 || (escapeAt !== null && vbT0(v) >= escapeAt)) return;
   const rel = Math.min(v.cutAt !== undefined && (escapeAt === null || v.cutAt < escapeAt) ? v.cutAt : 1e9, escapeAt ?? 1e9);
-  const out = sm(rel, rel + 0.3, t), back1 = clamp(out * 2, 0, 1), w = sm(v.t1 - 0.1, v.t1 + 0.3, t) * (1 - clamp(out * 2 - 1, 0, 1));
+  const out = sm(rel, rel + 0.3, t), back1 = clamp(out * 2, 0, 1); let w = sm(v.t1 - 0.1, v.t1 + 0.3, t) * (1 - clamp(out * 2 - 1, 0, 1));
+  if (t > T_SNAP) w *= 1 - sm(T_SNAP, T_SNAP + VB_TUCK_OUT, t);
   if (w <= 1e-4) return;
   const n = R.tail.length, pc = R.pelvis.getWorldPosition(new V()), ax = R.spine.getWorldPosition(new V()).sub(pc).normalize();
   const lat = R.legL.hp.getWorldPosition(new V()).sub(R.legR.hp.getWorldPosition(new V())); lat.addScaledVector(ax, -lat.dot(ax)); if (lat.lengthSq() < 1e-8) return; lat.normalize();
@@ -22413,7 +22434,8 @@ function vbTailTuck(t) {
   vbTuckAim(R.tail[m], R.tail[m].getWorldPosition(new V()), R.tail[n - 1].getWorldPosition(new V()), want, w * VB_TUCK_MID);
 }
 function vbPull(t) {
-  if (!VINES_BOLD || t < T_TRIP || t > T_SNAP) return;
+  if (!VINES_BOLD || t < T_TRIP || t > T_SNAP + (RIGKEEP ? VB_TUCK_OUT : 0)) return;
+  if (t > T_SNAP) { if (escapeAt === null) { char.updateMatrixWorld(true); vbTailTuck(t); } return; }
   let any = false; const amt = vines.map((v) => { const a = vbPullAmt(v, t); if (a > 1e-4) any = true; return a; });
   char.updateMatrixWorld(true);
   if (any) vines.forEach((v, i) => { const a = amt[i] * VB_PULL[v.tgt]; if (a <= 1e-4) return;
@@ -25761,6 +25783,8 @@ const SETUP_LIST = [
   ["snaptrap-snd20", "Sound engine (round 20: cues on the audio clock, voices cut on seek and pause, phone resume)", [["on", "On"], ["off", "Off (v40.90)"]], "Sound"],
   ["snaptrap-snd-lite", "Sound load (needs the round 20 engine)", [["auto", "Auto (light on phones)"], ["on", "Light"], ["off", "Full"]], "Sound"],
   ["snaptrap-fix18", "Regression fixes (fix18: rounds 18-20)", [["on", "On"], ["off", "Off (as before)"]], "Fixes"],
+  ["snaptrap-rigkeep", "No one-frame arm and tail snaps in the opening", [["on", "On"], ["off", "Off (as before)"]], "Fixes"],
+  ["snaptrap-seekfix", "Same picture after any jump in time", [["on", "On"], ["off", "Off (as before)"]], "Fixes"],
 ];
 const setupGet = (k, opts) => { let v = null; try { v = localStorage.getItem(k); } catch (e) {} return opts.some((o) => o[0] === v) ? v : opts[0][0]; };
 const SETUP_NOW = Object.fromEntries(SETUP_LIST.map(([k, , o]) => [k, setupGet(k, o)]));   // what this run was loaded with
