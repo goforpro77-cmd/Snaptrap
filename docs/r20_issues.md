@@ -202,3 +202,36 @@ qa19's issue 23 ("At the surface" opening on a blank wall, now at 120.44) did no
 ## Clips
 
 `clip_last_third_detailed.mp4`, `clip_last_third_ps1.mp4` (76 s to the end, 15 frames a second, no sound), `clip_01_teleport_detailed.mp4`, `clip_02_doll_snap_ps1.mp4`, `clip_06_tpose_detailed.mp4`.
+
+## Re-review: v40.96
+
+**Build:** `versions/snaptrap-v40.96.html` from dev. Same method: continuous play from 75 s to the end on PS1 and detailed, the sound render of 108-128 s, the sound-source count over 105-140 s, and dev's `tools/root_jump.js` over 76-134 s. The phone and the first 75 s were not re-run on this build.
+
+| # | Result | What was measured |
+|---|---|---|
+| 1 | **Fixed** | No hip step over 8 cm in "It comes at her" on either model (was 54 cm, six times). `root_jump.js`: two steps over 8 cm in 76-134 s: 8.6 cm at 110.32, and 30 cm at 126.65 where she is hidden. Still: `v96_01_fixed_99.4-100.6_ps1.jpg` |
+| 2 | **Better, not done** | The snaps are now spread over 5 or 6 steps: worst shoulder step 51 degrees (was 88), worst hand step 14 cm (was 25). But the whole move still takes about 0.1 s, and she still sits bolt upright with her arms down from 107.40 to 108.10 before it. At 110.30 she pops upright, face up, for one sample between two cowers (hips 7.7 cm in a step). Stills: `v96_02_still_stiff_then_fast_107.3-108.5_ps1.jpg`, `v96_02_pop_110.2-110.4_ps1.jpg` |
+| 5 | **Not improved** | Sounds started per second in 117-121.5 s: 282 on average, 391 at worst (was 293, 441). Playing at once: 331, 443 at worst (was 348, 502). 121.5-126.6 s is heavier than before: 213 a second (was 158). Render: peak -2.0 dBFS, RMS -13.0, no full-scale samples, same as before |
+| 10 | **Fixed** | `g_ron` plays at 114.16 and `crush` at 115.12; nothing stray at 90.95 or 98.70 |
+
+Also seen on this build:
+- **11, still there:** "Under" opens broken at 122.70 and the slabs are still across the top at 122.75. Still: `v96_11_under_still_broken_122.7_ps1.jpg`.
+- **13, still there:** the machete is in her hand at 90.60 and back in the wall at 90.75. Still: `v96_13_machete_gone_90.75_ps1.jpg`.
+- **6, still there:** the same one-step flips at 81.26-81.63, 92.64, 97.39 and 107.41. A new one at 112.99, the first step of "The everter (close)" (left shoulder 80 degrees).
+- **8, 16, still there:** same lines at the same times; card at 133.85, 1.4 s into the last shot.
+- No page errors. End timing unchanged (stop at 140.25).
+
+### Top 10 of what is left, worst first
+
+| Rank | # | When | What | Owner |
+|---|---|---|---|---|
+| 1 | 5 | 113-126.6 | The clench starts 280 to 390 sounds a second, 330 to 440 at once | snd20 |
+| 2 | 2 | 107.4-110.6 | Stiff sitting pose for 0.7 s, then a 0.1 s whip into the cower; one-sample pop upright at 110.30 | end20, acid18 |
+| 3 | 3 | Whole film | Phone: controls open over the picture from the start (not re-run on v40.96) | mob20 |
+| 4 | 11 | 122.70-122.75 | "Under" opens with the lens in the pool surface | cam19 |
+| 5 | 13 | 90.60-90.75 | The machete leaves her hand in mid swing and is back in the wall | ev19 |
+| 6 | 4 | 133.85-140 | Phone landscape: end card buttons off the bottom of the screen (not re-run) | mob20 |
+| 7 | 12 | Whole film | Phone portrait crops her out of about a third of sampled shots (not re-run) | mob20, cam19 |
+| 8 | 6 | 81.2-81.6, 92.64, 97.39, 107.41, 112.99 | One-step arm and head flips; 81.2 opens on a T-pose | ev19, acid18 |
+| 9 | 16, 17 | 132-134 | Last shot gets 1.4 s; near silence before the card | end20, snd20 |
+| 10 | 8 | 76.5-113, 118.95 | No line from her for 36.5 s; "it's wet, it's RISING" after 40 s in the pool | face20, end20 |
