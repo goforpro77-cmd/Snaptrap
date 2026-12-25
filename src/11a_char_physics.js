@@ -135,7 +135,7 @@ const TC2 = { S: null, t: null };
    shot's index, set by 17_game with the pose: a new shot starts from its own pose), a seek or a pause. Called last in herContain */
 const AC = { S: null, t: null, si: -1 }, AC_RATE = 12, AC_RATE_W = 18; let END20_SI = -1;
 function armCalm(tt, wide) {   // (wide: 17_game's call for the rest of the film, the parent's ruling: the same net at a looser AC_RATE_W, so the hack and the slash keep their speed)
-  const inW = tt > T_FALL + 0.5 && tt < T_BLACK; if (!END20) return; if (!!wide === inW) return;
+  const inW = tt > T_FALL + 0.5 && tt < T_BLACK; if (!END20) return; if (!!wide === inW) return; AC.hit = false;
   if (escapeAt !== null || !char.visible) { AC.t = null; return; }
   const bs = [R.armL.sh, R.armL.el, R.armR.sh, R.armR.el];
   if (!AC.S || AC.t === null || AC.si !== END20_SI) { AC.S = bs.map((b) => b.quaternion.clone()); AC.t = tt; AC.si = END20_SI; return; }
@@ -143,8 +143,24 @@ function armCalm(tt, wide) {   // (wide: 17_game's call for the rest of the film
   if (!(dt > 0 && dt <= 0.25)) { bs.forEach((b, i) => AC.S[i].copy(b.quaternion)); AC.t = tt; return; }
   AC.t = tt; const cap = (inW ? AC_RATE : AC_RATE_W) * dt; let ch = false;
   bs.forEach((b, i) => { const S = AC.S[i], a = S.angleTo(b.quaternion); if (a > cap) { S.slerp(b.quaternion, cap / a); b.quaternion.copy(S); ch = true; } else S.copy(b.quaternion); });
-  if (ch) { R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); }
+  AC.hit = ch; if (ch) { R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); }
 }
+function armCalmKeep() { if (AC.S && AC.t !== null) [R.armL.sh, R.armL.el, R.armR.sh, R.armR.el].forEach((b, i) => AC.S[i].copy(b.quaternion)); }
+/* end20 (round 21, the parent's whole-film bone_turn): her tail's tip whipped 30 .. 175 degrees a frame for 5 s (57.9 .. 62.7, 138 frames) as she
+   went through the cardia and down: the calm above lets go there (g -> 0 from T_SPHINCTER - 1.6: eased, the swing-in lagged and her foot went
+   out through the wall) and the stomach's starts at T_FALL + 0.5. Through the whole gut (T_GULP + 0.3 .. her last frame) each tail link turns
+   at most TR_RATE a second after the wall's swing-in; herContain then swings it in once more, so the wall keeps the last word. TR.hit: capped
+   this frame */
+const TR = { S: null, t: null, si: -1, hit: false }, TR_RATE = 3.6;
+function tailRate(tt) {
+  TR.hit = false; if (!END20 || escapeAt !== null || !TAIL_C || !TAIL_C.ok || !(tt > T_SNAP - 0.3 && tt < T_HER_END) || !char.visible) { TR.t = null; return; }
+  const bs = TAIL_C.bones; if (!TR.S || TR.t === null) { TR.S = bs.map((b) => b.quaternion.clone()); TR.t = tt; return; }   // (not reset on a cut: the same moment either side of it, and reset there her tail jumped 50 .. 160 degrees at every cut in the gullet)
+  const dt = tt - TR.t; if (dt === 0) { bs.forEach((b, i) => b.quaternion.copy(TR.S[i])); return; }
+  if (!(dt > 0 && dt <= 0.25)) { bs.forEach((b, i) => TR.S[i].copy(b.quaternion)); TR.t = tt; return; }
+  TR.t = tt; const cap = TR_RATE * dt;
+  bs.forEach((b, i) => { const S = TR.S[i], a = S.angleTo(b.quaternion); if (a > cap) { S.slerp(b.quaternion, cap / a); b.quaternion.copy(S); TR.hit = true; } else S.copy(b.quaternion); });
+}
+function tailRateKeep() { if (TR.S && TR.t !== null) TAIL_C.bones.forEach((b, i) => { const S = TR.S[i], a = S.angleTo(b.quaternion), cap = 2 * TR_RATE / 60; if (a > cap) { S.slerp(b.quaternion, cap / a); b.quaternion.copy(S); } else S.copy(b.quaternion); }); }   // (the second swing-in's own turn, held to twice the rate)
 function tailCalm2Keep() { if (TC2.S && TC2.t !== null) TAIL_C.bones.forEach((b, i) => TC2.S[i].copy(b.quaternion)); }
 function tailCalm2(tt) { const sto = END20 && !SECG.on && SECG.soak > 0 && tt > T_FALL + 0.5;
   TC2.sto = false; if (!LAB19 || !(SECG.on || sto) || !TAIL_C || !TAIL_C.ok) { TC2.t = null; return; } TC2.sto = sto;
