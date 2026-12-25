@@ -154,12 +154,12 @@ function phLayout() {
   B.classList.add("phone"); B.classList.toggle("phband", band);
   if (film && !phCtlUser && B.classList.contains("noctl") !== !port) { B.classList.toggle("noctl", !port); $("b-hideui").textContent = !port ? "SHOW CONTROLS" : "HIDE CONTROLS"; }
   if (port && !phCtlUser) $("knobs").open = false;
-  if (band && !phLayout.hint) { phLayout.hint = true; setTimeout(() => toast("ROTATE THE PHONE FOR A BIGGER PICTURE"), 1200); }
+  if (band && !phLayout.hint) { phLayout.hint = true; setTimeout(() => toast("ROTATE THE PHONE FOR A BIGGER PICTURE"), 6000)   /* (after the act title has gone, qa20 #40) */; }
   return band;
 }
 function resize() {
   const band = phLayout(); VIEW.band = band; VIEW.w = innerWidth; VIEW.h = band ? Math.max(120, Math.min(Math.round(innerWidth * 9 / 16), Math.round(innerHeight * 0.6))) : innerHeight;
-  if (PHONE.on) document.documentElement.style.setProperty("--pich", VIEW.h + "px");
+  if (PHONE.on) { document.documentElement.style.setProperty("--pich", VIEW.h + "px"); document.documentElement.style.setProperty("--pict", band ? "calc(env(safe-area-inset-top, 0px) + " + Math.round(clamp((innerHeight - VIEW.h) * 0.2, 0, 160)) + "px)" : "0px"); }   // (--pict: the portrait band sits in the upper-middle, qa20 #40)
   renderer.setSize(VIEW.w, VIEW.h, false); cam.aspect = VIEW.w / VIEW.h; cam.updateProjectionMatrix(); makeTargets(); }
 addEventListener("resize", resize);
 if (innerWidth < 760) $("knobs").open = false;

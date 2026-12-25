@@ -217,3 +217,26 @@ moved a tracking lens after a seek (still_ab 27% at 60 s): the list's closures c
 
 Gates: seek_test OK on ps1 and detailed, phone off and phone forced on; still_ab phone=off against the batch 3 build 0.000% at
 22, 30, 46, 55, 60, 80, 100, 118, 130 s (detailed).
+
+## Batch 6: ps1 wall corrected, lighter rims and ropes, portrait composed (qa20 #40)
+
+- **Correction to batch 5's lighter gut on the low-poly set**: 48 rings x 24 spokes let her feet through the wall at 51.65-51.9 s
+  (clip_check ps1, phone mode: gullet -3.4 mm, 3 bad steps). The result is sensitive to the grid: 60 x 24 -5.2 mm, 72 x 24 -2.9 mm,
+  60 x 28 -22.5 mm (one step), 60 x 32 -14.7 mm (one step); 56 x 32 and 64 x 32 are clean. Now: low-poly 56 x 32 (for 72 x 32),
+  detailed 64 x 32 (for 96 x 48). The collar cull alone leaves ps1's clip_check exactly as it was.
+- Lighter gut also covers (phone mode only): the sphincter rims' grid and her hull's bands at about two thirds (4 samples a pleat
+  at least), and the ropes' constraint passes a tick 6 -> 4 (low-poly), 8 -> 6 (detailed). Stills at 21-59 s: no visible difference.
+- **#40**: the portrait band sits in the upper-middle (a fifth of the free height above it, `--pict`), with one row under it (the
+  panel's tab, REVIEW, HIDE CONTROLS) and the bar under that; the expanded bar stays inside the screen. The rotate hint comes at 6 s,
+  after the act title.
+
+clip_check 46-131 s, phone mode, this build: low-poly: gullet 0 bad steps (worst -0.5 mm; full wall +0.9 mm), stomach only the known
+ear defect (6 steps, -37.6 mm; full wall 8 steps, -41.4 mm), tentacles 0 through her, 0 through the wall. Detailed: gullet 0 bad
+steps (0.4 mm, as full), stomach the ear defect (4 steps, -91.9 mm; full 5 steps, -89.2 mm), tentacles 0 and 0.
+
+Exactness of what everyone gets (phone off), batch 5 and this build against the batch 3 build: continuous playback 20-131 s, every
+6th frame, 740 frames on each model: none differ; still_ab 0.000% on both models; seek_test OK (phone off, and phone forced on, both models).
+
+Timing honesty: batch 5's 23.7 fps (ps1, 4x, 20-62 s) was with the 48 x 24 wall that failed clip_check. A whole run with the rims
+and ropes lightened on top of it read 21.7 fps: whole runs differ by 10-15%, so the rims and ropes show no gain a single run can
+resolve. The by-section table for this build is still to be measured.
