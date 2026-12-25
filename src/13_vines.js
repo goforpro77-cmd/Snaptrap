@@ -164,6 +164,13 @@ function whipDrive(t) {
 /* round 11 (sto11, after v34): the feelers' glands no longer share the maw's glands' material, whose emissive pulses with its heartbeat
    (0.6 .. 1.4): bright yellow points with a hard white highlight blinking along every feeler read as flicker; here they glow steadily and dully */
 vineLeaves.material = glandMat.clone(); vineLeaves.material.emissiveIntensity = 0.45; vineLeaves.material.specular.setHex(0x8a7a50); vineLeaves.material.shininess = 60;
+/* fix18 r20 (localStorage `snaptrap-buds` = on (default) | off: as before), the banned-things sweep: the feelers' buds were yellow-green
+   balls with a glow (lime + dots). On: the plant's own colours, a dark red-brown/purple bud with a pale amber tip (its local +Y points
+   out of the feeler), no glow; the rim feelers' glands (glandMat, the same animal) the same */
+const BUDS_ON = (() => { try { return localStorage.getItem("snaptrap-buds") !== "off"; } catch (e) { return true; } })();
+if (BUDS_ON) for (const m of [vineLeaves.material, glandMat]) { m.color.setHex(0x4a1e2a); m.emissive.setHex(0x000000); m.specular.setHex(0x3a2a24); m.shininess = 40;
+  chainShader(m, "buds", (sh) => { sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vBudY;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvBudY = position.y;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vBudY;").replace("vec4 diffuseColor = vec4( diffuse, opacity );", "vec4 diffuseColor = vec4( diffuse, opacity ); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.42, 0.24), smoothstep(0.45, 0.95, vBudY));"); }); }
 const HER_K = 1;   // round 12: her whole proxy (0.82 of it let the rope's nodes, now drawn as they are, sit inside her)
 function pushOffHer(p, margin, k0 = HER_K) {
   if (BP.t === null || !char.visible) return p;
@@ -339,6 +346,9 @@ function trackAt(tr, tau, p, q) {
 }
 /* pose the rig at another time, read something off it, then put the current pose back (cached by the callers) */
 function rigAt(tRef, fn) {
+  if (EASE21) { const sv = []; char.traverse((o) => sv.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]));   // (open21: the bare pose put back below is not what the frame had made of her by the time this is called (IK merges, clamps): her arms jumped for the one frame each lazy sample ran in (bone_turn 19.71: right shoulder 35 deg). She is put back exactly as she was.)
+    applyPose(pose(tRef), tRef); char.updateMatrixWorld(true); const r = fn();
+    for (const [o, p, q, sc] of sv) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(sc); } char.updateMatrixWorld(true); return r; }
   const P = pose(tRef); applyPose(P, tRef); char.updateMatrixWorld(true); const r = fn();
   const tc = typeof t === "number" ? t : tRef; applyPose(pose(tc), tc); char.updateMatrixWorld(true); return r;
 }

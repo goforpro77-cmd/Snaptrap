@@ -32,6 +32,7 @@ function herBoldFrame(t) {
   HERU.uHerWet.value.set(wetX, 0.05 * t, gl * (ps1 ? 0.6 : 1.0) * (1 - 0.6 * dark), gl * (ps1 ? 0.8 : 1.4));
   HERU.uHerWetC.value.copy(HB.wet).multiplyScalar(lerp(0.6, 1, k) * (1 - 0.6 * end));
   post.uniforms.herG.value.set(k, 0.8, 0.5, 1);
+  if (FILM20) film20Frame(t);   // (round 20, wear20 11d: in the stomach the film is a third as strong, in her own colours, off her face's features)
 }
 { const b = document.createElement("button"); b.id = "b-boldher"; b.textContent = "Her: " + (HERBOLD ? "bold" : "classic");
   b.title = "Round 16: her inside the gut (19-70 s): bold (default: a cold rim / back light and her lamp's bounce so she reads off the red, saliva and mucus sticking to her and building as she goes deeper, an 80s grade, the tape tearing only on the big beats, her fear and effort played bigger) or classic (v38.2). Reloads the page.";

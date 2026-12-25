@@ -588,9 +588,15 @@ function spsSq(r, t) { if (!SPH_SLAM) return 0; const th = r === "thr", e = th ?
 function spsAdv(M, i, t, creep) { const s = t - M[i], P = M[i + 1] - M[i]; if (s <= 0) return 0; if (s >= P) return 1;
   const u = Math.min(1, s / (SPS.drag * P)), f = 1 - (1 - u) * (1 - u) * (1 - u) * (1 + 3 * u); const v = s / P; return creep ? 0.5 * f + 0.5 * v * v * v * (v * (v * 6 - 15) + 10) : f; }
 /* what her pose reads of the ring working at her: the slam's blow (slam), the bite (new / classic) */
-/* (end20, the parent: the blow came on over 30 ms (spsHit) and her head went 27 .. 30 degrees in one frame on every slam, 60.14 .. 64.39, in
-   close-up on her face. What her POSE reads of the blow comes on over 0.1 s and lands on the same mark; the ring itself still slams) */
-function spsHitP(r, t) { if (!END20) return spsHit(r, t); const i = spsI(r, t); if (i < 0) return 0; const M = spsMk(r), s = t - M[i];
+/* The ONE smoothing stage for what her head, spine and face read of a ring's hit (throat bites and cardia slams); her arms' whip
+   (spsWhip) and the ring are not slowed. The ring's hit lands within a frame (spsHit: 0 to 1 in 0.03 s) and her head went with it:
+   40 .. 43 degrees a frame at the throat (open21: 26.55 .. 28.95), 27 .. 30 at the cardia (60.14 .. 64.39).
+     end20 on (the parent: one stage, end20's): the read comes on over 0.1 s and lands on the ring's own mark, then falls as spsHit does
+     end20 off, EASE21 on (open21's): a four-frame trailing mean
+   Not stacked: with end20 on, open21's mean is not applied (nor lab18's chewPoseH, when it lands: guard it with !END20). */
+function spsHitP(r, t) {
+  if (!END20) return EASE21 ? (spsHit(r, t) + spsHit(r, t - 1 / 60) + spsHit(r, t - 2 / 60) + spsHit(r, t - 3 / 60)) / 4 : spsHit(r, t);
+  const i = spsI(r, t); if (i < 0) return 0; const M = spsMk(r), s = t - M[i];
   return s >= 0 ? Math.exp(-s / SPS.hit) : Math.max(sm(-0.1, 0, s), i > 0 ? Math.exp(-(t - M[i - 1]) / SPS.hit) : 0); }
 const chewPose = (r, t) => SPH_SLAM ? chewEnv(r, t) * (0.3 + 0.7 * spsHitP(r, t)) : chewAt(r, t);
 /* the blow carries through her: head snapped down, back curled, breath driven out; arms and legs whip and settle (spsWhip). Pure in t */

@@ -366,3 +366,46 @@ at a cut or a seek stays at 1/120 s. Off: 120 Hz as before.
 
 Stills at 9, 12, 13.5, 15, 17, 19, 21, 23 s played at 15 fps, before and after: the same vines in the same places. seek_test OK both
 models (phone forced on); still_ab phone=off against merged dev 0.000% at 10, 15, 20, 24, 60 s.
+
+## Batch 14: the camera's shot list stops asking for her pose four times a frame (everyone, pixel-identical)
+
+The shot list asked for her whole pose at one fixed time (70.49 s, where the section shot starts) on every build of the list, and the
+list was built four times a frame: four of a frame's five poses, all film long. Now the hips at that time are kept per time and escape,
+and the list is built once a frame (the frame counter is bumped at the very top of the frame; the two earlier attempts bumped it after
+the frame's first use of the list). `snaptrap-perf-shots` = off: as before.
+
+Proof: playback at fixed ticks 2-131 s, cache on against off, 860 frames a model: 0 differ on both. seek_test OK both models;
+still_ab against merged dev 0.000% at 30, 60, 70.5, 72, 118 s.
+
+## Whole-film table after batch 14 and the dev merge (4x CPU, phone profile, run alone on the machine)
+
+Before = phone mode with the lighter gut, the collar cull and the shot cache off; after = all on. This container is slower than the
+one the earlier tables were made on (those are not comparable). fps, and seconds under 20 fps / seconds in the section.
+
+| section | low-poly before | after | detailed before | after |
+|---|---|---|---|---|
+| opening 0-19 | 27.2 (2/19) | 29.3 (0/19) | 14.7 (19/19) | 18.6 (11/19) |
+| gulp/throat 19-26 | 19.3 (5/7) | 23.3 (2/7) | 11.6 (7/7) | 14.1 (7/7) |
+| gullet 26-44 | 10.9 (18/18) | 14.1 (18/18) | 5.3 | 9.4 |
+| cardia 44-62 | 12.3 (18/18) | 13.4 (18/18) | 5.0 | 7.4 |
+| stomach 62-100 | 15.1 (34/38) | 16.4 (32/38) | 8.4 | 10.1 |
+| beats 100-117 | 16.7 (14/17) | 17.3 (14/17) | 9.1 | 11.0 |
+| 117-122 | 16.3 (5/5) | 14.3 (5/5) | 7.0 | 8.0 |
+| flood/end 122- | 23.1 (12/28) | 22.8 (12/28) | 12.1 | 13.0 |
+| whole film | 17.2 | 18.6 | 9.4 | 11.7 |
+
+The target (low-poly 25 mean, no second under 20) is not met anywhere in the gut on this machine. Single runs vary by 10-15%: the
+117-122 and flood rows are inside that.
+
+## Batch 15: profile of the gut, and a coarser gullet wall for the low-poly models (`snaptrap-phone-lod`)
+
+Profile, low-poly, phone mode, 4x, self ms per frame (frame's script about 84 ms): 26-44 s: gsqFineSD 4.6, gulPass 4.4,
+updateMatrixWorld 4.3, bodySD 2.3, psUpdate 2.3, gsqRing 1.5, gulwFold 1.5, sbAdvance 1.4, gulLobeAt 1.3, frameBody 1.2, gsqFitBuild
+1.2, multiplyMatrices 1.1, fleshStep 1.0, gulFleshSmooth 1.0, three It 0.9. 44-62 s: gulPass 5.4, gsqFineSD 5.4, updateMatrixWorld
+4.0, bodySD 2.7, psUpdate 2.5, bodyPushOut 1.8, sbAdvance 1.6, gulwFold 1.5, gulLobeAt 1.5, gsqRing 1.4, toArray 1.3, sbDespikeGrid
+1.2, multiplyMatrices 1.2, fleshStep 1.2, frameBody 1.1. The profile is flat: the wall pass inclusive is 21 of 84 ms, render 17.
+
+The gullet wall 48 x 24 (for 56 x 32) on the low-poly models in phone mode's lighter gut: the fine pass, her clamp and the despike
+run on it in the same frame. clip_check 24-70 s against the build before: the same steps (the cardia-neck false alarm and dev's braid
+probe; no new ones). Stills at 28-58 s: the wall reads round, the same shapes. The detailed models keep 56 x 32: at 48 x 24 her feet
+went up to 22 mm through at 29.9-30.2 s. seek_test OK; phone off against dev 0.000%; detailed phone mode identical to before.
