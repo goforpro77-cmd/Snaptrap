@@ -302,3 +302,51 @@ Also seen on this build:
 | 8 | 4, 12 | Phone | End card buttons off screen in landscape; portrait crop (not re-run) | mob20 |
 | 9 | 6 | 81.60, 92.64, 97.39, 98.71, 112.99 | One-step arm flips | ev19, acid18 |
 | 10 | 16, 29 | 133.85; 4.5-5.7 | Card 1.4 s into the last shot; "The last camp" shows her back, not the camp | end20, open20 |
+
+## Re-review: v40.98
+
+**Build:** `versions/snaptrap-v40.98.html`. Runs: the phone passes (390x844 portrait and 844x390 landscape, touch, started with a tap, default state, 26 times each); continuous play 75 s to the end on PS1. The gullet, the opening and the sound count were done on v40.97 (section above) and not repeated. No page errors.
+
+### Phone
+
+| # | Result | What was seen |
+|---|---|---|
+| 3 | **Fixed** | Portrait: the picture is a 390x219 band at the top, nothing over it. Landscape: controls hidden, the picture fills the screen, SHOW CONTROLS at the top right |
+| 12 | **Fixed** | Portrait shows the whole wide frame; nothing is cropped |
+| 4 | **Mostly fixed** | Landscape: CONTINUE, TITLE and NEXT RUN SETUP are on screen (y about 210). The run report under them still runs off the bottom (y 280 to 463 on a 390 px screen); only its first three lines show. Portrait card is clean |
+| 19 | **Not fixed** | Prompts still say "SLASH · E" and "MASH SPACE OR TAP". Landscape: the slash label still prints over her line at 12 s |
+| 18 | Not re-measured | The portrait picture is now 219 px high, so the dark shots are smaller as well as dark |
+
+**New on the phone:**
+- **Issue 33 (mob20, High): in portrait the tap prompts are not on the picture.** The slash ring is drawn at the middle of the screen (about y 400), which is now over the controls, and BREAK FREE / MASH sits at y 661 over the buttons. The ring should mark a spot on her in the picture band.
+- **Issue 34 (mob20, Medium): portrait gives 26% of the screen to the film and the rest to debug controls.** The panel is 478 px high and scrolls on to y 1430. A viewer does not need Sphincters, Walls: CPU and the rest; start portrait with the panel closed too and centre the picture, or show only Pause, Restart and the scrub bar.
+- The load took 70 to 74 s here (130 s before). Software rendering, so only the ratio means anything.
+- Stills: `v98_phone_portrait.jpg`, `v98_phone_landscape.jpg`, `v98_phone_landscape_endcard.jpg`.
+
+### The last third (PS1)
+
+| # | Result |
+|---|---|
+| 16 | **Fixed.** Card at 136.25, so the last shot holds 3.8 s. End at 142.65 |
+| 31 | **Mostly fixed.** The head snaps at 83.8 to 91.3 are gone. One left: 104.01, 61 degrees in a step ("It rears over her") |
+| 6 | **Partly fixed.** 80.84, 81.60 and 92.64 are gone. Left: 92.99 (new, left shoulder 147 degrees on the first step of "The everter unrolls (close)"), 97.39 (98 degrees), 107.41 (head 114), 112.99 (91) |
+| 13 | **Changed.** The machete now stays within 6 to 17 cm of her hand to 92.0, by which time she is at the wall and it is back in its hole. Not checked on the frames; it needs one visible beat of her losing or planting it |
+| 2 | **Not fixed** (same as v40.97): right shoulder 108 degrees in one step at 108.16, 102 at 110.30, 108 at 110.56 |
+| 32 | **More of it.** The machete in the wall jumps 70 cm four times: 100.06, 100.80, 107.36, 108.26 |
+| 11 | **Not fixed.** Still: `v98_11_under_still_broken_ps1.jpg` |
+| 8 | Not fixed: still no line from her between 76 and 115.84 |
+
+### Top 10 of what is left on v40.98, worst first
+
+| Rank | # | When | What | Owner |
+|---|---|---|---|---|
+| 1 | 2 | 107.4-110.6 | Statue pose, then one-step whips of 102 to 108 degrees at 108.16, 110.30, 110.56 | end20, acid18, lab18 |
+| 2 | 5 | 117-121.5 | About 250 sounds at once (v40.97 count) | snd20 |
+| 3 | 33 | Phone portrait | Tap prompts drawn over the controls, not on the picture | mob20 |
+| 4 | 11 | 122.70-122.75 | "Under" opens with the lens in the pool surface | cam19 |
+| 5 | 6 | 92.99, 97.39, 107.41, 112.99 | One-step arm and head flips of 91 to 147 degrees | ev19, acid18 |
+| 6 | 28 | 28.0-51.6 | Legs rigid for 23.6 s in the gullet (v40.97 run) | clamp18 |
+| 7 | 34 | Phone portrait | Film in a quarter of the screen, debug controls in the rest | mob20 |
+| 8 | 19, 4 | Phone | Prompts name keys; landscape run report cut off | mob20 |
+| 9 | 32, 13 | 90.6-92; 100-108 | Machete: no visible loss; then four 70 cm jumps in the wall | ev19 |
+| 10 | 8, 29 | 76-115.8; 4.5-5.7 | No line from her for 36.5 s; "The last camp" shows her back | face20, open20 |
