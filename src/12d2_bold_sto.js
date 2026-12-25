@@ -14,7 +14,7 @@
 const BSU = { uBSk: { value: 0 }, uBSkA: { value: 0 }, uBSt: { value: 0 }, uBSpy: { value: 0 }, uBSdeep: { value: new THREE.Color(0x060502) }, uBSglow: { value: new THREE.Color(0x6a8a12) },
   uBSfoam: { value: new THREE.Color(0x2a2410) }, uBSa: { value: new THREE.Vector2(0.9, 0.99) }, uBSher: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) },
   uBSupV: { value: new V(0, 1, 0) }, uBSrimV: { value: new V(0, 1, 0) }, uBSrimC: { value: new THREE.Color(0) }, uBSacidC: { value: new THREE.Color(0) },
-  uBShaze: { value: new THREE.Vector3(0.7, 3.0, 0.7) }, uBShazeC: { value: new THREE.Color(0x090103) }, uBStent: { value: new THREE.Vector4(0, 0, 0, 0) }, uBSwarm: { value: 0 }, uBSw20: { value: 1 } };   // (uBSwarm: 12dx, the pool creature beat: the chamber's crimson light glints amber off the acid, not pink)
+  uBShaze: { value: new THREE.Vector3(0.7, 3.0, 0.7) }, uBShazeC: { value: new THREE.Color(0x090103) }, uBStent: { value: new THREE.Vector4(0, 0, 0, 0) }, uBSwarm: { value: 0 }, uBSw20: { value: 1 }, uBSab: { value: 1 } };   // (uBSwarm: 12dx, the pool creature beat: the chamber's crimson light glints amber off the acid, not pink)
 const BS_NOISE = `
 float bsH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float bsN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -123,6 +123,13 @@ const BS_ACID20 = BS_ACID.replace("float hd = 9.0;", "float hd = 9.0; vec2 w20di
         col = vec3(0.13, 0.058, 0.012) * (0.35 + 0.9 * wu) * (0.75 + 0.5 * n1) + vec3(0.16, 0.022, 0.014) * wu * wu + uBSglow * 0.12 * hm; ba = mix(0.94, 0.78, wu); }
   #endif
     }`);
+const W20_FLOT_SEEN = new Set();
+function w20Flot(m, fade) { const mt = m.material; if (!mt || Array.isArray(mt) || W20_FLOT_SEEN.has(mt) || !(mt.isMeshLambertMaterial || mt.isMeshPhongMaterial)) return; W20_FLOT_SEEN.add(mt);
+      chainShader(mt, "w20flot", (sh) => { sh.uniforms.uBSpy = BSU.uBSpy; sh.uniforms.uBSab = fade;
+        sh.vertexShader = "varying float vW20y;\n" + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n  vW20y = (modelMatrix * vec4(transformed, 1.0)).y;");
+        sh.fragmentShader = "varying float vW20y; uniform float uBSpy; uniform float uBSab;\n" + sh.fragmentShader.replace("#include <dithering_fragment>",
+          "{ float w20h = vW20y - uBSpy; gl_FragColor.rgb *= mix(vec3(1.0), vec3(0.86, 0.66, 0.4), 0.85) * (1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.035, w20h)));\n    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.075, 0.04, 0.011), 0.94 * (1.0 - exp(-max(-w20h, 0.0) * 14.0)) * uBSab); }\n  #include <dithering_fragment>"); });
+      mt.needsUpdate = true; }
 const BS_HEAD = (WEAR20 ? "uniform float uBSw20; " : "") + "uniform float uBSk; uniform float uBSkA; uniform float uBSt; uniform float uBSpy; uniform vec3 uBSdeep; uniform vec3 uBSglow; uniform vec3 uBSfoam; uniform vec2 uBSa; uniform vec4 uBSher[12]; uniform vec3 uBSupV; uniform vec3 uBSrimV; uniform vec3 uBSrimC; uniform vec3 uBSacidC; uniform vec3 uBShaze; uniform vec3 uBShazeC; uniform vec4 uBStent; uniform float uBSwarm;\n";
 const bsWrap = (m, key, patch) => {                                           // wrap a chainShader material's composed hook (as 12d1 / 15b do)
   const d = Object.getOwnPropertyDescriptor(m, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(m, "customProgramCacheKey");
@@ -146,6 +153,9 @@ if (BOLD_STO) {
     domes.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("gl_FragColor = vec4( outgoingLight, diffuseColor.a );",
       "float w20f = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2); gl_FragColor = vec4(outgoingLight * (0.3 + 0.7 * w20f) + vec3(0.34, 0.19, 0.055) * w20f * 0.55, mix(0.14, 0.85, w20f));"); };
     domes.material.customProgramCacheKey = () => "w20dome"; domes.material.needsUpdate = true; }
+  if (WEAR20) {   // (round 20, wear20: what the pool has kept (the last camper's bones, boot, canteen, hat) and, later, her bones were clean pale capsules and a grey ball riding on the acid. They are stained amber, wet and dark at the line, and what is under the surface is lost in it (seen from above))
+    bones.traverse((m) => { if (m.isMesh) w20Flot(m, { value: 0 }); });   // (her own bones, "Later": stained, but all of them seen: that shot is what is left of her)
+  }
   // the chamber
   bsWrap(stomachMat, "bswall", (sh) => {
     if (!sh.fragmentShader.includes("#include <aomap_fragment>") || !sh.fragmentShader.includes("vFlW")) return;
@@ -193,6 +203,7 @@ function boldStoFrame(t, xr) {
   BSU.uBSk.value = k; BSU.uBSkA.value = kA;
   if (kA <= 0.001) { if (typeof strandMesh !== "undefined" && strandMesh && Array.isArray(strandMesh.material)) for (const m of strandMesh.material) if (m.userData.bs) { m.color.copy(m.userData.bs.c); m.emissive.copy(m.userData.bs.e); } return; }
   const dark = typeof glDark === "function" && GUTLOOK_ON ? glDark(t) : 0, py = poolYAt(t), xk = xr ? 1 : 0;
+  if (WEAR20) BSU.uBSab.value = cam.position.y > py ? 1 : 0;
   if (WEAR20) domes.material.visible = cam.position.y > py;   // (from under the acid a bubble on it is not a dome over her head: not drawn; qa19 #43)
   BSU.uBSt.value = t; BSU.uBSpy.value = py; BSU.uBSw20.value = t >= T_EPI ? 0 : 1;   // (qa19 #44: in the flooded chamber the low lens saw the back light's path on the swells as a blurred pillar standing in the pool; no glint there, from the cut)
   BS_S.up.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); BSU.uBSupV.value.copy(BS_S.up);
@@ -240,4 +251,5 @@ if (BOLD_STO) {
     else if (g.type === "CylinderGeometry" && P.radiusBottom < 0.03) { m.geometry = capsule(P.radiusTop, P.radiusBottom, P.height, 10); g.dispose(); }
     else if (g.type === "CylinderGeometry") { const ng = new THREE.SphereGeometry(1, 20, 12); ng.scale(P.radiusBottom, P.height / 2, P.radiusBottom); m.geometry = ng; g.dispose(); }   // (the canteen: a flat round flask, not a disc edge-on)
     if (m.material && m.material.color && (g.type === "BoxGeometry" || (g.type === "CylinderGeometry" && P.radiusBottom >= 0.03))) { m.material = m.material.clone(); m.material.color.multiplyScalar(0.45); } }   // (and darker: the chamber's lamp lit the boot and the canteen pale as paper)
+  if (WEAR20) for (const m of gutStuff.children) if (m !== pool) m.traverse((c) => { if (c.isMesh) w20Flot(c, BSU.uBSab); });   // (after the boot's and the canteen's own materials are made)
 }

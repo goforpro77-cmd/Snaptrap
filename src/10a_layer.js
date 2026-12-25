@@ -106,7 +106,12 @@ function feetLayer(P, t) {
     if (wr > 0) { const g = runGait(), F2 = [0, 1].map((i) => gaitFoot(g, i, Math.max(t, T_FLEE)));
       F2.forEach((f, i) => { const u = sm(T_SCRAMBLE - 0.3 + 0.08 * i, T_SCRAMBLE + 0.18 + 0.08 * i, t), fk = pinsAt(T_SCRAMBLE - 0.3)[i];
         if (u < 1) f.p = fk.clone().lerp(f.p, u).add(new V(0, 0.12 * Math.sin(Math.PI * u), 0));
-        setFoot(P, i, f, wr, sm(T_SCRAMBLE - 0.1, T_SCRAMBLE + 0.2, t)); });
+        if (EASE21 && u > 0 && u < 1) f.p.addScaledVector(rightOf(P.yaw), (i ? 0.24 : -0.24) * Math.pow(Math.sin(Math.PI * u), 2));   // (open21: the foot swings out to its own side on its way back under her: the straight path went through her pelvis (0.09 m from the hip joint) and the leg turned 120 deg in a frame)
+        setFoot(P, i, f, wr, sm(T_SCRAMBLE - 0.1, T_SCRAMBLE + 0.2, t));
+      });
+      if (EASE21) { let lift = 0; for (const f of [P.ikFootL, P.ikFootR]) { if (!f) continue; const h = Math.hypot(f.p.x - P.hip.x, f.p.z - P.hip.z), need = 0.2 - (P.hip.y - f.p.y); if (need > 0) lift = Math.max(lift, need * sm(0.55, 0.16, h)); }
+        P.hip.y += lift * wr;
+        const rr = rightOf(P.yaw); [P.ikFootL, P.ikFootR].forEach((f, i) => { if (!f) return; const ax = f.p.clone().sub(P.hip).addScaledVector(rr, (i ? -1 : 1) * 0.088); if (ax.lengthSq() > 1e-4) f.hint = ax.cross(rr).normalize(); }); }   // (and the knee's hint is ACROSS the leg, in her own fore-and-aft plane: up while the leg runs forward (thrown on her back), forward once it runs down. A fixed hint lay along the leg at one moment or another and the leg spun round it)   // (open21: a foot drawn in beside her pelvis at its own height folds the leg to nothing and it spins (80-120 deg a frame): her hips ride up over a foot that comes in under them)
       hipReach(P, F2, 0.05, sm(T_SCRAMBLE + 0.25, T_SCRAMBLE + 0.4, t)); }
     return;
   }
@@ -118,14 +123,17 @@ function feetLayer(P, t) {
 }
 /* ---- hands: brace the fall, then claw at the dirt as she is hauled backwards (each hand digs in, is dragged, tears free and reaches again) ---- */
 const CLAW_T0 = T_TRIP + 0.62, CLAW_TC = 0.5;
+const groundHip0 = (x) => groundHip(x);
 function clawHand(i, t) {
-  const off = i * 0.5, c = (t - CLAW_T0) / CLAW_TC - off, n = Math.floor(c), f = c - n, fw = fwdOf(awayYaw), sd = rightOf(awayYaw);
+  // (open21: after the taunt the clawing's cycle is the one it had without the taunt (tc); un() takes a time on that clock back to the scene's for where her hips were)
+  const cut = PHASE21 && OPEN_X > 0 && t >= T_TAUNT1, tc = cut ? t - OPEN_X : t, un = (x) => (cut && x >= T_TAUNT ? x + OPEN_X : x), groundHip = (x) => groundHip0(un(x));
+  const off = i * 0.5, c = (tc - CLAW_T0) / CLAW_TC - off, n = Math.floor(c), f = c - n, fw = fwdOf(awayYaw), sd = rightOf(awayYaw);
   const plantAt = (k) => { const tp = CLAW_T0 + (k + off) * CLAW_TC, h = groundHip(Math.max(tp, T_TRIP + 0.45));
     const p = h.addScaledVector(fw, 0.98 + 0.08 * hash(k, 70 + i)).addScaledVector(sd, (i ? 1 : -1) * (0.24 + 0.06 * hash(k, 72 + i)));
     const r = Math.hypot(p.x - PIT.x, p.z - PIT.z); if (r < RIM + 0.12) p.sub(PIT).setY(0).multiplyScalar((RIM + 0.12) / r).add(PIT);
     return { p: p.setY(0.035), tp }; };
   const drag = (k, tt) => { const A = plantAt(k); return A.p.clone().add(groundHip(tt).sub(groundHip(A.tp)).multiplyScalar(0.82)).setY(0.03); };
-  if (f < 0.62) return drag(n, t);                                         // dug in, dragged: the furrow
+  if (f < 0.62) return drag(n, tc);                                         // dug in, dragged: the furrow
   const q = (f - 0.62) / 0.38, a = drag(n, CLAW_T0 + (n + off + 0.62) * CLAW_TC), b = plantAt(n + 1).p, e = sm(0, 1, q);
   return a.lerp(b, e).add(new V(0, 0.16 * Math.sin(Math.PI * q), 0));
 }
@@ -142,7 +150,7 @@ function handLayer(P, t) {
     if (w <= 0) continue;
     const bp = h.clone().addScaledVector(fw, 0.82).addScaledVector(sd, (i ? 1 : -1) * 0.3).setY(0.03);
     const p = claw > 0 ? clawHand(i, t).lerp(bp, brace / Math.max(brace + claw, 1e-3)) : bp;
-    if (hk > 0 && i === 1) p.lerp(groundHip(t).addScaledVector(fw, 0.8).addScaledVector(sd, 0.1).setY(0.04), hk);   // (her right forearm is the prop she lies on: planted, not clawing)
+    if (hk > 0 && i === 1) p.lerp(groundHip(t).addScaledVector(fw, 0.6).addScaledVector(sd, 0.26).setY(0.04), hk);   // (her right forearm is the prop she lies on: planted, not clawing)
     const hint = sd.clone().multiplyScalar(i ? 0.8 : -0.8).add(new V(0, 0.9, 0)).addScaledVector(fw, -0.3);
     const ex = i ? P.ikR : P.ikL, ew = ex ? ex.w : 0, ik = { p, w: w * (1 - ew), hint };
     if (ex && ew > 0) ik.p = p.clone().lerp(ex.p, ew), ik.w = Math.max(w, ew), ik.hint = ex.hint;
@@ -155,7 +163,7 @@ const POI = () => POI.l || (POI.l = [
   [-1, 0, 2.5, 2.8, (t) => walkHip(t).addScaledVector(WALK_DIR, 4).addScaledVector(rightOf(walkYaw), 1.4 * afbm(t * 0.35, 81)).setY(1.1 + 0.4 * afbm(t * 0.3, 82)), 0.55],
   [T_SWIPE1 - 0.35, T_SWIPE1 - 0.15, T_SWIPE1 + 0.2, T_SWIPE1 + 0.45, (t) => walkHip(T_SWIPE1).addScaledVector(WALK_DIR, 0.9).addScaledVector(rightOf(walkYaw), -0.35).setY(0.7), 0.8],
   [T_SWIPE2 - 0.35, T_SWIPE2 - 0.15, T_SWIPE2 + 0.2, T_SWIPE2 + 0.45, (t) => walkHip(T_SWIPE2).addScaledVector(WALK_DIR, 0.9).addScaledVector(rightOf(walkYaw), -0.35).setY(0.7), 0.8],
-  [T_GEAR - 0.1, T_GEAR + 0.3, T_SEE - 0.45, T_SEE - 0.25, () => GEAR.clone().setY(0.12), 0.9],
+  [T_GEAR + (EASE21 ? 0.25 : -0.1), T_GEAR + (EASE21 ? 0.55 : 0.3), T_SEE - 0.45, T_SEE - 0.25, () => GEAR.clone().setY(0.12), 0.9],   // (open21: the look begins once her turn has brought the pack round in front of her: begun at T_GEAR - 0.1 the pack passed BEHIND her in the turn and her head whipped from one shoulder to the other, 43 deg a frame)
   [T_SEE - 0.4, T_SEE - 0.15, T_KNEEL + 0.2, T_KNEEL + 0.5, () => PIT.clone().addScaledVector(away, 0.8).setY(0.05), 0.85],
   [T_KNEEL + 0.3, T_KNEEL + 0.6, T_BURST - 0.05, T_BURST + 0.02, () => PIT.clone().addScaledVector(away, RIM - 0.1).setY(0.0), 0.8],
   [T_BURST + 0.02, T_BURST + 0.1, T_SCRAMBLE + 0.15, T_FLEE - 0.05, () => PIT.clone().setY(1.3), 0.9],
@@ -183,11 +191,12 @@ function lookLayer(P, t) {
 /* ---- breath and struggle: never a loop. Calm breathing at rest, panting when spent, layered noise on everything when she fights ---- */
 function lifeLayer(P, t) {
   t = CSHOT_X > 0 && (FIX18 ? t >= T_EXIT + 0.15 : t > T_EXIT + 0.15) ? t - CSHOT_X : t;   // (r18 sph18 7b: the noise on the clock it had before the cardia's added shot: see 10_pose tq)
-  const ex = clamp(Math.max(P.flail, 0.7 * P.fear), 0, 1), br = lerp(Math.sin(t * 1.9), Math.sin(t * 8.5), ex);
+  const px = openPhX(t), tr = gPh(t), tq = px < 1 ? openPh(t) : tr, mixq = px > 0 && px < 1 && tq !== tr;   // (open21: in the opening, the clock without the opening's inserts (01_core); a 0.3 s cross-fade to the scene clock as the throat takes her)
+  const ex = clamp(Math.max(P.flail, 0.7 * P.fear), 0, 1), br0 = lerp(Math.sin(tq * 1.9), Math.sin(tq * 8.5), ex), br = mixq ? lerp(br0, lerp(Math.sin(tr * 1.9), Math.sin(tr * 8.5), ex), px) : br0;
   P.spine += 0.022 * br * (1 + ex); P.headX -= 0.014 * br; P.lSh[1] += 0.012 * br; P.rSh[1] -= 0.012 * br;
   if (ex > 0.5) P.mouth = Math.max(P.mouth, 0.25 * (ex - 0.5) * 2 * (0.5 + 0.5 * br));
   const a = clamp(P.flail, 0, 1.2) * clamp(P.fear, 0, 1), calm = 1 - clamp(P.fear * 2, 0, 1);
-  const N = (f, s) => afbm(t * f, s);
+  const N = mixq ? (f, s) => lerp(afbm(tq * f, s), afbm(tr * f, s), px) : (f, s) => afbm(tq * f, s);
   P.lSh[0] += 0.16 * a * N(3.1, 101); P.lSh[1] += 0.08 * a * N(2.7, 102); P.rSh[0] += 0.16 * a * N(3.3, 103); P.rSh[1] += 0.08 * a * N(2.9, 104);
   P.lEl = Math.min(-0.02, P.lEl + 0.22 * a * N(3.7, 105)); P.rEl = Math.min(-0.02, P.rEl + 0.22 * a * N(3.5, 106));
   P.lHip += 0.1 * a * N(2.4, 107); P.rHip += 0.1 * a * N(2.6, 108); P.lKnee = Math.max(0, P.lKnee + 0.14 * a * N(2.8, 109)); P.rKnee = Math.max(0, P.rKnee + 0.14 * a * N(3.0, 110));
@@ -195,7 +204,7 @@ function lifeLayer(P, t) {
   P.spine += 0.04 * a * N(1.6, 117); P.spineZ = (P.spineZ || 0) + 0.05 * a * N(1.3, 118);
 }
 /* ---- seamless joins: a jump between two keyed segments is measured once and decays away after the boundary (inertial blending) ---- */
-const JOINS = [T_WALK, T_SEE, T_KNEEL, T_BURST, T_FLEE, T_TRIP, T_PRONE, T_EDGE, T_HANG, T_IN - 0.4, T_GULP + 0.45, T_FALL], JOIN_W = 0.2;
+const JOINS = [T_WALK, T_SEE, T_KNEEL, T_BURST, T_FLEE, T_TRIP, T_PRONE, T_EDGE, T_HANG, T_IN - 0.4, T_THROAT + 0.45, T_FALL], JOIN_W = 0.2;
 const NUMF = ["pitch", "yaw", "roll", "spine", "spineY", "spineZ", "headX", "headY", "headZ", "ear", "fear", "mouth", "squint", "lEl", "rEl", "lHip", "rHip", "lKnee", "rKnee", "tailBase", "flail", "twist", "crouchKnee"];
 const _joinC = new Map();
 function poseDelta(A, B) { const d = { hip: A.hip.clone().sub(B.hip), lSh: [A.lSh[0] - B.lSh[0], A.lSh[1] - B.lSh[1]], rSh: [A.rSh[0] - B.rSh[0], A.rSh[1] - B.rSh[1]] };

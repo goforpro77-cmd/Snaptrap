@@ -12,6 +12,7 @@ const lerp = (a, b, u) => a + (b - a) * u;
    function gave for that same time before, so nothing changes, to the last bit. The tables empty when the escape branch changes.
    snaptrap-perf-memo = "off": as before. PERF_MEMO_CHK (tools/memo_check.js sets it in a copy of the build): on every hit the function
    is also run afresh and compared with Object.is; window.__memo counts hits and differences.) */
+let FRAME_N = 0;   // (mob20: counts frameBody's frames, 17_game; what is built once a frame is keyed on it, 14_camera stagedShots)
 const PERF_CULL = (() => { try { return localStorage.getItem("snaptrap-perf-cull") !== "off"; } catch (e) { return true; } })();   // (mob20: work the lens cannot see is skipped where that is exact, 07d sphUpdate)
 const PERF_MEMO = (() => { try { return localStorage.getItem("snaptrap-perf-memo") !== "off"; } catch (e) { return true; } })(), PERF_MEMO_CHK = false, MEMO_ST = { hit: 0, bad: 0, log: [] };
 function tmNew(bits, w) { const n = 1 << bits; return { m: n - 1, k: new Float64Array(n).fill(NaN), v: new Float64Array(n * (w || 1)), e: null }; }
@@ -67,7 +68,11 @@ const EVB_X = EVB_ON ? 16.5 : 0, EVB_LEAD = 1.77;   // (EVB_LEAD: from the beat'
 /* round 19 (acid18): the everter sequence, localStorage `snaptrap-evseq` = "on" | "off" (default for now, parent: until batch 2) (then the film is as without it). EVS_X scene
    seconds inserted right after ev19's beat (or where it would be), before "The everter (close)": 12e_evseq. Needs the everters (snaptrap-evx) */
 const EVS_ON = SPW_EVC && STO_BIG && STO_PACE && (() => { try { return localStorage.getItem("snaptrap-evseq") !== "off" && localStorage.getItem("snaptrap-evx") !== "off"; } catch (e) { return true; } })();
-const EVS_X = EVS_ON ? 20 : 0;   // (EVB_LEAD: from the beat's end to T_CLENCH: "The everter (close)" and what follows it are untouched)
+const SPEW21_LS = EVS_ON && (() => { try { return localStorage.getItem("snaptrap-spew21") !== "off"; } catch (e) { return true; } })();   // (round 21, spew21 12dzs: the three spews' fluid; and A rears back to fire, 12dz EVA)
+/* (face20) "Her face: it burns": BURN_X s added at the everter sequence's end, after the deluge's last slug (localStorage `snaptrap-burn`, default on;
+   needs snaptrap-face20). The sequence is that much longer (the evseq row of FILM_INSERTS carries it): what is keyed from its start stays, what is keyed from its end comes that much later */
+const BURN_X = EVS_ON && (() => { try { return localStorage.getItem("snaptrap-face20") !== "off" && localStorage.getItem("snaptrap-burn") !== "off"; } catch (e) { return true; } })() ? 1.4 : 0;
+const EVS_X = EVS_ON ? 20 + BURN_X : 0;   // (EVB_LEAD: from the beat's end to T_CLENCH: "The everter (close)" and what follows it are untouched)
 /* round 20 ("open20"): the first act's polish, 0-28 s. localStorage `snaptrap-open20` = "on" (default) | "off" (v40.90 exactly); Run setup row "Opening polish".
    docs/r20_open.md lists what it gates */
 const OPEN20 = (() => { try { return localStorage.getItem("snaptrap-open20") !== "off"; } catch (e) { return true; } })();
@@ -79,10 +84,38 @@ const OPEN_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-vi
    "The last camp"): an added shot from past the camp, low, her face over the bones and the pack as she reads it. Every anchor from T_SEE on is CAMP_X later
    (OPEN_S = both of this act's inserts, for the anchors after the taunt) */
 const CAMP_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-open-camp") !== "off"; } catch (e) { return true; } })() ? 1.5 : 0, T_CAMP = 5.7, OPEN_S = OPEN_X + CAMP_X;
+/* open21 batch 4: ACTING IN "The last camp (her face)". localStorage `snaptrap-open-campact` = "on" (default) | "off"; needs the camp shot. In its 1.5 s she looks down at the
+   skull, swallows, shifts her grip on the machete and her eyes come up (10_pose, 11c_face); her line is split so its second half lands on her face (BARKS) */
+const CAMPACT = CAMP_X > 0 && (() => { try { return localStorage.getItem("snaptrap-open-campact") !== "off"; } catch (e) { return true; } })();
 /* open21 batch 1: THE HACK re-posed. localStorage `snaptrap-open-hack` = "on" (default) | "off"; needs the taunt. Through the taunt she lies on her right side, propped on
    that elbow, so the machete arm (the left) is the free one on top; she winds up over her shoulder and cuts a clear arc at the feinting feeler, which whips back out of reach */
 const HACK21 = OPEN_X > 0 && (() => { try { return localStorage.getItem("snaptrap-open-hack") !== "off"; } catch (e) { return true; } })();
+/* open21 batch 5: THE GULP LOOK. localStorage `snaptrap-open-gulp` = "on" (default) | "off". GULP_X s are held GULP_H s after the gulp (T_GULP): the throat has parted and
+   dropped her in to the chest and has just shut on her; before its first bite the film waits a second on her from above, so the funnel's own gulp (12_maw_anim: the ring, the
+   cinch, the slack) is seen. Two anchors: T_GULP is the gulp instant (the funnel, the slow-motion, "NO-"); T_THROAT = T_GULP + GULP_X is the throat taking her (every offset of
+   GULP_H or more that was written from T_GULP). What straddles the hold runs on gulpW(t): the throat's clock, which slows to a stop, drifts back a little and picks up again
+   (after it, gulpW(t) = t - GULP_X). Off: GULP_X = 0, T_THROAT = T_GULP, gulpW(t) = t */
+const GULP_X = (() => { try { return localStorage.getItem("snaptrap-open-gulp") !== "off"; } catch (e) { return true; } })() ? 1.0 : 0, GULP_H = 0.3, GULP_D = 0.14;
+/* open21 batch 6: POPS EASED in the opening. localStorage `snaptrap-open-ease` = "on" (default) | "off": joints that turned more than 25 deg in a frame mid-shot (tools/bone_turn.js) */
+const EASE21 = (() => { try { return localStorage.getItem("snaptrap-open-ease") !== "off"; } catch (e) { return true; } })();
 const T_TAUNT = 12.75 + CAMP_X, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
+/* open21 batch 2: HER IDLE MOTION KEEPS ITS TIMING WHEN SHOTS ARE INSERTED. localStorage `snaptrap-open-phase` = "on" (default) | "off". Her kicks, struggle noise and breath
+   in the opening (10_pose: poseBase, the slide into the throat, bgStruggle) ran on raw scene time, so each insert moved which frames a kick landed on (clip_check caught a
+   different foot each time). openPh(t) is the scene clock with this act's inserts taken out: what t was in the film without them. It steps back at the END of each insert,
+   which is a cut in both cases ("Her face: what's that?" at T_CAMP + CAMP_X, "Wrist vine" at T_TAUNT1). With no insert it is t itself */
+const PHASE21 = (() => { try { return localStorage.getItem("snaptrap-open-phase") !== "off"; } catch (e) { return true; } })();
+const gulpW = (t) => { const u = t - (T_GULP + GULP_H); if (GULP_X <= 0 || u <= 0) return t; const v = GULP_X - u; if (v <= 0) return t - GULP_X; const D = GULP_D, q = (u - D) / (GULP_X - 2 * D);
+  return T_GULP + GULP_H + (u < D ? u - u * u / (2 * D) : v < D ? -v + v * v / (2 * D) : D * (0.5 - q * q * (3 - 2 * q))); };
+/* (its rate, for what reads a speed off it; never negative) and gulpHold(t): 0..1 across the held second, for what is acted in it */
+const gulpWd = (t) => { const u = t - (T_GULP + GULP_H), v = GULP_X - u; return GULP_X <= 0 || u <= 0 || v <= 0 ? 1 : u < GULP_D ? 1 - u / GULP_D : v < GULP_D ? 1 - v / GULP_D : 0; };
+const gulpHold = (t) => { if (GULP_X <= 0) return 0; const u = (t - (T_GULP + GULP_H)) / GULP_X; if (u <= 0 || u >= 1) return 0; const a = Math.min(1, u / 0.2), b = Math.min(1, (1 - u) / 0.2); return a * a * (3 - 2 * a) * b * b * (3 - 2 * b); };
+/* gPh(t): the scene clock with the gulp look's second taken out, for her sways in the throat and after (10_pose: every `t * rate` from the throat on): it glides over the held
+   second with no kink (they stay alive in it), and after it is t - GULP_X, so her idle motion is where it was without the insert. Off (or snaptrap-open-phase off): t */
+const gPh = (t) => { if (!PHASE21 || GULP_X <= 0) return t; const u = (t - (T_GULP + GULP_H)) / GULP_X; return u <= 0 ? t : u >= 1 ? t - GULP_X : t - GULP_X * u * u * u * (u * (u * 6 - 15) + 10); };
+const openPh = (t) => (PHASE21 ? gPh(t) - (t >= T_TAUNT1 ? OPEN_S : t >= T_CAMP + CAMP_X ? CAMP_X : 0) : t);
+/* a layer that runs the whole film (10a lifeLayer: her struggle noise and breath) is on openPh up to T_GULP + 0.45, where her pose passes from the opening's code to the gullet's
+   (a keyed join already); it cross-fades to the scene clock over the next 0.3 s: openPhX(t) is that fade, 0 before, 1 after */
+const openPhX = (t) => { const x = (t - (T_GULP + 0.45)) / 0.3; return !PHASE21 || x >= 1 ? 1 : x <= 0 ? 0 : x * x * (3 - 2 * x); };
 /* round 20 (face20, 11c_face.js): her face is played by what is happening to her: eyes to the nearest threat, flinch-blinks, ears that lead,
    a mouth that makes every sound she makes, disgust, exhaustion. localStorage `snaptrap-face20` = "on" | "off" (off: the face as it was) */
 const FACE20 = (() => { try { return localStorage.getItem("snaptrap-face20") !== "off"; } catch (e) { return true; } })();
@@ -96,7 +129,7 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8 + 
       // stages (the ring clamps and holds her, she is shoved on, she braces and claws back up and loses it), the valve (a collar of muscle that clamps
       // on her shoulders, then her hips, and forces her through), the labyrinth (a ridged duct that contracts round her and opens, a side chamber,
       // the folds, the choke), the last squeeze into the cardia, the second mouth, the stomach, the pool, the pounding, the machete, the clench, the dark
-      T_IN = 19.35 + OPEN_S, T_GULP = 20.15 + OPEN_S,
+      T_IN = 19.35 + OPEN_S, T_GULP = 20.15 + OPEN_S, T_THROAT = T_GULP + GULP_X,   // (open21: the gulp instant and the throat's start are two anchors; GULP_X s of film are held between them, see gulpW)
       // the swallow's pacing (each _X is seconds added at one beat; every later constant moves with it; 0 restores the old timing):
       //   THROAT_X  stuck in the throat: its ring chews at her for six more pumps (THR_P; nine in all, 10_pose THR_D): it first bites under her ribs
       //             with her arms free above it, she nearly hauls herself out twice and is regripped, then it works her down past her shoulders
@@ -120,12 +153,12 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8 + 
       PERI_FX = PERI_ON && (() => { try { return localStorage.getItem("snaptrap-peri-folds") !== "classic"; } catch (e) { return true; } })() ? 1.5 : 0,
       PERI_BX = PERI_ON ? 3.0 : 0, PERI_AX = PERI_ON ? 1.5 : 0, PERI_X = PERI_BX + PERI_AX + PERI_FX,
       THROAT_X = 3.8, RELIEF_X = 1.8, CHOKE_X = 1.0, CARDIA_X = 1.4, CHEW_X = 3.85, STO_X = 1.5,
-      T_SQUEEZE = 21.55 + OPEN_S + THROAT_X, T_SHOVE = 23.1 + OPEN_S + THROAT_X, T_BRACE = 24.3 + OPEN_S + THROAT_X, T_SLIP = 25.4 + OPEN_S + THROAT_X,
-      T_VALVE = 26.6 + OPEN_S + THROAT_X, T_DUCT = 29.0 + OPEN_S + THROAT_X + PERI_BX, T_POCKET = 30.6 + OPEN_S + THROAT_X + PERI_BX, T_FOLDS = 32.4 + OPEN_S + THROAT_X + PERI_X, T_RELIEF = 33.8 + OPEN_S + THROAT_X + PERI_X,
-      T_CHOKE = 34.2 + OPEN_S + THROAT_X + RELIEF_X + PERI_X, T_CARDIA = 36.3 + OPEN_S + THROAT_X + RELIEF_X + CHOKE_X + PERI_X,
+      T_SQUEEZE = 21.55 + OPEN_S + GULP_X + THROAT_X, T_SHOVE = 23.1 + OPEN_S + GULP_X + THROAT_X, T_BRACE = 24.3 + OPEN_S + GULP_X + THROAT_X, T_SLIP = 25.4 + OPEN_S + GULP_X + THROAT_X,
+      T_VALVE = 26.6 + OPEN_S + GULP_X + THROAT_X, T_DUCT = 29.0 + OPEN_S + GULP_X + THROAT_X + PERI_BX, T_POCKET = 30.6 + OPEN_S + GULP_X + THROAT_X + PERI_BX, T_FOLDS = 32.4 + OPEN_S + GULP_X + THROAT_X + PERI_X, T_RELIEF = 33.8 + OPEN_S + GULP_X + THROAT_X + PERI_X,
+      T_CHOKE = 34.2 + OPEN_S + GULP_X + THROAT_X + RELIEF_X + PERI_X, T_CARDIA = 36.3 + OPEN_S + GULP_X + THROAT_X + RELIEF_X + CHOKE_X + PERI_X,
       T_SLAM = T_RELIEF + RELIEF_X - 0.1, T_UNCHOKE = T_CHOKE + 1.3 + CHOKE_X,   // the ring that ends the relief slams down behind her; the choke lets go
       // from the second mouth on, everything is 9.0 s later than before the labyrinth (it was 30.1 .. 53.4), plus the pacing above
-      LAB_X = THROAT_X + RELIEF_X + CHOKE_X + CARDIA_X + PERI_X + OPEN_S,   // (open20: + OPEN_X, so the second mouth and everything after it carry the opening's insert; LAB_X is only ever a shift)
+      LAB_X = THROAT_X + RELIEF_X + CHOKE_X + CARDIA_X + PERI_X + OPEN_S + GULP_X,   // (open20: + OPEN_X, so the second mouth and everything after it carry the opening's insert; LAB_X is only ever a shift)
       //   EXIT_X    (round 18, sph18, "Grip: slam" only) the cardia's exit, inserted at the old drop (T_EXIT): she is wedged at the waist in
       //             it, hauls herself back up once, is slammed down again, then slides slowly out of it (10_pose spsExit); 0 under new / classic
       //             (sph18d: 4.0, was 3.0: the extra second is EXIT_PAD, the section on her waist after the QA-locked bulbs shot, before the haul)
@@ -192,6 +225,7 @@ const evbTurn = (t) => { if (!EVB_ON || t <= T_EVB0 || t >= T_EVB1) return 0; co
 const FILM_INSERTS = [
   { name: "open-camp", at: T_CAMP, len: CAMP_X, on: CAMP_X > 0, clock: false },                    // (open20: her face over the bones at the camp; the T_ anchors carry it)
   { name: "open-taunt", at: T_TAUNT, len: OPEN_X, on: OPEN_X > 0, clock: false },                  // (open20: the feelers taunt her, before the wrist grab; the T_ anchors carry it)
+  { name: "open-gulp", at: T_GULP + GULP_H, len: GULP_X, on: GULP_X > 0, clock: false },             // (open21: the gulp look, held between T_GULP + GULP_H and the throat's first bite; the T_ anchors carry it, the throat runs on gulpW)
   { name: "peri-folds", at: T_FOLDS - PERI_FX, len: PERI_FX, on: PERI_FX > 0, clock: false },   // (clamp18: before "The folds (section)")
   { name: "evbeat", at: T_EVB0, len: EVB_X, on: EVB_ON, clock: true },                            // (ev19: the added stomach beat)
   { name: "evseq", at: T_EVS0, len: EVS_X, on: EVS_ON, clock: true },                             // (acid18: the everter sequence)
@@ -223,7 +257,12 @@ const PALETTES = { sepia: ["#2c2117", "#efe2c6"], cyan: ["#333319", "#e5ffff"], 
 const DIFF = { easy: { gain: 0.1, drain: 0.06, deep: 1 }, normal: { gain: 0.07, drain: 0.1, deep: 1 }, hard: { gain: 0.045, drain: 0.16, deep: 1 }, nightmare: { gain: 0.0, drain: 0.3, deep: 0 } };
 /* models: "detailed" (smooth, high-poly) or "ps1" (authentic low-poly, small painted textures). Read once at load by every
    chunk that builds geometry; the Settings toggle stores the choice and reloads. */
-const LOOK = (() => { let m = "detailed"; try { m = localStorage.getItem("snaptrap-models") || "detailed"; } catch (e) {} return { ps1: m === "ps1", models: m === "ps1" ? "ps1" : "detailed" }; })();
+/* (mob20, phone mode: a phone that could not hold the detailed models (17_game: under 16 fps in the gut) is remembered ("snaptrap-phone-fast"
+   = "ps1") and loads the low-poly models from then on, unless the viewer has chosen the models themselves (Run setup / the Models button
+   write "snaptrap-models", which always wins) or turned this off ("snaptrap-phone-automodels" = "off"). LOOK.auto: it was this that chose) */
+const LOOK = (() => { let m = null, auto = false; try { m = localStorage.getItem("snaptrap-models");
+    if (!m && PHONE.on && localStorage.getItem("snaptrap-phone-automodels") !== "off" && localStorage.getItem("snaptrap-phone-fast") === "ps1") { m = "ps1"; auto = true; } } catch (e) {}
+  return { ps1: m === "ps1", models: m === "ps1" ? "ps1" : "detailed", auto, chosen: !!m && !auto }; })();
 /* performance: "auto" starts at medium and steps down to low if frames run long; low caps at 30 fps */
 const Q = { pref: "auto", level: "medium", frameN: 0, acc: 0, n: 0, since: 0, lastDrawn: 0, fps: 0 };   // (fps: a running mean while the film plays, for the Run setup panel)
 const PARK_Y = -1e4;                                                     // where unused particles are parked: past the camera's far plane, so they never show as dots under the scene
@@ -275,15 +314,15 @@ function slowAt(t) {
 const BARKS = [
   // (open20: the opening's lines stood on literal seconds and stayed behind when a beat was inserted (qa20 #35: "My arm, let GO" played in the taunt, 3.3 s before
   //  the feeler took her arm). Each is on the anchor of the thing she is reacting to; with no insert the times are the old ones)
-  [T_SWIPE1 - 0.4, T_SWIPE1 + 0.6, "…ugh. Everything here has thorns."], [T_WALK - 1.1, T_WALK - 0.5, "Hello?"], [T_GEAR + 0.4, T_GEAR + 1.3, "…somebody camped here."], [T_SEE + 0.2, T_SEE + 0.9, "…what's that?"],
+  [T_SWIPE1 - 0.4, T_SWIPE1 + 0.6, "…ugh. Everything here has thorns."], [T_WALK - 1.1, T_WALK - 0.5, "Hello?"], [T_GEAR + 0.4, T_GEAR + 1.3, "…somebody camped here."], ...(CAMPACT ? [[T_CAMP + 0.3, T_CAMP + 1.1, "…and left everything."]] : []), [T_SEE + 0.2, T_SEE + 0.9, "…what's that?"],
   [T_KNEEL + 0.3, T_KNEEL + 0.8, "…is that a bone?"], [T_TWITCH + 0.15, T_TWITCH + 0.75, "…it's warm."], [T_BURST + 0.02, T_BURST + 0.5, "AH—"], [T_FLEE, T_FLEE + 0.5, "GO GO GO—"], [T_TRIP + 0.05, T_TRIP + 0.6, "No—!"],
   [T_PRONE + 0.2, T_PRONE + 0.65, "Get— OFF—"], [T_SLASH + 0.02, T_SLASH + 0.4, "HA!"],
   ...(OPEN_X > 0 ? [[T_TAUNT + 0.8, T_TAUNT + 1.4, "*hh—*"], [TAUNT_FEINT + 0.42, TAUNT_FEINT + 0.9, "Get BACK—!"]] : []),   // (the taunt: a held breath as they rise, a snarl on the hack)
   [T_WRIST + 0.05, T_WRIST + 0.5, "My arm— let GO—"], [T_WAIST + 0.3, T_WAIST + 1.0, "No, no, no, no—"], [T_HANG, T_HANG + 0.4, "Hold on… HOLD ON—"],
   [T_ANCHOR + 0.15, T_ANCHOR + 0.7, "Come ON—"], [T_POP + 0.02, T_POP + 0.4, "NO—"], [T_HAUL, T_HAUL + 0.35, "Not like this— not like THIS—"], [T_TOOTH + 0.02, T_TOOTH + 0.35, "I can't— I CAN'T—"],
   [T_BITEHIT + 0.02, T_BITEHIT + 0.28, "*RRGH*"], [T_LUNGE + 0.05, T_LUNGE + 0.4, "Please—"], [T_POV + 0.1, T_POV + 0.52, "…no…"],
-  [T_IN + 0.1, T_GULP - 0.12, "It's warm— what's— what's UNDER me—"], [T_GULP + 0.05, T_GULP + 0.55, "NO— NO NO NO—"], [T_GULP + 0.75, T_GULP + 1.1, "*hhk—*"],
-  [T_GULP + 1.3, T_GULP + 1.7, "It won't— let GO of me—"], [T_GULP + 2.0, T_GULP + 2.5, "Up— I can— I can reach—"], [T_GULP + 2.75, T_GULP + 3.0, "*nngh—*"],
+  [T_IN + 0.1, T_GULP - 0.12, "It's warm— what's— what's UNDER me—"], [T_GULP + 0.05, T_GULP + 0.55, "NO— NO NO NO—"], ...(GULP_X > 0 ? [[T_GULP + GULP_H + 0.42, T_GULP + GULP_H + 0.92, "…wait— WAIT—"]] : []), [T_THROAT + 0.75, T_THROAT + 1.1, "*hhk—*"],
+  [T_THROAT + 1.3, T_THROAT + 1.7, "It won't— let GO of me—"], [T_THROAT + 2.0, T_THROAT + 2.5, "Up— I can— I can reach—"], [T_THROAT + 2.75, T_THROAT + 3.0, "*nngh—*"],
   [T_SQUEEZE - 0.25, T_SQUEEZE + 0.3, "I can't— I can't breathe—"], [T_SHOVE + 0.35, T_SHOVE + 0.9, "…it's moving me. It's MOVING me—"],
   [T_BRACE + 0.2, T_BRACE + 0.75, "Up— get UP— get UP—"], [T_SLIP + 0.02, T_SLIP + 0.5, "No— no no NO—"],
   [T_VALVE + 0.15, T_VALVE + 0.5, "*nngh—*"], [T_VALVE + 1.55, T_VALVE + 1.85, "*hhh—*"], [T_DUCT + 0.35, T_DUCT + 0.95, "Where is it taking me— WHERE—"],

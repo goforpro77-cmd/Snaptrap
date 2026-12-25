@@ -13,6 +13,10 @@
      her face   11c herFaceBold: fear and effort pushed 1.35x from rest so they read at normal framing.
    Her materials only (wearShader: every skinned mesh of hers on both model sets); the walls are untouched. */
 const HB = { rim: new THREE.Color(0x3a7cff), fill: new THREE.Color(0xffdcc0), wet: new THREE.Color(0xffdcd2) };
+/* fix18 r20 (qa20 #18): the gullet's face shots came out darker than v40.90 (the lens 9-11 cm further from her face, since open20's
+   inserted seconds put the gullet's own motion at another phase in them, and the softer glint): a soft fill on her alone in those shots, eased
+   with the cut's glide (14_camera shotBase: SPW_SHOT.nx / u); the extra fill, as a multiple of her own */
+const F18_FILL = { "The choke (her face)": 0.5, "Forced through (her face)": 5.0 };
 function herBoldFrame(t) {
   if (!HERBOLD) return;
   const esc = escapeAt !== null, ps1 = LOOK.ps1 ? 1 : 0;
@@ -21,6 +25,7 @@ function herBoldFrame(t) {
   const rim = (ps1 ? 1.2 : 2.0) * k * (1 - 0.3 * sm(T_FALL, T_SPLASH, t)) * (1 - 0.35 * dark) * (1 - 0.5 * end);
   HERU.uHerRim.value.set(HB.rim.r * rim, HB.rim.g * rim, HB.rim.b * rim, ps1 ? 2.2 : 2.8);
   HERU.uHerFill.value.copy(HB.fill).multiplyScalar(0.12 * k * (1 - 0.6 * dark) * (1 - 0.5 * end));
+  if (FIX18) { const f = (n) => F18_FILL[n] || 0, w = f(SPW_SHOT.name) * (1 - SPW_SHOT.u) + (SPW_SHOT.nx ? f(SPW_SHOT.nx) * SPW_SHOT.u : 0); if (w > 0) HERU.uHerFill.value.multiplyScalar(1 + w); }   // (fix18 r20, qa20 #18: see F18_FILL)
   const wet = esc ? 0 : clamp(0.3 * sm(T_SNAP - 0.5, T_IN, t) + 0.35 * sm(T_GULP, T_FALL, t) + 0.35 * sm(T_FALL, T_SPLASH + 1.5, t), 0, 1) * (1 - sm(T_AFTER - 0.4, T_AFTER, t));
   // (sph18, "Grip: slam": she comes out of the cardia coated: soaked from the hope beat on, the film and the glints up half again through the slide)
   const exW = EXIT_X > 0 && !esc ? sm(T_EXIT - 0.2, T_SLIDE + 0.6, t) * (1 - sm(T_SPLASH + 1.0, T_SPLASH + 2.5, t)) : 0, wetX = Math.max(wet, exW), gl = 1 + 0.5 * exW;
