@@ -323,7 +323,7 @@ function storyList(t, P) {
       faceB = sect(hd.clone().addScaledVector(side, 0.8).addScaledVector(away, 0.75).add(up(0.04)), () => hd.clone().lerp(ring, 0.4).add(up(-0.08))),
       wideB = sect(O(2.0, 1.25, 0.05), () => O(0, 0.86, 0.05));
     const wA = CAM19 ? wide19("wA", side.clone().multiplyScalar(2.05).addScaledVector(away, 0.08).add(up(0.48))) : wideA, wB = CAM19 ? wide19("wB", side.clone().multiplyScalar(2.0).add(up(0.39))) : wideB;                                                // the slide: ring above, her whole body hanging from it in profile
-    if (CSHOT_X > 0) out.push(["The lip on her waist (from the side)", T_EXIT + 0.15, ...(xr ? [() => cshotLens(), 0, () => Object.assign(cut(), { whole: true })] : [tube, 0])]);   // (whole: the ring and its lip drawn uncut round her waist, 15b)   // (option (b): the added CSHOT_X s, before the section)   // (option (b): the added CSHOT_X s, before the section)
+    if (CSHOT_X > 0) out.push(["The lip on her waist (from the side)", T_EXIT + 0.15, ...(xr ? [() => cshotLens(), 0, () => Object.assign(cut(), { whole: !CAM19 })] : [tube, 0])]);   // (whole: the ring and its lip drawn uncut round her waist, 15b)   // (option (b): the added CSHOT_X s, before the section)   // (option (b): the added CSHOT_X s, before the section)
     out.push(["The ring on her waist (section)", T_EXIT + 0.15 + CSHOT_X, ...wA], ["She might get out (her face)", T_HOPE + 0.02, ...faceA],   // (sph18d: the ring's section after the bulbs, in EXIT_PAD)
       ["The second mouth (section, wide)", T_HOPE + 0.85, ...wA], ["Sliding out (her face)", T_SLIDE + 0.45, ...faceB], ["It lets her go (wide)", T_SLIDE + 1.15, ...wB]); }
   if (STOWAVE) swShots(t, P, out, xr, face, drop);                        // round 13: the rolling stomach's three shots
@@ -438,13 +438,14 @@ function c19WaveSect(P, name, t0, tm, d0, d1, y, tc) {
     const on = hd.clone().lerp(ft, u), m = herM(t), mid = tubePt(m).lerp(chestAt(P), 0.5), aim = mid.lerp(on, 0.2 * k);   // (the aim slides from her middle onto the wave as it crushes, and back a little after)
     const L = earthLens(mm, n, d0 + (d1 - d0) * k, y).lerp(aim.clone().addScaledVector(n, d0 + (d1 - d0) * k).add(up(y)), 0.12);   // (the lens drifts a little with the wave along the tube)
     spwVEase("c19ws" + name + "L", L, t, 0.3); spwVEase("c19ws" + name + "T", aim, t, 0.3); return [L, aim]; };
-  return [name, t0, lensF, 0, () => ({ mode: 2, p: c, n, axis: tn, len: 1.5, rad: 0.75, open: 1 })];
+  return [name, t0, lensF, 0, () => ({ mode: 2, p: c, n, axis: tn, len: 1.5, rad: 0.6, open: 1 })];   // (qa19 #20: 0.6, not 0.75: the next loops are left whole)
 }
 /* cam19 (qa19 #6: the cutaways' cone opened so wide she floated in empty earth between two rims, and "Shoved on" opened on a second of shut
    tube): the lengthwise section the gullet's other section shots use (mode 2), through the tube's axis at her, facing the lens, open from the
    first frame: the wall's thickness pressed on her from both sides */
-function c19LongCut(lens, t) { const m = herM(t), c = tubePt(m), tn = gulletCurve.getTangentAt(clamp(m / GUL_LEN, 0, 1)), n = lens.clone().sub(c); n.addScaledVector(tn, -n.dot(tn)); if (n.lengthSq() < 1e-6) n.copy(side); n.normalize();
-  return { mode: 2, p: c, n, axis: tn, len: 1.3, rad: 0.75, open: 1 }; }
+function c19LongCut(lens, t) { const hd = headW(), ft = wp(R.legL.ft || R.legL.ankle).lerp(wp(R.legR.ft || R.legR.ankle), 0.5), c = hd.clone().lerp(ft, 0.5), tn = hd.clone().sub(ft), L = tn.length(); tn.normalize();
+  const n = lens.clone().sub(c); n.addScaledVector(tn, -n.dot(tn)); if (n.lengthSq() < 1e-6) n.copy(side); n.normalize();
+  return { mode: 2, p: c, n, axis: tn, len: 0.5 * L + 0.15, rad: 0.58, open: 1 }; }   // (qa19 #20: along her own body (head to feet), 0.58 m round it: only the stretch of tube she is in; the straight 0.75 m band along the tube's tangent sliced the coil's next loops and left her head behind the rim round the bend)
 /* cam19 (qa19 #5): a wide framed from what must be in it: her head, hips and feet, the cardia ring and the pool under her; the lens along dv
    (from the frame's middle) at the distance that fits them inside the film's bars, 1.6-4.4 m; lens and aim eased 0.35 s (locked-off feel) */
 function c19Wide(key, dv, t) {
@@ -709,7 +710,8 @@ function faceClear(a, t, o) {
   return [stoInside(gutSafe(hc.clone().addScaledVector(_fcO, Math.max(rad, o[2])), t), t), a[1], a[2]];
 }
 const SPW_FIT = new Set(["It uncoils over her", "The first gush", "The second spewer (wide)", "It hangs over her (side)"]);   // (r18d batch 8: these keep the whole spewer head in frame, see spwFit; after faceClear, which moves the lens)
-const fcShot = (s, t) => { if (CAM19) { _c19Key = s[0]; const fc = CAM19_FACE[s[0]], r = fc && inGut(t) ? sprFaceLens(t, null, fc[0], fc[1], fc[2]) : fcShot0(s, t); _c19Key = null; const e = CAM19_EASE[s[0]]; if (e && r[0]) { const L = r[0].clone(), T = r[1].clone(); spwVEase("c19L" + s[0], L, t, e); spwVEase("c19T" + s[0], T, t, e); return [L, T, ...r.slice(2)]; } return r; } return fcShot0(s, t); };
+const CAM19_LIFT = { "At the surface (her face)": 0.25 };   // (qa19 #14: the W coil's slabs across the lens in "At the surface": higher, looking down over them)
+const fcShot = (s, t) => { if (CAM19) { _c19Key = s[0]; const fc = CAM19_FACE[s[0]], r0 = fc && inGut(t) ? sprFaceLens(t, null, fc[0], fc[1], fc[2]) : fcShot0(s, t), lf = CAM19_LIFT[s[0]], r = lf && r0[0] && inGut(t) ? [stoInside(r0[0].clone().add(up(lf)), t), r0[1], ...r0.slice(2)] : r0; _c19Key = null; const e = CAM19_EASE[s[0]]; if (e && r[0]) { const L = r[0].clone(), T = r[1].clone(); spwVEase("c19L" + s[0], L, t, e); spwVEase("c19T" + s[0], T, t, e); return [L, T, ...r.slice(2)]; } return r; } return fcShot0(s, t); };
 const fcShot0 = (s, t) => { const r = s[2](), o = BOLD_STO && FACE_OFF[s[0]], f = o && inGut(t) && r[0] && !s[4] ? faceClear(r, t, o) : r; if (!(SPW_LIT && f[0] && SPW_FIT.has(s[0]))) return f; const g = spwFit(f, t), k = 'fit' + s[0]; spwVEase(k + 'L', g[0], t, 0.3); spwVEase(k + 'T', g[1], t, 0.3); return g; };   // (batch 11: eased, 0.3 s: the lens under it (sprOverLens) jumps twice in 'It hangs over her (side)', 69.575 and 69.775, and the fit's pull-back stepped as heads crossed the frame's edge)
 function shotBase(t, P) {
   const shots = stagedShots(t, P);
