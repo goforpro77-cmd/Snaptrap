@@ -99,7 +99,7 @@ function vineDrive(v, t, T) {
   // the helix the tip winds onto: around the limb axis, cinching from loose to tight
   const ax = axisEnd.clone().sub(tp).normalize(), a1 = new V().crossVectors(ax, up); if (a1.lengthSq() < 1e-4) a1.set(1, 0, 0); a1.normalize();
   const a2 = new V().crossVectors(ax, a1).normalize(), cinch = sst((t - v.t1) / 0.6),   /* (round 12: a heavier, slower tightening: 0.35 s snapped the waist coil in, 1900 m/s2) */ loose = relT !== null ? 1 + 0.5 * sm(relT, relT + 0.2, t) : 1;
-  const crad = v.coil * (1.5 - 0.5 * cinch) * loose * (1 + 0.06 * Math.sin(t * 9 + v.i) * cinch);
+  const crad = v.coil * (1.5 - 0.5 * cinch) * loose * (1 + 0.06 * Math.sin(openPh(t) * 9 + v.i) * cinch);
   const helixRaw = (j) => tp.clone().addScaledVector(a1, Math.cos(j * 1.15 + v.i) * crad).addScaledVector(a2, Math.sin(j * 1.15 + v.i) * crad).addScaledVector(ax, (j / ROPE_W - 0.4) * v.coil * 1.6);
   const helix = (j) => offHer(helixRaw(j), v.r * 0.75);              // the coil lies on her, not in her (hips are wider than the waist ring); round 11: on her whole proxy + the drawn radius (it sat 5-10 cm inside it)
   const aim = offHer(tp.clone().addScaledVector(start.clone().sub(tp).setY(0).normalize(), v.coil + 0.5 * v.r), v.r * 0.75);   // round 11: it strikes at her surface on its own side (aimed at the limb's axis, inside her, its tip then jumped the coil's radius in one frame as it took hold)
@@ -381,12 +381,14 @@ let anchorMat = null;
 const _mSeatD = new V(), _mSeatO = new V(), _mSeatR = new THREE.Raycaster(), _mSeatQ = new THREE.Quaternion(), _mSeatZ = new V(0, 0, 1), _mSeatS = new V(), _mSeatN = new V();
 const _mClip = new THREE.Plane(new V(0, 1, 0), 1e6), _mPucker = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.01, 6, 14), new THREE.MeshLambertMaterial({ color: 0x3a0c12 }));
 _mPucker.matrixAutoUpdate = false; _mPucker.visible = false; if (FIX18) { scene.add(_mPucker); renderer.localClippingEnabled = true; machete.children[0].material.clippingPlanes = [_mClip]; }   // (fix18: the blade and its tip share this material)
-const _mOff = new THREE.Matrix4().makeRotationX(-0.25).setPosition(0, -0.06, 0.012);
+const _mWr = new THREE.Matrix4(), _mOff = new THREE.Matrix4().makeRotationX(-0.25).setPosition(0, -0.06, 0.012);
 const _mp = new V(), _mq = new THREE.Quaternion(), _ms = new V(1, 1, 1), _mv = new V();
 function macheteAt(t) {
   _mClip.constant = 1e6; _mPucker.visible = false;   // (fix18: not clipped, no wound, until it is in the wall)
   const held = t < T_ANCHOR || (escapeAt !== null && escapeAt < T_ANCHOR);
-  if (held) { machete.visible = true; R.armL.hand.updateWorldMatrix(true, false); machete.matrix.multiplyMatrices(R.armL.hand.matrixWorld, _mOff); return; }
+  if (held) { machete.visible = true; R.armL.hand.updateWorldMatrix(true, false); machete.matrix.multiplyMatrices(R.armL.hand.matrixWorld, _mOff);
+    const wr = hackWrist(t); if (wr) { const e = R.armL.hand.matrixWorld.elements; _mp.set(e[12], e[13], e[14]); machete.matrix.premultiply(_mWr.makeTranslation(-_mp.x, -_mp.y, -_mp.z)).premultiply(_mWr.makeRotationAxis(HACK_AX, wr)).premultiply(_mWr.makeTranslation(_mp.x, _mp.y, _mp.z)); }   // (open21: the wrist's snap in the hack, about her fist)
+    return; }
   if (!anchorMat) anchorMat = rigAt(T_ANCHOR + 0.02, () => new THREE.Matrix4().multiplyMatrices(R.armL.hand.matrixWorld, _mOff));
   const popped = t >= T_POP && (escapeAt === null || escapeAt >= T_POP);
   if (!popped) { machete.visible = true; machete.matrix.copy(anchorMat); return; }
