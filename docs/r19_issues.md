@@ -1,5 +1,56 @@
 # Round 19: independent review, 19 s to the end (qa19)
 
+**Update 6: review of v40.89** (dev `841d5b2`), default film and the everter sequence (`snaptrap-evseq=on`). Stills and clip: `docs/img/r19/qa/v89b/`.
+
+# Review of v40.89
+
+**Default film: no new problems found from 19 to 88 s.** Issues 20, 21, 23 and 24 are fixed. Issue 19 is still open.
+
+**Everter sequence: a good idea with a strong opening, but not ready to turn on.** Her whole body jumps half a metre in one frame (issue 27), and the scares in the middle don't land yet (28-32).
+
+## The everter sequence, ranked
+Times are film times with the sequence on (it runs 76.48-96.48).
+
+| Rank | Issue | When | What is wrong | Fix | Owner |
+|---|---|---|---|---|---|
+| 1 | **27** Her body jumps | 83.16, 83.86 | She pops up 0.52 m in one frame, hangs there 0.7 s, then drops back in one frame. S1 whips round to follow (up to 0.95 m a frame) and ends at her hips instead of her face | Her pose is smooth; the jump comes from `herContain` (`11b_body_proxy.js:417-427`). It goes from one push of 0.17 m to three, adding 0.28 and 0.19 m. Limit the total push and ease it. Then recheck S1 | lab18, acid18 |
+| 2 | **28** The near miss misses | 88.6-90.8 | S2's mouth sweeps past her face in about 0.15 s, then turns away and faces the wall. On PS1 it stays behind her head and never comes round | Bring it in slowly, stop it square to her face with the lips opening, and hold. Check PS1 too | acid18 |
+| 3 | **29** She doesn't look pinned | 84.2-91.6 | Her head touches the wall and her back is 3-7 cm off it, but she sits bolt upright with her arms hanging, as if on a bench | Press her back and palms into the wall, with her heels slipping and her chest heaving. Let the wall bulge round her | lab18 |
+| 4 | **30** She relaxes between hits | 92.6-93.0, 93.75-94.05 | She drops her guard and sits up between spews, then snaps back under cover (her head moves up to 18 cm a frame). Just before the deluge she looks calm | Keep `hit` at about half between spews instead of letting it reach 0 | acid18 |
+| 5 | **31** The light pops | 88.63 | The background goes from near black to bright magenta in one frame, with no cut. Cause not traced | Ease it over about 0.4 s | acid18 |
+| 6 | **32** The spews are thin | 91.9-95.6 | Threads and one head-sized blob. "The roof lets go" should be the peak, and little seems to fall | A heavier fall that breaks over her back and shoulders and runs off | acid18 |
+
+Smaller points:
+- "It rears over her" keeps only her head, in the bottom corner. Include her shoulders, so it towers over someone (acid18 already lists this).
+- "Her face: it unrolls at her" shows her face for only about half a second before her arm and her turn hide it.
+- The loose mucus threads still hang in mid-air (acid18 already lists this).
+
+**What works:** the slow unroll at 76.5-80.4 is the best everter shot in the film: it is held, wet and easy to read, and the hooks standing up is a real reveal. A's fake-out at 86-87 has menace. The three heads stay apart and are easy to tell from one another.
+
+**Content:** nothing to flag. No stream goes straight onto her face. S1 at her hips (83.26-83.83) is a side effect of issue 27 and should go with it.
+
+## Status of the open issues in the default film
+
+| Issue | Status | Evidence |
+|---|---|---|
+| 19 Everters jump in the clench | Open | Over 50 cm: 17 and 8 in two runs (last build 8-11, target 1). Over 15 cm: 83 and 76 (last build 84-96, target 66) |
+| 20 Loose wall in the gullet sections | **Fixed** | The cut follows her and the next loops stay whole |
+| 21 The lip shot | **Fixed** | She reads as gripped, not cut in two |
+| 23 Shot opens on blank wall | **Fixed** | She is in frame from the first frame, 83.96 |
+| 24 Jagged coil | **Fixed** | Smooth at 81.3-81.8 |
+| 7 Tentacles through everters | Better | 19 of 925 frames at 60 fps, worst 79 mm at 83.1. None in the everter sequence |
+| 14 Tentacle slabs | Better | One slab along the bottom of the frame at 84.1-84.7, below her chest |
+| 25 Everter turns flat pink | Open | Still there at 73.4-73.6 |
+| 26 Machete through the wall | Open | Still there at 74.0 and 82.6. Is it meant to pierce the wall? |
+
+## Checks
+- clip_check 46-92 s, default film: 0 bad steps for her body, 0 for the tentacles.
+- wrack gate 28-36 s, detailed: her spine and head 2.47, pass (unchanged); the wall 5.03, pass.
+- flash_check: 18 flags in the default film and 1 in the sequence. I looked at the two largest groups (64.7 and 82.7): both are fast arm movement, not flashes. It did not flag issue 31.
+- Not covered: sound, the default film on PS1, the sequence on PS1 between the frames I sampled, clip_check with the sequence on (acid18 reports 0), the creature beat.
+
+---
+
 **Update 5: check of the fix for issue 19**, on dev at `05b928a` (v40.88 plus the acid18, cam19 and ev19 merges; built from source), detailed models. It covers 69-86.5 s only and is not a full review.
 
 # Check of the fix for issue 19 (acid18 batch 2)
