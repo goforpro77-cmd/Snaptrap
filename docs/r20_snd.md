@@ -225,3 +225,20 @@ Gates: build OK; seek_test ps1 OK, detailed OK (on the build before the last gai
   One throat: 1 of 73 left by the tool's count, a gasp at 124.683 on the very end of the line before it (a rounding edge: it starts as
   that line stops). Gates: build OK; seek_test ps1 OK, detailed OK; ps1 OK again after the mute-order fix (the mute was tested after the
   opening's x1.7 rule, so an opening cue inside a line was not muted). Timeline: `docs/audio/r20/snd20_b7_timeline.txt`.
+
+## Batch 8: the shout, a softer voice
+
+- **Shout** (`A.sh`, 17 `saySpec`: half or more of the line's letters are capitals, or it ends in "!"; "LET ME OUT", "DIE- just DIE",
+  "please- PLEASE", "No-!", "GET OFF!", "I can't- I CAN'T"): the cry itself, articulated. The cry's pitch range (500 falling to 430 Hz
+  over the line, stressed syllables rising to 600), its 7.5-9.5 Hz shake, its low-pass and its level (peak gain 0.24, 0.32 on a stressed
+  syllable; the cry's was 0.22-0.42), the open throat beside wide formants, the one-shots dipped as under a cry (0.63). So a shouted line
+  is not weaker than the cry that started with it (muted by the one-throat rule).
+- **Quiet lines**: the saw now goes through a 950 Hz low-pass before the formants (a glottal pulse; the raw saw read as a buzz on paper),
+  no tremor oscillator (the pitch drifts along each syllable), a slower onset, breath noise up about 3.5x. Two sources a line (three for
+  a shout).
+- Measured in the film (`tools/say_level.js 66 76`, what the line adds / the mix without it): the shouts "LET ME OUT" -18.7 / -14.8,
+  "SOMEBODY" -17.3 / -13.9, "DIE- just DIE" -21.3 / -11.8 (the stab and the roar are under it); the quiet lines beside them -27.3 / -18.4
+  and -29.7 / -20.5 (9 dB under).
+- Numbers (ps1, both beats on, 147.55 s): 722 cues, sources started 4230, most one-shot voices at once 36, limiter-input peak -0.3 dBFS
+  with 0 samples over 1.0, output peak -1.7, doubles 0, no silence of 2 s or more, render cost 13.3 % of real time with the tap.
+  Gates: build OK; seek_test ps1 OK, detailed OK. Timeline: `docs/audio/r20/snd20_b8_timeline.txt`.

@@ -283,7 +283,8 @@ function saySpec(text, d) { const U = []; let u = 0;
     for (let i = 0; i < n; i++) { const len = (st && i === n - 1 ? 1.6 : 1) * (kind ? 1.3 : 1); U.push([u, len, Math.max(0, "aeiou".indexOf(vg[i][0] === "y" ? "i" : vg[i][0])), st && i === n - 1 ? 1 : 0, kind]); u += len; }
     if (/\?$/.test(w) && U.length) U[U.length - 1][3] = U[U.length - 1][3] || 2; u += /—\*?$/.test(w) ? 0.35 : /…$/.test(w) ? 0.6 : /[.,?!]$/.test(w) ? 0.3 : 0.08; };
   for (const tk of text.match(/\*[^*]*\*|\S+/g) || []) { if (tk[0] === "*") for (const w of tk.slice(1, -1).split(/\s+/)) word(w, true); else word(tk, false); }
-  const tot = Math.max(u, 0.01); return { d, s: /^…/.test(text) ? 1 : 0, y: U.map(([a, l, v, st, k]) => [+(a / tot).toFixed(3), +(l / tot).toFixed(3), v, st, k]) }; }
+  const tot = Math.max(u, 0.01); const LT = text.replace(/\*[^*]*\*/g, "").replace(/[^A-Za-z]/g, ""), sh = (LT.length >= 2 && LT.replace(/[^A-Z]/g, "").length >= 0.5 * LT.length) || /!\s*$/.test(text) ? 1 : 0;   // a shouted line: mostly capitals, or ending "!"
+  return { d, sh, s: /^…/.test(text) ? 1 : 0, y: U.map(([a, l, v, st, k]) => [+(a / tot).toFixed(3), +(l / tot).toFixed(3), v, st, k]) }; }
 /* One throat: while a line plays no other voiced cue of hers starts. A breath (gasp, catch, pant) inside a line moves to just before it
    (first half) or just after; a cry, a retch or a tail inside it is muted (c[5]; it stays in the list: the face and the ring cues read
    it). The line's level follows the mix round it (sayGain: about 7 dB under; the chase and the gut are 12-20 dB over the opening). */
