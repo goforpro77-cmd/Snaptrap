@@ -160,3 +160,29 @@ Still wrong:
   speed in the clips, but it is there.
 - The other 1 s in the sound: the bed runs on; only the line is new. snd20 has the anchors.
 - A stray file `/shots_off.txt` was written at the container's root by a mistyped check (outside the repository).
+
+## Batch 6: the chop as one arc, pops eased (toggle `snaptrap-open-ease`, default on, for what is outside the hack)
+
+From the parent's list (qa20 Q49, end20's whole-film run). Gate: `tools/bone_turn.js --from 1 --to 30`.
+- The chop (under `snaptrap-open-hack`): 0.27 s, an arc of 2.75 rad at 0.6 m (inside her reach: the target used to jump to
+  1.3 m in 0.1 s and the arm snapped straight). The elbow's IK hint lay IN the chop's plane, so the arm passed along it twice
+  and spun round it in one step (52 deg at the cut, 47 deg on the recovery, 61 deg as the IK blended in at 14.58, 39 deg at
+  14.31): it points out of the plane now (HACK_AX, to the side). With end20's net OFF there is no arm step over 18 deg from
+  14.1 to 17.66 on either model. A lost line (her head turn over her shoulder sat inside a comment since batch 3) is back.
+- The landing: the feeler whips ASIDE (0.42 m) instead of up and out of frame; the hack's lens looks 70% toward the point
+  between her fist and the feeler's tip from the cut to 0.85 s after the feint. Blade and feelers share the frame.
+- "ROAR: her face" 10.75-11.08: her left leg turned 110-121 deg in a frame, three ways at once: the scrambling foot's target
+  came within 0.09 m of her hip joint at its own height, and the knee hint (forward, fixed) lay along the leg. Now the foot
+  swings out to its side, her hips ride up over a foot drawn in under them, and the hint is computed across the leg.
+- "The last camp" 4.63: head 43 deg a frame, twice: the look at the pack began while she was still turning and the pack
+  passed behind her. The look begins 0.35 s later, when it is in front of her.
+Gates: bone_turn 1-30 (default toggles): ps1 31 -> 22 frames, detailed 24. seek_test OK both. still_ab with hack and ease off
+against the build before (hack off): 0.000% at 12 of 13 times; 1.333% at 14.6 (see below).
+Not fixed (bone_turn, ps1): the trip (13.79 elbow 26 deg, 14.05 root 9.9 cm, tail 33 deg); the drag's yanks 17.77-17.79 and
+18.47-18.50 (root 8-9.5 cm a frame: by design, they are yanks); 19.71 right shoulder 35 deg; 21.05 left shoulder 47 deg;
+22.65 both arms 30-42 deg; 23.65 tail 106 deg; the head at each throat bite (26.5, 27.1, 28.3, 28.9: 40-43 deg, the gullet's);
+the hand-over to the wrist feeler at 17.84 is 28-30 deg with the net off (the keyed arm itself whips there).
+The "1.333% / 2.667% at the first time sampled" (the parent: dev differs from itself at 16.0): it is the letterbox. The
+difference image is two 4-pixel rows, the bars' edges at top and bottom; it comes and goes with machine load, at whatever
+time is sampled first after start, and never on a later sample. The bars ease in on the wall clock. Not film state.
+Clip: `b6_hack_ps1.mp4` (16.2-18.0 s).

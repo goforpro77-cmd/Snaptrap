@@ -96,6 +96,8 @@ const HACK21 = OPEN_X > 0 && (() => { try { return localStorage.getItem("snaptra
    GULP_H or more that was written from T_GULP). What straddles the hold runs on gulpW(t): the throat's clock, which slows to a stop, drifts back a little and picks up again
    (after it, gulpW(t) = t - GULP_X). Off: GULP_X = 0, T_THROAT = T_GULP, gulpW(t) = t */
 const GULP_X = (() => { try { return localStorage.getItem("snaptrap-open-gulp") !== "off"; } catch (e) { return true; } })() ? 1.0 : 0, GULP_H = 0.3, GULP_D = 0.14;
+/* open21 batch 6: POPS EASED in the opening. localStorage `snaptrap-open-ease` = "on" (default) | "off": joints that turned more than 25 deg in a frame mid-shot (tools/bone_turn.js) */
+const EASE21 = (() => { try { return localStorage.getItem("snaptrap-open-ease") !== "off"; } catch (e) { return true; } })();
 const T_TAUNT = 12.75 + CAMP_X, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
 /* open21 batch 2: HER IDLE MOTION KEEPS ITS TIMING WHEN SHOTS ARE INSERTED. localStorage `snaptrap-open-phase` = "on" (default) | "off". Her kicks, struggle noise and breath
    in the opening (10_pose: poseBase, the slide into the throat, bgStruggle) ran on raw scene time, so each insert moved which frames a kick landed on (clip_check caught a
