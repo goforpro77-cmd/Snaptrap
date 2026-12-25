@@ -63,3 +63,31 @@ Everything is a pure function of scene time, on the FILM_INSERTS clock (hit time
 - **Batch 4.** Rebalance the old tracks so the stomach's 60 s carry the progression, to the end.
 
 Cost: uniforms and a few dozen shader instructions on her materials and the pool, about a dozen quads for steam. No new passes or render targets.
+
+## 3. Batch 1: the acid's marks where it landed, and steam (toggle `snaptrap-wear20`, default on)
+
+What changed, in plain words: every gush that lands on her (acid18's `SPR_HITS`: when, how much, where) now leaves its own mark on the part of
+her it reached. Eight zones (hair, upper back, each shoulder, each upper arm, each forearm and glove) each carry a dose that builds over the
+seconds after a hit and never heals. Cloth bleaches and pits (small dark holes with pale frayed rims), leather dulls and is eaten pale, fur and
+hair mat into dark clumps and the fur reddens slightly. A fresh hit is dark and wet with a pale froth that dies down, and a few soft wisps of
+steam rise from it (16 shaded quads; no points, nothing additive). A's spew marks her left shoulder, upper arm and upper back; B's (which lands
+by her right hip) marks only her right forearm and glove; the roof deluge doses every zone.
+
+The limit is built into the shader: marks can only show on vertices skinned to the arm bones, on the upper back, the pack, the legs below
+mid-thigh and the hair. Chest, hips and groin are masked to 0 whatever lands; the shorts are excluded outright.
+
+Files: `src/11d_wear.js` (all of it), two one-line hooks in `src/08_character.js` (wearShader calls `wear20Patch`, and the program cache key),
+one row in `src/17z_setup.js`.
+
+Gates (v40.90 + this batch):
+- seek_test: OK on ps1 and detailed.
+- still_ab, toggle off against dev, 11 times from 20 s to 122 s: 0.000% on ps1 and on detailed.
+- shader probe (r19_regress: default, detailed, bold-her=classic, sprayers=off, quality=low, style=ps1, style=vhs; 10 times 61-122 s): 0 failing.
+- clip_check not run: no geometry or pose is touched.
+
+Clip, real speed, before | after, 106.5-114.5 s (detailed): `img/r20/wear/b1_spews_before_after.mp4`
+
+![after](img/r20/wear/b1_after_frames.png)
+
+Still wrong / next: at the film's distance and under her rim light the marks are modest (clear on her back at 113 s, subtle on the sleeves);
+the pool does nothing to her boots and legs yet (batch 2); the pool surface itself is untouched (batch 3).
