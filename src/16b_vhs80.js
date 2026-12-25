@@ -59,6 +59,9 @@ function vhs80Frame(t, real) {
   gelRim.target.position.copy(_gc); gelKick.target.position.copy(_gc); gelRim.target.updateMatrixWorld(); gelKick.target.updateMatrixWorld();
   const after = escapeAt === null ? sm(T_AFTER, T_AFTER + 1, t) : 0;   // the aftermath and the card: the gels dim to a glow
   gelRim.intensity = (1.3 * out + 0.7 * inside) * (1 - 0.5 * after); gelKick.intensity = 0.8 * out * (1 - 0.5 * after);
+  // (open20: "Trip" looks up at her from the ground as she pitches at the lens, her front in her own shadow: the teal kicker was all that lit her fur
+  //  and face, and teal on gold is green (11.1-11.3). For that shot it is a warm bounce off the earth instead, from the lens's side and below. Both ends are cuts: no ramp is seen)
+  if (OPEN20 && escapeAt === null && t >= T_TRIP - 0.02 && t < T_SLASH - 0.35) { gelKick.color.setHex(0xffb48a); gelKick.intensity = 0.8; gelKick.position.copy(_gc).addScaledVector(_gd, -3).addScaledVector(_gr, -1).add(new V(0, -0.5, 0)); } else if (OPEN20) gelKick.color.copy(GEL.teal);
   // the key goes amber, the sky's fill violet over a teal ground; in the plant the flesh ambient leans magenta over teal
   if (S.sky === "dusk") moon.color.lerp(GEL.amber, 0.55 * out);
   hemi.color.lerp(GEL.violet, 0.45 * out); hemi.groundColor.lerp(GEL.deepTeal, 0.55 * out); hemi.intensity *= 1 - 0.25 * out;

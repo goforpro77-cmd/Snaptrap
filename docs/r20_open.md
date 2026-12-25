@@ -28,3 +28,23 @@ foot slide) are still rendering; rows marked (to measure) are suspicions from th
 
 Banned-content check so far: lime (issue 1, close to it), jitter (issue 7), flash (issue 14). No floating dots or spiky walls seen
 in 0-28 s on PS1.
+
+## Batch 1 (toggle `snaptrap-open20`, Run setup "Opening polish (round 20)", default on)
+
+| Issue | Fix | Files |
+|---|---|---|
+| 1 green in "Trip" | For that one shot the teal kicker becomes a warm bounce from the lens's side and below: her fur and her scream read in her own colours. Both ends are cuts. | 16b_vhs80 |
+| 2 lens in her path | "Wide: toward the lip" stands 2.4 m to the side of the drag and eases in: a clean profile of her hauled to the petals. | 14_camera |
+| 4 "The last camp" | The lens is past the camp, low, looking back at her over the bones and the pack: her face as she reads it. A cut instead of a 0.5 s blend. | 14_camera |
+
+Gates: seek_test OK on ps1 and detailed. still_ab with the toggle off: 0.000% at 17, 20, 24, 27, 40 s; at 1-14 s it differs by
+0.02-1.3%, which is the base build's own run-to-run noise there (base against itself: 0.03-2.0%, the random dust), not the toggle.
+Clips (before | after, real speed): `b1_camp_ps1.mp4`, `b1_trip_drag_ps1.mp4`; sheets `b1_*_ab_ps1.jpg` (before over after).
+
+Corrections to the list after measuring:
+- Issue 3 is not a fault: "Please (over the lip)" opens on the empty lip and her hand bursts into it 0.15 s later. Left as is.
+- Issue 5: she is not frozen, she is slowing to a stop (walk ends at 4.0 s) with a head scan; from that far it does not read. Lower priority.
+- Issue 7: the tear bands are the VHS style's scripted tape tears on the bite, the snap and the gulp (16b_vhs80 V80_TEARS). Left.
+- New, detailed model only: 15.6-18.8 s the maw's inside is covered in blown-out white patches (worst at 18.6-18.8). Next batch.
+- New: joint snaps measured (tools/joint_snap.js): the machete hacks at 1.25 and 2.55 s cross 1 m in 3 frames; a knee snap at 9.49 s
+  is off screen in the story cut.
