@@ -16,7 +16,7 @@ Stills and clips: `docs/img/r19/qa/v86/`. Clips are film lens, 30 fps, real spee
 |---|---|---|---|
 | 1 | **19 (new, worse than v40.74)** Everters jump up to 1.5 m in one frame | 81.2-84.1 | acid18 |
 | 2 | **18** The clench never touches her | 78.3-86 | sto19, lab18, cam19 |
-| 3 | **3** Still no pin or taunt in the default film (the user may have replaced this; parent to confirm) | 71.0-72.7 | ev19 |
+| 3 | **3** Still no pin or taunt. Confirmed as still wanted; being built as its own optional sequence (`snaptrap-evseq`), after the creature beat | 71.0-72.7 | acid18 |
 | 4 | **4** Same squat, back to the everters, for the whole act | 64-78 | lab18 |
 | 5 | **16, 1** Arm snaps, tentacle thrash, and the mid-air hoop | 65.8, 79.8-80.5, 84.2 | sph18, lab18 |
 | 6 | **8** Two "(her face)" shots still show her back | 66.7-69.4 | lab18, then cam19 |
@@ -90,7 +90,7 @@ Stills and clips: `docs/img/r19/qa/v86/`. Clips are film lens, 30 fps, real spee
 **What "It toys with her" still needs (3 and 4):** the reach is right now, but every attack lands on the back or top of her head while she looks at the wall. If she turned and saw it coming, the same moves would be far more frightening.
 
 ## The pool creature beat (`snaptrap-evbeat`, off by default)
-Seen with it on, 76.5-92 s. Still: `v86/06_pool_creature.jpg`. It is the scariest new idea in the film: the slow surfacing and the opening jaws are excellent, and we see her face. It takes the place of ev19's pin beat, which was removed in `9d8fb24`; I could not find the reason in the repo. It has no pin and no everter taunt, so if the user still wants those, issue 3 stays open. If the user chose this instead, close it. To fix, worst first (ev19):
+Seen with it on, 76.5-92 s. Still: `v86/06_pool_creature.jpg`. It is the scariest new idea in the film: the slow surfacing and the opening jaws are excellent, and we see her face. It takes the place of ev19's pin beat, which was removed in `9d8fb24`; I could not find the reason in the repo. It has no pin and no everter taunt. The parent confirms the user still wants those, so issue 3 stays open. This beat is ev19's extra, and the user will decide whether to keep it. To fix, worst first (ev19):
 
 1. **It leaves too fast.** At 86.45 it is right in front of her with its jaws open; by 86.55 it is nearly under. Give it about a second to thrash and sink.
 2. **The cut is hard to read.** The blade reaches the snout for only a frame or two around 85.42-85.45. Then she holds the blade out stiffly while the head swings back into it at 86.25-86.45. Hold the contact, let the blade drag through, and have her arm take the jolt.
