@@ -16926,6 +16926,10 @@ if (EVB_ON) window.__evb = { t0: T_EVB0, t1: T_EVB1, K: EVB, probe: (t) => { con
    gets the heads' flesh shader (S4, the one over her, hangs as a short cord from the roof: 12dz spwHang). The fluid (12dz spwGushH) is
    the concept's stream, aimed onto her. Materials are Phong (the film's light; ps1 the same
    look without the bump, lower resolution). Pure in t. */
+/* round 19 (acid18): localStorage snaptrap-evx (default on; "off" = v40.74 exactly): the everters evert far further out of their sheath (a
+   long, wet, inside-out proboscis that rolls out: its rings stay put as the tip advances, it sags with its own weight and settles after each
+   lurch), and 12dz gives each its own lane round her (spread out, never crowding each other or the sphincter head). Mix and everter only */
+const SPW_EVX = SPW_EVC && (() => { try { return localStorage.getItem("snaptrap-evx") !== "off"; } catch (e) { return true; } })();
 const SPHD = !SPRAY_ON || SPW_HEAD === "classic" ? null : (() => {
 const V3 = THREE.Vector3, TAU = Math.PI * 2, S0 = 3.9, S1 = 5.1, PS = LOOK.ps1;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), sst = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -16997,6 +17001,7 @@ const FLESH_COLOR = `{
     col = mix(col, s2l(vec3(0.58, 0.34, 0.3)), rg4 * smoothstep(0.4, 0.8, m2) * 0.35);
     col = mix(col, s2l(vec3(0.17, 0.07, 0.2)), vein * 0.8);
     rough = mix(0.26, 0.1, max(crease, rg4)); gBump = 0.0032;
+    if (reg > 4.5) { rough = mix(0.16, 0.06, max(crease, rg4)); col *= 1.06; }   // (round 19, evx: the long proboscis, wetter: it glistens)
   }
   if (reg < 2.5 || reg > 3.5) col *= 1.0 - 0.9 * vX.y;                       // dark into the throat
   float thin = vX.x;                                                           // thin skin: waxy, the dark fluid moving inside it
@@ -17361,17 +17366,19 @@ HEADS.sphincter = (sp) => {
 /* ---- D. EVERTER (mine): a blunt sheath whose throat turns itself inside out: a pale ribbed proboscis rolls out of its tip in lurches,
    writhing, a ragged frill unfurling at its end, and spews from the frill; then it is sucked back in ---- */
 HEADS.everter = (sp) => {
-  const NS = 34, sheath = new Surf(NS, cq(sp, 44), sp.mat, sp.g), NB = 40, prob = new Surf(NB, cq(sp, 30), sp.mat, sp.g), prS = new Array(NS);
+  const X = sp.evx, XL = X ? 0.42 : 0.22, NS = 34, sheath = new Surf(NS, cq(sp, 44), sp.mat, sp.g), NB = X ? 74 : 40, prob = new Surf(NB, cq(sp, 30), sp.mat, sp.g), prS = new Array(NS);   // (round 19 evx: XL its full length; 64 rings, so its ribs never alias)
   const C = vArr(NB), T = vArr(NB), N = vArr(NB), Bv = vArr(NB), R = new Float32Array(NB), A = new Float32Array(NB), RG = new Int8Array(NB), D2 = new Float32Array(NB);
-  const JK = sp.jerks, ext = fnId((c) => { let e = 0.015 * gauss(c - 3.76, 0.08); for (const [c0, d, a] of JK) e += a * sm(c0, c0 + d, c); return e * (1 - sm(5.25, 5.75, c)); });   // (its own lurches: sp.jerks)
+  const JK = sp.jerks, ext = fnId((c) => { let e = 0.015 * gauss(c - 3.76, 0.08); for (const [c0, d, a] of JK) e += a * sm(c0, c0 + d, c); return e * (X ? 1 - sm(5.15, 5.95, c) : 1 - sm(5.25, 5.75, c)); });   // (evx: sucked back in a little slower: it is longer)   // (its own lurches: sp.jerks)
   const frill = (c) => sm(3.6, 3.9, c) * (1 - sm(5.2, 5.5, c));
+  // (evx) its weight: after each lurch the hanging length dips and settles (a damped sway, pure in c)
+  const settle = (c) => { let s = 0; for (const [c0, d, a] of JK) { const x = c - (c0 + d); if (x > 0 && x < 1.2) s += (a / XL) * Math.exp(-x / 0.22) * Math.sin(x * 15); } return s; };
   return {
     streamR: 0.022, spurts: [[S0 - 0.3, 0.35], [S0 - 0.16, 0.5]],
     bulges: (c) => [[sm(2.15, 3.4, c) * 1.05 - 0.02, c > 2.15 && c < 3.5 ? 0.8 : 0]],
     fill: (c) => 0.25 + 0.75 * sm(2.2, 3.5, c) * (1 - sm(5.0, 5.7, c)),
     roll: (c) => 0,
     update(c, t, F, r0, L) {
-      const idle = 1 - sm(1.7, 2.2, c) + sm(5.5, 6.0, c), E = Math.min(sp.maxExt, Math.max(ext(c), 0.012 * Math.pow(Math.max(0, Math.sin(t * 0.9 + sp.seed)), 4) * idle)), ev = clamp(E / 0.22, 0, 1);
+      const idle = 1 - sm(1.7, 2.2, c) + sm(5.5, 6.0, c), E = Math.min(sp.maxExt, Math.max(ext(c), 0.012 * Math.pow(Math.max(0, Math.sin(t * 0.9 + sp.seed)), 4) * idle)), ev = clamp(E / XL, 0, 1);
       const h = 1 + 0.18 * sm(2.0, 3.4, c) * (1 - sm(3.8, 4.5, c)), rs = 0.012 + 0.016 * sm(0, 0.3, ev) + 0.004 * gauss(c - 2.35, 0.12);
       const ctrl = [[0, r0, 0, 0, 0], [0.05, r0 * 1.2 * h, 0, 0.05, 0], [0.1, 0.066 * h, 1, 0.35, 0], [0.14, 0.062 * h, 1, 0.65, 0], [0.165, 0.046 * h, 1, 0.85, 0],
         [0.176, rs * 1.4, 1, 0.9, 0], [0.179, rs, 2, 0.4, 0.1], [0.17, rs * 0.9, 2, 0, 0.45], [0.13, rs * 0.7, 2, 0, 0.85], [0.09, 0, 2, 0, 1]];
@@ -17380,22 +17387,22 @@ HEADS.everter = (sp) => {
       revolve(sheath, F, prS, NS, (j, th, pr) => { const ci = pr[6], tip = sm(4.5, 5.5, ci) * (1 - sm(7, 8, ci));
         return [1 + 0.16 * (1 - ev) * Math.cos(6 * th + 0.5) * tip + 0.03 * Math.sin(2 * th + sd) * sm(1, 3, ci) * (1 - sm(4, 5, ci)), 0]; }, L);
       // the proboscis: rolls out of the tip; its ribs and texture are fixed to its tip (so they flow out as it everts)
-      if (E < 0.004) { prob.hide(true); } else {
+      if (E < 0.004) { prob.hide(true); sp.PNB = 0; } else {
         prob.hide(false);
-        const fl = frill(c), writhe = 1 - 0.6 * sm(3.9, 4.1, c) * (1 - sm(5.0, 5.3, c)), nb = 30, nf = NB - nb;
-        for (let j = 0; j < nb; j++) { const v = E * j / (nb - 1), w = v / Math.max(E, 1e-4), bend = Math.pow(v / 0.22, 1.5) * 0.22;
+        const fl = frill(c), writhe = 1 - 0.6 * sm(3.9, 4.1, c) * (1 - sm(5.0, 5.3, c)), nb = X ? 64 : 30, nf = NB - nb, sw = X ? 1 + 0.35 * settle(c) : 1;
+        for (let j = 0; j < nb; j++) { const v = E * j / (nb - 1), w = v / Math.max(E, 1e-4), bend = X ? 0.5 * XL * Math.pow(v / XL, 1.5) : Math.pow(v / 0.22, 1.5) * 0.22;
           // a wave of bending runs out along it (the tip lags the root) and it sags under its own weight
           C[j].copy(F.H).addScaledVector(F.T, 0.176 + v)
             .addScaledVector(F.N, (0.45 * Math.sin(t * 2.0 - v * 22 + sd) * writhe + 0.15) * bend)
             .addScaledVector(F.B, 0.38 * Math.cos(t * 1.55 - v * 17 + 2 * sd) * writhe * bend);
-          C[j].y -= 0.5 * bend * bend / 0.22;
-          const a = E - v, rib = Math.pow(Math.max(0, Math.sin(a * TAU / 0.017 + 1.8 * Math.sin(a * 70 + sd))), 1.5) * (0.5 + 0.5 * Math.sin(a * 31 + 2 * sd));
-          const tap = lerp(0.027, 0.016, sm(0.1, 1, w)) * (1 + 0.1 * Math.sin(a * 45 + sd)) * (1 + 0.2 * gauss(w - 0.9, 0.08) * fl);
-          R[j] = lerp(rs * 0.95, tap * (1 + 0.45 * rib), sm(0, 0.12, w)); A[j] = a; RG[j] = 4; D2[j] = 0; }
+          if (X) C[j].y -= 0.45 * v * v * sw; else C[j].y -= 0.5 * bend * bend / 0.22;   // (evx: it hangs with its weight: 8 cm down at full length, dipping after each lurch)
+          const a = X ? v : E - v, rib = Math.pow(Math.max(0, Math.sin(a * TAU / 0.017 + 1.8 * Math.sin(a * 70 + sd))), 1.5) * (0.5 + 0.5 * Math.sin(a * 31 + 2 * sd));   // (evx: a, its rings, fixed to the root: the tip is seen to roll out)
+          const tap = (X ? lerp(0.03, 0.019, sm(0.05, 1, w)) * (1 + 0.16 * gauss(E - v, 0.018) * sm(0.02, 0.06, E)) : lerp(0.027, 0.016, sm(0.1, 1, w))) * (1 + 0.1 * Math.sin(a * 45 + sd)) * (1 + 0.2 * gauss(w - 0.9, 0.08) * fl);   // (evx: thicker for its length; the rolling fold at the tip a collar)
+          R[j] = lerp(rs * 0.95, tap * (1 + 0.45 * rib), sm(0, X ? 0.06 : 0.12, w)); A[j] = a; RG[j] = X ? 5 : 4; D2[j] = 0; }
         // the frill: flares out to a ragged rim, then folds back into the bore
         const tipT = _pa.copy(C[nb - 1]).sub(C[nb - 2]).normalize(), FR = [[0.006, 1.25, 4, 0], [0.012, 0.042 / 0.021 * lerp(0.6, 1, fl), 2, 0], [0.01, 0.047 / 0.021 * lerp(0.6, 1, fl), 2, 0.05], [0.004, 0.032 / 0.021 * lerp(0.7, 1, fl), 2, 0.25],
           [0.002, 0.016 / 0.021, 2, 0.5], [-0.02, 0.012 / 0.021, 2, 0.8], [-0.05, 0.006 / 0.021, 2, 0.95], [-0.07, 0.001, 2, 1], [-0.075, 0.0002, 2, 1], [-0.078, 0, 2, 1]];
-        for (let q = 0; q < nf; q++) { const [da, rsc, rg, dk] = FR[q]; C[nb + q].copy(C[nb - 1]).addScaledVector(tipT, da); R[nb + q] = 0.021 * rsc; A[nb + q] = -da; RG[nb + q] = rg; D2[nb + q] = dk; }
+        for (let q = 0; q < nf; q++) { const [da, rsc, rg, dk] = FR[q]; C[nb + q].copy(C[nb - 1]).addScaledVector(tipT, da); R[nb + q] = 0.021 * rsc; A[nb + q] = X ? E + da : -da; RG[nb + q] = X && rg === 4 ? 5 : rg; D2[nb + q] = dk; }
         frames(C, NB, T, N, Bv, F.N);
         for (let j = 0; j < NB; j++) { const rim = j >= nb + 1 && j <= nb + 3 ? (j === nb + 2 ? 1 : 0.6) : 0, thin = j < nb ? 0.35 * sm(0, 0.15, j / nb) : rim * 0.7;
           for (let k = 0; k < prob.nc; k++) { const th = k / prob.nc * TAU;
@@ -17405,7 +17412,7 @@ HEADS.everter = (sp) => {
             const ruf = rim ? 0.012 * lobe * fl * rim + 0.004 * Math.sin(11 * th + t * 3) * fl * rim : 0;           // the ruffle: the rim waves up and down
             const rr = R[j] * rag, cx = Math.cos(th) * rr, cy = Math.sin(th) * rr, p = C[j], Tj = T[j];
             prob.set(j, k, p.x + N[j].x * cx + Bv[j].x * cy + Tj.x * ruf, p.y + N[j].y * cx + Bv[j].y * cy + Tj.y * ruf, p.z + N[j].z * cx + Bv[j].z * cy + Tj.z * ruf, L + 0.3 + A[j], th, RG[j], thin, D2[j], Math.max(R[j], 0.006)); } }
-        prob.finish(NB);
+        prob.finish(NB); if (X) { sp.PC = C; sp.PNB = nb; }   // (round 19: its centreline, for 12dz's clearance between the heads)
         sp.M.copy(C[nb - 1]).addScaledVector(tipT, 0.004); sp.MD.copy(tipT); sp.ra = 0.016;
       }
       if (E < 0.004) { sp.M.copy(F.H).addScaledVector(F.T, 0.18); sp.MD.copy(F.T); }
@@ -17414,7 +17421,7 @@ HEADS.everter = (sp) => {
       for (let q = 0; q < 3; q++) { const th = q * 2.2 + hash(q, 101);
         headPt(F, 0.177, rs * 1.2, th, _pb);
         if (E < 0.01) { sp.ropes[ri].off(); sp.ropes[ri + 1].off(); ri += 2; continue; }
-        const j = Math.min(29, Math.floor(29 * (0.25 + 0.2 * q))); _pc.copy(C[j]).addScaledVector(N[j], Math.cos(th) * R[j]).addScaledVector(Bv[j], Math.sin(th) * R[j]);
+        const nb1 = (X ? 64 : 30) - 1, j = Math.min(nb1, Math.floor(nb1 * (0.25 + 0.2 * q))); _pc.copy(C[j]).addScaledVector(N[j], Math.cos(th) * R[j]).addScaledVector(Bv[j], Math.sin(th) * R[j]);
         stringRope(sp.ropes[ri], sp.ropes[ri + 1], _pb, _pc, c, t, 0.06 + 0.07 * hash(q, 102), ext, 0.0024, q * 23 + 9); ri += 2; }
       for (; ri < sp.ropes.length; ri++) sp.ropes[ri].off();
       sp.droolFrom(E > 0.02 ? _pa.copy(sp.M).addScaledVector(F.T, -0.004) : headPt(F, 0.172, rs * 1.3, -Math.PI / 2 - F.roll, _pa), c, t);
@@ -17429,7 +17436,8 @@ function mk(design, seed, q, nStalk) {
   sp.mat = fleshMat(sp.fill); MATS.push(sp.mat);
   sp.ropes = Array.from({ length: 14 }, () => new Rope(sp.g)); sp.drool = new Rope(sp.g);
   // its own lurches out (everter): 2-4, their spacing and size its own
-  const h = (k) => hash(seed * 31 + k, 515), nj = 2 + Math.floor(3 * h(0)); let cs = 2.25 + 0.2 * h(1), rest = 0.22; sp.jerks = [];
+  sp.evx = SPW_EVX && design === "everter";   // (round 19: rolls out to 0.42 (0.22): the same lurches, each one longer)
+  const h = (k) => hash(seed * 31 + k, 515), nj = 2 + Math.floor(3 * h(0)); let cs = 2.25 + 0.2 * h(1), rest = sp.evx ? 0.42 : 0.22; sp.jerks = [];
   for (let k = 0; k < nj; k++) { const a = k === nj - 1 ? rest : rest * (0.2 + 0.35 * h(10 + k)); rest -= a; sp.jerks.push([cs, 0.1 + 0.16 * h(20 + k), a]); cs += (3.55 - cs) / (nj - k) * (0.7 + 0.6 * h(30 + k)); }
   sp.droolFrom = (p, c, t) => {
     const per = 2.4, ph = ((t + sp.seed * 0.37) % per) / per, quiet = (1 - sm(3.6, 3.85, c)) + sm(5.4, 5.8, c);
@@ -17506,7 +17514,8 @@ const SPW = !SPRAY_ON ? [] : [
       [tsto(T_CLENCH, 1.25), tsto(T_CLENCH, 1.25) + 0.55, 0.7, "shoulderR"], [T_RISE + 0.15, T_RISE + 0.65, 0.75, "head"]] },
   { key: "S2", dir: sprAt(0.55, 0.62, 0.75), len: 1.6, r0: SPR_PS1 ? 0.088 : 0.086, lean: 0.18, out: [T_SPRAY + 2.0, T_SUB - 0.1],
     gush: [[T_SPRAY + 3.25, T_SPRAY + 3.7, 0, "back", 1], [T_SPRAY + 4.7, T_SPRAY + 5.15, 0.75, "back"], [tsto(T_FLOOD, 0.35), tsto(T_FLOOD, 0.35) + 0.5, 0.7, "armL"], [T_RISE + 1.25, T_RISE + 1.7, 0.6, "shoulderL"]] },
-  { key: "S3", dir: sprAt(0.95, -0.55, 0.6), len: 1.55, r0: SPR_PS1 ? 0.08 : 0.078, lean: -0.08, out: [tsto(T_CLENCH, 0.3), T_SUB + 0.2],
+  { key: "S3", dir: SPW_EVX ? sprAt(-0.17, 0.98, 0.55) : sprAt(0.95, -0.55, 0.6),   // (round 19 evx: its root round to the right (+100 deg, between S2 and tentacle B): it grew from S1's side and hung under it)
+    len: 1.55, r0: SPR_PS1 ? 0.08 : 0.078, lean: -0.08, out: [tsto(T_CLENCH, 0.3), T_SUB + 0.2],
     gush: [[tsto(T_CLENCH, 1.25), tsto(T_CLENCH, 1.25) + 0.42, 0, "back", 1], [tsto(T_CLENCH, 1.9), tsto(T_CLENCH, 1.9) + 0.5, 0.65, "back"], [T_RISE + 0.7, T_RISE + 1.15, 0.7, "armR"]] },
 ].concat(SPHD ? [   // round 18c (12dy, not classic): the fourth, hung from the roof right over her: it spews straight down onto her head and back
   { key: "S4", over: true, dir: sprAt(-0.45, 0.03, 1.0), len: 0.6, r0: SPR_PS1 ? 0.1 : 0.098, lean: 0, out: [T_SPRAY - 0.7, T_SUB - 0.2],
@@ -17548,7 +17557,7 @@ function sprCoat(t) {
 /* ---- nozzles and nodules in the wall: seeded, clustered, uneven ---- */
 const NZ = (() => {
   if (!SPRAY_ON) return [];
-  const r = rnd(18018), out = [], N = SPR_PS1 ? 12 : 19, avoid = Object.values(TN_DIR).concat(SPW.map((S) => S.dir));
+  const r = rnd(18018), out = [], N = SPR_PS1 ? 12 : 19, avoid = Object.values(TN_DIR).concat(SPW.map((S) => S.dir), SPW_EVX ? [sprAt(0.95, -0.55, 0.6)] : []);   // (evx: and S3's old root, so the nozzles are where they were)
   const ok = (d) => d.y > -0.32 && d.y < 0.78 && avoid.every((a) => a.dot(d) < 0.93);
   const C = [];                                                               // cluster centres: three clumps and loners, unevenly
   while (C.length < 4) { const d = sprAt(r() * 2 - 1, r() * 2 - 1, -0.15 + 0.8 * r()); if (ok(d) && C.every((c) => c.dot(d) < 0.8)) C.push(d); }
@@ -17845,6 +17854,61 @@ function spwVEase(k, v, t, tau) {   // (a point eased over time, per slot; state
   if (!p || !(dt > 0 && dt < 0.2)) o.copy(v); else o.copy(p).lerp(v, 1 - Math.exp(-dt / tau));
   v.copy(o);
 }
+/* round 19 (evx): the everters' lanes [azimuth in the stomach's frame (away 0, side +90 deg), out from her head, up]: S1 back left, S2 right,
+   S3 round further right; S4 (the sphincter head) keeps the roof over her. Each from its own side of the stomach: their stalks never cross */
+const SPW_LANE = SPW_EVX ? { 0: [-40 * Math.PI / 180, 0.6, 0.42], 1: [45 * Math.PI / 180, 0.62, 0.34], 2: [100 * Math.PI / 180, 0.6, 0.3] } : {};
+const _lnD = new V(), _lnP = new V(), _evE = new V();
+/* round 19 (evx): the obstacles for spewer i this frame: the paths (stalk, head and proboscis: spwHeadRec) of those placed before it, and,
+   for the everters, the sphincter head's column (from its root to where it hangs over her: it is placed last, so its nominal place) */
+const SPW_IO = SPHD ? SPW.findIndex((S) => S.over) : -1, _obR = new V(), _obH = new V(), _obP = new V(), _obQ = new V(), SPW_OB = { n: 0, c: new Float32Array(3 * 600), r: new Float32Array(600) };
+function spwObstacles(i, t) {
+  const O = SPW_OB; O.n = 0;
+  for (let q = 0; q < i; q++) { const Pq = SPW_PATH[q]; if (!Pq || Pq.t !== t) continue; for (let w = 2; w < Pq.n && O.n < 600; w += 2) { O.c.set(Pq.c.subarray(w * 3, w * 3 + 3), O.n * 3); O.r[O.n++] = Pq.r[w]; } }
+  if (SPW_IO >= 0 && i < SPW_IO && spwOut(SPW[SPW_IO], t) > 0.01) { sprWall(SPW[SPW_IO].dir, t, _obR); sprBodyFront(_obP); _obH.copy(headW()).add(_obQ.set(0, 0.36, 0)).addScaledVector(_obP, 0.14);
+    for (let w = 0; w <= 10 && O.n < 600; w++) { _obQ.copy(_obR).lerp(_obH, w / 10); O.c.set([_obQ.x, _obQ.y, _obQ.z], O.n * 3); O.r[O.n++] = 0.1; } }
+  return O;
+}
+const SPW_CLR = 0.06;   // (the clearance kept between them, m)
+function spwHeadPush(S, i, t, u) {   // (moves _sH: its head (the stalk's end and its sheath along _sD) clear of the obstacles; then inside the wall and its reach again)
+  const O = spwObstacles(i, t); if (!O.n) return; const k = S.r0 * 0.6 * (0.3 + 0.7 * sst(u * 2.2)) / 0.043, hr = 0.075 * k, hl = 0.19 * k;
+  for (let it = 0; it < 4; it++) { _obP.set(0, 0, 0); let hit = 0, mx = 0;
+    for (let s = 0; s <= 2; s++) { _obQ.copy(_sH).addScaledVector(_sD, hl * s / 2);
+      for (let w = 0; w < O.n; w++) { const dx = _obQ.x - O.c[w * 3], dy = _obQ.y - O.c[w * 3 + 1], dz = _obQ.z - O.c[w * 3 + 2], need = hr + O.r[w] + SPW_CLR, d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 >= need * need) continue; const d = Math.sqrt(d2) || 1e-4, f = (need - d) / d; _obP.x += dx * f; _obP.y += dy * f; _obP.z += dz * f; hit++; if (need - d > mx) mx = need - d; } }
+    if (!hit) break; const pl = _obP.length(); if (pl > mx) _obP.multiplyScalar(mx / pl); _sH.add(_obP);   // (summed, but never more than the deepest overlap) sprInside(_sH, t, 0.24);
+    const reach = _sH.distanceTo(_sR); if (reach > S.len) { _sC.copy(_sH).sub(_sR).normalize(); _sH.copy(_sR).addScaledVector(_sC, S.len); } }
+  _sD.copy(_sTg).sub(_sH).normalize();
+}
+/* (round 19, evx) after its head is drawn: its head (sheath, along its axis) and proboscis (12dy's centreline) join its path record, so those
+   placed after it keep off them too */
+/* (round 19, evx) the last word on its path: off everything placed before it (stalks, heads, proboscises), its sheath too (run on past the
+   path's end along its axis). After the lens's clearance, which moves the stalks on their own */
+const SPW_SD2 = new Float32Array((SPW_NC + SPW_LIP) * 3), SPW_SDM = new Float32Array(SPW_NC + SPW_LIP);
+function spwSepFinal(i, n, t, headR, k) {
+  const C = SPW_PC, D = SPW_SD2, m0 = SPW_CLR - 0.01;
+  for (let it = 0; it < 4; it++) { D.fill(0, 0, n * 3); SPW_SDM.fill(0, 0, n); let any = false; const o1 = (n - 1) * 3;
+    _obP.set(C[o1] - C[o1 - 6], C[o1 + 1] - C[o1 - 5], C[o1 + 2] - C[o1 - 4]).normalize();
+    for (let j = 2; j <= n; j++) { let x, y, z, r;
+      if (j < n) { const o = j * 3; x = C[o]; y = C[o + 1]; z = C[o + 2]; r = SPW_PR[j]; if (j >= n - 5) r = Math.max(r, headR * (0.6 + 0.4 * (j - n + 6) / 5)); }
+      else { x = C[o1] + _obP.x * 0.12 * k; y = C[o1 + 1] + _obP.y * 0.12 * k; z = C[o1 + 2] + _obP.z * 0.12 * k; r = 0.075 * k; }   // (its sheath)
+      for (let q = 0; q < i; q++) { const Pq = SPW_PATH[q]; if (!Pq || Pq.t !== t) continue; const Q = Pq.c, b = Pq.b, mm = r + m0;
+        if (x < b[0] - mm || x > b[3] + mm || y < b[1] - mm || y > b[4] + mm || z < b[2] - mm || z > b[5] + mm) continue;
+        for (let w = 0; w < Pq.n; w++) { const dx = x - Q[w * 3], dy = y - Q[w * 3 + 1], dz = z - Q[w * 3 + 2], m = r + Pq.r[w] + m0; if (dx > m || dx < -m || dy > m || dy < -m || dz > m || dz < -m) continue;
+          const dd = Math.hypot(dx, dy, dz); if (dd >= m || dd < 1e-5) continue; const f = (m - dd) / dd; any = true;
+          if (j < n) { D[j * 3] += dx * f; D[j * 3 + 1] += dy * f; D[j * 3 + 2] += dz * f; if (m - dd > SPW_SDM[j]) SPW_SDM[j] = m - dd; }
+          else for (let jj = Math.max(2, n - 8); jj < n; jj++) { const wgt = (jj - n + 9) / 8; D[jj * 3] += dx * f * wgt; D[jj * 3 + 1] += dy * f * wgt; D[jj * 3 + 2] += dz * f * wgt; if ((m - dd) * wgt > SPW_SDM[jj]) SPW_SDM[jj] = (m - dd) * wgt; } } } }
+    if (!any) break;
+    for (let j = 2; j < n; j++) { const o = j * 3, l = Math.hypot(D[o], D[o + 1], D[o + 2]), mx = SPW_SDM[j]; if (l > mx && l > 0) { const f = mx / l; D[o] *= f; D[o + 1] *= f; D[o + 2] *= f; } }   // (summed over many points: never more than its deepest overlap)
+    for (let j = 2; j < n; j++) { const o = j * 3, a = j > 2 ? 0.25 : 0, bb = j < n - 1 ? 0.25 : 0, c = 1 - a - bb;
+      for (let ax = 0; ax < 3; ax++) C[o + ax] += 1.1 * (c * D[o + ax] + a * D[o - 3 + ax] + bb * (j < n - 1 ? D[o + 3 + ax] : 0)); } }
+}
+function spwHeadRec(i, t, sp, k) {
+  const P = SPW_PATH[i]; if (!P || P.t !== t) return; const b = P.b, cap = P.r.length; let n = P.n; const g = sp.g.position;
+  const push = (x, y, z, r) => { if (n >= cap) return; P.c[n * 3] = x; P.c[n * 3 + 1] = y; P.c[n * 3 + 2] = z; P.r[n++] = r; if (x - r < b[0]) b[0] = x - r; if (y - r < b[1]) b[1] = y - r; if (z - r < b[2]) b[2] = z - r; if (x + r > b[3]) b[3] = x + r; if (y + r > b[4]) b[4] = y + r; if (z + r > b[5]) b[5] = z + r; };
+  for (let s = 0; s <= 4; s++) push(g.x + sp.F.T.x * 0.045 * s * k, g.y + sp.F.T.y * 0.045 * s * k, g.z + sp.F.T.z * 0.045 * s * k, 0.084 * k);
+  if (sp.PNB > 1) for (let j = 0; j < sp.PNB; j += 3) { const c = sp.PC[j]; push(g.x + c.x * k, g.y + c.y * k, g.z + c.z * k, 0.046 * k); }
+  push(sp.Mw.x, sp.Mw.y, sp.Mw.z, 0.052 * k); P.n = n;
+}
 function spwFrame(S, i, t, py) {
   const M = spwMeshes[i], st = SPW_ST[i], u = spwOut(S, t) * (1 - evbClear(t)); st.on = false;   // (evbClear: round 19, 12dx: they draw back into their walls from the thing in the pool)
   if (u < 0.01) { M.stalk.visible = M.throat.visible = false; if (SPHD) SPHD.hide(SPW_H[i]); return; }
@@ -17856,6 +17920,10 @@ function spwFrame(S, i, t, py) {
   _sW.crossVectors(_sF, SPR_Y).normalize();
   const ti = SPW_TI(t), tw = taunt * (1 - 0.6 * ret) * SPW_IA, wv = 0.15 * Math.sin(ti * 0.85 + i * 2.1) + 0.06 * Math.sin(ti * 1.7 + i), bob = 0.05 * Math.sin(ti * 0.6 + i) + 0.03 * Math.sin(ti * 1.3 + 2 * i);
   if (S.over) _sH.copy(_sTg).add(new V(0, 0.36 + 0.4 * (bob - 0.06) * tw, 0)).addScaledVector(_sF, 0.14).addScaledVector(_sW, 0.3 * wv * tw);   // (S4: hung from the roof just over her (the roof is low here), a little in front of her face: its pour arcs down onto her head)
+  else if (SPW_EVX && SPW_LANE[i]) { const [az, rh, uh] = SPW_LANE[i];   // (round 19: its own lane round her head: a direction in the stomach's frame, out and up)
+    _lnD.copy(away).multiplyScalar(Math.cos(az)).addScaledVector(side, Math.sin(az)).setY(0).normalize(); _lnP.crossVectors(SPR_Y, _lnD);
+    _sH.copy(headW()).addScaledVector(_lnD, rh + 0.04 * bob * tw).add(new V(0, uh + (bob - 0.06) * tw, 0)).addScaledVector(_lnP, 0.5 * wv * tw);
+    _sTg.addScaledVector(_lnD, 0.1); }   // (and it aims at her own side of it: the mouths stay apart)
   else { const hs = SPHD ? 1.35 : 1; _sH.copy(_sTg).add(new V(0, 0.5 * hs + (bob - 0.06) * tw, 0)).addScaledVector(_sF, -0.34 * hs).addScaledVector(_sW, S.lean + wv * tw); }   // (12dy: held further off her: the everter's proboscis reaches the rest)
   _sTg.addScaledVector(_sW, 0.12 * Math.sin(ti * 1.05 + i + 0.7) * tw);
   sprInside(_sH, t, 0.24);
@@ -17864,6 +17932,7 @@ function spwFrame(S, i, t, py) {
   _sH.addScaledVector(_sD, -0.14 * pre + 0.07 * gsh).add(new V(0, 0.06 * pre, 0));                 // it rears back as it swallows, and lunges as it spews
   _sH.lerp(_sR, 0.38 * ret);
   const reach = _sH.distanceTo(_sR); if (reach > S.len) { _sC.copy(_sH).sub(_sR).normalize(); _sH.copy(_sR).addScaledVector(_sC, S.len); }
+  if (SPW_EVX && SPHD && !S.over) spwHeadPush(S, i, t, u);   // (round 19: clear of the heads, stalks and proboscises placed before it, and of the sphincter head's column)
   const L = _sH.distanceTo(_sR), g = sst(u * 2.2), un = sst((u - 0.25) / 0.75) * (1 - 0.4 * ret);   // it swells out of the wall, then uncoils (and half coils again as it pulls back)
   _sA.copy(_sR).addScaledVector(_sN, 0.38 * L); _sB.copy(_sH).addScaledVector(_sD, -0.32 * L);
   _sW.copy(_sH).sub(_sR); _sW.addScaledVector(_sN, -_sW.dot(_sN)); if (_sW.lengthSq() < 1e-6) _sW.copy(side); _sW.normalize();
@@ -18103,7 +18172,7 @@ function spwEase(i, n, t, headR) {   // (its state is kept per distinct time: dr
     if (gl > 1e-6) { const m = (r - d) / gl; C[o] += gx * m; C[o + 1] += gy * m; C[o + 2] += gz * m; E[o] += gx * m; E[o + 1] += gy * m; E[o + 2] += gz * m; } }
 }
 function spwPathRec(i, n, t) {   // (this stalk's final path this frame, for the ones placed after it: after the lens clearance, as drawn)
-  const Pi = SPW_PATH[i] || (SPW_PATH[i] = { c: new Float32Array((SPW_NC + SPW_LIP) * 3), r: new Float32Array(SPW_NC + SPW_LIP), n: 0, t: null });
+  const Pi = SPW_PATH[i] || (SPW_PATH[i] = { c: new Float32Array((SPW_NC + SPW_LIP + (SPW_EVX ? 40 : 0)) * 3), r: new Float32Array(SPW_NC + SPW_LIP + (SPW_EVX ? 40 : 0)), n: 0, t: null });   // (evx: room for its head and proboscis, spwHeadRec)
   Pi.c.set(SPW_PC.subarray(0, n * 3)); Pi.r.set(SPW_PR.subarray(0, n)); Pi.n = n; Pi.t = t;
   const b = Pi.b || (Pi.b = new Float64Array(6)); b[0] = b[1] = b[2] = 1e9; b[3] = b[4] = b[5] = -1e9; let mr = 0;   // (its box, grown by its largest radius: spwKeepOff's quick reject)
   for (let w = 0; w < n; w++) { for (let ax = 0; ax < 3; ax++) { const v = SPW_PC[w * 3 + ax]; if (v < b[ax]) b[ax] = v; if (v > b[ax + 3]) b[ax + 3] = v; } if (SPW_PR[w] > mr) mr = SPW_PR[w]; }
@@ -18116,10 +18185,16 @@ function spwFrameH(S, i, t, n, gi, gsh, open, g, part, gq) {
   if (SPW_CALM) { spwReach(i, n, t, (S.over ? 0.14 : 0.15) * k); SPW_RAW.set(SPW_PC.subarray(0, n * 3)); }
   spwKeepOff(i, n, t, (S.over ? 0.14 : 0.15) * k);
   if (SPW_CALM) spwEase(i, n, t, (S.over ? 0.14 : 0.15) * k);
-  spwLensClear(n); spwConeFinal(n); spwPathRec(i, n, t);
+  spwLensClear(n); spwConeFinal(n); if (SPW_EVX) spwSepFinal(i, n, t, (S.over ? 0.14 : 0.15) * k, k); spwPathRec(i, n, t);
   if (SPR_REC) SPR_REC[i] = { c: SPW_PC.slice(0, n * 3), r: SPW_PR.slice(0, n), tg: [_sTg.x, _sTg.y, _sTg.z], raw: SPW_CALM ? Array.from(SPW_RAW.subarray((n - 1) * 3, n * 3)) : null };   // (tools: the clipping sweep reads each stalk's path this frame; batch 7: its aim and raw tip, for the motion probe)
   _hT0.set(SPW_PC[o], SPW_PC[o + 1], SPW_PC[o + 2]); sprHerPt(part, _hT0, _hL0);
   sp.maxExt = clamp((_hT0.distanceTo(_hL0) - 0.3) / k - 0.19, 0.008, 0.22);   // (its mouth stays >= 0.3 m off her: a pour, not a kiss)
+  if (sp.evx) { let cap = 0.42; const O = spwObstacles(i, t);   // (round 19: and it stops short of anything placed before it: marched out along its axis, sagging as it will)
+    if (O.n) { _obP.set(SPW_PC[o] - SPW_PC[o - 6], SPW_PC[o + 1] - SPW_PC[o - 5], SPW_PC[o + 2] - SPW_PC[o - 4]).normalize(); 
+      for (let s = 0; s <= 0.62; s += 0.02) { _obQ.copy(_hT0).addScaledVector(_obP, (0.19 + s) * k); _obQ.y -= 0.45 * s * s * k; let bad = false; const pr = (0.048 + 0.45 * 0.5 * 0.42 * Math.pow(Math.min(1, s / 0.42), 1.5)) * k;   // (its girth and the reach of its writhing)
+        for (let w = 0; w < O.n && !bad; w++) { const dx = _obQ.x - O.c[w * 3], dy = _obQ.y - O.c[w * 3 + 1], dz = _obQ.z - O.c[w * 3 + 2], need = pr + O.r[w] + SPW_CLR; bad = dx * dx + dy * dy + dz * dz < need * need; }
+        if (bad) { cap = Math.max(0.008, s - 0.03); break; } } }
+    _evE.set(Math.min(cap, clamp((_hT0.distanceTo(_hL0) - 0.15) / 0.85 / k - 0.19, 0.008, 0.42)), 0, 0); spwVEase("evx" + i, _evE, t, 0.25); sp.maxExt = _evE.x; }   // (round 19: rolls out to within 15 cm of her (it sags: 0.85 of its length is reach); eased, so the tip never jitters)
   SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k);
   /* r18d batch 4: the head runs on past the path's end (sheath and everted mouth) along the head's own axis: where that is in the sight
      cone (SPW_CN, "The surface closes"), bend the last rows off it and place the head again (twice at most; only in that shot) */
@@ -18135,6 +18210,7 @@ function spwFrameH(S, i, t, n, gi, gsh, open, g, part, gq) {
     spwPathRec(i, n, t); if (SPR_REC) SPR_REC[i] = { c: SPW_PC.slice(0, n * 3), r: SPW_PR.slice(0, n) };
     SPHD.frame(sp, c, t, SPW_PC, SPW_PR, n, SPW_BG, k); }
   st.M.copy(sp.Mw); st.D.copy(sp.MD).normalize(); st.open = open; st.tg.copy(_sTg); st.on = true; st.gsh = gsh; st.gi = gi; st.ri = sp.ra * k; st.H.copy(_hT0); st.c = c; st.k = k;
+  if (SPW_EVX && sp.evx) spwHeadRec(i, t, sp, k);
 }
 function j0Bury(C, R0, N) { C[0] = R0.x - N.x * 0.05; C[1] = R0.y - N.y * 0.05; C[2] = R0.z - N.z * 0.05; return true; }   // (the root starts in the flesh: it grows out of it)
 /* the gush from spewer i: a heavy stream from its mouth onto her part, its thickness travelling down it from the lips by emission time */
