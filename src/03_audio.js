@@ -319,7 +319,7 @@ function makeAU(opt = {}) {
     // (snd20) her lines, wordless: one muffled formant voice a line, shaped to its syllables (17 saySpec: A.d the line's scene seconds, A.y its
     // syllables [start, length (fractions of the line), vowel 0-4, stress 0 / 1 / 2 = a question's rise, kind 0 word / 1 hum / 2 breath], A.s soft).
     // Breathy, frightened (a tremor), under the subtitle like a voice through a wall: not speech. Three sources a line.
-    say: (t, A) => { if (!A || !A.y || !A.y.length) return; const D = A.d / Math.max(0.2, S.speed || 0.75), k = X().her * (A.s ? 0.7 : 1), end = t + D + 0.35, VF = [[820, 1250], [520, 1700], [340, 2000], [520, 950], [360, 850]];
+    say: (t, A) => { if (!A || !A.y || !A.y.length) return; const D = A.d / Math.max(0.2, S.speed || 0.75), k = X().her * (A.s ? 0.7 : 1) * (A.g || 1), end = t + D + 0.35, VF = [[820, 1250], [520, 1700], [340, 2000], [520, 950], [360, 850]];
       const o = ctx.createOscillator(); o.type = "sawtooth"; const tr = ctx.createOscillator(); tr.frequency.value = 6.3 + 1.5 * hash(Math.floor(t * 7), 401); const tg = ctx.createGain(); tg.gain.value = 6; tr.connect(tg); tg.connect(o.frequency);
       const f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), g2 = ctx.createGain(), lp = ctx.createBiquadFilter(), gv = ctx.createGain(), gn = ctx.createGain(), mix = ctx.createGain(); f1.type = f2.type = "bandpass"; f1.Q.value = 5; f2.Q.value = 7; g2.gain.value = 0.5; lp.type = "lowpass"; lp.frequency.value = 1500; gv.gain.value = 0; gn.gain.value = 0;
       o.connect(f1); o.connect(f2); f1.connect(lp); f2.connect(g2); g2.connect(lp); lp.connect(gv); gv.connect(mix);
@@ -329,6 +329,7 @@ function makeAU(opt = {}) {
         o.frequency.setValueAtTime(fa, ts); o.frequency.linearRampToValueAtTime(fb, ts + L * 0.7); const F = kind === 1 ? [280, 900] : VF[v] || VF[0]; f1.frequency.setValueAtTime(F[0], ts); f2.frequency.setValueAtTime(F[1], ts); lp.frequency.setValueAtTime(kind === 1 ? 520 : 1500, ts);
         const pv = kind === 2 ? 0 : 0.11 * k * (st === 1 ? 1.5 : 1) * (kind === 1 ? 1.2 : 1), pn = (kind === 2 ? 0.1 : 0.036 + 0.014 * h) * k;
         gv.gain.setValueAtTime(0, ts); gv.gain.linearRampToValueAtTime(pv, ts + at); gv.gain.setTargetAtTime(0, ts + L * 0.6, L * 0.14); gn.gain.setValueAtTime(0, ts); gn.gain.linearRampToValueAtTime(pn, ts + 0.012); gn.gain.setTargetAtTime(pn * (kind === 2 ? 0 : 0.35), ts + (kind === 2 ? L * 0.5 : 0.04), kind === 2 ? L * 0.2 : 0.03); if (kind !== 2) gn.gain.setTargetAtTime(0, ts + L * 0.6, L * 0.14); });
+      if (vduck && (A.g || 1) > 2) { vduck.gain.setTargetAtTime(0.7, Math.max(now(), t - 0.03), 0.04); vduck.gain.setTargetAtTime(1, t + D, 0.12); }   // (the one-shots stand back 3 dB under a line)
       o.start(t); tr.start(t); nz.start(t); o.stop(end); tr.stop(end); nz.stop(end); },
     pant: (t, g = 1) => { const k = g * X().her; noise(t, { f: 1350, q: 1, a: 0.09, d: 0.15, g: 0.05 * k, sweep: 1900 }); noise(t + 0.3, { f: 1000, q: 0.9, a: 0.07, d: 0.2, g: 0.035 * k, sweep: 620 }); },   // (her mouth open on a breath: in, out)
     // a scream's tail (her mouth still wide after a cry: the voice falling away into breath)
@@ -568,7 +569,7 @@ function makeAU(opt = {}) {
   function cut() { if (api.rec) api.rec.push({ k: "x", rt: recT }); if (!ctx || !vbus) return; const t0 = now();
     for (const g of [vbus, vear, hbus]) { g.gain.setValueAtTime(1, t0); g.gain.linearRampToValueAtTime(0, t0 + 0.04); }
     newVoices(); if (stunD) { for (const [p, v] of [[stunD.gain, 1], [stunW.gain, 0]]) { p.cancelScheduledValues(t0); p.setTargetAtTime(v, t0, 0.03); } } gs.nWet = gs.nPop = gs.nBlp = 0; score.next = 0; beastLast = -1; }
-  function fire(name, ...args) { if (!ctx || !S.sound) return; try { FX[name](now() + 0.01 + CUEW, ...args); } catch (e) {} }
+  function fire(name, ...args) { if (!ctx || !S.sound) return; try { FX[name](now() + 0.01 + CUEW, ...args); } catch (e) { if (window.__sndErr) window.__sndErr(name, e); } }
   function firePan(pan, name, ...args) { PAN = pan || 0; fire(name, ...args); PAN = 0; }
   /* a scene cue (17_game fireCues): ct its scene time, where (her/sto/pit) for the option's mix (gsCueGain); the g_ ones are round 15's */
   function cue(ct, where, pan, name, arg, when = 0, mix = 1) { if (api.rec) api.rec.push({ k: "c", rt: recT, ct, where, pan, name, arg, w: when, m: mix });   // (snd20: when = real seconds ahead of now; mix = the cue's gain in the mix pass, 17 cueMix)
