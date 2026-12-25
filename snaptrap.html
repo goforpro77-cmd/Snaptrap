@@ -414,6 +414,10 @@ const V = THREE.Vector3;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const sm = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
 const lerp = (a, b, u) => a + (b - a) * u;
+/* (r19 perf) localStorage snaptrap-perf-sqrt (on unless "off"): the film's busiest Math.hypot call sites use sqrt(a^2 + b^2) instead (V8's hypot is a
+   variadic builtin: not inlined, and it allocates its result). Within an ulp of hypot; "off" is the old arithmetic bit for bit */
+const PERF_SQRT = (() => { try { return localStorage.getItem("snaptrap-perf-sqrt") !== "off"; } catch (e) { return true; } })();
+const qh2 = PERF_SQRT ? (a, b) => Math.sqrt(a * a + b * b) : (a, b) => Math.hypot(a, b), qh3 = PERF_SQRT ? (a, b, c) => Math.sqrt(a * a + b * b + c * c) : (a, b, c) => Math.hypot(a, b, c);
 const easeOut = (u) => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
 const easeIn = (u) => Math.pow(clamp(u, 0, 1), 2.4);
 const pulse = (t0, len, t) => (t > t0 && t < t0 + len) ? Math.exp(-(t - t0) / len * 4) : 0;
@@ -2950,7 +2954,7 @@ const _wcl = [0, 0];
 function wobCells(u, v, nx, ny, seed) {
   const x = u * nx, y = v * ny, xi = Math.floor(x), yi = Math.floor(y); let f1 = 9, f2 = 9;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const cx = xi + dx, cy = yi + dy, wx = ((cx % nx) + nx) % nx, wy = ((cy % ny) + ny) % ny;
-    const px = cx + 0.12 + 0.76 * ihash(wx, wy, seed), py = cy + 0.12 + 0.76 * ihash(wx, wy, seed + 1), d = Math.hypot(x - px, y - py);
+    const px = cx + 0.12 + 0.76 * ihash(wx, wy, seed), py = cy + 0.12 + 0.76 * ihash(wx, wy, seed + 1), d = qh2(x - px, y - py);
     if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d; }
   _wcl[0] = f1; _wcl[1] = f2; return _wcl;
 }
@@ -4230,7 +4234,7 @@ const SPHW = {
     colR: (c, yl, out) => { const W = funWall, WS = W.WS, np = W.rowsF, b = c * np, y = throatRing.position.y + yl; let j = 0; while (j < np - 2 && WS[(b + j + 1) * 3 + 1] < y) j++;
       const o0 = (b + j) * 3, o1 = o0 + 3, y0 = WS[o0 + 1], y1 = WS[o1 + 1], f = clamp((y - y0) / ((y1 - y0) || 1e-6), 0, 1);
       if (out) { out[0] = lerp(WS[o0], WS[o1], f); out[1] = lerp(WS[o0 + 2], WS[o1 + 2], f); }
-      return lerp(Math.hypot(WS[o0], WS[o0 + 2]), Math.hypot(WS[o1], WS[o1 + 2]), f); } },
+      return lerp(qh2(WS[o0], WS[o0 + 2]), qh2(WS[o1], WS[o1 + 2]), f); } },
   car: { ring: cardiaRing, y0: 0,
     cols: (() => { const W = gulWall, b = W.base, cols = W.colsF, r = Math.round(CAR_ROW), c0 = gulletCurve.getPointAt(r / GUL_SEGF), q = cardiaRing.quaternion.clone().invert(), v = new V();
       return sphColumns(Array.from({ length: cols - 1 }, (_, c) => { const o = (r * cols + c) * 3; v.set(b[o] - c0.x, b[o + 1] - c0.y, b[o + 2] - c0.z).applyQuaternion(q); return Math.atan2(v.z, v.x); })); })(),
@@ -4745,7 +4749,7 @@ const TEETH_T = { t: null, near: false };
 function teethSkin() {
   const W = funWall, WS = W.WS, B = W.base, K = TEETH_K, np = W.rowsF, herNear = char.visible && BP.t !== null && BP.box[4] > -3.8 && BP.box[1] < 0.3;
   if (W.lastT === TEETH_T.t && !herNear && !TEETH_T.near) { for (const ring of teethRings) ring.scale.set(1, 1, 1); return; } TEETH_T.t = W.lastT; TEETH_T.near = herNear;   // (once more as she leaves: the teeth held off her go back onto the wall)     // (the funnel has not moved and she is not in it: as last frame)
-  for (let i = 0; i < W.nF; i++) { const o = i * 3, rb = Math.hypot(B[o], B[o + 2]); K[i] = rb > 1e-4 ? Math.hypot(WS[o], WS[o + 2]) / rb : 1; }
+  for (let i = 0; i < W.nF; i++) { const o = i * 3, rb = qh2(B[o], B[o + 2]); K[i] = rb > 1e-4 ? qh2(WS[o], WS[o + 2]) / rb : 1; }
   const hb = BP.t !== null && char.visible ? [BP.box[0] - 0.12, BP.box[1] - 0.12, BP.box[2] - 0.12, BP.box[3] + 0.12, BP.box[4] + 0.12, BP.box[5] + 0.12] : null;
   for (const ring of teethRings) { if (!ring.visible) continue; const km = ring.scale.x; ring.scale.set(1, 1, 1);   // (pitAnim's whole-ring stretch, as the tips had it)
     for (const m of ring.children) { const sk = m.userData.skin; if (!sk) continue; const A = sk.P.array, Bs = sk.base, I = sk.i, F = sk.f;
@@ -5722,7 +5726,7 @@ function headColor(x, y, z) {
   // dark marks: forehead stripes, a line from the eye down the cheek, spots on the cheeks and the back of the head
   if (front > 0.4 && y > 0.36 && y < 0.9) for (const k of [-0.16, -0.055, 0.055, 0.16]) if (Math.abs(x - k * (1 - (y - 0.36) * 0.5)) < 0.022) col = D;
   for (const s of [-1, 1]) { const t = clamp((0.0 - y) / 0.3, 0, 1); const lx = s * lerp(0.47, 0.6, t), ly = lerp(-0.02, -0.28, t); if (y < 0.0 && y > -0.3 && Math.hypot(x - lx, y - ly) < 0.024 && z > 0) col = D; }
-  for (const s of [-1, 1]) for (const [cx, cy, r] of [[0.66, -0.12, 0.04], [0.74, 0.02, 0.035], [0.62, -0.3, 0.03], [0.8, -0.2, 0.03]]) if (Math.hypot(s * x - cx, y - cy) < r && z > -0.1) col = D;
+  for (const s of [-1, 1]) for (const [cx, cy, r] of [[0.66, -0.12, 0.04], [0.74, 0.02, 0.035], [0.62, -0.3, 0.03], [0.8, -0.2, 0.03]]) if (qh2(s * x - cx, y - cy) < r && z > -0.1) col = D;
   if (z < 0.1 && y < 0.55 && y > -0.7) for (const k of [-0.24, -0.08, 0.08, 0.24]) if (Math.abs(x - k) < 0.04 + 0.01 * Math.sin(y * 9)) col = D;
   if (z < -0.2 && Math.sin(x * 17 + 1.3) * Math.sin(y * 15) * Math.sin(z * 13 + 0.7) > 0.5) col = D;
   // whisker pads: rows of dots on the muzzle
@@ -10005,7 +10009,7 @@ function braidWall(x) { if (BRD.gi < 0) return; const W = gulWall, C = gulF.C, T
   for (let q = Math.max(0, BRD.gi - 8); q <= Math.min(W.rowsF - 1, BRD.gi + 8); q++) { const d = (C[q * 3] - x.x) ** 2 + (C[q * 3 + 1] - x.y) ** 2 + (C[q * 3 + 2] - x.z) ** 2; if (d < bd) { bd = d; bi = q; } }
   const cx = C[bi * 3], cy = C[bi * 3 + 1], cz = C[bi * 3 + 2], qx = x.x - cx, qy = x.y - cy, qz = x.z - cz, al = qx * T[bi * 3] + qy * T[bi * 3 + 1] + qz * T[bi * 3 + 2];
   const rx = qx - al * T[bi * 3], ry = qy - al * T[bi * 3 + 1], rz = qz - al * T[bi * 3 + 2], rho = Math.hypot(rx, ry, rz); if (rho < 1e-5) return;
-  let wr = 0, best = -2; for (let j = 0; j < cols - 1; j++) { const o = (bi * cols + j) * 3, wx = WS[o] - cx, wy = WS[o + 1] - cy, wz = WS[o + 2] - cz, l = Math.hypot(wx, wy, wz) || 1, dt = (wx * rx + wy * ry + wz * rz) / (l * rho); if (dt > best) { best = dt; wr = l * dt; } }
+  let wr = 0, best = -2; for (let j = 0; j < cols - 1; j++) { const o = (bi * cols + j) * 3, wx = WS[o] - cx, wy = WS[o + 1] - cy, wz = WS[o + 2] - cz, l = qh3(wx, wy, wz) || 1, dt = (wx * rx + wy * ry + wz * rz) / (l * rho); if (dt > best) { best = dt; wr = l * dt; } }
   const past = rho + BR_R * PROP.head + 0.006 - wr; if (past > 0) { const k = Math.max(0, rho - past) / rho; x.x = cx + al * T[bi * 3] + rx * k; x.y = cy + al * T[bi * 3 + 1] + ry * k; x.z = cz + al * T[bi * 3 + 2] + rz * k; } }
 function braidPush(x) {
   if (BRD.gut) { braidPush0(x); braidWall(x); return; }
@@ -12993,7 +12997,7 @@ function gsqFitBuild(A, B, R0, n) {
     for (let c = 0, q = 0; c < n; c++, q += 3) { const hd = BP.cl && BP.cl[c] === 1 && !/^hair/.test(BP.part[c]), r = R0[c],   /* (gul18 r5: the head floor from her head, muzzle and ears only: the hair down her back spread it onto her shoulders) */ ax = A[q], ay = A[q + 1], az = A[q + 2], bx = B[q], by = B[q + 1], bz = B[q + 2], L = Math.hypot(bx - ax, by - ay, bz - az), ns = Math.max(1, Math.ceil(L / 0.04));
       for (let f = 0; f <= ns; f++) { const u = f / ns, x = ax + (bx - ax) * u - C[o], y = ay + (by - ay) * u - C[o + 1], z = az + (bz - az) * u - C[o + 2], a = x * tx + y * ty + z * tz;
         const qk = (x - a * tx - 0.5 * a * a * kx) * kx + (y - a * ty - 0.5 * a * a * ky) * ky + (z - a * tz - 0.5 * a * a * kz) * kz, sv = a / Math.max(0.6, 1 - qk);
-        let sx = tx + sv * kx, sy = ty + sv * ky, sz = tz + sv * kz; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
+        let sx = tx + sv * kx, sy = ty + sv * ky, sz = tz + sv * kz; const sl = qh3(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
         let rx = x - sv * tx - 0.5 * sv * sv * kx, ry = y - sv * ty - 0.5 * sv * sv * ky, rz = z - sv * tz - 0.5 * sv * sv * kz; const rt = rx * sx + ry * sy + rz * sz; rx -= rt * sx; ry -= rt * sy; rz -= rt * sz;
         const rho = Math.hypot(rx, ry, rz), u0 = (sv - r) / w, u1 = (sv + r) / w; if (GUL_PERI && rho > GSQ_RUN0) continue;   // (r7, peri: a part of her by the coil's next turn is not in this ring's bore: it dropped the fit, her head's cap jumped 3 cm a frame (27.53))
         for (let j = Math.max(0, Math.ceil((u0 + GSQ_FB) / du)); j <= Math.min(NB - 1, Math.floor((u1 + GSQ_FB) / du)); j++) { const ds = (j * du - GSQ_FB) * w - sv, e = rho + Math.sqrt(Math.max(0, r * r - ds * ds)); if (e > E[j]) E[j] = e; } if (hd && GUL_PERI) { const ua = u0 - GSQ_HPAD / w, ub = u1 + GSQ_HPAD / w;   // (r7, peri: the head's bins fade in over a bin's width, not a bin flipped whole as she slides: her head's cap jumped 3 cm a frame (27.53))
@@ -13029,7 +13033,7 @@ function gsqRing(i, x, y, z, out) {
   const s = a / Math.max(0.6, 1 - qk); _gsS = s;
   let k = gsqK(i, s); const pw = GSQ.P[i * 4 + 3]; if (pw < -0.5) _gsKG *= k; else if (pw < 0.5 && _gsKG < 1) k = Math.min(1, gsqSmin(k, _gsKG) / _gsKG);   // (gul18 r4: a ring on top of the grip: her squash the deeper of the two, not their product)
   out[0] = x; out[1] = y; out[2] = z; if (k === 1) return 1;
-  let sx = tx + s * kx, sy = ty + s * ky, sz = tz + s * kz; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
+  let sx = tx + s * kx, sy = ty + s * ky, sz = tz + s * kz; const sl = qh3(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
   let rx = px - s * tx - 0.5 * s * s * kx, ry = py - s * ty - 0.5 * s * s * ky, rz = pz - s * tz - 0.5 * s * s * kz; const rt = rx * sx + ry * sy + rz * sz;
   rx -= rt * sx; ry -= rt * sy; rz -= rt * sz;
   const kk = GSQ.P[i * 4 + 3] > 0.5 ? 1 + (k - 1) * (1 - sm(GSQ_SPHR, 1.6 * GSQ_SPHR, Math.hypot(rx, ry, rz))) : GUL_PERI ? 1 + (k - 1) * (1 - sm(GSQ_RUN0, GSQ_RUN1, Math.hypot(rx, ry, rz))) : k;   // (sph18: a sphincter's ring: only what is within GSQ_SPHR of its axis)
@@ -13134,8 +13138,8 @@ function gsqFineSD(x, y, z, tx, ty, tz) { const F = GSQ_FINE, A = F.A, B = F.B, 
     const ax = A[o], ay = A[o + 1], az = A[o + 2], dx = B[o] - ax, dy = B[o + 1] - ay, dz = B[o + 2] - az, l2 = dx * dx + dy * dy + dz * dz;
     const h = l2 > 1e-12 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / l2)) : 0, vx = x - ax - h * dx, vy = y - ay - h * dy, vz = z - az - h * dz, k = K[f];
     const vt = vx * tx + vy * ty + vz * tz, vc = Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - vt * vt)), w = vc / k, s1 = Math.min(1, k);
-    if ((Math.sqrt(vt * vt + w * w) - FR[f]) * s1 - FQ[f] > m + 1e-9) continue;
-    const d = (Math.hypot(vt, w) - FR[f]) * s1 - FQ[f]; if (d < m) { m = d; if (q >= 0) GSQ_FBQ = q; } }
+    const e = (Math.sqrt(vt * vt + w * w) - FR[f]) * s1 - FQ[f]; if (e > m + 1e-9) continue;
+    const d = PERF_SQRT ? e : (Math.hypot(vt, w) - FR[f]) * s1 - FQ[f]; if (d < m) { m = d; if (q >= 0) GSQ_FBQ = q; } }
   return m; }
 /* a row's cut through her (centre c, tangent tn): per piece, at its ends and middle, the disc the row's plane cuts from it: the map scales her across
    the tube only, so radius k sqrt(r^2 - h^2), h the sample's distance off the plane (+ margin + the part's wall pad). Into GSQ_FD (x, y, z, radius); returns how many */
@@ -14648,7 +14652,7 @@ function strandCollide(s, P, k0, k1, sync, herOnly) {
       if ((bi === ra && ra > 0) || (bi === rb && rb < W.rowsF - 1)) for (let qq = 0; qq < W.rowsF; qq++) { const d = (C[qq * 3] - x) ** 2 + (C[qq * 3 + 1] - y) ** 2 + (C[qq * 3 + 2] - z) ** 2; if (d < bd) { bd = d; bi = qq; } }   // (carried far along the tube: the whole of it)
       const cx = C[bi * 3], cy = C[bi * 3 + 1], cz = C[bi * 3 + 2], qx = x - cx, qy = y - cy, qz = z - cz, al = qx * T[bi * 3] + qy * T[bi * 3 + 1] + qz * T[bi * 3 + 2];
       const rx = qx - al * T[bi * 3], ry = qy - al * T[bi * 3 + 1], rz = qz - al * T[bi * 3 + 2], rho = Math.hypot(rx, ry, rz);
-      if (rho > 1e-4) { let wr = 0, best = -2; for (let j = 0; j < cols - 1; j++) { const o2 = (bi * cols + j) * 3, wx = WS[o2] - cx, wy = WS[o2 + 1] - cy, wz = WS[o2 + 2] - cz, l = Math.hypot(wx, wy, wz) || 1, dt = (wx * rx + wy * ry + wz * rz) / (l * rho); if (dt > best) { best = dt; wr = l * dt; } }
+      if (rho > 1e-4) { let wr = 0, best = -2; for (let j = 0; j < cols - 1; j++) { const o2 = (bi * cols + j) * 3, wx = WS[o2] - cx, wy = WS[o2 + 1] - cy, wz = WS[o2 + 2] - cz, l = qh3(wx, wy, wz) || 1, dt = (wx * rx + wy * ry + wz * rz) / (l * rho); if (dt > best) { best = dt; wr = l * dt; } }
         const lim = wr * 0.94 - 1.6 * s.r0 - 0.012; if (rho > lim) { const f = Math.max(0, lim) / rho; x = cx + al * T[bi * 3] + rx * f; y = cy + al * T[bi * 3 + 1] + ry * f; z = cz + al * T[bi * 3 + 2] + rz * f; moved = true; } }
     }
     if (moved) { P[o] = x; P[o + 1] = y; P[o + 2] = z; if (q) { q[o] = x; q[o + 1] = y; q[o + 2] = z; } }
@@ -14818,7 +14822,7 @@ function stepStrand(s, A, B, dt) {
     p[0] = A.x; p[1] = A.y; p[2] = A.z; const e = (n - 1) * 3; p[e] = B.x; p[e + 1] = B.y; p[e + 2] = B.z;
     for (let k = 0; k < n - 1; k++) {
       if (s.broken && k === STR_H - 1) continue;
-      const o = k * 3, o2 = o + 3, dx = p[o2] - p[o], dy = p[o2 + 1] - p[o + 1], dz = p[o2 + 2] - p[o + 2], d = Math.hypot(dx, dy, dz) || 1e-6;
+      const o = k * 3, o2 = o + 3, dx = p[o2] - p[o], dy = p[o2 + 1] - p[o + 1], dz = p[o2 + 2] - p[o + 2], d = qh3(dx, dy, dz) || 1e-6;
       const f = (d - seg) / d * 0.5 * 0.55, wa = k === 0 ? 0 : 1, wb = k + 1 === n - 1 ? 0 : 1, sw = wa + wb || 1;
       p[o] += dx * f * 2 * wa / sw; p[o + 1] += dy * f * 2 * wa / sw; p[o + 2] += dz * f * 2 * wa / sw;
       p[o2] -= dx * f * 2 * wb / sw; p[o2 + 1] -= dy * f * 2 * wb / sw; p[o2 + 2] -= dz * f * 2 * wb / sw;
@@ -14925,7 +14929,7 @@ function rpLips(G, tt) {
     if (Math.min(Math.hypot(A[o], A[o + 2]), Math.hypot(B[o], B[o + 2])) > 0.8 + r) continue; near.push(c); }
   if (!near.length) return;
   const sd = (x, y, z) => { let m = 1e9; for (const c of near) { const o = c * 3, ax = A[o], ay = A[o + 1], az = A[o + 2], ex = B[o] - ax, ey = B[o + 1] - ay, ez = B[o + 2] - az, px = x - ax, py = y - ay, pz = z - az, ee = ex * ex + ey * ey + ez * ez;
-    let h = ee > 1e-12 ? (px * ex + py * ey + pz * ez) / ee : 0; h = h < 0 ? 0 : h > 1 ? 1 : h; const d = Math.hypot(px - ex * h, py - ey * h, pz - ez * h) - BP.r[c]; if (d < m) m = d; } return m; };
+    let h = ee > 1e-12 ? (px * ex + py * ey + pz * ez) / ee : 0; h = h < 0 ? 0 : h > 1 ? 1 : h; const d = qh3(px - ex * h, py - ey * h, pz - ez * h) - BP.r[c]; if (d < m) m = d; } return m; };
   const NP = COL_NP;
   for (let i = 0; i < n; i++) { const ux = Math.cos(G.az[i]), uz = Math.sin(G.az[i]); let ext = 0;
     for (const c of near) { const o = c * 3, r = BP.r[c] + 0.02; for (let q = 0; q <= 6; q++) { const u = q / 6, y = lerp(A[o + 1], B[o + 1], u); if (Math.abs(y) > 0.06 + r) continue;
