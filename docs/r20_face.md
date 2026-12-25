@@ -275,3 +275,10 @@ Not done: I could not judge the picture by eye (the braids are behind her in alm
 wrong and nothing clearly better). A lagging braid can pass through her for a few frames (the push-out is eased by the spring); not measured.
 
 Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 9 times (ps1), 3 (detailed).
+
+## Batch 10: the camp close-up's blink flutter
+
+With open21's camp acting keys (eyes on the skull, the swallow, eyes up) the old idle blink pair at 6.0 / 6.25 fell just before the swallow.
+Under the toggle no idle blink falls inside the camp close-up; the acted ones stay. PS1 eye tiles now: open 5.3, down 5.95, the swallow
+(half 6.3, closed 6.35, half 6.5), open 6.8, wide 6.95, the acted blink 7.1, wide into the double take.
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 6 times (ps1).

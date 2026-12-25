@@ -304,7 +304,7 @@ const blinkShape = (dt) => dt < -0.06 || dt > 0.13 ? 0 : dt < 0 ? sm(-0.06, 0, d
 function blinkAt(t, list, off, noBlink) {
   let b = 0; for (const tb of list) b = Math.max(b, blinkShape(t - off - tb));
   const P0 = 2.7, k = Math.floor((t + 0.5) / P0);                           // idle blinks on a jittered lattice, the odd one doubled
-  for (const j of [k - 1, k]) { const tb = j * P0 + 0.5 + 1.6 * hash(j, 201), w = 1 - clamp(noBlink * 1.2, 0, 1); b = Math.max(b, w * blinkShape(t - tb)); if (hash(j, 203) > 0.75) b = Math.max(b, w * blinkShape(t - tb - 0.24)); }
+  for (const j of [k - 1, k]) { const tb = j * P0 + 0.5 + 1.6 * hash(j, 201), w = (1 - clamp(noBlink * 1.2, 0, 1)) * (FACE20 && CAMP_X > 0 && off === 0 && list[0] === 0.55 && tb > T_CAMP && tb < T_CAMP + CAMP_X - 0.25 ? 0 : 1); /* (face20: no idle blink in the camp close-up: a doubled one fell at 6.0 / 6.25 and made its first half second flutter; the acted ones stay) */ b = Math.max(b, w * blinkShape(t - tb)); if (hash(j, 203) > 0.75) b = Math.max(b, w * blinkShape(t - tb - 0.24)); }
   return b;
 }
 /* ---- saccades: the eyes never glide. Two lattices of held offsets (idle and frantic), cross-faded by `dart` ---- */
