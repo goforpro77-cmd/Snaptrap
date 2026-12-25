@@ -186,3 +186,68 @@ The "1.333% / 2.667% at the first time sampled" (the parent: dev differs from it
 difference image is two 4-pixel rows, the bars' edges at top and bottom; it comes and goes with machine load, at whatever
 time is sampled first after start, and never on a later sample. The bars ease in on the wall clock. Not film state.
 Clip: `b6_hack_ps1.mp4` (16.2-18.0 s).
+
+## Batch 7: the skull in "The last camp (her face)" (under `snaptrap-open-campact`)
+
+Her face is 2.4 m from the skull and the film's lens does not zoom, so "skull large in the near foreground, her face
+three-quarter above it" cannot be one still frame. The shot opens 0.5 m behind the skull, 13 cm off the ground (the skull
+bottom-left, a rib beside it, her whole figure beyond, eyes going down to it), and eases 0.8 m over it toward her through the
+1.5 s, ending on her face and the machete hand (the swallow, the grip, eyes up). Same shot name and times.
+Gates: seek_test OK (ps1); still_ab campact+hack+ease off against the build before: 0.000% at 3, 5.8, 6.4, 7.1, 9.
+Clip `b7_camp_ps1.mp4` (5.0-7.5 s), stills `b7_camp_det.jpg`.
+Still wrong: the skull is in frame only for the first ~0.6 s; at the very end her head has turned away into the double take
+(as before); the lantern's light does not catch the skull (it is lit by the scene only).
+
+## Batch 8: the hand through the lip, the one-frame arm jumps, the letterbox (under `snaptrap-open-ease`, except the bars)
+
+- 19.30 "the hand over the lip" (clip_check: 25.6 mm ps1, 8.6 mm detailed): between the last claw letting go (T_HANG - 0.1)
+  and the grip on the lip taking hold (T_HANG) her right hand fell back to its keyed pose and passed THROUGH the lip, low.
+  The claw layer now carries it up over the lip (16 cm) and down onto the grip's own point (hangGripR, read once from the
+  pose at T_HANG + 0.03). clip_check 17.4-20: 0 bad steps on both models (was 1 each).
+- 19.71 right shoulder 35 deg, 21.05 left shoulder 47 deg, 22.65 both arms 30-42 deg: one fault. `rigAt` (13_vines: the
+  lazy samples "where is her hand at time X" for the anchored machete, the tooth, the feelers' entries) poses her at another
+  time and then puts her back with the BARE pose, losing what the frame had already done to her after the pose: her arms
+  jumped for the one frame each sample first ran in. It now puts every bone back exactly as it was. All three gone.
+- The letterbox bars had a CSS `transition: height .25s linear` on top of a height that is already eased on the film clock:
+  the first frame sampled after a seek depended on the wall clock (the "1.333% / 2.667% at the first time sampled"). The
+  transition is removed (not behind a toggle: it was never a function of film time). 3 parallel first samples at 16.0: 0.000%.
+Gates: bone_turn 1-30 ps1: 22 -> 17 frames. still_ab ease off against the build before: 0.000% at 12.5, 19.3, 19.72, 21.06,
+22.66, 26. Left: the trip (14.05-14.10: root 9.9 cm, tail 26-34 deg), the two drag yanks (17.77, 18.47: deliberate),
+23.65 tail 106 deg, the head at each throat bite (26.55, 27.15, 28.35, 28.95: 40-43 deg).
+
+## Batch 9: the head at each throat bite, the tail at the snap (under `snaptrap-open-ease`)
+
+- 26.55, 27.15, 28.35, 28.95 head 40-43 deg: the ring's hit goes 0 to 1 in 0.03 s (spsHit) and her head went down with it
+  in that one frame (spsPose +0.3, the struggle's throw toward its brace beat with bite^4, the throat stage's own terms).
+  Her BODY's reading of the blow (`spsHitP`, used by chewPose and spsPose) is the mean of four trailing frames: the head
+  follows the blow over four frames. The ring itself is not slowed (spsHit is untouched for the wall).
+- 23.65 tail 106 deg: the tuck of her tail under the waist coil (vbTailTuck) stopped dead at T_SNAP with its weight at 1.
+  It lets go over 0.4 s.
+Gates: bone_turn 1-30: ps1 17 -> 8 frames (detailed the same list). What is left: 13.785 left elbow 25.7 deg (the slash's
+strike, 0.7 deg over), 14.047 root 9.8 cm and 14.072 tail 33 deg (the drag's surge after the slash: DRAG_SURGES[2], a third
+deliberate yank; the tail on the ground follows it), and the two named yanks (17.77-17.79, 18.47-18.50).
+still_ab ease off against the build before: 0.000% at 23.7, 23.9, 26.55, 27.2, 28.95, 33, 40, 60. seek_test OK both models.
+wrack_check (T_SQUEEZE -4.6..12.6) ease on / off: squash 51 / 51%, touch 89 / 89%, wall jitter p95 0.65 / 0.66,
+her spine+head jitter p95 0.51 / 0.51 (p99 2.38 / 2.34).
+clip_check 12-43: ps1 7 bad steps (5 = the funnel hand at 22.45-22.6, clamp18's; 2 = "gullet braid" 31.3, 42.95);
+detailed 30, of which 22 are "braid" (her new braid in the funnel 24.9-26.85 and the gullet): not from this branch (the
+build before these batches gives the same), and they depend on where the run starts (24.8-27 alone: 1 step, 15 mm).
+
+## Batch 10: by eye, the two worst frames of the opening (two lenses, under `snaptrap-open-ease`)
+
+Contact sheets of 0.5-24 s at 0.5 s on both models, then the weak places at 640x360.
+- "The bite" (22.25-22.69): this is HER bite (jaws wide, head down on the feeler round her wrist, shaking it) and the lens was
+  above and behind her: the back of her hat and her pack for 0.44 s, the film's one moment of her fighting back unseen.
+  The lens is beside her now, below her face, on the side her wrist comes up, held off the funnel's wall like "Under the lip":
+  her profile, her jaws, the feeler arcing over into her mouth. Three positions tried (the first two sat in the feeler's own
+  path: it filled the frame for 3-4 frames).
+- "Wide: toward the lip" (18.20-18.96): from 3.6 m she was a sixth of the frame's width, half the frame bare ground. From
+  2.4 m and lower (0.38 m), looking 10% toward the pit: she is about 40% of the width, the feelers hauling her, the tooth and
+  the maw's lip to her left where she is going.
+Gates: still_ab ease off against the build before: 0.000% at 18.3, 18.6, 18.9, 22.3, 22.5, 22.66, 23. seek_test OK both.
+Shot names and times unchanged. Stills `b10_bite_det.jpg`, `b10_wide_ps1.jpg`; clip `b10_wide_bite_ps1.mp4` (18.0-23.2 s).
+Still wrong: in "The bite" her face is half behind her own shoulder from 22.54 on (her head is bowed INTO the wall: only a
+lens between her and the wall would see it whole); the picture is canted about 40 deg (the lens looks up). In the wide the
+tooth is still a column a fifth of the frame wide. A third weak place NOT touched: the first frames of "Please (over the
+lip)" at 22.7-22.8 are mostly the lip. Seen, not mine to change without a say: the feelers' buds are yellow-green balls,
+large in the new close frames (the rule against lime, and dots).

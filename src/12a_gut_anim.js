@@ -1082,7 +1082,8 @@ function stoPass(t, write) { STO_NK.t = t;
         const bx = base[o], by = base[o + 1], bz = base[o + 2], sp = 1.6 * by + 1.1 * bx - 0.9 * bz;   // (a broad phase drift across the wall: a shudder through the muscle, not a rigid pulse)
         const q = 0.5 - 0.5 * (0.72 * Math.cos(tph + sp) + 0.28 * Math.cos(1.37 * tph + 1.7 * sp + 0.6)), d = tA * hw * (0.4 + 0.6 * sm(0.02, 0.14, -OFa[vi])) * q / r;
         WS[o] += x * d; WS[o + 1] += y * d; WS[o + 2] += z * d; } } }
-  sbShow(W, sX, sY, sZ, sc.x, sc.y, sc.z);
+  if (STO19 && STW.ry > 0 && STW.her) { sbDespike(W); stwRayShow(t); const D = W.despike; W.despike = null; sbShow(W, sX, sY, sZ, sc.x, sc.y, sc.z); W.despike = D; }   // (sto19: the clench's ray press, after the despike: 12a4)
+  else sbShow(W, sX, sY, sZ, sc.x, sc.y, sc.z);
   const ca = stomach.geometry.attributes.color.array, sub = W.sub, cl = gutS.clench, c0 = 0.3 + 0.06 * cl, c1 = 0.95 + 0.25 * cl;   // crests of the rugae light, the creases dark; where the wall is squeezed in, it flushes
   // (round 7, slam, while she is in the cardia: the neck's rows are laid by stoNeckCurve / stoNeckWrap, not stretched by her, so their
   //  stretch does not darken them, and they are lit as their pleats: dark all over they read from below as a black ragged mass round the ring, 49.8-50.6)
@@ -1308,7 +1309,7 @@ function gutAnim(t, real) { STO_NK.t = t;
   sphUpdate(t);   // the rings as drawn, and the throat's junction (07d)
   irisAnim(t, gutS.thrSpr.x);   // the lobes give way round her (11b), and round the lens
   // light: something down here glows, and it beats; each crushing wave dims it as the walls come in
-  const on1 = Math.max(sm(T_IN - 0.25, T_IN + 0.5, t) * fade, 0.7 * sm(T_BONES, T_BONES + 0.9, t) * (1 - sm(T_BONES_END - 0.5, T_BONES_END, t)));
+  const on1 = Math.max(sm(T_IN - 0.25, T_IN + 0.5, t) * fade, 0.7 * sm(T_BONES, T_BONES + 0.9, t) * (END20 ? (t < T_AFTER ? 1 : 0) : 1 - sm(T_BONES_END - 0.5, T_BONES_END, t)));   // (end20, qa19 53: with the dim dip in place of the second black, the gut's lights going out here left the jungle's light in the stomach (a yellow pool, a teal wall) for 0.4 s. They hold to the cut; only the exposure dips)
   gutLight.intensity = (1.3 + 0.6 * gbeat - 0.3 * crush) * on1; gutLight2.intensity = (0.55 + 0.25 * gbeat) * on1 * sm(T_FALL - 0.5, T_FALL, t);
   gutLight.distance = inTube ? 2.8 : 8; if (inTube) gutLight.intensity *= 1.15 * LAMP.k;   // in the tube it is her lamp (12d)
   if (t < T_GULP) gutLight.position.copy(PIT).setY(-2.6);
