@@ -1,5 +1,33 @@
 # Round 19: independent review, 19 s to the end (qa19)
 
+**Update 9: review of v40.96** (dev `d7cb92a`: v40.96 plus the gullet leg-hold default). Default film, both beats on. Pictures: detailed 92.5-126 s, PS1 96-131 s. Stills: `docs/img/r19/qa/v96/`.
+
+# Review of v40.96
+
+**Issue 27, the body flicker, is fixed on both models.** Her head never moves more than 20 cm in a frame between 69 and 123.5 s (it was 10 times). On the detailed model clip_check has 0 bad steps over 60-131 s.
+
+**But on PS1 her shoulder now goes through the stomach wall in the same moment (issue 39, new).** 13-14 bad steps between 99.55 and 100.30, worst 42 mm at 99.95-100.0. The "0 bad steps" result is for the detailed model only. I had not run this check on PS1 before, so I can't say whether the fix caused it.
+
+**Issue 19 is still fixed:** no everter move over 50 cm on either model. Over 15 cm: 9 on detailed, 24 on PS1 (69-123.5 s, one run each).
+
+**Still to fix, in order:**
+
+| Rank | Issue | When | What is wrong | Fix | Owner |
+|---|---|---|---|---|---|
+| 1 | **39 (new)** Shoulder through the wall, PS1 | 99.55-100.30 | See above | Run the containment check against the PS1 body too | end20, lab19 |
+| 2 | **40 (new number; qa20's 2)** Her pose snaps in "It spews by her" | 107.4-108.2, 110.3-110.6 | She now waits with one hand by her hip and the other arm out, which reads as a casual pose with an everter at each side. She then snaps into the cower between two drawn frames (108.12-108.17), and drops out of it and back again at 110.3-110.6 | Start her already shrinking back, and ease the cower in over about 0.3 s. Hold it from the first spew until the roof has finished | lab19, acid18 |
+| 3 | **38** Her face is hidden in "Her face: it unrolls at her" | 97.0-98.4 | The cut-off arm look is gone, but her forearm now covers her face for nearly the whole shot, on both models. There is still a flat dark patch on her upper arm at 97.3 | Drop the near arm below her chin | lab19, cam19, wear20 |
+| 4 | **41 (new)** "At the surface (her face)" does not show her face | 120.5-121.4 | The lens is low and her head is tipped back, so we see her chin and hair over a wide block of shirt. This is the last breath before the flood and it needs her face | Raise the lens to her eye line, or tip her head forward | cam19, end20 |
+| 5 | **42 (new)** The flood has no struggle | 122.7-124.1 | In "Under" one arm drops and the rest of her holds almost the same pose. She looks like a floating doll | Kicks, a twist against the coil, a hand reaching for the surface, bubbles leaving her mouth | end20 |
+| 6 | **43 (new)** The pool looks wrong as it closes over her | 122.1-122.8 | At 122.17 her body breaks into flat patches under the surface. At the cut to "Under" a black, jagged band crosses the top of the frame | Fade her evenly with depth, and give the underside of the surface some light | wear20, end20 |
+| 7 | **28** The near miss | 104.4-107.3 | As in update 8. On PS1 the mouth stays behind her head | As before | acid18 |
+
+**Better:** "It comes at her" now plays as one continuous retreat to the wall. The pool's slow ripples round her at 116-117 look thick and heavy, as they should. The later chamber (126.6-130.8) is a strong, quiet ending.
+
+**Not rechecked on this build:** 33 to 37 (the brown strap, the creature beat). **Not covered:** sound and phones (qa20 has these), and flash_check.
+
+---
+
 **Update 8: check of the jump fix and the direct hit** (dev `b7c50f2`: v40.93 plus acid18's `ac04971`). Default film, both beats on. Stills: `docs/img/r19/qa/v93/`.
 
 # Check of dev b7c50f2
