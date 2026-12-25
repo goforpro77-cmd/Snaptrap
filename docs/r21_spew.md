@@ -180,3 +180,19 @@ is only about 0.4 m). On PS1 the sheets are flat yellow shapes. Most of the delu
 
 Clips (merged build, from 113.4): `img/r21/spew/b9_spews_detailed.mp4`, `b9_spews_ps1.mp4`; frames `b9_frames_*.jpg`; stills
 `b9_stills_detailed.jpg`.
+
+## Batch 10: bursts not a fan, the deluge's neck, torn sheets, PS1 tones
+
+- Sheets are thrown on a schedule per hit: one big burst at first contact, then two to five smaller uneven ones (A at +0.34, +0.61, +1.02 s;
+  the deluge's follow its surges). Each lives 0.4 .. 0.57 s. No standing fan.
+- Sheets tear: holes open toward the lip (a discard pattern in the fragment shader, both models).
+- The deluge leaves the mouth as a neck (0.42 of its width) and widens as it falls; necking into lobes starts later in the fall.
+- PS1: three tones (dark core, amber body, pale edge band) and a broken edge; no flat yellow block.
+
+Gates on the merged build (dev head, v41.04): seek_test OK on both; still_ab toggle off vs dev head (off), 7 times, 0.000% on both;
+clip_check 95 .. 125 on both, 0 bad steps; cost detailed 0.0 .. 1.0 ms (one sample at 1.0), ps1 0.1 .. 0.6.
+
+Still wrong: at the film's lens the smaller bursts are hard to tell from the gobbets; the deluge's landing is still mostly at the frame's
+bottom edge (lens); the hole pattern is regular if you look at one sheet in a still.
+
+Clips (merged build, from 113.6): `img/r21/spew/b10_spews_detailed.mp4`, `b10_spews_ps1.mp4`; frames `b10_frames_*.jpg`.
