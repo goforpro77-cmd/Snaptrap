@@ -12202,7 +12202,7 @@ const W20S = { t: null, D: new Float32Array(8), F: new Float32Array(8), S: new F
 /* the zones at scene time t: D dose 0..1, F fresh 0..1, S steam 0..1 (pure) */
 function wear20At(t, out = W20S) {
   if (out === W20S && out.t === t) return out; out.t = t; const D = out.D, F = out.F, S = out.S; D.fill(0); F.fill(0); S.fill(0);
-  out.W = 0;
+  out.W = 0; out.Wh = 0;
   if (typeof SPR_HITS === "undefined" || t < T_FALL) return out;
   const te = escapeAt !== null ? Math.min(t, escapeAt) : t;
   let r21 = null; if (typeof spew21HitsAt === "function") { r21 = spew21HitsAt(); if (!r21 || !r21.length) r21 = null; }   // (round 21, spew21 12dzs: what lands where in the everter sequence now, rows of the same shape. They stand in for SPR_HITS's rows of that sequence only: the sprayers' earlier hits still count)
@@ -12210,10 +12210,10 @@ function wear20At(t, out = W20S) {
   for (let pass = 0; pass < 2; pass++) { const rows = pass ? r21 : SPR_HITS; if (!rows) continue;
    for (const [th0, fl, , part] of rows) { if (!pass && r21 && th0 >= T_EVS0 && th0 < T_EVS1) continue;
     const th = th0 - (fl > 1.4 ? 0.12 : 0), h = te - th; if (h <= 0) continue;   // (the deluge's mouth is 0.4 m over her: its first contact is that much before the row's time)
-    if (fl > 1.4) wet = Math.max(wet, sm(0.05, 0.9, h));                          // (the deluge drenches her, and she stays drenched)
+    if (fl > 1.4) { wet = Math.max(wet, sm(0.05, 0.9, h)); out.Wh = Math.max(out.Wh, h); }                          // (the deluge drenches her, and she stays drenched)
     const W = fl > 1.4 ? W20_ALL : W20_PART[part] || W20_PART.back, k = clamp(0.42 + 0.32 * fl, 0, 0.92);
     const grow = 0.55 * sm(0.03, 0.5, h) + 0.45 * sm(0.5, 7, h),   /* (qa20: a hit is an event: over half its marks bloom in the first half second, the rest eats in) */ fr = sm(0, 0.25, h) * (1 - sm(1.2, 4.5, h)), st = sm(0.05, 0.35, h) * Math.max(0.1 + 0.9 * Math.exp(-h / 2.4), fl > 1.4 ? 0.34 * (1 - sm(7, 14, h)) : 0);   // (after the deluge she smoulders for a good ten seconds: the close-up of her face after it has steam off her)   // (dense at the hit, thinning over 3-4 s to a faint smoulder)
-    for (let z = 0; z < 8; z++) { const w = W[z]; if (w <= 0) continue; D[z] = 1 - (1 - D[z]) * (1 - k * w * grow); F[z] = Math.max(F[z], w * fr); S[z] = Math.max(S[z], Math.min(1, w * 1.2) * st); } } }
+    for (let z = 0; z < 8; z++) { const w = W[z]; if (w <= 0) continue; D[z] = 1 - (1 - D[z]) * (1 - k * w * grow); F[z] = Math.max(F[z], w * fr); S[z] = Math.max(S[z], Math.min(1, w * 1.2) * st * (fl > 1.4 && z >= 2 && h > 1.5 ? 3.2 : 1)); }   /* (after the deluge her sleeves smoulder the most) */ } }
   out.W = wet; return out;
 }
 const W20_VERT_HEAD = "uniform vec4 uW20Pl; varying vec4 vW20;\n", W20_VERT = `
@@ -12277,7 +12277,8 @@ const W20_COLOR = `
       c *= 1.0 - wetK * (0.2 + 0.22 * run + (w20Fur > 0.5 ? 0.16 * smoothstep(0.42, 0.6, wf(vec3(q.x * fqw * 1.1, q.y * 6.0, q.z * fqw * 1.1))) : 0.0));
       c = mix(c, c * vec3(1.0, 0.84, 0.62), 0.35 * wetK); w20Wet = max(w20Fr, wetK * ((w20Fur > 0.5 ? 0.55 : 0.8) + (w20Fur > 0.5 ? 0.35 : 0.2) * run));   // (wet cloth goes darker than wet fur: her shirt's back was a bright halo in the rim light)
       float w20cl = smoothstep(0.45, 1.3, gl_FragCoord.w), fqb = mix(150.0, 64.0, pix);   // (close to the lens: beads of it run down her, small and bright)
-      w20Bead = uW20W * w20cl * smoothstep(0.74, 0.84, wf(vec3(q.x * fqb, q.y * 20.0 + 1.1 * uW20P.w, q.z * fqb))) * (0.4 + 0.6 * run); }
+      w20Bead = uW20W * w20cl * smoothstep(0.74, 0.84, wf(vec3(q.x * fqb, q.y * 20.0 + 1.1 * uW20P.w, q.z * fqb))) * (0.4 + 0.6 * run);
+      if (w20Fur > 0.5) { float fqr = mix(84.0, 44.0, pix); w20Bead = max(w20Bead, 0.8 * uW20W * w20cl * smoothstep(0.7, 0.78, wf(vec3(q.x * fqr, q.y * 7.0 + 0.9 * uW20P.w, q.z * fqr))) * smoothstep(0.35, 0.6, wf(q * 9.0 + 4.0))); } }   // (on her fur they gather and run: longer drops, in patches)
     w20Fr *= smoothstep(0.58, 0.72, wf(q * 36.0 + vec3(0.0, 0.22 * uW20P.w, 0.0)) + 0.25 * (w20Fr - 0.5));
     w20Fr = max(w20Fr, 0.8 * scum);
     diffuseColor.rgb = c;
@@ -12307,7 +12308,7 @@ function wear20Patch(sh) {
 /* the steam: a few soft wisps that rise off a zone the acid is working on, thick just after a hit, a faint smoulder after. Shaded quads that
    face the lens (a curling, tapering streak of vapour each: no points, nothing additive), 16 in all. Pure: a wisp's zone, place and age are
    hashed from its index and its cycle; the zone is chosen by what was steaming when it was born */
-const W20_NW = 16, W20_NZW = 12, w20Steam = (() => {
+const W20_NW = 19, W20_NPW = 16, W20_NZW = 12,   /* (0-11 off her zones, 12-15 off the waterline, 16-18 the drops off her chin) */ w20Steam = (() => {
   if (!WEAR20) return null;
   const g = new THREE.BufferGeometry(), P = new Float32Array(W20_NW * 12), C = new Float32Array(W20_NW * 8), A = new Float32Array(W20_NW * 16), I = [];
   for (let k = 0; k < W20_NW; k++) { [[-1, 0], [1, 0], [1, 1], [-1, 1]].forEach(([x, y], j) => { C[(k * 4 + j) * 2] = x; C[(k * 4 + j) * 2 + 1] = y; }); I.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3); }
@@ -12319,12 +12320,15 @@ const W20_NW = 16, W20_NZW = 12, w20Steam = (() => {
       float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
       void main() { float y = vC.y, s = vWs.x;
+        if (vWs.z < 0.0) { float dx = vC.x / (0.3 + 0.7 * smoothstep(1.0, 0.25, y)), d = length(vec2(dx, (y - 0.38) * 1.25)), da = (1.0 - smoothstep(0.26, 0.36, d)) * -vWs.z;   // (a drop of it: a small amber bead with a tail, lit at its foot)
+          if (da < 0.02) discard; gl_FragColor = vec4(mix(vec3(0.5, 0.29, 0.07), vec3(0.95, 0.74, 0.36), 1.0 - smoothstep(0.0, 0.2, length(vec2(dx + 0.08, (y - 0.3) * 1.25)))), da); return; }
         float x = vC.x + 0.32 * y * sin(y * 4.2 + s * 6.0 + vWs.w) + 0.18 * (n(vec2(y * 3.0 + s * 9.0, vWs.w * 0.6)) - 0.5);
         float wd = mix(0.16, 0.6, y), a = pow(1.0 - smoothstep(0.0, wd, abs(x)), 1.6) * smoothstep(0.0, 0.12, y) * (1.0 - smoothstep(0.45, 1.0, y));
         a *= 0.45 + 0.55 * n(vec2(x * 3.0 + s * 5.0, y * 5.0 - vWs.w * 0.9));
         gl_FragColor = vec4(uCol, a * vWs.z); if (gl_FragColor.a < 0.004) discard; }` }));
   m.frustumCulled = false; m.visible = false; m.renderOrder = 5; m.material.userData.noPs1 = true; noOutline.add(m); return m;
 })();
+const W20_CHIN = [0.0, 0.092];   // (her chin in her head's space: y, z)
 const W20_SRC = [() => [R.head, 0, 0.2, 0, 0.1], () => [R.spine, 0, 0.3, -0.1, 0.1], () => [R.armL.sh, 0, 0.02, 0, 0.06], () => [R.armR.sh, 0, 0.02, 0, 0.06], () => [R.armL.sh, 0, -0.16, 0, 0.06], () => [R.armR.sh, 0, -0.16, 0, 0.06],
   () => [R.armL.el, 0, -0.14, 0, 0.05], () => [R.armR.el, 0, -0.14, 0, 0.05]], _w20v = new V(), _w20S = { t: null, D: new Float32Array(8), F: new Float32Array(8), S: new Float32Array(8) };
 function wear20Frame(tt) {
@@ -12339,7 +12343,7 @@ function wear20Frame(tt) {
   let any = 0; for (let z = 0; z < 8; z++) any = Math.max(any, Z.S[z]);
   const on = char.visible && escapeAt === null && tt > T_FALL && tt < T_SUB; w20Steam.visible = on; if (!on) return;
   const P = w20Steam.geometry.attributes.position.array, A = w20Steam.geometry.attributes.aW.array;
-  for (let k = W20_NZW; k < W20_NW; k++) for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3; P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[(k * 4 + j) * 4 + 2] = 0; }   // (the waterline's: wear20Pool places them)
+  for (let k = W20_NZW; k < W20_NPW; k++) for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3; P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[(k * 4 + j) * 4 + 2] = 0; }   // (the waterline's: wear20Pool places them)
   const w20Py = poolYAt(tt), w20End = 1 - sm(T_FLOOD + 0.5, T_SUB - 0.3, tt); let w20Under = false;   // (the steam ends with the flood: none once she is under)
   for (let k = 0; k < W20_NZW; k++) { const per = 2.2 + 1.4 * hash(k, 201), tc = (tt + hash(k, 202) * 7) / per, cyc = Math.floor(tc), ph = tc - cyc, tb = tt - ph * per;
     const Sb = wear20At(tb, _w20S).S; let tot = 0; for (let z = 0; z < 8; z++) tot += Sb[z];
@@ -12350,6 +12354,13 @@ function wear20Frame(tt) {
       if (w20Under) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }   // (nothing steams under the acid)
       P[o] = _w20v.x; P[o + 1] = _w20v.y; P[o + 2] = _w20v.z;
       A[q] = hash(k, 205) + cyc * 0.37; A[q + 1] = 0.08 + 0.12 * ph + 0.04 * hash(k, 206); A[q + 2] = (LOOK.ps1 ? 0.2 : 0.27) * w20End * al * sm(0, 0.2, ph) * (1 - sm(0.55, 1, ph)); A[q + 3] = tt; } }
+  { // drops off her chin after the deluge, for as long as it runs off her (some 8 s), and only near the lens: farther off they would be specks
+    _w20v.set(0, W20_CHIN[0], W20_CHIN[1]); R.head.localToWorld(_w20v); const cx = _w20v.x, cy = _w20v.y, cz = _w20v.z, dc = cam.position.distanceTo(_w20v);
+    const dk = (Z.W || 0) * sm(0.4, 1.2, Z.Wh || 0) * (1 - sm(5, 9, Z.Wh || 0)) * (1 - sm(1.3, 2.0, dc)) * (cy > w20Py + 0.05 ? 1 : 0);
+    for (let k = W20_NPW; k < W20_NW; k++) { const per = 0.8 + 0.5 * hash(k, 221), tc = (tt + hash(k, 222) * 3) / per, cyc = Math.floor(tc), ph = tc - cyc, tf = Math.max(0, ph - 0.4) * per, fall = 4.9 * tf * tf;
+      const ox = (hash(k * 13 + cyc, 223) - 0.5) * 0.03, a = dk * sm(0, 0.25, ph) * (1 - sm(0.16, 0.3, fall));
+      for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3, q = (k * 4 + j) * 4; if (a < 0.02) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }
+        P[o] = cx + ox; P[o + 1] = cy - 0.012 * sm(0, 0.4, ph) - fall; P[o + 2] = cz; A[q] = 0; A[q + 1] = 0.008 + 0.005 * sm(0, 0.03, fall); A[q + 2] = -a; A[q + 3] = tt; } } }
   w20Steam.geometry.attributes.position.needsUpdate = true; w20Steam.geometry.attributes.aW.needsUpdate = true;
 }
 /* (12d2 boldStoFrame, once the lens is placed and her waterline circles are known) the acid's surface for her shader, and the steam where it
@@ -12360,7 +12371,7 @@ function wear20Pool(t, py, H, n) {
   W20U.uW20Pl.value.set(_w20v.x, _w20v.y, _w20v.z, -(_w20v.x * (e[4] * py + e[12]) + _w20v.y * (e[5] * py + e[13]) + _w20v.z * (e[6] * py + e[14])));
   if (!w20Steam.visible || n <= 0) return;
   const P = w20Steam.geometry.attributes.position.array, A = w20Steam.geometry.attributes.aW.array, amp = sm(T_SPLASH + 0.5, T_SPLASH + 2.5, t) * (1 - sm(T_RISE, T_RISE + 1.5, t)); if (amp <= 0.01) return;
-  for (let k = W20_NZW; k < W20_NW; k++) { const per = 2.6 + 1.2 * hash(k, 211), tc = (t + hash(k, 212) * 7) / per, cyc = Math.floor(tc), ph = tc - cyc, c = H[Math.floor(hash(k * 7 + cyc, 213) * Math.min(n, 4))], an = hash(k * 17 + cyc, 214) * 6.283;
+  for (let k = W20_NZW; k < W20_NPW; k++) { const per = 2.6 + 1.2 * hash(k, 211), tc = (t + hash(k, 212) * 7) / per, cyc = Math.floor(tc), ph = tc - cyc, c = H[Math.floor(hash(k * 7 + cyc, 213) * Math.min(n, 4))], an = hash(k * 17 + cyc, 214) * 6.283;
     const x = c.x + Math.cos(an) * c.z, y = py + 0.02 + 0.09 * ph, z = c.y + Math.sin(an) * c.z;
     for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3, q = (k * 4 + j) * 4; P[o] = x; P[o + 1] = y; P[o + 2] = z;
       A[q] = hash(k, 205) + cyc * 0.37; A[q + 1] = 0.06 + 0.09 * ph + 0.03 * hash(k, 206); A[q + 2] = (LOOK.ps1 ? 0.12 : 0.2) * amp * sm(0, 0.2, ph) * (1 - sm(0.55, 1, ph)); A[q + 3] = t; } }
