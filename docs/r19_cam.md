@@ -64,3 +64,12 @@ Gates: still_ab off vs v40.77 (ps1) 33.6 41.4 50.2: 0.000%. seek_test ps1 OK, de
 | #8 Bones | Bones (her face) 68.2 | **not changed**. Lens 0.2 m up or 0.22 m down: her raised machete arm still hides her face (the lens barely moves under the chamber clamp). A three-quarter face lens shows her face but orbits from her back to a close-up and out within ~1 s as she turns: worse. Needs her arm lowered or her turn earlier in the shot (lab18) | - |
 
 Gates: still_ab off vs v40.87 off (ps1) 28.0 33.3 37.5 58.2 68.8 84.4: 0.000% (note: v40.87 contains cam19 batches 3-4, so compare with the toggle off on both). seek_test ps1 OK, detailed OK.
+
+## Batch 5b (urgent, qa19 #23)
+
+"At the surface (her face)" (83.94) opened on 2-3 frames of blank wall and purple sky after the cut (a flash). Cause: batch 5's 0.25 m lift
+(#14) put the lens inside the drawn wall from the cut's first frame, until the wall's give-way caught up. Clamping the lifted lens inside
+gutSafe's clenched bound still flashed (the drawn wall there is closer in). The lift is removed: the shot is dev's lens again (verified frame
+by frame at 60 fps, 83.88-84.08: `19_at_the_surface_cut_60fps.mp4`, no flash). #14 (the tentacle slabs in that shot) is open again.
+
+Gates: still_ab off vs HEAD-without-this (off) 73.5 84.0 84.4: 0.000%. seek_test ps1 OK.
