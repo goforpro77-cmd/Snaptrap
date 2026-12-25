@@ -355,15 +355,18 @@ function makeAU(opt = {}) {
     // (snd20) the clench: one deep groan of the walls (the beds stand back for it, 17)
     ev_wallgroan: (t, k = 1) => { tone(t, { f: 58, f1: 36, type: "sawtooth", a: 0.25, d: 1.5, g: 0.34 * k, dist: 2 }); tone(t + 0.05, { f: 87, f1: 52, a: 0.3, d: 1.3, g: 0.22 * k }); noise(t + 0.1, { f: 260, q: 4, a: 0.4, d: 1.1, g: 0.2 * k, sweep: 120 }); },
     // (snd20) ev19's pool beat: the tail's wet crack across her wrist; the machete thunking into the wall and juddering there
+    ev_whoosh: (t, A = [0.5, 1]) => { const [len, k] = A; for (let i = 0; i < 3; i++) noise(t + i * len / 3, { f: 700 + 500 * (i % 2), q: 1.4, a: len / 7, d: len / 5, g: 0.05 * k, sweep: 1500 - 500 * (i % 2) }); },   // (the machete turning in the air: three soft passes)
     ev_whack: (t, k = 1) => { noise(t, { f: 2600, q: 1.2, a: 0.003, d: 0.07, g: 0.45 * k, sweep: 600 }); tone(t + 0.005, { f: 210, f1: 80, a: 0.004, d: 0.14, g: 0.4 * k }); noise(t + 0.03, { f: 700, q: 2, a: 0.01, d: 0.16, g: 0.2 * k, sweep: 250 }); },
     ev_thunk: (t, k = 1) => { tone(t, { f: 125, f1: 48, a: 0.004, d: 0.26, g: 0.55 * k }); noise(t, { f: 480, q: 2, a: 0.004, d: 0.12, g: 0.4 * k, sweep: 160 }); tone(t, { f: 610, f1: 590, type: "triangle", a: 0.003, d: 0.5, g: 0.07 * k }); tone(t, { f: 930, f1: 900, type: "triangle", a: 0.003, d: 0.3, g: 0.03 * k });
       let u = 0.08; for (let i = 0; i < 8; i++) { noise(t + u, { f: 950 - 40 * i, q: 8, a: 0.002, d: 0.035, g: 0.13 * k * Math.pow(0.78, i), sweep: 700 }); u += 0.075 + 0.02 * i; } },
     settle: (t) => { for (let i = 0; i < 8; i++) noise(t + i * 0.22 + hash(i, 5) * 0.2, { f: 500 + hash(i, 6) * 600, q: 3, a: 0.01, d: 0.1, g: 0.1 }); },
     gutter: (t) => { noise(t, { f: 2000, q: 1, a: 0.1, d: 0.6, g: 0.1, sweep: 300 }); },
     gameover: (t) => { [220, 174, 146, 110].forEach((f, i) => tone(t + i * 0.42, { f, f1: f * 0.94, type: "square", a: 0.01, d: 0.4, g: 0.12 })); tone(t + 1.7, { f: 55, a: 0.1, d: 2.2, g: 0.3, type: "triangle" }); },
-    win: (t) => { if (SND20) {   // (snd20) relief, not fanfare: one low warm tone swelling and going, a bird far off, her breath slowing (the night comes up in the beds)
-        for (const [f, g] of [[196, 0.07], [293.7, 0.035], [98, 0.05]]) tone(t, { f, a: 0.9, d: 3.6, g }); for (const [dt, f] of [[1.3, 1650], [1.52, 1480], [3.1, 1560]]) tone(t + dt, { f, f1: f * 0.8, a: 0.03, d: 0.16, g: 0.022 });
-        const O = OUTB; OUTB = hbus || O; FX.pant(t + 0.5, 0.9); FX.pant(t + 1.9, 0.7); FX.pant(t + 3.6, 0.5); OUTB = O; return; } [330, 440, 554, 659, 880].forEach((f, i) => tone(t + i * 0.11, { f, type: "square", a: 0.005, d: 0.28, g: 0.1 })); },
+    win: (t) => { if (SND20) {   // (snd20) the release, on the card: a warm chord struck and held (G: root, octave, third, fifth), the roar far under it, a bird, then her breath breaking into a shaky laugh and slowing
+        for (const [f, g] of [[98, 0.13], [196, 0.16], [246.9, 0.09], [293.7, 0.1], [392, 0.05]]) { tone(t, { f, a: 0.05, d: 6, g: g * 1.6 }); tone(t + 0.05, { f: f * 1.004, type: "triangle", a: 0.35, d: 6, g: g * 0.6 }); tone(t + 0.6, { f: f * 0.997, a: 1.2, d: 5, g: g * 0.45 }); }   /* (struck, then held: the envelopes only decay, so the hold is two slower layers) */
+        noise(t, { f: 900, q: 0.7, a: 0.02, d: 0.5, g: 0.06, sweep: 300 }); noise(t + 0.25, { f: 150, q: 1.2, type: "lowpass", a: 0.4, d: 1.6, g: 0.07, sweep: 70 });   // (the strike's air; the thing below, far off and falling away)
+        for (const [dt, f] of [[1.5, 1650], [1.72, 1480], [3.3, 1560]]) tone(t + dt, { f, f1: f * 0.8, a: 0.03, d: 0.16, g: 0.03 });
+        const O = OUTB; OUTB = hbus || O; FX.pant(t + 0.45, 1.2); for (let i = 0; i < 4; i++) noise(t + 1.15 + 0.13 * i, { f: 1500 - 120 * i, q: 1.2, a: 0.012, d: 0.07, g: 0.05 * (1 - 0.17 * i) * X().her, sweep: 900 }); FX.pant(t + 2.1, 0.9); FX.pant(t + 3.5, 0.6); OUTB = O; return; } [330, 440, 554, 659, 880].forEach((f, i) => tone(t + i * 0.11, { f, type: "square", a: 0.005, d: 0.28, g: 0.1 })); },
     ui: (t) => tone(t, { f: 880, type: "square", a: 0.002, d: 0.05, g: 0.08 }),
     mash: (t, m = 0) => tone(t, { f: 300 + m * 500, type: "square", a: 0.002, d: 0.04, g: 0.07 }),
     birds: (t) => { for (let i = 0; i < 14; i++) noise(t + i * 0.05, { f: 2200 + hash(i, 9) * 1800, q: 8, a: 0.01, d: 0.05, g: 0.1 }); },
@@ -433,6 +436,7 @@ function makeAU(opt = {}) {
     // (snd20, face20's "Her face: it burns") one dragged, shaking breath in; the acid hissing on her skin; a small broken sound behind shut lips
     ev_drag: (t, g = 1) => { const k = g * X().her; for (let i = 0; i < 5; i++) noise(t + 0.1 * i, { f: 1100 + 260 * i, q: 1.1, a: 0.035, d: 0.085, g: (0.03 + 0.012 * i) * k * (i % 2 ? 0.7 : 1), sweep: 1500 + 300 * i }); },
     ev_sizzle: (t, A = [1.4, 1]) => { const [len, k] = A; noise(t, { f: 5200, q: 0.8, a: 0.08, d: len, g: 0.05 * k, sweep: 3600 }); for (let u = 0.05; u < len - 0.1; u += 0.07 + 0.09 * Math.random()) noise(t + u, { f: 3000 + 3500 * Math.random(), q: 6, a: 0.002, d: 0.02, g: 0.035 * k * (1 - 0.5 * u / len), sweep: 2000 }); },
+    ev_cutcry: (t, g = 1) => { const k = g * X().her; voice(t, 540, 500, 0.13, 0.03 * k); noise(t + 0.12, { f: 900, q: 3, a: 0.003, d: 0.035, g: 0.06 * k, sweep: 300 }); },   // (a cry that starts and is shut off: her mouth seals against the acid)
     ev_whimper: (t, g = 1) => { const k = g * X().her; voice(t, 380, 345, 0.09, 0.013 * k); voice(t + 0.12, 365, 300, 0.13, 0.011 * k); },
     ev_ugh: (t, g = 0.8) => { const k = g * X().her; voice(t, 215, 168, 0.26, 0.03 * k); noise(t, { f: 1250, q: 2, a: 0.02, d: 0.16, g: 0.07 * k, sweep: 700 }); noise(t + 0.3, { f: 1700, q: 1.8, a: 0.03, d: 0.16, g: 0.1 * k, sweep: 2500 }); },
     // --- the stomach fight ---
@@ -605,7 +609,7 @@ function makeAU(opt = {}) {
   function cue(ct, where, pan, name, arg, when = 0, mix = 1) { if (api.rec) api.rec.push({ k: "c", rt: recT, ct, where, pan, name, arg, w: when, m: mix });   // (snd20: when = real seconds ahead of now; mix = the cue's gain in the mix pass, 17 cueMix)
     const bgc = mix < 0; mix = Math.abs(mix); if (name.startsWith("g_") && mode === "classic") return; const g = gsCueGain(mode, ct, name, where) * mix; if (g <= 0) return; CUEG = g; CUEW = Math.max(0, when); CUEK = 0; CUEN = !SND20 || mix >= 1 ? 99 : SND_LITE ? (mix < 0.5 ? 1 : 2) : mix < 0.8 ? 2 : 3;
     // (snd20 mix) her voice (cries, gasps) on its own bus, the other one-shots dipped 4 dB under it for its length: she is never buried
-    const hv = SND20 && hbus && where === "her" && (name === "cry" || name === "gasp" || name === "g_gasp" || name === "ev_ugh"); const sv = SND20 && hbus && (name === "say" || name === "tail" || name === "pant" || name === "ev_swallow" || name === "ev_drag" || name === "ev_whimper");   // (her lines and scream tails: her bus, no dip of the rest)
+    const hv = SND20 && hbus && where === "her" && (name === "cry" || name === "gasp" || name === "g_gasp" || name === "ev_ugh"); const sv = SND20 && hbus && (name === "say" || name === "tail" || name === "pant" || name === "ev_swallow" || name === "ev_drag" || name === "ev_whimper" || name === "ev_cutcry");   // (her lines and scream tails: her bus, no dip of the rest)
     if (hv && ctx) { OUTB = hbus; CUEG = g * 1.15; const t0 = now() + 0.01 + CUEW; vduck.gain.setTargetAtTime(0.63, Math.max(now(), t0 - 0.03), 0.03); vduck.gain.setTargetAtTime(1, t0 + (name === "cry" ? 0.5 : 0.3), 0.14); }
     if (sv) OUTB = hbus; else if (bgc && !hv && bbus) OUTB = bbus; firePan(pan, name, arg); OUTB = null; CUEG = 1; CUEW = 0; CUEN = 99; CUEK = 0; }
   function setMode(m) { if (!GS_MIX[m] && m !== "classic") return; mode = m; if (ctx) { gs.route(m !== "classic"); if (m === "classic") gsQuiet(); } }

@@ -402,3 +402,66 @@ after the 0.5. Timeline: `docs/audio/r20/snd20_b10_timeline.txt`.
   Lines overlapped by another of her voiced cues (cry, gasp, groan, catch, tail, pant, whimper): 0 of 75.
 - ev19's longer flight (EVB.land 14.36) is picked up by the constants. cam19's shoulder cut-in: no anchor in dev yet.
 - Gates: build OK; seek_test ps1 OK, detailed OK; ps1 OK again after the trim's move. Timeline: `docs/audio/r20/snd20_b13_timeline.txt`.
+
+## Batch 14: the win as a release on the card (qa20 E4); ev19's pool-beat details
+
+- **Win.** It was cued at the card's time already (4.2 scene s after the press = `cardT()`), but its tones swelled over 0.9 s and
+  peaked a second or two after the card, and it lifted the mix under 2 dB. Now the cue reads `cardT() - escapeAt` (it follows the card
+  if the card moves), and the sound is a chord struck in 50 ms and held (G: 98 / 196 / 247 / 294 / 392 Hz; the envelopes only decay,
+  so the hold is two slower layers), the thing's roar far and low under it (a 150 Hz rumble falling away), a bird, then her breath:
+  one pant, four quick shaky breaths (a laugh without voice), two slower pants.
+- Measured, both endings at three press times each (escaped: 13.2, 14.0, 14.9; clawed: 15.3, 15.6, 15.95): from the card -17 ..
+  -20 dBFS for about three real seconds, then -27, -29 (the bed before and after is -28 .. -31): 9-12 dB over the bed. Limiter-input
+  peak -1.3 .. -1.5 dBFS in every run, 0 samples over, most voices at once 26. The probe's rows are one second long, so the onset is
+  placed by the cue (0 ms late in the cue-timing check), not read off the curve.
+- **Pool beat** (ev19's listen-list): a soft turning whoosh while the blade is in the air (`ev_whoosh`, EVB.hit + 0.05 to EVB.land),
+  a short drag after the blade bites (EVB.cut + 0.1), a quiet splash as the thing sinks (EVB.look + 1.15); ev19's second placeholder
+  splash just before the hit is dropped too, so the hit is the wet crack alone. 81-100 s: limiter-input peak -7 dBFS, doubles 0.
+- Gates: build OK; seek_test ps1 OK, detailed OK.
+
+## Batch 15: cam19's cut-in "It eats at her (close)" (0.9 s on her shoulder, 0.5 s after the first gout lands)
+
+- Wired only when the shot is in the list (the shot's name is read at T_EVS0 + EVS.aSpew + 0.6): `ev_sizzle` x2.2 through the shot
+  (the close hiss and crackle, in front), `ev_cutcry` at +0.12 (a cry that starts and is shut off in 0.13 s, on her bus; not one of
+  the names face20's jaw reader takes), the gut beds 60 % down for the shot.
+- Scene 112-121 (ps1, dev v41.04): limiter-input peak -0.4 dBFS, 0 samples over 1.0, doubles 0, most voices at once 30; the hit's
+  second -15.7, the cut-in's second -14.7 (it lies inside the direct hit's raised second, so it is loud, not a hush), the deluge -13.2.
+- Gates: build OK; seek_test ps1 OK, detailed OK. Full film not re-probed after batches 14-15.
+
+## Batch 16: the cut-in as a hush; full re-probe; a listening list
+
+- **Cut-in.** The direct hit's lift now lasts 0.45 s (was 0.9) when the cut-in is on; through the cut-in the mix is 45 % down and the
+  gut beds 85 % down, the sizzle (x3.6) and her shut-off cry (x2.4) on top. One-second RMS: hit -15.7, then -18.3 and -25.0 through
+  the cut-in, -16.5 as the second spew comes in.
+- **Full film** (ps1, dev v41.04 + this branch, 149.95 s, 228.7 real s): limiter-input peak -0.4 dBFS, 0 samples over 1.0; output
+  peak -1.9 dBFS, never at full scale; sources 4278, most voices at once 29, 709 cues, doubles 0, no silences.
+  Best second of each of the four: gulp -11.4, landing -12.0, deluge -13.5, direct hit -13.7. Loudest second that is none of them
+  nor next to one: -16.2 (the clench's crush, 122.1). Margins: gulp 4.8, landing 4.2, deluge 2.7, hit 2.5 dB: the hit gave up
+  1.7 dB of its margin for the hush after it. Timeline: `docs/audio/r20/snd20_b16_timeline.txt`.
+- **Correction to batch 14**: T_EDGE is 18.5 on this clock, so all six press times there were the "escaped" ending. The "clawed"
+  ending measured now at presses 19.0 / 20.5 / 22.5: bed -28 .. -29 before the card, -15 .. -17 on it, -18 .. -21 the next two
+  seconds (11-13 dB over), back to -26 .. -30; limiter-input peak -2.8 .. -4.9 dBFS, at most 28 voices.
+- Gates: build OK; seek_test ps1 OK, detailed OK.
+
+### For the ear: the ten moments I am least sure of (scene seconds, v41.04 clock, default toggles)
+
+Nothing here has been heard by anyone; these are where a number cannot tell me if it works.
+
+1. **25.05-25.3, "NO- NO NO NO-" at the gulp.** The loudest second of the film is her shouted line voice (a wordless formant voice).
+   Does it sound like a person, or like a synth vowel? Same question at 10.5 (the first shout).
+2. **24.4-25.05, the half second before the gulp** (and 68.3-68.95 before the landing). The mix drops to under half. A held
+   breath, or an audible pumping?
+3. **25.3-26.05, the throat's held second.** A creak that does not let go with a tone rising 62 > 98 Hz under it. Strain, or a siren?
+4. **68.95, the stomach landing.** A new body-into-pool thump, x1.7. Heavy and wet, or a kick drum?
+5. **96.24-97.6, the machete struck away.** Wet crack on her wrist, soft whoosh, thunk with eight juddering ticks. Do the ticks read
+   as a blade shivering in flesh, or as clicks?
+6. **114.05-115.4, the direct hit and the shoulder cut-in.** Loud hit, then a hush with a close sizzle and a 0.13 s shut-off cry.
+   Is the sizzle close enough, is the cry too clipped to read?
+7. **119.0-120.3, "Her face: it burns".** The dragged breath (five shaking steps) and the two closed-mouth hums at 119.9. The hums are
+   the sound most at risk of reading wrong: they must be pain, small and broken. If in doubt, cut them (one cue).
+8. **122.05-129, the last act.** One sound in front each second, the rest x0.15 behind a 650 Hz low-pass. Clear, or thin? Is the
+   background audible at all on a phone speaker?
+9. **124.65-133.2, going under.** The whole mix sweeps down to 500 Hz by 128.9, then to 240 Hz by the black. Underwater, or just
+   a dull patch that sounds like a fault?
+10. **An escape, on the card (press + 4.2 s).** The held G chord at 9-13 dB over the bed, then four quick voiceless breaths meant as a
+    shaky laugh. Release, or a jingle again? Does the laugh read as a laugh?
