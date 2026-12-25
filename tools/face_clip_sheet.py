@@ -13,7 +13,7 @@ def load(d):
 def frame(j, r):
     return Image.open(os.path.join(j['dir'], 'f%05d.jpg' % r['i'])).convert('RGB')
 def crop(j, r, im, size=270):
-    k = max(10.0, 3.2 * r['r']); x, y = r['x'], r['y']
+    k = min(400.0, max(10.0, 3.2 * r['r'])); x, y = max(-2000, min(4000, r['x'])), max(-2000, min(4000, r['y']))
     c = im.crop((int(x - k), int(y - k), int(x + k), int(y + k)))
     return c.resize((size, size), Image.NEAREST if k * 2 < size else Image.BILINEAR)
 def readable(r, W, H, minr):
@@ -39,7 +39,7 @@ def pick(rows, n):
     if len(rows) <= n: return rows
     return [rows[round(i * (len(rows) - 1) / (n - 1))] for i in range(n)]
 def ffmpeg(tmp, fps, out):
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(fps), '-i', os.path.join(tmp, '%05d.png'), '-pix_fmt', 'yuv420p', '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-crf', '24', out], check=True)
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(fps), '-i', os.path.join(tmp, '%05d.png'), '-pix_fmt', 'yuv420p', '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-crf', '29', out], check=True)
 
 def stats(j, minr):
     W, H = j['size']; shots = []
