@@ -219,7 +219,7 @@ function wear20Frame(tt) {
   W20U.uW20F.value.set(Z.F[0], Z.F[1], Z.F[2], Z.F[3]); W20U.uW20G.value.set(Z.F[4], Z.F[5], Z.F[6], Z.F[7]);
   { const te = escapeAt !== null ? Math.min(t, escapeAt) : t;   // the pool on her legs: a dose for as long as she has stood in it, and how high it has stood
     W20U.uW20P.value.set(te < T_SPLASH ? 0 : clamp(0.12 * sm(T_SPLASH, T_SPLASH + 2, te) + 0.5 * sm(T_SPLASH + 2, T_CLENCH, te) + 0.38 * sm(T_CLENCH, T_STILL, te), 0, 1),
-      -0.8 + 0.28 * sm(T_SPLASH, T_CLENCH, te) + 0.22 * sm(T_CLENCH, T_FLOOD + 1.5, te), 1 - sm(T_SUB - 1.0, T_SUB - 0.2, te), tt);   // (z: the scum collar's gain: gone as the flood closes over her, qa19 #43: it capped her head from under the surface) W20U.uW20Pl.value.set(0, 0, 0, 10); }
+      -0.8 + 0.28 * sm(T_SPLASH, T_CLENCH, te) + 0.22 * sm(T_CLENCH, T_FLOOD + 1.5, te), 1 - sm(T_SUB - 1.0, T_SUB - 0.2, te), tt); W20U.uW20Pl.value.set(0, 0, 0, 10); }   // (z: the scum collar's gain: gone as the flood closes over her, qa19 #43: it capped her head from under the surface)
   let any = 0; for (let z = 0; z < 8; z++) any = Math.max(any, Z.S[z]);
   const on = char.visible && escapeAt === null && tt > T_FALL && tt < T_SUB; w20Steam.visible = on; if (!on) return;
   const P = w20Steam.geometry.attributes.position.array, A = w20Steam.geometry.attributes.aW.array;
