@@ -379,6 +379,19 @@ function lanternAt(t) {
    then below: in the pool, in her hand, in the wall ---------- */
 let anchorMat = null;
 const _mSeatD = new V(), _mSeatO = new V(), _mSeatR = new THREE.Raycaster(), _mSeatQ = new THREE.Quaternion(), _mSeatZ = new V(0, 0, 1), _mSeatS = new V(), _mSeatN = new V();
+const _mTri = new THREE.Triangle(), _mSeatD2 = new V(), _mIdent = new THREE.Matrix4();
+/* fix18 r20 (qa20 #26): the blade's seat, chosen once on the stomach's rest shape (its soft body's base grid at STO, STO_R) along the blade's
+   fixed line: a face and the point's weights on it, so the blade stays in that flesh as the wall moves, and seeking finds the same place */
+let _mLodge;
+function mLodge(rc) { if (_mLodge !== undefined) return _mLodge; _mLodge = null;
+  const W = stoWall, g = W.mesh.geometry, n = g.attributes.position.count, P = new Float32Array(n * 3), rsF = W.rsF * W.sub, csF = W.csF * W.sub;
+  for (let r = 0; r < W.rows; r++) for (let c = 0; c < W.cols; c++) { const o = (r * W.rs + c * W.cs) * 3, f = (r * rsF + c * csF) * 3; P[o] = W.base[f]; P[o + 1] = W.base[f + 1]; P[o + 2] = W.base[f + 2]; }
+  const rg = new THREE.BufferGeometry(); rg.setAttribute("position", new THREE.BufferAttribute(P, 3)); rg.setIndex(g.index);
+  const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.position.copy(STO); m.scale.copy(STO_R); m.updateMatrixWorld(true);
+  let h = null; for (const x of rc.intersectObject(m, false)) if (Math.abs(x.distance - 1.2) < 0.8 && (!h || Math.abs(x.distance - 1.2) < Math.abs(h.distance - 1.2))) h = x;
+  if (h && h.face) { const v = [h.face.a, h.face.b, h.face.c], A = new V().fromBufferAttribute(rg.attributes.position, v[0]).applyMatrix4(m.matrixWorld), B = new V().fromBufferAttribute(rg.attributes.position, v[1]).applyMatrix4(m.matrixWorld), C = new V().fromBufferAttribute(rg.attributes.position, v[2]).applyMatrix4(m.matrixWorld);
+    const bc = THREE.Triangle.getBarycoord(h.point, A, B, C, new V()); _mLodge = { v, w: [bc.x, bc.y, bc.z] }; }
+  rg.dispose(); return _mLodge; }
 const _mClip = new THREE.Plane(new V(0, 1, 0), 1e6), _mPucker = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.01, 6, 14), new THREE.MeshLambertMaterial({ color: 0x3a0c12 }));
 _mPucker.matrixAutoUpdate = false; _mPucker.visible = false; if (FIX18) { scene.add(_mPucker); renderer.localClippingEnabled = true; machete.children[0].material.clippingPlanes = [_mClip]; }   // (fix18: the blade and its tip share this material)
 const _mOff = new THREE.Matrix4().makeRotationX(-0.25).setPosition(0, -0.06, 0.012);
@@ -414,6 +427,10 @@ function macheteAt(t) {
   if (FIX18) {   // (fix18, r19: STAB_PT hung 0.45-0.6 m short of the resized stomach's wall, so the machete floated in the open after the stab, and the clench later swept the wall past it. Her thrust now drives it home along the blade in 0.12 s, and it stays buried to the guard (0.09 down the blade) where the moving wall is)
     const dn = _mSeatD.set(0, -1, 0).applyQuaternion(q); stomach.updateMatrixWorld(); _mSeatR.set(_mSeatO.copy(pos).addScaledVector(dn, -1.2), dn); _mSeatR.far = 3;
     let h = null; for (const x of _mSeatR.intersectObject(stomach, false)) if (Math.abs(x.distance - 1.2) < 0.8 && (!h || Math.abs(x.distance - 1.2) < Math.abs(h.distance - 1.2))) h = x;   // (the wall surface nearest the old point: a passing clench fold behind it is not the wall it is stuck in)
+    { const L = mLodge(_mSeatR); if (L) { const P = stomach.geometry.attributes.position, w = L.w;   // (r20, qa20 #26: stuck in one place of the wall's flesh, not wherever the ray meets the wall this frame: the clench's folds slid it 0.9 m)
+      _mSeatO.set(0, 0, 0); for (let i = 0; i < 3; i++) _mSeatO.addScaledVector(_mSeatS.fromBufferAttribute(P, L.v[i]), w[i]); _mSeatO.applyMatrix4(stomach.matrixWorld);
+      _mTri.set(_mSeatS.fromBufferAttribute(P, L.v[0]).applyMatrix4(stomach.matrixWorld), _mSeatN.fromBufferAttribute(P, L.v[1]).applyMatrix4(stomach.matrixWorld), _mSeatD2.fromBufferAttribute(P, L.v[2]).applyMatrix4(stomach.matrixWorld));
+      h = { point: _mSeatO.clone(), face: { normal: _mTri.getNormal(new V()).transformDirection(_mIdent) } }; } }
     if (h) { const u = sm(tsto(T_STAB, 0.06), tsto(T_STAB, 0.06) + 0.12, t); pos.lerp(_mSeatO.copy(h.point).addScaledVector(dn, -0.09), u);
       _mClip.normal.copy(dn).negate(); const cn = h.face ? Math.abs(_mSeatN.copy(h.face.normal).transformDirection(stomach.matrixWorld).dot(dn)) : 1; _mClip.constant = dn.dot(_mSeatO.copy(h.point).addScaledVector(dn, (XRAY_TH - 0.008) / Math.max(0.35, cn) + (1 - u) * 0.41));   // (r19 qa19 #26: the blade stops at the wall's outer face (the section's 4.5 cm shell): it never shows out the far side)
       if (u > 0.3) { _mPucker.visible = true; _mPucker.matrix.compose(_mSeatO.copy(h.point).addScaledVector(dn, -0.004), _mSeatQ.setFromUnitVectors(_mSeatZ, dn), _mSeatS.setScalar(sm(0.3, 1, u))); } }   // (and a puckered dark wound where it went in)

@@ -15628,7 +15628,9 @@ function gutAnim(t, real) { STO_NK.t = t;
       if (cut && gutS.lensIn) { const C = stoWall.cage, nb = stoF.nb, sc = stomach.scale, cp = cam.position; let n = 0;
         for (let i = 0; i < C.n; i++) { if (C.g1[i] <= C.k[i]) continue; const x = STO.x + nb[i * 3] * C.k[i] * sc.x - cp.x, y = STO.y + nb[i * 3 + 1] * C.k[i] * sc.y - cp.y, z = STO.z + nb[i * 3 + 2] * C.k[i] * sc.z - cp.z;
           if (x * x + y * y + z * z < 0.81) { C.k[i] = C.g1[i]; C.v[i] = 0; n++; } }
-        if (n) { sbInterp(stoWall); stoPass(t, true); } }
+        const hold = typeof STW_HD !== "undefined" && STW_HD; if (hold) { STW_HD.fill(-1); if (STW_PD) STW_PD.fill(0); }   // (r20, cam19: sto19's hold lets the wall out no faster than STO19_VO: at a cut into a lens in here the wall it had held near the old lens took 12 frames to part round the new one (a fold and the sky in "At the surface (her face)"): on a cut it starts from where it goes)
+        STO_OFT.t = null; STO_FT.t = null;   // (r20: and the wrap and sight-line offset (STO_TAU) and the flesh's own spring (stoFlesh) start where they go: the flesh carried the old wall's fold across the new lens for 12 frames)
+        sbInterp(stoWall); stoPass(t, true); }
       lp.copy(cam.position); }
     STO_WALL.t = t;
   }
@@ -21216,6 +21218,19 @@ function lanternAt(t) {
    then below: in the pool, in her hand, in the wall ---------- */
 let anchorMat = null;
 const _mSeatD = new V(), _mSeatO = new V(), _mSeatR = new THREE.Raycaster(), _mSeatQ = new THREE.Quaternion(), _mSeatZ = new V(0, 0, 1), _mSeatS = new V(), _mSeatN = new V();
+const _mTri = new THREE.Triangle(), _mSeatD2 = new V(), _mIdent = new THREE.Matrix4();
+/* fix18 r20 (qa20 #26): the blade's seat, chosen once on the stomach's rest shape (its soft body's base grid at STO, STO_R) along the blade's
+   fixed line: a face and the point's weights on it, so the blade stays in that flesh as the wall moves, and seeking finds the same place */
+let _mLodge;
+function mLodge(rc) { if (_mLodge !== undefined) return _mLodge; _mLodge = null;
+  const W = stoWall, g = W.mesh.geometry, n = g.attributes.position.count, P = new Float32Array(n * 3), rsF = W.rsF * W.sub, csF = W.csF * W.sub;
+  for (let r = 0; r < W.rows; r++) for (let c = 0; c < W.cols; c++) { const o = (r * W.rs + c * W.cs) * 3, f = (r * rsF + c * csF) * 3; P[o] = W.base[f]; P[o + 1] = W.base[f + 1]; P[o + 2] = W.base[f + 2]; }
+  const rg = new THREE.BufferGeometry(); rg.setAttribute("position", new THREE.BufferAttribute(P, 3)); rg.setIndex(g.index);
+  const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.position.copy(STO); m.scale.copy(STO_R); m.updateMatrixWorld(true);
+  let h = null; for (const x of rc.intersectObject(m, false)) if (Math.abs(x.distance - 1.2) < 0.8 && (!h || Math.abs(x.distance - 1.2) < Math.abs(h.distance - 1.2))) h = x;
+  if (h && h.face) { const v = [h.face.a, h.face.b, h.face.c], A = new V().fromBufferAttribute(rg.attributes.position, v[0]).applyMatrix4(m.matrixWorld), B = new V().fromBufferAttribute(rg.attributes.position, v[1]).applyMatrix4(m.matrixWorld), C = new V().fromBufferAttribute(rg.attributes.position, v[2]).applyMatrix4(m.matrixWorld);
+    const bc = THREE.Triangle.getBarycoord(h.point, A, B, C, new V()); _mLodge = { v, w: [bc.x, bc.y, bc.z] }; }
+  rg.dispose(); return _mLodge; }
 const _mClip = new THREE.Plane(new V(0, 1, 0), 1e6), _mPucker = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.01, 6, 14), new THREE.MeshLambertMaterial({ color: 0x3a0c12 }));
 _mPucker.matrixAutoUpdate = false; _mPucker.visible = false; if (FIX18) { scene.add(_mPucker); renderer.localClippingEnabled = true; machete.children[0].material.clippingPlanes = [_mClip]; }   // (fix18: the blade and its tip share this material)
 const _mOff = new THREE.Matrix4().makeRotationX(-0.25).setPosition(0, -0.06, 0.012);
@@ -21251,6 +21266,10 @@ function macheteAt(t) {
   if (FIX18) {   // (fix18, r19: STAB_PT hung 0.45-0.6 m short of the resized stomach's wall, so the machete floated in the open after the stab, and the clench later swept the wall past it. Her thrust now drives it home along the blade in 0.12 s, and it stays buried to the guard (0.09 down the blade) where the moving wall is)
     const dn = _mSeatD.set(0, -1, 0).applyQuaternion(q); stomach.updateMatrixWorld(); _mSeatR.set(_mSeatO.copy(pos).addScaledVector(dn, -1.2), dn); _mSeatR.far = 3;
     let h = null; for (const x of _mSeatR.intersectObject(stomach, false)) if (Math.abs(x.distance - 1.2) < 0.8 && (!h || Math.abs(x.distance - 1.2) < Math.abs(h.distance - 1.2))) h = x;   // (the wall surface nearest the old point: a passing clench fold behind it is not the wall it is stuck in)
+    { const L = mLodge(_mSeatR); if (L) { const P = stomach.geometry.attributes.position, w = L.w;   // (r20, qa20 #26: stuck in one place of the wall's flesh, not wherever the ray meets the wall this frame: the clench's folds slid it 0.9 m)
+      _mSeatO.set(0, 0, 0); for (let i = 0; i < 3; i++) _mSeatO.addScaledVector(_mSeatS.fromBufferAttribute(P, L.v[i]), w[i]); _mSeatO.applyMatrix4(stomach.matrixWorld);
+      _mTri.set(_mSeatS.fromBufferAttribute(P, L.v[0]).applyMatrix4(stomach.matrixWorld), _mSeatN.fromBufferAttribute(P, L.v[1]).applyMatrix4(stomach.matrixWorld), _mSeatD2.fromBufferAttribute(P, L.v[2]).applyMatrix4(stomach.matrixWorld));
+      h = { point: _mSeatO.clone(), face: { normal: _mTri.getNormal(new V()).transformDirection(_mIdent) } }; } }
     if (h) { const u = sm(tsto(T_STAB, 0.06), tsto(T_STAB, 0.06) + 0.12, t); pos.lerp(_mSeatO.copy(h.point).addScaledVector(dn, -0.09), u);
       _mClip.normal.copy(dn).negate(); const cn = h.face ? Math.abs(_mSeatN.copy(h.face.normal).transformDirection(stomach.matrixWorld).dot(dn)) : 1; _mClip.constant = dn.dot(_mSeatO.copy(h.point).addScaledVector(dn, (XRAY_TH - 0.008) / Math.max(0.35, cn) + (1 - u) * 0.41));   // (r19 qa19 #26: the blade stops at the wall's outer face (the section's 4.5 cm shell): it never shows out the far side)
       if (u > 0.3) { _mPucker.visible = true; _mPucker.matrix.compose(_mSeatO.copy(h.point).addScaledVector(dn, -0.004), _mSeatQ.setFromUnitVectors(_mSeatZ, dn), _mSeatS.setScalar(sm(0.3, 1, u))); } }   // (and a puckered dark wound where it went in)
@@ -22660,12 +22679,13 @@ const CAM19_GLIDE = { "The slam (behind her)": 0.4, "The choke (her face)": 0.45
 function shotBase(t, P) {
   const shots = stagedShots(t, P);
   let i = 0; while (i < shots.length - 1 && t >= shots[i + 1][1]) i++;
-  const a = fcShot(shots[i], t); if (CAM19) C19_SPW_WHOLE.value = C19_WHOLE_SHOTS.has(shots[i][0]) ? 1 : 0; SPW_SHOT.name = shots[i][0]; SPW_SHOT.t0 = shots[i][1];   // (r18d batch 11: the shot on screen, for 12dz)
+  const a = fcShot(shots[i], t); if (CAM19) C19_SPW_WHOLE.value = C19_WHOLE_SHOTS.has(shots[i][0]) ? 1 : 0; SPW_SHOT.name = shots[i][0]; SPW_SHOT.t0 = shots[i][1]; SPW_SHOT.nx = null; SPW_SHOT.u = 0;   // (fix18 r20: the shot blended into and how far, for herBoldFrame's face fill)   // (r18d batch 11: the shot on screen, for 12dz)
   if (i === shots.length - 1) return a;
   const tb = shots[i + 1][1], blendLen = (CAM19 && !shots[i][4] && CAM19_GLIDE[shots[i + 1][0]]) || (shots[i + 1][3] !== undefined ? shots[i + 1][3] : 0.9);
   if (shots[i][4] || shots[i][5]) return a;                                 // (an X-ray shot's lens is out in the earth: no grab push, which would pull it into the gut)
   if (blendLen <= 0.1) return grabPush(t, a);                               // a hard cut
   const u = sm(tb - blendLen, tb, t);
+  SPW_SHOT.nx = shots[i + 1][0]; SPW_SHOT.u = u;
   if (u <= 0) return grabPush(t, a);
   const b = fcShot(shots[i + 1], t);
   if (!a[2] && !b[2]) return [lerp3(a[0], b[0], u), lerp3(a[1], b[1], u)];
@@ -24274,6 +24294,10 @@ function dreadRemainsAt(t) {
      her face   11c herFaceBold: fear and effort pushed 1.35x from rest so they read at normal framing.
    Her materials only (wearShader: every skinned mesh of hers on both model sets); the walls are untouched. */
 const HB = { rim: new THREE.Color(0x3a7cff), fill: new THREE.Color(0xffdcc0), wet: new THREE.Color(0xffdcd2) };
+/* fix18 r20 (qa20 #18): the gullet's face shots came out darker than v40.90 (the lens 9-11 cm further from her face, since open20's
+   inserted seconds put the gullet's own motion at another phase in them, and the softer glint): a soft fill on her alone in those shots, eased
+   with the cut's glide (14_camera shotBase: SPW_SHOT.nx / u); the extra fill, as a multiple of her own */
+const F18_FILL = { "The choke (her face)": 0.5, "Forced through (her face)": 5.0 };
 function herBoldFrame(t) {
   if (!HERBOLD) return;
   const esc = escapeAt !== null, ps1 = LOOK.ps1 ? 1 : 0;
@@ -24282,6 +24306,7 @@ function herBoldFrame(t) {
   const rim = (ps1 ? 1.2 : 2.0) * k * (1 - 0.3 * sm(T_FALL, T_SPLASH, t)) * (1 - 0.35 * dark) * (1 - 0.5 * end);
   HERU.uHerRim.value.set(HB.rim.r * rim, HB.rim.g * rim, HB.rim.b * rim, ps1 ? 2.2 : 2.8);
   HERU.uHerFill.value.copy(HB.fill).multiplyScalar(0.12 * k * (1 - 0.6 * dark) * (1 - 0.5 * end));
+  if (FIX18) { const f = (n) => F18_FILL[n] || 0, w = f(SPW_SHOT.name) * (1 - SPW_SHOT.u) + (SPW_SHOT.nx ? f(SPW_SHOT.nx) * SPW_SHOT.u : 0); if (w > 0) HERU.uHerFill.value.multiplyScalar(1 + w); }   // (fix18 r20, qa20 #18: see F18_FILL)
   const wet = esc ? 0 : clamp(0.3 * sm(T_SNAP - 0.5, T_IN, t) + 0.35 * sm(T_GULP, T_FALL, t) + 0.35 * sm(T_FALL, T_SPLASH + 1.5, t), 0, 1) * (1 - sm(T_AFTER - 0.4, T_AFTER, t));
   // (sph18, "Grip: slam": she comes out of the cardia coated: soaked from the hope beat on, the film and the glints up half again through the slide)
   const exW = EXIT_X > 0 && !esc ? sm(T_EXIT - 0.2, T_SLIDE + 0.6, t) * (1 - sm(T_SPLASH + 1.0, T_SPLASH + 2.5, t)) : 0, wetX = Math.max(wet, exW), gl = 1 + 0.5 * exW;
