@@ -74,3 +74,22 @@ a foot -1.8 mm at 21.80, a finger -11.2 mm at 26.20. Detailed 12 (was 8): the ar
 -9.1 at 21.95, fingers -16..-34 at 22.45-22.55. These pokes were always in the film without inserts (clip_check with both
 inserts off: 9 bad steps, worst -58.5 mm at 17.65); they are now the same frames whatever is inserted, so a fix will hold.
 Not fixed in this batch.
+
+## Batch 3: the hack's five follow-ups (same toggle, `snaptrap-open-hack`)
+
+- The slump after the miss: the blade starts back up at TAUNT_FEINT + 0.62 (was + 0.78) and she rolls down less (twist -0.7, was
+  -0.45); the snarl holds until + 1.02 (terror was at + 0.75). About 0.2 s low now (17.0-17.2), was 0.4.
+- Her face in the first two taunt shots: "They rise (past her)" stands 1.5 m off (was 1.9), "It comes for her" 1.1 m (was 1.45).
+- The prop arm: her hand is planted nearer and wider (0.6 ahead, 0.26 out; was 0.8, 0.1), so the elbow is bent; she shoves up
+  3.5 cm off it into the swing.
+- The wrist: the blade lags her fist 0.6 rad through the wind-up and snaps 0.45 rad past it as the cut lands
+  (10_pose hackWrist, applied to the machete about her fist in 13_vines macheteAt).
+- The cut frame: the hack's lens stands a little wider to the side and looks further toward the feeler.
+Gates: seek_test OK on both models. still_ab with the toggle off on both sides against batch 2 (ps1): 0.000% at 14.6, 15.5,
+16.2, 16.6, 16.9, 17.3, 17.8, 22, 40. joint_snap 14.25-18.2: only the cut (4 frames 173-187 mm) and the old kick at 17.77
+exceed 125 mm. clip_check ps1 12-42: the same 7 steps as batch 2 (the hand at 19.30 is -25.6 mm now).
+Note: the toggle ON against OFF differs later too (4.6% at 22 s, 0.45% at 40 s): the wrist feeler keeps the length it had out
+at the grab, and its tip is somewhere else at the grab now. Not checked further.
+Clip: `b3_hack_ps1.mp4` (14.2-17.9 s), sheets `b3_hack_sheet1_ps1.png`, `b3_hack_sheet2_ps1.png`.
+Still wrong: she still dips for 0.2 s after the miss; the prop arm's bend is modest and nothing presses into the log; the
+wrist snap is on the machete only (her hand does not turn); not re-rendered on the detailed model after these changes.

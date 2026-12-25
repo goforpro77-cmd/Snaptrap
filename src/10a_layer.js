@@ -145,7 +145,7 @@ function handLayer(P, t) {
     if (w <= 0) continue;
     const bp = h.clone().addScaledVector(fw, 0.82).addScaledVector(sd, (i ? 1 : -1) * 0.3).setY(0.03);
     const p = claw > 0 ? clawHand(i, t).lerp(bp, brace / Math.max(brace + claw, 1e-3)) : bp;
-    if (hk > 0 && i === 1) p.lerp(groundHip(t).addScaledVector(fw, 0.8).addScaledVector(sd, 0.1).setY(0.04), hk);   // (her right forearm is the prop she lies on: planted, not clawing)
+    if (hk > 0 && i === 1) p.lerp(groundHip(t).addScaledVector(fw, 0.6).addScaledVector(sd, 0.26).setY(0.04), hk);   // (her right forearm is the prop she lies on: planted, not clawing)
     const hint = sd.clone().multiplyScalar(i ? 0.8 : -0.8).add(new V(0, 0.9, 0)).addScaledVector(fw, -0.3);
     const ex = i ? P.ikR : P.ikL, ew = ex ? ex.w : 0, ik = { p, w: w * (1 - ew), hint };
     if (ex && ew > 0) ik.p = p.clone().lerp(ex.p, ew), ik.w = Math.max(w, ew), ik.hint = ex.hint;
