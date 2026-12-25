@@ -124,6 +124,37 @@ function mash() {
   const q = $("qte"); q.classList.remove("hit"); void q.offsetWidth; q.classList.add("hit"); AU.fire("mash", meter);
   if (meter >= 1 && (t < T_HANG || d.deep)) triggerEscape();
 }
+/* (open21, qa20 E1/E2) the escape's pose starts from the KEYED pose at the escape instant (poseBase), with every layer that had hold of her let go
+   at once (the feelers' pulls, the hands on the ground or the lip, the hang): her root jumped 49 cm in the frame of the escape at 21.0 (15 cm at
+   19.0), her tail 60 deg. escSnap is her whole rig as the swallowed film has her at that instant (posed once, with the escape set aside, and cached
+   on escapeAt: a pure function of it); for ESC_BLEND seconds every bone goes from there to the escape's pose. */
+let _escSnap = null, _escSnapK = null, _escOff = null, _escE0 = null;
+function escSlerp(out, a, b, t) { const c = clamp(a.dot(b), -1, 1); if (c > 0.9995) { out.set(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t).normalize(); return; }
+  const th = Math.acos(c), si = Math.sin(th), k0 = Math.sin((1 - t) * th) / si, k1 = Math.sin(t * th) / si; out.set(k0 * a.x + k1 * b.x, k0 * a.y + k1 * b.y, k0 * a.z + k1 * b.z, k0 * a.w + k1 * b.w).normalize(); }
+function escSnap() {
+  if (_escSnapK === escapeAt && _escSnap) return _escSnap;
+  const e = escapeAt, br = branch; escapeAt = null; branch = "taken";
+  try { const P = pose(herT(e)); applyPose(P, herT(e)); char.updateMatrixWorld(true); } finally { escapeAt = e; branch = br; }
+  const S = []; char.traverse((o) => { if (o.isBone || o === char || o.type === "Object3D" || o.type === "Group") S.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); });
+  const live = char.position.clone(); { const P = pose(e); applyPose(P, e); }                 // the escape's own first frame: where ITS root starts
+  for (const r of S) { const q0 = r[0].quaternion; r.push(q0.clone()); if (r[2].dot(q0) < 0) r[2].set(-r[2].x, -r[2].y, -r[2].z, -r[2].w); }   // (each bone's live rotation written on the side of the escape's first one)
+  _escOff = live.sub(char.position); _escE0 = new Map(S.map((r) => [r[0], r[4]])); _escSnap = S; _escSnapK = e; return S;
+}
+/* her bones turn from the live pose to the escape's over ESC_BLEND; her ROOT is not pulled between a frozen point and a pose that is already
+   travelling (2 m in 0.8 s from the bottom of the hang: that blend alone moved her 14 cm a frame): the gap between where she was and where the
+   escape starts her (_escOff) is carried along and let go over ESC_ROOT seconds */
+const ESC_ROOT = 0.6;
+function escBlend(tt) {
+  if (!ESC21 || escapeAt === null) return; const tau = tt - escapeAt; if (tau < 0 || tau >= Math.max(ESC_BLEND, ESC_ROOT)) return;
+  const cur = new Map(); char.traverse((o) => cur.set(o, [o.position.clone(), o.quaternion.clone(), o.scale.clone()]));
+  const S = escSnap(), S_E0 = _escE0, k = clamp(tau / ESC_BLEND, 0, 1), w = k * k * (3 - 2 * k), kr = clamp(tau / ESC_ROOT, 0, 1), wr = kr * kr * (3 - 2 * kr);
+  for (const [o, c] of cur) { o.position.copy(c[0]); o.quaternion.copy(c[1]); o.scale.copy(c[2]); }
+  for (const [o, p, q, sc] of S) { const c = cur.get(o); if (!c) continue;
+    if (o === char) o.position.copy(c[0]).addScaledVector(_escOff, 1 - wr); else o.position.copy(p).lerp(c[0], w);
+    const e0 = S_E0.get(o), b = c[1]; if (e0 && b.dot(e0) < 0) b.set(-b.x, -b.y, -b.z, -b.w);   // (this frame's rotation on the same side too: three's slerp takes the shorter way round EACH frame, and between an arm up the lip and an arm reaching ahead, near 180 deg apart, the shorter way changed sides from one frame to the next: 114-159 deg flips at +0.18 and +0.23 s)
+    escSlerp(o.quaternion, q, b, w); o.scale.copy(sc).lerp(c[2], w); }
+  char.updateMatrixWorld(true);
+}
 function triggerEscape() {
   escapeAt = t; branch = t < T_EDGE ? "escaped" : "clawed"; herAtEscape = char.position.clone().setY(0.1);
   if (SND20) { AU.cue(0, "", 0, "shriek"); AU.cue(0, "", 0, "rip"); AU.cue(0, "", 0, "shut", undefined, 0.6); }   // (snd20: on the voice bus and the audio clock, so a seek cuts them and the probe hears them)
@@ -464,7 +495,7 @@ function frameBody(now, force) {
 
   const P = pose(herT(t));
   if (END20) END20_SI = shotIndex(t, P);   // (the shot on screen this frame, for 11a armCalm: before her bones are set)
-  applyPose(P, herT(t));
+  applyPose(P, herT(t)); escBlend(herT(t));
   char.visible = escapeAt !== null || t < T_SNAP + 0.085 || (BOLD_GULP && t < T_SNAP + 0.3) || (t >= T_SNAP + 0.3 && t < T_HER_END);   // (round 16 bold gulp: she is never gone at the snap)
   // (the follow lens is placed after the creature pass, but the walls below part round cam.position: a trial step here, on a copy of its
   //  state, puts the lens where that step will put it, so they part round THIS frame's lens. Placed only after them, it read last frame's,
@@ -623,7 +654,7 @@ function frameBody(now, force) {
   const lbA = escapeAt === null ? sm(T_TRIP, T_TRIP + 0.4, t) * (1 - sm(T_CARD - 0.6, T_CARD, t)) + 0.6 * sm(T_AFTER, T_AFTER + 0.5, t) * (1 - sm(T_CARD - 0.6, T_CARD, t)) : sm(T_TRIP, T_TRIP + 0.4, t) * (1 - sm(escapeAt + 1.2, escapeAt + 2.0, t));
   const lb = S.lbx ? Math.min(1, lbA) : 0;
   document.documentElement.style.setProperty("--lb", (lb * 9).toFixed(2) + "vh");
-  let ch = null; for (const c of CHAPTERS) if (t >= c[0] && t < c[0] + 1.4 && (escapeAt === null || c[0] < escapeAt)) ch = c;
+  let ch = null; for (const c of CHAPTERS) if (t >= c[0] && t < c[0] + 1.4 && (escapeAt === null || (c[0] < escapeAt && !(ESC21 && t >= escapeAt)))) ch = c;   // (open21, qa E6: "ACT III THE MAW" stayed up while she climbed out)
   if (ch && ch[0] !== chapterShownAt) { $("chNum").textContent = ch[1] ? `ACT ${ch[1]}` : ""; $("chName").textContent = ch[2]; chapterShownAt = ch[0]; }
   $("chapter").classList.toggle("show", !!ch && S.mode !== "attract");
   const gripOn = t >= T_TRIP && t < cardT() && (escapeAt === null ? t < T_SNAP + 0.1 : t < escapeAt + 1.5);

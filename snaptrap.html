@@ -582,6 +582,9 @@ const HACK21 = OPEN_X > 0 && (() => { try { return localStorage.getItem("snaptra
    (after it, gulpW(t) = t - GULP_X). Off: GULP_X = 0, T_THROAT = T_GULP, gulpW(t) = t */
 const GULP_X = (() => { try { return localStorage.getItem("snaptrap-open-gulp") !== "off"; } catch (e) { return true; } })() ? 1.0 : 0, GULP_H = 0.3, GULP_D = 0.14;
 /* open21 batch 6: POPS EASED in the opening. localStorage `snaptrap-open-ease` = "on" (default) | "off": joints that turned more than 25 deg in a frame mid-shot (tools/bone_turn.js) */
+/* (open21) the two escape endings (qa20 E1, E2, E6, E7): she is blended from her LIVE pose into the escape's over ESC_BLEND s (17_game escBlend), the
+   act title does not show once she is out, "...not today." is said once. "snaptrap-open-esc" = "off": as before. */
+const ESC21 = (() => { try { return localStorage.getItem("snaptrap-open-esc") !== "off"; } catch (e) { return true; } })(), ESC_BLEND = 0.35;
 const EASE21 = (() => { try { return localStorage.getItem("snaptrap-open-ease") !== "off"; } catch (e) { return true; } })();
 const T_TAUNT = 12.75 + CAMP_X, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
 /* open21 batch 2: HER IDLE MOTION KEEPS ITS TIMING WHEN SHOTS ARE INSERTED. localStorage `snaptrap-open-phase` = "on" (default) | "off". Her kicks, struggle noise and breath
@@ -822,7 +825,7 @@ const BARKS = [
   [tsto(T_RISE, 0.92), tsto(T_STILL, -0.67), "*gasp*— please— PLEASE—"], [tsto(T_STILL, -0.65), tsto(T_STILL, -0.25), "…somebody…"], [T_SUB, STO_PACE ? T_SUB + 0.5 : tsto(T_STILL, 0.15), "*glk—*"],
   ...(STO_PACE ? [[T_SUB + 1.05, T_SUB + 1.45, "*mmh— mmhh—*"], [T_SUB + 2.05, T_SUB + 2.4, "*mm…*"]] : []),   // (round 11: muffled, under the acid)
 ];
-const ESC_BARKS = [[0.15, 0.9, "GET OFF!"], [4.0, 5.2, "…not today."], [6.4, 7.6, "…not today."]];
+const ESC_BARKS = [[0.15, 0.9, "GET OFF!"], [4.0, 5.2, "…not today."], ...(ESC21 ? [] : [[6.4, 7.6, "…not today."]])];   // (open21, qa E7: the second one came up under the card)
 const CLAW_BARKS = [[0.1, 0.8, "RRAAGH—"], [1.5, 2.2, "…ha…"], [3.1, 4.3, "…ha. …ha ha…"], [5.5, 7.0, "…I'm keeping the tooth."]];
 
 /* ===== 02_layout.js ===== */
@@ -9042,8 +9045,9 @@ function poseRaw(t) {
   }
   // clawed out: a last heave over the lip as it snaps on nothing, roll clear, lie on her back and breathe
   const out = PIT.clone().addScaledVector(away, RIM + 0.45).setY(0.2), clear = PIT.clone().addScaledVector(away, RIM + 1.5).setY(0.2);
-  const u1 = sm(0, 0.8, tau), u2 = sm(0.8, 1.7, tau), roll = sm(1.7, 2.3, tau);
-  P.hip.copy(P0.hip).lerp(out, easeOut(u1)).lerp(clear, u2); P.hip.y = lerp(P0.hip.y, 0.22, u1); P.hip.y = lerp(P.hip.y, 0.2, u2) + 0.02 * Math.sin(tau * 2) * roll;
+  const T1 = ESC21 ? clamp(P0.hip.distanceTo(out) / 2.2, 0.8, 1.3) : 0.8;   // (open21: from the bottom of the hang it is 2.5 m to the lip: in 0.8 s that is 8-12 cm a frame; no faster than 2.2 m/s on average now)
+  const u1 = sm(0, T1, tau), u2 = sm(0.8, 1.7, tau), roll = sm(1.7, 2.3, tau);
+  P.hip.copy(P0.hip).lerp(out, ESC21 ? u1 : easeOut(u1)).lerp(clear, u2); P.hip.y = lerp(P0.hip.y, 0.22, u1);   // (open21: easeOut on top of the smoothstep started her at full speed, 8-9 cm a frame from the bottom of the hang: three root steps at +0.17 s (qa E1)) P.hip.y = lerp(P.hip.y, 0.2, u2) + 0.02 * Math.sin(tau * 2) * roll;
   P.yaw = lerp(P0.yaw, awayYaw, u1); P.pitch = lerp(P0.pitch, 1.42, u1); P.pitch = lerp(P.pitch, 1.3, roll); P.roll = lerp(0.1 * Math.sin(tau * 9) * (1 - u2), Math.PI, roll);
   const c = tau * 11, breathe = Math.sin(tau * 3.2) * (1 - 0.5 * sm(4, 8, tau));
   P.lSh = [lerp(-2.8 + 0.4 * Math.sin(c), lerp(-2.2, -2.9, roll), u2), lerp(0.3, 0.35, roll)]; P.rSh = [lerp(-2.8 + 0.4 * Math.sin(c + 3), lerp(-2.2, -1.7, roll), u2), lerp(-0.3, -0.9, roll)];
@@ -9051,7 +9055,11 @@ function poseRaw(t) {
   P.lHip = lerp(0.2 + 0.4 * Math.sin(tau * 12) * (1 - u2), -0.5, roll); P.rHip = lerp(0.2 - 0.4 * Math.sin(tau * 12) * (1 - u2), -0.9, roll);
   P.lKnee = lerp(0.5, 0.9, roll); P.rKnee = lerp(0.5, 1.6, roll);
   P.spine = lerp(-0.1, 0.06 * breathe, roll); P.headX = lerp(-0.7, 0.25 + 0.03 * breathe, roll); P.headY = 0.25 * Math.sin(tau * 0.8) * roll; P.ear = lerp(-1, 0.2, sm(4, 6, tau)); P.fear = 1 - sm(2.5, 6, tau); P.mouth = lerp(1, 0.45 + 0.25 * Math.max(0, breathe), roll); P.flail = 0.6 * (1 - roll);
-  if (tau < 1.1) { const w = sm(0, 0.15, tau) * (1 - sm(0.7, 1.0, tau)); P.ikL = { p: GRIP_L, w, hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.4) }; P.ikR = { p: GRIP_R, w, hint: side.clone().multiplyScalar(0.9).addScaledVector(away, 0.4) }; }
+  if (ESC21) {   // (open21, qa E1/E2: her hands went to the lip's grips in 0.15 s from wherever they were (targets whipping 1.2 m, the IK blending between arms 180 deg apart: flips of 80-150 deg at +0.12..0.16 s) and stayed there while her hips went 0.45 m past them, so the arms ended pointing BACK at the pit and flipped again as the IK let go (+0.84 s: right shoulder 149 deg). Now: the keyed arms reach up and ahead as before; from +0.3 s her hands are planted AHEAD of where her hips will lie, one each side, and she hauls herself onto them. The targets do not move, and every pose blended has her arms ahead of her.)
+    if (tau < 1.2) { const w = sm(0.25, 0.75, tau) * (1 - sm(0.8, 1.05, tau)), F = (sg) => out.clone().addScaledVector(away, 0.95).addScaledVector(side, 0.27 * sg).setY(0.05);
+      P.ikL = { p: F(-1), w, hint: side.clone().multiplyScalar(-0.7).setY(0.7) }; P.ikR = { p: F(1), w, hint: side.clone().multiplyScalar(0.7).setY(0.7) }; }
+    return P; }
+  else if (tau < 1.1) { const w = sm(0, 0.15, tau) * (1 - sm(0.7, 1.0, tau)); P.ikL = { p: GRIP_L, w, hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.4) }; P.ikR = { p: GRIP_R, w, hint: side.clone().multiplyScalar(0.9).addScaledVector(away, 0.4) }; }
   return escHandOff(P, P0, tau);
 }
 const _qL = new THREE.Quaternion(), _qR = new THREE.Quaternion();
@@ -9679,7 +9687,7 @@ function swingUp(bone, p, need) {                                          // tu
 }
 const _ctHead = new V(0, 0.1, 0.02), _ctCrown = new V(0, 0.16, -0.04), _ctToe = new V(0, -0.035, 0.13), _ctHeel = new V(0, -0.04, -0.05), _ctTip = new V(0, -0.5, 0), _ctTail = new V(0, -0.1, 0), _ctShin = new V(0, -0.22, 0), _ctEar = new V(0, 0.13, 0), _ctHair = new V(0, -0.08, 0);
 const ctOn = (t) => escapeAt !== null || t < T_IN - 0.3;                // then she is in the creature (herContain)
-const ctHang = (t) => (escapeAt === null ? sm(T_HANG - 0.25, T_HANG, t) : 0);   // hanging in the maw: the funnel (herContain) has her below the lip
+const ctHang = (t) => (escapeAt === null ? sm(T_HANG - 0.25, T_HANG, t) : ESC21 && branch === "clawed" ? 1 - sm(escapeAt + 0.55, escapeAt + 1.15, t) : 0);   // (open21, qa E1: clawing out, the hang let go in the frame of the escape and the lift onto the ground took her as each part of her crossed the lip's edge: 8-12 cm root steps (at +0.17 s before, +0.4 s once the heave was eased). It lets go as she comes to lie on the ground.)   // hanging in the maw: the funnel (herContain) has her below the lip
 const wpt = (o, v, out = new V()) => (v ? out.copy(v).applyMatrix4(o.matrixWorld) : o.getWorldPosition(out));
 const ROOTDBG = { cb: 0, hc: [0, 0, 0] };                                    // tools: the root's per-frame shifts (contactBody lift, herContain)
 function contactBody(P, t) {                                               // before the leg IK, so planted feet stay planted
@@ -25023,6 +25031,37 @@ function mash() {
   const q = $("qte"); q.classList.remove("hit"); void q.offsetWidth; q.classList.add("hit"); AU.fire("mash", meter);
   if (meter >= 1 && (t < T_HANG || d.deep)) triggerEscape();
 }
+/* (open21, qa20 E1/E2) the escape's pose starts from the KEYED pose at the escape instant (poseBase), with every layer that had hold of her let go
+   at once (the feelers' pulls, the hands on the ground or the lip, the hang): her root jumped 49 cm in the frame of the escape at 21.0 (15 cm at
+   19.0), her tail 60 deg. escSnap is her whole rig as the swallowed film has her at that instant (posed once, with the escape set aside, and cached
+   on escapeAt: a pure function of it); for ESC_BLEND seconds every bone goes from there to the escape's pose. */
+let _escSnap = null, _escSnapK = null, _escOff = null, _escE0 = null;
+function escSlerp(out, a, b, t) { const c = clamp(a.dot(b), -1, 1); if (c > 0.9995) { out.set(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t).normalize(); return; }
+  const th = Math.acos(c), si = Math.sin(th), k0 = Math.sin((1 - t) * th) / si, k1 = Math.sin(t * th) / si; out.set(k0 * a.x + k1 * b.x, k0 * a.y + k1 * b.y, k0 * a.z + k1 * b.z, k0 * a.w + k1 * b.w).normalize(); }
+function escSnap() {
+  if (_escSnapK === escapeAt && _escSnap) return _escSnap;
+  const e = escapeAt, br = branch; escapeAt = null; branch = "taken";
+  try { const P = pose(herT(e)); applyPose(P, herT(e)); char.updateMatrixWorld(true); } finally { escapeAt = e; branch = br; }
+  const S = []; char.traverse((o) => { if (o.isBone || o === char || o.type === "Object3D" || o.type === "Group") S.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); });
+  const live = char.position.clone(); { const P = pose(e); applyPose(P, e); }                 // the escape's own first frame: where ITS root starts
+  for (const r of S) { const q0 = r[0].quaternion; r.push(q0.clone()); if (r[2].dot(q0) < 0) r[2].set(-r[2].x, -r[2].y, -r[2].z, -r[2].w); }   // (each bone's live rotation written on the side of the escape's first one)
+  _escOff = live.sub(char.position); _escE0 = new Map(S.map((r) => [r[0], r[4]])); _escSnap = S; _escSnapK = e; return S;
+}
+/* her bones turn from the live pose to the escape's over ESC_BLEND; her ROOT is not pulled between a frozen point and a pose that is already
+   travelling (2 m in 0.8 s from the bottom of the hang: that blend alone moved her 14 cm a frame): the gap between where she was and where the
+   escape starts her (_escOff) is carried along and let go over ESC_ROOT seconds */
+const ESC_ROOT = 0.6;
+function escBlend(tt) {
+  if (!ESC21 || escapeAt === null) return; const tau = tt - escapeAt; if (tau < 0 || tau >= Math.max(ESC_BLEND, ESC_ROOT)) return;
+  const cur = new Map(); char.traverse((o) => cur.set(o, [o.position.clone(), o.quaternion.clone(), o.scale.clone()]));
+  const S = escSnap(), S_E0 = _escE0, k = clamp(tau / ESC_BLEND, 0, 1), w = k * k * (3 - 2 * k), kr = clamp(tau / ESC_ROOT, 0, 1), wr = kr * kr * (3 - 2 * kr);
+  for (const [o, c] of cur) { o.position.copy(c[0]); o.quaternion.copy(c[1]); o.scale.copy(c[2]); }
+  for (const [o, p, q, sc] of S) { const c = cur.get(o); if (!c) continue;
+    if (o === char) o.position.copy(c[0]).addScaledVector(_escOff, 1 - wr); else o.position.copy(p).lerp(c[0], w);
+    const e0 = S_E0.get(o), b = c[1]; if (e0 && b.dot(e0) < 0) b.set(-b.x, -b.y, -b.z, -b.w);   // (this frame's rotation on the same side too: three's slerp takes the shorter way round EACH frame, and between an arm up the lip and an arm reaching ahead, near 180 deg apart, the shorter way changed sides from one frame to the next: 114-159 deg flips at +0.18 and +0.23 s)
+    escSlerp(o.quaternion, q, b, w); o.scale.copy(sc).lerp(c[2], w); }
+  char.updateMatrixWorld(true);
+}
 function triggerEscape() {
   escapeAt = t; branch = t < T_EDGE ? "escaped" : "clawed"; herAtEscape = char.position.clone().setY(0.1);
   if (SND20) { AU.cue(0, "", 0, "shriek"); AU.cue(0, "", 0, "rip"); AU.cue(0, "", 0, "shut", undefined, 0.6); }   // (snd20: on the voice bus and the audio clock, so a seek cuts them and the probe hears them)
@@ -25363,7 +25402,7 @@ function frameBody(now, force) {
 
   const P = pose(herT(t));
   if (END20) END20_SI = shotIndex(t, P);   // (the shot on screen this frame, for 11a armCalm: before her bones are set)
-  applyPose(P, herT(t));
+  applyPose(P, herT(t)); escBlend(herT(t));
   char.visible = escapeAt !== null || t < T_SNAP + 0.085 || (BOLD_GULP && t < T_SNAP + 0.3) || (t >= T_SNAP + 0.3 && t < T_HER_END);   // (round 16 bold gulp: she is never gone at the snap)
   // (the follow lens is placed after the creature pass, but the walls below part round cam.position: a trial step here, on a copy of its
   //  state, puts the lens where that step will put it, so they part round THIS frame's lens. Placed only after them, it read last frame's,
@@ -25522,7 +25561,7 @@ function frameBody(now, force) {
   const lbA = escapeAt === null ? sm(T_TRIP, T_TRIP + 0.4, t) * (1 - sm(T_CARD - 0.6, T_CARD, t)) + 0.6 * sm(T_AFTER, T_AFTER + 0.5, t) * (1 - sm(T_CARD - 0.6, T_CARD, t)) : sm(T_TRIP, T_TRIP + 0.4, t) * (1 - sm(escapeAt + 1.2, escapeAt + 2.0, t));
   const lb = S.lbx ? Math.min(1, lbA) : 0;
   document.documentElement.style.setProperty("--lb", (lb * 9).toFixed(2) + "vh");
-  let ch = null; for (const c of CHAPTERS) if (t >= c[0] && t < c[0] + 1.4 && (escapeAt === null || c[0] < escapeAt)) ch = c;
+  let ch = null; for (const c of CHAPTERS) if (t >= c[0] && t < c[0] + 1.4 && (escapeAt === null || (c[0] < escapeAt && !(ESC21 && t >= escapeAt)))) ch = c;   // (open21, qa E6: "ACT III THE MAW" stayed up while she climbed out)
   if (ch && ch[0] !== chapterShownAt) { $("chNum").textContent = ch[1] ? `ACT ${ch[1]}` : ""; $("chName").textContent = ch[2]; chapterShownAt = ch[0]; }
   $("chapter").classList.toggle("show", !!ch && S.mode !== "attract");
   const gripOn = t >= T_TRIP && t < cardT() && (escapeAt === null ? t < T_SNAP + 0.1 : t < escapeAt + 1.5);
@@ -25662,6 +25701,7 @@ const SETUP_LIST = [
   ["snaptrap-open-campact", "Acting in the look over the bones: the skull, a swallow, her grip (new)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-phase", "Her struggle keeps its timing when shots are inserted (round 21)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-ease", "Opening: joint pops eased", [["on", "On"], ["off", "Off"]], "Opening"],
+  ["snaptrap-open-esc", "Escape endings: blended from her live pose", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-gulp", "The gulp look (a held second in the throat's mouth)", [["on", "On: 1 s longer; the funnel's gulp seen from above"], ["off", "Off"]], "Opening"],
   ["snaptrap-open-hack", "The hack re-posed: blade arm free, a clear swing at the feeler (new)", [["on", "On"], ["off", "Off"]], "Opening"],
   ["snaptrap-vines", "Feelers", [["bold", "Bold"], ["classic", "Classic"]], "Opening"],

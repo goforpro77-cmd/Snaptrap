@@ -1368,8 +1368,9 @@ function poseRaw(t) {
   }
   // clawed out: a last heave over the lip as it snaps on nothing, roll clear, lie on her back and breathe
   const out = PIT.clone().addScaledVector(away, RIM + 0.45).setY(0.2), clear = PIT.clone().addScaledVector(away, RIM + 1.5).setY(0.2);
-  const u1 = sm(0, 0.8, tau), u2 = sm(0.8, 1.7, tau), roll = sm(1.7, 2.3, tau);
-  P.hip.copy(P0.hip).lerp(out, easeOut(u1)).lerp(clear, u2); P.hip.y = lerp(P0.hip.y, 0.22, u1); P.hip.y = lerp(P.hip.y, 0.2, u2) + 0.02 * Math.sin(tau * 2) * roll;
+  const T1 = ESC21 ? clamp(P0.hip.distanceTo(out) / 2.2, 0.8, 1.3) : 0.8;   // (open21: from the bottom of the hang it is 2.5 m to the lip: in 0.8 s that is 8-12 cm a frame; no faster than 2.2 m/s on average now)
+  const u1 = sm(0, T1, tau), u2 = sm(0.8, 1.7, tau), roll = sm(1.7, 2.3, tau);
+  P.hip.copy(P0.hip).lerp(out, ESC21 ? u1 : easeOut(u1)).lerp(clear, u2); P.hip.y = lerp(P0.hip.y, 0.22, u1);   // (open21: easeOut on top of the smoothstep started her at full speed, 8-9 cm a frame from the bottom of the hang: three root steps at +0.17 s (qa E1)) P.hip.y = lerp(P.hip.y, 0.2, u2) + 0.02 * Math.sin(tau * 2) * roll;
   P.yaw = lerp(P0.yaw, awayYaw, u1); P.pitch = lerp(P0.pitch, 1.42, u1); P.pitch = lerp(P.pitch, 1.3, roll); P.roll = lerp(0.1 * Math.sin(tau * 9) * (1 - u2), Math.PI, roll);
   const c = tau * 11, breathe = Math.sin(tau * 3.2) * (1 - 0.5 * sm(4, 8, tau));
   P.lSh = [lerp(-2.8 + 0.4 * Math.sin(c), lerp(-2.2, -2.9, roll), u2), lerp(0.3, 0.35, roll)]; P.rSh = [lerp(-2.8 + 0.4 * Math.sin(c + 3), lerp(-2.2, -1.7, roll), u2), lerp(-0.3, -0.9, roll)];
@@ -1377,7 +1378,11 @@ function poseRaw(t) {
   P.lHip = lerp(0.2 + 0.4 * Math.sin(tau * 12) * (1 - u2), -0.5, roll); P.rHip = lerp(0.2 - 0.4 * Math.sin(tau * 12) * (1 - u2), -0.9, roll);
   P.lKnee = lerp(0.5, 0.9, roll); P.rKnee = lerp(0.5, 1.6, roll);
   P.spine = lerp(-0.1, 0.06 * breathe, roll); P.headX = lerp(-0.7, 0.25 + 0.03 * breathe, roll); P.headY = 0.25 * Math.sin(tau * 0.8) * roll; P.ear = lerp(-1, 0.2, sm(4, 6, tau)); P.fear = 1 - sm(2.5, 6, tau); P.mouth = lerp(1, 0.45 + 0.25 * Math.max(0, breathe), roll); P.flail = 0.6 * (1 - roll);
-  if (tau < 1.1) { const w = sm(0, 0.15, tau) * (1 - sm(0.7, 1.0, tau)); P.ikL = { p: GRIP_L, w, hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.4) }; P.ikR = { p: GRIP_R, w, hint: side.clone().multiplyScalar(0.9).addScaledVector(away, 0.4) }; }
+  if (ESC21) {   // (open21, qa E1/E2: her hands went to the lip's grips in 0.15 s from wherever they were (targets whipping 1.2 m, the IK blending between arms 180 deg apart: flips of 80-150 deg at +0.12..0.16 s) and stayed there while her hips went 0.45 m past them, so the arms ended pointing BACK at the pit and flipped again as the IK let go (+0.84 s: right shoulder 149 deg). Now: the keyed arms reach up and ahead as before; from +0.3 s her hands are planted AHEAD of where her hips will lie, one each side, and she hauls herself onto them. The targets do not move, and every pose blended has her arms ahead of her.)
+    if (tau < 1.2) { const w = sm(0.25, 0.75, tau) * (1 - sm(0.8, 1.05, tau)), F = (sg) => out.clone().addScaledVector(away, 0.95).addScaledVector(side, 0.27 * sg).setY(0.05);
+      P.ikL = { p: F(-1), w, hint: side.clone().multiplyScalar(-0.7).setY(0.7) }; P.ikR = { p: F(1), w, hint: side.clone().multiplyScalar(0.7).setY(0.7) }; }
+    return P; }
+  else if (tau < 1.1) { const w = sm(0, 0.15, tau) * (1 - sm(0.7, 1.0, tau)); P.ikL = { p: GRIP_L, w, hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.4) }; P.ikR = { p: GRIP_R, w, hint: side.clone().multiplyScalar(0.9).addScaledVector(away, 0.4) }; }
   return escHandOff(P, P0, tau);
 }
 const _qL = new THREE.Quaternion(), _qR = new THREE.Quaternion();
