@@ -8,11 +8,11 @@
    usage: node tools/audio_probe.js [--fps 60 (the frame rate played at: 8 = a slow phone)] [--html snaptrap.html] [--models ps1] [--ls k=v,k=v] [--from 0] [--to end] [--speed 0.75] [--mode <gut sound>]
           [--out docs/audio/r20] [--tag on_] [--sr 32000] [--style vhs80] [--seek "40>120,120>60"] [--pause "50:3"] [--nosheet 1]
    --ls: localStorage keys set before load (snaptrap-evbeat=off,snaptrap-evseq=off for the reference film).
-   --seek a>b: while playing, at scene time a jump to b (as the scrub bar: setT, then play goes on); --pause t:s: at scene t hold s real seconds.
+   --seek a>b: while playing, at scene time a jump to b (as the scrub bar: setT, then play goes on); --pause t:s: at scene t hold s real seconds. --escape t: she breaks free at scene t (the branch ending plays on).
    Writes <out>/<tag>probe.json, <tag>film.wav, <tag>timeline.txt, <tag>sheet*.png */
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), cp = require('child_process');
-const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, ls: '', from: '0', to: 'end', speed: null, mode: null, out: 'docs/audio/r20', tag: '', sr: '32000', style: null, seek: '', pause: '', nosheet: '', fps: '60' };
+const a = process.argv.slice(2), opt = { html: 'snaptrap.html', models: null, ls: '', from: '0', to: 'end', speed: null, mode: null, out: 'docs/audio/r20', tag: '', sr: '32000', style: null, seek: '', pause: '', nosheet: '', fps: '60', escape: '' };
 for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)] = a[++i];
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
@@ -35,12 +35,12 @@ for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) opt[a[i].slice(2)]
   const ms = 1000 / +opt.fps;
   await p.evaluate(({ from, speed }) => { const s = window.__st; s.start('play'); s.S.hand = 0; s.S.sound = true; if (speed) s.S.speed = speed; s.dbg.renderer.render = () => {}; s.setT(from); s.manual(true); s.audio.AU.rec = []; s.play(true); }, { from, speed: opt.speed ? +opt.speed : 0 });
   const t0 = Date.now(); let lastLog = 0;
-  for (;;) { const r = await p.evaluate(({ to, seeks, pauses, ms }) => { const s = window.__st; window.__ev = window.__ev || [];
+  for (;;) { const r = await p.evaluate(({ to, seeks, pauses, ms, escAt }) => { const s = window.__st; window.__ev = window.__ev || []; const esc = escAt === null ? null : (window.__esc = window.__esc || { a: escAt, done: 0 });
       for (let i = 0; i < 120 && (s.t < to - 1e-6 || seeks.some((k) => !k.done)); i++) {
-        const sk = seeks.find((k) => !k.done && s.t >= k.a && s.t < k.a + 0.5); if (sk) { sk.done = 1; window.__ev.push(['seek', s.audio.AU.rec.length, sk.a, sk.b]); s.setT(sk.b); s.play(true); }
+        if (esc && !esc.done && s.t >= esc.a) { esc.done = 1; window.__ev.push(['escape', s.audio.AU.rec.length, s.t, s.t]); s.escapeNow(s.t); s.play(true); } const sk = seeks.find((k) => !k.done && s.t >= k.a && s.t < k.a + 0.5); if (sk) { sk.done = 1; window.__ev.push(['seek', s.audio.AU.rec.length, sk.a, sk.b]); s.setT(sk.b); s.play(true); }
         const pz = pauses.find((k) => !k.done && s.t >= k.a && s.t < k.a + 0.5 && seeks.every((q) => q.done)); if (pz) { pz.done = 1; window.__ev.push(['pause', s.audio.AU.rec.length, pz.a, pz.b]); s.play(false); for (let j = 0; j < pz.b * 1000 / ms; j++) s.tick(ms); s.play(true); }
         s.tick(ms); }
-      return { t: s.t, seeks, pauses }; }, { to, seeks, pauses, ms });
+      return { t: s.t, seeks, pauses }; }, { to, seeks, pauses, ms , escAt: opt.escape ? +opt.escape : null });
     seeks.forEach((k, i) => k.done = r.seeks[i].done); pauses.forEach((k, i) => k.done = r.pauses[i].done);
     if (Date.now() - lastLog > 30000) { lastLog = Date.now(); process.stderr.write(`  capture: scene ${r.t.toFixed(1)} / ${to.toFixed(1)} s (${((Date.now() - t0) / 1000).toFixed(0)} s)\n`); }
     if (r.t >= to - 1e-6 && seeks.every((k) => k.done)) break; if (Date.now() - t0 > 3.6e6) throw new Error('capture too slow'); }

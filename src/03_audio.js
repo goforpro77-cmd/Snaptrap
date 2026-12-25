@@ -82,7 +82,7 @@ function periCueT() {
     for (let t = tc - 3; t < tc; t += 0.01) if (at(t, GWP_PART.hd) > 0.5) { tOn = t; break; }
     let was = false; for (let t = tc; t < tc + 3.5; t += 0.01) { const q = at(t, GWP_PART.ft); if (q > 0.5) was = true; else if (was && q < 0.3) { tOff = t; break; } }
     if (tOff < 0) for (let t = tc; t < tc + 3; t += 0.01) if (at(t, 0) < 0.3) { tOff = t; break; }   // (the last: still on her hips as she goes into the cardia)
-    if (tOn < 0 || tOff < 0 || tOn < T_GULP + 0.3 || tOff > T_FALL - 0.05) continue; _periCue.push([tOn, tc, tOff, 0.75 + 0.25 * at(tc, 0)]); }
+    if (tOn < 0 || tOff < 0 || tOn < T_THROAT + 0.3 || tOff > T_FALL - 0.05) continue; _periCue.push([tOn, tc, tOff, 0.75 + 0.25 * at(tc, 0)]); }
   return _periCue;
 }
 function gsCues(herCueTimes = []) {
@@ -102,7 +102,7 @@ function gsCues(herCueTimes = []) {
   else if (GULWAVE) {
     const M = PUMP_MARKS, put = (tc, D, str) => { const a = tc - D * GULW_BACK / (GULW_BACK + GULW_FWD), u2t = (u) => a + u * D;   // (12a5 gulwPut: the ring at her - GULW_BACK + u (GULW_BACK + GULW_FWD))
         const on = gulwOn(tc) * (1 - slamSt(tc)), tOn = u2t(0.27), tOff = u2t(0.78);
-        if (tOn < T_GULP + 0.3 || tOff > T_FALL - 0.05) return; ring(tOn, tc, tOff, str * on); };
+        if (tOn < T_THROAT + 0.3 || tOff > T_FALL - 0.05) return; ring(tOn, tc, tOff, str * on); };
     for (let i = 0; i < M.length; i += 2) { if (M[i] < T_GULP || M[i] > T_FALL) continue; const P = i + 1 < M.length ? M[i + 1] - M[i] : M[i] - M[i - 1];
       put(M[i] + 0.6 * P, GULW_LIFE * (0.88 + 0.24 * gulwHash(i, 2)), 0.7 + 0.3 * gulwHash(i, 1)); }
     for (const [tc, str] of GULW_XR) put(tc, GULW_LIFE * 0.9, str);
@@ -136,7 +136,7 @@ function gsCueGain(mode, ct, name, where) {
    set, every update() and firePan() is logged with its real-time stamp (tools/audio_render.js records a play-through this way). */
 function makeAU(opt = {}) {
   let ctx = null, master = null, bus = {}, amb = null, heart = null, started = false, muf = null, breath = null, panicS = 0, score = null, PAN = 0, stun = null, rev = null, beastLast = -1;
-  let mode = opt.mode || GUTSND, CUEG = 1, OUTB = null, recT = 0; let DEST = null, TAP = null, vbus = null, vear = null, hbus = null, vduck = null, stunD = null, stunW = null, pauseS = 0, CUEW = 0; const gs = { q: 0, hold: 0, nWet: 0, nPop: 0, nBlp: 0, bassLast: -1 };
+  let mode = opt.mode || GUTSND, CUEG = 1, OUTB = null, recT = 0; let DEST = null, TAP = null, vbus = null, vear = null, hbus = null, vduck = null, bbus = null, stunD = null, stunW = null, pauseS = 0, CUEW = 0; const gs = { q: 0, hold: 0, nWet: 0, nPop: 0, nBlp: 0, bassLast: -1 };
   const now = () => ctx.currentTime;
   let seed = 0x2f6b9d13; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   function noiseBuf(sec = 2) { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * sec), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; return b; }
@@ -319,24 +319,46 @@ function makeAU(opt = {}) {
     // (snd20) her lines, wordless: one muffled formant voice a line, shaped to its syllables (17 saySpec: A.d the line's scene seconds, A.y its
     // syllables [start, length (fractions of the line), vowel 0-4, stress 0 / 1 / 2 = a question's rise, kind 0 word / 1 hum / 2 breath], A.s soft).
     // Breathy, frightened (a tremor), under the subtitle like a voice through a wall: not speech. Three sources a line.
-    say: (t, A) => { if (!A || !A.y || !A.y.length) return; const D = A.d / Math.max(0.2, S.speed || 0.75), k = X().her * (A.s ? 0.7 : 1), end = t + D + 0.35, VF = [[820, 1250], [520, 1700], [340, 2000], [520, 950], [360, 850]];
-      const o = ctx.createOscillator(); o.type = "sawtooth"; const tr = ctx.createOscillator(); tr.frequency.value = 6.3 + 1.5 * hash(Math.floor(t * 7), 401); const tg = ctx.createGain(); tg.gain.value = 6; tr.connect(tg); tg.connect(o.frequency);
-      const f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), g2 = ctx.createGain(), lp = ctx.createBiquadFilter(), gv = ctx.createGain(), gn = ctx.createGain(), mix = ctx.createGain(); f1.type = f2.type = "bandpass"; f1.Q.value = 5; f2.Q.value = 7; g2.gain.value = 0.5; lp.type = "lowpass"; lp.frequency.value = 1500; gv.gain.value = 0; gn.gain.value = 0;
-      o.connect(f1); o.connect(f2); f1.connect(lp); f2.connect(g2); g2.connect(lp); lp.connect(gv); gv.connect(mix);
-      const nz = ctx.createBufferSource(); nz.buffer = NB; nz.loop = true; const nf = ctx.createBiquadFilter(); nf.type = "bandpass"; nf.frequency.value = 1500; nf.Q.value = 0.9; nz.connect(nf); nf.connect(gn); gn.connect(mix); out(mix);
-      A.y.forEach(([u0, ul, v, st, kind], i) => { const ts = t + u0 * D, L = Math.max(0.05, ul * D * 0.85), at = Math.min(0.035, L * 0.3), h = hash(i, 402 + Math.floor(A.d * 100));
-        let f = 232 * (1 - 0.09 * u0) * (A.s ? 0.92 : 1) * (0.975 + 0.05 * h) * (kind === 1 ? 0.8 : 1), fa = f, fb = f * 0.94; if (st === 1) { fa = f * 1.12; fb = f * 1.34; } else if (st === 2) { fa = f; fb = f * 1.24; }
+    say: (t, A) => { if (!A || !A.y || !A.y.length) return; const sh = !!A.sh, D = A.d / Math.max(0.2, S.speed || 0.75), k = X().her * (sh ? 1 : (A.s ? 0.7 : 1) * (A.g || 1)), end = t + D + 0.35, VF = [[820, 1250], [520, 1700], [340, 2000], [520, 950], [360, 850]];
+      // the source: a saw through a low-pass (a glottal pulse: no raw buzz), then two vowel formants. Quiet lines: dull pulse, no tremor (the pitch
+      // drifts along each syllable), more breath. A shouted line (A.sh: mostly capitals, or ending "!") IS the cry, articulated: the cry's own
+      // pitch range (500 > 430 Hz, stressed syllables up to 600), its shake and its level, the open throat beside the formants.
+      const o = ctx.createOscillator(); o.type = "sawtooth"; const glot = ctx.createBiquadFilter(); glot.type = "lowpass"; glot.frequency.value = sh ? 2600 : 950; glot.Q.value = 0.5; o.connect(glot); let tr = null;
+      if (sh) { tr = ctx.createOscillator(); tr.frequency.value = 7.5 + 2 * hash(Math.floor(t * 7), 401); const tg = ctx.createGain(); tg.gain.value = 17; tr.connect(tg); tg.connect(o.frequency); }
+      const f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), g2 = ctx.createGain(), lp = ctx.createBiquadFilter(), gv = ctx.createGain(), gn = ctx.createGain(), mix = ctx.createGain(); f1.type = f2.type = "bandpass"; f1.Q.value = sh ? 2.5 : 5; f2.Q.value = sh ? 4 : 7; g2.gain.value = 0.5; lp.type = "lowpass"; lp.frequency.value = 1500; lp.Q.value = 0.6; gv.gain.value = 0; gn.gain.value = 0;
+      glot.connect(f1); glot.connect(f2); f1.connect(lp); f2.connect(g2); g2.connect(lp); lp.connect(gv); gv.connect(mix); if (sh) { const dry = ctx.createGain(); dry.gain.value = 0.75; glot.connect(dry); dry.connect(lp); }
+      const nz = ctx.createBufferSource(); nz.buffer = NB; nz.loop = true; const nf = ctx.createBiquadFilter(); nf.type = "bandpass"; nf.frequency.value = sh ? 1700 : 1300; nf.Q.value = 0.8; nz.connect(nf); nf.connect(gn); gn.connect(mix); out(mix);
+      A.y.forEach(([u0, ul, v, st, kind], i) => { const ts = t + u0 * D, L = Math.max(0.05, ul * D * 0.85), at = Math.min(sh ? 0.03 : 0.045, L * 0.3), h = hash(i, 402 + Math.floor(A.d * 100));
+        let f = (sh ? 500 * (1 - 0.13 * u0) : 232 * (1 - 0.09 * u0) * (A.s ? 0.92 : 1)) * (0.975 + 0.05 * h) * (kind === 1 ? 0.8 : 1), fa = f, fb = f * (sh ? 0.92 : 0.94); if (st === 1) { fa = f * (sh ? 1.08 : 1.12); fb = f * (sh ? 1.2 : 1.34); } else if (st === 2) { fa = f; fb = f * 1.24; }
         o.frequency.setValueAtTime(fa, ts); o.frequency.linearRampToValueAtTime(fb, ts + L * 0.7); const F = kind === 1 ? [280, 900] : VF[v] || VF[0]; f1.frequency.setValueAtTime(F[0], ts); f2.frequency.setValueAtTime(F[1], ts); lp.frequency.setValueAtTime(kind === 1 ? 520 : 1500, ts);
-        const pv = kind === 2 ? 0 : 0.11 * k * (st === 1 ? 1.5 : 1) * (kind === 1 ? 1.2 : 1), pn = (kind === 2 ? 0.1 : 0.036 + 0.014 * h) * k;
-        gv.gain.setValueAtTime(0, ts); gv.gain.linearRampToValueAtTime(pv, ts + at); gv.gain.setTargetAtTime(0, ts + L * 0.6, L * 0.14); gn.gain.setValueAtTime(0, ts); gn.gain.linearRampToValueAtTime(pn, ts + 0.012); gn.gain.setTargetAtTime(pn * (kind === 2 ? 0 : 0.35), ts + (kind === 2 ? L * 0.5 : 0.04), kind === 2 ? L * 0.2 : 0.03); if (kind !== 2) gn.gain.setTargetAtTime(0, ts + L * 0.6, L * 0.14); });
-      o.start(t); tr.start(t); nz.start(t); o.stop(end); tr.stop(end); nz.stop(end); },
+        const pv = kind === 2 ? 0 : (sh ? 0.24 * (st === 1 ? 1.35 : 1) : 0.11 * (st === 1 ? 1.5 : 1)) * k * (kind === 1 ? 1.2 : 1), pn = (kind === 2 ? 0.1 : sh ? 0.07 : 0.058 + 0.02 * h) * k;
+        gv.gain.setValueAtTime(0, ts); gv.gain.linearRampToValueAtTime(pv, ts + at); gv.gain.setTargetAtTime(0, ts + L * 0.6, L * 0.14); gn.gain.setValueAtTime(0, ts); gn.gain.linearRampToValueAtTime(pn, ts + 0.012); gn.gain.setTargetAtTime(pn * (kind === 2 ? 0 : 0.45), ts + (kind === 2 ? L * 0.5 : 0.04), kind === 2 ? L * 0.2 : 0.03); if (kind !== 2) gn.gain.setTargetAtTime(0, ts + L * 0.6, L * 0.14); });
+      if (vduck && (sh || (A.g || 1) > 2)) { vduck.gain.setTargetAtTime(sh ? 0.63 : 0.7, Math.max(now(), t - 0.03), 0.04); vduck.gain.setTargetAtTime(1, t + D, 0.12); }   // (the one-shots stand back under a line; as under a cry for a shout)
+      o.start(t); nz.start(t); o.stop(end); nz.stop(end); if (tr) { tr.start(t); tr.stop(end); } },
     pant: (t, g = 1) => { const k = g * X().her; noise(t, { f: 1350, q: 1, a: 0.09, d: 0.15, g: 0.05 * k, sweep: 1900 }); noise(t + 0.3, { f: 1000, q: 0.9, a: 0.07, d: 0.2, g: 0.035 * k, sweep: 620 }); },   // (her mouth open on a breath: in, out)
     // a scream's tail (her mouth still wide after a cry: the voice falling away into breath)
     tail: (t, g = 1) => { const k = g * X().her; voice(t, 330, 215, 0.34, 0.024 * k); noise(t + 0.05, { f: 1500, q: 0.9, a: 0.06, d: 0.34, g: 0.05 * k, sweep: 900 }); },
+    // (snd20) spew21's fluid landing: the gout hitting (a heavy wet slap), the rope pouring for len s (a dark hiss of liquid, slaps as it
+    // breaks on her and the wall), the run-off reaching the pool (bloops). A = [len, k]
+    ev_pour: (t, A) => { const len = (A && A[0]) || 1, k = (A && A[1]) || 1; tone(t, { f: 88, f1: 46, a: 0.008, d: 0.3, g: 0.4 * k }); noise(t, { f: 900, q: 0.9, a: 0.006, d: 0.16, g: 0.4 * k, sweep: 320 });
+      noise(t + 0.03, { f: 620, q: 0.6, type: "lowpass", a: 0.08, d: len, g: 0.26 * k, sweep: 380 }); noise(t + 0.05, { f: 1700, q: 0.8, a: 0.1, d: len * 0.8, g: 0.07 * k, sweep: 1100 });
+      const n = Math.round(3 + 3 * len); for (let i = 0; i < n; i++) { const u = (i + hash(i, 411)) / n; FX.wetslap(t + 0.12 + u * len, (0.3 - 0.12 * u) * k); if (i % 2) bloop(t + 0.3 + u * len * 1.2, 0.09 * k, 110 + 200 * hash(i, 412)); } },
+    // (snd20 dynamics) the stomach landing: her body into the pool (a body thump, the pool thrown up and falling back)
+    ev_land: (t, k = 1) => { tone(t, { f: 84, f1: 30, a: 0.006, d: 0.75, g: 0.7 * k }); noise(t, { f: 1300, q: 0.6, type: "lowpass", a: 0.01, d: 0.85, g: 0.5 * k, sweep: 300 }); noise(t + 0.02, { f: 2200, q: 0.8, a: 0.02, d: 0.3, g: 0.16 * k, sweep: 900 });
+      for (let i = 0; i < 6; i++) FX.wetslap(t + 0.18 + 0.75 * hash(i, 421) ** 0.8, (0.32 - 0.04 * i) * k); for (let i = 0; i < 5; i++) bloop(t + 0.3 + 0.9 * hash(i, 422), 0.1 * k, 100 + 200 * hash(i, 423)); },
+    ev_swallow: (t, k = 1) => { const g = k * X().her; tone(t, { f: 150, f1: 88, a: 0.012, d: 0.1, g: 0.1 * g }); noise(t, { f: 700, q: 4, a: 0.004, d: 0.05, g: 0.05 * g, sweep: 300 }); noise(t + 0.13, { f: 500, q: 3, a: 0.01, d: 0.07, g: 0.04 * g }); },   // (a dry swallow)
+    // (snd20) the clench: one deep groan of the walls (the beds stand back for it, 17)
+    ev_wallgroan: (t, k = 1) => { tone(t, { f: 58, f1: 36, type: "sawtooth", a: 0.25, d: 1.5, g: 0.34 * k, dist: 2 }); tone(t + 0.05, { f: 87, f1: 52, a: 0.3, d: 1.3, g: 0.22 * k }); noise(t + 0.1, { f: 260, q: 4, a: 0.4, d: 1.1, g: 0.2 * k, sweep: 120 }); },
+    // (snd20) ev19's pool beat: the tail's wet crack across her wrist; the machete thunking into the wall and juddering there
+    ev_whack: (t, k = 1) => { noise(t, { f: 2600, q: 1.2, a: 0.003, d: 0.07, g: 0.45 * k, sweep: 600 }); tone(t + 0.005, { f: 210, f1: 80, a: 0.004, d: 0.14, g: 0.4 * k }); noise(t + 0.03, { f: 700, q: 2, a: 0.01, d: 0.16, g: 0.2 * k, sweep: 250 }); },
+    ev_thunk: (t, k = 1) => { tone(t, { f: 125, f1: 48, a: 0.004, d: 0.26, g: 0.55 * k }); noise(t, { f: 480, q: 2, a: 0.004, d: 0.12, g: 0.4 * k, sweep: 160 }); tone(t, { f: 610, f1: 590, type: "triangle", a: 0.003, d: 0.5, g: 0.07 * k }); tone(t, { f: 930, f1: 900, type: "triangle", a: 0.003, d: 0.3, g: 0.03 * k });
+      let u = 0.08; for (let i = 0; i < 8; i++) { noise(t + u, { f: 950 - 40 * i, q: 8, a: 0.002, d: 0.035, g: 0.13 * k * Math.pow(0.78, i), sweep: 700 }); u += 0.075 + 0.02 * i; } },
     settle: (t) => { for (let i = 0; i < 8; i++) noise(t + i * 0.22 + hash(i, 5) * 0.2, { f: 500 + hash(i, 6) * 600, q: 3, a: 0.01, d: 0.1, g: 0.1 }); },
     gutter: (t) => { noise(t, { f: 2000, q: 1, a: 0.1, d: 0.6, g: 0.1, sweep: 300 }); },
     gameover: (t) => { [220, 174, 146, 110].forEach((f, i) => tone(t + i * 0.42, { f, f1: f * 0.94, type: "square", a: 0.01, d: 0.4, g: 0.12 })); tone(t + 1.7, { f: 55, a: 0.1, d: 2.2, g: 0.3, type: "triangle" }); },
-    win: (t) => { [330, 440, 554, 659, 880].forEach((f, i) => tone(t + i * 0.11, { f, type: "square", a: 0.005, d: 0.28, g: 0.1 })); },
+    win: (t) => { if (SND20) {   // (snd20) relief, not fanfare: one low warm tone swelling and going, a bird far off, her breath slowing (the night comes up in the beds)
+        for (const [f, g] of [[196, 0.07], [293.7, 0.035], [98, 0.05]]) tone(t, { f, a: 0.9, d: 3.6, g }); for (const [dt, f] of [[1.3, 1650], [1.52, 1480], [3.1, 1560]]) tone(t + dt, { f, f1: f * 0.8, a: 0.03, d: 0.16, g: 0.022 });
+        const O = OUTB; OUTB = hbus || O; FX.pant(t + 0.5, 0.9); FX.pant(t + 1.9, 0.7); FX.pant(t + 3.6, 0.5); OUTB = O; return; } [330, 440, 554, 659, 880].forEach((f, i) => tone(t + i * 0.11, { f, type: "square", a: 0.005, d: 0.28, g: 0.1 })); },
     ui: (t) => tone(t, { f: 880, type: "square", a: 0.002, d: 0.05, g: 0.08 }),
     mash: (t, m = 0) => tone(t, { f: 300 + m * 500, type: "square", a: 0.002, d: 0.04, g: 0.07 }),
     birds: (t) => { for (let i = 0; i < 14; i++) noise(t + i * 0.05, { f: 2200 + hash(i, 9) * 1800, q: 8, a: 0.01, d: 0.05, g: 0.1 }); },
@@ -403,6 +425,10 @@ function makeAU(opt = {}) {
     ev_lunge: (t, g = 1) => { noise(t - 0.12, { f: 190, q: 1, type: "lowpass", a: 0.12, d: 0.5, g: 0.5 * g, sweep: 520, rate: 0.6 }); tone(t, { f: 64, f1: 34, a: 0.01, d: 0.5, g: 0.5 * g }); noise(t + 0.02, { f: 1300, q: 0.8, a: 0.006, d: 0.3, g: 0.4 * g, sweep: 320 });
       for (let i = 0; i < 5; i++) FX.wetslap(t + 0.15 + 0.11 * i + 0.05 * hash(i, 371), (0.3 - 0.04 * i) * g); },
     // her disgust as it brushes her: a short shuddering retch behind closed teeth (voiced, low, bitten off), the breath after it. Fear and disgust only
+    // (snd20, face20's "Her face: it burns") one dragged, shaking breath in; the acid hissing on her skin; a small broken sound behind shut lips
+    ev_drag: (t, g = 1) => { const k = g * X().her; for (let i = 0; i < 5; i++) noise(t + 0.1 * i, { f: 1100 + 260 * i, q: 1.1, a: 0.035, d: 0.085, g: (0.03 + 0.012 * i) * k * (i % 2 ? 0.7 : 1), sweep: 1500 + 300 * i }); },
+    ev_sizzle: (t, A = [1.4, 1]) => { const [len, k] = A; noise(t, { f: 5200, q: 0.8, a: 0.08, d: len, g: 0.05 * k, sweep: 3600 }); for (let u = 0.05; u < len - 0.1; u += 0.07 + 0.09 * Math.random()) noise(t + u, { f: 3000 + 3500 * Math.random(), q: 6, a: 0.002, d: 0.02, g: 0.035 * k * (1 - 0.5 * u / len), sweep: 2000 }); },
+    ev_whimper: (t, g = 1) => { const k = g * X().her; voice(t, 380, 345, 0.09, 0.013 * k); voice(t + 0.12, 365, 300, 0.13, 0.011 * k); },
     ev_ugh: (t, g = 0.8) => { const k = g * X().her; voice(t, 215, 168, 0.26, 0.03 * k); noise(t, { f: 1250, q: 2, a: 0.02, d: 0.16, g: 0.07 * k, sweep: 700 }); noise(t + 0.3, { f: 1700, q: 1.8, a: 0.03, d: 0.16, g: 0.1 * k, sweep: 2500 }); },
     // --- the stomach fight ---
     crush: (t, g = 0.5) => { tone(t, { f: 74, f1: 30, type: "triangle", a: 0.07, d: 0.6, g: 0.75 * g, dist: 2 }); noise(t, { f: 900, q: 3, a: 0.06, d: 0.3, g: 0.5 * g, sweep: 160 });     // a squeeze from the top down: the pitch falls with it
@@ -564,37 +590,39 @@ function makeAU(opt = {}) {
   }
   /* (snd20) the one-shots' bus: every voice of this "epoch" goes through vbus (and the ear-ring through vear); cut() fades the epoch out in
      ~40 ms and opens a new one, so nothing rings on over a seek or a pause, and what was scheduled ahead is silenced with it */
-  function newVoices() { if (!vduck) { vduck = ctx.createGain(); vduck.connect(bus.sfx); } vbus = ctx.createGain(); vbus.connect(vduck); hbus = ctx.createGain(); hbus.connect(bus.sfx); vear = ctx.createGain(); vear.connect(bus.ear); }
+  function newVoices() { if (!vduck) { vduck = ctx.createGain(); vduck.connect(bus.sfx); } vbus = ctx.createGain(); vbus.connect(vduck); hbus = ctx.createGain(); hbus.connect(bus.sfx); bbus = ctx.createBiquadFilter(); bbus.type = "lowpass"; bbus.frequency.value = 650; bbus.Q.value = 0.5; bbus.connect(vbus);   /* (the background layer: the last act's crowd, dull and far) */ vear = ctx.createGain(); vear.connect(bus.ear); }
   function cut() { if (api.rec) api.rec.push({ k: "x", rt: recT }); if (!ctx || !vbus) return; const t0 = now();
     for (const g of [vbus, vear, hbus]) { g.gain.setValueAtTime(1, t0); g.gain.linearRampToValueAtTime(0, t0 + 0.04); }
     newVoices(); if (stunD) { for (const [p, v] of [[stunD.gain, 1], [stunW.gain, 0]]) { p.cancelScheduledValues(t0); p.setTargetAtTime(v, t0, 0.03); } } gs.nWet = gs.nPop = gs.nBlp = 0; score.next = 0; beastLast = -1; }
-  function fire(name, ...args) { if (!ctx || !S.sound) return; try { FX[name](now() + 0.01 + CUEW, ...args); } catch (e) {} }
+  function fire(name, ...args) { if (!ctx || !S.sound) return; try { FX[name](now() + 0.01 + CUEW, ...args); } catch (e) { if (window.__sndErr) window.__sndErr(name, e); } }
   function firePan(pan, name, ...args) { PAN = pan || 0; fire(name, ...args); PAN = 0; }
   /* a scene cue (17_game fireCues): ct its scene time, where (her/sto/pit) for the option's mix (gsCueGain); the g_ ones are round 15's */
   function cue(ct, where, pan, name, arg, when = 0, mix = 1) { if (api.rec) api.rec.push({ k: "c", rt: recT, ct, where, pan, name, arg, w: when, m: mix });   // (snd20: when = real seconds ahead of now; mix = the cue's gain in the mix pass, 17 cueMix)
-    if (name.startsWith("g_") && mode === "classic") return; const g = gsCueGain(mode, ct, name, where) * mix; if (g <= 0) return; CUEG = g; CUEW = Math.max(0, when); CUEK = 0; CUEN = !SND20 || mix >= 1 ? 99 : SND_LITE ? (mix < 0.5 ? 1 : 2) : mix < 0.8 ? 2 : 3;
+    const bgc = mix < 0; mix = Math.abs(mix); if (name.startsWith("g_") && mode === "classic") return; const g = gsCueGain(mode, ct, name, where) * mix; if (g <= 0) return; CUEG = g; CUEW = Math.max(0, when); CUEK = 0; CUEN = !SND20 || mix >= 1 ? 99 : SND_LITE ? (mix < 0.5 ? 1 : 2) : mix < 0.8 ? 2 : 3;
     // (snd20 mix) her voice (cries, gasps) on its own bus, the other one-shots dipped 4 dB under it for its length: she is never buried
-    const hv = SND20 && hbus && where === "her" && (name === "cry" || name === "gasp" || name === "g_gasp" || name === "ev_ugh"); const sv = SND20 && hbus && (name === "say" || name === "tail" || name === "pant");   // (her lines and scream tails: her bus, no dip of the rest)
+    const hv = SND20 && hbus && where === "her" && (name === "cry" || name === "gasp" || name === "g_gasp" || name === "ev_ugh"); const sv = SND20 && hbus && (name === "say" || name === "tail" || name === "pant" || name === "ev_swallow" || name === "ev_drag" || name === "ev_whimper");   // (her lines and scream tails: her bus, no dip of the rest)
     if (hv && ctx) { OUTB = hbus; CUEG = g * 1.15; const t0 = now() + 0.01 + CUEW; vduck.gain.setTargetAtTime(0.63, Math.max(now(), t0 - 0.03), 0.03); vduck.gain.setTargetAtTime(1, t0 + (name === "cry" ? 0.5 : 0.3), 0.14); }
-    if (sv) OUTB = hbus; firePan(pan, name, arg); if (hv || sv) OUTB = null; CUEG = 1; CUEW = 0; CUEN = 99; CUEK = 0; }
+    if (sv) OUTB = hbus; else if (bgc && !hv && bbus) OUTB = bbus; firePan(pan, name, arg); OUTB = null; CUEG = 1; CUEW = 0; CUEN = 99; CUEK = 0; }
   function setMode(m) { if (!GS_MIX[m] && m !== "classic") return; mode = m; if (ctx) { gs.route(m !== "classic"); if (m === "classic") gsQuiet(); } }
   function gsQuiet() { glide(gs.duck.gain, 1); glide(bus.sfx.gain, 1); for (const n of [gs.dr, gs.rush.g, gs.slurp.g, gs.strain.g]) glide(n.gain, 0); glide(bus.amb.gain, 0.5); gs.nWet = gs.nPop = gs.nBlp = 0; gs.bassLast = -1; gs.q = gs.hold = 0; }
   const glide = (param, v, tc = 0.05) => param.setTargetAtTime(v, ctx.currentTime, tc);
   /* beds, once a frame. panic 0..1 (her face and body: 17_game) drives the heart and the breath; flesh 0..1 the stomach's churn, crush 0..1 the
      wave squeezing down it right now, acid 0..1 the pool's hiss, tension 0..1 the rising tone, muffle 0..1 the ear going under. */
   function update(dt, prm) { if (api.rec) api.rec.push({ k: "u", rt: recT, dt, p: Object.assign({}, prm) }); recT += prm.rdt || dt; updateBeds(dt, prm); }   // (rdt: the frame's real length where it is over the beds' 0.05 s step: the recording's stamps stay real time at low frame rates)
-  function updateBeds(dt, { gt = 0, gin = false, crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, strain = 0, strainHz = 9, muffle = 0, score: scoreAmt = 0, inside = 0, beast = 0, beastPh = 0, beastPan = 0, paused = false }) {
+  function updateBeds(dt, { gt = 0, gin = false, esc = -1, dyn = 1, crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, strain = 0, strainHz = 9, muffle = 0, score: scoreAmt = 0, inside = 0, beast = 0, beastPh = 0, beastPan = 0, paused = false }) {
     if (!ctx) return;
-    if (SND20) { pauseS += ((paused ? 1 : 0) - pauseS) * Math.min(1, dt * (paused ? 5 : 9)); }   // (snd20: paused, or the film over: the mix sinks to a quiet bed, back up in a breath)
+    if (SND20) { pauseS += ((paused ? 1 : 0) - pauseS) * Math.min(1, dt * (paused ? 5 : 9)); }
+    if (SND20 && gs.pre) gs.pre.gain.setTargetAtTime((SND_LITE ? 0.9 : 1) * dyn, now(), 0.025);   // (the film's dynamics, 17 dynAt: a hush before each of the four big moments, the moment itself over the rest)   // (snd20: paused, or the film over: the mix sinks to a quiet bed, back up in a breath)
     master.gain.value += ((S.sound ? S.vol : 0) * (1 - 0.8 * pauseS) - master.gain.value) * Math.min(1, dt * 6);
     const nc = mode !== "classic" && gin, bk = nc ? (mode === "dread" ? 0.35 : 0.6) : 1;   // (round 15: in the gut the options carry their own body drone; v36's beds sit lower under it)
     // (and in the gut the options loosen the bus compressor: v36's -14 dB at 6:1 with its makeup gain held every bed up against the hits;
     //  -9 dB at 3:1 with a softer knee leaves the dynamics to the mix and the peaks to the limiter)
     { const c = gs.comp; glide(c.threshold, nc ? -9 : -14, 0.4); glide(c.ratio, nc ? 3 : 6, 0.4); glide(c.knee, nc ? 10 : 30, 0.4); }
     amb.cg.gain.value = crickets * 0.06; amb.dg.gain.value = drone * 0.35 * (nc ? 0.3 : 1); amb.wg.gain.value = 0.05 + wind * 0.12;
-    if (SND20) { amb.cg.gain.value *= 1.7; amb.wg.gain.value *= 2.2; if (!gin && gt >= T_BONES) amb.dg.gain.value *= 0.4; if (!gin && gt >= T_AFTER) { const k = 1 + 0.8 * sm(T_AFTER, T_AFTER + 1.5, gt); amb.cg.gain.value *= k; amb.wg.gain.value *= k; } }   // (snd20 mix: the jungle was 32 dB under the finale; "Later" was a flat saw drone as loud as the hunt)
+    if (SND20) { amb.cg.gain.value *= 1.7; amb.wg.gain.value *= 2.2; if (!gin && gt >= T_BONES) amb.dg.gain.value *= 0.4; if (esc > 0) { const k = 1 + 1.2 * sm(0.8, 3, esc); amb.cg.gain.value *= k; amb.wg.gain.value *= k; }   /* (an ending outside: the night comes up as the maw falls quiet) */ if (!gin && gt >= T_AFTER) { const k = 1 + 0.8 * sm(T_AFTER, T_AFTER + 1.5, gt); amb.cg.gain.value *= k; amb.wg.gain.value *= k; } }   // (snd20 mix: the jungle was 32 dB under the finale; "Later" was a flat saw drone as loud as the hunt)
     let mf = Math.min(260 + 17700 * Math.pow(1 - clamp(muffle, 0, 1), 3), 18000 - 15000 * clamp(inside, 0, 1));
     if (mode !== "classic" && gin) mf = Math.min(mf, 240 + 2800 * Math.pow(1 - sm(tsto(T_STILL, 0.1), T_BLACK, gt), 2));   // (round 15: the silence closing in, T_STILL .. T_BLACK)
+    if (SND20 && gin && mode !== "classic" && gt > T_FLOOD && gt < T_BLACK) mf = Math.min(mf, 3000 * Math.pow(500 / 3000, sm(T_FLOOD, T_SUB, gt)));   // (the flood: everything sinks under with her, 3 kHz > 500 Hz as she goes under at T_SUB)
     glide(muf.frequency, mf, 0.08);   // inside: dull, boomy (the body's tail below)
     glide(rev.send.gain, 0.5 * clamp(inside, 0, 1), 0.2);
     // the creature's heart: a lub-dub each time its phase (beastBeat, scene time) crosses a beat; nothing on a seek

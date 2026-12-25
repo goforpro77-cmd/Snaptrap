@@ -162,3 +162,123 @@ Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev v41.00 (its tog
 Clips: `b4_unroll_ps1.mp4` (toggle off over on), `b4_unroll_detailed.mp4`; stills `b4_unroll_ps1.jpg`, `b4_unroll_detailed.jpg`.
 Still wrong: lens 2 looks at her against the dark far wall, so her face is dimmer there than in lens 1. When lab18's slower turn lands,
 the cut will fall where her face passes the everter's bearing by 0.2 (about the middle of the turn); to be looked at again then.
+
+## Batch 5 (on dev v41.02): the reaction lens's fill; disgust beside B's mouth
+
+- **Re-check of the two-lens reaction shot on v41.02** (with end20's blending and cam19's changes): unchanged. Lens 1 holds, hard cut at her
+  turn, lens 2 at 1.08-1.12 m, her face 0.84-0.87 to it. No swing.
+- **Fill on her in lens 2.** While lens 2 is on screen (cut to cut, so nothing fades or flashes) her hemisphere fill is raised most of the way
+  back (F20.fill 0.8) and her key by half; the walls are untouched (their fill is compensated as before). Hook: two terms in 12d1 gutLookFrame.
+- **"The second one (close)"** (cam19's orbit now shows her face beside B's mouth). Was: one eye shut, the other a slit, for the whole shot;
+  mouth wandering between tiles. Now: both eyes screwed shut as it touches her; twice they snap wide open on it (brush+0.6 and +1.5, 0.3 s
+  each, pinprick pupils, brows up) and screw shut again; between her words and the two gags her lips are pressed shut (the sealed and
+  disgust mouths); her head is drawn back and further off it, with a fresh wrench at contact and after the first look (a small turn added
+  on top of lab18's, in faceStep). No blink inside a snap.
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev v41.02 0.000 % at 11 times (ps1) and 4 (detailed).
+Clips: `b5_second_ps1.mp4` (before over after), `b5_second_detailed.mp4`, `b5_unroll_fill_ps1.mp4`; still `b5_second_ps1.jpg`.
+Still wrong: on the detailed model the pressed lips are weak (her jaw hangs between the gags); the insert check was not re-run for this
+batch (no shot was touched).
+
+## Batch 6 (dev v41.02): her face under the direct hit and the deluge
+
+Timed on 12dzs `spew21Impacts()` (A 113.05-114.35, B 114.58-115.38 at 0.4, the roof 115.58-117.48; a fallback on the EVS table if it is off).
+For each: a cry as it lands (mouth wide, eyes shut hard), cut off after 0.2 s as it runs over her face; while it runs, everything shut and her
+lips sealed (the sealed mouth on PS1), no widening for the next fright, and a groan or gasp cue that falls inside it stays behind her teeth; when
+it stops she drags one breath in with her eyes still shut. Her own line ("*aagh-* It BURNS-") wins over the seal.
+PS1 tiles, before: scream / A / frown / snarl wandering, eyes half open at 113.75-114.25 and 114.9-115.35 under the flow.
+After: scream 113.1, sealed 113.3-114.4, breath 114.55, scream 115.45, her line, sealed 116.35-117.55, breath 117.65; eyes shut throughout the flows.
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev v41.02 0.000 % at 9 times (ps1) and 3 (detailed).
+Clips: `b6_spew_ps1.mp4` (before over after), `b6_spew_detailed.mp4`; still `b6_spew_ps1.jpg`.
+**Not visible on screen:** neither shot shows her face. "It spews by her" (112.3-114.75) is a wide with her head 26 px across and the stream
+across it; "The roof lets go" (114.75-117.9) looks down on the crown of her curled head. The performance is there for any lens that can see it.
+
+## Batch 7 (dev v41.02): "The last camp (her face)"
+
+She held one face (eyes open, centred, mouth at rest, two blinks) for the whole 1.5 s close-up. Four keys now (only when the camp insert is
+on): eyes down on the bones as the shot opens, across to the pack, a look round the clearing with her ears up, back down with her mouth set
+into the double take that follows. Unease only. PS1 eye tiles: down 5.75, (two blinks), down 6.4, side 6.5, centre, other side 6.75-7.05,
+blink, down + frown 7.2, wide 7.4.
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev v41.02 0.000 % at 8 times (ps1), 2 (detailed).
+Clips: `b7_camp_ps1.mp4` (before over after), `b7_camp_detailed.mp4`.
+Still wrong: two blinks close together at 6.0 and 6.25 (the old blink list) make the first half second read as fluttering; her head does not
+move with her eyes (open21's body).
+
+## Hair and braids audit (dev v41.02 + batch 7; measured, PS1 set, whole film at 60 fps)
+
+Measured from the braids' bone chains (`tools/face_clip.js` now logs them as `br`), not from pictures: in most shots the braids are behind
+her or under the hat and pack, and my two attempts at frame strips were too tight to judge. So this is a list of what the numbers say, for
+whoever owns the swing (11a `secChain`, lab18); the plait's shape and colour (08eb, mine) were not changed.
+
+1. **The braids fold back on themselves.** A bend of more than 120 degrees between two successive 6.6 cm links (a zigzag, not a curve) is
+   present in 29 % of all frames: 39 % of the opening, 35 % of the fight, 37 % of the swallow, 54 % of the everter sequence (97-119 s),
+   4 % after it. Worst shots by frames: "Dragged down (one take)", "The everter unrolls (close)", "The stomach turns on her", "It comes
+   at her", "The roof lets go", "The slash". In the camp close-up the left braid's last three links zigzag while she stands still
+   (it is lying on the pack: the push-out seems to fold the tip). Likely cause: the proxy / pack push-out acting per bone with nothing
+   keeping the chain straight (the links' stiffness is 0.01-0.03 at the tip).
+2. **Pops** (the tip jumps more than 3 cm in one frame against its own motion, relative to her head, inside one shot): 473 frames. Worst:
+   32.50 and 32.62 "Shoved on (cutaway)" 28 and 19 cm; 25.36, 25.55 "Dragged down (one take)" 28 and 22 cm; 23.87 same shot 22 cm;
+   26.16 "Stuck in the throat (her face)" 16 cm; 29.15 "From below: her legs kick" 15 cm; 12.86 "Trip" 15 cm; 14.21 "The slash" 14 cm;
+   7.66 "Her face: what's that?" 13 cm; 61.66 "From below: the bulbs" 12 cm.
+3. **Chatter** (the tip reversing direction six or more times in a second: the banned jitter if it shows): seconds 14-17 (40 reversals
+   in second 16, "It comes for her (her face)" / "The feint (side)"), 20-23, 32, 50, 125-129 ("At the surface (her face)").
+4. Not measured: the braids passing through her trunk (the tool's trunk bones were not found, the test was void); her head hair and
+   fringe (no bones to read; they are rigid with the head, so they neither pop nor swing, and they do not react to the acid or the wet).
+5. Seen, not measured: in every frame I looked at for the face work the fringe and the hat hide her brows on PS1, which is why the eyes
+   and mouth carry the whole performance there.
+
+## Batch 8 (dev v41.03+): "Her face: it burns", an added shot after the deluge
+
+- **Added time, 1.4 s** (`snaptrap-burn`, default on, needs snaptrap-face20; a row in the settings). The everter sequence is 1.4 s longer
+  (EVS_X = 20 + BURN_X; the evseq row of FILM_INSERTS carries it). Everything in the sequence that was keyed from its end is now keyed from
+  EVS_E = EVS_X - BURN_X (12dz, 7 places), so the sequence itself ends exactly where it did and the new shot comes after it.
+  Insert check (burn on vs off, whole film): 105 shots vs 104, the one new shot 117.88-119.28, every other shot the same length, later
+  shots 1.4 s later, the film ends 148.95 vs 147.55.
+- **Lens**: one fixed lens on the line her face has when the shot begins, 32 degrees to her left-arm side, 0.82 m (never under 0.7 m; measured
+  0.72-0.80), a little under eye height, aimed at her face; an X-ray section if the wall is in the way; the soft fill of the reaction shot.
+- **Face**: sealed and screwed shut as the shot opens; one dragged breath (0.22-0.78 s); her eyes open at 0.75 s (pain and horror, pinprick
+  pupils, brows drawn up); at 0.95 s they go down to her own left forearm and stay. No stock blink across the opening.
+  PS1 tiles: closed + sealed 117.9, breath 118.3, open 118.65, wide 118.75, down 118.85 to the cut.
+- **Not good yet (seen in both models' frames):** her body here is the stock pose under the sequence (she is beating at the wall), so her
+  fist and forearm swing across her face for most of the shot and the face reads only in gaps; she is not hunched with her arms in. That
+  pose is end20's. The drench and steam in close-up are wear20's. Nothing voiced yet (snd20 has the times).
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 12 times (ps1), 3 (detailed).
+Clips: `b8_burns_ps1.mp4`, `b8_burns_detailed.mp4`; still `b8_burns_detailed.jpg`.
+Also in this merge: open21's camp acting keys replace mine when its toggle is on (mine remain as the fallback).
+
+## Batch 9: the braids (a hook in 11a behind snaptrap-face20)
+
+lab18's chain simulation runs as it did. Under the toggle the DRAWN braid follows it instead of copying it (`f20bFollow`, 11a):
+1. a target chain is laid from the simulated links, pushed out of her body bead by bead down the chain (the beads below build on the pushed
+   one, so a push bends the chain instead of kinking one bead), with no link bent more than 52 degrees from the one above;
+2. each drawn link's direction follows its target on a critically damped spring, with its acceleration and turn rate capped;
+3. a seek or reset starts it on the target, at rest; wet after the deluge it is 45 % slower (it clings).
+secSolve aims the braid bones at this chain and no longer caps their angle from the rest pose for it.
+
+Measured with the same tool, whole film, 60 fps (before -> after):
+
+| | PS1 before | PS1 after | detailed after |
+|---|---|---|---|
+| frames with a fold over 120 degrees | 29 % | 0 | 0 |
+| frames with any bend over 72 degrees | 19749 link-frames | 0 | 0 |
+| tip jumps over 3 cm a frame, against her head | 473 (worst 28 cm) | 103 (worst 11 cm) | 86 (worst 9 cm) |
+| the same against the braid's own root | not measured | 18, all in 50.24-50.42 | not measured |
+| seconds with 6 or more reversals | 15 | 2 (47, 50) | see below |
+
+Targets not met: pops are not 0 and two seconds still chatter. What is left is not the braid's own motion as far as I can tell: against
+the braid's own root only 18 frames remain, all inside the hit-stop of "The slam (behind her)" (scene time advances 1 ms a frame there and
+the body squash moves the bones); the rest are her head turning or snapping in one frame (25.56, 26.16, 27.36, 27.96, 29.16: every 0.6 s
+in the gullet), which moves the root against the head point the tool measures from. Those are pose pops, not hair.
+Not done: I could not judge the picture by eye (the braids are behind her in almost every shot; two behind-her stills showed nothing
+wrong and nothing clearly better). A lagging braid can pass through her for a few frames (the push-out is eased by the spring); not measured.
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 9 times (ps1), 3 (detailed).
+
+## Batch 10: the camp close-up's blink flutter
+
+With open21's camp acting keys (eyes on the skull, the swallow, eyes up) the old idle blink pair at 6.0 / 6.25 fell just before the swallow.
+Under the toggle no idle blink falls inside the camp close-up; the acted ones stay. PS1 eye tiles now: open 5.3, down 5.95, the swallow
+(half 6.3, closed 6.35, half 6.5), open 6.8, wide 6.95, the acted blink 7.1, wide into the double take.
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 6 times (ps1).
