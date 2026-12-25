@@ -30,6 +30,10 @@ for (const m of [glandMesh, dripMesh]) { m.frustumCulled = false; m.visible = fa
    (opaque cream beads) read as pills floating in the tube. Bold: wet mucus. The glands are small flat blisters of it on the wall (GF_BG_K of
    their size, flatter), the drips clear beads; both translucent and glossy, tinted toward the wall, the drips shrinking away within
    GF_BD_LENS of the lens (one filled the frame's edge) */
+/* (round 19, clamp18; localStorage snaptrap-gul-drips "none" (default) | "drips" (v40.86)) no drips in the gullet: even as the bold clear
+   beads, a drip's white glint hanging off the upper wall read as a bright dot against the far wall as the lens moved ("Forced through (her
+   face)" 32.1-32.3, one down the middle of the frame; 44.4, 45.9 at its edges). The glands stay, flat blisters on the wall */
+const GF_NODRIP = BOLD_GUL && (() => { try { return localStorage.getItem("snaptrap-gul-drips") !== "drips"; } catch (e) { return true; } })();
 const GF_BG_K = 0.6, GF_BD_LENS = 0.45;
 if (BOLD_GUL) {
   Object.assign(glandMesh.material, { transparent: true, opacity: 0.5, depthWrite: false, shininess: 140 }); glandMesh.material.color.setHex(0xb87870); glandMesh.material.emissive.setHex(0x1c0606); glandMesh.material.specular.setHex(0xfff4f0);
@@ -90,7 +94,7 @@ function gutFluids(t) {
   gushPass(t);
   const on = inGut(t), tube = on && t > T_GULP - 0.2 && t < T_FALL + 0.6, W = gulWall, WS = W.WS, m = tube ? herM(t) : 0, cp = cam.position;
   herLamp.visible = on && char.visible && t < T_FALL + 1.5; herLamp.userData.lens.material.color.setScalar(0.75 + 0.25 * LAMP.k);
-  glandMesh.visible = gullet.visible; dripMesh.visible = tube && t > T_GULP;   // the glands are part of the wall: there whenever it is mist.visible = tube && t > T_VALVE - 0.5; smoke.visible = on && char.visible && WEAR.acid > 0.02 && t < T_EPI;
+  glandMesh.visible = gullet.visible; dripMesh.visible = tube && t > T_GULP && !GF_NODRIP;   // the glands are part of the wall: there whenever it is mist.visible = tube && t > T_VALVE - 0.5; smoke.visible = on && char.visible && WEAR.acid > 0.02 && t < T_EPI;
   if (glandMesh.visible) {                                                  // the glands: lumps on the duct's wall, swelling and easing in a slow wave down it
     for (let q = 0; q < GF.gl.length; q++) { const [vi, gm, h] = GF.gl[q], o = vi * 3, i = Math.floor(vi / W.colsF);
       let sc = 0; if (!tube || Math.abs(gm - m) < 4) {

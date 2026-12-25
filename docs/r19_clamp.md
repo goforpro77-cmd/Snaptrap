@@ -81,3 +81,16 @@ Clips (docs/img/r19/clamp/):
   - Leaving her tail out of the span makes no difference; the span already ends at her feet.
 - **To turn it on:** once lab18 calms her tail tip and feet in the gullet, flip the default to "held" and rerun wrack_check.
 - Default (loose) with batch 3's settings off: still_ab 0.000% vs v40.83 (20, 30, 34, 40, 45, 50, 60, 90). seek_test ps1 and detailed: OK.
+
+## Batch 5: no drips in the gullet (snaptrap-gul-drips, "none" by default)
+
+- In the inside-the-tube shots a drip hanging off the upper wall read as a bright dot against the far wall as the lens moved. "Forced through
+  (her face)" 32.1–32.3: one down the middle of the frame for six frames. 44.4, 45.9, 51.9: at the frame's edges. They were already the bold
+  gullet's clear beads (`BOLD_GUL` is every mode but classic); their white glint is what shows. Now there are none in the gullet; the glands
+  (flat blisters on the wall) stay. "drips" brings them back.
+- I found it by hiding the scene's objects one at a time at 32.1 and diffing (only the drip mesh removes the dot).
+- "drips": still_ab 0.000% vs v40.86 (20, 30, 32.2, 34, 40, 44.4, 45.9, 50, 51.9, 60, 90). seek_test ps1 and detailed: OK.
+  The wall is untouched (wrack_check and clip_check do not see drips).
+- Still there: a few small white drops near her at 44.4–45.9 that come from a stateful effect (they show stepped from 42.5, not from 44.4).
+  Not 12d's drips or glands; probably r18d's sap/gush drops (they die on contact or after 0.5 s on screen).
+- Clips: b5_forced_through_32_v4086_top_now_bottom.mp4, b5_lets_up_44-46_v4086_top_now_bottom.mp4, b5_drip_32.1_v4086_top_now_bottom.png.
