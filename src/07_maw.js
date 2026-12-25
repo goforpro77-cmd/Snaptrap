@@ -80,7 +80,7 @@ const _wcl = [0, 0];
 function wobCells(u, v, nx, ny, seed) {
   const x = u * nx, y = v * ny, xi = Math.floor(x), yi = Math.floor(y); let f1 = 9, f2 = 9;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const cx = xi + dx, cy = yi + dy, wx = ((cx % nx) + nx) % nx, wy = ((cy % ny) + ny) % ny;
-    const px = cx + 0.12 + 0.76 * ihash(wx, wy, seed), py = cy + 0.12 + 0.76 * ihash(wx, wy, seed + 1), d = Math.hypot(x - px, y - py);
+    const px = cx + 0.12 + 0.76 * ihash(wx, wy, seed), py = cy + 0.12 + 0.76 * ihash(wx, wy, seed + 1), d = qh2(x - px, y - py);
     if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d; }
   _wcl[0] = f1; _wcl[1] = f2; return _wcl;
 }
@@ -291,7 +291,7 @@ const stomachTex2 = fleshTex(1024, 512, (g, w, h) => {
     disease(u, v, 7, 4, 1712, _dz); o[0] = clamp(o[0] * _dz[0], 0, 255); o[1] = clamp(o[1] * _dz[1], 0, 255); o[2] = clamp(o[2] * _dz[2], 0, 255);
   });
   softVeins(g, stoVeinLines, w, h, 2, 2.5, "rgba(26,0,14,.3)", "rgba(66,12,36,.4)");
-  cysts(g, rnd(1704), w, h, 160, 1.6, 4.2, (u, v) => sm(0.55, 0.72, fbm(u, v, 6, 3, 1705, 2)) * 2.5);
+  if (!FIX18) cysts(g, rnd(1704), w, h, 160, 1.6, 4.2, (u, v) => sm(0.55, 0.72, fbm(u, v, 6, 3, 1705, 2)) * 2.5);   // (fix18, r19 qa19 #17: the stomach's yellow pustules, each with a white glint, read as amber dots hanging in the air in the dark clench shots, ~80.4)
   wetBeads(g, rnd(1702), w, h, 420, 2, 6, 0.2);
 });
 const stomachBump = MAW_LO ? null : canvasTex(1024, 512, (g, w, h) => {

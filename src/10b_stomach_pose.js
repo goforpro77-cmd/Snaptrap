@@ -203,6 +203,34 @@ function stoHeavy(P, t) {
    until the acid floods in (T_RISE) */
 const STO_CURL_ON = false, STO_CURL_Y = -0.04;   // (the middle of her curl this far off the chamber's centre: high enough that the seal closes under her legs and back, clear of the acid)                                                  // R&D (see docs: with it on, gut_check and clip_check regress; off restores the fight as it was)
 const stoCurlAt = (t, under, limp) => !STO_CURL_ON ? 0 : sm(TNB.roll0, TNB.roll1 + 0.2, t) * (1 - sst((t - T_RISE) / 0.7)) * (1 - under) * (1 - limp) * (0.5 + 0.5 * stoHoldAt(t));   // (as the acid floods in she uncurls and strains up for air)
+/* lab19 (round 19, qa19 #4): from her landing to the clench she held one squat facing the wall (her hips moved ~10 cm) with her boots on
+   top of the fluid. Now: her boots in it (she stands 12 cm lower); her weight shifts from leg to leg (the bearing knee bends, her hips
+   roll over it); she rises and settles in the squat; she turns slowly this way and that; and from the stab on she strains back in
+   surges (her hips back, leaning back, her face screwed up).
+   Slow surges, never a tremble: afbm on the chamber's clock */
+function stoAlive(P, t) {
+  const B = TNB, w = sst(sm(B.emerge - 0.3, B.emerge + 0.5, t)) * (1 - sst(sm(T_CLENCH - 0.45, T_CLENCH - 0.05, t))); if (w <= 0) return;
+  const N = (f, k) => afbm(tS(t) * f, k), hold = sm(T_STAB - 0.1, T_STAB + 0.4, t);
+  const fw = _alF.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)), rt = _alR.set(fw.z, 0, -fw.x);           // (her forward and her side, from her yaw)
+  const shift = clamp(1.25 * N(0.32, 301), -1, 1), rise = clamp(1.3 * N(0.27, 303), -1, 1), haul = hold * Math.pow(clamp(0.45 + 1.1 * N(0.55, 305), 0, 1), 1.5);
+  P.hip.y -= w * (0.12 - 0.045 * rise); P.hip.addScaledVector(rt, w * 0.15 * shift).addScaledVector(fw, w * (0.1 * N(0.23, 307) - 0.08 * haul));
+  P.yaw += w * (0.8 * N(0.11, 309) + 0.12 * shift);
+  P.roll += w * 0.1 * shift; P.pitch -= w * (0.06 * rise + 0.22 * haul); P.spine += w * (0.08 * haul - 0.04 * rise);
+  P.spineY = (P.spineY || 0) + w * 0.18 * N(0.21, 311);
+  const kb = w * 0.28 * shift;                                                                          // (the bearing leg bends; the other eases)
+  P.lKnee += kb - w * 0.35 * rise; P.rKnee -= kb + w * 0.35 * rise; P.lHip += w * (0.16 * rise - 0.1 * shift); P.rHip += w * (0.16 * rise + 0.1 * shift);
+  P.mouth = Math.max(P.mouth || 0, w * 0.5 * haul); P.squint = Math.max(P.squint || 0, w * 0.4 * haul);
+  /* cam19: "Die, just die (her face)" and "Bones (her face)" saw only the back of her head (she faces the wall from 0.5 m, and the lens is
+     clamped in behind her). She looks back over her shoulder into the room in each: her shoulders come round, then her head */
+  const d0 = tsto(T_STAB, 0.22), b0 = tsto(T_STAB, 1.4);   // (the two shots' starts, as 14 has them; tsto runs on the chamber's stretched clock, not seconds)
+  const l1 = sst(sm(d0 - 0.05, d0 + 0.3, t)) * (1 - sst(sm(b0 - 0.3, b0, t))), l2 = sst(sm(b0, b0 + 0.35, t)) * (1 - sst(sm(b0 + 1.6, b0 + 2.1, t)));
+  const lb = Math.max(l1, l2) * w;
+  if (lb > 0) { const L = _alF.copy(STO).addScaledVector(away, l1 >= l2 ? -1.14 : -0.7).addScaledVector(side, l1 >= l2 ? -0.42 : -0.9); L.y = P.hip.y + 0.7;   // (toward each shot's lens (14: stoCam), over her shoulder)
+    const head = tnBodyPt(P, 0, 0.7, 0, _alR), q = bodyQ(P, _tfq).multiply(_tnq2.setFromAxisAngle(_Y, P.twist || 0)).invert(), l = L.sub(head).applyQuaternion(q);
+    const sg = Math.sign(Math.atan2(l.x, l.z) || 1), sY = lerp(P.spineY || 0, 0.7 * sg, lb);   // (round toward that side: shoulders, then her head over her shoulder)
+    P.spineY = sY; P.headY = lerp(P.headY, 1.15 * sg, lb); P.yaw += 0.55 * sg * l2 * w;   /* (in "Bones" the lens is further round behind her: her hips come round too) */ P.headX = lerp(P.headX, 0.05, 0.5 * lb); P.fear = Math.max(P.fear || 0, lb); P.mouth = Math.max(P.mouth || 0, 0.6 * lb); }
+}
+const _alF = new V(), _alR = new V();
 function stomachFight(P, t, trunkOnly = false) {
   if (escapeAt !== null || t < T_SPLASH || t > TNB.end) return P;
   const B = TNB, N = (f, s) => afbm(tS(t) * f, s), up = _Y;
@@ -226,11 +254,12 @@ function stomachFight(P, t, trunkOnly = false) {
   // ---- the swing: the blade comes round in an arc (through C) rather than straight to the wall
   if (P.ikL && t > tsto(T_STAB, -0.12) && t < tsto(T_STAB, 0.05)) { const u = sm(tsto(T_STAB, -0.1), T_STAB, t); P.ikL.p = P.ikL.p.clone().addScaledVector(up, 0.13 * Math.sin(Math.PI * u)).addScaledVector(side, 0.1 * Math.sin(Math.PI * u)); }
   { const fl = kick(B.cutLunge + 0.2, 0.12, t) * (1 - sm(tsto(T_STAB, -0.15), tsto(T_STAB, -0.05), t)); P.headX += 0.18 * fl; P.spine += 0.1 * fl; }   // she ducks from the lunge
+  if (LAB19) stoAlive(P, t);
   if (t < T_CLENCH) { if (STOWAVE) { stoWaveTrunk(P, t); if (!trunkOnly) stoWaveLimbs(P, t); } return P; }   // (also the trunk-only evaluation before the clench; round 13: the rolling rings ride her from the splash)
   // ---- the clench: caught by the ankles, hauled off the wall, torn off the handle, rolled over, held and drawn under
   const y1 = sm(B.yank1, B.yank1 + 0.4, t), y2 = sm(B.slip, B.slip + 0.42, t), rl = sm(B.roll0, B.roll1, t), sit = sm(B.sit0, B.sit1, t);   // (yanks over 0.4 s: hauled, not flicked)
   const pry = stoPryPush(t), cj = stoCinchJolt(t), gL = sm(B.wrL, B.wrL + 0.25, t);
-  const gR = Math.max(sm(B.wrR, B.wrR + (STO_PACE ? 0.25 : 0.2), t) * (1 - sm(B.wrRfree, B.wrRfree + 0.2, t)), sm(B.wrR2, B.wrR2 + 0.25, t));   // (torn free, then caught again)
+  const gR = Math.max(sm(B.wrR, B.wrR + (STO_PACE ? 0.25 : 0.2), t) * (1 - sm(B.wrRfree, B.wrRfree + 0.2, t)), LAB19 ? sst(sm(B.wrR2 - 0.05, B.wrR2 + 0.55, t)) : sm(B.wrR2, B.wrR2 + 0.25, t));   // (lab19, qa19 #16: caught again, her arm is drawn out over 0.6 s, not flung from across her chest in 0.13)   // (torn free, then caught again)
   const tear = kick(B.wrRfree, 0.2, t), kickOff = kick(B.ank2Rfree, 0.2, t), reR = kick(B.wrR2, 0.16, t);
   const under = sm(B.under0, B.under1, t), strain = sm(B.strain0, B.strain0 + 0.6, t) * (1 - under), limp = STO_PACE ? sm(T_STILL - 0.2, T_STILL + 0.9, t) : sm(tsto(T_STILL, -0.1), tsto(T_STILL, 0.6), t);
   // round 11: her heaves against the coils (bound: hv, x (1 - under)) and under the acid (uh), and the wriggle between them, fading as she weakens
@@ -313,6 +342,8 @@ function stomachFight(P, t, trunkOnly = false) {
       if (uH > 0) { hR = Math.max(hR, 0.75 * uH * tnHaul(t, 85) * gR); hL = Math.max(hL, 0.75 * uH * tnHaul(t, 87) * gL); }
       const drop = 0.5 * under;
       P.ikR = { p: pR.lerp(tnPull(P, 1, "B", t, hR, drop), gR), w: armW * Math.max(preR * (1 - gR), gR) * (1 - 0.45 * limp), hint: hintA(1) };
+      const hc = LAB19 ? sm(B.wrR2 - 0.35, B.wrR2 - 0.1, t) : 0;   // (lab19, qa19 #16: hauled out to her side, the reach lies along the hint (a hinge across her: elbows out and back) and the elbow flipped (82.87, 42 cm). Through the catch the hinge is from the reach and an elbow pointing down)
+      if (hc > 0) { const d = P.ikR.p.clone().sub(tnShoulder(P, 1)).normalize(), hh = d.clone().cross(_alF.set(0, -1, 0).addScaledVector(away, -0.25)); if (hh.lengthSq() > 1e-4) P.ikR.hint = P.ikR.hint.clone().normalize().lerp(hh.normalize(), hc); }
       P.ikL = { p: pL.lerp(tnPull(P, -1, "A", t, hL, drop), gL), w: armW * Math.max(preR * (1 - gL), gL) * (1 - 0.45 * limp), hint: hintA(-1) };
       if (hb > 0) {                                                           // round 11: under, her right hand comes up through the surface, clawing; B drags it back down
         const sh = tnShoulder(P, 1), py = poolYAt(t), tgt = sh.clone().addScaledVector(side, 0.12).addScaledVector(away, 0.06); tgt.y = py + 0.17 + 0.03 * Math.sin(tS(t) * 13);

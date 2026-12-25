@@ -17,6 +17,7 @@ const GF = (() => {
   let guard = 0; while (dr.length < GF_N.drip && guard++ < 20000) { const i = Math.floor(r() * rows), j = Math.floor(r() * (cols - 1)); if (M[i] < 0.6 || M[i] > GUL_LEN - 0.4 || upper(i, j) < 0.55) continue; dr.push([i * cols + j, M[i], r(), i]); }
   return { gl, dr };
 })();
+const _gfHead = new V();
 const glandMesh = new THREE.InstancedMesh(MAW_LO ? new THREE.SphereGeometry(1, 6, 4) : new THREE.SphereGeometry(1, 12, 8),
   new THREE.MeshPhongMaterial({ color: 0xb8a048, emissive: 0x3a3008, specular: 0xfff0c0, shininess: 90 }), GF_N.gland);
 const dripMesh = new THREE.InstancedMesh(MAW_LO ? new THREE.SphereGeometry(1, 5, 3) : new THREE.SphereGeometry(1, 8, 6),
@@ -30,6 +31,10 @@ for (const m of [glandMesh, dripMesh]) { m.frustumCulled = false; m.visible = fa
    (opaque cream beads) read as pills floating in the tube. Bold: wet mucus. The glands are small flat blisters of it on the wall (GF_BG_K of
    their size, flatter), the drips clear beads; both translucent and glossy, tinted toward the wall, the drips shrinking away within
    GF_BD_LENS of the lens (one filled the frame's edge) */
+/* (round 19, clamp18; localStorage snaptrap-gul-drips "none" (default) | "drips" (v40.86)) no drips in the gullet: even as the bold clear
+   beads, a drip's white glint hanging off the upper wall read as a bright dot against the far wall as the lens moved ("Forced through (her
+   face)" 32.1-32.3, one down the middle of the frame; 44.4, 45.9 at its edges). The glands stay, flat blisters on the wall */
+const GF_NODRIP = BOLD_GUL && (() => { try { return localStorage.getItem("snaptrap-gul-drips") !== "drips"; } catch (e) { return true; } })();
 const GF_BG_K = 0.6, GF_BD_LENS = 0.45;
 if (BOLD_GUL) {
   Object.assign(glandMesh.material, { transparent: true, opacity: 0.5, depthWrite: false, shininess: 140 }); glandMesh.material.color.setHex(0xb87870); glandMesh.material.emissive.setHex(0x1c0606); glandMesh.material.specular.setHex(0xfff4f0);
@@ -90,7 +95,8 @@ function gutFluids(t) {
   gushPass(t);
   const on = inGut(t), tube = on && t > T_GULP - 0.2 && t < T_FALL + 0.6, W = gulWall, WS = W.WS, m = tube ? herM(t) : 0, cp = cam.position;
   herLamp.visible = on && char.visible && t < T_FALL + 1.5; herLamp.userData.lens.material.color.setScalar(0.75 + 0.25 * LAMP.k);
-  glandMesh.visible = gullet.visible; dripMesh.visible = tube && t > T_GULP;   // the glands are part of the wall: there whenever it is mist.visible = tube && t > T_VALVE - 0.5; smoke.visible = on && char.visible && WEAR.acid > 0.02 && t < T_EPI;
+  glandMesh.visible = gullet.visible; dripMesh.visible = tube && t > T_GULP && !GF_NODRIP;   // the glands are part of the wall: there whenever it is mist.visible = tube && t > T_VALVE - 0.5; smoke.visible = on && char.visible && WEAR.acid > 0.02 && t < T_EPI;
+  if (glandMesh.visible && FIX18 && char.visible) { R.head.updateWorldMatrix(true, false); _gfHead.setFromMatrixPosition(R.head.matrixWorld); }
   if (glandMesh.visible) {                                                  // the glands: lumps on the duct's wall, swelling and easing in a slow wave down it
     for (let q = 0; q < GF.gl.length; q++) { const [vi, gm, h] = GF.gl[q], o = vi * 3, i = Math.floor(vi / W.colsF);
       let sc = 0; if (!tube || Math.abs(gm - m) < 4) {
@@ -98,6 +104,7 @@ function gutFluids(t) {
         const sw = Math.pow(0.5 + 0.5 * Math.sin(t * (1.6 + h) - gm * 2.2 + h * 6), 4); sc = (0.022 + 0.02 * h) * (0.7 + 0.5 * sw) * (BOLD_GUL ? GF_BG_K : 1);
         const gin = FIX18 && BOLD_GUL ? 0.3 : 0.62; _gf2.set(px + dx / dl * sc * gin, py + dy / dl * sc * gin, pz + dz / dl * sc * gin);   // (fix18: the bold blister is 0.35 sc high, so at 0.62 sc in it stood off the wall as a pale bead in the tube, 35-46 s: now just into the wall)   // the dome stands on the inner face (its flattened half-height 0.55 sc), never out through the wall
         if (tube && char.visible && BP.t !== null && bodySD(_gf2.x, _gf2.y, _gf2.z) < sc + 0.015) sc *= 0.15;   // pressed flat where she lies on it
+        if (FIX18 && char.visible) sc *= sm(0.18, 0.4, _gf2.distanceTo(_gfHead));   // (fix18, r19: by her face her lamp lit the glands up as small white drops, 44.4-45.9 "It lets up": they ease down into the wall there)
         _gfq.setFromUnitVectors(_gfY, _gf3.set(dx / dl, dy / dl, dz / dl)); _gfm.compose(_gf2, _gfq, _gfs.set(sc, sc * (BOLD_GUL ? 0.35 : 0.55), sc)); }
       else _gfm.makeScale(1e-4, 1e-4, 1e-4);
       glandMesh.setMatrixAt(q, _gfm); }

@@ -134,3 +134,14 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.80 | Shared film-insert clock (for added beats); tentacles keep off the everter stalks (overlap 36 -> 24 frames, toggle tentev); her pose for the everter beat fixed (back on the wall, slump above the pool, forearms shield her face); under the acid she hauls on her held arms (toggle lab19) |
 | v40.81 | Gullet cutaways (27, 36.3) keep the wall pressed on her instead of floating her in earth; Spat back face lens no longer whips; faster: gullet clamp maths 7-20% less frame time, pixel-identical |
 | v40.82 | New optional beat in Run setup: "Pool creature beat" (+14 s): a jawed thing surfaces, she slashes it, the stomach turns on her. Off by default pending review |
+| v40.83 | Everters roll out about 1.9x as far (a long ribbed proboscis that unrolls and sags), each in its own lane, no longer touching the sphincter head; gullet cutaways follow each wave and push in on the crush (toggles evx, cam19) |
+| v40.84 | Stomach wall: no more one-frame flaps where her limbs cross the wall (84.5); wall jitter p99 2.65 -> 1.82 (toggle sto19) |
+| v40.85 | Gullet cut face shows muscle layers; folds' side chambers shut on her (toggles gul-look, gul-sacs); pool creature beat batch 2 (still off by default, +15.5 s); 7-17% faster frames (pixel-identical) |
+| v40.86 | Stomach: rolling contraction bands instead of the balloon swell (toggle sto19-bands); neck despike; wall jitter p99 1.62; tail step at 78.95 gone |
+| v40.87 | Her in the stomach: boots in the fluid, weight shifts, turning, strain surges (qa19 #4); no elbow flip at the re-catch; she looks back in Die/Bones (toggle lab19); gullet leg hold built (gul-legs, off pending tail fix) |
+| v40.88 | Machete lands in the stomach and stays buried in the wall (fix18); no amber pustule dots or sap squares; no gullet drips (gul-drips); calmer tentacle guards (tentease); 2-7% faster (perf-sqrt); no tentacle through the stomach wall in clip_check |
+| v40.89 | Everters out between spews, no snap-in, tentacles as obstacles (evx b2); tentacle coils wind on from the tip (tentlay) and no jagged coil; steady tail (lab19); gullet section holes and the cut-in-two lip fixed (cam19); pool creature b3 (off); everter sequence b1 in Run setup (off, +20 s) |
+| v40.90 | Starts on the best settings: everter sequence (+20 s) and pool creature beat (+16.5 s) on by default |
+| v40.91 | No white drops near her face at 44-46; machete blade stays inside the wall with a puckered wound; everter drawn whole in "Her face, under it" (cam19 #25) |
+| v40.92 | Waist coil closes back onto her (tenthoop); pool creature look fixes (amber glints, pored hide, wound closes when the blade is pulled) |
+| v40.93 | Acid marks where spews land on her (bleach, pits, froth, steam; wear20); steadier face shots in both new beats and her head in frame in "It rears over her" (cam19) |

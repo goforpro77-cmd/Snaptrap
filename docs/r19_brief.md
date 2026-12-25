@@ -75,3 +75,23 @@ Routing: qa19's issues go to the owner of the file. When unsure, the parent deci
 
 The branch and head commit; what changed and why (plain words); the numbers (gates); clip paths (before|after, real speed); what is still
 wrong; what you need from another helper.
+
+## Round 20 addendum (v40.90+)
+
+The film now starts with the pool creature beat (snaptrap-evbeat) and the everter sequence (snaptrap-evseq) ON: +36.5 s from 76.48 s. Every time after that is shifted, so compose times with the FILM_INSERTS clock (evT / evW / evK in 01_core), never with literals.
+
+The user, verbatim: "The sound and animations get really fucked at the end. [...] Polish everything that may possibly need to be polished. [...] There's a lot of work that needs to be done here to make this better. But I believe it's promising. It also needs to run better on my phone"
+
+New helpers (round 20) and their files:
+
+| Helper | Branch | Owns |
+|---|---|---|
+| end20 | claude/r20-end | the last act, from the clench to the final frame: animation and timing with both beats on (10_pose/10b late windows, 17_game ending) |
+| snd20 | claude/r20-snd | 03_audio and every sound cue, in sync with the insert clock |
+| mob20 | claude/r20-mob | phone performance and phone layout (05_renderer quality, 02_layout, touch) |
+| open20 | claude/r20-open | 0-28 s: jungle, feelers, gulp, throat |
+| face20 | claude/r20-face | 11c_face, 08b/08e heads: her expressions across the film |
+| wear20 | claude/r20-wear | 11d_wear, 12d2: acid on her gear (arms, shoulders, legs, boots, hair only), pool and steam look |
+| qa20 | claude/r20-qa | second critic: the last third, PS1, phone viewport (docs/r20_issues.md, no src edits) |
+
+Edits outside your files: minimal hooks only, listed in your report. Everything new behind a localStorage toggle (default on if it gates), old path pixel-identical, a row in 17z_setup. Never remove a setting.
