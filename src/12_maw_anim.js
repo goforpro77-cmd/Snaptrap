@@ -211,7 +211,7 @@ function pitAnim(t) {
   if (hugW > 0 && !swallow) {                                                // before the swallow: the wall is drawn to her where she hangs in it
     const body = updateHerBody(), pre = funS.preBuf || (funS.preBuf = body.map(() => ({ p: new V(), r: 0 })));
     body.forEach((b, q) => { pre[q].p.copy(b.p).sub(PIT); pre[q].r = b.r + 0.02; }); funS.pre = pre;
-    if (FUN_ARMS) { const A = funS.armBuf || (funS.armBuf = Array.from({ length: 28 }, () => ({ p: new V(), r: 0 }))), all = funS.preAll || (funS.preAll = pre.concat(A));   // (batch 10: her arms on the rim, see FUN_ARMS)
+    if (FUN_ARMS) { const A = funS.armBuf || (funS.armBuf = Array.from({ length: 40 }, () => ({ p: new V(), r: 0 }))), all = funS.preAll || (funS.preAll = pre.concat(A));   // (batch 10: her arms on the rim, see FUN_ARMS)
       const hg = sm(T_HANG - 0.3, T_HANG, t) * (1 - sm(T_ANCHOR + 0.1, T_ANCHOR + 0.5, t));
       let n = 0; for (const sd of ["L", "R"]) { const a = R["arm" + sd]; a.sh.getWorldPosition(_fa0).sub(PIT); a.el.getWorldPosition(_fa1).sub(PIT); a.hand.getWorldPosition(_fa2).sub(PIT);
         for (const f of [0.35, 0.7]) { A[n].p.lerpVectors(_fa0, _fa1, f); A[n++].r = 0.065 + 0.02; }
@@ -219,6 +219,9 @@ function pitAnim(t) {
         for (const fg of a.fingers) { fg[1].getWorldPosition(A[n].p).sub(PIT); A[n++].r = 0.016 + 0.02; }   // (her fingers too: their claws reached 32-58 mm into the funnel at T_POV - 0.6, clip_check)
         for (const cl of a.claws) { cl.getWorldPosition(A[n].p).sub(PIT); A[n++].r = 0.012 + 0.02; }
         a.thumb[1].getWorldPosition(A[n].p).sub(PIT); A[n++].r = 0.014 + 0.02; }
+      { const B = BP.t === t ? BP : updateBodyProxy(); for (let k = 0; k < B.n && n < A.length - 2; k++) { if (!/^foot/.test(B.part[k])) continue; const r = B.r[k] + B.wp[k] + 0.02;   // (her boots: the proxy's foot capsules, toe to heel: the boot's toe stood 7 mm into the funnel at 21.95)
+        for (const f of [0, 0.5, 1]) { A[n].p.set(lerp(B.a[k * 3], B.b[k * 3], f) - PIT.x, lerp(B.a[k * 3 + 1], B.b[k * 3 + 1], f), lerp(B.a[k * 3 + 2], B.b[k * 3 + 2], f) - PIT.z); A[n++].r = r; } } }
+      for (; n < A.length; n++) { A[n].p.set(0, 1e3, 0); A[n].r = 0; }
       funS.dent = hg;
       funS.pre = all; }
     funS.box = bodyBox(funS.pre, 0.45);
