@@ -106,7 +106,12 @@ function feetLayer(P, t) {
     if (wr > 0) { const g = runGait(), F2 = [0, 1].map((i) => gaitFoot(g, i, Math.max(t, T_FLEE)));
       F2.forEach((f, i) => { const u = sm(T_SCRAMBLE - 0.3 + 0.08 * i, T_SCRAMBLE + 0.18 + 0.08 * i, t), fk = pinsAt(T_SCRAMBLE - 0.3)[i];
         if (u < 1) f.p = fk.clone().lerp(f.p, u).add(new V(0, 0.12 * Math.sin(Math.PI * u), 0));
-        setFoot(P, i, f, wr, sm(T_SCRAMBLE - 0.1, T_SCRAMBLE + 0.2, t)); });
+        if (EASE21 && u > 0 && u < 1) f.p.addScaledVector(rightOf(P.yaw), (i ? 0.24 : -0.24) * Math.pow(Math.sin(Math.PI * u), 2));   // (open21: the foot swings out to its own side on its way back under her: the straight path went through her pelvis (0.09 m from the hip joint) and the leg turned 120 deg in a frame)
+        setFoot(P, i, f, wr, sm(T_SCRAMBLE - 0.1, T_SCRAMBLE + 0.2, t));
+      });
+      if (EASE21) { let lift = 0; for (const f of [P.ikFootL, P.ikFootR]) { if (!f) continue; const h = Math.hypot(f.p.x - P.hip.x, f.p.z - P.hip.z), need = 0.2 - (P.hip.y - f.p.y); if (need > 0) lift = Math.max(lift, need * sm(0.55, 0.16, h)); }
+        P.hip.y += lift * wr;
+        const rr = rightOf(P.yaw); [P.ikFootL, P.ikFootR].forEach((f, i) => { if (!f) return; const ax = f.p.clone().sub(P.hip).addScaledVector(rr, (i ? -1 : 1) * 0.088); if (ax.lengthSq() > 1e-4) f.hint = ax.cross(rr).normalize(); }); }   // (and the knee's hint is ACROSS the leg, in her own fore-and-aft plane: up while the leg runs forward (thrown on her back), forward once it runs down. A fixed hint lay along the leg at one moment or another and the leg spun round it)   // (open21: a foot drawn in beside her pelvis at its own height folds the leg to nothing and it spins (80-120 deg a frame): her hips ride up over a foot that comes in under them)
       hipReach(P, F2, 0.05, sm(T_SCRAMBLE + 0.25, T_SCRAMBLE + 0.4, t)); }
     return;
   }
@@ -158,7 +163,7 @@ const POI = () => POI.l || (POI.l = [
   [-1, 0, 2.5, 2.8, (t) => walkHip(t).addScaledVector(WALK_DIR, 4).addScaledVector(rightOf(walkYaw), 1.4 * afbm(t * 0.35, 81)).setY(1.1 + 0.4 * afbm(t * 0.3, 82)), 0.55],
   [T_SWIPE1 - 0.35, T_SWIPE1 - 0.15, T_SWIPE1 + 0.2, T_SWIPE1 + 0.45, (t) => walkHip(T_SWIPE1).addScaledVector(WALK_DIR, 0.9).addScaledVector(rightOf(walkYaw), -0.35).setY(0.7), 0.8],
   [T_SWIPE2 - 0.35, T_SWIPE2 - 0.15, T_SWIPE2 + 0.2, T_SWIPE2 + 0.45, (t) => walkHip(T_SWIPE2).addScaledVector(WALK_DIR, 0.9).addScaledVector(rightOf(walkYaw), -0.35).setY(0.7), 0.8],
-  [T_GEAR - 0.1, T_GEAR + 0.3, T_SEE - 0.45, T_SEE - 0.25, () => GEAR.clone().setY(0.12), 0.9],
+  [T_GEAR + (EASE21 ? 0.25 : -0.1), T_GEAR + (EASE21 ? 0.55 : 0.3), T_SEE - 0.45, T_SEE - 0.25, () => GEAR.clone().setY(0.12), 0.9],   // (open21: the look begins once her turn has brought the pack round in front of her: begun at T_GEAR - 0.1 the pack passed BEHIND her in the turn and her head whipped from one shoulder to the other, 43 deg a frame)
   [T_SEE - 0.4, T_SEE - 0.15, T_KNEEL + 0.2, T_KNEEL + 0.5, () => PIT.clone().addScaledVector(away, 0.8).setY(0.05), 0.85],
   [T_KNEEL + 0.3, T_KNEEL + 0.6, T_BURST - 0.05, T_BURST + 0.02, () => PIT.clone().addScaledVector(away, RIM - 0.1).setY(0.0), 0.8],
   [T_BURST + 0.02, T_BURST + 0.1, T_SCRAMBLE + 0.15, T_FLEE - 0.05, () => PIT.clone().setY(1.3), 0.9],

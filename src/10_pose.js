@@ -45,6 +45,7 @@ const HACK_CH = side.clone().multiplyScalar(-0.73).addScaledVector(away, -0.68);
 /* (open21) the wrist in the chop: the blade lags her fist in the wind-up and snaps through as the cut lands; radians about the chop plane's normal (13_vines macheteAt) */
 const hackWrist = (t) => { if (!HACK21) return 0; const fw = t - TAUNT_FEINT; if (fw <= 0.1 || fw >= 1.0) return 0; return -0.6 * sm(0.1, 0.36, fw) * (1 - sm(0.44, 0.52, fw)) + 0.45 * sm(0.46, 0.56, fw) * (1 - sm(0.62, 0.95, fw)); };
 const HACK_AX = new V(0, 1, 0).cross(HACK_CH).normalize();
+const HACK_ELB = -1;
 const TAUNT_HEADY = 0.55;   // (open20: how far she looks back over her shoulder at the feelers)
 const DRAG_SURGES = [[T_PRONE + 0.05, 0.32, 0.06], [T_PRONE + 0.44, 0.3, 0.09], [T_SLASH + 0.2, 0.28, 0.12], [T_WRIST + 0.02, 0.42, 0.2], [T_WAIST + 0.02, T_EDGE - T_WAIST - 0.02, 0.53]];
 /* between the surges she hauls back against it (the feeler goes slack, 13_vines.js `vineTaut`): 0..1, the effort, not ground gained */
@@ -169,24 +170,25 @@ function poseBase(t) {
     if (HACK21) {   // (open21: the taunt and the hack with her blade arm free. She rolls onto her RIGHT side, propped on that elbow, looking back over her left shoulder; the
       // machete, in her left hand, is up between her and them. The feint drops her back; she winds the blade up over her shoulder and cuts at it; the miss carries her over onto her front)
       const w = t - T_TAUNT, k = sm(0.05, 0.55, w) * (1 - sm(OPEN_X - 0.34, OPEN_X - 0.04, w));
-      if (w > 0.05 && w < OPEN_X + 0.36) {   // (the blade arm's IK outlasts k: it is let go as the wrist feeler takes that arm)
-        const fw = t - TAUNT_FEINT, fl = kick(TAUNT_FEINT + 0.03, 0.1, t), wind = sm(0.1, 0.36, fw), cut = sm(0.38, 0.62, fw), thru = sm(0.58, 1.0, fw), rec = sm(0.62, 0.95, fw);   // (rec: the miss behind her, she gets the blade back up between them, shrinking from them)
+      if (w > 0.05 && w < OPEN_X + 0.43) {   // (the blade arm's IK outlasts k: it is let go as the wrist feeler takes that arm)
+        const fw = t - TAUNT_FEINT, fl = kick(TAUNT_FEINT + 0.03, 0.1, t), wind = sm(0.1, 0.36, fw), cut = sm(0.36, 0.63, fw), thru = sm(0.58, 1.0, fw), rec = sm(0.62, 0.95, fw);   // (rec: the miss behind her, she gets the blade back up between them, shrinking from them)
         const br = Math.sin(w * 8.4), back = sm(0.6, 2.0, w);
         const tw = lerp(lerp(lerp(-1.0, -1.6, wind), -0.95, cut), -0.7, thru * (1 - rec));
         P.twist = lerp(P.twist, tw - 0.12 * fl, k); P.spine = lerp(P.spine, -0.2 + 0.03 * br + 0.08 * back - 0.15 * fl + 0.2 * cut, k); P.spineZ = lerp(P.spineZ, 0.3 * (1 - 0.6 * thru), k);
-        P.headX = lerp(P.headX, -0.35 + 0.1 * back + 0.35 * fl - 0.15 * wind, k); P.hip.y += 0.035 * k * wind * (1 - thru);   // (chin up at it; she shoves up off her prop hand into the swing) P.headY = lerp(P.headY, -TAUNT_HEADY * 1.3 * (1 - 0.3 * thru * (1 - rec)), k);
+        P.headX = lerp(P.headX, -0.35 + 0.1 * back + 0.35 * fl - 0.15 * wind, k); P.hip.y += 0.035 * k * wind * (1 - thru);   // (chin up at it; she shoves up off her prop hand into the swing)
+        P.headY = lerp(P.headY, -TAUNT_HEADY * 1.3 * (1 - 0.3 * thru * (1 - rec)), k);
         P.rSh = [lerp(P.rSh[0], -1.45, k), lerp(P.rSh[1], -0.3, k)]; P.rEl = lerp(P.rEl, -1.4, k);                       // propped on her right forearm, which is under her now
         P.lSh = [lerp(P.lSh[0], -1.2, k), lerp(P.lSh[1], 0.6, k)]; P.lEl = lerp(P.lEl, -0.9, k);
         { // the blade arm, by IK from where her left shoulder is (over the log, on her side). Guard: the blade levelled at it. Wind-up: her fist up past her ear, the blade standing
           // over her. The cut: a chop down the vertical plane through her shoulder and where the feeler hangs (HACK_CH), through that spot, on down to the ground. Then the blade
           // comes back up between them (rec), and that is the arm the wrist feeler takes
           const S = groundHip(t).addScaledVector(away, 0.43).addScaledVector(side, -0.18).setY(0.82), ch = HACK_CH, up1 = new V(0, 1, 0);
-          const th = lerp(lerp(lerp(-0.15, 2.2, wind), -0.9, cut) - 0.15 * thru, 0.1, rec), r = lerp(lerp(lerp(0.34, 0.42, wind), 1.3, sm(0.4, 0.5, fw)), 0.36, rec), wd = wind * (1 - rec);
+          const th = lerp(lerp(lerp(-0.15, 2.0, wind), -0.75, cut) - 0.1 * thru, 0.1, rec), r = lerp(lerp(lerp(0.34, 0.42, wind), 0.6, sm(0.38, 0.6, fw)), 0.36, rec)   /* (the chop: 0.27 s, an arc of 2.75 rad at arm's length (0.6 m: within her reach, so the elbow opens through the cut and does not snap straight) */, wd = wind * (1 - rec);
           const p = S.clone().addScaledVector(ch, r * Math.cos(th)).addScaledVector(up1, r * Math.sin(th));
-          const yk = sm(OPEN_X + 0.03, OPEN_X + 0.26, w); if (yk > 0) p.lerp(groundHip(t).addScaledVector(away, 1.05).addScaledVector(side, -0.15).setY(0.45), yk).y += 0.3 * Math.sin(Math.PI * yk);   // (the wrist feeler has it at OPEN_X + 0.05 and
+          const yk = sm(OPEN_X + 0.02, OPEN_X + 0.31, w); if (yk > 0) p.lerp(groundHip(t).addScaledVector(away, 1.05).addScaledVector(side, -0.15).setY(0.45), yk).y += 0.3 * Math.sin(Math.PI * yk);   // (the wrist feeler has it at OPEN_X + 0.05 and
           // hauls it out ahead of her, over her head: the IK's target rides out to where the keyed arm is, and only then lets go, so the hand-over is a yank and not a snap)
-          const kL = sm(0.05, 0.55, w) * (1 - sm(OPEN_X + 0.24, OPEN_X + 0.35, w));
-          P.ikL = { p, w: kL, hint: up1.clone().multiplyScalar(lerp(-0.8, 0.6, wd)).addScaledVector(ch, lerp(0.2, 0.6, wd)).addScaledVector(away, 0.3 * (1 - wd)) }; }
+          const kL = sm(0.05, 0.55, w) * (1 - sm(OPEN_X + 0.29, OPEN_X + 0.42, w));
+          P.ikL = { p, w: kL, hint: HACK_AX.clone().multiplyScalar(HACK_ELB).addScaledVector(up1, lerp(-0.5, 0.25, wd)) }; }   // (the elbow out of the chop's plane, to the side: a hint IN the plane (as it was) lay along the arm twice in the swing and the whole arm spun round it in a step, 52 deg at the cut and 47 deg on the recovery)
         P.mouth = lerp(P.mouth, 0.3 + 0.12 * br + 0.5 * fl + 0.5 * wind * (1 - thru), k); P.squint = Math.max(P.squint || 0, 0.7 * fl * k); P.flail = lerp(P.flail, 0.25, k); }
     } else if (OPEN_X > 0) {   // (open20, the taunt) one feeler cut: she twists round on her elbow to look, and they are standing over her. She holds the machete up between them,
       // breathing hard; she flinches flat from the feint, hacks at it, and it sways back out of reach
