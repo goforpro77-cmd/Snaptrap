@@ -1241,7 +1241,7 @@ function evsExt(S, i, t, sp, k, c, n) {
 function evsWallPt(part, out) { const t = EVQ.t ?? 0, u = evsU(t), s = evsSlump(u); return part === "@A" ? evsPt(t, -0.4, 0.42 - 0.62 * s, 0.05, out) : evsPt(t, 0.42, -0.1 - 0.4 * s, 0.06, out); }
 /* ---- her: lab18's herPinned ---- */
 const _evsP = { w: 0, wall: new V(), face: new V(), back: 0, slump: 0, disgust: 0, hit: 0, flinch: 0, wr: 0, seed: 19.7 };
-function evsHitEnv(u) { let h = 0; for (const [a, hold] of [[EVS.aSpew + 0.1, 1.3], [EVS.bSpew + 0.12, 0.75], [EVS.deluge + 0.1, 1.9]]) h = Math.max(h, sst((u - a) / 0.1) * (1 - sst((u - a - hold) / 0.3))); return h; }
+function evsHitEnv(u) { let h = 0; for (const [a, hold] of [[EVS.aSpew + 0.1, 1.3], [EVS.bSpew + 0.12, 0.75], [EVS.deluge + 0.1, 1.9]]) h = Math.max(h, (END20 ? sst((u - a + 0.05) / 0.24) : sst((u - a) / 0.1)) * (1 - sst((u - a - hold) / 0.3))); return h; }   // (end20: her curl under each spew comes in over 0.24 s, from 0.05 s before it lands, not in two frames)
 function evsPin(t) {
   if (!evsOn(t)) return null; const u = evsU(t), P = _evsP, kk = (a) => kick(T_EVS0 + a, 0.13, t);
   P.w = sst((u - EVS.face - 0.4) / 0.7) * (1 - sst((u - EVS_X + 1.3) / 1.3)); evsPt(t, 0, 0, 0, P.wall);

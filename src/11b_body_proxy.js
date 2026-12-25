@@ -261,6 +261,7 @@ function softSpread(m, rows, rs, cols, cs, r0, r1, rowH, colW, plat) {
    about its own joint (a pure function of the current pose, so seek-safe). pitAnim calls it first thing in the creature pass. */
 const GD_RUN = 45;   // (r12: gutDepth's gullet search window round her station, in centre-line points)
 const GD = { n: new V(), kt: null, kc: -1 }, THROAT_FLOOR = -3.36, THR_OPEN = 0.2, FLOOR_DROP = 1.0, GUL_IN = GUL_R * (1 - 0.105), CARDIA_R = 0.44;
+const GD_XT = 0.6;   // (end20: how far past the cardia the gullet's axis is carried on, in the stomach; gutDepth)
 let GD_NOXT = false;   // (fix18: set while her tail is swung in: it ignores the tube carried on past the cardia, gutDepth)
 function gutDepth(x, y, z, tt) {
   let best = -1e9, nx = 0, ny = 0, nz = 0;
@@ -282,7 +283,7 @@ function gutDepth(x, y, z, tt) {
     const i0 = GD.kc < 0 ? 0 : Math.max(0, GD.kc - GD_RUN), i1 = GD.kc < 0 ? n - 1 : Math.min(n - 1, GD.kc + GD_RUN); k = i0;
     for (let i = i0; i <= i1; i += 4) { const c = Cs[i], d2 = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d2 < kd) { kd = d2; k = i; } }
     for (let i = Math.max(i0, k - 4); i <= Math.min(i1, k + 4); i++) { const c = Cs[i], d2 = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2; if (d2 < kd) { kd = d2; k = i; } }
-    let px = Cs[k].x, py = Cs[k].y, pz = Cs[k].z, inside = k > 0 && k < n - 1;
+    let px = Cs[k].x, py = Cs[k].y, pz = Cs[k].z, inside = k > 0 && k < n - 1, xt = 0;
     if (GUL_PERI) { let bd = kd;   // (r7, peri: the nearer of the two segments at k, not the first one the point projects onto: that one stood 2.5 cm off for her head and the push came and went (27.5))
       for (let s = -1; s <= 1; s += 2) { const k2 = k + s; if (k2 < 0 || k2 >= n) continue;
         const a = Cs[k], b = Cs[k2], ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z, h = ((x - a.x) * ex + (y - a.y) * ey + (z - a.z) * ez) / (ex * ex + ey * ey + ez * ez);
@@ -297,8 +298,12 @@ function gutDepth(x, y, z, tt) {
        Her tail alone (GD_NOXT) sees a round cap there instead: the carried-on tube held it 30-38 cm out above the stomach's roof, 50.9-55.15
        (a finite tube for all of her swung her feet, 48.9-49.5) */
     if (!inside && FIX18 && tt > T_SPHINCTER - 0.6 && k === n - 1) { const a = Cs[n - 2], b = Cs[n - 1], ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z, h = ((x - b.x) * ex + (y - b.y) * ey + (z - b.z) * ez) / (ex * ex + ey * ey + ez * ez);
-      if (h >= 0) { if (GD_NOXT) { px = b.x; py = b.y; pz = b.z; } else { px = b.x + ex * h; py = b.y + ey * h; pz = b.z + ez * h; } inside = true; } }
-    if (inside) { const dx = px - x, dy = py - y, dz = pz - z, l = Math.hypot(dx, dy, dz) || 1e-6, d = gIn - l; if (d > best) { best = d; nx = dx / l; ny = dy / l; nz = dz / l; } }
+      /* end20: once she is wholly in the stomach (T_FALL + 0.5) the carried-on axis closes GD_XT m past the cardia (its depth falls off 1:1
+         past that: no step). It ran on for ever, out over the chamber's roof: pinned at the wall under it (the everter sequence, 99.6 /
+         100.15) her head, 0.3 m outside the rest chamber, read as nearer that tube than the chamber, and the trunk push threw all of her
+         0.54 m UP for 6-8 frames, twice */
+      if (h >= 0) { if (GD_NOXT) { px = b.x; py = b.y; pz = b.z; } else { px = b.x + ex * h; py = b.y + ey * h; pz = b.z + ez * h; } inside = true; if (END20 && tt > T_FALL + 0.5) xt = Math.max(0, h * Math.hypot(ex, ey, ez) - GD_XT); } }
+    if (inside) { const dx = px - x, dy = py - y, dz = pz - z, l = Math.hypot(dx, dy, dz) || 1e-6, d = gIn - l - xt; if (d > best) { best = d; nx = dx / l; ny = dy / l; nz = dz / l; } }
   }
   if (fo < 1 && tt < T_GULP && y - floorY < best) { best = y - floorY; nx = 0; ny = 1; nz = 0; }   // (the sinking floor caps the union)
   if (tt > T_SPHINCTER - 0.6) {
