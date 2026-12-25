@@ -237,3 +237,22 @@ Evidence: `img/r20/wear/b7_bubbles_depth_before_after.png` (left before, right a
 Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev v40.98, 11 times 20-131.3 s: 0.000% on both models; shader
 probe (default, detailed, wear20=off, quality=low; 9 times 66-131.3 s) 0 failing. Stills only. Hooks outside my files: none (the
 domes' material is set in 12d2, as before).
+
+## 10. Batch 8: the bubbles' size, rise and burst; the pool's facets; the orange plates named
+
+- **Bubbles (12a, the domes' loop; behind the toggle).** Smaller: 2 to 8 cm across (they were 4 to 14). Each rises through the
+  surface at near full size (it was a disc growing from nothing), sits, swells a touch and flattens in its last 6% and is gone,
+  leaving a ring a little over half the old height.
+- **The pool's facets (12d2).** The surface's shading normal is now the level surface plus the swells with 15% of the mesh's own
+  normal, and the scene lights' specular on it is capped and cut to about a quarter; my own glint is raised to match. The coarse
+  mesh lit whole hexagons of faces wherever it was dimpled.
+- **The orange plates at the flood (qa19 #43's "flat patches", the bright ones) are not the pool.** With the pool hidden they are
+  still there; with the sprayers' drop mesh hidden (`drpMesh`, 12dz, 300 instances of a 7 by 5 sphere) they are gone:
+  `img/r20/wear/b8_plates_are_sprayer_drops.png` (125.6 s, detailed; left as it is, right the drops hidden). They are flattened
+  drops about 20 cm across lying in the acid. Handed to spew21, who owns the spews' fluid; not changed here.
+
+Evidence: `img/r20/wear/b8_bubbles_before_after.png` (detailed; left batch 7, right batch 8; 121 s and 125.8 s).
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev v40.98, 10 times 20-131.3 s: 0.000% on both models; shader
+probe (default, detailed, wear20=off, quality=low; 8 times 66-131.3 s) 0 failing. Stills only. Outside my first files: 12a, the
+domes' loop (given to me by the lead).
