@@ -239,3 +239,22 @@ the 1.0 ms budget.
 
 Clips (merged build, from 113.8): `img/r21/spew/b12_spews_detailed.mp4`, `b12_spews_ps1.mp4`; frames `b12_frames_*.jpg`; stills
 `b12_stills_both.jpg`.
+
+## Batch 13: no pale fluid at any lens, a denser core, the pool warm amber-brown with a meniscus
+
+- Colour cap: after lighting and fog, every fluid pixel is clamped per channel to a deep amber-gold (0.80, 0.50, 0.13, lower when dark),
+  so the rim, the highlight, bright lights or stacked layers cannot take it to cream or white. Both models, any lens distance.
+- Density: thickness scale 22 mm -> 13 mm and the wide-mass cap 0.56 -> 0.68: the core and the deluge have weight again; edges stay clear.
+- Pool (07a's mesh, coloured by 12d1; olive-yellow): each frame after 12d1 its colour and glow are turned to a warm amber-brown of the
+  same brightness (ratio 1 : 0.42 : 0.08), its highlight warm. Its texture and wear20's rings are untouched.
+- Meniscus: a low lip (12 mm) drawn up her wherever a part of her proxy stands in the surface, from T_SPLASH on, up to 5 (3 on phones).
+  Not at the wall yet.
+
+Gates on the merged build: seek_test OK on both; still_ab toggle off vs dev head (off), 6 times 80 .. 128, 0.000% on both; clip_check
+95 .. 125 on both, 0 bad steps; cost detailed 0.2 .. 1.0 ms (one sample at 1.0), ps1 0.1 .. 0.6. The pool tint and meniscus run all
+through the stomach, outside that cost probe: not measured separately.
+
+Still wrong: I could not see the meniscus in any still at the film's lens (12 mm high, same colour as the pool): unverified. The pool
+still leans yellow where its texture is bright. No new clip this batch; stills only. Flood rise and gulp strings not started.
+
+Stills: `img/r21/spew/b13_stills_both.jpg`, `b13_pool_off_on_and_fluid.jpg`.
