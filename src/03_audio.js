@@ -93,8 +93,8 @@ function gsCues(herCueTimes = []) {
     for (const [tc, str] of GULW_XR) put(tc, GULW_LIFE * 0.9, str);
   }
   if (STOWAVE) {
-    STOW_RINGS.forEach((R, k) => { const [a, b] = _swT[k].map(evI), sAt = (t) => { const u = (t - a) / (b - a); return lerp(STOW_S0, STOW_S1, 0.6 * u + 0.4 * u * u * (3 - 2 * u)); };
-      const cross = (s) => { for (let t = a; t < b; t += 0.01) if (sAt(t) >= s) return t; return b; };
+    STOW_RINGS.forEach((R, k) => { const [a, b] = _swT[k], sAt = (t) => { const u = (t - a) / (b - a); return lerp(STOW_S0, STOW_S1, 0.6 * u + 0.4 * u * u * (3 - 2 * u)); };
+      const cross = (s) => { for (let t = a; t < b; t += 0.01) if (sAt(t) >= s) return evI(t); return evI(b); };   // (found on the rings' own clock, then put in the film: a ring that straddles an insert sounds where it is seen, r20)
       if (R[6] > 0) { C.push([Math.min(cross(0.3), tsto(T_CLENCH, STOW_CR[0])), "g_ron", R[4], "her"]); return; }
       ring(cross(0.3), cross(0.62), cross(0.97), R[4]); });
     C.push([tsto(T_CLENCH, STOW_CR[1]) - 0.02, "g_crush", 1, "her"], [tsto(T_CLENCH, STOW_RE[0]), "g_gush", 1, "sto"], [tsto(T_FLOOD, 0.35), "g_clamp", 1, "sto"]);
