@@ -45,12 +45,12 @@ const UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, 
     if (+o.prof) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await cdp.send('Profiler.start'); }
     const secs = []; let peak = info.heap, realTot = 0, done = false;
     for (let T = Math.floor(T0); T < T1 && !done; T++) {
-      const r = await p.evaluate(([Tn]) => { const s = window.__st, R = s.dbg.renderer, pp = window.__pp, q = () => (document.getElementById('o-quality') || {}).textContent || '';
+      const r = await p.evaluate(([Tn, END]) => { const s = window.__st, R = s.dbg.renderer, pp = window.__pp, q = () => (document.getElementById('o-quality') || {}).textContent || '';
         let n = 0, tot = 0, mx = 0, l50 = 0, l100 = 0, real = 0, lost = 0, calls = 0, tris = 0; pp.rms = 0; const ta = s.t;
-        while (s.t < Tn - 1e-6 && n < 400) { const low = /low/i.test(q()), dt = Math.max(low ? 33.4 : 16.7, pp.dt); R.info.reset(); const a = performance.now(); s.tick(dt); const ms = performance.now() - a; pp.dt = ms;
+        while (s.t < Tn - 1e-6 && s.t < END - 1e-4 && n < 400) { const low = /low/i.test(q()), dt = Math.max(low ? 33.4 : 16.7, pp.dt); R.info.reset(); const a = performance.now(); s.tick(dt); const ms = performance.now() - a; pp.dt = ms;
           n++; tot += ms; real += dt; lost += Math.max(0, dt - 200); if (ms > mx) mx = ms; if (ms > 50) l50++; if (ms > 100) l100++; calls += R.info.render.calls; tris += R.info.render.triangles; if (s.t <= ta && n > 3) break; }
-        return { n, ms: tot / Math.max(1, n), mx, l50, l100, real: real / 1000, lost: lost / 1000, film: s.t - ta, rms: pp.rms / Math.max(1, n), calls: Math.round(calls / Math.max(1, n)), tris: Math.round(tris / Math.max(1, n)), heap: performance.memory.usedJSHeapSize, q: q(), t: s.t, stuck: s.t <= ta }; }, [T + 1]);
-      if (r.stuck || r.film <= 0) done = true;
+        return { n, ms: tot / Math.max(1, n), mx, l50, l100, real: real / 1000, lost: lost / 1000, film: s.t - ta, rms: pp.rms / Math.max(1, n), calls: Math.round(calls / Math.max(1, n)), tris: Math.round(tris / Math.max(1, n)), heap: performance.memory.usedJSHeapSize, q: q(), t: s.t, stuck: s.t <= ta }; }, [T + 1, end]);
+      if (r.stuck || r.film <= 0 || r.t >= end - 1e-4) done = true;
       peak = Math.max(peak, r.heap); realTot += r.real;
       const row = { t: T, n: r.n, ms: +r.ms.toFixed(1), max: +r.mx.toFixed(0), render: +r.rms.toFixed(1), over50: r.l50, over100: r.l100, lost: +r.lost.toFixed(2), realS: +r.real.toFixed(2), draws: r.calls, tris: r.tris, heapMB: +(r.heap / 1048576).toFixed(0), q: r.q };
       secs.push(row);
@@ -65,6 +65,10 @@ const UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, 
         files.set(f, (files.get(f) || 0) + ms); const k = f + ' ' + (cf.functionName || '(anon)') + (own ? ':' + (cf.lineNumber - l0) : ''); fns.set(k, (fns.get(k) || 0) + ms); }
       console.log(`-- profile, ms per frame over ${fr} frames (cpu x${o.cpu}), by file:`);
       console.log([...files].sort((a, b) => b[1] - a[1]).slice(0, 22).map(([f, ms]) => (ms / fr).toFixed(2).padStart(8) + '  ' + f).join('\n'));
+      { const inc = new Map(), kids = new Map(profile.nodes.map((n) => [n.id, n.children || []])), name = (n) => { const cf = n.callFrame, own = cf.url.startsWith('file:'); const [f, l0] = own ? at(cf.lineNumber) : [cf.url ? 'three.js' : '', 0]; return f + ' ' + (cf.functionName || '(anon)') + (own ? ':' + (cf.lineNumber - l0) : ''); };
+        const walk = (id, seen) => { const n = byId.get(id), k = name(n); let tot = tn.get(id) || 0; const fresh = !seen.has(k); if (fresh) seen.add(k); for (const c of kids.get(id)) tot += walk(c, seen); if (fresh) { seen.delete(k); inc.set(k, (inc.get(k) || 0) + tot); } return tot; };
+        walk(profile.nodes[0].id, new Set());
+        console.log('-- inclusive (a function and all it calls), ms per frame:'); console.log([...inc].filter(([k]) => !/^ \(/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, +o.prof).map(([f, ms]) => (ms / fr).toFixed(2).padStart(8) + '  ' + f).join('\n')); }
       console.log('-- by function:'); console.log([...fns].sort((a, b) => b[1] - a[1]).slice(0, +o.prof).map(([f, ms]) => (ms / fr).toFixed(2).padStart(8) + '  ' + f).join('\n')); }
     const all = secs.filter((s) => s.n), fr = all.reduce((s, r) => s + r.n, 0), mean = all.reduce((s, r) => s + r.ms * r.n, 0) / Math.max(1, fr), film = all.length;
     const sum = { model, loadS: +(loadMs / 1000).toFixed(1), frames: fr, meanMs: +mean.toFixed(1), fps: +(fr / Math.max(1e-6, realTot)).toFixed(1), worstSecMs: Math.max(...all.map((r) => r.ms)), maxMs: Math.max(...all.map((r) => r.max)), over50: all.reduce((s, r) => s + r.over50, 0), over100: all.reduce((s, r) => s + r.over100, 0),

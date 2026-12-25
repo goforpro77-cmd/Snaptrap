@@ -93,3 +93,92 @@ Gates (batch 3): seek_test OK on ps1 and detailed. still_ab `snaptrap-end20=off`
 0.000%; 132.8 and 133.5: 0.07% (noise: the lantern gutters on real time; v40.90 against itself differs 1.37% at both).
 Real play 129.5 .. end, ps1: card 133.85 -> 136.25, stats 135.85 -> 138.25, last frame 140.25 -> 142.65; Replay button as before.
 Clip: `docs/img/r20/end/b3_cardhold_129.5-end_ps1_before-after.mp4` (left v40.90, right end20).
+
+## Batch 2b: the tail through the wall on PS1 (a regression of batch 2, fixed)
+
+On dev v40.97 (batch 2 merged with lab19's and face20's work), `clip_check --models ps1 60 .. 131` gave the tail up to -265.7 mm through
+the stomach wall, 37 bad steps (reproduced here: -336 mm at 106.3 .. 106.7, -69.5 mm at 85.95). Cause: batch 2's calm ran after the
+tail's swing-in and eased towards it, so when her body is thrown the tail lagged behind and stayed out. My gate had run clip_check on
+the default model only. Fix (11b, after tailCalm2; 11a `tailCalm2Keep`): in the stomach the wall has the last word: the tail is swung in
+once more from the calmed pose (near last frame's, so the same one of the wall's two answers, no flip), and the calm remembers that pose.
+
+Gates: clip_check 60 .. 131, ps1: tail 37 bad steps -> 0 (what is left on ps1 is qa19 #39, her shoulder at 99.5 .. 100.3, 17 steps,
+worst -44.4 mm, there before batch 2); detailed: 0 bad steps. Tentacles 0 / 0 on both. Real play 82 .. 112 ps1, bone steps > 0.25 m: 1
+(108.12, the cower's whip, #40). seek_test OK on both models. From now on clip_check runs on both models.
+
+## Batch 4: her last fight under the acid (qa19 #42)
+
+"Under" (122.7 .. 124.1) had no struggle: her held arms hung splayed and her hands moved 0.1 .. 0.2 m/s for the last second before she
+goes still. All in 10b, under `snaptrap-end20`:
+- both arms wrench at their coils in big strokes (2.1 a second, left and right out of step, up to 11 cm), her trunk twists and her head
+  turns with them; the strokes weaken to under half by T_STILL and die into batch 2's limp drift;
+- the under-acid heaves move her trunk 1.7x (they were 3 cm and 0.1 rad: nothing on screen), the last two heaves are stronger
+  (0.45 -> 0.68, 0.25 -> 0.5; their bubbles and creak cues in 17_game scale with them), full arm hauls on each heave.
+Real play, ps1, hand speed per quarter second: 122.5 .. 123.5: 0.2 .. 0.4 -> 1.1 .. 1.7 m/s; 123.5 .. 124.5: 0.12 .. 0.2 -> 0.45 .. 0.8 m/s
+(weakening); largest step of any bone 7.4 cm a frame at 30 fps (no snap).
+
+Gates (batch 4): seek_test OK on ps1 and detailed. still_ab `snaptrap-end20=off` both sides against the v40.97 merge, ps1, 10 times
+100 .. 128: 0.000% each. clip_check 113 .. 127: ps1 0 bad steps (worst +15.1 mm), detailed 0 (worst +26.7 mm); tentacles through her
+0 steps (1.5 mm), through the wall 0 (9.0 mm) on both.
+Clips: `docs/img/r20/end/b4_under_121.3-126_ps1_before-after.mp4` (left v40.97, right end20), `b4_under_121.3-126_detailed_after.mp4`.
+
+Still open (from the parent's list): #39 her shoulder through the wall on ps1 at 99.5 .. 100.3; #40 the cower in "It spews by her";
+the 112.99 shoulder flip at the hand-back; #41 / #43 (the lens: with cam19); #8 the line; #14 the machete's fall; mob20's 6.4 s frame
+at the end card.
+
+## Batch 5: her shoulder through the wall on PS1 (qa19 #39)
+
+clip_check `--models ps1`: her shoulder up to 44 mm through the stomach wall she is pinned to, 99.55 .. 100.3 (15 steps); detailed clean.
+Probe: the pinned pose (10b herPinned) puts her shoulders 0.3 .. 0.4 m past the wall's rest surface, and herContain's stomach push
+(capped 0.18 m) is used up; the ps1 model's wider shoulders are what is left over. (Adding her shoulders to the push did nothing: the
+cap. Dropped.) Fix (10b herPinned, under `snaptrap-end20`, ps1 only, the everter sequence only): she stands 8.5 cm further off the wall.
+The deeper cause (the pin's wall point in the narrow top of the stomach) is acid18's choreography; this only clears the model.
+
+Gates: clip_check 60 .. 131 ps1: 17 bad steps -> 3, none hers to the shoulder (left: a finger -1.3 mm at 78.5 and her hand -8 / -16 mm
+at 91.5 / 91.55, both in the first beat (ev19's), the hand is on v40.97 too); detailed unchanged (0 bad steps; the change is ps1 only).
+Tentacles 0 / 0. seek_test ps1 OK. still_ab `snaptrap-end20=off` both sides, ps1, 80 91.5 96 99.6 100.1 104 110: 0.000% each.
+Clip: `docs/img/r20/end/b5_shoulder_99-101_ps1_before-after.mp4`.
+
+## Batch 6: she stays cowered through the spews (qa19 #40)
+
+In "It spews by her" she waited in a casual pose (a hand by her hip, 107.4 .. 108.1), whipped into the cower at 108.12, and stood
+upright for a sample at 110.30 between two spews. Cause: `evsHitEnv` (12dz, acid18's; hook) is one window per spew and they do not
+overlap: the curl let go in the gaps and there was nothing before the first. Under `snaptrap-end20` a floor of 0.62 runs from 0.75 s
+before A spews (eased over 0.6 s) to the deluge's end; each hit still curls her to 1 on top of it.
+
+Gates: real play 105 .. 113.5 ps1, bone steps > 0.12 m a frame after the first frame: 2 (her tail's tip, 0.13 m at 107.42 / 107.47);
+the 0.3 .. 0.44 m hand whips at 108.15, 109.45 and 110.55 are gone. clip_check 92 .. 114: ps1 0 bad steps (worst +13.5 mm), detailed 0
+(+19.0 mm); tentacles 0 / 0. seek_test OK on both. still_ab `snaptrap-end20=off` both sides, ps1, 105 107.5 108.1 109 110.3 111 112: 0.000%.
+Clip: `docs/img/r20/end/b6_cower_106.8-112.6_ps1_before-after.mp4`.
+
+## Batch 7: her body's continuity through the beats (qa20 #31, #6, the first-step flips). Times on the v40.99 clock (+3.4 s)
+
+New tool: `tools/bone_turn.js` (real play at 60 fps; every frame a bone's world rotation turns more than 25 degrees or her root moves
+more than 8 cm, marked CUT if it is the first frame of a new shot, POP if not). On v40.99, 79 .. 118: 16 pops, up to 112 degrees.
+All the causes were in how the cornered pose (10b `herPinned`) blends in and out, not in the poses lab18 / acid18 / ev19 supply:
+1. **Head 61 and 112 degrees in a frame (107.39, 110.78), arms swapping (102.07)**: the side she turns away to and the hand that wards
+   were picked by the SIGN of the angle to its mouth; as the mouth crossed in front of her both flipped. Now eased through the crossing.
+2. **Both arms 102 / 59 degrees at 100.79, and 99 / 57 at 116.39**: the elbow's hinge (the IK hint) switched to the pin's at once when the
+   pin's weight left 0. It now turns from the old hinge to the pin's over the first third of the blend.
+3. **Her whole body 30 degrees in a frame at 116.09**: she turns right round to put her back to the wall (about -pi); the blend took the
+   short way, which changes sides as the difference crosses pi while the pin eases out. In the everter sequence the turn is now always
+   taken the same way round.
+4. **Head 45 degrees at 101.04**: as she turns round, its mouth passes behind her, where the angle to it wraps. Behind her she no
+   longer turns her head to it.
+Also: on ps1 the stand-off of batch 5 is 10 cm (8.5 left one step of 3.8 mm after the merge).
+
+Result, `bone_turn` 79 .. 118 at 60 fps: ps1 16 pops (worst 112 degrees) -> 9 (worst 49.5); detailed 16 -> 10 (worst 49.3).
+What is left: 93.91 .. 93.94 her left arm 26 / 49 / 34 degrees: the machete stab itself (ev19's, a fast action by intent); 101.15 (31),
+111.59 (26), 115.70 .. 115.73 (30 .. 47 on detailed, 30 on ps1), 115.95 (28): fast arm sweeps in the blends, next batch; 96.39 is on a true
+cut (the first beat's pose ends on the frame the sequence's first shot starts: not seen). Root: no step over 8 cm.
+
+Gates: seek_test OK on ps1 and detailed. still_ab `snaptrap-end20=off` both sides against the v40.99 merge, ps1, 9 times 93.9 .. 116.4:
+0.000% each. clip_check 63 .. 135: detailed 0 bad steps; ps1 2 (her fingers at 67.10 / 67.15, -27 mm, the landing: not this batch's;
+the everter sequence 95 .. 118: 0, worst +7.6 mm). Tentacles 0 / 0 on both.
+
+## Batch 8: she is seen to go still (qa19 #42, second half)
+
+Batch 2's limp drift mostly fell in the black. Under `snaptrap-end20`: the drift comes in over 1.25 s (was 2.4), and the fade to black
+starts 0.7 s before T_BLACK (was 1.1): she is lit for a full second of "Under (section)" while her fight dies and she slumps.
+Gates: seek_test OK on both; still_ab toggle off, 4 times 127.5 .. 129.3: 0.000%; clip_check 124 .. 131 ps1 0 bad steps, detailed 0.
+Clip: `docs/img/r20/end/b8_goes-still_127.2-130_ps1_before-after.mp4`.
