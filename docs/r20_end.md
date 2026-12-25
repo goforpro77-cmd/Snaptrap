@@ -105,3 +105,23 @@ once more from the calmed pose (near last frame's, so the same one of the wall's
 Gates: clip_check 60 .. 131, ps1: tail 37 bad steps -> 0 (what is left on ps1 is qa19 #39, her shoulder at 99.5 .. 100.3, 17 steps,
 worst -44.4 mm, there before batch 2); detailed: 0 bad steps. Tentacles 0 / 0 on both. Real play 82 .. 112 ps1, bone steps > 0.25 m: 1
 (108.12, the cower's whip, #40). seek_test OK on both models. From now on clip_check runs on both models.
+
+## Batch 4: her last fight under the acid (qa19 #42)
+
+"Under" (122.7 .. 124.1) had no struggle: her held arms hung splayed and her hands moved 0.1 .. 0.2 m/s for the last second before she
+goes still. All in 10b, under `snaptrap-end20`:
+- both arms wrench at their coils in big strokes (2.1 a second, left and right out of step, up to 11 cm), her trunk twists and her head
+  turns with them; the strokes weaken to under half by T_STILL and die into batch 2's limp drift;
+- the under-acid heaves move her trunk 1.7x (they were 3 cm and 0.1 rad: nothing on screen), the last two heaves are stronger
+  (0.45 -> 0.68, 0.25 -> 0.5; their bubbles and creak cues in 17_game scale with them), full arm hauls on each heave.
+Real play, ps1, hand speed per quarter second: 122.5 .. 123.5: 0.2 .. 0.4 -> 1.1 .. 1.7 m/s; 123.5 .. 124.5: 0.12 .. 0.2 -> 0.45 .. 0.8 m/s
+(weakening); largest step of any bone 7.4 cm a frame at 30 fps (no snap).
+
+Gates (batch 4): seek_test OK on ps1 and detailed. still_ab `snaptrap-end20=off` both sides against the v40.97 merge, ps1, 10 times
+100 .. 128: 0.000% each. clip_check 113 .. 127: ps1 0 bad steps (worst +15.1 mm), detailed 0 (worst +26.7 mm); tentacles through her
+0 steps (1.5 mm), through the wall 0 (9.0 mm) on both.
+Clips: `docs/img/r20/end/b4_under_121.3-126_ps1_before-after.mp4` (left v40.97, right end20), `b4_under_121.3-126_detailed_after.mp4`.
+
+Still open (from the parent's list): #39 her shoulder through the wall on ps1 at 99.5 .. 100.3; #40 the cower in "It spews by her";
+the 112.99 shoulder flip at the hand-back; #41 / #43 (the lens: with cam19); #8 the line; #14 the machete's fall; mob20's 6.4 s frame
+at the end card.
