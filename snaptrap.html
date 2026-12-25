@@ -22637,7 +22637,7 @@ const CAM19_LIFT = {};   // (qa19 #14's lift for "At the surface (her face)" (0.
 // cam19 (qa20 #11): "Under" opened with the lens in the pool's surface (0.7 cm under it at 122.70, crossing it by 122.73 as the acid rises): the
 // surface mesh edge-on through the lens for 3 steps. Kept 10 cm under the surface from its first frame (after the ease, so it never lags up into it)
 const CAM19_SUB = new Set(["Under"]);
-function c19Sub(name, r, t) { if (!CAM19_SUB.has(name) || !r[0] || !inGut(t)) return r; const lim = poolYAt(t) - 0.1, k = 0.04, x = (lim - r[0].y) / k; if (x > 8) return r; const L = r[0].clone(); L.y = lim - k * Math.log1p(Math.exp(x)); return [L, ...r.slice(1)]; }   // (a soft min: no kink when the rising acid lets it go)
+function c19Sub(name, r, t) { if (!CAM19_SUB.has(name) || !r[0] || !inGut(t)) return r; const lim = poolYAt(t) - 0.15, k = 0.04, x = (lim - r[0].y) / k; if (x > 8) return r; const L = r[0].clone(); L.y = lim - k * Math.log1p(Math.exp(x)); return [L, ...r.slice(1)]; }   // (a soft min: no kink when the rising acid lets it go)
 // (fc[3]: a ramp, s: the shot opens on its own lens and rises onto the face lens over it (qa19 #41: "At the surface (her face)" looked up at
 // her chin and shirt as she tips her head back for the last breath; the face lens straight away opened behind a slab of the wall, as #23's lift)
 function c19FaceRamp(s, t, fc) { const f = sprFaceLens(t, null, fc[0], fc[1], fc[2]); if (!fc[3]) return f; const k = sm(s[1], s[1] + fc[3], t); if (k >= 1) return f; const o = fcShot0(s, t); return [o[0].clone().lerp(f[0], k), f[1]]; }   // (aimed at her head from the first frame: only the lens rises, so it never centres on her chest)
