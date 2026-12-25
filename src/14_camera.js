@@ -47,7 +47,15 @@ function shotList(t, P) {
     //  and "The slash": a flash cut. "Trip" holds on her face until the slash)
     ["The slash", T_SLASH - 0.35, () => [fernClear(her.clone().addScaledVector(side, 1.3).addScaledVector(away, 1.0).setY(0.5)), her.clone().addScaledVector(away, 0.1).setY(0.25)], 0],   // (kept out of the ferns beside the path: one's leaves crossed the lens, 12.6-12.7)
     // (open20, the taunt: three held shots. Past her face to the pit as they rise; her face as it comes in; side-on for the feint and her hack)
-    ...(OPEN_X > 0 ? [
+    ...(HACK21 ? (() => {   // (open21: the taunt restaged for her new pose. She lies on her right side over the log, her face and chest to her left (-side), so every lens stands on that side;
+      // hs: where her head rides, steadied by her hips. The hack's lens is closer: over the feeler's shoulder at 45 degrees, her face, the blade standing over her and the feeler all in frame)
+      const hs = her.clone().addScaledVector(away, 0.61).setY(0.68), F = HACK_F, Lq = HACK_L;
+      return [
+        ["They rise (past her)", T_TAUNT, () => [fernClear(her.clone().addScaledVector(away, 1.75).addScaledVector(side, -0.75).setY(0.35)), lerp3(hs, hs.clone().addScaledVector(away, -1.0).add(up(0.35)), 0.45)], 0],
+        ["It comes for her (her face)", T_TAUNT + 1.3, () => [fernClear(hs.clone().addScaledVector(away, 1.0 - 0.12 * sm(T_TAUNT + 1.3, TAUNT_FEINT, t)).addScaledVector(side, -1.05).setY(0.6)), hs.clone().lerp(vbTipW(2), 0.25)], 0],
+        ["The feint (side)", TAUNT_FEINT - 0.42, () => [fernClear(hs.clone().addScaledVector(Lq, 1.55).addScaledVector(F, 0.3).setY(0.8)), hs.clone().addScaledVector(F, 0.3).add(up(0.12))], 0],
+        ["The hack (it misses)", TAUNT_FEINT + 0.1, () => [fernClear(hs.clone().addScaledVector(F, 0.98).addScaledVector(Lq, 0.98).setY(0.95)), hs.clone().addScaledVector(F, 0.32).add(up(0.3 - 0.2 * sm(TAUNT_FEINT + 0.62, TAUNT_FEINT + 1.0, t)))], 0],   // (it settles with her after the miss)
+      ]; })() : OPEN_X > 0 ? [
       ["They rise (past her)", T_TAUNT, () => [fernClear(her.clone().addScaledVector(away, 1.3).addScaledVector(side, 0.6).setY(0.2)), lerp3(headW(), headW().addScaledVector(away, -1.0).add(up(0.3)), 0.45)], 0],   // (low and close: they stand over her)
       ["It comes for her (her face)", T_TAUNT + 1.3, () => { const h = headW(); return [fernClear(h.clone().addScaledVector(away, 1.1 - 0.12 * sm(T_TAUNT + 1.3, TAUNT_FEINT, t)).addScaledVector(side, 0.9).setY(0.25)), h.clone().lerp(vbTipW(2), 0.25)]; }, 0],
       ["The feint (side)", TAUNT_FEINT - 0.42, () => { const h = headW(); return [fernClear(h.clone().addScaledVector(away, 0.2).addScaledVector(side, 1.5).setY(0.75)), h.clone().lerp(vbTipW(2), 0.4)]; }, 0],
@@ -235,13 +243,7 @@ const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last 
   "The surface closes (from above)", "Under", "Later: the chamber, flooded", "Aftermath: the lantern", "Aftermath: wide, it waits"]);
 if (SPRAY_ON) for (const n of ["It uncoils over her", "It toys with her", "Her face: it is choosing", "The first gush", "Her face, under it", "The second spewer (wide)", "It hangs over her (side)", "The everter (close)"]) ESSENTIAL.add(n);   // (round 18: the sprayers' beat, sprShots)
 const CLEAR_ONLY = new Set(["Shadow play: the fight at the lip", "Under the lip (her face)", "Please (over the lip)"]);
-/* (mob20: the list is asked for several times a frame (shotBase, shotIndex, 17_game) and built whole each time; the same t, the same pose
-   object and the same settings give the same list, so the last one is kept. "snaptrap-perf-cull" = "off": built every time, as before) */
-const _stg = { t: NaN, P: null, st: "", e: 0, L: null };
-function stagedShots(t, P) { if (!PERF_CULL) return stagedShots0(t, P); const st = S.staging + "|" + S.cam;
-  if (_stg.L && _stg.t === t && _stg.P === P && _stg.st === st && _stg.e === escapeAt) return _stg.L;
-  const L = stagedShots0(t, P); _stg.t = t; _stg.P = P; _stg.st = st; _stg.e = escapeAt; _stg.L = L; return L; }
-function stagedShots0(t, P) { const clear = S.staging === "clear"; return withReach(SHOTS_MODE === "story" ? storyList(t, P) : shotList(t, P)).filter((s) => (clear ? ESSENTIAL.has(s[0]) || STORY_NEW.has(s[0]) : !CLEAR_ONLY.has(s[0]))); }
+function stagedShots(t, P) { const clear = S.staging === "clear"; return withReach(SHOTS_MODE === "story" ? storyList(t, P) : shotList(t, P)).filter((s) => (clear ? ESSENTIAL.has(s[0]) || STORY_NEW.has(s[0]) : !CLEAR_ONLY.has(s[0]))); }
 /* ---------- the storyboard (round 9, session "story9"; docs/STORYBOARD.md) ----------
    "Shots: storyboard" (the default) is the classic list above with a few shots replaced, split or re-timed; "classic" plays shotList exactly
    (the page's "Shots" button: localStorage snaptrap-shots = "classic", then a reload). Every new shot is keyed to the T_ constants, nothing
@@ -301,7 +303,7 @@ const STORY_LOCKED = new Set(["Dragged down (one take)", "The collar (section)",
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
 const STORY_NEW = new Set(["Under (section)", "The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
 if (EVS_ON) for (const n of ["The everter unrolls (close)", "Her face: it unrolls at her", "It comes at her", "It rears over her", "The second one (close)", "It spews by her", "The roof lets go"]) STORY_NEW.add(n);   // (round 19, acid18 12dz)
-if (EVB_ON) for (const n of ["Something in the pool (close)", "Her face: it is in here with her", "It comes for her", "She cuts it", "The cut (close)", "It goes under", "A breath", "The stomach turns on her"]) STORY_NEW.add(n);   // (round 19, 12dx)
+if (EVB_ON) for (const n of ["Something in the pool (close)", "Her face: it is in here with her", "It comes for her", "It comes for her (close)", "She cuts it", "The cut (close)", "It goes under", "A breath", "The stomach turns on her"]) STORY_NEW.add(n);   // (round 19, 12dx)
 function storyList(t, P) {
   const L = shotList(t, P), by = new Map(L.map((s) => [s[0], s])), her = P.hip.clone(), xr = XRAY_ON, out = L.slice();
   const drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out.splice(i, 1); };
@@ -776,7 +778,7 @@ function shotBase(t, P) {
   const a = fcShot(shots[i], t); if (CAM19) C19_SPW_WHOLE.value = C19_WHOLE_SHOTS.has(shots[i][0]) ? 1 : 0; SPW_SHOT.name = shots[i][0]; SPW_SHOT.t0 = shots[i][1];   // (r18d batch 11: the shot on screen, for 12dz)
   if (i === shots.length - 1) return a;
   const tb = shots[i + 1][1], blendLen = (CAM19 && !shots[i][4] && CAM19_GLIDE[shots[i + 1][0]]) || (shots[i + 1][3] !== undefined ? shots[i + 1][3] : 0.9);
-  if (shots[i][4]) return a;                                                // (an X-ray shot's lens is out in the earth: no grab push, which would pull it into the gut)
+  if (shots[i][4] || shots[i][5]) return a;                                 // (an X-ray shot's lens is out in the earth: no grab push, which would pull it into the gut)
   if (blendLen <= 0.1) return grabPush(t, a);                               // a hard cut
   const u = sm(tb - blendLen, tb, t);
   if (u <= 0) return grabPush(t, a);

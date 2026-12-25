@@ -380,3 +380,21 @@ Not done:
 - The slide to her waist when she uncurls.
 
 Clip: r18_tentstage/r20b_film_119_120.3.mp4 (dev | this build).
+
+## Round 20, batch c: the waist coil is a helix (under `snaptrap-tentbind`)
+
+Parent: a single ring always reads as a ring; make it read as binding by its shape. Now the waist coil winds 2.25 turns over half of her spine-to-neck bone (TN_HELT, TN_HELH 0.5). It is caught at the top (collar height; the tip stays there, batch 3) and laps down toward her shins as it winds. The batch b cinch still draws every turn in onto her.
+
+What it looks like (r20c clips): at 120.3–120.8 two turns are clearly stacked round her upper body from the film lens. They cross her mostly level, not steeply diagonal.
+
+Gates:
+- clip_check 46–130: body 1.5 mm, 0 steps; wall 5.2 mm, 0 steps.
+- still_ab ps1 with tentbind=off: 0.000% (58.5 / 119.7 / 120.3).
+- seek_test OK on ps1 and detailed.
+- tent_move 117–128: free max 56.5 cm (41.8 in batch b); wound max 49.8 (55.5).
+
+Not done:
+- The slack end whipping through.
+- Her tuck and gasp (asked lab18).
+- The per-part proxy-to-mesh inset.
+- The slide to her waist.

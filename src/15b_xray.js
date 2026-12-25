@@ -199,7 +199,7 @@ function xrManual(t, P) {
 function xrayFrame(t, P) {
   let x = XR_OFF;
   if (XR.mode !== "off") x = xrManual(t, P);
-  else if (XRAY_ON && S.cam === "cine" && escapeAt === null && SHOTS_MODE === "story") { const sh = curShot(t, P); if (sh && sh[4]) x = sh[4]() || XR_OFF; }
+  else if (XRAY_ON && S.cam === "cine" && escapeAt === null && SHOTS_MODE === "story") { const sh = curShot(t, P); if (sh && sh[4]) x = sh[4]() || XR_OFF; else if (sh && sh[5]) x = sh[5]() || XR_OFF; }   // (face20: a cut in slot 5 is an X-ray cut without the X-ray shots' longer hold (14_camera: +1 s either end, taken from its neighbours))
   const U = XRU; U.uXMode.value = x.mode; bulbMat.userData.xrOff.value = x.whole ? 1 : 0;   // (r18 round 7b: "The lip on her waist" draws the sphincters' rims whole through its section)
   if (x.mode === 1) { U.uXA.value.copy(x.a); U.uXB.value.copy(x.b); U.uXR.value.set(x.r0, x.r1, x.open); U.uXW.value = x.w || 0.06; }
   else if (x.mode === 2) { U.uXP.value.copy(x.p); U.uXN.value.copy(x.n).normalize(); U.uXT.value.copy(x.axis).normalize(); U.uXL.value.set(x.len, x.rad, x.open); U.uXW.value = 0.04; }
