@@ -8325,7 +8325,7 @@ function gulStruggle(P, t) {
 /* lab19 (round 19, with clamp18's snaptrap-gul-legs=held): the gullet pins her legs together, so the kicking (and the per-frame jolts
    that rode on it: her feet reversed 7 mm a frame, p99, 30-32, which the held wall copied) is scaled right down to small strained
    flexes on slow noise: thighs and knees held a little bent, together. Read off the same localStorage key as 12a's GUL_LEGHOLD */
-const LEGHOLD19 = (() => { try { return localStorage.getItem("snaptrap-gul-legs") === "held"; } catch (e) { return false; } })();
+const LEGHOLD19 = (() => { try { return localStorage.getItem("snaptrap-gul-legs") !== "loose"; } catch (e) { return true; } })();
 function gulLegHold(P, t) { if (!LAB19 || !LEGHOLD19) return;
   const w = 0.92 * sst(sm(T_GULP + 0.5, T_GULP + 1.0, t)) * (1 - sst(sm(T_SPHINCTER - 1.4, T_SPHINCTER - 0.6, t))); if (w <= 0) return;
   const f1 = afbm(t * 0.7, 401), f2 = afbm(t * 0.6, 403), st = Math.max(0, afbm(t * 0.45, 405));   // (slow: strain, then give)
