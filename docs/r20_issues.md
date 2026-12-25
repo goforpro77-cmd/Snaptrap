@@ -462,3 +462,103 @@ They are withdrawn. My earlier lists did not separate cut steps from mid-shot st
 Not re-checked on this build: the darkness of the darkest shots (issue 18), the machete's path (13, 14), the wear carry-over (15), the detailed model.
 
 Stills: `v100_phone_portrait.jpg`, `v100_phone_landscape.jpg`, `v100_taunt_12-17.3_ps1.jpg`, `v100_06_remaining_flips_ps1.jpg`.
+
+## v41.00, part 2: the detailed model, darkness, the machete, wear
+
+**Runs:** the detailed model, whole film, continuous play in three overlapping parts (0-50, 48-100, 98 to the end; each part's first 2 s not used), 60 steps a second, a frame every 4th step. Pops by the method above. Clipping and faces by eye on a frame every half second (`v100_detailed_half_seconds_1.jpg` to `_6.jpg`), then closer where something looked wrong. PS1 rows for the machete, PS1 frames for brightness. No page errors.
+
+### Pops on the detailed model (mid-shot only)
+
+The same list as PS1, to the step. Nothing is special to the detailed model.
+
+| When | Shot | Steps after the cut | What |
+|---|---|---|---|
+| 9.48, 9.50 | ROAR: her face | 28, 30 | Left hip 110 then 54 degrees. Out of frame |
+| 20.31 | Under the lip (her face) | 40 | Right elbow 85 degrees |
+| 21.25 | Please (over the lip) | 5 | Left shoulder 53 degrees |
+| 69.15, 69.17 | The ring rolls over her (section) | 13, 14 | Left shoulder 59 then 57 degrees (the reach for the machete) |
+| 100.79 | Her face: it unrolls at her | 112 | Left shoulder 102, right 59 degrees |
+| 107.39 | It rears over her | 208 (5 before the next cut) | Head 61 degrees |
+| 124.21, 124.22 | At the surface (her face) | 30, 31 | Right shoulder 53 then 55 degrees |
+
+Hip steps over 8 cm: only the vine yanks (12.55, 16.27-16.29, 16.97-17.00) and one of 8 cm at 58.14 in "Chewed through (section)".
+
+### Clipping, by eye
+
+- **New issue 41 (cam19, face20, High): the lens goes through her head.** In "Her face: it unrolls at her", from 102.00 to 102.25, the lens flies from behind her to in front of her and passes 19 cm from the centre of her head (measured: 0.50 m at 102.03, 0.19 m at 102.18, 0.35 m at 102.25). For about 0.15 s the frame is the inside of her hair and head: large pale flat planes. Both models. Stills: `v100_41_lens_through_head_102.0-102.4_detailed.jpg`, `..._ps1.jpg`. Cut from the back view to the front view, or take the lens round her.
+- 101.95: one near-black frame at the start of the same move.
+- Issue 11 ("Under", 126.10-126.40, lens through the pool surface) is the same on the detailed model.
+- "Her face: it is choosing" (75.5-76.1): the machete's handle sticks out of the wall into frame at head height, pointing at her face, with her hand over it. It reads as a rod across her face (qa19's issue 26, still there).
+- Nothing else found at half-second sampling: no limbs through walls that read at this size, no lens inside a wall.
+
+### Shots named for her face where the face is not seen (detailed)
+
+| When | Shot | What is in frame |
+|---|---|---|
+| 35.5-36.0 | Forced through (her face) | A dot at the far end of the tube. Her face is not visible at any size |
+| 32.0-33.0 | Clawing back up (her face) | The top and back of her head |
+| 55.0-56.0 | The last squeeze (her face) | The top of her head, small and dark |
+| 70.5-71.6 | Die, just die (her face) | Her back and raised arm |
+| 72.0-72.6 | Bones (her face) | Her back and arm |
+| 75.5-76.1 | Her face: it is choosing | Profile; her hand and the machete handle cover the eyes and mouth |
+| 100.0-101.9 | Her face: it unrolls at her | A wide shot from behind until the lens move at 102.0 |
+
+If from-behind framing is the intended look for 70.5-72.6, drop those two rows; I list them because the shot names promise a face. Still: `v100_42_face_shots_from_behind_70-73_detailed.jpg`.
+
+Face shots that read well on the detailed model: "Her face: what's that?" (6.0), "ROAR: her face" (9.5), "Hanging on" (17.5-18.5), "Stuck in the throat" (25.0), "Pounding" (67.5-68.0), "Her face: it is in here with her" (85.0-85.6), "A breath" (91.5-92.1), "Spat back (her face)" (121.6), "At the surface" (124.0-124.5).
+
+### Darkness (issue 18): not lifted in the film itself
+
+PS1 mean brightness, 0 to 1, darkest shots on v41.00 (v40.90 in brackets):
+
+| Shot | When | Brightness |
+|---|---|---|
+| Under (section) | 127.6 | 0.024 (0.148): now fades to black, see below |
+| The first gush | 76.1 | 0.066 (0.062) |
+| The choke (her face) | 49.1 | 0.081 (0.120) |
+| The last squeeze (her face) | 55.0 | 0.085 (0.111) |
+| Forced through (her face) | 35.5 | 0.088 (0.103) |
+| It comes for her | 85.8 | 0.090 (0.094) |
+| The nozzle (it spits) | 34.6 | 0.094 (0.109) |
+| It goes under | 90.0 | 0.096 (0.106) |
+| The second spewer (wide) | 78.0 | 0.098 (0.101) |
+| The slam (behind her) | 48.4 | 0.100 (0.098) |
+
+- The gullet face shots are darker than in v40.90, not lighter. If mob20's dark lift is only applied on a phone, I did not measure it there; say so and I will measure it on the phone passes.
+- **Two fades to black in 5 s:** "Under (section)" is black from about 128.8 to 130.05, "Later: the chamber, flooded" comes up and is black again from 133.5 to 134.25. The first is right. The second makes the ending blink; a straight cut or a dissolve to the lantern would hold better.
+
+### The machete (issues 13, 14, 26)
+
+| When | Shot | Where it is |
+|---|---|---|
+| 0-19.03 | to Shadow play: the fight at the lip | In her hand |
+| 19.09-20.03 | Shadow play, Under the lip | Falls; a blade is seen dropping past her at 19.8-19.9. **Issue 14 is fixed** |
+| 20.03-69.13 | | On the stomach floor at (-1.46, -8.36, -5.34), still |
+| 69.13-69.92 | The ring rolls over her, The stab | In her hand, then in the wall |
+| 70-84 | | In the wall |
+| 84.11-93.9 | Something in the pool to The stomach turns on her | In her hand |
+| 93.85-94.35 | The stomach turns on her | **Issue 13, still there:** in her hand at 93.85, a sliver to her left at 94.10, gone at 94.35, and in its hole in the wall from then on. Nothing knocks it away. Still: `v100_13_machete_gone_93.6-96.6_ps1.jpg` |
+| 118.4-121.3 | The walls close in to Spat back | Issue 26, still there: it slides 0.9 m while "in the wall" |
+
+No jumps of the blade in the wall (issue 32 stays fixed).
+
+### Wear (issue 15)
+
+- Nothing goes backwards anywhere in the film (all 11 values, every 0.25 s).
+- Acid damage across the two new beats: 0.36 at 79.75, 0.42 at 96.5, 0.50 at 116.5 (v40.90: 0.35 to 0.44). Then 0.56 at 118, 0.85 at 124, 1.0 by 130.
+- It is a smooth ramp: the spew at 111 and the roof at 113.5-114 add 0.005 each. The direct hit does not show as a step. Better than before, still gentle. Low.
+
+### Top 10 on v41.00 after part 2, worst first
+
+| Rank | # | When, shot | What | Owner |
+|---|---|---|---|---|
+| 1 | 41 | 102.00-102.25, Her face: it unrolls at her | Lens flies through her head | cam19, face20 |
+| 2 | 11 | 126.10-126.40, Under | Lens through the pool surface | cam19 |
+| 3 | 35 | 12.86-14.96 | Lines in the taunt that belong to later shots | open20, face20 |
+| 4 | 13 | 93.85-94.35, The stomach turns on her | Machete vanishes from her hand | ev19 |
+| 5 | 42 | 35.5, 32.0, 55.0 (and 70.5-72.6 if not intended) | Face shots with no face | cam19, face20 |
+| 6 | 6 | 100.79, Her face: it unrolls at her | Mid-shot arm flip of 102 degrees | ev19, acid18 |
+| 7 | 28 | Gullet | Legs rigid (not re-checked) | clamp18 |
+| 8 | 18 | Gullet face shots, The first gush | Brightness 0.07 to 0.09, darker than v40.90 | cam19, mob20 |
+| 9 | 43 | 133.5-134.25 | Second fade to black makes the ending blink | end20 |
+| 10 | 26, 6 | 118.4-121.3; 124.21; 107.39; 20.31 | Machete slides in the wall; smaller mid-shot flips | ev19, end20, open20 |
