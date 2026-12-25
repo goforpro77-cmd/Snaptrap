@@ -969,7 +969,7 @@ function stoPass(t, write) { STO_NK.t = t;
   let r0 = 1e9, r1 = -1, l0 = 1e9, l1 = -1;
   const stwRoll = STOWAVE ? STW_ROLL * stoWave(t).churnAngle : 0;   // (round 13: the churn grinds the folds round, 12a4)
   for (let i = 0; i < rows; i++) {
-    const lat = 1 - i / (rows - 1), roll = gutS.roll * Math.sin((t - EXIT_X - STO19_PX) * 1.1 - lat * 5) + gutS.roll * 0.5 * Math.sin((t - EXIT_X - STO19_PX) * 0.37) + stwRoll, nr = W.nodeRow[i] * CC, wr = wrapOn ? stoWrapAt(t, lat) : 0;
+    const lat = 1 - i / (rows - 1), roll = gutS.roll * Math.sin((sto19T(t) - EXIT_X) * 1.1 - lat * 5) + gutS.roll * 0.5 * Math.sin((sto19T(t) - EXIT_X) * 0.37) + stwRoll, nr = W.nodeRow[i] * CC, wr = wrapOn ? stoWrapAt(t, lat) : 0;
     const stoTon = PULSE_HIT && wr > 0 ? (STO_OVER + STO_TON) * (1 - stoPulse(t, lat)) * stoCrushEnv(t) : 0;
     for (let j = 0; j < cols; j++) {
       const vi = i * cols + j, o = vi * 3, x = base[o], y = base[o + 1], z = base[o + 2], kf = KF[vi], c = 0.5 + 0.5 * Math.cos(PH[vi] + roll), ru = c * c * Math.sqrt(c) * EN[vi];
@@ -1253,7 +1253,7 @@ function gutAnim(t, real) { STO_NK.t = t;
     GUT_REST.sto = false;
     stomach.scale.set(STO_R.x * k0, sy0, STO_R.z * k0);
     const slow = epilogue ? 0.4 : 1;
-    gutS.ra = 0.035 + 0.06 * clench + 0.012 * (0.5 + 0.5 * Math.sin((t - EXIT_X - STO19_PX) * 1.15 * slow)) + 0.005 * gbeat + 0.03 * crush;   // (the heartbeat in the rugae is a murmur: it popped them) gutS.roll = 0.9 * clench * (epilogue ? 0.3 : 1);
+    gutS.ra = 0.035 + 0.06 * clench + 0.012 * (0.5 + 0.5 * Math.sin((sto19T(t) - EXIT_X) * 1.15 * slow)) + 0.005 * gbeat + 0.03 * crush;   // (the heartbeat in the rugae is a murmur: it popped them) gutS.roll = 0.9 * clench * (epilogue ? 0.3 : 1);
     { const c = cam.position, q = hyp3((c.x - STO.x) / stomach.scale.x, (c.y - STO.y) / stomach.scale.y, (c.z - STO.z) / stomach.scale.z); gutS.lensIn = q < 1.15; }   // (a free lens out in the earth: the walls neither part for it nor clear its sight line, or they stood out of the chamber in fins toward it)
     if (body) stoCone(); stoEyeSet(); stoNeckLive();
     const f18t0 = stoWall.lastT; sbAdvance(stoWall, t, stoGoals, stoPass);

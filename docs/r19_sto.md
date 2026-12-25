@@ -138,3 +138,30 @@ Findings, all on the v40.84 clock. Contact = the share of squeeze frames in whic
 - **Conclusion so far:**
   - On the film lens, the wall between the lens and her can't close without hiding her. The tentacles at her waist block most of the rest.
   - Contact has to come from the far side and the flanks, which needs the tentacles' roots to give way (sph18 and acid18) and cam19's framing.
+
+## Batch 7: merged dev v40.98; the sways on the story clock (round 20)
+
+- **Merge:** dev v40.98 is merged (the feeler-taunt insert 3.4 s, both beats on). Anchors on this build: T_FALL 66.1, T_CLENCH 118.15, T_FLOOD 120.75, T_STILL 127.85, T_BLACK 129.25.
+- **`snaptrap-sto19-clock` (default on):** the chamber's sways run on the story clock, evT(t) minus every insert the T_ anchors carry (the feeler taunt and the peri folds):
+  - stoGoals' swells;
+  - the rugae's roll;
+  - the rugae's murmur (gutS.ra).
+- They glide over both beats with no kink and land at the clench on the phase the clamp and the tentacles were tuned against.
+- **Off check:** with the key off, still_ab against dev v40.98 is 0.000% at 66.5, 75, 105, 118.5, 125 and 128.5.
+- **The clench's work stays behind `snaptrap-sto19-clench`, default off (batch 6).**
+
+**Wall jitter, 66–131 at real speed (detailed):**
+
+| build | p95 (mm/frame) | p99 (mm/frame) |
+|---|---|---|
+| dev | 0.06 | 0.93 |
+| this | 0.05 | 0.84 |
+
+Through both beats (76.5–113) there are no wall pops; the worst second's p99 is 2.3.
+
+**seek_test:** ps1 and detailed OK.
+
+**clip_check 49.4–131 (detailed):**
+- Stomach: dev has 6 bad steps, this build 8. All of them are her tail in the everter beat (105.2, 107.4–107.65).
+- Tentacles: 0 steps through her or the wall.
+- The wall itself keeps 0–50 mm off her padded proxy through 105–106 (target, flesh and drawn). Her tail mesh leaves its proxy: the tail-tip jumps reported to lab18. Not the wall's.

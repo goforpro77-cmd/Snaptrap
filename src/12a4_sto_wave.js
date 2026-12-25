@@ -28,7 +28,9 @@
 const STO19 = (() => { try { return localStorage.getItem("snaptrap-sto19") !== "off"; } catch (e) { return true; } })();
 const STO19_CL = (() => { try { return localStorage.getItem("snaptrap-sto19-clench") === "on"; } catch (e) { return false; } })();   // (sto19, #18 work in progress: the clench's hold and press, off until it passes its gates)
 const STO19_BANDS = (() => { try { return localStorage.getItem("snaptrap-sto19-bands") !== "off"; } catch (e) { return true; } })();   // (localStorage snaptrap-sto19-bands = on (default) | off: the rolling bands alone, under sto19)
-const STO19_PX = STO19 ? PERI_FX : 0;
+const STO19_CK = STO19 && (() => { try { return localStorage.getItem("snaptrap-sto19-clock") !== "off"; } catch (e) { return true; } })();   // (sto19: the chamber's sways on the story clock)
+const STO19_PX = STO19_CK ? FILM_INSERTS.reduce((m, r) => m + (r.on && !r.clock && r.len > 0 ? r.len : 0), 0) : 0;   // (every insert the T_ anchors carry: the feeler taunt, the peri folds)
+const sto19T = (t) => STO19_CK ? evT(t) - STO19_PX : t;   // (the story clock for the chamber's sways: the beats glided over, the anchor-carried inserts out)
 const STO19_LP = (() => { try { return localStorage.getItem("snaptrap-sto19-lp") !== "off"; } catch (e) { return true; } })(), STO19_TAU = 0.06, STO19_VO = 0.6, STO19_VC = 4, STO19_TSH = 0.05, STO19_TW = 0.45, STO19_TAGE = 0.25, STO19_SR0 = 0.12, STO19_SR1 = 0.35, STO19_SRD = 3.5, STO19_LK = 1.2, STO19_TPB = 0.15, STO19_TPP = 0.07;   // (the press is off on a bearing where a tentacle's sheath comes within STO19_TPB of the wall)
 const STO19_PK = (() => { try { return localStorage.getItem("snaptrap-sto19-press") === "off" ? 0 : 1; } catch (e) { return 1; } })(), STO19_PM = 0.035, STO19_PN = 0.15, STO19_PF = 0.5;   // (closing no faster than STO19_VC: heavy muscle, and a tentacle that comes into view is sheathed before the wall reaches it)
 /* (sto19, issue 18) the clench's hold: from the clench to the dark, every slice of the chamber she lies in closes onto her outline (her

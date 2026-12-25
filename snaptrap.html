@@ -13215,7 +13215,9 @@ window.__stoRing = { K: STO_RGK, G: STO_RG, W: STO_RGW, P: STO_RGP, off: stoRing
 const STO19 = (() => { try { return localStorage.getItem("snaptrap-sto19") !== "off"; } catch (e) { return true; } })();
 const STO19_CL = (() => { try { return localStorage.getItem("snaptrap-sto19-clench") === "on"; } catch (e) { return false; } })();   // (sto19, #18 work in progress: the clench's hold and press, off until it passes its gates)
 const STO19_BANDS = (() => { try { return localStorage.getItem("snaptrap-sto19-bands") !== "off"; } catch (e) { return true; } })();   // (localStorage snaptrap-sto19-bands = on (default) | off: the rolling bands alone, under sto19)
-const STO19_PX = STO19 ? PERI_FX : 0;
+const STO19_CK = STO19 && (() => { try { return localStorage.getItem("snaptrap-sto19-clock") !== "off"; } catch (e) { return true; } })();   // (sto19: the chamber's sways on the story clock)
+const STO19_PX = STO19_CK ? FILM_INSERTS.reduce((m, r) => m + (r.on && !r.clock && r.len > 0 ? r.len : 0), 0) : 0;   // (every insert the T_ anchors carry: the feeler taunt, the peri folds)
+const sto19T = (t) => STO19_CK ? evT(t) - STO19_PX : t;   // (the story clock for the chamber's sways: the beats glided over, the anchor-carried inserts out)
 const STO19_LP = (() => { try { return localStorage.getItem("snaptrap-sto19-lp") !== "off"; } catch (e) { return true; } })(), STO19_TAU = 0.06, STO19_VO = 0.6, STO19_VC = 4, STO19_TSH = 0.05, STO19_TW = 0.45, STO19_TAGE = 0.25, STO19_SR0 = 0.12, STO19_SR1 = 0.35, STO19_SRD = 3.5, STO19_LK = 1.2, STO19_TPB = 0.15, STO19_TPP = 0.07;   // (the press is off on a bearing where a tentacle's sheath comes within STO19_TPB of the wall)
 const STO19_PK = (() => { try { return localStorage.getItem("snaptrap-sto19-press") === "off" ? 0 : 1; } catch (e) { return 1; } })(), STO19_PM = 0.035, STO19_PN = 0.15, STO19_PF = 0.5;   // (closing no faster than STO19_VC: heavy muscle, and a tentacle that comes into view is sheathed before the wall reaches it)
 /* (sto19, issue 18) the clench's hold: from the clench to the dark, every slice of the chamber she lies in closes onto her outline (her
@@ -15022,7 +15024,7 @@ function stoPass(t, write) { STO_NK.t = t;
   let r0 = 1e9, r1 = -1, l0 = 1e9, l1 = -1;
   const stwRoll = STOWAVE ? STW_ROLL * stoWave(t).churnAngle : 0;   // (round 13: the churn grinds the folds round, 12a4)
   for (let i = 0; i < rows; i++) {
-    const lat = 1 - i / (rows - 1), roll = gutS.roll * Math.sin((t - EXIT_X - STO19_PX) * 1.1 - lat * 5) + gutS.roll * 0.5 * Math.sin((t - EXIT_X - STO19_PX) * 0.37) + stwRoll, nr = W.nodeRow[i] * CC, wr = wrapOn ? stoWrapAt(t, lat) : 0;
+    const lat = 1 - i / (rows - 1), roll = gutS.roll * Math.sin((sto19T(t) - EXIT_X) * 1.1 - lat * 5) + gutS.roll * 0.5 * Math.sin((sto19T(t) - EXIT_X) * 0.37) + stwRoll, nr = W.nodeRow[i] * CC, wr = wrapOn ? stoWrapAt(t, lat) : 0;
     const stoTon = PULSE_HIT && wr > 0 ? (STO_OVER + STO_TON) * (1 - stoPulse(t, lat)) * stoCrushEnv(t) : 0;
     for (let j = 0; j < cols; j++) {
       const vi = i * cols + j, o = vi * 3, x = base[o], y = base[o + 1], z = base[o + 2], kf = KF[vi], c = 0.5 + 0.5 * Math.cos(PH[vi] + roll), ru = c * c * Math.sqrt(c) * EN[vi];
@@ -15306,7 +15308,7 @@ function gutAnim(t, real) { STO_NK.t = t;
     GUT_REST.sto = false;
     stomach.scale.set(STO_R.x * k0, sy0, STO_R.z * k0);
     const slow = epilogue ? 0.4 : 1;
-    gutS.ra = 0.035 + 0.06 * clench + 0.012 * (0.5 + 0.5 * Math.sin((t - EXIT_X - STO19_PX) * 1.15 * slow)) + 0.005 * gbeat + 0.03 * crush;   // (the heartbeat in the rugae is a murmur: it popped them) gutS.roll = 0.9 * clench * (epilogue ? 0.3 : 1);
+    gutS.ra = 0.035 + 0.06 * clench + 0.012 * (0.5 + 0.5 * Math.sin((sto19T(t) - EXIT_X) * 1.15 * slow)) + 0.005 * gbeat + 0.03 * crush;   // (the heartbeat in the rugae is a murmur: it popped them) gutS.roll = 0.9 * clench * (epilogue ? 0.3 : 1);
     { const c = cam.position, q = hyp3((c.x - STO.x) / stomach.scale.x, (c.y - STO.y) / stomach.scale.y, (c.z - STO.z) / stomach.scale.z); gutS.lensIn = q < 1.15; }   // (a free lens out in the earth: the walls neither part for it nor clear its sight line, or they stood out of the chamber in fins toward it)
     if (body) stoCone(); stoEyeSet(); stoNeckLive();
     const f18t0 = stoWall.lastT; sbAdvance(stoWall, t, stoGoals, stoPass);
