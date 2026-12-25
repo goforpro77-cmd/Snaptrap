@@ -109,3 +109,37 @@ New one-shots in 03 (`ev_*`, dark noise and low thumps, no bright tones), cued f
   her disgust) at the brush and again; a cry on each spew's flinch and a stifled scream at the deluge; gasps after.
 - Cues in the beats: 86 > 151. Voices started per second: 52 > 68 and 54 > 69.
 - Gates: build OK; seek_test ps1 OK, detailed OK (run on the batch's last DSP build; the one later change is a gain constant).
+
+## Batch 4: what it costs (phone), the finale's source count, the clock leftovers, the ending, her breath
+
+Rebased on dev (v40.97 + end20's longer ending: the film is 142.65 s).
+
+**Sources started** (every oscillator and buffer source made; `tools/audio_cost.js` and the probe count them):
+
+- The finale (FLOOD - 0.5 .. SUB + 0.5, about 7 s real): 946 sources before this batch > 338 (about 105 > 40 a second; qa20 counted 280+ a
+  second on v40.96). Whole film: 9155 > see the table below.
+- Where they were: the scheduled textures (crackle, pops, bloops: one voice a grain, 50-60 a second) > **three looped grain beds**
+  (`grainBeds`: the same grains written once into 3.7 / 4.3 / 5.3 s buffers, gain ~ sqrt of the density the scheduler had; 3 sources for
+  the film). The score's arpeggio (two oscillators a note, 14 a second) > two standing voices taking the notes in turn. One-shots in a
+  crowd: a cue the governor has turned down starts at most 2-3 sources (its body; `CUEN`), 1-2 under the light load. The voice budget is
+  40 (24 light); ten past it nothing but her voice starts.
+- Not touched: the heartbeats (about 11 sources a second in the finale, each one a beat).
+
+**Sound load** row (`snaptrap-snd-lite` auto / on / off; auto = a touch device): a 0.7 s mono reverb for 1.6 s stereo, centred one-shots
+skip their panner, the tighter caps above. Offline render cost of scene 100-126 on this machine, before the grain beds
+(`tools/audio_cost.js`): v40.90 engine 17.3 % of real time, round 20 full 21.0 %, light 14.6 %; after: see below.
+
+**Clock leftovers** (fix18's audit): `tsto(T_CLENCH, -d)` lands before the inserts (the stomach clock barely moves in them). `tstoA` (03)
+falls back to scene seconds when an insert lies between: the beast's heart ramp (it sped up through both beats; now over the last 0.5 s
+before the clench as in the reference film), the `slither` before the clench (it played at 68.6 s), the `shut`. `squelch` swept its
+filter to -120 Hz (invalid): 200 Hz.
+
+**The ending**: 132.5-135.6 s sat at -37 dBFS before the card. `ev_settle` twice in the last wide shot (the maw settling: a long breath
+out, gristle ticking down, a soft swallow) and the night comes up 1.8x after AFTER.
+
+**Her voice against her face** (`tools/voice_sync.js`: every voice cue with the jaw at the cue, and every wide jaw with no voice):
+73 cues, 2 efforts on a nearly shut jaw (31.15, 82.80: grunts through her teeth, left). In the two beats her mouth opened on a breath
+11 times with no sound: soft breaths added on those keys, a whimper as she slides down the wall (jaw wide, EVS.wall + 0.68). From the
+parent's list: the two retches (EVS.brush + 1.0, + 2.05), the direct hit (a full cry, a sizzle and fizz on cloth, a gasp after), the
+deluge heavier (a body thud under it, x1.4). The offsets are literal beat seconds: rerun the tool when the face keys move.
+Left: 14 open-mouth moments before the beats with no voice (19.55 .. 68.75; most are the tail of a scream already sounding).

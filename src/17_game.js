@@ -192,8 +192,8 @@ const CUES = [
   // round 13 (the rolling stomach, 12a4): each ring groans as it forms and crushes as it reaches her middle; the exit slams shut; the crush
   // against it; the spit-back's roar; the finale's clamp
   ...(STOWAVE ? [...STOW_RINGS.flatMap((R, i) => { const [a, b] = _swT[i].map(evI), mid = SND20 ? evI(lerp(_swT[i][0], _swT[i][1], R[6] > 0 ? 0.55 : 0.5)) : lerp(a, b, R[6] > 0 ? 0.55 : 0.5); return [[a + 0.05, "ringroll", 0.35 + 0.15 * R[4]], [mid, "crush", 0.35 + 0.45 * R[4]]]; }),   // (snd20: the ring's middle on its own clock: the drive ring's crush fired inside the everter sequence)
-    [tsto(T_CLENCH, -0.05), "shut", 0.7], [tsto(T_CLENCH, STOW_CR[1]), "crush", 1], [tsto(T_CLENCH, STOW_CR[1] + 0.12), "creak", 1], [tsto(T_CLENCH, STOW_RE[0] + 0.03), "gush", 0.85], [tsto(T_CLENCH, STOW_RE[1]), "splash"],
-    [tsto(T_FLOOD, 0.45), "ringroll", 0.6], [tsto(T_RISE, 0.1), "crush", 0.8], [tsto(T_RISE, 0.25), "creak", 0.9], [tsto(T_STAB, 0.5), "slither", 1.2], [tsto(T_STAB, 1.6), "slither", 1.2], [tsto(T_CLENCH, -1.1), "slither", 1]] : []),
+    [tstoA(T_CLENCH, -0.05), "shut", 0.7], [tsto(T_CLENCH, STOW_CR[1]), "crush", 1], [tsto(T_CLENCH, STOW_CR[1] + 0.12), "creak", 1], [tsto(T_CLENCH, STOW_RE[0] + 0.03), "gush", 0.85], [tsto(T_CLENCH, STOW_RE[1]), "splash"],
+    [tsto(T_FLOOD, 0.45), "ringroll", 0.6], [tsto(T_RISE, 0.1), "crush", 0.8], [tsto(T_RISE, 0.25), "creak", 0.9], [tsto(T_STAB, 0.5), "slither", 1.2], [tsto(T_STAB, 1.6), "slither", 1.2], [tstoA(T_CLENCH, -1.1), "slither", 1]] : []),
   // round 11 (slow pace): each heave against the coils: the coils creak taut and snap her back (a thud), her cry; under the acid: her breath
   // going in bursts of bubbles, a muffled cry, the splash where her hand breaks the surface and is dragged back under
   ...STO_HEAVES.flatMap(([h, a], i) => [[h + 0.05, "creak", 0.7 + 0.3 * a], [h + 0.36, "thud", 0.35 * a], [h + 0.02, "cry", i % 4, "her"]]),
@@ -232,17 +232,19 @@ function evCues20() { const C = [];
     Q(E.rise + 0.1, "bubbles", 5, "sto"); Q(E.rise + 1.3, "bubbles", 4, "sto"); Q(E.rise + 1.9, "ev_breath", 0.4, "sto"); Q(E.jaws - 0.1, "ev_jaws", 0.9, "sto"); Q(E.jaws + 1.5, "ev_breath", 0.6, "sto"); Q(E.jaws + 0.9, "ev_drool", 0.6, "sto");
     Q(E.seen, "sting", 43); Q(E.seen + 0.05, "g_catch", 1, "her"); Q(E.come + 0.5, "ev_breath", 0.75, "sto"); Q(E.pull + 0.12, "cry", 3, "her"); Q(E.wall + 0.04, "thud", 0.45, "her"); Q(E.wall + 0.4, "ev_lips", 0.6, "sto");
     Q(E.lunge - 0.02, "ev_lunge", 1, "sto"); Q(E.cut + 0.35, "sap", 0, "sto"); Q(E.under, "ev_lunge", 0.7, "sto"); Q(E.under + 0.6, "bubbles", 6, "sto"); Q(E.under + 1.3, "bubbles", 3, "sto"); Q(E.breath + 1.0, "g_gasp", 0.6, "her");
-    Q(E.turn - 0.05, "sting", 38); Q(E.turn + 0.1, "ringroll", 0.8, "sto"); Q(E.turn + 0.72, "ev_deluge", 0.75, "sto"); Q(E.turn + 0.75, "cry", 1, "her"); Q(E.slip + 0.45, "splash", 0, "her"); Q(E.stab + 0.02, "cry", 3, "her"); Q(E.stab + 0.75, "g_gasp", 0.8, "her"); Q(E.stab + 1.4, "creak", 0.6, "sto"); }
+    Q(E.turn - 0.05, "sting", 38); Q(E.turn + 0.1, "ringroll", 0.8, "sto"); Q(E.turn + 0.72, "ev_deluge", 0.75, "sto"); Q(E.turn + 0.75, "cry", 1, "her"); Q(E.slip + 0.45, "splash", 0, "her"); Q(E.stab + 0.02, "cry", 3, "her"); Q(E.stab + 0.75, "g_gasp", 0.8, "her"); Q(E.stab + 1.4, "creak", 0.6, "sto");
+    for (const u of [5.77, 7.22, 8.07, 10.77, 15.27, 15.97]) Q(u, "g_gasp", 0.4, "her"); }   // (her mouth opens on a breath with no sound: tools/voice_sync.js lists them)
   if (EVS_ON) { const Q = (u, ...c) => C.push([T_EVS0 + u, ...c]), E = EVS;
     Q(E.unroll + 0.05, "ev_unroll", 3.4, "sto"); for (let k = 0; k < 9; k++) Q(E.unroll + 0.2 + k * 3.1 / 9, "ev_ratchet", k, "sto");
     Q(E.unroll + 3.5, "ev_drool", 0.6, "sto"); Q(E.face - 0.05, "sting", 47); Q(E.face + 0.35, "ev_breath", 0.6, "sto"); Q(E.come + 0.9, "ev_breath", 0.85, "sto"); Q(E.wall + 0.03, "thud", 0.5, "her"); Q(E.wall + 0.08, "cry", 3, "her");
     Q(E.slump + 0.5, "ev_lips", 0.7, "sto"); Q(E.slump + 0.8, "ev_drool", 0.8, "sto"); Q(E.rear + 0.45, "cry", 1, "her"); Q(E.rear + 0.9, "ev_breath", 0.55, "sto"); Q(E.fake + 0.07, "g_catch", 1, "her");
     Q(E.bIn + 0.55, "ev_unroll", 1.1, "her"); Q(E.bIn + 0.9, "ev_breath", 0.75, "her"); Q(E.brush - 0.45, "ev_drool", 0.8, "her"); Q(E.brush - 0.25, "ev_breath", 1, "her"); Q(E.brush + 0.05, "ev_lips", 0.9, "her"); Q(E.brush + 0.12, "ev_ugh", 1, "her");
-    Q(E.brush + 0.85, "ev_drool", 0.9, "her"); Q(E.brush + 1.05, "ev_lips", 0.7, "her"); Q(E.brush + 1.25, "ev_ugh", 0.7, "her"); Q(E.brush + 1.5, "ev_breath", 0.8, "her"); Q(E.bOut + 0.5, "g_gasp", 0.7, "her");
-    Q(E.aSpew - 0.02, "ev_spew", 1, "sto"); Q(E.aSpew + 0.14, "cry", 3, "her"); Q(E.bSpew - 0.02, "ev_spew", 0.9, "her"); Q(E.bSpew + 0.14, "gasp", 0.8, "her"); Q(E.deluge - 0.6, "sting", 35); Q(E.deluge - 0.02, "ev_deluge", 1, "sto"); Q(E.deluge + 0.12, "cry", 2, "her");
-    Q(E.deluge + 1.35, "g_gasp", 0.8, "her"); Q(E.deluge + 1.9, "gasp", 0.6, "her"); }
+    Q(E.brush + 0.85, "ev_drool", 0.9, "her"); Q(E.brush + 1.05, "ev_lips", 0.7, "her"); Q(E.brush + 1.0, "ev_ugh", 0.8, "her"); Q(E.brush + 2.05, "ev_ugh", 0.9, "her");   /* (the two retches in her face keys) */ Q(E.brush + 1.5, "ev_breath", 0.8, "her"); Q(E.bOut + 0.5, "g_gasp", 0.7, "her");
+    Q(E.aSpew - 0.02, "ev_spew", 1, "sto"); Q(E.aSpew + 0.14, "cry", 0, "her"); Q(E.aSpew + 0.2, "hiss", 0.9, "her"); Q(E.aSpew + 0.5, "fizz", 0.8, "her"); Q(E.aSpew + 1.1, "g_gasp", 0.7, "her");   /* (the direct hit: her cry, the sizzle on cloth) */ Q(E.bSpew - 0.02, "ev_spew", 0.9, "her"); Q(E.bSpew + 0.14, "gasp", 0.8, "her"); Q(E.deluge - 0.6, "sting", 35); Q(E.deluge - 0.02, "ev_deluge", 1, "sto"); Q(E.deluge + 0.06, "thud", 1, "her"); Q(E.deluge + 0.12, "cry", 2, "her");
+    Q(E.deluge + 1.35, "g_gasp", 0.8, "her"); Q(E.deluge + 1.9, "gasp", 0.6, "her");
+    for (const u of [4.82, 5.52, 6.22, 10.67, 15.62]) Q(u, "g_gasp", 0.4, "her"); Q(E.wall + 0.68, "cry", 1, "her"); }   // (her panting as it comes; the whimper as she slides down the wall, mouth wide)
   return C; }
-if (SND20) CUES.push(...evCues20());
+if (SND20) CUES.push(...evCues20(), [T_AFTER + 2.2, "ev_settle", 1, "pit"], [T_AFTER + 4.1, "ev_settle", 0.6, "pit"]);   // (and the last wide shot: the maw settling; it was near silence to the card)
 CUES.push(...gsCues(CUES.filter((c) => c[3] === "her" || c[1] === "gasp" || c[1] === "cry").map((c) => c[0])));   // (round 15: the gut-sound's ring cues, 03 gsCues; silent under classic)
 CUES.sort((a, b) => a[0] - b[0]);
 /* (snd20 mix) the cue governor: a gain per cue, from the list alone (pure, the same every play). The finale fired 20-29 cues a real second
@@ -251,7 +253,7 @@ CUES.sort((a, b) => a[0] - b[0]);
    (all cues within +-0.5 s: over CUE_N0 a second, gain (N0 / n)^0.6); the beats that tell the story (her voice, the stab, the roar, the
    clench, the big crush, the gush, the stings ...) are never touched. The opening's footfalls and swipes come up (the jungle was near silent) */
 const CUE_DET = { squirt: 0.15, hiss: 0.4, gurgle: 0.6, squelch: 0.3, drip: 0.3, creak: 0.25, slither: 0.5, lash: 0.12, wetslap: 0.12, spew: 0.35, splash: 0.3, bubbles: 0.4, sap: 0.3, fizz: 0.8, drag: 0.3, scrabble: 0.2, thud: 0.15, groan: 0.25, crush: 0.3, ringroll: 0.5, g_ron: 0.3, g_rpass: 0.3, g_roff: 0.3, peristalsis: 0.2, clamp: 0.15, seep: 0.4, coil: 0.2 }, CUE_N0 = 7;
-const CUE_EV = { ev_ratchet: 1.7, ev_unroll: 1.3, ev_breath: 1.5, ev_drool: 1.6, ev_lips: 1.5, ev_ugh: 1.2 };   // (the beats' own sounds sit over the bed: they are the beat)
+const CUE_EV = { ev_ratchet: 1.7, ev_unroll: 1.3, ev_breath: 1.5, ev_drool: 1.6, ev_lips: 1.5, ev_ugh: 1.2, ev_deluge: 1.4, ev_spew: 1.2 };   // (the beats' own sounds sit over the bed: they are the beat)
 if (SND20) { const last = {}; let lo = 0, hi = 0;
   CUES.forEach((c) => { const [ct, fx, arg] = c; while (CUES[lo][0] < ct - 0.5) lo++; while (hi < CUES.length && CUES[hi][0] <= ct + 0.5) hi++;
     if (ct < T_TWITCH) { c[4] = 1.7; return; }

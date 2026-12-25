@@ -3,8 +3,11 @@
    rate, tabulated once). Rate: ~46 bpm while it hunts, quickening down the gullet (58 by the slam), 66 in the stomach fight, 74 as it
    clenches, then slowing to 40 once she is still. beastBeat(t) -> { ph (beats since 0), q (0..1 in this beat), pulse (0..1 swell on the
    lub, a smaller one on the dub) }: 17_game drives the beds, the veins' glow and the lamp's dip with it. */
+const SND20 = (() => { try { return localStorage.getItem("snaptrap-snd20") !== "off"; } catch (e) { return true; } })();
+/* (snd20) tsto(T, d) with d < 0 can land before an inserted beat (the stomach clock barely moves in one): then T + d, scene seconds */
+const tstoA = (T, d) => { const x = tsto(T, d); return SND20 && d < 0 && (T - x) - (evK(T) - evK(x)) > 1 ? T + d : x; };
 const BEAST_DT = 0.01, BEAST_PH = (() => { const n = Math.ceil((T_END + 20) / BEAST_DT), a = new Float32Array(n + 1); let ph = 0;
-  for (let i = 0; i <= n; i++) { a[i] = ph; const t = i * BEAST_DT, bpm = 46 + 12 * sm(T_GULP, T_SLAM, t) + 8 * sm(T_FALL, T_POUND, t) + 8 * sm(tsto(T_CLENCH, -0.5), tsto(T_CLENCH, 1), t) - 34 * sm(T_STILL, T_BLACK + 1, t); ph += bpm / 60 * BEAST_DT; }
+  for (let i = 0; i <= n; i++) { a[i] = ph; const t = i * BEAST_DT, bpm = 46 + 12 * sm(T_GULP, T_SLAM, t) + 8 * sm(T_FALL, T_POUND, t) + 8 * sm(tstoA(T_CLENCH, -0.5), tsto(T_CLENCH, 1), t) - 34 * sm(T_STILL, T_BLACK + 1, t); ph += bpm / 60 * BEAST_DT; }
   return a; })();
 function beastBeat(t) { const x = clamp(t, 0, T_END + 19.9) / BEAST_DT, i = Math.floor(x), ph = BEAST_PH[i] + (BEAST_PH[i + 1] - BEAST_PH[i]) * (x - i), q = ph - Math.floor(ph);
   const lub = Math.exp(-q * 9) * sm(0, 0.03, q), dub = 0.6 * Math.exp(-Math.max(0, q - 0.3) * 10) * sm(0.28, 0.32, q);
@@ -33,7 +36,6 @@ function beastBeat(t) { const x = clamp(t, 0, T_END + 19.9) / BEAST_DT, i = Math
    bus that is cut on a seek and on pause (AU.cut: tails up to 3 s rang on over the new scene); (3) paused, and with the film over, the mix
    drops to a quiet bed (the pit drone jumped x3 on pause); (4) the phone: the context is suspended while the tab is hidden and resumed on
    return and on any touch (iOS leaves it "interrupted"), the audio session is "playback" so the ringer switch does not mute it. */
-const SND20 = (() => { try { return localStorage.getItem("snaptrap-snd20") !== "off"; } catch (e) { return true; } })();
 /* (snd20, the phone's CPU) localStorage `snaptrap-snd-lite` = "auto" (default: light on a touch device) | "on" | "off". Light: the body's tail is
    0.7 s mono (1.6 s stereo: the convolver is the graph's dearest node), the scheduled textures are thinner and a little louder (crackle x0.5,
    pops capped at 14 a second, bloops x0.6), centred one-shots skip their panner, and past 36 voices alive the quiet ones are not started.
@@ -207,7 +209,7 @@ function makeAU(opt = {}) {
     if (SND20) {   // (snd20 mix) most of the film's energy sat under 100 Hz (the drone, the hearts, the groans): a phone plays none of it, yet it drove the limiter.
       // The rumble is cut at 45 Hz and shelved down 4 dB under 80; a "body" layer makes the lows audible on a small speaker: what is under 150 Hz,
       // rectified (even harmonics: 2f, 4f, 6f ...), kept to 200-900 Hz, mixed under. The limiter takes their sum
-      gs.pre.gain.value = 1.0; gs.hp.frequency.value = 45; gs.hp.Q.value = 0.7;   // (and +0.9 dB: part of the headroom the sub gave back)
+      gs.pre.gain.value = 1.06; gs.hp.frequency.value = 45; gs.hp.Q.value = 0.7;   // (and +0.9 dB: part of the headroom the sub gave back)
       const sh = ctx.createBiquadFilter(); sh.type = "lowshelf"; sh.frequency.value = 80; sh.gain.value = -4; gs.sum = ctx.createGain(); gs.hp.connect(sh); sh.connect(gs.sum);
       const xl = ctx.createBiquadFilter(); xl.type = "lowpass"; xl.frequency.value = 150; xl.Q.value = 0.6; const xd = ctx.createGain(); xd.gain.value = 3; const xs = ctx.createWaveShaper(); { const c = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1; c[i] = Math.tanh(1.6 * Math.sqrt(x * x + 2e-4)) - 0.0226; } xs.curve = c; }
       const xh = ctx.createBiquadFilter(); xh.type = "highpass"; xh.frequency.value = 200; xh.Q.value = 0.6; const xb = ctx.createBiquadFilter(); xb.type = "lowpass"; xb.frequency.value = 900; xb.Q.value = 0.5; gs.body = ctx.createGain(); gs.body.gain.value = 0.36;
@@ -244,14 +246,31 @@ function makeAU(opt = {}) {
   function hide(on) { if (!ctx || !ctx.suspend) return; try { if (on) { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); } else { cut(); resume(); } } catch (e) {} }
   const ARP = [146.83, 220, 293.66, 220, 174.61, 220, 261.63, 220, 146.83, 220, 293.66, 349.23, 293.66, 220, 174.61, 220,
                116.54, 174.61, 233.08, 174.61, 146.83, 174.61, 233.08, 293.66, 130.81, 196, 261.63, 196, 164.81, 196, 261.63, 329.63];
-  function arpNote(t0, f, len, g) { const o = ctx.createOscillator(); o.type = "square"; o.frequency.value = f; const o2 = ctx.createOscillator(); o2.type = "sawtooth"; o2.frequency.value = f * 1.004;
+  function arpNote(t0, f, len, g) {
+    if (SND20) {   // (snd20) two standing voices take the notes in turn (pitch stepped, the same envelope) in place of two new oscillators a note, 14 a second
+      if (!score.av) score.av = [0, 1].map(() => { const o = ctx.createOscillator(); o.type = "square"; const o2 = ctx.createOscillator(); o2.type = "sawtooth"; const gn = ctx.createGain(); gn.gain.value = 0; o.connect(gn); o2.connect(gn); gn.connect(score.af); o.start(); o2.start(); return { o, o2, gn }; });
+      const v = score.av[score.step & 1]; v.o.frequency.setValueAtTime(f, t0); v.o2.frequency.setValueAtTime(f * 1.004, t0); env(v.gn, t0, 0.004, g, len * 1.6); v.gn.gain.setValueAtTime(0, t0 + 0.004 + len * 1.6); return; }
+    const o = ctx.createOscillator(); o.type = "square"; o.frequency.value = f; const o2 = ctx.createOscillator(); o2.type = "sawtooth"; o2.frequency.value = f * 1.004;
     const gn = ctx.createGain(); env(gn, t0, 0.004, g, len * 1.6); o.connect(gn); o2.connect(gn); gn.connect(score.af); o.start(t0); o2.start(t0); o.stop(t0 + len * 1.7 + 0.05); o2.stop(t0 + len * 1.7 + 0.05); }
   const env = (g, t0, a, peak, d, end = 0.0001) => { g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(end, t0 + a + d); };
   /* a one-shot's last node: to the effects bus, through a stereo panner while fire() has a side for it (PAN, -1 left .. 1 right) */
   function out(gn, dest) { const b = dest || OUTB || vbus || bus.sfx; if (SND_LITE && Math.abs(PAN) < 0.3) { if (CUEG !== 1) { const cg = ctx.createGain(); cg.gain.value = CUEG; gn.connect(cg); gn = cg; } gn.connect(b); return; } if (CUEG !== 1) { const cg = ctx.createGain(); cg.gain.value = CUEG; gn.connect(cg); gn = cg; } if (Math.abs(PAN) > 0.02 && ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = clamp(PAN, -1, 1); gn.connect(pn); pn.connect(b); } else gn.connect(b); }
   /* (snd20) the voice budget: the end times of the one-shot voices alive; past VMAX the quiet ones (their gain x the cue's under 0.14) are not started */
-  const VQ = [], VMAX = SND_LITE ? 36 : 80; let vDrop = 0;
-  function vAsk(t0, end, g) { if (!SND20) return true; const n0 = now(); let n = 0; for (let i = VQ.length - 1; i >= 0; i--) { if (VQ[i] <= n0) { VQ[i] = VQ[VQ.length - 1]; VQ.pop(); } else n++; } if (n >= VMAX && g * CUEG < 0.14) { vDrop++; return false; } VQ.push(end); return true; }
+  const VQ = [], VMAX = SND_LITE ? 24 : 40; let vDrop = 0, CUEN = 99, CUEK = 0;   // CUEN: the most sources one cue may start (cue(): fewer in a crowd), CUEK: started so far
+  function vAsk(t0, end, g) { if (!SND20) return true; const n0 = now(); let n = 0; for (let i = VQ.length - 1; i >= 0; i--) { if (VQ[i] <= n0) { VQ[i] = VQ[VQ.length - 1]; VQ.pop(); } else n++; } if (CUEK >= CUEN || (n >= VMAX && g * CUEG < 0.14) || (n >= VMAX + 10 && OUTB !== hbus)) { vDrop++; return false; } CUEK++; VQ.push(end); return true; }
+  /* (snd20) the scheduled textures as three looped beds: the crackle under the rings, the acid's pops and its bloops were one voice a grain
+     (50-60 sources a second in the finale); here each is a few seconds of the same grains written into a buffer once, looped, its gain
+     driven by the density the scheduler had (level ~ sqrt(density)). Three sources for the whole film. */
+  const GR = {};
+  function grainBeds() { const sr = ctx.sampleRate; let sd = 0x51a7c3e9; const r = () => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return sd / 4294967296; };
+    const mk = (len, dens, grain) => { const n = Math.floor(len * sr), b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0); let t = 0; while (t < len - 0.12) { grain(d, Math.floor(t * sr), sr); t += -Math.log(1 - r() * 0.999) / dens; }
+      const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; const g = ctx.createGain(); g.gain.value = 0; s.connect(g); g.connect(bus.sfx); s.start(); return g; };
+    GR.pop = mk(3.7, 30, (d, i0, sr) => { const f = 1300 + 3200 * r(), a = 0.012 + 0.03 * r() * r(), len = 0.0135 + 0.01 * (f < 1500), n = Math.floor((len + 0.02) * sr); let ph = 0;
+      for (let i = 0; i < n && i0 + i < d.length; i++) { const u = i / sr, e = u < 0.0015 ? u / 0.0015 : Math.exp(-(u - 0.0015) * 9.2 / len * 0.75); ph += 2 * Math.PI * f * Math.pow(1.7, Math.min(1, u / len)) / sr; d[i0 + i] += a * e * Math.sin(ph); } });
+    GR.blp = mk(5.3, 3.5, (d, i0, sr) => { const f = 120 + 260 * r(), a = 0.05 + 0.07 * r(), n = Math.floor(0.11 * sr); let ph = 0;
+      for (let i = 0; i < n && i0 + i < d.length; i++) { const u = i / sr, e = u < 0.008 ? u / 0.008 : Math.exp(-(u - 0.008) * 9.2 / 0.07 * 0.75); ph += 2 * Math.PI * f * Math.pow(2.1, Math.min(1, u / 0.07)) / sr; d[i0 + i] += a * e * Math.sin(ph) * (f * 2.1 > 700 ? 0.8 : 1); } });
+    GR.wet = mk(4.3, 18, (d, i0, sr) => { const f0 = 700 + 1900 * r(), q = 3.5 + 4 * r(), len = 0.023 + 0.04 * r(), a = (0.12 + 0.18 * r()) * 2.2, n = Math.floor((len + 0.03) * sr); let lo = 0, bp = 0;   // a state-variable band-pass sweeping down, as wtick
+      for (let i = 0; i < n && i0 + i < d.length; i++) { const u = i / sr, e = u < 0.003 ? u / 0.003 : Math.exp(-(u - 0.003) * 9.2 / len * 0.75), f = f0 * Math.pow(0.45, Math.min(1, u / len)), k = 2 * Math.sin(Math.PI * f / sr), x = r() * 2 - 1; lo += k * bp; const hi = x - lo - bp / q; bp += k * hi; d[i0 + i] += a * e * bp / q; } }); }
   function noise(t0, { f = 1000, q = 1, type = "bandpass", a = 0.005, d = 0.2, g = 0.5, rate = 1, sweep = null } = {}) {
     if (!vAsk(t0, t0 + a + d, g)) return;
     const s = ctx.createBufferSource(); s.buffer = NB; s.playbackRate.value = rate; s.loop = true;
@@ -287,6 +306,9 @@ function makeAU(opt = {}) {
     bite: (t) => { noise(t, { f: 1200, q: 2, a: 0.004, d: 0.1, g: 0.5 }); noise(t + 0.06, { f: 500, q: 5, a: 0.02, d: 0.35, g: 0.6, sweep: 120 }); tone(t + 0.06, { f: 80, f1: 40, a: 0.01, d: 0.3, g: 0.3 }); },
     claws: (t) => { for (let i = 0; i < 3; i++) noise(t + i * 0.09, { f: 1400 - i * 300, q: 6, a: 0.01, d: 0.16, g: 0.3, sweep: 400 }); },
     shut: (t) => { noise(t, { f: 2200, q: 0.8, a: 0.002, d: 0.08, g: 0.8 }); tone(t, { f: 90, f1: 24, a: 0.004, d: 1.6, g: 0.9 }); noise(t + 0.02, { f: 160, q: 0.8, type: "lowpass", a: 0.01, d: 1.2, g: 0.8 }); tone(t + 0.1, { f: 50, a: 0.1, d: 2.5, g: 0.4 }); },
+    // (snd20) the last wide shot: the maw settling shut over the pit (a long breath out through the leaves, gristle ticking down, one soft swallow)
+    ev_settle: (t, k = 1) => { noise(t, { f: 300, q: 0.7, type: "lowpass", a: 0.6, d: 1.7, g: 0.3 * k, sweep: 140 }); tone(t + 0.1, { f: 62, f1: 44, a: 0.3, d: 1.6, g: 0.3 * k });
+      for (let i = 0; i < 4; i++) noise(t + 0.5 + i * (0.24 + 0.1 * hash(i, 371)), { f: 520 - 45 * i, q: 5, a: 0.004, d: 0.09, g: 0.13 * k, sweep: 260 }); tone(t + 1.7, { f: 140, f1: 70, a: 0.02, d: 0.26, g: 0.2 * k }); noise(t + 1.72, { f: 420, q: 3, a: 0.02, d: 0.2, g: 0.1 * k, sweep: 200 }); },
     settle: (t) => { for (let i = 0; i < 8; i++) noise(t + i * 0.22 + hash(i, 5) * 0.2, { f: 500 + hash(i, 6) * 600, q: 3, a: 0.01, d: 0.1, g: 0.1 }); },
     gutter: (t) => { noise(t, { f: 2000, q: 1, a: 0.1, d: 0.6, g: 0.1, sweep: 300 }); },
     gameover: (t) => { [220, 174, 146, 110].forEach((f, i) => tone(t + i * 0.42, { f, f1: f * 0.94, type: "square", a: 0.01, d: 0.4, g: 0.12 })); tone(t + 1.7, { f: 55, a: 0.1, d: 2.2, g: 0.3, type: "triangle" }); },
@@ -315,7 +337,7 @@ function makeAU(opt = {}) {
     spew: (t, g = 1) => { g = Math.min(1.2, g); noise(t, { f: 260, q: 2.5, a: 0.03, d: 0.35, g: 0.55 * g, sweep: 90 }); tone(t, { f: 70, f1: 38, type: "triangle", a: 0.02, d: 0.3, g: 0.4 * g });
       noise(t + 0.08, { f: 900, q: 1.1, a: 0.06, d: 1.1, g: 0.3 * g, sweep: 260 }); for (let i = 0; i < 5; i++) noise(t + 0.12 + i * 0.13 + hash(i, 181) * 0.06, { f: 500 + hash(i, 182) * 600, q: 9, a: 0.01, d: 0.1, g: 0.14 * g, sweep: 140 }); },
     hiss: (t, g = 0.6) => { noise(t, { f: 4200, q: 0.6, type: "highpass", a: 0.08, d: 1.3, g: 0.12 * g }); for (let i = 0; i < 7; i++) noise(t + 0.05 + i * 0.12 + hash(i, 183) * 0.08, { f: 2200 + hash(i, 184) * 2600, q: 12, a: 0.004, d: 0.035, g: 0.06 * g }); },
-    squelch: (t, g = 0.7) => { noise(t, { f: 320, q: 4, a: 0.02, d: 0.28, g: 0.4 * g, sweep: -120 }); noise(t + 0.05, { f: 1100, q: 6, a: 0.01, d: 0.14, g: 0.16 * g, sweep: 400 });
+    squelch: (t, g = 0.7) => { noise(t, { f: 320, q: 4, a: 0.02, d: 0.28, g: 0.4 * g, sweep: SND20 ? 200 : -120 }); noise(t + 0.05, { f: 1100, q: 6, a: 0.01, d: 0.14, g: 0.16 * g, sweep: 400 });
       for (let i = 0; i < 3; i++) noise(t + 0.12 + i * 0.09 + hash(i, 185) * 0.04, { f: 700 + hash(i, 186) * 500, q: 10, a: 0.005, d: 0.06, g: 0.1 * g, sweep: 200 }); },   // a wet mouth parting, strings snapping
     squirt: (t, g = 0.5) => { noise(t, { f: 1700, q: 3, a: 0.004, d: 0.16, g: 0.32 * g, sweep: 900 }); noise(t + 0.05, { f: 600, q: 5, a: 0.01, d: 0.22, g: 0.2 * g, sweep: 200 }); },
     // --- round 20 (snd20): the two added beats' own sounds (17 evCues20; nothing calls them with snaptrap-snd20 off). Wet and heavy: dark
@@ -470,7 +492,7 @@ function makeAU(opt = {}) {
     for (const [ff, q, a] of [[650, 6, 1], [1150, 8, 0.5]]) { const b = ctx.createBiquadFilter(); b.type = "bandpass"; b.frequency.value = ff; b.Q.value = q; const bg = ctx.createGain(); bg.gain.value = a; o.connect(b); b.connect(bg); bg.connect(lp); }
     lp.connect(gn); out(gn); o.start(t0); vb.start(t0); o.stop(t0 + len + 0.1); vb.stop(t0 + len + 0.1); }
   const pop = (t0, g, f) => tone(t0, { f, f1: f * 1.7, a: 0.0015, d: 0.012 + 0.01 * (f < 1500), g });
-  function bloop(t0, g, f) { const o = ctx.createOscillator(); o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(f * 2.1, t0 + 0.07); const gn = ctx.createGain(); env(gn, t0, 0.008, g, 0.07);
+  function bloop(t0, g, f) { if (!vAsk(t0, t0 + 0.1, g)) return; const o = ctx.createOscillator(); o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(f * 2.1, t0 + 0.07); const gn = ctx.createGain(); env(gn, t0, 0.008, g, 0.07);
     const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 700; o.connect(lp); lp.connect(gn); out(gn); o.start(t0); o.stop(t0 + 0.12); }
   const wtick = (t0, g, f) => noise(t0, { f, q: 3.5 + 4 * rnd(), a: 0.003, d: 0.02 + 0.04 * rnd(), g, sweep: f * 0.45 });
   function synthStab(t0, g) { const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 6; lp.frequency.setValueAtTime(2600, t0); lp.frequency.exponentialRampToValueAtTime(320, t0 + 0.7);
@@ -505,9 +527,14 @@ function makeAU(opt = {}) {
     // the scheduled texture: crackle (density by the squeeze), pops and bloops (by the acid)
     const T1 = now() + 0.12, live = gin && !p.paused, wetD = live && gt < T_BLACK ? Xm.wet * (q > 0.05 ? 2 + 26 * q : 0.6) : 0, acid = live ? clamp(p.acid || 0, 0, 1) : 0, popD0 = Xm.acid * acid * 55, popD = SND20 ? Math.min(popD0, SND_LITE ? 14 : 32) : popD0, popG = SND20 && popD0 > 0.01 ? Math.pow(popD0 / popD, 0.5) : 1, blpD = Xm.acid * (0.4 + 3.5 * acid) * (acid > 0.03 ? 1 : 0) * (SND_LITE ? 0.6 : 1), txL = SND_LITE ? 0.5 : 1;
     const step = (key, d, fn) => { if (d <= 0.01) { gs[key] = 0; return; } if (gs[key] < now()) gs[key] = now() + 0.02 + rnd() * 0.05; while (gs[key] < T1) { fn(gs[key]); gs[key] += -Math.log(1 - rnd() * 0.999) / d; } };
+    if (SND20 && !GR.pop) grainBeds();
+    if (SND20 && GR.pop) { const st = (g, v) => g.gain.setTargetAtTime(v, now(), 0.06);
+      st(GR.wet, wetD > 0.01 ? Math.sqrt(Math.min(wetD, 28) / 18) * (0.5 + 0.5 * q) * sil * (1 + 1.4 * Xm.heavy) : 0); st(GR.pop, popD0 > 0.01 ? Math.sqrt(Math.min(popD0, 55) / 30) * sil : 0); st(GR.blp, blpD > 0.01 ? Math.sqrt(blpD / 3.5) * sil : 0); }
+    else {
     step("nWet", wetD * txL, (tt) => wtick(tt, (0.12 + 0.18 * rnd()) * (0.5 + 0.5 * q) * sil * (1 + 1.4 * Xm.heavy) * (SND_LITE ? 1.35 : 1), 700 + 1900 * rnd()));
     step("nPop", popD, (tt) => pop(tt, (0.012 + 0.03 * rnd() * rnd()) * sil * popG, 1300 + 3200 * rnd()));
     step("nBlp", blpD, (tt) => bloop(tt, (0.05 + 0.07 * rnd()) * sil, 120 + 260 * rnd()));
+    }
     if (Xm.synth && live) { const ph2 = Math.floor(beastBeat(gt).ph * 2); if (gs.bassLast >= 0 && ph2 === gs.bassLast + 1 && gt < T_STILL) { const strong = ph2 % 2 === 0; bass(now() + 0.01, strong ? 36.71 : 73.42, 0.22, (0.5 + 0.4 * q) * (strong ? 1 : 0.6)); } gs.bassLast = ph2; }
     else gs.bassLast = -1;
   }
@@ -521,11 +548,11 @@ function makeAU(opt = {}) {
   function firePan(pan, name, ...args) { PAN = pan || 0; fire(name, ...args); PAN = 0; }
   /* a scene cue (17_game fireCues): ct its scene time, where (her/sto/pit) for the option's mix (gsCueGain); the g_ ones are round 15's */
   function cue(ct, where, pan, name, arg, when = 0, mix = 1) { if (api.rec) api.rec.push({ k: "c", rt: recT, ct, where, pan, name, arg, w: when, m: mix });   // (snd20: when = real seconds ahead of now; mix = the cue's gain in the mix pass, 17 cueMix)
-    if (name.startsWith("g_") && mode === "classic") return; const g = gsCueGain(mode, ct, name, where) * mix; if (g <= 0) return; CUEG = g; CUEW = Math.max(0, when);
+    if (name.startsWith("g_") && mode === "classic") return; const g = gsCueGain(mode, ct, name, where) * mix; if (g <= 0) return; CUEG = g; CUEW = Math.max(0, when); CUEK = 0; CUEN = !SND20 || mix >= 1 ? 99 : SND_LITE ? (mix < 0.5 ? 1 : 2) : mix < 0.8 ? 2 : 3;
     // (snd20 mix) her voice (cries, gasps) on its own bus, the other one-shots dipped 4 dB under it for its length: she is never buried
     const hv = SND20 && hbus && where === "her" && (name === "cry" || name === "gasp" || name === "g_gasp" || name === "ev_ugh");
     if (hv && ctx) { OUTB = hbus; CUEG = g * 1.15; const t0 = now() + 0.01 + CUEW; vduck.gain.setTargetAtTime(0.63, Math.max(now(), t0 - 0.03), 0.03); vduck.gain.setTargetAtTime(1, t0 + (name === "cry" ? 0.5 : 0.3), 0.14); }
-    firePan(pan, name, arg); if (hv) OUTB = null; CUEG = 1; CUEW = 0; }
+    firePan(pan, name, arg); if (hv) OUTB = null; CUEG = 1; CUEW = 0; CUEN = 99; CUEK = 0; }
   function setMode(m) { if (!GS_MIX[m] && m !== "classic") return; mode = m; if (ctx) { gs.route(m !== "classic"); if (m === "classic") gsQuiet(); } }
   function gsQuiet() { glide(gs.duck.gain, 1); glide(bus.sfx.gain, 1); for (const n of [gs.dr, gs.rush.g, gs.slurp.g, gs.strain.g]) glide(n.gain, 0); glide(bus.amb.gain, 0.5); gs.nWet = gs.nPop = gs.nBlp = 0; gs.bassLast = -1; gs.q = gs.hold = 0; }
   const glide = (param, v, tc = 0.05) => param.setTargetAtTime(v, ctx.currentTime, tc);
@@ -541,7 +568,7 @@ function makeAU(opt = {}) {
     //  -9 dB at 3:1 with a softer knee leaves the dynamics to the mix and the peaks to the limiter)
     { const c = gs.comp; glide(c.threshold, nc ? -9 : -14, 0.4); glide(c.ratio, nc ? 3 : 6, 0.4); glide(c.knee, nc ? 10 : 30, 0.4); }
     amb.cg.gain.value = crickets * 0.06; amb.dg.gain.value = drone * 0.35 * (nc ? 0.3 : 1); amb.wg.gain.value = 0.05 + wind * 0.12;
-    if (SND20) { amb.cg.gain.value *= 1.7; amb.wg.gain.value *= 2.2; if (!gin && gt >= T_BONES) amb.dg.gain.value *= 0.4; }   // (snd20 mix: the jungle was 32 dB under the finale; "Later" was a flat saw drone as loud as the hunt)
+    if (SND20) { amb.cg.gain.value *= 1.7; amb.wg.gain.value *= 2.2; if (!gin && gt >= T_BONES) amb.dg.gain.value *= 0.4; if (!gin && gt >= T_AFTER) { const k = 1 + 0.8 * sm(T_AFTER, T_AFTER + 1.5, gt); amb.cg.gain.value *= k; amb.wg.gain.value *= k; } }   // (snd20 mix: the jungle was 32 dB under the finale; "Later" was a flat saw drone as loud as the hunt)
     let mf = Math.min(260 + 17700 * Math.pow(1 - clamp(muffle, 0, 1), 3), 18000 - 15000 * clamp(inside, 0, 1));
     if (mode !== "classic" && gin) mf = Math.min(mf, 240 + 2800 * Math.pow(1 - sm(tsto(T_STILL, 0.1), T_BLACK, gt), 2));   // (round 15: the silence closing in, T_STILL .. T_BLACK)
     glide(muf.frequency, mf, 0.08);   // inside: dull, boomy (the body's tail below)
