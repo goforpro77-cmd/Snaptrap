@@ -306,3 +306,23 @@ Changes (11d, behind the toggle):
 Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev v41.02, 11 times 20-131.3 s: 0.000% on both models; shader
 probe (default, detailed, wear20=off, quality=low): no errors or warnings; its one flag, a blank frame at 131.3 s, is the film's
 black frame there and is the same on dev. Stills only.
+
+## 13. Batch 11: what floats in the pool
+
+spew21's report: pale capsule shapes and a grey ball in the acid at the flood. Hide tests and a look at the meshes:
+
+- **The pale capsules** are the last camper's bones (07a `gutStuff`: nine cylinders that 12d2 rounds into capsules, five ribs, a
+  skull), plain pale Lambert, riding on top of the surface.
+- **The grey ball** is the same camper's boot: a box that 12d2 rounds into an ellipsoid (0.12 by 0.18 by 0.12 m).
+
+Now (behind the toggle): each lies half sunk (its centre at the surface) and bobs at a third of the old rate (12a, one line); its
+material is stained amber, dark and wet at the line, and what is under the surface is lost in the acid when seen from above (12d2
+`w20Flot`, the same fade as her body). Her own skeleton in "Later" is stained the same but not faded: all of it is seen.
+The boot still reads as a dark lump, not a boot; reshaping it is a modelling job I have not done.
+
+Evidence: `img/r20/wear/b11_flotsam_before_after.png` (detailed; left before, right after; rows 121 s, 127 s the flood (the left
+frame here is mid-batch, bones already stained, the boot not yet), 134 s "Later").
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev v41.02, 10 times 20-134 s: 0.000% on both models; shader
+probe (default, detailed, wear20=off, quality=low; 9 times) 0 failing. Stills only. Outside my first files: one line in 12a (the
+flotsam's height).
