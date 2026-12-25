@@ -1,0 +1,95 @@
+# Round 20, end20: the last act with both inserted beats on
+
+Branch `claude/r20-end`, base v40.90. Toggle: localStorage `snaptrap-end20` = "on" (default) | "off" (v40.90 as was); a row in Run setup
+("Last act fixes (round 20)", Stomach).
+
+Anchors with both beats on (off = each minus 36.5 s): inserts 76.48 .. 112.98 (pool creature beat 76.48 .. 92.98, everter sequence
+92.98 .. 112.98), T_CLENCH 114.75, T_FLOOD 117.35, T_SUB 121.62, T_STILL 124.45, T_BLACK 125.85, T_BONES 126.65, T_AFTER 130.85, card 133.85,
+stats 135.85, end 140.25.
+
+## How it was measured
+
+- `tools/end_probe.js` + `tools/end_diff.py`: seek-stepped at film pace, beats on (112 .. 140.25) against beats off (75.5 .. 103.75): the shot,
+  the lens, her bones, every number of her pose, the pool, per frame.
+- `tools/end_play.js`: the page PLAYS (mode play, sound on, `__st.tick` at 30 fps), not seeks: a clip, her bones per frame, the UI, and every
+  sound cue and bed parameter (AU.rec). Run from 108 to the end on and 71.5 to the end off, and 74 .. 114 (the inserts) on both models.
+
+## Diagnosis
+
+1. After the inserts (112.98 on) the film IS the off film, 36.5 s later: every shot cuts at its shifted time, the card, the stats and
+   "Replay" come at the right times, the film neither ends early nor runs past its content; her pose matches to a few hundredths of a
+   radian from 116 on. The literal-time theory is not the cause after the clench.
+2. The faults are in the inserts themselves (the end of the film as the user sees it), in real play and in seeks alike:
+
+| t (s) | fault | cause | state |
+|---|---|---|---|
+| 99.60-99.73, 100.15-100.33 (ps1); 99.63-99.9, 100.18-100.35 (detailed) | ALL of her jumps 0.54 m up and back, twice, for 6-8 frames each ("It comes at her") | 11b gutDepth: the gullet's axis was carried on past the cardia for ever, out over the chamber's roof. Pinned at the wall under it her head (0.3 m outside the rest chamber) read as nearer that tube than the chamber: the trunk push threw her up into it | FIXED (batch 1) |
+| 108.15, 109.45, 110.53 | her whole body jolts in two frames on each spew (chest 17 cm, hands 40 cm a frame): sat back, then hunched with her arms over her face | 12dz evsHitEnv: the curl came in over 0.1 s | FIXED (batch 1): 0.24 s, from 0.05 s before the spew lands |
+| 85.6-85.9, 89.75, 107.45-107.48, 109.25, 109.4 | her tail flips between hanging under her and up the wall behind her, 0.6-0.9 m in one frame | herContain's tail swing is two-valued while she is backed against the wall (tailBase 1.1-1.6 drives it into the wall) | open |
+| 112.98-114.0 | her eyes: squint 0.85 -> 0 -> 0.93 inside a second as "The everter (close)" starts | the sequence's hand-back: her reaction to the earlier spew has run out over the 36.5 s | open (minor) |
+
+3. Sound, for snd20:
+   - The stomach wave ring that straddles the inserts fires its cues in the MIDDLE of them, where nothing is squeezing: `g_ron` at 90.95 and
+     `crush` 0.8 at 98.70 (off film: 77.66 and 78.62, i.e. 114.16 and 115.12 on). 17_game:193 and 03_audio:96 take `_swT[i].map(evI)` and then
+     lerp between the two mapped ends: a ring whose start is before the insert and whose end is after it gets its middle 18 s into the insert.
+     The lerp has to be done on the evK clock and the result mapped with evI.
+   - `ramp` (17_game, `sm(T_SPLASH, tsto(T_STILL, -0.4), t)`) is linear in scene time across the 36.5 s: heartRate is 9 bpm lower and
+     tension 0.27 lower at the clench than in the off film, catching up by T_STILL.
+   - After T_CLENCH every other cue matches the off film to the frame (206 cues compared).
+
+## Batch 1
+
+- `11b_body_proxy.js` gutDepth: once she is wholly in the stomach (T_FALL + 0.5) the carried-on axis closes GD_XT = 0.6 m past the cardia
+  (its depth falls off 1:1 past that, no step).
+- `12dz_sprayers.js` evsHitEnv: the curl under each spew over 0.24 s (minimal hook in acid18's file).
+- `01_core.js` END20; `17z_setup.js` row.
+
+Gates (batch 1): seek_test OK on ps1 and detailed. still_ab, `snaptrap-end20=off` against v40.90, ps1, 15 times 60 .. 131: 0.000% each
+(136 differs 6%: the letterbox bars under the end card, a CSS transition on real time; v40.90 against itself differs there too, 1.3%).
+clip_check 76 .. 126: her through the wall > 1 mm: 5 steps -> 0 (worst was -89.2 mm at 99.6, now +15.1 mm clear); tentacles 0 and 0.
+Real play 74 .. 114 (ps1): frames with a snap (a bone > 12 cm a frame, tail > 30 cm): 34 -> 30 before the spew fix; the whole-body jumps
+of 0.53 m (99.6, 99.75, 100.15, 100.35) are gone.
+
+Clips (before | after, film lens, real speed): `docs/img/r20/end/b1_teleport_99-100.8_{ps1,detailed}_before-after.mp4`,
+`docs/img/r20/end/b1_spewhit_107.8-110.9_{ps1,detailed}_before-after.mp4`.
+
+## Batch 2: the tail's flips, the black that never came, the frozen body
+
+All behind `snaptrap-end20` (off = v40.90, pixel for pixel).
+
+1. **Tail flips in the stomach** (0.6 to 0.9 m in one frame at 85.6, 85.9, 89.75, 107.45, 109.25, 109.4; both models). Cause: in the stomach
+   herContain's swing-in for the tail has two answers at the wall and picks either from frame to frame; round 19's tail calm (tailCalm2)
+   only ran in the gullet. Fix (11a, minimal hook): the same calm runs in the stomach from T_FALL + 0.5, with the stomach's faster
+   constants (0.12 s, 0.05 rad a frame), eased in over 0.4 s.
+2. **The film never went black** (17_game). Round 16's bold gulp floor `fade = lerp(0.58, 0.9, ..)` was meant for the snap, but it had no
+   end: it held the picture at 0.9 for the rest of the film. So at the end: no fade to black as she goes still (T_BLACK - 1.1 .. T_BLACK),
+   "Under (section)" hard-cut to "Later: the chamber, flooded" at full light, "Later" did not fade up to 0.75 and out again, and the
+   aftermath did not fade up. The sound already goes quiet for that black (03_audio `dark`), so picture and sound disagreed: a big part
+   of "the end falls apart". Fix: the floor ends at T_IN + 0.6, where the gut's own fade line has reached the same 0.9 (no step).
+   Now: she goes limp, the light goes with her (124.75 .. 125.85), 0.8 s of black, "Later" fades in and out, black, the clearing fades up.
+3. **Frozen pose 124.45 .. 126.65** (10b). After T_STILL her pose did not move at all for 1.8 s (a freeze frame under a moving pool).
+   New `stoDrift`: from T_STILL - 0.2 she sinks a little, rolls, her head lolls, jaw slack, knees, arms and tail ease. Slow, no tremble.
+
+Gates (batch 2): seek_test OK on ps1 and detailed. still_ab, `snaptrap-end20=off` against v40.90, ps1, 18 times (60 80 85.9 89.75 95
+100.2 107.45 109.4 113 116 120 124 125 125.6 126.3 127 130 131): 0.000% each. clip_check 76 .. 126: v40.90 5 bad steps (worst
+-89.2 mm) -> 1 step (the tail's tip, -14.5 mm at 106.9, one 0.05 s step: the calmed tail lags one swing-in; known, small);
+tentacles through her 0 steps (worst 1.5 mm), through the wall 0 (9.0 mm). Real play 74 .. 114, frames where a bone moves > 0.25 m:
+ps1 34 -> 2 (two hand frames at 109.47, 0.26 m: the spew's hit), detailed 64 -> 0.
+
+Clips: `docs/img/r20/end/b2_ending_121-134_{ps1,detailed}_before-after.mp4` (left v40.90, right end20: the limp drift, the black, "Later", the fade up).
+
+Still open: the GAME OVER card lands 1.4 s into the last wide shot, over the maw closing (next batch: hold the card back, a lengthening);
+squint pops at 112.98 .. 114.0 where the everter sequence hands back; sound faults listed above are snd20's.
+
+## Batch 3: the card waits for the maw (the film is 2.4 s longer)
+
+The GAME OVER card came at T_AFTER + 3.0, only 1.4 s into "Aftermath: wide, it waits": it dimmed the picture and covered it while the
+flaps were still closing (T_AFTER + 0.6 .. + 4.1) and before the feelers came back (+2.6 .. +4.5). The last image of the film, the trap
+shut and waiting again, was never seen clean. `END_HOLD = 2.4` s (01_core, under `snaptrap-end20`) on T_CARD, T_STATS and T_END only:
+the card at 136.25 (was 133.85), stats 138.25, end 142.65 (was 140.25). Nothing before the card moves. **Lengthening: +2.4 s.**
+The `gameover` cue is on T_CARD + 0.3 and follows; 2.4 s more of crickets and the guttered lantern before it.
+
+Gates (batch 3): seek_test OK on ps1 and detailed. still_ab `snaptrap-end20=off` against v40.90, ps1: 30 76 100 115 122 125.5 128 131.5:
+0.000%; 132.8 and 133.5: 0.07% (noise: the lantern gutters on real time; v40.90 against itself differs 1.37% at both).
+Real play 129.5 .. end, ps1: card 133.85 -> 136.25, stats 135.85 -> 138.25, last frame 140.25 -> 142.65; Replay button as before.
+Clip: `docs/img/r20/end/b3_cardhold_129.5-end_ps1_before-after.mp4` (left v40.90, right end20).
