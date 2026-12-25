@@ -81,6 +81,7 @@ const SETUP_LIST = [
   ["snaptrap-tentev", "Tentacles: never tangle with the everters", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
   ["snaptrap-tentclay", "Tentacles: give with the clench", [["on", "On"], ["off", "Off (as before)"]], "Stomach"],
   ["snaptrap-tentbind", "Tentacles: waist band at the arrival (opt-in until the band is fixed)", [["off", "Off"], ["on", "On"]], "Stomach"],
+  ["snaptrap-tentwcap", "Tentacles: the waist coil kept at her waist (never up to her chest)", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-tentsurf", "Tentacles: the waist coil thinner near the lens in \"At the surface (her face)\"", [["on", "On"], ["off", "Off"]], "Stomach"],
   ["snaptrap-tentpith", "Tentacles: the severed stump's cut face on the stump, dark wet flesh", [["on", "On"], ["off", "Off (pale)"]], "Stomach"],
   ["snaptrap-evx", "Everters evert further, each in its own lane", [["on", "On"], ["off", "Off (v40.74)"]], "Stomach"],
