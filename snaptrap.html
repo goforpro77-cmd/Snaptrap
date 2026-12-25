@@ -10116,6 +10116,7 @@ function stomachFight(P, t, trunkOnly = false) {
       P.mouth = Math.max(P.mouth, 0.6 * hd); P.squint = Math.max(P.squint, 0.9 * hd); P.spine += 0.08 * hd; } }
   if (STOWAVE) stoWaveLimbs(P, t);                                         // round 13: last, so the rings' press wins over the keyed limbs
   if (TN_STAGE) stoFaceTent(P, t, 1);
+  if (END20 && STO_PACE) { const c = T_SUB + 1.08, e = 0.16 * sm(c - 0.6, c - 0.05, t) * (1 - sm(c + 0.4, c + 1.5, t)); P.hip.y -= e; for (const k of ["ikL", "ikR"]) if (e > 0 && P[k] && P[k].p) P[k] = Object.assign({}, P[k], { p: P[k].p.clone().setY(P[k].p.y - 0.6 * e) }); }   // (end20, cam19: "Under" opened with her head still in the surface (its centre 10 cm down, level with the lens), her face up in the amber ceiling for 0.6 s. She is drawn down a beat earlier: 26 cm under at the cut; the extra eases out as her own sinking catches up)
   if (END20 && limp > 0) stoDrift(P, t, limp);
   return P;
 }
