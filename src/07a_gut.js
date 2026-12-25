@@ -36,6 +36,11 @@ const gulPocketPt = (i, f) => { const [pm, pa] = GUL_POCKETS[i], u = clamp(pm / 
   return gulletCurve.getPointAt(u).addScaledVector(gu, Math.cos(pa) * GUL_R * (1 + f)).addScaledVector(bn, Math.sin(pa) * GUL_R * (1 + f)); };
 const VALVE_M = 3.95, VALVE_W = 0.32, FOLDS_M = [7.7, 8.25], CHOKE_M = 8.75;
 const GUL_POCKETS = [[5.3, 2.2, 0.55, 0.32, 0.9], [6.75, 4.4, 0.62, 0.38, 1.25], [7.35, 1.0, 0.5, 0.28, 0.8], [8.05, 3.5, 0.5, 0.3, 0.85], [9.4, 1.7, 0.45, 0.26, 0.6], [4.7, 5.6, 0.4, 0.22, 0.6]];
+/* (round 20, clamp18 batch 8: localStorage snaptrap-gul-glint "soft" (default) | "sharp" (v40.97)) under the 80s look (16b vhs80Style) the
+   lining's scales took specular 0x6a4652: near her wrist lamp every scale's facet flared into a white shard, a wall of spikes (45.7, "It lets
+   up"). Soft: the lining's own specular (0x1a1010, as without the 80s look), the same tightness (broader highlights blinked more, r12);
+   half of it (0x35232a) still read as shards under the film's bloom. The scales still read as wet ridges */
+const GUL_GLINT_SOFT = (() => { try { return localStorage.getItem("snaptrap-gul-glint") !== "sharp"; } catch (e) { return true; } })();
 const gutMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gulletTex, bumpMap: gulletBump, bumpScale: 0.016, vertexColors: true, side: THREE.DoubleSide, specular: 0x1a1010, shininess: 120 }),
   { breathe: true, vein: gutVeinMask, rep: [1 / 3, 2 / GUL_TILE_V], veinCol: 0xb02838, veinBase: 0.03, wave: -6, waveK: 6, rimCol: 0x701628, rim: 0.3 });
 // shown resolution (GUL_SEG x GUL_RAD, STO_W x STO_H) and the fine grid the physics and her collision run on (x GUT_SUB); see 07_maw.js

@@ -3850,6 +3850,11 @@ const gulPocketPt = (i, f) => { const [pm, pa] = GUL_POCKETS[i], u = clamp(pm / 
   return gulletCurve.getPointAt(u).addScaledVector(gu, Math.cos(pa) * GUL_R * (1 + f)).addScaledVector(bn, Math.sin(pa) * GUL_R * (1 + f)); };
 const VALVE_M = 3.95, VALVE_W = 0.32, FOLDS_M = [7.7, 8.25], CHOKE_M = 8.75;
 const GUL_POCKETS = [[5.3, 2.2, 0.55, 0.32, 0.9], [6.75, 4.4, 0.62, 0.38, 1.25], [7.35, 1.0, 0.5, 0.28, 0.8], [8.05, 3.5, 0.5, 0.3, 0.85], [9.4, 1.7, 0.45, 0.26, 0.6], [4.7, 5.6, 0.4, 0.22, 0.6]];
+/* (round 20, clamp18 batch 8: localStorage snaptrap-gul-glint "soft" (default) | "sharp" (v40.97)) under the 80s look (16b vhs80Style) the
+   lining's scales took specular 0x6a4652: near her wrist lamp every scale's facet flared into a white shard, a wall of spikes (45.7, "It lets
+   up"). Soft: the lining's own specular (0x1a1010, as without the 80s look), the same tightness (broader highlights blinked more, r12);
+   half of it (0x35232a) still read as shards under the film's bloom. The scales still read as wet ridges */
+const GUL_GLINT_SOFT = (() => { try { return localStorage.getItem("snaptrap-gul-glint") !== "sharp"; } catch (e) { return true; } })();
 const gutMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gulletTex, bumpMap: gulletBump, bumpScale: 0.016, vertexColors: true, side: THREE.DoubleSide, specular: 0x1a1010, shininess: 120 }),
   { breathe: true, vein: gutVeinMask, rep: [1 / 3, 2 / GUL_TILE_V], veinCol: 0xb02838, veinBase: 0.03, wave: -6, waveK: 6, rimCol: 0x701628, rim: 0.3 });
 // shown resolution (GUL_SEG x GUL_RAD, STO_W x STO_H) and the fine grid the physics and her collision run on (x GUT_SUB); see 07_maw.js
@@ -12128,6 +12133,11 @@ function petalTargets(i, tt, out) {
   for (let k = 1; k < 4; k++) out[k] = (0.03 + 0.03 * hg) * Math.sin(tt * 1.4 + i * 0.9 - k * 0.8) + qv * 0.014 * Math.sin(tt * 23 + i * 2.1 - k * 1.3) + 0.06 * shut * mawOpenW(i, tt) + 0.09 * spasm * (0.6 + 0.4 * Math.sin(tt * 17 + k))
     + 0.3 * hood + droop + (k === 1 ? 0.3 * ld - 0.15 * near * _hof.press : 0);
 }
+/* (round 20, clamp18 batch 9, for open20: localStorage snaptrap-fun-gulp "heavy" (default) | "classic") the gulp heavier and wetter: the ring that
+   runs down the funnel behind her is thicker and deeper with a second close behind it, the throat's mouth at the funnel's bottom cinches shut
+   behind her hands as the ring reaches it (T_GULP + 0.25..0.55, let go slowly by T_GULP + 2.3), then the funnel goes slack: a slow sag out
+   and settle over about a second. Her body still holds the wall off her (funPass) */
+const FUN_GULP = (() => { try { return localStorage.getItem("snaptrap-fun-gulp") !== "classic"; } catch (e) { return true; } })();
 /* -- the funnel's cage: goals -- */
 const FUN_CR = funWall.cage.CR, FUN_CC = funWall.cage.CC;
 const funS = { swallow: false, pre: null, preBuf: null, box: null, hugS: 0, y0: 0, y1: 0, cling: new Float32Array(funWall.cage.n), lipF: new Float32Array(funWall.rowsF), rho0: new Float32Array(funWall.nF),
@@ -12153,6 +12163,10 @@ function funGoals(tt, g) {
     }
     k -= 0.07 * tw * deep + 0.08 * hurt * sm(-0.1, -0.9, y) + 0.1 * slam * sm(0, -0.8, y);                // the poke, the wounds, the slam: it clenches
     k -= 0.24 * gulpA * Math.exp(-Math.pow((y - gulpY) / 0.5, 2));                                         // the gulp: a ring of contraction runs down the throat behind her
+    if (FUN_GULP) { const g2 = sm(T_GULP - 0.07, T_GULP + 0.68, tt), y2 = lerp(-0.4, -4.0, g2), cin = sm(T_GULP + 0.25, T_GULP + 0.55, tt) * (1 - sm(T_GULP + 1.0, T_GULP + 2.3, tt)), rt = tt - (T_GULP + 0.75);
+      k -= 0.16 * gulpA * Math.exp(-Math.pow((y - gulpY) / 0.75, 2)) + 0.12 * gulpA * (g2 < 1 ? 1 : 0) * Math.exp(-Math.pow((y - y2) / 0.4, 2))   // (the heavy gulp: a thick ring, a second behind it)
+        + 0.34 * cin * sm(-2.7, -3.4, y)                                                                                                   // (the throat's mouth cinches shut behind her hands)
+        - (rt > 0 ? 0.07 * Math.exp(-rt / 0.45) * Math.sin(rt * 5.2) * sm(-0.3, -1.2, y) : 0); }                                         // (then slack: it sags out and settles)
     if (hugS > 0) k -= 0.24 * hugS * sm(funS.y0 - 0.5, funS.y0, y) * (1 - sm(funS.y1, funS.y1 + 0.5, y)); // and where she is, it closes on her
     for (let c = 0; c < FUN_CC; c++, i++) g[i] = r === FUN_CR - 1 ? 1 : Math.max(0.35, k - cl[i] + 0.01 * m.quiver * Math.sin(tt * 31 + c * 1.7 + r * 0.9) + (idle > 0 ? funS.idleK[i] : 0));
   }
@@ -23427,7 +23441,7 @@ const GEL = { mag: new THREE.Color(0xff2a9a), teal: new THREE.Color(0x18d0c8), a
    sheets while she hung in it (15.6-18.8 s; half the frame at 18.7), and on PS1 its broad sheen washed the mouth out to pale pink) */
 function v80SlimeMats() {
   const f = pitGroup.userData.funnel;
-  return [[gutMat, 0x6a4652, 150], [stomachMat, 0x6a4652, 160], [f && f.material, OPEN20 ? 0x0a0708 : 0x5a3a46, 120], [lipMat, 0x7a5060, 130], [gumMat, 0x7a5060, 140], [petalInMat, 0x5a4048, 110],
+  return [[gutMat, GUL_GLINT_SOFT ? 0x1a1010 : 0x6a4652, 150], [stomachMat, 0x6a4652, 160], [f && f.material, OPEN20 ? 0x0a0708 : 0x5a3a46, 120], [lipMat, 0x7a5060, 130], [gumMat, 0x7a5060, 140], [petalInMat, 0x5a4048, 110],
     [toothMat, 0x9a9490, 120], [toothSkinMat, 0x9a9490, 120], [cystMat, 0x9a8a80, 150], [feelerMat, 0x7a5060, 140]].filter((e) => e[0]);
 }
 function vhs80Style(on) {
@@ -24329,6 +24343,8 @@ const SETUP_LIST = [
   ["snaptrap-gul-legs", "Gullet hold on her legs (peristalsis)", [["held", "Shins and feet held too"], ["loose", "Shins loose (v40.90)"]], "Throat and gullet"],
   ["snaptrap-gul-drips", "Gullet drips", [["none", "None (glands only)"], ["drips", "Drips (v40.86)"]], "Throat and gullet"],
   ["snaptrap-gul-release", "Gullet clamp lets go", [["late", "After the cut to the second mouth"], ["classic", "Before it (v40.90)"]], "Throat and gullet"],
+  ["snaptrap-gul-glint", "Gullet lining glints", [["soft", "Soft (no white shards)"], ["sharp", "Sharp (v40.97)"]], "Throat and gullet"],
+  ["snaptrap-fun-gulp", "The gulp (funnel)", [["heavy", "Heavy: thick ring, the mouth cinches, slack rebound"], ["classic", "Classic (v40.98)"]], "Throat and gullet"],
   ["snaptrap-gul-look", "Gullet flesh in section (peristalsis)", [["muscle", "Lit, wet, its muscle layers showing"], ["wet", "Lit, wet, heavy (v40.81)"], ["flat", "Flat (v40.74)"]], "Throat and gullet"],
   ["snaptrap-gulwave", "Gullet waves", [["waves", "Rolling"], ["classic", "Classic"]], "Throat and gullet"],
   ["snaptrap-gulsquash", "Gullet squash", [["on", "On"], ["off", "Off"]], "Throat and gullet"],
