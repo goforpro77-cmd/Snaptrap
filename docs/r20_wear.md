@@ -412,3 +412,28 @@ should be cut back (one number).
 
 Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev head, 10 times 20-136 s: 0.000% on both models; shader
 probe 4 variants 0 failing. No hooks outside my files.
+
+## 18. Batch 16: not charred, not amber glass
+
+The parent's two rulings on batch 15's six frames.
+
+**1. The black mottling read as charred flesh.** By variants (each term switched off in turn) it was not her forearms' fur: it was
+the pitting on her short sleeves, near black after the light. Now: cloth pits are mid-brown with soft edges and half as dark after
+the light; the late progression barely widens them on cloth (it stays strong on leather). Her arms' fur mats mid-brown in soft
+patches, about 40% of the old cover, and no longer darkens after the light. Holes are on leather only (gloves, boots, pack, straps).
+
+**2. The amber glass figure.** Two layers, found by switching each off (`img/r20/wear/b16_glass_layers_bold_vs_classic.png`:
+columns bold + wear off, classic + wear off, bold + wear on (new), classic + wear on; rows 128 s, 126 s):
+- **The amber was mine**: batch 10-12's drench multiplied all of her by an amber cast twice (before and after the light). Now wet
+  is a near-neutral darkening of her own colours, and the amber is only in the runs (30% tint there).
+- **The pale glassy film is not mine**: it is there with wear20 off. It is `16d_bold_her.js` ("Her: bold", round 16): `uHerWet`
+  at full strength from the splash on with a pale film colour (HB.wet 0xffdcd2) and gain 1.4 on the detailed model, plus its
+  rim light. With `snaptrap-bold-her=classic` her fur, spots and top keep their colours. I have not changed 16d: not my file.
+  A fix there would be to cut the film's gain in the stomach to a third or so, or to tint it less white.
+
+Evidence: `b16_six_frames_before_after_detailed.png`, `_ps1.png` (top six batch 15, bottom six batch 16; 119, 121.5, 124, 126,
+128, 130 s). My read: the sleeves now look like stained, pitted cloth; she is paler and less orange, her bandana and spots show
+again; but she is still a pale translucent figure in the bold look, for the reason above.
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev head, 10 times 20-136 s: 0.000% on both models; shader
+probe 4 variants 0 failing. No hooks outside my files.
