@@ -16,7 +16,7 @@
    instance stretched at least 3:1 along its velocity (no round dots, no sprites). Pure in t (and this frame's mouths, her proxy, the wall).
    For the others: spew21LandAt(t) (wear20: where fluid is landing on the pool), spew21HitsAt() (wear20: rows like SPR_HITS),
    spew21Impacts() (end20: when and how hard each lands on her). Debug: window.__spew21. ---------- */
-const SPEW21 = !!SPHD && EVS_ON && (() => { try { return localStorage.getItem("snaptrap-spew21") !== "off"; } catch (e) { return true; } })();
+const SPEW21 = !!SPHD && SPEW21_LS;
 const S21 = !SPEW21 ? null : (() => {
   const PS = LOOK.ps1, LO = PS || !!(typeof PHONE !== "undefined" && PHONE && PHONE.on), H = SPHD.hash, N1 = SPHD.n1, TAU = Math.PI * 2;
   const grp = new THREE.Group(); grp.visible = false; scene.add(grp);

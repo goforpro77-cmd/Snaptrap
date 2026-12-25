@@ -200,3 +200,28 @@ Gates: build OK; seek_test ps1 OK, detailed OK (on the build before the last gai
   (scene 0-8 re-measured: limiter-input peak -7.2 dBFS). In the gut it sits under the bed. Gates: build OK; seek_test ps1 OK, detailed OK;
   ps1 OK again after the level change. Timeline (before the level change): `docs/audio/r20/snd20_b6_timeline.txt`.
 - After open20 moved the hack: the creak starts with the feelers (T_TAUNT - 0.6, through the slash), her effort lands on the cut (TAUNT_FEINT + 0.46). seek_test ps1 OK.
+
+## Batch 7: one throat, the line voice follows the mix, the spews' landing, the branch lines (on dev v41.02)
+
+- **One throat** (qa20 Q47: 22 of 73 lines had another voiced cue of hers starting inside): 17 `oneThroat`. A breath (gasp, catch, pant)
+  inside a line moves to 0.24 s before it (first half) or just after it; a cry, a retch or a tail inside a line is muted (it stays in
+  the list for the face and the ring cues, its mix gain is 0). `tools/say_level.js` prints the count left (should be 0).
+- **Level** (Q46: 16-24 dB under the mix in the chase). `sayGain`: x1.3 before the burst, x3.4 from the burst to the clench, x4.4 in the
+  finale, x1.5 after; and the one-shots stand back 3 dB under a line (the cue duck, 0.7). Measured with `tools/say_level.js`
+  (voice with the duck / mix without, over each line): chase 10.5-27 s before -33..-43 against -17..-22; after about 2-9 dB under at
+  x4, then trimmed to x3.4 (about 1.4 dB less); stomach 68-74 s 7-12 dB under; finale 120-129 s 5-13 dB under.
+- **The eight lines at 19.3-23.2 "all at -20 dB"**: not reproduced. With and without the `say` cues those lines add -33..-40 dBFS like
+  their neighbours (v41.01 + this branch, before the level change); nothing else in the mix keys off a line. The cries that started with
+  those lines (now muted) are the likely source of the reading.
+- `squelch`'s -120 Hz sweep was fixed in batch 4 (200 Hz under snd20); no negative sweep is left with the engine on.
+- **spew21**: `ev_pour` on each of `spew21Impacts()` (the gout landing: a heavy wet slap; the rope pouring for its length; slaps as it
+  breaks, bloops as the run-off reaches the pool), over the spew and deluge cues that were there.
+- **The taunt's hack**: her effort now sits 0.02 s before whatever `swipe` cue lies between the feint and the beat's end.
+- **The branch lines** (escape, claw): the same wordless voice (`ESC_SAY`), fired with the branch cues.
+- Not done: ev19's machete struck away (no such moment in dev v41.02 yet: send the anchor); open21's re-posed hack beyond following its
+  swipe cue.
+- Numbers (ps1, both beats on, 147.55 s on v41.02): 722 cues, sources started 4284, most one-shot voices at once 37, limiter-input peak
+  -0.3 dBFS with 0 samples over 1.0, output peak -1.7, doubles 0, no silence of 2 s or more, render cost 14.3 % of real time with the tap.
+  One throat: 1 of 73 left by the tool's count, a gasp at 124.683 on the very end of the line before it (a rounding edge: it starts as
+  that line stops). Gates: build OK; seek_test ps1 OK, detailed OK; ps1 OK again after the mute-order fix (the mute was tested after the
+  opening's x1.7 rule, so an opening cue inside a line was not muted). Timeline: `docs/audio/r20/snd20_b7_timeline.txt`.

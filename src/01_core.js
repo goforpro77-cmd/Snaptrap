@@ -67,6 +67,7 @@ const EVB_X = EVB_ON ? 16.5 : 0, EVB_LEAD = 1.77;   // (EVB_LEAD: from the beat'
 /* round 19 (acid18): the everter sequence, localStorage `snaptrap-evseq` = "on" | "off" (default for now, parent: until batch 2) (then the film is as without it). EVS_X scene
    seconds inserted right after ev19's beat (or where it would be), before "The everter (close)": 12e_evseq. Needs the everters (snaptrap-evx) */
 const EVS_ON = SPW_EVC && STO_BIG && STO_PACE && (() => { try { return localStorage.getItem("snaptrap-evseq") !== "off" && localStorage.getItem("snaptrap-evx") !== "off"; } catch (e) { return true; } })();
+const SPEW21_LS = EVS_ON && (() => { try { return localStorage.getItem("snaptrap-spew21") !== "off"; } catch (e) { return true; } })();   // (round 21, spew21 12dzs: the three spews' fluid; and A rears back to fire, 12dz EVA)
 const EVS_X = EVS_ON ? 20 : 0;   // (EVB_LEAD: from the beat's end to T_CLENCH: "The everter (close)" and what follows it are untouched)
 /* round 20 ("open20"): the first act's polish, 0-28 s. localStorage `snaptrap-open20` = "on" (default) | "off" (v40.90 exactly); Run setup row "Opening polish".
    docs/r20_open.md lists what it gates */
@@ -83,6 +84,15 @@ const CAMP_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-op
    that elbow, so the machete arm (the left) is the free one on top; she winds up over her shoulder and cuts a clear arc at the feinting feeler, which whips back out of reach */
 const HACK21 = OPEN_X > 0 && (() => { try { return localStorage.getItem("snaptrap-open-hack") !== "off"; } catch (e) { return true; } })();
 const T_TAUNT = 12.75 + CAMP_X, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
+/* open21 batch 2: HER IDLE MOTION KEEPS ITS TIMING WHEN SHOTS ARE INSERTED. localStorage `snaptrap-open-phase` = "on" (default) | "off". Her kicks, struggle noise and breath
+   in the opening (10_pose: poseBase, the slide into the throat, bgStruggle) ran on raw scene time, so each insert moved which frames a kick landed on (clip_check caught a
+   different foot each time). openPh(t) is the scene clock with this act's inserts taken out: what t was in the film without them. It steps back at the END of each insert,
+   which is a cut in both cases ("Her face: what's that?" at T_CAMP + CAMP_X, "Wrist vine" at T_TAUNT1). With no insert it is t itself */
+const PHASE21 = (() => { try { return localStorage.getItem("snaptrap-open-phase") !== "off"; } catch (e) { return true; } })();
+const openPh = (t) => (PHASE21 ? t - (t >= T_TAUNT1 ? OPEN_S : t >= T_CAMP + CAMP_X ? CAMP_X : 0) : t);
+/* a layer that runs the whole film (10a lifeLayer: her struggle noise and breath) is on openPh up to T_GULP + 0.45, where her pose passes from the opening's code to the gullet's
+   (a keyed join already); it cross-fades to the scene clock over the next 0.3 s: openPhX(t) is that fade, 0 before, 1 after */
+const openPhX = (t) => { const x = (t - (T_GULP + 0.45)) / 0.3; return !PHASE21 || x >= 1 ? 1 : x <= 0 ? 0 : x * x * (3 - 2 * x); };
 /* round 20 (face20, 11c_face.js): her face is played by what is happening to her: eyes to the nearest threat, flinch-blinks, ears that lead,
    a mouth that makes every sound she makes, disgust, exhaustion. localStorage `snaptrap-face20` = "on" | "off" (off: the face as it was) */
 const FACE20 = (() => { try { return localStorage.getItem("snaptrap-face20") !== "off"; } catch (e) { return true; } })();

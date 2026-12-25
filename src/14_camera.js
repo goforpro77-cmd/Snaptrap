@@ -51,10 +51,10 @@ function shotList(t, P) {
       // hs: where her head rides, steadied by her hips. The hack's lens is closer: over the feeler's shoulder at 45 degrees, her face, the blade standing over her and the feeler all in frame)
       const hs = her.clone().addScaledVector(away, 0.61).setY(0.68), F = HACK_F, Lq = HACK_L;
       return [
-        ["They rise (past her)", T_TAUNT, () => [fernClear(her.clone().addScaledVector(away, 1.75).addScaledVector(side, -0.75).setY(0.35)), lerp3(hs, hs.clone().addScaledVector(away, -1.0).add(up(0.35)), 0.45)], 0],
-        ["It comes for her (her face)", T_TAUNT + 1.3, () => [fernClear(hs.clone().addScaledVector(away, 1.0 - 0.12 * sm(T_TAUNT + 1.3, TAUNT_FEINT, t)).addScaledVector(side, -1.05).setY(0.6)), hs.clone().lerp(vbTipW(2), 0.25)], 0],
+        ["They rise (past her)", T_TAUNT, () => [fernClear(her.clone().addScaledVector(away, 1.4).addScaledVector(side, -0.6).setY(0.42)), lerp3(hs, hs.clone().addScaledVector(away, -1.0).add(up(0.35)), 0.45)], 0],
+        ["It comes for her (her face)", T_TAUNT + 1.3, () => [fernClear(hs.clone().addScaledVector(away, 0.72 - 0.1 * sm(T_TAUNT + 1.3, TAUNT_FEINT, t)).addScaledVector(side, -0.8).setY(0.62)), hs.clone().lerp(vbTipW(2), 0.25)], 0],
         ["The feint (side)", TAUNT_FEINT - 0.42, () => [fernClear(hs.clone().addScaledVector(Lq, 1.55).addScaledVector(F, 0.3).setY(0.8)), hs.clone().addScaledVector(F, 0.3).add(up(0.12))], 0],
-        ["The hack (it misses)", TAUNT_FEINT + 0.1, () => [fernClear(hs.clone().addScaledVector(F, 0.98).addScaledVector(Lq, 0.98).setY(0.95)), hs.clone().addScaledVector(F, 0.32).add(up(0.3 - 0.2 * sm(TAUNT_FEINT + 0.62, TAUNT_FEINT + 1.0, t)))], 0],   // (it settles with her after the miss)
+        ["The hack (it misses)", TAUNT_FEINT + 0.1, () => [fernClear(hs.clone().addScaledVector(F, 0.95).addScaledVector(Lq, 1.2).setY(0.95)), hs.clone().addScaledVector(F, 0.5).add(up(0.3 - 0.2 * sm(TAUNT_FEINT + 0.62, TAUNT_FEINT + 1.0, t)))], 0],   // (it settles with her after the miss)
       ]; })() : OPEN_X > 0 ? [
       ["They rise (past her)", T_TAUNT, () => [fernClear(her.clone().addScaledVector(away, 1.3).addScaledVector(side, 0.6).setY(0.2)), lerp3(headW(), headW().addScaledVector(away, -1.0).add(up(0.3)), 0.45)], 0],   // (low and close: they stand over her)
       ["It comes for her (her face)", T_TAUNT + 1.3, () => { const h = headW(); return [fernClear(h.clone().addScaledVector(away, 1.1 - 0.12 * sm(T_TAUNT + 1.3, TAUNT_FEINT, t)).addScaledVector(side, 0.9).setY(0.25)), h.clone().lerp(vbTipW(2), 0.25)]; }, 0],
@@ -752,7 +752,7 @@ const CAM19_LIFT = {};   // (qa19 #14's lift for "At the surface (her face)" (0.
 // cam19 (qa20 #11): "Under" opened with the lens in the pool's surface (0.7 cm under it at 122.70, crossing it by 122.73 as the acid rises): the
 // surface mesh edge-on through the lens for 3 steps. Kept 10 cm under the surface from its first frame (after the ease, so it never lags up into it)
 const CAM19_SUB = new Set(["Under"]);
-function c19Sub(name, r, t) { if (!CAM19_SUB.has(name) || !r[0] || !inGut(t)) return r; const lim = poolYAt(t) - 0.1, k = 0.04, x = (lim - r[0].y) / k; if (x > 8) return r; const L = r[0].clone(); L.y = lim - k * Math.log1p(Math.exp(x)); return [L, ...r.slice(1)]; }   // (a soft min: no kink when the rising acid lets it go)
+function c19Sub(name, r, t) { if (!CAM19_SUB.has(name) || !r[0] || !inGut(t)) return r; const lim = poolYAt(t) - 0.15, k = 0.04, x = (lim - r[0].y) / k; if (x > 8) return r; const L = r[0].clone(); L.y = lim - k * Math.log1p(Math.exp(x)); return [L, ...r.slice(1)]; }   // (a soft min: no kink when the rising acid lets it go)
 // (fc[3]: a ramp, s: the shot opens on its own lens and rises onto the face lens over it (qa19 #41: "At the surface (her face)" looked up at
 // her chin and shirt as she tips her head back for the last breath; the face lens straight away opened behind a slab of the wall, as #23's lift)
 function c19FaceRamp(s, t, fc) { const f = sprFaceLens(t, null, fc[0], fc[1], fc[2]); if (!fc[3]) return f; const k = sm(s[1], s[1] + fc[3], t); if (k >= 1) return f; const o = fcShot0(s, t); return [o[0].clone().lerp(f[0], k), f[1]]; }   // (aimed at her head from the first frame: only the lens rises, so it never centres on her chest)

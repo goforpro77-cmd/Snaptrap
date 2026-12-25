@@ -128,7 +128,7 @@ const FACE_TRACK = [
   [T_SLASH + 0.02, "defiant", 0.1, 0.4, { jaw: 0.5, mouthSmile: FACE20 ? -0.2 : 0.55, teeth: 0.4 }],   // "HA!"
   // (open20, the taunt: the grin goes as she hears them, she watches them stand up over her, flinches from the feint, hacks at it, and knows)
   ...(OPEN_X > 0 ? [[T_TAUNT + 0.15, "uneasy", 0.25, 0.5, { eyeY: 0.3 }], [T_TAUNT + 0.75, "dread", 0.3, 0.6, { eyeY: 0.65 }], [TAUNT_FEINT - 0.02, "wince", 0.07, 0.4],
-    [TAUNT_FEINT + (HACK21 ? 0.13 : 0.22), "defiant", 0.12, 0.45, { jaw: 0.45, eyeY: 0.4 }], [TAUNT_FEINT + 0.75, "terror", 0.25, 0.55, { eyeY: 0.5 }]].map((c) => (HACK21 && c[4] ? [c[0], c[1], c[2], c[3], Object.assign({ eyeX: -0.45 }, c[4])] : c)) : []),   // (open21, the hack re-posed: her eyes are on it, to her left; the snarl comes with the wind-up)
+    [TAUNT_FEINT + (HACK21 ? 0.13 : 0.22), "defiant", 0.12, 0.45, { jaw: 0.45, eyeY: 0.4 }], [TAUNT_FEINT + (HACK21 ? 1.02 : 0.75), "terror", 0.25, 0.55, { eyeY: 0.5 }]].map((c) => (HACK21 && c[4] ? [c[0], c[1], c[2], c[3], Object.assign({ eyeX: -0.45 }, c[4])] : c)) : []),   // (open21, the hack re-posed: her eyes are on it, to her left; the snarl comes with the wind-up)
   [T_WRIST - 0.04, "shock", 0.08, 0.4, { jaw: 0.7, eyeX: -0.5, eyeY: 0.3, pupil: 0.7 }],   // the grin dies
   [T_WRIST + 0.22, "pain", 0.2, 0.55, { eyeX: -0.5, lidL: 0.4, lidR: 0.5 }],   // "My arm— let GO—"
   [T_WAIST - 0.02, "shock", 0.08, 0.45, { pupil: 0.9 }],
@@ -441,7 +441,7 @@ function f20Spw(t, T, n) {
 /* how spent she is: a little by the end of the gullet, then growing from the splash to the moment she goes under (0 .. 1) */
 const f20Tired = (t) => 0.12 * sm(T_GULP + 2, T_SPLASH, t) + 0.88 * Math.pow(clamp((t - T_SPLASH) / (T_SUB - T_SPLASH), 0, 1), 0.8);
 function face20(t, P, c) {
-  const o = F20.o; o.gw = o.blink = o.wide = o.earL = o.earR = o.dis = o.vw = o.seal = o.tired = 0; o.v = null;
+  const o = F20.o; o.gw = o.blink = o.wide = o.earL = o.earR = o.dis = o.vw = o.seal = o.tired = o.rec = o.sd = 0; o.v = null;
   if (!f20Init() || t < T_SNAP) return o;
   const E = F20.E, T = F20.T, mix = (e, k) => { if (k > 0.002) { k = Math.min(1, k); for (const f of F_KEYS) c[f] += (e[f] - c[f]) * k; } };
   // ---- flinches: the blink, the wince, and the wide-eyed come-back; and before a spew, the dread of seeing it swell
@@ -453,7 +453,7 @@ function face20(t, P, c) {
     ant = Math.max(ant, k * sm(-0.8, -0.2, d) * (1 - sm(-0.07, -0.01, d))); }
   for (const [t0, k] of F20.st) { const d = t - t0; if (d < -0.1) break; if (d > 1.2) continue; wide = Math.max(wide, k * sm(-0.06, 0.05, d) * (1 - sm(0.35, 1.1, d))); }   // (a new threat: no blink, the eyes fly open)
   // ---- where she is, and what is at her
-  let n = 0, gw = 0, dis = 0, hit = 0, watch = 0, heave = 0, away = 0.18, xAir = 0, xShock = 0, xBelow = 0, xSl = 0, xBl = 0, xAcid = 0, xEye = 0;
+  let n = 0, gw = 0, dis = 0, hit = 0, watch = 0, heave = 0, away = 0.18, xAir = 0, xShock = 0, xBelow = 0, xSl = 0, xBl = 0, xAcid = 0, xEye = 0, snp = 0, prs = 0, rec = 0; const xBlk = 0;
   const evs = EVS_ON && escapeAt === null && t > T_EVS0 && t < T_EVS1, evb = !evs && EVB_ON && escapeAt === null && t > T_EVB0 && t < T_EVB1;
   if (evs) { const u = t - T_EVS0, pin = evsPin(t);
     gw = sst((u - EVS.face + 0.2) / 0.3) * (1 - sst((u - EVS_X + 0.9) / 0.9));
@@ -462,6 +462,12 @@ function face20(t, P, c) {
     dis = sst((u - EVS.brush + 0.62) / 0.5) * (1 - sst((u - EVS.bOut - 0.1) / 1.5));         // (her face goes a beat before her head turns, and it lingers after the thing draws off)
     watch = sst((u - EVS.bIn - 0.25) / 0.6) * (1 - sst((u - EVS.brush + 0.55) / 0.4)); hit = pin ? pin.hit : 0; away = 0.14 * (1 - bw);
     heave = 0.55 * sst((u - EVS.bOut - 0.5) / 0.6) * (1 - sst((u - EVS.aSpew + 1.0) / 0.5));
+    { // (batch 5) B on her cheek, played for the lens that now sees her face beside its mouth: both eyes screwed shut and her lips pressed white;
+      // twice her eyes snap open on it (she has to see where it is), and she wrenches her head further off as they shut again
+      const b = u - EVS.brush, o2 = EVS.bOut - EVS.brush, bp = (a, c, d, e) => sm(a, c, b) * (1 - sm(d, e, b));
+      snp = dis * Math.max(bp(0.58, 0.66, 0.9, 0.99), bp(1.45, 1.53, 1.84, 1.93)) * (1 - xBlk);
+      prs = dis * (1 - snp) * (1 - sm(o2 - 0.1, o2 + 0.3, b));
+      rec = dis * (0.55 + 0.45 * Math.max(bp(-0.14, 0.02, 0.3, 1.1), bp(0.92, 1.06, 1.3, 2.0))); }
     xEye = sst((u - EVS.face + 0.6) / 0.4) * (1 - sst((u - EVS.bIn - 0.1) / 0.5)); }   // (from the first sound of it behind her to the second one: wide-eyed, fixed on it)   // (after it: dragging air, before A turns to the wall)
   else if (evb) { const u = t - T_EVB0, h = evbHead(u), py = poolYAt(t) - STO.y, und = sst((u - EVB.under + 0.2) / 0.6), trn = sst((u - EVB.turn + 0.1) / 0.5);
     gw = sst((u - 2.3) / 0.5) * (1 - sst((u - EVB_X + 0.8) / 0.8));
@@ -512,12 +518,12 @@ function face20(t, P, c) {
     o.gx = lerp(a[0], b[0], u); o.gy = lerp(a[1], b[1], u); o.gw = gw; const on = lerp(a[2], b[2], u);
     if (f20Fid(j) !== f20Fid(j - 1) && hash(j, 307) < 0.3) o.blink = (1 - dis) * blinkShape(t - j * F20_TS - 0.02);   // (a blink rides the saccade)
     // in revulsion the eyes are shut against it; the far one is dragged back to it in slits while she looks
-    if (dis > 0) { const sd = clamp(T[1].gx / 0.2, -1, 1), wL = 0.5 + 0.5 * sd, pk = on * (0.55 + 0.45 * hash(f20Fid(j), 308)), far = lerp(1, 0.08, pk), near = lerp(1, 0.86, pk);   // (sd: which side it is on, eased through the middle: at a cut it crossed over for two frames and her whole face mirrored)
-      c.asym = lerp(c.asym, -0.8 * sd, dis); c.lidL = lerp(c.lidL, lerp(near, far, wL), dis); c.lidR = lerp(c.lidR, lerp(far, near, wL), dis); c.browL += dis * 0.75 * pk * wL; c.browR += dis * 0.75 * pk * (1 - wL); c.squint = lerp(c.squint, lerp(1, 0.55, pk), dis); }   // (screwed shut; then the far eye flies open on it, that brow up, and shuts again)
+    if (dis > 0) { const sd = clamp(T[1].gx / 0.2, -1, 1), wL = 0.5 + 0.5 * sd, pk = evs ? snp : on * (0.55 + 0.45 * hash(f20Fid(j), 308)), far = lerp(1, evs ? 0.0 : 0.08, pk), near = lerp(1, evs ? 0.12 : 0.86, pk);   // (sd: which side it is on, eased through the middle: at a cut it crossed over for two frames and her whole face mirrored)
+      c.asym = lerp(c.asym, -0.8 * sd, dis); c.lidL = lerp(c.lidL, lerp(near, far, wL), dis); c.lidR = lerp(c.lidR, lerp(far, near, wL), dis); c.browL += dis * 0.75 * pk * wL; c.browR += dis * 0.75 * pk * (1 - wL); c.squint = lerp(c.squint, lerp(1, evs ? 0.15 : 0.55, pk), dis); if (evs) { c.pupil = lerp(c.pupil, 0.1, snp); c.browSad += (1 - c.browSad) * 0.6 * snp; o.sd = sd; } }   // (screwed shut; then the far eye flies open on it, that brow up, and shuts again)
     c.dart *= 1 - 0.85 * gw; c.eyeX *= 1 - gw; c.eyeY *= 1 - gw;
     c.earsBack = lerp(c.earsBack, Math.min(c.earsBack, 0.61), gw * (1 - Math.max(dis, hit, wn, 0.6 * ant)));   // (watching it: ears half back and working, flat again on every fright)
   }
-  o.blink = Math.max(o.blink, bl, xBl); o.wide = wide;
+  o.blink = Math.max(o.blink, bl, xBl) * (1 - snp); o.wide = wide;
   // ---- ears: a sound pricks one toward it, then the other, before she looks; a slow uneven working while she watches
   let eL = 0, eR = 0;
   for (const [t0, k] of F20.snd) { const d = t - t0; if (d < -0.05) break; if (d > 0.9) continue; const s = hash(Math.round(t0 * 100), 311) < 0.5, lead = k * fBump(t0 + 0.06, 0.07, 0.5, t), lag = 0.6 * k * fBump(t0 + 0.2, 0.09, 0.55, t);
@@ -527,7 +533,7 @@ function face20(t, P, c) {
   let vs = 0; _f2V.fill(0);
   for (const [t0, v, g] of F20.voice) { const d = t - t0; if (d < -0.08) break; if (d > v[5] + 0.3) continue; const w = g * sm(-0.06, 0.03, d) * (1 - sm(v[5], v[5] + 0.24, d)); if (w <= 0) continue; vs += w * w; for (let i = 0; i < 7; i++) _f2V[i] += w * w * v[i]; if (w > o.vw) o.vw = w; }
   if (vs > 0) { for (let i = 0; i < 7; i++) _f2V[i] /= vs; o.v = _f2V; }   // (two sounds overlapping share her mouth: no switch from one shape to the other)
-  o.seal = hit * (1 - o.vw);
+  o.seal = Math.max(hit, prs * (1 - 0.9 * Math.max(fBump(T_EVS0 + EVS.brush + 1.0, 0.14, 0.34, t), fBump(T_EVS0 + EVS.brush + 2.05, 0.14, 0.4, t)))) * (1 - o.vw); o.rec = rec;   // (pressed shut between her words and the two gags)
   return o;
 }
 /* ---- faceAt(t): the whole face at scene time t, as a fresh object with FACE's fields ---- */
@@ -619,6 +625,7 @@ function lidPose(l, rim) {                                                   // 
 }
 function faceStep(P, t) {
   const F = updateFace(P, t), main = secIsMain(t);
+  if (FACE20 && F20.o && F20.o.rec > 0.002) { R.head.rotateX(F20.hk[0] * F20.o.rec); R.head.rotateY(F20.hk[1] * F20.o.rec * F20.o.sd); }   // (batch 5: her head drawn back and further off from the thing on her cheek)
   const eb = F.earsBack, eu = F.earsUp;
   // (round 20, face20: a prick (earL / earR > 0) lifts that ear off flat, so the ears can act while they are pinned)
   const EP = FOPT.ear !== "D" && EARO.pose;                                // (round 17 designs that have their own ear pose)
@@ -693,6 +700,7 @@ function f20UnrollXr(t) {
   spwVEase("f20uL", P, t, 0.3); spwVEase("f20uT", aim, t, 0.3);
   return [P, aim];
 }
+F20.hk = [-0.14, -0.16]; F20.fill = 0.8;
 F20.un = { t: null, F: new V(0, 0, 1), ms: 1, two: false };
 function f20UnrollCut(t) { const [P] = f20UnrollXr(t); if (F20.un.two) return null; const h = headW(), n = P.clone().sub(h).setY(0); if (n.lengthSq() < 1e-4) n.copy(side); n.normalize();
   let dp = 0.18; for (let d = 0.1; d <= 1.3; d += 0.05) { if (clStomach(h.clone().addScaledVector(n, d), t) < 0.1) { dp = Math.max(0.18, d - 0.08); break; } dp = d; }   // (the plane just inside the near wall, clear of her nose)

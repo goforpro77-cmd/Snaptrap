@@ -161,14 +161,14 @@ function gutLookFrame(t, xr) {
   // The walls take neither gel (subtracted in the shader) and their fill is put back (amb / hk), so only she changes.
   GLU.uGLkeyC.value.setRGB(0, 0, 0); GLU.uGLrimC.value.setRGB(0, 0, 0); GLU.uGLx.value.set(GLM.sheen, 0, 0, 0);
   if (V80.on && !xk) {
-    R.spine.getWorldPosition(GL_S._p); const hk = lerp(1, GLM.herFill, k);
+    R.spine.getWorldPosition(GL_S._p); const f2 = FACE20 && F20.un && F20.un.two && Math.abs(t - F20.un.t) < 0.05 ? F20.fill : 0, hk = lerp(lerp(1, GLM.herFill, k), 1, f2);   // (face20: a soft fill on her in its second reaction lens, on from the cut to the cut: against the dark far wall her face sank)
     hemi.intensity *= hk; GLU.uGLamb.value.multiplyScalar(1 / hk);
     hemi.color.lerp(GL_S._hb || (GL_S._hb = new THREE.Color(0x9a2c26)), 0.6 * k); hemi.groundColor.lerp(GL_S._hg || (GL_S._hg = new THREE.Color(0x2a0c0c)), 0.6 * k);
     // (the key sits up and to one side of the lens, steady: hung on the wrist lamp itself it swung and stuttered across her every frame)
     GL_S._d.copy(GL_S._p).sub(cam.position); GL_S._d.y = 0; if (GL_S._d.lengthSq() < 1e-6) GL_S._d.set(1, 0, 0); GL_S._d.normalize();
     gelKick.position.copy(GL_S._p).addScaledVector(GL_S._d, -1.0).add(GL_S._r.set(GL_S._d.z, 0, -GL_S._d.x).multiplyScalar(1.3)).add(GL_S._up2 || (GL_S._up2 = new V(0, 1.1, 0)));
     gelKick.target.position.copy(GL_S._p); gelKick.target.updateMatrixWorld();
-    gelKick.color.copy(t < T_FALL ? GL_S.lamp : GL_S.room).lerp(GL_S.lamp, t < T_FALL ? 0 : 0.4); gelKick.intensity = k * GLM.herKey * (1 - 0.5 * dark) * (1 - 0.6 * sm(T_STILL, T_BLACK, t));
+    gelKick.color.copy(t < T_FALL ? GL_S.lamp : GL_S.room).lerp(GL_S.lamp, t < T_FALL ? 0 : 0.4); gelKick.intensity = k * GLM.herKey * (1 + 0.5 * f2) * (1 - 0.5 * dark) * (1 - 0.6 * sm(T_STILL, T_BLACK, t));
     GL_S._d.copy(GL_S._p).sub(cam.position).normalize();
     gelRim.position.copy(GL_S._p).addScaledVector(GL_S._d, 1.6).add(GL_S._up || (GL_S._up = new V(0, 0.9, 0))); gelRim.target.position.copy(GL_S._p); gelRim.target.updateMatrixWorld();
     gelRim.color.set(GLM.rim); gelRim.intensity = lerp(gelRim.intensity, GLM.herRim, k);
