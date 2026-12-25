@@ -336,3 +336,9 @@ batch 8's table; before/after pairs within a batch are.
   frame's cost on a slow phone is the simulation on the CPU, which a smaller picture does not touch.
 
 Gates: seek_test OK both models; still_ab phone=off against merged dev 0.000% with no models stored (the default path) and on ps1.
+
+## Batch 11: the landscape end card on a short screen
+
+Two columns in phone landscape: the title, the countdown and the buttons on the left, the run report whole beside them on the right
+(it was under them and ran off the bottom); the billing and the rating under both, reached by scrolling the card. Checked at 844x390
+and 667x375: the report's box is wholly on screen (y 75-263 and 111-299). CSS only, body.phone.

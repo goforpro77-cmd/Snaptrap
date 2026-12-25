@@ -180,7 +180,12 @@ body.phband:not(.phmore) #bar > :not(#play):not(#restart):not(.scrub):not(#b-mor
 body.phband:not(.phmore) #bar { flex-wrap: nowrap; }
 #b-more { display: none; } body.phband #b-more { display: inline-block; }
 body.phone #card.show .inner { max-height: calc(100vh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
-@media (orientation: landscape) { body.phone #card .inner { gap: 8px; } body.phone #card h1 { font-size: clamp(30px, 7vw, 60px); } body.phone #stats { grid-template-columns: auto auto auto auto; font-size: 11px; }
+@media (orientation: landscape) { body.phone #card h1 { font-size: clamp(26px, 6vw, 52px); } body.phone #stats { font-size: 11px; }
+  /* (parent's item 5: the landscape end card in two columns on a short screen: the title, the countdown and the buttons on the left, the run report beside them on the right, whole; the billing and the rating under both) */
+  body.phone #card .inner { gap: 6px 18px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; }
+  body.phone #card .inner > * { grid-column: 1; } body.phone #card #stats { grid-column: 2; grid-row: 1 / span 5; align-self: center; justify-self: stretch; }
+  body.phone #card .billing, body.phone #card .rating { grid-column: 1 / -1; }
+  body.phone #card .v80.chrome { font-size: clamp(20px, 4.5vw, 40px); } body.phone #card .v80.tagline { font-size: 13px; }
   body.phone.noctl:not(.phband) #bark, body.phone.noctl.clear:not(.phband) #bark, body.phone.noctl.clean:not(.phband) #bark { bottom: calc(max(8px, var(--lb) + 6px) + env(safe-area-inset-bottom, 0px)); }
   /* (qa20 #39: her lines own the bottom 60 px of the picture (or, with the controls up, its top); the prompts keep clear of it: the slash ring smaller so its sweep ends above it, the break-free pad at the right edge above it) */
   body.phone:not(.noctl):not(.phband) #bark, body.phone.clear:not(.noctl):not(.phband) #bark, body.phone.clean:not(.noctl):not(.phband) #bark { bottom: auto; top: calc(var(--lb) + 8px + env(safe-area-inset-top, 0px)); }
