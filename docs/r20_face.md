@@ -162,3 +162,20 @@ Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev v41.00 (its tog
 Clips: `b4_unroll_ps1.mp4` (toggle off over on), `b4_unroll_detailed.mp4`; stills `b4_unroll_ps1.jpg`, `b4_unroll_detailed.jpg`.
 Still wrong: lens 2 looks at her against the dark far wall, so her face is dimmer there than in lens 1. When lab18's slower turn lands,
 the cut will fall where her face passes the everter's bearing by 0.2 (about the middle of the turn); to be looked at again then.
+
+## Batch 5 (on dev v41.02): the reaction lens's fill; disgust beside B's mouth
+
+- **Re-check of the two-lens reaction shot on v41.02** (with end20's blending and cam19's changes): unchanged. Lens 1 holds, hard cut at her
+  turn, lens 2 at 1.08-1.12 m, her face 0.84-0.87 to it. No swing.
+- **Fill on her in lens 2.** While lens 2 is on screen (cut to cut, so nothing fades or flashes) her hemisphere fill is raised most of the way
+  back (F20.fill 0.8) and her key by half; the walls are untouched (their fill is compensated as before). Hook: two terms in 12d1 gutLookFrame.
+- **"The second one (close)"** (cam19's orbit now shows her face beside B's mouth). Was: one eye shut, the other a slit, for the whole shot;
+  mouth wandering between tiles. Now: both eyes screwed shut as it touches her; twice they snap wide open on it (brush+0.6 and +1.5, 0.3 s
+  each, pinprick pupils, brows up) and screw shut again; between her words and the two gags her lips are pressed shut (the sealed and
+  disgust mouths); her head is drawn back and further off it, with a fresh wrench at contact and after the first look (a small turn added
+  on top of lab18's, in faceStep). No blink inside a snap.
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev v41.02 0.000 % at 11 times (ps1) and 4 (detailed).
+Clips: `b5_second_ps1.mp4` (before over after), `b5_second_detailed.mp4`, `b5_unroll_fill_ps1.mp4`; still `b5_second_ps1.jpg`.
+Still wrong: on the detailed model the pressed lips are weak (her jaw hangs between the gags); the insert check was not re-run for this
+batch (no shot was touched).
