@@ -88,3 +88,21 @@ Clips: `b3_taunt_before_ps1.mp4`, `b3_taunt_after_ps1.mp4`, `b3_taunt_after_det.
 
 Still wrong after batch 3: the feelers read small in the first taunt shot; her hack is hard to read in the three-quarter view; the
 beat has only placeholder sound; the gulp (issue 11) and her near-frozen struggle at 21.9-24.8 (now 25.3-28.2) are untouched.
+
+## Batch 4: taller feelers, the hack shown, the machete falls in
+
+- The feelers stand taller in the taunt (the wrist feeler starts 1.2 m over her head, the waist feeler 1.55 m up and nearer), and
+  "They rise (past her)" is lower and closer, tilting up at them.
+- New shot "The hack (it misses)" (from the feint + 0.1 s to the grab): over her shoulder from above, her whole body, the blade
+  going up at the feeler over her back, the feeler swaying out of reach. Added inside the taunt beat; no old shot touched.
+- qa20 #14, the machete: its physics track came to rest on the lip and it was simply in the stomach later. With
+  `snaptrap-open20` on, when her grip pops it hops, tips in over the lip and drops down the funnel, turning; it passes her waist
+  in the existing plunge shot about half a second after the pop (13_vines macheteAt). Below the funnel the stomach's own code has it,
+  as before. No shot was added for it: it is on screen in the shot that was already there.
+
+Gates for batch 4: seek_test OK on ps1 and detailed. still_ab with `snaptrap-open20=off` against the merged build before this
+batch (ps1): 0.000% at 16.2, 16.6, 22, 40, 70 s; 0.002% at 6; 3.3% at 13 and 2.7% at 15.8, where that build against itself gives
+1.3% at both (random sparks at the slash and the pop). With only `snaptrap-open-taunt=off`: 0.000% at 16.4, 22, 40; 2.7% at 13
+(same noise). Clip: `b4_taunt_machete_ps1.mp4` (12.6-20.4 s, the taunt, the grab, the drag and the machete's fall).
+Not done: the added over-the-bones face shot at the camp (it needs a second time insert at 5 s, which moves every anchor in the
+film; held until the taunt insert has settled in dev); the gulp's wall motion is asked of clamp18.
