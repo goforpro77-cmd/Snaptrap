@@ -130,3 +130,15 @@ Clips (docs/img/r19/clamp/):
 - "sharp": still_ab 0.000% vs v40.97 (20, 30, 32.2, 40, 45.7, 50, 60, 90). seek_test ps1 and detailed: OK.
 - The "white drop at 45.73" (qa) is her own gloved hand and wrist lamp sliding into frame along the wall across a cut, not a drop.
 - Clips: b8_lets_up_44-46.4_v4097_top_now_bottom.mp4, b8_lining_45.73_v4097_left_now_right.png, b8_32.2_51.9_36.5_v4097_left_now_right.png.
+
+## Batch 9: the heavy gulp (snaptrap-fun-gulp "heavy" by default), for open20
+
+- Asked by open20 and the parent: the gulp heavier and wetter. In 12_maw_anim's funnel goals:
+  - The ring that runs down behind her is thicker (0.75 m) and deeper, with a second ring 0.18 s behind it.
+  - The throat's mouth at the funnel's bottom cinches shut behind her hands as the ring reaches it (T_GULP + 0.25..0.55), and lets go slowly by T_GULP + 2.3.
+  - Then the funnel goes slack: a slow sag out that settles over about a second.
+  - Her body still holds the wall off her (funPass).
+- Frames that change: 23.8 39%, 24.3 25%, 25.0 11%, 25.4 2%. "classic": still_ab 0.000% vs v40.98 (20, 23.5, 23.8, 24.3, 25.0, 25.4, 30, 40).
+  seek_test ps1 and detailed: OK. clip_check 21–30: the funnel's one bad step (−2.8 mm, f1, 21.05) is in v40.98 too (open20's range).
+- The lens is inside the throat through most of the gulp, so the funnel's motion reads mainly in the cutaway from 25.2. open20 directs the camera.
+- Clips: b9_gulp_23.0-25.6_v4098_top_now_bottom.mp4, b9_gulp_24.2_25.2_25.6_v4098_top_now_bottom.png.
