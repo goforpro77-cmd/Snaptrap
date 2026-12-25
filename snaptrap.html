@@ -11893,7 +11893,7 @@ const W20_COLOR = `
     float lineY = uW20P.y + 0.07 * (n - 0.5), inAcid = leg * smoothstep(lineY + 0.04, lineY - 0.1, q.y);   // (her legs, as high as the acid has stood on them)
     w20D = max(w20D, uW20P.x * max(inAcid, 0.9 * smoothstep(0.5, 0.85, vW20.w)));   // (and her tail, which trails in it: its fur mats)
     float tide = uW20P.x * leg * step(q.y, lineY + 0.02) * smoothstep(0.011, 0.003, abs(fract((q.y + 0.035 * n) / 0.085) - 0.5) * 0.085) * smoothstep(0.35, 0.6, wf(q * 21.0 + 5.0));   // (the lines it left as it stood at each level)
-    float scum = max(max(leg, arm), max(back, hair)) * smoothstep(0.055, 0.012, vW20.z) * smoothstep(-0.025, 0.0, vW20.z) * smoothstep(0.3, 0.62, wf(q * 30.0 + vec3(0.0, 0.1 * uW20P.w, 0.0)));   // (a collar of scum where she breaks the surface now)
+    float scum = uW20P.z * max(max(leg, arm), back) * smoothstep(0.055, 0.012, vW20.z) * smoothstep(-0.025, 0.0, vW20.z) * smoothstep(0.3, 0.62, wf(q * 30.0 + vec3(0.0, 0.1 * uW20P.w, 0.0)));   // (a collar of scum where she breaks the surface now)
     w20Fur = wi == 0 ? 1.0 : 0.0;
     bool leather = wi == 5 || wi == 6 || wi == 8;
     float fq = mix(118.0, 40.0, pix), cell = 0.5 * wn(q * fq) + 0.3 * wn(q * fq * 0.41 + 7.0) + 0.2 * wn(q * fq * 2.3 + 3.0), th = mix(0.78, 0.52, w20D) - (wi == 5 ? 0.1 * uW20P.x * smoothstep(-0.82, -0.74, q.y) : 0.0);   // (a boot's top edge goes first)
@@ -11964,12 +11964,12 @@ function wear20Frame(tt) {
   W20U.uW20F.value.set(Z.F[0], Z.F[1], Z.F[2], Z.F[3]); W20U.uW20G.value.set(Z.F[4], Z.F[5], Z.F[6], Z.F[7]);
   { const te = escapeAt !== null ? Math.min(t, escapeAt) : t;   // the pool on her legs: a dose for as long as she has stood in it, and how high it has stood
     W20U.uW20P.value.set(te < T_SPLASH ? 0 : clamp(0.12 * sm(T_SPLASH, T_SPLASH + 2, te) + 0.5 * sm(T_SPLASH + 2, T_CLENCH, te) + 0.38 * sm(T_CLENCH, T_STILL, te), 0, 1),
-      -0.8 + 0.28 * sm(T_SPLASH, T_CLENCH, te) + 0.22 * sm(T_CLENCH, T_FLOOD + 1.5, te), 0, tt); W20U.uW20Pl.value.set(0, 0, 0, 10); }
+      -0.8 + 0.28 * sm(T_SPLASH, T_CLENCH, te) + 0.22 * sm(T_CLENCH, T_FLOOD + 1.5, te), 1 - sm(T_SUB - 1.0, T_SUB - 0.2, te), tt);   // (z: the scum collar's gain: gone as the flood closes over her, qa19 #43: it capped her head from under the surface) W20U.uW20Pl.value.set(0, 0, 0, 10); }
   let any = 0; for (let z = 0; z < 8; z++) any = Math.max(any, Z.S[z]);
-  const on = char.visible && escapeAt === null && tt > T_FALL && tt < T_BLACK; w20Steam.visible = on; if (!on) return;
+  const on = char.visible && escapeAt === null && tt > T_FALL && tt < T_SUB; w20Steam.visible = on; if (!on) return;
   const P = w20Steam.geometry.attributes.position.array, A = w20Steam.geometry.attributes.aW.array;
   for (let k = W20_NZW; k < W20_NW; k++) for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3; P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[(k * 4 + j) * 4 + 2] = 0; }   // (the waterline's: wear20Pool places them)
-  const w20Py = poolYAt(tt); let w20Under = false;
+  const w20Py = poolYAt(tt), w20End = 1 - sm(T_FLOOD + 0.5, T_SUB - 0.3, tt); let w20Under = false;   // (the steam ends with the flood: none once she is under)
   for (let k = 0; k < W20_NZW; k++) { const per = 2.2 + 1.4 * hash(k, 201), tc = (tt + hash(k, 202) * 7) / per, cyc = Math.floor(tc), ph = tc - cyc, tb = tt - ph * per;
     const Sb = wear20At(tb, _w20S).S; let tot = 0; for (let z = 0; z < 8; z++) tot += Sb[z];
     let zi = -1, al = 0; if (tot > 0.01) { let pick = hash(k * 31 + cyc, 203) * tot; for (let z = 0; z < 8; z++) { pick -= Sb[z]; if (pick <= 0) { zi = z; break; } } if (zi < 0) zi = 7; al = Sb[zi] * Math.min(1, Z.S[zi] * 3 + 0.4); }
@@ -11978,7 +11978,7 @@ function wear20Frame(tt) {
       if (j === 0) { const [b, x, y, z, r] = W20_SRC[zi](), an = hash(k * 17 + cyc, 204) * 6.283; _w20v.set(x + Math.cos(an) * r, y, z + Math.sin(an) * r); b.localToWorld(_w20v); w20Under = _w20v.y < w20Py + 0.03; _w20v.y += 0.03 + 0.1 * ph; }
       if (w20Under) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }   // (nothing steams under the acid)
       P[o] = _w20v.x; P[o + 1] = _w20v.y; P[o + 2] = _w20v.z;
-      A[q] = hash(k, 205) + cyc * 0.37; A[q + 1] = 0.08 + 0.12 * ph + 0.04 * hash(k, 206); A[q + 2] = (LOOK.ps1 ? 0.2 : 0.38) * al * sm(0, 0.2, ph) * (1 - sm(0.55, 1, ph)); A[q + 3] = tt; } }
+      A[q] = hash(k, 205) + cyc * 0.37; A[q + 1] = 0.08 + 0.12 * ph + 0.04 * hash(k, 206); A[q + 2] = (LOOK.ps1 ? 0.2 : 0.38) * w20End * al * sm(0, 0.2, ph) * (1 - sm(0.55, 1, ph)); A[q + 3] = tt; } }
   w20Steam.geometry.attributes.position.needsUpdate = true; w20Steam.geometry.attributes.aW.needsUpdate = true;
 }
 /* (12d2 boldStoFrame, once the lens is placed and her waterline circles are known) the acid's surface for her shader, and the steam where it
@@ -17332,7 +17332,7 @@ function gutLookFrame(t, xr) {
 const BSU = { uBSk: { value: 0 }, uBSkA: { value: 0 }, uBSt: { value: 0 }, uBSpy: { value: 0 }, uBSdeep: { value: new THREE.Color(0x060502) }, uBSglow: { value: new THREE.Color(0x6a8a12) },
   uBSfoam: { value: new THREE.Color(0x2a2410) }, uBSa: { value: new THREE.Vector2(0.9, 0.99) }, uBSher: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) },
   uBSupV: { value: new V(0, 1, 0) }, uBSrimV: { value: new V(0, 1, 0) }, uBSrimC: { value: new THREE.Color(0) }, uBSacidC: { value: new THREE.Color(0) },
-  uBShaze: { value: new THREE.Vector3(0.7, 3.0, 0.7) }, uBShazeC: { value: new THREE.Color(0x090103) }, uBStent: { value: new THREE.Vector4(0, 0, 0, 0) }, uBSwarm: { value: 0 } };   // (uBSwarm: 12dx, the pool creature beat: the chamber's crimson light glints amber off the acid, not pink)
+  uBShaze: { value: new THREE.Vector3(0.7, 3.0, 0.7) }, uBShazeC: { value: new THREE.Color(0x090103) }, uBStent: { value: new THREE.Vector4(0, 0, 0, 0) }, uBSwarm: { value: 0 }, uBSw20: { value: 1 } };   // (uBSwarm: 12dx, the pool creature beat: the chamber's crimson light glints amber off the acid, not pink)
 const BS_NOISE = `
 float bsH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float bsN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -17424,7 +17424,7 @@ const BS_W20 = `
       vec3 amb = mix(vec3(0.02, 0.008, 0.002), vec3(0.12, 0.058, 0.011), smoothstep(0.3, 0.9, th));
       float sp = pow(max(dot(wR, uBSrimV), 0.0), 48.0) + 0.1 * pow(max(dot(wR, uBSupV), 0.0), 26.0);
       float raft = smoothstep(0.52, 0.8, bsN(bq * 8.0 + 0.012 * g + vec2(0.012, 0.017) * bt) * 0.7 + 0.3 * n2) * (0.2 + 0.8 * max(men, 1.0 - smoothstep(0.0, 0.3, hd)));
-      col = amb + vec3(0.3, 0.05, 0.035) * wfr * 0.55 + vec3(0.5, 0.27, 0.075) * sp * 0.3 + reflectedLight.directSpecular * (0.12 + 0.55 * wfr) + vec3(0.36, 0.2, 0.045) * edge * (0.3 + 0.3 * n2);
+      col = amb + vec3(0.3, 0.05, 0.035) * wfr * 0.55 + vec3(0.5, 0.27, 0.075) * sp * 0.3 * uBSw20 + reflectedLight.directSpecular * (0.12 + 0.55 * wfr * uBSw20) + vec3(0.36, 0.2, 0.045) * edge * (0.3 + 0.3 * n2);
       col = mix(col, vec3(0.2, 0.15, 0.075) * (0.65 + 0.6 * n1), 0.55 * raft);
       float wm = (1.0 - smoothstep(0.0, 0.15, hd)) * step(0.0, hd);   // (qa19 #43) a wet meniscus and a blend band round each part of her that breaks the surface
       col = mix(col, vec3(0.16, 0.095, 0.028) * (0.8 + 0.4 * n2), 0.55 * wm);
@@ -17435,7 +17435,7 @@ const BS_W20 = `
 const BS_ACID20 = BS_ACID.replace("float hd = 9.0;", "float hd = 9.0; vec2 w20dir = vec2(0.0);")
   .replace("if (c.z > 0.0) hd = min(hd, length(bq - c.xy) - c.z); }", "if (c.z > 0.0) { float w20d = length(bq - c.xy) - c.z; if (w20d < hd) { hd = w20d; w20dir = (bq - c.xy) / max(length(bq - c.xy), 1e-4); } } }")
   .replace("    if (!gl_FrontFacing) {", BS_W20 + "    if (!gl_FrontFacing) {");
-const BS_HEAD = "uniform float uBSk; uniform float uBSkA; uniform float uBSt; uniform float uBSpy; uniform vec3 uBSdeep; uniform vec3 uBSglow; uniform vec3 uBSfoam; uniform vec2 uBSa; uniform vec4 uBSher[12]; uniform vec3 uBSupV; uniform vec3 uBSrimV; uniform vec3 uBSrimC; uniform vec3 uBSacidC; uniform vec3 uBShaze; uniform vec3 uBShazeC; uniform vec4 uBStent; uniform float uBSwarm;\n";
+const BS_HEAD = (WEAR20 ? "uniform float uBSw20; " : "") + "uniform float uBSk; uniform float uBSkA; uniform float uBSt; uniform float uBSpy; uniform vec3 uBSdeep; uniform vec3 uBSglow; uniform vec3 uBSfoam; uniform vec2 uBSa; uniform vec4 uBSher[12]; uniform vec3 uBSupV; uniform vec3 uBSrimV; uniform vec3 uBSrimC; uniform vec3 uBSacidC; uniform vec3 uBShaze; uniform vec3 uBShazeC; uniform vec4 uBStent; uniform float uBSwarm;\n";
 const bsWrap = (m, key, patch) => {                                           // wrap a chainShader material's composed hook (as 12d1 / 15b do)
   const d = Object.getOwnPropertyDescriptor(m, "onBeforeCompile"), k = Object.getOwnPropertyDescriptor(m, "customProgramCacheKey");
   if (!d || !d.get || !k || !k.get) { chainShader(m, key, patch); m.needsUpdate = true; return; }
@@ -17500,7 +17500,7 @@ function boldStoFrame(t, xr) {
   BSU.uBSk.value = k; BSU.uBSkA.value = kA;
   if (kA <= 0.001) { if (typeof strandMesh !== "undefined" && strandMesh && Array.isArray(strandMesh.material)) for (const m of strandMesh.material) if (m.userData.bs) { m.color.copy(m.userData.bs.c); m.emissive.copy(m.userData.bs.e); } return; }
   const dark = typeof glDark === "function" && GUTLOOK_ON ? glDark(t) : 0, py = poolYAt(t), xk = xr ? 1 : 0;
-  BSU.uBSt.value = t; BSU.uBSpy.value = py;
+  BSU.uBSt.value = t; BSU.uBSpy.value = py; BSU.uBSw20.value = t >= T_EPI ? 0 : 1;   // (qa19 #44: in the flooded chamber the low lens saw the back light's path on the swells as a blurred pillar standing in the pool; no glint there, from the cut)
   BS_S.up.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); BSU.uBSupV.value.copy(BS_S.up);
   BS_S.rim.copy(away).multiplyScalar(-1).setY(0.7).normalize().transformDirection(cam.matrixWorldInverse); BSU.uBSrimV.value.copy(BS_S.rim);
   const lit = 1 - 0.7 * dark;
