@@ -465,3 +465,24 @@ Nothing here has been heard by anyone; these are where a number cannot tell me i
    a dull patch that sounds like a fault?
 10. **An escape, on the card (press + 4.2 s).** The held G chord at 9-13 dB over the bed, then four quick voiceless breaths meant as a
     shaky laugh. Release, or a jingle again? Does the laugh read as a laugh?
+
+## Batch 17: no closed-mouth hums (the parent's ruling on listening-list item 7)
+
+- **"It burns"**: the two closed-mouth hums (`ev_whimper`) are cut; the cue is no longer placed (the FX entry is replaced). Now, fitted
+  to face20's mouth: b 0.22 a short voiced "ah-" of pain breaking off as her mouth opens (`ev_ah`, 0.16 s), b 0.36 the dragged breath,
+  b 1.0 a sharp hiss in through clenched teeth as she sees her arm (`ev_teeth`; her teeth show there). The ruling's order was hiss,
+  "ah-", breath; I put the hiss last because her lips are sealed until b 0.2 and her teeth only show from b 0.95.
+- **Sweep of the film for closed-mouth / hum- or moan-like sounds of hers** (scene s, v41.04 clock):
+  1. `ev_whimper`, 119.9: cut (above).
+  2. Line voice, "hum" syllables (*RRGH*, *nngh-*, *nnngh-*): 22.42, 28.80, 36.45, 55.55, 60.25. Were a closed hum (formants 280 /
+     900 Hz, pitch held, louder than a word). Now a strained grunt through shut teeth: pitch dropping by a quarter, twice the
+     breath noise, a more open throat (430 / 1150 Hz), 30 % quieter. Effort.
+  3. Line voice under the surface, "*mmh- mmhh-*" 129.97 and "*mm...*" 130.97: were the same hum. Now a shout held in: shout pitch
+     (400-500 Hz falling), tremor, rough, through the underwater low-pass, with bubbles of air escaping at each.
+  4. The held-breath strain bed (a quiet trembling throat hum while she holds her breath in the choke, 51.7-54): off under snd20.
+  5. Not hums, listed for completeness: `cry` kind 1 (the old engine's "whimper": an open-mouth voiced cry falling 560 > 430 Hz,
+     0.32 s; 11 uses, e.g. 48.7, 50.85, 91.2, 123.1) and kind 3 (effort, 14 uses): open mouth, drive face20's jaw, pain/effort; left.
+     `tail` (a scream's tail) and `ev_ugh` (a retch): left. The "groan" cues marked "her" are the ring's muscle at her position
+     (39 Hz), not her voice. The `walls` sound has a comment "a moan that sags": it is the chorus of shapes in the wall, not hers; left.
+- 117-134 s re-measured: limiter-input peak -4.6 dBFS, 0 over, doubles 0. Gates: build OK; seek_test ps1 OK, detailed OK (ps1 again
+  after the strain bed went off). Full film not re-probed after this batch.

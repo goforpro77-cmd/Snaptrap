@@ -71,7 +71,7 @@ function applySky(t, real) {
   const m = S.sky;
   const L = { dusk: [0.32, 0.95, 0.85], moon: [0.1, 1.15, 0.85], overcast: [0.05, 0.0, 2.0], storm: [0.07, 0.15, 1.3], ash: [0.09, 0.25, 1.1] }[m] || [0.1, 1.15, 0.85];
   const f = m === "storm" ? lightning(t, real) : 0;
-  const inside = escapeAt === null ? sm(T_SNAP + 0.1, T_IN, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t)) : 0;
+  const inside = escapeAt === null ? sm(T_SNAP + 0.1, T_IN, t) * (1 - afterOut(t)) : 0;
   const dusk = m === "dusk";
   hemi.intensity = (L[0] + f * 0.9) * (1 - (dusk ? 0.85 : 0.6) * inside);
   moon.intensity = (L[1] + f * 2.2) * (1 - inside); moon.color.set(dusk ? 0xffc286 : m === "ash" ? 0xff9a6a : 0xd0dcff);

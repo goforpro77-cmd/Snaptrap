@@ -588,10 +588,15 @@ function spsSq(r, t) { if (!SPH_SLAM) return 0; const th = r === "thr", e = th ?
 function spsAdv(M, i, t, creep) { const s = t - M[i], P = M[i + 1] - M[i]; if (s <= 0) return 0; if (s >= P) return 1;
   const u = Math.min(1, s / (SPS.drag * P)), f = 1 - (1 - u) * (1 - u) * (1 - u) * (1 + 3 * u); const v = s / P; return creep ? 0.5 * f + 0.5 * v * v * v * (v * (v * 6 - 15) + 10) : f; }
 /* what her pose reads of the ring working at her: the slam's blow (slam), the bite (new / classic) */
-/* (open21) the blow as her BODY takes it: the ring's hit lands within a frame (spsHit: 0 to 1 in 0.03 s) and her head went down with it in that
-   frame, 40-43 deg (bone_turn 26.55, 27.15, 28.35, 28.95). A head has mass: it follows over four frames. The ring itself is not slowed. */
-const spsHitP = (r, t) => EASE21 ? (spsHit(r, t) + spsHit(r, t - 1 / 60) + spsHit(r, t - 2 / 60) + spsHit(r, t - 3 / 60)) / 4 : spsHit(r, t);
+/* (end20, the parent: the blow came on over 30 ms (spsHit) and her head went 27 .. 30 degrees in one frame on every slam, 60.14 .. 64.39, in
+   close-up on her face. What her POSE reads of the blow comes on over 0.1 s and lands on the same mark; the ring itself still slams)
+   (open21, with end20 off: a four-frame trailing mean of the same blow. Merged by the parent so the two never stack: end20's wins) */
+function spsHitP(r, t) { if (!END20) return EASE21 ? (spsHit(r, t) + spsHit(r, t - 1 / 60) + spsHit(r, t - 2 / 60) + spsHit(r, t - 3 / 60)) / 4 : spsHit(r, t);
+  const i = spsI(r, t); if (i < 0) return 0; const M = spsMk(r), s = t - M[i];
+  return s >= 0 ? Math.exp(-s / SPS.hit) : Math.max(sm(-0.1, 0, s), i > 0 ? Math.exp(-(t - M[i - 1]) / SPS.hit) : 0); }
 const chewPose = (r, t) => SPH_SLAM ? chewEnv(r, t) * (0.3 + 0.7 * spsHitP(r, t)) : chewAt(r, t);
+/* lab19 (r21 parent): her head takes a slam's blow as a ~0.1 s shove (8 taps over 0.105 s). spsHit rises in 30 ms and threw her head 25-40 deg in a frame at every bite (throat, cardia) */
+const chewPoseH = (r, t, p = 1) => { if (!LAB19) return Math.pow(chewPose(r, t), p); let a = 0; for (let k = 0; k < 8; k++) a += Math.pow(chewPose(r, t - 0.015 * k), p) / 8; return a; };
 /* the blow carries through her: head snapped down, back curled, breath driven out; arms and legs whip and settle (spsWhip). Pure in t */
 function spsPose(P, t, tn) {
   if (!SPH_SLAM || escapeAt !== null) return;
@@ -750,12 +755,12 @@ const BG_BEATS = [[-2.45, 0.8, -1.55, -2.45, -0.8, -1.55, 0.2, 0.3, 0.12, 0.3], 
   [-2.6, 0.95, -0.9, -2.6, -0.95, -0.9, -1.0, 1.0, -0.15, 1.0]];                      // kick and gasp: arms thrown wide up the funnel
 // (her arms stay in the cone over her head: herContain swings anything held out to the sides back in, against the collar and the funnel)
 const _bgB = new Array(10);
-function bgStruggle(P, t, w, bite) {
+function bgStruggle(P, t, w, bite, biteH = bite) {
   if (!(w > 0)) return; const tq = openPh(t);   // (open21: her idle motion on the film's clock without the opening's inserts, 01_core)
   const ph = (t - T_THROAT) / 0.34 + 0.6 * afbm(tq * 0.45, 141), k = Math.floor(ph), f = ph - k, e = f * f * (3 - 2 * f), n = BG_BEATS.length;
   const A = BG_BEATS[((k % n) + n) % n], B = BG_BEATS[(((k + 1) % n) + n) % n], tr = 0.06 * Math.sin(tq * 23), tr2 = 0.06 * Math.sin(tq * 19 + 1);
   for (let i = 0; i < 10; i++) _bgB[i] = A[i] + (B[i] - A[i]) * e;
-  for (let i = 0; i < 9; i++) _bgB[i] += (BG_BEATS[0][i] - _bgB[i]) * 0.5 * bite;                   // a hard bite of the collar throws her toward the brace
+  for (let i = 0; i < 9; i++) _bgB[i] += (BG_BEATS[0][i] - _bgB[i]) * 0.5 * (i === 6 ? biteH : bite);   // (biteH, lab19: her head takes the blow eased over ~0.1 s)                   // a hard bite of the collar throws her toward the brace
   P.lSh = [lerp(P.lSh[0], _bgB[0] + tr, w), lerp(P.lSh[1], _bgB[1], w)]; P.rSh = [lerp(P.rSh[0], _bgB[3] + tr2, w), lerp(P.rSh[1], _bgB[4], w)];
   P.lEl = lerp(P.lEl, _bgB[2] - 0.08 * Math.abs(tr2), w); P.rEl = lerp(P.rEl, _bgB[5] - 0.08 * Math.abs(tr), w);
   P.headX = lerp(P.headX, _bgB[6], w); P.mouth = lerp(P.mouth, _bgB[7], w); P.spine = lerp(P.spine, _bgB[8], w); P.headY += 0.25 * afbm(tq * 1.6, 142) * w;
@@ -820,11 +825,15 @@ function gulletStages(P, t, o) {
   // the last squeeze, past her chest (the ring on her waist, her hips, her thighs): her arms are free above it. In each grip she shoves
   // down on the ring at her waist, elbows out, chin down, teeth set; in each surge her arms are dragged up the tube and her head goes back
   const cw = cardRing(t) * (1 - o.cSh) * sm(0.24, 0.1, cardOff(t)), pg = pumpGrip(t), pp = pumpPush(t);
-  if (cw > 0) { const sh2 = o.shk, up = pp * (1 - pg);
+  if (cw > 0) { const sh2 = o.shk; let up = pp * (1 - pg); if (LAB19) { up = 0; for (let k = 0; k < 8; k++) up += pumpPush(t - 0.015 * k) * (1 - pumpGrip(t - 0.015 * k)) / 8; }   // (lab19, r21: the surge stepped on in one frame at 57.85 and threw her head 0.33 rad back: eased over ~0.1 s)
     P.lSh = [lerp(P.lSh[0], lerp(-0.75 + 0.08 * sh2, -2.55 + 0.12 * Math.sin(gPh(t) * 9), up), cw), lerp(P.lSh[1], lerp(0.78, 0.35, up), cw)];
     P.rSh = [lerp(P.rSh[0], lerp(-0.7 - 0.08 * sh2, -2.5 - 0.12 * Math.sin(gPh(t) * 8), up), cw), lerp(P.rSh[1], lerp(-0.78, -0.35, up), cw)];
     P.lEl = lerp(P.lEl, lerp(-1.75 + 0.1 * sh2, -0.45, up), cw); P.rEl = lerp(P.rEl, lerp(-1.7 - 0.1 * sh2, -0.45, up), cw);
-    P.headX = lerp(P.headX, lerp(0.05 + 0.2 * pg, -0.7, up), cw); P.mouth = lerp(P.mouth, lerp(0.2, 0.9, up), cw); P.squint = Math.max(P.squint, cw * (0.95 * pg + 0.3 * up)); P.spine = lerp(P.spine, 0.22 * pg - 0.12 * up, cw); }
+    /* (end20, the parent: her head ticked 27 .. 30 degrees in a frame on every pump, 60.14 .. 64.39, on her face in close-up: the grip comes on
+       over 60 ms (pumpGrip) and took her head from thrown back to chin down, 0.95 rad, with it. Her head, spine and face read the grip coming
+       on over 0.16 s, landing on the same mark; her arms and the ring keep pumpGrip's own) */
+    const pgH = END20 && GUL_PERI ? (() => { const q = gulBeatPh(t); return q < 0 ? sm(-0.16, 0, q) : pg; })() : pg, upH = pp * (1 - pgH);
+    P.headX = lerp(P.headX, lerp(0.05 + 0.2 * pgH, -0.7, upH), cw); P.mouth = lerp(P.mouth, lerp(0.2, 0.9, upH), cw); P.squint = Math.max(P.squint, cw * (0.95 * pgH + 0.3 * upH)); P.spine = lerp(P.spine, 0.22 * pgH - 0.12 * upH, cw); }
   const gaspC = spr(T_UNCHOKE, 0.12, t, 0.6) * (1 - sm(T_UNCHOKE + 0.6, T_UNCHOKE + 1.0, t));   // it lets go: a gasp as it drags her on
   if (gaspC > 0) { P.headX = lerp(P.headX, -0.8, gaspC); P.mouth = lerp(P.mouth, 1, gaspC); P.squint = lerp(P.squint, 0.15, gaspC); }
   // the rings wracking her (12a1 slvGrip: how hard the gullet's muscle rings grip her shoulders, chest, hips and thighs on the pump clock):
@@ -875,7 +884,7 @@ function gulletStages(P, t, o) {
     P.lHip = lerp(P.lHip, -0.15 + 0.22 * kk, ce); P.rHip = lerp(P.rHip, -0.12 - 0.22 * kk, ce); P.lKnee = lerp(P.lKnee, 0.2 + 0.4 * Math.max(0, kk), ce); P.rKnee = lerp(P.rKnee, 0.18 + 0.4 * Math.max(0, -kk), ce);
     P.lSh = [lerp(P.lSh[0], -2.35 + 0.15 * w, ce), lerp(P.lSh[1], 1.0, ce)]; P.rSh = [lerp(P.rSh[0], -2.35 - 0.15 * w, ce), lerp(P.rSh[1], -1.0, ce)]; P.lEl = lerp(P.lEl, -0.35 - 0.2 * bt, ce); P.rEl = lerp(P.rEl, -0.35 - 0.2 * bt, ce);   // (wide, palms on the walls: clear of her face)
     // (forced through: her arms used to be dragged up over her head after her here; now she is clamped at the waist and climbs, below)
-    P.headX = lerp(P.headX, -0.7 + 0.5 * bt, ce); P.mouth = lerp(P.mouth, lerp(0.85, 0.3, bt), ce); P.squint = Math.max(P.squint, ce * (0.25 + 0.7 * bt)); P.spine = lerp(P.spine, 0.05 + 0.15 * bt, ce);
+    P.headX = lerp(P.headX, -0.7 + 0.5 * chewPoseH("car", t), ce); P.mouth = lerp(P.mouth, lerp(0.85, 0.3, bt), ce); P.squint = Math.max(P.squint, ce * (0.25 + 0.7 * bt)); P.spine = lerp(P.spine, 0.05 + 0.15 * bt, ce);
     // the ring crushes what of her is in it (feet first: her hips, then her waist): 11_apply_pose sqP / sqS
     const u = herM(t) - SQ_CAR_M, g = SPH_SLAM_SQ ? 0 : ce * (0.3 + 0.7 * Math.pow(SPH_SLAM ? spsL0("car", t) : bt, 1.3)); P.sqP = Math.max(P.sqP || 0, SQ_MAX * g * Math.max(1 - sm(0.06, 0.16, Math.abs(u)), 0.75 * carWaist(t)));
     P.sqS = Math.max(P.sqS || 0, SQ_MAX * g * Math.max(sm(0.08, 0.2, u) * (1 - sm(0.5, 0.62, u)), 0.85 * carWaist(t))); }
@@ -892,7 +901,7 @@ function gulletStages(P, t, o) {
       P.lSh = [lerp(P.lSh[0], lerp(-2.35, -3.05, rL) + 0.12 * bt, ws), lerp(P.lSh[1], 0.32 + 0.1 * bt, ws)]; P.rSh = [lerp(P.rSh[0], lerp(-2.35, -3.05, rR) + 0.12 * bt, ws), lerp(P.rSh[1], -0.32 - 0.1 * bt, ws)];
       P.lEl = lerp(P.lEl, lerp(-1.45, -0.12, rL) - 0.3 * bt, ws); P.rEl = lerp(P.rEl, lerp(-1.45, -0.12, rR) - 0.3 * bt, ws);
       P.clawL = Math.max(P.clawL || 0, ws); P.clawR = Math.max(P.clawR || 0, ws);
-      P.headX = lerp(P.headX, -0.75 + 0.45 * bt, ws); P.spine = lerp(P.spine, -0.12 + 0.2 * bt, ws); P.mouth = lerp(P.mouth, lerp(0.8, 0.3, bt), ws); P.squint = Math.max(P.squint, ws * (0.45 + 0.5 * bt));
+      P.headX = lerp(P.headX, -0.75 + 0.45 * chewPoseH("car", t), ws); P.spine = lerp(P.spine, -0.12 + 0.2 * bt, ws); P.mouth = lerp(P.mouth, lerp(0.8, 0.3, bt), ws); P.squint = Math.max(P.squint, ws * (0.45 + 0.5 * bt));
     } }
   // desperation (the intensity pass): her hands hooked into claws while she fights the walls, an arm reaching up the tube dragged down the
   // lining as it takes her (the elbow straightening behind the trailing hand); short hard kicks at nothing while the ring is not gripping;
@@ -1220,7 +1229,8 @@ function swallowPose(P, t) {
     if (PULSE_HIT) pulsePose(P, t, tn, gu);
     if (GUL_PERI) P._aB = { lSh: P.lSh[0], rSh: P.rSh[0] };   // (r7 review, peri: up or at her sides is read off her arm as it was before any of these (here, gulWrackPose, gulPinPose), over a wide band: each read the last one's output over 0.6 rad and her arm snapped up 1.1 rad a frame (27.69))   (taken here, not in gulWavePose: that returns early when the waves are off, the choke, and without it each read the last one's output again: her arms dropped 2.5 rad in 5 frames, 44.47)
     if (GULWAVE) gulWavePose(P, t, tn, gu);
-    if (BOLD_GULP) { const thr = sm(T_THROAT + 0.3, T_THROAT + 0.5, t) * (1 - sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.25, t)); bgStruggle(P, t, thr * (1 - sm(T_SQUEEZE - 1.2, T_SQUEEZE - 0.6, t)), Math.pow(chewPose("thr", t), 4)); }   // (it lets go of the struggle before the throat stage hands her to the squeeze: blending both swept an arm across the frame in one frame)   // (round 16: her struggle in the collar, gulletStages)
+    if (BOLD_GULP) { const thr = sm(T_THROAT + 0.3, T_THROAT + 0.5, t) * (1 - sm(T_SQUEEZE - 0.6, T_SQUEEZE - 0.25, t)); const bt4 = Math.pow(chewPose("thr", t), 4), btH = chewPoseH("thr", t, 4);   // (btH, lab19: her head's share of the bite eased, chewPoseH)
+      bgStruggle(P, t, thr * (1 - sm(T_SQUEEZE - 1.2, T_SQUEEZE - 0.6, t)), bt4, btH); }   // (it lets go of the struggle before the throat stage hands her to the squeeze: blending both swept an arm across the frame in one frame)   // (round 16: her struggle in the collar, gulletStages)
     if (BOLD_GUL) gulStruggle(P, t);
     if (GUL_WRACK) gulGripPin(P, t);                                       // (gul18 r4: the grip pins her arms, legs and tail)
     spsPose(P, t, tn);                                                     // (sph18: each slam of a sphincter carries through her)
@@ -1368,8 +1378,9 @@ function poseRaw(t) {
   }
   // clawed out: a last heave over the lip as it snaps on nothing, roll clear, lie on her back and breathe
   const out = PIT.clone().addScaledVector(away, RIM + 0.45).setY(0.2), clear = PIT.clone().addScaledVector(away, RIM + 1.5).setY(0.2);
-  const u1 = sm(0, 0.8, tau), u2 = sm(0.8, 1.7, tau), roll = sm(1.7, 2.3, tau);
-  P.hip.copy(P0.hip).lerp(out, easeOut(u1)).lerp(clear, u2); P.hip.y = lerp(P0.hip.y, 0.22, u1); P.hip.y = lerp(P.hip.y, 0.2, u2) + 0.02 * Math.sin(tau * 2) * roll;
+  const T1 = ESC21 ? clamp(P0.hip.distanceTo(out) / 2.2, 0.8, 1.3) : 0.8;   // (open21: from the bottom of the hang it is 2.5 m to the lip: in 0.8 s that is 8-12 cm a frame; no faster than 2.2 m/s on average now)
+  const u1 = sm(0, T1, tau), u2 = sm(0.8, 1.7, tau), roll = sm(1.7, 2.3, tau);
+  P.hip.copy(P0.hip).lerp(out, ESC21 ? u1 : easeOut(u1)).lerp(clear, u2); P.hip.y = lerp(P0.hip.y, 0.22, u1);   // (open21: easeOut on top of the smoothstep started her at full speed, 8-9 cm a frame from the bottom of the hang: three root steps at +0.17 s (qa E1)) P.hip.y = lerp(P.hip.y, 0.2, u2) + 0.02 * Math.sin(tau * 2) * roll;
   P.yaw = lerp(P0.yaw, awayYaw, u1); P.pitch = lerp(P0.pitch, 1.42, u1); P.pitch = lerp(P.pitch, 1.3, roll); P.roll = lerp(0.1 * Math.sin(tau * 9) * (1 - u2), Math.PI, roll);
   const c = tau * 11, breathe = Math.sin(tau * 3.2) * (1 - 0.5 * sm(4, 8, tau));
   P.lSh = [lerp(-2.8 + 0.4 * Math.sin(c), lerp(-2.2, -2.9, roll), u2), lerp(0.3, 0.35, roll)]; P.rSh = [lerp(-2.8 + 0.4 * Math.sin(c + 3), lerp(-2.2, -1.7, roll), u2), lerp(-0.3, -0.9, roll)];
@@ -1377,7 +1388,11 @@ function poseRaw(t) {
   P.lHip = lerp(0.2 + 0.4 * Math.sin(tau * 12) * (1 - u2), -0.5, roll); P.rHip = lerp(0.2 - 0.4 * Math.sin(tau * 12) * (1 - u2), -0.9, roll);
   P.lKnee = lerp(0.5, 0.9, roll); P.rKnee = lerp(0.5, 1.6, roll);
   P.spine = lerp(-0.1, 0.06 * breathe, roll); P.headX = lerp(-0.7, 0.25 + 0.03 * breathe, roll); P.headY = 0.25 * Math.sin(tau * 0.8) * roll; P.ear = lerp(-1, 0.2, sm(4, 6, tau)); P.fear = 1 - sm(2.5, 6, tau); P.mouth = lerp(1, 0.45 + 0.25 * Math.max(0, breathe), roll); P.flail = 0.6 * (1 - roll);
-  if (tau < 1.1) { const w = sm(0, 0.15, tau) * (1 - sm(0.7, 1.0, tau)); P.ikL = { p: GRIP_L, w, hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.4) }; P.ikR = { p: GRIP_R, w, hint: side.clone().multiplyScalar(0.9).addScaledVector(away, 0.4) }; }
+  if (ESC21) {   // (open21, qa E1/E2: her hands went to the lip's grips in 0.15 s from wherever they were (targets whipping 1.2 m, the IK blending between arms 180 deg apart: flips of 80-150 deg at +0.12..0.16 s) and stayed there while her hips went 0.45 m past them, so the arms ended pointing BACK at the pit and flipped again as the IK let go (+0.84 s: right shoulder 149 deg). Now: the keyed arms reach up and ahead as before; from +0.3 s her hands are planted AHEAD of where her hips will lie, one each side, and she hauls herself onto them. The targets do not move, and every pose blended has her arms ahead of her.)
+    if (tau < 1.2) { const w = sm(0.25, 0.75, tau) * (1 - sm(0.8, 1.05, tau)), F = (sg) => out.clone().addScaledVector(away, 0.95).addScaledVector(side, 0.27 * sg).setY(0.05);
+      P.ikL = { p: F(-1), w, hint: side.clone().multiplyScalar(-0.7).setY(0.7) }; P.ikR = { p: F(1), w, hint: side.clone().multiplyScalar(0.7).setY(0.7) }; }
+    return P; }
+  else if (tau < 1.1) { const w = sm(0, 0.15, tau) * (1 - sm(0.7, 1.0, tau)); P.ikL = { p: GRIP_L, w, hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.4) }; P.ikR = { p: GRIP_R, w, hint: side.clone().multiplyScalar(0.9).addScaledVector(away, 0.4) }; }
   return escHandOff(P, P0, tau);
 }
 const _qL = new THREE.Quaternion(), _qR = new THREE.Quaternion();
