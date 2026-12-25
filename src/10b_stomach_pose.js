@@ -237,7 +237,7 @@ const _alF = new V(), _alR = new V();
    lolls over, her jaw goes slack, her back gives, her knees and her held arms ease, her tail trails. Slow and continuous (no tremble),
    growing until her pose is held (T_HER_HOLD). Pure in t */
 function stoDrift(P, t, limp) {
-  const u = t - T_STILL, d = limp * sst((u + 0.2) / 2.4), s1 = Math.sin(u * 1.5), s2 = Math.sin(u * 1.05 + 1.3);
+  const u = t - T_STILL, d = limp * sst((u + 0.2) / 1.25)   /* (was / 2.4: most of the drift fell in the black; qa19 #42) */, s1 = Math.sin(u * 1.5), s2 = Math.sin(u * 1.05 + 1.3);
   P.hip.y -= 0.06 * d; P.hip.addScaledVector(side, 0.025 * d * s2);
   P.roll += 0.06 * d + 0.05 * d * s2; P.pitch += 0.05 * d; P.spine -= 0.1 * d; P.spineZ = (P.spineZ || 0) + 0.05 * d * s1;
   P.headX -= 0.16 * d; P.headZ = (P.headZ || 0) + 0.24 * d; P.headY += 0.12 * d * s2;

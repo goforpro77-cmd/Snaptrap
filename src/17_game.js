@@ -477,7 +477,7 @@ function frameBody(now, force) {
        It held 0.9 for the rest of the film: the dark at T_BLACK never came ("Under (section)" stayed lit over her held pose until the
        cut), "Later" came in on a hard cut at 0.9 instead of fading up to 0.75 and out again, and the aftermath did not fade up */
     fade = BOLD_GULP ? (END20 && t > T_IN + 0.6 ? 0 : lerp(0.58, 0.9, sm(T_SNAP + 0.05, T_IN + 0.6, t))) : 1 - sm(T_SNAP + 0.1, T_BLACK0, t);   // (round 16 bold gulp: no white-out and no black: the light that was left as the crown closed stays, and the throat's glow takes over)
-    fade = Math.max(fade, 0.9 * sm(T_IN - 0.25, T_IN + 0.6, t) * (1 - sm(tsto(T_BLACK, -1.1), T_BLACK, t)));
+    fade = Math.max(fade, 0.9 * sm(T_IN - 0.25, T_IN + 0.6, t) * (1 - sm(tsto(T_BLACK, END20 ? -0.7 : -1.1), T_BLACK, t))   /* (end20: the light holds 0.4 s longer, so she is seen to go still) */);
     fade = Math.max(fade, 0.75 * sm(T_BONES, T_BONES + 1.0, t) * (1 - sm(T_BONES_END - 0.7, T_BONES_END, t)));
     fade = Math.max(fade, 0.92 * sm(T_AFTER, T_AFTER + 0.5, t));
     fade *= 1 - 0.55 * sm(T_CARD - 0.3, T_CARD + 0.9, t);

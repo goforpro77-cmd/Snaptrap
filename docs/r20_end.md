@@ -175,3 +175,10 @@ cut (the first beat's pose ends on the frame the sequence's first shot starts: n
 Gates: seek_test OK on ps1 and detailed. still_ab `snaptrap-end20=off` both sides against the v40.99 merge, ps1, 9 times 93.9 .. 116.4:
 0.000% each. clip_check 63 .. 135: detailed 0 bad steps; ps1 2 (her fingers at 67.10 / 67.15, -27 mm, the landing: not this batch's;
 the everter sequence 95 .. 118: 0, worst +7.6 mm). Tentacles 0 / 0 on both.
+
+## Batch 8: she is seen to go still (qa19 #42, second half)
+
+Batch 2's limp drift mostly fell in the black. Under `snaptrap-end20`: the drift comes in over 1.25 s (was 2.4), and the fade to black
+starts 0.7 s before T_BLACK (was 1.1): she is lit for a full second of "Under (section)" while her fight dies and she slumps.
+Gates: seek_test OK on both; still_ab toggle off, 4 times 127.5 .. 129.3: 0.000%; clip_check 124 .. 131 ps1 0 bad steps, detailed 0.
+Clip: `docs/img/r20/end/b8_goes-still_127.2-130_ps1_before-after.mp4`.
