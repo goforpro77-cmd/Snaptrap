@@ -350,3 +350,8 @@ Also seen on this build:
 | 8 | 19, 4 | Phone | Prompts name keys; landscape run report cut off | mob20 |
 | 9 | 32, 13 | 90.6-92; 100-108 | Machete: no visible loss; then four 70 cm jumps in the wall | ev19 |
 | 10 | 8, 29 | 76-115.8; 4.5-5.7 | No line from her for 36.5 s; "The last camp" shows her back | face20, open20 |
+
+## Corrections
+
+- **Issue 29 is withdrawn.** The low, from-behind framing of "The last camp" is an approved shot. Low, behind and back-centred framing is not a fault and will not be flagged again. Read rank 10 in the v40.97 and v40.98 lists without it.
+- From the build after v40.98, a 3.4 s insert at 12.75 s moves every later time by +3.4 s. Later reviews will give the shot name with each time.
