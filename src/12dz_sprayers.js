@@ -440,6 +440,7 @@ function spwFrame(S, i, t, py) {
   else if (SPW_EVX && SPW_LANE[i]) { const [az, rh, uh] = SPW_LANE[i];   // (round 19: its own lane round her head: a direction in the stomach's frame, out and up)
     _lnD.copy(away).multiplyScalar(Math.cos(az)).addScaledVector(side, Math.sin(az)).setY(0).normalize(); _lnP.crossVectors(SPR_Y, _lnD);
     _sH.copy(headW()).addScaledVector(_lnD, rh + 0.04 * bob * tw).add(new V(0, uh + (bob - 0.06) * tw, 0)).addScaledVector(_lnP, 0.5 * wv * tw);
+    _sH.lerp(_lnP.copy(_sR).addScaledVector(_sN, 0.42), 0.6 * stoCrushEnv(t));   // (in the clench the chamber is too small for lanes round her: each draws back toward its own root, which are far apart, and reaches with its proboscis)
     _sTg.addScaledVector(_lnD, 0.1); }   // (and it aims at her own side of it: the mouths stay apart)
   else { const hs = SPHD ? 1.35 : 1; _sH.copy(_sTg).add(new V(0, 0.5 * hs + (bob - 0.06) * tw, 0)).addScaledVector(_sF, -0.34 * hs).addScaledVector(_sW, S.lean + wv * tw); }   // (12dy: held further off her: the everter's proboscis reaches the rest)
   _sTg.addScaledVector(_sW, 0.12 * Math.sin(ti * 1.05 + i + 0.7) * tw);
