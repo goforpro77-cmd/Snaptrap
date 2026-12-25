@@ -145,7 +145,7 @@ function gutLookFrame(t, xr) {
   if (xk) gutLight.intensity = Math.max(gutLight.intensity, 0.6);
   // her lamp as a beam (in the tube, or in the stomach under "lamp"): the share `beam` of it is drawn by the walls' shader through a cone
   // along the lamp's lens axis; Phong's own point light keeps the rest (the spill round her, and every material that is not a wall)
-  const tw = sm(T_GULP - 0.05, T_GULP + 0.35, t) * (1 - sm(T_FALL - 0.25, T_FALL + 0.15, t));   // (eased in and out of the tube: a switch here popped a frame)
+  const tw = sm(T_GULP - 0.05, T_GULP + 0.35, gulpW(t)) * (1 - sm(T_FALL - 0.25, T_FALL + 0.15, t));   // (eased in and out of the tube: a switch here popped a frame)
   const beamOn = !xk ? GLM.beam * k * Math.max(tw, GLM.lampStomach ? sm(T_FALL - 0.25, T_FALL + 0.15, t) * (1 - sm(T_STILL, T_BLACK, t)) : 0) : 0;
   herLamp.updateMatrixWorld(true); GL_S._d.set(0, 0, 1).transformDirection(herLamp.matrixWorld).transformDirection(cam.matrixWorldInverse);
   GLU.uGLlampD.value.copy(GL_S._d); GLU.uGLcone.value.set(0.3, 0.82, beamOn > 0 ? 0.12 : 1, beamOn);

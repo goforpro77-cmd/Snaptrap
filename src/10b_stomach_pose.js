@@ -267,6 +267,16 @@ function stoAlive(P, t) {
     P.spineY = sY; P.headY = lerp(P.headY, 1.15 * sg, lb); P.yaw += 0.55 * sg * l2 * w;   /* (in "Bones" the lens is further round behind her: her hips come round too) */ P.headX = lerp(P.headX, 0.05, 0.5 * lb); P.fear = Math.max(P.fear || 0, lb); P.mouth = Math.max(P.mouth || 0, 0.6 * lb); }
 }
 const _alF = new V(), _alR = new V();
+/* lab19 (r20, parent): in "Bones (her face)" her arm up on the machete's grip hid her face as she looked round (stoAlive's look-back, l2). For
+   the look her hand comes off the grip to her collarbone, elbow down, and takes it again after. Called after 10_pose's stab block sets the grip */
+function stoLookArm(P, t) {
+  if (!LAB19 || !P.ikL || !(P.ikL.w > 0)) return; const B = TNB, b0 = tsto(T_STAB, 1.4);
+  let ins = 0; for (const r of INS_C) ins = Math.max(ins, sm(r.at - 0.3, r.at + 0.3, t) * (1 - sm(r.at + r.len - 0.3, r.at + r.len + 0.3, t)));
+  const w = sst(sm(B.emerge - 0.3, B.emerge + 0.5, t)) * (1 - sst(sm(T_CLENCH - 0.45, T_CLENCH - 0.05, t))) * (1 - ins);
+  const k2 = sst(sm(b0 + 0.05, b0 + 0.45, t)) * (1 - sst(sm(b0 + 1.5, b0 + 2.0, t))) * w; if (k2 <= 0) return;
+  const c = tnBodyPt(P, -0.12, 0.47, 0.22), sh = tnShoulder(P, -1), d = c.clone().sub(sh).normalize(), hh = d.clone().cross(new V(0, -1, 0).addScaledVector(away, -0.2)).normalize();
+  P.ikL = { p: P.ikL.p.clone().lerp(c, k2), w: P.ikL.w, hint: P.ikL.hint ? P.ikL.hint.clone().normalize().lerp(hh, k2).normalize() : hh }; P.clawL = Math.max(P.clawL || 0, 0.5 * k2);
+}
 /* end20: once she is still under the acid she is not a statue. From T_STILL - 0.2 her pose was held to the frame for the rest of "Under"
    and "Under (section)" (1.8 s, the film's last sight of her). Limp, the coils draw her slowly down and she turns in them: her head
    lolls over, her jaw goes slack, her back gives, her knees and her held arms ease, her tail trails. Slow and continuous (no tremble),
@@ -591,7 +601,8 @@ function herPinned(P, t, pin) {
      always taken the same way round (the wrap's seam moved to +0.6) */
   const yawD = Math.atan2(fh.x, fh.z) - P.yaw, yawW = END20 && t > T_EVS0 ? wrapA(yawD + Math.PI - 0.6) - (Math.PI - 0.6) : wrapA(yawD);
   const wyE = LAB19 && EVS_ON && pin === _evsP ? sm(EVS.face + 0.45, EVS.face + 1.15, evsU(t)) : 1;   // (lab19, r20 face20 / parent: she turns from the wall to it from EVS.face + 0.45, over 0.7 s on one ease, so the lens can hold her face (it whipped round 2.4 rad in 0.3 s))
-  P.yaw = P.yaw + w * wyE * (pin.turn === undefined ? 1 : pin.turn) * yawW;   // (pin.turn: how far round she comes, 12dx; default all the way)
+  const wyT = LAB19 && EVS_ON && pin === _evsP && evsU(t) < EVS.face + 2 ? wyE : w * wyE;   // (lab19: through the turn her yaw follows its own ease alone: times the pin's still-rising w it ran 1.75 rad in 0.2 s; by EVS.face + 2 w is 1)
+  P.yaw = P.yaw + wyT * (pin.turn === undefined ? 1 : pin.turn) * yawW;   // (pin.turn: how far round she comes, 12dx; default all the way)
   const lean = 0.2 * stepE * (1 - sl);                                                               // (backing off it: her shoulders lead away from it, leaning back)
   P.pitch = lerp(P.pitch, clamp(-0.6 * n.y, -0.5, 0.5) - PIN_LEAN * (1 - hit) + 0.06 * str - 0.08 * fl - lean - 0.1 * sl + 0.22 * hit, w);   // (pitch > 0 leans her forward (her fall goes to 1.42): back into the wall; she strains forward off it in surges; curls forward under the spray)
   P.roll = lerp(P.roll, 0.1 * N(0.6, 2) + 0.08 * sl * N(0.4, 12), w); P.twist = lerp(P.twist || 0, 0.18 * N(0.7, 3) * (1 - hit), w);
