@@ -128,3 +128,15 @@ no unshifted anchor (the shot lists match, and my searches for literal scene tim
 line 302 has a literal `tt < 22.0` (the funnel is measured only until then): with the taunt on that should be 25.4.
 Gates: seek_test OK on ps1 and detailed; still_ab with the toggle off against the previous build (ps1): 0.000% at 15.5, 17, 17.7,
 22, 40; 1.3% at 15 (the same figure the build gives against itself at 13 and 15.8; not separately confirmed at 15).
+
+## Batch 6: the taunt's first shot and the hack
+
+- The two feelers start rising 0.85 s earlier (during the slash), so they are in frame from the first frame of "They rise (past
+  her)" and stand tall by 13.15 s; that shot tilts up less (less sky).
+- The hack is a swing: a quarter-second wind-up with the blade back and her torso turned with it, the cut 0.48 s after the feint,
+  and a follow-through across her body with the torso unwinding. The swipe sound cue moved to match.
+Gates: seek_test OK on ps1 and detailed. still_ab with `snaptrap-open-taunt=off` against the previous build (ps1): 0.000% at 12.6,
+13.2, 16.4, 22, 40; 2.7% at 12 (the slash's sparks; earlier the base gave 7.3% against itself at 12.5; not separately confirmed at 12).
+Clip: `b6_taunt_ps1.mp4` (12.2-16.4 s).
+Still weak: in the over-the-shoulder shot the blade is small and low in frame and the feelers are over her legs, so the swing does
+not read as aimed at the feeler that feinted. It wants the feint's feeler brought round to her machete side, or a closer lens.

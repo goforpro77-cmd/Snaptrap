@@ -161,12 +161,12 @@ function poseBase(t) {
     if (OPEN_X > 0) {   // (open20, the taunt) one feeler cut: she twists round on her elbow to look, and they are standing over her. She holds the machete up between them,
       // breathing hard; she flinches flat from the feint, hacks at it, and it sways back out of reach
       const w = t - T_TAUNT, k = sm(0.05, 0.55, w) * (1 - sm(OPEN_X - 0.32, OPEN_X - 0.04, w));
-      if (k > 0) { const fl = kick(TAUNT_FEINT + 0.03, 0.1, t), sw2 = sm(TAUNT_FEINT + 0.12, TAUNT_FEINT + 0.3, t) * (1 - sm(TAUNT_FEINT + 0.62, TAUNT_FEINT + 0.95, t)), st2 = spr(TAUNT_FEINT + 0.34, 0.14, t, 0.5);
+      if (k > 0) { const fl = kick(TAUNT_FEINT + 0.03, 0.1, t), sw2 = sm(TAUNT_FEINT + 0.12, TAUNT_FEINT + 0.38, t) * (1 - sm(TAUNT_FEINT + 0.9, TAUNT_FEINT + 1.2, t)), st2 = spr(TAUNT_FEINT + 0.48, 0.11, t, 0.45);   // (a wind-up of a quarter second, the blade back over her shoulder; the cut; the follow-through past the miss)
         const br = Math.sin(w * 8.4), back = sm(0.6, 2.0, w);   // (her breath, ~1.3 a second; she shrinks from it as it comes in)
-        P.twist = lerp(P.twist, 0.95 + 0.2 * sw2, k); P.spine = lerp(P.spine, -0.4 + 0.03 * br + 0.12 * back - 0.25 * fl, k); P.spineZ = lerp(P.spineZ, 0, k);
+        P.twist = lerp(P.twist, 0.95 + 0.3 * sw2 - 0.5 * sw2 * st2, k); P.spine = lerp(P.spine, -0.4 + 0.03 * br + 0.12 * back - 0.25 * fl - 0.12 * sw2 + 0.3 * sw2 * st2, k); P.spineZ = lerp(P.spineZ, 0, k);
         P.headX = lerp(P.headX, -0.5 + 0.14 * back + 0.5 * fl, k); P.headY = lerp(P.headY, TAUNT_HEADY, k); P.pitch -= 0.05 * k * (1 - back);
         P.rSh = [lerp(P.rSh[0], -1.45, k), lerp(P.rSh[1], -0.3, k)]; P.rEl = lerp(P.rEl, -1.4, k);                       // propped on her right forearm
-        P.lSh = [lerp(P.lSh[0], lerp(-1.25 - 0.2 * back, lerp(-2.35, 0.35, st2), sw2), k), lerp(P.lSh[1], 0.45, k)]; P.lEl = lerp(P.lEl, lerp(-0.95, lerp(-1.2, -0.15, st2), sw2), k);   // the machete between her and it; the hack
+        P.lSh = [lerp(P.lSh[0], lerp(-1.25 - 0.2 * back, lerp(-2.7, 0.55, st2), sw2), k), lerp(P.lSh[1], 0.45 + sw2 * lerp(0.35, -0.5, st2), k)]; P.lEl = lerp(P.lEl, lerp(-0.95, lerp(-1.6, -0.08, st2), sw2), k);   // the machete between her and it; the hack
         P.mouth = lerp(P.mouth, 0.3 + 0.12 * br + 0.5 * fl, k); P.squint = Math.max(P.squint || 0, 0.7 * fl * k); P.flail = lerp(P.flail, 0.25, k); }
     }
     const wr = Math.min(spr(T_WRIST, 0.12, t, 0.38), 1.12), jw = kick(T_WRIST, 0.07, t); P.hip.addScaledVector(away, -0.07 * jw); P.pitch -= 0.08 * jw;                            // the wrist vine hauls her machete arm straight out ahead of her
