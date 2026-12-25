@@ -198,6 +198,7 @@ function pitAnim(t) {
   pitGlow.intensity = 0.6 + 0.6 * sm(T_TWITCH, T_BURST, t) + 0.12 * Math.sin(t * 3) + 0.85 * (escapeAt === null ? sm(T_POP, T_DEEP, t) * (1 - sm(T_AFTER, T_AFTER + 2, t)) : 0) + (0.25 + 0.6 * hunger) * beat;
   pitGroup.userData.funnel.material.userData.flesh.uGlowCol.value.copy(pitGroup.userData.funnel.userData.glow0).multiplyScalar(escapeAt === null ? 1 - 0.7 * sm(T_IN - 0.3, T_IN + 0.3, t) : 1);
   if (escapeAt === null) pitGlow.intensity *= 1 - 0.55 * sm(T_IN, T_GULP, t);   // in the throat with her it would flood the walls
+  if (OPEN20 && escapeAt === null) pitGlow.intensity *= 1 - 0.62 * sm(T_POP - 0.3, T_DEEP + 0.3, t) * (1 - sm(T_IN, T_GULP, t));   // open20: on the plunge the lens is inside the funnel and the glow sits a metre off the wall: it burned white
   pitGlow.position.y = -1.8 + 0.7 * (escapeAt === null ? sm(T_POP, T_DEEP, t) : 0);
   throatGlow.material.opacity = (0.12 + 0.18 * hunger + 0.3 * beat * (0.3 + hunger)) * fed * sm(0.3, 0.9, cam.position.distanceTo(throatGlow.position)) * (1 - psVoid(t));   // (round 17b: out while the purse-string lets her go: over the opened ring this additive disc read as a flat orange blob, 24.93-25.20; the depths below are dark flesh then, 07d psClearTint)
   throatGlow.scale.setScalar(0.85 + 0.25 * beat);

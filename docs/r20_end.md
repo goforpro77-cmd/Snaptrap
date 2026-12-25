@@ -52,3 +52,76 @@ of 0.53 m (99.6, 99.75, 100.15, 100.35) are gone.
 
 Clips (before | after, film lens, real speed): `docs/img/r20/end/b1_teleport_99-100.8_{ps1,detailed}_before-after.mp4`,
 `docs/img/r20/end/b1_spewhit_107.8-110.9_{ps1,detailed}_before-after.mp4`.
+
+## Batch 2: the tail's flips, the black that never came, the frozen body
+
+All behind `snaptrap-end20` (off = v40.90, pixel for pixel).
+
+1. **Tail flips in the stomach** (0.6 to 0.9 m in one frame at 85.6, 85.9, 89.75, 107.45, 109.25, 109.4; both models). Cause: in the stomach
+   herContain's swing-in for the tail has two answers at the wall and picks either from frame to frame; round 19's tail calm (tailCalm2)
+   only ran in the gullet. Fix (11a, minimal hook): the same calm runs in the stomach from T_FALL + 0.5, with the stomach's faster
+   constants (0.12 s, 0.05 rad a frame), eased in over 0.4 s.
+2. **The film never went black** (17_game). Round 16's bold gulp floor `fade = lerp(0.58, 0.9, ..)` was meant for the snap, but it had no
+   end: it held the picture at 0.9 for the rest of the film. So at the end: no fade to black as she goes still (T_BLACK - 1.1 .. T_BLACK),
+   "Under (section)" hard-cut to "Later: the chamber, flooded" at full light, "Later" did not fade up to 0.75 and out again, and the
+   aftermath did not fade up. The sound already goes quiet for that black (03_audio `dark`), so picture and sound disagreed: a big part
+   of "the end falls apart". Fix: the floor ends at T_IN + 0.6, where the gut's own fade line has reached the same 0.9 (no step).
+   Now: she goes limp, the light goes with her (124.75 .. 125.85), 0.8 s of black, "Later" fades in and out, black, the clearing fades up.
+3. **Frozen pose 124.45 .. 126.65** (10b). After T_STILL her pose did not move at all for 1.8 s (a freeze frame under a moving pool).
+   New `stoDrift`: from T_STILL - 0.2 she sinks a little, rolls, her head lolls, jaw slack, knees, arms and tail ease. Slow, no tremble.
+
+Gates (batch 2): seek_test OK on ps1 and detailed. still_ab, `snaptrap-end20=off` against v40.90, ps1, 18 times (60 80 85.9 89.75 95
+100.2 107.45 109.4 113 116 120 124 125 125.6 126.3 127 130 131): 0.000% each. clip_check 76 .. 126: v40.90 5 bad steps (worst
+-89.2 mm) -> 1 step (the tail's tip, -14.5 mm at 106.9, one 0.05 s step: the calmed tail lags one swing-in; known, small);
+tentacles through her 0 steps (worst 1.5 mm), through the wall 0 (9.0 mm). Real play 74 .. 114, frames where a bone moves > 0.25 m:
+ps1 34 -> 2 (two hand frames at 109.47, 0.26 m: the spew's hit), detailed 64 -> 0.
+
+Clips: `docs/img/r20/end/b2_ending_121-134_{ps1,detailed}_before-after.mp4` (left v40.90, right end20: the limp drift, the black, "Later", the fade up).
+
+Still open: the GAME OVER card lands 1.4 s into the last wide shot, over the maw closing (next batch: hold the card back, a lengthening);
+squint pops at 112.98 .. 114.0 where the everter sequence hands back; sound faults listed above are snd20's.
+
+## Batch 3: the card waits for the maw (the film is 2.4 s longer)
+
+The GAME OVER card came at T_AFTER + 3.0, only 1.4 s into "Aftermath: wide, it waits": it dimmed the picture and covered it while the
+flaps were still closing (T_AFTER + 0.6 .. + 4.1) and before the feelers came back (+2.6 .. +4.5). The last image of the film, the trap
+shut and waiting again, was never seen clean. `END_HOLD = 2.4` s (01_core, under `snaptrap-end20`) on T_CARD, T_STATS and T_END only:
+the card at 136.25 (was 133.85), stats 138.25, end 142.65 (was 140.25). Nothing before the card moves. **Lengthening: +2.4 s.**
+The `gameover` cue is on T_CARD + 0.3 and follows; 2.4 s more of crickets and the guttered lantern before it.
+
+Gates (batch 3): seek_test OK on ps1 and detailed. still_ab `snaptrap-end20=off` against v40.90, ps1: 30 76 100 115 122 125.5 128 131.5:
+0.000%; 132.8 and 133.5: 0.07% (noise: the lantern gutters on real time; v40.90 against itself differs 1.37% at both).
+Real play 129.5 .. end, ps1: card 133.85 -> 136.25, stats 135.85 -> 138.25, last frame 140.25 -> 142.65; Replay button as before.
+Clip: `docs/img/r20/end/b3_cardhold_129.5-end_ps1_before-after.mp4` (left v40.90, right end20).
+
+## Batch 2b: the tail through the wall on PS1 (a regression of batch 2, fixed)
+
+On dev v40.97 (batch 2 merged with lab19's and face20's work), `clip_check --models ps1 60 .. 131` gave the tail up to -265.7 mm through
+the stomach wall, 37 bad steps (reproduced here: -336 mm at 106.3 .. 106.7, -69.5 mm at 85.95). Cause: batch 2's calm ran after the
+tail's swing-in and eased towards it, so when her body is thrown the tail lagged behind and stayed out. My gate had run clip_check on
+the default model only. Fix (11b, after tailCalm2; 11a `tailCalm2Keep`): in the stomach the wall has the last word: the tail is swung in
+once more from the calmed pose (near last frame's, so the same one of the wall's two answers, no flip), and the calm remembers that pose.
+
+Gates: clip_check 60 .. 131, ps1: tail 37 bad steps -> 0 (what is left on ps1 is qa19 #39, her shoulder at 99.5 .. 100.3, 17 steps,
+worst -44.4 mm, there before batch 2); detailed: 0 bad steps. Tentacles 0 / 0 on both. Real play 82 .. 112 ps1, bone steps > 0.25 m: 1
+(108.12, the cower's whip, #40). seek_test OK on both models. From now on clip_check runs on both models.
+
+## Batch 4: her last fight under the acid (qa19 #42)
+
+"Under" (122.7 .. 124.1) had no struggle: her held arms hung splayed and her hands moved 0.1 .. 0.2 m/s for the last second before she
+goes still. All in 10b, under `snaptrap-end20`:
+- both arms wrench at their coils in big strokes (2.1 a second, left and right out of step, up to 11 cm), her trunk twists and her head
+  turns with them; the strokes weaken to under half by T_STILL and die into batch 2's limp drift;
+- the under-acid heaves move her trunk 1.7x (they were 3 cm and 0.1 rad: nothing on screen), the last two heaves are stronger
+  (0.45 -> 0.68, 0.25 -> 0.5; their bubbles and creak cues in 17_game scale with them), full arm hauls on each heave.
+Real play, ps1, hand speed per quarter second: 122.5 .. 123.5: 0.2 .. 0.4 -> 1.1 .. 1.7 m/s; 123.5 .. 124.5: 0.12 .. 0.2 -> 0.45 .. 0.8 m/s
+(weakening); largest step of any bone 7.4 cm a frame at 30 fps (no snap).
+
+Gates (batch 4): seek_test OK on ps1 and detailed. still_ab `snaptrap-end20=off` both sides against the v40.97 merge, ps1, 10 times
+100 .. 128: 0.000% each. clip_check 113 .. 127: ps1 0 bad steps (worst +15.1 mm), detailed 0 (worst +26.7 mm); tentacles through her
+0 steps (1.5 mm), through the wall 0 (9.0 mm) on both.
+Clips: `docs/img/r20/end/b4_under_121.3-126_ps1_before-after.mp4` (left v40.97, right end20), `b4_under_121.3-126_detailed_after.mp4`.
+
+Still open (from the parent's list): #39 her shoulder through the wall on ps1 at 99.5 .. 100.3; #40 the cower in "It spews by her";
+the 112.99 shoulder flip at the hand-back; #41 / #43 (the lens: with cam19); #8 the line; #14 the machete's fall; mob20's 6.4 s frame
+at the end card.

@@ -70,7 +70,7 @@ function tnYank(key, s, t) {
    strains at the top (0.12 s), and the coils snap her back taut (0.16 s; a jolt). STO_HB: under, her right hand breaks the surface, claws
    at the air, and B's coil drags it back down. Pure in t. */
 const STO_HEAVES = STO_PACE ? [[T_RISE + 0.95, 1, 1], [T_RISE + 1.38, 0.85, -1], [T_RISE + 1.86, 1, 1], [T_RISE + 2.17, 0.8, -1]] : [];
-const STO_UHEAVES = STO_PACE ? [[T_SUB + 0.55, 0.85, 1], [T_SUB + 1.16, 0.7, -1], [T_SUB + 1.85, 0.45, 1], [T_SUB + 2.4, 0.25, -1]] : [];
+const STO_UHEAVES = STO_PACE ? [[T_SUB + 0.55, 0.85, 1], [T_SUB + 1.16, END20 ? 0.8 : 0.7, -1], [T_SUB + 1.85, END20 ? 0.68 : 0.45, 1], [T_SUB + 2.4, END20 ? 0.5 : 0.25, -1]] : [];   // (end20: the last two heaves under the acid barely moved her (hands 0.1 m/s for the last second before she goes still): she fights to the end, then goes limp)
 const STO_HB = STO_PACE ? [T_SUB + 0.82, T_SUB + 1.78] : [1e9, 1e9];
 function stoHeaveAt(t, list) { const o = { s: 0, g: 0, j: 0, d: 0, e: 0, a: 0 };
   for (const [t0, a, d] of list) { const u = t - t0; if (u < -0.22 || u > 0.8) continue;
@@ -209,7 +209,8 @@ const stoCurlAt = (t, under, limp) => !STO_CURL_ON ? 0 : sm(TNB.roll0, TNB.roll1
    surges (her hips back, leaning back, her face screwed up).
    Slow surges, never a tremble: afbm on the chamber's clock */
 function stoAlive(P, t) {
-  const B = TNB, w = sst(sm(B.emerge - 0.3, B.emerge + 0.5, t)) * (1 - sst(sm(T_CLENCH - 0.45, T_CLENCH - 0.05, t))); if (w <= 0) return;
+  let ins = 0; for (const r of INS_C) ins = Math.max(ins, sm(r.at - 0.3, r.at + 0.3, t) * (1 - sm(r.at + r.len - 0.3, r.at + r.len + 0.3, t)));   // (not in the inserted beats (evbeat, evseq): they pose her)
+  const B = TNB, w = sst(sm(B.emerge - 0.3, B.emerge + 0.5, t)) * (1 - sst(sm(T_CLENCH - 0.45, T_CLENCH - 0.05, t))) * (1 - ins); if (w <= 0) return;
   const N = (f, k) => afbm(tS(t) * f, k), hold = sm(T_STAB - 0.1, T_STAB + 0.4, t);
   const fw = _alF.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)), rt = _alR.set(fw.z, 0, -fw.x);           // (her forward and her side, from her yaw)
   const shift = clamp(1.25 * N(0.32, 301), -1, 1), rise = clamp(1.3 * N(0.27, 303), -1, 1), haul = hold * Math.pow(clamp(0.45 + 1.1 * N(0.55, 305), 0, 1), 1.5);
@@ -231,6 +232,19 @@ function stoAlive(P, t) {
     P.spineY = sY; P.headY = lerp(P.headY, 1.15 * sg, lb); P.yaw += 0.55 * sg * l2 * w;   /* (in "Bones" the lens is further round behind her: her hips come round too) */ P.headX = lerp(P.headX, 0.05, 0.5 * lb); P.fear = Math.max(P.fear || 0, lb); P.mouth = Math.max(P.mouth || 0, 0.6 * lb); }
 }
 const _alF = new V(), _alR = new V();
+/* end20: once she is still under the acid she is not a statue. From T_STILL - 0.2 her pose was held to the frame for the rest of "Under"
+   and "Under (section)" (1.8 s, the film's last sight of her). Limp, the coils draw her slowly down and she turns in them: her head
+   lolls over, her jaw goes slack, her back gives, her knees and her held arms ease, her tail trails. Slow and continuous (no tremble),
+   growing until her pose is held (T_HER_HOLD). Pure in t */
+function stoDrift(P, t, limp) {
+  const u = t - T_STILL, d = limp * sst((u + 0.2) / 2.4), s1 = Math.sin(u * 1.5), s2 = Math.sin(u * 1.05 + 1.3);
+  P.hip.y -= 0.06 * d; P.hip.addScaledVector(side, 0.025 * d * s2);
+  P.roll += 0.06 * d + 0.05 * d * s2; P.pitch += 0.05 * d; P.spine -= 0.1 * d; P.spineZ = (P.spineZ || 0) + 0.05 * d * s1;
+  P.headX -= 0.16 * d; P.headZ = (P.headZ || 0) + 0.24 * d; P.headY += 0.12 * d * s2;
+  P.mouth = lerp(P.mouth, 0.4, 0.8 * d); P.squint = lerp(P.squint, 0.3, 0.8 * d);
+  P.lKnee += 0.16 * d; P.rKnee -= 0.1 * d; P.lHip += 0.08 * d; P.rHip -= 0.05 * d * s1; P.tailBase += 0.18 * d * s1;
+  for (const k of ["ikL", "ikR"]) if (P[k] && P[k].w > 0) P[k] = Object.assign({}, P[k], { p: P[k].p.clone().addScaledVector(_Y, (k === "ikL" ? 0.05 : 0.035) * d * (1 + 0.6 * s1)), w: P[k].w * (1 - 0.25 * d) });
+}
 function stomachFight(P, t, trunkOnly = false) {
   if (escapeAt !== null || t < T_SPLASH || t > TNB.end) return P;
   const B = TNB, N = (f, s) => afbm(tS(t) * f, s), up = _Y;
@@ -263,7 +277,7 @@ function stomachFight(P, t, trunkOnly = false) {
   const tear = kick(B.wrRfree, 0.2, t), kickOff = kick(B.ank2Rfree, 0.2, t), reR = kick(B.wrR2, 0.16, t);
   const under = sm(B.under0, B.under1, t), strain = sm(B.strain0, B.strain0 + 0.6, t) * (1 - under), limp = STO_PACE ? sm(T_STILL - 0.2, T_STILL + 0.9, t) : sm(tsto(T_STILL, -0.1), tsto(T_STILL, 0.6), t);
   // round 11: her heaves against the coils (bound: hv, x (1 - under)) and under the acid (uh), and the wriggle between them, fading as she weakens
-  const hv = stoHeaveAt(t, STO_HEAVES), uh = stoHeaveAt(t, STO_UHEAVES), hb = stoHandBreak(t), HS = hv.s * (1 - under), HG = hv.g * (1 - under), US = uh.s * under * (1 - limp);
+  const hv = stoHeaveAt(t, STO_HEAVES), uh = stoHeaveAt(t, STO_UHEAVES), hb = stoHandBreak(t), HS = hv.s * (1 - under), HG = hv.g * (1 - under), US = uh.s * under * (1 - limp) * (END20 ? 1.7 : 1);   // (end20: under the acid her heaves moved her trunk 3 cm and 0.1 rad: nothing on screen, she hung there. Now near the size of the heaves above it)
   const wrig = STO_PACE ? under * (1 - limp) * (1 - sm(T_SUB + 0.4, T_STILL, t)) : 0;
   const held = 1 - sm(B.slip - 0.03, B.slip + 0.07, t), jolt1 = kick(B.yank1, 0.12, t), jolt2 = kick(B.slip, 0.14, t);
   // the handle: both hands on it from the stab until she is torn off; then reaching for it as she slides away
@@ -336,15 +350,20 @@ function stomachFight(P, t, trunkOnly = false) {
     if (armW > 0) {
       const eff = 0.5 + 0.5 * Math.sin(tS(t) * 9), hintA = (s) => new V(0, -0.35, 0).addScaledVector(away, -0.3).addScaledVector(side, 0.9 * s);   // elbows out and back (after the roll her right is +side)
       const pL = tnBodyPt(P, -0.12 - 0.03 * eff, 0.13, 0.2 + 0.04 * eff), pR = tnBodyPt(P, 0.11 + 0.03 * eff, 0.12, 0.2 + 0.04 * eff);   // fingers hooked under its lower edge
-      const hvH = clamp(0.95 * hv.a * (1 - under) + 0.7 * uh.a * under * (1 - limp), 0, 1);              // (round 11: each heave hauls both arms in against their coils; flung out as she gathers)
+      const hvH = clamp(0.95 * hv.a * (1 - under) + (END20 ? 1 : 0.7) * uh.a * under * (1 - limp), 0, 1);   // (end20: under the acid her arms hung splayed and still for the last second: full hauls on each heave, weaker each time, to the end)              // (round 11: each heave hauls both arms in against their coils; flung out as she gathers)
       const preR = sm(B.sit0, B.sit1, t); let hR = Math.max(tnHaul(t, 81) * sm(B.wrR + 0.3, B.wrR + 0.5, t) * (1 - under), sm(B.wrRfree - 0.6, B.wrRfree - 0.05, t) * (1 - under), hvH * gR), hL = Math.max(tnHaul(t, 83) * sm(B.wrL + 0.3, B.wrL + 0.5, t) * (1 - under), hvH * gL);   // (hR: she hauls it all the way in, and it comes free)
-      const uH = LAB19 ? under * (1 - limp) * (1 - 0.5 * sm(B.under1, T_STILL, t)) : 0;   // (lab19: drawn under, she still hauls on both held arms in weakening surges between the heaves: not hung out straight)
-      if (uH > 0) { hR = Math.max(hR, 0.75 * uH * tnHaul(t, 85) * gR); hL = Math.max(hL, 0.75 * uH * tnHaul(t, 87) * gL); }
+      const uH = LAB19 ? under * (1 - limp) * (1 - (END20 ? 0.3 : 0.5) * sm(B.under1, T_STILL, t)) : 0;   // (lab19: drawn under, she still hauls on both held arms in weakening surges between the heaves: not hung out straight)
+      if (uH > 0) { const uG = END20 ? 1 : 0.75; hR = Math.max(hR, uG * uH * tnHaul(t, 85) * gR); hL = Math.max(hL, uG * uH * tnHaul(t, 87) * gL); }
       const drop = 0.5 * under;
       P.ikR = { p: pR.lerp(tnPull(P, 1, "B", t, hR, drop), gR), w: armW * Math.max(preR * (1 - gR), gR) * (1 - 0.45 * limp), hint: hintA(1) };
       const hc = LAB19 ? sm(B.wrR2 - 0.35, B.wrR2 - 0.1, t) : 0;   // (lab19, qa19 #16: hauled out to her side, the reach lies along the hint (a hinge across her: elbows out and back) and the elbow flipped (82.87, 42 cm). Through the catch the hinge is from the reach and an elbow pointing down)
       if (hc > 0) { const d = P.ikR.p.clone().sub(tnShoulder(P, 1)).normalize(), hh = d.clone().cross(_alF.set(0, -1, 0).addScaledVector(away, -0.25)); if (hh.lengthSq() > 1e-4) P.ikR.hint = P.ikR.hint.clone().normalize().lerp(hh.normalize(), hc); }
       P.ikL = { p: pL.lerp(tnPull(P, -1, "A", t, hL, drop), gL), w: armW * Math.max(preR * (1 - gL), gL) * (1 - 0.45 * limp), hint: hintA(-1) };
+      if (END20 && under > 0 && limp < 1) {   // end20, qa19 #42: "Under" had no struggle (her held arms hung splayed, hands 0.1 .. 0.2 m/s). Her last fight: both arms wrench at their coils in big strokes (2.1 a second, out of step), weaker and weaker until she goes still
+        const e = under * (1 - limp) * sm(T_SUB + 0.3, T_SUB + 0.9, t) * (1 - 0.55 * sm(T_SUB + 1.2, T_STILL, t)), ph = (t - T_SUB) * 2 * Math.PI * 2.1;
+        P.ikR.p.addScaledVector(_Y, 0.11 * e * Math.sin(ph)).addScaledVector(side, 0.07 * e * Math.cos(ph)).addScaledVector(away, 0.05 * e * Math.sin(ph * 0.5));
+        P.ikL.p.addScaledVector(_Y, 0.11 * e * Math.sin(ph + 2.2)).addScaledVector(side, -0.07 * e * Math.cos(ph + 2.2)).addScaledVector(away, 0.05 * e * Math.sin(ph * 0.5 + 1.4));
+        P.twist += 0.1 * e * Math.sin(ph * 0.5 + 0.6); P.headY += 0.22 * e * Math.sin(ph * 0.5 + 2); }
       if (hb > 0) {                                                           // round 11: under, her right hand comes up through the surface, clawing; B drags it back down
         const sh = tnShoulder(P, 1), py = poolYAt(t), tgt = sh.clone().addScaledVector(side, 0.12).addScaledVector(away, 0.06); tgt.y = py + 0.17 + 0.03 * Math.sin(tS(t) * 13);
         const d = tgt.sub(sh), L = d.length(); if (L > 0.62) d.multiplyScalar(0.62 / L); const p = sh.add(d);
@@ -412,6 +431,7 @@ function stomachFight(P, t, trunkOnly = false) {
       P.mouth = Math.max(P.mouth, 0.6 * hd); P.squint = Math.max(P.squint, 0.9 * hd); P.spine += 0.08 * hd; } }
   if (STOWAVE) stoWaveLimbs(P, t);                                         // round 13: last, so the rings' press wins over the keyed limbs
   if (TN_STAGE) stoFaceTent(P, t, 1);
+  if (END20 && limp > 0) stoDrift(P, t, limp);
   return P;
 }
 /* ---- round 13 ("sto13h"): her body under the rolling stomach (12a4: stoWave, stoSqueezeAt, stoAxisS). Pure in t, waves mode only.
@@ -516,14 +536,14 @@ function herPinned(P, t, pin) {
   // ---- where she is: from where she stood, backed to the wall (in steps), and down it as her legs go
   // (qa19: her back ON the wall, and sliding down it, not sinking into the pool: the wall is resampled at the height she has slid to
   //  (it curves in toward its floor), and she never sits lower than PIN_DRY over the fluid)
-  const cor = LAB19 ? 1 : 0;   // (lab19, qa19 #29: cornered, not on a bench: pressed back and low, knees drawn up and scrabbling, hands flat on the wall or warding, face turned from its mouth)
+  const cor = LAB19 ? c01(pin.cor, 1) : 0;   // (lab19, qa19 #29: cornered, not on a bench: pressed back and low, knees drawn up and scrabbling, hands flat on the wall or warding, face turned from its mouth)
   const py = poolYAt(t), drop = Math.max(0, Math.min(0.12 + 0.2 * cor * (1 - stepEarly(pin)) + PIN_SIT * sl, pin.wall.y - py - PIN_DRY));
   const wl = _pnA.copy(pin.wall); wl.y -= drop; const wd = wl.sub(STO); stoWallAt(wd, t, _pnW); n.copy(STO).sub(_pnW).normalize();
   const hipW = _pnA.copy(_pnW).addScaledVector(n, PIN_IN + 0.03 * str - 0.02 * fl); hipW.y = Math.max(hipW.y, py + PIN_DRY);
   const stepU = back * 5, stepE = Math.sin(Math.PI * back), bob = stepE * 0.025 * Math.abs(Math.sin(Math.PI * stepU));        // (five shuffling steps; she dips on each)
   const bk = back + stepE * 0.03 * Math.sin(2 * Math.PI * stepU);                                    // (each step a hitch, not a glide)
   P.hip.lerp(hipW.clone().lerp(P.hip, 1 - clamp(bk, 0, 1)), w); P.hip.y -= w * bob;
-  P.yaw = P.yaw + w * wrapA(Math.atan2(fh.x, fh.z) - P.yaw);
+  P.yaw = P.yaw + w * (pin.turn === undefined ? 1 : pin.turn) * wrapA(Math.atan2(fh.x, fh.z) - P.yaw);   // (pin.turn: how far round she comes, 12dx; default all the way)
   const lean = 0.2 * stepE * (1 - sl);                                                               // (backing off it: her shoulders lead away from it, leaning back)
   P.pitch = lerp(P.pitch, clamp(-0.6 * n.y, -0.5, 0.5) - PIN_LEAN * (1 - hit) + 0.06 * str - 0.08 * fl - lean - 0.1 * sl + 0.22 * hit, w);   // (pitch > 0 leans her forward (her fall goes to 1.42): back into the wall; she strains forward off it in surges; curls forward under the spray)
   P.roll = lerp(P.roll, 0.1 * N(0.6, 2) + 0.08 * sl * N(0.4, 12), w); P.twist = lerp(P.twist || 0, 0.18 * N(0.7, 3) * (1 - hit), w);
@@ -531,7 +551,7 @@ function herPinned(P, t, pin) {
   P.spineY = lerp(P.spineY || 0, 0.25 * N(0.8, 4) * (1 - hit), w); P.spineZ = lerp(P.spineZ || 0, 0.12 * N(0.75, 5), w);
   // ---- her face: to it; turned hard away in disgust; ducked under the spray; drawn back on a flinch
   const head = tnBodyPt(P, 0, 0.7, 0, _pnU), q = bodyQ(P, _pnQ).multiply(_tnq2.setFromAxisAngle(_Y, P.twist || 0)).invert(), l = _pnR.copy(pin.face).sub(head).applyQuaternion(q);
-  const hy = Math.atan2(l.x, l.z), hp = -Math.atan2(l.y, Math.hypot(l.x, l.z)), sY = P.spineY || 0, away1 = -Math.sign(hy || 1);
+  const hy = Math.atan2(l.x, l.z), hp = -Math.atan2(l.y, Math.hypot(l.x, l.z)), sY = P.spineY || 0, away1 = pin.aside || -Math.sign(hy || 1);   // (pin.aside: the side she flinches to, held: 12dx)
   const yawTo = wrapA(hy - sY) + away1 * (0.45 * fl + 1.05 * dis + 0.55 * cor * (1 - dis)), pitchTo = 0.7 * hp - 0.25 * fl + 0.25 * dis + 0.15 * cor;
   P.headY = lerp(P.headY, clamp(lerp(yawTo, 0.15 * away1, hit), -1.4, 1.4), w); P.headX = lerp(P.headX, clamp(lerp(pitchTo, 0.6, hit), -0.6, 0.7), w);
   P.headZ = lerp(P.headZ || 0, 0.25 * dis * away1, w);

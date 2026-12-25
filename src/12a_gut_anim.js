@@ -458,7 +458,12 @@ const gulThrClamp = (t) => SPH_SLAM ? sm(THR_CL0, THR_CL1, t) * (1 - gulGripOn(t
    capsules between the rings' passes as the throat's rows do (no tonic gap, no round bore at her widest: onto her own outline); the rings'
    squash (12a6) still crushes her under each pass. Eased in over the 0.3 s before the squeeze and out over the 0.3 s before the cardia's */
 const GUL_CLAMP = (() => { try { return localStorage.getItem("snaptrap-gulclamp") !== "off"; } catch (e) { return true; } })();
-const gulGulClamp = (t) => GUL_CLAMP ? sm(T_SQUEEZE - 0.3, T_SQUEEZE, t) * (1 - sm(T_SPHINCTER - 0.45, T_SPHINCTER - 0.15, t)) : 0;
+/* (round 20, clamp18 batch 7: localStorage snaptrap-gul-release "late" (default) | "classic") the clamp (the wall's, and the pins on her
+   limbs it drives in 10_pose and 11a) lets go of her after the cut to "Her face: the second mouth" (T_SPHINCTER - 0.1), not in the last
+   0.3 s of "The last squeeze (her face)": as her pins came off there her body shifted and a fold of wall swung across the lens for two
+   frames (52.12-52.13, both models). She stays squeezed 0.4 s longer */
+const GUL_RELLATE = GUL_PERI && (() => { try { return localStorage.getItem("snaptrap-gul-release") !== "classic"; } catch (e) { return true; } })();
+const gulGulClamp = (t) => GUL_CLAMP ? sm(T_SQUEEZE - 0.3, T_SQUEEZE, t) * (1 - (GUL_RELLATE ? sm(T_SPHINCTER - 0.05, T_SPHINCTER + 0.25, t) : sm(T_SPHINCTER - 0.45, T_SPHINCTER - 0.15, t))) : 0;
 // (under it the wall stands GUL_CLMG off her proxy instead of GUL_MG: 9 mm stood the wall a finger's width off her all the way down)
 const GUL_CLMG = MAW_LO ? 0.011 : 0.004; let GUL_MGE = GUL_MG;
 /* (r18 clamp, peri batch 1: under the clamp the peristalsis gullet's wall takes the clamp's path (the wrack branch, laid on her outline between

@@ -59,3 +59,53 @@ fixes below the beats-on film equals the reference shifted, bar four nozzle squi
 - Hooks outside 03: 17_game (the cue scheduler, `setT`, the pause edge, `AU.update`'s `gin` / `paused` / `rdt` / `ramp`, the listeners,
   `__st.audio.info`), 17z_setup (the row). No picture change, on or off.
 - Gates: build OK; seek_test ps1 OK, detailed OK.
+
+## Batch 2: the mix pass (faults 7-10)
+
+- **The crunch at the slam was a bug, not a level**: the ear-ring's gain node sat at its default 1 until its envelope began 50 ms after its
+  two oscillators started: two full-scale 3.7 kHz tones straight to the master for 50 ms (+5.9 dBFS at the limiter, 422 samples
+  flat-topped). Found by re-rendering one recording with parts removed. They start with the envelope now; the ring is 2.85 kHz, a third of
+  the level, slower in. The stun is a crossfade to a fixed 240 Hz low-pass (it swept one biquad 20 kHz > 240 Hz in 40 ms).
+- **The cue governor** (17 `CUE_DET`, pure, from the cue list): detail cues (squirt, hiss, gurgle, squelch, creak, lash, wetslap, spew ...)
+  are dropped inside a per-name gap and turned down by the crowd round them ((7 / n)^0.6); story beats and her voice are never touched.
+  The finale's detail runs at x0.36-0.5.
+- **The spectrum**: rumble cut at 45 Hz, -4 dB shelf under 80 Hz, the reverb send high-passed at 95 Hz; a "body" layer (what is under
+  150 Hz, rectified, kept to 200-900 Hz) so the drone, hearts and groans exist on a phone speaker. The 250-2000 Hz band is up 5-7 dB in
+  the gut while the full-band RMS is down 3.
+- **Her voice** (cries, gasps, her disgust) on its own bus, the other one-shots dipped 4 dB under it for its length, +1.2 dB.
+- **Levels**: the opening's wind, crickets and footfalls up (x2.2, x1.7, x1.7); "Later" drone x0.4.
+
+| section (scene s) | RMS dBFS v40.90 > now | limiter-input peak | limiter-input samples > 0.7 per s | 250-2000 Hz band |
+|---|---|---|---|---|
+| opening 0-8 | -35.6 > -33.5 | -14.6 > -7.8 | 0 > 0 | -42.6 > -35.0 |
+| hunt 9-18.7 | -17.0 > -19.4 | -2.9 > -1.4 | 0 > 2 | -30.2 > -25.1 |
+| gullet 20-62 | -15.1 > -19.3 | +5.9 > -1.9 | 24 > 1 | -28.9 > -24.9 |
+| stomach 63-76 | -14.4 > -18.2 | -1.3 > -1.9 | 8 > 2 | -27.2 > -23.5 |
+| pool creature 76.5-93 | -16.0 > -18.3 | -1.9 > -1.1 | 1 > 1 | -27.7 > -23.7 |
+| everters 93-113 | -15.5 > -18.7 | -4.8 > -2.9 | 0 > 0 | -29.9 > -24.7 |
+| finale 114.7-124 | -11.0 > -15.7 | -1.3 > -4.4 | 40 > 0 | -24.6 > -21.9 |
+| later 127-130 | -19.6 > -29.6 | -12.5 > -18.2 | 0 > 0 | -44.0 > -36.8 |
+| card 133-140 | -29.2 > -29.6 | -13.9 > -12.5 | 0 > 0 | -36.1 > -31.3 |
+
+Whole film: limiter-input peak +5.9 > -1.1 dBFS; samples over 1.0 there 422 > 0, over 0.7 2259 > 203; output peak -1.9 dBFS; same-cue
+doubles within 60 ms 14 > 0; most voices at once 64 > 45. (`tools/audio_probe_sections.py A.json B.json` prints this table.)
+The full-band level is lower because the sub is gone; the band a phone plays is 3-7 dB up everywhere.
+
+## Batch 3: the two beats' own sound (fault 11)
+
+New one-shots in 03 (`ev_*`, dark noise and low thumps, no bright tones), cued from 17 `evCues20` on the beats' own clocks (EVB / EVS):
+
+- **The everter unrolling**: `ev_ratchet` on each of its nine rings (12dz: a lurch, a hold; cued at EVS.unroll + 0.2 + k * 3.1 / 9): the
+  sheath's lip slipping, cartilage ticks closing up, the ring seating, each a little higher; `ev_unroll` under them (a long slick stretch).
+- **It hangs at her face / the near-brush**: `ev_breath` (a slow wet in-breath, a longer fluttering breath out, a chest rumble; louder as
+  it nears), `ev_drool` (a string letting go, two to four heavy drops), `ev_lips` (slack wet smacks). The bed stands back by half while a
+  mouth is at her face (`evNear`).
+- **The spews** beside her: `ev_spew` (the retch up the tube, the glut, a heavy pour, the spatter) over 12dz's own spew cues.
+- **The deluge**: `ev_deluge` (a sub thump, a long dark roar of liquid left and right, slaps and bloops for two seconds, soft fizz).
+- **The pool creature** (adds to ev19's cues): bubbles as it rises, `ev_jaws` (gristle parting, falling in pitch), its breath over the
+  water, `ev_lunge` at the lunge and its dive, the roof's column (`ev_deluge` 0.75), stings at "she sees it" and "the stomach turns".
+- **Her voice in the beats** (fear, disgust, effort, pain only), on her acting's keys: breath catching as she sees it and at the fake-out;
+  effort at the machete (pull, stab) and as her back hits the wall; a whimper as it rears; `ev_ugh` (a short retch behind closed teeth,
+  her disgust) at the brush and again; a cry on each spew's flinch and a stifled scream at the deluge; gasps after.
+- Cues in the beats: 86 > 151. Voices started per second: 52 > 68 and 54 > 69.
+- Gates: build OK; seek_test ps1 OK, detailed OK (run on the batch's last DSP build; the one later change is a gain constant).
