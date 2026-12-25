@@ -1,5 +1,5 @@
 /* ---------- game state, modes, UI ---------- */
-let fixedCam = null;
+let fixedCam = null, cuesReady = false;
 let t = 0, playing = false, lastReal = performance.now(), cardShownAt = null, lastT = -1, deaths = 0, attractTimer = null, chapterShownAt = -1, lastShot = -1, uiHidden = false;
 try { deaths = +localStorage.getItem("snaptrap-deaths") || 0; } catch (e) {}
 const toast = (msg) => { const el = $("toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 1400); };
@@ -7,6 +7,7 @@ function setT(v) {
   if (escapeAt !== null && v < escapeAt) { escapeAt = null; branch = "taken"; }
   if (v < QTE0) meter = 0;
   t = clamp(v, 0, endT()); lastT = t; if (t < cardT()) cardShownAt = null; chapterShownAt = -1; lastShot = -1;
+  if (SND20 && cuesReady) cueSync(t, true);   // (snd20: a seek cuts what is sounding and what was scheduled ahead)
 }
 function restart() { escapeAt = null; branch = "taken"; meter = 0; Object.assign(stats, { mash: 0, peak: 0, cuts: 0, slashHit: null, bites: 0 }); grabTooth.userData.drop = null; setT(0); playing = true; $("play").textContent = "Pause"; $("stats").classList.remove("show"); }
 function togglePlay() { if (t >= endT()) { restart(); return; } playing = !playing; $("play").textContent = playing ? "Pause" : "Play"; }
@@ -190,7 +191,7 @@ const CUES = [
   ...(STOWAVE ? [] : Array.from({ length: Math.ceil((tsto(T_STILL, 0.2) - (tsto(T_CLENCH, 0.35))) / STO_CP) }, (_, i) => [tsto(T_CLENCH, 0.35) + i * STO_CP, "crush", 0.5 + 0.12 * i])),
   // round 13 (the rolling stomach, 12a4): each ring groans as it forms and crushes as it reaches her middle; the exit slams shut; the crush
   // against it; the spit-back's roar; the finale's clamp
-  ...(STOWAVE ? [...STOW_RINGS.flatMap((R, i) => { const [a, b] = _swT[i].map(evI); return [[a + 0.05, "ringroll", 0.35 + 0.15 * R[4]], [lerp(a, b, R[6] > 0 ? 0.55 : 0.5), "crush", 0.35 + 0.45 * R[4]]]; }),
+  ...(STOWAVE ? [...STOW_RINGS.flatMap((R, i) => { const [a, b] = _swT[i].map(evI), mid = SND20 ? evI(lerp(_swT[i][0], _swT[i][1], R[6] > 0 ? 0.55 : 0.5)) : lerp(a, b, R[6] > 0 ? 0.55 : 0.5); return [[a + 0.05, "ringroll", 0.35 + 0.15 * R[4]], [mid, "crush", 0.35 + 0.45 * R[4]]]; }),   // (snd20: the ring's middle on its own clock: the drive ring's crush fired inside the everter sequence)
     [tsto(T_CLENCH, -0.05), "shut", 0.7], [tsto(T_CLENCH, STOW_CR[1]), "crush", 1], [tsto(T_CLENCH, STOW_CR[1] + 0.12), "creak", 1], [tsto(T_CLENCH, STOW_RE[0] + 0.03), "gush", 0.85], [tsto(T_CLENCH, STOW_RE[1]), "splash"],
     [tsto(T_FLOOD, 0.45), "ringroll", 0.6], [tsto(T_RISE, 0.1), "crush", 0.8], [tsto(T_RISE, 0.25), "creak", 0.9], [tsto(T_STAB, 0.5), "slither", 1.2], [tsto(T_STAB, 1.6), "slither", 1.2], [tsto(T_CLENCH, -1.1), "slither", 1]] : []),
   // round 11 (slow pace): each heave against the coils: the coils creak taut and snap her back (a thud), her cry; under the acid: her breath
@@ -229,7 +230,24 @@ function panOf(where) {   // -1 .. 1: which side of the lens a cue comes from (h
   _panV.applyMatrix4(cam.matrixWorldInverse); return clamp(_panV.x / Math.max(0.6, Math.hypot(_panV.x, _panV.z)), -1, 1) * 0.85;
 }
 const ESC_CUES = { escaped: [[1.4, "step"], [1.6, "step"], [1.8, "step"], [2.0, "step"], [2.2, "step"], [2.4, "step"], [4.2, "win"]], clawed: [[0.1, "claws"], [0.8, "thud", 0.6], [1.2, "drag", 0.5], [2.0, "thud", 0.4], [4.2, "win"]] };
+/* (snd20) cues scheduled ahead on the audio clock: each frame, every cue whose scene time falls within CUE_LA real seconds of now (the film's
+   speed, its slow motion and its hit-stops integrated: cueAhead) is handed to AU.cue with that lead, so it sounds at its own moment and not on
+   the edge of the frame that crossed it. cueI: the next cue to schedule; cueT: the scene time the schedule has reached (a seek or a pause
+   resets them: cueSync, and cuts what is sounding). The escape's own cues, and thunder, stay on the frame's clock */
+const CUE_LA = 0.14; let cueI = 0, cueT = -1; cuesReady = true;
+function cueSync(v, hard) { cueT = v; let a = 0, b = CUES.length; while (a < b) { const m = (a + b) >> 1; if (CUES[m][0] <= v) a = m + 1; else b = m; } cueI = a; if (hard) AU.cut(); }
+function cueAhead(t0, ct) { let r = 0; for (let u = t0; u < ct - 1e-9; ) { const h = Math.min(ct - u, 0.004); r += h / (S.speed * slowAt(u + h * 0.5)); if (r > CUE_LA) return r; u += h; } return r; }
+function fireCues20(t0, t1) {
+  if (t1 - t0 > 0.5 || t1 < t0) { cueSync(t1, true); return; }
+  if (cueT < t0 - 1e-6 || cueT > t1 + CUE_LA * S.speed + 0.05) cueSync(t0, false);   // (the schedule is not where play is: resync, nothing fired twice or lost)
+  const lim = escapeAt !== null ? escapeAt : 1e9;
+  while (cueI < CUES.length) { const [ct, fx, arg, wh] = CUES[cueI]; if (ct > t1 + CUE_LA * S.speed) break; const w = ct <= t1 ? 0 : cueAhead(t1, ct); if (w > CUE_LA) break;
+    cueI++; cueT = ct; if (ct < lim) AU.cue(ct, wh, panOf(wh), fx, arg, w); }
+  if (escapeAt === null) { if (S.sky === "storm") for (const s of STRIKES) if (s > t0 && s <= t1) AU.fire("thunder"); }
+  else for (const [ct, fx, arg] of ESC_CUES[branch]) { const a = ct + escapeAt; if (a > t0 && a <= t1) AU.fire(fx, arg); }
+}
 function fireCues(t0, t1) {
+  if (SND20) return fireCues20(t0, t1);
   if (t1 - t0 > 0.5) return;                                              // a seek, not play: nothing to catch up on
   if (escapeAt === null) { for (const [ct, fx, arg, wh] of CUES) if (ct > t0 && ct <= t1) AU.cue(ct, wh, panOf(wh), fx, arg); if (S.sky === "storm") for (const s of STRIKES) if (s > t0 && s <= t1) AU.fire("thunder"); }
   else { for (const [ct, fx, arg, wh] of CUES) if (ct > t0 && ct <= t1 && ct < escapeAt) AU.cue(ct, wh, panOf(wh), fx, arg); for (const [ct, fx, arg] of ESC_CUES[branch]) { const a = ct + escapeAt; if (a > t0 && a <= t1) AU.fire(fx, arg); } }
@@ -283,7 +301,7 @@ function frame(now) { if (!manualClock) frameBody(now); requestAnimationFrame(fr
 /* the scene's step per drawn frame: real time, up to SCENE_DT_MAX (round 18 perf: was 0.05 s, so below 20 fps the film ran in slow motion).
    Every simulation sub-steps its own clock (softbody 12 x 1/60, strands 12 x 1/60, tentacles 24 x 1/120, ropes 30 x 1/120, the lantern
    48 x 1/240, her secondary 30 x 1/120, the walls' flesh ceil(dt*60)): 0.2 s is covered, and stays under the 0.25 s that each reads as a seek. */
-const SCENE_DT_MAX = 0.2;
+const SCENE_DT_MAX = 0.2; let wasPlaying = false;
 function frameBody(now, force) {
   // frame cap: 30 fps on low quality and while paused (nothing moves but the ambience)
   const capMs = (Q.level === "low" || (!playing && !dragging && !flyKeysDown())) ? 31 : 0;
@@ -307,6 +325,7 @@ function frameBody(now, force) {
     const t0 = t; t += sdt; if (t >= endT()) { t = endT(); playing = false; $("play").textContent = "Replay"; if (S.mode === "attract") { attractTimer = attractTimer || setTimeout(() => { attractTimer = null; const keys = Object.keys(STYLES); applyStyle(keys[Math.floor(Math.random() * keys.length)]); restart(); }, 2200); } }
     fireCues(t0, t);
   }
+  if (SND20 && playing !== wasPlaying) { wasPlaying = playing; if (!playing) cueSync(t, true); }   // (snd20: pause (or the end): cut the voices, the schedule waits at t)
   if (tqActive(t)) { const u = (t - (T_SLASH - 0.55)) / 0.53; $("tq").hidden = false; $("tq").style.setProperty("--tq", (1 + 0.9 * (1 - u)).toFixed(3)); if (u > 0.72 && !tqState) $("tq").classList.add("good"); }
   else { if (!$("tq").hidden) { $("tq").hidden = true; } if (t < T_SLASH - 0.6 || t > T_SLASH) { $("tq").classList.remove("good", "bad"); tqState = null; } }
 
@@ -427,11 +446,11 @@ function frameBody(now, force) {
   // audio beds. Her panic (the pose's fear and flail, the face's tears and blown pupils) drives her heart and her breath; across the stomach
   // everything ramps: the heart climbs, the churn thickens, each crushing wave swells the bed, the acid hisses louder as it rises, a low tone creeps up
   const hunt = escapeAt === null ? sm(T_TRIP, T_EDGE, t) * (1 - sm(T_SNAP, T_SNAP + 0.3, t)) : sm(T_TRIP, T_EDGE, Math.min(t, escapeAt)) * (1 - sm(escapeAt, escapeAt + 1.5, t));
-  const taken = escapeAt === null, inside = taken && inGut(t), ramp = taken ? sm(T_SPLASH, tsto(T_STILL, -0.4), t) : 0, underW = taken ? (STO_PACE ? sm(T_SUB - 0.05, T_SUB + 0.35, t) : sm(tsto(T_STILL, -0.15), tsto(T_STILL, 0.25), t)) : 0, gone = taken ? sm(tsto(T_STILL, 0.3), tsto(T_BLACK, -0.1), t) : 0;
+  const taken = escapeAt === null, inside = taken && inGut(t), ramp = taken ? (SND20 ? sm(evK(T_SPLASH), evK(tsto(T_STILL, -0.4)), evW(t)) : sm(T_SPLASH, tsto(T_STILL, -0.4), t)) : 0,   /* (snd20: the stomach's rise on the insert clock: with the two added beats it was stretched over 36 s more, so the fight before them lost its tension tone, her heart's and the score's climb; it holds through them) */ underW = taken ? (STO_PACE ? sm(T_SUB - 0.05, T_SUB + 0.35, t) : sm(tsto(T_STILL, -0.15), tsto(T_STILL, 0.25), t)) : 0, gone = taken ? sm(tsto(T_STILL, 0.3), tsto(T_BLACK, -0.1), t) : 0;
   const calm = taken ? 0 : sm(escapeAt + 0.5, escapeAt + 4, t);
   const hush = taken ? chokeHush(t) : 0, hk = 1 - 0.88 * hush;           // the choke's long hold: everything drops away but her heart (and the creaks, cues)
   const panic = clamp((0.5 * P.fear + 0.2 * P.flail + 0.18 * (FACE.tear || 0) + 0.12 * (FACE.pupil > 0.6 ? 1 : 0) + 0.15 * ramp) * (1 - 0.7 * calm), 0, 1);
-  AU.update(dt, { gt: t, gin: taken && playing && t > T_IN - 0.3 && t < T_BONES + 0.5, crickets: (t < T_TWITCH ? 1 : escapeAt !== null ? sm(escapeAt + 3, escapeAt + 6, t) : sm(T_AFTER + 1, T_AFTER + 3, t)) * (S.sky === "storm" ? 0.3 : 1), drone: hk * Math.max(sm(T_TWITCH, T_BURST, t) * (escapeAt === null ? 1 - sm(T_AFTER, T_AFTER + 1.5, t) : 1 - sm(escapeAt, escapeAt + 1, t)), escapeAt === null ? 1.3 * sm(T_IN - 0.3, T_IN + 0.5, t) * (1 - sm(T_STILL, T_BLACK, t)) + 0.6 * sm(T_BONES, T_BONES + 1, t) * (1 - sm(T_BONES_END, T_AFTER, t)) : 0), wind: S.sky === "storm" ? 1 : 0.3,
+  AU.update(dt, { gt: t, rdt: SND20 ? Math.min(1, rdt) : 0, paused: SND20 && !playing, gin: taken && (playing || SND20) && t > T_IN - 0.3 && t < T_BONES + 0.5, crickets: (t < T_TWITCH ? 1 : escapeAt !== null ? sm(escapeAt + 3, escapeAt + 6, t) : sm(T_AFTER + 1, T_AFTER + 3, t)) * (S.sky === "storm" ? 0.3 : 1), drone: hk * Math.max(sm(T_TWITCH, T_BURST, t) * (escapeAt === null ? 1 - sm(T_AFTER, T_AFTER + 1.5, t) : 1 - sm(escapeAt, escapeAt + 1, t)), escapeAt === null ? 1.3 * sm(T_IN - 0.3, T_IN + 0.5, t) * (1 - sm(T_STILL, T_BLACK, t)) + 0.6 * sm(T_BONES, T_BONES + 1, t) * (1 - sm(T_BONES_END, T_AFTER, t)) : 0), wind: S.sky === "storm" ? 1 : 0.3,
     heartRate: taken && t > T_IN ? lerp(148 + 34 * ramp, 44, gone) : 68 + 62 * panic + 24 * hunt + 30 * (taken ? sm(T_POP, T_SNAP, t) : 0),
     heartAmt: playing ? Math.max(hunt, 0.95 * hush, 0.5 * sm(T_TWITCH, T_BURST + 0.3, t) * (t < T_TRIP ? 1 : 0), taken ? Math.max(sm(T_HANG, T_SNAP, t) * (1 - sm(T_SNAP, T_SNAP + 0.2, t)), sm(T_IN, T_IN + 1, t) * (0.6 + 0.4 * ramp) * (1 - sm(tsto(T_BLACK, -0.5), T_BLACK, t))) : 0) : 0,
     panic, breathAmt: playing && char.visible && t < endT() - 0.1 ? Math.max(0.25 * sm(T_TWITCH, T_BURST, t), panic) * (1 - 0.45 * (FACE.speak || 0)) * (1 - underW) * (1 - hush) * (taken && t >= T_BLACK ? 0 : 1) * (1 - 0.5 * calm) : 0,
@@ -486,11 +505,17 @@ function frameBody(now, force) {
   $("tread").textContent = `${t.toFixed(1)} / ${endT().toFixed(0)} s`;
   if (document.activeElement !== $("scrub")) $("scrub").value = Math.round((t / endT()) * 1000);
 }
+/* (snd20, the phone) the tab hidden: the sound is suspended; back: resumed; and any touch, click or key resumes a context iOS has stalled */
+if (SND20) { document.addEventListener("visibilitychange", () => { AU.hide(document.hidden); if (!document.hidden) lastReal = performance.now(); });
+  for (const ev of ["pointerdown", "touchend", "keydown", "click"]) window.addEventListener(ev, () => AU.resume(), { capture: true, passive: true });
+  window.addEventListener("pageshow", () => AU.resume()); window.addEventListener("focus", () => AU.resume()); }
 requestAnimationFrame(frame);
 window.__st = { setT: (v) => { setT(v); playing = false; }, S, setFree, start: startGame, setMode, escapeNow: (at) => { setT(at); t = at; triggerEscape(); playing = false; }, get meter() { return meter; }, get t() { return t; }, get branch() { return branch; }, play: (on) => { playing = on; }, camAt: (p, l) => { S.cam = "fixed"; fixedCam = [p, l]; }, her: () => char.position.toArray(), style: (s) => applyStyle(s), sky: (s) => { S.sky = s; }, cine: () => { S.cam = "cine"; fixedCam = null; }, hands: () => [wp(R.armL.hand).toArray(), wp(R.armR.hand).toArray()] };
 // test hooks: follow mode as the button drives it, and the closure's camera-relevant internals for tools/cam_survey.js
 window.__st.follow = (on) => { if (on) { if (S.cam !== "free") setFree(true); if (!orbit.follow) setFollow(true); } else setFree(false); };
-window.__st.audio = { selfTest: () => AU.selfTest(), probe: () => AU.probe(), cues: () => CUES.map((c) => [+c[0].toFixed(2), c[1]]), AU, gsHer, gsHold, gsCues, auRenderOffline, auStats, auWav, GS_MODES, setMode: (m) => AU.setMode(m) };
+window.__st.audio = { info: () => ({ T_END, T_EVB0: T_EVB0 > 1e8 ? null : T_EVB0, T_EVS0: T_EVS0 > 1e8 ? null : T_EVS0, EVB_X, EVS_X, snd20: typeof SND20 !== "undefined" ? SND20 : null, gsCueGain,   // (r20 snd, tools/audio_probe.js)
+    anchors: Object.entries({ T_BURST, T_EDGE, T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_VALVE, T_DUCT, T_FOLDS, T_RELIEF, T_CHOKE, T_CARDIA, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_SPRAY, T_EVB0, T_EVS0, T_CLENCH, T_FLOOD, T_RISE, T_SUB, T_STILL, T_BLACK, T_BONES, T_AFTER, T_CARD, T_STATS, T_END }).filter(([, v]) => v < 1e8).map(([k, v]) => [+v.toFixed(2), k.slice(2)]),
+    cues: CUES.map((c) => [+c[0].toFixed(3), c[1], c[2] === undefined ? null : c[2], c[3] || ""]) }), selfTest: () => AU.selfTest(), probe: () => AU.probe(), cues: () => CUES.map((c) => [+c[0].toFixed(2), c[1]]), AU, gsHer, gsHold, gsCues, auRenderOffline, auStats, auWav, GS_MODES, setMode: (m) => AU.setMode(m) };
 /* round 15 (tools/audio_render.js): drive frames by hand at a fixed real-time step (ms), playing; the display loop stands aside */
 window.__st.tick = (ms) => { manualClock = true; frameBody(lastReal + ms, true); }; window.__st.manual = (on) => { manualClock = on; };
 window.__st.stepTo = (v) => { setT(v); playing = false; frameBody(performance.now(), true); };   // one whole frame at scene time v, synchronously (tools/cam_lens.js: what the very first frame after a cut shows)
