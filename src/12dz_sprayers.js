@@ -1283,3 +1283,4 @@ function evsShots(t, out) {
 if (EVS_ON) window.__evs = { t0: T_EVS0, t1: T_EVS1, K: EVS, clr: EVS_CLR, shot: () => SPW_SHOT.name,
   sto: (t) => { const g = (p) => { const q = p.clone().sub(STO); return [q.dot(away), q.dot(side), q.y].map((v) => +v.toFixed(2)); }; return { her: g(char.position), head: g(headW()), roots: SPW.map((S) => g(sprWall(S.dir, t, new V()))), rootsF: SPW.map((S) => window.__evs.f([...sprWall(S.dir, t, new V()).toArray(), t])), herF: window.__evs.f([...headW().toArray(), t]), o: g(evsQ(t).o), R: [STO_R.x, STO_R.y, STO_R.z], pool: +(poolYAt(t) - STO.y).toFixed(2) }; }, f: (p) => { const Q = evsQ(+p[3]); const q = new V(p[0], p[1], p[2]).sub(Q.o); return [q.dot(Q.x), q.y, q.dot(Q.z)].map((v) => +v.toFixed(3)); } };
 evsInit();
+if (FACE20) f20Lines();   // (face20, 11c: her lines for the pool beat and the everter sequence, on their clocks)

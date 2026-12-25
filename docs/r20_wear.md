@@ -144,3 +144,37 @@ One thing found while gating, not caused by the wear code: in the jungle (12-14 
 its row in 17z_setup is 0.000% at 12, 14, 17, 20; dev plus ONLY the new setup row shows the difference (0.001%, step 3 at 12 s). So adding
 any row to the Run setup table perturbs those specks slightly. Also, still_ab's first sample (and any sample where the letterbox bars change)
 can differ by 2-4 rows at the bars' edge, because the bars have a 0.25 s CSS transition in real time; list a throwaway time first.
+
+## 6. Batch 4: marks that read at film distance and on a phone (same toggle; merged with dev v40.96)
+
+Asked by the parent (and qa20 #15): the viewer must SEE her gear being eaten.
+
+- Marks: larger pits (about 2.5x), brown rather than black so a close-up does not read as holes in her, with pale frayed rims that are also
+  drawn after the lighting, so they hold against her rim light; stronger bleach; each hit doses more (a clear step per spew).
+- Fur and hair: wet strings (long down her, narrow across) that darken between the clumps; her hair goes stringy after the deluge; her tail
+  mats from the pool. No pits on fur.
+- Gear: anything tagged gear inside the mask (the pack and its straps behind her back) dulls, greys and is eaten pale in patches.
+- Steam: denser at a hit, thinning over 3-4 s to a faint smoulder; slightly larger wisps.
+- acid18's `evsWear` (sleeves +0.22, acid +0.12 at A's direct hit) and the zone marks agree: both key off the same moment
+  (`T_EVS0 + EVS.aSpew`; mine through `SPR_HITS`, part "@A": her left shoulder and sleeve, upper arm, upper back).
+
+qa20 #7 (a flat dark rectangle by her forearm, 96.98-97.9 s): it is there with `snaptrap-wear20=off` too (left column of the strip below, by
+her armpit), so it is not one of these marks. Not identified yet.
+
+Wear off | on at 97.4 s and 113 s, detailed then PS1, and 66 s: `img/r20/wear/b4_off_on.png`
+
+Gates (batch 4): seek_test OK on ps1 and detailed; still_ab with the toggle off on both pages against dev (v40.96), 12 samples 20-122.5 s:
+0.000% on ps1 and detailed; shader probe (default, detailed, bold-her=classic, sprayers=off, quality=low, style=ps1; 9 times): 0 failing
+(default and detailed needed a second run: the first timed out on page load with ten browsers running at once).
+
+Clip, real speed, PS1, wear off | on, 106.5-114.5 s: `img/r20/wear/b4_spews_ps1_off_on.mp4`; frames every 8th: `img/r20/wear/b4_ps1_frames.png`.
+The detailed-model clip for this batch did not finish rendering (stopped at the background time limit).
+
+PS1 in motion: the marks read (her back and sleeves go pale and pitted through the spews). The steam reads as thin pale vertical streaks
+at PS1's resolution, most of them during the deluge; they are soft and slow but there are a lot of them. Not fixed in this batch.
+
+qa19 #43 (her body breaks into flat patches under the pool, 122.17 s): `img/r20/wear/b4_122.17_off_on_diff.png` (wear off | on | difference).
+The flat orange patches are there with the toggle off, so they are not the waterline masks; they are the parts of her that break the
+surface (bright, rim-lit fur) against the parts just under it (dimmed by the nearly opaque acid). Holding the shirt and shorts tracks at
+their landing values was tried and made no difference, so it was not kept. Also: in still_ab a jump straight from 20 s to 122.17 s gave an
+identical frame on both pages; put a neighbouring time first.
