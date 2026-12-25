@@ -20193,13 +20193,13 @@ const S21 = !SPEW21 ? null : (() => {
   /* ---- a runnel: a flattened ribbon down a path of NPt points on her proxy (or the wall), its head at arc length hd, a bead at the head ---- */
   const NPt = LO ? 9 : 13, RP = Array.from({ length: NPt }, () => new V()), RN = Array.from({ length: NPt }, () => new V()), _rd = new V(), _rt = new V(), _rb = new V(), _rp = new V(), _rn = new V(), _rq = new V(), END = { x: 0, y: 0, z: 0, off: false, n: 0 };
   /* the path on her: from P0 (on her surface) it goes down her, starting along `bias`; it never crosses to her front; it ends where it would hang under her */
-  function pathHer(P0, bias, len, seed) { let n = 0; const step = len / (NPt - 1); RP[0].copy(P0); sdN(RP[0], RN[0]); n = 1; END.off = false;
+  function pathHer(P0, bias, len, seed, along) { let n = 0; const step = len / (NPt - 1); RP[0].copy(P0); sdN(RP[0], RN[0]); n = 1; END.off = false;
     for (let k = 1; k < NPt; k++) { const p = RP[k].copy(RP[k - 1]), nn = RN[k - 1], f = k / (NPt - 1);
-      _rd.set(bias.x * (1 - f) * 1.4 + 0.25 * Math.sin(f * 5 + seed), -1, bias.z * (1 - f) * 1.4 + 0.25 * Math.cos(f * 4.3 + 1.7 * seed)); _rd.addScaledVector(nn, -_rd.dot(nn));
+      _rd.set(bias.x * (1 - f) * 1.4 + 0.25 * Math.sin(f * 5 + seed), -1, bias.z * (1 - f) * 1.4 + 0.25 * Math.cos(f * 4.3 + 1.7 * seed)); if (along) _rd.addScaledVector(along, 1.6); _rd.addScaledVector(nn, -_rd.dot(nn));
       const fd = _rd.dot(F.fr); if (fd > 0) _rd.addScaledVector(F.fr, -fd);
       if (_rd.lengthSq() < 0.02) { _rd.copy(bias).addScaledVector(nn, -bias.dot(nn)); if (_rd.lengthSq() < 1e-4) break; }
       _rd.normalize(); p.addScaledVector(_rd, step); const d = sdN(p, RN[k]);
-      if (d > step * 1.5 || RN[k].y < -0.72) { END.off = true; break; }
+      if (d > step * 1.5 || RN[k].y < (along ? -0.93 : -0.72)) { END.off = true; break; }
       p.addScaledVector(RN[k], 0.002 - d); if (_rq.copy(p).sub(F.mid).dot(F.fr) > 0.06) break; n++; }
     END.n = n; return n; }
   const _wd = new V(), _wh = new V();
@@ -20208,14 +20208,14 @@ const S21 = !SPEW21 ? null : (() => {
       _wd.copy(_wh).applyAxisAngle(UP, mw).multiplyScalar(Math.cos(phi)).setY(Math.sin(phi)).normalize(); sprWall(_wd, t, RP[k], RN[k]); n++; if (RP[k].y < py) { RP[k].y = py; END.off = true; break; } }
     END.n = n; return n; }
   /* draw the path RP[0..n): a = its age, fl how long it is fed, spd its head's speed, w its half width; -> END (its last point, and whether it runs off) */
-  function ribbon(bk, n, len, a, fl, spd, w, seed, e) {
+  function ribbon(bk, n, len, a, fl, spd, w, seed, e, lift = 0) {
     if (n < 2 || a <= 0) return false; const L = len * (n - 1) / (NPt - 1), hd = L * (1 - Math.exp(-a * spd / Math.max(0.05, len))), env = sm(0, 0.1, a) * (1 - 0.55 * sm(fl, fl + 0.8, a)) * (1 - sm(fl + 1.3, fl + 2.7, a));
     if (env < 0.02 || hd < 0.012) return false; const nr = LO ? 8 : 12; if (bk.left() < nr + 2) return false;
     for (let j = 0; j < nr; j++) { const f = j / (nr - 1), sg = hd * f, x = sg / L * (n - 1), i0 = Math.min(n - 2, Math.floor(x)), g = x - i0;
       _rp.copy(RP[i0]).lerp(RP[i0 + 1], g); _rn.copy(RN[i0]).lerp(RN[i0 + 1], g).normalize(); _rt.copy(RP[i0 + 1]).sub(RP[i0]).normalize(); _rb.crossVectors(_rt, _rn).normalize();
-      const bead = sm(0.72, 0.93, f) * (1 - sm(0.96, 1.0, f) * 0.5), ww = w * env * (lerp(1.55, 0.7, sm(0, 0.6, f)) * (0.75 + 0.25 * N1(sg * 16 - a * 0.8, seed)) + 0.55 * bead) * sprLensK(_rp.x, _rp.y, _rp.z), tk = ww * (0.3 + 0.35 * bead);
+      const bead = sm(0.72, 0.93, f) * (1 - sm(0.96, 1.0, f) * 0.5), ww = w * env * (lerp(1.55, 0.7, sm(0, 0.6, f)) * (0.75 + 0.25 * N1(sg * 16 - a * 0.8, seed)) + 0.55 * bead) * sprLensK(_rp.x, _rp.y, _rp.z), tk = ww * (0.42 + 0.35 * bead);
       if (j === 0) bk.pt(_rp.x, _rp.y, _rp.z);
-      _rp.addScaledVector(_rn, tk * 0.35); bk.ring(_rp, _rn, _rb, tk, ww, 0, 0, sg * 1.2, e);
+      _rp.addScaledVector(_rn, lift + tk * 0.5); bk.ring(_rp, _rn, _rb, tk, ww, 0, 0, sg * 1.2, e);
       if (j === nr - 1) { bk.pt(_rp.x, _rp.y, _rp.z); END.x = _rp.x; END.y = _rp.y; END.z = _rp.z; } }
     return hd > 0.93 * L;
   }
@@ -20226,7 +20226,7 @@ const S21 = !SPEW21 ? null : (() => {
   const _g1 = new V(), _g2 = new V(), _gp = new V(), _gt = new V(), _gn = new V(), _gb = new V(), _gv = new V(), _gq = new V();
   function tongues(bk, C, Ax, ai, t, py, o) {
     _g1.set(0, 1, 0).cross(Ax); if (_g1.lengthSq() < 1e-4) _g1.set(1, 0, 0).cross(Ax); _g1.normalize(); _g2.crossVectors(Ax, _g1);
-    let thd = 0; if (o.Dv) thd = Math.atan2(o.Dv.dot(_g2), o.Dv.dot(_g1)); const nr = o.nr || (LO ? 5 : 7), Q = F.Q;
+    let thd = 0; if (o.Dv) thd = Math.atan2(o.Dv.dot(_g2), o.Dv.dot(_g1)); const nr = o.nr || (LO ? 7 : 11), Q = F.Q;
     for (let k = 0; k < o.n; k++) { const hk = (c) => H(k * 13 + o.seed, 150 + c), th = (k + 0.7 * hk(0)) / o.n * TAU, lean = 1 + (o.lean || 0) * Math.cos(th - thd), T = o.T * (0.7 + 0.5 * hk(1)); if (lean < 0.35 || bk.left() < nr + 3) continue;
       const cx = Math.cos(th), cy = Math.sin(th), rx = _g1.x * cx + _g2.x * cy, ry = _g1.y * cx + _g2.y * cy, rz = _g1.z * cx + _g2.z * cy;
       if (o.noFront && rx * F.fr.x + rz * F.fr.z > 0.25) continue;   // (none across her front)
@@ -20238,7 +20238,7 @@ const S21 = !SPEW21 ? null : (() => {
         if (o.wall) { const z = _gq.copy(_gp).sub(Q.o).dot(Q.z); if (z < 0.025) _gp.addScaledVector(Q.z, 0.025 - z); }
         if (_gp.y < py) { if (j < 2) break; _gp.y = py; }
         _gt.set(_gv.x, _gv.y - 9.8 * tau, _gv.z).normalize(); _gn.set(0, 1, 0).cross(_gt); if (_gn.lengthSq() < 1e-6) _gn.set(1, 0, 0); _gn.normalize(); _gb.crossVectors(_gt, _gn);
-        const tip = t1 >= T - 1e-6 ? sm(0.7, 0.95, f) : sm(0.6, 0.9, f), r = o.r * (0.6 + 0.7 * hk(6)) * Math.min(1, 0.25 + lv) * (1 - (o.taper === undefined ? 0.4 : o.taper) * f + 0.45 * tip * (1 - 0.6 * sm(0.93, 1, f))) * (0.85 + 0.2 * N1(e * 8, k + o.seed)) * sprLensK(_gp.x, _gp.y, _gp.z);
+        const tip = t1 >= T - 1e-6 ? sm(0.7, 0.95, f) : sm(0.6, 0.9, f), r = o.r * (0.6 + 0.7 * hk(6)) * Math.min(1, 0.25 + lv) * (1 - (o.taper === undefined ? 0.4 : o.taper) * f + 0.45 * tip * (1 - 0.6 * sm(0.93, 1, f))) * (0.85 + 0.2 * N1(e * 8, k + o.seed)) * lerp(1, (0.38 + 0.85 * Math.pow(0.5 + 0.5 * Math.sin(TAU * (em * (7 + 4 * hk(7)) + hk(8))), 1.3)), sm(0.15, 0.6, f)) * sprLensK(_gp.x, _gp.y, _gp.z);
         if (lv < 0.03 || r < 0.0015) { if (open) { bk.pt(_gp.x, _gp.y, _gp.z); open = false; } continue; }
         if (!open) { bk.pt(_gp.x, _gp.y, _gp.z); open = true; }
         bk.ring(_gp, _gn, _gb, r, r, 0.12, tau * 20 + k, tau * 2, e); }
@@ -20270,7 +20270,7 @@ const S21 = !SPEW21 ? null : (() => {
       if (lv > 0.02) { _dv.set(HIT.vx, HIT.vy, HIT.vz); _dv.addScaledVector(_ax, -_dv.dot(_ax)); const dl = _dv.length(); if (dl > 1e-4) _dv.multiplyScalar(1 / dl);
         const burst = 1 + 0.7 * Math.exp(-ai / 0.16);
         shell(bkShell, LA, _ax, { R: 0.05 * lv * burst, Hh: 0.03 * lv * burst, r0: R * 0.9, th: 0.016, lean: 0.3, Dv: _dv, seed: 3.1, e: t, droop: 0.7 });
-        tongues(bkTng, LA, _ax, ai, t, py, { n: LO ? 5 : 6, T: 0.27, fl: A.fl, lvf: (em) => land(A, em, 0.6), up: 0.95, out: 0.6, r: 0.028, taper: 0.3, r0: R * 0.8, lean: 0.4, Dv: _dv, carry: 0.35, seed: 31, noFront: true });
+        tongues(bkTng, LA, _ax, ai, t, py, { n: LO ? 5 : 6, T: 0.22, fl: A.fl, lvf: (em) => land(A, em, 0.6), up: 0.85, out: 0.5, r: 0.03, taper: 0.2, r0: R * 0.8, lean: 0.4, Dv: _dv, carry: 0.2, seed: 31, noFront: true });
         /* streaks off the crown: up and out, carried the way the stream was going */
         const RC = LO ? 34 : 70; for (let q = Math.max(0, Math.ceil((ai - 0.5) * RC)); q <= Math.floor(Math.min(ai, A.fl) * RC); q++) { const tk = q / RC, a = ai - tk, lk = land(A, tk, 0.6); if (lk < 0.25 || H(q, 71) > lk) continue;
           const an = TAU * H(q, 72), up = (1.0 + 1.5 * H(q, 73)) * (q < 10 ? 1.3 : 1), out = 0.5 + 1.2 * H(q, 74); _e1.set(0, 1, 0).cross(_ax).normalize(); _e2.crossVectors(_ax, _e1);
@@ -20281,7 +20281,8 @@ const S21 = !SPEW21 ? null : (() => {
       const NRn = LO ? 4 : 7; if (ai > 0) for (let k = 0; k < NRn; k++) { const hk = (c) => H(k * 17 + 3, 80 + c), a = ai - 0.05 - 0.22 * hk(0), back = k % 2 === 1;
         _bi.copy(F.out).multiplyScalar(sgn * (back ? 0.15 + 0.5 * hk(1) : 0.9)).addScaledVector(F.fr, back ? -0.9 : -0.1 - 0.5 * hk(2)).normalize();
         _p0.copy(LA).addScaledVector(_bi, 0.02 + 0.03 * hk(3)); const d = sdN(_p0, _n0); _p0.addScaledVector(_n0, 0.002 - d);
-        const len = 0.24 + 0.3 * hk(4), n = pathHer(_p0, _bi, len, k * 2.3 + 1), off = END.off, done = ribbon(bkRun, n, len, a, A.fl, 1.5 + 1.2 * hk(5), 0.012 + 0.009 * hk(6), k * 5.1 + 1, t);
+        const len = back ? 0.24 + 0.3 * hk(4) : 0.3 + 0.08 * hk(4), n = pathHer(_p0, _bi, len, k * 2.3 + 1, back ? null : _t1.copy(F.eL).sub(F.sL).normalize()), off = END.off, done = ribbon(bkRun, n, len, a, A.fl, 1.5 + 1.2 * hk(5), 0.014 + 0.01 * hk(6), k * 5.1 + 1, t, 0.014);
+        if (k === 0) DBG.run = []; DBG.run.push([n, off ? 1 : 0, +(END.y - LA.y).toFixed(2), +a.toFixed(2)]);
         if (done && off && a < A.fl + 2.6) { drips(a - 3 * len / 2.0, 0.34 + 0.2 * hk(7), k * 31 + 5, py, t, 0.006); if (k === 0) PL.A.set(END.x, py, END.z); } }
       if (PL.A.lengthSq() === 0 || ai < 0.3) PL.A.set(F.eL.x, py, F.eL.z);
       DBG.A = { tf: +A.tf.toFixed(3), hit: HIT.on, L: LA.toArray().map((v) => +v.toFixed(3)), headGap: +(LA.distanceTo(F.hd)).toFixed(3) }; }
@@ -20293,7 +20294,7 @@ const S21 = !SPEW21 ? null : (() => {
       if (lv > 0.02) { _dv.set(HIT.vx, HIT.vy - 2.5, HIT.vz); _dv.addScaledVector(_wn, -_dv.dot(_wn)); const dl = _dv.length(); if (dl > 1e-4) _dv.multiplyScalar(1 / dl);
         const burst = 1 + 0.6 * Math.exp(-ai / 0.16);
         shell(bkShell, LB, _wn, { R: 0.06 * lv * burst, Hh: 0.022 * lv * burst, r0: R * 0.9, th: 0.014, lean: 0.4, Dv: _dv, seed: 5.3, e: t, droop: 0.8, sag: 0.02 });
-        tongues(bkTng, LB, _wn, ai, t, py, { n: LO ? 5 : 7, T: 0.27, fl: B.fl, lvf: (em) => land(B, em, 0.5), up: 0.8, out: 0.65, r: 0.024, taper: 0.3, r0: R * 0.8, lean: 0.5, Dv: _dv, carry: 0.3, seed: 57, wall: true });
+        tongues(bkTng, LB, _wn, ai, t, py, { n: LO ? 5 : 6, T: 0.22, fl: B.fl, lvf: (em) => land(B, em, 0.5), up: 0.75, out: 0.55, r: 0.026, taper: 0.2, r0: R * 0.8, lean: 0.5, Dv: _dv, carry: 0.3, seed: 57, wall: true });
         /* the fan: streaks thrown from the wall onto her near shoulder and her hair (aimed above and behind her face), and some wide */
         const RC = LO ? 40 : 85; for (let q = Math.max(0, Math.ceil((ai - 0.5) * RC)); q <= Math.floor(Math.min(ai, B.fl) * RC); q++) { const tk = q / RC, a = ai - tk, lk = land(B, tk, 0.5); if (lk < 0.25 || H(q, 91) > lk) continue;
           const h1 = H(q, 92), h2 = H(q, 93), h3 = H(q, 94), tfl = 0.17 + 0.16 * H(q, 95);
@@ -20310,7 +20311,7 @@ const S21 = !SPEW21 ? null : (() => {
       const NS = LO ? 2 : 3; if (ai > 0.25) for (let k = 0; k < NS; k++) { const hk = (c) => H(k * 23 + 11, 110 + c), a = ai - 0.28 - 0.2 * hk(0);
         _bi.copy(F.out).multiplyScalar((bLeft ? 1 : -1) * (0.3 + 0.6 * hk(1))).addScaledVector(F.fr, -0.3 - 0.6 * hk(2)).normalize();
         _t1.copy(shR).lerp(bLeft ? F.eL : F.eR, 0.1 + 0.1 * hk(3)); _t2.set(0, 0.9, 0).addScaledVector(_bi, 0.4).normalize(); onHer(_t1, _t2, _p0);
-        const len = 0.14 + 0.16 * hk(4), n = pathHer(_p0, _bi, len, k * 2.9 + 4); ribbon(bkRun, n, len, a, B.fl * 0.8, 1.0 + 0.6 * hk(5), 0.007 + 0.005 * hk(6), k * 4.3 + 6, t); }
+        const len = 0.14 + 0.16 * hk(4), n = pathHer(_p0, _bi, len, k * 2.9 + 4); ribbon(bkRun, n, len, a, B.fl * 0.8, 1.0 + 0.6 * hk(5), 0.009 + 0.006 * hk(6), k * 4.3 + 6, t, 0.014); }
       DBG.B = { tf: +B.tf.toFixed(3), L: LB.toArray().map((v) => +v.toFixed(3)), gapHead: +LB.distanceTo(F.hd).toFixed(3) }; }
     /* --- the deluge: onto her hunched upper back and the wall behind her --- */
     if (ok(D) && t > D.tg - 0.5 && t < D.tg + D.fl + 5.5) { const st = SPW_ST[D.i], age = t - D.tg, R = LO ? 0.125 : 0.135;
@@ -20319,20 +20320,20 @@ const S21 = !SPEW21 ? null : (() => {
       if (st.on) { const h = Math.max(0.1, st.M.y - LD.y); D.tf = clamp((-1.6 + Math.sqrt(2.56 + 19.6 * h)) / 9.8, 0.12, 0.5); column(bkDel, D, st, LD, t, R, fD, { n: LO ? 36 : 60, lip: 1.5, flare: 0.05, thin: 0.22, whip: 0.3, wb: 0.42, sink: 0.1 }); }
       const ai = age - D.tf, lv = land(D, ai, 0.4);
       if (ai > 0) { _dv.set(0, 0, 0); if (lv > 0.02) shell(bkShell, LD, UP, { R: 0.17 * lv, Hh: 0.05 * lv, r0: R * 0.8, th: 0.02, lean: 0, seed: 2.7, e: t, droop: 0.9 });
-        tongues(bkTng, LD, UP, ai, t, py, { n: LO ? 7 : 10, T: 0.3, fl: D.fl + 0.1, lvf: (em) => land(D, em, 0.4), up: 1.0, out: 1.25, r: 0.05, taper: 0.25, r0: R * 0.75, seed: 83, wall: true, nr: LO ? 6 : 9 });
+        tongues(bkTng, LD, UP, ai, t, py, { n: LO ? 6 : 8, T: 0.28, fl: D.fl + 0.1, lvf: (em) => land(D, em, 0.4), up: 0.9, out: 1.0, r: 0.05, taper: 0.15, r0: R * 0.75, seed: 83, wall: true });
         /* streaks off the skirt's rim and the wall */
         const RC = LO ? 40 : 90; for (let q = Math.max(0, Math.ceil((ai - 0.55) * RC)); q <= Math.floor(Math.min(ai, D.fl) * RC); q++) { const tk = q / RC, a = ai - tk, lk = land(D, tk, 0.4); if (lk < 0.2 || H(q, 121) > lk) continue;
           const an = TAU * H(q, 122), up = 1.2 + 1.6 * H(q, 123), out = 0.9 + 1.5 * H(q, 124), cx = Math.cos(an), cz = Math.sin(an); _p0.set(LD.x + cx * 0.12, LD.y + 0.03, LD.z + cz * 0.12);
           streak(_p0, cx * out, up, cz * out, a, 0.008 + 0.008 * H(q, 125), 0.36 + 0.16 * H(q, 126), py, t, 0.1); }
         /* wide sheets down the wall behind her */
-        const NW = LO ? 3 : 6; for (let k = 0; k < NW; k++) { const hk = (c) => H(k * 29 + 13, 130 + c), a = ai - 0.05 - 0.3 * hk(0), xo = (k - (NW - 1) / 2) * 0.13 + 0.05 * (hk(1) - 0.5);
+        const NW = LO ? 3 : 5; for (let k = 0; k < NW; k++) { const hk = (c) => H(k * 29 + 13, 130 + c), a = ai - 0.05 - 0.3 * hk(0), xo = (k - (NW - 1) / 2) * 0.13 + 0.05 * (hk(1) - 0.5);
           wallAt(t, hdx + xo, hdy - 0.02 - 0.08 * hk(2), _p0, _n0); _wd.copy(_p0).sub(STO).normalize(); const len = 0.5 + 0.4 * hk(3), n = pathWall(_wd, t, len, k * 4.1 + 3, py);
           ribbon(bkRun, n, len, a, D.fl, 1.6 + 1.0 * hk(4), 0.026 + 0.02 * hk(5), k * 9.1 + 3, t); if (k === 1) PL.Dw.set(RP[n - 1].x + Q.z.x * 0.12, py, RP[n - 1].z + Q.z.z * 0.12); }
         /* runnels over her shoulders and down her arms and back */
-        const NB = LO ? 4 : 7; for (let k = 0; k < NB; k++) { const hk = (c) => H(k * 37 + 17, 140 + c), a = ai - 0.08 - 0.35 * hk(0), left = k % 2 === 0, sg2 = left ? 1 : -1;
+        const NB = LO ? 4 : 5; for (let k = 0; k < NB; k++) { const hk = (c) => H(k * 37 + 17, 140 + c), a = ai - 0.08 - 0.35 * hk(0), left = k % 2 === 0, sg2 = left ? 1 : -1;
           _bi.copy(F.out).multiplyScalar(sg2 * (0.5 + 0.5 * hk(1))).addScaledVector(F.fr, -0.2 - 0.7 * hk(2)).normalize();
           _t1.copy(left ? F.sL : F.sR).lerp(left ? F.eL : F.eR, 0.25 * hk(3)); _t2.set(0, 0.9, 0).addScaledVector(_bi, 0.4).normalize(); onHer(_t1, _t2, _p0);
-          const len = 0.26 + 0.3 * hk(4), n = pathHer(_p0, _bi, len, k * 3.3 + 7), off = END.off, done = ribbon(bkRun, n, len, a, D.fl, 1.6 + 1.2 * hk(5), 0.014 + 0.012 * hk(6), k * 6.7 + 9, t);
+          const len = 0.26 + 0.3 * hk(4), n = pathHer(_p0, _bi, len, k * 3.3 + 7), off = END.off, done = ribbon(bkRun, n, len, a, D.fl, 1.6 + 1.2 * hk(5), 0.016 + 0.012 * hk(6), k * 6.7 + 9, t, 0.014);
           if (done && off && a < D.fl + 2.6) drips(a - 3 * len / 2.2, 0.3 + 0.2 * hk(7), k * 41 + 9, py, t, 0.007); } }
       PL.D.set(LD.x + Q.z.x * 0.28, py, LD.z + Q.z.z * 0.28); PL.D1.copy(PL.D).addScaledVector(Q.x, 0.34); PL.D2.copy(PL.D).addScaledVector(Q.x, -0.36); if (PL.Dw.lengthSq() === 0) PL.Dw.set(LD.x, py, LD.z);
       DBG.D = { tf: +D.tf.toFixed(3), L: LD.toArray().map((v) => +v.toFixed(3)), M: st.M.toArray().map((v) => +v.toFixed(3)), ri: +(st.ri || 0).toFixed(3), on: st.on }; }
@@ -20347,7 +20348,7 @@ const S21 = !SPEW21 ? null : (() => {
     for (const [tl, sg, pl] of LAND) { const a = t - tl; if (a < 0 || a > 2.5) continue; const P = PL[pl]; if (n >= 6) break; const o = LP[n++]; o.x = P.x; o.z = P.z; o.age = a; o.strength = sg; LOUT.push(o); }
     LOUT.sort((a, b) => b.strength - a.strength); return LOUT; }
   const AIM = { A: LA, B: LB, D: LD };
-  window.__spew21 = { on: true, A, B, D, dbg: () => ({ lx: DBG.lx, rx: DBG.rx, ms: +DBG.ms.toFixed(3), stk: DBG.stk, A: DBG.A, B: DBG.B, D: DBG.D, rings: [bkCol.j, bkDel.j, bkShell.j, bkTng.j, bkRun.j] }), land: (t) => landAt(t).map((o) => ({ x: +o.x.toFixed(2), z: +o.z.toFixed(2), age: +o.age.toFixed(2), strength: o.strength })), hits: () => spew21HitsAt(), impacts: () => spew21Impacts() };
+  window.__spew21 = { on: true, A, B, D, dbg: () => ({ run: DBG.run, lx: DBG.lx, rx: DBG.rx, ms: +DBG.ms.toFixed(3), stk: DBG.stk, A: DBG.A, B: DBG.B, D: DBG.D, rings: [bkCol.j, bkDel.j, bkShell.j, bkTng.j, bkRun.j] }), land: (t) => landAt(t).map((o) => ({ x: +o.x.toFixed(2), z: +o.z.toFixed(2), age: +o.age.toFixed(2), strength: o.strength })), hits: () => spew21HitsAt(), impacts: () => spew21Impacts() };
   return { A, B, D, ok, frame, landAt, grp, AIM };
 })();
 /* (12dz) is this gush drawn here? then 12dz skips its own stream, crown, drops and film runs for it */
