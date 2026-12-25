@@ -28,7 +28,7 @@ How it was measured:
    - So it springs back off her as fast as it clamps on, and the whole chamber breathes uniformly: stoGoals' global swell terms and the scale.
    - Muscle clenches hard and lets go slowly and heavily.
    - **Batch 1:** the flesh lets go at 13 rad/s and still closes at 30. Near her (bodySD < 0.1–0.35 m) it follows her push as before, because her tail's fur stood 17 mm through it at 77.25.
-   - **Still to do:** the uniform breathing. The proposal is to replace the global swell with slow travelling contraction bands.
+   - **Batch 4:** slow contraction bands roll along the chamber in place of its uniform swell, before the clench.
 4. **Fins at the edge of the sight-line window.** The wall is pushed out of the line from the lens to her face along its own spokes from the centre.
    - A spoke grazing that cylinder's side exits at its far end, capped at 0.6 m. Its neighbour, which misses the cylinder, is not pushed at all.
    - Adjacent columns stood 0.5 m against 1.45 m from the centre (77.2: a fin of wall beside the frame).
@@ -78,12 +78,17 @@ Clips (film lens, 30 fps, real speed, before | after):
 
 Other angles: the engine's fixed lens inside the gut shows only purple murk, and with the spewers on it throws in 12dz `profile`. Raw renders from an orbit lens didn't take the lens. So the second angle here is the film's own cross-section shots. tools/sto_clip.js has `fix:` and `follow:` modes, but neither works in the gut yet.
 
-## In testing: rolling bands (item 3)
+## Batch 4: rolling bands (item 3), default on
 
-`snaptrap-sto19-bands` = on, off by default:
-- stoGoals' uniform swelling is replaced, while she is in the chamber before the clench, by slow contraction bands rolling cardia → exit, with no net swell.
-- Settings: STO19_BK 1.3 bands a length, STO19_BW 1.25 rad/s, STO19_BA 0.05.
-- First try: a tentacle (B) went 2.2 mm through the wall at 78.2, because the bands changed its path. They now fade out a second before the clench; being checked.
+`snaptrap-sto19-bands` = on (default) | off. It only does anything with sto19 on.
+- While she is in the chamber (T_FALL..T_SPLASH in; gone a second before the clench), stoGoals' uniform swelling is replaced by slow contraction bands. They roll from the cardia to the exit, with no net swell.
+  - Settings: STO19_BK 1.3 bands a length, STO19_BW 1.25 rad/s (about 0.7 m/s along the chamber), STO19_BA 0.05 deep.
+- The first try ran into the clench, and the cage's springs carried the bands into it. A tentacle (B) then went 2.2 mm through the wall at 78.2. They now fade out over T_CLENCH − 1.6 .. − 0.6.
+- Gates:
+  - clip_check 46–92 with bands on: 0 bad steps.
+  - Jitter 0.09 / 1.87 (p95 / p99), the same as batch 3.
+  - still_ab with sto19 off: unchanged, 0.000%.
+- The effect is subtle: the section's cut rim shifts slowly (64.5–64.7). Clip: `docs/img/r19/sto19_b4_film_63.9-66.6_before-after.mp4`.
 
 ## Tools
 
