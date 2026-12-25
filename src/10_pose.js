@@ -89,6 +89,10 @@ function poseBase(t) {
     P.lKnee = 1.6 * c; P.rKnee = 2.2 * c; P.lHip = -1.4 * c; P.rHip = -0.9 * c; P.crouchKnee = c; P.pitch = 0.35 * c;
     P.rSh = [lerp(-0.55, -0.9, c), -0.25]; P.rEl = lerp(-0.85, -0.6, c); P.lSh = [-0.3 - 0.5 * c, 0.3]; P.lEl = -0.6;
     P.headX = 0.45 * c; P.headY = 0.25 * afbm((t - T_GEAR) * 0.9, 3) * c; P.spine = 0.08 * c; P.ear = 0.7 * c; P.tailBase = 0.9 + 0.3 * c;
+    if (CAMPACT && t > T_CAMP) {   // (open21, the added look at her over the bones: her head sinks to the skull and stills, a swallow, the machete drawn in against her, then her head comes up)
+      const w = t - T_CAMP, down = sm(0.0, 0.45, w) * (1 - sm(1.0, 1.4, w)), gul = sm(0.55, 0.68, w) * (1 - sm(0.72, 0.95, w)), grip = sm(0.7, 0.95, w), upk = sm(1.0, 1.4, w);
+      P.headX += 0.2 * down + 0.07 * gul - 0.28 * upk; P.headY = lerp(P.headY, 0.05, Math.max(down, upk)); P.spine += 0.05 * down - 0.04 * upk; P.ear = lerp(P.ear, 0.25, down) + 0.5 * upk;
+      P.lSh = [P.lSh[0] - 0.07 * grip, P.lSh[1] - 0.1 * grip]; P.lEl -= 0.2 * grip * (1 - 0.35 * upk); P.tailBase -= 0.25 * down; }
   }
   if (t >= T_SEE && t < T_KNEEL) {                                         // …what's that? stand, turn, creep toward the hole
     const s = spr(T_SEE, 0.45, t, 0.7), ph = 2 * Math.PI * (t - CREEP_T0) / CREEP_TC + Math.PI / 2, a = s * (1 - sm(T_KNEEL - 0.3, T_KNEEL, t));
