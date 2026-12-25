@@ -11863,18 +11863,27 @@ function faceStep(P, t) {
    little to the side away from the everter so it unrolls over her shoulder behind her; the near wall is cut away in a flat section just
    in front of her face (f20UnrollCut), like the chamber's other X-ray face shot. Without the X-ray: sprFaceLens as before. */
 const _f2F = new V(), _f2S = new V(), _f2M = new V();
+/* (batch 4) The lens never follows her spin. Lens 1 (X-ray) keeps the line her face had when the shot began; once her face has come
+   round to the everter's side (her forward against the line to its mouth: a test with no memory, so a seek lands on the same lens) the
+   shot CUTS to lens 2, fixed inside the chamber over the everter's shoulder, looking back at her face. Neither comes nearer than 0.6 m. */
 function f20UnrollXr(t) {
+  if (CAM19_EASE["Her face: it unrolls at her"]) delete CAM19_EASE["Her face: it unrolls at her"];   // (cam19 eases this shot's lens over 0.25 s: with a cut inside the shot that dragged the lens through her head. Only reached under face20 with the X-ray on)
   const hd = headW(), L = F20.lens; _f2F.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_f2q)); _f2F.y = 0; if (_f2F.lengthSq() < 1e-4) _f2F.copy(away); _f2F.normalize();
-  spwVEase("f20uF", _f2F, t, 1.0); _f2F.y = 0; if (_f2F.lengthSq() < 1e-4) _f2F.copy(away); _f2F.normalize();
-  _f2S.crossVectors(_f2F, up(1)).normalize();
-  const M = SPW_ST[0] && SPW_ST[0].on ? SPW_ST[0].M : null, ms = c19Latch("f20u", t, M && _f2S.dot(_f2M.copy(M).sub(hd)) < 0 ? -1 : 1), a = L[0] * Math.PI / 180;
-  const P = hd.clone().addScaledVector(_f2F, Math.cos(a) * L[1]).addScaledVector(_f2S, -ms * Math.sin(a) * L[1]).add(up(L[2]));
-  const aim = hd.clone().add(up(-0.02)); if (M) { aim.lerp(M, L[3]); aim.y = clamp(aim.y, hd.y - 0.12, hd.y + 0.2); }
-  spwVEase("f20uL", P, t, 0.25); spwVEase("f20uT", aim, t, 0.25);
-  if (F20.dbg) F20.dbg = { t, F: _f2F.toArray().map((v) => +v.toFixed(2)), toM: M ? +_f2M.copy(M).sub(hd).normalize().dot(_f2F).toFixed(2) : null, dM: M ? +M.distanceTo(hd).toFixed(2) : null };
+  const K = evsTrackA(t - T_EVS0), M = evsPt(t, K.hx, K.hy, K.hz, new V()), toM = new V().copy(M).sub(hd).setY(0); if (toM.lengthSq() > 1e-4) toM.normalize();   // (the everter's head, where its stalk begins: steady. Its mouth swings over her and its bearing whips about)
+  const u = F20.un, live = u.t !== null && t >= u.t && t - u.t < 0.25, turned = _f2F.dot(toM) > 0.2; u.t = t; u.two = turned;
+  if (turned) {                                                              // lens 2: over the everter's shoulder
+    const d = toM.clone().multiplyScalar(0.75).addScaledVector(_f2F, 0.25).normalize(), s = new V().crossVectors(d, up(1)).normalize(), sg = c19Latch("f20u2", t, s.dot(_f2F) > 0 ? 1 : -1);
+    const P = hd.clone().addScaledVector(d, 0.95).addScaledVector(s, sg * 0.28).add(up(0.14)); stoInside(P, t); bodyPushOut(P, STO_CLR || 0.3); gutSafe(P, t);
+    const r = P.clone().sub(hd), rl = r.length(); if (rl < 0.6) P.copy(hd).addScaledVector(rl > 1e-3 ? r.multiplyScalar(1 / rl) : d, 0.6);
+    spwVEase("f20u2L", P, t, 0.3); return [P, hd.clone().add(up(-0.02))]; }
+  if (!live) { u.F.copy(_f2F); u.ms = new V().crossVectors(_f2F, up(1)).dot(_f2M.copy(M).sub(hd)) < 0 ? -1 : 1; }   // (the shot begins: her face's line, kept)
+  _f2S.crossVectors(u.F, up(1)).normalize(); const a = L[0] * Math.PI / 180;
+  const P = hd.clone().addScaledVector(u.F, Math.cos(a) * L[1]).addScaledVector(_f2S, -u.ms * Math.sin(a) * L[1]).add(up(L[2])), aim = hd.clone().add(up(-0.02));
+  spwVEase("f20uL", P, t, 0.3); spwVEase("f20uT", aim, t, 0.3);
   return [P, aim];
 }
-function f20UnrollCut(t) { const [P] = f20UnrollXr(t), h = headW(), n = P.clone().sub(h).setY(0); if (n.lengthSq() < 1e-4) n.copy(side); n.normalize();
+F20.un = { t: null, F: new V(0, 0, 1), ms: 1, two: false };
+function f20UnrollCut(t) { const [P] = f20UnrollXr(t); if (F20.un.two) return null; const h = headW(), n = P.clone().sub(h).setY(0); if (n.lengthSq() < 1e-4) n.copy(side); n.normalize();
   let dp = 0.18; for (let d = 0.1; d <= 1.3; d += 0.05) { if (clStomach(h.clone().addScaledVector(n, d), t) < 0.1) { dp = Math.max(0.18, d - 0.08); break; } dp = d; }   // (the plane just inside the near wall, clear of her nose)
   return { mode: 2, p: h.clone().addScaledVector(n, dp), n, axis: up(1), len: 1.6 * STO_R.y / 1.05, rad: 2.0 * STO_KH, open: 1 }; }
 function f20UnrollLens(t) { return XRAY_ON ? f20UnrollXr(t) : sprFaceLens(t, pose(t), 24, 0.95, 0.05); }
@@ -20049,7 +20058,7 @@ function evsShots(t, out) {
   add("The everter unrolls (close)", 0, () => { const h = aH(), d = aT().sub(h).normalize(), ev = spwEvertAt(0, t), E = ev ? ev.ext : 0.05, k = 1.37;   // (framed on its sheath's tip and where its mouth will be: the whole proboscis in, as it unrolls)
     const tip = h.clone().addScaledVector(d, 0.26), mo = h.clone().addScaledVector(d, 0.26 + 0.85 * E * k).add(up(-0.45 * E * E * k)), q = tip.lerp(mo, 0.5), s = new V(-d.z, 0, d.x).normalize();
     return [gutSafe(q.clone().addScaledVector(s, 0.5 + 0.35 * E).add(up(0.1)).addScaledVector(d, -0.08), t), q]; });
-  if (FACE20 && XRAY_ON) out.push(["Her face: it unrolls at her", T_EVS0 + EVS.face, () => f20UnrollLens(t), 0, () => f20UnrollCut(t)]);   // (face20, 11c: she faces the wall here, her back to it: her face through an X-ray section of the wall, the everter over her shoulder)
+  if (FACE20 && XRAY_ON) out.push(["Her face: it unrolls at her", T_EVS0 + EVS.face, () => f20UnrollLens(t), 0, undefined, () => f20UnrollCut(t)]);   // (face20, 11c: she faces the wall here, her back to it: her face through an X-ray section of the wall, the everter over her shoulder)
   else add("Her face: it unrolls at her", EVS.face, () => sprFaceLens(t, pose(t), 24, 0.95, 0.05));
   add("It comes at her", EVS.come + 0.2, () => [L(dr(1.25, 1.05, 5.4, 8.2), dr(0.55, 0.4, 5.4, 8.2), dr(1.55, 1.4, 5.4, 8.2)), evsPt(t, -0.12, dr(0.5, 0.25, 6.5, 8.2), 0.35)]);
   add("It rears over her", EVS.rear + 0.1, () => [L(0.45, dr(-0.15, -0.1, 8.4, 10.6), 1.15), evsPt(t, -0.25, dr(0.45, 0.5, 8.4, 10.6), 0.6)]);
@@ -22254,7 +22263,7 @@ function shotBase(t, P) {
   const a = fcShot(shots[i], t); if (CAM19) C19_SPW_WHOLE.value = C19_WHOLE_SHOTS.has(shots[i][0]) ? 1 : 0; SPW_SHOT.name = shots[i][0]; SPW_SHOT.t0 = shots[i][1];   // (r18d batch 11: the shot on screen, for 12dz)
   if (i === shots.length - 1) return a;
   const tb = shots[i + 1][1], blendLen = (CAM19 && !shots[i][4] && CAM19_GLIDE[shots[i + 1][0]]) || (shots[i + 1][3] !== undefined ? shots[i + 1][3] : 0.9);
-  if (shots[i][4]) return a;                                                // (an X-ray shot's lens is out in the earth: no grab push, which would pull it into the gut)
+  if (shots[i][4] || shots[i][5]) return a;                                 // (an X-ray shot's lens is out in the earth: no grab push, which would pull it into the gut)
   if (blendLen <= 0.1) return grabPush(t, a);                               // a hard cut
   const u = sm(tb - blendLen, tb, t);
   if (u <= 0) return grabPush(t, a);
@@ -23178,7 +23187,7 @@ function xrManual(t, P) {
 function xrayFrame(t, P) {
   let x = XR_OFF;
   if (XR.mode !== "off") x = xrManual(t, P);
-  else if (XRAY_ON && S.cam === "cine" && escapeAt === null && SHOTS_MODE === "story") { const sh = curShot(t, P); if (sh && sh[4]) x = sh[4]() || XR_OFF; }
+  else if (XRAY_ON && S.cam === "cine" && escapeAt === null && SHOTS_MODE === "story") { const sh = curShot(t, P); if (sh && sh[4]) x = sh[4]() || XR_OFF; else if (sh && sh[5]) x = sh[5]() || XR_OFF; }   // (face20: a cut in slot 5 is an X-ray cut without the X-ray shots' longer hold (14_camera: +1 s either end, taken from its neighbours))
   const U = XRU; U.uXMode.value = x.mode; bulbMat.userData.xrOff.value = x.whole ? 1 : 0;   // (r18 round 7b: "The lip on her waist" draws the sphincters' rims whole through its section)
   if (x.mode === 1) { U.uXA.value.copy(x.a); U.uXB.value.copy(x.b); U.uXR.value.set(x.r0, x.r1, x.open); U.uXW.value = x.w || 0.06; }
   else if (x.mode === 2) { U.uXP.value.copy(x.p); U.uXN.value.copy(x.n).normalize(); U.uXT.value.copy(x.axis).normalize(); U.uXL.value.set(x.len, x.rad, x.open); U.uXW.value = 0.04; }
