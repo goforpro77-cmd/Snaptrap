@@ -20,6 +20,7 @@ const SPEW21 = !!SPHD && SPEW21_LS;
 const S21 = !SPEW21 ? null : (() => {
   const PS = LOOK.ps1, LO = PS || !!(typeof PHONE !== "undefined" && PHONE && PHONE.on), H = SPHD.hash, N1 = SPHD.n1, TAU = Math.PI * 2;
   const grp = new THREE.Group(); grp.visible = false; scene.add(grp);
+  const NK = typeof PHONE !== "undefined" && PHONE && PHONE.on ? 0.5 : 1;   // (phones: half the ropes and streaks)
   const Qt = (u) => T_EVS0 + u;
   const mk = (k, key, u, fl, post) => { const i = SPW.findIndex((s) => s.key === key), tg = Qt(u), gi = i < 0 ? -1 : SPW[i].gush.findIndex((g) => g[1] === tg && !g[4]); return { k, key, i, gi, tg, fl, post, tf: 0.16, seed: 7 + 13 * i }; };
   const A = mk("A", "S1", EVS.aSpew, 1.3, 0.9), B = mk("B", "S2", EVS.bSpew, 0.8, 0.6), D = mk("D", "S4", EVS.deluge, 1.9, 2.0);
@@ -160,7 +161,8 @@ const S21 = !SPEW21 ? null : (() => {
   function tongues(bk, C, Ax, ai, t, py, o) {
     _g1.set(0, 1, 0).cross(Ax); if (_g1.lengthSq() < 1e-4) _g1.set(1, 0, 0).cross(Ax); _g1.normalize(); _g2.crossVectors(Ax, _g1);
     let thd = 0; if (o.Dv) thd = Math.atan2(o.Dv.dot(_g2), o.Dv.dot(_g1)); const nr = o.nr || (LO ? 7 : 11), Q = F.Q;
-    for (let k = 0; k < o.n; k++) { const hk = (c) => H(k * 13 + o.seed, 150 + c), th = (k + 0.7 * hk(0)) / o.n * TAU, lean = 1 + (o.lean || 0) * Math.cos(th - thd), T = o.T * (0.7 + 0.5 * hk(1)); if (lean < 0.35 || bk.left() < nr + 3) continue;
+    const nT = Math.max(3, Math.ceil(o.n * NK));
+    for (let k = 0; k < nT; k++) { const hk = (c) => H(k * 13 + o.seed, 150 + c), th = (k + 0.7 * hk(0)) / nT * TAU, lean = 1 + (o.lean || 0) * Math.cos(th - thd), T = o.T * (0.7 + 0.5 * hk(1)); if (lean < 0.35 || bk.left() < nr + 3) continue;
       const cx = Math.cos(th), cy = Math.sin(th), rx = _g1.x * cx + _g2.x * cy, ry = _g1.y * cx + _g2.y * cy, rz = _g1.z * cx + _g2.z * cy;
       if (o.noFront && rx * F.fr.x + rz * F.fr.z > 0.25) continue;   // (none across her front)
       const t1 = Math.min(T, ai), t0 = clamp(ai - o.fl, 0, T); if (t1 - t0 < 0.015) continue; let open = false;
@@ -183,6 +185,12 @@ const S21 = !SPEW21 ? null : (() => {
   addL(A, 0.85, 0.3, "A"); addL(A, 1.4, 0.35, "A"); addL(A, 2.0, 0.25, "A"); addL(B, 0.9, 0.35, "B"); addL(B, 1.5, 0.3, "B");
   addL(D, 0.32, 1.0, "D"); addL(D, 0.5, 0.8, "Dw"); addL(D, 0.75, 0.9, "D1"); addL(D, 1.05, 1.0, "D2"); addL(D, 1.4, 0.9, "D"); addL(D, 1.75, 0.85, "Dw"); addL(D, 2.1, 0.7, "D1"); addL(D, 2.6, 0.45, "D"); addL(D, 3.1, 0.35, "D"); addL(D, 3.6, 0.25, "D");
   LAND.sort((a, b) => a[0] - b[0]);
+  /* ---- mist: a few large, faint, soft quads (shaded, normal blending: a haze, never a dot) that rise and spread off where the deluge lands ---- */
+  const MST_N = LO ? 4 : 7, mst = Array.from({ length: MST_N }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: gfSoftTex, color: 0x9a8258, transparent: true, opacity: 0, depthWrite: false, fog: false })); m.frustumCulled = false; m.visible = false; m.renderOrder = 3; grp.add(m); return m; });
+  function mist(C, ai, t, fl, k0, n, big) { for (let q = 0; q < n; q++) { const m = mst[k0 + q]; if (!m) continue; const per = 1.5 + 0.5 * H(q + k0, 171), x = ai / per + H(q + k0, 172), ph = x - Math.floor(x), born = ai - ph * per;
+      const lv = born < 0 ? 0 : sm(0, 0.15, born) * (1 - sm(fl - 0.2, fl + 0.9, born)), an = TAU * H(Math.floor(x) * 7 + q + k0, 173), rd = big * (0.25 + 0.5 * H(q + k0, 174)) * (0.4 + 0.6 * ph);
+      m.position.set(C.x + Math.cos(an) * rd, C.y - 0.05 + 0.32 * ph * big, C.z + Math.sin(an) * rd); const dc = m.position.distanceTo(cam.position), al = 0.14 * lv * Math.sin(Math.PI * ph) * sm(0.5, 1.1, dc);
+      m.visible = al > 0.004; if (!m.visible) continue; m.material.opacity = al; m.quaternion.copy(cam.quaternion); const sz = big * (0.35 + 0.5 * ph); m.scale.set(sz, sz, 1); } }
   /* ---- per frame ---- */
   const LA = new V(), LB = new V(), LD = new V(), _t1 = new V(), _t2 = new V(), _t3 = new V(), _ax = new V(), _dv = new V(), _bi = new V(), _p0 = new V(), _wn = new V(), _wd0 = new V();
   const DBG = { ms: 0, stk: 0, A: null, B: null, D: null, face: 9 };
@@ -190,6 +198,7 @@ const S21 = !SPEW21 ? null : (() => {
   function frame(t) {
     const on = sprGroup.visible && t > A.tg - 1 && t < D.tg + D.fl + 6 && escapeAt === null; grp.visible = on; if (!on) return;
     const T0 = performance.now(), py = poolYAt(t); if (BP.t !== t) updateBodyProxy(); herFrame(t);
+    for (const m of mst) m.visible = false;
     bkCol.begin(); bkDel.begin(); bkShell.begin(); bkTng.begin(); bkRun.begin(); stkUsed = 0; DBG.face = 9;
     const Q = F.Q, hdx = _t1.copy(F.hd).sub(Q.o).dot(Q.x), hdy = F.hd.y - Q.o.y;
     /* which of her shoulders is on A's side (-x in the wall's frame) and which on B's */
@@ -205,7 +214,7 @@ const S21 = !SPEW21 ? null : (() => {
         shell(bkShell, LA, _ax, { R: 0.05 * lv * burst, Hh: 0.03 * lv * burst, r0: R * 0.9, th: 0.016, lean: 0.3, Dv: _dv, seed: 3.1, e: t, droop: 0.7 });
         tongues(bkTng, LA, _ax, ai, t, py, { n: LO ? 5 : 6, T: 0.22, fl: A.fl, lvf: (em) => land(A, em, 0.6), up: 0.85, out: 0.5, r: 0.03, taper: 0.2, r0: R * 0.8, lean: 0.4, Dv: _dv, carry: 0.2, seed: 31, noFront: true });
         /* streaks off the crown: up and out, carried the way the stream was going */
-        const RC = LO ? 34 : 70; for (let q = Math.max(0, Math.ceil((ai - 0.5) * RC)); q <= Math.floor(Math.min(ai, A.fl) * RC); q++) { const tk = q / RC, a = ai - tk, lk = land(A, tk, 0.6); if (lk < 0.25 || H(q, 71) > lk) continue;
+        const RC = (LO ? 34 : 70) * NK; for (let q = Math.max(0, Math.ceil((ai - 0.5) * RC)); q <= Math.floor(Math.min(ai, A.fl) * RC); q++) { const tk = q / RC, a = ai - tk, lk = land(A, tk, 0.6); if (lk < 0.25 || H(q, 71) > lk) continue;
           const an = TAU * H(q, 72), up = (1.0 + 1.5 * H(q, 73)) * (q < 10 ? 1.3 : 1), out = 0.5 + 1.2 * H(q, 74); _e1.set(0, 1, 0).cross(_ax).normalize(); _e2.crossVectors(_ax, _e1);
           _t3.copy(_e1).multiplyScalar(Math.cos(an)).addScaledVector(_e2, Math.sin(an)); const fo = _t3.dot(F.fr); if (fo > 0.2) continue;   // (none thrown across her front or face)
           _p0.copy(LA).addScaledVector(_t3, R * 0.9).addScaledVector(_ax, 0.012);
@@ -214,9 +223,10 @@ const S21 = !SPEW21 ? null : (() => {
       const NRn = LO ? 4 : 7; if (ai > 0) for (let k = 0; k < NRn; k++) { const hk = (c) => H(k * 17 + 3, 80 + c), a = ai - 0.05 - 0.22 * hk(0), back = k % 2 === 1;
         _bi.copy(F.out).multiplyScalar(sgn * (back ? 0.15 + 0.5 * hk(1) : 0.9)).addScaledVector(F.fr, back ? -0.9 : -0.1 - 0.5 * hk(2)).normalize();
         _p0.copy(LA).addScaledVector(_bi, 0.02 + 0.03 * hk(3)); const d = sdN(_p0, _n0); _p0.addScaledVector(_n0, 0.002 - d);
-        const len = back ? 0.24 + 0.3 * hk(4) : 0.3 + 0.08 * hk(4), n = pathHer(_p0, _bi, len, k * 2.3 + 1, back ? null : _t1.copy(F.eL).sub(F.sL).normalize()), off = END.off, done = ribbon(bkRun, n, len, a, A.fl, 1.5 + 1.2 * hk(5), 0.014 + 0.01 * hk(6), k * 5.1 + 1, t, 0.014);
+        const len = back ? 0.24 + 0.3 * hk(4) : 0.3 + 0.08 * hk(4), n = pathHer(_p0, _bi, len, k * 2.3 + 1, back ? null : _t1.copy(F.eL).sub(F.sL).normalize()), off = END.off, done = ribbon(bkRun, n, len, a, A.fl, 1.5 + 1.2 * hk(5), (back ? 0.014 : 0.022) + 0.01 * hk(6), k * 5.1 + 1, t, 0.018);
         if (k === 0) DBG.run = []; DBG.run.push([n, off ? 1 : 0, +(END.y - LA.y).toFixed(2), +a.toFixed(2)]);
         if (done && off && a < A.fl + 2.6) { drips(a - 3 * len / 2.0, 0.34 + 0.2 * hk(7), k * 31 + 5, py, t, 0.006); if (k === 0) PL.A.set(END.x, py, END.z); } }
+      if (ai > 0 && ai < A.fl + 2.5) mist(LA, ai, t, A.fl, MST_N - 2, 2, 0.5);
       if (PL.A.lengthSq() === 0 || ai < 0.3) PL.A.set(F.eL.x, py, F.eL.z);
       DBG.A = { tf: +A.tf.toFixed(3), hit: HIT.on, L: LA.toArray().map((v) => +v.toFixed(3)), headGap: +(LA.distanceTo(F.hd)).toFixed(3) }; }
     /* --- B: onto the wall beside her head, on its side; it splashes onto her near shoulder and her hair --- */
@@ -229,7 +239,7 @@ const S21 = !SPEW21 ? null : (() => {
         shell(bkShell, LB, _wn, { R: 0.06 * lv * burst, Hh: 0.022 * lv * burst, r0: R * 0.9, th: 0.014, lean: 0.4, Dv: _dv, seed: 5.3, e: t, droop: 0.8, sag: 0.02 });
         tongues(bkTng, LB, _wn, ai, t, py, { n: LO ? 5 : 6, T: 0.22, fl: B.fl, lvf: (em) => land(B, em, 0.5), up: 0.75, out: 0.55, r: 0.026, taper: 0.2, r0: R * 0.8, lean: 0.5, Dv: _dv, carry: 0.3, seed: 57, wall: true });
         /* the fan: streaks thrown from the wall onto her near shoulder and her hair (aimed above and behind her face), and some wide */
-        const RC = LO ? 40 : 85; for (let q = Math.max(0, Math.ceil((ai - 0.5) * RC)); q <= Math.floor(Math.min(ai, B.fl) * RC); q++) { const tk = q / RC, a = ai - tk, lk = land(B, tk, 0.5); if (lk < 0.25 || H(q, 91) > lk) continue;
+        const RC = (LO ? 40 : 85) * NK; for (let q = Math.max(0, Math.ceil((ai - 0.5) * RC)); q <= Math.floor(Math.min(ai, B.fl) * RC); q++) { const tk = q / RC, a = ai - tk, lk = land(B, tk, 0.5); if (lk < 0.25 || H(q, 91) > lk) continue;
           const h1 = H(q, 92), h2 = H(q, 93), h3 = H(q, 94), tfl = 0.17 + 0.16 * H(q, 95);
           if (h1 < 0.45) _t3.copy(shR).addScaledVector(UP, 0.07 + 0.06 * h2).addScaledVector(F.fr, -0.02 - 0.08 * h3).addScaledVector(Q.x, sb * 0.08 * (h2 - 0.3));
           else if (h1 < 0.75) _t3.copy(F.hd).addScaledVector(UP, 0.1 + 0.07 * h2).addScaledVector(F.fr, -0.05 - 0.09 * h3).addScaledVector(Q.x, sb * 0.1 * h2);
@@ -255,7 +265,7 @@ const S21 = !SPEW21 ? null : (() => {
       if (ai > 0) { _dv.set(0, 0, 0); if (lv > 0.02) shell(bkShell, LD, UP, { R: 0.17 * lv, Hh: 0.05 * lv, r0: R * 0.8, th: 0.02, lean: 0, seed: 2.7, e: t, droop: 0.9 });
         tongues(bkTng, LD, UP, ai, t, py, { n: LO ? 6 : 8, T: 0.28, fl: D.fl + 0.1, lvf: (em) => land(D, em, 0.4), up: 0.9, out: 1.0, r: 0.05, taper: 0.15, r0: R * 0.75, seed: 83, wall: true });
         /* streaks off the skirt's rim and the wall */
-        const RC = LO ? 40 : 90; for (let q = Math.max(0, Math.ceil((ai - 0.55) * RC)); q <= Math.floor(Math.min(ai, D.fl) * RC); q++) { const tk = q / RC, a = ai - tk, lk = land(D, tk, 0.4); if (lk < 0.2 || H(q, 121) > lk) continue;
+        const RC = (LO ? 40 : 90) * NK; for (let q = Math.max(0, Math.ceil((ai - 0.55) * RC)); q <= Math.floor(Math.min(ai, D.fl) * RC); q++) { const tk = q / RC, a = ai - tk, lk = land(D, tk, 0.4); if (lk < 0.2 || H(q, 121) > lk) continue;
           const an = TAU * H(q, 122), up = 1.2 + 1.6 * H(q, 123), out = 0.9 + 1.5 * H(q, 124), cx = Math.cos(an), cz = Math.sin(an); _p0.set(LD.x + cx * 0.12, LD.y + 0.03, LD.z + cz * 0.12);
           streak(_p0, cx * out, up, cz * out, a, 0.008 + 0.008 * H(q, 125), 0.36 + 0.16 * H(q, 126), py, t, 0.1); }
         /* wide sheets down the wall behind her */
@@ -268,6 +278,7 @@ const S21 = !SPEW21 ? null : (() => {
           _t1.copy(left ? F.sL : F.sR).lerp(left ? F.eL : F.eR, 0.25 * hk(3)); _t2.set(0, 0.9, 0).addScaledVector(_bi, 0.4).normalize(); onHer(_t1, _t2, _p0);
           const len = 0.26 + 0.3 * hk(4), n = pathHer(_p0, _bi, len, k * 3.3 + 7), off = END.off, done = ribbon(bkRun, n, len, a, D.fl, 1.6 + 1.2 * hk(5), 0.016 + 0.012 * hk(6), k * 6.7 + 9, t, 0.014);
           if (done && off && a < D.fl + 2.6) drips(a - 3 * len / 2.2, 0.3 + 0.2 * hk(7), k * 41 + 9, py, t, 0.007); } }
+      if (ai > 0) mist(LD, ai, t, D.fl, 0, MST_N - 2, 1);
       PL.D.set(LD.x + Q.z.x * 0.28, py, LD.z + Q.z.z * 0.28); PL.D1.copy(PL.D).addScaledVector(Q.x, 0.34); PL.D2.copy(PL.D).addScaledVector(Q.x, -0.36); if (PL.Dw.lengthSq() === 0) PL.Dw.set(LD.x, py, LD.z);
       DBG.D = { tf: +D.tf.toFixed(3), L: LD.toArray().map((v) => +v.toFixed(3)), M: st.M.toArray().map((v) => +v.toFixed(3)), ri: +(st.ri || 0).toFixed(3), on: st.on }; }
     /* --- the pool: a low crown where each landing starts --- */

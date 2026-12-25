@@ -80,6 +80,9 @@ const OPEN_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-vi
    "The last camp"): an added shot from past the camp, low, her face over the bones and the pack as she reads it. Every anchor from T_SEE on is CAMP_X later
    (OPEN_S = both of this act's inserts, for the anchors after the taunt) */
 const CAMP_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-open-camp") !== "off"; } catch (e) { return true; } })() ? 1.5 : 0, T_CAMP = 5.7, OPEN_S = OPEN_X + CAMP_X;
+/* open21 batch 4: ACTING IN "The last camp (her face)". localStorage `snaptrap-open-campact` = "on" (default) | "off"; needs the camp shot. In its 1.5 s she looks down at the
+   skull, swallows, shifts her grip on the machete and her eyes come up (10_pose, 11c_face); her line is split so its second half lands on her face (BARKS) */
+const CAMPACT = CAMP_X > 0 && (() => { try { return localStorage.getItem("snaptrap-open-campact") !== "off"; } catch (e) { return true; } })();
 /* open21 batch 1: THE HACK re-posed. localStorage `snaptrap-open-hack` = "on" (default) | "off"; needs the taunt. Through the taunt she lies on her right side, propped on
    that elbow, so the machete arm (the left) is the free one on top; she winds up over her shoulder and cuts a clear arc at the feinting feeler, which whips back out of reach */
 const HACK21 = OPEN_X > 0 && (() => { try { return localStorage.getItem("snaptrap-open-hack") !== "off"; } catch (e) { return true; } })();
@@ -285,7 +288,7 @@ function slowAt(t) {
 const BARKS = [
   // (open20: the opening's lines stood on literal seconds and stayed behind when a beat was inserted (qa20 #35: "My arm, let GO" played in the taunt, 3.3 s before
   //  the feeler took her arm). Each is on the anchor of the thing she is reacting to; with no insert the times are the old ones)
-  [T_SWIPE1 - 0.4, T_SWIPE1 + 0.6, "…ugh. Everything here has thorns."], [T_WALK - 1.1, T_WALK - 0.5, "Hello?"], [T_GEAR + 0.4, T_GEAR + 1.3, "…somebody camped here."], [T_SEE + 0.2, T_SEE + 0.9, "…what's that?"],
+  [T_SWIPE1 - 0.4, T_SWIPE1 + 0.6, "…ugh. Everything here has thorns."], [T_WALK - 1.1, T_WALK - 0.5, "Hello?"], [T_GEAR + 0.4, T_GEAR + 1.3, "…somebody camped here."], ...(CAMPACT ? [[T_CAMP + 0.3, T_CAMP + 1.1, "…and left everything."]] : []), [T_SEE + 0.2, T_SEE + 0.9, "…what's that?"],
   [T_KNEEL + 0.3, T_KNEEL + 0.8, "…is that a bone?"], [T_TWITCH + 0.15, T_TWITCH + 0.75, "…it's warm."], [T_BURST + 0.02, T_BURST + 0.5, "AH—"], [T_FLEE, T_FLEE + 0.5, "GO GO GO—"], [T_TRIP + 0.05, T_TRIP + 0.6, "No—!"],
   [T_PRONE + 0.2, T_PRONE + 0.65, "Get— OFF—"], [T_SLASH + 0.02, T_SLASH + 0.4, "HA!"],
   ...(OPEN_X > 0 ? [[T_TAUNT + 0.8, T_TAUNT + 1.4, "*hh—*"], [TAUNT_FEINT + 0.42, TAUNT_FEINT + 0.9, "Get BACK—!"]] : []),   // (the taunt: a held breath as they rise, a snarl on the hack)

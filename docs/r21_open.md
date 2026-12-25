@@ -93,3 +93,21 @@ at the grab, and its tip is somewhere else at the grab now. Not checked further.
 Clip: `b3_hack_ps1.mp4` (14.2-17.9 s), sheets `b3_hack_sheet1_ps1.png`, `b3_hack_sheet2_ps1.png`.
 Still wrong: she still dips for 0.2 s after the miss; the prop arm's bend is modest and nothing presses into the log; the
 wrist snap is on the machete only (her hand does not turn); not re-rendered on the detailed model after these changes.
+
+## Batch 4: acting in "The last camp (her face)" (toggle `snaptrap-open-campact`, Run setup, default on; needs the camp shot)
+
+- Her (10_pose, the camp block): in the shot's 1.5 s her head sinks to the skull and stills (0-0.45 s), a swallow (a small
+  chin dip at 0.55-0.95), her machete hand draws in and tightens (0.7-0.95), her head and ears come up (1.0-1.4), into the
+  existing double take.
+- Face (11c, FACE20 cue form): eyes down on the skull with a sad brow, lids lower and the mouth pressed on the swallow, a blink
+  at T_CAMP + 0.64, then "uneasy" with her eyes up at T_CAMP + 0.98.
+- The line is split: "...somebody camped here." stays where it was (in the shot before); a new second half "...and left
+  everything." is on her face, T_CAMP + 0.3 .. + 1.1 (BARKS; snd20 told).
+- The lens (14_camera, the same shot, same name and time): at the old distance (3.5 m) under her hat brim nothing could be
+  read. With the toggle on it stands half way in (1.7 m), low (0.3 m) and 0.55 m to her right: her face three-quarter under
+  the brim, the machete hand in frame. The bones are no longer the foreground (the lantern is): a loss.
+Gates: seek_test OK on both models. still_ab with the toggle off against batch 3 (ps1): 0.000% at 5.75, 6.3, 6.9, 7.15, 7.5,
+22, 40 (1.333% at 16.5, the spark figure). joint_snap 5.6-7.4: largest step 44 mm.
+Clip: `b4_camp_det.mp4` (5.0-7.5 s, detailed), stills `b4_camp_det.jpg` (top row is the lens used).
+Still wrong: the swallow is a chin dip and a mouth press, there is no throat to move; on PS1 her face is a few texels at this
+distance (not looked at); the skull is out of frame, so "looks at the skull" is carried by her eyes only.
