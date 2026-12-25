@@ -306,7 +306,7 @@ function vbStep(R3, a, caps) {
   for (let k = 0; k < n; k++) {
     const i = k * 3, w = lerp(R3.pin0[k], R3.pin[k], a);
     if (w >= 1) { O[i] = P[i]; O[i + 1] = P[i + 1]; O[i + 2] = P[i + 2]; for (let j = 0; j < 3; j++) P[i + j] = lerp(R3.tg0[i + j], R3.tg[i + j], a); continue; }
-    const dm = k >= (R3.dK ?? 1e9) ? R3.dD : damp, vx = (P[i] - O[i]) * dm, vy = (P[i + 1] - O[i + 1]) * dm, vz = (P[i + 2] - O[i + 2]) * dm;
+    const dm0 = k >= (R3.dK ?? 1e9) ? R3.dD : damp, dm = PHONE.lite ? Math.pow(dm0, ROPE_H * 120) * ropeHr : dm0, vx = (P[i] - O[i]) * dm, vy = (P[i + 1] - O[i + 1]) * dm, vz = (P[i + 2] - O[i + 2]) * dm;
     O[i] = P[i]; O[i + 1] = P[i + 1]; O[i + 2] = P[i + 2];
     P[i] += vx; P[i + 1] += vy + gy; P[i + 2] += vz;
   }
@@ -398,7 +398,7 @@ function vbPlaceAlong(v, R3, i0, i1, smp, glBase, glN, shown) {
     th.setMatrixAt(k, _vlm.compose(p.addScaledVector(nn, rr + 0.018), _vb.q, _vls)); }
   th.instanceMatrix.needsUpdate = true;
 }
-let vbT = null, vbAcc = 0, vbKey = "";
+let vbT = null, vbAcc = 0, vbKey = "", vbH = 1 / 120;
 function updateVinesBold(t, T) {
   _glandT = t;
   const key = escapeAt + branch, dt = vbT === null ? 1 : t - vbT, reset = vbT === null || dt < 0 || dt > 0.25 || key !== vbKey;
@@ -409,16 +409,19 @@ function updateVinesBold(t, T) {
   vines.forEach((v) => { if (!caps.length || !v.cfg || BP.t === null) { v.rope.capsX = null; return; } const own = new Set(v.cfg.parts.map((p) => BP.part.indexOf(p)));
     const X = caps.filter((c, i) => !own.has(i)); X.box = caps.box; v.rope.capsX = X; });   // (her capsules but the gripped limb's: for the nodes let into its dent)
   let steps = 0;
-  if (!reset) { vbAcc += dt; steps = Math.min(30, Math.floor(vbAcc / ROPE_H)); vbAcc -= steps * ROPE_H; if (vbAcc > ROPE_H) vbAcc = 0; } else vbAcc = 0;
+  let hr0 = 1, hLite = 0;
+  if (PHONE.lite) { if (!reset && dt > 0) { steps = Math.min(8, Math.max(1, Math.ceil(dt * 30 - 1e-9))); hLite = clamp(dt / steps, 1 / 240, 1 / 30); hr0 = hLite / vbH; vbH = hLite; } }   // (mob20: see 13_vines ROPE_H)
+  else if (!reset) { vbAcc += dt; steps = Math.min(30, Math.floor(vbAcc / ROPE_H)); vbAcc -= steps * ROPE_H; if (vbAcc > ROPE_H) vbAcc = 0; } else vbAcc = 0;
   for (const [v, R3, D] of all) {
     if (!D.vis) { R3.on = false; continue; }
     R3.kH = D.kH || 0;
     for (let k = 0; k < R3.n; k++) if (R3.pin0[k] <= 0 && R3.pin[k] > 0) { const i = k * 3; R3.tg0[i] = R3.tg[i]; R3.tg0[i + 1] = R3.tg[i + 1]; R3.tg0[i + 2] = R3.tg[i + 2]; }   // (a node that takes hold this frame starts from its own target, not one left over from frames ago (17.46: 204 %))
-    if (reset || !R3.on) { D.shape.forEach((p, k) => { setV(R3.p, k, p); setV(R3.o, k, p); }); R3.tg0.set(R3.tg); R3.pin0.set(R3.pin); R3.on = true; for (let s = 0; s < VB_PRE; s++) vbStep(R3, 1, caps); }
-    else for (let s = 0; s < steps; s++) vbStep(R3, (s + 1) / steps, caps);
+    if (reset || !R3.on) { D.shape.forEach((p, k) => { setV(R3.p, k, p); setV(R3.o, k, p); }); R3.tg0.set(R3.tg); R3.pin0.set(R3.pin); R3.on = true; ROPE_H = 1 / 120; ropeHr = 1; for (let s = 0; s < VB_PRE; s++) vbStep(R3, 1, caps); }
+    else { if (hLite) ROPE_H = hLite; for (let s = 0; s < steps; s++) { ropeHr = s === 0 ? hr0 : 1; vbStep(R3, (s + 1) / steps, caps); } }
     if (v) { vbOffHer(R3); for (let k = 0; k < R3.n; k++) if (R3.pin[k] < 1) collidePoint(R3, k, R3.rr[k], null); vbGround(R3); }
     R3.tg0.set(R3.tg); R3.pin0.set(R3.pin);
   }
+  ROPE_H = 1 / 120; ropeHr = 1;
   vines.forEach((v, vi) => {
     const D = all[vi][2], R3 = v.rope;
     v.mesh.visible = !!D.rootVis;

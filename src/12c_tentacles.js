@@ -14,7 +14,12 @@
    tentacles are wet dark flesh (12d2 paints them), thicker, slower and heavier; one that has no limb to take or lash to make sinks back
    into the wall (TN_ACTIVE), so only the ones at work are out. Pure in t. */
 /* (BOLD_STO itself is defined in 10b, which reads it first) */
-const TN_PS1 = LOOK.ps1, TN_H = PHONE.lite ? 1 / 60 : 1 / 120,   /* (mob20, phone mode's lighter gut: the ropes step at 60 Hz for 120, the damping restated for the longer step, the length sweeps halved) */ TN_IT = BOLD_STO ? 8 : 5, TN_ITC = BOLD_STO ? 5 : 4,   /* (TN_ITC: the iteration her contacts run in: classic the last) */ TN_RAD = TN_PS1 ? 5 : 9, TN_SUB = TN_PS1 ? 1 : 2, TN_GAP = TN_PS1 ? 0.009 : 0.006;
+/* (mob20, phone mode's lighter gut: the tentacles take ONE step a rendered frame, as long as the frame's own film time (two or more only when
+   that is over 1/15 s; never over 1/15 s a step), not a fixed 120 a film second: at 10 fps that was 9 steps a frame, each with its length
+   sweeps, and the slower the frame the more of them. The damping is per second (damp0 ^ (120 h)), the carried velocity is scaled by the
+   ratio of this step to the last (Verlet with a varying step), the length sweeps are 32 for 64. Off: 120 Hz as before) */
+let TN_H = PHONE.lite ? 1 / 60 : 1 / 120, tnHr = 1;
+const TN_PS1 = LOOK.ps1, TN_IT = BOLD_STO ? 8 : 5, TN_ITC = BOLD_STO ? 5 : 4,   /* (TN_ITC: the iteration her contacts run in: classic the last) */ TN_RAD = TN_PS1 ? 5 : 9, TN_SUB = TN_PS1 ? 1 : 2, TN_GAP = TN_PS1 ? 0.009 : 0.006;
 const tnTex = canvasTex(TN_PS1 ? 32 : 128, TN_PS1 ? 64 : 256, (g, w, h) => {
   // u: round the tentacle, the belly (suckers) in the middle; v: along it, tiling every 6 suckers
   const r = rnd(77), col = (x) => { const d = Math.abs(x / w - 0.5) * 2;                      // 0 belly .. 1 spine
@@ -585,12 +590,12 @@ function tnLay(T, D) {                                                      // t
 const TN_LAYV = 0.015;
 function tnLayIn(T, o, x, y, z, w, k) {
   const P = T.p, dx = (x - P[o]) * w, dy = (y - P[o + 1]) * w, dz = (z - P[o + 2]) * w, dl = Math.hypot(dx, dy, dz);
-  const mv = TN_LAYV + Math.hypot(T.tg[o] - T.tg0[o], T.tg[o + 1] - T.tg0[o + 1], T.tg[o + 2] - T.tg0[o + 2]) * Math.min(1, TN_H / Math.max(tnDt, TN_H)), f = dl > mv ? mv / dl : 1;   // (the place's own move: this step's share of the frame's)
+  const mv = TN_LAYV * (PHONE.lite ? TN_H * 120 : 1) + Math.hypot(T.tg[o] - T.tg0[o], T.tg[o + 1] - T.tg0[o + 1], T.tg[o + 2] - T.tg0[o + 2]) * Math.min(1, TN_H / Math.max(tnDt, TN_H)), f = dl > mv ? mv / dl : 1;   // (the place's own move: this step's share of the frame's)
   P[o] += dx * f; P[o + 1] += dy * f; P[o + 2] += dz * f;
   if (w >= 1 && Math.hypot(x - P[o], y - P[o + 1], z - P[o + 2]) < 0.004) T.arr[k] = 1;
 }
 function tnStep(T, D, a) {
-  const n = T.n, P = T.p, O = T.o, damp0 = TN_CALM ? (BOLD_STO ? 0.9 : 0.84) : BOLD_STO ? 0.93 : 0.86, damp = PHONE.lite ? damp0 * damp0 : damp0, gy = (BOLD_STO ? -4.2 : -2.6) * TN_H * TN_H, tipK = D.cut ? T.kc : n - 1, py = poolYAt(tnT);
+  const n = T.n, P = T.p, O = T.o, damp0 = TN_CALM ? (BOLD_STO ? 0.9 : 0.84) : BOLD_STO ? 0.93 : 0.86, hk = TN_H * 120, damp = PHONE.lite ? Math.pow(damp0, hk) * tnHr : damp0, gy = (BOLD_STO ? -4.2 : -2.6) * TN_H * TN_H, tipK = D.cut ? T.kc : n - 1, py = poolYAt(tnT);
   const wph = (tnT - EXIT_X) * (2.1 + 0.25 * T.i) * (BOLD_STO ? 0.55 : 1) * (TN_CALM ? 0.5 : 1) + T.i * 1.9, wamp = 0.00014 * D.writhe * D.grow * (TN_CALM ? 0.6 : 1);   // a slow swell along it, not a wiggle
   for (let k = 0; k < n; k++) {
     const o = k * 3;
@@ -599,7 +604,7 @@ function tnStep(T, D, a) {
     if (w >= 1) { O[o] = P[o]; O[o + 1] = P[o + 1]; O[o + 2] = P[o + 2];
       if (TN_LAY && !T.arr[k]) { tnLayIn(T, o, lerp(T.tg0[o], T.tg[o], a), lerp(T.tg0[o + 1], T.tg[o + 1], a), lerp(T.tg0[o + 2], T.tg[o + 2], a), 1, k); continue; }
       P[o] = lerp(T.tg0[o], T.tg[o], a); P[o + 1] = lerp(T.tg0[o + 1], T.tg[o + 1], a); P[o + 2] = lerp(T.tg0[o + 2], T.tg[o + 2], a); continue; }
-    const loose = D.cut && k > T.kc, dm = loose ? (P[o + 1] < py + 0.01 || tnT > tsto(T_CLENCH, 0.2) ? 0.8 : 0.97) : damp;
+    const loose = D.cut && k > T.kc, dm0 = loose ? (P[o + 1] < py + 0.01 || tnT > tsto(T_CLENCH, 0.2) ? 0.8 : 0.97) : damp, dm = loose && PHONE.lite ? Math.pow(dm0, hk) * tnHr : dm0;
     const vx = (P[o] - O[o]) * dm, vy = (P[o + 1] - O[o + 1]) * dm, vz = (P[o + 2] - O[o + 2]) * dm;
     O[o] = P[o]; O[o + 1] = P[o + 1]; O[o + 2] = P[o + 2];
     P[o] += vx; P[o + 1] += vy + (loose ? -9.8 * TN_H * TN_H : gy); P[o + 2] += vz;
@@ -1067,7 +1072,9 @@ function tentAnim(t) {
   const key = String(escapeAt) + branch, dt = tnLast === null ? 1 : t - tnLast, reset = tnLast === null || dt < 0 || dt > 0.25 || key !== tnKey;
   tnLast = t; tnKey = key; tnDt = reset ? 0 : dt; tnReset = reset;
   let steps = 0;
-  if (!reset) { tnAcc += dt; steps = Math.min(24, Math.floor(tnAcc / TN_H)); tnAcc -= steps * TN_H; if (tnAcc > TN_H) tnAcc = 0; } else tnAcc = 0;
+  let hr0 = 1;
+  if (PHONE.lite) { if (!reset && dt > 0) { steps = Math.min(4, Math.max(1, Math.ceil(dt * 15 - 1e-9))); const h = clamp(dt / steps, 1 / 240, 1 / 15); hr0 = h / TN_H; TN_H = h; } }
+  else if (!reset) { tnAcc += dt; steps = Math.min(24, Math.floor(tnAcc / TN_H)); tnAcc -= steps * TN_H; if (tnAcc > TN_H) tnAcc = 0; } else tnAcc = 0;
   let suck0 = 0; const live = tnLive; live.length = 0;
   for (const T of tents) {
     T.anchor0.copy(T.anchor); T.suck0 = suck0; suck0 += T.n;
@@ -1090,9 +1097,10 @@ function tentAnim(t) {
   }
   // the ropes step together, so each keeps clear of the others as it moves (a fresh one is laid and pre-rolled first)
   const T1 = performance.now();
-  if (live.some((T) => T.fresh)) for (let s = 0; s < 40; s++) { for (const T of live) if (T.fresh) tnStep(T, T.D, 1); tnApart(live, true); tnEvApart(live, 1); if (BOLD_STO) for (const T of live) if (T.fresh) tnLen(T); }
+  tnHr = 1; if (PHONE.lite && live.some((T) => T.fresh)) { const h = TN_H; TN_H = 1 / 60; for (let s = 0; s < 24; s++) { for (const T of live) if (T.fresh) tnStep(T, T.D, 1); tnApart(live, true); tnEvApart(live, 1); if (BOLD_STO) for (const T of live) if (T.fresh) tnLen(T); } TN_H = h; }
+  else if (live.some((T) => T.fresh)) for (let s = 0; s < 40; s++) { for (const T of live) if (T.fresh) tnStep(T, T.D, 1); tnApart(live, true); tnEvApart(live, 1); if (BOLD_STO) for (const T of live) if (T.fresh) tnLen(T); }
   for (const T of live) { const D = T.D; D.dK = BOLD_STO && !T.fresh && steps > 0 ? clamp((D.K || 0) - (D.K0 || 0), -0.03, 0.03) / steps : 0; D.K0 = D.K || 0; }
-  for (let s = 0; s < steps; s++) { for (const T of live) if (!T.fresh) tnStep(T, T.D, (s + 1) / steps); tnApart(live, false); tnEvApart(live, 0.6); if (BOLD_STO) for (const T of live) if (!T.fresh) tnLen(T); }
+  for (let s = 0; s < steps; s++) { tnHr = s === 0 ? hr0 : 1; for (const T of live) if (!T.fresh) tnStep(T, T.D, (s + 1) / steps); tnApart(live, false); tnEvApart(live, 0.6); if (BOLD_STO) for (const T of live) if (!T.fresh) tnLen(T); }
   tnStats.step += performance.now() - T1;
   for (const T of live) { const D = T.D;
     { // what is drawn eases after the rope (~70 ms) where it is free: the solver's contacts (her, the wall, the pool) nudge its points every

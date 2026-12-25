@@ -419,6 +419,7 @@ function frame(now) { if (!manualClock) frameBody(now); requestAnimationFrame(fr
    48 x 1/240, her secondary 30 x 1/120, the walls' flesh ceil(dt*60)): 0.2 s is covered, and stays under the 0.25 s that each reads as a seek. */
 const SCENE_DT_MAX = 0.2; let wasPlaying = false;
 function frameBody(now, force) {
+  FRAME_N++;
   if (bootEl) { bootEl.remove(); bootEl = null; }
   // frame cap: 30 fps on low quality and while paused (nothing moves but the ambience)
   const capMs = (Q.level === "low" || (!playing && !dragging && !flyKeysDown())) ? 31 : 0;
