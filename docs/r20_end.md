@@ -255,3 +255,13 @@ Gates: seek_test OK on both; still_ab toggle off 0.000% at 115.0, 115.6, 116.8; 
 
 Gates: seek_test OK on both; still_ab toggle off 0.000% at 13.5, 14.3, 16.0, 40, 117.5, 118.5, 119.3; bone_turn ps1 112 .. 122: 0 frames;
 clip_check 108 .. 121: 0 bad steps on both, tentacles 0 / 0. Clips: `b13_deluge-slugs_115-120`, `b13_hack-slash_13.9-18.1` (ps1, before-after).
+
+## Batch 14: the "91 frames" at 120 .. 129 on dev head are a measuring fault, not her arms (tool fixed)
+
+Dev head (after lab18 / clamp18 / sph18's squeeze) carries a non-uniform scale on her spine (0.86 / 1.05 / 0.89 at 120.9) and the inverse
+on her shoulders. `getWorldQuaternion` of a sheared matrix swings 25 .. 40 degrees a frame with no bone turning: at 120.74 her left elbow's
+own turn is 4 degrees, its parent's 0, the "world" reading 39. Limb directions (shoulder to elbow, elbow to hand) never move more than
+9 degrees a frame through 120 .. 121.2. `tools/bone_turn.js` now multiplies the chain's own rotations (scale left out).
+Re-measured at 60 fps: dev head ps1 118 .. 131: 0 arm frames (her tail at 130.95, in the black); this branch (dev head + b11 .. b13)
+ps1 84 .. 131: 0 mid-shot frames. Gates on the merge: seek_test OK; still_ab toggle off vs dev head 0.000% at 14.3, 16.0, 17.0, 116.5,
+118.5, 120.7, 127.7. (Dev head against itself differs 2.67% at t = 16.0 when that is the first time sampled: not this branch.)
