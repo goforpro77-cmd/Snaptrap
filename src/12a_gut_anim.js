@@ -474,6 +474,12 @@ const GUL_CLFALL = 0.08, GUL_EXF = new Float32Array((GUL_SEGF + 1) * (GUL_RADF +
 /* (r18 clamp, peri batch 1) under peri + clamp the wall's target radius may OPEN no faster than GUL_RKUP (m/s, divided by the clamp's
    weight, so it hands back as the clamp lets go); closing is at once. At her ends a capsule's end crossing a row's plane switched the row
    off her and back a frame at a time: its radius sawtoothed 126 / 336 / 171 / 348 mm (row 70, 34.25-34.39). The lens floor (PR) still opens at once */
+/* (round 19, clamp18 batch 3, qa19 #12: "dark gaps show under her body and round her legs (39.4-40.7), the wall is not hugging her there":
+   the folds' side chambers (07a GUL_POCKETS at 7.35 and 8.05 m) lie right under her as the folds section plays, and a sac is never wrapped
+   onto her, so they gaped beside her. Peri + clamp, localStorage snaptrap-gul-sacs "shut" (default) | "open": from the folds section's
+   first frame (the duct's 5th beat) a sac she lies across is drawn shut, to 10% of its depth, by the clamp's own hold on her rows (gcR, smooth
+   along her and fading off her ends), so the wall closes on her there too. The side chamber shot before it (38.44) keeps its sac open */
+const GUL_PKFLAT = GUL_PERI && GUL_CLAMP && (() => { try { return localStorage.getItem("snaptrap-gul-sacs") !== "open"; } catch (e) { return true; } })(), GUL_PKS = new Float32Array(gulWall.rowsF).fill(1);
 const PERI_TKN = 0.85, PERI_TKB = 0.8, GUL_CLFW = 20, GUL_CLFP = 2, GUL_DBG = new Float32Array((GUL_SEGF + 1) * 8), GUL_RKUP = 0.6, GUL_RKL = new Float32Array((GUL_SEGF + 1) * (GUL_RADF + 1)), GUL_RKLT = { t: null };
 const GUL_CLEND = 0.25, GUL_CLX = /^(shin|foot|ear|hand|thumb|finger|tail|braid|hair)/, _gcSpan = [0, 0];
 function gulClSpan(hm, rows, GC, GT) { const rM = GUL_LEN / (rows - 1), ra = Math.max(0, Math.floor((hm - 1.6) / rM)), rb = Math.min(rows - 2, Math.ceil((hm + 1.6) / rM)); let a0 = 1e9, a1 = -1e9;
@@ -610,11 +616,12 @@ function gulPass(t, write) {
        half as much, so it dips onto her trunk between them instead of tenting across; and the wrap reaches to 2 rows from the tube's end
        at the ring instead of fading over 6) */
     if (write) { const d = GUL_DBG, b = i * 8; d[b] = nL ? 1 : 0; d[b + 1] = gqE; d[b + 2] = thR; d[b + 3] = gcR; d[b + 4] = wrE; d[b + 5] = wr; d[b + 6] = dc; d[b + 7] = wMx; }   // (tools only: tools/wrack_check.js)
+    const pkS = GUL_PKFLAT ? 1 - 0.9 * gcR * sm(ductBeatT(4) - 0.25, ductBeatT(4) + 0.35, t) : 1; GUL_PKS[i] = pkS;   // (r19 clamp batch 3, qa19 #12: the folds' side chambers gaped open under her: see GUL_PKFLAT)
     const lw = LW[i], fl = GUL_R * 0.9 * (dc < GUL_LENS_R ? 1 : 1 - sst((dc - GUL_LENS_R) / (0.25 - 0.19 * cR)));   // (sph18 batch 4: under a sphincter's clamp the lens keeps only its own 0.45 m clear, the rows past it close onto her)   // (the floor the lens keeps: nothing within it brought in past 0.9 of the tube's radius)
     for (let j = 0; j < cols; j++) {
       const vi = i * cols + j; let k = KF[vi]; if (k < kLens) k = kLens;
       const contr = k < 1.15 ? 1 - k : -0.15;
-      const pk = PK[vi];                                                     // a side chamber's sac: out past the tube, never wrapped onto her
+      const pk = PK[vi] * pkS;                                               // a side chamber's sac: out past the tube, never wrapped onto her (pkS: r19, folded flat under her in the folds)
       let kk = k * (1 - 0.075 * RG[vi] - (0.03 + 0.11 * contr) * FD[vi]) * (1 + lw * LU[vi]) * (1 + pk * (0.75 + 0.25 * k));   // (no lumps on the rings round her: contact as before)
       if (lOn) { const th = j / (cols - 1) * 2 * Math.PI; let dd = 0, ls = 0;   // a lobe: plump, creased between
         for (let q = 0; q < 3; q++) { const a = GUL_LQ[q]; if (a === 0) continue; const lo = gulLobeAt(GUL_LN * th + GUL_LP[q]); dd += a * (GUL_LD + GUL_LL * lo); if (a > 0) ls += a * (lo - 0.45); }
@@ -699,7 +706,7 @@ function gulPass(t, write) {
   const ca = gullet.geometry.attributes.color.array, sub = W.sub;          // crests lit, creases dark, deeper as it squeezes
   for (let r = 0, q = 0; r < W.rows; r++) for (let c = 0; c < W.cols; c++, q += 3) {
     const vi = r * sub * cols + c * sub, k = KF[vi], contr = k < 1.15 ? 1 - k : -0.15, fd = FD[vi];
-    const sh = Math.min(1.08, 0.38 + 0.3 * RG[vi] + (0.22 + 0.55 * contr) * fd) * (1 - 0.35 * contr * (1 - fd)) * (1 - 0.55 * Math.min(1, PK[vi] * 1.3)) * SLV_GSH[vi] * (1 + 0.45 * GUL_LS[vi]) * (1 - 0.42 * GULW_RQ[r * sub] + 0.18 * GULW_BG[r * sub]) * (1 + 0.3 * GULW_FD[vi]);   // (round 14: a ring's muscle darker, the folds' crests lit)   // (the sleeve's bands, 12a1; the lobes' crests lit, their creases dark)
+    const sh = Math.min(1.08, 0.38 + 0.3 * RG[vi] + (0.22 + 0.55 * contr) * fd) * (1 - 0.35 * contr * (1 - fd)) * (1 - 0.55 * Math.min(1, PK[vi] * GUL_PKS[r * sub] * 1.3)) * SLV_GSH[vi] * (1 + 0.45 * GUL_LS[vi]) * (1 - 0.42 * GULW_RQ[r * sub] + 0.18 * GULW_BG[r * sub]) * (1 + 0.3 * GULW_FD[vi]);   // (round 14: a ring's muscle darker, the folds' crests lit)   // (the sleeve's bands, 12a1; the lobes' crests lit, their creases dark)
     const tn = gulF.tint;
     if (BOLD_GUL) { const rq = GULW_RQ[r * sub], bk = (1 - 0.34 * rq * (0.8 + 0.2 * Math.cos(r * sub * 1.9 + 0.6 * Math.cos(c * 0.7)))) * (1 + 0.1 * GULW_BG[r * sub]);   // (round 16, b16g: a ring's muscle darker and denser than the wall between, its fibres striated round the tube; the stretched flesh either side a shade paler)
       ca[q] = sh * bk * (1 - 0.06 * rq) * tn[q]; ca[q + 1] = sh * bk * (1 - 0.3 * rq) * (0.92 + 0.08 * fd) * tn[q + 1]; ca[q + 2] = sh * bk * (1 - 0.12 * rq) * tn[q + 2]; continue; }   // (toward oxblood-purple, not red)
