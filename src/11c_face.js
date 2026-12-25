@@ -452,7 +452,15 @@ function f20Spw(t, T, n) {
   return n; }
 /* how spent she is: a little by the end of the gullet, then growing from the splash to the moment she goes under (0 .. 1) */
 const f20Tired = (t) => 0.12 * sm(T_THROAT + 2, T_SPLASH, t) + 0.88 * Math.pow(clamp((t - T_SPLASH) / (T_SUB - T_SPLASH), 0, 1), 0.8);
-function face20(t, P, c) {
+/* (batch 17, qa19) a soft key from the lens side on her in the stomach's face close-ups (every shot named for her face, from the splash on):
+   eased in over the shot's first 0.3 s so the cut itself has no step. localStorage `snaptrap-face20-key` (default on). 12d1 reads f20KeyW */
+const F20KEY = FACE20 && (() => { try { return localStorage.getItem("snaptrap-face20-key") !== "off"; } catch (e) { return true; } })();
+function f20KeyW(t) {
+  if (!F20KEY || !(t > T_SPLASH) || escapeAt !== null || !F20.P || typeof S === "undefined" || S.cam !== "cine") return 0;
+  const k = F20.kw || (F20.kw = { t: -1, w: 0 }); if (k.t === t) return k.w; k.t = t; k.w = 0;
+  const sh = curShot(t, F20.P); if (sh && /her face/i.test(sh[0])) k.w = F20.keyK * sm(0, 0.3, t - sh[1]);
+  return k.w; }
+function face20(t, P, c) { F20.P = P;
   const o = F20.o; o.gw = o.blink = o.wide = o.earL = o.earR = o.dis = o.vw = o.seal = o.tired = o.rec = o.sd = o.stop = 0; o.v = null;
   if (!f20Init() || t < T_SNAP) return o;
   const E = F20.E, T = F20.T, mix = (e, k) => { if (k > 0.002) { k = Math.min(1, k); for (const f of F_KEYS) c[f] += (e[f] - c[f]) * k; } };
@@ -762,12 +770,12 @@ function f20BurnLens(t) {
   const P = hd.clone().addScaledVector(u.F, Math.cos(a) * D).addScaledVector(_f2S, u.sg * Math.sin(a) * D).add(up(F20.bl[2]));
   u.xr = XRAY_ON && clStomach(P, t) < 0.12;                                                        // (the lens would be in or beyond the wall: section it)
   if (!u.xr) { stoInside(P, t); bodyPushOut(P, STO_CLR || 0.3); gutSafe(P, t); const r = P.clone().sub(hd), rl = r.length(); if (rl < 0.55) P.copy(hd).addScaledVector(rl > 1e-3 ? r.multiplyScalar(1 / rl) : u.F, 0.55); }
-  spwVEase("f20bL", P, t, 0.35); const aim = hd.clone().add(up(F20.bl[3])).addScaledVector(_f2S, u.sg * F20.bl[4]); spwVEase("f20bT", aim, t, 0.3);   // (aimed above her face, so the picture's foot (inside the film's bars) is at her collarbone, never below it)
+  spwVEase("f20bL", P, t, 0.35); { const r = P.clone().sub(hd), rl = r.length(); if (rl < 0.55 && rl > 1e-3) P.copy(hd).addScaledVector(r, 0.55 / rl); } const aim = hd.clone().add(up(F20.bl[3])).addScaledVector(_f2S, u.sg * F20.bl[4]); spwVEase("f20bT", aim, t, 0.3);   // (aimed above her face, so the picture's foot (inside the film's bars) is at her collarbone, never below it)
   return [P, aim];
 }
 function f20BurnCut(t) { const [P] = f20BurnLens(t); if (!F20.bn.xr) return null; const h = headW(), n = P.clone().sub(h).setY(0); if (n.lengthSq() < 1e-4) n.copy(side); n.normalize();
   let dp = 0.18; for (let d = 0.1; d <= 1.3; d += 0.05) { if (clStomach(h.clone().addScaledVector(n, d), t) < 0.1) { dp = Math.max(0.18, d - 0.08); break; } dp = d; }
   return { mode: 2, p: h.clone().addScaledVector(n, dp), n, axis: up(1), len: 1.6 * STO_R.y / 1.05, rad: 2.0 * STO_KH, open: 1 }; }
 function f20UnrollLens(t) { return XRAY_ON ? f20UnrollXr(t) : sprFaceLens(t, pose(t), 24, 0.95, 0.05); }
-F20.lens = [38, 1.1, 0.02, 0.22]; F20.cutAt = 0.6; F20.bl = [22, 0.58, -0.05, -0.02, 0.07]; F20.fillB = 0;   /* (the burn lens: degrees off her face line to her left arm's side, metres out, height, aim height, aim toward the arm; its fill) */
+F20.lens = [38, 1.1, 0.02, 0.22]; F20.cutAt = 0.6; F20.keyK = 0.35; F20.bl = [22, 0.58, -0.05, -0.02, 0.07]; F20.fillB = 0;   /* (the burn lens: degrees off her face line to her left arm's side, metres out, height, aim height, aim toward the arm; its fill) */
 window.__face = { FACE, faceAt, EXPR, fExpr, F20, force: null, times: () => ({ T_EVS0, EVS, T_FLOOD, T_RISE, T_SUB, T_STILL, T_BLACK, imp: typeof spew21Impacts === "function" ? spew21Impacts() : null, voice: F20.voice.filter((v) => v[0] > T_EVS0 && v[0] < T_EVS1).map((v) => [+v[0].toFixed(2), v[2]]) }), tiles: () => { const f = LOOK.ps1 && P1.face; return f ? [f.eyes[0].cur, f.eyes[1].cur, f.mouth.cur] : null; }, visemes: { VIS_MAIN, VIS_ESC, VIS_CLAW } };

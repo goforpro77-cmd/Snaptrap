@@ -400,3 +400,16 @@ Not judged: lighting was judged only by eye on the sheets; shots 5, 11 and 28 ha
   NOT re-swept after the fix, and those shots were not looked at one by one.
 
 Gates: seek_test ps1 OK, detailed OK (detailed again after merging dev); still_ab toggle off vs dev 0.000 % at 4 times (detailed).
+
+## Batch 17: a soft lens-side key in the stomach's face close-ups (qa19)
+
+- `snaptrap-face20-key` (default on, Run setup row). In every shot named for her face from the splash on, the existing warm key on her
+  comes round toward the lens and up by a third, and her fill rises a little; eased in over the shot's first 0.3 s. Measured on
+  "Her face: it is in here with her": the largest pixel change against the toggle off is 17/255 at 0.03 s, 23 at 0.08 s, 31 at 0.3 s
+  (31/255 = 0.12), so no step at the cut. Off/on stills at 87.8 and 128.3: `b17_key_off_on.jpg` (looked at: a modest lift, face clearer).
+- NOT covered: shots drawn as an X-ray section ("Her face: it burns" when its lens is at the wall, lens 1 of the unroll reaction): the
+  gel lights are off in X-ray, so the key does nothing there. The burn shot's lens is now held at 0.55 m or more after its ease.
+- Checked, not changed: "Under the lip (her face)" (eyes shut about 0.25 s of 0.5 s on "I CAN'T"; the 11 of 14 in the table was
+  slow-motion sampling) and "Her face, under it" (shut 0.5 s under the gush, then wide).
+
+Gates: seek_test ps1 OK, detailed OK; still_ab face20 off vs dev 0.000 % at 3 times; key off vs the build before it 0.000 % at 5 times (ps1).

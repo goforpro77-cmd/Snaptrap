@@ -16,6 +16,7 @@ const SETUP_LIST = [
   ["snaptrap-face", "Her face", [["new", "New"], ["classic", "Classic"]], "Her"],
   ["snaptrap-bold-her", "Her look", [["bold", "Bold"], ["classic", "Classic"]], "Her"],
   ["snaptrap-face20-braids", "Her braids: smoothed follower (no folds; walls win inside the gut; needs her round 20 face)", [["on", "On"], ["off", "Off"]], "Her"],
+  ["snaptrap-face20-key", "Her face close-ups in the stomach: soft key from the lens side (needs her round 20 face)", [["on", "On"], ["off", "Off"]], "Her"],
   ["snaptrap-burn", "Her face: it burns (1.4 s added after the deluge; needs her round 20 face)", [["on", "On"], ["off", "Off"]], "Her"],
   ["snaptrap-face20", "Her face (round 20: eyes on the threat, flinches, ears, disgust, exhaustion)", [["on", "On"], ["off", "Off"]], "Her"],
   ["snaptrap-lab19", "Her reactions in the stomach (round 19)", [["on", "On"], ["off", "Off (v40.74)"]], "Her"],
