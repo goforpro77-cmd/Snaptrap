@@ -85,7 +85,7 @@ function strandCollide(s, P, k0, k1, sync, herOnly) {
 }
 const SETS = {
   maw: (t) => !inGut(t) || t < T_IN - 0.2,
-  throat: (t) => inGut(t) && t > T_IN - 0.4 && t < Math.min(T_GULP + THROAT_X + 2, T_SQUEEZE - 0.15),   // (gone by the time a lens follows her down under the ring)
+  throat: (t) => inGut(t) && t > T_IN - 0.4 && t < Math.min(T_THROAT + THROAT_X + 2, T_SQUEEZE - 0.15),   // (gone by the time a lens follows her down under the ring)
   cardia: (t) => inGut(t) && t > T_CARDIA - 0.8 && t < T_FALL + 1.2,
   cardiaEx: (t) => EXIT_X > 0 && inGut(t) && t > T_EXIT - 0.25 && t < T_FALL + 1.2,   // (sph18, slam: the exit's ropes, lip to her)
   sto: (t) => inGut(t) && t > T_SPHINCTER - 0.6,
@@ -96,7 +96,7 @@ const SETS = {
 };
 /* the rope groups: the sets each simulates and its window (pure constants: the reset is at t0) */
 const RG = [
-  { name: "throat", sets: ["throat", "throat80"], t0: T_IN - 0.45, t1: Math.min(T_GULP + THROAT_X + 2, T_SQUEEZE - 0.15) + 0.05, ring: "thr" },
+  { name: "throat", sets: ["throat", "throat80"], t0: T_IN - 0.45, t1: Math.min(T_THROAT + THROAT_X + 2, T_SQUEEZE - 0.15) + 0.05, ring: "thr" },
   { name: "cardia", sets: ["cardia", "cardia80", "cardiaEx"], t0: T_CARDIA - 0.85, t1: T_FALL + 1.25, ring: "car" },
   { name: "gut", sets: ["gut", "gut80"], t0: T_VALVE - 0.85, t1: T_FALL + 0.35 },
   { name: "sto", sets: ["sto", "sto80"], t0: T_SPHINCTER - 0.65, t1: T_AFTER + 0.05 },

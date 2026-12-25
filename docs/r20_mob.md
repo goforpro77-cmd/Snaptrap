@@ -342,3 +342,27 @@ Gates: seek_test OK both models; still_ab phone=off against merged dev 0.000% wi
 Two columns in phone landscape: the title, the countdown and the buttons on the left, the run report whole beside them on the right
 (it was under them and ran off the bottom); the billing and the rating under both, reached by scrolling the card. Checked at 844x390
 and 667x375: the report's box is wholly on screen (y 75-263 and 111-299). CSS only, body.phone.
+
+## Batch 12: the tentacles cost by the rendered frame, not by the film second (phone mode's lighter gut)
+
+The tentacles take ONE step a rendered frame, as long as the frame's own film time (two or more only over 1/15 s; never over 1/15 s a
+step), instead of a fixed number a film second (120 Hz, then 60 in batch 9): at 10 fps that was 9, then 4-5, steps a frame, each with
+its length sweeps. Damping is per second (damp0 ^ (120 h)), the carried velocity is scaled by the ratio of this step to the last
+(Verlet with a varying step), the per-step lay speed is scaled with the step.
+
+clip_check 62-131 s, phone mode (its 0.05 s steps are single 0.05 s tentacle steps, the hard case): detailed and low-poly both 0 steps
+through her (worst 1.5 mm clear... as before) and 0 through the wall. Stills of 108-127 s played at 10 fps (100 ms ticks), before
+and after: the same poses. seek_test OK (phone forced on); still_ab phone=off against merged dev 0.000%.
+
+In the tree, off by default until its playback proof has run: `snaptrap-perf-shots` = on: the camera's shot list built once a frame
+(the earlier attempts failed only because the frame counter was bumped after the frame's first use of the list).
+
+## Batch 13: the vines cost by the rendered frame too (phone mode's lighter gut)
+
+The vines of the opening (0-25 s) stepped 120 times a film second whatever the frame rate: 8 steps a frame at 15 fps, each with its
+12 constraint sweeps on every vine. In phone mode's lighter gut they take as many steps as the frame's film time needs at 1/30 s a
+step at most (2 at 15 fps, 1 at 30), damping per second, carried velocity scaled by the ratio of this step to the last. The settle
+at a cut or a seek stays at 1/120 s. Off: 120 Hz as before.
+
+Stills at 9, 12, 13.5, 15, 17, 19, 21, 23 s played at 15 fps, before and after: the same vines in the same places. seek_test OK both
+models (phone forced on); still_ab phone=off against merged dev 0.000% at 10, 15, 20, 24, 60 s.

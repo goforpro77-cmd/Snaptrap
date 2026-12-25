@@ -265,3 +265,39 @@ own turn is 4 degrees, its parent's 0, the "world" reading 39. Limb directions (
 Re-measured at 60 fps: dev head ps1 118 .. 131: 0 arm frames (her tail at 130.95, in the black); this branch (dev head + b11 .. b13)
 ps1 84 .. 131: 0 mid-shot frames. Gates on the merge: seek_test OK; still_ab toggle off vs dev head 0.000% at 14.3, 16.0, 17.0, 116.5,
 118.5, 120.7, 127.7. (Dev head against itself differs 2.67% at t = 16.0 when that is the first time sampled: not this branch.)
+Detailed 84 .. 131 on the merge: 0 arm frames. The last flag, her tail at T_BLACK + 0.2 (in the black): the tail calm now holds to her
+last frame (11a, `SECG.soak` to T_HER_END under the toggle). bone_turn 128 .. 133: 0 on ps1 and detailed; seek_test OK; still_ab toggle off
+0.000% at 130.5, 131.0, 131.4; clip_check 127 .. 132 ps1 0 bad steps. So 84 .. 131 has 0 mid-shot frames on both models.
+
+## Batch 15: her pose for face20's "Her face: it burns" (117.88 .. 119.28), guard release retimed
+
+On dev the shot showed her back: she was still ducked under her forearms (the guard held to the last slug), and face20's lens is set from
+the way her face points on the shot's first frame; tucked past straight down, that was behind her.
+12dz under `snaptrap-end20` (only when the shot is on, BURN_X > 0): the guard comes down from 0.3 s before the cut; `evsBurn`: trunk up
+out of the duck's lean (pitch 0.16, spine 0.2), head level then dipping to her forearm from 0.9 s, both arms drawn in and low (under her
+collarbone line), her left forearm in front of her, one eased shudder at 1.1 s; hands back over 0.5 s round the sequence's end.
+Measured: her face to the lens 0.79 .. 0.83 (cosine) through the shot; was -0.5 (behind her).
+OPEN, content, not mine: two slugs of spew21's deluge still fall over her head inside this shot (118.35, 118.95) with her face up.
+Gates: seek_test OK on both; still_ab toggle off vs dev 0.000% at 117.0, 117.7, 118.4, 119.0, 119.6; bone_turn 112 .. 124: 0 frames on
+ps1 and detailed; clip_check 114 .. 123 ps1: her fingers -16.7 mm at 119.9, 2 bad steps: the same on dev without this batch (-16.8, 2).
+Clip: `docs/img/r20/end/b15_it-burns_117.3-119.7_ps1_before-after.mp4`.
+
+## Batch 16: her tail never whips in the gut; her fingers stay inside the wall when she beats at it
+
+1. **Tail** (the parent's whole-film bone_turn on v41.03: tail tip 30 .. 177 degrees a frame, 138 frames, 57.9 .. 62.7). Cause: no easing at
+   all between T_SPHINCTER - 0.6 (56.6) and T_FALL + 0.5 (68.1): lab19's calm lets go through the cardia (eased, the swing-in lagged and a
+   foot went out) and the stomach's started later, so each frame's wall swing-in was shown raw and it is two-valued. 11a `tailRate`, called
+   in 11b herContain after the calm: from T_SNAP - 0.3 to her last frame each tail link turns at most 3.6 rad/s; then the wall swings it in
+   once more (that swing held to twice the rate) so the wall keeps the last word. Not reset on cuts (reset there, the tail jumped 50 .. 160
+   degrees at every cut). bone_turn ps1 54 .. 70 at 60 fps: 0 tail frames mid-shot and 0 on cuts (left: her head 25 .. 30 degrees every
+   0.5 s, 58.6 .. 63.4, and a knee 40 at 58.17: lab18's).
+   Not covered: tail0 / tail4 106 / 114 degrees at 23.65: that frame is the snap itself (her whole pose changes there), before herContain's gut pass.
+2. **Fingers -16.7 mm at 119.9** (ps1, 2 bad steps; came in with the clench's retime: between the everter sequence and the clench she
+   beats at the wall): her hands are reached in 35 mm further there (11b, after armCalm; also whenever the arm limit capped a turn).
+   clip_check 117 .. 123: ps1 -0.5 mm, 0 bad steps; detailed 0.
+3. Whole-film arm net, the parent's question (35 .. 47 degrees at 19.71, 21.05, 22.65): it runs there; each of shoulder and elbow is held
+   to 17 degrees a frame, and the tool reads the chain's sum (shoulder + elbow + her body's own turn).
+
+Gates: seek_test OK on both; still_ab toggle off vs dev 0.000% at 30, 58.5, 60.5, 62.5, 66, 119.9; bone_turn ps1 116 .. 123: 0;
+clip_check 25 .. 70 ps1: funnel f2 -11.2 mm 1 step and stomach foot -368 mm 4 steps at 60.6: both the same on dev without this batch
+(-11.2, 1; -356, 5): not the tail. Clip: `docs/img/r20/end/b16_tail-gullet_60-63_ps1_before-after.mp4`.

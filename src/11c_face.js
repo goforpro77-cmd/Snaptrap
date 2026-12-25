@@ -166,13 +166,16 @@ const FACE_TRACK = [
   [T_IN + 0.3, "darkFear", 0.2, 0.6, { eyeX: 0.7, eyeY: 0.1 }],
   [T_GULP - 0.35, "dread", 0.14, 0.5],                                     // "…what's UNDER me—"
   [T_GULP + 0.02, "scream", 0.1, 0.45, { eyeY: 0.7, tear: 0.7 }],          // "NO— NO NO NO—"
-  [T_GULP + 0.5, "choking", 0.1, 0.45, { eyeY: 0.8, tear: 0.75 }],         // the throat clamps back on her chest, her arms still up over its lip
-  [T_GULP + 0.68, "crushed", 0.1, 0.45, { lidL: 0.6, lidR: 0.55 }],        // the first wave lands on her and drives her through
-  [T_GULP + 1.05, "panic", 0.2, 0.6, { tear: 0.75, eyeX: -0.6 }],          // stuck in the ring: claustrophobia, eyes everywhere
-  [T_GULP + 1.3, "strain", 0.14, 0.5, { eyeY: 0.7, tear: 0.8 }],           // "It won't— let GO of me—": it bites again
-  [T_GULP + 1.75, "reaching", 0.18, 0.55, { eyeY: 1, tear: 0.85 }],        // her hand straight back up for the way out
-  [T_GULP + 2.1, "pleading", 0.15, 0.5, { eyeY: 1, tear: 0.9, pupil: 0.9 }],   // it slips her back up: "I can— I can reach—"
-  [T_GULP + 2.72, "crushed", 0.1, 0.45, { jaw: 0.2 }],                     // it bites down and takes her
+  ...(GULP_X > 0 ? [[T_GULP + GULP_H + 0.06, "choking", 0.1, 0.4, { eyeY: 0.8, tear: 0.7 }],                 // open21, the gulp look: the throat shuts on her chest
+    [T_GULP + GULP_H + 0.34, "pleading", 0.16, 0.5, { eyeY: 1, tear: 0.8, pupil: 0.9 }],                    // eyes straight up the pit, at the shut jaws
+    [T_GULP + GULP_H + 0.62, "strain", 0.14, 0.5, { eyeY: 0.8, tear: 0.8 }]] : []),                         // she shoves up against the wall
+  [T_THROAT + 0.5, "choking", 0.1, 0.45, { eyeY: 0.8, tear: 0.75 }],         // the throat clamps back on her chest, her arms still up over its lip
+  [T_THROAT + 0.68, "crushed", 0.1, 0.45, { lidL: 0.6, lidR: 0.55 }],        // the first wave lands on her and drives her through
+  [T_THROAT + 1.05, "panic", 0.2, 0.6, { tear: 0.75, eyeX: -0.6 }],          // stuck in the ring: claustrophobia, eyes everywhere
+  [T_THROAT + 1.3, "strain", 0.14, 0.5, { eyeY: 0.7, tear: 0.8 }],           // "It won't— let GO of me—": it bites again
+  [T_THROAT + 1.75, "reaching", 0.18, 0.55, { eyeY: 1, tear: 0.85 }],        // her hand straight back up for the way out
+  [T_THROAT + 2.1, "pleading", 0.15, 0.5, { eyeY: 1, tear: 0.9, pupil: 0.9 }],   // it slips her back up: "I can— I can reach—"
+  [T_THROAT + 2.72, "crushed", 0.1, 0.45, { jaw: 0.2 }],                     // it bites down and takes her
   [T_SQUEEZE - 0.3, "panic", 0.15, 0.6, { jaw: 0.6, pucker: 0.3, eyeY: 0.5, tear: 0.8 }],   // "I can't— I can't breathe—"
   [T_SQUEEZE + 0.06, "crushed", 0.12, 0.45],                               // the squeeze
   [T_SQUEEZE + 0.5, "choking", 0.12, 0.45],                                // "*hhk—*"
@@ -289,7 +292,7 @@ const FACE_HITS = [
   ...[0, 1, 2].map((i) => [T_VALVE + i * 0.7, 0.07, 0.22, { squint: 0.8, teeth: 0.7, cheek: 0.5 }]),                                 // the valve's blows
   ...DUCT_STEP.map((_, i) => [ductBeatT(i), 0.05, 0.2, { squint: 0.6, blink: 0.6, jaw: 0.25 }]),                                    // every lurch down the duct
   ...[0, 1].map((i) => [T_CHOKE + i * 0.62, 0.07, 0.25, { squint: 0.9, teeth: 0.7, cheek: 0.6 }]),                                   // the choke
-  ...Array.from({ length: THR_N }, (_, i) => [T_GULP + 0.5 + i * THR_P, 0.06, 0.24, { squint: 0.8, teeth: 0.6, cheek: 0.5 }]),                    // each bite of the throat's ring
+  ...Array.from({ length: THR_N }, (_, i) => [T_THROAT + 0.5 + i * THR_P, 0.06, 0.24, { squint: 0.8, teeth: 0.6, cheek: 0.5 }]),                    // each bite of the throat's ring
   ...Array.from({ length: CHEW_N }, (_, i) => [T_SPHINCTER - 0.05 + i * CHEW_P, 0.06, 0.24, { squint: 0.8, teeth: 0.6, cheek: 0.5 }]),           // and of the cardia's
   [T_SLAM, 0.04, 0.25, { squint: 0.9, blink: 0.9, jaw: 0.4 }],
   ...[0, 1, 2, 3, 4, 5].map((i) => [tsto(T_POUND, 0.12) + i * (2 * Math.PI / 13), 0.05, 0.16, { squint: 0.45, blink: 0.35, teeth: 0.3 }]),   // every blow on the wall jars her
@@ -297,14 +300,14 @@ const FACE_HITS = [
   ...[0, 1, 2, 3].map((i) => [tsto(T_CLENCH, 1.6) + i * 0.55, 0.12, 0.3, { browSad: 0.3, squint: 0.35, jaw: 0.12, pout: 0.4 }]),        // quiet sobs
 ].map(([t0, a, r, e]) => [t0, FACE20 ? Math.max(a, 0.075) : a, r, typeof e === "string" ? fExpr(e) : e, typeof e === "string"]);
 /* ---- blinks: on the beats (a thought, a turn of the head, a swallow), plus idle ones when she is calm enough to have them ---- */
-const FACE_BLINKS = [0.55, 1.75, 2.82, 3.62, 4.32, 5.2, ...(CAMPACT ? [T_CAMP + 0.64] : []), T_SEE - 0.2, 6.75 + CAMP_X, 7.42 + CAMP_X, 8.28 + CAMP_X, 8.62 + CAMP_X, T_FLEE + 0.02, T_PRONE + 0.1, T_WRIST + 0.5, T_HANG + 0.1, T_DEEP + 0.15, 17.86 + OPEN_S, 18.14 + OPEN_S, 18.5 + OPEN_S, T_IN + 0.2, T_IN + 0.98, T_GULP + 1.0,
+const FACE_BLINKS = [0.55, 1.75, 2.82, 3.62, 4.32, 5.2, ...(CAMPACT ? [T_CAMP + 0.64] : []), T_SEE - 0.2, 6.75 + CAMP_X, 7.42 + CAMP_X, 8.28 + CAMP_X, 8.62 + CAMP_X, T_FLEE + 0.02, T_PRONE + 0.1, T_WRIST + 0.5, T_HANG + 0.1, T_DEEP + 0.15, 17.86 + OPEN_S, 18.14 + OPEN_S, 18.5 + OPEN_S, T_IN + 0.2, T_IN + 0.98, T_THROAT + 1.0,
   T_SHOVE + 0.25, T_BRACE - 0.15, T_SLIP + 0.9, T_VALVE + 1.95, T_DUCT + 0.75, T_POCKET + 0.05, T_FOLDS + 0.2, T_FOLDS + 1.6, T_RELIEF + 0.35, T_UNCHOKE + 0.2, T_CARDIA - 0.08, T_SPHINCTER + 0.15, tsto(T_SPLASH, 0.75), tsto(T_SPLASH, 0.88), tsto(T_STAB, -0.42), tsto(T_STAB, 0.85), tsto(T_CLENCH, 0.2), tsto(T_CLENCH, 0.9), tsto(T_CLENCH, 1.05), tsto(T_FLOOD, 1.55), tsto(T_STILL, -0.5)];
 const FACE_BLINKS_ESC = [1.1, 2.6, 3.6, 3.82, 4.9, 5.6, 6.2, 7.0, 7.7, 8.4], FACE_BLINKS_CLAW = [2.5, 2.95, 4.6, 5.1, 5.35, 6.4, 7.3, 8.2];
 const blinkShape = (dt) => dt < -0.06 || dt > 0.13 ? 0 : dt < 0 ? sm(-0.06, 0, dt) : 1 - sm(0.015, 0.13, dt);
 function blinkAt(t, list, off, noBlink) {
   let b = 0; for (const tb of list) b = Math.max(b, blinkShape(t - off - tb));
   const P0 = 2.7, k = Math.floor((t + 0.5) / P0);                           // idle blinks on a jittered lattice, the odd one doubled
-  for (const j of [k - 1, k]) { const tb = j * P0 + 0.5 + 1.6 * hash(j, 201), w = 1 - clamp(noBlink * 1.2, 0, 1); b = Math.max(b, w * blinkShape(t - tb)); if (hash(j, 203) > 0.75) b = Math.max(b, w * blinkShape(t - tb - 0.24)); }
+  for (const j of [k - 1, k]) { const tb = j * P0 + 0.5 + 1.6 * hash(j, 201), w = (1 - clamp(noBlink * 1.2, 0, 1)) * (FACE20 && CAMP_X > 0 && off === 0 && list[0] === 0.55 && tb > T_CAMP && tb < T_CAMP + CAMP_X - 0.25 ? 0 : 1); /* (face20: no idle blink in the camp close-up: a doubled one fell at 6.0 / 6.25 and made its first half second flutter; the acted ones stay) */ b = Math.max(b, w * blinkShape(t - tb)); if (hash(j, 203) > 0.75) b = Math.max(b, w * blinkShape(t - tb - 0.24)); }
   return b;
 }
 /* ---- saccades: the eyes never glide. Two lattices of held offsets (idle and frantic), cross-faded by `dart` ---- */
@@ -448,7 +451,7 @@ function f20Spw(t, T, n) {
     if (SPW_ST[i].on) T[n].p.copy(SPW_ST[i].M); else sprWall(S.dir, t, T[n].p).lerp(_f2b, 0.45); T[n].w = w; n++; }
   return n; }
 /* how spent she is: a little by the end of the gullet, then growing from the splash to the moment she goes under (0 .. 1) */
-const f20Tired = (t) => 0.12 * sm(T_GULP + 2, T_SPLASH, t) + 0.88 * Math.pow(clamp((t - T_SPLASH) / (T_SUB - T_SPLASH), 0, 1), 0.8);
+const f20Tired = (t) => 0.12 * sm(T_THROAT + 2, T_SPLASH, t) + 0.88 * Math.pow(clamp((t - T_SPLASH) / (T_SUB - T_SPLASH), 0, 1), 0.8);
 function face20(t, P, c) {
   const o = F20.o; o.gw = o.blink = o.wide = o.earL = o.earR = o.dis = o.vw = o.seal = o.tired = o.rec = o.sd = 0; o.v = null;
   if (!f20Init() || t < T_SNAP) return o;
