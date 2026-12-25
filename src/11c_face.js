@@ -125,6 +125,9 @@ const FACE_TRACK = [
   [T_PRONE + 0.15, "anger", 0.25, 0.55, { browSad: 0.4, tear: 0.3 }],      // "Get— OFF—": the fear turns
   [T_SLASH - 0.42, "defiant", 0.22, 0.5, { jaw: 0.05, eyeX: -0.6, eyeY: -0.3 }],   // winding up: eyes on the vine, teeth bared
   [T_SLASH + 0.02, "defiant", 0.1, 0.4, { jaw: 0.5, mouthSmile: 0.55, teeth: 0.4 }],   // "HA!"
+  // (open20, the taunt: the grin goes as she hears them, she watches them stand up over her, flinches from the feint, hacks at it, and knows)
+  ...(OPEN_X > 0 ? [[T_TAUNT + 0.15, "uneasy", 0.25, 0.5, { eyeY: 0.3 }], [T_TAUNT + 0.75, "dread", 0.3, 0.6, { eyeY: 0.65 }], [TAUNT_FEINT - 0.02, "wince", 0.07, 0.4],
+    [TAUNT_FEINT + 0.22, "defiant", 0.12, 0.45, { jaw: 0.45, eyeY: 0.4 }], [TAUNT_FEINT + 0.75, "terror", 0.25, 0.55, { eyeY: 0.5 }]] : []),
   [T_WRIST - 0.04, "shock", 0.08, 0.4, { jaw: 0.7, eyeX: -0.5, eyeY: 0.3, pupil: 0.7 }],   // the grin dies
   [T_WRIST + 0.22, "pain", 0.2, 0.55, { eyeX: -0.5, lidL: 0.4, lidR: 0.5 }],   // "My arm— let GO—"
   [T_WAIST - 0.02, "shock", 0.08, 0.45, { pupil: 0.9 }],
@@ -284,7 +287,7 @@ const FACE_HITS = [
   ...[0, 1, 2, 3].map((i) => [tsto(T_CLENCH, 1.6) + i * 0.55, 0.12, 0.3, { browSad: 0.3, squint: 0.35, jaw: 0.12, pout: 0.4 }]),        // quiet sobs
 ].map(([t0, a, r, e]) => [t0, a, r, typeof e === "string" ? fExpr(e) : e, typeof e === "string"]);
 /* ---- blinks: on the beats (a thought, a turn of the head, a swallow), plus idle ones when she is calm enough to have them ---- */
-const FACE_BLINKS = [0.55, 1.75, 2.82, 3.62, 4.32, 5.2, T_SEE - 0.2, 6.75, 7.42, 8.28, 8.62, T_FLEE + 0.02, T_PRONE + 0.1, T_WRIST + 0.5, T_HANG + 0.1, T_DEEP + 0.15, 17.86, 18.14, 18.5, T_IN + 0.2, T_IN + 0.98, T_GULP + 1.0,
+const FACE_BLINKS = [0.55, 1.75, 2.82, 3.62, 4.32, 5.2, T_SEE - 0.2, 6.75, 7.42, 8.28, 8.62, T_FLEE + 0.02, T_PRONE + 0.1, T_WRIST + 0.5, T_HANG + 0.1, T_DEEP + 0.15, 17.86 + OPEN_X, 18.14 + OPEN_X, 18.5 + OPEN_X, T_IN + 0.2, T_IN + 0.98, T_GULP + 1.0,
   T_SHOVE + 0.25, T_BRACE - 0.15, T_SLIP + 0.9, T_VALVE + 1.95, T_DUCT + 0.75, T_POCKET + 0.05, T_FOLDS + 0.2, T_FOLDS + 1.6, T_RELIEF + 0.35, T_UNCHOKE + 0.2, T_CARDIA - 0.08, T_SPHINCTER + 0.15, tsto(T_SPLASH, 0.75), tsto(T_SPLASH, 0.88), tsto(T_STAB, -0.42), tsto(T_STAB, 0.85), tsto(T_CLENCH, 0.2), tsto(T_CLENCH, 0.9), tsto(T_CLENCH, 1.05), tsto(T_FLOOD, 1.55), tsto(T_STILL, -0.5)];
 const FACE_BLINKS_ESC = [1.1, 2.6, 3.6, 3.82, 4.9, 5.6, 6.2, 7.0, 7.7, 8.4], FACE_BLINKS_CLAW = [2.5, 2.95, 4.6, 5.1, 5.35, 6.4, 7.3, 8.2];
 const blinkShape = (dt) => dt < -0.06 || dt > 0.13 ? 0 : dt < 0 ? sm(-0.06, 0, dt) : 1 - sm(0.015, 0.13, dt);

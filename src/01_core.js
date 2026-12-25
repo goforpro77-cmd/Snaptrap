@@ -66,20 +66,28 @@ const EVB_X = EVB_ON ? 16.5 : 0, EVB_LEAD = 1.77;   // (EVB_LEAD: from the beat'
    seconds inserted right after ev19's beat (or where it would be), before "The everter (close)": 12e_evseq. Needs the everters (snaptrap-evx) */
 const EVS_ON = SPW_EVC && STO_BIG && STO_PACE && (() => { try { return localStorage.getItem("snaptrap-evseq") !== "off" && localStorage.getItem("snaptrap-evx") !== "off"; } catch (e) { return true; } })();
 const EVS_X = EVS_ON ? 20 : 0;   // (EVB_LEAD: from the beat's end to T_CLENCH: "The everter (close)" and what follows it are untouched)
+/* round 20 ("open20"): the first act's polish, 0-28 s. localStorage `snaptrap-open20` = "on" (default) | "off" (v40.90 exactly); Run setup row "Opening polish".
+   docs/r20_open.md lists what it gates */
+const OPEN20 = (() => { try { return localStorage.getItem("snaptrap-open20") !== "off"; } catch (e) { return true; } })();
+/* open20 batch 3: THE FEELERS TAUNT HER. localStorage `snaptrap-open-taunt` = "on" (default) | "off"; needs the bold feelers. OPEN_X scene seconds are inserted
+   at T_TAUNT (where "Wrist vine" cut in, 12.75 s): she has cut one feeler and twists round to look, two more rise out of the pit and stand over her, one
+   creeps in to her face, feints, she hacks at it and it sways back; then the wrist grab plays as before. Every anchor from T_WRIST on is OPEN_X later */
+const OPEN_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-vines") !== "classic" && localStorage.getItem("snaptrap-open-taunt") !== "off"; } catch (e) { return true; } })() ? 3.4 : 0;
+const T_TAUNT = 12.75, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
 /* round 20 (face20, 11c_face.js): her face is played by what is happening to her: eyes to the nearest threat, flinch-blinks, ears that lead,
    a mouth that makes every sound she makes, disgust, exhaustion. localStorage `snaptrap-face20` = "on" | "off" (off: the face as it was) */
 const FACE20 = (() => { try { return localStorage.getItem("snaptrap-face20") !== "off"; } catch (e) { return true; } })();
 const HZ_ON = false;   // the earlier victims in the walls (round 11, 07e) are PARKED (v40.2, the user: "the victims in the walls, entirely"). The code stays as an allotment for a better future proposal; see docs/proposals/wall_victims.md
 const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T_KNEEL = 7.2, T_POKE = 8.0, T_TWITCH = 8.15,
       T_BURST = 9.0, T_SCRAMBLE = 9.4, T_FLEE = 9.8, T_WHIP = 10.2, T_LOG = 10.5, T_TRIP = 10.9, T_PRONE = 11.5,
-      T_SLASH = 12.3, T_WRIST = 12.8, T_WAIST = 13.1, T_EDGE = 13.6, T_HANG = 14.5, T_ANCHOR = 14.8, T_POP = 15.6, T_DEEP = 15.8,
-      T_HAUL = 16.25, T_YANK = 16.5, T_TOOTH = 16.9, T_BITE = 17.3, T_BITEHIT = 17.5, T_LUNGE = 17.8, T_POV = 18.2, T_SNAP = 18.75,
-      T_BLACK0 = 18.95,
+      T_SLASH = 12.3, T_WRIST = 12.8 + OPEN_X, T_WAIST = 13.1 + OPEN_X, T_EDGE = 13.6 + OPEN_X, T_HANG = 14.5 + OPEN_X, T_ANCHOR = 14.8 + OPEN_X, T_POP = 15.6 + OPEN_X, T_DEEP = 15.8 + OPEN_X,
+      T_HAUL = 16.25 + OPEN_X, T_YANK = 16.5 + OPEN_X, T_TOOTH = 16.9 + OPEN_X, T_BITE = 17.3 + OPEN_X, T_BITEHIT = 17.5 + OPEN_X, T_LUNGE = 17.8 + OPEN_X, T_POV = 18.2 + OPEN_X, T_SNAP = 18.75 + OPEN_X,
+      T_BLACK0 = 18.95 + OPEN_X,
       // Act IV THE SWALLOW: inside the shut maw, the throat opens under her and clamps on her before she is through, the gullet works her down in
       // stages (the ring clamps and holds her, she is shoved on, she braces and claws back up and loses it), the valve (a collar of muscle that clamps
       // on her shoulders, then her hips, and forces her through), the labyrinth (a ridged duct that contracts round her and opens, a side chamber,
       // the folds, the choke), the last squeeze into the cardia, the second mouth, the stomach, the pool, the pounding, the machete, the clench, the dark
-      T_IN = 19.35, T_GULP = 20.15,
+      T_IN = 19.35 + OPEN_X, T_GULP = 20.15 + OPEN_X,
       // the swallow's pacing (each _X is seconds added at one beat; every later constant moves with it; 0 restores the old timing):
       //   THROAT_X  stuck in the throat: its ring chews at her for six more pumps (THR_P; nine in all, 10_pose THR_D): it first bites under her ribs
       //             with her arms free above it, she nearly hauls herself out twice and is regripped, then it works her down past her shoulders
@@ -103,12 +111,12 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       PERI_FX = PERI_ON && (() => { try { return localStorage.getItem("snaptrap-peri-folds") !== "classic"; } catch (e) { return true; } })() ? 1.5 : 0,
       PERI_BX = PERI_ON ? 3.0 : 0, PERI_AX = PERI_ON ? 1.5 : 0, PERI_X = PERI_BX + PERI_AX + PERI_FX,
       THROAT_X = 3.8, RELIEF_X = 1.8, CHOKE_X = 1.0, CARDIA_X = 1.4, CHEW_X = 3.85, STO_X = 1.5,
-      T_SQUEEZE = 21.55 + THROAT_X, T_SHOVE = 23.1 + THROAT_X, T_BRACE = 24.3 + THROAT_X, T_SLIP = 25.4 + THROAT_X,
-      T_VALVE = 26.6 + THROAT_X, T_DUCT = 29.0 + THROAT_X + PERI_BX, T_POCKET = 30.6 + THROAT_X + PERI_BX, T_FOLDS = 32.4 + THROAT_X + PERI_X, T_RELIEF = 33.8 + THROAT_X + PERI_X,
-      T_CHOKE = 34.2 + THROAT_X + RELIEF_X + PERI_X, T_CARDIA = 36.3 + THROAT_X + RELIEF_X + CHOKE_X + PERI_X,
+      T_SQUEEZE = 21.55 + OPEN_X + THROAT_X, T_SHOVE = 23.1 + OPEN_X + THROAT_X, T_BRACE = 24.3 + OPEN_X + THROAT_X, T_SLIP = 25.4 + OPEN_X + THROAT_X,
+      T_VALVE = 26.6 + OPEN_X + THROAT_X, T_DUCT = 29.0 + OPEN_X + THROAT_X + PERI_BX, T_POCKET = 30.6 + OPEN_X + THROAT_X + PERI_BX, T_FOLDS = 32.4 + OPEN_X + THROAT_X + PERI_X, T_RELIEF = 33.8 + OPEN_X + THROAT_X + PERI_X,
+      T_CHOKE = 34.2 + OPEN_X + THROAT_X + RELIEF_X + PERI_X, T_CARDIA = 36.3 + OPEN_X + THROAT_X + RELIEF_X + CHOKE_X + PERI_X,
       T_SLAM = T_RELIEF + RELIEF_X - 0.1, T_UNCHOKE = T_CHOKE + 1.3 + CHOKE_X,   // the ring that ends the relief slams down behind her; the choke lets go
       // from the second mouth on, everything is 9.0 s later than before the labyrinth (it was 30.1 .. 53.4), plus the pacing above
-      LAB_X = THROAT_X + RELIEF_X + CHOKE_X + CARDIA_X + PERI_X,
+      LAB_X = THROAT_X + RELIEF_X + CHOKE_X + CARDIA_X + PERI_X + OPEN_X,   // (open20: + OPEN_X, so the second mouth and everything after it carry the opening's insert; LAB_X is only ever a shift)
       //   EXIT_X    (round 18, sph18, "Grip: slam" only) the cardia's exit, inserted at the old drop (T_EXIT): she is wedged at the waist in
       //             it, hauls herself back up once, is slammed down again, then slides slowly out of it (10_pose spsExit); 0 under new / classic
       //             (sph18d: 4.0, was 3.0: the extra second is EXIT_PAD, the section on her waist after the QA-locked bulbs shot, before the haul)
@@ -173,6 +181,7 @@ const T_EVS1 = EVS_ON ? T_CLENCH - EVB_LEAD : 1e9, T_EVS0 = EVS_ON ? T_EVS1 - EV
 /* (the beat's last third) the chamber turns on her: 0..1, for the walls' squeeze (07b) and the acid's swell (07a) */
 const evbTurn = (t) => { if (!EVB_ON || t <= T_EVB0 || t >= T_EVB1) return 0; const s = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, u = t - T_EVB0 - 2.5; return s((u - 9.9) / 1.3) * (1 - s((u - 12.1) / 1.7)); };
 const FILM_INSERTS = [
+  { name: "open-taunt", at: T_TAUNT, len: OPEN_X, on: OPEN_X > 0, clock: false },                  // (open20: the feelers taunt her, before the wrist grab; the T_ anchors carry it)
   { name: "peri-folds", at: T_FOLDS - PERI_FX, len: PERI_FX, on: PERI_FX > 0, clock: false },   // (clamp18: before "The folds (section)")
   { name: "evbeat", at: T_EVB0, len: EVB_X, on: EVB_ON, clock: true },                            // (ev19: the added stomach beat)
   { name: "evseq", at: T_EVS0, len: EVS_X, on: EVS_ON, clock: true },                             // (acid18: the everter sequence)
