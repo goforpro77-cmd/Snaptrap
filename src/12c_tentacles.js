@@ -307,6 +307,14 @@ const TN_LIMBS = {
   ankleR: () => [wp(R.legR.kn), wp(R.legR.ankle), 0.085, 0.96, -1, tnAxis(R.legR.kn, 0, 1), 1, 0.15], ankleL: () => [wp(R.legL.kn), wp(R.legL.ankle), 0.085, 0.56, -1, tnAxis(R.legL.kn, 0, 1), 1, 0.15],   // (round both shins only where they touch: it used to loop out to the other leg 20 cm off)   // (staggered: with her shins together a coil goes round both)
   waist: () => [wp(R.spine), wp(R.neck), 0.1, 0.1, 1, tnAxis(R.spine, 2, -1), 0, 0.2],      // it always comes on from behind her
 };
+/* sph18 round 19 (localStorage `snaptrap-tentlay` = on (default) | off), qa19 issues 16 and the 79.5 hoop: a wound coil's targets jumped up
+   to 20 cm in a frame, and most of those jumps were the coil being laid from its free end at a fixed angle: as it wound on (1.2 points a
+   frame) every point already on her slid a segment round her, 17 cm a frame on the 35 cm waist coil. Now the coil is anchored at its tip:
+   the angle (and the height up the limb) the tip took when it caught her is kept, and the turns go on from the free side, so what is on her
+   stays put and the wrap travels round her with the free span (the tip touches first, then it wraps). Starts over on each new catch. */
+const TN_LAY = (() => { try { return localStorage.getItem("snaptrap-tentlay") !== "off"; } catch (e) { return true; } })();
+const TN_LAYU = 1.2;
+const _tnLayS = (T, k0, n, kb, lr) => { let S = 0, H = 0; for (let k = k0; k < n; k++) { const dth = T.rest0[k - 1] / (lr + T.rk[k] + TN_GAP) * Math.min(1, k - kb); S += dth; H += 2.25 * T.rk[k] * dth / (2 * Math.PI); } _tnLayS.h = H; return S; };
 const tnAxis = (bone, c, sgn) => { const e = bone.matrixWorld.elements; return new V(e[c * 4] * sgn, e[c * 4 + 1] * sgn, e[c * 4 + 2] * sgn).normalize(); };
 const tnE = { p: new V() };
 /* wind the last W * wn points of T onto the limb: targets (tg), pins, inward directions; the point the free span arrives at into tnE.p */
@@ -319,7 +327,11 @@ function tnWind(T, limb, W, cinch) {
   const wf = follow * sm(0.2, 0.5, D / far); e1.multiplyScalar(wf / Math.max(D, 1e-6)).addScaledVector(ref, 1 - wf); if (e1.lengthSq() < 1e-6) e1.copy(ref); e1.normalize(); D = Math.max(D, 0.02);
   const e2 = new V().crossVectors(d, e1).multiplyScalar(T.hand), n = T.n, kb = n - 1 - W * T.wn, loose = (1 - cinch) * (BOLD_STO ? 0.025 : 0.05) + TN_GAP;
   const rE = T.rk[Math.max(1, Math.min(n - 1, Math.ceil(kb)))] || 0.02, rho0 = lr + rE + loose;
-  let th = BOLD_STO ? 1.25 : Math.acos(Math.min(1, rho0 / Math.max(D, rho0))), h = h0 * L;   // (bold: a fixed start in the bone's frame; the tangent toward a moving root turned the whole coil round her limb, 0.6 rad in 0.1 s)
+  let th = BOLD_STO ? 1.25 : Math.acos(Math.min(1, rho0 / Math.max(D, rho0))), h = h0 * L;
+  if (TN_LAY) { const k0l = Math.max(1, Math.ceil(kb)), S = _tnLayS(T, k0l, n, kb, lr), H = _tnLayS.h, Ly = T.lay || (T.lay = { limb: null, t: -1, s: 0, h: 0, off: 0 });
+    if (tnReset || Ly.limb !== limb || !(tnT >= Ly.t) || tnT - Ly.t > 0.1 || !T.pinPrev.some((v, k) => k > 0 && v > 0)) { Ly.s = S; Ly.h = H; Ly.off = 0; }
+    else { const mx = TN_LAYU / Math.max(0.05, rho0) * Math.max(tnDt, 1 / 120); Ly.off += clamp(S - Ly.s - Ly.off, -mx, mx); }   // (the wrap's contact point travels round her at most TN_LAYU m/s; past that the turns slide on as before)
+    Ly.limb = limb; Ly.t = tnT; const fo = (S - Ly.s) > 1e-6 ? Ly.off / (S - Ly.s) : 1; th -= Ly.off; h = clamp(h - hdir * (H - Ly.h) * fo, 0.02, L); }   // (bold: a fixed start in the bone's frame; the tangent toward a moving root turned the whole coil round her limb, 0.6 rad in 0.1 s)
   // each wound point's ray out from the bone: how far out her surface is there (the limb itself, and whatever is pressed against it:
   // a folded leg, the other shin, a hand under the coil: it goes round both)
   const SC = tnWind.s, k0 = Math.max(1, Math.ceil(kb)), m = n - k0 + 1; let j = 0;
@@ -519,6 +531,15 @@ function tnLay(T, D) {                                                      // t
     T.o[o] = P[o]; T.o[o + 1] = P[o + 1]; T.o[o + 2] = P[o + 2]; }
   T.tg0.set(T.tg);
 }
+/* (snaptrap-tentlay) a point newly wound on her goes to its place on the coil at most TN_LAYV a step (plus what the place itself moved this
+   frame), not in one step: newly caught points leapt 23-35 cm from the free span onto the coil in a frame. Once there it follows exactly. */
+const TN_LAYV = 0.015;
+function tnLayIn(T, o, x, y, z, w, k) {
+  const P = T.p, dx = (x - P[o]) * w, dy = (y - P[o + 1]) * w, dz = (z - P[o + 2]) * w, dl = Math.hypot(dx, dy, dz);
+  const mv = TN_LAYV + Math.hypot(T.tg[o] - T.tg0[o], T.tg[o + 1] - T.tg0[o + 1], T.tg[o + 2] - T.tg0[o + 2]) * Math.min(1, TN_H / Math.max(tnDt, TN_H)), f = dl > mv ? mv / dl : 1;   // (the place's own move: this step's share of the frame's)
+  P[o] += dx * f; P[o + 1] += dy * f; P[o + 2] += dz * f;
+  if (w >= 1 && Math.hypot(x - P[o], y - P[o + 1], z - P[o + 2]) < 0.004) T.arr[k] = 1;
+}
 function tnStep(T, D, a) {
   const n = T.n, P = T.p, O = T.o, damp = TN_CALM ? (BOLD_STO ? 0.9 : 0.84) : BOLD_STO ? 0.93 : 0.86, gy = (BOLD_STO ? -4.2 : -2.6) * TN_H * TN_H, tipK = D.cut ? T.kc : n - 1, py = poolYAt(tnT);
   const wph = (tnT - EXIT_X) * (2.1 + 0.25 * T.i) * (BOLD_STO ? 0.55 : 1) * (TN_CALM ? 0.5 : 1) + T.i * 1.9, wamp = 0.00014 * D.writhe * D.grow * (TN_CALM ? 0.6 : 1);   // a slow swell along it, not a wiggle
@@ -526,7 +547,9 @@ function tnStep(T, D, a) {
     const o = k * 3;
     if (k === 0) { P[0] = lerp(T.anchor0.x, T.anchor.x, a) - T.nIn.x * 0.05; P[1] = lerp(T.anchor0.y, T.anchor.y, a) - T.nIn.y * 0.05; P[2] = lerp(T.anchor0.z, T.anchor.z, a) - T.nIn.z * 0.05; O[0] = P[0]; O[1] = P[1]; O[2] = P[2]; continue; }
     const w = T.pin[k];
-    if (w >= 1) { O[o] = P[o]; O[o + 1] = P[o + 1]; O[o + 2] = P[o + 2]; P[o] = lerp(T.tg0[o], T.tg[o], a); P[o + 1] = lerp(T.tg0[o + 1], T.tg[o + 1], a); P[o + 2] = lerp(T.tg0[o + 2], T.tg[o + 2], a); continue; }
+    if (w >= 1) { O[o] = P[o]; O[o + 1] = P[o + 1]; O[o + 2] = P[o + 2];
+      if (TN_LAY && !T.arr[k]) { tnLayIn(T, o, lerp(T.tg0[o], T.tg[o], a), lerp(T.tg0[o + 1], T.tg[o + 1], a), lerp(T.tg0[o + 2], T.tg[o + 2], a), 1, k); continue; }
+      P[o] = lerp(T.tg0[o], T.tg[o], a); P[o + 1] = lerp(T.tg0[o + 1], T.tg[o + 1], a); P[o + 2] = lerp(T.tg0[o + 2], T.tg[o + 2], a); continue; }
     const loose = D.cut && k > T.kc, dm = loose ? (P[o + 1] < py + 0.01 || tnT > tsto(T_CLENCH, 0.2) ? 0.8 : 0.97) : damp;
     const vx = (P[o] - O[o]) * dm, vy = (P[o + 1] - O[o + 1]) * dm, vz = (P[o + 2] - O[o + 2]) * dm;
     O[o] = P[o]; O[o + 1] = P[o + 1]; O[o + 2] = P[o + 2];
@@ -540,7 +563,8 @@ function tnStep(T, D, a) {
     const s = Math.sin(wph - T.u[k] * 9) * wamp * T.u[k], c = Math.cos(wph * 0.83 - T.u[k] * 7) * wamp * T.u[k];
     P[o] += side.x * s + away.x * c; P[o + 1] += 0.7 * c + 0.4 * s; P[o + 2] += side.z * s + away.z * c;
     if (k === 1) { const r = T.rest[0]; P[o] = lerp(P[o], P[0] + T.nIn.x * r, 0.6); P[o + 1] = lerp(P[o + 1], P[1] + T.nIn.y * r, 0.6); P[o + 2] = lerp(P[o + 2], P[2] + T.nIn.z * r, 0.6); }
-    if (w > 0) { P[o] = lerp(P[o], lerp(T.tg0[o], T.tg[o], a), w); P[o + 1] = lerp(P[o + 1], lerp(T.tg0[o + 1], T.tg[o + 1], a), w); P[o + 2] = lerp(P[o + 2], lerp(T.tg0[o + 2], T.tg[o + 2], a), w); }
+    if (w > 0 && TN_LAY && !T.arr[k]) tnLayIn(T, o, lerp(T.tg0[o], T.tg[o], a), lerp(T.tg0[o + 1], T.tg[o + 1], a), lerp(T.tg0[o + 2], T.tg[o + 2], a), w, k);
+    else if (w > 0) { P[o] = lerp(P[o], lerp(T.tg0[o], T.tg[o], a), w); P[o + 1] = lerp(P[o + 1], lerp(T.tg0[o + 1], T.tg[o + 1], a), w); P[o + 2] = lerp(P[o + 2], lerp(T.tg0[o + 2], T.tg[o + 2], a), w); }
     else if (k === tipK && !D.limb) { const wt = BOLD_STO ? D.tipW * 0.3 : D.tipW; P[o] = lerp(P[o], D.tip.x, wt); P[o + 1] = lerp(P[o + 1], D.tip.y, wt); P[o + 2] = lerp(P[o + 2], D.tip.z, wt); }   // (bold: a spring on the tip, not a placement: it carries its momentum)
   }
   for (let it = 0; it < TN_IT; it++) {
@@ -927,26 +951,40 @@ function tnEvLane(p) { if (!TN_EVC.n) return; _tnEA[0] = p.x; _tnEA[1] = p.y; _t
    rope moved, up to 73 cm, the coils thrashing in the clench. Now the guards' offset (drawn minus the rope's ring) changes by at most TN_GEASEV
    a frame (60 fps; scaled by the frame time) where it can: a ring eased like that is kept only if it, and the tube's middle either side of
    it, is still clear of her and (past the root) the wall; else the guard's own answer stands (it is never drawn through her or the wall).
-   Rings wound on her too (their guard moves were the largest, 30-60 cm). A seek, a cut in time or a change in ring count starts it over. */
+   r19 batch 3b (qa19 #24): the offsets are eased and then smoothed along the tube, rings wound on her are drawn exactly, and the easing is
+   ramped out over 4 rings round anything it must not touch: the tube stays one smooth curve. A seek, a cut in time or a change in ring count starts it over. */
 const TN_GEASE = (() => { try { return localStorage.getItem("snaptrap-tentease") !== "off"; } catch (e) { return true; } })();
 const TN_GEASEV = 0.006, _tnCM = new Float32Array(3);
 function tnCalm(RG, dt, root) {
   const n = RG.n, C = RG.c, RAW = RG.raw; if (!RAW || n < 2) return;
-  if (!RG.po || RG.po.length < C.length) { RG.po = new Float32Array(C.length); RG.pn = -1; RG.ok = new Uint8Array(C.length / 3); RG.gd = new Float32Array(C.length); }
-  const PO = RG.po, GD = RG.gd, OK = RG.ok, fresh = tnReset || RG.pn !== n || !(dt > 0); RG.pn = n;
+  if (!RG.po || RG.po.length < C.length) { RG.po = new Float32Array(C.length); RG.pn = -1; RG.gd = new Float32Array(C.length); RG.eo = new Float32Array(C.length); RG.wg = new Float32Array(C.length / 3); }
+  const PO = RG.po, GD = RG.gd, E = RG.eo, WG = RG.wg, fresh = tnReset || RG.pn !== n || !(dt > 0); RG.pn = n;
   if (fresh) { for (let i = 0; i < n * 3; i++) PO[i] = C[i] - RAW[i]; return; }
   const v = TN_GEASEV * Math.min(3, dt * 60), r0 = root ? 3 * TN_SUB + 1 : 0;
   GD.set(C.subarray(0, n * 3));
-  for (let j = 1; j < n; j++) { const o = j * 3; OK[j] = 0;
-    const ox = C[o] - RAW[o], oy = C[o + 1] - RAW[o + 1], oz = C[o + 2] - RAW[o + 2], dx = ox - PO[o], dy = oy - PO[o + 1], dz = oz - PO[o + 2], dl = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    if (dl <= v) continue; const f = v / dl, x = RAW[o] + PO[o] + dx * f, y = RAW[o + 1] + PO[o + 1] + dy * f, z = RAW[o + 2] + PO[o + 2] + dz * f, r = RG.r[j];
-    if (bodySD(x, y, z) < r + 0.002) continue;
-    if (j >= r0) { _tnCM[0] = x; _tnCM[1] = y; _tnCM[2] = z; const gl = tnWallGap(_tnCM, 0, r + 0.06); _tnCM[0] = GD[o]; _tnCM[1] = GD[o + 1]; _tnCM[2] = GD[o + 2]; if (gl < Math.min(tnWallGap(_tnCM, 0, r + 0.06), r + 0.04)) continue; }   // (the wall field reads up to ~4 cm generous in the folds (79.65 s): the guard's own gap is kept, or radius + 4 cm)
-    C[o] = x; C[o + 1] = y; C[o + 2] = z; OK[j] = 1; }
-  for (let pass = 0; pass < 2; pass++) for (let j = 1; j < n; j++) { if (!OK[j]) continue;   // (the tube's middle either side: else back to the guard's ring)
-    for (const k of [j - 1, j + 1]) { if (k < 0 || k >= n) continue; const a = j * 3, b = k * 3, x = (C[a] + C[b]) / 2, y = (C[a + 1] + C[b + 1]) / 2, z = (C[a + 2] + C[b + 2]) / 2, r = Math.max(RG.r[j], RG.r[k]);
-      let bad = bodySD(x, y, z) < r + 0.0015; if (!bad && Math.min(j, k) >= r0) { _tnCM[0] = x; _tnCM[1] = y; _tnCM[2] = z; bad = tnWallGap(_tnCM, 0, r + 0.01) < r + 0.004; }
-      if (bad) { C[a] = GD[a]; C[a + 1] = GD[a + 1]; C[a + 2] = GD[a + 2]; OK[j] = 0; break; } } }
+  // 1. each ring's offset (drawn minus the rope's ring) eased from last frame's; 2. smoothed along the tube, so the eased tube stays one
+  // smooth curve (qa19 #24: eased ring by ring, with some rings falling back, the waist coil broke into folded pieces at 81.3-81.8)
+  for (let j = 0; j < n; j++) { const o = j * 3, dx = GD[o] - RAW[o] - PO[o], dy = GD[o + 1] - RAW[o + 1] - PO[o + 1], dz = GD[o + 2] - RAW[o + 2] - PO[o + 2], dl = Math.sqrt(dx * dx + dy * dy + dz * dz), f = dl > v ? v / dl : 1;
+    E[o] = PO[o] + dx * f; E[o + 1] = PO[o + 1] + dy * f; E[o + 2] = PO[o + 2] + dz * f; }
+  for (let pass = 0; pass < 3; pass++) { let px = E[0], py = E[1], pz = E[2];
+    for (let j = 1; j < n - 1; j++) { const o = j * 3, cx = E[o], cy = E[o + 1], cz = E[o + 2]; E[o] = (px + 2 * cx + E[o + 3]) / 4; E[o + 1] = (py + 2 * cy + E[o + 4]) / 4; E[o + 2] = (pz + 2 * cz + E[o + 5]) / 4; px = cx; py = cy; pz = cz; } }
+  // 3. how much of the eased tube each ring takes: none where it is wound on her (drawn exactly, as before) or where the eased ring would
+  // not clear her or the wall; ramped over 4 rings either side, so nothing kinks where the easing gives way
+  const bad = (x, y, z, r, wallOn, gx, gy, gz) => { if (bodySD(x, y, z) < r + 0.002) return true; if (!wallOn) return false; _tnCM[0] = x; _tnCM[1] = y; _tnCM[2] = z; const gl = tnWallGap(_tnCM, 0, r + 0.06); _tnCM[0] = gx; _tnCM[1] = gy; _tnCM[2] = gz; return gl < Math.min(tnWallGap(_tnCM, 0, r + 0.06), r + 0.04); };
+  for (let j = 0; j < n; j++) WG[j] = j === 0 || (RG.w[j] || 0) > 0.5 ? 0 : 1;
+  for (let round = 0; round < 3; round++) {
+    for (let j = 1; j < n; j++) if (WG[j] > 0) WG[j] = Math.min(WG[j], WG[j - 1] + 0.25);
+    for (let j = n - 2; j >= 0; j--) if (WG[j] > 0) WG[j] = Math.min(WG[j], WG[j + 1] + 0.25);
+    let any = false;
+    for (let j = 1; j < n; j++) { const o = j * 3, w = WG[j]; if (w <= 0) { C[o] = GD[o]; C[o + 1] = GD[o + 1]; C[o + 2] = GD[o + 2]; continue; }
+      C[o] = GD[o] + (RAW[o] + E[o] - GD[o]) * w; C[o + 1] = GD[o + 1] + (RAW[o + 1] + E[o + 1] - GD[o + 1]) * w; C[o + 2] = GD[o + 2] + (RAW[o + 2] + E[o + 2] - GD[o + 2]) * w; }
+    for (let j = 1; j < n; j++) { if (WG[j] <= 0) continue; const o = j * 3;
+      let b = bad(C[o], C[o + 1], C[o + 2], RG.r[j], j >= r0, GD[o], GD[o + 1], GD[o + 2]);
+      if (!b && j < n - 1) { const q = o + 3; b = bad((C[o] + C[q]) / 2, (C[o + 1] + C[q + 1]) / 2, (C[o + 2] + C[q + 2]) / 2, Math.max(RG.r[j], RG.r[j + 1]), j >= r0, (GD[o] + GD[q]) / 2, (GD[o + 1] + GD[q + 1]) / 2, (GD[o + 2] + GD[q + 2]) / 2); }
+      if (b) { WG[j] = 0; any = true; } }
+    if (!any) break;
+    if (round === 2) C.set(GD.subarray(0, n * 3));                         // (still not clear: the guard's own tube, whole)
+  }
   for (let i = 0; i < n * 3; i++) PO[i] = C[i] - RAW[i];
 }
 /* (snaptrap-tentease) the last word, thin-only: a ring or the tube's middle still closer to her or (past the root) the wall than its radius
@@ -977,6 +1015,7 @@ function tentAnim(t) {
     else { const sc = stomach.scale; T.nIn.set((STO.x - T.anchor.x) / (sc.x * sc.x), (STO.y - T.anchor.y) / (sc.y * sc.y), (STO.z - T.anchor.z) / (sc.z * sc.z)).normalize(); }
     if (reset || !T.on) T.anchor0.copy(T.anchor);
     T.tg0.set(T.tg); T.pinPrev.set(T.pin); T.pin.fill(0);
+    if (TN_LAY) { if (!T.arr) T.arr = new Uint8Array(T.n); for (let k = 0; k < T.n; k++) if (T.pinPrev[k] <= 0 || reset || !T.on) T.arr[k] = reset || !T.on ? 1 : 0; }
     if (!T.D) { T.D = { tip: new V(), home: new V(), grow: 0 }; }
     T.scale = T.scale || 1; tnRadii(T, T.D);                                 // (last frame's stretch: the coil's radii need them before the drive)
     const Ta = performance.now(), D = tnDrive(T, t), Tb = performance.now(); tnStats.drive += Tb - Ta;

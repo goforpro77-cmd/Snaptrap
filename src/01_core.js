@@ -38,8 +38,12 @@ const SPW_AMBER = SPRAY_ON && SPW_HEAD !== "classic";   // (acid18c: under the s
 const SPW_EVC = SPRAY_ON && (SPW_HEAD === "mix" || SPW_HEAD === "everter");   // (r18d batch 5: S1 is an everter: its close-up shot, 14_camera "The everter (close)")
 /* round 19 ("ev19", 12dx_evbeat.js): the thing in the pool. localStorage `snaptrap-evbeat` = "on" | "off" (default for now; no added time, nothing built or
    drawn). On (the default stomach only), EVB_X scene seconds are inserted at T_EVB0, right before "The everter (close)" */
-const EVB_ON = SPW_EVC && STO_BIG && STO_PACE && (() => { try { return localStorage.getItem("snaptrap-evbeat") === "on"; } catch (e) { return false; } })();
+const EVB_ON = SPW_EVC && STO_BIG && STO_PACE && (() => { try { return localStorage.getItem("snaptrap-evbeat") !== "off"; } catch (e) { return true; } })();
 const EVB_X = EVB_ON ? 16.5 : 0, EVB_LEAD = 1.77;   // (EVB_LEAD: from the beat's end to T_CLENCH: "The everter (close)" and what follows it are untouched)
+/* round 19 (acid18): the everter sequence, localStorage `snaptrap-evseq` = "on" | "off" (default for now, parent: until batch 2) (then the film is as without it). EVS_X scene
+   seconds inserted right after ev19's beat (or where it would be), before "The everter (close)": 12e_evseq. Needs the everters (snaptrap-evx) */
+const EVS_ON = SPW_EVC && STO_BIG && STO_PACE && (() => { try { return localStorage.getItem("snaptrap-evseq") !== "off" && localStorage.getItem("snaptrap-evx") !== "off"; } catch (e) { return true; } })();
+const EVS_X = EVS_ON ? 20 : 0;   // (EVB_LEAD: from the beat's end to T_CLENCH: "The everter (close)" and what follows it are untouched)
 const HZ_ON = false;   // the earlier victims in the walls (round 11, 07e) are PARKED (v40.2, the user: "the victims in the walls, entirely"). The code stays as an allotment for a better future proposal; see docs/proposals/wall_victims.md
 const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T_KNEEL = 7.2, T_POKE = 8.0, T_TWITCH = 8.15,
       T_BURST = 9.0, T_SCRAMBLE = 9.4, T_FLEE = 9.8, T_WHIP = 10.2, T_LOG = 10.5, T_TRIP = 10.9, T_PRONE = 11.5,
@@ -111,9 +115,12 @@ const T_SWIPE1 = 1.3, T_SWIPE2 = 2.6, T_WALK = 4.2, T_GEAR = 4.4, T_SEE = 5.8, T
       // round 19 (EVB_ON): two more anchors a hair apart (EVB_DC classic s) hold the beat: every tsto offset outside it maps exactly as before,
       // times before T_EVB0 unchanged, times after it EVB_X later
       EVB_DC = 1e-6, C_EVB0 = C_CLENCH - EVB_LEAD / PACE_PK_[3], C_EVB1 = C_EVB0 + EVB_DC,
-      PACE_PK = EVB_ON ? [...PACE_PK_.slice(0, 4), PACE_PK_[3] + EVB_X / EVB_DC, ...PACE_PK_.slice(3)] : PACE_PK_,
+      C_EVS0 = C_CLENCH - EVB_LEAD / PACE_PK_[3] + 2 * EVB_DC, C_EVS1 = C_EVS0 + EVB_DC,   // (acid18, EVS_ON: the same, a hair after ev19's pair)
+      PACE_PK = EVS_ON ? [...PACE_PK_.slice(0, 4), ...(EVB_ON ? [PACE_PK_[3] + EVB_X / EVB_DC, PACE_PK_[3]] : []), PACE_PK_[3] + EVS_X / EVB_DC, ...PACE_PK_.slice(3)]
+        : EVB_ON ? [...PACE_PK_.slice(0, 4), PACE_PK_[3] + EVB_X / EVB_DC, ...PACE_PK_.slice(3)] : PACE_PK_,
       PACE_CA_ = SPRAY_ON ? [C_SPLASH, C_POUND, C_STAB, C_SPRAY, C_CLENCH, C_FLOOD, C_RISE, C_SUB, C_STILL, C_BLACK] : [C_SPLASH, C_POUND, C_STAB, C_CLENCH, C_FLOOD, C_RISE, C_SUB, C_STILL, C_BLACK],
-      PACE_CA = EVB_ON ? [...PACE_CA_.slice(0, 4), C_EVB0, C_EVB1, ...PACE_CA_.slice(4)] : PACE_CA_,
+      PACE_CA = EVS_ON ? [...PACE_CA_.slice(0, 4), ...(EVB_ON ? [C_EVB0, C_EVB1] : []), C_EVS0, C_EVS1, ...PACE_CA_.slice(4)]
+        : EVB_ON ? [...PACE_CA_.slice(0, 4), C_EVB0, C_EVB1, ...PACE_CA_.slice(4)] : PACE_CA_,
       PACE_NA = PACE_CA.reduce((a, c, i) => (a.push(i ? a[i - 1] + (c - PACE_CA[i - 1]) * PACE_PK[i - 1] : c), a), []),
       PI_ = (c) => PACE_CA.indexOf(c),
       PACE_X = PACE_NA[PI_(C_BLACK)] - C_BLACK,
@@ -135,12 +142,14 @@ function stoN(c) { const N = PACE_NA, C = PACE_CA; if (c <= C[0]) return c; for 
      evW(t)  for windows and waves: slows to a stop INS_D / 2 s into the insert, drifts back, picks up again: what was under way holds its breath
      evK(T)  a beat's own time on those clocks: a window that straddles an insert is sm(evK(a), evK(b), evW(t))
      evI(T)  a time on those clocks back to the scene's (cues built from evK times) */
-const T_EVB1 = EVB_ON ? T_CLENCH - EVB_LEAD : 1e9, T_EVB0 = EVB_ON ? T_EVB1 - EVB_X : 1e9;
+const T_EVB1 = EVB_ON ? T_CLENCH - EVB_LEAD - EVS_X : 1e9, T_EVB0 = EVB_ON ? T_EVB1 - EVB_X : 1e9;   // (- EVS_X: acid18's insert comes after it)
+const T_EVS1 = EVS_ON ? T_CLENCH - EVB_LEAD : 1e9, T_EVS0 = EVS_ON ? T_EVS1 - EVS_X : 1e9;   // (acid18: the everter sequence, 12e_evseq)
 /* (the beat's last third) the chamber turns on her: 0..1, for the walls' squeeze (07b) and the acid's swell (07a) */
 const evbTurn = (t) => { if (!EVB_ON || t <= T_EVB0 || t >= T_EVB1) return 0; const s = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, u = t - T_EVB0 - 2.5; return s((u - 9.9) / 1.3) * (1 - s((u - 12.1) / 1.7)); };
 const FILM_INSERTS = [
   { name: "peri-folds", at: T_FOLDS - PERI_FX, len: PERI_FX, on: PERI_FX > 0, clock: false },   // (clamp18: before "The folds (section)")
   { name: "evbeat", at: T_EVB0, len: EVB_X, on: EVB_ON, clock: true },                            // (ev19: the added stomach beat)
+  { name: "evseq", at: T_EVS0, len: EVS_X, on: EVS_ON, clock: true },                             // (acid18: the everter sequence)
 ];
 const INS_C = FILM_INSERTS.filter((r) => r.on && r.clock && r.len > 0), INS_D = 0.8;
 const evT = (t) => { let o = t; for (const r of INS_C) { if (t <= r.at) break; const u = Math.min(1, (t - r.at) / r.len); o -= r.len * u * u * u * (u * (u * 6 - 15) + 10); } return o; };
