@@ -339,6 +339,9 @@ function trackAt(tr, tau, p, q) {
 }
 /* pose the rig at another time, read something off it, then put the current pose back (cached by the callers) */
 function rigAt(tRef, fn) {
+  if (EASE21) { const sv = []; char.traverse((o) => sv.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]));   // (open21: the bare pose put back below is not what the frame had made of her by the time this is called (IK merges, clamps): her arms jumped for the one frame each lazy sample ran in (bone_turn 19.71: right shoulder 35 deg). She is put back exactly as she was.)
+    applyPose(pose(tRef), tRef); char.updateMatrixWorld(true); const r = fn();
+    for (const [o, p, q, sc] of sv) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(sc); } char.updateMatrixWorld(true); return r; }
   const P = pose(tRef); applyPose(P, tRef); char.updateMatrixWorld(true); const r = fn();
   const tc = typeof t === "number" ? t : tRef; applyPose(pose(tc), tc); char.updateMatrixWorld(true); return r;
 }

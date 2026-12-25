@@ -197,3 +197,20 @@ Gates: seek_test OK (ps1); still_ab campact+hack+ease off against the build befo
 Clip `b7_camp_ps1.mp4` (5.0-7.5 s), stills `b7_camp_det.jpg`.
 Still wrong: the skull is in frame only for the first ~0.6 s; at the very end her head has turned away into the double take
 (as before); the lantern's light does not catch the skull (it is lit by the scene only).
+
+## Batch 8: the hand through the lip, the one-frame arm jumps, the letterbox (under `snaptrap-open-ease`, except the bars)
+
+- 19.30 "the hand over the lip" (clip_check: 25.6 mm ps1, 8.6 mm detailed): between the last claw letting go (T_HANG - 0.1)
+  and the grip on the lip taking hold (T_HANG) her right hand fell back to its keyed pose and passed THROUGH the lip, low.
+  The claw layer now carries it up over the lip (16 cm) and down onto the grip's own point (hangGripR, read once from the
+  pose at T_HANG + 0.03). clip_check 17.4-20: 0 bad steps on both models (was 1 each).
+- 19.71 right shoulder 35 deg, 21.05 left shoulder 47 deg, 22.65 both arms 30-42 deg: one fault. `rigAt` (13_vines: the
+  lazy samples "where is her hand at time X" for the anchored machete, the tooth, the feelers' entries) poses her at another
+  time and then puts her back with the BARE pose, losing what the frame had already done to her after the pose: her arms
+  jumped for the one frame each sample first ran in. It now puts every bone back exactly as it was. All three gone.
+- The letterbox bars had a CSS `transition: height .25s linear` on top of a height that is already eased on the film clock:
+  the first frame sampled after a seek depended on the wall clock (the "1.333% / 2.667% at the first time sampled"). The
+  transition is removed (not behind a toggle: it was never a function of film time). 3 parallel first samples at 16.0: 0.000%.
+Gates: bone_turn 1-30 ps1: 22 -> 17 frames. still_ab ease off against the build before: 0.000% at 12.5, 19.3, 19.72, 21.06,
+22.66, 26. Left: the trip (14.05-14.10: root 9.9 cm, tail 26-34 deg), the two drag yanks (17.77, 18.47: deliberate),
+23.65 tail 106 deg, the head at each throat bite (26.55, 27.15, 28.35, 28.95: 40-43 deg).
