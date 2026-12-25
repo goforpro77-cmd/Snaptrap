@@ -8,6 +8,7 @@
 const SETUP_LIST = [
   ["snaptrap-models", "Models", [["detailed", "Detailed"], ["ps1", "PS1 (low-poly)"]], "Look"],
   ["snaptrap-phone", "Phone mode (lighter load and frames)", [["auto", "Auto (on for a phone)"], ["on", "On"], ["off", "Off"]], "Look"],
+  ["snaptrap-phone-lite", "Phone mode: lighter gut simulation", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-phone-lift", "Phone mode: lift the dark shots", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-gutlook", "Gut look", [["wet", "Wet"], ["classic", "Classic"], ["lamp", "Lamp"], ["biolum", "Bioluminescent"], ["gel", "Gel"]], "Look"],
   ["snaptrap-face", "Her face", [["new", "New"], ["classic", "Classic"]], "Her"],

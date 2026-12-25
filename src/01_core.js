@@ -12,7 +12,7 @@ const lerp = (a, b, u) => a + (b - a) * u;
    function gave for that same time before, so nothing changes, to the last bit. The tables empty when the escape branch changes.
    snaptrap-perf-memo = "off": as before. PERF_MEMO_CHK (tools/memo_check.js sets it in a copy of the build): on every hit the function
    is also run afresh and compared with Object.is; window.__memo counts hits and differences.) */
-const PERF_CULL = (() => { try { return localStorage.getItem("snaptrap-perf-cull") === "on"; } catch (e) { return false; } })();   // (mob20: work the lens cannot see is skipped where that is exact, 07d sphUpdate)
+const PERF_CULL = (() => { try { return localStorage.getItem("snaptrap-perf-cull") !== "off"; } catch (e) { return true; } })();   // (mob20: work the lens cannot see is skipped where that is exact, 07d sphUpdate)
 const PERF_MEMO = (() => { try { return localStorage.getItem("snaptrap-perf-memo") !== "off"; } catch (e) { return true; } })(), PERF_MEMO_CHK = false, MEMO_ST = { hit: 0, bad: 0, log: [] };
 function tmNew(bits, w) { const n = 1 << bits; return { m: n - 1, k: new Float64Array(n).fill(NaN), v: new Float64Array(n * (w || 1)), e: null }; }
 const _tmF = new Float64Array(1), _tmU = new Uint32Array(_tmF.buffer);   // (the slot from the double's own bits: times an ulp apart, t + 0.06 + 0.12 k summed two ways, take different slots)
@@ -24,7 +24,7 @@ if (PERF_MEMO_CHK) window.__memo = MEMO_ST;
 const PHONE = (() => { let pref = "auto"; try { pref = localStorage.getItem("snaptrap-phone") || "auto"; } catch (e) {} if (pref !== "on" && pref !== "off") pref = "auto";
   let touch = false, small = false; try { touch = navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches; small = Math.min(screen.width, screen.height) <= 600 || /Mobi|Android|iPhone|iPod/.test(navigator.userAgent); } catch (e) {}
   let lift = true; try { lift = localStorage.getItem("snaptrap-phone-lift") !== "off"; } catch (e) {}
-  let lite = false; try { lite = localStorage.getItem("snaptrap-phone-lite") === "on"; } catch (e) {}
+  let lite = true; try { lite = localStorage.getItem("snaptrap-phone-lite") !== "off"; } catch (e) {}
   const on = pref === "on" || (pref === "auto" && touch && small); return { pref, touch, small, lift, on, lite: on && lite }; })();   // (lite: the gut's lighter simulation, 07a / 12a; phone mode only)
 /* the picture's box in CSS pixels: the window, or (phone mode, portrait, the film running: body.phband) a 16:9 band across its top. 17_game's resize keeps it. */
 const VIEW = { w: innerWidth, h: innerHeight, band: false };

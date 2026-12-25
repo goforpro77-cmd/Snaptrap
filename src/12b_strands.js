@@ -22,7 +22,7 @@
      it is this frame and kept inside the walls (12b hit: 3 the stomach, 4 the gullet), so none is drawn through her or a wall.
    window.__strands (stats, the groups) is for tools/strand_check.js. ---------- */
 const STR_H = 6, STR_S = MAW_LO ? (FIX18 ? 5 : 3) : 7, STR_DT = 1 / 60;   // (round 17: 7 sides on the detailed set: at 4 the ropes hanging in the stomach read as square slats, spikes; fix18: 5 on the ps1 set, whose 3-sided ropes drew as flat pale ribbons, zig-zags along the gullet wall)
-const RP_N = MAW_LO ? 10 : 16, RP_N2 = MAW_LO ? 8 : 12, RP_HZ = 60, RP_DT = 1 / RP_HZ, RP_IT = MAW_LO ? 6 : 8, RP_CK = 30, RP_DAMP = 0.972, RP_G = 9.81 * 0.75, RP_YIELD = 1.2, RP_CREEP = 0.1;
+const RP_N = MAW_LO ? 10 : 16, RP_N2 = MAW_LO ? 8 : 12, RP_HZ = 60, RP_DT = 1 / RP_HZ, RP_IT = PHONE.lite ? (MAW_LO ? 4 : 6) : MAW_LO ? 6 : 8,   /* (mob20: phone mode, fewer constraint passes a tick) */ RP_CK = 30, RP_DAMP = 0.972, RP_G = 9.81 * 0.75, RP_YIELD = 1.2, RP_CREEP = 0.1;
 const BT_HZ = 20;
 const strands = [];
 let strandMesh = null, beadMesh = null, strandLastT = null, strandNow = 0;
