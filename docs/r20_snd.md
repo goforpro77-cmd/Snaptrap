@@ -418,3 +418,12 @@ after the 0.5. Timeline: `docs/audio/r20/snd20_b10_timeline.txt`.
   a short drag after the blade bites (EVB.cut + 0.1), a quiet splash as the thing sinks (EVB.look + 1.15); ev19's second placeholder
   splash just before the hit is dropped too, so the hit is the wet crack alone. 81-100 s: limiter-input peak -7 dBFS, doubles 0.
 - Gates: build OK; seek_test ps1 OK, detailed OK.
+
+## Batch 15: cam19's cut-in "It eats at her (close)" (0.9 s on her shoulder, 0.5 s after the first gout lands)
+
+- Wired only when the shot is in the list (the shot's name is read at T_EVS0 + EVS.aSpew + 0.6): `ev_sizzle` x2.2 through the shot
+  (the close hiss and crackle, in front), `ev_cutcry` at +0.12 (a cry that starts and is shut off in 0.13 s, on her bus; not one of
+  the names face20's jaw reader takes), the gut beds 60 % down for the shot.
+- Scene 112-121 (ps1, dev v41.04): limiter-input peak -0.4 dBFS, 0 samples over 1.0, doubles 0, most voices at once 30; the hit's
+  second -15.7, the cut-in's second -14.7 (it lies inside the direct hit's raised second, so it is loud, not a hush), the deluge -13.2.
+- Gates: build OK; seek_test ps1 OK, detailed OK. Full film not re-probed after batches 14-15.
