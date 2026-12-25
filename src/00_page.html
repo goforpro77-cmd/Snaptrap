@@ -58,7 +58,7 @@ input[type=checkbox]:checked::before { content: ""; width: 6px; height: 6px; bac
 #bar .camseg button { padding: 6px 10px; }
 
 /* letterbox, chapter ribbon, subtitles, prompts */
-#letterbox i { position: fixed; left: 0; right: 0; height: var(--lb); background: #000; z-index: 3; pointer-events: none; transition: height .25s linear; }
+#letterbox i { position: fixed; left: 0; right: 0; height: var(--lb); background: #000; z-index: 3; pointer-events: none; }
 #letterbox i:first-child { top: 0; } #letterbox i:last-child { bottom: 0; }
 #chapter { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); top: calc(max(6px, var(--lb) * 0.5 - 1.1em) + env(safe-area-inset-top, 0px)); font: 400 clamp(13px, 2.4vw, 20px) var(--font-display); letter-spacing: .22em; text-align: center; color: var(--paper); text-shadow: 2px 2px 0 var(--ink); opacity: 0; transition: opacity .6s steps(5); pointer-events: none; white-space: nowrap; }
 #chapter small { display: block; font-size: .55em; letter-spacing: .3em; opacity: .8; margin-bottom: 4px; }
