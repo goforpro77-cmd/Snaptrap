@@ -14305,7 +14305,7 @@ function stoPass(t, write) { STO_NK.t = t;
   stoRingApply(t); }
   if (!write) return;
   if (window.__stoCap) { const C = window.__stoCap; (C.A || (C.A = new Float32Array(WS.length))).set(WS); }   // (r19 sto19: tools/sto_probe: the target, before the flesh)
-  { const D = W.despike; D.r0 = Math.max(2, Math.min(r0, l0, W.sr0 === undefined || r1 < 0 ? 1e9 : W.sr0) - 4); D.r1 = Math.max(r1, l1, r1 < 0 ? -1 : W.sr1) + 4; if (STO19) { D.r0 = Math.min(D.r0, stoF.iC + 1); D.r1 = rows - 2; } }   // (only round her clamp and the lens: the rugae elsewhere are folds it should not soften)
+  { const D = W.despike; D.r0 = Math.max(2, Math.min(r0, l0, W.sr0 === undefined || r1 < 0 ? 1e9 : W.sr0) - 4); D.r1 = Math.max(r1, l1, r1 < 0 ? -1 : W.sr1) + 4; if (STO19) { D.r0 = t > T_FALL + 0.3 ? 2 : Math.min(D.r0, stoF.iC + 1); D.r1 = rows - 2; } }   // (sto19: every row every frame; the neck's too once its pleats are gone after the fall: row 6 in and out of the band, 62.65)   // (only round her clamp and the lens: the rugae elsewhere are folds it should not soften)
   stoFlesh(t, near, r1 >= 0);
   if (window.__stoCap) { const C = window.__stoCap; (C.B || (C.B = new Float32Array(WS.length))).set(WS); C.sub = W.sub; C.cols = cols; C.rs = W.rs; C.cs = W.cs; C.rsF = W.rsF; C.csF = W.csF; C.rows = W.rows; C.dc = W.cols; C.r0 = W.despike.r0; C.r1 = W.despike.r1; }
   stoNeckCurve(near, cp);                                                   // (again onto the dome's row as its flesh left it)
