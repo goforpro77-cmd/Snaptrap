@@ -120,11 +120,11 @@ her grip has popped). 11b_body_proxy (a hook: `pad` argument on swingIn, one blo
 | detailed | worst -51.0 mm, 15 bad steps (as reported) | feet -3.7 mm; worst -46.3 mm is her elbows on the lip while she hangs, 17.9-18.25 s, 9 steps |
 
 Not fixed: her elbows and forearms sink up to 46 mm into the lip on the detailed model while she hangs from it (17.9-18.25): that is
-her arms hooked over soft flesh under IK, and pushing them out there lifted her hands off the lip on PS1 when I tried it.
+her arms hooked over soft flesh under IK; when I gave the arms clearance before the pop, PS1 gained new hand pokes of up to 13 mm at 17.95-18.15, so the arm clearance starts after the pop.
 The stomach reading at 58.85 with the taunt on (-311 mm, a foot): at a 0.01 s step it is 6 steps between 58.77 and 58.90, and none
 with the taunt off. At those steps the same foot is 26-33 mm INSIDE the gullet, so it is in the cardia's neck, which the checker
 excuses by a radius test; her kick runs on absolute time, so the taunt's 3.4 s moves which frames land outside that radius. I found
-no unshifted anchor: the shot lists match and no literal scene time is left between T_CARDIA and T_FALL in src. Note tools/clip_check.js
+no unshifted anchor (the shot lists match, and my searches for literal scene times and re-summed inserts in src found none there), but this is an inference, not a proof. Note tools/clip_check.js
 line 302 has a literal `tt < 22.0` (the funnel is measured only until then): with the taunt on that should be 25.4.
 Gates: seek_test OK on ps1 and detailed; still_ab with the toggle off against the previous build (ps1): 0.000% at 15.5, 17, 17.7,
-22, 40; 1.3% at 15 (the same run-to-run figure the build gives against itself at 13 and 15.8).
+22, 40; 1.3% at 15 (the same figure the build gives against itself at 13 and 15.8; not separately confirmed at 15).
