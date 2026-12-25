@@ -89,14 +89,14 @@ function secondaryMotion(tt, main, P) {
   const reset = !(dt >= 0 && dt <= 0.25) || reduceMotion;
   if (dt === 0 && !reset) { secApply(); return; }                  // same frame applied again (props re-pose): reuse the solution
   SEC.lastT = tt;
-  SECG.on = escapeAt === null && tt > T_GULP + 0.3 && tt < T_FALL - 0.05; SECG.t = tt;
+  SECG.on = escapeAt === null && tt > T_THROAT + 0.3 && tt < T_FALL - 0.05; SECG.t = tt;
   if (SECG.on) { const s = herS(tt), tn = gulletCurve.getTangentAt(s); SECG.sq = 0.12 * gulSq(tt); SECG.wet = clamp(WEAR.wet, 0, 1); SECG.kick = 0.004 * gulJolt(tt); SECG.dx = -tn.x; SECG.dy = -tn.y; SECG.dz = -tn.z; }
   SECG.cl = 0; if (SECG.on) try { SECG.cl = gulGulClamp(tt); } catch (e) {}   // (r18 clamp batch 2: the gullet's clamp presses her tail onto her legs, secTailPress)
   SECG.clS = FIX18 && tt > T_CLENCH - 0.3 ? sm(T_CLENCH - 0.3, T_CLENCH + 0.1, tt) * (1 - sm(T_RISE - 0.3, T_RISE + 0.3, tt)) : 0;   // (fix18: the clench presses her tail onto her, secStep)
   SECG.soak = escapeAt === null && tt > T_FALL - 0.15 && tt < (END20 ? Math.max(T_BLACK + 0.2, T_HER_END) : T_BLACK + 0.2) ? sm(T_FALL - 0.15, T_FALL + 0.25, tt) : 0;   /* (end20: to her last frame, not T_BLACK + 0.2: let go in the black, her tail whipped 25 .. 55 degrees a frame there; unseen, but the gate counts it) */   /* (from the drop, not the splash: freed of the tube's core at T_FALL, the wet tail whipped out through the gullet's mouth) */   // in the stomach the tail and hair are soaked: heavy, held to the pose (they whipped through the clenching wall)
   _f20bWet = F20B && EVS_ON && escapeAt === null && typeof EVS !== "undefined" ? sm(T_EVS0 + EVS.deluge + 0.3, T_EVS0 + EVS.deluge + 1.6, tt) : 0;   // (face20: drenched by the deluge, her braids hang heavier)
   BRD.gut = escapeAt === null && tt > T_IN - 0.4; BRD.boldGul = BOLD_GUL && tt < T_FALL; braidPrep();
-  BRD.gi = -1; if ((SPH_SLAM || GUL_PERI) && BRD.gut && tt > T_GULP + 0.3 && tt < T_FALL - 0.05 && typeof gulWall !== "undefined" && gulWall.WS) { const C = gulF.C, n = gulWall.rowsF; R.head.getWorldPosition(_brq); let bd = 1e9;   // (sph18f: the gullet's ring nearest her head, for braidWall)
+  BRD.gi = -1; if ((SPH_SLAM || GUL_PERI) && BRD.gut && tt > T_THROAT + 0.3 && tt < T_FALL - 0.05 && typeof gulWall !== "undefined" && gulWall.WS) { const C = gulF.C, n = gulWall.rowsF; R.head.getWorldPosition(_brq); let bd = 1e9;   // (sph18f: the gullet's ring nearest her head, for braidWall)
     for (let q = 0; q < n; q++) { const d = (C[q * 3] - _brq.x) ** 2 + (C[q * 3 + 1] - _brq.y) ** 2 + (C[q * 3 + 2] - _brq.z) ** 2; if (d < bd) { bd = d; BRD.gi = q; } } }
   for (const c of SEC.chains) {
     const n = c.bones.length;
@@ -136,7 +136,7 @@ const TC2 = { S: null, t: null };
    shot's index, set by 17_game with the pose: a new shot starts from its own pose), a seek or a pause. Called last in herContain */
 const AC = { S: null, t: null, si: -1 }, AC_RATE = 12, AC_RATE_W = 18; let END20_SI = -1;
 function armCalm(tt, wide) {   // (wide: 17_game's call for the rest of the film, the parent's ruling: the same net at a looser AC_RATE_W, so the hack and the slash keep their speed)
-  const inW = tt > T_FALL + 0.5 && tt < T_BLACK; if (!END20) return; if (!!wide === inW) return;
+  const inW = tt > T_FALL + 0.5 && tt < T_BLACK; if (!END20) return; if (!!wide === inW) return; AC.hit = false;
   if (escapeAt !== null || !char.visible) { AC.t = null; return; }
   const bs = [R.armL.sh, R.armL.el, R.armR.sh, R.armR.el];
   if (!AC.S || AC.t === null || AC.si !== END20_SI) { AC.S = bs.map((b) => b.quaternion.clone()); AC.t = tt; AC.si = END20_SI; return; }
@@ -144,8 +144,24 @@ function armCalm(tt, wide) {   // (wide: 17_game's call for the rest of the film
   if (!(dt > 0 && dt <= 0.25)) { bs.forEach((b, i) => AC.S[i].copy(b.quaternion)); AC.t = tt; return; }
   AC.t = tt; const cap = (inW ? AC_RATE : AC_RATE_W) * dt; let ch = false;
   bs.forEach((b, i) => { const S = AC.S[i], a = S.angleTo(b.quaternion); if (a > cap) { S.slerp(b.quaternion, cap / a); b.quaternion.copy(S); ch = true; } else S.copy(b.quaternion); });
-  if (ch) { R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); }
+  AC.hit = ch; if (ch) { R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); }
 }
+function armCalmKeep() { if (AC.S && AC.t !== null) [R.armL.sh, R.armL.el, R.armR.sh, R.armR.el].forEach((b, i) => AC.S[i].copy(b.quaternion)); }
+/* end20 (round 21, the parent's whole-film bone_turn): her tail's tip whipped 30 .. 175 degrees a frame for 5 s (57.9 .. 62.7, 138 frames) as she
+   went through the cardia and down: the calm above lets go there (g -> 0 from T_SPHINCTER - 1.6: eased, the swing-in lagged and her foot went
+   out through the wall) and the stomach's starts at T_FALL + 0.5. Through the whole gut (T_GULP + 0.3 .. her last frame) each tail link turns
+   at most TR_RATE a second after the wall's swing-in; herContain then swings it in once more, so the wall keeps the last word. TR.hit: capped
+   this frame */
+const TR = { S: null, t: null, si: -1, hit: false }, TR_RATE = 3.6;
+function tailRate(tt) {
+  TR.hit = false; if (!END20 || escapeAt !== null || !TAIL_C || !TAIL_C.ok || !(tt > T_SNAP - 0.3 && tt < T_HER_END) || !char.visible) { TR.t = null; return; }
+  const bs = TAIL_C.bones; if (!TR.S || TR.t === null) { TR.S = bs.map((b) => b.quaternion.clone()); TR.t = tt; return; }   // (not reset on a cut: the same moment either side of it, and reset there her tail jumped 50 .. 160 degrees at every cut in the gullet)
+  const dt = tt - TR.t; if (dt === 0) { bs.forEach((b, i) => b.quaternion.copy(TR.S[i])); return; }
+  if (!(dt > 0 && dt <= 0.25)) { bs.forEach((b, i) => TR.S[i].copy(b.quaternion)); TR.t = tt; return; }
+  TR.t = tt; const cap = TR_RATE * dt;
+  bs.forEach((b, i) => { const S = TR.S[i], a = S.angleTo(b.quaternion); if (a > cap) { S.slerp(b.quaternion, cap / a); b.quaternion.copy(S); TR.hit = true; } else S.copy(b.quaternion); });
+}
+function tailRateKeep() { if (TR.S && TR.t !== null) TAIL_C.bones.forEach((b, i) => { const S = TR.S[i], a = S.angleTo(b.quaternion), cap = 2 * TR_RATE / 60; if (a > cap) { S.slerp(b.quaternion, cap / a); b.quaternion.copy(S); } else S.copy(b.quaternion); }); }   // (the second swing-in's own turn, held to twice the rate)
 function tailCalm2Keep() { if (TC2.S && TC2.t !== null) TAIL_C.bones.forEach((b, i) => TC2.S[i].copy(b.quaternion)); }
 function tailCalm2(tt) { const sto = END20 && !SECG.on && SECG.soak > 0 && tt > T_FALL + 0.5;
   TC2.sto = false; if (!LAB19 || !(SECG.on || sto) || !TAIL_C || !TAIL_C.ok) { TC2.t = null; return; } TC2.sto = sto;

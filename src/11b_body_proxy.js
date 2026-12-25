@@ -269,7 +269,7 @@ function gutDepth(x, y, z, tt) {
      the gullet switching in on the same frame: what herContain swung her legs against changed in a frame, and both hips snapped ~60 deg):
      the floor sinks FLOOR_DROP m while the gullet's tube grows in from nothing to its rest radius */
   const fo = sm(T_GULP - 0.1 - THR_OPEN, T_GULP - 0.1, tt), shut = fo <= 0, floorY = THROAT_FLOOR - FLOOR_DROP * fo;
-  if (tt < T_GULP + THROAT_X + 1.2 && y > -3.62 && y < 0) {                         // the bottom of the funnel
+  if (tt < T_THROAT + THROAT_X + 1.2 && y > -3.62 && y < 0) {                         // the bottom of the funnel
     const dx = x - PIT.x, dz = z - PIT.z, h = Math.hypot(dx, dz) || 1e-6; let d = funnelR(y) - 0.07 - h;
     if (d > best) { best = d; nx = -dx / h; ny = 0; nz = -dz / h; }
     if (shut && y - THROAT_FLOOR < best) { best = y - THROAT_FLOOR; nx = 0; ny = 1; nz = 0; }
@@ -479,11 +479,14 @@ function herContain(tt) {
   /* end20: in the stomach the wall has the last word. The calm above eases the tail towards this frame's swing-in, so when her body is thrown it lagged
      and stayed out through the wall (ps1: up to 336 mm at 106.3 .. 106.7). Swing it in once more from the calmed pose (near last frame's, so the same one
      of the wall's two answers), and the calm remembers the contained pose */
-  if (END20 && TC2.sto) { R.tail[0].updateMatrixWorld(true); GD_NOXT = FIX18; R.tail.forEach((b, i) => sw(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8)); GD_NOXT = false; tailCalm2Keep(); }
+  if (END20) tailRate(tt);
+  if (END20 && (TC2.sto || TR.hit)) { R.tail[0].updateMatrixWorld(true); GD_NOXT = FIX18; R.tail.forEach((b, i) => sw(b, ci(...R.tail.slice(i).map((_, k) => "tail" + (i + k))), tt, 0.8)); GD_NOXT = false; tailCalm2Keep(); tailRateKeep(); R.tail[0].updateMatrixWorld(true); }
   R.ears.forEach((e) => sw(e, ci(e.userData.s < 0 ? "earL" : "earR"), tt, 0.8));
   R.hair.forEach((h, i) => sw(h, ci("hair" + i), tt, 0.8));
   if (rawP) GSQ_RAW = rawP0;
   armCalm(tt);   // (end20, 11a)
+  { const fb = END20 && tt > T_EVS1 - 0.2 && tt < T_CLENCH + 0.4 ? 0.035 * sm(T_EVS1 - 0.2, T_EVS1 + 0.1, tt) * (1 - sm(T_CLENCH + 0.1, T_CLENCH + 0.4, tt)) : 0;   // (between the everter sequence and the clench she beats at the wall, and her fingers went 17 mm into it at each blow (119.9): her hand is kept that much further in there)
+    if (END20 && (AC.hit || fb > 0)) { for (const [A, s] of [[R.armL, "L"], [R.armR, "R"]]) handReachIn(A, tt, BP.r[ci("hand" + s)[0]] + 0.012 + fb); armCalmKeep(); } }   // (held to the rate, a hand can be left outside the wall (her fingers 17 mm out at 119.9): reached back in, and the calm remembers it)
   updateBodyProxy();
 }
 
