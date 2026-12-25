@@ -301,3 +301,34 @@ Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 6 ti
 
 Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 5 times (ps1).
 Clips: `b11_burns_ps1.mp4`, `b11_burns_detailed.mp4`, frames `b11_burns_frames.jpg` (PS1 above, detailed below).
+
+## Batch 12: qa19 #38 (cuts inside the unroll reaction) and #41 (sleepy at the surface)
+
+- **#38 "Her face: it unrolls at her".** My lens test read her head's bearing, and she now turns in two stages (70 degrees one way by
+  0.4 s, then a whip of about 250 degrees the other way round to the everter between 0.6 and 1.05 s), so the test crossed three times.
+  Now ONE cut, by the clock: lens 1 (swung 38 degrees toward the side she first turns to) holds her face 0.64-0.86 for the first 0.6 s;
+  the cut; lens 2 is fixed on the everter's side and she turns into it, face 0.63-0.72 from 0.95 s to the cut out (0.45 s).
+  Not met: "hold her face 0.6 s after the turn" - the shot is 1.4 s and her turn ends at 1.05 s; the first 0.35 s after the cut is her
+  head coming round. The whip the long way round (through her back, head thrown up) is the pose's, not the lens's.
+- **#41 "At the surface (her face)".** The burn's shut-eyed surges, the exhaustion's heavy lids and long blinks, flinch-blinks and spray
+  hits all closed her eyes there. For the last 1.2 s above the surface they are all held off: eyes wide, brows up, small pupils.
+  PS1 eye tile: wide for the whole shot (was closed for 0.6 s of its 0.9 s).
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 4 times (ps1).
+Clips: `b12_unroll_ps1.mp4`, `b12_unroll_detailed.mp4`, `b12_surface_ps1.mp4`, `b12_surface_detailed.mp4`.
+
+## Batch 13: "Her face: it burns" reframed and un-blown; braid follower default on, walls last from the maw down
+
+- **"Her face: it burns".** Lens now 0.58 m out (floor 0.55), 22 degrees to her left-arm side, 5 cm under her eye line, aimed at her face
+  a little toward that arm: her head is about 30 % of the frame height, left of centre. The shot's fill is OFF (it and the far, low lens
+  were what blew her to a pale ball). Stills at 119.1 / 119.6 / 120.1, `b13_burns_stills.jpg` (rows: PS1, PS1 with wear20 off, detailed,
+  detailed with wear20 off). Looked at: detailed reads with wear20 on (eyes, brows, open mouth); PS1 reads ONLY with wear20 off (eyes shut,
+  open, down to her arm); with wear20 on the PS1 face is still buried under its film and beads. That is wear20's layer, not the lens.
+  Her raised left forearm (end20) is not in dev yet; the frame has room for it on the left.
+- **Braid follower** (`snaptrap-face20-braids`, default on again, Run setup row added). clip_check 12-43 with it on: PS1 0 bad steps,
+  detailed 0 bad steps (the walls-last step already runs from T_IN - 0.4, so the funnel and throat are covered). 56-68 as batch 11.
+- **Not done: +0.3 s inside "Her face: it unrolls at her".** A mid-sequence insert moves every clock after EVS.face; the everter's tracks
+  and about 45 readers of the sequence clock in six owners' files key on literal sequence times. Her turn is `sm(EVS.face + 0.45,
+  EVS.face + 1.15)` (10b line 603): finished by +0.8 as asked of end20, the settled hold is 0.6 s inside today's 1.4 s with no insert.
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 4 times (ps1).
