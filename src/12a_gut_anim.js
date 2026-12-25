@@ -131,7 +131,7 @@ function stoNeckCurve(her, lens) {
     let mx = CM[jj + 3], my = CM[jj + 4], mz = CM[jj + 5]; const ml = hyp3(mx, my, mz) || 1; mx /= ml; my /= ml; mz /= ml;   // (toward the pole along the dome's meridian)
     const L = hyp3(Cx - Rx, Cy - Ry, Cz - Rz), h0 = HF[j] * L, h1 = STO_NECK_H1 * L;
     const ax = Rx + tE.x * h0, ay = Ry + tE.y * h0, az = Rz + tE.z * h0, bx = Cx + mx * h1, by = Cy + my * h1, bz = Cz + mz * h1;
-    const bz3 = (s, k) => { const u = 1 - s; return u * u * u * [Rx, Ry, Rz][k] + 3 * u * u * s * [ax, ay, az][k] + 3 * u * s * s * [bx, by, bz][k] + s * s * s * [Cx, Cy, Cz][k]; };
+    const bz3 = (s, k) => { const u = 1 - s; return u * u * u * (k === 0 ? Rx : k === 1 ? Ry : Rz) + 3 * u * u * s * (k === 0 ? ax : k === 1 ? ay : az) + 3 * u * s * s * (k === 0 ? bx : k === 1 ? by : bz) + s * s * s * (k === 0 ? Cx : k === 1 ? Cy : Cz); };   // (r19 perf: no arrays a call)
     const AL = STO_NECK_AL; let px = Rx, py = Ry, pz = Rz; AL[0] = 0;   // (rows evenly by arc length along it: by its parameter they bunched at the ring)
     for (let q = 1; q <= STO_NECK_NS; q++) { const s = q / STO_NECK_NS, x = bz3(s, 0), y = bz3(s, 1), z = bz3(s, 2); AL[q] = AL[q - 1] + hyp3(x - px, y - py, z - pz); px = x; py = y; pz = z; }
     for (let i = 0, q = 0; i < iC; i++) { const tl = AL[STO_NECK_NS] * i / iC; while (q < STO_NECK_NS - 1 && AL[q + 1] < tl) q++; const s = (q + (tl - AL[q]) / Math.max(1e-9, AL[q + 1] - AL[q])) / STO_NECK_NS, o = (i * cols + j) * 3;
@@ -771,7 +771,7 @@ function stoNodeWrap() {
   return X;
 }
 function stoGoals(tt, g) {
-  const tq = CSHOT_X > 0 && (FIX18 ? tt >= T_EXIT + 0.15 : tt > T_EXIT + 0.15) ? tt - CSHOT_X : tt;   // (r18 sph18 7b: its swells on the clock they had before the cardia's added shot: see 10_pose tq; the beats stay on tt)
+  const tq = CSHOT_X > 0 && (FIX18 ? tt >= T_EXIT + 0.15 : tt > T_EXIT + 0.15) ? evT(tt) - CSHOT_X : evT(tt);   // (r18 sph18 7b: its swells on the clock they had before the cardia's added shot: see 10_pose tq; the beats stay on tt)
   const C = stoWall.cage, CR = C.CR, CC = C.CC, nb = stoF.nb, epi = tt >= T_EPI, slow = epi ? 0.4 : 1, clench = stoClenchAt(tt), breath = Math.sin(tq * 1.15 * slow);
   const hit = (tsto(T_POUND, 0.1) <= tt && tt < tsto(T_STAB, -0.5)) ? Math.pow(Math.max(0, Math.sin(tq * 13 - 1.2)), 2) * sm(tsto(T_POUND, 0.1), tsto(T_POUND, 0.25), tt) : 0, stabW = bump(T_STAB, 0.15, 1.6, tt), stabK = bump(T_STAB, 0.06, 0.3, tt);
   const cEnv = stoCrushEnv(tt), tight = 0.15 * sm(tsto(T_CLENCH, 0.5), tsto(T_FLOOD, 0.8), tt) * (1 - 0.5 * sm(T_STILL, T_BLACK, tt)), land = bump(T_SPLASH, 0.08, 0.5, tt), wx = -away.x, wz = -away.z, sc = stomach.scale, cp = cam.position;

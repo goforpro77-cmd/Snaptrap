@@ -406,8 +406,8 @@ const TN_ACT = {
   B: { grow: (t) => sm(B_.emerge + 0.15, B_.emerge + 0.8, t), bias: 0.35, grabs: [["wristR", B_.wrR, B_.wrRfree], ["wristR", B_.wrR2, 1e9, 1]], lashes: [[tsto(T_POUND, 0.3), 0.34], [tsto(T_STAB, -0.95), 0.3]] },
   C: { grow: (t) => sm(B_.emerge + 0.55, B_.emerge + 1.5, t) * (0.62 + 0.38 * sm(B_.cutLunge - 0.3, B_.cutLunge, t)) * (1 - 0.6 * sm(B_.cut + 0.2, B_.cut + 1.4, t)), bias: 0.5, grabs: [], lashes: [] },
   W: { grow: (t) => 0.27 * sm(B_.emerge + 0.9, B_.emerge + 2.2, t) * (1 - sm(T_STAB, tsto(T_STAB, 0.3), t)) + sm(T_CLENCH, tsto(T_CLENCH, 0.5), t), bias: 0.1, grabs: [["waist", B_.waist, 1e9]], lashes: [] },
-  L1: { grow: (t) => 0.75 * sm(B_.emerge + 0.2, B_.emerge + 1.4, t) + 0.25 * sm(tsto(T_CLENCH, -0.2), tsto(T_CLENCH, 0.1), t), bias: 0.6, grabs: [["ankleL", B_.ankL, B_.kickFree], ["ankleR", B_.ank2R, B_.ank2Rfree], ["ankleR", B_.ank3R, 1e9, 1]], lashes: [[tsto(T_POUND, 0.05), 0.36]] },
-  L2: { grow: (t) => 0.75 * sm(B_.emerge + 0.45, B_.emerge + 1.6, t) + 0.25 * sm(tsto(T_CLENCH, -0.2), tsto(T_CLENCH, 0.1), t), bias: 0.6, grabs: [["ankleR", B_.ankR, B_.kickFree + 0.04], ["ankleL", B_.ank2L, 1e9]], lashes: [[tsto(T_STAB, -1.15), 0.36]] },
+  L1: { grow: (t) => 0.75 * sm(B_.emerge + 0.2, B_.emerge + 1.4, t) + 0.25 * sm(tsto(T_CLENCH, -0.2), evK(tsto(T_CLENCH, 0.1)), evW(t)), bias: 0.6, grabs: [["ankleL", B_.ankL, B_.kickFree], ["ankleR", B_.ank2R, B_.ank2Rfree], ["ankleR", B_.ank3R, 1e9, 1]], lashes: [[tsto(T_POUND, 0.05), 0.36]] },
+  L2: { grow: (t) => 0.75 * sm(B_.emerge + 0.45, B_.emerge + 1.6, t) + 0.25 * sm(tsto(T_CLENCH, -0.2), evK(tsto(T_CLENCH, 0.1)), evW(t)), bias: 0.6, grabs: [["ankleR", B_.ankR, B_.kickFree + 0.04], ["ankleL", B_.ank2L, 1e9]], lashes: [[tsto(T_STAB, -1.15), 0.36]] },
 };
 const TN_REACH = BOLD_STO ? 1.25 : 1.05, TN_STRIKE = BOLD_STO ? 0.32 : 0.2, TN_SLOW = BOLD_STO ? 2.8 : 2.1;                 // a reach for a limb: round 11: a slow wind-up (it draws back toward its root, rears and holds still, aimed) over
                                                                         // TN_REACH - TN_STRIKE, then a fast committed strike (TN_STRIKE, accelerating into her); a lash is 2.1x its old length, the same peak
@@ -424,9 +424,9 @@ function tnActive(T, t) {
   for (const [, t0, t1] of A.grabs) v = Math.max(v, win(t0 - TN_REACH - 0.15, t1 + 0.9));
   return v;
 }
-function tnDrive(T, t) { const tq = t - EXIT_X;   // (sph18b: its sway on the stomach's own clock: under slam the same draw as "new", 3 s on; a fresh draw put B through the wall at 66.85)
+function tnDrive(T, t) { const tq = evT(t) - EXIT_X;   // (sph18b: its sway on the stomach's own clock: under slam the same draw as "new", 3 s on; a fresh draw put B through the wall at 66.85)
   const A = TN_ACT[T.key], D = T.D || (T.D = { tip: new V(), home: new V() }); if (!D.kDir) { D.kDir = new V(); D.K = 0; D.K0 = 0; }
-  const flinch = sm(T_STAB, tsto(T_STAB, 0.07), t) * (1 - sm(tsto(T_STAB, 0.45), tsto(T_CLENCH, -0.1), t)), calm = sm(T_STILL, tsto(T_STILL, 0.8), t);
+  const flinch = sm(T_STAB, tsto(T_STAB, 0.07), t) * (1 - sm(tsto(T_STAB, 0.45), evK(tsto(T_CLENCH, -0.1)), evW(t))), calm = sm(T_STILL, tsto(T_STILL, 0.8), t);
   D.grow = A.grow(t) * (1 - 0.7 * flinch) * tnActive(T, t); D.writhe = (1 + 1.1 * flinch) * (1 - 0.8 * calm); D.limb = null; D.W = 0; D.cinch = 0; D.slack = 0.05; D.tipW = 0.07; D.cut = T.kc >= 0 && t >= B_.cut;
   const nat = Math.min(T.len * D.grow * (D.cut ? T.u[T.kc] : 1), 1.15); D.ext = nat;   // at rest it keeps itself short and thick
   // home: out from the wall, leaning toward her, swaying; never nearer her than a hand's breadth
@@ -837,7 +837,13 @@ function tnRingsApart(live) {
       const e = (m - d) / d / (fa + fb); CA[oi] -= dx * e * fa; CA[oi + 1] -= dy * e * fa; CA[oi + 2] -= dz * e * fa; CB[oj] += dx * e * fb; CB[oj + 1] += dy * e * fb; CB[oj + 2] += dz * e * fb;
       if (fa > 0) tnKeep(A, i); if (fb > 0) tnKeep(B, j); } }
   }
+  const evRings = () => { if (TN_EVC.n) for (const RG of L) for (let pass = 0; pass < 3; pass++) { let any = false; for (let i = 1; i < RG.n; i++) { const fa = 1 - (RG.fb ? RG.fb[i] : 1); if (fa > 0.05) { const o = i * 3, x = RG.c[o], y = RG.c[o + 1], z = RG.c[o + 2], r = RG.r[i];
+      if (!tnEvPush(RG.c, o, r, 0.015, Math.min(1, 2 * fa))) continue;
+      if (bodySD(RG.c[o], RG.c[o + 1], RG.c[o + 2]) < r + 0.002 || tnWallGap(RG.c, o, r + 0.01) < r + 0.004) { RG.c[o] = x; RG.c[o + 1] = y; RG.c[o + 2] = z; continue; }   // (never into her or the wall: there it stays)
+      any = true; } } if (!any) break; } };   // (sph18 r19: the drawn free rings off the everters)
+  evRings();
   for (const RG of L) { tnSegClear(RG, RG.n, RG.fb); tnGuard(RG, RG.n, !!RG.root); }
+  evRings();                                                                 // (and again after the guard: it re-lays rings it cannot clear)
   if (BOLD_STO) tnRingsThin(L);
 }
 /* round 16 (bold): the last word between tentacles. The guard above re-lays rings it cannot clear, which can put two tentacles' rings back
@@ -885,6 +891,36 @@ function tnKeep(RG, j) {
   RG.r[j] = r;
 }
 const tnStats = { ms: 0, steps: 0, drive: 0, step: 0, draw: 0, q: 0, pl: 0, tri: 0, sd: 0 };
+/* sph18 round 19 (localStorage `snaptrap-tentev` = on (default) | off): the tentacles never tangle with the everters, their necks or the
+   sphincter head. 12dz places its stalks after 12c each frame and already keeps them off the tentacles' drawn rings; this is the other half:
+   the stalks as last drawn (12dz SPW_PATH: each row's centre and radius, the head's rows included, and each head mesh's bounding sphere)
+   are obstacles here. The rope's free points are pushed off them every step (as tnApart, off each other), the drawn free rings again before
+   the guard, and a tentacle's tip target (its hang, its idle home, its reach) keeps a lane round each stalk (TN_EVL). The stalks are a frame
+   old here (12c runs first): their margin TN_EVM covers a frame's move. */
+const TN_EV = (() => { try { return localStorage.getItem("snaptrap-tentev") !== "off"; } catch (e) { return true; } })();
+const TN_EVM = 0.03, TN_EVL = 0.14, TN_EVC = { n: 0, c: new Float32Array(4 * 512), b: new Float64Array(6) }, _tnES = new THREE.Sphere();
+function tnEvCaps(t) {
+  const E = TN_EVC; E.n = 0; if (!TN_EV || typeof SPW_PATH === "undefined" || !sprGroup.visible) return;
+  const b = E.b; b[0] = b[1] = b[2] = 1e9; b[3] = b[4] = b[5] = -1e9;
+  const add = (x, y, z, r) => { if (E.n >= 512) return; const o = E.n * 4; E.c[o] = x; E.c[o + 1] = y; E.c[o + 2] = z; E.c[o + 3] = r; E.n++;
+    b[0] = Math.min(b[0], x - r); b[1] = Math.min(b[1], y - r); b[2] = Math.min(b[2], z - r); b[3] = Math.max(b[3], x + r); b[4] = Math.max(b[4], y + r); b[5] = Math.max(b[5], z + r); };
+  SPW_PATH.forEach((P, i) => { if (!P || !P.n || P.t === null || P.t > t || t - P.t > 0.12) return;   // (last frame's, or this one's on a re-render)
+    for (let w = 1; w < P.n; w++) add(P.c[w * 3], P.c[w * 3 + 1], P.c[w * 3 + 2], P.r[w]);
+    const h = SPW_H && SPW_H[i]; if (h && h.g && h.g.visible) { let g = null; h.g.traverse((m) => { if (!g && m.isMesh && m.visible && m.geometry) g = m; });
+      if (g) { if (!g.geometry.boundingSphere) g.geometry.computeBoundingSphere(); _tnES.copy(g.geometry.boundingSphere).applyMatrix4(g.matrixWorld); add(_tnES.center.x, _tnES.center.y, _tnES.center.z, 0.8 * _tnES.radius); } } });
+}
+function tnEvPush(C, o, r, m, f) {   // push the point at C[o] off every stalk row (its radius r, margin m), f of the way; -> moved
+  const E = TN_EVC, b = E.b, x0 = C[o], y0 = C[o + 1], z0 = C[o + 2], R = r + m + 0.2;
+  if (x0 < b[0] - R || x0 > b[3] + R || y0 < b[1] - R || y0 > b[4] + R || z0 < b[2] - R || z0 > b[5] + R) return false;
+  let mv = false;
+  for (let q = 0; q < E.n; q++) { const oq = q * 4, dx = C[o] - E.c[oq], dy = C[o + 1] - E.c[oq + 1], dz = C[o + 2] - E.c[oq + 2], mm = r + E.c[oq + 3] + m;
+    if (dx > mm || dx < -mm || dy > mm || dy < -mm || dz > mm || dz < -mm) continue; const d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d >= mm || d < 1e-6) continue;
+    const e = (mm - d) / d * f; C[o] += dx * e; C[o + 1] += dy * e; C[o + 2] += dz * e; mv = true; }
+  return mv;
+}
+function tnEvApart(live, f) { if (!TN_EVC.n) return; for (const T of live) { const P = T.p; for (let k = 2; k < T.n; k++) { const w = 1 - Math.min(1, T.pin[k]); if (w > 0) tnEvPush(P, k * 3, T.rk[k], TN_EVM, f * w); } } }
+const _tnEA = new Float32Array(3);
+function tnEvLane(p) { if (!TN_EVC.n) return; _tnEA[0] = p.x; _tnEA[1] = p.y; _tnEA[2] = p.z; for (let it = 0; it < 3; it++) if (!tnEvPush(_tnEA, 0, 0.06, TN_EVL, 1)) break; p.set(_tnEA[0], _tnEA[1], _tnEA[2]); }
 function tentAnim(t) {
   const on = escapeAt === null && t >= TNB.emerge && t < T_EPI && stomach.visible;   // (fix18: T_EPI, 01_core)
   tnGroup.visible = on; tnSap.visible = on && t > TNB.cut && t < TNB.cut + 1.6;
@@ -892,7 +928,7 @@ function tentAnim(t) {
   const T0 = performance.now();
   tnT = t; if (BP.t !== t) updateBodyProxy();
   tnWallGrid();                                                               // collisions are against the wall as it is DRAWN this frame (its triangles), after the soft body's last clamp
-  tnSight();
+  tnSight(); tnEvCaps(t);
   const key = String(escapeAt) + branch, dt = tnLast === null ? 1 : t - tnLast, reset = tnLast === null || dt < 0 || dt > 0.25 || key !== tnKey;
   tnLast = t; tnKey = key; tnDt = reset ? 0 : dt; tnReset = reset;
   let steps = 0;
@@ -908,6 +944,7 @@ function tentAnim(t) {
     if (!T.D) { T.D = { tip: new V(), home: new V(), grow: 0 }; }
     T.scale = T.scale || 1; tnRadii(T, T.D);                                 // (last frame's stretch: the coil's radii need them before the drive)
     const Ta = performance.now(), D = tnDrive(T, t), Tb = performance.now(); tnStats.drive += Tb - Ta;
+    if (TN_EVC.n && D.vis && !D.limb) tnEvLane(D.tip);                       // (sph18 r19: its tip keeps a lane round the everters)
     for (let k = 1; k < T.n; k++) if (T.pin[k] > 0 && T.pinPrev[k] <= 0) { const o = k * 3; T.tg0[o] = T.tg[o]; T.tg0[o + 1] = T.tg[o + 1]; T.tg0[o + 2] = T.tg[o + 2]; }   // newly wound: no stale target to blend from
     T.mesh.visible = D.vis; if (T.mesh2) { T.mesh2.visible = T.caps[1].visible = D.vis && D.cut && t < tsto(T_CLENCH, 1.1); T.caps[0].visible = D.vis && D.cut; }
     if (!D.vis) { T.on = false; T.drawn = false; if (tnSuckers) for (let k = 0; k < T.n; k++) tnSuckers.setMatrixAt(T.suck0 + k, _tnZ); continue; }
@@ -917,9 +954,9 @@ function tentAnim(t) {
   }
   // the ropes step together, so each keeps clear of the others as it moves (a fresh one is laid and pre-rolled first)
   const T1 = performance.now();
-  if (live.some((T) => T.fresh)) for (let s = 0; s < 40; s++) { for (const T of live) if (T.fresh) tnStep(T, T.D, 1); tnApart(live, true); if (BOLD_STO) for (const T of live) if (T.fresh) tnLen(T); }
+  if (live.some((T) => T.fresh)) for (let s = 0; s < 40; s++) { for (const T of live) if (T.fresh) tnStep(T, T.D, 1); tnApart(live, true); tnEvApart(live, 1); if (BOLD_STO) for (const T of live) if (T.fresh) tnLen(T); }
   for (const T of live) { const D = T.D; D.dK = BOLD_STO && !T.fresh && steps > 0 ? clamp((D.K || 0) - (D.K0 || 0), -0.03, 0.03) / steps : 0; D.K0 = D.K || 0; }
-  for (let s = 0; s < steps; s++) { for (const T of live) if (!T.fresh) tnStep(T, T.D, (s + 1) / steps); tnApart(live, false); if (BOLD_STO) for (const T of live) if (!T.fresh) tnLen(T); }
+  for (let s = 0; s < steps; s++) { for (const T of live) if (!T.fresh) tnStep(T, T.D, (s + 1) / steps); tnApart(live, false); tnEvApart(live, 0.6); if (BOLD_STO) for (const T of live) if (!T.fresh) tnLen(T); }
   tnStats.step += performance.now() - T1;
   for (const T of live) { const D = T.D;
     { // what is drawn eases after the rope (~70 ms) where it is free: the solver's contacts (her, the wall, the pool) nudge its points every
@@ -965,6 +1002,7 @@ window.__tent = {
     return out; },
   points: () => tents.filter((T) => T.on).map((T) => Array.from(T.p)),
   squeeze: () => { const W = stoWave(tnT); return [stoSqueezeAt(tnT, char.position), W.crush, W.rings.length]; },   // (sph18 tentstage: tools/tent_move.js)
+  ev: () => (typeof SPW_PATH === "undefined" ? null : { P: SPW_PATH, H: SPW_H, S: SPW, C: TN_EVC, tn: tnT }),   // (sph18 r19: tools/tent_ev.js, the everters' and the sphincter head's drawn paths)
   wallGap: (x, y, z) => { tnDraw.m[0] = x; tnDraw.m[1] = y; tnDraw.m[2] = z; return tnWallGap(tnDraw.m, 0); },
 };
 setTimeout(() => { try { const r0 = window.__anim.ropes; window.__anim.ropes = () => r0().concat(window.__tent.points()); } catch (e) {} }, 0);

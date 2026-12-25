@@ -35,6 +35,7 @@ const stoCrushEnv = (tt) => stoClenchAt(tt) * (1 - sm(tsto(T_STILL, -0.3), tsto(
 /* the crushing hold she is in (0 .. 1 in each hold of a wave, at her middle's latitude): she is folded into a tight curl in it (stoCurl) */
 const stoHoldAt = (tt) => stoPulse(tt, 0.5) * stoCrushEnv(tt);
 /* round 16 (b16s): the bold stomach, localStorage `snaptrap-bold-sto` = bold (default) | classic (v38.2). Read here, in 12c and in 12d2. */
+const LAB19 = (() => { try { return localStorage.getItem("snaptrap-lab19") !== "off"; } catch (e) { return true; } })();   // (round 19, lab18: her reactions in the stomach; "off" = v40.74 as was)
 const BOLD_STO = (() => { try { return localStorage.getItem("snaptrap-bold-sto") !== "classic"; } catch (e) { return true; } })();
 const TNB = {
   emerge: tsto(T_SPLASH, 0.1),
@@ -157,7 +158,7 @@ function tnShoulder(P, s, out = new V()) {
 /* how far she has hauled a held arm in (1) against the pull (0): effort in surges, never a loop */
 /* sph18d: the chamber's own clock for its noise (her struggle, the tentacles' haul): under slam the drop is EXIT_X s later than under
    new, and on the scene clock every wobble after it was a fresh draw (tentacle L2 through the wall at 65.4). Timings stay on t */
-const tS = (t) => t - EXIT_X;
+const tS = (t) => evT(t) - EXIT_X;
 const tnHaul = (t, seed) => Math.pow(clamp(0.5 + 0.95 * afbm(tS(t) * 2.3, seed) + 0.25 * Math.sin(tS(t) * 7.3 + seed), 0, 1), 1.4);
 /* a held hand: pulled out along the line from the shoulder to the tentacle's root; when she hauls, the elbow folds and the fist comes in */
 function tnPull(P, s, key, t, haul, drop = 0) {
@@ -286,7 +287,7 @@ function stomachFight(P, t, trunkOnly = false) {
     P.mouth = lerp(P.mouth, Math.max(P.mouth, 0.55 + 0.4 * Math.abs(N(3.1, 72)), 0.95 * Math.max(cj, tear)), (1 - under) * y1); P.squint = Math.max(P.squint, 0.9 * Math.max(cj, tear, kickOff) * (1 - under)); P.squint = lerp(P.squint, Math.max(P.squint * 0.5, 0.75 * pry * (0.5 + 0.5 * Math.sin(tS(t) * 9))), (1 - under) * y1);
     P.tailBase = lerp(P.tailBase, 1.25, sit) + (STO_PACE ? 0.6 + 0.5 * sm(B.wrR2 - 0.6, B.wrR2, t) * (1 - sm(B.wrR2 + 0.9, B.wrR2 + 1.4, t)) : 0) * Math.max(pry, 0.5 * strain) * (1 - under);   // (the shoves pitch her back: the tail kept off the floor; lifted further round the wrist re-catch, where the PS1 tail met the floor at 64.35) pitch her back: the tail kept off the floor)
     // legs: dragged out behind her by the ankles; free and kicking after the roll; caught again one at a time
-    const kickW = sm(B.kickFree, B.kickFree + 0.15, t), kc = t * 10.5;
+    const kickW = sm(B.kickFree, B.kickFree + 0.15, t), kc = evT(t) * 10.5;
     const flex = -(1.42 - pt) * sit;                                       // sitting: thighs out in front of her
     const fkL = [lerp(-0.12, flex - 0.1 + 0.25 * Math.sin(kc), kickW), lerp(0.3, 0.4 + 0.3 * Math.sin(kc + 1.1), kickW)], fkR = [lerp(-0.12, flex - 0.1 - 0.25 * Math.sin(kc), kickW), lerp(0.3, 0.4 - 0.3 * Math.sin(kc + 1.1), kickW)];   // (knees never up into the coil round her waist)
     P.lHip = lerp(P.lHip, fkL[0], y1); P.lKnee = lerp(P.lKnee, fkL[1], y1); P.rHip = lerp(P.rHip, fkR[0], y1); P.rKnee = lerp(P.rKnee, fkR[1], y1);
@@ -307,7 +308,9 @@ function stomachFight(P, t, trunkOnly = false) {
       const eff = 0.5 + 0.5 * Math.sin(tS(t) * 9), hintA = (s) => new V(0, -0.35, 0).addScaledVector(away, -0.3).addScaledVector(side, 0.9 * s);   // elbows out and back (after the roll her right is +side)
       const pL = tnBodyPt(P, -0.12 - 0.03 * eff, 0.13, 0.2 + 0.04 * eff), pR = tnBodyPt(P, 0.11 + 0.03 * eff, 0.12, 0.2 + 0.04 * eff);   // fingers hooked under its lower edge
       const hvH = clamp(0.95 * hv.a * (1 - under) + 0.7 * uh.a * under * (1 - limp), 0, 1);              // (round 11: each heave hauls both arms in against their coils; flung out as she gathers)
-      const preR = sm(B.sit0, B.sit1, t), hR = Math.max(tnHaul(t, 81) * sm(B.wrR + 0.3, B.wrR + 0.5, t) * (1 - under), sm(B.wrRfree - 0.6, B.wrRfree - 0.05, t) * (1 - under), hvH * gR), hL = Math.max(tnHaul(t, 83) * sm(B.wrL + 0.3, B.wrL + 0.5, t) * (1 - under), hvH * gL);   // (hR: she hauls it all the way in, and it comes free)
+      const preR = sm(B.sit0, B.sit1, t); let hR = Math.max(tnHaul(t, 81) * sm(B.wrR + 0.3, B.wrR + 0.5, t) * (1 - under), sm(B.wrRfree - 0.6, B.wrRfree - 0.05, t) * (1 - under), hvH * gR), hL = Math.max(tnHaul(t, 83) * sm(B.wrL + 0.3, B.wrL + 0.5, t) * (1 - under), hvH * gL);   // (hR: she hauls it all the way in, and it comes free)
+      const uH = LAB19 ? under * (1 - limp) * (1 - 0.5 * sm(B.under1, T_STILL, t)) : 0;   // (lab19: drawn under, she still hauls on both held arms in weakening surges between the heaves: not hung out straight)
+      if (uH > 0) { hR = Math.max(hR, 0.75 * uH * tnHaul(t, 85) * gR); hL = Math.max(hL, 0.75 * uH * tnHaul(t, 87) * gL); }
       const drop = 0.5 * under;
       P.ikR = { p: pR.lerp(tnPull(P, 1, "B", t, hR, drop), gR), w: armW * Math.max(preR * (1 - gR), gR) * (1 - 0.45 * limp), hint: hintA(1) };
       P.ikL = { p: pL.lerp(tnPull(P, -1, "A", t, hL, drop), gL), w: armW * Math.max(preR * (1 - gL), gL) * (1 - 0.45 * limp), hint: hintA(-1) };
@@ -455,5 +458,76 @@ function stoWaveLimbs(P, t) {
   P.stoW = { brace, press: qNow * (1 - crush) * live, crush: crush * live, retro: retro * live, gasp, clamp: cl * live };
 }
 /* hook: pose(t) is the keyed performance and its layers (10a); the fight goes on top (13_vines.js hooks applyPose the same way) */
+/* ---- round 19 (lab18): her body against the wall, for ev19's everter beat (12dx). Pure in t: call it from a pose post-pass,
+   herPinned(P, t, pin). At pin.w = 0 P is untouched. pin (all 0..1 but the points; ease each in and out over 0.3-0.7 s):
+     w       how far this drives her at all
+     wall    V: the point of the stomach wall her back comes to
+     face    V: what she reacts to (an everter's mouth): she faces it, backs from it, turns from it
+     back    how far she has backed away from where she stood to the wall (1 = her back against it; default 1). She shuffles
+             back in small steps, leaning away, her hands up between her and it
+     slump   her legs give: she slides down the wall into a crouch, then a sit, her hands braced down beside her
+     disgust her face turned hard away from `face`, eyes squeezed, mouth in a grimace, ears flat, shoulders hunched up
+     hit     the spray on her: arms up shielding her face, head ducked into them, curled forward
+     flinch  a recoil now (a feint, a near miss, each gout)
+     wr      her wrists forced back to the wall (a pin, if ever needed; default 0)
+     seed    her struggle's noise
+   Her strain comes in slow surges (never a tremble). The wall bulges round her by itself (12a's clamp). Fear, disgust and effort only */
+let herPinAt = null;   // (ev19 sets this to its pin's pure drive, t -> pin (or null): herContain (11b) lets her trunk lie back into the wall's give while it pins her)
+const PIN_GIVE = 0.12, PIN_LEAN = 0.18, PIN_IN = 0.13, PIN_SIT = 0.5, PIN_DRY = 0.3, _pnW = new V(), _pnN = new V(), _pnF = new V(), _pnU = new V(), _pnR = new V(), _pnA = new V(), _pnQ = new THREE.Quaternion();
+function herPinned(P, t, pin) {
+  const w = clamp(pin.w || 0, 0, 1); if (!(w > 0)) return P;
+  const c01 = (v, d) => clamp(v === undefined ? d : v, 0, 1), sd = pin.seed || 0, N = (f, k) => afbm(t * f, sd + k);
+  const back = c01(pin.back, 1), slump = c01(pin.slump, 0), dis = c01(pin.disgust, 0), hit = c01(pin.hit, 0), fl = c01(pin.flinch, 0), wr = c01(pin.wr, 0);
+  const sl = sst(slump), str = Math.pow(clamp(0.5 + 0.9 * N(0.9, 1), 0, 1), 1.3) * (1 - 0.6 * sl) * (1 - 0.5 * hit);   // (her strain: less once she has slumped, or under the spray)
+  const n = _pnN.copy(STO).sub(pin.wall); if (n.lengthSq() < 1e-8) return P; n.normalize();          // into the chamber, from the wall
+  const fh = _pnF.set(n.x, 0, n.z); if (fh.lengthSq() < 1e-6) fh.set(away.x, 0, away.z); fh.normalize();
+  // ---- where she is: from where she stood, backed to the wall (in steps), and down it as her legs go
+  // (qa19: her back ON the wall, and sliding down it, not sinking into the pool: the wall is resampled at the height she has slid to
+  //  (it curves in toward its floor), and she never sits lower than PIN_DRY over the fluid)
+  const py = poolYAt(t), drop = Math.max(0, Math.min(0.12 + PIN_SIT * sl, pin.wall.y - py - PIN_DRY));
+  const wl = _pnA.copy(pin.wall); wl.y -= drop; const wd = wl.sub(STO); stoWallAt(wd, t, _pnW); n.copy(STO).sub(_pnW).normalize();
+  const hipW = _pnA.copy(_pnW).addScaledVector(n, PIN_IN + 0.03 * str - 0.02 * fl); hipW.y = Math.max(hipW.y, py + PIN_DRY);
+  const stepU = back * 5, stepE = Math.sin(Math.PI * back), bob = stepE * 0.025 * Math.abs(Math.sin(Math.PI * stepU));        // (five shuffling steps; she dips on each)
+  const bk = back + stepE * 0.03 * Math.sin(2 * Math.PI * stepU);                                    // (each step a hitch, not a glide)
+  P.hip.lerp(hipW.clone().lerp(P.hip, 1 - clamp(bk, 0, 1)), w); P.hip.y -= w * bob;
+  P.yaw = P.yaw + w * wrapA(Math.atan2(fh.x, fh.z) - P.yaw);
+  const lean = 0.2 * stepE * (1 - sl);                                                               // (backing off it: her shoulders lead away from it, leaning back)
+  P.pitch = lerp(P.pitch, clamp(-0.6 * n.y, -0.5, 0.5) - PIN_LEAN * (1 - hit) + 0.06 * str - 0.08 * fl - lean - 0.1 * sl + 0.22 * hit, w);   // (pitch > 0 leans her forward (her fall goes to 1.42): back into the wall; she strains forward off it in surges; curls forward under the spray)
+  P.roll = lerp(P.roll, 0.1 * N(0.6, 2) + 0.08 * sl * N(0.4, 12), w); P.twist = lerp(P.twist || 0, 0.18 * N(0.7, 3) * (1 - hit), w);
+  P.spine = lerp(P.spine, -0.12 + 0.18 * str + 0.12 * fl + 0.15 * dis + 0.45 * hit + 0.2 * sl, w);
+  P.spineY = lerp(P.spineY || 0, 0.25 * N(0.8, 4) * (1 - hit), w); P.spineZ = lerp(P.spineZ || 0, 0.12 * N(0.75, 5), w);
+  // ---- her face: to it; turned hard away in disgust; ducked under the spray; drawn back on a flinch
+  const head = tnBodyPt(P, 0, 0.7, 0, _pnU), q = bodyQ(P, _pnQ).multiply(_tnq2.setFromAxisAngle(_Y, P.twist || 0)).invert(), l = _pnR.copy(pin.face).sub(head).applyQuaternion(q);
+  const hy = Math.atan2(l.x, l.z), hp = -Math.atan2(l.y, Math.hypot(l.x, l.z)), sY = P.spineY || 0, away1 = -Math.sign(hy || 1);
+  const yawTo = wrapA(hy - sY) + away1 * (0.45 * fl + 1.05 * dis), pitchTo = 0.7 * hp - 0.25 * fl + 0.25 * dis;
+  P.headY = lerp(P.headY, clamp(lerp(yawTo, 0.15 * away1, hit), -1.4, 1.4), w); P.headX = lerp(P.headX, clamp(lerp(pitchTo, 0.6, hit), -0.6, 0.7), w);
+  P.headZ = lerp(P.headZ || 0, 0.25 * dis * away1, w);
+  P.fear = Math.max(P.fear || 0, w); P.ear = lerp(P.ear, -1, w);
+  P.squint = Math.max(P.squint || 0, w * clamp(0.35 * str + 0.6 * fl + dis + hit, 0, 1));
+  P.mouth = lerp(P.mouth || 0, clamp((0.45 + 0.35 * str + 0.3 * fl) * (1 - dis) * (1 - 0.7 * hit) + 0.3 * dis, 0, 1), w);   // (disgust: a grimace, lips drawn, not agape; under the spray her mouth shut)
+  // ---- her arms: pushing at it / up between her and it while she backs off / forced back (wr) / braced down beside her (slump) / shielding her face (hit)
+  const up = _pnU.set(0, 1, 0), ch = tnBodyPt(P, 0, 0.5, 0), hdD = tnBodyPt(P, 0, 0.56, 0.36);
+  for (const s of [-1, 1]) { const key = s > 0 ? "ikR" : "ikL", sh = tnShoulder(P, s), tug = 0.06 * N(1.1, 6 + s);
+    const out = _pnR.copy(sh).sub(ch).setY(0); out.addScaledVector(n, -out.dot(n)); if (out.lengthSq() < 1e-8) out.crossVectors(up, n).multiplyScalar(s); out.normalize();   // (out from her chest, along the wall)
+    const pinT = sh.clone().addScaledVector(up, 0.3).addScaledVector(out, 0.32).addScaledVector(n, -0.12 + tug * 0.5);
+    const push = sh.clone().lerp(pin.face, 0.55).addScaledVector(n, 0.04 * str + tug);
+    const ward = sh.clone().addScaledVector(n, 0.3).addScaledVector(up, 0.12).addScaledVector(out, -0.08);                      // (hands up, palms out, between her and it)
+    const brace = P.hip.clone().addScaledVector(out, 0.36).addScaledVector(n, -0.02).add(_pnA.set(0, -0.22, 0));                // (her hands down on the wall's floor beside her)
+    const shield = hdD.clone().addScaledVector(out, 0.06);                                                                     // (forearms up in front of her face, where it is once she has ducked and curled)
+    let tg = push.lerp(ward, stepE * (1 - wr)).lerp(pinT, wr); tg.lerp(brace, sl * (1 - wr)); tg.lerp(shield, hit);
+    const old = P[key], ow = old ? old.w : 0, op = old ? old.p : tg;
+    const hn = new V(0, -0.9, 0).addScaledVector(n, -0.4);
+    if (hit > 0) { const d = tg.clone().sub(sh).normalize(), el = n.clone().multiplyScalar(0.75).add(_pnA.set(0, -0.6, 0)).addScaledVector(out, 0.25), hh = d.cross(el);   // (armIK's hint is the elbow's hinge: elbow along hint x reach. Under the spray: elbows forward and down, in front of her)
+      if (hh.lengthSq() > 1e-6) hn.normalize().lerp(hh.normalize(), hit); }
+    P[key] = { p: op.clone().lerp(tg, w), w: lerp(ow, 1, w), hint: hn }; }
+  // ---- her legs: shuffling back; braced and kicking at the wall; folding as she slides down it
+  for (const f of ["ikFootL", "ikFootR"]) if (P[f]) P[f] = Object.assign({}, P[f], { w: P[f].w * (1 - w) });   // (her feet her own: no foot IK under her)
+  const kL = (0.5 + 0.5 * N(1.3, 8)) * (1 - 0.7 * sl), kR = (0.5 + 0.5 * N(1.3, 9)) * (1 - 0.7 * sl), stL = stepE * Math.max(0, Math.sin(Math.PI * stepU)), stR = stepE * Math.max(0, -Math.sin(Math.PI * stepU));
+  const hipL = -0.55 - 0.5 * kL - 0.9 * sl - 0.35 * stL, hipR = -0.55 - 0.5 * kR - 0.9 * sl - 0.35 * stR, knL = 0.6 + 0.9 * kL + 1.0 * sl + 0.5 * stL, knR = 0.6 + 0.9 * kR + 1.0 * sl + 0.5 * stR;
+  const st = stepE * (1 - sl);                                                                       // (backing: nearly standing, a step at a time)
+  P.lHip = lerp(P.lHip, lerp(hipL, -0.2 - 0.5 * stL, st), w); P.rHip = lerp(P.rHip, lerp(hipR, -0.2 - 0.5 * stR, st), w);
+  P.lKnee = lerp(P.lKnee, lerp(knL, 0.25 + 0.7 * stL, st), w); P.rKnee = lerp(P.rKnee, lerp(knR, 0.25 + 0.7 * stR, st), w);
+  return P;
+}
 try { const _pose0 = pose; pose = function (t) { return stomachFight(_pose0(t), t); }; }
 catch (e) { console.warn("stomachFight not hooked", e); }
