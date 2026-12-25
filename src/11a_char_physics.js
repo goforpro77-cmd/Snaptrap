@@ -121,6 +121,16 @@ function tailCalm(tt, dt) { const c = TAIL_C; if (!c || !c.ok) return;
   const a = 1 - Math.exp(-dt / (SECG.on ? TC_TAU_G : TC_TAU_S)), cap = (SECG.on ? TC_CAP_G : TC_CAP_S) * dt * 60;
   const g = SECG.on ? 1 - sm(T_SPHINCTER - 1.6, T_SPHINCTER - 0.6, tt) : 1;   // (not through the cardia: eased there, her foot went 33 cm out through the stomach at 54.45)
   c.out.forEach((q, i) => { const S = c.S[i]; let f = a; const ang = S.angleTo(q) * a; if (ang > cap) f = a * cap / ang; S.slerp(q, f); q.slerp(S, g); }); }
+/* ... and after 11b's herContain has swung the tail's bones back inside the gullet's moving wall (per frame, from the wall: that was the
+   rest of the tremble, tail.7 15 mm a frame against her pelvis with it, 3 without), the final rotations are eased the same way. Same t again
+   (props re-posing): the last result reapplied */
+const TC2 = { S: null, t: null };
+function tailCalm2(tt) { if (!LAB19 || !SECG.on || !TAIL_C || !TAIL_C.ok) { TC2.t = null; return; }
+  const bs = TAIL_C.bones; if (!TC2.S || TC2.t === null) { TC2.S = bs.map((b) => b.quaternion.clone()); TC2.t = tt; return; }
+  const dt = tt - TC2.t; if (dt === 0) { bs.forEach((b, i) => b.quaternion.copy(TC2.S[i])); return; }
+  if (!(dt > 0 && dt <= 0.25)) { bs.forEach((b, i) => TC2.S[i].copy(b.quaternion)); TC2.t = tt; return; }
+  TC2.t = tt; const a = 1 - Math.exp(-dt / TC_TAU_G), cap = TC_CAP_G * dt * 60, g = 1 - sm(T_SPHINCTER - 1.6, T_SPHINCTER - 0.6, tt);
+  bs.forEach((b, i) => { const S = TC2.S[i], q = b.quaternion; let f = a; const ang = S.angleTo(q) * a; if (ang > cap) f = a * cap / ang; S.slerp(q, f); q.slerp(S, g); }); }
 function secStep(c, steps, h) {
   const n = c.bones.length, g2 = h * h;
   for (let k = 1; k <= steps; k++) {
