@@ -135,6 +135,11 @@ if (BOLD_STO) {
   });
   pool.material.needsUpdate = true;
   domes.material.color.set(SPW_AMBER ? 0x40301a : 0x3c4214); domes.material.emissive.set(SPW_AMBER ? 0x080400 : 0x060800); domes.material.opacity = 0.5;   // (its bubbles: murky, not pale lamps)
+  if (WEAR20) {   // (round 20, wear20, qa19 #43: the bubbles read as tan caps and flat discs. A bubble is a thin film: clear in the middle, the acid seen through it, its rim catching the light)
+    domes.material.specular.set(0x6a5030); domes.material.shininess = 90; domes.material.opacity = 1;
+    domes.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("gl_FragColor = vec4( outgoingLight, diffuseColor.a );",
+      "float w20f = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2); gl_FragColor = vec4(outgoingLight * (0.3 + 0.7 * w20f) + vec3(0.34, 0.19, 0.055) * w20f * 0.55, mix(0.14, 0.85, w20f));"); };
+    domes.material.customProgramCacheKey = () => "w20dome"; domes.material.needsUpdate = true; }
   // the chamber
   bsWrap(stomachMat, "bswall", (sh) => {
     if (!sh.fragmentShader.includes("#include <aomap_fragment>") || !sh.fragmentShader.includes("vFlW")) return;
@@ -182,6 +187,7 @@ function boldStoFrame(t, xr) {
   BSU.uBSk.value = k; BSU.uBSkA.value = kA;
   if (kA <= 0.001) { if (typeof strandMesh !== "undefined" && strandMesh && Array.isArray(strandMesh.material)) for (const m of strandMesh.material) if (m.userData.bs) { m.color.copy(m.userData.bs.c); m.emissive.copy(m.userData.bs.e); } return; }
   const dark = typeof glDark === "function" && GUTLOOK_ON ? glDark(t) : 0, py = poolYAt(t), xk = xr ? 1 : 0;
+  if (WEAR20) domes.material.visible = cam.position.y > py;   // (from under the acid a bubble on it is not a dome over her head: not drawn; qa19 #43)
   BSU.uBSt.value = t; BSU.uBSpy.value = py; BSU.uBSw20.value = t >= T_EPI ? 0 : 1;   // (qa19 #44: in the flooded chamber the low lens saw the back light's path on the swells as a blurred pillar standing in the pool; no glint there, from the cut)
   BS_S.up.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); BSU.uBSupV.value.copy(BS_S.up);
   BS_S.rim.copy(away).multiplyScalar(-1).setY(0.7).normalize().transformDirection(cam.matrixWorldInverse); BSU.uBSrimV.value.copy(BS_S.rim);
