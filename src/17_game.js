@@ -126,7 +126,8 @@ function mash() {
 }
 function triggerEscape() {
   escapeAt = t; branch = t < T_EDGE ? "escaped" : "clawed"; herAtEscape = char.position.clone().setY(0.1);
-  AU.fire("shriek"); AU.fire("rip"); setTimeout(() => AU.fire("shut"), 600);
+  if (SND20) { AU.cue(0, "", 0, "shriek"); AU.cue(0, "", 0, "rip"); AU.cue(0, "", 0, "shut", undefined, 0.6); }   // (snd20: on the voice bus and the audio clock, so a seek cuts them and the probe hears them)
+  else { AU.fire("shriek"); AU.fire("rip"); setTimeout(() => AU.fire("shut"), 600); }
 }
 let tqState = null;
 function slashTry() {
@@ -290,6 +291,10 @@ function saySpec(text, d) { const U = []; let u = 0;
    it). The line's level follows the mix round it (sayGain: about 7 dB under; the chase and the gut are 12-20 dB over the opening). */
 const sayGain = (t) => t < T_BURST ? 1.3 : t < T_CLENCH ? 3.4 : t < T_BLACK ? 4.4 : 1.5;
 const ESC_SAY = { escaped: ESC_BARKS.map(([a, b, s]) => { const A = saySpec(s, b - a); A.g = 2.2; return [a, A]; }), clawed: CLAW_BARKS.map(([a, b, s]) => { const A = saySpec(s, b - a); A.g = 2.2; return [a, A]; }) };
+/* (snd20) the two endings' own sound, on the branch clock (seconds after the escape), between their lines (GET OFF! 0.15-0.9; RRAAGH 0.1-0.8,
+   ha 1.5-2.2, ha ha 3.1-4.3): she runs / she drags herself clear, breathing hard; behind her the maw shuts on nothing and settles. */
+const ESC_CUES20 = { escaped: [[1.0, "pant", 1.3, "her"], [1.15, "roar"], [1.9, "pant", 1.2, "her"], [2.7, "pant", 1.1, "her"], [2.9, "ev_settle", 0.8], [3.4, "pant", 1, "her"], [5.5, "pant", 0.9, "her"]],
+  clawed: [[0.95, "pant", 1.3, "her"], [1.25, "scrabble", 0.6], [1.6, "ev_settle", 0.9], [2.45, "pant", 1.2, "her"], [2.6, "drag", 0.5], [4.6, "pant", 1.1, "her"], [5.1, "pant", 1, "her"], [7.2, "pant", 0.8, "her"]] };
 function oneThroat() { const BR = { gasp: 1, g_gasp: 1, g_catch: 1, pant: 1 }, VO = { cry: 1, ev_ugh: 1, tail: 1, groan: 1 }, inLine = (t) => BARKS.find(([a, b]) => t > a - 0.06 && t < b);
   for (const c of CUES) { if (c[1] === "say" || !(c[3] === "her" || c[1] === "cry" || c[1] === "gasp") || !(c[1] in BR || c[1] in VO)) continue; const L = inLine(c[0]); if (!L) continue;
     if (c[1] in BR) { const t2 = c[0] - L[0] < (L[1] - L[0]) / 2 ? L[0] - 0.24 : L[1] + 0.06; if (inLine(t2)) c[5] = 1; else c[0] = t2; } else c[5] = 1; } }
@@ -338,7 +343,7 @@ function fireCues20(t0, t1) {
   while (cueI < CUES.length) { const [ct, fx, arg, wh] = CUES[cueI]; if (ct > t1 + CUE_LA * S.speed) break; const w = ct <= t1 ? 0 : cueAhead(t1, ct); if (w > CUE_LA) break;
     cueI++; cueT = ct; if (ct < lim && CUES[cueI - 1][4] > 0) AU.cue(ct, wh, panOf(wh), fx, arg, w, CUES[cueI - 1][4]); }
   if (escapeAt === null) { if (S.sky === "storm") for (const s of STRIKES) if (s > t0 && s <= t1) AU.fire("thunder"); }
-  else { for (const [ct, fx, arg] of ESC_CUES[branch]) { const a = ct + escapeAt; if (a > t0 && a <= t1) AU.fire(fx, arg); }
+  else { for (const [ct, fx, arg, wh] of ESC_CUES[branch].concat(ESC_CUES20[branch] || [])) { const a = ct + escapeAt; if (a > t0 && a <= t1) AU.cue(a - 1000, wh || "", wh ? panOf(wh) : 0, fx, arg); }   // (ct - 1000: outside the gut for the option mix, distinct for the probe)
     for (const [ct, A] of ESC_SAY[branch] || []) { const a = ct + escapeAt; if (a > t0 && a <= t1) AU.cue(a, "her", panOf("her"), "say", A); } }   // (the branch lines get their voice too)
 }
 function fireCues(t0, t1) {
@@ -553,7 +558,7 @@ function frameBody(now, force) {
   const evNear = SND20 && EVS_ON && taken && t > T_EVS0 && t < T_EVS1 ? (() => { const u = t - T_EVS0; return Math.max(0.7 * sm(EVS.face - 0.3, EVS.face + 0.5, u) * (1 - sm(EVS.rear + 1.2, EVS.fake, u)), sm(EVS.bIn + 0.2, EVS.bIn + 1.2, u) * (1 - sm(EVS.bOut, EVS.bOut + 0.6, u))); })() : 0;   // (snd20: a mouth at her face: the bed stands back, its breath and drool are the scene)
   const hush = taken ? chokeHush(t) : 0, hk = (1 - 0.88 * hush) * (1 - 0.5 * evNear);           // the choke's long hold: everything drops away but her heart (and the creaks, cues)
   const panic = clamp((0.5 * P.fear + 0.2 * P.flail + 0.18 * (FACE.tear || 0) + 0.12 * (FACE.pupil > 0.6 ? 1 : 0) + 0.15 * ramp) * (1 - 0.7 * calm), 0, 1);
-  AU.update(dt, { gt: t, rdt: SND20 ? Math.min(1, rdt) : 0, paused: SND20 && !playing, gin: taken && (playing || SND20) && t > T_IN - 0.3 && t < T_BONES + 0.5, crickets: (t < T_TWITCH ? 1 : escapeAt !== null ? sm(escapeAt + 3, escapeAt + 6, t) : sm(T_AFTER + 1, T_AFTER + 3, t)) * (S.sky === "storm" ? 0.3 : 1), drone: hk * Math.max(sm(T_TWITCH, T_BURST, t) * (escapeAt === null ? 1 - sm(T_AFTER, T_AFTER + 1.5, t) : 1 - sm(escapeAt, escapeAt + 1, t)), escapeAt === null ? 1.3 * sm(T_IN - 0.3, T_IN + 0.5, t) * (1 - sm(T_STILL, T_BLACK, t)) + 0.6 * sm(T_BONES, T_BONES + 1, t) * (1 - sm(T_BONES_END, T_AFTER, t)) : 0), wind: S.sky === "storm" ? 1 : 0.3,
+  AU.update(dt, { gt: t, esc: SND20 && escapeAt !== null ? t - escapeAt : -1, rdt: SND20 ? Math.min(1, rdt) : 0, paused: SND20 && !playing, gin: taken && (playing || SND20) && t > T_IN - 0.3 && t < T_BONES + 0.5, crickets: (t < T_TWITCH ? 1 : escapeAt !== null ? sm(escapeAt + 3, escapeAt + 6, t) : sm(T_AFTER + 1, T_AFTER + 3, t)) * (S.sky === "storm" ? 0.3 : 1), drone: hk * Math.max(sm(T_TWITCH, T_BURST, t) * (escapeAt === null ? 1 - sm(T_AFTER, T_AFTER + 1.5, t) : 1 - sm(escapeAt, escapeAt + 1, t)), escapeAt === null ? 1.3 * sm(T_IN - 0.3, T_IN + 0.5, t) * (1 - sm(T_STILL, T_BLACK, t)) + 0.6 * sm(T_BONES, T_BONES + 1, t) * (1 - sm(T_BONES_END, T_AFTER, t)) : 0), wind: S.sky === "storm" ? 1 : 0.3,
     heartRate: taken && t > T_IN ? lerp(148 + 34 * ramp, 44, gone) : 68 + 62 * panic + 24 * hunt + 30 * (taken ? sm(T_POP, T_SNAP, t) : 0),
     heartAmt: playing ? Math.max(hunt, 0.95 * hush, 0.5 * sm(T_TWITCH, T_BURST + 0.3, t) * (t < T_TRIP ? 1 : 0), taken ? Math.max(sm(T_HANG, T_SNAP, t) * (1 - sm(T_SNAP, T_SNAP + 0.2, t)), sm(T_IN, T_IN + 1, t) * (0.6 + 0.4 * ramp) * (1 - sm(tsto(T_BLACK, -0.5), T_BLACK, t))) : 0) : 0,
     panic, breathAmt: playing && char.visible && t < endT() - 0.1 ? Math.max(0.25 * sm(T_TWITCH, T_BURST, t), panic) * (1 - 0.45 * (FACE.speak || 0)) * (1 - underW) * (1 - hush) * (taken && t >= T_BLACK ? 0 : 1) * (1 - 0.5 * calm) : 0,

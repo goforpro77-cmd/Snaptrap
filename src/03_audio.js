@@ -593,7 +593,7 @@ function makeAU(opt = {}) {
   /* beds, once a frame. panic 0..1 (her face and body: 17_game) drives the heart and the breath; flesh 0..1 the stomach's churn, crush 0..1 the
      wave squeezing down it right now, acid 0..1 the pool's hiss, tension 0..1 the rising tone, muffle 0..1 the ear going under. */
   function update(dt, prm) { if (api.rec) api.rec.push({ k: "u", rt: recT, dt, p: Object.assign({}, prm) }); recT += prm.rdt || dt; updateBeds(dt, prm); }   // (rdt: the frame's real length where it is over the beds' 0.05 s step: the recording's stamps stay real time at low frame rates)
-  function updateBeds(dt, { gt = 0, gin = false, crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, strain = 0, strainHz = 9, muffle = 0, score: scoreAmt = 0, inside = 0, beast = 0, beastPh = 0, beastPan = 0, paused = false }) {
+  function updateBeds(dt, { gt = 0, gin = false, esc = -1, crickets, drone, wind, heartRate, heartAmt, panic = 0, breathAmt = 0, flesh = 0, crush = 0, acid = 0, tension = 0, strain = 0, strainHz = 9, muffle = 0, score: scoreAmt = 0, inside = 0, beast = 0, beastPh = 0, beastPan = 0, paused = false }) {
     if (!ctx) return;
     if (SND20) { pauseS += ((paused ? 1 : 0) - pauseS) * Math.min(1, dt * (paused ? 5 : 9)); }   // (snd20: paused, or the film over: the mix sinks to a quiet bed, back up in a breath)
     master.gain.value += ((S.sound ? S.vol : 0) * (1 - 0.8 * pauseS) - master.gain.value) * Math.min(1, dt * 6);
@@ -602,7 +602,7 @@ function makeAU(opt = {}) {
     //  -9 dB at 3:1 with a softer knee leaves the dynamics to the mix and the peaks to the limiter)
     { const c = gs.comp; glide(c.threshold, nc ? -9 : -14, 0.4); glide(c.ratio, nc ? 3 : 6, 0.4); glide(c.knee, nc ? 10 : 30, 0.4); }
     amb.cg.gain.value = crickets * 0.06; amb.dg.gain.value = drone * 0.35 * (nc ? 0.3 : 1); amb.wg.gain.value = 0.05 + wind * 0.12;
-    if (SND20) { amb.cg.gain.value *= 1.7; amb.wg.gain.value *= 2.2; if (!gin && gt >= T_BONES) amb.dg.gain.value *= 0.4; if (!gin && gt >= T_AFTER) { const k = 1 + 0.8 * sm(T_AFTER, T_AFTER + 1.5, gt); amb.cg.gain.value *= k; amb.wg.gain.value *= k; } }   // (snd20 mix: the jungle was 32 dB under the finale; "Later" was a flat saw drone as loud as the hunt)
+    if (SND20) { amb.cg.gain.value *= 1.7; amb.wg.gain.value *= 2.2; if (!gin && gt >= T_BONES) amb.dg.gain.value *= 0.4; if (esc > 0) { const k = 1 + 1.2 * sm(0.8, 3, esc); amb.cg.gain.value *= k; amb.wg.gain.value *= k; }   /* (an ending outside: the night comes up as the maw falls quiet) */ if (!gin && gt >= T_AFTER) { const k = 1 + 0.8 * sm(T_AFTER, T_AFTER + 1.5, gt); amb.cg.gain.value *= k; amb.wg.gain.value *= k; } }   // (snd20 mix: the jungle was 32 dB under the finale; "Later" was a flat saw drone as loud as the hunt)
     let mf = Math.min(260 + 17700 * Math.pow(1 - clamp(muffle, 0, 1), 3), 18000 - 15000 * clamp(inside, 0, 1));
     if (mode !== "classic" && gin) mf = Math.min(mf, 240 + 2800 * Math.pow(1 - sm(tsto(T_STILL, 0.1), T_BLACK, gt), 2));   // (round 15: the silence closing in, T_STILL .. T_BLACK)
     glide(muf.frequency, mf, 0.08);   // inside: dull, boomy (the body's tail below)

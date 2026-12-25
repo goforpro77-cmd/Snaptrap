@@ -242,3 +242,18 @@ Gates: build OK; seek_test ps1 OK, detailed OK (on the build before the last gai
 - Numbers (ps1, both beats on, 147.55 s): 722 cues, sources started 4230, most one-shot voices at once 36, limiter-input peak -0.3 dBFS
   with 0 samples over 1.0, output peak -1.7, doubles 0, no silence of 2 s or more, render cost 13.3 % of real time with the tap.
   Gates: build OK; seek_test ps1 OK, detailed OK. Timeline: `docs/audio/r20/snd20_b8_timeline.txt`.
+
+## Batch 9: the two endings outside (she breaks free)
+
+- The branch cues (`ESC_CUES`, and the shriek / rip / shut of the break itself) now go through `AU.cue` under snd20: on the voice buses
+  (a seek cuts them), on the audio clock (the `shut` was a `setTimeout` of 600 ms), and recorded, so the probe hears them.
+  `tools/audio_probe.js --escape <t>` breaks her free at scene t and lets the ending play.
+- Their own sound (`ESC_CUES20`, between the lines): **escaped**: her breath as she runs (five pants), the thing's roar behind her at
+  1.15 s, the maw settling at 2.9; **clawed**: her breath (five pants), a scrabble and a drag as she pulls herself clear, the maw
+  settling at 1.6. The night (crickets, wind) comes up 2.2x over 0.8-3 s after the break (`esc` to the beds).
+- The branch lines have their voice (batch 7); "GET OFF!" and "RRAAGH-" are shouts (batch 8).
+- Numbers (ps1; escaped: break at 14.5 s, probed 12-23; clawed: break at 19.5 s, probed 15-28): limiter-input peak -1.4 / -1.7 dBFS,
+  0 samples over 1.0, at most 11 one-shot voices, doubles 0 / 1 (a film `rip` and the break's own within 60 ms at the moment I chose).
+  The ending's tail (from 4 s after the break): escaped -33..-38 > -29..-32 dBFS RMS; clawed -30..-38 > -28..-32. The main film was
+  not re-probed for this batch (its cue list and beds are untouched when she does not break free).
+  Gates: build OK; seek_test ps1 OK, detailed OK (both run the two branches).
