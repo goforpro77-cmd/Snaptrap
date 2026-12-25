@@ -1241,13 +1241,17 @@ function evsExt(S, i, t, sp, k, c, n) {
 function evsWallPt(part, out) { const t = EVQ.t ?? 0, u = evsU(t), s = evsSlump(u); return part === "@A" ? evsPt(t, -0.4, 0.42 - 0.62 * s, 0.05, out) : evsPt(t, 0.42, -0.1 - 0.4 * s, 0.06, out); }
 /* ---- her: lab18's herPinned ---- */
 const _evsP = { w: 0, wall: new V(), face: new V(), back: 0, slump: 0, disgust: 0, hit: 0, flinch: 0, wr: 0, seed: 19.7 };
-function evsHitEnv(u) { let h = 0; for (const [a, hold] of [[EVS.aSpew + 0.1, 1.3], [EVS.bSpew + 0.12, 0.75], [EVS.deluge + 0.1, 1.9]]) h = Math.max(h, (END20 ? sst((u - a + 0.05) / 0.24) : sst((u - a) / 0.1)) * (1 - sst((u - a - hold) / 0.3))); return h; }   // (end20: her curl under each spew comes in over 0.24 s, from 0.05 s before it lands, not in two frames)
+/* (round 20, acid18; qa20 (2), qa19 #30, the parent's (1): she stood like a doll between threats and snapped back into a cower) her guard: a
+   wary half-guard (0.3) once it has reared over her, her forearms half up (0.55) as she sees A swell before its spew and held there
+   through the gaps, every gush driving her down into them; after the deluge she lowers them over 0.9 s */
+function evsGuard(u) { return Math.max(0.3 * sst((u - EVS.rear - 0.3) / 0.8), 0.55 * sst((u - EVS.aSpew + 0.8) / 0.6)) * (1 - sst((u - EVS.deluge - 2.0) / 0.9)); }
+function evsHitEnv(u) { let h = evsGuard(u); for (const [a, hold] of [[EVS.aSpew + 0.1, 1.3], [EVS.bSpew + 0.12, 0.75], [EVS.deluge + 0.1, 1.9]]) h = Math.max(h, (END20 ? sst((u - a + 0.05) / 0.24) : sst((u - a) / 0.1)) * (1 - sst((u - a - hold) / 0.3))); return h; }   // (end20: her curl under each spew comes in over 0.24 s, from 0.05 s before it lands, not in two frames)
 function evsPin(t) {
-  if (!evsOn(t)) return null; const u = evsU(t), P = _evsP, kk = (a) => kick(T_EVS0 + a, 0.13, t);
+  if (!evsOn(t)) return null; const u = evsU(t), P = _evsP, kk = (a) => kick(T_EVS0 + a, 0.2, t);   // (round 20: 0.2 s springs: a start, not a snap)
   P.w = sst((u - EVS.face - 0.4) / 0.7) * (1 - sst((u - EVS_X + 1.3) / 1.3)); evsPt(t, 0, 0, 0, P.wall);
   P.back = sst((u - EVS.come - 0.1) / (EVS.wall - EVS.come - 0.1)); P.slump = evsSlump(u);
   P.disgust = sst((u - EVS.brush + 0.5) / 0.5) * (1 - sst((u - EVS.bOut - 0.1) / 0.5));
-  P.hit = evsHitEnv(u); P.flinch = Math.min(1, 0.8 * kk(EVS.wall) + 0.9 * kk(EVS.brush + 0.05) + 1.3 * kk(EVS.aSpew + 0.1) + 0.8 * kk(EVS.aSpew + 0.55) + kk(EVS.bSpew + 0.12) + kk(EVS.deluge + 0.1) + 0.6 * kk(EVS.fake + 0.05));
+  P.hintRot = 1; P.hit = evsHitEnv(u); P.flinch = Math.min(1, 0.8 * kk(EVS.wall) + 0.9 * kk(EVS.brush + 0.05) + 1.3 * kk(EVS.aSpew + 0.1) + 0.8 * kk(EVS.aSpew + 0.55) + kk(EVS.bSpew + 0.12) + kk(EVS.deluge + 0.1) + 0.6 * kk(EVS.fake + 0.05));
   const b = u > EVS.bIn + 0.2 && u < EVS.bOut + 0.4 ? sst((u - EVS.bIn - 0.2) / 0.5) * (1 - sst((u - EVS.bOut) / 0.4)) : 0, A = evsTrackA(u), B = evsTrackB(u);   // (what she reacts to: A's mouth, then B's)
   evsPt(t, lerp(A.hx * 0.55, B.hx * 0.4, b), lerp(A.hy * 0.8, B.hy * 0.9 + 0.2, b), lerp(A.hz * 0.6, B.hz * 0.5, b), P.face); return P;
 }
@@ -1255,8 +1259,22 @@ function evsPin(t) {
    smoke more (WEAR.acid: 12d's smoke). Only the sleeves: never the shirt's front or her shorts. Pure in t */
 function evsWear(tt, W) { if (!EVS_ON || tt < T_EVS0 + EVS.aSpew) return; const a = sm(T_EVS0 + EVS.aSpew + 0.1, T_EVS0 + EVS.aSpew + 1.1, tt);
   W.sleeves = Math.min(1, W.sleeves + 0.22 * a); W.acid = Math.min(1, W.acid + 0.12 * a * (1 - 0.5 * sm(T_EVS1, T_EVS1 + 3, tt))); }
+/* (round 20, acid18: qa20's shoulder snaps, end20's hands 0.44 m a frame) cornered and curled, her hands' targets came within 0.12-0.26 m of
+   her shoulders: the arm folded flat, which way it points swung round the shoulder as the target moved a few cm, and her elbow flipped
+   0.3-0.5 m in a frame. Each target is kept at least EVA_R out in front of and above its shoulder (her body's forward and up), a smooth
+   floor on that one component: guarded, her forearms are up in front of her face, not folded into her shoulders. Pure in P */
+const EVA_R = 0.32, _eaF = new V(), _eaS = new V();
+function evsArmReach(P, pin) {
+  const w = clamp(pin.w, 0, 1); if (!(w > 0)) return P;
+  const f = _eaF.copy(tnBodyPt(P, 0, 0.5, 0.85, new V())).sub(P.hip).normalize();   // (forward and up in her body's frame)
+  for (const [key, sg] of [["ikL", -1], ["ikR", 1]]) { const ik = P[key]; if (!ik) continue;
+    const sh = tnShoulder(P, sg, _eaS), v = ik.p.clone().sub(sh), a = v.dot(f), x = EVA_R - a, k = 0.08;
+    const lift = (x + Math.sqrt(x * x + k * k)) / 2 - (k * k) / (4 * EVA_R + 4 * Math.sqrt(EVA_R * EVA_R + k * k)) * 0;   // (a soft max(0, EVA_R - a))
+    if (lift > 1e-5) P[key] = Object.assign({}, ik, { p: ik.p.clone().addScaledVector(f, w * lift) }); }
+  return P;
+}
 function evsInit() {
-  if (!EVS_ON) return; { const _p = pose; pose = function (t) { const P = _p(t), pin = evsPin(t); return pin && pin.w > 0 ? herPinned(P, t, pin) : P; }; }
+  if (!EVS_ON) return; { const _p = pose; pose = function (t) { const P = _p(t), pin = evsPin(t); return pin && pin.w > 0 ? evsArmReach(herPinned(P, t, pin), pin) : P; }; }
   { const _h = herPinAt; herPinAt = (t) => evsOn(t) ? evsPin(t) : _h ? _h(t) : null; }
   const K = (u, n, d, z, o) => ({ t: T_EVS0 + u, d, z, e: fExpr(n, o) });
   F_MAIN.push(K(EVS.face + 0.05, "alarm", 0.12, 0.5), K(EVS.face + 0.45, "terror", 0.3, 0.6), K(EVS.wall, "gasp", 0.12, 0.5), K(EVS.slump + 0.5, "dread", 0.4, 0.7), K(EVS.rear + 0.3, "terror", 0.3, 0.6),
@@ -1281,5 +1299,8 @@ function evsShots(t, out) {
   add("The roof lets go", EVS.deluge - 0.55, () => [L(dr(-0.75, -0.65, 16.8, 20), -0.05, 1.45), evsPt(t, 0.05, 0.25, 0.25)]);
 }
 if (EVS_ON) window.__evs = { t0: T_EVS0, t1: T_EVS1, K: EVS, clr: EVS_CLR, shot: () => SPW_SHOT.name,
+  pin: (t) => { const P = evsPin(t); return P ? { u: +evsU(t).toFixed(3), w: +P.w.toFixed(3), hit: +P.hit.toFixed(3), flinch: +P.flinch.toFixed(3), slump: +P.slump.toFixed(3), back: +P.back.toFixed(3) } : null; },
+  ikd: (t) => { const P = pose(t); return [-1, 1].map((sg) => { const k = sg > 0 ? 'ikR' : 'ikL'; return P[k] ? +P[k].p.distanceTo(tnShoulder(P, sg)).toFixed(3) : null; }).concat([+P.pitch.toFixed(2), +(P.spine || 0).toFixed(2), +(P.headX || 0).toFixed(2)]); },
+  bp: (t) => { updateBodyProxy(); const o = {}; BP.part.forEach((nm, i) => { let m = 9; for (const E of [BP.a, BP.b]) m = Math.min(m, gutDepth(E[i * 3], E[i * 3 + 1], E[i * 3 + 2], t) - BP.r[i]); o[nm] = +m.toFixed(3); }); return o; },
   sto: (t) => { const g = (p) => { const q = p.clone().sub(STO); return [q.dot(away), q.dot(side), q.y].map((v) => +v.toFixed(2)); }; return { her: g(char.position), head: g(headW()), roots: SPW.map((S) => g(sprWall(S.dir, t, new V()))), rootsF: SPW.map((S) => window.__evs.f([...sprWall(S.dir, t, new V()).toArray(), t])), herF: window.__evs.f([...headW().toArray(), t]), o: g(evsQ(t).o), R: [STO_R.x, STO_R.y, STO_R.z], pool: +(poolYAt(t) - STO.y).toFixed(2) }; }, f: (p) => { const Q = evsQ(+p[3]); const q = new V(p[0], p[1], p[2]).sub(Q.o); return [q.dot(Q.x), q.y, q.dot(Q.z)].map((v) => +v.toFixed(3)); } };
 evsInit();

@@ -568,7 +568,14 @@ function herPinned(P, t, pin) {
     const old = P[key], ow = old ? old.w : 0, op = old ? old.p : tg;
     const hn = new V(0, -0.9, 0).addScaledVector(n, -0.4);
     if (hit > 0) { const d = tg.clone().sub(sh).normalize(), el = n.clone().multiplyScalar(0.75).add(_pnA.set(0, -0.6, 0)).addScaledVector(out, 0.25), hh = d.cross(el);   // (armIK's hint is the elbow's hinge: elbow along hint x reach. Under the spray: elbows forward and down, in front of her)
-      if (hh.lengthSq() > 1e-6) hn.normalize().lerp(hh.normalize(), hit); }
+      if (pin.hintRot) {   // (round 20, acid18, opt-in: lerping the two hinges, near-opposite, went through ~0 as her guard came up and her elbow flipped half a turn in a frame
+        // (shoulders 1.5-2.5 rad a step). Here the elbows' ways (hinge x reach) are blended instead, from the rest hinge's to the shield's (down her body and out by her side,
+        // a little forward: curled, her face is forward and down of her shoulder, along the forward-down elbow above), bowed down her body half-way so the blend never passes
+        // through nothing, and turned back into a hinge. At hit 0 it is the rest hinge)
+        const dB = tnBodyPt(P, 0, -1, 0, new V()).sub(P.hip), eS = dB.clone().multiplyScalar(0.7).addScaledVector(out, 0.7).addScaledVector(n, 0.15);
+        const hk = hit * Math.min(1, d.clone().cross(eS).length() / 0.35), e2 = hn.clone().normalize().cross(d).lerp(eS.normalize(), hk).addScaledVector(dB, 0.9 * Math.sin(Math.PI * hk));
+        const h2 = d.clone().cross(e2); if (h2.lengthSq() > 1e-4) hn.copy(h2.normalize()); }
+      else if (hh.lengthSq() > 1e-6) hn.normalize().lerp(hh.normalize(), hit); }   // (as it was, hit > 0 only, without hintRot)
     P[key] = { p: op.clone().lerp(tg, w), w: lerp(ow, 1, w), hint: hn }; }
   // ---- her legs: shuffling back; braced and kicking at the wall; folding as she slides down it
   for (const f of ["ikFootL", "ikFootR"]) if (P[f]) P[f] = Object.assign({}, P[f], { w: P[f].w * (1 - w) });   // (her feet her own: no foot IK under her)
