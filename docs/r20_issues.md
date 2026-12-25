@@ -355,3 +355,63 @@ Also seen on this build:
 
 - **Issue 29 is withdrawn.** The low, from-behind framing of "The last camp" is an approved shot. Low, behind and back-centred framing is not a fault and will not be flagged again. Read rank 10 in the v40.97 and v40.98 lists without it.
 - From the build after v40.98, a 3.4 s insert at 12.75 s moves every later time by +3.4 s. Later reviews will give the shot name with each time.
+
+## Re-review: v40.99
+
+**Build:** `versions/snaptrap-v40.99.html`. Times are this build's (+3.4 s after 12.75 s against v40.98); shot names are given with each. Runs: continuous play 0-33 s on PS1 and detailed (detailed reached 24 s when this was written); 78 s to the end on PS1; phone passes both ways up, 18 times each. Sound count not run (waiting for the voice budget). No page errors.
+
+### The opening with the taunt, 0-32 s
+
+- No broken frames at any cut on either model. No new snaps: the only hip steps over 8 cm are the vine yanks in "The slash" (12.55), "Wrist vine" (16.27) and "Wide: toward the lip" (16.97-17.00).
+- **Issue 35 (open20, face20, High): her lines in the taunt belong to later shots.**
+
+| Time | Shot | Line | Problem |
+|---|---|---|---|
+| 12.86 | They rise (past her) | "My arm, let GO" | Nothing has her arm; the vine takes it at 16.16 ("Wrist vine") |
+| 14.51 | The feint (side) | "Hold on... HOLD ON" | She is lying on the ground; she hangs from the lip at 17.46 |
+| 14.96 | The feint (side) | "Come ON" | Same |
+
+  The lines kept their old times when the 3.4 s went in. Six lines in 3.4 s (12.86 to 16.26) is also too many: one runs into the next.
+- **Issue 36 (open20, cam19, Medium): the taunt does not show much taunting.** In "They rise (past her)" (12.76-14.06) the feelers are small pink shapes behind her at the frame edge. In "The feint (side)" (14.46-16.16) a large leaf covers the right third of the frame, where they are. She moves little (hips 9 cm net in each shot), which is right for a held beat, but then the feelers must carry it. The taller feelers due in the next build may answer this; re-check then.
+- **Issue 37 (cam19, Low): "It comes for her (her face)" lasts 0.39 s** (14.06-14.46) between two shots from nearly the same place (3 degrees, then 21). It reads as a stutter in one shot, not as a face shot.
+- Issue 27 (hip flip at 9.48, "ROAR: her face") and issue 30 (the same swing three times) unchanged.
+- Stills: `v99_35_taunt_12-17_ps1.jpg`, `v99_35_taunt_12-17_detailed.jpg`.
+
+### Phone prompts
+
+| # | Result |
+|---|---|
+| 19 | **Wording fixed:** "SLASH · TAP" and "TAP! TAP! TAP!". No key names left |
+| 33 | **Not fixed.** Portrait: the slash ring is still at mid-screen over the controls, and BREAK FREE / HOLD ON sit over the buttons at y 657 |
+| New 38 (mob20, Medium) | Portrait: "TAP! TAP! TAP!" is cut off at the right edge (the box runs from x 222 to 422 on a 390 px screen) |
+| New 39 (mob20, Medium) | Landscape: the slash label prints over her line at 12 s ("Get OFF" is unreadable), and at 16.5 s the long line "Not like this, not like THIS" runs under the BREAK FREE box |
+| 4 | Landscape run report still cut off at the bottom. Portrait card is clean and shows the whole report |
+| 34 | Unchanged: the film has 26% of a portrait screen |
+
+Stills: `v99_phone_portrait.jpg`, `v99_phone_landscape.jpg`.
+
+### The last third (PS1), seen in passing
+
+| # | Result |
+|---|---|
+| 8 | **Fixed.** She now speaks through both beats: "...something's in here with me" (84.74), "Stay back" (86.14), "BACK!" (88.73), "it bleeds" (91.59), "what IS that" (100.84), "there's another one" (107.54), "oh god" (111.04), "It BURNS" (114.09) |
+| 11 | **Not fixed, and longer.** "Under" (126.10) now opens above the surface and sinks through it; black wedges and slabs cross the frame from 126.10 to about 126.40 (was 0.05 s). Still: `v99_11_under_126.1_ps1.jpg` |
+| 2 | **Not fixed.** "It spews by her" 111.56: right shoulder 86 degrees in a step. "The roof lets go" 113.70 and 113.96: 105 and 110 degrees; she pops upright and back. Still: `v99_02_pops_113.7-114_ps1.jpg` |
+| 6 | Left: 96.39 "The everter unrolls (close)" 142 degrees on the first step; 100.79 "Her face: it unrolls at her" 102; 110.78 "The second one (close)" head 118; 116.39 "The everter (close)" 99. 107.39 "It rears over her" head 61 |
+| 32 | **Fixed.** No machete jumps |
+| End | Card at 139.65, end at 146.05. The last shot holds 3.8 s |
+
+### Top 10 of what is left on v40.99, worst first
+
+| Rank | # | When, shot | What | Owner |
+|---|---|---|---|---|
+| 1 | 2 | 111.56 It spews by her; 113.70, 113.96 The roof lets go | One-step whips of 86 to 110 degrees; pops upright and back | end20, acid18, lab18 |
+| 2 | 5 | 120.4-125, The acid rises | Sound load (not re-counted; waiting for the voice budget) | snd20 |
+| 3 | 11 | 126.10-126.40, Under | Lens passes through the pool surface: black wedges for 0.3 s | cam19 |
+| 4 | 35 | 12.86-14.96, They rise, The feint | Three lines that belong to later shots | open20, face20 |
+| 5 | 33 | Phone portrait | Tap prompts over the controls, not on the picture | mob20 |
+| 6 | 6 | 96.39, 100.79, 110.78, 116.39 | One-step flips of 99 to 142 degrees on the first step of four shots | ev19, acid18 |
+| 7 | 28 | Gullet (31.4-55 in this build's times) | Legs rigid (v40.97 run; glints not re-checked) | clamp18 |
+| 8 | 36 | 12.76-16.16, They rise, The feint | Feelers small or hidden behind a leaf | open20, cam19 |
+| 9 | 38, 39, 4 | Phone | Prompt cut off in portrait; prompts over her lines and report cut off in landscape | mob20 |
+| 10 | 34, 37 | Phone portrait; 14.06 | Film in a quarter of the screen; a 0.39 s face shot | mob20, cam19 |
