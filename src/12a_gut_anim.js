@@ -771,7 +771,7 @@ function stoNodeWrap() {
   return X;
 }
 function stoGoals(tt, g) {
-  const tq = CSHOT_X > 0 && (FIX18 ? tt >= T_EXIT + 0.15 : tt > T_EXIT + 0.15) ? evT(tt) - CSHOT_X : evT(tt);   // (r18 sph18 7b: its swells on the clock they had before the cardia's added shot: see 10_pose tq; the beats stay on tt)
+  const tq = (CSHOT_X > 0 && (FIX18 ? tt >= T_EXIT + 0.15 : tt > T_EXIT + 0.15) ? evT(tt) - CSHOT_X : evT(tt)) - STO19_PX;   // (r18 sph18 7b: its swells on the clock they had before the cardia's added shot: see 10_pose tq; the beats stay on tt)
   const C = stoWall.cage, CR = C.CR, CC = C.CC, nb = stoF.nb, epi = tt >= T_EPI, slow = epi ? 0.4 : 1, clench = stoClenchAt(tt), breath = Math.sin(tq * 1.15 * slow);
   const hit = (tsto(T_POUND, 0.1) <= tt && tt < tsto(T_STAB, -0.5)) ? Math.pow(Math.max(0, Math.sin(tq * 13 - 1.2)), 2) * sm(tsto(T_POUND, 0.1), tsto(T_POUND, 0.25), tt) : 0, stabW = bump(T_STAB, 0.15, 1.6, tt), stabK = bump(T_STAB, 0.06, 0.3, tt);
   const cEnv = stoCrushEnv(tt), tight = 0.15 * sm(tsto(T_CLENCH, 0.5), tsto(T_FLOOD, 0.8), tt) * (1 - 0.5 * sm(T_STILL, T_BLACK, tt)), land = bump(T_SPLASH, 0.08, 0.5, tt), wx = -away.x, wz = -away.z, sc = stomach.scale, cp = cam.position;
@@ -942,7 +942,7 @@ function stoPass(t, write) { STO_NK.t = t;
   let r0 = 1e9, r1 = -1, l0 = 1e9, l1 = -1;
   const stwRoll = STOWAVE ? STW_ROLL * stoWave(t).churnAngle : 0;   // (round 13: the churn grinds the folds round, 12a4)
   for (let i = 0; i < rows; i++) {
-    const lat = 1 - i / (rows - 1), roll = gutS.roll * Math.sin((t - EXIT_X) * 1.1 - lat * 5) + gutS.roll * 0.5 * Math.sin((t - EXIT_X) * 0.37) + stwRoll, nr = W.nodeRow[i] * CC, wr = wrapOn ? stoWrapAt(t, lat) : 0;
+    const lat = 1 - i / (rows - 1), roll = gutS.roll * Math.sin((t - EXIT_X - STO19_PX) * 1.1 - lat * 5) + gutS.roll * 0.5 * Math.sin((t - EXIT_X - STO19_PX) * 0.37) + stwRoll, nr = W.nodeRow[i] * CC, wr = wrapOn ? stoWrapAt(t, lat) : 0;
     const stoTon = PULSE_HIT && wr > 0 ? (STO_OVER + STO_TON) * (1 - stoPulse(t, lat)) * stoCrushEnv(t) : 0;
     for (let j = 0; j < cols; j++) {
       const vi = i * cols + j, o = vi * 3, x = base[o], y = base[o + 1], z = base[o + 2], kf = KF[vi], c = 0.5 + 0.5 * Math.cos(PH[vi] + roll), ru = c * c * Math.sqrt(c) * EN[vi];
@@ -1226,7 +1226,7 @@ function gutAnim(t, real) { STO_NK.t = t;
     GUT_REST.sto = false;
     stomach.scale.set(STO_R.x * k0, sy0, STO_R.z * k0);
     const slow = epilogue ? 0.4 : 1;
-    gutS.ra = 0.035 + 0.06 * clench + 0.012 * (0.5 + 0.5 * Math.sin((t - EXIT_X) * 1.15 * slow)) + 0.005 * gbeat + 0.03 * crush;   // (the heartbeat in the rugae is a murmur: it popped them) gutS.roll = 0.9 * clench * (epilogue ? 0.3 : 1);
+    gutS.ra = 0.035 + 0.06 * clench + 0.012 * (0.5 + 0.5 * Math.sin((t - EXIT_X - STO19_PX) * 1.15 * slow)) + 0.005 * gbeat + 0.03 * crush;   // (the heartbeat in the rugae is a murmur: it popped them) gutS.roll = 0.9 * clench * (epilogue ? 0.3 : 1);
     { const c = cam.position, q = hyp3((c.x - STO.x) / stomach.scale.x, (c.y - STO.y) / stomach.scale.y, (c.z - STO.z) / stomach.scale.z); gutS.lensIn = q < 1.15; }   // (a free lens out in the earth: the walls neither part for it nor clear its sight line, or they stood out of the chamber in fins toward it)
     if (body) stoCone(); stoEyeSet(); stoNeckLive();
     const f18t0 = stoWall.lastT; sbAdvance(stoWall, t, stoGoals, stoPass);

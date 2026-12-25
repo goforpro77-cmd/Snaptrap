@@ -106,3 +106,35 @@ Other angles: the engine's fixed lens inside the gut shows only purple murk, and
   - The stages: target A, after the flesh B, drawn D.
   - For each: the distance from the centre and the motion in mm. Also the nearest part of her and its motion, and the despike's row band.
   - It reads `window.__stoCap`, a capture hook in 12a stoPass that does nothing unless that global is set.
+
+## Batch 6 (work in progress, not for merge): #18, the clench closing on her
+
+Behind `snaptrap-sto19-clench` (default **off**; off is pixel-identical to the merge plus the phase fix, still_ab 0.000% at 62, 70, 79.5, 80.8, 83 and 86). Measured on the v40.84 clock (clench 78.25..); dev v40.97 moved it to 114.75.
+
+What it does (12a4):
+- **The hold:** from T_CLENCH the chamber's slices close to her outline (RH) where she lies, at STO19_HOFF off between squeezes.
+- **Steeper limb tents:** the limb tents fall with their own height (STO19_FK), so a limb doesn't inflate whole bearings.
+- **Low-pass:**
+  - Per point, the hold's depth is low-passed (STO19_TAU 0.06 s).
+  - It closes no faster than 4 m/s and lets out no faster than 0.6 m/s (clamp18's idea).
+  - It never goes inside her outline or a tentacle's sheath.
+  - The sheath is wider for 0.25 s after a tentacle comes on.
+- **The press:**
+  - Points are drawn off their slice toward the nearest torso capsule, to 3.5 cm off it, fading from 0.15 m to 0.5 m.
+  - The press is low-passed the same way.
+  - It never goes into her padded surface (stoSDw) or into the tentacles' rings (a 0.2 m hash).
+- **The sight guard:** a hold or press move is refused if it enters the cone from the lens to her trunk and face, or comes nearer the lens inside 1.2 m.
+
+Findings, all on the v40.84 clock. Contact = the share of squeeze frames in which a wall vertex comes within 8 cm of a torso capsule.
+
+| version | contact in squeezes | gates |
+|---|---|---|
+| no hold | 26% | — |
+| hold + press, no tentacle or sight guards (non-film camera) | 72% | 17 stomach steps (braid −287 mm), 73 tentacle steps, jitter p99 9 mm |
+| guarded, no sight guard (m23) | 38% (non-film camera); squeezes closer than between, 95 vs 135 mm | clip_check 0 / 0, jitter p95 0.11, p99 2.58 |
+
+- **m23 still fails on the film lens:** at 80.7–81.1 on the film lens the closing wall fills the frame and hides her.
+- **The sight guard keeps her in view but takes back the gain:** contact on the director camera falls to 23–26% (no gain), with 1 stomach step (finger −15 mm at 81.5) and 3–4 tentacle steps (L1 at 81.3).
+- **Conclusion so far:**
+  - On the film lens, the wall between the lens and her can't close without hiding her. The tentacles at her waist block most of the rest.
+  - Contact has to come from the far side and the flanks, which needs the tentacles' roots to give way (sph18 and acid18) and cam19's framing.
