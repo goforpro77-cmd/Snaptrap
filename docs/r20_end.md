@@ -338,3 +338,32 @@ Clip: `docs/img/r20/end/b17_spews-by-her_112.2-114.4_ps1_before-after.mp4`.
         at 64.4 on detailed (-396 mm, 5 steps); ps1 braid -26.5 mm at 118.3. Identical on dev: the braid follower.
      c. the cut into "Pounding (her face)" 72.23 and the cut at 98.88 are true cuts (pose changes on the cut frame): fine.
    - A black frame seen at 122.0 on the 4 fps sheet is the sheet's coarse step: at 60 fps brightness is level (34.4 -> 38.5 across the cut).
+
+## Batch 19: head tick on the slams; "Her face: it burns" pose; the duck earlier; closer to the wall; the stomach's look holds to the "Later" cut
+
+1. **Head tick 60.14 .. 64.39** (27 .. 30 degrees in one frame every 0.5 s, on her face in close-up). Cause: what her pose reads of the
+   cardia's slam (10_pose `spsHit`, through `spsPose` and `chewPose`) came on over 30 ms. `spsHitP`: the pose's read comes on over 0.1 s and
+   lands on the same mark; the ring still slams. Also the last squeeze's grip (`pumpGrip`, 60 ms) on her head/spine/face eased to 0.16 s.
+   bone_turn ps1 50 .. 68: head frames 9 -> 1 (57.86, 25.4 degrees); left: knee 26 .. 31 degrees at 59.12 .. 59.17 (lab18's).
+   detailed 56 .. 66: 2 frames. clip_check ps1 56 .. 68.5: braid in the gullet -32 mm, 22 steps (dev -87 mm, 31); two steps read
+   "stomach braid -384 mm" at 64.35 / 64.45: the neck false alarm (the gullet's own figure there is -4 .. -13 mm).
+2. **"Her face: it burns"** (the parent, from wear20's clip): her LEFT forearm comes up, elbow down, hand 30 cm in front of her face and
+   11 cm to its left (tnBodyPt -0.17, 0.5, 0.36); she stares at it 0.5 s (head 0.2 rad toward it, from 0.2 s after the cut), then her
+   face flinches away (0.16 rad the other way, chin up 0.14) with one shudder; right arm down at her side. She is up and still ON the cut
+   (lift from 0.35 s before it, done at -0.01) so the lens, which reads her head on its first frame, does not depend on frame timing.
+   Face to lens (cosine): 0.83 in the stare, 0.67 .. 0.73 after the flinch. On detailed the face and forearm read; on ps1 the coat
+   leaves her face without features in this shot (not end20's: the deluge's coat).
+3. **The deluge's duck 0.25 s earlier** (qa20): the glance from deluge - 0.7, the duck from deluge - 0.47: head down before the column lands.
+4. **qa19 56, 106 .. 114 s, "sits on air"**: the ps1 stand-off from the wall (10 cm, batch 4, for her shoulders at the unroll) is let go once
+   she has slumped: hips 35 -> 27 cm from the wall (centre), 11 cm of gap under her seat (was 16 .. 20). No directed lens in 106 .. 114
+   shows her seat from the side, so this is by numbers only. clip_check 99 .. 120 ps1: 0 bad steps, shoulders 7.7 mm clear.
+5. **qa19 53, the jungle's light in the stomach before the "Later" cut**: shot at 60 fps on both models: five passes (gut look 12d1, bold
+   stomach 12d2, the coat 12dz, sky 16, tape look 16b, her wet look 16d) crossed to the clearing's look over the last 0.4 s before the cut
+   (the pool went flat pale yellow from 137.85). `afterOut(t)` (01_core): under end20 they hold to the cut. ps1 and detailed: level to
+   the cut (detailed luma 19 -> 20 over the last 0.5 s, then 29 on the cut).
+Gates: seek_test OK on both; still_ab toggle off vs dev 0.000% at 57.5, 61.1, 62.65, 64.4, 108, 116.1, 118.8, 119.3, 137.9, 138.05, 138.3,
+139; bone_turn 104 .. 123: 0 mid-shot frames on ps1 and on detailed; clip_check 104 .. 122: ps1 0 bad steps, detailed braid -31.2 mm, 3 steps
+at 118.3 (the braid follower).
+Clips: `b19_head-tick_60.9-63.0_ps1`, `b19_it-burns_118.6-120.3_ps1`, `b19_it-burns_118.6-120.3_detailed`, `b19_later-cut_137.55-138.2_ps1`
+(all `_before-after.mp4` in docs/img/r20/end/).
+Hooks outside end20's files: 10_pose (spsHitP, pgH), 01_core (afterOut), 12d1, 12d2, 16, 16b, 16d (one call each).

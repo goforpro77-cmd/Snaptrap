@@ -588,9 +588,12 @@ function spsSq(r, t) { if (!SPH_SLAM) return 0; const th = r === "thr", e = th ?
 function spsAdv(M, i, t, creep) { const s = t - M[i], P = M[i + 1] - M[i]; if (s <= 0) return 0; if (s >= P) return 1;
   const u = Math.min(1, s / (SPS.drag * P)), f = 1 - (1 - u) * (1 - u) * (1 - u) * (1 + 3 * u); const v = s / P; return creep ? 0.5 * f + 0.5 * v * v * v * (v * (v * 6 - 15) + 10) : f; }
 /* what her pose reads of the ring working at her: the slam's blow (slam), the bite (new / classic) */
-/* (open21) the blow as her BODY takes it: the ring's hit lands within a frame (spsHit: 0 to 1 in 0.03 s) and her head went down with it in that
-   frame, 40-43 deg (bone_turn 26.55, 27.15, 28.35, 28.95). A head has mass: it follows over four frames. The ring itself is not slowed. */
-const spsHitP = (r, t) => EASE21 ? (spsHit(r, t) + spsHit(r, t - 1 / 60) + spsHit(r, t - 2 / 60) + spsHit(r, t - 3 / 60)) / 4 : spsHit(r, t);
+/* (end20, the parent: the blow came on over 30 ms (spsHit) and her head went 27 .. 30 degrees in one frame on every slam, 60.14 .. 64.39, in
+   close-up on her face. What her POSE reads of the blow comes on over 0.1 s and lands on the same mark; the ring itself still slams)
+   (open21, with end20 off: a four-frame trailing mean of the same blow. Merged by the parent so the two never stack: end20's wins) */
+function spsHitP(r, t) { if (!END20) return EASE21 ? (spsHit(r, t) + spsHit(r, t - 1 / 60) + spsHit(r, t - 2 / 60) + spsHit(r, t - 3 / 60)) / 4 : spsHit(r, t);
+  const i = spsI(r, t); if (i < 0) return 0; const M = spsMk(r), s = t - M[i];
+  return s >= 0 ? Math.exp(-s / SPS.hit) : Math.max(sm(-0.1, 0, s), i > 0 ? Math.exp(-(t - M[i - 1]) / SPS.hit) : 0); }
 const chewPose = (r, t) => SPH_SLAM ? chewEnv(r, t) * (0.3 + 0.7 * spsHitP(r, t)) : chewAt(r, t);
 /* lab19 (r21 parent): her head takes a slam's blow as a ~0.1 s shove (8 taps over 0.105 s). spsHit rises in 30 ms and threw her head 25-40 deg in a frame at every bite (throat, cardia) */
 const chewPoseH = (r, t, p = 1) => { if (!LAB19) return Math.pow(chewPose(r, t), p); let a = 0; for (let k = 0; k < 8; k++) a += Math.pow(chewPose(r, t - 0.015 * k), p) / 8; return a; };
@@ -826,7 +829,11 @@ function gulletStages(P, t, o) {
     P.lSh = [lerp(P.lSh[0], lerp(-0.75 + 0.08 * sh2, -2.55 + 0.12 * Math.sin(gPh(t) * 9), up), cw), lerp(P.lSh[1], lerp(0.78, 0.35, up), cw)];
     P.rSh = [lerp(P.rSh[0], lerp(-0.7 - 0.08 * sh2, -2.5 - 0.12 * Math.sin(gPh(t) * 8), up), cw), lerp(P.rSh[1], lerp(-0.78, -0.35, up), cw)];
     P.lEl = lerp(P.lEl, lerp(-1.75 + 0.1 * sh2, -0.45, up), cw); P.rEl = lerp(P.rEl, lerp(-1.7 - 0.1 * sh2, -0.45, up), cw);
-    P.headX = lerp(P.headX, lerp(0.05 + 0.2 * pg, -0.7, up), cw); P.mouth = lerp(P.mouth, lerp(0.2, 0.9, up), cw); P.squint = Math.max(P.squint, cw * (0.95 * pg + 0.3 * up)); P.spine = lerp(P.spine, 0.22 * pg - 0.12 * up, cw); }
+    /* (end20, the parent: her head ticked 27 .. 30 degrees in a frame on every pump, 60.14 .. 64.39, on her face in close-up: the grip comes on
+       over 60 ms (pumpGrip) and took her head from thrown back to chin down, 0.95 rad, with it. Her head, spine and face read the grip coming
+       on over 0.16 s, landing on the same mark; her arms and the ring keep pumpGrip's own) */
+    const pgH = END20 && GUL_PERI ? (() => { const q = gulBeatPh(t); return q < 0 ? sm(-0.16, 0, q) : pg; })() : pg, upH = pp * (1 - pgH);
+    P.headX = lerp(P.headX, lerp(0.05 + 0.2 * pgH, -0.7, upH), cw); P.mouth = lerp(P.mouth, lerp(0.2, 0.9, upH), cw); P.squint = Math.max(P.squint, cw * (0.95 * pgH + 0.3 * upH)); P.spine = lerp(P.spine, 0.22 * pgH - 0.12 * upH, cw); }
   const gaspC = spr(T_UNCHOKE, 0.12, t, 0.6) * (1 - sm(T_UNCHOKE + 0.6, T_UNCHOKE + 1.0, t));   // it lets go: a gasp as it drags her on
   if (gaspC > 0) { P.headX = lerp(P.headX, -0.8, gaspC); P.mouth = lerp(P.mouth, 1, gaspC); P.squint = lerp(P.squint, 0.15, gaspC); }
   // the rings wracking her (12a1 slvGrip: how hard the gullet's muscle rings grip her shoulders, chest, hips and thighs on the pump clock):

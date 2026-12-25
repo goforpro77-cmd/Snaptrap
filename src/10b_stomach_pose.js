@@ -593,7 +593,7 @@ function herPinned(P, t, pin) {
   const cor = LAB19 ? c01(pin.cor, 1) : 0;   // (lab19, qa19 #29: cornered, not on a bench: pressed back and low, knees drawn up and scrabbling, hands flat on the wall or warding, face turned from its mouth)
   const py = poolYAt(t), drop = Math.max(0, Math.min(0.12 + 0.2 * cor * (1 - stepEarly(pin)) + PIN_SIT * sl, pin.wall.y - py - PIN_DRY));
   const wl = _pnA.copy(pin.wall); wl.y -= drop; const wd = wl.sub(STO); stoWallAt(wd, t, _pnW); n.copy(STO).sub(_pnW).normalize();
-  const hipW = _pnA.copy(_pnW).addScaledVector(n, PIN_IN + (END20 && LOOK.ps1 && t > T_EVS0 ? 0.1 : 0) + 0.03 * str - 0.02 * fl);   /* (end20, qa19 #39: the ps1 model's shoulders are wider and went up to 44 mm through the wall she is pinned to, 99.55 .. 100.3: in the everter sequence she stands 10 cm further off it) */ hipW.y = Math.max(hipW.y, py + PIN_DRY);
+  const hipW = _pnA.copy(_pnW).addScaledVector(n, PIN_IN + (END20 && LOOK.ps1 && t > T_EVS0 ? 0.1 - 0.1 * sm(T_EVS0 + EVS.slump - 0.4, T_EVS0 + EVS.slump + 0.8, t) : 0) + 0.03 * str - 0.02 * fl);   /* (end20, qa19 #39: the ps1 model's shoulders are wider and went up to 44 mm through the wall she is pinned to, 99.55 .. 100.3: in the everter sequence she stands 10 cm further off it) */ hipW.y = Math.max(hipW.y, py + PIN_DRY);
   const stepU = back * 5, stepE = Math.sin(Math.PI * back), bob = stepE * 0.025 * Math.abs(Math.sin(Math.PI * stepU));        // (five shuffling steps; she dips on each)
   const bk = back + stepE * 0.03 * Math.sin(2 * Math.PI * stepU);                                    // (each step a hitch, not a glide)
   P.hip.lerp(hipW.clone().lerp(P.hip, 1 - clamp(bk, 0, 1)), w); P.hip.y -= w * bob;
