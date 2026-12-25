@@ -181,7 +181,11 @@ body.phband:not(.phmore) #bar { flex-wrap: nowrap; }
 #b-more { display: none; } body.phband #b-more { display: inline-block; }
 body.phone #card.show .inner { max-height: calc(100vh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
 @media (orientation: landscape) { body.phone #card .inner { gap: 8px; } body.phone #card h1 { font-size: clamp(30px, 7vw, 60px); } body.phone #stats { grid-template-columns: auto auto auto auto; font-size: 11px; }
-  body.phone.noctl:not(.phband) #bark, body.phone.noctl.clear:not(.phband) #bark { bottom: calc(max(8px, var(--lb) + 6px) + env(safe-area-inset-bottom, 0px)); } }
+  body.phone.noctl:not(.phband) #bark, body.phone.noctl.clear:not(.phband) #bark, body.phone.noctl.clean:not(.phband) #bark { bottom: calc(max(8px, var(--lb) + 6px) + env(safe-area-inset-bottom, 0px)); }
+  /* (qa20 #39: her lines own the bottom 60 px of the picture (or, with the controls up, its top); the prompts keep clear of it: the slash ring smaller so its sweep ends above it, the break-free pad at the right edge above it) */
+  body.phone:not(.noctl):not(.phband) #bark, body.phone.clear:not(.noctl):not(.phband) #bark, body.phone.clean:not(.noctl):not(.phband) #bark { bottom: auto; top: calc(var(--lb) + 8px + env(safe-area-inset-top, 0px)); }
+  body.phone:not(.phband) #tq { top: calc(50% - 30px); } body.phone:not(.phband) #tq .ring { width: 96px; height: 96px; } body.phone:not(.phband) #tq .core { width: 50px; height: 50px; }
+  body.phone:not(.phband) #qte { left: auto; right: calc(12px + env(safe-area-inset-right, 0px)); transform: none; width: 240px; bottom: calc(max(8px, var(--lb) + 6px) + 64px + env(safe-area-inset-bottom, 0px)); } }
 body.phband { background: #000; }
 body.phband canvas#view { inset: auto; left: 0; top: env(safe-area-inset-top, 0px); width: 100vw; height: var(--pich); }
 body.phband #letterbox { display: none; }

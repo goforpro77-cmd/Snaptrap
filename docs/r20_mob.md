@@ -184,3 +184,36 @@ Gates: seek_test OK on both models; still_ab phone=off against the batch 3 build
 phone screenshots at 390x844 and 844x390 (title, setup, play, slash, mash, MORE, review, end card): no page errors, nothing off screen.
 
 In the tree, off by default until gated: `snaptrap-perf-cull` (collar view cull) and `snaptrap-phone-lite` (coarser gullet wall).
+
+## Batch 5: gullet frame rate (collar view cull, lighter gut in phone mode); prompts clear of her lines (qa20 #38, #39)
+
+- **Collar view cull** (everyone, exact; `snaptrap-perf-cull` = off restores the old path; `07d sphUpdate`): a sphincter collar wholly
+  outside the lens's view (a 1.6 m ball round its ring against the frustum widened 0.35 m) is not laid out again until it is in view
+  or a quarter second old. Before, the throat collar was laid out every frame from 40 to 62 s while almost never in view, and the
+  cardia collar from 40 to 130 s while in view about half the time. Proof: 580 frames of continuous playback (44-131 s, detailed,
+  every 6th frame, same ticks) against the batch 3 build: none differ; still_ab 0.000%.
+- **Lighter gut simulation** (phone mode only; `snaptrap-phone-lite` on | off, a row in Run setup; `07a`): the gullet wall has two
+  thirds of the rings and spokes (ps1 48 x 24 a unit length instead of 72 x 32; detailed 64 x 32 instead of 96 x 48). Its CPU passes
+  cost by the vertex. Side-by-side stills at phone size (27-60 s): no visible difference. clip_check 46-131 s in phone mode
+  (detailed): gullet 0 bad steps, worst 0.4 mm at 51.85 s, the same as with the full wall; the stomach's known ear defect at 99.6 s
+  reads -91.9 mm instead of -89.2 mm (bad steps 4 instead of 5).
+- **#38 / #39**: in landscape her lines own the bottom 60 px of the picture (the top, when the controls are up); the slash ring is
+  96 px and sits 30 px above centre so its sweep and label end above that band; the break-free pad sits at the right edge above it.
+  In portrait the pad is full width under the band (batch 4), so the button is no longer cut off.
+
+Frame time, phone profile, 4x CPU throttle, ps1, 20-62 s of film (whole runs, one each):
+
+| build | mean ms | fps | worst second | frames > 50 ms | frames > 100 ms |
+|---|---|---|---|---|---|
+| phone mode, before | 54.8 | 18.3 | 84.3 ms | 508 of 863 | 11 |
+| + collar cull + lighter gut | 42.1 | 23.7 | 64.1 ms | 180 of 1116 | 2 |
+
+Interleaved A/B (perf_ab, unthrottled, ps1, phone mode; before -> after): 22 s 10.7 -> 9.7 ms (-10%), 26 s 10.2 -> 7.9 (-22%),
+30 s 9.5 -> 8.2 (-14%), 34 s 10.0 -> 8.1 (-19%), 40 s 9.9 -> 8.1 (-18%), 45 s 10.7 -> 8.2 (-24%), 50 s 11.3 -> 9.4 (-16%),
+55 s 10.8 -> 9.7 (-10%), 58 s 12.0 -> 9.7 (-18%).
+
+Tried and dropped: a per-frame cache of the camera's shot list (built several times a frame, about 3 ms of a 4x-throttled frame). It
+moved a tracking lens after a seek (still_ab 27% at 60 s): the list's closures carry state a rebuild resets. Removed.
+
+Gates: seek_test OK on ps1 and detailed, phone off and phone forced on; still_ab phone=off against the batch 3 build 0.000% at
+22, 30, 46, 55, 60, 80, 100, 118, 130 s (detailed).
