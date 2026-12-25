@@ -73,3 +73,28 @@ gutSafe's clenched bound still flashed (the drawn wall there is closer in). The 
 by frame at 60 fps, 83.88-84.08: `19_at_the_surface_cut_60fps.mp4`, no flash). #14 (the tentacle slabs in that shot) is open again.
 
 Gates: still_ab off vs HEAD-without-this (off) 73.5 84.0 84.4: 0.000%. seek_test ps1 OK.
+
+## Batch 5c (qa19 #25)
+
+"Her face, under it" (73.3): the everters' flesh takes the X-ray cut (12dz xrHooks SPHD.MATS), so S1's head, on the lens side of the
+section, was cut to a hollow pink cup. Fix in 14_camera only: under cam19 the SPHD materials get 15b's per-material "draw whole" uniform
+(userData.xrOff, as bulbMat's `whole`), switched on only while that shot is on screen (shotBase). The section plane also now sits just
+inside the near wall (it was 0.3 m off her face; at this time the wall is that close anyway). S1's head is whole, dark and glossy.
+Clip `20_her_face_under_it_everter_whole_before_after.mp4`.
+
+Gates: still_ab off vs HEAD (off) 73.5 82.8: 0.000%; on vs HEAD (on) at 75.5 77.0 82.8 (other everter / X-ray shots): 0.000%. seek_test ps1 OK.
+
+## Batch 6: the two everter beats (v40.90, evbeat + evseq on, 76.5-113 s)
+
+Lens probe at 20 fps over 76.4-113.2 s: every shot steady (< 0.05 m, < 1.6 deg a frame) but the two face shots. Sheet of one still per
+new shot: `v90_everter_beats_sheet.jpg`.
+
+| shot (v40.90) | before | fix | clip |
+|-|-|-|-|
+| Her face: it is in here with her 81.18 | the face lens orbited with her look-round, 6 deg / 0.09 m a frame (81.55-81.85) | its face-line ease 1.1 s (CAM19_FTAU; default 0.5) | `21_face_in_here` (3.5 deg max) |
+| Her face: it unrolls at her 96.98 | 7.7 deg / 0.12 m a frame (97.4-97.75) | the same, plus eased 0.25 s | `22_face_unrolls` (3.3 deg max) |
+| It rears over her 101.38 | her head out of frame the whole shot (a sliver in the bottom corner) | the aim turned toward her head just as far as keeps it inside the bars (c19KeepHead), eased 0.3 s | `23_rears_over_her` (head in frame 100%) |
+
+Notes for acid18: "The second one (close)" (105.7) frames her head under the stalk, so her disgust is half hidden; "It comes at her" is being
+fixed by acid18 (lens inside her). Gates: still_ab off vs v40.90-head build (off) 81.6 97.5 102.7: 0.000%; on vs it at 79.0 100.0: 0.000%
+(before batch 6's rears change). seek_test ps1 OK, detailed OK.
