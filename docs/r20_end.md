@@ -196,3 +196,45 @@ Also seen, not fixed: her tail turns 25 .. 55 degrees a frame at 129.46 .. 129.6
 
 Gates: seek_test OK on both; still_ab toggle off 0.000% at 123.9, 124.2, 124.5; clip_check 119 .. 129: ps1 0 bad steps, detailed 0;
 tentacles 0 / 0. Clip: `docs/img/r20/end/b9_recatch_123.6-125_ps1_before-after.mp4`.
+
+## Batch 10 (on dev v41.02): her arms never whip; she takes the spews; no second black
+
+Clock: +1.5 s on batch 9's (T_EVS0 97.88, T_SUB 126.52, T_BLACK 130.75).
+
+1. **Arm rate limit** (11a `armCalm`, called last in 11b herContain; 17_game passes the shot's index). v41.02, ps1, 79 .. 131 at 60 fps:
+   26 mid-shot frames over 25 degrees (102.50 both arms 128 / 85, 102.60 right 106, 102.65 left 104: "Her face: it unrolls at her", Q44;
+   126.00 right 117: Q45; and 95.08, 95.41, 103.39, 113.09, 117.2, 120.2, 121.57, 122.85, 124.34, 128.1 at 25 .. 50). Every merge moved
+   them: each is an IK target passing her shoulder or a hinge reversing in some blend. Now, from T_FALL + 0.5 to T_BLACK, each shoulder
+   and elbow turns at most 12 rad/s (11.5 degrees a frame); slower motion is untouched; reset on a cut, a seek or a pause.
+   Result: 0 mid-shot frames over 25 degrees on ps1 (the one flag left is her tail at T_BLACK + 0.2, in the black).
+2. **The re-catch** (wrR2): with the toggle on, lab18's elbow rework + my round-the-side draw; off, the round 19 hinge exactly as on dev.
+3. **She takes the spews** (12dz `evsImpact`, from spew21's impact data): A drives her left shoulder down and back, shoves her 10 cm to
+   her right and turns her 26 degrees away, held for the 1.3 s, small shoves on the gobbets; B's splash: a duck to her left; the deluge
+   presses her down and forward (7 cm rising to 17 cm, spine and knees folding), sagging through the 1.9 s, then the slugs. Eased
+   envelopes only, no pulses.
+4. **"It spews by her" no longer opens on the casual pose**: the cower floor starts 1.5 s before A (was 0.75).
+5. **Q43, black twice**: the "Later" passage dims and comes up; never black a second time.
+6. Fingers at 67.1 on ps1: now 0.7 mm, 0 bad steps.
+
+Gates (merged build): seek_test OK; still_ab toggle off vs dev v41.02 0.000% at 102.5, 113.3, 116.5, 125.6, 126.0, 126.3, 134.6, 135.4, 136.2;
+clip_check 64 .. 132 ps1: 0 bad steps, tentacles 0 / 0. Clips: `b10_unrolls_101.8-103.4`, `b10_spews_112-118.6`, `b10_later_134-137.5` (ps1, before-after).
+
+## Batch 11: her face is under the surface when "Under" opens (cam19)
+
+At the cut to "Under" (127.6) her head's centre was 10 cm under the surface, level with the lens: its top in the surface, her face up in
+the amber ceiling for about 0.6 s. 10b under `snaptrap-end20`: she is drawn down 16 cm more over the 0.55 s before the cut (26 cm under at
+the cut), and the extra eases out by 1.5 s after as her own sinking catches up; her held hands follow by 0.6 of it. The cut's time is
+T_SUB + 1.08 as measured on v41.02: if the edit moves that cut, move `c`.
+Gates: seek_test OK on both; still_ab toggle off 0.000% at 127.3, 127.7, 128.4; bone_turn ps1 125 .. 131: 0 frames; clip_check 125 .. 131
+her body 0 bad steps on both. Clip: `docs/img/r20/end/b11_under-cut_126.9-128.7_ps1_before-after.mp4`.
+
+## Batch 12: the deluge never lands on her upturned face (qa20 Q50, content)
+
+12dz `evsImpact` under `snaptrap-end20` (deluge = T_EVS0 + 17.4 = 115.28): one glance up at the opening bulb (114.83 .. 115.07, over 0.2 s
+before any fluid), then she ducks hard: chin to her chest, both forearms crossed over the crown of her head, spine curled; down before
+first contact (115.42) and through the whole flow (to 117.32). Measured (head's forward axis, world y; -1 = straight down): -0.35 at the
+glance, -0.83 .. -0.99 from 115.2 to 117.3; her hands 0.17 .. 0.25 m above her head's centre through the flow.
+Limit: the cornered pose hands back at 117.3 .. 117.6 (the beat's end), so through the four slugs after the flow (117.4 .. 118.8) her
+head is at -0.3 (level, looking a little down), not tucked. Never upturned.
+Gates: seek_test OK on both; still_ab toggle off 0.000% at 115.0, 115.6, 116.8; bone_turn ps1 112 .. 120: 0 frames; clip_check 108 .. 120:
+0 bad steps on both, tentacles 0 / 0. Clip: `docs/img/r20/end/b12_deluge-duck_114.6-118.6_ps1_before-after.mp4`.
