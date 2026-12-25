@@ -256,3 +256,25 @@ Evidence: `img/r20/wear/b8_bubbles_before_after.png` (detailed; left batch 7, ri
 Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev v40.98, 10 times 20-131.3 s: 0.000% on both models; shader
 probe (default, detailed, wear20=off, quality=low; 8 times 66-131.3 s) 0 failing. Stills only. Outside my first files: 12a, the
 domes' loop (given to me by the lead).
+
+## 11. Batch 9: the pillar's last term, the surface from below, spew21's landings
+
+- **#44 again.** In "Later: the chamber, flooded" the batch 6 build still had a glow standing on the pool in the foreground (yellow
+  in my stills, pink on qa19's): the scene lights' specular on the acid, 12% of it left. Batch 8 capped it; here it is 0 in the
+  epilogue with the rest of the glint. (The thin pale shaft at the right of that shot, from the grey lump up to the roof, is a
+  hanging strand, there with the toggle off; not changed.)
+- **The black band in "Under" (#43/#42).** It is the pool's own underside: hide the pool and it is gone. From below it was shaded
+  near black and 98.5% opaque. Now (12d2, behind the toggle) it is a dim amber ceiling, lighter where the lens looks straight up
+  and 78 to 94% opaque, so the chamber's red comes through and the swells show.
+- **spew21 (round 21, 12dzs; both guarded by typeof, so nothing changes until its branch is merged).** The marks read
+  `spew21HitsAt()` when it is there (SPR_HITS otherwise): B's splash now marks her right shoulder and hair, not her forearm; the
+  deluge's bloom starts 0.12 s before its row's time (first contact). The pool (12a) takes `spew21LandAt(t)` as rings:
+  amplitude 0.075 m times strength, so the deluge heaves it about 7 cm and the run-offs ring it about 2 cm.
+- **Steam, detailed model.** The wisps were tall thin spikes; now about twice as wide, a little shorter and 30% fainter.
+
+Evidence: `img/r20/wear/b9_pillar_underside_steam_before_after.png` (detailed; left before, right after; rows: 131 s flooded
+chamber, 126.6 s "Under", 115.5 s the deluge on a scratch merge with spew21's branch).
+
+Gates: seek_test OK on ps1 and detailed, and on the scratch merge with claude/r21-spew (detailed); still_ab toggle off against dev
+v40.98, 11 times 20-132.5 s: 0.000% on both models; shader probe (default, detailed, wear20=off, quality=low; 8 times) 0 failing.
+Stills only.

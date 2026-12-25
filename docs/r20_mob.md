@@ -240,3 +240,29 @@ Exactness of what everyone gets (phone off), batch 5 and this build against the 
 Timing honesty: batch 5's 23.7 fps (ps1, 4x, 20-62 s) was with the 48 x 24 wall that failed clip_check. A whole run with the rims
 and ropes lightened on top of it read 21.7 fps: whole runs differ by 10-15%, so the rims and ropes show no gain a single run can
 resolve. The by-section table for this build is still to be measured.
+
+## Batch 7: lighter gut, bolder (phone mode only; parent's ruling: clip rule 5 mm in phone mode)
+
+- **The detailed look on the creature's low-poly grids** (`07_maw.js`: `MAW_LO = LOOK.ps1 || PHONE.lite`): in phone mode's lighter gut
+  the detailed models keep her, the world and the materials, and the creature (maw, gullet, stomach, sleeves, fluids, ropes) runs on
+  the grids and pass counts the low-poly set already uses. The low-poly stomach needs its pad round her (`STO_PAD = MAW_LO`): without
+  it her feet went 349 mm through the stomach wall at 55.5 s (9 steps); with it clip_check reads as the full detailed build does.
+- **Ropes at 30 Hz** instead of 60 (the drawn rope is interpolated between ticks either way), per-tick rates restated for the longer
+  tick; the constraint passes a tick are back to 6 / 8.
+- Tried again and dropped: the shot-list cache kept only within one frame. Still 27% at 60 s: the list is rebuilt after state it reads
+  has moved, inside the same frame.
+
+clip_check 46-131 s, phone mode: detailed: gullet 0 bad steps (worst 0.1 mm), stomach only the known ear defect (5 steps, -46.0 mm at
+100.35 s; full build 5 steps, -89.2 mm), tentacles 0 / 0. Low-poly: gullet 0 bad steps (-0.5 mm), stomach the ear defect (6 steps,
+-37.6 mm), tentacles 0 / 0.
+
+Interleaved A/B (perf_ab, unthrottled, detailed, phone mode; lighter gut off -> on, ms a frame):
+
+| t (s) | 22 | 24 | 30 | 40 | 50 | 55 | 58 | 70 | 90 | 110 | 125 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| off | 22.3 | 21.9 | 18.8 | 19.3 | 26.7 | 23.8 | 26.0 | 14.5 | 14.6 | 19.2 | 27.9 |
+| on | 15.5 | 13.8 | 11.4 | 13.6 | 14.5 | 17.9 | 15.8 | 12.2 | 10.5 | 17.6 | 22.1 |
+| | -31% | -37% | -39% | -29% | -46% | -25% | -39% | -16% | -28% | -8% | -21% |
+
+Stills, lighter gut on against off, detailed, 13 times from 8 to 125 s at phone size: the same shots; the gullet's folds read a little
+flatter at 54 s. Gates: seek_test OK with phone forced on (both models); still_ab phone=off against the batch 3 build 0.000% on both.
