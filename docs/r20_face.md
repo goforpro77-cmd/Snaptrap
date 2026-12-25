@@ -179,3 +179,17 @@ Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev v41.02 0.000 % 
 Clips: `b5_second_ps1.mp4` (before over after), `b5_second_detailed.mp4`, `b5_unroll_fill_ps1.mp4`; still `b5_second_ps1.jpg`.
 Still wrong: on the detailed model the pressed lips are weak (her jaw hangs between the gags); the insert check was not re-run for this
 batch (no shot was touched).
+
+## Batch 6 (dev v41.02): her face under the direct hit and the deluge
+
+Timed on 12dzs `spew21Impacts()` (A 113.05-114.35, B 114.58-115.38 at 0.4, the roof 115.58-117.48; a fallback on the EVS table if it is off).
+For each: a cry as it lands (mouth wide, eyes shut hard), cut off after 0.2 s as it runs over her face; while it runs, everything shut and her
+lips sealed (the sealed mouth on PS1), no widening for the next fright, and a groan or gasp cue that falls inside it stays behind her teeth; when
+it stops she drags one breath in with her eyes still shut. Her own line ("*aagh-* It BURNS-") wins over the seal.
+PS1 tiles, before: scream / A / frown / snarl wandering, eyes half open at 113.75-114.25 and 114.9-115.35 under the flow.
+After: scream 113.1, sealed 113.3-114.4, breath 114.55, scream 115.45, her line, sealed 116.35-117.55, breath 117.65; eyes shut throughout the flows.
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev v41.02 0.000 % at 9 times (ps1) and 3 (detailed).
+Clips: `b6_spew_ps1.mp4` (before over after), `b6_spew_detailed.mp4`; still `b6_spew_ps1.jpg`.
+**Not visible on screen:** neither shot shows her face. "It spews by her" (112.3-114.75) is a wide with her head 26 px across and the stream
+across it; "The roof lets go" (114.75-117.9) looks down on the crown of her curled head. The performance is there for any lens that can see it.
