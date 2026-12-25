@@ -95,7 +95,7 @@ window.__wear = { WEAR, wearAt };
    back (behind her spine, above the waist), the pack, the legs below mid-thigh, boots, gloves, hair. Never chest, hips or groin: the mask
    is 0 there whatever lands. Pure in t (it seeks); an escape freezes it. */
 const W20U = { uW20A: { value: new THREE.Vector4() }, uW20B: { value: new THREE.Vector4() }, uW20F: { value: new THREE.Vector4() }, uW20G: { value: new THREE.Vector4() },
-  uW20P: { value: new THREE.Vector4(0, -2, 0, 0) }, uW20Pl: { value: new THREE.Vector4(0, 0, 0, 10) }, uW20W: { value: 0 } };   // (Pl: the acid's surface as a plane in view space; 12d2 wear20Pool)   // A, B: the zones' dose; F, G: how fresh; P: the pool's dose on her legs, its line (bind y), (free), scene time
+  uW20P: { value: new THREE.Vector4(0, -2, 0, 0) }, uW20Pl: { value: new THREE.Vector4(0, 0, 0, 10) }, uW20W: { value: 0 }, uW20X: { value: 0 } };   // (Pl: the acid's surface as a plane in view space; 12d2 wear20Pool)   // A, B: the zones' dose; F, G: how fresh; P: the pool's dose on her legs, its line (bind y), (free), scene time
 /* zones: 0 hair, 1 upper back, 2 / 3 her left / right shoulder, 4 / 5 upper arm, 6 / 7 forearm and glove (her left is -x) */
 const W20_PART = { head: [1, 0.35, 0.3, 0.3, 0, 0, 0, 0], back: [0.2, 1, 0.45, 0.45, 0.15, 0.15, 0, 0], shoulderL: [0, 0.3, 1, 0, 0.6, 0, 0.15, 0], shoulderR: [0, 0.3, 0, 1, 0, 0.6, 0, 0.15],
   armL: [0, 0, 0.3, 0, 1, 0, 0.7, 0], armR: [0, 0, 0, 0.3, 0, 1, 0, 0.7], "@A": [0.1, 0.7, 1, 0, 0.9, 0, 0.35, 0], "@B": [0, 0, 0, 0.2, 0, 0.5, 0, 1] };   // (@B lands by her right hip: only her forearm and glove take its mark)
@@ -127,7 +127,7 @@ const W20_VERT_HEAD = "uniform vec4 uW20Pl; varying vec4 vW20;\n", W20_VERT = `
       if (bi > 43.5 && bi < 51.5) vW20.w += bw; }                                // her tail                                  // the legs
   #endif
   }`;
-const W20_FRAG_HEAD = "uniform float uW20W; uniform vec4 uW20Pl; uniform vec4 uW20A; uniform vec4 uW20B; uniform vec4 uW20F; uniform vec4 uW20G; uniform vec4 uW20P; varying vec4 vW20;\n" + `
+const W20_FRAG_HEAD = "uniform float uW20W; uniform float uW20X; uniform vec4 uW20Pl; uniform vec4 uW20A; uniform vec4 uW20B; uniform vec4 uW20F; uniform vec4 uW20G; uniform vec4 uW20P; varying vec4 vW20;\n" + `
   // where the acid's marks may show (x arms, y upper back and pack, z legs below mid-thigh, w hair); 0 on chest, hips, groin and the shorts
   vec4 w20M(vec3 q, float id, vec4 w) { float arm = smoothstep(0.5, 0.85, w.x);
     float back = (1.0 - arm) * smoothstep(-0.03, -0.065, q.z) * smoothstep(0.3, 0.35, q.y) * step(q.y, 0.66);
@@ -139,7 +139,7 @@ const W20_FRAG_HEAD = "uniform float uW20W; uniform vec4 uW20Pl; uniform vec4 uW
   float w20z(vec3 q, vec3 c, float r, float n) { return 1.0 - smoothstep(r * (0.4 + 0.35 * n), r * (0.85 + 0.55 * n), length(q - c)); }
 `;
 const W20_COLOR = `
-  float w20Pit = 0.0, w20D = 0.0, w20Fr = 0.0, w20Fur = 0.0, w20Rim = 0.0, w20Wet = 0.0, w20Bead = 0.0;
+  float w20Pit = 0.0, w20D = 0.0, w20Fr = 0.0, w20Fur = 0.0, w20Rim = 0.0, w20Wet = 0.0, w20Bead = 0.0, w20Fz = 0.0;
   if (uW20A.x + uW20A.y + uW20A.z + uW20A.w + uW20B.x + uW20B.y + uW20B.z + uW20B.w + uW20P.x + uW20W + step(vW20.z, 0.06) > 0.002) {
     vec3 q = vWearP; float pix = step(0.5, uWearPix); if (pix > 0.5) q = floor(q * 128.0 + 0.5) / 128.0;
     int wi = int(vWearI + 0.5);
@@ -159,7 +159,8 @@ const W20_COLOR = `
     float scum = uW20P.z * max(max(leg, arm), back) * smoothstep(0.055, 0.012, vW20.z) * smoothstep(-0.025, 0.0, vW20.z) * smoothstep(0.3, 0.62, wf(q * 30.0 + vec3(0.0, 0.1 * uW20P.w, 0.0)));   // (a collar of scum where she breaks the surface now)
     w20Fur = wi == 0 ? 1.0 : 0.0;
     bool leather = wi == 5 || wi == 6 || wi == 8;
-    float fq = mix(118.0, 40.0, pix), cell = 0.5 * wn(q * fq) + 0.3 * wn(q * fq * 0.41 + 7.0) + 0.2 * wn(q * fq * 2.3 + 3.0), th = mix(0.78, 0.52, w20D) - (wi == 5 ? 0.1 * uW20P.x * smoothstep(-0.82, -0.74, q.y) : 0.0);   // (a boot's top edge goes first)
+    float w20L = uW20X * arm * smoothstep(0.02, 0.07, q.x);   // (the arm she holds up in the close-up after the deluge, her own left, +x here (the rig calls it armR): it goes on eating there)
+    float fq = mix(118.0, 40.0, pix), cell = 0.5 * wn(q * fq) + 0.3 * wn(q * fq * 0.41 + 7.0) + 0.2 * wn(q * fq * 2.3 + 3.0), th = mix(0.78, 0.52, w20D) - (wi == 5 ? 0.1 * uW20P.x * smoothstep(-0.82, -0.74, q.y) : 0.0) - 0.15 * w20L;   // (a boot's top edge goes first)
     float pit = smoothstep(th, th + 0.06, cell) * smoothstep(0.03, 0.12, w20D), rim = smoothstep(th - 0.08, th - 0.01, cell) * smoothstep(0.03, 0.12, w20D) - pit;
     vec3 c = diffuseColor.rgb; float lum = dot(c, vec3(0.3, 0.55, 0.15));
     if (w20Fur > 0.5) {
@@ -172,6 +173,12 @@ const W20_COLOR = `
       c = mix(c, vec3(lum) * vec3(1.1, 1.03, 0.85) + vec3(0.07, 0.065, 0.05), 0.8 * w20D * (1.0 - pit));
       c = mix(c, vec3(0.86, 0.8, 0.64), 0.7 * rim); c = mix(c, vec3(0.2, 0.12, 0.07) * (0.7 + 0.6 * n), 0.88 * pit); w20Pit = pit; w20Rim = rim;
     }
+    if (w20L > 0.01 && w20Fur < 0.5) { float hn = wf(q * mix(23.0, 16.0, pix) + 11.0), hth = mix(0.74, 0.56, w20L), hole = smoothstep(hth, hth + 0.025, hn), ring = smoothstep(hth - 0.035, hth - 0.005, hn) - hole;   // (holes eaten through her sleeve and her glove's cuff, wider as it works: her fur under them, matted and dark, and each hole's ragged rim still fizzing)
+      float mat = smoothstep(0.42, 0.6, wf(vec3(q.x * 60.0, q.y * 6.0, q.z * 60.0)));
+      c = mix(c, vec3(0.34, 0.17, 0.055) * (0.45 + 0.55 * mat), hole); c = mix(c, vec3(0.8, 0.74, 0.58), 0.6 * ring);
+      w20Pit = mix(w20Pit, 0.3, hole); w20Rim = max(w20Rim * (1.0 - hole), ring);
+      w20Fz = ring * smoothstep(0.52, 0.66, wf(q * mix(150.0, 64.0, pix) + vec3(0.0, 0.35 * uW20P.w, 0.0))); }
+    if (w20L > 0.01 && w20Fur > 0.5) { float mp = smoothstep(mix(0.7, 0.45, w20L), mix(0.8, 0.6, w20L), wf(q * 19.0 + 3.0)); c *= 1.0 - 0.5 * mp; c = mix(c, c * vec3(1.05, 0.72, 0.6), 0.5 * mp); w20Pit = max(w20Pit, 0.5 * mp); }   // (and her arm's fur: matted dark in patches that spread)
     c = mix(c, vec3(0.74, 0.68, 0.5) * (0.75 + 0.4 * n), 0.42 * tide);
     c *= 1.0 - 0.38 * w20Fr;
     { float fqw = mix(64.0, 36.0, pix), run = smoothstep(0.5, 0.68, wf(vec3(q.x * fqw, q.y * 4.0 + 0.3 * uW20P.w, q.z * fqw)));   // (drenched by the deluge, for the rest of the film: darker, her fur slicked into strings, slow runs down her)
@@ -191,7 +198,7 @@ const W20_OUT = `
     outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.46, 0.33, 0.16) + vec3(0.028, 0.015, 0.003), 0.8 * w20w); }
   { float w20dep = max(-vW20.z, 0.0) * step(0.0, uW20Pl.w);   // (qa19 #43: seen from above the acid her sunk body was flat bright slabs under the surface. She fades into it with depth; from under it, "Under", she is clear)
     outgoingLight = mix(outgoingLight, vec3(0.075, 0.04, 0.011), 0.94 * (1.0 - exp(-w20dep * 5.5))); }
-  outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.56, 0.43, 0.29), 0.82 * w20Wet); outgoingLight += vec3(0.62, 0.45, 0.2) * w20Bead;   // (wet with it: dark and amber after the light too, so her rim light does not wash a fresh hit or the drench away)
+  outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.56, 0.43, 0.29), 0.82 * w20Wet); outgoingLight += vec3(0.62, 0.45, 0.2) * w20Bead; outgoingLight = mix(outgoingLight, vec3(0.78, 0.6, 0.3), 0.7 * w20Fz);   // (wet with it: dark and amber after the light too, so her rim light does not wash a fresh hit or the drench away)
   if (w20D + w20Fr > 0.002) {
     outgoingLight *= (1.0 - 0.66 * w20Pit) * (1.0 - 0.4 * w20D * (1.0 - 0.6 * w20Fur));   // (the marks are matte and dark: they hold against her rim light)
     outgoingLight = mix(outgoingLight, vec3(0.62, 0.57, 0.45) * (0.45 + 0.55 * clamp(dot(outgoingLight, vec3(0.5)), 0.0, 1.0)), 0.45 * w20Rim);   // (the frayed, eaten edges: pale)
@@ -221,22 +228,24 @@ const W20_NW = 19, W20_NPW = 16, W20_NZW = 12,   /* (0-11 off her zones, 12-15 o
     fragmentShader: `uniform vec3 uCol; varying vec2 vC; varying vec4 vWs;
       float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
-      void main() { float y = vC.y, s = vWs.x;
+      void main() { float y = vC.y, s = abs(vWs.x);
         if (vWs.z < 0.0) { float dx = vC.x / (0.3 + 0.7 * smoothstep(1.0, 0.25, y)), d = length(vec2(dx, (y - 0.38) * 1.25)), da = (1.0 - smoothstep(0.26, 0.36, d)) * -vWs.z;   // (a drop of it: a small amber bead with a tail, lit at its foot)
           if (da < 0.02) discard; gl_FragColor = vec4(mix(vec3(0.5, 0.29, 0.07), vec3(0.95, 0.74, 0.36), 1.0 - smoothstep(0.0, 0.2, length(vec2(dx + 0.08, (y - 0.3) * 1.25)))), da); return; }
         float x = vC.x + 0.32 * y * sin(y * 4.2 + s * 6.0 + vWs.w) + 0.18 * (n(vec2(y * 3.0 + s * 9.0, vWs.w * 0.6)) - 0.5);
-        float wd = mix(0.16, 0.6, y), a = pow(1.0 - smoothstep(0.0, wd, abs(x)), 1.6) * smoothstep(0.0, 0.12, y) * (1.0 - smoothstep(0.45, 1.0, y));
+        float sheet = step(vWs.x, -0.001); float wd = mix(mix(0.16, 0.6, y), mix(0.5, 0.95, y), sheet), a = pow(1.0 - smoothstep(0.0, wd, abs(x)), 1.6) * smoothstep(0.0, 0.12, y) * (1.0 - smoothstep(mix(0.45, 0.3, sheet), mix(1.0, 0.85, sheet), y));
         a *= 0.45 + 0.55 * n(vec2(x * 3.0 + s * 5.0, y * 5.0 - vWs.w * 0.9));
         gl_FragColor = vec4(uCol, a * vWs.z); if (gl_FragColor.a < 0.004) discard; }` }));
   m.frustumCulled = false; m.visible = false; m.renderOrder = 5; m.material.userData.noPs1 = true; noOutline.add(m); return m;
 })();
 const W20_CHIN = [0.0, 0.092];   // (her chin in her head's space: y, z)
 const W20_SRC = [() => [R.head, 0, 0.2, 0, 0.1], () => [R.spine, 0, 0.3, -0.1, 0.1], () => [R.armL.sh, 0, 0.02, 0, 0.06], () => [R.armR.sh, 0, 0.02, 0, 0.06], () => [R.armL.sh, 0, -0.16, 0, 0.06], () => [R.armR.sh, 0, -0.16, 0, 0.06],
-  () => [R.armL.el, 0, -0.14, 0, 0.05], () => [R.armR.el, 0, -0.14, 0, 0.05]], _w20v = new V(), _w20S = { t: null, D: new Float32Array(8), F: new Float32Array(8), S: new Float32Array(8) };
+  () => [R.armL.el, 0, -0.14, 0, 0.05], () => [R.armR.el, 0, -0.14, 0, 0.05]], _w20v = new V(), _w20h = new V(), _w20n = new V(), _w20S = { t: null, D: new Float32Array(8), F: new Float32Array(8), S: new Float32Array(8) };
 function wear20Frame(tt) {
   if (!WEAR20) return;
   const t = typeof window.__wearT === "number" ? window.__wearT : tt, Z = wear20At(t);
   W20U.uW20W.value = Z.W || 0;
+  { const wh = Z.Wh || 0, bx = typeof BURN_X !== "undefined" && BURN_X > 0, te = escapeAt !== null ? Math.min(t, escapeAt) : t;   // (her left arm after the deluge: worse by the second; through face20's close-up, visibly)
+    W20U.uW20X.value = wh <= 0 ? 0 : bx ? 0.3 * sm(0.3, 1, wh) + 0.7 * sm(T_EVS1 - BURN_X, T_EVS1, te) : sm(0.5, 3, wh); }
   W20U.uW20A.value.set(Z.D[0], Z.D[1], Z.D[2], Z.D[3]); W20U.uW20B.value.set(Z.D[4], Z.D[5], Z.D[6], Z.D[7]);
   W20U.uW20F.value.set(Z.F[0], Z.F[1], Z.F[2], Z.F[3]); W20U.uW20G.value.set(Z.F[4], Z.F[5], Z.F[6], Z.F[7]);
   { const te = escapeAt !== null ? Math.min(t, escapeAt) : t;   // the pool on her legs: a dose for as long as she has stood in it, and how high it has stood
@@ -246,23 +255,29 @@ function wear20Frame(tt) {
   const on = char.visible && escapeAt === null && tt > T_FALL && tt < T_SUB; w20Steam.visible = on; if (!on) return;
   const P = w20Steam.geometry.attributes.position.array, A = w20Steam.geometry.attributes.aW.array;
   for (let k = W20_NZW; k < W20_NPW; k++) for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3; P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[(k * 4 + j) * 4 + 2] = 0; }   // (the waterline's: wear20Pool places them)
+  const w20ShK = sm(0.8, 1.6, Z.Wh || 0) * (1 - sm(9, 14, Z.Wh || 0)); let w20Sh = 0;
   const w20Py = poolYAt(tt), w20End = 1 - sm(T_FLOOD + 0.5, T_SUB - 0.3, tt); let w20Under = false;   // (the steam ends with the flood: none once she is under)
   for (let k = 0; k < W20_NZW; k++) { const per = 2.2 + 1.4 * hash(k, 201), tc = (tt + hash(k, 202) * 7) / per, cyc = Math.floor(tc), ph = tc - cyc, tb = tt - ph * per;
     const Sb = wear20At(tb, _w20S).S; let tot = 0; for (let z = 0; z < 8; z++) tot += Sb[z];
     let zi = -1, al = 0; if (tot > 0.01) { let pick = hash(k * 31 + cyc, 203) * tot; for (let z = 0; z < 8; z++) { pick -= Sb[z]; if (pick <= 0) { zi = z; break; } } if (zi < 0) zi = 7; al = Sb[zi] * Math.min(1, Z.S[zi] * 3 + 0.4); }
+    if (w20ShK > 0.05 && k < 6 && k % 2 === 0) { zi = [7, 3, 5][k / 2]; al = Math.min(1, Z.S[zi]); }   // (three of them are hers after the deluge: her left forearm, shoulder, upper arm)
     for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3, q = (k * 4 + j) * 4;
       if (zi < 0 || al < 0.01 || (LOOK.ps1 && k % 2)) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }   // (PS1: half as many)
       if (j === 0) { const [b, x, y, z, r] = W20_SRC[zi](), an = hash(k * 17 + cyc, 204) * 6.283; _w20v.set(x + Math.cos(an) * r, y, z + Math.sin(an) * r); b.localToWorld(_w20v); w20Under = _w20v.y < w20Py + 0.03; _w20v.y += 0.03 + 0.1 * ph; }
       if (w20Under) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }   // (nothing steams under the acid)
+      if (j === 0) { w20Sh = 0; if (w20ShK > 0.05 && (zi === 3 || zi === 5 || zi === 7) && k % 2 === 0) {   // (off her left shoulder and arm after the deluge: soft sheets of it, thinned where they would cross her face)
+          _w20h.set(0, 0.1, 0.05); R.head.localToWorld(_w20h).project(cam); _w20n.copy(_w20v).project(cam);
+          w20Sh = w20ShK * (_w20n.z < _w20h.z + 0.002 ? 0.3 + 0.7 * sm(0.1, 0.3, Math.abs(_w20n.x - _w20h.x)) : 1); } }
+      if (w20Sh > 0) { P[o] = _w20v.x; P[o + 1] = _w20v.y; P[o + 2] = _w20v.z; A[q] = -(0.01 + hash(k, 205) + cyc * 0.37); A[q + 1] = 0.15 + 0.07 * ph; A[q + 2] = 0.42 * w20End * w20Sh * Math.min(1, al) * sm(0, 0.2, ph) * (1 - sm(0.6, 1, ph)); A[q + 3] = tt; continue; }
       P[o] = _w20v.x; P[o + 1] = _w20v.y; P[o + 2] = _w20v.z;
       A[q] = hash(k, 205) + cyc * 0.37; A[q + 1] = 0.08 + 0.12 * ph + 0.04 * hash(k, 206); A[q + 2] = (LOOK.ps1 ? 0.2 : 0.27) * w20End * al * sm(0, 0.2, ph) * (1 - sm(0.55, 1, ph)); A[q + 3] = tt; } }
   { // drops off her chin after the deluge, for as long as it runs off her (some 8 s), and only near the lens: farther off they would be specks
     _w20v.set(0, W20_CHIN[0], W20_CHIN[1]); R.head.localToWorld(_w20v); const cx = _w20v.x, cy = _w20v.y, cz = _w20v.z, dc = cam.position.distanceTo(_w20v);
     const dk = (Z.W || 0) * sm(0.4, 1.2, Z.Wh || 0) * (1 - sm(5, 9, Z.Wh || 0)) * (1 - sm(1.3, 2.0, dc)) * (cy > w20Py + 0.05 ? 1 : 0);
-    for (let k = W20_NPW; k < W20_NW; k++) { const per = 0.8 + 0.5 * hash(k, 221), tc = (tt + hash(k, 222) * 3) / per, cyc = Math.floor(tc), ph = tc - cyc, tf = Math.max(0, ph - 0.4) * per, fall = 4.9 * tf * tf;
+    for (let k = W20_NPW; k < W20_NW; k++) { const per = 1.5 + 0.7 * hash(k, 221), tc = (tt + hash(k, 222) * 3) / per, cyc = Math.floor(tc), ph = tc - cyc, tf = Math.max(0, ph - 0.5) * per, fall = 1.6 * tf * tf;   // (thick stuff: it hangs, then falls slowly)
       const ox = (hash(k * 13 + cyc, 223) - 0.5) * 0.03, a = dk * sm(0, 0.25, ph) * (1 - sm(0.16, 0.3, fall));
       for (let j = 0; j < 4; j++) { const o = (k * 4 + j) * 3, q = (k * 4 + j) * 4; if (a < 0.02) { P[o] = P[o + 1] = P[o + 2] = PARK_Y; A[q + 2] = 0; continue; }
-        P[o] = cx + ox; P[o + 1] = cy - 0.012 * sm(0, 0.4, ph) - fall; P[o + 2] = cz; A[q] = 0; A[q + 1] = 0.008 + 0.005 * sm(0, 0.03, fall); A[q + 2] = -a; A[q + 3] = tt; } } }
+        P[o] = cx + ox; P[o + 1] = cy - 0.014 * sm(0, 0.5, ph) - fall; P[o + 2] = cz; A[q] = 0; A[q + 1] = 0.009 + 0.006 * sm(0, 0.5, ph) + 0.004 * sm(0, 0.03, fall); A[q + 2] = -a; A[q + 3] = tt; } } }
   w20Steam.geometry.attributes.position.needsUpdate = true; w20Steam.geometry.attributes.aW.needsUpdate = true;
 }
 /* (12d2 boldStoFrame, once the lens is placed and her waterline circles are known) the acid's surface for her shader, and the steam where it
