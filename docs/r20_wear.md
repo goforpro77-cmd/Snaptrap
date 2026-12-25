@@ -1,0 +1,146 @@
+# Round 20: wear, pool and steam (wear20)
+
+Branch `claude/r20-wear`, based on dev v40.90. Owner of `src/11d_wear.js`, `src/12d2_bold_sto.js` and the pool parts of `src/12d_gut_fluids.js`.
+
+## 1. Review of what is there today (v40.90, both models, 62.7 s to black at 125.9 s)
+
+How this was reviewed: the code of 11d, the wear shader in 08_character, 12d2 and 12d; the wear levels printed across the stomach; and 19 film-lens
+stills per model from 63.6 s to 124.4 s (sheets below). It has NOT yet been watched at real speed: the first clips come with batch 1, before and after.
+
+Timeline used (scene seconds, both beats on): fall 62.7, splash 63.05, stab 66.4, pool creature 76.48-92.98, everter sequence 92.98-112.98
+(A spews by her left shoulder at 107.98, B by her right hip at 109.28, the roof deluge at 110.38), clench 114.75, flood 117.35, still 124.45, black 125.85.
+
+| | |
+|---|---|
+| ![detailed](img/r20/wear/review_detailed_sheet.png) | ![ps1](img/r20/wear/review_ps1_sheet.png) |
+
+Times, left to right, top to bottom: 63.6, 66, 70, 75, 80, 86, 92, 97, 101, 105, 108.4, 109.6, 111, 113, 115.5, 118, 120.5, 122.5, 124.4.
+
+### What 11d does today
+
+- Eleven tracks (shirt, sleeves, shorts, socks, boots, gloves, bandana, grime, stain, wet, acid), each a keyed curve of scene time. The shader in
+  08_character opens tears where the amount beats a noise field, and tints grime, sap, wetness and an acid line that climbs from her soles.
+- Six small torn flaps hang off bones.
+
+### Findings, worst first
+
+1. **It does not read as digestion, and it does not progress in the stomach.** By the time she lands (63 s) the tracks are already at 0.5-0.8 from
+   the jungle and the gullet; across the whole 50 s of the two new beats (76-113 s) they creep by 0.05-0.1. Then everything jumps to 1.0 in the last
+   8 s (117-125 s), when she is mostly under the acid and cannot be seen. The 66 s still and the 109.6 s still show the same clothes.
+2. **Nothing follows what happens to her.** The acid track is one global "line climbing from the feet". A's spew at her shoulder (107.98), B's
+   (109.28) and the roof deluge (110.38) leave no mark of their own: no pitting where it landed, no steam. The acid coat from 12dz is wetness only.
+3. **She is lit so bright in the stomach that surface tints vanish.** Rim light, fill and bloom take her to pale gold (120.5 s below): the bleach and
+   scorch tints are multiplied into a colour that is then washed out. Wear has to be drawn as contrast that survives the light (dark pits, pale
+   tide lines, matte patches that kill the wet gloss), not as a hue shift.
+4. **The smoke off her clothes is dead code.** In `12d_gut_fluids.js` line 97 the lines that set `mist.visible` and `smoke.visible` ended up inside
+   a `//` comment, so neither is ever shown. (They were additive soft points, which would read as floating dots; they will not be revived as they were.)
+5. **Content limit check.** The tear shader's vulnerability is 0 on chest, hips and groin, so nothing opens there, which is right. But the `shorts`
+   and `shirt` tracks still run to 1.0 and tint those garments all over, and the old smoke list included `chestL / chestR`. The new work is masked
+   by body region in the shader itself (arms, shoulders, upper back, legs below mid-thigh, boots, gloves, pack and straps, hair and fur only), so it
+   cannot land on chest, hips or groin whatever the tracks do.
+6. **The pool.** The amber bile (BS_AMBER) is a good base: dark, glossy, a collar where she breaks it. What is missing: it does not move like a
+   thick fluid (the drifting noise reads as a texture sliding), her legs make only a thin static collar, nothing rings where a spew lands, there is
+   no scum line left on her legs, and no steam where it touches her. From above (118 s) it is a flat brown disc with pale flotsam.
+7. PS1: the same findings; the wear noise is snapped to 1/128 m, which suits it. No PS1-only fault seen in the stills.
+
+| 66 s | 109.6 s (after A and B have spewed) | 120.5 s |
+|---|---|---|
+| ![](img/r20/wear/review_det_66.png) | ![](img/r20/wear/review_det_109.6.png) | ![](img/r20/wear/review_det_120.5.png) |
+
+## 2. Plan (toggle `snaptrap-wear20`, default on once it gates; off = pixel-identical)
+
+Everything is a pure function of scene time, on the FILM_INSERTS clock (hit times are `T_EVS0 + EVS.aSpew / bSpew / deluge`, already exposed by 12dz).
+
+- **Batch 1, the hits.** A few "dose" zones in her bind-pose space, each with its own time curve: left shoulder, upper arm and upper back (A's
+  spew), right forearm and glove (B's, kept off the hip), then shoulders, upper back, arms, pack and hair (the deluge). In a zone: a wet dark
+  splash that fizzes pale for about 3 s, then the sleeve bleaches and pits (small dark pits with pale rims that slowly widen), leather edges on
+  straps go ragged and pale, buckles tarnish, fur mats and reddens slightly. A few soft steam wisps (shaded quads, not additive dots) rise from a
+  fresh hit and thin out. Region mask in the shader: never chest, hips or groin.
+- **Batch 2, the pool on her.** Boots and lower legs: a dose that grows for as long as she stands in it (from the splash on), a scum line at the
+  live waterline, the leather's edges eaten, socks bleached below the line. Thin steam where the surface meets her legs.
+- **Batch 3, the pool itself.** Thick, slow, heavy: ripples as shading (a moving normal, no new geometry), slow rings from her legs and where
+  spews land, translucent depth, scum gathering at her and at the wall. No dots, no lime, no flashes.
+- **Batch 4.** Rebalance the old tracks so the stomach's 60 s carry the progression, to the end.
+
+Cost: uniforms and a few dozen shader instructions on her materials and the pool, about a dozen quads for steam. No new passes or render targets.
+
+## 3. Batch 1: the acid's marks where it landed, and steam (toggle `snaptrap-wear20`, default on)
+
+What changed, in plain words: every gush that lands on her (acid18's `SPR_HITS`: when, how much, where) now leaves its own mark on the part of
+her it reached. Eight zones (hair, upper back, each shoulder, each upper arm, each forearm and glove) each carry a dose that builds over the
+seconds after a hit and never heals. Cloth bleaches and pits (small dark holes with pale frayed rims), leather dulls and is eaten pale, fur and
+hair mat into dark clumps and the fur reddens slightly. A fresh hit is dark and wet with a pale froth that dies down, and a few soft wisps of
+steam rise from it (16 shaded quads; no points, nothing additive). A's spew marks her left shoulder, upper arm and upper back; B's (which lands
+by her right hip) marks only her right forearm and glove; the roof deluge doses every zone.
+
+The limit is built into the shader: marks can only show on vertices skinned to the arm bones, on the upper back, the pack, the legs below
+mid-thigh and the hair. Chest, hips and groin are masked to 0 whatever lands; the shorts are excluded outright.
+
+Files: `src/11d_wear.js` (all of it), two one-line hooks in `src/08_character.js` (wearShader calls `wear20Patch`, and the program cache key),
+one row in `src/17z_setup.js`.
+
+Gates (v40.90 + this batch):
+- seek_test: OK on ps1 and detailed.
+- still_ab, toggle off against dev, 11 times from 20 s to 122 s: 0.000% on ps1 and on detailed.
+- shader probe (r19_regress: default, detailed, bold-her=classic, sprayers=off, quality=low, style=ps1, style=vhs; 10 times 61-122 s): 0 failing.
+- clip_check not run: no geometry or pose is touched.
+
+Clip, real speed, before | after, 106.5-114.5 s (detailed): `img/r20/wear/b1_spews_before_after.mp4`
+
+![after](img/r20/wear/b1_after_frames.png)
+
+Still wrong / next: at the film's distance and under her rim light the marks are modest (clear on her back at 113 s, subtle on the sleeves);
+the pool does nothing to her boots and legs yet (batch 2); the pool surface itself is untouched (batch 3).
+
+## 4. Batch 2: the pool on her, and the pool itself (same toggle)
+
+On her:
+- Her boots and lower legs take a dose for as long as she has stood in the acid (from the splash, building to the clench, then to the end),
+  as high as it has stood on her: boots dull and are eaten pale, their top edge first; socks bleach and pit; leg fur mats and reddens. Legs
+  below mid-thigh only.
+- Tide lines: thin pale scum lines left on her legs at each level it has stood.
+- A collar of scum on her where she breaks the surface now (the live waterline, from the acid's plane in view space), on legs, arms, back and
+  hair only.
+- Steam at the waterline: 4 of the 16 wisps rise off the collar round her legs until the flood. Nothing steams under the acid.
+
+The pool (12d2, amber path): its shading normal now carries three slow heavy swells and slow rings going out from where she stands in it
+(analytic slopes; no sliding texture, no new geometry, no extra pass). The chamber's red and the back light roll over it slowly, there are
+darker clear pools between, and rafts of scum gather round her legs and along the wall. No dots, no lime; the highlights are deep amber and slow.
+
+Not done: rings where spews land on the pool. I need the landing points from acid18 (world x, z and time of each stream that reaches the
+surface), or an accessor for them.
+
+Files: `src/11d_wear.js`, `src/12d2_bold_sto.js` (the acid's shader variant `BS_ACID20`, and one call to `wear20Pool` in `boldStoFrame`).
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev, 11 times 20-122.5 s: 0.000% on both models; shader probe
+(default, detailed, bold-her=classic, bold-sto=classic, sprayers=off, spewhead=classic, quality=low, style=ps1; 10 times): 0 failing.
+
+Clips (real speed): `img/r20/wear/b2_pool_before_after.mp4` (63-69 s, detailed, before | after), `img/r20/wear/b2_spews_ps1.mp4` (106.5-114.5 s, PS1, after).
+
+Before | after at 122.5 s (the flood):
+
+![flood](img/r20/wear/b2_flood_before_after.png)
+
+Still wrong: the pool change is subtle in the early stomach shots, where the lens is far and the pool is a thin sliver; the marks on her legs
+are mostly under the surface or out of frame in the film's own shots. The old 11d tracks still do most of their work before the stomach
+(batch 4).
+
+## 5. Batch 3: the old tracks climb through the stomach; the old bleach keeps to the same limits (same toggle)
+
+- With the two added beats on, the stomach is a minute long and the old 11d tracks crossed it almost flat, then jumped to 1 in the last 8 s.
+  The stomach stretch of `sleeves`, `socks`, `boots`, `gloves` and `acid` is re-keyed to climb through it: by the pool creature's beat, by the
+  end of the everter sequence, by the flood, to the end. `shirt`, `shorts` and `bandana` are as they were.
+- The old acid tint in 08's WEAR_FRAG (bleach and scorch climbing from her feet) is now multiplied by the same body mask as the new marks, so
+  with the toggle on it too stays off her chest, hips and groin (it used to tint everything it reached).
+
+It is a small visible change (sleeve hems go sooner): before | after | difference x4 at 105 s: `img/r20/wear/b3_105_before_after_diff.png`.
+No clip for this batch: the change is too small to see at real speed on its own.
+
+Gates: seek_test OK on ps1 and detailed; shader probe (default, detailed, bold-her=classic, sprayers=off, quality=low; 10 times 8-122.5 s) 0 failing;
+still_ab toggle off against dev: 0.000% at 17, 20, 45, 63.6, 66, 75, 90, 105, 113, 118, 122.5 s on both models.
+
+One thing found while gating, not caused by the wear code: in the jungle (12-14 s) a toggle-off build differs from dev by 1-14 faint pixels
+(max step 3-7) in pale specks on the ground. Controls: dev against a copy of itself is 0.000%; the wear code with the toggle off and WITHOUT
+its row in 17z_setup is 0.000% at 12, 14, 17, 20; dev plus ONLY the new setup row shows the difference (0.001%, step 3 at 12 s). So adding
+any row to the Run setup table perturbs those specks slightly. Also, still_ab's first sample (and any sample where the letterbox bars change)
+can differ by 2-4 rows at the bars' edge, because the bars have a 0.25 s CSS transition in real time; list a throwaway time first.

@@ -199,7 +199,7 @@ function profile(ctrl, nR, out) {
   for (let j = 0; j < nR; j++) {
     const target = tot * j / (nR - 1); while (q < dense.length - 2 && L[q + 1] < target) q++;
     const f = (target - L[q]) / Math.max(1e-9, L[q + 1] - L[q]), a = lerp(dense[q][0], dense[q + 1][0], f), r = lerp(dense[q][1], dense[q + 1][1], f), ci = lerp(dense[q][2], dense[q + 1][2], f);
-    const i0 = Math.min(m - 1, Math.floor(ci)), i1 = Math.min(m - 1, i0 + 1), g = ci - i0;
+    const i0 = Math.min(m - 1, Math.max(0, Math.floor(ci) || 0)), i1 = Math.min(m - 1, i0 + 1), g = ci - i0;   // (round 19: never an index off the table, even if a NaN creeps in: sto19 saw a throw here under a free camera)
     out[j] = [a, r, Math.round(lerp(ctrl[i0][2], ctrl[i1][2], g >= 0.5 ? 1 : 0)), lerp(ctrl[i0][3], ctrl[i1][3], g), lerp(ctrl[i0][4], ctrl[i1][4], g), target, ci];
   }
   return out;

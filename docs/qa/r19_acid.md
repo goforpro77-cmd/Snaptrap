@@ -118,3 +118,25 @@ Still wrong in this batch:
 - A thin mucus string (the frill-to-sheath ropes) hangs in mid-air in the close-up: with the long proboscis it snaps and its ends hang
   apart. It reads as a floating thread.
 - Her reactions are fear and effort. Her disgust turn reads more as a recoil in the close two-shot.
+
+## Batch 3: qa19 #19 (the everters jumping in the clench), and the direct hit
+
+- **Jumps (c2ff192):** under evx, after every clearance pass (and again after the camera-view pass that bends the last rows), each
+  stalk row moves at most 2.6 m per scene second (about 6.5 cm a frame at the film's pace). The head's axis, the tangent over its
+  last four rows, turns at most 3.5 rad/s: its mouth had been swinging end for end, 0.66 m in one frame, while the head itself stood
+  still. Its roll-out changes by at most 1.2 lengths a second. None of these apply across a cut or a seek. With evx off it is v40.82.
+  qa19's metric (stepTo at 30 fps, 69–86.5 s, mouth moves within one shot):
+
+  | | over 50 cm | over 15 cm |
+  |---|---|---|
+  | evx off | 3 | 90 |
+  | batch 2 | 8 | 88 |
+  | batch 3 | **0** | **8** |
+
+  With evseq on, over 69–106.5 s (the same clench, 20 s later): 1 and 23. Min gaps are unchanged but for S1–S2, 3 mm at 77.6.
+- **The free-camera throw in `profile()`:** I could not reproduce it (free camera in the stomach at 66, 72, 79 and 82, flying, on
+  v40.82 and on this build). The index it threw on is now clamped to the table, so a NaN can no longer throw there.
+- **The direct hit (the user, via the parent):** A's spew (15.0 s in the beat) now lands square on her left arm and shoulder while her
+  forearms are up over her face: 1.15 s, thicker. Her face takes no stream and the chest is never the target. She recoils in pain
+  ("pain", then "burning"), with two flinches. Her left sleeve pits and holes (WEAR.sleeves +0.22 over 1 s) and her clothes smoke more
+  (WEAR.acid +0.12: 12d's smoke). Nothing changes on the shirt front or the shorts. B's spew and the deluge still splash on and round her.
