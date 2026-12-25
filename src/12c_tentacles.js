@@ -871,6 +871,18 @@ function tnRingsApart(live) {
   for (const RG of L) { tnSegClear(RG, RG.n, RG.fb); tnGuard(RG, RG.n, !!RG.root); }
   evRings();                                                                 // (and again after the guard: it re-lays rings it cannot clear)
   if (BOLD_STO) tnRingsThin(L);
+  if (TN_EV && TN_EVC.n) for (const RG of L) tnEvThin(RG);                  // (sph18 r20: and what is still in an everter, a coil held on her above all, is thinned where the head presses)
+}
+/* sph18 r20 (snaptrap-tentev), qa19 #7: after the pushes a ring still inside an everter's stalk or head, almost always a coil wound on her that
+   a head has come down on (W / S3 head 121.8, L2 / S1 120.3, B / S3 head 120.85), is drawn thinner there, down to 35% of its radius: a dent
+   where the head presses, never a move (wound on her, it has nowhere to go). */
+function tnEvThin(RG) {
+  const E = TN_EVC, b = E.b, C = RG.c, R = RG.r;
+  for (let j = 1; j < RG.n; j++) { const o = j * 3, x = C[o], y = C[o + 1], z = C[o + 2], m = R[j] + 0.2;
+    if (x < b[0] - m || x > b[3] + m || y < b[1] - m || y > b[4] + m || z < b[2] - m || z > b[5] + m) continue;
+    let r = R[j];
+    for (let q = 0; q < E.n; q++) { const oq = q * 4, d = Math.hypot(x - E.c[oq], y - E.c[oq + 1], z - E.c[oq + 2]) - E.c[oq + 3] - 0.001; if (d < r) r = d; }
+    if (r < R[j]) R[j] = Math.max(0.35 * R[j], r); }
 }
 /* round 16 (bold): the last word between tentacles. The guard above re-lays rings it cannot clear, which can put two tentacles' rings back
    into each other (two coils on her shins pressed together, the waist coil against an ankle coil when she is balled up). Radii only, never
