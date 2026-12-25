@@ -412,8 +412,8 @@ function f20Init() {
       else if (!her && c[0] > T_SPLASH && (nm === "squelch" || nm === "hiss" || nm === "slither" || nm === "creak" || nm === "gurgle" || nm === "roar" || nm === "splash" || nm === "groan")) snd.push([c[0], clamp(c[2] === undefined ? 1 : c[2], 0.3, 1)]); }
     voice.sort((a, b) => a[0] - b[0]); snd.sort((a, b) => a[0] - b[0]);
     Object.assign(F20, { fl, st, snd, voice, spw, hd, exit, ok: true, roof: SPW.findIndex((q) => q.key === "S4"), E: { retch: fExpr("retch", { lidL: 1, lidR: 1, jaw: 0.62, pucker: 0.2, nose: 1, snarl: 0.8, mouthWide: 0.5 }), disgust: fExpr("disgust"), watch: fExpr("horrorWatch"), sprayed: fExpr("sprayed"), heaving: fExpr("heaving"), wince: fExpr("wince"),
-      air: fExpr("gasp", { eyeY: -0.75, tear: 0.9, jaw: 0.7, browKnit: 0.6 }), burnt: fExpr("horrorWatch", { lidL: 0.12, lidR: 0.18, squint: 0.35, browSad: 1, browKnit: 0.9, browL: 0.7, browR: 0.6, jaw: 0.34, mouthWide: 0.45, mouthSmile: -0.9, teeth: 0.5, snarl: 0.25, nose: 0.5, cheek: 0.6, tear: 1, pupil: 0.2, earsBack: 1, earsUp: 0 }), cryOut: fExpr("sprayed", { jaw: 1, mouthWide: 0.65, pout: 0, teeth: 0.5, snarl: 0.5, mouthSmile: -0.5, browSad: 0.9 }), gaspShut: fExpr("sprayed", { jaw: 0.6, mouthWide: 0.35, pout: 0, snarl: 0.1, browSad: 0.9, squint: 0.7, lidL: 0.85, lidR: 0.85, nose: 0.3 }), shock: fExpr("shock", { eyeY: 0.5, tear: 0.9, pupil: 0.9 }), below: fExpr("dread", { eyeY: -1, jaw: 0.4, browKnit: 0.75, tear: 0.95 }),
-      plead: fExpr("pleading", { eyeY: 1, jaw: 0.5, mouthWide: 0.45, tear: 1 }), frozen: fExpr("darkFear", { jaw: 0, mouthWide: 0.1, lidL: 0, lidR: 0, squint: 0, browKnit: 0.6, earsBack: 1 }), haul: fExpr("strain", { lidL: 0.3, lidR: 0.36, squint: 0.6, jaw: 0.2 }), lost: fExpr("despair", { tear: 1, jaw: 0.3, squint: 0.05, lidL: 0.08, lidR: 0.1, teeth: 0, snarl: 0 }), gulp: fExpr("pleading", { eyeY: 1, eyeX: 0, lidL: 0, lidR: 0, squint: 0, jaw: 0.1, mouthWide: 0.3, tear: 1, earsBack: 1 }), eyeing: fExpr("dread", { lidL: 0.02, lidR: 0.04, jaw: 0.34, mouthWide: 0.4, browKnit: 0.65, tear: 0.9, earsBack: 0.75 }), acid: fExpr("alarm", { jaw: 0.5, tear: 1, browKnit: 0.8, squint: 0.25, nose: 0.6 }) } });
+      air: fExpr("gasp", { eyeY: -0.75, tear: 0.9, jaw: 0.7, browKnit: 0.6 }), burnt: fExpr("horrorWatch", { lidL: 0, lidR: 0.02, squint: 0.1, browSad: 1, browKnit: 0.9, browL: 0.7, browR: 0.6, jaw: 0.14, mouthWide: 0.7, mouthSmile: -0.9, teeth: 1, snarl: 0.6, nose: 0.5, cheek: 0.6, tear: 1, pupil: 0.2, earsBack: 1, earsUp: 0 }), cryOut: fExpr("sprayed", { jaw: 1, mouthWide: 0.65, pout: 0, teeth: 0.5, snarl: 0.5, mouthSmile: -0.5, browSad: 0.9 }), gaspShut: fExpr("sprayed", { jaw: 0.6, mouthWide: 0.35, pout: 0, snarl: 0.1, browSad: 0.9, squint: 0.7, lidL: 0.85, lidR: 0.85, nose: 0.3 }), shock: fExpr("shock", { eyeY: 0.5, tear: 0.9, pupil: 0.9 }), below: fExpr("dread", { eyeY: -1, jaw: 0.4, browKnit: 0.75, tear: 0.95 }),
+      plead: fExpr("pleading", { eyeY: 1, jaw: 0.5, mouthWide: 0.45, tear: 1 }), grit: fExpr("strain", { lidL: 1, lidR: 1, squint: 1, jaw: 0.1, teeth: 1, snarl: 0.7, mouthWide: 0.75, browKnit: 1, tear: 1, earsBack: 1 }), frozen: fExpr("darkFear", { jaw: 0, mouthWide: 0.1, lidL: 0, lidR: 0, squint: 0, browKnit: 0.6, earsBack: 1 }), haul: fExpr("strain", { lidL: 0.3, lidR: 0.36, squint: 0.6, jaw: 0.2 }), lost: fExpr("despair", { tear: 1, jaw: 0.3, squint: 0.05, lidL: 0.08, lidR: 0.1, teeth: 0, snarl: 0 }), gulp: fExpr("pleading", { eyeY: 1, eyeX: 0, lidL: 0, lidR: 0, squint: 0, jaw: 0.1, mouthWide: 0.3, tear: 1, earsBack: 1 }), eyeing: fExpr("dread", { lidL: 0.02, lidR: 0.04, jaw: 0.34, mouthWide: 0.4, browKnit: 0.65, tear: 0.9, earsBack: 0.75 }), acid: fExpr("alarm", { jaw: 0.5, tear: 1, browKnit: 0.8, squint: 0.25, nose: 0.6 }) } });
   } catch (e) { return false; }                                              // (called before the later chunks exist: try again next frame)
   return true;
 }
@@ -452,7 +452,15 @@ function f20Spw(t, T, n) {
   return n; }
 /* how spent she is: a little by the end of the gullet, then growing from the splash to the moment she goes under (0 .. 1) */
 const f20Tired = (t) => 0.12 * sm(T_THROAT + 2, T_SPLASH, t) + 0.88 * Math.pow(clamp((t - T_SPLASH) / (T_SUB - T_SPLASH), 0, 1), 0.8);
-function face20(t, P, c) {
+/* (batch 17, qa19) a soft key from the lens side on her in the stomach's face close-ups (every shot named for her face, from the splash on):
+   eased in over the shot's first 0.3 s so the cut itself has no step. localStorage `snaptrap-face20-key` (default on). 12d1 reads f20KeyW */
+const F20KEY = FACE20 && (() => { try { return localStorage.getItem("snaptrap-face20-key") !== "off"; } catch (e) { return true; } })();
+function f20KeyW(t) {
+  if (!F20KEY || !(t > T_SPLASH) || escapeAt !== null || !F20.P || typeof S === "undefined" || S.cam !== "cine") return 0;
+  const k = F20.kw || (F20.kw = { t: -1, w: 0 }); if (k.t === t) return k.w; k.t = t; k.w = 0;
+  const sh = curShot(t, F20.P); if (sh && /her face/i.test(sh[0])) k.w = F20.keyK * sm(0, 0.3, t - sh[1]);
+  return k.w; }
+function face20(t, P, c) { F20.P = P;
   const o = F20.o; o.gw = o.blink = o.wide = o.earL = o.earR = o.dis = o.vw = o.seal = o.tired = o.rec = o.sd = o.stop = 0; o.v = null;
   if (!f20Init() || t < T_SNAP) return o;
   const E = F20.E, T = F20.T, mix = (e, k) => { if (k > 0.002) { k = Math.min(1, k); for (const f of F_KEYS) c[f] += (e[f] - c[f]) * k; } };
@@ -465,7 +473,7 @@ function face20(t, P, c) {
     ant = Math.max(ant, k * sm(-0.8, -0.2, d) * (1 - sm(-0.07, -0.01, d))); }
   for (const [t0, k] of F20.st) { const d = t - t0; if (d < -0.1) break; if (d > 1.2) continue; wide = Math.max(wide, k * sm(-0.06, 0.05, d) * (1 - sm(0.35, 1.1, d))); }   // (a new threat: no blink, the eyes fly open)
   // ---- where she is, and what is at her
-  let n = 0, gw = 0, dis = 0, hit = 0, watch = 0, heave = 0, away = 0.18, xAir = 0, xShock = 0, xBelow = 0, xSl = 0, xBl = 0, xAcid = 0, xEye = 0, xSurf = 0, snp = 0, prs = 0, rec = 0, cry = 0, und = 0, gsp = 0, bOpen = 0, bArm = 0, nb = 0; const xBlk = 0;
+  let n = 0, gw = 0, dis = 0, hit = 0, watch = 0, heave = 0, away = 0.18, xAir = 0, xShock = 0, xBelow = 0, xSl = 0, xBl = 0, xAcid = 0, xEye = 0, xSurf = 0, snp = 0, prs = 0, rec = 0, cry = 0, und = 0, gsp = 0, bOpen = 0, bArm = 0, nb = 0, bShut = 0; const xBlk = 0;
   let sEyeY = 0.55;
   if (GULP_X > 0 && escapeAt === null) { const ug = t - (T_GULP + GULP_H), g = sm(0.04, 0.2, ug) * (1 - sm(0.94, 1.04, ug));   // (batch 14, the gulp look: held in the throat's mouth, "...wait- WAIT-": terror and pleading, eyes wide and straight up the pit at the lens for the whole line; the strain and the clenched teeth wait for the throat's bite)
     if (g > 0) { mix(E.gulp, 0.92 * g); xSurf = g; sEyeY = 1; wide = Math.max(wide, g); o.stop = Math.max(sm(0.6, 0.64, ug) * (1 - sm(0.67, 0.72, ug)), sm(0.9, 0.94, ug));   /* (the two t's of "wait- WAIT-": her mouth shuts on each) */ bl *= 1 - g; wn *= 1 - g; ant *= 1 - g; } }
@@ -492,7 +500,7 @@ function face20(t, P, c) {
         und = Math.max(und, Math.min(1, 1.3 * k) * sm(0.2, 0.3, d) * (1 - sm(len - 0.05, len + 0.25, d)));
         gsp = Math.max(gsp, k * sm(len + 0.15, len + 0.32, d) * (1 - sm(len + 0.7, len + 1.15, d))); }
       if (BURN_X > 0) { const b = u - (EVS_X - BURN_X);   // (the added shot: drenched, eyes screwed shut; one dragged breath; her eyes open, in pain, and go down to her own steaming arm)
-        if (b > -0.4) { und = Math.max(und, sm(-0.4, -0.2, b) * (1 - sm(0.22, 0.4, b))); gsp = Math.max(gsp * (1 - sm(-0.2, 0, b)), sm(0.22, 0.38, b) * (1 - sm(0.6, 0.78, b)));
+        if (b > -0.4) { und = Math.max(und, sm(-0.4, -0.2, b) * (1 - sm(0.22, 0.4, b))); gsp *= 1 - sm(-0.2, 0, b); bShut = sm(-0.25, -0.05, b) * (1 - sm(0.72, 0.8, b));   /* (batch 16: no open-mouthed gasp under half lids here: eyes squeezed shut, the breath dragged in through bared, clenched teeth; then her eyes fly wide) */
           if (b > 0.85) { T[3].p.copy(wp(R.armL.el)).lerp(wp(R.armL.hand), 0.55); T[3].w = 40 * sm(0.95, 1.05, b); n = 4; away = 0; }
           bOpen = sm(0.72, 0.8, b); bArm = sm(0.95, 1.05, b); if (bOpen > 0) { wn *= 1 - bOpen; ant *= 1 - bOpen; } } }
       gsp *= (1 - und) * (1 - cry); und *= 1 - cry; ant *= 1 - Math.max(und, cry); wide *= 1 - Math.max(und, cry); }   // (no widening for the next fright while it runs in her eyes)
@@ -559,7 +567,8 @@ function face20(t, P, c) {
     c.dart *= 1 - 0.85 * gw; c.eyeX *= 1 - gw; c.eyeY *= 1 - gw;
     c.earsBack = lerp(c.earsBack, Math.min(c.earsBack, 0.61), gw * (1 - Math.max(dis, hit, wn, 0.6 * ant)));   // (watching it: ears half back and working, flat again on every fright)
   }
-  o.blink = Math.max(o.blink, bl, xBl) * (1 - snp) * (1 - bOpen) * (1 - nb); o.wide = wide; o.open = Math.max(bOpen, xSurf, nb);
+  if (bShut > 0) { mix(E.grit, 0.95 * bShut); und *= 1 - bShut; }
+  o.blink = Math.max(Math.max(o.blink, bl, xBl) * (1 - snp), bShut) * (1 - bOpen) * (1 - nb); o.wide = wide; o.open = Math.max(bOpen, xSurf, nb);
   if (xSurf > 0) { c.eyeY += (sEyeY - c.eyeY) * 0.8 * xSurf; c.browSad += (1 - c.browSad) * 0.6 * xSurf; c.pupil += (0.2 - c.pupil) * 0.6 * xSurf; c.noBlink = Math.max(c.noBlink || 0, xSurf); }
   // ---- ears: a sound pricks one toward it, then the other, before she looks; a slow uneven working while she watches
   let eL = 0, eR = 0;
@@ -630,6 +639,9 @@ function faceAt(t, P, out = {}) {
   if (L20 && L20.vw > 0) { const v = L20.v, k = L20.vw * (1 - S); out.mouthWide = clamp(lerp(out.mouthWide, Math.max(out.mouthWide * 0.6, v[1]), k), 0, 1); }
   out.snarl = clamp(snarl + 0.08 * q2 + (L20 && L20.vw > 0 ? L20.vw * (1 - S) * L20.v[4] * 0.6 : 0), 0, 1); out.teeth = L20 && L20.vw > 0 ? clamp(lerp(teeth, L20.v[3], L20.vw * (1 - S)), 0, 1) : teeth; out.cheek = clamp(c.cheek, 0, 1); out.nose = clamp(nose, 0, 1);
   out.earsBack = clamp(c.earsBack, 0, 1); out.earsUp = clamp(c.earsUp, 0, 1); out.tear = clamp(c.tear, 0, 1); out.viseme = S > 0.35 ? sp.vis : "rest";
+  if (FACE20 && t > T_SPLASH) {   // (batch 16, parent: from the splash on, never a slack open mouth under half-shut lids. Where the two meet (not on a spoken word) the mouth becomes a grimace: teeth bared, lips pulled back and down, the jaw half as far)
+    const ld = Math.max(out.lidL, out.lidR, out.blink * 0.6), w = sm(0.28, 0.42, out.jaw) * (1 - out.teeth) * (1 - S) * sm(0.2, 0.3, ld) * (1 - sm(0.8, 0.9, ld));
+    if (w > 0) { out.teeth = Math.max(out.teeth, w); out.snarl = Math.max(out.snarl, 0.6 * w); out.jaw *= 1 - 0.55 * w; out.mouthWide = Math.max(out.mouthWide, 0.6 * w); out.mouthSmile = Math.min(out.mouthSmile, lerp(out.mouthSmile, -0.6, w)); out.squint = Math.max(out.squint, 0.5 * w); } }
   out.pucker = clamp(pucker, 0, 1); out.pout = clamp(c.pout + 0.15 * Math.max(0, q2), 0, 1); out.asym = clamp(c.asym, -1, 1); out.speak = S; out.loud = S * sp.loud;
   const tw = (seed) => { const k = Math.floor(t / 1.7 + hash(seed, 3)), u = t / 1.7 + hash(seed, 3) - k; return hash(k, seed) > 0.6 ? Math.sin(Math.PI * clamp(u / 0.12, 0, 1)) * (hash(k, seed + 1) - 0.3) : 0; };
   out.earL = (1 - out.earsBack) * tw(241) + 0.25 * tr * afbm(t * 7, 243); out.earR = (1 - out.earsBack) * tw(251) + 0.25 * tr * afbm(t * 6.3, 253);
@@ -767,12 +779,12 @@ function f20BurnLens(t) {
   const P = hd.clone().addScaledVector(u.F, Math.cos(a) * D).addScaledVector(_f2S, u.sg * Math.sin(a) * D).add(up(F20.bl[2]));
   u.xr = XRAY_ON && clStomach(P, t) < 0.12;                                                        // (the lens would be in or beyond the wall: section it)
   if (!u.xr) { stoInside(P, t); bodyPushOut(P, STO_CLR || 0.3); gutSafe(P, t); const r = P.clone().sub(hd), rl = r.length(); if (rl < 0.55) P.copy(hd).addScaledVector(rl > 1e-3 ? r.multiplyScalar(1 / rl) : u.F, 0.55); }
-  spwVEase("f20bL", P, t, 0.35); const aim = hd.clone().add(up(F20.bl[3])).addScaledVector(_f2S, u.sg * F20.bl[4]); spwVEase("f20bT", aim, t, 0.3);   // (aimed above her face, so the picture's foot (inside the film's bars) is at her collarbone, never below it)
+  spwVEase("f20bL", P, t, 0.35); { const r = P.clone().sub(hd), rl = r.length(); if (rl < 0.55 && rl > 1e-3) P.copy(hd).addScaledVector(r, 0.55 / rl); } const aim = hd.clone().add(up(F20.bl[3])).addScaledVector(_f2S, u.sg * F20.bl[4]); spwVEase("f20bT", aim, t, 0.3);   // (aimed above her face, so the picture's foot (inside the film's bars) is at her collarbone, never below it)
   return [P, aim];
 }
 function f20BurnCut(t) { const [P] = f20BurnLens(t); if (!F20.bn.xr) return null; const h = headW(), n = P.clone().sub(h).setY(0); if (n.lengthSq() < 1e-4) n.copy(side); n.normalize();
   let dp = 0.18; for (let d = 0.1; d <= 1.3; d += 0.05) { if (clStomach(h.clone().addScaledVector(n, d), t) < 0.1) { dp = Math.max(0.18, d - 0.08); break; } dp = d; }
   return { mode: 2, p: h.clone().addScaledVector(n, dp), n, axis: up(1), len: 1.6 * STO_R.y / 1.05, rad: 2.0 * STO_KH, open: 1 }; }
 function f20UnrollLens(t) { return XRAY_ON ? f20UnrollXr(t) : sprFaceLens(t, pose(t), 24, 0.95, 0.05); }
-F20.lens = [38, 1.1, 0.02, 0.22]; F20.cutAt = 0.6; F20.bl = [22, 0.58, -0.05, -0.02, 0.07]; F20.fillB = 0;   /* (the burn lens: degrees off her face line to her left arm's side, metres out, height, aim height, aim toward the arm; its fill) */
+F20.lens = [38, 1.1, 0.02, 0.22]; F20.cutAt = 0.6; F20.keyK = 0.35; F20.bl = [22, 0.58, -0.05, -0.02, 0.07]; F20.fillB = 0;   /* (the burn lens: degrees off her face line to her left arm's side, metres out, height, aim height, aim toward the arm; its fill) */
 window.__face = { FACE, faceAt, EXPR, fExpr, F20, force: null, times: () => ({ T_EVS0, EVS, T_FLOOD, T_RISE, T_SUB, T_STILL, T_BLACK, imp: typeof spew21Impacts === "function" ? spew21Impacts() : null, voice: F20.voice.filter((v) => v[0] > T_EVS0 && v[0] < T_EVS1).map((v) => [+v[0].toFixed(2), v[2]]) }), tiles: () => { const f = LOOK.ps1 && P1.face; return f ? [f.eyes[0].cur, f.eyes[1].cur, f.mouth.cur] : null; }, visemes: { VIS_MAIN, VIS_ESC, VIS_CLAW } };
