@@ -734,3 +734,27 @@ The four jolt cuts are now one moving lens each: 49.91 "It lets up" to "The slam
 | 8 | Q42 | 37.0 Forced through; 56.5 The last squeeze | Face shots that show no face | cam19, face20 | Low |
 | 9 | new | 14.31 They rise; 117.21 The roof lets go; 121.58 Spat back (wide) | Single pops, the last two on the detailed model only | open21, end20 | Low |
 | 10 | Q48 | 5.71-7.21, The last camp (her face) | 1.3 s with no line and no action (not re-checked) | open20, face20 | Low |
+
+## The two escape endings (dev head c63ee21)
+
+**Build:** `snaptrap.html` at dev head. Both branches triggered by real key presses during continuous play (run-in 3 s), normal difficulty, and again through the test hook; both give the same result. PS1 and detailed. Sound: each ending's whole run rendered offline. No page errors. Shot names in the recorder are the swallowed film's and mean nothing after an escape, so times only below.
+
+How they are reached: mashing fills the meter; before 18.5 s (the lip) she breaks free and runs ("escaped"); from 18.5 s to the bite she claws out over the lip ("clawed"). The card "YOU ESCAPED" comes 4.2 s after the escape, the report 6.2 s, the end 9.0 s.
+
+| # | Ending, when | What | Measured | Owner | Severity |
+|---|---|---|---|---|---|
+| E1 | Clawed, at the escape (tried at 21.0) | **She jumps 51 cm in one step** at the instant of the escape, mid-shot, then three 8-9 cm steps at +0.17 s and arm pops of 68 and 150 degrees at +0.8 s | Both models, key presses and hook alike | open20, end20 | High |
+| E2 | Clawed, tried at 19.0 | Same fault, smaller: hip 16 cm at the escape, then arm pops 96 and 110 degrees at +0.1 s and 107 and 60 at +0.8 s | PS1 | open20, end20 | Medium |
+| E3 | Clawed late (21.0), +0.5 to +2.3 s | **The lens keeps the swallowed film's cameras.** One frame block is a teal petal filling the frame (21.5), one is a vine filling the frame (22.4), and at 22.7-23.3 she is out of frame but for her tail. From 23.6 the framing is good | Still `esc_clawed_at21.0_20.6-30_ps1.jpg` | cam19 | Medium |
+| E4 | Both | **The win sound is late and too quiet.** It is cued 6.0 film s after the escape: 1.8 s after the card is up. In the mix it lifts the level by under 2 dB after "clawed" (-28 dB RMS before and after) and is one short bump after "escaped" | Offline render, 0.25 s windows | snd20 | Medium |
+| E5 | Escaped (16.0), +3.0 to +4.2 s | The last picture before the card is a leaf across the lower half of the frame with her small behind it; the card then sits over the leaf | Still `esc_escaped_at16.0_15.6-25_ps1.jpg` | cam19 | Low |
+| E6 | Clawed at 19.0 | The act title "ACT III THE MAW" is on screen while she climbs out | Same still set | open20 | Low |
+| E7 | Escaped | "...not today." shows twice (+4.0 and +6.4 s), the second time under the card | Lines log | face20 | Low |
+
+**What works.** Escaped: no pops at all after the escape on either model; the run reads; the creature's roar follows her (+0.5 s). Clawed at 19.0: she drags herself clear, lies flat, laughs ("...ha. ...ha ha..."), "I'm keeping the tooth" lands; framing from +2.5 s is good. Sound at the escape: shriek, rip and the maw shutting, loudest 3.7 s of the ending (about -18 dB RMS, peak -2.1), then a drop to about -28 and a fade from +10.9 film s. One voice of hers at a time after the escape in both.
+
+## v41.03 (skipped at the parent's word; three things measured before the stop)
+
+- **Deluge (Q50):** her forearms are on her head at first contact (115.37), but her head only drops between 115.46 and 115.61, 0.1 to 0.2 s after the column reaches her. Once ducked she sinks out of the bottom of the frame for 115.6-117.0, so the lens shows the stream and nothing it lands on. The stream swings in surges; no hold on one spot seen. Still `v103_50_deluge_115.2-117.2_ps1.jpg`.
+- **Helix binding:** measured along her spine-to-neck bone (0 = waist, 1 = neck; the design band is 0.02-0.26). Wound turns reached 0.73 at 122.6 and stayed between 0.39 and 0.59 for most of 122.6-129.8. Known; off by default since.
+- **Wear before 113 s:** the acid level on her rises from 50 s (0.06), jumps at the first gush (0.36 at 79.75) and is 0.49 at 112. By number she is marked well before 113.
