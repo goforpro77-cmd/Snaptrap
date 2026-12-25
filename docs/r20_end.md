@@ -281,3 +281,23 @@ OPEN, content, not mine: two slugs of spew21's deluge still fall over her head i
 Gates: seek_test OK on both; still_ab toggle off vs dev 0.000% at 117.0, 117.7, 118.4, 119.0, 119.6; bone_turn 112 .. 124: 0 frames on
 ps1 and detailed; clip_check 114 .. 123 ps1: her fingers -16.7 mm at 119.9, 2 bad steps: the same on dev without this batch (-16.8, 2).
 Clip: `docs/img/r20/end/b15_it-burns_117.3-119.7_ps1_before-after.mp4`.
+
+## Batch 16: her tail never whips in the gut; her fingers stay inside the wall when she beats at it
+
+1. **Tail** (the parent's whole-film bone_turn on v41.03: tail tip 30 .. 177 degrees a frame, 138 frames, 57.9 .. 62.7). Cause: no easing at
+   all between T_SPHINCTER - 0.6 (56.6) and T_FALL + 0.5 (68.1): lab19's calm lets go through the cardia (eased, the swing-in lagged and a
+   foot went out) and the stomach's started later, so each frame's wall swing-in was shown raw and it is two-valued. 11a `tailRate`, called
+   in 11b herContain after the calm: from T_SNAP - 0.3 to her last frame each tail link turns at most 3.6 rad/s; then the wall swings it in
+   once more (that swing held to twice the rate) so the wall keeps the last word. Not reset on cuts (reset there, the tail jumped 50 .. 160
+   degrees at every cut). bone_turn ps1 54 .. 70 at 60 fps: 0 tail frames mid-shot and 0 on cuts (left: her head 25 .. 30 degrees every
+   0.5 s, 58.6 .. 63.4, and a knee 40 at 58.17: lab18's).
+   Not covered: tail0 / tail4 106 / 114 degrees at 23.65: that frame is the snap itself (her whole pose changes there), before herContain's gut pass.
+2. **Fingers -16.7 mm at 119.9** (ps1, 2 bad steps; came in with the clench's retime: between the everter sequence and the clench she
+   beats at the wall): her hands are reached in 35 mm further there (11b, after armCalm; also whenever the arm limit capped a turn).
+   clip_check 117 .. 123: ps1 -0.5 mm, 0 bad steps; detailed 0.
+3. Whole-film arm net, the parent's question (35 .. 47 degrees at 19.71, 21.05, 22.65): it runs there; each of shoulder and elbow is held
+   to 17 degrees a frame, and the tool reads the chain's sum (shoulder + elbow + her body's own turn).
+
+Gates: seek_test OK on both; still_ab toggle off vs dev 0.000% at 30, 58.5, 60.5, 62.5, 66, 119.9; bone_turn ps1 116 .. 123: 0;
+clip_check 25 .. 70 ps1: funnel f2 -11.2 mm 1 step and stomach foot -368 mm 4 steps at 60.6: both the same on dev without this batch
+(-11.2, 1; -356, 5): not the tail. Clip: `docs/img/r20/end/b16_tail-gullet_60-63_ps1_before-after.mp4`.
