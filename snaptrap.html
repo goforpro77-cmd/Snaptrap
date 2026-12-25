@@ -15066,9 +15066,13 @@ const gulLensK = (dc, iR) => dc < GUL_LENS_R ? Math.min(1, (dc + 0.16) * iR) : 1
    surges (lab18) moved its end in jumps and the wall's hold on her jumped 30-40 mm a frame where her feet lead. And batch 6's radius
    filter on her held legs' rows now steadies every clamped row: opening over GUL_LEGTAU, closing onto her over GUL_CLOSETAU (her legs' rows
    both ways over GUL_LEGTAU as before): the clamp's wrap copied her outline's jumps (a spoke's exit off a limb) onto the wall. Her ends
-   (GUL_XW: from 0.15 m inside each of the span's ends to ~0.4 m past it, her ear tips and her toes) whatever the clamp's share there: the
+   (GUL_XW: from 0.15 m inside each of the span's ends to ~0.4 m past its foot end, her toes, and ~0.8 m past its head end, her ear tips
+   and her raised hands: her left hand swept by the wall at 30.0 and it snapped back 50 mm a frame; under either clamp, exK) whatever the clamp's share there: the
    wall does not chase an ear tip frame by frame (opens over GUL_LEGTAU, closes over GUL_XTAU). And under the throat's clamp (exT) too:
-   as it let go at T_SQUEEZE - 0.45 the wall on her thigh jumped +37 / -53 mm a frame. snaptrap-gul-steady "steady" | "classic" (v41.02) */
+   as it let go at T_SQUEEZE - 0.45 the wall on her thigh jumped +37 / -53 mm a frame. Under a wave ring's peak (GULW_RQ 0.3..0.7)
+   the close is not eased at all: the ring shuts onto her as it rolls over her (the parent's rule: the gullet always squeezes her; with
+   the close eased everywhere the hug under a ring's peak had fallen 71/88/88/96% -> 58/79/83/92%; a ring's own close is smooth since
+   the soft slope limit). A cap on the eased close's lag (8 mm) won the hug back but the jitter with it. snaptrap-gul-steady "steady" | "classic" (v41.02) */
 const GUL_SOFTSL = GUL_PERI && (() => { try { return localStorage.getItem("snaptrap-gul-steady") !== "classic"; } catch (e) { return true; } })(), GUL_SLK = 0.04;
 const GUL_CLOSETAU = 0.035, GUL_XTAU = 0.07, GUL_XW = new Float32Array(gulWall.rowsF), GUL_SPANTAU = 0.08, GUL_SPL = { t: null, a: 0, b: 0 };
 function gulClSpanS(t, hm, rows, GC, GT) { const S = gulClSpan(hm, rows, GC, GT); if (!GUL_SOFTSL) return S; const L = GUL_SPL;
@@ -15080,8 +15084,8 @@ function gulPass(t, write) {
   const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = GUT_REST.lens || cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93), EX = GUL_EX, EY = GUL_EY, thT = near ? gulThrClamp(t) : 0, thC = near ? Math.max(thT, gulGulClamp(t)) : 0, caC = near ? gulCarClamp(t) : 0, slvK = near ? 1 - slvGulOn(t) : 0, wrapB = near ? lerp(gulWrap(t), 1, pulseZone(t)) : 0, wrap0 = lerp(wrapB, 1, thC) * slvK;   // (where the contact sleeve lies round her, 12a1, the tube's own wrap is its outer skin instead)
   let r0 = 1e9, r1 = -1, w0 = 1e9, w1 = -1, l0 = 1e9, l1 = -1;
   const gcC = near ? gulGulClamp(t) : 0, exT = GUL_CLAMP ? thT : 0, exK = Math.max(gcC, exT),   // (exT, batch 3: the throat's clamp takes the held target too)
-        MGE = GUL_MGE = lerp(GUL_MG, GUL_CLMG, gcC); const gSp = gcC > 0 ? gulClSpanS(t, herM(t), rows, GC, GT) : null; if (!(gcC > 0)) GUL_SPL.t = null;
-  if (GUL_SOFTSL) { GUL_XW.fill(0); if (gSp) for (let i = 0; i < rows; i++) { const um = i / (rows - 1) * GUL_LEN, d0 = gSp[0] - um, d1 = um - gSp[1], e = (d) => sm(-0.15, 0.05, d) * (1 - sm(0.35, 0.5, d)); GUL_XW[i] = gcC * Math.max(e(d0), e(d1)); } }   // (her ends: her ear tips past the span's head end, her toes at its foot end) W.despike.mg = MGE * 0.9;   // (r18 clamp: the margin off her)
+        MGE = GUL_MGE = lerp(GUL_MG, GUL_CLMG, gcC); const gSp = gcC > 0 || (GUL_SOFTSL && exK > 0) ? gulClSpanS(t, herM(t), rows, GC, GT) : null; if (!gSp) GUL_SPL.t = null;
+  if (GUL_SOFTSL) { GUL_XW.fill(0); if (gSp) for (let i = 0; i < rows; i++) { const um = i / (rows - 1) * GUL_LEN, d0 = gSp[0] - um, d1 = um - gSp[1], e = (d, f) => sm(-0.15, 0.05, d) * (1 - sm(f, f + 0.15, d)); GUL_XW[i] = exK * Math.max(e(d0, 0.75), e(d1, 0.35)); } }   // (past her head 0.9 m: her raised hands)   // (her ends: her ear tips past the span's head end, her toes at its foot end) W.despike.mg = MGE * 0.9;   // (r18 clamp: the margin off her)
   const RK = GUL_RK, PR = GUL_PROT, NLR = GUL_NLR, LW = GUL_LW, BC = gulF.bcap;
   const sF = write && near && slvGulOn(t) >= 0.999;                     // (the write pass only: the sleeve lays the skin after it)
   // which rings cross her (their lumps fade out over a few rings round her, not on one ring: that was a step in the wall at her head and feet)
@@ -15192,7 +15196,7 @@ function gulPass(t, write) {
       for (let v = 0; v < W.nF; v++) { if (!fresh && RK[v] > L[v] + up) RK[v] = Math.max(L[v] + up, PR[v]);
         if (lT < 1) { const ri = Math.floor(v / cols), wl = GUL_GCR[ri] > 0 ? sm(0.25, 0.4, ri / (rows - 1) * GUL_LEN - hmF) * GUL_GCR[ri] : 0;
           if (!GUL_SOFTSL) { if (wl > 0) RK[v] = Math.max(PR[v], L[v] + (RK[v] - L[v]) * lerp(1, lT, wl)); }
-          else { const wb = Math.max(GUL_GCR[ri], GUL_XW[ri], exT), w = Math.max(wl, wb), lx = RK[v] > L[v] || wl >= wb ? lT : lerp(GUL_XW[ri] > GUL_GCR[ri] ? lTx : lTc, lT, wl / Math.max(wb, 1e-6)); if (w > 0) RK[v] = Math.max(PR[v], L[v] + (RK[v] - L[v]) * lerp(1, lx, w)); } }   // (r20 clamp18, steady: every clamped row, not only her legs': it opens over GUL_LEGTAU, closes onto her over GUL_CLOSETAU)
+          else { const wb = Math.max(GUL_GCR[ri], GUL_XW[ri], exT), w = Math.max(wl, wb), lx = RK[v] > L[v] || wl >= wb ? lT : lerp(lerp(GUL_XW[ri] > GUL_GCR[ri] ? lTx : lTc, 1, sm(0.3, 0.7, GULW_RQ[ri])), lT, wl / Math.max(wb, 1e-6)); if (w > 0) { const tg = RK[v], f = L[v] + (tg - L[v]) * lerp(1, lx, w); RK[v] = Math.max(PR[v], f); } } }   // (r20 clamp18, steady: every clamped row, not only her legs': it opens over GUL_LEGTAU, closes onto her over GUL_CLOSETAU)
         if (write) L[v] = RK[v]; } if (write) GUL_RKLT.t = t; }
     else if (write) GUL_RKLT.t = null; } // (never so far out on the inside of a bend that the rows fold over: gulF.bcap)
   for (let i = 0; i < rows; i++) {
