@@ -1,0 +1,55 @@
+# Round 19: cam19, batch 1 (framing glitches, 19 s to the end)
+
+Toggle: `snaptrap-cam19` (default on; `off` = v40.74 lenses, still_ab 0.000%). Only `src/14_camera.js`. Nothing shortened, nothing replaced, no shot re-timed.
+
+How found: `jump_probe` (scratch tool) stepped the film lens continuously at 20 fps over 19-96 s and logged the lens per frame; a jump is a
+lens move > 0.06 m or > 3.5 deg in one frame inside a shot.
+
+| shot (time on v40.74, ps1) | before | fix | after |
+|-|-|-|-|
+| Her face, under it (71.85-73.05) | round X-ray porthole, spewer heads tiny at its top; side flip at 72.20: lens 0.32 m / 14 deg in one frame | side latched for the shot; lens 1.2 m, aimed up between her head and the spewer mouths and across toward the chamber's middle; the cut is a flat section (as the chamber's other X-ray shots), not a cone | 0.08 m max step; spewer head big over her |
+| It hangs over her (side) (73.55-75.0) | the two-sided face lens blended across her as the clamps changed: 1.5 m sweep in 0.3 s (0.39 m/frame), a bright close-up in the middle of the shot | side latched (sprFaceLens) + eased 0.22 s | 0.017 m max step |
+| The ring hits (her face) (77.47-77.95) | 0.10 m / 4.6 deg at its end (head-tracking) | eased 0.14 s | 0.05 m |
+| Spat back (her face) (79.7-80.85) | 0.15 m / 13 deg at 80.2 (side) and a fast pull 80.5-80.65 | side latched, eased 0.4 s | side jump gone; the 80.5 pull is softened but still there (her head whips; see open items) |
+| The surface closes (from above) (83.35-84.7) | whip to her hand in the shot's last 0.4 s (the cut to "Under" comes before the hand clears) | a slow drift toward her hand over the shot's second half (weight 0.3, not 0.65); eased 0.2 s | 2.6 deg max step (was 5.3) |
+| Under (84.7-86.2) | 4 deg/frame shake (head-tracking) | eased 0.22 s | 1.1 deg |
+
+Clips (before | after, 30 fps, real speed, film lens, ps1): `docs/img/r19/cam/0N_*_before_after.mp4`.
+
+Compatibility: the latch keys are per shot name, so clamp18's longer "The folds (section)" and ev19's added shot don't interact. If ev19's new
+shot uses `sprFaceLens`, it gets the side latch automatically; add its name to `CAM19_EASE` for easing.
+
+Open (next batches): "The drop" 61.45 tilts 17 deg/frame following her fall; "The ring on her waist (section)", "The second mouth (section, wide)"
+and "It lets her go (wide)" have her head out of frame (head in frame 0-11% of the shot); peristalsis waves staging check.
+
+## Batch 2 (qa19's list)
+
+| item | shot (time) | fix | clip |
+|-|-|-|-|
+| #5 the release hidden | The ring on her waist (section) 57.4, The second mouth (section, wide) 59.1, It lets her go (wide) 60.4 | the section also cuts the chamber's near wall (plane 0.6 m lower, reach 2.4 m), and the lens is framed from what must be in the shot: her head, hips, feet, the ring and the pool under her (c19Wide, eased 0.35 s, 1.6-4.4 m). Her whole body hangs from the ring over the pool | `06_release_wides_before_after.mp4` |
+| #8 face shots | Pounding (her face) 62.5 | three-quarter front, 40 deg, 0.8 m (sprFaceLens, side latched, eased): her face and her fists on the wall, not her back | `07_pounding_face_before_after.mp4` |
+| #8 | Die, just die 65.2, Bones 66.7 | **not fixed**: she faces the wall ~0.5 m off; every lens tried (18-80 deg, 0.6-1.05 m) gets clamped round behind her head. Needs lab18's head turn (or an X-ray beat-in) | - |
+| #13 whip push-in at 74.1 | It hangs over her (side) | fixed in batch 1 (the side sweep) | `02_*` |
+
+Gates: still_ab off vs dev (ps1) 57.8 59.4 60.9 62.9 65.8 72.5: 0.000%. seek_test ps1 OK, detailed OK.
+
+## Batch 3 (on v40.77: times from here are ~1.5 s later than batch 1's)
+
+| item | shot (time) | fix | clip |
+|-|-|-|-|
+| qa19 #6 cutaways with no wall | Shoved on (cutaway) 26.3-28.6, The coil (from its heart) 36.3-38.4 | the cone (which opened so wide she floated in empty earth, and started on ~1 s of shut tube) is now the lengthwise section the other gullet sections use, through the tube's axis at her, open from the first frame: the wall's thickness presses on her from both sides | `08_shoved_on_cutaway`, `09_coil_cutaway` |
+| 80.5 pull (now 82.0-82.3) | Spat back (her face) | sprFaceLens follows her face's line slowly (0.5 s ease of the direction) instead of every head whip; applies to every cam19-keyed sprFaceLens shot | `11_spat_back_face_v77` (0.144 -> 0.066 m/frame) |
+| 61.45 tilt (now 62.95) | The drop | tried easing the aim (0.1-0.15 s): it lets her head drop out of the frame's bottom for 2-3 frames, worse than the tilt. Left as is: the tilt follows a 0.3 s fall; lengthening the fall (qa19 #11) is lab18's | - |
+
+Gates: still_ab off vs v40.77 (ps1) 27.0 37.2 59.0 63.0 81.8 85.0: 0.000%. seek_test ps1 OK, detailed OK.
+
+## Batch 4: the three wave sections (qa19 #12)
+
+"The wave (section)" 32.5-35.8, "The folds (section)" 39.0-43.9 (clamp18's longer one), "The ring rolls down her (gullet section)" 47.5-51.6
+(peri gullet, X-ray, toggle on): each follows its wave down her body (PERI_TC: the wave's middle on her hips, head to feet over -1.1 .. +1.56 s)
+with the aim sliding a little onto the wave and a push-in on the crush (1.6 -> 1.35, 1.7 -> 1.45, 1.55 -> 1.3 m), each from its own height
+(level with her; from well above; on the tube's line). Eased 0.3 s. The cut is unchanged. A modest variation, not a re-stage: the difference
+reads in motion more than in stills. The ring section's feet sit at the frame's right edge before and after. Clips `12_wave_section`,
+`13_folds_section`, `14_ring_rolls_section`.
+
+Gates: still_ab off vs v40.77 (ps1) 33.6 41.4 50.2: 0.000%. seek_test ps1 OK, detailed OK.

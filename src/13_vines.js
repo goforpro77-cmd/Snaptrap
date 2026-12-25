@@ -391,13 +391,15 @@ function macheteAt(t) {
   trackAt(tr, t - T_POP, _mp, _mq);
   if (char.visible) { updateBodyProxy(); for (const f of [0, 0.5, 1]) { const q = _mv.set(0, -0.5 * f, 0).applyQuaternion(_mq).add(_mp), o = q.clone(); bodyPushOut(q, 0.03); _mp.add(q.sub(o)); } }   // knocked loose, it tumbles past her, not through her
   machete.visible = true;
-  if (_mp.y > -3.4) { machete.matrix.compose(_mp, _mq, _ms); return; }
+  if (_mp.y > -3.4 && !(EVB_ON && t > T_SPLASH)) { machete.matrix.compose(_mp, _mq, _ms); return; }
+  // (round 19: its track ends on the lip, never under -3.4, so nothing below ever ran and she stabbed the wall empty-handed; with 12dx on it is down there with her)
   if (escapeAt !== null) { machete.visible = false; return; }
   if (t < tsto(T_STAB, -0.45)) { machete.matrix.compose(MACH_REST, new THREE.Quaternion().setFromEuler(new THREE.Euler(2.6, 0.8, 0.5)), _ms); return; }   // it beat her down here: handle up out of the pool
   if (t < tsto(T_STAB, 0.06)) { R.armL.hand.updateWorldMatrix(true, false); machete.matrix.multiplyMatrices(R.armL.hand.matrixWorld, _mOff); return; }
   const q = new THREE.Quaternion().setFromUnitVectors(new V(0, -1, 0), away.clone().negate().add(new V(0, 0.15, 0)).normalize());   // buried to the guard in the wall, quivering with it
   const jitter = 0.04 * Math.exp(-(t - T_STAB) * 2) * Math.sin(t * 40);
   machete.matrix.compose(STAB_PT.clone().addScaledVector(away, 0.2), q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(jitter, 0, jitter))), _ms);
+  evbMachete(t);   // (round 19, 12dx: she wrenches it out of the wall and uses it)
 }
 /* ---------- the fang: snapped off, gripped, flung away at the lunge: it arcs out of the pit, bounces on the lip and the dirt, and lies there ---------- */
 const toothQ = new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), away.clone().negate().add(new V(0, -0.5, 0)).normalize());

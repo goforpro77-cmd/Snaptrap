@@ -21,7 +21,8 @@ Earlier standing asks still in force:
 
 - Horror first: 80s pulp shock-horror, R register, not sexual. Vore is subtext only.
 - No nudity or undressing. Clothing damage never on chest, hips or groin.
-- Tentacles and everters touch or grab only her wrists, ankles and waist. A "pin" is by the waist and/or wrists.
+- Tentacles grab mainly her wrists, ankles and waist. A coil passing or grabbing near her chest is fine (the user: "it just can't be
+  lingered on"). Don't flag or "fix" transient contact.
 - No sexualised framing, and no lingering on any body part. Low, behind and unusual angles are fine, including frames centred on her back.
 - Fear and effort expressions only. "Taunt" means menace: hovering at her face, lips working, dripping, a feint, a retreat and a return.
 - No gore as spectacle; fluids are environmental. She is an adult. Original designs only.
