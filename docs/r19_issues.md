@@ -1,6 +1,123 @@
 # Round 19: independent review, 19 s to the end (qa19)
 
-**Update 3.** Base: v40.74 (`0329ef5`), detailed models, default settings. No src files changed.
+**Update 4: review of dev v40.86** (`0b3089f`), detailed models, default settings, 19-95 s. The first review (v40.74) is kept below it. No src files changed.
+
+# Review of v40.86
+
+**The short version.** This is a clear step up. The everters now reach her, the release can be seen, and the gullet sections show the wall on her. One change made something worse: in the clench the everters now jump up to 1.5 m in a single frame (issue 19). The clench still never touches her (18).
+
+**Times:** everything from "It lets up (her face)" on is 1.5 s later than in v40.74, because "The folds" is longer. Times in this section are v40.86 times.
+
+Stills and clips: `docs/img/r19/qa/v86/`. Clips are film lens, 30 fps, real speed: `clip_everters.mp4` (71-78.3 s), `clip_clench.mp4` (79.4-85 s), `clip_pool_creature.mp4` (82.4-92.1 s on the film with the creature beat on).
+
+## What to fix now, worst first
+
+| Rank | Issue | When (v40.86) | Owner |
+|---|---|---|---|
+| 1 | **19 (new, worse than v40.74)** Everters jump up to 1.5 m in one frame | 81.2-84.1 | acid18 |
+| 2 | **18** The clench never touches her | 78.3-86 | sto19, lab18, cam19 |
+| 3 | **3** Still no pin or taunt in the default film (the user may have replaced this; parent to confirm) | 71.0-72.7 | ev19 |
+| 4 | **4** Same squat, back to the everters, for the whole act | 64-78 | lab18 |
+| 5 | **16, 1** Arm snaps, tentacle thrash, and the mid-air hoop | 65.8, 79.8-80.5, 84.2 | sph18, lab18 |
+| 6 | **8** Two "(her face)" shots still show her back | 66.7-69.4 | lab18, then cam19 |
+| 7 | **20 (new)** Loose bits of wall and holes in the gullet sections | 27.9-28.5, 33.0-33.6, 36.9-38.4 | cam19, clamp18 |
+| 8 | **10** The first everter still snaps in | 70.1-70.3 | acid18 |
+| 9 | **7** Tentacles pass through everters | 80.8-85.5 | sph18, acid18 |
+| 10 | **14** Tentacle slabs across the lens | 84.1-84.8 | sph18, cam19 |
+| 11 | **17** Floating dots | 66.4-67.1, 80.2-80.5 | fix18 |
+| 12 | **21 (new to the list)** The lip shot looks as if she is cut in two | 57.2-58.8 | sph18, cam19 |
+| 13 | **22 (new to the list)** A yellow patch pulls the eye in "The folds" | 41.4-43.9 | cam19 |
+| 14 | **11** The drop barely drops | 62.9-63.4 | lab18 |
+
+## New issues
+
+### 19. The everters jump up to 1.5 m in one frame (worse than v40.74)
+- **When:** 81.2-84.1 s, "Spat back (her face)", "The acid rises (cross-section)" and the start of "At the surface". Still: `v86/01_everter_pops.jpg`. Clip: `v86/clip_clench.mp4`
+- **What:** at 81.80 a whole sheath and proboscis appears top left from one frame to the next. At 83.05 another appears in the cross-section. The worst single step is S3's mouth moving 1.48 m at 83.03. Between 81.7 and 82.2 a gold stream also crosses the frame with no mouth in view, so it looks like a thrown spear.
+- **Cause:** `snaptrap-evx`. Counted in continuous playback at 30 fps, leaving out cuts:
+
+| Clench, all four heads | Mouth moves over 50 cm in a frame | Over 15 cm |
+|---|---|---|
+| v40.74 | 1 | 66 |
+| v40.86 | 27 | 126 |
+| v40.86, `snaptrap-evx=off` | 1 | 70 |
+| v40.86, `snaptrap-tentev=off` | 16 | 115 |
+
+- **Likely reason (not traced):** the clearance pass re-solves each head's place from scratch every frame, so when the chamber shrinks the answer flips between two sides.
+- **Fix:** carry each head's side and offset from frame to frame, and cap how fast the head and mouth can move. If a head has no room, draw it back into the wall and leave it there.
+- **Owner:** acid18
+
+### 20. Loose bits of wall and holes in the gullet sections
+- **When:** "Shoved on" 27.9-28.5, "The wave" 33.0-33.6, "The coil" 36.9-38.4. Still: `v86/02_gullet_sections.jpg`
+- **What:** the flat cut also slices the tube's neighbouring loops. That leaves small triangular holes in other parts of the tube, and in "The coil" a slab of wall hanging alone at the right with a pointed flap under her hips. In "Shoved on", her head is behind the cut's rim from about 27.7 to 28.2.
+- **Fix:** cut only the stretch of tube she is in, and leave the other loops whole or hide them.
+- **Owner:** cam19, clamp18
+
+### 21. "The lip on her waist" looks as if she is cut in two
+- **When:** 57.2-58.8 s. Still: last frame of `v86/05_still_open.jpg`. It was there in v40.74 too; I missed it.
+- **What:** a flat dark red slab covers her from the waist to the knees, and her boots stick out lower down, out of line with her body.
+- **Fix:** cut the lip open too, so her hips can be seen gripped in it, or give the lip clear thickness and folds.
+- **Owner:** sph18, cam19
+
+### 22. A bright yellow patch pulls the eye in "The folds (section)"
+- **When:** 41.4-43.9 s
+- **What:** the stomach's pool shows through its cut wall as a flat mustard shape with white ripple lines, the brightest thing in frame, during the best squeeze in the gullet. It also gives away the stomach early.
+- **Fix:** leave the stomach uncut in this shot, or darken the pool.
+- **Owner:** cam19
+
+## Status of the first list
+
+| Issue | Status | What I saw |
+|---|---|---|
+| 1 Mid-air hoop | Open | Still an open ring round her at 79.8-80.5 |
+| 2 Everters not out and near | **Fixed before the clench**, partly in it | S1 is out more than 25 cm with its mouth within 35 cm of her head for 42% of 70.5-78.3 s (was 0%). In the clench: S1 14%, S2 and S3 0%. Still: `v86/04_everter_reaches_her.jpg` |
+| 3 No pin, no taunt | Open | See the pool creature notes below |
+| 4 Same squat | Open | Her boots now dip into the pool, but she still holds the squat with her back to them |
+| 5 Release hidden | **Fixed** | Her whole body, the ring and the pool are in frame. She is small in it; a slow push-in would help |
+| 6 No wall in the cutaways | **Fixed** | Wall on both sides of her. The leftovers are issue 20 |
+| 7 Tangle | Better | From the side angles the heads are spread out. In the clench S1-S2 and S1-S3 still come within 1-5 mm, and tentacle B goes 82 mm through S3 at 81.5 |
+| 8 Faces not seen | Partly fixed | "Pounding" is now excellent. "Die, just die" and "Bones" still show her back |
+| 9 Everter over her face | **Fixed** | The shot opens on her clear face |
+| 10 First everter snaps in | Open | Up to 36 cm a frame for about 7 frames at 70.1-70.3 |
+| 11 The drop | Open | Same short fall, by eye |
+| 12 Waves read as a diagram | **Mostly fixed** | The lens follows the wave, and at 41.4-42.2 the wall really pinches her waist. The muscle layers barely show at 768 px wide |
+| 13 Gush during a whip-in | **Fixed** | The lens holds still through the hit |
+| 14 Tentacle slabs | Open | Same two slabs. They cover less of her on PS1 |
+| 16 Snaps and thrash | Open | Elbow flips at 65.77 and 84.20. 12% of tentacle ring samples still jump. W's tip reverses 3.6 times a second (was 4.4) |
+| 17 Floating dots | Open | Two glowing blobs at 66.4-66.5, then square dots |
+| 18 No contact in the clench | Open | Share of her trunk within 8 cm of the wall: 0% (was 1%). The gap is still wider in a squeeze (142 mm) than between squeezes (99 mm). Still: `v86/03_clench_still_no_contact.jpg` |
+
+**What "It toys with her" still needs (3 and 4):** the reach is right now, but every attack lands on the back or top of her head while she looks at the wall. If she turned and saw it coming, the same moves would be far more frightening.
+
+## The pool creature beat (`snaptrap-evbeat`, off by default)
+Seen with it on, 76.5-92 s. Still: `v86/06_pool_creature.jpg`. It is the scariest new idea in the film: the slow surfacing and the opening jaws are excellent, and we see her face. It takes the place of ev19's pin beat, which was removed in `9d8fb24`; I could not find the reason in the repo. It has no pin and no everter taunt, so if the user still wants those, issue 3 stays open. If the user chose this instead, close it. To fix, worst first (ev19):
+
+1. **It leaves too fast.** At 86.45 it is right in front of her with its jaws open; by 86.55 it is nearly under. Give it about a second to thrash and sink.
+2. **The cut is hard to read.** The blade reaches the snout for only a frame or two around 85.42-85.45. Then she holds the blade out stiffly while the head swings back into it at 86.25-86.45. Hold the contact, let the blade drag through, and have her arm take the jolt.
+3. **"It comes for her" has little threat** (82.4-84.8). The creature is a low lump at the bottom of the frame while she poses with the machete. Show eyes or teeth moving closer.
+4. **The acid column looks solid** (88.6-90.6): a smooth brown pillar with one white highlight, and no splash where it lands. Break it up and make the pool jump.
+5. **The machete seems to pass through her** at 76.05, just before the beat, where the blade in the wall crosses her body in the lens.
+
+## Checks on v40.86
+
+| Check | Result |
+|---|---|
+| Gullet jitter 28-36 s, detailed (limits: wall 5.2, spine 5.5) | Wall 5.13, spine 2.47: passes with almost no room |
+| Same, PS1 | Wall 5.24, spine 2.53: wall just over, unchanged |
+| Gullet jitter 34-44.4 s (outside the gate) | Wall 5.58, spine 4.16 |
+| Clipping 46-92 s, her body | Clean |
+| Clipping 46-92 s, tentacles | **One bad step:** B goes 18 mm through the stomach wall at 79.70. sph18 or sto19 to look |
+| Stomach wall movement in the clench | Calmer: worst acceleration 176 m/s2 (was 239) |
+
+**PS1**, 25-96 s, film lens, every fourth step: the same picture for the open issues it can show (1, 4, 8, 14, 17, 18, 20, 21, 22).
+
+**Not covered:** sound; PS1 from other angles; the creature beat on PS1. Judged from frames and frame strips, not live video.
+
+---
+
+# First review: v40.74
+
+Base: v40.74 (`0329ef5`), detailed models, default settings. No src files changed.
 
 **The short version.** Three things stop this stretch from landing:
 1. The everters are hardly ever close *and* out at the same time.
