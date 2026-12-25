@@ -213,3 +213,27 @@ Evidence: `img/r20/wear/b6_pillar_collar_before_after.png` (detailed; left befor
 Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev v40.98, 14 times 20-132.8 s: 0.000% on both models; shader
 probe (default, detailed, wear20=off, quality=low; 9 times 66-132.8 s) 0 failing. No clip this batch (stills only). Hooks outside
 my files: none.
+
+## 9. Batch 7: the bubbles, and her body under the surface (qa19 #43, the rest)
+
+Identified by hiding objects one at a time at 125.8 s ("The surface closes", detailed):
+
+- **The tan caps** are the pool's bubbles (`domes`, 07a/12a): opaque hemispheres up to 7 cm in radius with a white glint. From under
+  the acid the lens sits a few centimetres below them, so they filled the frame as domes over her head.
+- **The flat patches under the surface** are her own body: they go when she is hidden, and stay when the domes, the pool, the old
+  bones, the cut tentacle caps or the vine glands are hidden. Her sunk torso and arms were lit as brightly as above the acid.
+
+Fixes (all behind the toggle):
+
+- Bubbles (12d2): a thin film, not a cap. Clear in the middle (alpha 0.14) rising to 0.85 at the rim, the rim warm and lit, the
+  glint smaller and amber. Not drawn when the lens is under the acid. Their size, rise and burst (12a) are unchanged.
+- Her body (11d): seen from above the acid she fades into it with depth (1 - exp(-5.5 d)), so the sunk parts are a dark shape, not
+  slabs. From under the acid ("Under") there is no fade and she is clear.
+- The hat: she does not wear it in the stomach (her head is bare from the fall on), so there is nothing to mark. Skipped.
+
+Evidence: `img/r20/wear/b7_bubbles_depth_before_after.png` (left before, right after; rows: detailed 125.8 s, detailed 126.4 s
+"Under", PS1 125.8 s).
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev v40.98, 11 times 20-131.3 s: 0.000% on both models; shader
+probe (default, detailed, wear20=off, quality=low; 9 times 66-131.3 s) 0 failing. Stills only. Hooks outside my files: none (the
+domes' material is set in 12d2, as before).
