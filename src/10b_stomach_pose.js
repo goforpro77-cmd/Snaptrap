@@ -197,10 +197,18 @@ function stoHeavyDelta(t) {
 }
 /* memoised on a fixed 1/60 s grid of scene time (each grid point once per escape branch), linear between: a frame's pose calls cost two
    lookups, and the result is still a pure function of t */
-const HV_G = 1 / 60, _hvGrid = new Map(); let _hvGridE = null;
+const HV_G = PHONE.lite ? HV_H : 1 / 60, _hvGrid = new Map(); let _hvGridE = null;
+/* (mob20, phone mode's lighter gut: the grid is the filter's own step (1/30 s), so the 18 trunk poses a grid point convolves are the
+   neighbouring points' too: each is posed once and kept (hip, yaw, the six trunk angles): one pose a grid point instead of 18, 30 a
+   second of film instead of 1080. At 8 fps the 1/60 grid cost more poses a frame than everything else she does) */
+const _hvT = new Map();
+function stoTrunkI(m) { let r = _hvT.get(m); if (!r) { const R = stoTrunkAt(m * HV_H); r = { hip: R.hip.clone(), yaw: R.yaw }; for (const f of HV_F) r[f] = R[f] || 0; if (_hvT.size > 6000) _hvT.clear(); _hvT.set(m, r); } return r; }
+function stoHeavyDeltaI(k) { const R0 = stoTrunkI(k), d = { hip: new V(), yaw: 0 }; for (const f of HV_F) d[f] = 0;
+  for (let i = 1; i < HV_N; i++) { const R = stoTrunkI(k - i), w = HV_K[i]; d.hip.addScaledVector(R.hip, w); d.yaw += w * wrapA(R.yaw - R0.yaw); for (const f of HV_F) d[f] += w * (R[f] - R0[f]); }
+  d.hip.sub(R0.hip); return d; }
 function stoHeavyAt(t) {
-  if (_hvGridE !== escapeAt) { _hvGrid.clear(); _hvGridE = escapeAt; }
-  const k = Math.floor(t / HV_G), u = t / HV_G - k, get = (i) => { let d = _hvGrid.get(i); if (!d) { d = stoHeavyDelta(i * HV_G); _hvGrid.set(i, d); } return d; };
+  if (_hvGridE !== escapeAt) { _hvGrid.clear(); _hvT.clear(); _hvGridE = escapeAt; }
+  const k = Math.floor(t / HV_G), u = t / HV_G - k, get = (i) => { let d = _hvGrid.get(i); if (!d) { d = PHONE.lite ? stoHeavyDeltaI(i) : stoHeavyDelta(i * HV_G); _hvGrid.set(i, d); } return d; };
   const a = get(k), b = get(k + 1), d = { hip: a.hip.clone().lerp(b.hip, u), yaw: lerp(a.yaw, b.yaw, u) }; for (const f of HV_F) d[f] = lerp(a[f], b[f], u); return d;
 }
 function stoHeavy(P, t) {
