@@ -14,7 +14,7 @@
    tentacles are wet dark flesh (12d2 paints them), thicker, slower and heavier; one that has no limb to take or lash to make sinks back
    into the wall (TN_ACTIVE), so only the ones at work are out. Pure in t. */
 /* (BOLD_STO itself is defined in 10b, which reads it first) */
-const TN_PS1 = LOOK.ps1, TN_H = 1 / 120, TN_IT = BOLD_STO ? 8 : 5, TN_ITC = BOLD_STO ? 5 : 4,   /* (TN_ITC: the iteration her contacts run in: classic the last) */ TN_RAD = TN_PS1 ? 5 : 9, TN_SUB = TN_PS1 ? 1 : 2, TN_GAP = TN_PS1 ? 0.009 : 0.006;
+const TN_PS1 = LOOK.ps1, TN_H = PHONE.lite ? 1 / 60 : 1 / 120,   /* (mob20, phone mode's lighter gut: the ropes step at 60 Hz for 120, the damping restated for the longer step, the length sweeps halved) */ TN_IT = BOLD_STO ? 8 : 5, TN_ITC = BOLD_STO ? 5 : 4,   /* (TN_ITC: the iteration her contacts run in: classic the last) */ TN_RAD = TN_PS1 ? 5 : 9, TN_SUB = TN_PS1 ? 1 : 2, TN_GAP = TN_PS1 ? 0.009 : 0.006;
 const tnTex = canvasTex(TN_PS1 ? 32 : 128, TN_PS1 ? 64 : 256, (g, w, h) => {
   // u: round the tentacle, the belly (suckers) in the middle; v: along it, tiling every 6 suckers
   const r = rnd(77), col = (x) => { const d = Math.abs(x / w - 0.5) * 2;                      // 0 belly .. 1 spine
@@ -590,7 +590,7 @@ function tnLayIn(T, o, x, y, z, w, k) {
   if (w >= 1 && Math.hypot(x - P[o], y - P[o + 1], z - P[o + 2]) < 0.004) T.arr[k] = 1;
 }
 function tnStep(T, D, a) {
-  const n = T.n, P = T.p, O = T.o, damp = TN_CALM ? (BOLD_STO ? 0.9 : 0.84) : BOLD_STO ? 0.93 : 0.86, gy = (BOLD_STO ? -4.2 : -2.6) * TN_H * TN_H, tipK = D.cut ? T.kc : n - 1, py = poolYAt(tnT);
+  const n = T.n, P = T.p, O = T.o, damp0 = TN_CALM ? (BOLD_STO ? 0.9 : 0.84) : BOLD_STO ? 0.93 : 0.86, damp = PHONE.lite ? damp0 * damp0 : damp0, gy = (BOLD_STO ? -4.2 : -2.6) * TN_H * TN_H, tipK = D.cut ? T.kc : n - 1, py = poolYAt(tnT);
   const wph = (tnT - EXIT_X) * (2.1 + 0.25 * T.i) * (BOLD_STO ? 0.55 : 1) * (TN_CALM ? 0.5 : 1) + T.i * 1.9, wamp = 0.00014 * D.writhe * D.grow * (TN_CALM ? 0.6 : 1);   // a slow swell along it, not a wiggle
   for (let k = 0; k < n; k++) {
     const o = k * 3;
@@ -872,7 +872,7 @@ const tnBA = new Float32Array(6), tnBB = new Float32Array(6), TN_APART = 0.012;
    short), distance-only sweeps over the free span, alternately from each end; a free tentacle's span then follow-the-leader from the
    root (exact). Where its end is wound on her both ends are held and the sweeps converge onto them. What this leaves against her and the
    wall is taken up by the drawn rings (tnSettle / tnGuard), as before. */
-const TN_LENIT = 64, TN_LENW = 1.7;   // (sweeps; over-relaxed: the held span converges in ~60, not ~600)
+const TN_LENIT = PHONE.lite ? 32 : 64, TN_LENW = 1.7;   // (sweeps; over-relaxed: the held span converges in ~60, not ~600)
 function tnLen(T) {
   const D = T.D, P = T.p, n = T.n; let kE = D.cut ? T.kc : n - 1;
   for (let k = 1; k <= kE; k++) if (T.pin[k] > 0) { kE = k; break; }

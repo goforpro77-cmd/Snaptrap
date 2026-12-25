@@ -165,3 +165,40 @@ Through both beats (76.5–113) there are no wall pops; the worst second's p99 i
 - Stomach: dev has 6 bad steps, this build 8. All of them are her tail in the everter beat (105.2, 107.4–107.65).
 - Tentacles: 0 steps through her or the wall.
 - The wall itself keeps 0–50 mm off her padded proxy through 105–106 (target, flesh and drawn). Her tail mesh leaves its proxy: the tail-tip jumps reported to lab18. Not the wall's.
+
+## Batch 8: the clench presses from behind and the flanks, never across the lens (opt-in: `snaptrap-sto19-clench=on`)
+
+Merged with dev v41.02. T_CLENCH is 119.65; the squeezes start at T_CLENCH + 0.35 + k·1.55.
+
+What changed since batch 6 (12a4; the flesh's release in 12a):
+- **Sight guard, in camera space:** while the clench is on, the hold and press may not move a wall point that is:
+  - on screen and nearer the lens than her trunk or face (her centre depth);
+  - in the cone from the lens to her, up to 0.3 m short of her;
+  - inside half her distance to the lens.
+
+  A point that starts in or within 0.1 m of that zone keeps exactly the old wall's place. The old guard (a cone to 0.35 m around her, no screen test) let the press wrap her lens-facing side and hid her for a whole shot (121.2–122.0).
+- **Measured from the old wall:** with the clench on, the outline is tented twice. The default fall is the guard's reference (no-clench position). The steeper fall (STO19_FK) is used only while the hold is on, so nothing changes before the clench. Before this, ps1 had new faults at 82.3, 98.5 and 116.9.
+- **Never further out:** the hold never leaves the wall further out than the wall without the clench.
+- **Tentacle berths:**
+  - A tentacle that has just come on gets a 0.45 m berth for 0.25 s.
+  - A lashing tip (faster than 2 m/s) gets 0.12 m on its last third for 0.25 s. W's tip jumps 0.4 m per 0.05 s at 119.65.
+  - The press keeps 0.1 m off every ring; the sheaths stand 0.07 m wider in the hold.
+- **Flesh near the lens:** with the clench on, the flesh lets go at full speed within 0.8–1.4 m of the lens, so a cut never finds the wall still in front of it.
+- **`stoClenchSq(t)`:** 0..1, the squeeze on the wall now (0 with the key off). For sph18's lanes and lab18's pose.
+
+Contact on the film lens (director camera; share of squeeze frames with the wall within 8 cm of a torso capsule):
+- v40.99: 8% off, 20% on.
+- v41.02, with sph18's 2.25-turn helix: 8% off, 14% on.
+
+The clip shows the walls closing in from the sides and behind; she stays in view throughout: `docs/img/r19/sto19_b8_film_119.5-127.5_clench-off-on.mp4`.
+
+Gates (v41.02):
+- still_ab with the key off (the default) against dev: 0.000%.
+- clip_check 49.4–132.5:
+  - ps1: identical to dev (dev's own foot fault at 60).
+  - detailed, key on: stomach 0. Tentacles 1 step through the wall (C −14.6 mm at 120.8) and 1 through her (L2 −16.6 mm at 121.7).
+  - detailed, key off: 2 tentacle steps through the wall of its own (L1 at 125.1, dev's helix).
+- Wall jitter 66–132.5 with the key on: p95 0.08, p99 1.36 mm/frame (dev 0.06 / 0.93).
+- seek_test ps1 and detailed: OK (v40.99).
+
+Not yet the target (50% and 0 clip steps on both models). It needs sph18's lanes off her flanks (in progress), using stoClenchSq.
