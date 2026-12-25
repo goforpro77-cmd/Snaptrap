@@ -196,3 +196,25 @@ Also seen, not fixed: her tail turns 25 .. 55 degrees a frame at 129.46 .. 129.6
 
 Gates: seek_test OK on both; still_ab toggle off 0.000% at 123.9, 124.2, 124.5; clip_check 119 .. 129: ps1 0 bad steps, detailed 0;
 tentacles 0 / 0. Clip: `docs/img/r20/end/b9_recatch_123.6-125_ps1_before-after.mp4`.
+
+## Batch 10 (on dev v41.02): her arms never whip; she takes the spews; no second black
+
+Clock: +1.5 s on batch 9's (T_EVS0 97.88, T_SUB 126.52, T_BLACK 130.75).
+
+1. **Arm rate limit** (11a `armCalm`, called last in 11b herContain; 17_game passes the shot's index). v41.02, ps1, 79 .. 131 at 60 fps:
+   26 mid-shot frames over 25 degrees (102.50 both arms 128 / 85, 102.60 right 106, 102.65 left 104: "Her face: it unrolls at her", Q44;
+   126.00 right 117: Q45; and 95.08, 95.41, 103.39, 113.09, 117.2, 120.2, 121.57, 122.85, 124.34, 128.1 at 25 .. 50). Every merge moved
+   them: each is an IK target passing her shoulder or a hinge reversing in some blend. Now, from T_FALL + 0.5 to T_BLACK, each shoulder
+   and elbow turns at most 12 rad/s (11.5 degrees a frame); slower motion is untouched; reset on a cut, a seek or a pause.
+   Result: 0 mid-shot frames over 25 degrees on ps1 (the one flag left is her tail at T_BLACK + 0.2, in the black).
+2. **The re-catch** (wrR2): with the toggle on, lab18's elbow rework + my round-the-side draw; off, the round 19 hinge exactly as on dev.
+3. **She takes the spews** (12dz `evsImpact`, from spew21's impact data): A drives her left shoulder down and back, shoves her 10 cm to
+   her right and turns her 26 degrees away, held for the 1.3 s, small shoves on the gobbets; B's splash: a duck to her left; the deluge
+   presses her down and forward (7 cm rising to 17 cm, spine and knees folding), sagging through the 1.9 s, then the slugs. Eased
+   envelopes only, no pulses.
+4. **"It spews by her" no longer opens on the casual pose**: the cower floor starts 1.5 s before A (was 0.75).
+5. **Q43, black twice**: the "Later" passage dims and comes up; never black a second time.
+6. Fingers at 67.1 on ps1: now 0.7 mm, 0 bad steps.
+
+Gates (merged build): seek_test OK; still_ab toggle off vs dev v41.02 0.000% at 102.5, 113.3, 116.5, 125.6, 126.0, 126.3, 134.6, 135.4, 136.2;
+clip_check 64 .. 132 ps1: 0 bad steps, tentacles 0 / 0. Clips: `b10_unrolls_101.8-103.4`, `b10_spews_112-118.6`, `b10_later_134-137.5` (ps1, before-after).
