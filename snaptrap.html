@@ -180,12 +180,19 @@ body.phband:not(.phmore) #bar > :not(#play):not(#restart):not(.scrub):not(#b-mor
 body.phband:not(.phmore) #bar { flex-wrap: nowrap; }
 #b-more { display: none; } body.phband #b-more { display: inline-block; }
 body.phone #card.show .inner { max-height: calc(100vh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
-@media (orientation: landscape) { body.phone #card .inner { gap: 8px; } body.phone #card h1 { font-size: clamp(30px, 7vw, 60px); } body.phone #stats { grid-template-columns: auto auto auto auto; font-size: 11px; }
+@media (orientation: landscape) { body.phone #card h1 { font-size: clamp(26px, 6vw, 52px); } body.phone #stats { font-size: 11px; }
+  /* (parent's item 5: the landscape end card in two columns on a short screen: the title, the countdown and the buttons on the left, the run report beside them on the right, whole; the billing and the rating under both) */
+  body.phone #card .inner { gap: 6px 18px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; }
+  body.phone #card .inner > * { grid-column: 1; } body.phone #card #stats { grid-column: 2; grid-row: 1 / span 5; align-self: center; justify-self: stretch; }
+  body.phone #card .billing, body.phone #card .rating { grid-column: 1 / -1; }
+  body.phone #card .v80.chrome { font-size: clamp(20px, 4.5vw, 40px); } body.phone #card .v80.tagline { font-size: 13px; }
   body.phone.noctl:not(.phband) #bark, body.phone.noctl.clear:not(.phband) #bark, body.phone.noctl.clean:not(.phband) #bark { bottom: calc(max(8px, var(--lb) + 6px) + env(safe-area-inset-bottom, 0px)); }
   /* (qa20 #39: her lines own the bottom 60 px of the picture (or, with the controls up, its top); the prompts keep clear of it: the slash ring smaller so its sweep ends above it, the break-free pad at the right edge above it) */
   body.phone:not(.noctl):not(.phband) #bark, body.phone.clear:not(.noctl):not(.phband) #bark, body.phone.clean:not(.noctl):not(.phband) #bark { bottom: auto; top: calc(var(--lb) + 8px + env(safe-area-inset-top, 0px)); }
   body.phone:not(.phband) #tq { top: calc(50% - 30px); } body.phone:not(.phband) #tq .ring { width: 96px; height: 96px; } body.phone:not(.phband) #tq .core { width: 50px; height: 50px; }
   body.phone:not(.phband) #qte { left: auto; right: calc(12px + env(safe-area-inset-right, 0px)); transform: none; width: 240px; bottom: calc(max(8px, var(--lb) + 6px) + 64px + env(safe-area-inset-bottom, 0px)); } }
+#ph-fast { position: fixed; z-index: 8; left: 50%; transform: translateX(-50%); top: calc(var(--lb) + 8px + env(safe-area-inset-top, 0px)); max-width: calc(100% - 24px); min-height: 44px; padding: 8px 12px; font: 400 11px var(--font-display); letter-spacing: .08em; background: var(--ink); color: var(--paper); border: 1px solid var(--paper); opacity: .92; }
+body.phband #ph-fast { top: calc(var(--pich) + 8px + var(--pict, 0px)); }
 body.phband { background: #000; }
 body.phband canvas#view { inset: auto; left: 0; top: var(--pict, 0px); width: 100vw; height: var(--pich); }
 body.phband #letterbox { display: none; }
@@ -546,7 +553,10 @@ const EVB_X = EVB_ON ? 16.5 : 0, EVB_LEAD = 1.77;   // (EVB_LEAD: from the beat'
    seconds inserted right after ev19's beat (or where it would be), before "The everter (close)": 12e_evseq. Needs the everters (snaptrap-evx) */
 const EVS_ON = SPW_EVC && STO_BIG && STO_PACE && (() => { try { return localStorage.getItem("snaptrap-evseq") !== "off" && localStorage.getItem("snaptrap-evx") !== "off"; } catch (e) { return true; } })();
 const SPEW21_LS = EVS_ON && (() => { try { return localStorage.getItem("snaptrap-spew21") !== "off"; } catch (e) { return true; } })();   // (round 21, spew21 12dzs: the three spews' fluid; and A rears back to fire, 12dz EVA)
-const EVS_X = EVS_ON ? 20 : 0;   // (EVB_LEAD: from the beat's end to T_CLENCH: "The everter (close)" and what follows it are untouched)
+/* (face20) "Her face: it burns": BURN_X s added at the everter sequence's end, after the deluge's last slug (localStorage `snaptrap-burn`, default on;
+   needs snaptrap-face20). The sequence is that much longer (the evseq row of FILM_INSERTS carries it): what is keyed from its start stays, what is keyed from its end comes that much later */
+const BURN_X = EVS_ON && (() => { try { return localStorage.getItem("snaptrap-face20") !== "off" && localStorage.getItem("snaptrap-burn") !== "off"; } catch (e) { return true; } })() ? 1.4 : 0;
+const EVS_X = EVS_ON ? 20 + BURN_X : 0;   // (EVB_LEAD: from the beat's end to T_CLENCH: "The everter (close)" and what follows it are untouched)
 /* round 20 ("open20"): the first act's polish, 0-28 s. localStorage `snaptrap-open20` = "on" (default) | "off" (v40.90 exactly); Run setup row "Opening polish".
    docs/r20_open.md lists what it gates */
 const OPEN20 = (() => { try { return localStorage.getItem("snaptrap-open20") !== "off"; } catch (e) { return true; } })();
@@ -714,7 +724,12 @@ const PALETTES = { sepia: ["#2c2117", "#efe2c6"], cyan: ["#333319", "#e5ffff"], 
 const DIFF = { easy: { gain: 0.1, drain: 0.06, deep: 1 }, normal: { gain: 0.07, drain: 0.1, deep: 1 }, hard: { gain: 0.045, drain: 0.16, deep: 1 }, nightmare: { gain: 0.0, drain: 0.3, deep: 0 } };
 /* models: "detailed" (smooth, high-poly) or "ps1" (authentic low-poly, small painted textures). Read once at load by every
    chunk that builds geometry; the Settings toggle stores the choice and reloads. */
-const LOOK = (() => { let m = "detailed"; try { m = localStorage.getItem("snaptrap-models") || "detailed"; } catch (e) {} return { ps1: m === "ps1", models: m === "ps1" ? "ps1" : "detailed" }; })();
+/* (mob20, phone mode: a phone that could not hold the detailed models (17_game: under 16 fps in the gut) is remembered ("snaptrap-phone-fast"
+   = "ps1") and loads the low-poly models from then on, unless the viewer has chosen the models themselves (Run setup / the Models button
+   write "snaptrap-models", which always wins) or turned this off ("snaptrap-phone-automodels" = "off"). LOOK.auto: it was this that chose) */
+const LOOK = (() => { let m = null, auto = false; try { m = localStorage.getItem("snaptrap-models");
+    if (!m && PHONE.on && localStorage.getItem("snaptrap-phone-automodels") !== "off" && localStorage.getItem("snaptrap-phone-fast") === "ps1") { m = "ps1"; auto = true; } } catch (e) {}
+  return { ps1: m === "ps1", models: m === "ps1" ? "ps1" : "detailed", auto, chosen: !!m && !auto }; })();
 /* performance: "auto" starts at medium and steps down to low if frames run long; low caps at 30 fps */
 const Q = { pref: "auto", level: "medium", frameN: 0, acc: 0, n: 0, since: 0, lastDrawn: 0, fps: 0 };   // (fps: a running mean while the film plays, for the Run setup panel)
 const PARK_Y = -1e4;                                                     // where unused particles are parked: past the camera's far plane, so they never show as dots under the scene
@@ -9917,10 +9932,18 @@ function stoHeavyDelta(t) {
 }
 /* memoised on a fixed 1/60 s grid of scene time (each grid point once per escape branch), linear between: a frame's pose calls cost two
    lookups, and the result is still a pure function of t */
-const HV_G = 1 / 60, _hvGrid = new Map(); let _hvGridE = null;
+const HV_G = PHONE.lite ? HV_H : 1 / 60, _hvGrid = new Map(); let _hvGridE = null;
+/* (mob20, phone mode's lighter gut: the grid is the filter's own step (1/30 s), so the 18 trunk poses a grid point convolves are the
+   neighbouring points' too: each is posed once and kept (hip, yaw, the six trunk angles): one pose a grid point instead of 18, 30 a
+   second of film instead of 1080. At 8 fps the 1/60 grid cost more poses a frame than everything else she does) */
+const _hvT = new Map();
+function stoTrunkI(m) { let r = _hvT.get(m); if (!r) { const R = stoTrunkAt(m * HV_H); r = { hip: R.hip.clone(), yaw: R.yaw }; for (const f of HV_F) r[f] = R[f] || 0; if (_hvT.size > 6000) _hvT.clear(); _hvT.set(m, r); } return r; }
+function stoHeavyDeltaI(k) { const R0 = stoTrunkI(k), d = { hip: new V(), yaw: 0 }; for (const f of HV_F) d[f] = 0;
+  for (let i = 1; i < HV_N; i++) { const R = stoTrunkI(k - i), w = HV_K[i]; d.hip.addScaledVector(R.hip, w); d.yaw += w * wrapA(R.yaw - R0.yaw); for (const f of HV_F) d[f] += w * (R[f] - R0[f]); }
+  d.hip.sub(R0.hip); return d; }
 function stoHeavyAt(t) {
-  if (_hvGridE !== escapeAt) { _hvGrid.clear(); _hvGridE = escapeAt; }
-  const k = Math.floor(t / HV_G), u = t / HV_G - k, get = (i) => { let d = _hvGrid.get(i); if (!d) { d = stoHeavyDelta(i * HV_G); _hvGrid.set(i, d); } return d; };
+  if (_hvGridE !== escapeAt) { _hvGrid.clear(); _hvT.clear(); _hvGridE = escapeAt; }
+  const k = Math.floor(t / HV_G), u = t / HV_G - k, get = (i) => { let d = _hvGrid.get(i); if (!d) { d = PHONE.lite ? stoHeavyDeltaI(i) : stoHeavyDelta(i * HV_G); _hvGrid.set(i, d); } return d; };
   const a = get(k), b = get(k + 1), d = { hip: a.hip.clone().lerp(b.hip, u), yaw: lerp(a.yaw, b.yaw, u) }; for (const f of HV_F) d[f] = lerp(a[f], b[f], u); return d;
 }
 function stoHeavy(P, t) {
@@ -10652,14 +10675,15 @@ const TC2 = { S: null, t: null };
    target passed her shoulder or an elbow hinge reversed, and the arm went 50 .. 140 degrees in one frame; every merge moved them. A turn
    faster than that is held to the rate and catches up over the next frames; anything slower passes untouched. Not across a cut (END20_SI, the
    shot's index, set by 17_game with the pose: a new shot starts from its own pose), a seek or a pause. Called last in herContain */
-const AC = { S: null, t: null, si: -1 }, AC_RATE = 12; let END20_SI = -1;
-function armCalm(tt) {
-  if (!END20 || escapeAt !== null || !(tt > T_FALL + 0.5 && tt < T_BLACK)) { AC.t = null; return; }
+const AC = { S: null, t: null, si: -1 }, AC_RATE = 12, AC_RATE_W = 18; let END20_SI = -1;
+function armCalm(tt, wide) {   // (wide: 17_game's call for the rest of the film, the parent's ruling: the same net at a looser AC_RATE_W, so the hack and the slash keep their speed)
+  const inW = tt > T_FALL + 0.5 && tt < T_BLACK; if (!END20) return; if (!!wide === inW) return;
+  if (escapeAt !== null || !char.visible) { AC.t = null; return; }
   const bs = [R.armL.sh, R.armL.el, R.armR.sh, R.armR.el];
   if (!AC.S || AC.t === null || AC.si !== END20_SI) { AC.S = bs.map((b) => b.quaternion.clone()); AC.t = tt; AC.si = END20_SI; return; }
   const dt = tt - AC.t; if (dt === 0) { bs.forEach((b, i) => b.quaternion.copy(AC.S[i])); R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); return; }
   if (!(dt > 0 && dt <= 0.25)) { bs.forEach((b, i) => AC.S[i].copy(b.quaternion)); AC.t = tt; return; }
-  AC.t = tt; const cap = AC_RATE * dt; let ch = false;
+  AC.t = tt; const cap = (inW ? AC_RATE : AC_RATE_W) * dt; let ch = false;
   bs.forEach((b, i) => { const S = AC.S[i], a = S.angleTo(b.quaternion); if (a > cap) { S.slerp(b.quaternion, cap / a); b.quaternion.copy(S); ch = true; } else S.copy(b.quaternion); });
   if (ch) { R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); }
 }
@@ -11429,15 +11453,15 @@ const FACE_TRACK = [
   [3.9, "wary", 0.4, 0.75, { eyeY: 0, eyeX: 0.2 }],
   [T_GEAR - 0.05, "curious", 0.4, 0.6],                                    // the camp: one brow cocked, reading the pack
   [5.05, "pensive", 0.5, 0.8],                                             // "…somebody camped here." and they are not here now
-  ...(CAMPACT ? [[T_CAMP + 0.12, "pensive", 0.3, 0.6, { eyeY: -0.75, browSad: 0.6 }], [T_CAMP + 0.56, "pensive", 0.14, 0.5, { eyeY: -0.75, browSad: 0.6, lidL: 0.55, lidR: 0.55, mouthSmile: -0.5, jaw: 0 }],   // (open21: eyes on the skull; the swallow)
-    [T_CAMP + 0.98, "uneasy", 0.3, 0.6, { eyeY: 0.3 }]] : []),                                          // her eyes come up (open21's acting wins while both are on: one story)
-  // (face20 batch 7, with open21) "The last camp (her face)": she was one held face for 1.5 s. She reads it: down at the bones, across to the
+  // (face20 batch 7; when open21's camp acting (CAMPACT) is on, its keys below are used instead: its head sink, swallow and hand tell the story) "The last camp (her face)": she was one held face for 1.5 s. She reads it: down at the bones, across to the
   // pack, a look round the clearing with her ears up (whoever it was is not here), back down with her mouth set. Unease only, no fear yet
   ...(FACE20 && CAMP_X > 0 && !CAMPACT ? [
     [T_CAMP - 0.12, "pensive", 0.22, 0.7, { eyeY: -0.6, eyeX: -0.35, browKnit: 0.5 }],
     [T_CAMP + 0.5, "curious", 0.16, 0.6, { eyeY: -0.45, eyeX: 0.55, browKnit: 0.35 }],
     [T_CAMP + 0.86, "wary", 0.2, 0.7, { eyeY: 0.15, eyeX: -0.7, earsUp: 1, earsBack: 0, browL: 0.55, browR: 0.5 }],
     [T_CAMP + 1.2, "uneasy", 0.24, 0.75, { eyeY: -0.5, eyeX: 0.1, jaw: 0, browSad: 0.4 }]] : []),
+  ...(CAMPACT ? [[T_CAMP + 0.12, "pensive", 0.3, 0.6, { eyeY: -0.75, browSad: 0.6 }], [T_CAMP + 0.56, "pensive", 0.14, 0.5, { eyeY: -0.75, browSad: 0.6, lidL: 0.55, lidR: 0.55, mouthSmile: -0.5, jaw: 0 }],   // (open21: eyes on the skull; the swallow)
+    [T_CAMP + 0.98, "uneasy", 0.3, 0.6, { eyeY: 0.3 }]] : []),                                          // her eyes come up
   [T_SEE - 0.12, "wary", 0.22, 0.5, { eyeX: 0.7, eyeY: 0.1, lidL: 0.08, lidR: 0.1, browL: 0.7, browR: 0.6 }],   // the double take
   [T_SEE + 0.45, "wary", 0.4, 0.75],
   [T_KNEEL - 0.1, "peering", 0.45, 0.7],                                   // "…is that a bone?"
@@ -11735,7 +11759,7 @@ function f20Init() {
       else if (!her && c[0] > T_SPLASH && (nm === "squelch" || nm === "hiss" || nm === "slither" || nm === "creak" || nm === "gurgle" || nm === "roar" || nm === "splash" || nm === "groan")) snd.push([c[0], clamp(c[2] === undefined ? 1 : c[2], 0.3, 1)]); }
     voice.sort((a, b) => a[0] - b[0]); snd.sort((a, b) => a[0] - b[0]);
     Object.assign(F20, { fl, st, snd, voice, spw, hd, exit, ok: true, roof: SPW.findIndex((q) => q.key === "S4"), E: { retch: fExpr("retch", { lidL: 1, lidR: 1, jaw: 0.62, pucker: 0.2, nose: 1, snarl: 0.8, mouthWide: 0.5 }), disgust: fExpr("disgust"), watch: fExpr("horrorWatch"), sprayed: fExpr("sprayed"), heaving: fExpr("heaving"), wince: fExpr("wince"),
-      air: fExpr("gasp", { eyeY: -0.75, tear: 0.9, jaw: 0.7, browKnit: 0.6 }), cryOut: fExpr("sprayed", { jaw: 1, mouthWide: 0.65, pout: 0, teeth: 0.5, snarl: 0.5, mouthSmile: -0.5, browSad: 0.9 }), gaspShut: fExpr("sprayed", { jaw: 0.6, mouthWide: 0.35, pout: 0, snarl: 0.1, browSad: 0.9, squint: 0.7, lidL: 0.85, lidR: 0.85, nose: 0.3 }), shock: fExpr("shock", { eyeY: 0.5, tear: 0.9, pupil: 0.9 }), below: fExpr("dread", { eyeY: -1, jaw: 0.4, browKnit: 0.75, tear: 0.95 }),
+      air: fExpr("gasp", { eyeY: -0.75, tear: 0.9, jaw: 0.7, browKnit: 0.6 }), burnt: fExpr("horrorWatch", { lidL: 0.12, lidR: 0.18, squint: 0.35, browSad: 1, browKnit: 0.9, browL: 0.7, browR: 0.6, jaw: 0.34, mouthWide: 0.45, mouthSmile: -0.9, teeth: 0.5, snarl: 0.25, nose: 0.5, cheek: 0.6, tear: 1, pupil: 0.2, earsBack: 1, earsUp: 0 }), cryOut: fExpr("sprayed", { jaw: 1, mouthWide: 0.65, pout: 0, teeth: 0.5, snarl: 0.5, mouthSmile: -0.5, browSad: 0.9 }), gaspShut: fExpr("sprayed", { jaw: 0.6, mouthWide: 0.35, pout: 0, snarl: 0.1, browSad: 0.9, squint: 0.7, lidL: 0.85, lidR: 0.85, nose: 0.3 }), shock: fExpr("shock", { eyeY: 0.5, tear: 0.9, pupil: 0.9 }), below: fExpr("dread", { eyeY: -1, jaw: 0.4, browKnit: 0.75, tear: 0.95 }),
       plead: fExpr("pleading", { eyeY: 1, jaw: 0.5, mouthWide: 0.45, tear: 1 }), eyeing: fExpr("dread", { lidL: 0.02, lidR: 0.04, jaw: 0.34, mouthWide: 0.4, browKnit: 0.65, tear: 0.9, earsBack: 0.75 }), acid: fExpr("alarm", { jaw: 0.5, tear: 1, browKnit: 0.8, squint: 0.25, nose: 0.6 }) } });
   } catch (e) { return false; }                                              // (called before the later chunks exist: try again next frame)
   return true;
@@ -11788,10 +11812,10 @@ function face20(t, P, c) {
     ant = Math.max(ant, k * sm(-0.8, -0.2, d) * (1 - sm(-0.07, -0.01, d))); }
   for (const [t0, k] of F20.st) { const d = t - t0; if (d < -0.1) break; if (d > 1.2) continue; wide = Math.max(wide, k * sm(-0.06, 0.05, d) * (1 - sm(0.35, 1.1, d))); }   // (a new threat: no blink, the eyes fly open)
   // ---- where she is, and what is at her
-  let n = 0, gw = 0, dis = 0, hit = 0, watch = 0, heave = 0, away = 0.18, xAir = 0, xShock = 0, xBelow = 0, xSl = 0, xBl = 0, xAcid = 0, xEye = 0, snp = 0, prs = 0, rec = 0, cry = 0, und = 0, gsp = 0; const xBlk = 0;
+  let n = 0, gw = 0, dis = 0, hit = 0, watch = 0, heave = 0, away = 0.18, xAir = 0, xShock = 0, xBelow = 0, xSl = 0, xBl = 0, xAcid = 0, xEye = 0, snp = 0, prs = 0, rec = 0, cry = 0, und = 0, gsp = 0, bOpen = 0, bArm = 0; const xBlk = 0;
   const evs = EVS_ON && escapeAt === null && t > T_EVS0 && t < T_EVS1, evb = !evs && EVB_ON && escapeAt === null && t > T_EVB0 && t < T_EVB1;
   if (evs) { const u = t - T_EVS0, pin = evsPin(t);
-    gw = sst((u - EVS.face + 0.2) / 0.3) * (1 - sst((u - EVS_X + 0.9) / 0.9));
+    gw = sst((u - EVS.face + 0.2) / 0.3) * (BURN_X > 0 ? 1 : 1 - sst((u - EVS_X + 0.9) / 0.9));
     const bw = sst((u - EVS.bIn + 0.1) / 0.5) * (1 - sst((u - EVS.bOut - 1.0) / 0.9)), up4 = sst((u - EVS.s4 - 0.25) / 0.5);
     f20Mouth(0, t, u, T[0].p); T[0].w = 1 - 0.75 * bw; f20Mouth(1, t, u, T[1].p); T[1].w = 3 * bw; if (F20.roof >= 0 && SPW_ST[F20.roof].on) T[2].p.copy(SPW_ST[F20.roof].M); else evsPt(t, 0.05, 1.45, 0.4, T[2].p); T[2].w = 2.2 * up4; n = 3;
     dis = sst((u - EVS.brush + 0.62) / 0.5) * (1 - sst((u - EVS.bOut - 0.1) / 1.5));         // (her face goes a beat before her head turns, and it lingers after the thing draws off)
@@ -11811,6 +11835,10 @@ function face20(t, P, c) {
         cry = Math.max(cry, k * sm(-0.06, 0.02, d) * (1 - sm(0.2, 0.28, d)));
         und = Math.max(und, Math.min(1, 1.3 * k) * sm(0.2, 0.3, d) * (1 - sm(len - 0.05, len + 0.25, d)));
         gsp = Math.max(gsp, k * sm(len + 0.15, len + 0.32, d) * (1 - sm(len + 0.7, len + 1.15, d))); }
+      if (BURN_X > 0) { const b = u - (EVS_X - BURN_X);   // (the added shot: drenched, eyes screwed shut; one dragged breath; her eyes open, in pain, and go down to her own steaming arm)
+        if (b > -0.4) { und = Math.max(und, sm(-0.4, -0.2, b) * (1 - sm(0.22, 0.4, b))); gsp = Math.max(gsp * (1 - sm(-0.2, 0, b)), sm(0.22, 0.38, b) * (1 - sm(0.6, 0.78, b)));
+          if (b > 0.85) { T[3].p.copy(wp(R.armL.el)).lerp(wp(R.armL.hand), 0.55); T[3].w = 40 * sm(0.95, 1.05, b); n = 4; away = 0; }
+          bOpen = sm(0.72, 0.8, b); bArm = sm(0.95, 1.05, b); if (bOpen > 0) { wn *= 1 - bOpen; ant *= 1 - bOpen; } } }
       gsp *= (1 - und) * (1 - cry); und *= 1 - cry; ant *= 1 - Math.max(und, cry); wide *= 1 - Math.max(und, cry); }   // (no widening for the next fright while it runs in her eyes)
     xEye = sst((u - EVS.face + 0.6) / 0.4) * (1 - sst((u - EVS.bIn - 0.1) / 0.5)); }   // (from the first sound of it behind her to the second one: wide-eyed, fixed on it)   // (after it: dragging air, before A turns to the wall)
   else if (evb) { const u = t - T_EVB0, h = evbHead(u), py = poolYAt(t) - STO.y, und = sst((u - EVB.under + 0.2) / 0.6), trn = sst((u - EVB.turn + 0.1) / 0.5);
@@ -11854,6 +11882,7 @@ function face20(t, P, c) {
   if (ant > 0) { c.lidL *= 1 - 0.8 * ant; c.lidR *= 1 - 0.8 * ant; c.browL += (1 - c.browL) * 0.5 * ant; c.browR += (1 - c.browR) * 0.5 * ant; c.browSad += (1 - c.browSad) * 0.4 * ant; c.jaw *= 1 - 0.5 * ant; c.pupil += (1 - c.pupil) * 0.5 * ant; }
   if (wn > 0) mix(E.wince, 0.8 * wn * (1 - 0.5 * dis));
   if (cry > 0) mix(E.cryOut, cry);
+  if (bOpen > 0) { mix(E.burnt, 0.95 * bOpen * (1 - 0.5 * wn)); hit *= 1 - bOpen; }
   if (wide > 0) { const k = wide * (1 - dis) * (1 - hit); c.lidL *= 1 - 0.9 * k; c.lidR *= 1 - 0.9 * k; c.squint *= 1 - 0.7 * k; c.browL += (1 - c.browL) * 0.45 * k; c.browR += (1 - c.browR) * 0.45 * k; c.pupil += (1 - c.pupil) * 0.6 * k; }
   // ---- gaze: fixations on what is at her
   if (gw > 0 && n > 0) { R.head.updateWorldMatrix(true, false); R.head.matrixWorld.decompose(_f2h, _f2q, _f2a); _f2h.add(_f2a.set(0, 0.1, 0.05).applyQuaternion(_f2q)); _f2q.invert();
@@ -11868,7 +11897,7 @@ function face20(t, P, c) {
     c.dart *= 1 - 0.85 * gw; c.eyeX *= 1 - gw; c.eyeY *= 1 - gw;
     c.earsBack = lerp(c.earsBack, Math.min(c.earsBack, 0.61), gw * (1 - Math.max(dis, hit, wn, 0.6 * ant)));   // (watching it: ears half back and working, flat again on every fright)
   }
-  o.blink = Math.max(o.blink, bl, xBl) * (1 - snp); o.wide = wide;
+  o.blink = Math.max(o.blink, bl, xBl) * (1 - snp) * (1 - bOpen); o.wide = wide; o.open = bOpen;
   // ---- ears: a sound pricks one toward it, then the other, before she looks; a slow uneven working while she watches
   let eL = 0, eR = 0;
   for (const [t0, k] of F20.snd) { const d = t - t0; if (d < -0.05) break; if (d > 0.9) continue; const s = hash(Math.round(t0 * 100), 311) < 0.5, lead = k * fBump(t0 + 0.06, 0.07, 0.5, t), lag = 0.6 * k * fBump(t0 + 0.2, 0.09, 0.55, t);
@@ -11926,7 +11955,7 @@ function faceAt(t, P, out = {}) {
     jaw = lerp(jaw, v[0], k); c.mouthWide = lerp(c.mouthWide, v[1], 0.8 * k); c.pucker = lerp(c.pucker, v[2], k); c.browL += (1 - c.browL) * 0.4 * v[6] * k; c.browR += (1 - c.browR) * 0.4 * v[6] * k; }
   if (L20 && L20.seal > 0) jaw *= 1 - 0.92 * L20.seal * (1 - S);
   const blink0 = Math.max(blinkHit, blinkAt(t, esc ? (branch === "clawed" ? FACE_BLINKS_CLAW : FACE_BLINKS_ESC) : FACE_BLINKS, esc ? escapeAt : 0, c.noBlink));
-  const blink = L20 ? Math.max(blink0, L20.blink) : blink0;
+  const blink = L20 ? Math.max(blink0 * (1 - (L20.open || 0)), L20.blink) : blink0;   // (her eyes opening on what has been done to her: no stock blink across it)
   const lidG = 0.22 * Math.max(0, -eyeY) - 0.1 * Math.max(0, eyeY);          // lids follow the gaze
   const q1 = tr * afbm(t * 9.3, 213), q2 = tr * afbm(t * 12.7, 214);
   out.browL = clamp(c.browL + 0.07 * q1 + 0.03 * afbm(t * 0.7, 215), 0, 1); out.browR = clamp(c.browR + 0.07 * tr * afbm(t * 8.1, 216) + 0.03 * afbm(t * 0.6, 217), 0, 1);
@@ -12052,6 +12081,24 @@ F20.un = { t: null, F: new V(0, 0, 1), ms: 1, two: false };
 function f20UnrollCut(t) { const [P] = f20UnrollXr(t); if (F20.un.two) return null; const h = headW(), n = P.clone().sub(h).setY(0); if (n.lengthSq() < 1e-4) n.copy(side); n.normalize();
   let dp = 0.18; for (let d = 0.1; d <= 1.3; d += 0.05) { if (clStomach(h.clone().addScaledVector(n, d), t) < 0.1) { dp = Math.max(0.18, d - 0.08); break; } dp = d; }   // (the plane just inside the near wall, clear of her nose)
   return { mode: 2, p: h.clone().addScaledVector(n, dp), n, axis: up(1), len: 1.6 * STO_R.y / 1.05, rad: 2.0 * STO_KH, open: 1 }; }
+/* "Her face: it burns" (added, BURN_X s at the everter sequence's end): close on her as the deluge stops. One fixed lens, three-quarter front on
+   the line her face has when the shot begins, at her eye height, never nearer than 0.7 m; aimed at her face, so the frame's foot is above her collarbone.
+   If the wall is between, an X-ray section just inside it (as the unroll shot's first lens). */
+F20.bn = { t: -9, F: new V(0, 0, 1), sg: 1, xr: false };
+function f20BurnLens(t) {
+  const hd = headW(), u = F20.bn, live = t >= u.t && t - u.t < 0.25; u.t = t;
+  if (!live) { _f2F.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_f2q)); _f2F.y = 0; if (_f2F.lengthSq() < 1e-4) _f2F.copy(away); u.F.copy(_f2F.normalize());
+    u.sg = new V().crossVectors(u.F, up(1)).dot(wp(R.armL.el).sub(hd)) > 0 ? 1 : -1; }                // (the side her left arm is on: she looks down at it)
+  _f2S.crossVectors(u.F, up(1)).normalize(); const a = 32 * Math.PI / 180, D = 0.82;
+  const P = hd.clone().addScaledVector(u.F, Math.cos(a) * D).addScaledVector(_f2S, u.sg * Math.sin(a) * D).add(up(-0.05));
+  u.xr = XRAY_ON && clStomach(P, t) < 0.12;                                                        // (the lens would be in or beyond the wall: section it)
+  if (!u.xr) { stoInside(P, t); bodyPushOut(P, STO_CLR || 0.3); gutSafe(P, t); const r = P.clone().sub(hd), rl = r.length(); if (rl < 0.7) P.copy(hd).addScaledVector(rl > 1e-3 ? r.multiplyScalar(1 / rl) : u.F, 0.7); }
+  spwVEase("f20bL", P, t, 0.35); const aim = hd.clone().add(up(-0.03)); spwVEase("f20bT", aim, t, 0.3);
+  return [P, aim];
+}
+function f20BurnCut(t) { const [P] = f20BurnLens(t); if (!F20.bn.xr) return null; const h = headW(), n = P.clone().sub(h).setY(0); if (n.lengthSq() < 1e-4) n.copy(side); n.normalize();
+  let dp = 0.18; for (let d = 0.1; d <= 1.3; d += 0.05) { if (clStomach(h.clone().addScaledVector(n, d), t) < 0.1) { dp = Math.max(0.18, d - 0.08); break; } dp = d; }
+  return { mode: 2, p: h.clone().addScaledVector(n, dp), n, axis: up(1), len: 1.6 * STO_R.y / 1.05, rad: 2.0 * STO_KH, open: 1 }; }
 function f20UnrollLens(t) { return XRAY_ON ? f20UnrollXr(t) : sprFaceLens(t, pose(t), 24, 0.95, 0.05); }
 F20.lens = [24, 1.15, 0.1, 0.22];
 window.__face = { FACE, faceAt, EXPR, fExpr, F20, force: null, times: () => ({ T_EVS0, EVS, imp: typeof spew21Impacts === "function" ? spew21Impacts() : null, voice: F20.voice.filter((v) => v[0] > T_EVS0 && v[0] < T_EVS1).map((v) => [+v[0].toFixed(2), v[2]]) }), tiles: () => { const f = LOOK.ps1 && P1.face; return f ? [f.eyes[0].cur, f.eyes[1].cur, f.mouth.cur] : null; }, visemes: { VIS_MAIN, VIS_ESC, VIS_CLAW } };
@@ -12172,7 +12219,7 @@ function wear20At(t, out = W20S) {
     const th = th0 - (fl > 1.4 ? 0.12 : 0), h = te - th; if (h <= 0) continue;   // (the deluge's mouth is 0.4 m over her: its first contact is that much before the row's time)
     if (fl > 1.4) wet = Math.max(wet, sm(0.05, 0.9, h));                          // (the deluge drenches her, and she stays drenched)
     const W = fl > 1.4 ? W20_ALL : W20_PART[part] || W20_PART.back, k = clamp(0.42 + 0.32 * fl, 0, 0.92);
-    const grow = 0.55 * sm(0.03, 0.5, h) + 0.45 * sm(0.5, 7, h),   /* (qa20: a hit is an event: over half its marks bloom in the first half second, the rest eats in) */ fr = sm(0, 0.25, h) * (1 - sm(1.2, 4.5, h)), st = sm(0.05, 0.35, h) * (0.1 + 0.9 * Math.exp(-h / 2.4));   // (dense at the hit, thinning over 3-4 s to a faint smoulder)
+    const grow = 0.55 * sm(0.03, 0.5, h) + 0.45 * sm(0.5, 7, h),   /* (qa20: a hit is an event: over half its marks bloom in the first half second, the rest eats in) */ fr = sm(0, 0.25, h) * (1 - sm(1.2, 4.5, h)), st = sm(0.05, 0.35, h) * Math.max(0.1 + 0.9 * Math.exp(-h / 2.4), fl > 1.4 ? 0.34 * (1 - sm(7, 14, h)) : 0);   // (after the deluge she smoulders for a good ten seconds: the close-up of her face after it has steam off her)   // (dense at the hit, thinning over 3-4 s to a faint smoulder)
     for (let z = 0; z < 8; z++) { const w = W[z]; if (w <= 0) continue; D[z] = 1 - (1 - D[z]) * (1 - k * w * grow); F[z] = Math.max(F[z], w * fr); S[z] = Math.max(S[z], Math.min(1, w * 1.2) * st); } } }
   out.W = wet; return out;
 }
@@ -12197,7 +12244,7 @@ const W20_FRAG_HEAD = "uniform float uW20W; uniform vec4 uW20Pl; uniform vec4 uW
   float w20z(vec3 q, vec3 c, float r, float n) { return 1.0 - smoothstep(r * (0.4 + 0.35 * n), r * (0.85 + 0.55 * n), length(q - c)); }
 `;
 const W20_COLOR = `
-  float w20Pit = 0.0, w20D = 0.0, w20Fr = 0.0, w20Fur = 0.0, w20Rim = 0.0, w20Wet = 0.0;
+  float w20Pit = 0.0, w20D = 0.0, w20Fr = 0.0, w20Fur = 0.0, w20Rim = 0.0, w20Wet = 0.0, w20Bead = 0.0;
   if (uW20A.x + uW20A.y + uW20A.z + uW20A.w + uW20B.x + uW20B.y + uW20B.z + uW20B.w + uW20P.x + uW20W + step(vW20.z, 0.06) > 0.002) {
     vec3 q = vWearP; float pix = step(0.5, uWearPix); if (pix > 0.5) q = floor(q * 128.0 + 0.5) / 128.0;
     int wi = int(vWearI + 0.5);
@@ -12233,9 +12280,11 @@ const W20_COLOR = `
     c = mix(c, vec3(0.74, 0.68, 0.5) * (0.75 + 0.4 * n), 0.42 * tide);
     c *= 1.0 - 0.38 * w20Fr;
     { float fqw = mix(64.0, 36.0, pix), run = smoothstep(0.5, 0.68, wf(vec3(q.x * fqw, q.y * 4.0 + 0.3 * uW20P.w, q.z * fqw)));   // (drenched by the deluge, for the rest of the film: darker, her fur slicked into strings, slow runs down her)
-      float wetK = uW20W * (w20Fur > 0.5 ? 1.0 : 0.7);
+      float wetK = uW20W;
       c *= 1.0 - wetK * (0.2 + 0.22 * run + (w20Fur > 0.5 ? 0.16 * smoothstep(0.42, 0.6, wf(vec3(q.x * fqw * 1.1, q.y * 6.0, q.z * fqw * 1.1))) : 0.0));
-      c = mix(c, c * vec3(1.0, 0.84, 0.62), 0.35 * wetK); w20Wet = max(w20Fr, wetK * (0.55 + 0.35 * run)); }
+      c = mix(c, c * vec3(1.0, 0.84, 0.62), 0.35 * wetK); w20Wet = max(w20Fr, wetK * ((w20Fur > 0.5 ? 0.55 : 0.8) + (w20Fur > 0.5 ? 0.35 : 0.2) * run));   // (wet cloth goes darker than wet fur: her shirt's back was a bright halo in the rim light)
+      float w20cl = smoothstep(0.45, 1.3, gl_FragCoord.w), fqb = mix(150.0, 64.0, pix);   // (close to the lens: beads of it run down her, small and bright)
+      w20Bead = uW20W * w20cl * smoothstep(0.74, 0.84, wf(vec3(q.x * fqb, q.y * 20.0 + 1.1 * uW20P.w, q.z * fqb))) * (0.4 + 0.6 * run); }
     w20Fr *= smoothstep(0.58, 0.72, wf(q * 36.0 + vec3(0.0, 0.22 * uW20P.w, 0.0)) + 0.25 * (w20Fr - 0.5));
     w20Fr = max(w20Fr, 0.8 * scum);
     diffuseColor.rgb = c;
@@ -12246,7 +12295,7 @@ const W20_OUT = `
     outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.46, 0.33, 0.16) + vec3(0.028, 0.015, 0.003), 0.8 * w20w); }
   { float w20dep = max(-vW20.z, 0.0) * step(0.0, uW20Pl.w);   // (qa19 #43: seen from above the acid her sunk body was flat bright slabs under the surface. She fades into it with depth; from under it, "Under", she is clear)
     outgoingLight = mix(outgoingLight, vec3(0.075, 0.04, 0.011), 0.94 * (1.0 - exp(-w20dep * 5.5))); }
-  outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.6, 0.47, 0.32), 0.7 * w20Wet);   // (wet with it: dark and amber after the light too, so her rim light does not wash a fresh hit or the drench away)
+  outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.56, 0.43, 0.29), 0.82 * w20Wet); outgoingLight += vec3(0.62, 0.45, 0.2) * w20Bead;   // (wet with it: dark and amber after the light too, so her rim light does not wash a fresh hit or the drench away)
   if (w20D + w20Fr > 0.002) {
     outgoingLight *= (1.0 - 0.66 * w20Pit) * (1.0 - 0.4 * w20D * (1.0 - 0.6 * w20Fur));   // (the marks are matte and dark: they hold against her rim light)
     outgoingLight = mix(outgoingLight, vec3(0.62, 0.57, 0.45) * (0.45 + 0.55 * clamp(dot(outgoingLight, vec3(0.5)), 0.0, 1.0)), 0.45 * w20Rim);   // (the frayed, eaten edges: pale)
@@ -15870,7 +15919,7 @@ const STR_H = 6, STR_S = MAW_LO ? (FIX18 ? 5 : 3) : 7, STR_DT = 1 / 60;   // (ro
 const RP_N = MAW_LO ? 10 : 16, RP_N2 = MAW_LO ? 8 : 12, RP_HZ = PHONE.lite ? 30 : 60, RP_DT = 1 / RP_HZ, RP_IT = MAW_LO ? 6 : 8, RP_CK = 30, RP_DAMP = PHONE.lite ? 0.972 * 0.972 : 0.972, RP_G = 9.81 * 0.75, RP_YIELD = 1.2, RP_CREEP = PHONE.lite ? 0.19 : 0.1, RP_REL = PHONE.lite ? 0.154 : 0.08, RP_JOIN = PHONE.lite ? 9 : 18;
 /* (mob20, phone mode's lighter gut: the ropes tick at 30 Hz instead of 60 (the drawn rope is interpolated between ticks either way), with the
    per-tick rates (damping, creep, a broken half's draw-back, the wait before tips rejoin) restated for the longer tick) */
-const BT_HZ = 20;
+const BT_HZ = PHONE.lite ? 10 : 20;   // (mob20, phone mode's lighter gut: her body track for the ropes at 10 Hz: each sample is a whole pose)
 const strands = [];
 let strandMesh = null, beadMesh = null, strandLastT = null, strandNow = 0;
 const _sa = new V(), _sb = new V(), _sp = new V(), _sc = new V();
@@ -16536,7 +16585,7 @@ window.__strands = { RG, RPS, BT, strands };
    tentacles are wet dark flesh (12d2 paints them), thicker, slower and heavier; one that has no limb to take or lash to make sinks back
    into the wall (TN_ACTIVE), so only the ones at work are out. Pure in t. */
 /* (BOLD_STO itself is defined in 10b, which reads it first) */
-const TN_PS1 = LOOK.ps1, TN_H = 1 / 120, TN_IT = BOLD_STO ? 8 : 5, TN_ITC = BOLD_STO ? 5 : 4,   /* (TN_ITC: the iteration her contacts run in: classic the last) */ TN_RAD = TN_PS1 ? 5 : 9, TN_SUB = TN_PS1 ? 1 : 2, TN_GAP = TN_PS1 ? 0.009 : 0.006;
+const TN_PS1 = LOOK.ps1, TN_H = PHONE.lite ? 1 / 60 : 1 / 120,   /* (mob20, phone mode's lighter gut: the ropes step at 60 Hz for 120, the damping restated for the longer step, the length sweeps halved) */ TN_IT = BOLD_STO ? 8 : 5, TN_ITC = BOLD_STO ? 5 : 4,   /* (TN_ITC: the iteration her contacts run in: classic the last) */ TN_RAD = TN_PS1 ? 5 : 9, TN_SUB = TN_PS1 ? 1 : 2, TN_GAP = TN_PS1 ? 0.009 : 0.006;
 const tnTex = canvasTex(TN_PS1 ? 32 : 128, TN_PS1 ? 64 : 256, (g, w, h) => {
   // u: round the tentacle, the belly (suckers) in the middle; v: along it, tiling every 6 suckers
   const r = rnd(77), col = (x) => { const d = Math.abs(x / w - 0.5) * 2;                      // 0 belly .. 1 spine
@@ -17087,7 +17136,7 @@ function tnLayIn(T, o, x, y, z, w, k) {
   if (w >= 1 && Math.hypot(x - P[o], y - P[o + 1], z - P[o + 2]) < 0.004) T.arr[k] = 1;
 }
 function tnStep(T, D, a) {
-  const n = T.n, P = T.p, O = T.o, damp = TN_CALM ? (BOLD_STO ? 0.9 : 0.84) : BOLD_STO ? 0.93 : 0.86, gy = (BOLD_STO ? -4.2 : -2.6) * TN_H * TN_H, tipK = D.cut ? T.kc : n - 1, py = poolYAt(tnT);
+  const n = T.n, P = T.p, O = T.o, damp0 = TN_CALM ? (BOLD_STO ? 0.9 : 0.84) : BOLD_STO ? 0.93 : 0.86, damp = PHONE.lite ? damp0 * damp0 : damp0, gy = (BOLD_STO ? -4.2 : -2.6) * TN_H * TN_H, tipK = D.cut ? T.kc : n - 1, py = poolYAt(tnT);
   const wph = (tnT - EXIT_X) * (2.1 + 0.25 * T.i) * (BOLD_STO ? 0.55 : 1) * (TN_CALM ? 0.5 : 1) + T.i * 1.9, wamp = 0.00014 * D.writhe * D.grow * (TN_CALM ? 0.6 : 1);   // a slow swell along it, not a wiggle
   for (let k = 0; k < n; k++) {
     const o = k * 3;
@@ -17369,7 +17418,7 @@ const tnBA = new Float32Array(6), tnBB = new Float32Array(6), TN_APART = 0.012;
    short), distance-only sweeps over the free span, alternately from each end; a free tentacle's span then follow-the-leader from the
    root (exact). Where its end is wound on her both ends are held and the sweeps converge onto them. What this leaves against her and the
    wall is taken up by the drawn rings (tnSettle / tnGuard), as before. */
-const TN_LENIT = 64, TN_LENW = 1.7;   // (sweeps; over-relaxed: the held span converges in ~60, not ~600)
+const TN_LENIT = PHONE.lite ? 32 : 64, TN_LENW = 1.7;   // (sweeps; over-relaxed: the held span converges in ~60, not ~600)
 function tnLen(T) {
   const D = T.D, P = T.p, n = T.n; let kE = D.cut ? T.kc : n - 1;
   for (let k = 1; k <= kE; k++) if (T.pin[k] > 0) { kE = k; break; }
@@ -17804,7 +17853,7 @@ function gutLookFrame(t, xr) {
   // The walls take neither gel (subtracted in the shader) and their fill is put back (amb / hk), so only she changes.
   GLU.uGLkeyC.value.setRGB(0, 0, 0); GLU.uGLrimC.value.setRGB(0, 0, 0); GLU.uGLx.value.set(GLM.sheen, 0, 0, 0);
   if (V80.on && !xk) {
-    R.spine.getWorldPosition(GL_S._p); const f2 = FACE20 && F20.un && F20.un.two && Math.abs(t - F20.un.t) < 0.05 ? F20.fill : 0, hk = lerp(lerp(1, GLM.herFill, k), 1, f2);   // (face20: a soft fill on her in its second reaction lens, on from the cut to the cut: against the dark far wall her face sank)
+    R.spine.getWorldPosition(GL_S._p); const f2 = FACE20 && F20.un && ((F20.un.two && Math.abs(t - F20.un.t) < 0.05) || Math.abs(t - F20.bn.t) < 0.05) ? F20.fill : 0, hk = lerp(lerp(1, GLM.herFill, k), 1, f2);   // (face20: a soft fill on her in its second reaction lens, on from the cut to the cut: against the dark far wall her face sank)
     hemi.intensity *= hk; GLU.uGLamb.value.multiplyScalar(1 / hk);
     hemi.color.lerp(GL_S._hb || (GL_S._hb = new THREE.Color(0x9a2c26)), 0.6 * k); hemi.groundColor.lerp(GL_S._hg || (GL_S._hg = new THREE.Color(0x2a0c0c)), 0.6 * k);
     // (the key sits up and to one side of the lens, steady: hung on the wrist lamp itself it swung and stuttered across her every frame)
@@ -20236,8 +20285,9 @@ function evsQ(t) { if (EVQ.t === t) return EVQ; EVQ.t = t;   // (the analytic ch
 const evsPt = (t, x, y, z, out) => { const Q = evsQ(t); return (out || new V()).copy(Q.o).addScaledVector(Q.x, x).addScaledVector(Q.z, z).add(_evsU.set(0, y, 0)); }, _evsU = new V();
 const evsOn = (t) => EVS_ON && escapeAt === null && t > T_EVS0 && t < T_EVS1, evsU = (t) => t - T_EVS0;
 /* (12c, sph18; tools) 0..1 while the beat drives her: from her first sight of A to the hand-back */
-function evSeqW(t) { if (!evsOn(t)) return 0; const u = evsU(t); return sst((u - EVS.face) / 0.8) * (1 - sst((u - EVS_X + 1.2) / 1.2)); }
-const evsSlump = (u) => sst((u - EVS.slump) / 0.8) * (1 - 0.6 * sst((u - EVS_X + 1.5) / 1.4));
+const EVS_E = EVS_X - BURN_X;   // (face20: the sequence's own end; "Her face: it burns" is added after it, so everything here ends where it did)
+function evSeqW(t) { if (!evsOn(t)) return 0; const u = evsU(t); return sst((u - EVS.face) / 0.8) * (1 - sst((u - EVS_E + 1.2) / 1.2)); }
+const evsSlump = (u) => sst((u - EVS.slump) / 0.8) * (1 - 0.6 * sst((u - EVS_E + 1.5) / 1.4));
 /* her face, roughly, where the beat puts her (for what she reacts to; the heads use her real head) */
 const evsFace = (t, u, out) => evsPt(t, 0.02, 0.6 - 0.5 * evsSlump(u), 0.2 + 0.1 * evsSlump(u), out);
 /* ---- the heads: their head point (h*, the stalk's end) and aim (a*) in the frame, its eversion e (of its full length), its lips (l) ---- */
@@ -20268,11 +20318,11 @@ function spwEvertAt(i, t) {
   if (!evsOn(t) || i > 1) return null; const u = evsU(t), pulse = Math.pow(0.5 + 0.5 * Math.sin(u * 4.4 + i), 3);
   if (i === 0) { const s = clamp((u - EVS.unroll - 0.2) / 3.1, 0, 1) * 9, f = s - Math.floor(s), ring = (Math.floor(s) + sst(Math.min(1, f * 1.7))) / 9;   // (ring by ring: a lurch, a hold)
     const e = 0.08 + 0.78 * ring - 0.12 * sst((u - EVS.rear) / 0.6) * (1 - sst((u - EVS.rear - 2.6) / 0.6)) + 0.06 * Math.sin(u * 0.8);
-    const l = sst((u - EVS.unroll - 1.9) / 1.2) * (0.75 + 0.25 * sst((u - EVS.fake + 0.8) / 0.5) * (1 - sst((u - EVS.fake - 0.5) / 0.6))) * (1 - sst((u - EVS_X + 1) / 0.8));
+    const l = sst((u - EVS.unroll - 1.9) / 1.2) * (0.75 + 0.25 * sst((u - EVS.fake + 0.8) / 0.5) * (1 - sst((u - EVS.fake - 0.5) / 0.6))) * (1 - sst((u - EVS_E + 1) / 0.8));
     const rb = SPEW21_LS ? sst((u - EVS.aSpew + 0.62) / 0.45) * (1 - sst((u - EVS.aSpew - 1.5) / 0.7)) : 0;   // (spew21: its proboscis draws most of the way in as it rears back to fire)
     return { ext: 0.42 * clamp(e * (1 - 0.65 * rb), 0.02, 0.92), lips: l, pulse }; }
   const e = sst((u - EVS.bIn - 0.5) / 1.1) * (1 - sst((u - EVS.bOut) / 0.8)) * 0.78 + 0.2 * sst((u - EVS.bOut - 0.3) / 0.6);
-  return { ext: 0.42 * clamp(e, 0.02, 0.9), lips: sst((u - EVS.bIn - 0.9) / 0.9) * (1 - sst((u - EVS_X + 1) / 0.8)), pulse, near: sst((u - EVS.bIn - 0.3) / 1.0) * (1 - sst((u - EVS.bOut - 0.1) / 0.4)) };
+  return { ext: 0.42 * clamp(e, 0.02, 0.9), lips: sst((u - EVS.bIn - 0.9) / 0.9) * (1 - sst((u - EVS_E + 1) / 0.8)), pulse, near: sst((u - EVS.bIn - 0.3) / 1.0) * (1 - sst((u - EVS.bOut - 0.1) / 0.4)) };
 }
 /* (spwFrame) out of its wall: B sinks into its own and comes out again for its turn; S4 is drawn up into the roof till the deluge */
 function evsOut(i, t) {
@@ -20284,7 +20334,7 @@ function evsOut(i, t) {
 /* (spwFrame) A's and B's head point and aim, in place of their lanes; eased in from the lanes and back out to them */
 const _evsH = new V(), _evsT = new V();
 function evsPlace(i, t, ti) {
-  const u = evsU(t), w = sst((u + 0.6) / 0.8) * (1 - sst((u - EVS_X + 1.2) / 1.2)); if (w <= 0) return;
+  const u = evsU(t), w = sst((u + 0.6) / 0.8) * (1 - sst((u - EVS_E + 1.2) / 1.2)); if (w <= 0) return;
   if (i === 0) { const a = evsTrackA(u), wv = sst((u - EVS.rear) / 0.6) * (1 - sst((u - EVS.bIn - 0.4) / 0.8));   // (it weaves as it rears: slow, wide)
     evsPt(t, a.hx + 0.13 * wv * Math.sin(u * 2.6) + 0.02 * Math.sin(u * 0.9), a.hy + 0.06 * wv * Math.sin(u * 1.7 + 1) + 0.015 * Math.sin(u * 1.3), a.hz + 0.04 * wv * Math.sin(u * 2.1 + 2), _evsH);
     evsPt(t, a.ax + 0.1 * wv * Math.sin(u * 2.6 - 0.5), a.ay, a.az, _evsT); }
@@ -20302,7 +20352,7 @@ function evsMouthClear(sp, k) {   // her body's nearest approach to B's probosci
   return m; }
 function evsExt(S, i, t, sp, k, c, n) {
   const ev = sp.evx ? spwEvertAt(i, t) : null; sp.evF = -1; sp.evL = 0; sp.evP = 0; if (!ev) return;
-  const u = evsU(t), w = sst((u + 0.4) / 0.6) * (1 - sst((u - EVS_X + 0.9) / 0.8)); sprHerPt("head", _hT0, _evsM);
+  const u = evsU(t), w = sst((u + 0.4) / 0.6) * (1 - sst((u - EVS_E + 0.9) / 0.8)); sprHerPt("head", _hT0, _evsM);
   const reach = (m) => clamp((_hT0.distanceTo(_evsM) - m) / 0.85 / k - 0.19, 0.008, 0.42);   // (the length that brings its mouth to m off her face, sagging as it does)
   let E = Math.min(ev.ext, reach(0.13)); if (i === 1 && ev.near > 0) E = lerp(E, reach(0.07), ev.near);
   E = lerp(sp.maxExt, Math.min(E, sp.capM ?? 0.42), w); sp.evL = ev.lips * w; sp.evP = ev.pulse; sp.evF = Math.max(0.008, E); sp.maxExt = sp.evF;
@@ -20336,24 +20386,33 @@ function evsImpact(P, t, w) {
   /* (qa20 Q50, content: the deluge must never pour onto her upturned face. She sees the roof's bulb open (one glance up, under 0.25 s, over
      0.2 s before any fluid), then ducks hard: chin to her chest, both forearms crossed over the crown of her head, shoulders hunched, curled:
      down and hidden before first contact (deluge + 0.14), down through the whole flow and its slugs' start, lifting only after it stops) */
-  const G = w * sst((u - EVS.deluge + 0.45) / 0.1) * (1 - sst((u - EVS.deluge + 0.33) / 0.12)), K = w * sst((u - EVS.deluge + 0.22) / 0.3) * (1 - sst((u - EVS.deluge - 2.2) / 0.7));
+  const G = 0, K = 0;   // (the glance and the duck: evsGuard, below, on its own clock)
   if (!(A > 0 || B > 0 || D > 0 || G > 0 || K > 0)) return P;
   const o = tnBodyPt(P, 0, 0, 0, _eiO), r = tnBodyPt(P, 1, 0, 0, _eiR).sub(o).setY(0), f = tnBodyPt(P, 0, 0, 1, _eiF).sub(o).setY(0); if (r.lengthSq() < 1e-6 || f.lengthSq() < 1e-6) return P; r.normalize(); f.normalize();
-  const dp = _eiD.set(0, 0, 0).addScaledVector(r, 0.1 * A - 0.05 * B).addScaledVector(f, 0.06 * D); dp.y = -(0.07 * A + 0.02 * B + (0.07 + 0.1 * sag) * D);
+  const dp = _eiD.set(0, 0, 0).addScaledVector(r, 0.1 * A - 0.05 * B).addScaledVector(f, 0.03 * D); dp.y = -(0.07 * A + 0.02 * B + (0.04 + 0.05 * sag) * D);
   const y0 = P.hip.y; P.hip.add(dp); P.hip.y = Math.max(P.hip.y, Math.min(y0, poolYAt(t) + 0.2)); dp.y = P.hip.y - y0;
   const ta = 0.45 * A - 0.2 * B, ca = Math.cos(ta), sa = Math.sin(ta); P.yaw += wrapA(Math.atan2(f.x * ca + r.x * sa, f.z * ca + r.z * sa) - Math.atan2(f.x, f.z));   // (turned away to her right under A; to her left from B's splash)
   P.roll += EVS_ROLL * (0.26 * A - 0.12 * B); P.spineZ = (P.spineZ || 0) + EVS_ROLL * (0.16 * A - 0.08 * B);   // (her left shoulder driven down)
   P.spine += 0.16 * A + 0.1 * B + 0.3 * D; P.pitch += 0.08 * A + 0.2 * D; P.headX = Math.min(0.8, P.headX + 0.12 * A + 0.22 * D); P.headZ = (P.headZ || 0) + EVS_ROLL * (0.2 * A - 0.15 * B);
   P.lKnee += 0.3 * D + 0.12 * A; P.rKnee += 0.3 * D + 0.06 * A; P.lHip -= 0.22 * D; P.rHip -= 0.22 * D;
   for (const k of ["ikL", "ikR"]) if (P[k] && P[k].p) P[k] = Object.assign({}, P[k], { p: P[k].p.clone().add(dp) });   // (her shielding arms go with her)
+  P.squint = Math.max(P.squint || 0, Math.min(1, A + D)); return P;
+}
+/* (the parent's ruling on the after-slugs: her guard stays up, head low, until the last slug (deluge + 3.5), flinching at each, and she lifts
+   only after. On its own clock, not the pin's weight: the pin lets go from deluge + 1.3 and the beat ends at + 2.6) */
+function evsGuard(P, t) {
+  const u = t - T_EVS0; if (u < EVS.deluge - 0.5 || u > EVS.deluge + 4.5) return P;
+  const G = sst((u - EVS.deluge + 0.45) / 0.1) * (1 - sst((u - EVS.deluge + 0.33) / 0.12)), K = sst((u - EVS.deluge + 0.22) / 0.3) * (1 - sst((u - EVS.deluge - 3.7) / 0.7));
+  const kk = (a, s) => s * sst((u - a) / 0.14) * (1 - sst((u - a - 0.16) / 0.34)), F = K * (kk(EVS.deluge + 2.12, 1) + kk(EVS.deluge + 2.5, 0.9) + kk(EVS.deluge + 2.95, 0.8) + kk(EVS.deluge + 3.5, 0.7));
+  P.spine += 0.14 * F; P.pitch += 0.05 * F; P.hip.y -= 0.035 * F;   // (a flinch under each slug)
   if (G > 0 || K > 0) { P.headX = lerp(P.headX - 1.1 * G, 0.85, K); P.headY = lerp(P.headY, 0, Math.max(G, K)); P.headZ = lerp(P.headZ || 0, 0, K); P.spine += 0.22 * K; P.pitch += 0.1 * K;
     for (const sg of [-1, 1]) { const k = sg > 0 ? "ikR" : "ikL", o0 = P[k], cr = tnBodyPt(P, -0.07 * sg, 0.59 + 0.025 * sg, 0.3);   // (each wrist over the crown, past the middle: crossed, the right one on top)
       P[k] = { p: o0 && o0.p ? o0.p.clone().lerp(cr, K) : cr, w: o0 ? lerp(o0.w, 1, K) : K, hint: o0 && o0.hint ? o0.hint : new V(0, -0.9, 0) }; } }
-  P.squint = Math.max(P.squint || 0, Math.min(1, A + D)); return P;
+  return P;
 }
 function evsPin(t) {
   if (!evsOn(t)) return null; const u = evsU(t), P = _evsP, kk = (a) => kick(T_EVS0 + a, 0.2, t);   // (round 20: 0.2 s springs: a start, not a snap)
-  P.w = sst((u - EVS.face + 0.1) / 0.7) * (1 - sst((u - EVS_X + 1.3) / 1.3)); evsPt(t, 0, 0, 0, P.wall);   // (round 20, lab18: w from EVS.face - 0.1, so her arms are down from the shot's first frame)
+  P.w = sst((u - EVS.face + 0.1) / 0.7) * (1 - sst((u - EVS_E + 1.3) / 1.3)); evsPt(t, 0, 0, 0, P.wall);   // (round 20, lab18: w from EVS.face - 0.1, so her arms are down from the shot's first frame)
   P.back = sst((u - EVS.come - 0.1) / (EVS.wall - EVS.come - 0.1)); P.slump = evsSlump(u);
   P.disgust = sst((u - EVS.brush + 0.5) / 0.5) * (1 - sst((u - EVS.bOut - 0.1) / 0.5));
   P.hit = evsHitEnv(u); P.flinch = Math.min(1, 0.8 * kk(EVS.wall) + 0.9 * kk(EVS.brush + 0.05) + 1.3 * kk(EVS.aSpew + 0.1) + 0.8 * kk(EVS.aSpew + 0.55) + kk(EVS.bSpew + 0.12) + kk(EVS.deluge + 0.1) + 0.6 * kk(EVS.fake + 0.05));
@@ -20365,7 +20424,7 @@ function evsPin(t) {
 function evsWear(tt, W) { if (!EVS_ON || tt < T_EVS0 + EVS.aSpew) return; const a = sm(T_EVS0 + EVS.aSpew + 0.1, T_EVS0 + EVS.aSpew + 1.1, tt);
   W.sleeves = Math.min(1, W.sleeves + 0.22 * a); W.acid = Math.min(1, W.acid + 0.12 * a * (1 - 0.5 * sm(T_EVS1, T_EVS1 + 3, tt))); }
 function evsInit() {
-  if (!EVS_ON) return; { const _p = pose; pose = function (t) { const P = _p(t), pin = evsPin(t); return pin && pin.w > 0 ? (END20 ? evsImpact(herPinned(P, t, pin), t, pin.w) : herPinned(P, t, pin)) : P; }; }
+  if (!EVS_ON) return; { const _p = pose; pose = function (t) { const P = _p(t), pin = evsPin(t); if (!END20) return pin && pin.w > 0 ? herPinned(P, t, pin) : P; return evsGuard(pin && pin.w > 0 ? evsImpact(herPinned(P, t, pin), t, pin.w) : P, t); }; }
   { const _h = herPinAt; herPinAt = (t) => evsOn(t) ? evsPin(t) : _h ? _h(t) : null; }
   const K = (u, n, d, z, o) => ({ t: T_EVS0 + u, d, z, e: fExpr(n, o) });
   F_MAIN.push(K(EVS.face + 0.05, "alarm", 0.12, 0.5), K(EVS.face + 0.45, "terror", 0.3, 0.6), K(EVS.wall, "gasp", 0.12, 0.5), K(EVS.slump + 0.5, "dread", 0.4, 0.7), K(EVS.rear + 0.3, "terror", 0.3, 0.6),
@@ -20388,6 +20447,7 @@ function evsShots(t, out) {
   add("It rears over her", EVS.rear + 0.1, () => [L(0.45, dr(-0.15, -0.1, 8.4, 10.6), 1.15), evsPt(t, -0.25, dr(0.45, 0.5, 8.4, 10.6), 0.6)]);
   add("The second one (close)", EVS.bIn + 0.5, () => [L(dr(0.25, 0.15, 11, 14), dr(0.05, 0.02, 11, 14), dr(0.95, 0.85, 11, 14)), evsPt(t, 0.12, 0.08, 0.32)]);
   add("It spews by her", EVS.aSpew - 0.6, () => [L(dr(0.12, 0.08, 14.4, 17), dr(0.38, 0.32, 14.4, 17), 1.85), evsPt(t, 0.0, -0.05, 0.25)]);   // (between A's stalk on her left and B's on her right)
+  if (BURN_X > 0) out.push(["Her face: it burns", T_EVS1 - BURN_X, () => f20BurnLens(t), 0, undefined, () => f20BurnCut(t)]);   // (face20, 11c: added time, after the deluge's last slug)
   add("The roof lets go", EVS.deluge - 0.55, () => [L(dr(-0.75, -0.65, 16.8, 20), -0.05, 1.45), evsPt(t, 0.05, 0.25, 0.25)]);
 }
 if (EVS_ON) window.__evs = { t0: T_EVS0, t1: T_EVS1, K: EVS, clr: EVS_CLR, shot: () => SPW_SHOT.name,
@@ -22462,6 +22522,7 @@ const STORY_LOCKED = new Set(["Dragged down (one take)", "The collar (section)",
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
 const STORY_NEW = new Set(["Under (section)", "The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
 if (EVS_ON) for (const n of ["The everter unrolls (close)", "Her face: it unrolls at her", "It comes at her", "It rears over her", "The second one (close)", "It spews by her", "The roof lets go"]) STORY_NEW.add(n);   // (round 19, acid18 12dz)
+if (typeof BURN_X !== "undefined" && BURN_X > 0) STORY_NEW.add("Her face: it burns");   // (face20: the added shot at the everter sequence's end)
 if (EVB_ON) for (const n of ["Something in the pool (close)", "Her face: it is in here with her", "It comes for her", "It comes for her (close)", "She cuts it", "The cut (close)", "It goes under", "A breath", "The stomach turns on her"]) STORY_NEW.add(n);   // (round 19, 12dx)
 function storyList(t, P) {
   const L = shotList(t, P), by = new Map(L.map((s) => [s[0], s])), her = P.hip.clone(), xr = XRAY_ON, out = L.slice();
@@ -24735,7 +24796,7 @@ function resize() {
   renderer.setSize(VIEW.w, VIEW.h, false); cam.aspect = VIEW.w / VIEW.h; cam.updateProjectionMatrix(); makeTargets(); }
 addEventListener("resize", resize);
 if (innerWidth < 760) $("knobs").open = false;
-let st0 = "vhs80"; try { st0 = localStorage.getItem("snaptrap-style") || "vhs80"; } catch (e) {}   // first-time visitors get the VHS '80s look
+let st0 = "vhs80"; try { st0 = localStorage.getItem("snaptrap-style") || (LOOK.auto ? "ps1" : "vhs80"); } catch (e) {}   /* (mob20: the low-poly models a slow phone was given come with their own style, as the Models button gives them) */   // first-time visitors get the VHS '80s look
 if (!STYLES[st0]) st0 = "vhs80";
 resize();
 applyStyle(st0);
@@ -25007,7 +25068,11 @@ function frameBody(now, force) {
     if (Q.acc >= 1500 && Q.n >= 6) { if (Q.acc / Q.n > 26 && now - Q.since > 1500) setQuality("auto", "low"); Q.acc = 0; Q.n = 0; }
   }
   if (Q.lastDrawn && playing && !document.hidden) { const ft = now - Q.lastDrawn; if (ft > 0 && ft < 500) Q.fps = Q.fps > 0 ? Q.fps + (1000 / ft - Q.fps) * 0.05 : 1000 / ft; }   // (the Run setup panel's readout)
-  if (PHONE.on && !LOOK.ps1 && !Q.hinted && playing && Q.fps > 0 && Q.fps < 12 && t > 24) { Q.hinted = true; toast("RUNNING SLOW \u00b7 SETUP: PS1 MODELS RUN ABOUT 2X FASTER"); }   // (mob20, phone mode: said once, when the detailed models hold under 12 fps in the gut; nothing is switched for the viewer)
+  if (PHONE.on && !LOOK.ps1 && !Q.hinted && playing && Q.fps > 0 && Q.fps < 16 && t > 22) { Q.hinted = true;   // (mob20, phone mode: once, when the detailed models hold under 16 fps in the gut. Nothing is switched under the viewer: the film plays on; the next load uses the low-poly models (unless they chose the models themselves), and a line offers the switch now)
+    let auto = false; try { auto = !LOOK.chosen && localStorage.getItem("snaptrap-phone-automodels") !== "off"; if (auto) localStorage.setItem("snaptrap-phone-fast", "ps1"); } catch (e) {}
+    const b = document.createElement("button"); b.id = "ph-fast"; b.type = "button"; b.textContent = auto ? "RUNNING SLOW \u00b7 TAP FOR THE FASTER PS1 MODELS NOW (RELOADS) \u00b7 NEXT TIME THEY LOAD BY THEMSELVES" : "RUNNING SLOW \u00b7 TAP FOR THE FASTER PS1 MODELS (RELOADS)";
+    b.onclick = () => { try { localStorage.setItem("snaptrap-phone-fast", "ps1"); if (!auto) { localStorage.setItem("snaptrap-models", "ps1"); localStorage.setItem("snaptrap-style", "ps1"); } } catch (e) {} location.reload(); };
+    document.body.appendChild(b); setTimeout(() => b.remove(), 12000); }
   Q.lastDrawn = now; Q.frameN++;
   const rdt = Math.max(0, (now - lastReal) / 1000), dt = Math.min(0.05, rdt); lastReal = now;   // dt: the camera's and the sound's step (as ever)
   const real = now / 1000;
@@ -25034,7 +25099,7 @@ function frameBody(now, force) {
   //  state, puts the lens where that step will put it, so they part round THIS frame's lens. Placed only after them, it read last frame's,
   //  and in real-time play a wall stood in front of it, 60.42 / 60.45)
   flyCam(dt); if (orbit.follow && S.cam === "free") followTrial(dt); else placeCam(P);
-  pitAnim(t); gutAnim(t, real); dreadLight(t); hzFrame(t); dreadRemainsAt(t);
+  pitAnim(t); if (END20) armCalm(t, true); gutAnim(t, real); dreadLight(t); hzFrame(t); dreadRemainsAt(t);
   const lean = S.clutter === "lean";
   pitGroup.userData.nodules.visible = !lean; spores.visible = !lean || t < T_EDGE; teethRings[3].visible = teethRings[4].visible = !lean;
   // the tooth rows the lens is down among, and those under it, are not drawn while a lens is in the funnel over the throat in Act IV: seen
@@ -25313,10 +25378,12 @@ const SETUP_LIST = [
   ["snaptrap-models", "Models", [["detailed", "Detailed"], ["ps1", "PS1 (low-poly)"]], "Look"],
   ["snaptrap-phone", "Phone mode (lighter load and frames)", [["auto", "Auto (on for a phone)"], ["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-phone-lite", "Phone mode: lighter gut simulation", [["on", "On"], ["off", "Off"]], "Look"],
+  ["snaptrap-phone-automodels", "Phone mode: load the PS1 models after a slow run", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-phone-lift", "Phone mode: lift the dark shots", [["on", "On"], ["off", "Off"]], "Look"],
   ["snaptrap-gutlook", "Gut look", [["wet", "Wet"], ["classic", "Classic"], ["lamp", "Lamp"], ["biolum", "Bioluminescent"], ["gel", "Gel"]], "Look"],
   ["snaptrap-face", "Her face", [["new", "New"], ["classic", "Classic"]], "Her"],
   ["snaptrap-bold-her", "Her look", [["bold", "Bold"], ["classic", "Classic"]], "Her"],
+  ["snaptrap-burn", "Her face: it burns (1.4 s added after the deluge; needs her round 20 face)", [["on", "On"], ["off", "Off"]], "Her"],
   ["snaptrap-face20", "Her face (round 20: eyes on the threat, flinches, ears, disgust, exhaustion)", [["on", "On"], ["off", "Off"]], "Her"],
   ["snaptrap-title", "Opening", [["cold", "Cold open"], ["classic", "Classic"]], "Opening"],
   ["snaptrap-open20", "Opening polish (round 20)", [["on", "On"], ["off", "Off (v40.90)"]], "Opening"],
@@ -25369,6 +25436,7 @@ const SETUP_LIST = [
 ];
 const setupGet = (k, opts) => { let v = null; try { v = localStorage.getItem(k); } catch (e) {} return opts.some((o) => o[0] === v) ? v : opts[0][0]; };
 const SETUP_NOW = Object.fromEntries(SETUP_LIST.map(([k, , o]) => [k, setupGet(k, o)]));   // what this run was loaded with
+if (LOOK.auto) SETUP_NOW["snaptrap-models"] = "ps1";   // (mob20: a slow phone was given the low-poly models, 01_core LOOK)
 { const dlg = document.createElement("div"); dlg.id = "setup"; dlg.className = "panel"; dlg.hidden = true; dlg.setAttribute("role", "dialog"); dlg.setAttribute("aria-label", "Run setup");
   const st = document.createElement("style"); st.textContent = `
 #setup { position: fixed; z-index: 9; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 32px)); max-height: calc(100% - 48px); overflow: auto; padding: 14px 16px; pointer-events: auto; }
