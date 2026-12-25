@@ -335,7 +335,7 @@ function frameBody(now, force) {
   updateDust(t); updateSpores(real); updateBirds(t);
   if (cam.position.y < groundH(cam.position.x, cam.position.z) - 0.06 || (inGut(t) && cam.position.y < 0)) spores.visible = dust.visible = birds.visible = false;   // (the overlay has no depth test: from under the ground, or down in the gut, the pit's spores and dust showed through the earth and the walls)
   else dust.visible = true;
-  if (FIX18) spores.visible = fireflies.visible = false;   // (fix18: the film has no floating dots: the spores (150 white 1 px motes, 0-13.6 s) and the fireflies (pale lime, 0-9 s and 89.6-92 s) drifted in mid-air)
+  if (FIX18) spores.visible = fireflies.visible = tnSap.visible = gush.visible = false;   // (fix18: the film has no floating dots: the spores (150 white 1 px motes, 0-13.6 s) and the fireflies (pale lime, 0-9 s and 89.6-92 s) drifted in mid-air); r19 qa19 #17: the severed tentacle's sap squares (12c tnSap, 66.4-67.2, yellow-green when SPW_AMBER is off) and the spit-back's gush droplets (12d, ~80.4) hung in the air as dots in the stab's hit-stop and the spit-back (hidden here, no edit to 12c)
 
   if (rain.visible) {
     const c = cam.position;
