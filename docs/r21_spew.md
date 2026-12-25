@@ -84,3 +84,15 @@ Clip: `img/r21/spew/b5_spews_detailed.mp4`; close crops `img/r21/spew/b5_close_d
 Still wrong: the mist is very faint in stills (not yet judged in motion on PS1); the deluge is at the 1 ms budget on the detailed model;
 the deluge column still crosses behind her head from the lens (it lands on her upper back by the wall); A's head is in the dim corner of the
 frame while it fires (cam19).
+
+## Batch 6: the deluge is a mass that breaks (qa20 Q50)
+
+- Its centre is aimed at her hunched shoulders and upper back, at least 19 cm behind her crown, by the wall; never at her head.
+- The flow is a first heavy slug (0.35 s), then two more surges, thin between them (`surgeD`); each surge lands on another side of her
+  shoulders (`dSide`: centre, 12 cm to one side, 12 cm to the other), so nothing is held on one spot for more than about 0.4 s.
+- The ropes thrown off it go mostly out to both sides (curtains off her shoulders) and follow the surges.
+
+Gates: seek_test OK on both; still_ab toggle off against dev v41.02 (off), 6 times, 0.000% on both; clip_check 95 .. 125 on both, 0 bad steps.
+Stills from the film lens at deluge + 0.2, + 0.8, + 1.5 s on both models: `img/r21/spew/q50/` (and `sheet.jpg`: detailed above, PS1 below, + 0.2 .. + 1.8).
+
+Still wrong: from this low, close lens the column is still seen in front of the wall right beside and behind her head; her pose is end20's.
