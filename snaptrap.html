@@ -762,6 +762,9 @@ const T_HER_END = FIX18 ? T_BONES : T_BLACK + 0.2, T_HER_HOLD = T_BLACK + 0.38;
 /* fix18: and the epilogue's switches (the pool drained to its low level, the tentacles gone, the walls' slow breath, the remains herded,
    her lamp out) come at that same cut, not inside "Under (section)" at T_BLACK, where the flood drained in one frame. Off: T_BLACK */
 const T_EPI = FIX18 ? T_BONES : T_BLACK;
+/* (end20, qa19 53: the gut's look, sky, tape look and her wet look all went over to the clearing's across the last 0.4 s before the cut
+   to it, which the old black hid; with the dim dip in its place the jungle's light stood in the stomach. They hold to the cut) */
+const afterOut = (t) => END20 ? (t < T_AFTER ? 0 : 1) : sm(T_AFTER - 0.4, T_AFTER, t);
 const herT = (t) => FIX18 && escapeAt === null && t > T_HER_HOLD && t < T_BONES ? T_HER_HOLD : t;
 const stats = { mash: 0, peak: 0, cuts: 0, slashHit: null, bites: 0 };
 const QTE0 = T_TRIP + 0.3, QTE1 = T_SNAP - 0.08;
@@ -8262,11 +8265,15 @@ function spsSq(r, t) { if (!SPH_SLAM) return 0; const th = r === "thr", e = th ?
 function spsAdv(M, i, t, creep) { const s = t - M[i], P = M[i + 1] - M[i]; if (s <= 0) return 0; if (s >= P) return 1;
   const u = Math.min(1, s / (SPS.drag * P)), f = 1 - (1 - u) * (1 - u) * (1 - u) * (1 + 3 * u); const v = s / P; return creep ? 0.5 * f + 0.5 * v * v * v * (v * (v * 6 - 15) + 10) : f; }
 /* what her pose reads of the ring working at her: the slam's blow (slam), the bite (new / classic) */
-const chewPose = (r, t) => SPH_SLAM ? chewEnv(r, t) * (0.3 + 0.7 * spsHit(r, t)) : chewAt(r, t);
+/* (end20, the parent: the blow came on over 30 ms (spsHit) and her head went 27 .. 30 degrees in one frame on every slam, 60.14 .. 64.39, in
+   close-up on her face. What her POSE reads of the blow comes on over 0.1 s and lands on the same mark; the ring itself still slams) */
+function spsHitP(r, t) { if (!END20) return spsHit(r, t); const i = spsI(r, t); if (i < 0) return 0; const M = spsMk(r), s = t - M[i];
+  return s >= 0 ? Math.exp(-s / SPS.hit) : Math.max(sm(-0.1, 0, s), i > 0 ? Math.exp(-(t - M[i - 1]) / SPS.hit) : 0); }
+const chewPose = (r, t) => SPH_SLAM ? chewEnv(r, t) * (0.3 + 0.7 * spsHitP(r, t)) : chewAt(r, t);
 /* the blow carries through her: head snapped down, back curled, breath driven out; arms and legs whip and settle (spsWhip). Pure in t */
 function spsPose(P, t, tn) {
   if (!SPH_SLAM || escapeAt !== null) return;
-  for (const r of ["thr", "car"]) { const e = spsEnv(r, t); if (e <= 0) continue; const h = e * spsHit(r, t), w = spsWhip(r, t);
+  for (const r of ["thr", "car"]) { const e = spsEnv(r, t); if (e <= 0) continue; const h = e * spsHitP(r, t), w = spsWhip(r, t);
     P.headX += 0.3 * h; P.spine += 0.14 * h; P.squint = Math.max(P.squint, 0.95 * h); P.mouth = lerp(P.mouth, 0.55, 0.6 * h);
     // (the limbs IN the ring do not whip: the throat has her ribs, arms free above and legs below; the cardia has her legs and hips, so
     //  there only her arms whip: her legs jerking in the ring dragged the rim with them)
@@ -8495,7 +8502,11 @@ function gulletStages(P, t, o) {
     P.lSh = [lerp(P.lSh[0], lerp(-0.75 + 0.08 * sh2, -2.55 + 0.12 * Math.sin(gPh(t) * 9), up), cw), lerp(P.lSh[1], lerp(0.78, 0.35, up), cw)];
     P.rSh = [lerp(P.rSh[0], lerp(-0.7 - 0.08 * sh2, -2.5 - 0.12 * Math.sin(gPh(t) * 8), up), cw), lerp(P.rSh[1], lerp(-0.78, -0.35, up), cw)];
     P.lEl = lerp(P.lEl, lerp(-1.75 + 0.1 * sh2, -0.45, up), cw); P.rEl = lerp(P.rEl, lerp(-1.7 - 0.1 * sh2, -0.45, up), cw);
-    P.headX = lerp(P.headX, lerp(0.05 + 0.2 * pg, -0.7, up), cw); P.mouth = lerp(P.mouth, lerp(0.2, 0.9, up), cw); P.squint = Math.max(P.squint, cw * (0.95 * pg + 0.3 * up)); P.spine = lerp(P.spine, 0.22 * pg - 0.12 * up, cw); }
+    /* (end20, the parent: her head ticked 27 .. 30 degrees in a frame on every pump, 60.14 .. 64.39, on her face in close-up: the grip comes on
+       over 60 ms (pumpGrip) and took her head from thrown back to chin down, 0.95 rad, with it. Her head, spine and face read the grip coming
+       on over 0.16 s, landing on the same mark; her arms and the ring keep pumpGrip's own) */
+    const pgH = END20 && GUL_PERI ? (() => { const q = gulBeatPh(t); return q < 0 ? sm(-0.16, 0, q) : pg; })() : pg, upH = pp * (1 - pgH);
+    P.headX = lerp(P.headX, lerp(0.05 + 0.2 * pgH, -0.7, upH), cw); P.mouth = lerp(P.mouth, lerp(0.2, 0.9, upH), cw); P.squint = Math.max(P.squint, cw * (0.95 * pgH + 0.3 * upH)); P.spine = lerp(P.spine, 0.22 * pgH - 0.12 * upH, cw); }
   const gaspC = spr(T_UNCHOKE, 0.12, t, 0.6) * (1 - sm(T_UNCHOKE + 0.6, T_UNCHOKE + 1.0, t));   // it lets go: a gasp as it drags her on
   if (gaspC > 0) { P.headX = lerp(P.headX, -0.8, gaspC); P.mouth = lerp(P.mouth, 1, gaspC); P.squint = lerp(P.squint, 0.15, gaspC); }
   // the rings wracking her (12a1 slvGrip: how hard the gullet's muscle rings grip her shoulders, chest, hips and thighs on the pump clock):
@@ -10369,7 +10380,7 @@ function herPinned(P, t, pin) {
   const cor = LAB19 ? c01(pin.cor, 1) : 0;   // (lab19, qa19 #29: cornered, not on a bench: pressed back and low, knees drawn up and scrabbling, hands flat on the wall or warding, face turned from its mouth)
   const py = poolYAt(t), drop = Math.max(0, Math.min(0.12 + 0.2 * cor * (1 - stepEarly(pin)) + PIN_SIT * sl, pin.wall.y - py - PIN_DRY));
   const wl = _pnA.copy(pin.wall); wl.y -= drop; const wd = wl.sub(STO); stoWallAt(wd, t, _pnW); n.copy(STO).sub(_pnW).normalize();
-  const hipW = _pnA.copy(_pnW).addScaledVector(n, PIN_IN + (END20 && LOOK.ps1 && t > T_EVS0 ? 0.1 : 0) + 0.03 * str - 0.02 * fl);   /* (end20, qa19 #39: the ps1 model's shoulders are wider and went up to 44 mm through the wall she is pinned to, 99.55 .. 100.3: in the everter sequence she stands 10 cm further off it) */ hipW.y = Math.max(hipW.y, py + PIN_DRY);
+  const hipW = _pnA.copy(_pnW).addScaledVector(n, PIN_IN + (END20 && LOOK.ps1 && t > T_EVS0 ? 0.1 - 0.1 * sm(T_EVS0 + EVS.slump - 0.4, T_EVS0 + EVS.slump + 0.8, t) : 0) + 0.03 * str - 0.02 * fl);   /* (end20, qa19 #39: the ps1 model's shoulders are wider and went up to 44 mm through the wall she is pinned to, 99.55 .. 100.3: in the everter sequence she stands 10 cm further off it) */ hipW.y = Math.max(hipW.y, py + PIN_DRY);
   const stepU = back * 5, stepE = Math.sin(Math.PI * back), bob = stepE * 0.025 * Math.abs(Math.sin(Math.PI * stepU));        // (five shuffling steps; she dips on each)
   const bk = back + stepE * 0.03 * Math.sin(2 * Math.PI * stepU);                                    // (each step a hitch, not a glide)
   P.hip.lerp(hipW.clone().lerp(P.hip, 1 - clamp(bk, 0, 1)), w); P.hip.y -= w * bob;
@@ -17971,7 +17982,7 @@ if (GUTLOOK_ON) { GL_S.lamp.set(GLM.lamp); GL_S.room.set(GLM.room); GL_S.acid.se
 /* per frame, after xrayFrame (17_game): the uniforms, the lights' colours, the acid, the post grade. xr: this frame's X-ray mode */
 function gutLookFrame(t, xr) {
   if (!GUTLOOK_ON) return;
-  const inside = escapeAt === null ? sm(T_IN - 0.25, T_GULP, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t)) : 0;
+  const inside = escapeAt === null ? sm(T_IN - 0.25, T_GULP, t) * (1 - afterOut(t)) : 0;
   const k = inside, dark = glDark(t) * GLM.dark, xk = xr ? 1 : 0, ps1 = LOOK.ps1 ? 1 : 0;
   GLU.uGLk.value = k;
   const amb = lerp(GLM.amb * (1 - 0.85 * dark), 0.9, xk);                   // (the X-ray views: the walls seen from the earth keep their fill)
@@ -18237,10 +18248,10 @@ const BS_S = { up: new V(), rim: new V(), a: new V(), b: new V(), circ: [] };
 function boldStoFrame(t, xr) {
   if (!BOLD_STO) return;
   gush.material.opacity = 0.5;                                                  // (the spit-back's gush, 12d (after this chunk): less of a green firework)
-  const k = escapeAt === null && stomach.visible ? sm(T_FALL - 0.6, T_FALL, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t)) : 0;
+  const k = escapeAt === null && stomach.visible ? sm(T_FALL - 0.6, T_FALL, t) * (1 - afterOut(t)) : 0;
   // (sph18d: the acid's own weight: under slam the exit's section shots look down on it from T_EXIT, 3-4 s before the drop, and without
   //  this it was 12d1's bare lime; the chamber's look still waits for the drop)
-  const kA = Math.max(k, EXIT_X > 0 && escapeAt === null && stomach.visible ? sm(T_EXIT - 0.6, T_EXIT, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t)) : 0);
+  const kA = Math.max(k, EXIT_X > 0 && escapeAt === null && stomach.visible ? sm(T_EXIT - 0.6, T_EXIT, t) * (1 - afterOut(t)) : 0);
   BSU.uBSk.value = k; BSU.uBSkA.value = kA;
   if (kA <= 0.001) { if (typeof strandMesh !== "undefined" && strandMesh && Array.isArray(strandMesh.material)) for (const m of strandMesh.material) if (m.userData.bs) { m.color.copy(m.userData.bs.c); m.emissive.copy(m.userData.bs.e); } return; }
   const dark = typeof glDark === "function" && GUTLOOK_ON ? glDark(t) : 0, py = poolYAt(t), xk = xr ? 1 : 0;
@@ -20315,7 +20326,7 @@ function sprayFrame(t, xr) {
   const on = escapeAt === null && stomach.visible && t > T_FALL - 0.2 && t < T_BLACK + 0.3;
   sprGroup.visible = on; sprSteam.visible = on && !SPHD;   // (r18d batch 6, mix: no steam sprites: its soft additive puffs read as a floating glow dot by her head)
   const [coat, run] = on || (escapeAt === null && t < T_AFTER) ? sprCoat(t) : [0, 0], dark = typeof glDark === "function" && GUTLOOK_ON ? glDark(t) : 0;
-  SPRU.uSprCoat.value.set(coat * (1 - sm(T_AFTER - 0.4, T_AFTER, t)), run, t, LOOK.ps1 ? 1 : 0); SPRU.uSprC.value.setRGB(...(SPW_AMBER ? [0.34, 0.19, 0.04] : [0.3, 0.27, 0.08])).multiplyScalar(1 - 0.6 * dark);   // (batch 5: bile amber under the heads, not olive)
+  SPRU.uSprCoat.value.set(coat * (1 - afterOut(t)), run, t, LOOK.ps1 ? 1 : 0); SPRU.uSprC.value.setRGB(...(SPW_AMBER ? [0.34, 0.19, 0.04] : [0.3, 0.27, 0.08])).multiplyScalar(1 - 0.6 * dark);   // (batch 5: bile amber under the heads, not olive)
   SPR_DBG.coat = coat;
   if (!on) { if (spwKeyL) spwKeyL.intensity = spwWallL.intensity = 0; if (SPW_GLOW) SPW_GLOW.c.value.w = 0; if (spwKeyL && SPW_EVC) SPHD.U.uAcidK.value = 0; return; }
   const T0 = performance.now(); if (BP.t !== t) updateBodyProxy();
@@ -20561,7 +20572,7 @@ function evsImpact(P, t, w) {
   /* (qa19 40, "It spews by her": at herPinned's hit of 0.62 she knelt upright, elbows out and her hands at her chest: it read as hands on
      her hips until A fired. Over the 0.35 s before that shot's cut (so the close-up before it keeps her face) and on to the roof's glance she cowers: curled, her head down and turned from it, sunk a little,
      both forearms up in front of her face with her elbows in and down) */
-  const C = w * sst((u - EVS.aSpew + 0.95) / 0.35) * (1 - sst((u - EVS.deluge + 0.5) / 0.3));
+  const C = w * sst((u - EVS.aSpew + 0.95) / 0.35) * (1 - sst((u - EVS.deluge + 0.75) / 0.3));
   if (C > 0) { P.spine += 0.22 * C; P.pitch += 0.08 * C; P.headX = Math.min(0.75, P.headX + 0.22 * C); P.hip.y -= 0.04 * C;
     for (const sg of [-1, 1]) { const k = sg > 0 ? "ikR" : "ikL", o0 = P[k]; if (!o0 || !o0.p) continue; const tg = tnBodyPt(P, 0.07 * sg, 0.6 - 0.02 * sg, 0.3);
       P[k] = { p: o0.p.clone().lerp(tg, 0.75 * C), w: lerp(o0.w, 1, C), hint: (o0.hint ? o0.hint.clone().normalize() : new V(0, -1, 0)).lerp(new V(0, -1, 0).add(tnBodyPt(P, -0.15 * sg, 0, 0.1, _eiD).sub(P.hip)).normalize(), C) }; } }
@@ -20583,17 +20594,25 @@ function evsImpact(P, t, w) {
    she can look at it; her head lifts out of the duck over the first 0.3 s, dips to the forearm from 0.95 s, one shudder at 1.1 s (a single
    eased heave, no tremble). Hands back over the 0.5 s round the sequence's end */
 function evsBurn(P, u) {
-  const v = u - EVS_E, W = sst((v + 0.3) / 0.45) * (1 - sst((u - EVS_X + 0.1) / 0.5));   // (from 0.3 s before the cut: face20's lens is set from the way her face points on the shot's first frame, and tucked past straight down that was behind her) if (!(W > 0)) return P;
-  const look = sst((v - 0.9) / 0.25), sh = sst((v - 1.05) / 0.12) * (1 - sst((v - 1.2) / 0.3));
-  P.headX = lerp(P.headX, -0.05 + 0.25 * look + 0.06 * sh, W); P.pitch = lerp(P.pitch, 0.16, W);   // (her trunk comes up too: left at the duck's lean (45 degrees down) the lens saw the back of her head) P.headY = lerp(P.headY, 0, W); P.headZ = lerp(P.headZ || 0, 0, W);
+  const v = u - EVS_E, W = sst((v + 0.35) / 0.34) * (1 - sst((u - EVS_X + 0.1) / 0.5)), tn = sst(v / 0.2);   /* (she is up and still, facing straight, ON the cut: mid-lift there, the lens took whichever way her head pointed on the frame it first ran, and at 30 fps that was behind her; she turns to her hand after it: tn) */   // (from 0.3 s before the cut: face20's lens is set from the way her face points on the shot's first frame, and tucked past straight down that was behind her)
+  if (!(W > 0)) return P;
+  /* (the parent, from wear20's clip: with both arms down the eaten cuff and the holed fur never entered the frame. Her LEFT forearm comes up
+     beside her jaw, the back of the hand out; she stares at it for half a second as it smokes, then her face flinches away from it (beside
+     her face, never over it). Her right arm stays down at her side) */
+  const stare = 1 - sst((v - 0.5) / 0.22), fl = 1 - stare, sh = sst((v - 0.5) / 0.12) * (1 - sst((v - 0.66) / 0.3));
+  P.headX = lerp(P.headX, 0.1 * stare - 0.14 * fl + 0.06 * sh, W); P.pitch = lerp(P.pitch, 0.16, W);   // (her trunk comes up too: left at the duck's lean (45 degrees down) the lens saw the back of her head)
+  P.headY = lerp(P.headY, EVS_BURN_HY * (0.2 * stare * tn - 0.16 * fl), W); P.headZ = lerp(P.headZ || 0, -0.12 * EVS_BURN_HY * fl, W);
   P.spine = lerp(P.spine, 0.2 + 0.08 * sh, W); P.spineZ = lerp(P.spineZ || 0, 0, W); P.hip.y -= 0.02 * sh * W;
-  for (const sg of [-1, 1]) { const k = sg > 0 ? "ikR" : "ikL", o0 = P[k], tg = sg < 0 ? tnBodyPt(P, -0.04, 0.37 + 0.02 * look - 0.015 * sh, 0.3) : tnBodyPt(P, 0.13, 0.3 - 0.015 * sh, 0.2);
-    P[k] = { p: o0 && o0.p ? o0.p.clone().lerp(tg, W) : tg, w: o0 ? lerp(o0.w, 1, W) : W, hint: new V(0, -0.9, 0).add(tnBodyPt(P, 0.5 * sg, 0, -0.2, _eiD).sub(P.hip).multiplyScalar(0.6)) }; }
+  for (const sg of [-1, 1]) { const k = sg > 0 ? "ikR" : "ikL", o0 = P[k], tg = sg < 0 ? tnBodyPt(P, -0.17 - 0.03 * fl, 0.5 - 0.04 * fl + 0.01 * sh, 0.36 + 0.02 * fl) : tnBodyPt(P, 0.2, 0.14 - 0.015 * sh, 0.1);
+    /* (armIK's hint is the hinge's axis, the elbow goes to hint x d: her left elbow down and a little out, so the forearm stands up beside her face) */
+    const d = tg.clone().sub(tnShoulder(P, sg, _eiD)).normalize(), el = tnBodyPt(P, 0.25 * sg, -1, -0.1, new V()).sub(P.hip).normalize(), hn = d.cross(el);
+    P[k] = { p: o0 && o0.p ? o0.p.clone().lerp(tg, W) : tg, w: o0 ? lerp(o0.w, 1, W) : W, hint: o0 && o0.hint ? o0.hint.clone().normalize().lerp(hn.normalize(), W) : hn }; }
   return P;
 }
+const EVS_BURN_HY = -1;   // (the sign of headY that turns her face to her left hand)
 function evsGuard(P, t) {
-  const u = t - T_EVS0; if (u < EVS.deluge - 0.5 || u > EVS.deluge + 4.5) return P; if (BURN_X > 0 && u > EVS_E - 0.35) evsBurn(P, u);
-  const G = sst((u - EVS.deluge + 0.45) / 0.1) * (1 - sst((u - EVS.deluge + 0.33) / 0.12)), K = sst((u - EVS.deluge + 0.22) / 0.3) * (1 - (BURN_X > 0 ? sst((u - EVS_E + 0.3) / 0.4) : sst((u - EVS.deluge - 3.7) / 0.7)));   // (with face20's "Her face: it burns" (from EVS_E): the guard comes down as that shot opens)
+  const u = t - T_EVS0; if (u < EVS.deluge - 0.8 || u > EVS.deluge + 4.5) return P; if (BURN_X > 0 && u > EVS_E - 0.4) evsBurn(P, u);
+  const G = sst((u - EVS.deluge + 0.7) / 0.1) * (1 - sst((u - EVS.deluge + 0.58) / 0.12)), K = sst((u - EVS.deluge + 0.47) / 0.3) *   /* (qa20: her head went down 0.1 .. 0.2 s after the column landed: the glance and the duck 0.25 s earlier, down before contact) */ (1 - (BURN_X > 0 ? sst((u - EVS_E + 0.35) / 0.34) : sst((u - EVS.deluge - 3.7) / 0.7)));   // (with face20's "Her face: it burns" (from EVS_E): the guard comes down as that shot opens)
   const kk = (a, s) => s * sst((u - a) / 0.14) * (1 - sst((u - a - 0.16) / 0.34)), F = K * (kk(EVS.deluge + 2.12, 1) + kk(EVS.deluge + 2.5, 0.9) + kk(EVS.deluge + 2.95, 0.8) + kk(EVS.deluge + 3.5, 0.7));
   P.spine += 0.14 * F; P.pitch += 0.05 * F; P.hip.y -= 0.035 * F;   // (a flinch under each slug)
   if (G > 0 || K > 0) { P.headX = lerp(P.headX - 1.1 * G, 0.85, K); P.headY = lerp(P.headY, 0, Math.max(G, K)); P.headZ = lerp(P.headZ || 0, 0, K); P.spine += 0.22 * K; P.pitch += 0.1 * K;
@@ -24574,7 +24593,7 @@ function applySky(t, real) {
   const m = S.sky;
   const L = { dusk: [0.32, 0.95, 0.85], moon: [0.1, 1.15, 0.85], overcast: [0.05, 0.0, 2.0], storm: [0.07, 0.15, 1.3], ash: [0.09, 0.25, 1.1] }[m] || [0.1, 1.15, 0.85];
   const f = m === "storm" ? lightning(t, real) : 0;
-  const inside = escapeAt === null ? sm(T_SNAP + 0.1, T_IN, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t)) : 0;
+  const inside = escapeAt === null ? sm(T_SNAP + 0.1, T_IN, t) * (1 - afterOut(t)) : 0;
   const dusk = m === "dusk";
   hemi.intensity = (L[0] + f * 0.9) * (1 - (dusk ? 0.85 : 0.6) * inside);
   moon.intensity = (L[1] + f * 2.2) * (1 - inside); moon.color.set(dusk ? 0xffc286 : m === "ash" ? 0xff9a6a : 0xd0dcff);
@@ -24712,7 +24731,7 @@ const V80_TEARS = [[T_BITEHIT, 0.55, 0.3], [T_SNAP + 0.05, 0.8, 0.4], [T_GULP, 0
 const V80_TRACK_GUT = [T_SLAM + 0.25, T_FALL + 0.35, T_CLENCH + 0.2];
 function vhs80Frame(t, real) {
   if (!V80.on) return;
-  const inside = escapeAt === null ? sm(T_SNAP + 0.1, T_IN, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t)) : 0, out = 1 - inside;
+  const inside = escapeAt === null ? sm(T_SNAP + 0.1, T_IN, t) * (1 - afterOut(t)) : 0, out = 1 - inside;
   // the gels follow the lens round her: d = the way the camera looks at her (flat), r = camera right
   R.spine.getWorldPosition(_gc);
   _gd.copy(_gc).sub(cam.position).setY(0); if (_gd.lengthSq() < 1e-6) _gd.set(1, 0, 0); _gd.normalize(); _gr.set(-_gd.z, 0, _gd.x);
@@ -24872,13 +24891,13 @@ const F18_FILL = { "The choke (her face)": 0.5, "Forced through (her face)": 5.0
 function herBoldFrame(t) {
   if (!HERBOLD) return;
   const esc = escapeAt !== null, ps1 = LOOK.ps1 ? 1 : 0;
-  const k = esc ? 0 : sm(T_IN - 0.25, T_GULP, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t));
+  const k = esc ? 0 : sm(T_IN - 0.25, T_GULP, t) * (1 - afterOut(t));
   const dark = GUTLOOK_ON ? glDark(t) * GLM.dark : 0, end = sm(T_STILL, T_BLACK, t);
   const rim = (ps1 ? 1.2 : 2.0) * k * (1 - 0.3 * sm(T_FALL, T_SPLASH, t)) * (1 - 0.35 * dark) * (1 - 0.5 * end);
   HERU.uHerRim.value.set(HB.rim.r * rim, HB.rim.g * rim, HB.rim.b * rim, ps1 ? 2.2 : 2.8);
   HERU.uHerFill.value.copy(HB.fill).multiplyScalar(0.12 * k * (1 - 0.6 * dark) * (1 - 0.5 * end));
   if (FIX18) { const f = (n) => F18_FILL[n] || 0, w = f(SPW_SHOT.name) * (1 - SPW_SHOT.u) + (SPW_SHOT.nx ? f(SPW_SHOT.nx) * SPW_SHOT.u : 0); if (w > 0) HERU.uHerFill.value.multiplyScalar(1 + w); }   // (fix18 r20, qa20 #18: see F18_FILL)
-  const wet = esc ? 0 : clamp(0.3 * sm(T_SNAP - 0.5, T_IN, t) + 0.35 * sm(T_GULP, T_FALL, t) + 0.35 * sm(T_FALL, T_SPLASH + 1.5, t), 0, 1) * (1 - sm(T_AFTER - 0.4, T_AFTER, t));
+  const wet = esc ? 0 : clamp(0.3 * sm(T_SNAP - 0.5, T_IN, t) + 0.35 * sm(T_GULP, T_FALL, t) + 0.35 * sm(T_FALL, T_SPLASH + 1.5, t), 0, 1) * (1 - afterOut(t));
   // (sph18, "Grip: slam": she comes out of the cardia coated: soaked from the hope beat on, the film and the glints up half again through the slide)
   const exW = EXIT_X > 0 && !esc ? sm(T_EXIT - 0.2, T_SLIDE + 0.6, t) * (1 - sm(T_SPLASH + 1.0, T_SPLASH + 2.5, t)) : 0, wetX = Math.max(wet, exW), gl = 1 + 0.5 * exW;
   HERU.uHerWet.value.set(wetX, 0.05 * t, gl * (ps1 ? 0.6 : 1.0) * (1 - 0.6 * dark), gl * (ps1 ? 0.8 : 1.4));
