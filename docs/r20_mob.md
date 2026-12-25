@@ -266,3 +266,34 @@ Interleaved A/B (perf_ab, unthrottled, detailed, phone mode; lighter gut off -> 
 
 Stills, lighter gut on against off, detailed, 13 times from 8 to 125 s at phone size: the same shots; the gullet's folds read a little
 flatter at 54 s. Gates: seek_test OK with phone forced on (both models); still_ab phone=off against the batch 3 build 0.000% on both.
+
+## Batch 8: after merging dev (v41.02+): the stomach keeps its own grid under the lighter gut
+
+- On merged dev the lighter gut on the detailed models let her through the low-poly stomach: feet at 60.45-60.7 s (-330 to -359 mm
+  by the check) and a shoulder at 104.55-105.0 s (-4.7 to -14.5 mm), 14 steps. The low-poly stomach's fine grid is nearly as large as
+  the detailed one (56 x 36 for 64 x 42), so it saved little: the stomach's grid, margins, pad, sleeve, rings and wave constants now
+  follow `STO_LO = LOOK.ps1` (the look), not the lighter gut. Detailed, phone mode, clip_check 46-131 s: 0 bad steps anywhere
+  (gullet, stomach, lobes, tentacles).
+- The "ear defect near 100 s" (-89.2 mm at 99.6 s, 5 steps) was in the dev build this branch started from (v40.90), phone off or on;
+  merged dev no longer has it (phone off: 0 steps).
+- Low-poly set, 60.45 / 60.65 / 60.7 s: feet read -329 to -356 mm against the stomach wall while 16-32 mm inside the gullet. The same
+  three steps with phone off, phone on, lighter gut on or off: it is in dev, not phone mode.
+- still_ab at 22 s on the low-poly set differs 1.3-4.7% between two runs of the SAME dev build (and 0.000% at 24 s on): harness noise
+  there in merged dev, not a change.
+
+Frame rate by section, phone profile, 4x CPU throttle, whole film, one run each (before = phone mode with the lighter gut and the
+collar cull off; after = batch 7; runs differ by 10-15%):
+
+| section (film s) | ps1 before | ps1 after | detailed before | detailed after |
+|---|---|---|---|---|
+| opening 0-19 | 39.4 fps | 44.8 | 27.6 | 30.3 |
+| gulp / throat 19-26 | 13.2 (worst s 137 ms) | 18.9 (82 ms) | 8.6 (164 ms) | 12.4 (107 ms) |
+| gullet 26-44 | 17.8 (75) | 20.8 (62) | 11.5 (107) | 15.7 (83) |
+| cardia 44-62 | 14.4 (104) | 18.7 (71) | 9.0 (142) | 12.9 (100) |
+| stomach 62-100 | 24.6 (88) | 24.0 (94) | 16.4 (140) | 18.5 (92) |
+| beats 100-117 | 24.6 (88) | 22.2 (84) | 14.8 (146) | 13.9 (157) |
+| 117-122 | 7.8 (162) | 8.6 (137) | 4.6 (254) | 4.4 (335) |
+| flood / end 122- | 32.5 (129) | 36.6 (99) | 27.8 (178) | 30.8 (175) |
+| whole film | 21.9 | 25.1 | 16.4 | 18.3 |
+
+Not at the target (25 fps mean, no second under 20) in the gut on either model; 117-122 s is the worst stretch by far.

@@ -278,3 +278,51 @@ chamber, 126.6 s "Under", 115.5 s the deluge on a scratch merge with spew21's br
 Gates: seek_test OK on ps1 and detailed, and on the scratch merge with claude/r21-spew (detailed); still_ab toggle off against dev
 v40.98, 11 times 20-132.5 s: 0.000% on both models; shader probe (default, detailed, wear20=off, quality=low; 8 times) 0 failing.
 Stills only.
+
+## 12. Batch 10: the merged build with spew21; the direct hit as an event; drenched after the deluge
+
+Dev v41.02 merged in (spew21's fluid is in). T_EVS0 is 97.88 s: A's gout lands at about 113.05, B's splash 114.6, the deluge 115.45.
+
+**A bug of mine, found on the merged build and fixed.** Batch 9 took spew21's hit rows *in place of* SPR_HITS whenever they were
+there, so with spew21 on every sprayer hit before the everter sequence was dropped: her gear was clean until 113 s. Now spew21's
+rows stand in only for SPR_HITS's rows inside T_EVS0 .. T_EVS1.
+
+**Blunt read at the impacts** (`img/r20/wear/b10_impacts_detailed.png`, `b10_impacts_ps1.png`, zoom `b10_hit_drench_zoom.png`:
+top detailed, bottom PS1; 112.8 before, 113.6 after the gout, 116.8 under the deluge, 121):
+- In step: the marks and steam start with the gout and the deluge; the pool rings under the run-offs and heaves under the deluge.
+- The direct hit was not an event before this batch: half a second after it the left upper arm's dose was 0.14. It is now 0.67
+  (0.10 before the hit), and the zone goes dark and wet at once.
+- At this framing she is 15 to 20% of the frame height and strongly rim-lit; pits on a sleeve are a texture at that size, not a
+  shape. What reads is the darkening and the steam. The marks read as marks only in the closer shots.
+- From behind at 121 s her shirt back is still a bright halo; the drench shows on her fur, tail and hair more than on the cloth.
+
+Changes (11d, behind the toggle):
+- Bloom: 55% of a hit's dose lands in its first 0.5 s (was 30% over 1.2 s), the rest eats in over 7 s.
+- The tracks step too: sleeves +0.10, acid +0.08, wet +0.15 over 0.5 s from A's contact (T_EVS0 + aSpew + 0.17).
+- Drenched: from the deluge's first contact, for the rest of the film, all of her is darker with an amber cast, her fur slicked into
+  strings, slow runs down her. Wetness (a fresh hit, the drench) also darkens after the lighting, so her rim light does not wash
+  it out. No change to where pitting and bleaching may appear.
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev v41.02, 11 times 20-131.3 s: 0.000% on both models; shader
+probe (default, detailed, wear20=off, quality=low): no errors or warnings; its one flag, a blank frame at 131.3 s, is the film's
+black frame there and is the same on dev. Stills only.
+
+## 13. Batch 11: what floats in the pool
+
+spew21's report: pale capsule shapes and a grey ball in the acid at the flood. Hide tests and a look at the meshes:
+
+- **The pale capsules** are the last camper's bones (07a `gutStuff`: nine cylinders that 12d2 rounds into capsules, five ribs, a
+  skull), plain pale Lambert, riding on top of the surface.
+- **The grey ball** is the same camper's boot: a box that 12d2 rounds into an ellipsoid (0.12 by 0.18 by 0.12 m).
+
+Now (behind the toggle): each lies half sunk (its centre at the surface) and bobs at a third of the old rate (12a, one line); its
+material is stained amber, dark and wet at the line, and what is under the surface is lost in the acid when seen from above (12d2
+`w20Flot`, the same fade as her body). Her own skeleton in "Later" is stained the same but not faded: all of it is seen.
+The boot still reads as a dark lump, not a boot; reshaping it is a modelling job I have not done.
+
+Evidence: `img/r20/wear/b11_flotsam_before_after.png` (detailed; left before, right after; rows 121 s, 127 s the flood (the left
+frame here is mid-batch, bones already stained, the boot not yet), 134 s "Later").
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev v41.02, 10 times 20-134 s: 0.000% on both models; shader
+probe (default, detailed, wear20=off, quality=low; 9 times) 0 failing. Stills only. Outside my first files: one line in 12a (the
+flotsam's height).

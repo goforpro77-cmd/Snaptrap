@@ -1,0 +1,232 @@
+# audio probe: snaptrap.html {} scene 0..147.55 s, speed film, 225.2 s real, inserts evbeat 16.5 s @81.37999990784635, evseq 20 s @97.87999990784635
+# total: peak -1.7 dBFS, limiter-input peak -0.3 dBFS, limiter-input samples over 0.7 660, over 1.0 0, output samples at full scale 0; sources started 4230 (39 beds), most one-shot voices at once 36 (real 189.68 s)
+# cue timing at 60 fps (ms late against the scene clock): mean |0.3|, p95 0, min -41.8, max 20 (722 cues)
+# doubles (same cue within 60 ms): 0
+# silences (>= 2 s under -50 dBFS rms): none
+real  scene    peak   rms    pre    >0.7  >1.0  vox  cues  anchors | cues
+   0    0.01   -23.5  -37.6    -27      0     0    2    2   | step*1.7 step*1.7
+   1    0.76   -11.6  -31.9    -15      0     0    6    3   | say step*1.7 swipe*1.7
+   2    1.51   -20.1  -34.4  -23.5      0     0    5    3   | step*1.7 step*1.7 step*1.7
+   3    2.26   -12.6    -33    -16      0     0    4    3   | swipe*1.7 step*1.7 say
+   4    3.01     -19  -32.1  -22.4      0     0    5    3   | step*1.7 step*1.7 step*1.7
+   5    3.76   -23.5  -37.4  -26.9      0     0    3    1   | step*1.7
+   6    4.51   -23.5  -36.5  -25.6      0     0    3    1   | say
+   7    5.26   -21.9  -36.9  -25.4      0     0    2    0   | 
+   8    6.01   -22.4  -36.5  -25.8      0     0    0    0   | 
+   9    6.76     -25  -36.6  -28.4      0     0    2    1   | say
+  10    7.51   -19.5  -34.1    -23      0     0    4    2   | step*1.7 step*1.7
+  11    8.26     -23  -35.6  -26.4      0     0    5    2   | step*1.7 say
+  12    9.01    -3.3  -24.7   -6.8      0     0    6    3   | poke*1.7 twitch say
+  13    9.76    -7.5  -24.3    -11      0     0   19    2  BURST | roar*0.85 sting
+  14   10.51    -1.7  -14.9   -0.3     57     0   19    1   | say
+  15   10.56    -2.4  -20.4   -5.3      0     0   21    2   | birds thud
+  16   10.78    -5.3  -18.9   -7.7      0     0   23    4   | drag say step step
+  17   11.53    -2.2    -18   -4.2      0     0   18    3   | whip crack step
+  18   11.94    -3.4  -18.1   -6.8      0     0   11    4   | thud step coil say
+  19   12.59    -2.2  -20.4   -4.2      0     0    9    1   | thud
+  20   12.88     -10  -21.8  -13.4      0     0    4    0   | 
+  21   12.92    -4.5  -19.6   -7.9      0     0   13    2   | drag say
+  22   13.45    -4.7  -17.8   -8.9      0     0   21    4   | taunt_rise slash say squelch
+  23   13.83    -4.7  -17.1   -8.2      0     0   18    0   | 
+  24   13.88    -8.2  -21.1  -11.6      0     0   14    1   | drag
+  25   14.52    -7.5  -20.8  -10.9      0     0   13    2   | coil say
+  26   15.27    -6.7  -20.7  -10.1      0     0   15    1   | g_catch
+  27   16.02    -4.4  -19.6   -7.8      0     0   11    3   | taunt_dart say swipe
+  28   16.77    -3.7  -18.1   -7.1      0     0   15    0   | 
+  29   17.52    -3.4    -19   -6.8      0     0   18    5   | squelch coil say thud say
+  30   18.27      -4  -18.7   -7.4      0     0   17    1  EDGE | drag
+  31   19.02    -2.4    -16   -5.5      0     0   20    5   | thud say rip anchor say
+  32   19.76    -2.8  -16.7   -6.2      0     0   19    1   | pop
+  33   20.48    -2.5  -14.8   -5.5      0     0   15    1   | say
+  34   20.54    -3.8  -19.2   -7.3      0     0    9    1   | ev_clatter
+  35   20.59    -3.4  -19.3   -6.8      0     0   24    4   | tail squelch claws say
+  36   21.08    -2.5  -17.3   -5.7      0     0   40    4   | thud squelch tail snapTooth
+  37   21.80    -2.6    -18   -6.1      0     0   15    1   | say
+  38   21.85    -2.5  -18.4   -5.6      0     0   10    1   | coil
+  39   21.91    -2.4  -17.7   -5.4      0     0   18    2   | tail bite
+  40   22.41    -3.5  -18.6   -6.9      0     0   16    1   | say
+  41   22.46    -3.5  -19.1   -6.9      0     0    6    1   | squelch
+  42   22.58    -5.4  -18.8   -8.8      0     0   21    4   | claws say claws say
+  43   23.21    -5.2  -19.1   -8.6      0     0   10    0   | 
+  44   23.46    -2.4  -16.2   -4.9      0     0   17    2  SNAP | shut sting
+  45   23.66    -3.5  -18.1   -6.9      0     0   10    0   | 
+  46   23.71    -3.3  -19.6   -6.7      0     0   10    1   | cry
+  47   23.90    -9.8  -25.3  -13.2      0     0   14    4  IN | say gurgle coil*0.86 drag*0.86
+  48   24.65      -2  -13.9   -1.9     87     0   31    3  GULP | gulp sting ev_gulp
+  49   25.08      -2  -13.2   -3.6      0     0   21    1   | say
+  50   25.13    -4.3    -20   -7.7      0     0   14    1   | clamp*0.48
+  51   25.52    -3.1  -17.9   -6.6      0     0   23    6   | peristalsis say squelch*0.92 clamp*0.55 peristalsis*0.92 say
+  52   26.27    -5.3    -19   -8.7      0     0   29    5   | squelch clamp*0.55 scrabble*0.92 say squelch
+  53   27.02    -7.5  -20.4  -10.9      0     0   34    5   | scrabble*0.92 clamp*0.55 gasp squelch say
+  54   27.77      -2  -13.3   -2.2     20     0   36    4   | clamp*0.6 gulp squelch clamp*0.6
+  55   28.52    -2.5  -17.1   -5.8      0     0   30    2   | squelch clamp*0.6
+  56   29.27    -4.4  -18.9   -7.8      0     0   27    3   | squelch clamp*0.6 say
+  57   30.02    -3.2  -18.3   -6.7      0     0   33    5  SQUEEZE | peristalsis squelch cry groan g_ron
+  58   30.77    -3.2  -18.2   -6.6      0     0   40    2   | clamp*0.6 g_catch
+  59   31.52      -2  -13.7   -1.1    132     0   25    6   | peristalsis gulp clamp*0.55 cry say g_rpass
+  60   32.27    -3.5  -17.5   -6.9      0     0   35    2   | gurgle squelch
+  61   33.02    -5.6  -20.4     -9      0     0   25    3   | say scrabble scrabble*0.92
+  62   33.77    -3.8    -18   -7.3      0     0   29    6   | scrabble*0.86 peristalsis*0.86 sting g_roff*0.92 say drag*0.92
+  63   34.52    -3.6  -19.2   -7.1      0     0   28    5   | drip tail peristalsis clamp*0.6 sting
+  64   35.27    -3.1  -16.9   -6.5      0     0   25    0  VALVE | 
+  65   35.35    -6.9  -21.9  -10.3      0     0   14    2   | drip say
+  66   35.56    -4.9  -18.9   -8.3      0     0   26    3   | drip clamp*0.6 cry
+  67   36.31    -2.4  -17.5   -5.1      0     0   31    5   | drip clamp*0.6 say gulp drip*0.92
+  68   37.06      -2  -13.8   -2.7     11     0   37    5   | groan squelch*0.92 g_ron*0.92 drip g_catch
+  69   37.81    -3.4    -20   -6.8      0     0   20    1   | drip
+  70   38.56    -2.7  -18.5   -6.1      0     0   27    4   | groan drip g_rpass drip
+  71   39.31    -4.9    -20   -8.3      0     0   21    1   | drip
+  72   40.06    -5.9  -22.3   -9.3      0     0   18    4  DUCT | drip peristalsis g_roff gurgle
+  73   40.81    -2.6  -17.5     -6      0     0   33    5   | drip say drag*0.92 peristalsis gasp
+  74   41.56    -3.4    -18   -6.9      0     0   24    4   | drip drag drip peristalsis*0.92
+  75   42.31    -3.4  -16.8   -6.8      0     0   26    7   | sting squelch*0.86 say drag*0.86 drip*0.81 scrabble*0.76 clamp*0.48
+  76   43.06    -2.4  -17.2   -5.4      0     0   34    5   | scrabble*0.86 drip*0.92 say drag*0.86 scrabble*0.81
+  77   43.81      -3  -17.2   -6.4      0     0   31    5   | drip peristalsis drag cry drip
+  78   44.56    -3.7  -18.9   -7.2      0     0   31    6   | peristalsis*0.92 tail drip drag groan g_ron
+  79   45.31    -5.7  -19.8   -9.1      0     0   32    2   | drip g_catch
+  80   46.06      -4  -19.7   -7.4      0     0   19    4   | drip groan g_rpass drip
+  81   46.81    -3.6  -17.7     -7      0     0   32    3  FOLDS | seep drip say
+  82   47.56    -6.6  -21.9    -10      0     0   22    2   | seep drip
+  83   48.31    -7.5    -22  -10.9      0     0   32    6  RELIEF | seep squelch gasp say g_roff*0.92 gurgle*0.86
+  84   49.06    -7.4  -22.3  -10.8      0     0   29    5   | gasp say scrabble scrabble*0.92 scrabble*0.81
+  85   49.81    -2.2  -14.9     -3     14     0   28    3   | peristalsis*0.81 clamp*0.48 slam
+  86   50.23    -4.5  -20.6     -8      0     0   17    2   | say squelch*0.72
+  87   50.28    -2.5  -17.8   -5.9      0     0   21    4  CHOKE | drag*0.72 peristalsis*0.76 clamp*0.52 sting
+  88   50.72    -5.3  -19.6   -8.7      0     0   16    0   | 
+  89   50.77      -9  -22.4  -12.4      0     0   11    1   | say
+  90   51.21    -6.1  -19.9   -9.6      0     0   30    2   | clamp*0.6 creak
+  91   51.96    -8.1  -23.1  -11.5      0     0   19    1   | gasp
+  92   52.71    -2.1  -14.3   -2.9      3     0   23    5   | gulp say g_ron*0.92 drag*0.92 gasp
+  93   53.46    -5.8    -18   -9.2      0     0   32    3  CARDIA | peristalsis clamp*0.6 cry
+  94   54.21    -4.5    -18   -7.9      0     0   29    3   | clamp*0.6 say g_rpass
+  95   54.96    -4.6  -18.1     -8      0     0   28    2   | clamp*0.6 cry
+  96   55.71      -5  -19.4   -8.4      0     0   25    3   | clamp*0.6 gurgle clamp*0.6
+  97   56.46    -3.6  -17.3     -7      0     0   32    5  SPHINCTER | g_roff say coil say clamp*0.6
+  98   57.21    -8.4  -21.7  -11.8      0     0   28    1   | clamp*0.6
+  99   57.96    -5.7  -19.2   -9.1      0     0   31    4   | clamp*0.6 say scrabble clamp*0.6
+ 100   58.72      -8    -20  -11.4      0     0   30    3   | cry clamp*0.6 say
+ 101   59.47    -4.9  -18.5   -8.3      0     0   28    2   | clamp*0.6 clamp*0.6
+ 102   60.22    -4.3  -17.9   -7.7      0     0   30    3   | squelch clamp*0.6 squelch
+ 103   60.97    -3.8  -18.1   -7.3      0     0   31    2   | clamp*0.6 squelch
+ 104   61.72    -4.4  -19.6   -7.8      0     0   16    1   | clamp*0.6
+ 105   62.47    -4.5  -18.8     -8      0     0   23    1   | clamp*0.6
+ 106   63.22    -5.7  -18.8   -9.2      0     0   18    1   | clamp*0.6
+ 107   63.97    -7.5  -23.1  -10.9      0     0   12    0   | 
+ 108   64.72    -8.5  -22.5  -11.9      0     0   11    0   | 
+ 109   65.47    -6.6  -21.9    -10      0     0   11    0   | 
+ 110   66.22    -6.6  -21.7    -10      0     0   11    0   | 
+ 111   66.97      -9  -22.7  -12.5      0     0   14    1  FALL | cry
+ 112   67.72    -8.8  -22.4  -12.2      0     0   18    3  SPLASH | slither ringroll gasp
+ 113   68.28      -4    -17   -7.4      0     0   32    8  POUND | say g_ron*0.72 slither*0.72 crush*0.66 gasp squirt*0.63 pound g_rpass*0.61
+ 114   69.03    -2.1  -13.7   -3.6      0     0   44    8   | say hiss*0.59 squirt*0.59 ringroll*0.59 g_roff*0.59 squirt*0.59 pound lash*0.55
+ 115   69.78    -2.1  -13.5   -2.4     13     0   49   14   | g_ron*0.57 wetslap*0.57 squirt*0.57 hiss*0.55 crush*0.53 creak*0.53 squirt*0.52 g_rpass*0.52 ringroll*0.5 say pound hiss*0.53 lash*0.55 say
+ 116   70.53    -2.5  -14.6   -5.8      0     0   49   11   | splash*0.57 creak*0.57 g_roff*0.59 slither*0.59 g_ron*0.55 gurgle*0.55 crush*0.57 g_rpass*0.61 cut stab sting
+ 117   71.28    -1.9  -12.5   -0.4     81     0   29    1  STAB | sap*0.69
+ 118   71.35      -6  -20.9  -10.4      0     0   10    1   | say
+ 119   71.42    -1.8  -12.7   -0.8     71     0   27    4   | roar g_roff*0.72 lash*0.76 slither*0.92
+ 120   72.02    -2.8    -18   -6.2      0     0   30    2   | tail sap
+ 121   72.77    -5.3  -21.3   -8.7      0     0   26    3   | drip slither say
+ 122   73.52    -7.5  -21.7  -10.9      0     0   26    3   | squirt slither drip
+ 123   74.27    -9.2  -21.8  -12.7      0     0   25    2  SPRAY | squirt gurgle
+ 124   75.02    -7.3    -21  -10.7      0     0   21    2   | squelch squirt
+ 125   75.77    -5.5  -20.8   -8.9      0     0   24    2   | gurgle squelch
+ 126   76.52      -4  -20.4   -7.4      0     0   30    5   | slither squirt squirt gurgle squelch
+ 127   77.27    -5.6  -20.3     -9      0     0   28    3   | gurgle squelch*0.92 squirt*0.92
+ 128   78.02    -5.3  -19.8   -8.7      0     0   35    5   | squelch*0.86 squirt*0.86 spew*0.92 hiss squirt
+ 129   78.77    -6.5  -20.4    -10      0     0   37    5   | hiss squirt gurgle squelch*0.86 spew*0.86
+ 130   79.52    -4.2  -19.1   -7.7      0     0   35    6   | hiss*0.86 squirt*0.81 squelch*0.86 squirt*0.86 spew*0.86 hiss*0.92
+ 131   80.27    -3.2  -15.2   -6.7      0     0   30    3   | squirt ringroll hiss
+ 132   81.02    -5.1  -18.5   -8.5      0     0   33    2  EVB0 | gurgle bubbles
+ 133   81.77    -2.3  -19.2   -4.8      0     0   35    3   | squirt pant splash
+ 134   82.52    -2.3  -18.9   -4.2      0     0   25    4   | squirt pant bubbles groan
+ 135   83.27    -3.2  -18.7   -6.6      0     0   31    4   | pant ev_breath*1.5 squirt gurgle
+ 136   84.02    -3.8  -18.2   -7.2      0     0   52    2   | ev_jaws creak
+ 137   84.77    -3.8  -18.1   -7.2      0     0   47    2   | hiss ev_drool*1.6
+ 138   85.52    -6.5  -20.4   -9.9      0     0   31    6   | ev_breath*1.5 gasp squirt sting g_catch say
+ 139   86.27    -5.2  -18.2   -8.6      0     0   32    0   | 
+ 140   87.02    -7.6  -20.7    -11      0     0   33    5   | g_gasp gurgle say cut ev_breath*1.5
+ 141   87.77      -4  -18.1   -7.4      0     0   29    2   | squirt g_gasp
+ 142   88.52    -5.9  -20.1   -9.3      0     0   28    3   | squirt creak thud
+ 143   89.27    -2.3    -17   -4.7      0     0   50    6   | g_gasp ev_lips*1.5 squirt*0.81 ev_lunge splash*0.86 hiss*0.81
+ 144   90.02    -1.8    -13   -0.6     62     0   53    4   | say cut roar sap*0.92
+ 145   90.77    -2.2  -15.2   -3.6      0     0   38    6   | squirt splash pant squirt groan ev_lunge
+ 146   91.52    -2.3  -15.7   -4.6      0     0   47    4   | splash squirt g_gasp bubbles
+ 147   92.27    -5.7  -20.2   -9.1      0     0   32    6   | gurgle*0.92 squirt gasp bubbles squirt say
+ 148   93.02    -3.7  -19.2   -7.1      0     0   21    1   | sting
+ 149   93.77    -2.4  -14.9   -5.1      0     0   38    6   | groan g_gasp ringroll creak*0.86 splash*0.92 ev_deluge*1.4
+ 150   94.52    -2.4  -15.9   -5.5      0     0   44    4   | gasp cry squirt*0.81 splash*0.81
+ 151   95.27    -3.5  -18.6   -6.9      0     0   45    2   | cry cut
+ 152   96.02    -4.6  -20.1     -8      0     0   27    5   | g_gasp squirt g_gasp squirt creak
+ 153   96.77    -5.5  -20.7   -8.9      0     0   32    1   | g_gasp
+ 154   97.52    -5.7  -20.4   -9.1      0     0   14    2  EVS0 | pant ev_unroll*1.3
+ 155   98.27    -2.5  -16.7   -5.6      0     0   38    5   | pant squirt squelch ev_ratchet*1.7 ev_ratchet*1.7
+ 156   99.02    -2.2  -12.7   -3.4      0     0   33    6   | pant ev_ratchet*1.7 ev_ratchet*1.7 squelch squirt*0.92 ev_ratchet*1.7
+ 157   99.77    -2.3  -17.5   -4.5      0     0   37    4   | pant squirt*0.92 ev_ratchet*1.7 ev_ratchet*1.7
+ 158  100.52    -2.3  -17.2   -4.5      0     0   36    5   | pant squelch ev_ratchet*1.7 ev_ratchet*1.7 pant
+ 159  101.27    -2.3  -16.8   -4.6      0     0   30    4   | squirt ev_drool*1.6 sting gasp
+ 160  102.02    -4.2  -18.6   -7.6      0     0   27    2   | ev_breath*1.5 say
+ 161  102.77    -6.9  -20.4  -10.3      0     0   38    5   | g_gasp slither g_gasp squirt say
+ 162  103.52    -4.4  -19.6   -7.8      0     0   31    4   | squirt ev_breath*1.5 squirt g_gasp
+ 163  104.27    -2.3  -17.5   -4.7      0     0   40    3   | creak thud cry
+ 164  105.02    -7.1  -20.8  -10.5      0     0   37    3   | cry ev_lips*1.5 ev_drool*1.6
+ 165  105.77      -5    -21   -8.4      0     0   28    2   | squirt hiss
+ 166  106.52    -5.5  -21.4   -8.9      0     0   33    6   | cry squirt gurgle ev_breath*1.5 pant squelch
+ 167  107.27    -2.4  -19.6   -5.3      0     0   35    2   | g_catch squirt
+ 168  108.02    -7.7  -20.9  -11.1      0     0   29    3   | slither g_gasp squirt
+ 169  108.77    -6.3  -18.5   -9.8      0     0   23    3   | ev_unroll*1.3 say ev_breath*1.5
+ 170  109.52    -2.3  -16.4   -5.1      0     0   36    5   | ev_drool*1.6 say ev_breath*1.5 hiss ev_lips*1.5
+ 171  110.27    -2.4    -18   -5.4      0     0   46    4   | gasp ev_drool*1.6 squirt ev_ugh*1.2
+ 172  111.02    -6.3  -20.8   -9.7      0     0   44    2   | ev_lips*1.5 ev_breath*1.5
+ 173  111.77    -3.9  -19.4   -7.3      0     0   36    5   | gurgle ev_ugh*1.2 g_gasp squirt*0.86 say
+ 174  112.52      -2  -16.1   -2.6      6     0   52    6   | squelch*0.72 spew*0.72 ev_spew*1.2 ev_pour hiss*0.69 squirt*0.69
+ 175  113.27    -3.2  -18.2   -6.6      0     0   59    7   | gurgle*0.81 fizz*0.81 g_gasp hiss*0.81 g_gasp squelch*0.86 groan*0.81
+ 176  114.02    -2.4  -16.3   -5.4      0     0   59    7   | spew*0.86 ev_spew*1.2 gasp hiss*0.81 gurgle*0.76 ev_pour sting
+ 177  114.77    -1.9  -15.1   -1.6     51     0   58   12   | hiss*0.81 squirt*0.69 squelch*0.69 squirt*0.72 ev_deluge*1.4 spew*0.72 thud*0.72 cry splash*0.76 hiss*0.76 say ev_pour
+ 178  115.52    -2.2  -14.5   -4.2      0     0   53    2   | hiss splash
+ 179  116.27    -2.3  -17.4   -4.7      0     0   48    1   | g_gasp
+ 180  117.02    -5.5  -21.4   -8.9      0     0   24    3   | gasp squirt pant
+ 181  117.77    -2.1  -17.9   -1.5     33     0   23    4   | gurgle*0.92 shut squirt*0.92 slither*0.86
+ 182  118.52    -3.8  -16.4   -7.2      0     0   32    6   | squelch*0.81 spew*0.81 hiss*0.76 g_ron*0.86 squirt*0.86 squirt*0.76
+ 183  119.27    -2.2  -13.4   -3.3      0     0   34    8  CLENCH | hiss*0.72 clench sting lash*0.69 wetslap*0.72 tail crush squirt*0.69
+ 184  120.02    -2.1  -13.8   -2.7     17     0   54   10   | wetslap*0.66 hiss*0.63 g_gasp slither*0.59 creak*0.61 thud*0.66 squirt*0.69 say lash*0.66 wetslap*0.63
+ 185  120.77    -2.2    -13   -3.5      0     0   67    7   | g_crush crush creak*0.61 drag*0.81 g_gush splash gush
+ 186  121.52      -2  -13.6   -2.9      2     0   58    3  FLOOD | ringroll*0.81 squirt*0.81 gurgle*0.69
+ 187  122.27    -2.4  -14.9   -5.4      0     0   66   16   | squirt*0.49 squelch*0.47 creak*0.46 g_ron*0.47 squirt*0.44 cry g_catch hiss*0.43 creak*0.4 crush*0.4 thud*0.4 squirt*0.4 gasp spew*0.4 g_rpass*0.39 g_clamp
+ 188  123.02    -2.8  -14.8   -6.2      0     0   75   20   | gurgle*0.39 lash*0.39 squirt*0.39 wetslap*0.37 ringroll*0.4 groan*0.4 lash*0.44 squelch*0.44 squirt*0.43 g_roff*0.41 wetslap*0.4 spew*0.4 groan*0.4 hiss*0.4 creak*0.39 thud*0.39 squirt*0.38 gasp fizz*0.37 say
+ 189  123.77    -2.2  -13.7     -4      0     0   77   14  RISE | squirt*0.37 drag*0.37 gurgle*0.37 slither*0.37 crush lash*0.37 squirt*0.38 wetslap*0.35 squelch*0.36 hiss*0.36 creak*0.37 spew*0.36 squirt*0.36 splash*0.37
+ 190  124.52    -2.3  -14.5   -4.3      0     0   60   15   | gurgle*0.39 squelch*0.39 hiss*0.38 gasp wetslap*0.36 squirt*0.39 say spew*0.39 creak*0.39 thud*0.39 hiss*0.39 fizz*0.4 squirt*0.41 creak*0.39 lash*0.4
+ 191  125.27    -2.5    -16   -5.6      0     0   57   16   | say squelch*0.41 wetslap*0.41 splash*0.43 spew*0.43 squirt*0.4 thud*0.4 creak*0.39 hiss*0.44 say lash*0.46 wetslap*0.47 thud*0.5 creak*0.5 squirt*0.5 slither*0.52
+ 192  126.02    -2.2  -14.8   -3.9      0     0   40    7  SUB | hiss*0.59 splash*0.69 thud*0.69 creak*0.69 say under squirt*0.86
+ 193  126.77    -2.6  -15.7   -5.9      0     0   47    4   | cry creak bubbles say
+ 194  127.52    -2.9  -14.9   -6.3      0     0   46    5   | splash*0.92 creak bubbles splash*0.86 wetslap*0.86
+ 195  128.27    -2.5  -15.6   -5.8      0     0   40    5   | creak bubbles say creak bubbles
+ 196  129.02    -2.6  -15.2     -6      0     0   43    4  STILL | sting g_still gurgle creak
+ 197  129.77    -5.9  -19.9   -9.3      0     0   41    1   | bubbles
+ 198  130.52     -10  -29.1  -13.4      0     0   23    3  BLACK | fizz bubbles g_black
+ 199  131.27   -17.8  -37.1  -21.3      0     0   14    1  BONES | fizz
+ 200  132.02   -13.1  -28.2  -16.6      0     0   11    0   | 
+ 201  132.77   -16.9  -28.9  -20.3      0     0   10    1   | gurgle
+ 202  133.52   -16.9    -29  -20.3      0     0    7    0   | 
+ 203  134.27   -13.1  -27.8  -16.6      0     0    4    1   | fizz
+ 204  135.02   -16.6  -28.9  -20.1      0     0    8    0  AFTER | 
+ 205  135.77   -17.4  -30.8  -20.9      0     0    8    1   | settle
+ 206  136.52   -20.2  -34.1  -23.6      0     0    6    1   | gutter
+ 207  137.27   -18.3  -34.1  -21.7      0     0    3    1   | ev_settle
+ 208  138.02      -8  -22.4  -11.4      0     0    5    0   | 
+ 209  138.77    -9.6  -28.6    -13      0     0    6    0   | 
+ 210  139.52   -12.5  -26.2  -15.9      0     0    4    1   | ev_settle
+ 211  140.27   -16.4  -29.7  -19.8      0     0    6    0   | 
+ 212  141.02   -12.8  -28.3  -16.2      0     0    6    1  CARD | gameover
+ 213  141.77    -9.9  -24.9  -13.3      0     0    4    0   | 
+ 214  142.52      -8  -21.8  -11.4      0     0    2    0  STATS | 
+ 215  143.27   -16.5  -30.4  -19.9      0     0    1    0   | 
+ 216  144.02   -18.9  -32.2  -22.3      0     0    1    0   | 
+ 217  144.77   -19.1  -30.9  -22.5      0     0    0    0   | 
+ 218  145.52   -19.3  -30.4  -22.7      0     0    0    0   | 
+ 219  146.27   -17.1  -29.8  -20.5      0     0    0    0   | 
+ 220  147.02   -17.8  -30.2  -21.2      0     0    0    0   | 
+ 221  147.55     -26  -41.6  -29.4      0     0    0    0   | 
+ 222  147.55   -35.2    -47  -38.6      0     0    0    0   | 
+ 223  147.55   -34.7  -48.2  -38.1      0     0    0    0   | 
+ 224  147.55   -34.7  -48.9  -38.2      0     0    0    0   | 
+ 225  147.55     -38  -49.8  -39.9      0     0    0    0  END | 
