@@ -216,12 +216,13 @@ const S21 = !SPEW21 ? null : (() => {
   const DBG = { ms: 0, stk: 0, A: null, B: null, D: null, face: 9 };
   function wallAt(t, x, y, out, nrm) { evsPt(t, x, y, 0, _t3).sub(STO).normalize(); return sprWall(_t3, t, out, nrm); }
   function frame(t) {
-    const on = sprGroup.visible && t > A.tg - 1 && t < T_EVS1 && escapeAt === null; grp.visible = on; if (!on) return;
+    const T_END = T_EVS1 - (typeof BURN_X !== "undefined" ? BURN_X : 0);   // (the sequence's own end: the added face shot after it carries none of this fluid)
+    const on = sprGroup.visible && t > A.tg - 1 && t < T_END && escapeAt === null; grp.visible = on; if (!on) return;
     if (!xrDone) { xrDone = true; if (typeof xrHook === "function") xrHook(MAT); }
     const T0 = performance.now(), py = poolYAt(t); if (BP.t !== t) updateBodyProxy(); herFrame(t);
     for (const m of mst) m.visible = false;
     bkCol.begin(); bkDel.begin(); bkShell.begin(); bkTng.begin(); bkRun.begin(); stkUsed = 0; DBG.face = 9;
-    ENDK = 1 - sm(T_EVS1 - 0.35, T_EVS1 - 0.05, t);
+    ENDK = 1 - sm(T_END - 0.35, T_END - 0.05, t);
     const Q = F.Q, hdx = _t1.copy(F.hd).sub(Q.o).dot(Q.x), hdy = F.hd.y - Q.o.y;
     /* which of her shoulders is on A's side (-x in the wall's frame) and which on B's */
     const lx = _t1.copy(F.sL).sub(Q.o).dot(Q.x), rx = _t1.copy(F.sR).sub(Q.o).dot(Q.x), aLeft = true, bLeft = false; DBG.lx = +lx.toFixed(2); DBG.rx = +rx.toFixed(2);

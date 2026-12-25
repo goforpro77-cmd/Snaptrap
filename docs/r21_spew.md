@@ -130,3 +130,8 @@ Still wrong, by eye from the clips:
 Before / after at qa19's times, both models: `img/r21/spew/b7_before.jpg`, `img/r21/spew/b7_after.jpg`; close crops
 `img/r21/spew/b7_close_detailed.jpg`. Clips (real speed, 111.8 .. 119.6 s): `img/r21/spew/b7_spews_detailed.mp4`,
 `img/r21/spew/b7_spews_ps1.mp4`; frames `b7_frames_detailed.jpg`, `b7_frames_ps1.jpg`.
+
+After merging dev (which adds "Her face: it burns", 1.4 s after the deluge, and end20's duck): my fluid now ends at the sequence's own end
+(`T_EVS1 - BURN_X`), so the added face shot carries none of it. Gates re-run on the merged build: seek_test OK on both; still_ab toggle off
+against the new dev (off), 7 times 113.3 .. 119.4, 0.000% on both; clip_check 95 .. 125 on both, 0 bad steps; cost detailed 0.5 .. 0.9 ms.
+The clips and frame sheets above are from the merged build; `b7_before.jpg` / `b7_after.jpg` are from before the merge (same lens both sides).
