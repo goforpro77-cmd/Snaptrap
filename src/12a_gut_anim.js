@@ -5,7 +5,7 @@
    the squeeze back) is the simulation's. ---------- */
 const GUL_FBOLD = (() => { try { return localStorage.getItem("snaptrap-bold-gul") !== "classic"; } catch (e) { return true; } })();   // (round 16, b16g: BOLD_GUL, read here: 12a5 loads after this)
 const GUL_MG = MAW_LO ? (GUL_PERI ? 0.012 : 0.018) : (GUL_PERI ? 0.005 : 0.009),   // (round 18 r6 review, peri: the wall lies ON her, 5 mm off her proxy (ps1 12))
-      STO_MG = MAW_LO ? 0.06 : 0.05, STO_PAD = MAW_LO ? 1 : 0, STO_TPAD = FIX18 ? 1 : 0;   /* (fix18, lab18: the detailed stomach pads her tail's fur as the gullet does: its chords cut her tail where it lies by her, 73.35) */   // (STO_PAD, round 11: the PS1 stomach's clamp spokes add 11b's WALL_PAD (ear tips): its coarse chords cut the ear at 60.75)    // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in;
+      STO_MG = STO_LO ? 0.06 : 0.05, STO_PAD = STO_LO ? 1 : 0, STO_TPAD = FIX18 ? 1 : 0;   /* (fix18, lab18: the detailed stomach pads her tail's fur as the gullet does: its chords cut her tail where it lies by her, 73.35) */   // (STO_PAD, round 11: the PS1 stomach's clamp spokes add 11b's WALL_PAD (ear tips): its coarse chords cut the ear at 60.75)    // how far the walls stand off her proxy: more where the mesh is coarse (chords between vertices sag in;
                                                                            // round her thin tail the chamber's ~12 cm rows sag ~4.5 cm)
 const GUT_SCULPT = MAW_LO ? 0.5 : 1;
 gulWall.despike = { mg: GUL_MG * 0.9 }; stoWall.despike = { mg: STO_MG * 0.9, r0: 2, hold: STO_RGW };   // (07b sbDespike: what is drawn never shows a crease sharper than its grid can; the neck's rows on the ring stay sewn)                                       // (the low-poly build leaves most of the rings and folds to the paint)
@@ -853,7 +853,7 @@ const STO_GUL_UP = (() => { const a = new Float32Array((GUL_SEGF - STO_GUL[0] + 
    smooth sheet that conforms to her body and falls away round it, never a tent on single vertices. Not onto her head (her face stays
    to the lens), nor the neck's rows; only her trunk and thighs (STO_WRAPS). */
 const STO_EYE_M = 0.2, STO_EYE_S = 0.1, STO_OVER = 0.03, STO_TAU = 0.08, STO_VMAX = 1.6, STO_LENS_Q = 0.5, STO_OF = new Float32Array(stoWall.nF), STO_OFT = { t: null };   // the wall keeps this far off the line from the lens to her face (soft over STO_EYE_S either side)
-const STO_EAM = MAW_LO ? 0.03 : 0.01, STO_EAL = MAW_LO ? 0.07 : 0.06, STO_ER = new Float32Array(stoWall.nF), STO_EA = new Float32Array(stoWall.nF), STO_EX = new Float32Array(stoWall.nF), STO_EY = new Float32Array(stoWall.nF), STO_EQ = new Float32Array(stoWall.nF), STO_RISE = 0.9, STO_DIL = 7;
+const STO_EAM = STO_LO ? 0.03 : 0.01, STO_EAL = STO_LO ? 0.07 : 0.06, STO_ER = new Float32Array(stoWall.nF), STO_EA = new Float32Array(stoWall.nF), STO_EX = new Float32Array(stoWall.nF), STO_EY = new Float32Array(stoWall.nF), STO_EQ = new Float32Array(stoWall.nF), STO_RISE = 0.9, STO_DIL = 7;
 /* round 10 (slow pace): at the peak of the clench the wrap closes over her head and shoulders too (STO_WRAPH: a second field, STO_EXH /
    STO_EYH, the wall's offset blended toward it by stoPeakAt, 10b); the sight line keeps a window at her face (narrowed, STO_EYE_PK) */
 const STO_WRAPH = new Set([...STO_WRAPS, "head", "muzzle", "earL", "earR", "hair0", "hair1", "hair2", "hair3", "upperArmL", "upperArmR"]);
