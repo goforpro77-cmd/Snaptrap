@@ -100,13 +100,13 @@ const BS_W20 = `
     { vec2 d1 = vec2(0.8, 0.6), d2 = vec2(-0.5, 0.866), d3 = vec2(0.31, -0.95);
       vec2 g = 0.9 * d1 * cos(dot(bq, d1) * 7.0 - bt * 0.8) + 0.7 * d2 * cos(dot(bq, d2) * 11.0 + bt * 0.62) + 0.45 * d3 * cos(dot(bq, d3) * 17.0 - bt * 1.05);
       g += w20dir * cos(hd * 34.0 - bt * 2.3) * exp(-max(hd, 0.0) * 3.2) * 2.4 * step(0.0, hd);
-      vec3 wN = normalize(bN + (viewMatrix * vec4(g.x, 0.0, g.y, 0.0)).xyz * 0.1), wR = reflect(-bV, wN);
+      vec3 wN = normalize(mix(bN, uBSupV, 0.85) + (viewMatrix * vec4(g.x, 0.0, g.y, 0.0)).xyz * 0.1), wR = reflect(-bV, wN);   // (qa19 #43: the mesh's own coarse normals lit whole hexagons of faces as flat bright plates wherever the surface was dimpled; the shading normal is the level surface plus the swells, a little of the mesh's)
       float wnv = clamp(abs(dot(wN, bV)), 0.0, 1.0), wfr = 0.03 + 0.97 * pow(1.0 - wnv, 5.0);
       float th = bsN(bq * 2.2 + vec2(0.03, -0.02) * bt) * 0.6 + n1 * 0.4;
       vec3 amb = mix(vec3(0.02, 0.008, 0.002), vec3(0.12, 0.058, 0.011), smoothstep(0.3, 0.9, th));
       float sp = pow(max(dot(wR, uBSrimV), 0.0), 48.0) + 0.1 * pow(max(dot(wR, uBSupV), 0.0), 26.0);
       float raft = smoothstep(0.52, 0.8, bsN(bq * 8.0 + 0.012 * g + vec2(0.012, 0.017) * bt) * 0.7 + 0.3 * n2) * (0.2 + 0.8 * max(men, 1.0 - smoothstep(0.0, 0.3, hd)));
-      col = amb + vec3(0.3, 0.05, 0.035) * wfr * 0.55 + vec3(0.5, 0.27, 0.075) * sp * 0.3 * uBSw20 + reflectedLight.directSpecular * (0.12 + 0.55 * wfr * uBSw20) + vec3(0.36, 0.2, 0.045) * edge * (0.3 + 0.3 * n2);
+      col = amb + vec3(0.3, 0.05, 0.035) * wfr * 0.55 + vec3(0.5, 0.27, 0.075) * sp * 0.42 * uBSw20 + min(reflectedLight.directSpecular, vec3(0.5)) * (0.03 + 0.12 * wfr * uBSw20) + vec3(0.36, 0.2, 0.045) * edge * (0.3 + 0.3 * n2);
       col = mix(col, vec3(0.2, 0.15, 0.075) * (0.65 + 0.6 * n1), 0.55 * raft);
       float wm = (1.0 - smoothstep(0.0, 0.15, hd)) * step(0.0, hd);   // (qa19 #43) a wet meniscus and a blend band round each part of her that breaks the surface
       col = mix(col, vec3(0.16, 0.095, 0.028) * (0.8 + 0.4 * n2), 0.55 * wm);

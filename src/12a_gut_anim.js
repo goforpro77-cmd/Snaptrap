@@ -1146,10 +1146,12 @@ function poolPass(t, body, flood, crush, epilogue) {
     const nDome = !domes.visible ? 0 : Math.round(DOME_N * (0.3 + 0.7 * flood) * (epilogue ? 0.4 : 1)), m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), sv = new V(), ss = new V();
     for (let i = 0; i < DOME_N; i++) {
       const P = 1.2 + 1.8 * hash(i, 44), tt = t + hash(i, 45) * P, cyc = Math.floor(tt / P), ph = tt / P - cyc, h = i * 131 + cyc * 7;
-      const a = hash(h, 46) * Math.PI * 2, rr = Math.sqrt(hash(h, 47)) * 0.82 * rimAt(a), x = Math.cos(a) * rr, z = -Math.sin(a) * rr, r = 0.018 + 0.05 * Math.pow(hash(h, 48), 2);
-      let scl = 0;
-      if (i < nDome) { if (ph < 0.82) scl = r * easeOut(ph / 0.82); else rings.push([x, z, (ph - 0.82) * P, 0.25 * r]); }
-      m4.compose(sv.set(STO.x + x, py - 0.004, STO.z + z), q0, ss.set(scl + 1e-4, (scl + 1e-4) * 0.75, scl + 1e-4)); domes.setMatrixAt(i, m4);
+      const a = hash(h, 46) * Math.PI * 2, rr = Math.sqrt(hash(h, 47)) * 0.82 * rimAt(a), x = Math.cos(a) * rr, z = -Math.sin(a) * rr, r = WEAR20 ? 0.011 + 0.03 * Math.pow(hash(h, 48), 2) : 0.018 + 0.05 * Math.pow(hash(h, 48), 2);   // (round 20, wear20: smaller, 2 .. 8 cm across)
+      let scl = 0, sy = 0.75, dy = 0;
+      if (i < nDome) { if (!WEAR20) { if (ph < 0.82) scl = r * easeOut(ph / 0.82); else rings.push([x, z, (ph - 0.82) * P, 0.25 * r]); }
+        else if (ph < 0.82) { const up = sm(0, 0.45, ph), pop = sm(0.76, 0.82, ph); scl = r * (0.55 + 0.45 * sm(0, 0.7, ph)) * (1 + 0.18 * pop); sy = 0.75 + 0.25 * up - 0.3 * pop; dy = -(1 - up) * scl * sy; }   // (wear20: it rises through the surface full size, sits, swells a touch and flattens, and is gone)
+        else rings.push([x, z, (ph - 0.82) * P, 0.14 * r]); }                                                                                                   // (and a tiny ring where it went)
+      m4.compose(sv.set(STO.x + x, py - 0.004 + dy, STO.z + z), q0, ss.set(scl + 1e-4, (scl + 1e-4) * sy, scl + 1e-4)); domes.setMatrixAt(i, m4);
     }
     domes.instanceMatrix.needsUpdate = true;
     const pp = pool.geometry.attributes.position, pa = pp.array, pb = pool.userData.base, pn = pool.geometry.attributes.normal.array, amb = 0.006 + 0.02 * flood - 0.004 * epi + 0.012 * crush, nS = src.length, nR = rings.length;
