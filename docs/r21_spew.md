@@ -135,3 +135,27 @@ After merging dev (which adds "Her face: it burns", 1.4 s after the deluge, and 
 (`T_EVS1 - BURN_X`), so the added face shot carries none of it. Gates re-run on the merged build: seek_test OK on both; still_ab toggle off
 against the new dev (off), 7 times 113.3 .. 119.4, 0.000% on both; clip_check 95 .. 125 on both, 0 bad steps; cost detailed 0.5 .. 0.9 ms.
 The clips and frame sheets above are from the merged build; `b7_before.jpg` / `b7_after.jpg` are from before the merge (same lens both sides).
+
+## Batch 8: streams that neck and break, thrown sheets, the wet look, teardrop drops
+
+- Streams and the deluge neck in flight: a wave carried with the fluid grows with distance from the mouth until it pinches the rope into
+  separate rounded lobes with air between them before the hit (A/B about 4 lobes in flight, the deluge 2 .. 3). The deluge is thinner
+  (radius 0.105, was 0.135) and no longer a held column.
+- Each hit throws a sheet: with every pulse a crown opens to full width (A 0.105, B 0.085, deluge 0.2 leaning away behind her) in 0.12 s,
+  thins, its lip tears into lobes as it sags, gone in 0.34 s. Two in the air at most.
+- Material: opaque-ish body with a soft outermost fade, a bright thin rim, a narrow highlight streak that moves with the flow, darker core.
+  PS1: two-tone (amber body, pale edge band), no highlight.
+- Drops: under half as many, about 1.7 x the size, teardrop geometry (round head leading, tapered tail).
+- After-slugs moved earlier (deluge flow + 0.1 and + 0.23); the pool landing list ends with the second one. Nothing falls after the
+  sequence's own end.
+
+Gates (before merging dev head): seek_test OK on both; still_ab toggle off vs dev c0477d2 (off), 7 times, 0.000% on both; clip_check
+95 .. 125 on both, 0 bad steps; cost detailed 0.4 .. 1.0 ms, ps1 0.3 .. 0.5.
+
+Still wrong: the lobes of A's stream are large and egg-like in close crops (they read as a string of beads more than a torn stream);
+the deluge's first slug leaves the mouth with a blunt flat top; the thrown sheets are short-lived and small on screen at the film's lens
+and I cannot say they read as a sheet at real speed; the highlight streak is faint; in "The roof lets go" she ducks to the frame's bottom
+edge so most of the deluge's landing is out of picture (cam19 is reframing).
+
+Clips (112.2 .. 119.4): `img/r21/spew/b8_spews_detailed.mp4`, `b8_spews_ps1.mp4`; frames `b8_frames_detailed.jpg`, `b8_frames_ps1.jpg`;
+close crops `b8_close_detailed.jpg`.
