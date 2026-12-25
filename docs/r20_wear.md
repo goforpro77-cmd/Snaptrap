@@ -437,3 +437,25 @@ again; but she is still a pale translucent figure in the bold look, for the reas
 
 Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev head, 10 times 20-136 s: 0.000% on both models; shader
 probe 4 variants 0 failing. No hooks outside my files.
+
+## 19. Batch 17: her face kept clear; 16d's film cut in the stomach (new toggle `snaptrap-film20`)
+
+- **Face rule (11d, behind wear20).** A mask in bind space over the front of her face (`w20Face`: eyes, brows, nose, mouth and the
+  cheeks between; checked painted on both models, `img/r20/wear/b17_face_mask_debug.png`). Inside it: no marks, no fresh-hit
+  wash, no drench darkening or tint, no beads. Outside it (temples, jaw, hair) as before; the chin drops stay. Runs down her
+  cheeks are NOT drawn yet: the mask takes the cheeks too.
+- **`snaptrap-film20`** (default on; a row in the setup, Stomach; off = the film as it was). 16d's wet film under "Her: bold" from
+  the fall on: its highlight, sheet and glints at a third, tinted by the surface it lies on (85%), its rim at half, none of it
+  inside the face mask. Before the fall nothing changes.
+  Hooks outside my files: 16d one line (`if (FILM20) film20Frame(t)` at the end of herBoldFrame); 08 one condition and the
+  cache key (`WEAR20 || FILM20`); 17z one row.
+
+Evidence: `b17_film_old_vs_new_detailed.png`, `_ps1.png` (top six film20 off, bottom six on; 119.6, 121.5, 124, 126, 128, 130 s);
+`b17_face_wear_off_vs_on_detailed.png`, `_ps1.png` (top wear20 off, bottom on; the burn shot 119.6, 126, 128 s).
+My read: her face is clearer and its features show with the wear on, on both models; the white film is thinner and her bandana
+and fur colours hold better. She is still not an opaque, plainly-coloured figure: her torso still reads glassy in the detailed
+model. A third of the film was not enough, or another term (the fill light, or the stomach's own lights on her material) is also
+washing her. I have not found that term yet.
+
+Gates: seek_test OK on ps1 and detailed; still_ab with wear20 and film20 both off against dev head, 10 times 20-136 s: 0.000% on
+both models; shader probe 4 variants 0 failing.
