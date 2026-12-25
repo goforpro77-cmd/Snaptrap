@@ -10729,7 +10729,7 @@ const TC2 = { S: null, t: null };
    target passed her shoulder or an elbow hinge reversed, and the arm went 50 .. 140 degrees in one frame; every merge moved them. A turn
    faster than that is held to the rate and catches up over the next frames; anything slower passes untouched. Not across a cut (END20_SI, the
    shot's index, set by 17_game with the pose: a new shot starts from its own pose), a seek or a pause. Called last in herContain */
-const AC = { S: null, t: null, si: -1 }, AC_RATE = 12, AC_RATE_W = 18; let END20_SI = -1;
+const AC = { S: null, t: null, si: -1 }, AC_RATE = 12, AC_RATE_W = 18; let END20_SI = -1, END20_T = -1, END20_HT = NaN;
 function armCalm(tt, wide) {   // (wide: 17_game's call for the rest of the film, the parent's ruling: the same net at a looser AC_RATE_W, so the hack and the slash keep their speed)
   const inW = tt > T_FALL + 0.5 && tt < T_BLACK; if (!END20) return; if (!!wide === inW) return; AC.hit = false;
   if (escapeAt !== null || !char.visible) { AC.t = null; return; }
@@ -10737,7 +10737,7 @@ function armCalm(tt, wide) {   // (wide: 17_game's call for the rest of the film
   if (!AC.S || AC.t === null || AC.si !== END20_SI) { AC.S = bs.map((b) => b.quaternion.clone()); AC.t = tt; AC.si = END20_SI; return; }
   const dt = tt - AC.t; if (dt === 0) { bs.forEach((b, i) => b.quaternion.copy(AC.S[i])); R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); return; }
   if (!(dt > 0 && dt <= 0.25)) { bs.forEach((b, i) => AC.S[i].copy(b.quaternion)); AC.t = tt; return; }
-  AC.t = tt; const cap = (inW ? AC_RATE : AC_RATE_W) * dt; let ch = false;
+  AC.t = tt; const cap = (inW ? AC_RATE : lerp(AC_RATE_W, AC_RATE, sm(T_EDGE, T_EDGE + 0.5, tt) * (1 - sm(T_SNAP, T_SNAP + 0.3, tt)))) * dt; let ch = false;   // (the parent: the tighter cap also through the fight at the lip, T_EDGE .. T_SNAP: arms 35 .. 47 degrees a frame at 19.71, 21.05, 22.65 under the looser one; the hack and the slash before it keep 18)
   bs.forEach((b, i) => { const S = AC.S[i], a = S.angleTo(b.quaternion); if (a > cap) { S.slerp(b.quaternion, cap / a); b.quaternion.copy(S); ch = true; } else S.copy(b.quaternion); });
   AC.hit = ch; if (ch) { R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); }
 }
@@ -15983,7 +15983,7 @@ function gutAnim(t, real) { STO_NK.t = t;
   sphUpdate(t);   // the rings as drawn, and the throat's junction (07d)
   irisAnim(t, gutS.thrSpr.x);   // the lobes give way round her (11b), and round the lens
   // light: something down here glows, and it beats; each crushing wave dims it as the walls come in
-  const on1 = Math.max(sm(T_IN - 0.25, T_IN + 0.5, t) * fade, 0.7 * sm(T_BONES, T_BONES + 0.9, t) * (1 - sm(T_BONES_END - 0.5, T_BONES_END, t)));
+  const on1 = Math.max(sm(T_IN - 0.25, T_IN + 0.5, t) * fade, 0.7 * sm(T_BONES, T_BONES + 0.9, t) * (END20 ? (t < T_AFTER ? 1 : 0) : 1 - sm(T_BONES_END - 0.5, T_BONES_END, t)));   // (end20, qa19 53: with the dim dip in place of the second black, the gut's lights going out here left the jungle's light in the stomach (a yellow pool, a teal wall) for 0.4 s. They hold to the cut; only the exposure dips)
   gutLight.intensity = (1.3 + 0.6 * gbeat - 0.3 * crush) * on1; gutLight2.intensity = (0.55 + 0.25 * gbeat) * on1 * sm(T_FALL - 0.5, T_FALL, t);
   gutLight.distance = inTube ? 2.8 : 8; if (inTube) gutLight.intensity *= 1.15 * LAMP.k;   // in the tube it is her lamp (12d)
   if (t < T_GULP) gutLight.position.copy(PIT).setY(-2.6);
@@ -20552,7 +20552,14 @@ function evsImpact(P, t, w) {
      0.2 s before any fluid), then ducks hard: chin to her chest, both forearms crossed over the crown of her head, shoulders hunched, curled:
      down and hidden before first contact (deluge + 0.14), down through the whole flow and its slugs' start, lifting only after it stops) */
   const G = 0, K = 0;   // (the glance and the duck: evsGuard, below, on its own clock)
-  if (!(A > 0 || B > 0 || D > 0 || G > 0 || K > 0)) return P;
+  /* (qa19 40, "It spews by her": at herPinned's hit of 0.62 she knelt upright, elbows out and her hands at her chest: it read as hands on
+     her hips until A fired. Over the 0.35 s before that shot's cut (so the close-up before it keeps her face) and on to the roof's glance she cowers: curled, her head down and turned from it, sunk a little,
+     both forearms up in front of her face with her elbows in and down) */
+  const C = w * sst((u - EVS.aSpew + 0.95) / 0.35) * (1 - sst((u - EVS.deluge + 0.5) / 0.3));
+  if (C > 0) { P.spine += 0.22 * C; P.pitch += 0.08 * C; P.headX = Math.min(0.75, P.headX + 0.22 * C); P.hip.y -= 0.04 * C;
+    for (const sg of [-1, 1]) { const k = sg > 0 ? "ikR" : "ikL", o0 = P[k]; if (!o0 || !o0.p) continue; const tg = tnBodyPt(P, 0.07 * sg, 0.6 - 0.02 * sg, 0.3);
+      P[k] = { p: o0.p.clone().lerp(tg, 0.75 * C), w: lerp(o0.w, 1, C), hint: (o0.hint ? o0.hint.clone().normalize() : new V(0, -1, 0)).lerp(new V(0, -1, 0).add(tnBodyPt(P, -0.15 * sg, 0, 0.1, _eiD).sub(P.hip)).normalize(), C) }; } }
+  if (!(A > 0 || B > 0 || D > 0 || G > 0 || K > 0 || C > 0)) return P;
   const o = tnBodyPt(P, 0, 0, 0, _eiO), r = tnBodyPt(P, 1, 0, 0, _eiR).sub(o).setY(0), f = tnBodyPt(P, 0, 0, 1, _eiF).sub(o).setY(0); if (r.lengthSq() < 1e-6 || f.lengthSq() < 1e-6) return P; r.normalize(); f.normalize();
   const dp = _eiD.set(0, 0, 0).addScaledVector(r, 0.1 * A - 0.05 * B).addScaledVector(f, 0.03 * D); dp.y = -(0.07 * A + 0.02 * B + (0.04 + 0.05 * sag) * D);
   const y0 = P.hip.y; P.hip.add(dp); P.hip.y = Math.max(P.hip.y, Math.min(y0, poolYAt(t) + 0.2)); dp.y = P.hip.y - y0;
@@ -25343,13 +25350,14 @@ function frameBody(now, force) {
 
   const P = pose(herT(t));
   if (END20) END20_SI = shotIndex(t, P);   // (the shot on screen this frame, for 11a armCalm: before her bones are set)
+  if (END20) { END20_T = t; END20_HT = herT(t); }
   applyPose(P, herT(t));
   char.visible = escapeAt !== null || t < T_SNAP + 0.085 || (BOLD_GULP && t < T_SNAP + 0.3) || (t >= T_SNAP + 0.3 && t < T_HER_END);   // (round 16 bold gulp: she is never gone at the snap)
   // (the follow lens is placed after the creature pass, but the walls below part round cam.position: a trial step here, on a copy of its
   //  state, puts the lens where that step will put it, so they part round THIS frame's lens. Placed only after them, it read last frame's,
   //  and in real-time play a wall stood in front of it, 60.42 / 60.45)
   flyCam(dt); if (orbit.follow && S.cam === "free") followTrial(dt); else placeCam(P);
-  pitAnim(t); if (END20) armCalm(t, true); gutAnim(t, real); dreadLight(t); hzFrame(t); dreadRemainsAt(t);
+  pitAnim(t); gutAnim(t, real); dreadLight(t); hzFrame(t); dreadRemainsAt(t);
   const lean = S.clutter === "lean";
   pitGroup.userData.nodules.visible = !lean; spores.visible = !lean || t < T_EDGE; teethRings[3].visible = teethRings[4].visible = !lean;
   // the tooth rows the lens is down among, and those under it, are not drawn while a lens is in the funnel over the throat in Act IV: seen
@@ -25538,6 +25546,9 @@ window.__st.audio = { shotName: (v) => sndShot(v), info: () => ({ T_END, T_EVB0:
 /* round 15 (tools/audio_render.js): drive frames by hand at a fixed real-time step (ms), playing; the display loop stands aside */
 window.__st.tick = (ms) => { manualClock = true; frameBody(lastReal + ms, true); }; window.__st.manual = (on) => { manualClock = on; };
 window.__st.stepTo = (v) => { setT(v); playing = false; frameBody(performance.now(), true); };   // one whole frame at scene time v, synchronously (tools/cam_lens.js: what the very first frame after a cut shows)
+/* end20: the whole-film arm net rides on applyPose itself (after 13a's vine pull, which wraps it too): her pose is applied again later in the
+   frame for the props, and a cap put on once after pitAnim was undone by that (arms 38 .. 67 degrees a frame at 19.7, 21.05, 22.65) */
+if (END20) { const _apE = applyPose; applyPose = function (P, t) { _apE(P, t); if (t === END20_HT) armCalm(END20_T, true); }; }
 window.__st.dbg = { gpuWall: { GPW, read: gpwRead, on: () => GPW.on }, ROOTDBG, poolS, pool, fernGroups, logMesh, THREE, scene, cam, renderer, char, R, wp, pose, slowAt, FC, shotAt, shotIndex, shotList, gutAnim, inGut, herS, gulletCurve, pump: { herM, pumpX, pumpQ, pumpLen, pumpGrip, pumpPush, pumpPushOff, pumpOn, ssWarp, ringAt, gulClampOff, cardRing, cardOff, gulSq, PUMP_MARKS, GUL_LEN, throatChew, sphChew, chewEnv, chewDrag, reliefSlack, reliefSt, chokeHush, THR_MK, CHEW_MK, CAR_M, pulseAt, pulseZone, pulseRing, pulseList, PULSE_HIT, stoShove }, gulletUp, poolYAt, funnelR, STO, STO_R, STO_TOP, PIT, away, side, herBodyPts, updateHerBody, orbit, gutClear, groundH, bodySD, BP, updateBodyProxy, stomach, gullet, ESSENTIAL, SHOTS_MODE, GUTCUT, XRAY_ON, XRU, xrCaps, XR, xrSet, stagedShots,
   T: { T_SUB, T_SNAP, T_IN, T_GULP, T_SQUEEZE, T_SHOVE, T_BRACE, T_SLIP, T_VALVE, T_DUCT, T_POCKET, T_FOLDS, T_RELIEF, T_SLAM, T_CHOKE, T_UNCHOKE, T_CARDIA, T_SPHINCTER, T_FALL, T_SPLASH, T_POUND, T_STAB, T_CLENCH, T_FLOOD, T_STILL, T_BLACK, T_BONES, T_BONES_END, T_AFTER } };
 window.__st.dbg.hz = { HZ, hzAt, HZ_AT, HZ_WAVES };
