@@ -142,6 +142,8 @@ $("tqBtn").addEventListener("pointerdown", (e) => { e.preventDefault(); slashTry
    control bar over its lower half. The title keeps the full screen. In landscape the controls start hidden (SHOW CONTROLS brings them
    back); once the button has been used it is left as the user set it.) */
 let phCtlUser = false;
+if (PHONE.on) { const m = document.createElement("button"); m.id = "b-more"; m.type = "button"; m.textContent = "MORE"; m.title = "Show or hide the speed, chapters and camera controls";   // (qa20 #34: the portrait bar is one row until this is tapped)
+  m.onclick = () => { const on = document.body.classList.toggle("phmore"); m.textContent = on ? "LESS" : "MORE"; }; $("bar").appendChild(m); }
 if (PHONE.on) {   // (mob20, qa20 #19: on a touch screen the prompts say tap, not keys)
   const cr = document.querySelector("#title .creds"); if (cr) cr.textContent = "Tap fast to break free. Tap the ring when the slash prompt appears. Drag to look around. Sound is procedural; use headphones.";
   $("mash").textContent = "TAP! TAP! TAP!"; $("tqBtn").textContent = "SLASH \u00b7 TAP"; $("skip").textContent = "SKIP INTRO"; $("b-hideui").title = "Hide or show the controls";
@@ -152,6 +154,7 @@ function phLayout() {
   B.classList.add("phone"); B.classList.toggle("phband", band);
   if (film && !phCtlUser && B.classList.contains("noctl") !== !port) { B.classList.toggle("noctl", !port); $("b-hideui").textContent = !port ? "SHOW CONTROLS" : "HIDE CONTROLS"; }
   if (port && !phCtlUser) $("knobs").open = false;
+  if (band && !phLayout.hint) { phLayout.hint = true; setTimeout(() => toast("ROTATE THE PHONE FOR A BIGGER PICTURE"), 1200); }
   return band;
 }
 function resize() {

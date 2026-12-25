@@ -169,6 +169,19 @@ body.phone #card button { min-height: 40px; }
 body.phone:has(#card.show) #bar, body.phone:has(#card.show) #knobs, body.phone:has(#card.show) #b-review, body.phone:has(#card.show) #b-hideui { display: none; }   /* (the card's buttons are the controls now; the bar lay over them) */
 body.phone.reviewing.noctl #review { display: grid !important; } body.phone.reviewing.noctl #b-review { display: block !important; }   /* (review mode opened with the controls hidden: its own panel still shows) */
 body.phone #qte button { min-height: 56px; min-width: 200px; font-size: 16px; } body.phone #tq .lbl { min-height: 44px; }
+/* (qa20 #33: in portrait the prompts sit ON the picture band (the slash ring, smaller, at its centre) or directly under it as one wide tap pad
+   (break free); #34: the bar is one compact row (Pause, Restart, the scrubber, MORE) until MORE is tapped; #4: the end card scrolls inside
+   the screen's own height; in landscape with the controls hidden her line sits low, clear of the slash prompt) */
+body.phband #tq { top: calc(var(--pich) * 0.5 + env(safe-area-inset-top, 0px)); }
+body.phband #tq .ring { width: 84px; height: 84px; } body.phband #tq .core { width: 44px; height: 44px; }
+body.phband #qte { bottom: auto; top: calc(var(--pich) + 6px + env(safe-area-inset-top, 0px)); width: calc(100% - 24px); z-index: 9; background: var(--ink); padding: 8px; box-sizing: border-box; border: 1px solid var(--paper); }
+body.phband #qte button { width: 100%; min-height: 96px; font-size: 20px; }
+body.phband:not(.phmore) #bar > :not(#play):not(#restart):not(.scrub):not(#b-more) { display: none; }
+body.phband:not(.phmore) #bar { flex-wrap: nowrap; }
+#b-more { display: none; } body.phband #b-more { display: inline-block; }
+body.phone #card.show .inner { max-height: calc(100vh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+@media (orientation: landscape) { body.phone #card .inner { gap: 8px; } body.phone #card h1 { font-size: clamp(30px, 7vw, 60px); } body.phone #stats { grid-template-columns: auto auto auto auto; font-size: 11px; }
+  body.phone.noctl:not(.phband) #bark, body.phone.noctl.clear:not(.phband) #bark { bottom: calc(max(8px, var(--lb) + 6px) + env(safe-area-inset-bottom, 0px)); } }
 body.phband { background: #000; }
 body.phband canvas#view { inset: auto; left: 0; top: env(safe-area-inset-top, 0px); width: 100vw; height: var(--pich); }
 body.phband #letterbox { display: none; }
@@ -484,7 +497,8 @@ if (PERF_MEMO_CHK) window.__memo = MEMO_ST;
 const PHONE = (() => { let pref = "auto"; try { pref = localStorage.getItem("snaptrap-phone") || "auto"; } catch (e) {} if (pref !== "on" && pref !== "off") pref = "auto";
   let touch = false, small = false; try { touch = navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches; small = Math.min(screen.width, screen.height) <= 600 || /Mobi|Android|iPhone|iPod/.test(navigator.userAgent); } catch (e) {}
   let lift = true; try { lift = localStorage.getItem("snaptrap-phone-lift") !== "off"; } catch (e) {}
-  return { pref, touch, small, lift, on: pref === "on" || (pref === "auto" && touch && small) }; })();
+  let lite = false; try { lite = localStorage.getItem("snaptrap-phone-lite") === "on"; } catch (e) {}
+  const on = pref === "on" || (pref === "auto" && touch && small); return { pref, touch, small, lift, on, lite: on && lite }; })();   // (lite: the gut's lighter simulation, 07a / 12a; phone mode only)
 /* the picture's box in CSS pixels: the window, or (phone mode, portrait, the film running: body.phband) a 16:9 band across its top. 17_game's resize keeps it. */
 const VIEW = { w: innerWidth, h: innerHeight, band: false };
 const PERF_SQRT = (() => { try { return localStorage.getItem("snaptrap-perf-sqrt") !== "off"; } catch (e) { return true; } })();
@@ -3709,7 +3723,7 @@ const gutMat = fleshify(new THREE.MeshPhongMaterial({ color: 0x8a7070, map: gull
 // outline); GUL_SPF is the ratio to the old count, which per-spoke constants (12a) scale by. The rows are as before.
 // the gullet shows its whole fine grid on both sets (GUL_SUB 1): the low-poly one used to show every 2nd vertex, and where the wall wrapped
 // her its big facets and creases read as hard shards; the physics grid is unchanged (180 x 20 low-poly, 240 x 24 detailed)
-const GUT_SUB = MAW_LO ? 2 : 1, GUL_SUB = 1, GUL_SEG = Math.round(GUL_XL * (MAW_LO ? 72 : 96) / 2) * 2, GUL_RAD = MAW_LO ? 32 : 48, GUL_SPF = GUL_RAD / (MAW_LO ? 20 : 24), GUL_R = 0.4, GUL_SEGF = GUL_SEG * GUL_SUB, GUL_RADF = GUL_RAD * GUL_SUB;
+const GUT_SUB = MAW_LO ? 2 : 1, GUL_SUB = 1, GUL_SEG = Math.round(GUL_XL * (PHONE.lite ? (MAW_LO ? 48 : 64) : MAW_LO ? 72 : 96) / 2) * 2, GUL_RAD = PHONE.lite ? (MAW_LO ? 24 : 32) : MAW_LO ? 32 : 48,   /* (mob20, phone mode: a coarser gullet wall, two thirds of the rings and spokes: its CPU passes cost by the vertex) */ GUL_SPF = GUL_RAD / (MAW_LO ? 20 : 24), GUL_R = 0.4, GUL_SEGF = GUL_SEG * GUL_SUB, GUL_RADF = GUL_RAD * GUL_SUB;
 const gulletFine = new THREE.TubeGeometry(gulletCurve, GUL_SEGF, GUL_R, GUL_RADF, false);
 const gullet = new THREE.Mesh(sbDecimate(gulletFine, GUL_SEGF + 1, GUL_RADF + 1, GUL_RADF + 1, 1, GUL_SUB), gutMat);
 gullet.geometry.setAttribute("aTh", new THREE.BufferAttribute(new Float32Array(gullet.geometry.attributes.position.count).fill(1), 1));   // (r18 clamp, peri batch 2: the section cap's thickness per vertex, 15b xrCapMatW; 1 but under peri + the clamp, 12a)
@@ -22980,6 +22994,8 @@ $("tqBtn").addEventListener("pointerdown", (e) => { e.preventDefault(); slashTry
    control bar over its lower half. The title keeps the full screen. In landscape the controls start hidden (SHOW CONTROLS brings them
    back); once the button has been used it is left as the user set it.) */
 let phCtlUser = false;
+if (PHONE.on) { const m = document.createElement("button"); m.id = "b-more"; m.type = "button"; m.textContent = "MORE"; m.title = "Show or hide the speed, chapters and camera controls";   // (qa20 #34: the portrait bar is one row until this is tapped)
+  m.onclick = () => { const on = document.body.classList.toggle("phmore"); m.textContent = on ? "LESS" : "MORE"; }; $("bar").appendChild(m); }
 if (PHONE.on) {   // (mob20, qa20 #19: on a touch screen the prompts say tap, not keys)
   const cr = document.querySelector("#title .creds"); if (cr) cr.textContent = "Tap fast to break free. Tap the ring when the slash prompt appears. Drag to look around. Sound is procedural; use headphones.";
   $("mash").textContent = "TAP! TAP! TAP!"; $("tqBtn").textContent = "SLASH \u00b7 TAP"; $("skip").textContent = "SKIP INTRO"; $("b-hideui").title = "Hide or show the controls";
@@ -22990,6 +23006,7 @@ function phLayout() {
   B.classList.add("phone"); B.classList.toggle("phband", band);
   if (film && !phCtlUser && B.classList.contains("noctl") !== !port) { B.classList.toggle("noctl", !port); $("b-hideui").textContent = !port ? "SHOW CONTROLS" : "HIDE CONTROLS"; }
   if (port && !phCtlUser) $("knobs").open = false;
+  if (band && !phLayout.hint) { phLayout.hint = true; setTimeout(() => toast("ROTATE THE PHONE FOR A BIGGER PICTURE"), 1200); }
   return band;
 }
 function resize() {
