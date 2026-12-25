@@ -1247,8 +1247,32 @@ function evsWallPt(part, out) { const t = EVQ.t ?? 0, u = evsU(t), s = evsSlump(
 /* ---- her: lab18's herPinned ---- */
 const _evsP = { w: 0, wall: new V(), face: new V(), back: 0, slump: 0, disgust: 0, hit: 0, flinch: 0, wr: 0, seed: 19.7 };
 function evsHitEnv(u) { let h = 0; for (const [a, hold] of [[EVS.aSpew + 0.1, 1.3], [EVS.bSpew + 0.12, 0.75], [EVS.deluge + 0.1, 1.9]]) h = Math.max(h, (END20 ? sst((u - a + 0.05) / 0.24) : sst((u - a) / 0.1)) * (1 - sst((u - a - hold) / 0.3)));
-  if (END20) h = Math.max(h, 0.62 * sst((u - EVS.aSpew + 0.75) / 0.6) * (1 - sst((u - EVS.deluge - 2.0) / 0.3)));   /* (end20, qa19 #40: between the spews the curl let go (upright for a sample at 110.30) and before the first she stood casual, then whipped into it: she cowers from the first threat (0.75 s before A spews) through the deluge, and each hit curls her harder on top of that) */
+  if (END20) h = Math.max(h, 0.62 * sst((u - EVS.aSpew + 1.5) / 0.7) * (1 - sst((u - EVS.deluge - 2.0) / 0.3)));   /* (end20, qa19 #40: between the spews the curl let go (upright for a sample at 110.30) and before the first she stood casual, then whipped into it: she cowers from the first threat (1.5 s before A spews: 0.75 s left her casual for the first 0.3 s of \"It spews by her\", qa19) through the deluge, and each hit curls her harder on top of that) */
   return h; }   // (end20: her curl under each spew comes in over 0.24 s, from 0.05 s before it lands, not in two frames)
+/* end20 (round 21, with spew21's impacts): she takes the three spews. herPinned's `hit` only curls her; the critic: "she hardly moves".
+   A, the direct hit (a pressurised rope on the top and back of her left shoulder, from her left, above and in front, 1.3 s, hardest in its
+   first 0.3 s, then three gobbets): that shoulder is driven down and back, she is shoved to her right and turned away to her right, and
+   held there under it. B (on the wall by her head on her right; its splash reaches her 0.4 s on, 0.5 s, strength 0.4): a duck away to her
+   left. The deluge (a column from straight above onto her upper back, 1.9 s, then four slugs): weight: pressed down and forward, her legs
+   folding, sagging lower all through it. Envelopes only (attack 0.14 .. 0.16 s, no pulses: no tremble); pure in t */
+const EVS_ROLL = 1, _eiO = new V(), _eiR = new V(), _eiF = new V(), _eiD = new V();
+function evsImpact(P, t, w) {
+  const u = t - T_EVS0, win = (a, at, hold, rel) => sst((u - a) / at) * (1 - sst((u - a - hold) / rel)), kk = (a, s) => s * sst((u - a) / 0.14) * (1 - sst((u - a - 0.16) / 0.34));   // (a shove and back, eased: kick()'s spring start whipped her arms 60 degrees in a frame)
+  const a0 = EVS.aSpew + 0.13, d0 = EVS.deluge + 0.14;
+  const A = w * (win(a0, 0.24, 1.3, 0.5) * (1 + 0.3 * (1 - sst((u - a0 - 0.1) / 0.3))) + kk(EVS.aSpew + 1.42, 0.3) + kk(EVS.aSpew + 1.61, 0.25) + kk(EVS.aSpew + 1.92, 0.2));
+  const B = w * 0.4 * win(EVS.bSpew + 0.4, 0.22, 0.5, 0.4), sag = sst((u - d0) / 1.9);
+  const D = w * (win(d0, 0.26, 1.9, 0.8) * (0.7 + 0.3 * sag) + kk(EVS.deluge + 2.12, 0.35) + kk(EVS.deluge + 2.5, 0.3) + kk(EVS.deluge + 2.95, 0.25) + kk(EVS.deluge + 3.5, 0.2));
+  if (!(A > 0 || B > 0 || D > 0)) return P;
+  const o = tnBodyPt(P, 0, 0, 0, _eiO), r = tnBodyPt(P, 1, 0, 0, _eiR).sub(o).setY(0), f = tnBodyPt(P, 0, 0, 1, _eiF).sub(o).setY(0); if (r.lengthSq() < 1e-6 || f.lengthSq() < 1e-6) return P; r.normalize(); f.normalize();
+  const dp = _eiD.set(0, 0, 0).addScaledVector(r, 0.1 * A - 0.05 * B).addScaledVector(f, 0.06 * D); dp.y = -(0.07 * A + 0.02 * B + (0.07 + 0.1 * sag) * D);
+  const y0 = P.hip.y; P.hip.add(dp); P.hip.y = Math.max(P.hip.y, Math.min(y0, poolYAt(t) + 0.2)); dp.y = P.hip.y - y0;
+  const ta = 0.45 * A - 0.2 * B, ca = Math.cos(ta), sa = Math.sin(ta); P.yaw += wrapA(Math.atan2(f.x * ca + r.x * sa, f.z * ca + r.z * sa) - Math.atan2(f.x, f.z));   // (turned away to her right under A; to her left from B's splash)
+  P.roll += EVS_ROLL * (0.26 * A - 0.12 * B); P.spineZ = (P.spineZ || 0) + EVS_ROLL * (0.16 * A - 0.08 * B);   // (her left shoulder driven down)
+  P.spine += 0.16 * A + 0.1 * B + 0.3 * D; P.pitch += 0.08 * A + 0.2 * D; P.headX = Math.min(0.8, P.headX + 0.12 * A + 0.22 * D); P.headZ = (P.headZ || 0) + EVS_ROLL * (0.2 * A - 0.15 * B);
+  P.lKnee += 0.3 * D + 0.12 * A; P.rKnee += 0.3 * D + 0.06 * A; P.lHip -= 0.22 * D; P.rHip -= 0.22 * D;
+  for (const k of ["ikL", "ikR"]) if (P[k] && P[k].p) P[k] = Object.assign({}, P[k], { p: P[k].p.clone().add(dp) });   // (her shielding arms go with her)
+  P.squint = Math.max(P.squint || 0, Math.min(1, A + D)); return P;
+}
 function evsPin(t) {
   if (!evsOn(t)) return null; const u = evsU(t), P = _evsP, kk = (a) => kick(T_EVS0 + a, 0.13, t);
   P.w = sst((u - EVS.face - 0.4) / 0.7) * (1 - sst((u - EVS_X + 1.3) / 1.3)); evsPt(t, 0, 0, 0, P.wall);
@@ -1263,7 +1287,7 @@ function evsPin(t) {
 function evsWear(tt, W) { if (!EVS_ON || tt < T_EVS0 + EVS.aSpew) return; const a = sm(T_EVS0 + EVS.aSpew + 0.1, T_EVS0 + EVS.aSpew + 1.1, tt);
   W.sleeves = Math.min(1, W.sleeves + 0.22 * a); W.acid = Math.min(1, W.acid + 0.12 * a * (1 - 0.5 * sm(T_EVS1, T_EVS1 + 3, tt))); }
 function evsInit() {
-  if (!EVS_ON) return; { const _p = pose; pose = function (t) { const P = _p(t), pin = evsPin(t); return pin && pin.w > 0 ? herPinned(P, t, pin) : P; }; }
+  if (!EVS_ON) return; { const _p = pose; pose = function (t) { const P = _p(t), pin = evsPin(t); return pin && pin.w > 0 ? (END20 ? evsImpact(herPinned(P, t, pin), t, pin.w) : herPinned(P, t, pin)) : P; }; }
   { const _h = herPinAt; herPinAt = (t) => evsOn(t) ? evsPin(t) : _h ? _h(t) : null; }
   const K = (u, n, d, z, o) => ({ t: T_EVS0 + u, d, z, e: fExpr(n, o) });
   F_MAIN.push(K(EVS.face + 0.05, "alarm", 0.12, 0.5), K(EVS.face + 0.45, "terror", 0.3, 0.6), K(EVS.wall, "gasp", 0.12, 0.5), K(EVS.slump + 0.5, "dread", 0.4, 0.7), K(EVS.rear + 0.3, "terror", 0.3, 0.6),
