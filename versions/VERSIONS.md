@@ -143,3 +143,4 @@ The same version is also kept in the artifact's history at https://claude.ai/art
 | v40.89 | Everters out between spews, no snap-in, tentacles as obstacles (evx b2); tentacle coils wind on from the tip (tentlay) and no jagged coil; steady tail (lab19); gullet section holes and the cut-in-two lip fixed (cam19); pool creature b3 (off); everter sequence b1 in Run setup (off, +20 s) |
 | v40.90 | Starts on the best settings: everter sequence (+20 s) and pool creature beat (+16.5 s) on by default |
 | v40.91 | No white drops near her face at 44-46; machete blade stays inside the wall with a puckered wound; everter drawn whole in "Her face, under it" (cam19 #25) |
+| v40.92 | Waist coil closes back onto her (tenthoop); pool creature look fixes (amber glints, pored hide, wound closes when the blade is pulled) |
