@@ -295,3 +295,31 @@ Gates (this build, batch 3 included):
 - tent_move: free max 47.9 cm, wound max 48.8 cm.
 
 Clip: r18_tentstage/r19b3b_film_80.8_82.mp4 (batch 2 | fixed | tentease off, 60 fps, real speed).
+
+## Round 19, batch 4: the waist hoop, partly (`snaptrap-tenthoop`, default on)
+
+Diagnosis: W's waist coil, sampled 79.7–80.4 s, measured as each point's distance off her body proxy (mm).
+- The raw rays put it close to her: −70 to +70 mm.
+- tnLoosen then took it out 5–16 cm. It goes out round an arm or a leg at 1.5 m/s but came back in at only 0.35 m/s, so it stood off her for about a second after the limb had moved: the hoop.
+- A cut-off on each ray by body proxy changed almost nothing (2 of 4283 rays), so it is not in this batch.
+
+Fix: with `snaptrap-tenthoop` on, the waist coil comes back in at 0.7 m/s (TN_LDNW). Other limbs are unchanged.
+
+W's wound rings, 79.4–80.8 s:
+
+| in-rate (m/s) | worst move per frame (cm) | mean gap to her (mm) | worst gap (mm) |
+|---|---|---|---|
+| 0.35 (before) | 46.3 | 27 | 163 |
+| 0.7 (shipped) | 42.3 | 18 | 137 |
+| 1.0 | 52.1 | 16 | 180 |
+| 1.5 | 68.3 (a hop at 80.16) | 16 | 102 |
+
+Gates:
+- clip_check 46–92: body 1.5 mm, 0 steps; wall 6.1 mm, 0 steps.
+- still_ab ps1 with tenthoop=off vs the build before: 0.000% at 58.5 / 79.75 / 80.2 / 82.6.
+- seek_test OK on ps1 and detailed.
+- tent_move 62–85 (before → after): wound max 48.8 → 48.8 cm; free max 47.9 → 56.3 cm (worse); free share over 3 cm 2.30% → 2.22%.
+
+Still wrong: the ring that stands up above her at 79.6–79.8, while the coil is still arriving (W at 0.45–0.95), is unchanged. It is the free span's arrival loop, not the wound coil.
+
+Clip: r18_tentstage/r19b4_film_79.2_81.mp4 (before | this build, film lens, real speed).

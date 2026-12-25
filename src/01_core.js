@@ -30,6 +30,8 @@ const STO_PACE = (() => { try { return localStorage.getItem("snaptrap-stopace") 
    her, nozzles in the wall squirt it, and it coats her. localStorage `snaptrap-sprayers` = "on" (default) | "off" (v40.2 exactly); page button
    "Sprayers", a reload. On, the stomach gains a beat: SPRAY_X scene seconds inserted at C_SPRAY (the quiet after the bones, before the clench) */
 const FIX18 = (() => { try { return localStorage.getItem("snaptrap-fix18") !== "off"; } catch (e) { return true; } })();   // (round 18, fix18: review v40.35 bug fixes; "off" = v40.35 as was)
+/* round 20 (end20): the last act's fixes, localStorage `snaptrap-end20` = "on" (default) | "off" (v40.90 as was). Each use says what it mends */
+const END20 = (() => { try { return localStorage.getItem("snaptrap-end20") !== "off"; } catch (e) { return true; } })();
 const SPRAY_ON = (() => { try { return localStorage.getItem("snaptrap-sprayers") !== "off"; } catch (e) { return true; } })();
 /* round 18c ("acid18"): the spewers' heads (12dy_spewheads.js, 12dz): localStorage `snaptrap-spewhead` = "mix" (default: everters, each its own timing,
    and one sphincter hung over her) | "everter" | "sphincter" | "split" | "lamprey" | "classic" (v40.13 exactly); page button "Spewers", a reload */
