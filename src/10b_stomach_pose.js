@@ -148,6 +148,14 @@ function stoFaceTent(P, t, late) {
 }
 const stoPt = (a, s, y) => STO.clone().addScaledVector(away, a).addScaledVector(side, s).setY(y);
 const TN_HANDLE = STAB_PT.clone().addScaledVector(away, 0.36);              // the machete's grip, once it is in the wall
+/* lab19 (r20, ev19 / fix18): TN_HANDLE predates the resized wall: 13_vines seats the machete on the wall itself (0.09 m out along the blade
+   from where it goes in), up to half a metre in from TN_HANDLE, so her hand held the air beside it. Its grip, where the wall is (pure in t:
+   the wall's analytic surface along the blade, as 13 casts onto its mesh) */
+const _thD = new V(), _thW = new V(), _thO = new V(), TH_GRIP = 0.16;
+function tnHandleAt(t, out = new V()) { if (!LAB19 || !(FIX18 && t > tsto(T_STAB, 0.06))) return out.copy(TN_HANDLE);
+  const dn = _thD.copy(away).negate().add(_thO.set(0, 0.15, 0)).normalize(), o = _thO.copy(STAB_PT).addScaledVector(away, 0.2);
+  let s = 0; for (let k = 0; k < 4; k++) { stoWallAt(_thW.copy(o).addScaledVector(dn, s).sub(STO), t, _thW); s += _thW.sub(o).dot(dn) - s; }   // (along the blade to the wall)
+  return out.copy(o).addScaledVector(dn, s - 0.09).addScaledVector(away, TH_GRIP); }
 const _tnq = new THREE.Quaternion(), _tnq2 = new THREE.Quaternion(), _tnE = new THREE.Euler();
 /* a point of her trunk (pelvis frame, the twist applied) in the world, straight from P */
 function tnBodyPt(P, x, y, z, out = new V()) { return out.set(x, y, z).applyQuaternion(bodyQ(P, _tnq).multiply(_tnq2.setFromAxisAngle(_Y, P.twist || 0))).add(P.hip); }
@@ -273,7 +281,7 @@ function stomachFight(P, t, trunkOnly = false) {
   // ---- the clench: caught by the ankles, hauled off the wall, torn off the handle, rolled over, held and drawn under
   const y1 = sm(B.yank1, B.yank1 + 0.4, t), y2 = sm(B.slip, B.slip + 0.42, t), rl = sm(B.roll0, B.roll1, t), sit = sm(B.sit0, B.sit1, t);   // (yanks over 0.4 s: hauled, not flicked)
   const pry = stoPryPush(t), cj = stoCinchJolt(t), gL = sm(B.wrL, B.wrL + 0.25, t);
-  const gR = Math.max(sm(B.wrR, B.wrR + (STO_PACE ? 0.25 : 0.2), t) * (1 - sm(B.wrRfree, B.wrRfree + 0.2, t)), LAB19 ? sst(sm(B.wrR2 - 0.05, B.wrR2 + 0.55, t)) : sm(B.wrR2, B.wrR2 + 0.25, t));   // (lab19, qa19 #16: caught again, her arm is drawn out over 0.6 s, not flung from across her chest in 0.13)   // (torn free, then caught again)
+  const gR = Math.max(sm(B.wrR, B.wrR + (STO_PACE ? 0.25 : 0.2), t) * (1 - sm(B.wrRfree, B.wrRfree + 0.2, t)), LAB19 ? sm(B.wrR2 - 0.15, B.wrR2 + 0.85, t) : sm(B.wrR2, B.wrR2 + 0.25, t));   // (lab19, qa19 #16 / r20 sph18: caught again, her arm is drawn out over 1 s (0.6 s with a double ease stepped her elbow 17-24 cm a frame, 120.8), not flung from across her chest in 0.13)   // (torn free, then caught again)
   const tear = kick(B.wrRfree, 0.2, t), kickOff = kick(B.ank2Rfree, 0.2, t), reR = kick(B.wrR2, 0.16, t);
   const under = sm(B.under0, B.under1, t), strain = sm(B.strain0, B.strain0 + 0.6, t) * (1 - under), limp = STO_PACE ? sm(T_STILL - 0.2, T_STILL + 0.9, t) : sm(tsto(T_STILL, -0.1), tsto(T_STILL, 0.6), t);
   // round 11: her heaves against the coils (bound: hv, x (1 - under)) and under the acid (uh), and the wriggle between them, fading as she weakens
@@ -283,10 +291,10 @@ function stomachFight(P, t, trunkOnly = false) {
   // the handle: both hands on it from the stab until she is torn off; then reaching for it as she slides away
   if (t < B.roll1) {
     const reach = (1 - held) * 0.8 * (1 - sm(B.roll0 + 0.03, B.roll0 + 0.2, t)), w = Math.max(held, reach), base = P.ikL && P.ikL.w > 0 ? P.ikL : null;
-    const p = TN_HANDLE.clone(); if (base) p.lerp(base.p, clamp(1 - sm(T_CLENCH, tsto(T_CLENCH, 0.25), t), 0, 1));
+    const p = tnHandleAt(t); if (base) p.lerp(base.p, clamp(1 - sm(T_CLENCH, tsto(T_CLENCH, 0.25), t), 0, 1));
     P.ikL = { p, w: Math.max(w, base ? base.w * (1 - sm(T_CLENCH, tsto(T_CLENCH, 0.25), t)) : 0), hint: side.clone().multiplyScalar(-0.9).addScaledVector(away, 0.3) };
     const wr = sm(B.ankL + 0.1, B.yank1, t) * Math.max(held, reach * 0.7);
-    if (wr > 0) P.ikR = { p: TN_HANDLE.clone().addScaledVector(up, 0.075).addScaledVector(side, -0.03), w: wr, hint: side.clone().multiplyScalar(0.9).addScaledVector(away, 0.3) };
+    if (wr > 0) P.ikR = { p: tnHandleAt(t).addScaledVector(up, 0.075).addScaledVector(side, -0.03), w: wr, hint: side.clone().multiplyScalar(0.9).addScaledVector(away, 0.3) };
   }
   { const over = sm(B.yank1, B.yank1 + 0.2, t);                              // the keyed arms follow (overhead, toward the handle), so the IK never blends across a flip
     P.lSh = mixA(P.lSh, [-2.75, 0.15], over); P.rSh = mixA(P.rSh, [-2.75, -0.15], over); P.lEl = lerp(P.lEl, -0.35, over); P.rEl = lerp(P.rEl, -0.35, over); }
@@ -355,9 +363,15 @@ function stomachFight(P, t, trunkOnly = false) {
       const uH = LAB19 ? under * (1 - limp) * (1 - (END20 ? 0.3 : 0.5) * sm(B.under1, T_STILL, t)) : 0;   // (lab19: drawn under, she still hauls on both held arms in weakening surges between the heaves: not hung out straight)
       if (uH > 0) { const uG = END20 ? 1 : 0.75; hR = Math.max(hR, uG * uH * tnHaul(t, 85) * gR); hL = Math.max(hL, uG * uH * tnHaul(t, 87) * gL); }
       const drop = 0.5 * under;
-      P.ikR = { p: pR.lerp(tnPull(P, 1, "B", t, hR, drop), gR), w: armW * Math.max(preR * (1 - gR), gR) * (1 - 0.45 * limp), hint: hintA(1) };
-      const hc = LAB19 ? sm(B.wrR2 - 0.35, B.wrR2 - 0.1, t) : 0;   // (lab19, qa19 #16: hauled out to her side, the reach lies along the hint (a hinge across her: elbows out and back) and the elbow flipped (82.87, 42 cm). Through the catch the hinge is from the reach and an elbow pointing down)
-      if (hc > 0) { const d = P.ikR.p.clone().sub(tnShoulder(P, 1)).normalize(), hh = d.clone().cross(_alF.set(0, -1, 0).addScaledVector(away, -0.25)); if (hh.lengthSq() > 1e-4) P.ikR.hint = P.ikR.hint.clone().normalize().lerp(hh.normalize(), hc); }
+      const tpR = tnPull(P, 1, "B", t, hR, drop);
+      if (LAB19 && gR > 0 && gR < 1) { const shp = tnShoulder(P, 1), a0 = pR.clone().sub(shp), a1 = tpR.clone().sub(shp), l0 = a0.length(), l1 = a1.length();   // (lab19, r20 sph18: straight across, the blend passed by her shoulder and the IK target swung round it 12 cm a frame (120.83): round the shoulder instead)
+        if (l0 > 1e-4 && l1 > 1e-4) { a0.divideScalar(l0); a1.divideScalar(l1); const ang = Math.acos(clamp(a0.dot(a1), -1, 1)), ax = a0.clone().cross(a1); if (ax.lengthSq() > 1e-8) { ax.normalize(); tpR.copy(shp).addScaledVector(a0.applyAxisAngle(ax, ang * gR), lerp(l0, l1, gR)); pR.copy(tpR); } } }
+      P.ikR = { p: pR.lerp(tpR, gR), w: armW * Math.max(preR * (1 - gR), gR) * (1 - 0.45 * limp), hint: hintA(1) };
+      const hc = LAB19 ? sst(sm(B.wrR2 - 0.9, B.wrR2 - 0.2, t)) : 0;   // (lab19, qa19 #16: hauled out to her side, the reach lies along the hint (a hinge across her: elbows out and back) and the elbow flipped (82.87, 42 cm). Through the catch the hinge is from the reach and an elbow pointing down)
+      if (hc > 0) { const d = P.ikR.p.clone().sub(tnShoulder(P, 1)).normalize(), eD = tnBodyPt(P, 0.25, 0.42, -0.35, _alF).sub(tnBodyPt(P, 0, 0.42, 0)).add(_alR.set(0, -0.15, 0)); eD.addScaledVector(d, -eD.dot(d));   // (the elbow back behind her and a little out: "down" lay along her reach as the arm swung down and the hinge flipped, 120.8)   // (r20, sph18: the two hinges were near opposite, and lerping them swung the elbow 24 cm a frame (120.83 default). The elbow's own direction about the reach (hinge x reach) is turned from the old one to the new, then the hinge rebuilt)
+        const e0 = P.ikR.hint.clone().cross(d); e0.addScaledVector(d, -e0.dot(d));
+        if (eD.lengthSq() > 1e-6 && e0.lengthSq() > 1e-6) { eD.normalize(); e0.normalize(); const ang = Math.acos(clamp(e0.dot(eD), -1, 1)), ax = e0.clone().cross(eD); if (ax.lengthSq() < 1e-8) ax.copy(d); ax.normalize();
+          const e = e0.applyAxisAngle(ax, ang * hc); P.ikR.hint = d.clone().cross(e).normalize(); } }
       P.ikL = { p: pL.lerp(tnPull(P, -1, "A", t, hL, drop), gL), w: armW * Math.max(preR * (1 - gL), gL) * (1 - 0.45 * limp), hint: hintA(-1) };
       if (END20 && under > 0 && limp < 1) {   // end20, qa19 #42: "Under" had no struggle (her held arms hung splayed, hands 0.1 .. 0.2 m/s). Her last fight: both arms wrench at their coils in big strokes (2.1 a second, out of step), weaker and weaker until she goes still
         const e = under * (1 - limp) * sm(T_SUB + 0.3, T_SUB + 0.9, t) * (1 - 0.55 * sm(T_SUB + 1.2, T_STILL, t)), ph = (t - T_SUB) * 2 * Math.PI * 2.1;
@@ -569,12 +583,16 @@ function herPinned(P, t, pin) {
     const shield = hdD.clone().addScaledVector(out, 0.06);                                                                     // (forearms up in front of her face, where it is once she has ducked and curled)
     const near = s * (l.x || 1) < 0 ? 1 : 0;   // (her hand on the side its mouth is: warding it off; the other flat on the wall behind her)
     const flat = sh.clone().addScaledVector(out, 0.34).addScaledVector(n, -0.2 + 0.03 * N(0.9, 14 + s)).add(_pnA.set(0, -0.12 + 0.05 * N(0.7, 16 + s), 0));
-    let tg = push.lerp(ward, stepE * (1 - wr)).lerp(pinT, wr); tg.lerp(near ? ward : flat, cor * (1 - stepE) * (1 - wr) * (0.55 + 0.45 * near * (0.5 + 0.5 * str))); tg.lerp(brace, sl * (1 - wr) * (1 - 0.5 * cor)); tg.lerp(shield, hit);
+    const lowH = cor * (1 - sm(0, 0.03, back));   // (face20/qa19 #38: until it comes at her (back starts at the cut, EVS.come + 0.2) her hands stay below her chin, at her collarbone, elbows in: raised at its mouth they crossed her face and her sleeve's open end faced the lens)
+    const collar = tnBodyPt(P, 0.11 * s, 0.5 + 0.03 * N(0.8, 20 + s), 0.24 + 0.04 * str);
+    let tg = push.lerp(ward, stepE * (1 - wr)).lerp(pinT, wr); tg.lerp(collar, lowH); tg.lerp(near ? ward : flat, cor * (1 - stepE) * (1 - wr) * (0.55 + 0.45 * near * (0.5 + 0.5 * str))); tg.lerp(brace, sl * (1 - wr) * (1 - 0.5 * cor)); tg.lerp(shield, hit);
     const old = P[key], ow = old ? old.w : 0, op = old ? old.p : tg;
     const hn = new V(0, -0.9, 0).addScaledVector(n, -0.4);
+    if (lowH > 0) { const d = tg.clone().sub(sh).normalize(), hh = d.cross(_pnA.set(0, -1, 0).addScaledVector(out, 0.35)); if (hh.lengthSq() > 1e-6) hn.normalize().lerp(hh.normalize(), lowH); }   // (elbows down and in at her sides)
     if (hit > 0) { const d = tg.clone().sub(sh).normalize(), el = n.clone().multiplyScalar(0.75).add(_pnA.set(0, -0.6, 0)).addScaledVector(out, 0.25), hh = d.cross(el);   // (armIK's hint is the elbow's hinge: elbow along hint x reach. Under the spray: elbows forward and down, in front of her)
       if (hh.lengthSq() > 1e-6) hn.normalize().lerp(hh.normalize(), hit); }
-    P[key] = { p: op.clone().lerp(tg, w), w: lerp(ow, 1, w), hint: hn }; }
+    const wa = lerp(w, Math.min(1, 8 * sst(Math.min(1, 1.5 * w))), lowH);   // (hands down before the pin is fully in: the pose's raised arm was what read as severed)
+    P[key] = { p: op.clone().lerp(tg, wa), w: lerp(ow, 1, wa), hint: hn }; }
   // ---- her legs: shuffling back; braced and kicking at the wall; folding as she slides down it
   for (const f of ["ikFootL", "ikFootR"]) if (P[f]) P[f] = Object.assign({}, P[f], { w: P[f].w * (1 - w) });   // (her feet her own: no foot IK under her)
   const kL = (0.5 + 0.5 * N(1.3, 8)) * (1 - 0.7 * sl), kR = (0.5 + 0.5 * N(1.3, 9)) * (1 - 0.7 * sl), stL = stepE * Math.max(0, Math.sin(Math.PI * stepU)), stR = stepE * Math.max(0, -Math.sin(Math.PI * stepU));
