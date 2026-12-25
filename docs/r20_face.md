@@ -108,7 +108,7 @@ Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev (v40.97, its to
 86 90 97.6 103 106 110 114.05 115.7 119.5 121.5 123 (ps1) and 25.9 46 60.2 72.3 81.8 90 97.6 106 110 114.05 118.2 121.5 (detailed).
 (12.4 / 12.6 s differ by the impact shake's frame offset only: the picture is the same, shifted 6 px; a timing of the shake, not the face.)
 Clips: `b2_toying_ps1.mp4` (70.9-76.4, before over after), `b2_ending_ps1.mp4` (113-124.2), `b2_lines_ps1.mp4` (81-113, after, with the
-subtitles in the read-out), stills `b2_toying_ps1.jpg`, `b2_ending_ps1.jpg`.
+subtitles in the read-out), stills `b2_toying_ps1.jpg`, `b2_ending_ps1.jpg`. Detailed model: `b2_ending_detailed.mp4` (117.5-123.4, before over after).
 
 Still wrong after batch 2:
 - "She might get out (her face)" and "Sliding out (her face)" (59.9-62.0) are not face shots on screen: the lens looks down the tube onto
