@@ -199,3 +199,4 @@ Gates: build OK; seek_test ps1 OK, detailed OK (on the build before the last gai
   raised about 10 dB (it moved the opening's RMS by 0.1-0.4 dB: not there); now a line lifts the quiet opening by 0.5-2.6 dB
   (scene 0-8 re-measured: limiter-input peak -7.2 dBFS). In the gut it sits under the bed. Gates: build OK; seek_test ps1 OK, detailed OK;
   ps1 OK again after the level change. Timeline (before the level change): `docs/audio/r20/snd20_b6_timeline.txt`.
+- After open20 moved the hack: the creak starts with the feelers (T_TAUNT - 0.6, through the slash), her effort lands on the cut (TAUNT_FEINT + 0.46). seek_test ps1 OK.
