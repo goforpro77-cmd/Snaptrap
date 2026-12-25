@@ -119,3 +119,14 @@ Clips (docs/img/r19/clamp/):
 - Pop detector on 52.0–52.6 at 60 fps: 10 blocks before, 0 now (ps1). Detailed 51.6–52.6: 0.
 - "classic": still_ab 0.000% vs batch 6 (20, 30, 40, 50, 51.9, 52.1, 52.3, 53, 60, 90). seek_test ps1 and detailed: OK. clip_check 46–58: 0 bad steps.
 - Clips: b7_last_squeeze_52.0-52.25_60fps_v4090_top_now_bottom.mp4, b7_flap_52.12_v4090_frames.png, b7_no_flap_52.0-52.6_now_frames.png.
+
+## Batch 8: the lining's glints soft (snaptrap-gul-glint "soft" by default)
+
+- Under the 80s look (16b vhs80Style) the gullet lining took specular 0x6a4652. Near her wrist lamp every scale's facet flared into a white
+  shard: a wall of spikes (45.7 "It lets up", 32.2 along the upper wall). Soft: the lining's own specular 0x1a1010 (its value without the 80s
+  look), with the same tightness. Half of the old value (0x35232a) still read as shards under the film's bloom. The scales still read as wet ridges.
+- Files: 07a (the toggle) and a one-value hook in 16b's material list (not my file).
+- Lining flicker (YDIF over the lit lining, 44–46.4): median 5.82 → 4.28, p90 12.67 → 7.72.
+- "sharp": still_ab 0.000% vs v40.97 (20, 30, 32.2, 40, 45.7, 50, 60, 90). seek_test ps1 and detailed: OK.
+- The "white drop at 45.73" (qa) is her own gloved hand and wrist lamp sliding into frame along the wall across a cut, not a drop.
+- Clips: b8_lets_up_44-46.4_v4097_top_now_bottom.mp4, b8_lining_45.73_v4097_left_now_right.png, b8_32.2_51.9_36.5_v4097_left_now_right.png.

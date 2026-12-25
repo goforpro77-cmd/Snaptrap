@@ -18,7 +18,7 @@ const GEL = { mag: new THREE.Color(0xff2a9a), teal: new THREE.Color(0x18d0c8), a
    the walls worked, a cyan patch on single frames (29.3, 31.6-36.6, 39.3, 48.7). Broader highlights caught more of them, not fewer. The teal in there is the hemisphere's ground fill) */
 function v80SlimeMats() {
   const f = pitGroup.userData.funnel;
-  return [[gutMat, 0x6a4652, 150], [stomachMat, 0x6a4652, 160], [f && f.material, 0x5a3a46, 120], [lipMat, 0x7a5060, 130], [gumMat, 0x7a5060, 140], [petalInMat, 0x5a4048, 110],
+  return [[gutMat, GUL_GLINT_SOFT ? 0x1a1010 : 0x6a4652, 150], [stomachMat, 0x6a4652, 160], [f && f.material, 0x5a3a46, 120], [lipMat, 0x7a5060, 130], [gumMat, 0x7a5060, 140], [petalInMat, 0x5a4048, 110],
     [toothMat, 0x9a9490, 120], [toothSkinMat, 0x9a9490, 120], [cystMat, 0x9a8a80, 150], [feelerMat, 0x7a5060, 140]].filter((e) => e[0]);
 }
 function vhs80Style(on) {
