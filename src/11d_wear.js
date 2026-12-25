@@ -48,7 +48,7 @@ const WEAR_FLAPS = [];
 }
 const _wq = new THREE.Quaternion(), _wq2 = new THREE.Quaternion(), _wd = new V(), _wr = new V(), _wc = new THREE.Color();
 function updateWear(tt, P) {
-  wearAt(typeof window.__wearT === "number" ? window.__wearT : tt, WEAR);   // __wearT: look-dev override (another moment's wear on the current pose)
+  wearAt(typeof window.__wearT === "number" ? window.__wearT : tt, WEAR); if (EVS_ON) evsWear(typeof window.__wearT === "number" ? window.__wearT : tt, WEAR);   // (round 19, acid18 12dz: the everter's direct hit on her sleeve)   // __wearT: look-dev override (another moment's wear on the current pose)
   const A = WEARU.uWearAmt.value;
   A[1] = WEAR.shirt; A[2] = WEAR.sleeves; A[3] = WEAR.shorts; A[4] = WEAR.socks; A[5] = WEAR.boots; A[6] = WEAR.gloves; A[7] = WEAR.bandana; A[8] = Math.max(WEAR.boots, WEAR.grime) * 0.8; A[9] = 0;
   WEARU.uWearFx.value.set(WEAR.stain, WEAR.acid, WEAR.wet, WEAR.grime);

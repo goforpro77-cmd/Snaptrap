@@ -45,7 +45,7 @@ SPW.forEach((S, si) => S.gush.forEach((g, k) => { if (g[4]) return; const h1 = h
    and B (S2) onto the wall beside her (it splashes onto her); then S4's deluge. Added after the unevenness, so the others keep theirs */
 const EVS = { unroll: 0.4, face: 4.0, come: 5.2, wall: 6.9, slump: 7.1, rear: 8.3, fake: 9.7, bIn: 10.6, brush: 12.2, bOut: 14.2, aSpew: 15.0, bSpew: 16.3, s4: 16.0, deluge: 17.4 };
 if (EVS_ON) { const Q = (u) => T_EVS0 + u, add = (key, g) => { const S = SPW.find((s) => s.key === key); if (S) { S.gush.push(g); S.gush.sort((a, b) => a[0] - b[0]); } };
-  add("S1", [Q(EVS.fake - 0.7), Q(EVS.fake), 0, "head", 1]); add("S1", [Q(EVS.aSpew - 1.0), Q(EVS.aSpew), 0.95, "@A", 0, 1.15, 2]);
+  add("S1", [Q(EVS.fake - 0.7), Q(EVS.fake), 0, "head", 1]); add("S1", [Q(EVS.aSpew - 1.0), Q(EVS.aSpew), 1.15, "armL", 0, 1.4, 2]);   // (A's lands square on her: her left arm and shoulder, her forearms up over her face)
   add("S2", [Q(EVS.bSpew - 0.9), Q(EVS.bSpew), 0.85, "@B", 0, 1.05, 0]); add("S4", [Q(EVS.deluge - 1.0), Q(EVS.deluge), 1.7, "back", 0, 1.9, 0]); }
 /* round 18c (12dy): each spewer's head and its cycle. Its events (the gushes and fake-outs) in its own cycle time c (12dy: 0-2 idle, 2-3.9
    wind-up, 3.9-5.1 spew, 5.1-6 recover): a real gush winds up over W s (its own: 0.9-1.6 s, never into the one before) to the moment its
@@ -1173,7 +1173,7 @@ const EVA = [
   [EVS.wall + 0.3, 1.0, 0.9, { hy: 0.26, hz: 0.62, ay: -0.02, az: 0.12 }],                                         // and follows her down
   [EVS.rear, 0.9, 0.85, { hx: -0.42, hy: 0.72, hz: 0.95, ax: -0.05, ay: 0.0, az: 0.15 }],              // it rears back over her
   [EVS.bIn - 0.3, 1.2, 0.9, { hx: -0.62, hy: 0.68, hz: 1.02 }],                                        // and gives B room
-  [EVS.aSpew - 1.2, 0.8, 0.85, { hx: -0.58, hy: 0.52, hz: 0.78, ax: -0.4, ay: 0.0, az: 0.05 }],        // it turns to the wall by her shoulder
+  [EVS.aSpew - 1.2, 0.8, 0.85, { hx: -0.58, hy: 0.52, hz: 0.78, ax: -0.16, ay: -0.12, az: 0.18 }],     // it turns on her left shoulder
   [EVS.aSpew + 1.6, 1.4, 0.95, { hx: -0.72, hy: 0.78, hz: 1.12 }],
 ];
 const EVB0_ = { hx: 0.85, hy: 0.78, hz: 1.65, ax: 0.3, ay: 0.3, az: 0.5, e: 0.0, l: 0 };   // (B's root: in front of her to her right, about (1, 0.9, 2.6))
@@ -1241,22 +1241,26 @@ function evsExt(S, i, t, sp, k, c, n) {
 function evsWallPt(part, out) { const t = EVQ.t ?? 0, u = evsU(t), s = evsSlump(u); return part === "@A" ? evsPt(t, -0.4, 0.42 - 0.62 * s, 0.05, out) : evsPt(t, 0.42, -0.1 - 0.4 * s, 0.06, out); }
 /* ---- her: lab18's herPinned ---- */
 const _evsP = { w: 0, wall: new V(), face: new V(), back: 0, slump: 0, disgust: 0, hit: 0, flinch: 0, wr: 0, seed: 19.7 };
-function evsHitEnv(u) { let h = 0; for (const [a, hold] of [[EVS.aSpew + 0.12, 0.9], [EVS.bSpew + 0.12, 0.75], [EVS.deluge + 0.1, 1.9]]) h = Math.max(h, sst((u - a) / 0.1) * (1 - sst((u - a - hold) / 0.3))); return h; }
+function evsHitEnv(u) { let h = 0; for (const [a, hold] of [[EVS.aSpew + 0.1, 1.3], [EVS.bSpew + 0.12, 0.75], [EVS.deluge + 0.1, 1.9]]) h = Math.max(h, sst((u - a) / 0.1) * (1 - sst((u - a - hold) / 0.3))); return h; }
 function evsPin(t) {
   if (!evsOn(t)) return null; const u = evsU(t), P = _evsP, kk = (a) => kick(T_EVS0 + a, 0.13, t);
   P.w = sst((u - EVS.face - 0.4) / 0.7) * (1 - sst((u - EVS_X + 1.3) / 1.3)); evsPt(t, 0, 0, 0, P.wall);
   P.back = sst((u - EVS.come - 0.1) / (EVS.wall - EVS.come - 0.1)); P.slump = evsSlump(u);
   P.disgust = sst((u - EVS.brush + 0.5) / 0.5) * (1 - sst((u - EVS.bOut - 0.1) / 0.5));
-  P.hit = evsHitEnv(u); P.flinch = Math.min(1, 0.8 * kk(EVS.wall) + 0.9 * kk(EVS.brush + 0.05) + kk(EVS.aSpew + 0.12) + kk(EVS.bSpew + 0.12) + kk(EVS.deluge + 0.1) + 0.6 * kk(EVS.fake + 0.05));
+  P.hit = evsHitEnv(u); P.flinch = Math.min(1, 0.8 * kk(EVS.wall) + 0.9 * kk(EVS.brush + 0.05) + 1.3 * kk(EVS.aSpew + 0.1) + 0.8 * kk(EVS.aSpew + 0.55) + kk(EVS.bSpew + 0.12) + kk(EVS.deluge + 0.1) + 0.6 * kk(EVS.fake + 0.05));
   const b = u > EVS.bIn + 0.2 && u < EVS.bOut + 0.4 ? sst((u - EVS.bIn - 0.2) / 0.5) * (1 - sst((u - EVS.bOut) / 0.4)) : 0, A = evsTrackA(u), B = evsTrackB(u);   // (what she reacts to: A's mouth, then B's)
   evsPt(t, lerp(A.hx * 0.55, B.hx * 0.4, b), lerp(A.hy * 0.8, B.hy * 0.9 + 0.2, b), lerp(A.hz * 0.6, B.hz * 0.5, b), P.face); return P;
 }
+/* (11d updateWear) A's direct hit eats into her left sleeve (the sleeves' wear: pits and holes at the cuff and seams) and her clothes
+   smoke more (WEAR.acid: 12d's smoke). Only the sleeves: never the shirt's front or her shorts. Pure in t */
+function evsWear(tt, W) { if (!EVS_ON || tt < T_EVS0 + EVS.aSpew) return; const a = sm(T_EVS0 + EVS.aSpew + 0.1, T_EVS0 + EVS.aSpew + 1.1, tt);
+  W.sleeves = Math.min(1, W.sleeves + 0.22 * a); W.acid = Math.min(1, W.acid + 0.12 * a * (1 - 0.5 * sm(T_EVS1, T_EVS1 + 3, tt))); }
 function evsInit() {
   if (!EVS_ON) return; { const _p = pose; pose = function (t) { const P = _p(t), pin = evsPin(t); return pin && pin.w > 0 ? herPinned(P, t, pin) : P; }; }
   { const _h = herPinAt; herPinAt = (t) => evsOn(t) ? evsPin(t) : _h ? _h(t) : null; }
   const K = (u, n, d, z, o) => ({ t: T_EVS0 + u, d, z, e: fExpr(n, o) });
   F_MAIN.push(K(EVS.face + 0.05, "alarm", 0.12, 0.5), K(EVS.face + 0.45, "terror", 0.3, 0.6), K(EVS.wall, "gasp", 0.12, 0.5), K(EVS.slump + 0.5, "dread", 0.4, 0.7), K(EVS.rear + 0.3, "terror", 0.3, 0.6),
-    K(EVS.bOut + 0.4, "gasping", 0.35, 0.7), K(EVS.aSpew + 0.15, "strain", 0.12, 0.5), K(EVS.bSpew + 0.15, "strain", 0.12, 0.5), K(EVS.deluge + 0.1, "strain", 0.12, 0.5), K(EVS_X - 1.2, "gasping", 0.4, 0.7));
+    K(EVS.bOut + 0.4, "gasping", 0.35, 0.7), K(EVS.aSpew + 0.12, "pain", 0.1, 0.45), K(EVS.aSpew + 0.9, "burning", 0.3, 0.6), K(EVS.bSpew + 0.15, "strain", 0.12, 0.5), K(EVS.deluge + 0.1, "strain", 0.12, 0.5), K(EVS_X - 1.2, "gasping", 0.4, 0.7));
   F_MAIN.sort((a, b) => a.t - b.t); const Q = (u, ...c) => SPR_CUES.push([T_EVS0 + u, ...c]);
   Q(EVS.unroll + 0.2, "squelch", 0.7); Q(EVS.unroll + 1.4, "squelch", 0.6); Q(EVS.unroll + 2.6, "squelch", 0.8); Q(EVS.face + 0.1, "gasp", 1, "her"); Q(EVS.come, "slither", 1); Q(EVS.wall, "creak", 0.5);
   Q(EVS.rear, "hiss", 0.7); Q(EVS.bIn - 0.3, "slither", 0.9); Q(EVS.brush - 0.2, "hiss", 0.35); Q(EVS.brush + 0.4, "gasp", 0.6, "her"); Q(EVS.s4 + 0.2, "groan", 0.8); Q(EVS.deluge + 0.15, "splash", 1); Q(EVS.deluge + 0.9, "splash", 0.8);
