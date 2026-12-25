@@ -20,11 +20,11 @@ function setMode(m) {
   if (m === "play" && !uiHidden) document.body.classList.remove("clean");
 }
 function startGame(mode) {
-  AU.start(); $("title").classList.add("hide"); if (document.activeElement) document.activeElement.blur(); setMode(mode || "play");
+  AU.start(); $("title").classList.add("hide"); if (document.activeElement) document.activeElement.blur(); setMode(mode || "play"); if (PHONE.on) resize();   // (mob20: the phone's portrait band, below)
   if (mode === "photo") { setT(T_HANG + 0.1); playing = false; setFree(true); return; }
   restart(); if (mode === "director") { playing = true; }
 }
-function showTitle() { playing = false; $("play").textContent = "Play"; $("title").classList.remove("hide"); $("card").classList.remove("show"); $("deaths").textContent = deaths ? `TAKEN ${deaths} TIME${deaths === 1 ? "" : "S"}` : "THE PIT HAS NOT EATEN TODAY"; setMode("play"); }
+function showTitle() { playing = false; $("play").textContent = "Play"; $("title").classList.remove("hide"); if (PHONE.on && typeof resize === "function" && VIEW.band) resize(); $("card").classList.remove("show"); $("deaths").textContent = deaths ? `TAKEN ${deaths} TIME${deaths === 1 ? "" : "S"}` : "THE PIT HAS NOT EATEN TODAY"; setMode("play"); }
 $("start").onclick = () => startGame("play"); $("t-attract").onclick = () => startGame("attract"); $("t-director").onclick = () => startGame("director"); $("t-photo").onclick = () => startGame("photo");
 $("play").onclick = togglePlay; $("restart").onclick = restart; $("cont").onclick = () => { AU.fire("ui"); restart(); }; $("cardTitleBtn").onclick = showTitle;
 $("speed").oninput = (e) => { S.speed = +e.target.value; $("speedv").textContent = S.speed.toFixed(2).replace(/0$/, "") + "×"; };
@@ -115,7 +115,7 @@ addEventListener("keydown", (e) => {
 function skipIntro() { if (t >= T_BURST - 0.6) return; setT(T_BURST - 0.55); playing = true; $("play").textContent = "Pause"; AU.fire("ui"); }
 $("skip").onclick = skipIntro;
 const ctlToggle = () => { const on = document.body.classList.toggle("noctl"); $("b-hideui").textContent = on ? "SHOW CONTROLS" : "HIDE CONTROLS"; if (document.activeElement) document.activeElement.blur(); };   // (v40.2) the user: hide the controls with a button; prompts and subtitles stay
-$("b-hideui").onclick = ctlToggle;
+$("b-hideui").onclick = () => { phCtlUser = true; ctlToggle(); };
 function mash() {
   if (!qteActive(t) || !playing) return;
   const d = DIFF[S.diff];
@@ -137,7 +137,23 @@ function slashTry() {
 }
 $("mash").addEventListener("pointerdown", (e) => { e.preventDefault(); mash(); });
 $("tqBtn").addEventListener("pointerdown", (e) => { e.preventDefault(); slashTry(); });
-function resize() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); makeTargets(); }
+/* (mob20, phone mode: in portrait, while the film runs, the picture is a 16:9 band across the top of the screen with the controls under it
+   (body.phband, 00_page). It was the whole tall screen: a narrow crop of every shot, 4.7x the pixels of the landscape picture, with the
+   control bar over its lower half. The title keeps the full screen. In landscape the controls start hidden (SHOW CONTROLS brings them
+   back); once the button has been used it is left as the user set it.) */
+let phCtlUser = false;
+function phLayout() {
+  if (!PHONE.on) return false;
+  const B = document.body, port = innerHeight > innerWidth, film = $("title").classList.contains("hide"), band = port && film;
+  B.classList.add("phone"); B.classList.toggle("phband", band);
+  if (film && !phCtlUser && B.classList.contains("noctl") !== !port) { B.classList.toggle("noctl", !port); $("b-hideui").textContent = !port ? "SHOW CONTROLS" : "HIDE CONTROLS"; }
+  if (port && !phCtlUser) $("knobs").open = false;
+  return band;
+}
+function resize() {
+  const band = phLayout(); VIEW.band = band; VIEW.w = innerWidth; VIEW.h = band ? Math.max(120, Math.min(Math.round(innerWidth * 9 / 16), Math.round(innerHeight * 0.6))) : innerHeight;
+  if (PHONE.on) document.documentElement.style.setProperty("--pich", VIEW.h + "px");
+  renderer.setSize(VIEW.w, VIEW.h, false); cam.aspect = VIEW.w / VIEW.h; cam.updateProjectionMatrix(); makeTargets(); }
 addEventListener("resize", resize);
 if (innerWidth < 760) $("knobs").open = false;
 let st0 = "vhs80"; try { st0 = localStorage.getItem("snaptrap-style") || "vhs80"; } catch (e) {}   // first-time visitors get the VHS '80s look
@@ -279,12 +295,14 @@ function placeCam(P) {
 }
 const camBase = { p: new V(), q: new THREE.Quaternion() };
 let manualClock = false;   // (tools/audio_render.js: frames are driven by __st.tick, not the display)
+let bootEl = $("boot");   // (mob20: the loading cover, 00_page: taken away by the first frame, however it is driven (the display, __st.tick, __st.stepTo))
 function frame(now) { if (!manualClock) frameBody(now); requestAnimationFrame(frame); }
 /* the scene's step per drawn frame: real time, up to SCENE_DT_MAX (round 18 perf: was 0.05 s, so below 20 fps the film ran in slow motion).
    Every simulation sub-steps its own clock (softbody 12 x 1/60, strands 12 x 1/60, tentacles 24 x 1/120, ropes 30 x 1/120, the lantern
    48 x 1/240, her secondary 30 x 1/120, the walls' flesh ceil(dt*60)): 0.2 s is covered, and stays under the 0.25 s that each reads as a seek. */
 const SCENE_DT_MAX = 0.2;
 function frameBody(now, force) {
+  if (bootEl) { bootEl.remove(); bootEl = null; }
   // frame cap: 30 fps on low quality and while paused (nothing moves but the ambience)
   const capMs = (Q.level === "low" || (!playing && !dragging && !flyKeysDown())) ? 31 : 0;
   if (!force && capMs && now - Q.lastDrawn < capMs) return;
@@ -293,6 +311,7 @@ function frameBody(now, force) {
     if (Q.acc >= 1500 && Q.n >= 6) { if (Q.acc / Q.n > 26 && now - Q.since > 1500) setQuality("auto", "low"); Q.acc = 0; Q.n = 0; }
   }
   if (Q.lastDrawn && playing && !document.hidden) { const ft = now - Q.lastDrawn; if (ft > 0 && ft < 500) Q.fps = Q.fps > 0 ? Q.fps + (1000 / ft - Q.fps) * 0.05 : 1000 / ft; }   // (the Run setup panel's readout)
+  if (PHONE.on && !LOOK.ps1 && !Q.hinted && playing && Q.fps > 0 && Q.fps < 12 && t > 24) { Q.hinted = true; toast("RUNNING SLOW \u00b7 SETUP: PS1 MODELS RUN ABOUT 2X FASTER"); }   // (mob20, phone mode: said once, when the detailed models hold under 12 fps in the gut; nothing is switched for the viewer)
   Q.lastDrawn = now; Q.frameN++;
   const rdt = Math.max(0, (now - lastReal) / 1000), dt = Math.min(0.05, rdt); lastReal = now;   // dt: the camera's and the sound's step (as ever)
   const real = now / 1000;

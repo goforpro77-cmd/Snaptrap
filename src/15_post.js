@@ -216,8 +216,8 @@ function makeTargets() {
   [rtColor, rtNormal, rtOver].forEach((r) => r && r.dispose());
   const st = STYLES[S.style];
   // Pixel size scales every style around its own look (3 = the style's default chunkiness)
-  const div = (st.pixW ? innerWidth / st.pixW : st.pix || 3) * (S.pixel / 3) * (!st.pixW && Q.level === "low" ? 1.5 : 1);
-  const w = Math.max(1, Math.floor(innerWidth / div)), h = Math.max(1, Math.floor(innerHeight / div));
+  const div = (st.pixW ? VIEW.w / st.pixW : st.pix || 3) * (S.pixel / 3) * (!st.pixW && Q.level === "low" ? 1.5 : 1);   // (mob20: VIEW is the window, but for the phone's portrait band, 01_core)
+  const w = Math.max(1, Math.floor(VIEW.w / div)), h = Math.max(1, Math.floor(VIEW.h / div));
   const filt = st.filter === "linear" ? { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false } : nearest;
   rtColor = new THREE.WebGLRenderTarget(w, h, filt);
   rtColor.depthTexture = new THREE.DepthTexture(w, h); rtColor.depthTexture.type = THREE.UnsignedIntType;
