@@ -186,12 +186,12 @@ function lookLayer(P, t) {
 /* ---- breath and struggle: never a loop. Calm breathing at rest, panting when spent, layered noise on everything when she fights ---- */
 function lifeLayer(P, t) {
   t = CSHOT_X > 0 && (FIX18 ? t >= T_EXIT + 0.15 : t > T_EXIT + 0.15) ? t - CSHOT_X : t;   // (r18 sph18 7b: the noise on the clock it had before the cardia's added shot: see 10_pose tq)
-  const px = openPhX(t), tq = px < 1 ? openPh(t) : t, mixq = px > 0 && px < 1 && tq !== t;   // (open21: in the opening, the clock without the opening's inserts (01_core); a 0.3 s cross-fade to the scene clock as the throat takes her)
-  const ex = clamp(Math.max(P.flail, 0.7 * P.fear), 0, 1), br0 = lerp(Math.sin(tq * 1.9), Math.sin(tq * 8.5), ex), br = mixq ? lerp(br0, lerp(Math.sin(t * 1.9), Math.sin(t * 8.5), ex), px) : br0;
+  const px = openPhX(t), tr = gPh(t), tq = px < 1 ? openPh(t) : tr, mixq = px > 0 && px < 1 && tq !== tr;   // (open21: in the opening, the clock without the opening's inserts (01_core); a 0.3 s cross-fade to the scene clock as the throat takes her)
+  const ex = clamp(Math.max(P.flail, 0.7 * P.fear), 0, 1), br0 = lerp(Math.sin(tq * 1.9), Math.sin(tq * 8.5), ex), br = mixq ? lerp(br0, lerp(Math.sin(tr * 1.9), Math.sin(tr * 8.5), ex), px) : br0;
   P.spine += 0.022 * br * (1 + ex); P.headX -= 0.014 * br; P.lSh[1] += 0.012 * br; P.rSh[1] -= 0.012 * br;
   if (ex > 0.5) P.mouth = Math.max(P.mouth, 0.25 * (ex - 0.5) * 2 * (0.5 + 0.5 * br));
   const a = clamp(P.flail, 0, 1.2) * clamp(P.fear, 0, 1), calm = 1 - clamp(P.fear * 2, 0, 1);
-  const N = mixq ? (f, s) => lerp(afbm(tq * f, s), afbm(t * f, s), px) : (f, s) => afbm(tq * f, s);
+  const N = mixq ? (f, s) => lerp(afbm(tq * f, s), afbm(tr * f, s), px) : (f, s) => afbm(tq * f, s);
   P.lSh[0] += 0.16 * a * N(3.1, 101); P.lSh[1] += 0.08 * a * N(2.7, 102); P.rSh[0] += 0.16 * a * N(3.3, 103); P.rSh[1] += 0.08 * a * N(2.9, 104);
   P.lEl = Math.min(-0.02, P.lEl + 0.22 * a * N(3.7, 105)); P.rEl = Math.min(-0.02, P.rEl + 0.22 * a * N(3.5, 106));
   P.lHip += 0.1 * a * N(2.4, 107); P.rHip += 0.1 * a * N(2.6, 108); P.lKnee = Math.max(0, P.lKnee + 0.14 * a * N(2.8, 109)); P.rKnee = Math.max(0, P.rKnee + 0.14 * a * N(3.0, 110));
@@ -199,7 +199,7 @@ function lifeLayer(P, t) {
   P.spine += 0.04 * a * N(1.6, 117); P.spineZ = (P.spineZ || 0) + 0.05 * a * N(1.3, 118);
 }
 /* ---- seamless joins: a jump between two keyed segments is measured once and decays away after the boundary (inertial blending) ---- */
-const JOINS = [T_WALK, T_SEE, T_KNEEL, T_BURST, T_FLEE, T_TRIP, T_PRONE, T_EDGE, T_HANG, T_IN - 0.4, T_GULP + 0.45, T_FALL], JOIN_W = 0.2;
+const JOINS = [T_WALK, T_SEE, T_KNEEL, T_BURST, T_FLEE, T_TRIP, T_PRONE, T_EDGE, T_HANG, T_IN - 0.4, T_THROAT + 0.45, T_FALL], JOIN_W = 0.2;
 const NUMF = ["pitch", "yaw", "roll", "spine", "spineY", "spineZ", "headX", "headY", "headZ", "ear", "fear", "mouth", "squint", "lEl", "rEl", "lHip", "rHip", "lKnee", "rKnee", "tailBase", "flail", "twist", "crouchKnee"];
 const _joinC = new Map();
 function poseDelta(A, B) { const d = { hip: A.hip.clone().sub(B.hip), lSh: [A.lSh[0] - B.lSh[0], A.lSh[1] - B.lSh[1]], rSh: [A.rSh[0] - B.rSh[0], A.rSh[1] - B.rSh[1]] };

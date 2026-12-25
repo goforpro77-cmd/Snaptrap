@@ -269,7 +269,7 @@ function gutDepth(x, y, z, tt) {
      the gullet switching in on the same frame: what herContain swung her legs against changed in a frame, and both hips snapped ~60 deg):
      the floor sinks FLOOR_DROP m while the gullet's tube grows in from nothing to its rest radius */
   const fo = sm(T_GULP - 0.1 - THR_OPEN, T_GULP - 0.1, tt), shut = fo <= 0, floorY = THROAT_FLOOR - FLOOR_DROP * fo;
-  if (tt < T_GULP + THROAT_X + 1.2 && y > -3.62 && y < 0) {                         // the bottom of the funnel
+  if (tt < T_THROAT + THROAT_X + 1.2 && y > -3.62 && y < 0) {                         // the bottom of the funnel
     const dx = x - PIT.x, dz = z - PIT.z, h = Math.hypot(dx, dz) || 1e-6; let d = funnelR(y) - 0.07 - h;
     if (d > best) { best = d; nx = -dx / h; ny = 0; nz = -dz / h; }
     if (shut && y - THROAT_FLOOR < best) { best = y - THROAT_FLOOR; nx = 0; ny = 1; nz = 0; }

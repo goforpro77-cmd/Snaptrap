@@ -77,7 +77,7 @@ function applySky(t, real) {
   moon.intensity = (L[1] + f * 2.2) * (1 - inside); moon.color.set(dusk ? 0xffc286 : m === "ash" ? 0xff9a6a : 0xd0dcff);
   hemi.color.set(dusk ? 0x8490b8 : m === "ash" ? 0x7a3a2a : 0xa8b8d8); hemi.groundColor.set(dusk ? 0x3e4228 : 0x30241a);
   // inside the plant the sky is gone: a warm flesh-coloured ambient takes over so she reads instead of going to a dark silhouette
-  if (inside > 0.01) { const g = sm(T_GULP - 0.6, T_GULP + 0.4, t) * inside; hemi.color.lerp(_gutSky, g); hemi.groundColor.lerp(_gutGround, g); hemi.intensity = lerp(hemi.intensity, 0.62, g); }
+  if (inside > 0.01) { const g = sm(T_GULP - 0.6, T_GULP + 0.4, gulpW(t)) * inside; hemi.color.lerp(_gutSky, g); hemi.groundColor.lerp(_gutGround, g); hemi.intensity = lerp(hemi.intensity, 0.62, g); }
   duskFill.intensity = dusk ? 0.22 * (1 - inside) : 0;
   // the lantern: steady, then on its side, then guttering out in the aftermath
   let lamp = L[2] * (0.92 + 0.08 * Math.sin(real * 23) * Math.sin(real * 7.1));

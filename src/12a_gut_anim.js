@@ -270,7 +270,7 @@ function stoNeckPatch() {
 const _exL = new V(), _exU = new V();
 const GUL_NW = Math.max(3, Math.round(GUL_LEN / 1.42));                     // travelling waves, ~1.4 m apart, ~0.85 m/s (as before)
 function gulGoals(tt, g) {
-  const C = gulWall.cage, CR = C.CR, CC = C.CC, L = GUL_LEN, m = herM(tt), hug = sm(T_GULP, T_GULP + 0.5, tt) * (1 - sm(T_FALL + 0.15, T_FALL + 0.55, tt)) /* held on her till her trailing tail is out of the bottom */, sq = pulse(T_SQUEEZE, 1.0, tt);
+  const C = gulWall.cage, CR = C.CR, CC = C.CC, L = GUL_LEN, m = herM(tt), hug = sm(T_GULP, T_GULP + 0.5, gulpW(tt)) * (1 - sm(T_FALL + 0.15, T_FALL + 0.55, tt)) /* held on her till her trailing tail is out of the bottom */, sq = pulse(T_SQUEEZE, 1.0, tt);
   const gs = gulSqW(tt), drv = gulDrive(tt), gb = mawBeat(tt, 1.4), ahead = hug * (1 - sm(T_SPHINCTER - 0.5, T_SPHINCTER, tt)), cp = cam.position, cc = gulF.cc;
   const vSh = valveSh(tt), vHip = valveHip(tt), dSt = ductSt(tt), chS = gulChokeW(tt), ring = Math.max(vSh, vHip, cardRing(tt)), mc = m - gulClampOff(tt);
   const wvA = Math.max(sm(T_SQUEEZE - 0.4, T_SQUEEZE, tt) * (1 - sm(T_SHOVE - 0.2, T_SHOVE + 0.2, tt)), sm(T_CARDIA - 0.4, T_CARDIA, tt) * (1 - sm(T_SPHINCTER - 0.4, T_SPHINCTER, tt)),
@@ -334,7 +334,7 @@ const gulWaveStr = (n) => 0.7 + 0.3 * (0.5 + 0.5 * Math.sin(n * 12.9898 + 4.1) *
 const gulLobeAt = (x) => WAVE_DEEP ? Math.pow(0.5 + 0.5 * Math.cos(x), 1.6) : 0.5 + 0.5 * Math.cos(x);   // a lobe round the ring (deep: plumper, creased between)
 const gulLobeEnds = (um) => sm(0.35, 0.9, um) * (1 - sm(GUL_LEN - 0.75, GUL_LEN - 0.3, um));   // (round 8: not at the throat's weld nor the cardia's mouth)
 function gulLobes(tt, mHer) {
-  const L = GUL_LEN, on = sm(T_GULP + 0.3, T_GULP + 0.9, tt) * (1 - sm(T_FALL - 0.2, T_FALL + 0.4, tt));
+  const L = GUL_LEN, on = sm(T_THROAT + 0.3, T_THROAT + 0.9, tt) * (1 - sm(T_FALL - 0.2, T_FALL + 0.4, tt));
   for (let kr = 0; kr < GUL_LK; kr++) {
     const uk = kr * GUL_LAM; let a = 0, neg = 0;
     if (on > 0) {
@@ -362,7 +362,7 @@ const gulSlamW = (t) => { if (!GUL_FBOLD) return slamSt(t); if (t <= T_SLAM - GU
 const gulDriveW = (t) => { if (!GUL_FBOLD) return gulDrive(t); let a = 0; for (let k = 0; k < 6; k++) a += gulDrive(t - k * 0.03); return a / 6; };   // (its pulses start as a step: averaged over 0.15 s, the wrap's share eases in)
 const gulSqW = (t) => { if (!GUL_FBOLD) return gulSq(t); let a = 0; for (let k = -3; k <= 3; k++) a += gulSq(t + k * 0.06) * (4 - Math.abs(k)); return a / 16; };   // (the squeeze's grip on the wall: its 0.25 s let-go at the unchoke, eased over ~0.6 s)
 const gulChokeW = (t) => GUL_FBOLD ? sm(T_CHOKE - 0.2, T_CHOKE + 0.15, t) * (1 - sm(T_UNCHOKE - 0.25, T_UNCHOKE + 0.45, t)) : chokeSt(t);
-const gulWrap = (t) => sm(T_GULP + 0.02, T_GULP + 0.4, t) * (1 - sm(T_FALL + 0.1, T_FALL + 0.55, t)) * (1 - 0.5 * reliefSlack(t)) * ((MAW_LO ? 0.97 : 0.92) + (MAW_LO ? 0.03 : 0.08) * Math.max(gulBeat(t) * sm(0.05, 0.3, gulSqW(t)), pulse(T_SQUEEZE, 1.0, t), Math.min(1, gulDriveW(t)), valveSh(t), valveHip(t), gulChokeW(t), cardRing(t), gulSlamW(t)));
+const gulWrap = (t) => sm(T_GULP + 0.02, T_GULP + 0.4, gulpW(t)) * (1 - sm(T_FALL + 0.1, T_FALL + 0.55, t)) * (1 - 0.5 * reliefSlack(t)) * ((MAW_LO ? 0.97 : 0.92) + (MAW_LO ? 0.03 : 0.08) * Math.max(gulBeat(t) * sm(0.05, 0.3, gulSqW(t)), pulse(T_SQUEEZE, 1.0, t), Math.min(1, gulDriveW(t)), valveSh(t), valveHip(t), gulChokeW(t), cardRing(t), gulSlamW(t)));
 /* one vertex of flesh on its spring toward where the pass wants it (FP/FV at q, the target WS at o): critically damped at w, and never
    accelerated harder than FLESH_AMAX (a target that jumps half a metre in a frame, the neck let go by her body, is crossed in ~0.15 s) */
 const FLESH_AMAX = 70;
@@ -389,7 +389,7 @@ const GUL_FR0 = GUL_FBOLD ? 2 : Math.round(GUL_SEGF * (1 - 2.6 / GUL_LEN)), GUL_
 const GUL_FX = new Uint8Array(GUL_FP.length / 3), GUL_FD0 = new Float32Array(GUL_FP.length), GUL_FD1 = new Float32Array(GUL_FP.length);   // (round 16: gulFleshSmooth's exact marks and lag buffers)
 function gulFlesh(t) {
   const W = gulWall, WS = W.WS, o0 = GUL_FR0 * W.colsF * 3, n = GUL_FP.length, FP = GUL_FP, FV = GUL_FV, lt = GUL_FT.t;
-  if (lt === null || t < lt - 1e-6 || t - lt > 0.25 || t < (GUL_FBOLD ? T_GULP + 0.5 : T_SPHINCTER - 0.3)) { FP.set(WS.subarray(o0, o0 + n)); FV.fill(0); GUL_FT.t = t; return; }   // (from the second mouth on: the drop)
+  if (lt === null || t < lt - 1e-6 || t - lt > 0.25 || t < (GUL_FBOLD ? T_THROAT + 0.5 : T_SPHINCTER - 0.3)) { FP.set(WS.subarray(o0, o0 + n)); FV.fill(0); GUL_FT.t = t; return; }   // (from the second mouth on: the drop)
   const dt = t - lt; GUL_FT.t = t; if (dt < 1e-5) { WS.set(FP, o0); return; }
   const steps = Math.max(1, Math.ceil(dt / (1 / 60))), h = dt / steps, w = STO_FW, w2 = w * w, her = gutS.body && BP.t !== null, box = BP.box;
   const PM = W.PM, GC = gulF.C, cols = W.colsF, cp = cam.position, hm = GUL_FBOLD ? herM(t) : 0, rM = GUL_LEN / (W.rowsF - 1);
@@ -1242,8 +1242,8 @@ function gutRestPass(t, seen) {
 }
 /* how far each sphincter is told to open (its spring's target): pure functions of t (12b's strands simulate the springs from them) */
 /* round 7: the first slide is grip-and-slip (10_pose slipIn): the lobes part ahead of her as she slips and clamp hard as she is caught (slipCatch) */
-const thrOpenAt = (t, thrB = throatChew(t)) => clamp(sm(T_GULP - 0.15, T_GULP + 0.15, t) * lerp(1, 0.1 - 0.07 * thrB + 0.05 * (1 - thrB) * chewEnv("thr", t), sm(T_GULP + 0.08, T_GULP + 0.32, t))
-  + 0.45 * slipSpeed(THR_SLIP, T_GULP + 0.02, t) - 0.6 * slipCatch(THR_SLIP, T_GULP + 0.02, t), 0, 1) * (1 - sm(T_GULP + THROAT_X + 1.2, T_GULP + THROAT_X + 1.8, t));
+const thrOpenAt = (t, thrB = throatChew(t)) => clamp(sm(T_GULP - 0.15, T_GULP + 0.15, t) * lerp(1, 0.1 - 0.07 * thrB + 0.05 * (1 - thrB) * chewEnv("thr", t), sm(T_GULP + 0.08, T_GULP + 0.32, gulpW(t)))
+  + 0.45 * slipSpeed(THR_SLIP, T_GULP + 0.02, gulpW(t)) * gulpWd(t) - 0.6 * slipCatch(THR_SLIP, T_GULP + 0.02, gulpW(t)), 0, 1) * (1 - sm(T_THROAT + THROAT_X + 1.2, T_THROAT + THROAT_X + 1.8, t));
 const carOpenAt = (t, carB = sphChew(t)) => sm(T_SPHINCTER - 0.1, T_SPHINCTER + 0.2, t) * lerp(0.2 - 0.15 * gulBeat(t) * (1 - sm(T_SPHINCTER, T_SPHINCTER + 0.3, t)) - 0.12 * carB + 0.08 * (1 - carB) * chewEnv("car", t), 1, sm(T_FALL - 0.05, T_FALL + 0.2, t)) * (1 - sm(T_FALL + 0.3, T_FALL + 0.9, t)) + 0.3 * slipSpeed(CAR_SLIP, CHEW_MK[0], t) - 0.15 * slipCatch(CAR_SLIP, CHEW_MK[0], t);
 function gutAnim(t, real) { STO_NK.t = t;
   const on = inGut(t), epilogue = on && t >= T_EPI, seen = on || gutInView();
@@ -1316,7 +1316,7 @@ const _ir = { m: new THREE.Matrix4(), p: new V(), d: new V(), b: new V(), r: new
 function irisAnim(t, open) {
   const im = GROSS.iris, R0 = throatRing, Z = _ir; im.visible = R0.visible; if (!im.visible) return;
   R0.updateMatrixWorld(true);
-  const herOn = escapeAt === null ? sm(T_IN - 0.4, T_IN + 0.2, t) * (1 - sm(T_GULP + THROAT_X + 2.2, T_GULP + THROAT_X + 2.8, t)) : 0;
+  const herOn = escapeAt === null ? sm(T_IN - 0.4, T_IN + 0.2, t) * (1 - sm(T_THROAT + THROAT_X + 2.2, T_THROAT + THROAT_X + 2.8, t)) : 0;
   const fold = clamp(Math.max(1.6 * open, 0.6 * herOn + 0.4 * herOn * sm(T_GULP - 0.4, T_GULP - 0.1, t)), 0, 1), clack = 0.3 * Math.pow(Math.max(0, Math.sin(t * 7.3)), 4) * (1 - fold) * (0.3 + mawM.hunger);
   R0.children.forEach((m, i) => {
     const a = m.userData.a, sw = 0.7 * (1 - fold) + 0.15;
