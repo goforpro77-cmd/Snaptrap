@@ -1,5 +1,44 @@
 # Round 19: independent review, 19 s to the end (qa19)
 
+**Update 10: review of v40.97, 60 s to the end, both models** (dev `6b0e775`). Default film, watched from the film lens only, every third frame. Stills: `docs/img/r19/qa/v97/`.
+
+# Review of v40.97
+
+**Best change:** "Her face: it is in here with her" (81.2-82.4) now sells the fear on both models. Wide eyes, open mouth, nothing in the way. The two everter fixes (19, 27) hold on both models: no mouth move over 50 cm, no head move over 20 cm.
+
+**What is left, worst first:**
+
+| Rank | Issue | When | What is wrong | Fix | Owner |
+|---|---|---|---|---|---|
+| 1 | **39** She goes through the stomach wall | See the table below | PS1: 49 bad steps, worst 337 mm (her tail). Detailed: 7 bad steps, worst 106 mm (her tail); it was 0 in v40.96 | Contain the tail as well as the trunk, on both bodies, and run clip_check with `--models ps1` before each merge | lab19, end20 |
+| 2 | **38** "Her face: it unrolls at her" does not show her face | 97.0-98.4 | Worse than v40.96. She now faces away, so the shot is the back of her head and shoulder on both models. By 98.1 her back fills the frame. This is the reaction the everter's reveal needs | Put the lens on the side she faces. The 81.2 shot is the model to copy | cam19, lab19 |
+| 3 | **44 (new)** Pink column in the flooded chamber, detailed | 127.0-130.0 | A wide, blurred pink pillar stands in the middle of the pool for the whole shot. v40.91 had a small broken reflection there; PS1 has none. It spoils the quietest shot in the film | Weaken and break up that reflection | wear20 |
+| 4 | **43** The pool closing over her | 122.1-122.9 | Worse at the cut: at 122.71 a large tan dome with white spots covers her head. Her body still breaks into flat patches at 122.18, and the jagged black band is still there | Keep bubbles away from the lens at the cut. Fade her evenly with depth | wear20, end20 |
+| 5 | **40** The casual pose in the spews | 107.4-108.2, 110.3-110.5 | The cower now eases in over a few more frames, which is better. She still waits with a hand by her hip, and goes back to that pose at 110.4 | Start her shrinking back, and hold the cower until the roof has finished | lab19, acid18 |
+| 6 | **41** "At the surface (her face)" | 120.5-121.4 | Unchanged: shirt and chin, no face | Raise the lens or tip her head forward | cam19, end20 |
+| 7 | **33** Brown strap, detailed | 73.4-74.5 | Unchanged. At 73.8 it crosses her face | As in update 7 | cam19 |
+| 8 | **42** No struggle in "Under", and the drift can't be seen | 122.9-126.8 | She holds nearly one pose. The picture is already dim at 124.5 and black from 125.4 to 126.8, so the new limp drift is hidden | Add the struggle, and start the fade later | end20 |
+| 9 | **34, 37** The cut | 85.4-86.6 | The blade still stops at the tip of the snout while the gash opens further back. The brown window in the snout is still there | As before | ev19 |
+| 10 | **28** The near miss, PS1 | 104.4-107.3 | The mouth stays behind her head | As before | acid18 |
+
+**Where she goes through the wall (issue 39):**
+
+| When | Detailed | PS1 |
+|---|---|---|
+| 84.25-84.60 | tail 9 mm, one step | **tail 337 mm** |
+| 84.65-85.25 | clear | shoulder 42 mm, head 17 mm |
+| 99.55-100.35 | clear | shoulder 51 mm |
+| 102.55-103.15 | **tail 106 mm** | tail 71 mm |
+| 106.30-106.75 | clear | **tail 291 mm** |
+
+**Better:** the fade to black before the flooded chamber gives the film a proper breath. The maw now closes on screen before the end card.
+
+**Content:** nothing to flag.
+
+**Not covered:** sound and phones (qa20), orbit views, flash_check.
+
+---
+
 **Update 9: review of v40.96** (dev `d7cb92a`: v40.96 plus the gullet leg-hold default). Default film, both beats on. Pictures: detailed 92.5-126 s, PS1 96-131 s. Stills: `docs/img/r19/qa/v96/`.
 
 # Review of v40.96
