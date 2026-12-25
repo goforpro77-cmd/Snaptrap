@@ -329,3 +329,46 @@ Gates: build OK; seek_test ps1 OK, detailed OK (on the build before the last gai
 With the hit's thump at 0.5 (scene 108-117 re-measured): the direct hit's seconds -14.7 / -13.5, the deluge -12.9; limiter-input peak
 +0.2 dBFS, 9 samples over 1.0 (the limiter takes them; output peak -1.8). Gates: build OK; seek_test ps1 OK, detailed OK; ps1 OK again
 after the 0.5. Timeline: `docs/audio/r20/snd20_b10_timeline.txt`.
+
+## Batch 11: the last act given a shape, the margin widened, the machete struck away
+
+- **Crowd > muffled > still.** (a) The clench (119.65): one deep groan of the walls (`ev_wallgroan`), the gut beds 6 dB down for 1.2 s
+  under it. (b) From the clench to the stillness each real second keeps ONE detail cue in front, chosen by the shot on screen
+  (17 `FIN_FG`: "The walls close in"/"The ring hits" > creak, groan, ring; "Spat back (wide)" > splash, gurgle; "Spat back (her face)" >
+  gurgle, slap; "The acid rises" > fizz, bubbles, hiss; "At the surface"/"The surface closes" > splash, bubbles; "Under" > bubbles,
+  gurgle, creak). Every other detail cue goes to a background layer: x0.15 through a 650 Hz low-pass (`bbus`). Her breaths, cries and
+  lines, and the story beats (the big crush, the gush, the stings, "under") are untouched. (c) From the flood (122.25) the whole mix
+  goes under with her: the master low-pass sweeps 3 kHz > 500 Hz by T_SUB (126.52), then the existing closing-in to 240 Hz by the
+  black. Her heart already slowed to 44 and faded before the black (unchanged). Then the black at -35 .. -43, then the bones.
+- **Margin.** Inside her the mix base is 0.5 (was 0.72: 3 dB down), the hush before each of the four 0.3. Best second of each:
+  gulp -12.0, deluge -13.1, landing -13.3, direct hit -13.6. The loudest second that is not one of them: -16.4 (a shouted line in the
+  chase, 10.5 s) and -16.5 (the stab, 71.3 s). So the four stand 2.8-4.4 dB over everything else (were 1-2); the seconds before
+  them: -30.5, -30.7, -25.7, -16.6 (deluge: the second spew). Not the full 4-5 dB for the hit and the landing.
+- **ev19's pool beat**: the tail breaks the surface (`ev_lunge`, quiet) at EVB.hit - 0.52, cracks across her wrist (`ev_whack`) with her
+  cry at EVB.hit, the machete thunks into the wall and judders for ~1 s (`ev_thunk`) at EVB.land, the tail goes under at hit + 0.72.
+  ev19's placeholder splash/cut at those two times are dropped under snd20; my old cry at the stab is gone (it no longer lands).
+- Numbers, full film re-probed after all trims (ps1, both beats on, 147.55 s): limiter-input peak +0.8 dBFS, 33 samples over 1.0
+  (32 in the direct hit's first second, 1 in the deluge's), output peak -1.8 dBFS, never at full scale; sources started 4155, most
+  one-shot voices at once 29, 693 cues, doubles 0, no silences. seek_test ps1 OK, detailed OK. Curve: `docs/audio/r20/snd20_b11_rms.txt`.
+- Not done: nothing listened to; the background layer's level and the 500 Hz floor are guesses. 122-125.5 still fires 8-13 cues a
+  second, but all except one (plus her voice and story beats) are now in the background. Dev merged to its head; T_CAMP's swallow is live.
+
+| scene s | RMS dBFS | voices started | cues | what plays (x-0.15 = background layer) |
+|---|---|---|---|---|
+| 119.27 | -18.2 | 37 | 9 | hiss*0.69 clench sting ev_wallgroan*1.2 lash*0.9 wetslap*-0.15 tail crush squirt*-0.15 |
+| 120.02 | -18.6 | 54 | 8 | g_gasp slither*-0.15 creak*0.9 thud*-0.15 squirt*-0.15 say lash*-0.15 wetslap*-0.15 |
+| 120.77 | -18.4 | 69 | 6 | g_crush crush drag*-0.15 g_gush splash*0.9 gush |
+| 121.52 | -19.4 | 57 | 3 | ringroll*-0.15 squirt*-0.15 gurgle*0.9 |
+| 122.27 | -24.1 | 60 | 13 | squelch*-0.15 creak*-0.15 g_ron*-0.15 squirt*-0.15 cry g_catch hiss*-0.15 crush*-0.15 thud*-0.15 gasp spew*-0.15 g_rpass*-0.15 g_c |
+| 123.02 | -21.2 | 55 | 11 | lash*-0.15 squirt*-0.15 wetslap*0.9 groan*-0.15 g_roff*-0.15 creak*-0.15 thud*-0.15 squirt*-0.15 gasp fizz*0.9 say |
+| 123.77 | -19.4 | 70 | 11 | drag*-0.15 slither*-0.15 crush lash*-0.15 gurgle*-0.15 wetslap*-0.15 squelch*-0.15 hiss*0.9 squirt*-0.15 spew*-0.15 splash*-0.15 |
+| 124.52 | -20.3 | 47 | 8 | gasp wetslap*-0.15 squirt*-0.15 say creak*-0.15 thud*-0.15 lash*-0.15 squirt*-0.15 |
+| 125.27 | -21.8 | 48 | 13 | say squelch*-0.15 wetslap*-0.15 hiss*0.9 splash*-0.15 spew*-0.15 creak*0.9 say lash*-0.15 wetslap*-0.15 thud*-0.15 squirt*-0.15 sl |
+| 126.02 | -21.1 | 28 | 3 | say under squirt*0.9 |
+| 126.77 | -21.8 | 31 | 4 | cry creak*-0.15 bubbles*-0.15 say |
+| 127.52 | -21.3 | 21 | 2 | splash*0.9 wetslap*-0.15 |
+| 128.27 | -21.9 | 21 | 3 | creak*-0.15 bubbles*0.9 say |
+| 129.02 | -21.1 | 24 | 4 | sting g_still gurgle creak |
+| 129.77 | -25.9 | 41 | 1 | bubbles |
+| 130.52 | -35.2 | 23 | 3 | fizz bubbles g_black |
+| 131.27 | -43.2 | 14 | 1 | fizz |
