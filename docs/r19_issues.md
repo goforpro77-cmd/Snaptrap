@@ -1,5 +1,49 @@
 # Round 19: independent review, 19 s to the end (qa19)
 
+**Update 11: review of v41.00, 60 s to the end, both models** (`versions/snaptrap-v41.00.html`). Continuous play, film lens only, every second frame drawn; joint snaps measured on every frame (30 a second). Times are this build's: +3.4 s on update 10. Stills: `docs/img/r19/qa/v100/`.
+
+# Review of v41.00
+
+**The big fault is gone: she no longer goes through the stomach wall** (issue 39). Detailed has 0 bad steps over 60-135 s. PS1 has 2, a foot 21 mm at 67.10-67.15; it had 49, worst 337 mm.
+
+**Top 10, worst first. Both models unless it says otherwise.**
+
+| Rank | Issue | Shot and time | What is wrong | Fix | Owner |
+|---|---|---|---|---|---|
+| 1 | **38** The X-ray lens | "Her face: it unrolls at her", 99.38-102.78 | It starts well: we see her face, small, to 101.0. Then she turns her back and the lens swings round after her. It is behind her head by 101.6, passes through her hair at 102.08, and hits an extreme close-up at 102.18 (on PS1, just chin and chest). This is now the most broken shot in the range | Hold the lens on the side where it starts and cut before she turns, or keep her facing it. Never let it pass through her | face20, cam19 |
+| 2 | **45 (new)** One-frame snaps | See the table below | Her head, arm or whole body changes pose between two frames | Ease each over 0.15-0.3 s | lab19, end20, ev19 |
+| 3 | **44** Pink pillar, detailed | "Later: the chamber, flooded", 130.3-133.3 | Still there in play. wear20's fix removed a gold glint, not this. **Traced:** hiding the pool, or switching off the pink back light (`0xff2a50`, 0.9), removes it, so it is that light's shine on the pool. Batch 6 still leaves 12% of that shine (`directSpecular * 0.12`, `12d2_bold_sto.js:109`), which is the likely source; I have not tested a fix | Take that last 12% to 0 after `T_EPI`, and check it in continuous play | wear20 |
+| 4 | **28** The near miss | "The second one (close)", 109.0-110.7 | Detailed: the everter's neck lies across her face for most of the shot, worse than before. PS1: the mouth stays behind her head | Stop the mouth a hand's width in front of her eyes, neck clear of her face | acid18 |
+| 5 | **41** No face | "At the surface (her face)", 123.9-124.8 | Unchanged: shirt, chin and a coil | Raise the lens or tip her head forward | cam19, end20 |
+| 6 | **46 (new)** The reveal is cut short | "The everter unrolls (close)", 96.38-99.38 | The shot is 3 s; it was 4 s. The hooked mouth starts to open at 99.28 and we cut at 99.38. In v40.97 we saw it open for almost a second. This also breaks the "never shorten" rule | Give the second back | face20, acid18 |
+| 7 | **47 (new number)** Her arm hides her face, clearest on detailed | "Die, just die (her face)" and "Bones (her face)", 70.1-72.8 | Her forearm crosses her face through most of both shots | Lower the near arm, or move the lens to her other side | lab19, cam19 |
+| 8 | **43, 42** The flood | "Under", 126.1-127.6 | The tan dome is gone and she moves more. The jagged black band is still there at 126.2, and the struggle is mostly one arm | Light the underside of the surface. Add kicks and a twist | wear20, end20 |
+| 9 | **34, 37** The cut | "She cuts it", "The cut (close)", 88.8-89.9 | The blade still stops at the tip of the snout while the gash opens further back. The brown window is still there at 89.8 | Land the blade where the gash is; close the window | ev19 |
+| 10 | **40** The casual pose | "It spews by her", 110.8-111.0 | Nearly fixed: the cower now holds through the deluge. The shot still opens on the hand-by-hip pose for about 0.3 s | Start the shot already in the cower | end20 |
+
+**One-frame snaps (issue 45), same on both models:**
+
+| When | Shot | What jumps |
+|---|---|---|
+| 93.93 | The stomach turns on her | Left upper arm turns 86 degrees, elbow moves 33 cm. The machete appears to jump from one side of her to the other |
+| 100.78 | Her face: it unrolls at her | Left arm 102 degrees, right arm 59 degrees |
+| 101.03 | Her face: it unrolls at her | Head turns 37 degrees |
+| 107.38-107.41 | It rears over her | Head turns 60 degrees |
+| 115.71-115.73 | The roof lets go | Left arm, two frames in a row (61 and 63 degrees on detailed) |
+| 116.08 | The roof lets go | Whole body shifts; knees move 24 cm |
+
+On PS1 the second everter also jumps 57 cm at 115.96, the only everter move over 50 cm on either model. The fast arm moves at the drop, the grab and the stab (66-70 s) are over the same limits, but I read those as action, not faults.
+
+**Fixed or better:** 39 (above). 33, the brown strap: it now stays at the edge of the frame and is gone by 77.4. 27 and 19 hold, apart from the PS1 jump above.
+
+**Watch:** on the detailed model her face in "Her face: it is in here with her" (84.6-85.8) has lost some fear since v40.97. Her mouth closes and she looks cross by 85.4. On PS1 the fear still reads.
+
+**Content:** nothing to flag.
+
+**Not covered:** sound and phones (qa20), orbit views, flash_check.
+
+---
+
 **Update 10: review of v40.97, 60 s to the end, both models** (dev `6b0e775`). Default film, watched from the film lens only, every third frame. Stills: `docs/img/r19/qa/v97/`.
 
 # Review of v40.97
