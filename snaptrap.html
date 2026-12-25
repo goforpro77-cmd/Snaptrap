@@ -9967,12 +9967,16 @@ function herPinned(P, t, pin) {
     const shield = hdD.clone().addScaledVector(out, 0.06);                                                                     // (forearms up in front of her face, where it is once she has ducked and curled)
     const near = s * (l.x || 1) < 0 ? 1 : 0;   // (her hand on the side its mouth is: warding it off; the other flat on the wall behind her)
     const flat = sh.clone().addScaledVector(out, 0.34).addScaledVector(n, -0.2 + 0.03 * N(0.9, 14 + s)).add(_pnA.set(0, -0.12 + 0.05 * N(0.7, 16 + s), 0));
-    let tg = push.lerp(ward, stepE * (1 - wr)).lerp(pinT, wr); tg.lerp(near ? ward : flat, cor * (1 - stepE) * (1 - wr) * (0.55 + 0.45 * near * (0.5 + 0.5 * str))); tg.lerp(brace, sl * (1 - wr) * (1 - 0.5 * cor)); tg.lerp(shield, hit);
+    const lowH = cor * (1 - sm(0, 0.03, back));   // (face20/qa19 #38: until it comes at her (back starts at the cut, EVS.come + 0.2) her hands stay below her chin, at her collarbone, elbows in: raised at its mouth they crossed her face and her sleeve's open end faced the lens)
+    const collar = tnBodyPt(P, 0.11 * s, 0.5 + 0.03 * N(0.8, 20 + s), 0.24 + 0.04 * str);
+    let tg = push.lerp(ward, stepE * (1 - wr)).lerp(pinT, wr); tg.lerp(collar, lowH); tg.lerp(near ? ward : flat, cor * (1 - stepE) * (1 - wr) * (0.55 + 0.45 * near * (0.5 + 0.5 * str))); tg.lerp(brace, sl * (1 - wr) * (1 - 0.5 * cor)); tg.lerp(shield, hit);
     const old = P[key], ow = old ? old.w : 0, op = old ? old.p : tg;
     const hn = new V(0, -0.9, 0).addScaledVector(n, -0.4);
+    if (lowH > 0) { const d = tg.clone().sub(sh).normalize(), hh = d.cross(_pnA.set(0, -1, 0).addScaledVector(out, 0.35)); if (hh.lengthSq() > 1e-6) hn.normalize().lerp(hh.normalize(), lowH); }   // (elbows down and in at her sides)
     if (hit > 0) { const d = tg.clone().sub(sh).normalize(), el = n.clone().multiplyScalar(0.75).add(_pnA.set(0, -0.6, 0)).addScaledVector(out, 0.25), hh = d.cross(el);   // (armIK's hint is the elbow's hinge: elbow along hint x reach. Under the spray: elbows forward and down, in front of her)
       if (hh.lengthSq() > 1e-6) hn.normalize().lerp(hh.normalize(), hit); }
-    P[key] = { p: op.clone().lerp(tg, w), w: lerp(ow, 1, w), hint: hn }; }
+    const wa = lerp(w, Math.min(1, 8 * sst(Math.min(1, 1.5 * w))), lowH);   // (hands down before the pin is fully in: the pose's raised arm was what read as severed)
+    P[key] = { p: op.clone().lerp(tg, wa), w: lerp(ow, 1, wa), hint: hn }; }
   // ---- her legs: shuffling back; braced and kicking at the wall; folding as she slides down it
   for (const f of ["ikFootL", "ikFootR"]) if (P[f]) P[f] = Object.assign({}, P[f], { w: P[f].w * (1 - w) });   // (her feet her own: no foot IK under her)
   const kL = (0.5 + 0.5 * N(1.3, 8)) * (1 - 0.7 * sl), kR = (0.5 + 0.5 * N(1.3, 9)) * (1 - 0.7 * sl), stL = stepE * Math.max(0, Math.sin(Math.PI * stepU)), stR = stepE * Math.max(0, -Math.sin(Math.PI * stepU));
