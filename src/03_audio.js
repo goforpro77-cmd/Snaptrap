@@ -314,6 +314,11 @@ function makeAU(opt = {}) {
     taunt_rise: (t, len = 1.8) => { noise(t, { f: 240, q: 5, a: len * 0.5, d: len * 0.5, g: 0.16, sweep: 520 }); tone(t, { f: 52, f1: 78, a: len * 0.6, d: len * 0.4, g: 0.22 });
       for (let i = 0; i < 7; i++) { const u = (i + 0.4 * hash(i, 381)) / 7; noise(t + 0.1 + u * len, { f: 330 + 380 * u, q: 7, a: 0.004, d: 0.07 + 0.03 * hash(i, 382), g: 0.1 + 0.08 * u, sweep: 240 + 300 * u }); } },
     taunt_dart: (t) => { noise(t, { f: 420, q: 1.1, a: 0.05, d: 0.17, g: 0.34, sweep: 2600 }); noise(t + 0.13, { f: 1500, q: 0.8, a: 0.01, d: 0.2, g: 0.2, sweep: 380 }); tone(t + 0.12, { f: 170, f1: 62, a: 0.006, d: 0.2, g: 0.3 }); },
+    // (snd20, open21's held second in the throat's mouth) the funnel cinched round her and held: a wet creak that does not let go, a strain
+    // tone climbing under it (A = [real seconds, gain]); it stops dead at the release (the bite that follows is ev_gulp again, smaller)
+    ev_hold: (t, A = [1.5, 1]) => { const [len, k] = A; noise(t, { f: 210, q: 5, a: 0.12, d: len, g: 0.2 * k, sweep: 330 }); noise(t + 0.1, { f: 900, q: 9, a: 0.2, d: len - 0.15, g: 0.05 * k, sweep: 1500 });
+      tone(t + 0.1, { f: 62, f1: 98, type: "sawtooth", a: len * 0.8, d: 0.12, g: 0.16 * k, dist: 2 }); tone(t + 0.1, { f: 186, f1: 294, type: "triangle", a: len * 0.8, d: 0.12, g: 0.05 * k });
+      for (let u = 0.25; u < len - 0.2; u += 0.22) noise(t + u, { f: 700 + 500 * u, q: 10, a: 0.004, d: 0.04, g: 0.07 * k, sweep: 400 }); },
     ev_gulp: (t, k = 1) => { tone(t, { f: 96, f1: 30, a: 0.04, d: 0.9, g: 0.5 * k }); noise(t + 0.03, { f: 340, q: 2.2, type: "lowpass", a: 0.07, d: 0.6, g: 0.45 * k, sweep: 110 }); noise(t + 0.3, { f: 620, q: 4, a: 0.03, d: 0.22, g: 0.22 * k, sweep: 190 }); bloop(t + 0.5, 0.14 * k, 120); bloop(t + 0.68, 0.1 * k, 95); },
     ev_clatter: (t, k = 1) => { let u = 0; for (let i = 0; i < 9; i++) { const f = 1900 - 150 * i + 300 * hash(i, 391), a = k * 0.22 * Math.pow(0.72, i); noise(t + u, { f, q: 9, a: 0.002, d: 0.05, g: a, sweep: f * 0.8 }); if (i < 4) tone(t + u, { f: 620 + 90 * hash(i, 392), f1: 540, type: "triangle", a: 0.002, d: 0.06, g: a * 0.35 }); u += 0.07 + 0.11 * hash(i, 393) + 0.015 * i; } },
     // (snd20) her lines, wordless: one muffled formant voice a line, shaped to its syllables (17 saySpec: A.d the line's scene seconds, A.y its

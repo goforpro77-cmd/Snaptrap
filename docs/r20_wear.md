@@ -364,3 +364,51 @@ Evidence: `img/r20/wear/b13_burn_closeup_before_after.png` (detailed, on the scr
 Gates: seek_test OK on ps1 and detailed, and on the scratch merge (detailed); still_ab toggle off against dev v41.02, 10 times
 20-134 s: 0.000% on both models; shader probe 4 variants 0 failing. No hooks outside my files.
 Not used yet: acid18's `spwLandings` (claude/r18-acid @ 545e396); that branch conflicts with r20-face in 12dz_sprayers.js.
+
+## 16. Batch 14: the burn close-up, more (on dev head with end20's pose)
+
+All in 11d, behind the toggle, no new draw call:
+
+- **Her arms go on being eaten after the deluge** (`uW20X`: 0.3 at once, to 1 across the close-up's 1.4 s; without that shot, over
+  3 s). On cloth and on her gloves' leather: more pitting, and holes that widen, each through to dark matted fur, with a thin pale
+  ragged rim that fizzes slowly (on the surface: a mix, not a glow). On her arms' fur: dark matted patches that spread.
+- **Steam in sheets.** Three of the wisps become soft wide sheets off her shoulder and forearms for 14 s after the deluge, thinned to
+  0.3 where they would cross her head on screen.
+- **Chin drops** half again as big, twice as slow, falling slowly.
+
+A correction: she has short sleeves. There is no sleeve on her forearm: it is fur down to the glove's cuff. So "the sleeve at the
+forearm" is done as the glove cuff (leather, allowed) and the fur above it.
+
+My blunt read of the clips (`img/r20/wear/b14_burn_detailed.mp4`, `b14_burn_ps1.mp4`, sheets beside them; the film's look, 640x360):
+- The steam reads now, clearly, as a pale sheet rising behind her shoulder; it stays off her face.
+- The eaten cuff and the holes do NOT read in this shot. With end20's pose her arms are down: the frame holds her face, chest and
+  one upper arm; her forearm and glove are at or below the frame's edge. On the earlier pose (arm raised,
+  `b14_cuff_holes_old_pose.png`, top left the start, bottom left the end) the cuff visibly worsens over the shot.
+- The chin drops are a few pixels at this size and under the VHS look: barely there.
+- So the shot shows a wet, steaming, frightened face. It does not yet show cloth being eaten. To get that, the lens or the pose has
+  to bring a forearm or the pitted shoulder sleeve into frame (face20 / end20), or the marks must go where the frame is, and that
+  is her chest, which is off limits.
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev head (v41.04 build), 9 times 20-136 s: 0.000% on both
+models; shader probe 4 variants 0 failing. No hooks outside my files.
+
+## 17. Batch 15: worse by the shot, and the drops
+
+All in 11d, behind the toggle, no new draw call (the steam mesh has one more quad, 20 in all):
+
+- **Her gear goes on being eaten to the flood** (`uW20Y`: from 2.5 s after the deluge to 15 s after it, so about 119 s to 131 s).
+  Every marked zone pits further. Leather (gloves, boots' tops, pack and straps) gets the widening holes with pale ragged rims;
+  through a boot or the pack a hole is dark, through a glove it is her matted fur. Her shirt's back and shoulders only pit more:
+  no holes through cloth on her torso. Nothing on chest, hips or groin, as before (the same mask).
+- **Chin drops** twice as big again, and **one long string** every 2.8 s: it stretches 12 cm from her chin, thins in its middle,
+  snaps, and its bead falls and fades.
+
+Read of the evidence: in the 960x540 clip (`img/r20/wear/b15_burn_detailed_960.mp4`, frames in `b15_chin_drops_string.png`) the
+drops and the string read under her chin. In `b15_progress_119_to_130_detailed.png` / `_ps1.png` (119, 121.5, 124, 126, 128,
+130 s) her arms and gloves are plainly worse at 128-130 s than at 119 s: dark matted patches on her arms, holed glove cuffs.
+Her back, boots and pack are not on screen in most of those shots, so their progress is built but mostly unseen there.
+Risk I see: the dark patches on her arms' fur are large at 130 s; they are meant as matted fur, and if they read as wounds they
+should be cut back (one number).
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev head, 10 times 20-136 s: 0.000% on both models; shader
+probe 4 variants 0 failing. No hooks outside my files.

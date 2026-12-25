@@ -742,11 +742,11 @@ function f20BurnLens(t) {
   const hd = headW(), u = F20.bn, live = t >= u.t && t - u.t < 0.25; u.t = t;
   if (!live) { _f2F.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_f2q)); _f2F.y = 0; if (_f2F.lengthSq() < 1e-4) _f2F.copy(away); u.F.copy(_f2F.normalize());
     u.sg = new V().crossVectors(u.F, up(1)).dot(wp(R.armL.el).sub(hd)) > 0 ? 1 : -1; }                // (the side her left arm is on: she looks down at it)
-  _f2S.crossVectors(u.F, up(1)).normalize(); const a = 32 * Math.PI / 180, D = 0.82;
-  const P = hd.clone().addScaledVector(u.F, Math.cos(a) * D).addScaledVector(_f2S, u.sg * Math.sin(a) * D).add(up(-0.05));
+  _f2S.crossVectors(u.F, up(1)).normalize(); const a = 32 * Math.PI / 180, D = 0.76;
+  const P = hd.clone().addScaledVector(u.F, Math.cos(a) * D).addScaledVector(_f2S, u.sg * Math.sin(a) * D).add(up(-0.22));
   u.xr = XRAY_ON && clStomach(P, t) < 0.12;                                                        // (the lens would be in or beyond the wall: section it)
   if (!u.xr) { stoInside(P, t); bodyPushOut(P, STO_CLR || 0.3); gutSafe(P, t); const r = P.clone().sub(hd), rl = r.length(); if (rl < 0.7) P.copy(hd).addScaledVector(rl > 1e-3 ? r.multiplyScalar(1 / rl) : u.F, 0.7); }
-  spwVEase("f20bL", P, t, 0.35); const aim = hd.clone().add(up(-0.03)); spwVEase("f20bT", aim, t, 0.3);
+  spwVEase("f20bL", P, t, 0.35); const aim = hd.clone().add(up(Math.max(-0.03, P.distanceTo(hd) * Math.tan(cam.fov * Math.PI / 360) * 0.78 - 0.13))); spwVEase("f20bT", aim, t, 0.3);   // (aimed above her face, so the picture's foot (inside the film's bars) is at her collarbone, never below it)
   return [P, aim];
 }
 function f20BurnCut(t) { const [P] = f20BurnLens(t); if (!F20.bn.xr) return null; const h = headW(), n = P.clone().sub(h).setY(0); if (n.lengthSq() < 1e-4) n.copy(side); n.normalize();

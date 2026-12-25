@@ -282,3 +282,22 @@ With open21's camp acting keys (eyes on the skull, the swallow, eyes up) the old
 Under the toggle no idle blink falls inside the camp close-up; the acted ones stay. PS1 eye tiles now: open 5.3, down 5.95, the swallow
 (half 6.3, closed 6.35, half 6.5), open 6.8, wide 6.95, the acted blink 7.1, wide into the double take.
 Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 6 times (ps1).
+
+## Batch 11: the braid follower kept inside the walls; "Her face: it burns" on end20's pose
+
+- **Braids through the walls (parent's clip_check on the merged build: detailed -405.9 mm at 63.15, PS1 gullet -90.6 mm at 60.65).** The capped
+  spring let the drawn braid lag far behind when she fell. Now a drawn bead may trail its simulated bead by at most 4 cm a link outside her
+  gut and 1.2 mm a link inside it (none through the drop), and the walls (the gullet's, the stomach's, her shell) are applied to the drawn
+  chain last. clip_check 56-68: detailed 0 bad steps (toggle off: 0); PS1 gullet 0 braid steps, stomach 8 bad steps against 7 with the
+  toggle off (the worst, -328.4 mm at 61.5, is her foot and is there with the toggle off; I did not identify the eighth step).
+  Cost: inside her gut the braid is again nearly the simulated chain, so the smoothing there is mostly gone (the bend limit stays).
+  The braid numbers of batch 9 were NOT re-measured after this change.
+- **"Her face: it burns" on end20's pose** (arms low, head level then down to her forearm): the lens is 0.76 m out, 22 cm under her eye
+  line looking up under her fringe, and aimed above her face so the picture's foot is near her collarbone. Measured 0.68-0.71 m at the
+  nearest, her face 0.78-0.81 to it for the whole shot on both models. Eyes: unchanged timing (open at 0.75 s, down to her arm at 0.95 s,
+  as her head dips at 0.9 s).
+  **Still wrong:** on PS1 her face is hard to read under wear20's drench (with snaptrap-wear20 off her eyes and mouth show; with it on the
+  face is a dull amber patch). Her chest is still in the lower part of the frame (the lens has one field of view; closer than 0.7 m is not allowed).
+
+Gates: seek_test ps1 OK, detailed OK; still_ab toggle off vs dev 0.000 % at 5 times (ps1).
+Clips: `b11_burns_ps1.mp4`, `b11_burns_detailed.mp4`, frames `b11_burns_frames.jpg` (PS1 above, detailed below).

@@ -301,3 +301,20 @@ Clip: `docs/img/r20/end/b15_it-burns_117.3-119.7_ps1_before-after.mp4`.
 Gates: seek_test OK on both; still_ab toggle off vs dev 0.000% at 30, 58.5, 60.5, 62.5, 66, 119.9; bone_turn ps1 116 .. 123: 0;
 clip_check 25 .. 70 ps1: funnel f2 -11.2 mm 1 step and stomach foot -368 mm 4 steps at 60.6: both the same on dev without this batch
 (-11.2, 1; -356, 5): not the tail. Clip: `docs/img/r20/end/b16_tail-gullet_60-63_ps1_before-after.mp4`.
+
+## Batch 17 (on dev with b10 .. b16): she cowers when "It spews by her" opens; the gut's light holds through the "Later" dip; arm net on applyPose
+
+Clock: T_EVS0 98.88 (aSpew 113.88, deluge 116.28), T_CLENCH 121.05.
+1. **qa19 40, "It spews by her"**: at herPinned's hit of 0.62 she knelt upright, elbows out, hands at her chest: it read as hands on her
+   hips until A fired. 12dz `evsImpact`: over the 0.35 s before the shot's cut (the close-up before it keeps her face) and on to the
+   roof's glance she is curled, head down, sunk 4 cm, both forearms up in front of her face, elbows in and down.
+2. **qa19 53, the jungle's light in the stomach at the end of "Later"**: the gut's own lights went out over the last 0.5 s of the shot
+   (12a), which the old black hid; with the dim dip they hold to the cut and only the exposure dips.
+3. **Arm net**: the whole-film call now rides on applyPose (17_game), since her pose is applied again later in the frame and undid a cap
+   put on after pitAnim; 12 rad/s from T_EDGE to T_SNAP, 18 elsewhere outside the stomach. ps1 1 .. 25: 21.05 (67 degrees) gone.
+   NOT gone: 19.34 (right arm 61), 19.40 .. 19.72 (34 .. 39), 20.56 (39), 22.65 / 22.67 (33 .. 42): something else sets her arms
+   after applyPose there; not found yet.
+Gates: seek_test OK on both; still_ab toggle off vs dev 0.000% at 20.5, 22, 113.5, 114.5, 137.0, 137.6, 138.2 (the first time sampled
+differs on dev against itself too: 8.7% at 20.5); bone_turn ps1 108 .. 124: 0; clip_check 110 .. 122: detailed 0 bad steps; ps1 her braid
+-26.5 mm, 2 steps at 118.3 (dev without this batch: -66.7 mm, 8 steps: face20's braid in "Her face: it burns").
+Clip: `docs/img/r20/end/b17_spews-by-her_112.2-114.4_ps1_before-after.mp4`.
