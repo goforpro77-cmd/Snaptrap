@@ -108,3 +108,14 @@ Clips (docs/img/r19/clamp/):
   - clip_check 21–54: 0 bad steps. seek_test ps1 and detailed: OK.
   - "loose": still_ab 0.000% vs v40.90 (20, 30, 34, 40, 45, 50, 60, 90).
 - Clips: b6_folds_section_v4090_top_now_bottom.mp4, b6_folds_40.5_v4090_left_now_right.png.
+
+## Batch 7: the clamp lets go after the cut (snaptrap-gul-release "late" by default)
+
+- Found in the 28–61 polish pass, by a pop detector run on the film-lens clip (blocks of the frame that change and change back). At 52.12–52.13, the
+  last 0.3 s of "The last squeeze (her face)", a fold of wall swung across the lens for two frames, on both models. It came as the clamp let go:
+  her limbs' pins (10_pose, 11a, driven by gulGulClamp) came off and her body shifted. Moving only the wall's release did not remove it.
+- Now the clamp (the wall's and her pins) lets go over T_SPHINCTER − 0.05 to + 0.25, after the cut to "Her face: the second mouth"
+  (T_SPHINCTER − 0.1). She stays squeezed 0.4 s longer; what she does after the cut looks the same as before.
+- Pop detector on 52.0–52.6 at 60 fps: 10 blocks before, 0 now (ps1). Detailed 51.6–52.6: 0.
+- "classic": still_ab 0.000% vs batch 6 (20, 30, 40, 50, 51.9, 52.1, 52.3, 53, 60, 90). seek_test ps1 and detailed: OK. clip_check 46–58: 0 bad steps.
+- Clips: b7_last_squeeze_52.0-52.25_60fps_v4090_top_now_bottom.mp4, b7_flap_52.12_v4090_frames.png, b7_no_flap_52.0-52.6_now_frames.png.
