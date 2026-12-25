@@ -398,3 +398,17 @@ Not done:
 - Her tuck and gasp (asked lab18).
 - The per-part proxy-to-mesh inset.
 - The slide to her waist.
+
+## Round 20, batch d: the helix stays on her waist band (under `snaptrap-tentbind`)
+
+Problem: batch c's helix spanned 0.1–0.6 of her spine-to-neck bone. Once she uncurls (dev df304b4: W catches at 120.94, she is upright from about 123), its upper turns lay across the middle of her chest, which breaks the brief (wrists, ankles and waist only).
+
+Fix: the band is now 0.02–0.26 of the bone (TN_HEL0 0.02, TN_HELH 0.24), hips to lower waist. While she is balled up, the rays from that band still meet her shins and thighs pressed to her belly. Upright, it is a waist binding.
+
+Gates (dev df304b4):
+- clip_check 46–130 ps1: body 0 steps; wall 1 step (L1 −7.0 mm at 125.2).
+- clip_check 110–130 detailed: wall 2 steps (L1 −11.0 mm at 125.1). The same steps are on dev itself (−11.0 mm at 125.1), so they are not from this change; that is the parent's item 3, next on my list.
+- still_ab ps1, tentbind off on both: 0.000% (58.5 / 120.3 / 122.4).
+- seek_test OK on ps1 and detailed.
+
+Clip: r18_tentstage/r20d_film_120.5_124.5.mp4 (dev | this build, film lens, continuous).
