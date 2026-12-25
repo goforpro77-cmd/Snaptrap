@@ -33,7 +33,7 @@ for (let i = 0; i < a.length; i++) { if (a[i] === '--nojpg') opt.nojpg = 1; else
       const cv = d.renderer.domElement, pc = c.clone().project(cam), pu = u.clone().project(cam), W = cv.clientWidth, H = cv.clientHeight;
       const F = window.__face.FACE, o = {}; for (const k in F) o[k] = typeof F[k] === 'number' ? +F[k].toFixed(3) : F[k];
       const bark = document.getElementById('bark'), row = { t: +t.toFixed(3), shot, bark: bark && !bark.hidden ? bark.textContent : '', x: +((pc.x * 0.5 + 0.5) * W).toFixed(1), y: +((0.5 - pc.y * 0.5) * H).toFixed(1),
-        r: +(Math.hypot((pu.x - pc.x) * W * 0.5, (pu.y - pc.y) * H * 0.5)).toFixed(1), face: +f.dot(toC).toFixed(3), z: +pc.z.toFixed(4), dist: +dist.toFixed(3), F: o,
+        r: +(Math.hypot((pu.x - pc.x) * W * 0.5, (pu.y - pc.y) * H * 0.5)).toFixed(1), face: +f.dot(toC).toFixed(3), z: +pc.z.toFixed(4), dist: +dist.toFixed(3), F: o, tiles: (() => { try { return window.__face.tiles(); } catch (e) { return null; } })(),
         fwd: f.toArray().map((v) => +v.toFixed(3)), head: c.toArray().map((v) => +v.toFixed(3)) };
       return [row, jpg ? cv.toDataURL('image/jpeg', q) : null]; }, [step, !opt.nojpg, +opt.q]);
     const row = r[0]; if (row.t > t1 + 1e-6) break; if (row.t <= lastT) { if (++stall > 40) break; } else stall = 0; lastT = row.t; row.i = n;   // (a slow-motion beat can hold a rounded t for a few frames; the film's end holds it for good)
