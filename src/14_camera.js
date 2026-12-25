@@ -47,7 +47,15 @@ function shotList(t, P) {
     //  and "The slash": a flash cut. "Trip" holds on her face until the slash)
     ["The slash", T_SLASH - 0.35, () => [fernClear(her.clone().addScaledVector(side, 1.3).addScaledVector(away, 1.0).setY(0.5)), her.clone().addScaledVector(away, 0.1).setY(0.25)], 0],   // (kept out of the ferns beside the path: one's leaves crossed the lens, 12.6-12.7)
     // (open20, the taunt: three held shots. Past her face to the pit as they rise; her face as it comes in; side-on for the feint and her hack)
-    ...(OPEN_X > 0 ? [
+    ...(HACK21 ? (() => {   // (open21: the taunt restaged for her new pose. She lies on her right side over the log, her face and chest to her left (-side), so every lens stands on that side;
+      // hs: where her head rides, steadied by her hips. The hack's lens is closer: over the feeler's shoulder at 45 degrees, her face, the blade standing over her and the feeler all in frame)
+      const hs = her.clone().addScaledVector(away, 0.61).setY(0.68), F = HACK_F, Lq = HACK_L;
+      return [
+        ["They rise (past her)", T_TAUNT, () => [fernClear(her.clone().addScaledVector(away, 1.75).addScaledVector(side, -0.75).setY(0.35)), lerp3(hs, hs.clone().addScaledVector(away, -1.0).add(up(0.35)), 0.45)], 0],
+        ["It comes for her (her face)", T_TAUNT + 1.3, () => [fernClear(hs.clone().addScaledVector(away, 1.0 - 0.12 * sm(T_TAUNT + 1.3, TAUNT_FEINT, t)).addScaledVector(side, -1.05).setY(0.6)), hs.clone().lerp(vbTipW(2), 0.25)], 0],
+        ["The feint (side)", TAUNT_FEINT - 0.42, () => [fernClear(hs.clone().addScaledVector(Lq, 1.55).addScaledVector(F, 0.3).setY(0.8)), hs.clone().addScaledVector(F, 0.3).add(up(0.12))], 0],
+        ["The hack (it misses)", TAUNT_FEINT + 0.1, () => [fernClear(hs.clone().addScaledVector(F, 0.98).addScaledVector(Lq, 0.98).setY(0.95)), hs.clone().addScaledVector(F, 0.32).add(up(0.3 - 0.2 * sm(TAUNT_FEINT + 0.62, TAUNT_FEINT + 1.0, t)))], 0],   // (it settles with her after the miss)
+      ]; })() : OPEN_X > 0 ? [
       ["They rise (past her)", T_TAUNT, () => [fernClear(her.clone().addScaledVector(away, 1.3).addScaledVector(side, 0.6).setY(0.2)), lerp3(headW(), headW().addScaledVector(away, -1.0).add(up(0.3)), 0.45)], 0],   // (low and close: they stand over her)
       ["It comes for her (her face)", T_TAUNT + 1.3, () => { const h = headW(); return [fernClear(h.clone().addScaledVector(away, 1.1 - 0.12 * sm(T_TAUNT + 1.3, TAUNT_FEINT, t)).addScaledVector(side, 0.9).setY(0.25)), h.clone().lerp(vbTipW(2), 0.25)]; }, 0],
       ["The feint (side)", TAUNT_FEINT - 0.42, () => { const h = headW(); return [fernClear(h.clone().addScaledVector(away, 0.2).addScaledVector(side, 1.5).setY(0.75)), h.clone().lerp(vbTipW(2), 0.4)]; }, 0],
@@ -235,13 +243,7 @@ const ESSENTIAL = new Set(["Through the ferns", "Wide: the clearing", "The last 
   "The surface closes (from above)", "Under", "Later: the chamber, flooded", "Aftermath: the lantern", "Aftermath: wide, it waits"]);
 if (SPRAY_ON) for (const n of ["It uncoils over her", "It toys with her", "Her face: it is choosing", "The first gush", "Her face, under it", "The second spewer (wide)", "It hangs over her (side)", "The everter (close)"]) ESSENTIAL.add(n);   // (round 18: the sprayers' beat, sprShots)
 const CLEAR_ONLY = new Set(["Shadow play: the fight at the lip", "Under the lip (her face)", "Please (over the lip)"]);
-/* (mob20: the list is asked for several times a frame (shotBase, shotIndex, 17_game) and built whole each time; the same t, the same pose
-   object and the same settings give the same list, so the last one is kept. "snaptrap-perf-cull" = "off": built every time, as before) */
-const _stg = { t: NaN, P: null, st: "", e: 0, L: null };
-function stagedShots(t, P) { if (!PERF_CULL) return stagedShots0(t, P); const st = S.staging + "|" + S.cam;
-  if (_stg.L && _stg.t === t && _stg.P === P && _stg.st === st && _stg.e === escapeAt) return _stg.L;
-  const L = stagedShots0(t, P); _stg.t = t; _stg.P = P; _stg.st = st; _stg.e = escapeAt; _stg.L = L; return L; }
-function stagedShots0(t, P) { const clear = S.staging === "clear"; return withReach(SHOTS_MODE === "story" ? storyList(t, P) : shotList(t, P)).filter((s) => (clear ? ESSENTIAL.has(s[0]) || STORY_NEW.has(s[0]) : !CLEAR_ONLY.has(s[0]))); }
+function stagedShots(t, P) { const clear = S.staging === "clear"; return withReach(SHOTS_MODE === "story" ? storyList(t, P) : shotList(t, P)).filter((s) => (clear ? ESSENTIAL.has(s[0]) || STORY_NEW.has(s[0]) : !CLEAR_ONLY.has(s[0]))); }
 /* ---------- the storyboard (round 9, session "story9"; docs/STORYBOARD.md) ----------
    "Shots: storyboard" (the default) is the classic list above with a few shots replaced, split or re-timed; "classic" plays shotList exactly
    (the page's "Shots" button: localStorage snaptrap-shots = "classic", then a reload). Every new shot is keyed to the T_ constants, nothing
@@ -260,7 +262,7 @@ const GUTCUT = (() => { try { const m = localStorage.getItem("snaptrap-gutcut");
 const CAM19 = (() => { try { return localStorage.getItem("snaptrap-cam19") !== "off"; } catch (e) { return true; } })();
 const CAM19_EASE = { "It hangs over her (side)": 0.22, "Spat back (her face)": 0.4, "The ring hits (her face)": 0.14, "Under": 0.22, "The surface closes (from above)": 0.2, "Pounding (her face)": 0.2, "At the surface (her face)": 0.2 };
 if (EVB_ON) CAM19_EASE["Her face: it is in here with her"] = CAM19_EASE["A breath"] = 0.22;
-if (typeof EVS_ON !== "undefined" && EVS_ON) CAM19_EASE["Her face: it unrolls at her"] = 0.25;
+if (typeof EVS_ON !== "undefined" && EVS_ON && !(typeof FACE20 !== "undefined" && FACE20)) CAM19_EASE["Her face: it unrolls at her"] = 0.25;   // (not over face20's own lens (f20UnrollLens): the ease lagged it into her shoulder at 97.8-98.2)
 // the face lens follows her face's line over this many seconds (default 0.5); the everter beats' face shots slower: she looks round fast there and the lens orbited ~120 deg/s (81.6, 97.5)
 // shots that must keep her head in frame: the aim turned toward her head just as far as puts it inside (0.55 of the half-height, the bars,
 // 0.8 of the half-width); "It rears over her" (acid18's lens) had her as a sliver in the bottom corner, head out of frame all shot
@@ -301,7 +303,7 @@ const STORY_LOCKED = new Set(["Dragged down (one take)", "The collar (section)",
 function curShot(t, P) { const L = stagedShots(t, P); let i = 0; while (i < L.length - 1 && t >= L[i + 1][1]) i++; return L[i]; }
 const STORY_NEW = new Set(["Under (section)", "The ring on her waist (section)", "She might get out (her face)", "The second mouth (section, wide)", "Sliding out (her face)", "It lets her go (wide)", "Dragged down (one take)", "The collar (section)", "From below: her legs kick", "Dragged under (held)", "The ring rolls down her (gullet section)", "The ring rolls over her (section)", "The ring hits (her face)", "Spat back (wide)", "From below: the throat ring", "Shoved on (cutaway)", "The coil (from its heart)", "The choke (cross-section)", "Dragged away (held)", "From below: the bulbs", "The acid rises (cross-section)", "At the surface (her face)", "Spat back (her face)", "Chewed down (trailing her)", "Drawn down (from below)", "The valve (section)", "The folds (section)", "Chewed through (section)"]);
 if (EVS_ON) for (const n of ["The everter unrolls (close)", "Her face: it unrolls at her", "It comes at her", "It rears over her", "The second one (close)", "It spews by her", "The roof lets go"]) STORY_NEW.add(n);   // (round 19, acid18 12dz)
-if (EVB_ON) for (const n of ["Something in the pool (close)", "Her face: it is in here with her", "It comes for her", "She cuts it", "The cut (close)", "It goes under", "A breath", "The stomach turns on her"]) STORY_NEW.add(n);   // (round 19, 12dx)
+if (EVB_ON) for (const n of ["Something in the pool (close)", "Her face: it is in here with her", "It comes for her", "It comes for her (close)", "She cuts it", "The cut (close)", "It goes under", "A breath", "The stomach turns on her"]) STORY_NEW.add(n);   // (round 19, 12dx)
 function storyList(t, P) {
   const L = shotList(t, P), by = new Map(L.map((s) => [s[0], s])), her = P.hip.clone(), xr = XRAY_ON, out = L.slice();
   const drop = (n) => { const i = out.findIndex((s) => s[0] === n); if (i >= 0) out.splice(i, 1); };
@@ -754,7 +756,16 @@ function c19Sub(name, r, t) { if (!CAM19_SUB.has(name) || !r[0] || !inGut(t)) re
 // (fc[3]: a ramp, s: the shot opens on its own lens and rises onto the face lens over it (qa19 #41: "At the surface (her face)" looked up at
 // her chin and shirt as she tips her head back for the last breath; the face lens straight away opened behind a slab of the wall, as #23's lift)
 function c19FaceRamp(s, t, fc) { const f = sprFaceLens(t, null, fc[0], fc[1], fc[2]); if (!fc[3]) return f; const k = sm(s[1], s[1] + fc[3], t); if (k >= 1) return f; const o = fcShot0(s, t); return [o[0].clone().lerp(f[0], k), f[1]]; }   // (aimed at her head from the first frame: only the lens rises, so it never centres on her chest)
-const fcShot = (s, t) => { if (CAM19) { _c19Key = s[0]; const fc = CAM19_FACE[s[0]], r0 = fc && inGut(t) ? c19FaceRamp(s, t, fc) : fcShot0(s, t), lf = CAM19_LIFT[s[0]], r = lf && r0[0] && inGut(t) ? [stoInside(gutSafe(r0[0].clone().add(up(lf)), t), t), r0[1], ...r0.slice(2)] : r0; _c19Key = null; if (CAM19_KEEPHEAD.has(s[0]) && r[0]) { const k = c19KeepHead(r, t); r[1] = k[1]; } const e = CAM19_EASE[s[0]] || (CAM19_KEEPHEAD.has(s[0]) ? 0.3 : 0); if (e && r[0]) { const L = r[0].clone(), T = r[1].clone(); spwVEase("c19L" + s[0], L, t, e); spwVEase("c19T" + s[0], T, t, e); return c19Sub(s[0], [L, T, ...r.slice(2)], t); } return c19Sub(s[0], r, t); } return fcShot0(s, t); };
+// cam19 (face20, qa19): "The second one (close)" sat behind her shoulder, her face turned off: the lens orbits deg round her head (about the
+// vertical) toward her face's side, the side kept for the whole shot, then kept in the chamber and off her (as sprFaceLens)
+const CAM19_ORBIT = { "The second one (close)": 25 };
+function c19Orbit(name, r, t) { const deg = CAM19_ORBIT[name]; if (!deg || !r[0] || !inGut(t)) return r; const hd = headW(), v = r[0].clone().sub(hd), f = new V(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_rhQ)); f.y = 0;
+  if (f.lengthSq() < 1e-4) return r; const a = deg * Math.PI / 180, rot = (sg) => v.clone().applyAxisAngle(up(1), sg * a), sg0 = rot(1).dot(f) >= rot(-1).dot(f) ? 1 : 0, sg = c19Latch("orb" + name, t, sg0) ? 1 : -1;
+  const L = hd.clone().add(rot(sg)); stoInside(L, t); bodyPushOut(L, STO_CLR || 0.3); gutSafe(L, t); return [L, ...r.slice(1)]; }
+// shots whose lens is another helper's own, which cam19's face-lens latch and slow face line must not reach: face20's "it unrolls at her"
+// (sprFaceLens under f20UnrollLens: the side latched at the cut was clamped into her shoulder at 97.9-98.3)
+const CAM19_RAW = new Set(typeof FACE20 !== "undefined" && FACE20 ? ["Her face: it unrolls at her"] : []);
+const fcShot = (s, t) => { if (CAM19) { _c19Key = CAM19_RAW.has(s[0]) ? null : s[0]; let fc = CAM19_FACE[s[0]], r0 = fc && inGut(t) ? c19FaceRamp(s, t, fc) : fcShot0(s, t), lf = CAM19_LIFT[s[0]], r = lf && r0[0] && inGut(t) ? [stoInside(gutSafe(r0[0].clone().add(up(lf)), t), t), r0[1], ...r0.slice(2)] : r0; _c19Key = null; if (CAM19_ORBIT[s[0]]) r = c19Orbit(s[0], r, t); if (CAM19_KEEPHEAD.has(s[0]) && r[0]) { const k = c19KeepHead(r, t); r[1] = k[1]; } const e = CAM19_EASE[s[0]] || (CAM19_KEEPHEAD.has(s[0]) ? 0.3 : 0); if (e && r[0]) { const L = r[0].clone(), T = r[1].clone(); spwVEase("c19L" + s[0], L, t, e); spwVEase("c19T" + s[0], T, t, e); return c19Sub(s[0], [L, T, ...r.slice(2)], t); } return c19Sub(s[0], r, t); } return fcShot0(s, t); };
 const fcShot0 = (s, t) => { const r = s[2](), o = BOLD_STO && FACE_OFF[s[0]], f = o && inGut(t) && r[0] && !s[4] ? faceClear(r, t, o) : r; if (!(SPW_LIT && f[0] && SPW_FIT.has(s[0]))) return f; const g = spwFit(f, t), k = 'fit' + s[0]; spwVEase(k + 'L', g[0], t, 0.3); spwVEase(k + 'T', g[1], t, 0.3); return g; };   // (batch 11: eased, 0.3 s: the lens under it (sprOverLens) jumps twice in 'It hangs over her (side)', 69.575 and 69.775, and the fit's pull-back stepped as heads crossed the frame's edge)
 // cam19 (qa20 #20): cuts where the lens barely moves read as jump cuts: down the gullet "It lets up" > "The slam" (6 cm, 10 deg), "The last
 // squeeze" > "Her face: the second mouth" (17 cm), > "It pulls her down" (15 cm), and "The slam" > "The choke" (the same axis, 24 cm in).
@@ -767,7 +778,7 @@ function shotBase(t, P) {
   const a = fcShot(shots[i], t); if (CAM19) C19_SPW_WHOLE.value = C19_WHOLE_SHOTS.has(shots[i][0]) ? 1 : 0; SPW_SHOT.name = shots[i][0]; SPW_SHOT.t0 = shots[i][1];   // (r18d batch 11: the shot on screen, for 12dz)
   if (i === shots.length - 1) return a;
   const tb = shots[i + 1][1], blendLen = (CAM19 && !shots[i][4] && CAM19_GLIDE[shots[i + 1][0]]) || (shots[i + 1][3] !== undefined ? shots[i + 1][3] : 0.9);
-  if (shots[i][4]) return a;                                                // (an X-ray shot's lens is out in the earth: no grab push, which would pull it into the gut)
+  if (shots[i][4] || shots[i][5]) return a;                                 // (an X-ray shot's lens is out in the earth: no grab push, which would pull it into the gut)
   if (blendLen <= 0.1) return grabPush(t, a);                               // a hard cut
   const u = sm(tb - blendLen, tb, t);
   if (u <= 0) return grabPush(t, a);

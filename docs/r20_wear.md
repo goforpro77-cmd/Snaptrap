@@ -213,3 +213,68 @@ Evidence: `img/r20/wear/b6_pillar_collar_before_after.png` (detailed; left befor
 Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev v40.98, 14 times 20-132.8 s: 0.000% on both models; shader
 probe (default, detailed, wear20=off, quality=low; 9 times 66-132.8 s) 0 failing. No clip this batch (stills only). Hooks outside
 my files: none.
+
+## 9. Batch 7: the bubbles, and her body under the surface (qa19 #43, the rest)
+
+Identified by hiding objects one at a time at 125.8 s ("The surface closes", detailed):
+
+- **The tan caps** are the pool's bubbles (`domes`, 07a/12a): opaque hemispheres up to 7 cm in radius with a white glint. From under
+  the acid the lens sits a few centimetres below them, so they filled the frame as domes over her head.
+- **The flat patches under the surface** are her own body: they go when she is hidden, and stay when the domes, the pool, the old
+  bones, the cut tentacle caps or the vine glands are hidden. Her sunk torso and arms were lit as brightly as above the acid.
+
+Fixes (all behind the toggle):
+
+- Bubbles (12d2): a thin film, not a cap. Clear in the middle (alpha 0.14) rising to 0.85 at the rim, the rim warm and lit, the
+  glint smaller and amber. Not drawn when the lens is under the acid. Their size, rise and burst (12a) are unchanged.
+- Her body (11d): seen from above the acid she fades into it with depth (1 - exp(-5.5 d)), so the sunk parts are a dark shape, not
+  slabs. From under the acid ("Under") there is no fade and she is clear.
+- The hat: she does not wear it in the stomach (her head is bare from the fall on), so there is nothing to mark. Skipped.
+
+Evidence: `img/r20/wear/b7_bubbles_depth_before_after.png` (left before, right after; rows: detailed 125.8 s, detailed 126.4 s
+"Under", PS1 125.8 s).
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev v40.98, 11 times 20-131.3 s: 0.000% on both models; shader
+probe (default, detailed, wear20=off, quality=low; 9 times 66-131.3 s) 0 failing. Stills only. Hooks outside my files: none (the
+domes' material is set in 12d2, as before).
+
+## 10. Batch 8: the bubbles' size, rise and burst; the pool's facets; the orange plates named
+
+- **Bubbles (12a, the domes' loop; behind the toggle).** Smaller: 2 to 8 cm across (they were 4 to 14). Each rises through the
+  surface at near full size (it was a disc growing from nothing), sits, swells a touch and flattens in its last 6% and is gone,
+  leaving a ring a little over half the old height.
+- **The pool's facets (12d2).** The surface's shading normal is now the level surface plus the swells with 15% of the mesh's own
+  normal, and the scene lights' specular on it is capped and cut to about a quarter; my own glint is raised to match. The coarse
+  mesh lit whole hexagons of faces wherever it was dimpled.
+- **The orange plates at the flood (qa19 #43's "flat patches", the bright ones) are not the pool.** With the pool hidden they are
+  still there; with the sprayers' drop mesh hidden (`drpMesh`, 12dz, 300 instances of a 7 by 5 sphere) they are gone:
+  `img/r20/wear/b8_plates_are_sprayer_drops.png` (125.6 s, detailed; left as it is, right the drops hidden). They are flattened
+  drops about 20 cm across lying in the acid. Handed to spew21, who owns the spews' fluid; not changed here.
+
+Evidence: `img/r20/wear/b8_bubbles_before_after.png` (detailed; left batch 7, right batch 8; 121 s and 125.8 s).
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev v40.98, 10 times 20-131.3 s: 0.000% on both models; shader
+probe (default, detailed, wear20=off, quality=low; 8 times 66-131.3 s) 0 failing. Stills only. Outside my first files: 12a, the
+domes' loop (given to me by the lead).
+
+## 11. Batch 9: the pillar's last term, the surface from below, spew21's landings
+
+- **#44 again.** In "Later: the chamber, flooded" the batch 6 build still had a glow standing on the pool in the foreground (yellow
+  in my stills, pink on qa19's): the scene lights' specular on the acid, 12% of it left. Batch 8 capped it; here it is 0 in the
+  epilogue with the rest of the glint. (The thin pale shaft at the right of that shot, from the grey lump up to the roof, is a
+  hanging strand, there with the toggle off; not changed.)
+- **The black band in "Under" (#43/#42).** It is the pool's own underside: hide the pool and it is gone. From below it was shaded
+  near black and 98.5% opaque. Now (12d2, behind the toggle) it is a dim amber ceiling, lighter where the lens looks straight up
+  and 78 to 94% opaque, so the chamber's red comes through and the swells show.
+- **spew21 (round 21, 12dzs; both guarded by typeof, so nothing changes until its branch is merged).** The marks read
+  `spew21HitsAt()` when it is there (SPR_HITS otherwise): B's splash now marks her right shoulder and hair, not her forearm; the
+  deluge's bloom starts 0.12 s before its row's time (first contact). The pool (12a) takes `spew21LandAt(t)` as rings:
+  amplitude 0.075 m times strength, so the deluge heaves it about 7 cm and the run-offs ring it about 2 cm.
+- **Steam, detailed model.** The wisps were tall thin spikes; now about twice as wide, a little shorter and 30% fainter.
+
+Evidence: `img/r20/wear/b9_pillar_underside_steam_before_after.png` (detailed; left before, right after; rows: 131 s flooded
+chamber, 126.6 s "Under", 115.5 s the deluge on a scratch merge with spew21's branch).
+
+Gates: seek_test OK on ps1 and detailed, and on the scratch merge with claude/r21-spew (detailed); still_ab toggle off against dev
+v40.98, 11 times 20-132.5 s: 0.000% on both models; shader probe (default, detailed, wear20=off, quality=low; 8 times) 0 failing.
+Stills only.

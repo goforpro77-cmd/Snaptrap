@@ -128,7 +128,7 @@ const FACE_TRACK = [
   [T_SLASH + 0.02, "defiant", 0.1, 0.4, { jaw: 0.5, mouthSmile: FACE20 ? -0.2 : 0.55, teeth: 0.4 }],   // "HA!"
   // (open20, the taunt: the grin goes as she hears them, she watches them stand up over her, flinches from the feint, hacks at it, and knows)
   ...(OPEN_X > 0 ? [[T_TAUNT + 0.15, "uneasy", 0.25, 0.5, { eyeY: 0.3 }], [T_TAUNT + 0.75, "dread", 0.3, 0.6, { eyeY: 0.65 }], [TAUNT_FEINT - 0.02, "wince", 0.07, 0.4],
-    [TAUNT_FEINT + 0.22, "defiant", 0.12, 0.45, { jaw: 0.45, eyeY: 0.4 }], [TAUNT_FEINT + 0.75, "terror", 0.25, 0.55, { eyeY: 0.5 }]] : []),
+    [TAUNT_FEINT + (HACK21 ? 0.13 : 0.22), "defiant", 0.12, 0.45, { jaw: 0.45, eyeY: 0.4 }], [TAUNT_FEINT + 0.75, "terror", 0.25, 0.55, { eyeY: 0.5 }]].map((c) => (HACK21 && c[4] ? [c[0], c[1], c[2], c[3], Object.assign({ eyeX: -0.45 }, c[4])] : c)) : []),   // (open21, the hack re-posed: her eyes are on it, to her left; the snarl comes with the wind-up)
   [T_WRIST - 0.04, "shock", 0.08, 0.4, { jaw: 0.7, eyeX: -0.5, eyeY: 0.3, pupil: 0.7 }],   // the grin dies
   [T_WRIST + 0.22, "pain", 0.2, 0.55, { eyeX: -0.5, lidL: 0.4, lidR: 0.5 }],   // "My arm— let GO—"
   [T_WAIST - 0.02, "shock", 0.08, 0.45, { pupil: 0.9 }],
@@ -674,18 +674,27 @@ function faceStep(P, t) {
    little to the side away from the everter so it unrolls over her shoulder behind her; the near wall is cut away in a flat section just
    in front of her face (f20UnrollCut), like the chamber's other X-ray face shot. Without the X-ray: sprFaceLens as before. */
 const _f2F = new V(), _f2S = new V(), _f2M = new V();
+/* (batch 4) The lens never follows her spin. Lens 1 (X-ray) keeps the line her face had when the shot began; once her face has come
+   round to the everter's side (her forward against the line to its mouth: a test with no memory, so a seek lands on the same lens) the
+   shot CUTS to lens 2, fixed inside the chamber over the everter's shoulder, looking back at her face. Neither comes nearer than 0.6 m. */
 function f20UnrollXr(t) {
+  if (CAM19_EASE["Her face: it unrolls at her"]) delete CAM19_EASE["Her face: it unrolls at her"];   // (cam19 eases this shot's lens over 0.25 s: with a cut inside the shot that dragged the lens through her head. Only reached under face20 with the X-ray on)
   const hd = headW(), L = F20.lens; _f2F.set(0, 0, 1).applyQuaternion(R.head.getWorldQuaternion(_f2q)); _f2F.y = 0; if (_f2F.lengthSq() < 1e-4) _f2F.copy(away); _f2F.normalize();
-  spwVEase("f20uF", _f2F, t, 1.0); _f2F.y = 0; if (_f2F.lengthSq() < 1e-4) _f2F.copy(away); _f2F.normalize();
-  _f2S.crossVectors(_f2F, up(1)).normalize();
-  const M = SPW_ST[0] && SPW_ST[0].on ? SPW_ST[0].M : null, ms = c19Latch("f20u", t, M && _f2S.dot(_f2M.copy(M).sub(hd)) < 0 ? -1 : 1), a = L[0] * Math.PI / 180;
-  const P = hd.clone().addScaledVector(_f2F, Math.cos(a) * L[1]).addScaledVector(_f2S, -ms * Math.sin(a) * L[1]).add(up(L[2]));
-  const aim = hd.clone().add(up(-0.02)); if (M) { aim.lerp(M, L[3]); aim.y = clamp(aim.y, hd.y - 0.12, hd.y + 0.2); }
-  spwVEase("f20uL", P, t, 0.25); spwVEase("f20uT", aim, t, 0.25);
-  if (F20.dbg) F20.dbg = { t, F: _f2F.toArray().map((v) => +v.toFixed(2)), toM: M ? +_f2M.copy(M).sub(hd).normalize().dot(_f2F).toFixed(2) : null, dM: M ? +M.distanceTo(hd).toFixed(2) : null };
+  const K = evsTrackA(t - T_EVS0), M = evsPt(t, K.hx, K.hy, K.hz, new V()), toM = new V().copy(M).sub(hd).setY(0); if (toM.lengthSq() > 1e-4) toM.normalize();   // (the everter's head, where its stalk begins: steady. Its mouth swings over her and its bearing whips about)
+  const u = F20.un, live = u.t !== null && t >= u.t && t - u.t < 0.25, turned = _f2F.dot(toM) > 0.2; u.t = t; u.two = turned;
+  if (turned) {                                                              // lens 2: over the everter's shoulder
+    const d = toM.clone().multiplyScalar(0.75).addScaledVector(_f2F, 0.25).normalize(), s = new V().crossVectors(d, up(1)).normalize(), sg = c19Latch("f20u2", t, s.dot(_f2F) > 0 ? 1 : -1);
+    const P = hd.clone().addScaledVector(d, 0.95).addScaledVector(s, sg * 0.28).add(up(0.14)); stoInside(P, t); bodyPushOut(P, STO_CLR || 0.3); gutSafe(P, t);
+    const r = P.clone().sub(hd), rl = r.length(); if (rl < 0.6) P.copy(hd).addScaledVector(rl > 1e-3 ? r.multiplyScalar(1 / rl) : d, 0.6);
+    spwVEase("f20u2L", P, t, 0.3); return [P, hd.clone().add(up(-0.02))]; }
+  if (!live) { u.F.copy(_f2F); u.ms = new V().crossVectors(_f2F, up(1)).dot(_f2M.copy(M).sub(hd)) < 0 ? -1 : 1; }   // (the shot begins: her face's line, kept)
+  _f2S.crossVectors(u.F, up(1)).normalize(); const a = L[0] * Math.PI / 180;
+  const P = hd.clone().addScaledVector(u.F, Math.cos(a) * L[1]).addScaledVector(_f2S, -u.ms * Math.sin(a) * L[1]).add(up(L[2])), aim = hd.clone().add(up(-0.02));
+  spwVEase("f20uL", P, t, 0.3); spwVEase("f20uT", aim, t, 0.3);
   return [P, aim];
 }
-function f20UnrollCut(t) { const [P] = f20UnrollXr(t), h = headW(), n = P.clone().sub(h).setY(0); if (n.lengthSq() < 1e-4) n.copy(side); n.normalize();
+F20.un = { t: null, F: new V(0, 0, 1), ms: 1, two: false };
+function f20UnrollCut(t) { const [P] = f20UnrollXr(t); if (F20.un.two) return null; const h = headW(), n = P.clone().sub(h).setY(0); if (n.lengthSq() < 1e-4) n.copy(side); n.normalize();
   let dp = 0.18; for (let d = 0.1; d <= 1.3; d += 0.05) { if (clStomach(h.clone().addScaledVector(n, d), t) < 0.1) { dp = Math.max(0.18, d - 0.08); break; } dp = d; }   // (the plane just inside the near wall, clear of her nose)
   return { mode: 2, p: h.clone().addScaledVector(n, dp), n, axis: up(1), len: 1.6 * STO_R.y / 1.05, rad: 2.0 * STO_KH, open: 1 }; }
 function f20UnrollLens(t) { return XRAY_ON ? f20UnrollXr(t) : sprFaceLens(t, pose(t), 24, 0.95, 0.05); }

@@ -120,3 +120,14 @@ Not mine, flagged: the first 2 frames of "At the surface (her face)" (120.45-120
 right half, with cam19 off too: the cage parting round the new lens (12a fix18) is late at this cut. qa20 saw no flash on PS1.
 
 Gates: still_ab off vs a v40.97-head build (off) at 44.8 44.9 45.5 52.0 52.1 52.6 120.47 120.8 121.2: 0.000%. seek_test ps1 and detailed: OK.
+
+## Batch 9 ("The second one (close)", "Her face: it unrolls at her" after face20)
+
+| Shot | Before | After |
+|---|---|---|
+| The second one (close) 104.08 | behind her shoulder: the back of her head for the whole shot as the second everter comes down on her | the lens orbits 25 deg round her head toward her face (about the vertical; the side kept for the shot; kept in the chamber and off her). Her face, in alarm, reads at 104.1-105.0, beside its mouth at 105.8 and again at 107.1; the mouth passes over her head at 105.2 and 106.5, which is the beat. Under 1.8 deg a frame, head in 100%. Clip `29_second_one_close_orbit_before_after.mp4` |
+| Her face: it unrolls at her 96.98 | face20's new lens (f20UnrollLens) calls sprFaceLens, so cam19's side latch and slow face line took it over: the side chosen at the cut was clamped into her shoulder at 97.9-98.3 (a lens inside flesh) | cam19 leaves this shot to face20's lens (CAM19_RAW, only while face20 is on): frame for frame identical to cam19 off |
+
+For face20: with its lens, 97.0-97.5 still shows the back of her head and her shoulder at ~0.3 m, then the lens swings to her front at ~97.6.
+
+Gates: still_ab off vs a v40.97-head build (off) at 97.4 104.5 106.0 120.6: 0.000%; the 96.6-98.6 clip on vs off: identical. seek_test ps1 and detailed: OK.
