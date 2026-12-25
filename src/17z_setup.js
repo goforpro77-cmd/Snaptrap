@@ -86,6 +86,7 @@ const SETUP_LIST = [
   ["snaptrap-spwcalm", "Spewers: calmer sway", [["on", "On"], ["off", "Off (v40.35)"]], "Stomach"],
   ["snaptrap-spwlit", "Spewers: lit heads", [["on", "On"], ["off", "Off (v40.35)"]], "Stomach"],
   ["snaptrap-nodots", "Spray drops last half a second (no floating dots)", [["on", "On"], ["off", "Off (v40.41)"]], "Stomach"],
+  ["snaptrap-burnmouth", "Burn shot: clenched-teeth grimace, eyes wide", [["on", "On"], ["off", "Off"]], "Her"],
   ["snaptrap-cam19-eat", "Added shot: the acid on her shoulder (close, in progress)", [["off", "Off"], ["on", "On"]], "Camera"],
   ["snaptrap-shots", "Shots", [["story", "Story"], ["classic", "Classic"]], "Camera"],
   ["snaptrap-gutcut", "Gut camera", [["tight", "Tight"], ["longtake", "Long takes"], ["handheld", "Handheld"], ["classic", "Classic"]], "Camera"],

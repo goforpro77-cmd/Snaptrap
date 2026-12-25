@@ -663,8 +663,17 @@ function lidPose(l, rim) {                                                   // 
   const u = l.userData, s = (u.top - rim) / (u.top - u.rim), ty = u.top - s * u.top, tz = 0.0048 * PROP.eye * clamp((s - 1) / 0.35, 0, 1);   // and it rides forward over the bulge of the eye as it closes
   l.scale.set(1, s, 1); l.position.copy(u.p0).add(_fv.set(0, ty, tz).applyQuaternion(l.quaternion)); return tz;
 }
+/* (parent) "Her face: it burns": her mouth never hangs open with her tongue showing and her eyes never go heavy-lidded: a pain grimace through
+   clenched, bared teeth; eyes screwed shut, then wide and on her arm. Applied last, over every layer (speech, cries, the look down). snaptrap-burnmouth */
+const BURNMOUTH = (() => { try { return localStorage.getItem("snaptrap-burnmouth") !== "off"; } catch (e) { return true; } })();
+function burnMouth(F, t) { if (!BURNMOUTH || !(BURN_X > 0)) return; const b = t - T_EVS0 - (EVS_X - BURN_X), k = sm(-0.5, -0.2, b) * (1 - sm(BURN_X, BURN_X + 0.25, b)); if (k <= 0) return;
+  const op = sm(0.72, 0.8, b);
+  F.jaw = lerp(F.jaw, Math.min(F.jaw, 0.16), k); F.teeth = lerp(F.teeth, Math.max(F.teeth, 0.9), k); F.mouthWide = lerp(F.mouthWide, Math.max(F.mouthWide, 0.75), k);
+  F.snarl = lerp(F.snarl, Math.max(F.snarl, 0.45), k); F.mouthSmile = lerp(F.mouthSmile, Math.min(F.mouthSmile, -0.6), k); if (F.pout !== undefined) F.pout = lerp(F.pout, 0, k);
+  if (op > 0) { const w = k * op; F.lidL = lerp(F.lidL, Math.min(F.lidL, 0.06), w); F.lidR = lerp(F.lidR, Math.min(F.lidR, 0.06), w); F.squint = lerp(F.squint, Math.min(F.squint, 0.15), w); F.blink = lerp(F.blink, 0, w);
+    F.eyeY = lerp(F.eyeY, Math.max(F.eyeY, -0.4), w); F.pupil = lerp(F.pupil, Math.min(F.pupil, 0.25), w); F.browSad = lerp(F.browSad, Math.max(F.browSad, 0.9), w); F.browL = lerp(F.browL, Math.max(F.browL, 0.7), w); F.browR = lerp(F.browR, Math.max(F.browR, 0.7), w); } }
 function faceStep(P, t) {
-  const F = updateFace(P, t), main = secIsMain(t);
+  const F = updateFace(P, t), main = secIsMain(t); burnMouth(F, t);
   if (FACE20 && F20.o && F20.o.rec > 0.002) { R.head.rotateX(F20.hk[0] * F20.o.rec); R.head.rotateY(F20.hk[1] * F20.o.rec * F20.o.sd); }   // (batch 5: her head drawn back and further off from the thing on her cheek)
   const eb = F.earsBack, eu = F.earsUp;
   // (round 20, face20: a prick (earL / earR > 0) lifts that ear off flat, so the ears can act while they are pinned)
