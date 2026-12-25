@@ -45,7 +45,11 @@ How it was measured:
    - **Her tail tip jumps, and the wall follows it correctly (lab18).** The biggest pops left (81.66, 84.61–84.64, 85.0; 250–320 mm) are the wall following her own tail tip.
      - `tail7` moves 272 mm (81.663), 399 mm (84.638) and similar in one frame. The wall wraps it, as it must, so it can't be fixed in the wall.
      - Needs lab18: tail 11a.
-7. **The splash and the pounding (61–63 s):** p99 5–7 mm, p99.9 25–35 mm, unchanged by batches 1–2. Not traced yet.
+7. **The splash and the pounding (61–63 s), traced.**
+   - **62.2–62.7: the despike band again, on the neck's rows.** Batch 1 left the neck's rows to the old band, to keep the cardia's pleats. Row 6 dropped in and out of it, 78 mm a frame (62.65).
+     - **Batch 5:** the pleats are gone by T_FALL, so from T_FALL + 0.3 the despike covers every row from 2, every frame. 62 s p99 0.94 → 0.72, 63 s 2.17 → 2.06.
+   - **61.25–61.4 (the drop through the cardia, p99.9 34–190 mm): the neck's rows wrap her falling hand exactly.** The neck rows are laid round her, not sprung, so they move with her hand at its speed.
+     - That is the cardia's neck logic (shared with sph18's pass). Not changed.
 8. **Tentacles against the wall:** clip_check's worst tentacle ring is 9.0 mm into the wall (W, 80–85 s). There are 0 steps over its 1 mm threshold, so it is reported but not counted. Not yet looked at in motion.
 
 ## Numbers
@@ -58,6 +62,8 @@ Wall jitter, mm/frame, near her (within 1.6 m of her pelvis, not within 0.5 m of
 | batch 1 | 0.14 | 2.68 | 0.13 / 2.56 | 34.4 | 181.4 |
 | batch 2 | 0.15 | 2.65 | 0.15 / 2.53 | 28.3 | 163.3 |
 | batch 3 | 0.09 | 1.82 | 0.09 / 1.74 | 26.9 | 139.2 (her tail: item 6) |
+| batch 4 (bands) | 0.09 | 1.87 | 0.09 / 1.78 | 20.5 | 139.9 |
+| batch 5 | 0.08 | 1.62 | 0.08 / 1.55 | 21.0 | 139.4 |
 
 Per second, p99 (base → batch 3):
 
@@ -65,7 +71,7 @@ Per second, p99 (base → batch 3):
 |---|---|---|---|---|---|---|---|---|---|
 | p99 | 2.52 → 0.54 | 6.76 → 3.05 | 7.76 → 2.39 | 4.40 → 2.43 | 5.28 → 3.00 | 9.95 → 5.93 | 3.77 → 1.93 | 9.62 → 2.95 | 4.09 → 3.27 |
 
-Gates (batch 3):
+Gates (batch 5, the same for 3 and 4):
 - clip_check 46–92, detailed: 0 bad steps. Stomach worst 0.0 mm; tentacles 0 steps through her or the wall.
 - still_ab with sto19 off against v40.74: 0.000% at every time tested.
   - ps1 at 52, 56, 62, 66, 70, 77.2, 81, 84, 87.
