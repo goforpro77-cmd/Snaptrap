@@ -270,6 +270,25 @@ if (SND20 && OPEN_X > 0) {   // (open20's taunt: its three placeholder cues give
 if (SND20) CUES.push([T_GULP + 0.02, "ev_gulp", 1], [T_POP + 0.12, "ev_clatter", 1],
   ...evCues20(), [T_AFTER + 2.2, "ev_settle", 1, "pit"], [T_AFTER + 4.1, "ev_settle", 0.6, "pit"]);   // (and the last wide shot: the maw settling; it was near silence to the card)
 CUES.push(...gsCues(CUES.filter((c) => c[3] === "her" || c[1] === "gasp" || c[1] === "cry").map((c) => c[0])));   // (round 15: the gut-sound's ring cues, 03 gsCues; silent under classic)
+/* (snd20) her lines get a wordless voice: one "say" cue a subtitle line (BARKS, with face20's), its syllables and stress read off the text:
+   a vowel group a syllable, CAPITALS stressed (pitch up, longer), "…" and "—" pauses, "?" a rise at the end; *nnngh* / *mmh* a closed hum,
+   *hhk* / *gasp* / *glk* breath alone. The face ignores "say" (the subtitle's own mouth shapes carry the line). */
+function saySpec(text, d) { const U = []; let u = 0;
+  const word = (w, star) => { const L = w.replace(/[^A-Za-z']/g, ""); if (/^…/.test(w)) u += 0.5; if (!L) { u += 0.3; return; }
+    const st = L.length >= 2 && L === L.toUpperCase() && !star ? 1 : 0, vg = L.toLowerCase().match(/[aeiouy]+/g) || ["a"]; let n = vg.length; if (n > 1 && /[^aeiouyl]e$/i.test(L)) n--;
+    const kind = star ? (/^[nmr]/i.test(L) ? 1 : /^a/i.test(L) ? 0 : 2) : 0;
+    for (let i = 0; i < n; i++) { const len = (st && i === n - 1 ? 1.6 : 1) * (kind ? 1.3 : 1); U.push([u, len, Math.max(0, "aeiou".indexOf(vg[i][0] === "y" ? "i" : vg[i][0])), st && i === n - 1 ? 1 : 0, kind]); u += len; }
+    if (/\?$/.test(w) && U.length) U[U.length - 1][3] = U[U.length - 1][3] || 2; u += /—\*?$/.test(w) ? 0.35 : /…$/.test(w) ? 0.6 : /[.,?!]$/.test(w) ? 0.3 : 0.08; };
+  for (const tk of text.match(/\*[^*]*\*|\S+/g) || []) { if (tk[0] === "*") for (const w of tk.slice(1, -1).split(/\s+/)) word(w, true); else word(tk, false); }
+  const tot = Math.max(u, 0.01); return { d, s: /^…/.test(text) ? 1 : 0, y: U.map(([a, l, v, st, k]) => [+(a / tot).toFixed(3), +(l / tot).toFixed(3), v, st, k]) }; }
+if (SND20) { for (const [a, b, s] of BARKS) CUES.push([a, "say", saySpec(s, b - a), "her"]);
+  // a breath of this round's that lands inside a line moves to the line's nearer edge
+  const mine = new Set(evCues20().filter((c) => c[1] === "g_gasp" || c[1] === "gasp" || c[1] === "g_catch").map((c) => c[0] + c[1]));
+  for (const c of CUES) if (mine.has(c[0] + c[1])) for (const [a, b] of BARKS) if (c[0] > a - 0.08 && c[0] < b) { c[0] = c[0] - a < b - c[0] ? a - 0.2 : b + 0.06; break; } }
+if (SND20) {   // her mouth wide with no voice (tools/voice_sync.js lists them): a scream's tail where it is a scream, a breath where she pants
+  CUES.push(...[T_POP + 0.45, T_POP + 1.1, T_POP + 1.9, T_SQUEEZE + 4.8, T_DUCT + 4.25, T_STAB + 1.0, T_CLENCH + 0.4].map((ct) => [ct - 0.05, "tail", 1, "her"]));
+  if (EVB_ON) for (const u of [0.82, 1.57, 2.32, 9.77]) CUES.push([T_EVB0 + u - 0.08, "pant", 1, "her"]);
+  if (EVS_ON) for (const u of [0.02, 0.62, 1.32, 2.07, 2.87, 3.52, 9.32, 19.82]) CUES.push([T_EVS0 + u - 0.08, "pant", 1, "her"]); }
 CUES.sort((a, b) => a[0] - b[0]);
 /* (snd20 mix) the cue governor: a gain per cue, from the list alone (pure, the same every play). The finale fired 20-29 cues a real second
    (the sprayers' squirts and hisses over the tentacles', the rings' and the waves'): a wall at -9.5 dBFS RMS with the limiter pinned.
@@ -280,6 +299,7 @@ const CUE_DET = { squirt: 0.15, hiss: 0.4, gurgle: 0.6, squelch: 0.3, drip: 0.3,
 const CUE_EV = { ev_ratchet: 1.7, ev_unroll: 1.3, ev_breath: 1.5, ev_drool: 1.6, ev_lips: 1.5, ev_ugh: 1.2, ev_deluge: 1.4, ev_spew: 1.2 };   // (the beats' own sounds sit over the bed: they are the beat)
 if (SND20) { const last = {}; let lo = 0, hi = 0;
   CUES.forEach((c) => { const [ct, fx, arg] = c; while (CUES[lo][0] < ct - 0.5) lo++; while (hi < CUES.length && CUES[hi][0] <= ct + 0.5) hi++;
+    if (fx === "say" || fx === "tail" || fx === "pant") { c[4] = 1; return; }
     if (ct < T_TWITCH) { c[4] = 1.7; return; }
     if (fx in CUE_EV) { c[4] = CUE_EV[fx]; return; }
     if (fx === "roar" && ct < T_IN) { c[4] = 0.85; return; }   // (the burst: its roar alone put the limiter's input 1 dB over)
