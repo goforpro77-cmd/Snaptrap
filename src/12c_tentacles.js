@@ -315,7 +315,7 @@ const TN_LIMBS = {
 const TN_LAY = (() => { try { return localStorage.getItem("snaptrap-tentlay") !== "off"; } catch (e) { return true; } })();
 const TN_LAYU = 1.2;
 const TN_HOOP = (() => { try { return localStorage.getItem("snaptrap-tenthoop") !== "off"; } catch (e) { return true; } })();   // (sph18 r19: see tnLoosen)
-const _tnLayS = (T, k0, n, kb, lr) => { let S = 0, H = 0; for (let k = k0; k < n; k++) { const dth = T.rest0[k - 1] / (lr + T.rk[k] + TN_GAP) * Math.min(1, k - kb); S += dth; H += 2.25 * T.rk[k] * dth / (2 * Math.PI); } _tnLayS.h = H; return S; };
+const _tnLayS = (T, k0, n, kb, lr, hf = 1, hp = 0) => { let S = 0, H = 0; for (let k = k0; k < n; k++) { const dth = T.rest0[k - 1] / (lr + T.rk[k] + TN_GAP) * Math.min(1, k - kb) * hf; S += dth; H += hp ? hp * dth : 2.25 * T.rk[k] * dth / (2 * Math.PI); } _tnLayS.h = H; return S; };
 const tnAxis = (bone, c, sgn) => { const e = bone.matrixWorld.elements; return new V(e[c * 4] * sgn, e[c * 4 + 1] * sgn, e[c * 4 + 2] * sgn).normalize(); };
 const tnE = { p: new V() };
 /* wind the last W * wn points of T onto the limb: targets (tg), pins, inward directions; the point the free span arrives at into tnE.p */
@@ -329,10 +329,14 @@ function tnWind(T, limb, W, cinch) {
   const e2 = new V().crossVectors(d, e1).multiplyScalar(T.hand), n = T.n, kb = n - 1 - W * T.wn, loose = (1 - cinch) * (BOLD_STO ? 0.025 : 0.05) + TN_GAP;
   const rE = T.rk[Math.max(1, Math.min(n - 1, Math.ceil(kb)))] || 0.02, rho0 = lr + rE + loose;
   let th = BOLD_STO ? 1.25 : Math.acos(Math.min(1, rho0 / Math.max(D, rho0))), h = h0 * L;
-  if (TN_LAY) { const k0l = Math.max(1, Math.ceil(kb)), S = _tnLayS(T, k0l, n, kb, lr), H = _tnLayS.h, Ly = T.lay || (T.lay = { limb: null, t: -1, s: 0, h: 0, off: 0 });
+  // (sph18 r20 snaptrap-tentbind: the waist coil is a helix, TN_HELT turns over TN_HELH of the bone, caught at collar height (its tip stays
+  //  there, batch 3) and lapping down toward her shins as it winds: turns crossing her diagonally read as binding, one ring as a hoop)
+  const hel = TN_BIND && limb === "waist"; let hf = 1, hp = 0, hd = hdir;
+  if (hel) { let Sf = 0; for (let k = Math.max(1, n - T.wn); k < n; k++) Sf += T.rest0[k - 1] / (lr + T.rk[k] + TN_GAP); hf = TN_HELT * 2 * Math.PI / Math.max(1e-3, Sf); hp = TN_HELH * L / (TN_HELT * 2 * Math.PI); hd = 1; h = (TN_LAY ? TN_HEL0 + TN_HELH : TN_HEL0) * L; }   // (anchored at its tip: it starts at the top and the turns go on below it)
+  if (TN_LAY) { const k0l = Math.max(1, Math.ceil(kb)), S = _tnLayS(T, k0l, n, kb, lr, hf, hp), H = _tnLayS.h, Ly = T.lay || (T.lay = { limb: null, t: -1, s: 0, h: 0, off: 0 });
     if (tnReset || Ly.limb !== limb || !(tnT >= Ly.t) || tnT - Ly.t > 0.1 || !T.pinPrev.some((v, k) => k > 0 && v > 0)) { Ly.s = S; Ly.h = H; Ly.off = 0; }
     else { const mx = TN_LAYU / Math.max(0.05, rho0) * Math.max(tnDt, 1 / 120); Ly.off += clamp(S - Ly.s - Ly.off, -mx, mx); }   // (the wrap's contact point travels round her at most TN_LAYU m/s; past that the turns slide on as before)
-    Ly.limb = limb; Ly.t = tnT; const fo = (S - Ly.s) > 1e-6 ? Ly.off / (S - Ly.s) : 1; th -= Ly.off; h = clamp(h - hdir * (H - Ly.h) * fo, 0.02, L); }   // (bold: a fixed start in the bone's frame; the tangent toward a moving root turned the whole coil round her limb, 0.6 rad in 0.1 s)
+    Ly.limb = limb; Ly.t = tnT; const fo = (S - Ly.s) > 1e-6 ? Ly.off / (S - Ly.s) : 1; th -= Ly.off; h = clamp(h - hd * (H - Ly.h) * fo, 0.02, L); }   // (bold: a fixed start in the bone's frame; the tangent toward a moving root turned the whole coil round her limb, 0.6 rad in 0.1 s)
   // each wound point's ray out from the bone: how far out her surface is there (the limb itself, and whatever is pressed against it:
   // a folded leg, the other shin, a hand under the coil: it goes round both)
   const SC = tnWind.s, k0 = Math.max(1, Math.ceil(kb)), m = n - k0 + 1; let j = 0;
@@ -345,18 +349,37 @@ function tnWind(T, limb, W, cinch) {
     const o = j * 8; SC[o] = cx; SC[o + 1] = cy; SC[o + 2] = cz; SC[o + 3] = ux; SC[o + 4] = uy; SC[o + 5] = uz; SC[o + 6] = Math.min(ex, cap + mg); SC[o + 7] = k > 0 ? T.rest0[k - 1] : 0.03; j++;
   };
   ray(0, rE);                                                               // (the point the free span arrives at)
-  for (let k = k0; k < n; k++) { const frac = k - kb, rk = T.rk[k], dth = T.rest0[k - 1] / (lr + rk + TN_GAP) * Math.min(1, frac);
-    th += dth; h = clamp(h + hdir * 2.25 * rk * dth / (2 * Math.PI), 0.02, L); ray(k, rk); }
+  for (let k = k0; k < n; k++) { const frac = k - kb, rk = T.rk[k], dth = T.rest0[k - 1] / (lr + rk + TN_GAP) * Math.min(1, frac) * hf;
+    th += dth; h = clamp(h + (hp ? hp * dth : hdir * 2.25 * rk * dth / (2 * Math.PI)), 0.02, L); ray(k, rk); }
   if (TN_STAGE) { tnSlide(T, SC, k0, n, d); tnLoosen(T, SC, k0, n, limb); }
   // no steps in it: where one ray finds more of her than the next, the coil ramps up to it (never below what its own ray needs)
   for (let q = 1; q < m; q++) SC[q * 8 + 6] = Math.max(SC[q * 8 + 6], SC[q * 8 - 2] - 0.8 * SC[q * 8 + 7]);
   for (let q = m - 2; q >= 0; q--) SC[q * 8 + 6] = Math.max(SC[q * 8 + 6], SC[q * 8 + 14] - 0.8 * SC[q * 8 + 15]);
   if (BOLD_STO) for (let q = 1; q < m - 1; q++) SC[q * 8 + 6] = Math.max(SC[q * 8 + 6], Math.min(SC[q * 8 - 2], SC[q * 8 + 14]));   // (bold: no one-ray dents where a ray grazes the other shin's edge: it flickered 45 mm frame to frame)
+  if (TN_BIND && limb === "waist") tnBind(T, SC, k0, n, m, lr, cinch);
   { const rho = SC[6]; tnE.p.set(SC[0] + SC[3] * rho, SC[1] + SC[4] * rho, SC[2] + SC[5] * rho); }
   for (let k = k0, q = 1; k < n; k++, q++) { const o = k * 3, c = q * 8, rho = SC[c + 6];
     T.tg[o] = SC[c] + SC[c + 3] * rho; T.tg[o + 1] = SC[c + 1] + SC[c + 4] * rho; T.tg[o + 2] = SC[c + 2] + SC[c + 5] * rho; T.inw[o] = -SC[c + 3]; T.inw[o + 1] = -SC[c + 4]; T.inw[o + 2] = -SC[c + 5]; T.pin[k] = Math.min(1, k - kb); }
 }
 tnWind.s = new Float32Array(48 * 8);
+/* sph18 r20 (localStorage `snaptrap-tentbind` = on (default) | off), the arrival loop (119.5-120.0): she is balled up when W takes her
+   waist, so its coil goes round all of her (chest, thighs, shins, an upper arm) and stood 4-15 cm off that bundle, a loose hoop round her
+   outline on the film lens. Now each wound point is drawn in onto the bundle: its gap to her (tube surface to her capsules) closes from
+   5 cm to 1.2 cm as the coil cinches, a binding that visibly tightens; in at TN_BINDV m/s at most (out at once: never into her), then the
+   ramps again so no point steps off its neighbours. */
+const TN_BIND = (() => { try { return localStorage.getItem("snaptrap-tentbind") !== "off"; } catch (e) { return true; } })();
+const TN_BINDV = 1.5, TN_HELT = 2.25, TN_HELH = 0.5, TN_HEL0 = 0.1;   // (the helix: turns, the share of the spine-neck bone they lap over, and the height its first turn starts from)
+function tnBind(T, SC, k0, n, m, lr, cinch) {
+  if (!T.bd || T.bd.length < n) { T.bd = new Float32Array(n); T.bdT = new Float32Array(n).fill(-1e9); }
+  const BD = T.bd, BT = T.bdT, gap = 0.05 - 0.038 * clamp(cinch, 0, 1), dt = tnDt;
+  for (let k = k0, q = 1; k < n; k++, q++) { const c = q * 8, rk = T.rk[k], ox = SC[c], oy = SC[c + 1], oz = SC[c + 2], ux = SC[c + 3], uy = SC[c + 4], uz = SC[c + 5];
+    let rho = SC[c + 6], r = rho;
+    for (let it = 0; it < 40 && r > lr * 0.6; it++) { const r2 = r - 0.005; if (bodySD(ox + ux * r2, oy + uy * r2, oz + uz * r2) < rk + gap) break; r = r2; }   // (in while it stays clear by the gap)
+    if (!tnReset && dt > 0 && tnT - BT[k] > 0 && tnT - BT[k] < 0.1) r = Math.max(r, BD[k] - TN_BINDV * dt);
+    r = Math.min(r, rho); BD[k] = r; BT[k] = tnT; SC[c + 6] = r; }
+  for (let q = 1; q < m; q++) SC[q * 8 + 6] = Math.max(SC[q * 8 + 6], SC[q * 8 - 2] - 0.8 * SC[q * 8 + 7]);
+  for (let q = m - 2; q >= 0; q--) SC[q * 8 + 6] = Math.max(SC[q * 8 + 6], SC[q * 8 + 14] - 0.8 * SC[q * 8 + 15]);
+}
 /* sph18 tentstage: a ring whose tube to the ring before it cuts her (or the wall) is drawn up toward that ring only as far as it must be (the
    furthest point along the way where it and the tube's middle are clear), not all the way onto it: the whole fold shortened the next
    tube to a chord that cut her too, and the fold ran on down the coil (a waist coil's rings thrown 70 cm onto one ring, 78.05 s) */

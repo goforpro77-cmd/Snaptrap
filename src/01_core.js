@@ -12,7 +12,7 @@ const lerp = (a, b, u) => a + (b - a) * u;
    function gave for that same time before, so nothing changes, to the last bit. The tables empty when the escape branch changes.
    snaptrap-perf-memo = "off": as before. PERF_MEMO_CHK (tools/memo_check.js sets it in a copy of the build): on every hit the function
    is also run afresh and compared with Object.is; window.__memo counts hits and differences.) */
-const PERF_CULL = (() => { try { return localStorage.getItem("snaptrap-perf-cull") === "on"; } catch (e) { return false; } })();   // (mob20: work the lens cannot see is skipped where that is exact, 07d sphUpdate)
+const PERF_CULL = (() => { try { return localStorage.getItem("snaptrap-perf-cull") !== "off"; } catch (e) { return true; } })();   // (mob20: work the lens cannot see is skipped where that is exact, 07d sphUpdate)
 const PERF_MEMO = (() => { try { return localStorage.getItem("snaptrap-perf-memo") !== "off"; } catch (e) { return true; } })(), PERF_MEMO_CHK = false, MEMO_ST = { hit: 0, bad: 0, log: [] };
 function tmNew(bits, w) { const n = 1 << bits; return { m: n - 1, k: new Float64Array(n).fill(NaN), v: new Float64Array(n * (w || 1)), e: null }; }
 const _tmF = new Float64Array(1), _tmU = new Uint32Array(_tmF.buffer);   // (the slot from the double's own bits: times an ulp apart, t + 0.06 + 0.12 k summed two ways, take different slots)
@@ -24,7 +24,7 @@ if (PERF_MEMO_CHK) window.__memo = MEMO_ST;
 const PHONE = (() => { let pref = "auto"; try { pref = localStorage.getItem("snaptrap-phone") || "auto"; } catch (e) {} if (pref !== "on" && pref !== "off") pref = "auto";
   let touch = false, small = false; try { touch = navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches; small = Math.min(screen.width, screen.height) <= 600 || /Mobi|Android|iPhone|iPod/.test(navigator.userAgent); } catch (e) {}
   let lift = true; try { lift = localStorage.getItem("snaptrap-phone-lift") !== "off"; } catch (e) {}
-  let lite = false; try { lite = localStorage.getItem("snaptrap-phone-lite") === "on"; } catch (e) {}
+  let lite = true; try { lite = localStorage.getItem("snaptrap-phone-lite") !== "off"; } catch (e) {}
   const on = pref === "on" || (pref === "auto" && touch && small); return { pref, touch, small, lift, on, lite: on && lite }; })();   // (lite: the gut's lighter simulation, 07a / 12a; phone mode only)
 /* the picture's box in CSS pixels: the window, or (phone mode, portrait, the film running: body.phband) a 16:9 band across its top. 17_game's resize keeps it. */
 const VIEW = { w: innerWidth, h: innerHeight, band: false };
@@ -79,6 +79,9 @@ const OPEN_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-vi
    "The last camp"): an added shot from past the camp, low, her face over the bones and the pack as she reads it. Every anchor from T_SEE on is CAMP_X later
    (OPEN_S = both of this act's inserts, for the anchors after the taunt) */
 const CAMP_X = OPEN20 && (() => { try { return localStorage.getItem("snaptrap-open-camp") !== "off"; } catch (e) { return true; } })() ? 1.5 : 0, T_CAMP = 5.7, OPEN_S = OPEN_X + CAMP_X;
+/* open21 batch 1: THE HACK re-posed. localStorage `snaptrap-open-hack` = "on" (default) | "off"; needs the taunt. Through the taunt she lies on her right side, propped on
+   that elbow, so the machete arm (the left) is the free one on top; she winds up over her shoulder and cuts a clear arc at the feinting feeler, which whips back out of reach */
+const HACK21 = OPEN_X > 0 && (() => { try { return localStorage.getItem("snaptrap-open-hack") !== "off"; } catch (e) { return true; } })();
 const T_TAUNT = 12.75 + CAMP_X, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
 /* round 20 (face20, 11c_face.js): her face is played by what is happening to her: eyes to the nearest threat, flinch-blinks, ears that lead,
    a mouth that makes every sound she makes, disgust, exhaustion. localStorage `snaptrap-face20` = "on" | "off" (off: the face as it was) */
@@ -270,11 +273,15 @@ function slowAt(t) {
   return 1;
 }
 const BARKS = [
-  [0.9, 1.9, "…ugh. Everything here has thorns."], [3.1, 3.7, "Hello?"], [4.8, 5.7, "…somebody camped here."], [6.0, 6.7, "…what's that?"],
-  [7.5, 8.0, "…is that a bone?"], [8.3, 8.9, "…it's warm."], [9.02, 9.5, "AH—"], [9.8, 10.3, "GO GO GO—"], [10.95, 11.5, "No—!"],
-  [11.7, 12.15, "Get— OFF—"], [12.32, 12.7, "HA!"], [12.85, 13.3, "My arm— let GO—"], [13.4, 14.1, "No, no, no, no—"], [14.5, 14.9, "Hold on… HOLD ON—"],
-  [14.95, 15.5, "Come ON—"], [15.62, 16.0, "NO—"], [16.25, 16.6, "Not like this— not like THIS—"], [16.92, 17.25, "I can't— I CAN'T—"],
-  [17.52, 17.78, "*RRGH*"], [17.85, 18.2, "Please—"], [18.3, 18.72, "…no…"],
+  // (open20: the opening's lines stood on literal seconds and stayed behind when a beat was inserted (qa20 #35: "My arm, let GO" played in the taunt, 3.3 s before
+  //  the feeler took her arm). Each is on the anchor of the thing she is reacting to; with no insert the times are the old ones)
+  [T_SWIPE1 - 0.4, T_SWIPE1 + 0.6, "…ugh. Everything here has thorns."], [T_WALK - 1.1, T_WALK - 0.5, "Hello?"], [T_GEAR + 0.4, T_GEAR + 1.3, "…somebody camped here."], [T_SEE + 0.2, T_SEE + 0.9, "…what's that?"],
+  [T_KNEEL + 0.3, T_KNEEL + 0.8, "…is that a bone?"], [T_TWITCH + 0.15, T_TWITCH + 0.75, "…it's warm."], [T_BURST + 0.02, T_BURST + 0.5, "AH—"], [T_FLEE, T_FLEE + 0.5, "GO GO GO—"], [T_TRIP + 0.05, T_TRIP + 0.6, "No—!"],
+  [T_PRONE + 0.2, T_PRONE + 0.65, "Get— OFF—"], [T_SLASH + 0.02, T_SLASH + 0.4, "HA!"],
+  ...(OPEN_X > 0 ? [[T_TAUNT + 0.8, T_TAUNT + 1.4, "*hh—*"], [TAUNT_FEINT + 0.42, TAUNT_FEINT + 0.9, "Get BACK—!"]] : []),   // (the taunt: a held breath as they rise, a snarl on the hack)
+  [T_WRIST + 0.05, T_WRIST + 0.5, "My arm— let GO—"], [T_WAIST + 0.3, T_WAIST + 1.0, "No, no, no, no—"], [T_HANG, T_HANG + 0.4, "Hold on… HOLD ON—"],
+  [T_ANCHOR + 0.15, T_ANCHOR + 0.7, "Come ON—"], [T_POP + 0.02, T_POP + 0.4, "NO—"], [T_HAUL, T_HAUL + 0.35, "Not like this— not like THIS—"], [T_TOOTH + 0.02, T_TOOTH + 0.35, "I can't— I CAN'T—"],
+  [T_BITEHIT + 0.02, T_BITEHIT + 0.28, "*RRGH*"], [T_LUNGE + 0.05, T_LUNGE + 0.4, "Please—"], [T_POV + 0.1, T_POV + 0.52, "…no…"],
   [T_IN + 0.1, T_GULP - 0.12, "It's warm— what's— what's UNDER me—"], [T_GULP + 0.05, T_GULP + 0.55, "NO— NO NO NO—"], [T_GULP + 0.75, T_GULP + 1.1, "*hhk—*"],
   [T_GULP + 1.3, T_GULP + 1.7, "It won't— let GO of me—"], [T_GULP + 2.0, T_GULP + 2.5, "Up— I can— I can reach—"], [T_GULP + 2.75, T_GULP + 3.0, "*nngh—*"],
   [T_SQUEEZE - 0.25, T_SQUEEZE + 0.3, "I can't— I can't breathe—"], [T_SHOVE + 0.35, T_SHOVE + 0.9, "…it's moving me. It's MOVING me—"],
