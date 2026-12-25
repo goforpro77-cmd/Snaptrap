@@ -16,9 +16,11 @@ const GEL = { mag: new THREE.Color(0xff2a9a), teal: new THREE.Color(0x18d0c8), a
   gutSky: new THREE.Color(0xff86b8), gutGround: new THREE.Color(0x1a7078), gutL: new THREE.Color(0xff3a8c), gutL2: new THREE.Color(0x50e0b8) };
 /* (r12: inside the gut the teal kicker is off (it was 1.0; even 0.12 still blinked): its tight glints on the lining's bumpy scales blinked on and off frame to frame as
    the walls worked, a cyan patch on single frames (29.3, 31.6-36.6, 39.3, 48.7). Broader highlights caught more of them, not fewer. The teal in there is the hemisphere's ground fill) */
+/* (open20: the throat's funnel has a third of its wet highlight. Under the pit's own lights, a metre off, whole facets of it burned out to white
+   sheets while she hung in it (15.6-18.8 s; half the frame at 18.7), and on PS1 its broad sheen washed the mouth out to pale pink) */
 function v80SlimeMats() {
   const f = pitGroup.userData.funnel;
-  return [[gutMat, 0x6a4652, 150], [stomachMat, 0x6a4652, 160], [f && f.material, 0x5a3a46, 120], [lipMat, 0x7a5060, 130], [gumMat, 0x7a5060, 140], [petalInMat, 0x5a4048, 110],
+  return [[gutMat, 0x6a4652, 150], [stomachMat, 0x6a4652, 160], [f && f.material, OPEN20 ? 0x0a0708 : 0x5a3a46, 120], [lipMat, 0x7a5060, 130], [gumMat, 0x7a5060, 140], [petalInMat, 0x5a4048, 110],
     [toothMat, 0x9a9490, 120], [toothSkinMat, 0x9a9490, 120], [cystMat, 0x9a8a80, 150], [feelerMat, 0x7a5060, 140]].filter((e) => e[0]);
 }
 function vhs80Style(on) {

@@ -35,7 +35,7 @@ in 0-28 s on PS1.
 |---|---|---|
 | 1 green in "Trip" | For that one shot the teal kicker becomes a warm bounce from the lens's side and below: her fur and her scream read in her own colours. Both ends are cuts. | 16b_vhs80 |
 | 2 lens in her path | "Wide: toward the lip" stands 2.4 m to the side of the drag and eases in: a clean profile of her hauled to the petals. | 14_camera |
-| 4 "The last camp" | The lens is past the camp, low, looking back at her over the bones and the pack: her face as she reads it. A cut instead of a 0.5 s blend. | 14_camera |
+| 4 "The last camp" | Withdrawn: the shot is restored exactly as it was (lens and 0.5 s blend); existing shots are not replaced. | - |
 
 Gates: seek_test OK on ps1 and detailed. still_ab with the toggle off: 0.000% at 17, 20, 24, 27, 40 s; at 1-14 s it differs by
 0.02-1.3%, which is the base build's own run-to-run noise there (base against itself: 0.03-2.0%, the random dust), not the toggle.
@@ -48,3 +48,43 @@ Corrections to the list after measuring:
 - New, detailed model only: 15.6-18.8 s the maw's inside is covered in blown-out white patches (worst at 18.6-18.8). Next batch.
 - New: joint snaps measured (tools/joint_snap.js): the machete hacks at 1.25 and 2.55 s cross 1 m in 3 frames; a knee snap at 9.49 s
   is off screen in the story cut.
+
+## Batch 2: the maw's inside burned white (detailed model, 15.6-18.8 s)
+
+Cause: the funnel's wet highlight (Phong specular 0x5a3a46, shininess 120) under the pit lights a metre from the wall, plus the pit's
+orange glow sitting right beside the lens on the plunge. With `snaptrap-open20` on, the funnel's highlight is 0x0a0708 (16b_vhs80,
+VHS style only) and the pit glow is eased down by 62% from the pop to the gulp (12_maw_anim). The flesh keeps its pink streaks and
+its wet beads; the white sheets are gone. Clips: `b2_maw_det.mp4`, `b2_maw_ps1.mp4`, sheet `b2_maw_ab_det.jpg` (those were rendered
+at the first, weaker setting; `b3_maw_det.jpg` shows the final level).
+
+## Batch 3: the feelers taunt her before the grab (new beat, +3.4 s)
+
+Before: slash at 12.3, a feeler has her wrist at 12.8: half a second, no dread. Now a 3.4 s beat is inserted at 12.75 s
+(`OPEN_X`, 01_core; listed in FILM_INSERTS as "open-taunt"; every anchor from T_WRIST on carries the shift, so nothing after it
+changes except its time). Own toggle `snaptrap-open-taunt` (Run setup, "Feelers taunt her before the grab", default on; needs
+`snaptrap-open20` on and the bold feelers).
+
+- Feelers (13a): the wrist feeler and the waist feeler rise out of the pit behind her, sway, and creep in over her back. The wrist
+  feeler stops half a metre from her face, pulls back a hand's width (anticipation), darts at her (a feint, 14.87 s) and withdraws;
+  then both gather and strike as before.
+- Her (10_pose): on her front, she twists to look back over her shoulder, props on her right arm, breath fast; she flinches from the
+  feint and hacks at the feeler with the machete, and misses.
+- Face (11c): uneasy, dread, a wince at the feint, a second of defiance on the hack, terror as they gather.
+- Camera (14): three new shots: "They rise (past her)" (her face in front, the feelers rising behind her), "It comes for her
+  (her face)", "The feint (side)" (three-quarter view, the feelers arched over her).
+- Sound (17_game cues): two coil creaks and a swipe; the sound owner may want a proper bed for this beat.
+
+Hooks outside my files: 01_core (OPEN20, OPEN_X, T_TAUNT, anchors + OPEN_X, FILM_INSERTS row), 10_pose (the taunt block),
+11c_face (cues, blink times + OPEN_X), 14_camera lines 565/566/577/1078 (literal time windows + OPEN_X), 16b_vhs80, 17_game (cues),
+17z_setup (two rows), tools/still_ab.js (`--shiftb`).
+
+Gates for batches 2 and 3 (one build): seek_test OK on ps1 and detailed. still_ab against v40.90 with `snaptrap-open20=off`: ps1
+0.000% at 13, 16.4, 17.56, 18.7, 22, 27, 40, 90 s (0.001% at 6, 0.030% at 14; 6.0% at 12.5, where v40.90 against itself gives 7.3%:
+the slash's random sparks); detailed 0.000% at 13, 16.4, 17.56, 18.7, 22. Insert check: with the taunt on, the staged shot list at
+seven times across the film is the old list plus the three new shots, every later start exactly 3.4 s later (this found and fixed
+two literal time windows in 14_camera: the gullet's bold shots and "The nozzle (it spits)"). Poses and lenses at t against t + 3.4
+agree to within the idle noise that runs on absolute time (breath, struggle, eased lenses).
+Clips: `b3_taunt_before_ps1.mp4`, `b3_taunt_after_ps1.mp4`, `b3_taunt_after_det.mp4`.
+
+Still wrong after batch 3: the feelers read small in the first taunt shot; her hack is hard to read in the three-quarter view; the
+beat has only placeholder sound; the gulp (issue 11) and her near-frozen struggle at 21.9-24.8 (now 25.3-28.2) are untouched.
