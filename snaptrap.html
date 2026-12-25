@@ -9797,7 +9797,7 @@ function herPinned(P, t, pin) {
   const stepU = back * 5, stepE = Math.sin(Math.PI * back), bob = stepE * 0.025 * Math.abs(Math.sin(Math.PI * stepU));        // (five shuffling steps; she dips on each)
   const bk = back + stepE * 0.03 * Math.sin(2 * Math.PI * stepU);                                    // (each step a hitch, not a glide)
   P.hip.lerp(hipW.clone().lerp(P.hip, 1 - clamp(bk, 0, 1)), w); P.hip.y -= w * bob;
-  P.yaw = P.yaw + w * wrapA(Math.atan2(fh.x, fh.z) - P.yaw);
+  P.yaw = P.yaw + w * (pin.turn === undefined ? 1 : pin.turn) * wrapA(Math.atan2(fh.x, fh.z) - P.yaw);   // (pin.turn: how far round she comes, 12dx; default all the way)
   const lean = 0.2 * stepE * (1 - sl);                                                               // (backing off it: her shoulders lead away from it, leaning back)
   P.pitch = lerp(P.pitch, clamp(-0.6 * n.y, -0.5, 0.5) - PIN_LEAN * (1 - hit) + 0.06 * str - 0.08 * fl - lean - 0.1 * sl + 0.22 * hit, w);   // (pitch > 0 leans her forward (her fall goes to 1.42): back into the wall; she strains forward off it in surges; curls forward under the spray)
   P.roll = lerp(P.roll, 0.1 * N(0.6, 2) + 0.08 * sl * N(0.4, 12), w); P.twist = lerp(P.twist || 0, 0.18 * N(0.7, 3) * (1 - hit), w);
@@ -9805,7 +9805,8 @@ function herPinned(P, t, pin) {
   P.spineY = lerp(P.spineY || 0, 0.25 * N(0.8, 4) * (1 - hit), w); P.spineZ = lerp(P.spineZ || 0, 0.12 * N(0.75, 5), w);
   // ---- her face: to it; turned hard away in disgust; ducked under the spray; drawn back on a flinch
   const head = tnBodyPt(P, 0, 0.7, 0, _pnU), q = bodyQ(P, _pnQ).multiply(_tnq2.setFromAxisAngle(_Y, P.twist || 0)).invert(), l = _pnR.copy(pin.face).sub(head).applyQuaternion(q);
-  const hy = Math.atan2(l.x, l.z), hp = -Math.atan2(l.y, Math.hypot(l.x, l.z)), sY = P.spineY || 0, away1 = -Math.sign(hy || 1);
+  const hy = Math.atan2(l.x, l.z), hp = -Math.atan2(l.y, Math.hypot(l.x, l.z)), sY = P.spineY || 0, away1 = pin.aside || -Math.sign(hy || 1);   // (pin.aside: the side she flinches to, held: 12dx)
+ 
   const yawTo = wrapA(hy - sY) + away1 * (0.45 * fl + 1.05 * dis), pitchTo = 0.7 * hp - 0.25 * fl + 0.25 * dis;
   P.headY = lerp(P.headY, clamp(lerp(yawTo, 0.15 * away1, hit), -1.4, 1.4), w); P.headX = lerp(P.headX, clamp(lerp(pitchTo, 0.6, hit), -0.6, 0.7), w);
   P.headZ = lerp(P.headZ || 0, 0.25 * dis * away1, w);
@@ -17134,11 +17135,13 @@ const EVH = [
 ];
 const _ebh = {}, evbHead = (u) => evbTrack(EVH, u, Object.assign(_ebh, EVH0));
 /* ---- the machete: 0 in the wall .. 1 in her left hand ---- */
+const EVB_WR = 0.55;
 const evbGrip = (u) => sst((u - EVB.pull - 0.2) / 0.22) * (1 - sst((u - EVB.stab - 0.1) / 0.16));
 const _emA = new V(), _emB = new V(), _emQ = new THREE.Quaternion(), _emR = new THREE.Quaternion(), _emS = new V(), _emM = new THREE.Matrix4();
 function evbMachete(t) {
   if (!evbOn(t)) return; const g = evbGrip(evbU(t)); if (g <= 0) return;
   _mClip.constant += 1e6 * g; _mPucker.visible = _mPucker.visible && g < 0.5; if (_mPucker.visible) _mPucker.matrix.scale(_ms.setScalar(1 - 2 * g));   // (out of the wall: the blade is whole again, and the wound closes after it)
+  { const u = evbU(t), c = sst((u - EVB.lunge) / 0.3) * (1 - sst((u - EVB.cut - 0.15) / 0.6)); R.armL.hand.quaternion.setFromAxisAngle(_xA, EVB_WR * g * (1 - c)); }   // (her wrist cocked on guard: the blade stands up off her forearm; it lines up into the cut)
   R.armL.hand.updateWorldMatrix(true, false); _emM.multiplyMatrices(R.armL.hand.matrixWorld, _mOff); _emM.decompose(_emB, _emR, _emS); machete.matrix.decompose(_emA, _emQ, _emS);
   machete.matrix.compose(_emA.lerp(_emB, g), _emQ.slerp(_emR, g), _ms.set(1, 1, 1));
 }
@@ -17147,26 +17150,42 @@ const _epW = new V(), _epF = new V(), _epT = new V();
 /* her left hand, in the frame: guard, the cut (up over her shoulder, across), guard again */
 const EVL0 = { x: -0.42, y: 0.42, z: 0.62 };
 const EVL = [[EVB.pull + 0.5, 0.7, 0.8, { x: -0.3, y: 0.5, z: 0.68 }], [EVB.lunge - 0.1, 0.4, 0.85, { x: -0.52, y: 0.92, z: 0.3 }], [EVB.cut - 0.13, 0.2, 0.7, { x: 0.28, y: 0.3, z: 0.95 }],
-  [EVB.cut + 0.5, 0.7, 0.85, { x: -0.22, y: 0.42, z: 0.66 }], [EVB.breath + 0.2, 0.9, 0.9, { x: -0.3, y: 0.28, z: 0.56 }], [EVB.slip, 0.4, 0.7, { x: -0.5, y: 0.5, z: 0.5 }]];
+  [EVB.cut + 0.45, 0.55, 0.85, { x: -0.5, y: 0.02, z: 0.3 }], [EVB.breath + 0.2, 0.9, 0.9, { x: -0.3, y: 0.28, z: 0.56 }], [EVB.slip + 0.1, 0.5, 0.85, { x: 0.36, y: 0.6, z: 0.85 }]];
 const _epl = {};
+/* (r20) the grip where the machete really is: 13_vines keeps it buried in the moving wall, up to half a metre in from TN_HANDLE, so her hand held the air beside it.
+   Its place in the frame: */
+const EVG = [0.365, 0.3, 0.23], evbHandle = (out) => evbPt(EVG[0], EVG[1], EVG[2], out);
 function evbPose(P, t) {
-  if (!evbOn(t)) return P; const u = evbU(t), w = sst((u - EVB.seen + 0.35) / 1.0) * (1 - sst((u - EVB.stab - 0.35) / 1.75)), H0 = P.ikL ? P.ikL.p.clone() : null;
-  if (w <= 0) { const k = sst((u - 2.2) / 0.9); P.headY = lerp(P.headY, -0.7, 0.6 * k); P.fear = Math.max(P.fear || 0, k); return P; }   // (she hears it: her head comes round)
+  if (!evbOn(t)) return P; const u = evbU(t), w = sst((u - EVB.seen + 1.2) / 1.1) * (1 - sst((u - EVB.slip + 0.2) / 1.2)), H0 = P.ikL ? P.ikL.p.clone() : null;
+  const HL = P.ikL && P.ikL.hint ? P.ikL.hint.clone() : null, HR = P.ikR && P.ikR.hint ? P.ikR.hint.clone() : null;
+  { const k = sst((u - 2.2) / 0.9) * (1 - sst((u - EVB.come) / 1.0)); P.headY = lerp(P.headY, -0.7, 0.6 * k); P.fear = Math.max(P.fear || 0, k); }   // (she hears it: her head comes round)
+  const gq = sst((u - EVB.seen + 1.2) / 1.1), wb = sst((u - EVB.come - 0.1) / (EVB.wall - EVB.come));   // (gq: her hand on the grip itself, and she has stepped in to reach it; she holds on to the beat's last frame, a cut, where the film's own hold takes over)
+  if (w <= 0 && gq <= 0) return P;
+  P.hip = P.hip.clone().addScaledVector(EVF.z, -(u < EVB.slip - 0.3 ? 0.36 : 0.08 * sst((u - EVB.stab - 0.3) / 1.1) * (1 - sst((u - EVB_X + 0.9) / 0.85))) * gq * (1 - w * wb));   // (after the stab she already hangs off it, close)
   const h = evbHead(u), py = poolYAt(t) - STO.y, k = (a) => kick(T_EVB0 + a, 0.14, t); evbPt(h.x, py + Math.max(h.y, -0.1) + 0.15, h.z - 0.5, _epF);
   if (u > EVB.breath) _epF.lerp(evbPt(0.5, 0.5, 1.5, _epT), sst((u - EVB.breath) / 0.8));                                              // (then the acid coming down)
   evbPt(0, 0.2, 0, _epW);
   const slip = sst((u - EVB.slip) / 0.45) * (1 - 0.7 * sst((u - EVB.stab) / 0.6));
-  herPinned(P, t, { w, wall: _epW, face: _epF, back: sst((u - EVB.come - 0.1) / (EVB.wall - EVB.come)), slump: 0.42 * slip + 0.2 * k(EVB.wall), flinch: Math.min(1, 0.8 * k(EVB.wall) + 0.7 * k(EVB.lunge + 0.1) + k(EVB.turn + 0.45) + 0.8 * k(EVB.slip)), wr: 0, seed: 1961 });
+  // (r20, qa20: she looks at it over her shoulder, her hand still on the machete, and comes round only as she wrenches it out; and turns back to the wall to drive it in)
+  const turn = 0.3 + 0.7 * sst((u - EVB.pull - 0.25) / 0.95);
+  herPinned(P, t, { w, turn, aside: -1, wall: _epW, face: _epF, back: wb, slump: 0.42 * slip + 0.2 * k(EVB.wall), flinch: Math.min(1, 0.8 * k(EVB.wall) + 0.7 * k(EVB.lunge + 0.1) + k(EVB.turn + 0.45) + 0.8 * k(EVB.slip)), wr: 0, seed: 1961 });
+  for (const [k, h] of [["ikL", HL], ["ikR", HR]]) { const q = k === "ikL" ? w * sst((u - EVB.pull - 0.2) / 0.6) * (1 - sst((u - EVB.slip - 0.1) / 0.85)) : w;   // (her left elbow stays down under the handle while her hand is on it, not out sideways)
+    if (P[k] && h && q < 1) { const a = h.normalize(), b = P[k].hint.normalize(); P[k].hint = slerpDir(a, b, q).clone(); } }   // (her elbows swing over to the new way with w, not in a frame)
+  for (const k of ["ikFootL", "ikFootR"]) if (P[k] && w > 0) P[k] = Object.assign({}, P[k], { flat: (P[k].flat ?? 1) * (1 - w) ** 3 });   // (her soles take their set last, once her legs are there: no foot turned the long way round in a frame)
   P.tailBase = lerp(P.tailBase, 1.0, 0.85 * w * sst((u - EVB.come - 0.3) / 0.7));   // (her tail up, not driven back into the wall behind her)
+  { const q = sst((u - EVB.slip + 0.3) / 0.5) * (1 - sst((u - EVB.stab - 0.2) / 0.8)); P.headY = lerp(P.headY, 0.1, q); }   // (she looks where she will stab as she turns back, not round past her own shoulder)
   // the cut goes through her whole body: wound up away from it, then round and through
   const wind = sst((u - EVB.lunge + 0.1) / 0.35) * (1 - sst((u - EVB.cut + 0.13) / 0.14)), thr = sst((u - EVB.cut + 0.13) / 0.18) * (1 - sst((u - EVB.cut - 0.45) / 0.7));
   P.twist = (P.twist || 0) + 0.45 * wind - 0.6 * thr; P.spine += 0.4 * thr - 0.12 * wind; P.roll += 0.1 * thr; P.headY -= 0.3 * wind - 0.4 * thr;
   if (thr > 0 || wind > 0) P.mouth = lerp(P.mouth, 0.75, Math.max(thr, 0.5 * wind));
   // her left arm: on the handle, wrenching; then the machete is hers until she drives it back in
-  const L = evbTrack(EVL, u, Object.assign(_epl, EVL0)), on = sst((u - EVB.pull - 0.2) / 0.5) * (1 - sst((u - EVB.stab + 0.1) / 0.25)), T = evbPt(L.x, L.y, L.z, new V()), hd = TN_HANDLE.clone().addScaledVector(EVF.z, 0.05 * Math.sin(Math.PI * clamp((u - EVB.pull + 0.3) / 0.5, 0, 1)));
-  T.y += 0.015 * Math.sin(u * 2.6); const tg = hd.lerp(T, on), back = sst((u - EVB.stab - 0.7) / 1.3);
-  const off = sst((u - EVB.lunge + 0.2) / 0.35) * (1 - sst((u - EVB.cut - 0.7) / 0.7)); if (P.ikR && off > 0) P.ikR.p.lerp(evbPt(0.42, 0.28, 0.12, _epT), off);   // (her other hand back on the wall, out of its way)
-  if (H0 && P.ikL) P.ikL.p.copy(tg.lerp(H0, back)); return P;
+  const L = evbTrack(EVL, u, Object.assign(_epl, EVL0)), on = sst((u - EVB.pull - 0.2) / 0.5) * (1 - sst((u - EVB.stab + 0.16) / 0.32)), T = evbPt(L.x, L.y, L.z, new V()), hd = TN_HANDLE.clone().lerp(evbHandle(_epT), gq).addScaledVector(EVF.z, 0.05 * Math.sin(Math.PI * clamp((u - EVB.pull + 0.3) / 0.5, 0, 1)));
+  T.y += 0.015 * Math.sin(u * 2.6);
+  { const sh = tnShoulder(P, -1), d = T.clone().sub(sh), l = d.length(), A = ARM_UP + ARM_LO, cutW = sst((u - EVB.lunge + 0.15) / 0.3) * (1 - sst((u - EVB.cut - 0.2) / 0.6)), mx = A * lerp(0.7, 0.97, cutW);   // (a bent elbow on guard; the arm straightens only into the cut)
+    if (l > mx) T.copy(sh).addScaledVector(d, mx / l); T.addScaledVector(EVF.z, 0.03 * afbm(u * 1.3, 1977) * (1 - cutW)).y += 0.04 * afbm(u * 1.1, 1978) * (1 - cutW); }
+  const tg = hd.lerp(T, on), back = u > EVB.stab ? 1 - gq : 0;
+  const off = w; if (P.ikR && off > 0) P.ikR.p.lerp(evbPt(0.56, 0.02, 0.2, _epT), off);   // (her other hand braced on the wall beside her, from the moment she sees it until her footing goes: never out at the lens or across her)
+  if (H0 && P.ikL) P.ikL = Object.assign({}, P.ikL, { p: tg.lerp(H0, back) }); return P;
 }
 /* ---- the creature: built once, moved rigidly but for its jaw ---- */
 const EVC = { g: null };
@@ -17284,16 +17303,16 @@ function evbHeadPt(u, x, y, z, out) { out.set(0, 0, 0); const py = poolYAt(T_EVB
 function evbShots(t, out) {
   const u = evbU(t), L = (x, y, z) => gutSafe(evbPt(x, y, z), t), dr = (a, b, u0, u1) => lerp(a, b, sm(u0, u1, u)), add = (n, u0, f) => out.push([n, T_EVB0 + u0, f, 0]);
   add("Something in the pool (close)", 0, () => [L(dr(0.98, 0.86, 0, 4.7), dr(-0.12, -0.05, 0, 4.4), dr(1.17, 1.31, 0, 4.7)), evbPt(0.15, dr(-0.44, -0.24, 0.5, 3.6), 1.97)]);
-  add("Her face: it is in here with her", EVB.seen, () => sprFaceLens(t, pose(t), 24, 0.95, 0.04));
+  add("Her face: it is in here with her", EVB.seen, () => sprFaceLens(t, pose(t), 20, 0.47, 0.13));
   add("It comes for her", EVB.come, () => [L(dr(1.1, 0.95, 5.9, 8.1), dr(0.3, 0.4, 5.9, 8.1), dr(2.65, 2.5, 5.9, 8.1)), evbPt(-0.02, dr(0.14, 0.18, 5.9, 8.1), 0.8)]);
   add("She cuts it", EVB.lunge - 0.15, () => [L(-1.4, 0.55, 1.35), evbPt(0.1, 0.36, dr(0.9, 1.05, 8.8, 9.4))]);
   add("The cut (close)", EVB.cut + 0.17, () => { evbHeadPt(u, 0, 0.13, 0.5, _esA); return [gutSafe(_esA.clone().addScaledVector(EVF.x, -0.5).addScaledVector(EVF.z, -0.42).add(up(0.34)), t), _esA.clone()]; });
-  add("It goes under", EVB.under - 0.1, () => [L(-1.05, 0.5, 1.05), evbPt(0.2, dr(0.06, -0.12, 10.3, 11.4), 1.75)]);
+  add("It goes under", EVB.under - 0.1, () => [L(-0.85, 0.52, 1.2), evbPt(0.28, dr(0.06, -0.12, 10.3, 11.4), 1.75)]);
   add("A breath", EVB.breath - 0.1, () => sprFaceLens(t, pose(t), 28, 1.05, 0.06));
-  add("The stomach turns on her", EVB.turn + 0.1, () => [L(dr(-0.7, -0.55, 12.5, 16), 0.5, 2.55), evbPt(0.42, 0.22, 0.6)]);
+  add("The stomach turns on her", EVB.turn + 0.1, () => [L(dr(-1.5, -1.42, 12.5, 16), 0.6, dr(1.3, 1.2, 12.5, 16)), evbPt(0.35, 0.24, 0.72)]);
 }
 /* (tools) the beat's start; the machete's hilt and tip, her left hand, her face, the snout's tip, in the frame (m) */
-if (EVB_ON) window.__evb = { near: () => { const v = new V(), ab = new V(), ap = new V(); let m = [9, ""]; for (const pr of [EVC.up, EVC.jaw]) for (const o of pr.children) { const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i += 3) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld);
+if (EVB_ON) window.__evb = { pose: (t) => pose(t), fr: (v) => { const d = new V().fromArray(v).sub(EVF.o); return [d.dot(EVF.x), d.y, d.dot(EVF.z)]; }, handle: () => TN_HANDLE.toArray(), mach: () => machete.matrix.elements.slice(), near: () => { const v = new V(), ab = new V(), ap = new V(); let m = [9, ""]; for (const pr of [EVC.up, EVC.jaw]) for (const o of pr.children) { const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i += 3) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld);
     BP.part.forEach((n, c) => { const k = c * 3; ab.set(BP.b[k] - BP.a[k], BP.b[k + 1] - BP.a[k + 1], BP.b[k + 2] - BP.a[k + 2]); ap.set(v.x - BP.a[k], v.y - BP.a[k + 1], v.z - BP.a[k + 2]); const h = clamp(ap.dot(ab) / Math.max(1e-9, ab.lengthSq()), 0, 1), d = ap.addScaledVector(ab, -h).length() - BP.r[c]; if (d < m[0]) m = [+d.toFixed(3), n]; }); } } return m; }, t0: T_EVB0, t1: T_EVB1, K: EVB, probe: (t) => { const f = (p) => { const q = p.clone().sub(EVF.o); return [q.dot(EVF.x), q.y, q.dot(EVF.z)].map((v) => +v.toFixed(2)); }; machete.updateMatrixWorld(true);
   const m = machete.matrixWorld; let sd = 9; if (EVC.g.visible) { const v = new V(); for (const pr of [EVC.up, EVC.jaw]) for (const o of pr.children) { const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i += 3) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); sd = Math.min(sd, bodySD(v.x, v.y, v.z)); } } }
   return [f(new V().applyMatrix4(m)), f(new V(0, -0.5, 0).applyMatrix4(m)), f(wp(R.armL.hand)), f(headW()), f(EVC.up.localToWorld(new V(0, 0.05, 0.72))), +sd.toFixed(3), (() => { if (!EVC.g.visible) return 9; let b = 9; const v = new V(), a = EVC.up.children[0].geometry.attributes.position, P0 = [0.2, 0.3, 0.4, 0.48].map((y) => new V(0, -y, 0).applyMatrix4(m)); for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(EVC.up.matrixWorld); for (const p of P0) b = Math.min(b, p.distanceTo(v)); } return +b.toFixed(3); })()]; } };
