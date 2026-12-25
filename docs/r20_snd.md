@@ -200,3 +200,60 @@ Gates: build OK; seek_test ps1 OK, detailed OK (on the build before the last gai
   (scene 0-8 re-measured: limiter-input peak -7.2 dBFS). In the gut it sits under the bed. Gates: build OK; seek_test ps1 OK, detailed OK;
   ps1 OK again after the level change. Timeline (before the level change): `docs/audio/r20/snd20_b6_timeline.txt`.
 - After open20 moved the hack: the creak starts with the feelers (T_TAUNT - 0.6, through the slash), her effort lands on the cut (TAUNT_FEINT + 0.46). seek_test ps1 OK.
+
+## Batch 7: one throat, the line voice follows the mix, the spews' landing, the branch lines (on dev v41.02)
+
+- **One throat** (qa20 Q47: 22 of 73 lines had another voiced cue of hers starting inside): 17 `oneThroat`. A breath (gasp, catch, pant)
+  inside a line moves to 0.24 s before it (first half) or just after it; a cry, a retch or a tail inside a line is muted (it stays in
+  the list for the face and the ring cues, its mix gain is 0). `tools/say_level.js` prints the count left (should be 0).
+- **Level** (Q46: 16-24 dB under the mix in the chase). `sayGain`: x1.3 before the burst, x3.4 from the burst to the clench, x4.4 in the
+  finale, x1.5 after; and the one-shots stand back 3 dB under a line (the cue duck, 0.7). Measured with `tools/say_level.js`
+  (voice with the duck / mix without, over each line): chase 10.5-27 s before -33..-43 against -17..-22; after about 2-9 dB under at
+  x4, then trimmed to x3.4 (about 1.4 dB less); stomach 68-74 s 7-12 dB under; finale 120-129 s 5-13 dB under.
+- **The eight lines at 19.3-23.2 "all at -20 dB"**: not reproduced. With and without the `say` cues those lines add -33..-40 dBFS like
+  their neighbours (v41.01 + this branch, before the level change); nothing else in the mix keys off a line. The cries that started with
+  those lines (now muted) are the likely source of the reading.
+- `squelch`'s -120 Hz sweep was fixed in batch 4 (200 Hz under snd20); no negative sweep is left with the engine on.
+- **spew21**: `ev_pour` on each of `spew21Impacts()` (the gout landing: a heavy wet slap; the rope pouring for its length; slaps as it
+  breaks, bloops as the run-off reaches the pool), over the spew and deluge cues that were there.
+- **The taunt's hack**: her effort now sits 0.02 s before whatever `swipe` cue lies between the feint and the beat's end.
+- **The branch lines** (escape, claw): the same wordless voice (`ESC_SAY`), fired with the branch cues.
+- Not done: ev19's machete struck away (no such moment in dev v41.02 yet: send the anchor); open21's re-posed hack beyond following its
+  swipe cue.
+- Numbers (ps1, both beats on, 147.55 s on v41.02): 722 cues, sources started 4284, most one-shot voices at once 37, limiter-input peak
+  -0.3 dBFS with 0 samples over 1.0, output peak -1.7, doubles 0, no silence of 2 s or more, render cost 14.3 % of real time with the tap.
+  One throat: 1 of 73 left by the tool's count, a gasp at 124.683 on the very end of the line before it (a rounding edge: it starts as
+  that line stops). Gates: build OK; seek_test ps1 OK, detailed OK; ps1 OK again after the mute-order fix (the mute was tested after the
+  opening's x1.7 rule, so an opening cue inside a line was not muted). Timeline: `docs/audio/r20/snd20_b7_timeline.txt`.
+
+## Batch 8: the shout, a softer voice
+
+- **Shout** (`A.sh`, 17 `saySpec`: half or more of the line's letters are capitals, or it ends in "!"; "LET ME OUT", "DIE- just DIE",
+  "please- PLEASE", "No-!", "GET OFF!", "I can't- I CAN'T"): the cry itself, articulated. The cry's pitch range (500 falling to 430 Hz
+  over the line, stressed syllables rising to 600), its 7.5-9.5 Hz shake, its low-pass and its level (peak gain 0.24, 0.32 on a stressed
+  syllable; the cry's was 0.22-0.42), the open throat beside wide formants, the one-shots dipped as under a cry (0.63). So a shouted line
+  is not weaker than the cry that started with it (muted by the one-throat rule).
+- **Quiet lines**: the saw now goes through a 950 Hz low-pass before the formants (a glottal pulse; the raw saw read as a buzz on paper),
+  no tremor oscillator (the pitch drifts along each syllable), a slower onset, breath noise up about 3.5x. Two sources a line (three for
+  a shout).
+- Measured in the film (`tools/say_level.js 66 76`, what the line adds / the mix without it): the shouts "LET ME OUT" -18.7 / -14.8,
+  "SOMEBODY" -17.3 / -13.9, "DIE- just DIE" -21.3 / -11.8 (the stab and the roar are under it); the quiet lines beside them -27.3 / -18.4
+  and -29.7 / -20.5 (9 dB under).
+- Numbers (ps1, both beats on, 147.55 s): 722 cues, sources started 4230, most one-shot voices at once 36, limiter-input peak -0.3 dBFS
+  with 0 samples over 1.0, output peak -1.7, doubles 0, no silence of 2 s or more, render cost 13.3 % of real time with the tap.
+  Gates: build OK; seek_test ps1 OK, detailed OK. Timeline: `docs/audio/r20/snd20_b8_timeline.txt`.
+
+## Batch 9: the two endings outside (she breaks free)
+
+- The branch cues (`ESC_CUES`, and the shriek / rip / shut of the break itself) now go through `AU.cue` under snd20: on the voice buses
+  (a seek cuts them), on the audio clock (the `shut` was a `setTimeout` of 600 ms), and recorded, so the probe hears them.
+  `tools/audio_probe.js --escape <t>` breaks her free at scene t and lets the ending play.
+- Their own sound (`ESC_CUES20`, between the lines): **escaped**: her breath as she runs (five pants), the thing's roar behind her at
+  1.15 s, the maw settling at 2.9; **clawed**: her breath (five pants), a scrabble and a drag as she pulls herself clear, the maw
+  settling at 1.6. The night (crickets, wind) comes up 2.2x over 0.8-3 s after the break (`esc` to the beds).
+- The branch lines have their voice (batch 7); "GET OFF!" and "RRAAGH-" are shouts (batch 8).
+- Numbers (ps1; escaped: break at 14.5 s, probed 12-23; clawed: break at 19.5 s, probed 15-28): limiter-input peak -1.4 / -1.7 dBFS,
+  0 samples over 1.0, at most 11 one-shot voices, doubles 0 / 1 (a film `rip` and the break's own within 60 ms at the moment I chose).
+  The ending's tail (from 4 s after the break): escaped -33..-38 > -29..-32 dBFS RMS; clawed -30..-38 > -28..-32. The main film was
+  not re-probed for this batch (its cue list and beds are untouched when she does not break free).
+  Gates: build OK; seek_test ps1 OK, detailed OK (both run the two branches).

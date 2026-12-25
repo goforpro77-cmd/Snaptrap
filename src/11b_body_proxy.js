@@ -483,6 +483,7 @@ function herContain(tt) {
   R.ears.forEach((e) => sw(e, ci(e.userData.s < 0 ? "earL" : "earR"), tt, 0.8));
   R.hair.forEach((h, i) => sw(h, ci("hair" + i), tt, 0.8));
   if (rawP) GSQ_RAW = rawP0;
+  armCalm(tt);   // (end20, 11a)
   updateBodyProxy();
 }
 
