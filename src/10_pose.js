@@ -1068,6 +1068,7 @@ function gulGripPin(P, t) {
     P[k] = [lerp(a[0], -0.06 + WRP_PINF * (a[0] + 0.06), w) + sh * n, lerp(a[1], sg * 0.02, w)]; P[e] = lerp(P[e], -0.12 + WRP_PINF * (P[e] + 0.12), w); P[c] = (P[c] || 0) * (1 - 0.7 * w); }
   const mh = WRP_HIP + WRP_PINF * ((P.lHip + P.rHip) / 2 - WRP_HIP), mk = WRP_KNEE + WRP_PINF * ((P.lKnee + P.rKnee) / 2 - WRP_KNEE);   // (legs straight down the tube, together: knees bent or hips flexed stood her feet and knees out past the bore)
   P.lHip = lerp(P.lHip, mh, wl); P.rHip = lerp(P.rHip, mh, wl); P.lKnee = lerp(P.lKnee, mk, wl); P.rKnee = lerp(P.rKnee, mk, wl);
+  if (LAB19) { const dq = 0.08 * wl * Math.sin(gPh(t) * 1.1 + 1.7 * afbm(gPh(t) * 0.3, 413)); P.lKnee += dq; P.rKnee -= dq; }   // (lab19, qa20 #28: held to one mean the knees read as a single straight pair; they trade a few degrees about it, the mean (the bore's fit) kept)
   P.tailBase = lerp(P.tailBase, WRP_TAIL, wt); P.flail = (P.flail || 0) * (1 - 0.8 * w);
 }
 /* round 18 r6 (peri): how hard the wave pins each part of her, 0..1 (eased with the squeeze there, with half the spring-back's hold): arms (a),
