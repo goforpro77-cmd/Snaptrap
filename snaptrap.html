@@ -21259,7 +21259,8 @@ const S21 = !SPEW21 ? null : (() => {
         _bi.copy(F.out).multiplyScalar((bLeft ? 1 : -1) * (0.3 + 0.6 * hk(1))).addScaledVector(F.fr, -0.3 - 0.6 * hk(2)).normalize();
         _t1.copy(shR).lerp(bLeft ? F.eL : F.eR, 0.1 + 0.1 * hk(3)); _t2.set(0, 0.9, 0).addScaledVector(_bi, 0.4).normalize(); onHer(_t1, _t2, _p0);
         const len = 0.14 + 0.16 * hk(4), n = pathHer(_p0, _bi, len, k * 2.9 + 4); ribbon(bkRun, n, len, a, B.fl * 0.8, 1.0 + 0.6 * hk(5), 0.009 + 0.006 * hk(6), k * 4.3 + 6, t, 0.014); }
-      DBG.B = { dy: +(LB.y - F.hd.y).toFixed(2), tf: +B.tf.toFixed(3), L: LB.toArray().map((v) => +v.toFixed(3)), gapHead: +LB.distanceTo(F.hd).toFixed(3) }; }
+      { let c = 9; const M = st.M, tf = B.tf; for (let q = 0; q <= 14; q++) { const u = q / 14 * tf; _t3.set(M.x + (LB.x - M.x) * q / 14, M.y + (LB.y - M.y) * q / 14 + 4.9 * u * (tf - u), M.z + (LB.z - M.z) * q / 14); c = Math.min(c, _t3.distanceTo(F.hd)); } DBG.Bc = +c.toFixed(3); }
+      DBG.B = { clr: DBG.Bc, dy: +(LB.y - F.hd.y).toFixed(2), tf: +B.tf.toFixed(3), L: LB.toArray().map((v) => +v.toFixed(3)), gapHead: +LB.distanceTo(F.hd).toFixed(3) }; }
     /* --- the deluge: onto her hunched upper back and the wall behind her --- */
     if (ok(D) && t > D.tg - 0.5 && t < D.tg + D.fl + 5.5) { const st = SPW_ST[D.i], age = t - D.tg, R = LO ? 0.115 : 0.125;
       _t1.copy(F.mid).addScaledVector(F.fr, -0.1); _t1.y += 0.02; const zh = _t2.copy(F.hd).sub(Q.o).dot(Q.z) - 0.19, zq = _t2.copy(_t1).sub(Q.o).dot(Q.z), zc = Math.min(0.14, zh); if (zq > zc) _t1.addScaledVector(Q.z, zc - zq);   // (her hunched shoulders and upper back, at least 19 cm behind her crown, by the wall)
@@ -21297,7 +21298,7 @@ const S21 = !SPEW21 ? null : (() => {
   function landAt(t) { LOUT.length = 0; let n = 0;
     for (const [tl, sg, pl] of LAND) { const a = t - tl; if (a < 0 || a > 2.5) continue; const P = PL[pl]; if (n >= 6) break; const o = LP[n++]; o.x = P.x; o.z = P.z; o.age = a; o.strength = sg; LOUT.push(o); }
     LOUT.sort((a, b) => b.strength - a.strength); return LOUT; }
-  const AIM = { A: LA, B: LB, D: LD };
+  const AIM = { A: TA, Ah: LA, B: LB, D: LD };   // (A: where the stream is landing now, its walk off her included; Ah: the spot on her shoulder)
   window.__spew21 = { on: true, T: { gulp: typeof T_GULP !== "undefined" ? T_GULP : -1, splash: T_SPLASH, rise: T_RISE, flood: T_FLOOD, sub: T_SUB, still: T_STILL, evs0: T_EVS0, evs1: T_EVS1 }, A, B, D, dbg: () => ({ run: DBG.run, lx: DBG.lx, rx: DBG.rx, ms: +DBG.ms.toFixed(3), stk: DBG.stk, A: DBG.A, B: DBG.B, D: DBG.D, rings: [bkCol.j, bkDel.j, bkShell.j, bkTng.j, bkRun.j] }), land: (t) => landAt(t).map((o) => ({ x: +o.x.toFixed(2), z: +o.z.toFixed(2), age: +o.age.toFixed(2), strength: o.strength })), hits: () => spew21HitsAt(), impacts: () => spew21Impacts() };
   return { A, B, D, ok, frame, poolFrame, landAt, grp, AIM };
 })();
