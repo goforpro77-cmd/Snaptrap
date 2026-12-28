@@ -71,7 +71,8 @@ function shotList(t, P) {
     OPEN20 ? ["Wide: toward the lip", T_WAIST + 0.2, () => { const g = sm(T_WAIST + 0.2, T_EDGE + 0.46, t); if (EASE21) return [pitPt(WIDE_LIP[0] - 0.3 * g, WIDE_LIP[1], WIDE_LIP[2]), her.clone().add(up(0.25)).lerp(PIT.clone().setY(0.3), 0.1)];   // (open21: from 3.6 m she was a sixth of the frame's width, half of it bare ground, and she went behind a tooth as she reached the lip: nearer and lower, the maw she is going to kept in the frame beyond her)
       return [pitPt(4.3 - 0.4 * g, -2.4, 0.62), her.clone().add(up(0.25))]; }, 0] :
     ["Wide: toward the lip", T_WAIST + 0.2, () => [pitPt(4.9, -0.6, 0.55), her.clone().add(up(0.25))], 0],
-    ["Hanging on (her face)", T_EDGE + 0.46, () => { const h = headW(); return [pitPt(Math.max(2.3, h.clone().sub(PIT).dot(away) + 0.8), 0, 0.2), h]; }, 0],   // on the ground outside, through the gap she was dragged in by
+    ["Hanging on (her face)", T_EDGE + 0.46, () => { const h = headW(); if (HANG22) return [pitPt(Math.max(1.78, h.clone().sub(PIT).dot(away) + 0.52), 0, 0.28), h];   // (open22, parent: nearer, her face >= 1/3 of the frame, the lip a foreground edge. Not lower: from lower the lip hides her whole face)
+      return [pitPt(Math.max(2.3, h.clone().sub(PIT).dot(away) + 0.8), 0, 0.2), h]; }, 0],   // on the ground outside, through the gap she was dragged in by
     ["The anchor (close)", T_ANCHOR + 0.1, () => [ANCHOR.clone().addScaledVector(away, 0.6).addScaledVector(side, -0.55).add(up(0.45)), ANCHOR.clone().add(up(0.05)).lerp(her.clone().add(up(0.5)), 0.4)], 0],
     ["Shadow play: the fight at the lip", T_POP - 0.03, () => shadowTake(t, P.hip.clone()), 0],   // the pop and the haul as one silhouette across the hole
     ["POP: top-down into the maw", T_POP + 0.02, () => [PIT.clone().addScaledVector(away, -0.2).addScaledVector(side, 0.6).add(up(2.75)), her.clone().add(up(0.35))], 0],

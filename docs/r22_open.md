@@ -75,3 +75,11 @@ Stills: `b2_taunt_please_ps1.jpg`, `b2_taunt_please_det.jpg`, `b2_camp_det.jpg`.
 - Gates: seek test OK both models. still_ab `snaptrap-open-stuck=off` vs batch 3: 0.000% at 3, 26.8, 27.2, 27.5, 27.9, 60 (ps1), 27.2, 27.5 (detailed). bone_turn 26.5 to 28.5: 0 POP frames on ps1 and detailed.
 - Still: `img/r22/open/b4_stuck_both.jpg` (ps1 top, detailed bottom).
 - Still wrong: on detailed her mouth at 27.71 reads close to a smile shape (face system, not the pose). The film after the cut (27.9) differs by 3% for 0.2 s while her head eases back down.
+
+## Batch 5: "Hanging on (her face)" from nearer (`snaptrap-open-hang`, default on)
+
+- Shot 18.96 to 20.47. Before: lens on the ground 2.3 m out, her face about a fifth of the frame behind a wide band of lip. Now 0.52 m past her head (never nearer the pit than 1.78 m), 0.28 m up (was 0.2): her face is a third to a half of the frame, the lip a thin edge at the bottom.
+- The ask was lower and nearer. Lower does not work: at 0.08 m the lip hides her whole face from 19.4 on (tried, looked at). So nearer and 8 cm higher.
+- Gates: seek test OK both models. still_ab `snaptrap-open-hang=off` vs batch 4: 0.000% at 3, 18.9, 19.1, 19.6, 20.2, 20.4, 60 (ps1), 19.1, 19.6 (detailed). With it on, 18.9 and 20.6 onward are 0.000% (shots either side untouched).
+- Still: `img/r22/open/b5_hang_both.jpg` (ps1 top, detailed bottom).
+- Still wrong: at 19.6 a feeler's mouth crosses the lower left of the frame in front of her shoulder; at 19.9 her head dips and you see hair, not face, for about 0.15 s (her pose, as before).
