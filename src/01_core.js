@@ -114,6 +114,13 @@ const EASE21 = (() => { try { return localStorage.getItem("snaptrap-open-ease") 
 /* open22: SHOT FIXES in the opening. localStorage `snaptrap-open-r22` = "on" (default) | "off" (as before): "It comes for her (her face)" starts 0.4 s
    sooner (it was a 0.4 s shot inside the taunt, qa #37; 0.8 s now, the shot before it 0.9 s), "Please (over the lip)" stands higher and nearer so she
    is in frame from its first frame (it was mostly lip for 0.1 s). Names and every other start time unchanged. */
+/* open22 batch 3: NO FLOATING DOTS in the bursts. localStorage `snaptrap-open-streaks` = "on" (default) | "off" (the white 2-pixel grains). Every burst
+   (the poke, the roar, footfalls, the slash, the lip, the snap, an escape) threw white square points that hung for 1.4-2.3 s. On: each grain is a
+   short streak along its own flight (where it is now back to where it was 0.045 s ago), dirt-coloured, or amber where the creature is what was hit,
+   gone 0.3 s after the blow (09_props). */
+const STREAK22 = (() => { try { return localStorage.getItem("snaptrap-open-streaks") !== "off"; } catch (e) { return true; } })();
+const STUCK22 = (() => { try { return localStorage.getItem("snaptrap-open-stuck") !== "off"; } catch (e) { return true; } })();   // (open22: in "Stuck in the throat (her face)" her head comes up and back for the whole shot, 10_pose bgStruggle)
+const HANG22 = (() => { try { return localStorage.getItem("snaptrap-open-hang") !== "off"; } catch (e) { return true; } })();   // (open22: "Hanging on (her face)" from nearer and a little higher: her face a third of the frame or more, the lip only a foreground edge, 14_camera)
 const OPEN22 = (() => { try { return localStorage.getItem("snaptrap-open-r22") !== "off"; } catch (e) { return true; } })(), TAUNT_FACE = OPEN22 ? 0.9 : 1.3;
 const T_TAUNT = 12.75 + CAMP_X, T_TAUNT1 = T_TAUNT + OPEN_X, TAUNT_FEINT = T_TAUNT + 2.12;
 /* open21 batch 2: HER IDLE MOTION KEEPS ITS TIMING WHEN SHOTS ARE INSERTED. localStorage `snaptrap-open-phase` = "on" (default) | "off". Her kicks, struggle noise and breath

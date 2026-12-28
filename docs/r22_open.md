@@ -58,3 +58,28 @@ Stills: `b2_taunt_please_ps1.jpg`, `b2_taunt_please_det.jpg`, `b2_camp_det.jpg`.
   "Stuck in the throat" as above; "Hanging on (her face)" 19.0-20.25 with the lip and petals over 40% of the frame; "The bite"; "The last camp"
   4.5-5.5 is her legs and back from behind.
 - The burst particles (the escape, the lip at 22.8) are white floating dots; film-wide, not touched.
+
+## Batch 3: burst dots become streaks (`snaptrap-open-streaks`, default on)
+
+- Every burst in the film (ground burst, footfalls, claw scrapes, slash, anchor, lip pop, tooth, bite, lunge, and the escape burst) used white 2 px round dots on the overlay. With the toggle on the dots are parked and each grain is a small sliver in the main scene: dirt brown for earth bursts, dark amber for sap bursts (`sap: 1` on the burst). Life at most 0.3 s (was 1.4 to 2.3 s), narrowing and shortening to nothing; nothing drawn in the first 0.045 s so they never fan from one point; near the lens they shrink so they are never fat wedges. Hidden behind ground and lip by the same test the dots used.
+- Why not lines, why not the overlay: the overlay is a mask (the post draws anything on it cream, whatever its colour), and a 1 px line 2 cm long is lost in the low-res frame.
+- Camp light: `campRim` is not made when ev19's `snaptrap-open-skull` is on (no double warmth). With the skull toggle off the batch 2 light is back, pixel-identical.
+- Gates on dev head merged in: seek test OK ps1 and detailed. still_ab with `snaptrap-open-streaks=off` vs dev head: 0.000% at 3, 10.56, 13.5, 15.7, 22.86, 30, 60 (ps1) and 3, 10.56, 22.86 (detailed). 6.5 differs only because the light is dropped under the skull; with the skull off on both sides 6.5 and 7.0 are 0.000%.
+- Stills: `img/r22/open/b3_streaks_ps1.jpg`, `b3_streaks_escape_detailed.jpg`, `b3_camp_skull_both.jpg`.
+- Still wrong: the streaks are subtle, in most bursts you barely see them at film size. The radial white dashes in the mouth at 22.8 are wall dressing, not particles, and not touched.
+
+## Batch 4: "Stuck in the throat (her face)": head up and back (`snaptrap-open-stuck`, default on)
+
+- Before: her face was up for 0.3 s, then the brace beat and the collar's bite dropped her chin and the shot ended on the top of her head. Now for the shot's 0.6 s (from `T_THROAT + 0.5 + THR_P - 0.02`) her head is held up and back (`STUCK_HEAD` -0.9 rad, a small push further in the middle), mouth wide, head sway cut to 40%. Eases in over 0.16 s before the cut and out over 0.2 s after it. In `bgStruggle` (10_pose).
+- Tried and removed: arching her spine with it. On detailed that sent something of her 0.2 m further up the tube, the shot's safety margin pushed the lens up into the collar and a red slab covered the frame at 27.6 to 27.7.
+- Gates: seek test OK both models. still_ab `snaptrap-open-stuck=off` vs batch 3: 0.000% at 3, 26.8, 27.2, 27.5, 27.9, 60 (ps1), 27.2, 27.5 (detailed). bone_turn 26.5 to 28.5: 0 POP frames on ps1 and detailed.
+- Still: `img/r22/open/b4_stuck_both.jpg` (ps1 top, detailed bottom).
+- Still wrong: on detailed her mouth at 27.71 reads close to a smile shape (face system, not the pose). The film after the cut (27.9) differs by 3% for 0.2 s while her head eases back down.
+
+## Batch 5: "Hanging on (her face)" from nearer (`snaptrap-open-hang`, default on)
+
+- Shot 18.96 to 20.47. Before: lens on the ground 2.3 m out, her face about a fifth of the frame behind a wide band of lip. Now 0.52 m past her head (never nearer the pit than 1.78 m), 0.28 m up (was 0.2): her face is a third to a half of the frame, the lip a thin edge at the bottom.
+- The ask was lower and nearer. Lower does not work: at 0.08 m the lip hides her whole face from 19.4 on (tried, looked at). So nearer and 8 cm higher.
+- Gates: seek test OK both models. still_ab `snaptrap-open-hang=off` vs batch 4: 0.000% at 3, 18.9, 19.1, 19.6, 20.2, 20.4, 60 (ps1), 19.1, 19.6 (detailed). With it on, 18.9 and 20.6 onward are 0.000% (shots either side untouched).
+- Still: `img/r22/open/b5_hang_both.jpg` (ps1 top, detailed bottom).
+- Still wrong: at 19.6 a feeler's mouth crosses the lower left of the frame in front of her shoulder; at 19.9 her head dips and you see hair, not face, for about 0.15 s (her pose, as before).
