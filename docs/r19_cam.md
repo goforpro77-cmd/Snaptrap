@@ -231,3 +231,9 @@ Gates: still_ab off vs a v41.06-head build (off) at 21.6 21.95 65.8 66.2 67.3 11
 | E5, escaped | the last picture before the card a fern leaf across the lower half, her small behind it | a cut at +2.0 s to her from behind, 2 m back along her run (from her hip's motion) and 1.3 m up, aimed ahead of her: she runs clear into the trees, the ferns at the frame's edges, to the card (pressed at 13.0 and 16.6). Clip `52_escape_escaped_E5_detailed_before_after.mp4` |
 
 Gates: still_ab off vs a v41.06-head build (off) at 29.5 30.3 21.6 65.8: 0.000%; X-ray off, on vs base, 29.5 30.3: 0.000%. seek_test ps1 and detailed: OK. The escape branches can't be compared by pixels (two runs of the same build differ: the escape is not frame-exact under stepTo); both changes are inside `if (CAM19 ...)`.
+
+## Batch 18 (v41.07: "The roof lets go" with acid18's reared S4)
+
+acid18 now rears S4 0.7-0.8 m over her before the deluge: the bulb left the frame's top. The lens is now framed from what must be in it: S4's mouth (+0.12 m) to her hips, aimed at their middle, at the distance that fits that span in the frame (inside the bars), along the shot's own direction, 0.1 m low, eased 0.3 s: S4's mouth at the top, the whole falling mass, her ducked figure whole at the bottom, both models. Clips `53_roof_lets_go_reared_{detailed,ps1}_before_after.mp4`.
+
+Gates: still_ab off vs a v41.07-head build (off) at 116.5 117.1: 0.000%. seek_test ps1 and detailed: OK.

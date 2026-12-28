@@ -299,8 +299,9 @@ function c19Spew(list) { let on = false; try { on = SPEW21 && EVS_ON; } catch (e
   // between S4's mouth and her head (3:2 toward her, 0.12 m low), pulled back 0.3 m and dropped 0.08 m, so the bulb's mouth, the falling mass
   // and her under her crossed forearms are all in frame for the whole flow
   const j = out.findIndex((q) => q[0] === "The roof lets go"); if (j >= 0) { const d = out[j];
-    out[j] = [d[0], d[1], () => { const r = d[2](), m = spwMouth(3, t), hd = headW(); if (!m || !r[0]) return r; const M = m.p.clone().lerp(hd, 0.6).add(up(-0.12)), L = r[0].clone();
-      L.addScaledVector(L.clone().sub(M).setY(0).normalize(), 0.3).add(up(0.15)); gutSafe(L, t); c19Ease("c19roofL", L, t, 0.3); c19Ease("c19roofT", M, t, 0.3); return [L, M]; }, d[3], ...d.slice(4)]; }
+    out[j] = [d[0], d[1], () => { const r = d[2](), m = spwMouth(3, t), hd = headW(); if (!m || !r[0]) return r; const hp = wp(R.legL.hp).lerp(wp(R.legR.hp), 0.5), top = m.p.clone().add(up(0.12)), M = top.clone().lerp(hp, 0.5);
+      const span = top.y - hp.y, fv = cam.fov * Math.PI / 360, dist = Math.max(1.2, (0.5 * span + 0.15) / Math.tan(fv * 0.78)), dir = r[0].clone().sub(M).setY(0); if (dir.lengthSq() < 1e-4) dir.copy(away); dir.normalize();
+      const L = M.clone().addScaledVector(dir, dist).add(up(-0.1)); gutSafe(L, t); c19Ease("c19roofL", L, t, 0.3); c19Ease("c19roofT", M, t, 0.3); return [L, M]; }, d[3], ...d.slice(4)]; }   // (acid18 v41.07: S4 rears 0.7-0.8 m over her: framed from what must be in it: its mouth to her hips, centred, at the distance that fits that span (0.78: the bars))
   return out; }
 // (face20's table: "The ring hits (her face)" 0.45 s, too short for her face to read: it opens 0.15 s sooner, on her face before the ring
 // strikes, out of "The walls close in" (0.74 s, still 0.59 s); "Spat back (wide)" and its spit untouched)
