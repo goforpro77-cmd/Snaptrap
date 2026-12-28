@@ -120,7 +120,7 @@ function stoSqueezeAt(t, p) {
 const STW_DS = 0.025, STW_SA = -0.2, STW_NS = Math.round(1.45 / STW_DS) + 1, STW_NA = 48, STW_GAP = STO_LO ? 0.06 : 0.05, STW_RMIN = 0.2, STW_FALL = 0.055, STW_SLOPE = 0.045, STW_ROLL = 2.4;
 const STW_RH = new Float32Array(STW_NS * STW_NA), STW_TMP = new Float32Array(STW_NS * STW_NA), STW_C = new Float32Array(STW_NS * 3), STW_CW = new Float32Array(STW_NS * 4), STW_Q = new Float32Array(STW_NS), STW_PR = new Float32Array(STW_NS);
 const STW_E1 = new V(0, 1, 0).addScaledVector(STO_AX.d, -STO_AX.d.y).normalize(), STW_E2 = new V().crossVectors(STO_AX.d, STW_E1).normalize();
-const STW = { t: null, her: false, n: 0, tl: null, dt: 0, ry: 0, pH: 0 };
+const STW = { t: null, her: false, n: 0, tl: null, dt: 0, ry: 0, pH: 0, same: false, lin: null, lp: null };
 const STW_RT = new Float32Array(STW_NS * STW_NA), STW_RAW = new Float32Array(STW_NS * STW_NA), STW_RH0 = new Float32Array(STW_NS * STW_NA);   // (sto19: the tentacles' sheaths alone, per slice and bearing: the hold's low-passed depth never goes inside one)
 let STW_HD = null, STW_PD = null; const STW_TON = new Map(), STW_TIP = new Map(), STW_LASH = new Map(), STW_RPV = new Map();   // (sto19: when each tentacle came on: one just come into view is given a wide berth, STO19_TW for STO19_TAGE s)                                   // (sto19: the hold's low-passed depth in, per wall point; -1 none yet)
 /* (sto19) the tentacles' rings as last drawn, as spheres (radius + STO19_TPB, wider for one just come on), hashed on a 0.2 m grid: the press keeps out of them */
@@ -309,8 +309,9 @@ function stoWaveApply(t, near) {
   const Wv = stoWave(t), Wl = stoWall, WS = Wl.WS, NW = stoF.NW, n = Wl.nF, NS = STW_NS, NA = STW_NA, C = STW_C, RH = STW_RH;
   STO_RGW.fill(0); STO_RGS.fill(0); STO_RGM.fill(0);
   const qH = sto19Hold(t), pH = qH > 0 ? sto19HoldP(t) : 0;
-  if (STO19_LP) { if (!STW_HD || STW_HD.length !== n) STW_HD = new Float32Array(n).fill(-1); if (STO19_PK > 0 && (!STW_PD || STW_PD.length !== n * 3)) STW_PD = new Float32Array(n * 3); const dt = STW.tl === null ? 0 : t - STW.tl; STW.dt = dt > 0 && dt < 0.1 ? dt : 0; STW.tl = t;
-    if (!(qH > 0) || !STW.dt || gutS.lensIn !== STW.lin) { STW_HD.fill(-1); if (STW_PD) STW_PD.fill(0); } STW.lin = gutS.lensIn; }   // (and when the lens comes in or goes out: the cutaway)
+  if (STO19_LP) { if (!STW_HD || STW_HD.length !== n) STW_HD = new Float32Array(n).fill(-1); if (STO19_PK > 0 && (!STW_PD || STW_PD.length !== n * 3)) STW_PD = new Float32Array(n * 3); const dt = STW.tl === null ? 0 : t - STW.tl; STW.dt = dt > 0 && dt < 0.1 ? dt : 0; STW.same = STW.tl === t; STW.tl = t;
+    const lp19 = GUT_REST.lens || cam.position, lj19 = STW.lp ? hyp3(lp19.x - STW.lp.x, lp19.y - STW.lp.y, lp19.z - STW.lp.z) > 0.3 : true; (STW.lp || (STW.lp = new V())).copy(lp19);
+    if (!(qH > 0) || !STW.dt || gutS.lensIn !== STW.lin || lj19) { STW_HD.fill(-1); if (STW_PD) STW_PD.fill(0); } STW.lin = gutS.lensIn; }   // (and when the lens comes in or goes out (the cutaway), or jumps: a seek's one frame used the lens it came from, and the hold it closed over the new lens was let out at STO19_VO, 0.1 s of wall over the lens)   // (and when the lens comes in or goes out: the cutaway)
   const sc19 = qH > 0 && STW.her ? stwSightSet() : false;
   const ol19 = sc19 && STO19_CL; if (ol19) stwOutlineSet();
   STW.ry = sc19 && STO19_RAY ? qH : 0; STW.pH = pH;   // (sto19: the ray press, on what is drawn: stwRayShow)
@@ -322,7 +323,8 @@ function stoWaveApply(t, near) {
     const o = vi * 3, x = WS[o], y = WS[o + 1], z = WS[o + 2], s = ((x - aX) * dX + (y - aY) * dY + (z - aZ) * dZ) / L;
     let rq = 0; for (const g of Wv.rings) { const v = g.depth * stowRingProf(s, g); if (v > rq) rq = v; }
     let q = Math.min(1, Math.max(rq, Wv.crush * sst((s - 0.35) / 0.4), Wv.clamp, 0.18 * Wv.churn));
-    let wH = 0; if (qH > 0 && STW.her) { const fh = clamp((s - STW_SA) / STW_DS, 0, NS - 1.001), jh = Math.floor(fh); wH = qH * (STW_PR[jh] + (STW_PR[jh + 1] - STW_PR[jh]) * (fh - jh)); }   // (sto19: the clench's hold, where she lies)
+    let wH = 0; if (qH > 0 && STW.her && (STW.dt > 0 || !STO19_LP)) {   // (not on a frame with no time step (a seek, a re-step): taken at once, without its low-pass and rate cap, the hold closed 1.6 m over the lens at 124.6 (still_ab); after a seek it closes at its capped rate once play resumes)
+      const fh = clamp((s - STW_SA) / STW_DS, 0, NS - 1.001), jh = Math.floor(fh); wH = qH * (STW_PR[jh] + (STW_PR[jh + 1] - STW_PR[jh]) * (fh - jh)); }   // (sto19: the clench's hold, where she lies)
     const qx = Wv.exitShut * sst((s - 0.88) / 0.1);                            // the exit: the far pole puckers shut round the axis
     if (q <= 0 && qx <= 0 && wH <= 0) continue;
     const wet = sm(py - 0.01, py + 0.1, y); q *= wet;                         // (not below the acid: the floor and the pool's rim stay; in over the first 10 cm above it)
