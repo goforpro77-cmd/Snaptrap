@@ -470,3 +470,31 @@ Clips: `b24_rear-press-back_107.0-110.0_ps1_before-after.mp4`, `b24_deluge-burn-
   sheet happened to sample alike poses.
 Gates: seek_test OK both; still_ab toggle off vs dev 0.000% at 111.5, 114.2, 117.8; bone_turn 108 .. 122: 0 mid-shot on ps1 and detailed;
 clip_check 108 .. 122: 0 bad steps on both, tentacles 0. Clip: `docs/img/r20/end/b25_cower-deluge_113.2-118.6_ps1.mp4`.
+
+## Batch 26: she breathes through the whole stomach; the burnt hand open, beside her ear
+
+Clock on this merge: T_FALL 68.60, T_CLENCH 122.55, T_FLOOD 125.15, T_SUB 129.42, T_STILL 132.25, T_BLACK 133.65. Everything below is by anchors.
+
+**The "statue" measure, stomach before the everters and the flood** (real play, 60 fps, ps1; sum of ten joints' turn, degrees a second, per half second):
+
+| where | measured | what is on screen |
+|---|---|---|
+| 74.5 .. 75.4 | 9 .. 10 | stood hunched, arms folded, a full second of no movement |
+| 87.0 .. 88.4 | 5 .. 9 | her face close-up: head and shoulders frozen |
+| 93.0 .. 95.0 | 10 .. 17 | |
+| 97.0, 100.0 .. 100.9 | 15 | |
+| 76.5 .. 85.5 | 19 .. 36 | low but moving |
+| 123.5 .. 132.5 (the flood) | 64 .. 188 | never still: nothing to fix there |
+
+**Fix (12dz evsBreathe):** the breathing of batch 22 began at EVS.face + 1; it now begins 3.5 s after T_FALL (eased over 1 s) and runs to the same end. Same rate and depth. No new beats were added here: the acted beats of this stretch are lab18's and ev19's and they read; what was wrong was the dead hold between them.
+
+**The burn's forearm (the parent's ask), in the same commit:** her left hand goes 19 cm further back, beside her ear and behind the plane of her face (body point -0.27, 0.66, 0.01; was -0.31, 0.66, 0.20), and it is open with hooked fingers, not a fist: a new `open` field on a hand's IK target, read in 11_apply_pose (hook, under end20; off = the old grip exactly).
+**Not judged from the burn's own lens**, because that lens is broken on dev in real play (reported, face20's): at the shot's first frame it is 10 m from her head, outside the plant, and eases in from behind her over 1.2 s; her face is never seen. Clip `b26_burn-hand_…` shows the wide before it instead.
+
+**The doubled cower of batch 25:** looked at on a 30 fps strip against end20 off (114.6 .. 116.3): she folds lower and her head drops between her arms before each slug; it reads, no pop.
+
+Gates (against the dev head merged for this batch): seek_test OK on both models. still_ab with end20 off: 0.000 % at 75.0, 87.6, 94.0, 115.4, 120.0, 121.0. bone_turn 70 .. 100 and 116 .. 123: 0 frames over 25 degrees outside cuts, both models. clip_check 70 .. 123: 0 bad steps, both models (stomach worst -0.2 mm ps1 at 86.1 against dev's +0.6; +4.6 mm detailed).
+
+Clips: `b26_stomach-breathing_74.4-76.0_ps1_before-after.mp4`, `b26_burn-hand_120.2-122.0_dev-ps1-detailed.mp4`.
+
+Hooks outside my files: 11_apply_pose.js (the `open` hand, two expressions on the finger-curl line).
