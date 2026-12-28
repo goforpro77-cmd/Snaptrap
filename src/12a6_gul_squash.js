@@ -150,6 +150,27 @@ const _gsE = new Float64Array(3), _gsF = new Float64Array(3), _gsM = new Float64
    two end caps' poles) from the mapped axis segment (_gsE.._gsF), plus a little for the chords between samples. The map is smooth and
    keeps her parts' order round the axis, so the mapped surface bounds the mapped inside: every vertex the capsule covered stays covered. */
 const GSQ_NA = 8, _gsU = new V(), _gsV = new V(), _gsW = new V(); let _gsXA = 0, _gsXB = 0;
+/* (r20 clamp18, snaptrap-gul-skin: the gullet wall's own proxy of her, her body as the shader draws it. gsqCapR keeps each capsule at the squash's
+   widest local scale along it (right for holding her in), so where a ring narrows her waist or thighs the wall stood 6-9 cm off her drawn skin
+   (measured on the cut, 34-48 s, both models). Here each capsule is cut at its axis samples into short capsules, their ends mapped by the squash and their
+   radius the local scale there (the larger of its two ends), the end ones lengthened as gsqCapR's caps are (r - k r past the mapped end).
+   R0: her radii unsquashed, already clipped to her drawn extent (11b BP_SKFIT). Out: T.a / T.b / T.r / T.p (parent capsule), T.s (first sub per capsule), T.n) */
+const GSQ_TN = 5;   // (pieces a capsule: fixed, so they never re-cut as a bone's length changes)
+const GSQ_TI = { a: new Float32Array(64 * 8 * 3), b: new Float32Array(64 * 8 * 3), r: new Float32Array(64 * 8), m: new Float32Array(64 * 8 * 4), p: new Int16Array(64 * 8), s: new Int16Array(65), n: 0 }, _gsT = [0, 0, 0];
+function gsqTight(t, A, B, R0, n) { const T = GSQ_TI; T.n = 0; if (n > 64) return T; gsqAt(t); const on = GSQ.n > 0; let m = 0;
+  for (let i = 0, o = 0; i < n; i++, o += 3) { T.s[i] = m; const r = R0[i], ax = A[o], ay = A[o + 1], az = A[o + 2], bx = B[o], by = B[o + 1], bz = B[o + 2], L = Math.hypot(bx - ax, by - ay, bz - az);
+    const na = on ? GSQ_TN : 1; let px = 0, py = 0, pz = 0, pk = 1;
+    for (let f = 0; f <= na; f++) { const u = f / na, cx = ax + (bx - ax) * u, cy = ay + (by - ay) * u, cz = az + (bz - az) * u; let k = 1, wx = cx, wy = cy, wz = cz;
+      if (on) { _gsT[0] = cx; _gsT[1] = cy; _gsT[2] = cz; _gsKG = 1; k = 1; for (let ri = 0; ri < GSQ.n; ri++) k *= gsqRing(ri, _gsT[0], _gsT[1], _gsT[2], _gsT);   // (the map's own radial scale at the sample: a finite difference along the point's
+        wx = _gsT[0]; wy = _gsT[1]; wz = _gsT[2]; k = Math.min(1.3, k); }   //  shift swung with its direction, which turns over where the shift is small, and the wall shook 2x)
+      if (f > 0) { const q = m * 3, rr = r * Math.max(k, pk); let sx = px, sy = py, sz = pz, ex = wx, ey = wy, ez = wz;
+        if (on) { const dx = ex - sx, dy = ey - sy, dz = ez - sz, dl = Math.hypot(dx, dy, dz) || 1;   // (the capsule's own ends: lengthened by what the squash took off the radius)
+          if (f === 1) { const x = Math.max(0, r - rr); sx -= dx / dl * x; sy -= dy / dl * x; sz -= dz / dl * x; } if (f === na) { const x = Math.max(0, r - rr); ex += dx / dl * x; ey += dy / dl * x; ez += dz / dl * x; } }
+        T.a[q] = sx; T.a[q + 1] = sy; T.a[q + 2] = sz; T.b[q] = ex; T.b[q + 1] = ey; T.b[q + 2] = ez; T.r[m] = rr; T.p[m] = i;
+        const hx = (ex - sx) / 2, hy = (ey - sy) / 2, hz = (ez - sz) / 2; T.m[m * 4] = sx + hx; T.m[m * 4 + 1] = sy + hy; T.m[m * 4 + 2] = sz + hz; T.m[m * 4 + 3] = Math.hypot(hx, hy, hz) + rr; m++; }
+      px = wx; py = wy; pz = wz; pk = k; } }
+  T.s[n] = m; T.n = m;
+  return T; }
 function gsqCapR(ax, ay, az, bx, by, bz, r) {
   _gsW.set(bx - ax, by - ay, bz - az); const L = _gsW.length(); if (L > 1e-6) _gsW.multiplyScalar(1 / L); else _gsW.set(0, 1, 0);
   _gsU.set(1, 0, 0); if (Math.abs(_gsW.x) > 0.9) _gsU.set(0, 1, 0); _gsU.cross(_gsW).normalize(); _gsV.crossVectors(_gsW, _gsU);
