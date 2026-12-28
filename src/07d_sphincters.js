@@ -311,7 +311,7 @@ const _psL = new THREE.Matrix4();
    squash, spsSq), but the hull was cut from her capsules, which keep the squash's widest scale: the cardia's lip lay 3-9 mm off them and 60-110 mm off
    her drawn body (58-65.5 s, PS1): her hips capsules are round (r 165-190 mm) where her drawn waist is flatter (100-130 mm off their axis, front and
    back). With it on, the hull is cut from her drawn points in each band row instead (psDrawn)) */
-const PS_SKIN = (() => { try { return localStorage.getItem("snaptrap-sph-skin") === "on"; } catch (e) { return false; } })();   // (off by default: the rim lying on her moves 2x her own skin on detailed, p99 8.5 vs 4 mm a frame: for review by eye)
+const PS_SKIN = (() => { try { const v = localStorage.getItem("snaptrap-sph-skin"); return v === "on" || (v !== "classic" && LOOK.ps1); } catch (e) { return LOOK.ps1; } })();   // (parent, b16: on by default on PS1, where the rim moves with her skin (p99 7.8 vs 8.0); detailed off until its rim p99 <= 5 mm a frame (8.5 vs her skin 4.0))
 /* her drawn body for the rim: a fixed subsample of her skinned vertices (at most PS_DVN), skinned on the CPU as the GPU does and put through 12a6's
    squash (window.__clip.squash's path), once a frame and only while a ring is near her. Each is a small disc (PS_DVR: about half the mesh's spacing,
    so the band never falls between two of them into her); her tail's free end is left out as before */

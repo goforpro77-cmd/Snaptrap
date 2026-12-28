@@ -348,5 +348,7 @@ Gates with it on: seek OK on both models; clip_check 30-68 identical to dev on b
 twice as much as she does. Off by default for a review by eye.
 
 Off path: still_ab default vs dev 6/6 0.000 %, classic vs dev 8/8 0.000 %.
+
+**Parent, after the stills: on by default for PS1** (row value `auto`), where the rim moves with her skin. Detailed stays classic until its rim p99 is <= 5 mm a frame. Checked: detailed default vs dev 3/3 0.000 %, PS1 classic vs dev 3/3 0.000 %; seek OK on both models.
 Clips: `img/r19/clamp/b16_cardia_60.8-66.4_{ps1,detailed}_classic_left_on_right.mp4`, `img/r19/clamp/b16_throat_29.3-31.2_{ps1,detailed}_classic_left_on_right.mp4`;
 stills `img/r19/clamp/b16_rings_classic_left_on_right_ps1_top4_detailed_bottom4.png`.
