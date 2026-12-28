@@ -31,6 +31,9 @@
   #tune { display: grid; grid-template-columns: auto minmax(0,1fr) 46px; gap: 4px 10px; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 10px; }
   #tune input { width: 100%; accent-color: var(--acc); } #tune button { grid-column: 1 / -1; justify-self: start; }
   #tune span { font-variant-numeric: tabular-nums; color: var(--dim); }
+  [hidden] { display: none !important; } #tabs button { font-weight: 600; } #recipe { font: 12px ui-monospace, monospace; color: var(--fg); background: var(--btn); border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; width: min(420px, 90vw); }
+  #gauge { position: fixed; left: 12px; bottom: 32px; color: var(--fg); font: 13px ui-monospace, monospace; z-index: 2; background: #121013aa; padding: 2px 6px; border-radius: 4px; }
+  #tuneG { border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 10px; } #tuneG div { display: grid; grid-template-columns: 90px minmax(0,1fr) 46px; gap: 4px 10px; align-items: center; } #tuneG input { width: 100%; accent-color: var(--acc); } #tuneG span { font-variant-numeric: tabular-nums; color: var(--dim); }
   @media (pointer: coarse) { button { min-height: 40px; } }
 @media (max-width: 700px) { #designs { display: none; } #pick { display: block; } }
 </style>
@@ -38,19 +41,24 @@
 <body>
 <canvas id="cv"></canvas>
 <div id="bar">
-  <h1>Tentacles</h1>
+  <h1>Creature lab</h1>
+  <div class="grp" id="tabs" role="group" aria-label="Part"></div>
   <div class="grp" id="designs" role="group" aria-label="Design"></div><select id="pick" aria-label="Design"></select>
-  <div class="grp" role="group" aria-label="Target"><button id="tB" class="on" aria-pressed="true">Bone</button><button id="tH" aria-pressed="false">Explorer</button></div>
+  <div class="grp" id="target" role="group" aria-label="Target"><button id="tB" class="on" aria-pressed="true">Bone</button><button id="tH" aria-pressed="false">Explorer</button></div>
+  <div class="grp" id="who" role="group" aria-label="Contents" hidden><button id="wIn" class="on" aria-pressed="true">With her</button><button id="wOut" aria-pressed="false">Empty</button></div>
+  <div class="grp" id="lens" role="group" aria-label="View" hidden><button id="vCut" class="on" aria-pressed="true">Cutaway</button><button id="vIn" aria-pressed="false">Inside</button></div>
   <div class="grp" role="group" aria-label="Lighting"><button id="litS" class="on">Stomach-lit</button><button id="litL">Lit</button></div>
   <div class="grp"><button id="play" aria-label="Play or pause">Pause</button><button id="spd">1×</button></div>
   <input id="scrub" type="range" min="0" max="8" step="0.01" value="0" aria-label="Cycle time">
   <span id="phase"></span>
+  <button id="again">Restart</button>
   <button id="poke">Poke</button>
+  <button id="copy">Copy settings</button><input id="recipe" readonly hidden aria-label="Settings to paste">
   <button id="noteBtn">Notes and tuning</button>
   <span id="hint">drag: orbit · wheel / pinch: zoom · right-drag / two fingers: pan</span>
 </div>
-<div id="panel"><div id="tune"><label for="stiff">Muscle</label><input id="stiff" type="range" min="0.3" max="2.5" step="0.05" value="1"><span id="stiffV">1.00×</span><label for="grav">Weight</label><input id="grav" type="range" min="0.3" max="2.5" step="0.05" value="1"><span id="gravV">1.00×</span><label for="damp">Damping</label><input id="damp" type="range" min="0.3" max="2.5" step="0.05" value="1"><span id="dampV">1.00×</span><button id="resetT">Reset</button></div><div id="notes"></div></div>
-<div id="stats"></div>
+<div id="panel"><div id="tune"><label for="stiff">Muscle</label><input id="stiff" type="range" min="0.3" max="2.5" step="0.05" value="1"><span id="stiffV">1.00×</span><label for="grav">Weight</label><input id="grav" type="range" min="0.3" max="2.5" step="0.05" value="1"><span id="gravV">1.00×</span><label for="damp">Damping</label><input id="damp" type="range" min="0.3" max="2.5" step="0.05" value="1"><span id="dampV">1.00×</span><button id="resetT">Reset</button></div><div id="tuneG" hidden><button id="resetG">Reset</button></div><div id="notes"></div></div>
+<div id="gauge" hidden></div><div id="stats"></div>
 <script>/*THREE*/</script>
 <script>/*SRC*/</script>
 </body>

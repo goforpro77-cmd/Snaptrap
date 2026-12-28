@@ -10,7 +10,7 @@ assert mark, 'the Spewer marker moved in spewer_concepts/src.js'
 a = 'return normalize(abs(det) * sn - sign(det) * (dH.x * r1 + dH.y * r2)); }'
 assert a in core, 'perturbN moved'
 core = core.replace(a, 'vec3 g = sign(det) * (dH.x * r1 + dH.y * r2) / max(abs(det), 1e-12); g /= 1.0 + 1.6 * length(g); return normalize(sn - g); }')
-src = core + rd('tentacle_concepts', 'src.js').replace('/*GIRLSRC*/', rd('tentacle_concepts', 'girl.js')).replace('/*HEADSRC*/', rd('tentacle_concepts', 'heads.js')).replace('/*FALLSRC*/', rd('tentacle_concepts', 'takedown.js')).replace('/*SCENESRC*/', rd('tentacle_concepts', 'scenes.js')).replace('/*PACKSRC*/', rd('tentacle_concepts', 'pack.js')).replace('/*GIRL*/null', rd('tentacle_concepts', 'girl.json')).replace('/*NOTES*/{}', json.dumps(json.loads(rd('tentacle_concepts', 'notes.json'))))
+src = core + rd('tentacle_concepts', 'src.js').replace('/*GIRLSRC*/', rd('tentacle_concepts', 'girl.js')).replace('/*HEADSRC*/', rd('tentacle_concepts', 'heads.js')).replace('/*FALLSRC*/', rd('tentacle_concepts', 'takedown.js')).replace('/*GUTSRC*/', rd('tentacle_concepts', 'gut.js')).replace('/*SCENESRC*/', rd('tentacle_concepts', 'scenes.js')).replace('/*PACKSRC*/', rd('tentacle_concepts', 'pack.js')).replace('/*GIRL*/null', rd('tentacle_concepts', 'girl.json')).replace('/*NOTES*/{}', json.dumps(json.loads(rd('tentacle_concepts', 'notes.json'))))
 three = rd('vendor', 'three-r128.min.js')
 for x in (three, src): assert '</script' not in x.lower()
 page = rd('tentacle_concepts', 'page.html').replace('<script>/*THREE*/</script>', '<script>' + three + '</script>').replace('<script>/*SRC*/</script>', '<script>' + src + '</script>')

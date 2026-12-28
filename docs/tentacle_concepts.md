@@ -163,3 +163,113 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 ## The explorer as the target
 
 She is her film model, standing in the pool with one arm up. Her elbow is a hinge with limits, so it only bends the way an elbow can, and whatever wraps her lies on the measured surface of her arm. The solver drags that arm about, the pull goes into her chest and hips over planted feet, and her hair, braids and tail are springs. Following the rules in docs/REDESIGN.md, only her forearm, wrist or hand is ever held, nothing comes closer than 30 cm in front of her neck, the jaws clash shut short of her, and her clothes are never affected. `node tools/tentacle_clear.js` measures the clearance. Her model comes from `node tools/export_girl.js` (writes `girl.json`); her simulation is `tools/tentacle_concepts/girl.js`.
+
+## The gut lab: gullets, sphincters, stomachs
+
+Test pieces for choosing from; none of it is in the film. Source: `tools/tentacle_concepts/gut.js`; checks: `node tools/gut_check.js [design ...]`.
+
+Her hips and shoulders are two weights on a rod; the wall is a lattice of springy muscle that presses on her, and that pressure holds, pushes and turns her. Her hands and boots really grip the wall and tire. How far she gets is not on a timer. The wall is wrapped on her actual outline and cut open on the camera's side. She has no hat in the tubes, so her face can be seen from above.
+
+**Empty** runs a design without her. **Inside** puts the lens in there with her. **Copy settings** gives one line that says exactly what is on screen.
+
+In a tube, **squeezing harder holds her where she is**; it does not push her down faster. What sends her down is slime, a wider opening, or her getting tired. The acid never comes above her shins.
+
+### Wave gullet
+
+**What makes it read:** rings of muscle travel down the tube, one about every two seconds. The tube narrows behind her and goes slack ahead. She braces her knees, claws up a hand's width and loses it again on the next wave. She ends about 1.2 m down.
+
+**Try:** slime up to 2 and she is at the bottom long before the end; slime down to 0.5 and she hardly moves. In a tube, **squeezing harder holds her where she is**; it does not push her down faster. What sends her down is slime, a wider opening, or her getting tired.
+
+**For the film:** the closest to a real swallow, and the easiest to cut to a heartbeat.
+
+**Cost:** about 12.2 ms of CPU a frame for physics and mesh, 109k triangles, 29 draws, explorer included (cloud machine, not a phone).
+
+### Barbed gullet
+
+**What makes it read:** horny barbs all point down, like a sea turtle's throat. They lie flat while she slides and stand up when she climbs, so every bit of ground she loses is hard to win back. She goes about 1.9 m down, the furthest of the three.
+
+**Try:** the Inside view: this one is built for it. Turn her strength up and she still does not get out.
+
+**For the film:** it says 'one way only' without a word. The barbs catch and scrape; they never pierce.
+
+**Cost:** about 11.8 ms of CPU a frame for physics and mesh, 186k triangles, 30 draws, explorer included (cloud machine, not a phone).
+
+### Corkscrew gullet
+
+**What makes it read:** one thick fold winds down the tube and turns. It walks her down like a screw and turns her as she goes, about 1.3 m and a third of a turn.
+
+**Try:** tempo 1.6 for a frantic version, squeeze 0.6 to let her slip past the fold.
+
+**For the film:** the most alien of the three, and it gives a reason for her to face the lens and then turn away.
+
+**Cost:** about 11.8 ms of CPU a frame for physics and mesh, 109k triangles, 29 draws, explorer included (cloud machine, not a phone).
+
+### Purse-string
+
+**What makes it read:** a pleated ring that clenches hard, gapes for under half a second, and clenches again. She goes through in stages (legs, waist, chest, neck) in about 12 s.
+
+**Try:** squeeze 1.5: it holds her at the chest and never lets her through. Slime 2: she shoots through in half a second.
+
+**For the film:** closest to the rings the film has now, so it is the fair comparison.
+
+**Cost:** about 12 ms of CPU a frame for physics and mesh, 109k triangles, 29 draws, explorer included (cloud machine, not a phone).
+
+### Iris
+
+**What makes it read:** six thick flaps that slide over each other and twist shut like a camera iris. They bend down round her as she passes. About 13 s.
+
+**Try:** Empty and Inside together, to watch the flaps close. Opening 0.8 and she stays stuck.
+
+**For the film:** the cleanest silhouette from above, and the least like an animal. Good for a door that shuts behind her.
+
+**Cost:** about 12.6 ms of CPU a frame for physics and mesh, 112k triangles, 35 draws, explorer included (cloud machine, not a phone).
+
+### Toothed ring
+
+**What makes it read:** three uneven rows of hooked teeth that snap about once a second and point the way she is going. They fold flat against the wall where she is, then stand up again behind her. About 9 s, the quickest.
+
+**Try:** tempo 1.6 with squeeze 1.3 for a chewing gate.
+
+**For the film:** the most violent. The teeth grip and scrape; they do not cut her.
+
+**Cost:** about 12.1 ms of CPU a frame for physics and mesh, 120k triangles, 31 draws, explorer included (cloud machine, not a phone).
+
+### Double gate
+
+**What makes it read:** two rings that take turns. When the first opens the second is shut, so she drops into the gap, the first closes over her head, and then the second takes her boots. About 14 s for both.
+
+**Try:** squeeze 1.5: she never gets past the first.
+
+**For the film:** the only one with a beat in the middle where she thinks she is through.
+
+**Cost:** about 12 ms of CPU a frame for physics and mesh, 109k triangles, 29 draws, explorer included (cloud machine, not a phone).
+
+### Churning stomach
+
+**What makes it read:** heavy folds. One side swings in and shoves her, then the other side answers, and she steps, braces and pushes back with whichever hand can reach.
+
+**Try:** squeeze 1.5 for a real crush. Opening 1.25 and it can barely reach her.
+
+**For the film:** the most like a real stomach. It throws her about, so it needs a wide shot.
+
+**Cost:** about 13.6 ms of CPU a frame for physics and mesh, 114k triangles, 30 draws, explorer included (cloud machine, not a phone).
+
+### Gizzard
+
+**What makes it read:** two ridged plates close from the sides and grind up and down. She holds them off with her arms until she has to turn sideways to fit.
+
+**Try:** watch the gap in the corner reading while you change her strength.
+
+**For the film:** the clearest threat of the three, and one she could jam with something.
+
+**Cost:** about 9.2 ms of CPU a frame for physics and mesh, 114k triangles, 30 draws, explorer included (cloud machine, not a phone).
+
+### Honeycomb stomach
+
+**What makes it read:** deep cells, like tripe. The whole chamber breathes slowly in and then closes on her from every side at once, for about a second.
+
+**Try:** folds 0 against folds 2, to see how much the lining does on its own.
+
+**For the film:** the best lining. It could be used on either of the other two.
+
+**Cost:** about 11.3 ms of CPU a frame for physics and mesh, 114k triangles, 30 draws, explorer included (cloud machine, not a phone).
