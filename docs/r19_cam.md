@@ -209,3 +209,15 @@ Gates: still_ab off vs a v41.06-head build (off) at 72.8 114.9 116.9 121.0 125.0
 With X-ray off these shots are as before (still_ab on vs base, X-ray off, at 27.4 44.6 51.8 58.3: 0.000%).
 
 Gates: still_ab off vs a v41.06-head build (off) at 27.4 44.6 51.8 58.3 59.0 122.7: 0.000%. seek_test ps1 and detailed: OK.
+
+## Batch 16 (v41.06: face20's table, the marginal face shots)
+
+| Shot | Before | After |
+|---|---|---|
+| Under the lip (her face) 21.48 | a profile | the lens 30 deg round her head toward her face (side latched, eased 0.25 s): three-quarter on her face. Clips `47_*` |
+| She might get out (her face) 65.62 | a whole-body section: the top of her head to the lens as she looks down | the X-ray face section (reach 1.1 m): her face front on. Clips `48_*` |
+| Sliding out (her face) 67.05 | the same | the face section: her face front on, arms up. Clips `49_*` |
+
+"Her face: the ring closes" (31.55): her face reads, front on, down the tube (smaller than 15% only in its first frames): left. With X-ray off these are as before, but for "Under the lip".
+
+Gates: still_ab off vs a v41.06-head build (off) at 21.6 21.95 65.8 66.2 67.3 113.2: 0.000%; X-ray off, on vs base, 65.8 67.3: 0.000%. seek_test ps1 and detailed: OK. Lens probe: < 0.03 m, 2.9 deg a frame.
