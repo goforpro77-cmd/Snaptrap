@@ -8782,6 +8782,10 @@ function gulLegHold(P, t) { if (!LAB19 || !LEGHOLD19) return;
   // (r20, parent / clamp18: the hold wins: the surges are crushed back, never legs getting free. Her feet kept within ~24 cm (they went to 39):
   //  both knees drive up together with only a little alternation, the scissor and twist small, the thighs squeezed together on each surge)
   const kU = sg * (0.05 + 0.24 * e);
+  /* (r21 qa20 #28: through eleven gullet shots her knees read as one straight pair, both 22-26 deg and within 5 of each other. Now one leg
+     drawn up as the other slides down, trading slowly (a few seconds a trade, uneven), never in step) */
+  const dk = w * 0.16 * Math.sin(t * 0.95 + 2.2 * afbm(t * 0.22, 411)), dk2 = w * 0.05 * Math.sin(t * 1.7 + 1.1);
+  P.lKnee += dk + dk2 + 0.04 * w; P.rKnee += -dk + 0.04 * w; P.lHip -= 0.55 * dk + 0.4 * dk2; P.rHip += 0.55 * dk;
   P.lKnee += kU * (0.75 + 0.25 * sc); P.rKnee += kU * (0.75 - 0.25 * sc);
   P.lHip += sg * 0.05 * sc2 - 0.13 * bk - 0.5 * kU * 0.75; P.rHip -= sg * 0.05 * sc2 + 0.13 * bk + 0.5 * kU * 0.75;   // (the hips flex with the knees, so the feet come up along her, not out)
   P.lHipY = sg * 0.06 * tw; P.rHipY = -sg * 0.06 * Math.sin(ph * 1.31 + 1.6); P.lHipZ = sg * 0.03 * e; P.rHipZ = -sg * 0.03 * e;   // (pressed together under the ring)
