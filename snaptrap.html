@@ -11114,6 +11114,9 @@ function updateBodyProxy() {
     }
   });
   if (_gsqReady && GSQ_T !== null) gsqRawStore(GSQ_T, A, B, RB, BP.n);   // (round 18 r6 review, gul18, peri only: her capsules unsquashed, for the gullet's drape, 12a6)
+  if (BP_SKINON && _gsqReady && GSQ_T !== null && !GSQ_RAW) { const SK = BP.sk || (BP.sk = new Float32Array(BP.n));   // (r20 clamp18, snaptrap-gul-skin: the gullet wall's tight proxy, her drawn body squashed, 12a6 gsqTight)
+    for (let i = 0; i < BP.n; i++) { const f = BP_SKFIT[BP.part[i]]; SK[i] = f ? Math.min(RB[i] + BP.wp[i], f + BP_SKPAD) : RB[i] + BP.wp[i]; }
+    BP.tight = gsqTight(GSQ_T, A, B, SK, BP.n); }
   if (!(_gsqReady && GSQ_T !== null && !GSQ_RAW && gsqCaps(GSQ_T, A, B, BP.r, RB, BP.n))) BP.r.set(RB);
   BP.raw = GSQ_RAW && _gsqReady && GSQ_T !== null && gsqAt(GSQ_T).n > 0;   // (unsquashed while a ring is on her: applyPose rebuilds it after her secondary motion)   // (round 14b, 12a6: a gullet ring squeezes her capsules as it squeezes her drawn body)
   BP.defs.forEach((d, i) => {
@@ -11173,8 +11176,8 @@ function bodyPushOut(p, margin) {
 }
 /* where the ray O + tD (|D| = 1) enters and leaves capsule i inflated to radius R0: returns the exit (-1 if it misses), entry in _bpE.v */
 const _bpE = { v: 0 };
-function capRayExit(i, ox, oy, oz, dx, dy, dz, R0) {
-  const A = BP.a, B = BP.b, o = i * 3, ax = A[o], ay = A[o + 1], az = A[o + 2];
+function capRayExit(i, ox, oy, oz, dx, dy, dz, R0, A = BP.a, B = BP.b) {
+  const o = i * 3, ax = A[o], ay = A[o + 1], az = A[o + 2];
   const bax = B[o] - ax, bay = B[o + 1] - ay, baz = B[o + 2] - az, oax = ox - ax, oay = oy - ay, oaz = oz - az;
   const baba = bax * bax + bay * bay + baz * baz, bard = bax * dx + bay * dy + baz * dz, baoa = bax * oax + bay * oay + baz * oaz, rdoa = dx * oax + dy * oay + dz * oaz, oaoa = oax * oax + oay * oay + oaz * oaz;
   let ex = -1, en = 1e9;
@@ -11217,7 +11220,22 @@ function capsAcrossPlane(px, py, pz, nx, ny, nz, pad) {
   }
   return n;
 }
+/* (r20 clamp18, snaptrap-gul-skin: the gullet wall's exits off her drawn surface. Measured, 39 s, both models: her proxy plus its wall pad stood
+   25-45 mm out from her drawn body on her tail, thighs and feet, 15-25 on her hands and chest (the proxy is fat for her own collisions), so the wall
+   could never lie on her. Per part, her drawn extent off the capsule's axis (about its p97, the larger of the two models) + BP_SKPAD; it only ever
+   lowers the radius. 12a6 gsqTight then maps it through the squash as the shader draws her. 12a sets BP_SKUSE round the gullet's exits only.
+   Off by default: hug under the peak PS1 63 -> 94 %, but the wall then copies her limbs' motion, jitter within shots p99 3.0 -> 5.8, docs/r19_clamp.md) */
+const BP_SKINON = (() => { try { return localStorage.getItem("snaptrap-gul-skin") === "on"; } catch (e) { return false; } })(), BP_SKPAD = 0.005;
+const BP_SKFIT = { thighL: 0.135, thighR: 0.135, shinL: 0.08, shinR: 0.08, footL: 0.08, footR: 0.08, handL: 0.066, handR: 0.066, chestL: 0.11, chestR: 0.112, earL: 0.095, earR: 0.095,
+  tail0: 0.07, tail1: 0.07, tail2: 0.075, tail3: 0.072, tail4: 0.068, tail5: 0.068, tail6: 0.068, tail7: 0.068 };
+let BP_SKUSE = false;
 function bodyRayExitList(n, ox, oy, oz, dx, dy, dz, margin, maxEntry, from = 0) {
+  if (BP_SKUSE && BP.tight && BP.tight.n) { let best = from; const T = BP.tight, TM = T.m;   // (r20 clamp18: off her squashed, drawn body: each listed capsule's short pieces)
+    for (let k = 0; k < n; k++) { const i = BP_LIST[k]; for (let j = T.s[i]; j < T.s[i + 1]; j++) {
+      const mx = TM[j * 4] - ox, my = TM[j * 4 + 1] - oy, mz = TM[j * 4 + 2] - oz, al = mx * dx + my * dy + mz * dz, R1 = TM[j * 4 + 3] + margin;
+      if (al + R1 <= best || mx * mx + my * my + mz * mz - al * al > R1 * R1) continue;
+      const e = capRayExit(j, ox, oy, oz, dx, dy, dz, T.r[j] + margin, T.a, T.b); if (e > best && _bpE.v < maxEntry) best = e; } }
+    return best; }
   let best = from; const M = BP.m;
   for (let k = 0; k < n; k++) { const i = BP_LIST[k];
     const mx = M[i * 4] - ox, my = M[i * 4 + 1] - oy, mz = M[i * 4 + 2] - oz, al = mx * dx + my * dy + mz * dz, R1 = M[i * 4 + 3] + margin + BP.wp[i];
@@ -14784,6 +14802,27 @@ const _gsE = new Float64Array(3), _gsF = new Float64Array(3), _gsM = new Float64
    two end caps' poles) from the mapped axis segment (_gsE.._gsF), plus a little for the chords between samples. The map is smooth and
    keeps her parts' order round the axis, so the mapped surface bounds the mapped inside: every vertex the capsule covered stays covered. */
 const GSQ_NA = 8, _gsU = new V(), _gsV = new V(), _gsW = new V(); let _gsXA = 0, _gsXB = 0;
+/* (r20 clamp18, snaptrap-gul-skin: the gullet wall's own proxy of her, her body as the shader draws it. gsqCapR keeps each capsule at the squash's
+   widest local scale along it (right for holding her in), so where a ring narrows her waist or thighs the wall stood 6-9 cm off her drawn skin
+   (measured on the cut, 34-48 s, both models). Here each capsule is cut at its axis samples into short capsules, their ends mapped by the squash and their
+   radius the local scale there (the larger of its two ends), the end ones lengthened as gsqCapR's caps are (r - k r past the mapped end).
+   R0: her radii unsquashed, already clipped to her drawn extent (11b BP_SKFIT). Out: T.a / T.b / T.r / T.p (parent capsule), T.s (first sub per capsule), T.n) */
+const GSQ_TN = 5;   // (pieces a capsule: fixed, so they never re-cut as a bone's length changes)
+const GSQ_TI = { a: new Float32Array(64 * 8 * 3), b: new Float32Array(64 * 8 * 3), r: new Float32Array(64 * 8), m: new Float32Array(64 * 8 * 4), p: new Int16Array(64 * 8), s: new Int16Array(65), n: 0 }, _gsT = [0, 0, 0];
+function gsqTight(t, A, B, R0, n) { const T = GSQ_TI; T.n = 0; if (n > 64) return T; gsqAt(t); const on = GSQ.n > 0; let m = 0;
+  for (let i = 0, o = 0; i < n; i++, o += 3) { T.s[i] = m; const r = R0[i], ax = A[o], ay = A[o + 1], az = A[o + 2], bx = B[o], by = B[o + 1], bz = B[o + 2], L = Math.hypot(bx - ax, by - ay, bz - az);
+    const na = on ? GSQ_TN : 1; let px = 0, py = 0, pz = 0, pk = 1;
+    for (let f = 0; f <= na; f++) { const u = f / na, cx = ax + (bx - ax) * u, cy = ay + (by - ay) * u, cz = az + (bz - az) * u; let k = 1, wx = cx, wy = cy, wz = cz;
+      if (on) { _gsT[0] = cx; _gsT[1] = cy; _gsT[2] = cz; _gsKG = 1; k = 1; for (let ri = 0; ri < GSQ.n; ri++) k *= gsqRing(ri, _gsT[0], _gsT[1], _gsT[2], _gsT);   // (the map's own radial scale at the sample: a finite difference along the point's
+        wx = _gsT[0]; wy = _gsT[1]; wz = _gsT[2]; k = Math.min(1.3, k); }   //  shift swung with its direction, which turns over where the shift is small, and the wall shook 2x)
+      if (f > 0) { const q = m * 3, rr = r * Math.max(k, pk); let sx = px, sy = py, sz = pz, ex = wx, ey = wy, ez = wz;
+        if (on) { const dx = ex - sx, dy = ey - sy, dz = ez - sz, dl = Math.hypot(dx, dy, dz) || 1;   // (the capsule's own ends: lengthened by what the squash took off the radius)
+          if (f === 1) { const x = Math.max(0, r - rr); sx -= dx / dl * x; sy -= dy / dl * x; sz -= dz / dl * x; } if (f === na) { const x = Math.max(0, r - rr); ex += dx / dl * x; ey += dy / dl * x; ez += dz / dl * x; } }
+        T.a[q] = sx; T.a[q + 1] = sy; T.a[q + 2] = sz; T.b[q] = ex; T.b[q + 1] = ey; T.b[q + 2] = ez; T.r[m] = rr; T.p[m] = i;
+        const hx = (ex - sx) / 2, hy = (ey - sy) / 2, hz = (ez - sz) / 2; T.m[m * 4] = sx + hx; T.m[m * 4 + 1] = sy + hy; T.m[m * 4 + 2] = sz + hz; T.m[m * 4 + 3] = Math.hypot(hx, hy, hz) + rr; m++; }
+      px = wx; py = wy; pz = wz; pk = k; } }
+  T.s[n] = m; T.n = m;
+  return T; }
 function gsqCapR(ax, ay, az, bx, by, bz, r) {
   _gsW.set(bx - ax, by - ay, bz - az); const L = _gsW.length(); if (L > 1e-6) _gsW.multiplyScalar(1 / L); else _gsW.set(0, 1, 0);
   _gsU.set(1, 0, 0); if (Math.abs(_gsW.x) > 0.9) _gsU.set(0, 1, 0); _gsU.cross(_gsW).normalize(); _gsV.crossVectors(_gsW, _gsU);
@@ -15646,7 +15685,9 @@ function gulPass(t, write) {
     const wr = nL ? lerp(wrapB, 1, thR) * slvK * sm(0, 4, i) * sm(0, 6 - 4 * cR, rows - 1 - i) * sst((dc - GUL_LENS_R) / (0.3 - 0.22 * cR)) : 0, wrE = gqE > 0 && nL ? Math.max(wr, (GUL_WRACK ? Math.min(1, GUL_GQK * gqE) : gqE) * sm(0, 4, i) * sm(0, 6 - 4 * cR, rows - 1 - i) * sst((dc - GUL_LENS_R) / (0.3 - 0.22 * cR))) : wr;   // (a ring wraps her whatever the drape is doing)
     const pRg = nL && pzW > 0 ? Math.min(1, 1.4 * pulseRing(t, um)) : 0, gapR = nL && pzW > 0 ? PULSE_TON * pzW * (1 - Math.max(pRg, pAll)) * (1 - thR) : 0;   // (pRg: under the ring it clamps most of the way from her drape onto her exits; all the way, her drawn head stood past its capsule there: 8 cm through at 35.3)   // (eased off toward the lens over 0.3 m: it used to switch off on the first ring within reach, a step in the wall)
     if (nL) {
+      BP_SKUSE = BP_SKINON;   // (r20 clamp18: off her drawn surface, 11b BP_SKFIT)
       for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3; EX[j] = bodyRayExitList(nL, cx, cy, cz, (base[o] - cx) * iR, (base[o + 1] - cy) * iR, (base[o + 2] - cz) * iR, MGE, GUL_R + WALL_SLACK, 0); }
+      BP_SKUSE = false;
       if (tau > 0) for (let j = 0; j < cols - 1; j++) { const x = GUL_TX[i * cols + j]; if (x > 0 && EX[j] > 0 && GUL_TF.a <= i && i <= GUL_TF.b) EX[j] = lerp(EX[j], Math.min(x, EX[j]), tau); }
       if (exK > 0) { const ft = GUL_EXFT.t, fresh = ft === null || t < ft - 1e-6 || t - ft > 0.1, fall = fresh ? 0 : GUL_CLFALL * (GUL_PERI ? GUL_CLFP + GUL_CLFW * gq : 1) * (t - ft), F = GUL_EXF, b0 = i * cols;   // (peri batch 1: under a wave the held exits fall with her squash, GUL_CLFW: held at 80 mm/s they stood the crush 30-130 mm off her squashed body, 39.8)
         for (let j = 0; j < cols - 1; j++) { const x = EX[j], y = fresh ? x : Math.max(x, F[b0 + j] - fall), yy = y > 0.25 * GUL_MG ? y : x; if (write) F[b0 + j] = yy; EX[j] = lerp(x, yy, Math.max(gcR, exT)); } }
@@ -26365,6 +26406,7 @@ const SETUP_LIST = [
   ["snaptrap-gul-drips", "Gullet drips", [["none", "None (glands only)"], ["drips", "Drips (v40.86)"]], "Throat and gullet"],
   ["snaptrap-gul-release", "Gullet clamp lets go", [["late", "After the cut to the second mouth"], ["classic", "Before it (v40.90)"]], "Throat and gullet"],
   ["snaptrap-gul-glint", "Gullet lining glints", [["soft", "Soft (no white shards)"], ["sharp", "Sharp (v40.97)"]], "Throat and gullet"],
+  ["snaptrap-gul-skin", "The gullet on her body", [["classic", "Classic (her collision capsules)"], ["on", "On her drawn body (as squashed; tighter, shakes more)"]], "Throat and gullet"],
   ["snaptrap-gul-steady", "Gullet wall closing", [["steady", "Steady (no sawtooth as a ring closes)"], ["classic", "Classic (v41.02)"]], "Throat and gullet"],
   ["snaptrap-fun-gulp", "The gulp (funnel)", [["heavy", "Heavy: thick ring, the mouth cinches, slack rebound"], ["classic", "Classic (v40.98)"]], "Throat and gullet"],
   ["snaptrap-fun-arms", "The rim under her arms", [["on", "Gives under her forearms"], ["off", "Classic (v40.99)"]], "Throat and gullet"],

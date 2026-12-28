@@ -279,3 +279,40 @@ Clips (docs/img/r19/clamp/):
     comes back on; spreading need and push-outs along the tube; rate-limiting the proxy's radii.
 - By eye at half speed (b14_kick_42.4-43.2_halfspeed_detailed_left_ps1_right.mp4): the flesh over her legs lifts with the kick and
   follows it from frame to frame. No pop and no buzz. Same character as the weld rows.
+
+## Batch 15: the gullet wall against her drawn body (snaptrap-gul-skin, default classic)
+
+The parent's lead, measured. On the section cuts (33, 34, 39, 40.5, 46, 48 s) the wall stood 10-45 mm off her collision proxy, but 70-105 mm (PS1
+median) off her body as drawn. Measured as point-to-triangle distance to her skinned mesh, after 12a6's squash (`window.__clip.squash`, the shader's twin).
+Two causes:
+- **The squash.** The shader moves her vertices up to 14 cm toward the gullet's axis (p90 63 mm). 12a6's `gsqCapR` gives each capsule the squash's
+  *widest* local scale along it, which is right for keeping her contained. But at 34 s the wall lay 11-13 mm from her unsquashed thigh and 80-100 mm
+  from the squashed one.
+- **The proxy is fat for her own collisions.** Her tail, thighs and feet stood 25-45 mm proxy-plus-pad off her drawn extent, and her hands and chest 15-25 mm.
+
+The toggle: the gullet's exits (12a `bodyRayExitList`, the rows under nL) come off a tight proxy, 12a6 `gsqTight`. Each capsule is cut into 5 pieces,
+their ends mapped through the squash, and their radius is the map's own radial scale there (`gsqRing`'s factor). The radii are clipped first to her drawn
+extent per part plus 5 mm (`BP_SKFIT`, about p97 of the two models). The tight proxy encloses her squashed body: her vertices' p99 is 0 mm outside it.
+
+| | dev | on |
+|---|---|---|
+| hug under the ring's peak, PS1 | 63 % | 94 % |
+| hug under the ring's peak, detailed | 90 % | 98 % |
+| grip hug median, PS1 / detailed | 34 / 52 % | 59 / 67 % |
+| cut gap to her drawn body, PS1 median (6 times) | 88-104 mm | 70-85 mm |
+| cut gap to her drawn body, detailed median | 72-88 mm | 62-82 mm |
+| clip_check 30-68, gullet bad steps | 0 / 0 | 0 / 0 |
+| jitter within shots p99 (wall near her), PS1 / detailed | 3.03 / 3.08 | 5.77 / 5.88 |
+
+It fails the jitter gate, so it is **off by default**; Run setup has the row. Lying closer, the wall copies her limbs' own motion; jtop puts the worst
+vertices by her chest, arms, hands and feet. These did not change the jitter: a fixed piece count, the map's own scale in place of a finite difference,
+and a 3-frame trailing mean of the radii. Without the drawn-extent clip (pieces only) it is hug 91 % / grip 50 % / p99 4.29.
+
+The rest of the gap is the wall's design, not the proxy. Per spoke, after the exits: at 34 s the push and spread add 74 mm median (`sbSpread`, the bulge
+round where she presses) and the relax 13 mm. At 39 and 46 s the row target adds 7-14 mm, the push 7-13 mm and the relax 6-10 mm. The hold
+(GUL_EXF) adds 0-30 mm at p75. The dilation across spokes (GUL_DROP) and the tonic gap (GULW_GAP) changed nothing. Pushing off the tight proxy as well
+(a swap of BP's arrays round `sbSpread`) moved only 34 s, so it was dropped. The PS1 target (cut median <= 15 mm) is not reachable with a ring-based
+wall on a concave cut of her (between her legs, round her tail).
+
+Off path: still_ab classic vs dev 10/10 0.000 %, default vs dev 5/5 0.000 %; seek OK on both models.
+Stills and clip: `img/r19/clamp/b15_skin_39_classic_left_on_right_ps1_top.png`, `img/r19/clamp/b15_skin_wave_38.4-41.6_ps1_classic_left_on_right.mp4`.
