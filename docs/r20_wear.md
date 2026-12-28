@@ -540,3 +540,24 @@ no amber, no steam. The wear starts at the fall into the stomach, which neither 
 
 Gates: seek_test OK on ps1 and detailed; still_ab with wear20 and film20 both off against dev v41.06, 11 times 19-141 s: 0.000%
 on both models; shader probe 4 variants 0 failing. No new hooks outside my files.
+
+## 24. Batch 22: eaten patches are dark and wet; no pale rims, no lace (QA #59)
+
+QA read the damage as a "pale grey lace pattern, like crochet or lichen". The cause was three things of mine: a fine cell
+pattern, a pale ring round every pit and hole (batch 21 made the gloves' near white), and leather bleached to grey.
+- Patches are fewer and larger (the cell pattern is about half the frequency, its finest layer almost gone).
+- Cloth: a dark soaked centre, a dark-brown rim, and on one side of some patches a hairline of dull tan thread. No pale ring.
+- Leather (gloves, boots, straps): pits dark, wet and sunken; worn leather stays brown, duller and darker, not grey.
+- Holes: a dark-brown rim; the fizz on it halved. Batch 21's near-white glove rim is gone.
+- Forearm fur: darker matted patches with a soft darker edge; the pale edge is gone.
+- Cloth bleaching is weaker and warmer.
+Before/after (`img/r20/wear/b22_dark_patches_before_after.png`: top dev, middle new detailed, bottom new PS1; 117, 122.4,
+128.2 s); sheets `b22_sheet_117_to_132_detailed.png`, `_ps1.png`.
+Still there: at 117 s, mid-deluge, a blue-grey speckled patch on her near glove on both models. I have not found its cause.
+
+QA #63 (a lumpy brown shape from her mouth to her chest): in `b22_burn_stills.png` (119.2, 120.1 s, both models) nothing hangs
+from her mouth; one small drop and the string sit at her chin over the bandana. On this dev head (af8889a) her forearm is still
+not in that frame.
+
+Gates: seek_test OK on ps1 and detailed; still_ab with wear20 and film20 both off against dev af8889a, 11 times 19-141 s:
+0.000% on both models; shader probe 4 variants 0 failing. No new hooks outside my files.
