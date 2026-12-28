@@ -15591,30 +15591,50 @@ const gulSoftLim = (r, lim) => { const d = r - lim + 0.5 * GUL_SLK; return d <= 
    * at every extra crest the wall is laid down onto her drawn, squashed body (the pinch: the four have their own crush);
    * round every crest, the four and the extra, the flesh shoved ahead of it and left behind it bulges out PV_A (7 cm) along her stretch.
    Smooth in t, pure in t (seek-safe); after the hold (never into her: the pinch stops PERI_SMG off her, the bulge only goes out). */
-const PERI_VIS = GUL_PERI && (() => { try { return localStorage.getItem("snaptrap-peri-vis") !== "classic"; } catch (e) { return true; } })();
-const PV_A = 0.07, PV_DB = 0.3, PV_SB = 0.13, PV_SP = 0.11, PV_PIN = 0.9, PV_HER = 1.0, PV_MG = 0.012, PV_TS = 0.12, PV_T = { t: null };
-let PV_X = null, PV_V = null;
-const PERI_VTC = (() => { if (!PERI_VIS) return []; const T = PERI_TC, o = []; for (let k = 0; k + 1 < T.length; k++) { const g = T[k + 1] - T[k], n = Math.max(0, Math.round(g / 2.75) - 1); for (let q = 1; q <= n; q++) o.push(T[k] + g * q / (n + 1)); } return o; })();
+const PV_MODE = (() => { if (!GUL_PERI) return "classic"; try { const v = localStorage.getItem("snaptrap-peri-vis"); return v === "classic" || v === "off" ? "classic" : v === "on" ? "on" : "bold"; } catch (e) { return "bold"; } })();
+const PERI_VIS = PV_MODE !== "classic", PV_BOLD = PV_MODE === "bold";
+/* (r20 clamp18, "bold", the default; parent: "it must be UNMISSABLE at film size"): every crest, the four and the extra, runs the whole tube
+   (PV_RUN m either side of her hips, faded at the tube's ends), shuts the empty tube to PV_SHUT off the axis and pinches her where she is; the
+   flesh either side of it bulges PV_AB out (and the outer skin with it: the crests go into GULW_RQ / GULW_BG after the pass, which the
+   shading and the section's thickness read: dark dense band at the neck, pale thick swell either side); between crests the wall settles
+   PV_REL off her (on her, never 30 cm off as in the coil, never her limbs freed: the wall, not her). Bold crests keep her pace all the way
+   (PERI_VR m/s past her, never periRel's speed-up away from her: through the empty tube they swept a vertex shut and open in 3 frames, 53.9). */
+const PV_A = PV_BOLD ? 0.12 : 0.07, PV_DB = PV_BOLD ? 0.34 : 0.3, PV_SB = PV_BOLD ? 0.15 : 0.13, PV_SP = PV_BOLD ? 0.13 : 0.11, PV_PIN = 0.9, PV_HER = 1.0, PV_MG = 0.012, PV_TS = 0.12, PV_T = { t: null },
+  PV_RUN = 7.5, PV_SHUT = 0.05, PV_REL = 0.04;
+let PV_X = null, PV_V = null, PV_RQ = null, PV_BG = null;
+const PERI_VTC = (() => { if (!PERI_VIS) return []; const T = PERI_TC, o = []; for (let k = 0; k + 1 < T.length; k++) { const g = T[k + 1] - T[k], n = Math.max(0, Math.round(g / 2.75) - 1); for (let q = 1; q <= n; q++) o.push(T[k] + g * q / (n + 1)); }
+  if (PV_BOLD) { o.unshift(T[0] - 2.75); o.push(T[T.length - 1] + 2.75); } return o; })();   // (bold: one more each end: coming down the tube before the first, running on after the last)
 const _pvC = [];
-function periVisCrests(t) { const L = _pvC; L.length = 0; const on = periOn(t) * (1 - gulSlamW(t)); if (on <= 0) return L; let ms = NaN;
-  const add = (tc, x) => { const u = t - tc; if (u < -12 || u > 12) return; const r = periRel(u); if (r <= -PERI_BORN || r >= PERI_GONE) return;
-    const d = on * sst((r + PERI_BORN) / 0.4) * (1 - sst((r - PERI_GONE + 0.6) / 0.6)); if (d <= 1e-4) return; if (ms !== ms) ms = periMs(t); L.push(ms + r, d, x); };
+const pvOn0 = (t) => periOn(t) * (1 - gulSlamW(t));
+const pvOn = (t) => { if (!PV_BOLD) return pvOn0(t); let a = 0; for (let k = 0; k <= 8; k++) a += pvOn0(t - 0.1 * k); return a / 9; };   // (bold: eased in and out over 0.8 s: the choke's 0.25 s edge brought every crest, bulge and the ease-off in at once, 53.9)
+let _pvOnV = 0;
+function periVisCrests(t) { const L = _pvC; L.length = 0; const on = pvOn(t); _pvOnV = on; if (on <= 0) return L; let ms = NaN;
+  const add = (tc, x) => { const u = t - tc; if (u < -16 || u > 16) return; const r = PV_BOLD ? PERI_VR * u : periRel(u), b0 = PV_BOLD ? PV_RUN : PERI_BORN, g0 = PV_BOLD ? PV_RUN : PERI_GONE; if (r <= -b0 || r >= g0) return;
+    const d = on * sst((r + b0) / 0.4) * (1 - sst((r - g0 + 0.6) / 0.6)); if (d <= 1e-4) return; if (ms !== ms) ms = periMs(t); L.push(ms + r, d, PV_BOLD ? 1 : x); };
   for (const tc of PERI_TC) add(tc, 0); for (const tc of PERI_VTC) add(tc, 1); return L; }
-function periVis(t, rows, cols, base, iR, WS, GC, GT) { const C = periVisCrests(t), dt = t - PV_T.t, fr = PV_T.t === null || !(dt >= 0 && dt <= 0.1); PV_T.t = t; if (!C.length) return; const hm = herM(t);
-  if (!PV_X || PV_X.length !== rows * cols) { PV_X = new Float32Array(rows * cols); PV_V = new Float32Array(rows * cols); }
-  for (let i = 1; i < rows - 1; i++) { const um = i / (rows - 1) * GUL_LEN, wh = 1 - sm(PV_HER, PV_HER + 0.35, Math.abs(um - hm - 0.1)); if (wh <= 0) continue;
+function periVis(t, rows, cols, base, iR, WS, GC, GT) { const C = periVisCrests(t), dt = t - PV_T.t, fr = PV_T.t === null || !(dt >= 0 && dt <= 0.1); PV_T.t = t; if (!C.length) { if (PV_X) PV_X.fill(0); return; } const hm = herM(t);
+  if (!PV_X || PV_X.length !== rows * cols) { PV_X = new Float32Array(rows * cols); PV_V = new Float32Array(rows * cols); PV_RQ = new Float32Array(rows); PV_BG = new Float32Array(rows); }
+  for (let i = 1; i < rows - 1; i++) { const um = i / (rows - 1) * GUL_LEN, dh = Math.abs(um - hm - 0.1), wh = 1 - sm(PV_HER, PV_HER + 0.35, dh), we = PV_BOLD ? sm(0.15, 0.55, um) * (1 - sm(GUL_LEN - 0.7, GUL_LEN - 0.3, um)) : wh;   // (bold: the whole tube, not its welds)
+    PV_RQ[i] = PV_BG[i] = 0; if (we <= 0) { PV_X.fill(0, i * cols, (i + 1) * cols); continue; }
     let bu = 0, pn = 0; for (let c = 0; c < C.length; c += 3) { const d = um - C[c], de = C[c + 1]; bu = Math.max(bu, de * (Math.exp(-(((d - PV_DB) / PV_SB) ** 2)) + Math.exp(-(((d + PV_DB) / PV_SB) ** 2)))); if (C[c + 2]) pn = Math.max(pn, de * Math.exp(-((d / PV_SP) ** 2))); }
-    bu *= wh * (1 - Math.min(1, pn * 1.5)); pn *= wh * PV_PIN; if (bu < 1e-4 && pn < 1e-3) continue;
+    bu = Math.min(1, bu) * (1 - Math.min(1, pn * 1.5)); PV_RQ[i] = pn * we; PV_BG[i] = bu * we; const wb = PV_BOLD ? we : wh; bu *= wb; pn *= wb * PV_PIN;
+    const rel = PV_BOLD ? _pvOnV * wh * (1 - Math.min(1, pn * 1.6)) : 0,   // (by the envelope: unscaled, the 4 cm came in in a frame as the crests came back after the choke, 53.9)
+      psh = PV_BOLD ? pn * (1 - wh) : 0; if (PV_BOLD) pn *= wh;   // (between crests, on her stretch: the wall eased PV_REL out; off her stretch the crest shuts the empty tube, faded in with her distance: no switch)
+    if (bu < 1e-4 && pn < 1e-3 && rel <= 0 && psh < 1e-3) { PV_X.fill(0, i * cols, (i + 1) * cols); continue; }
     const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], tx = GT[i * 3], ty = GT[i * 3 + 1], tz = GT[i * 3 + 2], near = pn >= 1e-3 && gsqFineNear(cx, cy, cz, tx, ty, tz, 0.06);
-    for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3, ux = (base[o] - cx) * iR, uy = (base[o + 1] - cy) * iR, uz = (base[o + 2] - cz) * iR, r0 = hyp3(WS[o] - cx, WS[o + 1] - cy, WS[o + 2] - cz); let r = r0 + PV_A * bu;
+    for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3, ux = (base[o] - cx) * iR, uy = (base[o + 1] - cy) * iR, uz = (base[o + 2] - cz) * iR, r0 = hyp3(WS[o] - cx, WS[o + 1] - cy, WS[o + 2] - cz); let r = r0;
       if (near) { const mg = PERI_SMG + PV_MG, rmin = 0.6 * r0, sd = (m) => gsqFineSD(cx + ux * m, cy + uy * m, cz + uz * m, tx, ty, tz); let hi = r0;   // (marched in from the wall: the first
         if (sd(r0) >= mg) { let lo = r0; for (hi = r0; hi > rmin; ) { const m = Math.max(rmin, hi - 0.01); if (sd(m) < mg) { lo = m; break; } hi = m; }   //  contact stops it, her off the axis too (her feet:
           if (lo < hi) for (let it = 0; it < 6; it++) { const m = (lo + hi) / 2; if (sd(m) >= mg) hi = m; else lo = m; } }   //  closing a spoke that started clear of her went through them, 43.7))
         const vi = i * cols + j; if (fr || !(PV_X[vi] > 0)) { PV_X[vi] = hi; PV_V[vi] = 0; } else if (dt > 0) { const w = 2 / PV_TS, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), c = PV_X[vi] - hi, k = (PV_V[vi] + w * c) * dt; PV_V[vi] = (PV_V[vi] - w * k) * e; PV_X[vi] = hi + (c + k) * e; }
         if (PV_X[vi] > hi) hi = PV_X[vi];   // (its contact, critically damped ~PV_TS, and never in past this frame's: the first contact jumping from limb to limb shook it, 43-45 s)
-        r = lerp(r, Math.min(r0, hi), pn); } else if (PV_X) PV_X[i * cols + j] = 0;
+        r = lerp(r, Math.min(r0, hi), pn); }
+      else if (PV_X) PV_X[i * cols + j] = 0;
+      if (psh > 0) r = lerp(r, Math.max(PV_SHUT, Math.min(r, PV_SHUT + 0 * r)), psh);   // (the empty tube: the crest shuts it)
+      r += PV_A * bu + PV_REL * rel;
       const f = r / (r0 || 1e-6); WS[o] = cx + (WS[o] - cx) * f; WS[o + 1] = cy + (WS[o + 1] - cy) * f; WS[o + 2] = cz + (WS[o + 2] - cz) * f; }
     const o0 = i * cols * 3, oe = (i * cols + cols - 1) * 3; WS[oe] = WS[o0]; WS[oe + 1] = WS[o0 + 1]; WS[oe + 2] = WS[o0 + 2]; }
+  if (PV_BOLD) for (let i = 0; i < rows; i++) { if (PV_RQ[i] > GULW_RQ[i]) GULW_RQ[i] = PV_RQ[i]; if (PV_BG[i] > GULW_BG[i]) GULW_BG[i] = PV_BG[i]; }   // (the shading and the outer skin's thickness, read after this pass)
   GSQ_FSN = -1; }
 function gulPass(t, write) {
   const W = gulWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, RG = gulF.ring, FD = gulF.fold, GC = gulF.C, GT = gulF.T, LU = gulF.lump, PK = gulF.pok;
@@ -26258,7 +26278,7 @@ const SETUP_LIST = [
   ["snaptrap-cardiashot", "Cardia side shot (slam)", [["1.75", "On"], ["off", "Off"]], "Throat and gullet"],
   ["snaptrap-sph", "Classic grip style (needs Grip (sphincters): Classic)", [["lobes", "Bulbs"], ["classic", "Plain"]], "Throat and gullet"],
   ["snaptrap-bold-gul", "Gullet", [["peri", "Peristalsis (waves crush and release)"], ["wrack", "Wrack (one big slow ring)"], ["bold", "Bold"], ["classic", "Classic"]], "Throat and gullet"],
-  ["snaptrap-peri-vis", "Gullet waves (peristalsis)", [["on", "Every ~2.7 s: the crest pinches her, the wall bulges either side"], ["classic", "Classic (4 waves, v41.06)"]], "Throat and gullet"],
+  ["snaptrap-peri-vis", "Gullet waves (peristalsis)", [["bold", "Bold: a neck running the whole tube every ~2.7 s, fat bulges, the wall off her between"], ["on", "On (b17: subtle)"], ["classic", "Classic (4 waves, v41.06)"]], "Throat and gullet"],
   ["snaptrap-peri-folds", "Folds section (peristalsis)", [["early", "Starts 1.5 s earlier (longer film)"], ["classic", "Classic timing"]], "Throat and gullet"],
   ["snaptrap-gul-sacs", "Gullet side chambers in the folds (peristalsis)", [["shut", "Drawn shut on her"], ["open", "Open beside her (v40.81)"]], "Throat and gullet"],
   ["snaptrap-gul-legs", "Gullet hold on her legs (peristalsis)", [["held", "Shins and feet held too"], ["loose", "Shins loose (v40.90)"]], "Throat and gullet"],
