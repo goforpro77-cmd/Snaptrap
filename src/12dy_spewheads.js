@@ -498,11 +498,13 @@ HEADS.everter = (sp) => {
       if (E < 0.004) { prob.hide(true); sp.PNB = 0; if (HK) HK.count = 0; } else {
         prob.hide(false);
         const fl = Math.max(frill(c), sp.evL), writhe = 1 - 0.6 * sm(3.9, 4.1, c) * (1 - sm(5.0, 5.3, c)), nb = X ? 64 : 30, nf = NB - nb, sw = X ? 1 + 0.35 * settle(c) : 1;
+        let BN = F.N, BB = F.B;   // (round 21, qa19 update 18: under evx it bends in a frame steady in the world (level and sideways, square to its axis), not the stalk's transported normal: that turned with every change of the stalk's path, and a full-length proboscis whipped its mouth 15-30 cm in a frame)
+        if (X) { _pbN.set(0, 1, 0).cross(F.T); if (_pbN.lengthSq() < 1e-4) _pbN.copy(F.N); _pbN.normalize(); _pbB.crossVectors(F.T, _pbN).normalize(); BN = _pbN; BB = _pbB; }   // (sideways, level; and up/down square to it)
         for (let j = 0; j < nb; j++) { const v = E * j / (nb - 1), w = v / Math.max(E, 1e-4), bend = X ? 0.5 * XL * Math.pow(v / XL, 1.5) : Math.pow(v / 0.22, 1.5) * 0.22;
           // a wave of bending runs out along it (the tip lags the root) and it sags under its own weight
           C[j].copy(F.H).addScaledVector(F.T, 0.176 + v)
-            .addScaledVector(F.N, (0.45 * Math.sin(t * 2.0 - v * 22 + sd) * writhe + 0.15) * bend)
-            .addScaledVector(F.B, 0.38 * Math.cos(t * 1.55 - v * 17 + 2 * sd) * writhe * bend);
+            .addScaledVector(BN, (0.45 * Math.sin(t * 2.0 - (X ? v - E : v) * 22 + sd) * writhe + 0.15) * bend)   // (round 21, qa19 #66: under evx the writhing wave's phase is held at its tip: as its length changed the whole wave slid along it and its mouth whipped 22 cm in a frame)
+            .addScaledVector(BB, 0.38 * Math.cos(t * 1.55 - (X ? v - E : v) * 17 + 2 * sd) * writhe * bend);
           if (X) C[j].y -= 0.45 * v * v * sw; else C[j].y -= 0.5 * bend * bend / 0.22;   // (evx: it hangs with its weight: 8 cm down at full length, dipping after each lurch)
           const a = X ? v : E - v, rib = Math.pow(Math.max(0, Math.sin(a * TAU / 0.017 + 1.8 * Math.sin(a * 70 + sd))), 1.5) * (0.5 + 0.5 * Math.sin(a * 31 + 2 * sd));   // (evx: a, its rings, fixed to the root: the tip is seen to roll out)
           const tap = (X ? lerp(0.03, 0.019, sm(0.05, 1, w)) * (1 + 0.16 * gauss(E - v, 0.018) * sm(0.02, 0.06, E)) : lerp(0.027, 0.016, sm(0.1, 1, w))) * (1 + 0.1 * Math.sin(a * 45 + sd)) * (1 + 0.2 * gauss(w - 0.9, 0.08) * fl);   // (evx: thicker for its length; the rolling fold at the tip a collar)
@@ -575,6 +577,7 @@ function mk(design, seed, q, nStalk) {
 /* draw it at cycle time c: the stalk through PC (n points, xyz) with radii PR and swallow-bulge BG (0..1 per ring), its head at the tip
    scaled k (the concept's head is built round a 0.043 m neck); sets sp.Mw / sp.MD (the mouth, world) */
 const _sa = new V3();
+const _pbN = new V3(), _pbB = new V3();
 function frame(sp, c, t, PC, PR, n, BG, k) {
   const C = sp.C, T = sp.T, N = sp.N, B = sp.B, st = sp.stalk, nc = st.nc, sd = sp.seed;
   for (let j = 0; j < n; j++) C[j].set(PC[j * 3], PC[j * 3 + 1], PC[j * 3 + 2]);
