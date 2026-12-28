@@ -832,3 +832,41 @@ Every arm and head pop from v41.02 is gone on both models: the ROAR hip (10.76-1
 | "Her face: it is choosing", 77.71-78.61 | The view through the wall works and the spewer above her reads. She is small at the lower left, about 25 pixels of head, turned up and away toward the spewer, so no face shows. As a "her face" shot it does not deliver one; as a wide of her under the thing it is fine. Low. Still `v104_choosing_77.6-78.6_ps1.jpg` |
 | 13 | **Fixed.** No vanish: the machete stays visible in every sample from 76 s to the end with no jump over 0.3 m. It leaves her hand at 96.6-96.9 in "The stomach turns on her", and "The wall has the blade" 98.0-98.9 shows her pulling at the handle. The blade itself is hidden in the wall in that shot; the handle is what tells it. Stills `v104_13_machete_94.8-99_ps1.jpg`, `v104_13_wall_has_the_blade_98_ps1.jpg` |
 | 26 | Still there, smaller in effect. The machete moves 0.86 m in 3 s at 122-125 ("The ring hits (her face)" into "Spat back"), carried with the clench, and is otherwise near still (under 0.1 m a second) from 98 to 122 and after 126. Low |
+
+## Re-review: v41.06
+
+**Build:** `versions/snaptrap-v41.06.html` (dev 19fac2a). Card 143.56, end 149.95; the clock is v41.04's. v41.05 was not reviewed (superseded). Runs: PS1 whole film in continuous play (two parts, first 2 s of each unused); detailed 76 s to the end; sound rendered offline; phone mode both ways up, 21 stills each; escape endings by real key presses at 16.0, 19.0 and 21.0 (PS1 all three, detailed 16.0; detailed 19.0 and 21.0 still running when this was written). No page errors. Detailed 0-76 s not run on this build.
+
+### Fixed since v41.04
+
+| # | Result |
+|---|---|
+| Q51, her face under the wear | **Fixed on PS1.** Eyes, brows and mouth read in "Her face: it is in here with her" 87.8, "A breath" 94.3, "The second one (close)" 111.5, "Her face: it burns" 118.9-120.2 (now a front view with a pained face) and "At the surface (her face)" 128.1-128.6. Her body is still amber from the deluge on, which suits it. Still `v106_face_v104_above_v106_below.jpg` |
+| E1, E2 (clawed ending jump and pops) | **Fixed.** No hip step over 8 cm and no arm pop over 50 degrees a step after the escape at 19.0 or 21.0 (PS1) |
+| E3 (blocked lens after a late claw-out) | **Fixed.** From 21.6 the lens is outside on her as she drags clear; nothing fills the frame. Still `v106_esc_clawed_at21_ps1.jpg` |
+| Break-free ending (16.0) | No pop over the thresholds on either model after the escape in my runs |
+| 59.14 hip step | Gone |
+| Deluge framing | She is in frame, crouched, for the whole of "The roof lets go"; head down from 116.6 to 118.0, forearms over it |
+| Phone | Both ways up clean. The end card with the new fps rows fits in portrait (390 wide) and landscape. Stills `v106_phone_portrait.jpg`, `v106_phone_landscape.jpg` |
+
+### Pose pops (continuous play)
+
+PS1 whole film: only the three opening hip steps are left mid-shot (14.05 "The slash" 10 cm; 17.77-17.79 "Wrist vine" 8-10 cm; 18.47-18.50 "Wide: toward the lip" 8 cm). Detailed 76-end: none. Thirteen elbow or shoulder changes sit exactly on cuts and are hidden.
+
+### Sound
+
+75 lines, 75 voices, no line with another voiced cue of hers inside it. Peak -1.74. Levels by stretch (dB RMS): opening quiet -35; chase -21.4; lip -20.5; throat hold -22.2; gullet -23.5; stomach 76-113 -23.0; "It spews by her" 113-115.7 **-15.9**; "The roof lets go" 115.7-118.9 **-16.6**; 118.9-122 -23.4; clench and under -20.0; after "Later" -31. So by level the deluge is the loudest thing in the film; if it is too faint, it is the picture that is faint. Win sound: still cued 6.0 film s after the escape in both endings (E4 timing unchanged; level not re-measured).
+
+### Open
+
+| # | When, shot | What | Measured | Owner | Severity |
+|---|---|---|---|---|---|
+| Q53 | 114.3-115.3, It spews by her | One stream lands on the same place, her left side at hip and elbow height, for about 0.85 s; your limit was about 0.4 s. Her head is down and turned away throughout (it drops at 114.0-114.2), so it is not on her face. At 115.4-115.7 she straightens while a second stream from the right crosses at head height | Frames every 0.14 s, PS1. Still `v106_53_spew_114.0-115.7_ps1.jpg` | spew21 | Medium |
+| 28 | 32-49 | Unchanged: the wall stands clear of her in "Shoved on (cutaway)", "The wave (section)" and most of "The folds (section)" | Stills, PS1. `v106_throat_gullet_27-60_ps1.jpg` | lab18, clamp18 | Medium |
+| Q52 | 29.23-30.73, From below: her legs kick | Still the same section view as "The collar (section)"; no kick shows | Same sheet | cam19 | Medium |
+| E4 | Both escape endings | Win sound 1.8 s after the card | Cue log | snd20 | Medium |
+| Q42 | 44.35 The side chamber; 51.61 The choke; 77.71 it is choosing | "Her face" shots where no face shows | Stills | cam19 | Low |
+| hips | 14.05, 17.77, 18.47 | 8-10 cm hip steps | pops, PS1 | open22 | Low |
+| Q43 | 133.0-134.0 | One second of full black before "Later" | Still `v106_last_act_122-144_ps1.jpg` | end20 | Low |
+| E6 | Clawed at 19.0 | "ACT III THE MAW" title still shows as she climbs out | Still `v106_esc_clawed_at19_ps1.jpg` | open21 | Low |
+| 26 | 122-125 | Not re-checked | | ev19 | Low |
