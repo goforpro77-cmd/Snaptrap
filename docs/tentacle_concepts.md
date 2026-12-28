@@ -12,7 +12,7 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **In the film:** this could be the main attack: chin split, everter, clench, spew, bite, each a clear tell for the next.
 
-**Cost:** about 11.1 ms of CPU a frame for physics and mesh together, 131k triangles, 45 draws (measured on a cloud machine, not a phone).
+**Cost:** about 9.7 ms of CPU a frame for physics and mesh together, 131k triangles, 45 draws (measured on a cloud machine, not a phone).
 
 ## Jaw + bare everter
 
@@ -22,7 +22,7 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **In the film:** the plainer, nastier silhouette. It reads better at a distance or in a fast cut, and costs less than the filaments.
 
-**Cost:** about 6.2 ms of CPU a frame for physics and mesh together, 108k triangles, 40 draws (measured on a cloud machine, not a phone).
+**Cost:** about 5.7 ms of CPU a frame for physics and mesh together, 108k triangles, 40 draws (measured on a cloud machine, not a phone).
 
 ## Everter + filaments
 
@@ -32,7 +32,7 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **In the film:** an upgrade for the everter pin-and-taunt: hold on the filaments feeling the air, count the clenches, then cut wide for the spew.
 
-**Cost:** about 5.2 ms of CPU a frame for physics and mesh together, 53k triangles, 21 draws (measured on a cloud machine, not a phone).
+**Cost:** about 4.5 ms of CPU a frame for physics and mesh together, 53k triangles, 21 draws (measured on a cloud machine, not a phone).
 
 ## Bare everter
 
@@ -42,7 +42,7 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **In the film:** the cheapest everter here, and the clearest one to read in silhouette.
 
-**Cost:** about 3.5 ms of CPU a frame for physics and mesh together, 53k triangles, 20 draws (measured on a cloud machine, not a phone).
+**Cost:** about 2.9 ms of CPU a frame for physics and mesh together, 53k triangles, 20 draws (measured on a cloud machine, not a phone).
 
 ## Snare
 
@@ -52,7 +52,7 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **In the film:** good for the restraint beats, and one of the cheapest here. Keep to your rule: wrists, ankles and waist only.
 
-**Cost:** about 2.8 ms of CPU a frame for physics and mesh together, 62k triangles, 16 draws (measured on a cloud machine, not a phone).
+**Cost:** about 1.8 ms of CPU a frame for physics and mesh together, 62k triangles, 16 draws (measured on a cloud machine, not a phone).
 
 ## Zipper
 
@@ -62,7 +62,7 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **In the film:** the best slow reveal here: the audience sees the seam before she does.
 
-**Cost:** about 1.8 ms of CPU a frame for physics and mesh together, 79k triangles, 15 draws (measured on a cloud machine, not a phone).
+**Cost:** about 1.5 ms of CPU a frame for physics and mesh together, 79k triangles, 15 draws (measured on a cloud machine, not a phone).
 
 ## Glove
 
@@ -72,7 +72,7 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **In the film:** the quiet one. Hold on the copying for longer than is comfortable.
 
-**Cost:** about 2.4 ms of CPU a frame for physics and mesh together, 58k triangles, 23 draws (measured on a cloud machine, not a phone).
+**Cost:** about 1.8 ms of CPU a frame for physics and mesh together, 58k triangles, 23 draws (measured on a cloud machine, not a phone).
 
 ## Lure
 
@@ -82,7 +82,7 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **In the film:** works best in the dark, with the bulb as the only light in the shot.
 
-**Cost:** about 1.9 ms of CPU a frame for physics and mesh together, 67k triangles, 22 draws (measured on a cloud machine, not a phone).
+**Cost:** about 1.7 ms of CPU a frame for physics and mesh together, 67k triangles, 22 draws (measured on a cloud machine, not a phone).
 
 ## Spitting hood
 
@@ -102,7 +102,7 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **In the film:** good for reach: she thinks she is far enough away, twice.
 
-**Cost:** about 1.5 ms of CPU a frame for physics and mesh together, 62k triangles, 19 draws (measured on a cloud machine, not a phone).
+**Cost:** about 1.4 ms of CPU a frame for physics and mesh together, 62k triangles, 19 draws (measured on a cloud machine, not a phone).
 
 ## Braid
 
@@ -114,7 +114,7 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **Rules:** wrists and boots only, and nothing else comes near the rest of her.
 
-**Cost:** about 3.4 ms of CPU a frame, 151k triangles, 48 draws, explorer included (cloud machine, not a phone).
+**Cost:** about 2.8 ms of CPU a frame, 151k triangles, 48 draws, explorer included (cloud machine, not a phone).
 
 ## Harpoon
 
@@ -126,7 +126,7 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **Rules:** wrists and boots only, and nothing else comes near the rest of her.
 
-**Cost:** about 1.4 ms of CPU a frame, 141k triangles, 42 draws, explorer included (cloud machine, not a phone).
+**Cost:** about 1.1 ms of CPU a frame, 141k triangles, 42 draws, explorer included (cloud machine, not a phone).
 
 ## Tongue carpet
 
@@ -138,7 +138,7 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 
 **Rules:** boots only.
 
-**Cost:** about 8.3 ms of CPU a frame, 205k triangles, 39 draws, explorer included (cloud machine, not a phone).
+**Cost:** about 7.6 ms of CPU a frame, 205k triangles, 39 draws, explorer included (cloud machine, not a phone).
 
 ## Three jaws bite
 
@@ -149,6 +149,16 @@ Unlike the spewer heads these are simulated: position-based chains at a fixed 24
 **In the film:** the restraint beat of the fight. Only the wrists and one ankle are ever held, and nothing else comes near the rest of her.
 
 **Cost:** about 7 ms of CPU a frame, 317k triangles, 116 draws (measured on a cloud machine, not a phone). Source: `tools/tentacle_concepts/pack.js`.
+
+## Takedown
+
+**What makes it read:** one jaw takes her wrist, the other pulls a boot from under her, and she goes down hard. They haul her across the floor toward a smoking pool that two everters are pouring. She claws at the ground, beats the first jaw off her wrist, and it takes her pack instead and drops it in the acid. That is what would have happened to her. Then she kicks the second one off, gets her feet under her and backs away. **Poke** loosens every grip.
+
+**What is simulated:** four whole creatures and her fall. Hips and shoulders are two weights held up by leg and back muscle. Once a jaw has a boot her legs give out, and she lands, slides and is dragged by whatever still has hold. The grips wear down by how hard she hauls and by each punch or kick that lands, so she gets free sooner or later as you move the sliders. The pool spreads by how much has been poured. The pack's sagging and the smoke are animated, not simulated.
+
+**In the film:** the low point of the fight, and a way to show what the acid does without it touching her. Only a wrist and a boot are held. The acid lands on the floor and the pack, and the pool can only ever reach her boots.
+
+**Cost:** about 13 ms of CPU a frame, 359k triangles, 119 draws (measured on a cloud machine, not a phone). Source: `tools/tentacle_concepts/takedown.js`.
 
 ## The explorer as the target
 
