@@ -469,3 +469,44 @@ Gates (dev f194529 + this, defaults):
 - still_ab ps1 0.000% (58.5 / 123.8 / 126.2).
 - seek_test OK on ps1 and detailed.
 - clip_check 46–137 ps1: body 0 steps, wall 0 steps.
+
+## Round 20, batch g: L1's wall step, #14, the pith cap
+
+L1's wall step (125.1 on dev df304b4): it does not reproduce on dev f194529. clip_check 110–137 detailed: wall 0 steps, worst +3.0 mm; 46–137 ps1: 0 steps. No change made.
+
+#14 (`snaptrap-tentsurf`, default on): "At the surface (her face)" runs 127.74–128.65 on this dev. Its lens is low and close, looking up at her face, and the coil round her waist lay across the bottom of the frame as a slab 36–41 cm off the lens. That coil is on her, so it can't be routed off her. Instead, its wound rings that are in view and within 0.7 m of the lens are drawn thinner (to 0.45 at 0.3 m). The thinning starts on the cut, so it is unseen, and eases back over 0.3 s after the shot. The band reads about half as thick.
+
+The pith cap (`snaptrap-tentpith`, default on): the severed tentacle's cut faces were placed on the rope's own points while the tube is drawn through the guarded rings, so the cap could sit apart from the stump. They were also pale khaki: 12d2_bold_sto recoloured them to 0xb8a874, and that line is now guarded by the toggle. Now each cap sits on its drawn tube's last ring (1 mm off, at the drawn radius, along the last segment) and is dark wet flesh (Phong, 0x5a1a1c). The disc seen apart from the stump just after the cut is the cap on the severed piece as it falls; it stays on that piece's end.
+
+Run setup rows added for both toggles.
+
+Gates (dev f194529 + this):
+- still_ab ps1 with tentsurf=off and tentpith=off: 0.000% (58.5 / 72.7 / 127.8).
+- seek_test OK on ps1 and detailed.
+- clip_check 46–137 ps1: body 0 steps, wall 0 steps.
+- clip_check 120–137 detailed (tentsurf build): 0 / 0.
+
+Clips: r18_tentstage/r20g_surf_127.7_128.7.mp4 and r20g_pith_72.2_73.6.mp4 (dev | this, film lens, continuous).
+
+## Round 20, batch h: the default waist coil capped at her waist (`snaptrap-tentwcap`, default on)
+
+qa19: with tentbind off, the old waist coil reached her chest's lower edge. Measured in qa19_coil_height's frame (R.spine local y, m; navel ~0.02).
+
+Now no ring's top edge passes 0.22 m:
+- the lay height is capped (centre ≤ 0.22 − tube radius − 1 cm);
+- the coil only slides down (tnSlide);
+- tnWaistCap: a wound ring drawn above the cap is moved down onto it (out of her straight from her spine if that puts it in her), or onto the ring before it where there is no room.
+
+Asserted every frame, 112–137, continuous playback (tools/sph18_wcap_check.js):
+
+| | ps1 | detailed |
+|---|---|---|
+| dev, frames over 0.22 | 688 of 848 (worst 0.374) | 665 of 849 (worst 0.519) |
+| this, frames over 0.22 | 0 (worst 0.219) | 0 (worst 0.219) |
+
+Gates (dev f194529 + batch g + this):
+- still_ab ps1 with tentwcap=off: 0.000% (58.5 / 124.5 / 127.8).
+- seek_test OK on ps1 and detailed.
+- clip_check 46–137 ps1 and 110–137 detailed: body 0 steps, wall 0 steps.
+
+Clip: r18_tentstage/r20h_wcap_123.5_127.5.mp4 (dev | this, film lens, continuous). Run setup row added.

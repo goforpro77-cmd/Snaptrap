@@ -396,3 +396,31 @@ one the earlier tables were made on (those are not comparable). fps, and seconds
 
 The target (low-poly 25 mean, no second under 20) is not met anywhere in the gut on this machine. Single runs vary by 10-15%: the
 117-122 and flood rows are inside that.
+
+## Batch 15: profile of the gut, and a coarser gullet wall for the low-poly models (`snaptrap-phone-lod`)
+
+Profile, low-poly, phone mode, 4x, self ms per frame (frame's script about 84 ms): 26-44 s: gsqFineSD 4.6, gulPass 4.4,
+updateMatrixWorld 4.3, bodySD 2.3, psUpdate 2.3, gsqRing 1.5, gulwFold 1.5, sbAdvance 1.4, gulLobeAt 1.3, frameBody 1.2, gsqFitBuild
+1.2, multiplyMatrices 1.1, fleshStep 1.0, gulFleshSmooth 1.0, three It 0.9. 44-62 s: gulPass 5.4, gsqFineSD 5.4, updateMatrixWorld
+4.0, bodySD 2.7, psUpdate 2.5, bodyPushOut 1.8, sbAdvance 1.6, gulwFold 1.5, gulLobeAt 1.5, gsqRing 1.4, toArray 1.3, sbDespikeGrid
+1.2, multiplyMatrices 1.2, fleshStep 1.2, frameBody 1.1. The profile is flat: the wall pass inclusive is 21 of 84 ms, render 17.
+
+The gullet wall 48 x 24 (for 56 x 32) on the low-poly models in phone mode's lighter gut: the fine pass, her clamp and the despike
+run on it in the same frame. clip_check 24-70 s against the build before: the same steps (the cardia-neck false alarm and dev's braid
+probe; no new ones). Stills at 28-58 s: the wall reads round, the same shapes. The detailed models keep 56 x 32: at 48 x 24 her feet
+went up to 22 mm through at 29.9-30.2 s. seek_test OK; phone off against dev 0.000%; detailed phone mode identical to before.
+
+## Batch 16: hidden objects out of the matrix pass, hair in longer steps, the phone's own fps on its end card
+
+- Everyone, pixel-identical (`snaptrap-perf-hidden` = off for the old path): the scene's matrix pass (twice a frame over ~800 objects)
+  passes over a hidden object and all under it (the jungle while she is in the gut, and the reverse) and catches it up, forced, when
+  it is next met shown. A call on an object itself is never passed over. Measured per frame at 32 s: 2 scene walks of 796 objects, 7
+  walks of her 107, 460 single-object world updates. Proof: playback 2-131 s, on against off, 860 frames a model: 0 differ on both.
+- Phone mode's lighter gut (`snaptrap-phone-hair`, a Run setup row): her hair, braid and tail step 1/30 s at most (1-3 steps a frame)
+  for 1/120 s (9 a frame at 13 fps), damping per second, carried velocity scaled by the step ratio. clip_check 24-131 s low-poly,
+  before -> after: braid and tail probe steps 82 -> 57 (those probes fail on dev too); tentacles unchanged. Stills at 10 fps at 7, 12,
+  28, 34, 51, 70, 76, 104 s (detailed): the same.
+- Phone mode: the run report on the end card has two more rows: "Playback fps" (mean by part: open 0-24, gullet 24-62, stomach
+  62-122, end) and "Slowest second" (fps, film time, which models), from frame times gathered while playing. `window.__st.fps()`.
+
+Gates: seek_test OK both models (phone forced on); still_ab phone=off against dev 0.000% at 10, 30, 60, 100, 118 s.

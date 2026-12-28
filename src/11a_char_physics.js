@@ -39,9 +39,9 @@ function secTargets(c, dst) {
 }
 /* the braids rest on her back and on the pack, never in them: her proxy (signed distance, pushed out along its gradient) and the pack's box */
 const BRD = { gi: -1, inv: new THREE.Matrix4(), sInv: new THREE.Matrix4(), back: new V(), down: new V(), pack: false, gut: false }, _brq = new V();
-function braidPrep() { if (BRD.gut) { GSQ_RAW = true; updateBodyProxy(); GSQ_RAW = false; }   // (round 14b: against her UNSQUASHED proxy: 12a6's squash then maps the braids with the rest of her, as one shape)
+function braidPrep(seek, tt) { if (BRD.gut || (seek && SEEKFIX)) { GSQ_RAW = true; updateBodyProxy(); GSQ_RAW = false; }   // (round 14b: against her UNSQUASHED proxy: 12a6's squash then maps the braids with the rest of her, as one shape)
     // (round 11: this frame's proxy, not the last one's; she moves metres a second in the gulp)
-  BRD.pack = R.pack.parent === R.packAnchor && R.pack.visible !== false; if (BRD.pack) BRD.inv.copy(R.packAnchor.matrixWorld).invert();
+  BRD.pack = seek && SEEKFIX ? !packLost(tt) : R.pack.parent === R.packAnchor && R.pack.visible !== false; if (BRD.pack) BRD.inv.copy(R.packAnchor.matrixWorld).invert();
   BRD.sInv.copy(R.spine.matrixWorld).invert(); BRD.back.set(0, 0, -1).transformDirection(R.spine.matrixWorld); BRD.down.set(0, -1, 0).transformDirection(R.spine.matrixWorld); }
 /* round 11: they trail down her back. A braid point that has come round in front of her back plane, high on her (over a shoulder), is
    pulled back toward her spine's -z and in toward its midline (accelerations, so it slides round the shoulder on her proxy rather than
@@ -82,20 +82,21 @@ function braidPush0(x) {
 }
 /* bones only the springs move: their analytic pose is their rest pose, restored before every solve so the springs never chase themselves */
 const SEC_REST = [R.hatAnchor, R.packAnchor, R.pouch, R.strapTab, ...R.bandanaTails]; SEC_REST.forEach((b) => { b.userData.rest0 = b.quaternion.clone(); });
+const BRD_REST = R.braids.flatMap((c) => c.map((b) => [b, b.quaternion.clone()]));   // (round 21, ev19: the braids are not in SEC_REST: each solve chases its own last one, which is their look in play. On a seek they start from here, not from the last scene's: SEEKFIX)
 const SEC_DT = 1 / 120, SEC_G = new V(0, -1, 0);
 function secondaryMotion(tt, main, P) {
   if (!main) return;                                               // a prop caching another moment's pose: analytic only
   const dt = SEC.lastT === null ? 1e9 : tt - SEC.lastT;
   const reset = !(dt >= 0 && dt <= 0.25) || reduceMotion;
   if (dt === 0 && !reset) { secApply(); return; }                  // same frame applied again (props re-pose): reuse the solution
-  SEC.lastT = tt;
+  SEC.lastT = tt; if (reset && SEEKFIX) { BRD_REST.forEach(([b, q]) => b.quaternion.copy(q)); R.head.updateMatrixWorld(true); }
   SECG.on = escapeAt === null && tt > T_THROAT + 0.3 && tt < T_FALL - 0.05; SECG.t = tt;
   if (SECG.on) { const s = herS(tt), tn = gulletCurve.getTangentAt(s); SECG.sq = 0.12 * gulSq(tt); SECG.wet = clamp(WEAR.wet, 0, 1); SECG.kick = 0.004 * gulJolt(tt); SECG.dx = -tn.x; SECG.dy = -tn.y; SECG.dz = -tn.z; }
   SECG.cl = 0; if (SECG.on) try { SECG.cl = gulGulClamp(tt); } catch (e) {}   // (r18 clamp batch 2: the gullet's clamp presses her tail onto her legs, secTailPress)
   SECG.clS = FIX18 && tt > T_CLENCH - 0.3 ? sm(T_CLENCH - 0.3, T_CLENCH + 0.1, tt) * (1 - sm(T_RISE - 0.3, T_RISE + 0.3, tt)) : 0;   // (fix18: the clench presses her tail onto her, secStep)
   SECG.soak = escapeAt === null && tt > T_FALL - 0.15 && tt < (END20 ? Math.max(T_BLACK + 0.2, T_HER_END) : T_BLACK + 0.2) ? sm(T_FALL - 0.15, T_FALL + 0.25, tt) : 0;   /* (end20: to her last frame, not T_BLACK + 0.2: let go in the black, her tail whipped 25 .. 55 degrees a frame there; unseen, but the gate counts it) */   /* (from the drop, not the splash: freed of the tube's core at T_FALL, the wet tail whipped out through the gullet's mouth) */   // in the stomach the tail and hair are soaked: heavy, held to the pose (they whipped through the clenching wall)
   _f20bWet = F20B && EVS_ON && escapeAt === null && typeof EVS !== "undefined" ? sm(T_EVS0 + EVS.deluge + 0.3, T_EVS0 + EVS.deluge + 1.6, tt) : 0;   // (face20: drenched by the deluge, her braids hang heavier)
-  BRD.gut = escapeAt === null && tt > T_IN - 0.4; BRD.boldGul = BOLD_GUL && tt < T_FALL; braidPrep();
+  BRD.gut = escapeAt === null && tt > T_IN - 0.4; BRD.boldGul = BOLD_GUL && tt < T_FALL; braidPrep(reset, tt);
   BRD.gi = -1; if ((SPH_SLAM || GUL_PERI) && BRD.gut && tt > T_THROAT + 0.3 && tt < T_FALL - 0.05 && typeof gulWall !== "undefined" && gulWall.WS) { const C = gulF.C, n = gulWall.rowsF; R.head.getWorldPosition(_brq); let bd = 1e9;   // (sph18f: the gullet's ring nearest her head, for braidWall)
     for (let q = 0; q < n; q++) { const d = (C[q * 3] - _brq.x) ** 2 + (C[q * 3 + 1] - _brq.y) ** 2 + (C[q * 3 + 2] - _brq.z) ** 2; if (d < bd) { bd = d; BRD.gi = q; } } }
   for (const c of SEC.chains) {
@@ -105,7 +106,7 @@ function secondaryMotion(tt, main, P) {
       c.ok = true; secStep(c, 60, SEC_DT); if (F20B && c.braid) f20bFollow(c, 0); continue; }
     for (let i = 0; i <= n; i++) c.T0[i].copy(c.T1[i]);
     secTargets(c, c.T1); for (let i = 1; i <= n; i++) c.len[i] = c.T1[i].distanceTo(c.T1[i - 1]);
-    const steps = Math.min(30, Math.max(1, Math.round(dt / SEC_DT))); secStep(c, steps, dt / steps); if (F20B && c.braid) f20bFollow(c, dt);
+    const steps = SEC_LITE ? Math.min(8, Math.max(1, Math.ceil(dt * 30 - 1e-9))) : Math.min(30, Math.max(1, Math.round(dt / SEC_DT))); secStep(c, steps, dt / steps); if (F20B && c.braid) f20bFollow(c, dt);
     // a runaway (huge teleport, NaN) never survives: snap back to the pose
     if (!c.X.every((x, i) => Number.isFinite(x.x) && x.distanceTo(c.T1[i]) < 0.6)) { for (let i = 0; i <= n; i++) { c.X[i].copy(c.T1[i]); c.Xp[i].copy(c.T1[i]); } }
   }
@@ -139,10 +140,16 @@ function armCalm(tt, wide) {   // (wide: 17_game's call for the rest of the film
   const inW = tt > T_FALL + 0.5 && tt < T_BLACK; if (!END20) return; if (!!wide === inW) return; AC.hit = false;
   if (escapeAt !== null || !char.visible) { AC.t = null; return; }
   const bs = [R.armL.sh, R.armL.el, R.armR.sh, R.armR.el];
-  if (!AC.S || AC.t === null || AC.si !== END20_SI) { AC.S = bs.map((b) => b.quaternion.clone()); AC.t = tt; AC.si = END20_SI; return; }
-  const dt = tt - AC.t; if (dt === 0) { bs.forEach((b, i) => b.quaternion.copy(AC.S[i])); R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); return; }
-  if (!(dt > 0 && dt <= 0.25)) { bs.forEach((b, i) => AC.S[i].copy(b.quaternion)); AC.t = tt; return; }
-  AC.t = tt; const cap = (inW ? AC_RATE : lerp(AC_RATE_W, AC_RATE, sm(T_EDGE, T_EDGE + 0.5, tt) * (1 - sm(T_SNAP, T_SNAP + 0.3, tt)))) * dt; let ch = false;   // (the parent: the tighter cap also through the fight at the lip, T_EDGE .. T_SNAP: arms 35 .. 47 degrees a frame at 19.71, 21.05, 22.65 under the looser one; the hack and the slash before it keep 18)
+  if (!AC.S || AC.t === null || AC.si !== END20_SI) { AC.S = bs.map((b) => b.quaternion.clone()); AC.P = null; AC.t = tt; AC.si = END20_SI; return; }
+  const dt = tt - AC.t;
+  /* (a second call in the same frame: the whole-film net is called from applyPose and again after pitAnim, whose containment solves her arms
+     again, 11b. Each is held to the same cap from LAST frame's final arms, AC.P; with none yet, the first call's arms are put back) */
+  if (dt === 0) { if (wide && AC.P) { let ch = false; bs.forEach((b, i) => { const a = AC.P[i].angleTo(b.quaternion); if (a > AC.cap) { b.quaternion.copy(AC.S[i].copy(AC.P[i]).slerp(b.quaternion, AC.cap / a)); ch = true; } else AC.S[i].copy(b.quaternion); });
+      if (ch) { R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); } return; }
+    bs.forEach((b, i) => b.quaternion.copy(AC.S[i])); R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); return; }
+  if (!(dt > 0 && dt <= 0.25)) { bs.forEach((b, i) => AC.S[i].copy(b.quaternion)); AC.P = null; AC.t = tt; return; }
+  if (wide) { if (!AC.P) AC.P = AC.S.map((q) => q.clone()); else AC.P.forEach((q, i) => q.copy(AC.S[i])); }
+  AC.t = tt; const cap = AC.cap = (inW ? AC_RATE : lerp(AC_RATE_W, AC_RATE, sm(T_EDGE, T_EDGE + 0.5, tt) * (1 - sm(T_SNAP, T_SNAP + 0.3, tt)))) * dt; let ch = false;   // (the parent: the tighter cap also through the fight at the lip, T_EDGE .. T_SNAP: arms 35 .. 47 degrees a frame at 19.71, 21.05, 22.65 under the looser one; the hack and the slash before it keep 18)
   bs.forEach((b, i) => { const S = AC.S[i], a = S.angleTo(b.quaternion); if (a > cap) { S.slerp(b.quaternion, cap / a); b.quaternion.copy(S); ch = true; } else S.copy(b.quaternion); });
   AC.hit = ch; if (ch) { R.armL.sh.updateMatrixWorld(true); R.armR.sh.updateMatrixWorld(true); }
 }
@@ -177,7 +184,7 @@ function tailCalm2(tt) { const sto = END20 && !SECG.on && SECG.soak > 0 && tt > 
    pop and no chatter reaches the picture); then, bead by bead down the chain, the shell pushes it out (the beads below build on the pushed
    one, so the push bends the chain, not one bead) and no link may bend more than F20B_BEND from the one above. A seek or reset starts it on the
    simulated chain, at rest. Wet after the deluge: slower still (it clings). */
-const F20B = FACE20 && (() => { try { return localStorage.getItem("snaptrap-face20-braids") === "on"; } catch (e) { return false; } })(), /* (parent: the braid follower is opt-in until it stops leaving the braids behind through the walls at the drop: clip_check 56-68) */ F20B_BEND = 52 * Math.PI / 180, F20B_K = 170, F20B_A = 42, F20B_W = 5; let _f20bWet = 0;
+const F20B = FACE20 && (() => { try { return localStorage.getItem("snaptrap-face20-braids") !== "off"; } catch (e) { return true; } })(), /* (parent: the braid follower is opt-in until it stops leaving the braids behind through the walls at the drop: clip_check 56-68) */ F20B_BEND = 52 * Math.PI / 180, F20B_K = 170, F20B_A = 42, F20B_W = 5; let _f20bWet = 0;
 const _fb1 = new V(), _fb2 = new V(), _fb3 = new V();
 function f20bBend(p, e) { const cs = clamp(p.dot(e), -1, 1); if (Math.acos(cs) <= F20B_BEND) return;      // e turned back to within the limit of p, in their plane
   _fb3.copy(e).addScaledVector(p, -cs); if (_fb3.lengthSq() < 1e-10) _fb3.set(p.y, p.z, p.x).addScaledVector(p, -(p.x * p.y + p.y * p.z + p.z * p.x)); _fb3.normalize();
@@ -207,14 +214,18 @@ function f20bFollow(c, dt) { const n = c.bones.length, X = c.X;
     const lg = _fb2.subVectors(y, X[i]), ll = lg.length(), lm = (BRD.gut ? 0.03 * (1 - sm(T_FALL - 0.6, T_FALL - 0.3, SECG.t) * (1 - sm(T_FALL + 1.0, T_FALL + 1.6, SECG.t))) : 1) * F20B_LAG * i;   /* (in her gut the walls are close: a third of a centimetre a link; through the drop into the stomach none at all, the simulated chain as it is) */ if (ll > lm) { y.copy(X[i]).addScaledVector(lg, lm / ll); D.subVectors(y, c.Y[i - 1]).normalize(); W.multiplyScalar(0.5); }
     f20bWall(y); const f = _fb2.subVectors(y, c.Y[i - 1]), fl = f.length() || 1e-6; y.copy(c.Y[i - 1]).addScaledVector(f, c.len[i] / fl); f20bWall(y); }
 }
+/* (mob20 batch 16, phone mode's lighter gut, "snaptrap-phone-hair" = "off" for the old steps) her hair, braid and tail took a step per 1/120 s
+   of film: 9 a frame at 13 fps. Now 1/30 s a step at most (1-3 a frame), the damping restated per second and the carried velocity scaled
+   by the ratio of this step to the chain's last. */
+const SEC_LITE = PHONE.lite && (() => { try { return localStorage.getItem("snaptrap-phone-hair") !== "off"; } catch (e) { return true; } })();
 function secStep(c, steps, h) {
-  const n = c.bones.length, g2 = h * h;
+  const n = c.bones.length, g2 = h * h, hk = SEC_LITE ? h / SEC_DT : 1, hr = SEC_LITE && c.hLast > 0 ? h / c.hLast : 1; if (SEC_LITE) c.hLast = h;
   for (let k = 1; k <= steps; k++) {
     const a = k / steps;
     c.X[0].lerpVectors(c.T0[0], c.T1[0], a);
     for (let i = 1; i <= n; i++) {
       const gw = c.gut ? (SECG.on ? SECG.wet : SECG.soak) : 0, x = c.X[i], tgt = _sv.lerpVectors(c.T0[i], c.T1[i], a), st = 1 - Math.pow(1 - c.stiff[Math.min(i - 1, c.stiff.length - 1)] * (1 + 0.8 * gw), h / SEC_DT), dmp = c.damp + 0.06 * gw + (F20B && c.braid ? 0.16 * _f20bWet * i / n : 0);   // (face20: a braid's tip is damped more than its root; wet after the deluge, more again)
-      const vx = (x.x - c.Xp[i].x) * (1 - dmp), vy = (x.y - c.Xp[i].y) * (1 - dmp), vz = (x.z - c.Xp[i].z) * (1 - dmp);
+      const kd = SEC_LITE ? Math.pow(1 - dmp, hk) * (k === 1 ? hr : 1) : 1 - dmp, vx = (x.x - c.Xp[i].x) * kd, vy = (x.y - c.Xp[i].y) * kd, vz = (x.z - c.Xp[i].z) * kd;
       c.Xp[i].copy(x); x.x += vx; x.y += vy - c.grav * g2 * (1 - 0.6 * gw); x.z += vz;
       x.lerp(tgt, st);
       if (c.braid && !SECG.on && !(SECG.soak > 0)) braidBack(x, g2, c.bones[0].userData.s);

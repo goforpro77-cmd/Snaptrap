@@ -20,6 +20,8 @@ const SPEW21 = !!SPHD && SPEW21_LS;
 const S21 = !SPEW21 ? null : (() => {
   const PS = LOOK.ps1, LO = PS || !!(typeof PHONE !== "undefined" && PHONE && PHONE.on), H = SPHD.hash, N1 = SPHD.n1, TAU = Math.PI * 2;
   const grp = new THREE.Group(); grp.visible = false; scene.add(grp);
+  /* the heads' own strings and drool (12dy's mucus: it read as pale, near white, threads): amber like the rest, less mirror */
+  if (SPHD.mucusMat) { SPHD.mucusMat.color.setHex(0x8a4c12); SPHD.mucusMat.specular.setHex(PS ? 0x1c140a : 0x5a4022); SPHD.mucusMat.shininess = PS ? 8 : 40; SPHD.mucusMat.opacity = 0.8; if (SPHD.mucusMat.emissive) SPHD.mucusMat.emissive.setHex(0x1c0e02); }
   const NK = typeof PHONE !== "undefined" && PHONE && PHONE.on ? 0.5 : 1;   // (phones: half the ropes and streaks)
   const Qt = (u) => T_EVS0 + u;
   const mk = (k, key, u, fl, post) => { const i = SPW.findIndex((s) => s.key === key), tg = Qt(u), gi = i < 0 ? -1 : SPW[i].gush.findIndex((g) => g[1] === tg && !g[4]); return { k, key, i, gi, tg, fl, post, tf: 0.16, seed: 7 + 13 * i }; };
@@ -30,20 +32,31 @@ const S21 = !SPEW21 ? null : (() => {
      its edges (a soft outline), dense and dark in its core, streaks carried along the flow, a broad soft highlight (no mirror) */
   const MAT = new THREE.MeshPhongMaterial({ color: 0xffffff, specular: PS ? 0x1c140a : 0x6a5030, shininess: PS ? 8 : 38, transparent: true, side: THREE.FrontSide });
   chainShader(MAT, "spew21", (sh) => {
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aSt; attribute vec3 aX; varying vec3 vS21;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvS21 = vec3(aSt.x, aSt.y, aX.y);");
-    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vS21;")
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aSt; attribute vec3 aX; varying vec3 vS21; varying float vR21;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvS21 = vec3(aSt.x, aSt.y, aX.y); vR21 = aX.z;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vS21; varying float vR21;")
       .replace("#include <color_fragment>", `#include <color_fragment>
         float fc21 = abs(dot(normalize(vNormal), normalize(vViewPosition)));
         float sk21 = 0.5 + 0.5 * sin(vS21.y * 5.0 + 2.2 * sin(vS21.x * 7.0 + vS21.z * 3.0) + vS21.z * 6.0);
         vec3 deep21 = vec3(0.085, 0.04, 0.008), amb21 = vec3(0.42, 0.21, 0.035);
         diffuseColor.rgb = mix(amb21, deep21, smoothstep(0.15, 0.85, fc21) * (0.75 + 0.25 * sk21));
+        float sv21 = fract(vS21.x) * 5.0, sh21 = step(9.0, vS21.x);
+        if (sh21 > 0.5) { float wa21 = vS21.y + 0.7 * sin(sv21 * 5.3 + vS21.y * 1.7) + 0.35 * sin(vS21.y * 4.1 - sv21 * 9.0), wb21 = sv21 + 0.12 * sin(vS21.y * 3.3) + 0.06 * sin(vS21.y * 8.7 + 1.3);
+          float ho21 = max(sin(wa21 * 3.1) * sin(wb21 * 7.0 + wa21), max(0.8 * sin(wa21 * 7.3 + 2.0) * sin(wb21 * 15.0 - wa21 * 1.3), 0.62 * sin(wa21 * 13.0 + 4.0) * sin(wb21 * 29.0)));
+          if (ho21 > mix(1.0, 0.3, smoothstep(0.25, 1.0, sv21))) discard; }   // (a thrown sheet tears: holes of three sizes, warped so no two alike, more toward its lip)
         float rim21 = smoothstep(0.5, 0.12, fc21) * smoothstep(0.0, 0.1, fc21);
-        diffuseColor.a = mix(0.5, 0.8, smoothstep(0.1, 0.8, fc21)) * smoothstep(0.0, 0.09, fc21) * (0.88 + 0.12 * sk21);
-        ${PS ? "diffuseColor.rgb = mix(vec3(0.30, 0.14, 0.02), vec3(0.78, 0.56, 0.24), step(fc21, 0.42)); diffuseColor.a = mix(0.82, 0.7, step(fc21, 0.42));" : ""}`)
+        /* liquid, not a solid: how much fluid the eye looks through here (the body's radius x how square-on it is seen) sets how dense it is:
+           a thick core is dark and dense, a thin string, a sheet or any edge is nearly clear with a bright rim. A wide mass never goes
+           opaque (she is seen through it), and anything close to the lens thins away (it can never wall off the frame) */
+        float tk21 = max(vR21, 0.0015) * (0.25 + 1.75 * fc21);
+        float lens21 = smoothstep(0.1, 0.42, length(vViewPosition));
+        diffuseColor.a = min(1.0 - exp(-tk21 / 0.013), mix(0.92, 0.68, smoothstep(0.035, 0.11, vR21))) * (0.9 + 0.1 * sk21);
+        diffuseColor.a = max(diffuseColor.a, 0.5 * rim21) * smoothstep(0.0, 0.07, fc21) * lens21;
+        ${PS ? "diffuseColor.rgb = fc21 > 0.66 ? vec3(0.15, 0.065, 0.01) : fc21 > 0.26 ? vec3(0.40, 0.2, 0.035) : vec3(0.74, 0.52, 0.2); if (fc21 < 0.2 && sin(vS21.y * 11.0 + vS21.x * 37.0) > 0.25) discard;" : ""}`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         vec3 n21 = normalize(vNormal), v21 = normalize(vViewPosition);
         float hl21 = pow(max(dot(n21, normalize(v21 + vec3(-0.35, 0.9, 0.2))), 0.0), 48.0) * (0.6 + 0.4 * sin(vS21.z * 11.0 + vS21.x * 5.0));
         totalEmissiveRadiance += ${PS ? "vec3(0.0)" : "vec3(0.36, 0.2, 0.05) * (0.06 + 1.1 * rim21 * rim21) + vec3(1.0, 0.84, 0.56) * max(hl21, 0.0) * 1.5"};`)
+      .replace("#include <fog_fragment>", "#include <fog_fragment>\n gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.80, 0.50, 0.13) * (0.55 + 0.45 * min(1.0, gl_FragColor.r / 0.8)));")   // (never paler than a deep amber-gold, whatever the light, the rim or the highlight add: no cream, no white)
       .replace("#include <aomap_fragment>", "reflectedLight.directSpecular = vec3(dot(reflectedLight.directSpecular, vec3(0.34))) * vec3(0.95, 0.74, 0.5) * 0.35;\n#include <aomap_fragment>"); });
   let xrDone = false;
   class Bank {
@@ -61,8 +74,8 @@ const S21 = !SPEW21 ? null : (() => {
   }
   const bkCol = new Bank(LO ? 64 : 120, LO ? 7 : 14), bkDel = new Bank(LO ? 46 : 80, LO ? 8 : 14), bkShell = new Bank(LO ? 84 : 140, LO ? 10 : 22), bkTng = new Bank(LO ? 130 : 300, LO ? 5 : 8), bkRun = new Bank(LO ? 150 : 300, LO ? 5 : 7);
   /* ---- streaks: instances stretched along their velocity (at least 3.2 : 1) ---- */
-  const STK_N = LO ? 44 : 96, stkG = (() => { const g = new THREE.SphereGeometry(1, LO ? 6 : 8, LO ? 5 : 7), P = g.attributes.position; for (let q = 0; q < P.count; q++) { const y = P.getY(q); if (y < 0) { const k = 0.3 + 0.7 * (1 + y); P.setXYZ(q, P.getX(q) * k, y * 2.0, P.getZ(q) * k); } } g.computeVertexNormals(); return g; })(),   // (a teardrop: round head leading, a tapered tail behind)
-    stk = new THREE.InstancedMesh(stkG, SPHD.acidTube, STK_N); stk.frustumCulled = false; grp.add(stk);
+  const STK_N = LO ? 44 : 96, stkG = (() => { const g = new THREE.SphereGeometry(1, LO ? 6 : 8, LO ? 5 : 7), P = g.attributes.position; for (let q = 0; q < P.count; q++) { const y = P.getY(q); if (y < 0) { const k = 0.18 + 0.82 * (1 + y) * (1 + y); P.setXYZ(q, P.getX(q) * k, y * 3.2, P.getZ(q) * k); } } g.computeVertexNormals(); const n = P.count, a1 = new Float32Array(n * 3), a2 = new Float32Array(n * 3); for (let q = 0; q < n; q++) { a1[q * 3] = 0.3; a1[q * 3 + 1] = q; a2[q * 3 + 2] = 0.011; } g.setAttribute("aSt", new THREE.BufferAttribute(a1, 3)); g.setAttribute("aX", new THREE.BufferAttribute(a2, 3)); return g; })(),   // (a teardrop: round head leading, a tapered tail behind)
+    stk = new THREE.InstancedMesh(stkG, MAT, STK_N); stk.frustumCulled = false; grp.add(stk);
   let stkUsed = 0; const _kP = new V(), _kV = new V(), _kW = new V(), _kR = new V(), _kQ = new THREE.Quaternion(), _kM = new THREE.Matrix4(), _kS = new V(), UP = new V(0, 1, 0);
   function streak(p0, vx, vy, vz, a, r, life, py, t, herAfter) {
     if (a < 0 || a > life || stkUsed >= STK_N) return false;
@@ -98,8 +111,9 @@ const S21 = !SPEW21 ? null : (() => {
       _cP.set(M.x + _cV.x * vs * tau, M.y + _cV.y * vs * tau - 4.9 * tau * tau, M.z + _cV.z * vs * tau);
       _cT.set(_cV.x * vs, _cV.y * vs - 9.8 * tau, _cV.z * vs); const spd = _cT.length() || 1e-6; _cT.multiplyScalar(1 / spd);
       let r = R * f(a, e) * clamp(Math.pow(v0 / spd, o.thin), 0.72, 1.15) * lerp(r0 / R, 1, sm(0, o.flare, tau)) * sprLensK(_cP.x, _cP.y, _cP.z);
+      if (o.neck) r *= lerp(o.neck, 1.14, sm(0.04, 0.85, s));
       if (o.nk) { const g = sm(o.nk0, o.nk1, s), x = e * o.nf, c = clamp(o.nk * g * (0.35 + 1.3 * N1(x * 0.21, sh.seed + 5)), 0, 0.8), w = 0.5 + 0.5 * Math.sin(TAU * (x + 1.7 * N1(x * 0.43, sh.seed + 2) + 0.5 * N1(x * 1.3, sh.seed + 3)) + sh.seed);
-        let lobe = w <= c ? 0 : Math.pow((w - c) / (1 - c), 0.6); if (lobe < 0.16 && N1(x * 0.17, sh.seed + 9) > 0.5) lobe = 0.11 + 0.05 * N1(x * 2.1, sh.seed + 11);   // (uneven: long ropes, short gaps, and a ragged thread still joining some of them)
+        let lobe = w <= c ? 0 : Math.pow((w - c) / (1 - c), 0.6); if (lobe < 0.16 && N1(x * 0.17, sh.seed + 9) > 0.32) lobe = Math.max(lobe, (0.1 + 0.05 * N1(x * 2.1, sh.seed + 11)) * (1 - sm(0.55, 0.92, s)));   // (a web still stretched between lobes; it thins and breaks before the hit)   // (uneven: long ropes, short gaps, and a ragged thread still joining some of them)
         r *= lerp(1, lobe, Math.min(1, g * 2.5)) * (1 + 0.3 * c); }   // (it necks as it flies: a wave carried with the fluid grows until it pinches the rope into separate lobes, air between them near the hit)
       _cN.set(0, 1, 0).cross(_cT); if (_cN.lengthSq() < 1e-6) _cN.set(1, 0, 0); _cN.normalize(); _cB.crossVectors(_cT, _cN);
       const aw = o.whip * R * s * (1 - 0.75 * s), wx = aw * (Math.sin(TAU * e * 2.3 + sh.seed) + 0.5 * Math.sin(TAU * e * 5.1 + 2 * sh.seed)), wy = aw * (Math.cos(TAU * e * 1.9 + 3 * sh.seed) + 0.4 * Math.sin(TAU * e * 4.3 + sh.seed));
@@ -116,6 +130,20 @@ const S21 = !SPEW21 ? null : (() => {
     if (open) cap();
     return HIT;
   }
+  /* ---- the pool (07a / 12d1 colour it olive-yellow, near the banned green): each frame, after 12d1, its colour and glow are turned to a warm
+     amber-brown of the same brightness; and a meniscus: a low lip of fluid drawn up her wherever a part of her stands in the surface ---- */
+  const grpP = new THREE.Group(); grpP.visible = false; scene.add(grpP); const bkMen = new Bank(LO ? 34 : 60, LO ? 8 : 12); grpP.add(bkMen.s.mesh);
+  const _mA = new V(), _mB = new V(), _mC = new V();
+  function poolFrame(t) {
+    const pm = typeof pool !== "undefined" && pool && pool.material; if (!pm) return;
+    let m = Math.max(pm.color.r, pm.color.g, pm.color.b); pm.color.setRGB(m, m * 0.42, m * 0.08); m = Math.max(pm.emissive.r, pm.emissive.g, pm.emissive.b); pm.emissive.setRGB(m, m * 0.36, m * 0.05); pm.specular.setHex(0xffc070);
+    const on = sprGroup.visible && t > T_SPLASH && escapeAt === null && pool.visible !== false; grpP.visible = on; if (!on) return;
+    const py = poolYAt(t); if (BP.t !== t) updateBodyProxy(); bkMen.begin(); let n = 0;
+    for (let i = 0; i < BP.part.length && n < (LO ? 3 : 5); i++) { _mA.set(BP.a[i * 3], BP.a[i * 3 + 1], BP.a[i * 3 + 2]); _mB.set(BP.b[i * 3], BP.b[i * 3 + 1], BP.b[i * 3 + 2]); const r = BP.r[i];
+      if ((_mA.y - py) * (_mB.y - py) >= 0) continue; const f = (py - _mA.y) / (_mB.y - _mA.y); _mC.copy(_mA).lerp(_mB, f); _mC.y = py + 0.012;
+      const sl = Math.abs(_mB.y - _mA.y) / (_mA.distanceTo(_mB) || 1), rr = r / Math.max(0.45, sl);   // (a leaning limb cuts the surface in a wider oval)
+      shell(bkMen, _mC, UP, { R: 0.03 + 0.25 * rr, Hh: 0, r0: rr * 0.98, th: 0.004, lean: 0, seed: i * 1.7, e: 0, sag: 0.0125, lob: 0.25, m: 4, py: py - 0.001 }); n++; }   // (highest against her, falling to the surface)
+    bkMen.end(); }
   let ENDK = 1;   // (everything is gone as the sequence ends: the next shot starts clean)
   const slug = (a, c, hw) => { const x = (a - c) / hw; return x * x >= 1 ? 0 : Math.sqrt(1 - x * x); };
   /* what leaves the mouth at a (s after the lips part): a rounded front, a surge, a steady ropey flow, a sputtering tail, a few gobbets */
@@ -149,17 +177,17 @@ const S21 = !SPEW21 ? null : (() => {
         _sp.set(C.x + _e1.x * cx + _e2.x * cy + Ax.x * h, C.y + _e1.y * cx + _e2.y * cy + Ax.y * h, C.z + _e1.z * cx + _e2.z * cy + Ax.z * h);
         if (o.sag) _sp.y -= o.sag * sv * sv;
         if (o.py !== undefined && _sp.y < o.py) _sp.y = o.py;
-        s.set(j, q, _sp.x, _sp.y, _sp.z, sv * 0.2, th, 5, 0, o.e, 0.02); }
+        s.set(j, q, _sp.x, _sp.y, _sp.z, (o.sheet || 0) + sv * 0.2, th + o.seed, 5, 0, o.e, Math.max(0.0025, o.th * (1 - 0.8 * sv))); }
       bk.j++; }
     bk.pt(C.x, C.y, C.z);
   }
   /* ---- the thrown sheet at a hit: with each pulse of what lands, a crown opens to its full width (2-3 x the stream's) in 0.12 s, thins, its lip
      tears into fingers as it falls, and is gone in 0.34 s; two are in the air at most ---- */
-  function crown(bk, C, Ax, ai, lvf, o) { const per = 0.26, p0 = Math.floor(ai / per);
-    for (let p = p0; p >= Math.max(0, p0 - 1); p--) { const a = ai - p * per; if (a < 0 || a > 0.5) continue; const lk = lvf(p * per + 0.03); if (lk < 0.08) continue;
-      const op = sm(0, 0.13, a), go = 1 - sm(0.4, 0.5, a), k = Math.min(1.3, lk) * go * (p === 0 ? 1.2 : 1);
-      shell(bk, C, Ax, { R: o.R * k * (0.25 + 0.75 * op) * (1 + 0.7 * a), Hh: o.H * k * op * (1 - 0.6 * sm(0.15, 0.5, a)), r0: o.r0 * go, th: o.th * (1 - 0.7 * sm(0.05, 0.42, a)), lean: o.lean, Dv: o.Dv,
-        seed: o.seed + p * 2.7, e: 0, droop: 0.2 + 1.5 * sm(0.14, 0.5, a), sag: (o.sag || 0) + 2.4 * a * a, lob: 0.5 + 1.8 * sm(0.08, 0.42, a) }); } }
+  function crown(bk, C, Ax, ai, lvf, o) {   // (o.P: [s after first contact, size] per burst: one big one, then a few smaller uneven ones; never a standing fan)
+    for (let p = 0; p < o.P.length; p++) { const a = ai - o.P[p][0], life = 0.34 + 0.2 * o.P[p][1]; if (a < 0 || a > life) continue; const lk = lvf(o.P[p][0] + 0.03); if (lk < 0.08) continue;
+      const op = sm(0, 0.13, a), go = 1 - sm(life - 0.1, life, a), kc = lerp(0.3, 1, sm(0.3, 1.0, C.distanceTo(cam.position))), k = Math.min(1.2, lk) * go * o.P[p][1] * kc;   // (kc: a close lens gets a small crown, not a sheet across the frame)
+      shell(bk, C, Ax, { R: o.R * k * (0.25 + 0.75 * op) * (1 + 0.7 * a), Hh: o.H * k * op * (1 - 0.6 * sm(0.15, life, a)), r0: o.r0 * go * Math.min(1, o.P[p][1]), th: o.th * (1 - 0.7 * sm(0.05, life - 0.08, a)), lean: o.lean * (0.7 + 0.5 * H(p, o.seed * 10 | 0)), Dv: o.Dv,
+        seed: o.seed + p * 2.7, e: 0, droop: 0.2 + 1.5 * sm(0.14, life, a), sag: (o.sag || 0) + 2.4 * a * a, lob: 0.5 + 1.8 * sm(0.08, life - 0.08, a), sheet: 10 }); } }
   /* ---- a runnel: a flattened ribbon down a path of NPt points on her proxy (or the wall), its head at arc length hd, a bead at the head ---- */
   const NPt = LO ? 8 : 10, RP = Array.from({ length: NPt }, () => new V()), RN = Array.from({ length: NPt }, () => new V()), _rd = new V(), _rt = new V(), _rb = new V(), _rp = new V(), _rn = new V(), _rq = new V(), END = { x: 0, y: 0, z: 0, off: false, n: 0 };
   /* the path on her: from P0 (on her surface) it goes down her, starting along `bias`; it never crosses to her front; it ends where it would hang under her */
@@ -249,7 +277,7 @@ const S21 = !SPEW21 ? null : (() => {
       if (st.on) { A.tf = clamp(0.1 + 0.11 * st.M.distanceTo(LA), 0.13, 0.24); column(bkCol, A, st, LA, t, R, fA, { n: LO ? 30 : 50, lip: 0.95, flare: 0.035, thin: 0.12, whip: 0.5, wb: 0.2, sink: 0.45, nk: 0.5, nk0: 0.1, nk1: 0.9, nf: 15 }); }
       const ai = age - A.tf, lv = land(A, ai, 0.6);
       if (lv > 0.02) { _dv.set(HIT.vx, HIT.vy, HIT.vz); _dv.addScaledVector(_ax, -_dv.dot(_ax)); const dl = _dv.length(); if (dl > 1e-4) _dv.multiplyScalar(1 / dl);
-        crown(bkShell, LA, _ax, ai, (tk) => land(A, tk, 0.6), { R: 0.2, H: 0.12, r0: R * 0.9, th: 0.022, lean: 0.7, Dv: _dv, seed: 3.1 });
+        crown(bkShell, LA, _ax, ai, (tk) => land(A, tk, 0.6), { R: 0.2, H: 0.12, r0: R * 0.9, th: 0.022, lean: 0.7, Dv: _dv, seed: 3.1, P: [[0, 1.15], [0.34, 0.5], [0.61, 0.4], [1.02, 0.45]] });
         tongues(bkTng, LA, _ax, ai, t, py, { n: LO ? 4 : 5, T: 0.3, fl: A.fl, lvf: (em) => land(A, em, 0.6), up: 1.1, out: 0.75, r: 0.034, r0: R * 0.8, lean: 0.4, Dv: _dv, carry: 0.2, seed: 31, noFront: true });
         /* streaks off the crown: up and out, carried the way the stream was going */
         const RC = (LO ? 16 : 30) * NK; for (let q = Math.max(0, Math.ceil((ai - 0.5) * RC)); q <= Math.floor(Math.min(ai, A.fl) * RC); q++) { const tk = q / RC, a = ai - tk, lk = land(A, tk, 0.6); if (lk < 0.25 || H(q, 71) > lk) continue;
@@ -273,7 +301,7 @@ const S21 = !SPEW21 ? null : (() => {
       if (st.on) { B.tf = clamp(0.1 + 0.11 * st.M.distanceTo(LB), 0.13, 0.26); column(bkCol, B, st, LB, t, R, fB, { n: LO ? 20 : 36, lip: 0.95, flare: 0.035, thin: 0.12, whip: 0.4, wb: 0.2, sink: -1, nk: 0.5, nk0: 0.1, nk1: 0.9, nf: 16 }); }
       const ai = age - B.tf, lv = land(B, ai, 0.5), shR = bLeft ? F.sL : F.sR;
       if (lv > 0.02) { _dv.set(HIT.vx, HIT.vy - 2.5, HIT.vz); _dv.addScaledVector(_wn, -_dv.dot(_wn)); const dl = _dv.length(); if (dl > 1e-4) _dv.multiplyScalar(1 / dl);
-        crown(bkShell, LB, _wn, ai, (tk) => land(B, tk, 0.5), { R: 0.16, H: 0.09, r0: R * 0.9, th: 0.02, lean: 0.7, Dv: _dv, seed: 5.3, sag: 0.02 });
+        crown(bkShell, LB, _wn, ai, (tk) => land(B, tk, 0.5), { R: 0.16, H: 0.09, r0: R * 0.9, th: 0.02, lean: 0.7, Dv: _dv, seed: 5.3, sag: 0.02, P: [[0, 1.1], [0.29, 0.45], [0.55, 0.4]] });
         tongues(bkTng, LB, _wn, ai, t, py, { n: LO ? 4 : 5, T: 0.3, fl: B.fl, lvf: (em) => land(B, em, 0.5), up: 0.9, out: 0.75, r: 0.03, r0: R * 0.8, lean: 0.5, Dv: _dv, carry: 0.3, seed: 57, wall: true });
         /* the fan: streaks thrown from the wall onto her near shoulder and her hair (aimed above and behind her face), and some wide */
         const RC = (LO ? 18 : 36) * NK; for (let q = Math.max(0, Math.ceil((ai - 0.5) * RC)); q <= Math.floor(Math.min(ai, B.fl) * RC); q++) { const tk = q / RC, a = ai - tk, lk = land(B, tk, 0.5); if (lk < 0.25 || H(q, 91) > lk) continue;
@@ -298,9 +326,9 @@ const S21 = !SPEW21 ? null : (() => {
       _t1.copy(F.mid).addScaledVector(F.fr, -0.1); _t1.y += 0.02; const zh = _t2.copy(F.hd).sub(Q.o).dot(Q.z) - 0.19, zq = _t2.copy(_t1).sub(Q.o).dot(Q.z), zc = Math.min(0.14, zh); if (zq > zc) _t1.addScaledVector(Q.z, zc - zq);   // (her hunched shoulders and upper back, at least 19 cm behind her crown, by the wall)
       _t1.addScaledVector(Q.x, dSide(age - D.tf));   // (each surge onto another side of her shoulders)
       _t2.set(0, 1, 0).addScaledVector(F.fr, -0.5).normalize(); onHer(_t1, _t2, LD);
-      if (st.on) { const h = Math.max(0.1, st.M.y - LD.y); D.tf = clamp((-1.6 + Math.sqrt(2.56 + 19.6 * h)) / 9.8, 0.12, 0.5); column(bkDel, D, st, LD, t, R, fD, { n: LO ? 30 : 46, lip: 1.5, flare: 0.05, thin: 0.22, whip: 0.3, wb: 0.42, sink: 0.1, nk: 0.6, nk0: 0.04, nk1: 0.7, nf: 9 }); }
+      if (st.on) { const h = Math.max(0.1, st.M.y - LD.y); D.tf = clamp((-1.6 + Math.sqrt(2.56 + 19.6 * h)) / 9.8, 0.12, 0.5); column(bkDel, D, st, LD, t, R, fD, { n: LO ? 30 : 46, lip: 1.5, flare: 0.05, thin: 0.22, whip: 0.3, wb: 0.42, sink: 0.1, nk: 0.6, nk0: 0.2, nk1: 0.85, nf: 9, neck: 0.42 }); }
       const ai = age - D.tf, lv = land(D, ai, 0.4);
-      if (ai > 0) { _dv.copy(F.fr).multiplyScalar(-1); if (lv > 0.02) crown(bkShell, LD, UP, ai, (tk) => land(D, tk, 0.4) * Math.min(1, surgeD(tk)), { R: 0.3, H: 0.16, r0: R * 0.8, th: 0.03, lean: 0.62, Dv: _dv, seed: 2.7 });   // (leaning away behind her: the near side stays short of her head)
+      if (ai > 0) { _dv.copy(F.fr).multiplyScalar(-1); if (lv > 0.02) crown(bkShell, LD, UP, ai, (tk) => land(D, tk, 0.4) * Math.min(1, surgeD(tk)), { R: 0.3, H: 0.16, r0: R * 0.8, th: 0.03, lean: 0.62, Dv: _dv, seed: 2.7, P: [[0, 1.1], [0.36, 0.4], [0.6, 0.8], [0.95, 0.35], [1.26, 0.7], [1.62, 0.35]] });   // (leaning away behind her: the near side stays short of her head)
         tongues(bkTng, LD, UP, ai, t, py, { n: 5, T: 0.32, fl: D.fl + 0.1, lvf: (em) => land(D, em, 0) * Math.min(1, surgeD(em)), up: 1.0, out: 1.25, r: 0.06, r0: R * 0.75, seed: 83, wall: true, bi: Q.x });
         /* streaks off the skirt's rim and the wall */
         const RC = (LO ? 18 : 38) * NK; for (let q = Math.max(0, Math.ceil((ai - 0.55) * RC)); q <= Math.floor(Math.min(ai, D.fl) * RC); q++) { const tk = q / RC, a = ai - tk, lk = land(D, tk, 0.4); if (lk < 0.2 || H(q, 121) > lk) continue;
@@ -330,14 +358,14 @@ const S21 = !SPEW21 ? null : (() => {
     for (const [tl, sg, pl] of LAND) { const a = t - tl; if (a < 0 || a > 2.5) continue; const P = PL[pl]; if (n >= 6) break; const o = LP[n++]; o.x = P.x; o.z = P.z; o.age = a; o.strength = sg; LOUT.push(o); }
     LOUT.sort((a, b) => b.strength - a.strength); return LOUT; }
   const AIM = { A: LA, B: LB, D: LD };
-  window.__spew21 = { on: true, A, B, D, dbg: () => ({ run: DBG.run, lx: DBG.lx, rx: DBG.rx, ms: +DBG.ms.toFixed(3), stk: DBG.stk, A: DBG.A, B: DBG.B, D: DBG.D, rings: [bkCol.j, bkDel.j, bkShell.j, bkTng.j, bkRun.j] }), land: (t) => landAt(t).map((o) => ({ x: +o.x.toFixed(2), z: +o.z.toFixed(2), age: +o.age.toFixed(2), strength: o.strength })), hits: () => spew21HitsAt(), impacts: () => spew21Impacts() };
-  return { A, B, D, ok, frame, landAt, grp, AIM };
+  window.__spew21 = { on: true, T: { gulp: typeof T_GULP !== "undefined" ? T_GULP : -1, splash: T_SPLASH, rise: T_RISE, flood: T_FLOOD, sub: T_SUB, still: T_STILL, evs0: T_EVS0, evs1: T_EVS1 }, A, B, D, dbg: () => ({ run: DBG.run, lx: DBG.lx, rx: DBG.rx, ms: +DBG.ms.toFixed(3), stk: DBG.stk, A: DBG.A, B: DBG.B, D: DBG.D, rings: [bkCol.j, bkDel.j, bkShell.j, bkTng.j, bkRun.j] }), land: (t) => landAt(t).map((o) => ({ x: +o.x.toFixed(2), z: +o.z.toFixed(2), age: +o.age.toFixed(2), strength: o.strength })), hits: () => spew21HitsAt(), impacts: () => spew21Impacts() };
+  return { A, B, D, ok, frame, poolFrame, landAt, grp, AIM };
 })();
 /* (12dz) is this gush drawn here? then 12dz skips its own stream, crown, drops and film runs for it */
 function spew21Owns(i, gi) { if (!S21) return false; for (const s of [S21.A, S21.B, S21.D]) if (s.i === i && s.gi === gi) return true; return false; }
 /* (12dz) is this SPR_HITS row (its landing time, its spewer's key) one of the three? */
 function spew21OwnsHit(th, key) { if (!S21) return false; for (const s of [S21.A, S21.B, S21.D]) if (s.key === key && Math.abs(th - s.tg - 0.16) < 1e-6) return true; return false; }
-function spew21Frame(t) { if (S21) S21.frame(t); }
+function spew21Frame(t) { if (S21) { S21.poolFrame(t); S21.frame(t); } }
 /* (wear20, 12d2) where fluid is landing on the pool at scene time t: up to 6 of { x, z, age (s since that landing began, kept to 2.5), strength 0..1 },
    strongest first; the same array and objects each call. The places follow this frame's pose (call it at render time) */
 function spew21LandAt(t) { return S21 ? S21.landAt(t) : []; }

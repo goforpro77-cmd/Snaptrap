@@ -412,3 +412,88 @@ should be cut back (one number).
 
 Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev head, 10 times 20-136 s: 0.000% on both models; shader
 probe 4 variants 0 failing. No hooks outside my files.
+
+## 18. Batch 16: not charred, not amber glass
+
+The parent's two rulings on batch 15's six frames.
+
+**1. The black mottling read as charred flesh.** By variants (each term switched off in turn) it was not her forearms' fur: it was
+the pitting on her short sleeves, near black after the light. Now: cloth pits are mid-brown with soft edges and half as dark after
+the light; the late progression barely widens them on cloth (it stays strong on leather). Her arms' fur mats mid-brown in soft
+patches, about 40% of the old cover, and no longer darkens after the light. Holes are on leather only (gloves, boots, pack, straps).
+
+**2. The amber glass figure.** Two layers, found by switching each off (`img/r20/wear/b16_glass_layers_bold_vs_classic.png`:
+columns bold + wear off, classic + wear off, bold + wear on (new), classic + wear on; rows 128 s, 126 s):
+- **The amber was mine**: batch 10-12's drench multiplied all of her by an amber cast twice (before and after the light). Now wet
+  is a near-neutral darkening of her own colours, and the amber is only in the runs (30% tint there).
+- **The pale glassy film is not mine**: it is there with wear20 off. It is `16d_bold_her.js` ("Her: bold", round 16): `uHerWet`
+  at full strength from the splash on with a pale film colour (HB.wet 0xffdcd2) and gain 1.4 on the detailed model, plus its
+  rim light. With `snaptrap-bold-her=classic` her fur, spots and top keep their colours. I have not changed 16d: not my file.
+  A fix there would be to cut the film's gain in the stomach to a third or so, or to tint it less white.
+
+Evidence: `b16_six_frames_before_after_detailed.png`, `_ps1.png` (top six batch 15, bottom six batch 16; 119, 121.5, 124, 126,
+128, 130 s). My read: the sleeves now look like stained, pitted cloth; she is paler and less orange, her bandana and spots show
+again; but she is still a pale translucent figure in the bold look, for the reason above.
+
+Gates: seek_test OK on ps1 and detailed; still_ab toggle off against dev head, 10 times 20-136 s: 0.000% on both models; shader
+probe 4 variants 0 failing. No hooks outside my files.
+
+## 19. Batch 17: her face kept clear; 16d's film cut in the stomach (new toggle `snaptrap-film20`)
+
+- **Face rule (11d, behind wear20).** A mask in bind space over the front of her face (`w20Face`: eyes, brows, nose, mouth and the
+  cheeks between; checked painted on both models, `img/r20/wear/b17_face_mask_debug.png`). Inside it: no marks, no fresh-hit
+  wash, no drench darkening or tint, no beads. Outside it (temples, jaw, hair) as before; the chin drops stay. Runs down her
+  cheeks are NOT drawn yet: the mask takes the cheeks too.
+- **`snaptrap-film20`** (default on; a row in the setup, Stomach; off = the film as it was). 16d's wet film under "Her: bold" from
+  the fall on: its highlight, sheet and glints at a third, tinted by the surface it lies on (85%), its rim at half, none of it
+  inside the face mask. Before the fall nothing changes.
+  Hooks outside my files: 16d one line (`if (FILM20) film20Frame(t)` at the end of herBoldFrame); 08 one condition and the
+  cache key (`WEAR20 || FILM20`); 17z one row.
+
+Evidence: `b17_film_old_vs_new_detailed.png`, `_ps1.png` (top six film20 off, bottom six on; 119.6, 121.5, 124, 126, 128, 130 s);
+`b17_face_wear_off_vs_on_detailed.png`, `_ps1.png` (top wear20 off, bottom on; the burn shot 119.6, 126, 128 s).
+My read: her face is clearer and its features show with the wear on, on both models; the white film is thinner and her bandana
+and fur colours hold better. She is still not an opaque, plainly-coloured figure: her torso still reads glassy in the detailed
+model. A third of the film was not enough, or another term (the fill light, or the stomach's own lights on her material) is also
+washing her. I have not found that term yet.
+
+Gates: seek_test OK on ps1 and detailed; still_ab with wear20 and film20 both off against dev head, 10 times 20-136 s: 0.000% on
+both models; shader probe 4 variants 0 failing.
+
+## 20. Batch 18: the rim washed her as much as the film
+
+Variants at 128 s, detailed (`img/r20/wear/b18_film_rim_fill_variants_128.png`: batch 17; no film; no film, no rim; no film, no
+rim, no fill; the last with wear20 off): taking the film away changes little, taking 16d's cold rim away gives her colours back;
+the fill light is not it. So under `snaptrap-film20` the film is now a fifth and the rim a quarter from the fall on.
+`b17_film_old_vs_new_*.png` are reshot with these numbers (top six film20 off, bottom six on).
+
+My read: her fur is its own yellow-tan again, her bandana red, her face plain. She still has a glossy, lit-from-inside look on her
+torso in the detailed model at 126-128 s; what is left of that is in her base material under the stomach's lamps (it is there
+with the film, rim and fill all off and wear20 off), which is not a layer of mine or of 16d.
+
+Gates: seek_test OK on ps1 and detailed after this change. The toggle-off compare (0.000%, batch 17) was run before this change;
+this change is two numbers inside film20Frame, which does not run with the toggle off.
+
+## 21. Batch 19: the lantern torso; runs on her outer cheeks
+
+**What it was.** Not alpha: every one of her materials at 128 s is opaque (opacity 1, transparent false, depthWrite true; dumped
+from the page). No emissive to speak of. It is light: at 128 s two point lights sit at arm's length from her, the spewers' key
+lamps (12dz `spwKeyL` 0xffe0c8 at 1.1 and `spwWallL` 0xd8705a at 2.6, range 1.6-1.7 m; acid18's, toggle `snaptrap-spwlit`), on
+top of the chamber's own; her pale cloth and fur clip to near white, which with the film and rim read as glass lit from inside.
+Switching the lamps off helps a little (`img/r20/wear/b19_spewer_lamps_off_test.png`), but they are there to light the spewer's
+head, so I did not touch them.
+
+**The fix, under `snaptrap-film20`, in her shader only (11d):** a knee on her lit colour from the fall on: above 0.5 her brights
+are compressed to 30% slope, hue kept. Her cloth and fur stay under white whatever lamp is near; the walls and the spewers are
+not touched.
+
+**Outer cheek runs (wear20).** Thin runs are let back in on the outer cheeks (beyond the eyes' outer corners) and along the jaw
+line; nothing over eyes, brows, nose or mouth.
+
+Evidence: `b19_film_old_vs_new_detailed.png`, `_ps1.png` (top six film20 off, bottom six on; 119.6-130 s);
+`b19_face_128_detailed_ps1.png` (her face at 128 s, both models). My read: she now reads as lit tan fur and cloth with her own
+colours on both models; her face is fully readable. On PS1 the cheek runs are a few coarse brown blocks at this size; if that
+reads as dirt, drop them on PS1.
+
+Gates: seek_test OK on ps1 and detailed; still_ab with wear20 and film20 both off against dev head, 10 times 20-136 s: 0.000% on
+both models; shader probe 4 variants 0 failing. No new hooks outside my files.

@@ -189,17 +189,17 @@ if (BOLD_STO) {
     sh.fragmentShader = BS_HEAD + sh.fragmentShader.replace("#include <aomap_fragment>", BS_TENT + "#include <aomap_fragment>"); });
   tnMat.needsUpdate = true;
   if (tnSuckers) { const m = tnSuckers.material; m.color.set(0x3a2018); m.emissive.set(0x040100); m.specular.set(0x30281f); m.shininess = 50; }
-  tnPithMat.color.set(0xb8a874); tnPithMat.emissive.set(0x1a1608);
+  if (typeof TN_PITH === "undefined" || !TN_PITH) { tnPithMat.color.set(0xb8a874); tnPithMat.emissive.set(0x1a1608); }   // (sph18 r20: not with snaptrap-tentpith, dark wet flesh)
 }
 /* per frame (17_game, after gutLookFrame): pure in t */
 const BS_S = { up: new V(), rim: new V(), a: new V(), b: new V(), circ: [] };
 function boldStoFrame(t, xr) {
   if (!BOLD_STO) return;
   gush.material.opacity = 0.5;                                                  // (the spit-back's gush, 12d (after this chunk): less of a green firework)
-  const k = escapeAt === null && stomach.visible ? sm(T_FALL - 0.6, T_FALL, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t)) : 0;
+  const k = escapeAt === null && stomach.visible ? sm(T_FALL - 0.6, T_FALL, t) * (1 - afterOut(t)) : 0;
   // (sph18d: the acid's own weight: under slam the exit's section shots look down on it from T_EXIT, 3-4 s before the drop, and without
   //  this it was 12d1's bare lime; the chamber's look still waits for the drop)
-  const kA = Math.max(k, EXIT_X > 0 && escapeAt === null && stomach.visible ? sm(T_EXIT - 0.6, T_EXIT, t) * (1 - sm(T_AFTER - 0.4, T_AFTER, t)) : 0);
+  const kA = Math.max(k, EXIT_X > 0 && escapeAt === null && stomach.visible ? sm(T_EXIT - 0.6, T_EXIT, t) * (1 - afterOut(t)) : 0);
   BSU.uBSk.value = k; BSU.uBSkA.value = kA;
   if (kA <= 0.001) { if (typeof strandMesh !== "undefined" && strandMesh && Array.isArray(strandMesh.material)) for (const m of strandMesh.material) if (m.userData.bs) { m.color.copy(m.userData.bs.c); m.emissive.copy(m.userData.bs.e); } return; }
   const dark = typeof glDark === "function" && GUTLOOK_ON ? glDark(t) : 0, py = poolYAt(t), xk = xr ? 1 : 0;
