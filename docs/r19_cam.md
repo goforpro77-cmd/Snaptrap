@@ -243,3 +243,9 @@ Gates: still_ab off vs a v41.07-head build (off) at 116.5 117.1: 0.000%. seek_te
 The parent did not allow the back view. With lab18's head direction (her head's +z, chin up ~24 deg): the lens out along her face's line, 0.85 m, 0.15 m to her right (away from the arm gripping the machete) and 0.08 m under her eyes, aimed at her head; her face's line eased 0.6 s, the lens and aim 0.3 s. Her face front on and lit, mouth open, the grip below her chin, from the first frame to the last, both models; < 0.013 m, 0.9 deg a frame. Clips `54_bones_face_side_{detailed,ps1}_before_after.mp4`.
 
 Gates: still_ab off vs a v41.07-head build (off) at 74.4 74.9: 0.000%. seek_test ps1 and detailed: OK.
+
+## Batch 20 ("It twitches (her face)", 9.75)
+
+face20's table: her whole figure at 1.7 m. The shot's own line, in to 0.95 m from her head, aimed at her face (eased 0.25 s; the 0.45 s glide from "The poke" kept): her head and shoulders, three-quarter, as she looks down at what she holds, the trees behind, both models; < 0.02 m, 0.8 deg a frame. Clips `55_it_twitches_her_face_{detailed,ps1}_before_after.mp4`.
+
+Gates: still_ab off vs a v41.07-head build (off) at 9.9 10.3: 0.000%. seek_test ps1 and detailed: OK.
