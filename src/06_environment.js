@@ -195,8 +195,9 @@ const fireflies = new THREE.Points(ffGeo, new THREE.PointsMaterial({ color: 0xd8
 fireflies.frustumCulled = false; noOutline.add(fireflies);
 const STAR_N = 160, starPos = new Float32Array(STAR_N * 3);
 for (let i = 0; i < STAR_N; i++) { const a = hash(i, 50) * Math.PI * 2, el = 0.15 + hash(i, 51) * 1.35, r = 150; starPos[i * 3] = Math.cos(a) * Math.cos(el) * r; starPos[i * 3 + 1] = Math.sin(el) * r; starPos[i * 3 + 2] = Math.sin(a) * Math.cos(el) * r - 2; }
+if (FIX18) starPos[39 * 3 + 1] = -1000;   // (fix18 r20, the parent's ruling: the one star left alone in the aftermath, 138-140, reads as a dot)
 const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
-const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, fog: false, transparent: true })); stars.frustumCulled = false; stars.renderOrder = -9; noOutline.add(stars);
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: FIX18 ? 1.5 : 2, sizeAttenuation: false, fog: false, transparent: true })); stars.frustumCulled = false; stars.renderOrder = -9; noOutline.add(stars);
 const DRIP_N = 70, dripPos = new Float32Array(DRIP_N * 3), dripGeo = new THREE.BufferGeometry(); dripGeo.setAttribute("position", new THREE.BufferAttribute(dripPos, 3));
 const drips = new THREE.Points(dripGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false }));
 drips.frustumCulled = false; noOutline.add(drips);

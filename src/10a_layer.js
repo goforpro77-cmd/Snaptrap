@@ -621,7 +621,7 @@ function swingUp(bone, p, need) {                                          // tu
 }
 const _ctHead = new V(0, 0.1, 0.02), _ctCrown = new V(0, 0.16, -0.04), _ctToe = new V(0, -0.035, 0.13), _ctHeel = new V(0, -0.04, -0.05), _ctTip = new V(0, -0.5, 0), _ctTail = new V(0, -0.1, 0), _ctShin = new V(0, -0.22, 0), _ctEar = new V(0, 0.13, 0), _ctHair = new V(0, -0.08, 0);
 const ctOn = (t) => escapeAt !== null || t < T_IN - 0.3;                // then she is in the creature (herContain)
-const ctHang = (t) => (escapeAt === null ? sm(T_HANG - 0.25, T_HANG, t) : 0);   // hanging in the maw: the funnel (herContain) has her below the lip
+const ctHang = (t) => (escapeAt === null ? sm(T_HANG - 0.25, T_HANG, t) : ESC21 && branch === "clawed" ? 1 - sm(escapeAt + 0.55, escapeAt + 1.15, t) : 0);   // (open21, qa E1: clawing out, the hang let go in the frame of the escape and the lift onto the ground took her as each part of her crossed the lip's edge: 8-12 cm root steps (at +0.17 s before, +0.4 s once the heave was eased). It lets go as she comes to lie on the ground.)   // hanging in the maw: the funnel (herContain) has her below the lip
 const wpt = (o, v, out = new V()) => (v ? out.copy(v).applyMatrix4(o.matrixWorld) : o.getWorldPosition(out));
 const ROOTDBG = { cb: 0, hc: [0, 0, 0] };                                    // tools: the root's per-frame shifts (contactBody lift, herContain)
 function contactBody(P, t) {                                               // before the leg IK, so planted feet stay planted

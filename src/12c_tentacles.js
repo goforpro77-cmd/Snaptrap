@@ -344,7 +344,7 @@ function tnWind(T, limb, W, cinch) {
   let th = BOLD_STO ? 1.25 : Math.acos(Math.min(1, rho0 / Math.max(D, rho0))), h = h0 * L;
   // (sph18 r20 snaptrap-tentbind: the waist coil is a helix, TN_HELT turns over TN_HELH of the bone, caught at the top of a band from her hips to her lower waist, 0.02-0.26 of the spine-neck bone (never her chest once she uncurls; its tip stays
   //  there, batch 3) and lapping down toward her shins as it winds: turns crossing her diagonally read as binding, one ring as a hoop)
-  const hel = TN_BIND && limb === "waist"; let hf = 1, hp = 0, hd = hdir;
+  const hel = TN_BIND && limb === "waist", wcap = TN_WCAP && !hel && limb === "waist"; let hf = 1, hp = 0, hd = hdir;
   if (hel) { let Sf = 0; for (let k = Math.max(1, n - T.wn); k < n; k++) Sf += T.rest0[k - 1] / (lr + T.rk[k] + TN_GAP); hf = TN_HELT * 2 * Math.PI / Math.max(1e-3, Sf); hp = TN_HELH / (TN_HELT * 2 * Math.PI); hd = 1; h = TN_HEL0; }   // (from the bottom of the band up: TN_HEL0 + TN_HELH at most once fully wound; the tip anchoring only pulls it lower)
   if (TN_LAY) { const k0l = Math.max(1, Math.ceil(kb)), S = _tnLayS(T, k0l, n, kb, lr, hf, hp), H = _tnLayS.h, Ly = T.lay || (T.lay = { limb: null, t: -1, s: 0, h: 0, off: 0 });
     if (tnReset || Ly.limb !== limb || !(tnT >= Ly.t) || tnT - Ly.t > 0.1 || !T.pinPrev.some((v, k) => k > 0 && v > 0)) { Ly.s = S; Ly.h = H; Ly.off = 0; }
@@ -355,7 +355,7 @@ function tnWind(T, limb, W, cinch) {
   const SC = tnWind.s, k0 = Math.max(1, Math.ceil(kb)), m = n - k0 + 1; let j = 0;
   const capH = hel ? Math.max(cap, TN_HELCAP) : cap; if (hel) { T.bax = T.bax || new Float32Array(6); T.bax[0] = a.x; T.bax[1] = a.y; T.bax[2] = a.z; T.bax[3] = d.x; T.bax[4] = d.y; T.bax[5] = d.z; T.baxT = tnT; }   // (the helix goes round all of her balled up: her knees and arms reach past the waist's 0.2 m, and points capped short lay inside her)
   const ray = (k, rk) => {
-    const hh = hel ? h + TN_HELTILT * Math.sin(th) : h, cx = a.x + d.x * hh, cy = a.y + d.y * hh, cz = a.z + d.z * hh, ct = Math.cos(th), st = Math.sin(th), ux = e1.x * ct + e2.x * st, uy = e1.y * ct + e2.y * st, uz = e1.z * ct + e2.z * st;
+    const hh = hel ? h + TN_HELTILT * Math.sin(th) : wcap ? Math.min(h, TN_WCAPH * L / (R.neck.position.length() || 0.43) - rk - 0.01) : h, cx = a.x + d.x * hh, cy = a.y + d.y * hh, cz = a.z + d.z * hh, ct = Math.cos(th), st = Math.sin(th), ux = e1.x * ct + e2.x * st, uy = e1.y * ct + e2.y * st, uz = e1.z * ct + e2.z * st;
     const mg = rk + loose;                                                  // her capsules fattened by the tube's radius: where its centre line may run
     let ex = BOLD_STO ? tnSoftExit(cx, cy, cz, ux, uy, uz, mg, lr * 0.6, 0, capH + mg) : bodyRayExit(cx, cy, cz, ux, uy, uz, mg, lr * 0.6); if (!(ex > 0.01)) ex = lr + mg;
     if (BOLD_STO) { const e0 = ex; for (let it = 0; it < 3; it++) { const e3 = tnSoftExit(cx, cy, cz, ux, uy, uz, mg, e0 + rk * (it + 1), ex, capH + mg); if (e3 > ex + 1e-4) ex = e3; else break; } }   // (bold: by degrees, see tnSoftExit; the reach window from her limb's own surface, not from the last step, which fed back and snapped)
@@ -365,7 +365,7 @@ function tnWind(T, limb, W, cinch) {
   ray(0, rE);                                                               // (the point the free span arrives at)
   for (let k = k0; k < n; k++) { const frac = k - kb, rk = T.rk[k], dth = T.rest0[k - 1] / (lr + rk + TN_GAP) * Math.min(1, frac) * hf;
     th += dth; h = clamp(h + (hp ? hp * dth : hdir * 2.25 * rk * dth / (2 * Math.PI)), 0.02, L); ray(k, rk); }
-  if (TN_STAGE) { tnSlide(T, SC, k0, n, d, hel); tnLoosen(T, SC, k0, n, limb); }
+  if (TN_STAGE) { tnSlide(T, SC, k0, n, d, hel || wcap); tnLoosen(T, SC, k0, n, limb); }
   // no steps in it: where one ray finds more of her than the next, the coil ramps up to it (never below what its own ray needs)
   for (let q = 1; q < m; q++) SC[q * 8 + 6] = Math.max(SC[q * 8 + 6], SC[q * 8 - 2] - 0.8 * SC[q * 8 + 7]);
   for (let q = m - 2; q >= 0; q--) SC[q * 8 + 6] = Math.max(SC[q * 8 + 6], SC[q * 8 + 14] - 0.8 * SC[q * 8 + 15]);
@@ -414,6 +414,22 @@ function tnSurfThin(RG) { if (!RG || !RG.n || typeof T_SURF !== "number") return
   for (let j = 0; j < RG.n; j++) { if (RG.w[j] <= 0.5) continue; _tnSV.set(RG.c[j * 3], RG.c[j * 3 + 1], RG.c[j * 3 + 2]); const d = _tnSV.distanceTo(cam.position) - RG.r[j]; if (d > 0.7) continue;
     _tnSV.project(cam); if (Math.abs(_tnSV.x) > 1.15 || Math.abs(_tnSV.y) > 1.15 || _tnSV.z > 1) continue;
     const f = 0.45 + 0.55 * sst((d - 0.3) / 0.4); RG.r[j] *= 1 - k * (1 - f); } }
+/* sph18 r20 (localStorage `snaptrap-tentwcap` = on (default) | off), qa19: with tentbind off the waist coil (the default path) rose to
+   0.33 m up her spine bone's own frame (the lower edge of her chest; 0.05-0.32 over 123.7-132.8): its turns lap up from 0.1, tnSlide could slide the
+   whole coil 14 cm up her, and the guards threw single rings up her back. Now no ring's top edge passes TN_WCAPH m up that frame (qa19_coil_height's: R.spine local y; navel ~0.02):
+   the lay is capped there, the coil only slides down, and a wound ring drawn above it is moved down onto the cap (out of her straight
+   from her spine where that puts it in her), or onto the ring before it */
+const TN_WCAP = (() => { try { return localStorage.getItem("snaptrap-tentwcap") !== "off"; } catch (e) { return true; } })();
+const TN_WCAPH = 0.22, _tnWa = new V(), _tnWb = new V();
+function tnWaistCap(RG) { if (!RG || !RG.n) return; R.spine.getWorldPosition(_tnWa); R.neck.getWorldPosition(_tnWb); _tnWb.sub(_tnWa); const L = _tnWb.length() || 1e-6; _tnWb.multiplyScalar(1 / L);
+  const C = RG.c, Rr = RG.r, Wd = RG.w, lim = TN_WCAPH * L / (R.neck.position.length() || 0.43) - 0.002, ax = _tnWa.x, ay = _tnWa.y, az = _tnWa.z, dx = _tnWb.x, dy = _tnWb.y, dz = _tnWb.z;
+  for (let j = 1; j < RG.n; j++) { if (Wd[j] <= 0.5) continue; const o = j * 3; let x = C[o], y = C[o + 1], z = C[o + 2]; const h = (x - ax) * dx + (y - ay) * dy + (z - az) * dz, over = h + Rr[j] - lim;
+    if (over <= 0) continue; x -= dx * over; y -= dy * over; z -= dz * over;
+    if (bodySD(x, y, z) < Rr[j] + 0.002) { const hh = (x - ax) * dx + (y - ay) * dy + (z - az) * dz; let ux = x - ax - dx * hh, uy = y - ay - dy * hh, uz = z - az - dz * hh; const ul = Math.hypot(ux, uy, uz);
+      if (ul > 1e-4) { ux /= ul; uy /= ul; uz /= ul; for (let st = 0; st < 60 && bodySD(x, y, z) < Rr[j] + 0.002; st++) { x += ux * 0.005; y += uy * 0.005; z += uz * 0.005; } } }
+    _tnCM[0] = x; _tnCM[1] = y; _tnCM[2] = z; const room = Math.min(bodySD(x, y, z) - 0.0015, tnWallGap(_tnCM, 0, 0.08) - 0.004);
+    if (room < 0.004) { C[o] = C[o - 3]; C[o + 1] = C[o - 2]; C[o + 2] = C[o - 1]; Rr[j] = Math.min(Rr[j], Rr[j - 1]); continue; }
+    C[o] = x; C[o + 1] = y; C[o + 2] = z; Rr[j] = Math.min(Rr[j], room); } }
 const TN_HELCAP = 0.42, TN_BINDV = 1.5, TN_HELT = 2.0, TN_HELB = 0.04, TN_HEL0 = 0.02, TN_HELH = 0.09, TN_HELTILT = 0.022;
 // (the helix, in metres on its axis from TN_HELB below her pelvis: TN_HELT turns, its centre line from TN_HEL0 up over TN_HELH (2 cm below
 //  the pelvis bone to 7 cm above it), each turn tilted +-TN_HELTILT round her (it crosses her diagonally, not a level hoop): its top edge
@@ -1150,6 +1166,7 @@ function tentAnim(t) {
     if (D.cut) { tnDraw(T, T.mesh, T.rings, 0, T.kc, T.suck0); tnDraw(T, T.mesh2, T.rings2, T.kc + 1, T.n - 1, T.suck0); }
     else tnDraw(T, T.mesh, T.rings, 0, T.n - 1, T.suck0);
     if (TN_BIND && TN_GEASE && T.lay && T.lay.limb === "waist") tnBindKeep(T, T.rings);
+    if (TN_WCAP && !TN_BIND && T.lay && T.lay.limb === "waist") tnWaistCap(T.rings);
     tnStats.draw += performance.now() - Tc;
   }
   { const Tc = performance.now(); tnRingsApart(live);

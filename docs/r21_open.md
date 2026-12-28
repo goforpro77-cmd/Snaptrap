@@ -251,3 +251,50 @@ lens between her and the wall would see it whole); the picture is canted about 4
 tooth is still a column a fifth of the frame wide. A third weak place NOT touched: the first frames of "Please (over the
 lip)" at 22.7-22.8 are mostly the lip. Seen, not mine to change without a say: the feelers' buds are yellow-green balls,
 large in the new close frames (the rule against lime, and dots).
+
+## Batch 11: the clawed-out ending (qa20 E1, E2, E6, E7; toggle `snaptrap-open-esc`, default on)
+
+Tool: `tools/bone_turn.js --escape T` (new option: triggers the escape on the first frame at or after T and plays on).
+Before (ps1): pressed at 21.0: root 49.2 cm in the frame of the escape, tail 60 deg, four root steps of 8-9 cm at +0.17 s,
+arms 36-54 deg and 149 deg at +0.78..0.84 s (11 frames). At 19.0: root 14.9 cm, arms 43-107 deg (10 frames).
+What was wrong, in order of finding:
+1. The escape's pose starts from the KEYED pose at the escape instant with every layer that had hold of her let go at once
+   (the feelers' pulls, hands, the hang). Now `escBlend` (17_game, after applyPose): her whole rig as the swallowed film has
+   her at that instant is posed once (escape set aside; cached on escapeAt, so a pure function of it); every bone turns from
+   there to the escape's pose over 0.35 s, always the same way round (three's slerp takes the shorter way EACH frame: between
+   an arm up the lip and an arm reaching ahead the shorter way changed sides frame to frame, 114-159 deg). Her root is not
+   blended to a frozen point: the gap between where she was and where the escape starts her is carried along and let go
+   over 0.6 s.
+2. Her hands went to the lip's grips in 0.15 s from wherever they were and stayed there while her hips went 0.45 m past
+   them: the arms ended pointing back at the pit and flipped as the IK let go. Now the keyed arms reach up and ahead as
+   before and from +0.25 s her hands are planted 0.95 m ahead of the lip, one each side; she hauls herself onto them. The
+   targets do not move; elbow hints out and up.
+3. easeOut on top of a smoothstep started the heave at full speed (8-12 cm a frame from the bottom of the hang): plain
+   smoothstep, and no faster than 2.2 m/s on average (0.8 to 1.3 s by depth).
+4. The hang's discount of the ground lift (10a ctHang) went to 0 in the frame of the escape, and the lift then took her as
+   each part crossed the lip's edge (root steps of 8-12 cm): it lets go over +0.55..1.15 s.
+E6: the act title is not shown from the escape on. E7: "...not today." once (the second came up under the card).
+Gates (bone_turn, 60 fps, 25 deg / 8 cm): clawed at 19.0: 0 frames (ps1 and detailed); at 21.0: 0 (ps1 and detailed);
+at 20.0: 1 (ps1: tail 38 deg at +0.42 s as it comes over the lip). The swallowed film is untouched: still_ab against the
+build before, default toggles: 0.000% at 12.5, 16.5, 19, 21, 22.5, 30, 60. seek_test OK both models.
+Stills `b11_clawed_at21_ps1.jpg` (+0.02 .. +3.5 s).
+NOT fixed: the break-free ending ("escaped", before 18.5 s) has pops of its own, not from the escape instant:
+pressed at 13.5: left leg 28-55 deg at +0.34, +0.78, +0.84 s, tail 37 deg at +1.66; at 16.0: left shoulder 34 deg at +0.3,
+tail 37 deg and left elbow 30 deg at +1.67..1.74; at 18.2: root 11 and 8.5 cm at +1.53 and +1.64 s, 11 frames in all.
+The first frame after the escape is an orange wash (the impact frame; not looked into). E3-E5 are cam19's and snd20's.
+
+## Batch 12: the bite's lens, less canted
+
+BITE_CAM [0.78, 0, -0.3] -> [0.8, 0.1, -0.12] (beside her, 12 cm below her face instead of 30): the lip's ring slopes about
+20 deg in frame instead of 40, her profile is clear at 22.30 (jaws wide) and from 22.54 her face stays above her shoulder.
+Still wrong: not within 10 deg; at 22.46 the feeler crosses the lower half of the frame over her face for a frame or two.
+Stills `b12_bite_det.jpg`, `b12_bite_ps1.jpg` (ps1 not looked at after this change). seek_test OK (ps1).
+
+## Left for whoever takes this on (not started)
+- The break-free ending's own pops (batch 11, "NOT fixed"): gate with `bone_turn --escape 13.5 / 16.0 / 18.2`.
+- "Please (over the lip)" first frames mostly lip (a higher lens was tried in batch 10 and was no better: reverted).
+- qa #37: "It comes for her (her face)" is 0.4 s inside the taunt: merge or give it 0.8 s.
+- "From below: her legs kick" in the throat hold shows no kick (cam19 has the lens).
+- bone_turn 1-30 leftovers: 13.785 slash elbow 25.7 deg; 14.047 root 9.8 cm + tail 33 deg (the surge after the slash).
+- face20 asked for a 10-15 deg head turn at T_CAMP + 0.8; their keys are off while campact is on, so it was not added.
+- A stray file /shots_off.txt at the container root (written by a mistyped check in batch 5) could not be removed here.

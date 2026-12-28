@@ -196,3 +196,65 @@ Still wrong: at the film's lens the smaller bursts are hard to tell from the gob
 bottom edge (lens); the hole pattern is regular if you look at one sheet in a still.
 
 Clips (merged build, from 113.6): `img/r21/spew/b10_spews_detailed.mp4`, `b10_spews_ps1.mp4`; frames `b10_frames_*.jpg`.
+
+## Batch 11: irregular holes, amber strings, a survey of the other fluids, and a problem with the new close lens
+
+- Sheet holes: three sizes, both coordinates warped, so no regular pattern.
+- The heads' own mucus strings and drool (12dy `mucusMat`, ochre-grey with a mirror highlight: read as pale threads) are amber with a soft
+  highlight while `snaptrap-spew21` is on. Their motion (hang, stretch, neck, snap, a drop off the end) is 12dy's and unchanged.
+- Sheets shrink to 0.3 of their size when the camera is within 0.3 m of the hit (full size from 1 m).
+- `window.__spew21.T`: the anchors (gulp, splash, rise, flood, sub, still, evs0, evs1) for tools.
+
+PROBLEM (not fixed): dev head has a new close lens on A's hit (about 114.5 .. 115.2 s). It sits about 0.3 m from her, under and in
+front of her torso. Through it my fluid is see-through blades and planes crossing the frame, and the frame is her chest and belly from
+below with fluid across it. Stills: `img/r21/spew/b11_close_lens_114.5_115.1_detailed.jpg`. My fluid was built for a lens 2 m or more
+away; the lens needs to come back out or go behind her shoulder.
+
+Survey of the other fluids (stills `img/r21/spew/b11_survey_detailed.jpg`; a first look, not a review):
+- (a) everter strings: exist (12dy Rope / stringRope); were pale; now amber. Thin (2.4 .. 5 mm), hard to see at the film's lens.
+- (b) pool surface: exists (12d2, wear20): rings at landings are there; at about 122 s it reads olive-yellow under her, close to the
+  banned green; no visible meniscus at her or the wall.
+- (c) flood rise: exists; in the stills from 125 to 130 s I could not see a clear climbing surface or a wet line on her.
+- (d) gulp strings: 12b strands; not visible in my stills at 24.6 .. 26.4 s.
+Worst two by this look: (c) the flood rise and (b) the pool's colour and meniscus. Not started.
+
+Gates on the merged build: seek_test OK on both; still_ab toggle off vs dev head (off), 6 times 108 .. 127, 0.000% on both; clip_check
+95 .. 125 on both, 0 bad steps. No new clip this batch.
+
+## Batch 12: it reads as liquid (qa19 #58), near-lens fade, no opaque mass
+
+- Density from thickness: alpha = 1 - exp(-(radius x how square-on it is seen) / 22 mm). A thick core is dense and dark; a string, a
+  sheet and every edge are nearly clear with a bright rim. Sheets carry their real thickness (thin toward the lip).
+- A wide mass never goes opaque: alpha is capped from 0.9 (thin bodies) down to 0.56 (radius 11 cm and up), so she is seen through it.
+- Near-lens fade: all fluid fades out between 0.42 m and 0.1 m from the camera.
+- Drops use the fluid's own material (see-through, rimmed) with a longer tapered tail (no more beans).
+- Webs: a thin thread stays stretched between more of the lobes, thinning and breaking before the hit.
+
+Gates on the merged build (dev head): seek_test OK on both; still_ab toggle off vs dev head (off), 6 times 108 .. 127, 0.000% on both;
+clip_check 95 .. 125 on both, 0 bad steps; cost detailed 0.2 .. 1.2 ms (one sample at 1.2, one at 1.0; software GL, noisy), ps1 0 .. 0.7.
+
+Still wrong: it is now faint. At the film's lens the thrown sheets and the deluge are hard to see against the bright wall and against
+her own orange; the deluge has lost its weight. The close shot still frames her torso from below. The detailed cost has one sample over
+the 1.0 ms budget.
+
+Clips (merged build, from 113.8): `img/r21/spew/b12_spews_detailed.mp4`, `b12_spews_ps1.mp4`; frames `b12_frames_*.jpg`; stills
+`b12_stills_both.jpg`.
+
+## Batch 13: no pale fluid at any lens, a denser core, the pool warm amber-brown with a meniscus
+
+- Colour cap: after lighting and fog, every fluid pixel is clamped per channel to a deep amber-gold (0.80, 0.50, 0.13, lower when dark),
+  so the rim, the highlight, bright lights or stacked layers cannot take it to cream or white. Both models, any lens distance.
+- Density: thickness scale 22 mm -> 13 mm and the wide-mass cap 0.56 -> 0.68: the core and the deluge have weight again; edges stay clear.
+- Pool (07a's mesh, coloured by 12d1; olive-yellow): each frame after 12d1 its colour and glow are turned to a warm amber-brown of the
+  same brightness (ratio 1 : 0.42 : 0.08), its highlight warm. Its texture and wear20's rings are untouched.
+- Meniscus: a low lip (12 mm) drawn up her wherever a part of her proxy stands in the surface, from T_SPLASH on, up to 5 (3 on phones).
+  Not at the wall yet.
+
+Gates on the merged build: seek_test OK on both; still_ab toggle off vs dev head (off), 6 times 80 .. 128, 0.000% on both; clip_check
+95 .. 125 on both, 0 bad steps; cost detailed 0.2 .. 1.0 ms (one sample at 1.0), ps1 0.1 .. 0.6. The pool tint and meniscus run all
+through the stomach, outside that cost probe: not measured separately.
+
+Still wrong: I could not see the meniscus in any still at the film's lens (12 mm high, same colour as the pool): unverified. The pool
+still leans yellow where its texture is bright. No new clip this batch; stills only. Flood rise and gulp strings not started.
+
+Stills: `img/r21/spew/b13_stills_both.jpg`, `b13_pool_off_on_and_fluid.jpg`.

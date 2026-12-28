@@ -345,7 +345,19 @@ function trackAt(tr, tau, p, q) {
   const a = new THREE.Quaternion().fromArray(tr.qs, i * 4), b = new THREE.Quaternion().fromArray(tr.qs, i * 4 + 4); q.copy(a.slerp(b, f)); return p;
 }
 /* pose the rig at another time, read something off it, then put the current pose back (cached by the callers) */
+/* round 21 (ev19): what open21's restore below (EASE21) leaves out: her body proxy, the visibility and the time her pose was last applied for
+   stayed at the sampled time for the rest of that frame, so the first visit to a time drew the feelers a little differently from the next
+   ones. With SEEKFIX (01_core) those are put back too */
+function rigKeep() {
+  const O = []; char.traverse((o) => O.push([o, o.position.clone(), o.quaternion.clone(), o.rotation.clone(), o.scale.clone(), o.matrix.clone(), o.matrixWorld.clone(), o.visible]));
+  const bp = { a: BP.a.slice(), b: BP.b.slice(), r: BP.r.slice(), box: BP.box.slice(), cc: BP.cc.slice(), m: BP.m.slice(), cl: BP.clusters.map((C) => [C.c.clone(), C.R]), t: BP.t };
+  return () => {
+    for (const [o, p, q, e, s, m, w, v] of O) { o.position.copy(p); o.quaternion.copy(q); o.rotation._x = e._x; o.rotation._y = e._y; o.rotation._z = e._z; o.rotation._order = e._order; o.scale.copy(s); o.matrix.copy(m); o.matrixWorld.copy(w); o.visible = v; }
+    BP.a.set(bp.a); BP.b.set(bp.b); for (let i = 0; i < bp.r.length; i++) BP.r[i] = bp.r[i]; for (let i = 0; i < 6; i++) BP.box[i] = bp.box[i]; BP.cc.set(bp.cc); BP.m.set(bp.m);
+    BP.clusters.forEach((C, k) => { C.c.copy(bp.cl[k][0]); C.R = bp.cl[k][1]; }); BP.t = bp.t; };
+}
 function rigAt(tRef, fn) {
+  if (EASE21 && SEEKFIX) { const back = rigKeep(), tc = typeof t === "number" ? t : tRef; applyPose(pose(tRef), tRef); char.updateMatrixWorld(true); const r = fn(); applyPose(pose(tc), tc); char.updateMatrixWorld(true); back(); return r; }
   if (EASE21) { const sv = []; char.traverse((o) => sv.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]));   // (open21: the bare pose put back below is not what the frame had made of her by the time this is called (IK merges, clamps): her arms jumped for the one frame each lazy sample ran in (bone_turn 19.71: right shoulder 35 deg). She is put back exactly as she was.)
     applyPose(pose(tRef), tRef); char.updateMatrixWorld(true); const r = fn();
     for (const [o, p, q, sc] of sv) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(sc); } char.updateMatrixWorld(true); return r; }
