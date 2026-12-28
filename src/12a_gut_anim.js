@@ -586,6 +586,39 @@ function gulClSpanS(t, hm, rows, GC, GT) { const S = gulClSpan(hm, rows, GC, GT)
   if (L.t !== t) { const fresh = L.t === null || t < L.t - 1e-6 || t - L.t > 0.1; if (fresh) { L.a = S[0]; L.b = S[1]; } else { const k = 1 - Math.exp(-(t - L.t) / GUL_SPANTAU); L.a += (S[0] - L.a) * k; L.b += (S[1] - L.b) * k; } L.t = t; }
   S[0] = L.a; S[1] = L.b; return S; }
 const gulSoftLim = (r, lim) => { const d = r - lim + 0.5 * GUL_SLK; return d <= 0 ? r : d < GUL_SLK ? r - d * d / (2 * GUL_SLK) : lim; };
+/* round 20 (clamp18, "peri-vis"): the waves made to READ. localStorage `snaptrap-peri-vis` = "on" (default) | "classic". User: "the gullet
+   doesn't seem to have waves at all". Measured (v41.06, film lens): only 4 waves (PERI_TC, ~8 s apart), and on her the crest's wall (150-180 mm
+   off the axis) was no tighter than the wall already lying on her (stretch min 137-160): no visible pinch, the "bulge" either side her own
+   shape. This pass, on the wall alone (gulWave's rings stay as they are: the pose, the audio, the spray and the shot timing read them):
+   * extra crests (PERI_VTC) between the four, every ~2.6-3.3 s, each travelling down the tube past her by the same law (periRel, periMs);
+   * at every extra crest the wall is laid down onto her drawn, squashed body (the pinch: the four have their own crush);
+   * round every crest, the four and the extra, the flesh shoved ahead of it and left behind it bulges out PV_A (7 cm) along her stretch.
+   Smooth in t, pure in t (seek-safe); after the hold (never into her: the pinch stops PERI_SMG off her, the bulge only goes out). */
+const PERI_VIS = GUL_PERI && (() => { try { return localStorage.getItem("snaptrap-peri-vis") !== "classic"; } catch (e) { return true; } })();
+const PV_A = 0.07, PV_DB = 0.3, PV_SB = 0.13, PV_SP = 0.11, PV_PIN = 0.9, PV_HER = 1.0, PV_MG = 0.012, PV_TS = 0.12, PV_T = { t: null };
+let PV_X = null, PV_V = null;
+const PERI_VTC = (() => { if (!PERI_VIS) return []; const T = PERI_TC, o = []; for (let k = 0; k + 1 < T.length; k++) { const g = T[k + 1] - T[k], n = Math.max(0, Math.round(g / 2.75) - 1); for (let q = 1; q <= n; q++) o.push(T[k] + g * q / (n + 1)); } return o; })();
+const _pvC = [];
+function periVisCrests(t) { const L = _pvC; L.length = 0; const on = periOn(t) * (1 - gulSlamW(t)); if (on <= 0) return L; let ms = NaN;
+  const add = (tc, x) => { const u = t - tc; if (u < -12 || u > 12) return; const r = periRel(u); if (r <= -PERI_BORN || r >= PERI_GONE) return;
+    const d = on * sst((r + PERI_BORN) / 0.4) * (1 - sst((r - PERI_GONE + 0.6) / 0.6)); if (d <= 1e-4) return; if (ms !== ms) ms = periMs(t); L.push(ms + r, d, x); };
+  for (const tc of PERI_TC) add(tc, 0); for (const tc of PERI_VTC) add(tc, 1); return L; }
+function periVis(t, rows, cols, base, iR, WS, GC, GT) { const C = periVisCrests(t), dt = t - PV_T.t, fr = PV_T.t === null || !(dt >= 0 && dt <= 0.1); PV_T.t = t; if (!C.length) return; const hm = herM(t);
+  if (!PV_X || PV_X.length !== rows * cols) { PV_X = new Float32Array(rows * cols); PV_V = new Float32Array(rows * cols); }
+  for (let i = 1; i < rows - 1; i++) { const um = i / (rows - 1) * GUL_LEN, wh = 1 - sm(PV_HER, PV_HER + 0.35, Math.abs(um - hm - 0.1)); if (wh <= 0) continue;
+    let bu = 0, pn = 0; for (let c = 0; c < C.length; c += 3) { const d = um - C[c], de = C[c + 1]; bu = Math.max(bu, de * (Math.exp(-(((d - PV_DB) / PV_SB) ** 2)) + Math.exp(-(((d + PV_DB) / PV_SB) ** 2)))); if (C[c + 2]) pn = Math.max(pn, de * Math.exp(-((d / PV_SP) ** 2))); }
+    bu *= wh * (1 - Math.min(1, pn * 1.5)); pn *= wh * PV_PIN; if (bu < 1e-4 && pn < 1e-3) continue;
+    const cx = GC[i * 3], cy = GC[i * 3 + 1], cz = GC[i * 3 + 2], tx = GT[i * 3], ty = GT[i * 3 + 1], tz = GT[i * 3 + 2], near = pn >= 1e-3 && gsqFineNear(cx, cy, cz, tx, ty, tz, 0.06);
+    for (let j = 0; j < cols - 1; j++) { const o = (i * cols + j) * 3, ux = (base[o] - cx) * iR, uy = (base[o + 1] - cy) * iR, uz = (base[o + 2] - cz) * iR, r0 = hyp3(WS[o] - cx, WS[o + 1] - cy, WS[o + 2] - cz); let r = r0 + PV_A * bu;
+      if (near) { const mg = PERI_SMG + PV_MG, rmin = 0.6 * r0, sd = (m) => gsqFineSD(cx + ux * m, cy + uy * m, cz + uz * m, tx, ty, tz); let hi = r0;   // (marched in from the wall: the first
+        if (sd(r0) >= mg) { let lo = r0; for (hi = r0; hi > rmin; ) { const m = Math.max(rmin, hi - 0.01); if (sd(m) < mg) { lo = m; break; } hi = m; }   //  contact stops it, her off the axis too (her feet:
+          if (lo < hi) for (let it = 0; it < 6; it++) { const m = (lo + hi) / 2; if (sd(m) >= mg) hi = m; else lo = m; } }   //  closing a spoke that started clear of her went through them, 43.7))
+        const vi = i * cols + j; if (fr || !(PV_X[vi] > 0)) { PV_X[vi] = hi; PV_V[vi] = 0; } else if (dt > 0) { const w = 2 / PV_TS, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), c = PV_X[vi] - hi, k = (PV_V[vi] + w * c) * dt; PV_V[vi] = (PV_V[vi] - w * k) * e; PV_X[vi] = hi + (c + k) * e; }
+        if (PV_X[vi] > hi) hi = PV_X[vi];   // (its contact, critically damped ~PV_TS, and never in past this frame's: the first contact jumping from limb to limb shook it, 43-45 s)
+        r = lerp(r, Math.min(r0, hi), pn); } else if (PV_X) PV_X[i * cols + j] = 0;
+      const f = r / (r0 || 1e-6); WS[o] = cx + (WS[o] - cx) * f; WS[o + 1] = cy + (WS[o + 1] - cy) * f; WS[o + 2] = cz + (WS[o + 2] - cz) * f; }
+    const o0 = i * cols * 3, oe = (i * cols + cols - 1) * 3; WS[oe] = WS[o0]; WS[oe + 1] = WS[o0 + 1]; WS[oe + 2] = WS[o0 + 2]; }
+  GSQ_FSN = -1; }
 function gulPass(t, write) {
   const W = gulWall, KF = W.KF, WS = W.WS, PM = W.PM, base = W.base, rows = W.rowsF, cols = W.colsF, CC = W.cage.CC, RG = gulF.ring, FD = gulF.fold, GC = gulF.C, GT = gulF.T, LU = gulF.lump, PK = gulF.pok;
   const mx = W.nMax, sx = W.nSum, ct = W.nCnt, near = gutS.body && t >= T_IN - 0.3, cp = GUT_REST.lens || cam.position, iR = 1 / GUL_R, kq0 = 1 / (GUL_R * 0.93), EX = GUL_EX, EY = GUL_EY, thT = near ? gulThrClamp(t) : 0, thC = near ? Math.max(thT, gulGulClamp(t)) : 0, caC = near ? gulCarClamp(t) : 0, slvK = near ? 1 - slvGulOn(t) : 0, wrapB = near ? lerp(gulWrap(t), 1, pulseZone(t)) : 0, wrap0 = lerp(wrapB, 1, thC) * slvK;   // (where the contact sleeve lies round her, 12a1, the tube's own wrap is its outer skin instead)
@@ -748,6 +781,7 @@ function gulPass(t, write) {
       for (let it = 0; it < 9; it++) { const m = (lo + hi) / 2; if (gsqFineSD(cx + ux * m, cy + uy * m, cz + uz * m, tx, ty, tz) >= mg) hi = m; else lo = m; }
       WS[o] = cx + ux * hi; WS[o + 1] = cy + uy * hi; WS[o + 2] = cz + uz * hi; PERI_HOLD[i * cols + j] = 1; }
     const o0 = i * cols * 3, oe = (i * cols + cols - 1) * 3; WS[oe] = WS[o0]; WS[oe + 1] = WS[o0 + 1]; WS[oe + 2] = WS[o0 + 2]; }
+  if (PERI_VIS && gutS.body && gsqFine(t).n > 0) periVis(t, rows, cols, base, iR, WS, GC, GT);
   if (GUL_PERI) GSQ_FSN = -1;
   slvGul(t);                                                                 // the contact sleeve round her, and the tube's skin onto it (12a1)
   sbShow(W, 0, 0, 0, 1, 1, 1);
