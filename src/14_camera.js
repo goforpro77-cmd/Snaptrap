@@ -306,7 +306,14 @@ function c19Spew(list) { let on = false; try { on = SPEW21 && EVS_ON; } catch (e
 // strikes, out of "The walls close in" (0.74 s, still 0.59 s); "Spat back (wide)" and its spit untouched)
 function c19RingHit(list) { const i = list.findIndex((s) => s[0] === "The ring hits (her face)"); if (i < 1) return list; const s = list[i], p = list[i - 1], nx = list[i + 1];
   if (!nx || nx[1] - s[1] >= 0.6 || s[1] - p[1] < 0.7) return list; const out = list.slice(); out[i] = [s[0], s[1] - 0.15, ...s.slice(2)]; return out; }
-function c19FaceSects(list) { if (CAM19) list = c19RingHit(c19Spew(list)); let xr = false; try { xr = XRAY_ON; } catch (e) {} if (!CAM19 || !xr) return list; return list.map((s) => (s[4] && !CAM19_FSECT_OVR.has(s[0]) ? s : CAM19_FSECT[s[0]] ? c19FaceSect(s) : CAM19_FXR.has(s[0]) ? [s[0], s[1], () => sprFaceXr(t), s[3], () => c19FaceXrCut(t)] : s)); }
+// (qa20 Q52: "From below: her legs kick" had the collar's own section lens and aim (her chest and head): the same picture as "The collar
+// (section)" and her legs below the frame's foot: the same side of the cut, the lens moved down her by as much as the aim, which is her
+// knees (her hips to her boots): her legs kicking fill the frame, the collar's ring at the top)
+function c19Legs(list) { const i = list.findIndex((s) => s[0] === "From below: her legs kick"); if (i < 0 || !list[i][4]) return list; const s = list[i];
+  const lens = () => { const r = s[2](); if (!r[0]) return r; const kn = wp(R.legL.kn).lerp(wp(R.legR.kn), 0.5), ft = wp(R.legL.ft).lerp(wp(R.legR.ft), 0.5), T = kn.clone().lerp(ft, 0.55);
+    const L = r[0].clone().add(T.clone().sub(r[1])).add(up(0.05)); bodyPushOut(L, 0.3); c19Ease("c19legL", L, t, 0.3); c19Ease("c19legT", T, t, 0.3); return [L, T, ...r.slice(2)]; };
+  const out = list.slice(); out[i] = [s[0], s[1], lens, ...s.slice(3)]; return out; }
+function c19FaceSects(list) { if (CAM19) list = c19Legs(c19RingHit(c19Spew(list))); let xr = false; try { xr = XRAY_ON; } catch (e) {} if (!CAM19 || !xr) return list; return list.map((s) => (s[4] && !CAM19_FSECT_OVR.has(s[0]) ? s : CAM19_FSECT[s[0]] ? c19FaceSect(s) : CAM19_FXR.has(s[0]) ? [s[0], s[1], () => sprFaceXr(t), s[3], () => c19FaceXrCut(t)] : s)); }
 // ("Her face: it is choosing": she faces the near wall, so every face lens was clamped round behind her (her hand and the machete's handle over
 // her face): the X-ray face lens of "Her face, under it" (c19FaceXr, beyond the wall, three-quarter on her face, through a plane cut of it)
 const C19_XR_SLOW = { "Die, just die (her face)": [1.2, 0.45] };
@@ -890,12 +897,18 @@ function shotAt(t, P) {
     const pos2 = her.clone().addScaledVector(side, 1.1).addScaledVector(away, 0.7).add(up(0.28)), look2 = her.clone().add(up(0.35));
     const pos3 = her.clone().addScaledVector(away, -0.3).add(up(2.6 + 0.3 * sm(escapeAt + 3, escapeAt + 8, t))), look3 = her.clone().add(up(0.2));
     const u3 = sm(escapeAt + 5.0, escapeAt + 6.0, t);
+    if (CAM19 && t >= escapeAt + 0.1) {   // (cam19, qa20 E3: a late press (21.0): for 2.3 s the lens left the throat for the pit's rim, not her: a petal, a vine, then only her tail: a cut, 0.1 s after the escape, to her from the side, a little above her, held as she claws out (eased 0.25 s), then the ending's rise as before)
+      const P2 = her.clone().addScaledVector(side, 1.6).addScaledVector(away, 1.2).add(up(1.3)), K2 = her.clone().add(up(0.3)); c19Ease("c19escL", P2, t, 0.25); c19Ease("c19escT", K2, t, 0.25);
+      return [P2.lerp(pos3, u3), K2.lerp(look3, u3)]; }
     return [outOfPit(a[0], pos1, u).lerp(pos2, u2).lerp(pos3, u3), a[1].clone().lerp(look1, u).lerp(look2, u2).lerp(look3, u3)];
   }
   const lookPit = sm(escapeAt + 0.4, escapeAt + 0.9, t) * (1 - sm(escapeAt + 1.3, escapeAt + 2.0, t));
   const pos = her.clone().setY(0).addScaledVector(away, 2.4).addScaledVector(side, 1.5).add(new V(0, 1.6, 0));
   const look = her.clone().add(new V(0, 0.3, 0)).lerp(PIT.clone().add(new V(0, 0.4, 0)), 0.35 + 0.35 * lookPit);
   const u = sm(escapeAt, escapeAt + 0.7, t);
+  if (CAM19) {   // (cam19, qa20 E5: the escaped ending's last picture before the card was a leaf across the lower half, her small behind it: a cut at +2.0 s to her from behind, 2 m back along her run and 1.3 m up, aimed ahead of her: she runs clear into the trees, the ferns at the frame's edges)
+    const w = t >= escapeAt + 2.0 ? 1 : 0; if (w > 0) { const rv = her.clone().sub(poseBase(t - 0.3).hip).setY(0); if (rv.lengthSq() < 1e-4) rv.copy(away).negate(); rv.normalize(); c19Ease("c19e5V", rv, t, 0.5); rv.normalize(); const P5 = her.clone().addScaledVector(rv, -2.0).add(up(1.3)), K5 = her.clone().addScaledVector(rv, 0.8).add(up(0.3)); c19Ease("c19e5L", P5, t, 0.3); c19Ease("c19e5T", K5, t, 0.3);
+      return [outOfPit(a[0], pos, u).lerp(P5, w), a[1].clone().lerp(look, u).lerp(K5, w)]; } }
   return [outOfPit(a[0], pos, u), a[1].clone().lerp(look, u)];
 }
 /* the lens leaving the pit for an escape shot: from a lens down in the throat a straight line would cross the funnel wall and the petals,
