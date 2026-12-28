@@ -346,3 +346,57 @@ It never goes past her outline target, her drawn surface (the ears' and tail's p
 **Files:**
 - Strips: `docs/r20_sto_waves/strip_<model>_<70|100|123>.jpg` (6 fps, OFF row over ON row) and `strip6fps_*.mp4`.
 - Real-speed clip: `realspeed_ps1_100-106.mp4`.
+
+## Batch 14 (r20): section fill, part 1 (the user: "the fill in the cross sections didn't really work … the gullet sections are still visible as multiple discrete sections")
+
+The toggle is `snaptrap-sec-fill` = on (default) | off. With it off, the build is pixel-identical (still_ab 0.000% at 39.5, 64 and 105).
+
+**BEFORE sheet:** `docs/r20_sec/before_ps1_marked.jpg` (faults circled), plus `before_*_all_sections.jpg` with every section shot.
+
+**Cause of (B), the pale sleeves at 39.5 and 47.0:** the gullet's cap (15b `xrCapMatW`) drew both sides of its shell within 30 cm of the cut. That test includes the section bound's ends, so at each end of the slab 30 cm of the shell's lit outside wrapped the uncut tube: a smooth pale sleeve with a rounded end.
+
+**Cause of (A), the thin ribbon:** the "fill" was the inside of a shell only 4.5 cm out, shaded at its own slant.
+
+**Now:**
+- The cap shows only where the section's plane itself cuts, inside its bound, so there are no sleeves.
+- The shell stands 10 cm out.
+- Its inside is shaded as the flat cut face. The shading is computed at the point where the view ray crosses the plane: a pale coat deepening to a dark core with depth into the cut, with circular muscle rings.
+- The outer skin by the cut is shaded as the slab's outer coat.
+- The gullet's and stomach's lining is shaded the same way on its outside within the band.
+- Only what wins the depth test is filled, so nothing new is covered.
+
+**Not done yet:** where the slab is seen edge-on, the cut shows as two bands with a dark gap between them (47.0). A ray that crosses the cut inside the wall and runs toward the cavity meets the lining's outside, which is drawn as the veined exterior. Next: a closed outer skin over the section, drawn with the gullet's own material and tapering into the wall at the bound's ends, so the lining's outside there is only ever seen through the cut.
+
+**After:** `docs/r20_sec/after_batch1.jpg` (before | after, both models).
+
+## Batch 15 (r20): section fill, part 2
+
+- The lining's outside, seen through the cut face, is now filled as cut flesh. It is filled only where the view ray crosses the plane inside the wall, judged by the ray's distance from the gullet's centre line (46 points from 07a's centres) or from the chamber's centre for the stomach.
+- The cap's inside is no longer limited to 35 cm from the plane, so the slab stays solid where it is seen edge-on.
+
+**Sheets:** `docs/r20_sec/after_{ps1,detailed}_all_sections.jpg`, before | after for all 15 section shots. The inside shots (100.0, 115.0) are pixel-identical.
+
+**Gates:**
+- With the toggle off, pixel-identical to dev (0.000%).
+- seek_test OK on both models.
+- No shader errors on either model.
+- Render-only change: no geometry moved, so clip_check is unaffected.
+
+**Still open:**
+- 73.5 and 79.8: a slate-grey stripe inside the stomach's cut (it was there before, now framed by the slab).
+- 39.5: the section's end shows the cut tube as a ring (correct for a cut, but it reads as an end).
+
+## Batch 16 (r20): section fill, part 3 (parent's review of part 1)
+
+- **No cut ring, hole or step where a section ends.** Past the section's own end the cut's plane slides out toward the lens over min(0.5 m, half the section's length) until it misses the tube. The cut closes smoothly into the uncut gullet's own veined skin, at the same width. The shot keeps all of its original cut, because the taper is outside the bound.
+- **No hole where the gullet points at the lens (39.5).** Where the gullet's axis turns toward the lens (|t·n| from 0.72 to 0.92), the flat plane would slice across the tube, leaving a ring with a hole. There the cut closes and the tube runs on whole. This applies to the gullet only.
+- **No rim round the uncut tube.** The 10 cm cap shell draws only where the wall under it is actually cut, and its inside only where the view ray crosses the cut inside the shell.
+- **The cut face is layered everywhere:** a lighter lining edge, a darker outer coat, a dark muscle core, muscle rings 4 cm apart (faded where they would alias), and a slow mottle. The pale flat plates at 47 are gone.
+
+**Gates:**
+- With the toggle off, pixel-identical (0.000%).
+- seek_test OK on ps1 and detailed.
+- No shader errors on either model.
+- Inside shots 100 and 115 are pixel-identical.
+
+**Sheets:** `docs/r20_sec/after_{ps1,detailed}_all_sections.jpg`.
