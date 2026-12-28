@@ -564,3 +564,12 @@ qa19_jumps 104 .. 116: mouth moves over 12 cm: 0 on both models; her head over 2
 
 Gates: seek_test OK both. still_ab end20 off 0.000 % at 111.0, 112.2, 113.0. bone_turn 108 .. 115: 0, both. clip_check 108 .. 115: 0 bad steps, both.
 Not looked at by eye: the detailed model in this close-up (the near-smile reported there earlier is face20's).
+
+## Batch 32: B's cower pulled in from its close lens; the 113.79 head step explained
+
+**B's close (115.3 .. 115.6), detailed, played:** the raised forearm of batch 29 was 15 .. 18 % of the frame's width (the parent's limit: 12). For B's spew only, the shielding hand is 9 cm closer in, 4 cm lower and 12 cm further back (behind her head's plane). After: about 9 .. 11 % (`b32_cower-B-close_detailed_played.png`); the stream lands on her raised hand and forearm. The wide before A's spew (114.45, detailed) reads: one arm up and out.
+Seen on the way: with `snaptrap-end20` off this close shot's lens sits inside her hair on the detailed model (the frame is filled by it): the old path, not on screen with the defaults.
+
+**113.79, the head's 21 degrees in a shot's first two frames:** her head follows B's mouth as it whips back past her (lab18's pinned look, 10b: the target crosses behind her). With end20 off it is a single-frame flip of the look's sign (headY -0.93 to +1.05 at 113.775); with it on it is a swing of 42 degrees over about 0.12 s that ends two frames after the cut. A fast look, not a pop; left as it is.
+
+Gates: seek_test OK both. still_ab end20 off 0.000 % at 115.3, 115.6. bone_turn 113 .. 117: 0 off cuts, both. clip_check 113 .. 117: 0 bad steps, both.
