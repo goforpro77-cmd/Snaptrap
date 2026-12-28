@@ -422,3 +422,16 @@ Looked at and NOT a fault: her arms in the burn after the clench (122.6 .. 131: 
 in over 0.3 s, smooth. Not done: the 1.5 s she stands with one arm out at 120.3 .. 121.8, and the still drift under the flood 130 .. 131.4.
 Gates: seek_test OK both; still_ab toggle off vs dev 0.000% at 105, 108.5, 111, 114.3, 117.5, 119.4; clip_check 103 .. 122 0 bad steps on
 ps1 and detailed (tentacles 0). Clip: `docs/img/r20/end/b22_breathing_109.9-112.5_ps1_before-after.mp4`.
+
+## Batch 23 (dev merged again): the burnt forearm against the dark wall; the root step at 98.9
+
+1. **The burn pose's forearm** (wear20 / the parent): from the burn's lens her left forearm lay low across her chest, on the bandana, so
+   the damage on its sleeve did not read. The 7 cm left / 4 cm up asked for did not clear her body (the lens sits to that side of her, so
+   her chest stays behind the arm); the hand is now raised beside her left cheek (body point -0.31, 0.66, 0.2; was -0.17, 0.5, 0.36): the
+   whole forearm stands against the dark wall, her face clear, the hand not across it. A bigger move than asked: 14 cm left, 16 cm up.
+2. **The 35.5 cm root step at 98.9** (acid18's root_jump): it is ON THE CUT (shot 85 -> 86 at 98.888, 35.2 cm in that one frame; the
+   frames either side move under 2.2 cm). Nothing to ease.
+3. The forearm "rolls" at 122.6 .. 130.6: confirmed by eye in batch 22 as the elbow folding in, smooth; no change.
+Gates: seek_test OK both; still_ab toggle off vs dev 0.000% at 118.9, 119.4, 120.0; bone_turn 116 .. 122: 0 on ps1 and detailed;
+clip_check 116 .. 122: 0 bad steps on ps1 and detailed, tentacles 0.
+Clip: `docs/img/r20/end/b23_burn-forearm_118.6-120.3_ps1_before-after.mp4`.
