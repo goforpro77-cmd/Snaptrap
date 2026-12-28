@@ -1,5 +1,51 @@
 # Round 19: independent review, 19 s to the end (qa19)
 
+**Update 17: v41.06, the everter near-brush measured, flash_check and orbit views.** Dev `19fac2a`, both models. Stills: `docs/img/r19/qa/v106b/`.
+
+# The near-brush, flash_check and orbit views on v41.06
+
+## The near-brush misses its target (new issue 65, acid18)
+
+**The target was B's mouth 5-8 cm from her cheek for about 1.5 s. It never gets that close to her skin, on either model, and it is beside her temple, not her cheek.** I measured every frame of "The second one (close)" from the mouth as drawn to her head as drawn. Times are in real seconds.
+
+| "The second one (close)" | Detailed | PS1 |
+|---|---|---|
+| Closest to her skin | **8.9 cm**, at 111.68 | **10.4 cm**, at 111.40 |
+| Closest to anything on her head, hair included | 7.5 cm, at 111.68 | 10.1 cm, at 111.40 |
+| Time within 8 cm of her skin | 0 s | 0 s |
+| Time within 8 cm, hair included | 0.27 s | 0 s |
+| Longest time within 12 cm of her skin | 1.2 s | 0.8 s |
+| Closest the drool gets | 5.2 cm, at 111.05 | 5.1 cm, at 111.05 |
+
+- **Why:** the film's own clearance check (`EVS_CLR`) reads 5.2-5.8 cm for the whole hold, so the code believes it is on target. That check uses simplified shapes for her body and the mouth, not what is drawn.
+- **It is also too high.** During the hold the middle of the mouth is about 31 cm above the base of her head; her cheek is at about 8 cm. On screen it hangs up and to the side, so it reads as looking past her.
+- **Fix:** bring the mouth down by about 20 cm, level with her cheek, and set the 5-8 cm on the drawn head. `tools/qa19_brush_gap.js` gives the reading.
+
+**A comes closer than B does.** At the start of "It rears over her", 107.4-107.6, A's mouth passes right in front of her face: 3.0 cm from her skin on detailed, 2.5 cm on PS1, and under 5 cm for 0.23 s and 0.13 s at a stretch. It does not touch her. It is quick and it works; keep it.
+
+## 98-114 frame by frame
+
+- The unroll (98.9-102.9) is smooth and is the best part of the sequence.
+- "Her face: it unrolls at her": she now turns once, the short way.
+- The cone-shaped elbow at 98.0-98.8 is still there (55).
+- No jumps, no contact, and nothing passes through her.
+
+## flash_check: no flashes, no flicker, no flash cuts
+
+Four runs, both models, `color` and `vhs80`, 60-142 s, 3351 frames each.
+
+- **Whole-frame flags:** only at 125.08-125.11, detailed, the sprayer crossing the lens (54).
+- **Single-region flags:** most are at 70.07-70.6, her arms close to the lens. The one at 128.68 on PS1 is the cut to the next shot. I did not look at the others one by one: 61.95-62.9, 68.9, 76.0, 90.9.
+- **Dark:** 132.96-133.13, the scripted fade.
+
+## Orbit views
+
+- No limb through a wall and no holes in the wall, in the frames I viewed.
+- The coil sits at her waist from every side.
+- **56 is still there:** from the side she sits on air at 106-113. The film lens mostly hides it.
+
+---
+
 **Update 16: review of v41.06, 60 s to the end, both models.** Dev `19fac2a`, played continuously. Stills: `docs/img/r19/qa/v106/`. v41.05 was not reviewed separately.
 
 # Review of v41.06, 60 s to the end
